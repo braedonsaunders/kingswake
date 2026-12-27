@@ -128,6 +128,8 @@ export function taproom(b,p,l,stage){
  for(const f of sides)b.tube('brass',wrought,[[bar.x+f*bar.w*.4,ceiling-.08,at],[bar.x+f*bar.w*.4,rail,at]],.009,6)
  b.tube('brass',wrought,[[bar.x-bar.w*.44,rail,at],[bar.x+bar.w*.44,rail,at]],.014,8)
  for(const [i,[name,s]]of[['ham',.85],['garlic',.9],['ham',.7],['herbs',.9],['garlic',.8],['herbs',.8]].entries())hung(b,name,bar.x+(i/5-.5)*bar.w*.74,rail,at,.1+.05*(i%3),i*1.3,s)
+ // Whoever keeps the bar has to see what is in the bottles.
+ for(const f of sides){b.cord([[bar.x+f*bar.w*.222,rail,at],[bar.x+f*bar.w*.222,rail-.12,at+.02]],.005,iron);b.lamp(bar.x+f*bar.w*.222,rail-.12,at+.02,.62,{a:f,glow:1.75})}
  // Two charts and a hanging for the long wall.
  for(const f of sides){
   const side=b.at(f*(X-.35),0,0,-f*PI/2),z=.03

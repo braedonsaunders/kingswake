@@ -9,6 +9,7 @@ import {squareOf} from '../shared/squares.js'
 import {ports} from '../shared/harbors.js'
 import {district} from '../shared/streets.js'
 import {siteById} from '../shared/sites.js'
+import {quests,hospitality} from '../shared/quests.js'
 const DAY=2400
 function inn(id='west',gold=100,more=()=>{}){
  const heard=[],world=new World(null,m=>heard.push(m)),p=world.add('a','Iris'),w=world.w,d=district(world.atlas,ports.find(p=>p.id===id)),bar=barOf(d)
@@ -26,6 +27,11 @@ test('a meal is paid for once and does what it says',()=>{
  t.act('meal');assert.equal(t.p.hp,100);assert.equal(t.p.food,100);assert.equal(t.w.stock.gold,10-prices.meal);assert.equal(t.p.fed,900+wellFed)
  t.act('meal');assert.equal(t.w.stock.gold,10-prices.meal,'nobody pays for a meal they cannot eat')
  t.p.hp=20;t.w.stock.gold=1;t.act('meal');assert.equal(t.p.hp,20);assert.match(t.said(),/3 crowns/)
+})
+test('whoever has done the town a good turn sleeps there once for nothing',()=>{
+ const t=inn('west',10,(w,p)=>{w.w.time=1500;p.quests??={done:{},rev:0};p.quests.done??={};p.quests.done[Object.keys(quests).find(id=>quests[id].pages.start.at.startsWith('west.'))]='end'})
+ t.act('bed');assert.equal(t.w.stock.gold,10,'the bed was charged for');assert.ok(t.p.quests.stays.includes('west'))
+ assert.ok(!hospitality(t.p.quests,'west'),'and only the once')
 })
 test('nothing is sold through the wall, to a swimmer or to somebody the watch wants',()=>{
  const t=inn();t.p.hp=30

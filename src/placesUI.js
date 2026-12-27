@@ -105,7 +105,7 @@ export function makeAnnouncer(g){
   if(pressing>0)queue.unshift(...queue.splice(pressing,1))
   if(busy&&!(shown?.urgent)&&!(pressing>=0)){if(el.classList.contains('on')){el.classList.remove('on');document.body.classList.remove('titled');until=performance.now()+900}shown=null;return}
   visit()
-  const quiet=g.mode==='dialog'||g.mode==='nav'&&(g.desk||g.charted?.())||g.mode==='loading'||g.mode==='menu'||g.mode==='survey'||g.clean
+  const quiet=g.mode==='dialog'||g.mode==='nav'&&(g.desk||g.charted?.())||g.mode==='loading'||g.mode==='menu'||g.mode==='survey'||g.clean||document.body.classList.contains('asleep')
   el.hidden=quiet
   if(quiet){if(until)until+=16;return}
   if(performance.now()<until)return

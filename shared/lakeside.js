@@ -6,7 +6,7 @@ import {nearbyGrove} from './grove.js'
 import {district} from './streets.js'
 import {marches} from './marches.js'
 import {campObstacle} from './combat.js'
-import {siteAt,siteFloor,siteBlocked,siteCleared} from './sites.js'
+import {siteAt,siteFloor,siteOver,siteBlocked,siteCleared} from './sites.js'
 import {holdError} from './holds.js'
 
 export const square=(x,z)=>Math.floor(x/16)+Math.floor(z/16)*16384
@@ -226,6 +226,8 @@ export function stride(chart,q,dx,dz,dt,w,{leap=false,settle=false}={}){
   }
  }
 }
+const round=[0,1,2,3,4,5,6,7].map(i=>[.42*Math.sin(i*Math.PI/4),.42*Math.cos(i*Math.PI/4)])
+const shy=(town,x,z,y)=>{for(const [a,b] of round)if(town.reserved(x+a,z+b)&&town.ground(x+a,z+b)>y)return true;return false}
 export function walkable(chart,p,x,z,w){
  if(Math.abs(x)>50000||Math.abs(z)>22000)return false
  const town=townAt(chart,x,z)
@@ -243,7 +245,12 @@ export function walkable(chart,p,x,z,w){
  }
  const y=nearbyGround(chart,p,x,z,w)
  const step=p.swim&&!(p.depth>.08)?1.14:.64
- if(y>p.y+step||chart.solid(x,p.y+1.56,z)||chart.solid(x,p.y+.71,z))return false
+ // Whoever is somehow underneath a floor already is let up through it.
+ if(y>p.y+step&&!(y<=nearbyGround(chart,p,p.x,p.z,w)+.05)||chart.solid(x,p.y+1.56,z)||chart.solid(x,p.y+.71,z))return false
+ // Room for a pair of shoulders beside a quay, or the eye goes into the stone.
+ if(town&&shy(town,x,z,p.y+step)&&!shy(town,p.x,p.z,p.y+step))return false
+ const head=p.swim?.95:1.72,under=Math.max(y,p.swim?-.59:y)
+ if(siteOver(x,z,under+.62,under+head)&&!siteOver(p.x,p.z,p.y+.62,p.y+head))return false
  if(chart.map.size&&(chart.solid(x,y+1.64,z)||chart.solid(x,y+.77,z)))return false
  if(w){
   const q={x,y,z}
@@ -276,7 +283,7 @@ export function pierLanding(town,q){
   const edge=p.x+sign*p.w/2
   const gap=(x-edge)*sign
   if(gap<-.002||gap>1.12)continue
-  const to=town.world(edge-sign*.93,z)
+  const to=town.world(edge-sign*Math.min(1.35,p.w/2-.35),z)
   const dx=to.x-q.x,dz=to.z-q.z
   if(dx*Math.sin(q.yaw)-dz*Math.cos(q.yaw)<.46*Math.hypot(dx,dz))continue
   if(town.blocked(to.x,to.z)||Math.abs(town.ground(to.x,to.z)-p.y)>.04)continue

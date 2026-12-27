@@ -10,7 +10,7 @@ const pier={id:'west',x:0,z:0,yaw:0,name:'West'}
 const end={id:'east',x:4500,z:0,yaw:Math.PI,name:'East'}
 const blue={height:()=>-15,water:()=>true,ports:[pier,end]}
 function fixture(chart=blue){
- const w={active:new Map(),w:{time:0,stock:{wood:12,ore:3,gold:28}},log:[],msg(text){w.log.push(text)}}
+ const w={active:new Map(),w:{time:0,stock:{wood:12,ore:3,gold:28}},log:[],msg(text){w.log.push(text)},news:[],emit(m){w.news.push(m)}}
  initNavy(w,chart)
  const p=join(w,1)
  return {w,p,s:p.ship,f:w.w.fleet,act:(op,a)=>act(w,p,op,a)}

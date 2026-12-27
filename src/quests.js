@@ -18,7 +18,9 @@ const btn=(cmd,label,cls='',disabled=false,attrs='')=>`<button type="button" dat
 const tag=text=>'<small>'+text+'</small>'
 const metres=n=>n>999?(n/1000).toFixed(1)+' km':Math.ceil(n)+' m'
 const pin=()=>'<i class="q-diamond" aria-hidden="true"></i>'
-const travelHint=spot=>spot.port==='field'?'Find safe ground':spot.port==='home'?'N · Return to the homestead':'N · Sail to '+spot.area
+// N is only worth saying where it does something: beside one's own ship.
+let boat=()=>''
+const travelHint=spot=>spot.port==='field'?'Find safe ground':spot.port==='home'?boat()+'Return to the homestead':boat()+'Sail to '+spot.area
 function direction(spot){
  if(spot.here)return 'Here'
  if(!Number.isFinite(spot.range)||spot.range>1500)return travelHint(spot)
@@ -27,7 +29,8 @@ function direction(spot){
 
 export function createQuests(g,api){
  const blank=emptyJournal(),heard=new Set()
- let root,selected,tab,confirm=false,stamp='',pending=null,lastCheck=-1,lastHint=-10
+ boat=()=>{const q=g.walker,s=g.p?.ship;if(!q||!s)return '';const at=s.active?s:shores[s.port]&&{x:shores[s.port].landX,z:shores[s.port].landZ};return at&&distance(at,q)<700?'N · ':''}
+ let root,selected,tab,confirm=false,stamp='',pending=null,lastCheck=-1,lastHint=-10,unheard=0,word=null
  const state=()=>g.p?.quests||blank
  const player=()=>g.walker?{...g.p,travel:g.walker}:g.p
  const position=at=>locate(at,player(),api.chart())
@@ -43,7 +46,7 @@ export function createQuests(g,api){
    .sort((a,b)=>distance(q,a)-distance(q,b))[0]
  }
  function pages(){
-  const b=state(),port=current(),local=[],active=[],rumours=[],resolved=[]
+  const b=state(),port=current(),local=[],active=[],rumours=[],resolved=[];unheard=0
   for(const id of ids){
    const entry=readQuest(id,b)
    if(!entry.page){resolved.push(entry);continue}
@@ -51,7 +54,9 @@ export function createQuests(g,api){
    entry.spot=position(entry.page.at)
    if(entry.spot.here||entry.spot.port===port||entry.spot.range<180)local.push(entry)
    if(entry.record)active.push(entry)
-   else rumours.push(entry)
+   // A town's stories are told in that town.
+   else if(['home','field'].includes(entry.spot.port)||port===entry.spot.port||g.p.ship?.known?.includes(entry.spot.port))rumours.push(entry)
+   else unheard++
   }
   const rank=e=>(e.spot.here?0:1)*100+(e.id===b.track?0:e.record?20:40)+(e.spot.port==='field'?5:Math.min(19,e.spot.range*.05))
   const sort=(a,b)=>rank(a)-rank(b)
@@ -124,12 +129,14 @@ export function createQuests(g,api){
   // Following an errand lets go of the mystery, and the other way about.
   if(cmd==='follow'){
    const b=state();if(b.track)api.send('quest',{id:b.track,op:'track',rev:b.rev})
-   api.send('realm',{op:'track',at:g.p.district,rev:g.w.realm?.rev,key:arg});g.lakePin=null;api.note('Following  ·  '+(errands().find(o=>o.realm===arg)?.title||'the crown'));return
+   api.send('realm',{op:'track',at:g.p.district,rev:g.w.realm?.rev,key:arg});g.lakePin=null;g.hunt='';g.shorePin=null;g.picked=true;api.note('Following  ·  '+(errands().find(o=>o.realm===arg)?.title||'the crown'));return
   }
   if(cmd==='pin'){const o=errands().find(o=>o.id===selected);g.lakePin=g.lakePin?.name===o?.pin?.name?null:o?.pin||null}
   if(['choose','track','abandon','stay'].includes(cmd)){
    if(g.p.justice?.until>g.w.time)return api.note('Wait until the watch releases you.')
    const rev=Number(root.dataset.rev)
+   // One thing at a time in the corner of the screen: whatever was asked for last.
+   if(cmd==='track'&&state().track!==selected){g.lakePin=null;g.hunt='';g.shorePin=null}
    pending={rev,cmd,expires:performance.now()+2400}
    root.setAttribute('aria-busy','true')
    api.send('quest',{id:cmd==='stay'?arg:selected,op:cmd,rev,choice:cmd==='choose'?Number(arg):undefined})
@@ -172,13 +179,17 @@ export function createQuests(g,api){
    if(!last)content+='<p>'+story.rumor+'</p>'
    const how=spot.role==='inn'?'Enter the striped inn beside the quay gate.':spot.role==='road'?'Clear the camp, then approach its fire.':spot.who?'Meet '+spot.name+', '+spot.who.title.toLowerCase()+'.':spot.port==='home'&&(g.walker||g.p.ship?.active)?'It is at the homestead, by the first landing. N takes you home from any port.':'Go to '+spot.name+'.'
    content+='<div class="q-call">'+icon('compass')+'<div>'+ (here?block:how)+'</div></div>'
+  }else if(g.walker&&(spot.who||g.questFolk?.of(entry))){
+   // Said to somebody's face, or with the thing in hand. Not from in here.
+   const one=g.questFolk?.of(entry),pay=page.choices.map(c=>c.cost&&!requirement(g.w,player(),entry,{...c,cost:undefined})&&requirement(g.w,player(),entry,c)).find(Boolean)
+   content+='<div class="q-call">'+icon('compass')+'<div>'+(one?.thing?'It is right here. Look for the glint, and turn it over.':(spot.who?spot.name:one.name)+' is right here. Go up and talk.')+(pay?' '+pay+'.':'')+'</div></div>'
   }else{
    content+='<section class="q-speech">'+tag(spot.who?spot.name+' &nbsp; / &nbsp; '+spot.who.title:spot.name)+'<p>'+page.text+'</p></section>'
    const final=page.choices.every(c=>c.ending)
    if(final)content+=tag('Choose an ending')
    content+='<div class="q-choices">'+page.choices.map((c,i)=>{
     const why=requirement(g.w,player(),entry,c)
-    const lines=[c.cost?'Spend from crew · '+rewardText(c.cost):'',c.give?'Receive · '+rewardText(c.give):'',why].filter(Boolean)
+    const lines=[c.cost?'Spend from crew · '+rewardText(c.cost):'',why].filter(Boolean)
     return btn('choose '+i,'<span>'+c.label+lines.map(line=>'<em class="'+(line===why?'q-need':'')+'">'+line+'</em>').join('')+'</span><i>›</i>','q-reply',!!why)
    }).join('')+'</div>'
   }
@@ -211,9 +222,9 @@ export function createQuests(g,api){
   }).join('')
   const empty={Nearby:'Follow a rumour to its source or keep exploring the shoreline.',Active:'Nobody is waiting for you. That will not last.',Rumours:'The lake is quiet. New leads may surface as you travel.',Resolved:'Your decisions and their consequences will be kept here.'}
   root.innerHTML=`<header>${icon('compass')}<h2>Quest journal</h2><nav aria-label="Quest lists">${links}</nav></header>
-   <div class="q-pages"><aside aria-label="${tab} quests">${rows||tag('No entries')}</aside>
+   <div class="q-pages"><aside aria-label="${tab} quests">${rows||tag('No entries')}${tab==='Rumours'&&unheard?'<p class="q-unheard">'+(unheard===1?'One more is':unheard+' more are')+' being told in towns you have not set foot in.</p>':''}</aside>
    <article aria-live="polite">${row?row.story?detail(row):errandPage(row):'<div class="q-empty">'+icon('lantern')+'<h3>'+tab+'</h3><p>'+empty[tab]+'</p>'+btn('tab Rumours','Browse rumours','q-alt')+'</div>'}</article></div>
-   <footer><span>Choices are yours &nbsp; · &nbsp; Crew stores are shared</span>${btn('close','<kbd>L</kbd> Back to the world')}</footer>`
+   <footer><span>Choices are yours &nbsp; · &nbsp; Crew stores are shared</span>${btn('close','<kbd>Tab</kbd> Back to the world')}</footer>`
   root.querySelector('aside').scrollTop=scroll
   if(reset&&focus&&root.querySelector('[data-q="'+focus+'"]')&&!focus.startsWith('choose ')){
    root.querySelector('[data-q="'+focus+'"]').focus({preventScroll:true})
@@ -245,11 +256,14 @@ export function createQuests(g,api){
    lastCheck=g.clock
    if(g.clean||g.angling?.active||g.clock-lastHint<9||g.walker&&(g.p.justice?.level||roadThreat(g.w,g.walker)))return
    const b=state()
+   const about=ids.filter(id=>{const s=quests[id];return s.kind==='Encounter'&&s.requires&&!b.done[id]&&!b.open[id]&&unlocked(s,b,g.p,g.w)})
+   const fresh=word&&about.find(id=>!word.has(id));word??=new Set(about)
+   if(fresh){word.add(fresh);lastHint=g.clock;api.note('A new rumour  ·  '+quests[fresh].title+'  ·  L');return}
    const near=pages().Nearby.find(e=>e.spot.here&&!heard.has(e.id)&&!e.record&&!impediment(g.w,player(),e.spot))
    if(near&&(near.spot.port==='field'||!b.track)){
     heard.add(near.id);lastHint=g.clock
     const one=g.questFolk?.of(near)
-    api.note(near.spot.who||one?(one?.name||near.spot.name)+' has something on their mind':near.spot.port==='field'?'L  ·  On the trail  ·  '+near.story.title:near.page.task)
+    api.note(near.spot.who||one?(one?.thing?near.page.task:(one?.name||near.spot.name)+' has something on their mind'):near.spot.port==='field'?'L  ·  On the trail  ·  '+near.story.title:near.page.task)
    }else{
     const id=bedHere()
     if(id&&!heard.has('bed-'+id)){
@@ -268,7 +282,7 @@ export function createQuests(g,api){
   // replace the actual dive interaction or direct swimmers into a filled bed.
   if(entry.id==='soundings'&&page.at==='field'&&page.choices.every(c=>requirement(g.w,player(),entry,c))){
    const target=diveTarget(),n=Object.keys(g.w.salvage||{}).length
-   const hint=target?'Dive at the buoy · '+metres(distance(g.walker||g.p,target)):'N · Look for another shore'
+   const hint=target?'Dive at the buoy · '+metres(distance(g.walker||g.p,target)):'Look for another shore'
    return {title:story.title,text:n+' recovered · '+hint,target:target&&{...target,y:0}}
   }
   if(entry.id==='pine'&&page.at==='field'){
@@ -292,7 +306,8 @@ export function createQuests(g,api){
   }
   return seen.list.find(e=>(e.spot.who?e.spot.role:null)===role&&(e.record||!later.has(e.id))&&(!g.walker||!g.questFolk||g.questFolk.near(e)))
  }
- const offer=c=>[c.cost?'Costs '+rewardText(c.cost):'',c.give?'Receive '+rewardText(c.give):''].filter(Boolean).join(' · ')
+ // What it costs is only fair to say. What comes of it is not known yet.
+ const offer=c=>c.cost?'Costs '+rewardText(c.cost):''
  function talk(entry,more){
   const one=g.questFolk?.of(entry)
   if(entry.spot.who||armed(g.p))api.stow?.()
@@ -300,7 +315,7 @@ export function createQuests(g,api){
   const {id,story,page,spot,record}=entry,{who}=spot,npc=who&&g.townAt?.()?.npc.findIndex(n=>n.role===spot.role)
   const face=one?one.actor:who&&npc>=0?g.towns?.person(spot.port,npc)?.actor:null
   api.converse({id:spot.port,name:spot.area},{id:spot.role||'trail',face,
-   talk:{name:who?who.name+', '+who.title.toLowerCase():one?one.name:page.task,title:story.title,tale:story.title,nodes:{first:{text:page.text,leave:record?'Take your leave':'Not today',
+   talk:{name:who?who.name+', '+who.title.toLowerCase():one?.name||page.task,title:story.title,tale:story.title,nodes:{first:{text:page.text,leave:record?'Take your leave':'Not today',
     choices:[...page.choices.map((c,i)=>({say:c.label,line:i,why:requirement(g.w,{...player(),tool:who?'hands':g.p.tool},entry,c),extra:offer(c)})),...(more?[{say:'Something else',more:1}]:[])]}}},
    leave:()=>{if(!record)later.add(id)},
    pick:c=>{if(c.more){more();return true}if(c.line===undefined)return;choose(entry,c.line,more,face);return true}})
@@ -325,5 +340,5 @@ export function createQuests(g,api){
  const sleep=id=>{api.stow?.();setTimeout(()=>api.send('quest',{id,op:'stay',rev:state().rev}),180)}
  // Who in this town could do with a hand, for anybody who asks at the bar.
  const leads=()=>pages().Nearby.filter(e=>!e.record&&e.page.at!=='field').map(e=>{const {who,name,area}=e.spot,one=g.questFolk?.of(e);return {title:e.story.title,who:who?.name||one?.name||'',where:who||one?area:name}})
- return {open,refresh,guide,state,ready,talk,bed,sleep,leads,kindnesses:()=>pages().Resolved.length}
+ return {open,refresh,guide,state,pinned:()=>!!state().track,ready,talk,bed,sleep,leads,kindnesses:()=>pages().Resolved.length}
 }

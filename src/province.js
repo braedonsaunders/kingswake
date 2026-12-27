@@ -203,7 +203,7 @@ export async function province(renderer,chart,g,api){
   g.safe('lamps',()=>lamps.update(camera.position,g.day,indoors(camera.position).length>0))
   daylight(sea.uniforms,dt,g.clock,{albedo:0x6b6a4e,indoor:indoors(camera.position)})
   compose.lens=g.parley?.lens
-  compose(scene,g.renderScale,dt,helm.ashore&&g.mode==='play'&&!g.night?.aloft&&!g.parley?.busy&&!g.wounds?.busy()&&g.scope.k<.3&&!balloons.riding&&!g.odd?.busy&&dusk.value<.4?g.hold?.(dt,camera,sea.uniforms):null)
+  compose(scene,g.renderScale,dt,helm.ashore&&g.mode==='play'&&!g.night?.aloft&&!g.parley?.busy&&!g.wounds?.busy()&&g.scope.k<.3&&!balloons.riding&&!g.odd?.busy&&!g.thief?.pinned()&&dusk.value<.4?g.hold?.(dt,camera,sea.uniforms):null)
   g.scope.draw(camera)
  }
  let eye=-1000
@@ -225,6 +225,7 @@ export async function province(renderer,chart,g,api){
    camera.rotation.z+=.047*Math.sin(2*Math.PI*t)
   }
   if(g.odd?.busy)g.odd.pose(camera,q,dt)
+  g.thief?.pose(camera,q)
   g.dogs?.lean(camera,dt)
   if(g.wounds?.on)g.wounds.pose(camera,floor)
   camera.fov=g.scope.lens(dt,g.options.fov)-7*(g.odd?.seat?.k||0)

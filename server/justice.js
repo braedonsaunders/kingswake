@@ -37,7 +37,7 @@ export function justiceAction(w,p,a){
  const town=jurisdiction(w,p.travel)
  if(!town)return w.msg('Return to a town to answer the warrant.','',p.id)
  if(a.op==='pay'){
-  if(armed(p))return w.msg('Stow your weapon before offering payment.','',p.id)
+  // Holding out a purse is putting the sword away. settle sees to the hands.
   if(!(p.ship?.marks>=p.justice.fine))return w.msg('Short of crowns? Surrender to serve your sentence.','',p.id)
   p.ship.marks-=p.justice.fine
  }
@@ -64,6 +64,11 @@ function settle(w,p,d,how){
  holdTool(p,'hands')
  p.justice={level:0,fine:0,port:d.port.id,until:now+duration,duration,
   record:j.record,last:j.charge,settled:now,how}
+ if(!paid&&d.boards){
+  // Out into the square with them, and their neck through the plank.
+  const b=d.boards,q=p.travel;Object.assign(q,{x:b.x+.5*sin(b.yaw),z:b.z-.5*cos(b.yaw),y:b.y,yaw:b.yaw+Math.PI,pitch:-.04,swim:false,depth:0,deck:undefined})
+  p.justice.boards=true
+ }
  for(const g of w.watch.posts.get(d.port.id)?.guards||[]){
   if(g.target===p.id)standDown(g)
  }
@@ -73,7 +78,18 @@ function settle(w,p,d,how){
   w.emit({type:'expedition',only:p.id,travel:p.travel,district:p.district,atYard:false})
  }
  w.msg(paid?'Warrant cleared  ·  '+j.fine+' crowns paid':
-  how==='caught'?'Taken into custody  ·  Your gear is safe':'Surrender accepted  ·  Nothing to pay',paid?'coin':'toll',p.id)
+  how==='caught'?'Taken to the stocks  ·  Your gear is safe':'Surrender accepted  ·  Nothing to pay',paid?'coin':'toll',p.id)
+}
+// Let out at the back, where there is room to stretch.
+function release(w,p){
+ delete p.justice.boards
+ const d=townAt(w.atlas,p.travel.x,p.travel.z),b=d?.boards;if(!b)return
+ for(const r of [1.3,1.8,2.4])for(let i=0;i<12;i++){
+  const a=b.yaw+(i%2?-1:1)*Math.ceil(i/2)*Math.PI/6,x=b.x+r*sin(a),z=b.z-r*cos(a)
+  if(d.blocked(x,z)||abs(d.ground(x,z)-b.y)>.4)continue
+  Object.assign(p.travel,{x,z,y:d.ground(x,z),pitch:-.05})
+  w.emit({type:'expedition',only:p.id,travel:p.travel,district:p.district,atYard:false});return
+ }
 }
 function speak(p,now,text,duration=3.6){
  const j=p.justice
@@ -92,7 +108,7 @@ function charge(w,p,d,crime){
  j.fine=min(40,(j.fine||0)+(violent?crime==='resist'?10:8:3))
  j.warning=false;j.pursuit=true;j.heat=0
  j.seen=now
- j.grace=first?now+(violent?1.65:5):min(j.grace,now+.55)
+ j.grace=first?now+(violent?2.6:6):min(j.grace,now+.55)
  j.shock=now+(violent?6:2.5)
  if(first||!j.silence||now>=j.silence){
   speak(p,now,violent?watches[id].alarm:'That was your last warning. Stand down and answer the charge!')
@@ -437,7 +453,7 @@ export function prepareJustice(w){
   const d=jurisdiction(w,p.travel,33)
   if(d)station(w,d).people.push(p)
   if(p.justice?.duration&&p.justice.until<=now){
-   p.justice.duration=0
+   p.justice.duration=0;if(p.justice.boards)release(w,p)
    w.msg('Time served  ·  Warrant cleared','success',p.id)
   }
   if(!d&&p.justice){

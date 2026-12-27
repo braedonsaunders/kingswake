@@ -1,3 +1,5 @@
+import {shore as empty} from '../shared/firstLight.js'
+import {walled} from './sightline.js'
 import {silenced,hushed} from '../shared/manitou.js'
 import {malletReach} from '../shared/works.js'
 import {pad,cap} from './pad.js'
@@ -34,7 +36,7 @@ export async function crossing(g,view,api){
  g.townAt=()=>g.walker&&townAt(chart,g.walker.x,g.walker.z)
  // Out at the end of the pier, with a ship of one's own lying off it.
  g.pierEnd=()=>{const t=g.townAt();if(!t)return null;const e=t.world(0,t.tip);return {x:e.x,z:e.z,y:1.4}}
- g.moored=()=>{const s=g.p.ship,q=g.walker,e=q&&!q.swim&&s&&!s.active&&s.hp>0&&g.townAt()?.port.id===s.port&&g.pierEnd();return !!e&&distance(q,e)<14}
+ g.moored=()=>{const s=g.p.ship,q=g.walker,e=q&&!q.swim&&s&&!s.active&&s.hp>0&&g.townAt()?.port.id===s.port&&g.pierEnd();return !!e&&distance(q,e)<9.5}
  g.solid=(x,z)=>townAt(chart,x,z)?.blocked(x,z)
  const move=(op,data={})=>send('expedition',{op,...data}),crowd=g.crowd=makeCrowd(g)
  let navy,navPending=false,book,vx=0,vz=0,last=-1,nextStep=0,jump=0,wasJump=false
@@ -97,6 +99,7 @@ export async function crossing(g,view,api){
    const d=distance(q,n)
    if(d>range||Math.abs(q.y-n.y)>3)continue
    if(d>1.75&&Math.abs(wrap(Math.atan2(n.x-q.x,q.z-n.z)-q.yaw))>1.36)continue
+   if(d>.9&&walled(town,q,n))continue
    range=d;best=n
   }
   if(best)return {...best,...realmNPC(town.port.id,best.role)}
@@ -153,7 +156,9 @@ export async function crossing(g,view,api){
    add(1.05,who,{who,focus:true,text:who.name+'  ·  '+(tale?'<em class="tale">'+tale.story.title+'</em>':who.title),go:()=>g.first.meets(who)?g.first.talk():tale?g.quests.talk(tale,()=>realm(who.role)):realm(who.role)})
   }
   // The way out stays open whatever is coming down the street.
-  if(dry&&g.moored())add(g.first.guide?.()?.target&&g.first.step===1?2.6:1.45,null,{text:'Row out to '+g.p.ship.name,go:()=>api.board()})
+  // Only for somebody who has walked out to her, and never over the person
+  // they are looking at.
+  if(dry&&g.moored()&&g.first.step!==0)add(g.first.step===1?1.9:1.2,g.pierEnd(),{text:'Row out to '+g.p.ship.name,go:()=>api.board()})
   const steamer=g.steam.pier()
   if(steamer)add(dry?1.5:3,null,{text:g.steam.verb(steamer),go:()=>g.steam.board(steamer)})
   if(danger||!dry)return best
@@ -168,7 +173,7 @@ export async function crossing(g,view,api){
   const bed=g.town.bunk()
   if(bed)add(1.3,null,{text:bed,go:()=>g.town.turnIn()})
   const one=asker(),host=barkeep(one)
-  if(one)add(1.3,g.questFolk.of(one).at,{focus:true,text:g.questFolk.of(one).name+'  ·  <em class="tale">'+one.story.title+'</em>',go:()=>g.quests.talk(one)})
+  if(one)add(1.3,g.questFolk.of(one).at,{focus:true,text:g.questFolk.of(one).thing?'<em class="tale">'+one.page.task+'</em>':g.questFolk.of(one).name+'  ·  <em class="tale">'+one.story.title+'</em>',go:()=>g.quests.talk(one)})
   if(host)add(1.25,host.bar,{focus:true,text:g.keeper.prompt(host),go:()=>g.keeper.talk(host)})
   const foe=g.cards.near(town)
   if(foe)add(.4,town.world(town.cardSeat.x,town.cardSeat.z),{focus:true,text:g.p.beat?.length||g.p.cards?.length?'Three Waters with '+foe.name:'Sit down with '+foe.name,go:()=>g.cards.open(foe.id)})
@@ -206,7 +211,7 @@ export async function crossing(g,view,api){
  const asker=()=>{const t=g.quests.ready();return t&&g.questFolk?.faced(t)?t:null}
  // A mystery somebody has begun comes before the day's business. One they have
  // never heard of waits until the parcels are handed over.
- function told(role){const t=g.quests.ready(role);return t&&(t.record||!(g.first.step<2)&&!realmBook.business(g,role))?t:null}
+ function told(role){const t=g.quests.ready(role);return t&&(t.record||g.first.step!==0&&!realmBook.business(g,role))?t:null}
  function pose(){
   const {x,z,yaw,pitch,depth}=g.walker
   move('move',{x,z,yaw,pitch,depth,deck:g.walker.deck?{id:g.walker.deck.id,x:g.walker.deck.x,z:g.walker.deck.z,yaw:g.walker.deck.yaw}:undefined,tool:g.p.tool,guard:g.p.guard,aim:!!g.aim})
@@ -278,7 +283,9 @@ export async function crossing(g,view,api){
   const danger=roadThreat(w,q)
   const site=marches.find(c=>distance(c,q)<19&&!v.encounters?.[c.id]?.looted)
   // Somebody you have asked after comes before anywhere you meant to go.
-  const seek=!danger&&g.town.seeking(),begin=!danger&&!seek&&g.first.guide(),pin=!begin&&!seek&&(site||v.builds.find(b=>b.id===g.shorePin)||(g.hunt&&hunt)||g.lakePin)
+  const seek=!danger&&g.town.seeking(),chosen=g.first.step>0&&(g.hunt||g.shorePin||g.picked||g.quests.pinned()||g.lakePin&&g.lakePin.name!==empty.name)
+  if(chosen&&g.lakePin?.name===empty.name)g.lakePin=null
+  const begin=!danger&&!seek&&!chosen&&g.first.guide(),pin=!begin&&!seek&&(site||v.builds.find(b=>b.id===g.shorePin)||(g.hunt&&hunt)||g.lakePin)
   const clue=!pin&&!danger&&g.quests.guide(),home=seek||!pin&&!danger&&!g.quests.pinned?.()&&g.town.guide(),story=begin||home||clue,person=!!seek
   const steps=q.swim&&town&&{...town.world(0,town.tip+4.3),y:0}
   const grip=q.swim&&pierLanding(town,q)
@@ -288,7 +295,7 @@ export async function crossing(g,view,api){
   const home_=g.holds.here()
   write('bar',beltSlots(p))
   write('goods',stock(w.stock)+(home_||g.players.length>1?`<span title="${home_?'Living in '+home_.name:'On the lake'}">${icon('people')}${home_?g.hearths[home_.id].folk.length:g.players.length}</span>`:''))
-  write('vitals',`<div class="stat">${icon('hp')}<div class="track"><i style="width:${p.hp}%"></i></div>${Math.floor(p.hp)}</div>`)
+  write('vitals',`<div class="stat">${icon('hp')}<div class="track"><i style="width:${p.hp}%"></i></div>${Math.floor(p.hp)}</div><div class="stat fare ${p.fed>w.time?'fed':p.food<25?'low':''}">${icon('food')}<div class="track"><i style="width:${p.food}%"></i></div>${p.fed>w.time?'Well fed':p.food<25?'Hungry':Math.ceil(p.food)}</div>`)
   const where=document.getElementById('coords'),fix=coords.lat.toFixed(4)+'° N &nbsp; '+(-coords.lon).toFixed(4)+'° W';if(where.kw!==fix)where.innerHTML=where.kw=fix
   write('keys',[['Tab','Journal'],['M','Map'],['N','Ship'],['B','Build'],...(home_?[['G',home_.name]]:[]),['K','Fish'],['T','Spyglass'],...(p.keeps?.includes('lute')?[['U','Lute']]:[])].filter(([k])=>home_&&(k==='B'||k==='G')||g.hush.fresh(k)).map(([k,t])=>'<span><kbd>'+k+'</kbd> '+t+'</span>').join(''))
   const aloft=g.balloons.ends()

@@ -1,3 +1,4 @@
+import {crowns,rations} from '../shared/purse.js'
 import * as T from 'three'
 import {Mason} from './portsMason.js'
 import {log,grey} from './backwoods.js'
@@ -11,7 +12,6 @@ import {siteById} from '../shared/sites.js'
 // looking the other way has not really happened.
 const {sin,cos,PI,hypot,min,max,floor,random,exp}=Math
 const ease=(t,a,b)=>{const k=min(1,max(0,(t-a)/(b-a)));return k*k*(3-2*k)},clean=t=>String(t).replace(/[<>&]/g,'')
-const crowns=n=>n+(n===1?' crown':' crowns'),rations=n=>n+(n===1?' ration':' rations')
 const swoop=[[21,13,10.5],[8.5,5.6,3.9],[1.25,.42,1.36],[4.6,-4.4,2.7],[15,-13,8],[34,-21,14]]
 const sorry=['It feels as if somebody had let go of your collar.','The lid shuts by itself, but politely.','You and the box are getting to know each other.','There is a small label on the box now, with your name on it.']
 export function makeManitou(scene,chart,g,palette){

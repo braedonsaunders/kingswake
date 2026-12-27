@@ -15,6 +15,7 @@ const purse='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.2 3.2 12 5l
 
 // Two planks, an iron hinge, and three round holes along the join.
 const holes=[[-.36,.062],[0,.105],[.36,.062]],W=1.36,H=.25
+const jeers=[['A woman with a basket','First time? Keep your chin in. It stops the draught.'],['A porter','I leaned on that thing once. I had it off its post. Nobody was cross.'],['A small boy','Can you wiggle your ears?'],['A fishwife','You have a lovely view of the fountain from there.'],['An old man','I met my wife in that. She was throwing.'],['A clerk','It says here, conduct. It does not say which.'],['A cook','They are only the soft ones, dear. We keep the good pears.'],['A carter','I’d wave, but it seems unkind.']]
 function stocks(palette){
  const m=new Mason(),wood=[0x8a6a48,0x7d5f40]
  for(const f of [-1,1])m.box('oak',0x6f5338,f*(W/2+.07),0,0,.14,1.5,.15)
@@ -48,7 +49,7 @@ export function makeThieves(scene,chart,g,palette,{send=()=>{},modal=()=>{},resu
  const mark=document.createElement('div');mark.id='thief';mark.innerHTML=purse+'<b></b>';document.body.append(mark)
  // What falls out of a purse that is being carried at a run.
  const coins=new T.InstancedMesh(new T.CylinderGeometry(.034,.034,.009,14),new T.MeshStandardMaterial({name:'Crown',color:0xf0c258,metalness:.7,roughness:.28,emissive:0x5a3c08}),40);coins.count=0;coins.frustumCulled=false;coins.name='Dropped coins';scene.add(coins)
- let boards=null,town=null,prisoner=null,page=null,chatAt=0
+ let boards=null,town=null,prisoner=null,page=null,chatAt=0,term=null,vacant=false
  const voice=who=>rogues[who].name
  const cry=(who,k,at,o={})=>{const line=any(cries[who][k]||[]);return line&&g.sound?.say(line[0],{voice:voice(who),at:{x:at.x,y:at.y+1.5,z:at.z},rank:3,wait:2,...o})}
  // Somebody the town has put there itself, for the day.
@@ -135,12 +136,16 @@ export function makeThieves(scene,chart,g,palette,{send=()=>{},modal=()=>{},resu
   // --- the boards in the square
   const near=q&&townAt(chart,q.x,q.z),at=near?.boards&&hypot(near.boards.x-q.x,near.boards.z-q.z)<130?near:null
   if(at!==town){town=at;boards?.removeFromParent();boards=null;if(town){boards=stocks(palette);const w=town.boards;boards.position.set(w.x,w.y,w.z);boards.rotation.y=-w.yaw;boards.traverse(m=>{if(m.isMesh)m.castShadow=m.receiveShadow=true});scene.add(boards)}}
-  const who=town?held(g.w.province.thieves,town.port.id,now)||(inBoards(now)&&culprits[town.port.id]?'local:'+town.port.id:null):null
+  const mine=pinned()
+  if(mine){serve(dt,t);vacant=true}else if(term)term=null
+  // Nobody else is put in while one is still rubbing one's neck beside it.
+  if(vacant&&!mine&&(!town||hypot(town.boards.x-q.x,town.boards.z-q.z)>24))vacant=false
+  const who=town&&!vacant?held(g.w.province.thieves,town.port.id,now)||(inBoards(now)&&culprits[town.port.id]?'local:'+town.port.id:null):null
   if(prisoner&&prisoner.who!==who){lose(prisoner);prisoner=null}
   if(who&&!prisoner){prisoner=person(who);prisoner.sway=random()*9}
   if(prisoner){const w=town.boards,f=PI-w.yaw,d=hypot(w.x-eye.x,w.z-eye.z);prisoner.group.position.set(w.x+.5*sin(w.yaw),w.y,w.z-.5*cos(w.yaw));prisoner.group.rotation.y=f;prisoner.group.visible=d<110;prisoner.body.castShadow=d<30;prisoner.update(t+prisoner.sway,0,0,false,{id:9},now);locked(prisoner,t,w)}
   for(let i=pears.length-1;i>=0;i--){const s=pears[i];s.t+=dt;const k=min(1,s.t/s.T);s.m.position.lerpVectors(s.a,s.b,k);s.m.position.y+=.55*sin(k*PI);s.m.rotation.x+=dt*11;s.m.rotation.z+=dt*7
-   if(k>=1&&!s.hit){s.hit=true;s.m.visible=false;if(prisoner)prisoner.hit=t+.7;g.sound?.near?.('splutter',s.b,g.walker||s.b);g.sound?.near?.('plop',s.b,g.walker||s.b)}
+   if(k>=1&&!s.hit){s.hit=true;s.m.visible=false;if(prisoner)prisoner.hit=t+.7;if(s.me&&term)term.jolt=1;g.sound?.near?.('splutter',s.b,g.walker||s.b);g.sound?.near?.('plop',s.b,g.walker||s.b)}
    if(s.t>s.T+.2){s.m.removeFromParent();pears.splice(i,1)}}
  }
  function event(m){
@@ -175,6 +180,27 @@ export function makeThieves(scene,chart,g,palette,{send=()=>{},modal=()=>{},resu
   }
  }
  // Whoever is close enough to have a word with, or a hand on.
+ // One's own turn. The head goes through the plank and the square comes to look.
+ const pinned=()=>!!g.p?.justice?.boards&&g.p.justice.until>g.w.time&&!!g.walker
+ function serve(dt,t){
+  if(!term){term={next:t+1.6,pear:t+3.4+2*random(),said:[...jeers].sort(()=>random()-.5),jolt:0};g.sound?.near?.('collapse',town?.boards||g.walker,g.walker)}
+  term.jolt=max(0,term.jolt-dt*1.6)
+  const w=town?.boards;if(!w)return
+  if(t>term.next&&term.said.length){term.next=t+3.1+random();const [by,text]=term.said.pop();g.sound?.words?.(text,{by,secs:2.8})}
+  if(t>term.pear&&has('pear')){
+   term.pear=t+4.2+3*random();const p=single('pear'),k=(random()-.5)*1.1,r=5.5+2*random(),o={x:w.x-r*sin(w.yaw+k),z:w.z+r*cos(w.yaw+k)}
+   const a=new T.Vector3(o.x,w.y+1.4,o.z),b=new T.Vector3(w.x-.5*sin(w.yaw)+(random()-.5)*.4*cos(w.yaw),w.y+.98,w.z+.5*cos(w.yaw)+(random()-.5)*.4*sin(w.yaw))
+   scene.add(p);pears.push({m:p,a,b,t:0,T:max(.35,a.distanceTo(b)/9),me:true});g.sound?.near?.('swing',a,g.walker)
+  }
+ }
+ // What the world looks like from in there.
+ function pose(camera,q){
+  const w=town?.boards;if(!w||!pinned())return
+  const out=w.yaw+PI,t=g.clock,j=term?.jolt||0
+  q.yaw=out+max(-.85,min(.85,wrap(q.yaw-out)));q.pitch=max(-.62,min(.42,q.pitch))
+  camera.position.set(w.x-.24*sin(w.yaw)+.012*sin(t*1.1),w.y+1.06+.008*sin(t*1.7),w.z+.24*cos(w.yaw))
+  camera.rotation.set(q.pitch+.05*j*sin(t*31),-q.yaw+.04*j*sin(t*27),.035*sin(t*.6)+.06*j*sin(t*23),'YXZ')
+ }
  function near(){
   const q=g.walker;if(!q||g.odd?.busy)return null
   for(const e of all.values()){
@@ -213,21 +239,19 @@ export function makeThieves(scene,chart,g,palette,{send=()=>{},modal=()=>{},resu
   const say=e.kind==='down'?['down','grudge','twice'].includes(at)?[['Whistle for the watch','watch'],['“Go on, then. Off you go.”','free'],at!=='twice'&&g.w.stock.gold>=4&&['“Twice as much says you cannot do it again.”','again']].filter(Boolean):[]
    :at==='boards'||at==='pear'?[has('pear')&&['Throw a pear','pear'],['Pay for the key · 10 crowns','out',!key]].filter(Boolean):[]
   const back=e.kind==='down'&&say.length?'Think about it':'Carry on'
-  modal(r?r.name:'The stocks',`<div class="letter talk">${line}</div><div class="replies">${say.map(([t,to,no])=>`<button class="secondary" data-to="${to}" ${no?'disabled':''}>${t}</button>`).join('')}<button class="secondary" data-to="x">${back}</button></div>`,r?r.title:'In the square')
-  const d=document.getElementById('dialog');d.firstChild.classList.add('talk-panel');d.querySelector('.talk').dataset.line=line
-  g.sound?.read(d,'.talk')
-  d.querySelector('.replies').onclick=ev=>{
-   const to=ev.target.closest('[data-to]')?.dataset.to;if(!to)return
-   if(to==='x'){g.sound?.play('page',.5);return resume()}
+  const face=e.kind==='down'||e.kind==='gone'&&all.get(e.who)?.group.visible&&all.get(e.who)!==prisoner?all.get(e.who):prisoner
+  g.converse({id:'rogue',name:town?.port.name||''},{id:'rogue',face:r&&face,talk:{name:r?r.name+', '+r.title.toLowerCase():'The stocks',title:r?r.title:'In the square',nodes:{first:{text:line,leave:back,
+   choices:say.map(([say,op,no])=>({say,op,why:no?'You have '+Math.floor(g.p.ship?.marks||0):''}))}}},pick:c=>{
+   const to=c.op
    send('thief',{op:to,who:e.who})
    if(to==='watch')g.sound?.play('guard-whistle',.9)
-   else if(to==='pear'){resume();setTimeout(()=>{const p=prisoner?.group.position;if(p)g.sound?.say(pages[e.who].pear,{at:{x:p.x,y:p.y+1.3,z:p.z},rank:3,wait:2})},900);return}
+   else if(to==='pear'){resume();setTimeout(()=>{const p=prisoner?.group.position;if(p)g.sound?.say(pages[e.who].pear,{at:{x:p.x,y:p.y+1.3,z:p.z},rank:3,wait:2})},900);return true}
    else g.sound?.play(to==='out'?'coin':'page',.6)
    if(e.kind==='down')page=null
-   if(to==='again'){const w=e.who;return talk({...e,kind:'gone'},'again')}
-   talk({...e,kind:'gone'},to)
-  }
+   if(to==='again'){talk({...e,kind:'gone'},'again');return true}
+   talk({...e,kind:'gone'},to);return true
+  }})
  }
- const api={update,event,near,use,prompt,running:null,state:()=>({jobs:(g.w.province?.rogues||[]).map(r=>({...r})),near:near(),running:api.running,boards:town?{...town.boards,who:prisoner?.who}:null,coins:drops.length,page})}
+ const api={update,event,near,use,prompt,pose,pinned,running:null,state:()=>({jobs:(g.w.province?.rogues||[]).map(r=>({...r})),near:near(),running:api.running,boards:town?{...town.boards,who:prisoner?.who}:null,coins:drops.length,page})}
  return api
 }

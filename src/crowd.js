@@ -1,14 +1,14 @@
 // People are solid. Whoever you walk into, you walk into: you slide round them,
 // they give a little, and some of them have something to say about it.
 import {gossip,parts} from '../shared/gossip.js'
-const {hypot,abs,min,sin,cos}=Math
+const {hypot,abs,min,max,sin,cos}=Math
 const folk=new Set()
 // Those who live at the landmarks sign on here when they are made.
 export const enrol=q=>(folk.add(q),()=>folk.delete(q))
 export const dweller=key=>{for(const q of folk)if(q.key===key&&q.group.visible)return q}
 const bulk={moose:1.05,bear:.85,deer:.6,sheep:.45}
 export function makeCrowd(g){
- const list=[],met=new Map();let looked=-1
+ const list=[],met=new Map(),jam={x:0,z:0,at:0,t:0,free:0};let looked=-1
  const add=(x,y,z,r,who,voice)=>{const q=g.walker;if(abs(x-q.x)<2.6&&abs(z-q.z)<2.6&&abs(y-q.y)<1.5)list.push({x,y,z,r,who,voice})}
  function gather(){
   list.length=0;const v=g.w.province
@@ -41,8 +41,15 @@ export function makeCrowd(g){
   step(vx,vz){
    if(!g.walker||g.walker.swim)return [vx,vz]
    let px=0,pz=0
+   // Somebody caught between a wall, a bench and a stout sailor gets to squeeze past.
+   const q=g.walker,now=g.clock,want=hypot(vx,vz),dt=min(.1,max(0,now-jam.at)),went=hypot(q.x-jam.x,q.z-jam.z)
+   jam.t=want>1&&jam.touch&&went<want*dt*.22?jam.t+dt:max(0,jam.t-dt*2)
+   Object.assign(jam,{at:now,x:q.x,z:q.z,touch:false})
+   if(jam.t>.4){jam.t=0;jam.free=now+1.3}
+   if(jam.free>now)return [vx,vz]
    for(const b of gather()){
     const dx=g.walker.x-b.x,dz=g.walker.z-b.z,d=hypot(dx,dz)||.01,R=b.r+.3;if(d>=R)continue
+    jam.touch=true
     const nx=dx/d,nz=dz/d,into=-(vx*nx+vz*nz)
     if(into>0){vx+=nx*into;vz+=nz*into
      if(into>2.4&&b.voice!=null&&!(met.get(b.who)>g.clock)){

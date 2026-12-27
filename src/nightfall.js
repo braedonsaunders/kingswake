@@ -73,7 +73,7 @@ export function makeNight(g,{send,after}){
    const up=g.players.filter(p=>p.id!==g.p.id&&!p.resting).map(p=>p.name)
    write(place,'You have turned in');write(time,up.length?'Waiting for '+up.join(' and '):'Good night');write(hint,'Any key to get up');rule.hidden=true
   }else if(on){
-   rule.hidden=false;write(place,shot?.h.name||'');write(time,saying(clockOf(shown||g.w.time)));write(hint,on.off?'':'Any key to get up')
+   rule.hidden=false;write(place,shot?.h.name||'');write(time,saying(clockOf(shown||g.w.time)));write(hint,on.off?'':'Until '+saying(clockOf(on.till))+'  ·  Any key to get up')
    const k=M.clamp(((shown||g.w.time)-on.from)/(on.till-on.from),0,1);bead.style.left=(k*100).toFixed(1)+'%'
   }
  }

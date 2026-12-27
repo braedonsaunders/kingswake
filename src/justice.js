@@ -1,3 +1,4 @@
+import {crowns} from '../shared/purse.js'
 import * as T from 'three'
 import {makePerson} from './people.js'
 import {dyed} from './figures.js'
@@ -8,8 +9,10 @@ import './justice.css'
 
 export function justiceKey(g,key,send){
  if(!g.walker||!g.p?.justice?.level||g.mode!=='play')return false
- if(key!=='KeyJ'&&key!=='KeyP')return false
- send('justice',{op:key==='KeyJ'?'surrender':'pay'})
+ if(key!=='KeyY'&&key!=='KeyP'||key==='KeyY'&&!g.p.justice.pursuit)return false
+ const j=g.p.justice,pay=key==='KeyP'
+ if(armed(g.p)&&(!pay||j.pursuit&&g.p.ship.marks>=j.fine))g.stowTool?.()
+ send('justice',{op:pay?'pay':'surrender'})
  return true
 }
 
@@ -62,16 +65,15 @@ function panel(g,status,voice,now){
   let label,hint,progress,tone
   const left=t=>max(0,Math.ceil(t-now))+'s'
   if(inCustody){
-   label='In custody  ·  '+left(j.until)
-   hint='Serving time  ·  Gear safe'
+   label=(j.boards?'In the stocks  ·  ':'In custody  ·  ')+left(j.until)
+   hint=j.boards?'It is very good for the back  ·  Your gear is safe':'Serving time  ·  Gear safe'
    progress=(j.until-now)/j.duration
    tone='held'
   }else if(wanted){
    label='Wanted  ·  '+charges[j.charge]
    const stow=armed(p)
-   const pay=p.ship.marks>=j.fine?'<kbd>P</kbd> Pay '+j.fine+' crowns':'Short '+(j.fine-p.ship.marks)+' crowns'
-   hint=!j.pursuit?'Return to a town to settle  ·  '+j.fine+' crowns':
-    '<kbd>J</kbd> Surrender ('+sentence(j.level)+'s) 　'+(stow?'<kbd>R</kbd> Put it away to pay '+j.fine+' crowns':pay)
+   const pay=p.ship.marks>=j.fine?'<kbd>P</kbd> '+(stow?'Put it away and pay ':'Pay ')+crowns(j.fine):'You are '+(j.fine-p.ship.marks)+' short of the fine'
+   hint=!j.pursuit?'Return to a town to settle  ·  '+crowns(j.fine):pay+' 　<kbd>Y</kbd> Give yourself up'
    progress=j.arrest&&!stow?(j.arrest-now)/decisionTime:1
    tone='wanted'
   }else{

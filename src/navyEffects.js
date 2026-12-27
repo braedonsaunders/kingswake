@@ -179,7 +179,8 @@ export function battleEffects(scene,g,marks){
   if(time-last>.065){
    for(const m of ships){
     const h=specs(m)
-    if(m.fire>0||m.hp<h.hp*.21){
+    // She smokes from the first bad wound, and the worse it is the more.
+    const ill=1-m.hp/h.hp;if(m.fire>0||m.hp>0&&ill>.58&&random()<(ill-.5)*2.1){
      // Your own smoke goes up from the waist and off to leeward: you still have to see to steer.
      const own=m===ships[0],p=offset(m,rnd()*h.B*(own?.35:.5),own?-h.L*(.08+.3*random()):rnd()*h.L*.5),y=h.H+1.1
      if(!own||random()<.5)puff(SMOKE,p.x,y,p.z,rnd(),2.6+random()+(own?1.4:0),rnd(),soot,own?.5+random()*.3:.8+random()*.5,own?2.2+random():3.6+random()*1.6,{heat:m.fire>0?.85:0,grow:own?2.3:3.2,alpha:own?.42:.85,lift:own?1.9:1.1,drag:.7})

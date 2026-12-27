@@ -28,7 +28,7 @@ export const heft={axe:26,pick:24,hammer:18,shovel:15,drill:14,lantern:6}
 export const armed=p=>p.tool==='sword'||p.tool==='bow'&&!!p.gear?.bow||p.justice?.level>1&&p.tool in heft
 export const recoveryTime=18
 export const decisionTime=9
-export const sentence=level=>3+level*2
+export const sentence=level=>8+level*2
 export const charges={brandish:'Brandishing',threat:'Armed threat',assault:'Assault',resist:'Striking the watch',steamer:'Trouble aboard a steamer'}
 export const reach={relief:13,wary:11,afraid:17,panic:26}
 const weight={relief:1,wary:2,afraid:3,panic:4}

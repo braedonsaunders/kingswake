@@ -141,7 +141,7 @@ export function makeLakebook(g,{modal,resume,note,chart}){
   const at=o.x===undefined?'':`<small>${o.kindName||''} · ${far(o)} ${heading(self(),o)} of you</small>`
   const pin=g.lakePin?.name===o.name
   return `<strong>${say(o.name)}</strong>${at}<em>${o.race?o.note:o.place?been?o.note||'You have been here.':'You have not been here yet.':o.site?been?o.line:o.rumour||o.line:o.text||''}</em>`+
-   (o.html||'')+(o.echo&&!o.echo.kept?'<div class="row"><button class="secondary small" data-lb="hear">Hear it again</button></div>':'')+(o.x===undefined?'':`<div class="row"><button class="secondary small" data-lb="pin">${pin?'Take the pin out':'Pin it'}</button>${g.navPaused?'<button class="secondary small" data-lb="sail">Plot a course</button>':''}<button class="secondary small" data-lb="fly">${g.soar.on?'Fly here':'Fly over it'}</button></div>`)
+   (o.html||'')+(o.echo&&!o.echo.kept?'<div class="row"><button class="secondary small" data-lb="hear">Hear it again</button></div>':'')+(o.x===undefined?'':`<div class="row"><button class="secondary small" data-lb="pin">${pin?'Take the pin out':'Pin it'}</button>${o.faint?'':(g.navPaused?'<button class="secondary small" data-lb="sail">Plot a course</button>':'')+'<button class="secondary small" data-lb="fly">'+(g.soar.on?'Fly here':'Fly over it')+'</button>'}</div>`)
  }
  function paint(){
   const side=el('list'),key=stamp()
@@ -169,11 +169,11 @@ export function makeLakebook(g,{modal,resume,note,chart}){
    const s=sites.find(s=>s.id===id),been=g.reveal||((s.small?g.p.odd:g.p.sights)||[]).includes(id)
    // A rumour points at a stretch of water, never at the thing itself.
    const near=been?s:places.filter(q=>q.weight>1).sort((a,b)=>Math.hypot(a.x-s.x,a.z-s.z)-Math.hypot(b.x-s.x,b.z-s.z))[0]
-   chosen={...s,...(been?{x:s.x,z:s.z}:hunt(s.x,s.z)),name:been?s.name:s.talk||'A story',site:true,kindName:been?s.kind:'Somewhere near '+near.name}
+   chosen={...s,...(been?{x:s.x,z:s.z}:hunt(s.x,s.z)),name:been?s.name:s.talk||'A story',site:true,faint:!been,kindName:been?s.kind:'Somewhere near '+near.name}
   }
   if(kind==='e'){
    const e=echoById.get(id),been=e.kept||g.p.echoes?.includes(id),told=g.reveal||g.p.heard?.includes('~'+id),q=e.kept?null:been||told?{x:e.sx,z:e.sz}:hunt(e.sx,e.sz)
-   chosen=been?{id,name:e.name,echo:e,...(q||{}),kindName:e.year,text:e.text+(e.more?'<br><br>'+e.more:''),html:`<small>${e.kept?e.year+'. '+reasons[e.kept]:'<details><summary>Where this is written down</summary>'+e.from.join(', ')+'</details>'}</small>`}:{id,name:told?e.stand==='water'?'A lamp on the water':'A split stone':'Not heard yet',...q,kindName:e.year,text:told?'“'+hearsay(e)+'”':e.stand==='water'?'There should be a lamp on the water, somewhere near '+nearby(e).name+'.':'There should be a split stone with light in it, somewhere near '+nearby(e).name+'.'}
+   chosen=been?{id,name:e.name,echo:e,...(q||{}),kindName:e.year,text:e.text+(e.more?'<br><br>'+e.more:''),html:`<small>${e.kept?e.year+'. '+reasons[e.kept]:'<details><summary>Where this is written down</summary>'+e.from.join(', ')+'</details>'}</small>`}:{id,name:told?e.stand==='water'?'A lamp on the water':'A split stone':'Not heard yet',...q,faint:!told,kindName:e.year,text:told?'“'+hearsay(e)+'”':e.stand==='water'?'There should be a lamp on the water, somewhere near '+nearby(e).name+'.':'There should be a split stone with light in it, somewhere near '+nearby(e).name+'.'}
   }
   if(kind==='r'){const r=raceById.get(id);chosen={id,name:r.name,x:r.gates[0][0],z:r.gates[0][1],race:true,place:true,kindName:r.where,note:r.line+' '+'Gold '+clock(r.cups[0])+'. Silver '+clock(r.cups[1])+'. Bronze '+clock(r.cups[2])+'.'}}
   if(kind==='t'){const q=stolenById[id],port=chart().ports.find(o=>o.id===q.port),home=g.p.returned?.includes(id);chosen={id,name:q.name,x:port.x,z:port.z,place:true,race:true,kindName:port.name,note:home?q.thanks:q.text+' It belongs in '+port.name+'.'}}

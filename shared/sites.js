@@ -118,6 +118,15 @@ export function siteFloor(x,z,y,step=.62){
  }
  return best
 }
+// A floor that is too low to stand under and too high to step onto.
+export function siteOver(x,z,lo,hi){
+ for(const s of sitesNear(x,z)){
+  if(!s.floors.length||hypot(s.x-x,s.z-z)>s.r)continue
+  const p=toLocal(s,x,z)
+  for(const f of s.floors){const h=s.y+level(f,p.x,p.z,lo-s.y);if(h>lo&&h<hi)return true}
+ }
+ return false
+}
 // A shoulder-wide column from the knee up.
 const girth=.27
 function hits(o,x,z){

@@ -180,13 +180,10 @@ test('a warrant follows only its owner through saves, leaving town, and arrival 
  assert.ok(next.w.province.justice.guards.some(g=>g.port==='elm'&&g.target===q.id))
 })
 
-test('payment rejects armed, insolvent and forged attempts then debits the purse exactly once',()=>{
+test('payment puts the sword away, rejects insolvent and forged attempts and debits the purse exactly once',()=>{
  const group=crew(),{w,p}=group
  assault(group)
  const fine=p.justice.fine,initial=w.w.stock.gold=40
- law(w,p,'pay',{fine:0})
- assert.equal(p.ship.marks,initial)
- pose(w,p,'hands')
  p.ship.marks=fine-1
  law(w,p,'pay',{amount:-10})
  assert.equal(p.ship.marks,fine-1)
@@ -195,6 +192,7 @@ test('payment rejects armed, insolvent and forged attempts then debits the purse
  law(w,p,'pay',{fine:-999})
  law(w,p,'pay')
  assert.equal(p.ship.marks,initial-fine)
+ assert.equal(p.tool,'hands')
  assert.equal(p.justice.level,0)
  assert.equal(p.justice.record,1)
  assert.equal(w.w.stock.gold,initial-fine)
@@ -218,13 +216,15 @@ test('custody cancels queued attacks, prevents travel, fishing, crafting and mov
  }
  for(const op of ['yard','home','climb','attack','land'])shore(next,q,op)
  pose(next,q,'sword',{x:where.x+.1})
- tick(next,69)
+ tick(next,sentence(2)*10-1)
  assert.deepEqual({...q.travel},where)
  assert.ok(!q.fishing&&q.tool==='hands')
  assert.equal(q.ship.marks,0)
  assert.ok(q.justice.until>next.w.time)
  tick(next,2)
  assert.equal(q.justice.duration,0)
+ // Let out of the plank, on dry stone, with room to swing one's arms.
+ assert.ok(!q.justice.boards&&Math.hypot(q.travel.x-where.x,q.travel.z-where.z)>.5)
  pose(next,q,'sword');tick(next)
  assert.ok(q.justice.warning)
 })
@@ -268,14 +268,14 @@ test('guards can be staggered and subdued without loot, XP or permanent removal'
  assert.equal(v.justice.guards[0].hp,g.maxHp)
 })
 
-test('guards arrest instead of killing, do not relocate, and stop striking after capture',()=>{
+test('guards arrest instead of killing, put the offender in the stocks, and stop striking after capture',()=>{
  const group=crew(),{w,p,d}=group
  assault(group)
  until(w,()=>p.justice.how==='caught',230)
  const hp=p.hp
  assert.ok(hp>0&&hp<10)
- assert.ok(distance(p.travel,d.emissary)<3)
- tick(w,120)
+ assert.ok(p.justice.boards&&distance(p.travel,d.boards)<.6)
+ tick(w,sentence(3)*10+40)
  assert.equal(p.hp,hp)
  assert.ok(!p.justice.level&&!p.justice.duration)
 })

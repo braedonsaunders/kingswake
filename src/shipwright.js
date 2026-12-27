@@ -33,9 +33,9 @@ export function yard(){
  palette.gilt=new T.MeshStandardMaterial({vertexColors:true,name:'Ship · gilt',color:0xffffff,metalness:.55,roughness:.42})
  return stores=palette
 }
-function scarred(material,hurt){
+function scarred(material,hurt,holed){
  const m=material.clone()
- m.defines={...material.defines}
+ m.defines={...material.defines,...holed?{HOLED:1}:{}}
  m.onBeforeCompile=shader=>{
   shader.uniforms.hurt=hurt
   shader.vertexShader='varying vec3 vShip;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvShip=position;')
@@ -49,6 +49,18 @@ function scarred(material,hurt){
      float soot=.6*char3(vShip*.7)+.28*char3(vShip*2.3+4.)+.12*char3(vShip*9.);
      diffuseColor.rgb*=mix(1.,.1,smoothstep(.86-.5*hurt,1.02-.5*hurt,soot));
      diffuseColor.rgb*=1.-.25*hurt;
+     #ifdef HOLED
+     // Where a ball has gone in: a black hole with the pale wood torn up round it.
+     vec3 k=vec3(1.05,1.25,.82),c=floor(vShip*k);
+     vec4 r=fract(sin(vec4(dot(c,vec3(12.9,78.2,37.7)))+vec4(0.,11.3,47.1,83.9))*43758.5);
+     if(r.x<hurt*hurt*.62){
+      vec3 o=(c+.32+.36*r.yzw)/k-vShip;o.x*=.5;o.z*=.72;
+      float jag=char3(vShip*vec3(9.,17.,5.))-.5,d=length(o)+jag*.13,w=.09+.13*r.y;
+      float torn=smoothstep(w*2.1,w*1.25,d+abs(o.y)*.5),gone=smoothstep(w*1.08,w*.86,d);
+      vec3 raw=vec3(.62,.43,.25)*(.55+.75*char3(vShip*vec3(7.,46.,3.)));
+      diffuseColor.rgb=mix(diffuseColor.rgb,raw,torn);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.006,.005,.005),gone);
+     }
+     #endif
     }`)
  }
  m.customProgramCacheKey=()=>'scarred'
@@ -991,22 +1003,39 @@ function company(root,s,k,deck,detail,wheel){
   })
  }}
 }
-// The player's own gloves on the rim, for the view from behind the wheel.
-function gauntlets(root,wheel){
+// Where the captain's eye is, standing behind the wheel.
+export const lookout=(h,hull)=>[0,h.H*1.32+(hull==='crown'||hull==='trader'?1.75:.84)+1.78,h.L*.38+1.42]
+// The player's own gloves on the rim, for the view from behind the wheel, and
+// the arms that belong to them: a cuff, an elbow that hangs, and a shoulder
+// just out of sight.
+function gauntlets(root,wheel,eye){
+ const long=.66,cut=.3
  const pair=sides.map(e=>{
-  const g=new T.Group(),hand=single('glove',{close:true}),arm=single('sleeve',{close:true})
-  g.add(hand,arm);if(e<0)g.scale.x=-1
-  root.add(g);g.visible=false
-  // The cuff enters the glove below and behind the palm.
-  arm.position.set(.002,-.08,.027);arm.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),new T.Vector3(.16,-.62,.77).normalize())
-  return g
+  const g=new T.Group(),hand=single('glove',{close:true}),fore=single('sleeve',{close:true}),upper=single('sleeve',{close:true,above:cut})
+  g.add(hand);if(e<0)g.scale.x=-1
+  root.add(g,fore,upper);g.visible=fore.visible=upper.visible=false
+  return {g,fore,upper}
  })
- return (s,on)=>pair.forEach((g,i)=>{
-  g.visible=on
+ const heel=new T.Vector3(),shoulder=new T.Vector3(),elbow=new T.Vector3(),way=new T.Vector3(),sag=new T.Vector3(),across=new T.Vector3(),out=new T.Vector3(),frame=new T.Matrix4()
+ const lay=(m,from,to,wide,high)=>{
+  way.subVectors(to,from);const d=way.length();way.divideScalar(d)
+  across.set(way.y,-way.x,0).normalize();out.crossVectors(across,way)
+  m.quaternion.setFromRotationMatrix(frame.makeBasis(across,way,out));m.scale.set(wide,high,wide);return d
+ }
+ return (s,on)=>pair.forEach(({g,fore,upper},i)=>{
+  g.visible=fore.visible=upper.visible=on
   if(!on)return
-  const e=i?1:-1,a=clamp(-s.rudder*.85,-.75,.75)+(e>0?.86:pi-.86),R=.365
+  const e=i?1:-1,a=clamp(-s.rudder*.85,-.75,.75)+(e>0?.86:pi-.86),R=.365,q=e>0?a:a-pi
   g.position.set(wheel[0]+cos(a)*R,wheel[1]+sin(a)*R,wheel[2]+.01)
-  g.rotation.set(0,0,e>0?a:a-pi)
+  g.rotation.set(0,0,q)
+  heel.set(.002*e*cos(q)+.08*sin(q),.002*e*sin(q)-.08*cos(q),.027).add(g.position)
+  shoulder.set(eye[0]+e*.23,eye[1]-.3,eye[2]+.04)
+  // Both bones the same length, as long as the deck between them asks for.
+  way.subVectors(shoulder,heel);const d=way.length(),bone=max(.36,d*.54),h=Math.sqrt(max(0,bone*bone-d*d/4))
+  way.divideScalar(d);sag.set(e*.55,-1,0);sag.addScaledVector(way,-sag.dot(way)).normalize()
+  elbow.copy(heel).addScaledVector(way,d/2).addScaledVector(sag,h)
+  fore.position.copy(heel);lay(fore,heel,elbow,1,bone*1.05/long)
+  const u=bone*1.16/(long-cut);lay(upper,elbow,shoulder,1.08,u);upper.position.copy(elbow).addScaledVector(way,-cut*u-.05)
  })
 }
 
@@ -1024,7 +1053,7 @@ function crewman(root,b,s,k){
 // --- The ship -------------------------------------------------------------------
 export function model(s,detail=true){
  const root=new T.Group(),k=lines(s),palette={...yard()},hurt={value:0},own=[]
- for(const name of ['hull','deck','oak'])own.push(palette[name]=scarred(palette[name],hurt))
+ for(const name of ['hull','deck','oak'])own.push(palette[name]=scarred(palette[name],hurt,name==='hull'))
  // Candles behind the cabin glass once the light goes.
  const cabin=palette.cabin=glazing({name:'Ship · cabin',color:0x4a5658,emissive:0xff9a45,quarries:[3.3,2.9]})
  own.push(cabin)
@@ -1040,7 +1069,7 @@ export function model(s,detail=true){
  root.add(b.finish(palette))
  const small=fine.finish(palette);root.add(small)
  const fire=burning(lights);root.add(fire)
- const crew=company(root,s,k,deck,detail,gear.wheel),gloves=detail?gauntlets(root,gear.wheel):null
+ const crew=company(root,s,k,deck,detail,gear.wheel),gloves=detail?gauntlets(root,gear.wheel,lookout(k,s.hull)):null
  let lamp
  if(detail){lamp=new T.PointLight(0xffac5f,0,12+k.L*.26);lamp.position.set(...gear.lampAt);lamp.position.y-=.2;root.add(lamp)}
  // Everything aboard moves with the hull, masts and all.
@@ -1077,7 +1106,7 @@ export function model(s,detail=true){
    const bow=height(0,-k.L*.37),stern=height(0,k.L*.37),left=height(-k.B*.43,0),right=height(k.B*.43,0)
    pitch=damp(pitch,(bow-stern)/(k.L*.74)+sin(t*1.05+s.id)*.009+abs(s.speed)*.0012,3.9,dt)
    const calm=s.mascot==='wilson'?.58:1
-   roll=damp(roll,s.heel*(.4+.6*calm)+calm*((right-left)*.46/k.B+.016*sin(t*1.47)),5.6,dt)
+   roll=damp(roll,s.heel*(.4+.6*calm)+calm*((right-left)*.46/k.B+.016*sin(t*1.47))+(abs(s.id)%2?1:-1)*.1*clamp((hurt.value-.55)/.45,0,1),5.6,dt)
    root.position.set(x,damp(root.position.y,(bow+stern+left+right)*.25+sin(t*1.87)*.031,5,dt),z)
    root.rotation.set(pitch,-yaw,roll,'YXZ')
    if(lamp)lamp.intensity=(.94+.035*sin(t*12)+.027*cos(t*7))*(1-day*.96)*(22+k.L*1.5)

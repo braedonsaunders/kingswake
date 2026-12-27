@@ -9,7 +9,7 @@ import {
 } from '../shared/navy.js'
 import {district} from '../shared/streets.js'
 import {dispose,slip,yardBerth} from './boatwright.js'
-import {model} from './shipwright.js'
+import {model,lookout} from './shipwright.js'
 import {battleEffects} from './navyEffects.js'
 import {flotilla} from './navyEscort.js'
 import {approach,depthAt,mapTools} from './navyChart.js'
@@ -52,7 +52,7 @@ export function makeNavy(scene,g,chart,{send,note,exit,ashore,wave,pause}){
  let camera,mouse,focus,manual=0,clock=0,opened=0,locked=0,selected=null,nextHud=0,lastFrame,confirm=false
  let version,active,owner,boardKey,interact,slipway,local,viewYaw=0,snap=true,staged,stagedUntil=0,throttle=0,lastHelm='',holdFire=false
  let aim=null,queued=false,suspended=false,nextReef=0,nextTrim=0,routePreview=[],hover,planOrigin
- let taught=0,sheer=0,own=null,burst=false,punch=0,calm=0,held=false,lastYaw=null,winded=0
+ let taught=0,sheer=0,own=null,burst=false,punch=0,calm=0,held=false,fromShore=0,lastYaw=null,winded=0
  let sailFov=60,pins=false,lock='',viewHeight=0,viewAlong=0,aside=0,lastTurn=0,counter
  function frameYard(i){
   inspect=i
@@ -448,7 +448,7 @@ export function makeNavy(scene,g,chart,{send,note,exit,ashore,wave,pause}){
   nextHud=0
  }
  function listen(){
-  events=new AbortController();fresh=true
+  events=new AbortController();fresh=true;held=false;fromShore=performance.now()+1500
   ui.hidden=false;fx.group.visible=true
   const on=(target,k,fn)=>target.addEventListener(k,fn,{signal:events.signal,passive:false})
   // A landing can have a pending asynchronous pointer-lock request when N is pressed.
@@ -457,7 +457,10 @@ export function makeNavy(scene,g,chart,{send,note,exit,ashore,wave,pause}){
    // Letting go of the mouse is a pause, if it was the helm that had hold of it.
    if(document.pointerLockElement){if(page!=='helm')release();else held=true;return}
    const mine=held;held=false
-   if(mine&&page==='helm'&&enabled&&!suspended&&performance.now()>calm)handle('pause')
+   if(page!=='helm'||!enabled||suspended)return
+   // The hands were still leaving the last thing. Take hold again.
+   if(performance.now()<fromShore)return setTimeout(grip,60)
+   if(mine&&performance.now()>calm)handle('pause')
   })
   if(page!=='helm')release()
   on(window,'keydown',down);on(window,'keyup',e=>{keys.delete(e.code);if(e.code==='KeyT')g.scope.set(false);if(e.code==='KeyG'&&aim?.source==='keyboard')lower()});on(window,'blur',blur)
@@ -705,14 +708,14 @@ export function makeNavy(scene,g,chart,{send,note,exit,ashore,wave,pause}){
    if(camera.view?.enabled)camera.clearViewOffset()
    fov=clamp((g.options?.fov||72)-(travel===1?0:12)+clamp((s.speed-3)*.5,0,8)+(s.burst?8:0)+(s.passage?6:0)-aside*15,40,96)
    r=travel===1?.08:(Math.max(.94*L,top)*1.47+Math.min(2.6,Math.abs(s.speed)*.14))*zoom*68/(fov-(s.burst?9:0))
-   height=travel===1?h.H*1.32+(s.hull==='crown'||s.hull==='trader'?1.75:.84)+1.78:top*(travel===2?.23:.34)
+   height=travel===1?lookout(h,s.hull)[1]:top*(travel===2?.23:.34)
    if(boardingTarget){
     focus.x=(s.x+boardingTarget.x)/2;focus.z=(s.z+boardingTarget.z)/2
     r=Math.max(r,(range(s,boardingTarget)+L)*.86)
     height=h.H-1
    }else if(travel===1){
     const root=marks.get(s.id).model.root
-    root.localToWorld(head.set(0,height,h.L*.38+1.42))
+    root.localToWorld(head.fromArray(lookout(h,s.hull)))
     focus.x=head.x;focus.z=head.z;height=head.y-root.position.y
    }
    else{

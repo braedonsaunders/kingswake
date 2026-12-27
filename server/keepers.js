@@ -4,6 +4,7 @@ import {keeperOf,prices,wellFed,street} from '../shared/keepers.js'
 import {sites} from '../shared/sites.js'
 import {nextEcho} from '../shared/echoes.js'
 import {roadThreat} from '../shared/marches.js'
+import {hospitality} from '../shared/quests.js'
 import {tell} from './places.js'
 import {wake} from './townLife.js'
 import {about,homes,step} from '../shared/doors.js'
@@ -36,7 +37,10 @@ export function innAction(world,p,a){
   if(roadThreat(w,q))return fail('Not with steel drawn on you')
   const s=((w.time%DAY)+DAY)%DAY,to=a.till==='dusk'?1300:34,left=((to-s)%DAY+DAY)%DAY
   if(left<120)return fail(a.till==='dusk'?'It is as good as dark already':'It is as good as morning already')
-  if(!pay(prices.bed))return true
+  // Whoever has done the town a good turn sleeps once for nothing.
+  const guest=p.quests&&hospitality(p.quests,k.id)
+  if(guest){(p.quests.stays??=[]).push(k.id);p.quests.rev++;p.food=100;world.msg('A night on the house  ·  '+k.name+' would not hear of money','food',p.id)}
+  else if(!pay(prices.bed))return true
   p.hp=100
   const id='inn:'+k.id;p.resting=id
   const up=[...world.active.values()].filter(o=>!o.resting&&!world.still?.has(o.id))

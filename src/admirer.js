@@ -28,7 +28,9 @@ export function makeAdmirers(scene,chart,g,palette,{send=()=>{},modal=()=>{},res
   sign(kit,'HOORAY FOR\n'+board(p.name),{x:0,y:.8,z:0,w:.86,h:.5,size:.6,px:256,wood:['#ecdfc0','#d8c496'],ink:'#8d1f16',font:'800 {}px Cinzel, Georgia, serif'})
   group.add(placard)
   // A feather, for the occasion.
-  const f=new Mason();for(let i=0;i<9;i++){const t=i/8,x=.03+.1*t*t,y=.17+.34*t,w=.045*sin(PI*min(1,.18+t*.8));f.face('canvas',i%2?0xf2c230:0xe0a51c,[x-.01,y,.02+w],[x-.01,y,.02-w],[x+.02,y+.046,.02-w*.9],[x+.02,y+.046,.02+w*.9]);f.face('canvas',i%2?0xe8b828:0xd89c18,[x-.01,y,.02-w],[x-.01,y,.02+w],[x+.02,y+.046,.02+w*.9],[x+.02,y+.046,.02-w*.9])}
+  const f=new Mason(),at=i=>{const t=i/16;return [.03+.12*t*t,.17+.4*t,.046*sin(PI*min(1,.14+t*.86))**.7+.001]}
+  for(let i=0;i<16;i++){const [x,y,w]=at(i),[X,Y,W]=at(i+1),c=i%4?0xf0be2e:0xe2a820;f.face('canvas',c,[x,y,.02+w],[x,y,.02-w],[X,Y,.02-W],[X,Y,.02+W]);f.face('canvas',c,[x,y,.02-w],[x,y,.02+w],[X,Y,.02+W],[X,Y,.02-W])}
+  f.tube('oak',0xf3e6c0,[[.03,.13,.02],[.06,.37,.02],[.15,.57,.02]],.004,5)
   const plume=f.finish(palette);plume.position.set(.07,0,.02);plume.rotation.set(.35,0,-.25);b.head.add(plume)
   const lamp=new T.Group(),l=has('lantern')&&single('lantern');if(l){l.scale.setScalar(.62);l.position.y=-.34;lamp.add(l)}
   const glow=glowball(0xffb55f,.9);glow.position.y=-.2;glow.material.uniforms.power.value=.9;lamp.add(glow);lamp.visible=false;group.add(lamp)
@@ -89,7 +91,12 @@ export function makeAdmirers(scene,chart,g,palette,{send=()=>{},modal=()=>{},res
   return false
  }
  function pose(e,dt,t){
-  const {b}=e,run=min(1,(e.moved||0)/4.2),idle=1-min(1,run*1.6),up=e.cheer||0
+  const {b}=e,run=min(1,(e.moved||0)/4.2),idle=1-min(1,run*1.6)
+  // Somebody who is being talked to puts the board down and stands still for it.
+  e.calm=(e.calm||0)+((g.parley?.on&&g.talking==='fan.fan'&&own(e)?1:0)-(e.calm||0))*.12
+  if(t>(e.askRoof||0)){e.askRoof=t+.4;const d=g.townAt?.(),l=d?.lots.find(l=>l.room),q=l&&d.local(e.x,e.z);e.roof=!!q&&abs(q.x-l.x)<l.w/2+.4&&abs(q.z-l.z)<l.d/2+.8}
+  e.fold=(e.fold||0)+((e.roof?1:0)-(e.fold||0))*.1;const flat=max(e.calm,e.fold)
+  const still=1-e.calm,up=(e.cheer||0)*still
   e.update(t+e.id*3,run,0,false,{id:e.id+200},t)
   const bounce=abs(sin(t*4.6)),s=sin(t*2.3+e.id)
   if(e.flail){b.armR.rotation.set(2.6+.5*sin(t*19),0,-.8);b.armL.rotation.set(2.6-.5*sin(t*19),0,.8);b.legs[0][0].rotation.x=.7*sin(t*17);b.legs[1][0].rotation.x=-.7*sin(t*17);e.placard.visible=false;return}
@@ -98,17 +105,17 @@ export function makeAdmirers(scene,chart,g,palette,{send=()=>{},modal=()=>{},res
   else if(e.fear){b.armL.rotation.set(2.5,0,-.35);b.elbL.rotation.x=2.0;b.chest.rotation.x=-.3;b.head.rotation.x=-.25+.05*sin(t*21);b.hips.position.y-=.12;for(const [a,c] of b.legs){a.rotation.x+=.35;c.rotation.x-=.6}}
   else if(idle>.5){
    // Cannot stand quite still.
-   const k=(e.near?1:.35)*idle;b.hips.position.y+=.035*k*bounce;b.head.rotation.z+=.1*k*s;b.head.rotation.x+=.08*k
-   const w=max(e.wave,up);if(w>.01){b.armL.rotation.set(2.55*w,0,.35*w+.25*w*sin(t*9));b.elbL.rotation.x=.45*w}
+   const k=(e.near?1:.35)*idle*still;b.hips.position.y+=.035*k*bounce;b.head.rotation.z+=.1*k*s;b.head.rotation.x+=.08*k
+   const w=max(e.wave*still,up);if(w>.01){b.armL.rotation.set(2.55*w,0,.35*w+.25*w*sin(t*9));b.elbL.rotation.x=.45*w}
    else{b.armL.rotation.x+=.5*k;b.elbL.rotation.x+=.9*k}
   }
   if(e.lamp.visible){b.armL.rotation.set(1.05,0,.18);b.elbL.rotation.x=.7}
   // The board goes up when there is somebody to read it.
-  const high=idle*(e.fear?0:1)*(.45+.55*max(e.near?1:0,up))
-  b.armR.rotation.set(.75+.85*high+.1*high*sin(t*4.6),0,-.12);b.elbR.rotation.set(1.35-.45*high,0,0);b.handR.rotation.set(0,0,0);e.grasp(-1,.95)
+  const high=idle*(1-flat)*(e.fear?0:1)*(.45+.55*max(e.near?1:0,up))
+  b.armR.rotation.set((.75+.85*high)*(1-.8*flat)+.1*high*sin(t*4.6),0,-.12-.14*flat);b.elbR.rotation.set((1.35-.45*high)*(1-.75*flat),0,0);b.handR.rotation.set(0,0,0);e.grasp(-1,.95)
   e.group.updateMatrixWorld(true)
   b.handR.getWorldPosition(v);e.group.worldToLocal(v)
-  e.placard.position.copy(v).y-=.02;e.placard.rotation.set(-.12-.5*run*(1-high)+.06*sin(t*(3+7*run)),.0,.07*s+.09*run*sin(t*11),'YXZ')
+  e.placard.position.copy(v).y-=.02;e.placard.rotation.set(-.12-.5*run*(1-high)+.06*sin(t*(3+7*run)),.0,.07*s*still+.09*run*sin(t*11)-1.95*flat*Math.sign(v.x),'YXZ')
   if(e.lamp.visible){b.handL.getWorldPosition(v);e.group.worldToLocal(v);e.lamp.position.copy(v);e.lamp.position.y-=.06;e.lamp.rotation.set(.1*sin(t*3),0,.1*sin(t*2.3))}
  }
  function update(dt,camera){
@@ -154,7 +161,9 @@ export function makeAdmirers(scene,chart,g,palette,{send=()=>{},modal=()=>{},res
   const p=g.p,n=(p.sights?.length||0)+(p.odd?.length||0),now={n,cards:p.beat?.length||0,dead:p.hp<=0,swim:!!at?.swim,fight:!!(at&&roadThreat(g.w,at)),rest:!!g.odd?.seat,dark}
   const b=before;before=now;e.fear=now.fight
   if(b.n===undefined||e.state==='dunk')return
-  const once=(k,gap=60,o)=>{if((e['at'+k]||-1e9)>t-gap)return false;e['at'+k]=t;e.chat=max(e.chat,t+25);e.cheer=1;cry(e,k,o);return true}
+  const once=(k,gap=60,o)=>{if((e['at'+k]||-1e9)>t-gap)return false;
+   // Not the same thing every time.
+   const said=e['n'+k]=(e['n'+k]||0)+1,alt=[k,k+2,k+3].filter(q=>cries[q]);o={...o,as:alt[(said-1)%alt.length]};e['at'+k]=t;e.chat=max(e.chat,t+25);e.cheer=1;cry(e,o.as,o);return true}
   if(now.dead&&!b.dead)return once('down',30)
   if(now.fight&&!b.fight)return once('fight',90)
   if(b.fight&&!now.fight&&!now.dead)return once('won',90)
@@ -208,17 +217,13 @@ export function makeAdmirers(scene,chart,g,palette,{send=()=>{},modal=()=>{},res
    :e.state==='wait'?[['“Come along, then.”','come'],['“What is the sign for?”','board']]
    :[['“What is the sign for?”','board'],edge&&['“Come and look at the view.”','view'],['“Could you wait here?”','wait'],['“Go home. Please.”','home']].filter(Boolean)
   const line=pages[at].replace('$',String(e.name).replace(/[&<>]/g,'')),last=['come','wait','home','view'].includes(at)
-  modal(admirer.name,`<div class="letter talk">${line}</div><div class="replies">${last?'':say.filter(s=>s[1]!==at).map(s=>`<button class="secondary" data-to="${s[1]}">${s[0]}</button>`).join('')}<button class="secondary" data-to="x">${last?'Carry on':'Say nothing, and back away'}</button></div>`,admirer.title)
-  const d=document.getElementById('dialog');d.firstChild.classList.add('talk-panel');d.querySelector('.talk').dataset.line=pages[at]
-  g.sound?.read(d,'.talk')
-  d.querySelector('.replies').onclick=ev=>{
-   const to=ev.target.closest('[data-to]')?.dataset.to;if(!to)return
-   g.sound?.play('page',.5)
-   if(to==='x')return resume()
-   if(to==='view'){send('fan',{op:'view',x:edge.x,z:edge.z,fx:edge.fx,fz:edge.fz});return resume()}
+  g.converse({id:'fan',name:admirer.title},{id:'fan',face:e,talk:{name:admirer.name+', '+admirer.title.toLowerCase(),title:admirer.title,nodes:{first:{text:line,line:pages[at],leave:last?'Carry on':'Say nothing, and back away',
+   choices:last?[]:say.filter(s=>s[1]!==at).map(([say,op])=>({say,op}))}}},pick:c=>{
+   const to=c.op
+   if(to==='view'){send('fan',{op:'view',x:edge.x,z:edge.z,fx:edge.fx,fz:edge.fz});resume();return true}
    if(['come','wait','home'].includes(to))send('fan',{op:to})
-   talk(e,to)
-  }
+   talk(e,to);return true
+  }})
  }
  const prompt=e=>own(e)?admirer.name+'  ·  '+admirer.title:admirer.name+'  ·  Somebody else’s admirer'
  return {update,event,near,talk,prompt,brink,state:()=>[...all.values()].map(e=>({id:e.id,state:e.state,here:e.group.visible,x:e.x,y:e.y,z:e.z}))}

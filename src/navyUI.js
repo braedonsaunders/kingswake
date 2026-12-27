@@ -1,3 +1,4 @@
+import {crowns} from '../shared/purse.js'
 import {distanceKm} from '../shared/realm.js'
 import {pad,cap,words} from './pad.js'
 import {spoils,hulls,fitKey,liveries,emblems,ammo,orders,orderInfo,fittings,estimate,specs,range,travelCredit,gearNames,loadTime,clamp} from '../shared/navy.js'
@@ -50,7 +51,7 @@ function colors(d,s){
 }
 function freight(s,chart){
  const port=chart.ports.find(q=>q.id===s.port)
- if(s.bill)return '<h4>Freight sealed</h4><p>'+s.bill.cargo+' crates for '+chart.ports.find(q=>q.id===s.bill.to).name+' · '+s.bill.pay+' crowns on arrival. Your course is laid when you cast off. Press P for the pilot, or steer her yourself.</p>'+button('release','Release cargo','nv-out')
+ if(s.bill)return '<h4>Freight sealed</h4><p>'+s.bill.cargo+' crates for '+chart.ports.find(q=>q.id===s.bill.to).name+' · '+crowns(s.bill.pay)+' on arrival. Your course is laid when you cast off. Press P for the pilot, or steer her yourself.</p>'+button('release','Release cargo','nv-out')
  const offers=chart.ports.filter(q=>q!==port).sort((a,b)=>distanceKm(port.id,a.id)-distanceKm(port.id,b.id))
  return '<h4>Harbour dispatches</h4><p>Every crown you earn pays for ships and for building ashore. Freight fills your hold until delivery.</p>'+offers.map(q=>button('charter/'+q.id,
   '<span class="nv-row"><b>'+q.name+'</b>'+coin(travelCredit(specs(s),distanceKm(port.id,q.id)*1000))+'</span><small>'+distanceKm(port.id,q.id).toFixed(1)+' km by water'+(s.known.includes(q.id)?'':' &nbsp; · &nbsp; +18 first call')+'</small>','nv-part')).join('')
@@ -59,7 +60,7 @@ export function changed(s,d){return fitKey(s)!==fitKey(d)||s.name!==d.name}
 export const pinTabs={rig:'rig',deck:'gun',stern:'gun',battery:'gun',hold:'deck',frame:'deck'}
 export function invoice(s,d,stock){
  const cost=estimate(s,d)?.cost,short=cost>s.marks
- const hint=!d.name?'Enter a ship name':cost==null?'Use letters, digits, spaces or dashes':short?'Earn '+(cost-s.marks)+' crowns from freight or salvage':''
+ const hint=!d.name?'Enter a ship name':cost==null?'Use letters, digits, spaces or dashes':short?'Earn '+crowns(cost-s.marks)+' from freight or salvage':''
  return (changed(s,d)?(hint?'<span class="nv-short">'+hint+'</span>':'')+
  button('apply',cost?'Commission &nbsp; '+coin(cost):'Fit changes','nv-out',cost==null||short)+button('reset','Discard changes','nv-link'):
  button('exchange','Supply 8 timber & 2 ore &nbsp; +'+coin(10),'nv-link',stock.wood<8||stock.ore<2))+
@@ -76,7 +77,7 @@ export function yardUI({s,d,tab,port,chart,stock,pins,lock,friends=[]}){
  ({rig:['rig','cloth'],gun:['battery','deck','stern'],deck:['frame','hold']}[tab]).map(slot=>options(slot,fittings[slot],s,d)).join('')
  const stats=[['Hull',h.hp,460],['Speed',Math.round(h.speed*1.944)+' kn',30],['Helm',h.turn.toFixed(0)+'°/s',36],['Broadside',h.guns*h.shot.dmg,210],['Hands',h.hands,30],['Cargo',h.cargo,9]]
  const at=chart.ports.find(p=>p.id===port)
- return '<div class="nv-yard"><aside><header><div class="nv-row"><small>'+at.name+'</small>'+coin(s.marks+' crowns')+'</div><h2>'+icon('anchor')+'Shipyard</h2></header>'+
+ return '<div class="nv-yard"><aside><header><div class="nv-row"><small>'+at.name+'</small>'+coin(crowns(s.marks))+'</div><h2>'+icon('anchor')+'Shipyard</h2></header>'+
  '<nav>'+Object.entries(tabs).map(([k,label])=>button('tab/'+k,icon(k)+label,tab===k?'on':'')).join('')+'</nav>'+
  '<section>'+list+'</section><footer id="nv-invoice">'+invoice(s,d,stock)+'</footer></aside>'+
  '<div class="nv-preview"><div class="nv-inspect">'+button('camera/0','Profile')+button('camera/1','Deck')+button('camera/2','Stern')+button('pins',icon('wheel')+' Fittings',pins?'on':'')+'<span>'+(pad.on?cap('RS')+' Turn &nbsp; '+cap('LT')+cap('RT')+' Zoom':'Drag to turn &nbsp; · &nbsp; Scroll to zoom')+'</span></div>'+
@@ -86,7 +87,7 @@ export function yardUI({s,d,tab,port,chart,stock,pins,lock,friends=[]}){
  '<div class="nv-launch" id="nv-launch">'+launch(s,d,port,chart,lock)+'</div>'+(friends.length?'<div class="nv-friends">'+friends.map(q=>button('mate/'+q.id,icon('crew')+'<b>Sail with '+esc(q.name)+'</b><small>'+esc(q.ship)+' &nbsp; · &nbsp; one ship, two pairs of hands</small>')).join('')+'</div>':'')+'</div></div></div>'
 }
 export function chartUI(s,point,goal,sites){
- return '<div class="nv-overlay"><div class="nv-map"><header><div><small>Soundings &nbsp; / &nbsp; '+s.known.length+' ports visited</small><h2>Lake Nipissing</h2></div><div>'+(goal?button('objective',icon('contract')+' '+goal.name):'')+(sites?button('outpost','Outposts · '+sites):'')+button('focus','My ship')+button('resetmap','Full chart')+button('back',key('M')+' Close')+'</div></header>'+
+ return '<div class="nv-overlay"><div class="nv-map"><header><div><small>Soundings &nbsp; / &nbsp; '+s.known.length+(s.known.length===1?' port':' ports')+' visited</small><h2>Lake Nipissing</h2></div><div>'+(goal?button('objective',icon('contract')+' '+goal.name):'')+(sites?button('outpost','Outposts · '+sites):'')+button('focus','My ship')+button('resetmap','Full chart')+button('back',key('M')+' Close')+'</div></header>'+
  '<canvas id="nv-map" aria-label="Lake chart. Click water or a port to mark a destination."></canvas>'+
  '<footer><div id="nv-selection"></div><div>'+button('fly','Fly there','',!point)+button('clear','Clear course')+button('plot','Plot course','nv-out',!point||point.dry)+button('follow','Engage pilot','nv-gold',(!point||point.dry)&&!s.route.length)+'</div></footer></div></div>'
 }

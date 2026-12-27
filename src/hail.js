@@ -4,6 +4,7 @@ import {holdVoice} from '../shared/holdTalk.js'
 import {siteById} from '../shared/sites.js'
 import {goods} from '../shared/rules.js'
 import {women} from './throng.js'
+import {walled} from './sightline.js'
 import {icon} from './icons.js'
 import {races} from '../shared/races.js'
 // Calling across the water, and what comes back: an insult, two walleye, the
@@ -19,7 +20,7 @@ export function makeHail(g,{send,note,modal,resume,dialog}){
  function near(){
   const q=me();if(!q||!t()||g.soar?.on)return null
   let best=null,d=g.walker?26:105
-  for(const l of t().near){if(l.x==null)continue;const dx=l.x-q.x,dz=l.z-q.z,r=hypot(dx,dz)-craft[l.o.k].L*.3;if(r>d)continue;if(g.walker&&(dx*sin(q.yaw)-dz*cos(q.yaw))/hypot(dx,dz)<.86)continue;d=r;best=l}
+  for(const l of t().near){if(l.x==null)continue;const dx=l.x-q.x,dz=l.z-q.z,r=hypot(dx,dz)-craft[l.o.k].L*.3;if(r>d)continue;if(g.walker&&(dx*sin(q.yaw)-dz*cos(q.yaw))/hypot(dx,dz)<.86||g.walker&&walled(g.townAt?.(),q,l))continue;d=r;best=l}
   return best
  }
  const verb=l=>l.o.line?'Hail '+(/^The /.test(l.o.line.name)?'':'the ')+l.o.line.name:(boatPrices(l.o,0)?'Trade with the ':'Hail the ')+craft[l.o.k].name

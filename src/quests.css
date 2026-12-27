@@ -63,6 +63,7 @@
 #q-book .q-reply .q-need,#q-book .q-risk{color:#ecb59a}
 #q-book .q-call,#q-book .q-bed{background:#03121451;border-left:2px solid var(--gold);padding:14px 18px;margin:18px 0;gap:14px;font-size:15px}
 #q-book .q-call .icon{color:var(--gold)}
+#q-book .q-unheard{font:italic 16px/1.45 Lora,serif;color:#93a39a;padding:14px 16px 6px}
 #q-book .q-gain{color:var(--q-glow);font-size:18px}
 #q-book details{border-top:1px solid var(--q-line);margin-top:20px;padding:14px 0}
 #q-book summary{cursor:pointer;padding:5px 0}

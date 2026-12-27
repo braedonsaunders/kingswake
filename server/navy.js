@@ -1,3 +1,4 @@
+import {crowns} from '../shared/purse.js'
 import {
  ammo,boardable,grapple,beach,bearing,clamp,damp,defaults,design,direction,drive,estimate,fittings,knownKey,loadTime,maxDock,muzzle,nearest,offset,orders,
  burst,loft,volley,pi,range,sailing,solution,specs,supply,tiedToPort,travelCredit,traverse,vessel,warpMax,wrap
@@ -12,7 +13,8 @@ const portOf=(world,id)=>world.atlas.ports.find(p=>p.id===id)
 // What happens to a ship is news to everybody who sails in her.
 const msg=(w,s,text,sound='')=>{w.msg(text,sound,s.id);if(s.id>0)for(const p of w.active.values())if(p.mate===s.id)w.msg(text,sound,p.id)}
 const point=p=>Number.isFinite(p?.x)&&Number.isFinite(p.z)&&Math.abs(p.x)<100000&&Math.abs(p.z)<100000
-const combatants=w=>[...new Set([...w.active.values()].filter(p=>!p.travel).map(p=>p.ship))].filter(s=>s?.active&&s.hp>0)
+// A ship whose people have all gone up to look at the lake is left alone.
+const combatants=w=>[...new Set([...w.active.values()].filter(p=>!p.travel&&!p.soar).map(p=>p.ship))].filter(s=>s?.active&&s.hp>0)
 const danger=(w,s,r=300)=>w.w.fleet.enemies.some(e=>e.hp>0&&!e.struck&&(e.pie===undefined||e.roused)&&range(e,s)<r)
 const closePort=(w,s)=>nearest(s,w.atlas.ports)
 function fx(world,s,kind,data={}){
@@ -89,7 +91,7 @@ function berth(world,s,port){
   s.bill=null
  }
  s.marks+=reward
- msg(world,s,(fresh?'New port  ·  ':'Moored  ·  ')+port.name+(reward?'  ·  +'+reward+' crowns':'  ·  Ship restored'),reward?'coin':'haul')
+ msg(world,s,(fresh?'New port  ·  ':'Moored  ·  ')+port.name+(reward?'  ·  +'+crowns(reward):'  ·  Ship restored'),reward?'coin':'haul')
 }
 function rescue(world,s,lost){
  const port=portOf(world,s.port)
@@ -99,7 +101,8 @@ function rescue(world,s,lost){
  s.bill=null
  s.marks-=cost
  berth(world,s,port)
- msg(world,s,(lost?'Your ship foundered':'Tow to '+port.name)+(freight?'  ·  Freight lost':'')+(cost?'  ·  −'+cost+' crowns':paid?'  ·  The ferryman was paid long ago':''),'toll')
+ if(lost)for(const p of world.active.values())if(p.ship===s&&!p.travel)world.emit({type:'foundered',only:p.id,ship:s.name,port:port.name,cost,free:paid,freight})
+ msg(world,s,(lost?'Salvaged to '+port.name:'Tow to '+port.name)+(freight?'  ·  Freight lost':'')+(cost?'  ·  −'+crowns(cost):paid?'  ·  The ferryman was paid long ago':''),'toll')
 }
 function yard(world,p,a){
  const s=p.ship
@@ -388,7 +391,7 @@ function defeat(w,e,killer,prize=false){
     break
    }
   }
-  msg(w,killer,(prize?'Prize taken':'Ship sunk  ·  Close to salvage')+'  ·  +'+reward+' crowns'+trophy,'success')
+  msg(w,killer,(prize?'Prize taken':'Ship sunk  ·  Close to salvage')+'  ·  +'+crowns(reward)+trophy,'success')
  }
 }
 function hit(w,v,attacker,damage,kind,x=v.x,z=v.z){
@@ -460,7 +463,7 @@ const companies=[
  {name:'Ash Jackal',paint:'flame',rig:'lug',deck:'pot',battery:'saker',shot:'hot',distance:103},
  {name:'Red Reeve',paint:'crow',rig:'square',deck:'bolt',battery:'saker',shot:'chain',distance:69},
  {name:'Gallows Knot',paint:'crow',rig:'lateen',deck:'bolt',battery:'drake',shot:'grape',distance:47,ram:true},
- {name:'Dust & Iron',paint:'fog',rig:'square',deck:'falcon',battery:'basilisk',shot:'round',distance:169},
+ {name:'Dust & Iron',paint:'fog',rig:'square',deck:'falcon',battery:'basilisk',shot:'round',distance:134},
  {name:'The Turncoat',paint:'night',rig:'lateen',deck:'falcon',battery:'saker',shot:'chain',distance:85}
 ]
 function spawn(w,s,force=false){
@@ -519,12 +522,12 @@ function skipper(w,e,targets){
  const d=range(s,e),a=bearing(e,s),rel=wrap(a-e.yaw),sign=rel>0?1:-1
  const captain=pie?wing:companies[e.company]||companies[1],broad=d<captain.distance+81
  const charge=captain.ram&&d<127&&Math.abs(rel)<.59&&e.rig>40&&now>(e.ramAt||0)+8
- let turn=broad&&!charge?rel-sign*(pi/2+clamp((captain.distance-d)*.009,-.65,.8)):rel
+ let turn=broad&&!charge?rel-sign*(pi/2+clamp((captain.distance-d)*.011,-1.1,.8)):rel
  const ahead=offset(e,0,-34-Math.abs(e.speed)*2.4)
  if(w.atlas.height(ahead.x,ahead.z)>-1.5)turn=sign*2
- e.sail=!broad||charge?3:d<captain.distance-6?1:2
+ e.sail=!broad||charge||d>captain.distance+34?3:d<captain.distance-6?1:2
  e.oars=0
- e.tactic=charge?'Ramming  ·  B to brace':broad?captain.distance>120?'Keeping range':'Turning guns':'Closing'
+ e.tactic=charge?'Ramming  ·  B to brace':broad?captain.distance>110?'Keeping range':'Turning guns':'Closing'
  // The one with everything in her makes for home, and only shoots at what follows.
  if(e.fat){turn=run(w,e);e.sail=3;e.tactic='Running for it'}
  const h=specs(e)
@@ -535,7 +538,7 @@ function skipper(w,e,targets){
   const gun=side==='deck'?h.gun:h.shot
   let kind=captain.shot
   if(!e.mag[kind]||kind==='chain'&&s.rig<55||kind==='hot'&&s.fire||gun.reach*ammo[kind].reach<d)kind='round'
-  if(e.ready[side]>now||d>gun.reach||side==='deck'&&e.ready[bank]-now>loadTime(e,bank)*1.5-2)continue
+  if(e.ready[side]>now||d>Math.min(gun.reach,captain.distance+58)||side==='deck'&&e.ready[bank]-now>loadTime(e,bank)*1.5-2)continue
   if(side!=='deck'&&Math.abs(wrap(a-direction(e,side)))>.48)continue
   if(!e.aimAt){
    // They take it in turns, so that there is always a moment to brace and a moment to answer.

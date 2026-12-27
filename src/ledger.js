@@ -4,7 +4,7 @@ import {pad,cap} from './pad.js'
 // The menu that stops the game is another thing, and a short one.
 export function makeLedger(g,h){
  const bar=document.createElement('nav');bar.id='ledger';bar.hidden=true;document.body.append(bar)
- let list=[],now='',sign='',last='map'
+ let list=[],now='',sign='',last='quests'
  const all={
   map:['Map',()=>h.map()],quests:['Quests',()=>g.quests.open()],gear:['Gear',()=>h.pack()],crafting:['Crafting',()=>h.journal('Crafting')],skills:['Skills',()=>h.journal('Skills')],
   holdings:['Outposts',()=>h.journal('Settlement')],bounties:['Bounties',()=>h.journal('Bounties')],realm:['Realm',()=>h.realm()],council:['Council',()=>h.council()],book:['Lake book',()=>h.book()]
@@ -24,7 +24,9 @@ export function makeLedger(g,h){
   if(s===sign)return
   sign=s;bar.hidden=!now;document.body.classList.toggle('ledger-on',!!now)
   if(!now)return
-  last=now;list=where()
+  // M is for the map. The journal opens where it was left, and never on the map.
+  if(now!=='map')last=now
+  list=where()
   const k=(p,t)=>'<span class="turn">'+(pad.on?cap(p):'<kbd>'+t+'</kbd>')+'</span>'
   bar.innerHTML=k('LB','Q')+list.map(id=>`<button data-leaf="${id}" class="${id===now?'active':''}">${id==='holdings'&&!g.walker?'Settlement':all[id][0]}</button>`).join('')+k('RB','E')
  }

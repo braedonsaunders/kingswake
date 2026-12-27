@@ -182,11 +182,11 @@ export function piece(name,x,y,z,a=0,s=1,tint=null,pitch=0,roll=0){
 // draws is made once and kept, since its buffers belong to every street.
 // close: the finest cut, for what the player holds up to their own eyes.
 const cuts=new Map()
-export function single(name,{close=false,lit=false}={}){
+export function single(name,{close=false,lit=false,above=null}={}){
  const root=new T.Group()
  root.name=name
  name=called(name)
- const key=name+(close?'!':'')
+ const key=name+(close?'!':'')+(above??'')
  function add(){
   let g=cuts.get(key)
   if(!g){
@@ -196,6 +196,8 @@ export function single(name,{close=false,lit=false}={}){
     for(const k in geometry.attributes)g.setAttribute(k,geometry.attributes[k])
     const [from,count]=close||lods[1][1]<=240?lods[0]:lods[1]
     g.setIndex(new T.BufferAttribute(geometry.index.array.slice(from,from+count),1))
+    // Only the far end of it, when the near end is somebody's cuff.
+    if(above!=null){const y=geometry.attributes.position,i=g.index.array,keep=[];for(let k=0;k<i.length;k+=3)if(Math.min(y.getY(i[k]),y.getY(i[k+1]),y.getY(i[k+2]))>above)keep.push(i[k],i[k+1],i[k+2]);g.setIndex(keep)}
    // Without a page there are no models, only the room they take up.
    }else g=new T.BoxGeometry(...high.map((v,i)=>v-low[i])).translate(...mid)
    g.boundingSphere=new T.Sphere(new T.Vector3().fromArray(mid),Math.hypot(...high.map((v,i)=>v-low[i]))/2)

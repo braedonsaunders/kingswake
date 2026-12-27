@@ -74,7 +74,7 @@ export function makePad(g,h){
   if(!swim&&pad.hit('dodge'))glass?g.scope.set(false):h.press('KeyV')
   if(pad.hit('interact'))h.press('KeyE')
   for(const [k,d]of [['prev',-1],['next',1]])if(pad.hit(k))glass?g.scope.zoom(d):swim||h.cycle(d)
-  if(pad.hit('book'))h.press('KeyJ')
+  if(pad.hit('book'))h.press(p.justice?.level&&p.justice.pursuit?'KeyY':'KeyJ')
   if(pad.hit('menu'))glass?g.scope.set(false):h.press('Escape')
   if(pad.hit('food'))h.press(spade?'KeyR':'KeyQ')
   if(pad.hit('map'))h.press(p.justice?.level?'KeyP':spade?'BracketLeft':'KeyM')

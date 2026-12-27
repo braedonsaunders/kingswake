@@ -165,7 +165,7 @@ export function makeCards(g,{send,resume,enter,note}){
    status();await wait(500)
    const a=[0,1,2].filter(w=>day.t[me][w]>day.t[1-me][w]).length,b=[0,1,2].filter(w=>day.t[1-me][w]>day.t[me][w]).length,list=[0,1,2].filter(w=>day.t[me][w]>day.t[1-me][w]).map(w=>waters[w])
    sound(day.who===me?'success':day.who===2?'bell-ship':'groan',.6)
-   await banner(day.who===2?'Nobody’s day':day.who===me?'The day is yours':'The day is theirs',day.who===2?'All square at sundown. It counts for both of you.':a===b?'Even on the water. It went on strength.':a>b?list.join(' and '):b+' waters to '+a,day.who===me?'won':'lost')
+   await banner(day.who===2?'Nobody’s day':day.who===me?'The day is yours':'The day is theirs',day.who===2?'All square at sundown. It counts for both of you.':a===b?'Even on the water. It went on strength.':a>b?list.join(' and '):b+(b===1?' water to ':' waters to ')+(a||'none'),day.who===me?'won':'lost')
    if(!page)return
    if(!t.over){clear(layout(t));sound('card',.5);await wait(420);await banner('Day '+['','one','two','three'][t.day],t.turn===me?'You go first':esc(t.seats[1-me].name)+' goes first','',1200)}
   }

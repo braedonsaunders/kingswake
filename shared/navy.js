@@ -176,7 +176,7 @@ export function drive(s,h,flow,helm,dt){
  s.turn=damp(s.turn,anchor?0:rate,(rudder?5.4:6.6)*k+.5,dt)
  s.yaw=wrap(s.yaw+s.turn*dt)
  const push=(s.fouled>0?.15:1)*flow.top*s.canvas+(row>0?row*3.4*k/(1+Math.max(v,0)*.15):row*3.6*k)
- const accel=anchor?(!s.board&&Math.abs(v)>1.6?.55*k+.32:2.4*k+.7):row<0?1.25*k+.45:s.burst?.8*k+.34:push>v?.52*k+.17:.42*k+.13
+ const accel=anchor?(!s.board&&Math.abs(v)>1.6?.9*k+.55:2.4*k+.7):row<0?1.25*k+.45:s.burst?.8*k+.34:push>v?.52*k+.17:.42*k+.13
  const drag=1/(1+.42*Math.abs(s.turn)+.03*Math.abs(s.sway))
  s.speed=damp(v,anchor?0:push*drag,accel,dt)
  // The stern steps out on a hard turn and comes back as she straightens.

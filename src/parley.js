@@ -7,7 +7,7 @@ import {aside} from './throng.js'
 const {sin,cos,atan2,tan,min,max,PI}=Math,ease=k=>k*k*(3-2*k),turnTo=a=>atan2(sin(a),cos(a))
 // Where the camera stands from one line to the next: off to a side, how far,
 // how high against their eyes, and how long a lens.
-const shots=[[.34,1.42,.0,29],[-.16,1.12,-.02,26],[.52,1.95,.05,31],[.12,1.2,-.05,25],[-.38,1.6,.02,29]]
+const shots=[[.34,1.86,-.02,30],[-.2,1.6,-.04,28],[.52,2.3,.03,32],[.16,1.68,-.06,28],[-.4,2,.0,30]]
 export function makeParley(g){
  let who=null,k=0,going=false,shot=0,side=1,line='',pretend=0,spans=[],body=null,cut=0,seat=null
  const H=new T.Vector3(),P=new T.Vector3(),E=new T.Vector3(),eyes=new T.Vector3(),look=new T.Euler(0,0,0,'YXZ'),turn=new T.Quaternion(),lens={k:0,from:2,to:9}
@@ -59,7 +59,7 @@ export function makeParley(g){
    const walk=document.createTreeWalker(said,NodeFilter.SHOW_TEXT),nodes=[];while(walk.nextNode())nodes.push(walk.currentNode)
    let at=0
    for(const n of nodes){
-    const parts=n.data.match(/[^.!?…]+[.!?…]*[”’"')]*\s*|[.!?…]+\s*/g);if(!parts)continue
+    const parts=n.data.match(/(?:[^.!?…]|\.(?=\d))+[.!?…]*[”’"')]*\s*|[.!?…]+\s*/g);if(!parts)continue
     const f=document.createDocumentFragment();for(const p of parts){const s=document.createElement('s');s.textContent=p;f.append(s);spans.push({s,at});at+=p.length}
     n.replaceWith(f)
    }
@@ -114,6 +114,7 @@ export function makeParley(g){
    camera.updateProjectionMatrix()
   }
  }
+ addEventListener('pointermove',e=>{if(e.movementX||e.movementY)document.getElementById('dialog').classList.remove('fresh')})
  aside.test=(x,z,q)=>self.on&&!(q&&q===who?.q)&&self.apart(x,z)
  return self
 }

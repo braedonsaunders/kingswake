@@ -98,6 +98,7 @@ hr{border:none;border-top:1px solid var(--line);margin:20px 0}
 #quest strong{display:block;font:700 17px var(--title);color:var(--lit)}
 #goods{right:2.5%;top:4%;max-width:29%;justify-content:flex-end;background:#07101361;padding:8px 14px;gap:14px}
 #vitals{left:3%;bottom:7.6%;display:grid;gap:4px}
+#vitals .fare{white-space:nowrap}#vitals .fare .track i{background:linear-gradient(90deg,#8a6a30,#d8b06a)}#vitals .fare.fed{color:#f0dca8}#vitals .fare.fed .track i{background:linear-gradient(90deg,#b98a35,#ffe2a0)}#vitals .fare.low{color:#f2a27c}#vitals .fare.low .track i{background:#c8553a}
 .stat{display:flex;align-items:center;gap:7px}
 .stat .icon{width:21px}
 .track{height:6px;box-shadow:0 0 0 1px #060d0fa3,0 0 0 2px #ecdfbb56;background:#0e1a1cbd;width:clamp(80px,13vw,220px)}
@@ -247,6 +248,14 @@ body.titled #notices{top:36%}
 #beaten[hidden]{display:none}
 #beaten h2{font:500 46px/1.1 var(--title);color:#ecdcb8;letter-spacing:.04em;margin:0 0 14px}
 #beaten p{font:italic 21px/1.5 Lora,serif;color:#c9b793;margin:0 auto;max-width:34em}
+#sunk{position:fixed;inset:0;z-index:60;display:grid;place-items:center;text-align:center;background:rgb(3 9 12/var(--k,0));pointer-events:none}
+#sunk[hidden]{display:none}
+#sunk small{display:block;font:500 15px var(--small);letter-spacing:.3em;text-transform:uppercase;color:#9fc3bd;margin-bottom:10px}
+#sunk h2{font:500 44px/1.14 var(--title);color:#ecdcb8;letter-spacing:.04em;margin:0 0 18px}
+#sunk p{font:italic 21px/1.5 Lora,serif;color:#d8c8a6;margin:0 auto 8px;max-width:34em;text-wrap:balance}
+#sunk b{display:block;margin-top:18px;font:500 17px var(--small);letter-spacing:.06em;color:var(--gold)}
+#sunk i{display:block;margin-top:34px;font:500 13px var(--small);letter-spacing:.22em;text-transform:uppercase;color:#7f9490;opacity:0;transition:opacity .7s}
+#sunk.may i{opacity:1}
 #prompt:has(.warn){top:66%}
 
 /* A page that goes on says so. */

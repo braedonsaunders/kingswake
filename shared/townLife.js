@@ -62,7 +62,7 @@ export const keepOf=(d,k)=>d.keep?.[k]??keepers[k]
 // {f} somebody's first name, {x} what or where, {n} how many. The server fills
 // them in. None of this is spoken aloud, so names may stand in it.
 export const asks={
- fish:{text:['My knee says {x} tonight. The knee has never been wrong.','I dreamt about {x}. It was smoking a pipe. Bring me one and I will say no more about it.','Somebody bet me there is no {x} in this lake. I would like that money.'],hint:'Land {x}, anywhere',gold:7},
+ fish:{text:['My knee says {x} tonight. The knee has never been wrong.','I dreamt about {x}. It was smoking a pipe. Bring me one and I will say no more about it.','Somebody bet me I would never see {x} come out of this lake. I would like that money.'],hint:'Land {x}, anywhere',gold:7},
  catch:{text:['Three fish. Any fish. Nobody here is proud.','If I eat one more turnip I will start to look like one. Three fish, please.'],hint:'Land {n} fish yourself',gold:6},
  tale:{text:['They say there is another lake under this one. Go and hear something, and then come and tell us at the fire.','We have heard all of each other’s stories. All of them. Please go and find a new one.'],hint:'Hear an echo that is new to you. Then stand at the fire in the evening',gold:9},
  visit:{text:['Is it true, what they say about {x}? Somebody ought to go and look. It cannot be me. I have beans on.','I can see {x} from the roof on a clear day. I should like to know what I am looking at.','I once told somebody I had been to {x}. Go and tell me what it is like, before they ask.'],hint:'See {x} for yourself, then come home',gold:6},

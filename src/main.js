@@ -32,6 +32,7 @@ import {walk} from './motion.js'
 import {warmStone} from './wildStone.js'
 import {viewport} from './viewport.js'
 import {makeWounds} from './wounds.js'
+import {makeFoundered} from './foundered.js'
 import {marches,byRoad} from '../shared/marches.js'
 import {createAngling} from './angling.js'
 import {frameMeter} from './performance.js'
@@ -108,25 +109,34 @@ g.wield=select
 g.odd=makeOddments(g,{send,note,modal,resume,page:letter})
 g.note=note
 // A person at a landmark. Their page changes with what you have done and seen.
+let gone=new Set(),hub=''
 function converse(site,mark,node){
  const night=isNight(g.w.time),t=mark.talk,at=node||opening(t,g.p,g.w,site,night),page=t.nodes[at]
- const list=choices(site,mark,at,g.p,g.w,night)
+ if(!node||g.talking!==site.id+'.'+mark.id){gone=new Set();hub=node||at}
+ let list=choices(site,mark,at,g.p,g.w,night),from=at
+ // An answer with nothing to say to it is not the end of the conversation. The
+ // rest of what one might ask is still there to be asked.
+ if(!list.length&&!page.end&&!mark.pick&&hub!==at&&t.nodes[hub]&&!t.nodes[hub].end){
+  const more=choices(site,mark,hub,g.p,g.w,night).filter(c=>c.to&&c.to!==at&&!c.leave&&!gone.has(c.i))
+  if(more.length){list=more;from=hub}
+ }
  menuPage='talk'
  g.talking=site.id+'.'+mark.id
  const near=g.walker&&g.parley.face(mark.face||dweller(g.talking))
- modal(t.name,`${near?`<div class="pl"><section class="pl-said"><div class="pl-who"><strong>${t.name.split(', ')[0]}</strong><small>${t.name.includes(', ')?t.name.slice(t.name.indexOf(', ')+2):(t.tale?'':t.title)||site.name}</small>${t.tale?`<small class="pl-tale">${t.tale}</small>`:''}</div>`:''}<div class="${near?'pl-line':'letter'} talk">${page.text}</div>${page.tail?`<p class="pl-gain">${page.tail}</p>`:''}${near?'</section>':''}<div class="${near?'pl-answers ':''}replies">${list.map(c=>`<button class="secondary" data-say="${c.i}" ${affords(c,g.w)&&!c.why?'':'disabled'}><span>${c.say}${c.extra||c.why?`<span class="desc">${c.extra||''}${c.why?`<em>${c.why}</em>`:''}</span>`:''}</span>${c.cost?stock(c.cost,g.w.stock,true):''}</button>`).join('')}${page.end||!list.some(c=>c.leave)?`<button class="secondary leave" data-say="x">${page.leave||'Take your leave'}</button>`:''}</div>${near?'</div>':''}`,t.title||site.name)
- $('dialog').classList.toggle('parley',!!near)
+ modal(t.name,`${near?`<div class="pl"><section class="pl-said"><div class="pl-who"><strong>${t.name.split(', ')[0]}</strong><small>${t.name.includes(', ')?t.name.slice(t.name.indexOf(', ')+2):(t.tale?'':t.title)||site.name}</small>${t.tale?`<small class="pl-tale">${t.tale}</small>`:''}</div>`:''}<div class="${near?'pl-line':'letter'} talk">${page.text}</div>${page.tail?`<p class="pl-gain">${page.tail}</p>`:''}${near?'</section>':''}<div class="${near?'pl-answers ':''}replies">${list.map(c=>`<button class="secondary" data-say="${c.i}" ${c.op?`data-to="${c.op}"`:''} ${affords(c,g.w)&&!c.why?'':'disabled'}><span>${c.say}${c.extra||c.why?`<span class="desc">${c.extra||''}${c.why?`<em>${c.why}</em>`:''}</span>`:''}</span>${c.cost?stock(c.cost,g.w.stock,true):''}</button>`).join('')}${page.end||!list.some(c=>c.leave)?`<button class="secondary leave" data-say="x" data-to="x">${page.leave||'Take your leave'}</button>`:''}</div>${near?'</div>':''}`,t.title||site.name)
+ $('dialog').classList.toggle('parley',!!near);if(!node)$('dialog').classList.add('fresh')
  $('dialog').firstChild.classList.add('talk-panel')
- $('dialog').querySelector('.talk').dataset.line=page.text
+ $('dialog').querySelector('.talk').dataset.line=page.line||page.text
  if(near)g.parley.page($('dialog').querySelector('.pl-line'),$('dialog').querySelector('.pl-line').textContent,!!page.tail)
  sound.read($('dialog'),'.talk')
  $('dialog').querySelector('.replies').onclick=e=>{
   const b=e.target.closest('[data-say]')
   if(!b)return
   if(b.dataset.say==='x'){resume();mark.leave?.();return}
-  const c=page.choices[+b.dataset.say]
+  const c=t.nodes[from].choices[+b.dataset.say]
+  if(from===hub)gone.add(+b.dataset.say)
   sound.play('page',.5);if(mark.pick?.(c))return
-  if(['cost','give','keep','take','flag','once','open','heard','marks','gear','mascot','heal','tells','go','maps','fly','card','shoot'].some(k=>c[k]!==undefined))send('site',{site:site.id,mark:mark.id,node:at,choice:+b.dataset.say})
+  if(['cost','give','keep','take','flag','once','open','heard','marks','gear','mascot','heal','tells','go','maps','fly','card','shoot'].some(k=>c[k]!==undefined))send('site',{site:site.id,mark:mark.id,node:from,choice:+b.dataset.say})
   if(c.act)g.acts?.[c.act]?.(site,mark)
   // Give the answer time to come back before the next page is chosen.
   if(!c.to)return resume()
@@ -144,7 +154,7 @@ g.dogs=makeDogs(g,{send,note})
 g.magpies=makeMagpies(g,{note})
 g.youngsters=makeYoungsters(g,{send,note,converse,resume})
 g.stowTool=()=>stow(false)
-g.hush=quiet(g,settings);g.purse=makePurse(g);g.wounds=makeWounds(g)
+g.hush=quiet(g,settings);g.purse=makePurse(g);g.wounds=makeWounds(g);g.sunk=makeFoundered(g)
 g.parley=makeParley(g)
 g.workshop=createWorkshop(g,{send,note,pose,mode,resume})
 g.door=()=>houseDoor(g,send)
@@ -224,8 +234,11 @@ function mode(k){
 let firstMotion=0
 function lock(){
  if(document.pointerLockElement||!view||pad.on)return
- try{view.canvas.requestPointerLock()?.catch(()=>{})}catch{}
+ // A browser may say no just after Escape. Ask once more when it has got over it.
+ const again=()=>{clearTimeout(relock);relock=setTimeout(()=>{if(['play','fly'].includes(g.mode)&&document.hasFocus())lock()},1500)}
+ try{view.canvas.requestPointerLock()?.catch(again)}catch{again()}
 }
+let relock=0
 function returnToHelm(guide=false){
  g.navPaused=false
  mode('nav')
@@ -434,14 +447,14 @@ const thumbs=[
  ['Water','X at the water launches your skiff at the homestead. X again to swim. Press the left stick in for a fast stroke, hold B to dive and A to surface. Look for treasure beneath floating markers. Your last breath is reserved for the swim back up. With the spade, RT digs and LT fills. D-pad up changes the shape, left and right the size.'],
  ['Sailing','D-pad up and down raise and reef the sails. The left stick steers. A drops anchor. Press the left stick in and hold it for a burst of speed. Hold LT to lay the guns, then RT to fire. Look over a rail for a broadside, or use LB and RB. X docks, boards and salvages. Hold Y for the pilot, fast passage and your crew.'],
  ['Fishing','Fish is on the wheel. Hold RT and let go in the gold to cast. A tempts a trophy. RT sets the hook, then reel with it and lean against the fish with the left stick. Ease off before the line snaps. You will feel it.'],
- ['Port life','Read local rumours and answer strangers under Quests. People startle when you draw a sword or bow, so tap Y to stow it. If the watch charges you, stow and pay with D-pad left, or surrender with View. A warrant follows you across the lake.'],
+ ['Port life','Read local rumours and answer strangers under Quests. People startle when you draw a sword or bow, so tap Y to stow it. If the watch charges you, pay with D-pad left, or give yourself up with View and stand in the stocks. A warrant follows you across the lake.'],
  ['Combat','With a sword, hold LT to guard and strike with RT. B dodges. Strike while guarding for a bash at rank 2. Time your guard to parry. Chain three strikes against shields. With a bow, hold LT to steady and pull RT to shoot. With anything else in hand LT raises the spyglass.']]
 // Everything there is to know about the hands. One subject at a time.
 const lessons={
  'On foot':{keys:[['W A S D','Walk'],['Shift','Run'],['Space','Jump'],['E','Talk, open, sit, pick up'],['1 – 8','Take out a tool'],['R','Put it away, or draw it again'],['Tab','Map, quests, gear, skills'],['T','Spyglass, held'],['N','Aboard your ship'],['F4','Fly over the lake']],
   text:[['On foot','Look with the mouse or the arrow keys. Select a thing in your gear and press 1–8 to give it a slot. Walk under the striped awning beside a port’s gate to enter the inn. At the homestead G opens the harbour council.'],
    ['Gather','Face a pine or rock and hold left click or X with the axe or pick. Split fallen trunks with the axe. Pick berries with E. Press K near water to fish. Hold a click or Space and release to cast. Eat with Q. C is crafting, Tab the journal.'],
-   ['Port life','Press L to read local rumours, answer a stranger or track a quest. Visit an inn after helping its port. People startle when you draw a sword or bow. Press R to put it away. If the watch charges you, stow and pay with P or surrender with J. A warrant follows you across the lake.']]},
+   ['Port life','Press L to read local rumours, answer a stranger or track a quest. Visit an inn after helping its port. People startle when you draw a sword or bow. Press R to put it away. If the watch charges you, press P to put it away and pay, or Y to give yourself up and stand in the stocks. A warrant follows you across the lake.']]},
  'Building':{keys:[['B','Survey'],['R','Turn it'],['T','Trestles'],['[ ]','Floor height'],['Wheel','Zoom'],['O','Workshop']],
   text:[['Build','B opens the survey. Move with W A S D, zoom with the wheel, orbit with Q or E and rotate with R. Click to plan. For a cliff cabin, press T for trestles. [ and ] change floor height. With the rise at zero, snap a trestle to an existing edge to match its floor across a drop. The arrow marks the door.'],
    ['House','B → House. Lay a deck, then point at a brass edge to fit a wall, window, sliding door or ladder. Leave a shared edge empty for an open room. Switch to Upper for the loft. Rotate stairs or a roof with R. Use Cutaway to work inside and Strip to reclaim a panel. Press E at a door or ladder.'],
@@ -1213,7 +1226,7 @@ function frame(ms){
  const reading=!!view&&(g.mode==='dialog'&&!g.parley.busy&&!g.talking&&menuPage!=='cards'&&menuPage!=='lost'||g.mode==='nav'&&!!g.desk)
  if(reading!==g.reading&&ws?.readyState===1){g.reading=reading;send('still',{value:reading})}
  if(view&&ms-foes>200){foes=ms;const q=g.walker||g.p;g.fight=g.mode==='play'&&rivals().some(e=>e.hp>0&&distance(e,q)<(e.target===g.p.id?22:11)&&Math.abs(e.y-q.y)<8)}
- safe('wounds',()=>g.wounds.update(dt))
+ safe('wounds',()=>g.wounds.update(dt));safe('sunk',()=>g.sunk.update(dt))
  if(ms-lastFold>240&&(g.mode==='dialog'||g.mode==='nav')){lastFold=ms;fold()}
  safe('ledger',()=>ledger.update());safe('hush',()=>g.hush.update());safe('purse',()=>view&&g.purse.look())
  safe('mouths',()=>{g.mouths=sound.mouths();g.parley.tick(g.mouths)})
@@ -1284,6 +1297,7 @@ async function start(code,meet=false){
   if(m.type==='lore')Object.assign(g.p,m.lore)
   if(m.type==='marble')g.youngsters.event(m)
   if(m.type==='isle')g.isle?.event(m)
+  if(m.type==='foundered')g.sunk.event(m)
   if(m.type==='magpie')g.magpies.event(m)
   if(m.type==='place'||m.type==='sight'||m.type==='creature')g.places.event(m)
   if(m.type==='site'){g.sites?.event(m);g.places.event(m)}
