@@ -8,6 +8,7 @@ import {randomBytes,createHash} from 'node:crypto'
 import {WebSocketServer} from 'ws'
 import {hurry} from './townLife.js'
 import {World} from './world.js'
+import {makeGate} from './gate.js'
 import {hearths} from './holds.js'
 import {lore} from '../shared/talk.js'
 import {guard} from '../shared/guard.js'
@@ -26,7 +27,9 @@ const httpServer=http.createServer((req,res)=>{
  if(req.url==='/health'){res.setHeader('Cache-Control','no-store');res.setHeader('X-Kingswake',release);return res.end('Kingswake')}
  // An invitation is in the address. It is nobody else's business.
  res.setHeader('Referrer-Policy','no-referrer');res.setHeader('X-Content-Type-Options','nosniff')
- if(open){res.setHeader('X-Frame-Options','SAMEORIGIN');res.setHeader('Permissions-Policy','camera=(), microphone=(), geolocation=()');if(req.method!=='GET'&&req.method!=='HEAD'){res.writeHead(405);return res.end()}}
+ if(open){res.setHeader('X-Frame-Options','SAMEORIGIN');res.setHeader('Permissions-Policy','camera=(), microphone=(), geolocation=()')}
+ if(gate?.stops(req,res))return
+ if(open){if(req.method!=='GET'&&req.method!=='HEAD'){res.writeHead(405);return res.end()}}
  if(vite)return vite.middlewares(req,res)
  // People have spaces in their names, and so do the folders their voices are in.
  let name=(req.url||'/').split('?')[0]
@@ -42,7 +45,7 @@ const httpServer=http.createServer((req,res)=>{
  // Pictures and models keep their names from one build to the next, so the
  // browser asks whether they have changed and is mostly told that they have not.
  const tag='"'+(tags.get(path)||file.size.toString(36)+'-'+Math.round(file.mtimeMs).toString(36))+'"'
- res.setHeader('Cache-Control',name.startsWith('/assets/')?'public, max-age=31536000, immutable':'no-cache')
+ res.setHeader('Cache-Control',name.startsWith('/assets/')?(gate?'private':'public')+', max-age=31536000, immutable':'no-cache')
  res.setHeader('ETag',tag)
  res.setHeader('Vary','Accept-Encoding')
  if(req.headers['if-none-match']?.includes(tag)){res.writeHead(304);return res.end()}
@@ -73,6 +76,8 @@ function caller(req){
  const from=String(req.headers['x-forwarded-for']||'').split(',').map(s=>s.trim().replace(/^::ffff:/,'')).filter(s=>/^[\da-fA-F:.]{3,45}$/.test(s)).reverse()
  return from.find(ip=>isIPv4(ip)?!/^(10\.|127\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|100\.(6[4-9]|[7-9]\d|1[01]\d|12[0-7])\.)/.test(ip):!/^(::1$|f[cde])/i.test(ip))||''
 }
+// Nobody gets past without the password, when there is one.
+const gate=makeGate(process.env.KINGSWAKE_PASSWORD,{assets:resolve(root,'assets'),caller})
 const lately=new Map()
 // So many new lakes an hour from one house, and so many from everywhere.
 function mayStart(ip){
@@ -82,7 +87,7 @@ function mayStart(ip){
  lately.set('*',[...all,now]);if(ip)lately.set(ip,[...own,now]);return true
 }
 httpServer.on('upgrade',(req,sock,head)=>{
- if(req.url!=='/lake'||ws.clients.size>=64||origin&&req.headers.origin!==origin)return sock.destroy()
+ if(req.url!=='/lake'||ws.clients.size>=64||origin&&req.headers.origin!==origin||gate&&!gate.knows(req))return sock.destroy()
  const ip=open?caller(req):'';if(ip&&[...ws.clients].filter(c=>c.ip===ip).length>=16)return sock.destroy()
  ws.handleUpgrade(req,sock,head,c=>{c.ip=ip;ws.emit('connection',c)})
 })
@@ -238,4 +243,4 @@ for(const sig of ['SIGINT','SIGTERM'])process.on(sig,()=>{
  process.exit(failed?1:0)
 })
 if(!dev)await label()
-httpServer.listen(port,host,()=>console.log('Kingswake listening on '+httpServer.address().port))
+httpServer.listen(port,host,()=>console.log('Kingswake listening on '+httpServer.address().port+(gate?', behind a password':'')))

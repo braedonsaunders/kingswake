@@ -52,7 +52,7 @@ test('somebody who was let go puts something in',()=>{
 })
 test('double or nothing',()=>{
  const s=until(()=>{const s=street('oak'),j=s.stroll(200);return j&&s}),j=s.w.jobs[0]
- const catchUp=()=>{for(let i=0;i<500&&j.state==='run';i++){s.w.tick();if(i>95){Object.assign(s.p.travel,{x:j.x+.5,y:j.y,z:j.z});s.w.action(s.p,{type:'thief',op:'grab',who:'dunnock'})}}}
+ const catchUp=()=>{for(let i=0;i<500&&j.state==='run';i++){s.w.tick();if(i>26){Object.assign(s.p.travel,{x:j.x+.5,y:j.y,z:j.z});s.w.action(s.p,{type:'thief',op:'grab',who:'dunnock'})}}}
  catchUp();assert.equal(j.state,'down');assert.equal(s.w.w.stock.gold,50)
  s.w.action(s.p,{type:'thief',op:'again',who:'dunnock'});assert.equal(j.state,'run');assert.equal(s.w.w.stock.gold,40)
  catchUp();assert.equal(j.state,'down');assert.equal(s.w.w.stock.gold,60);assert.equal(s.thief('caught').at(-1).page,'twice')

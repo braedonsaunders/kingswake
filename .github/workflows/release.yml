@@ -49,6 +49,8 @@ jobs:
           docker run -d --name game --read-only --cap-drop ALL --security-opt no-new-privileges --tmpfs /data:uid=1000,gid=1000 -p 8080:8080 "$IMAGE@${{ steps.push.outputs.digest }}"
           node deploy/smoke.mjs http://127.0.0.1:8080 "${{ steps.name.outputs.tag }}" || { docker logs game; exit 1; }
           docker stop -t 20 game; test "$(docker inspect -f '{{.State.ExitCode}}' game)" = 0
+          docker run -d --name shut --read-only --cap-drop ALL --tmpfs /data:uid=1000,gid=1000 -e KINGSWAKE_PASSWORD='two oars' -p 8081:8080 "$IMAGE@${{ steps.push.outputs.digest }}"
+          node deploy/smoke.mjs http://127.0.0.1:8081 && KINGSWAKE_PASSWORD='two oars' node deploy/smoke.mjs http://127.0.0.1:8081 || { docker logs shut; exit 1; }
   release:
     needs: [test, image]
     runs-on: ubuntu-24.04
@@ -59,7 +61,7 @@ jobs:
       VERSION: 1.0.${{ github.run_number }}${{ github.ref != 'refs/heads/main' && '-branch' || '' }}
       TAG: ${{ needs.image.outputs.tag }}
       DIGEST: ${{ needs.image.outputs.digest }}
-      URL: ${{ vars.KINGSWAKE_URL }}
+      URL: ${{ secrets.KINGSWAKE_URL }}
     steps:
       - uses: actions/checkout@v4
       - uses: docker/login-action@v3

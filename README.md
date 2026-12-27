@@ -127,4 +127,4 @@ Most ground and wall textures start from [Poly Haven](https://polyhaven.com) (CC
 
 ## Running your own server
 
-`docker run -p 8080:8080 -v kingswake:/data ghcr.io/braedonsaunders/kingswake` is all of it: one process, one port, and one folder of saved lakes. Run a single copy, since the lakes live in its memory. `KINGSWAKE_PUBLIC=1` (set in the image) limits how many lakes and connections one address may open. Every push to `main` is tested, built, played once and released by `.github/workflows/release.yml`; the Kubernetes files are in `deploy/k8s`.
+`docker run -p 8080:8080 -v kingswake:/data ghcr.io/braedonsaunders/kingswake` is all of it: one process, one port, and one folder of saved lakes. Run a single copy, since the lakes live in its memory. `KINGSWAKE_PUBLIC=1` (set in the image) limits how many lakes and connections one address may open. `KINGSWAKE_PASSWORD=…` puts the whole game behind a password; leave it out and anybody with the address may play. Every push to `main` is tested, built, played once and released by `.github/workflows/release.yml`; the Kubernetes files are in `deploy/k8s`.
