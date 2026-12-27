@@ -11,6 +11,7 @@ import {foundOdd,curioAction,tickCurios} from './curios.js'
 import {tickAdmirer} from './admirer.js'
 import {townAt} from '../shared/lakeside.js'
 import {nextEcho} from '../shared/echoes.js'
+import {hush,giveBack,findLost,knocked} from './manitou.js'
 import {loreKeys,lore,allowed,affords,spent,isNight} from '../shared/talk.js'
 
 export function initPlaces(world){
@@ -103,7 +104,8 @@ export function siteAction(world,p,a){
  world.cool.set('site'+p.id,w.time+.3)
  if(roadThreat(w,q))return fail('Not with steel drawn on you')
  if(mark.when&&!mark.when(book,isNight(w.time)))return
- if(mark.after&&!mark.after.every(k=>book.open[site.id+'.'+k]||book.found[site.id+'.'+k]))return fail(mark.shut||'It will not move')
+ const known=k=>k.includes('.')?k:site.id+'.'+k
+ if(mark.needs&&!p.tales.includes(mark.needs)||mark.after&&!mark.after.every(k=>book.open[known(k)]||book.found[known(k)]))return fail(mark.shut||'It will not move')
  const say=extra=>world.emit({type:'site',id:p.id,site:site.id,mark:mark.id,...extra})
  if(site.small&&curioAction(world,p,site,mark,{say,fail,tell}))return
  if(mark.talk){
@@ -126,7 +128,17 @@ export function siteAction(world,p,a){
   }
   return say({sound:c.sound,node:a.node,choice:a.choice})
  }
+ // Something heard. The page is read where one stands, and remembered here.
+ if(mark.hear){if(!p.tales.includes(mark.flag)){p.tales.push(mark.flag);tell(world,p)}return say({sound:mark.sound})}
+ if(mark.returns){if(!giveBack(world,p,fail))say({sound:'page'});else tell(world,p);return}
+ if(mark.lost)return findLost(world,p)
+ if(mark.opens&&!mark.once){
+  if(book.open[known(mark.opens)])return
+  book.open[known(mark.opens)]=p.name;if(mark.tell)world.msg(mark.tell,'',p.id)
+  say({sound:mark.sound,opened:mark.opens});return hush(world,p)
+ }
  if(mark.go){
+  if(mark.flag&&!p.tales.includes(mark.flag)){p.tales.push(mark.flag);tell(world,p)}
   // A ladder, a lift, a rope or a long drop. The whole plan is known here.
   const to=markAt(site,mark.go)
   Object.assign(q,{x:to.x,y:to.y,z:to.z,yaw:mark.go.yaw===undefined?q.yaw:mark.go.yaw-(site.yaw||0),depth:0,swim:false})
@@ -136,7 +148,7 @@ export function siteAction(world,p,a){
  }
  if(mark.steps){
   const n=book.state[key]=((book.state[key]??mark.start??0)+1)%mark.steps
-  say({sound:mark.sound||'stone',n})
+  say({sound:mark.sound||'stone',n});if(mark.id==='room12')knocked(world,p,n)
   const done=site.solved
   if(done&&!book.open[site.id+'.'+done.gate]){
    const read=id=>book.state[site.id+'.'+id]??site.marks.find(m=>m.id===id).start??0

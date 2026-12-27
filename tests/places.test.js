@@ -45,7 +45,7 @@ test('every place is complete: its pages, gifts, rumours, maps and sounds all ex
  const fx=index('fx'),music=index('music'),flags=new Set(['bearoff'])
  for(const s of sites)for(const m of s.marks)for(const n of Object.values(m.talk?.nodes||{}))for(const c of n.choices||[])list(c.flag).forEach(k=>flags.add(k))
  for(const s of sites){
-  assert.ok(s.line&&s.far&&(s.small||s.rumour&&s.talk),s.id)
+  assert.ok(s.far&&(s.secret||s.line&&(s.small||s.rumour&&s.talk)),s.id)
   assert.equal(new Set(s.marks.map(m=>m.id)).size,s.marks.length,s.id)
   const gives=(o,where)=>{
    for(const k of [...list(o.keep),...list(o.take)])assert.ok(keeps[k],where+' keep '+k)
@@ -55,7 +55,7 @@ test('every place is complete: its pages, gifts, rumours, maps and sounds all ex
   }
   for(const m of s.marks){
    gives(m,s.id+'.'+m.id)
-   assert.ok(['talk','read','go','once','steps','count','fling','lures','sit','berries','sweat','roll','board','ring','chess','birl'].some(k=>m[k]),s.id+'.'+m.id+' does nothing')
+   assert.ok(['talk','read','go','once','steps','count','fling','lures','sit','berries','sweat','roll','board','ring','chess','birl','hear','opens','lost'].some(k=>m[k]),s.id+'.'+m.id+' does nothing')
    for(const [id,n] of Object.entries(m.talk?.nodes||{})){
     const at=s.id+'.'+m.id+'/'+id
     assert.ok(n.text,at)

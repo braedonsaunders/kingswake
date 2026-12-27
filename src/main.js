@@ -1283,6 +1283,7 @@ async function start(code,meet=false){
   if(m.type==='rejoin')await rejoined(m)
   if(m.type==='lore')Object.assign(g.p,m.lore)
   if(m.type==='marble')g.youngsters.event(m)
+  if(m.type==='isle')g.isle?.event(m)
   if(m.type==='magpie')g.magpies.event(m)
   if(m.type==='place'||m.type==='sight'||m.type==='creature')g.places.event(m)
   if(m.type==='site'){g.sites?.event(m);g.places.event(m)}

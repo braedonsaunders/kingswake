@@ -1,3 +1,4 @@
+import {silenced,hushed} from '../shared/manitou.js'
 import {malletReach} from '../shared/works.js'
 import {pad,cap} from './pad.js'
 import {swimSpeed,swimDepth,leaveWater,swimPrompt} from './swimming.js'
@@ -105,8 +106,17 @@ export async function crossing(g,view,api){
  function handle({site,mark}){
   if(site.small&&g.odd.use(site,mark))return
   if(mark.talk)return api.converse(site,mark)
+  // Something listened to is told while one stands there and hears it.
+  if(mark.hear){
+   const book=g.w.province.sites,[title,text,after]=mark.hear,still=after&&(mark.hush?silenced(book,mark.hush):hushed(book)),said=still?after:text
+   // Longer ones turn a page.
+   const parts=said.split('<br><br>'),cut=said.length>260?Math.ceil(parts.length/2):parts.length,card=(l,now)=>{const text=l.join('<span class="gap"></span>');if(text)g.places.say(title,text,{kind:site.name,time:3.2+text.length*.038,now})}
+   card(parts.slice(0,cut),true);card(parts.slice(cut),false)
+   if(!still&&mark.id==='caller')setTimeout(()=>g.isle.say('“'+String(g.p.name).replace(/[<>&]/g,'')+'.”'),4200)
+   return send('site',{site:site.id,mark:mark.id})
+  }
   if(mark.read)api.letter(...mark.read,site.name)
-  if(!mark.read||mark.once)send('site',{site:site.id,mark:mark.id})
+  if(!mark.read||mark.once||mark.returns)send('site',{site:site.id,mark:mark.id})
   else g.sound.play('page',.8)
  }
  let sleepy=-9,behind=0
@@ -250,7 +260,7 @@ export async function crossing(g,view,api){
   if(q.steps>nextStep&&q.lift===0&&!q.swim){
    const town=townAt(chart,x,z)
    const pool=chart.still(q.x,q.z)
-   g.sound.play(q.y<-.09&&chart.water(q.x,q.z)||pool!==null&&q.y<pool-.04?'splash':town?.reserved(x,z)?'wood':q.y<.6?'gravel':'step',.87)
+   g.sound.play(q.y<-.09&&chart.water(q.x,q.z)||pool!==null&&q.y<pool-.04?'splash':town?.reserved(x,z)?'wood':q.y<.6?'gravel':'step',.87);g.isle?.step()
    nextStep=q.steps+1.85
   }
   if(g.clock-last>.074)pose()
@@ -322,17 +332,18 @@ export async function crossing(g,view,api){
   }
   g.ready=!!(danger||log||node||b)
   document.getElementById('reticle').classList.toggle('focus',!danger&&!!(now?.focus||log||node))
-  let html=''
+  // On some islands the needle has opinions.
+  let html='';const yaw=q.yaw+(g.isle?.heading()||0)
   for(let i=0;i<24;i++){
-   const d=wrap(i*Math.PI/12-q.yaw)*180/Math.PI
+   const d=wrap(i*Math.PI/12-yaw)*180/Math.PI
    if(Math.abs(d)<68)html+='<span style="left:'+(50+d*.79)+'%">'+(i%3?'·':['N','NE','E','SE','S','SW','W','NW'][i/3])+'</span>'
   }
   if(target){
-   const d=wrap(Math.atan2(target.x-q.x,q.z-target.z)-q.yaw)*180/Math.PI
+   const d=wrap(Math.atan2(target.x-q.x,q.z-target.z)-yaw)*180/Math.PI
    html+='<b '+(person?'class="person" ':'')+'style="left:'+Math.max(5,Math.min(95,50+d*.79))+'%">'+(person?'●':'◆')+'</b>'
   }
   for(const lean of [g.drift?.pull(q),g.echoes?.pull(q)])
-  if(lean){const d=wrap(Math.atan2(lean.x-q.x,q.z-lean.z)-q.yaw)*180/Math.PI+3*Math.sin(g.clock*.7);html+='<b class="lean" style="left:'+Math.max(5,Math.min(95,50+d*.79))+'%">✦</b>'}
+  if(lean){const d=wrap(Math.atan2(lean.x-q.x,q.z-lean.z)-yaw)*180/Math.PI+3*Math.sin(g.clock*.7);html+='<b class="lean" style="left:'+Math.max(5,Math.min(95,50+d*.79))+'%">✦</b>'}
   write('heading',html+crewBearings(g,q))
  }
  function render(dt){

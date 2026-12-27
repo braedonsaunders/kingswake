@@ -35,6 +35,8 @@ const n='narrator'
 // Who says the quoted parts of a page when it is not the person standing there.
 // A name alone reads the whole page. In a list, + joins a part to the one before.
 // At the wonders a page is told by the narrator, except for what is said aloud.
+// Written, and waiting for a voice. The words are on the screen meanwhile.
+const unread=new Set(['grand'])
 const speakers={
  'camp.host':'Odile','camp.shipwright':'Ansel','camp.cook':'Fenwick','camp.guide':'Wenna','music.leader':'Perrin Lark','music.brewer':'Maud','music.dancer':'dancer',
  'haven.warden':'warden','haven.steward':'Ysolde','haven.archive':'Bede','haven.gardener':'Cass','gullrock.keeper':'Tobit','duchesnay.painter':'Juniper','wasi.keeper':'Petra',
@@ -125,7 +127,7 @@ export function script(){
   watchLines.forEach((text,i)=>add('watch.'+voice.slice(6)+'-'+(i+1),text,voice,voice))
  // The same words from two mouths are two recordings.
  const tell=(id,text,who,voice='')=>{if(!seen.has(lineKey(text,voice)))add(id,text,who,voice,spoken(text))}
- for(const s of wonders)for(const m of s.marks)for(const [k,page] of Object.entries(m.talk?.nodes||{})){
+ for(const s of wonders)if(!unread.has(s.id))for(const m of s.marks)for(const [k,page] of Object.entries(m.talk?.nodes||{})){
   const who=speakers[s.id+'.'+m.id]
   if(page.text.includes('“')&&!who)throw Error('Who speaks at '+s.id+'.'+m.id+'?')
   tell('place.'+s.id+'.'+m.id+'.'+k,page.text,page.text.includes('“')?{quote:who}:n)

@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { chainWindow } from '../shared/combat.js';
-import { single } from './props.js';
+import { single, flame } from './props.js';
 import { skin } from './surfaces.js';
 
 // View space in decimetres. Every implement shares the same palm centre and
@@ -166,7 +166,7 @@ function sleeve() {
 // A tool from the library, gripped at 'at' (metres up its own haft), turned
 // so that its working edge faces -x.
 function held(name, at, turn = [0, 0, 0], scale = 10) {
-  const g = new THREE.Group(), m = single(name, { close: true });
+  const g = new THREE.Group(), m = single(name, { close: true, lit: name === 'shiplamp' });
   m.scale.setScalar(scale);
   m.rotation.set(...turn, 'YXZ');
   m.position.set(-at[0], -at[1], -at[2]).multiplyScalar(scale).applyEuler(m.rotation);
@@ -446,7 +446,8 @@ export function makeHands() {
     const sway = sin(phase) * walk, step = cos(phase*2) * walk;
     const breath = sin(time*1.87);
     const {p={},feedback={}}=game;
-    pool.intensity=equipped==='lantern'?((p.lamp>game.w?.time?22:13.2)+1.2*sin(12*time))*.04:0;
+    flame.value=game.isle?.flame??1;
+    pool.intensity=equipped==='lantern'?((p.lamp>game.w?.time?22:13.2)+1.2*sin(12*time))*.04*flame.value:0;
     const yaw=p.yaw||0,view=p.pitch||0;
     const damp=THREE.MathUtils.damp;
     const clamp=THREE.MathUtils.clamp;

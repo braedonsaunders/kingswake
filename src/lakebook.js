@@ -40,7 +40,8 @@ const reasons={
  dokis:'It happened on the land of Dokis First Nation. It is told in this book, and nowhere on this lake is it acted out.',
  nipissing:'It belongs to Nipissing First Nation. It is told in this book, and nowhere on this lake is it acted out.',
  quiet:'People were lost or hurt here, and their families are still around the lake. So it is only told.',
- far:'It happened a little off the edge of this chart.'
+ far:'It happened a little off the edge of this chart.',
+ told:'This is what people say about the Manitou Islands, and what is known. It is told here so that nobody mixes it up with what we made up.'
 }
 // Somewhere to start looking from: within a stone's throw of a thing nobody
 // has found yet, and never on top of it.
@@ -122,7 +123,7 @@ export function makeLakebook(g,{modal,resume,note,chart}){
   }
   // Every part of the book counts its own things.
   const p=g.p,part=!o&&{
-   wonders:[(p.sights||[]).length,sites.filter(s=>!s.small).length,'wonders seen','Wonders','Places somebody built, or left, or cannot explain. Rumours in the inns point at the stretch of shore. The rest is walking.'],
+   wonders:[(p.sights||[]).length,sites.filter(s=>!s.small&&!s.secret).length,'wonders seen','Wonders','Places somebody built, or left, or cannot explain. Rumours in the inns point at the stretch of shore. The rest is walking.'],
    beasts:[(p.beasts||[]).length,Object.keys(creatures).length,'creatures seen','Creatures','Get close enough for a good look and stand still, and it is written down here. The spyglass, T, counts from much further off. Loons and herons keep to quiet bays, moose and deer to the shore at first and last light.'],
    keeps:[(p.keeps||[]).length,Object.keys(keeps).length,'keepsakes','Keepsakes','What people gave you, and what you should perhaps have left where it was.'],
    friends:[Object.keys(p.dogs||{}).length+(p.noses||[]).length,Object.keys(dogs).length+Object.keys(culprits).length,'friends made','Friends','The ones nobody writes histories about.'],

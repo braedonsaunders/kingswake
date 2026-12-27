@@ -9,5 +9,6 @@ import {mine,brigade} from './sitesDeep.js'
 import {balloon} from './siteBalloons.js'
 import {curio} from './curios.js'
 import {fleche} from './siteArchery.js'
+import {grand,voices,crater,lots,notice} from './sitesManitou.js'
 // Who builds what. See src/sites.js for the kit each one is handed.
-export const builders={nightglass,ferrymen,camp,music,haven,gullrock,duchesnay,wasi,sisters,lavase,sturgeon,gold,fraser,wisps,mine,brigade,balloon,curio,fleche}
+export const builders={nightglass,ferrymen,camp,music,haven,gullrock,duchesnay,wasi,sisters,lavase,sturgeon,gold,fraser,wisps,mine,brigade,balloon,curio,fleche,grand,voices,crater,lots,notice}

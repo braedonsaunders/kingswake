@@ -21,6 +21,7 @@ import {diveAction} from './dives.js'
 import {questAction} from './quests.js'
 import {fallOff} from './curios.js'
 import {marbleAction} from './youngsters.js'
+import {joinManitou,tickManitou} from './manitou.js'
 import {initPlaces,joinPlaces,tickPlaces,siteAction,spotBeast,tell} from './places.js'
 import {tickDrift} from './drift.js'
 import {initRaces,tickRaces} from './races.js'
@@ -129,7 +130,7 @@ export class World{
   initKit(p)
   joinNavy(this,p)
   joinAngling(this,p)
-  joinPlaces(p)
+  joinPlaces(p);joinManitou(p)
   p.race=null;p.soar=false;delete p.resting;if(p.ship)p.ship.racing=false
   p.realm??=traveler()
   if(fresh&&meet)meetCrew(this,p)
@@ -545,7 +546,7 @@ export class World{
   const prev=w.time
   w.time=Math.round((w.time+stepTime)*10)/10
   const now=w.time
-  for(const part of [tickSoar,tickNavy,tickRealm,workOutposts,tickHolds,tickSteamers,tickMarches,tickAngling,tickFlights,tickCards,tickPlaces,tickDrift,tickRaces,tickArchery,tickThieves,tickSkies,tickTunes])this.safe(part.name,()=>part(this))
+  for(const part of [tickSoar,tickNavy,tickRealm,workOutposts,tickHolds,tickSteamers,tickMarches,tickAngling,tickFlights,tickCards,tickPlaces,tickManitou,tickDrift,tickRaces,tickArchery,tickThieves,tickSkies,tickTunes])this.safe(part.name,()=>part(this))
   if(Math.floor(prev*1.5)!==Math.floor(now*1.5)){
    let crews=1+w.builds.filter(b=>b.done&&b.kind==='cottage').length
    for(const b of w.builds)if(!b.done&&crews&&this.work(b)){

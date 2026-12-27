@@ -11,4 +11,5 @@ import {mine,brigade} from './sitesDeep.js'
 import {balloons} from './siteBalloons.js'
 import {curios} from './curios.js'
 import {fleche} from './siteArchery.js'
-export const wonders=[nightglass,ferrymen,camp,music,haven,gullrock,duchesnay,wasi,sisters,lavase,sturgeon,gold,fraser,wisps,mine,brigade,...balloons,...curios,fleche]
+import {manitou} from './sitesManitou.js'
+export const wonders=[nightglass,ferrymen,camp,music,haven,gullrock,duchesnay,wasi,sisters,lavase,sturgeon,gold,fraser,wisps,mine,brigade,...balloons,...curios,fleche,...manitou]

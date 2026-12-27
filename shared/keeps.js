@@ -27,6 +27,10 @@ export const keeps={
  lace:{name:'Corby’s bootlace',text:'It came off in your hand. He says that this is why, and that it does not count.'},
  king:{name:'A small black king',text:'Carved out of a bit of deadwood, with a very surprised expression. Somebody made him specially.'},
  whistle:{name:'The spare whistle',text:'Brass, as long as your hand, out of the strongbox of a Thripp steamer. The label says SPARE. Nobody has asked for it back, which is a little worrying.',use:'Steamers stop for you, whatever you have done, and from twice as far off'},
+ cashbox:{name:'The hotel’s cash box',hex:true,text:'THE GRAND MANITOU, it says on the lid, in gold. It is empty now, and it seems to have got heavier.',use:'Things go wrong around you, wherever you are, until it goes in the box marked RETURNS'},
+ yellow:{name:'A warm stone',hex:true,text:'Yellow, and a good deal heavier than it looks. It is always a little warm. You have stopped keeping it under your pillow.',use:'Things go wrong around you, wherever you are, until it goes in the box marked RETURNS'},
+ knob:{name:'The knob of Lot Twelve',hex:true,text:'Solid brass. Now and then, in the night, it turns.',use:'Things go wrong around you, wherever you are, until it goes in the box marked RETURNS'},
+ holed:{name:'A stone with a hole in it',text:'It came up out of the fifth hole. If you look through it everything is exactly the same, which Dr. Larch says is the whole point.',use:'Nothing goes wrong for you on the Manitou Islands any more'},
  star:{name:'Nobody’s star',text:'A silver pin from a place that is not there. It is always a little warm.',use:'Your lantern burns brighter, and never needs oil'}
 }
 // The three things anybody can play on a lute with one honest string.

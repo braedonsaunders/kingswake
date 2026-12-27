@@ -53,6 +53,17 @@ material.onBeforeCompile=shader=>{
   .replace('#include <emissivemap_fragment>','totalEmissiveRadiance+=vTrait.y*vec3(2.6,1.25,.42)*(.25+goods.rgb);')
 }
 
+// The one lamp that can go out by itself is the one being carried.
+export const flame={value:1}
+let carried
+const inHand=()=>{
+ if(carried)return carried
+ carried=new T.MeshStandardMaterial({name:'Goods in hand',metalness:1})
+ carried.onBeforeCompile=shader=>{material.onBeforeCompile(shader);shader.uniforms.flame=flame;shader.fragmentShader='uniform float flame;\n'+shader.fragmentShader.replace('vTrait.y*vec3(2.6','flame*vTrait.y*vec3(2.6')}
+ carried.customProgramCacheKey=()=>'goods in hand'
+ return carried
+}
+
 // Read by every batch, written by whichever camera drew the picture last.
 const eye=new T.Vector3(),local=new T.Vector3(),inverse=new T.Matrix4(),clip=new T.Matrix4()
 const frustum=new T.Frustum(),sphere=new T.Sphere(),corner=new T.Vector3(),half=new T.Vector3()
@@ -171,7 +182,7 @@ export function piece(name,x,y,z,a=0,s=1,tint=null,pitch=0,roll=0){
 // draws is made once and kept, since its buffers belong to every street.
 // close: the finest cut, for what the player holds up to their own eyes.
 const cuts=new Map()
-export function single(name,{close=false}={}){
+export function single(name,{close=false,lit=false}={}){
  const root=new T.Group()
  root.name=name
  name=called(name)
@@ -192,7 +203,7 @@ export function single(name,{close=false}={}){
    g.userData.shared=true
    cuts.set(key,g)
   }
-  const m=new T.Mesh(g,material)
+  const m=new T.Mesh(g,lit?inHand():material)
   m.castShadow=m.receiveShadow=true
   root.add(m)
  }

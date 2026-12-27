@@ -244,6 +244,9 @@ SOUNDS = {
     'echo-quake': loop('Earthquake felt inside a wooden house at night, very deep rumble, dishes and window panes rattle, beams creak' + FAR, 12),
     'hum0': bed('hum0'), 'hum1': bed('hum1'), 'hum2': bed('hum2'),
     'note0': kept('note0'), 'note1': kept('note1'), 'note2': kept('note2'), 'note3': kept('note3'),
+    # The Manitou Islands. These come out of isle.py.
+    **{f'isle-{k}': kept(*[f'isle-{k}{i}' for i in range(n)], most=13) for k, n in dict(kettle=3, oldman=3, fiddler=2, miner=2, caller=3, howl=3, breath=3, squelch=6, name=3).items()},
+    'isle-organ': bed('isle-organ'),
     'treasure': one('Iron spade hits the wooden lid of a buried chest, dirt is brushed off, old lid creaks open, coins shift' + DRY, 4, 3, most=4.2)
 }
 

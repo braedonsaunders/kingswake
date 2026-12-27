@@ -10,6 +10,7 @@ import {makeWildlife,dressBeasts} from './wildlife.js'
 import {makeSplashes} from './splashes.js'
 import {makeDragonflies} from './dragonflies.js'
 import {makeDrift} from './drift.js'
+import {makeManitou} from './manitou.js'
 import {makeBalloons} from './balloons.js'
 import {makeAdmirers} from './admirer.js'
 import {makeThieves} from './cutpurse.js'
@@ -68,6 +69,7 @@ export async function province(renderer,chart,g,api){
  const steamer=g.steamer=makeSteamer(scene,chart,g,sites.palette),skies=g.skies=makeSkies(g,sea.uniforms,api)
  const fans=g.fans=makeAdmirers(scene,chart,g,sites.palette,api)
  const thieves=g.thief=makeThieves(scene,chart,g,sites.palette,api)
+ const isle=g.isle=makeManitou(scene,chart,g,sites.palette)
  const lamp=new T.PointLight(0xffbb65,0,16);scene.add(lamp)
  const forests=woodland(scene,chart,quality),towns=makePorts(scene,chart,quality);g.towns=towns
  const holds=g.holds=makeHolds(scene,chart,g,towns.throng,quality);g.seaWave=sea.wave;g.shore=chart
@@ -139,7 +141,7 @@ export async function province(renderer,chart,g,api){
   g.safe('outposts',()=>outposts.inspect(g,camera))
   g.safe('battle',()=>battle.update(dt,camera))
   g.safe('outposts',()=>outposts.update(g,camera))
-  g.safe('sites',()=>sites.update(dt,camera));g.safe('drift',()=>drift.update(dt,camera));g.safe('quest folk',()=>asking.update(dt,camera,g.night?.dark||0));g.safe('balloons',()=>balloons.update(dt,camera));g.safe('fan',()=>fans.update(dt,camera));g.safe('thieves',()=>thieves.update(dt,camera));g.safe('buoys',()=>buoys.update(dt,camera,sea.wave));g.safe('archery',()=>archery.update(dt,camera));g.safe('steamer',()=>steamer.update(dt,camera,sea.wave))
+  g.safe('sites',()=>sites.update(dt,camera));g.safe('drift',()=>drift.update(dt,camera));g.safe('islands',()=>isle.update(dt,camera));g.safe('quest folk',()=>asking.update(dt,camera,g.night?.dark||0));g.safe('balloons',()=>balloons.update(dt,camera));g.safe('fan',()=>fans.update(dt,camera));g.safe('thieves',()=>thieves.update(dt,camera));g.safe('buoys',()=>buoys.update(dt,camera,sea.wave));g.safe('archery',()=>archery.update(dt,camera));g.safe('steamer',()=>steamer.update(dt,camera,sea.wave))
   if(!g.stilled)g.safe('wildlife',()=>wildlife.update(dt,camera))
   g.safe('splashes',()=>splashes.update(dt));g.safe('dragonflies',()=>flies.update(dt,camera,sea.uniforms.day.value>.55&&sea.uniforms.rain.value<.05&&!sea.uniforms.submerged.value))
   // One lamp for the lantern in the hand, or for the light that got out of the jar.
@@ -151,7 +153,7 @@ export async function province(renderer,chart,g,api){
    // Held out to the right and a little low, so that things have a dark side.
    lamp.position.set(.42,-.3,-.55).applyQuaternion(camera.quaternion).add(camera.position);lamp.color.setHex(0xffb35a)
    const f=1+.05*Math.sin((g.w?.time||0)*11)+.03*Math.sin((g.w?.time||0)*27.3)
-   lamp.intensity=held?(star?190:full?130:82)*f:0;lamp.distance=star?52:full?42:32
+   lamp.intensity=held?(star?190:full?130:82)*f*isle.flame:0;lamp.distance=star?52:full?42:32
   }
   camera.updateMatrixWorld(true)
   g.safe('tags',()=>g.tags?.update(dt,camera));g.soar?.draw(camera)
@@ -159,12 +161,15 @@ export async function province(renderer,chart,g,api){
   g.safe('dives',()=>dives(g,camera))
   g.safe('watch',()=>watch(dt,camera,helm))
   const fog=g.fog=fogAt(g.w?.time||0,camera.position.x)
-  sea.uniforms.wall.value.set(fog.back-camera.position.x,fog.front-camera.position.x,bank.top,fog.k);sea.uniforms.inside.value=fog.inside*(1-T.MathUtils.smoothstep(camera.position.y,bank.top*.6,bank.top*1.1))
+  sea.uniforms.wall.value.set(fog.back-camera.position.x,fog.front-camera.position.x,bank.top,fog.k);sea.uniforms.inside.value=Math.max(isle.mist,fog.inside*(1-T.MathUtils.smoothstep(camera.position.y,bank.top*.6,bank.top*1.1)))
+  // The islands have some of their own.
+  if(isle.mist>.01&&fog.inside<.3)sea.uniforms.wall.value.set(-300,300,bank.top*.6,isle.mist)
   sea.update(dt,camera,g,helm)
   g.day=sea.uniforms.day.value
   g.safe('skies',()=>skies.update(dt,camera,chart,helm.ashore&&indoors(camera.position).length>0))
   g.safe('echoes',()=>echoes.update(dt,camera))
   const {rain,storm,flash,visibility}=sea.uniforms
+  if(isle.mist>.01)scene.fog.density=visibility.value+=.014*isle.mist
   if(g.scope.k&&!g.swimmer?.active)scene.fog.density=visibility.value*=1-.66*g.scope.k
   // Weather makes way for another year.
   // And for whoever is drawing a town: a plan is read on a clear day.
@@ -224,6 +229,7 @@ export async function province(renderer,chart,g,api){
   if(g.wounds?.on)g.wounds.pose(camera,floor)
   camera.fov=g.scope.lens(dt,g.options.fov)-7*(g.odd?.seat?.k||0)
   if(g.parley?.busy)g.parley.pose(camera,dt,q)
+  isle.pose(camera,dt)
   if(g.night?.pose(camera))eye=-1000
   camera.updateProjectionMatrix()
   render(dt,{x:q.x,z:q.z,yaw:q.yaw,wind:windAt(g.w.time).yaw,speed:0,ashore:true,firstLanding})

@@ -7,10 +7,11 @@ A first-person survival, building and sailing game for one to six players, playe
 The king has died without an heir, the roads to the capital are closed, and everybody who can carry something has taken to the water. You have a small ship called Daybreak and 80 kilometres of lake.
 
 - **The real lake.** The shoreline, islands, land heights and depths come from [public survey data](docs/geography.md), one metre in the game for each metre on the lake.
-- **Real history where it happened.** 95 true stories, [each with its sources](docs/history.md). 70 of them can be found and watched on the spot.
+- **Real history where it happened.** 103 true stories, [each with its sources](docs/history.md). 70 of them can be found and watched on the spot.
 - **Eighteen towns** with inns, markets, courts, card players, buskers, dogs and children who will race you to the end of the pier.
 - **A town of your own.** Land on a shore, light a fire, and settlers arrive by boat. They fell the tree you pointed at and carry the log past you.
 - **Ships.** Five hulls, broadsides, boarding, freight, races, and nineteen paddle steamers that can be ridden, hailed in the middle of the lake, or robbed.
+- **Islands with a bad name.** The Manitous have a burned hotel, a flooded mine and a rock that talks. Things go wrong for anybody who lands there. Finding out why is up to you, and so is what to do about it.
 - **Weather, wildlife and night.** Fog, squalls, northern lights, and a bear with opinions about your food store.
 
 | | |
@@ -18,6 +19,8 @@ The king has died without an heir, the roads to the capital are closed, and ever
 | ![Boarding a steamer at the end of the pier](docs/pictures/pier.jpg) | ![Saint Orra at midday](docs/pictures/saint-orra.jpg) |
 | ![Lamplighters’ Rest under northern lights](docs/pictures/night.jpg) | ![Evening fire in a player’s own town](docs/pictures/evening-fire.jpg) |
 | ![Aiming a broadside](docs/pictures/broadside.jpg) | ![The Coppice Hen in Oakmere](docs/pictures/inn.jpg) |
+
+![A burned hotel on Great Manitou, seen from the lake at night](docs/pictures/manitou.jpg)
 
 ![Lake Nipissing in the game](docs/pictures/map.jpg)
 

@@ -1,6 +1,6 @@
 # The history in the other lake
 
-Kingswake is set on the real Lake Nipissing. 95 true stories about it are in the game: 70 can be found and watched where they happened, and 25 are only told in the Lake Book. This page lists each one with its sources. The words in the game are in `shared/echoes.js`; run `node tools/history.mjs` after changing them.
+Kingswake is set on the real Lake Nipissing. 103 true stories about it are in the game: 70 can be found and watched where they happened, and 33 are only told in the Lake Book. This page lists each one with its sources. The words in the game are in `shared/echoes.js`; run `node tools/history.mjs` after changing them.
 
 ## Rules
 
@@ -122,6 +122,34 @@ In 1615 Champlain noted that the Nipissings carried French goods up this river t
 Uncertain: The edition's note identifies Champlain's unnamed river from the northwest as the Sturgeon.
 
 - <https://www.gutenberg.org/cache/epub/6825/pg6825-images.html>
+
+### The Island That Speaks ◆
+
+*still told. Told in the Lake Book only. The Manitou Islands in the game are made up around it.*
+
+It is said that Great Manitou will speak to you if you paddle too close. Some people describe it as water, gurgling in and out of the old volcanic pipes that the island is made of. Some take it for a warning.
+
+- <https://northernontario.travel/northeastern-ontario/manitou-islands-lake-nipissing>
+
+### The Trapped People ◆
+
+*1640s, and since. Told in the Lake Book only. The Manitou Islands in the game are made up around it.*
+
+The story most often told is that the Nipissings fled to the Manitous from a war, were trapped there and starved, and that they haunt the islands. What was written down at the time is different. They went north to Lake Nipigon, and about 1670 they came home. Their descendants, Nipissing First Nation, live on the north shore of this lake.
+
+Uncertain: Written sources only. What Nipissing First Nation itself tells about the islands should come first.
+
+- <https://northernontario.travel/northeastern-ontario/manitou-islands-lake-nipissing>
+- <https://www.thecanadianencyclopedia.ca/en/article/nipissing-nbisiing-first-nation>
+- <https://en.wikipedia.org/wiki/Nipissing_First_Nation>
+
+### “Something There” ◆
+
+*told in 1979. Told in the Lake Book only. The Manitou Islands in the game are made up around it.*
+
+John Fisher of Nipissing First Nation said in 1979 that the old people had suspicions about the Manitous and Iron Island. They did not know whether it was good or harmful. They “just knew there was something there”. Then uranium was found on the one, and iron on the other.
+
+- <https://nfn.ca/wp-content/uploads/2021/08/John-Fisher-O.pdf>
 
 ### Twenty Years Away ◆
 
@@ -714,6 +742,25 @@ Uncertain: Retired in 1974 or 1975 depending on source. Sources disagree on the 
 - <https://www.northbaymuseum.com/north-bay-at-100/capitoltheatre-bk87m>
 - <https://mycallander.ca/en/visiting-us/historical-walking-tour/boats-that-sailed-on-lake-nipissing>
 
+### The Hotel on Great Manitou
+
+*year uncertain. Told in the Lake Book only. The Manitou Islands in the game are made up around it.*
+
+Great Manitou once had a hotel and a dance hall, on the narrow neck of the island where boats can land. It did not last long. One account says that it burned to bits, and nobody ever built it again. The chimneys, the register and whoever is in Room 12 are ours.
+
+Uncertain: The sources give no year for the hotel, and only one of them says that it burned.
+
+- <https://www.pastforward.ca/perspectives/may_212004.htm>
+- <https://northernontario.travel/northeastern-ontario/manitou-islands-lake-nipissing>
+
+### Found by the Hazel B
+
+*23 August 1904. Told in the Lake Book only. The Manitou Islands in the game are made up around it.*
+
+Two men set out from North Bay for the French River in a birchbark canoe 12 feet long. A storm threw them ashore on one of the Manitous, and there they stayed until the steamer Hazel B found them and took them off.
+
+- <https://www.pastforward.ca/perspectives/June_182004.htm>
+
 ## In living memory
 
 ### 191,000 Pounds of Sturgeon ◆
@@ -896,6 +943,35 @@ Uncertain: Shaft depth is 425 ft in the Mineral Inventory and 135 m (443 ft) in 
 - <https://www.geologyontario.mndm.gov.on.ca/mndmfiles/mdi/data/records/MDI31L05SE00009.html>
 - <https://www.ontario.ca/page/manitou-islands-provincial-park-management-plan>
 - <https://northbay.ca/our-community/arts-heritage-culture/heritage-diary-podcast/podcast/?key=kTflSBtESU26xp-QTxYJFQ>
+
+### Twenty-Nine Lots
+
+*1920. Told in the Lake Book only. The Manitou Islands in the game are made up around it.*
+
+In 1920 the east end of Great Manitou was cut up on paper into cottage lots. Over the years 29 of them were sold, but no village came of it. The province took the island over in the 1980s, lot by lot, and the Manitous became a nature reserve. We have put the empty cottages on Calder Island, next door.
+
+- <https://www.ontario.ca/page/manitou-islands-provincial-park-management-plan>
+
+### What Became of the Shaft
+
+*1960-1984. Told in the Lake Book only. The Manitou Islands in the game are made up around it.*
+
+It is often said around the lake that the uranium mine on Newman Island collapsed. The records say something quieter. The mine was given up in 1960 without ever going into production, the shaft was left to fill with water, and in 1984 it was sealed. Some of the buildings did fall down afterwards. The pit in the game is ours.
+
+Uncertain: “Collapsed” is how it is told locally. The records found so far speak of flooding and sealing, and of fallen buildings.
+
+- <https://www.geologyontario.mndm.gov.on.ca/mndmfiles/mdi/data/records/MDI31L05SE00009.html>
+- <https://www.ontario.ca/page/manitou-islands-provincial-park-management-plan>
+- <https://www.pastforward.ca/perspectives/June_252004.htm>
+
+### Who Lives There Now
+
+*today. Told in the Lake Book only. The Manitou Islands in the game are made up around it.*
+
+Great Manitou has one of the largest known colonies of great blue herons in the interior of Canada. Ospreys nest here too, and about 50 other kinds of bird. Visitors are asked to keep to the open shore, so that nobody is disturbed. Nobody lives on any of the five islands.
+
+- <https://www.ontario.ca/page/manitou-islands-provincial-park-management-plan>
+- <https://www.pastforward.ca/perspectives/June_182004.htm>
 
 ### Out of a Burning Jet
 

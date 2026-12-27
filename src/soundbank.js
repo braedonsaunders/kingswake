@@ -97,6 +97,8 @@ export const bank={
  note0:b('note0',.56,320,{late:1,air:.35}),note1:b('note1',.56,320,{late:1,air:.35}),note2:b('note2',.56,320,{late:1,air:.35}),note3:b('note3',.56,320,{late:1,air:.35}),
  eagle:b('eagle',.34,520,{late:1,air:.4}),heron:b('heron',.5,260,{late:1,air:.4}),baa:b('baa',.36,120,{late:1,air:.3}),blow:b('blow',.42,120,{late:1,air:.3}),otter:b('otter',.36,90,{late:1,air:.3}),
  chitter:b('chitter',.36,50,{late:1}),spray:b('spray',.5,40,{late:1}),plod:b('plod',.36,40,{late:1}),
+ 'isle-kettle':b('isle-kettle',.5,46,{late:1}),'isle-oldman':b('isle-oldman',.62,120,{late:1,air:.2}),'isle-fiddler':b('isle-fiddler',.5,70,{late:1}),'isle-miner':b('isle-miner',.62,90,{late:1}),'isle-caller':b('isle-caller',.42,60,{late:1}),
+ 'isle-howl':b('isle-howl',.6,1700,{late:1,air:.35}),'isle-breath':b('isle-breath',.42,60,{late:1}),'isle-squelch':b('isle-squelch',.34,14,{late:1}),'isle-name':b('isle-name',.6,14,{late:1}),
  treasure:b('treasure',.6,40,{late:1}),'echo-wake':b('echo-wake',.62,60,{ui:1,late:1})
 }
 // What should be ready before it is needed.

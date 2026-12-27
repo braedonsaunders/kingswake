@@ -424,4 +424,5 @@ export function cavern(b,x,y,z,r,h,{seed=1,gaps=[],tint=0x7d7870,rows=9,n=34}={}
  for(let j=0;j<rows;j++)for(let i=0;i<n;i++){const a=(i+.5)*tau/n;if(gaps.some(([g,half,top])=>abs(Math.atan2(sin(a-g),cos(a-g)))<half&&h*sin((j+.4)/rows*PI/2)<top))continue
   const A=at(i,j),B=at(i+1,j),C=at(i+1,j+1),E=at(i,j+1),s=.62+.3*hash(i,j+seed);b.face('rock',tint,B,A,E,undefined,s);b.face('rock',tint,B,E,C,undefined,s*.94)}
  const top=[x,y+h*1.02,z];for(let i=0;i<n;i++)b.face('rock',tint,at(i+1,rows),at(i,rows),top,undefined,.6)
+ return {at,n,rows}
 }
