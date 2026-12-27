@@ -124,3 +124,7 @@ The stories about Nipissing and Dokis First Nations come from published sources,
 Most ground and wall textures start from [Poly Haven](https://polyhaven.com) (CC0). Voices, sounds and music were made with ElevenLabs. Characters, props and paintings were made with image and 3D generation tools and finished by script. Fonts are Cinzel, Lora and Barlow Condensed under the Open Font License. The renderer is [three.js](https://threejs.org).
 
 [Design](docs/design.md) · [Building a town](docs/holds.md) · [Geography](docs/geography.md) · [History](docs/history.md)
+
+## Running your own server
+
+`docker run -p 8080:8080 -v kingswake:/data ghcr.io/braedonsaunders/kingswake` is all of it: one process, one port, and one folder of saved lakes. Run a single copy, since the lakes live in its memory. `KINGSWAKE_PUBLIC=1` (set in the image) limits how many lakes and connections one address may open. Every push to `main` is tested, built, played once and released by `.github/workflows/release.yml`; the Kubernetes files are in `deploy/k8s`.

@@ -2,6 +2,8 @@ import http from 'node:http'
 import {fileURLToPath} from 'node:url'
 import {resolve,extname,sep} from 'node:path'
 import {readdirSync,readFileSync,writeFileSync,renameSync,existsSync,createReadStream,mkdirSync,statSync} from 'node:fs'
+import {readFile,readdir,writeFile} from 'node:fs/promises'
+import {isIPv4} from 'node:net'
 import {randomBytes,createHash} from 'node:crypto'
 import {WebSocketServer} from 'ws'
 import {hurry} from './townLife.js'
@@ -14,11 +16,17 @@ import {goods,plans} from '../shared/rules.js'
 const root=process.env.KINGSWAKE_BUILD?resolve(process.env.KINGSWAKE_BUILD):fileURLToPath(new URL('../dist',import.meta.url))
 const dir=resolve(process.env.KINGSWAKE_DATA||'data')
 mkdirSync(dir,{recursive:true,mode:0o700})
-const port=Number(process.env.PORT||4179)
+const port=Number(process.env.PORT||4179),host=process.env.HOST||'127.0.0.1'
+// Open to anybody with the address, behind a proxy that says who is calling.
+const open=process.env.KINGSWAKE_PUBLIC==='1',most=Number(process.env.KINGSWAKE_LAKES||200),origin=process.env.KINGSWAKE_ORIGIN||''
+const release=process.env.KINGSWAKE_RELEASE||'local'
 const dev=process.argv.includes('--dev')
 const types={'.ktx2':'image/ktx2','.json':'application/json','.bin':'application/octet-stream','.m':'application/octet-stream','.html':'text/html','.js':'text/javascript','.css':'text/css','.woff2':'font/woff2','.webp':'image/webp','.jpg':'image/jpeg','.mp3':'audio/mpeg','.png':'image/png','.wasm':'application/wasm','.glb':'model/gltf-binary','.svg':'image/svg+xml','.ico':'image/x-icon'}
 const httpServer=http.createServer((req,res)=>{
- if(req.url==='/health')return res.end('Kingswake')
+ if(req.url==='/health'){res.setHeader('Cache-Control','no-store');res.setHeader('X-Kingswake',release);return res.end('Kingswake')}
+ // An invitation is in the address. It is nobody else's business.
+ res.setHeader('Referrer-Policy','no-referrer');res.setHeader('X-Content-Type-Options','nosniff')
+ if(open){res.setHeader('X-Frame-Options','SAMEORIGIN');res.setHeader('Permissions-Policy','camera=(), microphone=(), geolocation=()');if(req.method!=='GET'&&req.method!=='HEAD'){res.writeHead(405);return res.end()}}
  if(vite)return vite.middlewares(req,res)
  // People have spaces in their names, and so do the folders their voices are in.
  let name=(req.url||'/').split('?')[0]
@@ -33,7 +41,7 @@ const httpServer=http.createServer((req,res)=>{
  }
  // Pictures and models keep their names from one build to the next, so the
  // browser asks whether they have changed and is mostly told that they have not.
- const tag='"'+file.size.toString(36)+'-'+Math.round(file.mtimeMs).toString(36)+'"'
+ const tag='"'+(tags.get(path)||file.size.toString(36)+'-'+Math.round(file.mtimeMs).toString(36))+'"'
  res.setHeader('Cache-Control',name.startsWith('/assets/')?'public, max-age=31536000, immutable':'no-cache')
  res.setHeader('ETag',tag)
  res.setHeader('Vary','Accept-Encoding')
@@ -48,11 +56,35 @@ const httpServer=http.createServer((req,res)=>{
  if(req.method==='HEAD')return res.end()
  createReadStream(from).on('error',()=>res.destroy()).pipe(res)
 })
+// The same file is the same file, whenever and wherever it was copied. A new
+// release only sends people what is new in it.
+const tags=new Map()
+async function label(){
+ const list=(await readdir(root,{recursive:true,withFileTypes:true})).filter(e=>e.isFile()&&!e.name.endsWith('.br')).map(e=>resolve(e.parentPath,e.name))
+ const next=async()=>{for(let f;f=list.pop();)tags.set(f,createHash('sha256').update(await readFile(f)).digest('base64url').slice(0,16))}
+ await Promise.all([next(),next(),next(),next()])
+}
 const vite=dev?await (await import('vite')).createServer({server:{middlewareMode:true,hmr:false,ws:false},appType:'spa'}):null
-const ws=new WebSocketServer({noServer:true,maxPayload:2048})
+// What the lake says ten times a second is nearly what it said last time.
+const ws=new WebSocketServer({noServer:true,maxPayload:2048,perMessageDeflate:open&&{threshold:512,clientNoContextTakeover:true,serverMaxWindowBits:15,zlibDeflateOptions:{level:2,memLevel:8}}})
+// Who is calling, as far as the proxy knows. Somebody on this side of it, or a
+// proxy that does not say, is nobody in particular.
+function caller(req){
+ const from=String(req.headers['x-forwarded-for']||'').split(',').map(s=>s.trim().replace(/^::ffff:/,'')).filter(s=>/^[\da-fA-F:.]{3,45}$/.test(s)).reverse()
+ return from.find(ip=>isIPv4(ip)?!/^(10\.|127\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|100\.(6[4-9]|[7-9]\d|1[01]\d|12[0-7])\.)/.test(ip):!/^(::1$|f[cde])/i.test(ip))||''
+}
+const lately=new Map()
+// So many new lakes an hour from one house, and so many from everywhere.
+function mayStart(ip){
+ const now=Date.now();for(const [k,l] of lately){const q=l.filter(t=>now-t<36e5);q.length?lately.set(k,q):lately.delete(k)}
+ const all=lately.get('*')||[],own=lately.get(ip)||[]
+ if(all.length>=120||ip&&own.length>=12)return false
+ lately.set('*',[...all,now]);if(ip)lately.set(ip,[...own,now]);return true
+}
 httpServer.on('upgrade',(req,sock,head)=>{
- if(req.url!=='/lake'||ws.clients.size>=64)return sock.destroy()
- ws.handleUpgrade(req,sock,head,c=>ws.emit('connection',c))
+ if(req.url!=='/lake'||ws.clients.size>=64||origin&&req.headers.origin!==origin)return sock.destroy()
+ const ip=open?caller(req):'';if(ip&&[...ws.clients].filter(c=>c.ip===ip).length>=16)return sock.destroy()
+ ws.handleUpgrade(req,sock,head,c=>{c.ip=ip;ws.emit('connection',c)})
 })
 const rooms=new Map()
 function send(c,m){
@@ -61,8 +93,18 @@ function send(c,m){
  if(c.bufferedAmount>=1048576)return c.terminate()
  c.send(typeof m==='string'?m:JSON.stringify(m))
 }
+// In between, without holding anybody up. Whoever saves in the meantime is right.
+async function jot(room){
+ if(room.jotting||room.unsaved)return
+ room.jotting=true;const n=room.saves,file=room.file
+ try{
+  await writeFile(file+'.new',JSON.stringify(room.world.save()),{mode:0o600,flush:true})
+  if(room.saves===n&&rooms.get(room.code)===room)renameSync(file+'.new',file)
+ }catch{save(room)}
+ room.jotting=false
+}
 function save(room){
- const file=room.file
+ const file=room.file;room.saves++
  try{
   writeFileSync(file+'.tmp',JSON.stringify(room.world.save()),{mode:0o600,flush:true})
   renameSync(file+'.tmp',file)
@@ -111,7 +153,7 @@ function load(code){
  }
  const world=new World(readSave(file),broadcast)
  world.safe=guard((name,e)=>console.error('Part of a lake failed',name,e?.stack||e))
- const room={code,world,clients,broadcast,file}
+ const room={code,world,clients,broadcast,file,saves:0}
  rooms.set(code,room)
  return room
 }
@@ -133,7 +175,7 @@ ws.on('connection',c=>{
     const code=a.code||randomBytes(12).toString('hex')
     if(typeof code!=='string'||!/^[a-f0-9]{24}$/.test(code)||a.code&&!rooms.has(code)&&!existsSync(resolve(dir,code+'.json')))throw Error('That invitation is no longer available.')
     // Anybody with the address can start a lake. There is a limit to how many.
-    if(!a.code&&readdirSync(dir).length>200)throw Error('Every lake is taken. Ask a friend for an invitation.')
+    if(!a.code&&(readdirSync(dir).length>most||open&&!mayStart(c.ip)))throw Error('Every lake is taken. Ask a friend for an invitation.')
     const room=load(code)
     const key=createHash('sha256').update(a.token+code).digest('hex')
     const name=(typeof a.name==='string'?a.name:'').replace(/[^\p{L}\d _-]/gu,'').slice(0,20).trim()||'Wayfarer'
@@ -182,7 +224,8 @@ setInterval(()=>{
    for(let n=hurry(room.world);n--;)room.world.safe('tick',()=>room.world.tick())
    room.broadcast({type:'state',...room.world.snap()})
   }
-  if(ticks%20===0&&save(room)&&!room.clients.size)rooms.delete(room.code)
+  // Empty ones are put away. The rest are written down as they go along.
+  if(ticks%20===0){if(room.clients.size&&!room.unsaved)jot(room);else if(save(room)&&!room.clients.size)rooms.delete(room.code)}
  }
  if(ticks%150===0)for(const c of ws.clients){
   if(!c.alive||!c.room)c.terminate()
@@ -194,4 +237,5 @@ for(const sig of ['SIGINT','SIGTERM'])process.on(sig,()=>{
  for(const room of rooms.values())if(!save(room))failed=true
  process.exit(failed?1:0)
 })
-httpServer.listen(port,'127.0.0.1',()=>console.log('Kingswake listening on '+httpServer.address().port))
+if(!dev)await label()
+httpServer.listen(port,host,()=>console.log('Kingswake listening on '+httpServer.address().port))
