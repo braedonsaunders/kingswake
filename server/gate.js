@@ -4,7 +4,8 @@ import {readdirSync} from 'node:fs'
 // lakes themselves. Whoever has given it once is let through for a season.
 const days=90,name='kw_pass',tries=10,rest=6e5
 const free=/^\/(health|seal\.svg|art\/kingswake\.webp|assets\/(cinzel|barlow)[\w-]*\.woff2)$/
-const clean=s=>String(s??'').normalize('NFC').trim()
+// However it was written down: Red Canoe, red canoe and red-canoe are one.
+const clean=s=>String(s??'').normalize('NFC').trim().toLowerCase().replace(/[\s-]+/g,'-')
 export function makeGate(word,{assets='',caller=()=>'',now=Date.now}={}){
  word=clean(word);if(!word)return null
  // A new password makes every old pass worthless.

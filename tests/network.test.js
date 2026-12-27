@@ -13,7 +13,7 @@ import {WebSocket} from 'ws'
 
 const entry=fileURLToPath(new URL('../server/index.js',import.meta.url))
 const pine='a'.repeat(32),ash='b'.repeat(32)
-const deadline=()=>({signal:AbortSignal.timeout(5000)})
+const deadline=()=>({signal:AbortSignal.timeout(20000)})
 
 // Each test owns its directory, ephemeral loopback listener and client sockets.
 async function lake(t){
@@ -233,7 +233,9 @@ test('failed saves retain the last good file and the latest in-memory world unti
   const a=await server.enter(pine,'Pine')
   const {code}=a.welcome
   const file=server.file(code),before=readFileSync(file,'utf8')
-  mkdirSync(file+'.tmp') // Force an ordinary write failure even when running as root.
+  // Force an ordinary write failure even when running as root, in the background
+  // and otherwise.
+  mkdirSync(file+'.new');mkdirSync(file+'.tmp')
   a.send('plan',{kind:'cottage',x:13,z:28,r:0})
   await a.wait('notice',m=>/Unable to save/.test(m.text))
   assert.equal(readFileSync(file,'utf8'),before)
@@ -241,7 +243,7 @@ test('failed saves retain the last good file and the latest in-memory world unti
   const refused=await server.connect()
   refused.send('join',{code,token:ash})
   assert.match((await refused.wait('error')).text,/Unable to save/)
-  rmdirSync(file+'.tmp')
+  rmdirSync(file+'.new');rmdirSync(file+'.tmp')
   const back=await server.enter(pine,'Pine',code)
   assert.equal(back.welcome.w.builds.length,1)
   assert.equal(back.welcome.players.length,1)

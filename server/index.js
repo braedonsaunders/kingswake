@@ -242,5 +242,5 @@ for(const sig of ['SIGINT','SIGTERM'])process.on(sig,()=>{
  for(const room of rooms.values())if(!save(room))failed=true
  process.exit(failed?1:0)
 })
-if(!dev)await label()
-httpServer.listen(port,host,()=>console.log('Kingswake listening on '+httpServer.address().port+(gate?', behind a password':'')))
+if(!dev&&existsSync(root))await label()
+httpServer.listen(port,host,()=>console.log('Kingswake listening on '+httpServer.address().port+(gate?', behind a password':open?', open to anybody with the address':'')))

@@ -16,8 +16,8 @@ test('nothing is handed out before the password, everything after it',async()=>{
   assert.equal(front.headers.get('cache-control'),'no-store')
   for(const p of ['/index.html','/assets/index.js','/lake/land.bin','//','/art/../lake/land.bin','/seal.svg/x','/enter/x'])assert.equal((await fetch(at+p)).status,401,p)
   for(const p of ['/seal.svg','/art/kingswake.webp','/assets/cinzel-latin-500-normal-abc_-1.woff2'])assert.equal((await fetch(at+p)).status,200,p)
-  assert.equal((await fetch(at+'/enter',say('pike & oar'))).status,401)
-  const r=await fetch(at+'/enter',say(' Pike & Oar '));assert.equal(r.status,204)
+  assert.equal((await fetch(at+'/enter',say('pike and oar'))).status,401)
+  const r=await fetch(at+'/enter',say(' pike-&  oar '));assert.equal(r.status,204)
   const set=r.headers.get('set-cookie');assert.match(set,/HttpOnly; SameSite=Lax$/);const Cookie='a=b; '+set.split(';')[0]
   const page=await fetch(at+'/',{headers:{Cookie}});assert.equal(await page.text(),'the game');assert.match(page.headers.get('set-cookie'),/^kw_pass=/)
   assert.equal(await (await fetch(at+'/lake/land.bin',{headers:{Cookie}})).text(),'the game')
