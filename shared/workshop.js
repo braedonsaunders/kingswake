@@ -1,0 +1,164 @@
+import {furnishingClear,houseCollision} from './joinery.js'
+import {at,local} from './foundation.js'
+import {fittings} from './homes.js'
+
+// Tiers run left to right in the book. Every link is a prerequisite.
+// Intermediate materials belong to the lake, like the timber used to make them.
+export const materials={peg:'Oak pin',bar:'Steel billet',cloth:'Linen',spirit:'Extract',ink:'Ink'}
+export const tech={
+ roots:{name:'Handcraft',icon:'hammer',col:0,row:1,parents:[],cost:{}},
+ fire:{name:'Smelting',icon:'ore',col:1,row:0,parents:['roots'],cost:{stone:2,peg:1}},
+ join:{name:'Joinery',icon:'axe',col:1,row:1,parents:['roots'],cost:{peg:2}},
+ salt:{name:'Preserving',icon:'food',col:1,row:2,parents:['roots'],cost:{food:2,peg:1}},
+ forge:{name:'Smithing',icon:'sword',col:2,row:0,parents:['fire','join'],cost:{bar:1,peg:2}},
+ fibre:{name:'Weaving',icon:'people',col:2,row:1,parents:['join'],cost:{peg:2,food:1}},
+ herb:{name:'Distilling',icon:'lantern',col:2,row:2,parents:['salt'],cost:{stone:2,food:2}},
+ arms:{name:'Armoury',icon:'bow',col:3,row:0,parents:['forge','fibre'],cost:{bar:2,cloth:1}},
+ letters:{name:'Scholarship',icon:'compass',col:3,row:1,parents:['fibre','herb'],cost:{cloth:1,spirit:1}},
+ tonic:{name:'Physic',icon:'hp',col:3,row:2,parents:['herb'],cost:{spirit:2,food:2}},
+ master:{name:'Mastery',icon:'gold',col:4,row:1,parents:['arms','letters','tonic'],cost:{ink:2,bar:2,spirit:1}}
+}
+export const learned=(ws,id)=>id==='roots'||ws?.known[id]===true
+export const prerequisites=(ws,id)=>tech[id].parents.filter(k=>!learned(ws,k))
+export const count=(w,id)=>Object.hasOwn(materials,id)?w.workshop?.parts[id]||0:w.stock[id]||0
+export const missing=(w,cost)=>Object.keys(cost).filter(k=>count(w,k)<cost[k])
+
+// Width across the front, depth, collision height. Front faces world +Z at r=0.
+const catalog=[
+ ['table','Crafting table','Stations','roots',1.5,.8,1.15,0,4,{wood:2,stone:1},'Pin, bind and shape timber. Start here to learn new trades.'],
+ ['kiln','Bellows furnace','Stations','fire',1.1,1,1.72,0,6,{stone:3,wood:1},'Smelt iron into steel billets for the weapons bench.'],
+ ['bench','Weapons bench','Stations','forge',1.6,.8,1.53,1,8,{wood:2,bar:1,peg:1},'Hone blades and tune bows. Forge personal arms and armour.'],
+ ['pot','Copper range','Stations','salt',1,.8,1.37,1,5,{stone:2,peg:1},'Cook provisions for the road or serve a hot meal here.'],
+ ['loom','Birch loom','Stations','fibre',1.2,.6,1.68,1,5,{wood:2,peg:1},'Weave flax linen for fine furnishings, bandages and armour.'],
+ ['still','Apothecary still','Stations','herb',1.3,.7,1.5,1,7,{ore:1,stone:2,peg:1},'Distil extracts for tonics and strong lamp oil.'],
+ ['desk','Scribe’s desk','Stations','letters',1.4,.7,1.28,2,8,{wood:2,cloth:1,peg:1},'Grind ink and write valuable commissions for the guild.'],
+ ['stool','Carver’s stool','Living','roots',.5,.5,.5,1,2,{wood:1},'A compass rose inlaid in a thick, worn seat.'],
+ ['seat','Rush chair','Living','join',.6,.6,1.05,1,3,{wood:1,peg:1},'A high back, pegged together without a nail.'],
+ ['supper','Harvest table','Living','salt',1.7,.8,.93,2,5,{wood:2,food:1},'An oak board set with earthenware and fresh bread.'],
+ ['settee','Lakewood settle','Living','fibre',1.6,.7,1.04,3,6,{wood:2,cloth:1},'Deep cushions in the blue of the Narrows.'],
+ ['throne','Regent’s throne','Living','master',.9,.9,1.8,5,16,{bar:1,cloth:2,gold:2},'Gilded walnut upholstered in court crimson.'],
+ ['cot','Wool cot','Rest','roots',1,2,.83,1,4,{wood:2,food:1},'Rest to recover health and run farther.'],
+ ['bed','Canopy bed','Rest','fibre',1.4,2,2.15,4,10,{wood:3,cloth:2},'Rest beneath a linen tester to recover health and run farther.'],
+ ['bath','Cedar soaking tub','Rest','tonic',1.7,.9,.78,3,7,{wood:2,spirit:1},'Take a restorative bath with juniper and lake salts.'],
+ ['chest','Bound coffer','Storage','roots',1,.6,.62,1,3,{wood:2},'Open the crew’s stores to furnish another property.'],
+ ['cabinet','Glass cupboard','Storage','join',1.1,.5,1.86,2,6,{wood:2,peg:2},'A painted dresser lined with cups and glazes. Opens stores.'],
+ ['books','Folio library','Storage','letters',1.3,.5,2,3,8,{wood:3,ink:1},'Read the crew’s collected discoveries. Opens the tech tree.'],
+ ['rack','Blade stand','Storage','arms',1.1,.5,1.7,2,7,{bar:1,wood:1},'Keep spare blades close. Hone your weapons here.'],
+ ['lamp','Brass lantern','Lighting','roots',.4,.4,1.46,1,2,{wood:1,stone:1},'Warm light in a hammered brass cage.'],
+ ['candles','Votive stand','Lighting','salt',.6,.5,1.24,2,4,{stone:1,food:1},'A clutch of beeswax candles on a carved pedestal.'],
+ ['brazen','Ember bowl','Lighting','fire',.7,.7,.95,2,5,{stone:2,bar:1},'Forged iron cradles a bed of red-hot coals.'],
+ ['pine','Potted fir','Decor','roots',.6,.6,1.28,1,2,{wood:1,food:1},'A young fir in a terracotta pot.'],
+ ['bloom','Wildflower urn','Decor','herb',.6,.6,1.05,2,3,{stone:1,food:1},'Lavender and gold blooms from the marshes.'],
+ ['banner','Guild colours','Decor','arms',1,.5,2.15,3,7,{cloth:2,peg:1},'Carry the gold star of the guilds into your hall.'],
+ ['globe','Celestial globe','Decor','letters',.8,.8,1.38,3,9,{ink:1,bar:1},'A brass meridian around a painted map of the heavens.'],
+ ['runner','Hearth runner','Decor','fibre',.9,2,0,2,4,{cloth:1},'A ruby flatweave. Lay it under furniture.'],
+ ['carpet','Crown carpet','Decor','master',2,2,0,4,9,{cloth:2,ink:1},'An indigo medallion woven in gold. Fits beneath furniture.']
+]
+export const furniture=Object.fromEntries(catalog.map(([id,name,group,need,w,d,h,comfort,price,cost,desc])=>
+ [id,{id,name,group,need,w,d,h,comfort,price,cost,desc}]))
+
+// Recipes produce one typed effect, resolved on the server. Stations are
+// physical instances, so revisiting the same bench always exposes new work.
+export const recipes={
+ pins:['table','Carve oak pins','roots',{wood:1},'peg',3,'Joints and fasteners for furniture and research.'],
+ bandage:['table','Field dressing','roots',{wood:1,food:1},'dressing',2,'Pack two dressings. Each heals 35 health.'],
+ haft:['table','Hardwood axe','join',{wood:2,peg:1},'axe',1,'Permanent double cutting power.'],
+ sharpen:['table','Hone axe & pick','join',{stone:1},'tools',180,'Add one strike of cutting and mining power.'],
+ wedges:['table','Splitting wedges','fire',{ore:1,peg:1},'wedge',4,'Pack four wedges. Each doubles three pick strikes.'],
+ cast:['kiln','Pour billets','fire',{ore:1,wood:1},'bar',2,'Carbon steel for tools and weapons.'],
+ recast:['kiln','Reclaim iron','forge',{stone:4,wood:1},'bar',1,'Smelt traces of iron from spare stone.'],
+ borer:['kiln','Crank borer','arms',{bar:2,peg:2,stone:2},'drill',1,'Excavate channels with a hand drill.'],
+ edge:['bench','Hone weapons','forge',{stone:1},'edge',240,'Increase bow and sword damage by 20%.'],
+ bow:['bench','Yew bow','forge',{wood:2,peg:2},'bow',1,'Permanent long-range weapon.'],
+ sword:['bench','Steel blade','arms',{bar:3,peg:1},'steel',1,'Upgrade your sword to 46 base damage.'],
+ mail:['bench','Riveted coat','arms',{bar:3,cloth:1},'coat',1,'Permanent armour halves incoming damage.'],
+ arsenal:['bench','Master temper','master',{bar:1},'both',720,'Hone both tools and weapons together.'],
+ serve:['pot','Serve chowder','salt',{food:1},'meal',1,'Restore 60 health and fill your hunger.'],
+ preserve:['pot','Hunter’s stew','salt',{food:2},'stew',2,'Pack two stews for hunger and endurance.'],
+ feast:['pot','Guild banquet','master',{food:3,spirit:1},'stew',6,'Pack six stews for the expedition.'],
+ spin:['loom','Weave linen','fibre',{food:1,wood:1},'cloth',2,'Spin flax for furniture and medicines.'],
+ wraps:['loom','Linen wraps','fibre',{cloth:1},'dressing',4,'Cut four dressings for the road.'],
+ extract:['still','Distil herbs','herb',{food:1,stone:1},'spirit',2,'Concentrate herbs into a fragrant extract.'],
+ fuel:['still','Beacon oil','herb',{spirit:1},'oil',3,'Pack three oils to brighten your lantern.'],
+ elixir:['still','Endurance tonic','tonic',{spirit:1},'fed',420,'Drink to sprint without tiring.'],
+ ink:['desk','Grind ink','letters',{spirit:1,wood:1},'ink',2,'Blend charcoal and extract for commissions.'],
+ maps:['desk','Sell lake charts','letters',{ink:1,cloth:1},'gold',3,'Trade a set of hand-drawn charts for crowns.'],
+ treaty:['desk','Royal commission','master',{ink:1,bar:1,cloth:1},'gold',7,'Sell an illuminated charter with a steel seal.'],
+ rest:['cot','Take a rest','roots',{},'rest',90,'Heal 30 health plus 5 per comfort. Sprint without tiring. Rest again in 60s.'],
+ oilstone:['rack','Hone weapons','arms',{stone:1},'edge',240,'Increase bow and sword damage by 20%.']
+}
+export const stationKind=k=>['bath','bed'].includes(k)?'cot':k
+export const atStation=k=>Object.keys(recipes).filter(id=>recipes[id][0]===stationKind(k))
+export const comfort=b=>Math.min(12,[...new Set(b?.furniture?.map(f=>f.kind))].reduce((n,k)=>n+furniture[k].comfort,0))
+export const timed=k=>['rest','edge','both','tools','fed'].includes(k)
+export const duration=(b,seconds)=>seconds+comfort(b)*15
+export function useError(w,p,b,id){
+ const [,,need,cost,key,n]=recipes[id]
+ if(!learned(w.workshop,need))return 'Study '+tech[need].name
+ if(['steel','axe','coat','bow','drill'].includes(key)&&p.gear[key])return 'Already equipped'
+ if(key==='rest'&&p.workshop?.rest>w.time)return 'Rest again in '+Math.ceil(p.workshop.rest-w.time)+'s'
+ if(key==='meal'&&p.hp>=100&&p.food>=100)return 'Already full'
+ if((p.pack?.[key]||0)+n>24&&!timed(key))return 'Pack full'
+ const until=w.time+duration(b,n)-5
+ const buffs=key==='both'?['tools','edge']:[key]
+ if(timed(key)&&key!=='rest'&&buffs.every(k=>(k==='fed'?p.fed:p.workshop?.[k])>until))return 'Already active'
+ return missing(w,cost).length?'More materials needed':''
+}
+
+export const isBase=b=>b?.done&&(b.kind==='deck'||b.kind==='cottage')
+export const reach=(b,q)=>isBase(b)&&Math.abs(q.y-b.y)<2.1&&Math.hypot(q.x-b.x,q.z-b.z)<=5
+export function usable(b,f,q){
+ if(!reach(b,q)||Math.abs(q.y-b.y)>1.25||Math.hypot(f.x-q.x,f.z-q.z)>2.45)return false
+ if(b.kind==='cottage')return Math.max(Math.abs(q.x-b.x),Math.abs(q.z-b.z))<=2.15
+ // A bench can sit within arm's reach on the far side of a shut door.
+ if(b.joinery)for(let i=0;i<16;i++){
+  const t=i/16
+  if(houseCollision(b,q.x+(f.x-q.x)*t,b.y,q.z+(f.z-q.z)*t))return false
+ }
+ return true
+}
+export function extents(f){
+ const {w,d}=furniture[f.kind]
+ return f.r%2?[d/2,w/2]:[w/2,d/2]
+}
+function intersects(f,x,z,w,d){
+ const [u,v]=extents(f)
+ return Math.abs(f.x-x)<u+w-.0001&&Math.abs(f.z-z)<v+d-.0001
+}
+export function furnitureCollision(b,x,y,z,pad=0){
+ if(!b.furniture?.length||y+1.72<=b.y)return false
+ return b.furniture.some(f=>{
+  const h=furniture[f.kind].h
+  return h>0&&y-b.y<h&&intersects(f,x,z,pad,pad)
+ })
+}
+export const limit=b=>b.kind==='deck'?1.18:2.07
+export const snap=v=>Math.round(v*20)/20
+export function placementError(b,f,people=[]){
+ const [u,v]=extents(f),solid=furniture[f.kind].h>0
+ if(Math.abs(f.x-b.x)+u>limit(b)+.0001||Math.abs(f.z-b.z)+v>limit(b)+.0001)return 'Keep inside the brass border'
+ if(b.kind==='cottage'){
+  const [x,z]=local(b,f),[w,d]=b.r%2?[v,u]:[u,v]
+  const [cx,cz,width,depth]=fittings.cottage.hearth
+  if(Math.abs(x-cx)<width/2+w+.04&&Math.abs(z-cz)<depth/2+d+.04)return 'Keep the fireplace clear'
+  if(solid&&Math.abs(x)<.78+w&&z+d>.95)return 'Leave the doorway clear'
+ }
+ if(b.furniture?.some(o=>o.id!==f.id&&(furniture[o.kind].h>0)===solid&&intersects(o,f.x,f.z,u+.025,v+.025)))return 'Another piece is in the way'
+ if(!solid)return ''
+ if(!furnishingClear(b,f.x,f.z,u,v))return 'Leave the stairs clear'
+ if(people.some(q=>q&&q.y-b.y<furniture[f.kind].h&&q.y+1.72>b.y&&intersects(f,q.x,q.z,.26,.26)))return 'Leave space for the crew'
+ return ''
+}
+export function firstSpace(b,kind,people){
+ const f={kind,x:b.x,z:b.z,r:b.r}
+ for(let r=0;r<2;r++){
+  f.r=(b.r+r)%4
+  const [u,v]=extents(f),[a,c]=b.r%2?[v,u]:[u,v]
+  const x=snap(a-limit(b)+.025),z=snap(c-limit(b)+.025)
+  for(let j=0;j<=-2*z+.001;j+=.1)for(let i=0;i<=-2*x+.001;i+=.1){
+   Object.assign(f,at(b,snap(x+i),snap(z+j)))
+   if(!placementError(b,f,people))return f
+  }
+ }
+ return {kind,x:b.x,z:b.z,r:b.r}
+}

@@ -1,0 +1,285 @@
+import {rivalAt} from '../shared/rivals.js'
+import * as T from 'three'
+import {windAt} from '../shared/navy.js'
+import {district} from '../shared/streets.js'
+import {Mason,pigments} from './portsMason.js'
+import {candles} from './glazing.js'
+import {livery,house} from './portsStreet.js'
+import {taproom} from './portsInn.js'
+import {deck,prop,hoist} from './portsQuay.js'
+import {gate,wall,tower,monument} from './portsLandmarks.js'
+import {centrepiece} from './portsSquare.js'
+import {makeShelter} from './shelter.js'
+import {attend} from '../shared/attend.js'
+import {atmosphere,softShadows,gulls} from './portsAir.js'
+import {moor} from './portsFleet.js'
+import {lettering,charter,millSails} from './portsCivic.js'
+import {frontage,square} from './portsCourts.js'
+import {actor} from './portsCitizens.js'
+import {makeThrong} from './throng.js'
+import {makeBustle} from './bustle.js'
+import {yard} from './portsYards.js'
+import {wearTown} from './trodden.js'
+
+const {hypot,cos,sin}=Math
+
+function draw(b,p,l,k,d){
+ const m=b.at(p.x,p.y,p.z,p.a)
+ switch(p.type){
+  case 'house':
+   house(m,p,l,k)
+   if(p.room)taproom(m,p,l,k)
+   if(k&&p.use==='outskirts')yard(m,p,l,k,d)
+   break
+  case 'gate':gate(m,p,l,k);break
+  case 'wall':wall(m,p,l,k);break
+  case 'tower':tower(m,p.rad,p.h,p.cap,l,k);break
+  case 'monument':monument(m,p,l,k);frontage(m,p,l,k);break
+  case 'well':if(k===1){if(d.port.id==='saint')prop(m,p,l,k);centrepiece(m,p,d.port.id)}break
+  default:prop(m,p,l,k)
+ }
+}
+function* bake(group,d,parts,stage,materials,fx){
+ const b=new Mason({},fx),l=livery(d)
+ for(const p of parts){
+  if(p.front!=null){
+   const m=b.at(p.x,p.y,p.z)
+   deck(m,p,stage,d)
+   square(m,p,l,stage)
+  }
+  else draw(b,p,l,stage,d)
+  yield
+ }
+ group.add(b.finish(materials))
+ for(const air of atmosphere(fx))group.add(air)
+}
+function clear(group){
+ group.traverse(m=>{
+  if(m.isGoods)return
+  if(m.release)return void m.release()
+  m.geometry?.dispose()
+  if(m.material?.isShaderMaterial&&!m.userData.burning)m.material.dispose()
+ })
+ group.clear()
+}
+function ward(site,parts,stage,range){
+ const group=new T.Group()
+ const center=new T.Box2()
+ for(const p of parts){
+  const r=Math.abs(cos(p.a||0)),s=Math.abs(sin(p.a||0))
+  const w=(r*p.w+s*p.d)/2,h=(s*p.w+r*p.d)/2
+  center.expandByPoint({x:p.x-w,y:p.z-h})
+  center.expandByPoint({x:p.x+w,y:p.z+h})
+ }
+ const point=new T.Vector2()
+ site.root.add(group)
+ site.wards.push({group,parts,stage,range,center,point,fx:{}})
+}
+function disposeWharf(site){
+ for(const p of site.people){p.dispose();p.group.removeFromParent()}
+ site.people.length=0
+ site.bustle?.dispose();site.bustle=null
+ for(const m of [site.charter,site.mill,site.hoist?.load])if(m){clear(m);m.removeFromParent()}
+ site.sign?.dispose()
+ site.shadow?.dispose()
+ site.fleet?.dispose()
+ site.flock?.dispose()
+ site.sign=site.shadow=site.charter=site.mill=site.fleet=site.flock=site.hoist=null
+}
+
+function settlement(scene,chart,port,quality){
+ const d=district(chart.source||chart,port)
+ const root=new T.Group()
+ root.name=port.name;root.position.set(port.landX,0,port.landZ);root.rotation.y=-d.yaw
+ scene.add(root)
+ const site={d,root,quality,wards:[],people:[],l:livery(d),
+  lamps:d.lots.filter(p=>p.type==='fire'||p.type==='lamp'),
+  vendors:d.lots.filter(p=>p.type==='stall').sort((a,b)=>Number(b.local)-Number(a.local)).slice(0,2)}
+ const berth=d.piers.find(p=>p.x&&p.y===p.end)
+ if(berth)site.vendors.unshift({angler:true,x:berth.x+.79*Math.sign(berth.x),z:berth.front-.58,y:berth.y,a:Math.PI})
+ const inn=d.lots.find(p=>p.room)
+ if(inn){
+  site.lamps.push({type:'hearth',x:inn.x,z:inn.z+.17,y:inn.y+.032})
+  site.vendors.push({x:inn.x+inn.room.bar.x,y:inn.y,z:inn.z-1.243,a:0,host:true})
+  const {table}=inn.room
+  for(const side of table.w>2.81?[-1,1]:[-1]){
+   site.vendors.push({guest:true,rival:side<0&&rivalAt(port.id),x:inn.x+table.x+side*table.w*.16,
+    z:inn.z+table.z+side*.904,y:inn.y,a:side<0?Math.PI:0})
+  }
+ }
+ const parts=[...d.decks,...d.lots,...(d.finger?[d.finger]:[])]
+ ward(site,parts,0,4800)
+ const capital=port.kind==='capital',low=quality==='low'
+ const street=parts.filter(p=>p.use!=='outskirts')
+ const outskirts=parts.filter(p=>p.use==='outskirts')
+ for(const stage of [1,2]){
+  const range=stage===1?(low?390:560):(low?68:96)
+  if(capital){
+   // The causeway is long and its detail is all in the middle tier.
+   // Counting it twice keeps the wharf's fittings resident at the palace.
+   const parts=stage===2?street.filter(p=>p.type!=='bridge'&&!p.standard):street
+   ward(site,parts.filter(p=>p.z>-120),stage,range)
+   ward(site,parts.filter(p=>p.z<=-120),stage,range)
+  }else ward(site,street,stage,range)
+  if(outskirts.length&&!(low&&stage===2))ward(site,outskirts,stage,stage===1?(low?210:525):62)
+ }
+ return site
+}
+
+export function makePorts(scene,chart,quality='balanced'){
+ const sites=new Map(),{palette,clock}=pigments()
+ // Keep a constant light count. The nearest lantern illuminates the
+ // visitor and its surroundings, even on a moonless landing.
+ const lamp=new T.PointLight(0xffab5c,0,12)
+ lamp.name='Lantern pool'
+ scene.add(lamp)
+ const budget=quality==='low'?2.2:3.6,day={value:1}
+ const bodies=[],throng=makeThrong(scene,{quality}),share=quality==='low'?.5:1
+ // Everybody within arm's reach or so, for whoever is walking there.
+ const near=(x,z,r=3)=>{
+  bodies.length=0
+  for(const [port,site] of sites){
+   if(!site.root.visible||hypot(port.landX-x,port.landZ-z)>470)continue
+   const at=site.d.local(x,z)
+   for(const b of site.bustle?.near(x,z,r)||[])bodies.push({...b,who:b.who||b,port:port.id})
+   for(const q of site.people){const {position:p}=q.group;if(q.group.visible&&Math.abs(p.x-at.x)<r&&Math.abs(p.z-at.z)<r&&!q.down)bodies.push({...site.d.world(p.x,p.z),y:p.y,r:.3,who:q,port:port.id})}
+  }
+  return bodies
+ }
+ const site=id=>{for(const [port,s] of sites)if(port.id===id)return s}
+ const person=(id,index)=>{const s=site(id),q=s?.people[index];if(!q)return null;const {position:p}=q.group;return {...s.d.world(p.x,p.z),y:p.y,visible:q.group.visible,actor:q}}
+ let now=0
+ const struck=m=>{const s=site(m.port),q=s?.people[m.index];if(!q?.group.visible)return null;const done=q.strike(s.d.local(m.from.x,m.from.z),m.tool,now);return done&&{done,women:q.women,...person(m.port,m.index)}}
+ const update=(dt,camera,g,helm)=>{
+  const {x,z}=camera.position,t=g.clock
+  clock.value=t%3600;now=t
+  day.value=g.day??1
+  // Candlelight pales against a bright day, and has the windows to itself at night.
+  const candle=1-.95*day.value
+  palette.lit.emissive.setRGB(2.9*candle,2.35*candle,1.7*candle)
+  candles(day.value,t)
+  const start=performance.now()
+  let lightRange=14,lightTarget
+  const jobs=[]
+  let closest=null,least=760
+  for(const port of chart.ports){
+   const distance=hypot(port.landX-x,port.landZ-z)
+   let site=sites.get(port)
+   if(distance>4600){
+    if(site)site.root.visible=false
+    if(site&&distance>4900){
+     for(const w of site.wards)clear(w.group)
+     disposeWharf(site)
+     scene.remove(site.root)
+     sites.delete(port)
+    }
+    continue
+   }
+   if(!site){
+    site=settlement(scene,chart,port,quality)
+    sites.set(port,site)
+   }
+   const {d,wards,people}=site
+   site.root.visible=true
+   if(distance<least){least=distance;closest=d}
+   const eye=d.local(x,z)
+   // On first entry the loading screen is still up. Finish the visible
+   // streets on this pier before handing control to the player. Later
+   // approaches retain the normal per-frame streaming budget.
+   const first=helm?.firstLanding&&distance<480||helm?.yard&&!site.fleet&&distance<190
+   for(const w of wards){
+    const delta=w.center.distanceToPoint(w.point.set(eye.x,eye.z))
+    const active=delta<w.range
+    w.group.visible=active
+    if(!active&&delta>w.range*1.35&&w.job){
+     clear(w.group);w.job=null;w.done=false;w.fx={}
+    }
+    if(active&&!w.done){
+     w.job??=bake(w.group,d,w.parts,w.stage,palette,w.fx)
+     if(first){
+      while(!w.done)w.done=w.job.next().done
+     }else jobs.push({w,priority:delta+w.stage*80})
+    }
+   }
+   if(distance<650&&wards[0].done){
+    if(!site.fleet&&(first||performance.now()-start<budget))site.fleet=moor(site,palette,site.l)
+    if(site.fleet){
+     site.wind=windAt(g.w?.time??t).yaw
+     site.fleet.update(t,eye)
+     site.hoist??=hoist(site,palette)
+     site.hoist.update(t)
+     if(distance<440)site.flock??=gulls(site,clock,day)
+     site.flock?.update(t,eye)
+     const won=!!g.w?.realm?.seals?.[port.id]
+     if(!site.charter||site.sealed!==won){
+      if(site.charter){clear(site.charter);site.charter.removeFromParent()}
+      site.sealed=won
+      site.charter=charter(site,won,palette)
+     }
+     if(port.id==='oak'){
+      site.mill??=millSails(site,palette)
+      site.mill.rotation.z=-.29*t+.15*cos(t*.51)
+     }
+     if(distance<190)site.sign??=lettering(site)
+    }
+   }else if(site.fleet&&distance>720)disposeWharf(site)
+   if(distance<165||port.kind==='capital'&&distance<435){
+    const count=d.npc.length+d.paths.length+site.vendors.length
+    if(wards[0].done&&(first||performance.now()-start<budget)){
+     const target=first?count:Math.min(count,people.length+1)
+     while(people.length<target)people.push(actor(site,people.length,palette))
+    }
+    site.shelter??=makeShelter(d);site.shelter.look(g.w?.time??t)
+    if(g.w)attend(d,g.w.time,g.p?.first?.s===0&&port.id==='west'?'market':'')
+    const seen=g.parley?.busy?d.local(g.parley.eyes.x,g.parley.eyes.z):eye
+    for(const person of people)person.animate(t,seen,g.mode==='dialog'?g.talking:null,g)
+    if(people.length===count){
+     const want=share*(g.options?.crowd??100)/100
+     if(site.bustle&&site.bustle.share!==want){site.bustle.dispose();site.bustle=null}
+     site.bustle??=makeBustle(site,throng,want)
+     site.bustle.update(dt,g.w?.time??t,seen,first)
+    }
+    site.shadow??=softShadows(site.root,d,count+100)
+    site.shadow.update(site.bustle?[...people,...site.bustle.feet(eye)]:people)
+    for(const fire of site.lamps){
+     const range=hypot(eye.x-fire.x,eye.z-fire.z)
+     if(range<lightRange){
+      lightRange=range
+      lightTarget={...d.world(fire.x,fire.z),y:fire.y+(fire.standard?3.26:fire.type==='lamp'?2.5:2),inn:fire.type==='hearth'}
+     }
+    }
+   }else{
+    for(const person of people)person.group.visible=false
+    if(site.shadow){site.shadow.dispose();site.shadow=null}
+   }
+  }
+  wearTown(closest)
+  throng.update.hurry=!!helm?.firstLanding
+  throng.update(dt,camera,t)
+  if(lightTarget){
+   lamp.position.set(lightTarget.x,lightTarget.y,lightTarget.z)
+   lamp.intensity=(1-T.MathUtils.smoothstep(lightRange,7,14))*(lightTarget.inn?5:1+(1-day.value)*7)*(1+.09*sin(11*t)+.03*cos(22*t))
+  }else lamp.intensity=0
+  jobs.sort((a,b)=>a.priority-b.priority)
+  for(const {w} of jobs){
+   while(!w.done){
+    if(performance.now()-start>budget)return
+    w.done=w.job.next().done
+   }
+  }
+ }
+ // Everybody in the street who has no name of their own.
+ const crowd=id=>{const s=site(id);return s?.bustle?s.bustle.here.filter(h=>h.seen).map(h=>({...s.d.world(h.x,h.z),y:h.y,a:h.a-s.d.yaw,h,at:()=>({...s.d.world(h.x,h.z),y:h.y})})):[]}
+ // The inns: rooms the sky does not reach into.
+ const rooms=eye=>{
+  const out=[]
+  for(const [port,s] of sites){
+   if(!s.root.visible||hypot(port.landX-eye.x,port.landZ-eye.z)>300)continue
+   for(const l of s.d.lots)if(l.room){const p=s.d.world(l.x,l.z);if(hypot(p.x-eye.x,p.z-eye.z)<90)out.push({x:p.x,z:p.z,a:-s.d.yaw-(l.a||0),w:l.w/2-.2,d:l.d/2-.2,y0:l.y-.3,y1:l.y+l.room.ceiling})}
+  }
+  return out
+ }
+ // The drawn plans of whatever stands about here.
+ const plans=()=>[...sites.values()].filter(s=>s.root.visible).map(s=>s.d)
+ return Object.assign(update,{near,rooms,plans,person,vendor:id=>{const s=site(id),i=s?.vendors.findIndex(v=>v.host)??-1;return i<0?-1:s.d.npc.length+s.d.paths.length+i},crowd,struck,throng,count:()=>{let n=0;for(const s of sites.values())n+=s.bustle?.count()||0;return n}})
+}

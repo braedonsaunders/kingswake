@@ -1,0 +1,58 @@
+import {tools,names,built,afford} from './rules.js'
+
+export const supplies={
+ dressing:{name:'Linen dressing',skill:'Field medicine',icon:'hp',cost:{food:1,wood:1},batch:2,desc:'Wrap a wound. Restores 35 health on the spot.'},
+ stew:{name:'Hunter’s stew',skill:'Cookery',icon:'food',cost:{food:3},batch:2,desc:'Eat a hot meal. Restore 65 hunger and run without tiring for two minutes.'},
+ wedge:{name:'Splitting wedge',skill:'Stonecraft',icon:'ore',cost:{ore:1,wood:1},batch:3,desc:'Drive a wedge into the next ironstone seam. The next three pick strokes break twice as much rock.'},
+ oil:{name:'Beacon oil',skill:'Glasswork',icon:'lantern',cost:{wood:2,food:1},batch:2,desc:'Pour into the lantern. Extend its throw for three minutes.'}
+}
+export const toolUse={
+ axe:['Logging','Set the fall with your final stroke. Wait for the trunk to settle, then split it for timber.'],
+ pick:['Mining','Break ironstone to stock your crew with stone and iron. Wedges speed the work.'],
+ shovel:['Mining','Cut into a slope or dredge from a skiff. Right click or hold Z to raise the ground or dam a channel for one stone per load.'],
+ sword:['Fighting','Chain three cuts. Time your guard to parry. Dodge with V, then counter before your foe recovers.'],
+ hammer:['Building','Stand within reach of a plan and drive each piece into place. Your crew can finish the rest.'],
+ bow:['Fighting','Hold guard to take aim, then fire. Allow for drop over long distances.'],
+ drill:['Mining','Bore a passage through rock. Fire from a skiff to cut at water level. Advance after each cut.'],
+ lantern:['Exploration','Carry a flame into darkness. Beacon oil gives a wider pool of light.']
+}
+export const owns=(p,k)=>!!(tools.includes(k)&&(!['drill','bow'].includes(k)||p.gear[k])||Object.hasOwn(supplies,k)&&p.pack?.[k]>0)
+export const title=(p,k)=>k==='hands'?'Empty hands':k==='sword'&&p.gear.steel?'Steel blade':k==='axe'&&p.gear.axe?'Hardwood axe':names[k]||supplies[k]?.name
+// Empty hands are a stance. They never consume a slot or count as equipment.
+export function holdTool(p,k){
+ if(k==='hands'){
+  if(tools.includes(p.tool))p.stowed=p.tool
+ }else if(!tools.includes(k)||!owns(p,k))return false
+ if(p.tool!==k){p.guard=false;p.aim=false}
+ p.tool=k
+ return true
+}
+export function cargo(p){
+ return [...tools.filter(k=>owns(p,k)),...Object.keys(supplies).filter(k=>owns(p,k))]
+}
+export function initKit(p){
+ p.pack??={}
+ p.belt??=['axe','pick','shovel','sword','hammer',p.gear.bow?'bow':null,p.gear.drill?'drill':null,'lantern']
+}
+export function newItem(p,k){
+ if(!owns(p,k)||p.belt.includes(k))return
+ const free=p.belt.indexOf(null)
+ if(free===-1)return
+ const index=tools.indexOf(k)
+ p.belt[index!==-1&&p.belt[index]===null?index:free]=k
+}
+export function bindSlot(p,k,index){
+ if(!Number.isInteger(index)||index<0||index>=8||k!==null&&(typeof k!=='string'||!owns(p,k)))return false
+ const from=p.belt.indexOf(k)
+ if(k&&from!==-1)p.belt[from]=p.belt[index]
+ p.belt[index]=k
+ return true
+}
+export function needs(w,p,k){
+ if(k==='wedge'&&p.skills.mining<1)return 'Requires mining 1'
+ if(k==='oil'&&!built(w,'cottage'))return 'Requires a hearth hall'
+ if(k==='stew'&&!w.guild)return 'Welcome the first guild'
+ if((p.pack[k]||0)+supplies[k].batch>24)return 'Pack full'
+ if(!afford(w.stock,supplies[k].cost))return 'Insufficient supplies'
+ return ''
+}

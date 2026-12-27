@@ -1,0 +1,115 @@
+import * as T from 'three'
+import book from './wildCast.js'
+import {transcoder,adopt} from './surfaces.js'
+import {unpack,blank} from './figures.js'
+
+// Animals and great statues, written by tools/wild/build.py. Everyone of a kind
+// shares one skin and one pair of pictures, fetched when the first is needed.
+const {sin,cos,PI,max,min,hypot,abs}=Math,tau=2*PI
+const kinds=new Map()
+let gpu
+export const dressBeasts=renderer=>{gpu=renderer}
+export const known=kind=>Object.hasOwn(book,kind)
+export function beast(kind){
+ let p=kinds.get(kind)
+ if(p)return p
+ const colour=blank(true),normal=blank(false),material=new T.MeshStandardMaterial({name:'Beast · '+kind,map:colour,normalMap:normal,metalness:0,roughness:1})
+ material.normalScale.set(1,-1)
+ material.defines={...material.defines,KW_PACKED:1}
+ p={material,ready:false,waiting:[],levels:book[kind].lods.map(()=>{const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(new Float32Array(9),3));g.boundingSphere=new T.Sphere(new T.Vector3(0,1,0),2);return g})}
+ kinds.set(kind,p)
+ if(gpu)load(kind,p,colour,normal).catch(e=>console.warn('No '+kind,e.message))
+ return p
+}
+async function load(kind,p,colour,normal){
+ const ktx=transcoder(gpu),[raw,c,n]=await Promise.all([
+  fetch('/wild/'+kind+'.bin').then(r=>{if(!r.ok)throw Error(r.status);return r.arrayBuffer()}),
+  ktx.loadAsync('/wild/'+kind+'.c.ktx2'),ktx.loadAsync('/wild/'+kind+'.n.ktx2')])
+ adopt(colour,c);adopt(normal,n);unpack(raw,book[kind],p.levels)
+ const {low,high}=book[kind],size=new T.Vector3(...high).sub(new T.Vector3(...low)).length()
+ for(const g of p.levels)g.boundingSphere=new T.Sphere(new T.Vector3((low[0]+high[0])/2,(low[1]+high[1])/2,(low[2]+high[2])/2),size*.62)
+ p.ready=true
+ for(const f of p.waiting.splice(0))f()
+}
+// A copy that still knows how its normal map is packed; three forgets.
+export const another=p=>{const m=p.material.clone();m.defines={...p.material.defines};return m}
+// One of the great statues, standing on its own origin, h metres tall.
+export function statue(kind,h,{near=130,far=420,tint}={}){
+ const p=beast(kind),m=new T.LOD(),tall=book[kind].high[1]-book[kind].low[1]
+ const material=tint?another(p):p.material
+ if(tint){material.color.set(tint);material.map=p.material.map;material.normalMap=p.material.normalMap}
+ for(const [i,g] of p.levels.entries()){const o=new T.Mesh(g,material);o.castShadow=o.receiveShadow=true;o.isGoods=true;m.addLevel(o,[0,near,far][i])}
+ m.scale.setScalar(h/tall);m.isGoods=true
+ return m
+}
+
+// How each of them carries itself. run and walk in metres a second.
+export const manners={
+ bear:{walk:1.0,run:7,swing:.42,roll:.05,heavy:1},wolf:{walk:1.5,run:8,swing:.5,roll:.02,heavy:.4},fox:{walk:1.1,run:7,swing:.52,roll:.015,heavy:.2},
+ moose:{walk:1.4,run:8,swing:.42,roll:.03,heavy:.9},buck:{walk:1.2,run:9,swing:.46,roll:.015,heavy:.3},doe:{walk:1.2,run:9,swing:.46,roll:.015,heavy:.3},sheep:{walk:.8,run:4,swing:.4,roll:.03,heavy:.5},turtle:{walk:.1,run:.5,swing:.5,roll:.03,heavy:.2},skunk:{walk:.5,run:2,swing:.5,roll:.07,heavy:.3},
+ beaver:{walk:.45,run:1.6,swing:.55,roll:.08,heavy:.6},otter:{walk:.8,run:4,swing:.55,roll:.06,heavy:.3,arch:1},raccoon:{walk:.6,run:4,swing:.48,roll:.06,heavy:.4},
+ hare:{walk:1.1,run:9,swing:.62,roll:0,heavy:.1,hop:1},porcupine:{walk:.35,run:1.1,swing:.42,roll:.09,heavy:.6}
+}
+const mix=(a,b,t)=>a+(b-a)*t,soft=t=>t<=0?0:t>=1?1:t*t*(3-2*t)
+export function makeBeast(kind,{scale=1,seed=0}={}){
+ const p=beast(kind),{joints}=book[kind],way=manners[kind]||manners.fox
+ const group=new T.Group(),mesh=new T.SkinnedMesh(p.levels[1],p.material),bones={}
+ group.name=kind;mesh.castShadow=mesh.receiveShadow=true;mesh.isGoods=true
+ for(const [name,[up,x,y,z]] of Object.entries(joints)){
+  const b=bones[name]=new T.Bone(),u=up&&joints[up]
+  b.name=name;b.position.set(x-(u?u[1]:0),y-(u?u[2]:0),z-(u?u[3]:0));b.rotation.order='YXZ'
+  ;(bones[up]||mesh).add(b)
+ }
+ mesh.bind(new T.Skeleton(Object.values(bones)))
+ mesh.boundingSphere=new T.Sphere(new T.Vector3(0,.5*(joints.hips[2]),0),4)
+ group.add(mesh);group.scale.setScalar(scale)
+ const base=bones.hips.position.clone(),legs=[['b',1,0],['f',1,.25],['b',-1,.5],['f',-1,.75]].map(([f,s,at])=>({f,s,at,u:bones[f+'u'+s],l:bones[f+'l'+s],e:bones[f+'f'+s]}))
+ const reach=joints.hips[2],tails=Object.keys(bones).filter(k=>k.startsWith('tail')).map(k=>bones[k])
+ let phase=seed%1,gait=0,flat=0,mood={graze:0,rear:0,sit:0,swim:0,look:0}
+ return {group,mesh,bones,kind,way,
+  dispose(){mesh.skeleton.dispose()},
+  // speed in m/s over the ground. want: graze, rear, swim, look (-1..1), up (head).
+  update(t,dt,speed=0,want={},d=0){
+   mesh.geometry=p.levels[d<14?0:d<55?1:2]
+   mesh.visible=p.ready
+   const ease=k=>1-Math.exp(-dt*k)
+   for(const k in mood)mood[k]+=((want[k]||0)-mood[k])*ease(k==='look'?3:2.4)
+   gait+=(speed-gait)*ease(6)
+   // A hare has no walk. It sits, or it hops.
+   const run=way.hop?soft(gait/.5):soft((gait-way.walk*1.25)/(way.run*.55-way.walk)),go=soft(gait/(way.walk*.5)),A=way.swing*(1+.55*run)*go
+   const stride=4*reach*sin(way.swing*(1+.55*run))*(1+.9*run)
+   phase=(phase+dt*gait/max(.05,stride*scale))%1
+   const breath=sin(t*(1.7+run*4)+seed*9),w=phase*tau
+   for(const b of Object.values(bones))b.rotation.set(0,0,0)
+   for(const q of legs){
+    // A walk is four beats. A run gathers the pairs together.
+    const at=mix(q.at,q.f==='b'?(q.s>0?0:.1):(q.s>0?.5:.6),run),a=w+at*tau,s=sin(a),lift=max(0,cos(a))*go
+    if(q.f==='f'){q.u.rotation.x=A*s+.1*lift;q.l.rotation.x=-(.75+.7*run)*lift*way.swing*2;q.e.rotation.x=-.45*lift-.25*A*min(0,s)}
+    else{q.u.rotation.x=A*s*.95+.22*lift;q.l.rotation.x=-(.8+.5*run)*lift*way.swing*2;q.e.rotation.x=.75*lift*way.swing*2-.2*A*s}
+    q.u.rotation.z=q.s*.0
+   }
+   const bob=go*(1-run)*.018*cos(2*w)+run*(way.hop?.16*max(-.2,sin(w+.6)):.055*sin(w+.6))
+   bones.hips.position.set(base.x,base.y*(1+bob),base.z)
+   bones.hips.rotation.x=.009*breath-run*(way.hop?.3:way.arch?.34:.15)*cos(w)*go
+   bones.hips.rotation.z=way.roll*sin(w)*go;bones.hips.rotation.y=.05*sin(w)*go
+   bones.chest.rotation.x=run*(way.hop?.36:way.arch?.6:.24)*cos(w)*go+.012*breath;bones.chest.rotation.y=-.08*sin(w)*go;bones.chest.rotation.z=-way.roll*sin(w)*go*.6
+   bones.neck.rotation.x=-.03*breath-.05*sin(2*w)*go-run*.18-mood.graze*(kind==='moose'?1.05:kind==='buck'||kind==='doe'||kind==='sheep'?1.4:.62)
+   bones.head.rotation.x=.04*sin(2*w+.8)*go+.02*breath-mood.graze*.28+mood.graze*.05*sin(t*5+seed)+(want.up||0)*.4
+   bones.neck.rotation.y=mood.look*.45+.06*sin(t*.4+seed*5)*(1-go);bones.head.rotation.y=mood.look*.5+.05*sin(t*.63+seed*3)*(1-go)
+   tails.forEach((b,i)=>{b.rotation.y=(.16+.1*i)*sin(t*(1.4+run*2)+seed*4-i*.8);b.rotation.x=.1*sin(t*.9+i)+run*.25})
+   if(mood.rear>.01){
+    // Up on the hind legs to have a proper look.
+    const r=soft(mood.rear),k=1.12*r
+    bones.hips.rotation.x+=k;bones.hips.position.y+=reach*.1*r;bones.hips.position.z+=reach*.12*r
+    for(const q of legs)if(q.f==='b'){q.u.rotation.x-=k*.84;q.l.rotation.x-=.12*r}else{q.u.rotation.x-=.42*r+.06*r*sin(t*2+q.s);q.l.rotation.x+=.72*r;q.e.rotation.x-=.4*r}
+    bones.neck.rotation.x-=.62*r;bones.head.rotation.x-=.42*r;bones.head.rotation.y+=.3*r*sin(t*.8)
+   }
+   if(mood.swim>.01){
+    const r=mood.swim,kick=t*5+seed
+    for(const q of legs){q.u.rotation.x=mix(q.u.rotation.x,(q.f==='b'?-.9:.35)+.35*sin(kick+q.at*tau),r);q.l.rotation.x=mix(q.l.rotation.x,-.5,r)}
+    bones.neck.rotation.x=mix(bones.neck.rotation.x,.3,r);bones.hips.rotation.x+=.1*r+.03*sin(t*1.7)*r
+    tails.forEach((b,i)=>{b.rotation.y=.35*sin(t*2.4-i)*r})
+   }
+  }
+ }
+}

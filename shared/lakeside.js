@@ -1,0 +1,289 @@
+import {inside,plans,size,structureCollision,distance} from './rules.js'
+import {supportsStilts,footing,floorAt,approachFloor,doorway} from './foundation.js'
+import {jettyBox,airOf,gapOf,hasDoor} from './works.js'
+import {pieces,pieceError} from './carpentry.js'
+import {nearbyGrove} from './grove.js'
+import {district} from './streets.js'
+import {marches} from './marches.js'
+import {campObstacle} from './combat.js'
+import {siteAt,siteFloor,siteBlocked,siteCleared} from './sites.js'
+import {holdError} from './holds.js'
+
+export const square=(x,z)=>Math.floor(x/16)+Math.floor(z/16)*16384
+const neighbours=[[-1,0],[0,-1],[1,0],[0,1]]
+const editsAt=(map,x,z)=>map.get(square(x,z))
+export function realmLand(chart,history=[]){
+ const map=new Map(),flooded=new Map()
+ let version=0
+ function apply(e){
+  const r=e.r+2
+  for(let i=Math.floor((e.x-r)/16);i<=Math.floor((e.x+r)/16);i++)
+   for(let j=Math.floor((e.z-r)/16);j<=Math.floor((e.z+r)/16);j++){
+    const key=i+j*16384
+    if(!map.has(key))map.set(key,[])
+    map.get(key).push(e)
+   }
+  if(e.y-e.r<=0&&e.y+e.r>=0)flooded.clear()
+  version++
+ }
+ for(const e of history)apply(e)
+ // Boolean operations on vertical rock intervals keep exact floor and
+ // ceiling heights even when several independent tunnels cross one column.
+ function floor(x,y,z){
+  const base=chart.height(x,z)
+  const edits=editsAt(map,x,z)
+  if(!edits)return base
+  let runs=[[-Infinity,base]]
+  for(const e of edits){
+   const d=e.r*e.r-(x-e.x)**2-(z-e.z)**2
+   if(d<=0)continue
+   const len=Math.sqrt(d)
+   let lo=e.y-len,hi=e.y+len
+   if(Number.isFinite(e.level)){
+    if(e.fill)hi=Math.min(hi,e.level)
+    else lo=Math.max(lo,e.level)
+    if(lo>=hi)continue
+   }
+   const next=[]
+   if(e.fill){
+    for(const v of runs){
+     if(v[1]<lo||v[0]>hi)next.push(v)
+     else{lo=Math.min(lo,v[0]);hi=Math.max(hi,v[1])}
+    }
+    next.push([lo,hi])
+   }else for(const v of runs){
+    if(v[1]<=lo||v[0]>=hi)next.push(v)
+    else{
+     if(v[0]<lo)next.push([v[0],lo])
+     if(v[1]>hi)next.push([hi,v[1]])
+    }
+   }
+   runs=next
+  }
+  let top=-Infinity,bottom=Infinity
+  for(const v of runs){
+   if(v[1]<=y+.53)top=Math.max(top,v[1])
+   bottom=Math.min(bottom,v[1])
+  }
+  return top===-Infinity?bottom:top
+ }
+ function density(x,y,z,base=chart.height(x,z)){
+  let phi=y-base
+  const edits=editsAt(map,x,z)
+  if(edits)for(const e of edits){
+   let d=e.r-Math.sqrt((x-e.x)**2+(y-e.y)**2+(z-e.z)**2)
+   if(d< -1.35)continue
+   if(Number.isFinite(e.level))d=Math.min(d,(y-e.level)*(e.fill?-1:1))
+   phi=e.fill?Math.min(phi,-d):Math.max(phi,d)
+  }
+  return phi
+ }
+ const solid=(x,y,z)=>density(x,y,z)<=0
+ function ray(o,v,max){
+  const length=Math.hypot(v.x,v.y,v.z)
+  if(!length)return null
+  const at=d=>({x:o.x+d*v.x/length,y:o.y+d*v.y/length,z:o.z+d*v.z/length})
+  const hit=d=>{const a=at(d);return solid(a.x,a.y,a.z)}
+  let end=0
+  while(end<max&&!hit(end))end+=.097
+  if(end>max||!hit(end))return null
+  let start=Math.max(0,end-.097)
+  for(let i=0;i<10;i++){
+   const mid=(start+end)*.5
+   if(hit(mid))end=mid
+   else start=mid
+  }
+  return at(end)
+ }
+ // A depression only becomes a canal when a chain of open cells at
+ // lake level actually breaks through to a wet part of the survey.
+ // Store results by component. Dams invalidate connectivity, including
+ // on the far side of the cut, without scanning the rest of the lake.
+ const cell=(i,j)=>i+524288*j
+ function water(x,z){
+  if(!editsAt(map,x,z))return chart.water(x,z)
+  if(solid(x,0,z))return false
+  if(chart.water(x,z))return true
+  const i=Math.floor(x*3),j=Math.floor(z*3),origin=cell(i,j)
+  if(flooded.has(origin))return flooded.get(origin)
+  const queue=[i,j],open=[],seen=new Set([origin])
+  let wet=false
+  for(let a=0;a<queue.length;a+=2){
+   const u=queue[a],v=queue[a+1],key=cell(u,v)
+   if(flooded.has(key)){
+    if(flooded.get(key)){wet=true;break}
+    continue
+   }
+   const px=(u+.5)/3,pz=(v+.5)/3
+   if(solid(px,0,pz))continue
+   open.push(key)
+   if(chart.water(px,pz)){wet=true;break}
+   // Outside edited cells only the original water can feed a channel.
+   if(!editsAt(map,px,pz))continue
+   for(const [du,dv] of neighbours){
+    const id=cell(u+du,v+dv)
+    if(!seen.has(id)){seen.add(id);queue.push(u+du,v+dv)}
+   }
+  }
+  for(const id of open)flooded.set(id,wet)
+  return wet
+ }
+ return {...chart,camps:marches,source:chart,apply,density,solid,floor,height:(x,z)=>floor(x,Infinity,z),water,ray,map,get version(){return version}}
+}
+export function townAt(chart,x,z){
+ const port=chart.nearest(x,z)
+ const radius=port.kind==='capital'?470:235
+ return Math.hypot(port.landX-x,port.landZ-z)<radius?district(chart.source||chart,port):null
+}
+export function outpostError(w,chart,b){
+ if(!Object.hasOwn(plans,b.kind))return 'Select a plan'
+ if(!Number.isFinite(b.x+b.z)||Math.abs(b.x)>49500||Math.abs(b.z)>21500)return 'Beyond the chart'
+ const held=holdError(w,chart,b)
+ if(held)return held
+ const [sx,sz]=size(b)
+ if(siteCleared(b.x,b.z,3)||siteAt(b.x,b.z)&&b.kind!=='deck'&&siteCleared(b.x,b.z,9))return 'This ground is spoken for'
+ const town=townAt(chart,b.x,b.z)
+ if(town){
+  for(let x=-sx/2;x<=sx/2;x++)for(let z=-sz/2;z<=sz/2;z++){
+   if(town.reserved(b.x+x,b.z+z))return 'Town commons'
+  }
+ }
+ if(b.trestle&&!supportsStilts(b.kind))return 'Select a smaller plan'
+ const site=footing(b,chart,plans[b.kind])
+ if(site.error)return site.error
+ if(b.kind==='wharf'){
+  const o=jettyBox({...b,jetty:site.jetty});if(w.builds.some(q=>q.x+size(q)[0]/2>o.x0&&q.x-size(q)[0]/2<o.x1&&q.z+size(q)[1]/2>o.z0&&q.z-size(q)[1]/2<o.z1))return 'Something of yours is in the way of the jetty'
+ }
+ for(const q of w.builds)if(q.jetty){const o=jettyBox(q);if(b.x+sx/2>o.x0&&b.x-sx/2<o.x1&&b.z+sz/2>o.z0&&b.z-sz/2<o.z1)return 'The barge needs that water'}
+ if(!b.trestle){
+  if(pieces[b.kind]){
+   const reason=pieceError(chart,b)
+   if(reason)return reason+' · Press T for trestles'
+  }
+  const y=chart.height(b.x,b.z)
+  if(y<.15&&b.kind!=='deck'&&b.kind!=='wharf')return supportsStilts(b.kind)?'Choose dry ground or press T for trestles':'Too wet here  ·  Choose higher ground'
+  if(b.kind!=='deck'&&b.kind!=='wharf'&&site.y-y>2.4)return 'Too steep. Try trestles.'
+ }
+ if(chart.camps?.some(c=>inside(b,c,3.7)&&!w.encounters?.[c.id]?.looted))return 'Clear the bandit camp and recover its chest first'
+ for(const q of w.builds){
+  const [u,v]=size(q),dx=Math.abs(q.x-b.x)-(sx+u)/2,dz=Math.abs(q.z-b.z)-(sz+v)/2,gap=gapOf(b,q)
+  if(dx<-.01&&dz<-.01)return 'Site occupied'
+  if(gap&&dx<gap-.01&&dz<gap-.01)return 'Too close to the '+plans[q.kind].name.toLowerCase()+'  ·  Leave room to walk between them'
+  if(airOf(q.kind)||['lamp','wall'].includes(q.kind)){if(hasDoor(b.kind)&&inside(q,doorway(b,1.15),.2))return 'The '+plans[q.kind].name.toLowerCase()+' would block its door  ·  R turns it'}
+  if(airOf(b.kind)||['lamp','wall'].includes(b.kind)){if(hasDoor(q.kind)&&inside(b,doorway(q,1.15),.2))return 'That would block the door of the '+plans[q.kind].name.toLowerCase()}
+ }
+ if(Object.values(w.logs).some(q=>inside(b,q,.6)))return 'Split the trunk first'
+ if(w.builds.length>=350)return 'The lake is fully settled'
+ return ''
+}
+export function nearbyGround(chart,p,x,z,w){
+ const town=townAt(chart,x,z)
+ let y=town?.reserved(x,z)?town.ground(x,z):chart.floor(x,p.y,z)
+ y=Math.max(y,siteFloor(x,z,p.y,p.y<0?1.1:.62))
+ if(w)for(const b of w.builds){const span=13+(b.jetty||(b.stage?30:0));if(!b.done||Math.abs(b.x-x)>span||Math.abs(b.z-z)>span)continue
+  const deck=Math.max(floorAt(b,x,z,p.y),approachFloor(b,x,z))
+  if(deck<=p.y+(p.y<0?1.1:.6))y=Math.max(y,deck)
+ }
+ return y
+}
+// Nobody walks off the edge of a quay without meaning to. Along it, yes. Off
+// it is a jump. Takes a velocity and gives back one that keeps its feet dry.
+export function dryshod(chart,q,dx,dz,dt,w){
+ const speed=Math.hypot(dx,dz);if(speed<1e-6)return [0,0]
+ const over=(a,b,t)=>{const x=q.x+a*t,z=q.z+b*t,y=nearbyGround(chart,q,x,z,w),fall=q.y-y;return fall>2.7||fall>.6&&y<-.3&&chart.water(x,z)}
+ // Where the foot goes, and where the next one would.
+ const sheer=(a,b)=>over(a,b,dt)||over(a,b,Math.max(dt,.3/speed))
+ if(!sheer(dx,dz))return [dx,dz]
+ const first=q.lean||1
+ for(const t of [.3,.6,.9,1.2,1.45])for(const f of [first,-first]){
+  const c=Math.cos(t),s=f*Math.sin(t),a=(dx*c-dz*s)*c,b=(dx*s+dz*c)*c
+  if(!sheer(a,b)){q.lean=f;return [a,b]}
+ }
+ return [0,0]
+}
+// One step of a walker: dry feet, then each axis by itself so that walls are
+// slid along, then round anything narrow enough to step round, such as a post.
+export function stride(chart,q,dx,dz,dt,w,{leap=false,settle=false}={}){
+ const x=q.x,z=q.z
+ if(!q.swim&&!leap)[dx,dz]=dryshod(chart,q,dx,dz,dt,w)
+ // The whole step if it is free. Else what is left of it on either axis, with
+ // the same care for the edge.
+ const some=Math.abs(dx)+Math.abs(dz)>.01
+ if(some&&!walkable(chart,q,x+dx*dt,z+dz*dt,w)||!some&&settle){
+  const step=(a,b)=>{if(!q.swim&&!leap&&some&&a+b){[a,b]=dryshod(chart,q,a,b,dt,w)}return walkable(chart,q,q.x+a*dt,q.z+b*dt,w)}
+  if(Math.abs(dx)>.01)step(dx,0)
+  if(Math.abs(dz)>.01||settle)step(0,dz)
+ }
+ const speed=Math.hypot(dx,dz)
+ if(q.swim||leap||speed<1.5||Math.hypot(q.x-x,q.z-z)>speed*dt*.25)return
+ const a=dx/speed,b=dz/speed,first=q.lean||1
+ for(const f of [first,-first]){
+  const px=-b*f,pz=a*f,probe={...q}
+  if(!walkable(chart,probe,q.x+px*.62+a*.55,q.z+pz*.62+b*.55,w)||probe.swim)continue
+  for(const k of [.3,0]){
+   const [ex,ez]=dryshod(chart,q,(px*.9+a*k)*speed*.8,(pz*.9+b*k)*speed*.8,dt,w)
+   if(ex*px+ez*pz>.5&&walkable(chart,q,q.x+ex*dt,q.z+ez*dt,w)){q.lean=f;return}
+  }
+ }
+}
+export function walkable(chart,p,x,z,w){
+ if(Math.abs(x)>50000||Math.abs(z)>22000)return false
+ const town=townAt(chart,x,z)
+ if(town?.blocked(x,z))return false
+ if(town&&p.swim){
+  // Hold a swimmer's shoulders off the timber. When leaving the pier
+  // allow travel out through the same margin without pressing into it.
+  const at=town.local(x,z)
+  for(const span of town.piers){
+   if(at.z<span.back||at.z>span.front)continue
+   const gap=Math.abs(at.x-span.x)-span.w/2
+   if(gap>=.53||gap<0)continue
+   if(Math.abs(town.local(p.x,p.z).x-span.x)>gap+span.w/2+.0001)return false
+  }
+ }
+ const y=nearbyGround(chart,p,x,z,w)
+ const step=p.swim&&!(p.depth>.08)?1.14:.64
+ if(y>p.y+step||chart.solid(x,p.y+1.56,z)||chart.solid(x,p.y+.71,z))return false
+ if(chart.map.size&&(chart.solid(x,y+1.64,z)||chart.solid(x,y+.77,z)))return false
+ if(w){
+  const q={x,y,z}
+  if(campObstacle(w,q,chart)&&!campObstacle(w,p,chart))return false
+  for(const b of w.builds)if(b.done&&distance(q,b)<12&&structureCollision(b,q,.19)&&!structureCollision(b,p,.19))return false
+  for(const o of nearbyGrove(chart.source,x,z,3)){
+   if(w.felled[o.id]||Math.abs(o.y-y)>1.3)continue
+   if(distance(q,o)<o.radius+.11&&distance(q,o)<distance(p,o))return false
+  }
+ }
+ if(siteBlocked(x,y,z,w?.sites)&&!siteBlocked(p.x,p.y,p.z,w?.sites))return false
+ // A pond, or a river above the lake, has a level of its own.
+ const lake=y<-.01&&chart.water(x,z),pool=lake?null:chart.still?.(x,z)??null
+ const level=pool??0,wet=lake||pool!==null&&y<pool-.01
+ p.swim=wet&&y<level-.59
+ p.pool=p.swim&&pool!==null?pool:0
+ p.depth=p.swim&&!p.pool?Math.max(0,Math.min(10,p.depth||0,-.59-y)):0
+ p.x=x;p.z=z;p.y=wet?Math.max(level-.59-p.depth,y):y
+ return true
+}
+
+// A swimmer can pull up on the open side of a low pier. Test the same
+// landing on both peers. Cargo, posts and rails require a clear approach.
+export function pierLanding(town,q){
+ if(!town||!q.swim||q.depth>.08||q.y<-.69)return null
+ const {x,z}=town.local(q.x,q.z)
+ for(const p of town.piers){
+  if(p.end!==p.y||p.y>1.35||z<p.back+.73||z>p.front-.73)continue
+  const sign=Math.sign(x-p.x)
+  const edge=p.x+sign*p.w/2
+  const gap=(x-edge)*sign
+  if(gap<-.002||gap>1.12)continue
+  const to=town.world(edge-sign*.93,z)
+  const dx=to.x-q.x,dz=to.z-q.z
+  if(dx*Math.sin(q.yaw)-dz*Math.cos(q.yaw)<.46*Math.hypot(dx,dz))continue
+  if(town.blocked(to.x,to.z)||Math.abs(town.ground(to.x,to.z)-p.y)>.04)continue
+  for(let i=1;i<=7;i++){
+   if(town.blocked(q.x+dx*i/8,q.z+dz*i/8))return null
+  }
+  return {...to,y:p.y}
+ }
+ return null
+}

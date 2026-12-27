@@ -1,0 +1,1655 @@
+import * as THREE from 'three';
+import { portrait, coiffure } from './peopleFaces.js';
+import { carry } from './optics.js';
+import { figured, frame, person, nearness, present } from './figures.js';
+
+const { sin, cos, PI, abs, max, min, sqrt } = Math;
+const { lerp, smoothstep } = THREE.MathUtils;
+const tau = 2 * PI;
+const V = (x, y, z) => new THREE.Vector3(x, y, z);
+const sides = [-1, 1]; // Wearer's right, left. The face looks towards -Z.
+
+// The high byte selects a strip of the surface atlas. Pigment is painted
+// separately at each vertex so the same cloth can have many dye colours.
+const hide = 0x1000000, metal = 0x2000000, flesh = 0x3000000;
+const leather = hide + 0x71402b, harness = hide + 0x482b23, welt = hide + 0xac6840;
+const boot = hide + 0x422c26, sole = hide + 0x251c1a, oak = hide + 0x99502a;
+const steel = metal + 0x8998a2, iron = metal + 0x505863, rim = metal + 0xc8d1d0;
+const gold = metal + 0xd99a49, bronze = metal + 0x926037, gilt = metal + 0xffda81;
+const linen = 0xd7c6a2, thread = 0xd9b37b, shadow = 0x221b1c;
+
+const wardrobe = {
+  player:   { shirt:0x36575b, coat:leather,       pants:0x343338, cape:0xc0621b, trim:0xffbd52, skin:0xc9865f, hair:0x48261d },
+  guard:    { shirt:0x263a42, coat:steel,         pants:0x303438, cape:0x145769, trim:0xe9b752, skin:0xb67851, hair:0x382b25 },
+  raider:   { shirt:0x4c3730, coat:hide+0x55352b, pants:0x332f2b, cape:0x80302b, trim:0xbd814b, skin:0xb57450, hair:0x281b19 },
+  bandit:   { raider:true, shirt:0x413d2e, coat:hide+0x674127, pants:0x322d27, cape:0x714134, trim:0xd3995e, skin:0x99593c, hair:0x352320 },
+  archer:   { raider:true, shirt:0x3a4235, coat:hide+0x594334, pants:0x35332c, cape:0x4d573c, trim:0xd8ab69, skin:0xd29064, hair:0x321c15 },
+  captain:  { guard:true, shirt:0x4b2724, coat:iron, pants:0x322726, cape:0x762420, trim:0xe5aa59, skin:0xa06542, hair:0x302222 },
+  vanguard: { guard:true, shirt:0x413240, coat:steel, pants:0x2e3034, cape:0x493350, trim:0xffbe64, skin:0xad6d40, hair:0x342624 },
+  outrider: { raider:true, shirt:0x473f4c, coat:hide+0x4a3630, pants:0x322f36, cape:0x483553, trim:0xd69957, skin:0xb57551, hair:0x261b1c },
+  settler:  { shirt:0x779b93, coat:hide+0x975636, pants:0x434344, skin:0xd79970, hair:0x803e22 },
+  merchant: { shirt:0xb59166, coat:0x285956,      pants:0x493331, skin:0xa46445, hair:0x989084 },
+  smith:    { shirt:0xc2ad8b, coat:hide+0x633726, pants:0x423b39, skin:0x8c5036, hair:0x251b1b }
+};
+
+function randomSource() {
+  let seed = 731;
+  return () => (seed = Math.imul(1664525, seed) + 1013904223 >>> 0) / 4294967296;
+}
+
+// A single material for skin, woven linen, scuffed hide and hammered iron.
+// Both maps use the same coordinates. Broad stains sit underneath fine grain.
+function makeMaterial() {
+  const random = randomSource();
+  const w = 256, h = 1024;
+  const dye = new Uint8ClampedArray(w * h * 4 * 4);
+  const finish = new Uint8ClampedArray(dye.length);
+  for (let k = 0; k < 4; k++) {
+    for (let y = 0; y < h; y++) {
+      for (let x = 0; x < w; x++) {
+        const i = ((y + h * k) * w + x) * 4;
+        const a = x * tau / w, b = y / 31;
+        const stain = sin(3*a + b) * cos(5*a - b) + .5 * sin(11*a + 2*b + sin(7*b));
+        const fleck = random() - .5;
+        const grain = k === 0 ? 31 * cos(48*a+y*.71) * sin(y * 1.6)+9*cos(18*a+y*.41) :
+          k === 1 ? -33 * max(0, sin(31*a + 5*b + 2*stain)) ** 16 :
+          k === 2 ? 9 * cos(y * 1.23 + stain) : 0;
+        // A narrow strip above the skin swatches follows the hair shafts
+        // from root to tip, giving long locks a combed grain.
+        const strand = k===3 && y>=934;
+        const value = strand
+          ? 212+22*sin(27*a+.6*sin(y*.049+3*a))+15*sin(57*a+sin(6*a)+.011*y)+12*fleck
+          : 220 + (grain + 17 * stain + 55 * fleck) * (k === 3 ? .28 : 1);
+        dye[i] = dye[i+1] = dye[i+2] = value;
+        finish[i+1] = strand ? 149+23*sin(27*a) : [236, 172, 96, 191][k] + 25 * fleck + 14 * stain;
+        finish[i+2] = k === 2 ? 145 + 23 * stain : 0;
+        dye[i+3] = finish[i+3] = 255;
+      }
+    }
+    if (k === 1 || k === 2) {
+      for (let j = 0; j < 1300; j++) {
+        const x = w * random(), y = (h-45) * random(), slope = random() * PI;
+        const length = 2 + random() ** 3 * 40, edge = random() > .45 ? 60 : -90;
+        for (let d = 0; d < length; d++) {
+          const i = 4 * ((h*k + Math.floor(y + d*sin(slope))) * w + (Math.floor(x + d*cos(slope)) & 255));
+          dye[i] = dye[i+1] = dye[i+2] += edge * sin(PI*d/length);
+        }
+      }
+    }
+  }
+  function texture(bytes) {
+    const t = new THREE.DataTexture(new Uint8Array(bytes.buffer), w, h*4);
+    t.wrapS = THREE.RepeatWrapping;
+    t.magFilter = THREE.LinearFilter;
+    t.minFilter = THREE.LinearMipmapLinearFilter;
+    t.generateMipmaps = t.needsUpdate = true;
+    return t;
+  }
+  const map = texture(dye), surface = texture(finish);
+  return new THREE.MeshStandardMaterial({
+    vertexColors:true, side:THREE.DoubleSide, map, bumpMap:map, bumpScale:.12,
+    roughnessMap:surface, metalnessMap:surface, metalness:1, roughness:1
+  });
+}
+
+// Model in centimetres in the standing bind pose. Each component writes
+// directly into the same indexed mesh. The last point coordinate controls
+// light/dark washes in creases, under straps, along worn edges, etc.
+export class Tailor {
+  positions = [];
+  colors = [];
+  uv = [];
+  indices = [];
+  joints = [];
+  weights = [];
+  random = randomSource();
+  pigment = new THREE.Color();
+
+  constructor(rig) {
+    this.names = Object.keys(rig);
+    this.wear = this.names[0] !== 'base';
+  }
+  bind(name, other = name, blend = null) {
+    this.a = this.names.indexOf(name);
+    this.b = this.names.indexOf(other);
+    this.blend = blend;
+  }
+  vertex(paint, x, y, z, shade = 1) {
+    const surface = paint >>> 24;
+    const c = this.pigment.setHex(paint & 0xffffff);
+    // Desaturate mud-spattered hems and darken undercuts below the knees.
+    const grime = this.wear?(1-smoothstep(y+3*sin(x*.6+z*.4),4,42))*.52:0;
+    if (surface !== 2) {
+      c.r = lerp(c.r,.073,grime); c.g = lerp(c.g,.046,grime); c.b = lerp(c.b,.03,grime);
+    }
+    // Contact shadows under belts, cuffs and the collar.
+    if(this.wear && surface!==2){
+      if(y>92&&y<111&&abs(x)<18) shade*=.69+.31*smoothstep(abs(y-103),2,8);
+      if(y>144&&y<158&&abs(x)<8) shade*=.54+.46*smoothstep(y,152,158);
+      if(abs(x)>16&&y>108&&y<118) shade*=.58+.42*smoothstep(abs(y-113),1,5);
+    }
+    const light = shade * (1 + (this.random() - .5) * (surface === 3 ? .045 : .14));
+    this.colors.push(c.r * light, c.g * light, c.b * light);
+    this.positions.push(x*.01, y*.01, z*.01);
+    this.uv.push((x + .63*z + .13*y) / 48, (surface + (y + (this.wear?35:108) + .31*z - .11*x) / 255) * .25);
+    const t = this.blend ? this.blend(x,y,z,this.row) : 0;
+    this.joints.push(this.a, this.b, 0, 0);
+    this.weights.push(1-t, t, 0, 0);
+  }
+  // Strips run across first, then up. Closed rings share seam vertices.
+  grid(paint, cols, rows, point, wrap = false) {
+    const start = this.positions.length / 3;
+    for (let j = 0; j < rows; j++) {
+      this.row = j;
+      for (let i = 0; i < cols; i++) {
+        this.vertex(typeof paint === 'function' ? paint(i,j) : paint, ...point(i, j));
+        if (j && (i || wrap)) {
+          const b = start + j*cols + i, a = i ? b-1 : b+cols-1;
+          this.indices.push(a-cols, a, b, b, b-cols, a-cols);
+        }
+      }
+    }
+    return start;
+  }
+  // Horizontal sections [height, half-width, depth radius, z, x, wash].
+  loft(paint, rings, n = 12, sculpt = null, caps = true) {
+    const start = this.grid(paint, n, rings.length, (i,j) => {
+      const [y,w,d,z=0,x=0,light=1] = rings[j], a = tau*i/n;
+      const p = [x + w*sin(a), y, z - d*cos(a), light];
+      if (sculpt) sculpt(p, a, j);
+      return p;
+    }, true);
+    if (caps) {
+      const last = start + (rings.length-1)*n;
+      for (let i = 1; i < n-1; i++) {
+        this.indices.push(start, start+i, start+i+1, last, last+i+1, last+i);
+      }
+    }
+  }
+  oval(paint, x,y,z, w,h,d, n=8, rows=5) {
+    if(this.names[0]==='hips'&&max(w,h,d)<1.3){n=min(n,6);rows=min(rows,3);}
+    const rings = [];
+    for (let i = 0; i <= rows; i++) {
+      const a = (i/rows-.5)*3.09;
+      rings.push([y+h*sin(a), w*cos(a), d*cos(a), z, x, .92+.13*sin(a)]);
+    }
+    this.loft(paint, rings, n);
+  }
+  // Tapered, optionally flattened lengths for piping, straps, locks and tools.
+  cord(paint, path, width, depth = width, axis = [1,0,0], n = 6) {
+    const points = path.map(([x,y,z]) => V(x,y,z));
+    const frames = points.map((p,i) => {
+      const dir = points[min(i+1,points.length-1)].clone().sub(points[max(0,i-1)]).normalize();
+      let v = V(...axis).cross(dir);
+      if (v.lengthSq() < .0001) v = V(0,0,1).cross(dir);
+      v.normalize();
+      return [dir.cross(v), v];
+    });
+    this.grid(paint, n, path.length, (i,j) => {
+      const [u,v] = frames[j], t = tau*i/n, r = path[j][3] ?? 1;
+      const p = points[j].clone().addScaledVector(u, width*r*sin(t)).addScaledVector(v, -depth*r*cos(t));
+      return [p.x,p.y,p.z, .94+.1*cos(t)];
+    }, true);
+  }
+  box(paint, x,y,z, w,h,d, angle=0) {
+    const c = cos(angle), s = sin(angle);
+    const corners = [[-1,-1],[1,-1],[1,1],[-1,1]];
+    const start = this.grid(paint, 4, 4, (i,j) => {
+      const bevel = j === 0 || j === 3;
+      const a = corners[i][0]*w*(bevel ? .43 : .5), b = [-.5,-.4,.4,.5][j]*h;
+      return [x+c*a-s*b,y+s*a+c*b,z+corners[i][1]*d*(bevel ? .43 : .5),bevel ? 1.25 : .85];
+    }, true);
+    this.indices.push(start,start+1,start+2, start,start+2,start+3);
+    const top = start+12;
+    this.indices.push(top,top+2,top+1, top,top+3,top+2);
+  }
+  finish() {
+    const g = new THREE.BufferGeometry();
+    for (const [name, values, size] of [
+      ['position',this.positions,3], ['color',this.colors,3], ['uv',this.uv,2], ['skinWeight',this.weights,4]
+    ]) g.setAttribute(name, new THREE.Float32BufferAttribute(values,size));
+    g.setAttribute('skinIndex',new THREE.Uint16BufferAttribute(this.joints,4));
+    g.setIndex(this.indices);
+    g.computeVertexNormals();
+    g.computeBoundingSphere();
+    return g;
+  }
+}
+
+function crease(amount, count=6, twist=.09) {
+  return (p,a) => {
+    const t = count*a + twist*p[1];
+    const f = sin(t) + .45*sin(2*t + a + 1);
+    p[0] += amount*f*sin(a);
+    p[2] -= amount*f*cos(a);
+    p[1] += amount*.72*sin(a*3+p[1]*.37);
+    p[3] *= 1 + .14*f;
+  };
+}
+
+function leg(m, outfit, s) {
+  const { pants, guard, player, raider } = outfit;
+  const x = 9.6*s;
+  m.bind('calf'+s,'thigh'+s, (_,y) => smoothstep(y,45,57));
+  m.loft(pants, [
+    [35,5,5,0,x,.5],[39,6.7,6,0,x],[41,7.9,6.8,0,x],[43,6.2,6,0,x,.59],
+    [47,7,7,-.4,x],[51,6.5,7.4,-.9,x],[55,6.6,6.8,0,x,.73],
+    [59,7.4,7.8,.4,x],[64,7.7,8.7,.4,x],[76,8.5,9.3,.4,x],
+    [87,8.5,9.4,.3,x,.66],[95,7.5,8.2,.2,x,.46]
+  ],14,crease(.5,5));
+  m.bind('calf'+s);
+  m.loft(boot, [
+    [7,5.3,6.4,0,x],[12,5.1,5.7,.3,x],[14,5.7,6.3,0,x],
+    [16,5.2,5.6,0,x,.65],[23,5.9,6.7,.6,x],[31,6.7,7.5,.9,x],
+    [38,6.8,7,.4,x],[40,7,7.3,.4,x,.63]
+  ],12,crease(.3,4));
+  for (const y of [15,35]) {
+    const r = y === 15 ? 5.85 : 7.15;
+    m.loft(leather, [[y,r,r+.7,.5,x],[y+2,r+.18,r+.9,.5,x,1.3]],12);
+    m.box(bronze,x+s*r*.78,y+1,-r*.65,2.5,2.3,1.7);
+  }
+  m.loft(guard ? iron : harness, [[37,7.4,7.9,.4,x],[41,7.8,8.1,.4,x],[41.6,7.6,8,.4,x,1.6]],12);
+  if (guard || player) {
+    m.loft(guard ? steel : leather,[[13,5.5,6.5,0,x],[20,6.3,7,.4,x],[33,7.2,8,.8,x],[39,7.4,8,.2,x]],12,
+      (p,a) => { p[2] -= 1.5*max(0, cos(a))**14; p[3] *= 1+.23*cos(a*5); });
+    m.cord(guard ? rim : welt, [[x,14,-7],[x,25,-9],[x,39,-9.4]],.44,.28);
+    m.oval(guard ? steel : harness,x,50,-6.4,7.2,7.8,3.7,10);
+    m.cord(guard ? gold : bronze,[[x-6,53,-8],[x,55,-9.9],[x+6,53,-8]],.53,.42,[0,1,0]);
+  }
+  if (raider) m.loft(0x882521,[[29,7.2,8,.7,x],[34,7.25,8,.7,x]],12,crease(.22));
+  m.bind('foot'+s);
+  // Broad toe box and a raised leather heel.
+  m.loft(sole,[[0,5.7,13.7,-6,x],[2,6,14,-6,x],[3.2,5.9,13.9,-6,x,1.4]],14);
+  m.loft(boot,[[2.6,6.1,14,-6,x],[3.6,6.1,14.1,-6,x,1.46],[6,5.8,13.3,-6,x],
+    [8,5.6,10,-3.4,x],[11,5.2,6.9,-.4,x],[14,5.3,6,0,x]],14,
+    (p,a) => { p[0] += s*max(0,cos(a)); });
+  m.cord(guard ? rim : welt,[-1,-.78,-.44,0,.44,.78,1].map(u =>
+    [x+.53*s+5.75*u,4+3.65*sqrt(1-u*u),-11.3]),.34,.34,[0,0,1]);
+}
+
+function buckle(m,x,y,z,w,h,angle=0) {
+  const c = cos(angle), s = sin(angle);
+  for (const side of sides) {
+    m.box(gold,x+c*side*w/2,y+s*side*w/2,z,.82,h+.55,1,angle);
+    m.box(gold,x-s*side*h/2,y+c*side*h/2,z,w+.55,.78,1,angle);
+  }
+  m.box(bronze,x,y,z-.45,w*.85,.7,.8,angle);
+}
+
+function pouch(m,x,y,z,size) {
+  const r = size;
+  m.box(harness,x,y,z,12*r,13*r,6*r);
+  m.box(leather,x,y+2*r,z-3*r,12.3*r,7*r,1.5*r);
+  m.box(welt,x,y-1.1*r,z-3.7*r,11.6*r,.6*r,.7*r);
+  m.box(harness,x,y-2*r,z-4*r,2.5*r,6*r,1*r);
+  m.oval(gold,x,y-2*r,z-4.5*r,.8*r,.8*r,.38*r,6,3);
+}
+
+function torso(m,o) {
+  const {guard,player,smith,raider,settler,merchant,coat,shirt,skin} = o;
+  const width = smith ? 1.11 : settler ? .93 : 1;
+  m.bind('hips');
+  m.loft(o.pants,[[83,17,10,1],[92,18,11,.45],[105,16,11]],16);
+  // Skirts are split into two panels so each hem follows its own thigh.
+  const hem = merchant ? 62 : smith ? 65 : settler ? 77 : 74;
+  for (const s of sides) {
+    m.bind('hips','thigh'+s,(_,y) => smoothstep(102-y,0,24));
+    const skirt = (i,j) => {
+      const t = j/6, a = s*(i/20*PI + (.13-.085*t)*cos(i/20*PI));
+      const f = sin(9*a+2*t)+.4*sin(15*a-2*t);
+      const flare = smoothstep(1-t,0,.58);
+      const r = 17+6.5*flare+f*.78;
+      const depth = 12.8+3.3*flare+.78*f;
+      return [r*sin(a), lerp(hem+1.6*sin(3*a)+f,103,t),
+        -depth*cos(a)*(smith && cos(a)>0 ? .76 : 1), (.98+.15*f)*(1-.33*t)];
+    };
+    m.grid(smith ? shirt : guard ? o.cape : coat,21,7,skirt);
+    m.grid(merchant || guard ? thread : raider ? shadow : welt,21,2,(i,j) => {
+      const [x,y,z] = skirt(i,0);
+      return [x*1.016,y+.65+j*.98,z*1.016];
+    });
+    if (smith) {
+      m.grid(coat,9,6,(i,j) => {
+        const u=i/8, t=j/5;
+        return [s*(.45+(19-4*t)*u),62+40*t+3*u*u,
+          -18 + 4.6*t*t+4*u*u+.55*sin(u*11+t),.78+.15*sin(u*11+t)+.15*t];
+      });
+      m.cord(welt,[[s*19,65,-14.3],[s*17,84,-13.1],[s*15,102,-9.7]],.57);
+    }
+    if (player || guard) {
+      for (let i=0; i<3; i++) {
+        const y = 85+i*5;
+        const z = -14.3+i*.6;
+        m.box(guard ? steel : harness,s*12,y,z,13,6.7,3.6,s*.11);
+        m.box(guard ? rim : welt,s*12,y-2.7,z-1.84,12.8,.6,.6,s*.11);
+        m.oval(gold,s*16,y,z-1.86,.58,.58,.32,6,3);
+      }
+    }
+  }
+  m.bind('hips','chest',(_,y) => smoothstep(y,102,121));
+  const under = [
+    [99,16.6,12],[108,15.6,11],[116,16.8,11.4],[126,19,12.5,-.4],
+    [136,20.2,12.6,-.7],[143,21,11.1],[147,19.8,9.6],[151,10,7],[152,7,6]
+  ];
+  const fit = smith ? 1 : .94;
+  m.loft(shirt,under.map(([y,w,d,z]) => [y,w*width*fit,d*fit,z]),24,crease(.5,9));
+  if (!smith) {
+    m.loft(coat,[
+      [103,17,12.5],[108,16.7,12],[113,16.9,12.3],[118,17.8,12.5],
+      [128,19.7,13.7,-.6],[137,20.8,13.5,-1],[144,21.6,11.8],
+      [147,19.7,10.5],[150,12,8.7],[151,8,7]
+    ].map(([y,w,d,z]) => [y,w*width,d,z]),28,guard ?
+      (p,a) => {
+        p[2] -= max(0,cos(a))**12 * 2.2;
+        p[3] *= .88+.13*cos(8*a)+.16*cos(3*a);
+      } : crease(.34,10));
+    if (player || guard) {
+      m.box(guard ? bronze : harness,0,121.85,guard ? -16.42 : -15.58,3.46,3.46,1.21,.785);
+      m.oval(gold,0,121.85,guard ? -17.16 : -16.26,.82,.82,.44);
+      for (let i=0;i<3;i++) {
+        const y = 110+4*i;
+        m.loft(guard ? steel : leather,[[y,17+i*.57,13+i*.36,0,0,.72],[y+1,17.3+i*.57,13.35+i*.36],[y+4,17.5+i*.57,13.55+i*.36]],20,
+          (p,a) => { p[1]-=2.4*max(0,cos(a)); p[2]-=guard ? 1.7*max(0,cos(a))**9 : 0; },false);
+      }
+    }
+    // Bound front opening and offset fasteners.
+    for (const s of sides) {
+      const edge = guard ? rim : merchant ? thread : raider ? harness : welt;
+      m.cord(edge,[[s*1.2,105,-12.7],[s*1.2,117,-12.9],[s*1.3,129,-14.8],
+        [s*1.4,137,-15.2],[s*3,143,-13.1],[s*7,148,-10]],guard ? .48 : .68,.45);
+      if (player || guard) {
+        m.cord(guard ? gold : welt,[[s*1,122,-15.7],[s*9,126,-13.4],[s*15,131,-10.7],[s*18.8,140,-7]],.55);
+      }
+    }
+    for (let i=0;i<5;i++) {
+      const z = [-12.95,-13.3,-14.4,-14.7,-14.2][i];
+      m.oval(guard ? gold : bronze,3.8,113+6.4*i,z,.8,.8,.49,6,3);
+    }
+    if (raider || player || settler) {
+      for (const s of sides) for (let i=0;i<4;i++) {
+        m.oval(raider ? steel : gold,12*s,119+i*6.2,-[9.4,10.6,11.8,11.9][i],.62,.62,.55,6,3);
+      }
+    }
+  } else {
+    // A soot-stained bib rises from the split apron.
+    m.grid(coat,15,8,(i,j) => {
+      const u = i/7-1, t = j/7;
+      return [u*(16-4*t),101+38*t+1.7*u*u,-14.2-1.3*t+4.7*u*u+.48*sin(9*u+t),
+        .77+.1*sin(9*u+t)+.16*sin(3*u+4*t)];
+    });
+    for (const s of sides) {
+      m.cord(leather,[[s*10,136,-13.7],[s*11,146,-11.4],[s*10,151,0],[s*12,145,9],[s*13,110,8]],2,.68);
+      m.oval(gold,s*10,138,-13,.8,.8,.5);
+    }
+    m.box(leather,0,124,-15.4,14,10,1.35);
+    m.box(welt,0,128.6,-16.1,14.5,1.1,.67);
+    for (const s of sides) m.oval(bronze,s*6,127,-16.1,.59,.59,.22,6,3);
+  }
+  if (merchant || player || raider || settler) {
+    const path = [[-15,104,-7.7],[-10,111,-11.4],[-4,119,-14.2],[3,127,-15.7],
+      [10,136,-13.9],[15,145,-9.9],[15,150,0],[13,145,9],[3,127,14],[-11,109,10],[-15,104,8]];
+    m.cord(harness,path,2.65,.78,[1,-.7,0],8);
+    m.cord(welt,path.map(([x,y,z])=>[x-1.85,y+1.4,z-.5]),.26);
+    buckle(m,6.3,131,-16,5.6,5,-.72);
+  }
+  m.bind('chest');
+  m.loft(skin,[[144,6,6],[151,6.2,6,0,0,.67],[158,5.3,5.4,0,0,.72],[164,6,6]],12);
+  m.loft(guard ? iron : merchant ? 0x7d3027 : shirt,[[146,10,9],[149,9,8.8],[153.4,7.9,7.8],[154,7.5,7.5,0,0,1.35]],18,crease(.34));
+  m.bind('hips');
+  m.loft(harness,[[99.5,17.8,13.5],[100,18.35,14.5],[105.5,18,14],[106.2,17.3,13.4]],24);
+  for (const y of [100,105]) m.loft(welt,[[y,18.35,14.6],[y+.43,18.35,14.6]],24,null,false);
+  buckle(m,0,103,-14.8,9,6);
+  for (const s of sides) {
+    m.box(leather,9*s,103,-12.7,2.2,8,2);
+    m.oval(gold,9*s,103,-13.8,.56,.56,.36,6,3);
+  }
+  pouch(m,-15,97,-10,merchant ? 1.6 : .85);
+  if (merchant || settler) pouch(m,15,96,-9,.92);
+  if (smith) {
+    for (const s of sides) m.cord(iron,[[14+s*3,114,-10],[14-s*1.4,98,-11],[14-s*2,87,-12],[14,84,-12]],.85);
+    m.oval(steel,14,98,-12,1.3,1.3,.72);
+    m.box(harness,14,103,-12,8,4,2);
+  }
+}
+
+// Front folds sit clear of the breastplate and return over the shoulders.
+// Use the same grid for the hem and its facing so they bend together.
+function collar(m,o) {
+  const {merchant,settler,smith,shirt,coat}=o;
+  m.bind('chest');
+  const dye=merchant ? 0x952e2b : settler ? 0x285457 : 0x845038;
+  if(smith){
+    m.loft(0x6d3530,[[144,11.6,11.42,-1.43],[146,12.1,11.9,-1.55],[150,10,10,-1],[153,8,8.61]],24,
+      (p,a,j)=>{p[1]+=2.5*sin(a+j*.42)-max(0,cos(a))**3*3.1;p[3]*=.84+.17*sin(4*a+j);});
+    for(const s of sides){
+      m.cord(harness,[[s*9,138,-13.74],[s*11,144,-12.31],[s*12,149,-8.36],[s*12,151.2,1],[s*12,146,8]],
+        2.1,.61);
+      buckle(m,s*10.32,142,-12.95,3.98,4.53,-s*.24);
+    }
+    return;
+  }
+  m.loft(merchant?linen:shirt,[[135,7,7,-8],[140,9,9,-5],[146,9,9,-2],[151,8.2,7.7],[154,7.2,7.1]],22,
+    (p,a,j)=>{p[1]-=max(0,cos(a))**3*(4-j);p[3]*=.83+.12*sin(12*a);});
+  for(const s of sides){
+    const edge=merchant ? thread : welt;
+    const panels=[
+      [[1,130,-15.33],[1.97,130.7,-15.41]],
+      [[1.51,136,-15.62],[6.4,137.55,-15.13]],
+      [[3.93,141,-14.48],[12,143,-12.28]],
+      [[6.53,147,-11],[15.1,147.24,-8.65]],
+      [[7.21,151,-6],[13,151.25,-5.6]],
+      [[7.13,153,0],[11,152.1,2]],
+      [[6.25,152.73,6.32],[11.5,149.15,7.21]]
+    ];
+    const flap=(i,j)=>{
+      const [[x,y,z],[a,b,c]]=panels[j],t=i/5;
+      return [s*lerp(x,a,t),lerp(y,b,t)+sin(PI*t)*.87,lerp(z,c,t)-sin(t*PI)*1.08,.65+.62*sin(t*PI*.82)];
+    };
+    m.grid(merchant ? dye : coat,6,7,flap);
+    m.cord(edge,panels.map((_,j)=>flap(5,j).slice(0,3)),.35,.34);
+    m.cord(merchant ? gold : thread,panels.map((_,j)=>flap(1,j).slice(0,3)),.19);
+    for(let i=0;i<3;i++) {
+      const y=132.75+2.67*i, x=s*(1.76+.64*i);
+      m.oval(bronze,x,y,-15.47,.61,.61,.39,6,3);
+      m.cord(merchant ? gold : linen,[[x,y,-15.74],[-x-s*.58,y+2.2,-15.94]],.25,.24);
+    }
+    m.oval(gold,s*8.74,144.6,-13.18,.94,.94,.42,7,4);
+  }
+  if(merchant){
+    m.loft(0x802723,[[146,10,11,-.26],[150,10.51,10.81],[154,8.64,8.32]],24);
+    for(let j=0;j<3;j++){
+      m.loft(0x762421,[[146+j*2,11-j,11.4-j,0,0,.55],[148+j*2,11.6-j,11.9-j],[150+j*2,10.81-j,10.9-j]],24,
+        (p,a)=>{p[1]+=1.37*sin(a+j);p[3]*=1+.15*sin(6*a);},false);
+    }
+    m.oval(bronze,0,146.5,-11.15,2.8,3.3,1.57,12);
+    m.oval(gold,0,146.5,-12.37,2.39,2.81,.87,12);
+    m.oval(metal+0x208579,0,146.5,-13.13,1.91,2.27,.86,8);
+  }else{
+    m.loft(dye,[[147,11.13,10.4],[149,11.7,10.82],[151,10.15,10.1],[154,8.42,8.72]],24,
+      (p,a,j)=>{p[1]+=1.75*sin(a+j*.51);p[3]*=.93+.21*sin(4*a+j);});
+    m.cord(dye,[[-4.53,149,-10.63],[-3.1,145,-12.62],[-5.1,138.41,-15.98,.28]],2.1,.77);
+    m.oval(gold,-4.1,147.32,-11.52,1.9,1.91,1.11);
+  }
+}
+
+// A folded mantle and a free-hanging back panel. The stripe, lining and
+// embroidered device are sampled from the cloth itself and share its weights.
+function cloak(m,o) {
+  const {cape,trim,guard,raider} = o;
+  const length = raider ? 64 : guard ? 96 : 109;
+  function panel(u,t,offset=0) {
+    const k = 4.1*PI*u + .5*sin(5*u+4*t);
+    const fold = sin(k) + .34*sin(2*k+1);
+    const worn = raider ? 2.5*sin(43*u)+1.3*sin(23*u) : 1.2*sin(17*u+.1);
+    const x = u*(20.8+11*t+1.8*sin(4*t));
+    const y = 147-4*u*u - t*(length-11*u*u) + (worn+3*u)*t**6;
+    const z = 13.5 + 18*t + (1.6+1.55*t)*fold - (6+5*t)*u*u + offset;
+    return [x,y,z,(.87+.18*fold+.08*cos(k))*(1-.23*t**5)];
+  }
+  function cloth(u,t,offset) {
+    if (t<.5) m.bind('chest','mantle',(_,y) => smoothstep(147-y,0,length*.5));
+    else m.bind('mantle','hem',() => smoothstep(t,.5,1));
+    return panel(u,t,offset);
+  }
+  const rows = Array.from({length:14},(_,j)=>j*.07);
+  rows.push(.92,.924,.93,.933,.94,.943,.957,.96,.967,.97,.976,.98,1);
+  m.grid((i,j) => {
+    const t = rows[j];
+    if (t < .924 || t > .976) return cape;
+    if (raider || (t>=.933 && t<=.94) || (t>=.96 && t<=.967)) return trim;
+    return 0x683223;
+  },41,rows.length,(i,j) => cloth(i/20-1,rows[j],0));
+  for (const s of sides) {
+    m.grid(trim,2,15,(i,j) => cloth(s*(.96+i*.027),j/14,.24));
+  }
+  if (!raider) {
+    // Three peaks above ripples, the lake badge.
+    for (let row=0;row<3;row++) {
+      m.grid(trim,21,2,(i,j) => {
+        const u = i/20-.5;
+        const peak = max(0,.125-abs(u)*.4,.075-abs(abs(u)-.32)*.45);
+        return cloth(u,.43+row*.044+j*.018-(row ? .015*cos(u*13) : peak),.66);
+      });
+    }
+  }
+  m.bind('chest');
+  m.loft(cape,[[137,22,15,-.5,0,.69],[141,25.7,16],[145,26,15.6],
+    [149,22,14],[152,15,12],[154,12,10.6],[155,10,9.5]],32,
+    (p,a,j) => {
+      const f = sin(a*9+j*.45)+.4*sin(15*a);
+      p[1]+= (3.8-j*.5)*sin(a+.6)+1.3*cos(4*a+j*.5);
+      p[2]-=f*cos(a)*1.1;
+      p[3]*=1+.18*f;
+    });
+  for (let j=0;j<2;j++) m.loft(cape,[[145+4*j,16-2*j,14-j,0,0,.55],
+    [148+4*j,17-2*j,15-j],[151+4*j,14-2*j,13-j]],26,
+    (p,a) => { p[1]+=2.6*sin(a+j)-1.3*cos(2*a); p[3]*=1+.12*sin(9*a); });
+  if (!raider) {
+    m.cord(gold,[[-12,145,-14.26],[-7,141,-16.51],[0,139,-17.71],[7,141,-16.76],[12,145,-14.26]],.57,.57,[0,1,0]);
+    m.oval(bronze,0,136.68,-17.84,2.73,3.41,1.17,10);
+    m.oval(gold,0,136.68,-18.81,2.17,2.72,.71,9);
+    m.box(guard?0x16475c:0x983725,0,136.68,-19.43,2.57,2.57,.71,.785);
+    m.oval(gilt,0,136.68,-19.88,.48,.48,.21);
+    for (const s of sides) {
+      m.oval(bronze,s*12,145,-13.5,3.55,3.55,1.65,12);
+      m.oval(gold,s*12,145,-14.4,2.9,2.9,1.2,10);
+      m.box(guard ? 0x21475c : 0x95332a,s*12,145,-15.6,2.8,2.8,.9,.785);
+      m.oval(gilt,s*12,145,-16,.61,.61,.33);
+    }
+  }
+}
+
+function helm(m) {
+  // Fluted sallet, overlapping neck lames and a hinged, pierced visor.
+  m.loft(steel,[[159,11.5,12,2],[165,11.3,12,1],[171,11.3,12.4,.4],
+    [175,10.8,11.8,.5],[179,8.8,10,.8],[182,5.4,7,1],[183.4,1.2,2,1]],24,
+    (p,a,j) => {
+      if (!j) {p[1]-=3*(1-cos(a)); p[2]+=5*max(0,-cos(a));}
+      p[3]*=.89+.17*cos(8*a);
+    });
+  m.loft(iron,[[164.8,11.6,13.6,-.7],[169.7,11.7,13.5,-.6]],24);
+  m.loft(shadow,[[166,12,14,-.85],[169.6,12,14,-.85]],24);
+  for (const [y,r,h,c] of [[169,14.8,1.6,rim],[170.6,13.7,.75,gold],[156,15.5,1.2,gold]]) {
+    m.loft(c,[[y,12.2,r,-.7],[y+h,12.2,r,-.7]],24,(p,a) => { p[1]+=1.15*cos(2*a); });
+  }
+  m.loft(steel,[[156,10.8,12.2,-.7],[160,11.5,13,-.7],[164.5,12,14,-1],[166,12,14.4,-.9]],24,
+    (p,a) => {p[2]-=2.3*max(0,cos(a))**10; p[1]+=.6*cos(2*a); p[3]*=.9+.16*cos(a*6);});
+  for (const s of sides) {
+    m.oval(bronze,s*11.8,168,0,1.4,3,3);
+    m.oval(gold,s*12.7,168,0,.86,1.6,1.6);
+    for (let i=0;i<4;i++) {
+      const a = s*(.3+.17*i);
+      m.oval(0x162028,12*sin(a),162,-1.2-13.9*cos(a)-2.3*cos(a)**10,.58,1.95,.58,6,3);
+    }
+    for (let j=0;j<4;j++) {
+      const a=.23+j*.26;
+      m.oval(gold,s*11.21*sin(a),172.45+.49*cos(2*a),.36-12.42*cos(a),.52,.52,.52,7,4);
+    }
+    m.cord(rim,[[s*2.1,172.39,-11.68,.42],[s*3.28,176,-10.46],
+      [s*3.26,179,-8.57],[s*2,182,-5.5,.46]],.39);
+    m.cord(bronze,[[s*6.7,172.36,-9.26,.42],[s*6.67,176,-8.81],
+      [s*5.98,179,-6.57],[s*3.64,182,-3.77,.46]],.34);
+    m.cord(gold,[[s*.58,166.66,-17.51],[s*3.7,166.27,-15.98],[s*6,166.15,-13.64],[s*9,165.54,-10.52],
+      [s*11.52,165.36,-5.22]],.35,.35,[0,1,0]);
+  }
+  m.cord(gold,[[0,166,-17.6,.52],[0,171,-15.7],[0,177,-11.2],[0,183,-6.6],
+    [0,184,1],[0,182,8],[0,175,12],[0,163,14,.55]],1.15,1.35);
+  m.cord(rim,[[0,158,-15.6,.45],[0,162,-16.6],[0,166,-17.4,.65]],.72,.45);
+}
+
+function face(m,o) {
+  m.bind('head');
+  if (o.guard) { helm(m); return; }
+  const {raider,merchant} = o;
+  portrait(m,o);
+  if (raider) {
+    // Cowl folds return around the open face. A second wrap hides the jaw.
+    m.loft(o.cape,[[148,14,13,1],[154,12.5,12,1],[161,11,12,1],
+      [169,11.3,12,.5],[175,11.5,13,.1],[179,9.6,11.7,.5],[183,5.5,7,1],[184,1,1.8,2]],28,
+      (p,a,j) => {
+        p[1]-=max(0,cos(a))**3 * [0,0,0,0,4.7,2.4,1,0][j];
+        if(j===2||j===3) p[2]+=max(0,cos(a))**4*9;
+        p[3]*=.85+.14*sin(a*7+j);
+      });
+    m.loft(o.archer ? 0x323529 : o.outrider ? 0x39263a : 0x4c2923,[[150,11,12],[154,11,13,-.5],[158,10,12,-1],[161,10,12,-1],[164,9.8,12.6,-1]],24,
+      (p,a,j) => { p[1]+=1.2*sin(2*a+j*.6); p[3]*=.8+.14*sin(a*4+j); });
+    // Linen seams shaped around the cowl opening and a wrapped jaw panel.
+    for (const s of sides) {
+      m.cord(harness,[[s*8.3,163,-7.7],[s*7.7,168,-8.45],[s*6.5,171.3,-10.6],
+        [s*3.3,171.6,-12],[0,170.5,-12.8]],.68,.54);
+      m.cord(o.trim,[[s*7.1,170.2,-10.36],[s*3.3,171.9,-12.6],[0,171,-13.2]],.22);
+    }
+    const wrap=o.archer?0x394032:o.outrider?0x463247:0x582923;
+    for(let i=0;i<3;i++){
+      const y=155.3+2.35*i;
+      m.loft(wrap,[[y,10.81,12.82,-.76,0,.56],[y+.71,11.07,13.22,-.75],
+        [y+2.1,10.62,13.32,-.92],[y+3.05,10.03,13.01,-.93,0,.74]],28,
+        (p,a)=>{p[1]+=1.57*sin(2*a+.52*i)+.51*cos(3*a);p[3]*=1+.14*sin(7*a+i);},false);
+    }
+    for(const s of sides){
+      m.cord(harness,[[s*3.19,161,-13.68,.04],[s*5.77,162.4,-12.42],
+        [s*8.91,164.01,-8.34],[s*9.58,162,-5.07,.04]],.82,.47,[0,1,0]);
+      for(let i=0;i<3;i++)m.oval(bronze,s*(5.84+1.16*i),162.4+.54*i,
+        -12.71+1.21*i,.41,.43,.45,6,3);
+    }
+    return;
+  }
+  coiffure(m,o);
+  if (merchant) {
+    m.loft(0x833735,[[173.73,10.5,11.1],[175.61,12.6,13,0,-1],[179,13,12,1,-2],
+      [181.6,10,10,2,-3],[183,4,6,2,-3]],24,crease(.57,8));
+    m.loft(harness,[[171,10.6,12.3],[174.2,12,13],[174.8,12.1,13,0,0,1.7]],28);
+    for(const y of [171.42,174.25])m.loft(gold,[[y,10.92+(y-171)*.44,12.56+(y-171)*.24],
+      [y+.29,11.01+(y-171)*.44,12.64+(y-171)*.24]],28,null,false);
+    for(let j=-5;j<=5;j++){
+      const a=j*.246;
+      m.oval(gold,11.65*sin(a),172.91,-13.02*cos(a),.38,.38,.44,7,3);
+    }
+    m.oval(gold,9,173,-8.7,1.84,1.84,1.08);
+    m.oval(metal+0x208579,9,173,-9.63,1.25,1.26,.55);
+    m.cord(linen,[[9,173,-8.6,.13],[12,180,-6,.88],[14,184,-4],[16,187,1,.1]],2.3,.48);
+  }
+}
+
+function insignia(m,o) {
+  if(o.raider) {
+    m.bind('chest');
+    // Iron scales stitched to the left breast under the haversack strap.
+    for (let i=0;i<4;i++) {
+      const y=113+i*5.2;
+      for (let j=0;j<2;j++) {
+        const x=-7.1-6.8*j, z=-12.2-.68*i+3.4*j;
+        m.box(i%2 ? harness : boot,x,y,z,7.1,6.2,2.4,.09);
+        m.box(iron,x,y-1.4,z-1.25,6.9,1,1.22,.09);
+        m.oval(bronze,x,y+1,z-1.44,.68,.64,.47);
+      }
+    }
+    // Jagged iron brooch gathering the cloak to one shoulder.
+    m.oval(iron,-12,143,-14.5,4.2,4.2,1.74,12);
+    m.oval(bronze,-12,143,-15.9,3.44,3.44,.96,12);
+    m.oval(harness,-12,143,-16.51,2.55,2.55,.7);
+    m.cord(o.trim,[[-14,145,-17.2],[-11.7,140,-17.36],[-9,146,-17.1]],.51);
+    for (let i=0;i<3;i++) {
+      m.cord(o.trim,[[-12-i,136,-15],[-11-i,130+i,-15.2,.77],
+        [-11+i,124+i,-15.66,.08]],.98,.4);
+    }
+  }
+  if(o.captain||o.vanguard){
+    m.bind('head');
+    m.loft(bronze,[[174,11.8,12.9],[176,11.2,12.3],[177,10.3,11.4]],24);
+    for(let i=-3;i<=3;i++) {
+      const t=i/3;
+      m.cord(i%2 ? o.cape : o.captain ? 0xa6482a : 0x624068,
+        [[0,181,-4,.3],[t*2,187,-1],[t*4,191+3*(1-abs(t)),9],
+         [t*4.4,188+4*t,18],[t*6,176+6*t,24,.68],[t*5,168+9*t,25,.06]],2.2,2);
+    }
+    m.bind('chest');
+    for (const s of sides) {
+      for (let i=0;i<11;i++){
+        const x=(5+i*1.65)*s;
+        m.cord(i%2 ? harness : o.captain ? hide+0xb28354 : hide+0x876440,
+          [[x*.8,151,-10+abs(x)*.19,.45],[x,147,-15.8+.009*x*x],
+           [x+1,141,-17+.009*x*x],[x+1,133+3*sin(i*4),-16+.009*x*x,.07]],1.65,1.3);
+      }
+    }
+  }
+  if(o.archer){
+    m.bind('chest');
+    m.cord(harness,[[13,98,21],[-15,151,21]],7.1,6.5,[1,0,0],12);
+    for(let i=0;i<6;i++) {
+      const x=-13-i*1.23;
+      m.cord(oak,[[x+10,133,21],[x-7,168+i%3*3,20+i*.53]],.56);
+      m.cord(i%2 ? linen : o.cape,[[x-2,157+i%3*3,20+i*.53,.3],[x-6,166+i%3*3,20+i*.53],
+        [x-7,167+i%3*3,20+i*.53,.32]],1.65,.63);
+    }
+  }
+}
+
+function weapon(m,o,x) {
+  const y = 81;
+  if (o.merchant) {
+    // Rolled chart, tied twice and sealed in wax.
+    m.cord(linen,[[x,y,12],[x,y,-18]],2.55,2.55,[1,0,0],12);
+    for (const z of [-18,12]) m.oval(thread,x,y,z,2.55,2.55,.22,10);
+    for (const z of [-7,6]) m.cord(harness,[[x,y,z],[x,y,z-1.5]],2.8,2.8,[1,0,0],10);
+    m.oval(0xac2924,x-2.68,y,-7,1,1.91,1.83);
+    return;
+  }
+  if (o.smith || o.settler) {
+    m.cord(oak,[[x,y,12,.88],[x,y,9,1.13],[x,y,5],[x,y,-28],[x,y,-33,1.12]],1.7,2,[1,0,0],9);
+    for (const z of [9,-20,-22,-24]) m.cord(harness,[[x,y,z],[x,y,z-1.35]],1.82,2.17,[1,0,0],9);
+    if (o.smith) {
+      m.box(iron,x,y,-29,7.4,19,7);
+      for (const s of sides) m.box(steel,x,y+s*8.6,-29,8,3.4,7.7);
+      m.box(rim,x,y,-32.55,3.2,2.6,.55);
+    } else {
+      m.box(iron,x,y+1,-29,5,9,6);
+      m.loft(steel,[[y-13,.42,7,-27,x,1.35],[y-11,1.14,6.45,-27,x],[y-5,2.3,3.35,-29,x,.77],[y,2.52,3,-29,x]],8);
+      m.loft(rim,[[y-13.3,.3,7,-27,x],[y-11.5,1.06,6.66,-27,x]],8);
+    }
+    return;
+  }
+  const fitting = o.raider ? iron : gold;
+  const pommel=o.captain?19.6:10;
+  m.cord(harness,[[x,y,pommel],[x,y,-8]],1.7,1.8,[1,0,0],9);
+  for (let i=0;i<(o.captain?11:7);i++){
+    const z=pommel-2-2.4*i;
+    m.cord(i===0 ? fitting : welt,[[x,y,z],[x,y,z-.58]],1.82,1.91);
+  }
+  m.oval(fitting,x,y,pommel,2.75,3.25,3.12);
+  m.oval(iron,x-2.4,y,pommel,.71,1.5,1.52);
+  m.cord(fitting,[[x,y-12,-11,.72],[x,y-10,-10],[x,y-5,-8,.79],
+    [x,y,-8,1.45],[x,y+5,-8,.79],[x,y+10,-10],[x,y+12,-11,.72]],1.38,1.5,[1,0,0],8);
+  m.box(iron,x,y,-8,4,5,4,.78);
+  m.oval(fitting,x-2,y,-8,.73,1.47,1.47);
+  // Diamond section with bright ground edges and a dark central fuller.
+  const length = o.captain ? 96 : o.raider ? 74 : 81;
+  const profile = [[0,-1],[.65,-.75],[1,-.21],[.7,0],[1,.21],[.65,.75],[0,1]];
+  for (const s of sides) {
+    const point = (i,j) => {
+      const [dx,dy] = profile[i];
+      const r = [1,.95,.66,.035][j];
+      const z = -9-[0,11,length-13,length][j];
+      return [x+s*dx*r*.68,y+dy*r*(o.raider ? 3.17 : 2.76),z,
+        [1.62,1.16,.94,.48,1.21,.88,1.58][i]];
+    };
+    m.grid(o.raider ? steel : rim,7,4,point);
+    if (o.captain || o.steel) {
+      m.cord(gold,[[x+s*.61,y,-10],[x+s*.56,y,-24],[x+s*.41,y,-59,.14]],.35,.18,[0,1,0]);
+    }
+  }
+}
+
+function shield(m,x,o) {
+  // Cambered heater shield. Its straps turn with the shield hand.
+  if(m.wear)m.bind('shield');
+  const heights = [52,60,72,88,101,106,108];
+  const widths = [.64,11,19,22,22,20,0.6];
+  const surface = (u,j,d=0) => [x+widths[j]*u,heights[j],-10+5*u*u+d];
+  m.grid(o.vanguard ? 0x462944 : 0x164652,15,7,(i,j)=>surface(i/7-1,j));
+  m.grid(harness,15,7,(i,j)=>surface(i/7-1,j,1.4));
+  for (const s of sides) {
+    m.cord(gold,heights.map((_,j) => surface(s,j,.45)),1.54,1.33,[0,0,1]);
+    m.cord(thread,[[x,74,-10.5],[x+s*7,85,-10.1],[x+s*10,78,-9.4],[x+s*14,90,-8.28]],1.72,.58,[1,0,0]);
+    m.cord(gold,[[x,97,-10.5,.15],[x+s*5,89,-10.4],[x,81,-10.8,.1]],2.2,.5);
+    for (let i=2;i<=5;i++) m.oval(gilt,...surface(s,i,-.72),.91,.91,.83,6,3);
+  }
+  for (let i=0;i<2;i++) m.cord(gold,[[-10,0],[-5,1],[0,0],[5,-1],[10,0]]
+    .map(([u,v])=>[x+u,72+v-4*i,-10.6+.014*u*u]),1.12,.62,[0,1,0]);
+  m.oval(bronze,x,81,-10.2,5.2,5.2,2.7,12);
+  m.oval(gold,x,81,-11.4,4.1,4.1,2.7,12);
+}
+
+function arm(m,o,s) {
+  const {guard,player,raider,smith,merchant,settler,shirt,skin} = o;
+  const x = s*o.shoulder;
+  const rolled = smith || settler;
+  m.bind('elbow'+s,'arm'+s,(_,y) => smoothstep(y,109,121));
+  if (guard || player || raider) m.loft(shirt,[[107,4.5,4.7,0,x],[113,6.3,6.7,0,x,.74],
+    [116,6.8,7.3,0,x],[118,6.25,6.8,0,x,.56],[121,7.1,7.6,0,x],
+    [125,7.65,7.9,0,x],[131,7.3,8,0,x],[137,7.7,8.15,0,x],
+    [143,7.48,7.54,0,x],[148,6.2,6.8,0,x],[151,3.4,4,0,x]],14,crease(.43,6));
+  m.bind('arm'+s);
+  if (guard || player || raider) {
+    for (let j=0;j<3;j++) {
+      const y = 130+5.6*j, r = 8.45+.35*j;
+      const paint = player && j<2 ? harness : raider ? iron : steel;
+      m.loft(paint,[[y,r,9.4,0,x,.54],[y+.84,r+.44,10,0,x,1.21],[y+5,r,9.8,0,x],
+        [y+9,r*.74,7.6,0,x],[y+11.4,r*.36,4.4,0,x]],16,(p,a) => {
+        p[1]+=s*1.15*sin(a); p[3]*=1+.12*cos(5*a);
+      });
+      m.loft(raider ? iron : guard || j===2 ? gold : welt,[[y+.53,r+.51,10.04,0,x,.78],
+        [y+1.07,r+.56,10.08,0,x,1.15]],16,(p,a)=>{p[1]+=s*1.15*sin(a);},false);
+      m.oval(raider ? steel : gold,x+s*(r+.34),y+3.4,0,.68,.94,.94,6,4);
+      m.oval(raider ? steel : gold,x+s*4.7,y+2,-8.57,.69,.69,.64,6,4);
+    }
+  } else {
+    // Gather the shoulder seam into the rolled sleeve.
+    const sleeve=smith ? 8.93 : 8.46;
+    const gather=crease(.54,7);
+    m.bind('elbow'+s,'arm'+s,(_,y) => smoothstep(y,109,121));
+    m.loft(shirt,[[112,5.49,5.92,0,x,.58],[122,7,7,0,x,.58],[124.42,sleeve,8.44,0,x],
+      [127,sleeve+.25,8.29,0,x],[131,sleeve-.82,8,0,x,.68],[139,sleeve+.47,8.64,0,x],
+      [144,sleeve+.25,8.41,0,x],[148.5,7.1,7.41,0,x],[150.71,4.54,5.01,0,x],
+      [151.72,1.05,1.41,0,x,.76]],20,(p,a,j)=>{if(j>1&&j<8)gather(p,a);});
+    m.loft(merchant?0x842921:shirt,[[136,sleeve+.9,9.31,0,x],[137,sleeve+1,9.46,0,x],
+      [139,sleeve+1.13,9.61,0,x],[140,sleeve+1.05,9.46,0,x]],20,
+      (p,a)=>{p[1]+=s*1.12*sin(a);p[3]*=.79+.11*sin(5*a);},false);
+    m.loft(merchant?thread:linen,[[137,sleeve+1.21,9.65,0,x],[137.59,sleeve+1.24,9.69,0,x]],20,
+      (p,a)=>{p[1]+=s*1.12*sin(a);},false);
+    m.loft(rolled ? linen : 0x69352a,[[113,6.6,6.9,0,x],[114,7.8,7.96,0,x],[116,8.1,8.29,0,x],
+      [119,7.65,7.98,0,x,.71],[121,8.36,8.64,0,x],[123,8.28,8.53,0,x]],18,crease(.17));
+  }
+  m.bind('elbow'+s);
+  m.loft(rolled ? skin : shirt,[[87,3.44,3.74,0,x],[93,3.88,4.23,0,x],
+    [104,5.11,5.3,-.37,x],[109,5.25,5.48,0,x],[115,4.85,5.17,0,x,.71]],12);
+  const top = settler ? 93 : smith ? 103 : 111;
+  const r = settler ? 4.45 : 6;
+  m.loft(guard ? steel : player ? leather : harness,[[86,4.1,4.6,0,x],[89,4.33,4.73,0,x],
+    [top-1.5,r,r+.44,0,x],[top,r+.31,r+.82,0,x,1.42]],12);
+  for (const y of [87,top-3]) {
+    const a = y===87 ? 4.64 : r+.32;
+    m.loft(guard ? gold : welt,[[y,a,a+.37,0,x],[y+1.5,a+.14,a+.58,0,x]],12);
+  }
+  if(!settler){
+    const mid=(top+87)*.5;
+    m.loft(harness,[[mid-1.28,5.54,5.98,0,x],[mid+1.41,5.73,6.13,0,x]],12,
+      (p,a)=>{p[1]+=1.87*sin(a);},false);
+    buckle(m,x,mid,-6.13,3.76,2.63,.31);
+  }
+  if (player || guard || raider) {
+    m.cord(guard ? rim : iron,[[x+s*4.1,89,0,.61],[x+s*4.9,98,0],[x+s*5.8,107,0,.79]],3.65,.88,[0,0,1]);
+    m.oval(iron,x,115,4.5,6.1,6.3,3.6);
+  }
+  m.bind('hand'+s);
+  const glove = settler || merchant ? skin : smith ? leather : boot;
+  const articulated = player || settler || smith || merchant;
+  // The knuckles form a sloping arch. Keep the palm clear of the haft
+  // and wrap each finger from the outside of the palm underneath it.
+  m.loft(glove,[[77.66,1.24,3.2,0,x+s*2.43,.64],[79.57,1.91,4.57,0,x+s*2.35],
+    [82.84,2.61,4.89,0,x+s*1.41],[85.1,3.54,4.53,0,x+s*.64],
+    [87.47,3.42,3.74,0,x,.76]],12);
+  if(guard||player||raider){
+    m.oval(guard ? steel : harness,x+s*3.6,82.11,0,.92,3.61,4.42,9,5);
+    m.cord(guard ? gold : welt,[[x+s*3.67,82.37,-4.21],[x+s*4.57,81.47,0],
+      [x+s*3.67,82.37,4.21]],.35,.33,[0,1,0]);
+  }
+  for(let i=0;i<4;i++){
+    const z=-3.34+i*2.23,y=77.74+.23*i+.09*i*i;
+    const r=[1.13,1.17,1.11,.98][i];
+    const fan=(i-1.7)*.18;
+    const path=
+      [[2.57,81.1,.87],[2.77,y+.84],[2.18,y-.41,.97],
+        [.46,y-.94,.9],[-1.72,y-.58,.86],[-2.84,y+.71,.72],[-2.79,y+1.66,.26]];
+    if(articulated)m.bind('hand'+s,'curl'+s,(_,y,z,j)=>[0,0,.07,.57,.91,1,1][j]);
+    m.cord(glove,path.map(([dx,h,w],j)=>[x+s*dx,h,z+fan*j*.17,w]),r,r,[0,0,1],7);
+    if(articulated)m.bind('hand'+s);
+    if(guard||player)m.oval(guard ? rim : leather,x+s*3.36,y+1.73,z,.64,1.21,r,6,4);
+  }
+  m.cord(glove,[[x-s*1.14,85.61,-1.72,.83],[x-s*2.64,83.76,-2.84,1.17],
+    [x-s*3.53,82,-3.29],[x-s*3.35,80.63,-3.13,.87],
+    [x-s*3.07,79.66,-2.53,.68],[x-s*2.87,79.29,-2.31,.19]],1.49,1.48,[0,0,1],8);
+  if (s === -1 && !o.player && !o.archer) weapon(m,o,x);
+  if (s === 1 && guard && !o.captain) shield(m,x,o);
+}
+
+const patterns = new Map();
+let fabric;
+
+function role(kind) {
+  const o = { ...wardrobe[kind], [kind]:true };
+  o.skin += flesh;
+  o.shoulder = o.smith ? 22.6 : o.settler ? 19.3 : 21.4;
+  return o;
+}
+
+function pattern(kind) {
+  if (patterns.has(kind)) return patterns.get(kind);
+  const o = role(kind);
+  const rig = {
+    hips:[null,0,94,0], chest:['hips',0,108,0], head:['chest',0,154,0]
+  };
+  if (!o.guard) rig.blink=['head',0,167,0];
+  if (o.cape) {
+    rig.mantle = ['chest',0,143,12];
+    rig.hem = ['mantle',0,o.raider ? 115 : 98,23];
+  }
+  for (const s of sides) {
+    const x = s*o.shoulder;
+    rig['thigh'+s] = ['hips',9.6*s,94,0];
+    rig['calf'+s] = ['thigh'+s,9.6*s,51,0];
+    rig['foot'+s] = ['calf'+s,9.6*s,8,0];
+    rig['arm'+s] = ['chest',x,146,0];
+    rig['elbow'+s] = ['arm'+s,x,115,0];
+    rig['hand'+s] = ['elbow'+s,x,88,0];
+    if(o.player||!o.cape)rig['curl'+s]=['hand'+s,x+s*2.43,78.1,0];
+  }
+  if (o.guard && !o.captain) rig.shield = ['hand1',o.shoulder,81,0];
+  const tailor = new Tailor(rig);
+  for (const s of sides) leg(tailor,o,s);
+  torso(tailor,o);
+  if (o.cape) cloak(tailor,o);
+  else collar(tailor,o);
+  face(tailor,o);
+  insignia(tailor,o);
+  for (const s of sides) arm(tailor,o,s);
+  const result = {rig, geometry:tailor.finish(), o};
+  patterns.set(kind,result);
+  return result;
+}
+
+// Rigid fittings live on the animated bones. Geometry and the cloth atlas
+// are shared even when two co-op players equip different tools.
+const fittings = new Map();
+const arms={falchion:{raider:true},claymore:{captain:true},broadsword:{}};
+function fitting(name) {
+  if (!fittings.has(name)) {
+    const m = new Tailor({base:0});
+    m.bind('base');
+    if(name==='buckler'){
+      m.oval(iron,0,0,-6,17,17,4,26,8);
+      m.oval(steel,0,0,-9,16.6,16.6,4,26,8);
+      m.oval(bronze,0,0,-12,7.2,7.2,3,13,7);
+      m.oval(rim,0,0,-14,5.8,5.8,4,13,6);
+      for(let i=0;i<14;i++)m.oval(gold,14.1*cos(i*tau/14),14.1*sin(i*tau/14),-11.4,.93,.93,.71,6,4);
+    }else if(name==='knife'){
+      m.cord(harness,[[0,0,7],[0,0,-7]],1.54);
+      m.box(iron,0,0,-6.7,3,11,2.36);
+      m.cord(steel,[[0,0,-7],[0,0,-17],[0,0,-34,.06]],2.42,.77,[0,1,0]);
+    }else if (name === 'coat') {
+      for(let i=0;i<5;i++){
+        const y=i*5;
+        m.loft(i%2 ? steel : iron,[[y,18+i*.7,14+i*.49],[y+1,18.1+i*.7,14.3+i*.49],
+          [y+6,18+i*.7,14+i*.46]],20,(p,a)=>{p[1]-=2*cos(a);p[2]-=max(0,cos(a))**8;});
+        for(const s of sides) m.oval(gold,10*s,y+2,-12.7-.6*i,.72,.66,.54);
+      }
+    } else if (name === 'bow') {
+      for (const s of sides){
+        const limb=[[0,0],[12,0],[25,-2],[42,3],[55,12],[62,13],[66,11]]
+          .map(([y,z],i)=>[0,y*s,z,1.17-i*.13]);
+        m.cord(oak,limb,1.95,1.86,[1,0,0],10);
+        m.cord(thread,limb.map(([x,y,z,r])=>[x,y,z+1.8*r,r]),.43);
+        for(const y of [6,8,11,61])m.oval(gold,0,y*s,y===61?13:0,y===61?1.3:2.22,.9,y===61?1.35:2.2);
+      }
+      m.cord(boot,[[0,-6,0],[0,6,0]],2.1);
+    } else if (name === 'arrow') {
+      m.cord(oak,[[0,0,0],[0,0,-77]],.56);
+      m.cord(rim,[[0,0,-75],[0,0,-78],[0,0,-82,.01]],2.1,.43);
+      m.cord(thread,[[0,0,-3],[0,0,-11,.32]],1.8,.47,[0,1,0]);
+    } else if (name === 'string') {
+      m.cord(thread,[[0,0,0],[0,0,100]],.18,.18,[1,0,0],4);
+    } else if (name === 'halberd') {
+      // Taller than whoever carries it. The hand is a yard and a bit up.
+      m.cord(0x4f3524,[[0,0,111],[0,0,40],[0,0,-90]],1.62,1.62,[1,0,0],10);
+      m.cord(iron,[[0,0,112],[0,0,103]],1.98);m.cord(iron,[[0,0,113,.3],[0,0,118,.05]],1.6);
+      for(let i=0;i<10;i++)m.cord(harness,[[0,0,9-3*i],[0,0,7.6-3*i]],1.86);
+      m.cord(iron,[[0,0,-78],[0,0,-108]],2.2);for(const s of sides)m.box(steel,s*1.9,0,-74,.5,1.7,26);
+      m.cord(steel,[[0,0,-106],[0,0,-111,1.5],[0,0,-120,1.1],[0,0,-141,.05]],2.1,.8,[0,1,0]);
+      for(const f of sides)m.grid((i,j)=>j>4?rim:steel,9,7,(i,j)=>{
+        const u=i/4-1,t=j/6,half=5.5+8.5*t*t,bow=4.2*(1-u*u)*t;
+        return [f*(1.05-1.02*t),-(1.6+14.5*t+bow),-94+u*half+1.6*t];
+      });
+      m.cord(steel,[[0,1,-93,1.5],[0,7,-94,1.1],[0,13,-90,.7],[0,16,-86,.05]],1.5,.7,[1,0,0]);
+      for(const z of [-85,-103])m.cord(gold,[[0,0,z],[0,0,z-1.6]],2.6);
+    } else if (name === 'scabbard') {
+      m.cord(boot,[[0,0,-9],[0,0,-40],[0,.6,-88,.72]],2.5,1.15,[0,1,0],9);
+      m.cord(gold,[[0,0,-9],[0,0,-14]],2.7,1.35,[0,1,0],9);m.cord(gold,[[0,.5,-80],[0,.6,-90,.5]],2.3,1.3,[0,1,0],9);
+      for(const z of [-18,-34])m.cord(gold,[[0,0,z],[0,0,z-1.6]],2.65,1.3,[0,1,0],9);
+      m.cord(harness,[[0,2.4,-17],[-3,9,-13],[-6,13,-6]],.9,.5);m.cord(harness,[[0,2.4,-33],[-3,12,-22],[-6,14,-8]],.9,.5);
+    } else if (name in arms) {
+      weapon(m,arms[name],0);
+      for(let i=1;i<m.positions.length;i+=3)m.positions[i]-=.81;
+    } else if (name.startsWith('shield')) {
+      shield(m,0,{vanguard:name==='shield of the watch'});
+      for(let i=1;i<m.positions.length;i+=3)m.positions[i]-=.81;
+    } else if (name === 'sword'||name === 'steel') {
+      weapon(m,{steel:name==='steel'},0);
+      for(let i=1;i<m.positions.length;i+=3)m.positions[i]-=.81;
+    } else if (name === 'lantern') {
+      m.cord(iron,[[0,-21,-7],[0,0,-7],[0,0,7],[0,-21,7]],1.22);
+      m.loft(0xffba49,[[-29,6,6],[-18,7,7,0,0,3],[-13,4,4]],8);
+      for (const y of [-30,-15])m.loft(bronze,[[y,8,8],[y+3,7,7]],8);
+      m.loft(iron,[[-12,7.3,7.3],[-9,3,3],[-7,3,3]],8);
+      for(let i=0;i<8;i++){
+        const x=6.7*cos(i*tau/8),z=6.7*sin(i*tau/8);
+        m.cord(bronze,[[x,-28,z],[x,-14,z]],.57);
+      }
+    } else if(name==='drill'){
+      m.cord(harness,[[0,0,9],[0,0,-9]],2.1);
+      m.cord(steel,[[0,0,-8],[1,0,-10],[11,0,-11],[12,0,-12],
+        [12,0,-23],[11,0,-24],[1,0,-25],[0,0,-28]],1.24,1.24,[0,1,0]);
+      m.cord(oak,[[12,0,-12],[12,0,-14,1.2],[12,0,-21,1.2],[12,0,-23]],1.82);
+      m.cord(iron,[[0,0,-27],[0,0,-32]],2.85);
+      for(const z of [-28,-32])m.cord(gold,[[0,0,z],[0,0,z-.87]],3);
+      m.cord(steel,[[0,0,-30],[0,0,-55],[0,0,-59,.01]],1.67);
+      m.grid((i)=>i===0?iron:rim,3,62,(i,j)=>{
+        const a=tau*3.6*j/61,r=1.38+i*1.17;
+        return [r*cos(a),r*sin(a),-33-.34*j-.29*i];
+      });
+    } else {
+      m.cord(name==='hardwood'?hide+0x6c2f1f:oak,[[0,0,16],[0,0,-43]],1.64,1.93);
+      m.cord(harness,[[0,0,13],[0,0,-8]],1.97,2);
+      for(let i=0;i<9;i++)m.cord(welt,[[0,0,12-2.3*i],[0,0,11.64-2.3*i]],2.1);
+      for(const z of [-31,-28,10])m.cord(gold,[[0,0,z],[0,0,z-2]],2.2,2.2);
+      if(name==='pick'){
+        m.cord(iron,[[0,21,-32,.05],[0,12,-37],[0,0,-39],[0,-12,-37],[0,-17,-34,.46]],2.76,2.36);
+        m.loft(rim,[[-19,3,.5,-33],[-16,2,2,-35]],6);
+        m.box(steel,0,0,-39,6.6,7.2,7);
+      }else if(name==='hammer'){
+        m.box(iron,0,3,-37,9,23,9);
+        for(const y of [-8,14])m.box(steel,0,y,-37,10.6,2.5,10.6);
+        for(const y of [-3,9])m.box(bronze,0,y,-37,9.65,.91,9.65);
+      }else if(name==='shovel'){
+        m.grid((i,j)=>j>=7?rim:steel,11,9,(i,j)=>{
+          const u=i/5-1,t=j/8;
+          return [u*9*(1-.51*t**4),2.5*u*u-3*t,-38-23*t+7*t**3*u*u];
+        });
+        m.cord(iron,[[0,0,-32],[0,0,-39],[0,-2,-53,.18]],2.23);
+        m.cord(rim,[[-9,2.5,-38],[0,0,-38],[9,2.5,-38]],1.04);
+      }
+      else {
+        m.loft(iron,[[-6,3.55,5,-37],[6,3.16,5,-37],[13,1.65,9,-36],[16,.6,10,-36]],10);
+        m.loft(rim,[[15,1.33,10,-36],[17,.46,10.7,-36]],10);
+        if(name==='hardwood')for(const s of sides){
+          m.cord(gold,[[0,1.9,-9],[s*1.63,.33,-17],[0,1.9,-26]],.28);
+          for(const z of [-40,-35])m.oval(gold,s*3.23,3,z,.92,.92,.92);
+        }
+      }
+    }
+    const geometry=m.finish();
+    if(name==='bow'){
+      const bent=geometry.attributes.position.clone();
+      for(let i=0;i<bent.count;i++){
+        const y=bent.getY(i),flex=smoothstep(abs(y),.13,.64);
+        bent.setY(i,y-Math.sign(y)*.064*flex);
+        bent.setZ(i,bent.getZ(i)+.138*flex);
+      }
+      geometry.morphAttributes.position=[bent];
+    }
+    fittings.set(name,geometry);
+  }
+  const mesh=new THREE.Mesh(fittings.get(name),fabric);
+  mesh.name=name;mesh.castShadow=mesh.receiveShadow=true;
+  return mesh;
+}
+
+function archeryRig(group,left,right) {
+  const root=new THREE.Group(), bow=fitting('bow'),shaft=fitting('arrow');
+  const strings=[fitting('string'),fitting('string')];
+  root.add(bow,shaft,...strings);
+  left.add(root);root.position.y=-.07;
+  const hand=V(),dir=V(),along=V(0,0,1),q=new THREE.Quaternion(),angles=new THREE.Euler();
+  return (visible,t,angle,reload)=>{
+    root.visible=!!visible;
+    if(!visible)return;
+    bow.morphTargetInfluences[0]=t;
+    left.getWorldQuaternion(q);
+    root.quaternion.copy(q).invert().multiply(group.quaternion)
+      .multiply(q.setFromEuler(angles.set(angle,0,-.98*(1-t))));
+    right.localToWorld(hand.set(0,-.07,0));root.worldToLocal(hand);
+    if(t<1)hand.lerp(dir.set(-.026,.068,.143),1-t);
+    shaft.visible=!reload;
+    shaft.position.copy(hand);
+    shaft.quaternion.setFromUnitVectors(along,dir.set(hand.x+.025,hand.y-.068,hand.z).normalize());
+    for(let i=0;i<2;i++){
+      const string=strings[i];
+      string.position.set(0,(i?1:-1)*(.62-.064*t),.13+.138*t);
+      dir.subVectors(hand,string.position);
+      string.scale.z=dir.length();
+      string.quaternion.setFromUnitVectors(along,dir.normalize());
+    }
+  };
+}
+
+// Arm lengths are the same as the standing bind pose. Solve for the palm
+// contact and an explicit weapon direction, including the wrist-to-grip
+// offset. A pole outside each elbow prevents the joint flipping at extension.
+function reachSolver() {
+  const shoulder=V(),offset=V(),axis=V(),elbowAt=V(),pole=V(),tip=V(),down=V(0,-1,0),ahead=V(0,0,-1);
+  const chestQ=new THREE.Quaternion(),aim=new THREE.Quaternion(),inv=new THREE.Quaternion(),q=new THREE.Quaternion();
+  function frame(arm,hips,chest,target,direction){
+    chestQ.copy(hips.quaternion).multiply(chest.quaternion);
+    shoulder.copy(arm.position).applyQuaternion(chestQ);
+    offset.copy(chest.position).applyQuaternion(hips.quaternion).add(hips.position);
+    shoulder.add(offset);
+    aim.setFromUnitVectors(ahead,direction.normalize());
+    offset.set(0,-.07,0).applyQuaternion(aim);
+    axis.subVectors(target,shoulder).sub(offset);
+    const d=axis.length();
+    axis.normalize();
+    return d;
+  }
+  function solve({s,arm,elbow,hand},hips,chest,target,direction,weight){
+    const d=min(.579,max(.085,frame(arm,hips,chest,target,direction)));
+    const along=(.31**2-.27**2+d*d)/(2*d);
+    pole.set(s*.87,-.91,.58);
+    pole.addScaledVector(axis,-pole.dot(axis)).normalize();
+    elbowAt.copy(axis).multiplyScalar(along).addScaledVector(pole,sqrt(max(0,.31**2-along**2)));
+    tip.copy(axis).multiplyScalar(d).sub(elbowAt).normalize();
+    inv.copy(chestQ).invert();
+    q.setFromUnitVectors(down,elbowAt.normalize());
+    arm.quaternion.slerp(inv.multiply(q),weight);
+    inv.copy(q).invert();
+    q.setFromUnitVectors(down,tip);
+    elbow.quaternion.slerp(inv.multiply(q),weight);
+    hand.quaternion.slerp(q.invert().multiply(aim),weight);
+  }
+  solve.limit=({arm},hips,chest,target,direction)=>{
+    const length=frame(arm,hips,chest,target,direction);
+    if(length>.576)target.addScaledVector(axis,.576-length);
+  };
+  return solve;
+}
+
+// Release the knees, sit back on the hips, roll through the shoulders.
+// The elbows and the knees settle at different times after ground contact.
+function collapse(bones,limbs,t) {
+  const {hips,chest,head,mantle,hem}=bones;
+  const sink=smoothstep(t,0,.49),fall=smoothstep(t,.21,.79);
+  const bounce=sin(PI*smoothstep(t,.73,.96));
+  hips.position.set(.07*sink,.91-.73*sink+.044*bounce,.46*sink);
+  hips.rotation.set(fall*1.51,.18*sink,-.04*fall);
+  chest.rotation.set(-.41*sink+.49*fall-.15*bounce,.24*sink-.36*fall,.16*(sink-fall));
+  head.rotation.set(.21*(1-fall)-.24*bounce,.53*fall,.13*sink);
+  for(const {s,thigh,calf,foot,arm,elbow,hand} of limbs){
+    const knee=smoothstep(t,s<0?.25:.36,s<0?.79:1);
+    const bend=(1.18+.14*s)*sink*(1-.9*knee);
+    thigh.rotation.set(bend+.5*(sink-fall),s*.17*sink,s*(.07+.17*sink));
+    calf.rotation.x=-1.71*bend;
+    foot.rotation.set(-.1+.46*bend,s*.55*sink,0);
+    arm.rotation.set(.32-.22*sink+.04*fall,.13*sink,s*(.27+.47*sink+.23*s*fall));
+    elbow.rotation.set(.76-.65*fall,s*.21*fall,0);
+    hand.rotation.set(-.33,s*1.51*fall,0);
+  }
+  if(mantle){
+    mantle.rotation.set(.02,0,.12*fall);
+    hem.rotation.set(.02,0,.13*fall);
+  }
+}
+
+// Who plays each part, and what they carry in the hand that strikes.
+const casting={player:'rover',guard:'guard',raider:'raider',bandit:'cutthroat',archer:'archer',captain:'brute',vanguard:'captain',
+  outrider:'raider',settler:'sailor',merchant:'merchant',smith:'smith'};
+const armed={guard:'broadsword',vanguard:'broadsword',raider:'falchion',bandit:'falchion',outrider:'falchion',captain:'claymore'};
+
+/** A figure in its own pose. The caller owns the root transform. */
+export function makePerson(kind, as, aboard, carries) {
+  if (!Object.hasOwn(wardrobe,kind)) kind = 'settler';
+  const looks=as??present(casting[kind]), figure=figured(looks)?person(looks):null;
+  const {rig,geometry,o} = figure ? {rig:frame(looks),geometry:figure.levels[0],o:role(kind)} : pattern(kind);
+  // The pose is worked out with the sword on one side and then turned over, so
+  // that everybody who fights for a living is right-handed.
+  const flip=!!figure&&!!armed[kind], pole=carries==='halberd';
+  const swordHand=flip?'hand1':'hand-1', offHand=flip?'hand-1':'hand1';
+  if(figure&&o.guard&&!o.captain&&!pole)rig.shield=[offHand,rig[offHand][1],rig[offHand][2]-7,0];
+  const group = new THREE.Group();
+  group.name = kind;
+  fabric ??= makeMaterial();
+  const mesh = new THREE.SkinnedMesh(geometry, figure ? figure.material : fabric);
+  mesh.name = kind+' body';
+  mesh.castShadow = mesh.receiveShadow = true;
+  // Include the raised blade and the full reach of a lunge in culling.
+  mesh.boundingSphere = new THREE.Sphere(V(0,1.12,0),1.99);
+  group.add(mesh);
+  const bones = {};
+  for (const [name,[parent,x,y,z]] of Object.entries(rig)) {
+    const bone = bones[name] = new THREE.Bone();
+    bone.name = name;
+    bone.position.set(.01*x,.01*y,.01*z);
+    if (parent) {
+      const [,px,py,pz] = rig[parent];
+      bone.position.set((x-px)*.01,(y-py)*.01,(z-pz)*.01);
+    }
+    (bones[parent] ?? mesh).add(bone);
+  }
+  mesh.bind(new THREE.Skeleton(Object.values(bones)));
+  const {hips,chest,head,mantle,hem,shield} = bones;
+
+  const limbs = sides.map(s => ({
+    s, ground:0, ankle:0, tilt:0, thigh:bones['thigh'+s], calf:bones['calf'+s], foot:bones['foot'+s],
+    arm:bones['arm'+s], elbow:bones['elbow'+s], hand:bones['hand'+s]
+  }));
+  const phase = Object.keys(wardrobe).indexOf(kind)*1.617;
+
+  const reachHand=reachSolver(), palm=V(), direction=V(), key=V();
+  const toolRotation=new THREE.Quaternion(), forwardAxis=V(0,0,-1);
+  const right=bones['hand-1'], left=bones.hand1;
+  const bow=o.archer||o.player ? archeryRig(group,left,right) : null;
+  const plate=o.player ? fitting('coat') : null;
+  const buckler=o.player ? fitting('buckler') : null;
+  const knife=o.archer||o.bandit ? fitting('knife') : null;
+  if(buckler){left.add(buckler);buckler.position.y=-.07;}
+  if(knife){(o.bandit?bones[offHand]:right).add(knife);knife.position.y=-.07;}
+  let lastServer=-1,timeAtSnapshot=0;
+  if(plate)chest.add(plate);
+  let weapon=null;
+  if(figure&&armed[kind]){const m=weapon=fitting(pole?'halberd':armed[kind]);bones[swordHand].add(m);m.position.y=-.07;}
+  if(figure&&shield)shield.add(fitting(o.vanguard?'shield of the watch':'shield'));
+  // On an ordinary day the sword is in its scabbard and the shield is on the back.
+  let stowed=null, alert=0;
+  if(figure&&o.guard&&!o.captain&&!pole&&weapon){
+    const sword=fitting(armed[kind]), sheath=fitting('scabbard'), hung=fitting(o.vanguard?'shield of the watch':'shield'), belt=new THREE.Group();
+    belt.position.set(-.205,.015,-.075);
+    belt.quaternion.setFromUnitVectors(V(0,0,-1),V(-.1,-.72,.68).normalize());
+    belt.add(sword,sheath);hips.add(belt);
+    hung.position.set(-.02,.2,.115);hung.rotation.set(.1,PI,.16);chest.add(hung);
+    stowed={sword,hung};
+  }
+  // Swap the two sides of a finished pose.
+  const twins=['thigh','calf','foot','arm','elbow','hand'].map(n=>[bones[n+1],bones[n+'-1']]), middle=[hips,chest,head,shield].filter(Boolean), keep=new THREE.Quaternion();
+  function turnOver(){
+    for(const [a,b] of twins){
+      const p=a.quaternion,q=b.quaternion;keep.copy(p);
+      p.set(q.x,-q.y,-q.z,q.w);q.set(keep.x,-keep.y,-keep.z,keep.w);
+    }
+    for(const b of middle){const q=b.quaternion;q.set(q.x,-q.y,-q.z,q.w);}
+    hips.position.x*=-1;
+  }
+  // Close a hand by k, from a loose open palm to a grip. Sewn hands are
+  // drawn around a haft and unroll; photographed ones are open and close.
+  function grasp(s,k){
+    const curl=bones['curl'+s],tip=bones['tip'+s];
+    if(!curl)return;
+    curl.rotation.z=figure?-s*(.12+1.23*k):s*1.21*(1-k);
+    if(tip)tip.rotation.z=-s*(.1+1.35*k);
+  }
+  const grip={'-1':1,'1':1};
+  // A blow lands: the trunk goes with it, the head follows late, and both come
+  // back like something on a spring. Directions are the world's; the figure
+  // turns them to its own.
+  const jolt={x:0,z:0,vx:0,vz:0,hx:0,hz:0,ache:0,until:-9};
+  function struck(x,z,power=1,stop=0){
+    if(stop){jolt.until=lastTime+stop;jolt.still=hips.position.clone();}
+    const a=group.rotation.y,c=cos(a),n=sin(a);
+    jolt.vx+=(x*c-z*n)*power*(flip?-10:10);jolt.vz+=(x*n+z*c)*power*10;
+    jolt.ache=max(jolt.ache,min(1,.55+power*.4));
+  }
+  function recover(dt){
+    for(let t=min(dt,.1);t>0;t-=.008){
+      const h=min(.008,t);
+      jolt.vx-=(jolt.x*230+jolt.vx*17)*h;jolt.vz-=(jolt.z*230+jolt.vz*17)*h;
+      jolt.x+=jolt.vx*h;jolt.z+=jolt.vz*h;
+    }
+    jolt.x=THREE.MathUtils.clamp(jolt.x,-.62,.62);jolt.z=THREE.MathUtils.clamp(jolt.z,-.62,.62);
+    jolt.hx=THREE.MathUtils.damp(jolt.hx,jolt.x,15,dt);jolt.hz=THREE.MathUtils.damp(jolt.hz,jolt.z,15,dt);
+    jolt.ache=max(0,jolt.ache-dt*1.35);
+  }
+  let held,lastTime=0,blendWalk=0,blendGuard=0,cycle=phase,draw=0,lastAngle,initialized=false;
+  // The network root is 59 cm below the surface. Rotate about the neck
+  // so the head stays out of the water as the legs lift into the glide.
+  function swimPose(depth,pace){
+    const sweep=sin(cycle),extend=cos(cycle),under=smoothstep(depth,.12,.63);
+    const lean=lerp(.36,1.21+.3*under,pace);
+    const neck=.638+.045*sweep;
+    hips.position.set(.018*sweep,neck-.6*cos(lean),.23*sin(lean));
+    hips.rotation.set(-lean,.035*sweep,0);
+    chest.position.y=.14;
+    chest.rotation.set(.033*extend,.08*sweep,.086*pace*sweep);
+    head.rotation.set(lean*(.81-.38*under)-.04*extend,-.091*sweep,0);
+    if(mantle){
+      mantle.rotation.set(-.08+.07*extend,0,.06*sweep);
+      hem.rotation.set(.085*sin(cycle-1),.14*sweep,0);
+    }
+    for(const limb of limbs){
+      const {s,thigh,calf,foot,hand}=limb;
+      const kick=s*sin(cycle*2-.84),bend=.35+.26*s*cos(2*cycle);
+      thigh.rotation.set(.21*kick+.39*bend,0,s*(.18-.12*pace));
+      calf.rotation.x=-bend;
+      foot.rotation.set(-.68+.14*kick,-s*.17,0);
+      const arc=lerp(.51+.13*sweep,.414+.26*sweep-.1*extend,pace);
+      palm.set(s*arc,neck-.2+.154*extend,
+        -.29-.37*sin(lean)-(.1+.22*pace)*extend);
+      direction.set(0,1,-.23+.22*extend);
+      reachHand(limb,hips,chest,palm,direction,1);
+      hand.rotateX(-.21+.17*extend);
+      hand.rotateY(s*(1.43-.56*sweep));
+    }
+  }
+  // Faces: a blink every few seconds, sometimes two, and a jaw that follows a voice.
+  let said=0,wide=0,saidAt=-9;
+  const speak=v=>{said=v;saidAt=lastTime;};
+  function face(time,dt,shut=0){
+    const t=(time+phase*3.1+((Number(actorId)||0)*1.317))%4.61,twice=(time/4.61|0)%3===0;
+    const wink=u=>smoothstep(u,0,.05)*(1-smoothstep(u,.07,.17));
+    wide=THREE.MathUtils.damp(wide,time-saidAt<.2?said:0,said>wide?34:20,dt);
+    bones.lids.scale.set(1+max(shut,wink(t-3.8),twice?wink(t-4.05):0),1+wide,1);
+    bones.jaw.rotation.x=-.115*wide;
+  }
+  let actorId=0;
+  function update(...a){
+    if(pose(...a)!==true&&flip)turnOver();
+  }
+  function pose(time=0, walk=0, attack=0, guard=false, actor={}, now=time, terrain) {
+    const dt=min(.12,max(0,time-lastTime));
+    lastTime=time;
+    // Steel bites, and for an instant neither of them can move.
+    if(time<jolt.until&&actor.fall==null){
+      const shake=.016*sin(time*190)*min(1,(jolt.until-time)*18);
+      hips.position.copy(jolt.still);hips.position.x+=shake;hips.position.z+=shake*.6;
+      return true;
+    }
+    if(actor.id&&!initialized){cycle+=actor.id*2.04;initialized=true;}
+    if(now!==lastServer){lastServer=now;timeAtSnapshot=time;}
+    now+=min(.1,time-timeAtSnapshot);
+    const hostile=o.raider||o.captain||o.vanguard;
+    const bashAge=now-actor.bashAt;
+    const bash=bashAge>=0&&bashAge<.48?sin(PI*smoothstep(bashAge,0,.48)):0;
+    const dodge=sin(PI*smoothstep(now-(actor.dodgeAt??-10),0,.47));
+    const swimmer=o.player&&(actor.travel?.swim?actor.travel:actor.swim?actor:null);
+    const tool=swimmer?'hands':actor.tool==='sword'&&actor.gear?.steel?'steel':
+      actor.tool==='axe'&&actor.gear?.axe?'hardwood':actor.tool||'sword';
+    if(figure){
+      hips.visible=figure.ready;
+      mesh.geometry=nearness(looks,mesh);
+    }
+    if(!o.cape){grasp(1,0);grasp(-1,figure?0:1);}
+    else if(!o.player&&figure)for(const s of sides)grasp(s,1);
+    const unarmed=o.player&&tool==='hands';
+    if(unarmed){attack=0;guard=false;}
+    const close=o.archer&&actor.move==='cut'&&(actor.wind||now-actor.swung<.76);
+    const hasBow=o.archer&&!close||o.player&&tool==='bow';
+    const sword=o.player&&['steel','sword'].includes(tool);
+    const twoHands=o.player&&(tool==='drill'||tool==='shovel');
+    if(knife)knife.visible=!!(o.bandit||close);
+    if(buckler)buckler.visible=!!sword&&actor.skills?.fighting>=2;
+    if(!hasBow&&bow)bow(false);
+    if(o.player){
+      for(const s of sides){
+        const open=unarmed||(s>0&&!buckler.visible&&!hasBow&&!twoHands);
+        grip[s]=open?THREE.MathUtils.damp(grip[s],0,27,dt):1;
+        grasp(s,grip[s]);
+      }
+      plate.visible=!!actor.gear?.coat;
+      if(unarmed&&held){right.remove(held);held=null;}
+      if(held?.name!==tool&&!hasBow&&!unarmed){
+        if(held)right.remove(held);
+        held=fitting(tool);right.add(held);held.position.y=-.07;
+      }
+      if(held)held.visible=!hasBow;
+    }
+    const released=o.player&&attack>0;
+    const drawBow=hasBow&&(o.archer?actor.move==='arrow'&&actor.wind:actor.aim&&!released);
+    const arch=o.archer&&actor.move==='arrow';
+    const until=actor.wind-now,duration=actor.duration||.8;
+    const since=now-(actor.swung??-5);
+    const pain=max(1-smoothstep(now-(actor.flash??-5),-.17,.13),.6*jolt.ache);
+    recover(dt);
+    const stagger=smoothstep((actor.stun||0)-now,0,.36);
+    if(hostile){
+      if(actor.wind)attack=.31*smoothstep(1-until/duration,0,.51)+.22*smoothstep(.19-until,0,.19);
+      else attack=since>=0&&since<.52?.53+.47*smoothstep(since,0,.52):0;
+      if(arch||stagger)attack=0;
+    }else if(o.player&&attack)attack=1-attack;
+    draw=THREE.MathUtils.damp(draw,drawBow?1:0,drawBow?5:13,dt);
+    if(hasBow||bash)attack=0;
+    // Nobody stands about with a point at somebody's throat for no reason.
+    const roused=o.captain||hostile&&!('target' in actor)?1:actor.target||actor.wind||since<2.4||stagger||guard||attack||bash||pain>.2?1:0;
+    alert=dt>.11&&!alert?roused:THREE.MathUtils.damp(alert,roused,roused?7.5:2.1,dt);
+    if(abs(alert-roused)<.006)alert=roused;
+    if(stowed){
+      const out=alert>.46&&actor.fall==null||actor.fall!=null&&alert>.2;
+      weapon.visible=out;stowed.sword.visible=!out;
+      if(shield){shield.visible=out;stowed.hung.visible=!out;}
+    }
+    blendWalk=THREE.MathUtils.damp(blendWalk,actor.wind||stagger?0:walk,swimmer?4:12,dt);
+    blendGuard=THREE.MathUtils.damp(blendGuard,guard?1:0,16,dt);
+    walk=blendWalk;
+    const target=group.rotation.y;
+    if(lastAngle!=null&&hostile){
+      const delta=target-lastAngle;
+      group.rotation.y=lastAngle+Math.atan2(sin(delta),cos(delta))*(1-Math.exp(-dt*(4.5+11.5*alert)));
+    }
+    if(dt)lastAngle=group.rotation.y;
+    if(bones.blink){
+      const t=(time+phase+((Number(actor.id)||0)*1.317)%4.61)%4.61;
+      const shut=smoothstep(t,3.82,3.89)*(1-smoothstep(t,3.9,4.01));
+      bones.blink.scale.y=actor.fall!=null?.011:1-.989*max(shut,.63*pain);
+    }
+    actorId=actor.id;
+    if(bones.lids){
+      if(jolt.ache>.05&&said<.5){said=.75*jolt.ache;saidAt=time;}
+      face(time,dt,actor.fall!=null?1:.62*max(pain,jolt.ache));
+    }
+    if(actor.fall!=null){
+      collapse(bones,limbs,actor.fall);
+      if(hasBow)bow(true,0,0,true);
+      return;
+    }
+    if(swimmer){
+      cycle+=dt*tau*(.45+.47*walk);
+      swimPose(swimmer.depth||0,walk);
+      return;
+    }
+    cycle+=dt*(4.65+5.1*walk);
+    const step=cycle,stride=cos(step),swing=sin(step);
+
+    const breath = sin(time*2.28+phase), look = sin(time*1.12+phase);
+    const wind = smoothstep(attack,0,.29) * (1-smoothstep(attack,.30,.59));
+    const cut = smoothstep(attack,.30,.59) * (1-smoothstep(attack,.68,1));
+    const reach = sin(PI*smoothstep(attack,.3,.59));
+    const busy = wind+cut, block = blendGuard*(1-busy);
+    const poised=hostile?(1-busy-block)*(1-stagger)*alert:0;
+    const crush=actor.move==='crush'||sword&&actor.chain===3, stab=actor.move==='thrust';
+    const stabLeft=o.bandit&&actor.move==='knife';
+    const reverse=sword&&actor.chain===2||stabLeft;
+    const shotPitch=actor.aimX!=null?Math.atan2(actor.aimY-actor.y-1.5,
+      Math.hypot(actor.aimX-actor.x,actor.aimZ-actor.z))+.096:.08;
+    const aim=draw*(o.archer?shotPitch:actor.pitch||0);
+    const turn = (reverse?-1:twoHands?.17:crush?.36:1)*(.48*wind-.57*cut)-.23*block+.26*poised+.47*draw+.34*pain;
+    const lean = -.022-.097*walk-.12*block+.072*wind-.27*cut-.071*poised+.18*pain+.31*stagger-.31*dodge-.18*bash;
+    const spread = (.16*block+.16*wind+.245*cut+.172*poised+.12*draw)*(1-.65*walk);
+    const travel = walk*.306*stride*(1-.18*swing*swing);
+    // Track the soles on a slope instead of tilting the whole skeleton.
+    // Reject discontinuities across ledges, decks and tunnel ceilings.
+    const at=group.position, heading=group.rotation.y, side=flip?-1:1, width=.12+.075*poised+.086*busy+.04*block;
+    const lateral=side*sin(actor.stride||0)*travel;
+    const strideZ=travel*cos(actor.stride||0)+spread;
+    let low=0;
+    for(const leg of limbs){
+      const x=at.x+leg.s*(side*(width-lateral)*cos(heading)-strideZ*sin(heading));
+      const z=at.z-leg.s*(side*(width-lateral)*sin(heading)+strideZ*cos(heading));
+      const h=terrain&&!actor.boat?terrain.height(x,z):at.y;
+      const valid=terrain&&abs(h-at.y)<.46&&!actor.boat;
+      const toe=valid?terrain.height(x-.19*sin(heading),z-.19*cos(heading)):h;
+      const edge=valid?terrain.height(x+.16*cos(heading),z-.16*sin(heading)):h;
+      leg.ground=THREE.MathUtils.damp(leg.ground,valid?THREE.MathUtils.clamp(h-at.y,-.21,.245):0,22,dt);
+      leg.ankle=THREE.MathUtils.damp(leg.ankle,THREE.MathUtils.clamp((toe-h)*4,-.39,.47),18,dt);
+      leg.tilt=THREE.MathUtils.damp(leg.tilt,THREE.MathUtils.clamp((edge-h)*4,-.28,.28),18,dt);
+      low=min(low,leg.ground);
+    }
+    const drop = .853 - .059*walk*walk*stride*stride - .068*block - .08*busy-.069*poised-.073*stagger-.14*dodge+low*.82;
+    hips.position.set(.016*walk*swing-.019*wind+.018*cut,drop+.08,-.13*reach-.06*cut+.062*wind+.07*pain-.14*bash);
+    hips.rotation.set(0,.065*walk*stride,0);
+    chest.position.y = .14+.0036*breath;
+    chest.rotation.set(lean+.009*breath,turn-.17*walk*stride+.019*look,.033*walk*swing-.06*wind+.18*stagger+.13*pain,'YXZ');
+    head.rotation.set(-lean*.76+.026*sin(time*1.64+phase)+.22*pain-.35*stagger+aim,-.84*turn+.085*walk*stride+
+      (.115*look+.058*sin(time*.47))*(1-busy-block),-.022*look-.027*walk*swing,'YXZ');
+
+    if(jolt.x||jolt.z){
+      hips.position.x+=.12*jolt.x;hips.position.z+=.15*jolt.z;
+      hips.position.y-=.05*min(1,Math.hypot(jolt.x,jolt.z));
+      chest.rotation.x+=.95*jolt.z;chest.rotation.z-=.95*jolt.x;chest.rotation.y-=.8*jolt.x;
+      head.rotation.x+=.9*(jolt.hz-jolt.z)+.35*jolt.hz;head.rotation.z-=.9*(jolt.hx-jolt.x)+.35*jolt.hx;head.rotation.y-=.5*jolt.hx;
+    }
+    for (const {s,thigh,calf,foot,arm,elbow,hand,ground,ankle,tilt} of limbs) {
+      // Solve a two-link leg from the sole contact. Only the swinging foot
+      // lifts. Heel and toe rolls compensate around the ankle pivot.
+      const lift = walk*max(0,-s*swing);
+      const pitch = lift*(.25*s*stride-.18)+ankle*(1-lift);
+      const up = lift*.105 + max(0,-sin(pitch)*.2,sin(pitch)*.08);
+      const forward = s*strideZ;
+      const splay=s*(width-.096-lateral);
+      const down = max(.16,drop-up-ground);
+      const roll=Math.atan2(splay,down);
+      thigh.rotation.z=roll;
+      const bend = Math.acos(min(1,sqrt(forward*forward+down*down)/.86));
+      const angle = Math.atan2(forward,down);
+      thigh.rotation.x = angle+bend;
+      calf.rotation.x = -2*bend;
+      foot.rotation.set(pitch-angle+bend,-s*.093,tilt*(1-lift)-roll);
+
+      const sway = -s*walk*stride;
+      const armed = s<0 && !!o.cape && !unarmed && !(stowed&&alert<.46);
+      const ready = s>0 && o.guard && !(stowed&&alert<.46) && !pole;
+      let raise = -.105 + .018*breath + sway*(armed ? .19 : .35);
+      let yaw = s*.035, out = .141 + .036*walk;
+      let flex = ready ? .72 : armed ? .54 : .36+.13*walk;
+      let wrist = armed ? -.95 : s<0 && !unarmed && !stowed ? -.63 : -.17;
+      if (s<0) {
+        raise = raise*(1-busy-block) + 1.65*wind+.71*cut+.59*reach+.32*block;
+        yaw += .09*wind+.02*cut+.08*reach+(shield ? .16 : -.36)*block;
+        out += .34*wind+.03*cut+.085*block;
+        flex = flex*(1-busy-block)+1.02*wind+.32*cut+.95*block;
+        wrist = wrist*(1-busy-block)-.52*wind-1.45*cut-.63*reach-(shield ? .09 : .35)*block;
+      } else {
+        raise = raise*(1-busy-block)+.44*wind-.52*cut+.71*block;
+        yaw += .2*wind-.28*cut+.23*block;
+        out += .14*wind+.27*cut+.042*block;
+        flex = flex*(1-busy-block)+.88*wind+.47*cut+(shield ? .73 : 1.25)*block;
+      }
+      if(hostile){
+        if(s<0){
+          raise+=.34*poised+(crush?.59:stab?-.83:.18)*wind+.52*reach+.2*cut;
+          flex+=.38*poised-.36*reach;
+          yaw+=.18*poised+.29*wind-.49*cut-.24*reach;
+          out+=.2*poised+.33*wind-.12*cut;
+          wrist+=.47*poised+.04*wind+.33*reach+(stab?.41:.06)*cut;
+        }else{
+          raise+=(shield?.62:.44)*poised;
+          yaw+=.15*poised;
+          flex+=.53*poised+.37*wind;
+          out+=.15*poised;
+        }
+        raise+=s*.34*pain-.37*stagger;
+        out+=.47*stagger+.23*pain;
+      }
+      if(hasBow){
+        const l=s>0;
+        raise=lerp(l?.41:.12,l?1.46+aim:1.43+aim,draw)+sway*.12*(1-draw);
+        yaw=lerp(.09,l?-.42:1.22,draw);
+        out=lerp(.23,l?.17:.11,draw);
+        flex=lerp(.52,l?.19:2.31,draw);
+        wrist=-.18-.32*draw;
+      }
+      arm.rotation.set(raise,yaw,s*out,'YZX');
+      elbow.rotation.set(flex,s*.08,0,'YXZ');
+      hand.rotation.set(wrist,s*(armed ? .115 : .025),s*.065,'YXZ');
+    }
+    if(hasBow){
+      for(const limb of limbs){
+        const l=limb.s>0;
+        palm.set(-.126,l?1.49+.71*sin(aim):1.559,-(l?.694:.081)*cos(aim));
+        direction.set(0,.06,-1);
+        reachHand(limb,hips,chest,palm,direction,draw);
+      }
+      bow(true,draw,aim,since<.52||released);
+    }else if(hostile||sword){
+      // Author the attack in character space. The final few frames carry
+      // the edge across eye level and down past the opposite knee.
+      const a=smoothstep(attack,0,.29), pass=smoothstep(attack,.32,.545), finish=smoothstep(attack,.54,.68);
+      const rest=smoothstep(attack,.68,1);
+      palm.set(-.36,1.11+.033*breath+.05*walk*stride,-.46);
+      direction.set(-.33,.68,-.74);
+      palm.lerp(key.set(-.26,1.37,-.5),block);
+      direction.lerp(key.set(.89,.42,-.22),block);
+      if(attack){
+        const x=palm.x,y=palm.y,z=palm.z;
+        palm.lerp(key.set(crush?-.085:reverse?.11:stab?-.46:-.5,crush?1.835:stab?1.18:1.64,
+          crush?-.235:reverse?-.41:-.22),a)
+          .lerp(key.set(-.09,stab?1.25:1.39,-.79),pass)
+          .lerp(key.set(stab?-.13:crush?-.01:reverse?-.53:.14,stab?1.18:crush?.82:.93,
+            stab?-.74:crush?-.54:-.42),finish)
+          .lerp(key.set(x,y,z),rest);
+        direction.lerp(key.set(crush?-.15:reverse?.88:stab?.17:-.63,crush?.8:stab?.09:1,crush?.63:stab?-1:-.12),a)
+          .lerp(key.set(.064,-.04,-1),pass)
+          .lerp(key.set(stab?.1:crush?.015:reverse?-.79:.79,stab?-.11:-.55,-.62),finish)
+          .lerp(key.set(-.33,.68,-.74),rest);
+        if(stabLeft){
+          palm.set(-.37,1.1+.22*wind,-.46+.38*cut);
+          direction.set(-.54,.48,-.68);
+        }
+      }
+      palm.lerp(key.set(-.54,.88,.13),stagger*.94);
+      direction.lerp(key.set(-.51,-.8,-.4),stagger);
+      palm.x-=pain*.13-.5*jolt.x;palm.z+=pain*.12+.5*jolt.z;palm.y-=.16*jolt.ache;
+      const braced=hostile?alert:1;
+      reachHand(limbs[0],hips,chest,palm,direction,braced);
+      if(o.captain&&crush&&attack){
+        // Slide the second gauntlet up to the long grip just below the
+        // sword hand. Release it as the point comes back to guard.
+        palm.addScaledVector(direction,-.117);
+        reachHand(limbs[1],hips,chest,palm,direction,a*(1-rest));
+      }
+      if(hostile&&!shield&&!o.captain){
+        // Free hand protects the chest at rest. A cutthroat carries a
+        // short blade here, driving it forward while the main arm recoils.
+        palm.set(.229,1.2+.031*breath,.19*walk*stride-.43);
+        direction.set(-.47,.21,-.8);
+        palm.lerp(key.set(.13,1.29,-.39),wind);
+        if(stabLeft){
+          palm.lerp(key.set(.43,1.07,-.23),wind)
+            .lerp(key.set(.05,1.16,-.77),pass*(1-rest));
+          direction.lerp(key.set(-.08,.04,-1),a*(1-rest));
+        }else{
+          palm.lerp(key.set(.48,.88,.09),cut);
+          direction.lerp(key.set(.32,-.31,-.94),cut);
+        }
+        palm.lerp(key.set(.37,.86,.12),stagger);
+        direction.lerp(key.set(.65,-.57,-.24),stagger);
+        reachHand(limbs[1],hips,chest,palm,direction,braced);
+      }
+      if(buckler?.visible){
+        palm.set(.39-.23*block,1.04+.23*block+.11*bash,-.33-.17*block-.31*bash);
+        direction.set(.36-.42*block,0,-1);
+        reachHand(limbs[1],hips,chest,palm,direction,1);
+      }
+      if(shield){
+        const recoil=1-smoothstep(now-(actor.braced??-5),-.18,.08);
+        palm.set(.36-.31*block,1.08+.18*block,-.32-.24*block+.12*recoil);
+        direction.set(.47-.42*block,0,-1);
+        reachHand(limbs[1],hips,chest,palm,direction,braced);
+        shield.rotation.set(.04,-.52*(1-block),.09);
+      }
+    }else if(o.player&&held){
+      // Companion tools have the same working end and grips as the view
+      // models. Solve the other hand on the moving spinner in tool space.
+      const pitch=THREE.MathUtils.clamp(actor.pitch||0,-1.26,.77);
+      const crank=tool==='drill',spade=tool==='shovel';
+      if(tool==='lantern'){
+        palm.set(-.39,1.19+.24*busy,-.39-.13*busy);
+        direction.set(.05,.05*sin(step)*walk,-1);
+      }else if(crank||spade){
+        const stroke=crank?smoothstep(attack,0,.31)*(1-smoothstep(attack,.72,1)):cut;
+        const angle=lerp(crank?-.16:.36,pitch,stroke);
+        palm.set(-.061-.07*wind,1.24+.13*wind+.23*sin(pitch)*stroke,-.29-.12*stroke);
+        direction.set(.08,sin(angle),-cos(angle));
+        held.rotation.z=crank?tau*smoothstep(attack,.085,.864):0;
+      }else{
+        held.rotation.z=PI;
+        palm.set(-.33+.09*cut,1.03+.52*wind+.26*reach+.21*sin(pitch)*cut,-.28-.42*cut+.15*wind);
+        direction.set(-.14,.46, -.65);
+        direction.lerp(key.set(-.3,1,.39),wind);
+        direction.lerp(key.set(.22,sin(pitch-.24),-cos(pitch-.24)),cut);
+      }
+      palm.y+=.021*breath+.066*walk*stride;
+      if(crank||spade){
+        toolRotation.setFromUnitVectors(forwardAxis,direction.normalize()).multiply(held.quaternion);
+        key.set(crank?.12:0,0,crank?-.175:-.24+.11*cut).applyQuaternion(toolRotation);
+        // The haft is rigid. Project its two grips into both reach spheres
+        // before rotating either arm so the far hand never drops the tool.
+        for(let i=0;i<3;i++){
+          reachHand.limit(limbs[0],hips,chest,palm,direction);
+          reachHand.limit(limbs[1],hips,chest,palm.add(key),direction);
+          palm.sub(key);
+        }
+        reachHand(limbs[0],hips,chest,palm,direction,1);
+        palm.add(key);
+        reachHand(limbs[1],hips,chest,palm,direction,1);
+      }else reachHand(limbs[0],hips,chest,palm,direction,1);
+    }
+    if(stowed&&alert<1){
+      // One hand lies on the hilt. When there is trouble the other crosses to it.
+      const off=1-smoothstep(alert,.1,.5), draw=sin(PI*alert);
+      palm.set(.2,1.035+drop-.853+.006*breath,-.2-.02*walk*stride);direction.set(-.22,-.42,-.88);
+      reachHand(limbs[1],hips,chest,palm,direction,off*.94);
+      if(draw>.01){palm.set(.13,1.06+drop-.853,-.25);direction.set(.5,-.35,-.8);reachHand(limbs[0],hips,chest,palm,direction,draw*draw);}
+    }
+    if(pole){
+      // Butt on the stones while standing, on the shoulder while walking, and
+      // level at whoever is waving a sword about.
+      const march=smoothstep(walk,.12,.5)*(1-block), sway=.012*walk*swing;
+      palm.set(lerp(-.345,-.185,march),lerp(1.2,1.1,march)+.02*walk*stride*stride,lerp(-.225,-.29,march));
+      direction.set(lerp(.0,-.045,march)+sway,1-.12*march,lerp(-.05,.55,march));
+      palm.lerp(key.set(-.29,1.0,-.1),block);direction.lerp(key.set(.16,.16,-1),block);
+      weapon.position.z=-.62*march-.1*block;
+      weapon.position.y=-.07;
+      reachHand(limbs[0],hips,chest,palm,direction,1);
+      if(block>.01){direction.normalize();palm.addScaledVector(direction,.44);reachHand(limbs[1],hips,chest,palm,direction,block);}
+    }
+    if (mantle) {
+      mantle.rotation.set(-.08-.21*walk-.11*cut+.035*sin(time*2.7+phase),
+        .13*walk*sin(step-.8)-turn*.38,.055*walk*stride+.021*look);
+      hem.rotation.set(.018+.08*walk*sin(step-1.4)+.044*sin(time*2.7+phase-1.1),
+        .1*walk*cos(step-1.2)-.24*turn,.073*sin(time*2+phase)-.07*walk*stride);
+    }
+  }
+  update();
+  group.updateMatrixWorld(true);
+  // Whoever stands on a deck is carried along with the ship. The ground under
+  // a walker stays where it is, and so does the foot that is on it.
+  if(!aboard)carry(group,.5,2.05,.52,.12);
+  // Put one hand on something, in the figure's own frame, after update().
+  const hold=(s,at,way,w=1)=>reachHand(limbs[s<0?0:1],hips,chest,at,way,w);
+  // Both ends of the edge that is doing the work, for the light it leaves.
+  const edge=(a,b)=>{
+    const m=armament();
+    if(!m?.parent)return false;
+    m.geometry.boundingBox??(m.geometry.computeBoundingBox());
+    const end=m.geometry.boundingBox.min.z;
+    m.updateWorldMatrix(true,false);
+    m.localToWorld(a.set(0,0,end*.34));m.localToWorld(b.set(0,0,end*.98));
+    return true;
+  };
+  const armament=()=>o.player?held:weapon;
+  return {group,update,grasp,hold,figure,struck,edge,bones,beat:v=>{cycle=v;},get weapon(){return armament()},speak:bones.lids?speak:null};
+}

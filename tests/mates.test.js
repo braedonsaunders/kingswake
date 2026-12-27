@@ -1,0 +1,83 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {World} from '../server/world.js'
+import {helmsman,aboard} from '../server/mates.js'
+const crew=()=>{
+ const said=[],world=new World(null,m=>said.push(m)),a=world.add('a'.repeat(64),'Rowan'),b=world.add('b'.repeat(64),'Iris'),port=id=>world.atlas.ports.find(p=>p.id===id)
+ const land=(p,id)=>{Object.assign(p.ship,{port:id,active:false,x:port(id).x,z:port(id).z});p.travel=null;world.action(p,{type:'expedition',op:'land',port:id})}
+ const nav=(p,op,more={})=>world.action(p,{type:'navy',op,rev:p.ship.rev,...more})
+ const out=(p,id)=>{world.action(p,{type:'expedition',op:'yard'});nav(p,'depart',{port:id});p.ship.grace=1e9;p.ship.ambush=1e9}
+ const ticks=n=>{for(let i=0;i<n;i++)world.tick()}
+ const join=(p,o)=>{said.length=0;world.action(p,{type:'mate',op:'join',id:o.id});return said.find(m=>m.type==='rejoin'&&m.only===p.id)}
+ return {world,a,b,said,port,land,nav,out,ticks,join}
+}
+test('a friend signs on in port, and is taken along when she casts off',()=>{
+ const {a,b,land,join,out,said,ticks,port}=crew();land(a,'west');land(b,'west')
+ const own=b.ship
+ assert.equal(join(b,a),undefined);assert.equal(b.ship,a.ship);assert.equal(b.own,own);assert.ok(b.travel)
+ said.length=0;out(a,'west')
+ assert.equal(said.find(m=>m.type==='rejoin'&&m.only===b.id).where,'sea')
+ assert.ok(aboard(b)&&b.ship.active&&!own.active);assert.equal(own.port,'west')
+ ticks(30);assert.ok(a.ship.speed>0);assert.ok(Math.hypot(a.ship.x-port('west').x,a.ship.z-port('west').z)>3)
+})
+test('one steers, the other shoots, and the wheel is asked for and handed over',()=>{
+ const {world,a,b,land,join,out,nav,ticks}=crew();land(a,'west');out(a,'west');land(b,'elm')
+ assert.equal(join(b,a).where,'sea');ticks(20)
+ const s=a.ship;nav(b,'canvas',{sail:0});assert.equal(s.sail,2);nav(b,'helm',{helm:1,oars:0});ticks(3);assert.ok(Math.abs(s.rudder)<.02)
+ nav(b,'fire',{bank:'left'});assert.ok(s.ready.left>world.w.time)
+ assert.equal(helmsman(world,s),a.id);nav(b,'wheel');assert.equal(helmsman(world,s),a.id);assert.equal(s.asked,b.id)
+ nav(a,'wheel');assert.equal(helmsman(world,s),b.id);assert.equal(s.asked,0)
+ nav(a,'canvas',{sail:0});assert.equal(s.sail,2);nav(b,'canvas',{sail:3});assert.equal(s.sail,3)
+ for(let i=0;i<12;i++){nav(b,'helm',{helm:1,oars:0});ticks(1)}assert.ok(s.rudder>.1)
+ // An empty deck does not have to be asked.
+ a.travel={x:s.x,y:1,z:s.z,yaw:0,pitch:0,steps:0};b.ship.wheel=0;nav(b,'wheel');assert.equal(helmsman(world,s),b.id)
+})
+test('stopping to read leaves the wheel to whoever is still on deck',()=>{
+ const {world,a,b,land,join,out,nav,ticks}=crew();land(a,'west');out(a,'west');land(b,'elm');join(b,a)
+ nav(a,'pause',{value:true});assert.equal(helmsman(world,a.ship),b.id);ticks(5);assert.ok(!a.ship.anchor)
+ nav(b,'pause',{value:true});ticks(2);assert.ok(a.ship.anchor)
+ nav(a,'pause',{value:false});nav(a,'wheel');assert.equal(helmsman(world,a.ship),a.id)
+})
+test('she is one ship: moved once a tick, and moored for both',()=>{
+ const one=crew(),two=crew()
+ for(const t of [one,two]){t.land(t.a,'west');t.out(t.a,'west')}
+ two.join(two.b,two.a);one.land(one.b,'elm')
+ for(const t of [one,two])t.ticks(80)
+ assert.ok(Math.abs(one.a.ship.total-two.a.ship.total)<1e-6)
+ const {a,b,nav,port,said}=two;Object.assign(a.ship,{x:port('elm').x+20,z:port('elm').z,speed:1});said.length=0
+ nav(b,'dock');assert.ok(a.ship.active);nav(a,'dock');assert.ok(!a.ship.active&&b.atYard&&b.ship===a.ship)
+ for(const p of [a,b])assert.ok(said.some(m=>m.only===p.id&&/Moored|New port/.test(m.text||'')))
+ // The shipyard belongs to her owner.
+ nav(b,'depart',{port:'elm'});assert.ok(!a.ship.active)
+})
+test('back to a ship of one’s own, at sea, ashore, at home and when the owner leaves',()=>{
+ const {world,a,b,land,join,out,ticks,said}=crew();land(a,'west');out(a,'west');land(b,'west');const own=b.ship
+ let x=0;for(let i=0;i<400;i++){x=-9000+i*40;if([0,150,-150].every(d=>world.atlas.height(x+d,-3000)<-6&&world.atlas.height(x,-3000+d)<-6))break}
+ join(b,a);Object.assign(a.ship,{x,z:-3000})
+ world.action(b,{type:'mate',op:'leave'});assert.equal(b.ship,own);assert.ok(own.active&&!b.mate&&!b.own);const d=Math.hypot(own.x-x,own.z+3000);assert.ok(d>25&&d<120,d)
+ join(b,a);assert.ok(!own.active);world.remove(a);assert.equal(b.ship,own);assert.ok(own.active);assert.ok(Math.hypot(own.x-x,own.z+3000)<120)
+ ticks(5)
+ const c=world.add('a'.repeat(64),'Rowan');land(b,'west');join(b,c);world.action(b,{type:'expedition',op:'home'})
+ assert.equal(b.ship,own);assert.equal(b.travel,null)
+})
+test('a lake that stops halfway gives everybody their own ship back',()=>{
+ const {world,a,b,land,join,out}=crew();land(a,'west');out(a,'west');land(b,'elm');join(b,a)
+ const again=new World(JSON.parse(JSON.stringify(world.save())),()=>{}),p=again.add('b'.repeat(64),'Iris')
+ assert.equal(p.ship.id,p.id);assert.ok(!p.mate&&!p.own&&p.atYard);assert.ok(!('own' in world.snap().players[1]))
+ p.ship.marks+=5;assert.equal(again.w.stock.gold,p.ship.marks)
+})
+test('flying off, or setting down elsewhere, does not take the ship from under a friend',()=>{
+ const {world,a,b,land,join,out,ticks}=crew();land(a,'west');out(a,'west');land(b,'elm');join(b,a);ticks(60)
+ const s=a.ship,go=(p,op,more)=>world.action(p,{type:'soar',op,...more})
+ go(b,'up');assert.ok(s.sail);go(b,'land',{x:-18390,z:2271,yaw:0});assert.ok(b.travel&&s.active&&s.sail)
+ world.rejoined?.clear();world.action(b,{type:'rejoin',id:a.id});assert.ok(aboard(b)&&b.ship===s)
+ go(a,'up');assert.ok(s.anchor);const at={x:s.x,z:s.z};go(a,'land',{x:-18390,z:2271,yaw:0});assert.ok(a.travel);assert.ok(s.active);assert.equal(s.x,at.x)
+ // And the owner can always get back.
+ world.rejoined?.clear();world.action(a,{type:'rejoin',id:b.id});assert.ok(aboard(a)&&s.active)
+})
+test('nonsense is ignored',()=>{
+ const {world,a,b,land,join}=crew();land(a,'west');land(b,'west')
+ for(const id of [a.id+99,b.id,'x',null,undefined])world.action(b,{type:'mate',op:'join',id})
+ world.action(b,{type:'mate'});world.action(b,{type:'mate',op:'leave'});assert.ok(!b.mate)
+ a.ship.bill={from:'west',to:'elm',cargo:2,pay:9};join(b,a);assert.ok(b.mate);join(a,b);assert.ok(!a.mate)
+})

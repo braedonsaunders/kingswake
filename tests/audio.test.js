@@ -1,0 +1,180 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {existsSync,readdirSync,readFileSync,statSync} from 'node:fs'
+import {script,shouts,cast} from '../tools/audio/script.mjs'
+import {bank,captions,fade,lineKey,Lru,moods,patience,plain,sets,speakerOf,Stage,story,takesOver,tavern,troupe,Turns,watchVoice} from '../src/soundbank.js'
+import {Director} from '../src/audioDirector.js'
+import {Sound} from '../src/audio.js'
+import {watches} from '../shared/justice.js'
+
+const home=new URL('../public/sound/',import.meta.url),file=k=>new URL(k+'.mp3',home)
+const list=k=>JSON.parse(readFileSync(new URL(k+'/index.json',home)))
+const tree=(dir='')=>readdirSync(new URL(dir,home),{withFileTypes:true}).flatMap(e=>e.isDirectory()?tree(dir+e.name+'/'):[dir+e.name])
+
+test('every written line and every cry is recorded, by the right person',()=>{
+ const {lines,barks}=list('voice'),used=new Set()
+ for(const {id,key,clips} of script()){
+  assert.ok(lines[key],'No recording of '+id)
+  assert.deepEqual(lines[key].map(c=>c[2]),clips.map(c=>c.who),id)
+  for(const [name,seconds] of lines[key]){
+   used.add('voice/'+name+'.mp3')
+   assert.ok(seconds>.2&&existsSync(file('voice/'+name)),name)
+  }
+ }
+ assert.equal(Object.keys(lines).length,script().length,'The index holds lines that are no longer in the game')
+ for(const {who,event,file:name} of shouts()){
+  used.add('voice/'+name+'.mp3')
+  assert.ok(barks[who]?.[event]?.some(c=>c[0]===name)&&existsSync(file('voice/'+name)),name)
+ }
+ for(const name of tree('voice/'))if(name.endsWith('.mp3'))assert.ok(used.has(name),'Nobody says '+name)
+})
+test('every effect, bed, track and stinger exists and nothing is left over',()=>{
+ const fx=list('fx'),music=list('music'),names=new Set()
+ for(const [k,s] of Object.entries(bank))for(const f of s.of)assert.ok(fx[f]?.at?.length,k+' plays '+f)
+ for(const keys of Object.values(sets))for(const k of keys)assert.ok(bank[k],k)
+ for(const [k,s] of Object.entries(fx)){
+  names.add('fx/'+k+'.mp3');assert.ok(existsSync(file('fx/'+k)),k)
+  if(s.loop)assert.ok(s.loop[1]-s.loop[0]>4,k+' is too short to repeat')
+  else s.at.forEach(([a,n],i)=>assert.ok(n>.03&&(!i||a>=s.at[i-1][0]+s.at[i-1][1]),k+' '+i))
+ }
+ const tracks=[...Object.values(moods).flatMap(m=>[...m.tracks,m.hit]),...Object.values(tavern).flat()].filter(Boolean)
+ const code=readFileSync(new URL('../src/audioDirector.js',import.meta.url),'utf8')+readFileSync(new URL('../src/audio.js',import.meta.url),'utf8')
+ for(const [k] of code.matchAll(/(?<=')st-[a-z]+/g))tracks.push(k)
+ for(const k of tracks)assert.ok(music[k]>2&&existsSync(file('music/'+k)),k)
+ for(const k of Object.keys(music))names.add('music/'+k+'.mp3')
+ for(const k of tree())if(k.endsWith('.mp3')&&!k.startsWith('voice/'))assert.ok(names.has(k),k+' is not used')
+ const size=tree().reduce((n,k)=>n+statSync(new URL(k,home)).size,0)/1e6
+ // Fetched one at a time as they are wanted, so this only guards the download as a whole.
+ assert.ok(size<150,size+' MB of sound')
+})
+test('every bed and key the game asks for is known',()=>{
+ const fx=list('fx'),text=f=>readFileSync(new URL('../'+f,import.meta.url),'utf8')
+ const director=text('src/audioDirector.js')
+ for(const [,k] of director.matchAll(/put\('([a-z-]+)',(?!\d*\.?\d+\)?;?\)?$)/g))assert.ok(fx[k]?.loop||bank[k],k)
+ for(const [,k] of director.matchAll(/emit\('([a-z-]+)'/g))if(!k.endsWith('-'))assert.ok(bank[k],k)
+ for(const f of [...readdirSync(new URL('../server/',import.meta.url)).map(f=>'server/'+f),'src/main.js','src/navy.js','src/swimming.js','src/crossing.js','src/motion.js','src/realm.js','src/quests.js','src/guilds.js','src/workshop.js'].filter(f=>f.endsWith('.js')))
+  for(const [,k] of text(f).matchAll(/(?:\bsound(?:\?\.|\.)(?:play|near)(?:\?\.)?\(|\bsound\(|\bsound:)'([a-z]+)'/g))assert.ok(bank[k]||story[k],f+' asks for '+k)
+})
+test('everybody who can be asked to speak has something to say',()=>{
+ const {barks}=list('voice'),code=readFileSync(new URL('../src/audioDirector.js',import.meta.url),'utf8')
+ for(const who of ['bosun','topman','gunner'])for(const [,events] of code.matchAll(new RegExp("(?:crew|bark)\\('"+who+"',([^{)]*)","g")))
+  for(const [,k] of events.matchAll(/'([a-z]+)'/g))assert.ok(barks[who][k]||Object.keys(barks[who]).some(q=>q.startsWith(k)),who+' '+k)
+ for(const [,k] of code.matchAll(/bark\('captain','([a-z]+)'/g))for(const who of troupe.captain)assert.ok(barks[who][k]?.length,who+' '+k)
+ for(const [,k] of code.matchAll(/bark\((?:kind|'bandit'),'([a-z]+)'/g))if(!['strike','patrol'].includes(k))for(const who of troupe.bandit)assert.ok(barks[who][k]?.length,who+' '+k)
+ for(const who of troupe.folk)for(const k of ['greet','drawn','relief','rain','storm','night','talk','boat'])assert.ok(barks[who][k]?.length,who+' '+k)
+ for(const port of Object.keys(watches))for(const k of ['patrol','strike','hurt'])assert.ok(barks[watchVoice[port]][k]?.length,port)
+ for(const who of Object.keys(barks))assert.ok(cast[who],who)
+ for(const k of Object.keys(patience))assert.ok(Object.values(barks).some(b=>b[k]),k)
+ assert.equal(speakerOf('bandit',6),'bandit-3');assert.equal(speakerOf('Nell Hake'),'Nell Hake')
+})
+test('the key of a line follows its words, not its markup',()=>{
+ assert.equal(lineKey('“Mind  the gap.”'),lineKey('Mind the <b></b>gap.'))
+ assert.notEqual(lineKey('Mind the gap.'),lineKey('Mind the gap!'))
+ assert.notEqual(lineKey('Mind the gap.','watch-fort'),lineKey('Mind the gap.'))
+ assert.equal(plain('“One.” She left. “Two.”'),'“One.” She left. “Two.”')
+})
+test('variants all come round and never repeat at once',()=>{
+ const turns=new Turns(),got=[]
+ for(let i=0;i<600;i++)got.push(turns.next('k',5))
+ got.forEach((v,i)=>assert.ok(!i||v!==got[i-1]))
+ for(let v=0;v<5;v++)assert.ok(got.filter(x=>x===v).length>85)
+ assert.equal(turns.next('one',1),0)
+ for(let i=0,last;i<50;i++){const v=turns.next('two',2);assert.notEqual(v,last);last=v}
+})
+test('the more important speaker cuts in and others wait only so long',()=>{
+ const stage=new Stage(1),talk={rank:3},cry={rank:1},order={rank:2,wait:2},alarm={rank:4}
+ assert.deepEqual(stage.ask(talk,0),[])
+ assert.equal(stage.ask(cry,0),null);assert.equal(stage.ask(order,0),null)
+ assert.deepEqual(stage.ask(alarm,1),[talk])
+ assert.equal(stage.next(1),undefined)
+ stage.leave(alarm);assert.equal(stage.next(1.5),order)
+ stage.leave(order);assert.equal(stage.next(1.6),undefined)
+ stage.ask(talk,2);stage.ask({...order},2);stage.leave(talk);assert.equal(stage.next(5),undefined)
+ const a={rank:3,group:'page'},b={rank:3,group:'page'}
+ stage.ask(a,6);assert.deepEqual(stage.ask(b,6),[a]);assert.deepEqual(stage.on,[b])
+ const two=new Stage(2)
+ assert.ok(two.ask({rank:1},0)&&two.ask({rank:1},0)&&!two.ask({rank:1},0))
+})
+test('the oldest sounds leave memory first',()=>{
+ const store=new Lru(100)
+ store.put('a',1,40);store.put('b',2,40);store.get('a');store.put('c',3,40)
+ assert.equal(store.get('b'),undefined);assert.equal(store.get('a'),1);assert.equal(store.size,80)
+ store.put('job',4);store.put('d',5,90);assert.equal(store.get('job'),4);assert.equal(store.size,90)
+})
+test('captions keep every word and follow the speech',()=>{
+ for(const {clips} of script())for(const c of clips){
+  const rows=captions(c.text,10)
+  assert.equal(rows.map(r=>r.text).join(' ').replace(/\s+/g,' '),c.text.replace(/\s+/g,' '))
+  rows.forEach((r,i)=>assert.ok(r.at>=0&&r.at<10&&(!i||r.at>rows[i-1].at)))
+ }
+})
+test('sound fades and dulls with distance',()=>{
+ for(let d=0,last={gain:2,tone:1e6};d<=60;d+=5){const at=fade(d,60);assert.ok(at.gain<last.gain||at.gain===0);assert.ok(at.tone<=last.tone);last=at}
+ assert.equal(fade(61,60).gain,0)
+})
+test('the score takes over for danger and lets quiet tracks finish',()=>{
+ assert.ok(takesOver('calm','skirmish','reeds'));assert.ok(!takesOver('calm','night','reeds'))
+ assert.ok(!takesOver('sea','skirmish','iron'));assert.ok(takesOver('skirmish','calm','bramble'));assert.ok(!takesOver('sail','sail','leeward'))
+})
+test('the engine is silent and harmless without a browser',()=>{
+ const sound=new Sound({volume:50,music:50})
+ sound.unlock();sound.volume();sound.play('page');sound.near('dig',{x:0,z:0},{x:1,z:1});sound.mix(null);sound.clash({kind:'hurt'});sound.bark('bosun','brace')
+ assert.equal(sound.talking,false)
+})
+
+// A listener that writes down what it is asked for.
+function ear(){
+ const log=[],note=(...a)=>{log.push(a);return true}
+ return {log,ear:{x:0,y:1.6,z:0,yaw:0},master:{},emit:(k,o)=>note('emit',k,o),bark:(who,event,o)=>note('bark',who,event,o),say:(text,o)=>note('say',text,o),
+  warm(){},score:{sting:k=>note('sting',k)},heard:(kind,...k)=>log.some(e=>e[0]===kind&&k.every((v,i)=>e[i+1]===v))}
+}
+const ship=()=>({id:1,sail:0,anchor:true,oars:0,brace:0,repair:0,fire:0,hp:155,ready:{left:0,right:0,deck:0,stern:0},ammo:'round',order:'sheet',fit:{stern:'fog'},known:['west'],active:true,port:'west'})
+const voyage=()=>({mode:'nav',day:1,pace:0,helm:{x:0,z:0,yaw:0,speed:6,length:14},p:{id:1,x:0,y:0,z:0,hp:100,ship:ship()},players:[],
+ weather:{rain:0,storm:0,flash:0},w:{time:10,realm:{seals:{}},fleet:{enemies:[],events:[]},province:{enemies:[],builds:[]}}})
+test('the crew answers orders and reports what happens',()=>{
+ const sound=ear(),d=new Director(sound),g=voyage(),foe={id:-4,hp:100,x:0,z:-200,hull:'swift',tactic:'Closing',company:1}
+ sound.game=g
+ assert.equal(d.look(g).mood,'sail')
+ g.p.ship={...g.p.ship,anchor:false};d.look(g);assert.ok(sound.heard('bark','bosun','weigh')&&sound.heard('emit','anchor-raise'))
+ g.p.ship={...g.p.ship,sail:3};d.look(g);assert.ok(sound.heard('bark','bosun','sail3')&&sound.heard('emit','sail'))
+ g.w.fleet.enemies=[foe];assert.equal(d.look(g).mood,'sea');assert.ok(sound.heard('bark','captain','hail')&&sound.heard('bark','topman','enemy'))
+ g.w.fleet.events=[{n:1,id:1,kind:'gun',bank:'left',i:0,x:0,z:0}];d.seen=0;d.look(g);assert.ok(sound.heard('bark','gunner','left'))
+ g.p.ship={...g.p.ship,brace:9,ready:{...g.p.ship.ready,left:14}};d.look(g);assert.ok(sound.heard('bark','bosun','brace'))
+ g.w.time=15;d.look(g);assert.ok(sound.heard('bark','gunner','readyleft'))
+ g.w.fleet.enemies=[];g.w.fleet.events=[{n:2,id:-4,kind:'sink',x:0,z:-200}];d.look(g)
+ assert.ok(sound.heard('bark','topman','sunk')&&sound.heard('sting','st-victory'))
+ assert.equal(d.look(g).mood,'sea','the battle music holds for a moment')
+ g.weather={rain:1,storm:.9,flash:.5};const {plan}=d.look(g)
+ assert.ok(plan['rain-canvas']&&plan.gale&&plan.swell&&!plan['rain-roof']);assert.ok(log(sound,'emit').some(k=>k.startsWith('thunder')))
+})
+const log=(sound,kind)=>sound.log.filter(e=>e[0]===kind).map(e=>e[1])
+test('bandits notice, fight and fall, and the watch speaks with its own voice',()=>{
+ const sound=ear(),d=new Director(sound),g=voyage()
+ sound.game=g
+ g.mode='play';g.helm=null;g.walker={x:0,y:3,z:0,yaw:0}
+ const foe={id:'cinder-1',kind:'bandit',group:'cinder',hp:62,x:4,y:3,z:0,target:0,wind:0}
+ g.w.province.enemies=[foe]
+ assert.equal(d.look(g).mood,'skirmish')
+ g.w.province.enemies=[{...foe,target:1}];d.look(g);assert.ok(sound.heard('bark','bandit','spot'))
+ assert.ok(d.blow({kind:'heavy',id:1,enemy:'cinder-1',at:{x:4,y:4,z:0},n:20}));assert.ok(sound.heard('emit','flesh')&&sound.heard('emit','clash'))
+ assert.ok(d.blow({kind:'parry',id:1,enemy:'cinder-1',at:{x:0,y:4,z:0}}));assert.ok(sound.heard('emit','parry'))
+ d.blow({kind:'finish',id:1,enemy:'cinder-1',at:{x:4,y:4,z:0},fatal:true});assert.ok(sound.heard('emit','last-blow'),'the last of a band goes down to a sound of its own')
+ g.players=[{id:1,justice:{line:'Ease the string. There’s no hunting here.',silence:20,port:'thorn',level:0},district:'thorn'}]
+ d.look(g);d.look(g)
+ const said=sound.log.filter(e=>e[0]==='say');assert.equal(said.length,1);assert.equal(said[0][2].voice,'watch-fort')
+})
+test('doors, inns and nightfall are heard',()=>{
+ const sound=ear(),d=new Director(sound),g=voyage(),b={id:9,kind:'cottage',done:true,x:9,y:3,z:0,r:0,joinRev:1,joinery:{n:{kind:'door',open:false}}}
+ sound.game=g;g.mode='play';g.helm=null;g.walker={x:0,y:3,z:0,yaw:0};g.w.province.builds=[b];g.day=.05
+ const at=d.look(g);assert.equal(at.mood,'night');assert.ok(at.plan.crickets&&!at.plan.birds&&at.outdoors)
+ g.w.province.builds=[{...b,joinRev:2,joinery:{n:{kind:'door',open:true}}}];d.look(g);assert.ok(sound.heard('emit','door'))
+ g.w.province.builds=[{...b,joinRev:3}];d.look(g);assert.ok(sound.heard('emit','door-shut'))
+ g.walker.x=9;assert.ok(d.look(g).room>0,'a room has its own echo')
+ g.swimmer={submerged:true};assert.ok(d.look(g).plan.deep)
+})
+test('a shot is a crack nearby and a rumble far away',()=>{
+ const sound=ear(),d=new Director(sound)
+ d.shot('cannon',{x:20,z:0});assert.deepEqual(log(sound,'emit'),['cannon-near'])
+ sound.log.length=0;d.shot('cannon',{x:400,z:0});assert.deepEqual(log(sound,'emit'),['cannon-far'])
+ sound.log.length=0;d.shot('cannon',{x:140,z:0});assert.deepEqual(log(sound,'emit'),['cannon-near','cannon-far'])
+})

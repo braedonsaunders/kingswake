@@ -1,0 +1,248 @@
+import * as T from 'three'
+import cast from './cast.js'
+import faces from './faces.js'
+import {transcoder,adopt} from './surfaces.js'
+import {kin,youngFace,reshape} from './young.js'
+import {packed,outfit,lightOf,skinsOf,dyeVertex,dyeVertexMain,dyeFragment,dyeFragmentMain} from './wardrobe.js'
+
+// The people of the lake: photographic figures on the game's own skeleton,
+// written by tools/people/build.py. Everyone of a kind shares one vertex buffer
+// and one pair of pictures, and each file is only fetched when somebody of that
+// kind first walks on.
+for(const [kind,k] of Object.entries(kin)){cast[kind]={...cast[k.of],young:k};faces[kind]=youngFace(faces[k.of],k)}
+export const figured=kind=>Object.hasOwn(cast,kind)
+const page=typeof document!=='undefined'
+const parents={hips:null,chest:'hips',head:'chest',thigh:'hips',calf:'thigh',foot:'calf',arm:'chest',elbow:'arm',hand:'elbow',curl:'hand',tip:'curl'}
+// Joints in centimetres, in the shape the animation already understands.
+export function frame(kind){
+ const rig={}
+ for(const [name,at] of Object.entries(cast[kind].joints)){
+  const side=name.match(/-?1$/)?.[0]||'',stem=name.slice(0,name.length-side.length),up=parents[stem]
+  rig[name]=[up&&(up==='hips'||up==='chest'?up:up+side),...at]
+ }
+ // A jaw on a hinge below the ears, and something for the eyelids to follow.
+ const f=faces[kind]
+ if(f){const at=hinge(f);rig.jaw=['head',0,at.y*100,at.z*100];rig.lids=['head',0,f.eyes[0].at[1]*100,-10]}
+ return rig
+}
+const hinge=f=>({y:f.mouth[1]+.42*(f.eyes[0].at[1]-f.mouth[1]),z:f.mouth[2]+.125})
+const smooth=(x,a,b)=>{const t=Math.max(0,Math.min(1,(x-a)/(b-a)));return t*t*(3-2*t)}
+// Whoever is still being photographed is played by somebody else.
+export const present=(kind,woman)=>figured(kind)?kind:woman?'goodwife':'sailor'
+let gpu
+export const dressFigures=renderer=>{gpu=renderer}
+const people=new Map()
+export function blank(srgb){
+ const t=new T.CompressedTexture([{data:new Uint8Array([128,128,128,srgb?200:128]),width:1,height:1}],1,1,T.RGBAFormat,T.UnsignedByteType)
+ t.magFilter=T.LinearFilter;t.minFilter=T.LinearMipmapLinearFilter;t.anisotropy=4
+ if(srgb)t.colorSpace=T.SRGBColorSpace
+ t.needsUpdate=true
+ return t
+}
+// Which garment every part of the picture is. Four bits each for the four of
+// them, and all of them at once for skin.
+const bits=[0,0xf000,0x0f00,0x00f0,0x000f,0xffff]
+function plan(){
+ const t=new T.DataTexture(new Uint16Array(1),1,1,T.RGBAFormat,T.UnsignedShort4444Type)
+ t.magFilter=T.LinearFilter;t.minFilter=T.LinearMipmapLinearFilter;t.generateMipmaps=true;t.needsUpdate=true;return t
+}
+async function cutting(kind,t){
+ const r=await fetch('/people/'+kind+'.m');if(!r.ok)throw Error(r.status)
+ const raw=new Uint8Array(await new Response(r.body.pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer())
+ if(raw.length!==512*640)throw Error('cut of '+kind)
+ t.dispose();t.image={data:Uint16Array.from(raw,v=>bits[v]),width:512,height:640};t.needsUpdate=true
+}
+function fabric(kind,colour,normal,cuts,look,many){
+ const material=new T.MeshStandardMaterial({name:'Figure · '+kind,map:colour,normalMap:normal,metalness:1})
+ material.normalScale.set(1,-1)
+ material.defines={...material.defines,KW_PACKED:1,KW_FIGURE:1}
+ // A child's face is painted on in the crowd too; a grown one is good as it is.
+ const features=faces[kind],fresh=!!features&&!!cast[kind].young;if(fresh){material.normalScale.set(.5,-.5);Object.assign(material.defines,{FRECKLES:(cast[kind].young.freckles||0).toFixed(2),IRIS:`vec3(${cast[kind].young.iris})`})}
+ const f=!many&&faces[kind],lid=f&&new T.Color().setRGB(...f.lid,T.SRGBColorSpace),bones=Object.keys(cast[kind].joints)
+ if(f)Object.assign(material.defines,{KW_FACE:1,KW_HEAD:bones.indexOf('head')+'.',KW_LIDS:bones.length+1+'.'})
+ const light=new T.Vector4(...lightOf(kind)),own=new T.Vector4(...packed(kind,look)),skins=skinsOf(kind).map(c=>new T.Vector3(...c))
+ material.userData.dyeing=own
+ // A face of one's own: jaw, length, nose, cheekbones, brow. Nothing much, each of
+ // them; it is what tells two sisters apart.
+ const shape=f&&look?.shape,cast_=shape&&[new T.Vector4(...shape.slice(0,4)),new T.Vector4(shape[4]||0,shape[5]||0,shape[6]||0,shape[7]||0)]
+ material.onBeforeCompile=shader=>{
+  Object.assign(shader.uniforms,{cuts:{value:cuts},cutLight:{value:light},tones:{value:skins}})
+  if(!many)shader.uniforms.dyeing={value:own}
+  if(f||fresh){
+   const f=features,[a,b]=f.eyes,seen=kind==='guard'?0:1
+   shader.uniforms.eyeAt={value:[a,b].map(e=>new T.Vector4(e.at[0],e.at[1],e.w*1.22*seen+1e-4,fresh?e.w*.76:Math.max(.0062,e.h*1.6)))}
+   shader.uniforms.mouthAt={value:new T.Vector4(f.mouth[0],f.mouth[1],Math.min(.026,f.lips*.8),f.mouth[2])}
+   if(lid)shader.uniforms.lidTint={value:lid}
+   if(cast_)shader.uniforms.visage={value:cast_}
+  }
+  shader.vertexShader='attribute float sheen; varying float vSheen;\n'+dyeVertex(many)+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvSheen=sheen;'+dyeVertexMain+(f?`
+   vFace=position;
+   {float s=length(getBoneMatrix(KW_HEAD)[0].xyz);mat4 lids=getBoneMatrix(KW_LIDS);vLive=vec2(length(lids[0].xyz),length(lids[1].xyz))/s-1.;}${cast_?`
+   {vec2 mid=vec2((eyeAt[0].x+eyeAt[1].x)*.5,(eyeAt[0].y+eyeAt[1].y)*.5);float far=mid.y-mouthAt.y,u=(mid.y-position.y)/far,X=position.x-mid.x,front=1.-smoothstep(mouthAt.w+.075,mouthAt.w+.16,position.z),head=smoothstep(2.75,2.0,u);
+    float jaw=smoothstep(.45,1.15,u)*head,cheek=exp(-pow((u-.42)/.34,2.)),brow=exp(-pow((u+.32)/.22,2.));
+    transformed.x+=X*(.17*visage[0].x*jaw+.1*visage[0].w*cheek*(.4+.6*front)+.09*visage[1].y*smoothstep(.1,-.9,u)*smoothstep(-3.2,-1.6,u));
+    transformed.y-=far*.24*visage[0].y*smoothstep(.25,1.5,u)*head;
+    float nose=exp(-pow((u-.56)/.3,2.))*exp(-pow(X/.0155,2.))*step(position.z,mouthAt.w+.045);
+    transformed.z-=nose*.0105*visage[0].z;transformed.y-=nose*.006*visage[1].z;transformed.x+=X*nose*.5*visage[1].w;
+    transformed.z-=.006*visage[1].x*brow*front*exp(-pow(X/.055,2.));transformed.z-=.008*visage[0].x*smoothstep(1.2,1.75,u)*head*front;}`:''}`:fresh?'\nvFace=position;':''))
+  if(f||fresh)shader.vertexShader=(cast_?'uniform vec4 eyeAt[2],mouthAt,visage[2];':'')+'varying vec3 vFace;'+(f?' varying vec2 vLive;\n':'\n')+shader.vertexShader
+  shader.fragmentShader='varying float vSheen;\n'+dyeFragment+shader.fragmentShader
+   .replace('#include <map_fragment>','#include <map_fragment>\n'+dyeFragmentMain+(fresh?`
+    // Nothing has had time to settle in this face: no lines, no shadows, hardly
+    // any eyebrows, and the sun has been at the nose.
+    if(vFace.z<mouthAt.w+.1){
+     vec3 plain=vec3(.385,.195,.118);
+     float open=1.,brow=0.,ring=0.;vec2 mid=(eyeAt[0].xy+eyeAt[1].xy)*.5;
+     for(int i=0;i<2;i++){
+      vec2 d=vFace.xy-eyeAt[i].xy;ring=max(ring,1.-smoothstep(1.25,1.7,length(d/eyeAt[i].z*1.22)));
+      vec2 b=(d-vec2(0.,.034))/vec2(.046,.021);brow=max(brow,1.-smoothstep(.7,1.1,length(b)));
+     }
+     open*=smoothstep(.75,1.4,length((vFace.xy-mouthAt.xy)/vec2(mouthAt.z*1.2,.0105)));
+     float skin=max(max(kwSkin,ring),brow)*open*(1.-smoothstep(mouthAt.w+.05,mouthAt.w+.1,vFace.z));
+     vec3 clear=mix(diffuseColor.rgb,plain,.55);clear=max(clear,plain*.93);clear=mix(clear,plain,.6*ring);
+     diffuseColor.rgb=mix(diffuseColor.rgb,clear,skin*mix(.8,.62,brow));
+     vec2 c=vec2(abs(vFace.x-mid.x)-.047,vFace.y-mix(mouthAt.y,mid.y,.5));
+     diffuseColor.rgb*=1.-vec3(.0,.13,.13)*skin*exp(-dot(c,c)/.0003)*1.25;
+     vec2 q=vec2(vFace.x-mid.x,vFace.y-mix(mouthAt.y,mid.y,.62)),cell=floor(q*230.),f=fract(q*230.)-.5;
+     float h=fract(sin(dot(cell,vec2(41.7,289.3)))*4371.5),h2=fract(h*57.3);
+     diffuseColor.rgb*=1.-vec3(.2,.34,.4)*FRECKLES*skin*step(.62,h)*(1.-smoothstep(.12,.3,length(f+vec2(h2-.5,h-.8)*.5)))*(1.-smoothstep(.02,.055,abs(q.x)))*(1.-smoothstep(.006,.017,abs(q.y)));
+     // Eyes wide open: these are painted, the grown ones underneath are not used.
+     for(int i=0;i<2;i++){
+      vec2 d=(vFace.xy-eyeAt[i].xy)/(eyeAt[i].z/1.22);float top=.55*(1.-d.x*d.x*.92),low=-.5*(1.-d.x*d.x),px=fwidth(d.x)*1.2+.02;
+      if(abs(d.x)>1.25)continue;
+      float in1=smoothstep(low-px,low+px,d.y)*(1.-smoothstep(top-px,top+px,d.y))*step(abs(d.x),1.04),ir=length(d-vec2(0.,.07));
+      vec3 ball=vec3(.62,.56,.52)*(1.-.42*smoothstep(top-.42,top,d.y))*(1.-.3*smoothstep(.55,1.,abs(d.x)));
+      vec3 iris=IRIS*(.75+.9*smoothstep(.2,-.45,d.y-.07))*(1.-.6*smoothstep(.4,.52,ir));
+      iris=mix(iris,vec3(.008),1.-smoothstep(.2-px,.2+px,ir));ball=mix(ball,iris*(1.-.35*smoothstep(top-.3,top,d.y)),1.-smoothstep(.52-px,.52+px,ir));
+      ball+=.85*(1.-smoothstep(.07,.07+px*1.5,length(d-vec2(-.17,.27))));
+      diffuseColor.rgb=mix(diffuseColor.rgb,ball,in1);
+      diffuseColor.rgb*=1.-.78*exp(-pow((d.y-top-.03)/.085,2.))*(1.-smoothstep(1.,1.2,abs(d.x)));
+      diffuseColor.rgb*=1.-.16*exp(-pow((d.y-top-.24)/.07,2.))*(1.-smoothstep(.7,1.,abs(d.x)));
+      diffuseColor.rgb*=1.-.22*exp(-pow((d.y-low+.03)/.06,2.))*(1.-smoothstep(.8,1.05,abs(d.x)));
+     }
+    }`:'')+(f?`
+    float wet=0.;
+    if(vFace.z<mouthAt.w+.07){
+     for(int i=0;i<2;i++){
+      vec2 d=(vFace.xy-eyeAt[i].xy)/eyeAt[i].zw;float r=length(d);
+      if(r>1.3)continue;
+      wet+=(1.-smoothstep(.5,.78,r))*(1.-vLive.x);
+      // The upper lid comes down over the eye, with its lashes along the edge.
+      float edge=1.2-2.1*vLive.x,on=smoothstep(.0,.12,vLive.x);
+      diffuseColor.rgb=mix(diffuseColor.rgb,lidTint*(.8+.2*d.y),on*smoothstep(edge-.14,edge+.1,d.y)*(1.-smoothstep(.95,1.28,r)));
+      diffuseColor.rgb*=1.-.62*on*exp(-pow((d.y-edge)/.17,2.))*(1.-smoothstep(.75,1.05,r));
+     }
+     // Between the lips: the upper teeth, a tongue, and the dark behind them.
+     // The gap starts as a line and only gets deep when the jaw does.
+     float gape=mix(.0007,.0034,smoothstep(0.,.55,vLive.y));
+     vec2 m=vec2((vFace.x-mouthAt.x)/(mouthAt.z*mix(.7,1.,smoothstep(0.,.4,vLive.y))),(vFace.y-mouthAt.y+gape*.86)/gape);
+     float bow=max(.02,1.-m.x*m.x),h=m.y/bow,inside=(1.-smoothstep(.72,1.04,abs(h)))*(1.-smoothstep(.8,.98,abs(m.x)))*smoothstep(.02,.16,vLive.y);
+     vec3 deep=mix(vec3(.052,.016,.014),vec3(.2,.058,.048),smoothstep(-.1,-.75,h)*(1.-smoothstep(.3,.8,abs(m.x))));
+     deep=mix(deep,vec3(.36,.315,.25)*(1.-.55*m.x*m.x)*(.72+.28*smoothstep(.15,.5,h)),smoothstep(.02,.2,h)*(1.-smoothstep(.62,.86,abs(m.x)))*smoothstep(.16,.4,vLive.y));
+     diffuseColor.rgb=mix(diffuseColor.rgb,deep,inside);wet=max(wet,inside*.5);
+    }
+    kwSkin*=1.-min(1.,wet);`:'')+'\ndiffuseColor.rgb*=mix(vec3(1.),vTone,kwSkin);')
+   .replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\n'+(f?'roughnessFactor=mix(roughnessFactor,.09,min(1.,wet));':''))
+   .replace('#include <metalnessmap_fragment>','float metalnessFactor=clamp(vSheen,0.,.6);')
+  if(f||fresh)shader.fragmentShader='uniform vec4 eyeAt[2],mouthAt; varying vec3 vFace;'+(f?' uniform vec3 lidTint; varying vec2 vLive;\n':'\n')+shader.fragmentShader
+ }
+ material.customProgramCacheKey=()=>'figure'+(f?' face':'')+(cast_?' own':'')+(fresh?' fresh':'')+(many?' many':'')
+ return material
+}
+// The same clothes from another vat. A number is a dye for the garment that
+// shows most, and an outfit from the wardrobe says what everything looks like.
+const rail=new Map()
+export function dyed(kind,look){
+ const p=person(kind)
+ if(look==null)return p.material
+ const key=kind+packed(kind,look).join()+(look.shape||'');let m=rail.get(key)
+ if(m){rail.delete(key);rail.set(key,m);return m}
+ rail.set(key,m=fabric(kind,p.material.map,p.material.normalMap,p.cuts,look))
+ if(rail.size>220){const [k,o]=rail.entries().next().value;rail.delete(k);o.dispose()}
+ return m
+}
+// Dresses somebody who has just walked on. The same seed is the same person.
+export function wear(who,seed){
+ const body=(who.group||who).children[0],kind=body?.material?.name?.startsWith('Figure · ')&&body.material.name.slice(9);if(!kind)return who
+ let h=2166136261;for(const c of String(seed))h=Math.imul(h^c.charCodeAt(0),16777619)
+ body.material=dyed(kind,outfit(kind,()=>{h=Math.imul(h^h>>>15,2246822519)+0x9e3779b9|0;return ((h^h>>>13)>>>0)/4294967296}));return who
+}
+// What the figure wears in a crowd: no moving face, and an outfit of its own.
+export const plainCloth=kind=>{const p=person(kind);return fabric(kind,p.material.map,p.material.normalMap,p.cuts,null,true)}
+export function person(kind){
+ let p=people.get(kind)
+ if(p)return p
+ // A child wears the same cloth as whoever it takes after.
+ const young=cast[kind].young,old=young&&person(young.of)
+ const colour=old?old.material.map:blank(true),normal=old?old.material.normalMap:blank(false),cuts=old?old.cuts:plan(),material=fabric(kind,colour,normal,cuts)
+ const levels=cast[kind].lods.map(()=>{const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(new Float32Array(9),3));g.boundingSphere=new T.Sphere(new T.Vector3(0,1,0),1.4);return g})
+ p={levels,material,cuts,ready:false,waiting:[]}
+ people.set(kind,p)
+ if(page&&gpu)(young?grow(kind,p):load(kind,p,colour,normal)).catch(e=>console.warn('Nobody came as '+kind,e.message))
+ return p
+}
+// Reads one packed skin into a geometry for each level of detail.
+export function unpack(raw,{low,high,lods,joints:frame,young},levels,f,mask){
+ const [count,total]=new Uint32Array(raw,0,2)
+ const packed=new T.InterleavedBuffer(new Int16Array(raw,8,count*12),12),bytes=new Int8Array(raw,8,count*24),index=new Uint32Array(raw,8+count*24,total)
+ const position=new Float32Array(count*3),sheen=new Float32Array(count),normals=new Int8Array(count*4),uv=new Uint16Array(count*2),joints=new Uint8Array(count*4),weights=new Uint8Array(count*4)
+ for(let i=0;i<count;i++){
+  for(let k=0;k<3;k++){
+   position[i*3+k]=low[k]+(high[k]-low[k])*(packed.array[i*12+k]+32768)/65535
+   normals[i*4+k]=bytes[i*24+8+k]
+  }
+  sheen[i]=packed.array[i*12+3]/32767
+  uv[i*2]=packed.array[i*12+6];uv[i*2+1]=packed.array[i*12+7]
+  for(let k=0;k<4;k++){joints[i*4+k]=bytes[i*24+16+k];weights[i*4+k]=bytes[i*24+20+k]}
+ }
+ if(young)reshape(young,faces[young.of],Object.keys(frame).indexOf('head'),position,joints,weights,i=>mask[Math.min(639,uv[i*2+1]/65535*640|0)*512+Math.min(511,uv[i*2]/65535*512|0)],uv)
+ // Everything below the lips and in front of the ears goes with the jaw.
+ if(f){
+  const names=Object.keys(frame),head=names.indexOf('head'),jaw=names.length,[mx,my,mz]=f.mouth,low=Math.min(f.chin[1],my-.05)
+  for(let i=0;i<count;i++){
+   const x=position[i*3],y=position[i*3+1],z=position[i*3+2];if(y>my||y<low-.09||z>mz+.12)continue
+   const w=smooth(my-y,.0002,.0062)*smooth(y,low-.085,low-.02)*(1-smooth(Math.abs(x-mx),.05,.085))*(1-smooth(z,mz+.05,mz+.115))
+   if(w<.01)continue
+   let from=-1,least=0;for(let k=0;k<4;k++){if(joints[i*4+k]===head&&weights[i*4+k])from=k;if(weights[i*4+k]<weights[i*4+least])least=k}
+   if(from<0||least===from)continue
+   const give=Math.round(weights[i*4+from]*w),lost=weights[i*4+least]
+   weights[i*4+from]+=lost-give;joints[i*4+least]=jaw;weights[i*4+least]=give
+  }
+ }
+ lods.forEach(([start,n,first,verts],j)=>{
+  const g=levels[j],part=(a,w,norm)=>new T.BufferAttribute(a.subarray(first*w,(first+verts)*w),w,norm)
+  g.deleteAttribute('position')
+  g.setAttribute('position',part(position,3));g.setAttribute('normal',part(normals,4,true));g.setAttribute('uv',part(uv,2,true))
+  g.setAttribute('sheen',part(sheen,1));g.setAttribute('skinIndex',part(joints,4));g.setAttribute('skinWeight',part(weights,4,true))
+  g.setIndex(new T.BufferAttribute(Uint16Array.from(index.subarray(start,start+n),v=>v-first),1))
+ })
+}
+async function grow(kind,p){
+ const {of}=cast[kind].young,[raw,mask]=await Promise.all([
+  fetch('/people/'+of+'.bin').then(r=>{if(!r.ok)throw Error(r.status);return r.arrayBuffer()}),
+  fetch('/people/'+of+'.m').then(async r=>{if(!r.ok)throw Error(r.status);return new Uint8Array(await new Response(r.body.pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer())})
+ ])
+ unpack(raw,cast[kind],p.levels,faces[kind],mask)
+ const o=person(of),done=()=>{p.ready=true;for(const f of p.waiting.splice(0))f()}
+ if(o.ready)done();else o.waiting.push(done)
+}
+async function load(kind,p,colour,normal){
+ const ktx=transcoder(gpu)
+ const [raw,c,n]=await Promise.all([
+  fetch('/people/'+kind+'.bin').then(r=>{if(!r.ok)throw Error(r.status);return r.arrayBuffer()}),
+  ktx.loadAsync('/people/'+kind+'.c.ktx2'),ktx.loadAsync('/people/'+kind+'.n.ktx2')
+ ])
+ adopt(colour,c);adopt(normal,n)
+ cutting(kind,p.cuts).catch(e=>console.warn('No wardrobe for '+kind,e.message))
+ unpack(raw,cast[kind],p.levels,faces[kind])
+ p.ready=true
+ for(const f of p.waiting.splice(0))f()
+}
+// Everybody in sight is measured from the camera that drew the last frame.
+const eye=new T.Vector3()
+export const watchFrom=camera=>eye.setFromMatrixPosition(camera.matrixWorld)
+export const away=(x,y,z)=>Math.hypot(x-eye.x,y-eye.y,z-eye.z)
+export function nearness(kind,mesh){
+ const {levels}=person(kind),m=mesh.matrixWorld.elements,d=Math.hypot(m[12]-eye.x,m[13]-eye.y,m[14]-eye.z)
+ return levels[d<7?0:d<24?1:2]
+}

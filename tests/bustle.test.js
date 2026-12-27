@@ -1,0 +1,42 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {loadAtlas} from '../server/atlas.js'
+import {district} from '../shared/streets.js'
+import {rounds} from '../shared/rounds.js'
+import {survey,whereabouts} from '../src/bustle.js'
+
+const atlas=loadAtlas(),plan=d=>{const s=survey(d);for(;;){const r=s.next();if(r.done)return r.value}}
+const towns=atlas.ports.map(p=>{const d=district(atlas,p);return {p,d,...plan(d)}})
+
+test('every town is busy by day, quieter late, and never empty',()=>{
+ for(const {p,list} of towns){
+  const at=t=>list.filter(q=>whereabouts(q,t)).length
+  assert.ok(at(60)>=60,`${p.id} has ${at(60)} people about in the morning`)
+  assert.ok(at(1100)>=80,`${p.id} has ${at(1100)} people about in the afternoon`)
+  assert.ok(at(2000)>=8&&at(2000)<at(1100)*.5,`${p.id} has ${at(2000)} people about at night`)
+ }
+})
+test('everybody sees the same crowd',()=>{
+ const p=atlas.ports[0],a=plan(district(atlas,p)),b=plan(district(atlas,p))
+ assert.deepEqual(a.goods,b.goods);assert.equal(a.list.length,b.list.length)
+ a.list.forEach((q,i)=>assert.deepEqual(whereabouts(q,777),whereabouts(b.list[i],777)))
+})
+test('nobody walks through a wall, over the water or in jumps',()=>{
+ let bad=0,all=0
+ for(const {p,d,list} of towns){
+  const {map}=rounds(d)
+  for(const q of list){
+   let last=null
+   for(let t=300;t<620;t+=.5){
+    const w=whereabouts(q,t);if(!w){last=null;continue}
+    if(last&&w.walking&&last.walking)assert.ok(Math.hypot(w.x-last.x,w.z-last.z)<1.7,`${p.id}: a ${q.as} jumps at ${t}`)
+    if(w.walking&&Math.round(t*2)%8===0){all++;if(!map.near(w.x,w.z,1))bad++}
+    last=w
+   }
+  }
+ }
+ assert.ok(all>5000);assert.ok(bad/all<.004,`${bad} of ${all} steps are off the paving`)
+})
+test('the goods stand on the ground and off the middle of the street',()=>{
+ for(const {p,d,goods} of towns){assert.ok(goods.length>40,p.id);for(const [n,x,y,z] of goods){assert.ok(y>.9,`${p.id}: ${n} at ${x.toFixed(1)},${z.toFixed(1)} is under water`);assert.ok(y-d.level(x,z)<1.6,`${p.id}: ${n} floats`)}}
+})

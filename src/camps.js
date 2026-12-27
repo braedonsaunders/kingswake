@@ -1,0 +1,218 @@
+import * as T from 'three'
+import {Mason,sides,gilt,oak,tau} from './portsMason.js'
+import {band,lathe,moulding,norm,slab} from './timbers.js'
+import {wrought,worn} from './portsIronwork.js'
+import {blaze,burning} from './flames.js'
+import {yard} from './shipwright.js'
+import {has} from './props.js'
+import {box,lid,hoard,chest} from './relics.js'
+import {windcloth} from './life.js'
+import {campPoint,encounters} from '../shared/combat.js'
+import {distance,inside,seeded} from '../shared/rules.js'
+
+// Outlaw camps. A ridge tent pitched to the lie of the ground, a kettle over
+// the fire, the band's colours on a pole and their takings in a chest. They
+// are put together a piece at a time while the player is still far off.
+const {sin,cos,PI,max,min,abs,floor:down}=Math
+const {damp}=T.MathUtils
+const pole=0x6d4a30,dull=0x8b8478
+const colours=[['#8a3f1c','#c0622a'],['#4c4a28','#6f6b3a'],['#5b1d1b','#8c2f29'],['#22304a','#3a4f76'],['#6e2418','#9d3c24'],['#4d3a22','#7d6138']]
+
+function device(kind){
+ const c=document.createElement('canvas');c.width=384;c.height=640
+ const g=c.getContext('2d'),[dark,light]=colours[kind],field=g.createLinearGradient(0,0,384,0)
+ for(const [t,v]of[[0,dark],[.3,light],[.62,dark],[.82,light],[1,dark]])field.addColorStop(t,v)
+ g.fillStyle=field;g.fillRect(0,0,384,640)
+ // Homespun: slubs, weather stains, and a hem roughly whipped in cord.
+ const r=seeded(kind*91+7)
+ for(let i=0;i<900;i++){g.globalAlpha=.05+.07*r();g.fillStyle=r()<.5?'#000':'#ffe2b0';g.fillRect(r()*384,r()*640,2+r()*26,1.4)}
+ for(let i=0;i<14;i++){const x=r()*384,y=r()*640,s=40+r()*90,q=g.createRadialGradient(x,y,0,x,y,s);q.addColorStop(0,'rgba(20,12,6,.32)');q.addColorStop(1,'rgba(20,12,6,0)');g.globalAlpha=1;g.fillStyle=q;g.fillRect(x-s,y-s,2*s,2*s)}
+ g.globalAlpha=.8;g.strokeStyle='#d9bd86';g.lineWidth=5;g.setLineDash([15,11]);g.strokeRect(15,15,354,610);g.setLineDash([])
+ // Their mark, daubed in lime wash with a wide brush.
+ g.globalAlpha=.93;g.strokeStyle=g.fillStyle='#e9d9b4';g.lineCap=g.lineJoin='round'
+ g.translate(192,270)
+ const line=(w,...p)=>{g.lineWidth=w;g.beginPath();p.forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y));g.stroke()}
+ if(kind===0||kind===4){// a flame, or the rook
+  if(kind===0){g.beginPath();g.moveTo(0,-140);g.bezierCurveTo(30,-70,96,-40,78,40);g.bezierCurveTo(66,96,-66,96,-78,36);g.bezierCurveTo(-90,-10,-46,-28,-44,-74);g.bezierCurveTo(-18,-52,-8,-92,0,-140);g.fill();g.fillStyle=light;g.beginPath();g.moveTo(4,-26);g.bezierCurveTo(16,6,44,16,34,48);g.bezierCurveTo(22,74,-28,72,-34,44);g.bezierCurveTo(-36,20,-4,12,4,-26);g.fill()}
+  else{g.beginPath();g.moveTo(-124,-22);g.quadraticCurveTo(-86,-62,-54,-58);g.quadraticCurveTo(20,-60,54,-8);g.lineTo(140,54);g.lineTo(84,48);g.lineTo(112,86);g.lineTo(50,60);g.quadraticCurveTo(-26,72,-56,14);g.quadraticCurveTo(-64,-14,-84,-20);g.closePath();g.fill();line(9,[-8,58],[-14,106],[-40,112]);line(9,[18,58],[20,106],[-4,114]);g.fillStyle=dark;g.beginPath();g.arc(-68,-34,6,0,7);g.fill()}
+ }else if(kind===1){// crossed axes
+  for(const f of[-1,1]){line(17,[f*-88,124],[f*70,-108]);g.beginPath();g.moveTo(f*44,-98);g.quadraticCurveTo(f*56,-150,f*112,-146);g.quadraticCurveTo(f*142,-96,f*108,-58);g.quadraticCurveTo(f*92,-78,f*66,-70);g.closePath();g.fill()}
+ }else if(kind===2){// antlers over a skull
+  g.beginPath();g.moveTo(-44,-26);g.quadraticCurveTo(0,-54,44,-26);g.lineTo(34,34);g.lineTo(18,98);g.quadraticCurveTo(0,112,-18,98);g.lineTo(-34,34);g.closePath();g.fill()
+  for(const f of[-1,1]){line(13,[f*32,-34],[f*84,-68],[f*104,-140]);line(11,[f*70,-60],[f*62,-122]);line(10,[f*94,-100],[f*134,-116]);g.save();g.fillStyle=dark;g.beginPath();g.ellipse(f*22,8,9,15,f*.3,0,7);g.fill();g.restore()}
+ }else{// a broken crown
+  g.beginPath();g.moveTo(-108,76);g.lineTo(-122,-74);g.lineTo(-58,2);g.lineTo(-26,-104);g.lineTo(-4,-8);g.lineTo(-20,24);g.lineTo(4,44);g.lineTo(-10,76);g.closePath();g.fill()
+  g.beginPath();g.moveTo(20,86);g.lineTo(32,50);g.lineTo(12,28);g.lineTo(28,-6);g.lineTo(46,-96);g.lineTo(76,8);g.lineTo(136,-60);g.lineTo(116,90);g.closePath();g.fill()
+ }
+ // Runs of paint.
+ g.globalAlpha=.6;for(let i=0;i<9;i++)line(3,[-90+i*23,60+r()*30],[-90+i*23+r()*3,96+r()*70])
+ const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.anisotropy=8
+ return t
+}
+
+export function makeCamp(scene,game,c){
+ let job=pitch(scene,game,c),animate
+ return (dt,camera)=>{
+  if(job){
+   const until=performance.now()+.78
+   do{
+    const part=job.next()
+    if(part.done){animate=part.value;job=null;break}
+   }while(!game.camps||performance.now()<until)
+  }
+  animate?.(dt,camera)
+ }
+}
+
+function* pitch(scene,game,c){
+ const {t}=game,rng=seeded(c.x*486),root=new T.Group(),base=t.height(c.x,c.z)
+ root.name=c.name;root.position.set(c.x,base,c.z);root.rotation.y=c.facing
+ const ground=(x,z)=>{const q=campPoint(c,x,z);return t.height(q.x,q.z)-base}
+ const b=new Mason(),kind=c.rank??(c.id==='rook'?4:5)
+ const cloth=[0xd4a27c,0xb9b08c,0xc79a8b,0xa4acb8,0xc98d72,0xd8c39c][kind]
+ // --- the tent: two sloping sheets, sagging between ridge, poles and pegs
+ const far=-2.64,near=-.48,ridge=2.18+max(0,ground(0,far)),foot=[-1,1].map(s=>Array.from({length:9},(_,k)=>ground(1.44*s,far+(near-far)*k/8)))
+ const sheet=(s,u,v)=>{
+  const row=foot[s<0?0:1],k=min(7.999,max(0,v*8)),i=down(k),low=row[i]+(row[i+1]-row[i])*(k-i)+.07
+  const belly=sin(PI*u),slack=sin(PI*v),ply=.02*sin(23*v+3*u)*belly+.012*sin(41*v-5*u)*u
+  return [s*(1.44*u-.15*belly-.04*slack*u+ply),ridge+(low-ridge)*u-.09*slack*(1-u)-.1*belly+ply*.6,far+(near-far)*v+.03*belly*sin(9*u)]
+ }
+ const leaf=(s,u,v)=>{
+  const e=.01,p=sheet(s,u,v),q=sheet(s,u+e,v),r=sheet(s,u,v+e),a=q.map((w,i)=>w-p[i]),d=r.map((w,i)=>w-p[i])
+  const n=norm([a[1]*d[2]-a[2]*d[1],a[2]*d[0]-a[0]*d[2],a[0]*d[1]-a[1]*d[0]])
+  return n[1]<0?n.map(w=>-w):n
+ }
+ for(const s of sides){
+  for(let k=0;k<14;k++){
+   const at=f=>(i,e)=>{const u=i/12,v=(k+e)/14,n=leaf(s,u,v),p=sheet(s,u,v);return [p.map((w,j)=>w-(f<0?n[j]*.012:0)),f<0?n.map(w=>-w):n,u*.7,v*.9,cloth,(f<0?.5:.92)*(1-.42*max(0,u-.72)/.28)*(.93+.07*sin(k*2.3))]}
+   band(b,'canvas',12,at(1));band(b,'canvas',12,at(-1))
+  }
+  yield
+  // Seams, a bolt-rope along the foot, and guys to split pegs.
+  for(const v of[1/3,2/3])b.tube('canvas',cloth,Array.from({length:11},(_,i)=>{const p=sheet(s,i/10,v),n=leaf(s,i/10,v);return p.map((w,j)=>w+n[j]*.002)}),.011,5,()=>.8)
+  b.cord(Array.from({length:17},(_,i)=>sheet(s,1,i/16)),.013,0xd9c08c)
+  for(const v of[0,1])b.cord(Array.from({length:11},(_,i)=>sheet(s,i/10,v)),.013,0xd9c08c)
+  for(const v of[.02,.33,.67,.98]){
+   const z=far+(near-far)*v,x=s*(v>.1&&v<.9?1.76:1.88),h=ground(x,z),q=sheet(s,.84,v),k=[x+s*.02,h+.15,z]
+   b.tube('oak',pole,[[x-s*.07,h-.14,z],[x+s*.05,h+.2,z]],w=>.024-.009*(1-w),7)
+   b.cord([q,q.map((w,i)=>w+(k[i]-w)*.5-(i===1)*.02),k],.008,0xe0c793)
+   b.cord(Array.from({length:10},(_,i)=>[k[0]+.028*cos(i*1.4),k[1]-.012+.003*i,k[2]+.028*sin(i*1.4)]),.007,0xe0c793)
+  }
+  // Front flap, tied back in a gather.
+  band(b,'canvas',10,(i,e)=>{
+   const v=i/10,q=sheet(s,.13+v*.84,1),g=sin(PI*v)**.7,w=e*(.34-.2*g),fold=.05*sin(e*9+v*4)*g
+   return [[q[0]-s*(w*.8),q[1]-e*.05,q[2]+.03+.05*e+fold],norm([-s*.3,.1,1]),e*.3,v*.7,cloth,.86-.1*e]
+  })
+  const tie=sheet(s,.56,1);b.cord(Array.from({length:9},(_,i)=>{const a=i/8*tau;return [tie[0]-s*.07+.1*cos(a),tie[1],tie[2]+.06+.06*sin(a)]}),.011,0xe0c793)
+  yield
+ }
+ // Forked poles front and back, the ridge pole lashed across them.
+ b.tube('bark',0x9a8069,[[.02,ridge-.03,far-.28],[-.012,ridge+.012,(far+near)/2],[0,ridge-.01,near+.3]],w=>.045-.009*w,9)
+ for(const z of[far+.04,near-.03]){
+  const h=ground(0,z)
+  b.tube('bark',0x9a8069,[[.03,h-.25,z],[-.02,h+(ridge-h)*.5,z],[0,ridge-.05,z]],w=>.05-.012*w,9)
+  for(const f of sides)b.tube('bark',0x9a8069,[[0,ridge-.12,z],[f*.055,ridge-.02,z],[f*.09,ridge+.13,z]],w=>.03-.01*w,7)
+  b.cord(Array.from({length:32},(_,i)=>[.062*cos(i*.8),ridge-.05+.06*sin(i*.8),z-.035+i*.0022]),.009,0xdcc08a)
+ }
+ // The closed end.
+ for(const f of[-1,1])band(b,'canvas',12,(i,e)=>{
+  const u=i/6-1,q=sheet(u<0?-1:1,abs(u),0),low=ground(q[0],far)+.02,y=e?q[1]:low,wave=.03*sin(u*13)*(1-e)
+  return [[q[0],y,far+wave+f*.007],[0,0,-f],u*.6,e*.7,cloth,f>0?.45:.72]
+ })
+ yield
+ // --- inside: a groundsheet, straw tick with a hide thrown over, a pack
+ const floor=(x,z,h=.02)=>[x,ground(x,z)+h,z]
+ for(let k=0;k<7;k++)band(b,'canvas',8,(i,e)=>[floor(-.95+i*.24,-2.45+(k+e)*.26,.03),[0,1,0],i*.1,(k+e)*.1,0x7a6448,.8])
+ for(const [x,tone]of[[-.52,0xa98d63],[.52,0x8d7a5c]]){
+  band(b,'canvas',12,(i,e)=>[[0,0,0],[0,1,0],0,0,tone])
+  for(let k=0;k<6;k++)band(b,'canvas',12,(i,e)=>{
+   const a=-PI*.05+i/12*PI*1.1,z=-2.35+(k+e)*.25,l=.13+.015*sin(k*3+e*3+x*5),p=[x-.34*cos(a),ground(x,z)+.02+max(0,sin(a))**.6*l,z]
+   return [p,norm([-cos(a),1.4*sin(a)+.2,0]),i*.08,(k+e)*.1,tone,.92]
+  })
+  for(let k=0;k<7;k++)band(b,'canvas',12,(i,e)=>{
+   const a=i/12*PI,j=(k+e)/7,z=-1.98+j*1.12,g=.012*sin(i*2.1+j*8)
+   return [[x-(.385+g)*cos(a),ground(x,z)+.03+sin(a)**.55*(.185+g),z],norm([-cos(a),1.3*sin(a)+.1,0]),i*.05,j*.4,x<0?0x5a3a2a:0x46525c,.95]
+  })
+  b.tube('canvas',0xb7a27c,[[x-.25,ground(x,-2.3)+.19,-2.29],[x,ground(x,-2.3)+.22,-2.29],[x+.25,ground(x,-2.3)+.19,-2.29]],w=>.03+.075*sin(PI*min(1,max(0,w)))**.35,10)
+ }
+ b.lamp(0,ridge-.12,-1.3,.7,{glow:0})
+ yield
+ // --- the fire, and a kettle on its crane of three poles
+ const fx=.45,fz=.84,fy=ground(fx,fz)
+ for(let i=0;i<11;i++){
+  const a=i/11*tau+.12*sin(i*5),r=.5+.03*sin(i*3),x=fx+r*cos(a),z=fz+r*sin(a)
+  b.put('boulder'+(1+i%4),x,ground(x,z)-.04,z,a*2.3,.105+.03*((i*7)%5)/5,0x8d8379)
+ }
+ lathe(b,'plain',0x17120f,fx,fy-.02,fz,[[.46,.015],[.3,.045],[.0001,.055]],14)
+ for(let i=0;i<7;i++){const a=i*2.399,r=.4;b.tube('bark',i%2?0x3a2a22:0x5b4636,[[fx+r*cos(a),fy+.07,fz+r*sin(a)],[fx-.05*cos(a),fy+.17+.03*(i%3),fz-.05*sin(a)]],w=>.042-.008*w,8)}
+ if(has('embers'))b.put('embers',fx,fy+.02,fz,.4,.62)
+ for(let i=0;i<3;i++){
+  const a=i*tau/3+.5,x=fx+.74*cos(a),z=fz+.74*sin(a)
+  b.tube('bark',0x7b6350,[[x,ground(x,z)-.12,z],[fx+.36*cos(a+.05),fy+.82,fz+.36*sin(a+.05)],[fx-.07*cos(a),fy+1.68,fz-.07*sin(a)]],w=>.03-.008*w,8)
+ }
+ b.cord(Array.from({length:44},(_,i)=>[fx+.055*cos(i*.8),fy+1.5+.0025*i,fz+.055*sin(i*.8)]),.01,0xdcc08a)
+ for(let i=0;i<9;i++){const y=fy+1.5-i*.062;b.tube('brass',worn,Array.from({length:9},(_,k)=>{const a=k/8*tau,u=.013*cos(a);return [fx+(i%2?u:0),y+.036*sin(a)-.03,fz+(i%2?0:u)]}),.0045,5)}
+ b.tube('brass',wrought,Array.from({length:13},(_,k)=>{const a=k/12*PI;return [fx+.17*cos(a),fy+.76+.2*sin(a),fz]}),.008,6)
+ if(has('cauldron'))b.put('cauldron',fx,fy+.52,fz,.7,.4)
+ else lathe(b,'brass',wrought,fx,fy+.52,fz,[[.0001,0],[.12,.02],[.18,.1],[.19,.18],[.165,.24],[.185,.27]],18)
+ lathe(b,'plain',0x6b3d1a,fx,fy+.735,fz,[[.15,0],[.0001,.006]],14)
+ yield
+ // --- camp clutter: a log to sit on, a rack of arms, stores and a dead hare's pot
+ const seat=[1.52,1.12],sa=.7,sy=ground(...seat)
+ b.at(seat[0],sy,seat[1],sa).tube('bark',0xa38a73,[[-.02,.15,-.72],[.02,.16,0],[-.01,.15,.72]],.17,12)
+ for(const f of sides){const m=b.at(seat[0],sy,seat[1],sa),q=m.vertex('oak',0xd0a671,[-.01,.15,f*.722],[0,0,f],.5,.5);let last;for(let i=0;i<=14;i++){const a=i/14*tau,v=m.vertex('oak',0xb58a58,[-.01+.17*cos(a),.15+.17*sin(a),f*.722],[0,0,f],.5+.12*cos(a),.5+.12*sin(a));if(i)f>0?m.link('oak',q,last,v):m.link('oak',q,v,last);last=v}}
+ b.put('mug',seat[0]-.05,sy+.325,seat[1]-.3,1,1);if(has('loaf'))b.put('loaf',seat[0]+.12,sy+.33,seat[1]+.2,2,.8)
+ {
+  const [x,z]=[1.98,-.12],h=ground(x,z),m=b.at(x,h,z,-1.25)
+  for(const f of sides)for(const g of sides)m.tube('bark',0x8b725c,[[f*.52+g*.03,-.15,g*.26],[f*.52,.62,g*.02],[f*.52-g*.02,.92,-g*.07]],w=>.027-.006*w,7)
+  m.tube('bark',0x8b725c,[[-.66,.8,0],[.66,.8,.01]],.026,8)
+  for(const f of sides)m.cord(Array.from({length:26},(_,i)=>[f*.52+.04*cos(i*.8),.8+.045*sin(i*.8),-.02+i*.0016]),.008,0xdcc08a)
+  // Weapons lean on the bar, point in the turf.
+  for(const [n,px,s,a]of[['sword',-.36,1,.03],['axe',-.1,1,-.05],['sword',.14,.94,-.02],['mace',.36,1,.05]])if(has(n))m.put(n,px,.03,.22,PI/2*(n==='sword'?0:1),s,null,-.24,a)
+  if(has('shield'))m.put('shield',.3,.02,.36,.12,.9,[0xb06a4a,0x8b8a5c,0x9a5650,0x5f7396,0xa35a42,0xa58a60][kind],-.32)
+ }
+ for(const [n,x,z,a,s]of[['barrel',-1.95,.95,.4,.72],['crate',-2.35,.42,.9,.62],['sack',-2.02,1.48,2,.85],['sack',-2.38,1.12,.4,.75],['bucket',1.02,1.72,1,.8],['netheap',2.1,-1.5,.6,.5]])if(has(n)){const y=ground(x,z);b.put(n,x,y-.02,z,a,s)}
+ if(has('ham'))b.put('ham',-1.95,ground(-1.95,.95)+.66,.95,1.3,.8)
+ if(has('bottle'))b.put('bottle',-2.35,ground(-2.35,.42)+.5,.42,1,1)
+ yield
+ // --- the pole for their colours
+ const px=-1.83,pz=-.32,py=ground(px,pz)
+ b.tube('bark',0x957c66,[[px,py-.3,pz],[px+.02,py+1.6,pz],[px-.01,py+3.2,pz],[px,py+4.5,pz]],w=>.056-.022*w,10)
+ b.tube('bark',0x957c66,[[px-.6,py+3.95,pz+.06],[px,py+3.97,pz+.065],[px+.58,py+3.93,pz+.06]],.022,8)
+ b.cord(Array.from({length:34},(_,i)=>[px+.05*cos(i*.8),py+3.95+.05*sin(i*.8),pz-.03+i*.0024]),.009,0xdcc08a)
+ for(const [k,a]of[[0,.4],[1,2.5],[2,4.4]]){const x=px+.26*cos(a),z=pz+.26*sin(a);b.put('boulder'+(1+k),x,ground(x,z)-.05,z,a,.13,0x8d8379)}
+ if(has('horns'))b.put('horns',px,py+4.45,pz,0,1)
+ else for(const f of sides)b.tube('lime',0xe8dcc0,[[px,py+4.44,pz],[px+f*.12,py+4.5,pz],[px+f*.2,py+4.62,pz],[px+f*.19,py+4.76,pz]],w=>.026*(1-w)+.003,8)
+ const wind=windcloth(device(kind)),geo=new T.PlaneGeometry(.94,1.56,12,16),q=geo.attributes.position
+ // The foot is torn to ribbons.
+ for(let i=0;i<q.count;i++){const u=q.getX(i)/.47,v=.5-q.getY(i)/1.56;q.setY(i,q.getY(i)+max(0,v-.82)/.18*(.1+.17*abs(sin(u*7.3+1))))}
+ const banner=new T.Mesh(geo,wind.material);banner.position.set(px,py+3.13,pz+.09);banner.castShadow=banner.receiveShadow=true;root.add(banner)
+ yield
+ // --- the takings
+ const hx=-.94,hz=.28,hy=ground(hx,hz),s=.86,small=new Mason(),top=new Mason(),gold=new Mason()
+ box(small);lid(top);hoard(gold)
+ yield
+ const palette=yard(),coffer=new T.Group(),cover=top.finish(palette),loot=gold.finish(palette)
+ cover.position.set(0,.04+chest.H,-chest.D);coffer.add(small.finish(palette),cover,loot)
+ coffer.position.set(hx,hy+.01,hz);coffer.scale.setScalar(s);root.add(coffer)
+ yield
+ root.add(b.finish(palette))
+ const light=game.camps?null:new T.PointLight(0xff943a,0,5,1.5)
+ if(light){const v=campPoint(c,fx,fz+.14);light.position.set(v.x,base+fy+.86,v.z);scene.add(light)}
+ const flames=burning(blaze(fx,fy+.1,fz,.92,.95,{n:7,smoke:.42,halo:3.4}))
+ root.add(flames);scene.add(root)
+ let opened,seen=false
+ return (dt,camera)=>{
+  const {w,p,clock}=game,state=w.encounters?.[c.id]||{},gap=distance(p,c)
+  root.visible=!state.retired&&(gap<90||game.mode==='survey'&&gap<96)&&!w.builds.some(o=>o.done&&inside(o,c,2.5))&&t.height(c.x,c.z)>.15
+  if(light)light.intensity=!root.visible||state.cleared?0:6.5+.9*sin(clock*19)+.7*sin(clock*7.7)
+  if(!root.visible)return
+  root.position.y=t.height(c.x,c.z)
+  cover.rotation.x=damp(cover.rotation.x,state.looted?-1.85:0,6,dt)
+  if(state.looted)opened??=seen?clock:-99
+  seen=true;loot.visible=opened!=null&&clock-opened<5
+  banner.position.y=damp(banner.position.y,py+(state.cleared?1.24:3.13),3,dt)
+  wind.clock.value=clock%3600
+  flames.visible=!state.cleared
+ }
+}

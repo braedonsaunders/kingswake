@@ -1,0 +1,44 @@
+// The first quarter of an hour: a boat for a button, and a fire on an empty shore.
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {World} from '../server/world.js'
+import {tickHolds} from '../server/holds.js'
+import {outpostError} from '../shared/lakeside.js'
+import {distance} from '../shared/rules.js'
+import {shore,gift,lotTalk,thanks} from '../shared/firstLight.js'
+const {round}=Math
+function newcomer(saved){
+ const heard=[],world=new World(saved,m=>heard.push(m)),p=world.add('k','Newcomer')
+ world.action(p,{type:'expedition',op:'land',port:'west'})
+ return {world,w:world.w,v:world.w.province,p,heard,lot:()=>world.action(p,{type:'first',op:'lot'}),said:op=>heard.filter(m=>m.type==='first'&&m.op===op),
+  run(s){for(let i=0;i<s*10;i++){world.w.time=round((world.w.time+.1)*10)/10;tickHolds(world)}},
+  stand(x,z){p.ship.active=false;p.district='';p.travel={x,z,y:world.atlas.height(x,z),yaw:0,pitch:0,steps:0}}}
+}
+test('every way through the conversation ends with the boat sold',()=>{
+ const {nodes}=lotTalk,walk=(k,had,seen)=>{for(const c of nodes[k].choices){const got=had||!!c.lot;if(!c.to){assert.ok(got,k+' lets a newcomer leave without the boat');continue}assert.ok(nodes[c.to],c.to);if(!seen.includes(c.to))walk(c.to,got,[...seen,c.to])}}
+ walk('first',false,['first'])
+})
+test('Osric sells lot forty-one once',()=>{
+ const s=newcomer();assert.equal(s.p.first.s,0);const had={...s.w.stock};s.lot();assert.equal(s.p.first.s,1)
+ for(const k in gift)assert.equal(s.w.stock[k]-had[k],gift[k])
+ s.lot();s.lot();assert.equal(s.w.stock.wood-had.wood,gift.wood);assert.equal(s.said('lot').length,1)
+})
+test('nobody buys it from the far side of the lake',()=>{const s=newcomer(),wood=s.w.stock.wood;s.stand(shore.x,shore.z);s.lot();assert.equal(s.p.first.s,0);assert.equal(s.w.stock.wood,wood)})
+test('the shore he talks about is empty, dry and good enough for a town',()=>{
+ const s=newcomer(),h=s.world.atlas.height(shore.x,shore.z);assert.ok(h>.6&&h<12,'height '+h)
+ assert.equal(outpostError(s.v,s.world.atlas,{kind:'camp',x:shore.x,z:shore.z,r:0})||'','')
+ const near=s.world.atlas.nearest(shore.x,shore.z);assert.ok(distance({x:near.landX,z:near.landZ},shore)>900)
+})
+test('a fire there brings people, and his crowns with them',()=>{
+ const s=newcomer();s.lot();s.stand(shore.x+4,shore.z)
+ s.world.action(s.p,{type:'expedition',op:'plan',kind:'camp',x:shore.x,z:shore.z,r:0})
+ assert.equal(s.v.holds?.length,1,'the fire founded nothing');assert.deepEqual(s.p.first,{s:2,h:s.v.holds[0].id})
+ const gold=s.w.stock.gold;s.run(420);const done=s.said('done')
+ assert.equal(done.length,1);assert.ok(done[0].who.length>0);assert.equal(done[0].gold,thanks);assert.equal(s.p.first.s,3);assert.ok(s.w.stock.gold>=gold+thanks)
+})
+test('a fire lit without ever speaking to him counts just the same',()=>{const s=newcomer();s.w.stock.wood=6;s.stand(shore.x+4,shore.z);s.world.action(s.p,{type:'expedition',op:'plan',kind:'camp',x:shore.x,z:shore.z,r:0});assert.equal(s.p.first.s,2)})
+test('whoever has a town, or miles behind them, is left alone',()=>{
+ const s=newcomer();s.w.stock.wood=6;s.stand(shore.x+4,shore.z);s.world.action(s.p,{type:'expedition',op:'plan',kind:'camp',x:shore.x,z:shore.z,r:0})
+ const q=s.world.add('j','Second');s.world.action(q,{type:'expedition',op:'land',port:'west'});assert.equal(q.first,undefined)
+ const o=new World(undefined,()=>{}),r=o.add('k','Old hand');r.ship.total=900;o.action(r,{type:'expedition',op:'land',port:'west'});assert.equal(r.first,undefined)
+})

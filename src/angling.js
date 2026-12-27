@@ -1,0 +1,270 @@
+import {pad} from './pad.js'
+import './angling.css'
+import {castLane,findLane,charge,seam,spot,lures,rank,clamp} from '../shared/angling.js'
+import {townAt} from '../shared/lakeside.js'
+import {makeFisheryUI} from './anglingUI.js'
+
+const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a))
+const lost={
+ early:'Too soon · wait for the float to sink',miss:'The fish stole the bait',snap:'Line snapped · ease off on a run',
+ slack:'Loose line · the hook slipped',late:'The fish slipped the net',shore:'Open water needed',tired:'The fish shook free'
+}
+const strokes=new Set(['Space','KeyX','Mouse','Trigger'])
+
+export function createAngling(g,{send,note,pose,chart,clear}){
+ const keys=new Set(),ui=makeFisheryUI()
+ const q=()=>g.walker||g.p,ground=()=>g.walker?chart():g.t
+ const play=(key,vol=1)=>g.sound?.play(key,vol)
+ const act=(op,params)=>send('angling',{op,...params})
+ const model={active:false,lure:0,book:false,page:0,selected:0,pad:false}
+ let windAt=0,lastPose=0,lastPlay='',lastSound=0,prior='',heading=0,origin,oldHP
+ let pending=0,bookPage=0,thrum=0,padTurn=0,padLean=0,at=0,time=0,aimKey='',lane
+ let lastWire=null,entered=0,liftAt=0
+ const pressed=()=>[...strokes].some(k=>keys.has(k))
+ function enter(){
+  if(!g.p||g.mode!=='play')return
+  const law=g.p.justice
+  if(g.walker&&(law?.until>g.w.time||law?.pursuit||law?.warning&&['sword','bow'].includes(g.p.tool)))return note('Settle things with the watch before you fish.')
+  if(g.swim||!g.walker&&!g.p.boat&&(g.vy>.4||g.vy< -3.2))return note('Stand on the bank or board a skiff to fish')
+  const book=g.p.angling
+  if(!book)return
+  const a=q(),town=g.walker&&townAt(ground(),a.x,a.z)
+  const atPier=town&&Math.hypot(a.x-town.spawn.x,a.z-town.spawn.z)<4
+  const near=findLane(ground(),atPier?{...a,yaw:town.yaw+Math.PI}:a,rank(book.xp))
+  if(!near)return note('Fish from the bank, a jetty or a skiff · move closer to water')
+  heading=a.yaw+wrap(near.yaw-a.yaw)
+  origin={x:a.x,z:a.z,province:!!g.walker}
+  oldHP=g.p.hp
+  keys.clear();clear()
+  g.vx=g.vz=g.pace=0
+  g.p.guard=false
+  prior=lastPlay=aimKey=''
+  lastPose=-1
+  pending=0
+  windAt=liftAt=0
+  lastWire=g.p.fishing
+  entered=performance.now()
+  Object.assign(model,{active:true,pad:pad.on,book:false,phase:'ready',lean:0,power:0,cast:0,tilt:0,held:false})
+  ui.show(true)
+  play('page',.6)
+  pose()
+ }
+ function exit(){
+  if(!model.active)return
+  act('stop')
+  model.active=false
+  keys.clear();clear();ui.show(false)
+  padTurn=padLean=0
+ }
+ function lure(n){
+  if(!['ready','lost'].includes(model.phase))return
+  const count=lures.filter(a=>a.xp<=g.p.angling.xp).length
+  const selected=(n+count)%count
+  if(selected!==model.lure)play('page',.46)
+  model.lure=selected
+ }
+ function changePage(step){
+  model.page=bookPage=(bookPage+step+3)%3
+  play('page',.64)
+ }
+ function back(){
+  if(model.book){model.book=false;return}
+  if(!['ready','caught','lost'].includes(model.phase)){
+   act('stop');windAt=0;lastWire=g.p.fishing;pending=0
+   model.phase='ready';play('reel',.4)
+   return
+  }
+  exit()
+ }
+ function down(k){
+  if(keys.has(k))return
+  const was=pressed()
+  keys.add(k)
+  const phase=model.phase
+  if(k==='Escape'||k==='KeyK'){exit();return}
+  if(k==='Tab'||k==='KeyL'){
+   if(['ready','lost','caught'].includes(phase)){
+    model.book=!model.book
+    model.page=bookPage
+    play('page',.7)
+   }
+   return
+  }
+  if(k==='KeyR'||k==='Back'){back();return}
+  if(model.book){
+   const dir=['ArrowLeft','KeyA','Prev'].includes(k)?-1:['ArrowRight','KeyD','Next'].includes(k)?1:0
+   if(dir)changePage(dir)
+   if(k==='ArrowUp'||k==='ArrowDown'){
+    model.selected=(model.selected+(k==='ArrowDown'?1:8))%9
+    model.page=bookPage=1
+   }
+   return
+  }
+  if(phase==='caught'){
+   const choice={Digit1:'cook',Digit2:'sell',Digit3:'release',Cook:'cook',Sell:'sell',Free:'release'}[k]
+   if(choice)act('harvest',{choice})
+   return
+  }
+  if(k==='Prev'||k==='Next'){lure(model.lure+(k==='Prev'?-1:1));return}
+  if(/^Digit[1-4]$/.test(k)){
+   const n=Number(k.slice(5))-1
+   if(g.p.angling.xp>=lures[n].xp)lure(n)
+   else note(lures[n].name+' unlocks at '+lures[n].xp+' skill')
+  }
+  if(phase==='net'&&(k==='KeyE'||strokes.has(k))){act('net');return}
+  if(phase==='wait'&&k==='KeyE'&&model.f?.tug==null){
+   act('tug')
+   play('reel',.42)
+   return
+  }
+  if(!strokes.has(k)||was)return
+  if(phase==='ready'||phase==='lost'){
+   if(!lane)return note('Turn towards clear water')
+   lastWire=g.p.fishing
+   windAt=performance.now()
+   pose()
+   act('wind',{lure:model.lure})
+   model.phase='wind'
+  }else if(['nibble','wait','bite'].includes(phase)){
+   act('strike')
+   lastPlay=''
+  }
+ }
+ function up(k){
+  keys.delete(k)
+  if(!strokes.has(k)||pressed()||!windAt)return
+  const held=(performance.now()-windAt)*.001
+  windAt=0
+  if(!model.active||model.book||model.phase!=='wind')return
+  pose()
+  act('cast',{held})
+  model.phase='flight'
+  model.power=charge(held)
+  model.cast=performance.now()
+  pending=model.cast+900
+  play('cast',.86)
+ }
+ function consume(e){
+  if(e.cancelable)e.preventDefault()
+  e.stopImmediatePropagation()
+ }
+ window.addEventListener('keydown',e=>{
+  if(g.mode!=='play'||e.ctrlKey||e.metaKey||e.altKey||['F3','KeyF'].includes(e.code))return
+  if(!model.active){
+   if(e.code!=='KeyK'||e.repeat)return
+   consume(e);enter();return
+  }
+  consume(e)
+  model.pad=false
+  if(!e.repeat)down(e.code)
+ },true)
+ window.addEventListener('keyup',e=>{
+  if(!model.active)return
+  consume(e);up(e.code)
+ },true)
+ for(const kind of ['pointerdown','pointerup'])window.addEventListener(kind,e=>{
+  if(g.mode!=='play'||!model.active)return
+  consume(e)
+  model.pad=false
+  if(e.button===0)(kind==='pointerdown'?down:up)('Mouse')
+  if(e.button===2)(kind==='pointerdown'?down:up)('Aim')
+ },true)
+ window.addEventListener('wheel',e=>{
+  if(!model.active||g.mode!=='play')return
+  consume(e)
+  const dir=Math.sign(e.deltaY||e.deltaX)
+  if(model.book)changePage(dir)
+  else lure(model.lure+dir)
+ },{capture:true,passive:false})
+ window.addEventListener('pointermove',e=>{
+  if(!model.active||g.mode!=='play')return
+  consume(e)
+  if(model.book||!document.pointerLockElement&&!keys.has('Aim')||performance.now()-entered<150)return
+  if(['ready','lost','wind'].includes(model.phase))heading+=clamp(e.movementX,-150,150)*.000019*g.options.sensitivity
+ },true)
+ window.addEventListener('blur',exit)
+ // From a controller. The trigger is the rod hand, the left stick leans.
+ const held=new Set()
+ function sticks(){
+  model.pad=pad.on
+  if(!pad.on){if(held.size){for(const k of held)up(k);held.clear()}padTurn=padLean=0;return}
+  if(!model.active)return
+  padTurn=pad.R.x*(g.options.padSpeed??100)/100
+  padLean=Math.abs(pad.L.x)>.3?Math.sign(pad.L.x):0
+  const caught=model.phase==='caught'&&!model.book
+  for(const [i,k]of [[7,'Trigger'],[1,caught?'Free':model.book?'Tab':'Back'],[3,'Tab'],[4,'Prev'],[5,'Next'],[14,'Prev'],[15,'Next'],[12,'ArrowUp'],[13,'ArrowDown'],[9,'KeyK'],[0,caught?'Cook':'KeyE'],[2,caught?'Sell':'KeyE']]){
+   if(pad.hit(i)){held.add(k);keys.delete(k);down(k)}
+   else if(held.has(k)&&!pad.down(i)&&!(k==='KeyE'&&(pad.down(0)||pad.down(2)))&&!(k==='Prev'&&(pad.down(4)||pad.down(14)))&&!(k==='Next'&&(pad.down(5)||pad.down(15)))){held.delete(k);up(k)}
+   if(!model.active){held.clear();return}
+  }
+  // The line speaks through the hands.
+  const f=model.f,now=performance.now()
+  if(model.phase==='fight'&&f&&now>thrum){thrum=now+110;pad.rumble(Math.max(0,f.tension-.35)*.9*(model.held?1:.6),.12+f.tension*.4,130)}
+  if(model.phase==='wind'&&now>thrum){thrum=now+120;pad.rumble(0,.08+model.power*.3,120)}
+ }
+ function update(dt){
+  if(g.mode!=='play'){exit();return false}
+  if(g.p?.angling)sticks()
+  if(!model.active)return false
+  const a=q(),p=g.p,book=p.angling,level=rank(book.xp),now=performance.now()
+  if(origin.province!==!!g.walker||Math.hypot(a.x-origin.x,a.z-origin.z)>.9||p.hp<oldHP-1){
+   exit();return false
+  }
+  const wire=p.fishing
+  if(lastWire&&wire!==lastWire&&wire?.phase!=='lost')lastWire=null
+  const f=lastWire&&wire?.at===lastWire.at&&wire?.phase===lastWire.phase?null:wire
+  if(g.w.time!==at){at=g.w.time;time=now}
+  model.tick=at
+  model.time=at+Math.min(.12,(now-time)/1000)
+  if(pending&&(now>pending||f&&f.phase!=='wind'))pending=0
+  if(windAt&&now-windAt>9900){windAt=0;act('stop')}
+  if(book.catch&&prior==='net')liftAt=now
+  model.lift=(now-liftAt)*.001
+  const phase=model.phase=book.catch?(liftAt&&model.lift<1.64?'lift':'caught'):windAt?'wind':pending?'flight':f?.phase==='wind'?'ready':f?.phase||'ready'
+  const ready=['wind','ready','lost'].includes(phase)
+  if(ready&&!model.book){
+   const turn=(+keys.has('ArrowRight')-keys.has('ArrowLeft'))+(+keys.has('KeyD')-keys.has('KeyA'))+padTurn
+   heading+=turn*dt*1.32
+  }
+  const lean=clamp(+keys.has('KeyD')-keys.has('KeyA')+keys.has('ArrowRight')-keys.has('ArrowLeft')+padLean,-1,1)
+  model.held=pressed()
+  model.lean=phase==='fight'?lean:0
+  model.tilt+=(model.lean-model.tilt)*(1-Math.exp(-dt*11))
+  if(phase==='fight'){
+   const key=lean+'/'+model.held
+   if(key!==lastPlay){act('play',{reeling:model.held,lean});lastPlay=key}
+   if(model.held&&now>lastSound){play('reel',.37);lastSound=now+820}
+  }else lastPlay=''
+  const targetYaw=ready||!Number.isFinite(f?.x)?heading:Math.atan2(f.x-a.x,a.z-f.z)
+  a.yaw+=wrap(targetYaw-a.yaw)*(1-Math.exp(-dt*(ready?17:3.4)))
+  if(ready){
+   const key=[a.yaw.toFixed(4),level,ground().version,g.homeEdits?.length].join(',')
+   if(aimKey!==key){lane=castLane(ground(),a,level);aimKey=key}
+   model.mark=lane?seam(a,lane,f?.phase==='wind'?f.at:g.w.time):.5
+   model.power=windAt?charge((now-windAt)*.001):model.mark
+   model.target=lane?spot(ground(),a,lane,model.power,g.w.time):null
+   model.hotspot=lane?spot(ground(),a,lane,model.mark,g.w.time):null
+  }
+  const point=ready||pending?model.target:f||model.target
+  const range=point?.range||point?.distance||9
+  const focusRange=phase==='wind'&&model.hotspot?.distance?range*.26+model.hotspot.distance*.74:range
+  const angle=-Math.atan2(a.boat?1.26:a.y+1.62,focusRange)
+  a.pitch+=(clamp(angle+.075,-1.22,-.105)-a.pitch)*(1-Math.exp(-dt*5))
+  if(g.clock-lastPose>.095){pose();lastPose=g.clock}
+  if(phase!==prior){
+   const sound={wait:'plop',nibble:'plop',bite:'strike',fight:'splash',net:'haul',lift:'landed',lost:f?.reason==='snap'?'snap':'plop'}[phase]
+   if(phase==='bite')pad.rumble(.8,.9,260)
+   if(phase==='nibble')pad.rumble(.1,.4,90)
+   if(sound)play(sound,phase==='nibble'?.27:.81)
+   prior=phase
+   model.transition=now
+  }
+  Object.assign(model,{point,f,bookData:book,level,reason:lost[f?.reason],now,range})
+  ui.update(model,g)
+  return true
+ }
+ return {get active(){return model.active},update,
+  draw(scene,camera,wave){ui.draw(model,g,scene,camera,wave)},
+  hands(dt){return ui.hands(model,g,dt)}
+ }
+}

@@ -1,0 +1,318 @@
+import {convoyStep} from './realm.js'
+
+// Dimensions are metres at the waterline, speeds m/s, bearings clockwise from north.
+// The same figures drive the loft, the fitter's estimate and the server's integrator.
+export const pi=Math.PI, tau=2*pi
+export const clamp=(v,a,b)=>Math.min(b,Math.max(a,v))
+export const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a))
+export const range=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z)
+export const bearing=(a,b)=>Math.atan2(b.x-a.x,a.z-b.z)
+export const offset=(a,x,z)=>({x:a.x+x*Math.cos(a.yaw)-z*Math.sin(a.yaw),z:a.z+x*Math.sin(a.yaw)+z*Math.cos(a.yaw)})
+export const nearest=(a,list)=>list.reduce((b,c)=>!b||range(a,b)>range(a,c)?c:b,null)
+export const hulls={
+ swift:{name:'Tern',type:'Lake cutter',cost:0,L:14,B:4.2,H:1.3,turn:39,mass:19,hp:155,speed:17,guns:2,hands:8,cargo:2,masts:[[-.08,13.6]],
+  desc:'A nimble pilot boat. Quick on the oars and sure through island channels.'},
+ heron:{name:'Heron',type:'Dispatch runner',cost:50,L:19,B:4.35,H:1.45,turn:34,mass:24,hp:165,speed:22,guns:2,hands:10,cargo:3,masts:[[-.23,12.9],[.07,16.8]],
+  desc:'A long cedar waterline for high-speed dispatches. Light scantlings need careful handling.'},
+ trader:{name:'Osprey',type:'Trading ketch',cost:70,L:21,B:6.9,H:2.1,turn:27,mass:49,hp:265,speed:15.6,guns:3,hands:14,cargo:8,masts:[[-.11,18],[.27,12]],
+  desc:'Deep hold, high quarters and a steady gun platform. The richest freight runs on the lake.'},
+ brig:{name:'Merlin',type:'Patrol brig',cost:115,L:25,B:6.35,H:2.05,turn:30,mass:62,hp:305,speed:19,guns:5,hands:20,cargo:4,masts:[[-.22,18],[.1,21]],
+  desc:'A pursuit hull with two banks of five guns. Enough marines to take a ship intact.'},
+ crown:{name:'Gyrfalcon',type:'Grand carrack',cost:205,L:32,B:8.7,H:2.8,turn:22,mass:114,hp:460,speed:16.4,guns:7,hands:28,cargo:6,masts:[[-.25,21],[0,26],[.28,17]],
+  desc:'Three masts and a towering stern gallery. Her weight carries a devastating broadside.'}
+}
+export const fittings={
+ rig:{
+  lug:{name:'Split lugs',cost:0,desc:'Balanced sail plan. The short yards answer quickly to the helm.'},
+  lateen:{name:'Raked lateens',cost:14,desc:'Long triangular sails for beating upwind. +14% turn, weaker on a run.'},
+  square:{name:'Crossjack yards',cost:22,desc:'Stacked squares. +23% running speed, slower to tack.'}},
+ cloth:{
+  linen:{name:'Flax canvas',cost:0,desc:'Strong, forgiving and easy to patch.'},
+  silk:{name:'Fine cambric',cost:12,desc:'+11% speed. Takes 50% more rigging damage.'},
+  hemp:{name:'Tarred hemp',cost:9,desc:'Halves rigging damage. Costs 4% speed.'}},
+ frame:{
+  cedar:{name:'Red cedar',cost:0,desc:'Light planking for a fast, clean entry.'},
+  iron:{name:'Iron girdle',cost:20,desc:'+35% hull strength. Heavy. Slower to accelerate.'},
+  beak:{name:'Bronze ram',cost:16,desc:'Reinforced prow. Triple collision damage on a bow strike.'}},
+ battery:{
+  saker:{name:'Lake saker',cost:0,reach:240,load:4.6,dmg:22,v:128,desc:'Balanced bronze gun with a broad firing arc.'},
+  drake:{name:'Short drake',cost:13,reach:150,load:3.8,dmg:32,v:108,desc:'A heavy close-range punch. Get alongside.'},
+  basilisk:{name:'Long basilisk',cost:24,reach:360,load:6.4,dmg:28,v:168,desc:'Long, accurate iron guns. Slow to reload.'}},
+ deck:{
+  bolt:{name:'Windlass bow',cost:0,reach:190,load:1.6,dmg:13,v:120,desc:'Fast swivel bow. Barbed bolts wound crew.'},
+  falcon:{name:'Falconet',cost:12,reach:300,load:3,dmg:23,v:176,desc:'Long-range solid shot. Aim ahead of a turning target.'},
+  pot:{name:'Pitch mortar',cost:20,reach:220,load:5.6,dmg:25,v:68,desc:'Lobs burning pitch in a high arc. Blast radius 14 m.'}},
+ stern:{
+  fog:{name:'Smoke rack',cost:0,load:28,desc:'Cast a smoke curtain. Evade pursuit for ten seconds or until you fire.'},
+  keg:{name:'Fire casks',cost:14,load:14,desc:'Drop a floating powder charge. Detonates within 18 m of an enemy.'},
+  claw:{name:'Chain claw',cost:19,load:18,desc:'Drag a pursuer within 145 m under a tangle of hooks. Breaks rigging.'}},
+ hold:{
+  shop:{name:'Field forge',cost:0,desc:'Three repair kits for each departure.'},
+  locker:{name:'Powder room',cost:10,desc:'Double special ordnance and 12% faster reload. One repair kit.'},
+  hammocks:{name:'Marine berths',cost:13,desc:'Four more marines and two repair kits.'},
+  racks:{name:'Freight racks',cost:14,desc:'Three more cargo spaces. Two repair kits.'}},
+}
+export const liveries={
+ dawn:['Sun on pine','#164247','#cb913a','#f4dfb6'],
+ ox:['Red ochre','#762822','#e1ad62','#f1cea0'],
+ night:['Midnight blue','#1c2c4b','#d0af6e','#b5c2cc'],
+ fog:['Winter ash','#49534a','#d8c595','#dce0d0'],
+ flame:['Vermilion','#461d1d','#f7c978','#c14e32'],
+ crow:['Smoke & brass','#202329','#c89146','#4c4645'],
+ // Not for sale. It has to be taken off somebody.
+ pie:['Magpie','#15181d','#e9e3d2','#e6e0cf']
+}
+export const emblems={sun:'Rising sun',star:'North star',fir:'Pine bough',plain:'Plain',pie:'Magpie'}
+export const spoils=k=>k==='pie'
+export const ammo={
+ round:{name:'Round',desc:'Hull shot',reach:1,dmg:1},
+ chain:{name:'Chain',desc:'Cuts sails',reach:.8,dmg:.35},
+ grape:{name:'Grape',desc:'Sweeps decks',reach:.52,dmg:.25},
+ hot:{name:'Hot shot',desc:'Starts fires',reach:.92,dmg:.82}
+}
+export const orders={sheet:'Sailors',gun:'Gunners',pump:'Carpenters',steel:'Marines'}
+export const orderInfo={sheet:'+10% speed and stronger oars',gun:'25% faster reload',pump:'Fight fire and mend the hull',steel:'Twice as strong on boarding'}
+export const defaults={rig:'lug',cloth:'linen',frame:'cedar',battery:'saker',deck:'bolt',hold:'shop',stern:'fog',paint:'dawn',crest:'sun'}
+export const knownKey=(t,k)=>typeof k==='string'&&Object.hasOwn(t,k)
+export const fitKey=s=>[s.hull,...Object.keys(defaults).map(k=>s.fit[k])].join('/')
+export const design=s=>({hull:s.hull,fit:{...s.fit},name:s.name})
+
+// One atomic bill for the entire design. Paid parts can be swapped freely.
+export function estimate(s,d){
+ if(!knownKey(hulls,d?.hull)||!d.fit||typeof d.name!=='string'||!/^[\p{L}\d '’-]{1,22}$/u.test(d.name)||!d.name.trim())return null
+ const items=[],fit={}
+ let cost=0
+ function add(key,part){
+  if(!part.cost||s.owned.includes(key))return
+  items.push(key);cost+=part.cost
+ }
+ add(d.hull,hulls[d.hull])
+ for(const [slot,table] of Object.entries({...fittings,paint:liveries,crest:emblems})){
+  const k=d.fit[slot]
+  if(!knownKey(table,k)||spoils(k)&&!s.owned.includes(k))return null
+  fit[slot]=k
+  add(k,table[k])
+ }
+ return {items,cost,fit,hull:d.hull,name:d.name.trim()}
+}
+export function specs(s){
+ const h=hulls[s.hull],f=s.fit,heavy=f.frame==='iron',square=f.rig==='square',late=f.rig==='lateen'
+ const mass=h.mass*(heavy?1.26:1)+(f.battery==='basilisk'?1.1:.32)*h.guns+(f.deck==='pot'?1.3:.25)
+ return {...h,mass,hp:Math.round(h.hp*(heavy?1.35:1)),speed:h.speed*(f.cloth==='silk'?1.11:f.cloth==='hemp'?.96:1)*(h.mass/mass)**.3,
+  turn:h.turn*(square?.87:late?1.14:1)*(h.mass/mass)**.42,hands:h.hands+(f.hold==='hammocks'?4:0),
+  cargo:h.cargo+(f.hold==='racks'?3:0),kits:f.hold==='shop'?3:f.hold==='locker'?1:2,
+  stern:fittings.stern[f.stern||'fog'],shot:fittings.battery[f.battery],gun:fittings.deck[f.deck]}
+}
+export const travelCredit=(h,d)=>Math.round((8+Math.sqrt(d/1000)*7)*(1+h.cargo*.21))
+// Close enough to throw lines across. The hands haul the two together after that.
+export const grapple=70
+export const boardable=s=>s.hp>0&&(s.hp<=specs(s).hp*.38||s.crew<=specs(s).hands*.4||s.rig<=22)
+export const supply=s=>{
+ const n=s.fit.hold==='locker'?2:1,h=specs(s)
+ Object.assign(s,{hp:h.hp,rig:100,crew:h.hands,kits:h.kits,mag:{chain:4*n,grape:4*n,hot:3*n},ammo:'round',
+  fire:0,repair:0,breath:1,burst:false,ready:{left:0,right:0,deck:0,stern:0},shroud:0,fouled:0,board:null,brace:0})
+}
+export function vessel(id,port,hull='swift'){
+ const s={id,name:'Daybreak',hull,fit:{...defaults},port:port.id,known:[port.id],owned:[],marks:0,total:0,prizes:0,victories:0,
+  active:false,x:port.x,z:port.z,yaw:port.yaw||0,speed:0,sway:0,rudder:0,turn:0,heel:0,canvas:0,sail:0,oars:0,anchor:true,trim:null,
+  order:'sheet',passage:false,pilot:false,warp:1,route:[],rev:0}
+ supply(s)
+ return s
+}
+export const maxDock=105
+export function escort(w,p){
+ if(!w.realm?.moths?.length)return null
+ const leg=convoyStep(w.realm,p)
+ return !leg.end&&leg.carry?leg:null
+}
+// In a shared world another crew may have answered or closed a letter.
+// Only a copy that can still complete this leg has to travel in person.
+export function tiedToPort(w,p){
+ if(escort(w,p))return 'Convoy under escort'
+ if(p.ship?.bill)return 'Freight aboard'
+ if(p.realm?.bale)return 'Market cargo aboard'
+ for(const [key,stage] of Object.entries(p.realm?.letters||{})){
+  const tale=w.realm?.tales?.[key]
+  if(tale&&!tale.closed&&stage===(tale.choice==null?1:2))return 'Letter aboard'
+ }
+ return ''
+}
+export const gearNames=['Bare poles','Reefed','Cruising','Full sail']
+export const warpMax=32
+export const windAt=t=>({yaw:wrap(.14+Math.sin(t/97)*1.14+Math.sin(t/29)*.25+Math.sin(t/5.8)*.045-.43*Math.cos(t/151)),speed:10+1.4*Math.sin(t/12)+.8*Math.cos(t/4)})
+// windAt points downwind. Subtract the deck's velocity, including
+// sideways leeway, in the ship's frame. Fast passage compresses time only.
+export function apparentWind(s,wind){
+ const rel=wind.yaw-s.yaw
+ const side=Math.sin(rel)*wind.speed-(s.sway||0)
+ const fore=Math.cos(rel)*wind.speed-(s.speed||0)
+ return {rel:Math.atan2(side,fore),speed:Math.hypot(side,fore)}
+}
+// Hands on the sheets: a burst of speed for as long as they have the wind for it.
+export const burst={push:1.46,spend:6.5,rest:10,again:.3}
+export function sailing(s,t,h=specs(s)){
+ const w=windAt(t),rel=wrap(w.yaw-s.yaw),run=(1+Math.cos(rel))*.5,reach=Math.abs(Math.sin(rel))
+ const wanted=Math.sign(rel)*Math.min(75,Math.abs(rel)*31),trim=s.trim??wanted
+ const efficiency=s.trim==null?.93:clamp(1.09-Math.abs(trim-wanted)*.009,.23,1.09)
+ const polar=s.fit.rig==='square'?.15+1.08*run+.25*reach:s.fit.rig==='lateen'?.34+.46*run+.53*reach:.21+.79*run+.42*reach
+ const crew=.66+.34*s.crew/h.hands
+ // Between racing buoys it blows the same for everybody, from wherever is kindest.
+ // The wind helps those who use it. It never leaves anybody standing.
+ const pull=s.racing?1.06:.76+.32*Math.min(1.3,polar*(.42+.58*w.speed/10))
+ const top=h.speed*pull*efficiency*(.36+.64*s.rig/100)*crew*(s.order==='sheet'?1.1:1)*(s.gust>t?1.3:1)*(s.burst?burst.push:1)
+ return {wind:w,rel,trim,wanted,efficiency,top,crew}
+}
+export const damp=(a,b,r,dt)=>b+(a-b)*Math.exp(-dt*r)
+// The helmsman gets leverage from sculling at low speed. Through-water
+// velocity lags hull yaw, so hard over costs speed and throws the stern out.
+export function drive(s,h,flow,helm,dt){
+ const anchor=s.anchor||!!s.board,k=Math.sqrt(22/h.mass),row=s.oars*flow.crew*(s.order==='sheet'?1.25:1)
+ const rudder=anchor?0:helm
+ s.rudder=damp(s.rudder,rudder,6.4*k+2,dt)
+ s.canvas=damp(s.canvas,anchor||row<0?0:s.sail/3,2.2*k+.9,dt)
+ const side=Math.sin(flow.rel)*s.canvas,v=s.speed
+ // She turns tightest at a jog, and widest with everything set.
+ const rate=h.turn*pi/180*s.rudder*(.5+.5*clamp(Math.abs(v)/4.5,0,1))*(1-.3*clamp((v/h.speed-.55)/.95,0,1))*(v<-.45?-1:1)
+ s.turn=damp(s.turn,anchor?0:rate,(rudder?5.4:6.6)*k+.5,dt)
+ s.yaw=wrap(s.yaw+s.turn*dt)
+ const push=(s.fouled>0?.15:1)*flow.top*s.canvas+(row>0?row*3.4*k/(1+Math.max(v,0)*.15):row*3.6*k)
+ const accel=anchor?(!s.board&&Math.abs(v)>1.6?.55*k+.32:2.4*k+.7):row<0?1.25*k+.45:s.burst?.8*k+.34:push>v?.52*k+.17:.42*k+.13
+ const drag=1/(1+.42*Math.abs(s.turn)+.03*Math.abs(s.sway))
+ s.speed=damp(v,anchor?0:push*drag,accel,dt)
+ // The stern steps out on a hard turn and comes back as she straightens.
+ s.sway=damp(s.sway,anchor?0:side*.5-v*s.turn*.4,2.7*k+.2,dt)
+ s.heel=damp(s.heel,clamp(-side*.13-v*s.turn*.029,-.34,.34),2.7*k+.3,dt)
+ return offset(s,s.sway*dt,-s.speed*dt)
+}
+export const loadTime=(s,bank,h=specs(s))=>(bank==='deck'?h.gun:h.shot).load*(s.order==='gun'?.75:1)*(s.fit.hold==='locker'?.88:1)*(1+.65*(1-s.crew/h.hands))
+export const muzzle=(h,bank,i=0)=>bank==='deck'?[0,h.H+1.45,-h.L*.395-.85]:[(bank==='left'?-1:1)*(h.B*.48+.65),h.H+.68,((i+.5)/h.guns-.5)*h.L*.53]
+export const direction=(s,bank)=>s.yaw+(bank==='left'?-pi/2:bank==='right'?pi/2:0)
+export const traverse=bank=>bank==='deck'?pi:.62
+export function solution(s,bank,point){
+ const h=specs(s),deck=bank==='deck',weapon=deck?h.gun:h.shot
+ const max=weapon.reach*(deck?1:ammo[s.ammo].reach)
+ const base=direction(s,bank),angle=point?wrap(bearing(s,point)-base):0
+ return {max,weapon,angle,yaw:base+clamp(angle,-traverse(bank),traverse(bank)),distance:point?clamp(range(s,point),6,max):max}
+}
+// How high a shot climbs on its way over d metres.
+export const loft=(kind,d)=>kind==='pot'?Math.max(9,d*.26):Math.max(.6,d*.052)
+// Where every gun of a bank stands and where each of its shots will come down.
+// The guide on the water and the guns themselves both ask here.
+export function volley(s,bank,point,h=specs(s)){
+ const aim=solution(s,bank,point),mid=offset({...s,yaw:aim.yaw},0,-aim.distance),n=bank==='deck'?1:h.guns
+ const guns=Array.from({length:n},(_,i)=>{
+  const [x,y,z]=muzzle(h,bank,i),k=bank==='deck'?0:z*.8
+  return {i,y,from:offset(s,x,z),to:{x:mid.x-Math.sin(s.yaw)*k,z:mid.z+Math.cos(s.yaw)*k}}
+ })
+ return {...aim,guns,mid}
+}
+
+// Plot on the survey field with room to turn at island tips. A weighted
+// A* search supplies the channel, then visibility tests remove redundant
+// waypoints. The server still checks every metre of actual sailing.
+export function plot(chart,start,end){
+ // Search out of the western narrows first. Smaller cells give access to
+ // the tight western channels without a lake-wide fine grid.
+ if(!chart.water(end.x,end.z))return []
+ if(end.x<start.x&&end.x<-28000){
+  const path=search(chart,end,start,120)
+  return path.length?[...path.slice(0,-1).reverse(),{x:end.x,z:end.z}]:[]
+ }
+ const path=search(chart,start,end,120)
+ if(path.length)return path
+ const reverse=search(chart,end,start,120)
+ return reverse.length?[...reverse.slice(0,-1).reverse(),{x:end.x,z:end.z}]:[]
+}
+function search(chart,start,end,hop){
+ const depth=chart.fast||chart.height
+ const safe=(x,z)=>depth(x,z)<(hop===120?-4.6:-1.9)
+ const clear=(a,b,near=false)=>{
+  const steps=Math.ceil(range(a,b)/(near?4:12))
+  for(let i=1;i<steps;i++){
+   const x=a.x+(b.x-a.x)*i/steps,z=a.z+(b.z-a.z)*i/steps
+   if(near?chart.height(x,z)>-.55:!safe(x,z)||chart.height(x,z)>(hop===120?-4:-2.5))return false
+  }
+  return true
+ }
+ const dest={x:end.x,z:end.z}
+ if(!chart.water(end.x,end.z))return []
+ if(clear(start,end))return [dest]
+ const open=[],cost=new Map(),done=new Set()
+ function offer(node){
+  let i=open.length
+  while(i){
+   const p=(i-1)>>1
+   if(open[p].f<=node.f)break
+   open[i]=open[p];i=p
+  }
+  open[i]=node
+ }
+ function take(){
+  const top=open[0],bottom=open.pop()
+  if(open.length){
+   let k=0
+   while(k*2+1<open.length){
+    let c=k*2+1
+    if(open[c+1]?.f<open[c].f)c++
+    if(open[c].f>=bottom.f)break
+    open[k]=open[c];k=c
+   }
+   open[k]=bottom
+  }
+  return top
+ }
+ offer({x:start.x,z:start.z,u:0,v:0,key:0,g:0,f:0})
+ while(open.length&&done.size<18000){
+  const q=take()
+  if(done.has(q.key))continue
+  done.add(q.key)
+  if(range(q,end)<hop*1.55&&(clear(q,end)||range(q,end)<hop*.65&&clear(q,end,true))){
+   const path=[dest]
+   for(let a=q;a;a=a.prev)path.push({x:a.x,z:a.z})
+   const route=[]
+   for(let i=path.length-1;i>0;){
+    let next=i-1
+    // Expand a visible leg exponentially, then bisect its last interval.
+    // This keeps very long open-water runs linear in the number of samples.
+    let low=i-1
+    for(let step=2;next>0;step*=2){
+     low=Math.max(0,i-step)
+     if(!clear(path[i],path[low]))break
+     next=low
+    }
+    while(next-low>1){
+     const mid=(next+low)>>1
+     if(clear(path[i],path[mid]))next=mid
+     else low=mid
+    }
+    route.push(path[next]);i=next
+   }
+   return route
+  }
+  for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++){
+   const u=q.u+i,v=q.v+j,key=u+2048*v
+   if(done.has(key))continue
+   const x=q.x+i*hop,z=q.z+j*hop
+   if(!safe(x,z)||chart.height(x,z)>-2.5)continue
+   const g=q.g+(i&&j?1.4142:1)*hop
+   if(cost.get(key)<=g)continue
+   const p={x,z,u,v,g,key,f:g+Math.hypot(end.x-x,end.z-z)*1.12,prev:q}
+   if(!clear(q,p)&&(q.prev||chart.height(q.x,q.z)<-4.6||!clear(q,p,true)))continue
+   offer(p);cost.set(key,g)
+  }
+ }
+ return hop===120?search(chart,start,end,60):[]
+}
+
+export function beach(chart,s){
+ if(!s.active||!s.anchor||Math.abs(s.speed)>.65||s.fire||s.board)return false
+ return shoreBy(chart,s,pi)
+}
+// Land close enough to row to, within so many radians of the bow.
+export function shoreBy(chart,s,arc=pi){
+ for(const d of [60,43,27,14])for(let i=0;i<40;i++){
+  const a=i*tau/40;if(Math.abs(wrap(a-s.yaw))>arc)continue
+  if(!chart.water(s.x+d*Math.sin(a),s.z-d*Math.cos(a)))return true
+ }
+ return false
+}

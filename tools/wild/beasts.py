@@ -1,0 +1,55 @@
+"""Where the joints of each animal are. The side view faces +z, heights are shares
+of the whole height, and lengths are in the same unit. tall is the height in metres
+of the picture's full extent, ears, antlers or raised tail included."""
+def b(tall,hips,chest,neck,head,nose,tail,shoulder,hip,knee,elbow,hock=(.15,-.12),wrist=(.1,-.06),**k):
+ return dict(tall=tall,hips=hips,chest=chest,neck=neck,head=head,nose=nose,tail=tail,shoulder=shoulder,hip=hip,knee=knee,elbow=elbow,hock=hock,wrist=wrist,**k)
+BEASTS={
+ 'bear':b(1.05,(.72,-.4),(.68,.12),(.76,.3),(.84,.46),(.72,.72),[(.76,-.62),(.68,-.68)],(.6,.2),(.62,-.42),(.42,-.36),(.37,.2),belly=.3,girth=.18),
+ 'skunk':b(.36,(.5,-.22),(.48,.12),(.53,.25),(.58,.36),(.46,.54),[(.56,-.3),(.72,-.35),(.9,-.42)],(.38,.18),(.4,-.24),(.25,-.22),(.22,.2),(.12,-.1),(.08,-.05),belly=.18,girth=.13,light=1.7),
+ 'beaver':b(.36,(.6,-.42),(.58,.16),(.62,.36),(.72,.58),(.6,.96),[(.42,-.68),(.4,-.86)],(.36,.4),(.42,-.42),(.3,-.36),(.24,.42),(.14,-.12),(.08,-.04),belly=.12,girth=.26,low=.36),
+ 'moose':b(2.55,(.66,-.42),(.64,.08),(.68,.22),(.74,.38),(.62,.55),[(.7,-.5),(.55,-.53)],(.52,.14),(.55,-.42),(.43,-.35),(.26,.15),(.3,-.15),(.08,-.05),belly=.4,girth=.15,crown=.83,tris=12000,light=1.25),
+ 'wolf':b(.95,(.68,-.36),(.66,.12),(.72,.24),(.83,.44),(.72,.66),[(.66,-.47,.03),(.42,-.57,.08),(.12,-.63,.13)],(.52,.22),(.55,-.38),(.42,-.29),(.36,.16),(.2,-.1),(.09,-.05),belly=.42,girth=.13),
+ 'fox':b(.52,(.66,-.2),(.62,.18),(.68,.3),(.8,.48),(.7,.68),[(.62,-.32),(.45,-.48,.06),(.22,-.62,.14)],(.5,.28),(.52,-.2),(.4,-.13),(.36,.24),(.2,-.1),(.09,-.05),belly=.42,girth=.12),
+ 'sheep':b(1.0,(.76,-.5),(.7,.16),(.74,.3),(.86,.44),(.74,.68),[(.8,-.63),(.67,-.69)],(.5,.2),(.52,-.52),(.36,-.5),(.33,.2),(.15,-.03),(.1,-.03),belly=.33,girth=.24,light=1.05),
+ 'turtle':b(.3,(.55,-.36),(.55,.1),(.62,.32),(.86,.5),(.93,.7),[(.55,-.64),(.53,-.74)],(.42,.24),(.42,-.44),(.3,-.55),(.24,.26),(.1,-.06),(.08,.02),low=.4,belly=.2,girth=.3,tris=5000),
+ 'buck':b(1.72,(.52,-.3),(.52,.12),(.56,.24),(.76,.24),(.72,.4),[(.57,-.37),(.46,-.4)],(.42,.2),(.44,-.3),(.29,-.32),(.24,.2),(.13,-.02),(.09,-.02),belly=.36,girth=.13,crown=.84,flip=1,plumb=1,tris=11000,soft=4),
+ 'doe':b(1.5,(.56,-.3),(.55,.12),(.6,.22),(.82,.26),(.75,.46),[(.6,-.39),(.5,-.42)],(.44,.18),(.47,-.3),(.32,-.36),(.27,.18),(.13,-.03),(.09,-.02),belly=.4,girth=.12,headx=.03,flip=1,plumb=1,soft=4),
+ 'otter':b(.62,(.55,-.2),(.57,.35),(.7,.5),(.92,.7),(.88,.84),[(.38,-.33),(.12,-.5),(.04,-.82,.1)],(.42,.42),(.4,-.16),(.2,-.08),(.22,.42),(.1,-.06),(.08,-.04),belly=.3,girth=.17,flip=1,light=1.35,tris=7000),
+ 'raccoon':b(.46,(.62,-.28),(.6,.2),(.7,.38),(.83,.53),(.7,.7),[(.76,-.4),(.66,-.58),(.36,-.64)],(.42,.26),(.45,-.3),(.28,-.24),(.28,.24),(.1,-.06),(.08,-.04),belly=.33,girth=.15,mid=-.05,light=1.25,tris=8000),
+ 'hare':b(.44,(.4,-.2),(.42,.1),(.55,.18),(.66,.3),(.55,.46),[(.13,-.4),(.09,-.5)],(.3,.16),(.25,-.2),(.16,-.03),(.18,.2),(.07,-.05),(.06,-.02),belly=.12,girth=.17,low=.2,tris=6000),
+ 'porcupine':b(.52,(.5,-.28),(.48,.2),(.53,.34),(.6,.46),(.52,.6),[(.36,-.48),(.26,-.6)],(.3,.28),(.3,-.26),(.18,-.2),(.18,.28),(.08,-.05),(.07,-.03),belly=.2,girth=.25,low=.25,flip=1,light=1.2,tris=9000,keep=.0005),
+}
+# Statues and other things too big for the shared library: one rigid skin each.
+# In the air. The heron is the standing one with its body level, its neck folded
+# back and its legs trailing, on the wings of another; the eagle keeps its body
+# and is given the better head.
+import numpy as np
+bend=ramp=None # build.py puts these here
+def _thin(p,n):p=p*[.74,1,1];return p,n
+def _neck(p,n):
+ on=(p[:,2]>.02)|(p[:,1]>.98)
+ p,n=bend(p,n,ramp(p[:,1],1.02,1.11)*on,62,.1,1.05);return bend(p,n,ramp(p[:,1],.84,.97)*on,-44,.12,.86)
+_level=lambda p,n:bend(p,n,1.,-24,0,.72)
+_drop=lambda y,z=0:lambda p,n:(p-[0,y,z],n)
+def _toes(p,n):return bend(p,n,ramp(-p[:,1],-.075,-.045),-72,-.035,.05)
+_trail=lambda p,n:bend(p,n,1.,-83,-.03,.55)
+def _wing(z,y,inner,scale):
+ def f(p,n):
+  p=p.copy();s=np.sign(p[:,0]);p[:,0]=s*(np.abs(p[:,0])-inner)*scale;p[:,2]=p[:,2]*scale+z;p[:,1]+=y;return p,n
+ return f
+heron_flying=[
+ ('heron',lambda p:(p[:,1]>.5)&~((p[:,1]<.56)&(np.abs(p[:,2]+.03)<.05)),_neck,_thin,_level,_drop(.72)),
+ ('heron',lambda p:(p[:,1]<.58)&(np.abs(p[:,2]+.03)<.05)|(p[:,1]<.12),_toes,_trail,_drop(.69,.07)),
+ ('heronwings',lambda p:np.abs(p[:,0])>.17,_wing(-.07,.13,.12,1.06))]
+def _bow(p,n):p,n=bend(p,n,ramp(p[:,1],.74,.83),58,.14,.78);return bend(p,n,1.,-68,.15,.7)
+eagle_flying=[
+ ('eaglewings',lambda p:~((p[:,2]>.385)&(np.abs(p[:,0])<.16))),
+ ('eagleperch',lambda p:p[:,1]>.7,_bow,_drop(.735,-.185))]
+STATUES={
+ # Birds. Standing ones are turned to face forward; the others are laid flat, and
+ # tall is their wingspan.
+ 'heron':dict(tall=1.22,tris=4600,px=1024,turn=-96.6,flip=1),'eagleperch':dict(tall=.92,tris=4600,px=1024,turn=-111.8,flip=1),
+ 'heronwings':dict(tall=1.95,turn=-.8,lay=1,root=.07),'eaglewings':dict(tall=2.2,turn=-.6,lay=1),
+ 'heronfly':dict(tall=1.8,tris=5200,px=1024,of=heron_flying),'eaglefly':dict(tall=2.2,tris=5200,px=1024,of=eagle_flying),
+ 'ferryman':dict(tall=1.,tris=26000,px=2048),'ferrywoman':dict(tall=1.,tris=26000,px=2048),
+}

@@ -1,0 +1,233 @@
+import * as T from 'three'
+import {makeLampfield} from './lampfield.js'
+import {diveSites} from './dives.js'
+import {makeJustice} from './justice.js'
+import {road} from './road.js'
+import {makeOutposts} from './outposts.js'
+import {makeSites} from './sites.js'
+import {makeArchery} from './archery.js'
+import {makeWildlife,dressBeasts} from './wildlife.js'
+import {makeSplashes} from './splashes.js'
+import {makeDragonflies} from './dragonflies.js'
+import {makeDrift} from './drift.js'
+import {makeBalloons} from './balloons.js'
+import {makeAdmirers} from './admirer.js'
+import {makeThieves} from './cutpurse.js'
+import {makeRaces} from './races.js'
+import {makeQuestFolk} from './questFolk.js'
+import {makeSteamer} from './steamer.js'
+import {toWorld} from '../shared/steamDeck.js'
+import {makeSteamships} from './steamships.js'
+import {makeSkies} from './skies.js'
+import {fogAt,bank} from '../shared/fog.js'
+import {highSeas} from './highseas.js'
+import {coasts} from './coast.js'
+import {frameScale} from './viewport.js'
+import {optics} from './optics.js'
+import {daylight} from './light.js'
+import {loadSurfaces} from './surfaces.js'
+import {loadProps,detail} from './props.js'
+import {dressFigures,watchFrom} from './figures.js'
+import {loadPlants} from './foliage.js'
+import {model} from './shipwright.js'
+import {makePerson} from './people.js'
+import {fitKey,windAt} from '../shared/navy.js'
+import {woodland} from './woodland.js'
+import {stillWater} from './stillwater.js'
+import {whitewater} from './whitewater.js'
+import {makePorts} from './ports.js'
+import {makeHolds} from './holdFolk.js'
+import {dimPlans} from './foundation.js'
+import {makeTraffic} from './traffic.js'
+import {makeEchoes} from './echoes.js'
+
+export async function province(renderer,chart,g,api){
+ const scene=new T.Scene()
+ const camera=new T.PerspectiveCamera(68,innerWidth/innerHeight,.18,18000)
+ const quality=g.options.quality
+ await loadSurfaces(renderer)
+ detail(quality)
+ dressFigures(renderer)
+ await loadProps(renderer)
+ await loadPlants(renderer)
+ g.scene=scene
+ const sea=highSeas(scene,chart,quality,renderer),coast=coasts(scene,chart,quality)
+ const inland=stillWater(scene,chart,sea.uniforms,quality),rapids=whitewater(scene,chart,quality)
+ const outposts=makeOutposts(scene,chart),battle=road(scene,chart,g),watch=makeJustice(scene,g)
+ const dives=diveSites(scene,chart,true)
+ g.ports=chart.ports
+ const sites=g.sites=makeSites(scene,chart,g,quality)
+ dressBeasts(renderer)
+ const splashes=makeSplashes(scene,sea.wave,quality),flies=makeDragonflies(scene,chart,g,quality)
+ g.ripple=(x,z,size,o)=>splashes.at(x,z,size,o)
+ const wildlife=g.wild=makeWildlife(scene,chart,g,quality,sites.palette)
+ const drift=g.drift=makeDrift(scene,chart,g,sites.palette)
+ const balloons=g.balloons=makeBalloons(scene,chart,g,sites.palette)
+ const archery=g.butts=makeArchery(scene,g)
+ const buoys=g.races=makeRaces(scene,chart,g,sites.palette),asking=g.questFolk=makeQuestFolk(scene,chart,g)
+ const steamer=g.steamer=makeSteamer(scene,chart,g,sites.palette),skies=g.skies=makeSkies(g,sea.uniforms,api)
+ const fans=g.fans=makeAdmirers(scene,chart,g,sites.palette,api)
+ const thieves=g.thief=makeThieves(scene,chart,g,sites.palette,api)
+ const lamp=new T.PointLight(0xffbb65,0,16);scene.add(lamp)
+ const forests=woodland(scene,chart,quality),towns=makePorts(scene,chart,quality);g.towns=towns
+ const holds=g.holds=makeHolds(scene,chart,g,towns.throng,quality);g.seaWave=sea.wave;g.shore=chart
+ const traffic=g.traffic=makeTraffic(scene,chart,g,towns.throng,quality,sea.uniforms)
+ traffic.ferries.call=(...a)=>g.ferry?.call(...a)
+ const line=g.steamers=makeSteamships(scene,chart,g,towns.throng,quality,sea.uniforms)
+ const indoors=eye=>[...(towns.rooms?.(eye)||[]),...sites.rooms(eye),...line.rooms(eye)]
+ const dusk=sea.uniforms.dusk={value:0},echoes=g.echoes=makeEchoes(scene,chart,g,sites.palette,quality,{...api,wave:sea.wave,dusk,hush:forests.hush})
+ const adapt=frameScale(quality)
+ const compose=optics(renderer,camera,sea.uniforms,quality)
+ const lamps=g.lamps=makeLampfield(g)
+ const models=new Map(),crew=new Map()
+ let plain=0,shadowAt=0,shadowFrom=new T.Vector3(1e5,0,1e5)
+ // Somebody else's ship runs on between one word of her and the next.
+ function glide(m,s,dt){
+  const at=m.at??={x:s.x,z:s.z,yaw:s.yaw},way=s.active&&!s.board?s.speed*(s.warp||1):0,u=Math.sin(s.yaw),v=-Math.cos(s.yaw),late=g.line?.lag?.()||0
+  const x=s.x+u*way*late,z=s.z+v*way*late,line=g.steam?.berthOf(s)
+  if(line){Object.assign(at,line);return {...s,...at}}
+  if(Math.hypot(x-at.x,z-at.z)>Math.max(50,way*3)||!way&&!s.active)Object.assign(at,{x,z,yaw:s.yaw})
+  else{const k=1-Math.exp(-dt*5.5),turn=s.yaw-at.yaw;at.x+=u*way*dt;at.z+=v*way*dt;at.x+=(x-at.x)*k;at.z+=(z-at.z)*k;at.yaw+=Math.atan2(Math.sin(turn),Math.cos(turn))*k}
+  return {...s,...at}
+ }
+ function moorings(dt,helm){
+  const active=new Set(),visible=new Set(),moored=new Set()
+  // A berth has one visible slip. Keep the local ship in it until
+  // another ship casts off, avoiding two hulls flickering in place.
+  const crewAtPier=helm.ashore?[g.p,...g.players.filter(p=>p.id!==g.p.id)]:g.players
+  for(const p of crewAtPier){
+   const s=p.ship
+   // The one under the helm is drawn there, and two friends aboard are one ship.
+   if(s&&(helm.ashore||p.travel&&s.id!==g.p.ship?.id)&&(s.active||!moored.has(s.port))&&Math.hypot(helm.x-s.x,helm.z-s.z)<900){
+    if(!s.active)moored.add(s.port)
+    const id=s.id+fitKey(s)+(s.mascot||'')
+    const drawn=active.has(id)
+    active.add(id)
+    if(!models.has(id)){
+     const m=model(s,false)
+     scene.add(m.root);models.set(id,m)
+    }
+    if(!drawn)models.get(id).update(glide(models.get(id),s,dt),g.clock,dt,sea.wave,null,false,g.day,g.w.time)
+   }
+   if(p.id===g.p.id||!p.travel||p.flight||Math.hypot(helm.x-p.travel.x,helm.z-p.travel.z)>150)continue
+   visible.add(p.id)
+   const deck=p.travel.deck,ship=deck&&g.steam.poseOf(deck.id),spot=deck&&crew.get(p.id)?.spot;if(deck&&spot){const k=1-Math.exp(-16*dt);spot.x+=(deck.x-spot.x)*k;spot.z+=(deck.z-spot.z)*k}
+   const q=deck?{...p.travel,...toWorld(ship,(spot||deck).x,(spot||deck).z),y:deck.y,yaw:ship.yaw+deck.yaw}:p.travel
+   if(!crew.has(p.id)){
+    const other=makePerson('player')
+    other.group.position.set(q.x,q.y,q.z)
+    scene.add(other.group);crew.set(p.id,other)
+   }
+   const other=crew.get(p.id)
+   const stride=Math.min(1,Math.hypot(q.x-other.group.position.x,q.z-other.group.position.z)*3)
+   other.group.position.lerp(new T.Vector3(q.x,q.y,q.z),deck?1:1-Math.exp(-16*dt))
+   other.spot=deck?other.spot||{x:deck.x,z:deck.z}:null
+   other.group.rotation.y=-q.yaw
+   other.group.visible=g.mode==='survey'||!g.walker||Math.abs(q.y-g.walker.y)>1.75||
+    Math.hypot(g.walker.x-other.group.position.x,g.walker.z-other.group.position.z)>.51
+   other.update(g.clock,stride,0,false,p,g.w.time)
+  }
+  for(const [key,m] of models)if(!active.has(key)){m.dispose();models.delete(key)}
+  for(const [key,m] of crew)if(!visible.has(key)){scene.remove(m.group);crew.delete(key)}
+ }
+ function render(dt,helm){
+  renderer.info.reset()
+  if(camera.aspect!==innerWidth/innerHeight){
+   camera.aspect=innerWidth/innerHeight
+   camera.updateProjectionMatrix()
+  }
+  g.safe('outposts',()=>outposts.inspect(g,camera))
+  g.safe('battle',()=>battle.update(dt,camera))
+  g.safe('outposts',()=>outposts.update(g,camera))
+  g.safe('sites',()=>sites.update(dt,camera));g.safe('drift',()=>drift.update(dt,camera));g.safe('quest folk',()=>asking.update(dt,camera,g.night?.dark||0));g.safe('balloons',()=>balloons.update(dt,camera));g.safe('fan',()=>fans.update(dt,camera));g.safe('thieves',()=>thieves.update(dt,camera));g.safe('buoys',()=>buoys.update(dt,camera,sea.wave));g.safe('archery',()=>archery.update(dt,camera));g.safe('steamer',()=>steamer.update(dt,camera,sea.wave))
+  if(!g.stilled)g.safe('wildlife',()=>wildlife.update(dt,camera))
+  g.safe('splashes',()=>splashes.update(dt));g.safe('dragonflies',()=>flies.update(dt,camera,sea.uniforms.day.value>.55&&sea.uniforms.rain.value<.05&&!sea.uniforms.submerged.value))
+  // One lamp for the lantern in the hand, or for the light that got out of the jar.
+  const star=g.p?.keeps?.includes('star'),held=helm.ashore&&g.p?.tool==='lantern'&&!g.swim,full=star||g.p.lamp>g.w.time
+  const key=g.parley?.k>.01&&g.keyLight
+  const other=key?{at:key,colour:0xffe2c2,power:key.k*(2+1.3*(1-(g.day??1))),reach:5}:balloons.shine()||!held&&drift.shine()
+  if(other){lamp.position.copy(other.at);lamp.color.setHex(other.colour);lamp.intensity=other.power;lamp.distance=other.reach}
+  else{
+   // Held out to the right and a little low, so that things have a dark side.
+   lamp.position.set(.42,-.3,-.55).applyQuaternion(camera.quaternion).add(camera.position);lamp.color.setHex(0xffb35a)
+   const f=1+.05*Math.sin((g.w?.time||0)*11)+.03*Math.sin((g.w?.time||0)*27.3)
+   lamp.intensity=held?(star?190:full?130:82)*f:0;lamp.distance=star?52:full?42:32
+  }
+  camera.updateMatrixWorld(true)
+  g.safe('tags',()=>g.tags?.update(dt,camera));g.soar?.draw(camera)
+  watchFrom(camera)
+  g.safe('dives',()=>dives(g,camera))
+  g.safe('watch',()=>watch(dt,camera,helm))
+  const fog=g.fog=fogAt(g.w?.time||0,camera.position.x)
+  sea.uniforms.wall.value.set(fog.back-camera.position.x,fog.front-camera.position.x,bank.top,fog.k);sea.uniforms.inside.value=fog.inside*(1-T.MathUtils.smoothstep(camera.position.y,bank.top*.6,bank.top*1.1))
+  sea.update(dt,camera,g,helm)
+  g.day=sea.uniforms.day.value
+  g.safe('skies',()=>skies.update(dt,camera,chart,helm.ashore&&indoors(camera.position).length>0))
+  g.safe('echoes',()=>echoes.update(dt,camera))
+  const {rain,storm,flash,visibility}=sea.uniforms
+  if(g.scope.k&&!g.swimmer?.active)scene.fog.density=visibility.value*=1-.66*g.scope.k
+  // Weather makes way for another year.
+  // And for whoever is drawing a town: a plan is read on a clear day.
+  plain=T.MathUtils.damp(plain,g.mode==='survey'?1:g.night?.aloft?.8:0,7,dt);const clear=Math.max(dusk.value,plain)
+  if(clear>.01){const q=1-.8*clear;scene.fog.density=visibility.value*=q;sea.uniforms.inside.value*=1-clear;sea.uniforms.wall.value.w*=1-clear}
+ // Haze lies on the water. From a hill or a basket the far shore comes clear.
+  const aloft=T.MathUtils.smoothstep(camera.position.y,40,240)
+  if(aloft)scene.fog.density=visibility.value*=1-.56*aloft
+  g.weather={rain:rain.value,storm:storm.value,flash:flash.value}
+  coast(camera.position.x,camera.position.z,false,camera.position.y)
+  g.safe('inland',()=>inland(camera))
+  g.safe('rapids',()=>rapids(camera))
+  g.safe('forests',()=>forests(dt,camera,g,helm,sea.uniforms))
+  // Before the towns: the crowd they share is drawn at the end of theirs.
+  dimPlans(g.day??1);g.safe('holds',()=>holds.update(dt,camera,g.clock))
+  g.safe('traffic',()=>traffic.update(dt,camera,g.clock,g.w.time+(g.line?.lag()||0),helm))
+  g.safe('steamers',()=>line.update(dt,camera,helm))
+  g.safe('towns',()=>towns(dt,camera,g,helm))
+  g.safe('moorings',()=>moorings(dt,helm))
+  // A moving hull can travel many shadow texels in a single frame.
+  // Keep the deck and water in sync with the current rig and hull pose.
+  const sailing=g.walker?.deck&&Math.abs(g.steam.poseOf(g.walker.deck.id).speed||0)>.15||!helm.ashore&&!helm.yard&&(!helm.vessel?.anchor||Math.abs(helm.speed)>.15)
+  if(renderer.shadowMap.enabled&&(sailing||g.clock>=shadowAt||shadowFrom.distanceToSquared(camera.position)>16)){
+   renderer.shadowMap.needsUpdate=true
+   shadowAt=g.clock+.09
+   shadowFrom.copy(camera.position)
+  }
+  g.renderScale=adapt(dt,g.mode)
+  g.workshop?.draw(scene,camera,true)
+  g.angling?.draw(scene,camera,sea.wave)
+  g.safe('lamps',()=>lamps.update(camera.position,g.day,indoors(camera.position).length>0))
+  daylight(sea.uniforms,dt,g.clock,{albedo:0x6b6a4e,indoor:indoors(camera.position)})
+  compose.lens=g.parley?.lens
+  compose(scene,g.renderScale,dt,helm.ashore&&g.mode==='play'&&!g.night?.aloft&&!g.parley?.busy&&!g.wounds?.busy()&&g.scope.k<.3&&!balloons.riding&&!g.odd?.busy&&dusk.value<.4?g.hold?.(dt,camera,sea.uniforms):null)
+  g.scope.draw(camera)
+ }
+ let eye=-1000
+ function onFoot(dt,q,firstLanding=false){
+  const floor=q.y
+  const swim=g.swimmer?.active?g.swimmer:null
+  const h=swim?swim.eye:floor+1.67+(q.lift||0)
+  eye=Math.abs(h-eye)>2||g.mode==='fly'||g.soar?.on?h:T.MathUtils.damp(eye,h,24,dt)
+  camera.near=swim?.04:g.soar?.on?T.MathUtils.clamp((h-chart.height(q.x,q.z))*.02,.18,14):.18
+  camera.position.set(q.x,swim?eye:eye+.029*Math.sin(q.steps*2.02),q.z)
+  camera.rotation.set(q.pitch,-q.yaw,swim?.roll||0,'YXZ')
+  if(g.haul){
+   // Lift the head past the lip before transferring weight onto the deck.
+   const {x,z,t}=g.haul,s=T.MathUtils.smoothstep(t,.41,.96)
+   const rise=T.MathUtils.smoothstep(t,.09,.81)
+   eye=.42+(h-.42)*rise+.13*Math.sin(Math.PI*s)
+   camera.position.set(T.MathUtils.lerp(x,q.x,s),eye,T.MathUtils.lerp(z,q.z,s))
+   camera.rotation.x+=.21*Math.sin(Math.PI*2*t)-.21*Math.sin(Math.PI*t)
+   camera.rotation.z+=.047*Math.sin(2*Math.PI*t)
+  }
+  if(g.odd?.busy)g.odd.pose(camera,q,dt)
+  g.dogs?.lean(camera,dt)
+  if(g.wounds?.on)g.wounds.pose(camera,floor)
+  camera.fov=g.scope.lens(dt,g.options.fov)-7*(g.odd?.seat?.k||0)
+  if(g.parley?.busy)g.parley.pose(camera,dt,q)
+  if(g.night?.pose(camera))eye=-1000
+  camera.updateProjectionMatrix()
+  render(dt,{x:q.x,z:q.z,yaw:q.yaw,wind:windAt(g.w.time).yaw,speed:0,ashore:true,firstLanding})
+ }
+ return {scene,camera,render,onFoot,sea,coast,battle}
+}
+export {T as engine}

@@ -1,0 +1,344 @@
+import * as T from 'three'
+import {canopyLimits} from './canopy.js'
+import {plate} from './foliage.js'
+import {groveOrigin} from '../shared/grove.js'
+import {district} from '../shared/streets.js'
+import {square} from '../shared/lakeside.js'
+import {inside,size} from '../shared/rules.js'
+import {overBoards} from '../shared/works.js'
+import {understory,chips} from './woodlandFloor.js'
+import {nearTrees} from './woodlandNear.js'
+import {horizon} from './woodlandHorizon.js'
+import {tread,isBare} from './trodden.js'
+import {forestAloft,scrubland} from './woodlandAloft.js'
+
+// Each ring owns a small rolling cache. Resume from inside the current
+// tile, including when an inlet is much more expensive than open water.
+function ring(root,span,radius,create){
+ const cache=new Map()
+ let sx=Infinity,sz=Infinity,revision=0
+ const pending=[]
+ function scan(x,z,active=true){
+  if(!active){
+   // A sprint can outpace the finest grass ring. Retain a short wake
+   // of completed cells for a camera turn, without scheduling new ones.
+   sx=Infinity;pending.length=0
+   for(const [key,t] of cache){
+    if((x-t.x)**2+(z-t.z)**2<(radius+span*1.7)**2)continue
+    if(t.mesh){root.remove(t.mesh);t.mesh.geometry.dispose()}
+    cache.delete(key)
+    revision++
+   }
+   return
+  }
+  if((x-sx)**2+(z-sz)**2<(.09*span)**2)return
+  sx=x;sz=z
+  pending.length=0
+  const limit=radius+span*.86
+  for(let i=Math.floor((x-limit)/span);i<=Math.floor((x+limit)/span);i++){
+   for(let j=Math.floor((z-limit)/span);j<=Math.floor((z+limit)/span);j++){
+    const cx=(i+.5)*span,cz=(j+.5)*span
+    const d2=(cx-x)**2+(cz-z)**2
+    if(d2>limit*limit)continue
+    const key=i+65536*j
+    let tile=cache.get(key)
+    if(!tile){
+     tile={i,j,x:cx,z:cz,span}
+     tile.work=create(tile)
+     cache.set(key,tile)
+    }
+    if(tile.work){
+     tile.distance=d2
+     pending.push(tile)
+    }else if(tile.mesh)tile.mesh.visible=true
+   }
+  }
+  pending.sort((a,b)=>b.distance-a.distance)
+  for(const [key,t] of cache){
+   const d2=(x-t.x)**2+(z-t.z)**2
+   if(d2<limit*limit)continue
+   if(t.mesh)t.mesh.visible=false
+   if(d2<(limit+span*.85)**2)continue
+   if(t.mesh){root.remove(t.mesh);t.mesh.geometry.dispose()}
+   cache.delete(key)
+   revision++
+  }
+ }
+ function fill(until){
+  while(pending.length&&performance.now()<until){
+   const t=pending[pending.length-1],step=t.work.next()
+   if(!step.done)continue
+   pending.pop()
+   t.work=null
+   t.mesh=step.value
+   if(t.mesh)root.add(t.mesh)
+   revision++
+  }
+ }
+ return {scan,fill,cache,pending,get revision(){return revision}}
+}
+
+export function woodland(scene,chart,quality='balanced'){
+ const root=new T.Group()
+ root.name='Nipissing • mixed forest'
+ scene.add(root)
+ // A cold district survey can traverse thousands of shoreline samples.
+ // Do the bounded set of 18 during scene loading, never on a sailing frame.
+ const source=chart.source||chart
+ for(const p of source.ports)district(source,p)
+ const map=plate('portraits')
+ const reach=quality==='low'?66:quality==='high'?165:128
+ const clock={time:{value:0},contact:{value:new T.Vector3()},grassRange:{value:new T.Vector3(0,0,quality==='low'?0:quality==='high'?15:12.5)}}
+ clock.heading={value:new T.Vector2(1,0)}
+ clock.survey={value:new T.Vector3()};clock.hush={value:new T.Vector4()}
+ const forest=horizon(source,map,reach,quality,clock)
+ const low=new T.Group(),pictures=new T.Group(),close=new T.Group()
+ root.add(low,pictures,close)
+ const above=forestAloft(root,chart,quality,reach,forest.mid)
+ const near=nearTrees(close,chart,plate('sprays'),clock,quality,reach)
+ const plants=understory(chart,quality,clock)
+ const scrub=scrubland(root,chart,quality,plants.band,above.parts)
+ const ground=ring(low,plants.span,plants.reach,plants.seed)
+ const brush=ring(low,60,plants.band,plants.thickets),sward=ring(low,plants.wide,plants.out,plants.meadow)
+ const scatter=chips(close,chart,quality,near.stone,clock)
+ const ridge=ring(root,forest.farSpan,forest.far,forest.skyline)
+ const stands=ring(pictures,forest.midSpan,forest.range,forest.woodlot)
+ const rings=[stands,ridge,brush,ground,sward]
+ let stamp='',revision=0,lastEarth=-1,lastPlot='',plots=[]
+ let lastX=Infinity,lastZ=Infinity
+ let cut={}
+ const cell=(x,z)=>Math.floor(x/32)+8192*Math.floor(z/32)
+ const estate=new Map(),harvested=new Map(),skyline=new Map()
+ function indexPlots(){
+  estate.clear()
+  for(const k of tread.cells)estate.set(k,[])
+  skyline.clear()
+  for(const p of plots){
+   const span=forest.farSpan
+   for(let i=Math.floor((p.x-40)/span);i<=Math.floor((p.x+40)/span);i++){
+    for(let j=Math.floor((p.z-40)/span);j<=Math.floor((p.z+40)/span);j++){
+     const k=i+65536*j
+     if(!skyline.has(k))skyline.set(k,[])
+     skyline.get(k).push(p)
+    }
+   }
+   const far=16+(p.jetty||(p.stage?22:0))
+   for(let i=Math.floor((p.x-far)/32);i<=Math.floor((p.x+far)/32);i++){
+    for(let j=Math.floor((p.z-far)/32);j<=Math.floor((p.z+far)/32);j++){
+     const k=i+8192*j
+     if(!estate.has(k))estate.set(k,[])
+     estate.get(k).push(p)
+    }
+   }
+  }
+ }
+ // A distant stand can span several lots. Keep clearings visible even
+ // before the individual trunks come into range.
+ let skylineRevision=-1
+ function clearRidge(){
+  if(skylineRevision===ridge.revision)return
+  skylineRevision=ridge.revision
+  for(const [key,t] of ridge.cache){
+   if(!t.mesh||t.plot===lastPlot&&(!t.ids||t.cuts===stamp))continue
+   t.plot=lastPlot
+   t.cuts=stamp
+   const sites=skyline.get(key)
+   if(!sites&&!t.heights&&(!t.ids||!harvested.size))continue
+   const a=t.mesh.geometry.attributes.stand
+   t.heights??=Float32Array.from({length:a.count},(_,i)=>a.getW(i))
+   for(let i=0;i<a.count;i++){
+    let h=t.heights[i]
+    if(i<(t.ids?.length??0)){
+     if(cut[t.ids[i]]||excluded({x:a.getX(i),z:a.getZ(i)}))h=0
+    }else if(sites)for(const p of sites){
+     if((p.x-a.getX(i))**2+(p.z-a.getZ(i))**2<24**2){h=0;break}
+    }
+    if(h!==a.getW(i)){a.setW(i,h);a.needsUpdate=true}
+   }
+  }
+ }
+ function excluded(n){
+  if(!plots.length)return false
+  const local=estate.get(cell(n.x,n.z))
+  if(local)for(const p of local)if(inside(p,n,.38)||overBoards(p,n.x,n.z))return true
+  return false
+ }
+ const bare=n=>excluded(n)||isBare(n.x,n.z)
+ function overlaps(t,index,span,stride){
+  if(!index?.size)return false
+  const r=t.span*.5
+  for(let i=Math.floor((t.x-r)/span);i<=Math.floor((t.x+r)/span);i++){
+   for(let j=Math.floor((t.z-r)/span);j<=Math.floor((t.z+r)/span);j++)
+    if(index.has(i+stride*j))return true
+  }
+  return false
+ }
+ function disturbed(x,y,z){
+  return chart.map?.has(square(x,z))&&Math.abs(chart.height(x,z)-y)>.036
+ }
+ // Each dig appends to a handful of 16 m columns. The global version
+ // delta bounds how far back any one of their histories can have changed.
+ function affected(x,z,since){
+  const list=chart.map?.get(square(x,z))
+  if(!list)return false
+  if(since===undefined)return true
+  const first=Math.max(0,list.length-(lastEarth-since))
+  for(let i=list.length-1;i>=first;i--){
+   const e=list[i]
+   if((x-e.x)**2+(z-e.z)**2<=e.r*e.r)return true
+  }
+  return false
+ }
+ // A bush can start below solid granite and poke out halfway up its
+ // side. Resolve the footprint once from the already streamed outcrops.
+ // The bare patch remains after the rock is quarried.
+ function stoneBed(t){
+  const r=t.span*.5+4,span=forest.midSpan
+  const {stem,spray}=t.mesh.geometry.attributes
+  const minX=Math.floor((t.x-r)/span),maxX=Math.floor((t.x+r)/span)
+  const minZ=Math.floor((t.z-r)/span),maxZ=Math.floor((t.z+r)/span)
+  for(let i=minX;i<=maxX;i++)for(let j=minZ;j<=maxZ;j++){
+   if(!stands.cache.get(i+j*65536)?.nodes)return
+  }
+  for(let i=minX;i<=maxX;i++)for(let j=minZ;j<=maxZ;j++){
+   for(const n of stands.cache.get(i+j*65536).nodes){
+    if(n.type!=='rock'||Math.abs(n.x-t.x)>r||Math.abs(n.z-t.z)>r)continue
+    const radius=.86*n.s
+    for(let k=0;k<stem.count;k++){
+     const dx=n.x-stem.getX(k)
+     if(Math.abs(dx)>radius+.64)continue
+     const edge=spray.getZ(k)>=8?Math.min(.64,.28*t.heights[k]):.05
+     if(dx*dx+(n.z-stem.getZ(k))**2>(radius+edge)**2)continue
+     t.heights[k]=0
+     stem.setW(k,0);stem.needsUpdate=true
+    }
+   }
+  }
+  t.bedded=true
+ }
+ function clearPlants(tiles,x,z){
+  const point={x:0,z:0}
+  for(const t of tiles.cache.values()){
+   if(!t.mesh)continue
+   if(!t.bedded)stoneBed(t)
+   t.mesh.castShadow=quality!=='low'&&(t.x-x)**2+(t.z-z)**2<21*21
+   if(t.earth===lastEarth&&t.plot===lastPlot)continue
+   const plot=t.plot!==lastPlot&&(t.cleared||overlaps(t,estate,32,8192))
+   if(plot||t.earth!==lastEarth&&overlaps(t,chart.map,16,16384)){
+    const a=t.mesh.geometry.attributes.stem
+    t.cleared=false
+    for(let i=0;i<a.count;i++){
+     point.x=a.getX(i);point.z=a.getZ(i)
+     if(!plot&&!affected(point.x,point.z,t.earth)){
+      if(a.getW(i)===0)t.cleared=true
+      continue
+     }
+     const hide=bare(point)||disturbed(point.x,a.getY(i),point.z)
+     if(hide)t.cleared=true
+     const h=hide?0:t.heights[i]
+     if(a.getW(i)!==h){a.setW(i,h);a.needsUpdate=true}
+    }
+   }
+   t.earth=lastEarth;t.plot=lastPlot
+  }
+ }
+ function clearTrees(){
+  for(const t of stands.cache.values()){
+   if(!t.nodes||t.revision===revision)continue
+   t.revision=revision
+   const local=harvested.get(t.i+65536*t.j)
+   if(t.earth===lastEarth&&t.plot===lastPlot&&t.cuts===local)continue
+   const since=t.earth
+   const earth=since!==lastEarth&&overlaps(t,chart.map,16,16384)
+   const plotsChanged=t.plot!==lastPlot&&(t.cleared||overlaps(t,estate,32,8192))
+   const cutsChanged=local!==t.cuts
+   t.earth=lastEarth;t.plot=lastPlot;t.cuts=local
+   if(!plotsChanged&&!earth&&!cutsChanged)continue
+   const a=t.mesh?.geometry.attributes.stand
+   t.cleared=false
+   for(const n of t.nodes){
+    if(plotsChanged&&n.type==='tree')n.prune=canopyLimits(n,estate.get(cell(n.x,n.z)))
+    const hide=cut[n.id]||excluded(n)
+    if(earth&&affected(n.x,n.z,since)){
+     n.original??=n.y
+     n.y=chart.height(n.x,n.z)
+     n.buried=n.y<-.3||Math.abs(n.y-n.original)>1.31
+    }
+    if(hide||n.buried)t.cleared=true
+    if(n.type==='rock')continue
+    const h=hide||n.buried?0:n.height*1.14
+    if(Math.abs(a.getW(n.slot)-h)>.001||Math.abs(a.getY(n.slot)-n.y)>.001){
+     a.setW(n.slot,h);a.setY(n.slot,n.y);a.needsUpdate=true
+    }
+   }
+  }
+ }
+ function update(dt,camera,g,helm,sky){
+  const {x,z}=camera.position,province=g.w?.province
+  clock.time.value=g.clock%3600
+  clock.contact.value.copy(camera.position)
+  const direction=helm?.wind??1.87
+  clock.heading.value.set(Math.sin(direction),-Math.cos(direction))
+  const site=g.mode==='survey'&&g.survey?.ghost
+  if(site){
+   const clearance=Math.hypot(...size(site))*.61+3.14
+   clock.survey.value.set(site.x,site.z,clearance+g.survey.zoom*.057)
+  }
+  else clock.survey.value.z=0
+  cut=province?.felled??{}
+  plots=province?.builds??[]
+  const plot=plots.map(p=>p.kind+','+p.x+','+p.z+','+p.r+(p.stage||p.jetty?','+p.done:'')).join('/')+tread.revision
+  const felling=Object.keys(cut).join('/')
+  const version=chart.version??0
+  if(plot!==lastPlot||version!==lastEarth||felling!==stamp){
+   if(plot!==lastPlot){indexPlots();skylineRevision=-1}
+   if(felling!==stamp){
+    skylineRevision=-1
+    harvested.clear()
+    for(const id of Object.keys(cut)){
+     const p=groveOrigin(id)
+     const key=Math.floor(p.x/forest.midSpan)+65536*Math.floor(p.z/forest.midSpan)
+     harvested.set(key,(harvested.get(key)||'')+id+'/')
+    }
+   }
+   stamp=felling;lastPlot=plot;lastEarth=version;revision++
+  }
+  above.update(dt,camera,cut,plots,excluded,!!g.balloons?.riding)
+  above.light(sky.keyLight,null,sky.fillLight)
+  forest.aloft.set(above.air,Math.max(forest.mid,above.reach),0)
+  // From a hill or a balloon the bushes below stay, for as long as they can be made out.
+  low.visible=camera.position.y-Math.max(0,chart.fast(x,z))<plants.band
+  pictures.visible=close.visible=above.air<1
+  const start=performance.now()
+  const delta=(x-lastX)**2+(z-lastZ)**2
+  const sprint=!helm?.ashore&&delta>6.25&&delta<1600
+  lastX=x;lastZ=z
+  for(const stream of rings)stream.scan(x,z,stream!==ground||!sprint)
+  stands.fill(start+.83)
+  ridge.fill(start+1.17)
+  brush.fill(start+1.48)
+  // At 32x sail the eye crosses a 15 m tuft tile in under two frames.
+  // Spend that time on the bank instead. Grass resumes on the first
+  // walking frame, even after a large instantaneous relocation.
+  if(!sprint)ground.fill(start+1.94)
+  sward.fill(start+2.2)
+  scrub.update(camera,excluded,lastPlot,start+(stands.pending.length||brush.pending.length?2.4:3.1))
+  // Island chains need more skyline work than mainland. Return the
+  // unused portion of the ground budget after the near rings are ready.
+  if(ridge.pending.length)ridge.fill(start+1.94)
+  clearPlants(ground,x,z)
+  clearPlants(brush,x,z)
+  clearPlants(sward,x,z)
+  clearTrees()
+  clearRidge()
+  near.update(camera,g,stands,excluded,revision)
+  scatter(x,z,ground,bare,revision)
+ }
+ update.above=above;update.scrub=scrub
+ update.stats=()=>({
+  pending:rings.reduce((s,r)=>s+r.pending.length,0),
+  tiles:rings.reduce((s,r)=>s+r.cache.size,0)
+ })
+ update.hush=clock.hush.value
+ return update
+}

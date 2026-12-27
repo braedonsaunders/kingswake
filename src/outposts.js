@@ -1,0 +1,124 @@
+import {houseSurvey} from './joinery.js'
+import * as T from 'three'
+import {structure,construction,disposeBuild} from './foundation.js'
+import {gauge} from './earthworks.js'
+import {plans,inside,distance,size} from '../shared/rules.js'
+import {footing,tieFloor} from '../shared/foundation.js'
+import {outpostError} from '../shared/lakeside.js'
+import {nearbyGrove} from '../shared/grove.js'
+import {moorage,gapOf,swath} from '../shared/works.js'
+
+export function makeOutposts(scene,chart){
+ const entries=new Map(),measure=gauge(scene,chart)
+ const ray=new T.Raycaster(),point=new T.Vector3()
+ const cursor=new T.Group(),holo=new T.MeshBasicMaterial({transparent:true,opacity:.57,depthWrite:false})
+ const front=new T.Mesh(new T.ConeGeometry(.32,.91,3),new T.MeshBasicMaterial({color:0xffe9ac,depthTest:false,transparent:true}))
+ front.rotation.x=Math.PI/2;front.renderOrder=90
+ cursor.add(front);scene.add(cursor)
+ let preview,key='',mown='',mark=''
+ // What has to come down first: a ring round every tree and rock in the way.
+ const doomed=new T.InstancedMesh(new T.RingGeometry(.8,1,28).rotateX(-Math.PI/2),new T.MeshBasicMaterial({color:0xffb45e,transparent:true,opacity:.85,depthTest:false}),40),size_=new T.Vector3(),flat=new T.Quaternion(),spot=new T.Vector3()
+ doomed.count=0;doomed.frustumCulled=false;doomed.renderOrder=89;scene.add(doomed)
+ function clears(b,town){
+  const k=[b.kind,b.x,b.z,b.r,Object.keys(town.felled).length].join();if(k===mown)return mark;mown=k
+  let n=0,trees=0,rocks=0
+  if(b.kind!=='wharf')for(const o of nearbyGrove(chart.source||chart,b.x,b.z,13)){if(town.felled[o.id]||!inside(b,o,swath(b,o)))continue;if(o.type==='tree')trees++;else rocks++;if(n<40){size_.setScalar(Math.max(.45,o.radius*1.25+.25));mat.compose(spot.set(o.x,chart.height(o.x,o.z)+.3,o.z),flat,size_);doomed.setMatrixAt(n++,mat)}}
+  doomed.count=n;doomed.instanceMatrix.needsUpdate=true
+  return mark=[trees&&trees+(trees===1?' tree':' trees'),rocks&&rocks+(rocks===1?' rock':' rocks')].filter(Boolean).join(' and ')
+ }
+ // Where a barge could lie: looked for a little at a time, and shown on the bank.
+ const shoals=new T.InstancedMesh(new T.RingGeometry(.34,.62,20).rotateX(-Math.PI/2),new T.MeshBasicMaterial({color:0x7be9d5,transparent:true,opacity:.75,depthTest:false}),160),found=new Map(),mat=new T.Matrix4()
+ shoals.count=0;shoals.frustumCulled=false;shoals.renderOrder=89;shoals.visible=false;scene.add(shoals)
+ function sound_(b){
+  const start=performance.now(),i0=Math.round(b.x/3),j0=Math.round(b.z/3)
+  for(let R=0;R<15&&performance.now()-start<4;R++)for(let i=-R;i<=R;i++)for(let j=-R;j<=R;j++){
+   if(Math.max(Math.abs(i),Math.abs(j))!==R)continue
+   const k=(i0+i)+','+(j0+j);if(found.has(k))continue
+   const x=(i0+i)*3,z=(j0+j)*3,h=chart.height(x,z);let ok=null;if(h>.05&&h<1.7)for(let r=0;r<4&&!ok;r++)if(!moorage({x,z,r},chart).error)ok=[x,h,z];found.set(k,ok)
+  }
+  let n=0;for(const [k,p] of found){if(!p||n>=160||Math.hypot(p[0]-b.x,p[2]-b.z)>46)continue;mat.makeTranslation(p[0],p[1]+.25,p[2]);shoals.setMatrixAt(n++,mat)}
+  shoals.count=n;shoals.instanceMatrix.needsUpdate=true
+ }
+ function survey(s,camera,q,g){
+  const town=g.w.province
+  const level=Math.max(0,chart.height(s.x,s.z))
+  camera.position.set(s.x+Math.sin(s.bearing)*s.zoom*.55,level+s.zoom,s.z+Math.cos(s.bearing)*s.zoom*.55)
+  camera.fov=48;camera.lookAt(s.x,level,s.z)
+  camera.updateProjectionMatrix();camera.updateMatrixWorld()
+  if(s.house&&!s.house.base){cursor.visible=false;return houseSurvey(g,camera,scene)}
+  ray.setFromCamera({x:s.mx*2/innerWidth-1,y:1-s.my*2/innerHeight},camera)
+  let h=level
+  const b={kind:s.kind,r:s.r,trestle:s.trestle,rise:s.rise}
+  for(let i=0;i<4;i++){
+   ray.ray.at((h-camera.position.y)/ray.ray.direction.y,point)
+   b.x=Math.round(point.x*2)/2;b.z=Math.round(point.z*2)/2
+   h=Math.max(0,chart.height(b.x,b.z))
+  }
+  if(s.snap){
+   let anchor,best=.8,snap
+   const [w,d]=size(b)
+   for(const other of town.builds){
+    if(distance(b,other)>22)continue
+    const [u,v]=size(other)
+    for(const sign of [-1,1])for(const [dx,dz] of [[(u+w)*sign/2,0],[0,(v+d)*sign/2]]){
+     const air=Math.ceil(gapOf(b,other)*2)/2,candidate={x:other.x+dx+Math.sign(dx)*air,z:other.z+dz+Math.sign(dz)*air},gap=distance(b,candidate)
+     if(gap<best){best=gap;snap=candidate;anchor=other.id}
+    }
+   }
+   if(snap){Object.assign(b,snap);tieFloor(b,town.builds,anchor)}
+  }
+  // A jetty points at the lake by itself, until somebody turns it.
+  if(b.kind==='wharf'){
+   if(s.auto===undefined||s.auto===s.r){let best=null;for(let r=0;r<4;r++){const m=moorage({...b,r},chart);if(!m.error&&(!best||m.jetty<best.L))best={r,L:m.jetty}}if(best)s.r=s.auto=b.r=best.r;else s.auto=s.r}
+   sound_(b)
+  }else shoals.count=0
+  s.ghost=b
+  const plan=plans[b.kind]
+  const site=s.site=footing(b,chart,plan)
+  s.error=distance(b,q)>43?'Move within 43 metres':outpostError(town,chart,b)
+  if(!s.error&&g.players.some(p=>p.travel&&inside(b,p.travel,.4)))s.error='Leave room for the crew'
+  s.clears=clears(b,town)
+  const tag=[b.kind,site.jetty,site.posts?.join(),site.steps,site.ladder].join('/')
+  if(key!==tag){
+   key=tag
+   if(preview)disposeBuild(preview)
+   preview=structure({...b,...site})
+   preview.traverse(m=>{if(m.isMesh){m.material=holo;m.castShadow=m.receiveShadow=false}})
+   cursor.add(preview)
+  }
+  cursor.position.set(b.x,site.y,b.z)
+  cursor.rotation.y=b.r*Math.PI/2
+  front.position.set(0,.3,plan.d*.5+.65)
+  holo.color.setHex(s.error?0xe65c45:0x7be9d5)
+ }
+ function inspect(g,camera){
+  const q=g.walker
+  cursor.visible=!!q&&g.mode==='survey'
+  shoals.visible=cursor.visible&&g.survey.kind==='wharf';doomed.visible=cursor.visible
+  if(!shoals.visible&&found.size)found.clear()
+  if(cursor.visible)survey(g.survey,camera,q,g)
+  measure({clean:g.clean,mode:q?g.mode:'none',p:q?{...q,tool:g.p.tool}:g.p,stroke:g.stroke,width:g.width,swim:q?.swim})
+ }
+ function update(g,camera){
+  const seen=new Set()
+  for(const b of g.w.province.builds){
+   if(Math.hypot(b.x-camera.position.x,b.z-camera.position.z)>1450)continue
+   seen.add(b.id)
+   let obj=entries.get(b.id)
+   const custom=b.kind==='cottage'&&!!b.furniture
+   if(!obj||obj.userData.done!==b.done||obj.userData.level!==(b.level||0)||obj.userData.stage!==!!b.stage||obj.userData.joinRev!==(b.joinRev||0)||obj.userData.custom!==custom){
+    if(obj)disposeBuild(obj)
+    obj=structure(b,(x,z)=>chart.height(x,z))
+    obj.userData.custom=custom
+    obj.userData.joinRev=b.joinRev||0
+    if(!b.done)obj.userData.grow=construction(obj,b)
+    obj.userData.done=b.done;obj.userData.level=b.level||0;obj.userData.stage=!!b.stage
+    obj.position.set(b.x,b.y,b.z);obj.rotation.y=b.r*Math.PI/2
+    scene.add(obj);entries.set(b.id,obj)
+   }
+   if(!b.done)obj.userData.grow(b.count/b.total)
+  }
+  for(const [id,obj]of entries)if(!seen.has(id)){disposeBuild(obj);entries.delete(id)}
+ }
+ return {update,inspect}
+}

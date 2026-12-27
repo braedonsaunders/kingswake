@@ -1,0 +1,111 @@
+import {initJustice,leaveJustice,prepareJustice,finishJustice,brandish,justiceEvent} from './justice.js'
+import {marches,byRoad} from '../shared/marches.js'
+import {holdTool} from '../shared/kit.js'
+import {nearbyGrove} from '../shared/grove.js'
+import {distance} from '../shared/rules.js'
+import {initCombat,combatAction,resetCombat,tickCombat} from './combat.js'
+import {district} from '../shared/streets.js'
+import {findBeach} from '../shared/expedition.js'
+import {townAt} from '../shared/lakeside.js'
+import {loose} from './archery.js'
+import {guardTick,putOff} from './steamers.js'
+
+// The two areas share gear, injuries, timing and progression. Pose data
+// stays local to the area so distant players cannot collide or take hits.
+const linked=['id','name','hp','guard','aim','tool','gear','skills','perks','stamina','keeps','bashAt','cutAt','dodgeAt','chain','workshop']
+function avatar(p){
+ const q=p.travel
+ if(!Object.hasOwn(q,'skills')){
+  for(const k of linked)Object.defineProperty(q,k,{get:()=>p[k],set:value=>{p[k]=value},configurable:true})
+ }
+ return q
+}
+export function initMarches(world){
+ const {w,atlas}=world,v=w.province
+ v.enemies??=[]
+ Object.defineProperties(v,{
+  time:{get:()=>w.time,configurable:true},
+  serial:{get:()=>w.serial,set:value=>{w.serial=value},configurable:true},
+  stock:{get:()=>w.stock,configurable:true}
+ })
+ const area=world.marches={
+  w:v,t:atlas,nodes:[],active:new Map(),cool:world.cool,traits:w.encounters,camps:marches,campIndex:byRoad,
+  loose:(q,at)=>!q.deck&&loose(world,q,at),onDeck:e=>guardTick(world,e),
+  emit:msg=>{
+   const event=justiceEvent(world,msg)
+   if(event)world.emit({...event,shore:true})
+  },
+  msg:(text,sound,id)=>{
+   if(id)return world.msg(text,sound,id)
+   for(const hero of area.active.values())world.msg(text,sound,hero.id)
+  },
+  strike(e,q,n){
+   if(e.contact||e.hp<=0)return
+   e.hp-=n;e.flash=w.time+.18
+   if(e.hp<=0){
+    w.stock.gold+=3;q.skills.fighting++
+   }
+  },
+  // One thing to be told, for everybody who was there.
+  spoils(c){
+   const p=[...world.active.values()].find(p=>p.travel&&distance(p.travel,c)<2.3),marks=6+c.rank*3
+   if(p?.ship)p.ship.marks+=marks
+   for(const q of world.active.values())if(q===p||q.travel&&distance(q.travel,c)<60)world.emit({type:'spoils',only:q.id,camp:c.id,marks:q===p?marks:0})
+  },
+  rescue(q){
+   const p=world.active.get(q.id)
+   if(!p?.travel)return
+   if(p.travel.deck)return putOff(world,p)
+   const port=atlas.ports.find(o=>o.id===p.ship.port)||atlas.nearest(q.x,q.z)
+   const point=p.ship.active&&findBeach(atlas,p.ship)||district(atlas.source,port).spawn
+   resetCombat(area,p)
+   Object.assign(q,point,{pitch:0,swim:false,depth:0,steps:0})
+   p.hp=75;p.food=70;holdTool(p,'hands')
+   p.district=townAt(atlas,point.x,point.z)?.port.id||''
+   world.emit({type:'expedition',only:p.id,travel:q,district:p.district,atYard:false,fell:port.name})
+  }
+ }
+ initCombat(area)
+ initJustice(world)
+}
+export function leaveRoad(world,p){
+ const area=world.marches
+ if(!area?.active.has(p.id))return
+ leaveJustice(world,p)
+ area.active.delete(p.id)
+ resetCombat(area,p)
+}
+export function marchAction(world,p,a){
+ if(!p.travel||p.travel.swim||p.hp<=0)return
+ const area=world.marches,q=avatar(p)
+ area.active.set(p.id,q)
+ const {combat}=area,cuts=combat.cuts.length,shots=combat.shots.length
+ combatAction(area,q,a)
+ if(combat.cuts.length>cuts||combat.shots.length>shots)brandish(world,p,combat.shots.length>shots)
+}
+export function tickMarches(world){
+ const area=world.marches,{w}=area
+ for(const p of world.active.values()){
+  if(p.travel&&!p.flight)area.active.set(p.id,avatar(p))
+  else leaveRoad(world,p)
+ }
+ prepareJustice(world)
+ if(!area.active.size)return finishJustice(world)
+ // Only a small neighbourhood can intercept a shot in one simulation
+ // tick. Reuse stem samples while the party is in the same grid cells.
+ const key=[...area.active.values()].map(q=>[Math.floor(q.x/10),Math.floor(q.z/10)].join(':')).join('/')
+ if(area.last!==key){
+  area.last=key
+  const nodes=new Map()
+  for(const q of area.active.values()){
+   for(const n of nearbyGrove(area.t.source,q.x,q.z,49)){
+    nodes.set(n.id,n.type==='tree'?{...n,type:'pine'}:n)
+   }
+  }
+  area.nodes=[...nodes.values()]
+ }
+ try{tickCombat(area)}finally{
+  w.enemies=w.enemies.filter(e=>!e.contact&&e.hp>0)
+ }
+ finishJustice(world)
+}

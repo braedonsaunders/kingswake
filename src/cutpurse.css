@@ -1,0 +1,9 @@
+#thief{position:fixed;z-index:3;display:grid;justify-items:center;gap:1px;transform:translate(-50%,-100%);color:#ffd98a;opacity:0;pointer-events:none;transition:opacity .25s;filter:drop-shadow(0 2px 4px #000b)}
+#thief.on{opacity:1}
+#thief svg{width:30px;height:30px;fill:currentColor;animation:thief-hop .42s ease-in-out infinite alternate}
+#thief b{font:600 15px/1.1 var(--small,"Barlow Condensed",sans-serif);letter-spacing:.03em;color:#fff3d6}
+#thief.out::after{content:'';position:absolute;top:9px;left:50%;width:9px;height:9px;border:solid currentColor;border-width:2.5px 2.5px 0 0;transform:translateX(-50%) rotate(var(--a)) translateX(24px) rotate(45deg)}
+@keyframes thief-hop{to{transform:translateY(-5px)}}
+@media (prefers-reduced-motion:reduce){#thief svg{animation:none}}
+body:has(#dialog:not([hidden])) #thief{visibility:hidden}
+body.chasing #marker{visibility:hidden}

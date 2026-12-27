@@ -1,0 +1,92 @@
+import {adrift,hoards,hoardIds,letters,wishes,strays} from '../shared/treasure.js'
+import {siteById,sites} from '../shared/sites.js'
+import {isNight} from '../shared/talk.js'
+import {townAt} from '../shared/lakeside.js'
+
+const {hypot,PI,sin,cos,random,floor}=Math
+const any=a=>a[floor(random()*a.length)]
+
+// A drawing of somewhere. Each hoard is in the ground once for the whole crew,
+// so nobody is ever given the way to a hole.
+export function grantMap(world,p,id){
+ const found=world.w.province.sites.found,open=hoardIds.filter(k=>!found['hoard.'+k]&&!p.maps.includes(k))
+ if(!open.length)return false
+ const k=open.includes(id)?id:any(open)
+ p.maps.push(k)
+ world.emit({type:'map',only:p.id,id:k})
+ return k
+}
+
+// Called wherever the lakeside has been dug. The spade does not need to know why.
+export function digHoard(world,p,hit){
+ const book=world.w.province.sites
+ for(const id of hoardIds){
+  const h=hoards[id]
+  if(book.found['hoard.'+id]||hypot(h.x-hit.x,h.z-hit.z)>3.4)continue
+  book.found['hoard.'+id]=p.name
+  world.w.stock.gold+=h.gold
+  const near=[...world.active.values()].filter(q=>q===p||q.travel&&hypot(q.travel.x-h.x,q.travel.z-h.z)<80)
+  for(const q of near)if(q.ship)q.ship.marks=(q.ship.marks||0)+14
+  world.msg(p.name+' dug up '+h.gold+' crowns','success')
+  world.emit({type:'hoard',id,by:p.id,x:hit.x,y:hit.y,z:hit.z,gold:h.gold})
+  const dug=hoardIds.filter(k=>book.found['hoard.'+k]).length
+  if(dug===5||dug===hoardIds.length)for(const q of near)if(!q.keeps.includes('spade'))q.keeps.push('spade')
+  // One drawing very often has another one folded inside it.
+  if(random()<.6)grantMap(world,p)
+  world.tell(p)
+  return true
+ }
+ return false
+}
+
+// Things met on open water, a few hundred metres ahead of whoever is sailing.
+export function tickDrift(world){
+ const {w,atlas}=world,v=w.province,t=w.time
+ const list=v.drift??=[],whole=floor(t)!==floor(t-.1)
+ if(!whole&&!list.length)return
+ if(whole)for(let i=list.length;i--;)if(list[i].t<t)list.splice(i,1)
+ for(const p of world.active.values()){
+  const s=p.ship,boat=s?.active&&!s.yard?s:null
+  if(!boat||p.hp<=0)continue
+  for(const o of list.slice())if(hypot(o.x-boat.x,o.z-boat.z)<adrift[o.k].near+(boat.length||16)*.3)meet(world,p,o)
+  if(!whole)continue
+  if(s.driftAt===undefined)s.driftAt=t+70+random()*60
+  if(t<s.driftAt||Math.abs(boat.speed||0)<1.6||list.length>5||w.fleet?.enemies?.some(e=>e.hp>0&&hypot(e.x-boat.x,e.z-boat.z)<900))continue
+  const night=isNight(t),kinds=Object.entries(adrift).filter(([,o])=>!o.night||night)
+  let k=random()*kinds.reduce((a,[,o])=>a+o.odds,0),kind=kinds.find(([,o])=>(k-=o.odds)<=0)?.[0]||'bottle'
+  for(let i=0;i<14;i++){
+   const a=(boat.yaw||0)+(random()-.5)*1.1,d=170+random()*150,x=boat.x+sin(a)*d,z=boat.z-cos(a)*d
+   if(atlas.fast(x,z)>-1.6||townAt(atlas,x,z)||sites.some(q=>hypot(q.x-x,q.z-z)<q.r+20))continue
+   list.push({id:floor(t*10)+'.'+floor(random()*1e4),k:kind,x:+x.toFixed(1),z:+z.toFixed(1),a:+(random()*6.28).toFixed(2),t:t+260})
+   world.emit({type:'adrift',only:p.id,k:kind,x,z})
+   break
+  }
+  s.driftAt=t+190+random()*170
+ }
+}
+function meet(world,p,o){
+ const {w}=world,list=w.province.drift
+ list.splice(list.indexOf(o),1)
+ const say=(title,text,extra)=>world.emit({type:'fished',only:p.id,k:o.k,title,text,x:o.x,z:o.z,...extra})
+ if(o.k==='bottle'){
+  if(random()>=.42||!grantMap(world,p))say('A letter in a bottle',fresh(p,'letter.',letters))
+ }
+ if(o.k==='lantern'){w.stock.gold+=2;say('A wish',"“"+fresh(p,'wish.',wishes)+"”")}
+ if(o.k==='crate'){
+  const k=any(['wood','stone','food','ore']),n={wood:9,stone:7,food:7,ore:4}[k]
+  w.stock[k]=(w.stock[k]||0)+n;say('Cargo, adrift','Nobody’s, now. +'+n+' '+({wood:'timber',ore:'iron',food:'provisions'}[k]||k)+' for the stores.')
+ }
+ if(o.k==='stray'){
+  const gold=6+floor(random()*9),news=sites.filter(s=>!s.secret&&s.rumour&&!p.sights.includes(s.id)&&!p.heard.includes(s.id)),s=news.length&&any(news)
+  w.stock.gold+=gold;p.ship.marks=(p.ship.marks||0)+6
+  if(s)p.heard.push(s.id)
+  say('Safe aboard',any(strays)[0]+(s?'<br><br>“'+siteById.get(s.id).rumour+'”':''),{note:'+'+(gold+6)+' crowns'})
+ }
+ world.tell(p)
+}
+// The next one that this player has not read yet, before any of them comes round again.
+function fresh(p,key,list){
+ const left=list.map((_,i)=>i).filter(i=>!p.tales.includes(key+i)),i=left.length?any(left):floor(random()*list.length)
+ if(left.length)p.tales.push(key+i)
+ return list[i]
+}

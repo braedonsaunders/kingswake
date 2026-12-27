@@ -1,0 +1,168 @@
+// Hand-built places outside the towns. One plan supplies the ground a player
+// stands on, the walls that stop them and whatever can be used there. The
+// server walks the same plan the renderer builds from.
+import {wonders} from './wonders.js'
+import {awake} from './echoes.js'
+
+const {sin,cos,hypot,abs,min,max,floor,atan2,PI}=Math
+const tau=2*PI
+export const sites=wonders.map((s,index)=>{
+ const c=cos(s.yaw||0),n=sin(s.yaw||0)
+ // Whatever does not say where it stands is in the middle.
+ for(const o of [...s.solids||[],...s.floors||[],...s.shape||[]]){o.x??=0;o.z??=0}
+ return Object.assign(s,{index,c,n,r:s.r||30,floors:s.floors||[],solids:s.solids||[],marks:s.marks||[],clear:s.clear||[],shape:s.shape||[]})
+})
+export const siteById=new Map(sites.map(s=>[s.id,s]))
+export const toWorld=(s,x,z)=>({x:s.x+s.c*x+s.n*z,z:s.z-s.n*x+s.c*z})
+export const toLocal=(s,x,z)=>{const dx=x-s.x,dz=z-s.z;return {x:s.c*dx-s.n*dz,z:s.n*dx+s.c*dz}}
+
+// Where the other lake comes through there is only a stone. The trees stand back
+// from what it shows, and nobody builds on it.
+const echoed=awake.map(e=>({id:'echo.'+e.id,echo:e,x:e.x,z:e.z,y:0,c:cos(e.yaw),n:sin(e.yaw),r:max(e.off+9,min(e.half*1.05+3,38)+4),floors:[],marks:[],shape:[],
+ solids:e.stand==='water'?[]:[{x:0,z:e.off,r:.52,y:e.sy-1,top:e.sy+1.5}],
+ clear:e.stand==='water'?[]:[{x:0,z:0,r:min(e.half*1.05+3,38),lawn:true},{x:0,z:e.off,r:2.6},{x:0,z:e.off+3,r:5,lawn:true},{x:0,z:e.off*.72,w:max(9,e.half*.9),d:e.off*.62,lawn:true},{x:0,z:e.off*.4,w:max(12,e.half*1.5),d:e.off*.8,lawn:true}]}))
+// 256 m squares. Almost every query on the lake ends at the first lookup.
+const cell=256,grid=new Map(),key=(i,j)=>i+j*4096
+for(const s of [...sites,...echoed]){
+ // Land may be shaped further out than anyone can walk on the building.
+ const r=max(s.r,...s.shape.map(o=>hypot(o.x,o.z)+(o.ring?o.ring+o.t/2+o.out:(o.r??hypot(o.w,o.d)/2)+(o.fall||0))))
+ s.reach=r
+ for(let i=floor((s.x-r)/cell);i<=floor((s.x+r)/cell);i++)for(let j=floor((s.z-r)/cell);j<=floor((s.z+r)/cell);j++){
+  if(!grid.has(key(i,j)))grid.set(key(i,j),[])
+  grid.get(key(i,j)).push(s)
+ }
+}
+const none=[]
+export const sitesNear=(x,z)=>grid.get(key(floor(x/cell),floor(z/cell)))||none
+export function siteAt(x,z,pad=0,big){
+ let best
+ for(const s of sitesNear(x,z)){if(s.echo||big&&s.small)continue;const d=hypot(s.x-x,s.z-z);if(d<s.r+pad&&(!best||s.r<best.r))best=s}
+ return best
+}
+
+// Ground is moulded before anything else reads it, so trees, ships, shadows
+// and the chart all agree with the new lie of the land.
+const smooth=t=>t<=0?0:t>=1?1:t*t*(3-2*t)
+// Shield granite comes away in columns and shelves. `t` runs from the brink to
+// the foot, `along` in metres along the wall.
+const chance=(i,k)=>{const v=sin(i*127.1+k*311.7)*43758.5453;return v-floor(v)}
+function column(i,t){
+ const f=min(1,max(0,1-t*(.86+.5*chance(i,1))+.1*chance(i,2)*(1-t))),n=2+floor(chance(i,3)*4),s=f**(.8+.6*chance(i,4))*n,g=floor(s)
+ return t>=1?0:(.13*f+.87*min(1,(g+smooth((s-g)*2.3))/n))*smooth((1-t)*5)
+}
+function crag(t,along){
+ const u=along/6.4+.42*sin(along*.23)+.3*t*sin(along*.071),i=floor(u),q=u-i,w=smooth((q-.84)/.16)
+ return column(i,t)*(1-w)+(w?column(i+1,t)*w:0)
+}
+export function mould(x,z,h){
+ const list=grid.get(key(floor(x/cell),floor(z/cell)))
+ if(!list)return h
+ for(const s of list){
+  if(!s.shape.length)continue
+  const dx=x-s.x,dz=z-s.z,u=s.c*dx-s.n*dz,v=s.n*dx+s.c*dz
+  for(const o of s.shape){
+   const a=u-o.x,b=v-o.z
+   if(o.ring){
+    // A wall of rock all the way round, uneven along the top.
+    const d=max(0,abs(hypot(a,b)-o.ring)-o.t/2),inner=hypot(a,b)<o.ring,reach=inner?o.in:o.out
+    if(d>=reach)continue
+    const k=atan2(a,b),y=o.y+(o.rough||0)*(sin(5*k+1)+.6*sin(11*k+2)+.4*sin(23*k))
+    h=max(h,h+(y-h)*(o.ledge&&!inner?crag(d/reach,k*o.ring):1-smooth(d/reach)))
+    continue
+   }
+   const d=o.w?hypot(max(0,abs(a)-o.w/2),max(0,abs(b)-o.d/2)):hypot(a,b)
+   const reach=o.w?o.fall||4:o.r+(o.fall||0)
+   if(d>=reach)continue
+   const t=o.w?1-smooth(d/reach):1-smooth((d-o.r)/(o.fall||.001))
+   const y=o.slope?o.y+(o.w?b:0)*o.slope:o.y
+   if(o.mode==='add')h+=y*t*(o.rough?.72+.28*sin(u*.11+2*sin(v*.07))*cos(v*.13+sin(u*.05)):1)
+   else if(o.mode==='raise')h=max(h,h+(y-h)*t)
+   else if(o.mode==='cut')h=min(h,h+(y-h)*t)
+   else h+=(y-h)*t
+  }
+ }
+ return h
+}
+
+function level(f,x,z,y){
+ if(f.r){
+  const a=x-f.x,b=z-f.z,d=hypot(a,b)
+  if(d>f.r||d<(f.hole||0))return -Infinity
+  if(f.turns){
+   // A winding stair. Take the highest tread the climber can step up to.
+   const t=((atan2(a,b)*(f.hand||1)-(f.from||0))/tau%1+1)%1
+   let k=floor((y-f.y)/f.rise-t)
+   k=max(0,min(k,Math.ceil(f.turns)-1))
+   return t+k>f.turns?-Infinity:f.y+(t+k)*f.rise
+  }
+  if(f.arc){
+   const t=((atan2(a,b)-f.arc[0])%tau+tau)%tau
+   if(t>f.arc[1])return -Infinity
+   return f.to===undefined?f.y:f.y+(f.to-f.y)*t/f.arc[1]
+  }
+  return f.y
+ }
+ const c=f.a?cos(f.a):1,n=f.a?sin(f.a):0,dx=x-f.x,dz=z-f.z,u=c*dx-n*dz,v=n*dx+c*dz
+ if(abs(u)>f.w/2||abs(v)>f.d/2)return -Infinity
+ return f.to===undefined?f.y:f.y+(f.to-f.y)*(v/f.d+.5)
+}
+export function siteFloor(x,z,y,step=.62){
+ let best=-Infinity
+ for(const s of sitesNear(x,z)){
+  if(hypot(s.x-x,s.z-z)>s.r)continue
+  const p=toLocal(s,x,z)
+  for(const f of s.floors){
+   const h=s.y+level(f,p.x,p.z,y-s.y+step)
+   if(h<=y+step&&h>best)best=h
+  }
+ }
+ return best
+}
+// A shoulder-wide column from the knee up.
+const girth=.27
+function hits(o,x,z){
+ if(o.ring){
+  const a=x-o.x,b=z-o.z,d=hypot(a,b)
+  if(abs(d-o.ring)>(o.t||.5)/2+girth)return false
+  if(!o.gaps)return true
+  const t=atan2(a,b)
+  for(const [at,half] of o.gaps){
+   const off=abs(((t-at+PI)%tau+tau)%tau-PI)
+   if(off<half-girth/d)return false
+  }
+  return true
+ }
+ if(o.r)return hypot(x-o.x,z-o.z)<o.r+girth
+ const c=o.a?cos(o.a):1,n=o.a?sin(o.a):0,dx=x-o.x,dz=z-o.z
+ return abs(c*dx-n*dz)<o.w/2+girth&&abs(n*dx+c*dz)<o.d/2+girth
+}
+export function siteBlocked(x,y,z,state){
+ for(const s of sitesNear(x,z)){
+  if(hypot(s.x-x,s.z-z)>s.r)continue
+  const p=toLocal(s,x,z),h=y-s.y
+  for(const o of s.solids){
+   if(h+1.7<(o.y||0)||h+.62>(o.top??3))continue
+   if(o.gate&&state?.open?.[s.id+'.'+o.gate])continue
+   if(hits(o,p.x,p.z))return true
+  }
+ }
+ return false
+}
+// Nothing grows, and nobody builds, on ground that is spoken for.
+// A lawn keeps the trees off and lets the grass come back.
+export function siteCleared(x,z,pad=0,low=false){
+ for(const s of sitesNear(x,z)){
+  const p=toLocal(s,x,z)
+  for(const o of s.clear){
+   if(low&&o.lawn)continue
+   const k=o.path?Math.min(pad,.6):pad
+   if(o.w?abs(p.x-o.x)<o.w/2+k&&abs(p.z-o.z)<o.d/2+k:hypot(p.x-o.x,p.z-o.z)<o.r+k)return s
+  }
+ }
+ return null
+}
+export const markAt=(s,m)=>({...toWorld(s,m.x,m.z),y:s.y+(m.y||0)})
+export function reachMark(q,s,m,radius=m.reach||2.4){
+ const at=markAt(s,m)
+ return hypot(at.x-q.x,at.z-q.z)<radius&&abs(at.y-q.y)<2.6
+}

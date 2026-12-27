@@ -1,0 +1,142 @@
+import * as T from 'three'
+import {makeBeast,known,dressBeasts} from './beasts.js'
+import {single,has} from './props.js'
+import {makeHeron,makeEagle} from './wildfowl.js'
+import {herds,roam,awake,creatures} from '../shared/wildlife.js'
+import {nearbyGrove} from '../shared/grove.js'
+import {isNight} from '../shared/talk.js'
+
+const {sin,cos,PI,hypot,atan2,min,max,abs}=Math
+const wrap=a=>atan2(sin(a),cos(a))
+const birds={heron:460,eagle:700}
+const sizes={moose:1,bear:1,deer:1,fox:1,wolf:1,skunk:1.15,beaver:1,loon:1}
+// Puts the nearest animals on the ground and lets them notice you.
+export function makeWildlife(scene,chart,g,quality,palette){
+ const live=new Map(),splash=(x,z,size)=>g.ripple?.(x,z,size),ground=(x,z)=>chart.height(x,z),limit=quality==='low'?7:15,seen=new Map()
+ let nextScan=0,near=[]
+ const root=new T.Group();root.name='Wildlife';scene.add(root)
+ function enter(h,k){
+  let body
+  if(h.kind==='heron'||h.kind==='eagle'){
+   const fowl=h.kind==='heron'?makeHeron(h,{chart,g,splash}):makeEagle(h,{chart,g,palette,splash})
+   root.add(fowl.group);return {body:fowl,fowl,h,k,ox:0,oz:0,scare:0}
+  }
+  if(h.kind==='loon'){
+   if(!has('loon'))return null
+   const o=single('loon');o.isGoods=true
+   body={group:new T.Group(),loon:true,update(t,dt,speed,want){o.position.y=-.09+.018*sin(t*1.6+k);o.rotation.set(.03*sin(t*1.3+k),0,.03*cos(t*1.1));o.visible=!want.under},dispose(){}}
+   body.group.add(o)
+  }else{
+   // A buck and his does.
+   const kind=h.kind==='deer'?k?'doe':'buck':h.kind
+   if(!known(kind))return null
+   body=makeBeast(kind,{seed:h.seed*10+k,scale:(sizes[h.kind]||1)*(k&&(h.kind==='moose')?.86:1)*(.94+.12*((h.seed*37+k*.31)%1))})
+  }
+  root.add(body.group)
+  return {body,h,k,ox:0,oz:0,vx:0,vz:0,scare:0,yaw:null,pitch:0,rear:0,under:0,y:null}
+ }
+ const drop=(id,a)=>{a.body.group.removeFromParent();a.body.dispose();live.delete(id)}
+ let clock=null,offset=0
+ return {live,
+  update(dt,camera){
+   const w=g.w.time
+   // The world clock arrives ten times a second. Run between its ticks.
+   if(clock===null||abs(w-(clock+0))>.6)clock=w
+   clock+=dt;clock+=(w-clock)*min(1,dt*.8)
+   const q=camera.position,night=isNight(clock),me=g.walker,far=me?230:430
+   if(g.clock>nextScan){
+    nextScan=g.clock+.7
+    near=herds(chart,q.x,q.z,720).filter(h=>awake(h.kind,night))
+    const want=[],keep=new Set()
+    for(const h of near){
+     // Birds are seen from further off, and there are never many of them.
+     if(birds[h.kind]){const id=h.id+'/0';if(hypot(h.x-q.x,h.z-q.z)<birds[h.kind]){keep.add(id);if(!live.has(id))live.set(id,enter(h,0))}continue}
+     for(let k=0;k<h.n;k++){const p=roam(chart,h,k,clock);want.push([hypot(p.x-q.x,p.z-q.z),h,k])}
+    }
+    want.sort((a,b)=>a[0]-b[0])
+    for(const [d,h,k] of want.slice(0,limit)){
+     if(d>far)break
+     const id=h.id+'/'+k;keep.add(id)
+     if(!live.has(id)){const a=enter(h,k);if(a)live.set(id,a)}
+    }
+    for(const [id,a] of live)if(!keep.has(id)&&a.scare<=0)drop(id,a)
+   }
+   for(const [id,a] of live){
+    const {h,k,body}=a,p=roam(chart,h,k,clock),kind=creatures[h.kind]
+    let x=p.x+a.ox,z=p.z+a.oz,speed=p.speed,yaw=p.yaw
+    // How close is anybody?
+    let foe=null,gap=1e9
+    const look=o=>{if(!o)return;const d=hypot(o.x-x,o.z-z);if(d<gap){gap=d;foe=o}}
+    look(me);if(!me&&g.p.ship?.active)look(g.p.ship)
+    for(const o of g.players)if(o.id!==g.p.id)look(o.travel||(o.ship?.active&&o.ship))
+    const loud=me&&foe===me?.6+.5*(g.pace||0)+(g.swing>0?.6:0):1.25
+    // The pebble hums to them. So does a lute, if it is not the reel.
+    if(a.fowl){
+     const e=a.fowl.tend(p,foe,gap,(kind.shy||12)*loud,clock,dt,q,ground);a.at=e
+     if(!e.hidden)spot(h,e.x,e.y-.3,e.z,e.d,camera,dt)
+     continue
+    }
+    const near=me&&foe===me,shy=kind.shy*loud*(near&&g.p.keeps?.includes('chord')?.45:1)*(near&&g.p.tuneEnd>g.w.time&&g.p.tune!=='tune-reel'?.4:1)
+    if(shy&&gap<shy&&a.scare<=0){
+     if(h.kind==='bear'&&gap>shy*.55&&!a.stood){a.rear=min(1,a.rear+dt*2);if(a.rear>=1){a.stood=clock+4}}
+     else{a.scare=5+3*h.seed;a.from={x:foe.x,z:foe.z};if(h.kind==='beaver'){g.sound?.near('slap',{x,y:.2,z},q);splash(x,z,1.3)}else if(h.kind==='bear')g.sound?.near('huff',{x,y:1,z},q);else if(h.kind==='deer')g.sound?.near('blow',{x,y:1.2,z},q);else if(h.kind==='turtle')g.sound?.near('plod',{x,y:.1,z},q)}
+    }
+    if(a.stood&&clock>a.stood)a.rear=max(0,a.rear-dt*1.6)
+    if(gap>shy*1.6){a.stood=0;a.rear=max(0,a.rear-dt*1.4)}
+    if(a.scare>0){
+     a.scare-=dt
+     const from=foe&&gap<70?foe:a.from,dx=x-from.x,dz=z-from.z,d=hypot(dx,dz)||1,wet=kind.wet
+     if(wet){a.under=min(1,a.under+dt*2.2);speed=1.6}
+     else{
+      speed=(body.way?.run||5)*.8
+      // Turn along the shore rather than run into the lake.
+      let ux=dx/d,uz=dz/d
+      for(const t of [0,.6,-.6,1.2,-1.2,1.9,-1.9]){const X=ux*cos(t)-uz*sin(t),Z=ux*sin(t)+uz*cos(t);if(chart.height(x+X*7,z+Z*7)>(h.kind==='moose'?-.8:.5)){ux=X;uz=Z;break}}
+      a.vx+=(ux*speed-a.vx)*min(1,dt*3);a.vz+=(uz*speed-a.vz)*min(1,dt*3)
+      yaw=atan2(a.vx,-a.vz)
+     }
+    }else{
+     a.under=max(0,a.under-dt*.5)
+     // Drift back to the trail once nobody is near.
+     const d=hypot(a.ox,a.oz)
+     if(d>.3&&gap>shy*1.5+8){const s=min(d,(body.way?.walk||1)*1.1);a.vx=-a.ox/d*s;a.vz=-a.oz/d*s;speed=s;yaw=atan2(a.vx,-a.vz)}
+     else{a.vx*=1-min(1,dt*4);a.vz*=1-min(1,dt*4);if(d>.3)speed=hypot(a.vx,a.vz)}
+    }
+    a.ox+=a.vx*dt;a.oz+=a.vz*dt
+    if(a.rear>.05){speed=0;if(foe)yaw=atan2(foe.x-x,z-foe.z)}
+    x=p.x+a.ox;z=p.z+a.oz
+    // Round the trees, not through them.
+    if(!kind.wet&&hypot(x-q.x,z-q.z)<80){
+     if(!a.trees||clock>a.look){a.look=clock+1.2+h.seed;a.trees=nearbyGrove(chart.source||chart,x,z,9).filter(n=>n.type==='tree'&&!g.w.province.felled?.[n.id])}
+     let px=0,pz=0
+     for(const n of a.trees){const dx=x-n.x,dz=z-n.z,d=hypot(dx,dz)||.01,r=(n.r||.45)+(h.kind==='moose'||h.kind==='bear'?.8:.42);if(d<r){px+=dx/d*(r-d);pz+=dz/d*(r-d)}}
+     a.px=(a.px||0)+(px-(a.px||0))*min(1,dt*7);a.pz=(a.pz||0)+(pz-(a.pz||0))*min(1,dt*7)
+     x+=a.px;z+=a.pz
+    }
+    a.yaw=a.yaw===null?yaw:a.yaw+wrap(yaw-a.yaw)*min(1,dt*(a.scare>0?6:3))
+    const G=body.group,d=hypot(x-q.x,z-q.z),bed=chart.height(x,z)
+    const wet=kind.wet||h.kind==='moose'&&bed<-.05
+    const y=h.kind==='loon'?0:h.kind==='beaver'&&bed<-.2?-.2:h.kind==='turtle'&&bed<-.05?-.1:bed
+    a.y=a.y===null?y:a.y+(y-a.y)*min(1,dt*9)
+    if(!kind.wet&&d<70){const f=chart.height(x+sin(a.yaw)*.8,z-cos(a.yaw)*.8),b=chart.height(x-sin(a.yaw)*.8,z+cos(a.yaw)*.8);a.pitch+=(max(-.5,min(.5,atan2(f-b,1.6)))-a.pitch)*min(1,dt*6)}
+    G.position.set(x,a.y-(a.under>0?.5*a.under:0),z);G.rotation.set(a.pitch,-a.yaw,0,'YXZ')
+    if(d>90&&(a.skip=(a.skip||0)+dt)<.06)continue
+    const rest=a.scare>0?0:p.rest,bearing=foe?wrap(atan2(foe.x-x,z-foe.z)-a.yaw):0,aware=gap<shy*2.4&&abs(bearing)<2
+    body.update(clock+k*3,a.skip&&d>90?a.skip:dt,speed,{graze:!aware&&rest*(['bear','moose','deer','skunk','sheep'].includes(h.kind)?(sin(clock*.23+h.seed*20+k)>-.3?1:0):0),rear:a.rear,swim:h.kind==='beaver'&&bed<-.2?1:0,look:aware?max(-1,min(1,bearing/1.1)):0,up:aware?.3:0,under:a.under>.5},d)
+    a.skip=0
+    a.at={x,y:a.y,z,d}
+    spot(h,x,a.y,z,d,camera,dt)
+   }
+  }
+ }
+ // Seen properly: close by for a moment, or held in the glass.
+ function spot(h,x,y,z,d,camera,dt){
+  if(g.p.beasts?.includes(h.kind)||d>(g.scope?.on?700:24))return
+  const v=new T.Vector3(x,y+.7,z).project(camera)
+  if(v.z>1||abs(v.x)>(g.scope?.on?.25:.75)||abs(v.y)>.8)return
+  const t=(seen.get(h.kind)||0)+dt
+  seen.set(h.kind,t)
+  if(t>.8&&t-dt<=.8)g.report?.('spot',{herd:h.id});else if(t>3)seen.set(h.kind,0)
+ }
+}
+export {dressBeasts}

@@ -1,0 +1,766 @@
+import {
+ ammo,boardable,grapple,beach,bearing,clamp,damp,defaults,design,direction,drive,estimate,fittings,knownKey,loadTime,maxDock,muzzle,nearest,offset,orders,
+ burst,loft,volley,pi,range,sailing,solution,specs,supply,tiedToPort,travelCredit,traverse,vessel,warpMax,wrap
+} from '../shared/navy.js'
+import {distanceKm,isPort} from '../shared/realm.js'
+import {tickMagpies,minded,keepStation,run,spill,wing} from './magpies.js'
+import {shotAt,struckSteamer} from './steamers.js'
+import {hands,aboard,helmsman,give,wheel,signOff,allAboard} from './mates.js'
+
+const dt=.1
+const portOf=(world,id)=>world.atlas.ports.find(p=>p.id===id)
+// What happens to a ship is news to everybody who sails in her.
+const msg=(w,s,text,sound='')=>{w.msg(text,sound,s.id);if(s.id>0)for(const p of w.active.values())if(p.mate===s.id)w.msg(text,sound,p.id)}
+const point=p=>Number.isFinite(p?.x)&&Number.isFinite(p.z)&&Math.abs(p.x)<100000&&Math.abs(p.z)<100000
+const combatants=w=>[...new Set([...w.active.values()].filter(p=>!p.travel).map(p=>p.ship))].filter(s=>s?.active&&s.hp>0)
+const danger=(w,s,r=300)=>w.w.fleet.enemies.some(e=>e.hp>0&&!e.struck&&(e.pie===undefined||e.roused)&&range(e,s)<r)
+const closePort=(w,s)=>nearest(s,w.atlas.ports)
+function fx(world,s,kind,data={}){
+ const f=world.w.fleet
+ f.events.push({n:++f.seq,t:world.w.time,id:s.id,kind,x:s.x,z:s.z,...data})
+ if(f.events.length>60)f.events.shift()
+}
+export function initNavy(world,chart){
+ world.atlas=chart
+ world.helms=new Map()
+ const f=world.w.fleet??={seq:0,enemies:[],shots:[],wrecks:[],events:[]}
+ f.mines??=[]
+ for(const e of f.enemies){e.fit={...defaults,...e.fit};e.fouled??=0}
+}
+// One purse for the crew, ashore and afloat. Older voyages kept a second one aboard.
+function purse(world,p){
+ if(!p.purse){world.w.stock.gold+=p.ship.marks||0;p.purse=1}
+ Object.defineProperty(p.ship,'marks',{enumerable:true,configurable:true,get:()=>world.w.stock.gold,set(n){world.w.stock.gold=n}})
+}
+export function joinNavy(world,p){
+ const home=world.atlas.ports[0]
+ // A lake that stopped while somebody was aboard a friend's ship.
+ if(p.own){p.ship=p.own;delete p.own;delete p.mate;if(!p.travel)p.atYard=true}
+ p.ship??=vessel(p.id,home)
+ purse(world,p)
+ const s=p.ship
+ s.fit={...defaults,...s.fit}
+ s.ready.stern??=0;s.shroud??=0;s.fouled??=0
+ if(!portOf(world,s.port)){s.port=home.id;s.known=[home.id]}
+ s.breath??=1;s.burst=false;s.wheel=s.asked=0
+ // Nobody is shot at while the page is still opening.
+ world.helms.set(s.id,{helm:0,until:0,calm:world.w.time+20})
+}
+function still(s){
+ Object.assign(s,{passage:false,warp:1,burst:false,breath:1,anchor:true,oars:0,sail:0,turn:0,heel:0,speed:0,sway:0,rudder:0,canvas:0,pilot:false,board:null})
+}
+export function leaveNavy(world,p){
+ if(!p.ship)return
+ if(p.mate)signOff(world,p)
+ else for(const q of hands(world,p.ship))if(q!==p){signOff(world,q);world.msg(p.name+' has gone ashore for the night. You have your own ship','canvas',q.id)}
+ world.helms.delete(p.id)
+ still(p.ship)
+}
+
+// Bring a ship to a pier without a voyage, a reward or a delivery.
+export function pullUp(s,port){
+ still(s)
+ Object.assign(s,{x:port.x,z:port.z,yaw:port.yaw,port:port.id,active:false,board:null,route:[],rev:(s.rev||0)+1})
+ if(!s.known.includes(port.id))s.known.push(port.id)
+ supply(s)
+}
+// Or alongside another ship that is already out on the lake.
+export function layBy(world,s,o){
+ const others=combatants(world).filter(q=>q!==s)
+ for(const [x,z] of [[42,6],[-42,6],[0,64],[62,20],[-62,20],[0,-80],[90,40],[-90,40]]){
+  const q=offset(o,x,z)
+  if([[0,0],[14,0],[-14,0],[0,18],[0,-18]].some(([a,b])=>{const e=offset({...q,yaw:o.yaw},a,b);return world.atlas.height(e.x,e.z)>-3})||others.some(e=>range(e,q)<24))continue
+  still(s)
+  Object.assign(s,{active:true,x:q.x,z:q.z,yaw:o.yaw,anchor:!!o.anchor,sail:o.sail||0,canvas:o.canvas||0,speed:o.anchor?0:Math.min(o.speed||0,8),
+   ambush:(s.total||0)+peace(s),grace:world.w.time+10,route:[],board:null,hitAt:0,rev:(s.rev||0)+1})
+  supply(s);return true
+ }
+ return false
+}
+function berth(world,s,port){
+ const fresh=!s.known.includes(port.id)
+ still(s)
+ Object.assign(s,{x:port.x,z:port.z,yaw:port.yaw,port:port.id,active:false,route:[],rev:s.rev+1})
+ supply(s)
+ let reward=0
+ if(fresh){s.known.push(port.id);reward=18}
+ if(s.bill?.to===port.id){
+  reward+=s.bill.pay
+  s.bill=null
+ }
+ s.marks+=reward
+ msg(world,s,(fresh?'New port  ·  ':'Moored  ·  ')+port.name+(reward?'  ·  +'+reward+' crowns':'  ·  Ship restored'),reward?'coin':'haul')
+}
+function rescue(world,s,lost){
+ const port=portOf(world,s.port)
+ // Whoever has paid the ferryman once is never asked again.
+ const paid=[...world.active.values()].some(p=>p.ship===s&&p.keeps?.includes('fare'))
+ const cost=paid?0:Math.min(s.marks,lost?8:4),freight=!!s.bill
+ s.bill=null
+ s.marks-=cost
+ berth(world,s,port)
+ msg(world,s,(lost?'Your ship foundered':'Tow to '+port.name)+(freight?'  ·  Freight lost':'')+(cost?'  ·  −'+cost+' crowns':paid?'  ·  The ferryman was paid long ago':''),'toll')
+}
+function yard(world,p,a){
+ const s=p.ship
+ const fail=text=>msg(world,s,text)
+ if(a.rev!==s.rev)return
+ const port=portOf(world,a.port)
+ if(a.op==='refit'){
+  const d=estimate(s,a.design)
+  if(!d)return
+  if(d.cost>s.marks)return fail('Not enough crowns')
+  const {name,hull,fit}=d
+  if(s.bill&&specs(d).cargo<s.bill.cargo)return fail('Deliver or release your cargo before reducing the hold')
+  s.marks-=d.cost;s.owned.push(...d.items)
+  ;(s.plans??={})[s.hull]=design(s)
+  Object.assign(s,{name,hull,fit});supply(s)
+  msg(world,s,name+' ready for sea','build')
+ }else if(a.op==='exchange'){
+  const stock=world.w.stock
+  if(stock.wood<8||stock.ore<2)return fail('Requires 8 timber and 2 iron ore')
+  stock.wood-=8;stock.ore-=2;s.marks+=10
+  msg(world,s,'Timber and iron delivered  ·  +10 crowns','coin')
+ }else if(a.op==='charter'&&port&&!s.bill&&port.id!==s.port){
+  const h=specs(s)
+  s.bill={from:s.port,to:port.id,cargo:h.cargo,pay:travelCredit(h,isPort(s.port)&&isPort(port.id)?distanceKm(s.port,port.id)*1000:range(s,port))}
+  msg(world,s,'Freight sealed for '+port.name,'haul')
+ }else if(a.op==='release'&&s.bill){
+  s.bill=null
+ }else if(a.op==='depart'&&port&&s.known.includes(port.id)){
+  const lock=tiedToPort(world.w,p)
+  if(lock&&s.port!==port.id)return fail(lock+'  ·  Depart from your current port')
+  still(s)
+  const peers=combatants(world)
+  let berth=port
+  for(let i=1;i<=10&&peers.some(p=>range(p,berth)<22);i++){
+   const next=offset(port,Math.ceil(i/2)*(i%2?-24:24),0)
+   if(world.atlas.height(next.x,next.z)<-3)berth=next
+  }
+  Object.assign(s,{port:port.id,active:true,x:berth.x,z:berth.z,yaw:port.yaw,anchor:false,sail:2,canvas:.25,
+   speed:1.75,ambush:s.total+peace(s),grace:world.w.time+10,route:[],hitAt:0})
+  supply(s)
+  allAboard(world,s,port)
+  msg(world,s,'Cast off  ·  '+s.name,'canvas')
+ }else return
+ s.rev++
+}
+function hold(s){
+ s.passage=false;s.anchor=true;s.oars=s.sail=0;s.pilot=false
+}
+function board(world,s){
+ const e=nearest(s,world.w.fleet.enemies.filter(e=>e.hp>0&&boardable(e)))
+ if(!e||range(e,s)>grapple)return msg(world,s,'Come within '+grapple+' m of a ship that has struck')
+ if(s.hooks>world.w.time)return msg(world,s,'Still clearing the hooks  ·  '+Math.ceil(s.hooks-world.w.time)+' s')
+ if(e.lock)return msg(world,s,'Another crew has the lines')
+ hold(s);hold(e)
+ e.lock=s.id
+ s.board={enemy:e.id,stage:0,side:Math.sin(bearing(s,e)-s.yaw)<0?-1:1,until:world.w.time+4,stance:Math.abs(e.id)%3}
+ fx(world,s,'grapple',{ex:e.x,ez:e.z})
+}
+// God mode covers whatever is under your feet as well.
+const charmed=(world,s)=>[...world.active.values()].some(p=>p.god&&p.ship===s)
+function clash(world,s,choice){
+ const b=s.board,e=world.w.fleet.enemies.find(q=>q.id===b.enemy)
+ if(!e||e.hp<=0){s.board=null;return}
+ const counter=choice===b.stance
+ const strength=s.order==='steel'?2:1
+ e.crew=Math.max(0,e.crew-Math.ceil((counter?.5:.12)*s.crew*strength))
+ if(!counter&&!charmed(world,s)){
+  s.crew=Math.max(1,s.crew-Math.ceil(e.crew*.26/strength))
+  s.hp-=8
+ }
+ fx(world,s,counter?'grapple':'hit',{damage:counter?0:8})
+ if(s.hp<=0){s.board=null;e.lock=0;e.anchor=false;return}
+ if(!e.crew||counter&&++b.stage===3){
+  s.board=null
+  defeat(world,e,s,true)
+ }else if(s.crew===1||s.hp<=0){
+  s.board=null;e.lock=0;e.anchor=false
+  msg(world,s,'Repelled  ·  No marines left','toll')
+ }else{
+  b.until=world.w.time+3.6
+  b.stance=(b.stance+1+Math.floor(world.w.time)%2)%3
+ }
+}
+function loot(world,s){
+ const f=world.w.fleet,q=nearest(s,f.wrecks)
+ if(!q||range(s,q)>42)return msg(world,s,'Bring the wreck within 42 m')
+ f.wrecks.splice(f.wrecks.indexOf(q),1)
+ s.marks+=q.pay;s.kits=Math.min(5,s.kits+1)
+ world.w.stock.wood+=4;world.w.stock.ore+=2
+ msg(world,s,'Salvaged  ·  +'+q.pay+' crowns, 4 timber, 2 ore & repair kit','coin')
+}
+export function canLand(world,p){
+ return !!p.ship&&!danger(world,p.ship,300)&&beach(world.atlas,p.ship)
+}
+// The first time out belongs to the lake. After that a captain is somebody.
+const peace=s=>(s.total||0)<4000?6000-(s.total||0):1500
+const steering=new Set(['helm','canvas','trim','anchor','passage','pilot','dock','tow','challenge'])
+export function navyAction(world,p,a){
+ const s=p.ship,now=world.w.time,c=world.helms.get(p.id)
+ if(p.travel||!s||world.active.get(p.id)!==p||!c)return
+ if(c.calm>now+3)c.calm=now+3
+ // Session state belongs to the connected helmsman, never to a saved hull.
+ if(a.op==='pause'){
+  c.paused=!!(s.active&&a.value===true)
+  // Whoever stops to read leaves the wheel to whoever is still on deck.
+  const relief=c.paused&&helmsman(world,s)===p.id&&hands(world,s).find(q=>q!==p&&aboard(q)&&!world.helms.get(q.id)?.paused)
+  if(relief)give(world,s,relief)
+  else if(c.paused){c.helm=0;s.oars=0;c.burst=false}
+  return
+ }
+ // The one who owns her decides what is done to her in port.
+ if(!s.active)return p.mate?undefined:yard(world,p,a)
+ if(c.paused)return
+ if(s.hp<=0)return
+ if(a.op==='wheel')return wheel(world,p)
+ if(s.board){
+  if(a.op==='fight'&&[0,1,2].includes(a.choice)&&s.board.until-now<3.28)clash(world,s,a.choice)
+  else if(a.op==='cut'){s.board=null;s.hooks=now+9;msg(world,s,'Cut loose  ·  The hooks want clearing before they are thrown again','anchor')}
+  return
+ }
+ if(steering.has(a.op)&&helmsman(world,s)!==p.id)return
+ switch(a.op){
+  case 'helm':
+   if(!Number.isFinite(a.helm)||![-1,0,1].includes(a.oars))return
+   c.helm=clamp(a.helm,-1,1);c.until=now+.6;c.burst=a.burst===true
+   s.oars=a.oars
+   if(s.oars){s.anchor=false;s.passage=false}
+   if(s.oars||Math.abs(c.helm)>.08)s.pilot=false
+   if(c.burst&&s.passage)s.passage=false
+   break
+  case 'canvas':
+   if(![0,1,2,3].includes(a.sail))return
+   s.sail=a.sail;s.anchor=false
+   if(!a.sail){s.passage=false;s.pilot=false}
+   break
+  case 'trim':
+   if(a.value===null||Number.isFinite(a.value))s.trim=a.value===null?null:clamp(a.value,-75,75)
+   break
+  case 'anchor':
+   c.helm=0
+   if(s.anchor)s.anchor=false
+   else hold(s)
+   msg(world,s,s.anchor?'Dropping anchor':'Weighing anchor','anchor')
+   break
+  case 'passage':
+   if(!s.passage&&(danger(world,s,245)&&!s.shroud||s.fire>0))return msg(world,s,'Break contact and quench fires first')
+   s.passage=!s.passage
+   if(s.passage){s.anchor=false;s.sail=3}
+   msg(world,s,s.passage?'Fast passage  ·  Watch the shoals':'Normal time','canvas')
+   break
+  case 'route':
+   // Anybody may work the chart, so long as nobody is steering by it.
+   if(s.pilot&&helmsman(world,s)!==p.id)return
+   if(!Array.isArray(a.route)||a.route.length>48||a.route.some(q=>!point(q)||!world.atlas.water(q.x,q.z)))return
+   s.route=a.route.map(q=>({x:q.x,z:q.z}))
+   s.pilot=false
+   break
+  case 'pilot':
+   if(!s.route.length)return msg(world,s,'Plot a course on the chart first  ·  M')
+   s.pilot=!s.pilot
+   s.leg={x:s.x,z:s.z}
+   if(s.pilot){s.sail=3;s.anchor=false}
+   break
+  case 'order':
+   if(knownKey(orders,a.order))s.order=a.order
+   break
+  case 'ammo':
+   if(knownKey(ammo,a.ammo))s.ammo=a.ammo
+   break
+  case 'stern':return stern(world,s)
+  case 'fire':
+   if(!['left','right','deck'].includes(a.bank)||a.target!=null&&!point(a.target))return
+   fire(world,s,a.bank,a.target)
+   break
+  case 'repair':
+   if(s.repair>0)return msg(world,s,'The carpenters are already at it  ·  '+Math.ceil(s.repair)+'s')
+   if(s.hp>=specs(s).hp&&s.rig>=100&&!s.fire)return msg(world,s,'Nothing to mend  ·  Hull and rigging are sound')
+   if(!s.kits)return msg(world,s,'No repair kits left  ·  Dock for a fresh set, or salvage a beaten ship')
+   s.kits--;s.repair=7;s.fire=0
+   msg(world,s,'Carpenters at work  ·  Fire out','build')
+   break
+  case 'brace':
+   if(!s.brace)s.brace=9
+   break
+  case 'board':return board(world,s)
+  case 'loot':return loot(world,s)
+  case 'challenge':
+   if(now<(s.challenge||0)||danger(world,s,550))return msg(world,s,'Finish the current hunt first')
+   if(spawn(world,s,true))s.challenge=now+25
+   else msg(world,s,'Seek open water for a duel')
+   break
+  case 'dock':{
+   const port=closePort(world,s)
+   if(range(s,port)>maxDock)return msg(world,s,'Approach within '+maxDock+' m of a harbour')
+   if(Math.abs(s.speed)>13)return msg(world,s,'Take some way off her before docking')
+   if(danger(world,s,240))return msg(world,s,'Nobody will take your lines with that behind you  ·  Sink it, board it or lose it')
+   berth(world,s,port);break
+  }
+  case 'tow':return rescue(world,s,false)
+ }
+}
+
+// Quarterdeck tools have a separate crew and cooldown. A charge stays in
+// the water after the laying vessel has turned away or left the fight.
+function stern(w,s){
+ const h=specs(s),f=w.w.fleet,now=w.w.time
+ if(s.ready.stern>now||s.brace>7)return
+ const origin=offset(s,0,h.L*.54),kind=s.fit.stern
+ if(kind==='claw'){
+  const target=nearest(s,f.enemies.filter(e=>e.hp>0&&range(e,s)<145&&Math.abs(wrap(bearing(s,e)-s.yaw))>2))
+  if(!target)return msg(w,s,'Bring a pursuer within 145 m astern')
+  target.fouled=10;target.rig=Math.max(0,target.rig-46)
+  fx(w,s,'claw',{...origin,ex:target.x,ez:target.z,enemy:target.id})
+  msg(w,s,'Hooks fast  ·  Their rudder is fouled')
+ }else if(kind==='keg'){
+  if(w.atlas.height(origin.x,origin.z)>=0)return
+  f.mines.push({...origin,id:s.id,n:++f.seq,until:now+72,arm:now+1.6})
+  msg(w,s,'Charge dropped  ·  Clears in 72 seconds','splash')
+ }else{
+  fx(w,s,'smoke',origin)
+  s.shroud=10
+  msg(w,s,'Smoke screen  ·  Hold fire to stay hidden','canvas')
+ }
+ s.ready.stern=now+h.stern.load
+}
+function mines(w,ships){
+ const f=w.w.fleet,now=w.w.time
+ f.mines=f.mines.filter(q=>{
+  if(now>q.until)return false
+  if(now<q.arm||!f.enemies.some(e=>e.hp>0&&range(e,q)<18))return true
+  const attacker=ships.find(s=>s.id===q.id)
+  fx(w,q,'burst')
+  for(const e of f.enemies)if(e.hp>0&&range(e,q)<27)hit(w,e,attacker,83,'hot')
+  return false
+ })
+}
+
+// Raking fire spreads along the broadside. The windlass and mortar train
+// independently. A range or target bearing is a request, never a hit report.
+function fire(world,s,bank,target){
+ const deck=bank==='deck',npc=s.id<0,h=specs(s),f=world.w.fleet,now=world.w.time
+ if(s.ready[bank]>now||s.brace>7||s.hp<=0)return
+ const kind=deck?s.fit.deck:s.ammo
+ if(!deck&&kind!=='round'&&!s.mag[kind])return msg(world,s,'Locker empty  ·  1 for round shot')
+ const aim=volley(s,bank,target,h)
+ if(Math.abs(aim.angle)>traverse(bank)+.45)return
+ if(!deck&&kind!=='round')s.mag[kind]--
+ s.passage=false
+ s.shroud=0;const own=world.helms.get(s.id);if(own)own.calm=0
+ s.ready[bank]=now+loadTime(s,bank,h)*(npc?1.5:1)
+ for(const {i,y,from,to} of aim.guns){
+  const d=range(from,to),jitter=Math.sin(f.seq*8.42+i*2.71)
+  const yaw=bearing(from,to)+jitter*(npc?.034:deck?.002:kind==='grape'?.03:.007)
+  const v=aim.weapon.v,travel=Math.max(.15,d/v)
+  f.shots.push({id:s.id,n:++f.seq,bank,i,kind,...from,y,yaw,v,age:-i*.075,life:travel+.06,
+   end:i?to:undefined,
+   arc:loft(kind,d),dmg:aim.weapon.dmg*(deck?1:ammo[kind].dmg)*(npc?.53:1)})
+ }
+ const side=Math.sin(aim.yaw-s.yaw)
+ s.sway-=side*(deck?.16:.92);s.heel+=side*(deck?.025:.085)
+ s.speed-=Math.cos(aim.yaw-s.yaw)*(deck?.18:.5)
+}
+function defeat(w,e,killer,prize=false){
+ if(e.dead)return
+ e.dead=true;e.hp=0
+ const f=w.w.fleet,pay=7+specs(e).guns*3
+ fx(w,e,prize?'prize':'sink')
+ if(e.fat)spill(w,e,killer,prize)
+ if(!prize)f.wrecks.push({x:e.x,z:e.z,id:e.id,until:w.w.time+210,pay})
+ if(killer?.id>0){
+  killer.victories++;killer.prizes+=Number(prize)
+  const reward=prize?pay*2+8:6
+  killer.marks+=reward
+  let trophy=''
+  if(prize){
+   killer.crew=Math.min(specs(killer).hands,killer.crew+3)
+   w.w.stock.gold+=3
+   // An intact ship yields a working fitting. Repeated captures never
+   // duplicate an owned part or charge again when it is installed.
+   for(const slot of ['deck','battery','frame','rig','cloth']){
+    const id=e.fit[slot],item=fittings[slot][id]
+    if(!item?.cost||killer.owned.includes(id))continue
+    killer.owned.push(id)
+    killer.prizePart={slot,id,from:e.name}
+    trophy='  ·  '+item.name
+    break
+   }
+  }
+  msg(w,killer,(prize?'Prize taken':'Ship sunk  ·  Close to salvage')+'  ·  +'+reward+' crowns'+trophy,'success')
+ }
+}
+function hit(w,v,attacker,damage,kind,x=v.x,z=v.z){
+ const brace=v.brace>7?.38:1
+ const n=Math.max(1,Math.round(damage*brace))
+ v.hp-=n;v.hitAt=w.w.time;v.passage=false
+ if(attacker)v.last=attacker.id
+ const rig=v.fit.cloth==='silk'?1.5:v.fit.cloth==='hemp'?.5:1
+ if(kind==='chain')v.rig=Math.max(0,v.rig-33*rig*brace)
+ if(kind==='bolt'||kind==='grape')v.crew=Math.max(1,v.crew-(kind==='grape'?Math.ceil(3*brace):1))
+ if(kind==='hot'||kind==='pot')v.fire=Math.max(v.fire,9*brace)
+ fx(w,v,'hit',{x,z,damage:n,kindOf:kind})
+ if(v.hp<=0&&v.id<0)defeat(w,v,attacker)
+}
+function ballistics(w,ships){
+ const f=w.w.fleet
+ f.shots=f.shots.filter(b=>{
+  const firer=ships.find(q=>q.id===b.id)
+  const old=b.age
+  b.age+=dt
+  if(b.age<0)return true
+  if(old<=0){
+   if(b.end){
+    // The last gun can fire half a second after the first. Carry the
+    // carriage forward with its deck while retaining the original aim.
+    if(!firer||!firer.active&&firer.id>0||firer.hp<=0)return false
+    const [x,,z]=muzzle(specs(firer),b.bank,b.i)
+    const shift=wrap(b.yaw-bearing(b,b.end))
+    Object.assign(b,offset(firer,x,z))
+    const d=range(b,b.end)
+    b.life=Math.max(.15,d/b.v)+.06;b.arc=loft(b.kind,d)
+    b.yaw=bearing(b,b.end)+shift
+    delete b.end
+   }
+   fx(w,b,'gun',{bank:b.bank,i:b.i,weapon:b.kind,yaw:b.yaw,y:b.y})
+  }
+  const move=b.v*(b.age-Math.max(0,old)),count=Math.ceil(move/1.9)
+  for(let i=0;i<count;i++){
+   b.x+=Math.sin(b.yaw)*move/count;b.z-=Math.cos(b.yaw)*move/count
+   const age=b.age-(1-(i+1)/count)*move/b.v
+   if(b.id>0&&struckSteamer(w,firer,b)){fx(w,b,'splash');return false}
+   if(w.atlas.height(b.x,b.z)>0){fx(w,b,'splash');return false}
+   const t=age/(b.life-.06)
+   b.alt=b.y*(1-t)+4*b.arc*t*(1-t)
+   if(b.kind!=='pot'){
+    for(const v of ships){
+     if(v.hp<=0||v.id*b.id>=0||range(v,b)>21)continue
+     const h=specs(v),a=bearing(v,b)-v.yaw,d=range(v,b)
+     if(b.alt<h.H+2.4&&(d*Math.sin(a)/(h.B*.53+1.2))**2+(d*Math.cos(a)/(h.L*.52+1))**2<1){
+      hit(w,v,firer,b.dmg,b.kind,b.x,b.z);return false
+     }
+    }
+   }
+   if(age>=b.life-.06){
+    if(b.kind==='pot'){
+     for(const v of ships)if(v.id*b.id<0&&v.hp>0&&range(v,b)<14)hit(w,v,firer,b.dmg,'pot')
+     fx(w,b,'burst')
+    }else{fx(w,b,'splash');if(b.id>0)shotAt(w,firer,b.x,b.z)}
+    return false
+   }
+  }
+  return true
+ })
+}
+
+// Each company has preferred water, a fighting distance and a distinct
+// fitting worth taking aboard. The first hunt is the balanced lake saker.
+const companies=[
+ {name:'Ash Jackal',paint:'flame',rig:'lug',deck:'pot',battery:'saker',shot:'hot',distance:103},
+ {name:'Red Reeve',paint:'crow',rig:'square',deck:'bolt',battery:'saker',shot:'chain',distance:69},
+ {name:'Gallows Knot',paint:'crow',rig:'lateen',deck:'bolt',battery:'drake',shot:'grape',distance:47,ram:true},
+ {name:'Dust & Iron',paint:'fog',rig:'square',deck:'falcon',battery:'basilisk',shot:'round',distance:169},
+ {name:'The Turncoat',paint:'night',rig:'lateen',deck:'falcon',battery:'saker',shot:'chain',distance:85}
+]
+function spawn(w,s,force=false){
+ const f=w.w.fleet
+ if(f.enemies.length>=9)return
+ const serial=++f.seq
+ for(let i=0;i<24;i++){
+  const yaw=s.yaw+(i%2?-1:1)*(.65+i*.23)
+  const q=offset({...s,yaw},0,force?-210:-340)
+  if(w.atlas.height(q.x,q.z)>-3||combatants(w).some(p=>range(p,q)<100))continue
+  const classIndex=Math.min(3,Math.floor(s.victories/2)+(specs(s).guns>=5?1:0))
+  const e=vessel(-serial,q,['swift','heron','trader','brig'][classIndex])
+  // Never the one that was sunk a minute ago.
+  e.company=serial%companies.length;if(companies[e.company].name===f.last)e.company=(e.company+1)%companies.length
+  const captain=companies[e.company]
+  Object.assign(e.fit,{paint:captain.paint,crest:'star',rig:captain.rig,battery:captain.battery,
+   deck:classIndex>1&&captain.deck==='bolt'?'falcon':captain.deck,frame:captain.ram?'beak':'cedar'})
+  f.last=e.name=captain.name
+  e.yaw=wrap(yaw+pi+.52);e.sail=2;e.anchor=false;e.speed=3;e.canvas=.7;e.order='steel'
+  e.ready.left=e.ready.right=e.ready.deck=w.w.time+6
+  e.hp=Math.round(e.hp*.85)
+  f.enemies.push(e)
+  msg(w,s,'Hostile colours  ·  '+e.name,'toll')
+  return true
+ }
+}
+// Lines across: the prize is hauled in until the two lie side by side.
+function haulIn(w,s,e){
+ const a=specs(s),b=specs(e),to=offset(s,s.board.side*((a.B+b.B)*.5+1.6),0),d=range(e,to),k=Math.min(1,dt*Math.min(16,3+d*.45)/Math.max(d,.01))
+ if(w.atlas.height(e.x+(to.x-e.x)*k,e.z+(to.z-e.z)*k)<-.6){e.x+=(to.x-e.x)*k;e.z+=(to.z-e.z)*k}
+ const turn=wrap(s.yaw-e.yaw),near=Math.abs(turn)>pi/2?wrap(turn+pi):turn
+ e.yaw=wrap(e.yaw+clamp(near,-.7*dt,.7*dt));e.speed=e.sway=e.turn=0
+}
+function skipper(w,e,targets){
+ const s=nearest(e,targets.filter(p=>p.active&&!p.shroud&&!p.racing&&!(w.helms.get(p.id)?.calm>w.w.time))),now=w.w.time
+ if(!s&&e.pie!==undefined&&!e.lock&&!boardable(e))return step(w,e,specs(e),keepStation(w,e))
+ if(!s){
+  e.aimAt=0;e.sail=1;e.tactic=targets.some(p=>p.shroud)?'Lost in smoke':targets.some(p=>p.racing)?'Watching the race':'Keeping her distance'
+  step(w,e,specs(e),.3)
+  return
+ }
+ if(e.lock){
+  const by=targets.find(p=>p.board?.enemy===e.id)
+  if(by)return haulIn(w,by,e)
+  e.lock=0;e.anchor=false
+ }
+ // Beaten is beaten. The sails come down, she loses her way, and she waits.
+ if(boardable(e)){
+  if(!e.struck){e.struck=true;e.aimAt=0;msg(w,s,e.name+' has struck  ·  Come alongside to board her','success')}
+  Object.assign(e,{sail:0,oars:0,anchor:false,tactic:'Struck her colours'})
+  e.speed*=1-.5*dt;return step(w,e,specs(e),0)
+ }
+ e.struck=false
+ const pie=e.pie!==undefined
+ if(pie&&!minded(w,e,s))return step(w,e,specs(e),keepStation(w,e))
+ const d=range(s,e),a=bearing(e,s),rel=wrap(a-e.yaw),sign=rel>0?1:-1
+ const captain=pie?wing:companies[e.company]||companies[1],broad=d<captain.distance+81
+ const charge=captain.ram&&d<127&&Math.abs(rel)<.59&&e.rig>40&&now>(e.ramAt||0)+8
+ let turn=broad&&!charge?rel-sign*(pi/2+clamp((captain.distance-d)*.009,-.65,.8)):rel
+ const ahead=offset(e,0,-34-Math.abs(e.speed)*2.4)
+ if(w.atlas.height(ahead.x,ahead.z)>-1.5)turn=sign*2
+ e.sail=!broad||charge?3:d<captain.distance-6?1:2
+ e.oars=0
+ e.tactic=charge?'Ramming  ·  B to brace':broad?captain.distance>120?'Keeping range':'Turning guns':'Closing'
+ // The one with everything in her makes for home, and only shoots at what follows.
+ if(e.fat){turn=run(w,e);e.sail=3;e.tactic='Running for it'}
+ const h=specs(e)
+ step(w,e,h,clamp(turn*2.5,-1,1))
+ if(d>330||!broad&&d>h.gun.reach){e.aimAt=0;return}
+ const bank=sign<0?'left':'right'
+ for(const side of [bank,'deck']){
+  const gun=side==='deck'?h.gun:h.shot
+  let kind=captain.shot
+  if(!e.mag[kind]||kind==='chain'&&s.rig<55||kind==='hot'&&s.fire||gun.reach*ammo[kind].reach<d)kind='round'
+  if(e.ready[side]>now||d>gun.reach||side==='deck'&&e.ready[bank]-now>loadTime(e,bank)*1.5-2)continue
+  if(side!=='deck'&&Math.abs(wrap(a-direction(e,side)))>.48)continue
+  if(!e.aimAt){
+   // They take it in turns, so that there is always a moment to brace and a moment to answer.
+   if((w.volley||0)>now&&w.volley<now+5)break
+   w.volley=now+(s.victories<4?2.3:s.victories<10?1.6:s.victories<20?1.1:.7)
+   e.aimAt=now+1.25;e.aimBank=side;e.aimShot=side==='deck'?gun.name:ammo[kind].name
+   break
+  }
+  if(e.aimAt<=now&&e.aimBank===side){
+   if(side!=='deck')e.ammo=kind
+   fire(w,e,side,offset(s,0,-s.speed*d/gun.v*.83))
+   e.aimAt=0
+  }
+ }
+ if(e.aimAt&&now>e.aimAt+1)e.aimAt=0
+}
+function grounded(chart,q,h,yaw){
+ if(chart.height(q.x,q.z)>-.34)return true
+ for(const d of [-.45,.42]){
+  const a=offset({...q,yaw},0,d*h.L)
+  if(chart.height(a.x,a.z)>-.17)return true
+ }
+ return false
+}
+// Nobody is left sitting on a rock. As long as there is sail up or an oar out,
+// the hands set their poles and walk her round to where the water is deepest.
+function poleOff(chart,s,h){
+ if(!s.sail&&!s.oars||s.anchor)return s.poled=0
+ s.poled+=dt
+ let best=null
+ for(let i=0;i<16;i++){
+  const a=i*pi/8,u=Math.sin(a),v=-Math.cos(a);let deep=0
+  for(const r of [.45,.9,1.6,2.8]){const y=-chart.height(s.x+u*r*h.L,s.z+v*r*h.L);if(y<.6&&r>.5){deep-=3;break}deep+=Math.min(5,y)}
+  // Of two ways out, take the one that asks for the smaller turn.
+  const n=deep-Math.abs(wrap(a-s.yaw))*.7
+  if(!best||n>best.n)best={a,u,v,n}
+ }
+ const k=Math.min(1,.25+s.poled*.7),pace=2.6*k*dt,off=wrap(best.a-s.yaw),turn=clamp(off,-.75*dt*k,.75*dt*k),stuck=grounded(chart,s,h,s.yaw),q={x:s.x+best.u*pace,z:s.z+best.v*pace}
+ if(stuck||!grounded(chart,q,h,s.yaw)){s.x=q.x;s.z=q.z}
+ if(stuck||!grounded(chart,s,h,s.yaw+turn))s.yaw=wrap(s.yaw+turn)
+ s.speed=s.sway=s.turn=s.rudder=0
+ if(!stuck&&Math.abs(off)<.3||s.poled>14){s.poled=0;s.aground=false;s.speed=1.6}
+ return s.poled
+}
+function step(w,s,h,helm){
+ const ai=s.id<0,now=w.w.time,chart=w.atlas
+ const flow=sailing(s,now,h)
+ let error=0
+ if(s.pilot&&s.route.length){
+  while(s.route.length){
+   const next=s.route[0],last=s.route.length===1,d=range(s,next)
+   if(d>66)break
+   // Berths have a large mooring circle. At a beach, finish closer to
+   // the chosen anchorage so the landing party can reach dry ground.
+   const nearPier=last&&range(next,closePort(w,next))<2
+   if(d>=(last?(nearPier?36:16):clamp(s.speed*4,18,66)))break
+   s.leg=s.route.shift()
+  }
+  if(!s.route.length){
+   hold(s);msg(w,s,'On station  ·  Anchor down','anchor')
+  }else{
+   const drift=Math.atan2(.54*Math.sin(flow.rel)*s.canvas,Math.max(s.speed,2))
+   // Correct cross-track drift long before the end of an open-water
+   // leg. A degree of error over 15 km can put a hull on the next island.
+   const dest=s.route[0],leg=s.leg||s,d=Math.max(1,range(leg,dest))
+   const ahead=clamp(150+Math.abs(s.speed)*9,120,290)
+   const k=clamp(((s.x-leg.x)*(dest.x-leg.x)+(s.z-leg.z)*(dest.z-leg.z))/(d*d)+ahead/d,0,1)
+   const look={x:leg.x+(dest.x-leg.x)*k,z:leg.z+(dest.z-leg.z)*k}
+   error=wrap(bearing(s,look)-s.yaw-drift)
+   helm=clamp(error*2.35-.62*s.turn,-1,1)
+  }
+ }
+ if(!ai&&s.passage&&(danger(w,s,245)&&!s.shroud||s.fire||s.anchor)){
+  s.passage=false;msg(w,s,'Fast passage ended')
+ }
+ const warp=s.passage?warpMax:1
+ let limit=warp
+ if(s.passage){
+  // Compress distance only. Steering, weapons and the rest of the world stay
+  // in real time. Shorten the stride before a turn, shoal or final waypoint.
+  const turn=s.pilot?Math.abs(error)+Math.abs(s.turn)*.6:Math.abs(helm)
+  limit=Math.min(limit,1+31*Math.exp(-turn*9))
+  if(s.pilot)limit=Math.min(limit,1+range(s,s.route[0])/22)
+  for(let d=20;d<440;d+=15){
+   const q=offset(s,0,-d)
+   if(chart.height(q.x,q.z)>-1){limit=Math.min(limit,Math.max(1,(d-48)/14));break}
+  }
+ }
+ s.warp=Math.min(limit,damp(s.warp,warp,1.3,dt))
+ if(!ai&&s.poled&&s.aground&&!s.oars&&poleOff(chart,s,h))return
+ const priorYaw=s.yaw
+ const next=drive(s,h,flow,helm,dt)
+ const dx=(next.x-s.x)*s.warp,dz=(next.z-s.z)*s.warp
+ const n=Math.max(1,Math.ceil(Math.hypot(dx,dz)/1.8))
+ for(let i=0;i<n;i++){
+  const q={x:s.x+dx/n,z:s.z+dz/n}
+  if(grounded(chart,q,h,s.yaw)){
+   // Which way the water deepens decides whether she glances off or stops.
+   const deep=(x,z)=>-chart.height(s.x+x,s.z+z),gx=deep(9,0)-deep(-9,0),gz=deep(0,9)-deep(0,-9),l=Math.hypot(gx,gz)||1
+   const way=Math.sign(s.speed)||1,ahead=way*(Math.sin(s.yaw)*gx-Math.cos(s.yaw)*gz)/l,graze=!ai&&!s.pilot&&!s.passage&&ahead>-.8&&Math.abs(s.speed)>3
+   if(Math.abs(s.speed)>6&&now>(s.bump||0)){
+    hit(w,s,null,Math.min(20,Math.abs(s.speed)*(graze?.5:1.05)),'rock');s.bump=now+3
+   }
+   if(graze){
+    // Along the shore and out: a shove off the rock, and the bow comes round with it.
+    const turn=wrap(Math.atan2(gx,-gz)+(way<0?pi:0)-s.yaw),off=2.6
+    s.yaw=wrap(s.yaw+clamp(turn,-.11,.11));s.speed*=.86
+    const q2={x:s.x+gx/l*off,z:s.z+gz/l*off}
+    if(!grounded(chart,q2,h,s.yaw)){s.x=q2.x;s.z=q2.z}
+    else if(grounded(chart,s,h,s.yaw)&&!grounded(chart,s,h,priorYaw))s.yaw=priorYaw
+    s.sway=0;s.scrape=now;break
+   }
+   if(s.pilot||s.passage)msg(w,s,'Shoals ahead  ·  Pilot stopped','anchor')
+   if(ai)s.yaw=wrap(s.yaw+1.8)
+   else{
+    // A turn can sweep the bow onto rock while the keel is stationary.
+    // Keep the last navigable attitude so backing away is always possible.
+    if(grounded(chart,s,h,s.yaw)&&!grounded(chart,s,h,priorYaw)){
+     s.yaw=priorYaw;s.turn=0;s.rudder=0
+    }
+    if(!s.aground||s.pilot||s.passage){if(s.pilot||s.passage||!s.sail&&!s.oars)hold(s);s.poled=dt}
+   }
+   s.speed*=-.15;s.sway=0;s.aground=true
+   break
+  }
+  s.aground=false
+  s.x=q.x;s.z=q.z
+  if(!ai)s.total+=Math.hypot(dx,dz)/n
+ }
+}
+function upkeep(w,s,ships){
+ const h=specs(s)
+ s.brace=Math.max(0,s.brace-dt)
+ if(s.shroud)s.shroud=Math.max(0,s.shroud-dt)
+ if(s.fouled)s.fouled=Math.max(0,s.fouled-dt)
+ if(s.fire>0){
+  s.fire=Math.max(0,s.fire-(s.order==='pump'?3:1)*dt)
+  s.hp-=dt*1.8
+ }
+ if(s.repair>0){
+  s.repair=Math.max(0,s.repair-dt)
+  s.hp=Math.min(h.hp,s.hp+h.hp*.05*dt)
+  s.rig=Math.min(100,s.rig+6*dt)
+ }else if(s.order==='pump'&&w.w.time-(s.hitAt||0)>6){
+  s.hp=Math.min(h.hp,s.hp+.75*dt)
+  s.rig=Math.min(100,s.rig+dt)
+ }
+ if(s.hp<=0&&s.id<0)defeat(w,s,ships.find(q=>q.id===s.last))
+}
+function contact(w,s,v){
+ const a=specs(s),b=specs(v),d=range(s,v)
+ if(d>(a.L+b.L)*.52)return
+ const r=bearing(s,v),align=Math.cos(r-s.yaw),face=Math.cos(r-v.yaw)
+ const len=(h,u)=>h.B*.5+Math.abs(u)**3*(h.L-h.B)*.48
+ if(d>len(a,align)+len(b,face))return
+ const impact=s.speed*align-v.speed*face
+ if(impact<=.1)return
+ if(impact>4&&w.w.time>(s.ramAt||0)&&w.w.time>(v.ramAt||0)){
+  const damage=impact*1.7
+  // Big Dominic adds very little to a ship except himself.
+  const heavy=q=>q.mascot==='dominic'?1.45:1
+  hit(w,s,v,damage*heavy(v)/heavy(s)*(face<-.82&&v.fit.frame==='beak'?3:.76),'ram')
+  hit(w,v,s,damage*heavy(s)/heavy(v)*(align>.82&&s.fit.frame==='beak'?3:1),'ram')
+  s.ramAt=v.ramAt=w.w.time+2.5
+ }
+ s.speed*=-.28;v.speed*=-.28
+ s.sway-=2*Math.sin(r-s.yaw);v.sway+=2*Math.sin(r-v.yaw)
+}
+// She does not vanish. She rolls, and goes, and they are all in the water.
+const goingDown=4.6
+function founder(world,now){
+ let going=false
+ for(const s of new Set([...world.active.values()].map(p=>p.ship))){
+  if(s?.active&&charmed(world,s)){const h=specs(s);s.hp=h.hp;s.rig=100;s.fire=0;s.crew=h.hands}
+  if(!s?.active||s.hp>0){if(s?.lost)s.lost=0;continue}
+  going=true
+  if(!s.lost){
+   s.lost=now;s.hp=0;hold(s);s.board=null;s.speed=s.sway=0;s.burst=false
+   fx(world,s,'sink');msg(world,s,'She is going down','toll')
+  }else if(now-s.lost>goingDown){s.lost=0;rescue(world,s,true)}
+ }
+ return going
+}
+export function tickNavy(world){
+ const f=world.w.fleet,now=world.w.time
+ const going=founder(world,now),players=combatants(world)
+ tickMagpies(world,players)
+ if(!players.length){
+  if(going)return
+  if(f.enemies.length||f.events.length||f.shots.length){f.shots=[];f.enemies=[];f.events=[]}
+  f.wrecks=f.wrecks.filter(q=>q.until>now)
+  f.mines=[]
+  return
+ }
+ f.events=f.events.filter(q=>q.t>now-.85)
+ f.wrecks=f.wrecks.filter(q=>q.until>now)
+ for(const s of players){
+  const c=world.helms.get(helmsman(world,s)),p=world.active.get(s.id)
+  // A second player can join a paused voyage. Secure the unattended
+  // ship on the first live tick without stopping the other crew's clock.
+  if(c.paused&&!s.anchor)hold(s)
+  if(c.until<now){c.helm=0;s.oars=0;c.burst=false}
+  if(s.board&&!f.enemies.some(e=>e.id===s.board.enemy&&e.hp>0))s.board=null
+  if(s.board&&s.board.until<now)clash(world,s,-1)
+  if(!s.active)continue
+  // The hands haul for as long as the key is down and their wind lasts.
+  const able=c.burst&&s.sail>0&&!s.anchor&&!s.board&&!s.passage&&!(s.fouled>0)
+  if(able&&(s.burst?s.breath>0:s.breath>burst.again)){
+   if(!s.burst)fx(world,s,'haul')
+   s.burst=true;s.breath=Math.max(0,s.breath-dt/(burst.spend*(s.order==='sheet'?1.35:1)))
+  }else{s.burst=false;s.breath=Math.min(1,(s.breath??1)+dt/burst.rest)}
+  const old=s.total
+  step(world,s,specs(s),c.helm)
+  const far=Math.floor(s.total/500)-Math.floor(old/500)
+  if(far)for(const q of hands(world,s))if(q.skills&&aboard(q))q.skills.sailing+=far
+  if(p?.first?.s<2)s.ambush=Math.max(s.ambush,s.total+900)
+  if(now>s.grace&&!p?.race&&s.total>s.ambush&&!danger(world,s,550)&&range(s,closePort(world,s))>220){
+   s.ambush=s.total+(spawn(world,s)?(s.passage?14000:3400):500)
+  }
+ }
+ f.enemies=f.enemies.filter(e=>e.hp>0&&players.some(p=>range(p,e)<(e.struck||e.pie!==undefined?1800:720)))
+ for(const e of f.enemies)skipper(world,e,players)
+ const ships=[...players.filter(q=>q.active),...f.enemies]
+ mines(world,ships)
+ for(const s of ships)upkeep(world,s,ships)
+ for(const s of players)for(const e of f.enemies)if(e.hp>0)contact(world,s,e)
+ ballistics(world,ships)
+}

@@ -1,0 +1,121 @@
+import * as T from 'three'
+import {sides} from './portsMason.js'
+import {flag} from './portsStreet.js'
+import {yard} from './shipwright.js'
+import {yawl,ferry,lading} from './boatwright.js'
+import {away} from './figures.js'
+import {lay} from './cordage.js'
+import {moorings} from '../shared/streets.js'
+const {PI,sin,cos}=Math
+
+// The fishing yawls and ferries of a town, riding on their warps. Hulls are
+// instances of two boats, and each has its own gear aboard.
+export function moor(site,palette,l){
+ const list=[]
+ const master=new T.Group()
+ site.root.add(master)
+ // Take each warp to the nearest actual piling on this side of its
+ // berth. Both ends of the yawl move with the same transform as the hull.
+ const posts=[]
+ for(const pier of site.d.piers){
+  for(const t of moorings(pier))for(const f of sides)posts.push(new T.Vector3(
+   pier.x+f*(pier.w/2-.23),pier.y+.4+(pier.end-pier.y)*(t-.26)/pier.d,pier.front-t))
+ }
+ const ends=new Map()
+ for(const boat of site.d.boats){
+  const length=boat.rig?3.83:2.42
+  const pair=[]
+  for(const f of sides){
+   const v=new T.Vector3(boat.x,1,boat.z+length*f)
+   const post=posts.reduce((a,b)=>v.distanceToSquared(a)<v.distanceToSquared(b)?a:b)
+   pair.push({post,end:new T.Vector3(0,boat.rig?1.16:.8,f*length*(boat.side===1?-1:1))})
+  }
+  ends.set(boat,pair)
+ }
+ const wood={...yard(),...palette},strand=new T.CylinderGeometry(.021,.021,1,7,1,true),bends=8
+ const uv=strand.attributes.uv
+ for(let i=0;i<uv.count;i++)uv.setY(i,uv.getY(i)*Math.round(.5/(lay*.021)))
+ strand.setAttribute('color',new T.Float32BufferAttribute(new Float32Array(uv.count*3).fill(.86),3))
+ const rope=new T.InstancedMesh(strand,wood.hemp,ends.size*2*bends)
+ rope.castShadow=true;rope.frustumCulled=false
+ rope.instanceMatrix.setUsage(T.DynamicDrawUsage)
+ rope.name='Hemp lines'
+ master.add(rope)
+ const pin=new T.Vector3(),up=new T.Vector3(0,1,0)
+ const a=new T.Vector3(),b=new T.Vector3(),delta=new T.Vector3(),line=new T.Object3D()
+ let warp=0
+ function tie(boat,matrix){
+  for(const {post,end} of ends.get(boat)){
+   pin.copy(end).applyMatrix4(matrix)
+   a.copy(pin)
+   for(let j=1;j<=bends;j++){
+    b.lerpVectors(pin,post,j/bends)
+    b.y-=.26*sin(j*PI/bends)
+    line.position.lerpVectors(a,b,.5)
+    const len=delta.subVectors(b,a).length()
+    line.quaternion.setFromUnitVectors(up,delta.normalize())
+    line.scale.set(1,len+.008,1)
+    line.updateMatrix()
+    rope.setMatrixAt(warp++,line.matrix)
+    a.copy(b)
+   }
+  }
+ }
+ for(const rig of [false,true]){
+  const boats=site.d.boats.filter(b=>b.rig===rig)
+  if(!boats.length)continue
+  const b=(rig?yawl:ferry)(l)
+  if(rig)flag(b,0,8.05,-.78,.95,1.5,l.trim)
+  const meshes=[]
+  for(const [key,data] of Object.entries(b.batches)){
+   const mesh=new T.InstancedMesh(data.geometry(),wood[key],boats.length)
+   mesh.castShadow=mesh.receiveShadow=true
+   mesh.name=rig?'Lake lateens':'Ferry boats'
+   mesh.instanceMatrix.setUsage(T.DynamicDrawUsage)
+   meshes.push(mesh);master.add(mesh)
+  }
+  list.push({meshes,boats,goods:b.goods,loads:[]})
+ }
+ // The flag material is already a separate instance batch. Rotate just
+ // the cloth about the mast at z = -.78, retaining the yawl's pitch and roll.
+ const p=new T.Object3D(),stream=new T.Matrix4(),pivot=new T.Matrix4().makeTranslation(0,0,.78)
+ return {
+  update(t,eye){
+   master.visible=Math.hypot(eye.x,eye.z)<580
+   if(!master.visible)return
+   rope.visible=Math.hypot(eye.x,eye.z-31)<128&&ends.size>0
+   warp=0
+   for(const {meshes,boats,goods,loads} of list){
+    for(let i=0;i<boats.length;i++){
+     const {x,z,phase,side,rig}=boats[i]
+     const wave=t*1.88+phase
+     p.position.set(x+side*(.12+.07*cos(wave*.69)),.06+.073*sin(wave),z+.094*sin(wave*.44))
+     p.rotation.set(.021*sin(wave*.93),.024*cos(wave*.46)+(side===1?PI:0),.043*sin(wave*1.24),'YXZ')
+     p.scale.setScalar((rig?.98:.91)+.055*sin(phase))
+     p.updateMatrix()
+     if(rope.visible)tie(boats[i],p.matrix)
+     if(rig){
+      // +X on the flag, -Z on the chart. Undo the town's -yaw, the
+      // boat's heading and the .16 radian cant baked into street flags.
+      const angle=PI/2-(site.wind??0)+site.d.yaw-p.rotation.y-.16
+      stream.makeRotationY(angle).setPosition(0,0,-.78).multiply(pivot).premultiply(p.matrix)
+     }
+     const near=Math.hypot(eye.x-x,eye.z-z)<70
+     if(near&&!loads[i]){
+      const load=loads[i]=lading(rig,i,goods)
+      load.matrixAutoUpdate=false;master.add(load)
+     }
+     if(loads[i]){loads[i].visible=near;loads[i].matrix.copy(p.matrix);loads[i].matrixWorldNeedsUpdate=true}
+     for(const mesh of meshes)mesh.setMatrixAt(i,mesh.material===palette.flag?stream:p.matrix)
+    }
+    for(const mesh of meshes)mesh.instanceMatrix.needsUpdate=true
+   }
+   if(rope.visible)rope.instanceMatrix.needsUpdate=true
+  },
+  dispose(){
+   for(const m of master.children)if(m.isInstancedMesh){m.geometry.dispose();m.dispose()}
+   for(const {loads} of list)for(const load of loads)load?.traverse(o=>{if(o.isMesh&&!o.isGoods)o.geometry.dispose();if(!o.isGoods)o.release?.()})
+   master.removeFromParent()
+  }
+ }
+}

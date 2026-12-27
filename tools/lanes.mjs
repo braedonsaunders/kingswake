@@ -1,0 +1,39 @@
+// Where the boats go between the towns: from the end of one pier to the end of
+// another, down the middle of the deep water. node tools/lanes.mjs > shared/lanes.js
+import {writeFileSync} from 'node:fs'
+import {loadAtlas} from '../server/atlas.js'
+import {district} from '../shared/streets.js'
+import {plot} from '../shared/navy.js'
+const atlas=loadAtlas(),{hypot,round}=Math
+const pairs=['west oak','oak veil','veil thorn','west thorn','west elm','cairn west','cairn lamp','lamp saint','saint salt','salt drift','drift elm','drift kiln','kiln tarn','tarn pine','pine bell','bell crown','crown white','white ash','ash rook','rook white','salt ash','ash kiln','white tarn','elm lamp','drift ash','crown pine','west drift','saint drift']
+const ports=Object.fromEntries(atlas.ports.map(p=>[p.id,p])),low=(x,z,r=0)=>{let h=atlas.height(x,z);if(r)for(let i=0;i<8;i++)h=Math.max(h,atlas.height(x+r*Math.sin(i*.785),z+r*Math.cos(i*.785)));return h}
+// Off the head of a pier, with room to go about.
+function berth(id){
+ const d=district(atlas,ports[id]),main=[...d.piers].sort((a,b)=>b.front-a.front)
+ for(const p of main)for(const f of [1,-1])for(let out=20;out<70;out+=4){const q=d.world(p.x+f*22,p.front+out);if(atlas.water(q.x,q.z)&&low(q.x,q.z,17)<-1.5)return {x:q.x,z:q.z}}
+ throw Error('no berth at '+id)
+}
+const berths={},out=[]
+for(const pair of pairs){
+ const [a,b]=pair.split(' '),A=berths[a]??=berth(a),B=berths[b]??=berth(b),way=plot(atlas,A,B)
+ if(!way.length){process.stderr.write('no way '+pair+'\n');continue}
+ let p=[A,...way.map(q=>({x:q.x,z:q.z}))]
+ const clear=(a,b)=>{const D=hypot(b.x-a.x,b.z-a.z);for(let t=0;t<=D;t+=8)if(low(a.x+(b.x-a.x)*t/D,a.z+(b.z-a.z)*t/D,14)>-1.7)return false;return true}
+ // No fidgeting about at the ends.
+ for(const flip of [0,1]){if(flip)p.reverse();while(p.length>2&&hypot(p[1].x-p[0].x,p[1].z-p[0].z)<170&&clear(p[0],p[2]))p.splice(1,1);if(flip)p.reverse()}
+ // Round the corners, wherever there is water to round them in.
+ for(let k=0;k<3;k++){
+  const n=[p[0]]
+  for(let i=1;i<p.length-1;i++){
+   const c=(q,r)=>{const D=hypot(r.x-q.x,r.z-q.z),f=Math.min(.25,140/D);return {x:q.x+(r.x-q.x)*f,z:q.z+(r.z-q.z)*f}},u=c(p[i],p[i-1]),v=c(p[i],p[i+1])
+   let ok=true;for(let t=0;t<=1;t+=.1)if(low(u.x+(v.x-u.x)*t,u.z+(v.z-u.z)*t,16)>-1.6)ok=false
+   n.push(...ok?[u,v]:[p[i]])
+  }
+  n.push(p.at(-1));p=n
+ }
+ let L=0,worst=-99
+ for(let i=1;i<p.length;i++){const D=hypot(p[i].x-p[i-1].x,p[i].z-p[i-1].z);L+=D;for(let t=0;t<D;t+=9){const x=p[i-1].x+(p[i].x-p[i-1].x)*t/D,z=p[i-1].z+(p[i].z-p[i-1].z)*t/D;worst=Math.max(worst,low(x,z,14))}}
+ process.stderr.write(`${pair}  ${(L/1000).toFixed(1)} km  ${p.length} points  shoalest ${worst.toFixed(1)}\n`)
+ out.push(` ['${a}','${b}',[${p.flatMap(q=>[round(q.x),round(q.z)]).join()}]]`)
+}
+writeFileSync(new URL('../shared/lanes.js',import.meta.url),`// The ways the packets and the traders take between the towns.\n// Regenerate with tools/lanes.mjs.\nexport const lanes=[\n${out.join(',\n')}\n]\n`)

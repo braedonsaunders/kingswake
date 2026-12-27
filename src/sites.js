@@ -1,0 +1,116 @@
+import * as T from 'three'
+import {Mason,pigments} from './portsMason.js'
+import {atmosphere} from './portsAir.js'
+import {builders} from './wonders.js'
+import {makeBeacons} from './beacons.js'
+import {sites,toLocal,toWorld,markAt,reachMark} from '../shared/sites.js'
+import {isNight} from '../shared/talk.js'
+import {seeded} from '../shared/rules.js'
+
+// Raises the hand-built places as they come into range, a piece at a time.
+// A builder is a generator. It lays its stone into the Mason it is given and
+// returns what has to move, burn or be looked at from across the lake.
+export function makeSites(scene,chart,g,quality){
+ const live=new Map(),{palette,clock}=pigments()
+ // Three real lights follow the player from flame to flame. One that is no
+ // longer among the brightest goes out before it is carried to the next.
+ const lamps=[0,1,2].map(()=>{const l=new T.PointLight(0xffb066,0,20,1.5);l.name='Site lamp';scene.add(l);return {l,at:null,k:0}})
+ let first=true
+ const beacons=makeBeacons(scene,g)
+ const range=s=>(s.view||700)*(quality==='low'?.6:1)
+ function* raise(s,entry){
+  const b=new Mason({},{}),root=entry.root
+  const ground=(x,z)=>chart.height(s.x+s.c*x+s.n*z,s.z-s.n*x+s.c*z)-s.y
+  const kit={b,root,site:s,ground,chart,scene,palette,quality,g,rng:seeded(s.index*917+13),lights:entry.lights,toWorld:(x,z)=>toWorld(s,x,z),
+   // Anything with its own movement gets its own Mason and its own group.
+   part(draw,x=0,y=0,z=0,a=0){const m=new Mason();draw(m);const o=m.finish(palette);o.position.set(x,y,z);o.rotation.y=a;root.add(o);return o}}
+  entry.moves=yield* builders[s.build||s.id](kit)
+  root.add(b.finish(palette))
+  for(const air of atmosphere(b.fx))root.add(air)
+  root.traverse(o=>{if(o.isMesh&&!o.isGoods&&!o.userData.moves){o.updateMatrix()}})
+ }
+ function drop(s,entry){
+  entry.moves?.dispose?.()
+  entry.root.traverse(m=>{if(m.isGoods)return;if(m.release)return void m.release();if(m.isInstancedMesh)m.dispose?.();m.geometry?.dispose()})
+  entry.root.removeFromParent();live.delete(s)
+ }
+ const state=()=>g.w?.province?.sites||{found:{},open:{},state:{}}
+ function update(dt,camera){
+  const {x,z}=camera.position,start=performance.now()
+  clock.value=g.clock%3600
+  beacons(dt,camera.position)
+  palette.lit.emissive.setRGB(...[2.9,2.35,1.7].map(v=>v*(1-.95*(g.day??1))))
+  const lit=[]
+  for(const s of sites){
+   const d=Math.hypot(s.x-x,s.z-z),far=range(s)
+   let entry=live.get(s)
+   if(d>far){
+    if(entry){entry.root.visible=false;if(d>far*1.25)drop(s,entry)}
+    continue
+   }
+   if(!entry){
+    const root=new T.Group()
+    root.name=s.name;root.position.set(s.x,s.y,s.z);root.rotation.y=s.yaw||0
+    scene.add(root)
+    entry={root,lights:[]};live.set(s,entry)
+    entry.job=raise(s,entry)
+   }
+   entry.root.visible=true
+   while(entry.job&&(first&&d<500||performance.now()-start<1.6))if(entry.job.next().done)entry.job=null
+   if(entry.job)continue
+   const eye=toLocal(s,x,z)
+   entry.moves?.update?.({dt,t:g.clock,g,camera,d,eye,day:g.day??1,night:1-(g.day??1),state:state(),read:id=>state().state[s.id+'.'+id]??s.marks.find(m=>m.id===id)?.start??0,open:k=>!!state().open[s.id+'.'+k],found:k=>state().found[s.id+'.'+k]})
+   for(const l of entry.lights){
+    const gap=Math.hypot(l.x-eye.x,l.z-eye.z,l.y+s.y-camera.position.y)
+    if(gap<24&&(l.on?.(g)??true))lit.push({l,s,v:(l.power||9)/(gap*gap+9)})
+   }
+  }
+  first=false
+  lit.sort((a,b)=>b.v-a.v);lit.length=Math.min(lit.length,3)
+  for(const q of lamps){
+   const mine=q.at&&lit.find(o=>o.l===q.at.l)
+   if(mine)lit.splice(lit.indexOf(mine),1)
+   q.keep=!!mine
+  }
+  for(const q of lamps){
+   q.k=Math.max(0,Math.min(1,q.k+(q.keep?dt*2.5:-dt*4)))
+   if(!q.keep&&q.k===0&&lit.length)q.at=lit.shift()
+   if(!q.at||!q.k){q.l.intensity=0;continue}
+   const {s,l}=q.at,p=markAt(s,l),b=g.clock+q.at.l.x
+   q.l.position.set(p.x,p.y,p.z);q.l.color.setHex(l.colour||0xffb066)
+   q.l.intensity=q.k*(l.power||9)*(1+.06*Math.sin(b*11)+.03*Math.cos(b*23))
+  }
+ }
+ // What the player could put a hand to from here.
+ function at(){
+  const q=g.walker
+  if(!q)return
+  const deep=q.swim&&q.depth>.3,night=isNight(g.w?.time??g.clock)
+  let best,score=9
+  for(const s of sites){
+   if(Math.abs(s.x-q.x)>s.r+4||Math.abs(s.z-q.z)>s.r+4)continue
+   for(const m of s.marks){
+    if(!!m.deep!==!!deep||!reachMark(q,s,m))continue
+    if(m.once&&!m.empty&&state().found[s.id+'.'+m.id])continue
+    if(m.when&&!m.when(state(),night)||s.build==='balloon'&&g.balloons.away(s.id))continue
+    const p=markAt(s,m),d=Math.hypot(p.x-q.x,p.z-q.z)
+    const turn=Math.abs(Math.atan2(Math.sin(Math.atan2(p.x-q.x,q.z-p.z)-q.yaw),Math.cos(Math.atan2(p.x-q.x,q.z-p.z)-q.yaw)))
+    const v=d+turn*1.1
+    if(d>.8&&turn>1.25||v>score)continue
+    score=v;best={site:s,mark:m,at:p}
+   }
+  }
+  return best
+ }
+ function event(m){
+  const s=sites.find(o=>o.id===m.site)
+  live.get(s)?.moves?.event?.(m,g)
+ }
+ // Rooms the sky cannot see into.
+ const rooms=eye=>{
+  const out=[]
+  for(const [s,e] of live)if(e.root.visible)for(const r of s.rooms||[]){const p=toWorld(s,r.x,r.z);if(Math.hypot(p.x-eye.x,p.z-eye.z)<90)out.push({x:p.x,z:p.z,a:(s.yaw||0)+(r.a||0),w:r.w/2,d:r.d/2,y0:s.y+r.y0,y1:s.y+r.y1})}
+  return out
+ }
+ return {update,at,event,rooms,palette,live,root:s=>live.get(s)?.root}
+}

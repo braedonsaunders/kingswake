@@ -1,0 +1,126 @@
+// The pages of the town book: what is wanted, who lives here and why they feel
+// the way they do, who does what, what is in store, and everything that has
+// happened since the first fire.
+import {grades,traits,wants,jobs,goalsOf,DAY,span,partOf} from '../shared/holds.js'
+import {roleOf,betterment,gains,finer} from '../shared/works.js'
+import {matterById,fill,asks,gifts,feelings,tableOf,meals,fuelOf,edgeOf,hone,keepOf,keepers,roomFor,storesOf,party,invite,appetite,bakes,dayOf} from '../shared/townLife.js'
+import {plans,goods,distance} from '../shared/rules.js'
+import {placeById} from '../shared/gazetteer.js'
+import {icon} from './icons.js'
+const {max,min,round,floor,ceil}=Math
+export const safe=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))
+export const firstOf=q=>q.n.split(' ')[0]
+const moods=[[82,'Would not live anywhere else'],[64,'Content'],[46,'Getting by'],[26,'Restless'],[0,'Thinking of leaving']]
+export const moodOf=m=>moods.find(([n])=>m>=n)[1]
+const cost=o=>Object.entries(o).map(([k,n])=>`${n}${icon(k)}`).join(' ')
+const list=n=>n.length<2?n.join(''):n.slice(0,-1).join(', ')+' and '+n.at(-1)
+const b_=(k,text,cls='',extra='')=>`<button class="hb-b ${cls}" data-hb="${k}" ${extra}>${text}</button>`
+
+export function makeTownBook({g,send,slots,called,jobName,arrivals,barge,seek}){
+ let open=0,sure='',wanted=false
+ const stateOf=(d,t,h)=>{const now=g.w.time,comfort=min(26,t.done.reduce((s,b)=>s+(roleOf(b)?.comfort||0),0)),cheer=max(-8,min(8,d.folk.reduce((s,q)=>s+(traits[q.t].mood||0),0)));return {hungry:d.hungry,cold:d.cold,variety:tableOf(d,now).length,comfort,cheer,grade:h.grade}}
+ const can=o=>Object.entries(o).every(([k,n])=>g.w.stock[k]>=n)
+
+ // ---- The town --------------------------------------------------------------
+ function matter(h,d){
+  const m=d.matter&&matterById.get(d.matter.id),A=m&&d.folk.find(q=>q.id===d.matter.a),B=m&&d.folk.find(q=>q.id===d.matter.b);if(!m||!A||!B)return ''
+  const o={A:firstOf(A),B:firstOf(B),x:d.matter.x}
+  return `<div class="hb-matter"><small>Something to settle</small><h3>${m.title}</h3><p>${fill(m.text,o)}</p><div>${m.answers.map((a,i)=>{const pay=Object.fromEntries(Object.entries(a.stock||{}).filter(([,n])=>n<0).map(([k,n])=>[k,-n]));return b_('settle/'+i,`<span>${fill(a.text,o)}</span>${Object.keys(pay).length?`<em>${cost(pay)}</em>`:''}`,'wide',can(pay)?'':'disabled')}).join('')}</div></div>`
+ }
+ const pinOf=o=>{
+  if(o.k==='fell')return {name:'The leaning tree',x:o.at[0],z:o.at[1]}
+  if(o.seen)return null
+  if(o.k==='visit'){const p=placeById.get(o.a);return p&&{name:p.name,x:p.x,z:p.z}}
+  if(o.k==='greet'){const p=g.shore.ports.find(p=>p.id===o.a);return p&&{name:p.name,x:p.x,z:p.z}}
+ }
+ function wishes(h,d){
+  const l=d.asks||[]
+  return `<h3>Asked for today</h3>${l.map(o=>{const q=d.folk.find(q=>q.id===o.q);if(!q)return '';const take=asks[o.k].take,pin=pinOf(o)
+   return `<div class="hb-ask"><p>“${o.text}”</p><small><b>${safe(firstOf(q))}</b> · ${o.seen?o.k==='tale'?'You have a story. Tell it at the fire in the evening':'Now go home and tell them':o.hint}${o.got?' · '+o.got+' of '+o.n:''}</small><span>${take?b_('give/'+o.id,'Give '+cost({[take]:o.n}),'',g.w.stock[take]>=o.n?'':'disabled'):pin?b_('pin/'+o.id,'Mark it'):''}<i>+${o.gold}${icon('gold')}</i></span></div>`}).join('')||`<p class="hb-note">${d.folk.length?'Nobody has asked for anything. They will think of something by morning.':'There is nobody here to ask for anything yet.'}</p>`}`
+ }
+ function how(h,d,t){
+  const n=d.folk.length,s=g.w.stock,row=(k,name,v,tone='')=>`<div class="hb-how ${tone}"><i>${icon(k)}</i><span>${name}<small>${v}</small></span></div>`;if(!n)return ''
+  const eat=n*DAY/appetite(h.grade)*(t.count('kitchen')&&d.table?.bread>g.w.time-DAY?bakes:1),days=s.food/eat,fuel=fuelOf(t.done,d.folk),burn=fuel.reduce((a,f)=>a+f.n,0),nights=s.wood/max(1,burn),[,edge]=edgeOf(d.edge??100),on=tableOf(d,g.w.time),mean=round(d.folk.reduce((a,q)=>a+q.m,0)/n)
+  const span_=(x,one,many)=>x<.75?'less than a '+one:x<1.5?'about a '+one:x>30?'a long time':'about '+round(x)+' '+many
+  return row('people',mean>81?'They would not live anywhere else':mean>63?'People are content':mean>45?'Getting by':mean>25?'People are restless':'They are thinking of leaving',t.beds<n?`${n} people and ${t.beds} ${t.beds===1?'bed':'beds'}`:`${n} ${n===1?'person':'people'}, a bed for everybody`,mean<46?'bad':'')+
+   row('food',d.hungry?'Nothing to eat':'Food for '+span_(days,'day','days'),`They eat ${round(eat)} rations a day`,d.hungry||days<.75?'bad':'')+
+   row('wood',d.cold?'The fires went out last night':'Wood for '+span_(nights,'day','days'),fuel.length?`The fires take ${round(burn)} timber a day`:'',d.cold||nights<.75?'bad':'')+
+   row('ore','Tools: '+edge.toLowerCase(),(d.edge??100)<66?t.count('smithy')?'The forge sees to them, if there is iron':`They blunt with use. ${b_('hone','Sharpen them '+cost({ore:hone.ore,wood:hone.wood}),'in',can({ore:hone.ore,wood:hone.wood})?'':'disabled')}`:'Work goes at full speed',(d.edge??100)<14?'bad':'')+
+   row('compass','On the table: '+(on.length?list(on.map(k=>meals[k].toLowerCase())):'whatever there is'),on.length<2?'A second kind of food would cheer everybody up':on.length<4?'Something different would still be welcome':'Nobody can think of anything to complain about')
+ }
+ function town(h,d,t){
+  const goals=goalsOf(t,h.grade),next=grades[h.grade+1],n=d.folk.length,feast=d.feast>g.w.time,gift=gifts.find(x=>!(d.gifts||[]).includes(x.id))
+  return `${matter(h,d)}<div class="hb-two"><section>${n?wishes(h,d):''}<h3>${next?'To become a '+next.name.toLowerCase():'There is nothing above this'}</h3>${goals.map(o=>`<div class="hb-goal ${o.ok?'ok':''}"><i>${o.ok?'✓':''}</i><span>${o.text}</span><b>${o.of>1||!o.ok?o.n+' / '+o.of:''}</b></div>`).join('')||'<p>The nineteenth harbour of the lake. You can stop now. You will not, of course.</p>'}</section>
+  <section><h3>How it is</h3>${how(h,d,t)}<p>${arrivals(h,d,t)}</p>${n>2?`<h3>For everybody</h3><div class="hb-row">${feast?'<p class="hb-note">There is a feast tonight.</p>':b_('feast','Call a feast '+cost({food:party.food,gold:party.gold}),'',can(party)&&d.feastDay!==d.day?'':'disabled')}${d.invite?`<p class="hb-note">Word is out for somebody: ${traits[d.invite].name.toLowerCase()}.</p>`:b_('wanted','Send word for somebody '+cost({gold:invite}),wanted?'on':'')}</div>${wanted&&!d.invite?`<div class="hb-chips">${Object.entries(traits).map(([k,o])=>b_('invite/'+k,o.name,'chip',can({gold:invite})?'':'disabled')).join('')}</div><p class="hb-note">Whoever is on the next boat will be like that.</p>`:''}`:''}${d.favours?`<p class="hb-note">${d.favours} ${d.favours===1?'thing':'things'} done for people here.${gift?' They are up to something.':''}</p>`:''}</section></div>`
+ }
+
+ // ---- People ----------------------------------------------------------------
+ function folk(h,d,t){
+  if(!d.folk.length)return '<p>Nobody lives here yet. A boat will turn in when somebody sees the smoke.</p>'
+  const s=stateOf(d,t,h),all=slots(h)
+  return `<div class="hb-folk">${[...d.folk].sort((a,b)=>a.m-b.m||a.id-b.id).map(q=>{
+   const on=open===q.id,wed=q.wed&&d.folk.find(o=>o.id===q.wed),job=jobName(q)
+   return `<article class="${on?'on':''}"><div class="hb-name"><strong>${safe(q.n)}</strong><small>${traits[q.t].name}${wed?' · married to '+safe(firstOf(wed)):''}</small></div>
+    <div class="hb-feel"><b style="--m:${q.m}%"></b><small>${moodOf(q.m)}</small></div>${b_('open/'+q.id,job.name+' <u>▾</u>','job','aria-expanded="'+on+'"')}${b_('find/'+q.id,'Find')}
+    ${on?`<div class="hb-more"><section><small>Work</small><div class="hb-chips">${all.map(o=>{const has=o.has.includes(q),full=o.has.length>=o.most&&!has;return b_(`assign/${q.id}/${o.b.id}`,`${jobs[o.job].name}<em>${o.has.length}/${o.most}${full?' · instead of '+safe(firstOf(o.has[0])):''}</em>`,'chip'+(has?' on':''),`title="${safe(called(o.b))}"`)}).join('')}${b_(`assign/${q.id}/0`,'Helping hand<em>wherever needed</em>','chip'+(q.j?'':' on'))}</div>${all.length?'':'<p class="hb-note">Build a yard and there will be other work.</p>'}</section>
+    <section><small>Why they feel like that</small><div class="hb-why">${feelings(q,s,g.w.time).sort((a,b)=>b.n-a.n).map(o=>`<span class="${o.n<0?'bad':''}"><b>${o.n>0?'+':'−'}${Math.abs(o.n)}</b>${o.text}</span>`).join('')}</div></section></div>`:''}
+    <p class="${q.g?'done':''}">${q.g?'“'+wants[q.w].thanks+'”':'“'+wants[q.w].ask+'”<span>'+wants[q.w].hint+'</span>'}</p></article>`}).join('')}</div>${small(d)}`
+ }
+ // Underfoot.
+ function small(d){
+  const kids=d.kids||[];if(!kids.length)return ''
+  return `<h3>Underfoot</h3><div class="hb-kids">${kids.map(q=>{const of=d.folk.filter(o=>q.of.includes(o.id)).map(firstOf);return `<div><strong>${safe(firstOf(q))}</strong><small>${of.length?'With '+of.map(safe).join(' and '):''}</small>${b_('find/'+q.id,'Find')}</div>`}).join('')}</div><p class="hb-note">They have no work and no intention of finding any. Go up to one and it will want to be chased.</p>`
+ }
+
+ // ---- Work ------------------------------------------------------------------
+ function work(h,d,t){
+  const all=slots(h),site=t.builds.filter(b=>!b.done&&b.kind!=='room'),up=t.builds.filter(b=>b.up),done=t.builds.filter(b=>b.done&&b.kind!=='camp'&&b.kind!=='room'&&roleOf(b)),own=t.builds.filter(b=>b.kind==='room'),idle=d.folk.filter(q=>!q.j).length
+  const away=b=>sure==='down/'+b.id?`<span class="hb-sure">Take it down? ${b_('yes/'+b.id,'Yes')}${b_('no','No')}</span>`:b_('down/'+b.id,b.done?'Take down':'Withdraw','quiet')
+  return `<div class="hb-two"><section><h3>Yards and trades</h3>${all.map(s=>`<div class="hb-goal hb-staff ${s.has.length>=s.most?'ok':''}"><span>${safe(called(s.b))}<small>${s.has.map(firstOf).map(safe).join(' and ')||'Nobody yet'} · ${jobs[s.job].verb}</small></span><div>${b_('less/'+s.b.id,'−','round',s.has.length?'':'disabled aria-label="One fewer"')}<b>${s.has.length} / ${s.most}</b>${b_('more/'+s.b.id,'+','round',s.has.length<s.most&&d.folk.length>s.has.length?'':'disabled aria-label="One more"')}</div></div>`).join('')||'<p>No yards yet. B opens the survey.</p>'}<p class="hb-note">${idle?idle+(idle===1?' person helps':' people help')+' wherever something needs doing: building, hauling, fishing.':'Everybody has work of their own. Nobody is left over to build.'}</p></section>
+  <section>${site.length?`<h3>Being built</h3>${site.map((b,i)=>`<div class="hb-goal hb-site"><span>${plans[b.kind].name}<small>${b.count} of ${b.total}${b.short?' · needs '+b.short:''}</small></span><div>${i?b_('first/'+b.id,'First'):''}${away(b)}</div></div>`).join('')}`:''}
+  <h3>What stands here</h3>${done.map(b=>{const o=betterment(b),lock=o&&h.grade<o.grade;return `<div class="hb-goal hb-site"><img class="hb-pic" src="/art/plans/${b.kind}${b.level||''}.webp" alt=""><span>${plans[b.kind].name}${b.level?` <em>${finer[b.level]}</em>`:''}<small>${b.up?'Being done up · '+b.up.count+' of '+b.up.total:o?lock?'Can be done up when this is a '+grades[o.grade].name.toLowerCase():'Doing it up: '+gains(b):b.level?'It could not be finer':''}</small></span><div>${o&&!b.up&&!lock?b_('improve/'+b.id,'Do up '+cost(o.cost),'',can(o.cost)?'':'disabled'):''}${away(b)}</div></div>`}).join('')||'<p>Only a fire, so far.</p>'}
+  ${own.length?`<h3>Drawn by hand</h3>${own.map(b=>`<div class="hb-goal hb-site"><span>${safe(b.name)}<small>${b.beds?b.beds+(b.beds===1?' bed':' beds'):''}${b.role?.jobs?(b.beds?' · ':'')+'work for '+b.role.jobs:''}</small></span></div>`).join('')}`:''}</section></div>`
+ }
+
+ // ---- Stores ----------------------------------------------------------------
+ function stores(h,d,t){
+  const n=storesOf(g.w.province),fuel=fuelOf(t.done,d.folk),was=d.stood||{},sell=t.count('market')
+  return `<div class="hb-stock">${Object.entries(g.w.stock).filter(([k])=>goods[k]).map(([k,v])=>{
+   const room=roomFor(k,n),full=v>=room-.5,change=was[k]===undefined?0:floor(v-was[k])
+   return `<div class="${full?'full':''}">${icon(k)}<strong>${goods[k]}</strong><b>${floor(v)}${Number.isFinite(room)?'<small> / '+round(room)+'</small>':''}</b>${Number.isFinite(room)?`<i style="--f:${min(100,v/room*100)}%"></i>`:'<i class="none"></i>'}<span>${change?(change>0?'+':'−')+Math.abs(change)+' since dawn':'The same as at dawn'}${full?' · <u>No room for more</u>':''}</span>${Object.hasOwn(keepers,k)?`<div class="hb-keep"><small>Never sell below</small>${b_('keep/'+k+'/-10','−','round')}<b>${keepOf(d,k)}</b>${b_('keep/'+k+'/10','+','round')}</div>`:''}</div>`}).join('')}</div>
+   <div class="hb-two"><section><h3>What the fires take</h3>${fuel.map(f=>`<div class="hb-goal"><span>${f.name}</span><b>${f.n} a day</b></div>`).join('')||'<p>Nothing is burning.</p>'}</section>
+   <section><h3>Room</h3><p>${n?'Every storeyard makes room for more. Doing one up makes room for half as much again.':'A heap by the fire does not hold much. Build a storeyard.'}</p><p>${sell?'Traders call at the stall and take what is above the line.':'With a market stall and somebody in it, passing boats buy what is above the line.'}</p></section></div>`
+ }
+
+ // ---- What has happened -----------------------------------------------------
+ function tale(h,d){
+  const days=new Map();for(const [time,text,k] of d.log||[]){const n=dayOf(h,time);if(!days.has(n))days.set(n,[]);days.get(n).push([time,text,k])}
+  return days.size?`<div class="hb-tale">${[...days].reverse().map(([n,l])=>`<section><h3>Day ${n}</h3>${l.reverse().map(([,text,k])=>`<p class="k-${k}">${safe(text)}</p>`).join('')}</section>`).join('')}</div>`:'<p>Nothing has been written down yet.</p>'
+ }
+
+ const pages={town,folk,work,stores,barge,tale}
+ const tabs=(h,d,t)=>[['town','The town',d.matter||d.asks?.some(o=>asks[o.k].take&&g.w.stock[asks[o.k].take]>=o.n)],['folk','People · '+d.folk.length],['work','Work'],['stores','Stores'],...t.count('wharf')?[['barge','The barge']]:[],...d.log?.length?[['tale','Chronicle']]:[]]
+ // Everything a button can ask for. True when the page should be drawn again.
+ function click(k,h,d){
+  const [op,a,b]=k.split('/'),say=(o,x={})=>send('hold',{hold:h.id,op:o,...x})
+  if(op!=='down'&&op!=='yes')sure=''
+  if(op==='open'){open=open===+a?0:+a;return true}
+  if(op==='find'){seek(h.id,+a);return false}
+  if(op==='assign'){say('assign',{id:+a,to:+b});return false}
+  if(op==='more'||op==='less'){say('staff',{to:+a,n:op==='more'?1:-1});return false}
+  if(op==='settle'){say('settle',{n:+a});g.sound?.play('stamp',.7);return false}
+  if(op==='give'){say('give',{ask:+a});return false}
+  if(op==='hone'||op==='feast'){say(op);return false}
+  if(op==='wanted'){wanted=!wanted;return true}
+  if(op==='invite'){say('invite',{t:a});wanted=false;return false}
+  if(op==='improve'){say('improve',{b:+a});return false}
+  if(op==='keep'){say('keep',{k:a,n:max(0,keepOf(d,a)+ +b)});return false}
+  if(op==='first'){send('expedition',{op:'priority',id:+a});return false}
+  if(op==='down'){sure=k;return true}
+  if(op==='no')return true
+  if(op==='yes'){const q=g.w.province.builds.find(b=>b.id===+a);sure='';if(q)send('expedition',{op:q.done?'salvage':'cancel',id:q.id});return true}
+  if(op==='pin'){const o=d.asks?.find(o=>o.id===+a),p=o&&pinOf(o);if(p){g.lakePin=p;return 'leave'}}
+  return false
+ }
+ return {pages,tabs,click,reset(){sure='';wanted=false},get open(){return open},focus(id){open=id}}
+}

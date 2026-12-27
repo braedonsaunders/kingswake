@@ -1,0 +1,96 @@
+import {roadThreat} from '../shared/marches.js'
+import {resetCombat} from './combat.js'
+import {leaveAngling} from './angling.js'
+import {stopRace} from './races.js'
+import {pullUp,layBy} from './navy.js'
+import {beside} from './rejoin.js'
+import {aboard} from '../shared/crewmates.js'
+
+// Two friends, one ship. Whoever signs on leaves their own hull at a pier and
+// has the run of somebody else's. One of them steers and the rest work the
+// guns, and the wheel changes hands as often as they like.
+const {hypot}=Math
+export const hands=(world,s)=>[...world.active.values()].filter(p=>p.ship===s)
+export {aboard}
+const nearest=(world,q)=>world.atlas.ports.reduce((b,o)=>hypot(o.x-q.x,o.z-q.z)<hypot(b.x-q.x,b.z-q.z)?o:b)
+export const tell=(world,s,text,sound='')=>{for(const p of hands(world,s))world.msg(text,sound,p.id)}
+export function helmsman(world,s){
+ const q=s.wheel&&world.active.get(s.wheel)
+ return q&&q.ship===s&&aboard(q)?q.id:s.id
+}
+export function give(world,s,q){
+ s.wheel=q.id===s.id?0:q.id;s.asked=0;s.oars=0
+ for(const p of hands(world,s)){
+  const c=world.helms.get(p.id);if(c)c.helm=0,c.burst=false
+  world.msg(p===q?'You have the helm':q.name+' has the helm',p===q?'canvas':'',p.id)
+ }
+}
+// One key: whoever has the wheel hands it over, whoever wants it asks. Nobody
+// has to ask an empty deck.
+export function wheel(world,p){
+ const s=p.ship,at=helmsman(world,s),crew=hands(world,s).filter(q=>q!==p&&aboard(q))
+ if(!s.active||!aboard(p))return
+ if(at===p.id){
+  const q=crew.find(q=>q.id===s.asked)||crew[0]
+  return q?give(world,s,q):world.msg('Nobody else is aboard to take her','',p.id)
+ }
+ const q=world.active.get(at)
+ if(!q||!aboard(q)||world.helms.get(at)?.paused)return give(world,s,p)
+ if(s.asked===p.id)return
+ s.asked=p.id
+ world.msg(p.name+' asks for the helm','bell',q.id);world.msg('You ask '+q.name+' for the helm','',p.id)
+}
+const carry=(world,p)=>{
+ leaveAngling(world,p);resetCombat(world,p)
+ Object.assign(p,{travel:null,district:'',atYard:true,guard:false})
+ world.emit({type:'rejoin',only:p.id,where:p.ship.active?'sea':'yard',travel:null,district:'',atYard:true})
+}
+export function signOn(world,p,a){
+ const o=world.active.get(a.id),lead=o?.mate?world.active.get(o.mate):o,own=p.own||p.ship,now=world.w.time
+ const no=text=>world.msg(text,'',p.id)
+ if(!o||!lead||lead===p||o===p||p.hp<=0||p.mate===lead.id)return
+ const s=lead.ship
+ if(p.flight||p.soar)return no('Come down first')
+ if(own.board||p.ship.board||own.hitAt&&now-own.hitAt<20||p.travel&&roadThreat(world.w,p.travel))return no('Not in the middle of a fight')
+ if(own.bill)return no('Deliver or release your cargo first')
+ if(!lead.travel&&!s.active&&!lead.atYard)return no(lead.name+' is at the homestead. Sail once you are both on the lake')
+ if(p.race)stopRace(world,p,'left')
+ if(p.mate)signOff(world,p)
+ for(const q of hands(world,own))if(q!==p)signOff(world,q)
+ pullUp(own,nearest(world,lead.travel||s))
+ Object.assign(p,{own,ship:s,mate:lead.id})
+ tell(world,s,p.name+' sails with '+lead.name+' aboard '+s.name,'success')
+ if(!lead.travel)return carry(world,p)
+ // Both ashore: come and stand together, and go aboard in your own time.
+ if(p.travel&&hypot(p.travel.x-lead.travel.x,p.travel.z-lead.travel.z)<180)return
+ leaveAngling(world,p)
+ Object.assign(p,{travel:beside(world,lead.travel),district:lead.district||'',atYard:false,guard:false})
+ world.emit({type:'rejoin',only:p.id,where:'foot',travel:p.travel,district:p.district,atYard:false})
+}
+// Back to a ship of one's own, laid alongside or at the nearest pier.
+export function signOff(world,p){
+ const s=p.ship,own=p.own
+ if(!own)return
+ if(s.wheel===p.id)s.wheel=0
+ if(s.asked===p.id)s.asked=0
+ p.ship=own;delete p.own;delete p.mate
+ if(p.travel)pullUp(own,nearest(world,p.travel))
+ else if(!s.active||!layBy(world,own,s))pullUp(own,s.active?nearest(world,s):world.atlas.ports.find(o=>o.id===s.port)||nearest(world,s))
+}
+export function mateAction(world,p,a){
+ if(a.op==='join')return signOn(world,p,a)
+ if(a.op!=='leave'||!p.mate)return
+ if(p.ship.board)return world.msg('Not in the middle of a fight','',p.id)
+ const s=p.ship,lead=world.active.get(p.mate)
+ signOff(world,p)
+ world.msg('You have your own ship again  ·  '+p.ship.name,'canvas',p.id)
+ if(lead)world.msg(p.name+' has gone back to their own ship','',lead.id)
+}
+// Casting off waits for nobody who is still a shout away on the quay.
+export function allAboard(world,s,port){
+ for(const p of hands(world,s)){
+  if(p.id===s.id||!p.travel)continue
+  if(p.flight||p.soar||p.hp<=0||hypot(p.travel.x-port.x,p.travel.z-port.z)>420||roadThreat(world.w,p.travel)){world.msg(world.active.get(s.id)?.name+' has sailed. Join them again from the menu','',p.id);continue}
+  carry(world,p)
+ }
+}

@@ -1,0 +1,25 @@
+#steam{position:fixed;inset:0;z-index:3;pointer-events:none;--fog:0;--cold:0}
+#steam:before{content:'';position:absolute;inset:-12%;opacity:var(--fog);background:radial-gradient(60% 46% at 24% 74%,#fff3e6d9,transparent 72%),radial-gradient(52% 50% at 78% 62%,#ffeedcd0,transparent 70%),radial-gradient(70% 56% at 50% 18%,#fff6ecc4,transparent 74%),radial-gradient(circle at 50% 50%,transparent 26%,#e8825a66 100%);filter:blur(16px);animation:steam 9s ease-in-out infinite alternate}
+#steam:after{content:'';position:absolute;inset:0;opacity:var(--cold);background:radial-gradient(circle at 50% 45%,#dff6ff33,#5fb4d8cc 90%)}
+@keyframes steam{to{transform:translate(4%,-5%) scale(1.1)}}
+#birl{position:fixed;left:50%;bottom:21%;transform:translate(-50%,14px);z-index:4;width:260px;text-align:center;opacity:0;transition:.35s;pointer-events:none;color:#f6e7c1;text-shadow:0 1px 5px #000}
+#birl.on{opacity:1;transform:translate(-50%,0)}
+#birl svg{width:220px;overflow:visible;display:block;margin:auto}
+#birl path{fill:none;stroke:#f3dca0;stroke-width:3.4;stroke-linecap:round;filter:drop-shadow(0 1px 3px #000)}
+#birl .edge{stroke:#d8503a;stroke-width:6}
+#birl .pin{fill:#ffe6a8;stroke:none}
+#birl b{display:block;margin-top:-34px;font:500 34px/1 var(--title)}
+#birl span{font:500 14px var(--small);letter-spacing:.06em;opacity:.85}
+body.resting #hud,body.resting #reticle,body.resting #tool,body.resting #bar,body.resting #keys,body.resting #goods,body.resting #vitals,body.resting #quest,body.resting #heading,body.resting #prompt{opacity:0;transition:opacity 1.6s}
+#dialog .chess-panel{width:min(860px,94vw);max-width:none}
+.game{display:grid;grid-template-columns:minmax(260px,400px) 1fr;gap:34px;align-items:center}
+.game .board{display:grid;grid-template-columns:repeat(8,1fr);aspect-ratio:1;border:12px solid #3b2617;border-radius:5px;box-shadow:0 0 0 1px #8b6236,0 16px 40px #000a,inset 0 0 22px #0008}
+.game .board i{display:grid;place-items:center;font-style:normal;aspect-ratio:1;font-size:clamp(20px,2.6vw,36px);line-height:1}
+.game .l{background:#dcc597}.game .d{background:#80593a}
+.game .was{box-shadow:inset 0 0 0 3px #ffd77c}
+.game .board b{font-weight:400;font-family:'Apple Symbols','Segoe UI Symbol','Noto Sans Symbols 2',serif}
+.game .w{color:#fff5dc;text-shadow:0 1px 0 #0009,0 0 3px #000,0 0 2px #000}.game .b{color:#20130c;text-shadow:0 1px 0 #ffffff30}
+.game .letter{margin:0}.game button{display:block;margin-top:14px}
+.slate{background:#3a464d;border:9px solid #8a6844;border-radius:3px;padding:14px 24px;margin:4px 0 16px;color:#eef3f2;box-shadow:inset 0 0 26px #0007}
+.slate p{display:flex;justify-content:space-between;margin:5px 0;font-size:20px}
+@media(max-width:760px){.game{grid-template-columns:1fr}}

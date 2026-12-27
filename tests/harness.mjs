@@ -1,0 +1,108 @@
+// A real browser on its own server with a fixture save: keys and mouse only.
+import {chromium} from 'playwright'
+import {spawn} from 'node:child_process'
+import {once} from 'node:events'
+import {createHash} from 'node:crypto'
+import {mkdirSync,writeFileSync,mkdtempSync,rmSync} from 'node:fs'
+import {resolve} from 'node:path'
+import {World} from '../server/world.js'
+import {siteById,toWorld,siteFloor} from '../shared/sites.js'
+
+// A Mac with its screen asleep gives a browser frames at odd moments. These two
+// give it one every sixtieth of a second whatever the screen is doing.
+export const steady=['--disable-gpu-vsync','--disable-frame-rate-limit']
+export const pulse=()=>{
+ const own=window.requestAnimationFrame.bind(window);let list=[]
+ window.requestAnimationFrame=f=>list.push(f)
+ setInterval(()=>{if(list.length)own(t=>{const now=list;list=[];for(const f of now)f(t)})},16)
+}
+export const wait=ms=>new Promise(done=>setTimeout(done,ms))
+export async function voyage(name,setup,{width=1440,height=860,quality='balanced',options={},dpr=1,init}={}){
+ const out=resolve(process.env.OUT||'output/'+name)
+ mkdirSync(out,{recursive:true})
+ const data=mkdtempSync(out+'/saves-'),code='ab'.repeat(12),token='a'.repeat(32)
+ const world=new World(),p=world.add(createHash('sha256').update(token+code).digest('hex'),'Rowan')
+ const ashore=(x,z,y=world.atlas.height(x,z),yaw=0)=>{p.travel={x,z,y,yaw,pitch:-.05,steps:0};p.district='west'}
+ // Stand at a spot written in a landmark's own measure.
+ const at=(id,x,z,y,yaw=0)=>{
+  const s=siteById.get(id),q=toWorld(s,x,z)
+  ashore(q.x,q.z,y===undefined?Math.max(world.atlas.height(q.x,q.z),siteFloor(q.x,q.z,s.y+6)):s.y+y,yaw)
+ }
+ await setup({world,p,w:world.w,ashore,at})
+ writeFileSync(data+'/'+code+'.json',JSON.stringify(world.save()))
+ const server=spawn(process.execPath,['server/index.js','--dev'],{env:{...process.env,PORT:'0',KINGSWAKE_DATA:data},stdio:['ignore','pipe','inherit']})
+ // A run that is cut short must not leave its server behind.
+ for(const sig of ['SIGTERM','SIGINT'])process.once(sig,()=>{server.kill();setTimeout(()=>process.exit(143),1500).unref()})
+ process.once('exit',()=>server.kill())
+ const line=String((await once(server.stdout,'data',{signal:AbortSignal.timeout(20000)}))[0])
+ const browser=await chromium.launch({channel:'chrome',headless:true,args:['--ignore-gpu-blocklist',...steady]})
+ const errors=[]
+ const page=await browser.newPage({viewport:{width,height},deviceScaleFactor:dpr})
+ page.setDefaultTimeout(60000)
+ page.on('pageerror',e=>{if(/WebSocket closed/.test(e.message))return;console.log(e.stack.slice(0,900));errors.push(e.message)})
+ page.on('console',m=>{if(m.type()==='error'&&!/vite|24678/.test(m.text())){console.log(m.text().slice(0,900));errors.push(m.text().slice(0,200))}})
+ page.on('response',r=>{if(r.status()===404)console.log('404',r.url())})
+ await page.addInitScript(pulse)
+ if(init)await page.addInitScript(init)
+ await page.addInitScript(({code,token,quality,options})=>{
+  localStorage.kwLake=code;localStorage.kwToken=token
+  localStorage.kwOptions=JSON.stringify({quality,mute:true,...options})
+ },{code,token,quality,options})
+ await page.goto('http://127.0.0.1:'+line.match(/listening on (\d+)/)[1]+'/')
+ await page.click('[data-do="continue"]')
+ const state=()=>page.evaluate(()=>JSON.parse(window.render_game_to_text()))
+ async function until(test,t=20000){
+  const end=Date.now()+t
+  let s
+  while(Date.now()<end){s=await state();if(test(s))return s;await wait(90)}
+  throw Error('Timeout '+test+' '+JSON.stringify([s.mode,s.travel,s.prompt,errors]))
+ }
+ const v={page,out,errors,state,until,wait,
+  async snap(n){await page.screenshot({path:out+'/'+n+'.jpg',quality:92})},
+  async key(k,ms=60){await page.keyboard.down(k);await wait(ms);await page.keyboard.up(k)},
+  // The game reads mouse travel: turn by exactly the angle still to go.
+  async look(yaw,pitch=-.05){
+   for(let i=0;i<3;i++){
+    await page.evaluate(([a,b])=>{
+     const s=JSON.parse(window.render_game_to_text()),q=s.travel||s.player,k=.000021*(s.sensitivity||100)
+     const turn=Math.atan2(Math.sin(a-q.yaw),Math.cos(a-q.yaw))
+     document.dispatchEvent(new PointerEvent('pointermove',{movementX:Math.max(-110,Math.min(110,Math.round(turn/k))),movementY:Math.max(-90,Math.min(90,Math.round((q.pitch-b)/k)))}))
+    },[yaw,pitch])
+    await wait(40)
+   }
+  },
+  async face(yaw,pitch=-.05){for(let i=0;i<14;i++){await v.look(yaw,pitch);const q=(await state()).travel;if(Math.abs(Math.atan2(Math.sin(yaw-q.yaw),Math.cos(yaw-q.yaw)))<.03)break}},
+  // Walks to a spot with W held, steering as a person would.
+  async walk(x,z,{near=.7,t=30000,run=false}={}){
+   const end=Date.now()+t
+   let q=(await state()).travel
+   await v.face(Math.atan2(x-q.x,q.z-z))
+   if(run)await page.keyboard.down('ShiftLeft')
+   await page.keyboard.down('KeyW')
+   try{
+    while(Date.now()<end){
+     q=(await state()).travel
+     if(Math.hypot(x-q.x,z-q.z)<near)return q
+     await v.look(Math.atan2(x-q.x,q.z-z))
+    }
+    throw Error('Never reached '+[x,z].map(Math.round)+' stopped at '+JSON.stringify(q))
+   }finally{await page.keyboard.up('KeyW');if(run)await page.keyboard.up('ShiftLeft');await wait(120)}
+  },
+  // Turn to a thing at a landmark, then put a hand to it.
+  async use(id,mark,times=1){
+   const s=siteById.get(id),m=s.marks.find(m=>m.id===mark),to=toWorld(s,m.x,m.z),q=(await state()).travel
+   await v.face(Math.atan2(to.x-q.x,q.z-to.z),-.3)
+   for(let i=0;i<times;i++){await v.key('KeyE');await wait(420)}
+   return state()
+  },
+  // The same in a landmark's own measure.
+  async stroll(id,points,o){let q;for(const [x,z] of points){const p=toWorld(siteById.get(id),x,z);q=await v.walk(p.x,p.z,o)}return q},
+  async close(){await browser.close();server.kill();await Promise.race([once(server,'close'),wait(3000)]);rmSync(data,{recursive:true,force:true})}
+ }
+ try{
+  await until(o=>o.mode==='play'||o.mode==='nav',90000)
+  if(!await page.evaluate(()=>!!document.pointerLockElement))await page.mouse.click(width/2,height/2)
+  await wait(500)
+ }catch(e){await v.snap('failed');await v.close();throw e}
+ return v
+}

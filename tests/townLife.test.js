@@ -1,0 +1,119 @@
+// The days of a town somebody founded: what it eats and burns, what it asks for,
+// what it argues about, how it is made finer, and a night slept through.
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {World} from '../server/world.js'
+import {tickHolds} from '../server/holds.js'
+import {hurry} from '../server/townLife.js'
+import {outpostError} from '../shared/lakeside.js'
+import {distance,plans} from '../shared/rules.js'
+import {DAY,hours,partOf,span,newcomer} from '../shared/holds.js'
+import {roomFor,storesOf,feelings,goalOf,matters,matterById,fill,asks,gifts,burning,fuelOf,edgeOf,hone,helloOf,keepOf} from '../shared/townLife.js'
+import {betterment,canImprove,gapOf,roleOf,stageFor,stagingSpot,onStaging} from '../shared/works.js'
+import {floorAt} from '../shared/foundation.js'
+import {nearbyGround} from '../shared/lakeside.js'
+const X=-18390,Z=2271,{sin,cos,PI,round,hypot}=Math
+function town(saved){
+ const heard=[],world=new World(saved,m=>heard.push(m)),p=world.add('k','Tester'),v=world.w.province
+ p.ship.active=false;p.travel={x:X,z:Z+3,y:world.atlas.height(X,Z+3),yaw:0,pitch:0,steps:0}
+ const place=kind=>{for(let r=6;r<60;r+=2)for(let i=0;i<24;i++)for(let k=0;k<4;k++){
+  const b={kind,x:round(X+r*sin(i*PI/12)),z:round(Z+r*cos(i*PI/12)),r:k};if(outpostError(v,world.atlas,b))continue
+  Object.assign(p.travel,{x:b.x+7,z:b.z});const n=v.builds.length;world.action(p,{type:'expedition',op:'plan',kind,x:b.x,z:b.z,r:k});Object.assign(p.travel,{x:X,z:Z+3});if(v.builds.length>n)return v.builds.at(-1)
+ }}
+ const finish=b=>{b.done=true;b.count=b.total;b.paid={...b.cost};return b}
+ const run=(s,until)=>{for(let i=0;i<s*10;i++){world.w.time=round((world.w.time+.1)*10)/10;tickHolds(world);if(until?.())return true}return !until}
+ // Straight to an hour of the day, and then long enough for the town to notice.
+ const at=(hour,s=6)=>{const t=world.w.time,to=t-span(t)+hour;world.w.time=to<=t?to+DAY:to;run(s)}
+ return {world,w:world.w,heard,p,v,place,finish,run,at,act:a=>world.action(p,{type:'hold',hold:v.holds[0].id,...a}),of:op=>heard.filter(m=>m.type==='hold'&&m.op===op),said:()=>heard.filter(m=>m.type==='message').at(-1)?.text}
+}
+const s=town();Object.assign(s.w.stock,{wood:90,stone:80,food:60,ore:30,gold:80})
+Object.assign(s.p.travel,{x:X+7,z:Z});s.world.action(s.p,{type:'expedition',op:'plan',kind:'camp',x:X,z:Z,r:0})
+const h=s.v.holds[0],d=s.v.hearths[h.id];h.grade=3
+for(const kind of ['cabin','cabin','cabin','kitchen','market','fishery','woodyard'])s.finish(s.place(kind))
+while(d.folk.length<6)d.folk.push(Object.assign(newcomer(900+d.folk.length,d.folk),{m:70,c:s.w.time,x:h.x+d.folk.length-3,z:h.z+4,at:s.w.time,h:s.v.builds.filter(b=>b.kind==='cabin')[d.folk.length>>1].id}))
+s.at(300)
+
+test('there is a street between any two buildings that have a door',()=>{
+ const doors=s.v.builds.filter(b=>['cabin','kitchen','market'].includes(b.kind));assert.equal(doors.length,5)
+ for(const a of doors)for(const b of doors)if(a!==b){const [aw,ad]=a.r%2?[plans[a.kind].d,plans[a.kind].w]:[plans[a.kind].w,plans[a.kind].d],[bw,bd]=b.r%2?[plans[b.kind].d,plans[b.kind].w]:[plans[b.kind].w,plans[b.kind].d]
+  const gap=Math.max(Math.abs(a.x-b.x)-(aw+bw)/2,Math.abs(a.z-b.z)-(ad+bd)/2);assert.ok(gap>=gapOf(a,b)-.01,`${a.kind} and ${b.kind} stand ${gap} m apart`)}
+ const c=doors[0];assert.match(outpostError(s.v,s.world.atlas,{kind:'cabin',x:c.x+(c.r%2?4:5),z:c.z,r:c.r})||'',/\w/)
+})
+test('a store holds what it holds, and fires burn what they burn',()=>{
+ assert.equal(roomFor('wood',0),40);assert.ok(roomFor('wood',2)>250);assert.equal(roomFor('gold',0),Infinity);assert.equal(storesOf(s.v),0)
+ const fuel=fuelOf(s.v.builds.filter(b=>b.done),d.folk),day=burning(fuel,DAY*3+300),night=burning(fuel,DAY*3+1900);assert.ok(night>day,'warmth is for the night')
+ s.at(1700);s.w.stock.wood=0;s.run(400,()=>{s.w.stock.wood=0;return d.cold});assert.equal(d.cold,1);const cold=feelings(d.folk[0],{cold:1,variety:1,comfort:0,cheer:0,grade:0},s.w.time);assert.ok(cold.some(o=>o.n<0&&/cold/i.test(o.text)))
+ s.w.stock.wood=90;s.at(200,12);assert.equal(d.cold,0,'still cold with wood in the store and the sun up')
+})
+test('every feeling is something to act on, and it adds up',()=>{
+ const q={h:1,g:0,ups:[{n:9,why:'The feast',till:1e9},{n:50,why:'Long ago',till:1}]},list=feelings(q,{variety:3,comfort:12,cheer:2,grade:1},100)
+ assert.ok(list.some(o=>o.text==='The feast'));assert.ok(!list.some(o=>o.text==='Long ago'));assert.ok(goalOf(list)>60);assert.ok(goalOf(feelings({},{hungry:1,cold:1,variety:0,comfort:0,cheer:-5,grade:3},100))<25)
+})
+test('the morning brings something asked for, and doing it is worth it',()=>{
+ s.at(hours.rise,10);assert.ok(d.asks.length>0,'nobody asked for anything');assert.equal(s.of('dawn').length>0,true)
+ for(const o of d.asks){assert.ok(o.text.length>10&&!/[{}]|undefined/.test(o.text+o.hint),o.text+' / '+o.hint);assert.ok(asks[o.k])}
+ d.asks=[{id:77,q:d.folk[0].id,day:d.day,gold:4,text:'Iron',hint:'',k:'iron',n:5}];d.favours=0;const {gold,ore}=s.w.stock,mood=()=>JSON.stringify(d.folk[0].ups||[]),was=mood()
+ s.w.stock.ore=2;s.act({op:'give',ask:77});assert.equal(d.asks.length,1);s.w.stock.ore=ore;s.act({op:'give',ask:77})
+ assert.equal(d.asks.length,0);assert.equal(s.w.stock.ore,ore-5);assert.equal(s.w.stock.gold,gold+4);assert.equal(d.favours,1);assert.ok(d.folk[0].ups.length);assert.notEqual(mood(),was)
+})
+test('a fish, a place, a felled tree: what you do out there counts at home',()=>{
+ d.asks=[{id:81,q:d.folk[1].id,day:d.day,gold:6,text:'',hint:'',k:'fell',a:'nowhere'},{id:82,q:d.folk[2].id,day:d.day,gold:8,text:'',hint:'',k:'visit',a:'somewhere',x:'Somewhere'}]
+ d.favours=1;d.gifts=[];s.v.felled.nowhere=1;s.p.places.push('somewhere');s.run(6);assert.equal(d.asks.length,0);assert.equal(d.favours,3)
+ d.asks=[{id:83,q:d.folk[1].id,day:d.day,gold:4,text:'',hint:'',k:'stone',n:1}];s.act({op:'give',ask:83});assert.deepEqual(d.gifts,['chair']);assert.equal(s.of('gift').at(-1).gift,'chair');assert.equal(gifts[0].n,4)
+})
+test('every argument reads well whoever is in it, and every answer does something',()=>{
+ const words={A:'Ansel',B:'Berit',x:'Corvenne'}
+ for(const m of matters){assert.ok(m.answers.length>1);for(const o of m.answers){
+  for(const t of [m.text,o.text,o.say,...(o.later||[]).map(l=>l.text),...(o.either||[]).map(l=>l.say)])assert.ok(!/[{}]|undefined/.test(fill(t||'',words)),m.id+': '+t)
+  assert.ok(o.a||o.b||o.all||o.stock||o.later||o.either||o.paint||o.leaves,m.id+': “'+o.text+'” changes nothing')
+ }}
+ const [A,B]=d.folk;d.later=null;d.matter={id:'goose',a:A.id,b:B.id,x:'Corvenne',at:s.w.time};s.act({op:'settle',n:2});assert.equal(d.matter,null);assert.equal(s.of('settled').at(-1).title,'The goose');assert.ok(A.ups.some(u=>u.n===8)&&B.ups.some(u=>u.n===8))
+ d.matter={id:'goose',a:A.id,b:B.id,x:'',at:s.w.time};s.w.stock.wood=1;s.act({op:'settle',n:2});assert.ok(d.matter,'built a goose house out of nothing');s.w.stock.wood=90
+ s.act({op:'settle',n:0});assert.ok(d.later);s.at(1200);s.at(hours.rise,8);assert.ok(!d.later);assert.ok(d.log.some(l=>/fox/.test(l[1])))
+ d.matter={id:'paint',a:A.id,b:B.id,x:'',at:s.w.time};s.act({op:'settle',n:1});assert.equal(h.paint,matterById.get('paint').answers[1].paint)
+})
+test('hands go where they are wanted with one press, and come back with another',()=>{
+ const yard=s.v.builds.find(b=>b.kind==='woodyard'),n=()=>d.folk.filter(q=>q.j===yard.id).length;for(const q of d.folk)q.j=0
+ s.act({op:'staff',to:yard.id,n:1});assert.equal(n(),1);for(let i=0;i<5;i++)s.act({op:'staff',to:yard.id,n:1});assert.equal(n(),roleOf(yard).jobs);s.act({op:'staff',to:yard.id,n:-1});assert.equal(n(),roleOf(yard).jobs-1)
+ s.act({op:'staff',to:-5,n:1});s.act({op:'staff',to:h.id,n:1})
+})
+test('edges go blunt, and a grindstone brings them back',()=>{
+ d.edge=20;const {ore,wood}=s.w.stock;assert.equal(edgeOf(20)[1],'Dull');s.act({op:'hone'});assert.equal(d.edge,20+hone.gain);assert.equal(s.w.stock.ore,ore-hone.ore);assert.equal(s.w.stock.wood,wood-hone.wood);d.edge=100;s.act({op:'hone'});assert.equal(s.w.stock.ore,ore-hone.ore)
+})
+test('a cabin is done up by the people who live in it, one stroke at a time',()=>{
+ const b=s.v.builds.find(b=>b.kind==='cabin'),o=betterment(b);assert.ok(o&&canImprove('cabin')&&!canImprove('arch'));h.grade=0;if(o.grade){s.act({op:'improve',b:b.id});assert.ok(!b.up)}
+ h.grade=3;Object.assign(s.w.stock,{wood:90,stone:80,food:60,ore:30,gold:80});const wood=s.w.stock.wood;s.act({op:'improve',b:b.id});assert.ok(b.up);assert.equal(s.w.stock.wood,wood-(o.cost.wood||0));s.act({op:'improve',b:b.id});assert.equal(s.w.stock.wood,wood-(o.cost.wood||0),'paid twice')
+ s.at(60);assert.ok(s.run(500,()=>b.level===1),'nobody did it: '+JSON.stringify(b.up));assert.ok(!b.up);assert.equal(s.of('bettered').at(-1).b,b.id)
+})
+test('fishers lay a stage out to deep water and stand on it, dry',()=>{
+ const b=s.v.builds.find(b=>b.kind==='fishery'),t=s.world.atlas,plain=stageFor(b,t);assert.ok(plain,'no way out to the water');const [x,z,a,L,y]=plain
+ assert.ok(t.height(x,z)>.1);assert.ok(t.height(x+(L+.5)*sin(a),z+(L+.5)*cos(a))<-.6);assert.ok(y-t.height(x,z)<.5)
+ for(const k of [0,1]){const q=stagingSpot(plain,k);assert.ok(onStaging(plain,q.x,q.z));assert.equal(floorAt({...b,stage:plain},q.x,q.z,1),y)}
+ for(const q of d.folk)q.j=0;for(let i=0;i<2;i++)s.act({op:'staff',to:b.id,n:1});s.at(60);assert.ok(s.run(400,()=>b.stage),'no stage was built')
+ const out=()=>d.folk.find(q=>q.a==='angle');assert.ok(s.run(200,out),'nobody fishes');const q=out();assert.ok(onStaging(b.stage,q.x,q.z,.2),'fishing from '+[q.x,q.z]);assert.equal(nearbyGround(t,{x:q.x,y:b.stage[4],z:q.z},q.x,q.z,s.v),b.stage[4])
+})
+test('a feast is one a day, and everybody is the better for it',()=>{
+ Object.assign(s.w.stock,{food:60,gold:80});d.feastDay=0;s.act({op:'feast'});assert.equal(s.w.stock.food,48);assert.ok(d.feast>s.w.time);assert.ok(d.folk.every(q=>q.ups.some(u=>u.why==='The feast')));s.act({op:'feast'});assert.equal(s.w.stock.food,48)
+})
+test('two people marry, share a door, and nobody loses their bed',()=>{
+ const [A,,B]=d.folk;delete A.wed;delete B.wed;const all=[...d.folk],beds=all.map(q=>q.h).sort().join();d.court={a:A.id,b:B.id,at:s.w.time-DAY};s.w.stock.food=60;s.at(hours.rest,8)
+ assert.equal(A.wed,B.id);assert.equal(B.wed,A.id);assert.equal(A.h,B.h);assert.equal(all.map(q=>q.h).sort().join(),beds);assert.equal(s.of('wed').length,1)
+})
+test('who is unhappy for long enough leaves, and never the last two',()=>{
+ const q=d.folk[4],n=d.folk.length;q.m=5;q.c=s.w.time-DAY*3;q.g=0;q.ups=[{n:-90,why:'The soup',till:1e9}];s.at(hours.rise,8);assert.equal(d.folk.length,n-1);assert.ok(!d.folk.includes(q));assert.match(s.of('left').at(-1).text,/morning boat/)
+})
+test('a night can be slept through, and it is morning with everybody rested',()=>{
+ const {world,p}=s;Object.assign(p.travel,{x:h.x+1,z:h.z+2,swim:0});s.at(600);s.act({op:'rest'});assert.ok(!world.rest,'slept in the middle of the day')
+ s.at(1700);p.hp=50;s.act({op:'rest'});assert.ok(world.rest);let beats=0;while(world.rest&&beats<900){const n=hurry(world);assert.ok(n>=1&&n<=60);for(let i=0;i<n;i++){world.w.time=round((world.w.time+.1)*10)/10;tickHolds(world)}beats++}
+ assert.ok(beats<400,'the night took '+beats/10+' s');assert.notEqual(partOf(world.w.time),'night');assert.ok(p.hp>50);assert.ok(!p.resting)
+ s.at(1700);s.act({op:'rest'});assert.ok(world.rest);s.act({op:'up'});assert.ok(!world.rest);assert.equal(hurry(world),1)
+})
+test('nonsense from outside changes nothing',()=>{
+ const was=JSON.stringify([s.w.stock,d.asks,d.keep]);for(const a of [{op:'keep',k:'gold',n:5},{op:'keep',k:'__proto__',n:5},{op:'keep',k:'wood',n:NaN},{op:'give',ask:'x'},{op:'settle',n:-1},{op:'settle',n:99},{op:'improve',b:'x'},{op:'invite',t:'constructor'},{op:'staff'}])s.act(a)
+ assert.equal(JSON.stringify([s.w.stock,d.asks,d.keep]),was);s.act({op:'keep',k:'wood',n:55.4});assert.equal(keepOf(d,'wood'),55)
+})
+test('it is all still there tomorrow',()=>{
+ const again=town(JSON.parse(JSON.stringify(s.world.save?.()||{w:s.w,people:s.world.people}))),e=again.v.hearths[h.id],b=again.v.builds.find(b=>b.level)
+ assert.equal(e.folk.length,d.folk.length);assert.deepEqual(e.gifts,d.gifts);assert.equal(e.favours,d.favours);assert.equal(b.level,1);assert.ok(again.v.builds.find(b=>b.kind==='fishery').stage);assert.ok(e.log.length>5);again.run(30);assert.equal(e.folk.length,d.folk.length)
+ for(const q of e.folk)assert.ok(helloOf(q).includes(q.n.split(' ')[0]))
+})

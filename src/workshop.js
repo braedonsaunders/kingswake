@@ -1,0 +1,337 @@
+import {pad} from './pad.js'
+import './workshop.css'
+import {icon} from './icons.js'
+import {goods} from '../shared/rules.js'
+import {at} from '../shared/foundation.js'
+import {atStation,comfort,count,duration,firstSpace,furniture,learned,materials,missing,placementError,
+ prerequisites,reach,recipes,snap,tech,timed,usable,useError} from '../shared/workshop.js'
+import {studio} from './workshopStudio.js'
+import {drawFurniture} from './workshopArt.js'
+
+const designs=Object.values(furniture),groups=[...new Set(designs.map(f=>f.group)),'Stores']
+const names={...goods,...materials},icons={peg:'hammer',bar:'ore',cloth:'people',spirit:'lantern',ink:'compass'}
+const sources={peg:'table',bar:'kiln',cloth:'loom',spirit:'still',ink:'desk'}
+const tabs=['Furnish','Arrange','Craft','Research']
+const stationName=b=>b.kind==='deck'?'Deck':'Hearth hall'
+const button=(action,title,cls='',disabled=false)=>`<button data-wk="${action}" class="${cls}" ${disabled?'disabled':''}>${title}</button>`
+const tag=s=>`<div class="wk-tag">${s}</div>`
+const copy=s=>`<p>${s}</p>`
+const message=(s,warning=false)=>`<div class="wk-help ${warning?'wk-error':''}">${s}</div>`
+const clock=n=>Math.floor(n/60)+'m '+(n%60?Math.ceil(n%60)+'s':'')
+const list=(items,fn)=>items.map(fn).join('')
+const hint='Finish a deck or hearth hall from the survey, then stand within 5 m.'
+const blanks={known:{},parts:{},stores:{},made:{}}
+const distance=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z)
+const recipesFor=b=>(b?.furniture||[]).filter(f=>atStation(f.kind).length)
+const partSource=key=>furniture[sources[key]]?.name
+const tradeList=id=>designs.filter(f=>f.need===id)
+const recipesOf=id=>Object.entries(recipes).filter(([,r])=>r[2]===id)
+
+export function createWorkshop(g,{send,note,pose,mode,resume}){
+ const root=document.createElement('section')
+ root.id='workshop';root.hidden=true
+ root.setAttribute('role','dialog');root.setAttribute('aria-label','Workshop')
+ document.body.append(root)
+ const $=s=>root.querySelector(s)
+ let art,baseId,tab,group,kind,trade,current,recipe,ghost,source,signature,check=0,pending,expires,health,crewStamp,second
+ const q=()=>g.walker||g.p
+ const ws=()=>g.w.workshop||blanks
+ const region=()=>g.walker?g.w.province:g.w
+ const buildings=()=>region().builds.filter(b=>reach(b,q())).sort((a,b)=>distance(a,q())-distance(b,q()))
+ function crew(){
+  return [q(),...(g.players||[]).filter(p=>p.id!==g.p.id).map(p=>{
+   if(g.walker)return p.travel
+   return p.travel||p.atYard||p.ship?.active?null:p
+  }).filter(Boolean)]
+ }
+ const crewPosition=()=>JSON.stringify(crew().map(p=>[snap(p.x),snap(p.y),snap(p.z)]))
+ const selected=()=>buildings().find(b=>b.id===baseId)
+ const fixture=b=>b?.furniture?.find(f=>f.id===current)
+ const available=k=>learned(ws(),k)
+ const costs=cost=>`<div class="wk-cost">${list(Object.entries(cost),([k,n])=>{
+  const have=count(g.w,k)
+  const text=icon(icons[k]||k)+names[k]+' <b>'+have+' / '+n+'</b>'
+  const cls=have<n?'wk-short':''
+  return sources[k]?button('source:'+k,text,cls):`<span class="${cls}">${text}</span>`
+ })}</div>`
+ const items=()=>designs.filter(f=>group==='Stores'?ws().stores[f.id]:f.group===group)
+ const image=id=>`<img src="${art.thumb(id)}" alt="" draggable="false">`
+ const preview='<div class="wk-product" title="Drag to turn"><small class="by-hand">Drag to turn</small></div>'
+ const details=(title,html)=>`<aside><h3>${title}</h3>${html}</aside>`
+ const short=cost=>{
+  const keys=missing(g.w,cost)
+  return list(keys.filter(k=>sources[k]),k=>button('source:'+k,'Make '+names[k]+' at '+partSource(k)+' ›','wk-link'))
+ }
+ function catalog(b){
+  const options=items()
+  const filter=`<nav class="wk-groups">${list(groups,k=>button('group:'+k,k,k===group?'wk-on':''))}</nav>`
+  const cards=list(options,f=>button('design:'+f.id,
+   `<small>${!available(f.need)?icon('lock'):ws().stores[f.id]?'× '+ws().stores[f.id]:''}</small>${image(f.id)}<strong>${f.name}</strong><span>${available(f.need)?icon('gold')+' '+f.price:tech[f.need].name}</span>`,'wk-card '+(f.id===kind?'wk-on':'')))
+  const left=`<div class="wk-list">${filter}<div class="wk-grid">${cards||'<p>Pack a piece in Arrange to store it. Reuse it here or across the lake at no cost.</p>'}</div></div>`
+  const f=furniture[kind]
+  if(!options.length)return left+details('Crew stores',copy('No furniture packed.')+button('tab:Arrange','Open layout','wk-primary'))
+  const stored=ws().stores[kind]
+  const controls=!available(f.need)?button('trade:'+f.need,icon('lock')+' Study '+tech[f.need].name+' ›','wk-primary')
+   :stored?button('place:stores','Place from stores  ·  '+stored,'wk-primary',!b)
+   :tag('Build with materials')+costs(f.cost)+short(f.cost)+`<div class="wk-actions">${button('place:make','Build','wk-primary',!b||!!missing(g.w,f.cost).length)}${button('place:buy','Buy  '+icon('gold')+f.price,'wk-secondary',!b||g.w.stock.gold<f.price)}</div>`
+  return left+`<aside>${preview}${tag(f.w+' × '+f.d+' m'+(f.comfort?' &nbsp; ◆ &nbsp; +'+f.comfort+' comfort':''))}<h3>${f.name}</h3>${copy(f.desc)}${controls}${!b?message(hint):''}</aside>`
+ }
+ function arrange(b){
+  if(!b)return details('No floor in reach',copy(hint)+button('tab:Furnish','Browse designs','wk-secondary'))
+  const placed=b.furniture||[],f=ghost||fixture(b),type=furniture[f?.kind]
+  const pieces=list(placed,o=>button('pick:'+o.id,image(o.kind)+furniture[o.kind].name,'wk-piece '+(o.id===current?'wk-on':'')))
+  const instructions=ghost?pad.on?'Push it with the left stick &nbsp; · &nbsp; D-pad for a nudge':'Click or drag to position &nbsp; · &nbsp; Arrows to nudge':'Select furniture to move, use or pack'
+  const left=`<div class="wk-room">${tag('Floor plan &nbsp; / &nbsp; '+(b.kind==='deck'?'3 × 3':'5 × 5')+' m')}
+   <div class="wk-plan"></div><div class="wk-help">${instructions}</div></div>`
+  if(ghost){
+   const purchase=source==='buy'?costs({gold:type.price}):source==='make'?costs(type.cost):''
+   return left+details(type.name,tag(source==='stores'?'From stores':source==='move'?'Reposition':'Confirm placement')+purchase+
+    `<div class="wk-position"></div><div class="wk-actions">${button('rotate','Rotate  ·  R','wk-secondary')}${button('cancel','Cancel','wk-secondary')}</div>
+    <div class="wk-verdict" role="status"></div>${button('confirm',({buy:'Buy & place',make:'Build & place',stores:'Place',move:'Move'})[source]+'  ·  Enter','wk-primary')}
+    ${message('The short bar marks the front. Blue discs mark the crew.'+(pad.on?'':' Hold Shift to nudge by 25 cm.'))}
+    ${b.kind==='cottage'&&!b.furniture?message('Your first piece replaces the hall’s starter furnishings. The fireplace stays.'):''}`)
+  }
+  const actions=f?tag(type.group+' &nbsp; ◆ &nbsp; +'+type.comfort+' comfort')+
+   (atStation(f.kind).length?button('station:'+f.id,'Use station','wk-primary'):copy(type.desc))+
+   `<div class="wk-actions">${button('move','Move','wk-secondary')}${button('store','Pack away','wk-secondary')}</div>`:''
+  return left+details(type?.name||'Empty floor',actions+`<div class="wk-scroll">${pieces||copy('Choose your first design to start furnishing this floor.')}</div>`+
+   button('tab:Furnish','Add furniture','wk-link')+message('Each distinct design adds comfort. Every point adds 15s to timed benefits and 5 health to rest.'))
+ }
+ function craft(b){
+  const stations=recipesFor(b)
+  const f=stations.find(o=>o.id===current)||stations[0]
+  if(!f){
+   return `<div class="wk-room">${preview}</div>`+details('Crafting table',copy('Start with a crafting table. Carve oak pins and spend them on your first three trades.')+
+    button('design:table','View crafting table','wk-primary')+message(b?'Choose another furnished floor above or build here.':hint))
+  }
+  current=f.id
+  const opts=atStation(f.kind)
+  if(!opts.includes(recipe))recipe=opts[0]
+  const [,,need,cost,key,n,desc]=recipes[recipe]
+  const countMade=ws().made[recipe]||0
+  const issue=!usable(b,f,q())?'Move within 2.45 m of this station':useError(g.w,g.p,b,recipe)
+  const output=timed(key)?clock(duration(b,n)):n>1?'× '+n:''
+  const choices=list(stations,o=>button('station:'+o.id,image(o.kind)+furniture[o.kind].name,'wk-piece '+(o.id===f.id?'wk-on':'')))
+  const patterns=list(opts,k=>{
+   const [,name,need,,key,n]=recipes[k]
+   return button('recipe:'+k,'<strong>'+name+'</strong><span>'+(!available(need)?icon('lock')+' '+tech[need].name:timed(key)?clock(duration(b,n)):n>1?'× '+n:ws().made[k]?'✓':'')+'</span>','wk-line '+(k===recipe?'wk-on':''))
+  })
+  return `<div class="wk-craft"><div class="wk-benches">${choices}</div><div class="wk-patterns">${tag('Recipes')}${patterns}</div></div>
+   <aside>${preview}${tag(furniture[f.kind].name)}<h3>${recipes[recipe][1]} ${output}</h3>${copy(desc)}
+   ${costs(cost)}${short(cost)}
+   ${!available(need)?button('trade:'+need,'Study '+tech[need].name+' ›','wk-primary'):button('craft',key==='rest'?'Rest':timed(key)||key==='meal'?'Use':'Craft','wk-primary',!!issue)}
+   ${message(issue||(countMade?'Crew completions  ·  '+countMade:'First craft grants one building skill point.'),!!issue)}</aside>`
+ }
+ function research(b){
+  const selectedTech=tech[trade],known=available(trade),requires=prerequisites(ws(),trade)
+  const edges=list(Object.entries(tech),([id,t])=>list(t.parents,k=>{
+   const parent=tech[k],x=parent.col*20+10,y=parent.row*30+20,end=t.row*30+20
+   const c=available(k)?available(id)?'#e3c384':'#8eada3':'#506465'
+   return `<path d="M${x} ${y} H${x+6} C${x+11} ${y},${x+9} ${end},${x+14} ${end} H${x+20}" stroke="${c}" stroke-width="${trade===id||trade===k?2:1}" vector-effect="non-scaling-stroke"/>`
+  }))
+  const nodes=list(Object.entries(tech),([id,t])=>{
+   const cls=available(id)?'known':prerequisites(ws(),id).length?'locked':'ready'
+   return `<button data-wk="trade:${id}" class="${cls} ${id===trade?'wk-on':''}" style="left:${t.col*20+10}%;top:${t.row*30+20}%"><i>${icon(t.icon)}</i><strong>${t.name}</strong><small>${available(id)?'✓':cls==='locked'?icon('lock'):'◆'}</small></button>`
+  })
+  const need=list(requires,k=>button('trade:'+k,tech[k].name+' ›','wk-link'))
+  const cards=list(tradeList(trade),f=>button('design:'+f.id,image(f.id)+f.name,'wk-piece'))+
+   list(recipesOf(trade),([k,[station,name]])=>button('pattern:'+k,name+'<small>'+furniture[station].name+' ›</small>','wk-line'))
+  const total=Object.keys(tech).filter(available).length
+  return `<div class="wk-map">${tag('Crew discoveries &nbsp; · &nbsp; '+total+' / '+Object.keys(tech).length)}
+   <div class="wk-tree"><svg viewBox="0 0 100 100" preserveAspectRatio="none" fill="none">${edges}</svg>${nodes}</div>
+   ${message('✓ &nbsp; Learned &nbsp; &nbsp; ◆ &nbsp; Open for study &nbsp; &nbsp; '+icon('lock')+' &nbsp; Prerequisites')}</div>`+
+   details(selectedTech.name,tag(known?'Learned by the crew':requires.length?'Requires':'Study cost')+
+    (requires.length?need:known?'':costs(selectedTech.cost)+short(selectedTech.cost)+button('study','Research','wk-primary',!b||!!missing(g.w,selectedTech.cost).length)+(!b?message(hint):''))+
+    tag('Unlocks')+`<div class="wk-scroll">${cards}</div>`)
+ }
+ function drawPlan(){
+  const b=selected(),el=$('.wk-plan')
+  if(!el||!b)return
+  crewStamp=crewPosition()
+  const error=ghost?placementError(b,ghost,crew()):''
+  if(ghost){
+   const a=$('[data-wk=confirm]')
+   a.disabled=!!error||!!pending
+   $('.wk-position').innerHTML=tag('Facing &nbsp; '+((ghost.r-b.r+4)%4)*90+'° &nbsp; · &nbsp; 5 cm steps')
+   $('.wk-verdict').innerHTML=message(error||'Clear to place',!!error)
+  }
+  art.plan(el,b,current,ghost,error,crew(),pos=>{
+   if(ghost.x===pos.x&&ghost.z===pos.z)return
+   Object.assign(ghost,pos);drawPlan()
+  },id=>{current=id;render()})
+ }
+ function effects(){
+  return list([['edge','Weapons'],['tools','Tools'],['fed','Endurance']],([k,label])=>{
+   const t=(k==='fed'?g.p.fed:g.p.workshop?.[k])-g.w.time
+   return t>0?label+' '+clock(Math.ceil(t))+' &nbsp; ':''
+  })||'Shared stores &nbsp; · &nbsp; Both shores'
+ }
+ function render(){
+  const bases=buildings(),b=selected()
+  const scrolls=['.wk-grid','.wk-scroll','.wk-benches','.wk-patterns','aside']
+  const prev=scrolls.map(s=>$(s)?.scrollTop||0),focus=document.activeElement?.dataset?.wk
+  if(!b)ghost=null
+  if(!ghost&&tab==='Arrange'&&!fixture(b))current=b?.furniture?.[0]?.id
+  if(tab==='Furnish'&&!items().some(f=>f.id===kind))kind=items()[0]?.id
+  const summary=Object.entries(names).filter(([id])=>!sources[id]||count(g.w,id)).map(([id,name])=>
+   `<span title="${name}">${icon(icons[id]||id)} ${count(g.w,id)}</span>`).join('')
+  const stock=Object.entries(materials).map(([id,name])=>button('source:'+id,name+' <b>'+count(g.w,id)+'</b>')).join('')
+  const select=b?`<select aria-label="Floor">${list(bases,j=>`<option value="${j.id}" ${j===b?'selected':''}>${stationName(j)} #${j.id} · ${distance(j,q()).toFixed(1)} m</option>`)}</select> <span>◆ &nbsp; Comfort ${comfort(b)} / 12</span>`:'No floor nearby'
+  root.innerHTML=`<div class="wk-shell">
+   <header><div><img src="/seal.svg" alt=""><h2>Workshop</h2></div><div class="wk-stock">${summary}</div>${button('close','×','wk-close')}</header>
+   <div class="wk-bar"><nav>${list(tabs,k=>button('tab:'+k,k,tab===k?'wk-on':''))}</nav><div>${select}</div></div>
+   <div class="wk-main ${tab==='Research'?'wk-wide':''}">${({Furnish:catalog,Arrange:arrange,Craft:craft,Research:research})[tab](b)}</div>
+   <footer><div>${stock}</div><span class="wk-effects">${effects()}</span><span class="by-hand">Esc &nbsp; ${ghost?'Cancel':'Close'}</span></footer></div>`
+  $('.wk-close').setAttribute('aria-label','Close workshop')
+  if($('select'))$('select').onchange=e=>{
+   baseId=Number(e.target.value);current=undefined;ghost=null;render()
+  }
+  if($('.wk-product'))art.display($('.wk-product'),tab==='Craft'?fixture(b)?.kind||'table':kind)
+  if(tab==='Arrange')drawPlan()
+  scrolls.forEach((s,i)=>{if($(s))$(s).scrollTop=prev[i]})
+  if(focus)root.querySelectorAll('[data-wk]').forEach(el=>{if(el.dataset.wk===focus)el.focus({preventScroll:true})})
+  signature=stamp()
+ }
+ function stamp(){
+  const b=selected()
+  const issue=tab==='Craft'&&recipe&&b?useError(g.w,g.p,b,recipe):''
+  return JSON.stringify([baseId,buildings().map(j=>j.id),g.w.stock,ws(),b?.furniture,b?.joinery,g.p.workshop,g.p.fed,issue,g.p.pack,g.p.gear])
+ }
+ function sendAction(op,extra){
+  pose()
+  send('workshop',{op,base:baseId,...extra})
+ }
+ function selectStation(f){
+  current=f.id;tab='Craft';recipe=atStation(f.kind)[0]
+ }
+ function choose(k){
+  tab='Furnish';kind=k;group=furniture[k].group
+ }
+ function action(value){
+  const [op,key]=value.split(':'),b=selected(),item=fixture(b)
+  if(op==='close'){close();return}
+  if(pending)return
+  if(op==='rotate'&&ghost){ghost.r=(ghost.r+1)%4;drawPlan();return}
+  if(op==='confirm'&&ghost){
+   if(!b||placementError(b,ghost,crew()))return
+   pending={...ghost,ids:b.furniture?.map(f=>f.id)||[]};expires=performance.now()+1500
+   sendAction(source==='move'?'move':'place',{...ghost,source});drawPlan();return
+  }
+  if(op==='cancel'&&source!=='move')tab='Furnish'
+  ghost=null
+  if(op==='tab')tab=key
+  if(op==='group'){group=key;kind=items()[0]?.id}
+  if(op==='design'){if(tab==='Furnish'&&group==='Stores')kind=key;else choose(key)}
+  if(op==='trade'){tab='Research';trade=key}
+  if(op==='pick'){current=Number(key);tab='Arrange'}
+  if(op==='station'){
+   const f=b?.furniture?.find(o=>o.id===Number(key))
+   if(f)selectStation(f)
+  }
+  if(op==='source'||op==='pattern'){
+   const id=op==='source'?Object.keys(recipes).find(k=>recipes[k][4]===key):key
+   const station=recipes[id][0],found=buildings().flatMap(j=>recipesFor(j).filter(o=>o.kind===station).map(o=>({j,o})))
+    .sort((a,b)=>distance(a.o,q())-distance(b.o,q()))[0]
+   if(found){baseId=found.j.id;selectStation(found.o);recipe=id}
+   else choose(station)
+  }
+  if(op==='recipe')recipe=key
+  if(op==='study')sendAction('study',{kind:trade})
+  if(op==='craft'&&item)sendAction('craft',{id:item.id,kind:recipe})
+  if(op==='store'&&item)sendAction('store',{id:item.id,rev:item.rev})
+  if(op==='place'&&b){ghost=firstSpace(b,kind,crew());source=key;tab='Arrange'}
+  if(op==='move'&&item){ghost={...item};source='move'}
+  g.sound?.play('page',.45)
+  render()
+  if(['tab','group','trade','source','pattern','station'].includes(op)){
+   for(const s of ['.wk-grid','.wk-scroll','aside'])if($(s))$(s).scrollTop=0
+  }
+ }
+ root.addEventListener('click',e=>{
+  const key=e.target.closest('button')?.dataset.wk
+  if(key)action(key)
+ })
+ function close(){
+  root.hidden=true;root.replaceChildren()
+  pending=ghost=null
+  if(g.mode==='workshop')resume()
+ }
+ function open(base,f){
+  if(g.mode!=='play'||!g.p||g.angling?.active)return
+  if(!g.walker&&g.p.boat)return note('Step ashore to furnish a home')
+  pose()
+  mode('workshop')
+  art??=studio()
+  baseId=(base||buildings()[0])?.id
+  tab='Furnish';group='Stations';kind='table';current=f?.id;trade='join'
+  if(f){
+   if(atStation(f.kind).length)selectStation(f)
+   else if(f.kind==='books')tab='Research'
+   else if(['cabinet','chest'].includes(f.kind))group='Stores'
+   else tab='Arrange'
+  }
+  health=g.p.hp
+  root.hidden=false
+  render()
+ }
+ function update(){
+  if(root.hidden)return false
+  if(g.mode!=='workshop'||g.p.hp<health){close();return false}
+  health=g.p.hp
+  if(performance.now()<check)return true
+  check=performance.now()+100
+  if(pending){
+   const result=selected()?.furniture?.find(o=>pending.id?o.id===pending.id&&o.rev!==pending.rev:
+    !pending.ids.includes(o.id)&&o.kind===pending.kind&&o.x===pending.x&&o.z===pending.z)
+   if(result){current=result.id;ghost=pending=null;render()}
+   else if(performance.now()>expires){pending=null;render()}
+  }
+  if(ghost?.id&&!pending&&fixture(selected())?.rev!==ghost.rev){
+   ghost=null;note('The crew changed this piece. Select it again.')
+  }
+  if(signature!==stamp())render()
+  else if(tab==='Arrange'&&crewStamp!==crewPosition())drawPlan()
+  if(second!==Math.floor(g.w.time)){
+   second=Math.floor(g.w.time)
+   $('.wk-effects').innerHTML=effects()
+  }
+  return true
+ }
+ function interact(){
+  if(!g.w||!g.p||!g.walker&&g.p.boat)return null
+  const a=q()
+  let best,score=Infinity
+  for(const b of buildings())for(const f of b.furniture||[]){
+   if(!usable(b,f,a)||!atStation(f.kind).length&&furniture[f.kind].group!=='Storage')continue
+   const dx=f.x-a.x,dz=f.z-a.z,d=distance(f,a)
+   const facing=(dx*Math.sin(a.yaw)-dz*Math.cos(a.yaw))/(d||1)
+   if(facing<.55&&d>.86)continue
+   const rank=d-facing*1.55
+   if(rank<score){score=rank;best=[furniture[f.kind].name,()=>open(b,f)]}
+  }
+  return best
+ }
+ window.addEventListener('keydown',e=>{
+  if(root.hidden)return
+  e.stopImmediatePropagation()
+  if(e.code==='Escape'||e.code==='KeyO'){
+   e.preventDefault()
+   if(ghost&&!pending&&e.code==='Escape')action('cancel')
+   else close()
+   return
+  }
+  if(!ghost||pending||e.target.matches('select'))return
+  const d={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.code]
+  if(d){
+   const step=e.shiftKey?.25:.05,pt=at({...ghost,r:selected().r},d[0]*step,d[1]*step)
+   Object.assign(ghost,{x:snap(pt.x),z:snap(pt.z)})
+   drawPlan()
+  }else if(e.code==='KeyR')action('rotate')
+  else if(e.code==='Enter')action('confirm')
+  else return
+  e.preventDefault()
+ },true)
+ window.addEventListener('resize',()=>{if(!root.hidden)render()})
+ return {open,interact,update,draw:drawFurniture(g),state:()=>root.hidden?undefined:{
+  tab,base:baseId,kind,trade,current,recipe,ghost,source:ghost?source:undefined,comfort:comfort(selected()),...ws()}}
+}

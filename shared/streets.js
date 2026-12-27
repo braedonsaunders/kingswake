@@ -1,0 +1,514 @@
+// Harbour plans, in metres. The same survey drives the meshes, the server's
+// footsteps, forest clearance and the three people a visitor can speak to.
+// The origin is the landing rock. +Z looks out to the lake, +X along the quay.
+const {sin,cos,min,max,abs,floor,hypot,PI}=Math
+const cache=new WeakMap()
+export function streetRandom(seed){
+ return ()=>((seed=(Math.imul(1664525,seed)+1013904223)>>>0)/4294967296)
+}
+// Bearing correction for each promontory, quay & upper ward half-widths,
+// depth of the trading court, civic monument, watch side, height of shops.
+const surveys={
+ west: [-.38,22,21,24,'light',-1,2],
+ oak: [.38,30,27,27,'mill',1,1],
+ veil: [.24,24,22,22,'reed',-1,1],
+ thorn:[.08,27,28,34,'barbican',1,2],
+ cairn:[-.29,30,28,29,'exchange',-1,3],
+ elm: [.18,34,36,29,'ward',-1,2],
+ lamp: [.17,29,29,28,'lantern',1,2],
+ saint:[.62,24,25,25,'basilica',1,2],
+ salt: [.24,37,35,32,'steps',1,3],
+ kiln: [-.21,22,22,22,'ovens',-1,2],
+ rook: [-.05,32,42,34,'citadel',-1,2],
+ white:[.18,35,34,32,'cloister',-1,2],
+ crown:[-.59,37,59,41,'palace',1,3],
+ bell: [-.67,26,27,24,'chimes',-1,2],
+ pine: [.14,20,19,21,'lodge',-1,1],
+ tarn: [-.23,26,26,27,'weir',1,1],
+ drift:[.54,22,20,22,'shipwright',1,2],
+ ash: [-.17,23,21,24,'foundry',1,2]
+}
+
+// How far along each side of a pier mooring posts stand. The corner where it
+// meets the quay stays clear, because that is where people walk.
+export const moorings=p=>{const n=Math.ceil(p.d/3.4),list=[];for(let j=0;j<n;j++){const t=.26+j*p.d/n;if(p.back>9||p.front-t>10.8)list.push(t)}return list}
+export function district(chart,port){
+ chart=chart.source||chart
+ let towns=cache.get(chart)
+ if(!towns)cache.set(chart,towns=new WeakMap())
+ let plan=towns.get(port)
+ if(!plan){
+  plan=survey(chart,port)
+  towns.set(port,plan)
+ }
+ return plan
+}
+
+function survey(chart,port){
+ const {id,kind,landX,landZ}=port
+ let seed=1709
+ for(const c of id)seed=Math.imul(seed^c.charCodeAt(0),16777619)
+ const random=streetRandom(seed)
+ const [angle,q,r,length,landmark,side,stories]=surveys[id]||surveys.west
+ const yaw=Math.atan2(landX-port.x,port.z-landZ)+angle,c=cos(yaw),s=sin(yaw)
+ const world=(x,z)=>({x:landX+c*x-s*z,z:landZ+s*x+c*z})
+ const local=(x,z)=>({x:(x-landX)*c+(z-landZ)*s,z:(z-landZ)*c-(x-landX)*s})
+ const height=(x,z)=>chart.height(landX+c*x-s*z,landZ+s*x+c*z)
+ const capital=kind==='capital',fort=kind==='fort',rustic=kind==='wood'||kind==='marsh'
+ const lots=[],decks=[],piers=[],boats=[],paths=[],npc=[],cells=new Map()
+ // Sparse spatial index. Many more vegetation tests than buildings, and no
+ // need to search the length of Corvenne on every character's footstep.
+ const key=(x,z)=>floor(x/8)+floor(z/8)*4096
+ function plot(x,z,w,d,solid=false,deck=null,angle=0,round=false){
+  const ca=cos(angle),sa=sin(angle),u=w/2,v=d/2
+  const a=abs(ca)*u+abs(sa)*v+4,b=abs(ca)*v+abs(sa)*u+4
+  const p={x,z,u,v,ca,sa,solid,deck,round}
+  for(let i=floor((x-a)/8);i<=floor((x+a)/8);i++)
+   for(let j=floor((z-b)/8);j<=floor((z+b)/8);j++){
+    const k=i+j*4096
+    if(!cells.has(k))cells.set(k,[])
+    cells.get(k).push(p)
+   }
+ }
+ function inside(p,x,z,pad){
+  const dx=x-p.x,dz=z-p.z
+  if(p.round)return dx*dx+dz*dz<(p.u+pad)**2
+  return abs(dx*p.ca-dz*p.sa)<=p.u+pad&&abs(dx*p.sa+dz*p.ca)<=p.v+pad
+ }
+ function test(X,Z,solid){
+  const x=(X-landX)*c+(Z-landZ)*s,z=(Z-landZ)*c-(X-landX)*s
+  const list=cells.get(key(x,z))
+  if(list)for(const p of list)if((!solid||p.solid)&&inside(p,x,z,solid?.31:3.25))return true
+  return false
+ }
+ function level(x,z){
+  const list=cells.get(key(x,z))
+  if(list)for(const p of list)if(p.deck&&inside(p,x,z,.001)){
+   const {front,d,w,y,end,cross}=p.deck
+   const t=cross?.5+cross*(x-p.x)/w:(front-z)/d
+   return y+(end-y)*min(1,max(0,t))
+  }
+  return height(x,z)
+ }
+ const ground=(X,Z)=>level((X-landX)*c+(Z-landZ)*s,(Z-landZ)*c-(X-landX)*s)
+ function bed(x,z,w,d){
+  let hi=-100,lo=100
+  const m=Math.ceil(w/4),n=Math.ceil(d/4)
+  for(let i=0;i<=m;i++)for(let j=0;j<=n;j++){
+   const h=height(x+w*(i/m-.5),z+d*(j/n-.5))
+   hi=max(h,hi);lo=min(h,lo)
+  }
+  return {hi,lo}
+ }
+ function deck(type,x,w,front,back,y,end=y){
+  const z=(front+back)/2,d=front-back
+  const {lo}=bed(x,z,w,d)
+  const p={type,x,z,w,d,front,back,y,end,bottom:lo-1.4}
+  decks.push(p)
+  plot(x,z,w,d,false,p)
+  if(type==='bridge'||type==='slip'){
+   const span=type==='slip'?.19:.71
+   for(const f of [-1,1])plot(x+f*(w-span)*.5,z,span,d,true)
+  }
+  if(type==='pier'){
+   piers.push(p)
+   // Mooring posts flank the walk. Leave the heads of the piers open.
+   for(const t of moorings(p))for(const f of [-1,1])plot(x+f*(w/2-.23),front-t,.41,.41,true,null,0,true)
+  }
+  return p
+ }
+ function lot(type,x,z,y,w,d,a=0,options={},collision=true){
+  const item={type,x,z,y,w,d,a,seed:floor(random()*4294967296),...options}
+  if(type==='house'&&options.use==='inn'&&!a){
+   const X=w/2,Z=d/2,door=2.31,wing=X-door/2
+   const bar={x:X/2+.361,z:-.89,w:X-1.719}
+   const table={x:-X/2-.07,z:.48,w:X-2.36}
+   const hearth={x:-X/2-.18,z:-2.29}
+   item.room={door,bar,table,hearth,ceiling:3.22+.44*streetRandom(item.seed)()}
+   plot(x,z,w,d)
+   plot(x,z-Z+.173,w,.346,true)
+   for(const f of [-1,1]){
+    plot(x+f*(X-.17),z,.34,d,true)
+    plot(x+f*(X-wing/2),z+Z-.173,wing+.14,.46,true)
+    if(w>11)plot(x+f*(X-1.068),z+1.91,.89,.89,true,null,0,true)
+   }
+   plot(x+bar.x,z+bar.z,bar.w+.04,.81,true)
+   plot(x+table.x,z+table.z,table.w,2.13,true)
+   plot(x+hearth.x,z+hearth.z,2.02,1.04,true)
+   plot(x+bar.x,z-2.57,bar.w,.44,true)
+  }else if(collision)plot(x,z,w,d,true,null,a,type==='tower'||type==='well'||type==='fire')
+  lots.push(item)
+  return item
+ }
+ const house=(x,z,y,w,d,a,floors,use='house',extra)=>lot('house',x,z,y,w,d,a,{floors,use,...extra})
+ const tower=(x,z,y,rad,h,cap)=>lot('tower',x,z,y,rad*2,rad*2,0,{rad,h,cap})
+ const fire=(x,z,y)=>lot('fire',x,z,y,.72,.72)
+ const cargo=(x,z,y,a=0)=>lot('cargo',x,z,y,2.8,1.42,a)
+ function gate(x,z,y,w,h,style){
+  const opening=style==='timber'?5.4:6.4
+  lot('gate',x,z,y,w,3.4,0,{opening,h,style},false)
+  for(const f of [-1,1])plot(x+f*(opening+w)/4,z,(w-opening)/2,3.4,true)
+ }
+ const path=(kind,...points)=>paths.push({kind,points})
+ function contact(role,x,z,look){
+  const site={role,...world(x,z),y:level(x,z),yaw:yaw+look}
+  npc.push(site)
+  return site
+ }
+
+ // On isolated landing rocks a causeway continues to the nearest solid
+ // shelf along the processional way. Re-evaluate when the atlas is rebaked.
+ let bridge=0
+ if(capital||id==='rook'||id==='bell'){
+  for(let t=22;t<=(capital?230:86);t+=4){
+   if(height(0,-t)>1.25&&height(0,-t-9)>1)break
+   bridge=t-18
+  }
+ }
+ const street=-23-bridge,back=street-length
+ const rise=capital?23:fort?14:kind==='abbey'?16:9
+ const high=back-rise,depth=capital?51:fort?32:kind==='abbey'?28:23
+ const width=capital?41:fort?24:kind==='abbey'?21:kind==='glass'||kind==='forge'?20:kind==='market'?19:17
+ // Terraces clear the highest corner. Propagate steep gradients down the
+ // flight so neither a ridge nor a high DEM cell breaks through the steps.
+ let quay=max(1.7,bed(0,1.5,2*q,13).hi+.26)
+ let court=max(quay+.55,bed(0,(street+back)/2,2*r,length).hi+.26)
+ const top=max(court+(capital?8:fort?4.4:kind==='abbey'?3:1.05),bed(0,high-depth/2,2*width,depth).hi+.3)
+ court=max(court,top-.395*rise)
+ for(let j=1;j<rise;j+=2)
+  court=max(court,bed(0,back-j,width*2,2).hi+.22-.37*j)
+ for(let j=1;j<18+bridge;j+=2){
+  const need=bed(0,-5-j,j<12&&bridge?24:bridge?11:2*min(q,r),2).hi+.22
+  const u=j/(18+bridge)
+  if(need>quay+(court-quay)*u)quay+=(need-quay-(court-quay)*u)/(1-u)
+ }
+ court=max(court,quay)
+ const tip=rustic?32:id==='crown'?48:40
+ const timber=rustic||id==='drift'
+ const pierY=1.29
+ deck(timber?'boards':'quay',0,q*2,8,-5,quay)
+ function pier(x,w,reach){
+  const ramp=min(reach-6,max(15,8+(quay-pierY)*4))
+  deck('pier',x,w,reach,ramp,pierY)
+  deck('pier',x,w,ramp,8,pierY,quay)
+  // A landing in each corner where the walk leaves the quay. People cut corners.
+  for(const f of [-1,1])if(abs(x+f*(w/2+1.3))+1.3<=q)deck('knee',x+f*(w/2+1.29),2.6,10.5,7.99,quay-(quay-pierY)*2.5/(ramp-8),quay)
+  for(const a of [-1,1])for(let j=0;j<2;j++){
+   const bx=x+a*(w/2+1.33),bz=reach-4.6-8.2*j
+   if(bz<16||height(bx,bz)>-.8||height(bx,bz-3)>-.5||random()<(x===0?.08:.26))continue
+   boats.push({x:bx,z:bz,side:a,rig:j===0&&a!==side,phase:random()*6.28})
+  }
+ }
+ pier(0,7.6,tip)
+ // The bottom tread stays below the waterline. Swimmers can step up
+ // from the lake floor used by walkable, even off a deep island shelf.
+ deck('slip',0,2.87,tip+4,tip,-.12,pierY)
+ for(const f of [-1,1]){
+  const x=f*(q-6)
+  const reach=tip-(f===side?6:11)+random()*4
+  if(height(x,reach)<-.7&&(q>24||f!==side))pier(x,4.1,reach)
+  cargo(f*5.9,5.8,quay)
+  fire(f*3.1,tip-1.5,pierY)
+  fire(f*3.7,6.3,quay)
+ }
+ cargo(side*2.29,tip-7.7,pierY)
+ cargo(-side*2.45,tip-13,pierY)
+ lot('nets',side*2.56,tip-15.4,pierY,3.84,1.55,-side*PI/2)
+ lot('rack',side*(q-4.33),5.93,quay,5.3,2,0,{goods:kind})
+ lot('charter',-side*10.45,6.16,quay,4.48,1.66,0,{id})
+ lot('crane',-side*(q-3.8),4,quay,3.5,3.6,0,{side:-side})
+ lot('lamp',-side*3.27,tip-5.6,pierY,.21,.21)
+ lot('lamp',side*3.26,tip-11.1,pierY,.21,.21)
+ const emissary=contact('market',-side*1.64,tip-7,PI-side*.58)
+ const spawn={...world(0,tip-3.5),y:pierY,yaw}
+
+ const style=fort||capital?'castle':rustic||kind==='haven'?'timber':kind==='abbey'?'chapel':'guild'
+ const gateW=style==='castle'?15:style==='timber'?9:11
+ gate(0,-1,quay,gateW,style==='castle'?11:style==='timber'?6:8,style)
+ for(const f of [-1,1]){
+  const start=gateW/2+1.2,space=q-start-1.1
+  const n=space>19?2:1
+  for(let j=0;j<n;j++){
+   const w=space/n-1.25,x=f*(start+(j+.5)*space/n)
+   const use=j?'house':f===side?'inn':'warehouse'
+   house(x,-1.15+random()*.4,quay,w,6.3,0,use==='inn'?max(2,stories):stories,use)
+  }
+ }
+ // Arcaded spans have real openings down to the water. Houses sit on
+ // buttressed side terraces, leaving a broad continuous way through.
+ if(bridge){
+  deck('bridge',0,11,-5,street,quay,court)
+  if(capital){
+   for(let i=1;i<=3;i++){
+    const t=i/4,z=-5-(18+bridge)*t,y=quay+(court-quay)*t
+    for(const f of [-1,1]){
+     tower(8.5*f,z,y,3.5,i===2?19:11,i===2?'spire':'teeth')
+     if(i===2)fire(f*4,z,y)
+    }
+   }
+  }
+ }else{
+  const edge=min(q,r)-2
+  deck('stairs',0,edge*2,-5,street,quay,court)
+  for(const f of [-1,1]){
+   const w=edge-6
+   if(f===side&&!fort){
+    tower(f*(6+w/2),-14,court,min(w*.46,4.4),rustic?10:14+random()*4,kind==='glass'?'lantern':kind==='abbey'?'spire':rustic?'watch':'teeth')
+   }else house(f*(6+w/2),-14,court,12.5,min(w,10),-f*PI/2,stories,fort?'barracks':'hall',{base:quay})
+  }
+ }
+ deck(timber?'boards':'court',0,2*r,street,back,court)
+ deck('stairs',0,width*2,back,high,court,top)
+ deck('dais',0,2*width,high,high-depth,top)
+ if(bridge)gate(0,street-2.1,court,15,capital?16:10,'castle')
+ const center=(street+back)*.5
+ const square=capital?18:kind==='market'?13:rustic?8.5:10
+ const curb=capital?6:4.6
+ for(const f of [-1,1]){
+  const n=capital?4:floor(length/9)
+  for(let i=0;i<n;i++){
+   const stride=(length-2)/n,d=min(11,r-square-1)-random()*.65
+   const x=f*(square+d*.5+random()*.6),z=street-1-stride*(i+.5)
+   house(x,z,court,stride-1.31,d,-f*PI/2,stories+(random()<.38?1:0),i===0?'shop':i===1?'inn':'house')
+   if((i===0&&f===side||i===n-1&&f!==side||kind==='market'||capital)&&!(bridge&&i===0&&square<14))
+    lot('stall',f*(square-2.15),z,court,3.84,2.12,-f*PI/2,{local:i===0&&f===side,trader:i+(f===side?0:n)+Math.abs(seed)%8})
+  }
+  if(fort||capital){
+   const wallX=r-1.6
+   lot('wall',f*wallX,center,court,length,2.3,PI/2,{h:capital?12:6})
+   for(const z of [street-3.8,back+3.8])
+    tower(f*(r-4),z,court,4.2,capital?23:12+random()*4,f===side?'teeth':'spire')
+   const span=r-square-12.7
+   if(span>3&&!capital)for(let j=0;j<2;j++){
+    const stride=(length-4)/2
+    house(f*(square+12+span*.47),street-2-(j+.5)*stride,court,stride-2,min(span-1,12),f*PI/2,stories,'barracks')
+   }
+  }
+  if(capital){
+   for(const x of [37,50]){
+    for(const j of [0,1,2]){
+     house(f*x,street-6.8-13*j,court,10.8,10.1,0,3+floor(random()*3),'house')
+    }
+   }
+  }
+  if(square>12){
+   lot('cart',f*8.1,back+5.5,court,2.13,4.23,.17*f)
+   lot('planter',f*8.85,street-9,court,2.23,2.23)
+  }
+  lot('planter',f*(width-4.35),high-2.61,top,2.85,2.85)
+  fire(f*curb,back+1.15,court)
+  fire(f*curb,high-1.15,top)
+ }
+ lot('lamp',-side*(square-2.39),center+1.26,court,.21,.21)
+ lot('well',side*(square-4.52),center-1.7,court,3.05,3.05,0,{fountain:capital||kind==='abbey'||kind==='market'})
+ lot('garland',0,center+length*.24,court,square*2+.8,0,0,{},false)
+ const civicX=width-(capital?3:1)
+ const baseZ=high-depth/2-2.5
+ // Describe the actual wings, including inset front doors and round towers.
+ // The processional terrace doubles as a way into the surrounding woods.
+ lot('monument',0,baseZ,top,civicX*2,depth-7,0,{landmark},false)
+ function wing(x,z,w,d){plot(x,baseZ+z,w,d,true)}
+ function drum(x,z,r){plot(x,baseZ+z,r*2.28,r*2.28,true,null,0,true)}
+ if(capital){
+  wing(0,0,32,32)
+  for(const f of [-1,1]){
+   wing(f*23,-1,18,25)
+   drum(f*31,8,5.3);drum(f*30,-12,5.7);drum(f*14,14,5.5)
+  }
+ }else if(fort){
+  wing(0,0,25,21)
+  for(const f of [-1,1]){drum(f*13,7,5);drum(f*14,-7,5.2)}
+ }else if(kind==='abbey'){
+  wing(0,0,17,19)
+  for(const f of [-1,1])drum(f*12,5,4.32)
+ }else if(kind==='glass'||kind==='forge'){
+  const f=id==='bell'||id==='ash'?-1:1
+  wing(-f*4,0,13,14);drum(f*7,-2,5.4);drum(f*12.6,3,3.3);drum(-f*10,-.5,4.9)
+ }else{
+  const f=['mill','steps','shipwright','weir'].includes(landmark)?1:-1
+  wing(f*3,0,kind==='market'?17:14,14);drum(-f*9,1,4.36)
+  if(id==='salt'||id==='pine')drum(f*11,-2,3.31)
+ }
+ // On larger shores an exit stair follows a surveyed strip from the side
+ // of the hall down to a real trailhead. The last riser meets the bedrock.
+ for(const f of [-1,1]){
+  const run=capital?22:id==='cairn'?32:16
+  const x=(width-1.94)*f,from=high-depth,to=from-run
+  const land=height(x,to),end=max(land+.19,bed(x,to,3.55,.2).hi+.093)
+  if(land<.7||end-land>.59||abs(end-top)>run*.42)continue
+  let clear=true
+  for(let i=1;i<run;i++){
+   const y=top+(end-top)*i/run
+   if(bed(x,from-i,3.55,.9).hi>y-.04)clear=false
+  }
+  if(clear)deck(id==='cairn'?'bridge':'trail',x,3.55,from,to,top,end)
+ }
+ if(!decks.some(p=>p.type==='trail'||p.type==='bridge'&&p.back<high)){
+  // On a narrow spit the only dry approach may run sideways. Expose
+  // true X/Z bounds to water reflections and the shared walk index.
+  for(const f of [-1,1]){
+   const z=high-5.06
+   for(const run of [16,12,9,7,5]){
+    const x=(width+run)*f
+    const landing=bed(x,z,.4,3.38),end=landing.hi+.19
+    if(landing.lo<.48||end-landing.lo>.53||abs(top-end)>run*.41)continue
+    let clear=true
+    for(let i=0;i<run;i++)if(bed((width+i)*f,z,.84,3.38).hi>top+(end-top)*i/run-.035)clear=false
+    if(!clear)continue
+    deck('trail',f*(width+run*.5),run,z+1.69,z-1.69,top,end).cross=f
+    break
+   }
+  }
+ }
+ // Protect the exposed edges of small landing rocks with granite and
+ // timber cribs. Leave every stair, dry trail and mooring apron open.
+ const surf=streetRandom(seed^0x2c4278)
+ for(const p of decks){
+  if(!['court','boards','dais','quay'].includes(p.type))continue
+  const edge=(x,z,a,span)=>{
+   const n=Math.ceil(span/4.2),w=span/n,c=cos(a),s=sin(a)
+   for(let i=0;i<n;i++){
+    const u=w*(i+.5-n/2),X=x+c*u,Z=z-s*u
+    let open=true
+    for(const k of [-.52,0,.52]){
+     if(level(X+c*w*k+s*.48,Z-s*w*k+c*.48)>-.07)open=false
+    }
+    if(!open)continue
+    const d=1.64+surf()*1.95
+    plot(X+s*(d-.21)/2,Z+c*(d-.21)/2,w-.18,d+.21,true,null,a)
+    ;(p.breakwater??=[]).push({x:X-p.x,z:Z-p.z,w,d,a,seed:floor(surf()*4294967296),timber})
+   }
+  }
+  for(const f of [-1,1])edge(p.x+p.w*f*.5,p.z,f*PI/2,p.d)
+  if(p.front<=street){
+   edge(p.x,p.back,PI,p.w)
+   edge(p.x,p.front,0,p.w)
+  }
+ }
+ contact('court',side*1.32,high-2,PI-side*.32)
+ contact('local',-side*4.35,street-7,side*PI*.46)
+ path('settler',[.66,tip-9],[.66,5],[1.9,4])
+ path('guard',[-2.1,3.48],[2.1,3.48],[2.1,street-5])
+ path('smith',[-q+7,3.6],[q-7,3.6])
+ path('merchant',[1.25,street-8],[1.25,back+2.5],[-1.7,back+2.5],[-1.7,center])
+ path('settler',[-side*4.22,back+3.51],[-side*4.22,street-9])
+ path('guard',[-2.2,back+1],[-2.2,high-2.9])
+ if(bridge)path('merchant',[-1.1,-5],[-1.1,street])
+ path('settler',[-1.35,tip-16],[-1.35,2.9],[side*8.9,3.17])
+ path('merchant',[side*(q-8),4.47],[side*8.21,4.39])
+ path('smith',[side*3.24,center+3.55],[side*2.91,street-5.8])
+ path('settler',[-side*3.23,back+4.6],[-side*3.23,center],[-side*2.91,street-7])
+ path('merchant',[-side*1.3,street-3],[-side*1.38,3.3])
+ if(capital){
+  for(let j=0;j<3;j++){
+   path('guard',[3,-11-j*53],[3,-59-j*53])
+   path('settler',[-3,-51-j*53],[-3,-16-j*53])
+  }
+  for(const f of [-1,1]){
+   path('smith',[f*11.1,back+7],[f*11.1,street-8])
+   path('merchant',[f*6.55,center],[f*6.55,back+9])
+  }
+ }
+ for(const p of piers)if(p.x&&p.end===p.y)path('settler',[p.x,7.5],[p.x,p.front-1.7])
+
+ // Grow irregular satellite lanes only on real, reasonably level land.
+ // Each lot has a buried stone foot, never a floating downhill corner.
+ const extra=capital?126:fort?44:kind==='market'?35:rustic?23:19
+ let count=0
+ for(let j=0;j<extra*8&&count<extra;j++){
+  const f=random()<.5?-1:1
+  const z=street+14-floor(random()*(capital?12:7))*14+random()*2
+  const x=f*((z>back?r:width)+9+floor(random()*(capital?7:4))*14+random()*1.8)
+  if(z>-6&&abs(x)<q+8||height(x,z)<1.2)continue
+  const w=6+random()*4,d=6+random()*3,a=(random()-.5)*.44+(random()<.45?-f*PI/2:0)
+  const land=bed(x,z,11,11)
+  if(land.lo<.22||land.hi-land.lo>3.8)continue
+  const list=cells.get(key(x,z))
+  if(list?.some(p=>inside(p,x,z,7)))continue
+  // The floor is level with the doorstep where it can be, and cut into the
+  // hill behind. What is left is a flight of steps.
+  const sill=height(x+sin(a)*(d/2+1.2),z+cos(a)*(d/2+1.2))
+  // The town gets lower as it runs out: storeys by the walls, cottages last.
+  const far=abs(x)-(z>back?r:width)-9
+  house(x,z,min(land.hi+.04,max(sill+.17,land.hi-.95)),w,d,a,max(1,min(3,stories)+floor(random()*2)-floor((far+6)/13)),'outskirts',{base:land.lo-1,sill})
+  count++
+ }
+ const lanes=footpaths()
+ // Where people walk from those doors: each to the nearest neighbour's that
+ // can be seen from it, and so in the end to the paving.
+ function footpaths(){
+  const homes=lots.filter(l=>l.use==='outskirts');if(!homes.length)return []
+  const shut=(x,z,pad)=>(cells.get(key(x,z))||[]).some(p=>p.solid&&inside(p,x,z,pad)),paved=(x,z)=>(cells.get(key(x,z))||[]).some(p=>p.deck&&inside(p,x,z,.001))
+  const clear=(a,b)=>{const n=Math.ceil(hypot(b.x-a.x,b.z-a.z)/.9);for(let i=1;i<n;i++){const x=a.x+(b.x-a.x)*i/n,z=a.z+(b.z-a.z)*i/n;if(shut(x,z,.75)||height(x,z)<.3)return false}return true}
+  const tree=[],list=[]
+  for(const p of decks){
+   if(p.type==='pier'||p.type==='bridge'||p.type==='slip')continue
+   const rim=[];for(let t=2;t<p.d;t+=5)for(const f of [-1,1])rim.push([p.x+f*(p.w/2+.9),p.front-t]);for(let t=2;t<p.w;t+=5)rim.push([p.x-p.w/2+t,p.back-.9])
+   for(const [x,z] of rim){const h=height(x,z),at=p.y+(p.end-p.y)*min(1,max(0,(p.front-z)/p.d));if(h>.4&&abs(h-at)<1.2&&!paved(x,z)&&!shut(x,z,.5))tree.push({x,z})}
+  }
+  const left=homes.map(l=>({x:l.x+sin(l.a)*(l.d/2+1.5),z:l.z+cos(l.a)*(l.d/2+1.5),far:62,by:null})).filter(q=>!shut(q.x,q.z,.2))
+  if(!tree.length){left.sort((a,b)=>hypot(a.x,a.z-street)-hypot(b.x,b.z-street));tree.push(left.shift())}
+  const join=q=>{for(const n of left){const d=hypot(n.x-q.x,n.z-q.z);if(d<n.far&&clear(q,n)){n.far=d;n.by=q}}}
+  tree.forEach(join)
+  while(left.length){
+   let k=-1;left.forEach((n,i)=>{if(n.by&&(k<0||n.far<left[k].far))k=i})
+   if(k<0){k=0}
+   const [n]=left.splice(k,1);if(n.by)list.push([n.by.x,n.by.z,n.x,n.z]);join(n)
+  }
+  return list
+ }
+ // Light the open spans. The lights on Corvenne's causeway alternate
+ // with the guard towers. Keep the full cartway free beneath the flags.
+ for(const span of decks){
+  if(span.type!=='bridge'||span.w<8)continue
+  const n=capital?8:max(1,Math.round(span.d/21))
+  for(let j=0;j<n;j++){
+   const t=(j+.5)/n,z=span.front-t*span.d
+   for(const f of [-1,1]){
+    lot('lamp',f*4.46,z,span.y+(span.end-span.y)*t,.59,.74,0,
+     {standard:true,flag:capital&&(j%2===0)===(f>0),shade:j%2})
+   }
+  }
+ }
+ // Two boards and a post, where everybody has to walk past them. They stand
+ // clear of doors, stalls and every line that anybody takes across the square.
+ const boards=(()=>{
+  const away=(x,z)=>{let d=9;for(const {points} of paths)for(let i=1;i<points.length;i++){
+   const [ax,az]=points[i-1],[bx,bz]=points[i],l=(bx-ax)**2+(bz-az)**2,t=l?min(1,max(0,((x-ax)*(bx-ax)+(z-az)*(bz-az))/l)):0
+   d=min(d,hypot(ax+(bx-ax)*t-x,az+(bz-az)*t-z))
+  }return d}
+  let best=null
+  for(let z=street-2.6;z>back+2.4;z-=.7)for(let x=-square+2.6;x<square-2.5;x+=.7){
+   if(abs(x)<2.7||away(x,z)<1.7)continue
+   const list=cells.get(key(x,z))
+   if(list?.some(p=>p.solid&&inside(p,x,z,1.95)))continue
+   if(npc.some(n=>{const q=local(n.x,n.z);return hypot(q.x-x,q.z-z)<3.4}))continue
+   const score=hypot(x-side*3.6,(z-center-4)*.7)
+   if(!best||score<best.score)best={x,z,score}
+  }
+  if(!best)return null
+  const {x,z}=best
+  plot(x,z,1.5,.5,true)
+  return {...world(x,z),y:level(x,z),yaw,u:x,v:z}
+ })()
+ // A finger post on the quay, between everybody and the inn. The door is round
+ // the front, facing the water, and from the square nobody would ever know.
+ const finger=(()=>{
+  const inn=lots.find(p=>p.room);if(!inn)return null
+  const f=Math.sign(inn.x)||1,front=inn.z+inn.d/2,tx=f*2.75,tz=front+.85;let best=null
+  for(let z=inn.z-inn.d/2-2;z<front+6;z+=.35)for(let x=f*2.6;abs(x)<abs(inn.x)-inn.w/2+2.4;x+=f*.35){
+   const deck=cells.get(key(x,z))?.filter(p=>inside(p,x,z,.5))||[]
+   if(deck.some(p=>p.solid)||!cells.get(key(x,z))?.some(p=>p.deck&&p.deck.type!=='pier'&&inside(p,x,z,-.4)))continue
+   if(npc.some(n=>{const q=local(n.x,n.z);return hypot(q.x-x,q.z-z)<1.6}))continue
+   let near=9;for(const {points} of paths)for(let i=1;i<points.length;i++){const [ax,az]=points[i-1],[bx,bz]=points[i],l=(bx-ax)**2+(bz-az)**2,t=l?min(1,max(0,((x-ax)*(bx-ax)+(z-az)*(bz-az))/l)):0;near=min(near,hypot(ax+(bx-ax)*t-x,az+(bz-az)*t-z))}
+   if(near<.8)continue
+   const score=hypot(x-tx,z-tz);if(!best||score<best.score)best={x,z,score}
+  }
+  if(!best)return null
+  plot(best.x,best.z,.34,.34,true)
+  return {type:'finger',x:best.x,z:best.z,y:level(best.x,best.z),a:0,w:.34,d:.34,seed:seed^77,to:f}
+ })()
+ return {port,seed,yaw,world,local,level,height,spawn,npc,emissary,ground,boards,finger,
+  blocked:(x,z)=>test(x,z,true),reserved:(x,z)=>test(x,z,false),
+  lots,decks,piers,boats,paths,lanes,side,q,r,street,back,high,tip,quay,court,top,landmark}
+}

@@ -1,0 +1,47 @@
+#ledger{position:fixed;top:0;left:0;right:0;height:56px;z-index:6;display:flex;align-items:stretch;justify-content:center;gap:2px;background:linear-gradient(#050d10f2,#050d10c4 70%,#050d1000);font:500 17px var(--small);letter-spacing:.13em;text-transform:uppercase;animation:appear .22s ease-out}
+#ledger button{padding:0 clamp(10px,1.5vw,24px);color:#cfd1c4;text-transform:inherit;letter-spacing:inherit}
+#ledger button::after{content:"";position:absolute;left:50%;right:50%;bottom:9px;height:2px;background:var(--gold);transition:left .18s,right .18s}
+#ledger button:hover{color:#fff4d6}
+#ledger button.active{color:var(--lit)}
+#ledger button.active::after{left:16%;right:16%}
+#ledger .turn{display:flex;align-items:center;padding:0 10px;opacity:.75}
+#ledger .turn kbd{letter-spacing:0}
+body.ledger-on #dialog{padding-top:52px}
+body.ledger-on #dialog>.panel{max-height:calc(100vh - 76px)}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:6px}
+.pair .secondary{margin:0!important;font-size:15px!important;padding-inline:6px}
+.panel.start{padding-block:clamp(16px,3vh,34px)}
+@media(max-width:900px){#ledger{font-size:14px;letter-spacing:.05em;justify-content:flex-start;overflow-x:auto}#ledger .turn{display:none}}
+.keylist{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:9px 26px;margin:16px 0 20px;font:500 15px var(--small)}
+.keylist>div{display:flex;align-items:center;gap:5px}
+.keylist span{margin-left:8px;color:#d8d9cc}
+.panel .desc+h3{margin-top:14px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:0 40px;align-items:start;margin-bottom:12px}
+@media(max-width:760px){.two{grid-template-columns:1fr}}
+
+/* Settings: a name, a figure and a slider, all in line. */
+.two h3{margin:16px 0 8px}
+.two>div>h3:first-child{margin-top:0}
+.panel .two label:is(.bar,.pick,.tick){display:grid;grid-template-columns:1fr auto;align-items:center;gap:12px;margin:0;min-height:36px;padding:0}
+.panel .two label.bar{grid-template-columns:1fr 34px 150px}
+.two label.bar output{text-align:right;color:#e9c98d;font-variant-numeric:tabular-nums}
+.panel .two label.bar input{width:150px;max-width:none;margin:0}
+.two .hint{margin:2px 0 6px}
+.two button{margin:5px 0}
+
+/* More below: the last line fades instead of being cut through. */
+.more{-webkit-mask-image:linear-gradient(#000 calc(100% - 52px),#0003 calc(100% - 4px));mask-image:linear-gradient(#000 calc(100% - 52px),#0003 calc(100% - 4px))}
+/* A laptop screen: the same pages with less air in them. */
+@media(max-height:820px){
+ #dialog>.panel:not(.pack-shell,.lakebook,.chart-panel,.hb,.start,:has(>#lr),:has(>#q-book)){padding:18px clamp(20px,3.4vw,40px);max-height:96vh}
+ body.ledger-on #dialog>.panel:not(.pack-shell,.lakebook,.chart-panel,.hb,:has(>#lr),:has(>#q-book)){padding-block:14px;max-height:calc(100vh - 66px)}
+ #dialog>.panel:not(.pack-shell,.lakebook,.hb)>h2{font-size:31px;margin:.1em 0 .28em}
+ #dialog>.panel .close{top:8px}
+ #dialog>.panel>.tabs{margin:8px 0 10px}
+ #dialog>.panel>.grid{gap:7px}#dialog>.panel>.grid>.card{padding:8px 14px}
+ .keylist{gap:6px 24px;margin:8px 0 12px}
+ .panel .two label:is(.bar,.pick,.tick){min-height:30px}
+ .two h3{margin:9px 0 4px}.two button{margin:1px 0}.two .hint{margin:0 0 3px}
+ #dialog>.panel hr{margin:12px 0}
+ #dialog>.panel>.desc{line-height:1.45}
+}

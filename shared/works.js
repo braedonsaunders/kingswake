@@ -1,0 +1,189 @@
+// What a town of one's own is made of. Metres, in the building's own frame,
+// with its front at +z. Nothing here is a mere menu entry: every place of work
+// has a spot where somebody stands and does it.
+//
+// floor: a boarded floor on footings. Otherwise it stands on the bare ground.
+// solids: x, z, width, depth, height. spots: x, z, yaw, what is done there.
+const {abs,min,max,sin,cos}=Math
+export const works={
+ camp:{name:'Founding fire',group:'found',w:6,d:6,cost:{wood:2},beds:0,
+  desc:'Light a fire and give the place a name. A boat with two settlers will see the smoke.',
+  solids:[[0,0,1.2,1.2,.6],[-2.45,-2.3,.4,.4,4],[1.9,-2.05,1.9,1.5,1.5]],
+  spots:[[0,1.75,0,'warm'],[1.75,0,1.571,'warm'],[-1.75,0,-1.571,'warm'],[1.3,1.3,.785,'warm'],[-1.3,1.3,-.785,'warm'],[0,-1.9,3.142,'warm'],[-1.35,-1.3,-2.356,'warm']]},
+ cabin:{name:'Settlers’ cabin',group:'home',w:5,d:4,floor:true,cost:{wood:8,stone:2},beds:2,
+  desc:'A dry log cabin for two. Settlers sail in when a bed is waiting and there is food in store.'},
+ store:{name:'Storeyard',group:'work',w:7,d:5,cost:{wood:6},
+  desc:'A roofed log rack, a stone bin and a cellar for the food. What is in store can be seen lying here.',
+  solids:[[-1.7,-1.3,3.2,1.9,2.6],[1.9,-1.3,2.6,1.9,1.1],[-3.2,1.9,.24,.24,2.6],[-.2,1.9,.24,.24,2.6],[2.5,1.35,1.5,1.3,1.2]],
+  spots:[[-1.7,.6,3.142,'lift'],[1.6,.5,3.142,'lift'],[2.4,-.05,0,'tally']]},
+ woodyard:{name:'Woodcutters’ yard',group:'work',w:5,d:4,cost:{wood:5},jobs:2,job:'woodcutter',needs:'trees',
+  desc:'Two woodcutters fell the nearest trees and carry the timber home. Point one at a tree to send them there.',
+  solids:[[-1.4,-1.1,2,1.4,2.3],[1.35,-.75,.62,.62,.6],[.6,1.05,1.5,.8,.9]],
+  spots:[[1.35,.05,3.142,'chop'],[.6,.35,0,'saw']]},
+ masonry:{name:'Masons’ yard',group:'work',w:5,d:4,cost:{wood:4,stone:3},jobs:2,job:'mason',needs:'rocks',grade:1,
+  desc:'Two masons break the outcrops round about for stone and iron, and dress it in the yard.',
+  solids:[[-1.5,-1,1.8,1.6,1],[1.2,-1.1,1.5,1.2,2.6],[.9,.85,.9,.6,.8]],
+  spots:[[.9,.1,0,'hammer'],[-1.5,.3,3.142,'lift']]},
+ fishery:{name:'Fishing stage',group:'work',w:5,d:4,cost:{wood:6},jobs:2,job:'fisher',needs:'shore',
+  desc:'Drying racks, a net loft and somewhere to split the catch. Two fishers feed ten people.',
+  solids:[[-1.35,-1,2.1,1.6,2.4],[1.55,-.9,1.7,.5,1.9],[1.55,.6,1.7,.5,1.9],[-1.3,1.05,1.3,.6,.85]],
+  spots:[[-1.3,.35,0,'mend'],[1.55,-.15,3.142,'tend']]},
+ garden:{name:'Kitchen garden',group:'work',w:8,d:6,cost:{wood:3},jobs:1,job:'grower',needs:'soil',grade:1,
+  desc:'Hoed, sown and cut by hand. Slow to start and then hard to stop. Good soil gives more.',
+  solids:[],spots:[]},
+ wharf:{name:'Barge landing',group:'work',w:6,d:5,cost:{wood:10,stone:3},jobs:2,job:'bargeman',grade:1,most:1,
+  desc:'A jetty out to where a barge can float, and a barge. Say which harbour she sails to and what she is to bring back. Two bargemen load her by hand. Rings on the bank show where one could go.',
+  solids:[],spots:[[-1.6,-.6,3.142,'mend'],[1.7,.6,0,'tally']]},
+ kitchen:{name:'Cookhouse',group:'work',w:5,d:4,cost:{wood:6,stone:8},jobs:1,job:'cook',grade:2,
+  desc:'A bread oven and a long table under a roof. Half the food goes twice as far, and the evenings get longer.',
+  solids:[[-1.55,-1.05,1.7,1.6,2.4],[1.05,-.2,2.2,.85,.85],[1.05,-1.55,2.2,.4,1.6]],
+  spots:[[-1.55,.35,3.142,'stir'],[1.05,.65,3.142,'tend']]},
+ well:{name:'Well',group:'comfort',w:3,d:3,cost:{stone:8,wood:2},grade:2,comfort:7,
+  desc:'Clean water, and the one place where everybody meets by accident.',
+  solids:[[0,0,1.5,1.5,2.3]],spots:[[0,1.15,3.142,'draw'],[1.15,0,1.571,'chat'],[-1.15,.1,-1.571,'chat']]},
+ lamp:{name:'Lamp post',group:'comfort',w:1,d:1,cost:{wood:1,ore:1},comfort:2,most:3,
+  desc:'Lit at dusk by whoever passes. People sleep better with one outside the door.',
+  solids:[[0,0,.26,.26,3]],spots:[]},
+ table:{name:'Long table',group:'comfort',w:4,d:3,cost:{wood:3},comfort:4,most:2,
+  desc:'Two benches and room for ten elbows. Somebody will have carved a name in it by tomorrow.',
+  solids:[[0,0,2.6,.8,.78],[0,.85,2.4,.34,.46],[0,-.85,2.4,.34,.46]],
+  spots:[[-.7,.86,3.142,'sit'],[.1,.86,3.142,'sit'],[.8,.86,3.142,'sit'],[-.5,-.86,0,'sit'],[.5,-.86,0,'sit']]},
+ market:{name:'Market stall',group:'work',w:4,d:3,cost:{wood:6,gold:4},jobs:1,job:'trader',grade:2,comfort:3,
+  desc:'What the town can spare is sold to passing boats. Crowns come in while you are out.',
+  solids:[[0,.35,3.2,.9,1],[-1.6,-1,.2,.2,2.6],[1.6,-1,.2,.2,2.6]],
+  spots:[[0,-.55,0,'tally'],[-.8,1.25,3.142,'browse'],[.7,1.3,3.142,'browse']]},
+ tavern:{name:'Tavern',group:'comfort',w:8,d:6,floor:true,cost:{wood:18,stone:10,gold:8},beds:0,jobs:1,job:'keeper',grade:3,comfort:12,
+  desc:'Beer, a fire and a fiddle. The evenings move indoors when it rains, and news comes in with every boat.'}
+}
+// The logs round a founding fire, by the angle they lie at.
+export const logs=[.52,1.6,2.62,4.0,5.1],logRing=2.55
+export const groups={found:'Found',home:'Homes',work:'Work',comfort:'Comfort',guard:'Safety'}
+// The older buildings take their place among these.
+export const roles={cottage:{group:'home',beds:4},smithy:{group:'work',jobs:1,job:'smith',grade:2},watchtower:{group:'guard',jobs:2,job:'guard',grade:2},
+ wall:{group:'guard'},beacon:{group:'guard',grade:3,comfort:6},keep:{group:'guard',grade:4,comfort:15}}
+// By kind, or by the building itself: a house somebody drew brings its own.
+const better=new Map()
+export const roleOf=b=>typeof b==='object'?b?.role||(b?.level?dressed(b):roleOf(b?.kind)):works[b]||roles[b]||null
+// A building that has been done up sleeps one more, and people like to look at it.
+function dressed(b){const k=b.kind+b.level;let o=better.get(k);if(!o){const r=roleOf(b.kind);if(!r)return null;better.set(k,o={...r,beds:r.beds?r.beds+b.level:r.beds,comfort:(r.comfort||0)+b.level*1.5})}return o}
+// What it costs to do one up, and how grand the place has to be first.
+export const finer=['','Done up','Fine']
+export const canImprove=k=>['cabin','cottage','store','woodyard','masonry','fishery','garden','kitchen','market','tavern','smithy','well'].includes(k)
+export function betterment(b){
+ const n=(b.level||0)+1;if(n>2||!canImprove(b.kind)||!b.done)return null
+ const big=(works[b.kind]?.w||8)>6?1.5:1
+ return {level:n,grade:n+1,cost:n===1?{wood:Math.round(8*big),stone:Math.round(6*big)}:{wood:Math.round(14*big),stone:Math.round(16*big),ore:4,gold:Math.round(5*big)},strokes:Math.round((n===1?14:26)*big)}
+}
+export const gains=b=>{const r=roleOf(b.kind);return r?.beds?'one more bed':b.kind==='store'?'room for half as much again':r?.jobs?'work goes a quarter faster':'people like it better'}
+// Trees this close to a wall are taken down before anybody builds.
+export const clearing=b=>roleOf(b)?(b.kind==='lamp'?.5:1.5):.38
+// An outcrop goes by where its edge is, not its middle.
+export const swath=(b,n)=>clearing(b)+(n.type==='rock'?min(1.6,n.radius*.8):0)
+// The air a building wants round it: eaves, log ends, and room for somebody to
+// walk past with a plank. What has none may stand against anything.
+const air={camp:.5,cabin:.5,cottage:.5,store:.5,woodyard:.25,masonry:.25,fishery:.5,garden:.25,kitchen:.5,well:.5,table:.25,market:.5,tavern:.75,smithy:.5,watchtower:.5,beacon:.5,keep:1}
+export const airOf=k=>air[k]||0
+export const gapOf=(a,b)=>air[a.kind]&&air[b.kind]?airOf(a.kind)+airOf(b.kind):0
+export const hasDoor=k=>['cabin','cottage','tavern','smithy','keep'].includes(k)
+export const malletReach=4.6
+export const isWork=kind=>Object.hasOwn(works,kind)
+
+const turn=(b,p)=>{const x=p.x-b.x,z=p.z-b.z;return [[x,z],[-z,x],[-x,-z],[z,-x]][b.r&3]}
+export function workCollision(b,x,y,z,pad=0){
+ if(b.kind==='wharf')return wharfCollision(b,x,y,z,pad)
+ const {solids,w,d}=works[b.kind],foot=y-b.y
+ if(foot<-2.5||!solids)return false
+ const [u,v]=turn(b,{x,z})
+ if(abs(u)>w/2+1||abs(v)>d/2+1)return false
+ return solids.some(([cx,cz,sw,sd,h])=>foot<h&&abs(u-cx)<sw/2+pad&&abs(v-cz)<sd/2+pad)
+}
+// The spots of a building out in the world: where to stand, and facing where.
+export function spotsOf(b){
+ const c=[1,0,-1,0][b.r&3],s=[0,1,0,-1][b.r&3]
+ return (works[b.kind]?.spots||[]).map(([x,z,a,act],i)=>({i,x:b.x+c*x+s*z,z:b.z-s*x+c*z,a:a+(b.r&3)*Math.PI/2,act}))
+}
+// The spread of the ground under something that stands on it as it is.
+export function lie(b,t){
+ const {w,d}=works[b.kind],[sx,sz]=b.r%2?[d,w]:[w,d]
+ let low=Infinity,high=-Infinity
+ for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++){const h=t.height(b.x+i*sx/2,b.z+j*sz/2);low=min(low,h);high=max(high,h)}
+ return {low,high,y:t.height(b.x,b.z)}
+}
+
+// ---- A jetty ---------------------------------------------------------------
+// A platform on the bank, a walk out over the shallows and a head for a barge to
+// lie against. How long the walk is depends on the lake, not on the builder.
+export const jetty={w:2.2,head:12,deep:3,beam:4.9,draught:1.05,longest:40}
+const world=(b,u,v)=>{const c=[1,0,-1,0][b.r&3],s=[0,1,0,-1][b.r&3];return [b.x+c*u+s*v,b.z-s*u+c*v]}
+const parts=b=>{const e=2.5+(b.jetty||0);return [[-3,3,-2.5,2.5],[-jetty.w/2,jetty.w/2,2.5,e],[-jetty.head/2,jetty.head/2,e,e+jetty.deep]]}
+export function onWharf(b,x,z,pad=0){const [u,v]=turn(b,{x,z});return parts(b).some(([a,c,d,e])=>u>=a-pad&&u<=c+pad&&v>=d-pad&&v<=e+pad)}
+export const wharfFloor=(b,x,z)=>onWharf(b,x,z)?b.y:-Infinity
+// Where a barge lies, and which way she is pointing.
+export function berthOf(b){
+ const v=2.5+(b.jetty||0)+jetty.deep+jetty.beam/2+.42,[x,z]=world(b,0,v),[sx,sz]=world({x:0,z:0,r:b.r},0,1)
+ return {x,z,yaw:Math.PI/2-(b.r&3)*Math.PI/2,sx,sz}
+}
+export const jettyEnd=(b,u=0,back=1.3)=>{const [x,z]=world(b,u,2.5+(b.jetty||0)+jetty.deep-back);return {x,z,a:Math.PI+(b.r&3)*Math.PI/2}}
+// ---- A place to fish from ---------------------------------------------------
+// Two boards on poles from dry ground out over the shallows, wherever the lake
+// is nearest to a fishing stage. [x, z, angle, length, height of the boards]
+export const staging={w:1.24}
+export function stageFor(b,t,open=()=>true){
+ let best=null,least=1e9
+ for(let r=3.5;r<30;r+=1.5)for(let i=0;i<24;i++){
+  if(r>least)break
+  const q=i*Math.PI/12,x=b.x+r*sin(q),z=b.z+r*cos(q),h=t.height(x,z);if(h<.12||h>.95||!open(x,z))continue
+  for(let j=0;j<16;j++){
+   const a=j*Math.PI/8,u=sin(a),v=cos(a);let L=0,was=h
+   for(let l=1;l<=13;l+=.5){const k=t.height(x+u*l,z+v*l);if(k>was+.16||k>h+.12)break;was=k;if(l>2&&k<-.85&&(t.water?.(x+u*l,z+v*l)??true)){L=l;break}}
+   if(!L||t.height(x+u*(L+3),z+v*(L+3))>-.7)continue
+   // The short way out, and not one that begins by walking back through the house.
+   const cost=L*1.6+r+(sin(q)*u+cos(q)*v<-.2?8:0)
+   if(cost<least&&open(x+u*L/2,z+v*L/2)){least=cost;best=[x,z,a,L+.4,min(.62,max(.4,h+.1))].map(n=>Math.round(n*100)/100)}
+  }
+ }
+ return best
+}
+const along=(s,x,z)=>{const u=sin(s[2]),v=cos(s[2]),p=x-s[0],q=z-s[1];return [p*u+q*v,p*v-q*u]}
+export const onStaging=(s,x,z,pad=0)=>{const [l,w]=along(s,x,z);return l>=-.35-pad&&l<=s[3]+pad&&abs(w)<=staging.w/2+pad}
+// Two can stand at the end without getting their lines crossed.
+export const stagingSpot=(s,k)=>{const f=k%2?1:-1,u=sin(s[2]),v=cos(s[2]),l=s[3]-.42,a=s[2]+f*.42;return {x:s[0]+l*u+f*.36*v,z:s[1]+l*v-f*.36*u,a:Math.atan2(-sin(a),-cos(a))}}
+// What grows where boards lie, or where a line is to go.
+export const overBoards=(b,x,z)=>b.stage?onStaging(b.stage,x,z,.4)||Math.hypot(x-b.stage[0]-sin(b.stage[2])*(b.stage[3]+1),z-b.stage[1]-cos(b.stage[2])*(b.stage[3]+1))<2.6:b.kind==='wharf'&&b.done&&onWharf(b,x,z,.35)
+// The posts, the crane and what is always standing about on the head.
+export function wharfSolids(b){const e=2.5+(b.jetty||0);return [[-4.6,e+.75,1.1,1.1,3.4],[4.7,e+.55,1.6,.8,1],[-2.5,-1.7,.9,1.2,1.2],[-jetty.w/2-.02,e-.3,.24,.24,2.4]]}
+function wharfCollision(b,x,y,z,pad){
+ const foot=y-b.y;if(foot<-.5)return false
+ const [u,v]=turn(b,{x,z});if(v>8+(b.jetty||0)||abs(u)>8||v<-4)return false
+ return wharfSolids(b).some(([a,c,w,d,h])=>foot<h&&abs(u-a)<w/2+pad&&abs(v-c)<d/2+pad)
+}
+// Whether a barge could get from here to the rest of the lake, or only round and
+// round in a hole somebody has mistaken for a harbour.
+function seaward(t,x,z){
+ const step=16,seen=new Set([0]),queue=[[0,0]],wet=(i,j)=>{const X=x+i*step,Z=z+j*step;return (t.water?.(X,Z)??true)&&t.height(X,Z)<-1.15}
+ for(let n=0;n<queue.length&&n<1500;n++){
+  const [i,j]=queue[n];if(i*i+j*j>22*22)return true
+  for(const [u,v] of [[1,0],[-1,0],[0,1],[0,-1]]){const k=(i+u)*1000+j+v;if(!seen.has(k)){seen.add(k);if(wet(i+u,j+v))queue.push([i+u,j+v])}}
+ }
+ return false
+}
+// How high it has to stand and how far it has to go, or why it cannot.
+export function moorage(b,t){
+ const h=(u,v)=>t.height(...world(b,u,v)),wet=(u,v)=>{const [x,z]=world(b,u,v);return (t.water?.(x,z)??true)&&t.height(x,z)<-jetty.draught}
+ let high=-Infinity;for(const u of [-2.8,0,2.8])for(const v of [-2.5,-1.2,0,1.2,2.5])high=max(high,h(u,v))
+ const y=max(.78,Math.ceil((high+.1)*20)/20),back=h(0,-2.5)
+ if(back<.05)return {y,error:'Begin on dry land and point the jetty at the lake  ·  R turns it'}
+ if(high>1.75)return {y,error:'The bank is too high here for a barge landing'}
+ for(let L=1;L<=jetty.longest;L++){
+  const v=2.5+L+jetty.deep+jetty.beam/2+.42;let ok=true
+  for(let u=-20;u<=20&&ok;u+=4)ok=wet(u,v)&&wet(u,v+jetty.beam/2)&&(abs(u)>10||wet(u,v-jetty.beam/2+.3))
+  if(!ok||!seaward(t,...world(b,0,v)))continue
+  // Nothing dry may stick up through the planks.
+  for(let q=2.5;q<v;q+=1)if(h(0,q)>y-.12)return {y,error:'There is a rock in the way of the jetty'}
+  return {y,jetty:L}
+ }
+ return {y,error:'A barge cannot get in here. She wants a metre of water within '+jetty.longest+' m, and a way out'}
+}
+export const jettyCost=(b,L)=>({...works.wharf.cost,wood:works.wharf.cost.wood+Math.ceil(L/3)})
+// The ground it takes up, as a box.
+export function jettyBox(b){const e=2.5+(b.jetty||0)+jetty.deep,p=[[-6,-2.5],[6,-2.5],[-6,e],[6,e]].map(([u,v])=>world(b,u,v));return {x0:min(...p.map(q=>q[0])),x1:max(...p.map(q=>q[0])),z0:min(...p.map(q=>q[1])),z1:max(...p.map(q=>q[1]))}}

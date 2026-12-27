@@ -1,0 +1,178 @@
+import {placeAt,ranks} from '../shared/places.js'
+import {siteById,siteAt,reachMark,markAt,sites} from '../shared/sites.js'
+import {newItem,initKit} from '../shared/kit.js'
+import {roadThreat} from '../shared/marches.js'
+import {herdById} from '../shared/wildlife.js'
+import {grantMap} from './drift.js'
+import {takeOff} from './flight.js'
+import {enterShoot} from './archery.js'
+import {giveCard} from './cards.js'
+import {foundOdd,curioAction,tickCurios} from './curios.js'
+import {tickAdmirer} from './admirer.js'
+import {townAt} from '../shared/lakeside.js'
+import {nextEcho} from '../shared/echoes.js'
+import {loreKeys,lore,allowed,affords,spent,isNight} from '../shared/talk.js'
+
+export function initPlaces(world){
+ const v=world.w.province
+ v.sites??={found:{},open:{},state:{}}
+ for(const k of ['found','open','state'])v.sites[k]??={}
+}
+export const joinPlaces=p=>{for(const k of loreKeys)p[k]??=[]}
+// Only the owner reads these, and only when a line has been added.
+export const tell=(world,p)=>world.emit({type:'lore',only:p.id,lore:lore(p)})
+function reward(world,p,o){
+ const {w}=world
+ for(const [k,n] of Object.entries(o.give||{}))w.stock[k]=(w.stock[k]||0)+n
+ if(o.marks&&p.ship)p.ship.marks=(p.ship.marks||0)+o.marks
+ for(const k of [o.keep].flat())if(k&&!p.keeps.includes(k))p.keeps.push(k)
+ if(o.take)p.keeps=p.keeps.filter(k=>k!==o.take)
+ for(const k of [o.flag].flat())if(k&&!p.tales.includes(k))p.tales.push(k)
+ for(const k of [o.heard].flat())if(k&&siteById.has(k)&&!p.heard.includes(k)&&!p.sights.includes(k))p.heard.push(k)
+ if(o.gear&&!p.gear[o.gear]){initKit(p);p.gear[o.gear]=true;newItem(p,o.gear)}
+ for(const k of [o.maps].flat())if(k)grantMap(world,p,k)
+ if(o.card)giveCard(world,p,o.card)
+ if(o.mascot&&p.ship)(p.own||p.ship).mascot=o.mascot
+ if(o.heal)p.hp=Math.min(100,p.hp+o.heal)
+}
+
+export function tickPlaces(world){
+ const {w}=world
+ if(Math.floor(w.time)===Math.floor(w.time-.1))return
+ for(const p of world.active.values()){
+  const q=p.travel||(p.ship?.active?p.ship:null)
+  if(!q||p.hp<=0)continue
+  const at=placeAt(q.x,q.z)
+  if(at&&!p.places.includes(at.id)){
+   p.places.push(at.id)
+   const rank=ranks.find(r=>r.n===p.places.length)
+   if(rank){
+    w.stock.gold+=rank.gold
+    if(p.ship)p.ship.marks=(p.ship.marks||0)+rank.marks
+    p.honor=rank.title
+   }
+   tell(world,p)
+   world.emit({type:'place',only:p.id,id:at.id,n:p.places.length,rank:rank?.title,gold:rank?.gold,marks:rank?.marks})
+  }
+  if(p.travel&&!p.flight)overhear(world,p,q)
+  const site=siteAt(q.x,q.z,p.travel?0:70,!p.travel)
+  tickCurios(world,p);tickAdmirer(world,p)
+  if(site?.small){if(p.travel&&!p.flight&&Math.hypot(site.x-q.x,site.z-q.z)<13)foundOdd(world,p,site,tell);continue}
+  if(site&&!p.flight&&!p.sights.includes(site.id)&&!site.secret){
+   p.sights.push(site.id)
+   tell(world,p)
+   world.emit({type:'sight',only:p.id,id:site.id,n:p.sights.length})
+  }
+ }
+}
+
+// Nobody is told where to go. But people talk, on the first quay and in every
+// inn, and it is not hard to be standing near them when they do.
+function overhear(world,p,q){
+ if(p.soar||p.resting)return
+ const {w,atlas}=world,town=townAt(atlas,q.x,q.z)
+ if(!town){p.quay=null;return}
+ const at=town.local(q.x,q.z),inn=town.lots.find(l=>l.room),inside=inn&&Math.abs(at.x-inn.x)<inn.w/2&&Math.abs(at.z-inn.z)<inn.d/2&&Math.abs(q.y-inn.y)<3
+ const known=k=>p.heard.includes(k)||p.sights.includes(k),first=!p.heard.length&&!p.sights.length
+ if(p.quay?.port!==town.port.id)p.quay={port:town.port.id,at:w.time}
+ if(!inside&&!((first||p.heard.length<2&&!p.echoes.length)&&w.time-p.quay.at>25)||world.cool.get('talk'+p.id)>w.time)return
+ const near=sites.filter(s=>s.rumour&&!known(s.id)).map(s=>[Math.hypot(s.x-q.x,s.z-q.z),s]).sort((a,b)=>a[0]-b[0]),old=first?null:nextEcho(p,q,9000)
+ // The other lake comes up as often as this one does, if any of it is close.
+ if(old&&(!near[0]||p.heard.filter(k=>k[0]==='~').length*2<=p.heard.length||old[0]<near[0][0]*.5)){
+  world.cool.set('talk'+p.id,w.time+240);p.heard.push('~'+old[1].id);tell(world,p)
+  return world.emit({type:'rumour',only:p.id,id:'~'+old[1].id,inn:!!inside})
+ }
+ // The way to the camp is common knowledge. After that it is whatever is close.
+ const s=first?siteById.get('camp'):near[0]?.[1]
+ if(!s)return
+ world.cool.set('talk'+p.id,w.time+(first?90:420))
+ p.heard.push(s.id);tell(world,p)
+ world.emit({type:'rumour',only:p.id,id:s.id,inn:!!inside})
+}
+
+// What lies at a site belongs to the lake. The first crew there finds it, and
+// everyone after them can still see that it was found.
+export function siteAction(world,p,a){
+ const site=typeof a.site==='string'&&siteById.get(a.site),q=p.travel
+ if(!site||!q||p.hp<=0)return
+ const mark=site.marks.find(m=>m.id===a.mark)
+ if(!mark||!reachMark(q,site,mark,(mark.reach||2.4)+.5))return
+ const {w}=world,book=w.province.sites,key=site.id+'.'+mark.id
+ const fail=text=>world.msg(text,'',p.id)
+ if(world.cool.get('site'+p.id)>w.time)return
+ world.cool.set('site'+p.id,w.time+.3)
+ if(roadThreat(w,q))return fail('Not with steel drawn on you')
+ if(mark.when&&!mark.when(book,isNight(w.time)))return
+ if(mark.after&&!mark.after.every(k=>book.open[site.id+'.'+k]||book.found[site.id+'.'+k]))return fail(mark.shut||'It will not move')
+ const say=extra=>world.emit({type:'site',id:p.id,site:site.id,mark:mark.id,...extra})
+ if(site.small&&curioAction(world,p,site,mark,{say,fail,tell}))return
+ if(mark.talk){
+  const node=mark.talk.nodes[a.node],c=Array.isArray(node?.choices)&&Number.isInteger(a.choice)?node.choices[a.choice]:null
+  if(!c)return
+  const key=spent(site,mark,a.node,a.choice),night=isNight(w.time)
+  if(!allowed(c,p,w,site,night)||c.once&&p.tales.includes(key))return
+  if(!affords(c,w))return fail('The stores cannot spare it')
+  if(c.fly){const no=takeOff(world,p,site,c.fly);if(no!==true)return no&&fail(no)}
+  if(c.shoot){const no=enterShoot(world,p);if(no!==true)return fail(no)}
+  for(const [k,n] of Object.entries(c.cost||{}))w.stock[k]-=n
+  if(c.once)p.tales.push(key)
+  for(const k of [c.open].flat())if(k)book.open[site.id+'.'+k]=p.name
+  reward(world,p,c);tell(world,p)
+  if(c.tells)world.msg(c.tells.replace('$',p.name),'success')
+  if(c.go){
+   const to=markAt(site,c.go)
+   Object.assign(q,{x:to.x,y:to.y,z:to.z,depth:0,swim:false});p.walkAt=w.time;p.walkCredit=1
+   world.emit({type:'expedition',only:p.id,travel:q,district:p.district,atYard:false})
+  }
+  return say({sound:c.sound,node:a.node,choice:a.choice})
+ }
+ if(mark.go){
+  // A ladder, a lift, a rope or a long drop. The whole plan is known here.
+  const to=markAt(site,mark.go)
+  Object.assign(q,{x:to.x,y:to.y,z:to.z,yaw:mark.go.yaw===undefined?q.yaw:mark.go.yaw-(site.yaw||0),depth:0,swim:false})
+  p.walkAt=w.time;p.walkCredit=1
+  world.emit({type:'expedition',only:p.id,travel:q,district:p.district,atYard:false})
+  return say({sound:mark.sound||'wood'})
+ }
+ if(mark.steps){
+  const n=book.state[key]=((book.state[key]??mark.start??0)+1)%mark.steps
+  say({sound:mark.sound||'stone',n})
+  const done=site.solved
+  if(done&&!book.open[site.id+'.'+done.gate]){
+   const read=id=>book.state[site.id+'.'+id]??site.marks.find(m=>m.id===id).start??0
+   if(done.test(read)){
+    book.open[site.id+'.'+done.gate]=p.name
+    world.msg(done.text,'success')
+    reward(world,p,done);tell(world,p)
+    say({sound:'success',opened:done.gate})
+   }
+  }
+  return
+ }
+ if(mark.count){
+  // Something everybody adds one of. It stops growing before it is a nuisance.
+  book.state[key]=Math.min(mark.count,(book.state[key]||0)+1)
+  if(mark.tell)world.msg(mark.tell,'',p.id)
+  return say({sound:mark.sound||'page',n:book.state[key]})
+ }
+ if(mark.once){
+  if(book.found[key])return fail(mark.empty||'Nothing left here but the story')
+  book.found[key]=p.name
+  reward(world,p,mark);tell(world,p)
+  if(mark.opens)book.open[site.id+'.'+mark.opens]=p.name
+  world.msg(p.name+' found '+(mark.prize||site.name),'success')
+  return say({sound:'success',found:true})
+ }
+ say({sound:mark.sound||'page'})
+}
+
+// A creature goes in the book when somebody has really been near enough to see it.
+export function spotBeast(world,p,a){
+ const q=p.travel||(p.ship?.active?p.ship:null),h=q&&typeof a.herd==='string'&&herdById(world.atlas,a.herd)
+ if(!h||p.beasts.includes(h.kind))return
+ if(Math.hypot(h.x-q.x,h.z-q.z)>1100)return
+ p.beasts.push(h.kind)
+ if(p.ship)p.ship.marks=(p.ship.marks||0)+3
+ tell(world,p)
+ world.emit({type:'creature',only:p.id,kind:h.kind,n:p.beasts.length})
+}

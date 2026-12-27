@@ -1,0 +1,147 @@
+import './soar.css'
+import {Vector3} from 'three'
+import {pad,cap} from './pad.js'
+import {places} from '../shared/gazetteer.js'
+import {sites} from '../shared/sites.js'
+import {townAt} from '../shared/lakeside.js'
+// The whole lake from above, at any speed, through anything. The body stays
+// where it was left, and comes back to itself or is set down somewhere else.
+const {sin,cos,hypot,min,max,abs,exp,round,atan2,PI}=Math,clamp=(v,a,b)=>max(a,min(b,v))
+const wind=['N','NE','E','SE','S','SW','W','NW']
+export function makeSoar(g,h){
+ const root=document.createElement('div');root.id='soar';root.hidden=true
+ root.innerHTML='<canvas></canvas><div class="at"></div><div class="keys"></div>'
+ document.body.append(root)
+ const canvas=root.firstChild,at=root.children[1],keys=root.lastChild,ctx=canvas.getContext('2d'),v=new Vector3()
+ let on=false,body=null,kept=null,from='',quick=1,names=true,busy=false,vx=0,vy=0,vz=0,marks=null,asked=0
+ const chart=()=>h.ocean()?.chart,bare=s=>s.replace(/^The /,'')
+ const floor=(x,z)=>{const c=chart(),t=townAt(c,x,z);return max(0,t?.reserved(x,z)?t.ground(x,z):c.height(x,z))}
+ function list(){
+  return marks??=[
+   ...chart().ports.map(p=>({x:p.landX,z:p.landZ,name:p.name,rank:5,far:60000,colour:'#ffd58c',lift:34})),
+   ...sites.filter(s=>!s.small).map(s=>({x:s.x,z:s.z,name:s.name,rank:4,far:26000,colour:'#8ff0dd',lift:22})),
+   ...sites.filter(s=>s.small).map(s=>({x:s.x,z:s.z,name:s.name,rank:1,far:1500,colour:'#8ff0dd',lift:7})),
+   ...places.filter(p=>!sites.some(s=>bare(s.name)===bare(p.name))).map(p=>({x:p.x,z:p.z,name:p.name,rank:p.weight,far:[0,4200,13000,38000][p.weight]||4200,colour:'#e9e2d0',lift:10,soft:true}))]
+ }
+ async function start(){
+  if(on||busy||['menu','loading'].includes(g.mode)||!g.p)return
+  if(g.p.flight)return h.note('Not from up here')
+  if(g.p.justice?.until>g.w.time)return h.note('Not from in here')
+  if(g.angling.active)return h.note('Reel in first')
+  if(!g.walker&&g.p.ship?.active){if(g.p.ship.board)return h.note('Not with hooks across');if(g.p.ship.hp<=0)return}
+  busy=true
+  try{
+   from=g.navPaused||g.mode==='nav'?'sea':g.walker?'foot':'home'
+   h.release();if(!h.ocean())await h.chart()
+   const o=h.ocean(),s=g.p.ship
+   if(from==='sea'){o.unpause();g.navPaused=false;o.disconnect();g.helm=null}
+   kept=from==='foot'?g.walker:null
+   const west=o.chart.ports.find(p=>p.id==='west'),q=kept||(from==='sea'?s:{x:west.landX,z:west.landZ,yaw:west.yaw||0}),yaw=q.yaw||0,back=from==='foot'?0:from==='sea'?46:210
+   body={x:q.x-sin(yaw)*back,z:q.z+cos(yaw)*back,y:(kept?.y||0)+(from==='foot'?5:from==='sea'?22:90),yaw,pitch:from==='foot'?-.12:-.3,steps:0,lift:0,swim:false,depth:0}
+   vx=vy=vz=0;on=true;g.walker=body;g.reveal=true
+   h.send('soar',{op:'up'});h.mode('fly');h.lock()
+   root.hidden=false;document.body.classList.add('soaring');h.sound('gust')
+   if(from==='home')o.settle?.()
+  }finally{busy=false}
+ }
+ function leave(){on=false;g.reveal=false;g.walker=null;root.hidden=true;document.body.classList.remove('soaring')}
+ async function stop(){
+  if(!on||busy)return
+  busy=true
+  try{
+   const back=kept,was=from;leave();h.send('soar',{op:'down'})
+   if(was==='foot'){g.walker=back;h.resume()}
+   else if(was==='sea')await h.ocean().open()
+   else{await h.home();h.resume()}
+  }finally{busy=false}
+ }
+ const land=()=>{if(on)h.send('soar',{op:'land',x:body.x,z:body.z,yaw:body.yaw})}
+ // Straight there, and looking at it.
+ function go(p){
+  if(p.landX!==undefined)p={...p,x:p.landX,z:p.landZ}
+  const high=p.place&&p.r?clamp(p.r*.55,60,900):p.landX!==undefined?70:46,yaw=body.yaw,back=high*1.9,y=floor(p.x,p.z)
+  Object.assign(body,{x:p.x-sin(yaw)*back,z:p.z+cos(yaw)*back,y:y+high,pitch:-.42});vx=vy=vz=0
+  h.sound('page')
+ }
+ function step(input,dt,held){
+  if(!on)return
+  const cp=cos(body.pitch),sp=sin(body.pitch),s=sin(body.yaw),c=cos(body.yaw),above=max(0,body.y+1.6-floor(body.x,body.z))
+  // The ground goes by at the same rate from any height.
+  const pace=(9+above*.62)*quick*(input.run?4.5:1)
+  const up=(held('Space')||input.jump?1:0)-(held('KeyC')||held('ControlLeft')||held('KeyX')||input.dive?1:0),n=max(1,hypot(input.fwd,input.right,up))
+  const k=1-exp(-dt*5.5),w=[pace*(input.fwd*s*cp+input.right*c)/n,pace*(input.fwd*sp+up)/n,pace*(input.right*s-input.fwd*c*cp)/n]
+  vx+=(w[0]-vx)*k;vy+=(w[1]-vy)*k;vz+=(w[2]-vz)*k
+  body.x=clamp(body.x+vx*dt,-47000,47000);body.z=clamp(body.z+vz*dt,-20500,20500)
+  const low=floor(body.x,body.z)-(floor(body.x,body.z)>.05?.9:.2);body.y=clamp(body.y+vy*dt,low,3600);if(body.y===low&&vy<0)vy=0
+ }
+ function press(k){
+  if(k==='Escape')menu()
+  else if(['F4','Backquote'].includes(k))stop()
+  else if(k==='Enter'||k==='KeyE')land()
+  else if(k==='KeyM'||k==='KeyJ'||k==='Tab')h.book()
+  else if(k==='KeyL')names=!names
+  else if(k==='KeyG')h.send('soar',{op:'god'})
+  else if(k==='KeyF')h.fullscreen()
+ }
+ function menu(){
+  h.page('soar')
+  h.modal('Over the lake',`${h.btn('Fly on','resume','action')+h.btn('Set down here','soar-land')+h.btn('Go to a place on the chart','book')+h.btn(names?'Hide the names':'Show the names','soar-names')+h.btn('God mode  ·  '+(g.p.god?'On':'Off'),'god')+h.btn('Back to where I was','soar-stop')}`,'Flying')
+ }
+ function trigger(k){
+  if(k==='soar')return on?stop():start()
+  if(k==='soar-stop')return stop()
+  if(k==='soar-land'){h.resume();return land()}
+  if(k==='soar-names'){names=!names;return h.resume()}
+  if(k==='god'){h.send('soar',{op:'god'});return on?h.resume():setTimeout(h.pause,180)}
+ }
+ const wheel=e=>{quick=clamp(quick*(e.deltaY<0?1.22:1/1.22),.08,12)}
+ // Names over the land, the nearest and the greatest first, never one on another.
+ function draw(camera){
+  if(!on)return
+  root.classList.toggle('busy',g.mode!=='fly')
+  const R=min(2,devicePixelRatio),W=innerWidth,H=innerHeight
+  if(canvas.width!==round(W*R)||canvas.height!==round(H*R)){canvas.width=round(W*R);canvas.height=round(H*R)}
+  ctx.setTransform(R,0,0,R,0,0);ctx.clearRect(0,0,W,H)
+  if(g.clean||g.mode!=='fly')return
+  ctx.textAlign='center';ctx.shadowColor='#000d';ctx.shadowBlur=4
+  // The strip of compass at the top.
+  ctx.font='500 15px "Barlow Condensed"'
+  for(let i=0;i<24;i++){const d=atan2(sin(i*PI/12-body.yaw),cos(i*PI/12-body.yaw));if(abs(d)<1.1){ctx.globalAlpha=1-abs(d)/1.25;ctx.fillStyle=i%3?'#e9e2d0':'#ffd58c';ctx.fillText(i%3?'·':wind[i/3],W/2+d*W*.24,30)}}
+  if(names){
+   const seen=[],p=camera.position,high=max(1,(p.y-60)/500)
+   for(const m of list()){
+    const d=hypot(m.x-p.x,m.z-p.z);if(d>m.far*min(2.2,high)&&d>m.far)continue
+    m.y??=floor(m.x,m.z)
+    v.set(m.x,m.y+m.lift*min(2.4,.6+d*.0006),m.z).project(camera);if(v.z>1||abs(v.x)>1.05||abs(v.y)>1.05)continue
+    seen.push({m,d,x:(v.x+1)*W/2,y:(1-v.y)*H/2,n:m.rank*3400-d*(m.rank>3?.32:1)})
+   }
+   const taken=[]
+   for(const q of seen.sort((a,b)=>b.n-a.n).slice(0,90)){
+    const size=clamp((q.m.rank>3?19:13+q.m.rank*1.6)-q.d*.0002,12,20),text=q.m.name,far=q.d>950?(q.d/1000).toFixed(1)+' km':round(q.d/10)*10+' m'
+    ctx.font=(q.m.soft?'italic 400 ':'600 ')+size+'px '+(q.m.soft?'Georgia,serif':'"Barlow Condensed",sans-serif');const w=ctx.measureText(text).width/2+8
+    if(taken.length>34||taken.some(t=>abs(t.x-q.x)<t.w+w&&abs(t.y-q.y)<27))continue
+    taken.push({x:q.x,y:q.y,w});ctx.globalAlpha=clamp(1.15-q.d/(q.m.far*1.25),.42,1);ctx.fillStyle=q.m.colour;ctx.fillText(text,q.x,q.y)
+    ctx.font='400 11px "Barlow Condensed",sans-serif';ctx.globalAlpha*=.75;ctx.fillText(far,q.x,q.y+13)
+   }
+  }
+  ctx.globalAlpha=1
+  if(g.clock-asked<.12)return
+  asked=g.clock
+  const c=chart(),near=c.nearest(body.x,body.z),port=townAt(c,body.x,body.z),ll=c.lonlat(body.x,body.z),above=body.y+1.67-floor(body.x,body.z),v0=hypot(vx,vy,vz)
+  const here=port?.port.name||places.filter(q=>hypot(q.x-body.x,q.z-body.z)<q.r).sort((a,b)=>a.r-b.r)[0]?.name||'Near '+near.name
+  const html=`<b>${here}</b><i>${ll.lat.toFixed(4)}° N &nbsp; ${(-ll.lon).toFixed(4)}° W</i><br><i>${above<950?round(above)+' m':(above/1000).toFixed(2)+' km'} up</i><i>${v0<1?'still':v0<300?round(v0*3.6)+' km/h':(v0/1000).toFixed(1)+' km/s'}</i><i>speed ×${quick<1?quick.toFixed(2):quick.toFixed(1)}</i>${g.p.god?'<i>God mode</i>':''}`
+  if(at.kw!==html)at.innerHTML=at.kw=html
+  const line=(pad.on?[['LS','Fly'],['RS','Look'],['RT LT','Up, down'],['LB RB','Slower, faster'],['View','Chart'],['X','Set down here'],['B','Go back']]:[['W A S D','Fly where you look'],['Space C','Up, down'],['Shift','Fast'],['Wheel','Speed'],['M','Chart, go anywhere'],['L','Names'],['Enter','Set down here'],['F4','Back to where I was'],['F2','Hide all this']])
+   .map(([k,t])=>'<span>'+(pad.on?k.split(' ').map(cap).join(''):k.length>7||!k.includes(' ')?'<kbd>'+k+'</kbd>':k.split(' ').map(k=>'<kbd>'+k+'</kbd>').join(''))+' '+t+'</span>').join('')
+  if(keys.kw!==line)keys.innerHTML=keys.kw=line
+ }
+ // The controller's half of it.
+ function hands(dt,out,turn,quickly){
+  const {L,R}=pad
+  if(R.d)turn(R.x*dt*2.6*quickly,-R.y*dt*1.9*quickly)
+  Object.assign(out,{fwd:-L.y,right:L.x,run:pad.down('run'),jump:pad.value(7)>.2,dive:pad.value(6)>.2})
+  const s=(pad.down(5)?1:0)-(pad.down(4)?1:0);if(s)quick=clamp(quick*exp(s*dt*1.6),.08,12)
+  if(pad.hit(1))stop();if(pad.hit(2))land();if(pad.hit(8))h.book();if(pad.hit(3))names=!names;if(pad.hit(9))menu()
+ }
+ return {start,stop,land,go,step,press,trigger,wheel,draw,hands,leave,get on(){return on},get body(){return body}}
+}

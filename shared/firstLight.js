@@ -1,0 +1,18 @@
+// The first quarter of an hour. Somebody sells you a boat for a button, and asks
+// one thing for it: light a fire on a shore with nobody on it, and see who comes.
+// p.first.s: 0 not spoken to him yet, 1 owns the boat, 2 the fire is lit, 3 done.
+export const shore={x:-19704,z:-751,name:'A shore with nobody on it'}
+export const gift={wood:10,food:4},thanks=12
+export const lotTalk={name:'Osric Grey, beach auctioneer',nodes:{
+ first:{leave:'Keep walking',text:'“Lot forty-one. One boat, one axe, one hammer, ten lengths of timber. Left on my beach by somebody who went to look for the king. No bids. I have been standing here since breakfast.”',choices:[
+  {say:'What is wrong with the boat?',to:'wrong'},{say:'I will give you a button for it.',to:'button'}]},
+ wrong:{leave:'Think about it',text:'“Nothing at all. That is what worries people.”',choices:[{say:'I will give you a button for it.',to:'button'}]},
+ button:{leave:'Think about it',text:'“A button! I am bid one button. Going once.” He looks up and down the empty pier. “Going twice. Sold, to the one with the wet boots.”',choices:[{say:'What do I do with a boat?',to:'errand'}]},
+ errand:{leave:'Think about it',text:'“The last owner had a notion. There is a shore across Keith’s Bay with good black earth, and nobody on it. Go there, light a fire, and see who comes. That was the notion. Never went. Bought a second hat instead.”',choices:[
+  {say:'Who would come?',to:'who'},{say:'I will light it.',to:'go',lot:1}]},
+ who:{leave:'Think about it',text:'“I have no idea. That is what the fire is for. Half the lake is sitting in other people’s kitchens, waiting to see some smoke.”',choices:[{say:'I will light it.',to:'go',lot:1}]},
+ go:{text:'“Then she is yours, and so is the timber. She lies off the end of this pier. If she pulls to the left, so do I. You will like her.”',choices:[{say:'Goodbye, Osric.',leave:1}]}
+}}
+export const hail='You. With the wet boots. Over here!'
+export const done='Somebody saw the smoke. Whoever had that boat before you never found out that they would.'
+export const firstFor=p=>!!p.first&&p.first.s<3

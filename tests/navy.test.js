@@ -1,0 +1,470 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {World} from '../server/world.js'
+import {loadAtlas} from '../server/atlas.js'
+import {canLand,initNavy,joinNavy,leaveNavy,navyAction,tickNavy} from '../server/navy.js'
+import {design,estimate,range,plot,offset,vessel,specs,sailing,windAt,maxDock,boardable,hulls,liveries,muzzle,volley} from '../shared/navy.js'
+import {approach,depthAt} from '../src/navyChart.js'
+
+const pier={id:'west',x:0,z:0,yaw:0,name:'West'}
+const end={id:'east',x:4500,z:0,yaw:Math.PI,name:'East'}
+const blue={height:()=>-15,water:()=>true,ports:[pier,end]}
+function fixture(chart=blue){
+ const w={active:new Map(),w:{time:0,stock:{wood:12,ore:3,gold:28}},log:[],msg(text){w.log.push(text)}}
+ initNavy(w,chart)
+ const p=join(w,1)
+ return {w,p,s:p.ship,f:w.w.fleet,act:(op,a)=>act(w,p,op,a)}
+}
+function join(w,id){
+ const p={id,skills:{sailing:0},x:48,z:-3}
+ w.active.set(id,p);joinNavy(w,p);return p
+}
+function act(w,p,op,a={}){navyAction(w,p,{type:'navy',op,rev:p.ship.rev,...a})}
+function advance(w,n){
+ for(let i=0;i<n;i++){
+  w.w.time=Math.round((w.w.time+.1)*10)/10
+  tickNavy(w)
+ }
+}
+function launch(test){
+ test.act('depart',{port:test.s.port})
+ test.s.grace=1e8
+}
+function enemy(f,x=58,z=0){
+ const q=vessel(-21,{...pier,x,z})
+ q.lock=1
+ q.ready={left:1e5,right:1e5,deck:1e5}
+ f.enemies.push(q)
+ return q
+}
+
+test('immediate launch, ownership and an atomic bill for the entire design',()=>{
+ const t=fixture(),{act,s,w}=t
+ const old=structuredClone(s)
+ const d=design(s)
+ Object.assign(d.fit,{rig:'lateen',paint:'flame',deck:'falcon'})
+ assert.equal(estimate(s,d).cost,26)
+ for(const bad of [{hull:'__proto__'},{fit:{...d.fit,deck:'constructor'}},{fit:{...d.fit,rig:[]}}, {name:'<input>'},{name:' '},{name:'x'.repeat(23)},{hull:'crown'}]){
+  act('refit',{design:{...d,...bad}})
+ }
+ assert.deepEqual(s,old)
+ act('refit',{design:d})
+ assert.equal(s.marks,2);assert.equal(estimate(s,d).cost,0)
+ act('refit',{design:design(old)});assert.equal(s.marks,2)
+ act('refit',{design:d});assert.deepEqual(s.fit,d.fit)
+ const rev=s.rev
+ act('exchange',{rev});act('exchange',{rev})
+ assert.equal(s.marks,12)
+ assert.equal(w.w.stock.wood,4)
+ act('depart',{port:'east'});assert.equal(s.active,false)
+ launch(t);assert.equal(s.active,true)
+ act('refit',{design:design(old)});assert.deepEqual(s.fit,d.fit)
+})
+
+test('helm, sculling and recovery from stale controls never move the local player',()=>{
+ const t=fixture(),{act,s,w,p}=t
+ launch(t);act('canvas',{sail:3});advance(w,75)
+ const speed=s.speed
+ assert.ok(speed>7)
+ act('helm',{helm:1,oars:0});advance(w,4)
+ assert.ok(s.yaw>0&&s.yaw<.3&&s.rudder>.8)
+ assert.ok(s.speed<speed&&Math.abs(s.heel)>.04)
+ advance(w,18);assert.ok(s.rudder<.01)
+ act('anchor');advance(w,40)
+ assert.ok(Math.abs(s.speed)<.04)
+ act('helm',{helm:0,oars:-1});advance(w,6)
+ assert.ok(s.speed<-1)
+ advance(w,9);assert.equal(s.oars,0)
+ assert.deepEqual([p.x,p.z],[48,-3])
+ const w0=windAt(w.w.time).yaw
+ const aligned=sailing({...s,yaw:w0},w.w.time).top
+ const head=sailing({...s,yaw:w0+Math.PI},w.w.time).top
+ // The wind is worth having, and no heading is ever dead.
+ assert.ok(aligned>head*1.2&&head>specs(s).speed*.6)
+ act('trim',{value:999});assert.equal(s.trim,75)
+ act('trim',{value:NaN});assert.equal(s.trim,75)
+ act('trim',{value:null});assert.equal(s.trim,null)
+ act('helm',{helm:NaN,oars:1});advance(w,1);assert.ok(Number.isFinite(s.yaw))
+})
+
+test('fast passage respects cut banks, slows for bends and refuses land routes',()=>{
+ const chart={...blue,height:(x,z)=>z<-160&&z>-171?4:-5,water:(x,z)=>!(z<-160&&z>-171)}
+ const t=fixture(chart),{act,s,w}=t
+ launch(t)
+ act('route',{route:[{x:0,z:-164}]});act('pilot');assert.equal(s.pilot,false)
+ act('route',{route:Array(49).fill({x:80,z:-150})});assert.equal(s.route.length,0)
+ act('passage')
+ advance(w,180);assert.ok(s.z>-161&&s.z<-126);assert.ok(!s.passage)
+ for(let i=0;i<40;i++){act('helm',{helm:0,oars:-1});advance(w,4)}
+ assert.ok(s.speed<0)
+})
+
+test('freight must depart at origin, docking pays once and unlocks a new berth',()=>{
+ const t=fixture(),{w,s,act}=t
+ s.known.push(end.id)
+ act('charter',{port:end.id})
+ const expected=s.bill.pay
+ act('depart',{port:end.id})
+ assert.equal(s.active,false)
+ s.known.pop()
+ launch(t)
+ act('route',{route:[end]});act('pilot');act('passage')
+ for(let i=0;i<1300&&s.pilot;i++)advance(w,1)
+ assert.ok(range(s,end)<maxDock);assert.equal(s.anchor,true)
+ advance(w,14);act('dock')
+ assert.equal(s.port,end.id);assert.equal(s.bill,null)
+ const purse=28+18+expected
+ assert.equal(s.marks,purse);assert.equal(w.w.stock.gold,purse)
+ launch(t);act('dock');assert.equal(s.marks,purse)
+ act('depart',{port:pier.id});assert.ok(range(s,pier)<20)
+})
+
+test('a parcel and each live letter stage require a real crossing between known piers',()=>{
+ for(const [bale,stage,choice,closed,relocate] of [
+  [{from:'west',to:'east'},0,null,false,false],
+  [null,1,null,false,false],[null,2,0,false,false],
+  [null,1,0,false,true],[null,2,1,true,true]
+ ]){
+  const {w,s,p,act}=fixture()
+  s.known.push(end.id)
+  p.realm={bale,letters:{west:stage}}
+  w.w.realm={tales:{west:{choice,closed}}}
+  act('depart',{port:end.id})
+  assert.equal(s.active,relocate)
+  if(!relocate){
+   assert.equal(s.port,pier.id)
+   act('depart',{port:pier.id});assert.ok(s.active)
+  }
+  assert.equal(p.realm.bale,bale)
+ }
+})
+
+test('only the crews escorting a live refugee leg are tied to the embarkation pier',()=>{
+ for(const [leg,to,relocate] of [[1,'white',false],[0,'white',true],[1,'commons',true],[1,'pilots',true]]){
+  const {w,s,p,act}=fixture()
+  s.known.push(end.id);p.realm={leg}
+  w.w.realm={moths:[{from:'crown',to}]}
+  act('depart',{port:end.id});assert.equal(s.active,relocate)
+  if(!relocate){act('depart',{port:pier.id});assert.ok(s.active)}
+ }
+})
+
+test('the chart reports bed depth and takes an inland marker to a nearby anchorage',()=>{
+ const chart={...blue,height:(x,z)=>.2*(x-450),water:(x,z)=>x<450,sounding:()=>3.75}
+ const t=fixture(chart),{s,p,w,act}=t
+ assert.equal(depthAt(chart,pier),3.75)
+ const site={x:527,z:88,kind:'cottage',id:31}
+ const {point,route}=approach(chart,site,s)
+ assert.equal(point.site,site)
+ assert.ok(chart.water(point.x,point.z))
+ assert.ok(range(site,point)<115)
+ launch(t);act('route',{route});act('pilot');act('passage')
+ for(let i=0;i<300&&s.pilot;i++)advance(w,1)
+ advance(w,30)
+ assert.ok(s.anchor&&range(s,site)<140)
+ assert.ok(canLand(w,p))
+})
+
+// Extended geography regression after changing the bathymetry, route planner
+// or pilot. Run NAVY_SWEEP=1 node --test tests/navy.test.js.
+if(process.env.NAVY_SWEEP==='1')test('cross every ordered pair of piers under sail with every hull',()=>{
+ const chart=loadAtlas()
+ let count=0
+ for(const from of chart.ports)for(const to of chart.ports)if(from!==to){
+  const route=plot(chart,from,to)
+  count++
+  for(const hull of Object.keys(hulls)){
+   const t=fixture(chart),{w,s,act}=t
+   s.hull=hull;s.port=from.id;s.known=[from.id];w.w.time=count*51
+   launch(t)
+   act('route',{route});act('pilot');act('passage')
+   for(let i=0;i<16000&&s.pilot;i++){w.w.time+=.1;tickNavy(w)}
+   assert.ok(s.anchor&&range(s,to)<maxDock,[from.id,to.id,hull,Math.round(range(s,to))].join(' '))
+  }
+ }
+})
+
+test('West Reach pilot plots every launch channel and sails the island approaches and east crossing',()=>{
+ const chart=loadAtlas()
+ for(const port of chart.ports.slice(1)){
+  const route=plot(chart,chart.ports[0],port)
+  assert.ok(route.length>0&&route.length<=48,port.id)
+  assert.ok(route.every(q=>chart.water(q.x,q.z)),port.id)
+  if(!['veil','cairn','bell'].includes(port.id))continue
+  const t=fixture(chart),{w,s,act}=t
+  w.w.time=117
+  if(port.id==='cairn')s.hull='crown'
+  launch(t)
+  act('route',{route});act('pilot');act('passage')
+  for(let i=0;i<8000&&s.pilot;i++)advance(w,1)
+  assert.ok(range(s,port)<maxDock,port.id)
+  assert.ok(s.hp===specs(s).hp&&s.anchor)
+ }
+})
+
+test('broadsides consume a volley, reload independently and sweep the moving hull',()=>{
+ const t=fixture(),{s,f,w,act}=t
+ launch(t)
+ const e=enemy(f)
+ act('ammo',{ammo:'chain'})
+ act('fire',{bank:'top',target:e});act('fire',{bank:'left',target:e})
+ act('fire',{bank:'right',target:{x:0,z:NaN}});assert.equal(f.shots.length,0)
+ act('fire',{bank:'right',target:e});act('fire',{bank:'right',target:e})
+ assert.equal(f.shots.length,specs(s).guns);assert.equal(s.mag.chain,3)
+ assert.ok(s.sway<0&&s.heel>0)
+ act('fire',{bank:'left'});assert.equal(s.mag.chain,2)
+ assert.equal(e.rig,100)
+ advance(w,12)
+ assert.ok(e.rig<=34);assert.ok(e.hp<specs(e).hp)
+ assert.equal(f.events.filter(q=>q.kind==='hit').length,2)
+ assert.equal(s.hp,specs(s).hp)
+})
+
+test('cannonballs strike land, ordnance runs dry, friendly ships remain safe',()=>{
+ const t=fixture({...blue,height:(x,z)=>x>19&&x<25?5:-9}),{s,f,w,act}=t
+ launch(t)
+ const friend=join(w,2)
+ friend.ship.active=true;friend.ship.x=12
+ const e=enemy(f)
+ act('ammo',{ammo:'hot'});s.mag.hot=1
+ act('fire',{bank:'right',target:e})
+ advance(w,55);act('fire',{bank:'right',target:e})
+ assert.equal(s.mag.hot,0);assert.equal(f.shots.length,0)
+ assert.equal(e.hp,specs(e).hp);assert.equal(friend.ship.hp,specs(friend.ship).hp)
+ assert.equal(e.fire,0)
+})
+
+test('every carriage fires once from its moving, turning deck during a seven-gun broadside',()=>{
+ const t=fixture(),{s,act,w,f}=t
+ s.hull='crown';launch(t)
+ s.speed=12;s.canvas=1;s.sail=3
+ act('helm',{helm:1,oars:0});advance(w,6)
+ const yaw=s.yaw
+ act('helm',{helm:1,oars:0})
+ act('fire',{bank:'left',target:offset(s,-140,0)})
+ for(let j=0;j<5;j++){
+  advance(w,1)
+  assert.ok(s.speed>3&&s.turn>.05&&Math.abs(s.heel)>.02)
+  for(const e of f.events.filter(e=>e.kind==='gun'&&e.t===w.w.time&&e.i>0)){
+   const [x,,z]=muzzle(specs(s),e.bank,e.i)
+   assert.ok(range(e,offset(s,x,z))<.01)
+  }
+ }
+ assert.ok(s.yaw>yaw+.05)
+ assert.deepEqual(f.events.filter(e=>e.kind==='gun').map(e=>e.i),[0,1,2,3,4,5,6])
+})
+
+test('deck gun arcs, fire, repair teams and wreck salvage have real costs and rewards',()=>{
+ const t=fixture(),{act,s,w,f}=t
+ s.fit.deck='pot';launch(t)
+ const e=enemy(f,32)
+ act('fire',{bank:'deck',target:e});advance(w,3)
+ assert.ok(f.shots[0].alt>5)
+ advance(w,7);assert.ok(e.fire>0)
+ e.hp=.05;advance(w,1)
+ assert.equal(f.wrecks.length,1)
+ const marks=s.marks;act('loot');act('loot')
+ assert.ok(s.marks>marks);assert.equal(w.w.stock.wood,16);assert.equal(f.wrecks.length,0)
+ s.hp=50;s.rig=10;s.fire=7
+ const kits=s.kits
+ act('repair');act('repair');advance(w,75)
+ assert.equal(s.fire,0);assert.equal(s.kits,kits-1)
+ assert.ok(s.hp>90&&s.rig>45)
+})
+
+test('boarding needs a disabled enemy, excludes a second boarding crew and releases the prize',()=>{
+ const t=fixture(),{act:say,s,w,f}=t
+ launch(t);const e=enemy(f,23);e.lock=0
+ say('board');assert.ok(!s.board)
+ e.rig=0;assert.equal(boardable(e),true)
+ const other=join(w,2);other.ship.active=true;other.ship.x=15
+ say('board');assert.equal(s.board.enemy,e.id)
+ act(w,other,'board');assert.equal(other.ship.board,null)
+ const marks=s.marks
+ say('fight',{choice:s.board.stance});assert.equal(s.board.stage,0)
+ for(let i=0;i<4&&s.board;i++){
+  advance(w,9)
+  say('fight',{choice:s.board.stance})
+ }
+ assert.equal(s.prizes,1);assert.ok(s.marks>marks);assert.equal(s.board,null)
+ assert.equal(f.wrecks.length,0)
+})
+
+test('raider closes under its own power, announces a volley and can sink an undefended cutter',()=>{
+ const t=fixture(),{act,w,f,s}=t
+ launch(t);act('anchor');act('challenge');act('challenge')
+ assert.equal(f.enemies.length,1)
+ let warned=false
+ for(let i=0;i<1100&&s.active;i++){
+  advance(w,1)
+  if(f.enemies[0]?.aimAt>w.w.time)warned=true
+ }
+ assert.ok(warned);assert.equal(s.active,false)
+ assert.equal(s.marks,20);assert.equal(s.hp,specs(s).hp)
+})
+
+test('the five raiding companies bring distinct armaments and capturable fittings',()=>{
+ const names=new Set(),fits=new Set()
+ for(let seed=0;seed<5;seed++){
+  const t=fixture(),{w,s,f,act}=t
+  launch(t);act('anchor');f.seq=seed;act('challenge')
+  const e=f.enemies[0]
+  assert.ok(liveries[e.fit.paint]&&specs(e).shot&&specs(e).gun)
+  names.add(e.name);fits.add([e.fit.frame,e.fit.battery,e.fit.deck].join('/'))
+  let warned=false,fired=false
+  for(let i=0;i<470&&s.active&&!fired;i++){
+   advance(w,1)
+   if(e.aimAt>w.w.time&&e.aimShot)warned=true
+   if(f.events.some(q=>q.id===e.id&&q.kind==='gun'))fired=true
+  }
+  assert.ok(warned&&fired,e.name)
+  Object.assign(e,offset(s,-18,0),{rig:0,crew:1,speed:0,turn:0})
+  act('board');advance(w,9)
+  act('fight',{choice:s.board.stance})
+  assert.equal(s.prizePart.from,e.name)
+  assert.equal(s.owned.filter(q=>q===s.prizePart.id).length,1)
+  const d=design(s)
+  d.fit[s.prizePart.slot]=s.prizePart.id
+  assert.equal(estimate(s,d).cost,0)
+ }
+ assert.equal(names.size,5);assert.equal(fits.size,5)
+})
+
+test('the bow cannot swing through a bank and prevent a retreat on the oars',()=>{
+ const chart={...blue,height:(x,z)=>x>.22&&z<-3?5:-8}
+ const t=fixture(chart),{s,w,act}=t
+ launch(t);s.sail=0;s.canvas=0;s.speed=0
+ s.turn=.55
+ act('helm',{helm:1,oars:0});advance(w,2)
+ assert.ok(s.anchor)
+ assert.ok(chart.height(...Object.values(offset(s,0,-specs(s).L*.45)))<0)
+ for(let i=0;i<26;i++){
+  act('helm',{helm:0,oars:-1});advance(w,1)
+ }
+ assert.ok(s.z>3&&!s.aground)
+})
+
+test('a ship that runs aground is worked off again without a word being said',()=>{
+ // A bay with a spit across it: every heading from the middle meets land.
+ const chart={...blue,height:(x,z)=>Math.hypot(x,z)<46?-6:z>0&&Math.abs(x)<34?-6:2}
+ for(let k=0;k<12;k++){
+  const t=fixture(chart),{s,w,act}=t
+  launch(t);Object.assign(s,{x:0,z:0,yaw:k*Math.PI/6,sail:3,canvas:.8,speed:7,ambush:1e9})
+  let far=0;for(let i=0;i<700;i++){act('canvas',{sail:3});advance(w,2);far=Math.max(far,Math.hypot(s.x,s.z));if(far>140)break}
+  assert.ok(far>140,`heading ${k}: only ${far.toFixed(0)} m away after more than two minutes`)
+ }
+})
+
+test('travel pauses the ship securely and restores authority after reconnect',()=>{
+ const t=fixture({...blue,water:(x,z)=>x<43}),{p,s,act,w,f}=t
+ launch(t);act('anchor');advance(w,25)
+ assert.equal(canLand(w,p),true)
+ enemy(f,170)
+ assert.equal(canLand(w,p),false)
+ f.enemies=[];p.travel={x:47,z:0}
+ const old=structuredClone(s)
+ act('passage');advance(w,6);assert.deepEqual(s,old)
+ p.travel=null;act('canvas',{sail:3});act('passage');advance(w,3)
+ leaveNavy(w,p)
+ assert.equal(s.anchor,true);assert.equal(s.warp,1)
+ joinNavy(w,p);act('canvas',{sail:2});advance(w,10)
+ assert.ok(s.speed>0)
+})
+
+test('the World saves a separate lake position, refit, trim, course and crew orders',()=>{
+ const game=new World(),p=game.add('one','Wayfarer'),s=p.ship
+ const {x,z}=p
+ game.w.stock.gold=28
+ game.action(p,{type:'expedition',op:'yard'})
+ const d=design(s);d.fit.deck='pot';d.name='Heartwood'
+ act(game,p,'refit',{design:d})
+ act(game,p,'depart',{port:s.port})
+ act(game,p,'order',{order:'gun'})
+ act(game,p,'trim',{value:17})
+ act(game,p,'route',{route:[offset(s,0,-45)]})
+ for(let i=0;i<30;i++)game.tick()
+ assert.equal(p.x,x);assert.equal(p.z,z)
+ assert.ok(range(s,game.atlas.ports[0])>2)
+ game.remove(p)
+ const saved=JSON.parse(JSON.stringify(game.save())),next=new World(saved)
+ const q=next.add('one','Wayfarer')
+ assert.equal(q.ship.order,'gun');assert.equal(q.ship.name,'Heartwood')
+ assert.equal(q.ship.fit.deck,'pot');assert.equal(q.ship.trim,17)
+ assert.deepEqual(q.ship.route,s.route);assert.equal(q.ship.active,true)
+ assert.equal(q.ship.anchor,true)
+})
+
+test('quarterdeck mounts have independent reload and cannot be invoked as a forged broadside',()=>{
+ for(const stern of ['fog','keg','claw']){
+  const t=fixture(),{act,s,f,w}=t
+  s.fit.stern=stern;launch(t)
+  act('anchor')
+  const e=enemy(f,3,21)
+  act('fire',{bank:'stern',target:e});assert.equal(s.ready.stern,0)
+  act('stern')
+  assert.equal(s.ready.stern,specs(s).stern.load)
+  act('stern')
+  if(stern==='fog'){
+   assert.ok(s.shroud)
+   act('passage');assert.ok(s.passage)
+   act('fire',{bank:'deck',target:e});assert.ok(!s.shroud&&!s.passage)
+  }else if(stern==='keg'){
+   assert.equal(f.mines.length,1);advance(w,22)
+   assert.equal(f.mines.length,0)
+   assert.ok(e.hp<100&&e.fire>0)
+  }else{
+   assert.equal(e.rig,54);assert.equal(e.fouled,10)
+  }
+ }
+})
+
+test('a lost boarding fight returns a defeated player safely to the harbor',()=>{
+ const t=fixture(),{w,s,act,f}=t
+ launch(t);const e=enemy(f,22);e.lock=0;e.rig=5
+ act('board');advance(w,10);s.hp=1
+ act('fight',{choice:(s.board.stance+1)%3})
+ // She goes down first, for as long as it takes to watch.
+ assert.equal(s.board,null);assert.ok(s.hp<=0&&s.active);advance(w,20);assert.ok(s.active);assert.ok(s.lost)
+ advance(w,40);assert.ok(!s.active);assert.equal(s.hp,specs(s).hp);assert.ok(!s.lost)
+})
+test('a ship that is beaten strikes, stops, waits, and is hauled alongside',()=>{
+ const t=fixture(),{w,s,act,f}=t
+ launch(t);act('anchor');const e=enemy(f,60,40);e.lock=0;e.sail=3;e.speed=9;e.hp=20;e.anchor=false
+ advance(w,90);assert.ok(e.struck);assert.ok(Math.abs(e.speed)<1.5,e.speed);const d=range(s,e);assert.ok(d<115)
+ Object.assign(e,{x:s.x+55,z:s.z});act('board');assert.ok(s.board);advance(w,25);assert.ok(range(s,e)<30,range(s,e))
+ // Out of reach of everything else, but still there to go back to.
+ s.board=null;e.lock=0;e.x=s.x+1200;advance(w,20);assert.ok(f.enemies.includes(e))
+})
+
+test('hands on the sheets give a burst of speed that has to be earned again',()=>{
+ const t=fixture(),{act,s,w}=t
+ launch(t);act('canvas',{sail:3});advance(w,140)
+ const cruise=s.speed;let most=0,on=0
+ for(let i=0;i<120;i++){act('helm',{helm:0,oars:0,burst:true});advance(w,1);most=Math.max(most,s.speed);on+=s.burst}
+ assert.ok(most>cruise*1.3&&most<cruise*1.7,most+' '+cruise)
+ assert.ok(on>60&&on<100);assert.ok(s.breath<.45)
+ act('helm',{helm:0,oars:0,burst:false});advance(w,110);assert.equal(s.burst,false);assert.equal(s.breath,1)
+ act('passage');advance(w,5);assert.equal(s.passage,true)
+ act('helm',{helm:0,oars:0,burst:true});assert.equal(s.passage,false)
+ // The key let go of, or a line gone dead, lets the sheets go too.
+ advance(w,20);assert.equal(s.burst,false)
+})
+test('the guide and the guns agree on where every shot of a broadside comes down',()=>{
+ for(const hull of Object.keys(hulls)){
+  const t=fixture(),{act,s,w,f}=t
+  launch(t);s.hull=hull;s.anchor=true;s.speed=s.sway=0;s.ready.right=0
+  const at=offset(s,120,-14),plan=volley(s,'right',at)
+  assert.equal(plan.guns.length,specs(s).guns)
+  act('fire',{bank:'right',target:at})
+  const down=[];for(let i=0;i<60;i++){advance(w,1);for(const e of f.events)if(e.kind==='splash'&&!down.some(q=>q.n===e.n))down.push(e)}
+  assert.equal(down.length,plan.guns.length)
+  for(const e of down)assert.ok(Math.min(...plan.guns.map(q=>range(q.to,e)))<5,hull)
+ }
+})
+test('a shore taken at a slant turns the bow away and lets her sail on',()=>{
+ const slope={...blue,height:(x,z)=>x>300?3:x>240?-5+(x-240)*.13:-15,water:x=>x<280}
+ const t=fixture(slope),{act,s,w}=t
+ launch(t);Object.assign(s,{x:225,z:0,yaw:.6,sail:3,canvas:1,speed:14,hp:155})
+ let least=9;for(let i=0;i<120;i++){advance(w,1);least=Math.min(least,s.speed)}
+ assert.equal(s.anchor,false);assert.ok(s.speed>6,'still under way '+s.speed);assert.ok(s.z<-60&&s.x<276);assert.ok(s.hp>125)
+})

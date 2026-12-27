@@ -1,0 +1,306 @@
+// The people of a town of one's own, on the ground and in their boats, and
+// everything there that is not a building: what is in store, what is growing,
+// the smoke, and the board with the name on it.
+import * as T from 'three'
+import {buildsOf,reach,whereIs,looks,grades,partOf,holdAt,jobs,helper,lengthOf} from '../shared/holds.js'
+import {voiceNumber,holdVoice} from '../shared/holdTalk.js'
+import {roleOf,spotsOf,works,logs,logRing} from '../shared/works.js'
+import {seatsFrom} from './seats.js'
+import {homes} from '../shared/homes.js'
+import {distance,seeded,inside} from '../shared/rules.js'
+import {enlist} from '../shared/traffic.js'
+import {vesselOf} from '../shared/barges.js'
+import {nearbyGround} from '../shared/lakeside.js'
+import {outfit} from './wardrobe.js'
+import {women} from './throng.js'
+import {stock,piece} from './props.js'
+import {burning} from './flames.js'
+import {wearIn,overgrow} from './trodden.js'
+import {trunk,holdPalette,holdTime,Mason} from './holdWorks.js'
+import {yawl,dispose} from './boatwright.js'
+import {yard} from './shipwright.js'
+import {makeIndoors} from './holdIndoors.js'
+import {makeCallers} from './callers.js'
+import {small,voiceOf} from '../shared/kids.js'
+import {garland,bunting,throne,paints} from './holdDress.js'
+const {sin,cos,atan2,hypot,min,max,floor,ceil,round,abs,PI,exp}=Math
+const wrap=a=>atan2(sin(a),cos(a)),tau=PI*2
+const flues={cabin:[-1.75,4.95,-.55,.24],tavern:[-3.05,6.85,-.9,.34],cottage:[1.55,5.93,-.9,.28]}
+const dyes=[[0x9e3b2b,0xd9b45a],[0x2d5876,0xe6dcc0],[0x3f6b4a,0xd9b45a],[0x7a5030,0xc9d2cf]]
+
+// A board with a name cut into it, on two posts.
+function board(name,under,paint){
+ const c=document.createElement('canvas');c.width=1024;c.height=300;const g=c.getContext('2d'),r=seeded(name.length*97+3)
+ const tones=paint?[.96,1.05,.9].map(k=>'#'+new T.Color(paint).multiplyScalar(k).getHexString()):['#8a6b4a','#93734f','#836445'];for(let i=0;i<3;i++){g.fillStyle=tones[i];g.fillRect(0,i*100,1024,100);g.fillStyle='rgba(30,18,8,.55)';g.fillRect(0,i*100-2,1024,4)}
+ for(let i=0;i<260;i++){g.strokeStyle=r()<.6?'rgba(40,24,10,.16)':'rgba(235,205,160,.12)';g.lineWidth=1+r()*2;const y=r()*300,x=r()*700;g.beginPath();g.moveTo(x,y);g.bezierCurveTo(x+110,y+5*(r()-.5),x+220,y+8*(r()-.5),x+330,y+4*(r()-.5));g.stroke()}
+ g.textAlign='center';g.textBaseline='middle';let s=118;do g.font=`600 ${s}px Cinzel, Georgia, serif`;while(g.measureText(name.toUpperCase()).width>930&&(s-=5)>40)
+ const cut=(t,y)=>{g.fillStyle=paint?'rgba(20,10,4,.6)':'rgba(255,226,178,.5)';g.fillText(t,513,y+4);g.fillStyle=paint?'#f6e6bd':'#22140a';g.fillText(t,512,y)}
+ cut(name.toUpperCase(),128);g.font='500 46px Cinzel, Georgia, serif';cut(under.toUpperCase().split('').join('\u200a'),236)
+ const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.anisotropy=8;return t
+}
+
+// What people wear who would rather not be seen.
+const gang=id=>id==='t1'?{top:0x20242b,bottom:0x2a2622,second:0xd8d2c4,hair:null,skin:1}:{top:0x2b2a30,bottom:0x1f2228,second:0xd8d2c4,hair:null,skin:0}
+export function makeHolds(scene,chart,g,throng,quality='balanced'){
+ const live=new Map(),lamp=new T.PointLight(0xffa552,0,15),out={},far=quality==='low'?130:210
+ lamp.name='Hold lamp';scene.add(lamp)
+ g.hearths??={}
+ let trunkGeo=null
+ const indoors=makeIndoors(),callers=g.callers=makeCallers(scene,chart,g)
+ const ground=(b,x,z)=>{const c=[1,0,-1,0][b.r&3],s=[0,1,0,-1][b.r&3],X=b.x+c*x+s*z,Z=b.z-s*x+c*z;return [X,max(chart.height(X,Z),-.4),Z]}
+ function clear(o){if(!o)return;o.removeFromParent();o.traverse(m=>{if(m.release&&m.name==='Goods'&&!m.isGoods)m.release();if(m.userData.own){m.geometry?.dispose();m.userData.mat?.dispose()}})}
+
+ // ---- What lies about -------------------------------------------------------
+ function piles(l,h,builds){
+  const s=g.w.stock,store=builds.filter(b=>b.done&&b.kind==='store').sort((a,b)=>distance(a,h)-distance(b,h))[0]
+  const wood=min(store?63:14,ceil(s.wood/(store?3:3))),stone=min(store?18:7,ceil(s.stone/5)),ore=min(3,ceil(s.ore/12)),food=min(9,ceil(s.food/6)),key=[store?.id,wood,stone,ore,food].join()
+  if(l.pileKey===key)return
+  l.pileKey=key;clear(l.piles);const root=l.piles=new T.Group(),list=[],r=seeded(h.id*31+5);root.name='Hold stores';scene.add(root)
+  if(wood){
+   if(!trunkGeo){const m=new Mason();trunk(m,[-1.42,0,0],[1.42,0,0],.1,seeded(4));trunkGeo=m.batches}
+   // Bark and sawn ends are two batches of the same log.
+   for(const [k,batch] of Object.entries(trunkGeo)){
+    batch.kw??=batch.geometry();const im=new T.InstancedMesh(batch.kw,holdPalette()[k],wood),o=new T.Object3D();im.castShadow=im.receiveShadow=true
+    let n=0;const base=store?[store.x,0,store.z]:null
+    for(let i=0;i<wood;i++){
+     const rr=seeded(i*77+3);rr()
+     if(store){
+      // Two bays, seven to a layer, one end to the yard.
+      const row=floor(i/14),bay=floor((i%14)/7),k=i%7,[X,,Z]=ground(store,-1.7,-1.85+k*.21+(row%2)*.09)
+      const [,y0]=ground(store,-1.7,-1.3);o.position.set(X,y0+.28+row*.185,Z);o.rotation.set((rr()-.5)*.02,(store.r&3)*PI/2+(rr()-.5)*.03,rr()*tau*0);o.scale.set(.5,1,1)
+      const side=bay?.74:-.74,c=[1,0,-1,0][store.r&3],q=[0,1,0,-1][store.r&3];o.position.x+=c*side;o.position.z-=q*side
+     }else{
+      const row=i<5?0:i<9?1:i<12?2:3,k=i-[0,5,9,12][row],a=-2.3,x=h.x+3.1*sin(a),z=h.z+3.1*cos(a),off=(k-(4-row)/2)*.21;o.position.set(x+sin(a)*off,chart.height(x,z)+.1+row*.18,z+cos(a)*off);o.rotation.set(0,a+(rr()-.5)*.06,0);o.scale.set(.8,1,1)
+     }
+     o.updateMatrix();im.setMatrixAt(n++,o.matrix)
+    }
+    im.frustumCulled=false;root.add(im)
+   }
+  }
+  const at=(x,z)=>store?ground(store,x,z):[h.x+x,chart.height(h.x+x,h.z+z),h.z+z]
+  for(let i=0;i<stone;i++){const k=i%6,row=floor(i/6),p=store?at(1.05+(k%3)*.72+(r()-.5)*.1,-1.62+floor(k/3)*.62+(r()-.5)*.1):at(3.1*sin(.4)+(k%3-1)*.42,3.1*cos(.4)+floor(k/3)*.4);list.push(piece(['stone2','boulder3','stone2'][i%3],p[0],p[1]-.06+row*.27,p[2],r()*tau,[.44,.38,.4][i%3]*(.9+r()*.2),null,(r()-.5)*.4,(r()-.5)*.4))}
+  for(let i=0;i<ore;i++){const p=store?at(.35,.15-i*.0+(i-1)*.62):at(3.1*sin(.4)+1.1,3.1*cos(.4)+i*.4-.5);list.push(piece('crate',p[0],p[1],p[2],(store?.r||0)*PI/2+PI/2+(r()-.5)*.2,.72,0xb9a48a))}
+  const larder=[['barrel',0,0,.92],['sack',.68,.12,.85],['sack',.3,.62,.8],['grain',.92,.66,.85],['barrel',-.12,.78,.86],['fishbasket',1.5,.1,.9],['sack',1.42,.7,.8],['crate',-.75,.3,.7],['pumpkin',.62,1.16,1]]
+  for(let i=0;i<food;i++){const [n,x,z,k]=larder[i],p=store?at(1.42-x*.62-.9,1.95-z*.7+.35):at(3.75+x*.6,-1.0+z*.6);list.push(piece(n,p[0],p[1],p[2],r()*tau,k))}
+  root.add(stock(list))
+ }
+ // Rows of something green, further on every day.
+ function crops(l,b,time){
+  const c=b.crop,f=c?.at?min(1,(time-c.at)/c.of):-1,stage=f<0?-1:f>=1?4:floor(f*4),key=b.id+':'+stage
+  const old=l.crops.get(b.id);if(old?.key===key)return
+  clear(old?.root);const root=new T.Group();root.position.set(b.x,b.y,b.z);root.rotation.y=b.r*PI/2;scene.add(root);l.crops.set(b.id,{key,root})
+  if(stage<0)return
+  const goods=[],m=new Mason({},{},0,0,0,0,goods),r=seeded(b.id*53+9),y=(x,z)=>ground(b,x,z)[1]-b.y+.14
+  for(let row=0;row<5;row++){
+   const z=-2.2+row*1.1,kind=(row+b.id)%5,n=kind===3?6:kind===4?9:13
+   for(let i=0;i<n;i++){
+    const x=-3.15+(i+.5)*6.3/n+(r()-.5)*.12,k=[.25,.55,.8,1,1.05][stage]*(.85+r()*.3),Y=y(x,z)
+    // Cabbages, carrots, beans, pumpkins, maize.
+    const leaf=(card,h,w,tint,cards=4,lean=.35)=>{for(let j=0;j<cards;j++){const a=j/cards*tau+r()*.9,s=sin(a),q=cos(a);m.spray(card,[x,Y-.03,z],[x+s*lean*h,Y+h,z+q*lean*h],[q*w,0,-s*w],[s*.3,.9,q*.3],{steps:2,bow:.03,color:tint,shade:.9+r()*.25})}}
+    if(kind===0){if(stage>1)m.put('cabbage',x,Y-.03,z,r()*tau,k*1.15);leaf(10,.17*k,.26*k,0xb7d18c,5,.9)}
+    else if(kind===1)leaf(9,.34*k,.2*k,0x9fc56b,4,.4)
+    else if(kind===2){if(stage>0&&i%2===0)m.tube('oak',0x9a7c58,[[x,Y-.2,z],[x+.02,Y+.75,z],[x,Y+1.55,z+.02]],.014,5);leaf(6,.45*k,.4*k,0xffffff,3,.2);if(stage>1&&i%2===0){leaf(7,1.2*k,.42*k,0xeaffd0,3,.06);if(stage>2)leaf(6,1.4*k,.36*k,0xffffff,2,.05)}}
+    else if(kind===3){leaf(11,.26*k,.5*k,0xffffff,5,1.1);if(stage>2)m.put('pumpkin',x+.16,Y-.02,z+(r()-.5)*.3,r()*tau,stage>3?1:.6)}
+    else{leaf(10,1.25*k,.36*k,0xc9dd80,5,.22);if(stage>2)leaf(10,1.55*k,.22*k,0xf0dc96,3,.1)}
+   }
+  }
+  const o=m.finish(holdPalette());o.traverse(q=>{if(q.isMesh)q.userData.own=true});root.add(o)
+ }
+ function sign(l,h,d){
+  const loon=d.gifts?.includes('loon'),key=h.name+h.grade+(h.paint||'')+loon;if(l.signKey===key)return
+  l.signKey=key;clear(l.sign);const root=l.sign=new T.Group()
+  // On the side the boats come from.
+  if(!l.look){let best=null;for(let r=4;r<90&&!best;r+=2)for(let i=0;i<24;i++){const a=i*PI/12;if(chart.height(h.x+r*sin(a),h.z+r*cos(a))<-.35){best=a;break}}l.look=best??0}
+  let a=l.look,x,z,R=4.6
+  for(let i=0;i<33;i++){a=l.look+[0,.3,-.3,.6,-.6,.9,-.9,1.4,-1.4,2,-2][i%11];R=[4.6,6.2,8][i/11|0];x=h.x+R*sin(a);z=h.z+R*cos(a);if(!g.w.province.builds.some(b=>b.id!==h.id&&inside(b,{x,z},1.35))&&chart.height(x,z)>.1)break}
+  const m=new Mason(),y=chart.height(x,z),c=cos(a),s=sin(a)
+  for(const f of [-1,1])trunk(m,[f*.98,chart.height(x+f*c*.98,z-f*s*.98)-y-.45,0],[f*.98,2.02,0],.07,seeded(f+3),{peeled:true})
+  m.beam('oak',0x6f5a45,[-1.18,1.92,0],[1.18,1.92,0],.09,.1)
+  for(const f of [-1,1])m.cord([[f*.62,1.9,.0],[f*.62,1.72,.0]],.012)
+  const frame=m.finish(holdPalette());frame.traverse(o=>{if(o.isMesh)o.userData.own=true});root.add(frame)
+  const map=board(h.name,grades[h.grade].name,h.paint),face=new T.MeshStandardMaterial({map,roughness:.86}),edge=new T.MeshStandardMaterial({color:0x5b4431,roughness:.9}),plank=new T.Mesh(new T.BoxGeometry(1.82,.533,.045),[edge,edge,edge,edge,face,face])
+  plank.position.y=1.45;plank.castShadow=plank.receiveShadow=true;plank.userData.own=true;plank.userData.mat={dispose(){map.dispose();face.dispose();edge.dispose()}};root.add(plank);l.board={x,y,z,a}
+  if(loon)root.add(stock([piece('loon',0,1.97,0,.25,.62)]))
+  root.position.set(x,y,z);root.rotation.y=a;scene.add(root)
+ }
+ // What they have made for whoever founded the place, and what goes up for a feast.
+ function gifts(l,h,d,builds,time){
+  const own=d.gifts||[],feast=d.feast>time&&d.feast-time<700,key=[own.includes('chair'),own.includes('garland'),feast,h.paint,builds.filter(b=>distance(b,h)<16).map(b=>b.id).join()].join()
+  if(l.giftKey===key)return
+  l.giftKey=key;clear(l.gifts);l.gifts=null;l.strung=[]
+  if(!own.includes('chair')&&!own.includes('garland')&&!feast)return
+  const fx={},goods=[],m=new Mason({},fx,0,0,0,0,goods),r=seeded(h.id*13+5),root=l.gifts=new T.Group(),g0=chart.height(h.x,h.z)
+  root.position.set(h.x,g0,h.z);root.name='Gifts'
+  if(own.includes('chair')){const a=5.95,x=2.6*sin(a),z=2.6*cos(a);throne(m.at(x,chart.height(h.x+x,h.z+z)-g0,z,a+PI),r,h.paint||paints.rust)}
+  if(own.includes('garland')||feast){
+   const at=l.board?.a??0,posts=[]
+   for(let i=0;i<4;i++)for(let j=0;j<14;j++){
+    const a=at+.45+i*PI/2+[0,.2,-.2,.4,-.4,.6,-.6][j%7],R=j<7?5:6.6,x=h.x+R*sin(a),z=h.z+R*cos(a)
+    if(chart.height(x,z)<.1||g.w.province.builds.some(b=>b.id!==h.id&&inside(b,{x,z},.7)))continue
+    posts.push([x-h.x,chart.height(x,z)-g0,z-h.z]);break
+   }
+   const top=max(...posts.map(p=>p[1]),0)+3.15
+   for(const [x,y,z] of posts){trunk(m,[x,y-.5,z],[x,top+.18,z],.066,r,{peeled:true});m.round('brass',0xffc568,x,top+.18,z,.06,.1,.012,8)}
+   const dye=[h.paint||0xa8412f,0xe9dcb8,0x2d6278,0xd9b45a]
+   for(let i=0;i<posts.length&&posts.length>1;i++){const a=posts[i],b=posts[(i+1)%posts.length];if(posts.length===2&&i)break;const p=[a[0],top,a[2]],q=[b[0],top,b[2]],L=hypot(q[0]-p[0],q[2]-p[2])
+    garland(m,p,q,.06*L);if(feast)bunting(m,[p[0],top-.42,p[2]],[q[0],top-.42,q[2]],.07*L,dye);l.strung.push([h.x+(p[0]+q[0])/2,h.z+(p[2]+q[2])/2,g0+top-.6,.75])}
+  }
+  const list=m.goods.splice(0),o=m.finish(holdPalette());o.traverse(q=>{if(q.isMesh)q.userData.own=true});root.add(o);if(list.length)root.add(stock(list))
+  const lights=Object.entries(fx).flatMap(([k,l])=>l.map(a=>[k,...a]));if(lights.length)root.add(burning(lights));scene.add(root)
+ }
+ // Who is indoors, whose chimney draws, and which lamp is nearest.
+ function hearths(l,h,builds,time){
+  const part=partOf(time),up=part!=='work',lit=builds.filter(b=>b.done&&flues[b.kind]&&(b.kind==='tavern'||up)),key=lit.map(b=>b.id).join()
+  if(l.smokeKey===key)return
+  l.smokeKey=key;l.smoke?.removeFromParent();l.smoke?.geometry?.dispose();l.smoke=null
+  if(!lit.length)return
+  l.smoke=burning(lit.map(b=>{const [x,y,z,w]=flues[b.kind],p=ground(b,x,z);return ['smoke',p[0],b.y+y,p[2],w,.08]}));scene.add(l.smoke)
+ }
+
+ // ---- People ----------------------------------------------------------------
+ function person(l,q){
+  let f=l.folk.get(q.id)
+  if(!f){
+   const lady=women.has(q.k),r=seeded(q.s||q.id);r()
+   f={who:throng.add({as:q.k,look:q.st?gang(q.id):outfit(q.k,r),size:q.kid?small(q.k)*(.94+r()*.12):lady?.95+r()*.05:.98+r()*.06}),x:0,y:0,z:0,a:0,seen:false,dodge:0,gx:1e9,gz:1e9,gy:0,women:lady,voice:voiceNumber(q)}
+   f.group={visible:true,position:f};l.folk.set(q.id,f)
+  }
+  f.q=q;return f
+ }
+ function walkers(l,h,d,time,dt,eye){
+  const seen=new Set(),v=g.w.province,parley=g.holdTalk
+  const guests=d.call?.k==='thieves'?d.call.who:null
+  for(const q of d.kids?.length||guests?[...d.folk,...d.kids||[],...guests||[]]:d.folk){
+   seen.add(q.id);const f=person(l,q)
+   if(q.st==='boat'){f.who.hide();f.seen=false;continue}
+   if(q.a==='sleep'&&q.in){const b=l.builds.find(b=>b.id===q.in);if(b&&(b.id===q.h?indoors.bed(scene,f,q,b,d.folk,time,eye):b.kind==='tavern'&&indoors.drink(f,q,b,d.folk,time,eye)))continue}
+   if(f.who.flat){f.who.flat=false;f.who.size=f.tall;f.seen=false}
+   if(q.a==='sleep'||q.a==='aboard'){f.who.hide();f.seen=false;continue}
+   whereIs(q,time,out);let {x,z,a,run,walking}=out
+   if(hypot(x-eye.x,z-eye.z)>far){f.who.hide();f.seen=false;continue}
+   const near=hypot(x-eye.x,z-eye.z)<26,held=q.held&&time<q.held.e
+   if(walking&&near){
+    let push=0;const c=cos(a),s=sin(a),pass=(X,Z,r)=>{const u=x-X,w=z-Z,ahead=u*s+w*c,side=u*c-w*s;if(ahead<-.4||ahead>2.3||abs(side)>r)return;push+=(side<0?-1:1)*(r-abs(side))*max(0,1-max(0,ahead-.8)/1.5)}
+    if(g.walker)pass(g.walker.x,g.walker.z,1.05);for(const o of l.folk.values())if(o!==f&&o.seen&&abs(o.x-x)<2.4&&abs(o.z-z)<2.4)pass(o.x,o.z,.6)
+    f.dodge+=(max(-1,min(1,push))-f.dodge)*(1-exp(-dt*5))
+   }else f.dodge*=exp(-dt*4)
+   if(abs(f.dodge)>.01){x+=cos(a)*f.dodge;z-=sin(a)*f.dodge}
+   if(abs(x-f.gx)+abs(z-f.gz)>.14||!f.seen||(f.stale=(f.stale||0)+1)>40){f.gy=near||!f.seen?nearbyGround(chart,{x,y:(f.seen?f.y:max(0,chart.height(x,z)))+.4,z},x,z,v):max(-.4,chart.height(x,z));f.gx=x;f.gz=z;f.stale=0}
+   const [clip,prop]=held?['chat',null]:walking?looks[q.a]?.[0]&&['walk','run','crate','shoulder','pail','barrow','haul'].includes(looks[q.a][0])?looks[q.a]:looks.walk:q.p?looks.idle:looks[q.a]||looks.idle
+   f.y=f.seen?f.y+(f.gy-f.y)*(1-exp(-dt*12)):f.gy;f.a+=f.seen?wrap(a-f.a)*(1-exp(-dt*7)):wrap(a-f.a);f.x=x;f.z=z;f.seen=true;f.clip=clip
+   f.who.put(x,f.y,z,f.a,clip||'idle',run,prop)
+  }
+  for(const [id,f] of l.folk)if(!seen.has(id)){f.who.leave();l.folk.delete(id)}
+ }
+ // The boat: a yawl under her own sail, with whoever is in her.
+ function boats(l,h,d,time,t,dt){
+  const b=d.boat
+  if(!b||b.p.length<4){if(l.boat){for(const w of l.boat.crew)w.who.leave();dispose(l.boat.root);l.boat.root.removeFromParent();l.boat=null}return}
+  if(!l.boat){
+   const dark=b.k==='thief',[dye,trim]=dark?[0x23262b,0x4b4f55]:dyes[(h.id+floor(b.at))%4],rig=new Mason();yawl({dye,trim},rig)
+   if(dark)rig.put('sack',.2,.15,1.5,.4,.8);else if(b.k==='trade')for(const [n,x,z,s] of [['barrel',.3,-1.7,.7],['crate',-.3,-1.5,.6],['sack',.35,1.5,.7],['barrel',-.3,1.7,.66]])rig.put(n,x,.15,z,x*9,s)
+   else for(const [n,x,z,s] of [['chest',.3,-1.75,.62],['backpack',-.35,-1.55,.9],['bedroll',-.3,1.9,.8],['basket',.42,1.4,1.2]])rig.put(n,x,.15,z,x*9,s)
+   const root=rig.finish(yard());root.name='Hold boat';scene.add(root)
+   const r=seeded(floor(b.at)*7+3);r();const n=b.k==='trade'?1:b.n,crew=dark?[]:[{as:'sailor',x:.3,z:2.75,a:0,clip:'sit'}]
+   for(let i=0;i<n;i++)crew.push({as:dark?['rover','deckhand'][i]:r()<.5?'goodwife':'docker',thief:dark&&'t'+(i+1),x:i%2?.34:-.34,z:[-.1,-.45,1.1][i%3],a:i%2?.5:-.4,clip:'sit',guest:1})
+   l.boat={root,crew:crew.map(c=>({...c,who:throng.add({as:c.as,look:c.thief?gang(c.thief):outfit(c.as,r),size:.96})})),yaw:null}
+  }
+  const o=l.boat,L=lengthOf(b.p),back=time-b.in-b.stay,u=back>0?max(0,L-back*b.v):min(L,(time-b.at)*b.v)
+  // Way comes off her over the last few lengths.
+  const p=b.p;let run=u,x=p[0],z=p[1],a=0
+  for(let k=2;k<p.length;k+=2){const dx=p[k]-x,dz=p[k+1]-z,D=hypot(dx,dz);a=atan2(-dx,-dz);if(run<=D||k===p.length-2){const f=D?min(1,run/D):1;x+=dx*f;z+=dz*f;break}run-=D;x=p[k];z=p[k+1]}
+  if(back>-3)a+=PI*min(1,max(0,(back+3)/6))
+  o.yaw=o.yaw==null?a:o.yaw+wrap(a-o.yaw)*(1-exp(-dt*1.6))
+  const y=(g.seaWave?.(x,z,t)||0)+.05*sin(t*1.6),going=time<b.in-1||back>0
+  o.root.position.set(x,y,z);o.root.rotation.set(.02*sin(t*1.3),o.yaw,(going?.07:.02)*sin(t*.9+1)+(going?.05:0),'YXZ')
+  const c=cos(o.yaw),s=sin(o.yaw)
+  for(const w of o.crew){if(w.thief?time>b.in&&!(b.stay<390||d.call?.who.find(e=>e.id===w.thief)?.st==='boat'):w.guest&&time>b.in){w.who.hide();continue}w.who.put(x+c*w.x+s*w.z,y+.06,z-s*w.x+c*w.z,o.yaw+w.a,w.clip,t)}
+  o.x=x;o.z=z
+ }
+
+ // ---- Every frame -----------------------------------------------------------
+ let slow=0,tick=0,wornKey='',wornAt=-99
+ function update(dt,camera,t){
+  const holds=g.w.province.holds||[],time=g.w.time+(g.line?.lag()||0),eye=camera.position
+  indoors.start();holdTime(t);slow-=dt;const due=slow<0;if(due)slow=.4
+  let best=15,light=null,home=null,nigh=reach+90
+  for(const h of holds){
+   const d=g.hearths[h.id],dist=hypot(h.x-eye.x,h.z-eye.z);let l=live.get(h.id)
+   if(!d||dist>1300){if(l)drop(h.id);continue}
+   if(!l)live.set(h.id,l={folk:new Map(),crops:new Map(),fresh:true})
+   if(due||l.fresh){
+    l.builds=buildsOf(g.w.province,h,chart);piles(l,h,l.builds);sign(l,h,d);gifts(l,h,d,l.builds,time);hearths(l,h,l.builds,time)
+    for(const b of l.builds)if(b.kind==='garden'&&b.done)crops(l,b,time)
+    for(const [id,c] of l.crops)if(!l.builds.some(b=>b.id===id&&b.done)){clear(c.root);l.crops.delete(id)}
+    l.lamps=[[h.x,h.z,1.1,1.35]];for(const b of l.builds)if(b.done){if(b.kind==='lamp'){const p=ground(b,0,.47);l.lamps.push([p[0],p[2],2.5+p[1],1])}else if(b.kind==='cabin'){const p=ground(b,1.0,2.35);l.lamps.push([p[0],p[2],b.y+1.9,.7])}else if(b.kind==='tavern'){const p=ground(b,0,3.4);l.lamps.push([p[0],p[2],b.y+2.1,1])}else if(b.kind==='store'){const p=ground(b,-1.7,1.9);l.lamps.push([p[0],p[2],p[1]+2.1,.8])}else if(b.kind==='kitchen'){const p=ground(b,-.6,.3);l.lamps.push([p[0],p[2],p[1]+1.4,.9])}}
+    if(l.strung?.length)l.lamps.push(...l.strung)
+    l.fresh=false
+   }
+   if(dist<nigh){nigh=dist;home=l;l.h=h;l.d=d}
+   walkers(l,h,d,time,dt,eye);if(dist<260)indoors.doorways(scene,l.builds,time,dt,eye,g.walker,l.folk.values(),(g.weather?.rain||0)>.3);boats(l,h,d,time,t,dt);callers.draw(h,d,time,dt,eye)
+   for(const p of l.lamps){const r=hypot(p[0]-eye.x,p[1]-eye.z);if(r<best){best=r;light=p}}
+  }
+  if(due&&(home||wornKey)){
+   const key=home?home.h.id+':'+(home.d.wornRev||0)+':'+home.builds.map(b=>b.id+(b.done?'.':'')+b.r).join():''
+   if(key!==wornKey&&(t-wornAt>12||key.split(':')[0]!==wornKey.split(':')[0]||key.split(':')[2]!==wornKey.split(':')[2])){wornKey=key;wornAt=t;if(home)wearIn(home.h,home.d.worn||{},home.builds);else overgrow()}
+  }
+  indoors.sweep()
+  for(const id of live.keys())if(!holds.some(h=>h.id===id))drop(id)
+  if(light){const k=(1-T.MathUtils.smoothstep(best,8,15))*(1-.93*(g.day??1))*light[3];lamp.position.set(light[0],(light[2]<2.2&&light[3]>1.2?chart.height(light[0],light[1])+1.15:light[2]),light[1]);lamp.intensity=k*46*(1+.07*sin(11*t)+.04*cos(23*t))}else lamp.intensity=0
+  tick++
+ }
+ function drop(id){const l=live.get(id);if(!l)return;live.delete(id);indoors.drop(l.builds);for(const f of l.folk.values())f.who.leave();if(l.boat){for(const w of l.boat.crew)w.who.leave();l.boat.root.removeFromParent();dispose(l.boat.root)}clear(l.piles);clear(l.sign);clear(l.gifts);for(const c of l.crops.values())clear(c.root);l.smoke?.removeFromParent();l.smoke?.geometry?.dispose()}
+
+ // ---- For whoever is walking there ------------------------------------------
+ const bodies=[]
+ function near(x,z,r=3){bodies.length=0;for(const l of live.values())for(const f of l.folk.values())if(f.seen&&!f.who.flat&&abs(f.x-x)<r&&abs(f.z-z)<r)bodies.push({x:f.x,y:f.y,z:f.z,r:.3,who:f});return bodies}
+ // Round the fire, and at the long table.
+ seatsFrom(q=>{
+  const out=[];for(const l of live.values()){
+   const {h}=l;if(!h||hypot(h.x-q.x,h.z-q.z)>170)continue
+   if(hypot(h.x-q.x,h.z-q.z)<6)for(const a of logs){const x=h.x+logRing*sin(a),z=h.z+logRing*cos(a);out.push({x,y:chart.height(x,z)+.37,z,a:a+PI,w:1.4,kind:'stool',fixed:true})}
+  }
+  return out
+ })
+ // Somebody in front of you, near enough to be spoken to.
+ function at(){
+  const q=g.walker;if(!q||q.swim)return null
+  let best=null,range=3.1
+  for(const [id,l] of live)for(const f of l.folk.values()){
+   if(!f.seen||f.who.flat||f.q.st||abs(f.y-q.y)>1.6)continue
+   const dx=f.x-q.x,dz=f.z-q.z,r=hypot(dx,dz);if(r>range)continue
+   if(r>1&&(dx*sin(q.yaw)-dz*cos(q.yaw))/r<.72)continue
+   range=r;best={hold:id,q:f.q,f}
+  }
+  return best
+ }
+ const here=()=>{const q=g.walker;return q?holdAt(g.w.province,q.x,q.z):null}
+ // The barges of every town, for whatever draws the boats.
+ const muster=()=>enlist(chart,Object.entries(g.hearths).flatMap(([id,d])=>d.line?.go?[vesselOf(+id,d.line)]:[]))
+ muster()
+ function event(m){
+  const all=g.hearths,d=all[m.id]
+  if(m.op==='all'){const {type,op,...rest}=m;all[m.id]={...rest,worn:m.worn||{}};muster();return}
+  if(m.op==='gone'){delete all[m.id];muster();return}
+  if(m.op==='line'&&d){d.line=m.line;muster()}
+  if(m.op==='folk'&&d)for(const q of m.list){const to=q.kid?d.kids??=[]:d.folk,i=to.findIndex(o=>o.id===q.id);if(i<0)to.push(q);else to[i]=q}
+  if(m.op==='call'&&d)d.call=m.call
+  if(m.op==='caller'||m.op==='huff')callers.event(m,g.w.province.holds?.find(h=>h.id===m.id))
+  // Whoever is awake to shout it, or whoever just woke up.
+  if(m.op==='shout'&&d){const q=d.folk.find(q=>q.id===m.q),f=live.get(m.id)?.folk.get(m.q),h=g.w.province.holds?.find(h=>h.id===m.id),b=q?.in&&g.w.province.builds.find(b=>b.id===q.in),at=b?{x:b.x,y:b.y+2,z:b.z}:f?.seen?{x:f.x,y:f.y+1.5,z:f.z}:h&&{x:h.x,y:chart.height(h.x,h.z)+1.5,z:h.z};if(at)g.sound?.bark(holdVoice(q),m.k,{id:q.id,at,r:90,rank:3})}
+  if(m.op==='pipe'||m.op==='tag'){const f=live.get(m.id)?.folk.get(m.q),k=m.op==='pipe'?m.k:m.ev==='go'?'tag':m.ev==='caught'?'lose':'win';if(f?.seen)g.sound?.bark('young',k,{id:voiceOf[f.q.k]??0,at:{x:f.x,y:f.y+1,z:f.z},r:26,rank:m.op==='tag'?2:1})}
+  if((m.op==='spotted'||m.op==='nabbed')&&d){const f=live.get(m.id)?.folk.get(m.q);if(f?.seen)g.sound?.bark('magpie',m.op,{id:m.q==='t1'?0:1,at:{x:f.x,y:f.y+1.5,z:f.z},r:60,rank:3})}
+  if(m.op==='boat'&&d)d.boat=m.boat
+  if(m.op==='state'&&d)Object.assign(d,m.state)
+  if(m.op==='log'&&d)(d.log??=[]).push(m.line)
+  if(m.op==='tale'&&d)d.log=m.log
+  if(m.op==='left'&&d&&m.kid){d.kids=(d.kids||[]).filter(q=>q.id!==m.q);return}
+  if(m.op==='left'&&d){d.folk=d.folk.filter(q=>q.id!==m.q);for(const q of d.folk)if(q.wed===m.q)delete q.wed}
+  if(m.op==='cry'){const f=live.get(m.id)?.folk.get(m.q);if(f?.seen)g.sound?.bark(holdVoice(f.q),m.k,{id:f.q.id,at:{x:f.x,y:f.y+1.5,z:f.z},r:m.k==='timber'||m.k==='supper'?60:34,rest:m.k==='timber'?14:4})}
+  if(m.op==='worn'&&d){d.worn??={};for(let i=0;i<m.list.length;i+=2)d.worn[m.list[i]]=m.list[i+1];d.wornRev=(d.wornRev||0)+1}
+ }
+ const actor=f=>throng.actor(f.who)
+ const titleOf=q=>{if(q.kid)return q.tag?'Run!':'Play tag'
+  const h=q.j&&g.w.province.holds?.find(h=>g.hearths[h.id]?.folk.includes(q)),b=h&&buildsOf(g.w.province,h,chart).find(b=>b.id===q.j);return b?jobs[roleOf(b).job].name:helper.name}
+ return {update,near,at,here,event,actor,titleOf,live,count:()=>{let n=0;for(const l of live.values())for(const f of l.folk.values())if(f.seen)n++;return n}}
+}

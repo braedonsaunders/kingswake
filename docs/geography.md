@@ -1,0 +1,28 @@
+# Lake Nipissing in Kingswake
+
+The province preserves the surveyed outline of Lake Nipissing, Ontario. The geography serves a fictional realm. Every settlement, character, political boundary, battle, ship and trade route belongs to Kingswake.
+
+## Reading the chart
+
+The water polygon covers 833.645 square kilometres, about 84.70 km east to west and 28.18 km north to south in the map projection. It contains 1,037 interior rings. The game keeps the mainland outline and every island ring. Metres are in UTM zone 17N (EPSG 32617), with the world origin at easting 584,000 and northing 5,122,000. X increases eastward and Z increases southward. Both client and server use the same coordinate conversion.
+
+The [Ontario Hydro Network waterbody layer](https://services.arcgis.com/wjcPoefzjpzCgffS/ArcGIS/rest/services/Ontario_Waterbodies/FeatureServer/0) supplies the rings. Natural Resources Canada’s [CanElevation MRDEM](https://open.canada.ca/data/en/dataset/18752265-bda3-498c-a4ba-9dfe68cb98da) supplies land heights. The source is a 30 m terrain model. The game resamples to a 20 m grid, quantizes the values to 25 cm and sets the median lake surface to zero. A 36 m shoreline transition brings the grid into contact with the more detailed water polygon. Shore buildings, wharves, paths and excavations modify the surface. West Reach's homestead is a separate, handcrafted building area with its own ridge and flooded caves.
+
+[Ontario bathymetry lines](https://data.ontario.ca/dataset/bathymetry-lines) provide 2,688 historic contours intersecting the lake. Their clipped samples and the natural shoreline constrain a triangulated depth field. Between 900 and 1,750 metres from the nearest contour, that field fades into a depth estimate based on distance from land. Shallow channels include an allowance for game vessels. The pilot uses a separate island clearance model to plan turns. Treat all depths and bearings as game information only. Never use the game for real navigation.
+
+## Rebuilding the atlas
+
+The included binary runs offline. No external service is needed during play. To refresh it, use a Python environment with NumPy, SciPy, pyproj, rasterio and Shapely 2.1 or newer, and an empty cache folder.
+
+```sh
+python3 tools/bake-lake.py /tmp/kingswake-atlas
+node --test tests/province.test.js tests/navy.test.js
+```
+
+The authoring script checks the polygon area and topology. It also snaps the 18 hand-selected port sites to navigable parts of the real shore. Pass `--terrain-only` to retain existing ports. Rebuilding requires access to the public geodata endpoints. The output includes the complete polygon rings, elevation and channel clearance, and interpolated depths.
+
+## Credits
+
+Contains information licensed under the [Open Government Licence – Ontario](https://www.ontario.ca/page/open-government-licence-ontario). Contains information licensed under the [Open Government Licence – Canada](https://open.canada.ca/en/open-government-licence-canada).
+
+The MRDEM uses Copernicus WorldDEM-30, © DLR e.V. 2010–2014 and © Airbus Defence and Space GmbH 2014–2018, supplied by the European Union and ESA under Copernicus. All rights reserved. Copernicus programme organisations accept no liability for use of the source elevation model. See the [source product description and notices](https://open.canada.ca/data/en/dataset/18752265-bda3-498c-a4ba-9dfe68cb98da).

@@ -1,0 +1,396 @@
+import {makeSoundCaptions} from './soundCaptions.js'
+import {feel} from './pad.js'
+import {bank,captions,fade,fierce,lineKey,Lru,patience,plain,sets,speakerOf,Stage,story,title,Turns} from './soundbank.js'
+import {Score} from './audioScore.js'
+import {Director} from './audioDirector.js'
+
+const root='/sound/',clamp=(x,a=0,b=1)=>Math.max(a,Math.min(b,x)),pick=(a,b)=>a+Math.random()*(b-a)
+// Beds are dull and long. Decoding them at a lower rate keeps them small.
+const softRate=32000
+
+// Signal path
+//   fx, cries ─┬─ dry ──────────┐
+//              ├─ cave, room ───┤
+//   air ───────── valley ───────┼─ world ─ waterFilter ─┐
+//   beds ─ hush ────────────────┤                       ├─ master ─ compressor
+//   music ─ duck ───────────────┘       speech, ui ─────┘
+export class Sound{
+ constructor(options){
+  this.spelled=makeSoundCaptions(this)
+  this.options=options;this.loops={};this.live=new Set();this.turns=new Turns();this.store=new Lru(54e6)
+  this.main=new Stage(1);this.street=new Stage(2);this.rests={};this.heard=new Map()
+  this.score=new Score(this);this.director=new Director(this)
+ }
+ get talking(){return this.main.on.length>0}
+ unlock(){
+  if(!globalThis.AudioContext)return
+  const ctx=this.ctx??=new AudioContext({latencyHint:'interactive'})
+  if(!this.master){
+   const gain=(to,v=1)=>{const g=ctx.createGain();g.gain.value=v;if(to)g.connect(to);return g}
+   const compressor=ctx.createDynamicsCompressor()
+   compressor.threshold.value=-12;compressor.ratio.value=4;compressor.knee.value=12;compressor.attack.value=.004;compressor.release.value=.22
+   compressor.connect(ctx.destination)
+   this.master=gain(compressor,0)
+   this.waterFilter=ctx.createBiquadFilter();this.waterFilter.type='lowpass';this.waterFilter.frequency.value=22000
+   this.waterFilter.connect(this.master)
+   this.world=gain(this.waterFilter)
+   this.fx=gain(this.world);this.cries=gain(this.fx);this.ui=gain(this.master)
+   this.hush=gain(this.world);this.beds=gain(this.hush)
+   this.duck=gain(this.world);this.music=gain(this.duck)
+   this.speech=gain(this.master);this.air=gain(null)
+   this.halls={cave:{level:0},room:{level:0},valley:{level:0}}
+   this.volume();this.watch()
+   // Nothing is fetched until the browser is idle again.
+   setTimeout(()=>{this.index('fx').then(()=>this.warm('foot'));this.index('voice')},300)
+  }
+  if(ctx.state!=='running')ctx.resume().catch(()=>{})
+ }
+ volume(){
+  if(!this.master)return
+  const {volume=80,voice=100,mute}=this.options,t=this.ctx.currentTime
+  this.master.gain.setTargetAtTime(mute?0:volume/100,t,.05)
+  for(const g of [this.speech,this.cries])g.gain.setTargetAtTime(voice/100,t,.05)
+ }
+
+ // ---- Files --------------------------------------------------------------
+ index(k){
+  return (this.lists??={})[k]??=fetch(root+k+'/index.json').then(r=>{
+   if(!r.ok)throw Error(r.status)
+   return r.json()
+  }).then(v=>(this[k+'List']=v)).catch(()=>{setTimeout(()=>delete this.lists[k],20000);return null})
+ }
+ async decode(file,rate){
+  const r=await fetch(root+file+'.mp3')
+  if(!r.ok)throw Error(r.status)
+  const data=await r.arrayBuffer()
+  return (rate?new OfflineAudioContext(1,1,rate):this.ctx).decodeAudioData(data)
+ }
+ buffer(file,rate){
+  const old=this.store.get(file)
+  if(old)return old
+  const job=this.decode(file,rate)
+  this.store.put(file,job)
+  job.then(b=>this.store.put(file,job,b.length*b.numberOfChannels*4),()=>setTimeout(()=>this.store.drop(file),15000))
+  return job
+ }
+ warm(set){
+  if(!this.fxList||(this.warmed??={})[set]>performance.now()-60000)return
+  this.warmed[set]=performance.now()
+  for(const k of sets[set]||[set])for(const f of bank[k]?.of||[])if(this.fxList[f]?.at)this.buffer('fx/'+f).catch(()=>{})
+ }
+
+ // ---- Space --------------------------------------------------------------
+ // A room is only computed when somebody stands in it.
+ hall(k,level){
+  const h=this.halls[k],t=this.ctx.currentTime
+  if(level===h.level)return
+  h.level=level
+  if(!h.gain){
+   const ctx=this.ctx,[seconds,early,dark]={cave:[2.1,.021,1500],room:[.42,.006,3400],valley:[2.7,.16,1900]}[k]
+   const n=Math.floor(seconds*ctx.sampleRate),b=ctx.createBuffer(2,n,ctx.sampleRate),step=1-Math.exp(-6.28*dark/ctx.sampleRate)
+   for(let c=0;c<2;c++){
+    const d=b.getChannelData(c)
+    let low=0
+    for(let i=Math.floor(early*ctx.sampleRate*(1+c*.27));i<n;i++){
+     const u=i/n
+     low+=(Math.random()*2-1-low)*step*(1-.7*u)
+     d[i]=low*Math.exp(-6.2*u)
+    }
+    for(const [at,v] of {cave:[[.071,.5],[.145,.34],[.214,.24]],room:[[.011,.6],[.019,.4]],valley:[[.21,.4],[.47,.28],[.83,.15]]}[k])
+     d[Math.floor((at+c*.0037)*ctx.sampleRate)]+=v*.4
+   }
+   const echo=ctx.createConvolver();echo.buffer=b
+   h.gain=ctx.createGain();h.gain.gain.value=0
+   ;(k==='valley'?this.air:this.fx).connect(echo).connect(h.gain).connect(this.world)
+  }
+  h.gain.gain.setTargetAtTime(level,t,.2)
+ }
+ // Runs with the screen, so a sound stays where it is while the head turns.
+ watch(){
+  requestAnimationFrame(()=>this.watch())
+  const g=this.game
+  if(!g||this.ctx.state!=='running')return
+  const p=g.walker||g.helm||g.p,l=this.ctx.listener
+  if(!p||!Number.isFinite(p.x+p.z))return
+  const yaw=g.walker||!g.helm?p.yaw||0:this.ocean?.state?.()?.viewYaw??p.yaw??0
+  const ear=this.ear={x:p.x,y:(p.y||0)+1.65,z:p.z,yaw}
+  const set=(k,v)=>{l[k].value=v}
+  if(l.positionX){
+   set('positionX',ear.x);set('positionY',ear.y);set('positionZ',ear.z)
+   set('forwardX',Math.sin(yaw));set('forwardY',0);set('forwardZ',-Math.cos(yaw))
+  }else{l.setPosition(ear.x,ear.y,ear.z);l.setOrientation(Math.sin(yaw),0,-Math.cos(yaw),0,1,0)}
+  for(const q of this.live)this.follow(q)
+ }
+ follow(q,now=false){
+  const {at,pan,r}=q,ear=this.ear||at,y=at.y??ear.y,t=this.ctx.currentTime
+  const {gain,tone}=fade(Math.hypot(at.x-ear.x,(y-ear.y)*.5,at.z-ear.z),r)
+  if(pan.positionX){pan.positionX.value=at.x;pan.positionY.value=y;pan.positionZ.value=at.z}else pan.setPosition(at.x,y,at.z)
+  const set=(p,v)=>now?p.value=v:p.setTargetAtTime(v,t,.06)
+  if(now||Math.abs(gain-q.gain)>.004){q.gain=gain;set(q.level.gain,gain*q.v);set(q.tone.frequency,q.shut?Math.min(tone,q.shut):tone)}
+ }
+ // at may be any moving thing that has x and z.
+ place(node,at,{r=23,v=1,air=.12,to=this.fx,near=true,shut=0}={}){
+  const c=this.ctx,pan=c.createPanner(),tone=c.createBiquadFilter(),level=c.createGain()
+  pan.panningModel=near?'HRTF':'equalpower';pan.distanceModel='linear';pan.rolloffFactor=0
+  tone.type='lowpass';tone.Q.value=.3
+  node.connect(tone).connect(level).connect(pan).connect(to)
+  const q={at,pan,tone,level,r,v,gain:-1,shut}
+  if(air&&this.outdoors){const send=c.createGain();send.gain.value=air;level.connect(send).connect(this.air);q.send=send}
+  this.follow(q,true);this.live.add(q)
+  q.drop=()=>{this.live.delete(q);for(const n of [node,tone,level,pan,q.send])n?.disconnect()}
+  return q
+ }
+
+ // ---- Effects ------------------------------------------------------------
+ async emit(k,{v=1,pan=0,delay=0,at,rate=1,r}={}){
+  const s=bank[k];if(s)this.spelled.once(k,{v,at})
+  if(!s||!this.master||this.ctx.state!=='running')return
+  const asked=performance.now()
+  try{
+   const list=this.fxList||await this.index('fx')
+   const takes=s.of.flatMap(f=>(list?.[f]?.at||[]).map(spot=>[f,...spot]))
+   if(!takes.length)return
+   const [file,start,length]=takes[this.turns.next(k,takes.length)],b=await this.buffer('fx/'+file)
+   const late=(performance.now()-asked)/1000
+   if(late>.35&&!s.late)return
+   const ctx=this.ctx,source=ctx.createBufferSource(),gain=ctx.createGain()
+   source.buffer=b;source.playbackRate.value=rate*(s.late?pick(.97,1.03):pick(.93,1.07))
+   gain.gain.value=v*s.v*pick(.86,1.12)
+   source.connect(gain)
+   let q
+   if(at)q=this.place(gain,at,{r:r||s.r,air:s.air??.12,near:(r||s.r)<130})
+   else if(pan){const stereo=ctx.createStereoPanner();stereo.pan.value=clamp(pan,-1,1);gain.connect(stereo).connect(this.fx)}
+   else gain.connect(this.fx)
+   source.onended=()=>q?q.drop():gain.disconnect()
+   source.start(ctx.currentTime+Math.max(0,delay-late),start,length)
+   return source
+  }catch{}
+ }
+ play(k,amount=1,pan=0,delay=0){
+  if(!k)return
+  if(story[k])return this.tell(k)
+  feel(k,amount)
+  k=this.director.key(k,amount)
+  return k&&this.emit(k,{v:amount,pan,delay})
+ }
+ near(k,q,p,vol=1){
+  if(story[k])return this.tell(k)
+  const d=Math.hypot(q.x-p.x,q.z-p.z)
+  if(d<(bank[k]?.r||23))return this.emit(k,{v:vol,at:{x:q.x,y:q.y,z:q.z},delay:d/340})
+ }
+ // Shots and hits of the fleet. The same gun is a crack nearby and a rumble far off.
+ sea(k,e,gain=1){this.director.shot(k,e,gain)}
+ // Blows and arrows. Returns true when it was dealt with.
+ clash(m){return this.director.blow(m)}
+ step(surface,amount=1,at){return this.emit('step-'+surface,{v:amount,at})}
+
+ // ---- Beds ---------------------------------------------------------------
+ bed(k){
+  if(this.loops[k])return this.loops[k]
+  const ctx=this.ctx,gain=ctx.createGain(),l=this.loops[k]={gain,v:0,sources:[],at:null}
+  gain.gain.value=0
+  this.index('fx').then(async list=>{
+   const [a,z]=list?.[k]?.loop||[]
+   if(!z)return
+   const b=await this.buffer('fx/'+k,softRate)
+   if(this.loops[k]!==l)return
+   const run=offset=>{
+    const s=ctx.createBufferSource()
+    s.buffer=b;s.loop=true;s.loopStart=a;s.loopEnd=z;s.start(ctx.currentTime+.02,a+offset)
+    l.sources.push(s)
+    return s
+   }
+   if(l.at){run(Math.random()*(z-a)).connect(gain);l.spot=this.place(gain,l.at,{r:l.r,air:0,near:false,to:this.beds,shut:l.shut})}
+   else{
+    // The same bed twice, half a turn apart, is wide without a stereo file.
+    const from=Math.random()*.4*(z-a)
+    for(const side of [0,1]){
+     const pan=ctx.createStereoPanner(),half=ctx.createGain()
+     pan.pan.value=side?.72:-.72;half.gain.value=.78
+     run(from+side*.5*(z-a)).connect(half).connect(pan).connect(gain)
+    }
+    gain.connect(this.beds)
+   }
+  }).catch(()=>{l.dead=true})
+  return l
+ }
+ // Called a few times a second with the game, or null in the menu, and the lake if it is open.
+ mix(game,ocean){
+  if(!this.master||this.ctx.state!=='running')return
+  this.game=game;this.ocean=ocean
+  const ctx=this.ctx,now=ctx.currentTime,{plan,spots,mood,level=1,cave=0,room=0,outdoors=!!game,submerged,band}=this.director.look(game,ocean)
+  this.outdoors=outdoors;this.spelled.beds(plan,spots)
+  this.hall('cave',cave);this.hall('room',room);this.hall('valley',outdoors?.5:0)
+  this.waterFilter.frequency.setTargetAtTime(submerged?620:22000,now,submerged?.055:.12)
+  const loud=this.street.on.some(q=>q.rank>1)
+  this.duck.gain.setTargetAtTime(this.talking?.3:loud?.62:1,now,this.talking||loud?.1:.5)
+  this.hush.gain.setTargetAtTime(this.talking?.62:loud?.6:fierce(mood)?.8:1,now,loud?.08:.3)
+  this.score.tick(mood,this.options.music/100*level,now);this.score.play(band,this.options.music/100,now)
+  for(const k of new Set([...Object.keys(plan),...Object.keys(this.loops)])){
+   const v=plan[k]>.008?plan[k]:0
+   if(!this.loops[k]&&!v)continue
+   if(!this.loops[k]){const l=this.bed(k);l.at=spots[k]||null;l.r=spots[k]?.r;l.shut=spots[k]?.shut}
+   const l=this.loops[k]
+   if(l.spot&&spots[k]){l.spot.at=spots[k];l.spot.r=spots[k].r;l.spot.shut=spots[k].shut}
+   if(Math.abs(v-l.v)>.002){l.gain.gain.setTargetAtTime(v,now,v?.4:.7);l.v=v}
+   if(v)l.idle=now
+   else if(now-(l.idle||now-9)>5||l.dead){
+    for(const s of l.sources)s.stop()
+    l.spot?.drop();l.gain.disconnect();delete this.loops[k]
+   }
+  }
+  this.turn(now)
+  const page=this.page
+  if(page&&(!page.root.isConnected||!page.root.getClientRects().length)){this.stop(page.item);this.page=null;this.partner=null}
+ }
+
+ // ---- Speech -------------------------------------------------------------
+ // Speaks written text as it stands in the game. Resolves to false when it was never recorded.
+ async say(text,{voice='',at,rank=3,wait=4,subtitle=true,group,done,v=1,by}={}){
+  if(!this.master)return false
+  const words=this.voiceList||await this.index('voice')
+  const clips=[text].flat().flatMap(t=>(words?.lines[lineKey(t,voice)]||words?.lines[lineKey(t)]||[])
+   .map(([file,seconds,who,part],i)=>({file,seconds,who,text:part||plain(t),line:t,first:!i})))
+  if(!clips.length)return false
+  return this.offer(this.main,{clips,at,rank,wait,subtitle,group,done,v,by})
+ }
+ tell(k){
+  const [who,text]=story[k]
+  if(k==='victory')this.score.sting('st-victory')
+  return this.say(text,{rank:4,voice:who})
+ }
+ // Reads the voiced text of an open page once. Call it after every repaint.
+ async read(root,selector,who,at,voice=''){
+  const list=[...root.querySelectorAll(selector)].map(e=>e.dataset.line||e.textContent)
+  const words=this.voiceList||await this.index('voice')
+  if(!this.master||!words||!root.isConnected)return
+  const own=t=>voice&&words.lines[lineKey(t,voice)]||words.lines[lineKey(t)],found=[...new Set(list.map(plain))].filter(own),sign=found.join('\n')
+  this.partner=who||null
+  if(this.page?.root===root&&this.page.sign===sign)return
+  const old=this.page?.item,speaking=old&&this.main.on.includes(old)&&found.includes(plain(old.now||''))
+  const now=performance.now(),fresh=found.filter(t=>!(this.heard.get(t)>now-300000)).slice(0,3)
+  if(old&&!speaking)this.stop(old)
+  this.page={root,sign,item:speaking?old:null}
+  if(speaking)return
+  if(!fresh.length){if(who&&found.length)this.bark(who,'again',{at,rank:2});return}
+  const item={clips:fresh.flatMap(t=>own(t).map(([file,seconds,name,part],i)=>({file,seconds,who:name,text:part||t,line:t,first:!i}))),at:null,rank:3,wait:0,group:'page',v:1}
+  this.page.item=item
+  this.offer(this.main,item)
+ }
+ relic(page,archive){if(!archive){this.emit('chest');this.score.sting('st-discovery')}this.read(page,'p')}
+ // A short cry from the street, the deck or the other ship.
+ // kind: a person of cast.json, or bandit, captain, folk, watch, bosun, topman, gunner
+ bark(kind,event,{at,id=0,rank=1,wait=rank>1?1.6:0,delay=0,chance=1,subtitle,r,v=1,rest}={}){
+  if(!this.master||!this.voiceList){this.master&&this.index('voice');return false}
+  const who=speakerOf(kind,id),set=this.voiceList.barks[who]?.[event],now=performance.now()/1000
+  if(!set||Math.random()>chance)return false
+  const every=kind+'/'+event,own=who+'#'+id
+  if(now<(this.rests[every]||0)||now<(this.rests[own]||0)||this.talking&&rank<3)return false
+  const [file,seconds,text]=set[this.turns.next(who+event,set.length)]
+  // Nobody asks after a fight you have not had.
+  if(/real fight/.test(text)&&!this.game?.p?.ship?.victories)return false
+  const item={clips:[{file:file,seconds,who,text,first:true}],at,rank,wait,delay,r:r||(kind==='captain'?320:kind==='bandit'||kind==='watch'?60:kind==='folk'?34:70),v,
+   subtitle:subtitle??(rank>1||!at||Math.hypot(at.x-(this.ear?.x??at.x),at.z-(this.ear?.z??at.z))<9),cry:true,keep:true}
+  if(!this.offer(this.street,item))return false
+  this.rests[every]=now+(rest??patience[event]??9)*pick(.8,1.35);this.rests[own]=now+seconds+1.2
+  return true
+ }
+ offer(stage,item){
+  item.stage=stage
+  const out=stage.ask(item,performance.now()/1000)
+  if(!out)return item.wait>0
+  for(const q of out)this.cut(q)
+  this.perform(item)
+  return true
+ }
+ cut(item){
+  if(!item)return
+  item.over=true
+  const t=this.ctx.currentTime
+  item.level?.gain.setTargetAtTime(0,t,.05)
+  try{item.source?.stop(t+.25)}catch{}
+  item.wake?.()
+ }
+ stop(item){if(item){item.stage?.leave(item);this.cut(item)}}
+ quiet(){for(const q of [...this.main.on,...this.street.on])this.stop(q)}
+ hushGroup(name){for(const q of this.main?.on||[])if(q.group===name)this.stop(q)}
+ turn(){
+  const now=performance.now()/1000
+  for(const stage of [this.main,this.street]){const item=stage.next(now);if(item)this.perform(item)}
+ }
+ async perform(item){
+  const {clips}=item,load=c=>{
+   if(item.keep)return this.buffer('voice/'+c.file)
+   return c.job??=this.decode('voice/'+c.file)
+  }
+  try{
+   if(item.delay)await new Promise(go=>{item.wake=go;setTimeout(go,item.delay*1000)})
+   for(let i=0;i<clips.length&&!item.over;i++){
+    const c=clips[i],job=load(c)
+    if(clips[i+1])load(clips[i+1]).catch(()=>{})
+    const b=await job.catch(()=>null)
+    c.job=null
+    if(!b||item.over)continue
+    item.now=c.line;await this.utter(c,b,item)
+    if(c.line)this.heard.set(plain(c.line),performance.now())
+   }
+  }catch{}
+  item.stage.leave(item);this.caption(null,item);item.done?.();this.turn()
+ }
+ utter(c,b,item){
+  const ctx=this.ctx,source=ctx.createBufferSource(),level=ctx.createGain()
+  source.buffer=b;source.connect(level);level.gain.value=item.v*(item.cry?1.05:.95)
+  if(item.cry)source.playbackRate.value=pick(.985,1.02)
+  item.source=source;item.level=level
+  // Something for a mouth to follow.
+  const meter=item.meter=ctx.createAnalyser();meter.fftSize=1024;source.connect(meter);item.clip=c;item.since=ctx.currentTime+.01
+  const q=item.at?this.place(level,item.at,{r:item.r||60,air:.22,to:item.cry?this.cries:this.speech}):null
+  if(!q)level.connect(item.cry?this.cries:this.speech)
+  if(item.subtitle)this.caption(c,item)
+  return new Promise(done=>{
+   // A browser that will not play sound yet must not leave the words standing.
+   const end=()=>{clearTimeout(late);if(!source.onended)return;source.onended=null;q?q.drop():level.disconnect();item.wake=null;done()},late=setTimeout(end,(b.duration+2.5)*1000)
+   item.wake=()=>setTimeout(end,260)
+   source.onended=()=>setTimeout(end,item.over?0:item.cry?0:breath(item,c))
+   source.start(ctx.currentTime+.01)
+  })
+ }
+ // Something said that nobody has recorded: only the words, for as long as it takes to read them.
+ words(text,{by='',secs=1.2+text.length/14,rank=2}={}){
+  const sub=globalThis.document?.getElementById('subtitle');if(!sub||this.options.subtitles===false||this.captioned&&this.captioned.rank>rank)return false
+  clearTimeout(this.subTimer);const item=this.captioned={rank};sub.textContent=(by?by+': ':'')+plain(text);sub.hidden=false
+  this.subTimer=setTimeout(()=>{if(this.captioned===item){this.captioned=null;sub.hidden=true}},secs*1000)
+  return true
+ }
+ // Who is making a sound with their mouth just now, where, and how wide.
+ mouths(){
+  const list=[];if(!this.master)return list
+  for(const stage of [this.main,this.street])for(const q of stage.on){
+   if(!q.meter||q.over||!q.wake)continue
+   const d=this.wave??=new Float32Array(1024);q.meter.getFloatTimeDomainData(d);let s=0;for(let i=0;i<1024;i++)s+=d[i]*d[i]
+   list.push({at:q.at,page:q.group==='page',text:q.clip.text,done:clamp((this.ctx.currentTime-q.since)/q.clip.seconds),v:q.clip.who==='narrator'?0:clamp((Math.sqrt(s/1024)-.012)*6.5)})
+  }
+  return list
+ }
+ get canSpeak(){return this.ctx?.state==='running'&&!!this.voiceList}
+ caption(c,item){
+  const sub=globalThis.document?.getElementById('subtitle')
+  if(!sub)return
+  if(!c){
+   if(this.captioned===item){clearTimeout(this.subTimer);this.captioned=null;this.subTimer=setTimeout(()=>{sub.hidden=true},280)}
+   return
+  }
+  // A cry never writes over somebody who is telling something.
+  if(this.captioned&&this.captioned!==item&&this.captioned.rank>item.rank)return
+  clearTimeout(this.subTimer);this.captioned=item
+  const name=title(c.who)&&(item.by||title(c.who)),rows=captions(c.text,c.seconds),started=performance.now()
+  const show=i=>{
+   if(this.captioned!==item)return
+   sub.textContent=(name?name+': ':'')+rows[i].text;sub.hidden=this.options.subtitles===false
+   if(rows[i+1])this.subTimer=setTimeout(()=>show(i+1),rows[i+1].at*1000-(performance.now()-started))
+  }
+  show(0)
+ }
+}
+// A new text deserves a longer breath than the next part of the same one.
+const breath=(item,c)=>item.clips[item.clips.indexOf(c)+1]?.first?330:140

@@ -1,0 +1,94 @@
+import * as T from 'three'
+import {burning} from './flames.js'
+import {flock} from './gulls.js'
+
+// Everything that burns or smokes in one ward.
+export function atmosphere(fx){
+ const list=[]
+ for(const [kind,sites] of Object.entries(fx))for(const [x,y,z,r,h] of sites){
+  if(kind==='torch')list.push(['halo',x,y,z,r],['spark',x,y,z,r*.07,.6+r*.35])
+  else if(kind==='glow'||kind==='halo')list.push(['halo',x,y,z,r])
+  else list.push([kind,x,y,z,r,h||0])
+ }
+ return list.length?[burning(list)]:[]
+}
+
+export function softShadows(root,d,actors){
+ const geo=new T.PlaneGeometry(1,1)
+ geo.rotateX(-Math.PI/2)
+ const mat=new T.ShaderMaterial({
+  depthWrite:false,transparent:true,
+  vertexShader:`
+   varying vec2 st;
+   void main(){
+    st=uv*2.-1.;
+    gl_Position=projectionMatrix*modelViewMatrix*instanceMatrix*vec4(position,1.);
+   }`,
+  fragmentShader:`
+   varying vec2 st;
+   void main(){
+    float a=max(0.,1.-dot(st,st));
+    gl_FragColor=vec4(.025,.012,.006,.56*a*a);
+   }`
+ })
+ const sites=d.lots.filter(p=>p.type!=='garland'&&p.type!=='gate'&&p.type!=='wall'&&!p.room)
+ const inn=d.lots.find(p=>p.room)
+ if(inn){
+  const {bar,table}=inn.room
+  for(const a of [bar,table])sites.push({x:inn.x+a.x,y:inn.y,z:inn.z+a.z,w:a.w,d:a===table?2.13:.81,a:0})
+ }
+ const m=new T.InstancedMesh(geo,mat,actors+sites.length)
+ m.name='Ground occlusion'
+ const p=new T.Object3D()
+ m.frustumCulled=false
+ m.renderOrder=1
+ root.add(m)
+ let i=0
+ for(const {x,y,z,w,d,a} of sites){
+  p.position.set(x,y+.019,z)
+  p.rotation.set(0,a,0)
+  p.scale.set(2+w*1.76,1,2+d*1.76)
+  p.updateMatrix()
+  m.setMatrixAt(i++,p.matrix)
+ }
+ const start=i
+ return {
+  update(actors){
+   let i=start
+   for(const {group} of actors){
+    if(!group.visible)continue
+    const {x,y,z}=group.position
+    const slope=d.level(x,z-.5)-d.level(x,z+.5)
+    p.rotation.set(Math.atan(slope),0,0)
+    p.position.set(x,y+.034+(slope>.08?.057:0),z)
+    p.scale.set(1.48,1,1.36)
+    p.updateMatrix()
+    m.setMatrixAt(i++,p.matrix)
+   }
+   m.count=i;m.instanceMatrix.needsUpdate=true
+  },
+  dispose(){m.removeFromParent();m.dispose();mat.dispose();geo.dispose()}
+ }
+}
+
+// Gulls lift over the ship channel, wheel into the turn and coast home.
+export function gulls(site,clock,day){
+ const {cos,sin}=Math,n=site.d.port.kind==='capital'?15:10,birds=flock(n,clock)
+ birds.mesh.boundingSphere=new T.Sphere(new T.Vector3(0,18,45),85)
+ site.root.add(birds.mesh)
+ const shift=site.d.seed%127
+ return {
+  update(t,eye){
+   birds.mesh.visible=day.value>.12&&Math.hypot(eye.x,eye.z-45)<440
+   if(!birds.mesh.visible)return
+   for(let i=0;i<n;i++){
+    const u=t+shift+5.61*i,r=26+11.32*(i%3),d=17+2.3*(i%5)
+    const a=u*(.152+i%4*.024)+i*.43,turn=i%3?-1:1
+    const dx=-r*sin(a),dz=turn*d*cos(a)
+    birds.place(i,(i%4-2)*6.3+r*cos(a),14+1.75*(i%5)+3.24*sin(u*.39),41+turn*d*sin(a),Math.atan2(-dx,-dz),.066*cos(u*.39),turn*(.21+.19*cos(2*a)),.87+.09*(i%4))
+   }
+   birds.done()
+  },
+  dispose(){birds.dispose()}
+ }
+}

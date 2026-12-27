@@ -1,0 +1,193 @@
+import './pad.css'
+import {pad,strike,cap,actions,layout,buttonNames} from './pad.js'
+import {driveMenu,leaveMenu,menuHas,point} from './padMenu.js'
+import {wheel} from './padWheel.js'
+import {signs,diagram} from './padArt.js'
+import {plans,strokes} from '../shared/rules.js'
+import {waters} from '../shared/cards.js'
+import {shipmates} from '../shared/crewmates.js'
+// What each button means on each page. The hands do the same things they do for
+// a keyboard, so nothing in the world needs to know which one is being held.
+const {min,max,abs,sign,round}=Math,clamp=(v,a,b)=>max(a,min(b,v))
+const $=id=>document.getElementById(id)
+export function makePad(g,h){
+ const settings=h.settings,out={fwd:0,right:0,run:false,jump:false,attack:false,guard:false,dive:false}
+ let running=false,ramp=0,panel=false,next=0,held='',lifted=false,capture='',greeted=false,mute=0,shown='',told='',afloat=false
+ if(settings.padLayout!==2){settings.padLayout=2;settings.buttons={}}
+ pad.setup(settings)
+ const line=document.createElement('div');line.id='padline'
+ const help=document.createElement('div');help.id='padhelp'
+ document.body.append(line,help)
+ function place(){
+  if(g.mode==='dialog')return g.cards.shown&&g.cards.table?'cards':'menu'
+  if(g.mode==='workshop')return 'workshop'
+  if(g.mode==='survey')return panel?'menu':'survey'
+  if(g.mode==='nav')return g.deck?.()==='helm'?'helm':'menu'
+  if(g.mode==='fly')return 'fly'
+  if(g.mode!=='play')return 'menu'
+  return g.angling.active?'fish':g.swim?'swim':'foot'
+ }
+ pad.where(place)
+ pad.onchange(on=>{
+  if(on){
+   if(!greeted){greeted=true;h.note('Controller ready')}
+  }else{
+   wheel.shut();leaveMenu();running=false
+   if(!pad.live){greeted=false;h.note('Controller disconnected');if(g.mode==='play')h.press('Escape');else if(g.mode==='nav')strike('Escape')}
+  }
+ })
+ // --- the wheel
+ const key=(name,icon,code,note='')=>({name,note,icon:signs[icon],code})
+ const ashore=()=>[
+  key('Ship','ship','KeyN',g.walker?'Back aboard':'To the shipyard'),key('Quests','quests','KeyL'),key('Map','map','KeyM','And everything else to read'),key('Fish','fish','KeyK','Cast from here'),
+  key('Fly','stern','F4','Over the whole lake'),key('Build','build','KeyB'),key('Workshop','workshop','KeyO'),key('Journal','journal','KeyC','Crafting and skills'),key('Gear','gear','KeyI'),
+  ...(!g.walker?[key('Council','council','KeyG')]:[]),...(g.walker&&g.p.keeps?.includes('lute')?[key('Lute','lute','KeyU','Play something')]:[])]
+ const aboard=()=>[
+  key('Pilot','pilot','KeyP',g.p.ship.pilot?'Take the helm back':'Follow the course'),key('Fast passage','passage','KeyN',g.p.ship.passage?'Slow down':'Make time'),key('Chart','map','KeyM'),key('Ordnance','orders','Tab','Shot and stations'),
+  key('View','spyglass','KeyV','Chase, helm or overhead'),key('Crew','crew','KeyC','Next station'),key('Stern','stern','KeyZ','Drop what is over the stern'),key('Hunt','hunt','KeyI','Look for a fight'),key('Captain’s orders','guide','KeyH'),...(shipmates(g).length?[key('Helm','ship','KeyK','Take the helm, or hand it over')]:[])]
+ // Going again while it is held, slowly and then not.
+ function again(way,first=300,then=95){
+  const t=performance.now()
+  if(!way){held='';return false}
+  if(way===held&&t<next)return false
+  next=t+(way===held?then:first);held=way;return true
+ }
+ const D=k=>pad.hit(k)||pad.down(k)
+ const across=()=>(D(15)?1:0)-(D(14)?1:0)||(abs(pad.L.x)>.5&&abs(pad.L.x)>abs(pad.L.y)?sign(pad.L.x):0)
+ const along=()=>(D(13)?1:0)-(D(12)?1:0)||(abs(pad.L.y)>.5&&abs(pad.L.y)>=abs(pad.L.x)?sign(pad.L.y):0)
+ // --- on your feet
+ function walk(dt,swim){
+  const p=g.p,tool=p.tool,glass=g.scope.on,{L,R}=pad,spade=tool==='shovel'&&!swim,armed=['sword','bow'].includes(tool)
+  // Hard over for a moment turns faster. Aiming is slow and careful.
+  ramp=R.d>.96?min(1,ramp+dt*1.7):max(0,ramp-dt*5)
+  const speed=(settings.padSpeed??100)/100*(g.aim&&!g.sight?.5:1)*(g.aim?1:1+ramp*.6)
+  if(R.d)h.turn(R.x*dt*2.8*speed,-R.y*dt*1.9*speed)
+  if(pad.hit('run'))running=!running
+  if(L.d<.2)running=false
+  Object.assign(out,{fwd:-L.y,right:L.x,run:running,jump:pad.down('jump'),guard:!glass&&(armed||spade)&&pad.down('guard'),dive:swim&&(pad.down('dodge')||pad.down('attack'))})
+  out.attack=!swim&&(tool==='bow'?pad.hit('attack'):pad.down('attack'))
+  if(!armed&&!spade&&!swim){
+   if(pad.hit('guard')){lifted=true;g.scope.set(true)}
+  }
+  if(lifted&&!pad.down('guard')){lifted=false;g.scope.set(false)}
+  if(pad.hit('scope'))g.scope.set(!g.scope.on)
+  if(!swim&&pad.hit('dodge'))glass?g.scope.set(false):h.press('KeyV')
+  if(pad.hit('interact'))h.press('KeyE')
+  for(const [k,d]of [['prev',-1],['next',1]])if(pad.hit(k))glass?g.scope.zoom(d):swim||h.cycle(d)
+  if(pad.hit('book'))h.press('KeyJ')
+  if(pad.hit('menu'))glass?g.scope.set(false):h.press('Escape')
+  if(pad.hit('food'))h.press(spade?'KeyR':'KeyQ')
+  if(pad.hit('map'))h.press(p.justice?.level?'KeyP':spade?'BracketLeft':'KeyM')
+  if(pad.hit('pack'))h.press(spade?'BracketRight':'KeyI')
+  if(pad.hit('survey'))h.press('KeyB')
+  if(pad.tap('wheel'))h.press('KeyY')
+ }
+ // --- laying out a building
+ function lay(dt){
+  const s=g.survey,{L,R}=pad
+  s.mx=clamp(s.mx+R.x*dt*680,12,innerWidth-12);s.my=clamp(s.my+R.y*dt*680,12,innerHeight-12)
+  point(s.mx,s.my)
+  out.right=L.x;out.fwd=-L.y
+  const z=pad.value(6)-pad.value(7);if(abs(z)>.08)s.zoom=clamp(s.zoom+z*dt*42,12,94)
+  s.bearing+=((pad.down(15)?1:0)-(pad.down(14)?1:0))*dt*1.65
+  const turn=(pad.hit(5)?1:0)-(pad.hit(4)?1:0)
+  if(turn){
+   if(s.house)h.trigger(turn>0?'join-next':'join-prev')
+   else{const list=[...document.querySelectorAll('#planner [data-do^=choose-].card')].map(e=>e.dataset.do.slice(7)),ks=list.length?list:Object.keys(plans);h.choose(ks[(ks.indexOf(s.kind)+ks.length+turn)%ks.length]);document.querySelector('#planner .card.active')?.scrollIntoView({block:'nearest'})}
+   pad.rumble(0,.15,30)
+  }
+  if(pad.hit(0)){h.plan();pad.rumble(.2,.4,70)}
+  if(pad.hit(2))h.trigger('rotate')
+  if(pad.hit(3))h.trigger('trestles')
+  if(pad.hit(12))h.trigger('raise')
+  if(pad.hit(13))h.trigger('lower')
+  if(pad.hit(8)){panel=true;return}
+  if(pad.hit(1)||pad.hit(9))h.resume()
+ }
+ // --- cards
+ function deal(){
+  const x=across();if(again(x?'c'+x:'',260,150)){g.cards.key(x<0?'ArrowLeft':'ArrowRight');pad.rumble(0,.15,28)}
+  for(const [i,b]of [[1,2],[2,3],[3,1]])if(pad.hit(b))g.cards.key('Digit'+i)
+  if(pad.hit(0))g.cards.key('Enter')
+  if(pad.hit(8))g.cards.key('KeyX')
+  if(pad.hit(9))document.querySelector('#cards [data-c=leave]')?.click()
+ }
+ function bench(dt){
+  if(!g.workshop.state()?.ghost)return driveMenu($('workshop'),dt,{back:()=>strike('Escape')})
+  leaveMenu()
+  const x=across(),y=x?0:along(),fast=pad.L.d>.8
+  if(again(x||y?'w'+x+y:'',190,80))strike(x?x<0?'ArrowLeft':'ArrowRight':y<0?'ArrowUp':'ArrowDown',30,{shiftKey:fast})
+  if(pad.hit(2)||pad.hit(5)||pad.hit(4))strike('KeyR')
+  if(pad.hit(0)){strike('Enter');pad.rumble(.2,.4,70)}
+  if(pad.hit(1)||pad.hit(9))strike('Escape')
+ }
+ function menus(dt){
+  if(g.mode==='loading')return
+  const deck=g.mode==='nav'&&g.deck?.()
+  if(deck==='board')for(const [i,b]of [[1,2],[2,3],[3,1]])if(pad.hit(b))return strike('Digit'+i)
+  if(panel&&pad.hit(8)){panel=false;leaveMenu();return}
+  const root=g.mode==='menu'?$('front'):g.mode==='survey'?$('planner'):g.mode==='nav'?$('navy'):g.cards.shown?$('ct-end')||g.cards.root:$('dialog')
+  if(!root)return
+  driveMenu(root,dt,{skip:{look:deck==='yard'},back:g.mode==='survey'?()=>{panel=false}:g.mode==='nav'?()=>strike('Escape'):g.cards.shown?()=>g.cards.key('Escape'):()=>h.press('Escape')})
+ }
+ // --- what is written at the foot of the screen
+ const hint=(list)=>list.filter(Boolean).map(([k,t])=>`<span>${k.split(' ').map(cap).join('')} ${t}</span>`).join('')
+ function hints(at){
+  let a='',b=''
+  if(at==='foot'){
+   const t=g.p?.tool,name=k=>buttonNames[pad.map[k]]
+   const glass=g.scope.on
+   a=hint(glass?[['LB RB','Zoom'],[name('interact'),'Pin it'],['B','Lower the glass']]:[
+    t==='bow'&&[name('guard'),'Aim'],t==='bow'&&[name('attack'),'Shoot'],t==='sword'&&[name('guard'),'Guard'],t==='sword'&&[name('attack'),'Strike'],t==='sword'&&[name('dodge'),'Dodge'],
+    ...(t==='shovel'?[[name('attack'),'Dig'],[name('guard'),'Fill'],[name('food'),'Shape'],['Left Right','Size']]:[[name('scope'),'Spyglass'],[name('map'),'Map'],[name('survey'),'Build'],[name('pack'),'Gear']]),
+    [name('prev')+' '+name('next'),'Tools'],[name('book'),'Lake Book'],['Wheel','More']])
+  }else if(at==='survey')a=hint([['A','Place'],['X','Turn'],g.survey.house||!g.survey.house&&g.survey.trestle!==undefined?['Y','Trestles']:0,g.survey.trestle&&['Up Down','Height'],['LB RB','Plan'],['LT RT','Zoom'],['Left Right','Orbit'],['View','Panel'],['B','Done']])
+  else if(at==='cards')b=hint([['Left Right','Card'],['X',waters[0]],['Y',waters[1]],['B',waters[2]],['View','Enough'],['Menu','Leave']])
+  else if(at==='workshop'&&g.workshop.state()?.ghost)b=hint([['Pad','Move'],['X','Turn'],['A','Place'],['B','Cancel']])
+  else if(at==='menu'&&g.mode==='nav'&&g.deck?.()==='board')b=hint([['X','Catch'],['Y','Shield'],['B','Rush']])
+  else if((at==='menu'||at==='workshop')&&g.mode!=='loading'){const m=menuHas();b=m.keys?'':hint([['A','Choose'],g.mode!=='menu'&&['B','Back'],m.tabs&&['LB RB','Pages'],m.cursor&&['RS','Point'],m.cursor&&['LT RT','Zoom']])}
+  if(a!==shown){shown=a;line.innerHTML=a}
+  if(b!==told){told=b;help.innerHTML=b;help.hidden=!b}
+ }
+ let written=0
+ function update(dt){
+  pad.poll()
+  Object.assign(out,{fwd:0,right:0,run:false,jump:false,attack:false,guard:false,dive:false})
+  if(!pad.on)return
+  if(pad.pressed)h.wake()
+  const at=place()
+  if(capture){
+   const i=pad.any()
+   if(i>=0){
+    const was=Object.keys(pad.map).find(k=>pad.map[k]===i)
+    if(was)settings.buttons[was]=pad.map[capture]
+    settings.buttons[capture]=i;capture='';pad.setup(settings);h.save();page()
+   }
+   return
+  }
+  if(wheel.open){const q=wheel.drive('wheel');if(q)strike(q.code);return}
+  if(at!=='menu'&&at!=='workshop')leaveMenu()
+  if(at!=='survey'&&at!=='menu')panel=false
+  if(['foot','swim','helm'].includes(at)&&!g.scope.on&&pad.held('wheel')>190){pad.take('wheel');wheel.show(at==='helm'?aboard():ashore());return}
+  if(at==='foot'||at==='swim')walk(dt,at==='swim')
+  else if(at==='fly')g.soar.hands(dt,out,h.turn,(settings.padSpeed??100)/100)
+  else if(at==='survey')lay(dt)
+  else if(at==='cards')deal()
+  else if(at==='workshop')bench(dt)
+  else if(at==='menu')menus(dt)
+  const t=performance.now()
+  if(t-written>90){written=t;hints(place())}
+ }
+ // --- the page where it is all written down
+ const rows=()=>Object.keys(layout).map(k=>h.btn(actions[k].split('  ·')[0]+'<span class="desc">'+(capture===k?'Press a button':buttonNames[pad.map[k]])+'</span>','bind-'+k,'card'+(capture===k?' on':''))).join('')
+ function page(){
+  h.page('bind')
+  h.modal('Controller',`<div class="tabs">${h.btn('Ashore','bindshore',afloat?'':'active')+h.btn('At sea','bindsea',afloat?'active':'')}</div>${diagram(pad.map,afloat)}<p class="desc">Plug in or pair a controller and press any button. Hold ${cap('Y')} and lean the stick for everything else.</p>
+  ${afloat?'':`<h3>Change a button</h3><div class="grid pad-rows">${rows()}</div>`}<hr>${(afloat?'':h.btn('Reset layout','reset-bind'))+h.btn('Done','back','action')}`,'Kingswake',true)
+ }
+ return {out,update,page,
+  shore(v){afloat=!v;page()},
+  bind(k){capture=k;page()},cancel(){capture=''},
+  reset(){settings.buttons={};pad.setup(settings);h.save();page()}
+ }
+}

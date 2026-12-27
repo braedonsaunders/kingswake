@@ -1,0 +1,190 @@
+import * as T from 'three'
+import {makePerson} from './people.js'
+import {dyed} from './figures.js'
+import {softShadows} from './portsAir.js'
+import {parryWindow} from '../shared/combat.js'
+import {watches,charges,sentence,armed,recoveryTime,decisionTime} from '../shared/justice.js'
+import './justice.css'
+
+export function justiceKey(g,key,send){
+ if(!g.walker||!g.p?.justice?.level||g.mode!=='play')return false
+ if(key!=='KeyJ'&&key!=='KeyP')return false
+ send('justice',{op:key==='KeyJ'?'surrender':'pay'})
+ return true
+}
+
+const {min,max,hypot,atan2,sin,cos}=Math
+const pct=n=>Math.round(100*max(0,min(1,n)))+'%'
+const seal=`<svg viewBox="0 0 34 42" aria-hidden="true" fill="none" stroke="currentColor" stroke-linejoin="round">
+ <path d="M2 6L17 2l15 4v15Q30 32 17 40Q4 32 2 21Z" fill="#091516" stroke-width="1.5"/>
+ <path d="M5 9l12-3 12 3v12q-2 9-12 15Q7 30 5 21Z" opacity=".55"/>
+ <path d="M17 10v17m-5 0h10M8 15l9-2 9 2M11 15l-4 7h8Zm12 0-4 7h8Z" stroke-width="1.4"/>
+ <path d="M7 22q4 5 8 0m4 0q4 5 8 0M15 30h4" fill="currentColor"/>
+</svg>`
+
+// An officer of the watch, in the colours of their own town.
+function officer(e){
+ const a=makePerson('vanguard'),mesh=a.group.children[0]
+ const head=a.group.getObjectByName('head')
+ let ease=1,pace=0,was=new T.Vector3(e.x,0,e.z)
+ // How fast they are really going, so that their boots go at the same speed.
+ a.gait=(at,dt)=>{
+  const v=dt>0?min(6,hypot(at.x-was.x,at.z-was.z)/dt):0;was.set(at.x,0,at.z)
+  pace=T.MathUtils.damp(pace,v,8,dt)
+  return pace<.12?0:min(1,.32+.4*pace)
+ }
+ // On a quiet beat they look about them.
+ a.relax=(e,dt,now,clock)=>{
+  if(e.down)return
+  const ready=e.target||e.wind||e.swung>now-.6||e.stun>now
+  ease=T.MathUtils.damp(ease,ready?0:1,ready?9:2,dt)
+  head.rotation.y+=ease*(.3*sin(clock*.61+e.id)+.16*sin(clock*1.37+e.id*2))
+ }
+ mesh.material=dyed('captain',new T.Color(watches[e.port].colour).getHex())
+ a.group.name=watches[e.port].name
+ a.group.position.set(e.x,e.y,e.z)
+ a.group.rotation.y=e.angle
+ a.dispose=()=>{
+  a.group.removeFromParent()
+  mesh.skeleton.dispose()
+  a.tag.remove()
+ }
+ return a
+}
+function panel(g,status,voice,now){
+ const {p}=g,j=p.justice
+ const inCustody=j?.until>g.w.time
+ const wanted=j?.level>0
+ const warning=j?.warning&&armed(p)
+ status.hidden=!(wanted||warning||inCustody)
+ status.classList.toggle('confronted',!!(inCustody||warning||j?.pursuit))
+ if(!status.hidden){
+  let label,hint,progress,tone
+  const left=t=>max(0,Math.ceil(t-now))+'s'
+  if(inCustody){
+   label='In custody  ·  '+left(j.until)
+   hint='Serving time  ·  Gear safe'
+   progress=(j.until-now)/j.duration
+   tone='held'
+  }else if(wanted){
+   label='Wanted  ·  '+charges[j.charge]
+   const stow=armed(p)
+   const pay=p.ship.marks>=j.fine?'<kbd>P</kbd> Pay '+j.fine+' crowns':'Short '+(j.fine-p.ship.marks)+' crowns'
+   hint=!j.pursuit?'Return to a town to settle  ·  '+j.fine+' crowns':
+    '<kbd>J</kbd> Surrender ('+sentence(j.level)+'s) 　'+(stow?'<kbd>R</kbd> Put it away to pay '+j.fine+' crowns':pay)
+   progress=j.arrest&&!stow?(j.arrest-now)/decisionTime:1
+   tone='wanted'
+  }else{
+   label=j.aimed?'Lower your bow':'Watch warning'
+   hint='<kbd>R</kbd> Put it away'
+   progress=j.heat/watches[j.port].patience
+   tone='warn'
+  }
+  const rank=wanted?'<i aria-label="Wanted level '+j.level+' of 3">'+'◆'.repeat(j.level)+'◇'.repeat(3-j.level)+'</i>':''
+  const html=seal+'<div><strong>'+label+rank+'</strong><span>'+hint+'</span></div>'
+  if(status.last!==html){
+   status.innerHTML=html;status.last=html;status.dataset.tone=tone
+  }
+  status.style.setProperty('--watch-progress',pct(progress))
+ }
+
+ // Nearby crewmates can hear a challenge, without being shown someone
+ // else's warrant, controls or sentence. Prioritise one's own warning.
+ let speaker=j?.silence>now?p:null
+ if(!speaker)for(const other of g.players){
+  if(other.id===p.id||!other.travel||!(other.justice?.silence>now))continue
+  if(hypot(g.walker.x-other.travel.x,g.walker.z-other.travel.z)<14){speaker=other;break}
+ }
+ voice.hidden=!speaker||g.options.subtitles===false
+ if(!voice.hidden){
+  const r=speaker.justice,line=r.line
+  if(voice.last!==line){
+   voice.last=line
+   voice.querySelector('b').textContent=watches[speaker.district||r.port]?.name||'Town watch'
+   voice.querySelector('span').textContent='“'+line+'”'
+  }
+ }
+}
+
+export function makeJustice(scene,g){
+ // On their feet, and so able to be hit.
+ const standing=g.watchmen=[]
+ const actors=new Map(),target=new T.Vector3(),screen=new T.Vector3()
+ const hud=document.getElementById('hud')||document.createDocumentFragment()
+ function element(name,tag='div'){
+  const el=document.createElement(tag)
+  el.className=name;el.hidden=true;hud.append(el)
+  return el
+ }
+ const status=element('watch-status'),voice=element('watch-speech')
+ status.setAttribute('role','status')
+ voice.innerHTML='<b></b><span></span>'
+ let last=-1,at=0,shadows
+ const flat={lots:[],level:()=>0}
+ return function watch(dt,camera,helm){
+  const v=g.w.province?.justice,now=g.w.time
+  if(last!==now){last=now;at=g.clock}
+  const time=now+min(.1,g.clock-at)
+  const foot=helm.ashore&&g.walker&&g.mode==='play'
+  if(foot)panel(g,status,voice,time)
+  else status.hidden=voice.hidden=true
+  const visible=new Set();standing.length=0
+  for(const e of v?.guards||[]){
+   const r=hypot(helm.x-e.x,helm.z-e.z)
+   if(r>60)continue
+   visible.add(e.id)
+   let a=actors.get(e.id)
+   if(!a){
+    a=officer(e)
+    a.tag=element('watch-guard')
+    a.tag.innerHTML='<span></span><i></i>'
+    actors.set(e.id,a);scene.add(a.group)
+   }
+   const {group,tag}=a
+   target.set(e.x,e.y,e.z)
+   group.position.lerp(target,group.position.distanceToSquared(target)>9?1:1-Math.exp(-18*dt))
+   group.rotation.y=e.angle
+   group.children[0].castShadow=r<29
+   const actor=e.down?{...e,fall:max(0,min(1,(time-e.down)/.84,(e.down+recoveryTime-time)/.9))}:e
+   a.update(g.clock,a.gait(group.position,dt),0,e.block,actor,now)
+   if(!e.down)standing.push([e,a])
+   a.relax(e,dt,now,g.clock)
+   // Do not float hostile bars over peaceful guards or bystanders.
+   const striking=e.wind>now&&e.target===g.p.id
+   const focused=e.target===g.p.id&&g.p.justice?.level
+   tag.hidden=!(foot&&focused&&r<14&&e.hp>0)
+   if(tag.hidden)continue
+   screen.copy(group.position);screen.y+=2.16;screen.project(camera)
+   if(striking){
+    // Maintain the attack tell even if a second guard comes from behind.
+    if(screen.z>1||screen.z<0||Math.abs(screen.x)>.88||Math.abs(screen.y)>.55){
+     const a=atan2(e.x-helm.x,helm.z-e.z)-helm.yaw
+     screen.set(.34*sin(a),.33*cos(a),0)
+    }
+   }else if(screen.z>1||screen.z<0||Math.abs(screen.x)>.95||Math.abs(screen.y)>.55){
+    tag.hidden=true;continue
+   }
+   tag.style.left=(50+screen.x*50)+'%'
+   tag.style.top=(50-screen.y*50)+'%'
+   const parry=striking&&e.wind-time<=parryWindow&&g.p.tool==='sword'
+   const line=parry?'Parry':striking?(e.move==='crush'?'Heavy blow':'Strike'):e.stun>now?'Staggered':e.block?'Braced':''
+   if(line!==tag.last){
+    tag.firstChild.textContent=line
+    tag.classList.toggle('strike',striking)
+    tag.classList.toggle('parry',parry)
+    tag.last=line
+   }
+   tag.style.setProperty('--watch-progress',pct(striking?1-(e.wind-time)/e.duration:e.hp/e.maxHp))
+  }
+  for(const [id,a] of actors)if(!visible.has(id)){
+   a.dispose()
+   actors.delete(id)
+  }
+  if(actors.size){
+   shadows??=softShadows(scene,flat,7)
+   shadows.update(actors.values())
+  }else if(shadows){
+   shadows.dispose();shadows=null
+  }
+ }
+}

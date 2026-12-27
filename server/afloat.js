@@ -1,0 +1,44 @@
+import {boatById,whereAt,day} from '../shared/traffic.js'
+import {boatPrices,barge,hailRange,lines,lots,wareNames,townPrices} from '../shared/afloat.js'
+import {sites} from '../shared/sites.js'
+import {nextEcho} from '../shared/echoes.js'
+import {tell} from './places.js'
+import {isPort} from '../shared/realm.js'
+
+// Calling over to a boat. Where she is follows from the clock, so it can be
+// checked; what somebody gives away is given once a day.
+const {hypot,floor}=Math
+const vessel=(world,p,id)=>{
+ const o=boatById(world.atlas,id),q=p.travel||(p.ship?.active?p.ship:null);if(!o||!q||p.hp<=0)return null
+ const s=whereAt(o,world.w.time);return hypot(s.x-q.x,s.z-q.z)<hailRange+45?{o,s,q}:null
+}
+export function hailAction(world,p,a){
+ const {w}=world,b=vessel(world,p,a.id);if(!b)return
+ const {o,q}=b,today=floor(w.time/day);if(p.hailed?.d!==today)p.hailed={d:today,ids:[]}
+ const met=p.hailed.ids.includes(o.id),k=o.line?'own':o.k,said=met&&k!=='own'?'again':k,list=lines[said],n=(o.seed+floor(w.time/30))%list.length,out={type:'hailed',only:p.id,id:o.id,line:said+'-'+n,text:list[n][0]}
+ if(!met){
+  p.hailed.ids.push(o.id);if(p.hailed.ids.length>60)p.hailed.ids.shift()
+  if(k==='yawl'||k==='punt'){const got=k==='yawl'?2:1;w.stock.food+=got;out.got={food:got}}
+  // Whoever goes from town to town has heard about somewhere.
+  if(k==='packet'||k==='trader'||k==='canoe'||k==='pedlar'){
+   const s=sites.filter(s=>!s.secret&&s.rumour&&!p.sights.includes(s.id)&&!p.heard.includes(s.id)).map(s=>({s,d:hypot(s.x-q.x,s.z-q.z)})).sort((a,b)=>a.d-b.d)[0]?.s
+   const old=nextEcho(p,q,9000)
+   if(old&&(!s||(o.seed+today)%2)){p.heard.push('~'+old[1].id);tell(world,p);out.news='~'+old[1].id}
+   else if(s){p.heard.push(s.id);tell(world,p);out.news=s.id}
+  }
+ }
+ if(boatPrices(o,barge(o)))out.trade=true
+ if(k==='racer')out.race=true
+ world.emit(out)
+}
+// A lot of something for crowns, or the other way about.
+export function tradeAction(world,p,a){
+ const {w}=world,fail=t=>world.msg(t,'',p.id);if(!Object.hasOwn(lots,a.what)||![1,-1].includes(a.n))return
+ let prices=null
+ if(a.at==='town')prices=isPort(p.district)&&p.hp>0?townPrices(p.district):null
+ else{const b=vessel(world,p,a.id);if(!b)return fail('They are too far off now');prices=boatPrices(b.o,barge(b.o))}
+ const q=prices?.[a.what];if(!q)return
+ const name=wareNames[a.what].toLowerCase()
+ if(a.n>0){if(w.stock.gold<q.buy)return fail('Not enough crowns');w.stock.gold-=q.buy;w.stock[a.what]+=q.n;world.msg('+'+q.n+' '+name+'  ·  '+q.buy+' crowns','coin',p.id)}
+ else{if(!q.sell)return;if(w.stock[a.what]<q.n)return fail('Not enough '+name);w.stock[a.what]-=q.n;w.stock.gold+=q.sell;world.msg('Sold '+q.n+' '+name+'  ·  +'+q.sell+' crowns','coin',p.id)}
+}

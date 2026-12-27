@@ -1,0 +1,211 @@
+import {seated} from './seats.js'
+import * as T from 'three'
+import library from './library.js'
+import {transcoder,sheaf,bind} from './surfaces.js'
+
+// Every barrel, mug and fish in both worlds comes out of one packed library.
+// All of them share a vertex buffer, a pair of texture sheets and a material,
+// so whatever stands in a street is one draw call, and each piece still picks
+// its own level of detail and is culled on its own.
+const {props}=library
+const names=Object.keys(props)
+// Names for things that share a model with something else, or stand in for one
+// that has yet to be made.
+const alike={cask:'barrel',flask:'bottle',phial:'bottle',ewer:'pitcher',urn:'amphora',amphora:'vase',hamper:'basket',jug:'jar',
+ stew:'bowl',batard:'loaf',pie:'loaf',tomes:'books',turnips:'potato',woodpile:'deadwood'}
+export function called(name){
+ for(let i=0;i<4&&name&&!(name in props);i++)name=alike[name]
+ return name in props?name:null
+}
+export const has=name=>!!called(name)
+// A model that is still being made takes up no room.
+const box=name=>props[called(name)]||props.crate
+export const size=name=>{const {low,high}=box(name);return high.map((v,i)=>v-low[i])}
+export const high=name=>box(name).high[1]
+
+const page=typeof document!=='undefined'
+const geometry=new T.BufferGeometry()
+const colour=page?sheaf(library.sheets,true,T.ClampToEdgeWrapping):null
+const normal=page?sheaf(library.sheets,false,T.ClampToEdgeWrapping):null
+const material=new T.MeshStandardMaterial({name:'Goods',metalness:1})
+material.onBeforeCompile=shader=>{
+ shader.uniforms.goodsC={value:colour}
+ shader.uniforms.goodsN={value:normal}
+ shader.vertexShader='attribute vec4 trait; varying vec3 vGoods; varying vec2 vTrait;\n'+shader.vertexShader
+  .replace('#include <begin_vertex>','#include <begin_vertex>\nvGoods=vec3(uv,trait.x);vTrait=trait.yz/255.;')
+ shader.fragmentShader='precision mediump sampler2DArray; uniform sampler2DArray goodsC,goodsN; varying vec3 vGoods; varying vec2 vTrait;\n'+shader.fragmentShader
+  .replace('#include <map_fragment>',`
+   vec3 page=vec3(vGoods.xy,floor(vGoods.z+.5));
+   vec4 goods=texture(goodsC,page,-.4);
+   diffuseColor.rgb*=goods.rgb;`)
+  .replace('#include <roughnessmap_fragment>','float roughnessFactor=clamp(goods.a,.09,1.);')
+  .replace('#include <metalnessmap_fragment>','float metalnessFactor=min(.55,vTrait.x);')
+  .replace('#include <normal_fragment_maps>',`
+   {
+    vec2 xy=texture(goodsN,page,-.3).ra*2.-1.;
+    vec3 q0=dFdx(-vViewPosition),q1=dFdy(-vViewPosition);
+    vec2 s0=dFdx(vGoods.xy),s1=dFdy(vGoods.xy);
+    vec3 u=cross(q1,normal)*s0.x+cross(normal,q0)*s1.x,v=cross(q1,normal)*s0.y+cross(normal,q0)*s1.y;
+    float m=max(dot(u,u),dot(v,v));
+    // Sheets run down the page, so v grows downwards.
+    if(m>0.)normal=normalize(normal*sqrt(max(.05,1.-dot(xy,xy)))+(u*xy.x-v*xy.y)*inversesqrt(m));
+   }`)
+  .replace('#include <emissivemap_fragment>','totalEmissiveRadiance+=vTrait.y*vec3(2.6,1.25,.42)*(.25+goods.rgb);')
+}
+
+// Read by every batch, written by whichever camera drew the picture last.
+const eye=new T.Vector3(),local=new T.Vector3(),inverse=new T.Matrix4(),clip=new T.Matrix4()
+const frustum=new T.Frustum(),sphere=new T.Sphere(),corner=new T.Vector3(),half=new T.Vector3()
+let fine=1
+export const detail=q=>{fine=q==='high'?.72:q==='low'?1.7:1}
+class Goods extends T.BatchedMesh{
+ constructor(list){
+  list=list.filter(p=>has(p.name))
+  super(list.length,0,0,material)
+  this.isGoods=true
+  this.name='Goods'
+  this.geometry=geometry
+  this._geometryInitialized=true
+  this.sortObjects=false
+  this.castShadow=this.receiveShadow=true
+  this.frustumCulled=false
+  const balls=this.balls=new Float32Array(list.length*4)
+  const {data:array}=this._matricesTexture.image
+  this.lods=list.map(p=>props[p.name].lods)
+  this.boundingSphere=new T.Sphere();this.boundingBox=new T.Box3()
+  // Always, tinted or not: three keeps the last program's colour setting.
+  this._initColorsTexture()
+  list.forEach(({name,matrix,tint},i)=>{
+   const {low,high}=props[name]
+   matrix.toArray(array,i*16)
+   corner.fromArray(low).add(half.fromArray(high)).multiplyScalar(.5)
+   sphere.set(corner,half.fromArray(high).sub(corner).length()).applyMatrix4(matrix)
+   balls.set([sphere.center.x,sphere.center.y,sphere.center.z,sphere.radius],i*4)
+   this.boundingBox.expandByPoint(sphere.center)
+   if(tint)tint.toArray(this._colorsTexture.image.data,i*4)
+  })
+  this.boundingBox.expandByScalar(2)
+  this.boundingBox.getBoundingSphere(this.boundingSphere)
+  this._colorsTexture.needsUpdate=true
+  this._matricesTexture.needsUpdate=true
+  this._multiDrawCount=0
+ }
+ onBeforeRender(renderer,scene,camera){this.pick(camera,!scene)}
+ onBeforeShadow(renderer,object,camera,shadowCamera){this.pick(shadowCamera,true)}
+ pick(camera,shadow){
+  if(!shadow)eye.setFromMatrixPosition(camera.matrixWorld)
+  local.copy(eye).applyMatrix4(inverse.copy(this.matrixWorld).invert())
+  frustum.setFromProjectionMatrix(clip.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse).multiply(this.matrixWorld),camera.coordinateSystem,camera.reversedDepth)
+  const {balls,lods}=this,starts=this._multiDrawStarts,counts=this._multiDrawCounts,ids=this._indirectTexture.image.data
+  const {planes}=frustum,{x,y,z}=local
+  let n=0
+  scan:for(let i=0;i<lods.length;i++){
+   const j=i*4,cx=balls[j],cy=balls[j+1],cz=balls[j+2],r=balls[j+3]
+   const near=r*r/((cx-x)**2+(cy-y)**2+(cz-z)**2+1e-6)/(fine*fine)
+   if(near<(shadow?1.7e-4:2.2e-6))continue
+   for(const p of planes)if(p.normal.x*cx+p.normal.y*cy+p.normal.z*cz+p.constant<-r)continue scan
+   const [start,count]=lods[i][near>.0036&&!shadow?0:near>.00022?1:2]
+   starts[n]=start*4;counts[n]=count;ids[n++]=i
+  }
+  this._indirectTexture.needsUpdate=true
+  this._multiDrawCount=n
+ }
+ raycast(){}
+ release(){
+  // The library itself outlives every street that borrows from it.
+  this.geometry=new T.BufferGeometry()
+  this.dispose()
+ }
+}
+
+const waiting=[]
+let loaded=false,loading
+export function loadProps(renderer){
+ if(!page)return
+ return loading??=(async()=>{
+  const ktx=transcoder(renderer),pages=Array.from({length:library.sheets},(_,i)=>i)
+  const [raw,c,n]=await Promise.all([
+   fetch('/props/props.bin').then(r=>{if(!r.ok)throw Error('props '+r.status);return r.arrayBuffer()}),
+   Promise.all(pages.map(i=>ktx.loadAsync('/props/'+i+'.c.ktx2'))),
+   Promise.all(pages.map(i=>ktx.loadAsync('/props/'+i+'.n.ktx2')))
+  ])
+  bind(colour,c);bind(normal,n)
+  const [count,total]=new Uint32Array(raw,0,2),view=new DataView(raw,8,count*20)
+  const position=new Float32Array(count*3),normals=new Int8Array(count*4),trait=new Uint8Array(count*4),uv=new Uint16Array(count*2)
+  const index=new Uint32Array(raw.slice(8+count*20,8+count*20+total*4))
+  for(const {low,high,lods} of Object.values(props)){
+   let a=Infinity,b=-1
+   for(const [start,n] of lods)for(let i=start;i<start+n;i++){const v=index[i];if(v<a)a=v;if(v>b)b=v}
+   for(let v=a;v<=b;v++){
+    const o=v*20
+    for(let k=0;k<3;k++){
+     position[v*3+k]=low[k]+(high[k]-low[k])*(view.getInt16(o+k*2,true)+32768)/65535
+     normals[v*4+k]=view.getInt8(o+8+k)
+    }
+    trait[v*4]=view.getUint16(o+6,true)
+    trait[v*4+1]=view.getInt8(o+11)*2
+    trait[v*4+2]=view.getUint16(o+16,true)>>8
+    uv[v*2]=view.getUint16(o+12,true);uv[v*2+1]=view.getUint16(o+14,true)
+   }
+  }
+  geometry.setAttribute('position',new T.BufferAttribute(position,3))
+  geometry.setAttribute('normal',new T.BufferAttribute(normals,4,true))
+  geometry.setAttribute('trait',new T.BufferAttribute(trait,4))
+  geometry.setAttribute('uv',new T.BufferAttribute(uv,2,true))
+  geometry.setIndex(new T.BufferAttribute(index,1))
+  geometry.boundingSphere=new T.Sphere(new T.Vector3(),1e9)
+  loaded=true
+  for(const f of waiting.splice(0))f()
+ })().catch(e=>console.warn('The prop library did not load',e.message))
+}
+export const whenReady=f=>loaded?f():waiting.push(f)
+
+const spin=new T.Euler(),turn=new T.Quaternion(),at=new T.Vector3(),grow=new T.Vector3()
+// One piece: where it stands, which way it faces, how big, and its dye.
+export function piece(name,x,y,z,a=0,s=1,tint=null,pitch=0,roll=0){
+ turn.setFromEuler(spin.set(pitch,a,roll,'YXZ'))
+ return {name:called(name)||name,matrix:new T.Matrix4().compose(at.set(x,y,z),turn,Array.isArray(s)?grow.fromArray(s):grow.setScalar(s)),
+  tint:tint==null?null:tint.isColor?tint:new T.Color(tint)}
+}
+// One piece on its own, to be carried in a hand. The cut of the library it
+// draws is made once and kept, since its buffers belong to every street.
+// close: the finest cut, for what the player holds up to their own eyes.
+const cuts=new Map()
+export function single(name,{close=false}={}){
+ const root=new T.Group()
+ root.name=name
+ name=called(name)
+ const key=name+(close?'!':'')
+ function add(){
+  let g=cuts.get(key)
+  if(!g){
+   const {low,high,lods}=props[name],mid=low.map((v,i)=>(v+high[i])/2)
+   if(page){
+    g=new T.BufferGeometry()
+    for(const k in geometry.attributes)g.setAttribute(k,geometry.attributes[k])
+    const [from,count]=close||lods[1][1]<=240?lods[0]:lods[1]
+    g.setIndex(new T.BufferAttribute(geometry.index.array.slice(from,from+count),1))
+   // Without a page there are no models, only the room they take up.
+   }else g=new T.BoxGeometry(...high.map((v,i)=>v-low[i])).translate(...mid)
+   g.boundingSphere=new T.Sphere(new T.Vector3().fromArray(mid),Math.hypot(...high.map((v,i)=>v-low[i]))/2)
+   g.boundingBox=new T.Box3(new T.Vector3().fromArray(low),new T.Vector3().fromArray(high))
+   g.userData.shared=true
+   cuts.set(key,g)
+  }
+  const m=new T.Mesh(g,material)
+  m.castShadow=m.receiveShadow=true
+  root.add(m)
+ }
+ if(name){if(page)whenReady(add);else add()}
+ return root
+}
+// A set of pieces as one object. It fills itself in once the library is here.
+export function stock(list){
+ const root=new T.Group()
+ root.name='Goods'
+ let dead=false
+ root.release=()=>{dead=true;for(const m of root.children)m.release();root.clear()}
+ if(list.length&&page)whenReady(()=>{if(!dead)root.add(new Goods(list))})
+ seated(root,list.filter(p=>p.name==='bench'||p.name==='stool').map(p=>{const m=p.matrix.elements,s=Math.hypot(m[0],m[1],m[2]),b=p.name==='bench';return Math.abs(m[5])<s*.98?null:[m[12]+m[8]*(b?.04:0),m[13]+s*(b?.47:.44),m[14]+m[10]*(b?.04:0),Math.atan2(m[8],m[10]),b?1.1*s:0,p.name]}).filter(Boolean))
+ return root
+}

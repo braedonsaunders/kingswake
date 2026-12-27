@@ -1,0 +1,539 @@
+import {keeperOf} from '../shared/keepers.js'
+import * as T from 'three'
+import {reaction} from '../shared/justice.js'
+import {realmNPC} from '../shared/realm.js'
+import {Mason,sides,tau,brass,gilt,honey,oak,lime} from './portsMason.js'
+import {has,size,single} from './props.js'
+import {band,lathe,norm} from './timbers.js'
+import {dyed,present} from './figures.js'
+import {streetRandom as seeded} from '../shared/streets.js'
+import {outfit as clothes} from './wardrobe.js'
+import {makePerson} from './people.js'
+import {rounds} from '../shared/rounds.js'
+import {hourOf} from '../shared/attend.js'
+import {errand} from './errands.js'
+import {visage} from './visages.js'
+
+const {hypot,sin,cos,min,max,atan2,PI}=Math
+
+// Who plays each named resident: court, market and local.
+const folk={
+ west:'captain merchant goodwife',oak:'rover crone deckhand',veil:'goodwife clerk crone',
+ thorn:'lord maid docker',cairn:'captain cook deckhand',elm:'lord goodwife merchant',
+ lamp:'abbess sailor maid',saint:'abbess clerk smith',salt:'captain cook goodwife',
+ kiln:'crone docker maid',rook:'captain clerk elder',white:'elder deckhand goodwife',
+ crown:'abbess merchant maid',bell:'captain smith crone',pine:'rover goodwife docker',
+ tarn:'deckhand sailor maid',drift:'merchant sailor deckhand',ash:'captain elder deckhand'
+}
+const women=new Set(['captain','goodwife','crone','deckhand','maid','abbess'])
+const roles=['court','market','local']
+const crowds={settler:['goodwife','sailor','maid','docker','deckhand','clerk','crone','rover'],smith:['smith','docker','cook','sailor'],merchant:['merchant','clerk','lord','elder'],guard:['guard']}
+const seen=new WeakMap()
+function look(d,npc,kind,i,stall){
+ if(npc){
+  const at=folk[d.port.id].split(' ')[roles.indexOf(npc.role)]||'sailor'
+  return {name:realmNPC(d.port.id,npc.role).name,kind:'settler',as:present(at,women.has(at)),size:women.has(at)?.95:1}
+ }
+ const host=stall?.host&&keeperOf(d.port.id)
+ if(host)return {name:host.name,kind:'merchant',as:present(host.as,women.has(host.as)),size:women.has(host.as)?.97:1.02,dye:host.dye}
+ if(stall?.rival)return {name:stall.rival.name,kind:'settler',as:present(stall.rival.as,women.has(stall.rival.as)),size:stall.rival.id==='bell'?1.09:women.has(stall.rival.as)?.95:1,dye:stall.rival.dye}
+ // Nobody in the street wears the face of somebody with a name here, and
+ // nobody walks about with three brothers if there is anybody else to be.
+ const known=folk[d.port.id].split(' '),pool=stall?.angler?['sailor','docker','deckhand','crone']:stall?.host?['cook','goodwife','merchant']:crowds[kind]
+ let count=seen.get(d);if(!count)seen.set(d,count={by:{},of:new Map()})
+ const free=pool.filter(w=>!known.includes(w)),k=Math.abs(d.seed+i),list=free.length?free:pool
+ let at=count.of.get(i)
+ if(!at){
+  at=list.map((w,j)=>({w,n:(count.by[w]||0)*10+(j*7+k*3)%list.length})).sort((a,b)=>a.n-b.n)[0].w
+  count.of.set(i,at);count.by[at]=(count.by[at]||0)+1
+ }
+ return {kind,as:present(at,women.has(at)),size:(women.has(at)?.94:.99)+(k*7%5)*.014}
+}
+// Something from the library in a hand: held at its handle, hanging or upright.
+function carry(group,side,name,x,y,z,{a=0,pitch=0,roll=0,s=1}={}){
+ const m=single(name)
+ m.position.set(x,y,z);m.rotation.set(pitch,a,roll,'YXZ');m.scale.setScalar(s)
+ group.getObjectByName('hand'+side).add(m)
+ return m
+}
+const trades={
+ west:'ladle',oak:'hammer',veil:'basket',thorn:'drum',cairn:'sheets',
+ elm:'linen',lamp:'light',saint:'hammer',salt:'basket',kiln:'brick',rook:'falcon',
+ white:'hammer',crown:'linen',bell:'hammer',pine:'line',tarn:'decoy',drift:'fiddle',ash:'hammer'
+}
+
+// What each trade carries, by the handle. The palm is 8 cm below the wrist.
+const burdens={
+ basket:['handbasket','basket'],light:['shiplamp'],hammer:['hammer'],ladle:['pan'],line:['coil'],
+ linen:['bolts'],sheets:['scrolls'],falcon:['crow'],decoy:['goose'],sack:['sack'],fish:['fishbasket'],bucket:['bucket']
+}
+function tradeTool(group,tool,dye,palette){
+ const name=burdens[tool]?.find(has)
+ if(name){
+  const [w,h,d]=size(name),hang=['light','basket','fish','bucket','sack','line'].includes(tool)
+  if(hang){
+   const s=min(1,.46/Math.max(w,h,d))
+   carry(group,1,name,tool==='sack'?.06:0,-.095-h*s*(tool==='sack'?.92:tool==='line'?.9:.97),0,{a:PI/2,s})
+  }else if(tool==='hammer')carry(group,1,name,0,-.085,.09,{pitch:-PI/2})
+  else if(tool==='ladle')carry(group,1,name,0,-.09,-.14,{a:PI})
+  else{
+   const s=min(1,.42/Math.max(w,h,d))
+   carry(group,1,name,-.05,-.12,-.1,{s})
+  }
+  return
+ }
+ const m=new Mason()
+ if(tool==='brick')m.box('plain',0xb95430,0,-.106,-.086,.14,.095,.312)
+ else if(tool==='drum'){
+  // A tabor: painted shell, roped heads, and the stick laid over it.
+  lathe(m,'plain',dye,0,-.35,-.142,[[.172,.0],[.178,.115],[.172,.23]],26)
+  for(const y of [-.352,-.135])lathe(m,'plain',honey,0,y,-.142,[[.176,0],[.19,.006],[.19,.028],[.176,.034]],26)
+  lathe(m,'plain',0xefe4c8,0,-.118,-.142,[[.178,0],[.17,.006],[.0001,.008]],26)
+  m.cord(Array.from({length:25},(_,i)=>{const a=i/24*tau;return [.187*Math.cos(a),i%2?-.34:-.112,-.142+.187*Math.sin(a)]}),.0045,0xf0e2c0,4)
+  m.tube('oak',honey,[[.02,-.09,.103],[0,-.085,-.12],[-.03,-.08,-.36]],t=>.007+.006*(t>.93),8)
+ }else if(tool==='fiddle'){
+  // Waisted body with ribs between two plates, neck, scroll, bridge and strings.
+  const half=[[0,-.36],[.055,-.352],[.098,-.32],[.108,-.275],[.09,-.236],[.064,-.205],[.066,-.17],[.084,-.14],[.082,-.1],[.056,-.066],[.018,-.056],[0,-.056]]
+  const rim=[...half,...half.slice(1,-1).reverse().map(([x,z])=>[-x,z])],n=rim.length,amber=0xa04c1c
+  for(const [y,up]of[[-.068,1],[-.112,-1]]){
+   const c=m.vertex('oak',amber,[0,y+up*.012,-.2],[0,up,0],.5,.5)
+   const r=rim.map(([x,z])=>m.vertex('oak',amber,[x,y,z],[x*3,up,(z+.2)*2].map(v=>v/Math.hypot(x*3,1,(z+.2)*2)),z/1.5+.5,x/1.3,.86))
+   for(let i=0;i<n;i++){const j=(i+1)%n;up>0?m.link('oak',c,r[j],r[i]):m.link('oak',c,r[i],r[j])}
+  }
+  band(m,'oak',n,(i,e)=>{const [x,z]=rim[i%n],[u,v]=rim[(i+1)%n],[p,q]=rim[(i+n-1)%n];return [[x,e?-.068:-.112,z],norm([p===u?1:-(q-v),0,p-u]),i*.03,e*.04,0x7c3512]})
+  m.tube('oak',0x5a2f17,[[0,-.075,-.06],[0,-.07,.1],[0,-.068,.24]],t=>.017-.004*t,8)
+  m.tube('oak',0x5a2f17,Array.from({length:12},(_,i)=>{const t=i/11,a=-1.4+t*7,r=.026*(1-t*.75);return [0,-.09+r*Math.cos(a),.262+r*Math.sin(a)]}),.009,6)
+  m.box('plain',0x14100e,0,-.055,.06,.028,.008,.25)
+  m.box('oak',honey,0,-.056,-.21,.062,.034,.005)
+  m.box('plain',0x14100e,0,-.05,-.315,.026,.008,.075)
+  for(let j=0;j<4;j++)m.tube('plain',0xe8dcc0,[[(j-1.5)*.007,-.04,-.29],[(j-1.5)*.011,-.021,-.21],[(j-1.5)*.006,-.045,.19]],.0009,3)
+  for(const f of [-1,1])for(let j=0;j<2;j++)m.tube('plain',0x1a120e,[[0,-.07,.205+j*.026],[f*.034,-.07,.207+j*.026]],.0045,5)
+  for(const f of [-1,1])m.tube('plain',0x120a06,[[f*.038,-.0585,-.245],[f*.03,-.0575,-.21],[f*.036,-.0585,-.175]],.0028,4)
+ }else return
+ group.getObjectByName('hand1').add(m.finish(palette))
+}
+
+// Five in the hand, and a few on the table where the evening has got to.
+let deckShape,deckBack,deckFace
+function holdCards(group){
+ if(!deckShape){
+  deckShape=new T.PlaneGeometry(.062,.088);deckShape.userData.shared=true
+  const paint=(edge,fill,mark)=>{const c=document.createElement('canvas');c.width=62;c.height=88;const x=c.getContext('2d');x.fillStyle=edge;x.fillRect(0,0,62,88);x.fillStyle=fill;x.fillRect(4,4,54,80);x.strokeStyle=x.fillStyle=mark;x.lineWidth=2;for(let i=0;i<3;i++){x.beginPath();x.arc(31,44,8+i*8,0,7);x.stroke()}x.fillRect(29,8,4,72);const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.anisotropy=8;return new T.MeshLambertMaterial({map:t,side:T.DoubleSide})}
+  deckBack=paint('#e7d9b8','#12343a','#c69a4c');deckFace=paint('#efe3c8','#7b6630','#24433f')
+ }
+ const fan=new T.Group(),card=(at,m,x,y,z,rx,ry,rz)=>{const q=new T.Mesh(deckShape,m);q.position.set(x,y,z);q.rotation.set(rx,ry,rz,'YXZ');at.add(q)}
+ for(let k=0;k<5;k++){const a=(k-2)*.24;card(fan,deckBack,.05*sin(a),.05*cos(a),-.0012*k,0,0,-a)}
+ fan.position.set(0,-.09,-.05);fan.rotation.set(-1.15,PI,0);group.getObjectByName('hand1').add(fan)
+ for(let k=0;k<7;k++)card(group,k<3?deckBack:deckFace,-.24+k*.085,.892+.0008*k,-.62-.1*(k%2)+(k<3?-.13:0),-PI/2,0,.2*sin(k*9))
+}
+function outfit(site,group,i,look,npc,palette,stall){
+ const work=stall?'':npc?.role==='local'?trades[site.d.port.id]:
+  look.kind==='settler'&&!npc?['basket','line','','sack','fish','','bucket'][(i+Math.abs(site.d.seed))%7]:''
+ const body=group.children[0]
+ const dye=npc?.role==='market'&&site.d.port.id==='crown'?0x203a68:
+  look.kind==='guard'?site.l.dye:npc&&i<1?null:[null,site.l.dye,site.l.trim,0xd59241,0x5a788c,0xa4422a,0x77873e][(i*3+Math.abs(site.d.seed))%7]
+ // Whoever has a name keeps the clothes they are known by.
+ body.material=dyed(look.as,npc?visage(look.name,look.as):stall?.rival||stall?.host?look.dye??null:look.kind==='guard'?dye:clothes(look.as,seeded((Math.abs(site.d.seed)*31+i*977+13)>>>0)))
+ if(stall?.rival)holdCards(group)
+ else if(stall?.guest)carry(group,1,['tankard','mug'].find(has),0,-.15,-.06,{a:PI/2})
+ if(work)tradeTool(group,work,dye??site.l.dye,palette)
+ if(npc?.role==='market')carry(group,1,'books',-.03,-.13,-.06,{a:PI/2,s:.7})
+ return {freeHand:look.kind!=='guard',dispose(){
+  body.skeleton.dispose()
+  group.traverse(m=>{if(m.isMesh&&m!==body&&!m.geometry.userData.shared)m.geometry.dispose()})
+ }}
+}
+// The float stays at water height. Work from the last joint back to the
+// actor, so there is no slack or separation when the angler lifts the rod.
+function angling(group,palette,station){
+ const hand=group.getObjectByName('hand-1')
+ const b=new Mason(),rod=t=>[0,-.066+.321*t-.542*t*t,-3.21*t]
+ // Greenheart in two joints, whipped, with a cork grip and a brass winch.
+ b.tube('oak',oak,Array.from({length:16},(_,i)=>rod(-.085+1.085*i/15)),t=>.0165-.0125*t,8)
+ b.tube('plain',0xb98d5a,[rod(-.075),rod(-.02),rod(.05),rod(.1)],t=>.022*(t<.04||t>.96?.8:1),10)
+ for(const u of [.105,.3,.52,.55,.76])b.tube('brass',u===.52?brass:0x8a2f22,[rod(u),rod(u+.012)],.0175-.012*u,7)
+ const winch=rod(.125)
+ lathe(b,'brass',brass,winch[0]-.03,winch[1]-.062,winch[2],[[.0001,0],[.036,.002],[.036,.01],[.014,.014],[.014,.034],[.036,.038],[.036,.046],[.0001,.048]],14)
+ hand.add(b.finish(palette))
+ const line=new Mason()
+ line.round('plain',0xdcd2b8,0,0,0,.0024,1,.0024,4,false)
+ const thread=line.finish(palette)
+ const cork=new Mason()
+ lathe(cork,'plain',0xe8d9b4,0,-.075,0,[[.0001,0],[.02,.01],[.036,.045],[.041,.08]],12)
+ lathe(cork,'plain',0xb52a18,0,-.075,0,[[.041,.08],[.036,.115],[.02,.14],[.006,.15],[.005,.22],[.0001,.222]],12)
+ const float=cork.finish(palette)
+ group.add(thread,float)
+ const tip=new T.Vector3(),up=new T.Vector3(0,1,0)
+ const end=rod(1)
+ return (t,lift)=>{
+  tip.fromArray(end)
+  for(let o=hand;o!==group;o=o.parent){
+   o.updateMatrix()
+   tip.applyMatrix4(o.matrix)
+  }
+  float.position.set(-.45+.13*sin(t*.84),.079-station.y+.078*cos(t*1.62)-lift*.12,-4.45+.29*lift)
+  thread.position.copy(float.position)
+  tip.sub(thread.position)
+  thread.scale.y=tip.length()
+  thread.quaternion.setFromUnitVectors(up,tip.normalize())
+ }
+}
+// Immediate response to a drawn weapon bridges the time until the next
+// town report. Use travel coordinates for other crew, never their yard pose.
+function danger(d,at,g){
+ if(!g?.w)return null
+ const world=d.world(at.x,at.z)
+ let target=reaction(g.w.province,d.port.id,world.x,world.z,g.w.time)
+ let strength=target?.state==='panic'?1:target?.state==='afraid'?.79:target?.state==='wary'?.36:0
+ function consider(p,q,aim,swing){
+  if(!q||!p||p.hp<=0||p.tool!=='bow'&&p.tool!=='sword')return
+  const dx=world.x-q.x,dz=world.z-q.z,range=hypot(dx,dz)
+  if(range>17||Math.abs(q.y-at.y)>4)return
+  const facing=dx*sin(q.yaw)-dz*cos(q.yaw)
+  const drawn=aim&&p.tool==='bow'&&facing>.9*range&&Math.abs(q.pitch||0)<.91
+  const attack=(swing&&range<8)||(drawn&&facing>.975*range)
+  const severity=attack?1:(drawn||range<4&&p.guard)?.72:range<2.5?.53:range<6?.31:0
+  if(severity>strength){
+   target=q
+   strength=severity
+  }
+ }
+ consider(g.p,g.walker,g.aim,g.swing>0)
+ for(const p of g.players||[])if(p.id!==g.p?.id)consider(p,p.travel,p.aim,g.clock-(g.swings?.[p.id]??-50)<.46)
+ if(!target)return null
+ const local=d.local(target.x,target.z)
+ const relief=target.state==='relief'?Math.max(0,g.w.time-target.at):null
+ return {strength,heading:atan2(at.x-local.x,at.z-local.z),relief}
+}
+
+export function actor(site,i,palette){
+ const d=site.d
+ const npc=d.npc[i],path=d.paths[i-d.npc.length]
+ const stall=site.vendors[i-d.npc.length-d.paths.length]
+ const fishing=stall?.angler
+ const profile=look(d,npc,path?.kind||(stall?.host?'smith':stall?.guest||fishing?'settler':'merchant'),i,stall),{kind}=profile
+ const {group,update,grasp,speak}=makePerson(kind,profile.as,false,kind==='guard'?'halberd':undefined)
+ site.root.add(group)
+ const {freeHand,dispose}=outfit(site,group,i,profile,npc,palette,stall)
+ const body=group.children[0]
+ const chest=group.getObjectByName('chest'),head=group.getObjectByName('head')
+ const carry=group.getObjectByName('arm1'),wrist=group.getObjectByName('hand1'),forearm=group.getObjectByName('elbow1')
+ const hand=group.getObjectByName('arm-1'),elbow=group.getObjectByName('elbow-1')
+ let last=-1,angle=group.rotation.y,lastStep=-1
+ group.name=profile.name||kind
+ const guest=!!stall?.guest
+ const fish=fishing?angling(group,palette,stall):null
+ const grip=fishing?group.getObjectByName('hand-1'):null
+ const hips=group.getObjectByName('hips')
+ const legs=sides.map(f=>['thigh','calf','foot'].map(name=>group.getObjectByName(name+f)))
+ const palm=group.getObjectByName('hand-1')
+ const loaded=wrist.children.some(child=>!child.isBone)
+ const temperament=Math.abs((d.seed+i*17)%5)
+ if(guest||fishing){
+  group.position.set(stall.x,stall.y,stall.z)
+  group.rotation.y=stall.a
+ }else if(stall){
+  group.position.set(stall.x-.51*sin(stall.a),stall.y,stall.z-.51*cos(stall.a))
+  group.rotation.y=stall.a+PI
+ }
+ if(npc){
+  const {x,z}=d.local(npc.x,npc.z)
+  group.position.set(x,npc.y,z)
+  group.rotation.y=d.yaw-npc.yaw
+ }
+ // Somebody with errands. Where they are is a matter of the clock alone.
+ const day=path?rounds(d):null
+ const k=i-d.npc.length,habit=errand(group)
+ group.scale.setScalar(profile.size)
+ const data={id:i+1},wetter={}
+ const terrain={height:d.level}
+ let held=null,lag=0,seenAt=0
+ let fear=0,bearing=0,startled=-10,busy=0,doing='',side=1,blow=null,sore=-99,pace=.74,px=0,pz=0
+ const lady=women.has(profile.as)
+ return {group,speak,dispose,index:i,women:lady,role:npc?'npc':stall?.host?'host':stall?.rival?'rival':'',hail:secs=>{held={secs,left:secs}},as:profile.as,voice:(lady?3:0)+i%3,
+  nudge(t){if(!blow&&!fear)blow={at:t,down:false,light:true,held:.6,x:group.position.x,z:group.position.z,side:i%2?1:-1}},
+  kind,get act(){return doing},get fear(){return fear},
+  get down(){return blow?.down&&data.fall!=null},
+  get chat(){return doing==='chat'&&busy>.8?habit.last:null},
+  // Hit by somebody standing at `from`, in town coordinates.
+  strike(from,tool,t){
+   if(guest||fishing||this.down)return false
+   const heavy=['sword','axe','pick','hammer','bow'].includes(tool),down=heavy&&t-sore<25||tool==='sword'||tool==='bow'
+   sore=t
+   const a=atan2(from.x-group.position.x,from.z-group.position.z),X=group.position.x-sin(a)*.34,Z=group.position.z-cos(a)*.34,at=d.world(X,Z),ok=path&&!d.blocked(at.x,at.z)&&Math.abs(d.level(X,Z)-group.position.y)<.25
+   blow={at:t,down,held:down?7.9:1.5,x:ok?X:group.position.x,z:ok?Z:group.position.z,side:sin(a-group.rotation.y)>0?1:-1}
+   if(down)angle=group.rotation.y=a+PI
+   return down?'down':'hurt'
+  },
+  animate(t,eye,talking,g){
+  const guard=kind==='guard'
+  if(guard&&g?.w?.province?.justice?.guards?.some(a=>a.port===d.port.id)){
+   group.visible=false
+   return
+  }
+  let walk=0,turning=9
+  const now=(g?.w?.time??t)+(g?.line?.lag()||0)
+  const beat=max(0,min(.1,t-seenAt));seenAt=t
+  if(held&&((held.left-=beat)<0||hypot(eye.x-group.position.x,eye.z-group.position.z)>4.6))held=null
+  lag=held?lag+beat:max(0,lag-beat*.35)
+  let p=path?day.at(k,now-lag):null
+  // Rain sends them under something. The watch has a hood for it.
+  if(p&&!guard&&site.shelter&&(site.shelter.wet||wetter.cover)){
+   const o=site.shelter.seek(wetter,p,now,t=>day.at(k,t),{key:i*5.3+2,slow:profile.as==='elder'||profile.as==='crone',seen:group.visible})
+   if(o!==p)p=o&&{...o,act:o.covered?'gaze':'',walk:o.covered?0:1,nx:o.covered?0:-sin(o.a),nz:o.covered?0:-cos(o.a),n:0}
+  }
+  if(path&&!p){group.visible=false;return}
+  // Stopped by somebody who wants a word.
+  if(p&&held&&group.visible)p={...p,x:group.position.x,z:group.position.z,walk:0,act:held.secs-held.left<1.1?'wave':'chat',a:atan2(group.position.x-eye.x,group.position.z-eye.z)}
+  if(p){
+   let {x,z}=p
+   // Look along the route before reaching a visitor. A purely radial
+   // correction flips direction in one frame when passing head-on.
+   const {nx=0,nz=0}=p
+   const shift=(X,Z,rise)=>{const at=d.world(X,Z);if(!d.blocked(at.x,at.z)&&Math.abs(d.level(x,z)-d.level(X,Z))<rise){x=X;z=Z}}
+   const approach=(a,b,r)=>{
+    const dx=x-a,dz=z-b,dot=nx*dx+nz*dz
+    if(!p.walk||Math.abs(dot)>=r)return
+    const along=Math.abs(nx*dz-nz*dx)
+    if(along>2*r)return
+    const step=((dot<0?-r:r)-dot)*(1-T.MathUtils.smoothstep(along,r*.42,2*r))
+    shift(x+nx*step,z+nz*step,.32)
+   }
+   const steer=(a,b,r)=>{
+    const dx=x-a,dz=z-b,dd=dx*dx+dz*dz
+    if(dd>=r*r)return
+    const k=r/Math.sqrt(dd+.0001)-1
+    shift(x+dx*k,z+dz*k,.3)
+   }
+   // Scatter away from a threat across the path, then ease back to
+   // the normal route. Never flee over the edge of a dock or through a
+   // stall, and keep the walker inside the server's contact radius.
+   if(fear>.41&&kind!=='guard'){
+    const away=p.walk?nx*sin(bearing)+nz*cos(bearing):1
+    const dodge=.74*away*T.MathUtils.smoothstep(fear,.41,.87)
+    shift(x+(p.walk?nx:-sin(bearing))*dodge,z+(p.walk?nz:-cos(bearing))*dodge,.29)
+   }
+   approach(eye.x,eye.z,1.1)
+   steer(eye.x,eye.z,p.walk?.89:.66)
+   for(let j=0;j<i;j++){
+    const other=site.people[j].group
+    if(other.visible){
+     approach(other.position.x,other.position.z,.731)
+     steer(other.position.x,other.position.z,.693)
+    }
+   }
+   const dt=t-lastStep,near=group.visible&&lastStep>=0&&dt>=0&&dt<.3
+   if(blow&&t-blow.at<blow.held){x=blow.x;z=blow.z}
+   let dx=x-group.position.x,dz=z-group.position.z,dist=hypot(dx,dz)
+   if(near&&dist>dt*2.65){
+    const f=dt*2.65/dist
+    const X=group.position.x+dx*f,Z=group.position.z+dz*f,at=d.world(X,Z)
+    if(!d.blocked(at.x,at.z)&&Math.abs(d.level(X,Z)-group.position.y)<.37){x=X;z=Z}
+   }
+   lastStep=t
+   // Feet go at the speed the ground does.
+   if(near&&dt>.001){
+    const v=hypot(x-group.position.x,z-group.position.z)/dt;pace=T.MathUtils.damp(pace,v,9,dt)
+    if(v>.25){px=T.MathUtils.damp(px,group.position.x-x,8,dt);pz=T.MathUtils.damp(pz,group.position.z-z,8,dt)}
+   }else{pace=p.walk?1.1:0;px=-nx;pz=-nz}
+   group.position.set(x,d.level(x,z),z)
+   walk=pace<.12?0:min(1,.32+.4*pace)
+   // Whoever walks into a wall of people looks where they are going, not where they meant to.
+   group.rotation.y=pace>.3&&hypot(px,pz)>1e-4?atan2(px,pz):p.a
+   turning=pace>.3?6.5:4.2
+   if(p.act!==doing&&busy<.02){doing=p.act;side=(p.n+i)%2?1:-1}
+  }
+  else if(guest||fishing){
+   group.rotation.y=stall.a
+  }else if(stall){
+   // A stall is shut at night. An inn is not.
+   if(!stall.host&&g?.w){const h=hourOf(g.w.time);if(h>1530+i*7%60||h<-40){group.visible=false;return}}
+   group.rotation.y=stall.a+PI+.32*sin(t*.7+i)
+  }else{
+   const {x,z}=d.local(npc.x,npc.z),dx=x-eye.x,dz=z-eye.z
+   group.position.set(x,npc.y,z)
+   walk=npc.walk?min(1,.32+.4*npc.walk):0
+   group.rotation.y=hypot(dx,dz)<(npc.act==='warm'?3.4:5)&&!npc.walk?atan2(dx,dz):d.yaw-npc.yaw
+   if(npc.walk)turning=6
+  }
+  const dist=hypot(eye.x-group.position.x,eye.z-group.position.z)
+  group.visible=dist<(npc?91:guest?16:stall?42:51)&&!(g?.parley?.on&&g.parley.apart(group.position.x,group.position.z))
+  if(!group.visible){fear=0;return}
+  const threat=dist<36?danger(d,group.position,g):null
+  const dt=t-last
+  const target=threat?.strength||0
+  if(threat)bearing=threat.heading
+  if(target>.61&&fear<.56&&t-startled>1.5)startled=t
+  fear=dt>.4||dt<0?target:T.MathUtils.damp(fear,target,target>fear?12:2.15,dt)
+  if(fear<.004)fear=0
+  const alarm=T.MathUtils.smoothstep(fear,.15,.81)
+  const cover=T.MathUtils.smoothstep(fear,.46,.98)
+  if(fear&&(npc||guard)){
+   const off=bearing-group.rotation.y
+   group.rotation.y+=atan2(sin(off),cos(off))*T.MathUtils.smoothstep(fear,.09,.48)
+  }
+  if(walk&&!guard&&cos(group.rotation.y-bearing)<0)walk=min(1,walk+.25*cover)
+  body.castShadow=dist<33
+  const delta=group.rotation.y-angle
+  angle+=atan2(sin(delta),cos(delta))*(last<0||dt<0||dt>.5?1:1-Math.exp(-dt*turning))
+  group.rotation.y=angle
+  if(dist>24&&dt<.047)return
+  const hurt=blow&&felt(t)
+  update(t+i*.33,walk,0,guard&&fear>.43,data,t,terrain)
+  last=t
+  if(hurt===2)return
+  if(p){
+   const want=p.act&&p.act===doing&&!walk&&!fear&&!hurt?1:0
+   busy=dt>.4||dt<0?want:T.MathUtils.damp(busy,want,want?3.4:7,dt);if(busy<.004)busy=0
+   if(busy&&doing)habit.do(doing,busy,t+i*2.3,{side,loaded,turn:p.errand,g,dist,first:p.errand?.first,since:p.since})
+  }
+  if(npc&&!p){
+   const want=npc.act==='warm'&&!walk&&!fear&&!hurt&&dist>3.4&&!talking?1:0
+   busy=dt>.4||dt<0?want:T.MathUtils.damp(busy,want,want?2.4:5,dt);if(busy<.004)busy=0
+   if(busy)habit.do('warm',busy,t+i*2.3,{side:1,loaded,g,dist})
+  }
+  activity(t,dist,talking)
+  if(hurt)reel(t)
+  if(threat?.relief!=null&&threat.relief<1.55){
+   const sigh=sin(PI*threat.relief/1.55)
+   chest.rotation.x-=.068*sigh
+   head.rotation.x-=.143*sigh
+  }
+  if(freeHand)grasp(-1,fishing?1:.12)
+  grasp(1,loaded||fishing||guard?1:.1)
+  if(!fear)return
+  const turn=bearing-angle
+  const yaw=T.MathUtils.clamp(atan2(sin(turn),cos(turn)),-1.19,1.19)
+  const jolt=sin(PI*T.MathUtils.smoothstep(t-startled,0,.45))*alarm
+  head.rotation.y=T.MathUtils.lerp(head.rotation.y,yaw-chest.rotation.y,min(1,2.8*fear))
+  head.rotation.x+=.1*jolt-.11*alarm
+  if(guard)return
+  const brace=path&&cos(turn)<0?.24:1
+  const duck=cover*(.61+.113*temperament)*brace
+  chest.rotation.x+=.21*jolt-.36*duck
+  head.rotation.x+=.14*duck
+  chest.rotation.y+=.17*sin(2*t+i)*alarm
+  chest.rotation.z+=alarm*(temperament-2)*.073
+  if(!guest){
+   // A two-link squat keeps the soles planted while ducking.
+   const knee=.61*duck*(1-.81*walk)
+   for(const [thigh,calf] of legs){
+    thigh.rotation.x+=knee
+    calf.rotation.x-=2*knee
+   }
+   hips.position.y-=.86*(1-cos(knee))
+  }
+  if(fishing){fish(t,0);return}
+  const shield=alarm*brace*(freeHand?1:.14)
+  const wave=.07*sin(t*13+i)
+  hand.rotation.x=T.MathUtils.lerp(hand.rotation.x,.89+wave+.19*cover+.082*temperament,shield)
+  hand.rotation.z-=.29*shield
+  hand.rotation.y+=.42*shield
+  elbow.rotation.x=T.MathUtils.lerp(elbow.rotation.x,1.25+wave+.5*cover,shield)
+  palm.rotation.y=T.MathUtils.lerp(palm.rotation.y,1.31,shield)
+  if(!loaded){
+   carry.rotation.x+=alarm*(1.03+wave+.11*temperament)
+   carry.rotation.z+=.32*alarm
+   forearm.rotation.x+=alarm*1.73
+   wrist.rotation.y-=1.21*alarm
+  }else carry.rotation.z+=.16*shield
+ }}
+ // What a blow does. 1 is a stagger, 2 is flat on the boards.
+ function felt(t){
+  const {at,down}=blow,s=t-at
+  if(s>blow.held+.7||s<-1){blow=null;delete data.fall;return 0}
+  if(!down)return s<(blow.light?.42:1.15)?1:0
+  data.fall=s<6.4?min(1,s/.92):Math.max(0,1-(s-6.4)/1.5)
+  if(s>blow.held-.04){delete data.fall;return 0}
+  return 2
+ }
+ function reel(t){
+  if(blow.light){const j=sin(PI*min(1,(t-blow.at)/.42));chest.rotation.y+=blow.side*.3*j;chest.rotation.x-=.07*j;head.rotation.y-=blow.side*.2*j;return}
+  const s=t-blow.at,j=sin(PI*T.MathUtils.smoothstep(s,0,.42)),hold=T.MathUtils.smoothstep(s,.05,.3)*(1-T.MathUtils.smoothstep(s,.75,1.15)),f=blow.side
+  chest.rotation.x+=.34*j-.3*hold;chest.rotation.y+=f*.5*j;chest.rotation.z+=f*.22*j
+  head.rotation.x+=.3*j-.24*hold;head.rotation.y+=f*.6*j;head.rotation.z+=f*.3*j
+  hand.rotation.x=T.MathUtils.lerp(hand.rotation.x,2.05,hold);hand.rotation.z=T.MathUtils.lerp(hand.rotation.z,-.16,hold);elbow.rotation.x=T.MathUtils.lerp(elbow.rotation.x,2.1,hold)
+  if(!loaded){carry.rotation.x=T.MathUtils.lerp(carry.rotation.x,1.5,hold);forearm.rotation.x=T.MathUtils.lerp(forearm.rotation.x,1.6,hold)}
+  for(const [thigh,calf] of legs){thigh.rotation.x+=.3*hold;calf.rotation.x-=.55*hold}
+  hips.position.y-=.07*hold
+ }
+ // Somebody with a hand of cards, who has seen you come in.
+ function ponder(t,dist){
+  const think=(.5+.5*sin(t*.43+i))**5,look=T.MathUtils.smoothstep(6-dist,0,2)*(1-think)
+  hips.position.y=.609
+  chest.rotation.x=-.15-.05*think;chest.rotation.y=.05*sin(.4*t+i)
+  for(const [thigh,calf,foot] of legs){thigh.rotation.x=1.381;calf.rotation.x=-1.422;foot.rotation.x=.041}
+  carry.rotation.set(.62+.05*sin(t*.7),-.12,.1);forearm.rotation.set(1.42+.04*sin(t*.7+1),-.3,0);wrist.rotation.set(-.5,.1,0)
+  hand.rotation.set(.5+.32*think,.1,-.05);elbow.rotation.set(.95+.85*think,.25*think,0)
+  head.rotation.x=T.MathUtils.lerp(-.3,.12,look);head.rotation.y=head.rotation.y*look+.12*sin(t*.5)*(1-look)
+ }
+ function activity(t,dist,talking){
+  if(fishing){
+   const bite=(.5+.5*cos(.83*t+i))**12
+   chest.rotation.set(-.14+.086*bite,.027*sin(.82*t+i),0)
+   head.rotation.x-=.165+.149*bite
+   hand.rotation.set(.61+.16*bite,.106,-.069)
+   elbow.rotation.set(1.036+.34*bite,-.086,0)
+   grip.rotation.set(-1.29-.232*bite+.029*cos(t*3),-.04,0)
+   carry.rotation.x=.59+.13*bite
+   forearm.rotation.set(1.11+.14*bite,.65,0)
+   fish(t,bite)
+   return
+  }
+  if(guest){
+   if(stall.rival)return ponder(t,dist)
+   const sip=(.5+.5*sin(t*.98+i*3))**6*(1-fear)
+   hips.position.y=.609
+   chest.rotation.x=-.162+.116*sip
+   chest.rotation.y=.086*sin(.6*t+i)
+   for(const [thigh,calf,foot] of legs){
+    thigh.rotation.x=1.381
+    calf.rotation.x=-1.422
+    foot.rotation.x=.041
+   }
+   carry.rotation.set(.361+.388*sip,-.09,.071)
+   forearm.rotation.set(1.22+.737*sip,-.34,0)
+   wrist.rotation.set(-1.446-.702*sip,0,0)
+   head.rotation.x=.041+.23*sip
+   head.rotation.y+=.29*sin(t*.56+i)
+   hand.rotation.x=.251+.17*sin(.63*t+i)
+   elbow.rotation.x=1.03
+   return
+  }
+  if(loaded){
+   carry.rotation.z+=.156
+   carry.rotation.x+=.27
+   wrist.rotation.x-=.21
+   if(npc?.role==='market'){
+    forearm.rotation.x+=.97
+    wrist.rotation.x-=.41
+   }else if(npc?.role==='local'&&['rook','tarn','crown','drift','elm'].includes(d.port.id)){
+    forearm.rotation.x+=.89
+    wrist.rotation.x-=1.13
+    carry.rotation.z+=.17
+   }
+  }
+  if(stall){
+   const reach=(.5-.5*cos(t*2.28+i))*(1-fear)
+   chest.rotation.x-=.24*reach
+   head.rotation.x-=.26*reach
+   hand.rotation.x+=.7+.54*reach
+   elbow.rotation.x+=.58*(1-reach)
+  }
+  if(npc){
+   const near=T.MathUtils.smoothstep(6-dist,0,3)*(1-fear)
+   const speaking=talking===npc.role
+   const gesture=(.5+.5*cos(t*(speaking?2.81:1.31)+i*2))**4
+   head.rotation.x+=near*(.032+(speaking?.064:.023)*sin(4*t+i))
+   head.rotation.z+=near*.043*sin(2.15*t+i)
+   chest.rotation.y+=.12*cos(t*.9+i)
+   head.rotation.y-=near*(head.rotation.y*.73+chest.rotation.y)
+   if(kind!=='guard'){
+    hand.rotation.x+=near*(.33+.39*gesture)
+    elbow.rotation.x+=near*(.46+.41*gesture)
+    hand.rotation.z-=near*.28*gesture
+    palm.rotation.y+=near*(.45+.54*gesture)
+   }
+  }
+ }
+}

@@ -1,0 +1,137 @@
+import './parley.css'
+import * as T from 'three'
+import {aside} from './throng.js'
+// Talking to somebody. The eye goes to them, the world behind them softens, and
+// what they say and what can be said back is laid over the picture. The pages
+// themselves come from the realm and the landmarks; this only sets the scene.
+const {sin,cos,atan2,tan,min,max,PI}=Math,ease=k=>k*k*(3-2*k),turnTo=a=>atan2(sin(a),cos(a))
+// Where the camera stands from one line to the next: off to a side, how far,
+// how high against their eyes, and how long a lens.
+const shots=[[.34,1.42,.0,29],[-.16,1.12,-.02,26],[.52,1.95,.05,31],[.12,1.2,-.05,25],[-.38,1.6,.02,29]]
+export function makeParley(g){
+ let who=null,k=0,going=false,shot=0,side=1,line='',pretend=0,spans=[],body=null,cut=0,seat=null
+ const H=new T.Vector3(),P=new T.Vector3(),E=new T.Vector3(),eyes=new T.Vector3(),look=new T.Euler(0,0,0,'YXZ'),turn=new T.Quaternion(),lens={k:0,from:2,to:9}
+ const headAt=()=>{who.head.getWorldPosition(H);H.y+=.155;if(g.walker?.deck){H.x+=g.steam.step.x;H.z+=g.steam.step.z}return H}
+ const facing=()=>{const m=who.group.matrixWorld.elements;return atan2(-m[8],-m[10])}
+ // Is there a tree, a wall or an easel in the way? Only asked once a line.
+ const ray=new T.Raycaster(),ball=new T.Sphere(),dir=new T.Vector3(),from=new T.Vector3()
+ function clear(x,y,z){
+  // In a street only the small things matter; walls are known about already.
+  const loose=!who.still&&!who.wild,all=loose?g.scenery:who.group.parent
+  from.copy(H);dir.set(x-H.x,y-H.y,z-H.z);const far=dir.length();ray.set(from,dir.normalize());ray.near=.3;ray.far=far+.25
+  let open=true
+  all?.traverseVisible(o=>{
+   if(!open||!o.isMesh||o.isSkinnedMesh||!o.geometry.attributes.position)return
+   for(let q=o;q;q=q.parent)if(q===who.group)return
+   if(!o.isInstancedMesh){if(!o.geometry.boundingSphere)o.geometry.computeBoundingSphere();ball.copy(o.geometry.boundingSphere).applyMatrix4(o.matrixWorld);if(!ray.ray.intersectsSphere(ball)||ball.center.distanceTo(H)>ball.radius+3)return}
+   if(loose&&(o.isInstancedMesh||o.material?.transparent||ball.radius>11||(o.geometry.index?.count||0)>90000))return
+   try{if(ray.intersectObject(o,false).length)open=false}catch{}
+  })
+  return open
+ }
+ const self={
+  lens,eyes,
+  get on(){return !!who&&!going},get busy(){return k>0||!!who},get k(){return ease(k)},
+  // Somebody has been spoken to. Nothing happens for a voice without a face.
+  face(o){
+   if(!o?.group||!o.group.getObjectByName('head'))return false
+   if(who?.group===o.group){going=false;return true}
+   who={group:o.group,head:o.group.getObjectByName('head'),speak:o.speak,still:o.still,wild:!!o.key,q:o.q};going=false;shot=0;cut=0;line='';seat=null;eyes.set(g.walker.x,g.walker.y+1.67,g.walker.z)
+   side=o.side||(Math.random()<.5?-1:1)
+   return true
+  },
+  // Whether somebody at x,z would be standing in the picture: in front of the
+  // face, or half inside it. They wait outside until it is over.
+  apart(x,z){
+   if(!who||k<.2)return false
+   const dx=H.x-P.x,dz=H.z-P.z,l=Math.hypot(dx,dz)||1,ux=dx/l,uz=dz/l,u=(x-P.x)*ux+(z-P.z)*uz,v=Math.abs((x-P.x)*uz-(z-P.z)*ux),m=who.group.matrixWorld.elements
+   if(Math.hypot(x-m[12],z-m[14])<(g.walker?.deck?.45:.07))return false
+   return u>-.5&&u<l+.85&&v<(u<l+.35?.78+u*.3:.72)
+  },
+  leave(){if(who)going=true;for(const e of [body])e?.classList?.remove('telling');spans=[]},
+  // Sets out one page. Everything they say is marked off sentence by sentence.
+  page(said,text,told=false){
+   body=said;spans=[]
+   // The same words again: only the answers are new, so only they move.
+   const same=text===line;requestAnimationFrame(()=>said.closest('.pl')?.classList.toggle('again',same))
+   if(text!==line){if(line){shot=1+(shot%(shots.length-1));cut=1}line=text;pretend=told?0:g.clock+min(9,.6+text.length*.052)}
+   said.classList.toggle('long',text.length>330)
+   const walk=document.createTreeWalker(said,NodeFilter.SHOW_TEXT),nodes=[];while(walk.nextNode())nodes.push(walk.currentNode)
+   let at=0
+   for(const n of nodes){
+    const parts=n.data.match(/[^.!?…]+[.!?…]*[”’"')]*\s*|[.!?…]+\s*/g);if(!parts)continue
+    const f=document.createDocumentFragment();for(const p of parts){const s=document.createElement('s');s.textContent=p;f.append(s);spans.push({s,at});at+=p.length}
+    n.replaceWith(f)
+   }
+  },
+  key(code){
+   if(!this.on||!document.getElementById('dialog').classList.contains('parley'))return false
+   const list=[...document.querySelectorAll('.pl-answers button')].filter(b=>!b.disabled&&b.getClientRects().length),all=[...document.querySelectorAll('.pl-answers button')].filter(b=>!b.closest('.wares'))
+   if(/^(Digit|Numpad)[1-9]$/.test(code)){const b=all[+code.at(-1)-1];if(b&&!b.disabled)b.click();return true}
+   const i=list.indexOf(document.activeElement),step=code==='ArrowDown'||code==='KeyS'?1:code==='ArrowUp'||code==='KeyW'?-1:0
+   if(step){list[(i+step+list.length+(i<0&&step<0?1:0))%list.length]?.focus();return true}
+   if(code==='KeyE'&&i>=0){list[i].click();return true}
+   return false
+  },
+  // How far along the voice is, and what that does to a mouth.
+  tick(voices){
+   if(!who)return
+   const v=voices.find(q=>q.page)
+   let open=v?.v||0
+   if(!v&&!going&&g.clock<pretend&&!g.sound.canSpeak)open=.55*max(0,sin(g.clock*17)*.6+sin(g.clock*9.3)*.5)
+   if(!going)who.speak?.(open,g.clock)
+   if(!body?.isConnected||!spans.length)return
+   body.classList.toggle('telling',!!v)
+   if(!v)return
+   const full=spans.map(q=>q.s.textContent).join(''),plain=t=>t.replace(/[“”"]/g,'').replace(/\s+/g,' ').trim(),part=plain(v.text||''),start=max(0,plain(full).indexOf(part.slice(0,24))),p=start+part.length*v.done
+   for(const {s,at} of spans)s.classList.toggle('on',at<=p+1)
+  },
+  // Moves a camera that has already been set for walking.
+  pose(camera,dt,q){
+   const target=who&&!going?1:0
+   k=target?min(1,k+dt/1.05):max(0,k-dt/.55)
+   if(k===0){if(going){who=null;going=false}lens.k=0;return}
+   E.copy(camera.position);headAt()
+   if(target&&k>.5&&q){q.yaw+=turnTo(atan2(H.x-E.x,E.z-H.z)-q.yaw)*(1-Math.exp(-9*dt));q.pitch+=(max(-.5,min(.5,atan2(H.y-E.y,Math.hypot(H.x-E.x,H.z-E.z))))-q.pitch)*(1-Math.exp(-9*dt))}
+   // Work from where the player stands, unless that is behind somebody who will not turn round.
+   if(!seat||cut){
+    let a=atan2(E.x-H.x,E.z-H.z);if(who.still){const f=facing();a=f+max(-.75,min(.75,turnTo(a-f)))}
+    const [swing,far,up,fov]=shots[shot],free=s=>{const x=H.x+sin(a+s)*far,z=H.z+cos(a+s)*far;return !g.solid?.(x,z)&&clear(x,H.y+up,z)}
+    let s=[swing*side,-swing*side,.15*side,0,.9*side,-.9*side].find(free)??0
+    seat={a:a+s,far,up,fov,x:H.x,y:H.y,z:H.z};if(!free(s))seat.far=min(far,max(.85,E.distanceTo(H)*.9));cut=0
+   }
+   if(g.walker?.deck&&g.steam?.step){seat.x+=g.steam.step.x;seat.z+=g.steam.step.z}
+   const f=1-Math.exp(-dt*3.2);seat.x+=(H.x-seat.x)*f;seat.y+=(H.y-seat.y)*f;seat.z+=(H.z-seat.z)*f
+   const t=g.clock,drift=.012*sin(t*.33)
+   P.set(seat.x+sin(seat.a+drift)*seat.far,seat.y+seat.up,seat.z+cos(seat.a+drift)*seat.far)
+   const v=tan(seat.fov*PI/360),wide=camera.aspect>1.15
+   look.set(atan2(H.y-P.y,seat.far)-.2*v+.0016*sin(t*.9),atan2(P.x-seat.x,P.z-seat.z)-(wide?.4*v*camera.aspect*.92:0)+.0022*sin(t*.61),.0012*sin(t*.47))
+   const e=ease(k)
+   camera.position.lerpVectors(E,P,e);camera.quaternion.slerp(turn.setFromEuler(look),e);camera.fov+=(seat.fov-camera.fov)*e
+   eyes.lerpVectors(E,P,.62);if(k<.4)eyes.copy(E)
+   lens.k=e;lens.from=seat.far+.35;lens.to=seat.far+8
+   g.keyLight={x:P.x+cos(seat.a)*.55*side,y:P.y+.5,z:P.z-sin(seat.a)*.55*side,k:e}
+   camera.updateProjectionMatrix()
+  }
+ }
+ aside.test=(x,z,q)=>self.on&&!(q&&q===who?.q)&&self.apart(x,z)
+ return self
+}
+// Rearranges a page of the realm's book into a scene.
+export function stage(root,g,{leave,extra=''}){
+ const card=root.querySelector('.lr-audience');if(!card)return false
+ const cap=card.querySelector('figcaption'),art=card.querySelector('article'),pl=document.createElement('div'),said=document.createElement('section'),name=document.createElement('div'),line=document.createElement('div'),answers=document.createElement('aside')
+ pl.className='pl';said.className='pl-said';name.className='pl-who';line.className='pl-line';answers.className='pl-answers'
+ name.append(...cap.childNodes)
+ for(const q of art.querySelectorAll('blockquote'))line.append(q)
+ // First what there is to know, then what there is to say: answers before errands.
+ for(const n of art.querySelectorAll('button:disabled+.lr-note')){const b=n.previousElementSibling;(b.querySelector('span')||b).append(n)}
+ const buttons=[...art.querySelectorAll('button')].filter(b=>!b.closest('.wares'));for(const b of buttons)b.remove()
+ answers.append(...art.childNodes);for(const row of answers.querySelectorAll('.lr-row,.lr-options'))if(!row.textContent.trim())row.remove()
+ const tidy=b=>{for(const n of [b,...b.querySelectorAll('*')].flatMap(e=>[...e.childNodes]))if(n.nodeType===3)n.data=n.data.replace(/\s*›\s*$/,'');return b}
+ answers.append(...buttons.filter(b=>b.matches('.lr-choice')).map(tidy),...buttons.filter(b=>!b.matches('.lr-choice')).map(tidy))
+ answers.insertAdjacentHTML('beforeend',extra+leave)
+ said.append(name,line);pl.append(said,answers);root.replaceChildren(pl)
+ g.parley.page(line,line.textContent)
+ return true
+}

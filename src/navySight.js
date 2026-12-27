@@ -1,0 +1,224 @@
+import {adrift} from '../shared/treasure.js'
+import * as T from 'three'
+import {specs,range,clamp,direction,wrap,pi,bearing,solution,boardable,ammo,muzzle,offset} from '../shared/navy.js'
+import {degrees,distanceLabel} from './navyChart.js'
+
+const gold='#ffda93',red='#ff9369',cream='#fff5e1',cyan='#8de7db'
+const v=new T.Vector3()
+const xy=(o,h,camera)=>{
+ v.set(o.x,h,o.z).project(camera)
+ return {x:(v.x+1)*innerWidth/2,y:(1-v.y)*innerHeight/2,visible:v.z<1&&v.z>0}
+}
+// Pin the six work orders to their actual deck stations as the ship turns.
+// Split labels between the two rails in projected order to keep leaders apart.
+export function showPins(panel,ship,h,camera){
+ const {L,B,H,masts}=h,[station,top]=masts.reduce((a,b)=>a[1]>b[1]?a:b)
+ const side=Math.sin(ship.rotation.y-camera.rotation.y)>0?-1:1
+ const spots={
+  rig:[0,top*.7,L*station],deck:[0,H+1.46,-L*.405],battery:[side*B*.52,H+.64,L*.13],
+  hold:[0,H+.25,0],frame:[side*B*.41,H*.49,-L*.25],stern:[0,H*1.32+(H>2.08?2.2:1.4),L*.499]
+ }
+ const w=innerWidth,hh=innerHeight,rail=panel.parentNode.getBoundingClientRect().left
+ const base=panel.nextElementSibling.getBoundingClientRect().top-20
+ const points=Array.from(panel.children,button=>{
+  ship.localToWorld(v.set(...spots[button.dataset.nav.split('/')[1]])).project(camera)
+  const x=(v.x+1)*w/2,y=(1-v.y)*hh/2
+  button.hidden=v.z>=1||x<rail+4||x>w-4||y<50||y>base+30
+  return {button,x,y}
+ }).filter(p=>!p.button.hidden).sort((a,b)=>a.x-b.x)
+ const cut=Math.ceil(points.length/2)
+ for(const sign of [-1,1]){
+  const list=(sign<0?points.slice(0,cut):points.slice(cut)).sort((a,b)=>a.y-b.y)
+  let prev=48
+  list.forEach(({button,x,y},i)=>{
+   const center=clamp(x+sign*clamp((w-rail)*.165,90,199),rail+68,w-68)
+   const height=clamp(y+(i-1)*44,prev+43,base-(list.length-1-i)*43)
+   const dx=x-center,dy=y-height
+   button.style.transform='translate('+Math.round(center)+'px,'+Math.round(height)+'px)'
+   const line=button.firstElementChild
+   line.style.width=Math.hypot(dx,dy)+'px'
+   line.style.transform='rotate('+Math.atan2(dy,dx)+'rad)'
+   prev=height
+  })
+ }
+}
+export function targetAt(camera,s,mouse,enemies){
+ const ray=new T.Raycaster()
+ ray.setFromCamera({x:2*mouse.x/innerWidth-1,y:1-2*mouse.y/innerHeight},camera)
+ const end=ray.ray.at(clamp(-ray.ray.origin.y/Math.min(-.005,ray.ray.direction.y),4,450),v)
+ const point={x:end.x,z:end.z}
+ let pick=null,best=Infinity
+ for(const q of enemies){
+  const h=specs(q)
+  const p=xy(q,h.H*2,camera)
+  const d=Math.hypot(mouse.x-p.x,mouse.y-p.y)
+  const r=clamp(h.L*innerHeight/(range(q,s)+20)*.5,36,118)
+  if(p.visible&&d<r&&d<best){pick=q;best=d}
+ }
+ return {point,pick}
+}
+export function lead(s,enemy,bank){
+ const h=specs(s),weapon=bank==='deck'?h.gun:h.shot
+ const [x,,z]=muzzle(h,bank,(h.guns-1)*.5),origin=offset(s,x,z)
+ let p=enemy
+ for(let i=0;i<3;i++){
+  // Aim the middle shot of a rolling broadside. The midpoint bearing
+  // accounts for both a turning hull and the leeway as its stern slides.
+  const t=range(origin,p)/weapon.v+(bank==='deck'?0:(h.guns-1)*.0375)
+  const yaw=enemy.yaw+enemy.turn*t*.5
+  p=offset({...enemy,yaw},enemy.sway*t,-enemy.speed*t)
+ }
+ return p
+}
+export function sight(canvas,camera,s,game,mouse,focus,view,labels){
+ const c=canvas.getContext('2d'),w=innerWidth,h=innerHeight,pixel=Math.min(1.5,devicePixelRatio)
+ if(canvas.width!==Math.floor(w*pixel)||canvas.height!==Math.floor(h*pixel)){canvas.width=w*pixel;canvas.height=h*pixel}
+ c.setTransform(pixel,0,0,pixel,0,0);c.clearRect(0,0,w,h)
+ c.lineCap='round'
+ const line=(x,y,u,v,col,width=1)=>{
+  c.strokeStyle=col;c.lineWidth=width;c.beginPath();c.moveTo(x,y);c.lineTo(u,v);c.stroke()
+ }
+ const label=(str,x,y,col=cream,size=15)=>{
+  c.font='500 '+size+'px "Barlow Condensed"';c.textAlign='center';c.lineWidth=3
+  c.strokeStyle='#051319cd';c.strokeText(str,x,y);c.fillStyle=col;c.fillText(str,x,y)
+ }
+ const circle=(x,y,r,col,stroke=false)=>{
+  c.beginPath();c.arc(x,y,r,0,2*pi);c.strokeStyle=c.fillStyle=col
+  if(stroke){c.lineWidth=1.3;c.stroke()}else c.fill()
+ }
+ const diamond=(x,y,col)=>{
+  c.save();c.translate(x,y);c.rotate(pi/4);c.fillStyle=col;c.fillRect(-4,-4,8,8);c.restore()
+ }
+ const scale=w<1420?Math.min(w*.118,206):Math.min(w*.146,206),mid=w/2,top=43
+ const bg=c.createLinearGradient(mid-scale-36,0,mid+scale+36,0)
+ bg.addColorStop(0,'#04101300');bg.addColorStop(.5,'#041013cc');bg.addColorStop(1,'#04101300')
+ c.fillStyle=bg;c.fillRect(mid-scale-36,9,scale*2+72,49)
+ line(mid-scale,top,mid+scale,top,'#eacd9cbd')
+ for(let i=0;i<72;i++){
+  const x=mid+wrap(i*pi/36-view)/1.42*scale
+  if(Math.abs(x-mid)>scale)continue
+  line(x,top,x,top-(i%3?3:7),cream)
+  if(!(i%9))label(['N','NE','E','SE','S','SW','W','NW'][i/9],x,31,i===0?gold:cream,16)
+ }
+ const bow=mid+clamp(wrap(s.yaw-view)/1.42,-1,1)*scale
+ line(bow-4,top+7,bow,top+1,cyan,2)
+ line(bow+4,top+7,bow,top+1,cyan,2)
+ diamond(mid,top,gold)
+ label(degrees(view),mid,top+19,gold)
+ // A nameplate stands clear of the ship it belongs to, and of the other plates.
+ const plates=[]
+ const marker=(q,y,col,text,extra)=>{
+  const dx=wrap(bearing(s,q)-view)
+  const p=xy(q,y,camera)
+  if(Math.abs(dx)>1.42||!p.visible||p.x<12||p.x>w-12||p.y>h-12){
+   const side=Math.sign(dx),x=side<0?22:w-22
+   const y=h*(col===red?.39:col===gold?.5:.61)
+   for(const j of [-1,1])line(x,y,x-side*10,y+j*7,col,3)
+   label(distanceLabel(range(q,s)),x+side*-16,y+25,col)
+   return
+  }
+  const inset=Math.min(w*.38,text.length*3.9+8)
+  p.x=clamp(p.x,inset,w-inset)
+  // A close rival can have its masthead above the camera. Keep its
+  // name and health below the compass, on the bearing of the hull.
+  const lift=extra?40:0
+  p.y=Math.max(p.y,(Math.abs(p.x-mid)<scale+inset?96:110)+lift)
+  let up=p.y-lift
+  if(extra){
+   const half=Math.max(inset,66)
+   for(const r of plates)if(Math.abs(r.x-p.x)<r.w+half&&Math.abs(r.y-up)<54)up=r.y-54<74?r.y+54:r.y-54
+   plates.push({x:p.x,y:up,w:half});if(up<p.y-lift-8)line(p.x,up+38,p.x,p.y-8,col,1)
+  }
+  diamond(p.x,p.y,col)
+  label(text,p.x,up-12,col,17)
+  if(extra)extra(p.x,up)
+ }
+ const f=game.w.fleet
+ for(const e of f.enemies){
+  if(e.hp<=0)continue
+  const eh=specs(e),target=focus.pick===e||focus.tracked===e
+  const d=range(s,e)
+  diamond(mid+clamp(wrap(bearing(s,e)-view)/1.42,-1,1)*scale,top,red)
+  marker(e,eh.masts[0][1]+2,red,e.name+'  ·  '+distanceLabel(d),(x,y)=>{
+   line(x-48,y,x+48,y,'#081114',7);line(x-48,y,x-48+96*Math.min(1,e.hp/eh.hp),y,red,4)
+   const stance=e.fouled?'FOULED  ·  '+Math.ceil(e.fouled)+'s':e.aimAt>game.w.time?(e.aimShot||'Firing')+'  ·  B TO BRACE':boardable(e)?'BOARDABLE':e.tactic
+   if(stance)label(stance,x,y+21,boardable(e)?gold:cream)
+   if(target||d<90)label('Rig '+Math.round(e.rig)+'%  ·  '+e.crew+' hands',x,y+(stance?62:48),cream)
+  })
+  if(focus.showArc&&focus.pick===e){
+   const bank=focus.bank,aim=solution(s,bank,e),p=xy(e,eh.H,camera)
+   const ok=d<=aim.max
+   const wait=Math.ceil(s.ready[bank]-game.w.time)
+   const col=!ok?red:wait>0?cream:gold
+   if(p.visible){
+    for(const a of [-1,1]){
+     const gap=clamp(.45*eh.L*h/(d+25),25,108),x=p.x+a*gap
+     line(x,p.y-8,x,p.y+8,col,2)
+     for(const b of [-1,1])line(x,p.y+b*8,x-a*5,p.y+b*14,col,2)
+    }
+   }
+  }
+ }
+ for(const p of game.players){
+  if(p.ship?.active&&p.ship.id===p.id&&p.id!==s.id&&range(s,p.ship)<1500)marker(p.ship,specs(p.ship).masts[0][1]+1,cyan,p.name+'  ·  '+distanceLabel(range(s,p.ship)))
+ }
+ for(const q of f.mines||[])if(range(s,q)<70)marker(q,1.8,gold,'Powder  ·  '+distanceLabel(range(s,q)))
+ for(const q of f.wrecks)if(range(s,q)<440)marker(q,2.8,gold,'Salvage  ·  '+distanceLabel(range(s,q)))
+ for(const q of game.w.province?.drift||[])if(range(s,q)<420)marker(q,3.4,gold,adrift[q.k].name+'  ·  '+distanceLabel(range(s,q)))
+ const goal=s.route[0]
+ // One name for one place: a course that ends at the pin is called by the name of the pin.
+ const pinned=game.lakePin,same=goal&&pinned&&s.route.length<2&&range(goal,pinned)<Math.max(60,range(s,pinned)*.06)
+ if(goal&&!same)marker(goal,8,gold,(s.pilot?'Pilot':'Course')+'  ·  '+distanceLabel(range(s,goal)))
+ if(pinned&&range(s,pinned)>90)marker(pinned,10,gold,pinned.name+'  ·  '+distanceLabel(range(s,pinned)))
+ const lean=game.drift?.pull(s)
+ if(lean&&range(s,lean)>260)marker(lean,14,'#8fdcff','✦')
+ if(!goal&&!game.p.race&&!document.body.classList.contains('titled')&&range(s,focus.port)<1100&&range(s,focus.port)>65)marker(focus.port,8,cyan,focus.port.name+'  ·  '+distanceLabel(range(s,focus.port)))
+ for(const l of labels){
+  const p=xy(l,4+l.age*4,camera)
+  if(p.visible){
+   // At long range the nameplate spans the entire height of a cutter.
+   // Keep volley totals beside it, away from the rig and crew readout.
+   const hit=f.enemies.find(e=>e.id===l.id)
+   if(hit){
+    const mast=xy(hit,specs(hit).masts[0][1]+2,camera)
+    if(p.y-mast.y<82){
+     const side=p.x<w*.5?1:-1
+     p.x=clamp(mast.x+side*138,60,w-60)
+    }
+   }
+   c.globalAlpha=clamp((1.35-l.age)*2,0,1)
+   label('−'+l.damage+(l.hits>1?'  ·  '+l.hits+' hits':''),p.x,p.y,l.id===s.id?red:gold,24)
+   c.globalAlpha=1
+  }
+ }
+ // Struck home: a cross over the wound for a moment.
+ for(const l of labels){
+  if(l.id===s.id||l.age>.42)continue
+  const p=xy(l,2.4,camera);if(!p.visible)continue
+  const k=1-l.age/.42,r=9+12*(1-k)
+  c.globalAlpha=k
+  for(const i of [-1,1])for(const j of [-1,1])line(p.x+i*r*.45,p.y+j*r*.45,p.x+i*r,p.y+j*r,'#fff',3)
+  c.globalAlpha=1
+ }
+ if(focus.showArc){
+  const {bank,plan,load=1}=focus,deck=bank==='deck',ship=specs(s),weapon=deck?ship.gun:ship.shot,{x,y}=mouse
+  const empty=!deck&&s.ammo!=='round'&&!s.mag[s.ammo],braced=s.brace>7
+  const col=empty||braced?red:load<1?'#a9cbd6':plan?.far||plan?.wide?red:plan?.good?'#ff7b3d':gold
+  // Two arms round the middle fill as the bank loads, a tick for every gun.
+  c.lineCap='butt'
+  for(const f of [-1,1]){
+   const R=30,mid2=f<0?pi:0,w=.82
+   c.lineWidth=4;c.strokeStyle='#04101399';c.beginPath();c.arc(x,y,R,mid2-w,mid2+w);c.stroke()
+   c.lineWidth=2.4;c.strokeStyle=col;c.beginPath();c.arc(x,y,R,mid2-w*load,mid2+w*load);c.stroke()
+  }
+  c.lineCap='round'
+  circle(x,y,1.9,col)
+  if(plan?.good&&load>=1&&!empty)for(const i of [-1,1])for(const j of [-1,1])line(x+i*9,y+j*9,x+i*15,y+j*15,col,2.2)
+  const n=deck?1:ship.guns
+  for(let i=0;i<n;i++)circle(x+(i-(n-1)/2)*9,y+42,2.6,i<n*load?col:'#ffffff40')
+  const name=deck?weapon.name:(bank==='left'?'Port':'Starboard')+'  ·  '+ammo[s.ammo].name
+  const status=empty?'Locker empty':braced?'Braced':load<1?'Loading':plan?.far?'Out of range':plan?.wide?'Bring her round':plan?.good?'On target':''
+  label(name+'  ·  '+Math.round(plan?.distance||0)+' m',x,y+64,cream,16)
+  if(status)label(status,x,y+83,col,17)
+ }
+}

@@ -1,0 +1,66 @@
+import {greet,fill,called} from '../shared/strangers.js'
+import {hourOf} from '../shared/attend.js'
+import {weatherAt} from '../shared/skies.js'
+import {fogAt} from '../shared/fog.js'
+import {species} from '../shared/angling.js'
+import {young} from './throng.js'
+import {street} from '../shared/keepers.js'
+// Stopping somebody in the street to say good day. They stop as well, they turn
+// round, they say one thing, and then they get on with it.
+const {hypot,sin,cos,abs,max}=Math,kids=new Set(young)
+export function makeStrangers(g,{send,note}){
+ const told=new Set(),met=new WeakMap();let last=-9,wet=-99,seller=null
+ const about=b=>{
+  const h=b.who.q?b.who:null,q=h?.q,as=q?q.as:b.who.as
+  return {as,child:kids.has(as),job:q?.kind==='walk'?q.job:q?.kind==='angler'?'angler':b.who.kind==='guard'?'guard':'',scene:q?.scene,clip:q?.clip,loaded:!!h&&q.job==='porter'&&/crate|shoulder|barrow|pail/.test(h.who.clip),old:as==='crone'||as==='elder'}
+ }
+ // Whoever is in front of you and has no business of their own with you.
+ function near(){
+  const q=g.walker,t=q&&!q.swim&&!q.lift&&!g.p.flight&&!g.p.soar&&g.townAt?.();if(!t)return null
+  let best=null,score=1e9
+  for(const b of g.towns.near(q.x,q.z,3.5)){
+   const w=b.who;if(!w||b.still||w.role||w.down||w.fear>.3||w.q?.kind==='champ'||w.index<t.npc.length||abs(b.y-q.y)>1.2)continue
+   const dx=b.x-q.x,dz=b.z-q.z,d=hypot(dx,dz),aim=(dx*sin(q.yaw)-dz*cos(q.yaw))/d;if(d>3.4||d>.7&&aim<.84)continue
+   // Somebody with a pot of stew comes before the queue for it.
+   const s=d-(aim>.93&&sells({who:w})?1.8:0);if(d>2.8&&s===d)continue
+   if(s<score){score=s;best={x:b.x,y:b.y,z:b.z,who:w,d}}
+  }
+  return best
+ }
+ const plays=b=>about(b).clip==='lute'
+ // Whoever has something to eat for sale, as long as you have room for it.
+ const sells=b=>{const o=about(b);if(!o.scene||g.p.hp>=100&&g.p.food>94)return null;const k=Object.keys(street).find(k=>street[k].scene===o.scene&&street[k].clip===o.clip);return k&&k}
+ function deeds(t){
+  const {p,w}=g,list=[],s=p.ship,hold=w.province?.holds?.find(h=>h.owner===p.id)||w.province?.holds?.[0],fish=(w.fishery?.hall||[]).find(f=>f.who===p.id)
+  if(s?.victories>1)list.push('victor');if(hold)list.push('founder');if(fish?.g>1500)list.push('fisher');if(p.beat?.length>1)list.push('player');if(p.marbles?.length>1)list.push('marbles')
+  if(p.echoes?.length>2)list.push('stones');if(g.quests?.kindnesses?.()>0)list.push('kind');if(w.stock.gold>400)list.push('rich');else if(w.stock.gold<2)list.push('poor')
+  if(p.food<30)list.push('hungry');if(s&&!s.active&&s.hp>0&&s.port===t.port.id)list.push('ship');if(g.dogs?.heel?.())list.push('dog')
+  return {deeds:list,hold:hold?.name,ship:s?.name,fish:fish&&species[fish.id]?.name.toLowerCase()}
+ }
+ async function use(b=near()){
+  if(!b||g.clock-last<1.1)return !!b
+  last=g.clock;const q=g.walker,t=g.townAt(),o=about(b)
+  if(o.clip==='lute'){send('inn',{op:'tip'});return true}
+  const food=sells(b);if(food){seller=b;send('inn',{op:'bite',k:food});return true}
+  const hour=hourOf(g.w.time),sky=weatherAt(g.w.time,q.x,q.z),was=met.get(b.who),luck=Math.random(),D=deeds(t)
+  const c={...o,town:t.port.id,deeds:D.deeds,wet:g.clock-wet<40,steel:['sword','bow'].includes(g.p.tool),wanted:g.p.justice?.level>0,
+   sky:sky.storm>.35?'storm':sky.rain>.3?'rain':fogAt(g.w.time,q.x).inside>.5?'fog':'',part:hour>1430||hour<-120?'night':hour<140?'dawn':hour>1190?'dusk':'day'}
+  let line
+  if(was&&g.clock-was.at<90&&!c.steel){line=greet({...c,town:'again',scene:'again',job:'',sky:'',part:'day',deeds:[],old:false,wet:false},.4,told)}
+  else line=greet(c,luck,told)
+  met.set(b.who,{at:g.clock});told.add(line.text)
+  const text=fill(line.text,D),by=called(o),secs=max(2.6,1.2+text.length/14)
+  b.who.hail?.(secs,g.clock)
+  const at={x:b.x,y:b.y+1.5,z:b.z},voice='folk-'+((b.who.voice??0)+1)
+  if(!o.child&&await g.sound?.say(line.text,{voice,at,rank:2,wait:1,by}))return true
+  if(!g.sound?.words?.(text,{by,secs}))note(by+': '+text)
+  return true
+ }
+ // Paid for. It goes into your hand, and they have a word to say about it.
+ async function served(k){
+  const o=street[k],b=seller,text=o.said[Math.floor(Math.random()*o.said.length)];g.bite={k,at:g.clock,for:k==='stew'?5.2:3.9}
+  if(!b)return;const by=called(about(b));b.who.hail?.(3,g.clock)
+  if(!await g.sound?.say(text,{voice:'folk-'+((b.who.voice??0)+1),at:{x:b.x,y:b.y+1.5,z:b.z},rank:2,wait:1,by})&&!g.sound?.words?.(text,{by,secs:3}))note(by+': '+text)
+ }
+ return {near,use,served,verb:b=>{const k=sells(b);return k?'Buy '+street[k].name+'  ·  '+street[k].n+(street[k].n>1?' crowns':' crown'):plays(b)?'Drop a crown in the bowl':'Greet  ·  '+called(about(b))},soaked:()=>{wet=g.clock}}
+}

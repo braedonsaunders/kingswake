@@ -1,0 +1,29 @@
+import {pad,cap} from './pad.js'
+// Everything that has a key and no button. Hold, lean the stick, let go.
+const {PI,sin,cos,atan2,round,min}=Math
+const el=document.createElement('div');el.id='pad-wheel';el.hidden=true
+let items=[],at=-1,centre=0,opened=0
+export const wheel={
+ get open(){return !el.hidden},
+ show(list){
+  if(!el.parentNode)document.body.append(el)
+  items=list;at=-1;opened=performance.now()
+  const n=items.length,R=164
+  el.innerHTML=`<div class="ring"></div>${items.map((q,i)=>{const a=i*2*PI/n;return `<div class="it" style="left:${R*sin(a)}px;top:${-R*cos(a)}px"><i>${q.icon||''}</i></div>`}).join('')}<div class="mid"><b></b><small></small></div><div class="hand"></div>`
+  el.hidden=false;mark()
+ },
+ // Returns the thing chosen when the button comes up.
+ drive(button){
+  const s=pad.R.d>pad.L.d?pad.R:pad.L,n=items.length
+  if(s.d>.45){const k=((round(atan2(s.x,-s.y)/(2*PI)*n)%n)+n)%n;if(k!==at){at=k;mark();pad.rumble(0,.22,32)}}
+  if(pad.hit(1)){el.hidden=true;return null}
+  if(pad.down(button))return null
+  el.hidden=true;return at<0?null:items[at]
+ },
+ shut(){el.hidden=true}
+}
+function mark(){
+ const q=items[at];[...el.querySelectorAll('.it')].forEach((e,i)=>e.classList.toggle('on',i===at))
+ el.querySelector('b').textContent=q?q.name:'';el.querySelector('small').textContent=q?q.note||'':'Lean the stick'
+ const h=el.querySelector('.hand');h.style.opacity=q?1:0;h.style.transform=`rotate(${at*360/items.length}deg)`
+}

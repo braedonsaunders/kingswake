@@ -1,0 +1,125 @@
+import {field} from '../shared/grove.js'
+import {lotAt,lotEdge} from '../shared/farmland.js'
+
+// Which plant grows on which ground, by what really grows there: cattail and
+// wild rice in the river mouths, leatherleaf and cottongrass on the bogs,
+// blueberry and juniper on bare gneiss, wheat and buckwheat on the clay.
+const {min,max,abs}=Math
+export const herbNames=['grass','bent','bluejoint','fescue','bracken','brown bracken','goldenrod','aster','winterberry','honeysuckle','huckleberry','chokeberry',
+ 'reed grass','reeds','spruce','pine','cattail','bulrush','wild rice','sedge','pickerelweed','leatherleaf','blueberry','juniper','sweet gale','timothy','wheat','buckwheat','joe-pye weed','dogwood','cottongrass','ferns']
+const [grass,bent,bluejoint,fescue,bracken,brown,goldenrod,aster,winterberry,honeysuckle,huckle,choke,reedgrass,reeds,spruce,pine,cattail,bulrush,rice,sedge,pickerel,leather,blueberry,juniper,gale,timothy,wheat,buckwheat,joepye,dogwood,cotton,ferns]=herbNames.keys()
+export const plant={kind:0,high:0,wide:0,light:1,pad:0}
+const say=(kind,high,wide,light)=>{plant.kind=kind;plant.high=high;plant.wide=wide;plant.light=light;return true}
+const ease=(v,a,b)=>{const t=min(1,max(0,(v-a)/(b-a)));return t*t*(3-2*t)}
+
+// One draw of the lot. bush asks for what is seen from far off instead of
+// what grows between your feet. pick, scale and roll are fresh random numbers.
+export function undergrowth(c,x,z,y,bush,pick,scale,roll){
+ plant.pad=0
+ const pool=c.still(x,z),lake=pool===null,depth=(lake?0:pool)-y
+ const m=c.mix(x,z)
+ let kind=0,sum=0
+ for(;kind<10;kind++)if((sum+=m[kind])>=roll)break
+ const patch=field(x*.49,z*.47),damp=field(x*.129-z*.084,z*.119+x*.058),tint=field(x*.089+23,z*.14-16)
+ const wet=m[1]+m[3]+m[4]+m[2]*.5
+ if(depth>-.05){
+  // In the water. Colonies follow the depth: pickerelweed at the edge, then
+  // cattail, bulrush and rice, and pads over the last of the bottom.
+  if(depth>1.35)return false
+  const colony=field(x*.034+9,z*.034),still=lake?wet:1,near=lake?ease(wet,.02,.5):c.waterAt(x,z)?.kind==='River'?.3+.3*wet:.48
+  if(!bush&&still>.4&&depth>.3&&patch*.5+colony*.5>.46&&pick<.5&&near>.4)plant.pad=.5+scale
+  const grows=near*.62+damp*.3+patch*.2-(lake&&wet<.05?.12:0)
+  if(grows<.5||pick>.25+near*.75||!bush&&scale>.45+near)return false
+  const light=.74+.36*patch
+  if(depth<.34){
+   if(pick<.2&&!bush)return say(pickerel,.62+.35*scale,.8+.3*scale,light)
+   if(colony>.44||near<.4)return colony>.66?say(reeds,1.3+.7*scale,1.2+.7*scale,light):bush||pick<.7?say(cattail,1.45+.55*scale,1.4+.5*scale,light*1.05):say(reedgrass,1+.5*scale,1+.6*scale,light)
+   return say(sedge,.7+.35*scale,1+.4*scale,light)
+  }
+  if(depth<.8&&colony<.55)return say(bulrush,depth+1.05+.6*scale,1.2+.5*scale,light)
+  if(depth<1.15&&near>.4&&colony>.5)return say(rice,depth+1.1+.5*scale,1.5+.5*scale,light*1.08)
+  return false
+ }
+ const nearWater=depth>-1.2||m[0]>.5&&damp<.35?c.nearWater(x,z):99
+ // Along a brook, whatever the country is.
+ if(nearWater<4.5&&pick<.5&&kind!==5){
+  if(bush)return pick<.2?say(dogwood,1.3+scale,1.5+scale,.85+.3*patch):pick<.34?say(honeysuckle,1.5+1.2*scale,1.8+scale,.72+.3*patch):say(ferns,.8+.4*scale,1.2+.5*scale,.8+.3*patch)
+  return pick<.17?say(joepye,1+.6*scale,1+.5*scale,.9):pick<.32?say(sedge,.5+.3*scale,.8+.4*scale,.85+.3*patch):say(ferns,.5+.35*scale,.8+.4*scale,.8+.35*patch)
+ }
+ if(kind===5){
+  const lot=lotAt(x,z),edge=lotEdge(x,z),k=lot.crop
+  // Hedges of weeds and wild plums along the lot lines.
+  if(edge<2.6)return bush?pick<.42&&(pick<.2?say(choke,1.2+scale,1.4+scale,.8):say(goldenrod,1+.3*scale,1.1+.3*scale,.95)):pick<.72&&(pick<.12?say(goldenrod,.8+.4*scale,.7,1):pick<.22?say(aster,.6+.3*scale,.6,.95):say(pick<.45?bluejoint:grass,.5+.5*scale,1,.95))
+  if(edge<4||k===4)return false
+  if(k===1)return pick<.96&&say(wheat,(.84+.16*scale)*(.92+.16*patch),bush?1.9:.92+.2*scale,(.92+.24*patch)*.95)
+  if(k===2)return pick<.8&&say(buckwheat,.5+.2*scale,bush?1.7:.78+.2*scale,.82+.24*patch)
+  if(k===3)return bush?pick<.6&&say(bluejoint,.6+.2*scale,1.8,.8+.25*tint):pick<.86&&say(pick<.32?timothy:pick<.4?bluejoint:grass,(pick<.4?.66:.42)+.24*scale,1+.3*scale,.88+.3*patch)
+  // Cut short, and gone over by the gleaners.
+  return !bush&&pick<.8&&say(wheat,.13+.08*scale,.34+.2*scale,1.02+.25*patch)
+ }
+ if(kind===6||kind===10){
+  const thin=kind===10?.35:1
+  if(pick>(.62+.36*patch)*thin)return false
+  if(bush)return pick<.1&&(damp>.6?say(dogwood,1.1+scale,1.3+scale,.9):say(tint<.5?winterberry:honeysuckle,.9+scale,1.1+scale,.7+.3*patch))||pick<.3&&(damp>.64?say(joepye,1.4+.5*scale,1.5,.95):say(tint>.5?goldenrod:aster,.95+.35*scale,1.1+.4*scale,1))
+  if(pick<.13&&tint>.5)return say(goldenrod,.7+.4*scale,.62+.25*scale,.98)
+  if(pick<.2&&tint<.52)return say(aster,.5+.3*scale,.5+.25*scale,.95)
+  return say(pick<.3?timothy:tint>.62?bluejoint:tint>.42?bent:pick<.6?grass:fescue,.34+.42*scale+.2*patch,.95+.5*scale,.78+.4*patch)
+ }
+ if(kind===1||kind===3){
+  // Sedge meadow above the reach of the water.
+  if(bush)return pick<.75&&(kind===3?pick<.2?say(gale,.8+.5*scale,1.2+.5*scale,.85):pick<.34?say(leather,.7+.4*scale,1.1+.5*scale,.9):say(sedge,.8+.4*scale,1.5+.5*scale,.8+.35*patch):pick<.4?say(reeds,1.3+.6*scale,1.4+.6*scale,.85):say(cattail,1.45+.5*scale,1.5+.5*scale,.95))
+  if(pick>.86)return false
+  return kind===3&&pick<.12?say(cotton,.55+.25*scale,.6+.2*scale,1.05):pick<.2&&kind===3?say(leather,.5+.3*scale,.7+.3*scale,.9):kind===1&&pick<.3?say(reeds,1+.6*scale,.9+.5*scale,.88):say(pick<.7?sedge:reedgrass,.5+.4*scale,.9+.4*scale,.76+.4*patch)
+ }
+ if(kind===4){
+  if(bush)return pick<.6&&(pick<.1?say(spruce,1+1.8*scale,.9+1.5*scale,.8):pick<.3?say(gale,.7+.4*scale,1.1+.5*scale,.8):say(leather,.6+.35*scale,1.2+.5*scale,.8+.3*patch))
+  if(pick>.9)return false
+  return tint>.56&&pick<.34?say(cotton,.5+.25*scale,.55+.2*scale,1.08):pick<.56?say(leather,.36+.3*scale,.66+.35*scale,.75+.4*patch):pick<.68?say(huckle,.3+.2*scale,.55+.3*scale,.75):say(sedge,.34+.24*scale,.7+.3*scale,.8+.3*patch)
+ }
+ if(kind===2){
+  if(bush)return pick<.42&&(pick<.12?say(dogwood,1.2+scale,1.4+scale,.75):pick<.2?say(spruce,1+1.5*scale,.9+1.3*scale,.7):say(ferns,.9+.4*scale,1.3+.5*scale,.65+.35*patch))
+  if(pick>.7)return false
+  return pick<.34?say(ferns,.55+.4*scale,.85+.4*scale,.6+.4*patch):pick<.58?say(sedge,.4+.35*scale,.8+.4*scale,.6+.35*patch):say(bracken,.5+.3*scale,.7+.4*scale,.55+.3*patch)
+ }
+ if(kind===8){
+  // Bare rock. Plants keep to the cracks and the hollows that hold soil.
+  const crack=max(ease(patch,.55,.74),ease(damp,.6,.8)*.8)
+  if(pick>crack*.86)return false
+  if(bush)return pick<.12&&tint<.5?say(juniper,.55+.5*scale,1.6+1.2*scale,.85):pick<.36?say(blueberry,.5+.3*scale,1.1+.6*scale,.9):pick<.42?say(pine,.7+.8*scale,.7+.8*scale,.8):pick<.5&&say(huckle,.5+.3*scale,1+.5*scale,.9)
+  return pick<.36?say(blueberry,.3+.24*scale,.56+.36*scale,.95):pick<.42?say(juniper,.4+.25*scale,.9+.5*scale,.85):say(tint>.4?bent:bluejoint,.24+.3*scale,.7+.4*scale,.95)
+ }
+ if(kind===9){
+  // Clean sand by the water, then marram in tufts, thicker up the bank.
+  const up=y-(lake?0:pool),bank=ease(up,.75,2.1)
+  if(up<.55)return false
+  if(bush)return pick<.05*bank&&say(pick<.03?gale:juniper,.7+.4*scale,1.3+.6*scale,.9)
+  return patch*.7+damp*.3>.66-.3*bank&&pick<.3+.4*bank&&say(pick<.4?bluejoint:fescue,.5+.4*scale,.7+.3*scale,.92)
+ }
+ if(kind===7){
+  if(bush)return pick<.62&&(pick<.16?say(dogwood,1.2+1.1*scale,1.4+scale,.8+.3*patch):pick<.38?say(honeysuckle,1.6+1.5*scale,1.8+1.2*scale,.7+.35*patch):pick<.46?say(choke,1.2+scale,1.3+scale,.85):pick<.54?say(winterberry,1.1+scale,1.3+.9*scale,.8):say(brown,.9+.3*scale,1.2+.4*scale,.85))
+  if(pick>.72+.2*patch)return false
+  return pick<.2?say(bracken,.5+.35*scale,.7+.4*scale,.75+.3*patch):pick<.3?say(ferns,.45+.3*scale,.7+.4*scale,.8):pick<.36?say(goldenrod,.7+.4*scale,.6+.2*scale,.95):say(tint>.5?bent:fescue,.3+.36*scale,.9+.4*scale,.7+.35*patch)
+ }
+ // The woods. Grass gives way to ferns and seedlings under a closed roof;
+ // pines have blueberries at their feet, and maples keep a bare brown floor.
+ const w=c.forest(x,z),leaf=w.leaf/(w.leaf+w.pine+w.jack+w.spruce+w.fir+w.cedar+w.larch+.05),shut=w.shut,open=1-ease(shut,.45,.95),pines=w.pine+w.jack
+ const density=.68*patch+.32*damp
+ if(bush){
+  const growth=field(x*.063-11,z*.071)
+  if(pick>.1+ease(growth,.3,.9)*(.34+.3*open))return false
+  const light=.5+.38*growth
+  if(pick<.03+.09*(1-leaf))return w.spruce+w.fir+w.cedar>pines*(.4+tint)?say(spruce,1.1+2*scale,(1.1+2*scale)*.92,light):say(pine,.8+.9*scale,(.8+.9*scale)*.95,light)
+  if(damp>.62)return pick<.3?say(ferns,.8+.4*scale,1.2+.6*scale,light*1.15):say(bracken,.7+.35*scale,1.1+.5*scale,light*1.1)
+  if(pines>.4&&tint>.4)return say(tint>.7?huckle:blueberry,.5+.35*scale,1.1+.6*scale,light*1.1)
+  return say(growth>.72?honeysuckle:growth>.6?winterberry:tint>.72&&open>.3?choke:brown,.7+1.05*scale,1+1.1*scale,light)
+ }
+ if(density<.24+.1*leaf*shut||pick>(.9+min(0,(density-.49)*1.6))*(1-.38*shut*leaf))return false
+ const light=(.52+.39*tint+.33*patch)*(.8+.27*open)
+ if(pick<.05+.13*ease(density,.61,.87)){
+  if(scale<.2)return tint<.5?say(spruce,.5+.9*scale*5,(.5+.9*scale*5)*.92,light):say(pine,.5+.9*scale*5,(.5+.9*scale*5)*.92,light)
+  return pines>.35?say(tint>.66?huckle:blueberry,.3+.24*scale,.6+.4*scale,light):say(tint<.5?honeysuckle:winterberry,.45+.4*scale,.7+.5*scale,light*.9)
+ }
+ if(pick<.26+.12*shut&&damp>.38)return damp>.6?say(ferns,.42+.34*scale,.7+.42*scale,light):say(tint>.74?brown:bracken,.42+.36*scale,.6+.46*scale,light)
+ if(pick<.36&&tint>.64&&open>.35)return say(tint>.82?goldenrod:aster,.42+.31*scale,.36+.18*scale,light)
+ return pick<.3+.7*(open*.6+.25)&&say(tint>.66?bent:tint<.41?fescue:grass,(.17+.34*scale+.17*patch)*(.64+density*.59)*(.75+.35*open),.9+.57*scale,light)
+}

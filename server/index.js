@@ -1,0 +1,197 @@
+import http from 'node:http'
+import {fileURLToPath} from 'node:url'
+import {resolve,extname,sep} from 'node:path'
+import {readdirSync,readFileSync,writeFileSync,renameSync,existsSync,createReadStream,mkdirSync,statSync} from 'node:fs'
+import {randomBytes,createHash} from 'node:crypto'
+import {WebSocketServer} from 'ws'
+import {hurry} from './townLife.js'
+import {World} from './world.js'
+import {hearths} from './holds.js'
+import {lore} from '../shared/talk.js'
+import {guard} from '../shared/guard.js'
+import {goods,plans} from '../shared/rules.js'
+
+const root=process.env.KINGSWAKE_BUILD?resolve(process.env.KINGSWAKE_BUILD):fileURLToPath(new URL('../dist',import.meta.url))
+const dir=resolve(process.env.KINGSWAKE_DATA||'data')
+mkdirSync(dir,{recursive:true,mode:0o700})
+const port=Number(process.env.PORT||4179)
+const dev=process.argv.includes('--dev')
+const types={'.ktx2':'image/ktx2','.json':'application/json','.bin':'application/octet-stream','.m':'application/octet-stream','.html':'text/html','.js':'text/javascript','.css':'text/css','.woff2':'font/woff2','.webp':'image/webp','.jpg':'image/jpeg','.mp3':'audio/mpeg','.png':'image/png','.wasm':'application/wasm','.glb':'model/gltf-binary','.svg':'image/svg+xml','.ico':'image/x-icon'}
+const httpServer=http.createServer((req,res)=>{
+ if(req.url==='/health')return res.end('Kingswake')
+ if(vite)return vite.middlewares(req,res)
+ // People have spaces in their names, and so do the folders their voices are in.
+ let name=(req.url||'/').split('?')[0]
+ try{name=decodeURIComponent(name)}catch{}
+ const path=resolve(root,'.'+(name==='/'?'/index.html':name))
+ let file
+ if(path.startsWith(root+sep)&&types[extname(path)]){
+  try{file=statSync(path,{throwIfNoEntry:false})}catch{}
+ }
+ if(!file?.isFile()){
+  res.writeHead(404);return res.end('Not found')
+ }
+ // Pictures and models keep their names from one build to the next, so the
+ // browser asks whether they have changed and is mostly told that they have not.
+ const tag='"'+file.size.toString(36)+'-'+Math.round(file.mtimeMs).toString(36)+'"'
+ res.setHeader('Cache-Control',name.startsWith('/assets/')?'public, max-age=31536000, immutable':'no-cache')
+ res.setHeader('ETag',tag)
+ res.setHeader('Vary','Accept-Encoding')
+ if(req.headers['if-none-match']?.includes(tag)){res.writeHead(304);return res.end()}
+ res.setHeader('Content-Type',types[extname(path)])
+ let from=path,size=file.size
+ if(/\bbr\b/.test(req.headers['accept-encoding']||'')){
+  const small=statSync(path+'.br',{throwIfNoEntry:false})
+  if(small?.isFile()&&small.mtimeMs>=file.mtimeMs){from=path+'.br';size=small.size;res.setHeader('Content-Encoding','br')}
+ }
+ res.setHeader('Content-Length',size)
+ if(req.method==='HEAD')return res.end()
+ createReadStream(from).on('error',()=>res.destroy()).pipe(res)
+})
+const vite=dev?await (await import('vite')).createServer({server:{middlewareMode:true,hmr:false,ws:false},appType:'spa'}):null
+const ws=new WebSocketServer({noServer:true,maxPayload:2048})
+httpServer.on('upgrade',(req,sock,head)=>{
+ if(req.url!=='/lake'||ws.clients.size>=64)return sock.destroy()
+ ws.handleUpgrade(req,sock,head,c=>ws.emit('connection',c))
+})
+const rooms=new Map()
+function send(c,m){
+ if(c.readyState!==1)return
+ // A missed cut or position correction would desynchronize the client.
+ if(c.bufferedAmount>=1048576)return c.terminate()
+ c.send(typeof m==='string'?m:JSON.stringify(m))
+}
+function save(room){
+ const file=room.file
+ try{
+  writeFileSync(file+'.tmp',JSON.stringify(room.world.save()),{mode:0o600,flush:true})
+  renameSync(file+'.tmp',file)
+ }catch(err){
+  if(!room.unsaved){
+   console.error('Lake save failed',err.code)
+   room.world.msg('Unable to save the lake. Retrying shortly.')
+  }
+  room.unsaved=true
+  return false
+ }
+ if(room.unsaved)room.world.msg('Lake saved')
+ room.unsaved=false
+ return true
+}
+function readSave(file){
+ if(!existsSync(file))return null
+ try{
+  const saved=JSON.parse(readFileSync(file,'utf8'))
+  const {w,people,edits,earth=[]}=saved
+  const record=o=>o&&typeof o==='object'&&!Array.isArray(o)
+  if(!record(w)||!Number.isFinite(w.time)||!Number.isSafeInteger(w.serial)||
+     !record(w.stock)||!Object.keys(goods).every(k=>Number.isFinite(w.stock[k]))||
+     !record(w.felled)||!record(w.damage)||!Array.isArray(w.enemies)||!w.enemies.every(record)||
+     !Array.isArray(w.builds)||!w.builds.every(b=>record(b?.paid)&&typeof b.kind==='string'&&Object.hasOwn(plans,b.kind))||
+     !record(people)||!Object.values(people).every(p=>record(p?.skills)&&record(p.gear)&&record(p.perks))||
+     !Array.isArray(earth)||!earth.every(e=>[e?.x,e?.y,e?.z,e?.r].every(Number.isFinite)&&e.r>0&&e.r<=2.16)||
+     (w.province&&(!Array.isArray(w.province.builds)||!w.province.builds.every(b=>record(b?.paid)&&typeof b.kind==='string'&&Object.hasOwn(plans,b.kind))||
+      !record(w.province.logs)||!record(w.province.damage)||!record(w.province.felled)))||
+     !Array.isArray(edits)||!edits.every(e=>[e?.x,e?.y,e?.z,e?.r].every(Number.isFinite)))
+   throw Error('Invalid lake data')
+  return saved
+ }catch{
+  // Never replace an unreadable save with a new, empty world.
+  throw Error('Could not load this lake. Its save has been left untouched.')
+ }
+}
+function load(code){
+ if(rooms.has(code))return rooms.get(code)
+ if(rooms.size>=12)throw Error('Lakes are busy. Try again shortly.')
+ const file=resolve(dir,code+'.json')
+ const clients=new Set()
+ const broadcast=m=>{
+  const str=JSON.stringify(m)
+  for(const c of clients)if(!m.only||m.only===c.p.id)send(c,str)
+ }
+ const world=new World(readSave(file),broadcast)
+ world.safe=guard((name,e)=>console.error('Part of a lake failed',name,e?.stack||e))
+ const room={code,world,clients,broadcast,file}
+ rooms.set(code,room)
+ return room
+}
+ws.on('connection',c=>{
+ let bucket=0,stamp=Date.now()
+ c.alive=true
+ c.on('pong',()=>c.alive=true)
+ c.on('error',()=>c.terminate())
+ c.on('message',data=>{
+  if(Date.now()-stamp>1000){stamp=Date.now();bucket=0}
+  if(++bucket>85)return
+  let a
+  try{a=JSON.parse(data)}catch{return}
+  if(c.readyState!==1||!a||typeof a.type!=='string')return
+  try{
+   if(!c.room){
+    if(a.type!=='join'||typeof a.token!=='string'||!/^[-0-9a-f]{32,64}$/.test(a.token))return c.close(1008)
+    if(a.code!=null&&typeof a.code!=='string')throw Error('That invitation is no longer available.')
+    const code=a.code||randomBytes(12).toString('hex')
+    if(typeof code!=='string'||!/^[a-f0-9]{24}$/.test(code)||a.code&&!rooms.has(code)&&!existsSync(resolve(dir,code+'.json')))throw Error('That invitation is no longer available.')
+    // Anybody with the address can start a lake. There is a limit to how many.
+    if(!a.code&&readdirSync(dir).length>200)throw Error('Every lake is taken. Ask a friend for an invitation.')
+    const room=load(code)
+    const key=createHash('sha256').update(a.token+code).digest('hex')
+    const name=(typeof a.name==='string'?a.name:'').replace(/[^\p{L}\d _-]/gu,'').slice(0,20).trim()||'Wayfarer'
+    // The same person again: a second tab, or a line that dropped before we
+    // noticed. The newest one is where they are now.
+    for(const x of [...room.clients])if(x.key===key){send(x,{type:'moved'});leave(x,true);x.close(1000)}
+    if(room.clients.size>=6)throw Error('This shore has six players already.')
+    const {world}=room
+    const previous=world.people[key]&&{...world.people[key]}
+    const player=world.add(key,name,a.meet===true)
+    if(!save(room)){
+     world.remove(player)
+     if(previous)world.people[key]=previous
+     else{delete world.people[key];world.w.serial--}
+     if(!a.code)rooms.delete(code)
+     throw Error('Unable to save this lake. Try again shortly.')
+    }
+    c.key=key;c.room=room;c.p=player
+    room.clients.add(c)
+    send(c,{type:'welcome',id:c.p.id,code,edits:room.world.edits,earth:room.world.earth,lore:lore(c.p),hearths:hearths(room.world),...room.world.snap()})
+    room.broadcast({type:'notice',text:name+' came ashore'})
+   }else c.room.world.action(c.p,a)
+  }catch(err){
+   console.error('Game request failed',err.message)
+   send(c,{type:'error',text:!c.room?err.message:'Could not complete that action.'})
+   if(!c.room)c.close()
+  }
+ })
+ c.on('close',()=>leave(c))
+})
+function leave(c,back=false){
+ if(!c.room)return
+ const room=c.room
+ c.room=null
+ room.world.safe('leave',()=>room.world.remove(c.p));room.world.active.delete(c.p.id);room.clients.delete(c)
+ if(back)return
+ room.broadcast({type:'notice',text:c.p.name+' departed'})
+ if(save(room)&&!room.clients.size)rooms.delete(room.code)
+}
+let ticks=0
+setInterval(()=>{
+ ticks++
+ for(const room of rooms.values()){
+  if(room.clients.size){
+   // A night slept through goes by in a dozen seconds.
+   for(let n=hurry(room.world);n--;)room.world.safe('tick',()=>room.world.tick())
+   room.broadcast({type:'state',...room.world.snap()})
+  }
+  if(ticks%20===0&&save(room)&&!room.clients.size)rooms.delete(room.code)
+ }
+ if(ticks%150===0)for(const c of ws.clients){
+  if(!c.alive||!c.room)c.terminate()
+  else{c.alive=false;c.ping()}
+ }
+},100)
+for(const sig of ['SIGINT','SIGTERM'])process.on(sig,()=>{
+ let failed=false
+ for(const room of rooms.values())if(!save(room))failed=true
+ process.exit(failed?1:0)
+})
+httpServer.listen(port,'127.0.0.1',()=>console.log('Kingswake listening on '+httpServer.address().port))

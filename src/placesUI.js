@@ -1,0 +1,116 @@
+import './places.css'
+import {words} from './pad.js'
+import {placeAt,placeById,places,ranks,nextRank,rankFor} from '../shared/places.js'
+import {byRoad} from '../shared/marches.js'
+import {goods} from '../shared/rules.js'
+import {creatures} from '../shared/wildlife.js'
+import {kinds} from '../shared/gazetteer.js'
+import {echoById,hearsay} from '../shared/echoes.js'
+import {siteById,markAt} from '../shared/sites.js'
+
+// The name of the water, set across the sky for a few seconds as you enter it.
+export function makeAnnouncer(g){
+ const el=document.createElement('div')
+ el.id='landfall';el.setAttribute('role','status')
+ document.body.append(el)
+ const queue=[],seen=new Map(),named=new Map()
+ const plain=t=>t.toLowerCase().replace(/^the /,'').replace(/[^a-z]/g,'')
+ let until=0,here,since=0
+ function say(title,line='',{kind='',big=false,time=0,note='',now=false,spot=false,urgent=false}={}){
+  // Some things will not wait for the end of a sentence.
+  if(now){queue.length=0;until=0}
+  // Falls are a water on the chart and a sight of their own. One card is enough.
+  const name=plain(title),twin=spot&&queue.find(o=>plain(o.title)===name)
+  if(twin){if(line&&(big||!twin.line))Object.assign(twin,{line,kind,big,time:time||6.8});twin.note||=note;return}
+  if(spot&&!big&&performance.now()-(named.get(name)??-1e9)<60000)return
+  queue.push({title,line,kind,big,note,urgent,time:time||(line?6.8:3.8)})
+  if(queue.length>3)queue.splice(0,queue.length-3)
+ }
+ let shown=null
+ function show(o){
+  shown=o
+  named.set(plain(o.title),performance.now())
+  el.className=(o.big?'big ':'')+'on'
+  document.body.classList.add('titled')
+  el.innerHTML=(o.kind?`<small>${o.kind}</small>`:'')+`<h2>${o.title}</h2><i></i>`+(o.line?`<p>${o.line}</p>`:'')+(o.note?`<b>${words(o.note)}</b>`:'')
+  until=performance.now()+o.time*1000
+ }
+ // A place already on the chart is only named again after a long absence.
+ function visit(){
+  if(!g.p?.places||performance.now()-since<900)return
+  since=performance.now()
+  const q=g.walker||(g.mode==='nav'?g.p.ship:null)
+  if(!q)return
+  const at=placeAt(q.x,q.z)
+  if(at===here)return
+  const old=here
+  here=at
+  if(!at||old===undefined||!g.p.places.includes(at.id))return
+  const last=seen.get(at.id)||-1e9
+  seen.set(at.id,g.clock)
+  if(g.clock-last>420)say(at.name,'',{kind:kinds[at.kind],time:3,spot:true})
+ }
+ // Somebody has seen a stone or a lamp, and points.
+ function hearsaid(id,kind){
+  const e=echoById.get(id.slice(1)),q=g.walker||g.p?.ship;if(!e)return
+  const d=q?Math.hypot(e.sx-q.x,e.sz-q.z):0,way=q?['north','north-east','east','south-east','south','south-west','west','north-west'][Math.round(Math.atan2(e.sx-q.x,q.z-e.sz)/Math.PI*4+8)%8]:''
+  say(e.stand==='water'?'A lamp on the water':'A split stone','“'+hearsay(e)+'”',{kind,note:(q?(d>950?(d/1000).toFixed(1)+' km ':Math.round(d/50)*50+' m ')+way+' of here  ·  ':'')+'J · Lake Book',time:10})
+  g.sound?.play('page',.6)
+ }
+ function event(m){
+  if(m.type==='place'){
+   const p=placeById.get(m.id)
+   if(!p)return
+   seen.set(p.id,g.clock)
+   say(p.name,p.note,{kind:kinds[p.kind],note:m.n+' of '+places.length+' waters named',spot:true})
+   if(m.rank)say(m.rank,'You know '+m.n+' names on the lake. That is worth something to a crew.',{big:true,kind:'Lake knowledge',note:'+'+(m.gold+m.marks)+' crowns',time:6})
+   g.sound?.play(m.rank?'success':'page',.7)
+  }
+  if(m.type==='site'){
+   const s=siteById.get(m.site),k=s?.marks.find(k=>k.id===m.mark)
+   if(!k||!g.walker)return
+   const at=markAt(s,k),d=Math.hypot(at.x-g.walker.x,at.z-g.walker.z)
+   if(d<60)g.sound?.play(m.sound==='note'?'note'+(m.n??0)%4:m.sound,1/(1+d*.12))
+  }
+  if(m.type==='creature'){
+   const c=creatures[m.kind]
+   say(c.name,c.note,{kind:'First sighting',note:m.n+' of '+Object.keys(creatures).length+' creatures · +3 crowns'})
+   g.sound?.play('page',.8)
+  }
+  if(m.type==='spoils'){
+   const c=byRoad.get(m.camp)
+   if(!c)return
+   say(c.prize,'Taken back from '+c.name+'. '+c.effect+'.',{big:true,kind:'The road is clear',time:7.5,
+    note:Object.entries({...c.reward,gold:(c.reward.gold||0)+(m.marks||0)}).filter(e=>e[1]).map(([k,n])=>'+'+n+' '+(goods[k]||'crowns').toLowerCase()).join(' · ')})
+   g.sound?.play('chest',1);g.sound?.play('treasure',.8)
+  }
+  if(m.type==='rumour'){
+   if(m.id[0]==='~')return hearsaid(m.id,m.inn?'Overheard at the next table':'Overheard on the quay')
+   const s=siteById.get(m.id)
+   say(s.talk,'“'+s.rumour+'”',{kind:m.inn?'Overheard at the next table':'Overheard on the quay',note:'J · Lake Book',time:9})
+   g.sound?.play('page',.6)
+  }
+  if(m.type==='glimpse'){const s=siteById.get(m.id);g.note?.('Seen from the air  ·  '+s.talk+'  ·  J');g.sound?.play('page',.5)}
+  if(m.type==='sight'){
+   const s=siteById.get(m.id)
+   if(!s)return
+   say(s.name,s.line,{big:s.big,kind:s.kind,time:s.big?8:6,spot:true})
+   g.sound?.play(s.big?'bell-ship':'success',.6)
+  }
+ }
+ function update(){
+  // The lake can introduce itself when nobody is trying to kill you, or beat
+  // you to the next buoy.
+  const busy=g.fight||g.wounds?.on||g.mode==='nav'&&(g.helm?.combat||g.p?.race||g.p?.ship?.lost),pressing=busy&&queue.findIndex(o=>o.urgent)
+  if(pressing>0)queue.unshift(...queue.splice(pressing,1))
+  if(busy&&!(shown?.urgent)&&!(pressing>=0)){if(el.classList.contains('on')){el.classList.remove('on');document.body.classList.remove('titled');until=performance.now()+900}shown=null;return}
+  visit()
+  const quiet=g.mode==='dialog'||g.mode==='nav'&&(g.desk||g.charted?.())||g.mode==='loading'||g.mode==='menu'||g.mode==='survey'||g.clean
+  el.hidden=quiet
+  if(quiet){if(until)until+=16;return}
+  if(performance.now()<until)return
+  if(el.classList.contains('on')){el.classList.remove('on');document.body.classList.remove('titled');until=performance.now()+(queue[0]?.urgent?200:700);shown=null;return}
+  if(queue.length&&(!busy||queue[0].urgent))show(queue.shift())
+ }
+ return {say,event,update,hearsaid}
+}

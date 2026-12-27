@@ -1,0 +1,123 @@
+# Kingswake
+
+A first-person survival, building and sailing game for one to six players, played in a browser and set on the real Lake Nipissing in Ontario.
+
+![A paddle steamer of the Thripp Line at dusk](docs/pictures/steamer.jpg)
+
+The king has died without an heir, the roads to the capital are closed, and everybody who can carry something has taken to the water. You have a small ship called Daybreak and 80 kilometres of lake.
+
+- **The real lake.** The shoreline, islands, land heights and depths come from [public survey data](docs/geography.md), one metre in the game for each metre on the lake.
+- **Real history where it happened.** 95 true stories, [each with its sources](docs/history.md). 70 of them can be found and watched on the spot.
+- **Eighteen towns** with inns, markets, courts, card players, buskers, dogs and children who will race you to the end of the pier.
+- **A town of your own.** Land on a shore, light a fire, and settlers arrive by boat. They fell the tree you pointed at and carry the log past you.
+- **Ships.** Five hulls, broadsides, boarding, freight, races, and nineteen paddle steamers that can be ridden, hailed in the middle of the lake, or robbed.
+- **Weather, wildlife and night.** Fog, squalls, northern lights, and a bear with opinions about your food store.
+
+| | |
+| --- | --- |
+| ![Boarding a steamer at the end of the pier](docs/pictures/pier.jpg) | ![Saint Orra at midday](docs/pictures/saint-orra.jpg) |
+| ![Lamplighters’ Rest under northern lights](docs/pictures/night.jpg) | ![Evening fire in a player’s own town](docs/pictures/evening-fire.jpg) |
+| ![Aiming a broadside](docs/pictures/broadside.jpg) | ![The Coppice Hen in Oakmere](docs/pictures/inn.jpg) |
+
+![Lake Nipissing in the game](docs/pictures/map.jpg)
+
+## Play
+
+You need Node.js 22.12 or later and a desktop browser with WebGL 2. Everything the game needs is in this repository. It asks for no keys and calls no outside services.
+
+```sh
+npm ci
+npm run build
+npm start
+```
+
+Then open <http://127.0.0.1:4179/>. An Xbox controller works as soon as you press a button on it.
+
+The server listens on loopback. `PORT` defaults to 4179. `KINGSWAKE_DATA` is the folder for saves, `data/` by default. `KINGSWAKE_BUILD` is the folder with the built game, `dist/` by default.
+
+## Controls
+
+| On foot | Controls |
+| --- | --- |
+| Move, jump, sprint, look | W A S D, Space, Shift, click to capture the mouse |
+| Equipment, belt | I, then select an item and assign it with 1–8 |
+| Empty hands, redraw last item | 0 or Y, or D-pad down |
+| Interact, eat, journal, optional quests | E, Q, C, L |
+| If wanted | Stow and pay with P or surrender with J |
+| Attack, guard or steady bow, evade | Left click, right click, V |
+| Survey, trestles, snap, rotate | B, T, Z, R |
+| House panels | B → House. Pick a foundation, then an edge, floor, stairs or roof. E works doors and ladders |
+| Workshop | O near a completed deck or hearth hall. Drag, R to rotate, Enter to place, E to use |
+| Deck elevation | [ and ]. Keep rise at zero to match a snapped trestle to the next floor |
+| Dig, fill, change spade profile | Left click, right click, R |
+| Adjust spade diameter | [ and ] or Shift and scroll. Each step changes the brush by 5 cm |
+| Fishing | K near water. Hold and release Space to cast. Strike when the float sinks |
+| Chart or realm, shipyard, field guide | M, N, H |
+| Swim | Shift for a fast stroke, X to dive, Space to surface. E claims a find, pulls you onto an open pier edge, or boards a skiff on the homestead surface |
+| Fullscreen | Alt/Option + Enter anywhere, F on foot, or the title, pause and settings buttons |
+| Clean view, frame monitor | F2, F3 |
+
+| Under sail | Controls |
+| --- | --- |
+| Helm, canvas, oars | A D, W S, up and down arrows |
+| Trim, automatic trim, anchor | [ and ], U, Space |
+| Camera, orbit, centre, track | V, left drag, Y or middle click, T |
+| Aim and fire | Hold right mouse or G, aim over a rail to select its broadside, scroll to zoom, left click to fire. Release to lower the sight |
+| Port, starboard, deck, stern | Q, E, X, Z |
+| Round, chain, grape, hot shot | 1–4 |
+| Crew orders, brace, repair, hunt | Tab, B, R, J |
+| Chart, pilot, fast passage | M, P, Shift |
+| Land, board or dock, ship controls, pause menu | F, H, Escape |
+
+In the sailing menu the world freezes while you are alone. When a friend joins, your ship drops anchor and time resumes. The regular on-foot menu leaves the world running.
+
+## Build a cliff house
+
+Start with a pile deck. Snap an adjacent trestle to it across the drop with zero rise to carry the same floor level. Add floor finishes and put wall or window panels on the outside edges. Keep the interior edges open for a larger room. A ladder gives access from lower ground. Stairs lead up to a single walkable upper storey. Cutaway lets you work under a roof. Crew can add panels. The original installer or deck owner can replace them.
+
+Open the workshop with O. Make a crafting table for two wood and one stone or buy it for four crowns. Use E to carve pins, then study Joinery and Smelting. Cast billets at a furnace and study Smithing to unlock a weapons bench. Furniture, stored goods and research are shared. Personal improvements from using a station last longer in a comfortable house.
+
+## Play together
+
+Press Escape on foot or at the helm and choose **Invite a friend**. Anyone with the invitation and access to the server can change that world. The link uses the address you opened. Loopback links only work on the same computer.
+
+A new settler can meet the first connected crew member at their homestead, landing or shipyard. Existing characters resume independently. Character identity is stored in the browser profile for that address. Use the same profile and address when returning. Each character has personal gear, training, a ship and a fishing ledger. Crews share terrain, stores, construction and political decisions. Simulation continues with any player connected and pauses when the last leaves.
+
+## Check the game
+
+`npm test` runs the simulation, network, movement and geometry suites. Browser tests use the pinned Playwright package and installed Google Chrome. Use disposable saves. The following server stays in its terminal until stopped with Control-C.
+
+```sh
+PORT=4181 KINGSWAKE_DATA="$(mktemp -d)" npm run dev
+```
+
+In another terminal, after building the production files, run the following commands individually.
+
+```sh
+export PLAYWRIGHT_SKIP_BROWSER_GC=1
+VOYAGE=1 node tests/play.mjs
+CREW=1 node tests/sea.mjs
+node tests/helm.mjs
+node tests/swimming.mjs
+node tests/joinery.visual.js
+PROVINCE=1 node tests/joinery.visual.js
+node tests/workshop.visual.js
+node tests/justice.visual.js
+node tests/quests.visual.js
+node tests/shore.mjs
+OUT=output/fishing node tests/angling.visual.js
+node tests/pace.mjs
+node tests/streaming.mjs
+```
+
+`tests/shore.mjs` creates and closes its own temporary server using the built files. The frame checks separate browser presentation, CPU submission and completed WebGL work. Results depend on display scheduling, browser load and quality settings.
+
+## Credits
+
+Lake, land and depths: contains information licensed under the [Open Government Licence – Ontario](https://www.ontario.ca/page/open-government-licence-ontario) and the [Open Government Licence – Canada](https://open.canada.ca/en/open-government-licence-canada). Full notices are in [docs/geography.md](docs/geography.md).
+
+The stories about Nipissing and Dokis First Nations come from published sources, most of them from the communities themselves. They have not yet been reviewed by either Nation. They are marked in [docs/history.md](docs/history.md), and corrections are welcome.
+
+Most ground and wall textures start from [Poly Haven](https://polyhaven.com) (CC0). Voices, sounds and music were made with ElevenLabs. Characters, props and paintings were made with image and 3D generation tools and finished by script. Fonts are Cinzel, Lora and Barlow Condensed under the Open Font License. The renderer is [three.js](https://threejs.org).
+
+[Design](docs/design.md) · [Building a town](docs/holds.md) · [Geography](docs/geography.md) · [History](docs/history.md)

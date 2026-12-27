@@ -1,0 +1,559 @@
+import {rounds} from '../shared/rounds.js'
+import {armed,heft,watches,sentence,charges,recoveryTime,decisionTime} from '../shared/justice.js'
+import {holdTool} from '../shared/kit.js'
+import {townAt} from '../shared/lakeside.js'
+import {byRoad} from '../shared/marches.js'
+import {distance} from '../shared/rules.js'
+import {costs,parryWindow} from '../shared/combat.js'
+import {resetCombat} from './combat.js'
+import {leaveAngling} from './angling.js'
+
+const {abs,min,max,hypot,sin,cos,atan2}=Math
+const facing=(a,b)=>atan2(a.x-b.x,a.z-b.z)
+const point=(a,up=0)=>({x:a.x,y:a.y+up,z:a.z})
+const active=(w,p)=>p?.travel&&!p.flight&&w.active.get(p.id)===p&&p.hp>0
+const held=(w,p)=>p.justice?.until>w.w.time
+
+export function justiceBlocked(w,p,a){
+ if(!p.travel)return false
+ const j=p.justice
+ if(held(w,p)){
+  if(a.type==='belt'||a.type==='realm'&&a.op==='track')return false
+  if(a.type==='expedition'&&a.op==='move'&&a.tool==='hands')holdTool(p,'hands')
+  return true
+ }
+ if(a.type!=='realm'&&a.type!=='angling')return false
+ const drawn=armed(p)&&!!jurisdiction(w,p.travel)
+ if(a.type==='realm'&&a.op!=='track'&&(j?.level||drawn)){
+  w.msg(j.level?'Clear your warrant with the watch first.':'Stow your weapon before speaking.','',p.id)
+  return true
+ }
+ if(a.type==='angling'&&(drawn||j?.level&&jurisdiction(w,p.travel))&&a.op!=='stop')return true
+ return false
+}
+
+export function justiceAction(w,p,a){
+ if(!active(w,p)||!p.justice?.level||held(w,p)||!['pay','surrender'].includes(a?.op))return
+ const town=jurisdiction(w,p.travel)
+ if(!town)return w.msg('Return to a town to answer the warrant.','',p.id)
+ if(a.op==='pay'){
+  if(armed(p))return w.msg('Stow your weapon before offering payment.','',p.id)
+  if(!(p.ship?.marks>=p.justice.fine))return w.msg('Short of crowns? Surrender to serve your sentence.','',p.id)
+  p.ship.marks-=p.justice.fine
+ }
+ settle(w,p,town,a.op)
+}
+
+// The edge of the surveyed streets, not the much larger map discovery
+// radius. Several outlaw camps are inside that discovery circle.
+export function jurisdiction(w,q,margin=0){
+ if(!margin&&q.swim||q.deck)return null
+ const d=townAt(w.atlas,q.x,q.z)
+ if(!d||distance(q,byRoad.get('road-'+d.port.id))<48)return null
+ const {x,z}=d.local(q.x,q.z)
+ if(z>d.tip+5+margin||z<d.high-20-margin||abs(x)>max(d.q,d.r)+8+margin)return null
+ if(margin||d.reserved(q.x,q.z))return d
+ return null
+}
+
+function settle(w,p,d,how){
+ const now=w.w.time,j=p.justice,paid=how==='pay'
+ const duration=paid?0:sentence(j.level)+(how==='caught'?3:0)
+ resetCombat(w.marches,p)
+ leaveAngling(w,p)
+ holdTool(p,'hands')
+ p.justice={level:0,fine:0,port:d.port.id,until:now+duration,duration,
+  record:j.record,last:j.charge,settled:now,how}
+ for(const g of w.watch.posts.get(d.port.id)?.guards||[]){
+  if(g.target===p.id)standDown(g)
+ }
+ if(!paid){
+  p.walkAt=now+duration;p.walkCredit=0
+  // Cancel client prediction, including any dodge still in progress.
+  w.emit({type:'expedition',only:p.id,travel:p.travel,district:p.district,atYard:false})
+ }
+ w.msg(paid?'Warrant cleared  ·  '+j.fine+' crowns paid':
+  how==='caught'?'Taken into custody  ·  Your gear is safe':'Surrender accepted  ·  Nothing to pay',paid?'coin':'toll',p.id)
+}
+function speak(p,now,text,duration=3.6){
+ const j=p.justice
+ j.line=text;j.sayAt=now;j.silence=now+duration
+}
+function charge(w,p,d,crime){
+ const now=w.w.time,id=d.port.id,j=p.justice??={level:0,fine:0}
+ const violent=crime==='assault'||crime==='resist'
+ // A single heavy swing can touch two bodies. Bound escalation to one
+ // count for that swing and never replace a violent offence with a lesser one.
+ if(j.offenseAt===now&&j.level>=2)return
+ if(!violent&&j.level)return
+ const first=!j.level
+ j.port=id;j.charge=crime;j.offenseAt=now;j.record=(j.record||0)+1
+ j.level=violent?min(3,max(2,(j.level||0)+1)):1
+ j.fine=min(40,(j.fine||0)+(violent?crime==='resist'?10:8:3))
+ j.warning=false;j.pursuit=true;j.heat=0
+ j.seen=now
+ j.grace=first?now+(violent?1.65:5):min(j.grace,now+.55)
+ j.shock=now+(violent?6:2.5)
+ if(first||!j.silence||now>=j.silence){
+  speak(p,now,violent?watches[id].alarm:'That was your last warning. Stand down and answer the charge!')
+  if(first)w.msg(charges[crime]+'  ·  Warrant issued in '+d.port.name,'toll',p.id)
+ }
+ if(p.fishing)leaveAngling(w,p)
+}
+// Something done out on the water. There is no watch there to see it, but the
+// nearest town has a telegraph boy and he is quick.
+export function wanted(w,p,n,crime){
+ const now=w.w.time,j=p.justice??={level:0,fine:0}
+ if(j.level>=n&&j.offenseAt>now-90)return
+ j.port=w.atlas.nearest(p.travel?.x??p.ship.x,p.travel?.z??p.ship.z).id;j.charge=crime;j.offenseAt=now;j.record=(j.record||0)+1
+ j.level=max(j.level||0,n);j.fine=min(40,(j.fine||0)+(n>1?15:5));j.warning=false;j.heat=0
+ w.msg(charges[crime]+'  ·  Every town will have heard','toll',p.id)
+}
+function startWarning(p,d,now){
+ const j=p.justice??={level:0,fine:0}
+ j.port=d.port.id
+ if(!j.warning){
+  j.warning=true;j.since=now
+  if(!(j.silence>now)||j.relief>now)speak(p,now,watches[j.port].warning)
+ }
+ return j
+}
+function relax(p,now){
+ const j=p.justice
+ if(!j)return
+ if(j.warning){
+  j.warning=false;j.relief=now+2.7
+  if(!armed(p)&&now-j.since>.55&&!(j.thanked>now)){
+   speak(p,now,'That’s better. Go in peace.',2.5)
+   j.thanked=now+14
+  }else j.silence=0
+ }
+ j.heat=max(0,(j.heat||0)-.16)
+ j.aimed=false
+}
+function recognize(p,now){
+ const j=p.justice
+ if(!j.pursuit){
+  j.pursuit=true
+  // Running over the town boundary must not buy a new grace period.
+  if(!(j.seen>now-14)){
+   j.grace=now+4
+   speak(p,now,'I know that face. There’s a warrant out for you.')
+  }
+ }
+ j.seen=now
+ if(armed(p)){
+  j.yieldAt=0
+  if(j.grace<=now&&!(j.silence>now)&&!(j.call>now)){
+   speak(p,now,j.level===3?'Surround them! Watch that weapon!':'Last chance! Drop it and show me your hands!')
+   j.call=now+10
+  }
+ }else if(!j.yieldAt){
+  j.yieldAt=now
+  speak(p,now,'Keep your hands clear. Pay the fine or come quietly.')
+ }
+}
+
+// Disturbances originate only in actions the combat system actually
+// accepted. Delayed cuts, missed shots and dodges cannot mint free hits.
+export function brandish(w,p,bow){
+ const d=jurisdiction(w,p.travel)
+ if(!d||p.justice?.level)return
+ const now=w.w.time,j=startWarning(p,d,now)
+ if(j.lastSwing>now-4.5)charge(w,p,d,'threat')
+ else{
+  j.lastSwing=now;j.shock=now+2.7
+  j.heat=max(j.heat||0,watches[j.port].patience*.57)
+  speak(p,now,bow?'Loose another arrow and I’ll have you in irons!':'One more swing and you’ll answer to the watch!')
+ }
+}
+
+const routeCache=new WeakMap()
+function residents(d){
+ if(routeCache.has(d))return routeCache.get(d)
+ const fixed=d.npc.map((n,i)=>({...point(n),index:i}))
+ const day=rounds(d),moving=day.who.filter(p=>p.kind!=='guard')
+ const berth=d.piers.find(p=>p.x&&p.y===p.end)
+ let index=d.npc.length+d.paths.length
+ const vendor=(x,y,z,counter)=>fixed.push({...d.world(x,z),y,index:index++,counter})
+ if(berth)vendor(berth.x+.79*Math.sign(berth.x),berth.y,berth.front-.58)
+ for(const s of d.lots.filter(p=>p.type==='stall').sort((a,b)=>Number(b.local)-Number(a.local)).slice(0,2)){
+  vendor(s.x-.51*sin(s.a),s.y,s.z-.51*cos(s.a),s)
+ }
+ const inn=d.lots.find(p=>p.room)
+ if(inn){
+  const {bar,table}=inn.room
+  vendor(inn.x+bar.x,inn.y,inn.z-1.243,{...bar,x:inn.x+bar.x,z:inn.z+bar.z,d:.81,a:0})
+  for(const side of table.w>2.81?[-1,1]:[-1])vendor(inn.x+table.x+side*table.w*.16,inn.y-.36,inn.z+table.z+side*.904,
+   {...table,x:inn.x+table.x,z:inn.z+table.z,d:2.13,a:0})
+ }
+ const data={fixed,moving,day}
+ routeCache.set(d,data)
+ return data
+}
+function crowd(d,now){
+ const {fixed,moving,day}=residents(d),list=fixed.slice()
+ d.npc.forEach((n,i)=>list[i]={...list[i],...point(n)})
+ for(const {index,k} of moving){
+  const p=day.at(k,now);if(p)list.push({...d.world(p.x,p.z),y:d.level(p.x,p.z),index})
+ }
+ return list
+}
+
+// The navigation mesh treats low counters as solid. A vendor's own
+// counter can be reached over, unlike the walls of the building around it.
+function overCounter(d,counter,x,z){
+ if(!counter)return false
+ const q=d.local(x,z),dx=q.x-counter.x,dz=q.z-counter.z
+ const c=cos(counter.a),s=sin(counter.a)
+ return abs(dx*c-dz*s)<counter.w/2+.35&&abs(dz*c+dx*s)<counter.d/2+.35
+}
+export function clear(d,a,b){
+ const n=Math.ceil(distance(a,b)/.22)
+ for(let i=1;i<n;i++){
+  const t=i/n,x=a.x+(b.x-a.x)*t,z=a.z+(b.z-a.z)*t
+  if(d.blocked(x,z)&&!overCounter(d,b.counter,x,z))return false
+  if(d.ground(x,z)>a.y+1.48+(b.y-a.y)*t)return false
+ }
+ return true
+}
+function aiming(d,p,list){
+ const q=p.travel
+ for(const t of list){
+  const dx=t.x-q.x,dz=t.z-q.z
+  const along=dx*sin(q.yaw)-dz*cos(q.yaw)
+  if(along<.15||along>24||abs(dx*cos(q.yaw)+dz*sin(q.yaw))>.58+.04*along)continue
+  if(abs(q.y+1.61+Math.tan(q.pitch)*along-t.y-1.05)<1.15&&clear(d,q,t))return true
+ }
+ return false
+}
+function checkWeapon(w,p,post,now){
+ const {d}=post,j=startWarning(p,d,now)
+ const limit=watches[d.port.id].patience
+ const aim=p.tool==='bow'&&p.aim
+ const direct=aim&&aiming(d,p,post.targets)
+ if(direct&&!j.aimed&&!(j.aimCall>now)){
+  speak(p,now,'Get that arrow off them! Lower the bow!')
+  j.aimCall=now+5
+ }else if(aim&&!j.aimed&&!(j.aimCall>now)){
+  speak(p,now,'Ease the string. There’s no hunting here.')
+  j.aimCall=now+5
+ }
+ j.aimed=aim
+ const old=j.heat||0
+ j.heat=old+.1*(direct?limit/2.5:aim?limit/4.8:p.guard?1.35:1)
+ if(old<limit*.67&&j.heat>=limit*.67&&!aim)speak(p,now,'I said stow it. I won’t ask again.')
+ if(j.heat>=limit-.001)charge(w,p,d,aim?'threat':'brandish')
+ if(p.fishing)leaveAngling(w,p)
+}
+
+function station(w,d){
+ const {id,kind}=d.port
+ let post=w.watch.posts.get(id)
+ if(post)return post
+ const s=d.side
+ const beats=[
+  [[s*.93,d.tip-10], [s*.93,9]],
+  [[-1.9,3.6],[1.85,3.6],[1.85,d.street-5]],
+  [[-1.7,d.back+3.5],[-1.7,d.high-2.8]]
+ ]
+ if(kind==='fort'||kind==='capital')beats.push([[s*3.3,d.street-6],[s*3.3,d.back+5]])
+ if(kind==='capital')for(let i=0;i<3;i++)beats.push([[2.9,-12-i*53],[2.9,-58-i*53]])
+ const guards=beats.map((route,i)=>{
+  const path=route.map(([x,z])=>({...d.world(x,z),y:d.level(x,z)}))
+  const maxHp=kind==='fort'||kind==='capital'?124:96
+  return {...path[0],port:id,id:-(w.atlas.ports.indexOf(d.port)*100+1+i),
+   angle:Math.PI-d.yaw,hp:maxHp,maxHp,path,leg:1,wait:w.w.time+1+i}
+ })
+ post={d,guards,people:[],targets:[]}
+ w.watch.posts.set(id,post)
+ return post
+}
+
+export function passable(d,a,x,z){
+ if(d.blocked(x,z))return false
+ const y=d.ground(x,z)
+ return y>.02&&abs(y-a.y)<.58&&d.reserved(x,z)
+}
+export function straight(d,a,b){
+ const n=Math.ceil(distance(a,b)/.35)
+ let q=a
+ for(let i=1;i<=n;i++){
+  const x=a.x+(b.x-a.x)*i/n,z=a.z+(b.z-a.z)*i/n
+  if(!passable(d,q,x,z))return false
+  q={y:d.ground(x,z)}
+ }
+ return true
+}
+// Search only when the beeline crosses a wall, a gap between piers or
+// deep water. Work in street coordinates so even narrow doorways line up.
+export function detour(d,a,b){
+ const origin=d.local(a.x,a.z),goal=d.local(b.x,b.z)
+ const open=[{...a,u:0,v:0,cost:0,score:0}],seen=new Map([[0,0]])
+ for(let count=0;open.length&&count<1250;count++){
+  let k=0
+  for(let i=1;i<open.length;i++)if(open[i].score<open[k].score)k=i
+  const cur=open[k]
+  open[k]=open.at(-1);open.pop()
+  if(distance(cur,b)<1.25&&clear(d,cur,b)){
+   const steps=[]
+   for(let n=cur;n.prev;n=n.prev)steps.push(point(n))
+   return steps
+  }
+  for(const [du,dv] of [[1,0],[-1,0],[0,1],[0,-1],[1,1],[-1,-1],[1,-1],[-1,1]]){
+   const u=cur.u+du,v=cur.v+dv,key=u+v*2048,cost=cur.cost+(du&&dv?1.415:1)
+   if(seen.get(key)<=cost)continue
+   const x=origin.x+u,z=origin.z+v,t=d.world(x,z)
+   if(!passable(d,cur,t.x,t.z)||!straight(d,cur,t))continue
+   seen.set(key,cost)
+   open.push({...t,y:d.level(x,z),u,v,prev:cur,cost,score:cost+1.22*hypot(goal.x-x,goal.z-z)})
+  }
+ }
+ return []
+}
+function approach(post,g,b,speed,now){
+ const {d}=post
+ if(!g.dest||distance(g.dest,b)>2.4||now>=g.routeAt){
+  g.dest=point(b);g.routeAt=now+1.35
+  g.route=straight(d,g,b)?[]:detour(d,g,b)
+ }
+ while(g.route.length&&distance(g,g.route.at(-1))<.16)g.route.pop()
+ const target=g.route.at(-1)||b
+ const angle=facing(g,target),step=min(speed*.1,distance(g,target))
+ for(const off of [0,.56,-.56,1.1,-1.1]){
+  const x=g.x-sin(angle+off)*step,z=g.z-cos(angle+off)*step
+  if(!passable(d,g,x,z))continue
+  if(post.guards.some(o=>o!==g&&o.hp>0&&hypot(x-o.x,z-o.z)<min(.91,distance(g,o))))continue
+  g.x=x;g.z=z;g.y=d.ground(x,z)
+  g.angle=angle+off;g.walk=min(1,speed*.31)
+  return
+ }
+}
+function standDown(g){
+ g.target=0;g.wind=0;g.block=false;g.walk=0;g.dest=null
+}
+function duel(w,post,g,p,now){
+ const q=p.travel,s=w.marches.combat.stances.get(p.id)
+ const event=(kind,n)=>w.emit({type:'combat',shore:true,kind,n,id:p.id,enemy:g.id,at:point(q,1.3),from:point(g),move:g.move})
+ g.wind=0;g.swung=now;g.next=now+1.28
+ if(distance(g,q)>2.54||abs(q.y-g.y)>1.65||!clear(post.d,g,q)||
+  cos(g.angle-facing(g,q))<.46)return event('miss')
+ if(s?.evadeUntil>now){g.open=now+.7;return event('evade')}
+ const block=p.tool==='sword'&&p.guard&&s?.guard&&now-s.last>.32&&
+  p.stamina>=costs.block&&cos(q.yaw+facing(q,g))>.12
+ if(block&&now-s.guardAt<=parryWindow){
+  s.guardAt=-10;p.stamina=min(100,p.stamina+14)
+  g.open=g.stun=now+1.25
+  return event('parry')
+ }
+ const hard=g.move==='crush'
+ if(block){
+  p.stamina=max(0,p.stamina-(hard?costs.crush:costs.block));s.rest=now+.74
+  if(!hard)return event('block')
+ }
+ const damage=Math.ceil((hard?21:14)*(block?.4:1)*(p.gear.coat?.5:1))
+ // A watchman's last hit subdues the offender. It never fires the death
+ // or raid rescue path, moves their ship, or awards loot to anyone.
+ const n=min(max(0,p.hp-1),damage)
+ p.hp-=n
+ event(block?'crack':'hurt',n)
+ if(p.hp<=9)settle(w,p,post.d,'caught')
+}
+function patrol(w,post,g,now,engaged){
+ g.walk=0;g.block=false
+ if(!g.hp){
+  if(g.down+recoveryTime>now)return
+  g.hp=g.maxHp;g.down=0;g.next=now+1.6
+ }
+ if(g.stun>now)return
+ let offender,score=-Infinity
+ for(const p of post.people){
+  const j=p.justice,r=distance(g,p.travel)
+  if(!j?.pursuit&&!j?.warning||r>(j.level?64:18))continue
+  const count=engaged.get(p.id)||0
+  if(count>=(j.level>1?3:j.level?2:1))continue
+  const s=j.level*15-r+(p.id===g.target?5:0)-count*20
+  if(s>score){score=s;offender=p}
+ }
+ if(g.target&&g.target!==offender?.id)standDown(g)
+ if(!offender){
+  if(g.hp<g.maxHp&&now>g.flash+6)g.hp=min(g.maxHp,g.hp+1)
+  if(g.wait>now)return
+  const b=g.path[g.leg]
+  if(distance(b,g)>.21)approach(post,g,b,1.24,now)
+  else{
+   g.leg=(g.leg+1)%g.path.length;g.wait=now+2.8
+   g.angle=facing(g,g.path[g.leg])
+  }
+  return
+ }
+ const p=offender,j=p.justice,q=p.travel,r=distance(q,g)
+ engaged.set(p.id,(engaged.get(p.id)||0)+1)
+ g.target=p.id
+ if(!g.wind)g.angle=facing(g,q)
+ const hostile=j.pursuit&&j.grace<=now&&armed(p)
+ if(!hostile)g.wind=0
+ if(g.wind){
+  if(g.wind<=now)duel(w,post,g,p,now)
+  return
+ }
+ if(now<g.swung+.37)return
+ const close=r<2.23&&abs(q.y-g.y)<1.55&&clear(post.d,g,q)
+ if(j.pursuit&&!armed(p)&&close){
+  if(!j.arrest)j.arrest=now+decisionTime
+  j.withWatch=now
+  if(now>=j.arrest)settle(w,p,post.d,'caught')
+  return
+ }
+ if(hostile&&close&&!(g.next>now)&&!(j.nextBlow>now)){
+  g.move=(g.beat=(g.beat||0)+1)%3?'cut':'crush'
+  g.duration=g.move==='cut'?.78:1.1
+  g.wind=now+g.duration;j.nextBlow=now+1.05
+  return
+ }
+ if(j.level&&!close||!j.level&&r>3.7)approach(post,g,q,j.level?4.65:2.2,now)
+ g.block=!!(j.level&&armed(p)&&r<7&&!(g.open>now)&&!(g.swung>now-.7))
+}
+
+// These contact bodies participate in the same sorted sweep and ballistic
+// collision pass as road opponents. They are removed before serialization.
+// Civilian contacts have neither hit points nor combat rewards in the save.
+export function initJustice(w){
+ w.watch={posts:new Map(),contacts:new Map()}
+ w.w.province.justice={guards:[],alerts:[]}
+}
+export function leaveJustice(w,p){
+ if(p.justice){
+  p.justice.pursuit=false;p.justice.warning=false;p.justice.arrest=0
+ }
+ for(const post of w.watch.posts.values())for(const g of post.guards)if(g.target===p.id)standDown(g)
+}
+export function prepareJustice(w){
+ const now=w.w.time,{posts,contacts}=w.watch,v=w.w.province
+ contacts.clear()
+ for(const post of posts.values())post.people=[]
+ for(const p of w.active.values()){
+  if(!p.travel)continue
+  const d=jurisdiction(w,p.travel,33)
+  if(d)station(w,d).people.push(p)
+  if(p.justice?.duration&&p.justice.until<=now){
+   p.justice.duration=0
+   w.msg('Time served  ·  Warrant cleared','success',p.id)
+  }
+  if(!d&&p.justice){
+   relax(p,now);p.justice.pursuit=false;p.justice.arrest=0
+  }
+ }
+ const {shots,cuts}=w.marches.combat
+ for(const [id,post] of posts){
+  const {d,people,guards}=post
+  if(!people.length){posts.delete(id);continue}
+  const contact=shots.some(s=>!s.source.wild&&people.some(p=>p.id===s.source.id))||
+   cuts.some(c=>c.at<=now&&people.some(p=>p.id===c.p.id))
+  const list=post.targets=guards.filter(g=>g.hp>0)
+  if(contact||people.some(p=>p.aim))list.push(...crowd(d,now))
+  for(const p of people){
+   const j=p.justice
+   if(held(w,p))continue
+   if(!jurisdiction(w,p.travel)){
+    if(j){j.pursuit=false;j.arrest=0;relax(p,now)}
+   }else if(j?.level)recognize(p,now)
+   else if(armed(p))checkWeapon(w,p,post,now)
+   else relax(p,now)
+  }
+  if(!contact)continue
+  for(const t of list){
+   const id=t.id??guards[0].id-10-t.index
+   contacts.set(id,{d,t})
+   v.enemies.push({...point(t),id,hp:1,contact:true,open:t.open})
+  }
+ }
+}
+export function justiceEvent(w,msg){
+ if(msg.type!=='combat')return msg
+ // An arrow can outlive a second draw. The stick event immediately
+ // precedes its impact, so use the matching shot, never a later pose.
+ if(msg.kind==='stick'){
+  w.watch.shot=w.marches.combat.shots.find(s=>s.id===msg.shot)
+  return msg
+ }
+ if(!(msg.enemy<0))return msg
+ const contact=w.watch.contacts.get(msg.enemy)
+ if(!contact)return msg
+ const {d,t}=contact,p=w.active.get(msg.id),now=w.w.time
+ if(!active(w,p)||held(w,p)||t.hp===0)return
+ const ranged=msg.kind==='pierce'||msg.kind==='head'
+ const origin=ranged?w.watch.shot?.pos:p.travel
+ if(!origin||!clear(d,ranged?point(origin,-1.61):origin,t))return
+ charge(w,p,d,t.id?'resist':'assault')
+ if(!t.id)return struck(w,p,d,t,p.tool) // No blood, damage numbers or kill messages on residents.
+ const breaks=['counter','heavy','smash','head'].includes(msg.kind)
+ if(t.block&&!breaks&&cos(t.angle-facing(t,origin))>0){
+  t.braced=now+.18
+  return {...msg,kind:'deflect',n:0}
+ }
+ t.hp=max(0,t.hp-msg.n)
+ t.flash=now+.17;t.open=0
+ if(breaks){t.stun=now+.82;t.wind=0}
+ if(!t.hp){
+  t.down=now;standDown(t)
+  speak(p,now,'Watchman down! Bring a litter!')
+ }
+ return msg
+}
+// Somebody who lives here has been hit. Everyone sees them go down.
+function struck(w,p,d,t,tool){
+ const q=p.travel
+ w.emit({type:'struck',port:d.port.id,index:t.index,by:p.id,tool,at:point(t),from:{x:q.x,z:q.z}})
+}
+// An axe, a mallet or a spade does for a person what it does for a pine. Finds
+// whoever is standing in front of the swing. True when it has found somebody.
+export function strikeBody(w,p){
+ const q=p.travel,now=w.w.time
+ if(!(p.tool in heft)||q.swim||p.hp<=0||held(w,p)||w.cool.get(p.id)>now)return false
+ const d=jurisdiction(w,q)
+ if(!d)return false
+ let best,score=0
+ for(const t of [...station(w,d).guards.filter(g=>g.hp>0),...crowd(d,now)]){
+  const r=distance(q,t),front=((t.x-q.x)*sin(q.yaw)-(t.z-q.z)*cos(q.yaw))/max(.2,r)
+  if(r>2.1||abs(t.y-q.y)>1.5||front<(r<.8?.1:.66)||!clear(d,q,t))continue
+  const v=front*2-r;if(!best||v>score){best=t;score=v}
+ }
+ if(!best)return false
+ w.cool.set(p.id,now+.5)
+ w.emit({type:'swing',id:p.id,tool:p.tool})
+ charge(w,p,d,best.id?'resist':'assault')
+ if(!best.id){struck(w,p,d,best,p.tool);return true}
+ const n=heft[p.tool],at=point(best,1.27),from=point(best)
+ const event=kind=>w.emit({type:'combat',shore:true,kind,n:kind==='deflect'?0:n,id:p.id,enemy:best.id,at,from})
+ if(best.block&&!(best.open>now)&&cos(best.angle-facing(best,q))>0){best.braced=now+.18;event('deflect');return true}
+ best.hp=max(0,best.hp-n);best.flash=now+.17;best.open=0
+ if(p.tool==='hammer'||p.tool==='pick'){best.stun=now+.6;best.wind=0}
+ if(!best.hp){best.down=now;standDown(best);speak(p,now,'Watchman down! Bring a litter!')}
+ event('heavy');return true
+}
+export function finishJustice(w){
+ const now=w.w.time,{guards,alerts}=w.w.province.justice
+ guards.length=alerts.length=0
+ w.watch.contacts.clear();w.watch.shot=null
+ for(const post of w.watch.posts.values()){
+  const engaged=new Map()
+  for(const p of post.people)if(p.justice&&armed(p))p.justice.arrest=0
+  for(const g of post.guards)patrol(w,post,g,now,engaged)
+  for(const g of post.guards){
+   const {id,x,y,z,angle,walk,target,port,hp,maxHp,wind,duration,move,swung,stun,flash,block,braced,down}=g
+   guards.push({id,x,y,z,angle,walk,target:target||null,port,hp,maxHp,wind,duration,move,swung,stun,flash,block,braced,down})
+  }
+  for(const p of post.people){
+   const j=p.justice
+   if(!j)continue
+   if(j.arrest&&j.withWatch!==now)j.arrest=0
+   const state=j.shock>now||j.pursuit&&armed(p)?'panic':
+    j.pursuit||j.warning&&(p.aim||p.guard||j.heat>4)?'afraid':
+    j.warning?'wary':j.relief>now||j.settled>now-2?'relief':null
+   if(!state){j.state=null;continue}
+   if(state!==j.state){j.state=state;j.at=now}
+   alerts.push({state,port:post.d.port.id,id:p.id,x:p.travel.x,z:p.travel.z,tool:p.tool,aim:p.aim,at:j.at,end:now+.4})
+  }
+ }
+}

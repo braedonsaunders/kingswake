@@ -1,0 +1,77 @@
+// People are solid. Whoever you walk into, you walk into: you slide round them,
+// they give a little, and some of them have something to say about it.
+import {gossip,parts} from '../shared/gossip.js'
+const {hypot,abs,min,sin,cos}=Math
+const folk=new Set()
+// Those who live at the landmarks sign on here when they are made.
+export const enrol=q=>(folk.add(q),()=>folk.delete(q))
+export const dweller=key=>{for(const q of folk)if(q.key===key&&q.group.visible)return q}
+const bulk={moose:1.05,bear:.85,deer:.6,sheep:.45}
+export function makeCrowd(g){
+ const list=[],met=new Map();let looked=-1
+ const add=(x,y,z,r,who,voice)=>{const q=g.walker;if(abs(x-q.x)<2.6&&abs(z-q.z)<2.6&&abs(y-q.y)<1.5)list.push({x,y,z,r,who,voice})}
+ function gather(){
+  list.length=0;const v=g.w.province
+  for(const b of g.towns?.near(g.walker.x,g.walker.z)||[])add(b.x,b.y,b.z,b.r,b.who,b.who.voice)
+  for(const b of g.holds?.near(g.walker.x,g.walker.z)||[])add(b.x,b.y,b.z,b.r,b.who,b.who.voice)
+  for(const q of folk)if(q.group.visible&&!q.ghost){const p=q.at();add(p.x,p.y,p.z,.3,q,q.voice)}
+  for(const e of v.justice?.guards||[])if(e.hp>0)add(e.x,e.y,e.z,.33,'g'+e.id)
+  for(const e of v.enemies||[])if(e.hp>0)add(e.x,e.y,e.z,.33,'e'+e.id)
+  for(const p of g.players)if(p.id!==g.p.id&&p.travel&&!p.flight&&!p.soar&&p.hp>0)add(p.travel.x,p.travel.y,p.travel.z,.27,'p'+p.id)
+  for(const a of g.wild?.live?.values()||[]){const r=bulk[a.h?.kind];if(r&&a.at)add(a.at.x,a.at.y,a.at.z,r*(a.size||1),a)}
+  return list
+ }
+ // A conversation in the street, line by line, as each of them raises a hand.
+ let talk=null;const told=new Set(),turns=new Map()
+ function overhear(){
+  if(talk&&!(g.clock-talk.at<9))talk=null
+  for(const b of g.folk){
+   const c=b.who.chat;if(!c){turns.delete(b.who);continue}
+   const fresh=turns.has(b.who)&&turns.get(b.who)!==c.n;turns.set(b.who,c.n)
+   if(!fresh||!c.mine||hypot(b.x-g.walker.x,b.z-g.walker.z)>12)continue
+   if(!talk&&c.turn!=null&&!told.has(c.turn)&&c.n%2===0&&g.clock>(g.nextGossip||0)){told.add(c.turn);talk={turn:c.turn,line:0,list:c.turn%gossip.length}}
+   if(!talk||talk.turn!==c.turn)continue
+   const n=talk.line++,lines=gossip[talk.list];talk.at=g.clock
+   if(n<lines.length)g.sound.bark(parts[n%2][b.who.women?1:0],'g'+talk.list+'.'+n,{at:{x:b.x,y:b.y+1.5,z:b.z},rank:2,r:22,wait:.5,rest:1})
+   else{talk=null;g.nextGossip=g.clock+20}
+  }
+ }
+ return {
+  // Takes a walking speed and gives back what is left of it.
+  step(vx,vz){
+   if(!g.walker||g.walker.swim)return [vx,vz]
+   let px=0,pz=0
+   for(const b of gather()){
+    const dx=g.walker.x-b.x,dz=g.walker.z-b.z,d=hypot(dx,dz)||.01,R=b.r+.3;if(d>=R)continue
+    const nx=dx/d,nz=dz/d,into=-(vx*nx+vz*nz)
+    if(into>0){vx+=nx*into;vz+=nz*into
+     if(into>2.4&&b.voice!=null&&!(met.get(b.who)>g.clock)){
+      met.set(b.who,g.clock+9);if(met.size>60)met.clear()
+      g.sound.bark('folk','bump',{id:b.voice,at:{x:b.x,y:b.y+1.5,z:b.z},rank:2,chance:.75});b.who.nudge?.(g.clock)}}
+    const push=min(2.2,(R-d)*9);px+=nx*push;pz+=nz*push
+   }
+   return [vx+px,vz+pz]
+  },
+  // Word from the server that somebody who lives here was hit.
+  struck(m){
+   const r=g.towns?.struck(m);if(!r)return
+   const at={x:r.x,y:r.y+1.3,z:r.z},who=r.actor
+   g.sound.emit(m.tool==='sword'||m.tool==='axe'?'flesh':'thump',{at,v:1.1});if(r.done==='down')g.sound.emit('collapse',{at,delay:.5})
+   g.sound.bark('folk',r.done,{id:who.voice,at,rank:2,rest:.6,delay:r.done==='down'?1.1:.05})
+   for(const b of (g.folk||[]).filter(b=>b.who!==who).slice(0,1))g.sound.bark('folk','drawn',{id:b.voice,at:{x:b.x,y:b.y+1.5,z:b.z},delay:1.6,rank:1})
+  },
+  // The people out at the landmarks answer to nobody's watch, but they feel it.
+  swing(){
+   const q=g.walker;if(!q)return
+   for(const b of gather())if(b.who.strike&&b.who.o){const x=b.x-q.x,z=b.z-q.z,d=hypot(x,z);if(d<2.1&&(x*sin(q.yaw)-z*cos(q.yaw))/d>.6){
+    b.who.strike(g.clock);const at={x:b.x,y:b.y+1.3,z:b.z};g.sound.emit('thump',{at,v:1.1});g.sound.bark('folk','hurt',{id:b.voice,at,rank:2,rest:.6});return}}
+  },
+  // The voices of whoever is about, for the street to talk with.
+  listen(){
+   if(!g.walker)return
+   if(g.folk?.length)overhear()
+   if(g.clock-looked<.35)return
+   looked=g.clock;g.folk=g.walker.deck?g.steam.near(g.walker.x,g.walker.z,12):(g.towns?.near(g.walker.x,g.walker.z,17)||[]).map(b=>({x:b.x,y:b.y,z:b.z,voice:b.who.voice,who:b.who}))
+  }
+ }
+}

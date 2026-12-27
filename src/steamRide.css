@@ -1,0 +1,22 @@
+.sb{display:grid;gap:14px;justify-items:center;text-align:center}
+.sb-dials{display:flex;gap:18px;justify-content:center;margin:6px 0 2px}
+.sb-dial{display:grid;gap:6px;justify-items:center}
+.sb-dial button{width:64px;height:30px;padding:0;border:1px solid #7a5a2a66;border-radius:6px;background:#1c140b;color:#e9c583;font:600 15px/1 "Barlow Condensed",sans-serif;cursor:pointer}
+.sb-dial button:hover,.sb-dial button:focus-visible{background:#35260f;border-color:#e3b35c;outline:none}
+.sb-dial b{position:relative;display:grid;place-items:center;width:84px;height:84px;border-radius:50%;background:radial-gradient(circle at 36% 28%,#fbe3a4,#c08a35 46%,#6d4516 82%,#3c2509);box-shadow:inset 0 0 0 3px #4c3110,inset 0 0 0 6px #e2b25d66,0 5px 14px #000a;font:600 44px/1 Cinzel,Georgia,serif;color:#2a1805;text-shadow:0 1px 0 #ffe9b4aa;transition:transform .18s cubic-bezier(.3,1.6,.5,1)}
+.sb-dial b::before{content:"";position:absolute;top:-7px;left:50%;width:0;height:0;margin-left:-6px;border:6px solid transparent;border-top:9px solid #f0c46c}
+.sb-dial.at b{box-shadow:inset 0 0 0 3px #4c3110,inset 0 0 0 6px #ffe7a8,0 0 0 3px #f0c46c55,0 5px 14px #000a}
+.sb-dial.up b{transform:rotate(-14deg)}.sb-dial.down b{transform:rotate(14deg)}
+.sb.no .sb-dials{animation:sb-no .32s}
+@keyframes sb-no{20%{transform:translateX(-7px)}45%{transform:translateX(6px)}70%{transform:translateX(-3px)}}
+.sb-notes{display:grid;gap:4px;font:italic 16px/1.4 Lora,Georgia,serif;color:#e6d8b8;min-height:3.2em}
+.sb-notes i{opacity:.55}
+.sb-clock{font:600 14px/1 "Barlow Condensed",sans-serif;letter-spacing:.12em;text-transform:uppercase;color:#f0c46c}
+.sb-clock.soon{color:#ff8a5c}
+.st-times{width:100%;border-collapse:collapse;font:17px/1.3 Lora,Georgia,serif}
+.st-times td{padding:8px 10px;border-top:1px solid #7a5a2a55;text-align:left}
+.st-times td:first-child{white-space:nowrap;font:600 19px/1 "Barlow Condensed",sans-serif;color:#f3d79a}
+.st-times td:last-child{color:#cdbb95;font-size:15px}
+.st-times i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:9px;vertical-align:0}
+.letter.st-page{max-width:none}
+.st-times td:nth-child(3){white-space:nowrap;text-align:right}

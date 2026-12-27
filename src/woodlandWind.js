@@ -1,0 +1,112 @@
+import * as T from 'three'
+import {pruning} from './canopy.js'
+import {skin,scale} from './surfaces.js'
+import {leafy} from './foliage.js'
+
+// Cut a soft viewing corridor from the survey camera to the plan. The
+// marker can move through standing timber without touching the world state.
+// The same corridor applies on either side of the portrait transition.
+export const shelter=/* glsl */`
+ uniform vec3 survey;
+ uniform vec3 eye;
+ uniform vec2 heading;
+ uniform float breeze;
+ float surveyCut(vec2 point){
+  if(survey.z<=0.)return 0.;
+  vec2 q=eye.xz-survey.xy;
+  vec2 p=point-survey.xy;
+  float t=clamp(dot(q,p)/max(.0001,dot(q,q)),0.,1.);
+  float d=length(p-q*t);
+  return 1.-smoothstep(survey.z*.77,survey.z+1.,d);
+ }
+ float sway(vec2 p,float height){
+  float roll=.38+.46*sin(dot(p,vec2(.172,-.133))-breeze*1.27);
+  roll+=.19*sin(dot(p,vec2(.28,.073))-breeze*2.03);
+  return roll*height*height*.00076;
+ }
+`
+export function movingAir(clock){
+ return {survey:clock.survey,eye:clock.contact,heading:clock.heading,breeze:clock.time}
+}
+
+// A shuffled 2 x 2 threshold pattern. Every quartet keeps the desired
+// coverage without a long diagonal screen appearing against bright sky.
+export const stipple=/* glsl */`
+ float stipple(vec2 pixel,float phase){
+  vec2 p=floor(pixel);
+  vec3 h=fract(floor(.5*p).xyx*vec3(.1031,.103,.0973));
+  h+=dot(h,h.yzx+33.33);
+  float quad=dot(mod(p,2.),vec2(.5,.25));
+  return fract(phase+quad+(h.x+h.y)*h.z);
+ }
+`
+
+// Displace the silhouette before both projection and shadow projection.
+// Wind bends the crown as one piece. Higher-frequency motion runs from
+// the woody midrib out to the free end of each spray.
+const motion=/* glsl */`
+ vec3 root=instanceMatrix[3].xyz;
+ seed=fract(dot(root.xz,vec2(.5271,.3263)));
+ vec3 samplePoint=(instanceMatrix*vec4(transformed,1.)).xyz;
+ float height=max(0.,samplePoint.y-root.y);
+ vec2 dir=instanceMatrix[0].xz/max(.001,length(instanceMatrix[0].xz));
+ float shift=-6.*dir.x*dir.y;
+ float range=distance(root.xz,eye.xz);
+ thinning=smoothstep(woodRange-5.5,woodRange-1.25,range+shift);
+ float masked=surveyCut(root.xz);
+ #ifdef SPRAYS
+  // Large spreading pines can lean over a plan from a full lot away.
+  masked=max(masked,surveyCut(samplePoint.xz));
+ #endif
+ float shelter=masked*smoothstep(.17,1.56,height);
+ thinning=max(thinning,shelter);
+ vec2 drift=heading*sway(root.xz,height);
+ #ifdef SPRAYS
+  vec2 phase=samplePoint.xz;
+  float tip=fract(uv.y*4.);
+  float flicker=sin(dot(phase,vec2(.84,1.93))+samplePoint.y*1.81-breeze*3.61);
+  float gust=.4+.6*sin(dot(phase,vec2(.63,-.293))-breeze*1.57);
+  drift+=tip*tip*.092*(gust*heading+vec2(heading.y,-heading.x)*flicker*.53);
+ #endif
+ vec3 bend=vec3(drift.x,-dot(drift,drift)*.14,drift.y);
+ bend.xz+=prune(samplePoint.xz+drift-root.xz);
+`
+// Scanned bark for boles and limbs, whose uv runs once around and .25 a metre
+// up. Crowns are handed their sheet of boughs instead of a name.
+const barks={pine:{tone:[.2,.16,.125],own:.6,bump:1.3},birch:{tone:[.46,.42,.36],own:.7,bump:1.1}}
+export function trunkMaterial(map,clock,reach,leaves=false){
+ const base=leaves?new T.MeshLambertMaterial({map,vertexColors:true,side:T.DoubleSide,alphaTest:.42}):
+  skin(new T.MeshStandardMaterial({vertexColors:true}),map,{unit:[scale(map)[0]*(map==='pine'?2:1),4],...barks[map]})
+ const depth=new T.MeshDepthMaterial({depthPacking:T.RGBADepthPacking})
+ base.userData.windDepth=depth
+ base.userData.prune=true
+ base.addEventListener('dispose',()=>depth.dispose())
+ for(const m of [base,depth]){
+  if(leaves)leafy(m).defines.SPRAYS=1
+  m.customProgramCacheKey=()=>leaves?'Nipissing sprays':'Nipissing wood'
+  m.onBeforeCompile=shader=>{
+   Object.assign(shader.uniforms,movingAir(clock),{woodRange:{value:reach}})
+   const varying='varying float thinning;\nvarying float seed;\n'
+   shader.vertexShader=varying+pruning+shelter+'uniform float woodRange;\n'+shader.vertexShader
+    .replace('#include <project_vertex>',motion+T.ShaderChunk.project_vertex
+     .replace('mvPosition = instanceMatrix * mvPosition;', '$&\nmvPosition.xyz+=bend;'))
+    .replace('#include <worldpos_vertex>',T.ShaderChunk.worldpos_vertex
+     .replace('worldPosition = instanceMatrix * worldPosition;', '$&\nworldPosition.xyz+=bend;'))
+   shader.fragmentShader=varying+stipple+shader.fragmentShader.replace('#include <alphatest_fragment>',`
+    #include <alphatest_fragment>
+    if(thinning>0.&&stipple(gl_FragCoord.xy,seed)<thinning)discard;`)
+   if(m===base&&leaves)shader.fragmentShader=shader.fragmentShader
+    .replace('#include <map_fragment>',`#include <map_fragment>
+     float d2=dot(vViewPosition,vViewPosition);
+     if(d2<.65)discard;
+     // Close by, a bough seen along its edge is a loose green dash in the sky.
+     if(d2<784.){
+      vec3 flat_=cross(dFdx(vViewPosition),dFdy(vViewPosition));
+      float edge=abs(dot(flat_,vViewPosition))/max(1e-9,length(flat_)*sqrt(d2)),slim=(1.-smoothstep(.06,.2,edge))*(1.-smoothstep(256.,784.,d2));
+      if(slim>0.&&stipple(gl_FragCoord.xy,seed+.37)<slim)discard;
+     }`)
+    .replace('#include <normal_fragment_begin>','#include <normal_fragment_begin>\nnormal*=faceDirection;')
+  }
+ }
+ return base
+}

@@ -1,0 +1,215 @@
+// One jittered trial per survey cell. This is also the renderer's source
+// of stems, so an axe finds the same trunk at every graphics setting.
+import {district} from './streets.js'
+import {clearings} from './clearings.js'
+import {siteCleared,sitesNear} from './sites.js'
+import {hoards} from './treasure.js'
+
+export const spacing=4.5
+const heightScale=[1.53,.97,1.1,1.2]
+const labels=['Eastern white pine','Paper birch','Sugar maple','Black spruce']
+// Sixteen forms, four to a family: pines, birches, broad crowns and spires.
+export const treeNames=['Eastern white pine','Paper birch','Sugar maple','Black spruce','Old white pine','Yellow birch','Red maple','Balsam fir',
+ 'Jack pine','Trembling aspen','Red oak','White cedar','Red pine','Drowned snag','American elm','Tamarack']
+// Height against a full-grown stem, and thickness against its height.
+const tall=[1.5,.97,1.1,1.05,1.55,1.05,.95,1.08,.95,1.12,1.0,.8,1.35,.8,1.2,1.0]
+const stout=[.383,.192,.336,.25,.42,.24,.3,.25,.26,.2,.36,.27,.34,.24,.4,.24]
+const {floor,min,max,imul,hypot}=Math
+export function seedAt(i,j){
+ let n=imul(i,0x7feb352d)^imul(j,0x846ca68b)^0x275b2c37
+ n=imul(n^(n>>>16),0x21f0aaad)
+ n=imul(n^(n>>>15),0x735a2d97)
+ return (n^(n>>>15))>>>0
+}
+const at=(i,j)=>seedAt(i,j)/4294967296
+const ease=f=>f*f*(3-2*f)
+export function field(x,z){
+ const i=floor(x),j=floor(z),a=ease(x-i),b=ease(z-j)
+ return (1-b)*((1-a)*at(i,j)+a*at(i+1,j))+b*((1-a)*at(i,j+1)+a*at(i+1,j+1))
+}
+
+const reservations=new WeakMap()
+export function reserved(chart,x,z,pad=0,low=false){
+ if(siteCleared(x,z,pad,low))return true
+ let index=reservations.get(chart)
+ if(!index){
+  index=new Map()
+  reservations.set(chart,index)
+  const mark=(cx,cz,edge,port=null,r=5.3)=>{
+   const place={cx,cz,edge,port,r}
+   for(let i=floor((cx-edge)/512);i<=floor((cx+edge)/512);i++){
+    for(let j=floor((cz-edge)/512);j<=floor((cz+edge)/512);j++){
+     const key=i+j*512
+     if(!index.has(key))index.set(key,[])
+     index.get(key).push(place)
+    }
+   }
+  }
+  for(const p of chart.ports)mark(p.landX,p.landZ,p.kind==='capital'?500:250,p)
+  // Camps are independent of district boundaries. Index a halo for
+  // distant stands, whose painted silhouettes cover several cells.
+  for(const [cx,cz] of Object.values(chart.clearings||clearings))mark(cx,cz,64)
+  // Room to swing a spade. The grass has long since grown back.
+  for(const h of Object.values(hoards))mark(h.x,h.z,64,null,2.7)
+ }
+ const near=index.get(floor(x/512)+floor(z/512)*512)
+ if(!near)return false
+ for(const {cx,cz,edge,port,r} of near){
+  if(Math.abs(cx-x)>edge||Math.abs(cz-z)>edge)continue
+  if(!port){
+   if(!(low&&r<4)&&(cx-x)**2+(cz-z)**2<=(r+pad)**2)return true
+   continue
+  }
+  const area=district(chart,port)
+  if(area.reserved(x,z))return true
+  if(pad&&(area.reserved(x+pad,z)||area.reserved(x-pad,z)||
+   area.reserved(x,z+pad)||area.reserved(x,z-pad)))return true
+ }
+ return false
+}
+
+// What stands here. The satellite's shares of the canopy are the odds, the
+// ground tilts them, and slow noise gathers each kind into its own stands.
+const odds=new Float64Array(16)
+function choose(c,x,z,kind,near,hill,roll){
+ const w=c.forest(x,z),soil=c.soil(x,z),rocky=kind===8||soil==='rock',sandy=soil==='sand'||soil==='gravel',o=odds
+ const wet=kind===2||near<9
+ const clump=(k,f=.011)=>.12+2.4*max(0,field(x*f+k*17.3,z*f-k*9.1)-.28)
+ const pine=w.pine+.03,leaf=w.leaf+.04
+ o.fill(0)
+ o[0]=pine*.62*clump(0);o[4]=pine*(hill?.2:.32)*clump(0);o[12]=pine*(sandy||rocky?.75:.22)*clump(12)
+ o[8]=w.jack*(rocky?2.2:sandy?1.8:.6)*clump(8)
+ o[3]=(w.spruce*1.1+(wet?.05:0))*clump(3);o[7]=w.fir*2.1*clump(7)
+ o[11]=(w.cedar*.75+(wet?.16:0))*clump(11);o[15]=(w.larch*1.8+(kind===3||kind===4?.3:0))*clump(15)
+ if(hill){o[2]=leaf*.62*clump(2);o[6]=leaf*.12*clump(6);o[5]=leaf*.14*clump(5);o[10]=leaf*(rocky?.14:.05)*clump(10);o[1]=leaf*.1*clump(1);o[9]=leaf*.08*clump(9)}
+ else{o[9]=leaf*.36*clump(9);o[1]=leaf*.3*clump(1);o[6]=leaf*(wet?.5:.2)*clump(6);o[2]=leaf*.1*clump(2);o[10]=leaf*(rocky?.16:.03)*clump(10)}
+ if(kind===2)o[0]=o[4]=o[12]=o[8]=0
+ if(kind===3||kind===4){o[0]=o[4]=o[12]=o[2]=o[10]=o[9]=0;o[1]*=.2}
+ if(kind===8){o[3]*=.5;o[7]*=.3;o[2]*=.2}
+ if(kind===7||kind===10){o[9]*=3;o[1]*=2;o[0]*=.4;o[4]=o[12]=0}
+ if(kind===5||kind===6){for(let i=0;i<16;i++)o[i]*=.25;o[14]=.3;o[9]*=3}
+ let sum=0
+ for(let i=0;i<16;i++)sum+=o[i]
+ let r=roll*sum
+ for(let i=0;i<16;i++)if((r-=o[i])<=0&&o[i])return i
+ return 0
+}
+// Nothing stands on a wall, and a boulder lies only where it would not roll.
+const lean=(chart,x,z)=>hypot(chart.height(x+1.2,z)-chart.height(x-1.2,z),chart.height(x,z+1.2)-chart.height(x,z-1.2))/2.4
+export function groveCell(chart,i,j,within){
+ const seed=seedAt(i,j)
+ const x=(i+.115+.77*(seed&65535)/65536)*spacing
+ const z=(j+.115+.77*(seed>>>16)/65536)*spacing
+ // Reject deep raster cells before the expensive shoreline winding test.
+ // Use exact elevations even for the very smallest outcrop on the chart.
+ if(within&&!within(x,z)||chart.fast(x,z)<-4)return null
+ const y=chart.height(x,z)
+ if(y<-.29||reserved(chart,x,z))return null
+ const key=i+16384+(j+16384)*32768
+ const id=key.toString(36)
+ const v=at(j+375,i),chance=at(i,j-94),angle=6.2831853*at(i+4,j-327)
+ const cover=.52*field(x*.012,z*.012)+.48*field(x*.049,z*.049)
+ let bank=min(1,max(0,(y-.41)*1.21))
+ const c=chart.country
+ if(c){
+  const pool=c.still(x,z)
+  if(pool!==null&&pool-y>.02){
+   // Beaver water kills what it floods, and leaves it standing for years.
+   const w=c.waterAt(x,z)
+   if((w?.kind==='Beaver pond'||w?.kind==='Bog pool'||w?.kind==='Pond')&&pool-y<1.2&&chance<.2*max(0,field(x*.03+5,z*.03)-.32)){
+    const s=.4+.5*v
+    return {id,type:'tree',name:treeNames[13],x,y,z,s,angle,height:15*s*.62,radius:.16*s,form:13}
+   }
+   return null
+  }
+  const m=c.mix(x,z),kind=c.kind(x,z),w=c.forest(x,z),shut=w.shut
+  // Cedar and black ash stand with their feet in the water.
+  bank=max(bank,m[2]*min(1,max(0,(y-.04)*6)))
+  const woods=.34+.5*shut+(cover-.5)*.9,edge=4*m[0]*(m[5]+m[6])
+  let p=m[0]*woods+m[2]*(.42+.42*shut)*(.5+1.1*cover)+m[3]*.1*max(0,cover-.3)*4+m[4]*.16+m[1]*.01+
+   m[7]*.42*cover+m[8]*(.07+.95*max(0,cover-.4)*(.5+shut))+m[10]*.12*cover+m[6]*(cover>.63?.22:.012)+m[5]*.0016+edge*.2
+  const near=c.nearWater(x,z)
+  if(near<7)p=p*.72+.1*(1-m[5])
+  if(m[1]>.5&&bank<1)p*=.3
+  if(chance<bank*min(.94,max(0,p))+m[1]*.006){
+   if(sitesNear(x,z).length&&lean(chart,x,z)>1.9)return null
+   const hill=w.tall>15.5&&shut>.6&&m[0]>.6
+   const drowned=m[1]>.6&&chance>bank*p
+   const form=drowned?13:choose(c,x,z,kind,near,hill,at(i+78,j-98))
+   const growth=.35+.65*min(1,v*1.16)
+   const site=(kind===8?.5:kind===3||kind===4?.38:kind===7?.36:kind===10?.42:kind===2?.7:1)*(.62+.5*min(1,w.tall/22))
+   const s=tall[form]*growth*(.77+.44*cover)*(.78+.22*bank)*(form===14?1.05:min(1.12,site))
+   return {id,type:'tree',name:treeNames[form],x,y,z,s,angle,height:15*s,radius:max(.05,stout[form]*s),form}
+  }
+  const shelf=field(x*.041,z*.046+83)
+  const stony=m[0]*.7+m[8]*.6+m[9]*.03+m[2]*.25+m[7]*.6+m[10]*.3+edge*.9+m[6]*.12
+  if(at(i-19,j)<(.18+shelf*.44)*min(1.2,stony)+(1-bank)*.32*(1-min(1,m[1]+m[2]+m[3]+m[4]+m[9]*.96))){
+   if(lean(chart,x,z)>1)return null
+   const s=(.37+1.76*v*v)*(.6+.93*shelf)
+   return {id,type:'rock',name:'Shield granite',x,y,z,s,angle,height:s*(.42+.5*at(j,i+5)),radius:s*.78,form:seed%3}
+  }
+  return null
+ }
+ if(chance<bank*min(.95,max(.09,.72+(cover-.5)*1.68))){
+  const stand=field(x*.0083+31,z*.0092)+.55*(field(x*.024,z*.038)-.5)
+  const roll=stand*.65+at(i+78,j-98)*.55
+  const kind=roll>.883?2:roll>.743?1:roll<.341?3:0
+  const form=kind+4*(seed&1)
+  const growth=.35+.65*min(1,v*1.16)
+  const s=heightScale[kind]*growth*(.77+.44*cover)*(.78+.22*bank)
+  const height=15*s
+  const radius=(kind===0?.383:kind===1?.192:kind===2?.336:.25)*s
+  return {id,type:'tree',name:form===7?'Balsam fir':labels[kind],x,y,z,s,angle,height,radius,form}
+ }
+ const shelf=field(x*.041,z*.046+83)
+ if(at(i-19,j)<.18+shelf*.44+(1-bank)*.32){
+  const s=(.37+1.76*v*v)*(.6+.93*shelf)
+  const height=s*(.42+.5*at(j,i+5))
+  return {id,type:'rock',name:'Shield granite',x,y,z,s,angle,height,radius:s*.78,form:seed%3}
+ }
+ return null
+}
+
+// The reversible key lets the renderer invalidate one affected patch on
+// a state change without searching the live tree population for the id.
+export function groveOrigin(id){
+ const key=parseInt(id,36)
+ return {x:(key%32768-16384)*spacing,z:(floor(key/32768)-16384)*spacing}
+}
+
+// Bounded cache for the local simulation and reticle. Rendering streams
+// much larger strips directly through groveCell and never evicts this set.
+const caches=new WeakMap()
+export function nearbyGrove(chart,x,z,radius=6){
+ let cache=caches.get(chart)
+ if(!cache)caches.set(chart,cache=new Map())
+ const nodes=[]
+ if(!Number.isFinite(x+z+radius))return nodes
+ for(let i=floor((x-radius)/spacing);i<=floor((x+radius)/spacing);i++){
+  for(let j=floor((z-radius)/spacing);j<=floor((z+radius)/spacing);j++){
+   const key=i+j*32768
+   let n=cache.get(key)
+   if(n===undefined){
+    n=groveCell(chart,i,j)
+    if(cache.size>=4096)cache.delete(cache.keys().next().value)
+    cache.set(key,n)
+   }
+   if(n&&(n.x-x)**2+(n.z-z)**2<=radius*radius)nodes.push(n)
+  }
+ }
+ return nodes
+}
+
+export function aimGrove(chart,p,felled={}){
+ const c=Math.cos(p.yaw),s=Math.sin(p.yaw)
+ let best=null,score=Infinity
+ for(const n of nearbyGrove(chart,p.x,p.z,6)){
+  if(felled[n.id]||Math.abs(n.y-p.y)>3)continue
+  const dx=n.x-p.x,dz=n.z-p.z,forward=dx*s-dz*c,side=Math.abs(dx*c+dz*s)
+  if(forward<-.12||forward>3.65+n.radius||side>n.radius+.37+forward*.136)continue
+  const value=max(0,side-n.radius)*2.3+max(0,forward-n.radius)*.52
+  if(value>=score)continue
+  score=value;best=n
+ }
+ return best
+}

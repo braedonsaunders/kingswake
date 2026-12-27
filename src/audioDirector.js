@@ -1,0 +1,463 @@
+import {townAt} from '../shared/lakeside.js'
+import {inside as within} from '../shared/rules.js'
+import {towns} from '../shared/realm.js'
+import {tavern,watchVoice} from './soundbank.js'
+import {hearPlaces} from './audioPlaces.js'
+
+const {abs,cos,hypot,max,min,PI,random,sin}=Math
+const clamp=(x,a=0,b=1)=>max(a,min(b,x)),away=(a,b)=>hypot(a.x-b.x,a.z-b.z),between=(a,b)=>a+random()*(b-a)
+const wrap=a=>Math.atan2(sin(a),cos(a))
+const angle=(p,q)=>Math.atan2(q.x-p.x,p.z-q.z)
+// The same foe always has the same voice.
+const number=id=>Number.isFinite(+id)?abs(+id):[...String(id)].reduce((a,c)=>a*31+c.charCodeAt(0)|0,7)
+const armed=p=>p.tool==='sword'||p.tool==='bow'
+const someone=(p,near,far,up=1.6)=>{const a=random()*2*PI,d=between(near,far);return {x:p.x+cos(a)*d,z:p.z+sin(a)*d,y:(p.y||0)+up}}
+
+// Watches the state of the game and decides what is heard: beds, weather,
+// wildlife, the mood of the score and who has something to say. It only
+// reads. Everything it needs is in the shared game object.
+export class Director{
+ constructor(sound){this.sound=sound;this.at={};this.reset()}
+ reset(){this.was=null;this.foes=new Map();this.fleet=new Map();this.guards=new Map();this.doors=new Map();this.seen=null;this.hold={};this.town=null}
+ // True once every few seconds. Used by everything that happens now and then.
+ due(k,now,a,b){
+  if(this.at[k]===undefined){this.at[k]=now+between(a*.3,b);return false}
+  if(now<this.at[k])return false
+  this.at[k]=now+between(a,b)
+  return true
+ }
+
+ // ---- Beds and mood ------------------------------------------------------
+ look(g,ocean){
+  const s=this.sound,now=performance.now()/1000,plan={},spots={}
+  if(!g){
+   if(this.was)this.reset()
+   Object.assign(plan,{shore:.4,birds:.06})
+   return {plan,spots,mood:'menu',level:1}
+  }
+  const {walker,p:own,day=1}=g,ship=!walker&&g.helm&&g.mode==='nav'?g.helm:null,p=walker||ship||own,chart=ocean?.chart
+  const lake=!!(walker||ship),w=g.w,province=lake?w.province:w
+  const {rain=0,storm=0,flash=0}=lake&&g.weather||{},night=1-day
+  const submerged=!!g.swimmer?.submerged
+  const town=this.town=lake&&chart?townAt(chart,p.x,p.z):null
+  const local=town?.local(p.x,p.z)
+  const inn=town?.lots.find(q=>q.room)
+  const inInn=!!(walker&&inn&&abs(local.x-inn.x)<inn.w/2&&abs(local.z-inn.z)<inn.d/2&&abs(p.y-inn.y)<3)
+  const home=!ship&&province?.builds?.find(b=>b.done&&b.kind==='cottage'&&within(b,p,-.3)&&abs(p.y-(b.y??p.y))<3.4)
+  const roofed=inInn||!!home
+  const tunnel=!ship&&!roofed&&(walker?walker.underground:g.t?.height(p.x,p.z)>p.y+2.1)
+  const outdoors=!roofed&&!tunnel&&!submerged,open=tunnel?.1:roofed?.2:1
+  const land=lake&&chart?(chart.source||chart).country:null,pond=land&&!ship&&p.y>1?land.nearWater(p.x,p.z):99
+  const wet=ship?1:Math.max(clamp(1-(p.y||0)/4.5),clamp(1-pond/40)*.8)
+  const put=(k,v,at,sure)=>{if(sure||v>(plan[k]||0)){plan[k]=v;if(at)spots[k]=at}}
+  this.surface={walker,ship,town,local,inInn,home,chart,tunnel}
+
+  put('shore',(.1+.3*wet)*open*(ship?1-.75*clamp(abs(ship.speed||0)/9):1))
+  put('pines',(.09+.15*day)*(1-wet*.8)*open);put('canopy',(.05+.4*storm+.12*rain)*(1-wet*.7)*open)
+  put('birds',(town?.09:.26)*clamp((day-.25)*1.6)*(1-wet*.6)*(1-rain)*open*(ship?.25:1))
+  put('crickets',.15*clamp(night*1.5-.4)*(1-rain)*(1-storm)*open*(ship?0:1))
+  put('night',.17*clamp(night*1.4-.3)*open);put('frogs',.17*clamp(night*1.5-.5)*wet*(1-storm)*open*(ship?.35:1))
+  if(tunnel){put('hollow',.2);put('drip',.24)}
+  if(submerged){for(const k in plan)plan[k]*=.12;put('deep',.5)}
+  if(rain>.02||storm>.1){
+   if(ship){put('rain-canvas',rain*.3);put('rain-water',rain*.26)}
+   else if(roofed)put('rain-roof',rain*.42)
+   else{put('rain',rain*.34*open);put('rain-water',rain*.24*wet*open)}
+   put('squall',storm*.26*open)
+   if(ship)put('gale',storm*.4),put('swell',storm*.42)
+   if(flash>.065&&now>(this.thunder||0)){
+    const close=storm>.6&&random()<.34
+    this.thunder=now+6
+    s.emit(close?'thunder-near':'thunder-far',{v:submerged?.4:close?1:between(.6,1),pan:between(-.6,.6),delay:close?between(.15,.7):between(1.4,4)})
+    if(close&&walker&&town)this.folk('storm',{delay:1.8})
+   }
+  }
+  if(ship)this.helm(g,ship,put,now,{storm,rain,night,town})
+  else if(p.boat){put('row',g.pace>.2?.3:0);put('lap',.24);put('timbers',.06)}
+  if(town&&!submerged){
+   const quay=clamp(1-(local.z+(ship?40:-8))/-70)
+   put('harbour',.2*(.25+.75*day)*(ship&&!ship.yard?.5:1)*(1-storm*.5)*open*max(wet,quay*.6))
+   put('lap',.2*wet*open)
+   if(ship?.yard)put('dockyard',.2)
+   const m=town.emissary
+   if(walker&&m)put('market',.42*(.12+.88*day)*(1-rain*.6)*open,{x:m.x,y:m.y+1.2,z:m.z,r:62})
+   for(const q of town.lots)if(q.type==='fire'){const at=town.world(q.x,q.z);if(away(at,p)<16)put('bonfire',.4*open,{...at,y:q.y+.4,r:17})}
+  }
+  let band=null
+  if(inn&&!ship){
+   const at={...town.world(inn.x,inn.z),y:inn.y+1.3},d=away(at,p),busy=clamp(1.25-day*.75,.45,1)
+   if(d<48){
+    put('tavern',(inInn?.75:.42)*busy*(inInn?1:open),{...at,r:inInn?60:34,shut:inInn?0:900})
+    put('fire',inInn?.4:0,{...town.world(inn.x+inn.room.hearth.x,inn.z+inn.room.hearth.z),y:inn.y+.5,r:12})
+    if(day<.62||inInn)band={tracks:day<.12?tavern.late:tavern.evening,at:{...at,r:inInn?60:40,shut:inInn?0:780},v:inInn?1.15:.62*open}
+   }
+  }
+  const heard=lake&&!submerged?hearPlaces(p,g,{put,night,storm,open,land}):null
+  if(heard&&!inInn)band=heard
+  // Things that are only there some nights bring their own noise with them.
+  if(lake&&!submerged)for(const [k,v,at] of g.haunts||[])put(k,v,at)
+  if(lake&&!submerged){g.steam?.noises(put);const tune=g.steam?.band();if(tune)band=tune}
+  const fogged=lake?g.fog?.inside||0:0
+  if(fogged>.05){for(const k of ['birds','pines','canopy','gale','harbour','market'])if(plan[k])plan[k]*=1-.6*fogged;if(fogged>.7&&!submerged&&this.due('foghorn',now,34,80))s.emit('foghorn',{at:someone(p,500,1300,8),v:.8})}
+  if(!lake){
+   put('forge',.42,{x:-8,y:2,z:-30,r:20});put('market',.36*(.15+.85*day),{x:1,y:2,z:-34,r:36})
+  }
+  for(const b of province?.builds||[]){
+   const d=away(b,p)
+   if(d>30)continue
+   if(b.joinery){
+    // Doors have no message of their own. Count the open ones when a home changes.
+    const old=this.doors.get(b.id),now_=old?.rev===b.joinRev?old:{rev:b.joinRev,open:(JSON.stringify(b.joinery).match(/"open":true/g)||[]).length}
+    this.doors.set(b.id,now_)
+    if(old&&now_.open!==old.open)s.emit(now_.open>old.open?'door':'door-shut',{at:{x:b.x,y:(b.y??p.y)+1.2,z:b.z}})
+   }
+   if(!b.done){if(d<22&&!b.short&&this.due('work',now,1.1,1.7))s.emit(b.count%3?'hammer':'saw',{v:.8,at:{x:b.x,y:(b.y||0)+1,z:b.z}})}
+   else if(b.kind==='cottage')put('fire',home===b?.3:.16,{x:b.x,y:(b.y??p.y)+.6,z:b.z,r:9})
+   else if(b.kind==='smithy')put('forge',.42,{x:b.x,y:(b.y??p.y)+1,z:b.z,r:20})
+  }
+  if(outdoors)this.wild(p,now,{ship,town,day,night,rain,storm,wet,lake,walker})
+  if(!ship&&g.pace>.3&&!g.swim&&this.due('cloth',now,2.4,6))s.emit('cloth',{v:.6})
+  if(submerged&&this.due('breath',now,3,8))s.emit('bubbles',{v:.7})
+  const drawn=!ship&&g.aim&&own.tool==='bow'
+  if(drawn&&!this.nocked)s.emit('bow-draw')
+  this.nocked=drawn
+
+  const danger=ship?this.sea(g,ship,now):this.land(g,p,province,now,!!walker)
+  this.moments(g,p,now,{ship,town,danger,rain,night,inInn})
+  let mood=danger||(heard?.quiet?'none':ship&&storm>.55?'storm':inInn||band&&plan.tavern>.2?'none':town&&!ship?(town.port.kind==='capital'||town.port.kind==='fort')&&local.z<town.back?'court':'haven':
+   night>.68?'night':ship&&!ship.yard?'sail':'calm')
+  if(g.p.flight&&!danger)mood='fly'
+  // Somebody who has sat down has nothing to do, and needs a tune for it.
+  if(g.resting&&!danger&&mood!=='none'&&mood!=='storm')mood='bench'
+  // A fight is over when it has been quiet for a while.
+  const fierce=mood==='skirmish'||mood==='sea'||mood==='boss'
+  if(fierce)this.hold={mood,until:now+6}
+  else if(this.hold.until>now)mood=this.hold.mood
+  if(mood==='tension')this.wary={until:now+8}
+  else if(!fierce&&this.wary?.until>now&&!(this.hold.until>now))mood='tension'
+  return {plan,spots,mood,level:tunnel?.7:submerged?.5:1,cave:tunnel?.62:0,room:roofed?.3:0,outdoors,submerged,band}
+ }
+
+ // ---- Living things ------------------------------------------------------
+ wild(p,now,{ship,town,day,night,rain,storm,wet,lake,walker}){
+  const s=this.sound,calm=storm<.35&&rain<.5
+  if(!calm)return
+  const over=ship?.35:1
+  if(day>.35){
+   if(!ship&&this.due('songbird',now,4,15))s.emit('songbird',{v:town?.5:1,at:someone(p,10,34,9)})
+   if((wet>.4||town)&&this.due('gull',now,town?6:14,town?22:60))s.emit('gull',{at:someone(p,16,90,24)})
+   if(!ship&&!town&&this.due('raven',now,45,140))s.emit('raven',{at:someone(p,30,90,20)})
+   if(!ship&&!town&&this.due('woodpecker',now,50,160))s.emit('woodpecker',{at:someone(p,28,80,10)})
+  }
+  if(night>.55){
+   if(!town&&this.due('owl',now,25,90))s.emit('owl',{v:over,at:someone(p,24,80,10)})
+   if(!town&&this.due('wolf',now,150,420))s.emit('wolf',{at:someone(p,220,480,20)})
+  }
+  if(wet>.45&&abs(day-.5)<.42&&this.due('loon',now,50,170))s.emit('loon',{at:someone(p,90,260,1)})
+  if(wet>.6&&this.due('fish',now,18,70))s.emit('fish',{at:someone(p,8,30,0)})
+ }
+
+ // ---- On deck ------------------------------------------------------------
+ helm(g,ship,put,now,{storm,rain,night,town}){
+  const s=this.sound,q=g.p.ship,v=abs(ship.speed||0),speed=clamp(v/17),rush=clamp((v-15)/13),yard=ship.yard
+  const L=(ship.length||16)*.5,yaw=ship.yaw||0,part=(x,z,y=1.5)=>({x:ship.x+x*cos(yaw)-z*sin(yaw),z:ship.z+x*sin(yaw)+z*cos(yaw),y})
+  put('lap',.3*(1-speed)*(1-storm*.7));put('timbers',(.08+.14*speed+.2*storm)*(yard?.5:1))
+  put('rigging',yard?.07:.08+.12*speed+.1*storm);put('bow',.3*Math.sqrt(speed)*(1-.4*speed));put('wash',.3*speed*speed+.03*speed+.34*rush)
+  // The town you are leaving is not news to the lookout.
+  if(yard){this.was=null;if(town)this.landfall=town.port.id;return}
+  if(this.due('groan',now,5-3*max(speed*.6,storm),16-9*max(speed,storm)))s.emit('groan',{v:.6+.5*storm,at:part(between(-2,2),between(-L,L)*.7,.4)})
+  if(q.sail>0&&!q.anchor&&speed<.14&&this.due('luff',now,5,13))s.emit('luff',{at:part(0,-L*.2,7)})
+  if(speed>.1&&this.due('rope',now,9,26))s.emit('rope',{at:part(between(-2,2),between(-L,L)*.5,3)})
+  const was=this.was
+  this.was={sail:q.sail,anchor:q.anchor,oars:!!q.oars,brace:q.brace>7,repair:q.repair>0,board:!!q.board,fire:q.fire>0,low:q.hp<this.full(q)*.35,
+   order:q.order,ammo:q.ammo,left:q.ready?.left>g.w.time,right:q.ready?.right>g.w.time,pilot:q.pilot,aground:q.aground,stern:q.ready?.stern||0,active:q.active,
+   crew:q.crew,victories:q.victories,known:q.known?.length,port:q.port,storm:storm>.5,night:night>.7}
+  // Nobody gives orders on a ship that is going down.
+  if(!was||q.lost||q.hp<=0)return
+  const n=this.was,crew=(who,event,o)=>s.bark(who,event,{at:part(who==='topman'?.6:who==='gunner'?-1.4:1.2,who==='topman'?-L*.2:L*.35,who==='topman'?12:2.6),rank:2,...o})
+  if(n.sail!==was.sail){
+   s.emit(n.sail>was.sail?'sail':'furl',{at:part(0,-L*.2,6)})
+   if(n.sail&&!was.sail)s.emit('pipe',{v:.8,delay:.1,at:part(1,L*.4,2)})
+   if(!n.anchor)crew('bosun','sail'+min(3,n.sail),{delay:.35})
+  }
+  if(n.anchor!==was.anchor&&!n.board&&!was.board&&q.hp>0){
+   s.emit(n.anchor?'anchor-drop':'anchor-raise',{at:part(2,-L*.8,.6)})
+   crew('bosun',n.anchor?'anchor':'weigh',{delay:.3})
+   if(!n.anchor)s.emit('heave',{delay:1.4,v:.8,at:part(0,-L*.6,2)})
+  }
+  if(q.burst&&!this.hauling){s.emit('heave',{v:.9,at:part(0,0,2)});s.emit('sail',{delay:.25,at:part(0,-L*.2,6)});crew('bosun','burst',{delay:.1})}
+  if(!q.burst&&this.hauling&&(q.breath??1)<.06)crew('bosun','blown',{delay:.4})
+  this.hauling=!!q.burst
+  if(n.oars&&!was.oars)crew('bosun',q.oars<0?'back':'oars')
+  if(n.brace&&!was.brace)crew('bosun','brace',{rank:3})
+  if(n.repair!==was.repair)crew('bosun',n.repair?'repair':'mended')
+  if(n.board&&!was.board){crew('bosun','board',{rank:3});s.emit('cheer',{delay:.7,at:part(0,0,2)})}
+  if(n.fire&&!was.fire)crew('bosun','fire',{rank:3})
+  if(n.low&&!was.low)crew('bosun','bad',{delay:.6})
+  if(n.aground&&!was.aground){s.emit('run-aground',{at:part(0,-L*.5,0)});crew('bosun','aground',{delay:.6,rank:3})}
+  if(n.stern>was.stern+3)crew('bosun',{fog:'smoke',claw:'claw',keg:'keg'}[q.fit?.stern]||'smoke')
+  if(n.ammo!==was.ammo)crew('gunner',n.ammo in {chain:1,grape:1,hot:1}?n.ammo:'round')
+  if(n.order!==was.order&&n.order==='gun')crew('gunner','crew')
+  if(this.sighted){
+   if(was.left&&!n.left)crew('gunner','readyleft')
+   if(was.right&&!n.right)crew('gunner','readyright')
+  }
+  if(n.pilot&&!was.pilot)crew('topman','course')
+  if(n.storm!==was.storm)crew('topman',n.storm?'storm':'clear'),n.storm&&s.score.sting('st-dread',.7)
+  if(n.night&&!was.night)crew('topman','night',{delay:3})
+  if(town&&this.landfall!==town.port.id&&!this.sighted){
+   this.landfall=town.port.id
+   crew('topman','land',{delay:.8})
+  }
+  if(!this.sighted&&n.active&&random()<.5&&this.due('chatter',now,55,150))crew(random()<.6?'bosun':'topman','idle',{rank:1})
+  if(this.due('watchbell',now,150,300))s.emit('bell-ship',{at:part(0,L*.5,2)})
+ }
+ full(q){return this.best=max(this.best||0,q.hp)}
+ sea(g,ship,now){
+  const s=this.sound,q=g.p.ship,f=g.w.fleet,foes=(f?.enemies||[]).filter(e=>e.hp>0)
+  if(ship.yard){this.sighted=0;this.fleet.clear();return null}
+  let near=1e9,boss=false
+  for(const e of foes){
+   const d=away(e,ship),id=abs(e.id),at=e
+   near=min(near,d)
+   if(d<340&&(e.hull==='crown'||e.hull==='brig'||foes.length>2))boss=true
+   const old=this.fleet.get(e.id)
+   this.fleet.set(e.id,{hp:e.hp,hailed:old?.hailed,tactic:e.tactic,x:e.x,z:e.z,y:4,company:e.company})
+   if(!old&&d<620)s.bark('topman','enemy',{rank:2,at:{x:ship.x,z:ship.z,y:13}})
+   if(d<430&&!old?.hailed){
+    this.fleet.get(e.id).hailed=true
+    s.emit('horn',{at:e,v:.9});s.emit('quarters',{delay:1.6})
+    s.bark('captain','hail',{id:e.company??id,at,rank:2,delay:3.4,wait:4,r:620})
+   }
+   if(old&&/Retreat/.test(e.tactic||'')&&!/Retreat/.test(old.tactic||''))s.bark('captain','flee',{id:e.company??id,at,rank:1})
+  }
+  for(const [id,e] of this.fleet)if(!foes.some(q=>q.id===id)){
+   this.fleet.delete(id)
+   if(!foes.length&&!this.sunk&&!(f?.events||[]).some(e=>e.id===id&&(e.kind==='sink'||e.kind==='prize')))s.bark('topman','fled',{rank:2,at:{x:ship.x,z:ship.z,y:13}})
+  }
+  this.sighted=foes.length&&near<700?near:0
+  if(this.sighted)s.warm('sea')
+  // What happened on the water since the last look.
+  const top=this.seen??f?.events?.at(-1)?.n??0,own=q.id,deck={x:ship.x,z:ship.z,y:2.6}
+  this.seen=top
+  for(const e of f?.events||[])if(e.n>this.seen){
+   this.seen=e.n
+   const foe=this.fleet.get(e.id)||foes.find(q=>q.id===e.id)
+   if(e.kind==='gun'){
+    if(e.id===own&&!e.i)s.bark('gunner',e.bank==='deck'?'deck':e.bank,{at:deck,rank:2,wait:0})
+    else if(e.id<0&&!e.i&&foe&&away(e,ship)<260)s.bark('captain','fire',{id:foe.company??abs(e.id),at:foe,wait:0})
+   }else if(e.kind==='hit'){
+    if(e.id===own){if(random()<.6)s.bark('bosun','hit',{at:deck,rank:2,delay:.5});if(random()<.12)s.emit('mast-crack',{v:.6,delay:.2,at:deck})}
+    else if(e.id<0&&foe){
+     if(random()<.55)s.bark('gunner','good',{at:deck,delay:.7})
+     else if(away(foe,ship)<200)s.bark('captain','hurt',{id:foe.company??abs(e.id),at:foe,delay:.4})
+    }
+   }else if(e.kind==='splash'&&e.id===own&&random()<.3)s.bark('gunner','miss',{at:deck,delay:.8})
+   else if((e.kind==='sink'||e.kind==='prize')&&e.id<0){
+    this.sunk=now
+    s.emit('mast-crack',{at:{x:e.x,z:e.z,y:5}});s.emit('cheer',{delay:1.2,at:deck})
+    s.bark(e.kind==='prize'?'bosun':'topman',e.kind==='prize'?'won':'sunk',{at:deck,rank:3,delay:.9})
+    if(random()<.6)s.bark('captain','sunk',{id:e.company??abs(e.id),at:{x:e.x,z:e.z,y:4},delay:.3})
+    if(!foes.some(q=>q.id!==e.id))s.score.sting('st-victory',.85)
+   }
+  }
+  if(this.sunk&&now-this.sunk>20)this.sunk=0
+  return near<320?boss?'boss':'sea':near<760?'tension':null
+ }
+ shot(k,e,gain=1){
+  const s=this.sound,ear=s.ear||e,at={x:e.x,y:e.y??1.6,z:e.z},d=away(at,ear),delay=min(1.6,d/340)
+  if(k==='cannon'){
+   // Between eighty and two hundred metres one hears both the crack and the hills.
+   const far=clamp((d-70)/140)
+   if(far<1)s.emit('cannon-near',{v:gain*(1-.6*far),at,delay})
+   if(far>.15)s.emit('cannon-far',{v:gain*far,at,delay:delay+.03})
+  }else if(k==='splash')s.emit('ball-splash',{v:gain,at,delay})
+  else s.emit(k==='splinter'?'hull-hit':k==='cast'?'bolt':k==='whistle'?'ball-by':k,{v:gain,at,delay})
+  if(k==='whistle')s.emit('ball-splash',{v:.8*gain,at,delay:delay+.25})
+ }
+
+ // ---- On land ------------------------------------------------------------
+ land(g,p,province,now,shore){
+  const s=this.sound,own=g.p.id,foes=(province?.enemies||[]).filter(e=>away(e,p)<70)
+  let near=1e9,hunted=false
+  for(const e of foes){
+   const d=away(e,p),at=e,id=number(e.id),kind='bandit'
+   const old=this.foes.get(e.id),now_={target:e.target,hp:e.hp,wind:e.wind,x:e.x,z:e.z}
+   this.foes.set(e.id,now_)
+   if(e.hp<=0)continue
+   near=min(near,d)
+   if(e.target===own||e.raid&&d<26)hunted=true
+   if(!old)continue
+   if(e.target===own&&old.target!==own)s.bark(kind,'spot',{id,at,rank:2,wait:.8})
+   else if(e.wind&&!old.wind&&e.target===own)s.bark(kind,'attack',{id,at,chance:.5,wait:0})
+   else if(!e.target&&d<24&&!hunted&&this.due('camp',now,14,40))s.bark(kind,'idle',{id,at,r:30})
+   if(e.hp<old.hp&&foes.length>1&&e.hp<34&&!foes.some(q=>q!==e&&q.hp>0&&away(q,p)<24))s.bark(kind,'flee',{id,at,delay:.8,chance:.6})
+  }
+  for(const id of this.foes.keys())if(!foes.some(e=>e.id===id))this.foes.delete(id)
+  if(near<44||armed(g.p))s.warm('fight')
+  // The watch. Spoken lines come from the server and carry their own text.
+  const j=province?.justice,voice=watchVoice[this.town?.port.id]
+  let chased=false
+  if(shore)for(const q of g.players||[]){
+   const r=q.justice,at0=q.id===own?p:q.travel
+   if(!r)continue
+   if(q.id===own&&(r.level>0&&r.pursuit))chased=true
+   const key='said'+q.id
+   if(r.silence>g.w.time&&r.line&&this[key]!==r.line){
+    this[key]=r.line
+    if(at0&&away(at0,p)<18){
+     const guard=(j?.guards||[]).filter(e=>!e.down).sort((a,b)=>away(a,at0)-away(b,at0))[0]
+     const port=q.district||r.port,near=guard&&away(guard,p)<45
+     s.say(r.line,{voice:watchVoice[port]||voice,at:near?{x:guard.x,y:guard.y+1.6,z:guard.z}:null,rank:3,wait:2,group:'watch',subtitle:false})
+     if(r.level>0&&!this.rang){this.rang=true;s.emit('bell-alarm',{delay:.4,at:someone(p,30,46,9)})}
+    }
+   }else if(!(r.silence>g.w.time))this[key]=null
+   if(q.id===own&&!r.level)this.rang=false
+  }
+  for(const e of j?.guards||[]){
+   const d=away(e,p),old=this.guards.get(e.id)
+   this.guards.set(e.id,{wind:e.wind,hp:e.hp})
+   if(d>40||e.down||!old)continue
+   const kind=watchVoice[e.port]||voice,id=number(e.id)
+   if(e.target===own&&e.wind&&!old.wind)s.bark(kind,'strike',{id,at:e,chance:.6,r:50,wait:0})
+   else if(!e.target&&!chased&&d<9&&this.due('patrol',now,24,70))s.bark(kind,'patrol',{id,at:e,r:22})
+  }
+  const camp=near<13||hunted
+  return camp?'skirmish':g.thief?.running?'chase':chased||near<36?'tension':null
+ }
+ blow(m){
+  const s=this.sound,g=s.game
+  if(!g||!s.master)return false
+  const own=m.id===g.p.id,at=m.at||m.pos,me=g.walker||g.p,heavy=/crush|heavy|smash/.test(m.move||m.kind),k=m.kind
+  const foe=(g.w[g.walker?'province':'none']||g.w).enemies?.find(e=>e.id===m.enemy)
+  const guard=g.walker&&g.w.province?.justice?.guards?.find(e=>e.id===m.enemy)
+  const put=(key,v=1,o)=>s.emit(key,{v,at:at&&Number.isFinite(at.x)?{x:at.x,y:at.y,z:at.z}:undefined,...o})
+  const cry=(event,o)=>{
+   const e=foe||guard
+   if(!e)return
+   const id=number(e.id)
+   s.bark(foe?'bandit':watchVoice[guard.port]||'watch-fort',event,{id:number(e.id),at:e,wait:0,...o})
+  }
+  if(k==='dodge'){if(own)s.emit('cloth',{v:1.6}),s.emit('step-'+this.ground(),{v:1.2,delay:.12});return true}
+  if(k==='bash'){if(own)s.emit('swing-heavy');return true}
+  if(k==='arrow'){put('bow-loose',own?1:.9);if(!own&&m.hostile&&at&&away(at,me)<40)s.emit('arrow-by',{v:.7,delay:away(at,me)/46,at:someone(me,.8,1.6,1.5)});return true}
+  if(k==='stick'){put(m.ground?'arrow-earth':'arrow-wood',m.ground?.9:1);return true}
+  if(k==='miss'){put(heavy?'swing-heavy':'swing',1.2);return true}
+  if(k==='evade'){s.emit('arrow-by',{v:.4});return true}
+  if(k==='deflect'||k==='parry'){put('parry',k==='parry'?1.15:.85);return true}
+  if(k==='block'){put('block');return true}
+  if(k==='crack'){put('block',1.2);put('armor',.8,{delay:.03});return true}
+  if(k==='hurt'){
+   put(m.move==='arrow'?'arrow-flesh':heavy?'thump':'flesh',own?1.15:.9)
+   if(own&&g.p.armor)put('armor',.6)
+   return true
+  }
+  // The rest are the player's own blows.
+  if(k==='pierce'||k==='head')put('arrow-flesh',k==='head'?1.2:1)
+  else if(k==='break'){put('thump',1.1);put('clash',.6,{delay:.04})}
+  else{
+   put('flesh',heavy?1.15:.95)
+   if(heavy||k==='counter'||k==='riposte'||foe&&/captain|vanguard|outrider/.test(foe.kind))put(heavy?'clash':'armor',.7)
+  }
+  if(m.fatal||k==='finish'){
+   cry('die',{rank:2,chance:.85})
+   const others=(g.walker?g.w.province:g.w).enemies||[]
+   if(own&&foe?.group!=null&&!others.some(e=>e!==foe&&e.hp>0&&e.group===foe.group))s.emit('last-blow',{v:1})
+   const list=(g.walker?g.w.province:g.w).enemies||[]
+   if(foe&&list.filter(e=>e.group===foe.group).length>1&&!list.some(e=>e!==foe&&e.hp>0&&away(e,me)<50))s.score.sting('st-victory',.5)
+  }else cry('hurt',{chance:.5})
+  return true
+ }
+
+ // ---- Streets and turning points -----------------------------------------
+ folk(event,o={}){
+  const s=this.sound,p=s.ear,town=this.town
+  if(!p||!town)return false
+  // Code that draws the crowd may name real people in game.folk = [{x,y,z}].
+  const crowd=s.game?.folk?.length?s.game.folk:this.crowd(town)
+  const q=crowd.map(q=>({q,d:away(q,p)})).filter(e=>e.d<17).sort((a,b)=>a.d-b.d)[Math.floor(random()*2)]
+  return !!q&&s.bark('folk',event,{id:q.q.voice??Math.round(q.q.x*3+q.q.z*7),at:{x:q.q.x,y:(q.q.y||0)+1.5,z:q.q.z},...o})
+ }
+ crowd(town){
+  if(this.crowded?.town!==town){
+   const list=town.lots.filter(q=>q.type==='stall').map(q=>({...town.world(q.x,q.z),y:q.y}))
+   const inn=town.lots.find(q=>q.room)
+   if(inn)list.push({...town.world(inn.x+inn.room.bar.x,inn.z-1.2),y:inn.y})
+   this.crowded={town,list}
+  }
+  return this.crowded.list
+ }
+ moments(g,p,now,{ship,town,danger,rain,night,inInn}){
+  const s=this.sound,q=g.p
+  // Named people greet whoever walks up to them.
+  if(town&&!ship&&g.mode==='play'&&!danger){
+   for(const n of town.npc){
+    const d=away(n,p)
+    if(d>5.5||abs((n.y||0)-(p.y||0))>3||abs(wrap(angle(p,n)-(p.yaw||0)))>1.2)continue
+    const who=towns[town.port.id]?.[n.role]?.name
+    if(!who||this.greeted?.[who]>now-240)break
+    ;(this.greeted??={})[who]=now;this.met??=new Set()
+    // Nobody cries their wares over supper, or in the rain.
+    const again=this.met.has(who)||n.role==='market'&&(night>.5||rain>.3||inInn)
+    this.met.add(who)
+    s.bark(who,again?'again':'meet',{at:{x:n.x,y:n.y+1.55,z:n.z},rank:2,r:38})
+    break
+   }
+   const drawn=armed(q)&&!q.gear?.sheathed
+   if(drawn&&!this.drawn&&this.folk('drawn',{rank:2,wait:.5}))this.drawn=true
+   else if(!drawn&&this.drawn){this.drawn=false;this.folk('relief')}
+   if(!drawn&&this.due('street',now,16,46)){
+    const talk=['greet','greet','talk']
+    if(rain>.3)talk.push('rain','rain')
+    if(night>.6)talk.push('night','night')
+    if(p.y<3.2)talk.push('boat')
+    this.folk(talk[Math.floor(random()*talk.length)])
+   }
+  }
+  if(town?.port.id!==this.port){
+   this.port=town?.port.id
+   if(town&&this.port!==undefined&&this.started)s.emit('bell-town',{at:{...town.world(8,town.street),y:20},v:ship?.8:1})
+  }
+  const dark=night>.55
+  if(this.dark!==undefined&&dark!==this.dark&&town)for(let i=0;i<3;i++)s.emit('bell-town',{delay:i*2.6,v:.8,at:{...town.world(8,town.street),y:20}})
+  this.dark=dark
+  const inside=inInn
+  if(this.inside!==undefined&&inside!==this.inside&&this.started)s.emit(inside?'door':'door-shut',{v:.8})
+  this.inside=inside
+  const seals=Object.keys(g.w.realm?.seals||{}).length,known=q.ship?.known?.length||0,down=q.hp<=0||q.dead
+  if(this.started){
+   if(seals>this.seals)s.score.sting('st-seal')
+   if(known>this.known)s.score.sting('st-landfall')
+   if(down&&!this.downed){s.score.sting('st-defeat');const e=(g.walker?g.w.province:g.w).enemies?.find(e=>e.hp>0&&e.target===q.id);if(e)s.bark('bandit','win',{id:number(e.id),at:e,delay:1.2,rank:2})}
+  }
+  this.seals=seals;this.known=known;this.downed=down;this.started=true
+ }
+ // ---- Keys asked for by older code ---------------------------------------
+ ground(){
+  const {walker,town,local,inInn,home,chart,tunnel}=this.surface||{},g=this.sound.game,p=walker||g?.p
+  if(!p)return 'grass'
+  if(inInn||home)return 'board'
+  if(tunnel)return 'stone'
+  if(town){
+   const {x,z}=local
+   if(town.decks.some(d=>/pier|knee|slip|trail/.test(d.type)&&abs(x-d.x)<d.w/2&&z<d.front&&z>d.back))return 'wood'
+   if(town.reserved(p.x,p.z))return town.port.kind==='marsh'?'wood':/wood/.test(town.port.kind)?'gravel':'stone'
+  }
+  if(p.y<.6)return p.y<.28?'sand':'gravel'
+  return walker&&p.y>2.4?'forest':'grass'
+ }
+ key(k,amount){
+  const s=this.sound,g=s.game
+  // A sale or a seal is answered by the person one is talking to.
+  if((k==='coin'||k==='success'||k==='page'&&amount===undefined||k==='haul')&&s.partner&&s.page)setTimeout(()=>s.partner&&s.bark(s.partner,'deal',{rank:2}),650)
+  if(k==='sheathe')return amount>.5?'draw':k
+  if(k==='plop'&&g?.swimmer?.submerged)return 'bubbles'
+  if(k==='splash'&&amount===.88)return 'plunge'
+  if(!g||!(g.pace>.05)||g.swim||g.mode!=='play')return k
+  if(k==='step')return 'step-'+this.ground()
+  if(k==='wood'&&amount>.8){const at=this.ground();return 'step-'+(at==='grass'||at==='forest'?'wood':at)}
+  if(k==='gravel'){const at=this.ground();return 'step-'+(at==='grass'||at==='forest'||at==='wood'?'gravel':at)}
+  if(k==='splash'&&amount>.8)return 'step-shallow'
+  return k
+ }
+}

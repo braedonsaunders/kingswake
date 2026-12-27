@@ -1,0 +1,66 @@
+import {keeperOf,prices,dry} from '../shared/keepers.js'
+import {rivalAt} from '../shared/rivals.js'
+import {siteById} from '../shared/sites.js'
+import {echoById,hearsay} from '../shared/echoes.js'
+// The one behind the bar: something hot, a bed until whenever you like, and
+// what people have been saying.
+const songs=['Much obliged. The next one’s about you. It’s short.','For that, I’ll do the sad one. No? The other one, then.','Bless you. I only know four, but I know them twice.']
+const {hypot,sin,cos,atan2,round,floor,PI}=Math,site=id=>({id:'inn-'+id,name:innName(id)})
+let innName=()=>''
+export function makeKeeper(g,{converse,send,note,resume,names}){
+ innName=id=>names[id]
+ const way=(x,z)=>{const q=g.walker,d=hypot(x-q.x,z-q.z);return (d>950?(d/1000).toFixed(1)+' km ':round(d/50)*50+' m ')+['north','north-east','east','south-east','south','south-west','west','north-west'][round(atan2(x-q.x,q.z-z)/PI*4+8)%8]+' of here'}
+ let on=null,last=null,told=''
+ const bar=()=>{const t=g.townAt?.(),l=t?.lots.find(l=>l.room);if(!l)return null;const v=g.towns?.vendor?.(t.port.id);return {t,l,...t.world(l.x+l.room.bar.x,l.z-1.243),y:l.y,index:v}}
+ // Across the counter, and looking at them.
+ function near(){
+  const q=g.walker;if(!q||q.swim||q.lift||g.p.flight)return null
+  const b=bar();if(!b||Math.abs(q.y-b.y)>2)return null
+  const dx=b.x-q.x,dz=b.z-q.z,d=hypot(dx,dz)
+  const aim=(dx*sin(q.yaw)-dz*cos(q.yaw))/d;return d<3.7&&aim>.8?{...keeperOf(b.t.port.id),bar:b,aim}:null
+ }
+ const mark=k=>{
+  const purse=g.w.stock.gold,cost=n=>`<span class="lr-note">${n} crowns${purse<n?'  ·  You have '+floor(purse):''}</span>`,rival=rivalAt(k.id),lead=g.quests.leads?.()[0],day=((g.w.time%2400)+2400)%2400
+  const menu=[{say:`${k.dish} ${cost(prices.meal)}`,op:'meal'},{say:'What have you heard?',op:'news'},{say:`A bed ${cost(prices.bed)}`,to:'bed'},...(lead?[{say:'Is anybody in trouble?',to:'lead'}]:[]),{say:'About the name over the door',to:'house'},{say:`A round for the whole room ${cost(prices.round)}`,op:'round'},...(rival?[{say:'Who plays cards in here?',to:'cards'}]:[])]
+  const back=[{say:'And another thing',to:'menu'}],page=(text,o={})=>({text,leave:'Take your leave',choices:back,...o})
+  return {id:'keeper',face:g.towns?.person(k.id,k.bar.index)?.actor,pick,talk:{name:k.name+', innkeeper',title:innName(k.id),nodes:{
+   first:page(k.hello,{choices:menu}),again:page(k.again,{choices:menu}),menu:page(last||k.again,{choices:menu}),
+   house:page(k.house),eat:page(k.eat,{tail:'Health and hunger restored  ·  Well fed for four minutes'}),
+   bed:page(k.bed,{choices:[...(day>150?[{say:'Wake me in the morning',op:'bed',till:'dawn'}]:[]),...(day<1150?[{say:'Wake me when the lamps are lit',op:'bed',till:'dusk'}]:[]),{say:'On second thoughts',to:'menu'}]}),
+   news:page(told,{choices:[{say:'Anything else?',op:'news'},...back]}),dry:page(dry[floor(g.w.time/97)%dry.length]),
+   round:page(k.round+(told?'<br><br>And then, since you are buying, somebody leans over. '+told:'')),
+   cards:page(`“${rival?.name}. ${rival?.nerve<.2?'Goes easy on people.':rival?.nerve<.5?'Knows what to do with a bad hand.':'Do not play for anything that you would miss.'} Same seat, every night. You cannot miss it.”`),
+   lead:page(lead?`“${lead.who?lead.who+'. '+(lead.woman===undefined?'':'')+'Been up and down out there all day. ':'Somebody ought to have a look. '}${lead.where}. They are calling it <i>${lead.title}.</i> I would start there.”`:'“Everybody’s fine. It’s unsettling.”')
+  }}}
+ }
+ const show=node=>{const k=on;if(k)converse(site(k.id),mark(k),node)}
+ function pick(c){
+  if(!c.op)return false
+  if(c.op==='bed'){resume();setTimeout(()=>send('inn',{op:'bed',till:c.till}),120);return true}
+  send('inn',{op:c.op});return true
+ }
+ function talk(k=near()){
+  if(!k)return false
+  on=k;const been=g.p.inns?.[k.id]?.n;last=null;told='';send('inn',{op:'hello'});show(been?'again':'first');return true
+ }
+ function event(m){
+  if(m.op==='bite'){g.strangers?.served(m.k);g.sound?.play('coin',.6);return}
+  if(m.op==='cheer'){g.towns?.cheer?.(m.id);g.sound?.play('cheer',.8);return}
+  if(m.news){
+   const e=m.news[0]==='~'&&echoById.get(m.news.slice(1)),s=!e&&siteById.get(m.news)
+   told=e?`“${hearsay(e)}” <span class="lr-note">${e.stand==='water'?'A lamp on the water':'A split stone'}, ${way(e.sx,e.sz)}</span>`:s?`“${s.rumour}” <span class="lr-note">${s.talk}, ${way(s.x,s.z)}</span>`:''
+  }else told=''
+  if(m.op==='song'){
+   g.sound?.play('coin',.8)
+   const e=m.news?.[0]==='~'&&echoById.get(m.news.slice(1)),s=m.news&&!e&&siteById.get(m.news)
+   if(e||s)g.places.say(e?'A song about a stone':'A song about '+s.name,e?hearsay(e):s.rumour,{kind:'For your crown',note:(e?(e.stand==='water'?'A lamp on the water':'A split stone'):s.talk)+', '+(e?way(e.sx,e.sz):way(s.x,s.z)),time:9})
+   else g.sound?.words?.(songs[floor(g.clock)%songs.length],{by:'The musician'})
+   return
+  }
+  if(m.op==='meal')g.seats?.serve()
+  if(m.op==='meal'){g.sound?.play('munch',.7);note('Well fed  ·  You get your breath back faster')}
+  if(!on||g.mode!=='dialog'||!/keeper$/.test(g.talking||''))return
+  last='“Will there be anything else?”';show({meal:'eat',news:'news',dry:'dry',round:'round'}[m.op])
+ }
+ return {near,talk,event,prompt:k=>`${k.name}  ·  Innkeeper`}
+}

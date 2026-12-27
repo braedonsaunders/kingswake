@@ -1,0 +1,28 @@
+import {boatById,whereAt} from '../shared/traffic.js'
+import {boarding,fare,headOf} from '../shared/ferries.js'
+import {leaveAngling} from './angling.js'
+import {stopRace} from './races.js'
+import {resetCombat} from './combat.js'
+import {pullUp} from './navy.js'
+import {hands,aboard} from './mates.js'
+import {roadThreat} from '../shared/marches.js'
+const {hypot}=Math
+// A seat on the packet to the town at the other end of her lane.
+export function ferryAction(world,p,a){
+ const {w}=world,chart=world.atlas,no=t=>world.msg(t,'',p.id),o=boatById(chart,a.id),q=p.travel,s=p.ship
+ if(!o||o.k!=='packet'||!q||p.hp<=0||p.soar||p.flight)return
+ const at=whereAt(o,w.time,{});if(!boarding(at,q))return no('She has cast off')
+ if(roadThreat(w,q))return no('Not with somebody after you')
+ if(s?.bill&&!p.mate)return no('Your freight has to go by ship')
+ if(w.stock.gold<fare)return no('The fare is '+fare+' crowns')
+ const from=at.to,to=from===o.a?o.b:o.a,head=headOf(chart,to);if(!head)return no('She is full')
+ w.stock.gold-=fare
+ leaveAngling(world,p);if(p.race)stopRace(world,p,'left');resetCombat(world,p)
+ // The crew brings your own ship round, unless somebody is still aboard her.
+ const port=chart.ports.find(k=>k.id===to)
+ if(s&&!p.mate&&!hands(world,s).some(q=>q!==p&&aboard(q)))pullUp(s,port)
+ const n=[...world.active.values()].filter(k=>k!==p&&k.travel&&hypot(k.travel.x-head.x,k.travel.z-head.z)<12).length,spot=head.D.world(1.2-n*.8,head.front-2.4),inn=head.D.world(0,-30)
+ p.atYard=false;p.travel={x:spot.x,z:spot.z,y:head.D.level(1.2-n*.8,head.front-2.4),yaw:Math.atan2(inn.x-spot.x,spot.z-inn.z),pitch:0,steps:0,swim:false,depth:0}
+ p.district=to;p.walkAt=w.time;p.walkCredit=1
+ world.emit({type:'expedition',only:p.id,travel:p.travel,district:to,atYard:false,ferried:{from,to}})
+}

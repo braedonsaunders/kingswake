@@ -1,0 +1,190 @@
+// Every written line that is spoken: who says it, where it is kept. Reads the game's own text.
+//   node tools/audio/script.mjs            totals per person
+//   node tools/audio/script.mjs --json     the whole script, for voices.py
+import {stolen} from '../../shared/magpies.js'
+import {racers,rematch,tips} from '../../shared/youngsters.js'
+import {readFileSync} from 'node:fs'
+import {pathToFileURL} from 'node:url'
+import {towns,stories,bridges,witnesses,flotilla,tables,houses,postscripts,ids} from '../../shared/realm.js'
+import * as realm from '../../shared/realm.js'
+import {quests} from '../../shared/questsStories.js'
+import * as guilds from '../../shared/guilds.js'
+import {sites} from '../../shared/discover.js'
+import {sites as wonders} from '../../shared/sites.js'
+import {rivals} from '../../shared/rivals.js'
+import {keepers,dry} from '../../shared/keepers.js'
+import {homes,places} from '../../shared/doors.js'
+import {squares} from '../../shared/squares.js'
+import {remarks,route} from '../../shared/flight.js'
+import * as fan from '../../shared/admirer.js'
+import {calls} from '../../shared/archery.js'
+import * as cut from '../../shared/cutpurse.js'
+import {watches} from '../../shared/justice.js'
+import {plain,lineKey,story,watchVoice,watchLines,watchPorts} from '../../src/soundbank.js'
+import {barks} from './barks.mjs'
+import {boatCalls} from '../../shared/afloat.js'
+import {ports} from '../../shared/harbors.js'
+import {cries} from '../../shared/ferries.js'
+import {gossip,parts as sides} from '../../shared/gossip.js'
+import {awake} from '../../shared/echoes.js'
+import {lotTalk,hail} from '../../shared/firstLight.js'
+import {holdScript,calls as holdCalls} from '../../shared/holdTalk.js'
+
+export const cast=JSON.parse(readFileSync(new URL('./cast.json',import.meta.url)))
+const n='narrator'
+// Who says the quoted parts of a page when it is not the person standing there.
+// A name alone reads the whole page. In a list, + joins a part to the one before.
+// At the wonders a page is told by the narrator, except for what is said aloud.
+const speakers={
+ 'camp.host':'Odile','camp.shipwright':'Ansel','camp.cook':'Fenwick','camp.guide':'Wenna','music.leader':'Perrin Lark','music.brewer':'Maud','music.dancer':'dancer',
+ 'haven.warden':'warden','haven.steward':'Ysolde','haven.archive':'Bede','haven.gardener':'Cass','gullrock.keeper':'Tobit','duchesnay.painter':'Juniper','wasi.keeper':'Petra',
+ 'lavase.sentry':'sentry','lavase.captain':'Captain Amery','lavase.cards':'private','sturgeon.rollo':'Rollo','mine.nettie':'Nettie','brigade.guide':'Marguerite','brigade.stew':'folk-3',
+ 'fleche.dibble':'Dibble','fleche.osgood':'Osgood','fleche.pim':'Pim','fleche.peverell':'Peverell',
+ 'westair.pilot':'Hobb','roundair.pilot':'Lucien','eastair.pilot':'Ozias',
+ 'privy1.door':'stuck','privy3.door':n,'post1.box':n,'post2.box':n,'post3.box':n,'tent1.boots':'sleeper','tent2.boots':'late','boots1.boots':n
+}
+const spoken=t=>t.replace(/<\/?[bi]>/g,'').replace(/<[^>]*>/g,' ').replace(/\s+/g,' ').replace(/ ([.,!?;:])/g,'$1').trim()
+// Nobody has to be told who is speaking when they can hear them.
+ .replace(/” says [A-Z][\p{L}’]*( [A-Z][\p{L}’]*)*\.( |$)/gu,'” ').replace(/” says [A-Z][\p{L}’]*( [A-Z][\p{L}’]*)*, “/gu,' ').replace(/[,.]?” “/g,m=>m[0]===','||m[0]==='.'?'. ':' ').trim()
+const readers={
+ 'bowls.sink':[n,'Per'],'coals.start':n,'toll.start':n,'toll.slate':n,'toll.answer':['Fen',n,'Fen'],
+ 'map.line':n,'veil.nest':['cook',n,'cook'],'thorn.goose':['clerk',n],'saint.dig':[n,'baker'],
+ 'crown.bake':n,'pine.report':['Dot Kett',n,'+','+'],'hook.start':n,'ache.start':n,'snow.start':n,'charcoal.start':n,
+ 'soundings.start':n,'soundings.third':[n,'Maud Lye'],'soundings.reply':[n,'Maud Lye',n,'Maud Lye'],
+ 'star.copy':n,'beacon.last':[n,'glassblower']
+}
+export function parts(text,who){
+ if(typeof who==='string')return [[who,plain(text)]]
+ const bits=text.match(/“[^”]*”|[^“]+/g).map(s=>s.trim()).filter(s=>/[\p{L}\d]/u.test(s)||s.length>1||/[.,]/.test(s))
+ const out=[]
+ bits.forEach((bit,i)=>{
+  const quoted=bit.startsWith('“'),name=Array.isArray(who)?who[i]:quoted?who.quote:n
+  if(name==='+'||!/\p{L}/u.test(bit))out.at(-1)[1]+=(/^[.,]/.test(bit)?'':' ')+bit
+  else out.push([name,quoted?bit.slice(1,-1):bit])
+ })
+ return out
+}
+// A stage direction for a few lines whose tone is not on the page.
+const tone={
+ 'bowls.sink.1':'[whispers] ','toll.answer.0':'[hoarse] ','toll.answer.2':'[hoarse] ','soundings.third.1':'[slow, muffled] ',
+ 'story.raid':'[shouting] ','story.warning':'[urgently] ','story.trade':'[delighted] '
+}
+export function script(){
+ const list=[],seen=new Set()
+ function add(id,text,who,voice='',aloud=text,how=''){
+  const key=lineKey(text,voice)
+  if(seen.has(key))throw Error('Said twice: '+id)
+  seen.add(key)
+  const clips=parts(aloud,who).map(([name,line],i,all)=>{
+   if(!cast[name])throw Error('No voice for '+name+' in '+id)
+   return {file:id.replaceAll('.','/')+(all.length>1?'-'+(i+1):''),who:name,text:line,direct:tone[id+(all.length>1?'.'+i:'')]||how}
+  })
+  list.push({id,key,clips})
+ }
+ for(const [k,[who,text]] of Object.entries(story))add('story.'+k,text,who)
+ const named=(id,role)=>towns[id][role].name
+ const [responses]=[realm.audienceLine].map(line=>id=>['keel','march','light'].map(rule=>line({realm:{rule}},id)))
+ for(const id of ids){
+  const t=towns[id],s=stories[id],[,,answer,home]=bridges[id],there=named(s.to,s.role)
+  add(id+'.petition',t.petition,t.court.name);add(id+'.done',t.done,n);add(id+'.goods',t.line,t.market.name)
+  responses(id).forEach((text,i)=>add(id+'.rule-'+['keel','march','light'][i],text,t.court.name))
+  add(id+'.favor',s.opening,t.local.name);add(id+'.letter',s.reply,there)
+  s.options.forEach((o,i)=>{add(id+'.answer-'+(i+1),o.answer,there);add(id+'.home-'+(i+1),o.home,t.local.name)})
+  add(id+'.answer-3',answer,there);add(id+'.home-3',home,t.local.name)
+  add(id+'.warning',watches[id].warning,watchVoice[id]);add(id+'.alarm',watches[id].alarm,watchVoice[id])
+ }
+ for(const [id,c] of [['thorn','thorn'],['elm','alder'],['rook','rook']])
+  add(id+'.beaten',realm.audienceLine({realm:{rule:''},encounters:{[c]:{cleared:true}}},id),towns[id].court.name)
+ for(const [id,q] of Object.entries(witnesses)){
+  add(id+'.witness',q.voice,towns[id].court.name);add(id+'.clue',q.clue,n);add(id+'.reading',q.reading,n)
+ }
+ for(const [id,q] of Object.entries(flotilla))add(id+'.moths',q.voice,named(id,q.role))
+ for(const [id,t] of Object.entries(tables)){
+  add(id+'.table',t.scene,named(id,'local'));t.toasts.forEach((q,i)=>add(id+'.toast-'+(i+1),q.line,n))
+ }
+ for(const [k,h] of Object.entries(houses))add('realm.ending-'+k,h.ending,n)
+ for(const [k,text] of Object.entries(postscripts))add('realm.moths-'+k,text,n)
+ for(const [id,q] of Object.entries(quests)){
+  add('quest.'+id+'.rumor',q.rumor,n)
+  for(const [k,page] of Object.entries(q.pages)){
+   const [port,role]=page.at.split('.'),person=towns[port]?.[role]?.name
+   if(page.text.includes('“')&&!person&&!readers[id+'.'+k])throw Error('Who speaks in '+id+'.'+k+'?')
+   add('quest.'+id+'.'+k,page.text,readers[id+'.'+k]||(page.text.includes('“')?{quote:person}:n))
+   page.choices.forEach((c,i)=>c.after&&add('quest.'+id+'.'+k+'-end-'+(i+1),c.after,n))
+  }
+ }
+ for(const [id,p] of Object.entries(guilds.ports))add('guild.'+id,p.story,p.speaker)
+ for(const [id,a] of Object.entries(guilds.artisans)){add('guild.'+id,a.line,a.name);add('guild.'+id+'-sworn',a.result,a.name)}
+ guilds.chapters.forEach((c,i)=>add('guild.chapter-'+(i+1),c.text,n))
+ guilds.seasons.forEach((_,i)=>{
+  const q=guilds.petition({trades:1,council:{stage:1,sales:i*4}})
+  add('guild.season-'+(i+1),q.text,q.from)
+ })
+ for(const s of sites)add('relic.'+s.id,s.story,n)
+ for(const voice of new Set(Object.values(watchVoice)))
+  watchLines.forEach((text,i)=>add('watch.'+voice.slice(6)+'-'+(i+1),text,voice,voice))
+ // The same words from two mouths are two recordings.
+ const tell=(id,text,who,voice='')=>{if(!seen.has(lineKey(text,voice)))add(id,text,who,voice,spoken(text))}
+ for(const s of wonders)for(const m of s.marks)for(const [k,page] of Object.entries(m.talk?.nodes||{})){
+  const who=speakers[s.id+'.'+m.id]
+  if(page.text.includes('“')&&!who)throw Error('Who speaks at '+s.id+'.'+m.id+'?')
+  tell('place.'+s.id+'.'+m.id+'.'+k,page.text,page.text.includes('“')?{quote:who}:n)
+ }
+ for(const r of rivals)for(const k of ['hello','again','start','win','lose','good','bad','spy'])
+  [r[k]].flat().forEach((t,i)=>tell('cards.'+r.id+'.'+k+(Array.isArray(r[k])?'-'+(i+1):''),t,t.includes('“')?{quote:r.name}:n,r.name))
+ for(const key of ['westair>roundair','westair>eastair','roundair>westair','eastair>westair']){
+  const pilot=speakers[key.split('>')[0]+'.pilot']
+  for(const q of route(key).says)if(q.line)tell('air.'+pilot.toLowerCase()+'.'+(q.id||remarks.find(r=>r.line===q.line).id),q.line,pilot,pilot)
+ }
+ // Who is behind the bar, and who is behind the door.
+ for(const k of keepers){for(const s of ['hello','again','house','eat','bed','round'])if(k[s].includes('“'))add('inn.'+k.id+'.'+s,k[s],{quote:k.name});else add('inn.'+k.id+'.'+s,k[s],n)}
+ dry.forEach((t,i)=>add('inn.dry-'+(i+1),t,{quote:'Harl Tully'}))
+ for(const [k,o] of Object.entries({...homes,...places}))[...o.lines,o.night].forEach((t,i)=>{const q=(t.match(/“/g)||[]).length;add('door.'+k+'-'+(i+1),t,q?Array.isArray(o.voice)?[...Array(q)].map((_,j)=>o.voice[j%2]):{quote:o.voice}:n)})
+ for(const [k,o] of Object.entries(squares))o.lines.forEach((t,i)=>add('square.'+k+'-'+(i+1),t))
+ // The children: each keeps the voice of whoever they look like.
+ for(const q of stolen){add('pie.'+q.id,q.text);add('pie.'+q.id+'.back',q.thanks,{quote:'Bram Tilt'})}
+ const kids={lad:'young-1',cub:'young-2',lass:'young-3'}
+ for(const [id,r] of Object.entries(racers))add('kid.'+id,r.line,{quote:kids[r.as]})
+ add('kid.again',rematch,{quote:'young-1'});for(const [k,t] of Object.entries(tips))add('kid.tip-'+k,t,{quote:'young-3'})
+ for(const [k,page] of Object.entries(lotTalk.nodes))add('first.'+k,page.text,{quote:'Osric Grey'},'',spoken(page.text))
+ // The skipper of the packet, a voice that carries.
+ for(const q of ports){add('ferry.in-'+q.id,cries.in(q.name),'folk-5','folk-5',cries.in(q.name),'[calling out, brisk and friendly] ');add('ferry.last-'+q.id,cries.last(q.name),'folk-5','folk-5',cries.last(q.name),'[calling out, brisk and friendly] ')}
+ add('first.hail',hail,'Osric Grey','Osric Grey',hail,'[calling out over the water, cheerful] ')
+ // The admirer talks all day long. Some of it is on a page.
+ const tibbs=fan.admirer.name
+ for(const [k,[text,how]] of Object.entries(fan.cries))add('fan.'+k,text,tibbs,tibbs,text,how)
+ fan.chatter.forEach(([text,how],i)=>add('fan.chat-'+(i+1),text,tibbs,tibbs,text,how))
+ for(const [k,text] of Object.entries(fan.pages))add('fan.page-'+k,text,{quote:tibbs},'',spoken(text.replace('<b>$</b>','somebody')),'[eager, delighted] ')
+ for(const [k,r] of Object.entries(cut.rogues)){
+  for(const [e,lines] of Object.entries(cut.cries[k]))lines.forEach(([text,how],i)=>add('thief.'+k+'.'+e+'-'+(i+1),text,r.name,r.name,text,how))
+  for(const [e,text] of Object.entries(cut.pages[k]))add('thief.'+k+'.page-'+e,text,{quote:r.name},'',spoken(text))
+ }
+ add('thief.stocks',cut.empty,n)
+ for(const [who,set] of Object.entries(calls))for(const [k,lines] of Object.entries(set))lines.forEach(([text,how],i)=>add('shoot.'+who.toLowerCase()+'.'+k+'-'+(i+1),text,who,who,text,how))
+  // A settler keeps one voice, so everything they may say exists in each of four.
+ // The other lake: he tells it, and she adds what he left out.
+ const said=t=>spoken(t).replace(/J\.R\. /g,'J. R. ').replace(/\bNo\. /g,'Number ').replace(/\bDr\. /g,'Doctor ')
+ for(const e of awake){add('echo.'+e.id,e.text,'Old teller','',said(e.text));if(e.more)add('echo.'+e.id+'-more',e.more,'Old teller’s wife','',said(e.more))}
+ for(const [id,text,voices] of holdScript())for(const v of voices)add('hold.'+v+'.'+id,text,v,v)
+ return list
+}
+export function shouts(){
+ return Object.entries(barks).flatMap(([who,events])=>Object.entries(events).flatMap(([event,texts])=>
+  texts.map((text,i)=>({who,event,file:'bark/'+who+'/'+event+'-'+(i+1),text:text.replace(/\[[^\]]*\]\s*/g,'').trim(),direct:text}))))
+  // Both sides of every conversation in the street, each by a man and by a woman.
+  .concat(gossip.flatMap((talk,n)=>talk.flatMap((text,i)=>sides[i%2].map(who=>({who,event:'g'+n+'.'+i,file:'bark/'+who+'/g'+n+'-'+i,text,direct:'[casually] '+text})))))
+  // What is shouted from one boat to another.
+  .concat(boatCalls().map(({who,event,text,how})=>({who,event,file:'bark/'+who+'/'+event,text,direct:how+text})))
+  .concat(['folk-1','folk-3','folk-5','folk-6'].flatMap(who=>Object.entries(holdCalls).flatMap(([event,texts])=>texts.map((text,i)=>({who,event,file:'bark/'+who+'/'+event+'-'+(i+1),text:text.replace(/\[[^\]]*\]\s*/g,'').trim(),direct:text})))))
+}
+export {watchPorts}
+if(import.meta.url===pathToFileURL(process.argv[1]||'').href){
+ const lines=script(),cries=shouts()
+ if(process.argv[2]==='--json')console.log(JSON.stringify({cast,lines,barks:cries}))
+ else{
+  const sum={}
+  for(const c of [...lines.flatMap(l=>l.clips),...cries])(sum[c.who]??=[0,0])[0]++,sum[c.who][1]+=(c.direct.length>c.text.length?c.direct:c.text).length
+  for(const [k,[a,b]] of Object.entries(sum).sort((a,b)=>b[1][1]-a[1][1]))console.log(k.padEnd(16),a,b)
+  console.log(lines.length+' lines, '+lines.flatMap(l=>l.clips).length+' clips, '+cries.length+' barks, '+Object.values(sum).reduce((s,x)=>s+x[1],0)+' characters')
+ }
+}

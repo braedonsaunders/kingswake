@@ -1,0 +1,107 @@
+import {ships,shipOf,line} from './steamers.js'
+import {Y0,Y1,Y2} from './steamDeck.js'
+import {shores} from './realm.js'
+// Who lives and works aboard the Thripp steamers, what they say, and what the
+// purser would rather they did not.
+const {floor,abs,sin}=Math
+export const DAY=2400,today=t=>floor(t/DAY)
+export const words=['nought','one','two','three','four','five','six','seven','eight','nine']
+const roll=(a,b,n)=>{let h=Math.imul(a*131+b*7919+17,2654435761)>>>0;h^=h>>>15;h=Math.imul(h,2246822519)>>>0;h^=h>>>13;return (h>>>0)%n}
+// The three numbers of the strongbox. He changes them every night, and he
+// cannot help thinking of them all the next day.
+export const numbers=(id,time)=>{const n=shipOf.get(id).n,d=today(time);return [0,1,2].map(i=>1+roll(n*3+i,d,9))}
+export const inBox=(id,time)=>60+roll(shipOf.get(id).n+400,today(time),9)*5
+// He sits over his books for a while and then has a walk round the deck.
+export const round=132,sits=78
+export function purser(id,time){
+ const t=((time+shipOf.get(id).n*37)%round+round)%round
+ if(t<sits)return {in:true,x:-1.92,z:-7.65,a:-Math.PI/2,left:sits-t}
+ // Out by his door, forward along the rail, a good look at the lake, and home.
+ const u=t-sits,path=[[-1.0,-8.75],[2.4,-8.4],[3.9,-8.35],[3.75,-11.6],[2.3,-15.3]],back=round-sits
+ let D=0;const at=[0];for(let i=1;i<path.length;i++)at.push(D+=Math.hypot(path[i][0]-path[i-1][0],path[i][1]-path[i-1][1]))
+ const go=D/1.15,stand=back-2*go,s=u<go?u*1.15:u<go+stand?D:Math.max(0,D-(u-go-stand)*1.15),home=u>=go+stand
+ let i=1;while(i<at.length-1&&at[i]<s)i++
+ const f=(s-at[i-1])/(at[i]-at[i-1]),a=path[i-1],b=path[i],x=a[0]+(b[0]-a[0])*f,z=a[1]+(b[1]-a[1])*f,k=home?-1:1
+ return {in:false,x,z,a:u>=go&&!home?.5:Math.atan2(-(b[0]-a[0])*k,-(b[1]-a[1])*k),walks:!(u>=go&&!home),left:back-u,near:x<3&&z>-9.6}
+}
+const captains=['Pettibone','Harkness','Ballantyne','Quillfeather','Mossop','Abernethy','Fitzwarren','Crabbe','Winstanley','Dunmore','Oakshott','Perrault','Lachance','Hobday','Merriweather','Penhallow','Bickerstaff','Popplewell','Thistlewood']
+export const captainOf=id=>'Captain '+captains[ships.findIndex(s=>s.id===id)]
+const pursers=['Mr Gudgeon','Mr Pomfret','Miss Marchbanks','Mr Larkspur','Miss Corduroy']
+export const purserOf=id=>pursers[ships.findIndex(s=>s.id===id)%5]
+export const lady=id=>/^Miss/.test(purserOf(id))
+// Things that really happened on this water.
+export const yarns=[
+ 'The first of us was built down on the South River in 1881. Her engine came up the Nipissing Road by wagon, in pieces. They called her the Inter Ocean, and there is no ocean at either end.',
+ 'You see how pale the water goes by the shoals? She is a very big lake with very little in her. Fifteen feet, most places. It takes a wind ten minutes to stand her on end.',
+ 'There were tugs here that could walk. Flat things with a winch. Hook a line to a pine tree, haul away, and up the beach she goes and over the hill to the next lake. Alligators, they called them. Two hundred were built, and the first one worked this water.',
+ 'The biggest that ever ran here was the Booth. A hundred and forty feet. She towed logs six days in the week, and on Dominion Day they swept off the bark and she took everybody to a picnic.',
+ 'This was the road across the country, before there was a road. Up the Mattawa, over the carry at La Vase, across here and down the French River to the big lakes. Seven men to a canoe, and they sang so as not to stop paddling.',
+ 'We slow down off the Goose Islands. Nobody gives the order. The John Fraser was lost there with most of her people, and the ones who went out to look for them went in a sailboat with no wind. So we slow down.'
+]
+// One line each, and every one of them is Barnaby’s aunt.
+export const aunts={
+ augusta:'I lent that boy eleven hundred crowns. He gave me a ship with my name on it and a chair. I have had the use of the chair.',
+ philomena:'I am the second eldest. The eldest is on the other boat. We arranged it that way.',
+ theodora:'I do not eat aboard. I bring a sandwich. I have seen the kitchen, dear, and I own it.',
+ octavia:'Eight of us could sing. I was not one of the eight. That is why they put the organ in.',
+ millicent:'People say she is the prettiest of the nineteen. They say it to me, and they mean the ship.',
+ wilhelmina:'I asked for a small boat. Something I could row. You see how he listens.',
+ hortensia:'I have been round this lake two hundred times and I have never once got off. I might have liked it.',
+ leopoldine:'If you see a boy being sick over the side, that will be a grandnephew. We do not mention it.',
+ euphemia:'I hold the shares in the whistle. Nothing else, just the whistle. It is a very good whistle.',
+ georgiana:'When I was a girl we crossed this in a canoe with a cow. The cow was better company than some I have had since.',
+ araminta:'I knit. I knitted that captain’s hat, and it is on that captain’s head, so that is one of them raised properly.',
+ cordelia:'He painted the letters too small. I told him so. You can hardly read them from the other shore.',
+ drusilla:'My sister’s ship was late on Tuesday. I am not saying anything. I am only telling everybody.',
+ ottilie:'I came to see if the engine was safe. That was eleven years ago. I am still not certain.',
+ thomasina:'I won a hand of cards off your purser once. He gave me the tea service. It was my tea service.',
+ henrietta:'You have a kind face. So had Barnaby. Keep your hand on your money, dear, whatever they tell you.',
+ seraphina:'I am told I snore. I am told it by the first mate, two decks up, with the engine running.',
+ clementine:'All this gold paint. My mother would have said, who are they expecting? And do you know, it was me.',
+ perpetua:'They named the last one for me. There were to be twenty, and then he ran out of aunts.'
+}
+export const auntOf=id=>'Aunt '+shipOf.get(id).name
+// What everybody has noticed about the purser, without wondering why.
+export const clue=(who,id,time)=>{
+ const n=numbers(id,time),p=lady(id)?['She','her','her']:['He','him','his'],w=i=>words[n[i]]
+ return {
+  fiddler:`“The purser? Comes up while the ink is drying and asks for a tune. Always ‘${w(0)[0].toUpperCase()+w(0).slice(1)} Loon${n[0]>1?'s':''} on a Log’. Says it helps ${p[1]} get started. I say, get started on what?”`,
+  aunt:`“${p[0]} takes ${w(1)} lump${n[1]>1?'s':''} of sugar. I have counted. ${w(1)[0].toUpperCase()+w(1).slice(1)}, in the middle of the afternoon, and says the number out loud. You learn a great deal about people from sugar.”`,
+  gambler:`“${p[0]} always puts ${p[2]} last crown on the ${w(2)}. Last one, every time. It has not come up yet. I hope it never does, I have grown used to the income.”`
+ }[who]
+}
+export const thinks=['“What box?”','“That is the Line’s money, and the Line’s money is on its way to the bank. It has been on its way to the bank for six years.”','“I change the numbers every night. I would sooner forget my own name. I have a system.”']
+export const small=[
+ '“Is that Iron Island? It looks heavier than I expected.”','“They say you can see the bottom. I would rather not be told.”','“I got on at the wrong pier. It is the nicest mistake I have made this year.”',
+ '“My cousin was married on this boat. Twice.”','“Mind the third stair. It minds you.”','“I am not seasick. I am admiring the rail.”',
+ '“We passed a man in a canoe. He was going faster, but he was not having soup.”','“I come for the pie. The lake is extra.”','“If the whistle goes three times it means dinner. If it goes four, nobody knows.”',
+ '“There were pelicans this morning. I counted nine, and then one of them counted me.”','“She throws a lovely wash. You can watch it all the way to the shore.”','“You get a better class of fog up here on the top deck.”',
+ '“The captain waved at me. I think it was at me.”','“I have paid as far as the next town. After that I am scenery.”','“Listen to that engine. It says ‘potato, potato’ all day long.”','“I wrote to my sister that it was like a palace. I left out the goat.”'
+]
+export const purses=[
+ '“Take it. It is mostly buttons.”','“That was for a hat. I hope you look dreadful in it.”','“I have been robbed on better boats than this.”','“There. And I want you to know I am going to tell everybody.”',
+ '“Would you sign something? My brother will never believe me.”','“Oh! Oh, how exciting. Is it always this quick?”','“Two crowns and a mint. You may leave the mint.”','“You have your mother’s manners, whoever she was.”',
+ '“I keep the rest in my shoe. I should not have said that.”','“Honestly, on a Tuesday.”','“Not the ring. The ring is brass. Everything is brass.”','“I was going to give it to charity. I suppose I have.”'
+]
+export const dry='“You have had it. I have nothing left but opinions.”'
+// The night’s supper, at the long table. It costs a crown less than an inn.
+export const supper=2,held=8,whistles=20
+export const cries={hove:name=>`The ${name} has stopped her engines`,off:'All ashore that is going ashore!',town:id=>shores[id].name+'! '+shores[id].name+', next landing!'}
+// Places to be. The first few of each are always taken; the rest fill up by day.
+const out=[];const add=(x,z,l,a,clip,kind='any')=>out.push({x,z,l,a,clip,kind})
+for(const f of [-1,1]){
+ for(let i=0;i<8;i++){const z=3.1+(i+.5)*.8;if((i*7+f)%5)add(f*1.85+f*.6,z+.03*sin(i*5),1,f>0?Math.PI/2:-Math.PI/2,'sit','table');if((i*7-f)%5&&i%3)add(f*1.85-f*.62,z,1,f>0?-Math.PI/2:Math.PI/2,'sit','table')}
+ for(const z of [-6.6,-2.8,4.6,8.2])for(const e of [-.28,.28])add(f*3.52,z+e,1,-f*Math.PI/2,'sit','bench')
+ for(const z of [-9.6,-4.6,2.9,6.4,10.6,14.4])add(f*4.32,z,1,-f*Math.PI/2+.2*f*sin(z),'lean','rail')
+ add(f*4.18,-8.6,2,-f*Math.PI/2,'gaze','rail');add(f*4.18,10.4,2,-f*Math.PI/2,'gaze','rail');add(f*3.6,11.6,2,-f*Math.PI/2,'gaze','rail');add(f*2.2,-18.0,0,.3*f,'gaze','rail');add(f*3.2,20.2,0,Math.PI-f*.5,'gaze','rail')
+}
+add(-.7,-11.0,1,.5,'idle','talk');add(.35,-10.9,1,-1.1,'idle','talk')
+export const places=out
+export const dancers=[[-1.0,13.9],[.7,14.0],[-2.5,13.2],[-.3,15.6]]
+export const band=[{x:1.75,z:15.6,a:2.7,as:'bard',clip:'lute'},{x:2.95,z:15.9,a:2.9,as:'fiddler',clip:'lute'}]
+export const crew={
+ captain:{x:0,z:-8.4,l:2,a:0,as:'captain'},steward:{x:-2.78,z:-2.5,l:1,a:-Math.PI/2,as:'innkeep'},
+ aunt:{x:2.62,z:-3.1,l:1,a:Math.PI/2,as:'noble',clip:'sit'},gambler:{x:-2.5,z:-7.75,l:1,a:-Math.PI/2+.3,as:'merchant',clip:'sit'},fiddler:{x:1.75,z:15.6,l:1,a:2.7,as:'bard',clip:'lute'}
+}
+export const floorY=[Y0,Y1,Y2]
+export {line}

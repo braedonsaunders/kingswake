@@ -1,0 +1,345 @@
+import * as T from 'three'
+import {earthGLSL,earthUniforms,period} from './earth.js'
+import {bankTile} from './bank.js'
+import {dressGround} from './ground.js'
+import {square} from '../shared/lakeside.js'
+import {stoneMaps,geology} from './wildStone.js'
+import {trodden,treadGLSL} from './trodden.js'
+
+// Granite breaks along its joints: tall uneven blocks, each leaning its own
+// way, dark in the cracks, and streaked by what runs down from the top.
+const jointGLSL=`
+ vec2 shard2(vec2 c){c=mod(c,vec2(${period/4}.,${period/4}.));return fract(sin(vec2(dot(c,vec2(127.1,311.7)),dot(c,vec2(269.5,183.3))))*43758.5453);}
+ vec4 shards(vec2 q,vec2 cell){
+  vec2 g=q/cell,c=floor(g),f=g-c;float a=9.,b=9.;vec2 id=vec2(0.);
+  for(int j=-1;j<=1;j++)for(int i=-1;i<=1;i++){
+   vec2 o=vec2(float(i),float(j)),h=shard2(c+o),d=abs(o+.06+.88*h.yx-f);float m=max(d.x*(1.1-.5*h.x),d.y*(.75+.5*h.y));
+   if(m<a){b=a;a=m;id=h;}else if(m<b)b=m;
+  }
+  return vec4(id-.5,b-a,a);
+ }
+ // One wall: great slabs, and the smaller pieces they are coming apart into.
+ vec4 wall(vec2 q){
+  vec2 n=texture2D(minerals,q/24.).rb-.5,r=q+n*vec2(2.6,1.7)+vec2(.35*sin(q.y*1.0472),0.);
+  vec4 big=shards(r,vec2(4.,8.)),bit=shards(r+n.yx,vec2(1.5,2.));
+  float loose=smoothstep(-.1,.22,big.x+n.x);
+  float crack=max(1.-smoothstep(0.,.045,big.z),(1.-smoothstep(0.,.07,bit.z))*loose*.6)*smoothstep(-.22,.12,n.y+.4*bit.y);
+  return vec4(big.xy*vec2(1.25,.8)+bit.xy*vec2(.75,.6)*(.25+.75*loose),big.y*.5+bit.x*.35*loose,crack);
+ }
+ void fracture(vec3 q,vec3 way,float w,float range){
+  vec2 f=pow(abs(way.xz),vec2(4.));f/=f.x+f.y+.0001;
+  vec4 a=f.x>.05?wall(q.zy):vec4(0.),b=f.y>.05?wall(q.xy):vec4(0.);
+  float near=1.-smoothstep(220.,640.,range);
+  soilN+=(f.x*vec3(0.,a.y,a.x)+f.y*vec3(b.x,b.y,0.))*w*near;
+  // Rust and lampblack run down from every shelf.
+  float stain=texture2D(minerals,vec2(f.x>f.y?q.z:q.x,q.y*.12)/12.).g;
+  soilC*=mix(vec3(1.),(1.+.5*(f.x*a.z+f.y*b.z))*(1.-.6*(f.x*a.w+f.y*b.w))*mix(vec3(.62,.6,.6),vec3(1.16,1.06,.98),smoothstep(.36,.6,stain)),w*near);
+ }
+`
+// The survey is projected in real metres. Near the camera evaluate against
+// exact island rings. Beyond the breakers the 20 m raster is sufficient.
+function shoreMaterial(chart,firepit){
+ const mat=new T.MeshStandardMaterial({roughness:1})
+ const varying='varying vec3 bank, bankNormal, grid; varying vec2 strata; varying vec4 landA,landB;\n'
+ mat.onBeforeCompile=shader=>{
+  Object.assign(shader.uniforms,stoneMaps(chart),earthUniforms(),trodden,{firepit:{value:firepit}})
+  shader.vertexShader='attribute vec2 surface; attribute vec4 groundA,groundB;\n'+varying+shader.vertexShader.replace('#include <begin_vertex>',`
+   #include <begin_vertex>
+   vec3 local=mat3(modelMatrix)*position;
+   bank=local+modelMatrix[3].xyz;
+   grid=vec3(local.x+mod(modelMatrix[3].x,${period}.),bank.y,local.z+mod(modelMatrix[3].z,${period}.));
+   bankNormal=normal;
+   strata=surface;landA=groundA;landB=groundB;`)
+  shader.fragmentShader=varying+geology+earthGLSL+jointGLSL+treadGLSL+'uniform vec4 firepit;\n'+shader.fragmentShader
+   .replace('#include <color_fragment>',`
+    vec3 landN=normalize(bankNormal),p=bank;
+    // The bed is only known by its distance from shore, which leaves a crease
+    // down the middle of every creek. Water has worn those away.
+    landN=normalize(mix(landN,vec3(0.,1.,0.),.88*smoothstep(-.1,-.7,p.y)*(1.-smoothstep(.05,.34,abs(strata.x)))*smoothstep(.75,.9,landN.y)));
+    float range=length(vViewPosition);
+    float uncut=1.-smoothstep(.05,.34,abs(strata.x));
+    vec4 needles=texture2D(minerals,p.xz*.32);
+    vec4 mid=texture2D(minerals,p.xz*.034);
+    vec4 cover=texture2D(minerals,p.xz*.00163);
+    // Two turned copies at odd scales, so that nothing repeats from the air.
+    vec4 broad=texture2D(minerals,mat2(.788,-.616,.616,.788)*p.xz*.0117+.37);
+    vec4 vast=texture2D(minerals,mat2(.454,.891,-.891,.454)*p.xz*.0043+.61);
+    float high=smoothstep(60.,260.,range);
+    mid=mix(mid,broad,high*.62);
+    float grain=needles.b-.5;
+    float level=landN.y+.13*(mid.r-.5)+.09*(needles.g-.5);
+    float steep=1.-smoothstep(.7,.84,level);
+    float forest=smoothstep(.2,.7,cover.a*.42+cover.r*.58+mid.g*.19);
+    float beach=(1.-smoothstep(.28,.95,p.y+.5*(mid.r-.5)))*uncut;
+    // A worn path wanders beyond the tents, ending in the leaf litter.
+    vec2 delta=p.xz-firepit.xy;
+    vec2 lane=vec2(dot(delta,vec2(firepit.z,-firepit.w)),dot(delta,firepit.wz));
+    float scuff=needles.g*.40+needles.r*.48+grain*.24-.45;
+    float tread=1.-smoothstep(2.05,5.75,length(lane*vec2(1.1,.95))+scuff*1.91);
+    float trail=(1.-smoothstep(.26,1.02,abs(lane.x-.57*sin(lane.y*.65)-.45)+scuff))*
+      smoothstep(1.,3.,lane.y)*(1.-smoothstep(4.,11.,lane.y));
+    float worn=trod(p.xz);
+    float bare=max(max(tread,trail),smoothstep(.38,.62,worn+scuff*.34*step(.02,worn)))*uncut;
+    float mire=landA.x*uncut,lea=landA.y*uncut,crop=landA.z*uncut,dome=landA.w*uncut,dune=landB.x*uncut,leafy=landB.y,sunk=landB.z*2.5,seep=landB.w*uncut;
+    beach=max(beach*(1.-mire),dune);
+    float ash=1.-smoothstep(.41,1.46,length(lane-vec2(.45,.84))+scuff*.42);
+    soilStart(grid.xz,range);
+    float left=1.;
+    face(L_CLIFF,grid,landN,steep*.75,vec3(.8,1.08,1.7));
+    face(L_MOSS,grid,landN,steep*smoothstep(.45,.6,mid.a)*.8,vec3(.8,.82,.86));
+    if(steep>.02)fracture(grid,landN,steep,range);
+    left-=steep;
+    float dug=(1.-uncut)*left;
+    soil(L_MUD,grid.xz,dug*.6,vec3(.7,.6,.52));
+    soil(L_GRAVEL,grid.xz,dug*.5,vec3(.85));
+    left-=dug;
+    float shingle=smoothstep(.4,.56,mid.b*.6+.4*needles.r)*(1.-.94*dune);
+    soil(L_PEBBLES,grid.xz,left*beach*shingle,vec3(.86,.82,.74));
+    soil(L_SAND,grid.xz,left*beach*(1.-shingle),mix(vec3(1.75,1.6,1.32),vec3(2.8,2.76,2.62)*(.9+.2*mid.a),dune));
+    left*=1.-beach;
+    float packed=worn>.02?smoothstep(.3,.62,mid.g*.5+mid.b*.5)*(1.-max(tread,trail)):0.;
+    soil(L_MUD,grid.xz,left*bare*(worn>.02?.45+.55*packed:0.),vec3(1.12,.96,.78));
+    soil(L_TRAIL,grid.xz,left*bare*(1.-.8*packed),mix(vec3(.74,.68,.6),vec3(.16),ash));
+    left*=1.-bare;
+    // Bare shield: pink and grey gneiss, with lichen on its back and moss,
+    // needles and grass where a crack holds a little earth.
+    float crack=smoothstep(.645,.71,mix(mid.r*.55+needles.g*.3+mid.b*.15,broad.r*.42+vast.r*.33+mid.b*.15+.05,high));
+    float bald=dome*(1.-crack*.86);
+    vec3 gneiss=mix(vec3(1.32,1.72,2.6),vec3(.98,1.5,2.7),smoothstep(.35,.65,cover.g*.6+mid.a*.4));
+    // Drawn out in bands, pink and dark, all along the grain of the country.
+    float band=sin(dot(p.xz,vec2(.62,.79))*1.35+7.*mid.g+2.2*needles.b)*.6+sin(dot(p.xz,vec2(.55,.83))*.31+9.*mid.b)*.55;
+    gneiss*=mix(vec3(1.),mix(vec3(.66,.64,.62),vec3(1.24,1.04,.98),smoothstep(-.55,.6,band)),1.-.6*high);
+    soil(L_CLIFF,grid.xz,left*bald*.95,gneiss);
+    float lichen=smoothstep(.5,.68,mid.a*.6+needles.r*.4);
+    soil(L_MOSS,grid.xz,left*bald*lichen*.4,vec3(1.2,1.38,1.2));
+    left*=1.-bald*.93;
+    // Peat, sedge and standing water.
+    soil(L_MUD,grid.xz,left*mire*.8,vec3(.42,.36,.27));
+    soil(L_GRASS,grid.xz,left*mire*smoothstep(.42,.62,mid.g*.6+needles.r*.4),vec3(1.02,.92,.5));
+    left*=1.-mire*.95;
+    // The clay plain, in long lots: stubble, hay, green rye and turned earth.
+    vec2 lot=floor(vec2(p.x/182.+.13*sin(p.z*.004),p.z/410.));
+    float crops=fract(lot.x*.61803+lot.y*.75488);
+    float rows=mix(.5+.5*sin((fract(crops*7.)<.5?p.x:p.z)*8.2),.5,smoothstep(35.,110.,range));
+    float ploughed=step(.82,crops),stubble=step(crops,.32),wheaten=step(crops,.56)-stubble,blooming=step(crops,.66)*step(.56,crops);
+    float line=1.-smoothstep(.006,.016,abs(fract(p.x/182.+.13*sin(p.z*.004)+.5)-.5));
+    soil(L_MUD,grid.xz,left*crop*mix(.3,.95,ploughed),mix(vec3(1.05,.86,.66),vec3(1.22,.98,.76),rows)*mix(1.,.72+.4*rows,ploughed));
+    soil(L_GRASS,grid.xz,left*crop*(1.-ploughed*(1.-line))*mix(.62+.38*rows,.3+.7*rows,stubble),mix(mix(vec3(.86,.98,.46),vec3(1.72,1.45,.86),max(stubble,wheaten*.8)),vec3(.8,.95,.5),line));
+    left*=1.-crop*.96;
+    soil(L_GRASS,grid.xz,left*lea*.95,mix(vec3(.95,1.02,.55),vec3(1.5,1.3,.68),smoothstep(.35,.65,mid.b)));
+    soil(L_TRAIL,grid.xz,left*lea*smoothstep(.62,.74,mid.r*.6+needles.a*.4)*.6,vec3(.8,.74,.62));
+    left*=1.-lea*.94;
+    soil(L_MUD,grid.xz,left*seep*.55,vec3(.5,.46,.36));
+    soil(L_MOSS,grid.xz,left*seep*.5,vec3(.72,.95,.5));
+    left*=1.-seep*.75;
+    float litter=smoothstep(.30,.50,needles.a*.3+mid.b*.45+forest*.3);
+    float open1=smoothstep(.56,.70,mid.r*.7+needles.r*.3)*.7;
+    soil(L_MUD,grid.xz,left*open1*(1.-litter)*.7,vec3(.72,.68,.6));
+    // Maple woods lie ankle deep in leaves. Pines lay down a red-brown carpet.
+    soil(L_LEAVES,grid.xz,left*litter*mix(forest*.35,1.,leafy),mix(vec3(2.1,1.7,1.25),vec3(2.7,1.95,1.25),leafy));
+    soil(L_FOREST,grid.xz,left*(1.-litter*leafy)*mix(.3,1.,max(forest,1.-leafy)),mix(vec3(1.95,1.45,.98),vec3(1.6,1.5,1.05),leafy));
+    soil(L_GRASS,grid.xz,left*(1.-litter*forest)*(1.-forest)*.9,vec3(.74,.84,.5));
+    soilEnd();
+    float stoneAmount=steep;
+    // Past the reach of the drawn blades the ground takes on their colour.
+    float grown=mix(.36,1.,smoothstep(12.,58.,range))*(1.-steep)*(1.-beach)*(1.-bare)*uncut*(1.-min(1.,crop+dune))*(1.-bald);
+    vec3 sward=mix(vec3(.12,.145,.036),mix(vec3(.06,.088,.024),vec3(.115,.082,.028),leafy*smoothstep(.4,.6,mid.b)),forest);
+    sward=mix(mix(sward,mix(vec3(.1,.16,.036),vec3(.2,.19,.05),smoothstep(.4,.62,mid.b)),lea),mix(vec3(.085,.12,.032),vec3(.2,.168,.042),smoothstep(.4,.6,mid.b)),mire);
+    sward=mix(sward,mix(vec3(.105,.115,.05),vec3(.135,.095,.045),smoothstep(.45,.62,mid.b)),dome);
+    soilC=mix(soilC,sward*(.45+1.1*mid.g)*(.7+.6*needles.g),grown*mix(.72,.94,smoothstep(40.,110.,range)));
+    // Beyond the drawn trees the slope takes the colour of its canopy.
+    vec3 distant=mix(vec3(.075,.1,.03),vec3(.022,.05,.026),forest)*(.54+.92*mid.r);
+    // Seen from the air there is always canopy, or marsh, and never bare floor.
+    float aloft=smoothstep(45.,170.,cameraPosition.y);
+    float away=smoothstep(mix(200.,70.,aloft),mix(900.,300.,aloft),range)*mix(smoothstep(.4,6.,p.y),smoothstep(.12,.7,p.y),aloft);
+    distant=mix(distant,mix(vec3(.115,.12,.042),mix(vec3(.030,.052,.019),vec3(.085,.058,.017),smoothstep(.52,.66,mid.b))*(.45+1.05*needles.r),smoothstep(1.1,3.4,p.y+1.6*(mid.r-.5)))*(.7+.6*mid.g),aloft);
+    // Each kind of country keeps its own colour to the horizon.
+    distant=mix(distant,mix(vec3(.034,.058,.026),mix(vec3(.12,.115,.026),vec3(.2,.105,.022),smoothstep(.42,.62,mid.a*.6+cover.r*.4)),leafy*.75)*(.5+.85*mid.r),.75);
+    // The bare shield has a grain. Ice ground it along its bands, pink and grey,
+    // and pines stand in rows wherever a crack runs through it.
+    float run=dot(p.xz,vec2(.62,.79)),over=dot(p.xz,vec2(-.79,.62)),wave=5.5*vast.g+3.*broad.b;
+    float strip=texture2D(minerals,vec2(run/70.+.11*wave,over/420.)).r,thin=texture2D(minerals,vec2(run/23.+.17*wave,over/170.)+.4).g;
+    vec3 shield_=mix(vec3(.335,.25,.2),vec3(.22,.215,.205),smoothstep(.36,.62,strip))*(.62+.8*thin);
+    shield_=mix(shield_,vec3(.15,.155,.115),smoothstep(.5,.66,mid.a*.5+vast.b*.5)*.55);
+    shield_=mix(shield_,vec3(.045,.066,.026)*(.6+.9*needles.g),smoothstep(.53,.62,thin*.55+broad.r*.45)*.9);
+    vec3 field_=mix(vec3(.16,.19,.052),vec3(.37,.275,.1),stubble);
+    field_=mix(mix(field_,vec3(.4,.27,.075),wheaten),mix(vec3(.21,.2,.09),vec3(.36,.34,.22),mid.r),blooming);
+    field_=mix(mix(field_,vec3(.15,.1,.062),ploughed),vec3(.075,.11,.035),line*.8);
+    distant=mix(distant,field_*(.8+.35*mid.g),crop);
+    distant=mix(distant,mix(vec3(.17,.185,.055),vec3(.25,.215,.085),mid.b),lea*.9);
+    distant=mix(distant,mix(vec3(.155,.135,.055),vec3(.095,.115,.04),smoothstep(.4,.6,mid.b))*(.7+.6*mid.r),mire);
+    distant=mix(distant,mix(shield_,vec3(.085,.09,.05),crack*.6)*(.8+.4*mid.a),dome*.9);
+    distant=mix(distant,vec3(.5,.41,.27),dune);
+    // Ferns and moss close over the brown between the stems.
+    float ferns=(1.-min(1.,mire+crop+lea+dome+dune))*aloft*smoothstep(.35,.75,p.y)*smoothstep(.34,.62,mid.g*.5+needles.r*.3+cover.b*.2);
+    soilC=mix(soilC,vec3(.052,.074,.02)*(.5+1.*needles.g),ferns*.8*(1.-steep));
+    soilC=mix(soilC,distant,away);
+    // Nothing that grows lies flat. Lumps and hollows of a few metres, lit
+    // from where the sun stands, for all that is past the drawn blades.
+    #if NUM_DIR_LIGHTS > 0
+    float lumpy=smoothstep(26.,80.,range)*(1.-smoothstep(500.,1300.,range))*(1.-steep)*(1.-beach)*(1.-bare)*uncut*(1.-crop*.8)*(1.-dome*.55);
+    if(lumpy>.01){
+     vec3 sunW=directionalLights[0].direction*mat3(viewMatrix);
+     vec2 to=sunW.xz/max(.3,length(sunW.xz));
+     vec4 l0=texture2D(minerals,p.xz*.14+.2),l1=texture2D(minerals,(p.xz+to*.9)*.14+.2),l2=texture2D(minerals,(p.xz+to*.36)*.32);
+     float swell=(l0.r-l1.r)*1.15+(l0.b-l1.b)*.7+(needles.r-l2.r)*.55,hollow=smoothstep(.3,.62,l0.r*.5+needles.r*.3+l0.b*.2);
+     soilC*=mix(1.,clamp(1.+swell*min(3.4,1.5/max(.2,sunW.y)),.25,1.9)*mix(.55,1.2,hollow),lumpy);
+    }
+    #endif
+    float damp=max(1.-smoothstep(.02,.33,p.y+.2*(needles.r-.5)),max(mire*.45*smoothstep(.62,.4,mid.g),seep*.5));
+    // Pond water is weak tea.
+    if(sunk>.004)soilC*=mix(1.,.62,min(1.,sunk*14.))*exp(-sunk*vec3(.8,1.15,2.1))*(1.-.4*away);
+    // The lake too, though clearer. A swimmer looks through less of it.
+    float drowned=max(0.,-p.y)*uncut*smoothstep(-.05,.5,cameraPosition.y);
+    soilC*=exp(-min(drowned,4.)*vec3(.5,.62,1.25));
+    diffuseColor.rgb*=soilC*(1.-damp*.5)*strata.y*(.8+.42*mid.g);`)
+   .replace('#include <normal_fragment_begin>',`#include <normal_fragment_begin>
+    normal=normalize(mat3(viewMatrix)*normalize(landN+soilN*(1.05-.8*away)));`)
+   .replace('#include <roughnessmap_fragment>',`
+    float roughnessFactor=mix(clamp(soilR*1.15,.3,1.),.3,damp*.8);`)
+ }
+ return mat
+}
+
+function topology(n){
+ const indices=[],edge=[],stride=n+1
+ for(let i=0;i<n;i++){
+  for(let j=0;j<n;j++){
+   const k=i*stride+j
+   indices.push(k,k+stride,k+1,k+1,k+stride,k+stride+1)
+  }
+ }
+ for(let i=0;i<n;i++)edge.push(i)
+ for(let i=0;i<n;i++)edge.push(i*stride+n)
+ for(let i=0;i<n;i++)edge.push(n*stride+n-i)
+ for(let i=0;i<n;i++)edge.push((n-i)*stride)
+ for(let i=0;i<edge.length;i++){
+  const j=(i+1)%edge.length,k=stride*stride
+  indices.push(edge[i],edge[j],k+i,k+i,edge[j],k+j)
+ }
+ return {indices:new Uint16Array(indices),edge}
+}
+
+// Build the current leaf grid at a fixed cost per cell. Include a slim
+// vertical skirt around each tile so mismatched grid levels never open a
+// window below the shore. Normals use a halo outside the mesh on all sides.
+function shoreTile(chart,mat,x,z,size,n,net){
+ const step=size/n,m=n+3,row=n+1
+ const samples=new Float32Array(m*m)
+ const near=step<=8,land=(chart.source||chart).country
+ if(land)land.coarse=step>2
+ let high=-Infinity
+ for(let j=-1,k=0;j<=n+1;j++)for(let i=-1;i<=n+1;i++,k++){
+  const u=x+step*i,v=z+step*j
+  const h=near?chart.height(u,v):chart.fast(u,v)
+  if(h>high)high=h
+  samples[k]=h
+ }
+ // Only a diver can see the deep floor. Keep it on the finest ring
+ // so the camera can cross the waterline without rebuilding terrain.
+ if(high< -4&&size>16){if(land)land.coarse=false;return null}
+ const count=row*row+net.edge.length,geo=new T.BufferGeometry()
+ const vs=new T.BufferAttribute(new Float32Array(count*3),3)
+ const ns=new T.BufferAttribute(new Float32Array(count*3),3)
+ for(let j=0,k=0;j<=n;j++)for(let i=0;i<=n;i++,k++){
+  const a=(j+1)*m+i+1,h=samples[a]
+  const dx=samples[a-1]-samples[a+1],dz=samples[a-m]-samples[a+m],dy=2*step
+  const norm=1/Math.sqrt(dx*dx+dy*dy+dz*dz)
+  vs.setXYZ(k,i*step,h,j*step)
+  ns.setXYZ(k,dx*norm,dy*norm,dz*norm)
+ }
+ for(let i=0;i<net.edge.length;i++){
+  const a=net.edge[i],b=row*row+i
+  vs.copyAt(b,vs,a);vs.setY(b,vs.getY(a)-Math.min(58,1.4*step+.45));ns.copyAt(b,ns,a)
+ }
+ geo.setAttribute('position',vs);geo.setAttribute('normal',ns)
+ geo.setAttribute('surface',new T.BufferAttribute(net.surface??=Float32Array.from({length:count*2},(_,i)=>i%2),2))
+ dressGround(geo,x,z,1,chart,0,!near)
+ if(land)land.coarse=false
+ geo.setIndex(new T.BufferAttribute(net.indices,1))
+ geo.computeBoundingSphere()
+ const mesh=new T.Mesh(geo,mat)
+ if(high< -4)mesh.layers.set(1)
+ mesh.position.set(x,0,z);mesh.updateMatrix();mesh.matrixAutoUpdate=false
+ mesh.receiveShadow=size<=256
+ mesh.castShadow=size<=128&&high>=-4
+ return mesh
+}
+
+// Coarse parents remain live while their children stream. Reusing parent
+// tiles for subsequent turns and a discard margin around the player prevents
+// a burst of terrain generation when the helm swings back to the shore.
+export function coasts(scene,chart,quality='balanced'){
+ const n=quality==='high'?32:quality==='low'?16:24
+ const firepit=new T.Vector4(1e5,1e5,1,0)
+ const net=topology(n),mat=shoreMaterial(chart,firepit)
+ const root=new T.Group()
+ root.name='Canadian Shield'
+ scene.add(root)
+ const store=new Map(),draw=[]
+ let far=12288
+ const lod=quality==='high'?2.24:quality==='low'?1.34:1.77
+ let cx=Infinity,cz=Infinity,revision=0,budget=0,pending=false,urgent=false,lastVersion=0,before=0
+ function visit(x,z,size){
+  const dx=Math.max(0,x-cx,cx-x-size),dz=Math.max(0,z-cz,cz-z-size)
+  const dist=dx*dx+dz*dz
+  if(dist>far*far)return true
+  const key=x+':'+z+':'+size
+  let tile=store.get(key)
+  const edits=size===16?chart.map?.get(square(x,z)):null
+  const stamp=edits&&edits.length*16+(chart.map.has(square(x+16,z))?1:0)+(chart.map.has(square(x-16,z))?2:0)+(chart.map.has(square(x,z-16))?4:0)+(chart.map.has(square(x,z+16))?8:0)
+  if(tile&&stamp!==tile.revision){
+   if(tile.mesh){root.remove(tile.mesh);tile.mesh.geometry.dispose()}
+   tile=null
+  }
+  if(!tile){
+   if(size<4096&&performance.now()>budget){pending=true;if(dist<14400)urgent=true;return false}
+   const mesh=edits?bankTile(chart,mat,x,z,edits):shoreTile(chart,mat,x,z,size,n,net)
+   tile={mesh,revision:stamp};store.set(key,tile)
+   if(mesh){mesh.visible=false;root.add(mesh)}
+  }
+  tile.last=revision
+  let show=true
+  if(size>24&&dist<size*size*lod*lod){
+   const s=size/2,first=draw.length
+   // The ground underfoot comes first.
+   const u=cx<x+s?0:s,v=cz<z+s?0:s
+   const ready=visit(x+u,z+v,s)&&visit(x+s-u,z+v,s)&&visit(x+u,z+s-v,s)&&visit(x+s-u,z+s-v,s)
+   // A partially streamed set would fight its parent for depth. Only
+   // swap in the children as a complete set, retaining the cached work.
+   if(!ready)draw.length=first
+   show=!ready
+  }
+  if(show&&tile.mesh)draw.push(tile.mesh)
+  return true
+ }
+ function refresh(x,z,initial=false,up=0){
+  if(!pending&&chart.version===lastVersion&&Math.abs(x-cx)+Math.abs(z-cz)<7)return
+  const camp=chart.camps?.find(c=>Math.abs(c.x-x)<180&&Math.abs(c.z-z)<180)
+  if(camp)firepit.set(camp.x,camp.z,Math.cos(camp.facing),Math.sin(camp.facing))
+  else firepit.set(1e5,1e5,1,0)
+  lastVersion=chart.version;far=12288+Math.min(1,up/1100)*8192
+  if(Math.abs(x-cx)+Math.abs(z-cz)>2200)initial=true
+  cx=x;cz=z;revision++;pending=false
+  // A slow machine gets the same share of every frame, not the same few
+  // milliseconds, or the far shore would stay coarse for a minute.
+  const until=performance.now(),frame=Math.min(240,until-before)
+  budget=until+(initial?240:Math.max(urgent?9:2.4,frame*.16));before=until
+  urgent=false
+  for(const mesh of draw)mesh.visible=false
+  draw.length=0
+  const span=8192
+  const a=Math.floor(x/span),b=Math.floor(z/span)
+  visit(a*span,b*span,span)
+  for(let i=Math.floor((x-far)/span);i<=Math.floor((x+far)/span);i++)
+   for(let j=Math.floor((z-far)/span);j<=Math.floor((z+far)/span);j++)if(i!==a||j!==b)visit(i*span,j*span,span)
+  for(const mesh of draw)mesh.visible=true
+  for(const [key,tile] of store){
+   if(tile.last>=revision-7)continue
+   if(tile.mesh){root.remove(tile.mesh);tile.mesh.geometry.dispose()}
+   store.delete(key)
+  }
+ }
+ refresh.stats=()=>({pending,chunks:store.size,visible:root.children.filter(m=>m.visible).length})
+ return refresh
+}

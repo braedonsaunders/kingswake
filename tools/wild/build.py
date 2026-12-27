@@ -1,0 +1,151 @@
+#!/usr/bin/env python3
+"""Turn generated animals and statues into something the game can move.
+
+ build.py <work dir> <gltfpack> <models dir> [name,name]
+
+An animal is turned to face forward, rebuilt as a small mesh with its picture
+painted back on, and given a skeleton from the joints listed in beasts.py. Its
+feet are found from the mesh itself. Same file layout as public/people."""
+import json,struct,sys
+from pathlib import Path
+import numpy as np
+from PIL import Image
+from scipy.spatial import cKDTree as KD
+from scipy.sparse import coo_matrix
+root=Path(__file__).resolve().parents[2];sys.path.insert(0,str(root/'tools/props'));sys.path.insert(0,str(Path(__file__).parent));sys.path.insert(0,str(root/'tools'))
+from scene import Scene,setup
+from remake import remake,coarser,unit,weld
+from ktx import encode
+from beasts import BEASTS,STATUES
+import beasts
+work,packer,models=Path(sys.argv[1]),sys.argv[2],Path(sys.argv[3])
+work.mkdir(parents=True,exist_ok=True);setup(work,packer);out=root/'public/wild';out.mkdir(parents=True,exist_ok=True)
+def turned(v,n,e):
+ q=v[:,[0,2]]-v[:,[0,2]].mean(0)
+ if 'turn' in e:a=np.radians(e['turn'])
+ else:w,V=np.linalg.eigh(np.cov(q[::9].T));a=np.arctan2(*V[:,1])
+ R=np.array([[np.cos(a),0,-np.sin(a)],[0,1,0],[np.sin(a),0,np.cos(a)]]);p=v@R.T
+ if e.get('flip'):R=np.diag([-1,1,-1])@R;p=v@R.T
+ off=np.array([(p[:,0].min()+p[:,0].max())/2,p[:,1].min(),(p[:,2].min()+p[:,2].max())/2]);S=np.ptp(p[:,1])
+ return (p-off)/S,n@R.T
+def skeleton(p,e):
+ J={};up={};mid=e.get('mid',0.)
+ # Feet: the lowest skin of each quarter of the body.
+ split=(e['shoulder'][1]+e['hip'][1])/2;feet={}
+ for f in ('f','b'):
+  for s in (1,-1):
+   on=(p[:,2]>split if f=='f' else p[:,2]<split)&(np.sign(p[:,0]-mid)==s)&(p[:,1]<e.get('low',.3))&(np.abs(p[:,2]-(e['shoulder'][1] if f=='f' else e['hip'][1]))<.42)
+   q=p[on];g=q[q[:,1]<q[:,1].min()+.045];feet[f,s]=(np.median(g[:,0]),q[:,1].min(),(g[:,2].min()+g[:,2].max())/2,g[:,2].max())
+ def j(k,parent,x,y,z):J[k]=np.array([x,y,z]);up[k]=parent
+ j('hips',None,mid,*e['hips']);j('chest','hips',mid,*e['chest']);j('neck','chest',mid,*e['neck']);j('head','neck',e.get('headx',mid),*e['head'])
+ last='hips'
+ for i,t in enumerate(e['tail'][:-1]):j(f'tail{i}',last,t[2] if len(t)>2 else mid,t[0],t[1]);last=f'tail{i}'
+ ends={'head':np.array([e.get('headx',mid),*e['nose']]),last:np.array([mid,*e['tail'][-1][:2]])}
+ for (f,s),(fx,fy,fz,tip) in feet.items():
+  a,b_,c=('shoulder','elbow','wrist') if f=='f' else ('hip','knee','hock');w=e[c]
+  j(f'{f}u{s}','chest' if f=='f' else 'hips',mid+(fx-mid)*.8,*e[a]);j(f'{f}l{s}',f'{f}u{s}',mid+(fx-mid)*.95,e[b_][0],e[b_][1]+(fz-e[a][1])*(.35 if f=='f' else .3));j(f'{f}f{s}',f'{f}l{s}',fx,fy+w[0],fz+w[1]);ends[f'{f}f{s}']=np.array([fx,fy+.01,tip])
+ return J,up,ends
+def weights(p,J,up,ends,e):
+ names=list(J);child={}
+ for k,u in up.items():
+  if u and u not in ('hips','chest'):child[u]=k
+ child['hips']='chest';child['chest']='neck'
+ D=np.zeros((len(p),len(names)))
+ for i,k in enumerate(names):
+  a=J[k];b=ends[k] if k in ends else J[child[k]];t=np.clip(((p-a)@(b-a))/((b-a)@(b-a)),0,1)[:,None];d=np.linalg.norm(p-a-(b-a)*t,axis=1)
+  if k[1:2] in('u','l','f') and k[0] in 'fb' and k[-1]=='1':
+   s=-1 if k[-2:]=='-1' else 1;d=d+np.clip(-(p[:,0]-e.get('mid',0))*s,0,1)*4+np.clip(p[:,1]-e['shoulder' if k[0]=='f' else 'hip'][0]*1.02,0,1)*1.6
+  else:
+   # The trunk is a thick tube. It lets go of anything below the belly.
+   d=np.maximum(0,d-(e.get('girth',.16) if k in('hips','chest') else .05 if k in('neck','head') else .0))
+   if k in('hips','chest'):d=d+np.clip(e.get('belly',.34)-p[:,1],0,1)*2.4
+  D[:,i]=d
+ if 'crown' in e:D+=np.clip((p[:,1]-e['crown'])*30,0,1)[:,None]*np.array([0. if k=='head' else 3. for k in names])
+ W=(1/(D+.018))**4;W/=W.sum(1,keepdims=True);return W,names
+# Somebody photographed in mid step: swing each leg back under the body, so the
+# animal rests square and a walk has the same reach both ways. Hooves stay flat.
+def square(P,N,w,names,J,ends,e):
+ at=e['plumb'] if isinstance(e['plumb'],dict) else {};M={k:np.eye(4) for k in names}
+ def about(a,pivot):
+  R=np.eye(4);R[1:3,1:3]=[[np.cos(a),-np.sin(a)],[np.sin(a),np.cos(a)]];R[:3,3]=pivot-R[:3,:3]@pivot;return R
+ for f in 'fb':
+  for s in ('1','-1'):
+   u,l,k=J[f+'u'+s],J[f+'l'+s],J[f+'f'+s];d=k-u;a=np.arctan2(-d[2]+at.get(f,0.),-d[1])
+   A=about(-a,u);M[f+'u'+s]=M[f+'l'+s]=A;q=(A@[*k,1])[:3];M[f+'f'+s]=about(a,q)@A
+ B=np.einsum('vj,jab->vab',w,np.stack([M[k] for k in names]));P2=np.einsum('vab,vb->va',B[:,:3,:3],P)+B[:,:3,3];N2=unit(np.einsum('vab,vb->va',B[:,:3,:3],N))
+ J2={k:(M[k]@[*J[k],1])[:3] for k in names};low=P2[:,1].min();P2[:,1]-=low
+ for k in J2:J2[k][1]-=low
+ return P2,N2,J2
+# A bird photographed from above, wings out: lay it on its belly, head to +z, and
+# take the bend out of the wings so the game can put its own in.
+def lay(p,n,e):
+ M=np.array([[-1,0,0],[0,0,1],[0,1,0.]]) if e['lay']>0 else np.array([[1,0,0],[0,0,-1],[0,1,0.]])
+ p,n=p@M.T,n@M.T;p[:,0]-=(p[:,0].min()+p[:,0].max())/2;p/=np.ptp(p[:,0]);x=np.abs(p[:,0]);root=e.get('root',.09)
+ b=np.linspace(root,.5,15);mid=np.array([np.median(p[(x>=u-.02)&(x<u+.02),1]) for u in b]);mid=np.convolve(np.pad(mid,2,'edge'),np.ones(5)/5,'valid')
+ k=np.clip((x-root)/.05,0,1);p[:,1]-=np.interp(x,b,mid-mid[0])*k;p[:,1]-=np.median(p[x<.05,1])
+ z=p[x<.05,2];p[:,2]-=(z.min()+z.max())/2;return p,n
+# Turn part of an animal about a point (z, y), nose up for a positive angle. w is
+# how far each point goes along.
+def bend(p,n,w,angle,z,y):
+ a=np.radians(angle)*w;c,s=np.cos(a),np.sin(a);q,m=p.copy(),n.copy();dz,dy=p[:,2]-z,p[:,1]-y
+ q[:,2]=z+dz*c-dy*s;q[:,1]=y+dy*c+dz*s;m[:,2]=n[:,2]*c-n[:,1]*s;m[:,1]=n[:,1]*c+n[:,2]*s
+ return q,m
+ramp=lambda v,a,b:(lambda t:t*t*(3-2*t))(np.clip((v-a)/(b-a),0,1))
+beasts.bend,beasts.ramp=bend,ramp
+# A creature put together from pieces of several models, in metres, head to +z.
+def pieces(name,e):
+ got=[];n_=len(e['of'])
+ for i,(source,keep,*moves) in enumerate(e['of']):
+  q=STATUES[source];s=Scene(models/(source+'.glb'));(_,m,v,n,uv,k),=s.parts();maps=s.maps(m);p,n=turned(v,n,q)
+  if 'lay' in q:p,n=lay(p,n,q)
+  p=p*q['tall'];k=k[keep(p)[k].all(1)];used=np.unique(k);back=np.zeros(len(p),int);back[used]=np.arange(len(used));p,n,uv,k=p[used],n[used],uv[used],back[k]
+  for f in moves:p,n=f(p,n)
+  got.append((p,n,np.c_[(uv[:,0]%1+i)/n_,uv[:,1]%1],k,maps))
+ size=got[0][4]['colour'].size;side=lambda key:Image.fromarray(np.hstack([np.asarray(g[4][key].convert('RGB').resize(size)) for g in got]))
+ at=np.cumsum([0]+[len(g[0]) for g in got]);p=np.vstack([g[0] for g in got])/e['tall']
+ return p,np.vstack([g[1] for g in got]),np.vstack([g[2] for g in got]),np.vstack([g[3]+o for g,o in zip(got,at)]),dict(colour=side('colour'),orm=side('orm'))
+def whole(name,e,rigid):
+ s=Scene(models/(name+'.glb'));(_,m,v,n,uv,k),=s.parts();maps=s.maps(m);p,n=turned(v,n,e) if not rigid or 'turn' in e else (((v-[(v[:,0].min()+v[:,0].max())/2,v[:,1].min(),(v[:,2].min()+v[:,2].max())/2])/np.ptp(v[:,1])),n)
+ if 'lay' in e:p,n=lay(p,n,e)
+ return p,n,uv,k,maps
+def build(name,e,rigid):
+ if 'of' in e:p,n,uv,k,maps=pieces(name,e)
+ else:p,n,uv,k,maps=whole(name,e,rigid)
+ tris,px=e.get('tris',9000),e.get('px',1024)
+ (P,N,T,K),c,b,o=remake(p,n,uv,k,maps['colour'],maps['orm'],tris,px,crease=e.get('crease',100),keep=e.get('keep',.003),cache=work,tag=name)
+ if rigid:w=np.ones((len(P),1));names=['root'];J={'root':np.zeros(3)};up={'root':None}
+ else:
+  J,up,ends=skeleton(p,e);w,names=weights(P,J,up,ends,e)
+  pv,pk=weld(P,K,1e-4);_,back=KD(pv).query(P);A=coo_matrix((np.ones(len(pk)*6),(pk[:,[0,1,2,1,2,0]].ravel(),pk[:,[1,2,0,0,1,2]].ravel())),shape=(len(pv),)*2).tocsr();A=A.multiply(1/np.maximum(A.sum(1),1)).tocsr()
+  pw=np.zeros((len(pv),len(names)));pw[back]=w
+  for _ in range(e.get('soft',5)):pw=.5*pw+.5*(A@pw)
+  w=pw[back]
+  if e.get('plumb'):P,N,J=square(P,N,w,names,J,ends,e)
+ # The game looks down -z.
+ F=np.array([-1,1,-1])*e['tall'];flip=np.array([-1,1,-1]);strip=px//4;deep=px+strip;sheets=[np.zeros((deep,px,3),np.uint8) for _ in range(3)]
+ for sheet,im in zip(sheets,(c,b,o)):sheet[:px]=np.asarray(im)
+ sheets[1][px:]=(128,128,255);whole=[dict(colour=c,normal=b,orm=o)];near=KD(P);verts=[];idx=[];lods=[];count=0;lo,hi=(P*F).min(0),(P*F).max(0)
+ for level,want in enumerate((0,tris//4,tris//(12 if not rigid else 14))):
+  if level:
+   (q,nn,t,kk),*ims=coarser([(P,N,T,K)],whole,want,strip,crease=85,cache=work,tag=name);x=(level-1)*strip
+   for sheet,im in zip(sheets,ims):sheet[px:,x:x+strip]=np.asarray(im)
+   t=np.c_[(t[:,0]*strip+x)/px,(t[:,1]*strip+px)/deep]
+  else:q,nn,t,kk=P,N,T*[1,px/deep],K
+  _,j=near.query(q);ww=w[j]
+  if ww.shape[1]<4:ww=np.pad(ww,((0,0),(0,4-ww.shape[1])))
+  top=np.argsort(-ww,1)[:,:4];g=np.take_along_axis(ww,top,1);g=np.round(g/g.sum(1,keepdims=True)*255).astype(int);g[:,0]+=255-g.sum(1);q=np.clip(q*F,lo,hi)
+  rec=np.zeros(len(q),dtype=[('p','<i2',3),('m','<i2'),('n','i1',4),('t','<u2',2),('j','u1',4),('w','u1',4)])
+  rec['p']=np.round((q-lo)/(hi-lo)*65535-32768).clip(-32768,32767);rec['n'][:,:3]=np.round(unit(nn*flip)*127);rec['t']=np.round(t.clip(0,1)*65535);rec['j']=top;rec['w']=g
+  lods.append([len(idx),kk.size,count,len(q)]);idx.extend((kk.ravel()+count).tolist());verts.append(rec.tobytes());count+=len(q)
+ (out/(name+'.bin')).write_bytes(struct.pack('<2I',count,len(idx))+b''.join(verts)+np.array(idx,np.uint32).tobytes())
+ rough=np.maximum(sheets[2][...,1],e.get('rough',150));tone=np.clip((sheets[0]/255.)**(e.get('gamma',1.))*e.get('light',1.),0,1)*255
+ Image.fromarray(np.dstack([tone.astype(np.uint8),rough])).save(work/(name+'.c.png'));nn=np.asarray(Image.fromarray(sheets[1]).resize((px//2,deep//2),Image.LANCZOS));Image.fromarray(np.dstack([nn[...,0]]*3+[nn[...,1]])).save(work/(name+'.n.png'))
+ encode(work/(name+'.c.png'),out/(name+'.c.ktx2'),'color',work,packer);encode(work/(name+'.n.png'),out/(name+'.n.ktx2'),'attrib',work,packer)
+ print(f'{name:11}',*[l[1]//3 for l in lods],'tris',(hi-lo).round(2),'m',(out/(name+'.bin')).stat().st_size>>10,'KB',flush=True)
+ r=lambda x:[round(float(a),4) for a in x]
+ return dict(low=r(lo),high=r(hi),lods=lods,joints={k:[up[k],*r(J[k]*F)] for k in names})
+book_=root/'src/wildCast.js';book=json.loads(book_.read_text().split('export default ',1)[1]) if book_.exists() else {}
+for name in (sys.argv[4].split(',') if len(sys.argv)>4 else [*BEASTS,*STATUES]):
+ if 'of' not in {**BEASTS,**STATUES}[name] and not (models/(name+'.glb')).exists():print('missing',name);continue
+ book[name]=build(name,{**BEASTS,**STATUES}[name],name in STATUES)
+ book_.write_text('// Written by tools/wild/build.py\nexport default '+json.dumps(book,separators=(',',':'))+'\n')

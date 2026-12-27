@@ -1,0 +1,55 @@
+:is(#a,kbd).pb{display:inline-grid;margin:0;place-items:center;min-width:1.55em;height:1.55em;padding:0;border:0;border-radius:50%;background:#20262a;color:#fff;font:700 .92em/1 'Barlow Condensed','Arial Narrow',system-ui,sans-serif;box-shadow:inset 0 0 0 1.5px #ffffff30,0 1px 3px #0009;vertical-align:baseline;text-shadow:none}
+:is(#a,kbd).pb-a{color:#7fdc6b;box-shadow:inset 0 0 0 2px #5fbf4d,0 1px 3px #0009}
+:is(#a,kbd).pb-b{color:#ff7a6b;box-shadow:inset 0 0 0 2px #e2503f,0 1px 3px #0009}
+:is(#a,kbd).pb-x{color:#6fb4ff;box-shadow:inset 0 0 0 2px #3f8ee6,0 1px 3px #0009}
+:is(#a,kbd).pb-y{color:#ffd257;box-shadow:inset 0 0 0 2px #e8b52e,0 1px 3px #0009}
+:is(#a,kbd).pb-t{border-radius:.45em .45em .3em .3em;padding:0 .42em}
+:is(#a,kbd).pb-s{box-shadow:inset 0 0 0 2px #cfd6da,inset 0 0 0 4px #20262a,0 1px 3px #0009;font-size:.8em;height:1.8em;min-width:1.8em}
+:is(#a,kbd).pb-i{vertical-align:-.42em;background:none;box-shadow:none;min-width:1.7em;height:1.7em}
+:is(#a,kbd).pb-w{box-shadow:inset 0 0 0 2px #e8b52e,0 0 0 2px #15191c,0 0 0 3.5px #e8b52e80;margin:0 .18em}
+:is(#a,kbd).pb svg{width:100%;height:100%;display:block}
+:is(#a,kbd).pb .q{fill:#20262a;stroke:#ffffff55;stroke-width:1.3}:is(#a,kbd).pb .z{fill:#fff}:is(#a,kbd).pb .l{fill:none;stroke:#fff;stroke-width:1.7}
+body.pad{cursor:none}body.pad *{cursor:none}
+body.pad .pad-at{outline:2px solid #ffd98a!important;outline-offset:3px;box-shadow:0 0 0 6px #ffd98a22,0 0 26px #ffcf7a55!important;position:relative;z-index:2;transition:outline-offset .12s}
+body:not(.pad) .pad-at{outline:none}
+body.pad :focus{outline-color:#ffd98a}
+#pad-cursor{position:fixed;left:-13px;top:-13px;width:26px;height:26px;border-radius:50%;border:2px solid #ffe3a5;box-shadow:0 0 12px #ffcf7a90,inset 0 0 6px #0008;z-index:90;pointer-events:none}
+#pad-cursor:after{content:'';position:absolute;left:9px;top:9px;width:4px;height:4px;border-radius:50%;background:#fff}
+body:not(.pad) #pad-cursor,#pad-cursor[hidden]{display:none}
+#padline{position:fixed;right:22px;bottom:20px;z-index:3;display:none;gap:9px 16px;flex-wrap:wrap;justify-content:flex-end;max-width:330px;color:#f3ead6;font-size:15px;text-shadow:0 1px 4px #000c;pointer-events:none}
+#padline span{display:flex;align-items:center;gap:6px;white-space:nowrap}
+body.pad #padline{display:flex}body.pad #keys{visibility:hidden}
+body:has(#dialog:not([hidden])) #padline,body:has(#cards:not([hidden])) #padline,body:has(#workshop:not([hidden])) #padline,body:has(#front:not([hidden])) #padline,body.clean #padline{display:none}
+#padhelp{position:fixed;left:50%;bottom:14px;transform:translateX(-50%);z-index:70;display:none;gap:18px;padding:6px 16px;color:#f3ead6;font-size:15px;background:#0b1719c9;border-radius:20px;pointer-events:none}
+body.pad:is([data-pad=menu],[data-pad=cards],[data-pad=workshop]) #padhelp{display:flex}
+#padhelp span{display:flex;align-items:center;gap:6px;white-space:nowrap}
+#pad-wheel{position:fixed;left:50%;top:50%;width:0;height:0;z-index:60;color:#f6ead0;animation:wheel-in .14s ease-out}
+#pad-wheel[hidden]{display:none}
+@keyframes wheel-in{from{transform:scale(.86);opacity:0}}
+#pad-wheel .ring{position:absolute;left:-224px;top:-224px;width:448px;height:448px;border-radius:50%;background:radial-gradient(#0b1719f2 0 26%,#0b1719b8 27% 68%,#0b171900 71%);box-shadow:inset 0 0 0 1px #e8c98c22}
+#pad-wheel .it{position:absolute;width:62px;height:62px;margin:-31px;display:grid;place-items:center;border-radius:50%;background:#14262ae0;box-shadow:inset 0 0 0 1.5px #e8c98c55;transition:transform .12s,background .12s}
+#pad-wheel .it i{width:31px;height:31px;display:block;color:#f0dcb0}#pad-wheel .it svg{width:100%;height:100%;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+#pad-wheel .it.on{transform:scale(1.24);background:#c98b35;box-shadow:0 0 26px #ffbf5e90,inset 0 0 0 2px #ffe3a5}#pad-wheel .it.on i{color:#fff}
+#pad-wheel .mid{position:absolute;width:190px;left:-95px;top:-26px;text-align:center}
+#pad-wheel .mid b{display:block;font:500 24px/1.1 Cinzel,Georgia,serif}#pad-wheel .mid small{display:block;margin-top:4px;color:#e8c98c;font-size:14px}
+#pad-wheel .hand{position:absolute;left:-2px;top:-116px;width:4px;height:116px;transform-origin:50% 100%;background:linear-gradient(#ffd98a,#ffd98a00 46%);transition:transform .1s}
+#pad-keys{position:fixed;inset:0;z-index:95;display:grid;place-items:center;background:#050d0fb8}
+#pad-keys>div{padding:22px 26px;background:#0f2023;border:1px solid #e8c98c50;border-radius:6px;color:#f3ead6;text-align:center}
+#pad-keys output{display:block;margin-bottom:14px;padding:8px 12px;min-width:420px;font-size:23px;background:#08161a;border-bottom:2px solid #e8b75c;text-align:left;white-space:pre}
+#pad-keys p{display:flex;gap:7px;margin:7px 0;justify-content:center}
+#pad-keys button{width:46px;height:44px;padding:0;margin:0;font-size:20px;color:inherit;background:#17303480;border:1px solid #ffffff1c;border-radius:4px}
+#pad-keys .w{width:92px;font-size:16px}#pad-keys .s{width:200px;font-size:16px}#pad-keys small{display:block;margin-top:12px}
+.pad-map{display:block;width:100%;max-width:860px;margin:4px auto 0}
+.pad-map text{fill:#f3ead6;font:500 15px 'Barlow Condensed','Arial Narrow',system-ui,sans-serif}.pad-map .n{fill:#e8c98c;font-weight:700}
+.pad-map .c{fill:none;stroke:#e8c98c70;stroke-width:1.2}.pad-map .body{fill:#16282c;stroke:#e8c98c90;stroke-width:2}.pad-map .k{fill:#22383d;stroke:#ffffff40;stroke-width:1.5}
+body.pad .hk{display:none}
+.pad-rows{grid-template-columns:repeat(4,1fr)!important}.pad-rows .card{padding:9px 12px;min-height:0}.pad-rows .card.on{outline:2px solid #ffd98a}
+#padhelp[hidden]{display:none!important}
+body.pad #dialog{padding-bottom:46px;box-sizing:border-box}body.pad #dialog>.panel{max-height:calc(100vh - 78px)}
+body.pad #workshop{padding-bottom:42px;box-sizing:border-box}body.pad #workshop>*{max-height:calc(100vh - 66px)}
+body.pad #navy .nv-yard{bottom:44px}body.pad #navy .nv-overlay{padding-bottom:44px;box-sizing:border-box}
+body.pad #padhelp{bottom:7px}
+body.pad .by-hand{display:none!important}
+body.pad:has(#dialog:not([hidden])) #subtitle,body.pad:has(#workshop:not([hidden])) #subtitle{visibility:hidden}
+body.pad[data-pad=cards] #padhelp{left:auto;right:22px;bottom:18px;transform:none;flex-direction:column;gap:7px;padding:12px 16px;border-radius:8px}
+#angling .fish-input kbd.pb,#angling .fish-exit kbd.pb{margin-right:.35em}

@@ -1,0 +1,357 @@
+import {malletReach} from '../shared/works.js'
+import {pad,cap} from './pad.js'
+import {swimSpeed,swimDepth,leaveWater,swimPrompt} from './swimming.js'
+import {nearbyGround,pierLanding,stride} from '../shared/lakeside.js'
+import {roadThreat,byRoad,marches} from '../shared/marches.js'
+import {Vector3} from 'three'
+import {province} from './province.js'
+import {loadAtlas} from './atlas.js'
+import {distance,inside,plans,strokes,brushAt,reach} from '../shared/rules.js'
+import {realmLand,townAt,walkable} from '../shared/lakeside.js'
+import {realmNPC,realmObjective} from '../shared/realm.js'
+import {nearestLadder} from '../shared/foundation.js'
+import {aimLog,settleTime,treeStrikes,rockStrikes} from '../shared/woods.js'
+import {aimGrove} from '../shared/grove.js'
+import {beltSlots,toolLine} from './pack.js'
+import {title} from '../shared/kit.js'
+import {icon} from './icons.js'
+import {makeNavy} from './navy.js'
+import * as realmBook from './realm.js'
+const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a))
+
+import {crewBearings} from './crewTags.js'
+import {makeCrowd} from './crowd.js'
+const floating=new Vector3()
+export async function crossing(g,view,api){
+ const {mode,send,note,resume,dialog,write,stock}=api
+ const targetPoint=new Vector3()
+ const chart=realmLand(await loadAtlas(),g.earth)
+ g.hold=view.hold
+ const env=await province(view.renderer,chart,g,api)
+ view.mount()
+ g.scenery=env.scene
+ g.townAt=()=>g.walker&&townAt(chart,g.walker.x,g.walker.z)
+ // Out at the end of the pier, with a ship of one's own lying off it.
+ g.pierEnd=()=>{const t=g.townAt();if(!t)return null;const e=t.world(0,t.tip);return {x:e.x,z:e.z,y:1.4}}
+ g.moored=()=>{const s=g.p.ship,q=g.walker,e=q&&!q.swim&&s&&!s.active&&s.hp>0&&g.townAt()?.port.id===s.port&&g.pierEnd();return !!e&&distance(q,e)<14}
+ g.solid=(x,z)=>townAt(chart,x,z)?.blocked(x,z)
+ const move=(op,data={})=>send('expedition',{op,...data}),crowd=g.crowd=makeCrowd(g)
+ let navy,navPending=false,book,vx=0,vz=0,last=-1,nextStep=0,jump=0,wasJump=false
+ async function exit(){
+  leaveWater(g);navy?.close();g.walker=null;g.helm=null
+  move('home')
+  await api.prepareHome()
+  resume()
+ }
+ async function open(){
+  if(navPending)return
+  navPending=true
+  try{
+   if(!navy){
+    navy=makeNavy(env.scene,g,chart,{send,note,exit,pause:api.pause,ashore:port=>move('land',{port}),wave:env.sea.wave})
+   }
+   leaveWater(g);g.walker=null;move('yard')
+   mode('nav')
+   navy.open()
+   render(.016)
+  }finally{navPending=false}
+ }
+ function haul(){
+  const q=g.walker
+  if(pierLanding(townAt(chart,q.x,q.z),q))move('haul')
+ }
+ function position(m){
+  g.haul=m.haul&&g.walker?{x:g.walker.x,z:g.walker.z,at:g.clock,t:0}:null
+  Object.assign(g.p,{travel:m.travel,district:m.district,atYard:m.atYard,flight:m.flight||null})
+  if(m.travel){
+   const entering=!g.walker
+   if(entering){navy?.close();env.camera.clearViewOffset()}
+   if(!entering&&m.travel.swim&&g.swimmer?.active){
+    g.swimmer.depth=m.travel.depth||0
+    g.swimmer.vertical=0
+   }else leaveWater(g)
+   g.walker={...m.travel,lift:0}
+   vx=vz=jump=0
+   if(entering){
+    nextStep=g.walker.steps+1.45
+    g.helm=null
+    env.onFoot(.016,g.walker,true)
+    resume()
+   }
+  }else if(!m.atYard&&g.walker){g.walker=null;resume()}
+ }
+ async function realm(role){
+  book=realmBook
+  g.talking=role
+  const town=role&&townAt(chart,g.walker.x,g.walker.z),i=town?town.npc.findIndex(n=>n.role===role):-1
+  if(i>=0)g.parley.face(g.towns.person(town.port.id,i)?.actor)
+  dialog('realm')
+  book.openRealm(g,api,role)
+ }
+ function talk(){
+  const q=g.walker,town=townAt(chart,q.x,q.z)
+  if(!town)return
+  let best,range=5
+  for(const n of town.npc){
+   const d=distance(q,n)
+   if(d>range||Math.abs(q.y-n.y)>3)continue
+   if(d>1.75&&Math.abs(wrap(Math.atan2(n.x-q.x,q.z-n.z)-q.yaw))>1.36)continue
+   range=d;best=n
+  }
+  if(best)return {...best,...realmNPC(town.port.id,best.role)}
+ }
+ // A thing at a landmark is read where it stands. Anything that moves or can
+ // be carried away is asked of the server.
+ function handle({site,mark}){
+  if(site.small&&g.odd.use(site,mark))return
+  if(mark.talk)return api.converse(site,mark)
+  if(mark.read)api.letter(...mark.read,site.name)
+  if(!mark.read||mark.once)send('site',{site:site.id,mark:mark.id})
+  else g.sound.play('page',.8)
+ }
+ let sleepy=-9,behind=0
+ g.charted=()=>navy?.page()==='map'
+ // Everything E could mean from here, and what it would do. The words on the
+ // screen and the key itself both ask this, so they cannot disagree. Whoever is
+ // looked at comes before whatever is merely close, and people before things.
+ function offer(danger){
+  const q=g.walker
+  if(!q||g.odd.busy)return null
+  if(q.deck)return g.steam.offer(q)
+  const beast=g.callers.at()
+  if(beast)return {text:g.callers.label(beast),go:()=>g.callers.use()}
+  const rogue=g.thief.near()
+  if(rogue)return {text:g.thief.prompt(rogue),go:()=>g.thief.use(rogue)}
+  if(nearestLadder(g.w.province,q))return {text:'Climb ladder',go:()=>move('climb')}
+  const errand=g.town.sending
+  if(errand)return {errand,go:()=>g.town.point()}
+  let best=null
+  const add=(v,at,o)=>{
+   if(at){const dx=at.x-q.x,dz=at.z-q.z,d=Math.hypot(dx,dz);v+=(d<.35?1:(dx*Math.sin(q.yaw)-dz*Math.cos(q.yaw))/d)*2-d*.35}
+   if(!best||v>best.v)best={...o,v}
+  }
+  const dry=!q.swim,town=townAt(chart,q.x,q.z)
+  const fixture=g.door()||g.workshop.interact()
+  if(fixture)add(1.9,null,{text:fixture[0],go:fixture[1]})
+  const spot=g.sites.at()
+  if(spot)add(.95,spot.at,{focus:true,text:(typeof spot.mark.label==='function'?spot.mark.label(g):spot.mark.label)+(spot.mark.steps&&spot.site.winds?` <span class="hint">facing ${spot.site.winds[g.w.province.sites?.state[spot.site.id+'.'+spot.mark.id]||0]}</span>`:''),go:()=>handle(spot)})
+  const echo=g.echoes.at()
+  if(echo)add(2.35,null,{focus:true,text:g.echoes.verb(echo),go:()=>g.echoes.use(echo)})
+  const who=talk()
+  if(who){
+   const tale=!g.first.meets(who)&&told(who.role)
+   add(1.05,who,{who,focus:true,text:who.name+'  ·  '+(tale?'<em class="tale">'+tale.story.title+'</em>':who.title),go:()=>g.first.meets(who)?g.first.talk():tale?g.quests.talk(tale,()=>realm(who.role)):realm(who.role)})
+  }
+  // The way out stays open whatever is coming down the street.
+  if(dry&&g.moored())add(g.first.guide?.()?.target&&g.first.step===1?2.6:1.45,null,{text:'Row out to '+g.p.ship.name,go:()=>api.board()})
+  const steamer=g.steam.pier()
+  if(steamer)add(dry?1.5:3,null,{text:g.steam.verb(steamer),go:()=>g.steam.board(steamer)})
+  if(danger||!dry)return best
+  const board=g.steamers?.times.near(q)
+  if(board)add(.2,board,{text:'Read the steamer times',go:()=>g.steam.times(board.port)})
+  const packet=g.ferry.near()
+  if(packet)add(.9,g.ferry.at(packet),{text:g.ferry.verb(packet),go:()=>g.ferry.board(packet)})
+  const settler=g.holds.at()
+  if(settler)add(1.2,settler.f,{focus:true,text:settler.q.n.split(' ')[0]+'  ·  '+g.holds.titleOf(settler.q),go:()=>g.town.talk(settler)})
+  const kid=g.youngsters.at()
+  if(kid)add(.85,kid,{focus:true,text:g.youngsters.label(kid),go:()=>g.youngsters.talk(kid)})
+  const bed=g.town.bunk()
+  if(bed)add(1.3,null,{text:bed,go:()=>g.town.turnIn()})
+  const one=asker(),host=barkeep(one)
+  if(one)add(1.3,g.questFolk.of(one).at,{focus:true,text:g.questFolk.of(one).name+'  ·  <em class="tale">'+one.story.title+'</em>',go:()=>g.quests.talk(one)})
+  if(host)add(1.25,host.bar,{focus:true,text:g.keeper.prompt(host),go:()=>g.keeper.talk(host)})
+  const foe=g.cards.near(town)
+  if(foe)add(.4,town.world(town.cardSeat.x,town.cardSeat.z),{focus:true,text:g.p.beat?.length||g.p.cards?.length?'Three Waters with '+foe.name:'Sit down with '+foe.name,go:()=>g.cards.open(foe.id)})
+  const fan=g.fans.near()
+  if(fan)add(1,fan,{focus:true,text:g.fans.prompt(fan),go:()=>g.fans.talk(fan)})
+  const pet=g.dogs?.near()
+  if(pet)add(.75,pet,{focus:true,text:g.dogs.verb(pet),go:()=>g.dogs.use(pet)})
+  const some=g.strangers.near()
+  if(some)add(.1,some,{focus:true,text:g.strangers.verb(some),go:()=>g.strangers.use(some)})
+  const seat=g.seats.near()
+  if(seat)add(-.25,seat,{soft:true,text:g.seats.verb(seat),go:()=>g.seats.use(seat)})
+  if(best)return best
+  const boat=g.hail?.near()
+  if(boat)return {soft:true,text:g.hail.verb(boat),go:()=>g.hail.hail(boat)}
+  const tale=g.quests.ready()
+  if(tale)return {soft:true,text:tale.page.task,go:()=>g.quests.talk(tale)}
+  const rest=g.quests.bed()
+  if(rest)return {soft:true,text:'Sleep at the inn, on the house',go:()=>g.quests.sleep(rest)}
+  const door=g.doorstep.near()
+  if(door)return {soft:true,text:g.doorstep.verb(door),go:()=>g.doorstep.knock(door)}
+  return null
+ }
+ function interact(){
+  if(g.odd.interact())return
+  const up=g.balloons.ends()
+  if(up){
+   if(up.t<6||up.left<40)return
+   if(g.clock-sleepy<4)return send('flight',{op:'sleep'})
+   sleepy=g.clock;return
+  }
+  offer(roadThreat(g.w,g.walker))?.go()
+ }
+ // Two people on the same stretch of floor: the one looked at is the one meant.
+ const barkeep=one=>{const k=g.keeper.near(),q=g.walker,f=k&&one&&g.questFolk?.of(one)?.at;if(!f)return k;const dx=f.x-q.x,dz=f.z-q.z;return k.aim>(dx*Math.sin(q.yaw)-dz*Math.cos(q.yaw))/Math.hypot(dx,dz)?k:null}
+ const asker=()=>{const t=g.quests.ready();return t&&g.questFolk?.faced(t)?t:null}
+ // A mystery somebody has begun comes before the day's business. One they have
+ // never heard of waits until the parcels are handed over.
+ function told(role){const t=g.quests.ready(role);return t&&(t.record||!(g.first.step<2)&&!realmBook.business(g,role))?t:null}
+ function pose(){
+  const {x,z,yaw,pitch,depth}=g.walker
+  move('move',{x,z,yaw,pitch,depth,deck:g.walker.deck?{id:g.walker.deck.id,x:g.walker.deck.x,z:g.walker.deck.z,yaw:g.walker.deck.yaw}:undefined,tool:g.p.tool,guard:g.p.guard,aim:!!g.aim})
+  last=g.clock
+ }
+ function walk(input,dt){
+  const q=g.walker
+  g.lean=input
+  if(g.p.flight){vx=vz=jump=0;g.pace=0;if(g.clock-last>.12)pose();return}
+  if(g.mode==='play'&&g.odd.step(input,dt)){vx=vz=jump=0;g.pace=0;q.lift=0;return}
+  if(g.haul){
+   const h=g.haul
+   h.t=Math.min(1,(g.clock-h.at)/.83)
+   if(h.t<1)return
+   g.haul=null
+   g.sound.play('wood',.65)
+  }
+  if(g.mode!=='play'||g.ferry.on||g.youngsters.held()||g.p.justice?.until>g.w.time){
+   vx=vz=0;g.pace=0;return
+  }
+  const pace=q.swim?swimSpeed(g,q,input,dt):input.run?8.1:4.8
+  const rate=q.swim?6.4:22
+  const c=Math.cos(q.yaw),s=Math.sin(q.yaw),speed=pace/Math.max(1,Math.hypot(input.fwd,input.right))
+  vx+=(speed*(input.fwd*s+input.right*c)-vx)*(1-Math.exp(-rate*dt))
+  vz+=(speed*(input.right*s-input.fwd*c)-vz)*(1-Math.exp(-rate*dt))
+  if(input.jump&&!wasJump&&q.lift<=0&&!q.swim)jump=5.8
+  const sprung=input.jump&&!wasJump;wasJump=input.jump
+  jump-=dt*18
+  q.lift=Math.max(0,q.lift+jump*dt)
+  if(q.lift===0)jump=0
+  const x=q.x,z=q.z,v=g.w.province
+  if(q.deck){
+   const [u,w]=env.battle.step(vx,vz),step=g.steam.pace(q,u*dt,w*dt,sprung)
+   leaveWater(g,q);q.steps+=step;g.steps+=step*.21;g.pace=Math.min(1,step/(dt*5))
+   if(q.steps>nextStep&&q.lift===0){g.sound.play('wood',.7);nextStep=q.steps+1.85}
+   if(g.clock-last>.074)pose()
+   return
+  }
+  const [dx,dz]=crowd.step(...env.battle.step(vx,vz))
+  stride(chart,q,dx,dz,dt,v,{leap:q.lift>0||input.jump,settle:q.bed!==chart.version})
+  if(q.swim){
+   if(!g.swimmer?.active)swimSpeed(g,q,input,dt)
+   swimDepth(g,q,input,dt,nearbyGround(chart,q,q.x,q.z,v))
+   q.lift=jump=0;g.swim=true
+  }else leaveWater(g,q)
+  q.bed=chart.version
+  const step=Math.hypot(x-q.x,z-q.z)
+  q.steps+=step
+  g.steps+=step*.21
+  g.pace=Math.min(1,step/(dt*5))
+  if(q.steps>nextStep&&q.lift===0&&!q.swim){
+   const town=townAt(chart,x,z)
+   const pool=chart.still(q.x,q.z)
+   g.sound.play(q.y<-.09&&chart.water(q.x,q.z)||pool!==null&&q.y<pool-.04?'splash':town?.reserved(x,z)?'wood':q.y<.6?'gravel':'step',.87)
+   nextStep=q.steps+1.85
+  }
+  if(g.clock-last>.074)pose()
+ }
+ function hud(){
+  const {p,walker:q,w}=g,v=w.province
+  const deck=q.deck,who=deck?null:talk(),town=deck?null:townAt(chart,q.x,q.z)
+  g.market=town?.emissary
+  q.underground=chart.height(q.x,q.z)>q.y+2.1
+  const goal=realmObjective(w,p,town)
+  const point=chart.nearest(q.x,q.z)
+  const name=deck?g.steam.where(q):town?town.port.name:'The wilds  ·  '+point.name
+  const hunt=byRoad.get(g.hunt)
+  if(hunt&&v.encounters?.[hunt.id]?.looted)g.hunt=''
+  const danger=roadThreat(w,q)
+  const site=marches.find(c=>distance(c,q)<19&&!v.encounters?.[c.id]?.looted)
+  // Somebody you have asked after comes before anywhere you meant to go.
+  const seek=!danger&&g.town.seeking(),begin=!danger&&!seek&&g.first.guide(),pin=!begin&&!seek&&(site||v.builds.find(b=>b.id===g.shorePin)||(g.hunt&&hunt)||g.lakePin)
+  const clue=!pin&&!danger&&g.quests.guide(),home=seek||!pin&&!danger&&!g.quests.pinned?.()&&g.town.guide(),story=begin||home||clue,person=!!seek
+  const steps=q.swim&&town&&{...town.world(0,town.tip+4.3),y:0}
+  const grip=q.swim&&pierLanding(town,q)
+  const target=q.swim?(grip?null:steps):g.youngsters.goal()||(pin?pin.here?null:pin:story?story.target:goal[2])
+  const coords=chart.lonlat(q.x,q.z)
+  write('quest',!story&&pin?.here?'<strong>'+pin.name+'</strong>Within a hundred metres of here. Watch the compass':story?'<strong>'+story.title+'</strong>'+story.text:pin?`<strong>${pin.name||plans[pin.kind].name} · ${distance(q,pin)<2000?Math.round(distance(q,pin))+' m':(distance(q,pin)/1000).toFixed(1)+' km'}</strong>${pin===g.lakePin?'Pinned in your lake book · J':pin.port?(v.encounters?.[pin.id]?.cleared?'Search the chest by the fire':'Approach with a sword or bow'):point.name+' · C to change waypoint'}`:`<strong>${name}</strong>${goal[1]}`)
+  const home_=g.holds.here()
+  write('bar',beltSlots(p))
+  write('goods',stock(w.stock)+(home_||g.players.length>1?`<span title="${home_?'Living in '+home_.name:'On the lake'}">${icon('people')}${home_?g.hearths[home_.id].folk.length:g.players.length}</span>`:''))
+  write('vitals',`<div class="stat">${icon('hp')}<div class="track"><i style="width:${p.hp}%"></i></div>${Math.floor(p.hp)}</div>`)
+  const where=document.getElementById('coords'),fix=coords.lat.toFixed(4)+'° N &nbsp; '+(-coords.lon).toFixed(4)+'° W';if(where.kw!==fix)where.innerHTML=where.kw=fix
+  write('keys',[['Tab','Journal'],['M','Map'],['N','Ship'],['B','Build'],...(home_?[['G',home_.name]]:[]),['K','Fish'],['T','Spyglass'],...(p.keeps?.includes('lute')?[['U','Lute']]:[])].filter(([k])=>home_&&(k==='B'||k==='G')||g.hush.fresh(k)).map(([k,t])=>'<span><kbd>'+k+'</kbd> '+t+'</span>').join(''))
+  const aloft=g.balloons.ends()
+  if(q.deck)write('keys',[['Tab','Journal'],['M','Map'],['T','Spyglass']].map(([k,t])=>'<span><kbd>'+k+'</kbd> '+t+'</span>').join(''))
+  if(aloft)write('keys',(aloft.t>6&&aloft.left>40?`<span><kbd>E</kbd> Sleep · ${Math.ceil(aloft.left/60)} min to ${aloft.name}</span>`:'')+'<span><kbd>T</kbd> Spyglass</span><span><kbd>J</kbd> Lake book</span>')
+  write('tool',toolLine(p))
+  const log=aimLog(v,q,chart)
+  const node=aimGrove(chart.source,q,v.felled)
+  let prompt=''
+  if(node){
+   const tree=node.type==='tree',need=tree?'axe':'pick',hits=tree?treeStrikes(node):rockStrikes(node)
+   prompt=node.name+' &nbsp; · &nbsp; '+(p.tool===need?(tree?'Hold to chop':'Hold to mine'):reach(p,need))
+   if(v.damage[node.id])prompt+=' <span class="hint">'+v.damage[node.id]+' / '+hits+'</span>'
+  }
+  if(log)prompt=w.time-log.at<settleTime?'Stand clear':p.tool==='axe'?'Fallen trunk · Hold to split':'Fallen trunk · '+reach(p,'axe')
+  if(p.tool==='shovel')prompt='<kbd>R</kbd> '+strokes[g.stroke].name+' &nbsp; <kbd>[</kbd> '+(brushAt(g.stroke,g.width).r*2).toFixed(2)+' m <kbd>]</kbd> &nbsp; '+(pad.on?cap('RT')+' Dig &nbsp; '+cap('LT')+' Fill':'Left dig &nbsp; Right fill')
+  const b=v.builds.filter(b=>!b.done&&inside(b,q,malletReach)).sort((a,b)=>distance(a,q)-distance(b,q))[0]
+  if(b)prompt=plans[b.kind].name+' · '+b.count+'/'+b.total+(b.short?' · Needs '+b.short:' · Use mallet')
+  if(site&&v.encounters?.[site.id]?.cleared)prompt='Recover the chest by the fire'
+  if(danger)prompt=['sword','bow'].includes(p.tool)?'':'<span class="warn">'+(pad.on?cap('RT')+' Draw your sword':'<kbd>Click</kbd> Draw your sword')+'</span>'
+  const now=offer(danger)
+  if(now?.errand)prompt=node?'<kbd>E</kbd> '+(node.type==='tree'?'Have '+now.errand.name+' take this one down':'Have '+now.errand.name+' break this up'):'Look at a tree or a rock for '+now.errand.name
+  else if(now&&!(now.soft&&prompt))prompt='<kbd>E</kbd> '+now.text
+  if(deck&&!now&&g.steam.rail(q))prompt='<kbd>Space</kbd> Over the rail'
+  if(!document.pointerLockElement&&!g.pace&&!pad.on)prompt='Click to look around &nbsp; · &nbsp; WASD move'
+  const up=g.balloons.ends()
+  if(up)prompt=g.clock-sleepy<4&&up.left>34?'<kbd>E</kbd> Again, to sleep until '+up.name:up.t<30&&up.t>9?'WASD lean out &nbsp; · &nbsp; <kbd>T</kbd> Spyglass':''
+  write('prompt',g.odd.seat?.free?g.seats.line():g.haul||g.odd.busy||g.youngsters.racing()?'':grip?'<kbd>E</kbd> Pull up onto pier':q.swim?now?'<kbd>E</kbd> '+now.text:swimPrompt(g):prompt)
+  const mark=document.getElementById('marker')
+  mark.hidden=true
+  const range=target?distance(q,target):Infinity
+  if(!danger&&range>3.3&&range<350&&!(who&&who.role===target.role)){
+   const height=target.y??chart.height(target.x,target.z)
+   const pos=targetPoint.set(target.x,height+(target.role?2.36:pin?.port?1.35:2.1),target.z).project(env.camera)
+   if(pos.z>0&&pos.z<1&&Math.abs(pos.x)<.92&&pos.y<.77&&pos.y>-.58&&!(pos.x< -.38&&pos.y>.6)){
+    mark.hidden=false
+    mark.style.left=((1+pos.x)*50)+'%'
+    mark.style.top=((1-pos.y)*50)+'%'
+    mark.classList.toggle('person',person);write('marker',(steps?'Pier steps  ·  ':person?target.name+'  ·  ':'')+Math.ceil(range)+' m')
+   }
+  }
+  g.ready=!!(danger||log||node||b)
+  document.getElementById('reticle').classList.toggle('focus',!danger&&!!(now?.focus||log||node))
+  let html=''
+  for(let i=0;i<24;i++){
+   const d=wrap(i*Math.PI/12-q.yaw)*180/Math.PI
+   if(Math.abs(d)<68)html+='<span style="left:'+(50+d*.79)+'%">'+(i%3?'·':['N','NE','E','SE','S','SW','W','NW'][i/3])+'</span>'
+  }
+  if(target){
+   const d=wrap(Math.atan2(target.x-q.x,q.z-target.z)-q.yaw)*180/Math.PI
+   html+='<b '+(person?'class="person" ':'')+'style="left:'+Math.max(5,Math.min(95,50+d*.79))+'%">'+(person?'●':'◆')+'</b>'
+  }
+  for(const lean of [g.drift?.pull(q),g.echoes?.pull(q)])
+  if(lean){const d=wrap(Math.atan2(lean.x-q.x,q.z-lean.z)-q.yaw)*180/Math.PI+3*Math.sin(g.clock*.7);html+='<b class="lean" style="left:'+Math.max(5,Math.min(95,50+d*.79))+'%">✦</b>'}
+  write('heading',html+crewBearings(g,q))
+ }
+ function render(dt){
+  if(g.walker){
+   g.safe('balloon',()=>g.balloons.carry(dt,g.walker));g.safe('steam',()=>g.steam.carry(dt,g.walker))
+   const mark=g.lakePin,near=mark?distance(mark,g.walker):1/0
+   // Hearsay is only ever right to within a hundred metres. It stays up until the thing is found.
+   if(mark?.vague){
+    if(near<14&&!mark.here){mark.here=(g.p.echoes?.length||0)+1;note('Somewhere about here  ·  Look for it within a hundred metres')}
+    else if(mark.here&&(near>260||(g.p.echoes?.length||0)>=mark.here))g.lakePin=null
+   }else if(near<14){note('Here it is  ·  '+mark.name);g.lakePin=null}
+   g.safe('crowd',crowd.listen);env.onFoot(dt,g.walker);g.safe('names',()=>g.town.drift(env.camera,floating));g.safe('hail',g.hail.watch)
+  }else if(navy&&g.mode==='nav'){
+   const helm=g.helm=navy.update(dt,env.camera)
+   behind+=dt
+   // Nobody can see much of the lake past the chart of it.
+   if(helm&&(behind>.15||navy.page()!=='map')){env.render(Math.min(.1,behind),helm);behind=0;g.safe('hail',g.hail.watch)}
+  }
+ }
+ return {chart,render,prepare:()=>view.renderer.late.prepare(env.scene,env.camera),open,exit,haul,battle:env.battle,walk,pose,interact,hud,position,realm,move,
+  unpause:guide=>navy?.unpause(guide),disconnect:()=>navy?.close(),state:()=>navy?.state(),refresh:()=>book?.refreshRealm(g)}
+}

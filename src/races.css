@@ -1,0 +1,16 @@
+#race{position:fixed;z-index:3;top:62px;left:50%;transform:translate(-50%,-14px);min-width:250px;padding:9px 26px 12px;text-align:center;color:#f6ead0;opacity:0;pointer-events:none;transition:opacity .4s,transform .4s;background:linear-gradient(90deg,#07151a00,#07151ad0 22%,#07151ad0 78%,#07151a00)}
+#race.on{opacity:1;transform:translate(-50%,0)}
+#race small{display:block;font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:#e8c98c}
+#race b{display:block;font:500 38px/1.05 Cinzel,Georgia,serif;font-variant-numeric:tabular-nums;letter-spacing:.02em;text-shadow:0 2px 9px #000a;transition:color .3s}
+#race.gust b{color:#ffdc8a;text-shadow:0 0 16px #ffb84c90,0 2px 9px #000a}
+#race p{display:flex;gap:16px;justify-content:center;margin:1px 0 6px;min-height:19px;font-size:15px}
+#race em{font-style:normal;font-weight:600;font-variant-numeric:tabular-nums}#race .up{color:#8fe0a4}#race .down{color:#ff9c84}
+#race i{display:flex;gap:5px;justify-content:center}
+#race u{width:15px;height:4px;border-radius:2px;background:#ffffff2e;text-decoration:none;transition:background .3s}
+#race u.done{background:#e8b75c}#race u.next{background:#fff;box-shadow:0 0 9px #ffdf9a}
+#race-mark{position:fixed;z-index:2;transform:translate(-50%,-100%);color:#ffe3a5;font-size:14px;text-align:center;pointer-events:none;filter:drop-shadow(0 2px 2px #071112);font-variant-numeric:tabular-nums}
+#race-mark:before{content:'◆';display:block;font-size:19px;line-height:1.2}
+#race-mark.left:before{content:'◀'}#race-mark.right:before{content:'▶'}
+body:has(#dialog:not([hidden])) :is(#race,#race-mark){visibility:hidden}
+#landfall{transition:margin .5s}
+body:has(#race.on) #landfall{margin-top:104px}

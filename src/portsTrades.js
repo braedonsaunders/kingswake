@@ -1,0 +1,291 @@
+import {sides,tau,granite,soot,oak,honey,brass,gilt,lime,iron} from './portsMason.js'
+import {band,moulding,lathe,slab,scale,norm} from './timbers.js'
+import {wrought,worn,stud} from './portsIronwork.js'
+import {openBoat,oar} from './boatwright.js'
+import {turns} from './cordage.js'
+import {has} from './props.js'
+
+// The desks where a town hears petitions, each carrying the tools of its
+// trade, and the bells and clocks that hang over the squares.
+const {sin,cos,PI,floor,abs}=Math
+const walnut=0x5b3a26,pale=0xc9b48f,bronze=0xb98a3e
+
+// A bell cast to a true profile, mouth at y, with its clapper and headstock.
+export function bell(b,x,y,z,r,{stock=true,metal=bronze}={}){
+ const n=r>1?28:20
+ lathe(b,'brass',metal,x,y,z,[[1,0],[1.01,.035],[.955,.11],[.87,.2],[.775,.36],[.7,.6],[.655,.84],[.63,1.02],[.57,1.15],[.44,1.235],[.2,1.28],[.0001,1.29]].map(([a,h])=>[a*r,h*r]),n)
+ for(const [a,h,k]of[[.945,.135,.022],[.8,.33,.014],[.668,.8,.014],[.652,.9,.02],[.64,1,.014]])
+  lathe(b,'brass',gilt,x,y,z,[[a*r,(h-k)*r],[(a+k*.8)*r,h*r],[a*r-.001,(h+k)*r]],n)
+ // The dark throat, seen from the street below.
+ lathe(b,'brass',0x4a3a22,x,y,z,[[.0001,1.2],[.5,1.12],[.62,.7],[.74,.3],[.93,.0]].reverse().map(([a,h])=>[a*r,h*r]),n,.6)
+ b.tube('brass',wrought,[[x,y+1.1*r,z],[x,y+.5*r,z],[x,y+.06*r,z]],.045*r,7)
+ lathe(b,'brass',wrought,x,y-.12*r,z,[[.0001,0],[.09,.03],[.13,.12],[.12,.2],[.05,.27],[.0001,.28]].map(([a,h])=>[a*r,h*r]),10)
+ if(!stock)return
+ for(const f of sides){
+  b.tube('brass',metal,Array.from({length:7},(_,i)=>{const a=i/6*PI;return [x+f*(.06+.11*sin(a))*r,y+(1.26+.23*i/6)*r,z]}),.035*r,6)
+  b.tube('brass',wrought,[[x+f*.3*r,y+1.46*r,z+.2*r],[x+f*.3*r,y+1.86*r,z+.2*r]],.026*r,5)
+ }
+ moulding(b,'oak',soot,[[x-.92*r,y+1.6*r,z],[x-.4*r,y+1.68*r,z],[x+.4*r,y+1.68*r,z],[x+.92*r,y+1.6*r,z]],[0,0,1],[[-.17,-.17],[.17,-.17],[.2,-.13],[.2,.13],[.17,.17],[-.17,.17],[-.2,.13],[-.2,-.13]].map(([u,v])=>[u*r,v*r]))
+}
+
+const strokes={I:[[0,0,0,1]],V:[[-.32,1,0,0],[0,0,.32,1]],X:[[-.32,0,.32,1],[-.32,1,.32,0]]}
+const numeral=['XII','I','II','III','IIII','V','VI','VII','VIII','IX','X','XI']
+// A painted dial with gilt hours, in a moulded stone surround.
+export function clockFace(b,r,hour=8.35){
+ const n=48,pt=(a,u,z)=>[r*sin(a)*u,r*cos(a)*u,z]
+ const ring=(m,c,u,v,z,w=z,shade=1)=>band(b,m,n,(i,e)=>{const a=-i/n*tau,k=e?v:u;return [pt(a,k,e?w:z),norm([sin(a)*(z-w)/(v-u)*-1/r,cos(a)*(z-w)/(v-u)*-1/r,1]),i/n*6,k,c,shade]})
+ ring('plain',0x1c2a3e,0,.66,.03);ring('plain',0x263b58,.66,.98,.03)
+ ring('brass',gilt,.975,1.0,.05);ring('brass',gilt,.63,.65,.045)
+ ring('stone',granite,1,1.06,.03,.17,.8);ring('stone',lime,1.06,1.17,.17);ring('stone',granite,1.17,1.22,.17,.0,.8)
+ for(let i=0;i<60;i++){const a=i/60*tau;b.beam('brass',gilt,pt(a,i%5?.94:.92,.04),pt(a,.965,.04),r*(i%5?.008:.022),.012)}
+ for(let h=0;h<12;h++){
+  const a=h/12*tau,s=numeral[h],w=.066,size=.17
+  const wide=[...s].map(c=>c==='I'?.6:1.15),total=wide.reduce((x,y)=>x+y,0)
+  let at=-total/2
+  for(let k=0;k<s.length;k++){
+   const c=at+wide[k]/2;at+=wide[k]
+   for(const [x0,y0,x1,y1]of strokes[s[k]]){
+    const put=(x,y)=>{const u=(c+x*1.3)*w,v=.785+(y-.5)*size;return [r*(sin(a)*v+cos(a)*u),r*(cos(a)*v-sin(a)*u),.045]}
+    b.beam('brass',gilt,put(x0,y0),put(x1,y1),r*(x1<x0||y1<y0?.012:.021),.012)
+   }
+  }
+ }
+ // A sunburst in the middle, then the hands over it.
+ for(let i=0;i<16;i++){const a=i/16*tau,l=i%2?.33:.5;b.face('brass',i%2?0xc7863a:gilt,pt(a-.1,.1,.042),pt(a,l,.036),pt(a,.06,.06));b.face('brass',i%2?0x9a642b:0xd99f46,pt(a,.06,.06),pt(a,l,.036),pt(a+.1,.1,.042))}
+ for(const [a,l,w]of[[hour/12*tau,.52,.05],[(hour%1)*tau,.84,.036]]){
+  const q=(u,v,z)=>[r*(sin(a)*u+cos(a)*v),r*(cos(a)*u-sin(a)*v),z]
+  for(const f of sides)for(const [u0,u1,w0,w1]of[[-.16,.0,w*1.1,w*.5],[0,l*.62,w*.5,w*.34],[l*.62,l*.72,w*.34,w*1.35],[l*.72,l,w*1.35,0]]){
+   const z=.095+(w<.04?.03:0),p=[q(u0,0,z+.012),q(u0,f*w0,z),q(u1,f*w1,z),q(u1,0,z+.012)]
+   b.face('brass',f>0?gilt:0xd49a45,...(f>0?[p[0],p[1],p[2],p[3]]:[p[3],p[2],p[1],p[0]]))
+  }
+ }
+ lathe2(b,r*.055,.13)
+}
+// A boss facing the street.
+function lathe2(b,r,z){
+ band(b,'brass',14,(i,e)=>{const a=-i/14*tau,k=e?r:r*.4;return [[k*sin(a),k*cos(a),z+(e?0:.03)],norm([sin(a)*.6,cos(a)*.6,1]),i,e,gilt]})
+ band(b,'brass',14,(i,e)=>{const a=-i/14*tau,k=e?r*.4:0;return [[k*sin(a),k*cos(a),z+.03],[0,0,1],i,e,gilt]})
+}
+
+const post=[[-.09,-.105],[.09,-.105],[.105,-.09],[.105,.09],[.09,.105],[-.09,.105],[-.105,.09],[-.105,-.09]]
+// The booth: chamfered posts on stone feet, knees, and a carved head beam.
+export function booth(b,l){
+ for(const f of sides){
+  const x=2.08*f
+  lathe(b,'stone',granite,x,0,0,[[.27,0],[.27,.3],[.23,.36],[.17,.4]],4)
+  moulding(b,'oak',oak,[[x,.36,0],[x,1.7,0],[x,3,0]],[1,0,0],post,{up:[0,0,1]})
+  for(const y of [.62,2.02])lathe(b,'oak',walnut,x,y,0,[[.148,0],[.165,.025],[.165,.07],[.148,.095]],4)
+  moulding(b,'oak',honey,[[x-f*.05,2.12,0],[x-f*.16,2.52,0],[x-f*.42,2.82,0],[x-f*.86,3.0,0]],[0,0,1],scale(post,.62),{up:[-f,1,0]})
+  // The end of the beam is cut to a scroll with a gilt eye.
+  for(const k of sides)b.tube('brass',gilt,Array.from({length:15},(_,i)=>{const t=i/14,a=t*PI*3,q=.085*(1-t*.75);return [f*2.26+q*cos(a)*f,3.1+q*sin(a),k*.142]}),.011,5)
+ }
+ moulding(b,'oak',honey,[[-2.38,3.1,0],[2.38,3.1,0]],[0,0,1],[[-.13,-.12],[.13,-.12],[.13,-.05],[.155,-.03],[.155,.05],[.19,.08],[.19,.13],[-.19,.13],[-.19,.08],[-.155,.05],[-.155,-.03],[-.13,-.05]])
+ for(const k of sides)for(let i=-5;i<=5;i++){
+  // Pierced quatrefoils along the beam in the town's colours.
+  const m=b.at(i*.36,3.085,k*.13,k<0?PI:0)
+  for(let j=0;j<4;j++){const a=j*PI/2+PI/4;m.face('oak',i%2?l.dye:l.trim,[0,0,.004],[.052*cos(a-.6),.052*sin(a-.6),.004],[.075*cos(a),.075*sin(a),.004],[.052*cos(a+.6),.052*sin(a+.6),.004])}
+ }
+}
+// A raised panel, bevelled into its frame.
+export function fielded(m,colour,L,R,B,T,z,q=.075){
+ m.face('oak',colour,[L+q,B+q,z+.026],[R-q,B+q,z+.026],[R-q,T-q,z+.026],[L+q,T-q,z+.026])
+ for(const [a,c,d,e,s]of[[[L,B],[R,B],[R-q,B+q],[L+q,B+q],.66],[[R,B],[R,T],[R-q,T-q],[R-q,B+q],.84],[[R,T],[L,T],[L+q,T-q],[R-q,T-q],1.1],[[L,T],[L,B],[L+q,B+q],[L+q,T-q],.84]])
+  m.face('oak',colour,[...a,z],[...c,z],[...d,z+.026],[...e,z+.026],s)
+}
+export function desk(b,l,{runner=true}={}){
+ const top=.94,frame=[[-.03,-.04],[.03,-.04],[.04,-.03],[.04,.03],[.03,.04],[-.03,.04]]
+ b.box('oak',walnut,0,.12,0,3.86,.68,.98)
+ b.box('oak',soot,0,0,0,3.7,.13,.86)
+ for(const k of sides){
+  const m=b.at(0,0,0,k<0?PI:0)
+  for(let i=0;i<4;i++){
+   const x=(i-1.5)*.94
+   fielded(m,honey,x-.35,x+.35,.24,.7,.492)
+  }
+  for(let i=0;i<5;i++)moulding(m,'oak',oak,[[(i-2)*.94,.14,.5],[(i-2)*.94,.8,.5]],[0,0,1],scale(frame,1.5),{up:[1,0,0]})
+  for(const [y,s]of[[.16,1.7],[.765,1.3]])moulding(m,'oak',oak,[[-1.96,y,.5],[1.96,y,.5]],[0,0,1],scale(frame,s))
+ }
+ for(const f of sides)for(const [y,s]of[[.16,1.7],[.765,1.3]])moulding(b,'oak',oak,[[f*1.94,y,-.5],[f*1.94,y,.5]],[f,0,0],scale(frame,s))
+ // Three thick boards, their edges worn round.
+ for(let i=0;i<3;i++)moulding(b,'oak',i===1?0xb98955:honey,[[-2.09,top-.045,(i-1)*.442],[0,top-.049,(i-1)*.442],[2.09,top-.045,(i-1)*.442]],[0,0,1],[[-.216,-.045],[.216,-.045],[.22,-.03],[.22,.03],[.208,.045],[-.208,.045],[-.22,.03],[-.22,-.03]])
+ if(!runner)return
+ const drop=(x,v)=>{const z=v*1.02,over=Math.max(0,abs(z)-.668);return [x+.008*sin(z*9)*over,top+.006-over*.96,Math.sign(z)*(Math.min(abs(z),.672)+.012*sin(x*17)*over*2)]}
+ for(let k=0;k<20;k++)band(b,'canvas',10,(i,e)=>{const x=-.44+.88*i/10,v=(k+e)/10-1,p=drop(x,v),side=abs(v)>.66;return [p,side?[.12*cos(x*17),.12,Math.sign(v)]:[0,1,0],x/2.2,v*.45,i<1||i>8?gilt:l.dye,.9+(side?.1*sin(x*17):0)]})
+ for(const k of sides)for(let i=0;i<=24;i++){const p=drop(-.44+.88*i/24,k);b.tube('hemp',gilt,[p,[p[0]+.004,p[1]-.055,p[2]+k*.004]],.0085,4)}
+}
+
+// Paper, ink and wax for whoever takes down the hearing.
+function writ(b,x,z,a=0){
+ const m=b.at(x,.952,z,a),w=.15,h=.21,bow=(u,v)=>[u*w,.004+.02*(u*u)*(v>0?1:.4)+.012*v*v*v*v,v*h]
+ for(let k=0;k<6;k++)band(m,'lime',6,(i,e)=>{const u=i/3-1,v=(k+e)/3-1;return [bow(u,v),norm([-.2*u,1,-.1*v]),u,v,0xf3e3bd]})
+ for(let j=0;j<8;j++)m.face('plain',0x3d2c1f,...[[-.78,0],[.74-.3*(j%4===3),0],[.74-.3*(j%4===3),.028],[-.78,.028]].map(([u,v])=>{const q=bow(u,.72-j*.17-v);q[1]+=.0025;return q}))
+ lathe(m,'plain',0x9c2017,.07,.008,-.16,[[.03,0],[.032,.006],[.021,.009],[.0001,.0085]],10)
+}
+function quill(b,x,y,z){
+ b.tube('plain',0xe9dfc8,[[x,y,z],[x+.03,y+.09,z+.01],[x+.085,y+.2,z+.03]],t=>.0035*(1-.6*t),5)
+ for(const f of sides)band(b,'canvas',7,(i,e)=>{const t=.25+.75*i/7,p=[x+.085*t*t+.02*t,y+.21*t,z+.03*t];return [[p[0]+f*e*.02*sin(t*PI*.95+.1),p[1]-e*.018,p[2]+e*f*.006],[-.3*f,.2,1],t,e*.1,0xf4ecd9]})
+}
+function office(b){
+ writ(b,-.12,.3,.12);writ(b,.19,.24,-.3)
+ lathe(b,'plain',0x2b2f36,.42,.945,.3,[[.05,0],[.052,.02],[.04,.045],[.022,.055],[.025,.068],[.014,.068]],12)
+ quill(b,.42,1.0,.3)
+ if(has('books'))b.put('books',-.36,.95,-.24,2.6,.8)
+}
+
+function balance(b){
+ lathe(b,'brass',brass,0,.94,-.05,[[.3,0],[.3,.03],[.26,.05],[.12,.1],[.07,.17],[.055,.3],[.085,.34],[.085,.37],[.05,.42],[.036,.9],[.034,1.35],[.06,1.38],[.06,1.42],[.03,1.46],[.05,1.52],[.03,1.6],[.0001,1.63]],18)
+ b.tube('brass',gilt,Array.from({length:17},(_,i)=>{const t=i/8-1;return [t*1.34,2.36+.075*(1-t*t)-.035*t+(abs(t)>.92?.02:0),-.05]}),t=>.017+.021*sin(t*PI),8)
+ for(const f of sides){
+  const x=f*1.31,y=2.36-.035*f,p=1.36-.07*f
+  b.tube('brass',brass,Array.from({length:9},(_,i)=>{const a=i/8*tau;return [x,y-.035+.035*cos(a),-.05+.035*sin(a)]}),.007,5)
+  for(let k=0;k<3;k++){const a=k/3*tau+.5;b.tube('brass',worn,[[x,y-.07,-.05],[x+.36*cos(a),p+.03,-.05+.36*sin(a)]],.0055,4)}
+  lathe(b,'brass',brass,x,p-.09,-.05,[[.0001,0],[.16,.01],[.29,.045],[.375,.105],[.39,.115]],20)
+  lathe(b,'brass',0xb07f38,x,p-.08,-.05,[[.38,.108],[.29,.045],[.16,.012],[.0001,.004]],20,.7)
+ }
+ // Stones in one pan, stamped weights in the other and along the desk.
+ for(let i=0;i<4;i++)b.put('stone'+(i%2+1),1.31+.13*cos(i*1.8),1.22,-.05+.13*sin(i*1.8),i*2,.5)
+ const put=(x,y,z,s)=>lathe(b,'brass',brass,x,y,z,[[.07,0],[.074,.01],[.07,.07],[.05,.085],[.018,.09],[.028,.115],[.0001,.13]].map(q=>q.map(v=>v*s)),12)
+ put(-1.38,1.35,-.02,1.3);put(-1.2,1.35,-.12,1)
+ for(let i=0;i<6;i++)put(-.7+i*.17+(i>2?.62:0),.945,.42,1.3-i%3*.3)
+}
+function kiln(b){
+ // A brick oven in miniature with its door open and today's pots beside it.
+ const c=0xb4603c
+ b.box('stone',0x8c4a30,0,.94,-.12,1.5,.1,.86)
+ band(b,'brick',14,(i,e)=>{const a=i/14*PI;return [[.68*cos(a)*(1-.0*e),1.04+.72*sin(a),e?.26:-.5],[cos(a),sin(a),0],i*.12,e*.17,c,.8+.2*(i%2)]})
+ for(let i=0;i<9;i++){const a0=i/9*PI+.02,a1=(i+1)/9*PI-.02,z=.29,q=(a,r)=>[r*cos(a),1.04+r*sin(a)*1.02,z];b.face('brick',i%2?0xd07a50:0xa9553a,q(a0,.36),q(a0,.7),q(a1,.7),q(a1,.36))}
+ band(b,'brick',18,(i,e)=>{const a=i/18*PI,r=e?.7:.36;return [[r*cos(a),1.04+r*sin(a)*1.02,.27],[0,0,1],r*cos(a)/4,r*sin(a)/4,0x9a8a78,.7]})
+ for(let i=0;i<9;i++){const a0=i/9*PI,a1=(i+1)/9*PI,q=(a,z)=>[.36*cos(a),1.04+.367*sin(a),z];b.face('brick',0x5a2c1c,q(a1,.29),q(a1,-.3),q(a0,-.3),q(a0,.29),.6)}
+ b.face('brick',0x32160f,[-.37,1.04,-.3],[.37,1.04,-.3],[.37,1.42,-.3],[-.37,1.42,-.3],.5)
+ lathe(b,'brick',c,.0,1.7,-.25,[[.17,0],[.13,.3],[.16,.33],[.16,.39],[.11,.39]],10)
+ if(has('embers'))b.put('embers',0,1.05,.02,1,.62)
+ b.fire(0,1.08,-.02,.42,.3,{n:4,depth:.4,sparks:false,halo:2})
+ b.effect('smoke',0,2.12,-.25,.4)
+ for(const [n,x,z,s]of[['jar',-1.1,.1,1],['vase',-1.45,-.16,1.05],['jug',-1.72,.2,1],['bowl',1.05,.25,1.1],['jar',1.28,-.18,1.15],['pitcher',1.62,.1,1],['bowl',1.05,.25,1.0]])b.put(n,x,.94,z,x*3,s,[0xd98a5c,0xc4734a,0xe0a070][Math.round(abs(x)*7)%3])
+ for(let i=0;i<6;i++)b.box('brick',[0xb4603c,0x9c5033,0xc87148][i%3],1.4+(i%2)*.24-.1,.94+floor(i/2)*.075,.42-.01*i,.22,.07,.105)
+}
+function brine(b){
+ // Lead pans of white salt at three stages, and the cones it is sold in.
+ for(let i=0;i<3;i++){
+  const x=(i-1)*.98-.25
+  lathe(b,'brass',0x8b9298,x,.94,.02,[[.33,0],[.41,.12],[.44,.125],[.44,.14],[.4,.14]],24)
+  lathe(b,'lime',0xfffdf6,x,.94,.02,[[.4,.1],[.3,.105+.03*i],[.18,.12+.07*i],[.07,.125+.11*i],[.0001,.13+.12*i]],20)
+  for(let k=0;k<18;k++){const a=k*2.4,r=.36*Math.sqrt(k/18);lathe(b,'lime',0xffffff,x+r*cos(a),1.035+(.38-r)*.09*i,.02+r*sin(a),[[.024,0],[.02,.018],[.0001,.026]],5)}
+ }
+ for(let i=0;i<4;i++)lathe(b,'lime',0xfff8ea,1.42+(i%2)*.3,.94,-.28+floor(i/2)*.32,[[.105,0],[.108,.02],[.06,.26],[.03,.33],[.0001,.345]],14)
+ b.put('trowel',-1.75,.95,.2,.7,1)
+}
+function cinders(b){
+ for(let i=0;i<3;i++){
+  const x=(i-1)*.86
+  b.put('bucket',x,.94,-.02,i,1.15)
+  if(has('embers'))b.put('embers',x,1.17,-.02,i*2,.34)
+ }
+ for(const [x,a]of[[-1.55,.3],[1.55,-.4]])b.put('hammer',x,.96,.1,a,1)
+ if(has('anvil'))b.put('anvil',1.5,.94,-.25,.4,.42)
+}
+function log(b){
+ // A mast timber half squared, held in two cradles.
+ const r=.23,y=1.31
+ b.tube('bark',0xffffff,[[-1.92,y,0],[-1,y+.01,0],[0,y,.01]],r,16)
+ moulding(b,'oak',pale,[[-.02,y,0],[1,y,0],[1.94,y,0]],[0,0,1],[[-.13,-.19],[.13,-.19],[.19,-.13],[.19,.13],[.13,.19],[-.13,.19],[-.19,.13],[-.19,-.13]])
+ for(const [x,f]of[[-1.92,-1]]){
+  band(b,'oak',20,(i,e)=>{const a=-f*i/20*tau,k=e?r:0;return [[x,y+k*sin(a),k*cos(a)],[f,0,0],k*cos(a),k*sin(a),e?0xb48a5c:0xe0bd8b]})
+  for(const k of [.07,.12,.17])b.tube('plain',0x9a7348,Array.from({length:17},(_,i)=>{const a=i/16*tau;return [x-.001,y+k*sin(a),k*cos(a)]}),.0026,3)
+ }
+ for(const x of [-1.25,1.2])for(const f of sides){
+  slab(b,'oak',walnut,f>0?[[x-.09,.94,.42],[x+.09,.94,.42],[x+.09,1.27,.16],[x-.09,1.27,.16]]:[[x+.09,.94,-.42],[x-.09,.94,-.42],[x-.09,1.27,-.16],[x+.09,1.27,-.16]],.12)
+ }
+ for(let i=0;i<13;i++){const a=i*2.4,q=.12+.03*i;b.tube('oak',0xe5c591,Array.from({length:7},(_,k)=>{const t=k*.9;return [.5+q*cos(a)*1.5+.022*sin(t),.965+.018*cos(t),.32+q*sin(a)*.25+k*.006]}),.006,4)}
+ b.put('axe',.62,.965,.42,1.2,1)
+ b.put('saw',-.6,.965,.42,.2,1)
+}
+function flames(b){
+ // Five kept flames under green glass.
+ for(let i=-2;i<=2;i++){
+  const x=i*.72,y=.94,h=abs(i)===1?.06:abs(i)===2?0:.14
+  if(h)lathe(b,'oak',walnut,x,y,0,[[.2,0],[.2,h-.02],[.17,h]],16)
+  lathe(b,'brass',brass,x,y+h,0,[[.17,0],[.175,.02],[.1,.05],[.06,.1],[.075,.16],[.13,.2],[.14,.22]],16)
+  lathe(b,'lit',0x5fdf9c,x,y+h,0,[[.1,.22],[.145,.33],[.15,.42],[.1,.6],[.075,.72],[.082,.75]],16)
+  lathe(b,'brass',brass,x,y+h,0,[[.084,.745],[.09,.76],[.11,.77],[.05,.83],[.02,.85],[.0001,.86]],16)
+  for(let k=0;k<4;k++){const a=k*PI/2+.4;b.tube('brass',gilt,[[.145,.2],[.158,.34],[.16,.44],[.112,.6],[.088,.75]].map(([r,v])=>[x+r*cos(a),y+h+v,r*sin(a)]),.006,4)}
+  b.effect('halo',x,y+h+.45,0,1)
+ }
+}
+function arms(b,l){
+ // Shields hung along the desk, pikes racked behind them.
+ for(const y of [1.35,2.3])moulding(b,'oak',walnut,[[-1.95,y,-.3],[1.95,y,-.3]],[0,0,1],[[-.05,-.045],[.05,-.045],[.06,0],[.05,.045],[-.05,.045]])
+ for(let i=0;i<7;i++){
+  const x=(i-3)*.56
+  b.tube('oak',honey,[[x,.94,-.38],[x,1.8,-.38],[x,2.66,-.38]],.019,8)
+  lathe(b,'brass',worn,x,2.6,-.38,[[.02,0],[.026,.02],[.022,.1],[.016,.14]],8)
+  for(const f of sides){
+   const q=[[x,2.72,-.38+f*.007],[x+.05,2.79,-.38],[x,3.0,-.38]],p=[[x,2.72,-.38+f*.007],[x-.05,2.79,-.38],[x,3.0,-.38]]
+   f>0?(b.face('brass',0xb9c3cc,...q),b.face('brass',0x8d97a0,p[2],p[1],p[0])):(b.face('brass',0xb9c3cc,q[2],q[1],q[0]),b.face('brass',0x8d97a0,...p))
+  }
+  b.cord(turns(x,2.52,-.38,.021,.006,5),.006,l.dye,4)
+ }
+ for(let i=0;i<3;i++)b.put('shield',(i-1)*1.16,1.14,-.17,0,1)
+ b.put('sword',-.9,.965,.28,1.7,1);b.put('sabre',.95,.965,.3,-1.5,1);if(has('helmet'))for(const f of sides)b.put('helmet',f*1.62,.94,.12,-f*.4,1)
+}
+function punt(b,l){
+ openBoat(b.at(0,.98,0,PI/2),{L:3.5,B:.92,D:.12,F:.24,rise:.3,strakes:5,paint:walnut,trim:l.dye,ribs:.3,bench:[]})
+ const cloth=(u,v)=>[u*1.12+.0,1.24+.05*cos(v*1.4)-.03*sin(u*5+v*2)*.4-.1*Math.max(0,abs(v)-.55),v*.44]
+ for(let k=0;k<8;k++)band(b,'canvas',20,(i,e)=>{const u=i/10-1,v=(k+e)/4-1;return [cloth(u,v),norm([.06*cos(u*5+v*2),1,.25*v]),u*.6,v*.25,k===0||k===7?l.dye:lime,.94]})
+ for(let i=0;i<7;i++){const x=-.75+i*.25;b.put(i%2?'loaf':'apple',x,1.29,.08*sin(i*2),i*1.7,i%2?.55:1.1)}
+ oar(b,[-1.6,1.0,.52],[.6,.99,.55],{flat:[0,1,0]})
+}
+function tapers(b,l,id){
+ const tallow=[0xf4ead0,0xeadbb2]
+ if(has('candelabra'))for(const f of sides){b.put('candelabra',f*1.55,.94,-.12,f*.4,id==='crown'?1:.92)}
+ for(let i=0;i<9;i++){
+  const x=(i-4)*.235,z=-.2-.09*cos(i*1.7),h=.12+.17*abs(sin(i*2.3))+.05*(4-abs(i-4)),r=.026+.008*(i%3)
+  if(i%3===1&&has('candlestick')){b.put('candlestick',x,.94,z,i,1.05);continue}
+  lathe(b,'brass',brass,x,.94,z,[[.066,0],[.072,.008],[.05,.011],[.05,.016]],12)
+  lathe(b,'plain',tallow[i%2],x,.95,z,[[r*1.5,0],[r*1.15,.018],[r,.04],[r*.97,h-.02],[r*.9,h],[r*.5,h-.006],[.0001,h-.008]],11)
+  for(let k=0;k<3;k++){const a=i+k*2.2,d=h*(.35+.2*k);b.tube('plain',tallow[i%2],[[x+r*cos(a),.95+h-.004,z+r*sin(a)],[x+r*1.08*cos(a),.95+h-d*.5,z+r*1.08*sin(a)],[x+r*1.05*cos(a),.95+h-d,z+r*1.05*sin(a)]],t=>.004+.003*t,5)}
+  b.tube('plain',0x21170f,[[x,.94+h,z],[x+.003,.965+h,z]],.002,3)
+  b.effect('wick',x,.975+h,z,.028,.06)
+ }
+ b.effect('halo',0,1.4,-.2,1.1)
+ if(id==='crown')for(let i=0;i<5;i++)b.put(i%2?'goblet':'chalice',(i-2)*.36+(i>1?.02:0),.95,.02+.05*(i%2),i,1)
+}
+function ringer(b){
+ b.tube('brass',wrought,[[0,2.98,0],[0,2.72,0]],.03,8)
+ bell(b,0,1.47,0,.63)
+ b.cord([[.0,1.42,.02],[.03,1.2,.12],[.08,1.02,.3],[.05,.96,.42],[-.05,.955,.5]],.012)
+ // Hand bells in a row, small to large, for the voices of the wards.
+ for(const [i,x]of[-1.62,-1.24,-.9,.9,1.24,1.62].entries())lathe(b,'brass',i%2?0x9fb0b3:bronze,x,.94,.2,[[.1,0],[.096,.012],[.07,.06],[.06,.11],[.036,.135],[.012,.14],[.012,.165],[.02,.18],[.0001,.195]].map(q=>q.map(v=>v*(.95+.1*abs(i-2.5)))),14)
+}
+
+// Nine oars stood up for nine boats. Those that came home are turned blade up.
+export function memorial(b,won){
+ for(const y of [1.02,1.9])moulding(b,'oak',walnut,[[-1.98,y,-.02],[1.98,y,-.02]],[0,0,1],[[-.07,-.05],[.06,-.05],[.075,-.03],[.075,.03],[.06,.05],[-.07,.05]])
+ for(let i=-4;i<=4;i++){
+  const x=i*.42,h=2.5+cos(i*.44)*.3,up=won&&i%2===0
+  oar(b,up?[x,.16,.075]:[x,h,.075],up?[x,h,.075]:[x,.16,.075],{flat:[0,0,1],r:.027,wide:.092})
+  for(const y of [1.02,1.9])b.cord(turns(x,y,.075,.03,.007,3),.007,0xd8c39a,4)
+  // The boat's name, cut on a brass plate.
+  b.box('brass',brass,x,.985,.085,.2,.07,.012)
+  for(let k=0;k<4;k++)b.box('plain',soot,x-.06+k*.04,1.005,.093,.022,.026,.001)
+ }
+ if(won){
+  slab(b,'oak',walnut,[[-1.3,1.28,.17],[1.3,1.28,.17],[1.3,1.74,.13],[-1.3,1.74,.13]],.05)
+  for(let j=0;j<3;j++)for(let i=0;i<3;i++)for(let k=0;k<7;k++)b.box('brass',gilt,(i-1)*.78-.24+k*.08,1.35+j*.125,.172-j*.011,.045,.05,.004)
+ }
+}
+
+export function services(b,id,l){
+ if(id==='west')return
+ desk(b,l,{runner:!['oak','pine','kiln','salt','ash','veil','tarn','drift'].includes(id)})
+ if(id==='cairn')return balance(b),office(b)
+ if(id==='bell')return ringer(b)
+ if(id==='oak'||id==='pine')return log(b)
+ if(id==='kiln')return kiln(b)
+ if(id==='salt')return brine(b)
+ if(id==='ash')return cinders(b)
+ if(id==='lamp')return flames(b),office(b)
+ if(id==='rook'||id==='thorn'||id==='elm')return arms(b,l),office(b)
+ if(id==='veil'||id==='tarn'||id==='drift')return punt(b,l)
+ tapers(b,l,id);office(b)
+}

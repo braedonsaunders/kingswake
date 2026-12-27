@@ -1,0 +1,83 @@
+.watch-status,.watch-speech,.watch-guard {
+ transform:translateX(-50%);
+ left:50%;
+ text-align:center;
+ color:var(--lit);
+ pointer-events:none;
+ font:500 16px/1.3 var(--small);
+}
+.watch-status {
+ --signal:#f1c076;
+ top:59px;
+ display:flex;
+ align-items:center;
+ justify-content:center;
+ gap:10px;
+ padding:7px 28px 10px;
+ background:linear-gradient(90deg,transparent,#071413df 10% 90%,transparent);
+}
+.watch-status[data-tone=wanted] {--signal:#ff9676}
+.watch-status[data-tone=held] {--signal:#acdaca}
+.watch-status svg {width:29px;color:var(--signal);filter:drop-shadow(0 2px 2px #111)}
+.watch-status strong {
+ display:block;
+ color:var(--signal);
+ font:700 15px/1.5 var(--title);
+ letter-spacing:.045em;
+}
+.watch-status span {display:block;color:#fff3d9;margin-top:2px}
+.watch-status i {font:normal 12px var(--small);letter-spacing:.13em;margin-left:9px;vertical-align:2px}
+.watch-status:after,.watch-guard i {
+ content:"";
+ position:absolute;
+ bottom:2px;
+ height:3px;
+ left:8%;
+ right:8%;
+ background:linear-gradient(to right,var(--signal) var(--watch-progress),#221e1ddd var(--watch-progress));
+ box-shadow:0 0 0 1px #0b1518a8,0 1px 5px #090c10b3;
+}
+.watch-speech {
+ bottom:29%;
+ width:max-content;
+ max-width:min(560px,84vw);
+ padding:6px 40px 8px;
+ background:linear-gradient(90deg,transparent,#071416ce 9% 91%,transparent);
+}
+.watch-speech b {
+ display:block;
+ color:var(--gold);
+ font:500 14px var(--small);
+ text-transform:uppercase;
+ letter-spacing:.19em;
+ margin-bottom:2px;
+}
+.watch-speech span {color:#fff7e8;font:400 16px/1.45 Lora,serif}
+.watch-guard {
+ --signal:#dfb793;
+ width:82px;
+ min-height:8px;
+ padding-bottom:7px;
+ letter-spacing:.065em;
+ text-transform:uppercase;
+ font-size:13px;
+ text-shadow:0 1px 2px #000,0 0 4px #000;
+}
+.watch-guard.strike {--signal:#ff9b63;color:#ffdeae;background:#3d1409cf}
+.watch-guard.strike i {height:4px}
+@media(max-width:980px){
+ .watch-status {top:46px;max-width:40vw;padding:5px 11px 9px;font-size:14px}
+ .watch-status strong {font-size:13px}
+ .watch-status svg {display:none}
+}
+@media(max-width:760px),(max-height:560px){
+ #hud:has(.watch-status:not([hidden])) :is(#goods,#quest){visibility:hidden}
+ .watch-status {top:43px;max-width:94vw;width:max-content}
+ .watch-speech {bottom:27%;padding:3px 15px}
+ .watch-speech span {font-size:13px}
+}
+#hud:has(.watch-status.confronted:not([hidden])) :is(#prompt,#marker){visibility:hidden}
+.watch-guard.parry {--signal:#8de5ca;background:#0c322bf0;color:#dcfff4}
+@media(max-width:760px),(max-height:560px){
+ body:has(#hud:not([hidden]) .watch-status.confronted:not([hidden])) #notices {top:max(24%,108px)}
+}

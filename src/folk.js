@@ -1,0 +1,139 @@
+import * as T from 'three'
+import {makePerson} from './people.js'
+import {dyed,present} from './figures.js'
+import {single,has} from './props.js'
+import {enrol} from './crowd.js'
+const {sin,cos,PI,atan2,hypot,min,max}=Math,spot=new T.Vector3()
+const women=new Set(['captain','goodwife','crone','deckhand','maid','abbess'])
+
+let own
+// Somebody who is only partly here. The edges hold longest and the feet not at all.
+function shade(from,u){
+ const m=new T.MeshLambertMaterial({name:'Shade',map:from.map,color:0x9fd0ff,emissive:0x3f86c8,emissiveIntensity:.55,transparent:true,opacity:.9})
+ m.onBeforeCompile=s=>{
+  if(u)Object.assign(s.uniforms,{vK:u.k,vPower:u.power,vHue:u.tint})
+  s.vertexShader='varying float vFoot;varying vec3 vEye,vN;\n'+s.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\nvFoot=position.y;vEye=mvPosition.xyz;vN=normalize(transformedNormal);')
+  s.fragmentShader='varying float vFoot;varying vec3 vEye,vN;\n'+s.fragmentShader.replace('#include <opaque_fragment>',`float rim=1.-abs(dot(normalize(vN),normalize(vEye)));outgoingLight=mix(vec3(dot(outgoingLight,vec3(.33))),outgoingLight,.35)*vec3(.7,.95,1.25)*(.9+2.6*rim*rim)+vec3(.02,.06,.11);diffuseColor.a*=(.42+.7*rim)*smoothstep(.02,.75,vFoot);\n#include <opaque_fragment>`)
+  // One who belongs to a vision comes and goes with it.
+  if(u)s.fragmentShader='uniform float vK,vPower;uniform vec3 vHue;\n'+s.fragmentShader.replace('#include <tonemapping_fragment>','gl_FragColor.rgb=mix(gl_FragColor.rgb,vHue*dot(gl_FragColor.rgb,vec3(.4)),.55)*vPower*1.5;gl_FragColor.a*=smoothstep(.3,.9,vK);\n#include <tonemapping_fragment>')
+ }
+ m.userData.own=true;if(u)m.customProgramCacheKey=()=>'shade of a vision'
+ return m
+}
+
+// People who live at the landmarks. Each keeps to one spot and one habit.
+// a faces along the plan's own angles. pose: stand, sit, lute, fiddle, drum,
+// sing, dance, clap, lean, tend, sleep.
+export function makeFolk(kit,list){
+ const all=list.map((o,i)=>{
+  const as=present(o.as,women.has(o.as)),{group,update,grasp,speak}=makePerson(o.kind||'settler',as)
+  kit.root.add(group)
+  group.position.set(o.x,o.y||0,o.z);group.rotation.y=(o.a||0)+PI;group.name=o.name||o.as
+  group.scale.setScalar(o.size||(women.has(o.as)?.95:1))
+  const body=group.children[0],bone=n=>group.getObjectByName(n)
+  // Only the outside of a ghost shows: his far side is put behind his near one.
+  let veil=null
+  if(o.ghost){
+   body.material=shade(body.material,o.ghost.k&&o.ghost);body.renderOrder=3
+   veil=new T.SkinnedMesh(body.geometry,own??=new T.MeshBasicMaterial({name:'Veil',colorWrite:false,transparent:true,polygonOffset:true,polygonOffsetFactor:1,polygonOffsetUnits:1}))
+   veil.renderOrder=2;veil.bind(body.skeleton,body.bindMatrix);veil.boundingSphere=body.boundingSphere;group.add(veil)
+  }else if(o.dye)body.material=dyed(as,o.dye)
+  const b={hips:bone('hips'),chest:bone('chest'),head:bone('head'),armR:bone('arm-1'),elbR:bone('elbow-1'),handR:bone('hand-1'),armL:bone('arm1'),elbL:bone('elbow1'),handL:bone('hand1'),legs:[-1,1].map(f=>['thigh','calf','foot'].map(n=>bone(n+f)))}
+  for(const [side,name,x=0,y=-.1,z=0,a=0,pitch=0,roll=0,s=1] of o.holds||[]){
+   const m=typeof name==='string'?has(name)&&single(name):name
+   if(!m)continue
+   m.position.set(x,y,z);m.rotation.set(pitch,a,roll,'YXZ');m.scale.setScalar(s);(side<0?b.handR:b.handL).add(m)
+  }
+  if(o.wears){const m=o.wears;b.chest.add(m)}
+  const q={o,veil,key:kit.site.id+'.'+o.id,still:!!o.pose,speak,group,update,grasp,body,b,last:0,ghost:o.ghost,hit:-9,voice:(women.has(o.as)?3:0)+i%3,at(){const p=kit.toWorld(group.position.x,group.position.z);group.getWorldPosition(spot);p.y=spot.y;return p},
+   strike(t){q.hit=t}}
+  q.leave=enrol(q)
+  return q
+ })
+ return {all,
+  update({t,g,camera,night}){
+   const eye=g.parley?.busy?g.parley.eyes:camera.position
+   for(const [i,q] of all.entries()){
+    const {o,group,b}=q,on=!o.when||o.when(g,night)
+    const wx=eye.x,wz=eye.z
+    const p=kit.toWorld(o.x,o.z),d=hypot(p.x-wx,p.z-wz)
+    group.visible=on&&d<(o.far||95)
+    if(!group.visible)continue
+    q.body.castShadow=d<30&&!o.ghost;if(q.veil)q.veil.geometry=q.body.geometry
+    if(d>30&&t-q.last<.05)continue
+    q.last=t
+    const k=t+i*2.7
+    q.update(k,0,0,false,o.actor||{id:i+31},t)
+    // Those who are not busy turn to whoever walks up.
+    const talk=g.talking===kit.site.id+'.'+o.id,near=d<6&&(o.turns??o.pose===undefined)
+    const face=near?atan2(p.x-wx,p.z-wz)-(kit.site.yaw||0):(o.a||0)+PI
+    const off=atan2(sin(face-group.rotation.y),cos(face-group.rotation.y))
+    group.rotation.y+=off*min(1,.09)
+    if(!o.pose){
+     const say=talk?1:near?.35:0,w=(.5+.5*cos(t*(talk?2.8:1.2)+i*2))**4
+     b.head.rotation.x+=say*.06*sin(4*t+i);b.armR.rotation.x+=say*(.35+.4*w);b.elbR.rotation.x+=say*(.5+.4*w);b.armR.rotation.z-=say*.25*w
+     flinch(q,t);continue
+    }
+    poses[o.pose]?.(b,k,q,o)
+    flinch(q,t)
+   }
+  },
+  dispose(){for(const q of all){q.leave?.();q.body.skeleton.dispose();if(q.body.material.userData.own)q.body.material.dispose()}}
+ }
+}
+const flinch=({b,hit},t)=>{
+ const s=t-hit;if(s<0||s>1.3)return
+ const j=sin(PI*min(1,s/.4)),h=s<.3?s/.3:s>.85?max(0,(1.3-s)/.45):1
+ b.chest.rotation.x+=.32*j-.28*h;b.chest.rotation.y+=.45*j;b.head.rotation.x+=.25*j-.2*h;b.head.rotation.z+=.25*j
+ b.armR.rotation.x+=(2-b.armR.rotation.x)*h;b.elbR.rotation.x+=(2.1-b.elbR.rotation.x)*h
+}
+const seat=(b,h=.5)=>{
+ b.hips.position.y=h+.1
+ for(const [thigh,calf,foot] of b.legs){thigh.rotation.x=1.42;calf.rotation.x=-1.42;foot.rotation.x=.03}
+}
+const strum=(b,q,t,speed=7.4)=>{
+ // The left hand holds the neck, the right works across the strings.
+ b.armL.rotation.set(.62,.1,.42);b.elbL.rotation.set(1.42,.25,0);b.handL.rotation.set(-.2,.5,0)
+ const s=sin(t*speed)
+ b.armR.rotation.set(.5,.0,-.18);b.elbR.rotation.set(1.34+.09*s,-.92,0);b.handR.rotation.set(-.1+.22*s,0,0)
+ q.grasp(-1,.35);q.grasp(1,.72)
+ b.head.rotation.x=.1+.07*sin(t*speed/4);b.head.rotation.z=.08*sin(t*1.1);b.chest.rotation.y=.12*sin(t*.9);b.chest.rotation.z=.04*sin(t*speed/4)
+}
+const poses={
+ sit(b,t){seat(b);b.armL.rotation.x=.42;b.armR.rotation.x=.4;b.elbL.rotation.x=.85;b.elbR.rotation.x=.9;b.head.rotation.y=.3*sin(t*.31);b.chest.rotation.x=-.06},
+ lute(b,t,q,o){if(o.sits)seat(b);strum(b,q,t)},
+ fiddle(b,t,q){
+  const s=sin(t*8.2)*(.6+.4*sin(t*1.9))
+  b.armL.rotation.set(1.18,.2,.38);b.elbL.rotation.set(1.05,.35,0);q.grasp(1,.7)
+  b.armR.rotation.set(1.05+.05*s,.1,-.5);b.elbR.rotation.set(1.3+.42*s,-.2,0);q.grasp(-1,.8)
+  b.head.rotation.set(.12,.34,.2);b.chest.rotation.z=.07*sin(t*2);b.chest.rotation.y=-.1+.1*sin(t*1.3)
+ },
+ drum(b,t,q,o){
+  if(o.sits)seat(b)
+  const l=max(0,sin(t*7.6)),r=max(0,sin(t*7.6+PI))
+  b.armL.rotation.x=.62+.12*l;b.elbL.rotation.x=.75+.5*l;b.armR.rotation.x=.62+.12*r;b.elbR.rotation.x=.75+.5*r
+  q.grasp(-1,.8);q.grasp(1,.8);b.head.rotation.x=.1+.1*sin(t*7.6)
+ },
+ sing(b,t){const s=.5+.5*sin(t*.7);b.armR.rotation.set(.6+.5*s,0,-.5-.3*s);b.elbR.rotation.x=.5;b.armL.rotation.set(.35,0,.35+.2*s);b.elbL.rotation.x=.8;b.head.rotation.x=.16+.08*sin(t*3);b.chest.rotation.y=.2*sin(t*.6)},
+ dance(b,t,q){
+  const s=sin(t*3.8),c=cos(t*3.8),h=Math.abs(s)
+  b.hips.position.y+=.05*h;b.hips.rotation.y=.35*s
+  b.armR.rotation.set(1.6+.5*s,0,-.7);b.armL.rotation.set(1.6-.5*s,0,.7);b.elbR.rotation.x=.9;b.elbL.rotation.x=.9
+  b.legs[0][0].rotation.x=max(0,s)*.7;b.legs[0][1].rotation.x=-max(0,s)*1.0;b.legs[1][0].rotation.x=max(0,-s)*.7;b.legs[1][1].rotation.x=-max(0,-s)*1.0
+  b.chest.rotation.z=.12*c;b.head.rotation.z=-.1*c
+  q.group.rotation.y+=.5*sin(t*.5)*.02
+ },
+ clap(b,t){const s=.5+.5*sin(t*7.6);b.armL.rotation.set(1.0,-.28*s,.05);b.armR.rotation.set(1.0,.28*s,-.05);b.elbL.rotation.set(1.05,-.5*s-.15,0);b.elbR.rotation.set(1.05,.5*s+.15,0);b.hips.position.y+=.02*s;b.head.rotation.x=.05*s},
+ cheer(b,t){const s=sin(t*5);b.armR.rotation.set(2.6+.2*s,0,-.3);b.elbR.rotation.x=.4;b.armL.rotation.set(.3,0,.3);b.hips.position.y+=.03*Math.abs(s)},
+ lean(b,t){b.chest.rotation.x=-.26;b.armL.rotation.x=.95;b.armR.rotation.x=.95;b.elbL.rotation.x=.75;b.elbR.rotation.x=.75;b.head.rotation.x=.12;b.head.rotation.y=.4*sin(t*.23)},
+ tend(b,t){const s=.5-.5*cos(t*1.7);b.chest.rotation.x=-.42-.12*s;b.armR.rotation.x=.9+.3*s;b.elbR.rotation.x=.5;b.head.rotation.x=-.2},
+ // Kneeling to it, one stroke to a line of the song.
+ paddle(b,t,q,o){
+  const f=o.side||1,s=sin(t*2.7),r=max(0,s)
+  b.hips.position.y=.42;for(const [thigh,calf,foot] of b.legs){thigh.rotation.x=1.25;calf.rotation.x=-2.1;foot.rotation.x=.4}
+  b.chest.rotation.set(-.2-.16*s,f*.2*s,-f*.08);b.armL.rotation.set(1.15+.35*s,0,f>0?.1:-.35);b.armR.rotation.set(1.15+.35*s,0,f>0?.35:-.1)
+  const hi=f>0?b.armR:b.armL,lo=f>0?b.armL:b.armR;hi.rotation.x+=.55;lo.rotation.x-=.35;b.elbL.rotation.x=.45+.2*r;b.elbR.rotation.x=.45+.2*r
+  q.grasp(-1,.85);q.grasp(1,.85);b.head.rotation.x=.12+.06*sin(t*2.7)
+ },
+ salute(b){b.armR.rotation.set(1.5,0,-.55);b.elbR.rotation.set(1.95,-.3,0);b.head.rotation.x=.05}
+}
