@@ -53,7 +53,7 @@ if(part!=='bed'){
   }
   await v.page.keyboard.up('KeyW');ok(n>=(Number(process.env.WANT)||3),'hens caught: '+n)
  }
- await wait(1200);await snap('done');g=await v.page.evaluate(()=>({farm:kw.p.farm,food:kw.p.food,gold:kw.w.stock.gold}));if(part==='sheaves')ok(!g.farm&&g.gold>0&&g.food>70,'thanked: '+JSON.stringify(g))
+ await wait(1200);await snap('done');g=await v.page.evaluate(()=>({farm:kw.p.farm,food:kw.p.food,gold:kw.p.gold}));if(part==='sheaves')ok(!g.farm&&g.gold>0&&g.food>70,'thanked: '+JSON.stringify(g))
 }else{
  const b=h.parts.barn,m=hayBed(h);await v.walk(b.x+h.s*8,b.z+h.c*8,{near:.6});await v.walk(b.x+h.s*3.4,b.z+h.c*3.4,{near:.5});await v.face(Math.atan2(m.x-(await where()).x,(await where()).z-m.z),-.3);await snap('hay')
  await v.walk(m.x,m.z,{near:2});ok(/hay/.test(await prompt()),'prompt: '+await prompt());await v.key('KeyE');await wait(3600);await snap('asleep');ok((await v.page.evaluate(()=>kw.night.aloft)),'the farm from above')

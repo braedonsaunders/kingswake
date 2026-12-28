@@ -23,32 +23,32 @@ function setting(saved){
  const run=(s,until)=>{for(let i=0;i<s*10;i++){world.w.time=round((world.w.time+.1)*10)/10;tickHolds(world);if(until?.())return true}return false}
  return {world,heard,p,plan,place,finish,run,v:world.w.province,of:op=>heard.filter(m=>m.type==='hold'&&m.op===op)}
 }
-const s=setting();Object.assign(s.world.w.stock,{wood:40,stone:30,food:20,ore:6,gold:10})
+const s=setting();s.p.goods.wood=2
 let h,d
 test('a fire on a free shore becomes a named place, and two people see the smoke',()=>{
  assert.match(holdError(s.v,s.world.atlas,{kind:'store',x:X,z:Z,r:0}),/fire/)
- const wood=s.world.w.stock.wood,b=s.plan('camp',X,Z);assert.ok(b?.done);assert.equal(s.world.w.stock.wood,wood-2)
- h=s.v.holds[0];d=s.v.hearths[h.id];assert.equal(h.id,b.id);assert.match(h.name,/\w+ (Landing|Harbour|Hearth|Cross)/);assert.equal(s.of('found').length,1)
+ const wood=s.p.goods.wood,b=s.plan('camp',X,Z);assert.ok(b?.done);assert.equal(s.p.goods.wood,wood-2)
+ h=s.v.holds[0];d=s.v.hearths[h.id];Object.assign(d.stock,{wood:40,stone:30,food:20,ore:6,gold:10});assert.equal(h.id,b.id);assert.match(h.name,/\w+ (Landing|Harbour|Hearth|Cross)/);assert.equal(s.of('found').length,1)
  assert.ok(s.run(200,()=>d.folk.length===2),'nobody came');assert.equal(s.of('came')[0].first,true)
  for(const q of d.folk){assert.ok(traits[q.t]&&wants[q.w]);assert.ok(distance(q,h)<reach);assert.ok(s.world.atlas.height(q.x,q.z)>-.5)}
 })
 test('they build what is planned, fell real trees and carry the timber home',()=>{
  assert.ok(s.place('store'));assert.ok(s.place('woodyard'));assert.ok(s.place('cabin'))
  assert.ok(s.run(560,()=>s.v.builds.every(b=>b.done)),'still unfinished: '+s.v.builds.filter(b=>!b.done).map(b=>b.kind))
- const was=Object.keys(s.v.felled).filter(k=>s.v.felled[k]>0).length,wood=s.world.w.stock.wood,home=()=>s.of('brought').reduce((n,m)=>n+(m.goods.wood||0),0),before=home()
+ const was=Object.keys(s.v.felled).filter(k=>s.v.felled[k]>0).length,wood=d.stock.wood,home=()=>s.of('brought').reduce((n,m)=>n+(m.goods.wood||0),0),before=home()
  assert.ok(s.run(400,()=>home()>before),'no timber brought')
- assert.ok(Object.keys(s.v.felled).filter(k=>s.v.felled[k]>0).length>=was);assert.ok(s.world.w.stock.wood>wood)
+ assert.ok(Object.keys(s.v.felled).filter(k=>s.v.felled[k]>0).length>=was);assert.ok(d.stock.wood>wood)
  assert.ok(Object.values(d.wear).some(n=>wornBy(n)>0),'no path worn');assert.ok(s.of('worn').length)
 })
 test('a tree by the wall is taken down with the plan, one out in the wood is not',()=>{
  for(const b of s.v.builds)for(const n of nearbyGrove(s.world.atlas.source,b.x,b.z,9))if(inside(b,n,swath(b,n)))assert.ok(s.v.felled[n.id],b.kind+' '+n.id)
 })
 test('a new pair of hands comes when there is a bed, and the place grows a grade',()=>{
- s.world.w.stock.food=60;s.world.w.stock.wood=90
+ d.stock.food=60;d.stock.wood=90
  for(let i=0;i<2;i++)s.finish(s.place('cabin'))
- assert.ok(s.run(400,()=>d.folk.length>=4),'still '+d.folk.length);const left=goalsOf(census(s.v,h,d.folk,s.world.w.stock,s.world.atlas),0).filter(g=>!g.ok)
- for(const g of left)if(g.kind&&g.kind!=='camp')s.finish(s.place(g.kind));s.world.w.stock.food=80
- assert.ok(s.run(300,()=>h.grade>0),JSON.stringify(goalsOf(census(s.v,h,d.folk,s.world.w.stock,s.world.atlas),0)))
+ assert.ok(s.run(400,()=>d.folk.length>=4),'still '+d.folk.length);const left=goalsOf(census(s.v,h,d.folk,d.stock,s.world.atlas),0).filter(g=>!g.ok)
+ for(const g of left)if(g.kind&&g.kind!=='camp')s.finish(s.place(g.kind));d.stock.food=80
+ assert.ok(s.run(300,()=>h.grade>0),JSON.stringify(goalsOf(census(s.v,h,d.folk,d.stock,s.world.atlas),0)))
  assert.equal(s.of('grade')[0].grade,1);assert.equal(s.of('grade')[0].gold,grades[1].gold)
 })
 test('you can give work, stop somebody for a word, and send them to a tree',()=>{

@@ -1,3 +1,4 @@
+import {newPockets} from '../server/goods.js'
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {World} from '../server/world.js'
@@ -11,8 +12,8 @@ import {
 // Keep the simulation independent of map loading except for the integration
 // test. A change of district stands for arrival by whatever route was sailed.
 function start(){
- const p={hp:100,name:'Dove',id:1,gear:{}},b={hp:100,name:'Moth',id:2,gear:{}}
- const w={stock:{gold:0,wood:0,stone:0,ore:0,food:4},province:{builds:[],encounters:{}}},notices=[]
+ const p={...newPockets(),hp:100,name:'Dove',id:1,gear:{}},b={...newPockets(),hp:100,name:'Moth',id:2,gear:{}}
+ const w={province:{builds:[],encounters:{}}},notices=[]
  const game={w,active:new Map([[1,p],[2,b]]),msg:(...args)=>notices.push(args)}
  const r=initRealm(game)
  tickRealm(game)
@@ -25,7 +26,7 @@ function start(){
   act(p,op,data)
   assert.deepEqual({w,p,b},old,'Expected rejection of '+op)
  }
- const rich=()=>Object.assign(w.stock,{wood:80,stone:200,ore:50,food:100,gold:200})
+ const rich=()=>{for(const q of [p,b])Object.assign(q,{gold:200,goods:{...q.goods,wood:80,stone:30,ore:25,food:50}})}
  return {game,p,b,w,r,notices,port,act,rejected,rich}
 }
 test('The world starts a realm of its own, honors real landfall and restores a parcel and letter',()=>{
@@ -43,7 +44,7 @@ test('The world starts a realm of its own, honors real landfall and restores a p
  assert.equal(player.district,'west')
  act('favor')
  act('pack',{key:'near',coin:false})
- assert.equal(g.w.stock.food,2)
+ assert.equal(player.goods.food,2)
  const restored=new World(JSON.parse(JSON.stringify(g.save())))
  const returner=restored.add('one','Dove')
  assert.equal(returner.realm.bale.to,'cairn')
@@ -127,7 +128,7 @@ test('Both readings of all 18 stories work solo, cannot be farmed and leave per-
   assert.equal(realmTarget(w,p),k)
   port(p,k)
   act(p,'return')
-  assert.equal(w.stock.gold,4)
+  assert.equal(p.gold,4)
   assert.equal(finished(r),1)
   assert.deepEqual(p.realm.friends,[k])
   rejected(p,'return')
@@ -136,7 +137,7 @@ test('Both readings of all 18 stories work solo, cannot be farmed and leave per-
   act(b,'listen')
   rejected(b,'listen')
   assert.deepEqual(b.realm.friends,[k])
-  assert.equal(w.stock.gold,4)
+  assert.equal(p.gold,4)
   assert.equal(regard(r,k),2)
  }
 })
@@ -169,12 +170,12 @@ test('Trade routes lock prices, refuse changed terms, allow full return and sett
  port(p,'west')
  const offer=quote(w,p,'west','far')
  act(p,'pack',{key:'far',coin:false,pay:999,cost:{}})
- assert.equal(w.stock.food,2)
+ assert.equal(p.goods.food,2)
  assert.equal(p.realm.bale.pay,offer.pay)
  rejected(p,'relief')
  rejected(p,'pack',{key:'near',coin:false})
  act(p,'sell')
- assert.equal(w.stock.food,4)
+ assert.equal(p.goods.food,4)
  assert.equal(r.sales,0)
  act(p,'pack',{key:'far',coin:false})
  act(p,'store')
@@ -187,7 +188,7 @@ test('Trade routes lock prices, refuse changed terms, allow full return and sett
  r.rule='keel'
  port(b,'lamp')
  act(b,'sell',{reward:{gold:999}})
- assert.equal(w.stock.gold,offer.pay)
+ assert.equal(p.gold,0);assert.equal(b.gold,offer.pay)
  assert.equal(r.calls.lamp,1)
  assert.equal(b.realm.delivered,1)
  rejected(b,'sell')
@@ -196,12 +197,12 @@ test('Trade routes lock prices, refuse changed terms, allow full return and sett
   for(const key of ['near','far']){
    port(p,id)
    const q=quote(w,p,id,key,true)
-   const before=w.stock.gold
+   const before=p.gold
    act(p,'pack',{key,coin:true})
-   assert.equal(w.stock.gold,before-q.cost.gold)
+   assert.equal(p.gold,before-q.cost.gold)
    port(p,q.to)
    act(p,'sell')
-   assert.equal(w.stock.gold,before+q.pay-q.cost.gold)
+   assert.equal(p.gold,before+q.pay-q.cost.gold)
    assert.ok(q.pay>q.cost.gold)
   }
  }
@@ -219,13 +220,13 @@ test('Houses levy duties, accept relief, honor settlement deeds and supply real 
  port(p,'west')
  act(p,'pack',{key:'near',coin:true})
  port(p,'thorn')
- const before=w.stock.gold
+ const before=p.gold
  act(p,'relief')
- assert.equal(w.stock.gold,before)
+ assert.equal(p.gold,before)
  assert.equal(toll(w,'thorn'),1)
  act(p,'seal')
  assert.equal(toll(w,'thorn'),0)
- assert.equal(w.stock.gold,before-6)
+ assert.equal(p.gold,before-6)
  rejected(p,'seal')
  act(p,'order')
  assert.equal(p.gear.coat,true)
@@ -233,9 +234,9 @@ test('Houses levy duties, accept relief, honor settlement deeds and supply real 
  rejected(p,'order')
  port(p,'west')
  w.province.builds.push({kind:'cottage',done:true})
- assert.ok(petition(w,'west').credit)
+ assert.ok(petition(w,'west',p).credit)
  act(p,'seal')
- assert.equal(w.stock.wood,80)
+ assert.equal(p.goods.wood,80)
  for(const id of ids){
   rich()
   port(b,id)
@@ -244,10 +245,10 @@ test('Houses levy duties, accept relief, honor settlement deeds and supply real 
    act(b,'seal')
   }
   const q=counter(w,b,id)
-  const balance=w.stock.gold
+  const balance=b.gold
   act(b,'order')
   assert.ok(q.order.batch?b.pack[q.order.key]>=q.order.batch:b.gear[q.order.key])
-  assert.equal(w.stock.gold,q.order.why?balance:balance-q.order.cost.gold)
+  assert.equal(b.gold,q.order.why?balance:balance-q.order.cost.gold)
  }
  assert.equal(sealCount(r),18)
  port(b,'west')
@@ -294,7 +295,7 @@ test('All three endings require actual testimony, five seals, two completed favo
   assert.equal(r.rule,key)
   rejected(p,'rule',{key,confirm:true})
   const f=counter(w,p,'west')
-  if(key==='light')assert.equal(f.staple.reward.wood,7)
+  if(key==='light')assert.equal(f.staple,undefined)
   if(key==='march')assert.equal(f.order.cost.gold,2)
   if(key==='keel')assert.ok(quote(w,p,'west','near').pay>=8)
  }
@@ -347,7 +348,7 @@ test('The escort consumes only an agreed supply, unbinds empty slots and accepts
  act(p,'escort',{choice:0,use:'dressing'})
  assert.equal(p.pack.dressing,undefined)
  assert.equal(p.belt[0],null)
- assert.equal(w.stock.food,4)
+ assert.equal(p.goods.food,4)
  port(p,'white')
  r.seals.white=true
  act(p,'escort',{choice:0,use:'seal'})
@@ -357,7 +358,7 @@ test('The escort consumes only an agreed supply, unbinds empty slots and accepts
  port(p,'drift')
  p.skills={fighting:3}
  act(p,'escort',{choice:1,use:'fighting'})
- assert.equal(w.stock.food,4)
+ assert.equal(p.goods.food,4)
  assert.equal(realmTarget(w,p),'west')
 })
 
@@ -377,7 +378,7 @@ test('A proven craft or discovery unlocks each town’s third answer without a p
   assert.equal(r.tales[k].choice,2)
   assert.ok(resolution(k,2).home.length>20)
   assert.equal(regard(r,to),1)
-  assert.equal(petition(w,to).why.startsWith('Deliver'),false)
+  assert.equal(petition(w,to,p).why.startsWith('Deliver'),false)
   assert.deepEqual(r.voice,{keel:0,march:0,light:0})
   port(p,k)
   act(p,'return')

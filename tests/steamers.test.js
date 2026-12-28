@@ -54,7 +54,7 @@ test('the packets leave the pier to her',()=>{
 const shipAt=(id,t,w)=>steamAt(atlas,ships.find(o=>o.id===id),t,w,{})
 function deck({t=30,id='augusta',gold=40,sea=false,...o}={}){
  const world=new World(),p=world.add('c'.repeat(64),'Rowan'),said=[],seen=[]
- world.w.time=t;world.w.stock.gold=gold;p.hp=100;p.food=80;Object.assign(p,o)
+ world.w.time=t;p.gold=gold;p.hp=100;p.food=80;Object.assign(p,o)
  const msg=world.msg.bind(world),emit=world.emit.bind(world);world.msg=(a,...r)=>{said.push(a);return msg(a,...r)};world.emit=m=>{seen.push(m);return emit(m)}
  const act=a=>world.action(p,a),run=n=>{for(let i=0;i<n*10;i++)world.tick()}
  const pose=()=>shipAt(id,world.w.time,world.w.province.steam?.[id])
@@ -65,13 +65,13 @@ function deck({t=30,id='augusta',gold=40,sea=false,...o}={}){
  return {world,p,said,seen,act,run,pose,walk,close,board:()=>world.action(p,{type:'steam',op:'board',id}),ops:()=>seen.filter(m=>m.type==='steam').map(m=>m.op)}
 }
 test('five crowns and you are aboard, and the ship takes you with her',()=>{
- const g=deck();g.board();assert.equal(g.p.travel.deck?.id,'augusta');assert.equal(g.world.w.stock.gold,35);assert.equal(g.p.district,'')
+ const g=deck();g.board();assert.equal(g.p.travel.deck?.id,'augusta');assert.equal(g.p.gold,35);assert.equal(g.p.district,'')
  g.run(180);const s=g.pose(),l=toShip(s,g.p.travel.x,g.p.travel.z);assert.equal(s.port,null);assert.ok(Math.hypot(l.x-5.75,l.z-plank.z)<.01,'she left the passenger behind')
  g.act({type:'steam',op:'leave',how:'plank'});assert.ok(g.p.travel.deck,'nobody steps off at sea')
  g.run(s.eta+8);assert.ok(g.pose().port);const to=g.pose().port;g.act({type:'steam',op:'leave',how:'plank'});assert.equal(g.p.travel.deck,undefined);assert.equal(g.p.district,to);if(!g.p.mate)assert.equal(g.p.ship.port,to)
 })
 test('she turns away the poor, the wanted and the late',()=>{
- const poor=deck({gold:3});poor.board();assert.ok(!poor.p.travel.deck);assert.equal(poor.world.w.stock.gold,3)
+ const poor=deck({gold:3});poor.board();assert.ok(!poor.p.travel.deck);assert.equal(poor.p.gold,3)
  const bad=deck({justice:{level:2,fine:15}});bad.board();assert.ok(!bad.p.travel.deck)
  const barred=deck({line:{barred:1e6}});barred.board();assert.ok(!barred.p.travel.deck)
  const late=deck();late.world.w.time=stay-1;late.board();assert.ok(!late.p.travel.deck)
@@ -85,7 +85,7 @@ test('walls, rails and long strides are what they are ashore',()=>{
  g.act({type:'expedition',op:'plan',kind:'camp',x:g.p.travel.x,z:g.p.travel.z,r:0});assert.ok(!g.world.w.province.builds.length)
 })
 test('from your own deck to hers in the middle of the lake, and back',()=>{
- const g=deck({t:640,sea:true});g.board();assert.equal(g.p.travel?.deck?.id,'augusta');assert.equal(g.world.w.stock.gold,35);assert.equal(g.p.ship.tow,'augusta')
+ const g=deck({t:640,sea:true});g.board();assert.equal(g.p.travel?.deck?.id,'augusta');assert.equal(g.p.gold,35);assert.equal(g.p.ship.tow,'augusta')
  g.run(30);const s=g.pose();assert.ok(Math.hypot(g.p.ship.x-s.x,g.p.ship.z-s.z)<20,'the line parted')
  g.act({type:'steam',op:'leave',how:'ship'});assert.equal(g.p.travel,null);assert.ok(g.p.ship.active&&!g.p.ship.tow&&!g.p.ship.anchor)
 })
@@ -101,10 +101,10 @@ test('wave and she stops; go over the side and she stops for that too',()=>{
 })
 test('the box opens to the day’s three numbers while the purser is out, and he is not out for long',()=>{
  const g=deck({t:640,sea:true});g.board();const id='augusta',at=()=>Object.assign(g.p.travel.deck,{x:-2.45,z:-6.6,y:1.9}),open=code=>g.act({type:'steam',op:'box',code})
- at();while(!purser(id,g.world.w.time).in)g.run(1);open(numbers(id,g.world.w.time));assert.ok(g.ops().includes('seen'));assert.equal(g.world.w.stock.gold,35)
+ at();while(!purser(id,g.world.w.time).in)g.run(1);open(numbers(id,g.world.w.time));assert.ok(g.ops().includes('seen'));assert.equal(g.p.gold,35)
  while(purser(id,g.world.w.time).in||purser(id,g.world.w.time).near)g.run(1)
  at();const code=numbers(id,g.world.w.time);open([...code.slice(0,2),code[2]%9+1]);{const m=g.seen.filter(m=>m.type==='steam').at(-1);assert.equal(m.right,2,JSON.stringify(m))};for(const junk of [null,[1,2],['1',2,3],[1.5,2,3],[[],[],[]]])open(junk)
- open(code);assert.equal(g.world.w.stock.gold,35+inBox(id,g.world.w.time));assert.ok(g.p.keeps.includes('whistle'));open(code);assert.equal(g.world.w.stock.gold,35+inBox(id,g.world.w.time),'paid twice')
+ open(code);assert.equal(g.p.gold,35+inBox(id,g.world.w.time));assert.ok(g.p.keeps.includes('whistle'));open(code);assert.equal(g.p.gold,35+inBox(id,g.world.w.time),'paid twice')
  assert.ok(!g.world.w.province.enemies.length,'too quick');for(let i=0;i<110&&!g.ops().includes('alarm');i++)g.run(1);assert.equal(g.p.justice.level,2);assert.ok(g.p.line.barred>g.world.w.time)
  assert.ok(g.ops().includes('alarm'));assert.ok(g.world.w.province.enemies.some(e=>e.deck?.id===id)||g.p.travel&&!g.p.travel.deck)
 })
@@ -120,13 +120,13 @@ test('guards come to you by the stairs and through the doors, and they can be be
   assert.ok(best<2.6,`nobody reached ${x} ${z} ${y}: ${best}`)
  }
  const g=deck({t:640,sea:true});g.board();Object.assign(g.p.travel.deck,{x:2,z:-16.6});g.p.tool='sword';g.run(7);for(const e of g.world.w.province.enemies)e.hp=0;g.world.tick();assert.ok(!g.world.w.province.enemies.length)
- const before=g.world.w.stock.gold;Object.assign(g.p.travel.deck,{x:-2.45,z:-6.6,y:1.9});g.act({type:'steam',op:'box',force:true});assert.ok(g.world.w.stock.gold>before)
- const s0=places.findIndex(o=>o.l===1&&o.kind==='rail'),o=places[s0];Object.assign(g.p.travel.deck,{x:o.x*.95,z:o.z,y:4.72});const n=g.world.w.stock.gold;g.act({type:'steam',op:'purse',i:s0});assert.ok(g.world.w.stock.gold>n);const m=g.world.w.stock.gold;g.act({type:'steam',op:'purse',i:s0});assert.equal(g.world.w.stock.gold,m)
+ const before=g.p.gold;Object.assign(g.p.travel.deck,{x:-2.45,z:-6.6,y:1.9});g.act({type:'steam',op:'box',force:true});assert.ok(g.p.gold>before)
+ const s0=places.findIndex(o=>o.l===1&&o.kind==='rail'),o=places[s0];Object.assign(g.p.travel.deck,{x:o.x*.95,z:o.z,y:4.72});const n=g.p.gold;g.act({type:'steam',op:'purse',i:s0});assert.ok(g.p.gold>n);const m=g.p.gold;g.act({type:'steam',op:'purse',i:s0});assert.equal(g.p.gold,m)
  g.run(240);assert.ok(!g.world.w.province.enemies.some(e=>e.deck));
 })
 test('beaten passengers are put down at the next town, without the money',()=>{
- const g=deck({t:640,sea:true});g.board();g.p.line.last=30;g.world.w.stock.gold=50;g.p.tool='sword';g.run(1);g.world.marches.rescue(g.p.travel)
- assert.ok(!g.p.travel.deck);assert.ok(g.p.district);assert.equal(g.world.w.stock.gold,20);assert.equal(g.p.tool,'hands');assert.ok(!g.p.ship.tow)
+ const g=deck({t:640,sea:true});g.board();g.p.line.last=30;g.p.gold=50;g.p.tool='sword';g.run(1);g.world.marches.rescue(g.p.travel)
+ assert.ok(!g.p.travel.deck);assert.ok(g.p.district);assert.equal(g.p.gold,20);assert.equal(g.p.tool,'hands');assert.ok(!g.p.ship.tow)
 })
 test('a shot across the bow stops her, and a hit is a crime',()=>{
  const g=deck({t:640,sea:true}),s=g.pose(),q=toWorld(s,0,-60);shotAt(g.world,g.p.ship,q.x,q.z);g.run(20);assert.ok(Math.abs(g.pose().speed)<.01);assert.ok(!g.p.justice?.level)

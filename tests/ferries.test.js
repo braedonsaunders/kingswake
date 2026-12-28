@@ -12,7 +12,7 @@ import {survey} from '../src/bustle.js'
 const PI=Math.PI,atlas=new World().atlas,lanes=laneBoats(atlas)
 function pier(id='west',late=visit.in+10){
  const world=new World(),p=world.add('a'.repeat(64),'Rowan'),n=nextIn(world.atlas,laneBoats(world.atlas),id,500),h=headOf(world.atlas,id),q=h.D.world(0,h.front-3),said=[]
- world.w.time=n.began+late;p.travel={x:q.x,z:q.z,y:h.top,yaw:0,pitch:0,steps:0};p.district=id;p.hp=100;world.w.stock.gold=20
+ world.w.time=n.began+late;p.travel={x:q.x,z:q.z,y:h.top,yaw:0,pitch:0,steps:0};p.district=id;p.hp=100;p.gold=20
  const msg=world.msg.bind(world);world.msg=(t,...r)=>{said.push(t);return msg(t,...r)}
  return {world,p,h,said,ride:()=>world.action(p,{type:'ferry',id:n.o.id})}
 }
@@ -34,13 +34,13 @@ test('the packet comes alongside every pier and leaves it like a boat',()=>{
 })
 test('a seat on the packet costs three crowns and brings the ship along',()=>{
  const t=pier();t.ride()
- assert.notEqual(t.p.district,'west');assert.equal(t.world.w.stock.gold,20-fare)
+ assert.notEqual(t.p.district,'west');assert.equal(t.p.gold,20-fare)
  const h=headOf(t.world.atlas,t.p.district);assert.ok(Math.hypot(t.p.travel.x-h.x,t.p.travel.z-h.z)<8)
  if(t.p.ship)assert.equal(t.p.ship.port,t.p.district)
 })
 test('she does not wait, and she does not take everybody',()=>{
  const late=pier('west',visit.out+1);late.ride();assert.equal(late.p.district,'west')
- const poor=pier();poor.world.w.stock.gold=2;poor.ride();assert.equal(poor.p.district,'west');assert.equal(poor.world.w.stock.gold,2)
+ const poor=pier();poor.p.gold=2;poor.ride();assert.equal(poor.p.district,'west');assert.equal(poor.p.gold,2)
  const junk=pier();for(const id of [null,'x',{},-1,1e9])junk.world.action(junk.p,{type:'ferry',id});assert.equal(junk.p.district,'west')
 })
 test('everybody with a name has more than one thing to say',()=>{
@@ -55,8 +55,8 @@ test('there is somebody in every pillory by day, and one crown in one boot',()=>
  for(const port of ports)assert.ok(culprits[port.id]?.nose,port.id)
  assert.ok(inBoards(420)&&!inBoards(1300)&&!inBoards(2300))
  const world=new World(),p=world.add('b'.repeat(64),'Rowan'),b=district(world.atlas,ports.find(q=>q.id==='bell')).boards,nose={type:'thief',op:'nose',who:'local'}
- world.w.time=420;p.hp=100;p.travel={x:b.x+1.5,z:b.z,y:b.y,yaw:0,pitch:0,steps:0};world.w.stock.gold=0
- world.action(p,nose);world.action(p,nose);assert.deepEqual(p.noses,['bell']);assert.equal(world.w.stock.gold,1)
+ world.w.time=420;p.hp=100;p.travel={x:b.x+1.5,z:b.z,y:b.y,yaw:0,pitch:0,steps:0};p.gold=0
+ world.action(p,nose);world.action(p,nose);assert.deepEqual(p.noses,['bell']);assert.equal(p.gold,1)
  world.w.time=1500;p.noses=[];world.action(p,nose);assert.deepEqual(p.noses,[])
 })
 test('every town tells you where the inn is',()=>{for(const port of ports)assert.ok(district(atlas,port).finger,port.id)})

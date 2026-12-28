@@ -1,3 +1,4 @@
+import {pay as debit} from './goods.js'
 import {boatById,whereAt} from '../shared/traffic.js'
 import {boarding,fare,headOf} from '../shared/ferries.js'
 import {leaveAngling} from './angling.js'
@@ -14,9 +15,9 @@ export function ferryAction(world,p,a){
  const at=whereAt(o,w.time,{});if(!boarding(at,q))return no('She has cast off')
  if(roadThreat(w,q))return no('Not with somebody after you')
  if(s?.bill&&!p.mate)return no('Your freight has to go by ship')
- if(w.stock.gold<fare)return no('The fare is '+fare+' crowns')
+ if(p.gold<fare)return no('The fare is '+fare+' crowns')
  const from=at.to,to=from===o.a?o.b:o.a,head=headOf(chart,to);if(!head)return no('She is full')
- w.stock.gold-=fare
+ debit(p,{gold:fare})
  leaveAngling(world,p);if(p.race)stopRace(world,p,'left');resetCombat(world.marches,p)
  // The crew brings your own ship round, unless somebody is still aboard her.
  const port=chart.ports.find(k=>k.id===to)

@@ -1,30 +1,37 @@
+import {materials as resources,pay as debit,reward,canBuild} from './goods.js'
 import {newItem,supplies} from '../shared/kit.js'
-import {atStation,comfort,duration,furniture,learned,materials,missing,placementError,prerequisites,
+import {atStation,comfort,duration,furniture,learned,materials,placementError,prerequisites,
  reach,recipes,snap,tech,usable,useError} from '../shared/workshop.js'
 
 export function initWorkshop(world){
- world.w.workshop??={known:{},stores:{},parts:{},made:{}}
+ world.w.workshop??={known:{},made:{}}
 }
 
 const has=(obj,key)=>typeof key==='string'&&Object.hasOwn(obj,key)
-function pay(w,cost){
+function pay(w,p,cost){
+ const goods={},parts={}
  for(const [key,n] of Object.entries(cost)){
-  const bank=has(materials,key)?w.workshop.parts:w.stock
-  bank[key]-=n
+  if(has(materials,key)&&key!=='cloth'){
+   if(!(p.parts[key]>=n))return false
+   parts[key]=n
+  }else goods[key]=n
  }
+ if(!debit(resources(w,p),goods))return false
+ for(const k in parts)p.parts[k]-=parts[k]
+ return true
 }
 
-function produce(w,p,b,id){
- const [,,,cost,key,n]=recipes[id],ws=w.workshop
- pay(w,cost)
+function produce(world,p,b,id){
+ const {w}=world,[,,,cost,key,n]=recipes[id],ws=w.workshop
+ if(!pay(w,p,cost))return false
  const kit=p.workshop??={}
  const end=w.time+duration(b,n)
- if(has(materials,key))ws.parts[key]=(ws.parts[key]||0)+n
+ if(key==='cloth'||key==='gold')reward(world,p,{[key]:n})
+ else if(has(materials,key))p.parts[key]=(p.parts[key]||0)+n
  else if(has(supplies,key)){
   p.pack[key]=(p.pack[key]||0)+n
   newItem(p,key)
- }else if(key==='gold')w.stock.gold+=n
- else if(key==='meal'){
+ }else if(key==='meal'){
   p.hp=Math.min(100,p.hp+60)
   p.food=100
  }else if(key==='fed'||key==='rest'){
@@ -42,6 +49,7 @@ function produce(w,p,b,id){
  }
  if(!ws.made[id])p.skills.building++
  ws.made[id]=(ws.made[id]||0)+1
+ return true
 }
 
 export function workshopAction(world,p,a){
@@ -56,8 +64,7 @@ export function workshopAction(world,p,a){
  if(a.op==='study'){
   if(!has(tech,k)||learned(ws,k))return
   if(prerequisites(ws,k).length)return fail('Study the preceding trades first')
-  if(missing(w,tech[k].cost).length)return fail('More materials needed')
-  pay(w,tech[k].cost)
+  if(!pay(w,p,tech[k].cost))return fail('More materials needed')
   ws.known[k]=true
   return world.msg(p.name+' discovered '+tech[k].name,'success')
  }
@@ -66,16 +73,17 @@ export function workshopAction(world,p,a){
   if(!usable(b,item,q))return fail('Step closer to '+furniture[item.kind].name)
   const error=useError(w,p,b,k)
   if(error)return fail(error)
-  produce(w,p,b,k)
+  if(!produce(world,p,b,k))return fail('More materials needed')
   return world.msg(recipes[k][1]+'  ·  Complete','build',p.id)
  }
 
+ if(!canBuild(w,p,b))return fail('You cannot change this building.')
  // Moves and packing are conditional on the exact revision selected. Two
  // crew members editing the same room cannot overwrite each other's moves.
  if(a.op==='move'||a.op==='store'){
   if(!item||a.rev!==item.rev)return fail('The crew changed this piece')
   if(a.op==='store'){
-   ws.stores[item.kind]=(ws.stores[item.kind]||0)+1
+   p.stores[item.kind]=(p.stores[item.kind]||0)+1
    b.furniture.splice(b.furniture.indexOf(item),1)
    return world.msg(furniture[item.kind].name+' returned to stores','page',p.id)
   }
@@ -93,13 +101,12 @@ export function workshopAction(world,p,a){
  else{
   if((b.furniture?.length||0)>=24)return fail('No more space on this floor')
   if(a.source==='stores'){
-   if(!(ws.stores[kind]>0))return fail('None left in stores')
-   ws.stores[kind]--
+   if(!(p.stores[kind]>0))return fail('None left in stores')
+   p.stores[kind]--
   }else{
    if(!['buy','make'].includes(a.source))return
    const cost=a.source==='buy'?{gold:design.price}:design.cost
-   if(missing(w,cost).length)return fail('More materials needed')
-   pay(w,cost)
+   if(!pay(w,p,cost))return fail('More materials needed')
   }
   ;(b.furniture??=[]).push({...f,id:++w.serial,rev:0})
  }

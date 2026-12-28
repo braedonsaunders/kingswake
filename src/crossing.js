@@ -1,3 +1,4 @@
+import {burden,pileDistance,carried,cargoNames} from '../shared/goods.js'
 import {shore as empty} from '../shared/firstLight.js'
 import {behind as hidden,walled} from './sightline.js'
 import {silenced,hushed} from '../shared/manitou.js'
@@ -9,6 +10,7 @@ import {nearbyGround,pierLanding,stride} from '../shared/lakeside.js'
 import {wedged} from '../shared/unstuck.js'
 import {roadThreat,byRoad,marches} from '../shared/marches.js'
 import {Vector3} from 'three'
+import {has,single} from './props.js'
 import {province} from './province.js'
 import {loadAtlas} from './atlas.js'
 import {distance,inside,plans,strokes,brushAt,reach,underMallet} from '../shared/rules.js'
@@ -165,6 +167,11 @@ export async function crossing(g,view,api){
    if(!best||v>best.v)best={...o,v}
   }
   const dry=!q.swim,town=townAt(chart,q.x,q.z)
+  if(dry&&!q.deck)for(const pile of g.w.province.piles){
+   if(pileDistance(q,pile)>3)continue
+   const text=Object.entries(pile.goods).filter(([,n])=>n).map(([k,n])=>n+' '+cargoNames[k]).join(', ')
+   add(1.6,pile,{text:'Pick up '+text,go:()=>send('goods',{op:'take',id:pile.id})})
+  }
   const fixture=g.door()||g.workshop.interact()
   if(fixture)add(1.9,null,{text:fixture[0],go:fixture[1]})
   const spot=g.sites.at()
@@ -281,12 +288,14 @@ export async function crossing(g,view,api){
    vx=vz=0;g.pace=0;return
   }
   if(q.row){leaveWater(g,q);vx=vz=jump=0;g.skiffs.step(input,dt);return}
-  const pace=q.swim?swimSpeed(g,q,input,dt):input.run?8.1:4.8
+  const {slow}=burden(g.p)
+  if(slow)input={...input,run:false,jump:input.jump&&(q.swim||!!q.deck)}
+  const pace=(q.swim?swimSpeed(g,q,input,dt):input.run?8.1:4.8)*(1-slow*.5)
   const rate=q.swim?6.4:22
   const c=Math.cos(q.yaw),s=Math.sin(q.yaw),speed=pace/Math.max(1,Math.hypot(input.fwd,input.right))
   vx+=(speed*(input.fwd*s+input.right*c)-vx)*(1-Math.exp(-rate*dt))
   vz+=(speed*(input.right*s-input.fwd*c)-vz)*(1-Math.exp(-rate*dt))
-  if(input.jump&&!wasJump&&q.lift<=0&&!q.swim)jump=5.8
+  if(!slow&&input.jump&&!wasJump&&q.lift<=0&&!q.swim)jump=5.8
   const sprung=input.jump&&!wasJump;wasJump=input.jump
   jump-=dt*18
   q.lift=Math.max(0,q.lift+jump*dt)
@@ -345,7 +354,7 @@ export async function crossing(g,view,api){
   write('quest',!story&&pin?.here?'<strong>'+pin.name+'</strong>Within a hundred metres of here. Watch the compass':story?'<strong>'+story.title+'</strong>'+story.text:pin?`<strong>${pin.name||plans[pin.kind].name} · ${distance(q,pin)<2000?Math.round(distance(q,pin))+' m':(distance(q,pin)/1000).toFixed(1)+' km'}</strong>${pin===g.lakePin?'Pinned in your lake book · J':pin.port?(v.encounters?.[pin.id]?.cleared?'Search the chest by the fire':'Approach with a sword or bow'):point.name+' · C to change waypoint'}`:`<strong>${name}</strong>${goal[1]}`)
   const home_=g.holds.here()
   write('bar',beltSlots(p))
-  write('goods',stock(w.stock)+(home_||g.players.length>1?`<span title="${home_?'Living in '+home_.name:'On the lake'}">${icon('people')}${home_?g.hearths[home_.id].folk.length:g.players.length}</span>`:''))
+  write('goods',stock(carried(p))+(home_||g.players.length>1?`<span title="${home_?'Living in '+home_.name:'On the lake'}">${icon('people')}${home_?g.hearths[home_.id].folk.length:g.players.length}</span>`:''))
   write('vitals',`<div class="stat">${icon('hp')}<div class="track"><i style="width:${p.hp}%"></i></div>${Math.floor(p.hp)}</div><div class="stat fare ${p.fed>w.time?'fed':p.food<25?'low':''}">${icon('food')}<div class="track"><i style="width:${p.food}%"></i></div>${p.fed>w.time?'Well fed':p.food<25?'Hungry':Math.ceil(p.food)}</div>`)
   const where=document.getElementById('coords'),fix=coords.lat.toFixed(4)+'° N &nbsp; '+(-coords.lon).toFixed(4)+'° W';if(where.kw!==fix)where.innerHTML=where.kw=fix
   write('keys',[['Tab','Journal'],['M','Map'],['N','Ship'],['B','Build'],...(home_?[['G',home_.name]]:[]),['K','Fish'],['T','Spyglass'],...(p.keeps?.includes('lute')?[['U','Lute']]:[])].filter(([k])=>home_&&(k==='B'||k==='G')||g.hush.fresh(k)).map(([k,t])=>'<span><kbd>'+k+'</kbd> '+t+'</span>').join(''))
@@ -407,7 +416,20 @@ export async function crossing(g,view,api){
   if(lean){const d=wrap(Math.atan2(lean.x-q.x,q.z-lean.z)-yaw)*180/Math.PI+3*Math.sin(g.clock*.7);html+='<b class="lean" style="left:'+Math.max(5,Math.min(95,50+d*.79))+'%">✦</b>'}
   write('heading',html+crewBearings(g,q))
  }
+ const bundles=new Map()
+ function drawPiles(){
+  const seen=new Set()
+  for(const o of g.w.province.piles){
+   if(!g.walker||distance(g.walker,o)>100)continue
+   seen.add(o.id)
+   if(bundles.has(o.id)||!has('sack'))continue
+   const model=single('sack');model.scale.setScalar(.55);model.rotation.y=o.id
+   model.position.set(o.x,o.y,o.z);env.scene.add(model);bundles.set(o.id,model)
+  }
+  for(const [id,m] of bundles)if(!seen.has(id)){m.removeFromParent();bundles.delete(id)}
+ }
  function render(dt){
+  if(g.w.province.piles.length||bundles.size)drawPiles()
   if(g.walker){
    g.safe('balloon',()=>g.balloons.carry(dt,g.walker));g.safe('steam',()=>g.steam.carry(dt,g.walker))
    const mark=g.lakePin,near=mark?distance(mark,g.walker):1/0

@@ -5,7 +5,7 @@ import {route,aloft} from '../shared/flight.js'
 const only=process.argv.slice(2),TIME=+(process.env.CLOCK||760)
 const yawTo=(key,t,side=0,ahead=20)=>{const p=route(key),a=aloft(p,t),b=aloft(p,t+ahead);return Math.atan2(b.x-a.x,a.z-b.z)+side}
 async function fly(from,to,shots,name,{tales=[],keeps=[],sleep=true}={}){
- const v=await voyage(name,({at,p,w})=>{at(from,0,1.5,.62,0);w.time=TIME;w.stock.gold=50;p.tales=tales;p.keeps=keeps;p.gear.lantern=true})
+ const v=await voyage(name,({at,p,w})=>{at(from,0,1.5,.62,0);w.time=TIME;p.gold=50;p.tales=tales;p.keeps=keeps;p.gear.lantern=true})
  const {page,snap,state,key,until}=v,left=route(from+'>'+to).time
  const say=async text=>{const b=page.locator('.replies button',{hasText:text}).first();await b.click();await wait(350)}
  try{

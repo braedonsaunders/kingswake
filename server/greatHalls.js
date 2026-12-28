@@ -1,3 +1,4 @@
+import {give as credit} from './goods.js'
 import {townAt} from '../shared/lakeside.js'
 import {motionOf,candles,ladder} from '../shared/greatFolk.js'
 import {DAY} from '../shared/quayRooms.js'
@@ -15,7 +16,7 @@ export function greatAction(world,p,a){
  const say=(op,o={},only=p.id)=>{world.emit({type:'great',...(only?{only}:{}),id,op,...o});return true}
  if(a.op==='enter'){
   if(mine[id])return
-  mine[id]=1;const n=visited(mine),gold=ladder[n]||0;w.stock.gold+=gold;return say('enter',{n,...(gold?{gold}:{})})
+  mine[id]=1;const n=visited(mine),gold=ladder[n]||0;credit(p,{gold});return say('enter',{n,...(gold?{gold}:{})})
  }
  if(!mine[id])return
  if(a.op==='mend'&&id==='saint'){const hurt=p.hp<99.5;p.hp=100;return say('mend',{hurt})}
@@ -31,7 +32,7 @@ export function greatAction(world,p,a){
   const v=all.vote?.d===today?all.vote:all.vote={d:today,by:{}};if(v.by[p.id]===a.v)return say('vote',{v:a.v,again:true,...count(v,today)})
   v.by[p.id]=a.v;return say('vote',{v:a.v,by:p.id,name:p.name,...count(v,today)},null)
  }
- if(a.op==='tune'&&id==='bell'){const first=mine.tune!==today;mine.tune=today;if(first)w.stock.gold+=5;return say('tune',{by:p.id,gold:first?5:0},null)}
+ if(a.op==='tune'&&id==='bell'){const first=mine.tune!==today;mine.tune=today;if(first)credit(p,{gold:5});return say('tune',{by:p.id,gold:first?5:0},null)}
 }
 // How many of them somebody has stood in: the rest of what is kept is days.
 export const visited=mine=>Object.keys(mine).filter(k=>k!=='brick'&&k!=='tune').length

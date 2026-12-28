@@ -122,7 +122,7 @@ export const supply=s=>{
   fire:0,repair:0,breath:1,burst:false,ready:{left:0,right:0,deck:0,stern:0},shroud:0,fouled:0,board:null,brace:0})
 }
 export function vessel(id,port,hull='swift'){
- const s={id,name:'Daybreak',hull,fit:{...defaults},port:port.id,known:[port.id],owned:[],marks:0,total:0,prizes:0,victories:0,
+ const s={id,name:'Daybreak',hull,fit:{...defaults},port:port.id,known:[port.id],owned:[],total:0,prizes:0,victories:0,
   active:false,x:port.x,z:port.z,yaw:port.yaw||0,speed:0,sway:0,rudder:0,turn:0,heel:0,canvas:0,sail:0,oars:0,anchor:true,trim:null,
   order:'sheet',passage:false,pilot:false,warp:1,route:[],rev:0}
  supply(s)

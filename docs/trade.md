@@ -4,16 +4,12 @@ Decided 2026-12-28 with the owner: many towns and cities, trade routes between t
 other and with the built-in towns. A player makes money by selling what they gather, and has to buy
 what is not found where they are, because no town has everything.
 
-What was there before: `w.stock`, one pile of timber, stone, iron, rations and crowns for the whole
-lake, spent and filled by everybody (161 places in `server/`). Nothing can be traded while there is
-only one owner of everything. It goes, and nothing is kept for old saves.
-
 ## Who owns what
 | Where | What | Whose |
 | --- | --- | --- |
 | Purse, `p.gold` | crowns, no limit | one player |
-| Pack, `p.goods` | what can be carried on foot, 40 of everything together | one player |
-| Hold, `p.ship.goods` | crates, by the size of the hull (`specs(s).cargo`) | one player |
+| Pack, `p.goods` | 200 weight at full speed, 400 maximum | one player |
+| Hold, `p.ship.goods` | crates of 100, by the size of the hull (`specs(s).cargo`) | one player |
 | Town store, `d.stock` | what the storeyards have room for, and the town's own crowns | one town |
 
 - A town belongs to whoever lit its fire (`h.owner`), who can share it with others by name
@@ -22,8 +18,57 @@ only one owner of everything. It goes, and nothing is kept for old saves.
 - Work in a town uses the town's store first and the player's pack second. Craft and repair use the
   pack, and the store of a town that is yours when you stand in it.
 - What a player gathers goes into the pack. In a town of theirs, a full pack is put in the store with one press.
-- One module does all of it: `server/goods.js`, with `have`, `pay`, `give`, `move`. Nothing else may
+- All changes go through `server/goods.js`, with `have`, `pay`, `give`, `move`. Nothing else may
   add to or take from any of these. Every move is whole or not at all, and never makes or loses goods.
+
+## Who pays and who receives
+
+- The player starts with four rations. Osric gives that player ten timber and four more rations.
+  Quest rewards go to the player who earned them. Fares, purchases and fines come out of that
+  player's purse. The first player to open a road cache gets its contents.
+- Freight and salvage pay the captain. Naval prizes are divided equally among the captain and the
+  other players aboard when the enemy strikes, including anyone who went across to board her.
+  The captain keeps the remainder.
+- A raid, its losses and its defence reward belong to the town attacked. Resident gifts, income
+  from the barge and the night's accounts belong to that town too. A town starts with room for
+  100 of each good. The first storeyard raises that to 600. Each further yard adds 500.
+  A returning consignment that will not fit waits for space. While nobody is on the lake the
+  amount in each store when the last person left is protected.
+- Learning a craft is shared. Furniture packed away and parts made at a bench belong to the person
+  who did the work. A private plan waits for its builder. Towns keep building from their own stores.
+- A player can give to any nearby store. Only the owner and people named by that owner can take
+  from it or build there. The owner can revoke access in the town book.
+
+## Carrying goods
+
+| Good | Weight per piece |
+| --- | ---: |
+| Rations, fish | 0.5 |
+| Grain, maple sugar | 1 |
+| Cloth, furs | 1.5 |
+| Timber, tools | 2 |
+| Stone, iron | 3 |
+
+Crowns, equipment and supplies have no weight. Up to 200 there is no penalty. Above 200 the
+player cannot run or jump. Walking and swimming slow evenly to half speed at 400. Steps, ladders,
+boats, surfacing and doors keep working. A gathering stroke that would exceed 400 leaves the
+resource in place. Dropped goods form a pile anyone can take from. Piles within three metres
+merge on drop. Up to 400 piles persist with the lake and none expire.
+
+The Tern carries two crates (200 pieces) and the Osprey eight (800). Freight reserves the slots
+promised on the charter. Ship cargo is counted in pieces regardless of weight. A smaller ship
+or a change of fittings cannot displace existing cargo.
+
+An earned reward always fits somewhere. Crowns go straight into the purse. Goods fill the pack,
+then the player's own ship if she is at that pier, then a personal balance in `p.held` that can
+be collected at any harbour market. The game says how much is waiting and where to collect it.
+
+## Starting a new lake
+
+An older lake is renamed to `lake.before-<date>.json` and kept on the server. The server logs
+the archive path and starts a new lake. It does not convert the old goods or change
+`accounts.json`. Existing names and passwords still work. A damaged or unknown newer save
+stays untouched.
 
 ## Goods
 Building goods: timber, stone, iron, rations. Trade goods, for selling and for what people want:
@@ -32,7 +77,7 @@ fish, furs, maple sugar, grain, cloth, tools. All of them real for the lake in t
 ## The eighteen towns
 - Each makes two or three goods and wants three or four, from what the place really was (`towns` in
   `shared/realm.js`, `docs/history.md`). What it makes is cheap and what it wants is dear.
-- A price moves with every sale and settles again over about two days of lake time. Selling the same
+- Prices are for a crate of 100. A price moves with every load and settles again within about a day of lake time (40 minutes). Selling the same
   load twice in one place pays less the second time, so a second route is worth having.
 - The market shows, before anything is loaded: price here, what was paid where you have been, and how
   many you can carry. Buy and sell in one screen, by one, by ten or all, with a controller too.

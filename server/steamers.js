@@ -1,3 +1,4 @@
+import {give as credit,pay as debit} from './goods.js'
 import {ships,shipOf,steamAt,stopped,lagOf,fare,stay,callsAt,wheelGone,givesIn,mended} from '../shared/steamers.js'
 import {headOf} from '../shared/ferries.js'
 import {lay,alongside,plank,office,aboard as spots,standing,unwalled,pacing,overside,toWorld,toShip,free,Y0,Y1,Y2} from '../shared/steamDeck.js'
@@ -52,8 +53,8 @@ function board(world,p,a){
   if(p.justice?.level)return tell(world,p,'“Not with the watch looking for you,” says the hand at the plank')
   if(L.barred>w.time)return tell(world,p,'“Not you,” says the hand at the plank. “Not today.”')
   if(p.ship?.bill&&!p.mate)return tell(world,p,'Your freight has to go by ship')
-  if(w.stock.gold<fare)return tell(world,p,'A ticket is '+fare+' crowns')
-  w.stock.gold-=fare;L.paid=a.id;L.stow=false
+  if(p.gold<fare)return tell(world,p,'A ticket is '+fare+' crowns')
+  debit(p,{gold:fare});L.paid=a.id;L.stow=false
   settle(world,p,a.id,GATE.x,GATE.z,-.45)
   send(world,p,{steam:{id:a.id,op:'aboard'}});say(world,a.id,'bell');return
  }
@@ -70,7 +71,7 @@ function board(world,p,a){
 }
 function ticket(world,p,id){
  const {w}=world,L=p.line
- if(w.stock.gold>=fare){w.stock.gold-=fare;L.paid=id;L.stow=false;tell(world,p,'The purser meets you at the rail with a ticket  ·  −'+fare+' crowns','coin')}
+ if(p.gold>=fare){debit(p,{gold:fare});L.paid=id;L.stow=false;tell(world,p,'The purser meets you at the rail with a ticket  ·  −'+fare+' crowns','coin')}
  else{L.stow=true;tell(world,p,'No crowns for a ticket. You are put down as freight, as far as the next town')}
 }
 // Wave, and a passenger boat stops for you. Blow her own whistle at her and she
@@ -238,7 +239,7 @@ function box(world,p,a){
    return reply('shut',{left:3-b.wrong,right:c.filter((v,i)=>v===numbers(id,now)[i]).length})
   }
  }
- const n=inBox(id,now);b.box=day;b.wrong=0;w.stock.gold+=n
+ const n=inBox(id,now);b.box=day;b.wrong=0;credit(p,{gold:n})
  const L=p.line??={};L.jobs=(L.jobs||0)+1;L.took=(L.took||0)+n;L.last=n
  p.keeps??=[];const first=!p.keeps.includes('whistle');if(first){p.keeps.push('whistle');lore(world,p)}
  // He will not notice until he sits down again. After that there is not long.
@@ -253,7 +254,7 @@ function purse(world,p,a){
  if(!(b.alarm?.until>w.time))alarm(world,p,d.id,'purse')
  if(b.purse.includes(i))return world.emit({type:'steam',id:d.id,op:'dry',only:p.id,i})
  if(b.purse.length>=14)return world.emit({type:'steam',id:d.id,op:'dry',only:p.id,i})
- b.purse.push(i);const n=2+(i*7+day)%5;w.stock.gold+=n;const L=p.line??={};L.purses=(L.purses||0)+1
+ b.purse.push(i);const n=2+(i*7+day)%5;credit(p,{gold:n});const L=p.line??={};L.purses=(L.purses||0)+1
  world.emit({type:'steam',id:d.id,op:'purse',only:p.id,i,n,line:(i*5+day)%purses.length});wanted(world,p,2,'steamer')
 }
 // A sword out on a passenger deck. There is a moment to think better of it.
@@ -268,7 +269,7 @@ export function putOff(world,p){
  const {w}=world,d=deckOf(p),s=poseOf(world,d.id),to=s.port||s.to,port=world.atlas.ports.find(k=>k.id===to),h=headOf(world.atlas,to),L=p.line??={},o=p.ship
  if(o&&!p.mate&&!hands(world,o).some(k=>k!==p&&aboard(k))){if(o.tow)loose(o);pullUp(world,o,port)}
  ashore(world,p,{port:to,head:h});p.hp=60;p.food=max(p.food,60);holdTool(p,'hands');L.barred=max(L.barred||0,w.time+DAY/2)
- const back=min(L.last||0,w.stock.gold);if(back){w.stock.gold-=back;L.last=0}
+ const back=min(L.last||0,p.gold);if(back){debit(p,{gold:back});L.last=0}
  send(world,p,{fell:port.name,steam:{id:d.id,op:'putoff',port:to,back}})
 }
 export function steamAction(world,p,a){
@@ -287,8 +288,8 @@ export function steamAction(world,p,a){
  if(a.op==='supper'){
   const c=crew.steward;if(hypot(c.x-d.x,c.z-d.z)>4||abs(d.y-Y1)>1)return
   if(p.hp>=100&&p.food>99&&(p.fed||0)>w.time+30)return tell(world,p,'You could not eat another thing')
-  if(w.stock.gold<supper)return tell(world,p,'Supper is '+supper+' crowns')
-  w.stock.gold-=supper;p.hp=100;p.food=100;p.fed=max(p.fed||0,w.time+wellFed);p.stamina=100;return world.emit({type:'steam',id:d.id,op:'supper',only:p.id})
+  if(p.gold<supper)return tell(world,p,'Supper is '+supper+' crowns')
+  debit(p,{gold:supper});p.hp=100;p.food=100;p.fed=max(p.fed||0,w.time+wellFed);p.stamina=100;return world.emit({type:'steam',id:d.id,op:'supper',only:p.id})
  }
  if(a.op==='whistle'){
   const c=crew.captain,b=page(w,d.id);if(hypot(c.x-d.x,c.z-d.z)>3.4||abs(d.y-Y2)>1||b.blown>w.time)return

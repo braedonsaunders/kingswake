@@ -1,3 +1,4 @@
+import {newPockets} from '../server/goods.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {loadAtlas} from '../server/atlas.js'
@@ -11,10 +12,10 @@ const atlas=realmLand(loadAtlas()),west=district(atlas,atlas.ports.find(p=>p.id=
 // The end of the pier, looking out.
 const pier=()=>({...west.spawn,yaw:west.yaw+Math.PI})
 function lake(){
- const world={atlas,w:{time:0,stock:{food:2,gold:0}},people:{},active:new Map(),messages:[],msg(...args){this.messages.push(args)},anglerRandom:seeded(791)}
+ const world={atlas,w:{time:0},people:{},active:new Map(),messages:[],msg(...args){this.messages.push(args)},anglerRandom:seeded(791)}
  initAngling(world)
  function join(id){
-  const p=world.people[id]??={id,name:'Fisher '+id,travel:pier(),food:44,hp:100}
+  const p=world.people[id]??={...newPockets(),goods:{food:2},id,name:'Fisher '+id,travel:pier(),food:44,hp:100}
   world.active.set(id,p)
   joinAngling(world,p)
   return p
@@ -110,7 +111,7 @@ test('server rejects fabricated catches, reel results, locked lures, overlong ch
   assert.equal(p.fishing,null)
  }
  for(const op of ['net','strike','play','harvest','cast'])input(op,{held:1.32,fish:{g:9999999},choice:'sell'})
- assert.equal(world.w.stock.gold,0)
+ assert.equal(p.gold,0)
  assert.equal(p.angling.landed,0)
  input('wind',{lure:0})
  input('cast',{held:999,x:1000,z:400})
@@ -212,8 +213,8 @@ test('netting persists one pending catch, reward may be redeemed only once',()=>
   assert.deepEqual(p.angling,landed)
   input('harvest',{choice});input('harvest',{choice})
   assert.equal(p.angling.catch,null)
-  assert.equal(world.w.stock.gold,choice==='sell'?v.gold:0)
-  assert.equal(world.w.stock.food,choice==='cook'?v.food+2:2)
+  assert.equal(p.gold,choice==='sell'?v.gold:0)
+  assert.equal(p.goods.food,choice==='cook'?v.food+2:2)
   assert.equal(p.angling.xp,landed.xp+(choice==='release'?v.xp:0))
   assert.equal(p.angling.released,choice==='release'?1:0)
  }
@@ -235,7 +236,7 @@ test('a sturgeon goes back, whatever anybody would rather',()=>{
  const {p,world,input}=lake()
  p.angling.catch={id:'sturgeon',g:41000,cm:171,trophy:false,points:800,place:'Sandy Island',lure:0,xp:5,at:0}
  for(const choice of ['cook','sell'])input('harvest',{choice})
- assert.equal(p.angling.catch.id,'sturgeon');assert.deepEqual(world.w.stock,{food:2,gold:0})
+ assert.equal(p.angling.catch.id,'sturgeon');assert.deepEqual([p.goods.food,p.gold],[2,0])
  const xp=p.angling.xp;input('harvest',{choice:'release'})
  assert.equal(p.angling.catch,null);assert.equal(p.angling.xp,xp+10);assert.equal(p.angling.released,1)
  const rate=(x,z)=>{const list=feeding({x,z,depth:7,light:'Dusk'},0),all=list.reduce((n,o)=>n+o.weight,0);return list.find(o=>o.id==='sturgeon').weight/all}

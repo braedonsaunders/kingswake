@@ -12,7 +12,7 @@ let seed=1;const rng=()=>((seed=Math.imul(seed^seed>>>15,2246822507)+1831565813|
 function party(){
  const events=[],w=new World(null,e=>events.push(copy(e))),p=w.add('one','Iris'),q=w.add('two','Gareth')
  w.action(p,{type:'expedition',op:'land'});w.action(q,{type:'expedition',op:'land'})
- w.w.stock.gold=100
+ p.gold=100
  return {w,p,q,events}
 }
 // Sat across from the person in the inn of one town.
@@ -68,8 +68,8 @@ test('an evening in West Reach: cards to keep, a stake, a prize, and no way to c
  for(const bad of [{op:'sit'},{op:'sit',rival:{}},{op:'sit',rival:'bell'},{op:'play',u:1,w:1},{op:'enough'},{op:'deck',deck:['lady']},{op:'deck',deck:Array(22).fill('steamer')},{op:'deck',deck:Array(5000).fill('pike')},{op:'zzz'},{}])w.action(p,{type:'cards',...bad})
  assert.equal(w.tables?.size||0,0);assert.ok(legalDeck(p.deck,p.cards))
  w.action(p,{type:'cards',op:'sit',rival:'west'})
- const t=w.tables.get(p.id);assert.ok(t);assert.equal(w.w.stock.gold,98);assert.equal(p.cards.length,starter.length)
- w.action(p,{type:'cards',op:'sit',rival:'west'});assert.equal(w.w.stock.gold,98,'one game at a time')
+ const t=w.tables.get(p.id);assert.ok(t);assert.equal(p.gold,98);assert.equal(p.cards.length,starter.length)
+ w.action(p,{type:'cards',op:'sit',rival:'west'});assert.equal(p.gold,98,'one game at a time')
  // Out of turn, out of range and out of somebody else's hand.
  t.m.turn=0
  const foe=t.m.seats[1].hand[0].u;w.action(p,{type:'cards',op:'play',u:foe,w:0});w.action(p,{type:'cards',op:'play',u:1.5,w:0});w.action(p,{type:'cards',op:'play',u:t.m.seats[0].hand[0].u,w:9})
@@ -87,10 +87,10 @@ test('an evening in West Reach: cards to keep, a stake, a prize, and no way to c
 test('beating somebody gives their card once, and money only now and then',()=>{
  const {w,p}=party();sitAt(w,p,'bell')
  const win=()=>{w.action(p,{type:'cards',op:'sit',rival:'bell'});const t=w.tables.get(p.id);t.m.over={who:0};t.m.turn=0;t.m.seats[1].out=true;const s=t.m.seats[0];t.m.over=null;s.won=1;t.m.board[0]=[[{u:900,c:'pike',age:0,from:0}],[{u:901,c:'ferry',age:0,from:0}],[]];w.action(p,{type:'cards',op:'enough'})}
- win();assert.deepEqual(p.beat,['bell']);assert.equal(count(p.cards,'muskie'),2);assert.equal(w.w.stock.gold,125)
+ win();assert.deepEqual(p.beat,['bell']);assert.equal(count(p.cards,'muskie'),2);assert.equal(p.gold,125)
  const n=p.cards.length
- win();assert.equal(w.w.stock.gold,125);assert.equal(p.cards.length,n);assert.equal(p.beat.length,1)
- w.w.time+=700;sitAt(w,p,'bell');win();assert.equal(w.w.stock.gold,150);assert.equal(p.cards.length,n+1)
+ win();assert.equal(p.gold,125);assert.equal(p.cards.length,n);assert.equal(p.beat.length,1)
+ w.w.time+=700;sitAt(w,p,'bell');win();assert.equal(p.gold,150);assert.equal(p.cards.length,n+1)
 })
 
 test('walking off, dying and going home all end the game',()=>{

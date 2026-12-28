@@ -8,7 +8,9 @@ import {reserveAt} from './reserves.js'
 import {nearbyGrove} from './grove.js'
 import {siteAt} from './sites.js'
 const {min,max,hypot,sin,cos,floor,round,abs,atan2,PI}=Math
-export const DAY=2400,reach=120,apart=420,towns=40
+import {reach,holdAt} from './stores.js'
+export {reach,holdAt}
+export const DAY=2400,apart=420,towns=40
 // The metres round a fire that feet are counted on, and how worn a count looks.
 export const feet={R:132,W:265}
 export const wornBy=n=>n<2?0:n<5?1:n<9?2:n<15?3:n<23?4:n<34?5:n<47?6:7
@@ -101,7 +103,6 @@ export function newcomer(id,taken=[],fresh=()=>true){
 }
 
 // ---- Ground ----------------------------------------------------------------
-export const holdAt=(v,x,z,pad=0)=>v.holds?.find(h=>hypot(h.x-x,h.z-z)<reach+pad)
 const plain=n=>n.replace(/\b(Big|Little|North|South|East|West|Upper|Lower)\s+(?=\S+\s)/,'').replace(/\s+(Bay|Island|Islands|Point|Narrows?|Rocks?|River|Creek|Lake|Cliff|Beach|Falls|Shoal|Reef|Cut|Marsh|Group|Channel)s?$/i,'').replace(/^The\s+/,'')
 export function placeName(x,z,taken=[]){
  const near=places.map(p=>({p,d:max(0,hypot(p.x-x,p.z-z)-p.r*.6)})).sort((a,b)=>a.d-b.d).slice(0,6)

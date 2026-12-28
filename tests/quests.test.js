@@ -1,3 +1,4 @@
+import {carried} from '../shared/goods.js'
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {World} from '../server/world.js'
@@ -81,7 +82,7 @@ test('Play every fork to the end with surveyed locations and server rewards, the
    if(id==='crown')b.done.star=[0,1,0]
    if(id==='beacon'){b.done.lamp=[0,0];b.done.bell=[0,0,0]}
    stand(game,p,'west.market')
-   Object.assign(w.stock,{food:30,wood:30,ore:30,stone:30,gold:30})
+   Object.assign(p.goods,{food:30,wood:30,ore:30,stone:30});p.gold=30
    p.hp=48;p.food=44;p.justice={record:1}
    p.angling.landed++
    w.province.encounters['road-west']={cleared:true,looted:true}
@@ -96,17 +97,17 @@ test('Play every fork to the end with surveyed locations and server rewards, the
     if(need==='logging'||need==='mining')p.skills[need]++
     if(need==='roof')w.province.builds=[{kind:'cottage',r:0,done:true,x:p.travel.x,z:p.travel.z}]
     if(page.at.endsWith('.road'))w.province.encounters['road-'+place(page.at).port]={cleared:true}
-    const balances=()=>({...w.stock,...p.pack,marks:p.ship.marks})
+    const balances=()=>({...carried(p),...p.pack,marks:p.gold})
     const before=balances(),action=visit(game,p,id,index)
     if(choice.ending){
      assert(choice.after&&choice.give&&!choice.to)
      assert(!rewardText(choice.give).includes('undefined'))
      endings.add(choice.ending)
      for(const [k,v] of Object.entries(choice.give)){
-      assert(k==='marks'||Object.hasOwn(supplies,k)||Object.hasOwn(w.stock,k))
+      assert(k==='marks'||Object.hasOwn(supplies,k)||Object.hasOwn(carried(p),k))
       assert.equal(balances()[k],(before[k]||0)+v+(k==='gold'&&choice.give.marks||0)+(k==='marks'&&choice.give.gold||0)-(k==='gold'||k==='marks'?choice.cost?.gold||0:0))
      }
-     for(const [k,v] of Object.entries(choice.cost||{}))assert.equal(w.stock[k],before[k]-v+(k==='gold'?(choice.give.gold||0)+(choice.give.marks||0):0))
+     for(const [k,v] of Object.entries(choice.cost||{}))assert.equal(carried(p)[k],before[k]-v+(k==='gold'?(choice.give.gold||0)+(choice.give.marks||0):0))
     }else{
      assert(choice.note&&!choice.give&&!choice.cost)
      assert.deepEqual(balances(),before)
@@ -141,17 +142,17 @@ test('Local choices, private rewards, abandon, save and one inn stay per travell
  const loaded=new World(JSON.parse(JSON.stringify(game.save())))
  const a=loaded.add('birch','Birch'),c=loaded.add('poppy','Poppy')
  assert.equal(a.quests.track,'bowls')
- const marks=a.ship.marks
+ const marks=a.gold
  visit(loaded,a,'bowls')
- assert.equal(a.ship.marks,marks+7)
+ assert.equal(a.gold,marks+7)
  reject(loaded,c,packet(c,'bowls'))
  c.tool='lantern'
  visit(loaded,c,'bowls')
  visit(loaded,c,'bowls')
- assert.equal(c.ship.marks,marks+10)
+ assert.equal(c.gold,3)
  assert.deepEqual(a.quests.done.bowls,[0,1,0])
  assert.deepEqual(c.quests.done.bowls,[0,0,0,0])
- assert.deepEqual({...w.stock,gold:marks+10},loaded.w.stock)
+ assert.equal(a.gold+c.gold,marks+10)
  for(const traveller of [a,c]){
   assert.equal(hospitality(traveller.quests,'west'),'bowls')
   traveller.hp=50
@@ -183,19 +184,19 @@ test('No remote choices, forged payout, input coercion, bypassing the watch, bor
  w.province.justice.alerts=[{port:'west',state:'panic',x:p.travel.x,z:p.travel.z,end:20}]
  reject(game,p,packet(p,'bowls'))
  w.province.justice.alerts=[]
- const marks=p.ship.marks
+ const marks=p.gold
  game.action(p,{...packet(p,'bowls'),give:{marks:500},ending:'forged',to:'roll'})
- assert.equal(p.ship.marks,marks)
+ assert.equal(p.gold,marks)
  for(const a of [p,b]){
   if(a===b)visit(game,a,'bowls')
   visit(game,a,'bowls',1)
   visit(game,a,'bowls',1)
   stand(game,a,'west.local')
  }
- w.stock.food=2
+ p.goods.food=2;b.goods.food=0
  const other=packet(b,'bowls','choose',1)
  game.action(p,packet(p,'bowls','choose',1))
- assert.equal(w.stock.food,0)
+ assert.equal(p.goods.food,0)
  reject(game,b,other)
  visit(game,p,'toll')
  stand(game,p,'west.road')

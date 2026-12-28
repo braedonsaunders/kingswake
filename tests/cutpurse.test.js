@@ -10,7 +10,7 @@ const copy=v=>JSON.parse(JSON.stringify(v)),atlas=loadAtlas()
 function street(port='west',set=()=>{}){
  const events=[],w=new World(null,e=>events.push(copy(e))),p=w.add('one','Iris');w.action(p,{type:'expedition',op:'land'})
  const d=district(atlas,atlas.ports.find(o=>o.id===port)),at=(x,z)=>{const q=d.world(x,z);Object.assign(p.travel,q,{y:d.ground(q.x,q.z),swim:false,depth:0})}
- w.w.stock.gold=50;at(1.2,d.street-6);set(w,p);let k=0
+ p.gold=50;at(1.2,d.street-6);set(w,p);let k=0
  // Up and down the middle of the square, looking the other way.
  const stroll=n=>{for(let i=0;i<n*10;i++){p.hp=100;p.food=100;k++;const t=(k*.42)%36,z=d.street-6-(t<18?t:36-t);at(1.2,z*1+0);p.travel.yaw=d.yaw+(t<18?0:Math.PI);w.tick();if(w.jobs.some(j=>j.state==='run'||j.state==='leave'))return w.jobs[0]}}
  return {w,p,d,at,events,stroll,thief:op=>events.filter(e=>e.type==='thief'&&(!op||e.op===op)),book:w.w.province.thieves}
@@ -33,22 +33,22 @@ test('every town has one of the four, and somewhere to put them',()=>{
 })
 test('a purse is taken from somebody walking about, and given back when they are caught',()=>{
  const s=until(()=>{const s=street('west'),j=s.stroll(200);return j&&s})
- const j=s.w.jobs[0];assert.equal(j.state,'run');assert.equal(j.gold,10);assert.equal(s.w.w.stock.gold,40);assert.equal(s.thief('snatch')[0].gold,10)
+ const j=s.w.jobs[0];assert.equal(j.state,'run');assert.equal(j.gold,10);assert.equal(s.p.gold,40);assert.equal(s.thief('snatch')[0].gold,10)
  s.w.action(s.p,{type:'thief',op:'grab',who:'magpie'});assert.equal(j.state,'run','not in the first moment')
  for(let i=0;i<30&&j.state==='run';i++){s.w.tick()}
  Object.assign(s.p.travel,{x:j.x+.6,y:j.y,z:j.z});s.w.action(s.p,{type:'thief',op:'grab',who:'magpie'})
- assert.equal(j.state,'down');assert.equal(s.w.w.stock.gold,50);assert.ok(s.p.keeps.includes('cuff'))
+ assert.equal(j.state,'down');assert.equal(s.p.gold,50);assert.ok(s.p.keeps.includes('cuff'))
  // Whistle for the watch, and they are in the square until the same time tomorrow.
- const marks=s.p.ship.marks||0;s.w.action(s.p,{type:'thief',op:'watch',who:'magpie'})
+ const marks=s.p.gold||0;s.w.action(s.p,{type:'thief',op:'watch',who:'magpie'})
  const book=s.w.w.province.thieves;assert.equal(held(book,'west',s.w.w.time),'magpie');assert.equal(held(book,'saint',s.w.w.time),undefined)
- assert.equal(s.p.ship.marks,marks+10);assert.equal(s.w.jobs.length,0);assert.equal(held(book,'west',s.w.w.time+locked+1),undefined)
+ assert.equal(s.p.gold,marks+10);assert.equal(s.w.jobs.length,0);assert.equal(held(book,'west',s.w.w.time+locked+1),undefined)
  // The key costs ten, and they remember who paid.
  Object.assign(s.p.travel,{x:s.d.boards.x+1,y:s.d.boards.y,z:s.d.boards.z+1.4});s.w.action(s.p,{type:'thief',op:'out',who:'magpie'})
- assert.equal(s.p.ship.marks,marks);assert.ok(book.magpie.friend);assert.equal(held(book,'west',s.w.w.time),undefined)
+ assert.equal(s.p.gold,marks);assert.ok(book.magpie.friend);assert.equal(held(book,'west',s.w.w.time),undefined)
 })
 test('somebody who was let go puts something in',()=>{
  const s=until(()=>{const s=street('west',w=>{w.w.province.thieves.magpie={friend:true,gift:0}}),j=s.stroll(200);return j&&s})
- assert.equal(s.w.jobs[0].state,'leave');const g=s.thief('gift')[0];assert.ok(g.map?s.p.maps.length===1:s.w.w.stock.gold>=62);assert.equal(s.thief('snatch').length,0)
+ assert.equal(s.w.jobs[0].state,'leave');const g=s.thief('gift')[0];assert.ok(g.map?s.p.maps.length===1:s.p.gold>=62);assert.equal(s.thief('snatch').length,0)
 })
 test('double or nothing',()=>{
  // Now and then the watch has an arm out first, and that is another story.
@@ -56,9 +56,9 @@ test('double or nothing',()=>{
  const chase=()=>{
   const s=until(()=>{const s=street('oak'),j=s.stroll(200);return j&&s}),j=s.w.jobs[0]
   const catchUp=()=>{for(let i=0;i<500&&j.state==='run'&&!nabbed(s);i++){s.w.tick();if(i>26){Object.assign(s.p.travel,{x:j.x+.5,y:j.y,z:j.z});s.w.action(s.p,{type:'thief',op:'grab',who:'dunnock'})}}}
-  catchUp();if(nabbed(s))return;assert.equal(j.state,'down');assert.equal(s.w.w.stock.gold,50)
-  s.w.action(s.p,{type:'thief',op:'again',who:'dunnock'});assert.equal(j.state,'run');assert.equal(s.w.w.stock.gold,40)
-  catchUp();if(nabbed(s))return;assert.equal(j.state,'down');assert.equal(s.w.w.stock.gold,60);assert.equal(s.thief('caught').at(-1).page,'twice')
+  catchUp();if(nabbed(s))return;assert.equal(j.state,'down');assert.equal(s.p.gold,50)
+  s.w.action(s.p,{type:'thief',op:'again',who:'dunnock'});assert.equal(j.state,'run');assert.equal(s.p.gold,40)
+  catchUp();if(nabbed(s))return;assert.equal(j.state,'down');assert.equal(s.p.gold,60);assert.equal(s.thief('caught').at(-1).page,'twice')
   return {s,j}
  }
  const {s,j}=until(chase)
@@ -66,6 +66,6 @@ test('double or nothing',()=>{
  s.w.action(s.p,{type:'thief',op:'free',who:'dunnock'});assert.equal(j.state,'leave');assert.ok(s.w.w.province.thieves.dunnock.friend)
 })
 test('nobody with an empty pocket is worth the trouble, and saves do not carry a thief about',()=>{
- const s=street('cairn',w=>{w.w.stock.gold=3});s.stroll(120);assert.equal(s.w.jobs.length,0)
+ const s=street('cairn',w=>{[...w.active.values()][0].gold=3});s.stroll(120);assert.equal(s.w.jobs.length,0)
  const again=new World(copy(s.w.save()),()=>{});assert.deepEqual(again.jobs,[]);assert.ok(again.w.province.thieves)
 })

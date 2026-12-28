@@ -44,7 +44,7 @@ try{
   const fine=(await state()).justice.fine
   await key('p')
   await until(()=>JSON.parse(window.render_game_to_text()).player.justice.how==='pay')
-  assert.equal((await state()).ship.marks,p.ship.marks-fine)
+  assert.equal((await state()).gold,p.gold-fine)
   await key('4')
   await key('x')
   await page.waitForTimeout(760)

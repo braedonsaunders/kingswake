@@ -50,14 +50,14 @@ test('hailing: near enough, one gift a day, news of somewhere new, and trade',()
  const w=new World({seed:4}),p=w.add('one','Wayfarer'),out=[];w.w.time=700;const emit=w.emit;w.emit=e=>{out.push(e);return emit?.call(w,e)}
  const list=around(w.atlas,700,-21800,900,5000).slice(),beside=k=>{const o=list.find(o=>o.k===k),q=whereAt(o,w.w.time);Object.assign(p.ship,{active:true,x:q.x+20,z:q.z});p.travel=null;return o}
  const hail=o=>{out.length=0;w.action(p,{type:'hail',id:o.id});return out.find(e=>e.type==='hailed')}
- const punt=beside('punt'),food=w.w.stock.food;let e=hail(punt);assert.equal(e.only,p.id);assert.equal(w.w.stock.food,food+1);assert.equal(lines.punt[+e.line.split('-')[1]][0],e.text)
- e=hail(punt);assert.match(e.line,/^again/);assert.equal(w.w.stock.food,food+1)
+ const punt=beside('punt'),food=p.goods.food;let e=hail(punt);assert.equal(e.only,p.id);assert.equal(p.goods.food,food+1);assert.equal(lines.punt[+e.line.split('-')[1]][0],e.text)
+ e=hail(punt);assert.match(e.line,/^again/);assert.equal(p.goods.food,food+1)
  const packet=beside('packet');e=hail(packet);assert.ok(e.news);assert.ok(p.heard.includes(e.news))
- const raft=beside('raft');e=hail(raft);assert.ok(e.trade);w.w.stock.gold=6;const wood=w.w.stock.wood
- w.action(p,{type:'swap',what:'wood',n:1,at:'boat',id:raft.id});assert.equal(w.w.stock.wood,wood+15);assert.equal(w.w.stock.gold,1)
- w.action(p,{type:'swap',what:'wood',n:1,at:'boat',id:raft.id});assert.equal(w.w.stock.wood,wood+15)
- for(const bad of [{what:'gold',n:1},{what:'wood',n:-1e9},{what:'__proto__',n:1},{what:'wood',n:-1}])w.action(p,{type:'swap',at:'boat',id:raft.id,...bad});assert.equal(w.w.stock.wood,wood+15)
- p.ship.x+=900;assert.equal(hail(raft),undefined);w.action(p,{type:'swap',what:'wood',n:1,at:'boat',id:raft.id});assert.equal(w.w.stock.gold,1)
+ const raft=beside('raft');e=hail(raft);assert.ok(e.trade);p.gold=6;const wood=p.goods.wood
+ w.action(p,{type:'swap',what:'wood',n:1,at:'boat',id:raft.id});assert.equal(p.goods.wood,wood+15);assert.equal(p.gold,1)
+ w.action(p,{type:'swap',what:'wood',n:1,at:'boat',id:raft.id});assert.equal(p.goods.wood,wood+15)
+ for(const bad of [{what:'gold',n:1},{what:'wood',n:-1e9},{what:'__proto__',n:1},{what:'wood',n:-1}])w.action(p,{type:'swap',at:'boat',id:raft.id,...bad});assert.equal(p.goods.wood,wood+15)
+ p.ship.x+=900;assert.equal(hail(raft),undefined);w.action(p,{type:'swap',what:'wood',n:1,at:'boat',id:raft.id});assert.equal(p.gold,1)
  const snap=w.snap();assert.ok(!JSON.stringify(snap.players).includes('"hailed"'))
 })
 test('every call has its own name, so it can have its own recording',()=>{

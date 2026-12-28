@@ -1,3 +1,4 @@
+import {give as credit,pay as debit,reward as award} from './goods.js'
 import {placeAt,ranks} from '../shared/places.js'
 import {siteById,siteAt,reachMark,markAt,sites} from '../shared/sites.js'
 import {newItem,initKit} from '../shared/kit.js'
@@ -24,8 +25,8 @@ export const joinPlaces=p=>{for(const k of loreKeys)p[k]??=[]}
 export const tell=(world,p)=>world.emit({type:'lore',only:p.id,lore:lore(p)})
 function reward(world,p,o){
  const {w}=world
- for(const [k,n] of Object.entries(o.give||{}))w.stock[k]=(w.stock[k]||0)+n
- if(o.marks&&p.ship)p.ship.marks=(p.ship.marks||0)+o.marks
+ if(o.give)award(world,p,o.give)
+ if(o.marks&&p.ship)credit(p,{gold:o.marks})
  for(const k of [o.keep].flat())if(k&&!p.keeps.includes(k))p.keeps.push(k)
  if(o.take)p.keeps=p.keeps.filter(k=>k!==o.take)
  for(const k of [o.flag].flat())if(k&&!p.tales.includes(k))p.tales.push(k)
@@ -48,8 +49,8 @@ export function tickPlaces(world){
    p.places.push(at.id)
    const rank=ranks.find(r=>r.n===p.places.length)
    if(rank){
-    w.stock.gold+=rank.gold
-    if(p.ship)p.ship.marks=(p.ship.marks||0)+rank.marks
+    credit(p,{gold:rank.gold})
+    if(p.ship)credit(p,{gold:rank.marks})
     p.honor=rank.title
    }
    tell(world,p)
@@ -113,10 +114,10 @@ export function siteAction(world,p,a){
   if(!c)return
   const key=spent(site,mark,a.node,a.choice),night=isNight(w.time)
   if(!allowed(c,p,w,site,night)||c.once&&p.tales.includes(key))return
-  if(!affords(c,w))return fail('The stores cannot spare it')
+  if(!affords(c,p))return fail('The stores cannot spare it')
   if(c.fly){const no=takeOff(world,p,site,c.fly);if(no!==true)return no&&fail(no)}
   if(c.shoot){const no=enterShoot(world,p);if(no!==true)return fail(no)}
-  for(const [k,n] of Object.entries(c.cost||{}))w.stock[k]-=n
+  debit(p,c.cost||{})
   if(c.once)p.tales.push(key)
   for(const k of [c.open].flat())if(k)book.open[site.id+'.'+k]=p.name
   reward(world,p,c);tell(world,p)
@@ -184,7 +185,7 @@ export function spotBeast(world,p,a){
  if(!h||p.beasts.includes(h.kind))return
  if(Math.hypot(h.x-q.x,h.z-q.z)>1100)return
  p.beasts.push(h.kind)
- if(p.ship)p.ship.marks=(p.ship.marks||0)+3
+ if(p.ship)credit(p,{gold:3})
  tell(world,p)
  world.emit({type:'creature',only:p.id,kind:h.kind,n:p.beasts.length})
 }

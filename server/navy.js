@@ -1,3 +1,6 @@
+import {holdLimit,loadOf} from '../shared/goods.js'
+import {give as credit,pay as debit,reward as award,exchange,captain,prize as splitPrize} from './goods.js'
+import {emptyGoods} from './goods.js'
 import {crowns} from '../shared/purse.js'
 import {
  ammo,boardable,grapple,clashTime,crossing,beach,bearing,clamp,damp,defaults,design,direction,drive,estimate,fittings,knownKey,loadTime,maxDock,muzzle,nearest,offset,orders,
@@ -36,17 +39,12 @@ export function initNavy(world,chart){
  f.mines??=[]
  for(const e of f.enemies){e.fit={...defaults,...e.fit};e.fouled??=0}
 }
-// One purse for the crew, ashore and afloat. Older voyages kept a second one aboard.
-function purse(world,p){
- if(!p.purse){world.w.stock.gold+=p.ship.marks||0;p.purse=1}
- Object.defineProperty(p.ship,'marks',{enumerable:true,configurable:true,get:()=>world.w.stock.gold,set(n){world.w.stock.gold=n}})
-}
 export function joinNavy(world,p){
  const home=world.atlas.ports[0]
  // A lake that stopped while somebody was aboard a friend's ship.
  if(p.own){p.ship=p.own;delete p.own;delete p.mate;if(!p.travel)p.atYard=true}
  p.ship??=vessel(p.id,home)
- purse(world,p)
+ p.ship.goods??=emptyGoods()
  const s=p.ship
  s.fit={...defaults,...s.fit}
  s.ready.stern??=0;s.shroud??=0;s.fouled??=0
@@ -106,16 +104,16 @@ function berth(world,s,port){
   reward+=s.bill.pay
   s.bill=null
  }
- s.marks+=reward
+ credit(captain(world,s),{gold:reward})
  msg(world,s,(port.own?'Home  ·  ':fresh?'New port  ·  ':'Moored  ·  ')+port.name+(reward?'  ·  +'+crowns(reward):'  ·  Ship restored'),reward?'coin':'haul')
 }
 function rescue(world,s,lost){
  const port=portOf(world,s.port)||closePort(world,s)
  // Whoever has paid the ferryman once is never asked again.
  const paid=[...world.active.values()].some(p=>p.ship===s&&p.keeps?.includes('fare'))
- const cost=paid?0:Math.min(s.marks,lost?8:4),freight=!!s.bill
+ const cost=paid?0:Math.min(captain(world,s).gold,lost?8:4),freight=!!s.bill
  s.bill=null
- s.marks-=cost
+ debit(captain(world,s),{gold:cost})
  const q=tallies.get(s),h=specs(s);tallies.delete(s)
  const bill=q&&{hull:Object.fromEntries(Object.entries(q.hull).map(([k,n])=>[k,Math.round(n)])),crew:q.crew,by:q.by,dealt:q.dealt,shots:q.shots,braced:q.braced,secs:Math.round(world.w.time-q.from),mine:{type:h.type,guns:h.guns,hp:h.hp,hands:h.hands}}
  berth(world,s,port)
@@ -130,22 +128,23 @@ function yard(world,p,a){
  if(a.op==='refit'){
   const d=estimate(s,a.design)
   if(!d)return
-  if(d.cost>s.marks)return fail('Not enough crowns')
+  if(d.cost>p.gold)return fail('Not enough crowns')
   const {name,hull,fit}=d
-  if(s.bill&&specs(d).cargo<s.bill.cargo)return fail('Deliver or release your cargo before reducing the hold')
-  s.marks-=d.cost;s.owned.push(...d.items)
+  if(holdLimit({...d,bill:s.bill})<loadOf(s.goods)||specs(d).cargo<(s.bill?.cargo||0))return fail('Unload goods or release freight before reducing the hold.')
+  debit(p,{gold:d.cost});s.owned.push(...d.items)
   ;(s.plans??={})[s.hull]=design(s)
   Object.assign(s,{name,hull,fit});supply(s)
   // A broader ship lies a little further off her own pier.
   const at=portOf(world,s.port);if(at)Object.assign(s,lie(world,at,s))
   msg(world,s,name+' ready for sea','build')
  }else if(a.op==='exchange'){
-  const stock=world.w.stock
+  const stock=p.goods
   if(stock.wood<8||stock.ore<2)return fail('Requires 8 timber and 2 iron ore')
-  stock.wood-=8;stock.ore-=2;s.marks+=10
+  exchange(p,{wood:8,ore:2},{gold:10})
   msg(world,s,'Timber and iron delivered  ·  +10 crowns','coin')
  }else if(a.op==='charter'&&port&&!s.bill&&port.id!==s.port){
   const h=specs(s)
+  if(loadOf(s.goods))return fail('Unload your goods before taking a freight charter.')
   s.bill={from:s.port,to:port.id,cargo:h.cargo,pay:travelCredit(h,isPort(s.port)&&isPort(port.id)?distanceKm(s.port,port.id)*1000:range(s,port))}
   msg(world,s,'Freight sealed for '+port.name,'haul')
  }else if(a.op==='release'&&s.bill){
@@ -220,8 +219,7 @@ function loot(world,s){
  const f=world.w.fleet,q=nearest(s,f.wrecks)
  if(!q||range(s,q)>42)return msg(world,s,'Bring the wreck within 42 m')
  f.wrecks.splice(f.wrecks.indexOf(q),1)
- s.marks+=q.pay;s.kits=Math.min(5,s.kits+1)
- world.w.stock.wood+=4;world.w.stock.ore+=2
+ award(world,captain(world,s),{gold:q.pay,wood:4,ore:2});s.kits=Math.min(5,s.kits+1)
  msg(world,s,'Salvaged  ·  +'+q.pay+' crowns, 4 timber, 2 ore & repair kit','coin')
 }
 export function canLand(world,p){
@@ -418,11 +416,10 @@ export function defeat(w,e,killer,prize=false){
  if(killer?.id>0){
   killer.victories++;killer.prizes+=Number(prize)
   const reward=prize?pay*2+8:6
-  killer.marks+=reward
+  splitPrize(w,killer,reward+(prize?3:0))
   let trophy=''
   if(prize){
    killer.crew=Math.min(specs(killer).hands,killer.crew+3)
-   w.w.stock.gold+=3
    // An intact ship yields a working fitting. Repeated captures never
    // duplicate an owned part or charge again when it is installed.
    for(const slot of ['deck','battery','frame','rig','cloth']){

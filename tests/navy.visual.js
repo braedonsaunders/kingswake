@@ -26,11 +26,11 @@ try{
   renderer.shadowMap.type=T.PCFShadowMap
   renderer.toneMapping=T.ACESFilmicToneMapping
   document.body.replaceChildren(renderer.domElement)
-  const p={id:1,skills:{sailing:0}},world={w:{time:95,stock:{wood:100,ore:30,gold:0},
+  const p={id:1,goods:{wood:100,ore:30},skills:{sailing:0}},world={w:{time:95,
    province:{builds:[],logs:{},felled:{},damage:{}}},active:new Map([[1,p]]),msg(){}}
   sim.initNavy(world,chart);sim.joinNavy(world,p)
   const s=p.ship,f=world.w.fleet
-  s.marks=999
+  p.gold=999
   const g={p,players:[p],options:{fov:70,quality:'balanced'},w:world.w,clock:21,mode:'nav'}
   const pad={axes:[0,0,0,0],buttons:Array.from({length:16},()=>({pressed:false}))}
   Object.defineProperty(navigator,'getGamepads',{value:()=>[pad]})
@@ -39,7 +39,7 @@ try{
   const send=(type,a)=>sim.navyAction(world,p,a)
   const navy=makeNavy(env.scene,g,chart,{send,wave:env.sea.wave,note(){}})
   navy.open()
-  window.render_game_to_text=()=>JSON.stringify(navy.state())
+  window.render_game_to_text=()=>JSON.stringify({...navy.state(),gold:p.gold})
   let fraction=0
   function tick(){
    world.w.time=Math.round((world.w.time+.1)*10)/10
@@ -125,7 +125,7 @@ try{
  await click('tab/paint');await page.fill('#nv-name','The Whistler');await click('fit/paint/night');await click('fit/crest/fir')
  await shot('royal',750)
  await click('apply');await step(200)
- assert.equal((await state()).ship.marks,741)
+ assert.equal((await state()).gold,741)
  assert.equal((await state()).ship.name,'The Whistler')
  assert.equal((await state()).ship.fit.paint,'night')
  await click('camera/1')

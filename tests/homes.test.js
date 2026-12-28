@@ -223,10 +223,10 @@ test('a completed forge accepts a steel commission from inside the workroom',()=
   game.w.province.builds.push(b);
   Object.assign(p.travel,{x:b.x,y:b.y,z:b.z});
   assert.ok(!structureCollision(b,p.travel,.15));
-  game.w.stock.gold=6;
+  p.gold=6;
   game.action(p,{type:'craft',kind:'order'});
   assert.ok(p.gear.steel);
-  assert.equal(game.w.stock.gold,0);
+  assert.equal(p.gold,0);
 });
 
 test('courtyard pier bases and projecting forge stock match the walkable boundary',()=>{

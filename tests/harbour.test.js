@@ -17,11 +17,11 @@ function setting(){
  const run=(s,until)=>{for(let i=0;i<s*10;i++){world.w.time=round((world.w.time+.1)*10)/10;tickHolds(world);if(until?.())return true}return false}
  return {world,heard,p,plan,finish,run,v:world.w.province}
 }
-const s=setting(),{world,p,v}=s,A=world.atlas,stock=world.w.stock,navy=(op,o={})=>world.action(p,{type:'navy',op,rev:p.ship.rev,...o}),land=(op,o={})=>world.action(p,{type:'expedition',op,...o})
-Object.assign(stock,{wood:300,stone:200,food:300,ore:60,gold:200});world.w.time=2500
-let h,d,b,home
+const s=setting(),{world,p,v}=s,A=world.atlas,navy=(op,o={})=>world.action(p,{type:'navy',op,rev:p.ship.rev,...o}),land=(op,o={})=>world.action(p,{type:'expedition',op,...o})
+s.p.goods.wood=2;world.w.time=2500
+let stock,h,d,b,home
 test('a ship pier stands where there is really water for a ship',()=>{
- s.finish(s.plan('camp',X,Z));h=v.holds[0];d=v.hearths[h.id]
+ s.finish(s.plan('camp',X,Z));h=v.holds[0];d=v.hearths[h.id];stock=d.stock;Object.assign(stock,{wood:300,stone:200,food:300,ore:60,gold:200})
  assert.match(outpostError(v,A,{kind:'harbour',x:X+30,z:Z,r:0}),/when .* is a/);h.grade=2
  let best=null;for(let x=X-60;x<X+60;x+=3)for(let z=Z-60;z<Z+60;z+=3)if(A.height(x,z)>.05&&A.height(x,z)<2.3)for(let r=0;r<4;r++)if(hypot(x-X,z-Z)<112&&!outpostError(v,A,{kind:'harbour',x,z,r})){const m=moorage({kind:'harbour',x,z,r},A);if(!best||abs(m.jetty-14)<abs(best.jetty-14))best={x,z,r,...m}}
  assert.ok(best,'nowhere to put one')
@@ -40,9 +40,9 @@ test('the planks can be walked from the bank to the end',()=>{
  const [x,z]=at(5,J.back+b.jetty+J.deep+.6),q={x,z,y:-.4,swim:true,depth:0,yaw:Math.atan2(-k,c)};const to=pierLanding(null,q,v);assert.ok(to);assert.equal(to.y,b.y);assert.ok(onWharf(b,to.x,to.z));assert.equal(pierLanding(null,{...q,yaw:q.yaw+Math.PI},v),null)
 })
 test('a ship docks there, and her captain steps out onto the planks',()=>{
- p.travel=null;p.atYard=true;const gold=stock.gold,S=p.ship
+ p.travel=null;p.atYard=true;const gold=p.gold,S=p.ship
  Object.assign(S,{active:true,x:home.x+home.sx*50,z:home.z+home.sz*50,speed:0,hp:40,kits:0,passage:false});world.w.fleet.enemies.length=0;navy('dock')
- assert.equal(S.active,false);assert.equal(S.port,home.id);assert.ok(S.hp>100);assert.equal(stock.gold,gold,'nobody pays you for coming home');assert.ok(S.known.includes(home.id))
+ assert.equal(S.active,false);assert.equal(S.port,home.id);assert.ok(S.hp>100);assert.equal(p.gold,gold,'nobody pays you for coming home');assert.ok(S.known.includes(home.id))
  const m=mooring(home,S);assert.ok(range(S,m)<.01)
  land('land',{port:S.port});assert.ok(p.travel);const e=planks(home);assert.ok(hypot(p.travel.x-e.x,p.travel.z-e.z)<.01);assert.equal(p.travel.y,b.y);assert.ok(onWharf(b,p.travel.x,p.travel.z))
 })

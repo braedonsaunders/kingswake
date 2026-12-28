@@ -6,7 +6,7 @@ import {shipOf,steamAt} from '../shared/steamers.js'
 import {toWorld} from '../shared/steamDeck.js'
 const A=loadAtlas(),S=shipOf.get('augusta')
 const v=await voyage('steam-crew',({world,p,w})=>{
- w.time=560;w.stock.gold=80;const s=steamAt(A,S,560),q=world.add('iris','Iris')
+ w.time=560;p.gold=80;const s=steamAt(A,S,560),q=world.add('iris','Iris')
  for(const [o,x,z,y,yaw] of [[p,.4,12.9,4.72,0],[q,.4,9.2,4.72,Math.PI]]){const a=toWorld(s,x,z);o.travel={x:a.x,z:a.z,y,yaw:s.yaw+yaw,pitch:-.05,steps:0,deck:{id:'augusta',x,z,y,yaw}};o.district='';o.line={paid:'augusta'};o.hp=100}
 },{width:1280,height:760,quality:'balanced'})
 try{

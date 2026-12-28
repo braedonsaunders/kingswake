@@ -129,10 +129,10 @@ try{
  await key('1')
  await phase('ready')
  const after=await state()
- assert.ok(after.stock.food>before.stock.food)
+ assert.ok(after.player.goods.food>before.player.goods.food)
  assert.equal(after.player.angling.landed,1)
  if(friend){
-  await friend.waitForFunction(n=>JSON.parse(window.render_game_to_text()).stock.food===n,after.stock.food)
+  await friend.waitForFunction(n=>JSON.parse(window.render_game_to_text()).player.goods.food===n,before.player.goods.food)
   assert.equal(await friend.evaluate(()=>JSON.parse(window.render_game_to_text()).player.angling.landed),0)
  }
  await key('k')

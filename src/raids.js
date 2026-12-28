@@ -20,7 +20,7 @@ export function makeRaids(g){
   const dx=e.x-q.x,dz=e.z-q.z,r=hypot(dx,dz);if(r>4.2||r>1&&(dx*sin(q.yaw)-dz*cos(q.yaw))/r<.62)return null
   return {...u,e}
  }
- const facts=({h,c})=>({men:c.size,souls:g.hearths[h.id].folk.length,price:c.price,settle:c.settle,gold:Math.floor(g.w.stock.gold),town:h.name,n:c.n,won:c.won,retire:c.retire})
+ const facts=({h,c})=>({men:c.size,souls:g.hearths[h.id].folk.length,price:c.price,settle:c.settle,gold:Math.floor(h.stock.gold),town:h.name,n:c.n,won:c.won,retire:c.retire})
  function talk(u=at(),node){
   if(!u)return
   const o=facts(u),nodes=Object.fromEntries(Object.entries(pages(o)).map(([k,p])=>[k,{...p,choices:p.choices.filter(c=>!c.off)}]))

@@ -1,3 +1,4 @@
+import {give as credit} from './goods.js'
 import {townAt} from '../shared/lakeside.js'
 import {hallOf,shop,boatNames,loads,weighing,tilt,blowing,riddle,riddles,riddling,surveyor,DAY} from '../shared/quayRooms.js'
 
@@ -13,7 +14,7 @@ export function hallAction(world,p,a){
  const {w}=world,q=p.travel;if(!q||q.swim||q.deck||p.flight||p.hp<=0||p.justice?.until>w.time)return
  const here=hallAt(world,q);if(!here)return
  const {h}=here,book=p.halls??={},me=book[h.id]??={n:0},today=floor(w.time/DAY)
- const say=(op,o={})=>{world.emit({type:'hall',only:p.id,id:h.id,op,...o});return true},pay=n=>{w.stock.gold+=n;return n}
+ const say=(op,o={})=>{world.emit({type:'hall',only:p.id,id:h.id,op,...o});return true},pay=n=>{credit(p,{gold:n});return n}
  // So many a day, and then somebody else has to have a go.
  const spare=n=>{if(me.d!==today){me.d=today;me.t=0}if(me.t>=n)return false;me.t++;return true}
  if(a.op==='hello'){me.n=min(999,me.n+1);return true}

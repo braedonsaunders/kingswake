@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict'
 import {voyage,wait} from './harness.mjs'
 import {friend} from './friend.mjs'
-const v=await voyage('gap',({ashore,w})=>{ashore(-21000,385);w.time=700;Object.assign(w.stock,{wood:200,stone:80})},{init:()=>{
+const v=await voyage('gap',({ashore,w,p})=>{ashore(-21000,385);w.time=700;Object.assign(p.goods,{wood:100,stone:40})},{init:()=>{
  window.lines=0;window.lose=0
  Object.defineProperty(WebSocket.prototype,'onmessage',{set(f){window.line=this;window.lines++;this.addEventListener('message',e=>{
   if(window.lose&&e.data.startsWith('{"type":"state"'))return void window.lose--
@@ -21,9 +21,9 @@ try{
  const same=async what=>{
   await wait(500)
   for(let i=0;i<40;i++){
-   const mine=await page.evaluate(()=>({time:kw.w.stamp,land:kw.w.province,stock:kw.w.stock,names:kw.players.map(p=>p.name)})),his=f.state
+   const mine=await page.evaluate(()=>({time:kw.w.stamp,land:kw.w.province,stock:kw.p.goods,names:kw.players.map(p=>p.name)})),his=f.state
    if(mine.time!==his.w.time){await wait(35);continue}
-   assert.deepEqual(mine.land,JSON.parse(JSON.stringify(his.w.province)),what);assert.deepEqual(mine.stock,his.w.stock);assert.deepEqual(mine.names.sort(),his.players.map(p=>p.name).sort());return console.log(what,'the same lake')
+   assert.deepEqual(mine.land,JSON.parse(JSON.stringify(his.w.province)),what);assert.deepEqual(mine.stock,his.players[0].goods);assert.deepEqual(mine.names.sort(),his.players.map(p=>p.name).sort());return console.log(what,'the same lake')
   }
   throw Error(what+': never at the same moment')
  }

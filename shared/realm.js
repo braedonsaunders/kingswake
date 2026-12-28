@@ -1,3 +1,4 @@
+import {purse} from './stores.js'
 // Stories live here, never in the save or in a client-submitted price.
 // A port owns its court, its export and one resident's unfinished business.
 import {ports} from './harbors.js'
@@ -20,7 +21,7 @@ export const houses={
   ending:'Vey takes her oath standing in a wash tub. An old law says her feet must touch the lake. The garrison laughs until she calls for their arrears of pay to be brought out of the vaults. A long line of mothers comes forward.'},
  light:{name:'Lantern Vow',color:'#f0ce86',seat:'saint',motion:'Keep the vacancy',
   law:'The abbeys hold the seal in trust. Any hungry shore may draw on a royal storehouse.',
-  benefit:'Each purchase of local staples includes 2 extra units. Relief boats earn 3 crowns.',
+  benefit:'Relief boats earn 3 crowns.',
   ending:'They move the chair to the hospital landing. For a week nobody sits in it. Then a man with a shattered knee, waiting for a boat home, puts his foot on the cushion. The abbess brings him the matching stool.'}
 }
 const person=([name,title,look])=>({name,title,look})
@@ -188,9 +189,9 @@ const crossings={
 export const distanceKm=(a,b)=>a===b?0:crossings[a]?.[b]??crossings[b]?.[a]??directKm(a,b)
 export const directKm=(a,b)=>Math.hypot(shores[a].x-shores[b].x,shores[a].z-shores[b].z)/1000
 export const bundle=cost=>Object.entries(cost).map(([k,n])=>n+' '+(n===1?({gold:'crown',food:'ration'})[k]||goods[k].toLowerCase():goods[k].toLowerCase())).join(' · ')
-export function missing(w,cost){
+export function missing(p,cost){
  const lack={}
- for(const [k,n] of Object.entries(cost))if(!(w.stock[k]>=n))lack[k]=n-(w.stock[k]||0)
+ for(const [k,n] of Object.entries(cost))if(!(purse(p,k)>=n))lack[k]=n-(purse(p,k)||0)
  return Object.keys(lack).length?'Need '+bundle(lack):''
 }
 const cleared=(w,id)=>w.province.encounters?.['road-'+id]?.cleared
@@ -213,11 +214,11 @@ export function regard(r,id){
  return Math.min(4,Math.min(2,r.calls[id]||0)+Number(!!r.seals[id])+Number(!!r.tales[id]?.closed)+
   Number(r.tales[id]?.choice!=null)+Number(mediated))
 }
-export function petition(w,id){
+export function petition(w,id,p){
  const r=w.realm,t=towns[id],[how,met]=deedBook[t.deed],credit=!!met(w)
  const cost=credit?{}:t.cost
  return {credit,how,cost,why:r.seals[id]?'Seal held':credit?'':
-  !regard(r,id)?'Deliver a parcel here or answer the resident’s favour':missing(w,cost)}
+  !regard(r,id)?'Deliver a parcel here or answer the resident’s favour':missing(p,cost)}
 }
 export function toll(w,id){
  const r=w.realm,fort=shores[id].kind==='fort'
@@ -226,16 +227,14 @@ export function toll(w,id){
 }
 export const openRealmState=()=>({rev:0,voice:{keel:0,march:0,light:0},calls:{},seals:{},tales:{},shrines:{},rule:'',sales:0,store:{},log:[]})
 export const traveler=()=>({seen:[],letters:{},friends:[],bale:null,track:'',delivered:0})
-export const staples={wood:5,stone:5,ore:2,food:3}
 export function counter(w,p,id){
  const t=towns[id],r=w.realm,f=regard(r,id),duty=toll(w,id)
- const staple={cost:{gold:5+duty-Number(f>=3)},reward:{[t.staple]:staples[t.staple]+(r.rule==='light'?2:0)}}
  const key=t.item,kit=supplies[key],item=kit||crafts[key]
  const price=(kit?4:({bow:9,axe:10,glass:10,steel:13,coat:14,drill:14})[key])+duty
  const cost={gold:Math.max(2,price-Number(p.realm?.friends.includes(id))-(r.rule==='march'?2:0))}
  const block=kit?(p.pack?.[key]||0)+kit.batch>24?'Pack full':'':p.gear?.[key]?'Already equipped':''
- const why=block||(!kit&&!r.seals[id]&&!p.realm?.friends.includes(id)?'Earn the court seal or hear the resident’s ending':'')||missing(w,cost)
- return {duty,staple,order:{key,cost,why,name:item.name,desc:item.desc,batch:kit?.batch}}
+ const why=block||(!kit&&!r.seals[id]&&!p.realm?.friends.includes(id)?'Earn the court seal or hear the resident’s ending':'')||missing(p,cost)
+ return {duty,order:{key,cost,why,name:item.name,desc:item.desc,batch:kit?.batch}}
 }
 // Each market tide lasts three completed deliveries. Sign a fixed price before
 // leaving the quay. Neither a tariff nor another crew's sale can change it.
@@ -247,7 +246,7 @@ export function quote(w,p,id,route,coin=false){
  const fair=(ids.indexOf(to)+tide(r))%3===0?2:0
  const bonus=(r.rule==='keel'?2:0)+Number((p.realm?.friends.length||0)>=3)
  const pay=6+Math.min(7,Math.floor(distanceKm(id,to)/5))+fair+bonus
- return {from:id,to,cost,pay,fair,why:p.realm?.bale?'Deliver or store your current parcel':missing(w,cost)}
+ return {from:id,to,cost,pay,fair,why:p.realm?.bale?'Deliver or store your current parcel':missing(p,cost)}
 }
 export function sale(w,bale,id,relief=false,p){
  const {from,to,pay}=bale,back=id===from,match=id===to
@@ -571,7 +570,7 @@ export function passage(w,p,index){
  const met=skill?p.skills?.[k]>=3:k==='seal'?r.seals[at]:k==='friend'?p.realm?.friends.includes(at):
   consume?p.pack?.[k]>0:k&&p.gear?.[k]
  const cost=met?{}:step.cost
- const why=!finished(r)?'Bring one resident’s answer home':p.district!==at||!carry?'Join the convoy at the last stop':missing(w,cost)
+ const why=!finished(r)?'Bring one resident’s answer home':p.district!==at||!carry?'Join the convoy at the last stop':missing(p,cost)
  return {...step,cost,why,condition,met:!!met,consume:met&&consume?k:''}
 }
 

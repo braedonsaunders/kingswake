@@ -16,7 +16,7 @@ test('whoever hears only what is new knows as much as somebody who is told every
   const rnd=seeded(seed),pick=a=>a[Math.floor(rnd()*a.length)],t=tidings()
   let serial=9
   const person=id=>({id,name:'P'+id,hp:100,gear:{axe:0},travel:{x:rnd(),z:rnd()}})
-  const snap={w:{time:0,serial,stock:{wood:1},race:null,province:{builds:[],logs:{},felled:{},damage:{},holds:[],hearths:undefined}},players:[person(1)]}
+  const snap={w:{time:0,serial,weather:{wood:1},race:null,province:{builds:[],logs:{},felled:{},damage:{},holds:[],hearths:undefined}},players:[person(1)]}
   const land=snap.w.province,crowd=[freeze(whole(t,snap))],away=[person(2),person(3),person(4)]
   const deeds=[
    ()=>land.builds.push({id:++serial,kind:'hut',count:0,paid:{wood:1},cost:undefined}),
@@ -29,7 +29,7 @@ test('whoever hears only what is new knows as much as somebody who is told every
    ()=>{const id='t'+Math.floor(rnd()*9);if(land.logs[id])delete land.logs[id];else land.logs[id]={id,hits:0,at:NaN}},
    ()=>{const l=pick(Object.values(land.logs));if(l)l.hits++},
    ()=>{if(snap.w.race)delete snap.w.race;else snap.w.race=rnd()<.5?null:{at:rnd()}},
-   ()=>{snap.w.stock.wood+=1;snap.w.serial=serial},
+   ()=>{snap.w.weather.wood+=1;snap.w.serial=serial},
    ()=>{land.holds=rnd()<.5?[]:[{id:3,folk:[1,undefined,rnd()]}]},
    ()=>{const p=pick(snap.players);if(p){p.guard=rnd()<.5||undefined;p.travel=rnd()<.2?null:{x:rnd(),z:0};if(rnd()<.2)delete p.gear;else p.gear={axe:Math.floor(rnd()*3)}}},
    ()=>{if(away.length&&rnd()<.4)snap.players.push(away.shift())},
@@ -67,7 +67,7 @@ test('somebody who heard nothing for a long while is told everything, and a gap 
  let q=whole(t,world.snap());const early=q
  delete land.felled.old
  for(let i=0;i<6100;i++){world.w.time+=.1;t.look(world.snap())}
- const m=JSON.parse(t.since(early.rev));assert.ok(m.w.stock&&!m.p);agree(heed(early,m),world.snap());assert.equal(p.name,'Ash')
+ const m=JSON.parse(t.since(early.rev));assert.ok(m.w.province&&!m.p);agree(heed(early,m),world.snap());assert.equal(p.name,'Ash')
  q=told(t,early);world.w.time+=.1;t.look(world.snap());t.look(world.snap())
  assert.equal(heed(early,JSON.parse(t.since(q.rev))),null)
  assert.equal(heed(null,JSON.parse(t.since(q.rev))),null)

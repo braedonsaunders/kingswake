@@ -29,19 +29,19 @@ test('only successful banks charge the crew, and other players cannot be entombe
  const raise=()=>{g.w.time++;g.action(p,{type:'expedition',op:'attack',fill:true})}
  raise()
  assert.equal(g.earth.length,0)
- g.w.stock.stone=2
+ p.goods.stone=2
  q.travel={...p.travel,x,y:ground,z}
  raise()
- assert.equal(g.w.stock.stone,2)
+ assert.equal(p.goods.stone,2)
  assert.equal(g.earth.length,0)
  g.remove(q)
  raise()
- assert.equal(g.w.stock.stone,1)
+ assert.equal(p.goods.stone,1)
  assert.equal(g.earth.length,1)
  assert.equal(g.earth[0].fill,true)
  assert.ok(t.height(x,z)>ground+.32)
  const other=new World(structuredClone(g.save()))
  assert.equal(other.atlas.height(x,z),t.height(x,z))
- assert.equal(other.w.stock.stone,1)
+ assert.equal(Object.values(other.people)[0].goods.stone,1)
  assert.equal(p.skills.mining,0)
 })

@@ -7,7 +7,7 @@ let deck
 const v=await voyage('build-views',({world,w,p,ashore})=>{
  world.action(p,{type:'expedition',op:'land',port:'west'})
  p.first={s:3};w.time=700
- Object.assign(w.stock,{wood:180,stone:60,ore:24})
+ Object.assign(p.goods,{wood:100,stone:40,ore:20})
  ashore(-21000,383);p.district=''
  for(const i of [0,-1,1])world.action(p,{type:'expedition',op:'plan',kind:'deck',x:-21010+3*i,z:383,r:i+1,rise:i?0:5,trestle:true,tie:w.province.builds[0]?.id})
  for(let i=0;i<230;i++)world.tick()
@@ -60,8 +60,8 @@ try{
  await press('Right')
  await press('RT')
  const fitted=await until(s=>panels(s).e01?.kind==='window')
- assert.equal(fitted.stock.wood,start.stock.wood-2)
- assert.equal(fitted.stock.stone,start.stock.stone-1)
+ assert.equal(fitted.player.goods.wood,start.player.goods.wood-2)
+ assert.equal(fitted.player.goods.stone,start.player.goods.stone-1)
  await press('RB')
  await press('Down')
  assert.equal(active(await shot('pad-copy')).kind,'window')

@@ -1,3 +1,4 @@
+import {newPockets} from '../server/goods.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {World} from '../server/world.js'
@@ -10,13 +11,13 @@ const pier={id:'west',x:0,z:0,yaw:0,name:'West'}
 const end={id:'east',x:4500,z:0,yaw:Math.PI,name:'East'}
 const blue={height:()=>-15,water:()=>true,ports:[pier,end]}
 function fixture(chart=blue){
- const w={active:new Map(),w:{time:0,stock:{wood:12,ore:3,gold:28}},log:[],msg(text){w.log.push(text)},news:[],emit(m){w.news.push(m)}}
+ const w={active:new Map(),w:{time:0},log:[],msg(text){w.log.push(text)},news:[],emit(m){w.news.push(m)}}
  initNavy(w,chart)
  const p=join(w,1)
  return {w,p,s:p.ship,f:w.w.fleet,act:(op,a)=>act(w,p,op,a)}
 }
 function join(w,id){
- const p={id,skills:{sailing:0},x:48,z:-3}
+ const p={...newPockets(),id,gold:28,goods:{wood:12,ore:3},skills:{sailing:0},x:48,z:-3}
  w.active.set(id,p);joinNavy(w,p);return p
 }
 function act(w,p,op,a={}){navyAction(w,p,{type:'navy',op,rev:p.ship.rev,...a})}
@@ -49,13 +50,13 @@ test('immediate launch, ownership and an atomic bill for the entire design',()=>
  }
  assert.deepEqual(s,old)
  act('refit',{design:d})
- assert.equal(s.marks,2);assert.equal(estimate(s,d).cost,0)
- act('refit',{design:design(old)});assert.equal(s.marks,2)
+ assert.equal(t.p.gold,2);assert.equal(estimate(s,d).cost,0)
+ act('refit',{design:design(old)});assert.equal(t.p.gold,2)
  act('refit',{design:d});assert.deepEqual(s.fit,d.fit)
  const rev=s.rev
  act('exchange',{rev});act('exchange',{rev})
- assert.equal(s.marks,12)
- assert.equal(w.w.stock.wood,4)
+ assert.equal(t.p.gold,12)
+ assert.equal(t.p.goods.wood,4)
  act('depart',{port:'east'});assert.equal(s.active,false)
  launch(t);assert.equal(s.active,true)
  act('refit',{design:design(old)});assert.deepEqual(s.fit,d.fit)
@@ -114,8 +115,8 @@ test('freight must depart at origin, docking pays once and unlocks a new berth',
  advance(w,14);act('dock')
  assert.equal(s.port,end.id);assert.equal(s.bill,null)
  const purse=28+18+expected
- assert.equal(s.marks,purse);assert.equal(w.w.stock.gold,purse)
- launch(t);act('dock');assert.equal(s.marks,purse)
+ assert.equal(t.p.gold,purse)
+ launch(t);act('dock');assert.equal(t.p.gold,purse)
  act('depart',{port:pier.id});assert.ok(range(s,pier)<20)
 })
 
@@ -263,8 +264,8 @@ test('deck gun arcs, fire, repair teams and wreck salvage have real costs and re
  advance(w,7);assert.ok(e.fire>0)
  e.hp=.05;advance(w,1)
  assert.equal(f.wrecks.length,1)
- const marks=s.marks;act('loot');act('loot')
- assert.ok(s.marks>marks);assert.equal(w.w.stock.wood,16);assert.equal(f.wrecks.length,0)
+ const marks=t.p.gold;act('loot');act('loot')
+ assert.ok(t.p.gold>marks);assert.equal(t.p.goods.wood,16);assert.equal(f.wrecks.length,0)
  s.hp=50;s.rig=10;s.fire=7
  const kits=s.kits
  act('repair');act('repair');advance(w,75)
@@ -280,7 +281,7 @@ test('boarding needs a disabled enemy, excludes a second boarding crew and relea
  const other=join(w,2);other.ship.active=true;other.ship.x=15
  say('board');assert.equal(s.board.enemy,e.id)
  act(w,other,'board');assert.equal(other.ship.board,null)
- const marks=s.marks
+ const marks=t.p.gold
  const e0=e.crew;say('marines');say('fight',{choice:s.board.stance});assert.equal(e.crew,e0,'nobody is across yet')
  advance(w,27)
  // The wrong order costs you people, and never the ship.
@@ -290,7 +291,7 @@ test('boarding needs a disabled enemy, excludes a second boarding crew and relea
   say('fight',{choice:s.board.stance})
  }
  assert.ok(e.chest,'they bring the chest')
- assert.equal(s.prizes,1);assert.ok(s.marks>marks);assert.equal(s.board,null)
+ assert.equal(s.prizes,1);assert.ok(t.p.gold>marks);assert.equal(s.board,null)
  assert.equal(f.wrecks.length,0)
 })
 
@@ -305,7 +306,7 @@ test('raider closes under its own power, announces a volley and can sink an unde
   if(f.enemies[0]?.aimAt>w.w.time)warned=true
  }
  assert.ok(warned);assert.equal(s.active,false)
- assert.equal(s.marks,20);assert.equal(s.hp,specs(s).hp)
+ assert.equal(t.p.gold,20);assert.equal(s.hp,specs(s).hp)
 })
 
 test('the five raiding companies bring distinct armaments and capturable fittings',()=>{
@@ -379,7 +380,7 @@ test('travel pauses the ship securely and restores authority after reconnect',()
 test('the World saves a separate lake position, refit, trim, course and crew orders',()=>{
  const game=new World(),p=game.add('one','Wayfarer'),s=p.ship
  const {x,z}=p
- game.w.stock.gold=28
+ p.gold=28
  game.action(p,{type:'expedition',op:'yard'})
  const d=design(s);d.fit.deck='pot';d.name='Heartwood'
  act(game,p,'refit',{design:d})

@@ -1,3 +1,5 @@
+import {manages} from '../shared/goods.js'
+import {newStore,store,give,pay,exchange,deliver,unload} from './goods.js'
 // The life of a town somebody founded. Nobody in it is a number: whoever works
 // walks there, does it with their hands, and carries the result home. A task is
 // told to everybody once, when it begins; the clock does the rest.
@@ -25,17 +27,17 @@ const {min,max,hypot,sin,cos,floor,round,atan2,PI,random,abs}=Math
 const r1=n=>round(n*10)/10,any=l=>l[floor(random()*l.length)]
 const minds=new WeakMap()
 const mindOf=world=>{let m=minds.get(world);if(!m)minds.set(world,m=new Map());return m}
-const detail=(v,h)=>(v.hearths??={})[h.id]??={folk:[],next:0,boat:null,ate:0,wear:{}}
+const detail=(v,h)=>(v.hearths??={})[h.id]??={stock:newStore(),folk:[],next:0,boat:null,ate:0,wear:{}}
 
 // ---- Founding --------------------------------------------------------------
 export function found(world,p,b){
- for(const o of world.active.values())if(o.first&&o.first.s<2)o.first={s:2,h:b.id}
+ if(p.first&&p.first.s<2)p.first={s:2,h:b.id}
  const v=world.w.province,list=v.holds??=[],{name}=placeName(b.x,b.z,list.map(h=>h.name))
- const h={id:b.id,name,x:b.x,z:b.z,grade:0,owner:p.id,born:round(world.w.time)};list.push(h)
+ const h={id:b.id,name,x:b.x,z:b.z,grade:0,owner:p.id,with:[],born:round(world.w.time)};list.push(h)
  const d=detail(v,h);d.next=world.w.time+4
  world.emit({type:'hold',op:'found',hold:h,by:p.name});tellHolds(world);log(world,{h,d},p.name+' lit a fire here and called it '+name+'.','found');return h
 }
-const slim=({ate,wear,next,line,burnt,later,stood,had,askedFor,matterAt,wedAt,dawn,...d})=>({...d,line:line?lineOut(line):null,worn:levels(wear)})
+const slim=({stock,kept,waiting,ate,wear,next,line,burnt,later,stood,had,askedFor,matterAt,wedAt,dawn,...d})=>({...d,line:line?lineOut(line):null,worn:levels(wear)})
 const levels=wear=>{const o={};for(const k in wear){const n=wornBy(wear[k]);if(n)o[k]=n}return o}
 const whole=(world,h)=>({...slim(detail(world.w.province,h)),call:callOf(mindOf(world).get(h.id))})
 export function tellHolds(world,only){
@@ -73,9 +75,9 @@ function tickLine(world,c,now){
   l.gold=gold;tellLine(world,h,{ev:'sold',port:port?.name,sold,gold})
  }
  if(t>=R.all){
-  const got=l.got,gold=l.gold||0;if(!l.n)log(world,c,l.name+' came home from '+(port?.name||'the other shore')+', the first time of many.','barge');if(got?.k==='food')(d.table??={}).away=round(now);w.stock.gold+=gold;l.made+=gold;l.n++;l.at=0;l.sold=0;l.got=null;l.gold=0;l.home=now
+  const got=l.got,gold=l.gold||0;if(!l.n)log(world,c,l.name+' came home from '+(port?.name||'the other shore')+', the first time of many.','barge');if(got?.k==='food')(d.table??={}).away=round(now);give(store(w,h),{gold});l.made+=gold;l.n++;l.at=0;l.sold=0;l.got=null;l.gold=0;l.home=now
   const b=c.near().find(b=>b.kind==='wharf'),e=jettyEnd(b);let who=[]
-  if(got?.k==='folk')who=arrive(world,c,got.n,e);else if(got)w.stock[got.k]+=got.n
+  if(got?.k==='folk')who=arrive(world,c,got.n,e);else if(got)deliver(w,h,{[got.k]:got.n})
   tellLine(world,h,{ev:'back',port:port?.name,gold,got,folk:who,x:r1(e.x),z:r1(e.z)})
  }
 }
@@ -93,7 +95,7 @@ function open(world,h){
  const {w,atlas:chart}=world,v=w.province,d=detail(v,h),source=chart.source
  c={h,d,searches:0,claimed:new Set(),houses:new Map(),coming:new Map(),minds:new Map(),dirty:new Set(),told:levels(d.wear),feet:footpaths(chart,v,{x:h.x,z:h.z,wear:d.wear}),builds:'',trees:null,shoreAt:new Map()}
  const now=()=>w.time
- c.census=()=>census(v,h,d.folk,w.stock,chart)
+ c.census=()=>census(v,h,d.folk,d.stock,chart)
  c.near=()=>buildsOf(v,h,chart)
  c.set=(q,o)=>{delete q.p;delete q.f;Object.assign(q,o,{at:r1(now())});c.dirty.add(q)}
  c.pace=q=>q.kid?1:(traits[q.t].pace||1)*(.86+q.m/360)
@@ -125,13 +127,13 @@ function open(world,h){
   const a=k==='food'?2.2:k==='wood'||k==='log'?-2.3:.4
   return {x:h.x+2.9*sin(a),z:h.z+2.9*cos(a),a:atan2(sin(a),cos(a))}
  }
- c.full=k=>w.stock[k]>=roomFor(k,storesOf(v))-.5
+ c.full=k=>d.stock[k]>=roomFor(k,storesOf(v,h))-.5
  const jitter=(p,r=.5)=>({x:p.x+(random()-.5)*r*2,z:p.z+(random()-.5)*r*2})
  c.bring=function*(q,as,k,goods){
   const at=c.depot(k);if(!(yield* c.go(q,jitter(at,.45),{as})))yield* c.go(q,h,{as,short:3.5})
   yield* c.act(q,'lift',1.1,at.a??at)
   // What there is no room for stays on the ground, and they say so.
-  const stores=storesOf(v);let full='';for(const [g,n] of Object.entries(goods)){const room=roomFor(g,stores)-w.stock[g];if(room<n)full=g;const got=goods[g]=max(0,min(n,floor(room)));w.stock[g]+=got}
+  const stores=storesOf(v,h);let full='';for(const [g,n] of Object.entries(goods)){const room=roomFor(g,stores)-d.stock[g];if(room<n)full=g;const got=goods[g]=max(0,min(n,floor(room)));give(store(w,h),{[g]:got})}
   if(full!==(d.full||'')){d.full=full;world.emit({type:'hold',op:'full',id:h.id,k:full})}
   if(goods.food){(d.table??={})[as==='crop'?'crop':'fish']=round(now());fareOf(d).in+=goods.food}
   c.dirty.add(q);world.emit({type:'hold',op:'brought',id:h.id,q:q.id,goods,x:r1(q.x),z:r1(q.z)})
@@ -226,7 +228,7 @@ function open(world,h){
   *carpenter(q,b){
    const plain=c.near().find(b=>b.up&&!c.refused.has('b'+b.id));if(plain){yield* finish(q,plain);return}
    const site=c.near().find(b=>!b.done&&!c.refused.has('b'+b.id)&&afford(b)&&(b.total-b.count)>(c.coming.get(b.id)||0));if(site){yield* build(q,site,2);return}
-   yield* c.indoors(q,b,inside_.carpenter(q,stationsOf(b)));if(w.stock.wood>30&&random()<.6){w.stock.wood-=2;w.stock.gold+=2;yield* c.rest(q,5)}
+   yield* c.indoors(q,b,inside_.carpenter(q,stationsOf(b)));if(d.stock.wood>30&&random()<.6){exchange(store(w,h),{wood:2},{gold:2});yield* c.rest(q,5)}
   },
   *woodcutter(q,b){if(c.full('wood')){yield* helping(q);return}const l=c.stray();if(l){yield* c.split(q,l);return}const n=standing('tree',b);if(!n){yield* c.go(q,spotsOf(b)[1]);yield* c.act(q,'saw',20,0);return}yield* c.fell(q,n)},
   *mason(q,b){if(c.full('stone')&&c.full('ore')){yield* helping(q);return}const n=standing('rock',b,100);if(!n){const s=spotsOf(b)[0];yield* c.go(q,s);yield* c.act(q,'hammer',22,s.a);if(random()<.5)yield* c.bring(q,'stone','stone',{stone:1});return}yield* c.break(q,n)},
@@ -262,7 +264,7 @@ function open(world,h){
   },
   *cook(q,b){
    // No wood, no bread.
-   if(w.stock.wood<1){yield* c.go(q,c.depot('wood'));yield* c.act(q,'lean',14);return}
+   if(d.stock.wood<1){yield* c.go(q,c.depot('wood'));yield* c.act(q,'lean',14);return}
    (d.table??={}).bread=round(now())
    if(b.kind==='room'){yield* c.indoors(q,b,inside_.cook(q,stationsOf(b)));yield* c.rest(q,4);return}const s=spotsOf(b);yield* c.go(q,s[0]);yield* c.act(q,'stir',16,s[0].a);yield* c.go(q,s[1]);yield* c.act(q,'tend',12,s[1].a);if(random()<.3){const at=c.depot('food');yield* c.go(q,at);yield* c.act(q,'lift',1.2,at.a);yield* c.go(q,s[0],{as:'sack'})}},
   // Out along the jetty with a barrow, as often as it takes; then one of them casts off.
@@ -271,24 +273,24 @@ function open(world,h){
    const idle=function*(){const e=jettyEnd(b,(k?2.6:-2.2)+random(),1);if(random()<.5){yield* c.go(q,e);yield* c.act(q,any(['gaze','mend','lean']),12,e.a)}else{const s=any(spotsOf(b));yield* c.go(q,s);yield* c.act(q,s.act,13,s.a)}}
    if(!l?.go){yield* idle();return}
    if(l.at){yield* idle();return}
-   const port=world.atlas.ports.find(p=>p.id===l.to),km=runs(l).a/1000,kind=l.load?.k||bestLoad(l.to,w.stock,km,d.folk.length),on=l.load?.n||0
-   const more=kind&&on<room_&&(on+(l.busy||0)<room_)&&spareOf(kind,w.stock,d.folk.length)>=crate
+   const port=world.atlas.ports.find(p=>p.id===l.to),km=runs(l).a/1000,kind=l.load?.k||bestLoad(l.to,d.stock,km,d.folk.length),on=l.load?.n||0
+   const more=kind&&on<room_&&(on+(l.busy||0)<room_)&&spareOf(kind,d.stock,d.folk.length)>=crate
    if(more){
-    l.busy=(l.busy||0)+crate;let took=0
+    l.busy=(l.busy||0)+crate
     try{
      const at=c.depot(kind);if(!(yield* c.go(q,jitter(at,.45),{as:'cart',v:1.4}))){yield* c.rest(q,5);return}
-     yield* c.act(q,'lift',1.3,at.a);if(w.stock[kind]<crate||l.at)return
-     w.stock[kind]-=crate;took=crate
+     yield* c.act(q,'lift',1.3,at.a);if(d.stock[kind]<crate||l.at)return
      const e=jettyEnd(b,-1.4+random()*3,.75)
      if(!(yield* c.go(q,e,{as:'cart'})))return
      yield* c.act(q,'lift',1.4,e.a);if(l.at||d.line!==l)return
      if(l.load&&l.load.k!==kind)return
-     l.load={k:kind,n:(l.load?.n||0)+crate};l.last=now();took=0;sound(e,'wood');tellLine(world,h)
-    }finally{l.busy=max(0,(l.busy||0)-crate);if(took)w.stock[kind]+=took}
+     if(!pay(store(w,h),{[kind]:crate}))return
+     l.load={k:kind,n:(l.load?.n||0)+crate};l.last=now();sound(e,'wood');tellLine(world,h)
+    }finally{l.busy=max(0,(l.busy||0)-crate)}
     return
    }
    // With nothing to sell she stays, unless there are people to be fetched.
-   if(l.busy||!mine||on&&on<room_&&now()-(l.last||0)<45||(!on&&!(l.want==='folk'&&c.census().beds>d.folk.length&&d.folk.length<grades[h.grade].most&&w.stock.food>=d.folk.length))){yield* idle();return}
+   if(l.busy||!mine||on&&on<room_&&now()-(l.last||0)<45||(!on&&!(l.want==='folk'&&c.census().beds>d.folk.length&&d.folk.length<grades[h.grade].most&&d.stock.food>=d.folk.length))){yield* idle();return}
    const e=jettyEnd(b,.4,.6);if(!(yield* c.go(q,e))){yield* c.rest(q,5);return}
    yield* c.act(q,'lift',2,e.a);if(l.at||d.line!==l)return
    l.at=r1(now());l.sold=0;l.who=q.id;tellLine(world,h,{ev:'off',port:port?.name});sound(e,'wood')
@@ -308,7 +310,7 @@ function open(world,h){
   *keeper(q,b){(d.table??={}).ale=round(now());if(b.kind==='room')yield* c.indoors(q,b,inside_.keeper(q,stationsOf(b)));const s=door(b,1);yield* c.go(q,s);yield* c.act(q,'sweep',14,atan2(b.x-s.x,b.z-s.z));yield* c.rest(q,8)},
   *smith(q,b){if(b.kind==='room')yield* c.indoors(q,b,inside_.smith(q,stationsOf(b)));else{const s=doorway(b,.9);yield* c.go(q,s);yield* c.act(q,'hammer',18,b)}
    // Edges first. What is left over is hinges, and hinges sell.
-   if((d.edge??100)<88&&w.stock.ore>0&&w.stock.wood>0){w.stock.ore--;w.stock.wood--;d.edge=min(100,(d.edge??100)+14)}else if(w.stock.ore>keepOf(d,'ore')&&w.stock.wood>10&&random()<.4){w.stock.ore--;w.stock.gold+=2}
+   if((d.edge??100)<88&&pay(store(w,h),{ore:1,wood:1})){d.edge=min(100,(d.edge??100)+14)}else if(d.stock.ore>keepOf(d,'ore')&&d.stock.wood>10&&random()<.4){exchange(store(w,h),{ore:1},{gold:2})}
    yield* c.rest(q,5)},
   *guard(q,b,k){const a=random()*2*PI,r=18+random()*34,to={x:h.x+r*sin(a),z:h.z+r*cos(a)};if(yield* c.go(q,to,{short:2}))yield* c.act(q,'gaze',8,atan2(-(q.x-h.x),-(q.z-h.z)));if(random()<.4){yield* c.go(q,doorway(b,1.1));yield* c.act(q,'lean',9,b)}}
  }
@@ -318,14 +320,14 @@ function open(world,h){
   if(site){yield* build(q,site);return}
   const plain=c.near().find(b=>b.up&&!c.refused.has('b'+b.id));if(plain){yield* finish(q,plain);return}
   const l=c.stray();if(l){yield* c.split(q,l);return}
-  if(w.stock.wood<40||random()<.35){const n=standing('tree',h);if(n&&!c.refused.has(n.id)){yield* c.fell(q,n);return}}
-  if(w.stock.stone<30){const n=standing('rock',h,90);if(n){yield* c.break(q,n);return}}
-  if(w.stock.food<d.folk.length*2){const s=c.bank(h,q.id%4);if(s&&(yield* c.go(q,s))){yield* c.act(q,'angle',26,s.a);yield* c.bring(q,'fish','food',{food:2});return}}
+  if(d.stock.wood<40||random()<.35){const n=standing('tree',h);if(n&&!c.refused.has(n.id)){yield* c.fell(q,n);return}}
+  if(d.stock.stone<30){const n=standing('rock',h,90);if(n){yield* c.break(q,n);return}}
+  if(d.stock.food<d.folk.length*2){const s=c.bank(h,q.id%4);if(s&&(yield* c.go(q,s))){yield* c.act(q,'angle',26,s.a);yield* c.bring(q,'fish','food',{food:2});return}}
   yield* leisure(q)
  }
- const afford=b=>b.kind!=='room'&&Object.entries(b.cost||plans[b.kind].cost).some(([k,n])=>(b.paid[k]||0)<n&&w.stock[k]>0)
+ const afford=b=>b.kind!=='room'&&Object.entries(b.cost||plans[b.kind].cost).some(([k,n])=>(b.paid[k]||0)<n&&d.stock[k]>0)
  function* build(q,b,skill=1){
-  const cost=b.cost||plans[b.kind].cost,k=Object.keys(cost).find(k=>(b.paid[k]||0)<cost[k]&&w.stock[k]>0);if(!k)return
+  const cost=b.cost||plans[b.kind].cost,k=Object.keys(cost).find(k=>(b.paid[k]||0)<cost[k]&&d.stock[k]>0);if(!k)return
   const n=min(round(4*(traits[q.t].load||1)),b.total-b.count-(c.coming.get(b.id)||0));if(n<1)return
   c.coming.set(b.id,(c.coming.get(b.id)||0)+n)
   try{
@@ -436,18 +438,18 @@ function ashore(world,c){
  if(b.k==='settlers'){
   const names=arrive(world,c,b.n,at);c.cry(d.folk.at(-1),'ashore')
   world.emit({type:'hold',op:'came',id:h.id,name:h.name,who:names,first:d.folk.length===b.n})
-  for(const p of world.active.values())if(p.first?.s===2&&p.first.h===h.id){p.first={s:3};w.stock.gold+=thanks;world.emit({type:'first',only:p.id,op:'done',name:h.name,gold:thanks,who:names})}
+  for(const p of world.active.values())if(p.first?.s===2&&p.first.h===h.id){p.first={s:3};give(p,{gold:thanks});world.emit({type:'first',only:p.id,op:'done',name:h.name,gold:thanks,who:names})}
   d.next=w.time+70+random()*50
  }else if(b.k==='trade'){
   const market=c.near().some(b=>b.done&&(b.kind==='market'||b.as==='market')&&d.folk.some(q=>q.j===b.id)),pier=b.quay&&c.near().find(b=>b.done&&b.kind==='harbour'&&d.folk.some(q=>q.j===b.id))
   if(pier){
-   const gold=duesOf(h.grade,d.folk.length),n=(d.dues?.n||0)+1,name=traders[(h.id*7+n)%traders.length];w.stock.gold+=gold;d.dues={n,gold:(d.dues?.gold||0)+gold}
+   const gold=duesOf(h.grade,d.folk.length),n=(d.dues?.n||0)+1,name=traders[(h.id*7+n)%traders.length];give(store(w,h),{gold});d.dues={n,gold:(d.dues?.gold||0)+gold}
    if(n===1)log(world,c,'The '+name+' tied up at our own pier, and paid for it. The first of them.','barge')
    world.emit({type:'hold',op:'due',id:h.id,name:h.name,boat:name,gold,dues:d.dues})
   }
   const keep={wood:keepOf(d,'wood'),stone:keepOf(d,'stone'),food:max(keepOf(d,'food'),d.folk.length*2),ore:keepOf(d,'ore')},price={wood:.34,stone:.4,food:.7,ore:.9},sold=[];let gold=0
-  if(market)for(const k in keep){const n=min(24,floor(w.stock[k]-keep[k]));if(n>2){w.stock[k]-=n;gold+=n*price[k];sold.push([k,n])}}
-  gold=floor(gold*1.15);if(gold){w.stock.gold+=gold;world.emit({type:'hold',op:'sold',id:h.id,name:h.name,sold,gold})}
+  if(market)for(const k in keep){const n=min(24,floor(d.stock[k]-keep[k]));if(n>2&&pay(store(w,h),{[k]:n})){gold+=n*price[k];sold.push([k,n])}}
+  gold=floor(gold*1.15);if(gold){give(store(w,h),{gold});world.emit({type:'hold',op:'sold',id:h.id,name:h.name,sold,gold})}
   d.trade=w.time+300+random()*200
  }
 }
@@ -462,7 +464,7 @@ function settle(world,c){
  }
 }
 function grant(world,c,q){
- const {w}=world;q.g=1;q.m=min(100,q.m+22);log(world,c,q.n+' is staying for good. “'+wants[q.w].thanks+'”','wish');w.stock.gold+=5;c.dirty.add(q)
+ const {w}=world;q.g=1;q.m=min(100,q.m+22);log(world,c,q.n+' is staying for good. “'+wants[q.w].thanks+'”','wish');give(store(w,c.h),{gold:5});c.dirty.add(q)
  world.emit({type:'hold',op:'wish',id:c.h.id,q:q.id,name:q.n,text:wants[q.w].thanks,town:c.h.name})
 }
 const known=(world,h)=>mindOf(world).get(h.id)
@@ -509,7 +511,7 @@ export function tickHolds(world){
   if(second)tickLine(world,c,now)
   tickCallers(world,c,now)
   if(second){const part=partOf(now);if(part!==c.part){if(part==='evening'&&c.part&&d.folk.length>2)c.cry(d.folk.find(q=>c.near().some(b=>b.id===q.j&&(b.kind==='kitchen'||b.as==='kitchen')))||any(d.folk),'supper');if(c.part)turnOf(world,c,part,c.part);c.part=part}}
-  if(slow){if(world.alone)hush(world,c);think(world,c)}
+  if(slow){if(world.alone)hush(world,c);unload(w,h);think(world,c)}
   if(slow&&floor(now)%15===0){
    const list=[];for(const k in d.wear){const n=wornBy(d.wear[k]);if(n!==(c.told[k]||0)){c.told[k]=n;list.push(+k,n)}}
    if(list.length)world.emit({type:'hold',op:'worn',id:h.id,list})
@@ -538,12 +540,12 @@ function think(world,c){
  // It is made more of when somebody is there to hear it.
  if(n&&!world.alone){
   const goals=goalsOf(t,h.grade)
-  if(goals.length&&goals.every(g=>g.ok)){h.grade++;const g=grades[h.grade];w.stock.gold+=g.gold;log(world,c,h.name+' is a '+g.name.toLowerCase()+' now. '+g.line,'grade');world.emit({type:'hold',op:'grade',id:h.id,name:h.name,grade:h.grade,gold:g.gold})}
+  if(goals.length&&goals.every(g=>g.ok)){h.grade++;const g=grades[h.grade];give(store(w,h),{gold:g.gold});log(world,c,h.name+' is a '+g.name.toLowerCase()+' now. '+g.line,'grade');world.emit({type:'hold',op:'grade',id:h.id,name:h.name,grade:h.grade,gold:g.gold})}
  }
  if(!world.alone)consider(world,c,t)
  if(d.boat||now<d.next||c.call)return
  const room=min(grades[h.grade].most-n,n?t.beds-n:2)
- if(room>0&&(!n||w.stock.food>=n&&d.folk.reduce((s,q)=>s+q.m,0)/n>40)){sail(world,c,'settlers',{n:min(n?h.grade>2?3:2:2,room)});return}
+ if(room>0&&(!n||d.stock.food>=n&&d.folk.reduce((s,q)=>s+q.m,0)/n>40)){sail(world,c,'settlers',{n:min(n?h.grade>2?3:2:2,room)});return}
  const kept=k=>d.folk.some(q=>q.j&&t.done.find(b=>b.id===q.j)?.kind===k)
  if((kept('market')||kept('harbour'))&&now>(d.trade||0)&&partOf(now)==='work'){d.trade=now+240;sail(world,c,'trade')}
 }
@@ -551,6 +553,7 @@ function think(world,c){
 // ---- What a player asks for ------------------------------------------------
 export function holdAction(world,p,a){
  const {w}=world,v=w.province,h=v.holds?.find(h=>h.id===a.hold);if(!h)return
+ if(!manages(h,p)&&!['talk','bye','shoo','tag','rest','up'].includes(a.op))return world.msg('The owner has not shared this town with you.','',p.id)
  const c=open(world,h),{d}=c,q=d.folk.find(q=>q.id===a.id),at=p.travel
  if(a.op==='rename'){const name=(typeof a.name==='string'?a.name:'').replace(/[^\p{L}\d '’.-]/gu,'').replace(/\s+/g,' ').trim().slice(0,26);if(name.length<2)return
   // The chronicle remembers what it was called on the day, not a minute before.

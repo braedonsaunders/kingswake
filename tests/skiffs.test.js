@@ -83,7 +83,7 @@ test('a skiff is not a flying carpet',()=>{
 test('one of your own goes in the water from a shore, and a town boat finds its way home',()=>{
  const {world,people:[p]}=crew(),{w,atlas}=world
  world.action(p,{type:'skiff',op:'launch'});assert.ok(!w.province.skiffs?.['own.'+p.id])
- w.stock.wood=12;w.stock.ore=2;world.action(p,{type:'craft',kind:'skiff'});assert.ok(p.gear.skiff);assert.ok(!p.belt.includes('skiff'));assert.equal(w.stock.wood,0)
+ p.goods.wood=12;p.goods.ore=2;world.action(p,{type:'craft',kind:'skiff'});assert.ok(p.gear.skiff);assert.ok(!p.belt.includes('skiff'));assert.equal(p.goods.wood,0)
  // Along a wild shore, looking at the lake.
  let spot=null;for(let x=-24000;x<-22000&&!spot;x+=7)for(let z=-1500;z<2500&&!spot;z+=5){const y=atlas.height(x,z);if(y<.2||y>.9||townAt(atlas,x,z))continue;for(let k=0;k<8;k++){const q={x,y,z,yaw:k*Math.PI/4};if(shallows(atlas,w.province,q)){spot=q;break}}}
  assert.ok(spot);Object.assign(p.travel,spot,{swim:false});world.action(p,{type:'skiff',op:'launch'});const s=w.province.skiffs['own.'+p.id];assert.ok(s&&floats(atlas,w.province,s))

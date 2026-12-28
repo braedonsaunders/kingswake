@@ -1,3 +1,4 @@
+import {carried,suppliesAt} from '../shared/goods.js'
 import {makeLine} from './line.js'
 import {makeSoar} from './soar.js'
 import {makeLedger} from './ledger.js'
@@ -89,7 +90,7 @@ let ws,view,serverError='',mouseDown=false,nextHit=0,guard=false,tab='Crafting',
 const save=()=>localStorage.kwOptions=JSON.stringify(settings)
 const send=(type,extra={})=>{if(ws?.readyState===1)ws.send(JSON.stringify({type,...extra}))}
 const shelf=Object.keys(goods)
-const stock=(cost,s={},check=false,named='')=>`<div class="stock ${named}">${Object.entries(cost).sort(([a],[b])=>shelf.indexOf(a)-shelf.indexOf(b)).map(([k,n])=>`<span title="${goods[k]}" class="${check&&s[k]<n?'short':''}">${icon(k)}${n}</span>`).join('')}</div>`
+const stock=(cost,s={},check=false,named='')=>`<div class="stock ${named}">${Object.entries(cost).filter(([k])=>shelf.includes(k)).sort(([a],[b])=>shelf.indexOf(a)-shelf.indexOf(b)).map(([k,n])=>`<span title="${goods[k]}" class="${check&&s[k]<n?'short':''}">${icon(k)}${n}</span>`).join('')}</div>`
 const btn=(name,action,cls='secondary')=>`<button class="${cls}" data-do="${action}">${typeof name==='string'?name.replace(/\s+·\s+[A-Z]$/,'<span class="hk">$&</span>'):name}</button>`
 g.quests=createQuests(g,{send,note,pose,modal,resume,converse,stow:()=>stow(false),dialog:key=>menuPage=key,chart:()=>ocean?.chart})
 g.places=makeAnnouncer(g)
@@ -129,7 +130,7 @@ function converse(site,mark,node){
  menuPage='talk'
  g.talking=site.id+'.'+mark.id
  const near=g.walker&&g.parley.face(mark.face||dweller(g.talking))
- modal(t.name,`${near?`<div class="pl"><section class="pl-said"><div class="pl-who"><strong>${t.name.split(', ')[0]}</strong><small>${t.name.includes(', ')?t.name.slice(t.name.indexOf(', ')+2):(t.tale?'':t.title)||site.name}</small>${t.tale?`<small class="pl-tale">${t.tale}</small>`:''}</div>`:''}<div class="${near?'pl-line':'letter'} talk">${page.text}</div>${page.tail?`<p class="pl-gain">${page.tail}</p>`:''}${near?'</section>':''}<div class="${near?'pl-answers ':''}replies">${list.map(c=>`<button class="secondary" data-say="${c.i}" ${c.op?`data-to="${c.op}"`:''} ${affords(c,g.w)&&!c.why?'':'disabled'}><span>${c.say}${c.extra||c.why?`<span class="desc">${c.extra||''}${c.why?`<em>${c.why}</em>`:''}</span>`:''}</span>${c.cost?stock(c.cost,g.w.stock,true):''}</button>`).join('')}${page.end||!list.some(c=>c.leave)?`<button class="secondary leave" data-say="x" data-to="x">${page.leave||'Take your leave'}</button>`:''}</div>${near?'</div>':''}`,t.title||site.name)
+ modal(t.name,`${near?`<div class="pl"><section class="pl-said"><div class="pl-who"><strong>${t.name.split(', ')[0]}</strong><small>${t.name.includes(', ')?t.name.slice(t.name.indexOf(', ')+2):(t.tale?'':t.title)||site.name}</small>${t.tale?`<small class="pl-tale">${t.tale}</small>`:''}</div>`:''}<div class="${near?'pl-line':'letter'} talk">${page.text}</div>${page.tail?`<p class="pl-gain">${page.tail}</p>`:''}${near?'</section>':''}<div class="${near?'pl-answers ':''}replies">${list.map(c=>`<button class="secondary" data-say="${c.i}" ${c.op?`data-to="${c.op}"`:''} ${affords(c,g.p)&&!c.why?'':'disabled'}><span>${c.say}${c.extra||c.why?`<span class="desc">${c.extra||''}${c.why?`<em>${c.why}</em>`:''}</span>`:''}</span>${c.cost?stock(c.cost,carried(g.p),true):''}</button>`).join('')}${page.end||!list.some(c=>c.leave)?`<button class="secondary leave" data-say="x" data-to="x">${page.leave||'Take your leave'}</button>`:''}</div>${near?'</div>':''}`,t.title||site.name)
  $('dialog').classList.toggle('parley',!!near);if(!node)$('dialog').classList.add('fresh')
  $('dialog').firstChild.classList.add('talk-panel')
  $('dialog').querySelector('.talk').dataset.line=page.line||page.text
@@ -453,7 +454,7 @@ function back(){
 }
 function registerKey(){
  const {w,p}=g
- return JSON.stringify([w.stock,p.gear,p.perks,p.skills,w.province.builds,w.province.encounters])
+ return JSON.stringify([suppliesAt(g.w,g.p),p.gear,p.perks,p.skills,w.province.builds,w.province.encounters])
 }
 function warrants(){
  const v=g.w.province,hero=g.walker
@@ -498,16 +499,16 @@ function journal(which=tab){
  const {p,w}=g
  const list=which==='Crafting'?Object.entries(crafts).map(([k,c])=>{
   const done=p.gear[k==='order'?'steel':k]
-  return `<button class="card" data-do="craft-${k}" ${done?'disabled':''}><strong>${c.name} ${done?'✓':''}</strong><span class="desc">${c.desc}</span>${stock(c.cost,w.stock,true)}</button>`
+  return `<button class="card" data-do="craft-${k}" ${done?'disabled':''}><strong>${c.name} ${done?'✓':''}</strong><span class="desc">${c.desc}</span>${stock(c.cost,suppliesAt(g.w,g.p),true)}</button>`
  }).join(''):which==='Skills'?Object.entries(talents).map(([k,[name,desc,s,r]])=>`<button class="card" data-do="talent-${k}" ${p.perks[k]?'disabled':''}><strong>${name} ${p.perks[k]?'✓':''}</strong><div class="hint">${s.toUpperCase()}   ${p.skills[s]} / ${r}</div><span class="desc">${desc}</span></button>`).join(''):
  which==='Bounties'?warrants():shoreLedger()
- modal(which==='Settlement'?'Outposts':which,`${stock(w.stock)}<div class="grid">${list}</div><div class="hint">${which==='Bounties'?'Walk to the chest after clearing the camp. The crew shares everything it brings home.':which==='Skills'?'Practice each skill to unlock its perk. Select a perk to learn it.':which==='Crafting'?'Select a recipe to craft from shared stores. Gear and skills are personal.':'Your crew spends materials one piece at a time. Plans can wait for supplies.'}</div>`,'Lake Nipissing',true)
+ modal(which==='Settlement'?'Outposts':which,`${stock(suppliesAt(g.w,g.p))}<div class="grid">${list}</div><div class="hint">${which==='Bounties'?'Walk to the chest after clearing the camp. The crew shares everything it brings home.':which==='Skills'?'Practice each skill to unlock its perk. Select a perk to learn it.':which==='Crafting'?'Select a recipe to craft from shared stores. Gear and skills are personal.':'Your crew spends materials one piece at a time. Plans can wait for supplies.'}</div>`,'Lake Nipissing',true)
  modalKey=registerKey()
 }
-const packKey=()=>JSON.stringify([g.p.belt,g.p.pack,g.p.gear,g.w.stock])
+const packKey=()=>JSON.stringify([g.p.belt,g.p.pack,g.p.gear,g.p.gold,g.p.goods,g.p.held,g.p.ship.goods,g.w.province.holds])
 function pack(){
  menuPage='pack';modalKey=packKey()
- equipment(g,{modal,btn,stock,send,select,resume,note})
+ equipment(g,{modal,btn,stock:(cost=carried(g.p),have=suppliesAt(g.w,g.p),check)=>stock(cost,have,check),send,select,resume,note})
 }
 function survey(first=false){
  const q=g.walker
@@ -555,7 +556,7 @@ function engineering(s){
   const possible=supportsStilts(s.kind)
   const price=s.site?.cost||plans[s.kind].cost
   write('support-options',possible?`<div class="row">${btn(s.trestle?'✓ Trestles  T':'Add trestles  T','trestles','small')}${s.trestle?btn('−','lower','small')+'<span>+'+(s.rise*.5).toFixed(1)+' m</span>'+btn('+','raise','small'):''}</div>
-   ${s.trestle&&s.site?.posts?`<div class="hint">${s.site.tied?'Matched floor '+s.site.y.toFixed(2)+' m · ':''}Longest pile ${Math.max(...s.site.posts).toFixed(1)} m · ${s.site.ladder?'Ladder':s.site.steps?'Stairs':'Level entry'}</div><div class="row">Full cost ${stock(price,g.w.stock,true)}</div>`:''}`:'')
+   ${s.trestle&&s.site?.posts?`<div class="hint">${s.site.tied?'Matched floor '+s.site.y.toFixed(2)+' m · ':''}Longest pile ${Math.max(...s.site.posts).toFixed(1)} m · ${s.site.ladder?'Ladder':s.site.steps?'Stairs':'Level entry'}</div><div class="row">Full cost ${stock(price,suppliesAt(g.w,g.p,g.survey.ghost),true)}</div>`:''}`:'')
 }
 function choose(k){
  g.survey.pin=null
@@ -905,7 +906,7 @@ function press(k){
   if(marked)return note('Pinned  ·  '+marked)
   ocean.interact()
  }
- if(k==='KeyQ'&&!g.seats.supper()){if(g.odd.seat?.table&&g.w.stock.food>0)g.seats.serve();send('craft',{kind:'meal'})}
+ if(k==='KeyQ'&&!g.seats.supper()){if(g.odd.seat?.table&&suppliesAt(g.w,g.p).food>0)g.seats.serve();send('craft',{kind:'meal'})}
  if(k==='KeyH')guide()
  if(k==='KeyV'||k==='AltLeft')g.dodgeKey=true
  if(g.p.tool==='shovel'&&['BracketLeft','BracketRight'].includes(k))adjustBlade(k==='BracketLeft'?-1:1)
@@ -989,7 +990,7 @@ function hud(){
   if(s.cards!==g.town.planKey())renderPlans()
   engineering(s)
   g.town.land(s,write)
-  write('planstock',stock(g.w.stock,{},false,'named'))
+  write('planstock',stock(suppliesAt(g.w,g.p,g.survey.ghost),{},false,'named'))
   write('plan-msg',(s.error?'<b class="warn">'+s.error+'</b>':(pad.on?cap('A'):'<kbd>Click</kbd>')+' '+(s.kind==='camp'&&!g.hearths?.length?'Light the fire':'Place '+plans[s.kind].name.toLowerCase())+(s.clears?' &nbsp; · &nbsp; Clears '+s.clears:''))+(pad.on?'':' &nbsp; · &nbsp; WASD pan &nbsp; · &nbsp; Q E orbit &nbsp; · &nbsp; Scroll zoom &nbsp; · &nbsp; B exit'))
  }
 }
@@ -1104,7 +1105,7 @@ window.advanceTime=ms=>{
 window.render_game_to_text=()=>{
  if(!view)return JSON.stringify({mode:g.mode,page:menuPage,error:serverError})
  const {p,w}=g
- return JSON.stringify({mode:g.mode,time:+(w.time||0).toFixed(2),soar:soar.on?{...soar.body,god:!!p.god}:undefined,swim:g.swimmer,salvage:w.salvage,quests:g.quests.state(),workshop:g.workshop.state(),cards:g.cards.state(),steam:g.steam.state(),boarding:g.boarders.state(),odd:g.odd.state(),fans:g.fans?.state(),thief:g.thief?.state(),skies:g.skies?.state(),steamer:g.steamer?.state(),hall:g.halls?.state()||undefined,great:g.great?.state()||undefined,race:g.races?.state(),butts:g.sight||g.butts?.busy()?g.butts.state():undefined,nav:g.mode==='nav'||g.navPaused?ocean?.state():undefined,travel:g.walker,flight:g.balloons?.ends()||undefined,district:g.p.district,watch:g.walker&&w.province?.justice?.guards?.map(b=>({x:b.x,z:b.z,kind:'guard',walk:b.walk,target:b.target||undefined})),crowd:g.towns?.count?{people:g.towns.count(),drawn:g.towns.throng.update.shown}:undefined,folk:g.folk?.map(b=>({x:b.x,z:b.z,kind:b.who.kind,act:b.who.act||undefined,fear:b.who.fear||undefined,as:b.who.as,down:b.who.down,felt:b.who.hurt,chat:b.who.chat?.turn})),heard:g.sound.lastSaid,outposts:w.province?.builds,earth:g.earth?.length,page:g.mode==='dialog'?menuPage:null,coordinates:'metres, y up, north -z, yaw 0 north increases clockwise',player:p,players:g.players.map(a=>a.name),stock:w.stock,logs:w.province?.logs,damage:w.province?.damage,enemies:w.province?.enemies,stroke:strokes[g.stroke].name,diameter:brushAt(g.stroke,g.width).r*2,prompt:$('prompt').textContent,survey:g.mode==='survey'?g.survey:null})
+ return JSON.stringify({mode:g.mode,time:+(w.time||0).toFixed(2),soar:soar.on?{...soar.body,god:!!p.god}:undefined,swim:g.swimmer,salvage:w.salvage,quests:g.quests.state(),workshop:g.workshop.state(),cards:g.cards.state(),steam:g.steam.state(),boarding:g.boarders.state(),odd:g.odd.state(),fans:g.fans?.state(),thief:g.thief?.state(),skies:g.skies?.state(),steamer:g.steamer?.state(),hall:g.halls?.state()||undefined,great:g.great?.state()||undefined,race:g.races?.state(),butts:g.sight||g.butts?.busy()?g.butts.state():undefined,nav:g.mode==='nav'||g.navPaused?ocean?.state():undefined,travel:g.walker,flight:g.balloons?.ends()||undefined,district:g.p.district,watch:g.walker&&w.province?.justice?.guards?.map(b=>({x:b.x,z:b.z,kind:'guard',walk:b.walk,target:b.target||undefined})),crowd:g.towns?.count?{people:g.towns.count(),drawn:g.towns.throng.update.shown}:undefined,folk:g.folk?.map(b=>({x:b.x,z:b.z,kind:b.who.kind,act:b.who.act||undefined,fear:b.who.fear||undefined,as:b.who.as,down:b.who.down,felt:b.who.hurt,chat:b.who.chat?.turn})),heard:g.sound.lastSaid,outposts:w.province?.builds,earth:g.earth?.length,page:g.mode==='dialog'?menuPage:null,coordinates:'metres, y up, north -z, yaw 0 north increases clockwise',player:p,players:g.players.map(a=>a.name),logs:w.province?.logs,damage:w.province?.damage,enemies:w.province?.enemies,stroke:strokes[g.stroke].name,diameter:brushAt(g.stroke,g.width).r*2,prompt:$('prompt').textContent,survey:g.mode==='survey'?g.survey:null})
 }
 async function start(){
  if(g.mode==='loading')return

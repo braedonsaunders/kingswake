@@ -21,7 +21,7 @@ test('nobody can be beaten by standing still, and everybody can be beaten',()=>{
  assert.ok(pace(17)>=pace(0));assert.equal(marbleRanks.at(-1).n,18)
 })
 test('a marble is won by running the whole way, and only once',()=>{
- const {w,p,end,go,won}=ready(),gold=w.w.stock.gold
+ const {w,p,end,go,won}=ready(),gold=p.gold
  go('won');assert.equal(won().length,0)
  // There in a blink: nobody runs like that.
  go('start');Object.assign(p.travel,{x:end.x,z:end.z});go('won');assert.equal(won().length,0)
@@ -29,9 +29,9 @@ test('a marble is won by running the whole way, and only once',()=>{
  // Not at the end of the pier yet.
  go('won');assert.equal(won().length,0)
  Object.assign(p.travel,{x:-21112,z:376});go('start');w.w.time+=9;Object.assign(p.travel,{x:end.x,z:end.z});go('won')
- assert.equal(won().length,1);assert.deepEqual(p.marbles,['west']);assert.equal(w.w.stock.gold,gold+3)
+ assert.equal(won().length,1);assert.deepEqual(p.marbles,['west']);assert.equal(p.gold,gold+3)
  for(const n of [1,0]){Object.assign(p.travel,{x:-21112,z:376});go('start');w.w.time+=9;Object.assign(p.travel,{x:end.x,z:end.z});go('won');assert.equal(won().at(-1).gold,n);assert.equal(won().at(-1).again,true)}
- assert.deepEqual(p.marbles,['west']);assert.equal(w.w.stock.gold,gold+4)
+ assert.deepEqual(p.marbles,['west']);assert.equal(p.gold,gold+4)
 })
 test('the last marble makes a name for you, and the marbles are saved',()=>{
  const {w,p,end,go,won}=ready();p.marbles=Object.keys(racers).filter(k=>k!=='west')

@@ -40,9 +40,9 @@ test('close to, they fight; taken whole, there is something in the hold that som
  assert.ok(estimate(s,{hull:'swift',fit:{...s.fit,paint:'pie'},name:'A'}))
  // Not again on the same flight.
  run(3);assert.equal(pies().filter(e=>e.hp>0).length,0)
- const gold=w.w.stock.gold,town=district(atlas,atlas.ports.find(q=>q.id==='cairn'));s.active=false
+ const gold=p.gold,town=district(atlas,atlas.ports.find(q=>q.id==='cairn'));s.active=false
  p.travel={x:town.spawn.x,z:town.spawn.z,y:town.spawn.y,yaw:0,pitch:0,steps:0};run(1.2)
- assert.equal(news()[1]?.op,'back');assert.deepEqual(p.returned,['scales']);assert.equal(w.w.stock.gold,gold+25)
+ assert.equal(news()[1]?.op,'back');assert.deepEqual(p.returned,['scales']);assert.equal(p.gold,gold+25)
  run(2);assert.equal(news().length,2)
 })
 test('sunk, it is all over the water',()=>{

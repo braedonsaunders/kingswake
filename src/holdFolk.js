@@ -56,7 +56,7 @@ export function makeHolds(scene,chart,g,throng,quality='balanced'){
 
  // ---- What lies about -------------------------------------------------------
  function piles(l,h,builds){
-  const s=g.w.stock,store=builds.filter(b=>b.done&&b.kind==='store').sort((a,b)=>distance(a,h)-distance(b,h))[0]
+  const s=h.stock,store=builds.filter(b=>b.done&&b.kind==='store').sort((a,b)=>distance(a,h)-distance(b,h))[0]
   const wood=min(store?63:14,ceil(s.wood/(store?3:3))),stone=min(store?18:7,ceil(s.stone/5)),ore=min(3,ceil(s.ore/12)),food=min(9,ceil(s.food/6)),key=[store?.id,wood,stone,ore,food].join()
   if(l.pileKey===key)return
   l.pileKey=key;clear(l.piles);const root=l.piles=new T.Group(),list=[],r=seeded(h.id*31+5);root.name='Hold stores';scene.add(root)

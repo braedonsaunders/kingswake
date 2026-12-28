@@ -13,7 +13,7 @@ function sinking(more=()=>{}){
  const news=[],w=new World(null,()=>{}),p=w.add('one','Rowan'),s=p.ship
  w.emit=e=>news.push(e)
  p.travel=null;p.atYard=false
- Object.assign(s,{active:true,anchor:false,sail:0,canvas:0,x:-14000,z:-2200,speed:0,grace:1e9,ambush:1e9,hp:0});w.w.stock.gold=60
+ Object.assign(s,{active:true,anchor:false,sail:0,canvas:0,x:-14000,z:-2200,speed:0,grace:1e9,ambush:1e9,hp:0});p.gold=60
  more(p,s,w)
  for(let i=0;i<120&&!news.some(e=>e.type==='foundered');i++){w.w.time+=.1;tickNavy(w)}
  return {w,p,s,news,card:news.find(e=>e.type==='foundered')}
@@ -21,12 +21,12 @@ function sinking(more=()=>{}){
 test('a ship that goes down is explained to the people who were in her',()=>{
  const {card,p,s,w}=sinking()
  assert.ok(card,'no word of it');assert.equal(card.only,p.id);assert.equal(card.ship,s.name)
- assert.equal(card.cost,8);assert.equal(w.w.stock.gold,52);assert.ok(card.port)
+ assert.equal(card.cost,8);assert.equal(p.gold,52);assert.ok(card.port)
  assert.ok(s.hp>0)
 })
 test('the ferryman is paid once, and never again',()=>{
- const {card,w}=sinking(p=>{p.keeps=[...p.keeps||[],'fare']})
- assert.equal(card.cost,0);assert.equal(card.free,true);assert.equal(w.w.stock.gold,60)
+ const {card,w,p}=sinking(p=>{p.keeps=[...p.keeps||[],'fare']})
+ assert.equal(card.cost,0);assert.equal(card.free,true);assert.equal(p.gold,60)
 })
 test('nobody fires on the ship of somebody who is up in the air',()=>{
  for(const soar of [false,true]){

@@ -9,7 +9,7 @@ const atlas=loadAtlas(),d=district(atlas,atlas.ports.find(p=>p.id===port)),b=d.b
 const spot=(x,z)=>{const p=d.world(x,z);return {...p,y:d.ground(p.x,p.z)}}
 const home=part==='stocks'?spot(b.u+1.3,b.v+3.6):spot(1.2,d.street-5)
 const v=await voyage(process.env.NAME||'thief',({p,w,ashore})=>{
- w.time=+process.env.CLOCK||800;w.stock.gold=60;ashore(home.x,home.z,home.y,part==='stocks'?Math.atan2(b.x-home.x,home.z-b.z):d.yaw);p.district=port;p.ship.marks=30
+ w.time=+process.env.CLOCK||800;p.gold=60;ashore(home.x,home.z,home.y,part==='stocks'?Math.atan2(b.x-home.x,home.z-b.z):d.yaw);p.district=port;p.gold=30
  if(part==='stocks')w.province.thieves={[who]:{port,until:9000,cross:true}}
  if(part==='gift')w.province.thieves={[who]:{friend:true,gift:0}}
 },{quality:process.env.QUALITY||'balanced'})

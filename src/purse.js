@@ -1,3 +1,4 @@
+import {carried} from '../shared/goods.js'
 // What has just gone into the stores and come out of them, in figures, beside
 // the place they are counted. Nothing leaves a purse without a word.
 import {icon} from './icons.js'
@@ -15,7 +16,8 @@ export function makePurse(g){
   // Said by whoever knows why, just before or just after it happens.
   why(text){reason=text;until=g.clock+3},
   look(){
-   const s=g.w?.stock;if(!s)return
+   if(!g.p)return
+   const s=carried(g.p)
    const now={};for(const k in names)now[k]=Math.floor(s[k]||0)
    if(last&&g.mode!=='menu'&&g.mode!=='loading')for(const k in names){const d=now[k]-last[k];if(d){sum[k]=(sum[k]||0)+d;since=performance.now()}}
    last=now;if(since&&performance.now()-since>450){since=0;show()}

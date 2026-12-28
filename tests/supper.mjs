@@ -5,7 +5,7 @@ import {townAt} from '../shared/lakeside.js'
 process.env.VITE_DIAG='1'
 let tables
 const v=await voyage('supper',({world,p,w})=>{
- world.action(p,{type:'expedition',op:'land',port:'west'});p.first={s:3};w.time=1500;w.stock.gold=60
+ world.action(p,{type:'expedition',op:'land',port:'west'});p.first={s:3};w.time=1500;p.gold=60
  const t=townAt(world.atlas,p.travel.x,p.travel.z),l=t.lots.find(l=>l.room);tables=[]
  for(let x=-l.w/2+.6;x<l.w/2-.5;x+=.45)for(let z=-l.d/2+.6;z<l.d/2-.5;z+=.45){const q=t.world(l.x+x,l.z+z);if(!t.blocked(q.x,q.z))tables.push({x:q.x,z:q.z,y:l.y})}
  Object.assign(p.travel,tables[Math.floor(tables.length/2)],{y:t.level(l.x,l.z)+.1})

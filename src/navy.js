@@ -1,3 +1,4 @@
+import {carried} from '../shared/goods.js'
 import {pad,strike,cap} from './pad.js'
 import {wheel as spokes} from './padWheel.js'
 import * as T from 'three'
@@ -74,7 +75,7 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
    lock=tiedToPort(g.w,g.p)
    if(lock)departure=s.port
    offered=friends().map(q=>q.id+q.ship).join()
-   html=g.p.mate?guestUI(s,g.players.find(p=>p.id===g.p.mate),port(s.port)):yardUI({friends:friends(),s,d:draft,tab,port:departure,ports:havens(),chart,stock:g.w.stock,pins,lock})
+   html=g.p.mate?guestUI(s,g.players.find(p=>p.id===g.p.mate),port(s.port)):yardUI({friends:friends(),s,d:draft,tab,port:departure,ports:havens(),chart,stock:carried(g.p),pins,lock})
   }else if(page==='map')html=chartUI(s,selected,goal(),sites().length)
   else if(page==='guide')html=guide(s,confirm)
   else if(page==='orders')html=wheelUI(s)
@@ -444,8 +445,8 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
  function editName(e){
   if(e.target===get('name')){
    draft.name=e.target.value.trim()
-   set('invoice',invoice(ship(),draft,g.w.stock))
-   set('launch',launch(ship(),draft,departure,havens(),lock))
+   set('invoice',invoice(ship(),draft,carried(g.p)))
+   set('launch',launch(ship(),draft,departure,havens(),lock,g.p.gold))
   }
  }
  function blur(){keys.clear();burst=false;lower();drag=null;if(ship()?.active)act('helm',{helm:0,oars:0})}

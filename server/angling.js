@@ -1,3 +1,4 @@
+import {give as credit,reward as award} from './goods.js'
 import {granted} from './holds.js'
 import {clamp,castLane,canStand,openWater,spot,seam,charge,rank,ranks,species,lures,specimen,yieldFor,kept,kg,cupLength} from '../shared/angling.js'
 
@@ -56,17 +57,17 @@ function land(world,p,line){
  if(old!==rank(book.xp))world.msg(ranks[rank(book.xp)].name+' unlocked','success',p.id)
 }
 function harvest(world,p,choice){
- const book=p.angling,fish=book.catch,{stock,time}=world.w
+ const book=p.angling,fish=book.catch,{time}=world.w
  if(!fish)return
  const {food,gold,xp}=yieldFor(fish)
  if(choice!=='release'&&!kept(fish.id))return
  if(choice==='cook'){
-  stock.food+=food
+  award(world,p,{food})
   p.food=Math.min(100,p.food+35)
   p.fed=Math.max(p.fed||0,time+60)
   world.msg('Shore lunch · +'+food+(food===1?' ration':' rations')+' · Stamina for 1 minute','food',p.id)
  }else if(choice==='sell'){
-  stock.gold+=gold
+  credit(p,{gold})
   world.msg('Fishmonger · +'+gold+(gold===1?' crown':' crowns'),'coin',p.id)
  }else if(choice==='release'){
   const old=rank(book.xp)

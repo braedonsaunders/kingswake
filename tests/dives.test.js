@@ -28,7 +28,7 @@ test('every find lies within reach of a diver and outside town structures',()=>{
   assert.deepEqual(diveFind(game.w,p,t),{id:site.id,label:site.label})
   claim(game,p,site.id)
   gold+=site.gold
-  assert.equal(game.w.stock.gold,gold)
+  assert.equal(p.gold,gold)
   assert.equal(diveFind(game.w,p,t),null)
  }
 })
@@ -46,15 +46,15 @@ test('an authoritative dive pose beats a forged claim and only one crew member c
   assert.equal(diveFind(game.w,p,game.atlas)?.id,first.id)
  }
  for(const id of [undefined,null,{},'__proto__',portFinds[1].id])game.action(a,{type:'dive',id})
- assert.equal(game.w.stock.gold,0)
+ assert.equal(a.gold+b.gold,0)
  claim(game,b)
  claim(game,a)
  claim(game,b)
- assert.equal(game.w.stock.gold,first.gold)
+ assert.equal(b.gold,first.gold)
  assert.equal(game.w.salvage[first.id],b.name)
  const saved=new World(JSON.parse(JSON.stringify(game.save())))
  claim(saved,saved.add('one','Gannet'))
- assert.equal(saved.w.stock.gold,first.gold)
+ assert.equal(saved.people.two.gold,first.gold)
  assert.equal(saved.w.salvage[first.id],b.name)
 })
 
@@ -71,7 +71,7 @@ test('a buried site cannot be claimed or rendered, and locating it never edits t
  update(game,{position:q})
  assert.equal(art.visible,false)
  claim(game,p)
- assert.equal(game.w.stock.gold,0)
+ assert.equal(p.gold,0)
  assert.equal(t.height(q.x,q.z),bed)
 })
 
@@ -86,11 +86,11 @@ test('the West Reach pilot’s chest is a short swim north of the starting pier'
  for(let i=1;i<=32;i++)move(z-i*.4,0)
  assert.equal(p.travel.swim,true)
  claim(game,p,site.id)
- assert.equal(game.w.stock.gold,0)
+ assert.equal(p.gold,0)
  for(let i=1;i<=14;i++)move(z-12.8,.25*i)
  assert.equal(diveFind(game.w,p,game.atlas)?.id,site.id)
  claim(game,p,site.id)
- assert.equal(game.w.stock.gold,site.gold)
+ assert.equal(p.gold,site.gold)
 })
 
 test('offshore art stays dormant at sea and revisiting reuses the same meshes',()=>{

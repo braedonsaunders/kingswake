@@ -25,7 +25,7 @@ export function makeCards(g,{send,resume,enter,note}){
  // --- sitting down
  function lobby(){
   const r=rivalAt(id),beaten=g.p.beat?.includes(id),new1=!g.p.cards?.length&&id==='west'
-  const gold=g.w.stock.gold,stake=r.stake
+  const gold=g.p.gold,stake=r.stake
   show('lobby',`<div class="stage"><div class="sit"><div class="who"><img src="/art/cards/who-${id}.webp" alt=""></div><div class="words"><small>Three Waters · ${beaten?'You have beaten '+r.name:g.p.beat?.length?g.p.beat.length+' of '+rivals.length+' beaten':'A game of cards'}</small><h2>${r.name}</h2>
    <p>${beaten?r.again:r.hello}</p>
    <div class="ways"><button class="action" data-c="deal">${gold>=stake?'Play for '+stake+' crowns':'Play for nothing'}</button><button class="secondary" data-c="deck">Look through your cards</button><button class="secondary" data-c="rules">How it is played</button><button class="secondary" data-c="close">Not now</button></div></div></div></div>`)

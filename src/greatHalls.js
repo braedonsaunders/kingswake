@@ -118,7 +118,7 @@ export function makeGreatHalls(scene,chart,g){
   if(o.op==='mend'||o.op==='brick')return send(o.op)
   if(o.op==='candle'){send('candle');return}
   if(o.op==='weigh'){
-   const gold=floor(g.w.stock.gold||0),n=(turns.weigh=(turns.weigh??-1)+1)%3;g.sound?.emit('clatter',{at,v:.7})
+   const gold=floor(g.p.gold||0),n=(turns.weigh=(turns.weigh??-1)+1)%3;g.sound?.emit('clatter',{at,v:.7})
    return tell([`“Eleven stone nine,” says the clerk, without looking up. “${gold<1?'And not a crown on you.':'And '+gold+(gold===1?' crown.':' crowns, most of them other people’s.')}”`,'The other side has a crate on it, and a cat. You go up. It is not a good feeling.','You breathe out. It makes no difference. It has never made any difference to anybody.'][n],{secs:6})
   }
   if(o.op==='prices')return prices()

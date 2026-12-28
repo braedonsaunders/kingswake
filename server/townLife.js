@@ -1,3 +1,4 @@
+import {store,give,pay,deliver} from './goods.js'
 // The days of a town: wood burnt, tools blunted, mornings with something asked
 // for, evenings with something to settle, and now and then a wedding.
 import {appetite,bakes,eats,party,invite,burning,fuelOf,edgeOf,hone,tableOf,feelings,goalOf,asks,thanks,gifts,matters,matterById,fill,dayOf,keepers} from '../shared/townLife.js'
@@ -36,13 +37,13 @@ export function needs(world,c,t){
  const {w}=world,{d}=c,now=w.time,n=d.folk.length
  // Bread from an oven goes further.
  d.ate+=5*(n+(d.kids?.length||0)*.5)/appetite(c.h.grade)*(t.count('kitchen')&&d.table?.bread>now-DAY?bakes:1)*eats(now);let hungry=false
- while(d.ate>=1){d.ate--;if(!spare(world,'food'))continue;if(w.stock.food>0){w.stock.food--;fareOf(d).out++}else hungry=true}
- if(w.stock.food<=0&&n&&!world.alone)hungry=true
+ while(d.ate>=1){d.ate--;if(!spare(world,d,'food'))continue;if(d.stock.food>0){pay(store(w,c.h),{food:1});fareOf(d).out++}else hungry=true}
+ if(d.stock.food<=0&&n&&!world.alone)hungry=true
  d.hungry=hungry?1:0
  // The fires want feeding whether anybody has been out for wood or not.
  const fuel=n?fuelOf(t.done,d.folk):[];d.burnt=(d.burnt||0)+5*burning(fuel,now)
- while(d.burnt>=1){d.burnt--;if(!spare(world,'wood'))continue;if(w.stock.wood>0)w.stock.wood--;else if(partOf(now)!=='work')d.cold=1}
- if(d.cold&&w.stock.wood>0&&partOf(now)==='work')d.cold=0
+ while(d.burnt>=1){d.burnt--;if(!spare(world,d,'wood'))continue;if(d.stock.wood>0)pay(store(w,c.h),{wood:1});else if(partOf(now)!=='work')d.cold=1}
+ if(d.cold&&d.stock.wood>0&&partOf(now)==='work')d.cold=0
  const comfort=min(26,t.done.reduce((s,b)=>s+(roleOf(b)?.comfort||0),0)),cheer=max(-8,min(8,d.folk.reduce((s,q)=>s+(traits[q.t].mood||0),0))),s={hungry,cold:d.cold,variety:tableOf(d,now).length,comfort,cheer,grade:c.h.grade,kids:d.kids?.length||0}
  for(const q of d.folk){
   const goal=goalOf(feelings(q,s,now)),step=goal>q.m?1:-1
@@ -100,7 +101,7 @@ function checkAsks(world,c,t,now){
 function seen(world,c,o){o.seen=1;tellState(world,c);world.emit({type:'hold',op:'halfway',id:c.h.id,ask:o})}
 function fulfil(world,c,o,by){
  const {w}=world,{h,d}=c,q=d.folk.find(q=>q.id===o.q);d.asks.splice(d.asks.indexOf(o),1);if(!q)return
- w.stock.gold+=o.gold;d.favours=(d.favours||0)+1
+ give(store(w,c.h),{gold:o.gold});d.favours=(d.favours||0)+1
  for(const f of d.folk)lift(c,f,f===q?16:3,f===q?'You did what they asked':'Things get done here',w.time)
  log(world,c,first(q)+' asked, and it was done. '+done[o.k](o),'ask')
  world.emit({type:'hold',op:'asked',id:h.id,name:q.n,q:q.id,text:any(thanks),gold:o.gold,left:d.asks.length})
@@ -120,7 +121,7 @@ export function turnOf(world,c,part,was){
 }
 function apply(world,c,o,A,B,x){
  const {w}=world,{d}=c,now=w.time
- for(const [k,n] of Object.entries(o.stock||{}))w.stock[k]=max(0,(w.stock[k]||0)+n)
+ for(const [k,n] of Object.entries(o.stock||{}))if(n<0)pay(store(w,c.h),{[k]:min(-n,d.stock[k])});else deliver(w,c.h,{[k]:n})
  if(o.edge)d.edge=max(0,min(100,(d.edge??100)+o.edge))
  if(o.a&&A)lift(c,A,o.a,o.a>0?'The way it was settled':'The way it was settled',now);if(o.b&&B)lift(c,B,o.b,'The way it was settled',now)
  if(o.all)for(const q of d.folk)if(q!==A&&q!==B||!(q===A?o.a:o.b))lift(c,q,o.all,o.all>0?'A good evening':'A bad night',now)
@@ -133,7 +134,7 @@ function morning(world,c){
  const day=d.day;d.day=dayOf(h,now)
  // What was asked for can wait until there is somebody to ask.
  if(world.alone)for(const o of d.asks||[])o.day+=d.day-(day||d.day)
- const was=d.stood||{},diff={};for(const k of Object.keys(w.stock)){const n=floor(w.stock[k]-(was[k]??w.stock[k]));if(n)diff[k]=n}d.stood={...w.stock}
+ const was=d.stood||{},diff={};for(const k of Object.keys(d.stock)){const n=floor(d.stock[k]-(was[k]??d.stock[k]));if(n)diff[k]=n}d.stood={...d.stock}
  if(d.fare)d.fare={in:0,out:0,was:[floor(d.fare.in),d.fare.out]}
  // What came of last night.
  if(d.later&&!world.alone){
@@ -158,14 +159,14 @@ function evening(world,c){
  // A wedding comes before any argument.
  if(d.court){
   const A=d.folk.find(q=>q.id===d.court.a),B=d.folk.find(q=>q.id===d.court.b);if(!A||!B||A.wed||B.wed)d.court=null
-  else if(now-d.court.at>DAY*.5&&w.stock.food>=4){wed(world,c,A,B);tellState(world,c);return}
+  else if(now-d.court.at>DAY*.5&&d.stock.food>=4){wed(world,c,A,B);tellState(world,c);return}
  }else if(n>4&&now-(d.wedAt??h.born)>DAY*1.4&&random()<.5){
   const keen=d.folk.filter(q=>!q.wed&&q.m>=66&&now-(q.c||0)>DAY*.55),pairs=keen.flatMap((a,i)=>keen.slice(i+1).filter(b=>last(a)!==last(b)).map(b=>[(a.h===b.h?2:0)+(a.j&&a.j===b.j?2:0)+random()*3,a,b])).sort((a,b)=>b[0]-a[0])[0]
   if(pairs){const [,a,b]=pairs;d.court={a:a.id,b:b.id,at:now};const text=first(a)+' and '+first(b)+' have been seen walking the long way round.';log(world,c,text,'court');world.emit({type:'hold',op:'court',id:h.id,text})}
  }
  if(!d.matter&&!d.later&&n>2&&d.bear?.n>1&&!d.bear.pact){const two=[...d.folk].sort(()=>random()-.5);d.matter={id:'bear',a:two[0].id,b:two[1].id,x:bearOf(h),at:round(now)};d.matterAt=now;world.emit({type:'hold',op:'matter',id:h.id,name:h.name,matter:d.matter,title:matterById.get('bear').title})}
  if(!d.matter&&!d.later&&n>3&&now-(d.matterAt??-DAY)>DAY*.9&&random()<.8){
-  const s={food:w.stock.food},had=d.had||[],fit=matters.filter(m=>!m.only&&!(m.once?had:had.slice(-10)).includes(m.id)&&(!m.needs||t.count(m.needs))&&(!m.when||m.when(s))),m=fit.length&&any(fit)
+  const s={food:d.stock.food},had=d.had||[],fit=matters.filter(m=>!m.only&&!(m.once?had:had.slice(-10)).includes(m.id)&&(!m.needs||t.count(m.needs))&&(!m.when||m.when(s))),m=fit.length&&any(fit)
   if(m){
    const two=[...d.folk].sort(()=>random()-.5),port=any(world.atlas.ports.filter(p=>distance(p,h)<24000))
    if(m.id==='offer'){const i=two.findIndex(q=>!q.wed);if(i>0)two.unshift(...two.splice(i,1))}
@@ -178,7 +179,7 @@ function wed(world,c,A,B){
  const {w}=world,{h,d}=c,now=w.time;A.wed=B.id;B.wed=A.id;d.court=null;d.wedAt=now;d.feast=round(now+(hours.bed-span(now)))
  // One door from now on. Whoever shared with them changes places.
  if(A.h&&B.h&&A.h!==B.h){const r=d.folk.find(q=>q.h===A.h&&q!==A);if(r){r.h=B.h;c.dirty.add(r)}B.h=A.h}
- w.stock.food=max(0,w.stock.food-4);for(const q of d.folk)lift(c,q,q===A||q===B?18:12,'The wedding',now,1.5)
+ pay(store(w,c.h),{food:4});for(const q of d.folk)lift(c,q,q===A||q===B?18:12,'The wedding',now,1.5)
  const text=A.n+' and '+B.n+' were married at the fire. '+any(['Somebody cried. Everybody has agreed to say it was the smoke.','There was dancing. Nobody was good at it, and nobody stopped.','The speeches were short. The one long one was about a boat.']);log(world,c,text,'wed')
  world.emit({type:'hold',op:'wed',id:h.id,name:h.name,a:A.n,b:B.n,text})
 }
@@ -188,14 +189,14 @@ export function lifeAction(world,p,a,c){
  const {w}=world,{h,d}=c,fail=t=>{world.msg(t,'',p.id);return true}
  if(a.op==='give'){
   const o=d.asks?.find(o=>o.id===a.ask),k=o&&asks[o.k].take;if(!k)return true
-  if(w.stock[k]<o.n)return fail('There is not enough in the store for that')
-  w.stock[k]-=o.n;fulfil(world,c,o,p);return true
+  if(d.stock[k]<o.n)return fail('There is not enough in the store for that')
+  pay(store(w,h),{[k]:o.n});fulfil(world,c,o,p);return true
  }
  if(a.op==='keep'){if(!Object.hasOwn(keepers,a.k)||!Number.isFinite(a.n))return true;(d.keep??={})[a.k]=max(0,min(400,round(a.n)));tellState(world,c);return true}
  if(a.op==='hone'){
   if((d.edge??100)>90)return fail('They could not be keener')
-  if(w.stock.ore<hone.ore||w.stock.wood<hone.wood)return fail('That takes '+hone.ore+' iron and '+hone.wood+' timber')
-  w.stock.ore-=hone.ore;w.stock.wood-=hone.wood;d.edge=min(100,(d.edge??100)+hone.gain);world.msg('Every edge in '+h.name+' has been seen to','build');tellState(world,c);return true
+  if(d.stock.ore<hone.ore||d.stock.wood<hone.wood)return fail('That takes '+hone.ore+' iron and '+hone.wood+' timber')
+  pay(store(w,h),{ore:hone.ore,wood:hone.wood});d.edge=min(100,(d.edge??100)+hone.gain);world.msg('Every edge in '+h.name+' has been seen to','build');tellState(world,c);return true
  }
  if(a.op==='staff'){
   const b=c.near().find(b=>b.id===a.to&&b.done&&roleOf(b)?.jobs);if(!b)return true
@@ -210,7 +211,7 @@ export function lifeAction(world,p,a,c){
  if(a.op==='settle'){
   const m=d.matter&&matterById.get(d.matter.id),n=a.n|0,o=m?.answers[n];if(!o)return true
   const A=d.folk.find(q=>q.id===d.matter.a),B=d.folk.find(q=>q.id===d.matter.b);if(!A||!B){d.matter=null;tellState(world,c);return true}
-  for(const [k,v] of Object.entries(o.stock||{}))if(v<0&&w.stock[k]< -v)return fail('There is not enough in the store for that')
+  for(const [k,v] of Object.entries(o.stock||{}))if(v<0&&d.stock[k]< -v)return fail('There is not enough in the store for that')
   const got=o.either?any(o.either):o,words={A:first(A),B:first(B),x:d.matter.x},text=fill(got.say||o.say,words)
   apply(world,c,got,A,B);if(got!==o)apply(world,c,o,A,B)
   if(o.later||o.leaves)d.later={m:m.id,n,a:A.id,b:B.id,x:d.matter.x,i:o.later?floor(random()*o.later.length):0}
@@ -220,24 +221,24 @@ export function lifeAction(world,p,a,c){
  if(a.op==='improve'){
   const b=world.w.province.builds.find(b=>b.id===a.b&&distance(b,h)<reach+8),o=b&&!b.up&&betterment(b);if(!o)return true
   if(h.grade<o.grade)return fail('When '+h.name+' is a '+grades[o.grade].name.toLowerCase())
-  const short=Object.keys(o.cost).filter(k=>w.stock[k]<o.cost[k]);if(short.length)return fail('Not enough '+short.map(k=>({wood:'timber',stone:'stone',ore:'iron',gold:'crowns'})[k]).join(' or ')+' in store')
-  for(const k in o.cost)w.stock[k]-=o.cost[k]
+  const short=Object.keys(o.cost).filter(k=>d.stock[k]<o.cost[k]);if(short.length)return fail('Not enough '+short.map(k=>({wood:'timber',stone:'stone',ore:'iron',gold:'crowns'})[k]).join(' or ')+' in store')
+  pay(store(w,h),o.cost)
   b.up={count:0,total:o.strokes};tellState(world,c);return true
  }
  // A night to remember, for no reason at all.
  if(a.op==='feast'){
   if(d.folk.length<3)return fail('It takes at least three to dance')
   if(d.feastDay===d.day)return fail('One a day is plenty')
-  if(w.stock.food<party.food||w.stock.gold<party.gold)return fail('That takes '+party.food+' rations and '+party.gold+' crowns')
-  w.stock.food-=party.food;w.stock.gold-=party.gold;d.feastDay=d.day;const s=span(w.time);d.feast=round(w.time-s+hours.bed+(s>hours.bed-60?DAY:0));for(const q of d.folk)lift(c,q,10,'The feast',w.time,1.2)
+  if(d.stock.food<party.food||d.stock.gold<party.gold)return fail('That takes '+party.food+' rations and '+party.gold+' crowns')
+  pay(store(w,h),{food:party.food,gold:party.gold});d.feastDay=d.day;const s=span(w.time);d.feast=round(w.time-s+hours.bed+(s>hours.bed-60?DAY:0));for(const q of d.folk)lift(c,q,10,'The feast',w.time,1.2)
   const text=p.name+' called for a feast. '+any(['There was singing. Then there was more singing.','Every pan in the place was used, two of them as drums.','By midnight nobody could remember what it was for.']);log(world,c,text,'feast');world.emit({type:'hold',op:'feast',id:h.id,name:h.name,by:p.name,tonight:s<hours.bed-60});tellState(world,c);return true
  }
  // Word is sent round the harbours that somebody is wanted.
  if(a.op==='invite'){
   if(!Object.hasOwn(traits,a.t))return true
   if(d.invite)return fail('Word has gone out already')
-  if(w.stock.gold<invite)return fail('That takes '+invite+' crowns')
-  w.stock.gold-=invite;d.invite=a.t;tellState(world,c);world.msg('Word has gone out. The next boat will have the right person in it.','build');return true
+  if(d.stock.gold<invite)return fail('That takes '+invite+' crowns')
+  pay(store(w,h),{gold:invite});d.invite=a.t;tellState(world,c);world.msg('Word has gone out. The next boat will have the right person in it.','build');return true
  }
  if(a.op==='up'){delete p.resting;if(world.rest)wake(world,true);return true}
  if(a.op==='rest')return rest(world,p,c,fail)

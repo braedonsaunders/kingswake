@@ -129,7 +129,7 @@ const runs={
  },
  async build(){
   const {v,down,press,push,stick,reach,lean}=await begin('build',({world,ashore,p,w})=>{
-   Object.assign(w.stock,{wood:90,stone:90,ore:40,gold:90,food:20});let a
+   Object.assign(p.goods,{wood:100,stone:40,ore:20});let a
    for(let r=30;r<900&&!a;r+=14)for(let k=0;k<24&&!a;k++){const x=-21400+r*Math.cos(k/24*6.283),z=-700+r*Math.sin(k/24*6.283),h=[[0,0],[6,0],[-6,0],[0,6],[0,-6],[6,6],[-6,-6]].map(([i,j])=>world.atlas.height(x+i,z+j));if(Math.min(...h)>1.2&&Math.max(...h)-Math.min(...h)<.9)a={x,z}}
    ashore(a.x,a.z)
   })

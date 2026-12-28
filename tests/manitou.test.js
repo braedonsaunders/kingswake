@@ -42,7 +42,7 @@ test('five islands, each with a board, and every line of bad luck can be said',(
  assert.equal(isleAt(0,0),undefined)
 })
 test('it starts with a root, takes little, and never more than it means to give back',()=>{
- const {w,p,luck}=party(),[x,z]=[25965,-3925];w.w.stock.gold=50;w.w.stock.food=9;p.tool='hands'
+ const {w,p,luck}=party(),[x,z]=[25965,-3925];p.gold=50;p.goods.food=9;p.tool='hands'
  pace(w,p,x,z,20);assert.equal(luck().length,0,'not in the first minute')
  pace(w,p,x,z,1900)
  const all=luck().filter(e=>e.op==='mishap')
@@ -50,9 +50,9 @@ test('it starts with a root, takes little, and never more than it means to give 
  for(const [i,e] of all.entries()){assert.equal(e.only,p.id);assert.ok(mishaps[e.kind].lines[e.line]);if(i)assert.notEqual(e.kind,all[i-1].kind)}
  assert.ok(new Set(all.map(e=>e.kind)).size>5)
  assert.ok(p.isle.gold<=most.gold&&p.isle.food<=most.food&&p.hp>0)
- const had=p.isle.gold,ate=p.isle.food,{gold,food}=w.w.stock
+ const had=p.isle.gold,ate=p.isle.food,{gold,goods:{food}}=p
  use(w,p,'voices','lost')
- assert.equal(w.w.stock.gold,gold+had);assert.equal(w.w.stock.food,food+ate);assert.equal(p.isle.gold+p.isle.food,0)
+ assert.equal(p.gold,gold+had);assert.equal(p.goods.food,food+ate);assert.equal(p.isle.gold+p.isle.food,0)
  assert.deepEqual(luck().at(-1),{...luck().at(-1),op:'lost',gold:had,food:ate})
 })
 test('it leaves people alone in the town, in the water, and with a stone in their pocket',()=>{
@@ -62,12 +62,12 @@ test('it leaves people alone in the town, in the water, and with a stone in thei
  pace(w,p,-18390,2271,200);assert.equal(luck().length,0,'nor anywhere else on the lake')
 })
 test('what was taken comes along with you until it is put back',()=>{
- const {w,p,book,luck}=party();w.w.stock.gold=10
- use(w,p,'grand','cashbox');assert.deepEqual(hexes(p),['cashbox']);assert.equal(w.w.stock.gold,70);assert.ok(book.found['grand.cashbox'])
+ const {w,p,book,luck}=party();p.gold=10
+ use(w,p,'grand','cashbox');assert.deepEqual(hexes(p),['cashbox']);assert.equal(p.gold,70);assert.ok(book.found['grand.cashbox'])
  pace(w,p,-18390,2271,420);assert.ok(luck().some(e=>e.op==='mishap'),'even on the west shore')
- w.w.stock.gold=20;use(w,p,'grand','returns');assert.deepEqual(hexes(p),['cashbox'],'and not short')
- w.w.stock.gold=61;use(w,p,'grand','returns')
- assert.equal(w.w.stock.gold,1);assert.deepEqual(hexes(p),[]);assert.ok(!book.found['grand.cashbox']);assert.equal(luck().at(-1).op,'sorry')
+ p.gold=20;use(w,p,'grand','returns');assert.deepEqual(hexes(p),['cashbox'],'and not short')
+ p.gold=61;use(w,p,'grand','returns')
+ assert.equal(p.gold,1);assert.deepEqual(hexes(p),[]);assert.ok(!book.found['grand.cashbox']);assert.equal(luck().at(-1).op,'sorry')
 })
 test('Room 12 answers, and gets tired of it',()=>{
  const {w,p,luck}=party();for(let i=0;i<9;i++)use(w,p,'grand','room12')
@@ -98,9 +98,9 @@ test('put the voices back, and the islands are left alone',()=>{
  assert.equal(page(w,q,'grand','doctor'),'kept');say(w,q,'grand','doctor','I could do with a stone');assert.ok(q.keeps.includes('holed'))
 })
 test('or have it printed, and they are only islands',()=>{
- const {w,p,q,book,luck}=party();silence(w,p,book);const gold=w.w.stock.gold
+ const {w,p,q,book,luck}=party();silence(w,p,book);const gold=p.gold
  say(w,p,'grand','doctor',['No.','So now you write it up','Send it in'])
- assert.ok(book.open['grand.told']&&!book.open['grand.kept']);assert.equal(w.w.stock.gold,gold+130,"the fee, and what it does for a name");assert.ok(spared(q,book))
+ assert.ok(book.open['grand.told']&&!book.open['grand.kept']);assert.equal(p.gold,gold+130,"the fee, and what it does for a name");assert.ok(spared(q,book))
  const n=luck().length;pace(w,p,25965,-3925,300);assert.equal(luck().length,n);assert.equal(page(w,p,'grand','boatman'),'told')
 })
 test('an old save has had no bad luck yet, and what was lost is kept',()=>{

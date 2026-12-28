@@ -1,3 +1,4 @@
+import {give as credit,pay as debit,reward as award} from './goods.js'
 import {isleAt,hexes,spared,sources,pace,most,mishaps,room12} from '../shared/manitou.js'
 import {roadThreat} from '../shared/marches.js'
 import {townAt} from '../shared/lakeside.js'
@@ -15,7 +16,7 @@ const book=w=>w.province.sites
 
 // What could go wrong just now, for this one.
 function choices(w,p,walking){
- const s=w.stock,o=p.isle,out=['trip','boot','branch','knock','fog','compass','name']
+ const s={gold:p.gold,food:p.goods.food},o=p.isle,out=['trip','boot','branch','knock','fog','compass','name']
  if(s.gold>0&&o.gold<most.gold)out.push('pocket','pocket')
  if(s.food>1&&o.food<most.food)out.push('raven','raven')
  if(p.tool==='lantern')out.push('lamp','lamp','lamp')
@@ -26,8 +27,8 @@ function choices(w,p,walking){
 export function mishap(world,p,kind){
  const {w}=world,o=p.isle,m=mishaps[kind],line=floor(random()*m.lines.length);let n
  if(kind==='trip')p.hp=max(1,p.hp-2)
- if(kind==='pocket'){n=min(w.stock.gold,1+floor(random()*3),most.gold-o.gold);if(n<1)return false;w.stock.gold-=n;o.gold+=n}
- if(kind==='raven'){if(w.stock.food<1)return false;w.stock.food--;o.food++}
+ if(kind==='pocket'){n=min(p.gold,1+floor(random()*3),most.gold-o.gold);if(n<1)return false;debit(p,{gold:n});o.gold+=n}
+ if(kind==='raven'){if(p.goods.food<1)return false;debit(p,{food:1});o.food++}
  o.n++;o.last=[kind,...o.last||[]].slice(0,3)
  world.emit({type:'isle',op:'mishap',only:p.id,kind,line,n})
  return true
@@ -64,7 +65,7 @@ export function hush(world,p){
 export function giveBack(world,p,fail){
  const {w}=world,had=hexes(p),b=book(w)
  if(!had.length)return false
- if(had.includes('cashbox')){if(w.stock.gold<60)return fail('It is short by '+(60-w.stock.gold)+' crowns, and it knows'),true;w.stock.gold-=60}
+ if(had.includes('cashbox')){if(p.gold<60)return fail('It is short by '+(60-p.gold)+' crowns, and it knows'),true;debit(p,{gold:60})}
  p.keeps=p.keeps.filter(k=>!had.includes(k))
  // By the time you look round, it is back where you found it.
  for(const [k,at] of [['cashbox','grand.cashbox'],['yellow','crater.stone'],['knob','lots.knob']])if(had.includes(k))delete b.found[at]
@@ -74,7 +75,7 @@ export function giveBack(world,p,fail){
 }
 export function findLost(world,p){
  const {w}=world,{gold,food}=p.isle
- w.stock.gold+=gold;w.stock.food+=food;p.isle.gold=p.isle.food=0
+ credit(p,{gold});award(world,p,{food});p.isle.gold=p.isle.food=0
  world.emit({type:'isle',op:'lost',only:p.id,gold,food})
 }
 export const knocked=(world,p,n)=>world.emit({type:'isle',op:'room',only:p.id,text:room12[(n+room12.length-1)%room12.length]})

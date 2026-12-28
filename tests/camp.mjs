@@ -11,9 +11,10 @@ process.env.VITE_DIAG='1'
 let hold,cabin,camp,bank
 const v=await voyage('camp-'+part,({world,p,w})=>{
  const s=w.province;p.travel={x:X,z:Z+7,y:world.atlas.height(X,Z+7),yaw:0,pitch:0,steps:0};p.ship.active=false;p.district=''
- w.stock={wood:120,stone:80,ore:20,food:60,gold:60};w.time=300
+ p.goods.wood=2;w.time=300
  const act=(kind,x,z,r=0)=>{const n=s.builds.length;world.action(p,{type:'expedition',op:'plan',kind,x,z,r});return s.builds.length>n&&s.builds.at(-1)}
  camp=act('camp',X,Z,turn);hold=s.holds[0]
+ Object.assign(w.province.hearths[w.province.holds[0].id].stock,{wood:120,stone:80,ore:20,food:60,gold:60})
  for(const kind of ['cabin','cabin','store','fishery'])for(let r=9,ok=false;r<60&&!ok;r+=2)for(let i=0;i<20&&!ok;i++){
   const a=i*PI/10+r,x=round(X+r*sin(a)),z=round(Z+r*cos(a)),k=abs(sin(a))>abs(cos(a))?(sin(a)>0?3:1):cos(a)>0?2:0
   if(s.builds.some(o=>hypot(o.x-x,o.z-z)<7.5)||outpostError(s,world.atlas,{kind,x,z,r:k}))continue

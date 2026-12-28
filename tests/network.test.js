@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {spawn} from 'node:child_process'
 import {once} from 'node:events'
-import {mkdtempSync,mkdirSync,readFileSync,rmSync,rmdirSync,writeFileSync} from 'node:fs'
+import {mkdtempSync,mkdirSync,readdirSync,readFileSync,rmSync,rmdirSync,writeFileSync} from 'node:fs'
 import {tmpdir} from 'node:os'
 import {join} from 'node:path'
 import {fileURLToPath} from 'node:url'
@@ -28,7 +28,11 @@ async function lake(t,env={}){
     })
     closed=once(child,'close')
     child.stderr.on('data',chunk=>{stderr+=chunk})
-    const [line]=await once(child.stdout,'data',deadline())
+    let line=''
+    while(!line.includes('Kingswake listening on ')){
+      const [chunk]=await once(child.stdout,'data',deadline())
+      line+=chunk
+    }
     const match=/Kingswake listening on (\d+)/.exec(line.toString())
     assert.ok(match,stderr||String(line))
     port=Number(match[1])
@@ -70,7 +74,7 @@ async function lake(t,env={}){
         const i=messages.findIndex(m=>m.type===type&&match(m))
         if(i!==-1)return messages.splice(i,1)[0]
         assert.equal(ws.readyState,WebSocket.OPEN,'socket closed before '+type)
-        await once(ws,'message',limit)
+        await once(ws,'message',limit).catch(e=>{throw Error('Waiting for '+type+' '+match+' '+messages.filter(m=>m.type==='notice').map(m=>m.text).slice(-3),{cause:e})})
       }
     }
     async function close(abrupt=false){
@@ -88,7 +92,7 @@ async function lake(t,env={}){
   }
   await start()
   return {
-    connect,enter,file:join(dir,'lake.json'),
+    connect,enter,dir,file:join(dir,'lake.json'),
     health:async()=> (await fetch('http://127.0.0.1:'+port+'/health',deadline())).text(),
     playing:async()=>+(await fetch('http://127.0.0.1:'+port+'/health',deadline())).headers.get('x-kingswake-playing'),
     get at(){return 'http://127.0.0.1:'+port},quit:()=>stop(),open:()=>start(),
@@ -111,7 +115,7 @@ const at=(x,z,more)=>({district:'',atYard:false,travel:{x,z,y:atlas.height(x,z),
 const move=(me,tool,more)=>({op:'move',x:me.travel.x,z:me.travel.z,yaw:0,pitch:0,tool,...more})
 const mine=m=>m.players.find(p=>p.id===m.id)
 
-test('two peers share harvests, plans and cuts, then reconnect independently after a restart',async t=>{
+test('two peers transfer harvests, plans and cuts, then reconnect independently after a restart',async t=>{
   const server=await lake(t)
   assert.equal(await server.health(),'Kingswake')
   let a=await server.enter('<Pine!>')
@@ -139,7 +143,7 @@ test('two peers share harvests, plans and cuts, then reconnect independently aft
     if(i<rockStrikes(rock))b.send('expedition',{op:'attack'})
   }
   const down=await b.wait('state',m=>!!m.w.province.logs[tree.id])
-  assert.equal(down.w.stock.wood,0)
+  assert.equal(down.players.find(p=>p.id===id).goods.wood,0)
   await a.wait('state',m=>m.w.time>down.w.province.logs[tree.id].at+2.1)
   a.send('expedition',{op:'attack'})
   const split=await b.wait('state',m=>m.w.province.logs[tree.id]?.hits===1)
@@ -147,13 +151,14 @@ test('two peers share harvests, plans and cuts, then reconnect independently aft
   a.send('expedition',{op:'attack'})
   let stone
   for(const peer of [a,b]){
-    const {w,players}=await peer.wait('state',m=>m.w.stock.wood===6&&m.w.stock.stone>0)
-    stone=w.stock.stone
+    const {players}=await peer.wait('state',m=>m.players.some(p=>p.goods.wood===6)&&m.players.some(p=>p.goods.stone>0))
+    assert.equal(players.find(p=>p.id!==id).goods.wood,0)
+    stone=players.find(p=>p.id!==id).goods.stone
     assert.equal(players.find(p=>p.id===id).skills.logging,1)
     assert.equal(players.find(p=>p.id!==id).skills.mining,1)
   }
 
-  await server.settle({Pine:at(X,Z),Ash:at(X+3,Z)})
+  await server.settle({Pine:at(X,Z),Ash:at(X+1.5,Z)})
   a=await server.enter('Pine')
   b=await server.enter('Ash')
   a.send('expedition',{op:'plan',kind:'cottage',x:X-15,z:Z,r:0})
@@ -166,20 +171,24 @@ test('two peers share harvests, plans and cuts, then reconnect independently aft
   assert.equal(cut.index,1)
   a.send('expedition',move(mine(a.welcome),'sword',{guard:true}))
   await b.wait('state',m=>m.players.some(p=>p.id===id&&p.guard))
+  await a.wait('state',m=>m.w.province.builds[0]?.count>0)
   await a.close(true)
   await b.wait('notice',m=>m.text==='Pine departed')
   const alone=await b.wait('state',m=>m.players.length===1&&m.w.province.builds[0]?.count>0)
   assert.equal(alone.players[0].id,b.welcome.id)
   const cancel={op:'cancel',id:planned.w.province.builds[0].id}
   b.send('expedition',cancel)
-  assert.match((await b.wait('notice',m=>!!m.only)).text,/Only the builder/)
+  assert.match((await b.wait('notice',m=>!!m.only)).text,/cannot change/)
   a=await server.enter('Pine')
   a.send('expedition',cancel)
   await b.wait('state',m=>!m.w.province.builds.length)
+  a.send('goods',{op:'drop',key:'wood',n:4})
+  const pile=await b.wait('state',m=>m.w.province.piles.length===1)
+  b.send('goods',{op:'take',id:pile.w.province.piles[0].id})
   b.send('craft',{kind:'bow'})
   const changed=await b.wait('state',m=>m.players.some(p=>p.gear.bow))
-  assert.equal(changed.w.stock.wood,2)
-  assert.equal(changed.w.stock.stone,stone-1)
+  assert.equal(changed.players.find(p=>p.id===id).goods.wood,2)
+  assert.equal(changed.players.find(p=>p.id!==id).goods.stone,stone-2)
   await a.close()
   await b.close()
   await server.restart()
@@ -195,7 +204,7 @@ test('two peers share harvests, plans and cuts, then reconnect independently aft
   assert.equal(welcome.players[0].skills.logging,1)
   assert.equal(welcome.players[0].skills.mining,1)
   assert.ok(!welcome.players[0].gear.bow)
-  assert.deepEqual(welcome.w.stock,changed.w.stock)
+  assert.deepEqual(welcome.players[0].goods,changed.players.find(p=>p.id===id).goods)
   assert.deepEqual(welcome.earth,[cut.e])
   const other=await server.enter('Ash')
   assert.equal(other.welcome.id,b.welcome.id)
@@ -356,4 +365,26 @@ test('who was there all along and who comes now see the same lake',async t=>{
   assert.deepEqual({w:other.w,players:other.players},{w:next.w,players:next.players})
   // Nobody is told the whole lake over again.
   assert.ok(next.size<3000,String(next.size))
+})
+
+test('an older lake is archived once, leaving the existing accounts and passwords intact',async t=>{
+  const server=await lake(t)
+  const a=await server.enter('Birch')
+  await a.close()
+  await server.quit()
+  const accounts=join(server.dir,'accounts.json'),book=readFileSync(accounts,'utf8')
+  const old=JSON.parse(readFileSync(server.file,'utf8'))
+  delete old.version
+  old.w.stock={food:4,gold:98,wood:1,stone:0,ore:0}
+  const original=JSON.stringify(old)
+  writeFileSync(server.file,original)
+  await server.open()
+  const back=await server.enter('Birch')
+  assert.equal(mine(back.welcome).gold,0)
+  await back.close()
+  await server.restart()
+  const files=readdirSync(server.dir).filter(f=>/^lake[.]before-.*[.]json$/.test(f))
+  assert.equal(files.length,1)
+  assert.equal(readFileSync(join(server.dir,files[0]),'utf8'),original)
+  assert.equal(readFileSync(accounts,'utf8'),book)
 })

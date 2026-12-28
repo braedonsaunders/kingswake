@@ -10,7 +10,8 @@ process.env.VITE_DIAG='1'
 let land,hold,D,world,berth
 const v=await voyage('barge',o=>{
  const {w,p}=o;world=o.world;const V=w.province,act=a=>world.action(p,{type:'expedition',op:'plan',...a}),near=(x,z)=>{p.travel={x:x+5,y:world.atlas.height(x+5,z+6),z:z+6,yaw:0,pitch:0,steps:0}}
- w.stock={wood:260,stone:120,ore:40,food:60,gold:60};near(X,Z);act({kind:'camp',x:X,z:Z,r:0});hold=V.holds[0];hold.grade=3
+ p.goods.wood=2;near(X,Z);act({kind:'camp',x:X,z:Z,r:0});hold=V.holds[0];hold.grade=3
+ Object.assign(w.province.hearths[w.province.holds[0].id].stock,{wood:260,stone:120,ore:40,food:60,gold:60})
  let best=null;for(let x=X-110;x<X+110;x+=2)for(let z=Z-110;z<Z+110;z+=2)if(world.atlas.height(x,z)>.05&&world.atlas.height(x,z)<1.7)for(let r=0;r<4;r++)if(hypot(x-X,z-Z)<110&&!outpostError(V,world.atlas,{kind:'wharf',x,z,r})){const L=moorage({x,z,r},world.atlas).jetty;if(!best||L<best.L)best={x,z,r,L}}
  near(best.x,best.z);act({kind:'wharf',...best});land=V.builds.at(-1)
  for(const kind of ['store','cabin','cabin'])for(let q=7,ok=false;q<60&&!ok;q+=2)for(let i=0;i<20&&!ok;i++){const f=kind==='store'?.55:.12,x=round(X+(land.x-X)*f+q*sin(i*PI/10)),z=round(Z+(land.z-Z)*f+q*cos(i*PI/10)),b={kind,x,z,r:0};if(outpostError(V,world.atlas,b))continue;near(x,z);const n=V.builds.length;act(b);ok=V.builds.length>n}

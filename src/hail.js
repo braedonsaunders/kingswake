@@ -1,3 +1,4 @@
+import {carried} from '../shared/goods.js'
 import {craft} from '../shared/traffic.js'
 import {boatPrices,barge,wareNames,boatVoice,boatName,lines} from '../shared/afloat.js'
 import {holdVoice} from '../shared/holdTalk.js'
@@ -11,7 +12,7 @@ import {races} from '../shared/races.js'
 // whereabouts of somewhere, or a deck full of things for sale.
 const {hypot,floor,sin,cos}=Math
 export function rows(prices,stock,attr){
- return `<div class="wares">${Object.entries(prices).map(([k,q])=>`<div><span>${icon(k)}<b>${wareNames[k]}</b><small>${floor(stock[k])} in store</small></span><button class="secondary small" ${attr(k,1)} ${stock.gold<q.buy?'disabled':''}>Buy ${q.n}<i>${q.buy} ${icon('gold')}</i></button>${q.sell?`<button class="secondary small" ${attr(k,-1)} ${stock[k]<q.n?'disabled':''}>Sell ${q.n}<i>${q.sell} ${icon('gold')}</i></button>`:'<em></em>'}</div>`).join('')}</div>`
+ return `<div class="wares">${Object.entries(prices).map(([k,q])=>`<div><span>${icon(k)}<b>${wareNames[k]}</b><small>${floor(stock[k])} in pack</small></span><button class="secondary small" ${attr(k,1)} ${stock.gold<q.buy?'disabled':''}>Buy ${q.n}<i>${q.buy} ${icon('gold')}</i></button>${q.sell?`<button class="secondary small" ${attr(k,-1)} ${stock[k]<q.n?'disabled':''}>Sell ${q.n}<i>${q.sell} ${icon('gold')}</i></button>`:'<em></em>'}</div>`).join('')}</div>`
 }
 export function makeHail(g,{send,note,modal,resume,dialog}){
  let last=-9,cry=-9,deal=null
@@ -40,10 +41,10 @@ export function makeHail(g,{send,note,modal,resume,dialog}){
  }
  function open(l,text){deal={l,text};const show=()=>{dialog('hail');paint()};if(g.mode==='nav'){g.navPaused=true;g.aside(show)}else show()}
  function paint(){
-  const {l,text}=deal,p=boatPrices(l.o,barge(l.o));modal(craft[l.o.k].name[0].toUpperCase()+craft[l.o.k].name.slice(1),`<div class="letter talk">“${text}”</div>${rows(p,g.w.stock,(k,n)=>`data-ware="${k}/${n}"`)}<p class="lr-note"><span>${icon('gold')} <b>${floor(g.w.stock.gold)}</b> crowns</span></p><button class="secondary" data-do="back">Cast off</button>`,'Over the side')
+  const {l,text}=deal,p=boatPrices(l.o,barge(l.o));modal(craft[l.o.k].name[0].toUpperCase()+craft[l.o.k].name.slice(1),`<div class="letter talk">“${text}”</div>${rows(p,carried(g.p),(k,n)=>`data-ware="${k}/${n}"`)}<p class="lr-note"><span>${icon('gold')} <b>${floor(g.p.gold)}</b> crowns</span></p><button class="secondary" data-do="back">Cast off</button>`,'Over the side')
   deal.key=key();document.getElementById('dialog').querySelector('.wares').onclick=e=>{const b=e.target.closest('[data-ware]');if(!b||b.disabled)return;const [what,n]=b.dataset.ware.split('/');send('swap',{what,n:+n,at:'boat',id:l.o.id})}
  }
- const key=()=>['wood','stone','ore','food','gold'].map(k=>floor(g.w.stock[k])).join()
+ const key=()=>['wood','stone','ore','food','gold'].map(k=>floor(carried(g.p)[k])).join()
  // Kept true while it is open.
  function update(isOpen){if(isOpen&&deal&&deal.key!==key())paint()}
  // What they shout without being asked.

@@ -21,7 +21,7 @@ export function makeKeeper(g,{converse,send,note,resume,names}){
   const aim=(dx*sin(q.yaw)-dz*cos(q.yaw))/d;return d<3.7&&aim>.8?{...keeperOf(b.t.port.id),bar:b,aim}:null
  }
  const mark=k=>{
-  const purse=g.w.stock.gold,cost=n=>`<span class="lr-note">${n} crowns${purse<n?'  ·  You have '+floor(purse):''}</span>`,rival=rivalAt(k.id),lead=g.quests.leads?.()[0],day=((g.w.time%2400)+2400)%2400,guest=g.p.quests&&hospitality(g.p.quests,k.id)
+  const purse=g.p.gold,cost=n=>`<span class="lr-note">${n} crowns${purse<n?'  ·  You have '+floor(purse):''}</span>`,rival=rivalAt(k.id),lead=g.quests.leads?.()[0],day=((g.w.time%2400)+2400)%2400,guest=g.p.quests&&hospitality(g.p.quests,k.id)
   const menu=[{say:`${k.dish} ${cost(prices.meal)}`,op:'meal'},{say:'What have you heard?',op:'news'},{say:`A bed ${guest?'<span class="lr-note">On the house</span>':cost(prices.bed)}`,to:'bed'},...(lead?[{say:'Is anybody in trouble?',to:'lead'}]:[]),{say:'About the name over the door',to:'house'},{say:`A round for the whole room ${cost(prices.round)}`,op:'round'},...(rival?[{say:'Who plays cards in here?',to:'cards'}]:[])]
   const back=[{say:'And another thing',to:'menu'}],page=(text,o={})=>({text,leave:'Take your leave',choices:back,...o})
   return {id:'keeper',face:g.towns?.person(k.id,k.bar.index)?.actor,pick,talk:{name:k.name+', innkeeper',title:innName(k.id),nodes:{

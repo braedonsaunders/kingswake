@@ -13,7 +13,7 @@ for(let t=300;t<1300&&!pick;t++)for(const q of r.who){const s=r.at(q.k,t);if(q.k
   if(ok){const w=d.world(s.x+Math.sin(a)*4.2,s.z-Math.cos(a)*4.2),o=d.world(s.x,s.z);pick={t,act:s.act,from:w,to:o,y:d.ground(w.x,w.z)};break}}
  if(pick)break}
 console.log(port,JSON.stringify(pick))
-const v=await voyage(process.env.NAME||'touch',({p,w,ashore})=>{w.time=pick.t-3;w.stock.gold=60;ashore(pick.from.x,pick.from.z,pick.y,Math.atan2(pick.to.x-pick.from.x,pick.from.z-pick.to.z));p.district=port;p.ship.marks=30},{quality:process.env.QUALITY||'balanced'})
+const v=await voyage(process.env.NAME||'touch',({p,w,ashore})=>{w.time=pick.t-3;p.gold=60;ashore(pick.from.x,pick.from.z,pick.y,Math.atan2(pick.to.x-pick.from.x,pick.from.z-pick.to.z));p.district=port;p.gold=30},{quality:process.env.QUALITY||'balanced'})
 const near=async()=>{const s=await v.state(),q=s.travel,f=s.folk?.map(b=>({...b,d:Math.hypot(b.x-q.x,b.z-q.z)})).sort((a,b)=>a.d-b.d)[0];return {s,q,f}}
 try{
  if((await v.state()).player.tool!=='axe')await v.key('Digit1');await wait(700);await v.snap('drawn')

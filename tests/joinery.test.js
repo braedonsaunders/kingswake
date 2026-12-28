@@ -85,18 +85,20 @@ test('authority, shared stores, salvage credit, conflicting edits, door use and 
  land.builds.push(b);p.travel=point(b,0,6);crew.travel=point(b,0,6)
  for(const extra of [{mat:'__proto__'},{rev:-1},{slot:'e20'},{kind:'constructor'},{kind:['wall']},{slot:'roof',kind:'shed',mat:'shake',r:9}])edit(w,p,b,'e00','wall',extra)
  assert.equal(b.joinRev,undefined)
- Object.assign(w.w.stock,{wood:10,stone:6,ore:2})
+ Object.assign(p.goods,{wood:10,stone:6,ore:2})
  edit(w,p,b,'e10','window')
  assert.equal(b.joinRev,undefined)
  edit(w,p,b,'e00','wall',{cost:{wood:-100}})
  edit(w,crew,b,'e00','strip')
  edit(w,crew,b,'e01','wall',{rev:0})
  assert.equal(b.joinRev,1)
- assert.equal(w.w.stock.wood,8)
+ assert.equal(p.goods.wood,8)
  edit(w,crew,b,'e01','wall',{mat:'stone'})
+ assert.equal(b.joinery.e01,undefined)
+ edit(w,p,b,'e01','wall',{mat:'stone'})
  edit(w,p,b,'e00','door')
- assert.equal(w.w.stock.ore,1)
- assert.equal(w.w.stock.wood,6)
+ assert.equal(p.goods.ore,1)
+ assert.equal(p.goods.wood,6)
  edit(w,crew,b,'e00','toggle')
  assert.ok(!b.joinery.e00.open)
  Object.assign(crew.travel,point(b,0,2.24))
@@ -104,8 +106,8 @@ test('authority, shared stores, salvage credit, conflicting edits, door use and 
  assert.ok(b.joinery.e00.open)
  Object.assign(crew.travel,point(b,0,1.38))
  edit(w,p,b,'e01','strip')
- assert.equal(w.w.stock.wood,7)
- assert.equal(w.w.stock.stone,5)
+ assert.equal(p.goods.wood,7)
+ assert.equal(p.goods.stone,5)
  assert.deepEqual(b.paid,{wood:5,stone:0,ore:1})
  edit(w,crew,b,'e00','toggle')
  assert.ok(b.joinery.e00.open)
@@ -120,7 +122,7 @@ test('province action is scoped to the current shore, protects furnishings and s
  const w=new World(),p=w.add('aa','A'),land=w.w.province
  const b=deck({x:-21000,z:383,y:w.atlas.height(-21000,383)+1.4,owner:p.id,id:++w.w.serial})
  land.builds.push(b)
- Object.assign(w.w.stock,{wood:30,stone:2})
+ Object.assign(p.goods,{wood:30,stone:2})
  p.travel=null
  edit(w,p,b,'loft','stairs')
  assert.ok(!b.joinery)
@@ -178,7 +180,7 @@ test('all panel meshes remain in their individual socket with shared, finite geo
 
 test('edge ladders climb onto the deck from water and cliff feet',()=>{
  const w=new World(),p=w.add('qa','Climber')
- w.w.stock.wood=100
+ p.goods.wood=100
  const b=deck({id:++w.w.serial,owner:p.id,posts:[4,5.2,6,6.4],r:3})
  w.w.province.builds.push(b)
  const q=p.travel=point(b,0,0)

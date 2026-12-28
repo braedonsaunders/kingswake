@@ -42,17 +42,17 @@ let n=0
  }
 })
 test('a first visit is counted once, and the sixth is worth something',()=>{
- const {act,p,w}=make('oak',[0,4.6]);w.stock.gold=0;assert.equal(act({op:'mend'}),undefined)
- assert.equal(act({op:'enter'}).n,1);assert.equal(act({op:'enter'}),undefined);assert.equal(w.stock.gold,0)
+ const {act,p,w}=make('oak',[0,4.6]);p.gold=0;assert.equal(act({op:'mend'}),undefined)
+ assert.equal(act({op:'enter'}).n,1);assert.equal(act({op:'enter'}),undefined);assert.equal(p.gold,0)
  for(const k of ['a','b','c','d'])p.great[k]=1
- delete p.great.oak;p.great.e=1;p.great={...p.great};const m=act({op:'enter'});assert.equal(m.n,6);assert.equal(m.gold,ladder[6]);assert.equal(w.stock.gold,ladder[6])
+ delete p.great.oak;p.great.e=1;p.great={...p.great};const m=act({op:'enter'});assert.equal(m.n,6);assert.equal(m.gold,ladder[6]);assert.equal(p.gold,ladder[6])
  const out=make('oak',[0,30]);assert.equal(out.act({op:'enter'}),undefined)
 })
 test('the hospice mends, the pile grows, the House divides',()=>{
  const s=make('saint',[2,0]);s.act({op:'enter'});s.p.hp=20;assert.equal(s.act({op:'mend'}).hurt,true);assert.equal(s.p.hp,100);assert.equal(s.act({op:'mend'}).hurt,false)
  const k=make('kiln',[2.4,4]);k.act({op:'enter'});assert.equal(k.act({op:'brick'}).n,1);assert.equal(k.act({op:'brick'}).no,true);k.w.time+=DAY;assert.equal(k.act({op:'brick'}).n,2)
  const t=make('tarn',[2,2]),m=motionOf(0);t.w.time=10;t.act({op:'enter'});let v=t.act({op:'vote',v:'aye'});assert.equal(v.ayes,m.ayes+1);assert.equal(v.noes,m.noes);v=t.act({op:'vote',v:'no'});assert.equal(v.ayes,m.ayes);assert.equal(v.noes,m.noes+1);assert.equal(t.act({op:'vote',v:'no'}).again,true);assert.equal(t.act({op:'vote',v:'x'}),undefined)
- const b=make('bell',[0,0]);b.act({op:'enter'});b.w.stock.gold=0;assert.equal(b.act({op:'tune'}).gold,5);assert.equal(b.act({op:'tune'}).gold,0);assert.equal(b.w.stock.gold,5)
+ const b=make('bell',[0,0]);b.act({op:'enter'});b.p.gold=0;assert.equal(b.act({op:'tune'}).gold,5);assert.equal(b.act({op:'tune'}).gold,0);assert.equal(b.p.gold,5)
  const c=make('veil',[2.8,2]);c.act({op:'enter'});assert.equal(c.act({op:'candle'}).n,1);assert.equal(c.act({op:'candle'}),undefined);c.w.time+=3;assert.equal(c.act({op:'candle'}).n,2)
  assert.ok(tune.every(n=>n>=1&&n<=7));assert.equal(new Set(motions).size,motions.length)
 })

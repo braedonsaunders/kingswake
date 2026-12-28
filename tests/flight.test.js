@@ -33,8 +33,8 @@ test('every route starts and ends on its own raft, and never comes near the tree
 })
 
 test('a flight carries you, holds you, wakes you and lands you',()=>{
- const {w,p,events}=party();w.w.stock.gold=20
- assert.ok(fly(w,p,'westair','roundair'),'off the ground');assert.equal(w.w.stock.gold,20,'the first one is free')
+ const {w,p,events}=party();p.gold=20
+ assert.ok(fly(w,p,'westair','roundair'),'off the ground');assert.equal(p.gold,20,'the first one is free')
  const r=route('westair>roundair')
  for(let i=0;i<300;i++)w.tick()
  assert.ok(p.travel.y>12);const x=p.travel.x
@@ -49,7 +49,7 @@ test('a flight carries you, holds you, wakes you and lands you',()=>{
 })
 
 test('a friend on the raft has time to climb in, and gets their own place at the rail',()=>{
- const {w,p,q}=party();w.w.stock.gold=20
+ const {w,p,q}=party();p.gold=20
  beside(q,'westair');fly(w,p,'westair','roundair');assert.ok(p.flight.at>w.w.time+5)
  fly(w,q,'westair','roundair');assert.equal(q.flight.at,p.flight.at);assert.notEqual(q.flight.seat,p.flight.seat)
  const r=party();fly(r.w,r.p,'westair','roundair');for(let i=0;i<200;i++)r.w.tick()

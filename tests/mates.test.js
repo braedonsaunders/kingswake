@@ -64,7 +64,7 @@ test('a lake that stops halfway gives everybody their own ship back',()=>{
  const {world,a,b,land,join,out}=crew();land(a,'west');out(a,'west');land(b,'elm');join(b,a)
  const again=new World(JSON.parse(JSON.stringify(world.save())),()=>{}),p=again.add('b'.repeat(64),'Iris')
  assert.equal(p.ship.id,p.id);assert.ok(!p.mate&&!p.own&&p.atYard);assert.ok(!('own' in world.snap().players[1]))
- p.ship.marks+=5;assert.equal(again.w.stock.gold,p.ship.marks)
+ p.gold+=5;assert.equal(again.people['a'.repeat(64)].gold,a.gold);assert.equal(p.gold,b.gold+5)
 })
 test('flying off, or setting down elsewhere, does not take the ship from under a friend',()=>{
  const {world,a,b,land,join,out,ticks}=crew();land(a,'west');out(a,'west');land(b,'elm');join(b,a);ticks(60)

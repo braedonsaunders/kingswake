@@ -1,9 +1,10 @@
+import {suppliesAt} from './stores.js'
 import {furnishingClear,houseCollision} from './joinery.js'
 import {at,local} from './foundation.js'
 import {fittings} from './homes.js'
 
 // Tiers run left to right in the book. Every link is a prerequisite.
-// Intermediate materials belong to the lake, like the timber used to make them.
+// Research is shared. Each player keeps the parts and furniture they make.
 export const materials={peg:'Oak pin',bar:'Steel billet',cloth:'Linen',spirit:'Extract',ink:'Ink'}
 export const tech={
  roots:{name:'Handcraft',icon:'hammer',col:0,row:1,parents:[],cost:{}},
@@ -20,8 +21,8 @@ export const tech={
 }
 export const learned=(ws,id)=>id==='roots'||ws?.known[id]===true
 export const prerequisites=(ws,id)=>tech[id].parents.filter(k=>!learned(ws,k))
-export const count=(w,id)=>Object.hasOwn(materials,id)?w.workshop?.parts[id]||0:w.stock[id]||0
-export const missing=(w,cost)=>Object.keys(cost).filter(k=>count(w,k)<cost[k])
+export const count=(w,p,id)=>id!=='cloth'&&Object.hasOwn(materials,id)?p.parts[id]||0:suppliesAt(w,p)[id]||0
+export const missing=(w,p,cost)=>Object.keys(cost).filter(k=>count(w,p,k)<cost[k])
 
 // Width across the front, depth, collision height. Front faces world +Z at r=0.
 const catalog=[
@@ -102,7 +103,7 @@ export function useError(w,p,b,id){
  const until=w.time+duration(b,n)-5
  const buffs=key==='both'?['tools','edge']:[key]
  if(timed(key)&&key!=='rest'&&buffs.every(k=>(k==='fed'?p.fed:p.workshop?.[k])>until))return 'Already active'
- return missing(w,cost).length?'More materials needed':''
+ return missing(w,p,cost).length?'More materials needed':''
 }
 
 export const isBase=b=>b?.done&&(b.kind==='deck'||b.kind==='cottage')

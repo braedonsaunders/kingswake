@@ -1,3 +1,4 @@
+import {carried} from '../shared/goods.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {Raycaster,Vector3,MeshBasicMaterial,DoubleSide} from 'three'
@@ -108,14 +109,14 @@ test('shore trees settle, split once and share timber with a partner in town, gr
   if(wood){
    assert.ok(v.logs[n.id])
    act(w,p,'attack')
-   assert.equal(w.w.stock.wood,0)
+   assert.equal(p.goods.wood,0)
    ticks(w,23)
    for(let i=0;i<2;i++){act(w,p,'attack');ticks(w,4)}
    assert.ok(!v.logs[n.id])
-   assert.equal(w.w.stock.wood,6)
+   assert.equal(p.goods.wood,6)
   }else{
-   assert.equal(w.w.stock.stone,5)
-   assert.equal(w.w.stock.ore,2)
+   assert.equal(p.goods.stone,5)
+   assert.equal(p.goods.ore,2)
   }
  }
 })
@@ -160,11 +161,11 @@ test('shore cuts and backfill survive a reload with the same measured grade and 
   ticks(w,5)
  }
  assert.equal(w.earth.length,2)
- assert.equal(w.w.stock.stone,1)
+ assert.equal(p.goods.stone,1)
  p.travel.pitch=-.62
  act(w,p,'attack',{stroke:0,fill:true})
  assert.equal(w.earth.length,3)
- assert.equal(w.w.stock.stone,0)
+ assert.equal(p.goods.stone,0)
  const reloaded=new World(JSON.parse(JSON.stringify(w.save())))
  for(const {x,z} of w.earth)assert.equal(w.atlas.height(x,z),reloaded.atlas.height(x,z))
 })
@@ -176,13 +177,13 @@ test('outpost crews skip stalled plans, protect offline occupants, obey priority
  plan('wall',-21008);plan('deck',-21015)
  assert.equal(v.builds.length,2)
  const [wall,deck]=v.builds
- w.w.stock.wood=3
+ p.goods.wood=3
  ticks(w,25)
  assert.ok(deck.done)
  assert.equal(wall.count,0)
  act(w,p,'salvage',{id:deck.id})
  act(w,p,'salvage',{id:deck.id})
- assert.equal(w.w.stock.wood,3)
+ assert.equal(p.goods.wood,3)
  plan('cottage',-21015)
  const house=v.builds.at(-1)
  act(w,p,'priority',{id:house.id})
@@ -190,11 +191,11 @@ test('outpost crews skip stalled plans, protect offline occupants, obey priority
  ticks(w,15)
  assert.ok(house.count)
  act(w,p,'cancel',{id:house.id})
- assert.equal(w.w.stock.wood,3)
+ assert.equal(p.goods.wood,3)
  assert.equal(v.builds.length,1)
  setup(friend,wall.x,wall.z)
  w.remove(friend)
- w.w.stock.stone=3
+ p.goods.stone=3
  ticks(w,30)
  assert.ok(wall.done)
  assert.ok(!structureCollision(wall,friend.travel,.15))
@@ -283,18 +284,18 @@ test('road combat uses the shared kit, pays one chest to two arrivals, persists 
  w.action(p,{type:'combat',move:'dodge',fwd:0,right:-1})
  assert.equal(p.stamina,72)
  for(const foe of v.enemies)w.marches.strike(foe,p.travel,foe.hp)
- const before={...w.w.stock},own=p.ship.marks
+ const before=carried(p),own=p.gold
  setup(friend,c.x,c.z+1)
  setup(p,c.x+1,c.z)
  ticks(w,30)
  assert.ok(v.encounters[c.id].looted)
- assert.equal(p.ship.marks,friend.ship.marks,'one purse for the crew')
+ assert.equal(friend.gold,0,'only the finder received the cache')
  assert.ok(own>=0)
- for(const [k,n] of Object.entries(c.reward))assert.equal(w.w.stock[k],before[k]+n+(k==='gold'?6:0))
+ for(const [k,n] of Object.entries(c.reward))assert.equal(carried(p)[k],before[k]+n+(k==='gold'?6:0))
  const again=new World(JSON.parse(JSON.stringify(w.save())))
  const pilot=again.add('sea','Iris')
  ticks(again,15)
- assert.equal(again.w.stock.gold,w.w.stock.gold)
+ assert.equal(pilot.gold,p.gold)
  assert.equal(again.w.province.enemies.length,0)
  assert.equal(pilot.skills.fighting,p.skills.fighting)
 })

@@ -18,7 +18,7 @@ export function makeFerryRide(g,{send}){
   at:l=>{const D=l.s.pier.D;return D.world(.8,l.s.pier.front)},
   verb:l=>'Take the packet to '+shores[other(l)].name+'  \u00b7  '+fare+' crowns',
   board(l){
-   if(box)return;if(g.w.stock.gold<fare)return send('ferry',{id:l.o.id})
+   if(box)return;if(g.p.gold<fare)return send('ferry',{id:l.o.id})
    let n=Math.floor(Math.random()*crossings.length);if(n===last)n=(n+1)%crossings.length;last=n
    since=performance.now();answered=null;sent=0;paint(shores[other(l)].name,crossings[n]);g.purse?.why?.('Fare');g.ferryId=l.o.id;g.sound?.emit?.('bell-ship',{})
   },

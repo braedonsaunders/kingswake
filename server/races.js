@@ -1,3 +1,4 @@
+import {give as credit} from './goods.js'
 import {races,raceById,cupOf,prizes,gatesOf,gateAt,crossed,backwards,clock} from '../shared/races.js'
 import {tell} from './places.js'
 
@@ -71,7 +72,7 @@ function finish(world,p,c,t){
  let gold=0,marks=0
  for(let k=had+1;k<=cup;k++){gold+=prizes[k].gold;marks+=prizes[k].marks}
  if(cup>had)p.cups[c.id]=cup
- w.stock.gold+=gold;p.ship.marks=(p.ship.marks||0)+marks
+ credit(p,{gold:gold+marks})
  const all=races.every(r=>p.cups[r.id]===3),won=all&&!p.keeps.includes('cup')
  if(won){p.keeps.push('cup');p.honor='Red on the Right'}
  if(cup>had||won)tell(world,p)

@@ -1,3 +1,4 @@
+import {give as credit,prize as splitPrize} from './goods.js'
 import {recover} from './callers.js'
 import {flightAt,cargo,stolen,sight,away,period} from '../shared/magpies.js'
 import {vessel,offset,range,specs,bearing,wrap,clamp} from '../shared/navy.js'
@@ -63,7 +64,7 @@ export function spill(world,e,killer,prize){
   for(const p of crew)world.emit({type:'magpie',op:'sank',only:p.id})
   return
  }
- world.w.stock.gold+=60
+ if(killer?.id>0)splitPrize(world,killer,60)
  const back=recover(world);if(back)for(const p of crew)world.msg('And under it all, what they took from your own store: '+back,'success',p.id)
  const lead=crew.find(p=>p.ship.id===killer?.id)||crew[0]
  const item=lead&&(cargo(lead)||null)
@@ -82,7 +83,7 @@ function bringHome(world){
   if(!q)continue
   p.returned.push(q.id)
   const n=p.returned.length,all=n===stolen.length,gold=25+(all?200:0)
-  world.w.stock.gold+=gold;if(all)p.honor='Friend of Every Doorstep'
+  credit(p,{gold});if(all)p.honor='Friend of Every Doorstep'
   tell(world,p);world.emit({type:'magpie',op:'back',only:p.id,id:q.id,n,gold,rank:all?p.honor:undefined})
  }
 }

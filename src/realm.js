@@ -9,8 +9,8 @@ import {
  supper,tables,tableAt,welcome,audienceLine
 } from '../shared/realm.js'
 
-import {townPrices} from '../shared/afloat.js'
-import {rows} from './hail.js'
+import {carried} from '../shared/goods.js'
+import {goods} from '../shared/rules.js'
 import {again,sayAgain} from '../shared/smallTalk.js'
 import {weatherAt} from '../shared/skies.js'
 import {hourOf} from '../shared/attend.js'
@@ -102,7 +102,6 @@ function click(g,s,cmd){
  if(op==='quests')return g.quests.open()
  if(op==='leave')return s.hooks.resume()
  if(op==='track')return send('track',{key:key||''})
- if(op==='swap')return s.hooks.send('swap',{what:key,n:+val,at:'town'})
  if(op==='act'){
   if(key==='pack')send(key,{key:val,coin:s.coin===true})
   else if(key==='toast')send(key,{choice:+val})
@@ -149,7 +148,7 @@ function render(g,s,navigated){
  const w=g.w.realm?g.w:{...g.w,realm:openRealmState()},r=w.realm,p=g.p.realm?g.p:{...g.p,realm:traveler()},a=p.realm
  const {page,id}=s,land=isPort(id),town=towns[id]
  const fleet=convoyStep(r,p)
- const signature=JSON.stringify([r.rev,w.stock,a,p.pack,p.gear,p.skills,land&&petition(w,id),s.reply&&mediation(w,p,s.reply).why,
+ const signature=JSON.stringify([r.rev,carried(p),a,p.pack,p.gear,p.skills,land&&petition(w,id,p),s.reply&&mediation(w,p,s.reply).why,
   g.players?.map(x=>[x.id,x.name,x.district,x.realm?.bale?.to])])
  if(!navigated&&s.signature===signature)return
  s.rev=r.rev
@@ -174,7 +173,7 @@ function render(g,s,navigated){
  }else if(page==='ports')body=portsPage(w,p,s)
  else if(page==='wake')body=wake(w,p,s,g)
  else body=journal(w,p,s,g.players||[])
- const stores=Object.keys(w.stock).map(k=>'<span title="'+bundle({[k]:w.stock[k]})+'">'+icon(k)+w.stock[k]+'</span>').join('')
+ const balance=carried(p),stores=Object.keys(goods).map(k=>'<span title="'+bundle({[k]:balance[k]})+'">'+icon(k)+balance[k]+'</span>').join('')
  const prev=document.activeElement?.dataset.realm
  const scroll=root.querySelector('aside')?.scrollTop||0
  const article=root.querySelector('article')
@@ -248,7 +247,7 @@ function reply(w,p,s){
   link('Back to '+tabs[s.page].toLowerCase(),'reply')
 }
 function court(w,p,s){
- const r=w.realm,{id}=s,t=towns[id],h=t.house,q=petition(w,id),signed=r.seals[id]
+ const r=w.realm,{id}=s,t=towns[id],h=t.house,q=petition(w,id,p),signed=r.seals[id]
  const policy=houses[h].name+' · '+disposition(influence(r,h))+' ('+influence(r,h)+')'
  const session=witnesses[id]&&!r.shrines[id]?link('Hear testimony ›','wake'):
   id==='crown'&&!r.rule?link('Claim the chair ›','wake vote'):''
@@ -269,7 +268,6 @@ function market(w,p,s){
  let body=row(tag('Market · '+(duty?'Duty +'+duty:'No duty')),link(panel==='trade'?'Buy provisions & gear':'Back to parcels','market '+(panel==='trade'?'goods':'trade')))
  if(panel==='goods'){
   return body+title('Quayside stores')+speech(now(s,'market',t.line))+
-   row(tag('For the stores, by the lot'),dim(Math.floor(w.stock.gold)+' crowns'))+rows(townPrices(id),w.stock,(k,n)=>'data-realm="swap '+k+' '+n+'"')+
    row(tag('For yourself'),'')+choice(order.name+(order.batch?' × '+order.batch:''),bundle(order.cost)+' · Personal · '+order.desc,'act order',order.why)
  }
  if(f){

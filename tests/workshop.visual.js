@@ -30,7 +30,7 @@ try{
   world=new World(null,send)
   const w=world.w
   player=world.add('a','Birch')
-  Object.assign(w.stock,{wood:42,stone:16,food:18,gold:47,ore:9})
+  player.gold=47;Object.assign(player.goods,{wood:42,stone:16,food:18,ore:9})
   b={id:++w.serial,x:-20992,z:373,r:0,y:4.13,kind:'cottage',done:true,paid:{},owner:player.id,furniture:[]}
   player.travel={x:b.x,y:b.y,z:b.z+.5,pitch:-.29,yaw:0,steps:0}
   player.district='west'
@@ -86,7 +86,7 @@ try{
  await page.waitForFunction(()=>JSON.parse(window.render_game_to_text()).workshop?.stores.bench===1)
  await click('tab:Furnish');await click('group:Stores');await click('place:stores');await click('confirm')
  await wait('move')
- assert.equal(world.w.stock.gold,39)
+ assert.equal(player.gold,39)
  await click('station:'+b.furniture[1].id);await click('recipe:edge');await click('craft')
  await page.waitForFunction(()=>JSON.parse(window.render_game_to_text()).player.workshop?.edge>0)
  await shot('temper')

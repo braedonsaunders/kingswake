@@ -1,3 +1,4 @@
+import {materials,have,exchange,canBuild} from './goods.js'
 import {quote,doorDistance,houseCollision,furnishingClear} from '../shared/joinery.js'
 import {furniture,extents} from '../shared/workshop.js'
 
@@ -20,7 +21,7 @@ export function joineryAction(world,p,a){
   const change=quote(builds,b,a)
   if(change.error)return fail(change.error)
   const {old,part,joinery,cost,credit,delta}=change
-  if(old&&a.kind!=='toggle'&&p.id!==b.owner&&p.id!==old.owner)return fail('Only its builder can refit this piece')
+  if(a.kind!=='toggle'&&!canBuild(w,p,b))return fail('You cannot refit this building.')
   const next={...b,joinery}
   if(part?.kind==='stairs'&&stairBlocked(next))return fail('Move the furniture clear of the stairs')
   for(const player of world.active.values()){
@@ -29,9 +30,10 @@ export function joineryAction(world,p,a){
     if(houseCollision(next,u.x,u.y,u.z)&&!houseCollision(b,u.x,u.y,u.z))return fail('Leave room for the crew')
     if(a.slot==='loft'&&old&&u.y>b.y+.14&&Math.max(Math.abs(u.x-b.x),Math.abs(u.z-b.z))<=1.5)return fail('Clear the upper floor first')
   }
-  for(const [k,n] of Object.entries(cost))if(!(w.stock[k]>=n))return fail('Need more '+k)
+  const from=materials(w,p,b)
+  for(const [k,n] of Object.entries(cost))if(!have(from,{[k]:n}))return fail('Need more '+k)
+  if(!exchange(from,cost,credit))return fail('Make room for the returned materials first.')
   for(const [k,n] of Object.entries(delta)){
-    w.stock[k]+=(credit[k]||0)-(cost[k]||0)
     b.paid[k]=(b.paid[k]||0)+n
   }
   if(part&&a.kind!=='toggle')part.owner=p.id

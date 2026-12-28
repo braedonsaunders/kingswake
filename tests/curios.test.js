@@ -37,11 +37,11 @@ test('a rope swing ends in the lake',()=>{
 })
 
 test('the lure tree gives so many, and then waits for more to be lost',()=>{
- const {w,p}=party(),gold=w.w.stock.gold
+ const {w,p}=party(),gold=p.gold
  for(let i=0;i<lureTree.max+4;i++)use(w,p,'lures1','lure')
- const after=w.w.stock.gold;assert.ok(after>gold)
- use(w,p,'lures1','lure');assert.equal(w.w.stock.gold,after)
- w.w.time+=lureTree.every+1;use(w,p,'lures1','lure');assert.ok(w.w.stock.gold>after)
+ const after=p.gold;assert.ok(after>gold)
+ use(w,p,'lures1','lure');assert.equal(p.gold,after)
+ w.w.time+=lureTree.every+1;use(w,p,'lures1','lure');assert.ok(p.gold>after)
 })
 
 test('hot and then cold makes a person well, and only once makes a sailor of them',()=>{

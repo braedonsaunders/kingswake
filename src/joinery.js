@@ -1,3 +1,4 @@
+import {suppliesAt,manages,townHere} from '../shared/goods.js'
 import {panelAim,ownedEdge} from './buildAim.js'
 import {buildGhost} from './buildGhost.js'
 import * as T from 'three'
@@ -130,7 +131,7 @@ export function housePanel(g,{btn,stock}){
   el.innerHTML=`<div class="paper kw-house in-town">${btn('×','resume','close')}
    <div class="label">Survey &nbsp; / &nbsp; 3 m grid</div>
    ${g.town.tabs('house')}
-   <div id="jh-stock">${stock(g.w.stock)}</div>
+   <div id="jh-stock">${stock(suppliesAt(g.w,g.p,g.survey.ghost))}</div>
    <div class="jh-parts">${choices.map(key=>`<button data-do="join-tool-${key}" aria-pressed="${key===h.kind}"><svg viewBox="0 0 33 24" aria-hidden="true"><path d="${icons[key]}"/></svg>${bases[key]||panels[key][0]}</button>`).join('')}</div>
    <div class="jh-options">${button('Access ladder','join-tool-ladder',h.kind==='ladder')+(s.first?'':button('Locate deck','join-focus'))}</div>
    ${swatches}
@@ -155,8 +156,8 @@ export function houseHUD(g,stock){
   const cost=h.base?s.site?.cost||{wood:3}:t?.cost||(h.strip?{}:costOf({kind:h.kind,mat}))
   const text=h.base?bases[h.kind]:h.strip?'Strip '+(t?.old?panels[t.old][0]:'piece'):panels[h.kind][0]
   const showCredit=t?.credit&&Object.keys(t.credit).length
-  update('jh-stock',stock(g.w.stock))
-  update('jh-quote','<strong>'+text+'</strong>'+(Object.keys(cost).length?stock(cost,g.w.stock,true):!showCredit?'No cost':'')+(showCredit?' + '+stock(t.credit):''))
+  update('jh-stock',stock(suppliesAt(g.w,g.p,g.survey.ghost)))
+  update('jh-quote','<strong>'+text+'</strong>'+(Object.keys(cost).length?stock(cost,suppliesAt(g.w,g.p,g.survey.ghost),true):!showCredit?'No cost':'')+(showCredit?' + '+stock(t.credit):''))
   // What the house under the pointer has become, or what it still lacks.
   const chart=g.shore,at=decks(g).find(b=>b.id===(t?.action.id??h.focus))||s,o=nearHouse(rooms(all(g),{ground:chart&&((x,z)=>chart.height(x,z)),wet:chart&&((x,z)=>chart.height(x,z)<-.45)}),at,4)
   update('jh-room',o?'<strong>'+o.name+'</strong>'+roomNews(o):'')
@@ -239,9 +240,10 @@ function preview(g,h,target){
   s.error=change.error||''
   if(joinery){
     const next={...b,joinery}
-    if(old&&old.owner!==g.p.id&&b.owner!==g.p.id)s.error='Only its builder can refit this piece'
+    const town=townHere(g.w,g.p,b)
+    if(town?!manages(town,g.p):b.owner!==g.p.id)s.error='Only its builder can refit this piece'
     else if(part?.kind==='stairs'&&b.furniture?.some(f=>furniture[f.kind].h>0&&!furnishingClear(next,f.x,f.z,...extents(f))))s.error='Move furniture clear of the stairs'
-    else if(Object.entries(cost).some(([k,n])=>g.w.stock[k]<n))s.error='More materials needed'
+    else if(Object.entries(cost).some(([k,n])=>suppliesAt(g.w,g.p,b)[k]<n))s.error='More materials needed'
     else if([g.walker,...g.players.filter(o=>o.id!==g.p.id).map(o=>o.travel)].some(p=>{
       if(!p)return false
       if(old&&slot==='loft'&&p.y>b.y+.14&&Math.max(Math.abs(p.x-b.x),Math.abs(p.z-b.z))<=1.5)return true

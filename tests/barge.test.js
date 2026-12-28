@@ -19,10 +19,10 @@ function setting(saved){
  const run=(s,until)=>{for(let i=0;i<s*10;i++){world.w.time=round((world.w.time+.1)*10)/10;tickHolds(world);if(until?.())return true}return false}
  return {world,heard,p,plan,finish,run,v:world.w.province,lines:ev=>heard.filter(m=>m.type==='hold'&&m.op==='line'&&m.ev===ev)}
 }
-const s=setting(),{world}=s,stock=world.w.stock;Object.assign(stock,{wood:200,stone:60,food:80,ore:20,gold:20});world.w.time=2340
-let h,d,b
+const s=setting(),{world}=s;s.p.goods.wood=2;world.w.time=2340
+let stock,h,d,b
 test('a landing goes where a barge floats and nowhere else',()=>{
- s.finish(s.plan('camp',X,Z));h=s.v.holds[0];h.grade=1;d=s.v.hearths[h.id]
+ s.finish(s.plan('camp',X,Z));h=s.v.holds[0];h.grade=1;d=s.v.hearths[h.id];stock=d.stock;Object.assign(stock,{wood:200,stone:60,food:80,ore:20,gold:20})
  for(const [x,z,r] of [[X,Z-20,0],[-18318,2280,2],[X+9,Z+9,1]])assert.match(outpostError(s.v,world.atlas,{kind:'wharf',x,z,r}),/\w/)
  const spots=[];for(let x=X-110;x<X+110;x+=2)for(let z=Z-110;z<Z+110;z+=2)if(world.atlas.height(x,z)>.05&&world.atlas.height(x,z)<1.7)for(let r=0;r<4;r++)if(hypot(x-X,z-Z)<112&&!outpostError(s.v,world.atlas,{kind:'wharf',x,z,r}))spots.push({x,z,r})
  assert.ok(spots.length>2,'only '+spots.length)

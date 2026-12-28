@@ -7,7 +7,7 @@ import {mkdirSync} from 'node:fs'
 const dir=process.env.OUT||process.env.HOME+'/.scratch/tmp/kw-joinery'
 mkdirSync(dir,{recursive:true})
 const world=new World(),p=world.add('fixture','Maren')
-Object.assign(world.w.stock,{wood:130,stone:60,ore:20})
+Object.assign(p.goods,{wood:100,stone:40,ore:20})
 const {builds}=world.w.province
 p.travel={x:-21000,z:383,y:world.atlas.height(-21000,383),yaw:0,pitch:0,steps:0}
 for(const x of [0,-3,3]){

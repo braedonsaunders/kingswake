@@ -1,3 +1,4 @@
+import {give as credit} from './goods.js'
 import {townAt} from '../shared/lakeside.js'
 import {tunes} from '../shared/keeps.js'
 
@@ -24,7 +25,7 @@ export function tickTunes(world){
   if(!whole||!q||!townAt(world.atlas,q.x,q.z)||world.cool.get('hat'+p.id)>w.time)continue
   world.cool.set('hat'+p.id,w.time+240)
   const n=3+p.id%3
-  w.stock.gold+=n;p.food=Math.min(100,p.food+10)
+  credit(p,{gold:n});p.food=Math.min(100,p.food+10)
   world.msg('Somebody puts '+n+' crowns down by your foot, and half a pie','coin',p.id)
  }
 }

@@ -1,3 +1,4 @@
+import {give,reward} from './goods.js'
 import {initJustice,leaveJustice,prepareJustice,finishJustice,brandish,justiceEvent} from './justice.js'
 import {holdTool} from '../shared/kit.js'
 import {nearbyGrove} from '../shared/grove.js'
@@ -31,7 +32,6 @@ export function initMarches(world){
  Object.defineProperties(v,{
   time:{get:()=>w.time,configurable:true},
   serial:{get:()=>w.serial,set:value=>{w.serial=value},configurable:true},
-  stock:{get:()=>w.stock,configurable:true}
  })
  const area=world.marches={
   w:v,t:atlas,nodes:[],active:new Map(),cool:world.cool,
@@ -51,13 +51,13 @@ export function initMarches(world){
    if(e.boss&&e.hp<=0){e.hp=1;e.yield=true}
    if(q.ally)return
    if(e.hp<=0){
-    w.stock.gold+=3;q.skills.fighting++
+    give(world.active.get(q.id),{gold:3});q.skills.fighting++
    }
   },
   // One thing to be told, for everybody who was there.
-  spoils(c){
-   const p=[...world.active.values()].find(p=>p.travel&&distance(p.travel,c)<2.3),marks=6+c.rank*3
-   if(p?.ship)p.ship.marks+=marks
+  spoils(c,who){
+   const p=world.active.get(who.id),marks=6+c.rank*3
+   reward(world,p,{...c.reward,gold:(c.reward.gold||0)+marks})
    for(const q of world.active.values())if(q===p||q.travel&&distance(q.travel,c)<60)world.emit({type:'spoils',only:q.id,camp:c.id,marks:q===p?marks:0})
   },
   fallen:q=>goDown(world,world.active.get(q.id)),

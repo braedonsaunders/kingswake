@@ -1,3 +1,4 @@
+import {give as credit,pay as debit} from './goods.js'
 import {rogues,rogueOf,locked,seen,grab,pace} from '../shared/cutpurse.js'
 import {watches} from '../shared/justice.js'
 import {distance} from '../shared/rules.js'
@@ -92,22 +93,22 @@ function pick(world,now){
   // Not on the way up from the boat. The street has to have had time to look at you.
   if(s.street<18||d.local(q.x,q.z).z>7)continue
   if(b?.friend){if(!(b.gift>now)&&start(world,p,d,'gift',now)){b.gift=now+locked*1.5;s.next=now+200}}
-  else if(w.stock.gold>=8&&random()<.12&&start(world,p,d,'purse',now))s.next=now+780+random()*420
+  else if(p.gold>=8&&random()<.12&&start(world,p,d,'purse',now))s.next=now+780+random()*420
  }
 }
 function snatch(world,j,p,now){
  const {w}=world
  if(j.kind==='gift'){
   const map=random()<.6&&grantMap(world,p,'');let gold=0
-  if(!map){gold=12+Math.floor(random()*12);w.stock.gold+=gold}
+  if(!map){gold=12+Math.floor(random()*12);credit(p,{gold})}
   Object.assign(j,{state:'leave',at:now,been:[]});return say(world,j,'gift',{gold,map:map||undefined})
  }
- j.gold=min(24,max(4,round(w.stock.gold*.2)));w.stock.gold-=j.gold
+ j.gold=min(p.gold,24,max(4,round(p.gold*.2)));debit(p,{gold:j.gold})
  Object.assign(j,{state:'run',at:now,to:null,calls:now+3});say(world,j,'snatch',{gold:j.gold})
 }
 function caught(world,j,p,now){
  const {w}=world,twice=j.again>0,gold=j.gold*(twice?2:1)
- w.stock.gold+=gold
+ credit(p,{gold})
  Object.assign(j,{state:'down',at:now,by:p.id,walk:0,angle:facing(j,p.travel)})
  const b=w.province.thieves[j.who]??={},grudge=b.cross;b.caught=(b.caught||0)+1
  const keep=rogues[j.who].keep,first=!p.keeps.includes(keep);if(first){p.keeps.push(keep);tell(world,p)}
@@ -116,8 +117,8 @@ function caught(world,j,p,now){
 function lock(world,j,now,p,guard){
  const {w}=world,b=w.province.thieves[j.who]??={}
  Object.assign(b,{port:j.port,until:now+locked,cross:true,friend:false})
- if(guard){w.stock.gold+=j.gold;say(world,j,'nabbed',{gold:j.gold})}
- const paid=10;if(p?.ship)p.ship.marks=(p.ship.marks||0)+paid
+ if(guard){const owner=Object.values(world.people).find(o=>o.id===j.id);if(owner)credit(owner,{gold:j.gold});say(world,j,'nabbed',{gold:j.gold})}
+ const paid=10;if(p?.ship)credit(p,{gold:paid})
  world.jobs=world.jobs.filter(o=>o!==j);say(world,j,'locked',{by:p?.id,port:j.port,paid,name:watches[j.port].name})
 }
 export function thiefAction(world,p,a){
@@ -131,7 +132,7 @@ export function thiefAction(world,p,a){
    Object.assign(j,{state:'leave',at:now});return say(world,j,'free',{by:p.id})
   }
   if(a.op==='again'&&!j.again){
-   w.stock.gold-=min(w.stock.gold,j.gold)
+   if(!debit(p,{gold:j.gold}))return
    Object.assign(j,{state:'run',again:1,at:now,to:null,calls:now+3,lead:now+(j.who==='dunnock'?9:4.5)});return say(world,j,'again',{by:p.id})
   }
  }
@@ -141,14 +142,14 @@ export function thiefAction(world,p,a){
   // Whoever the town has put in there itself.
   const id=d?.port.id;if(!at||distance(q,at)>3.6||!inBoards(now)||held(w.province.thieves,id,now))return
   if(a.op==='pear'){const s=stroll(world,p);if(s.pear>now)return;s.pear=now+.8;return world.emit({type:'thief',op:'pear',who:'local',id:p.id,...at})}
-  if(a.op==='nose'&&!p.noses.includes(id)){p.noses.push(id);w.stock.gold+=1;world.emit({type:'thief',op:'nose',who:'local',only:p.id,id:p.id,n:p.noses.length,...at})}
+  if(a.op==='nose'&&!p.noses.includes(id)){p.noses.push(id);credit(p,{gold:1});world.emit({type:'thief',op:'nose',who:'local',only:p.id,id:p.id,n:p.noses.length,...at})}
   return
  }
  if(!at||distance(q,at)>3.6||b?.port!==d.port.id||!(b.until>now))return
  if(a.op==='pear'){const s=stroll(world,p);if(s.pear>now)return;s.pear=now+.8;return world.emit({type:'thief',op:'pear',who:a.who,id:p.id,...at})}
  if(a.op==='out'){
-  if(!(p.ship?.marks>=10))return world.msg('The key is ten crowns','',p.id)
-  p.ship.marks-=10;Object.assign(b,{until:0,cross:false,friend:true,gift:now+420})
+  if(!(p.gold>=10))return world.msg('The key is ten crowns','',p.id)
+  debit(p,{gold:10});Object.assign(b,{until:0,cross:false,friend:true,gift:now+420})
   world.emit({type:'thief',op:'out',who:a.who,id:p.id,...at})
  }
 }

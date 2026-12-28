@@ -1,3 +1,4 @@
+import {give as credit} from './goods.js'
 import {butts,stand,marks,markById,fly,push,rivals,attempt,shown,clear,rank,limit,eyes,quick,most} from '../shared/archery.js'
 import {bowVelocity} from '../shared/combat.js'
 import {initKit,newItem} from '../shared/kit.js'
@@ -71,7 +72,7 @@ function finish(world,s){
   const place=i+1,had=p.shoot?.best||0,first=place===1&&!p.keeps.includes('gilt')
   const gold=place===1?first?45:18:place===2?12:place===3?5:0
   p.shoot={best:max(had,c.total),won:(p.shoot?.won||0)+(place===1?1:0),shot:(p.shoot?.shot||0)+1}
-  w.stock.gold+=gold
+  credit(p,{gold})
   if(first){p.keeps.push('gilt');p.honor='The Arrow'}
   if(c.split&&!p.keeps.includes('wand'))p.keeps.push('wand')
   const mine=book.best.find(o=>o.name===p.name);if(!mine)book.best.push({name:p.name,n:c.total});else mine.n=max(mine.n,c.total)

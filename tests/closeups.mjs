@@ -9,7 +9,7 @@ process.env.VITE_DIAG='1'
 let inn
 const spots=(process.env.AT||'').split(';').filter(Boolean).map(a=>a.split(',').map(Number))
 const v=await voyage('close-'+part,({world,p,w,ashore})=>{
- w.time=+(process.env.T||620);w.stock={wood:40,stone:20,ore:0,food:20,gold:40};p.ship.active=false
+ w.time=+(process.env.T||620);Object.assign(p.goods,{wood:60,stone:40,ore:8,food:20});p.gold=40;p.ship.active=false
  if(part==='osric'){ashore(-21166,391);return}
  if(part==='spot'){ashore(spots[0][0],spots[0][1]);p.district='';p.tool=process.env.TOOL||'hands';return}
  if(part==='inn'){const id=process.env.PORT_ID||'west',q=world.atlas.ports.find(a=>a.id===id),town=townAt(world.atlas,q.landX,q.landZ),lot=town.lots.find(l=>l.room);inn={lot,yaw:town.yaw,at:(x,z)=>town.world(lot.x+x,lot.z+z)};const o=inn.at(.2,lot.d/2+3);ashore(o.x,o.z,lot.y+.1);p.district=id;return}

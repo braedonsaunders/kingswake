@@ -235,13 +235,13 @@ export function makeThieves(scene,chart,g,palette,{send=()=>{},modal=()=>{},resu
   }})
  }
  function talk(e,at,m){
-  const r=rogues[e.who],line=at==='empty'?empty:pages[e.who][at],key=(g.p.ship?.marks||0)>=10
-  const say=e.kind==='down'?['down','grudge','twice'].includes(at)?[['Whistle for the watch','watch'],['“Go on, then. Off you go.”','free'],at!=='twice'&&g.w.stock.gold>=4&&['“Twice as much says you cannot do it again.”','again']].filter(Boolean):[]
+  const r=rogues[e.who],line=at==='empty'?empty:pages[e.who][at],key=(g.p.gold||0)>=10
+  const say=e.kind==='down'?['down','grudge','twice'].includes(at)?[['Whistle for the watch','watch'],['“Go on, then. Off you go.”','free'],at!=='twice'&&g.p.gold>=4&&['“Twice as much says you cannot do it again.”','again']].filter(Boolean):[]
    :at==='boards'||at==='pear'?[has('pear')&&['Throw a pear','pear'],['Pay for the key · 10 crowns','out',!key]].filter(Boolean):[]
   const back=e.kind==='down'&&say.length?'Think about it':'Carry on'
   const face=e.kind==='down'||e.kind==='gone'&&all.get(e.who)?.group.visible&&all.get(e.who)!==prisoner?all.get(e.who):prisoner
   g.converse({id:'rogue',name:town?.port.name||''},{id:'rogue',face:r&&face,talk:{name:r?r.name+', '+r.title.toLowerCase():'The stocks',title:r?r.title:'In the square',nodes:{first:{text:line,leave:back,
-   choices:say.map(([say,op,no])=>({say,op,why:no?'You have '+Math.floor(g.p.ship?.marks||0):''}))}}},pick:c=>{
+   choices:say.map(([say,op,no])=>({say,op,why:no?'You have '+Math.floor(g.p.gold||0):''}))}}},pick:c=>{
    const to=c.op
    send('thief',{op:to,who:e.who})
    if(to==='watch')g.sound?.play('guard-whistle',.9)

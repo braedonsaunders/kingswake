@@ -1,7 +1,7 @@
 // What keeps a town of one's own from running by itself: what it burns, what
 // it wears out, what is on the table, what somebody would like today, and what
 // two of them have fallen out over. Both sides read this. The server decides.
-import {traits,DAY,partOf,span,hours} from './holds.js'
+import {holdAt,traits,DAY,partOf,span,hours} from './holds.js'
 const {min,max,round,floor}=Math
 
 // ---- Wood on the fire, edges on the tools ----------------------------------
@@ -28,9 +28,7 @@ export const party={food:12,gold:6},invite=10
 
 // ---- Room for it -----------------------------------------------------------
 // What can be put by. A heap by the fire holds a little, a storeyard a good deal.
-const bays={wood:[40,130],stone:[30,90],food:[40,90],ore:[20,50]}
-export const roomFor=(k,stores)=>bays[k]?bays[k][0]+bays[k][1]*stores:Infinity
-export const storesOf=v=>v.builds.reduce((n,b)=>n+(b.done&&b.kind==='store'?1+(b.level||0)*.5:0),0)
+export {roomFor,storesOf} from './stores.js'
 // The bigger a place gets, the better it expects to eat. Seconds to a ration.
 export const appetite=grade=>[300,290,225,185,165,155][grade]||155
 export const bakes=.7

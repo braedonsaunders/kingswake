@@ -12,16 +12,16 @@ const X=-18390,Z=2271,{sin,cos,PI,round,hypot}=Math
 function town(o={}){
  const heard=[],world=new World(undefined,m=>heard.push(m)),p=world.add('k','Tester'),v=world.w.province
  p.ship.active=false;p.travel={x:X,z:Z+8,y:world.atlas.height(X,Z+8),yaw:0,pitch:0,steps:0}
- Object.assign(world.w.stock,{wood:80,stone:60,food:40,ore:6,gold:40})
+ p.goods.wood=2
  const plan=(kind,x,z,r=0)=>{p.travel.x=x+7;p.travel.z=z;const n=v.builds.length;world.action(p,{type:'expedition',op:'plan',kind,x,z,r});return v.builds.length>n?v.builds.at(-1):null}
  const place=kind=>{for(let r=6;r<44;r+=2)for(let i=0;i<24;i++)for(let k=0;k<4;k++){const b={kind,x:round(X+r*sin(i*PI/12)),z:round(Z+r*cos(i*PI/12)),r:k};if(!outpostError(v,world.atlas,b)){const q=plan(kind,b.x,b.z,b.r);if(q){q.done=true;q.count=q.total;q.paid={...q.cost};return q}}}}
  const run=(s,until)=>{for(let i=0;i<s*10;i++){world.w.time=round((world.w.time+.1)*10)/10;tickHolds(world);if(until?.())return true}return false}
- plan('camp',X,Z);const h=v.holds[0],d=v.hearths[h.id];h.grade=2;for(const k of ['store','cabin','cabin','cabin',...(o.tower?['watchtower']:[])])assert.ok(place(k),k)
+ plan('camp',X,Z);const h=v.holds[0],d=v.hearths[h.id];Object.assign(d.stock,{wood:80,stone:60,food:40,ore:6,gold:40});h.grade=2;for(const k of ['store','cabin','cabin','cabin',...(o.tower?['watchtower']:[])])assert.ok(place(k),k)
  run(260,()=>d.folk.length>=2);d.next=1e9;while(d.folk.length<4)d.folk.push({...d.folk[0],id:900+d.folk.length,n:'Extra Hand'+d.folk.length,j:0,h:0})
  if(o.tower){const b=v.builds.find(b=>b.kind==='watchtower');Object.assign(d.folk[3],{j:b.id,own:0})}
  // To an evening on which something is due.
- const night=(kind)=>{const s=span(world.w.time);world.w.time+=((1500-s)+DAY)%DAY+DAY;d.callAt=world.w.time;d.boat=null;d.matter=null;delete d.court;if(kind==='thieves'){d.bear={n:3,pact:'high'};d.robbed=0}d.due=kind||'bear';Object.assign(world.w.stock,{wood:80,stone:60,food:40,ore:6,gold:40});Object.assign(p.travel,{x:X+3,z:Z+3})}
- return {world,heard,p,v,h,d,run,night,stock:world.w.stock,call:()=>hearths(world)[h.id].call,of:op=>heard.filter(m=>m.type==='hold'&&m.op===op),ev:e=>heard.filter(m=>m.op==='caller'&&m.ev===e)}
+ const night=(kind)=>{const s=span(world.w.time);world.w.time+=((1500-s)+DAY)%DAY+DAY;d.callAt=world.w.time;d.boat=null;d.matter=null;delete d.court;if(kind==='thieves'){d.bear={n:3,pact:'high'};d.robbed=0}d.due=kind||'bear';Object.assign(d.stock,{wood:80,stone:60,food:40,ore:6,gold:40});Object.assign(p.travel,{x:X+3,z:Z+3})}
+ return {world,heard,p,v,h,d,run,night,stock:d.stock,call:()=>hearths(world)[h.id].call,of:op=>heard.filter(m=>m.type==='hold'&&m.op===op),ev:e=>heard.filter(m=>m.op==='caller'&&m.ev===e)}
 }
 const at=(t,e)=>whereIs(e,t.world.w.time)
 test('a bear comes for the food, stands up when shouted at, and leaves when it is told twice',()=>{

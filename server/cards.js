@@ -1,3 +1,4 @@
+import {give as credit,pay as debit} from './goods.js'
 import {cardWon} from './holds.js'
 import {cards,starter,legalDeck,newMatch,play,enough,concede,seen,think,count,deckMin,deckMax,totals} from '../shared/cards.js'
 import {rivalAt,seatOf,standings} from '../shared/rivals.js'
@@ -48,15 +49,15 @@ function finish(world,t){
   const won=over.who===side,end=ends[side]={won,draw:over.who===2,left:!!over.left,prize:[],gold:0}
   if(!t.rival)continue
   const r=rivalAt(t.rival)
-  if(end.draw){w.stock.gold+=t.stake;continue}
+  if(end.draw){credit(p,{gold:t.stake});continue}
   if(!won)continue
-  end.gold=t.stake;w.stock.gold+=t.stake*2;cardWon(world,p)
+  end.gold=t.stake;credit(p,{gold:t.stake*2});cardWon(world,p)
   world.cool.set('bet'+p.id+r.id,w.time+600)
   if(!p.beat.includes(r.id)){
    p.beat.push(r.id)
    for(const k of r.wins)if(giveCard(world,p,k,true))end.prize.push(k)
    const rank=standings.find(s=>s.n===p.beat.length)
-   if(rank){end.rank=rank.title;if(rank.n>1)p.honor=rank.title;end.gold+=rank.gold||0;w.stock.gold+=rank.gold||0;if(rank.marks&&p.ship)p.ship.marks=(p.ship.marks||0)+rank.marks}
+   if(rank){end.rank=rank.title;if(rank.n>1)p.honor=rank.title;end.gold+=rank.gold||0;credit(p,{gold:rank.gold||0});if(rank.marks&&p.ship)credit(p,{gold:rank.marks})}
    world.msg(p.name+' beat '+r.name+' at Three Waters','success')
   }else if(t.stake){
    const k=[...r.wins,...r.also].find(k=>count(p.cards,k)<cards[k].copies)
@@ -104,8 +105,8 @@ export function cardAction(world,p,a){
  if(a.op==='sit'){
   const r=typeof a.rival==='string'&&rivalAt(a.rival)
   if(t||!r||p.hp<=0||!seatNear(world,p,r.id))return
-  const paid=world.cool.get('bet'+p.id+r.id)>w.time||w.stock.gold<r.stake?0:r.stake
-  w.stock.gold-=paid;tell(world,p)
+  const paid=world.cool.get('bet'+p.id+r.id)>w.time||p.gold<r.stake?0:r.stake
+  debit(p,{gold:paid});tell(world,p)
   return begin(world,{ids:[p.id,null],rival:r.id,stake:paid},[p.deck,r.deck])
  }
  if(a.op==='ask'){

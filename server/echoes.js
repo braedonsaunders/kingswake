@@ -1,3 +1,4 @@
+import {give as credit} from './goods.js'
 import {echoById,awake,reach,listeners} from '../shared/echoes.js'
 import {tell} from './places.js'
 
@@ -19,8 +20,7 @@ export function echoAction(world,p,a){
   if(first){
    o.echoes.push(e.id)
    rank=listeners.find(r=>r.n===o.echoes.length)||null
-   w.stock.gold+=4+(rank?.gold||0)
-   if(o.ship)o.ship.marks=(o.ship.marks||0)+3+(rank?.marks||0)
+   credit(o,{gold:7+(rank?.gold||0)+(rank?.marks||0)})
    tell(world,o)
   }
   world.emit({type:'echo',only:o.id,id:e.id,by:o===p?0:p.id,first,n:o.echoes.length,of:awake.length,...(rank?{rank:rank.title,gold:rank.gold+rank.marks}:{})})

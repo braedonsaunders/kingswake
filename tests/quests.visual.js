@@ -37,7 +37,7 @@ try{
   await page.fill('#name','Bryn')
   await page.click('#start-btn')
   await page.waitForFunction(()=>JSON.parse(window.render_game_to_text()).mode==='play')
-  const before=(await state()).player.ship.marks
+  const before=(await state()).player.gold
   await key('l')
   await expect('Osric Grey')
   await page.evaluate(()=>document.fonts.ready)
@@ -75,7 +75,7 @@ try{
   await snap('ending')
   const end=await state()
   assert.deepEqual(end.quests.done.bowls,[0,1,0])
-  assert.equal(end.player.ship.marks,before+7)
+  assert.equal(end.player.gold,before+7)
   await click('lead star')
   await expect('Star Printer')
   await key('l')

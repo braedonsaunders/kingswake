@@ -1,3 +1,5 @@
+import {marketAction} from './market.js'
+import {newPockets,goodsVersion,goodsAction,quay,materials,have,pay,store,canBuild} from './goods.js'
 import {hallAction} from './quayRooms.js'
 import {greatAction} from './greatHalls.js'
 import {farmAction,tidyFarms} from './farms.js'
@@ -51,11 +53,10 @@ import {joineryAction} from './joinery.js'
 import {initKit,newItem} from '../shared/kit.js'
 import {distance,plans,crafts,talents,afford} from '../shared/rules.js'
 
-const fresh=()=>({time:0,stock:{wood:0,stone:0,ore:0,food:4,gold:0},serial:0})
+const fresh=()=>({time:0,serial:0})
 const skill=(p,k,v=1)=>{p.skills[k]+=v}
-const pay=(stock,cost)=>{for(const key in cost)stock[key]-=cost[key]}
 const known=(table,key)=>typeof key==='string'&&Object.hasOwn(table,key)
-const initPlayer=(id,name)=>({id,name,hp:100,food:100,gear:{},perks:{},skills:{logging:0,mining:0,building:0,sailing:0,fighting:0},tool:'axe',guard:false})
+const initPlayer=(id,name)=>({id,name,...newPockets(),hp:100,food:100,gear:{},perks:{},skills:{logging:0,mining:0,building:0,sailing:0,fighting:0},tool:'axe',guard:false})
 
 export const stepTime=.1
 export class World{
@@ -65,6 +66,7 @@ export class World{
   this.emit=emit
   this.active=new Map();this.still=new Set();this.cool=new Map();this.beats=0
   this.w.province??={builds:[],logs:{},felled:{},damage:{}}
+  this.w.province.piles??=[]
   initWorkshop(this)
   initRealm(this)
   this.earth=saved?.earth||[]
@@ -77,7 +79,7 @@ export class World{
  // Tests want to hear about it when something breaks. A lake with people on it
  // is given a guard instead.
  safe(name,fn){return fn()}
- save(){return {w:this.w,people:this.people,earth:this.earth,ghosts:this.ghosts}}
+ save(){return {version:goodsVersion,w:this.w,people:this.people,earth:this.earth,ghosts:this.ghosts}}
  add(key,name){
   const fresh=!Object.hasOwn(this.people,key)
   if(fresh){
@@ -100,11 +102,17 @@ export class World{
  // What a person has seen and carries home is theirs. It travels on its own.
  tell(p){tell(this,p)}
  // Who lives in a town and what they are at is told once, when it changes.
- snap(){return {w:this.w.province.hearths?{...this.w,province:{...this.w.province,hearths:undefined}}:this.w,players:[...this.active.values()].map(({farms,places,sights,keeps,heard,tales,maps,beasts,cards,deck,beat,odd,skies,echoes,echoed,omen,hailed,own,left,...p})=>p)}}
+ snap(){
+  const v=this.w.province
+  const holds=v.holds?.map(h=>({...h,stock:v.hearths[h.id].stock}))
+  const w=v.hearths?{...this.w,province:{...v,holds,hearths:undefined}}:this.w
+  const players=[...this.active.values()].map(({farms,places,sights,keeps,heard,tales,maps,beasts,cards,deck,beat,odd,skies,echoes,echoed,omen,hailed,own,left,...p})=>({...p,quay:quay(this,p)}))
+  return {w,players}
+ }
  msg(text,sound='',only=0){this.emit({type:'notice',text,sound,only})}
  action(p,a){
   if(!p||this.active.get(p.id)!==p||typeof a?.type!=='string')return
-  const {w}=this,s=w.stock,fail=text=>this.msg(text,'',p.id)
+  const {w}=this,fail=text=>this.msg(text,'',p.id)
   // The people with names are wherever the hour and the weather have sent them.
   const near=p.travel&&townAt(this.atlas,p.travel.x,p.travel.z);if(near)attend(near,w.time,p.first?.s===0&&near.port.id==='west'?'market':'')
   if(a.type==='cards')return cardAction(this,p,a)
@@ -144,6 +152,8 @@ export class World{
   if(a.type==='swap')return tradeAction(this,p,a)
   if(a.type==='hold')return holdAction(this,p,a)
   if(a.type==='tune')return tuneAction(this,p)
+  if(a.type==='market')return marketAction(this,p,a)
+  if(a.type==='goods')return goodsAction(this,p,a)
   if(a.type==='first')return firstAction(this,p,a)
   if(a.type==='workshop')return workshopAction(this,p,a)
   if(a.type==='joinery')return joineryAction(this,p,a)
@@ -168,9 +178,9 @@ export class World{
    if(['steel','coat','order','glass'].includes(k)&&!forge)return fail('Build a forge first')
    if(k==='steel'&&p.skills.mining<3)return fail('Reach mining rank 3')
    if(k==='drill'&&!forge&&p.skills.mining<3)return fail('Reach mining rank 3 or build a forge')
-   if(!afford(s,crafts[k].cost))return fail('Insufficient supplies')
+   if(!have(materials(w,p),crafts[k].cost))return fail('Insufficient supplies')
    if(k==='meal'&&p.hp>=100&&p.food>99)return fail('Already well fed')
-   pay(s,crafts[k].cost)
+   pay(materials(w,p),crafts[k].cost)
    if(k==='meal'){p.hp=Math.min(100,p.hp+32);p.food=Math.min(100,p.food+46)}
    else{p.gear[k==='order'?'steel':k]=true;if(k!=='skiff')newItem(p,k);skill(p,'building')}
    this.msg(crafts[k].name+'  ·  '+p.name,k==='steel'||k==='order'?'steel':k==='meal'?'food':'build')
@@ -185,10 +195,15 @@ export class World{
   if(b.done)return false
   const {w}=this,cost=b.cost||plans[b.kind].cost
   const needs=Object.keys(cost).filter(k=>(b.paid[k]||0)<cost[k])
-  const k=needs.find(k=>w.stock[k]>0)
+  const town=holdAt(w.province,b.x,b.z)
+  const worker=helper||this.active.get(b.owner)
+  const present=worker?.travel&&distance(worker.travel,b)<46
+  if(helper&&!canBuild(w,helper,b))return false
+  const from=present&&canBuild(w,worker,b)?materials(w,worker,b):town?[store(w,town)]:[]
+  const k=needs.find(k=>have(from,{[k]:1}))
   b.short=k?'':needs[0]
   if(!k)return false
-  w.stock[k]--;b.paid[k]=(b.paid[k]||0)+1;b.count++
+  pay(from,{[k]:1});b.paid[k]=(b.paid[k]||0)+1;b.count++
   if(b.count===b.total){
    b.done=true
    const owner=Object.values(this.people).find(p=>p.id===b.owner)

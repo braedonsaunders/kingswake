@@ -1,3 +1,4 @@
+import {store,give} from './goods.js'
 // What children do all day, which is not what they were told to do.
 import {whereIs,lengthOf,partOf,span,hours,DAY} from '../shared/holds.js'
 import {kidNames,roomForKids,comings,fostered,words,tag,finds} from '../shared/kids.js'
@@ -93,7 +94,7 @@ function* chased(world,c,q,spot){
 function* wait(world,q,by,s){yield world.w.time+s}
 function gift(world,c,q){
  const {w}=world,{d}=c;for(const f of d.folk)if(q.of.includes(f.id))lift(c,f,7,'Somebody played with '+first(q),w.time)
- if(q.gave===d.day)return '';q.gave=d.day;w.stock.gold++;return any(finds)
+ if(q.gave===d.day)return '';q.gave=d.day;give(store(w,c.h),{gold:1});return any(finds)
 }
 export function tagAction(world,p,a,c){
  const q=c.d.kids?.find(q=>q.id===a.id),at=p.travel;if(!q||!at||q.tag||q.a==='sleep'||distance(whereIs(q,world.w.time),at)>5)return

@@ -12,8 +12,9 @@ export function raise({world,p,w},kinds,{grade=0,step=2}={}){
  const v=w.province,made=[]
  const act=a=>world.action(p,{type:'expedition',op:'plan',...a})
  p.travel={x:X,z:Z+6,y:world.atlas.height(X,Z+6),yaw:0,pitch:0,steps:0}
- w.stock={wood:400,stone:300,ore:80,food:60,gold:120}
+ p.goods.wood=2
  act({kind:'camp',x:X,z:Z,r:0});const h=v.holds[0];if(!h)throw Error('No fire was lit: '+outpostError(v,world.atlas,{kind:'camp',x:X,z:Z,r:0}))
+ Object.assign(w.province.hearths[w.province.holds[0].id].stock,{wood:400,stone:300,ore:80,food:60,gold:120})
  h.grade=5
  for(const kind of kinds){
   let done=false
@@ -59,7 +60,7 @@ const v=await voyage('holds-'+mode,o=>{
   console.log(d().folk.length,'people after',(o.w.time-from).toFixed(0),'s');for(let i=0;i<600;i++){o.w.time=Math.round((o.w.time+.1)*10)/10;tickHolds(o.world)}
   o.w.time=hour;for(const q of d().folk){q.at=hour;delete q.p}
  }
- if(mode==='start')Object.assign(o.w.stock,{wood:30,stone:12,food:12,ore:2})
+ if(mode==='start')Object.assign(o.p.goods,{wood:30,stone:12,food:12,ore:2})
  o.ashore(X,Z+5,undefined,0)
 },{width,height,quality,dpr:+(process.env.DPR||1),options:{god:true}})
 try{

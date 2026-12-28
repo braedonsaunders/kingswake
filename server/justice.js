@@ -1,3 +1,4 @@
+import {pay as debit} from './goods.js'
 import {rounds} from '../shared/rounds.js'
 import {armed,heft,watches,sentence,charges,recoveryTime,decisionTime} from '../shared/justice.js'
 import {holdTool} from '../shared/kit.js'
@@ -38,8 +39,8 @@ export function justiceAction(w,p,a){
  if(!town)return w.msg('Return to a town to answer the warrant.','',p.id)
  if(a.op==='pay'){
   // Holding out a purse is putting the sword away. settle sees to the hands.
-  if(!(p.ship?.marks>=p.justice.fine))return w.msg('Short of crowns? Surrender to serve your sentence.','',p.id)
-  p.ship.marks-=p.justice.fine
+  if(!(p.gold>=p.justice.fine))return w.msg('Short of crowns? Surrender to serve your sentence.','',p.id)
+  debit(p,{gold:p.justice.fine})
  }
  settle(w,p,town,a.op)
 }

@@ -131,12 +131,12 @@ test('only accepted combat starts a disturbance, no client-supplied crime or tar
 
 for(const tool of ['sword','bow'])test(tool+' contacts a resident nonlethally, never pays rewards or leaks proxy actors',()=>{
  const group=crew(),{w,p,v,d,events}=group
- const {gold}=w.w.stock,post=()=>JSON.stringify(d.npc.map(n=>[n.role,n.day||n].map(v=>v.x===undefined?v:[v.x,v.y,v.z]))),npc=post()
+ const {gold}=p,post=()=>JSON.stringify(d.npc.map(n=>[n.role,n.day||n].map(v=>v.x===undefined?v:[v.x,v.y,v.z]))),npc=post()
  assault(group,tool)
  assert.equal(v.justice.alerts[0].state,'panic')
  assert.equal(post(),npc)
  assert.equal(v.enemies.length,0)
- assert.equal(w.w.stock.gold,gold)
+ assert.equal(p.gold,gold)
  assert.equal(p.skills.fighting,0)
  assert.ok(!events.some(m=>m.fatal||m.kind==='hurt'))
  assert.ok(!JSON.stringify(w.save()).includes('"contact":true'))
@@ -183,19 +183,19 @@ test('a warrant follows only its owner through saves, leaving town, and arrival 
 test('payment puts the sword away, rejects insolvent and forged attempts and debits the purse exactly once',()=>{
  const group=crew(),{w,p}=group
  assault(group)
- const fine=p.justice.fine,initial=w.w.stock.gold=40
- p.ship.marks=fine-1
+ const fine=p.justice.fine,initial=p.gold=40
+ p.gold=fine-1
  law(w,p,'pay',{amount:-10})
- assert.equal(p.ship.marks,fine-1)
+ assert.equal(p.gold,fine-1)
  assert.ok(p.justice.level)
- p.ship.marks=initial
+ p.gold=initial
  law(w,p,'pay',{fine:-999})
  law(w,p,'pay')
- assert.equal(p.ship.marks,initial-fine)
+ assert.equal(p.gold,initial-fine)
  assert.equal(p.tool,'hands')
  assert.equal(p.justice.level,0)
  assert.equal(p.justice.record,1)
- assert.equal(w.w.stock.gold,initial-fine)
+ assert.equal(p.gold,initial-fine)
 })
 
 test('custody cancels queued attacks, prevents travel, fishing, crafting and movement, and survives reconnect',()=>{
@@ -203,7 +203,7 @@ test('custody cancels queued attacks, prevents travel, fishing, crafting and mov
  assault(group)
  tick(w,3);shore(w,p,'attack')
  assert.ok(w.marches.combat.cuts.length)
- p.ship.marks=0
+ p.gold=0
  law(w,p,'surrender',{duration:0})
  assert.equal(w.marches.combat.cuts.length,0)
  assert.equal(p.justice.until,w.w.time+sentence(2))
@@ -219,7 +219,7 @@ test('custody cancels queued attacks, prevents travel, fishing, crafting and mov
  tick(next,sentence(2)*10-1)
  assert.deepEqual({...q.travel},where)
  assert.ok(!q.fishing&&q.tool==='hands')
- assert.equal(q.ship.marks,0)
+ assert.equal(q.gold,0)
  assert.ok(q.justice.until>next.w.time)
  tick(next,2)
  assert.equal(q.justice.duration,0)
@@ -252,7 +252,7 @@ test('guards can be staggered and subdued without loot, XP or permanent removal'
  p.travel.z+=1.3
  p.gear.steel=true
  p.workshop={edge:w.w.time+20}
- const gold=w.w.stock.gold
+ const gold=p.gold
  for(let n=0;n<3;n++){
   pose(w,p,'sword',{yaw:face(p.travel,v.justice.guards[0])})
   shore(w,p,'attack')
@@ -261,7 +261,7 @@ test('guards can be staggered and subdued without loot, XP or permanent removal'
  assert.equal(p.justice.charge,'resist')
  assert.equal(p.justice.level,3)
  assert.ok(v.justice.guards[0].down)
- assert.equal(w.w.stock.gold,gold)
+ assert.equal(p.gold,gold)
  assert.equal(p.skills.fighting,0)
  law(w,p,'surrender')
  tick(w,190)

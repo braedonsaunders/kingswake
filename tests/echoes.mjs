@@ -21,7 +21,7 @@ try{
   await wait(4500);await snap(walk+'-0-far');const sea=first.stand==='water';if(!sea)await page.keyboard.down('KeyW');for(let i=0;i<(sea?260:40)&&!/E/.test(await page.evaluate(()=>/Touch|Listen/.test((document.getElementById('prompt').textContent+document.getElementById('navy')?.textContent))?'E':''));i++)await wait(100)
   await page.keyboard.up('KeyW');await wait(500);await snap(walk+'-1-stone');console.log(await page.evaluate(()=>[...document.querySelectorAll('#prompt,#navy .interact,.nav-prompt')].map(q=>q.textContent).join('|')),JSON.stringify(await state()))
   await pace('before');await page.keyboard.press(sea?'KeyF':'KeyE');for(const t of [2.6,6.5,11,18,26,34,42]){const s=(await state())?.s??0;await wait(Math.max(50,(t-s)*1000));if([11,18].includes(t))await pace(t);await snap(walk+'-2-'+String(t).padStart(4,'0'));console.log(t,JSON.stringify(await state()))}
-  for(let i=0;i<40&&(await state()).playing;i++)await wait(500);await wait(2200);await snap(walk+'-3-after');console.log(JSON.stringify(await state()),await page.evaluate(()=>[window.kw.p.echoes,window.kw.p.ship?.marks].join(' ')))
+  for(let i=0;i<40&&(await state()).playing;i++)await wait(500);await wait(2200);await snap(walk+'-3-after');console.log(JSON.stringify(await state()),await page.evaluate(()=>[window.kw.p.echoes,window.kw.p.gold].join(' ')))
  }else{
   await wait(3500);await page.keyboard.press('F4');await wait(900);await page.addStyleTag({content:'#soar,#hud,.hud,#top,#landfall,#echo,#navy,#toolbar{visibility:hidden!important}'})
   for(const e of list){

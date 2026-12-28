@@ -1,3 +1,4 @@
+import {give as credit,pay as debit,reward as award} from './goods.js'
 import {dogs,allDogs,gifts} from '../shared/dogs.js'
 import {townAt} from '../shared/lakeside.js'
 import {keeperOf,prices,wellFed,street} from '../shared/keepers.js'
@@ -25,7 +26,7 @@ export function innAction(world,p,a){
  if(hypot(bar.x-q.x,bar.z-q.z)>(a.op==='meal'?15:6.5)||Math.abs(q.y-bar.y)>3)return fail('Come up to the bar')
  if(p.justice?.level)return fail('“Not in here,” says '+k.name+'. “Settle it with the watch first.”')
  const today=floor(w.time/DAY),book=p.inns??={},me=book[k.id]??={n:0},say=(op,o={})=>{world.emit({type:'inn',only:p.id,op,id:k.id,...o});return true}
- const pay=n=>{if(w.stock.gold<n){fail('That is '+n+' crowns, and there are '+floor(w.stock.gold));return false}w.stock.gold-=n;return true}
+ const pay=n=>{if(p.gold<n){fail('That is '+n+' crowns, and there are '+floor(p.gold));return false}debit(p,{gold:n});return true}
  if(a.op==='hello'){me.n=min(999,me.n+1);return true}
  if(a.op==='meal'){
   if(p.hp>=100&&p.food>99&&(p.fed||0)>w.time+30)return fail('You could not eat another thing')
@@ -67,20 +68,20 @@ function sill(world,p,q,a){
  const {w}=world,town=townAt(world.atlas,q.x,q.z),l=town?.lots.find(l=>l.seed===a.seed&&l.type==='house');if(!l||about(l)!==homes.gran)return
  const s=step(l),at=town.world(s.x,s.z),today=floor(w.time/DAY),had=p.sills??={}
  if(hypot(at.x-q.x,at.z-q.z)>9||had[town.port.id]===today)return
- had[town.port.id]=today;w.stock.food++;world.msg('One loaf, still warm  ·  +1 ration','food',p.id)
+ had[town.port.id]=today;award(world,p,{food:1});world.msg('One loaf, still warm  ·  +1 ration','food',p.id)
 }
 // A crown for the musician. The next song is about somewhere, and he will say where if asked nicely.
 function bite(world,p,q,k){
  const {w}=world,o=typeof k==='string'&&Object.hasOwn(street,k)&&street[k],town=townAt(world.atlas,q.x,q.z);if(!o||!town||w.time-(p.bitten||-99)<3)return
  if(p.hp>=100&&p.food>96)return world.msg('You could not eat another thing','',p.id),true
- if(w.stock.gold<o.n){world.msg('That is '+o.n+(o.n>1?' crowns':' crown')+', and there '+(floor(w.stock.gold)===1?'is':'are')+' '+floor(w.stock.gold),'',p.id);return true}
- p.bitten=w.time;w.stock.gold-=o.n;p.food=min(100,p.food+o.food);p.hp=min(100,p.hp+o.hp);if(o.fed)p.fed=max(p.fed||0,w.time+o.fed)
+ if(p.gold<o.n){world.msg('That is '+o.n+(o.n>1?' crowns':' crown')+', and there '+(floor(p.gold)===1?'is':'are')+' '+floor(p.gold),'',p.id);return true}
+ p.bitten=w.time;debit(p,{gold:o.n});p.food=min(100,p.food+o.food);p.hp=min(100,p.hp+o.hp);if(o.fed)p.fed=max(p.fed||0,w.time+o.fed)
  world.emit({type:'inn',only:p.id,op:'bite',id:town.port.id,k});return true
 }
 function tip(world,p,q){
  const {w}=world,town=townAt(world.atlas,q.x,q.z);if(!town||w.time-(p.tipped||-99)<4)return
- if(w.stock.gold<1){world.msg('You have not got a crown to give','',p.id);return true}
- p.tipped=w.time;w.stock.gold--
+ if(p.gold<1){world.msg('You have not got a crown to give','',p.id);return true}
+ p.tipped=w.time;debit(p,{gold:1})
  const today=floor(w.time/DAY),sung=p.sung??={},fresh=sung[town.port.id]!==today;sung[town.port.id]=today
  world.emit({type:'inn',only:p.id,op:'song',id:town.port.id,news:fresh?hear(world,p,q):null});return true
 }
@@ -89,8 +90,8 @@ function pet(world,p,q){
  const {w}=world,town=townAt(world.atlas,q.x,q.z),id=town?.port.id;if(!dogs[id])return
  const known=p.dogs??={},today=floor(w.time/DAY),was=known[id];if(was&&was.d===today)return true
  const n=(was?.n||0)+1,kinds=Object.keys(gifts),gift=n%3===0?kinds[(n/3+id.charCodeAt(0))%kinds.length]:null;known[id]={n,d:today}
- if(gift==='crown')w.stock.gold++;if(gift==='bun')w.stock.food++;if(gift==='stick')w.stock.wood++;if(gift==='button')w.stock.gold+=3
- const all=n===1&&allDogs.every(k=>known[k]);if(all)w.stock.gold+=60
+ if(gift==='crown')credit(p,{gold:1});if(gift==='bun')award(world,p,{food:1});if(gift==='stick')award(world,p,{wood:1});if(gift==='button')credit(p,{gold:3})
+ const all=n===1&&allDogs.every(k=>known[k]);if(all)credit(p,{gold:60})
  world.emit({type:'inn',only:p.id,op:'dog',id,n,...(gift?{gift}:{}),...(all?{all}:{})});return true
 }
 // The nearest thing they have not heard of, on this lake or the older one.

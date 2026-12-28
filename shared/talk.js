@@ -1,3 +1,4 @@
+import {purse} from './stores.js'
 // People at the landmarks. A conversation is a handful of pages with choices.
 // Everything a choice changes is written on the choice, so the server can
 // check it and the page can show it without either knowing the story.
@@ -14,7 +15,7 @@ export function allowed(o,p,w,site,night){
   (n.places===undefined||(p.places?.length||0)>=n.places)&&(n.sights===undefined||(p.sights?.length||0)>=n.sights)&&
   (n.night===undefined||n.night===night)
 }
-export const affords=(o,w)=>Object.entries(o.cost||{}).every(([k,n])=>(w.stock[k]||0)>=n)
+export const affords=(o,p)=>Object.entries(o.cost||{}).every(([k,n])=>(purse(p,k)||0)>=n)
 export const spent=(site,mark,node,i)=>site.id+'/'+mark.id+'/'+node+'/'+i
 // The page a person opens with: the first whose conditions hold, or else the
 // one they keep for strangers.

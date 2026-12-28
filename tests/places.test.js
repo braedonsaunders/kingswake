@@ -146,13 +146,13 @@ test('drawings lead to real ground, and each hoard is dug up once for everybody'
  p.travel={x:h.x,y:atlas.height(h.x,h.z)+.02,z:h.z+1.6,yaw:0,pitch:-.7,steps:0}
  p.travel.y=atlas.height(p.travel.x,p.travel.z)
  p.gear.shovel=true
- const gold=w.w.stock.gold
+ const gold=p.gold
  for(let i=0;i<8&&!book.found['hoard.oak'];i++){w.action(p,{type:'expedition',op:'attack',...{tool:'shovel'},stroke:0});p.tool='shovel';pass(w,.5)}
  assert.equal(book.found['hoard.oak'],'Iris')
- assert.equal(w.w.stock.gold,gold+h.gold+14)
+ assert.equal(p.gold,gold+h.gold+14)
  assert.ok(events.some(e=>e.type==='hoard'&&e.id==='oak'))
  for(let i=0;i<4;i++){w.action(p,{type:'expedition',op:'attack',stroke:0});pass(w,.5)}
- assert.equal(w.w.stock.gold,gold+h.gold+14)
+ assert.equal(p.gold,gold+h.gold+14)
  q.maps=[...hoardIds].filter(k=>k!=='oak');assert.equal(grantMap(w,q),false)
 })
 
@@ -186,8 +186,8 @@ test('a lute is heard by everybody near, and thrown a coin in the street',()=>{
  assert.equal(p.tune,tunes[0].id);assert.ok(w.snap().players.find(o=>o.id===p.id).tuneEnd>w.w.time)
  pass(w,1);w.action(p,{type:'tune'});assert.equal(p.tuneEnd,0)
  pass(w,1);w.action(p,{type:'tune'});assert.equal(p.tune,tunes[1].id)
- const gold=w.w.stock.gold;pass(w,tunes[1].t+2)
- assert.equal(p.tune,null);assert.ok(w.w.stock.gold>gold)
+ const gold=p.gold;pass(w,tunes[1].t+2)
+ assert.equal(p.tune,null);assert.ok(p.gold>gold)
  assert.ok(!('keeps' in w.snap().players[0]),'keepsakes are nobody else’s business')
 })
 

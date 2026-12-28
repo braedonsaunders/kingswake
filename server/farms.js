@@ -1,3 +1,4 @@
+import {give as credit,reward as award} from './goods.js'
 import {homeNear} from '../shared/farms.js'
 import {jobs,jobOf,pickings,mowPoint,hayBed,reach,ladder} from '../shared/farmFolk.js'
 import {DAY} from '../shared/quayRooms.js'
@@ -61,7 +62,7 @@ export function farmAction(world,p,a){
    if(!book.done[h.id])book.n++;book.done[h.id]=today
    const step=ladder[book.n];o.food=min(100,(o.food||0)+40);o.fed=Math.max(o.fed||0,w.time+240)
    const gold=job.gold+(quick?6:0)+(step&&book.done[h.id]===today&&book.top!==book.n?step.gold:0);if(step)book.top=book.n
-   w.stock.gold+=gold;w.stock.food+=job.food;best={gold,food:job.food}
+   credit(p,{gold});award(world,p,{food:job.food});best={gold,food:job.food}
    say('over',{kind:f.kind,k,quick,gold,food:job.food,n:book.n,word:step?.text||'',secs:round(w.time-f.at)},id)
   }
   return !!best

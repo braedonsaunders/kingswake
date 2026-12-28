@@ -1,3 +1,4 @@
+import {give as credit,reward as award} from './goods.js'
 import {adrift,hoards,hoardIds,letters,wishes,strays} from '../shared/treasure.js'
 import {siteById,sites} from '../shared/sites.js'
 import {isNight} from '../shared/talk.js'
@@ -24,9 +25,9 @@ export function digHoard(world,p,hit){
   const h=hoards[id]
   if(book.found['hoard.'+id]||hypot(h.x-hit.x,h.z-hit.z)>3.4)continue
   book.found['hoard.'+id]=p.name
-  world.w.stock.gold+=h.gold
+  credit(p,{gold:h.gold})
   const near=[...world.active.values()].filter(q=>q===p||q.travel&&hypot(q.travel.x-h.x,q.travel.z-h.z)<80)
-  for(const q of near)if(q.ship)q.ship.marks=(q.ship.marks||0)+14
+  for(const q of near)credit(q,{gold:14})
   world.msg(p.name+' dug up '+h.gold+' crowns','success')
   world.emit({type:'hoard',id,by:p.id,x:hit.x,y:hit.y,z:hit.z,gold:h.gold})
   const dug=hoardIds.filter(k=>book.found['hoard.'+k]).length
@@ -71,14 +72,14 @@ function meet(world,p,o){
  if(o.k==='bottle'){
   if(random()>=.42||!grantMap(world,p))say('A letter in a bottle',fresh(p,'letter.',letters))
  }
- if(o.k==='lantern'){w.stock.gold+=2;say('A wish',"“"+fresh(p,'wish.',wishes)+"”")}
+ if(o.k==='lantern'){credit(p,{gold:2});say('A wish',"“"+fresh(p,'wish.',wishes)+"”")}
  if(o.k==='crate'){
   const k=any(['wood','stone','food','ore']),n={wood:9,stone:7,food:7,ore:4}[k]
-  w.stock[k]=(w.stock[k]||0)+n;say('Cargo, adrift','Nobody’s, now. +'+n+' '+({wood:'timber',ore:'iron',food:'provisions'}[k]||k)+' for the stores.')
+  award(world,p,{[k]:n});say('Cargo, adrift','Nobody’s, now. +'+n+' '+({wood:'timber',ore:'iron',food:'provisions'}[k]||k)+' for the stores.')
  }
  if(o.k==='stray'){
   const gold=6+floor(random()*9),news=sites.filter(s=>!s.secret&&s.rumour&&!p.sights.includes(s.id)&&!p.heard.includes(s.id)),s=news.length&&any(news)
-  w.stock.gold+=gold;p.ship.marks=(p.ship.marks||0)+6
+  credit(p,{gold});credit(p,{gold:6})
   if(s)p.heard.push(s.id)
   say('Safe aboard',any(strays)[0]+(s?'<br><br>“'+siteById.get(s.id).rumour+'”':''),{note:'+'+(gold+6)+' crowns'})
  }

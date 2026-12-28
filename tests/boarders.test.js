@@ -58,7 +58,7 @@ test('with the deck clear there is a chest to open and colours to haul down',()=
  const t=hooked('brig'),{w,p,s,e,act,heard}=t;ready(t);act(p,'storm');p.god=true;step(w,3)
  const plan=hullPlan('brig');go(t,p,plan.colours);act(p,'colours');assert.ok(p.travel,'not while they are at it')
  kill(t);assert.ok(s.board.clear);assert.ok(heard.some(m=>m.type==='boarders'&&m.op==='clear'))
- const had=w.w.stock.gold;go(t,p,plan.chest);act(p,'chest');act(p,'chest');assert.equal(w.w.stock.gold,had+4+hulls.brig.guns*3)
+ const had=p.gold;go(t,p,plan.chest);act(p,'chest');act(p,'chest');assert.equal(p.gold,had+4+hulls.brig.guns*3)
  go(t,p,plan.start);act(p,'colours');assert.ok(p.travel,'from the other end of the ship')
  go(t,p,plan.colours);act(p,'colours')
  assert.equal(p.travel,null);assert.equal(s.board,null);assert.equal(s.prizes,1);assert.ok(s.active);step(w,30);assert.equal(alive(w,e).length,0);assert.ok(!w.w.fleet.enemies.includes(e))

@@ -1,3 +1,4 @@
+import {give as credit} from './goods.js'
 import {curioRanks,lureTree,chessGame} from '../shared/curios.js'
 import {toWorld,siteById} from '../shared/sites.js'
 
@@ -8,7 +9,7 @@ export function foundOdd(world,p,site,tell){
  if(p.odd.includes(site.id))return
  p.odd.push(site.id)
  const rank=curioRanks.find(r=>r.n===p.odd.length)
- if(rank){world.w.stock.gold+=rank.gold;p.honor=rank.title}
+ if(rank){credit(p,{gold:rank.gold});p.honor=rank.title}
  tell(world,p)
  world.emit({type:'odd',only:p.id,id:site.id,n:p.odd.length,rank:rank?.title,gold:rank?.gold})
 }
@@ -32,7 +33,7 @@ export function curioAction(world,p,site,mark,{say,fail,tell}){
   if(left<1){fail('Nothing left but the hooks. Give people time');return true}
   const i=(site.index*5+n)%lureTree.found.length
   Object.assign(book.state,{[key]:left-1,[key+'.n']:(n+1)%900,[key+'.t']:left===full?w.time:at+grown*lureTree.every})
-  w.stock.gold+=lureTree.found[i][2];say({lure:i,left:left-1});return true
+  credit(p,{gold:lureTree.found[i][2]});say({lure:i,left:left-1});return true
  }
  if(mark.sit){
   if(!cool('sit',50))p.hp=Math.min(100,p.hp+15)
@@ -61,7 +62,7 @@ export function curioAction(world,p,site,mark,{say,fail,tell}){
   if(n%2){say({chess:n,wait:true});return true}
   book.state[key]=n+1;book.state[key+'.t']=w.time
   const won=n+1===chessGame.length*2-1
-  if(won){if(!p.keeps.includes('king'))p.keeps.push('king');w.stock.gold+=20;tell(world,p);world.msg(p.name+' has won a game of chess, against nobody','success')}
+  if(won){if(!p.keeps.includes('king'))p.keeps.push('king');credit(p,{gold:20});tell(world,p);world.msg(p.name+' has won a game of chess, against nobody','success')}
   say({chess:n+1,won});return true
  }
  if(mark.birl){
@@ -84,7 +85,7 @@ export function fallOff(world,p){
  move(world,p,{x:to.x,z:to.z,y:-.4,swim:true,depth:.35})
  const best=(w.province.slate??={}),list=best[site.id]??=[],mine=list.find(o=>o.name===p.name),first=!list.length||t>list[0].t
  if(t>=2){if(!mine)list.push({name:p.name,t});else if(t>mine.t)mine.t=t;list.sort((a,b)=>b.t-a.t);list.length=Math.min(list.length,8)}
- if(first&&t>=10&&!(world.cool.get('slate'+site.id+p.id)>w.time)){world.cool.set('slate'+site.id+p.id,w.time+300);w.stock.gold+=12}
+ if(first&&t>=10&&!(world.cool.get('slate'+site.id+p.id)>w.time)){world.cool.set('slate'+site.id+p.id,w.time+300);credit(p,{gold:12})}
  world.emit({type:'fell',id:p.id,site:site.id,t,first:first&&t>=2,best:mine?Math.max(mine.t,t):t})
  if(first&&t>=10)world.msg(p.name+' stood on the log for '+t+' seconds, and nobody has done better','success')
 }
@@ -94,7 +95,7 @@ export function tickCurios(world,p){
  if(p.hot&&w.time>p.hot)p.hot=0
  if(p.hot&&q?.swim){
   p.hot=0;p.hp=100
-  const first=!p.tales.includes('sauna');if(first){p.tales.push('sauna');if(p.ship)p.ship.marks=(p.ship.marks||0)+4}
+  const first=!p.tales.includes('sauna');if(first){p.tales.push('sauna');if(p.ship)credit(p,{gold:4})}
   world.emit({type:'cooled',id:p.id,first})
  }
 }

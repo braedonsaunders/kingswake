@@ -10,9 +10,10 @@ process.env.VITE_DIAG='1'
 let hold
 const v=await voyage(process.env.NAME||'raid-'+part,({world,p,w})=>{
  const s=w.province;p.travel={x:X,z:Z+6,y:world.atlas.height(X,Z+6),yaw:0,pitch:0,steps:0};p.ship.active=false;p.district=''
- w.stock={wood:400,stone:300,ore:80,food:60,gold:120};w.time=300;p.tool='sword';p.gear={...p.gear,sheathed:false}
+ p.goods.wood=2;w.time=300;p.tool='sword';p.gear={...p.gear,sheathed:false}
  const act=(kind,x,z,r=0)=>{const n=s.builds.length;world.action(p,{type:'expedition',op:'plan',kind,x,z,r});return s.builds.length>n}
  act('camp',X,Z);hold=s.holds[0];hold.grade=5
+ Object.assign(w.province.hearths[w.province.holds[0].id].stock,{wood:400,stone:300,ore:80,food:60,gold:120})
  for(const kind of ['store','cabin','cabin','woodyard','garden','cabin','lamp','kitchen',...(process.env.TOWER?['watchtower']:[])])for(let r=7,ok=false;r<60&&!ok;r+=2)for(let i=0;i<20&&!ok;i++){
   const a=i*PI/10+r,x=Math.round(X+r*sin(a)),z=Math.round(Z+r*cos(a)),k=Math.abs(sin(a))>Math.abs(cos(a))?(sin(a)>0?3:1):cos(a)>0?2:0
   if(s.builds.some(o=>hypot(o.x-x,o.z-z)<6.8)||outpostError(s,world.atlas,{kind,x,z,r:k}))continue
@@ -27,7 +28,7 @@ const v=await voyage(process.env.NAME||'raid-'+part,({world,p,w})=>{
  p.skills={...p.skills,fighting:4};const [ox,oz]=process.env.CAM?[-52,-18]:[3,5];p.travel.x=X+ox;p.travel.z=Z+oz;p.travel.y=world.atlas.height(X+ox,Z+oz)
 },{quality:process.env.QUALITY||'balanced',width:+(process.env.W||1440),height:+(process.env.H||860)})
 const {page}=v;page.setDefaultTimeout(4000)
-const look=()=>page.evaluate(()=>{const g=window.kw,h=g.w.province.holds[0],d=g.hearths[h.id];return {t:g.w.time,call:d.call,boat:g.holds.live.get(h.id)?.boat&&{x:g.holds.live.get(h.id).boat.x,z:g.holds.live.get(h.id).boat.z},men:g.w.province.enemies.map(e=>({id:e.id,x:e.x,z:e.z,y:e.y,hp:e.hp,k:e.kind,n:e.name,calm:e.calm,load:e.load})),me:{x:g.walker.x,z:g.walker.z,hp:g.p.hp},flags:d.flags,mode:g.mode,stock:{...g.w.stock},acts:d.folk.map(q=>q.a).join()}})
+const look=()=>page.evaluate(()=>{const g=window.kw,h=g.w.province.holds[0],d=g.hearths[h.id];return {t:g.w.time,call:d.call,boat:g.holds.live.get(h.id)?.boat&&{x:g.holds.live.get(h.id).boat.x,z:g.holds.live.get(h.id).boat.z},men:g.w.province.enemies.map(e=>({id:e.id,x:e.x,z:e.z,y:e.y,hp:e.hp,k:e.kind,n:e.name,calm:e.calm,load:e.load})),me:{x:g.walker.x,z:g.walker.z,hp:g.p.hp},flags:d.flags,mode:g.mode,stock:{...h.stock},acts:d.folk.map(q=>q.a).join()}})
 const until=async(f,ms)=>{const end=Date.now()+ms;while(Date.now()<end){const s=await look();if(f(s))return s;await wait(250)}return null}
 const toward=async(o,pitch=-.06)=>{const s=await look();await v.look(atan2(o.x-s.me.x,s.me.z-o.z),pitch)}
 try{

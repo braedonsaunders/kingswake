@@ -109,7 +109,7 @@ export function makeSteamRide(g,{send,note,converse,modal,resume,dialog}){
    box:{text:thinks[today(t)%thinks.length],choices:[{say:'I only wondered.',to:'first'}]},
    sugar:{text:'There is a pause. “The usual number,” says the purser, and puts a sheet of blotting paper over something on the desk.',choices:[{say:'Of course.',to:'first'}]},
    job:{text:'“I sit an hour and I walk a little. Out by that door, up to the bow, a good look at the lake, and back. The lake has not done anything yet, but one of us ought to be watching it.”',choices:[{say:'Quite right.',to:'first'}]}}
-  if(e.role==='steward')return {first:{text:'“Sit anywhere, the chairs are screwed down. There is whitefish, there is pie, and there is a bun that has been round the lake eleven times. I would have the whitefish.”',choices:[{say:'Supper, then.',extra:supper+' crowns',supper:true,off:g.w.stock.gold<supper},{say:'Who eats the bun?',to:'bun'}],leave:'Not just now'},
+  if(e.role==='steward')return {first:{text:'“Sit anywhere, the chairs are screwed down. There is whitefish, there is pie, and there is a bun that has been round the lake eleven times. I would have the whitefish.”',choices:[{say:'Supper, then.',extra:supper+' crowns',supper:true,off:g.p.gold<supper},{say:'Who eats the bun?',to:'bun'}],leave:'Not just now'},
    bun:{text:'“Nobody. It is a member of the crew.”',choices:[{say:'Of course it is.',to:'first'}]}}
   const tell={aunt:['first','aunt'],fiddler:['first','fiddler'],gambler:['first','gambler']}[e.role]
   if(!tell)return null

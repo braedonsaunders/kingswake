@@ -13,12 +13,12 @@ const say=(...a)=>console.log(...a.map(o=>typeof o==='string'?o:JSON.stringify(o
 async function run(name,setup,play){
  if(!part(name))return
  const v=await voyage('steam-'+name,setup,size)
- const tell=()=>v.page.evaluate(()=>({...JSON.parse(window.render_game_to_text()).steam,prompt:document.getElementById('prompt')?.textContent,gold:window.kw?.w.stock.gold,sub:document.getElementById('subtitle')?.hidden?'':document.getElementById('subtitle')?.textContent}))
+ const tell=()=>v.page.evaluate(()=>({...JSON.parse(window.render_game_to_text()).steam,prompt:document.getElementById('prompt')?.textContent,gold:window.kw?.p.gold,sub:document.getElementById('subtitle')?.hidden?'':document.getElementById('subtitle')?.textContent}))
  try{await play({...v,tell})}finally{say(name,'errors',v.errors.length,v.errors.slice(0,3).map(e=>String(e).slice(0,300)));await v.close()}
 }
-const pier=T=>({world,p,ashore,w})=>{w.time=T;w.stock.gold=40;const s=steamAt(A,S,T),q=toWorld(s,9,plank.z),h=headOf(A,s.port);ashore(q.x,q.z,h.top,s.yaw-Math.PI/2);p.district=s.port}
-const afloat=(T,more)=>({world,p,w})=>{w.time=T;w.stock.gold=40;const s=steamAt(A,S,T),q=toWorld(s,-34,0);p.travel=null;p.atYard=false;Object.assign(p.ship,{active:true,x:q.x,z:q.z,yaw:s.yaw,speed:s.speed,sail:2,canvas:.6,anchor:false});more?.({world,p,w,s})}
-const aboard=(T,x,z,y,yaw,more)=>({world,p,w})=>{w.time=T;w.stock.gold=40;const s=steamAt(A,S,T),q=toWorld(s,x,z);p.travel={x:q.x,z:q.z,y,yaw:s.yaw+yaw,pitch:-.05,steps:0,deck:{id:'augusta',x,z,y,yaw}};p.district='';p.line={paid:'augusta'};more?.({world,p,w,s})}
+const pier=T=>({world,p,ashore,w})=>{w.time=T;p.gold=40;const s=steamAt(A,S,T),q=toWorld(s,9,plank.z),h=headOf(A,s.port);ashore(q.x,q.z,h.top,s.yaw-Math.PI/2);p.district=s.port}
+const afloat=(T,more)=>({world,p,w})=>{w.time=T;p.gold=40;const s=steamAt(A,S,T),q=toWorld(s,-34,0);p.travel=null;p.atYard=false;Object.assign(p.ship,{active:true,x:q.x,z:q.z,yaw:s.yaw,speed:s.speed,sail:2,canvas:.6,anchor:false});more?.({world,p,w,s})}
+const aboard=(T,x,z,y,yaw,more)=>({world,p,w})=>{w.time=T;p.gold=40;const s=steamAt(A,S,T),q=toWorld(s,x,z);p.travel={x:q.x,z:q.z,y,yaw:s.yaw+yaw,pitch:-.05,steps:0,deck:{id:'augusta',x,z,y,yaw}};p.district='';p.line={paid:'augusta'};more?.({world,p,w,s})}
 await run('pier',pier(16),async v=>{
  await wait(2500);say(await v.tell());await v.snap('1-pier');await v.key('KeyE',90);await wait(1800);say(await v.tell());await v.snap('2-aboard')
  await v.page.evaluate(()=>{window.kw.walker.yaw-=1.2});await wait(400);await v.snap('3-aft');await v.key('KeyW',900);await wait(400);say(await v.tell());await v.snap('4-walk')

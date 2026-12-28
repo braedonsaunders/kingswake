@@ -1,3 +1,4 @@
+import {carried} from '../shared/goods.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {Box3,Vector3} from 'three'
@@ -82,13 +83,13 @@ test('camp clear, morale break and a single shared cache persist across crew cha
   assert.ok(!w.encounters[camp.id].looted)
   const other=game.add('two','Kite')
   place(camp.x,camp.z);place(camp.x,camp.z,other)
-  const before={...game.w.stock}
+  const before={...carried(p)}
   tick(30)
-  for(const [key,value] of Object.entries(camp.reward))assert.equal(game.w.stock[key],before[key]+value+(key==='gold'?6+3*camp.rank:0))
+  for(const [key,value] of Object.entries(camp.reward))assert.equal(carried(p)[key],before[key]+value+(key==='gold'?6+3*camp.rank:0))
   const copy=new World(structuredClone(game.save()))
   copy.add('two','Kite');copy.tick()
   assert.equal(copy.w.province.enemies.length,0)
-  assert.deepEqual(copy.w.stock,game.w.stock)
+  assert.deepEqual(carried(copy.people.crew),carried(p))
   assert.ok(copy.w.province.encounters[camp.id].looted)
 })
 test('camp canvas gives cover, a hall built over an outpost takes its place',()=>{

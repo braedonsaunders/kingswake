@@ -33,7 +33,7 @@ export function makeStrangers(g,{send,note}){
  function deeds(t){
   const {p,w}=g,list=[],s=p.ship,hold=w.province?.holds?.find(h=>h.owner===p.id)||w.province?.holds?.[0],fish=(w.fishery?.hall||[]).find(f=>f.who===p.id)
   if(s?.victories>1)list.push('victor');if(hold)list.push('founder');if(fish?.g>1500)list.push('fisher');if(p.beat?.length>1)list.push('player');if(p.marbles?.length>1)list.push('marbles')
-  if(p.echoes?.length>2)list.push('stones');if(g.quests?.kindnesses?.()>0)list.push('kind');if(w.stock.gold>400)list.push('rich');else if(w.stock.gold<2)list.push('poor')
+  if(p.echoes?.length>2)list.push('stones');if(g.quests?.kindnesses?.()>0)list.push('kind');if(p.gold>400)list.push('rich');else if(p.gold<2)list.push('poor')
   if(p.food<30)list.push('hungry');if(s&&!s.active&&s.hp>0&&s.port===t.port.id)list.push('ship');if(g.dogs?.heel?.())list.push('dog')
   return {deeds:list,hold:hold?.name,ship:s?.name,fish:fish&&species[fish.id]?.name.toLowerCase()}
  }

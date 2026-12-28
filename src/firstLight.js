@@ -79,7 +79,7 @@ export function makeFirst(g,{converse,send,note,chart}){
    return {...shore,tip:d<520?'Bring her in close and step ashore':d<1500?'Land on any empty shore and press B':'Any empty shore will do. This one is his favourite'}
   },
   event(m){
-   if(m.op==='lot'){g.sound?.play?.('coin',.7);g.lakePin={...shore};marked=true;note('10 timber and 4 rations are aboard')}
+   if(m.op==='lot'){g.sound?.play?.('coin',.7);g.lakePin={...shore};marked=true;note('Received 10 timber and 4 rations')}
    if(m.op==='done'){
     if(g.lakePin?.name===shore.name)g.lakePin=null
     setTimeout(()=>g.places?.say('First light',done,{kind:m.name,big:true,time:10,note:m.gold+' crowns from Osric Grey'}),2600)

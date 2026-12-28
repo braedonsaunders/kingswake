@@ -14,10 +14,10 @@ function afloat(o){
  console.log('beside',k,target,Math.round(q.x),Math.round(q.z))
 }
 let target=0
-const v=await voyage('traffic-'+mode,o=>{o.w.time=hour;Object.assign(o.w.stock,{wood:60,stone:20,gold:40,food:12});if(['hail','ram','perf'].includes(mode))return afloat(o);o.ashore(-21132,380,undefined,0)},{width:+(process.env.W||1440),height:+(process.env.H||860),quality,dpr:+(process.env.DPR||1),options:{god:true}})
+const v=await voyage('traffic-'+mode,o=>{o.w.time=hour;o.p.gold=40;Object.assign(o.p.goods,{wood:60,stone:20,food:12});if(['hail','ram','perf'].includes(mode))return afloat(o);o.ashore(-21132,380,undefined,0)},{width:+(process.env.W||1440),height:+(process.env.H||860),quality,dpr:+(process.env.DPR||1),options:{god:true}})
 const eye=(x,y,z,yaw,pitch)=>v.page.evaluate(([x,y,z,yaw,pitch])=>{Object.assign(window.kw.walker,{x,y,z,yaw,pitch})},[x,y,z,yaw,pitch])
 async function play(){
- const info=()=>v.page.evaluate(id=>{const g=window.kw,s=g.helm,l=g.traffic.live.get(id);return {mode:g.mode,x:s?.x|0,z:s?.z|0,v:s?.speed,near:g.traffic.near.length,l:l&&{d:l.d|0,ox:+l.ox.toFixed(1),oz:+l.oz.toFixed(1),rig:!!l.rig,crew:l.crew?.length},stock:g.w.stock}},target)
+ const info=()=>v.page.evaluate(id=>{const g=window.kw,s=g.helm,l=g.traffic.live.get(id);return {mode:g.mode,x:s?.x|0,z:s?.z|0,v:s?.speed,near:g.traffic.near.length,l:l&&{d:l.d|0,ox:+l.ox.toFixed(1),oz:+l.oz.toFixed(1),rig:!!l.rig,crew:l.crew?.length},stock:g.p.goods}},target)
  await wait(4500);console.log(JSON.stringify(await info()))
  if(mode==='ram'){await v.page.keyboard.press('Space');for(let i=0;i<3;i++){await v.page.keyboard.press('KeyW');await wait(180)}let close=1e9;for(let i=0;i<24;i++){await wait(1000);const q=await v.page.evaluate(id=>{const g=window.kw,s=g.helm,l=g.traffic.live.get(id);return l&&s?[Math.hypot(l.x-s.x,l.z-s.z),Math.hypot(l.ox,l.oz),s.speed]:null},target);if(q&&q[0]<close){close=q[0]}if(i%4===0){console.log(q?.map(n=>+n.toFixed(1)).join(' '));await v.snap('ram-'+i)}}console.log('closest',close.toFixed(1));return}
  await v.snap('a');await v.page.keyboard.press('KeyO');await wait(1600);await v.snap('b');console.log(JSON.stringify(await info()))
@@ -29,7 +29,7 @@ try{
   for(let i=0;i<3;i++){console.log('with',JSON.stringify(await measure()));await v.page.evaluate(()=>{const T=window.kw.traffic;T.keep=T.root.visible;T.root.visible=false});await wait(400);console.log('without',JSON.stringify(await measure()));await v.page.evaluate(()=>{window.kw.traffic.root.visible=true})}
  }else if(mode==='market'){
   await wait(4500);await v.page.keyboard.press('KeyG');await wait(900);await v.page.evaluate(()=>[...document.querySelectorAll('#lr [data-realm]')].find(b=>/^Market/.test(b.textContent.trim())).click());await wait(400);await v.page.click('[data-realm="market goods"]');await wait(500);await v.snap('m1')
-  await v.page.click('[data-realm="swap wood -1"]');await wait(1500);await v.snap('m2');console.log(JSON.stringify(await v.page.evaluate(()=>window.kw.w.stock)))
+  await v.page.click('[data-realm="trade sell wood 10"]');await wait(1500);await v.snap('m2');console.log(JSON.stringify(await v.page.evaluate(()=>window.kw.p.goods)))
  }else if(['hail','ram'].includes(mode)){await play()}else{await wait(4500);await v.page.keyboard.press('F4');await wait(1500)
  await v.page.addStyleTag({content:'#soar,#hud,.hud,#top,#prompt,#vitals,#toolbar{visibility:hidden!important}'})
  if(mode==='models')for(const k of only||Object.keys(craft)){

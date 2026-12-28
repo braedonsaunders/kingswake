@@ -1,3 +1,4 @@
+import {give as credit,pay as debit,reward as award} from './goods.js'
 import {
  isPort,traveler,openRealmState,towns,shores,stories,houses,witnesses,petition,missing,quote,
  counter,sale,succession,objectiveFor,bundle,passage,convoyStep,fleetLeg,fleetPort,mediation,resolution,supper,tables
@@ -30,10 +31,6 @@ const record=(r,line)=>{
  r.log.unshift(line)
  if(r.log.length>6)r.log.pop()
 }
-function transfer(w,cost,sign){
- for(const [key,n] of Object.entries(cost))w.stock[key]+=n*sign
-}
-
 export function realmAction(game,p,a){
  if(!p||game.active.get(p.id)!==p||a?.type!=='realm'||!(p.hp>0))return
  const w=game.w,r=initRealm(game),id=p.district,op=a.op,k=a.key
@@ -51,9 +48,9 @@ export function realmAction(game,p,a){
  const local=line=>game.msg(line,'coin',p.id)
  const event=(line,sound='success')=>{record(r,line);game.msg(line,sound)}
  const pay=q=>{
-  const why=q.why||missing(w,q.cost)
+  const why=q.why||missing(p,q.cost)
   if(why){fail(why);return false}
-  transfer(w,q.cost,-1)
+  debit(p,q.cost)
   return true
  }
  if(op==='pack'){
@@ -81,7 +78,7 @@ export function realmAction(game,p,a){
   if(q.why)return fail(q.why)
   const {from}=me.bale
   me.bale=null
-  transfer(w,q.reward,1)
+  award(game,p,q.reward)
   if(q.back)local('Parcel returned · '+bundle(q.reward))
   else{
    r.sales++
@@ -90,22 +87,16 @@ export function realmAction(game,p,a){
    if(relief)r.voice[side]++
    event(name(from)+' → '+name(id)+' · '+(relief?'Relief for '+houses[side].name:bundle(q.reward)),'coin')
   }
- }else if(op==='buy'||op==='order'){
-  const {order,staple}=counter(w,p,id)
-  if(op==='order'){
-   if(!pay(order))return
-   initKit(p)
-   if(order.batch)p.pack[order.key]=(p.pack[order.key]||0)+order.batch
-   else p.gear[order.key]=true
-   newItem(p,order.key)
-   local(order.name+' · '+town.market.name)
-  }else{
-   if(!pay(staple))return
-   transfer(w,staple.reward,1)
-   local(name(id)+' · '+bundle(staple.reward))
-  }
+ }else if(op==='order'){
+  const {order}=counter(w,p,id)
+  if(!pay(order))return
+  initKit(p)
+  if(order.batch)p.pack[order.key]=(p.pack[order.key]||0)+order.batch
+  else p.gear[order.key]=true
+  newItem(p,order.key)
+  local(order.name+' · '+town.market.name)
  }else if(op==='seal'){
-  const q=petition(w,id)
+  const q=petition(w,id,p)
   if(!pay(q))return
   r.seals[id]=true
   event(name(id)+' signed · '+town.work)
@@ -135,7 +126,7 @@ export function realmAction(game,p,a){
   const t=r.tales[id]
   if(t?.choice==null||t.closed||me.letters[id]!==2)return
   t.closed=true
-  w.stock.gold+=4
+  credit(p,{gold:4})
   me.friends.push(id)
   tickRealm(game)
   event(stories[id].name+' · Home again · 4 crowns','coin')

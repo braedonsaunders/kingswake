@@ -1,3 +1,4 @@
+import {give as credit} from './goods.js'
 import {racers,marbleRanks,topSpeed} from '../shared/youngsters.js'
 import {townAt} from '../shared/lakeside.js'
 import {tell} from './places.js'
@@ -18,12 +19,12 @@ export function marbleAction(world,p,a){
  if(p.marbles.includes(id)){
   // A crown for beating them again, once a day: they do not get much pocket money.
   const paid=world.pockets??=new Map(),key=p.id+id,day=Math.floor(w.time/2400),gold=paid.get(key)===day?0:1
-  paid.set(key,day);w.stock.gold+=gold
+  paid.set(key,day);credit(p,{gold})
   return world.emit({type:'marble',only:p.id,id,again:true,gold})
  }
  p.marbles.push(id)
  const n=p.marbles.length,rank=marbleRanks.find(r=>r.n===n),gold=3+(rank?.gold||0)
- w.stock.gold+=gold
+ credit(p,{gold})
  if(rank)p.honor=rank.title
  tell(world,p)
  world.emit({type:'marble',only:p.id,id,n,gold,rank:rank?.title})

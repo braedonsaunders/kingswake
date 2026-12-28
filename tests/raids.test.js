@@ -14,19 +14,19 @@ const X=-18390,Z=2271,{sin,cos,PI,round,hypot}=Math
 function town(o={}){
  const heard=[],world=new World(undefined,m=>heard.push(m)),p=world.add('k','Tester'),v=world.w.province
  p.ship.active=false;p.travel={x:X,z:Z+8,y:world.atlas.height(X,Z+8),yaw:0,pitch:0,steps:0}
- Object.assign(world.w.stock,{wood:80,stone:60,food:60,ore:6,gold:40})
+ p.goods.wood=2
  const plan=(kind,x,z,r=0)=>{p.travel.x=x+7;p.travel.z=z;const n=v.builds.length;world.action(p,{type:'expedition',op:'plan',kind,x,z,r});return v.builds.length>n?v.builds.at(-1):null}
  const place=kind=>{for(let r=6;r<44;r+=2)for(let i=0;i<24;i++)for(let k=0;k<4;k++){const b={kind,x:round(X+r*sin(i*PI/12)),z:round(Z+r*cos(i*PI/12)),r:k};if(!outpostError(v,world.atlas,b)){const q=plan(kind,b.x,b.z,b.r);if(q){q.done=true;q.count=q.total;return q}}}}
  const run=(s,until)=>{for(let i=0;i<s*10;i++){world.w.time=round((world.w.time+.1)*10)/10;tickHolds(world);tickMarches(world);if(until?.())return true}return false}
- plan('camp',X,Z);const h=v.holds[0],d=v.hearths[h.id];h.grade=1;for(const k of ['store','cabin','cabin','cabin',...(o.tower?['watchtower']:[])])assert.ok(place(k),k)
+ plan('camp',X,Z);const h=v.holds[0],d=v.hearths[h.id];Object.assign(d.stock,{wood:80,stone:60,food:60,ore:6,gold:40});h.grade=1;for(const k of ['store','cabin','cabin','cabin',...(o.tower?['watchtower']:[])])assert.ok(place(k),k)
  run(260,()=>d.folk.length>=2);d.next=1e9;const n=o.souls||5;while(d.folk.length<n)d.folk.push({...d.folk[0],id:900+d.folk.length,n:'Extra Hand'+d.folk.length,t:'strong',j:0,h:0})
  if(o.tower){const b=v.builds.find(b=>b.kind==='watchtower');Object.assign(d.folk[3],{j:b.id,own:0})}
  d.callAt=1e9;d.next=1e9;d.boat=null;d.matter=null;delete d.court
- const s=span(world.w.time);world.w.time+=((300-s)+DAY)%DAY+DAY;d.raidAt=world.w.time;d.raid=o.raid;Object.assign(world.w.stock,{wood:80,stone:60,food:60,gold:100})
+ const s=span(world.w.time);world.w.time+=((300-s)+DAY)%DAY+DAY;d.raidAt=world.w.time;d.raid=o.raid;Object.assign(d.stock,{wood:80,stone:60,food:60,gold:100})
  const call=()=>hearths(world)[h.id].call,ev=e=>heard.filter(m=>m.type==='hold'&&m.op==='raid'&&m.ev===e),men=()=>v.enemies.filter(e=>e.group==='raid:'+h.id)
  const talk=()=>{assert.ok(run(300,()=>call()?.st==='talk'),'he never spoke: '+JSON.stringify(call()));const b=men()[0];Object.assign(p.travel,{x:b.x,z:b.z+1.6,y:world.atlas.height(b.x,b.z+1.6)});return b}
  const say=s=>world.action(p,{type:'hold',op:'raid',hold:h.id,say:s})
- return {world,heard,p,v,h,d,run,call,ev,men,talk,say,stock:world.w.stock}
+ return {world,heard,p,v,h,d,run,call,ev,men,talk,say,stock:d.stock}
 }
 test('they row in by daylight, line up, and wait to be spoken to',()=>{
  const t=town();assert.ok(t.run(60,()=>t.call()?.k==='raid'),'nobody came');assert.equal(t.d.boat.k,'raid');assert.equal(t.call().size,handsOf(5))

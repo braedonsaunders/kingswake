@@ -1,3 +1,4 @@
+import {suppliesAt} from '../shared/goods.js'
 // Talking to the people of your town, the book it is kept in, and the page of
 // the survey that shows what can be built there and what the ground is like.
 import './holds.css'
@@ -26,7 +27,7 @@ export function makeHoldBook(g,{modal,resume,note,send,mode,btn,stock,chart,dial
  const hold=id=>g.w.province.holds?.find(h=>h.id===id),data=id=>g.hearths?.[id]
  const d_=h=>data(h.id)||{folk:[]}
  const near=()=>{const q=g.walker;return q&&holdAt(g.w.province,q.x,q.z)}
- const state=h=>census(g.w.province,h,data(h.id)?.folk||[],g.w.stock,chart())
+ const state=h=>census(g.w.province,h,data(h.id)?.folk||[],h.stock,chart())
  // Any building of a town, the ones people drew for themselves as well.
  const placeOf=q=>{const h=q.j&&g.w.province.holds?.find(h=>data(h.id)?.folk.includes(q));return h&&buildsOf(g.w.province,h,chart()).find(b=>b.id===q.j)},called=b=>b.name||plans[b.kind].name
  const jobName=q=>{const b=placeOf(q);return b?jobs[roleOf(b).job]:helper}
@@ -49,7 +50,7 @@ export function makeHoldBook(g,{modal,resume,note,send,mode,btn,stock,chart,dial
   if(key==='hello'){
    const t=state(h),fresh=said.get(q.id)||{},once=k=>{if(fresh[k]&&g.clock-fresh[k]<400)return false;fresh[k]=g.clock;said.set(q.id,fresh);return true}
    if(new_){spoken=traits[q.t].line;text=`${helloOf(q)} ${spoken}`}
-   else text=spoken=g.w.stock.food<1&&once('hungry')?news.hungry:q.m<34&&once('leaving')?news.leaving:!q.h&&once('bedless')?news.bedless:g.weather?.rain>.25&&once('rain')?news.rain:h.grade>0&&grown.get(h.id)>g.clock-500&&once('grown'+h.grade)?news.grown:d_(h).folk.some(o=>o!==q&&o.c>g.w.time-150)&&d_(h).folk.length>3&&once('fresh')?news.fresh:part==='night'?pick(times.night):part==='evening'?pick(times.evening):part==='morning'?pick(times.morning):pick(work[job])
+   else text=spoken=h.stock.food<1&&once('hungry')?news.hungry:q.m<34&&once('leaving')?news.leaving:!q.h&&once('bedless')?news.bedless:g.weather?.rain>.25&&once('rain')?news.rain:h.grade>0&&grown.get(h.id)>g.clock-500&&once('grown'+h.grade)?news.grown:d_(h).folk.some(o=>o!==q&&o.c>g.w.time-150)&&d_(h).folk.length>3&&once('fresh')?news.fresh:part==='night'?pick(times.night):part==='evening'?pick(times.evening):part==='morning'?pick(times.morning):pick(work[job])
    met.add(q.id)
   }else if(key==='wish')text=q.g?wish.thanks:wish.ask
   else if(key==='work')text=slots(h).some(s=>s.has.length<s.most||s.has.includes(q))?replies.which[0]:slots(h).length?replies.which[0]:replies.none[0]
@@ -112,7 +113,7 @@ export function makeHoldBook(g,{modal,resume,note,send,mode,btn,stock,chart,dial
   if(page==='morning')return
   const h=hold(open),d=data(open);if(!h||!d)return resume()
   const {worn,wornRev,boat,trade,...life}=d,builds=g.w.province.builds
-  const key=JSON.stringify([tab,h,{...life,folk:d.folk.map(q=>[q.id,q.j,q.h,q.g,q.m,q.wed,q.ups])},!!boat,Object.values(g.w.stock).map(floor),builds.length,builds.map(b=>b.done?b.level||0:b.count).join(''),builds.map(b=>b.up?.count||'').join(''),tab==='barge'&&d.line?.at&&floor((g.w.time-d.line.at)/10)])
+  const key=JSON.stringify([tab,h,g.players.map(p=>p.name),{...life,folk:d.folk.map(q=>[q.id,q.j,q.h,q.g,q.m,q.wed,q.ups])},!!boat,Object.values(h.stock).map(floor),builds.length,builds.map(b=>b.done?b.level||0:b.count).join(''),builds.map(b=>b.up?.count||'').join(''),tab==='barge'&&d.line?.at&&floor((g.w.time-d.line.at)/10)])
   if(!force&&key===last)return;last=key
   const t=state(h),scroll=dialog().querySelector('.hb-body')?.scrollTop||0,names=pages.tabs(h,d,t);if(!names.some(([k])=>k===tab))tab='town'
   const typing=document.activeElement?.id==='hb-name'&&document.activeElement.value,focus=document.activeElement?.dataset?.hb
@@ -127,6 +128,10 @@ export function makeHoldBook(g,{modal,resume,note,send,mode,btn,stock,chart,dial
    const k=e.target.closest('[data-hb]')?.dataset.hb;if(!k)return
    g.sound?.play('page',.4)
    if(k.startsWith('tab/')){tab=k.slice(4);pages.reset();body.scrollTop=0;return draw(true)}
+   if(k.startsWith('share/')||k.startsWith('unshare/')){
+    const [op,name]=k.split('/')
+    return send('goods',{op,hold:h.id,name})
+   }
    if(k.startsWith('to/'))return send('hold',{hold:h.id,op:'line',to:k.slice(3)})
    if(k.startsWith('want/'))return send('hold',{hold:h.id,op:'line',want:k.slice(5)})
    const r=pages.click(k,h,d);if(r==='leave')return resume();if(r)draw(true)
@@ -143,7 +148,7 @@ export function makeHoldBook(g,{modal,resume,note,send,mode,btn,stock,chart,dial
   else if(!l?.go)state='She lies at the jetty with nothing to do. Choose a harbour.'
   else{
    const q=whereBarge(l,g.w.time,{}),mins=n=>{const m=max(1,round(n/60));return m+(m===1?' minute':' minutes')},R=runs(l)
-   if(q.leg==='home'){const k=l.load?.k||bestLoad(l.to,g.w.stock,R.a/1000,d.folk.length);state=l.load?`At the jetty, loading. <b>${l.load.n} of ${full}</b> ${word(l.load.k)} aboard.`:k?`At the jetty. They are carrying ${word(k)} out to her.`:`At the jetty, with nothing to take. They keep ${spare.wood} timber, ${spare.stone} stone and ${spare.ore} iron back for the town.`}
+   if(q.leg==='home'){const k=l.load?.k||bestLoad(l.to,h.stock,R.a/1000,d.folk.length);state=l.load?`At the jetty, loading. <b>${l.load.n} of ${full}</b> ${word(l.load.k)} aboard.`:k?`At the jetty. They are carrying ${word(k)} out to her.`:`At the jetty, with nothing to take. They keep ${spare.wood} timber, ${spare.stone} stone and ${spare.ore} iron back for the town.`}
    else state=(q.leg==='out'?`On her way to ${at.name}${l.load?' with '+l.load.n+' '+word(l.load.k):''}.`:q.leg==='there'?`Off ${at.name}, unloading.`:`Coming home${l.got?' with '+(l.got.k==='folk'?l.got.n+(l.got.n===1?' new neighbour':' new neighbours'):l.got.n+' '+word(l.got.k)):''}.`)+` ${who?firstOf(who)+' has the tiller. ':''}Home in about ${mins(q.left)}.`
    state+=`</p><p class="hb-note">There and back in ${mins(R.all)}. ${l.n?l.n+(l.n===1?' voyage':' voyages')+', '+floor(l.made)+' crowns.':'Her first voyage.'}`
   }
@@ -155,7 +160,7 @@ export function makeHoldBook(g,{modal,resume,note,send,mode,btn,stock,chart,dial
   const n=d.folk.length;if(n>=grades[h.grade].most)return 'Full, for a '+grades[h.grade].name.toLowerCase()+'. Grow, and more will come.'
   if(!n)return ''
   if(t.beds<=n)return '<b>Nobody else will come until there is a bed for them.</b> A cabin sleeps two.'
-  if(g.w.stock.food<n)return '<b>Nobody sails to a place without food.</b> Put some by.'
+  if(h.stock.food<n)return '<b>Nobody sails to a place without food.</b> Put some by.'
   return 'There is a bed waiting. A sail could turn in at any time.'
  }
 
@@ -243,7 +248,7 @@ g.sound?.play('founded',1)??0;g.sound?.play('bell-ship',.7)}
   const t=state(h),d=data(h.id),todo=goalsOf(t,h.grade).filter(o=>!o.ok)
   let text=todo.slice(0,2).map(o=>o.text+(o.of>1?' '+o.n+'/'+o.of:'')).join('  ·  ')||grades[h.grade].line
   if(!d.folk.length)text=d.boat?'A boat is coming in to the fire. Follow the diamond.':'The smoke is up. Build a storeyard while you wait.'
-  else if(g.w.stock.food<1)text='Nobody has anything to eat'
+  else if(h.stock.food<1)text='Nobody has anything to eat'
   else if(d.matter)text='Something to settle  ·  G'
   else{const o=(d.asks||[]).find(o=>o.seen)||(floor(g.clock/14)%2?d.asks?.[floor(g.clock/28)%d.asks.length]:null),q=o&&d.folk.find(q=>q.id===o.q);if(q)text=firstOf(q)+': '+(o.seen?o.k==='tale'?'tell it at the fire tonight':'they are waiting to hear':o.hint)}
   const ship=d.boat&&!d.boat.ok&&g.holds.live.get(h.id)?.boat
@@ -292,12 +297,12 @@ g.sound?.play('founded',1)??0;g.sound?.play('bell-ship',.7)}
   const h=at(),wood=!!pieces[s.kind],group=wood?'wood':groupOf(s.kind),t=h&&state(h),goals=h?goalsOf(t,h.grade):[]
   const cards=(wood?Object.keys(pieces):order.filter(k=>groupOf(k)===group&&(k!=='camp'||!h))).map(k=>{
    const role=roleOf(k),lock=h&&(role?.grade||0)>h.grade?grades[role.grade].name:!h&&works[k]&&k!=='camp'?'Fire first':'',want=goals.some(o=>o.kind===k&&!o.ok),n=h?t.builds.filter(b=>b.kind===k).length:0
-   return `<button class="card ${k===s.kind?'active':''} ${lock?'locked':''}" data-do="choose-${k}"><img src="/art/plans/${k}.webp" alt="" draggable="false">${want?'<em>Wanted</em>':''}${n?`<i>${n}</i>`:''}<strong>${plans[k].name}</strong>${lock?`<span class="lock">${lock==='Fire first'?lock:'When it is a '+lock.toLowerCase()}</span>`:stock(plans[k].cost,g.w.stock,true)}</button>`}).join('')
-  return `<div class="paper hold-plan">${btn('×','resume','close')}<div class="label">${h?safe(h.name)+' · '+grades[h.grade].name:'A place of your own'}</div>${tabs(group)}<div id="planstock">${stock(g.w.stock)}</div><div class="hold-cards">${cards}</div><div class="hold-foot"><h3>${plans[s.kind].name}</h3><p id="plandesc">${plans[s.kind].desc}</p><div id="land"></div><div class="row">${btn('Rotate  R','rotate','small')+btn('Snap  '+(s.snap?'✓':'–'),'snap','small')+btn('Queue','queue','small')}</div>
+   return `<button class="card ${k===s.kind?'active':''} ${lock?'locked':''}" data-do="choose-${k}"><img src="/art/plans/${k}.webp" alt="" draggable="false">${want?'<em>Wanted</em>':''}${n?`<i>${n}</i>`:''}<strong>${plans[k].name}</strong>${lock?`<span class="lock">${lock==='Fire first'?lock:'When it is a '+lock.toLowerCase()}</span>`:stock(plans[k].cost,suppliesAt(g.w,g.p,s.ghost),true)}</button>`}).join('')
+  return `<div class="paper hold-plan">${btn('×','resume','close')}<div class="label">${h?safe(h.name)+' · '+grades[h.grade].name:'A place of your own'}</div>${tabs(group)}<div id="planstock">${stock(suppliesAt(g.w,g.p,s.ghost))}</div><div class="hold-cards">${cards}</div><div class="hold-foot"><h3>${plans[s.kind].name}</h3><p id="plandesc">${plans[s.kind].desc}</p><div id="land"></div><div class="row">${btn('Rotate  R','rotate','small')+btn('Snap  '+(s.snap?'✓':'–'),'snap','small')+btn('Queue','queue','small')}</div>
  <div id="support-options"></div></div></div><div id="plan-msg"></div>`
  }
  // Changes whenever the cards would.
- const planKey=()=>{const h=at(),d=h&&data(h.id);return h?h.id+'/'+h.grade+'/'+(d?.folk.length||0)+'/'+g.w.province.builds.length+'/'+g.w.province.builds.reduce((n,b)=>n+(b.done?1:0),0)+Object.entries(plans).map(([k,o])=>Object.entries(o.cost).every(([k,n])=>g.w.stock[k]>=n)?1:0).join(''):''}
+ const planKey=()=>{const h=at(),d=h&&data(h.id);return h?h.id+'/'+h.grade+'/'+(d?.folk.length||0)+'/'+g.w.province.builds.length+'/'+g.w.province.builds.reduce((n,b)=>n+(b.done?1:0),0)+Object.entries(plans).map(([k,o])=>Object.entries(o.cost).every(([k,n])=>suppliesAt(g.w,g.p,g.survey.ghost)[k]>=n)?1:0).join(''):''}
  // What this piece of ground has to offer, read where the plan is.
  const stars=n=>'●'.repeat(n)+'<i>'+'●'.repeat(5-n)+'</i>'
  function land(s,write){

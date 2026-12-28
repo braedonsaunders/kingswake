@@ -1,3 +1,4 @@
+import {purse as balance} from './stores.js'
 import {quests} from './questsStories.js'
 import {realmNPC,shores} from './realm.js'
 import {siteById} from './sites.js'
@@ -122,6 +123,6 @@ export function requirement(w,p,entry,choice){
   if(quiet!==(need==='quiet'))return quiet?'You kept the children off the rolls':'The children are on the rolls'
  }
  if(cost)for(const [key,n] of Object.entries(cost))
-  if(w.stock[key]<n)return 'Need '+rewardText({[key]:n-w.stock[key]})+' in shared stores'
+  if(balance(p,key)<n)return 'Need '+rewardText({[key]:n-balance(p,key)})+' to continue'
  return ''
 }

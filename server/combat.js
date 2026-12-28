@@ -362,11 +362,11 @@ function encountersTick(game,players){
       state.cleared=true;state.still=w.time+2.6
       game.msg(c.name+' cleared  ·  Recover supplies by the fire','success')
     }
-    if(state.cleared&&!state.looted&&!(state.still>w.time)&&range<2.3&&players.some(p=>
-      distance(p,c)<2.3&&abs(p.y-game.t.height(c.x,c.z))<2.4)){
+    const taker=state.cleared&&!state.looted&&!(state.still>w.time)&&range<2.3&&players.find(p=>
+      distance(p,c)<2.3&&abs(p.y-game.t.height(c.x,c.z))<2.4)
+    if(taker){
       state.looted=true
-      for(const [k,v] of Object.entries(c.reward))w.stock[k]+=v
-      game.spoils(c)
+      game.spoils(c,taker)
     }
   }
 }

@@ -1,3 +1,4 @@
+import {give as credit} from './goods.js'
 import {skies,glassAt,auroraPower,meteorPower,weatherAt} from '../shared/skies.js'
 import {fogAt} from '../shared/fog.js'
 import {steamerAt} from '../shared/steamer.js'
@@ -20,7 +21,7 @@ export function skyAction(world,p,a){
  if(!o||!q||p.hp<=0||p.skies.includes(a.id))return
  if(could[a.id]&&!could[a.id](w,q,p))return
  p.skies.push(a.id)
- if(p.ship)p.ship.marks=(p.ship.marks||0)+3
+ if(p.ship)credit(p,{gold:3})
  const n=p.skies.length,glass=n>=glassAt&&!p.keeps.includes('weatherglass')
  if(glass)p.keeps.push('weatherglass')
  // Whoever has seen her burning has heard of the lamp.

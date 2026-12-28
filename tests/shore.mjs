@@ -24,11 +24,10 @@ function visitor(name,x,z){
  p.district='west'
  return p
 }
-visitor('Iris',tree.x,tree.z+2)
+visitor('Iris',tree.x,tree.z+2).goods.stone=6
 const hunter=visitor('Alba',camp.x,camp.z+6)
 hunter.tool='sword';hunter.gear.steel=true;hunter.gear.coat=true
 hunter.skills.fighting=4
-world.w.stock.stone=6
 writeFileSync(data+'/lake.json',JSON.stringify(world.save()))
 const server=spawn(process.execPath,['server/index.js'],{env:{...process.env,PORT:'0',KINGSWAKE_DATA:data},stdio:['ignore','pipe','inherit']})
 const closed=once(server,'close')
@@ -48,7 +47,7 @@ try{
    if(errors.length)break
    await p.waitForTimeout(130)
   }
-  throw Error('Timeout '+fn+' '+JSON.stringify([s.mode,s.travel,s.prompt,s.stock,s.survey?.error,errors]))
+  throw Error('Timeout '+fn+' '+JSON.stringify([s.mode,s.travel,s.prompt,s.player.goods,s.survey?.error,errors]))
  }
  async function snap(name,p=page){
   await p.waitForTimeout(330)
@@ -81,7 +80,7 @@ try{
  await snap('forest')
  await key('F3')
  await page.keyboard.down('x')
- await until(o=>o.stock.wood>=6,24500)
+ await until(o=>o.player.goods.wood>=6,24500)
  await page.keyboard.up('x')
  await snap('felled')
  console.log('forest',await page.locator('#frame-meter').innerText())
@@ -119,7 +118,7 @@ try{
  while(Date.now()<end){
   const s=await state(rival),q=s.travel
   const foe=s.enemies.sort((a,b)=>distance(q,a)-distance(q,b))[0]
-  if(!foe||s.stock.gold>0){credit=s.stock.gold;break}
+  if(!foe||s.player.gold>0){credit=s.player.gold;break}
   await look(Math.atan2(foe.x-q.x,q.z-foe.z),-.08,rival)
   if(distance(q,foe)>3.02)await rival.keyboard.down('w')
   else await rival.keyboard.up('w')
@@ -128,12 +127,12 @@ try{
  await rival.keyboard.up('w');await rival.keyboard.up('x')
  await snap('fight',rival)
  assert.ok(credit>0,'a bandit can be defeated at the camp')
- const coop=await until(o=>o.players.length===2&&o.stock.gold>0)
+ const coop=await until(o=>o.players.length===2&&o.player.gold>0)
  assert.equal(coop.outposts.length,1)
  await rival.close()
  await page.reload();await page.click('[data-do="continue"]')
  const back=await until(o=>o.travel&&o.mode==='play')
- assert.ok(back.earth===1&&back.outposts[0].done&&back.stock.gold>=3)
+ assert.ok(back.earth===1&&back.outposts[0].done&&back.player.gold>=3)
  assert.deepEqual(errors,[])
  console.log('PASS shore / harvest / fine cut / outposts / bounty / shared combat / offline rejoin',survey.kind)
 }catch(e){

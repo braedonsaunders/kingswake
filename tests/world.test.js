@@ -39,62 +39,49 @@ function plan(game,p,kind,x,z,r=0){
 const craft=(game,p,kind)=>act(game,p,'craft',{kind})
 const restore=game=>new World(JSON.parse(JSON.stringify(game.save())))
 
-test('shared work, personal training, offline ownership and advancement while a partner is away',()=>{
+test('harvests stay with the gatherer and a private plan waits for its owner',()=>{
  const game=new World(),a=game.add('a','Pine'),b=game.add('b','Ash'),{w}=game,v=w.province
  const [tree]=wild(game,'tree'),[rock]=wild(game,'rock')
  stand(game,a,tree.x,tree.z+2);a.tool='axe'
- shore(game,a,'attack')
- shore(game,a,'attack')
+ shore(game,a,'attack');shore(game,a,'attack')
  assert.equal(v.damage[tree.id],1,'attack cooldown')
  gather(game,b,tree)
- assert.equal(w.stock.wood,6)
- assert.equal(a.skills.logging,0)
- assert.equal(b.skills.logging,1)
- stand(game,a)
+ assert.equal(a.goods.wood,0);assert.equal(b.goods.wood,6)
+ assert.equal(a.skills.logging,0);assert.equal(b.skills.logging,1)
+ stand(game,a);stand(game,b)
  const hall=plan(game,a,'cottage',X-15,Z)
- game.remove(a)
- shore(game,a,'cancel',{id:hall.id})
- tick(game,60)
- assert.equal(hall.count,6)
- assert.equal(hall.short,'stone')
- w.stock.stone=3
- tick(game,30)
- assert.equal(hall.count,9)
- gather(game,b,rock)
- if(!hall.done){stand(game,b,X-15,Z+3.5);swing(game,b,'hammer')}
- assert.ok(hall.done)
- assert.equal(a.skills.building,2)
+ game.remove(a);shore(game,a,'cancel',{id:hall.id});tick(game,60)
+ assert.equal(hall.count,0);assert.equal(b.goods.wood,6)
  const back=game.add('a','Elm')
- assert.equal(back.id,a.id)
- assert.equal(back.name,'Elm')
- act(game,back,'talent',{key:'artisan'})
- assert.ok(a.perks.artisan)
- stand(game,back)
- const wall=plan(game,a,'wall',X-8,Z)
- w.stock.stone=2
- game.remove(a)
- tick(game,7)
- assert.equal(wall.count,2,'offline artisan still benefits the crew')
+ assert.equal(back.id,a.id);assert.equal(back.name,'Elm')
+ act(game,b,'goods',{op:'drop',key:'wood',n:6})
+ act(game,a,'goods',{op:'take',id:v.piles[0].id})
+ tick(game,60);assert.equal(hall.count,6);assert.equal(hall.short,'stone')
+ gather(game,a,rock);stand(game,a);tick(game,30)
+ assert.ok(hall.done);assert.equal(a.skills.building,2)
+ act(game,a,'talent',{key:'artisan'});assert.ok(a.perks.artisan)
+ const wall=plan(game,a,'wall',X-8,Z);a.goods.stone=3
+ game.remove(a);tick(game,7)
+ assert.equal(wall.count,0,'no automatic spending from an absent player')
  game.remove(b)
- const paused=JSON.stringify(game.save())
- tick(game,1000)
+ const paused=JSON.stringify(game.save());tick(game,1000)
  assert.equal(JSON.stringify(game.save()),paused)
  const next=restore(game)
- next.add('b','Ash')
- next.w.stock.stone=1
- tick(next,7)
- assert.ok(next.w.province.builds.find(b=>b.kind==='wall').done)
- assert.equal(next.add('a','Elm').skills.building,4)
+ next.add('b','Ash');const owner=next.add('a','Elm')
+ tick(next,17);assert.ok(next.w.province.builds.find(b=>b.kind==='wall').done)
+ assert.equal(owner.skills.building,4)
 })
 
-test('whoever drives in the last piece learns from it, and so does the owner',()=>{
+test('a visitor cannot refit an unshared wall or spend its owner’s stone',()=>{
  const game=new World(),a=game.add('a','Pine'),b=game.add('b','Ash'),{w}=game
  stand(game,a);stand(game,b,X-8,Z+1.6)
  const wall=plan(game,a,'wall',X-8,Z)
- for(let i=0;i<3;i++){w.stock.stone=1;b.tool='hammer';w.time+=1;shore(game,b,'attack')}
- assert.ok(wall.done)
- assert.equal(a.skills.building,2)
- assert.equal(b.skills.building,1)
+ a.goods.stone=b.goods.stone=3
+ for(let i=0;i<3;i++){b.tool='hammer';w.time+=1;shore(game,b,'attack')}
+ assert.equal(wall.count,0)
+ assert.equal(a.goods.stone,3);assert.equal(b.goods.stone,3)
+ tick(game,28);assert.ok(wall.done)
+ assert.equal(a.skills.building,2);assert.equal(b.skills.building,0)
 })
 
 test('a plan holds back the trees on its site and a cancelled one gives them back as they were',()=>{
@@ -115,7 +102,7 @@ test('a plan holds back the trees on its site and a cancelled one gives them bac
   shore(game,a,'cancel',{id:hall.id})
   assert.equal(v.felled[n.id],after)
  }
- assert.equal(w.stock.wood,6)
+ assert.equal(a.goods.wood,6)
  tick(game,Math.ceil((regrow-w.time)*10)+11)
  assert.ok(!v.felled[stump.id],'it has grown again')
 })
@@ -123,26 +110,27 @@ test('a plan holds back the trees on its site and a cancelled one gives them bac
 test('forge recipes, commissioning, meals and perks enforce prerequisites and pay exactly once',()=>{
  const game=new World(),a=game.add('a','Pine'),b=game.add('b','Ash'),{w}=game
  stand(game,a);stand(game,b)
- Object.assign(w.stock,{wood:60,stone:60,gold:40,ore:40})
- const stock={...w.stock}
+ Object.assign(a.goods,{wood:50,stone:40,ore:35});a.gold=40
+ const stock={...a.goods}
  for(const k of ['meal','steel','order','coat','glass','drill'])craft(game,a,k)
  act(game,a,'talent',{key:'logger'})
- assert.deepEqual(w.stock,stock)
+ assert.deepEqual(a.goods,stock)
  assert.deepEqual(a.gear,{})
  assert.deepEqual(a.perks,{})
  a.hp=45;a.food=34
  craft(game,a,'meal')
- assert.deepEqual([a.hp,a.food,w.stock.food],[77,80,3])
+ assert.deepEqual([a.hp,a.food,a.goods.food],[77,80,3])
  craft(game,a,'meal')
- assert.deepEqual([a.hp,a.food,w.stock.food],[100,100,2])
+ assert.deepEqual([a.hp,a.food,a.goods.food],[100,100,2])
  const forge=plan(game,a,'smithy',X-15,Z)
  tick(game,120)
  assert.ok(forge.done)
+ Object.assign(b.goods,{wood:36,stone:20,ore:25});b.gold=36
  stand(game,b,X+25,Z)
  craft(game,b,'coat')
  assert.ok(!b.gear.coat,'the forge is a walk away')
  stand(game,b)
- const before={...w.stock},made=['drill','axe','bow','coat','glass','order','steel']
+ const before={...b.goods},made=['drill','axe','bow','coat','glass','order','steel']
  for(const k of made.slice(0,5))craft(game,b,k)
  craft(game,b,'steel')
  assert.ok(!b.gear.steel)
@@ -151,19 +139,19 @@ test('forge recipes, commissioning, meals and perks enforce prerequisites and pa
  a.skills.mining=3
  craft(game,a,'steel')
  assert.deepEqual(a.gear,{steel:true})
- const paid={...w.stock}
- for(const k in before)assert.equal(paid[k],before[k]-made.reduce((n,m)=>n+(crafts[m].cost[k]||0),0),k)
+ const paid={...b.goods},own={...a.goods}
+ for(const k in before)assert.equal(paid[k],before[k]-made.slice(0,6).reduce((n,m)=>n+(crafts[m].cost[k]||0),0),k)
  for(const k of made)craft(game,b,k)
  craft(game,a,'order')
- assert.deepEqual(w.stock,paid)
+ assert.deepEqual(b.goods,paid)
  b.skills.logging=3
  act(game,b,'talent',{key:'logger'})
  act(game,a,'talent',{key:'mason'})
  gather(game,b,wild(game,'tree')[0])
  gather(game,a,wild(game,'rock')[0])
- assert.equal(w.stock.wood,paid.wood+12)
- assert.equal(w.stock.stone,paid.stone+10)
- assert.equal(w.stock.ore,paid.ore+4)
+ assert.equal(b.goods.wood,paid.wood+12)
+ assert.equal(a.goods.stone,own.stone+10)
+ assert.equal(a.goods.ore,own.ore+4)
  act(game,a,'expedition',{op:'yard'})
  craft(game,a,'axe')
  assert.ok(!a.gear.axe,'not from the deck of a ship')
@@ -192,7 +180,7 @@ test('nobody is built into a hall, whether they are there or away',()=>{
  const game=new World(),a=game.add('a','Elm'),b=game.add('b','Ash'),{w}=game
  stand(game,a,X-15,Z)
  game.remove(a)
- Object.assign(w.stock,plans.cottage.cost)
+ Object.assign(b.goods,plans.cottage.cost)
  stand(game,b)
  const hall=plan(game,b,'cottage',X-15,Z)
  stand(game,b,X-15,Z-1.8)

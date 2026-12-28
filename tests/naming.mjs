@@ -8,7 +8,7 @@ process.env.VITE_DIAG='1'
 let rock,spots
 const v=await voyage('naming',({world,p,w})=>{
  p.travel={x:X,z:Z+7,y:world.atlas.height(X,Z+7),yaw:0,pitch:0,steps:0};p.ship.active=false;p.district='';p.tool='axe'
- w.stock={wood:120,stone:80,ore:20,food:60,gold:60};w.time=600
+ Object.assign(p.goods,{wood:60,stone:40,ore:8,food:20});p.gold=40;w.time=600
  // A rock with nothing else in the way, from three metres off and from one.
  for(let r=20;r<400&&!rock;r+=20)for(let i=0;i<12&&!rock;i++)for(const n of nearbyGrove(world.atlas.source,X+r*sin(i),Z+r*cos(i),12)){
   if(n.type==='tree')continue

@@ -1,3 +1,4 @@
+import {store,give,pay,deliver} from './goods.js'
 // The nights a town remembers. A bear that knows where the food is, and two of
 // the Magpies in a boat without a lamp. Neither comes when nobody is at home to
 // do something about it; then there is only something to read about at breakfast.
@@ -30,7 +31,7 @@ export function consider(world,c,t){
  const s=span(now);if(now<d.callAt||s<dusk||s>dawn||d.feast>now||d.boat)return
  if(!about(world,h).length)return
  // A plate has been put out, and somebody is expected.
- if(d.bear?.pact==='fish'&&(d.bear.fed||0)<now-DAY*.6&&w.stock.food>3){if(bear(world,c,true)){d.bear.fed=round(now);if(random()<.5)later(c,now,.5)}return}
+ if(d.bear?.pact==='fish'&&(d.bear.fed||0)<now-DAY*.6&&c.d.stock.food>3){if(bear(world,c,true)){d.bear.fed=round(now);if(random()<.5)later(c,now,.5)}return}
  const first=!d.bear?.n,due=d.due;delete d.due
  const wantBear=due?due==='bear':first||d.bear?.pact!=='fish'&&(d.robbed||0)>(d.bear.n||0)*.7||random()<.4
  if(!(wantBear?bear(world,c)||rob(world,c):rob(world,c)||bear(world,c)))d.callAt=now+200
@@ -41,8 +42,8 @@ export function overnight(world,c){
  if(c.call||h.grade<1||d.folk.length<3||now<(d.callAt??Infinity)||about(world,h).length)return ''
  later(c,now);const g=guards(c)[0],name=bearOf(h)
  if(g)return any([g.n.split(' ')[0]+' rang the bell at two in the morning, and whoever it was went away again.','A boat came in without a lamp. '+g.n.split(' ')[0]+' said good evening to it from the tower, and it went out again.'])
- if(d.bear?.pact==='fish'){w.stock.food=max(0,w.stock.food-2);return name+' came for the plate. The plate has been washed. It was not washed by us.'}
- const n=min(w.stock.food,d.bear?.pact==='high'?3:4+floor(random()*4));if(n<1)return '';w.stock.food-=n
+ if(d.bear?.pact==='fish'){pay(store(w,c.h),{food:min(2,c.d.stock.food)});return name+' came for the plate. The plate has been washed. It was not washed by us.'}
+ const n=min(c.d.stock.food,d.bear?.pact==='high'?3:4+floor(random()*4));if(n<1)return '';pay(store(w,c.h),{food:n})
  return 'Something has been at the food. '+n+' rations are gone, and there is a footprint by the store the size of a plate. A guard tower would hear it coming.'
 }
 
@@ -55,7 +56,7 @@ const stay=(c,e,a,f,secs)=>{const at=whereIs(e,c.now());delete e.p;Object.assign
 function larder(c){const n=c.near().filter(b=>b.done);for(const k of ['store','kitchen','fishery','garden']){const b=n.find(b=>b.kind===k);if(b)return b}return c.h}
 function bear(world,c,tame=false){
  const {w}=world,{h,d}=c,now=w.time;c.now=()=>w.time
- if(!tame&&w.stock.food<5)return false
+ if(!tame&&c.d.stock.food<5)return false
  const goal=tame?{x:h.x,z:h.z}:c.depot('food').b?{...c.depot('food'),r:.2}:larder(c),who=about(world,h),e={id:'bear',k:'bear',s:h.id,x:0,z:0,at:r1(now),e:0,nerve:nerve+min(2,(d.bear?.n||0)*.5)}
  for(let i=0;i<46;i++){
   const a=random()*2*PI,r=(tame?46:58)+random()*22,x=h.x+r*sin(a),z=h.z+r*cos(a)
@@ -98,8 +99,8 @@ function stepBear(world,c,now){
  if(!call.tame&&!c.pans&&now-e.since>5){c.pans=true;rally(world,c,at)}
  if(now>=e.e){
   e.e=now+3
-  if(call.tame){if(now-e.since>26)leave(false);else if(call.took<2&&w.stock.food>0){w.stock.food--;call.took++}return}
-  const n=min(w.stock.food,1);w.stock.food-=n;call.took+=n;if(n)world.emit({type:'hold',op:'brought',id:h.id,q:0,goods:{food:-1},x:r1(at.x),z:r1(at.z)})
+  if(call.tame){if(now-e.since>26)leave(false);else if(call.took<2&&c.d.stock.food>0){pay(store(w,c.h),{food:1});call.took++}return}
+  const n=min(c.d.stock.food,1);pay(store(w,c.h),{food:n});call.took+=n;if(n)world.emit({type:'hold',op:'brought',id:h.id,q:0,goods:{food:-1},x:r1(at.x),z:r1(at.z)})
   if(call.took>=(d.bear?.pact==='high'?4:most)||!n)return leave(false)
  }
  if(call.pans)e.nerve-=.01*call.pans*(d.bear?.pact==='pans'?2:1)
@@ -137,7 +138,7 @@ export function shoo(world,p,c,hit){
 // ---- The Magpies, on foot --------------------------------------------------
 function rob(world,c){
  const {w}=world,{h,d}=c,now=w.time;c.now=()=>w.time
- if(Object.values(rich(w.stock)).every(n=>n<4))return false
+ if(Object.values(rich(c.d.stock)).every(n=>n<4))return false
  const way=c.row(),L=way&&lengthOf(way.p);if(!way||L<40)return false
  // They wait until there is nobody standing on the landing.
  if(about(world,h).some(p=>distance(p.travel,way.shore)<14))return false
@@ -152,7 +153,7 @@ export function landed(world,c){
  if(call?.k!=='thieves')return
  const s=call.shore
  call.who=thieves.map((t,i)=>({...t,x:s.x+(i?.7:-.7),z:s.z+(i?.3:-.3),at:r1(now),e:0,s_:'sneak',want:null}))
- const room=rich(w.stock),kinds=Object.keys(room).sort((a,b)=>room[b]-room[a])
+ const room=rich(c.d.stock),kinds=Object.keys(room).sort((a,b)=>room[b]-room[a])
  call.who.forEach((e,i)=>{e.want=kinds[i]||'food';const to=c.depot(e.want==='gold'?'ore':e.want),side={x:to.x+(i?.5:-.5),z:to.z+.3};if(!walkTo(c,e,side,1.9-.15*i,'creep'))walkTo(c,e,c.h,1.9,'creep',3)})
  for(const q of guards(c).slice(0,1))c.rouse(q,chase(world,c,q))
  tell(world,c)
@@ -170,7 +171,7 @@ function* chase(world,c,q){
 }
 function caught(world,c,e,by){
  const {w}=world,{h}=c,call=c.call,now=w.time,at=whereIs(e,now);call.caught++
- if(e.load){for(const k in e.load){w.stock[k]+=e.load[k];call.back[k]=(call.back[k]||0)+e.load[k]}world.emit({type:'hold',op:'brought',id:h.id,q:0,goods:e.load,x:r1(at.x),z:r1(at.z)});e.load=null}
+ if(e.load){for(const k in e.load){deliver(w,c.h,{[k]:e.load[k]});call.back[k]=(call.back[k]||0)+e.load[k]}world.emit({type:'hold',op:'brought',id:h.id,q:0,goods:e.load,x:r1(at.x),z:r1(at.z)});e.load=null}
  e.s_='down';stay(c,e,'sorry',facing(at,world.active.get(by)?.travel||h),3.2)
  world.emit({type:'hold',op:'nabbed',id:h.id,q:e.id,by,x:r1(at.x),z:r1(at.z)});tell(world,c)
 }
@@ -188,7 +189,7 @@ function stepRob(world,c,now){
   if(e.s_==='run'||e.s_==='free'||e.s_==='carry'){if(now>=e.e){e.s_='boat';if(e.load)for(const k in e.load)call.got[k]=(call.got[k]||0)+e.load[k];moved=true;continue}}
   else if(e.s_==='sneak'&&now>=e.e){e.s_='take';stay(c,e,'lift',e.f??facing(at,c.depot(e.want)),6.5);if(!call.bell)alarm();moved=true}
   else if(e.s_==='take'&&now>=e.e){
-   const n=min(floor(w.stock[e.want]),e.want==='gold'?max(3,floor(w.stock.gold*.2)):e.want==='ore'?5:10,14);if(n>0){w.stock[e.want]-=n;e.load={[e.want]:n};world.emit({type:'hold',op:'brought',id:h.id,q:0,goods:{[e.want]:-n},x:r1(at.x),z:r1(at.z)})}
+   const n=min(floor(c.d.stock[e.want]),e.want==='gold'?max(3,floor(c.d.stock.gold*.2)):e.want==='ore'?5:10,14);if(n>0){pay(store(w,c.h),{[e.want]:n});e.load={[e.want]:n};world.emit({type:'hold',op:'brought',id:h.id,q:0,goods:{[e.want]:-n},x:r1(at.x),z:r1(at.z)})}
    e.s_='carry';if(!walkTo(c,e,call.shore,2.5,'loot'))e.s_='boat';moved=true;alarm()
   }
   if(e.s_==='free')continue
@@ -207,12 +208,12 @@ function finish(world,c){
  const text=lost?'Two of the Magpies came in the night and rowed off with '+listed(call.got)+'.'+(call.caught?' One of them was caught.':''):'Two of the Magpies came in the night, and rowed home with nothing.'
  log(world,c,text,'thieves');for(const q of d.folk)lift(c,q,lost?(call.caught?2:-6):12,lost?'Robbed in the night':'The thieves went home with nothing',now)
  if(lost){d.loot??={};for(const k in call.got)d.loot[k]=(d.loot[k]||0)+call.got[k]}
- const gold=lost?0:12;w.stock.gold+=gold
+ const gold=lost?0:12;give(store(w,c.h),{gold})
  world.emit({type:'hold',op:'caller',id:h.id,name:h.name,ev:lost?call.caught?'one':'none':'both',took:listed(call.got),gold});later(c,now);close(world,c)
 }
 // What they rowed away with ends up in the fat one, sooner or later.
 export function recover(world){
- const {w}=world,back={};for(const h of w.province.holds||[]){const d=w.province.hearths?.[h.id];for(const k in d?.loot||{}){w.stock[k]+=d.loot[k];back[k]=(back[k]||0)+d.loot[k]}if(d)delete d.loot}
+ const {w}=world,back={};for(const h of w.province.holds||[]){const d=w.province.hearths?.[h.id];for(const k in d?.loot||{}){deliver(w,h,{[k]:d.loot[k]});back[k]=(back[k]||0)+d.loot[k]}if(d)delete d.loot}
  return Object.keys(back).length?listed(back):''
 }
 function close(world,c){c.call=null;c.pans=false;tell(world,c)}

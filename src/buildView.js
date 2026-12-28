@@ -1,3 +1,4 @@
+import {suppliesAt} from '../shared/goods.js'
 import './buildView.css'
 import {cap} from './pad.js'
 import {bases,icons} from './joinery.js'
@@ -101,7 +102,7 @@ export function buildHUD(g,write,stock,pad){
  const detail=[tone,group==='edge'&&(h.level?'Upper':'Ground'),turn&&s.r*90+'°',
   !group&&(s.site?.tied?'Level matched':s.snapped?'Snapped':!s.snap?'Free placement':''),
   !group&&s.trestle&&!s.site?.tied&&'+'+(s.rise*.5).toFixed(1)+' m'].filter(Boolean).join(' · ')
- const fee=status!=='fitted'&&Object.keys(cost).length?stock(cost,g.w.stock,true):''
+ const fee=status!=='fitted'&&Object.keys(cost).length?stock(cost,suppliesAt(g.w,g.p,s.ghost),true):''
  const refund=t?.credit&&Object.keys(t.credit).length?' + '+stock(t.credit):''
  const badge=!h?`<img src="/art/plans/${s.kind}.webp" alt="">`:!quick.includes(h.kind)?tool(h.kind):''
  const active=h?.kind||''

@@ -12,7 +12,7 @@ export function justiceKey(g,key,send){
  if(!g.walker||!g.p?.justice?.level||g.mode!=='play')return false
  if(key!=='KeyY'&&key!=='KeyP'||key==='KeyY'&&!g.p.justice.pursuit)return false
  const j=g.p.justice,pay=key==='KeyP'
- if(armed(g.p)&&(!pay||j.pursuit&&g.p.ship.marks>=j.fine))g.stowTool?.()
+ if(armed(g.p)&&(!pay||j.pursuit&&g.p.gold>=j.fine))g.stowTool?.()
  send('justice',{op:pay?'pay':'surrender'})
  return true
 }
@@ -73,7 +73,7 @@ function panel(g,status,voice,now){
   }else if(wanted){
    label='Wanted  ·  '+charges[j.charge]
    const stow=armed(p)
-   const pay=p.ship.marks>=j.fine?'<kbd>P</kbd> '+(stow?'Put it away and pay ':'Pay ')+crowns(j.fine):'You are '+(j.fine-p.ship.marks)+' short of the fine'
+   const pay=p.gold>=j.fine?'<kbd>P</kbd> '+(stow?'Put it away and pay ':'Pay ')+crowns(j.fine):'You are '+(j.fine-p.gold)+' short of the fine'
    hint=!j.pursuit?'Return to a town to settle  ·  '+crowns(j.fine):pay+' 　<kbd>Y</kbd> Give yourself up'
    progress=j.arrest&&!stow?(j.arrest-now)/decisionTime:1
    tone='wanted'

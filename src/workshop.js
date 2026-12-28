@@ -1,3 +1,4 @@
+import {suppliesAt} from '../shared/goods.js'
 import {pad} from './pad.js'
 import './workshop.css'
 import {icon} from './icons.js'
@@ -45,31 +46,31 @@ export function createWorkshop(g,{send,note,pose,mode,resume}){
  const fixture=b=>b?.furniture?.find(f=>f.id===current)
  const available=k=>learned(ws(),k)
  const costs=cost=>`<div class="wk-cost">${list(Object.entries(cost),([k,n])=>{
-  const have=count(g.w,k)
+  const have=count(g.w,g.p,k)
   const text=icon(icons[k]||k)+names[k]+' <b>'+have+' / '+n+'</b>'
   const cls=have<n?'wk-short':''
   return sources[k]?button('source:'+k,text,cls):`<span class="${cls}">${text}</span>`
  })}</div>`
- const items=()=>designs.filter(f=>group==='Stores'?ws().stores[f.id]:f.group===group)
+ const items=()=>designs.filter(f=>group==='Stores'?g.p.stores[f.id]:f.group===group)
  const image=id=>`<img src="${art.thumb(id)}" alt="" draggable="false">`
  const preview='<div class="wk-product" title="Drag to turn"><small class="by-hand">Drag to turn</small></div>'
  const details=(title,html)=>`<aside><h3>${title}</h3>${html}</aside>`
  const short=cost=>{
-  const keys=missing(g.w,cost)
+  const keys=missing(g.w,g.p,cost)
   return list(keys.filter(k=>sources[k]),k=>button('source:'+k,'Make '+names[k]+' at '+partSource(k)+' ›','wk-link'))
  }
  function catalog(b){
   const options=items()
   const filter=`<nav class="wk-groups">${list(groups,k=>button('group:'+k,k,k===group?'wk-on':''))}</nav>`
   const cards=list(options,f=>button('design:'+f.id,
-   `<small>${!available(f.need)?icon('lock'):ws().stores[f.id]?'× '+ws().stores[f.id]:''}</small>${image(f.id)}<strong>${f.name}</strong><span>${available(f.need)?icon('gold')+' '+f.price:tech[f.need].name}</span>`,'wk-card '+(f.id===kind?'wk-on':'')))
+   `<small>${!available(f.need)?icon('lock'):g.p.stores[f.id]?'× '+g.p.stores[f.id]:''}</small>${image(f.id)}<strong>${f.name}</strong><span>${available(f.need)?icon('gold')+' '+f.price:tech[f.need].name}</span>`,'wk-card '+(f.id===kind?'wk-on':'')))
   const left=`<div class="wk-list">${filter}<div class="wk-grid">${cards||'<p>Pack a piece in Arrange to store it. Reuse it here or across the lake at no cost.</p>'}</div></div>`
   const f=furniture[kind]
-  if(!options.length)return left+details('Crew stores',copy('No furniture packed.')+button('tab:Arrange','Open layout','wk-primary'))
-  const stored=ws().stores[kind]
+  if(!options.length)return left+details('Your furniture',copy('No furniture packed.')+button('tab:Arrange','Open layout','wk-primary'))
+  const stored=g.p.stores[kind]
   const controls=!available(f.need)?button('trade:'+f.need,icon('lock')+' Study '+tech[f.need].name+' ›','wk-primary')
    :stored?button('place:stores','Place from stores  ·  '+stored,'wk-primary',!b)
-   :tag('Build with materials')+costs(f.cost)+short(f.cost)+`<div class="wk-actions">${button('place:make','Build','wk-primary',!b||!!missing(g.w,f.cost).length)}${button('place:buy','Buy  '+icon('gold')+f.price,'wk-secondary',!b||g.w.stock.gold<f.price)}</div>`
+   :tag('Build with materials')+costs(f.cost)+short(f.cost)+`<div class="wk-actions">${button('place:make','Build','wk-primary',!b||!!missing(g.w,g.p,f.cost).length)}${button('place:buy','Buy  '+icon('gold')+f.price,'wk-secondary',!b||suppliesAt(g.w,g.p).gold<f.price)}</div>`
   return left+`<aside>${preview}${tag(f.w+' × '+f.d+' m'+(f.comfort?' &nbsp; ◆ &nbsp; +'+f.comfort+' comfort':''))}<h3>${f.name}</h3>${copy(f.desc)}${controls}${!b?message(hint):''}</aside>`
  }
  function arrange(b){
@@ -137,7 +138,7 @@ export function createWorkshop(g,{send,note,pose,mode,resume}){
    <div class="wk-tree"><svg viewBox="0 0 100 100" preserveAspectRatio="none" fill="none">${edges}</svg>${nodes}</div>
    ${message('✓ &nbsp; Learned &nbsp; &nbsp; ◆ &nbsp; Open for study &nbsp; &nbsp; '+icon('lock')+' &nbsp; Prerequisites')}</div>`+
    details(selectedTech.name,tag(known?'Learned by the crew':requires.length?'Requires':'Study cost')+
-    (requires.length?need:known?'':costs(selectedTech.cost)+short(selectedTech.cost)+button('study','Research','wk-primary',!b||!!missing(g.w,selectedTech.cost).length)+(!b?message(hint):''))+
+    (requires.length?need:known?'':costs(selectedTech.cost)+short(selectedTech.cost)+button('study','Research','wk-primary',!b||!!missing(g.w,g.p,selectedTech.cost).length)+(!b?message(hint):''))+
     tag('Unlocks')+`<div class="wk-scroll">${cards}</div>`)
  }
  function drawPlan(){
@@ -160,7 +161,7 @@ export function createWorkshop(g,{send,note,pose,mode,resume}){
   return list([['edge','Weapons'],['tools','Tools'],['fed','Endurance']],([k,label])=>{
    const t=(k==='fed'?g.p.fed:g.p.workshop?.[k])-g.w.time
    return t>0?label+' '+clock(Math.ceil(t))+' &nbsp; ':''
-  })||'Shared stores &nbsp; · &nbsp; Both shores'
+  })||'Your supplies'
  }
  function render(){
   const bases=buildings(),b=selected()
@@ -169,9 +170,9 @@ export function createWorkshop(g,{send,note,pose,mode,resume}){
   if(!b)ghost=null
   if(!ghost&&tab==='Arrange'&&!fixture(b))current=b?.furniture?.[0]?.id
   if(tab==='Furnish'&&!items().some(f=>f.id===kind))kind=items()[0]?.id
-  const summary=Object.entries(names).filter(([id])=>!sources[id]||count(g.w,id)).map(([id,name])=>
-   `<span title="${name}">${icon(icons[id]||id)} ${count(g.w,id)}</span>`).join('')
-  const stock=Object.entries(materials).map(([id,name])=>button('source:'+id,name+' <b>'+count(g.w,id)+'</b>')).join('')
+  const summary=Object.entries(names).filter(([id])=>!sources[id]||count(g.w,g.p,id)).map(([id,name])=>
+   `<span title="${name}">${icon(icons[id]||id)} ${count(g.w,g.p,id)}</span>`).join('')
+  const stock=Object.entries(materials).map(([id,name])=>button('source:'+id,name+' <b>'+count(g.w,g.p,id)+'</b>')).join('')
   const select=b?`<select aria-label="Floor">${list(bases,j=>`<option value="${j.id}" ${j===b?'selected':''}>${stationName(j)} #${j.id} · ${distance(j,q()).toFixed(1)} m</option>`)}</select> <span>◆ &nbsp; Comfort ${comfort(b)} / 12</span>`:'No floor nearby'
   root.innerHTML=`<div class="wk-shell">
    <header><div><img src="/seal.svg" alt=""><h2>Workshop</h2></div><div class="wk-stock">${summary}</div>${button('close','×','wk-close')}</header>
@@ -191,7 +192,7 @@ export function createWorkshop(g,{send,note,pose,mode,resume}){
  function stamp(){
   const b=selected()
   const issue=tab==='Craft'&&recipe&&b?useError(g.w,g.p,b,recipe):''
-  return JSON.stringify([baseId,buildings().map(j=>j.id),g.w.stock,ws(),b?.furniture,b?.joinery,g.p.workshop,g.p.fed,issue,g.p.pack,g.p.gear])
+  return JSON.stringify([baseId,buildings().map(j=>j.id),suppliesAt(g.w,g.p),g.p.parts,g.p.stores,ws(),b?.furniture,b?.joinery,g.p.workshop,g.p.fed,issue,g.p.pack,g.p.gear])
  }
  function sendAction(op,extra){
   pose()

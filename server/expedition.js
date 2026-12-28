@@ -1,3 +1,5 @@
+import {burden} from '../shared/goods.js'
+import {canBuild,materials,have,give,pay,gather} from './goods.js'
 import {district} from '../shared/streets.js'
 import {findBeach} from '../shared/expedition.js'
 import {townAt,walkable,outpostError,pierLanding} from '../shared/lakeside.js'
@@ -73,22 +75,25 @@ export function expedition(world,p,a){
   if(index<0)return
   const b=land.builds[index]
   if(b.done!==(a.op==='salvage'))return
+  if(!canBuild(world.w,p,b))return notify('You cannot change this building.')
   if(a.op==='priority'){
    land.builds.splice(index,1)
    land.builds.unshift(b)
    return
   }
   if(b.furniture?.length)return notify('Pack up your furnishings before dismantling')
-  if(b.owner!==p.id&&!holdAt(land,b.x,b.z))return notify('Only the builder can remove this plan')
   const seat=b.kind==='camp'&&land.holds?.find(h=>h.id===b.id)
+  if(b.done&&Object.values(world.people).some(u=>u.travel&&inside(b,u.travel,.25)))return notify('Clear the building before dismantling')
   if(seat){
+   if(seat.owner!==p.id)return notify('Only the owner can remove the fire.')
+   if(land.hearths[b.id].waiting?.length||Object.values(land.hearths[b.id].stock).some(n=>n>0))return notify('Empty the town store first.')
    if(land.hearths?.[b.id]?.folk.length)return notify('People live here. Their fire stays lit.')
-   land.holds.splice(land.holds.indexOf(seat),1);delete land.hearths?.[b.id];world.emit({type:'hold',op:'gone',id:b.id})
   }
   if(b.kind==='harbour'&&b.done){const id=harbour(land,'own.'+b.id)?.id,lies=id&&Object.values(world.people).find(u=>[u.ship,u.own].some(s=>s&&!s.active&&s.port===id));if(lies)return notify((lies.id===p.id?'Your ship lies':lies.name+'’s ship lies')+' at this pier. Sail her out first.')}
-  if(b.done&&Object.values(world.people).some(u=>u.travel&&inside(b,u.travel,.25)))return notify('Clear the building before dismantling')
+  const refund=Object.fromEntries(Object.entries(b.paid).map(([k,n])=>[k,b.done?Math.ceil(n*.7):n]))
+  if(!give(seat?p:materials(world.w,p,b),refund))return notify('Make room for the building materials first.')
+  if(seat){land.holds.splice(land.holds.indexOf(seat),1);delete land.hearths[b.id];world.emit({type:'hold',op:'gone',id:b.id})}
   land.builds.splice(index,1)
-  for(const [key,n] of Object.entries(b.paid))world.w.stock[key]+=b.done?Math.ceil(n*.7):n
   for(const n of nearbyGrove(chart.source,b.x,b.z,13)){
    if(land.felled[n.id]!==-1||!inside(b,n,swath(b,n))||land.builds.some(o=>inside(o,n,swath(o,n))))continue
    if(b.regrow?.[n.id]>world.w.time)land.felled[n.id]=b.regrow[n.id]
@@ -104,11 +109,12 @@ export function expedition(world,p,a){
    b.trestle=true;b.rise=Number.isFinite(a.rise)?Math.max(0,Math.min(16,Math.round(a.rise))):0
   }
   tieFloor(b,land.builds,a.tie)
+  if(!canBuild(world.w,p,b))return notify('The owner has not shared this town with you.')
   const error=outpostError(land,chart,b)
   if(error)return notify(error)
   if([...world.active.values()].some(u=>u.travel&&inside(b,u.travel,.4)))return notify('Leave space for your crew')
   const site=footing(b,chart,plans[b.kind])
-  if(b.kind==='camp'&&world.w.stock.wood<site.cost.wood)return notify('Two timber for the fire. Fell a tree first.')
+  if(b.kind==='camp'&&!have(p,site.cost))return notify('Two timber for the fire. Fell a tree first.')
   Object.assign(b,site)
   b.total=Object.values(b.cost).reduce((a,b)=>a+b,0)
   for(const n of nearbyGrove(chart.source,b.x,b.z,13))if(inside(b,n,swath(b,n))){
@@ -117,7 +123,7 @@ export function expedition(world,p,a){
   }
   land.builds.push(b);world.w.serial++
   // A fire needs no crew. It is lit, and the place exists.
-  if(b.kind==='camp'){b.paid={...b.cost};for(const k in b.cost)world.w.stock[k]-=b.cost[k];b.count=b.total;b.done=true;return found(world,p,b)}
+  if(b.kind==='camp'){b.paid={...b.cost};pay(p,b.cost);b.count=b.total;b.done=true;return found(world,p,b)}
   return world.msg(p.name+' planned a '+plans[b.kind].name.toLowerCase()+''+(holdAt(land,b.x,b.z)?' in '+holdAt(land,b.x,b.z).name:' near '+chart.nearest(q.x,q.z).name),'build')
  }
  if(a.op==='haul'){
@@ -139,7 +145,8 @@ export function expedition(world,p,a){
  const {x,z,yaw,pitch}=a
  if(![x,z,yaw,pitch].every(Number.isFinite))return send()
  const dx=x-q.x,dz=z-q.z,d=Math.hypot(dx,dz)
- const allowance=Math.min(6,Math.max(0,(world.w.time-(p.walkAt??world.w.time))*(p.dodgeAt>world.w.time-.4?13:10))+(p.walkCredit??3))
+ const {slow}=burden(p),pace=slow?4.8*(1-slow*.5)*1.2:10
+ const allowance=Math.min(6,Math.max(0,(world.w.time-(p.walkAt??world.w.time))*(p.dodgeAt>world.w.time-.4?13:pace))+(p.walkCredit??3))
  if(d>allowance+.12)return send()
  const steps=Math.max(1,Math.ceil(d/.23))
  const next={...q}
@@ -176,7 +183,7 @@ function stepClear(world,p,a,notify,send){
 }
 
 function workShore(world,p,a,notify){
- const {w,atlas}=world,{time,province:v,stock}=w,q=p.travel,k=p.tool
+ const {w,atlas}=world,{time,province:v}=w,q=p.travel,k=p.tool
  if(q.swim||k==='hands'||world.cool.get(p.id)>time)return
  world.cool.set(p.id,time+.36)
  const impact=(at,sound)=>world.emit({type:'shoreHit',at:{x:at.x,y:at.y,z:at.z},sound,id:p.id})
@@ -185,7 +192,7 @@ function workShore(world,p,a,notify){
   if(job)world.work(job,p)
   else{
    const plain=underMallet(v.builds,q,b=>b.up)
-   if(plain){finishing(world,plain,p);impact({x:plain.x,y:plain.y+1,z:plain.z},'wood');p.skills.building++}
+   if(plain&&canBuild(w,p,plain)){finishing(world,plain,p);impact({x:plain.x,y:plain.y+1,z:plain.z},'wood');p.skills.building++}
    else notify(v.builds.some(b=>!b.done&&inside(b,q,malletReach))?'There is a wall in the way':'Place a plan nearby with B')
   }
   return
@@ -193,7 +200,7 @@ function workShore(world,p,a,notify){
  if(k==='shovel'||k==='drill'){
   const stroke=k==='shovel'&&Number.isInteger(a.stroke)&&a.stroke>=0&&a.stroke<=3?a.stroke:2
   const fill=k==='shovel'&&a.fill===true
-  if(fill&&!stock.stone)return notify('One stone needed for fill')
+  if(fill&&!have(materials(w,p),{stone:1}))return notify('One stone needed for fill')
   const width=k==='shovel'?a.width:undefined
   const hit=fill?fillTarget(atlas,q,stroke,width):digTarget(atlas,q,k,stroke,width)
   if(!hit||hit.y-hit.r< -7.5)return notify('Aim at earth within reach')
@@ -208,10 +215,11 @@ function workShore(world,p,a,notify){
   if(world.earth.length>=32768)return notify('Survey archive full')
   const changes=atlas.map.get(Math.floor(hit.x/16)+Math.floor(hit.z/16)*16384)
   if(changes?.length>470)return notify('Allow this bank to settle')
-  if(fill)stock.stone--
+  if(fill)pay(materials(w,p),{stone:1})
   else{
-   p.spoil=(p.spoil||0)+spoilFor(stroke,width)
-   if(p.spoil>=8){p.spoil-=8;stock.stone++}
+   const spoil=(p.spoil||0)+spoilFor(stroke,width)
+   if(spoil>=8&&!gather(world,p,{stone:1}))return
+   p.spoil=spoil>=8?spoil-8:spoil
    p.skills.mining++
   }
   atlas.apply(hit);world.earth.push(hit)
@@ -223,11 +231,12 @@ function workShore(world,p,a,notify){
   const log=aimLog(v,q,atlas)
   if(log){
    if(time-log.at<settleTime)return
+   const amount=log.wood+(p.perks.logger?6:0)
+   if(log.hits+(p.gear.axe?2:1)>=2&&!gather(world,p,{wood:amount}))return
    log.hits+=p.gear.axe?2:1
    impact(log,log.hits>=2?'split':'chop')
    if(log.hits>=2){
-    const amount=log.wood+(p.perks.logger?6:0)
-    stock.wood+=amount;p.skills.logging++
+    p.skills.logging++
     delete v.logs[log.id]
     notify('+'+amount+' timber  ·  Split log')
    }
@@ -240,9 +249,12 @@ function workShore(world,p,a,notify){
  const tree=n.type==='tree',own=reserveAt(n.x,n.z)
  if(own)return notify(own+' is reserve land. Not ours to '+(tree?'cut.':'break.'))
  if(k!==(tree?'axe':'pick'))return notify(reach(p,tree?'axe':'pick'))
- const hits=v.damage[n.id]=(v.damage[n.id]||0)+((tree?p.gear.axe:p.wedge)?2:1)+(p.workshop?.tools>time?1:0)
- if(!tree&&p.wedge)p.wedge--
+ const hits=(v.damage[n.id]||0)+((tree?p.gear.axe:p.wedge)?2:1)+(p.workshop?.tools>time?1:0)
  const done=hits>=(tree?treeStrikes(n):rockStrikes(n))
+ const factor=p.perks.mason?2:1
+ if(!tree&&done&&!gather(world,p,{stone:5*factor,ore:2*factor}))return
+ if(!tree&&p.wedge)p.wedge--
+ v.damage[n.id]=hits
  impact(n,tree?(done?'fall':'chop'):(done?'shatter':'metal'))
  if(!done)return
  v.felled[n.id]=time+600
@@ -253,8 +265,7 @@ function workShore(world,p,a,notify){
   v.logs[n.id]={id:n.id,at:time,dx,dz,x,y:Math.max(0,atlas.height(x,z)),z,hits:0,wood:6}
   notify('Timber down  ·  Split the trunk')
  }else{
-  const factor=p.perks.mason?2:1
-  stock.stone+=5*factor;stock.ore+=2*factor;p.skills.mining++
+  p.skills.mining++
   notify('+'+5*factor+' stone  ·  +'+2*factor+' iron')
  }
 }

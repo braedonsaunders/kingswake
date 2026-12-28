@@ -1,3 +1,4 @@
+import {pay,materials} from './goods.js'
 import {needs,supplies,newItem,bindSlot,owns} from '../shared/kit.js'
 
 export function kitAction(game,p,a){
@@ -9,7 +10,7 @@ export function kitAction(game,p,a){
  if(a.type==='pack'){
   const block=needs(w,p,k)
   if(block)return fail(block)
-  for(const [key,n] of Object.entries(item.cost))w.stock[key]-=n
+  if(!pay(materials(w,p),item.cost))return
   p.pack[k]=(p.pack[k]||0)+item.batch
   newItem(p,k)
   game.msg(item.name+'  ×  '+item.batch,'build',p.id)

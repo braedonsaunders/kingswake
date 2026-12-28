@@ -1,3 +1,4 @@
+import {suppliesAt} from './stores.js'
 import {tools,names,built,afford} from './rules.js'
 
 export const supplies={
@@ -52,6 +53,6 @@ export function needs(w,p,k){
  if(k==='wedge'&&p.skills.mining<1)return 'Requires mining 1'
  if(k==='oil'&&!built(w,'cottage'))return 'Requires a hearth hall'
  if((p.pack[k]||0)+supplies[k].batch>24)return 'Pack full'
- if(!afford(w.stock,supplies[k].cost))return 'Insufficient supplies'
+ if(!afford(suppliesAt(w,p),supplies[k].cost))return 'Insufficient supplies'
  return ''
 }

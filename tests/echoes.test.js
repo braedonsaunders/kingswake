@@ -33,13 +33,13 @@ function pair(id){
  return {world,heard,e,a,b,c,put,of:p=>heard.filter(m=>m.type==='echo'&&m.only===p.id)}
 }
 test('one hand on the stone and everybody near it hears',()=>{
- const {world,heard,e,a,b,c,put,of}=pair('cosby-boats'),gold=world.w.stock.gold
+ const {world,heard,e,a,b,c,put,of}=pair('cosby-boats'),gold=a.gold
  put(a,60);world.action(a,{type:'echo',id:e.id});assert.equal(of(a).length,0,'too far to touch')
  put(a,2);world.action(a,{type:'echo',id:e.id})
  assert.deepEqual([a,b,c].map(p=>p.echoes.length),[1,1,0]);assert.equal(of(a)[0].by,0);assert.equal(of(b)[0].by,a.id);assert.equal(of(c).length,0)
- assert.equal(of(a)[0].rank,listeners[0].title);assert.ok(world.w.stock.gold>gold)
- const paid=world.w.stock.gold;world.w.time+=5;world.action(a,{type:'echo',id:e.id})
- assert.equal(of(a).length,2,'it can be heard again');assert.equal(of(a)[1].first,false);assert.equal(world.w.stock.gold,paid,'but it pays once')
+ assert.equal(of(a)[0].rank,listeners[0].title);assert.ok(a.gold>gold)
+ const paid=a.gold;world.w.time+=5;world.action(a,{type:'echo',id:e.id})
+ assert.equal(of(a).length,2,'it can be heard again');assert.equal(of(a)[1].first,false);assert.equal(a.gold,paid,'but it pays once')
  assert.ok(!('echoes' in world.snap().players[0]));const lore=heard.findLast(m=>m.type==='lore'&&m.only===a.id).lore;assert.deepEqual(lore.echoes,[e.id])
  for(const id of [undefined,7,'nothing',echoes.find(e=>e.kept).id]){world.w.time+=5;world.action(a,{type:'echo',id})}
  assert.equal(of(a).length,2)

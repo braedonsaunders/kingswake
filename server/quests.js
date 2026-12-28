@@ -1,3 +1,4 @@
+import {give as credit,pay as debit,reward as award} from './goods.js'
 import {quests,emptyJournal,readQuest,unlocked,counts,locate,impediment,requirement,hospitality} from '../shared/quests.js'
 import {newItem,supplies} from '../shared/kit.js'
 
@@ -41,13 +42,13 @@ export function questAction(game,p,a){
   record.path.push(a.choice)
   if(choice.to)book.track=id
   else{
-   for(const [k,v] of Object.entries(choice.cost||{}))w.stock[k]-=v
+   debit(p,choice.cost||{})
    for(const [k,v] of Object.entries(choice.give)){
-    if(k==='marks')p.ship.marks+=v
+    if(k==='marks')credit(p,{gold:v})
     else if(Object.hasOwn(supplies,k)){
      p.pack[k]=(p.pack[k]||0)+v
      newItem(p,k)
-    }else w.stock[k]+=v
+    }else award(game,p,{[k]:v})
    }
    book.done[id]=record.path
    delete book.open[id]
