@@ -10,7 +10,11 @@ const deck=p=>p.travel.deck?.id||0
 // On their feet, in the same place, and near enough to be shouted at.
 const able=(o,p)=>o!==p&&o.hp>0&&!o.down&&!o.soar&&!o.flight&&!!o.travel&&!!p.travel&&deck(o)===deck(p)&&
  hypot(o.travel.x-p.travel.x,o.travel.z-p.travel.z)<call
-export const helper=(world,p)=>[...world.active.values()].filter(o=>able(o,p)).sort((a,b)=>hypot(a.travel.x-p.travel.x,a.travel.z-p.travel.z)-hypot(b.travel.x-p.travel.x,b.travel.z-p.travel.z))[0]
+// Thrown back to their own ship, or never across: she lies right there, and
+// the lines are still fast. They can climb over again.
+const alongside=(o,p)=>o!==p&&o.hp>0&&!o.down&&!o.soar&&!o.flight&&!o.travel&&!!p.travel?.deck?.hull&&o.ship===p.ship&&!!p.ship?.board
+const far=(o,p)=>o.travel?hypot(o.travel.x-p.travel.x,o.travel.z-p.travel.z):call
+export const helper=(world,p)=>[...world.active.values()].filter(o=>able(o,p)||alongside(o,p)).sort((a,b)=>far(a,p)-far(b,p))[0]
 // True if they are down and not gone.
 export function goDown(world,p){
  if(!p||p.hp>0||p.down)return !!p?.down
@@ -21,9 +25,10 @@ export function goDown(world,p){
  return true
 }
 function carried(world,p){
+ const aboard=!!p.travel?.deck?.hull
  delete p.down
  carry(world,p)
- for(const o of world.active.values())if(o!==p)world.msg('The ferryman has taken '+p.name+' home','',o.id)
+ for(const o of world.active.values())if(o!==p)world.msg(aboard?p.name+' was thrown back aboard '+p.ship.name:'The ferryman has taken '+p.name+' home','',o.id)
 }
 export function up(world,p,by){
  delete p.down;p.hp=max(p.hp,spent);p.stamina=100

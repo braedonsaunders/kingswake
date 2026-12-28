@@ -77,6 +77,21 @@ test('two go over together, and the one who falls is picked up',()=>{
  go(t,q,hullPlan('crown').way(Math.sign(toShip(e,s.x,s.z).x)));act(q,'back');assert.equal(q.travel,null);step(w,2);assert.ok(s.board.foot)
  kill(t);go(t,p,hullPlan('crown').colours);act(p,'colours');assert.equal(p.travel,null);assert.equal(s.prizes,1)
 })
+test('a shipmate thrown back can climb over again to the one who is down',()=>{
+ const t=hooked('crown',true),{w,p,q,s,act,heard}=t;ready(t);act(p,'storm');step(w,3);act(q,'storm');step(w,2)
+ kill(t);q.hp=0;w.marches.fallen(w.marches.active.get(q.id));assert.ok(q.down);step(w,20);const wait=q.down.until-w.w.time;assert.ok(wait>20)
+ go(t,p,hullPlan('crown').way(Math.sign(toShip(t.e,s.x,s.z).x)));act(p,'back');assert.equal(p.travel,null)
+ step(w,40);assert.ok(q.down,'still waiting');assert.ok(q.down.until-w.w.time>wait-5,'as long as before');assert.ok(s.board,'the lines hold')
+ act(p,'storm');assert.ok(p.travel?.deck);Object.assign(p.travel.deck,{x:q.travel.deck.x+.8,z:q.travel.deck.z,y:q.travel.deck.y});p.god=true
+ for(let i=0;i<60&&q.down;i++){if(i%5===0)w.action(p,{type:'fallen',op:'lift',id:q.id});step(w,1)}
+ assert.ok(!q.down);assert.ok(q.hp>=40);assert.ok(!heard.some(m=>/ferryman/.test(m.text||'')))
+})
+test('the last swing of a sword is not the first shot of a gun',()=>{
+ const t=hooked('brig'),{w,p,s,e,act}=t;ready(t);act(p,'storm');step(w,2);p.hp=0;p.travel.safe=p.safe=0;w.marches.rescue(w.marches.active.get(p.id));step(w,1)
+ assert.equal(p.travel,null);assert.equal(s.board,null)
+ const had=e.hp;for(let i=0;i<20;i++){w.action(p,{type:'navy',op:'fire',bank:'deck',target:e.id,rev:s.rev});step(w,1)}
+ assert.equal(e.hp,had);assert.ok(s.ready.deck>w.w.time)
+})
 test('a lake that stops in the middle of it starts again at the helm',()=>{
  const t=hooked('heron'),{w,p,act}=t;ready(t);act(p,'storm');step(w,4)
  const w2=new World(JSON.parse(JSON.stringify(w.save())));const r=w2.add('a','Ann');step(w2,3)

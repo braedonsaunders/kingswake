@@ -66,6 +66,8 @@ export function storm(world,p){
 // Back where they came from: their own ship is lying right there.
 function home(world,p,op,o={}){
  resetCombat(world.marches,p);p.travel=null;p.district='';p.guard=p.aim=false;delete p.down;holdTool(p,'hands')
+ // The last swing of a sword must not be the first shot of a gun.
+ const s=p.ship;if(s?.ready)for(const k of ['left','right','deck'])s.ready[k]=max(s.ready[k]||0,world.w.time+4)
  world.emit({type:'expedition',only:p.id,travel:null,district:'',atYard:false,boarders:{op,...o}})
 }
 function letGo(world,s,e,wait=0){
@@ -81,6 +83,8 @@ export function thrownBack(world,p){
  if(s)s.crew=max(1,s.crew-2)
  if(e){const left=crewOf(world,e);e.men=max(1,left.filter(o=>o.kind!=='captain').length);e.headless=!left.some(o=>o.kind==='captain')}
  home(world,p,'thrown',{name:e?.name,left:e?e.men+(e.headless?0:1):0})
+ const left=across(world,s).find(q=>q.down)
+ if(left)tell(world,p,left.name+' is still down over there. Climb back over to help.','toll')
  if(e&&!across(world,s).length){letGo(world,s,e,9);tell(world,p,'They throw you back over the rail  ·  '+(e.men+(e.headless?0:1))+' of them left','toll')}
 }
 // What was in the captain's chest, for whoever has her.

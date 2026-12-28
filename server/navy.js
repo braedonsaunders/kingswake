@@ -522,6 +522,13 @@ const companies=[
  // The cutter the Thripp Line sends after whoever has been rude to a steamer.
  {name:'The Long Account',paint:'ox',rig:'square',deck:'falcon',battery:'saker',shot:'chain',distance:74}
 ],rogues=5
+// Water to turn in, and a clear way across: nobody lies in wait in a marsh.
+export function roomy(chart,q,s){
+ for(let a=0;a<8;a++)if(chart.height(q.x+Math.sin(a*pi/4)*45,q.z+Math.cos(a*pi/4)*45)>-2)return false
+ const n=Math.ceil(range(q,s)/14)
+ for(let i=1;i<n-1;i++)if(chart.height(q.x+(s.x-q.x)*i/n,q.z+(s.z-q.z)*i/n)>-1.2)return false
+ return true
+}
 export const chase=(world,s)=>danger(world,s,550)||sheltered(world,s)?false:spawn(world,s,false,rogues)
 function spawn(w,s,force=false,who){
  const f=w.w.fleet
@@ -530,7 +537,7 @@ function spawn(w,s,force=false,who){
  for(let i=0;i<24;i++){
   const yaw=s.yaw+(i%2?-1:1)*(.65+i*.23)
   const q=offset({...s,yaw},0,force?-210:-340)
-  if(w.atlas.height(q.x,q.z)>-3||combatants(w).some(p=>range(p,q)<100))continue
+  if(w.atlas.height(q.x,q.z)>-3||combatants(w).some(p=>range(p,q)<100)||!roomy(w.atlas,q,s))continue
   const classIndex=Math.min(3,Math.floor(s.victories/2)+(specs(s).guns>=5?1:0))
   const e=vessel(-serial,q,['swift','heron','trader','brig'][classIndex])
   // Never the one that was sunk a minute ago.
@@ -643,6 +650,12 @@ function grounded(chart,q,h,yaw){
  }
  return false
 }
+// Little water under her and reeds along her sides: she drags long before she
+// sticks, and the bigger the hull the sooner it is felt.
+export function shallows(chart,s,h){
+ const deep=-chart.height(s.x,s.z),need=.7+h.L*.055
+ return deep>=need?1e9:2.6+7*clamp((deep-.34)/(need-.34),0,1)
+}
 // Nobody is left sitting on a rock. As long as there is sail up or an oar out,
 // the hands set their poles and walk her round to where the water is deepest.
 function poleOff(chart,s,h){
@@ -710,7 +723,8 @@ function step(w,s,h,helm){
  s.warp=Math.min(limit,damp(s.warp,warp,1.3,dt))
  if(!ai&&s.poled&&s.aground&&!s.oars&&poleOff(chart,s,h))return
  const priorYaw=s.yaw
- const next=drive(s,h,flow,helm,dt)
+ const next=drive(s,h,flow,helm,dt),most=shallows(chart,s,h)
+ if(Math.abs(s.speed)>most)s.speed=Math.sign(s.speed)*damp(Math.abs(s.speed),most,1.6,dt)
  const dx=(next.x-s.x)*s.warp,dz=(next.z-s.z)*s.warp
  const n=Math.max(1,Math.ceil(Math.hypot(dx,dz)/1.8))
  for(let i=0;i<n;i++){
