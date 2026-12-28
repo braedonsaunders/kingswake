@@ -10,6 +10,7 @@ import {hurry} from './townLife.js'
 import {World} from './world.js'
 import {makeGate} from './gate.js'
 import {hearths} from './holds.js'
+import {homecoming} from './homecoming.js'
 import {ashore} from './expedition.js'
 import {lore} from '../shared/talk.js'
 import {guard} from '../shared/guard.js'
@@ -22,11 +23,14 @@ const port=Number(process.env.PORT||4179),host=process.env.HOST||'127.0.0.1'
 // Open to anybody with the address, behind a proxy that says who is calling.
 const open=process.env.KINGSWAKE_PUBLIC==='1',most=Number(process.env.KINGSWAKE_LAKES||200),origin=process.env.KINGSWAKE_ORIGIN||''
 const release=process.env.KINGSWAKE_RELEASE||'local'
+// One lake that everybody who gets this far can sail on, together or in turns.
+// It never stops. The setting is 1, or the code of a voyage that is to be it.
+const common=process.env.KINGSWAKE_SHARED==='1'?'0'.repeat(24):/^[a-f0-9]{24}$/.test(process.env.KINGSWAKE_SHARED||'')?process.env.KINGSWAKE_SHARED:''
 const dev=process.argv.includes('--dev')
 const types={'.ktx2':'image/ktx2','.json':'application/json','.bin':'application/octet-stream','.m':'application/octet-stream','.html':'text/html','.js':'text/javascript','.css':'text/css','.woff2':'font/woff2','.webp':'image/webp','.jpg':'image/jpeg','.mp3':'audio/mpeg','.png':'image/png','.wasm':'application/wasm','.glb':'model/gltf-binary','.svg':'image/svg+xml','.ico':'image/x-icon'}
 const httpServer=http.createServer((req,res)=>{
  // A new release waits until nobody is out on the water.
- if(req.url==='/health'){res.setHeader('Cache-Control','no-store');res.setHeader('X-Kingswake',release);res.setHeader('X-Kingswake-Playing',playing());return res.end('Kingswake')}
+ if(req.url==='/health'){res.setHeader('Cache-Control','no-store');res.setHeader('X-Kingswake',release);res.setHeader('X-Kingswake-Playing',playing());if(common)res.setHeader('X-Kingswake-Shared',rooms.get(common)?.clients.size||0);return res.end('Kingswake')}
  // An invitation is in the address. It is nobody else's business.
  res.setHeader('Referrer-Policy','no-referrer');res.setHeader('X-Content-Type-Options','nosniff')
  if(open){res.setHeader('X-Frame-Options','SAMEORIGIN');res.setHeader('Permissions-Policy','camera=(), microphone=(), geolocation=()')}
@@ -168,6 +172,7 @@ function load(code){
  }
  const world=new World(readSave(file),broadcast)
  world.safe=guard((name,e)=>console.error('Part of a lake failed',name,e?.stack||e))
+ world.standing=code===common
  const room={code,world,clients,broadcast,file,saves:0}
  rooms.set(code,room)
  return room
@@ -193,8 +198,9 @@ ws.on('connection',c=>{
     // A page that has been open since before the last release cannot read this lake.
     if(release!=='local'&&!(a.v>=2))throw Error('There is a newer Kingswake. Reload this page to get it.')
     if(a.code!=null&&typeof a.code!=='string')throw Error('That invitation is no longer available.')
+    if(a.code==='shared')a.code=common||'none'
     const code=a.code||randomBytes(12).toString('hex')
-    if(typeof code!=='string'||!/^[a-f0-9]{24}$/.test(code)||a.code&&!rooms.has(code)&&!existsSync(resolve(dir,code+'.json')))throw Error('That invitation is no longer available.')
+    if(typeof code!=='string'||!/^[a-f0-9]{24}$/.test(code)||a.code&&code!==common&&!rooms.has(code)&&!existsSync(resolve(dir,code+'.json')))throw Error('That invitation is no longer available.')
     // Anybody with the address can start a lake. There is a limit to how many.
     if(!a.code&&(readdirSync(dir).length>most||open&&!mayStart(c.ip)))throw Error('Every lake is taken. Ask a friend for an invitation.')
     const room=load(code)
@@ -219,7 +225,7 @@ ws.on('connection',c=>{
     c.lake=createHash('sha256').update(code).digest('hex').slice(0,6)
     if(open)console.log(`${new Date().toISOString()} came lake ${c.lake} person ${player.id}, ${room.clients.size+1} aboard, ${c.agent||'unknown'}`)
     room.clients.add(c)
-    send(c,{type:'welcome',id:c.p.id,code,release,earth:room.world.earth,lore:lore(c.p),hearths:hearths(room.world),...room.world.snap()})
+    send(c,{type:'welcome',id:c.p.id,code,release,earth:room.world.earth,lore:lore(c.p),hearths:hearths(room.world),...room.world.snap(),news:homecoming(world,player)})
     room.broadcast({type:'notice',text:name+' came ashore'})
    }else c.room.world.action(c.p,a)
   }catch(err){
@@ -241,7 +247,7 @@ function leave(c,back=false){
  room.world.safe('leave',()=>room.world.remove(c.p));room.world.active.delete(c.p.id);room.clients.delete(c)
  if(back)return
  room.broadcast({type:'notice',text:c.p.name+' departed'})
- if(save(room)&&!room.clients.size)rooms.delete(room.code)
+ if(save(room)&&!room.clients.size&&!room.world.standing)rooms.delete(room.code)
 }
 let ticks=0
 setInterval(()=>{
@@ -252,9 +258,10 @@ setInterval(()=>{
    for(let n=hurry(room.world);n--;)room.world.safe('tick',()=>room.world.tick())
    if(ticks%10===0)for(const p of room.world.active.values())room.world.safe('ashore',()=>ashore(room.world,p))
    room.broadcast({type:'state',...room.world.snap()})
-  }
+  }else if(room.world.standing)room.world.safe('tick',()=>room.world.tick())
   // Empty ones are put away. The rest are written down as they go along.
-  if(ticks%20===0){if(room.clients.size&&!room.unsaved)jot(room);else if(save(room)&&!room.clients.size)rooms.delete(room.code)}
+  if(room.world.standing&&!room.clients.size){if(ticks%600===0)jot(room)}
+  else if(ticks%20===0){if(room.clients.size&&!room.unsaved)jot(room);else if(save(room)&&!room.clients.size)rooms.delete(room.code)}
  }
  if(ticks%150===0)for(const c of ws.clients){
   if(quiet(c))cut(c,'no answer')
@@ -273,4 +280,7 @@ for(const sig of ['SIGINT','SIGTERM'])process.on(sig,()=>{
  setTimeout(end,1e4)
 })
 if(!dev&&existsSync(root))await label()
+// It is out there before anybody asks for it. If it cannot be read it is left
+// alone, and whoever wants to join is told so.
+if(common)try{load(common)}catch(err){console.error('The shared lake did not open',err.message)}
 httpServer.listen(port,host,()=>console.log('Kingswake listening on '+httpServer.address().port+(gate?', behind a password':open?', open to anybody with the address':'')))

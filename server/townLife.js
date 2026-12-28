@@ -1,6 +1,7 @@
 // The days of a town: wood burnt, tools blunted, mornings with something asked
 // for, evenings with something to settle, and now and then a wedding.
 import {appetite,bakes,eats,party,invite,burning,fuelOf,edgeOf,hone,tableOf,feelings,goalOf,asks,thanks,gifts,matters,matterById,fill,dayOf,keepers} from '../shared/townLife.js'
+import {spare} from './homecoming.js'
 import {DAY,partOf,span,hours,grades,traits,wants,whereIs,reach} from '../shared/holds.js'
 import {roleOf,betterment,finer} from '../shared/works.js'
 import {distance,inside,plans} from '../shared/rules.js'
@@ -35,17 +36,17 @@ export function needs(world,c,t){
  const {w}=world,{d}=c,now=w.time,n=d.folk.length
  // Bread from an oven goes further.
  d.ate+=5*(n+(d.kids?.length||0)*.5)/appetite(c.h.grade)*(t.count('kitchen')&&d.table?.bread>now-DAY?bakes:1)*eats(now);let hungry=false
- while(d.ate>=1){d.ate--;if(w.stock.food>0){w.stock.food--;fareOf(d).out++}else hungry=true}
- if(w.stock.food<=0&&n)hungry=true
+ while(d.ate>=1){d.ate--;if(!spare(world,'food'))continue;if(w.stock.food>0){w.stock.food--;fareOf(d).out++}else hungry=true}
+ if(w.stock.food<=0&&n&&!world.alone)hungry=true
  d.hungry=hungry?1:0
  // The fires want feeding whether anybody has been out for wood or not.
  const fuel=n?fuelOf(t.done,d.folk):[];d.burnt=(d.burnt||0)+5*burning(fuel,now)
- while(d.burnt>=1){d.burnt--;if(w.stock.wood>0)w.stock.wood--;else if(partOf(now)!=='work')d.cold=1}
+ while(d.burnt>=1){d.burnt--;if(!spare(world,'wood'))continue;if(w.stock.wood>0)w.stock.wood--;else if(partOf(now)!=='work')d.cold=1}
  if(d.cold&&w.stock.wood>0&&partOf(now)==='work')d.cold=0
  const comfort=min(26,t.done.reduce((s,b)=>s+(roleOf(b)?.comfort||0),0)),cheer=max(-8,min(8,d.folk.reduce((s,q)=>s+(traits[q.t].mood||0),0))),s={hungry,cold:d.cold,variety:tableOf(d,now).length,comfort,cheer,grade:c.h.grade,kids:d.kids?.length||0}
  for(const q of d.folk){
   const goal=goalOf(feelings(q,s,now)),step=goal>q.m?1:-1
-  if(Math.abs(goal-q.m)>=1){q.m+=step*(Math.abs(goal-q.m)>20?2:1);if(q.m%5===0)c.dirty.add(q)}
+  if(Math.abs(goal-q.m)>=1&&(step>0||!world.alone)){q.m+=step*(Math.abs(goal-q.m)>20?2:1);if(q.m%5===0)c.dirty.add(q)}
  }
  checkAsks(world,c,t,now);tellState(world,c)
 }
@@ -56,7 +57,7 @@ export function dress(world,c,b,by){
  delete b.up;b.level=(b.level||0)+1;const name=(b.name||plans[b.kind].name).toLowerCase();if(c){log(world,c,'The '+name+(b.level>1?' is the finest thing for miles. People slow down when they pass it.':' has been done up. There are flowers.'),'up');c.builds='';world.emit({type:'hold',op:'bettered',id:c.h.id,b:b.id,name,level:b.level,x:b.x,z:b.z})}
  return true
 }
-export const blunt=(c,n)=>{c.d.edge=max(0,(c.d.edge??100)-n)}
+export const blunt=(c,n)=>{if(!c.alone)c.d.edge=max(0,(c.d.edge??100)-n)}
 
 // ---- Asked for today -------------------------------------------------------
 const total={catch:w=>told(w,landedBy),tale:w=>told(w,heardBy)}
@@ -115,7 +116,7 @@ export function townEvent(world,p,k,a,open){
 // ---- Morning and evening ---------------------------------------------------
 export function turnOf(world,c,part,was){
  if(part==='morning'||part==='work'&&was!=='morning')morning(world,c)
- if(part==='evening')evening(world,c)
+ if(part==='evening'&&!world.alone)evening(world,c)
 }
 function apply(world,c,o,A,B,x){
  const {w}=world,{d}=c,now=w.time
@@ -129,18 +130,21 @@ function apply(world,c,o,A,B,x){
 function morning(world,c){
  const {w}=world,{h,d}=c,now=w.time,t=c.census(),news=[]
  if(d.dawn&&now-d.dawn<DAY*.5)return
- d.day=dayOf(h,now);const was=d.stood||{},diff={};for(const k of Object.keys(w.stock)){const n=floor(w.stock[k]-(was[k]??w.stock[k]));if(n)diff[k]=n}d.stood={...w.stock}
+ const day=d.day;d.day=dayOf(h,now)
+ // What was asked for can wait until there is somebody to ask.
+ if(world.alone)for(const o of d.asks||[])o.day+=d.day-(day||d.day)
+ const was=d.stood||{},diff={};for(const k of Object.keys(w.stock)){const n=floor(w.stock[k]-(was[k]??w.stock[k]));if(n)diff[k]=n}d.stood={...w.stock}
  if(d.fare)d.fare={in:0,out:0,was:[floor(d.fare.in),d.fare.out]}
  // What came of last night.
- if(d.later){
+ if(d.later&&!world.alone){
   const {m,n,a,b,x,i}=d.later,o=matterById.get(m),answer=o?.answers[n],A=d.folk.find(q=>q.id===a),B=d.folk.find(q=>q.id===b);delete d.later
   if(answer?.leaves&&A&&A.m<answer.leaves.under&&d.folk.length>2){
    d.folk.splice(d.folk.indexOf(A),1);c.minds.delete(A);for(const q of d.folk)if(q.wed===A.id)delete q.wed;const text=first(A)+' took the work in '+x+'. The bed has been made, very neatly.';news.push(text);log(world,c,text,'left');world.emit({type:'hold',op:'left',id:h.id,q:A.id,name:A.n,text})
   }else if(answer?.later?.[i]&&A&&B){const l=answer.later[i],text=fill(l.text,{A:first(A),B:first(B),x});apply(world,c,l,A,B);news.push(text);log(world,c,text,'later')}
  }
- const visit=overnight(world,c);if(visit){news.push(visit);log(world,c,visit,'later')}
+ const visit=!world.alone&&overnight(world,c);if(visit){news.push(visit);log(world,c,visit,'later')}
  // Nobody is made to stay.
- const low=d.folk.length>2&&d.folk.filter(q=>q.m<24&&now-(q.c||0)>DAY*.8).sort((a,b)=>a.m-b.m)[0]
+ const low=!world.alone&&d.folk.length>2&&d.folk.filter(q=>q.m<24&&now-(q.c||0)>DAY*.8).sort((a,b)=>a.m-b.m)[0]
  if(low){d.folk.splice(d.folk.indexOf(low),1);c.minds.delete(low);for(const q of d.folk)if(q.wed===low.id)delete q.wed;const text=low.n+' went with the morning boat. '+any(['The note says it was not the soup. It was a little bit the soup.','Nobody blames them. Somebody ought to have asked.']);news.push(text);log(world,c,text,'left');world.emit({type:'hold',op:'left',id:h.id,q:low.id,name:low.n,text})}
  news.push(...breakfast(world,c))
  d.asks=(d.asks||[]).filter(o=>d.day-o.day<(o.seen?4:3)&&d.folk.some(q=>q.id===o.q))

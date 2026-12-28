@@ -285,6 +285,14 @@ function finish(world,c){
  event(world,c,ev,{took:lost?listed(call.got):'',down:call.down,men:call.size,gold,won:r.won,flags:d.flags||0});tellState(world,c);tell(world,c)
 }
 function end(world,c){fleet(world).delete(c);c.call=null;tell(world,c)}
+// Everybody who could have done anything about it has gone home. So does he, and
+// he puts back whatever they were carrying.
+export function standDown(world,c){
+ const {w}=world,{h,d,call}=c;for(const k in call.got||{})w.stock[k]=(w.stock[k]||0)+call.got[k]
+ for(const m of call.men||[])if(m.e?.load)for(const k in m.e.load)if(k in w.stock&&Number.isFinite(m.e.load[k]))w.stock[k]+=m.e.load[k]
+ sweep(world,h);if(d.boat?.k==='raid'){d.boat=null;world.emit({type:'hold',op:'boat',id:h.id,boat:null})}
+ later(d,w.time);end(world,c)
+}
 // Whatever was still standing about when the server went down.
 export function sweep(world,h){const l=world.w.province;l.enemies=(l.enemies||[]).filter(e=>e.group!=='raid:'+h.id)}
 

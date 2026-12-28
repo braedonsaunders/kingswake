@@ -1,6 +1,7 @@
 // The life of a town somebody founded. Nobody in it is a number: whoever works
 // walks there, does it with their hands, and carries the result home. A task is
 // told to everybody once, when it begins; the clock does the rest.
+import {hush} from './homecoming.js'
 import {footpaths} from './footpaths.js'
 import {roleOf,spotsOf,logsOf,logRing} from '../shared/works.js'
 import {stationsOf,stepOf} from '../shared/rooms.js'
@@ -480,7 +481,7 @@ export function tickHolds(world){
  const {w}=world,v=w.province,now=w.time;if(!v.holds?.length)return
  const second=floor(now)!==floor(now-.1),slow=second&&floor(now)%5===0
  for(const h of v.holds){
-  const c=open(world,h),{d}=c;c.searches=0
+  const c=open(world,h),{d}=c;c.searches=0;c.alone=!!world.alone
   // Something was finished, dug or taken down: the ground has changed.
   if(second){
    const mark=b=>b.id+(b.done?'.':'')+(b.level||'')+(b.joinRev||'')+(b.kind==='room'?b.as+b.beds:''),stamp=c.near().map(mark).join()
@@ -508,7 +509,7 @@ export function tickHolds(world){
   if(second)tickLine(world,c,now)
   tickCallers(world,c,now)
   if(second){const part=partOf(now);if(part!==c.part){if(part==='evening'&&c.part&&d.folk.length>2)c.cry(d.folk.find(q=>c.near().some(b=>b.id===q.j&&(b.kind==='kitchen'||b.as==='kitchen')))||any(d.folk),'supper');if(c.part)turnOf(world,c,part,c.part);c.part=part}}
-  if(slow)think(world,c)
+  if(slow){if(world.alone)hush(world,c);think(world,c)}
   if(slow&&floor(now)%15===0){
    const list=[];for(const k in d.wear){const n=wornBy(d.wear[k]);if(n!==(c.told[k]||0)){c.told[k]=n;list.push(+k,n)}}
    if(list.length)world.emit({type:'hold',op:'worn',id:h.id,list})
@@ -534,11 +535,12 @@ function think(world,c){
   if(wish.test?.(t,q,home))grant(world,c,q)
   else if(wish.evening&&partOf(now)==='evening'){const near=[...world.active.values()].some(p=>p.travel&&distance(p.travel,h)<6.5);q.sat=near&&distance(q,h)<7?(q.sat||0)+1:0;if(q.sat>=2){delete q.sat;grant(world,c,q)}}
  }
- if(n){
+ // It is made more of when somebody is there to hear it.
+ if(n&&!world.alone){
   const goals=goalsOf(t,h.grade)
   if(goals.length&&goals.every(g=>g.ok)){h.grade++;const g=grades[h.grade];w.stock.gold+=g.gold;log(world,c,h.name+' is a '+g.name.toLowerCase()+' now. '+g.line,'grade');world.emit({type:'hold',op:'grade',id:h.id,name:h.name,grade:h.grade,gold:g.gold})}
  }
- consider(world,c,t)
+ if(!world.alone)consider(world,c,t)
  if(d.boat||now<d.next||c.call)return
  const room=min(grades[h.grade].most-n,n?t.beds-n:2)
  if(room>0&&(!n||w.stock.food>=n&&d.folk.reduce((s,q)=>s+q.m,0)/n>40)){sail(world,c,'settlers',{n:min(n?h.grade>2?3:2:2,room)});return}

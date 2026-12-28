@@ -16,7 +16,7 @@ const pine='a'.repeat(32),ash='b'.repeat(32)
 const deadline=()=>({signal:AbortSignal.timeout(20000)})
 
 // Each test owns its directory, ephemeral loopback listener and client sockets.
-async function lake(t){
+async function lake(t,env={}){
   const dir=mkdtempSync(join(tmpdir(),'kingswake-'))
   const clients=new Set()
   let port,child,closed,stderr
@@ -24,7 +24,7 @@ async function lake(t){
     stderr=''
     child=spawn(process.execPath,[entry],{
       stdio:['ignore','pipe','pipe'],
-      env:{...process.env,PORT:'0',KINGSWAKE_DATA:dir}
+      env:{...process.env,PORT:'0',KINGSWAKE_DATA:dir,...env}
     })
     closed=once(child,'close')
     child.stderr.on('data',chunk=>{stderr+=chunk})
@@ -336,4 +336,20 @@ test('A new voyage begins ashore, and whoever is nowhere is brought there',async
   const back=mine((await server.enter(pine,'Rowan',code)).welcome)
   assert.ok(back.travel)
   assert.equal(back.district,'west')
+})
+
+test('the shared lake is there for everybody, goes on without them, and is the same one after a restart',async t=>{
+  const server=await lake(t,{KINGSWAKE_SHARED:'1'})
+  const a=await server.enter(pine,'Pine','shared'),code=a.welcome.code,b=await server.enter(ash,'Ash','shared')
+  assert.equal(b.welcome.code,code);assert.notEqual(a.welcome.id,b.welcome.id)
+  await a.close(true);await b.close(true)
+  await new Promise(done=>setTimeout(done,1500))
+  const again=await server.enter(pine,'Pine','shared');assert.equal(again.welcome.id,a.welcome.id)
+  assert.ok(again.welcome.w.time>b.welcome.w.time+1,again.welcome.w.time+' after '+b.welcome.w.time)
+  await again.close(true);await server.restart()
+  const later=await server.enter(ash,'Ash',code);assert.equal(later.welcome.id,b.welcome.id);assert.ok(later.welcome.w.time>=again.welcome.w.time)
+})
+test('without the setting there is no shared lake to join',async t=>{
+  const server=await lake(t)
+  const ws=await server.connect();ws.send('join',{token:pine,name:'Pine',code:'shared'});assert.match((await ws.wait('error')).text,/no longer available/)
 })

@@ -40,6 +40,7 @@ import {skiffAction,tickSkiffs} from './skiffs.js'
 import {tickBody} from './body.js'
 import {innAction} from './keepers.js'
 import {holdAction,tickHolds} from './holds.js'
+import {keeping,farewell} from './homecoming.js'
 import {holdAt} from '../shared/holds.js'
 import {tuneAction,tickTunes} from './tunes.js'
 import {tickFlights,flightAction} from './flight.js'
@@ -96,11 +97,11 @@ export class World{
   ashore(this,p)
   return p
  }
- remove(p){leaveAngling(this,p);leaveRoad(this,p);leaveNavy(this,p);this.active.delete(p.id);this.still.delete(p.id);this.cool.delete(p.id)}
+ remove(p){farewell(this,p);leaveAngling(this,p);leaveRoad(this,p);leaveNavy(this,p);this.active.delete(p.id);this.still.delete(p.id);this.cool.delete(p.id)}
  // What a person has seen and carries home is theirs. It travels on its own.
  tell(p){tell(this,p)}
  // Who lives in a town and what they are at is told once, when it changes.
- snap(){return {w:this.w.province.hearths?{...this.w,province:{...this.w.province,hearths:undefined}}:this.w,players:[...this.active.values()].map(({farms,places,sights,keeps,heard,tales,maps,beasts,cards,deck,beat,odd,skies,echoes,echoed,omen,hailed,own,...p})=>p)}}
+ snap(){return {w:this.w.province.hearths?{...this.w,province:{...this.w.province,hearths:undefined}}:this.w,players:[...this.active.values()].map(({farms,places,sights,keeps,heard,tales,maps,beasts,cards,deck,beat,odd,skies,echoes,echoed,omen,hailed,own,left,...p})=>p)}}
  msg(text,sound='',only=0){this.emit({type:'notice',text,sound,only})}
  action(p,a){
   if(!p||this.active.get(p.id)!==p||typeof a?.type!=='string')return
@@ -202,9 +203,11 @@ export class World{
  }
  tick(){
   const {w}=this
+  // A standing lake goes on when they have all gone to bed.
+  this.alone=!!this.standing&&!this.active.size;keeping(this)
   // Nobody may stop the clock on a ship that is already going down.
   const going=[...this.active.values()].some(p=>p.ship?.active&&p.ship.hp<=0)
-  if(!this.active.size||!going&&[...this.active.keys()].every(id=>this.still.has(id)))return
+  if(!this.alone&&(!this.active.size||!going&&[...this.active.keys()].every(id=>this.still.has(id))))return
   if(this.active.size===1&&!going){
    const p=this.active.values().next().value
    if(p.ship?.active&&!p.travel&&this.helms.get(p.id)?.paused)return
