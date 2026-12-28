@@ -1,0 +1,127 @@
+// What the eighteen harbours make, what they want, and what they pay. Prices are
+// crowns for a hundred, which is one crate. A load moves the price a little and it
+// settles again within a day or so, so a second route is worth having.
+// Nothing here ticks: a price is worked out from the moment it is asked for.
+import {shores} from './realm.js'
+const {exp,floor,ceil,round,max,min,log}=Math
+export const lot=100
+export const wares={
+ wood:{name:'Timber',base:20,from:'Felled trees'},
+ stone:{name:'Stone',base:20,from:'Outcrops and boulders'},
+ ore:{name:'Iron',base:50,from:'Red rock'},
+ food:{name:'Rations',base:30,from:'Gardens, game and kitchens'},
+ grain:{name:'Grain',base:30,from:'Good soil'},
+ fish:{name:'Fish',base:40,from:'The lake'},
+ sugar:{name:'Maple sugar',base:70,from:'Maples in early spring'},
+ cloth:{name:'Cloth',base:80,from:'Looms'},
+ furs:{name:'Furs',base:100,from:'The back country'},
+ tools:{name:'Tools',base:120,from:'A forge'}
+}
+export const wareKeys=Object.keys(wares)
+// Made here, cheap. Wanted here, dear. Anything else they will take off your
+// hands for less, and never have to sell.
+export const trades={
+ west:[['wood','cloth'],['fish','stone','grain']],
+ oak:[['wood','furs'],['food','tools','grain']],
+ veil:[['food','furs'],['wood','cloth','tools']],
+ thorn:[['ore','tools'],['food','cloth','sugar']],
+ cairn:[['stone','grain'],['furs','fish','sugar']],
+ elm:[['food','cloth'],['ore','furs','tools']],
+ lamp:[['stone','sugar'],['wood','food','grain']],
+ saint:[['food','sugar'],['cloth','ore','stone']],
+ salt:[['food','fish'],['wood','furs','grain']],
+ kiln:[['stone','tools'],['wood','fish','food']],
+ rook:[['ore','furs'],['food','cloth','sugar']],
+ white:[['stone','cloth'],['wood','fish','sugar']],
+ crown:[['food','cloth','tools'],['furs','sugar','fish','ore']],
+ bell:[['ore','grain'],['stone','wood','cloth']],
+ pine:[['wood','sugar'],['tools','cloth','grain']],
+ tarn:[['food','fish','grain'],['wood','tools','furs']],
+ drift:[['wood','fish'],['stone','food','sugar']],
+ ash:[['ore','tools'],['wood','fish','food']]
+}
+export const day=2400
+const settle=day*.45,cheap=.65,dear=1.5,plain=.8,cut=.12
+// How far one crate moves the price. A capital hardly notices.
+const give={capital:.014,market:.017}
+const depth=id=>give[shores[id]?.kind]||.02
+export const role=(id,k)=>{const t=trades[id];return !t||!wares[k]?null:t[0].includes(k)?'makes':t[1].includes(k)?'wants':'takes'}
+// ---- What the pilots say ------------------------------------------------------
+// Every day one harbour runs short of something it wants and another has made too
+// much. It follows from the day alone, so everybody hears the same news.
+const ids=Object.keys(trades)
+const roll=(d,s)=>{let h=Math.imul(d+1,0x9e3779b1)^Math.imul(s+7,0x85ebca6b);h=Math.imul(h^h>>>15,0x2c1b3c6d);h=Math.imul(h^h>>>12,0x297a2d39);return (h^h>>>15)>>>0}
+export const dayOf=t=>floor((t+110)/day)
+export function news(time){
+ const d=dayOf(time),a=ids[roll(d,1)%ids.length],rest=ids.filter(i=>i!==a),b=rest[roll(d,2)%rest.length]
+ const want=trades[a][1],make=trades[b][0]
+ return {day:d,short:{id:a,k:want[roll(d,3)%want.length]},glut:{id:b,k:make[roll(d,4)%make.length]},ends:(d+1)*day-110}
+}
+export function word(time){
+ const {short,glut}=news(time),n=id=>shores[id].name
+ return [n(short.id)+' has run short of '+wares[short.k].name.toLowerCase()+' and pays half as much again until morning.',
+  n(glut.id)+' has too much '+wares[glut.k].name.toLowerCase()+' and sells it cheaper until morning.']
+}
+// ---- Prices -------------------------------------------------------------------
+const calm=(id,k,time)=>{
+ const r=role(id,k);if(!r)return 0
+ const {short,glut}=news(time)
+ return wares[k].base*(r==='makes'?cheap*(glut.id===id&&glut.k===k?.8:1):r==='wants'?dear*(short.id===id&&short.k===k?1.5:1):plain)
+}
+// How far trade has pushed a price from where it rests, as a power of e.
+export const push=(w,id,k)=>{const m=w.market?.[id]?.[k];return m?m[0]*exp(-max(0,w.time-m[1])/settle):0}
+export const sells=(id,k)=>role(id,k)==='makes'
+// The whole price of n, summed over the way the price moves while they are
+// counted out. Buying and selling back can never leave anybody richer.
+function sum(w,id,k,n,way){
+ const s=depth(id)/lot,mid=calm(id,k,w.time)/lot*exp(push(w,id,k))
+ return way>0?mid*(1+cut)*(exp(s*n)-1)/s:mid*(1-cut)*(1-exp(-s*n))/s
+}
+const whole=n=>Number.isInteger(n)&&n>0&&n<=2000
+export const costs=(w,id,k,n)=>whole(n)&&sells(id,k)?max(1,ceil(sum(w,id,k,n,1)-1e-9)):null
+export const pays=(w,id,k,n)=>whole(n)&&role(id,k)?floor(sum(w,id,k,n,-1)+1e-9):null
+// As many as this purse can buy.
+export function afford(w,id,k,gold){
+ if(!sells(id,k)||gold<1)return 0
+ const s=depth(id)/lot,mid=calm(id,k,w.time)/lot*exp(push(w,id,k))*(1+cut)
+ let n=min(2000,floor(log(1+gold*s/mid)/s)+1)
+ while(n>0&&costs(w,id,k,n)>gold)n--
+ return n
+}
+// Counts it over the table. Whoever calls this moves the goods and the crowns.
+export function strike(w,id,k,n,way){
+ const crowns=way>0?costs(w,id,k,n):pays(w,id,k,n)
+ if(!crowns)return null
+ const now=push(w,id,k)+way*depth(id)*n/lot
+ ;((w.market??={})[id]??={})[k]=[round(now*1e4)/1e4,round(w.time*10)/10]
+ return crowns
+}
+// Prices that have come to rest are not worth keeping in the save.
+export function tidy(w){
+ for(const id in w.market||{}){for(const k in w.market[id])if(Math.abs(push(w,id,k))<.004)delete w.market[id][k];if(!Object.keys(w.market[id]).length)delete w.market[id]}
+}
+// ---- The board ----------------------------------------------------------------
+export function board(w,id){
+ if(!trades[id])return []
+ const {short,glut}=news(w.time),order={makes:0,wants:1,takes:2}
+ return wareKeys.map(k=>{
+  const r=role(id,k),p=push(w,id,k)
+  return {k,role:r,buy:costs(w,id,k,lot),sell:pays(w,id,k,lot),news:short.id===id&&short.k===k?'short':glut.id===id&&glut.k===k?'glut':'',
+   // Which way the price has been pushed, once it is enough to notice.
+   lean:p>.08?1:p<-.08?-1:0}
+ }).sort((a,b)=>order[a.role]-order[b.role]||wares[b.k].base-wares[a.k].base)
+}
+// ---- What somebody remembers --------------------------------------------------
+// The last prices a player saw in a harbour, and when. [day, crowns for a crate ...]
+export function remember(p,w,id){
+ if(!trades[id])return
+ ;(p.prices??={})[id]=[dayOf(w.time),...wareKeys.map(k=>pays(w,id,k,lot))]
+}
+// The best price for this good in the other harbours they have been to.
+export function best(p,k,not){
+ const i=wareKeys.indexOf(k)+1;let top=null
+ for(const [id,row] of Object.entries(p.prices||{}))if(id!==not&&i&&row[i]>(top?.pays||0))top={id,pays:row[i],day:row[0]}
+ return top
+}
+export const about=id=>{const [m,n]=trades[id],s=l=>l.map(k=>wares[k].name.toLowerCase()).join(', ').replace(/, ([^,]*)$/,' and $1');return {makes:s(m),wants:s(n)}}
+

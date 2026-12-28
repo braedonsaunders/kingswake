@@ -1,0 +1,22 @@
+.mk{display:grid;gap:0}
+.mk-purse{display:flex;flex-wrap:wrap;gap:4px 20px;padding-bottom:10px;font:500 16px var(--small);letter-spacing:.03em;color:#cbd6ca}
+.mk-purse span{display:inline-flex;align-items:center;gap:5px}.mk-purse b{color:var(--lit);font-weight:600}.mk-purse .icon{width:18px;color:var(--gold)}.mk-purse .mk-dim{color:var(--dim)}
+.mk-purse .mk-heavy,.mk-purse .mk-heavy b{color:#ffb27a}
+.mk h4{margin:12px 0 2px;font:500 14px/1.3 var(--small);letter-spacing:.14em;text-transform:uppercase;color:var(--gold)}
+.mk-row{display:grid;grid-template-columns:minmax(0,1fr) 84px 262px;gap:12px;align-items:center;min-height:56px;padding:6px 0;border-top:1px solid #c79a5633}
+.mk-ware{display:grid;grid-template-columns:30px minmax(0,1fr);gap:11px;align-items:center}
+.mk-ware>.icon{width:29px;height:29px;color:#e2c391}
+.mk-ware b{display:block;font:500 17px/1.25 var(--title);color:#f2e8d0}
+.mk-ware small{display:block;font:400 14px/1.3 var(--small);letter-spacing:.02em;color:#b9c4ba}
+.mk-price{text-align:right;font:500 19px/1.15 var(--small);color:var(--lit)}.mk-price .icon{width:15px;height:15px;margin-left:4px;vertical-align:-1px;color:var(--gold)}
+.mk-price small{display:block;font-size:13px;color:var(--dim)}
+.mk-price em{display:block;font:500 13px/1.2 var(--small);color:var(--dim)}.mk-price em.mk-up{color:#ffc37a}.mk-price em.mk-down{color:#90d7bd}
+.mk-deals{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+#lr .mk button.mk-deal,.mk button.mk-deal{display:grid;justify-items:center;gap:1px;min-height:44px;padding:5px 4px;border:1px solid #c79a5655;background:#0c1d2199;font:500 14px/1.2 var(--small);color:#e9e1cc;white-space:nowrap}
+.mk-deal i{display:flex;align-items:center;gap:4px;font-style:normal;color:var(--lit)}.mk-deal i .icon{width:14px;height:14px;color:var(--gold)}
+#lr .mk button.mk-deal:not(:disabled):hover{background:#c4954833;border-color:var(--gold)}
+#lr .mk button:disabled{opacity:.4}
+.mk button.mk-back{padding:2px 0;font:500 14px/1.3 var(--small);color:#d9c79f;text-decoration:underline;text-decoration-color:#d9c79f66;text-underline-offset:3px}
+.mk-few{grid-column:1/-1;font:400 14px/1.3 var(--small);color:var(--dim)}
+.mk-word{margin:5px 0 0;font:italic 400 15.5px/1.45 'Lora',Georgia,serif;color:#d9dccd}
+@media(max-width:760px){.mk-row{grid-template-columns:minmax(0,1fr) 74px}.mk-deals{grid-column:1/-1}}
