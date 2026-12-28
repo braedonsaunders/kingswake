@@ -4,6 +4,7 @@
 // sitting in the tavern.
 import * as T from 'three'
 import {fittings,homes} from '../shared/homes.js'
+import {mattress} from '../shared/rooms.js'
 import {partOf} from '../shared/holds.js'
 import {seeded} from '../shared/rules.js'
 import {Mason,holdPalette} from './holdWorks.js'
@@ -69,14 +70,15 @@ export function makeIndoors(){
  }
  // True when they have been put somewhere they can be seen.
  function bed(scene,w,q,b,folk,time,eye){
-  const beds=pillows[b.kind],mates=folk.filter(o=>o.h===b.id).sort((a,b)=>a.id-b.id),i=mates.indexOf(q),spot=beds?.[i]
-  if(!spot||i>1&&!(b.level>=i-1)||hypot(b.x-eye.x,b.z-eye.z)>30)return false
+  const beds=pillows[b.kind],mates=folk.filter(o=>o.h===b.id).sort((a,b)=>a.id-b.id),i=mates.indexOf(q),custom=i>=0&&b.bays&&mattress(b,i),spot=custom?.spot||beds?.[i]
+  if(custom)b=custom
+  if(!spot||!custom&&i>1&&!(b.level>=i-1)||hypot(b.x-eye.x,b.z-eye.z)>30)return false
   w.tall??=w.who.size;w.who.size=w.tall*.94
   const long=1.7,a=(b.r&3)*PI/2,[x,z]=out(b,spot[0]+.2,spot[1]),[fx,fz]=out(b,spot[0]+.2+long,spot[1]),y=b.y+spot[2]
   // Heads to the pillow: feet are where a body is drawn from.
   w.who.flat=true;w.who.put(fx,y+.12,fz,Math.atan2(x-fx,z-fz),'idle',time,null);w.seen=true;w.x=fx;w.y=y;w.z=fz
   let c=covers.get(q.id);if(!c){c=blanket(q);covers.set(q.id,c);scene.add(c)}
-  const [cx,cz]=out(b,spot[0]+.54,spot[1]);c.position.set(cx,y+.03,cz);c.rotation.y=a+PI/2;c.scale.y=1+.05*sin(time*1.15+q.id);busy.add(q.id);return true
+  const [cx,cz]=out(b,spot[0]+.54,spot[1]);c.position.set(cx,y+.03,cz);c.rotation.y=a+PI/2;c.scale.x=custom?.width||1;c.scale.y=1+.05*sin(time*1.15+q.id);busy.add(q.id);return true
  }
  function drink(w,q,b,folk,time,eye){
   if(hypot(b.x-eye.x,b.z-eye.z)>34)return false

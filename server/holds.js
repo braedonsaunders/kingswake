@@ -467,7 +467,16 @@ function ashore(world,c){
 // Beds and places of work find their people by themselves. Nobody has to be told.
 function settle(world,c){
  const {d}=c,homes=c.near().filter(b=>b.done&&roleOf(b)?.beds)
- for(const q of d.folk)if(q.h&&!homes.some(b=>b.id===q.h)){q.h=0;c.dirty.add(q)}
+ // A room can lose one bed or change its trade without disappearing.
+ const vacancies=new Map(homes.map(b=>[b.id,roleOf(b).beds]))
+ for(const q of d.folk){
+  if(q.h){
+   const left=vacancies.get(q.h)
+   if(left)vacancies.set(q.h,left-1)
+   else{q.h=0;delete q.in;c.dirty.add(q)}
+  }
+  if(q.j<0&&!c.near().some(b=>b.id===q.j&&b.done&&roleOf(b)?.jobs)){q.j=0;c.dirty.add(q)}
+ }
  for(const b of homes){let room=roleOf(b).beds-d.folk.filter(q=>q.h===b.id).length;for(const q of d.folk)if(room>0&&!q.h){q.h=b.id;room--;c.dirty.add(q)}}
  const slots=slotsOf(c.near(),d.folk),free=d.folk.filter(q=>!q.j&&!q.own)
  for(const s of slots)for(let i=s.has.length;i<s.most&&free.length>(d.folk.length>3?1:0);i++){

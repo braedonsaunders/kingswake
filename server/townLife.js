@@ -4,9 +4,9 @@ import {store,give,pay,deliver} from './goods.js'
 import {wares} from '../shared/market.js'
 import {appetite,bakes,eats,party,invite,burning,fuelOf,edgeOf,hone,tableOf,feelings,goalOf,asks,thanks,gifts,matters,matterById,fill,dayOf} from '../shared/townLife.js'
 import {spare} from './homecoming.js'
-import {DAY,partOf,span,hours,grades,traits,wants,whereIs,reach} from '../shared/holds.js'
+import {underRoof,DAY,partOf,span,hours,grades,traits,wants,whereIs,reach} from '../shared/holds.js'
 import {roleOf,betterment,finer} from '../shared/works.js'
-import {distance,inside,plans} from '../shared/rules.js'
+import {distance,plans} from '../shared/rules.js'
 import {nearbyGrove} from '../shared/grove.js'
 import {places,placeById} from '../shared/gazetteer.js'
 import {reserveAt} from '../shared/reserves.js'
@@ -252,7 +252,7 @@ export function rest(world,p,c,fail){
  const {w}=world,{h}=c,q=p.travel,part=partOf(w.time)
  if(!q||q.swim||p.hp<=0)return true
  if(part==='work')return fail('It is the middle of the day')
- if(!atFire(p,h,8)&&!c.near().some(b=>b.done&&(roleOf(b)?.beds||b.kind==='tavern')&&inside(b,q,2)))return fail('Find a bed, or lie down by the fire')
+ if(!atFire(p,h,8)&&!c.near().some(b=>underRoof(b,q,2)))return fail('Find a bed, or lie down by the fire')
  if(roadThreat(w,q))return fail('Not with steel drawn on you')
  p.resting=h.id;const up=crew(world).filter(o=>o.resting!==h.id&&!world.still?.has(o.id))
  if(up.length){world.msg(p.name+' has turned in. The night will pass when '+up.map(o=>o.name).join(' and ')+' does the same.','');return true}

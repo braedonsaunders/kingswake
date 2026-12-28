@@ -13,7 +13,8 @@ import {loose} from './archery.js'
 import {guardTick,putOff} from './steamers.js'
 import {boarderTick,thrownBack} from './boarders.js'
 import {goDown} from './fallen.js'
-import {holdAt} from '../shared/holds.js'
+import {stepOf} from '../shared/rooms.js'
+import {holdAt,buildsOf,lodging} from '../shared/holds.js'
 import {doorway} from '../shared/foundation.js'
 
 // Gear, injuries, timing and progression belong to the person. The pose is
@@ -86,7 +87,8 @@ export function carry(world,p){
 function ownBed(world,q){
  const {w,atlas}=world,v=w.province,h=holdAt(v,q.x,q.z);if(!h||!v.hearths?.[h.id]?.folk.length)return null
  const foes=v.enemies.filter(e=>e.hp>0&&!e.calm&&distance(e,h)<130),far=b=>foes.reduce((n,e)=>Math.min(n,distance(e,b)),1e3)-distance(b,h)*.2
- const homes=v.builds.filter(b=>b.done&&['cabin','cottage','tavern'].includes(b.kind)&&distance(b,h)<110).sort((a,b)=>far(b)-far(a)),at=homes[0]?doorway(homes[0],1.1):{x:h.x+2.4,z:h.z+2.4}
+ const home=buildsOf(v,h,atlas).filter(lodging).sort((a,b)=>far(b)-far(a))[0]
+ const at=home?stepOf(home)||doorway(home,1.1):{x:h.x+2.4,z:h.z+2.4}
  return {name:h.name,x:at.x,z:at.z,y:atlas.height(at.x,at.z),yaw:Math.atan2(h.x-at.x,at.z-h.z)}
 }
 function comeRound(world,p,at){

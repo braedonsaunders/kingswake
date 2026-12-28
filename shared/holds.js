@@ -2,7 +2,7 @@
 // it grow. Both sides read this; only the server decides anything.
 import {rooms} from './rooms.js'
 import {works,berths,roleOf,spotsOf,isPier} from './works.js'
-import {plans,distance,seeded} from './rules.js'
+import {plans,distance,seeded,inside} from './rules.js'
 import {places} from './gazetteer.js'
 import {reserveAt} from './reserves.js'
 import {nearbyGrove} from './grove.js'
@@ -169,6 +169,10 @@ export function buildsOf(v,hold,chart){
  let o=mine.get(hold.id);if(!o||o.key!==key)mine.set(hold.id,o={key,list:key?rooms(list,{ground:(x,z)=>chart.height(x,z),wet:(x,z)=>chart.height(x,z)<-.45}):[]})
  return o.list.length?[...list,...o.list]:list
 }
+// A hand-built home can be L-shaped and can have a workshop too.
+// Test each actual floor, never the bounding box or a prefab plan.
+export const lodging=b=>b.done&&!!(roleOf(b)?.beds||b.kind==='tavern'||b.as==='tavern')
+export const underRoof=(b,q,pad=0)=>lodging(b)&&(b.bays?b.bays.some(a=>inside(a,q,pad)):inside(b,q,pad))
 const isKind=(b,k)=>b.kind===k||b.as===k||k==='cabin'&&(b.kind==='cottage'||b.kind==='room'&&b.beds>0)
 export function census(v,hold,folk,stock,chart){
  const builds=buildsOf(v,hold,chart),done=builds.filter(b=>b.done),count=k=>{let n=0;for(const b of done)if(isKind(b,k))n++;return n}

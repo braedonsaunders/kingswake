@@ -59,7 +59,15 @@ export function roomNews(o){
  if(!o.doors.length)list.push('no door');else if(!o.doors.some(d=>d.ok))list.push('nobody can reach the door. Lay a deck or build lower')
  if(list.length)return list.join(' · ')
  if(!o.done)return 'Closed and dry. A cot makes it a home, a crafting table a joiner’s shop, a range a cookhouse.'
- return [o.beds?o.beds+(o.beds===1?' bed':' beds'):'',o.role.jobs?'work for '+o.role.jobs:'','comfort '+o.comfort].filter(Boolean).join(' · ')
+ return [o.beds?o.beds+(o.beds===1?' bed':' beds')+' · heated with timber':'',o.role.jobs?'work for '+o.role.jobs:'','comfort '+o.comfort].filter(Boolean).join(' · ')
+}
+// Each mattress faces the furniture's own front, independently of the bay.
+export function mattress(room,index){
+ for(const f of room.things){
+  const n=sleeps[f.kind]||0
+  if(index<n)return {...f,r:(f.r+3)&3,spot:[-1,n===1?0:index?.27:-.27,n===1?.48:.61],width:n===1?.84:.54}
+  index-=n
+ }
 }
 const front=f=>{const [x,z]=dirs[f.r&3];return [x,z]}
 // Where to stand to use what is in a house, looking at it.

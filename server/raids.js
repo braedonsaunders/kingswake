@@ -6,6 +6,8 @@ import {whereIs,lengthOf,DAY,span} from '../shared/holds.js'
 import {captain,company,worth,within,earshotOf,from,until,rowing,patience,filling,enough,share,armful,handsOf,crewOf,names,priceOf,settledOf,strength,needed,beaten,flagsMost} from '../shared/raids.js'
 import {fighters} from '../shared/combat.js'
 import {distance} from '../shared/rules.js'
+import {lodging} from '../shared/holds.js'
+import {stepOf} from '../shared/rooms.js'
 import {doorway} from '../shared/foundation.js'
 import {fight,approach,place,visible,cover} from './combat.js'
 import {listed,tell} from './callers.js'
@@ -79,8 +81,8 @@ function alarm(world,c){
 const over=(c,call)=>c.call!==call||call.st==='over'
 function* hide(world,c,q){
  const call=c.call;delete q.in
- const homes=c.near().filter(b=>b.done&&b.kind!=='room'&&['cabin','cottage','tavern'].includes(b.kind)),b=homes.find(b=>b.id===q.h)||homes.sort((a,b)=>distance(a,q)-distance(b,q))[0]
- if(b&&(yield* c.go(q,doorway(b,.75),{as:'run',v:3.1,short:.7})))c.set(q,{a:'sleep',in:b.id})
+ const homes=c.near().filter(lodging),b=homes.find(b=>b.id===q.h)||homes.sort((a,b)=>distance(a,q)-distance(b,q))[0]
+ if(b&&(yield* c.go(q,stepOf(b)||doorway(b,.75),{as:'run',v:3.1,short:.7})))c.set(q,{a:'sleep',in:b.id})
  else{const a=facing(c.h,call.shore);yield* c.go(q,{x:c.h.x+17*sin(a),z:c.h.z+17*cos(a)},{as:'run',v:3.1,short:3});c.set(q,{a:'gaze',f:r1(facing(q,call.shore))})}
  while(!over(c,call))yield world.w.time+1.5
  delete q.in;yield* c.act(q,any(['gaze','chat','clap']),4,call.shore)
