@@ -37,6 +37,8 @@ export function put(limb,s,at,{on='chest',way,palm,thumb,elbow}={}){
  q2.copy(q1).invert().multiply(aim);const twist=2*Math.atan2(q2.y,q2.w),t=Math.atan2(sin(twist),cos(twist))*.55
  half.setFromAxisAngle(vec(0,1,0),t);limb.e.quaternion.multiply(half);q1.multiply(half);limb.h.quaternion.copy(q1.invert().multiply(aim))
 }
+// A steamer's wheel: how large, how high its middle, and how far in front of whoever holds it.
+export const helm={k:1.2,y:1.02,off:.5}
 const both=(b,f)=>{for(const s of [1,-1])f(s>0?b.L:b.R,s)}
 // Round something wide, and under something that is not.
 const wide=b=>both(b,(l,s)=>put(l,s,[s*.352,-.03,-.37],{way:[-s*.08,-.42,-.9],palm:[-s,0,0]}))
@@ -227,10 +229,10 @@ export const acts={
   put(b.R,-1,neck.toArray(),{way:v.z.clone().multiplyScalar(.9).addScaledVector(v.x,.2).addScaledVector(v.y,-.25).toArray(),palm:v.x.toArray(),elbow:[.15,-.95,-.1]})
   put(b.L,1,hand.toArray(),{way:[-.25,-.62,-.74],thumb:v.x.clone().negate().toArray(),elbow:[.7,-.6,.35]})
  },
- // At a ship's wheel, a hand on the spoke either side of the top one.
+ // At a steamer's wheel, a hand on the handle either side of the top one.
  wheel(b,t){
   const s=sin(t*1.5);b.chest.rotation.x-=.03;b.chest.rotation.y+=.06*s;b.head.rotation.y=.24*sin(t*.4);b.hips.rotation.z=.025*s
-  both(b,(l,f)=>put(l,f,[f*.42,1.4+f*.02*s,-.45],{on:null,way:[f*.25,.72,-.64],palm:[0,-.1,-1],elbow:[f*.7,-.7,.1]}))
+  const r=.52*helm.k*Math.SQRT1_2/.97;both(b,(l,f)=>put(l,f,[f*r,helm.y/.97+r,-helm.off/.97],{on:null,way:[-f*.3,.3,-.9],thumb:[f*.7,.7,0],elbow:[f*.7,-.7,.1]}))
  },
  // Down at a table, with the arms on it.
  dine(b,t){

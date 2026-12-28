@@ -25,6 +25,8 @@ await run('pier',pier(16),async v=>{
  await wait(6000);say(await v.tell());await v.snap('5-later')
 })
 const views=[['bow',0.9,-16.2,1.9,0,-.05],['rail',4.4,-2,4.72,.9,-.12],['saloon',0,-7.4,4.72,Math.PI,-.06],['aft',0,12.6,4.72,Math.PI,-.05],['roof',3.6,1,7.5,.5,-.1],['office',-.5,-9.3,1.9,Math.PI+.35,-.12],['windows',1.6,-6.2,1.9,-.62,-.04],['gangway',-6.2,-3.4,1.9,.12,-.02],['fore',-1.4,-14.6,1.9,Math.PI-.12,.02]]
+// Any other spot: AT=x,z,y,yaw,pitch node tests/steam.mjs ride-at
+if(process.env.AT)views.push(['at',...process.env.AT.split(',').map(Number)])
 for(const [n,x,z,y,yaw,pitch] of views)if(part('ride')||part('ride-'+n))await run(part('ride')?'ride':'ride-'+n,aboard(+(process.env.T||560),x,z,y,yaw,({p})=>{p.travel.pitch=pitch}),async v=>{await wait(3500);say(n,await v.tell());await v.snap(n)})
 // The three who know something, the box while he is out, and what comes after.
 await run('talk',aboard(900,1.4,-3.1,4.72,Math.PI/2),async v=>{

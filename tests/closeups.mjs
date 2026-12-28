@@ -1,11 +1,18 @@
-// Things people walk right up to. PART=mallet|rod|osric|child, each on its own server.
+// Things people walk right up to. PART=mallet|rod|osric|child|inn|spot, each on its own server.
+// spot: AT=x,z,yaw,pitch;x,z,… anywhere on the chart, with TOOL in hand.
+// inn: PORT_ID=west, and AT=x,z,yaw,pitch;x,z,… in the room's own metres.
 import {voyage,wait} from './harness.mjs'
 import {ports} from '../shared/harbors.js'
+import {townAt} from '../shared/lakeside.js'
 const part=process.env.PART||'mallet',{atan2}=Math
 process.env.VITE_DIAG='1'
+let inn
+const spots=(process.env.AT||'').split(';').filter(Boolean).map(a=>a.split(',').map(Number))
 const v=await voyage('close-'+part,({world,p,w,ashore})=>{
  w.time=+(process.env.T||620);w.stock={wood:40,stone:20,ore:0,food:20,gold:40};p.ship.active=false
  if(part==='osric'){ashore(-21166,391);return}
+ if(part==='spot'){ashore(spots[0][0],spots[0][1]);p.district='';p.tool=process.env.TOOL||'hands';return}
+ if(part==='inn'){const id=process.env.PORT_ID||'west',q=world.atlas.ports.find(a=>a.id===id),town=townAt(world.atlas,q.landX,q.landZ),lot=town.lots.find(l=>l.room);inn={lot,yaw:town.yaw,at:(x,z)=>town.world(lot.x+x,lot.z+z)};const o=inn.at(.2,lot.d/2+3);ashore(o.x,o.z,lot.y+.1);p.district=id;return}
  if(part==='child'){ashore(-21112,376,2.2);p.district='west';return}
  ashore(-18390,2300);p.district='';p.gear={...p.gear,sheathed:true};p.tool='axe'
  if(part==='rod')for(let r=1;r<90;r++)for(let i=0;i<40;i++){const a=i*Math.PI/20,x=-18390+r*Math.sin(a),z=2300+r*Math.cos(a);if(world.atlas.height(x,z)>.25&&world.atlas.height(x+7*Math.sin(a),z+7*Math.cos(a))<-.9){ashore(x,z,undefined,Math.PI-a);r=99;break}}
@@ -30,6 +37,16 @@ try{
   if(k.d)for(const r of [1.4,2.6,5]){
    const q=await kid();for(let i=0;i<8;i++){const a=i*Math.PI/4;await page.evaluate(([x,z])=>{window.kwSend('soar',{op:'up'});setTimeout(()=>window.kwSend('soar',{op:'land',x,z,yaw:0}),150)},[q.x+r*Math.sin(a),q.z+r*Math.cos(a)]);await wait(420);const w=(await v.state()).travel,n=await kid();if(Math.abs(Math.hypot(n.x-w.x,n.z-w.z)-r)>.6)continue;await v.face(atan2(n.x-w.x,w.z-n.z),r<2?-.35:-.12);await wait(200);await v.snap('child-'+r+'-'+i)}
   }
+ }
+ if(part==='spot')for(const [i,[x,z,yaw=0,pitch=0]] of spots.entries()){
+  if(i)await page.evaluate(([x,z,yaw])=>{window.kwSend('soar',{op:'up'});setTimeout(()=>window.kwSend('soar',{op:'land',x,z,yaw}),150)},[x,z,yaw])
+  await wait(i?900:1500);await v.face(yaw,pitch);await wait(400);await v.snap('spot-'+(i+1));const q=(await v.state()).travel;console.log(i+1,q&&[q.x,q.z].map(n=>n.toFixed(2)).join())
+ }
+ if(part==='inn'){
+  // In at the door, and then to each spot in turn, to look at what is there.
+  console.log(JSON.stringify({w:inn.lot.w,d:inn.lot.d,room:inn.lot.room}));await wait(1500);await v.snap('inn-door')
+  for(const z of [.2,-1.5]){const q=inn.at(.2,inn.lot.d/2+z);await v.walk(q.x,q.z,{near:.4})}
+  let i=0;for(const [x,z,yaw,pitch] of spots.length?spots:[[.2,2,0,-.15]]){const q=inn.at(x,z);await v.walk(q.x,q.z,{near:.35}).catch(e=>console.log(String(e).slice(0,160)));await v.face(yaw-inn.yaw,pitch);await wait(700);await v.snap('inn-'+ ++i)}
  }
  console.log(part,'errors',v.errors.length)
 }finally{await v.close()}

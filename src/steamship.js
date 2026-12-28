@@ -7,6 +7,7 @@ import {fielded} from './portsTrades.js'
 import {rug,picture} from './prints.js'
 import {stock} from './props.js'
 import {burning} from './flames.js'
+import {helm} from './errands.js'
 import {Y0,Y1,Y2,half,sheer,wheel,plank,guards,guardX,main,office,prom,saloon,roof,house,stacks,stackR,stairs,tables} from '../shared/steamDeck.js'
 
 // A lake steamer of the Thripp Line, all white paint and gilt, drawn from the
@@ -99,7 +100,14 @@ function lace(b,x,z0,z1,y,f){const n=round((z1-z0)/.42);for(let i=0;i<n;i++){con
 function steps(b,s,{near=true,back=false}={}){
  const n=13,w=s.x1-s.x0,x=(s.x0+s.x1)/2,dz=s.head-s.foot,f=Math.sign(dz),dy=s.y1-s.y0
  for(let i=1;i<=n;i++){const t=(i-.5)/n;b.box('deck',DECK,x,s.y0+dy*i/n-.05,s.foot+dz*t,w,.05,abs(dz)/n+.05);if(near)b.box('white',WHITE,x,s.y0+dy*(i-1)/n,s.foot+dz*(i-1)/n+f*.03,w,dy/n,.02)}
- for(const e of sides){const q=x+e*(w/2+.03);b.beam('sash',WHITE,[q,s.y0-.05,s.foot],[q,s.y1-.12,s.head],.06,.3);rail(b,[[q,s.y0+.05,s.foot+f*.05],[q,s.y1,s.head]],{near,every:.24})}
+ for(const e of sides){const q=x+e*(w/2+.03);b.beam('sash',WHITE,[q,s.y0-.05,s.foot],[q,s.y1-.12,s.head],.06,.3)
+  if(near){
+   // A bead along the top and the bottom of the board, a gold line, and a bolt to every other step.
+   const c=hypot(dz,dy)/abs(dz),run=(m,k,o,h,w,t)=>b.beam(m,k,[q+e*o,s.y0-.05+h*c,s.foot],[q+e*o,s.y1-.12+h*c,s.head],w,t)
+   run('white',WHITE,.012,.15,.1,.05);run('white',WHITE,.012,-.14,.085,.04);run('gilt',GOLD,.031,.085,.008,.014);run('gilt',GOLD,.031,-.085,.008,.014)
+   for(let i=1;i<n;i+=2){const t=i/n;b.box('brass',GOLD,q+e*.034,s.y0-.075+(dy-.07)*t,s.foot+dz*t,.016,.032,.032)}
+  }
+  rail(b,[[q,s.y0+.05,s.foot+f*.05],[q,s.y1,s.head]],{near,every:.24})}
 }
 function bentwood(b,x,y,z,a){
  const v=b.at(x,y,z,a);v.round('oak',WALNUT,0,.43,0,.19,.04,.2,16)
@@ -246,7 +254,8 @@ function wheelhouse(b,near){
  for(const f of sides)b.beam('white',WHITE,[f*.34,Y2,z0-.42],[f*.3,Y2+1.0,z0-.42],.08);b.beam('white',WHITE,[-.36,Y2+1,z0-.42],[.36,Y2+1,z0-.42],.09);if(near)b.put('bell',0,Y2+.52,z0-.42,0,1.15)
  for(const f of sides){b.box('white',f<0?0x8c2a20:0x2c7048,f*(x+.24),Y2+1.5,z0+.3,.3,.5,.05);b.round('fire',f<0?0xff3a24:0x38f08a,f*(x+.24),Y2+1.62,z0+.18,.07,.2,.07,10);b.round('brass',brass,f*(x+.24),Y2+1.82,z0+.18,.11,.1,.03,10)}
  if(!near)return
- b.put('helm',0,Y2+.18,z0+.62,0,1.55);b.box('oak',WALNUT,0,Y2,z0+.5,.22,1.15,.16);b.put('binnacle',.95,Y2,z0+.55,0,1)
+ // The handles either side of the top one are where the captain's hands are: see wheel() in errands.js.
+ b.put('helm',0,Y2+helm.y-.58*helm.k,z0+.62,0,helm.k);b.box('oak',WALNUT,0,Y2,z0+.5,.22,helm.y+.09,.16);b.put('binnacle',.95,Y2,z0+.55,0,1)
  for(const [i,x] of [-1.15,-.98].entries()){b.tube('brass',GOLD,[[x,Y2,z0+.3],[x,Y2+1.15+i*.1,z0+.3],[x+.05,Y2+1.28+i*.1,z0+.4]],.03,8);lathe(b.at(x+.05,Y2+1.27+i*.1,z0+.4),'brass',GOLD,0,0,0,[[.03,0],[.08,.08],[.085,.1],[.03,.09]],12)}
  rug(b,'faded',0,Y2+.01,mid+.35,1.5,1.7);b.put('stool',-1.05,Y2,z1-.5,.4,1.15);b.put('scrolls',1.15,Y2+.96,mid+.2,.3,.6);b.box('oak',WALNUT,1.2,Y2,mid+.2,.5,.95,1.0)
  b.lamp(0,Y2+2.42,mid+.2,.8,{glow:2.4})

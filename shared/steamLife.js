@@ -100,7 +100,7 @@ export const places=out
 export const dancers=[[-1.0,13.9],[.7,14.0],[-2.5,13.2],[-.3,15.6]]
 export const band=[{x:1.75,z:15.6,a:2.7,as:'fiddler',clip:'fiddle'},{x:2.95,z:15.9,a:2.9,as:'bard',clip:'lute'}]
 export const crew={
- captain:{x:0,z:-8.5,l:2,a:0,as:'captain'},steward:{x:-2.78,z:-2.5,l:1,a:-Math.PI/2,as:'innkeep'},
+ captain:{x:0,z:-8.58,l:2,a:0,as:'captain'},steward:{x:-2.78,z:-2.5,l:1,a:-Math.PI/2,as:'innkeep'},
  aunt:{x:2.62,z:-3.1,l:1,a:Math.PI/2,as:'noble',clip:'sit'},gambler:{x:-2.5,z:-7.75,l:1,a:-Math.PI/2+.3,as:'merchant',clip:'dine'},fiddler:{x:1.75,z:15.6,l:1,a:2.7,as:'fiddler',clip:'fiddle'}
 }
 export const floorY=[Y0,Y1,Y2]
