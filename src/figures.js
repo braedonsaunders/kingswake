@@ -43,6 +43,9 @@ export function blank(srgb){
 // Which garment every part of the picture is. Four bits each for the four of
 // them, and all of them at once for skin.
 const bits=[0,0xf000,0x0f00,0x00f0,0x000f,0xffff]
+// Partial dye at the edge of a cut occupies one of the same four
+// channels. Full colours keep the original one-byte garment IDs.
+for(let c=1;c<=4;c++)for(let a=0;a<16;a++)bits[c*16+a]=a<<((4-c)*4)
 function plan(){
  const t=new T.DataTexture(new Uint16Array(1),1,1,T.RGBAFormat,T.UnsignedShort4444Type)
  t.magFilter=T.LinearFilter;t.minFilter=T.LinearMipmapLinearFilter;t.generateMipmaps=true;t.needsUpdate=true;return t
@@ -61,6 +64,9 @@ function fabric(kind,colour,normal,cuts,look,many){
  const features=faces[kind],fresh=!!features&&!!cast[kind].young;if(fresh){material.normalScale.set(.5,-.5);Object.assign(material.defines,{FRECKLES:(cast[kind].young.freckles||0).toFixed(2),IRIS:`vec3(${cast[kind].young.iris})`})}
  const f=!many&&faces[kind],lid=f&&new T.Color().setRGB(...f.lid,T.SRGBColorSpace),bones=Object.keys(cast[kind].joints)
  if(f)Object.assign(material.defines,{KW_FACE:1,KW_HEAD:bones.indexOf('head')+'.',KW_LIDS:bones.length+1+'.'})
+ if(f&&kind==='goodwife')material.defines.KW_LINEN=1
+ if(f&&kind==='raider')material.defines.KW_SCARF=1
+ if(f&&kind==='guard')material.defines.KW_VISOR=1
  const light=new T.Vector4(...lightOf(kind)),own=new T.Vector4(...packed(kind,look)),skins=skinsOf(kind).map(c=>new T.Vector3(...c))
  material.userData.dyeing=own
  // A face of one's own: jaw, length, nose, cheekbones, brow. Nothing much, each of
@@ -72,10 +78,13 @@ function fabric(kind,colour,normal,cuts,look,many){
   Object.assign(shader.uniforms,{cuts:{value:cuts},cutLight:{value:light},tones:{value:skins}})
   if(!many)shader.uniforms.dyeing={value:own}
   if(f||fresh){
-   const f=features,[a,b]=f.eyes,seen=kind==='guard'?0:1
-   shader.uniforms.eyeAt={value:[a,b].map(e=>new T.Vector4(e.at[0],e.at[1],e.w*1.22*seen+1e-4,fresh?e.w*.76:Math.max(.0062,e.h*1.6)))}
+   const f=features,[a,b]=f.eyes
+   shader.uniforms.eyeAt={value:[a,b].map(e=>new T.Vector4(e.at[0],e.at[1],e.w*1.22+1e-4,fresh?e.w*.76:Math.max(.0062,e.h*1.6)))}
    shader.uniforms.mouthAt={value:new T.Vector4(f.mouth[0],f.mouth[1],Math.min(.026,f.lips*.8),f.mouth[2])}
-   if(lid)shader.uniforms.lidTint={value:lid}
+   if(lid){
+    shader.uniforms.lidTint={value:lid}
+    shader.uniforms.temple={value:['merchant','docker','lord','smith','sailor','cutthroat','captain','rover','crone','goodwife'].includes(kind)?1:0}
+   }
    if(cast_)shader.uniforms.visage={value:cast_}
   }
   shader.vertexShader='attribute float sheen; varying float vSheen;\n'+dyeVertex(many)+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvSheen=sheen;'+dyeVertexMain+(f?`
@@ -133,7 +142,28 @@ function fabric(kind,colour,normal,cuts,look,many){
       diffuseColor.rgb*=1.-.22*exp(-pow2((d.y-low+.03)/.06))*(1.-smoothstep(.8,1.05,abs(d.x)));
      }
     }`:'')+(f?`
-    float wet=0.;
+    #ifdef KW_LINEN
+     // The front and side pictures disagree on where the neckline runs.
+     // Give the linen one gathered hem, continuous across the centre seam.
+     if(vFace.z<-.025&&vFace.y<1.57&&vFace.y>1.465){
+      float x=abs(vFace.x),h=vFace.y-1.538-1.34*x*x;
+      float band=(1.-smoothstep(-.002,.001,h))*(1.-smoothstep(.084,.104,x))*smoothstep(1.47,1.504,vFace.y);
+      float pleat=sin(475.*x+sin(147.*x)+12.*h);
+      vec3 linen=vec3(.405,.354,.256)*(.94+.066*pleat-.24*exp(-pow2((h+.006)/.0017))+.14*exp(-pow2((h+.003)/.0017)));
+      diffuseColor.rgb=mix(diffuseColor.rgb,linen,band);
+      kwSkin*=1.-band;
+     }
+    #endif
+    float wet=0.,pixel=length(fwidth(vFace));
+    // The side camera baked a strip of white light onto several temples.
+    // Rejoin the forehead to the cheeks, leaving eyebrows and sideburns alone.
+    if(temple>.5&&vFace.z<mouthAt.w+.115){
+     vec2 q=vFace.xy-.5*(eyeAt[0].xy+eyeAt[1].xy);
+     vec3 delta=vec3(abs(q.x)-.067,q.y-.005,vFace.z-mouthAt.w-.052)/vec3(.030,.042,.052);
+     float templeMask=(1.-smoothstep(.46,1.24,length(delta)))*smoothstep(.041,.054,abs(q.x));
+     float bright=smoothstep(1.2,2.15,diffuseColor.g/max(lidTint.g,.02));
+     diffuseColor.rgb=mix(diffuseColor.rgb,lidTint*vec3(1.36,1.23,1.12),templeMask*bright*.94);
+    }
     if(vFace.z<mouthAt.w+.07){
      for(int i=0;i<2;i++){
       vec2 d=(vFace.xy-eyeAt[i].xy)/eyeAt[i].zw;float r=length(d);
@@ -149,8 +179,24 @@ function fabric(kind,colour,normal,cuts,look,many){
       vec3 lid=lidTint*(1.13+.34*arc-.35*smoothstep(.02,.75,d.y)-.11*exp(-fold*fold*32.));
       diffuseColor.rgb=mix(diffuseColor.rgb,lid,cover);
       diffuseColor.rgb*=1.-.79*on*exp(-lash*lash*58.)*span;
-      wet+=(1.-smoothstep(.38,.75,r))*(1.-blink);
+      float lens=(1.-smoothstep(.38,.75,r))*(1.-blink);
+      wet+=lens;
+      // Leave the photographed iris in place. Lift the sclera in deep
+      // shadow and give the cornea a small highlight that closes with the lid.
+      #ifndef FRECKLES
+       float side=smoothstep(.22,.48,abs(d.x));
+       float glint=1.-smoothstep(.045,.11+min(.15,pixel/eyeAt[i].z),length(d-vec2(-.12,.17)));
+       float pupil=1.-smoothstep(.14,.30,length(d*vec2(1.,.55)));
+       #ifdef KW_VISOR
+        // The helmet shadow obscures the irises even on the sunlit side.
+        vec3 hazel=mix(vec3(.072,.042,.02),vec3(.29,.235,.18),side);
+        diffuseColor.rgb=mix(diffuseColor.rgb,hazel,lens*.86);
+       #endif
+       diffuseColor.rgb*=1.-pupil*lens*.69;
+       diffuseColor.rgb+=lens*(vec3(.13,.117,.10)*side+.31*glint);
+      #endif
      }
+     #ifndef KW_SCARF
      // Between the lips: the upper teeth, a tongue, and the dark behind them.
      // The gap starts as a line and only gets deep when the jaw does.
      float gape=mix(.0007,.0034,smoothstep(0.,.55,vLive.y));
@@ -160,10 +206,11 @@ function fabric(kind,colour,normal,cuts,look,many){
      float teeth=smoothstep(.08,.31,h)*(1.-smoothstep(.45,.86,abs(m.x)))*smoothstep(.24,.64,vLive.y);
      deep=mix(deep,vec3(.29,.246,.19)*(1.-.6*m.x*m.x)*(1.-.5*smoothstep(.42,.94,h)),teeth);
      diffuseColor.rgb=mix(diffuseColor.rgb,deep,inside);wet=max(wet,inside*.5);
+     #endif
     }
     kwSkin*=1.-min(1.,wet);
     // Skin is not one colour: blood shows through in patches, and there are pores.
-    float fine=1.-smoothstep(.0008,.0026,length(fwidth(vFace))),blush=kwMottle(vFace*95.)*.6+kwMottle(vFace*260.)*.4-.5,pore=0.;
+    float fine=1.-smoothstep(.0008,.0026,pixel),blush=kwMottle(vFace*95.)*.6+kwMottle(vFace*260.)*.4-.5,pore=0.;
     if(fine>.01){pore=kwMottle(vFace*vec3(720.,900.,720.))-.5;pore=(pore+.6*(kwMottle(vFace*1500.)-.5))*fine;}
     kwPore=pore*kwSkin;
     diffuseColor.rgb*=mix(vec3(1.),1.+blush*vec3(.1,.2,.2)+pore*vec3(.1,.13,.13),kwSkin);`:'')+'\ndiffuseColor.rgb*=mix(vec3(1.),vTone,kwSkin);')
@@ -181,7 +228,7 @@ function fabric(kind,colour,normal,cuts,look,many){
     #endif`:''))
    .replace('#include <metalnessmap_fragment>','float metalnessFactor=clamp(vSheen,0.,.6);')
   if(cap)shader.vertexShader='uniform vec4 capAt,capRoom;uniform float capLow;\n'+shader.vertexShader
-  if(f||fresh)shader.fragmentShader='uniform vec4 eyeAt[2],mouthAt; varying vec3 vFace;'+(f?` uniform vec3 lidTint; varying vec2 vLive;float kwPore=0.;
+  if(f||fresh)shader.fragmentShader='uniform vec4 eyeAt[2],mouthAt; varying vec3 vFace;'+(f?` uniform vec3 lidTint; uniform float temple; varying vec2 vLive;float kwPore=0.;
    float kwFleck(vec3 p){p=fract(p*vec3(.1031,.1030,.0973));p+=dot(p,p.yxz+33.33);return fract((p.x+p.y)*p.z);}
    float kwMottle(vec3 p){vec3 i=floor(p),f=p-i;f*=f*(3.-2.*f);vec2 o=vec2(0.,1.);
     return mix(mix(mix(kwFleck(i),kwFleck(i+o.yxx),f.x),mix(kwFleck(i+o.xyx),kwFleck(i+o.yyx),f.x),f.y),mix(mix(kwFleck(i+o.xxy),kwFleck(i+o.yxy),f.x),mix(kwFleck(i+o.xyy),kwFleck(i+o.yyy),f.x),f.y),f.z);}

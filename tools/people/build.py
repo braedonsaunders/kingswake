@@ -9,8 +9,7 @@ through the inside of the body which bone every part belongs to, rebuilds it as 
 small mesh with the picture painted back on, and moves it into the standing pose
 of the game's own skeleton. Every walk, swing and stroke the game knows then fits.
 
-Pass the face landmarker for merchant, deckhand, captain, clerk, maid, rover,
-goodwife, crone, cook and docker. It reconstructs the face from the front view
+Pass the face landmarker for all twenty adult models. It reconstructs the face from the front view
 before simplification. After packing, run faces.mjs, faces.py and wardrobe.py
 in order to fit the eyelids and the dyes to the new surface.
 
@@ -23,7 +22,7 @@ import numpy as np
 from PIL import Image
 from scipy import ndimage as nd
 from scipy.sparse import coo_matrix,csr_matrix
-from scipy.sparse.csgraph import dijkstra
+from scipy.sparse.csgraph import connected_components,dijkstra
 root=Path(__file__).resolve().parents[2];sys.path.insert(0,str(root/'tools/props'));sys.path.insert(0,str(Path(__file__).parent))
 from scene import Scene,setup
 from remake import remake,coarser,unit,weld
@@ -254,8 +253,25 @@ def build(name,e):
   _,j=near.query(p);ww=w[j]
   if level:p,nn,t,ww,kk=mend(p,nn,t,ww,whole_(kk,ww),kk,trunk)
   p,nn=pose(p,nn,ww);p[:,1]-=sink;p=np.clip(p,lo,hi);top4=np.argsort(-ww,1)[:,:4];q=np.take_along_axis(ww,top4,1);q=np.round(q/q.sum(1,keepdims=True)*255).astype(int);q[:,0]+=255-q.sum(1)
+  if name=='merchant':
+   # Two straps from the back view emerge through the crown. Tuck their
+   # ends under the wool at all three distances, before quantisation.
+   x,y,z=p.T
+   strap=((x>6.1)&(z>2.9)&(z<6.2))|(x<-10.)
+   tuck=strap*np.clip((y-180.)/2.,0,1)
+   p[:,0]-=(x+.8)*.48*tuck
+   p[:,1]-=(y-180.)*.78*tuck
+   p[:,2]-=(z+2.)*.5*tuck
   rec=np.zeros(len(p),dtype=[('p','<i2',3),('m','<i2'),('n','i1',4),('t','<u2',2),('j','u1',4),('w','u1',4)])
   rec['p']=np.round((p-lo)/(hi-lo)*65535-32768).clip(-32768,32767);rec['n'][:,:3]=np.round(unit(nn)*127);rec['t']=np.round(t.clip(0,1)*65535);rec['j']=top4;rec['w']=q
+  if name in ('brute','raider'):
+   # Simplification can free a scrap of beard or armour. Test adjacency
+   # across UV seams after the last weld at each viewing distance.
+   _,ids=np.unique(rec['p'],axis=0,return_inverse=True)
+   a,b,c=ids.reshape(-1)[kk].T
+   graph=coo_matrix((np.ones(len(a)*2),(np.r_[a,b],np.r_[b,c])),shape=(ids.max()+1,)*2)
+   _,group=connected_components(graph,directed=False)
+   kk=kk[group[a]==np.bincount(group[a]).argmax()]
   h=(t.clip(0,1)*[px-1,deep-1]).astype(int);rec['m']=sheets[2][h[:,1],h[:,0],2].astype(int)*128
   lods.append([len(idx),kk.size,count,len(p)]);idx.extend((kk.ravel()+count).tolist());verts.append(rec.tobytes());count+=len(p)
  (out/(name+'.bin')).write_bytes(struct.pack('<2I',count,len(idx))+b''.join(verts)+np.array(idx,np.uint32).tobytes())

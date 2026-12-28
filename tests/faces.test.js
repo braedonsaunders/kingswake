@@ -7,17 +7,21 @@ import {inflateRawSync} from 'node:zlib'
 import cast from '../src/cast.js'
 import faces from '../src/faces.js'
 
-for(const name of 'merchant deckhand captain clerk maid rover goodwife crone cook docker'.split(' ')){
+const bearded=new Set(['lord','sailor','smith','elder'])
+for(const name of Object.keys(cast)){
  test(name+' has a closed face with eyes and lips on the skin',()=>{
   const {low,high,lods}=cast[name],{mouth,chin,eyes}=faces[name]
   const raw=readFileSync(new URL('../public/people/'+name+'.bin',import.meta.url))
   const [start,count,first,n]=lods[0],base=8+raw.readUInt32LE(0)*24
   const cuts=inflateRawSync(readFileSync(new URL('../public/people/'+name+'.m',import.meta.url)))
+  assert.equal(cuts.length,512*640)
+  assert.ok(cuts.every(v=>v<=5||v>=16&&v<80),'invalid dye channel')
   // Sample both cheeks and the chin. K-means can swap two colour groups
   // on a new bake, putting the colour of a collar across somebody's face.
   const cheeks=eyes.flatMap(({at:[x,y]})=>[1,1.4].flatMap(w=>
    [.25,.5,.75].map(t=>[mouth[0]+(x-mouth[0])*w,mouth[1]+(y-mouth[1])*t])))
-  const features=[mouth,...eyes.map(e=>e.at),...cheeks,[mouth[0],mouth[1]-.025]]
+  const forehead=name==='elder'?[[mouth[0],eyes[0].at[1]+.061]]:[]
+  const features=[mouth,...eyes.map(e=>e.at),...cheeks,...forehead,[mouth[0],mouth[1]-.025]]
   const points=[],weld=new Map(),edges=new Map(),front=features.map(()=>Infinity),dyes=[]
   for(let i=first;i<first+n;i++){
    const at=8+i*24,key=raw.readUIntLE(at,6)
@@ -34,7 +38,7 @@ for(const name of 'merchant deckhand captain clerk maid rover goodwife crone coo
   }
   for(let i=start;i<start+count;i+=3){
    const a=point(i),b=point(i+1),c=point(i+2)
-   if(!a.face&&!b.face&&!c.face)continue
+   if(!a.face&&!b.face&&!c.face&&!forehead.length)continue
    edge(a,b);edge(b,c);edge(c,a)
    const u=b.x-a.x,v=b.y-a.y,s=c.x-a.x,t=c.y-a.y,det=u*t-v*s
    if(!det)continue
@@ -45,13 +49,17 @@ for(const name of 'merchant deckhand captain clerk maid rover goodwife crone coo
     const z=sample('z')
     if(z>=front[j])continue
     front[j]=z
-    dyes[j]=cuts[Math.floor(sample('v')*640)*512+Math.floor(sample('u')*512)]
+    const texel=cuts[Math.floor(sample('v')*640)*512+Math.floor(sample('u')*512)]
+    dyes[j]=texel>15?texel>>4:texel
    }
   }
   assert.ok(edges.size>0)
   assert.equal([...edges.values()].filter(Boolean).length,0,'open edges in the face')
   for(const [i,at] of features.entries()){
    if(at.length===3)assert.ok(Math.abs(front[i]-at[2])<.002,(i?'eye':'mouth')+' off the surface')
+   // The sample 25 mm below the lips belongs to the beard on these
+   // models. A hair dye on a cheek is still always a defect.
+   else if(i===features.length-1&&bearded.has(name))assert.equal(dyes[i],4,'beard at the chin')
    else assert.ok(dyes[i]===5||dyes[i]===0,'garment dye '+dyes[i]+' on face at '+at)
   }
  })

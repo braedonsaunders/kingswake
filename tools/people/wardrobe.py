@@ -10,7 +10,7 @@ depending on how high up it sits. A vote among neighbours clears up the rest.
 
 public/people/<name>.m   one byte a texel over the colour picture at a quarter of
    its size, deflated: 0 leave alone, 1 top, 2 bottom, 3 second garment, 4 hair or
-   hat, 5 skin
+   hat, 5 skin. Above 15 the two nibbles give garment and dye strength.
 src/wardrobeCuts.js      how light each garment is, so a dye comes out as chosen"""
 import json,struct,sys,zlib
 from pathlib import Path
@@ -105,6 +105,118 @@ def forehead(P,N,Z,kind,name):
   neck=(Z==1)&(P[:,1]>1.422)&(x<.067)&(N[:,2]<.1)
   kind[(jaw|neck)&(kind==4)]=5
  return kind
+def tailor(P,Z,kind,name):
+ # Cut the edges of adjoining garments in rest space. Highlights and
+ # shadows cross the seams, especially under the chin and on the fur.
+ if name not in faces:return kind
+ f=faces[name]
+ mx,my,mz=f['mouth'];a,b=[e['at'] for e in f['eyes']]
+ eye=(a[1]+b[1])*.5
+ x,y,z=P.T
+ X=abs(x);u=abs(x-mx);d=z-mz
+ head=(Z==0)|(y>1.59)
+ if name in ('archer','raider','brute','guard','cutthroat','abbess'):
+  # Keep the original paint, cloth and armour. A hue chosen for a
+  # shirt must not appear on the head or on a fold of the hood.
+  kind[head]=0
+  if name in ('archer','raider','abbess'):
+   # Keep the original hoods and the linen under the veil intact.
+   kind[y>1.52]=0
+   if name=='archer':kind[(u<.066)&(y>1.502)&(y<1.61)&(d<.12)]=5
+  if name=='raider':
+   # The hood runs down behind the wrap. Leave the torn binding alone.
+   hood=(y>1.54)&((d>.115)|(u>.092)|(y>eye+.10))
+   kind[hood]=1
+   cowl=(y>1.32)&(y<1.54)&(z<0)&(X<.14)
+   kind[cowl]=3
+  if name=='cutthroat':
+   kind[head]=5
+   kind[head&((y>eye+.077)|((d>.119)&(y>eye+.012)))]=4
+   kind[(Z==1)&(y>1.44+1.95*X)&(z<0)]=5
+  if name=='guard':kind[head&(u<.06)&(d<.055)&(y<eye+.02)]=5
+ if name=='elder':
+  kind[head]=1
+  kind[head&(u<.082)&(d<.105)&(y<eye+.097)]=5
+ if name in ('lord','sailor','smith','elder'):
+  # The moustache and beard meet at the corners of the mouth. The
+  # lip and the ear should keep their colour when the beard is dyed.
+  H=y-my
+  front=head&(u<.101)&(d<.155)
+  cheek=front&(H<eye-my+.034)&(H>-.116)
+  kind[cheek]=5
+  line=.018-.020*np.clip((u-.016)/.034,0,1)+.025*np.clip((u-.05)/.033,0,1)
+  beard=cheek&(H<line)&(d<.068+.044*np.clip((.005-H)/.072,0,1))
+  kind[beard]=4
+  kind[front&(u<f['lips']*.9)&(abs(H+.002)<.0042*np.sqrt(np.maximum(0,1-(u/f['lips'])**2)))]=0
+  if name=='elder':
+   kind[head&((u>.088)|(d>.128))]=1
+   kind[head&(y>eye+.016)&(y<eye+.096)&(u<.078)&(d<.100)]=5
+  if name=='smith':kind[head&(H>.022)]=5
+  if name=='sailor':kind[head&(y>eye+.036)]=0
+ if name=='lord':
+  coat=(y>1.15)&(y<1.69)&(X>.092)
+  kind[coat]=1
+  # Fur collar, silver chain and clasp.
+  kind[(y>1.14)&(z<.025)&(X<.134+.090*np.clip((y-1.49)/.055,0,1))&(y<1.56)]=0
+  kind[(y>1.54)&(y<1.67)&(X>.087)&(X<.212)]=0
+  kind[(y>1.52)&(y<1.61)&(X<.18)&(kind==1)]=0
+ if name=='merchant':
+  # Leave the fur and brocade as they came. Dye only the coat and the cap.
+  coat=(y>1.09)&(y<1.68)&(X>.082)
+  lapel=(z<.072)&(X<.19-.65*np.clip(1.54-y,0,.19))
+  kind[coat]=np.where(lapel[coat],0,1)
+  kind[head&(y>eye+.049)]=4
+  kind[(X<.18)&(y<1.63)&(y>1.32)&(z<.036)]=0
+ if name=='docker':
+  # A rolled scarf crosses the shoulders and falls to a point in front.
+  upper=(y>1.19)&(y<1.685)&(Z!=0)&(Z!=3)
+  kind[upper]=1
+  kind[upper&(X>.216-.35*np.clip(1.59-y,0,.18))]=5
+  kerchief=(X<.133)&(y>1.405+1.56*X)
+  kind[upper&kerchief]=3
+  kind[upper&(X<.074)&(y>1.575+.64*X)]=5
+ if name=='goodwife':
+  upper=(y>1.31)&(y<1.635)&(Z==1)
+  bib=upper&(X<.109+.22*(y-1.57))&(z<-.005)
+  kind[upper]=2
+  # Keep the original linen and the centre lacing together.
+  kind[bib]=0
+  kind[bib&(y>1.536+.14*X)]=5
+  kind[upper&(y>1.61+.16*X)]=5
+ if name=='maid':
+  # Follow the parting round the forehead and return behind the ears.
+  temple=head&(y>eye-.012)
+  arc=.086*np.sqrt(np.clip(1-(u/.078)**2,0,1))
+  skin=(y<eye+arc)&(d<.105)
+  kind[temple]=np.where(skin[temple],5,4)
+  neck=(y<eye-.012)&(y>1.605)&(X<.105)
+  kind[neck]=np.where((z[neck]>.018)&(y[neck]>1.644),4,5)
+  kind[(y<1.644)&(X<.12)&(kind==4)]=5
+ return kind
+
+def feather(name,P,labels):
+ # The seam is defined on the figure, not on the UV chart. Fade dye
+ # into the photographed fur, stubble or cloth at a cut, even if it
+ # runs across several separate islands of the texture.
+ if name not in ('lord','sailor','smith','elder','maid','goodwife','docker','merchant','archer','raider','abbess','cutthroat'):return labels
+ out=labels.copy()
+ for c in (1,2,3,4):
+  m=(labels==c)&(P[:,1]>1.19)
+  if not m.any():continue
+  source=(labels!=c)&(P[:,1]>1.15)
+  if not source.any():continue
+  radius=.013 if c==4 else .021
+  dist=cKDTree(P[source]).query(P[m],distance_upper_bound=radius,workers=2)[0]
+  t=np.minimum(dist/radius,1.)
+  t=t*t*(3-2*t)
+  # Let grey show through dyed whiskers.
+  if c==4 and name in ('lord','sailor','smith','elder'):t*=.72
+  strength=np.round(t*15).astype(np.uint8)
+  # A byte still suffices. The high nibble identifies the cloth when
+  # the dye is partial, the low nibble gives the strength.
+  out[m]=np.where(strength==15,c,(c<<4)+strength)
+ return out
+
 def sort(name,art):
  d=load(name,art);W,H=d['image'].size;pos,nor,zone=raster(d,0,(0,0,1,W/H,S));k=zone<255;P,N,Z=pos[k],nor[k],zone[k];C=np.asarray(d['image'].crop((0,0,W,W)).reduce(W//S))[k];L=lab(C)
  # Folds change how light a cloth is far more than what colour it is.
@@ -129,12 +241,17 @@ def sort(name,art):
  # Starched linen stays white: the band, the edge of the veil, and the collar right
  # down to its hem, though its shadow is as grey as the habit.
  if name=='abbess':kind[(kind==1)&(Z==1)&(N[:,2]<-.1)&(abs(P[:,0])<BIB[0])&(P[:,1]>BIB[1])]=3;kind[(kind==3)&(((Z!=0)&(P[:,1]<BIB[1]))|((Z==0)&(abs(N[:,0])>.72)&(abs(P[:,0])>.095)))]=1;kind[kind==3]=0
+ kind=tailor(P,Z,kind,name)
  light=linear(C)@[.24,.68,.08];mean=[round(float(np.median(light[kind==c])),4) if (kind==c).sum()>400 else 0 for c in (1,2,3,4)]
  sheet=np.zeros(OUT,np.uint8)
  for level,box in enumerate(((0,0,1,W/H,512),(0,W/H,.25,.25*W/H,128),(.25,W/H,.25,.25*W/H,128))):
   if level:p,q,z=raster(d,level,box);m=z<255;_,j=tree.query(np.c_[p[m]*100,q[m]*2.2],k=5,workers=4);f=np.zeros(z.shape,np.uint8);v=np.stack([(kind[j]==c).sum(1) for c in range(6)],1);f[m]=v.argmax(1)
   else:
    full=np.zeros((S,S),np.uint8);full[k]=kind;v=np.stack([((full==c)&k).reshape(512,2,512,2).sum((1,3)) for c in range(6)]);m=v.sum(0)>0;f=v.argmax(0).astype(np.uint8)
+  if not level:
+   count=k.reshape(512,2,512,2).sum((1,3))
+   p=np.nansum(pos.reshape(512,2,512,2,3),(1,3))/np.maximum(1,count[...,None])
+  f[m]=feather(name,p[m],f[m])
   # Between the pieces the nearest one goes on, so no seam shows from far off.
   i=nd.distance_transform_edt(~m,return_distances=False,return_indices=True);f=f[i[0],i[1]]
   x,y=(0,0) if not level else ((level-1)*128,512);sheet[y:y+f.shape[0],x:x+f.shape[1]]=f

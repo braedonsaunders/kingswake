@@ -15,6 +15,7 @@ try{
   const deep=new T.ShaderMaterial({vertexShader:'varying float z;void main(){z=position.z;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:'varying float z;void main(){float k=clamp((z+.3)/.6,0.,1.)*255.;gl_FragColor=vec4(floor(k)/255.,fract(k),0.,1.);}'})
   const all={}
   for(const k of Object.keys(cast)){
+   if(cast[k].young)continue
    const p=person(k);await new Promise(y=>p.ready?y():p.waiting.push(y))
    const s=new T.Scene();s.background=new T.Color(0x808080);
    const m=new T.Mesh(p.levels[0],new T.MeshBasicMaterial({map:p.material.map}));m.frustumCulled=false;s.add(m)
