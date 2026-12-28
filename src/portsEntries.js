@@ -69,7 +69,7 @@ function glass(b,l){
  }
  if(bellTown)bell(b,0,11.65,0,1.3)
  else{
-  b.round('fire',0x74c784,0,11.29,0,1.23,3,1.23,8)
+  b.round('lit',0x74c784,0,11.29,0,1.23,3,1.23,8)
   b.effect('glow',0,12.8,0,7.3)
  }
  b.round('brass',brass,0,14.26,0,r+.37,.25,r+.37,8)

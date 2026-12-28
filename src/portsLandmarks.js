@@ -42,7 +42,7 @@ export function tower(b,r,h,style,l,stage,foot=Math.min(-.5,-b.y-1.6)){
    for(let i=0;i<n;i++)b.at(0,0,0,i*tau/n).box('stone',stone,0,h,r*1.02,r*3.45/n,1.17,.63)
   }else{
    if(lamp){
-    b.round('fire',0xffad40,0,h,0,r*.72,drum*.71,r*.72,n)
+    b.round('lit',0xffe2b0,0,h,0,r*.72,drum*.71,r*.72,n)
     for(let i=0;i<8;i++)b.at(0,0,0,i*PI/4).box('brass',iron,0,h,.77*r,.19,drum*.78,.23)
     b.effect('glow',0,h+drum*.36,0,6*r)
    }

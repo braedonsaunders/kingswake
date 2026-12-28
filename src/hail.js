@@ -19,6 +19,8 @@ export function makeHail(g,{send,note,modal,resume,dialog}){
  // The nearest boat within earshot. On foot it has to be one that is looked at.
  function near(){
   const q=me();if(!q||!t()||g.soar?.on)return null
+  // A boat is hailed from the waterfront: not from the square, through the gate.
+  const town=g.walker&&g.townAt?.();if(town&&town.local(q.x,q.z).z<.5)return null
   let best=null,d=g.walker?26:105
   for(const l of t().near){if(l.x==null)continue;const dx=l.x-q.x,dz=l.z-q.z,r=hypot(dx,dz)-craft[l.o.k].L*.3;if(r>d)continue;if(g.walker&&(dx*sin(q.yaw)-dz*cos(q.yaw))/hypot(dx,dz)<.86||g.walker&&(walled(g.townAt?.(),q,l)||behind(g.townAt?.(),q,l)))continue;d=r;best=l}
   return best

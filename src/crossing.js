@@ -202,7 +202,7 @@ export async function crossing(g,view,api){
   const some=g.strangers.near()
   if(some)add(.1,some,{focus:true,text:g.strangers.verb(some),go:()=>g.strangers.use(some)})
   const seat=g.seats.near()
-  if(seat&&!hidden(town,q,seat))add(-.25,seat,{soft:true,text:g.seats.verb(seat),go:()=>g.seats.use(seat)})
+  if(seat&&(seat.kind==='throne'||!hidden(town,q,seat)))add(-.25,seat,{soft:true,text:g.seats.verb(seat),go:()=>g.seats.use(seat)})
   if(best)return best
   const boat=g.hail?.near()
   if(boat)return {soft:true,text:g.hail.verb(boat),go:()=>g.hail.hail(boat)}

@@ -34,7 +34,7 @@ function pilots(b,l){
   b.round('stone',c,0,y,0,a,h,r,12,false)
  b.round('stone',granite,0,8,0,2,1,3)
  b.round('oak',soot,0,9,0,3.18,.38,3.18)
- b.round('fire',0xffbb58,0,9.38,0,1.79,3.07,1.79)
+ b.round('lit',0xffbb58,0,9.38,0,1.79,3.07,1.79)
  for(let j=0;j<12;j++){
   const m=b.at(0,0,0,j*PI/6)
   m.box('oak',soot,0,9.34,1.85,.14,3.19,.17)
