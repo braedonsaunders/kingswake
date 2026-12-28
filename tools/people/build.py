@@ -1,13 +1,18 @@
 #!/usr/bin/env python3
 """Turn generated people into characters the game can animate.
 
- build.py <work dir> <gltfpack> <models dir> <pose model> [name,name]
+ build.py <work dir> <gltfpack> <models dir> <pose model> [name,name] [face_landmarker.task]
 
 Each model is a photographic figure of a million triangles standing with its arms
 a little out. This finds the joints in the picture it was made from, works out
 through the inside of the body which bone every part belongs to, rebuilds it as a
 small mesh with the picture painted back on, and moves it into the standing pose
 of the game's own skeleton. Every walk, swing and stroke the game knows then fits.
+
+Pass the face landmarker for merchant, deckhand, captain, clerk, maid, rover,
+goodwife, crone, cook and docker. It reconstructs the face from the front view
+before simplification. After packing, run faces.mjs, faces.py and wardrobe.py
+in order to fit the eyelids and the dyes to the new surface.
 
 public/people/<name>.bin   three levels of detail, 24 bytes a vertex: position
    (3 x int16 over the box), metalness, normal (3 x int8), spare, uv (2 x uint16), 4 joints, 4 weights
@@ -25,6 +30,7 @@ from remake import remake,coarser,unit,weld
 from cast import CAST
 work,packer,models,poser=Path(sys.argv[1]),sys.argv[2],Path(sys.argv[3]),sys.argv[4]
 only=sys.argv[5].split(',') if len(sys.argv)>5 else list(CAST)
+faceModel=sys.argv[6] if len(sys.argv)>6 else None
 work.mkdir(parents=True,exist_ok=True);setup(work,packer);out=root/'public/people';out.mkdir(parents=True,exist_ok=True)
 sys.argv=['build.py',str(work),packer,''];space={'__file__':str(root/'tools/materials/build.py')};code=(root/'tools/materials/build.py').read_text();exec(code[:code.index('for name in sys.argv[3:]')],space);space['out']=out
 
@@ -50,7 +56,7 @@ def depths(cam,v):
  p,z=cam.see(v);n=cam.px;i=np.clip(p.astype(int),0,n-1);d=np.full((n,n),9.,np.float32);np.minimum.at(d,(i[:,1],i[:,0]),z)
  return nd.minimum_filter(d,3)
 
-def paint(cams,v,n,rgb):
+def paint(cams,v,n,rgb,portrait):
  """A painter for remake(): the photographs where they saw the surface, evened
  out to the tones of the model, and the model's own colour everywhere else"""
  views=[]
@@ -67,8 +73,20 @@ def paint(cams,v,n,rgb):
   for cam,d,im,solid in views:
    eye=np.array([0,0,cam.side*cam.far]);to=unit(eye-pos);face=(to*nor).sum(1);p,z=cam.see(pos);q=p-.5;x=np.clip(np.floor(q[:,0]).astype(int),0,cam.px-2);y=np.clip(np.floor(q[:,1]).astype(int),0,cam.px-2)
    fx=(q[:,0]-x)[:,None];fy=(q[:,1]-y)[:,None];s=(im[y,x]*(1-fx)+im[y,x+1]*fx)*(1-fy)+(im[y+1,x]*(1-fx)+im[y+1,x+1]*fx)*fy
-   t=np.clip((face-.28)/.34,0,1);w=(t*t*(3-2*t)*(z<d[y,x]+.009)*solid[y,x])[:,None];mix+=s*w;total+=w
-  k=np.minimum(total,1);return C*(1-k)+mix/np.maximum(total,1e-6)*k
+   t=np.clip((face-.28)/.34,0,1);w=(t*t*(3-2*t)*(z<d[y,x]+.009)*solid[y,x])[:,None]
+   if portrait and cam.side==1:
+    # Project the reference through its own lens, including skin that the
+    # old mesh hid behind a fold. Feather into the side view at the ears.
+    blend=portrait.blend(pos)*solid[y,x]
+    weight=blend*np.clip((face+.18)/.46,0,1)
+    w=np.maximum(w,weight[:,None])
+    raw=cam.im[...,:3]
+    skin=(raw[y,x]*(1-fx)+raw[y,x+1]*fx)*(1-fy)+(raw[y+1,x]*(1-fx)+raw[y+1,x+1]*fx)*fy
+    s+=(skin*.94-s)*blend[:,None]*.85
+   mix+=s*w;total+=w
+  k=np.minimum(total,1)
+  colour=C*(1-k)+mix/np.maximum(total,1e-6)*k
+  return portrait.shade(pos,colour) if portrait else colour
  return f
 
 CELL=.8 # centimetres
@@ -180,9 +198,13 @@ def build(name,e):
  # Photographs, then the small mesh.
  from remake import sample
  rgb=sample(maps['colour'],uv)
- centre=move(v)[:, 1]>src['head'][1]-2
- (P,N,T,K),c,b,o=remake(v,n,uv,k,maps['colour'],maps['orm'],e.get('tris',14000),e.get('px',2048),crease=115,keep=.004,cache=work,tag=name+str(e.get('face',1.7)),
-  swell=lambda p:np.where(((p@R*S)[:,1]-(0)>0)&(move(p)[:,1]>src['head'][1]-3),e.get('face',1.7),1.),painter=paint(cams,v,n,rgb),bare=-.12,prize=(float(floor+(src['head'][1]-1)/S),float(4/S),e.get('prize',2.)))
+ portrait=None
+ if faceModel:
+  from portrait import Portrait
+  portrait=Portrait(faceModel,cams[0],v)
+ (P,N,T,K),c,b,o=remake(v,n,uv,k,maps['colour'],maps['orm'],e.get('tris',14000),e.get('px',2048),
+  crease=115,keep=.004,cache=work,tag=name+str(e.get('face',1.7))+(' portrait6' if portrait else ''),surface=portrait,
+  swell=lambda p:np.where(((p@R*S)[:,1]-(0)>0)&(move(p)[:,1]>src['head'][1]-3),e.get('face',1.7),1.),painter=paint(cams,v,n,rgb,portrait),bare=-.12,prize=(float(floor+(src['head'][1]-1)/S),float(4/S),e.get('prize',2.)))
  P=move(P);N=N@R
  # Ask just under the skin, so a cuff beside a hip stays with its arm.
  under=P-N*1.1;_,near=tree.query(under,6);d=np.linalg.norm(at[near]-under[:,None],axis=2)+.2;q=1/d**2;q/=q.sum(1,keepdims=True);w=(W[near]*q[...,None]).sum(1)

@@ -81,13 +81,13 @@ function fabric(kind,colour,normal,cuts,look,many){
   shader.vertexShader='attribute float sheen; varying float vSheen;\n'+dyeVertex(many)+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvSheen=sheen;'+dyeVertexMain+(f?`
    vFace=position;
    {float s=length(getBoneMatrix(KW_HEAD)[0].xyz);mat4 lids=getBoneMatrix(KW_LIDS);vLive=vec2(length(lids[0].xyz),length(lids[1].xyz))/s-1.;}${cast_?`
-   {vec2 mid=vec2((eyeAt[0].x+eyeAt[1].x)*.5,(eyeAt[0].y+eyeAt[1].y)*.5);float far=mid.y-mouthAt.y,u=(mid.y-position.y)/far,X=position.x-mid.x,front=1.-smoothstep(mouthAt.w+.075,mouthAt.w+.16,position.z),head=smoothstep(2.75,2.0,u);
-    float jaw=smoothstep(.45,1.15,u)*head,cheek=exp(-pow((u-.42)/.34,2.)),brow=exp(-pow((u+.32)/.22,2.));
-    transformed.x+=X*(.17*visage[0].x*jaw+.1*visage[0].w*cheek*(.4+.6*front)+.09*visage[1].y*smoothstep(.1,-.9,u)*smoothstep(-3.2,-1.6,u));
+   {vec2 mid=vec2((eyeAt[0].x+eyeAt[1].x)*.5,(eyeAt[0].y+eyeAt[1].y)*.5);float far=mid.y-mouthAt.y,u=(mid.y-position.y)/far,X=position.x-mid.x,front=1.-smoothstep(mouthAt.w+.075,mouthAt.w+.16,position.z),head=1.-smoothstep(2.,2.75,u);
+    float jaw=smoothstep(.45,1.15,u)*head,cheek=exp(-pow2((u-.42)/.34)),brow=exp(-pow2((u+.32)/.22));
+    transformed.x+=X*(.17*visage[0].x*jaw+.1*visage[0].w*cheek*(.4+.6*front)+.09*visage[1].y*(1.-smoothstep(-.9,.1,u))*smoothstep(-3.2,-1.6,u));
     transformed.y-=far*.24*visage[0].y*smoothstep(.25,1.5,u)*head;
-    float nose=exp(-pow((u-.56)/.3,2.))*exp(-pow(X/.0155,2.))*step(position.z,mouthAt.w+.045);
+    float nose=exp(-pow2((u-.56)/.3))*exp(-pow2(X/.0155))*step(position.z,mouthAt.w+.045);
     transformed.z-=nose*.0105*visage[0].z;transformed.y-=nose*.006*visage[1].z;transformed.x+=X*nose*.5*visage[1].w;
-    transformed.z-=.006*visage[1].x*brow*front*exp(-pow(X/.055,2.));transformed.z-=.008*visage[0].x*smoothstep(1.2,1.75,u)*head*front;}`:''}`:fresh?'\nvFace=position;':'')+(cap?capVertex:''))
+    transformed.z-=.006*visage[1].x*brow*front*exp(-pow2(X/.055));transformed.z-=.008*visage[0].x*smoothstep(1.2,1.75,u)*head*front;}`:''}`:fresh?'\nvFace=position;':'')+(cap?capVertex:''))
   if(f||fresh)shader.vertexShader=(cast_?'uniform vec4 eyeAt[2],mouthAt,visage[2];':'')+'varying vec3 vFace;'+(f?' varying vec2 vLive;\n':'\n')+shader.vertexShader
   shader.fragmentShader='varying float vSheen;\n'+dyeFragment+shader.fragmentShader
    .replace('#include <map_fragment>','#include <map_fragment>\n'+dyeFragmentMain+(fresh?`
@@ -126,11 +126,11 @@ function fabric(kind,colour,normal,cuts,look,many){
       vec3 iris=IRIS*(.75+.9*smoothstep(.2,-.45,d.y-.07))*(1.-.6*smoothstep(.4,.52,ir));
       iris=mix(iris,vec3(.008),1.-smoothstep(.2-px,.2+px,ir));ball=mix(ball,iris*(1.-.35*smoothstep(top-.3,top,d.y)),1.-smoothstep(.52-px,.52+px,ir));
       // Far off, the glint is spread over more of the eye and is so much the fainter.
-      ball+=.7*min(1.,.0046/pow(.05+px*.75,2.))*(1.-smoothstep(.05,.05+px*1.5,length(d-vec2(-.17,.27))));
+      ball+=.7*min(1.,.0046/pow2(.05+px*.75))*(1.-smoothstep(.05,.05+px*1.5,length(d-vec2(-.17,.27))));
       diffuseColor.rgb=mix(diffuseColor.rgb,ball,in1);
-      diffuseColor.rgb*=1.-.78*exp(-pow((d.y-top-.03)/.085,2.))*(1.-smoothstep(1.,1.2,abs(d.x)));
-      diffuseColor.rgb*=1.-.16*exp(-pow((d.y-top-.24)/.07,2.))*(1.-smoothstep(.7,1.,abs(d.x)));
-      diffuseColor.rgb*=1.-.22*exp(-pow((d.y-low+.03)/.06,2.))*(1.-smoothstep(.8,1.05,abs(d.x)));
+      diffuseColor.rgb*=1.-.78*exp(-pow2((d.y-top-.03)/.085))*(1.-smoothstep(1.,1.2,abs(d.x)));
+      diffuseColor.rgb*=1.-.16*exp(-pow2((d.y-top-.24)/.07))*(1.-smoothstep(.7,1.,abs(d.x)));
+      diffuseColor.rgb*=1.-.22*exp(-pow2((d.y-low+.03)/.06))*(1.-smoothstep(.8,1.05,abs(d.x)));
      }
     }`:'')+(f?`
     float wet=0.;
@@ -138,19 +138,27 @@ function fabric(kind,colour,normal,cuts,look,many){
      for(int i=0;i<2;i++){
       vec2 d=(vFace.xy-eyeAt[i].xy)/eyeAt[i].zw;float r=length(d);
       if(r>1.3)continue;
-      wet+=(1.-smoothstep(.5,.78,r))*(1.-vLive.x);
-      // The upper lid comes down over the eye, with its lashes along the edge.
-      float edge=1.2-2.1*vLive.x,on=smoothstep(.0,.12,vLive.x);
-      diffuseColor.rgb=mix(diffuseColor.rgb,lidTint*(.8+.2*d.y),on*smoothstep(edge-.14,edge+.1,d.y)*(1.-smoothstep(.95,1.28,r)));
-      diffuseColor.rgb*=1.-.62*on*exp(-pow((d.y-edge)/.17,2.))*(1.-smoothstep(.75,1.05,r));
+      // Both lids meet in a shallow arc. Fade the skin into the socket,
+      // leaving a fine lash line instead of covering the whole eye socket.
+      float blink=clamp(vLive.x,0.,1.),arc=max(0.,1.-1.3*d.x*d.x);
+      float edge=mix(.27+.72*arc,-.06-.28*arc,blink);
+      float lash=d.y-edge,span=1.-smoothstep(.67,1.01,abs(d.x));
+      float on=smoothstep(0.,.16,blink),fold=d.y-.48;
+      float cover=on*smoothstep(-.18,.06,lash)*span*(1.-smoothstep(.46,1.11,d.y));
+      cover=max(cover,smoothstep(.48,.96,blink)*span*smoothstep(-.96,-.4,d.y)*(1.-smoothstep(-.34,.02,d.y)));
+      vec3 lid=lidTint*(1.13+.34*arc-.35*smoothstep(.02,.75,d.y)-.11*exp(-fold*fold*32.));
+      diffuseColor.rgb=mix(diffuseColor.rgb,lid,cover);
+      diffuseColor.rgb*=1.-.79*on*exp(-lash*lash*58.)*span;
+      wet+=(1.-smoothstep(.38,.75,r))*(1.-blink);
      }
      // Between the lips: the upper teeth, a tongue, and the dark behind them.
      // The gap starts as a line and only gets deep when the jaw does.
      float gape=mix(.0007,.0034,smoothstep(0.,.55,vLive.y));
      vec2 m=vec2((vFace.x-mouthAt.x)/(mouthAt.z*mix(.7,1.,smoothstep(0.,.4,vLive.y))),(vFace.y-mouthAt.y+gape*.86)/gape);
      float bow=max(.02,1.-m.x*m.x),h=m.y/bow,inside=(1.-smoothstep(.72,1.04,abs(h)))*(1.-smoothstep(.8,.98,abs(m.x)))*smoothstep(.02,.16,vLive.y);
-     vec3 deep=mix(vec3(.052,.016,.014),vec3(.2,.058,.048),smoothstep(-.1,-.75,h)*(1.-smoothstep(.3,.8,abs(m.x))));
-     deep=mix(deep,vec3(.36,.315,.25)*(1.-.55*m.x*m.x)*(.72+.28*smoothstep(.15,.5,h)),smoothstep(.02,.2,h)*(1.-smoothstep(.62,.86,abs(m.x)))*smoothstep(.16,.4,vLive.y));
+     vec3 deep=mix(vec3(.025,.007,.006),vec3(.13,.034,.032),(1.-smoothstep(-.75,-.1,h))*(1.-smoothstep(.3,.8,abs(m.x))));
+     float teeth=smoothstep(.08,.31,h)*(1.-smoothstep(.45,.86,abs(m.x)))*smoothstep(.24,.64,vLive.y);
+     deep=mix(deep,vec3(.29,.246,.19)*(1.-.6*m.x*m.x)*(1.-.5*smoothstep(.42,.94,h)),teeth);
      diffuseColor.rgb=mix(diffuseColor.rgb,deep,inside);wet=max(wet,inside*.5);
     }
     kwSkin*=1.-min(1.,wet);
@@ -168,7 +176,7 @@ function fabric(kind,colour,normal,cuts,look,many){
    // Light gets into skin and comes out again red, just where it turns away.
    .replace('#include <lights_fragment_end>','#include <lights_fragment_end>\n'+(f?`
     #if NUM_DIR_LIGHTS > 0
-     {float nl=dot(normal,directionalLights[0].direction);reflectedLight.directDiffuse*=mix(vec3(1.),vec3(1.3,.93,.84),kwSkin*exp(-pow((nl-.12)/.2,2.)));
+     {float nl=dot(normal,directionalLights[0].direction);reflectedLight.directDiffuse*=mix(vec3(1.),vec3(1.3,.93,.84),kwSkin*exp(-pow2((nl-.12)/.2)));
      reflectedLight.indirectDiffuse*=mix(vec3(1.),vec3(1.07,.98,.95),kwSkin*(1.-smoothstep(-.2,.3,nl)));}
     #endif`:''))
    .replace('#include <metalnessmap_fragment>','float metalnessFactor=clamp(vSheen,0.,.6);')

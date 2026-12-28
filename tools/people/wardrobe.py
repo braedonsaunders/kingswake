@@ -26,11 +26,11 @@ REC=np.dtype([('p','<i2',3),('m','<i2'),('n','i1',4),('t','<u2',2),('j','u1',4),
 # first. T top, B bottom, A second garment, H hair or hat, S skin. 'B<1.0:T' is
 # B below one metre and T above; 'T|A<.98:B' is T on the arms.
 LABEL={
- 'sailor':'H S S . . T T B<1.03:A A A B B .','docker':'S S S A<1.5:H H S T A A . B<.88:T B .','goodwife':'H H S S . T|A<1.16:T S . B B A S B',
- 'rover':'S S A H H A . . . T . T B','smith':'H T S S . T S T A A A .<.42:A B<.62:A','cook':'H S T<1.5:H S . T|A<1.14:T T|A<1.14:T S B B A . .',
- 'elder':'H H S . T H T . T T . T .','clerk':'. S S H H . T T . . T B .','merchant':'S . S . H A B<1.09:. T T . B T .',
- 'maid':'S H S H H S T B<1.14:T B<1.14:T A B S .','crone':'H S H . A S B<1.05:T T A A S B .','deckhand':'S H H H . T S B<1.13:. H T S B B',
- 'guard':'. . S . . . . . T . . T .<.52:B','captain':'. S S T H A S<1.3:. T T T . T B','lord':'H S S S . . . T T T . . .<.56:T',
+ 'sailor':'H S S . . T T B<1.03:A A A B B .','docker':'S S A A<1.5:H H S T A A . B<.88:T B .','goodwife':'H S S S . T|A<1.16:T S . B B A S B',
+ 'rover':'S S A H H A . . . T . T B','smith':'H T S S . T S T A A A .<.42:A B<.62:A','cook':'H S S S . T|A<1.14:T T|A<1.14:T S B B A . .',
+ 'elder':'H H S . T H T . T T . T .','clerk':'. S S S H . T T . . T B .','merchant':'S . S . H A B<1.09:. T T . B T .',
+ 'maid':'S S H S H S T B<1.14:T B<1.14:T A B S .','crone':'H S H . A S B<1.05:T T A A S B .','deckhand':'T S H H . T S B<1.13:. H T S B B',
+ 'guard':'. . S . . . . . T . . T .<.52:B','captain':'S S T S H A S<1.3:. T T T . T B','lord':'H S S S . . . T T T . . .<.56:T',
  'abbess':'A S T S . A T T . . T T S','archer':'S S T T . S . . T . . T .','raider':'S A A T T . . . . . B . .<.45:B',
  'brute':'S . . . . . . . . . . . .','cutthroat':'S S S S H S T A . T . .<.7:T B'}
 CODE={'.':0,'T':1,'B':2,'A':3,'H':4,'S':5};S=1024;OUT=(640,512)
@@ -98,6 +98,12 @@ def forehead(P,N,Z,kind,name):
  if name not in BROW:return kind
  wide,tall=BROW[name];f=faces[name];eye=np.mean([e['at'][1] for e in f['eyes']]);t=(P[:,1]-eye)/tall;x=abs(P[:,0]-f['mouth'][0]);m=(Z==0)&(N[:,2]<.15)&(P[:,1]>eye+.012)
  arch=x<wide*np.sqrt(np.clip(1-t*t,0,1));kind=kind.copy();kind[m&arch]=5;kind[m&~arch&((P[:,1]>eye+.034)|(x<.066))]=4
+ # The shadow below the mouth and under the jaw is as dark as her hair.
+ # Stop at the side locks and at the neckline of the dress.
+ if name=='maid':
+  jaw=(Z==0)&(P[:,1]<=eye+.012)&(x<.069)&(P[:,2]<f['mouth'][2]+.107)
+  neck=(Z==1)&(P[:,1]>1.422)&(x<.067)&(N[:,2]<.1)
+  kind[(jaw|neck)&(kind==4)]=5
  return kind
 def sort(name,art):
  d=load(name,art);W,H=d['image'].size;pos,nor,zone=raster(d,0,(0,0,1,W/H,S));k=zone<255;P,N,Z=pos[k],nor[k],zone[k];C=np.asarray(d['image'].crop((0,0,W,W)).reduce(W//S))[k];L=lab(C)

@@ -88,12 +88,15 @@ def coarser(groups,mats,tris,px,crease=60,keep=.004,cache=None,tag='',solid=0):
   v,k=wrap(cloud(groups,[dict(m,colour=None,normal=None,orm=None) for m in mats],160000)[0],solid);n=v*0
   if faces(v,k)[np.argmax(v[k].mean(1)[:,1])][1]<0:k=k[:,::-1]
  return remake(v,n,None,k,None,None,tris,px,crease,keep,cache,tag+' far'+str(solid or ''),points=lambda:cloud(groups,mats,px*px*2))
-def remake(v,n,uv,k,colour,orm,tris,px,crease=48,keep=.0015,cache=None,tag='',swell=None,painter=None,points=None,bare=None,prize=None):
+def remake(v,n,uv,k,colour,orm,tris,px,crease=48,keep=.0015,cache=None,tag='',swell=None,painter=None,points=None,bare=None,prize=None,surface=None):
  """-> (positions, normals, uvs, triangles), colour, normal, orm pictures"""
  import fast_simplification as fs,xatlas
  sig=hashlib.sha1(v[::997 if len(v)>99999 else 7].tobytes()+repr((len(v),len(k),tris,px,crease,keep,tag,(3 if bare is None else (4,bare,prize)) if points is None else 6)).encode()).hexdigest()
  if cache is not None and (cache/(sig+'.rm')).exists():return pickle.loads((cache/(sig+'.rm')).read_bytes())
- span=np.ptp(v,axis=0).max();a,b=weld(v,k if bare is None else outside(v,k,n,bare),span*2e-5);b=parts(a,b,keep)
+ span=np.ptp(v,axis=0).max()
+ if surface:a,b=surface.shell(v,k)
+ else:a,b=weld(v,k if bare is None else outside(v,k,n,bare),span*2e-5)
+ b=parts(a,b,keep)
  a,b=weld(a,b,span*2e-5)
  used=np.unique(b);re=np.full(len(a),-1);re[used]=np.arange(len(used));a,b=a[used],re[b]
  # The simplifier's patience is absolute, so give it everything at one size.
@@ -127,6 +130,10 @@ def remake(v,n,uv,k,colour,orm,tris,px,crease=48,keep=.0015,cache=None,tag='',sw
  C=(rgb[i]*q).sum(1);R=(rough[i]*q).sum(1);H=unit((n[i]*q).sum(1))
  e1=V[K[:,1]]-V[K[:,0]];e2=V[K[:,2]]-V[K[:,0]];s1=T[K[:,1]]-T[K[:,0]];s2=T[K[:,2]]-T[K[:,0]];det=s1[:,0]*s2[:,1]-s2[:,0]*s1[:,1];det=np.where(np.abs(det)<1e-14,1e-14,det)[:,None]
  if painter:C=painter(pos,nor,C)
+ if surface:
+  # A normal from the old surface would put the creases back.
+  blend=surface.blend(pos)[:,None]
+  H=unit(H+(nor-H)*blend)
  U=((e1*s2[:,1:]-e2*s1[:,1:])/det)[tri[on]];B=((e2*s1[:,:1]-e1*s2[:,:1])/det)[tri[on]]
  U=unit(U-nor*(U*nor).sum(1,keepdims=True));B=unit(B-nor*(B*nor).sum(1,keepdims=True))
  z=np.maximum((H*nor).sum(1),.2);nm=unit(np.c_[(H*U).sum(1),-(H*B).sum(1),z])
