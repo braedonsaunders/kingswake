@@ -1,7 +1,7 @@
 import book from './materials.js'
 import {layers} from './surfaces.js'
 
-// The ground of both worlds, blended from photo-scanned layers. Every layer
+// The ground, blended from photo-scanned layers. Every layer
 // repeats a whole number of times in 48 m, so tiles far from the origin can
 // hand the shader small, exact coordinates instead of forty-kilometre ones.
 const soils=[['grass',2],['forest',2],['leaves',2.4],['mud',1.5],['trail',2],['sand',4],['pebbles',2],['gravel',2],['cliff',3],['moss',3]]

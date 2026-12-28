@@ -2,8 +2,8 @@ import * as T from 'three'
 import {transcoder,adopt} from './surfaces.js'
 
 // Boughs, herbs and whole trees cut from pictures, stored foot first so that
-// v is zero at the root. Both worlds share one upload of each sheet. Nothing
-// is drawn from a sheet until its file has arrived.
+// v is zero at the root. There is one upload of each sheet. Nothing is drawn
+// from a sheet until its file has arrived.
 const sheets=new Map()
 export function plate(name){
  let t=sheets.get(name)

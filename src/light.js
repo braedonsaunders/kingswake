@@ -43,8 +43,7 @@ function grain(){
  return share(t)
 }
 
-// Hardware depth comparison filters four texels per tap. Both worlds share
-// the maps because only one of them is ever on screen.
+// Hardware depth comparison filters four texels per tap.
 function shadowTarget(size){
  const depth=share(new T.DepthTexture(size,size,T.UnsignedIntType))
  depth.compareFunction=T.LessEqualCompare
