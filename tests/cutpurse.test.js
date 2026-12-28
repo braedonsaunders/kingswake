@@ -51,11 +51,17 @@ test('somebody who was let go puts something in',()=>{
  assert.equal(s.w.jobs[0].state,'leave');const g=s.thief('gift')[0];assert.ok(g.map?s.p.maps.length===1:s.w.w.stock.gold>=62);assert.equal(s.thief('snatch').length,0)
 })
 test('double or nothing',()=>{
- const s=until(()=>{const s=street('oak'),j=s.stroll(200);return j&&s}),j=s.w.jobs[0]
- const catchUp=()=>{for(let i=0;i<500&&j.state==='run';i++){s.w.tick();if(i>26){Object.assign(s.p.travel,{x:j.x+.5,y:j.y,z:j.z});s.w.action(s.p,{type:'thief',op:'grab',who:'dunnock'})}}}
- catchUp();assert.equal(j.state,'down');assert.equal(s.w.w.stock.gold,50)
- s.w.action(s.p,{type:'thief',op:'again',who:'dunnock'});assert.equal(j.state,'run');assert.equal(s.w.w.stock.gold,40)
- catchUp();assert.equal(j.state,'down');assert.equal(s.w.w.stock.gold,60);assert.equal(s.thief('caught').at(-1).page,'twice')
+ // Now and then the watch has an arm out first, and that is another story.
+ const nabbed=s=>s.thief('nabbed').length>0
+ const chase=()=>{
+  const s=until(()=>{const s=street('oak'),j=s.stroll(200);return j&&s}),j=s.w.jobs[0]
+  const catchUp=()=>{for(let i=0;i<500&&j.state==='run'&&!nabbed(s);i++){s.w.tick();if(i>26){Object.assign(s.p.travel,{x:j.x+.5,y:j.y,z:j.z});s.w.action(s.p,{type:'thief',op:'grab',who:'dunnock'})}}}
+  catchUp();if(nabbed(s))return;assert.equal(j.state,'down');assert.equal(s.w.w.stock.gold,50)
+  s.w.action(s.p,{type:'thief',op:'again',who:'dunnock'});assert.equal(j.state,'run');assert.equal(s.w.w.stock.gold,40)
+  catchUp();if(nabbed(s))return;assert.equal(j.state,'down');assert.equal(s.w.w.stock.gold,60);assert.equal(s.thief('caught').at(-1).page,'twice')
+  return {s,j}
+ }
+ const {s,j}=until(chase)
  s.w.action(s.p,{type:'thief',op:'again',who:'dunnock'});assert.equal(j.state,'down','only the once')
  s.w.action(s.p,{type:'thief',op:'free',who:'dunnock'});assert.equal(j.state,'leave');assert.ok(s.w.w.province.thieves.dunnock.friend)
 })

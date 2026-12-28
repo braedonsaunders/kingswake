@@ -144,6 +144,7 @@ export async function crossing(g,view,api){
   if(rogue)return {text:g.thief.prompt(rogue),go:()=>g.thief.use(rogue)}
   if(nearestLadder(g.w.province,q))return {text:'Climb ladder',go:()=>move('climb')}
   const peal=g.toll.near();if(peal&&!peal.bell)return peal.busy?null:{text:g.toll.verb(peal),go:()=>g.toll.use(peal)}
+  const job=g.handiwork.near();if(job?.busy||job?.v>=3)return job.busy?null:{...job,text:job.text+(job.hint?' <span class="hint">'+job.hint+'</span>':'')}
   const hall=g.halls.near();if(hall?.busy||hall?.v>=3)return hall.busy?null:hall
   const errand=g.town.sending
   if(errand)return {errand,go:()=>g.town.point()}
@@ -200,6 +201,7 @@ export async function crossing(g,view,api){
   if(rural)add(rural.v,rural.v>2?null:rural,{focus:rural.v<1.2,text:rural.text,go:rural.go})
   const civic=g.great.near()
   if(civic)add(civic.v,civic,{focus:true,text:civic.text+(civic.hint?' <span class="hint">'+civic.hint+'</span>':''),go:civic.go})
+  if(job)add(job.v,job,{focus:!job.still,still:job.still,text:job.text,go:job.go})
   if(peal)add(.7,peal,{focus:true,text:g.toll.verb(peal),go:()=>g.toll.use(peal)})
   const pet=g.dogs?.near()
   if(pet)add(.75,pet,{focus:true,text:g.dogs.verb(pet),go:()=>g.dogs.use(pet)})

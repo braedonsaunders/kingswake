@@ -22,7 +22,7 @@ const people={
 // up and turned over. [piece, x, y, z, turn, size, dye, pitch, roll]
 const table=[['sidetable',0,0,0,.2,.72]],cask=[['barrel',0,0,0,.4,.85]]
 const things={
- 'bowls/sink':{by:'bar',top:.7,set:[...table,['bowl',.02,.54,.03,.4,1.05],['candle',-.17,.54,-.1,0,1.1],['spoon',.2,.55,.12,.8,1]]},
+ 'bowls/sink':{by:'bar',top:.7,set:[...table,['candle',-.17,.54,-.1,0,1.1],['spoon',.2,.55,.12,.8,1]]},
  'crown/bake':{by:'hearth',top:.8,set:[['sack',-.1,0,-.05,.5,.8],['grain',.42,0,.12,1.3,.7],['loaf',-.08,.66,0,.3,1],['scrolls',.4,.46,.1,1,.7]]},
  'star/copy':{by:'floor',top:.75,set:[...table,['board',0,.54,.02,.3,1.05],['scrolls',-.1,.57,-.06,1.1,.6],['trowel',.16,.55,.14,.7,.8]]},
  'veil/flight':{by:'pier',top:.95,set:[['fishbasket',0,0,0,.4,.95],['bucket',.55,0,-.3,0,1],['trout',.02,.2,.02,.5,.85]]},

@@ -313,6 +313,7 @@ export function createQuests(g,api){
   const one=g.questFolk?.of(entry)
   // Some pages are something to do before they are something to read.
   if(g.toll?.before(one?.key,one,()=>talk(entry,more)))return
+  if(g.handiwork?.before(keyFor(entry),entry,()=>talk(entry,more)))return
   if(entry.spot.who||armed(g.p))api.stow?.()
   seen.at=-9
   const {id,story,page,spot,record}=entry,{who}=spot,npc=who&&g.townAt?.()?.npc.findIndex(n=>n.role===spot.role)
@@ -323,13 +324,13 @@ export function createQuests(g,api){
    leave:()=>{if(!record)later.add(id)},
    pick:c=>{if(c.more){more();return true}if(c.line===undefined)return;choose(entry,c.line,more,face);return true}})
  }
- function choose(entry,line,more,face){
+ function choose(entry,line,more,face,live=false){
   const one=g.questFolk?.of(entry)
   const {id,story,spot}=entry,rev=state().rev,from=performance.now()
   api.send('quest',{id,op:'choose',rev,choice:line})
   const wait=setInterval(()=>{
-   if(g.mode!=='dialog')return clearInterval(wait)
-   const b=state();if(b.rev===rev){if(performance.now()-from>2400){clearInterval(wait);api.resume()}return}
+   if(!live&&g.mode!=='dialog')return clearInterval(wait)
+   const b=state();if(b.rev===rev){if(performance.now()-from>2400){clearInterval(wait);if(!live)api.resume()}return}
    clearInterval(wait);seen.at=-9
    const next=readQuest(id,b),last=next.last
    if(!next.page)return api.converse({id:spot.port,name:spot.area},{id:spot.role||'trail',face,talk:{name:face?(one?.name||spot.name)+', '+last.ending:last.ending,title:story.title,tale:story.title,nodes:{first:{text:last.after,tail:'Received &nbsp; '+rewardText(last.give),leave:'Go on',choices:[]}}}})
@@ -338,10 +339,21 @@ export function createQuests(g,api){
    api.resume();g.places?.say(story.title,last.note||next.page.task,{kind:'Written down',time:7,note:next.page.task+'  ·  '+direction(next.spot)})
   },60)
  }
+ // For what is done with the hands: the page of that name, if it is the one to
+ // read and this is the place for it; what stands in the way; and the answer.
+ const keyFor=e=>e.id+'/'+Object.keys(e.story.pages).find(k=>e.story.pages[k]===e.page)
+ function currently(key){
+  const [id,name]=key.split('/'),b=state();if(!b.open?.[id])return null
+  const e=readQuest(id,b);if(!e.page||e.page!==e.story.pages[name])return null
+  e.spot=position(e.page.at);return e
+ }
+ const whyNot=key=>{const e=currently(key);if(!e)return 'Not now';const no=impediment(g.w,player(),e.spot);if(no)return no;const all=e.page.choices.map(c=>requirement(g.w,{...player(),tool:e.spot.who?'hands':g.p.tool},e,c));return all.every(Boolean)?all[0]:''}
+ const faceOf=e=>{const n=e.spot.who&&g.townAt?.()?.npc.findIndex(n=>n.role===e.spot.role);return g.questFolk?.of(e)?.actor||(n>=0?g.towns?.person(e.spot.port,n)?.actor:null)}
+ const settle=(key,line)=>{const e=currently(key);if(e&&!whyNot(key))choose(e,line,null,faceOf(e),true)}
  // One free night for whoever has done the town a good turn.
  function bed(){const id=bedHere();return id&&(g.p.hp<100||g.p.food<90)&&!impediment(g.w,{...player(),tool:'hands'},position(current()+'.inn'))?id:null}
  const sleep=id=>{api.stow?.();setTimeout(()=>api.send('quest',{id,op:'stay',rev:state().rev}),180)}
  // Who in this town could do with a hand, for anybody who asks at the bar.
  const leads=()=>pages().Nearby.filter(e=>!e.record&&e.page.at!=='field').map(e=>{const {who,name,area}=e.spot,one=g.questFolk?.of(e);return {title:e.story.title,who:who?.name||one?.name||'',where:who||one?area:name}})
- return {open,refresh,guide,state,pinned:()=>!!state().track,ready,talk,bed,sleep,leads,kindnesses:()=>pages().Resolved.length}
+ return {current:currently,why:whyNot,settle,read:key=>{const e=currently(key);if(e)talk(e)},open,refresh,guide,state,pinned:()=>!!state().track,ready,talk,bed,sleep,leads,kindnesses:()=>pages().Resolved.length}
 }

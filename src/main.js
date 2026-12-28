@@ -107,6 +107,8 @@ g.report=send;g.resume=resume
 g.wield=select
 g.odd=makeOddments(g,{send,note,modal,resume,page:letter})
 g.note=note
+// Whether the hand is still on it.
+g.holding=()=>keys.has('KeyE')||pad.held('interact')>0
 // A person at a landmark. Their page changes with what you have done and seen.
 let gone=new Set(),hub=''
 function converse(site,mark,node){
