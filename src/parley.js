@@ -44,6 +44,7 @@ export function makeParley(g){
   },
   // Whether somebody at x,z would be standing in the picture: in front of the
   // face, or half inside it. They wait outside until it is over.
+  get passage(){return who&&seat&&k>0?{face:H,eye:P}:null},
   apart(x,z){
    if(!who||k<.2)return false
    const dx=H.x-P.x,dz=H.z-P.z,l=Math.hypot(dx,dz)||1,ux=dx/l,uz=dz/l,u=(x-P.x)*ux+(z-P.z)*uz,v=Math.abs((x-P.x)*uz-(z-P.z)*ux),m=who.group.matrixWorld.elements

@@ -1,5 +1,6 @@
 import {crowns} from '../shared/purse.js'
 import * as T from 'three'
+import {uniform,passBy} from './watchPath.js'
 import {tread} from './tread.js'
 import {makePerson} from './people.js'
 import {dyed} from './figures.js'
@@ -28,7 +29,9 @@ const seal=`<svg viewBox="0 0 34 42" aria-hidden="true" fill="none" stroke="curr
 
 // An officer of the watch, in the colours of their own town.
 function officer(e){
- const a=makePerson('vanguard'),mesh=a.group.children[0]
+ const {kind,look,height}=uniform(e.id,new T.Color(watches[e.port].colour).offsetHSL(0,-.22,-.08).getHex())
+ const a=makePerson('vanguard',kind),mesh=a.group.children[0]
+ a.group.scale.setScalar(height)
  const head=a.group.getObjectByName('head')
  let ease=1,pace=0,was=new T.Vector3(e.x,0,e.z)
  // How fast they are really going, so that their boots go at the same speed.
@@ -44,7 +47,7 @@ function officer(e){
   ease=T.MathUtils.damp(ease,ready?0:1,ready?9:2,dt)
   head.rotation.y+=ease*(.3*sin(clock*.61+e.id)+.16*sin(clock*1.37+e.id*2))
  }
- mesh.material=dyed('captain',new T.Color(watches[e.port].colour).offsetHSL(0,-.22,-.08).getHex())
+ mesh.material=dyed(kind,look)
  a.group.name=watches[e.port].name
  a.group.position.set(e.x,e.y,e.z)
  a.group.rotation.y=e.angle
@@ -131,6 +134,7 @@ export function makeJustice(scene,g){
   const foot=helm.ashore&&g.walker&&g.mode==='play'
   if(foot)panel(g,status,voice,time)
   else status.hidden=voice.hidden=true
+  const shot=g.parley?.passage,town=shot&&g.townAt?.()
   const visible=new Set();standing.length=0
   for(const e of v?.guards||[]){
    const r=hypot(helm.x-e.x,helm.z-e.z)
@@ -144,8 +148,9 @@ export function makeJustice(scene,g){
     actors.set(e.id,a);scene.add(a.group)
    }
    const {group,tag}=a
-   group.position.copy(tread(a,e,g.w))
-   group.rotation.y=e.angle
+   const at=passBy(a,e,tread(a,e,g.w),shot,town,dt)
+   group.position.copy(at)
+   group.rotation.y=at.angle??e.angle
    group.children[0].castShadow=r<29
    const actor=e.down?{...e,fall:max(0,min(1,(time-e.down)/.84,(e.down+recoveryTime-time)/.9))}:e
    a.update(g.clock,a.gait(group.position,dt),0,e.block,actor,now)
