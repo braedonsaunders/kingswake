@@ -98,9 +98,17 @@ function fabric(kind,colour,normal,cuts,look,many){
       vec2 b=(d-vec2(0.,.034))/vec2(.046,.021);brow=max(brow,1.-smoothstep(.7,1.1,length(b)));
      }
      open*=smoothstep(.75,1.4,length((vFace.xy-mouthAt.xy)/vec2(mouthAt.z*1.2,.0105)));
-     float skin=max(max(kwSkin,ring),brow)*open*(1.-smoothstep(mouthAt.w+.05,mouthAt.w+.1,vFace.z));
-     vec3 clear=mix(diffuseColor.rgb,plain,.55);clear=max(clear,plain*.93);clear=mix(clear,plain,.6*ring);
-     diffuseColor.rgb=mix(diffuseColor.rgb,clear,skin*mix(.8,.62,brow));
+     // Stray locks painted on the forehead come off.
+     float bare=1.-smoothstep(.75,1.1,length((vFace.xy-mid-vec2(0.,.05))/vec2(.036,.02)));kwSkin=max(kwSkin,bare);
+     float skin=max(max(max(kwSkin,ring),brow),bare)*open*(1.-smoothstep(mouthAt.w+.05,mouthAt.w+.1,vFace.z));
+     vec3 clear=mix(diffuseColor.rgb,plain,.55);clear=max(clear,plain*.93);clear=mix(clear,plain,.92*ring);
+     clear=mix(clear,plain,.85*bare);
+     diffuseColor.rgb=mix(diffuseColor.rgb,clear,skin*max(mix(.8,.62,brow),.95*ring));
+     // What a painter would put in: soft shade beside the nose, under it, under the lip and round the edge of the face.
+     {float H=mid.y-mouthAt.y;vec2 f=vec2(abs(vFace.x-mid.x),vFace.y-mid.y)/H;
+      float dim=.3*exp(-dot((f-vec2(.2,.06))/vec2(.13,.24),(f-vec2(.2,.06))/vec2(.13,.24)))+.24*exp(-dot((f-vec2(.0,-.74))/vec2(.24,.09),(f-vec2(.0,-.74))/vec2(.24,.09)))
+       +.26*exp(-dot((f-vec2(0.,-1.2))/vec2(.26,.08),(f-vec2(0.,-1.2))/vec2(.26,.08)))+.34*smoothstep(.62,1.02,length(f-vec2(0.,-.35))*.72)+.12*exp(-dot((f-vec2(.3,-.72))/vec2(.09,.2),(f-vec2(.3,-.72))/vec2(.09,.2)));
+      diffuseColor.rgb*=1.-dim*skin*vec3(.72,1.,1.08);}
      vec2 c=vec2(abs(vFace.x-mid.x)-.047,vFace.y-mix(mouthAt.y,mid.y,.5));
      diffuseColor.rgb*=1.-vec3(.0,.13,.13)*skin*exp(-dot(c,c)/.0003)*1.25;
      vec2 q=vec2(vFace.x-mid.x,vFace.y-mix(mouthAt.y,mid.y,.62)),cell=floor(q*230.),f=fract(q*230.)-.5;
@@ -108,13 +116,13 @@ function fabric(kind,colour,normal,cuts,look,many){
      diffuseColor.rgb*=1.-vec3(.2,.34,.4)*FRECKLES*skin*step(.62,h)*(1.-smoothstep(.12,.3,length(f+vec2(h2-.5,h-.8)*.5)))*(1.-smoothstep(.02,.055,abs(q.x)))*(1.-smoothstep(.006,.017,abs(q.y)));
      // Eyes wide open: these are painted, the grown ones underneath are not used.
      for(int i=0;i<2;i++){
-      vec2 d=(vFace.xy-eyeAt[i].xy)/(eyeAt[i].z/1.22);float top=.55*(1.-d.x*d.x*.92),low=-.5*(1.-d.x*d.x),px=fwidth(d.x)*1.2+.02;
+      vec2 d=(vFace.xy-eyeAt[i].xy)/(eyeAt[i].z/1.32);float top=.55*(1.-d.x*d.x*.92),low=-.5*(1.-d.x*d.x),px=fwidth(d.x)*1.2+.02;
       if(abs(d.x)>1.25)continue;
       float in1=smoothstep(low-px,low+px,d.y)*(1.-smoothstep(top-px,top+px,d.y))*step(abs(d.x),1.04),ir=length(d-vec2(0.,.07));
-      vec3 ball=vec3(.62,.56,.52)*(1.-.42*smoothstep(top-.42,top,d.y))*(1.-.3*smoothstep(.55,1.,abs(d.x)));
+      vec3 ball=vec3(.47,.42,.39)*(1.-.42*smoothstep(top-.42,top,d.y))*(1.-.3*smoothstep(.55,1.,abs(d.x)));
       vec3 iris=IRIS*(.75+.9*smoothstep(.2,-.45,d.y-.07))*(1.-.6*smoothstep(.4,.52,ir));
       iris=mix(iris,vec3(.008),1.-smoothstep(.2-px,.2+px,ir));ball=mix(ball,iris*(1.-.35*smoothstep(top-.3,top,d.y)),1.-smoothstep(.52-px,.52+px,ir));
-      ball+=.85*(1.-smoothstep(.07,.07+px*1.5,length(d-vec2(-.17,.27))));
+      ball+=.7*(1.-smoothstep(.05,.05+px*1.5,length(d-vec2(-.17,.27))));
       diffuseColor.rgb=mix(diffuseColor.rgb,ball,in1);
       diffuseColor.rgb*=1.-.78*exp(-pow((d.y-top-.03)/.085,2.))*(1.-smoothstep(1.,1.2,abs(d.x)));
       diffuseColor.rgb*=1.-.16*exp(-pow((d.y-top-.24)/.07,2.))*(1.-smoothstep(.7,1.,abs(d.x)));
@@ -141,10 +149,30 @@ function fabric(kind,colour,normal,cuts,look,many){
      deep=mix(deep,vec3(.36,.315,.25)*(1.-.55*m.x*m.x)*(.72+.28*smoothstep(.15,.5,h)),smoothstep(.02,.2,h)*(1.-smoothstep(.62,.86,abs(m.x)))*smoothstep(.16,.4,vLive.y));
      diffuseColor.rgb=mix(diffuseColor.rgb,deep,inside);wet=max(wet,inside*.5);
     }
-    kwSkin*=1.-min(1.,wet);`:'')+'\ndiffuseColor.rgb*=mix(vec3(1.),vTone,kwSkin);')
-   .replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\n'+(f?'roughnessFactor=mix(roughnessFactor,.09,min(1.,wet));':''))
+    kwSkin*=1.-min(1.,wet);
+    // Skin is not one colour: blood shows through in patches, and there are pores.
+    float fine=1.-smoothstep(.0008,.0026,length(fwidth(vFace))),blush=kwMottle(vFace*95.)*.6+kwMottle(vFace*260.)*.4-.5,pore=0.;
+    if(fine>.01){pore=kwMottle(vFace*vec3(720.,900.,720.))-.5;pore=(pore+.6*(kwMottle(vFace*1500.)-.5))*fine;}
+    kwPore=pore*kwSkin;
+    diffuseColor.rgb*=mix(vec3(1.),1.+blush*vec3(.1,.2,.2)+pore*vec3(.1,.13,.13),kwSkin);`:'')+'\ndiffuseColor.rgb*=mix(vec3(1.),vTone,kwSkin);')
+   .replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\n'+(f?`roughnessFactor=mix(roughnessFactor,clamp(max(roughnessFactor,.58)+blush*.12-pore*.25,.46,.85),kwSkin);
+    roughnessFactor=mix(roughnessFactor,.09,min(1.,wet));`:''))
+   .replace('#include <normal_fragment_maps>','#include <normal_fragment_maps>\n'+(f?`if(fine>.01&&kwSkin>.05){
+     vec3 px=dFdx(-vViewPosition),py=dFdy(-vViewPosition),r1=cross(py,normal),r2=cross(normal,px);float det=dot(px,r1);
+     normal=normalize(abs(det)*normal-sign(det)*(dFdx(kwPore)*r1+dFdy(kwPore)*r2)*.00042);
+    }`:''))
+   // Light gets into skin and comes out again red, just where it turns away.
+   .replace('#include <lights_fragment_end>','#include <lights_fragment_end>\n'+(f?`
+    #if NUM_DIR_LIGHTS > 0
+     {float nl=dot(normal,directionalLights[0].direction);reflectedLight.directDiffuse*=mix(vec3(1.),vec3(1.3,.93,.84),kwSkin*exp(-pow((nl-.12)/.2,2.)));
+     reflectedLight.indirectDiffuse*=mix(vec3(1.),vec3(1.07,.98,.95),kwSkin*(1.-smoothstep(-.2,.3,nl)));}
+    #endif`:''))
    .replace('#include <metalnessmap_fragment>','float metalnessFactor=clamp(vSheen,0.,.6);')
-  if(f||fresh)shader.fragmentShader='uniform vec4 eyeAt[2],mouthAt; varying vec3 vFace;'+(f?' uniform vec3 lidTint; varying vec2 vLive;\n':'\n')+shader.fragmentShader
+  if(f||fresh)shader.fragmentShader='uniform vec4 eyeAt[2],mouthAt; varying vec3 vFace;'+(f?` uniform vec3 lidTint; varying vec2 vLive;float kwPore=0.;
+   float kwFleck(vec3 p){p=fract(p*vec3(.1031,.1030,.0973));p+=dot(p,p.yxz+33.33);return fract((p.x+p.y)*p.z);}
+   float kwMottle(vec3 p){vec3 i=floor(p),f=p-i;f*=f*(3.-2.*f);vec2 o=vec2(0.,1.);
+    return mix(mix(mix(kwFleck(i),kwFleck(i+o.yxx),f.x),mix(kwFleck(i+o.xyx),kwFleck(i+o.yyx),f.x),f.y),mix(mix(kwFleck(i+o.xxy),kwFleck(i+o.yxy),f.x),mix(kwFleck(i+o.xyy),kwFleck(i+o.yyy),f.x),f.y),f.z);}
+`:'\n')+shader.fragmentShader
  }
  material.customProgramCacheKey=()=>'figure'+(f?' face':'')+(cast_?' own':'')+(fresh?' fresh':'')+(many?' many':'')
  return material

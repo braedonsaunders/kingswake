@@ -212,8 +212,16 @@ export function stride(chart,q,dx,dz,dt,w,{leap=false,settle=false}={}){
  const some=Math.abs(dx)+Math.abs(dz)>.01
  if(some&&!walkable(chart,q,x+dx*dt,z+dz*dt,w)||!some&&settle){
   const step=(a,b)=>{if(!q.swim&&!leap&&some&&a+b){[a,b]=dryshod(chart,q,a,b,dt,w)}return walkable(chart,q,q.x+a*dt,q.z+b*dt,w)}
-  if(Math.abs(dx)>.01)step(dx,0)
-  if(Math.abs(dz)>.01||settle)step(0,dz)
+  // A wall runs whichever way it was built: turn along it, and lose what was pressed into it.
+  let slid=false
+  if(some)for(const t of [.12,.26,.42,.62,.85,1.08,1.28]){
+   for(const f of [q.lean||1,-(q.lean||1)]){const c=Math.cos(t),s=f*Math.sin(t);if(step((dx*c-dz*s)*c,(dx*s+dz*c)*c)){slid=true;q.lean=f;break}}
+   if(slid)break
+  }
+  if(!slid){
+   if(Math.abs(dx)>.01)step(dx,0)
+   if(Math.abs(dz)>.01||settle)step(0,dz)
+  }
  }
  const speed=Math.hypot(dx,dz)
  if(q.swim||leap||speed<1.5||Math.hypot(q.x-x,q.z-z)>speed*dt*.25)return

@@ -54,9 +54,9 @@ export class Director{
   this.surface={walker,ship,town,local,inInn,home,chart,tunnel}
 
   put('shore',(.1+.3*wet)*open*(ship?1-.75*clamp(abs(ship.speed||0)/9):1))
-  put('pines',(.09+.15*day)*(1-wet*.8)*open);put('canopy',(.05+.4*storm+.12*rain)*(1-wet*.7)*open)
-  put('birds',(town?.09:.26)*clamp((day-.25)*1.6)*(1-wet*.6)*(1-rain)*open*(ship?.25:1))
-  put('crickets',.15*clamp(night*1.5-.4)*(1-rain)*(1-storm)*open*(ship?0:1))
+  const trees=afloat?.12:1;put('pines',(.09+.15*day)*(1-wet*.8)*open*trees);put('canopy',(.05+.4*storm+.12*rain)*(1-wet*.7)*open*trees)
+  put('birds',(town?.09:.26)*clamp((day-.25)*1.6)*(1-wet*.6)*(1-rain)*open*(afloat?.25:1))
+  put('crickets',.15*clamp(night*1.5-.4)*(1-rain)*(1-storm)*open*(afloat?0:1))
   put('night',.17*clamp(night*1.4-.3)*open);put('frogs',.17*clamp(night*1.5-.5)*wet*(1-storm)*open*(ship?.35:1))
   if(tunnel){put('hollow',.2);put('drip',.24)}
   if(submerged){for(const k in plan)plan[k]*=.12;put('deep',.5)}

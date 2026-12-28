@@ -214,7 +214,7 @@ export function objective(w,p){
    if(log)return ['Timber down','Face the fallen trunk and split it with the axe',log]
    return ['A shore of our own','Face a tree and hold to chop with the axe',null,'pine']
   }
-  if(w.stock.stone<4)return ['A shore of our own','Strike ironstone with the pick until it breaks',null,'rock']
+  if(w.stock.stone<4)return ['A shore of our own','Break four stone from an ironstone boulder with the pick',null,'rock']
   return ['A shore of our own','Survey the shore and plan a hearth hall  ·  B']
  }
  if(!w.guild)return ['A place by the fire','Meet the guilds at your hall  ·  E',h]

@@ -2,6 +2,7 @@ import * as T from 'three'
 import book from './wildCast.js'
 import {transcoder,adopt} from './surfaces.js'
 import {unpack,blank} from './figures.js'
+import {carry} from './optics.js'
 
 // Animals and great statues, written by tools/wild/build.py. Everyone of a kind
 // shares one skin and one pair of pictures, fetched when the first is needed.
@@ -62,7 +63,7 @@ export function makeBeast(kind,{scale=1,seed=0}={}){
  }
  mesh.bind(new T.Skeleton(Object.values(bones)))
  mesh.boundingSphere=new T.Sphere(new T.Vector3(0,.5*(joints.hips[2]),0),4)
- group.add(mesh);group.scale.setScalar(scale)
+ group.add(mesh);group.scale.setScalar(scale);carry(group,.6,joints.hips[2]*1.5,1)
  const base=bones.hips.position.clone(),legs=[['b',1,0],['f',1,.25],['b',-1,.5],['f',-1,.75]].map(([f,s,at])=>({f,s,at,u:bones[f+'u'+s],l:bones[f+'l'+s],e:bones[f+'f'+s]}))
  const reach=joints.hips[2],tails=Object.keys(bones).filter(k=>k.startsWith('tail')).map(k=>bones[k])
  let phase=seed%1,gait=0,flat=0,mood={graze:0,rear:0,sit:0,swim:0,look:0}

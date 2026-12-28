@@ -144,7 +144,7 @@ export function makeSteamRide(g,{send,note,converse,modal,resume,dialog}){
   if(k==='Enter'||k==='KeyE'){tryIt();return true}
   return false
  }
- function tick(){const e=document.getElementById('sb-clock'),d=mine();if(!e||!d)return;const p=line_()?.folk.of(d.id)?.all.find(e=>e.role==='purser')?.k;if(!p)return;e.textContent=p.in?'The purser is at the desk':'The purser is out on deck';e.classList.toggle('soon',p.in||p.left<14)}
+ function tick(){const e=document.getElementById('sb-clock'),d=mine();if(!e||!d)return;const he=line_()?.folk.of(d.id)?.all.find(e=>e.role==='purser'),p=he?.k;if(!p)return;e.textContent=p.in?he.who.drawn?'The purser is at the desk':'The purser is just coming in':'The purser is out on deck';e.classList.toggle('soon',p.in||p.left<14)}
  // --- From the pier, from the water and from your own ship -------------------------------
  function pier(){
   const q=g.walker;if(!q||q.deck||g.p.flight||g.p.soar)return null

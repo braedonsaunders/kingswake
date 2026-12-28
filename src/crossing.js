@@ -141,6 +141,7 @@ export async function crossing(g,view,api){
   const rogue=g.thief.near()
   if(rogue)return {text:g.thief.prompt(rogue),go:()=>g.thief.use(rogue)}
   if(nearestLadder(g.w.province,q))return {text:'Climb ladder',go:()=>move('climb')}
+  const peal=g.toll.near();if(peal&&!peal.bell)return peal.busy?null:{text:g.toll.verb(peal),go:()=>g.toll.use(peal)}
   const errand=g.town.sending
   if(errand)return {errand,go:()=>g.town.point()}
   let best=null
@@ -188,6 +189,7 @@ export async function crossing(g,view,api){
   if(foe)add(.4,town.world(town.cardSeat.x,town.cardSeat.z),{focus:true,text:g.p.beat?.length||g.p.cards?.length?'Three Waters with '+foe.name:'Sit down with '+foe.name,go:()=>g.cards.open(foe.id)})
   const fan=g.fans.near()
   if(fan)add(1,fan,{focus:true,text:g.fans.prompt(fan),go:()=>g.fans.talk(fan)})
+  if(peal)add(.7,peal,{focus:true,text:g.toll.verb(peal),go:()=>g.toll.use(peal)})
   const pet=g.dogs?.near()
   if(pet)add(.75,pet,{focus:true,text:g.dogs.verb(pet),go:()=>g.dogs.use(pet)})
   const some=g.strangers.near()

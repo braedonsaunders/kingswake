@@ -311,6 +311,8 @@ export function createQuests(g,api){
  const offer=c=>c.cost?'Costs '+rewardText(c.cost):''
  function talk(entry,more){
   const one=g.questFolk?.of(entry)
+  // Some pages are something to do before they are something to read.
+  if(g.toll?.before(one?.key,one,()=>talk(entry,more)))return
   if(entry.spot.who||armed(g.p))api.stow?.()
   seen.at=-9
   const {id,story,page,spot,record}=entry,{who}=spot,npc=who&&g.townAt?.()?.npc.findIndex(n=>n.role===spot.role)

@@ -13,6 +13,7 @@ import {person,present,figured,dyed,plainCloth} from './figures.js'
 import {packed} from './wardrobe.js'
 import {single,has} from './props.js'
 import {makeCarried} from './carried.js'
+import {pace} from './optics.js'
 const {PI,min,max,floor,hypot,sin,cos,sqrt,atan2}=Math
 export const women=new Set(['captain','goodwife','crone','deckhand','maid','abbess'])
 export const young=['lad','cub','lass','lad','lass','cub']
@@ -146,7 +147,7 @@ function grasped(name){
  const g=grips[name],[x,y,z]=g.ground?[0,0,0]:palms[g.on||0],[u,v,w]=g.at||[0,0,0]
  return lay.compose(spot.set(x+u,y+v,z+w),quat.setFromEuler(euler.set(...(g.turn||[0,0,0]),'XYZ')),grow.setScalar(g.s||1)).multiply(shift.makeTranslation(...(g.hold||[0,0,0]).map(v=>-v)))
 }
-const clash=new T.Matrix4(),here=new T.Matrix4(),sphere=new T.Sphere(new T.Vector3(),1.35),frustum=new T.Frustum(),euler=new T.Euler(),quat=new T.Quaternion(),spot=new T.Vector3(),grow=new T.Vector3()
+const stepped=new T.Vector3(),clash=new T.Matrix4(),here=new T.Matrix4(),sphere=new T.Sphere(new T.Vector3(),1.35),frustum=new T.Frustum(),euler=new T.Euler(),quat=new T.Quaternion(),spot=new T.Vector3(),grow=new T.Vector3()
 // Set by whoever is having a conversation: who would be standing in the picture.
 export const aside={test:null}
 // Where a lantern in somebody's hand reports itself.
@@ -198,12 +199,12 @@ export function makeThrong(scene,{quality='balanced',room=160,close=quality==='l
  // Somebody. put() says where they are and what they are at; the rest follows.
  function add({as='sailor',look=null,size=1,thing:prop=null}={}){
   const kind=present(as,women.has(as)),colour=packed(kind,look)
-  const q={kind,look,colour,size,prop,x:0,y:0,z:0,a:0,shown:false,clip:'idle',run:0,last:null,left:0,since:0,offset:people.size*1.93%7,talk:0}
+  const q={kind,look,colour,size,prop,x:0,y:0,z:0,bx:0,bz:0,ox:0,oz:0,a:0,shown:false,clip:'idle',run:0,last:null,left:0,since:0,offset:people.size*1.93%7,talk:0}
   q.put=(x,y,z,a,clip,run=0,prop)=>{
    if(!clips[clip])clip='idle'
    learn(kind,clip)
    if(clip!==q.clip){q.last=q.clip;q.lastRun=q.run;q.left=q.shown?1:0;q.clip=clip;q.since=0}
-   q.x=x;q.y=y;q.z=z;q.a=a;q.run=run;if(prop!==undefined)q.prop=prop;q.shown=true
+   q.x=(q.bx=x)+q.ox;q.y=y;q.z=(q.bz=z)+q.oz;q.a=a;q.run=run;if(prop!==undefined)q.prop=prop;q.shown=true
   }
   q.hide=()=>{q.shown=false}
   q.leave=()=>{people.delete(q);drop(q)}
@@ -226,7 +227,7 @@ export function makeThrong(scene,{quality='balanced',room=160,close=quality==='l
   man.grasp(1,q.prop?1:.25)
   if(act)habit.do(act,walking?1:min(1,q.since*3),q.run,{since:q.run,first:q.clip==='chat'})
   if(d.prop!==q.prop){
-   d.hand?.removeFromParent();d.hand=null;d.prop=q.prop;const g=grips[q.prop],m=g&&piece(q.prop)
+   d.hand?.removeFromParent();d.hand=null;const g=grips[q.prop],m=g&&piece(q.prop);d.prop=m||!g?q.prop:null
    if(m){d.hand=m;m.matrixAutoUpdate=false;m.matrix.copy(grasped(q.prop));(g.ground?group:d.bones[['hand1','hand-1','chest'][g.on||0]]).add(m)}
   }
   // A log on a shoulder does not go in at one eye and out at the other.
@@ -236,6 +237,30 @@ export function makeThrong(scene,{quality='balanced',room=160,close=quality==='l
   d.fresh=false
  }
  // Somebody on their back is the same person, tipped over.
+ // Nobody walks through anybody. Whoever is on their way goes round, and two who
+ // were given the same spot to stand on share it.
+ const still=new Set(['idle','chat','hear']),close2=[]
+ function jostle(dt,ex,ez){
+  close2.length=0
+  for(const q of people)if(q.shown&&!q.flat&&hypot(q.bx-ex,q.bz-ez)<48)close2.push(q)
+  const n=close2.length,ease=min(1,dt*4.5)
+  for(let i=0;i<n;i++){
+   const q=close2[i],go=clips[q.clip].walk;let x=0,z=0
+   if(go||still.has(q.clip))for(let j=0;j<n;j++){
+    const o=close2[j];if(o===q||Math.abs(o.y-q.y)>.9)continue
+    const reach=go?1.25:.62,dx=q.bx-o.bx,dz=q.bz-o.bz;if(Math.abs(dx)>reach||Math.abs(dz)>reach)continue
+    const d=hypot(dx,dz);if(d>=reach||!go&&(clips[o.clip].walk||q.mate&&q.mate===o.mate))continue
+    let k=min(1,(reach-d)/(reach-.45))
+    if(go){
+     // Two abreast going the same way are walking together.
+     const both=clips[o.clip].walk;if(both&&Math.cos(q.a-o.a)>.7&&d>.5)continue
+     const rx=Math.cos(q.a),rz=-Math.sin(q.a),side=dx*rx+dz*rz;k*=k*(3-2*k)*(both?.32:.52)*(Math.abs(side)<.04?1:Math.sign(side));x+=rx*k;z+=rz*k
+    }else{const a=q.offset+o.offset,ux=d>.05?dx/d:Math.sin(a)*(i<j?1:-1),uz=d>.05?dz/d:Math.cos(a)*(i<j?1:-1);x+=ux*(reach-d)*.5;z+=uz*(reach-d)*.5}
+   }
+   const l=hypot(x,z);if(l>.55){x*=.55/l;z*=.55/l}
+   q.ox+=(x-q.ox)*ease;q.oz+=(z-q.oz)*ease;q.x=q.bx+q.ox;q.z=q.bz+q.oz
+  }
+ }
  const shining=[],carried=makeCarried(root,(x,y,z,k)=>glow.add?.(x,y,z,k)),near=[],lying=new T.Matrix4().makeRotationX(PI/2)
  function write(m,i,q,place){
   m.setMatrixAt(i,here)
@@ -253,6 +278,7 @@ export function makeThrong(scene,{quality='balanced',room=160,close=quality==='l
   spot.setFromMatrixPosition(camera.matrixWorld);root.worldToLocal(spot);const ex=spot.x,ey=spot.y,ez=spot.z
   for(const m of bodies.values())m.count=0;for(const q of things.values())if(q.mesh)q.mesh.count=0
   near.length=0;carried.start();for(const q of shining)carried.add(q,t);shining.length=0
+  jostle(dt,ex,ez)
   for(const q of people){
    q.far=q.shown&&!aside.test?.(q.x,q.z,q)?hypot(q.x-ex,(q.y+1.2-ey)*1.2,q.z-ez):1e9
    if(q.far>reach){if(doubles.has(q))drop(q);continue}
@@ -260,6 +286,8 @@ export function makeThrong(scene,{quality='balanced',room=160,close=quality==='l
    q.phase=((c.walk?q.run/(c.step||step):(q.run+(q.clip==='chat'||q.clip==='hear'||q.clip==='knock'||q.clip==='lift'?0:q.offset))/c.secs)%1+1)%1
    if(q.last)q.lastPhase=((clips[q.last].walk?q.lastRun/(clips[q.last].step||step):(q.lastRun+(q.last==='lift'?0:q.offset))/clips[q.last].secs)%1+1)%1
    if(q.far<close+1.5)near.push(q)
+   if(q.far<90&&!doubles.has(q)){const dx=q.x-q.px,dy=q.y-q.py,dz=q.z-q.pz;if(dx*dx+dy*dy+dz*dz>1e-7){const e=root.matrixWorld.elements,p=clash.copy(root.matrixWorld).setPosition(0,0,0),v=grow.set(q.x,q.y,q.z).applyMatrix4(p),d=stepped.set(dx,dy,dz).applyMatrix4(p);pace(v.x+e[12],v.y+e[13],v.z+e[14],d.x,d.y,d.z,1.95*q.size,.5)}}
+   q.px=q.x;q.py=q.y;q.pz=q.z
    if(q.prop==='lantern'&&q.far<150)carried.add(q,t)
   }
   near.sort((a,b)=>a.far-b.far)
@@ -268,12 +296,12 @@ export function makeThrong(scene,{quality='balanced',room=160,close=quality==='l
   let shown=0
   for(const q of people){
    if(q.far>reach)continue
-   if(chosen.has(q)){double(q,t,dt);shown++;continue}
+   if(chosen.has(q)){double(q,t,dt);shown++;q.drawn=true;continue}
    sphere.center.set(q.x,q.y+1,q.z);if(q.far>shadow&&!frustum.intersectsSphere(sphere))continue
    const place=placeOf(q.kind);if(!place.knows.has('walk'))continue
    const m=body(q.kind,q.far<fine?1:2)||body(q.kind,2);if(!m||m.count>=m.userData.room)continue
    here.makeRotationY(q.a);if(q.flat)here.multiply(lying);here.scale(grow.setScalar(q.size));here.setPosition(q.x,q.y,q.z)
-   write(m,m.count++,q,place);shown++
+   write(m,m.count++,q,place);shown++;q.drawn=true
    if(q.prop&&q.far<reach*.55){
     const p=thing(q.prop);if(p&&p.mesh.count<64){if(p.g.ground){clash.copy(here).multiply(grasped(q.prop));p.mesh.setMatrixAt(p.mesh.count++,clash)}else write(p.mesh,p.mesh.count++,q,place)}
    }

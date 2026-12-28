@@ -14,6 +14,14 @@ export function carry(object,x,y,z,low=0){
  carried.add({object,half:new T.Vector3(x,(y-low)/2,z),mid:(y+low)/2,was:new T.Matrix4(),seen:-1})
  return object
 }
+// A crowd is too many for boxes. Whoever walks says where they are and how far
+// they came since the last frame; it is painted small, as a map of what moved.
+const PACE=8,crowdRoom=128,paces=new Float32Array(crowdRoom*PACE);let pacing=0
+export function pace(x,y,z,dx,dy,dz,tall=1.9,wide=.55){
+ if(pacing>=crowdRoom||dx*dx+dy*dy+dz*dz>1)return
+ strides[pacing++]={x,y,z,dx,dy,dz,tall,wide,far:0}
+}
+const strides=[]
 
 // Scene-linear colour through the last pass:
 //  world + hands -> depth pyramid -> contact shade, lit air -> combine
@@ -38,6 +46,7 @@ export function optics(renderer,camera,weather,quality){
  const packed={type:T.UnsignedInt101111Type,format:T.RGBFormat}
  const single={type:T.FloatType,format:T.RedFormat,minFilter:T.NearestFilter,magFilter:T.NearestFilter}
  const world=[0,1].map(()=>new T.WebGLRenderTarget(1,1,{type:T.HalfFloatType,depthTexture:new T.DepthTexture(1,1,T.UnsignedIntType)}))
+ const drifts=buffer({minFilter:T.NearestFilter,magFilter:T.NearestFilter})
  const lin=buffer(single),shade=[0,1].map(()=>buffer({type:T.UnsignedByteType,format:T.RedFormat}))
  const air=[0,1].map(()=>buffer()),mixed=buffer(),past=[0,1].map(()=>buffer())
  const levels=low?3:6,glow=Array.from({length:levels},()=>buffer(packed)),haze=Array.from({length:levels-1},()=>buffer(packed))
@@ -55,6 +64,7 @@ export function optics(renderer,camera,weather,quality){
   image:tex(),zbuffer:tex(),lin:tex(),source:tex(),shade:tex(),air:tex(),history:tex(),bloom:tex(),meter:tex(),
   clip:v2(),inverse:v2(),handInverse:v2(),handClip:v2(),texel:v2(),screen:v2(),jitter:v2(),
   carriers:{value:0},toBox:{value:Array.from({length:most},()=>new T.Matrix4())},boxWas:{value:Array.from({length:most},()=>new T.Matrix4())},unproject:m4(),
+  walked:tex(),walking:{value:0},zwas:tex(),clipNow:m4(),clipWas:m4(),
   disk:{value:new T.Vector3()},reproject:m4(),handFrom:m4(),sunFrom:m4(),viewTo:{value:new T.Matrix3()},
   fresh:{value:1},dt:{value:.016},px:v2(),spread:{value:1},hdr:{value:1},shadows:{value:low?0:1}
  }
@@ -381,7 +391,7 @@ export function optics(renderer,camera,weather,quality){
  // texel votes by its distance from the output pixel, which is what turns
  // sub-pixel jitter into real detail.
  const resolve=pass(`
-  uniform sampler2D image,history;
+  uniform sampler2D image,history,walked;uniform highp sampler2D zwas;uniform float walking;
   uniform mat4 reproject,handFrom,unproject,toBox[${most}],boxWas[${most}];
   uniform int carriers;
   uniform float fresh;uniform vec4 lens;
@@ -420,6 +430,7 @@ export function optics(renderer,camera,weather,quality){
    mean/=9.;
    vec3 dev=sqrt(max(vec3(0.),square/9.-mean*mean));
    vec2 uv=st;
+   float was=0.,should=1.;bool strider=false,trodden=false;
    if(near<HAND){
     vec4 q=handFrom*vec4(st*2.-1.,near/HAND*2.-1.,1.);
     uv=q.xy/q.w*.5+.5;
@@ -431,23 +442,35 @@ export function optics(renderer,camera,weather,quality){
      at/=at.w;
      for(int i=0;i<carriers;i++){
       if(any(greaterThan(abs((toBox[i]*at).xyz),vec3(1.))))continue;
-      q=boxWas[i]*at;uv=q.xy/q.w*.5+.5;
+      q=boxWas[i]*at;uv=q.xy/q.w*.5+.5;strider=true;
       break;
      }
     }
+    if(walking>.5){
+     vec4 d=texture2D(walked,pick);
+     if(d.a!=0.){
+      float far=viewZ(near);trodden=true;
+      if(!strider&&d.a>0.&&abs(far-d.a)<.75){q.xyw-=d.xyz/far;uv=q.xy/q.w*.5+.5;strider=true;}
+     }
+    }
+    should=viewZ(clamp(q.z/q.w*.5+.5,HAND,.99999));
+    was=viewZ(texture2D(zwas,uv).r);
    }
    vec2 move=(uv-st)*screen;
    float speed=length(move);
    bool lost=fresh>.5||any(lessThan(uv,vec2(0.)))||any(greaterThan(uv,vec2(1.)));
    if(lost){gl_FragColor=vec4(unpack(now),melted/votes);return;}
    vec3 old=pack(before(uv));
+   // What a passer-by or a hand has only just uncovered was never seen.
+   if(near>=HAND&&(was<0.||trodden&&was<should-.4))old=mean;
    float room=mix(1.5,.95,smoothstep(.2,8.,speed));
-   if(near<HAND)room=.9;
+   if(near<HAND)room=.9;else if(trodden&&!strider)room=.8;
    vec3 lo=max(low1,mean-dev*room),hi=min(high1,mean+dev*room);
    vec3 mid=.5*(lo+hi),half1=.5*(hi-lo)+1e-4,off=old-mid,k=abs(off/half1);
    float over=max(k.x,max(k.y,k.z));
    if(over>1.)old=mid+off/over;
    float blend=mix(.055,.13,smoothstep(0.,14.,speed))*mix(.45,1.3,best);
+   if(trodden)blend=max(blend,strider?.12:.16);
    blend=clamp(blend+.12*smoothstep(1.,4.,over),.03,1.);
    float a=blend/(1.+now.x),b=(1.-blend)/(1.+old.x);
    gl_FragColor=vec4(unpack((now*a+old*b)/(a+b)),lens.w>0.?mix(clamp(texture2D(history,uv).a,crisp,loose),melted/votes,blend):0.);
@@ -569,6 +592,46 @@ export function optics(renderer,camera,weather,quality){
    gl_FragColor=vec4(c,1.);
   }`,low?{EDGE_FILTER:1,LEVELS:3}:{LEVELS:6})
 
+ // One card for each of them, facing the eye, the nearest painted last.
+ const cards=low?null:(()=>{
+  const g=new T.InstancedBufferGeometry(),b=new T.InstancedInterleavedBuffer(paces,PACE).setUsage(T.DynamicDrawUsage)
+  g.setAttribute('position',new T.BufferAttribute(new Float32Array([-1,-1,0,1,-1,0,1,1,0,-1,1,0]),3));g.setIndex([0,1,2,0,2,3])
+  g.setAttribute('stand',new T.InterleavedBufferAttribute(b,4,0));g.setAttribute('came',new T.InterleavedBufferAttribute(b,4,4))
+  const m=new T.Mesh(g,new T.ShaderMaterial({depthTest:false,depthWrite:false,toneMapped:false,uniforms:u,
+   vertexShader:`uniform mat4 clipNow,clipWas;uniform mat3 waterFrame;attribute vec4 stand,came;varying vec4 step1;
+    void main(){
+     vec3 side=waterFrame[0],up=waterFrame[1],mid=stand.xyz+vec3(0.,came.w*.5,0.);
+     float x=stand.w+came.w*.5*abs(side.y)+abs(dot(came.xyz,side)),y=stand.w*(1.-abs(up.y))+.12+came.w*.5*abs(up.y)+abs(dot(came.xyz,up));
+     vec4 a=clipNow*vec4(mid,1.),e=clipWas*vec4(came.xyz,0.);
+     step1=vec4(e.xyw,a.w);
+     gl_Position=clipNow*vec4(mid+side*x*position.x+up*y*position.y,1.);gl_Position.z=0.;
+    }`,
+   fragmentShader:'varying vec4 step1;void main(){gl_FragColor=step1;}'}))
+  // And one laid on the ground for the shadow they drag along.
+  const s=new T.Mesh(g,new T.ShaderMaterial({depthTest:false,depthWrite:false,toneMapped:false,side:T.DoubleSide,uniforms:u,
+   vertexShader:`uniform mat4 clipNow;uniform vec3 lightDir;attribute vec4 stand,came;
+    void main(){
+     vec2 fall=-lightDir.xz/max(.2,lightDir.y)*came.w;fall*=min(1.,5./max(length(fall),.01));
+     vec2 on=normalize(fall+vec2(.001,0.)),off=vec2(-on.y,on.x)*(stand.w+.25)*position.x;
+     vec3 at=stand.xyz+vec3(0.,.02,0.);at.xz+=off+(position.y<0.?-on*.6:fall+on*.4)+came.xz*position.y;
+     gl_Position=dot(stand.xyz,stand.xyz)>1800.?vec4(2.,2.,0.,1.):clipNow*vec4(at,1.);
+     if(gl_Position.w>0.)gl_Position.z=0.;
+    }`,
+   fragmentShader:'void main(){gl_FragColor=vec4(0.,0.,0.,-1.);}'}))
+  m.frustumCulled=s.frustumCulled=false;return {m,s,g,b}
+ })()
+ const nothing=new Float32Array(4)
+ function march(x,y,z){
+  let n=0
+  for(let i=0;i<pacing;i++){const s=strides[i];s.x-=x;s.y-=y;s.z-=z;s.far=s.x*s.x+s.y*s.y+s.z*s.z}
+  const list=strides.slice(0,pacing).sort((a,b)=>b.far-a.far);pacing=0
+  for(const s of list){if(s.far>90*90)continue;paces.set([s.x,s.y,s.z,s.wide,s.dx,s.dy,s.dz,s.tall],n++*PACE)}
+  u.walking.value=n?1:0;if(!n||!cards)return
+  cards.b.needsUpdate=true;cards.g.instanceCount=n
+  u.clipNow.value.copy(clipNow);u.clipWas.value.copy(clipWas)
+  renderer.setRenderTarget(drifts);gl.clearBufferfv(gl.COLOR,0,nothing);renderer.render(cards.s,flat);renderer.render(cards.m,flat)
+  u.walked.value=drifts.texture
+ }
  function draw(material,target){
   quad.material=material
   renderer.setRenderTarget(target)
@@ -597,6 +660,7 @@ export function optics(renderer,camera,weather,quality){
    c.seen=round
    if(fresh)c.was.copy(object.matrixWorld)
    c.moved=!fresh&&m.some((v,i)=>Math.abs(v-c.was.elements[i])>1e-5)
+   if(c.moved&&c.half.x<1&&c.distance<90**2){const w=c.was.elements;pace(m[12],m[13],m[14],m[12]-w[12],m[13]-w[13],m[14]-w[14],c.half.y*2,c.half.x)}
    if(c.moved&&c.distance<240**2)near.push(c)
    else c.was.copy(object.matrixWorld)
   }
@@ -640,6 +704,7 @@ export function optics(renderer,camera,weather,quality){
    lin.setSize(a,b)
    for(const t of shade)t.setSize(a,b)
    for(const t of air)t.setSize(Math.ceil(w/4),Math.ceil(h/4))
+   drifts.setSize(Math.ceil(w/4),Math.ceil(h/4))
    weather.echoReady.value=0
   }
   const front=world[odd],{x,y,z}=camera.position
@@ -734,10 +799,11 @@ export function optics(renderer,camera,weather,quality){
   let picture=mixed
   if(!low){
    u.image.value=mixed.texture
-   u.history.value=past[1-odd].texture
+   u.history.value=past[1-odd].texture;u.zwas.value=world[1-odd].depthTexture
+   march(x,y,z)
    draw(resolve,past[odd])
    picture=past[odd]
-  }
+  }else pacing=0
   u.source.value=picture.texture
   u.hdr.value=1
   for(let i=0;i<levels;i++){
