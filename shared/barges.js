@@ -1,27 +1,11 @@
-import {towns} from './realm.js'
 import {moorage,berthOf} from './works.js'
 // A barge of one's own, between a jetty at home and a harbour on the lake. She
 // is loaded by hand, sails with somebody aboard who has a name, sells what she
 // took and brings back what was asked for. Where she is follows from the moment
 // she cast off, so nobody has to be told more than that.
 const {sin,cos,hypot,floor,ceil,round,min,max,PI,abs}=Math
-export const pace=11,stay=48,hold=36,crate=12,farthest=15000
+export const pace=11,stay=48,farthest=15000
 export const names=['Second Thoughts','Slow Comfort','Maybe Tuesday','The Good Heifer','Patience','Wet Sunday','Nobody’s Fault','Half a Loaf','The Tidy Widow','Long Way Round','Dry Feet','Never Late']
-// What she can be sent for. Folk are people who would like a lift.
-export const wanted={gold:'Crowns',food:'Provisions',wood:'Timber',stone:'Stone',ore:'Iron',folk:'New people'}
-const worth={wood:.36,stone:.42,food:.72,ore:.95}
-export const spare={wood:40,stone:30,food:16,ore:12}
-// The further off, the better they pay. What a town makes itself it does not want.
-export const reachPay=km=>1+min(1.4,km*.13)
-export const offer=(id,k,km)=>{const t=towns[id];return t&&worth[k]?worth[k]*reachPay(km)*(t.staple===k?.6:t.input?.[k]?1.4:1):0}
-export const asks=(id,k)=>{const t=towns[id];return t&&worth[k]?worth[k]*(t.staple===k?.75:1.15):0}
-// What would fetch the most there, out of what can be spared.
-export function bestLoad(id,stock,km,folk=0){
- let best=null,n=0
- for(const k in worth){const left=min(hold,floor(stock[k]-spare[k]-(k==='food'?folk*3:0)));if(left<crate)continue;const v=left*offer(id,k,km);if(v>n){n=v;best=k}}
- return best
-}
-export const spareOf=(k,stock,folk=0)=>floor(stock[k]-spare[k]-(k==='food'?folk*3:0))
 // ---- The way ----------------------------------------------------------------
 // A barge goes where a ship cannot, so she has her own way of looking for it: the
 // shortest way by water she floats in, rather down the middle than along the bank.
@@ -57,7 +41,7 @@ function fair(chart,p){
 // and is poled off sideways before anybody turns her round.
 const off=13
 export function charted(chart,b,port){
- const q=berthOf(b),ux=sin(q.yaw),uz=-cos(q.yaw),wet=(x,z,d=1.05)=>chart.water(x,z)&&chart.height(x,z)<-d,end=anchorage(chart,port);if(!end)return null
+ const q=berthOf(b),ux=sin(q.yaw),uz=-cos(q.yaw),wet=(x,z,d=1.05)=>chart.water(x,z)&&chart.height(x,z)<-d,end=port.landing?berthOf(port.landing):anchorage(chart,port);if(!end)return null
  let from=null;for(const r of [30,24,38,19,46,off])if(wet(q.x+q.sx*r,q.z+q.sz*r,1.2)){from=[q.x+q.sx*r,q.z+q.sz*r];break}
  const way=from&&search(chart,from,[end.x,end.z]);if(!way)return null
  const far=way[min(way.length-1,9)],side=(far[0]-q.x)*ux+(far[1]-q.z)*uz>0?1:-1
@@ -104,5 +88,5 @@ export function whereBarge(line,time,out={}){
  out.speed=pace*out.way;out.left=R.all-t;return out
 }
 // As the rest of the traffic knows her.
-export const vesselOf=(id,line)=>({id:-(2e8+id),k:'barge',own:id,line,seed:id*7+3,sails:true,v:pace})
+export const vesselOf=(landing,line)=>({id:-(2e8+Number(landing)),k:'barge',own:Number(landing),line,seed:landing*7+3,sails:true,v:pace})
 export {moorage,berthOf}

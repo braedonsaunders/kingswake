@@ -1,7 +1,7 @@
 // A town of one's own: who comes to live in it, what they want, and what makes
 // it grow. Both sides read this; only the server decides anything.
 import {rooms} from './rooms.js'
-import {works,roleOf,spotsOf,isPier} from './works.js'
+import {works,berths,roleOf,spotsOf,isPier} from './works.js'
 import {plans,distance,seeded} from './rules.js'
 import {places} from './gazetteer.js'
 import {reserveAt} from './reserves.js'
@@ -119,12 +119,13 @@ export function shoreFrom(chart,x,z,far=90){
 const kindSoil={none:'thin',rock:'bare rock',sand:'sand',clay:'heavy clay',gravel:'gravel',peat:'black peat',till:'stony loam'},yields={none:.6,rock:.35,sand:.75,clay:1.15,gravel:.7,peat:1.3,till:1}
 export const soilAt=(chart,x,z)=>{const land=(chart.source||chart).country,k=land?.soil?.(x,z)||'till',field=['field','meadow'].includes(land?.cover?.(x,z));return {kind:k,name:kindSoil[k],yield:(yields[k]||1)*(field?1.25:1)}}
 // What there is to live on round about.
+export const maple=n=>n.name==='Sugar maple'||n.name==='Red maple'
 export function layOfLand(chart,x,z){
- const source=chart.source||chart,near=nearbyGrove(source,x,z,72);let trees=0,rocks=0
- for(const n of near)if(n.type==='tree')trees++;else rocks++
+ const source=chart.source||chart,near=nearbyGrove(source,x,z,72);let trees=0,rocks=0,maples=0
+ for(const n of near)if(n.type==='tree'){trees++;if(maple(n))maples++}else rocks++
  const soil=soilAt(chart,x,z),shore=shoreFrom(chart,x,z,75)
  let deep=0;if(shore<75)for(let i=0;i<12;i++){const a=i*PI/6;deep=max(deep,-chart.height(x+(shore+22)*sin(a),z+(shore+22)*cos(a)))}
- return {trees,rocks,soil,shore,deep:min(deep,14),town:source.nearest(x,z)}
+ return {trees,rocks,maples,soil,shore,deep:min(deep,14),town:source.nearest(x,z)}
 }
 export function holdError(w,chart,b){
  const own=reserveAt(b.x,b.z)
@@ -147,7 +148,11 @@ export function holdError(w,chart,b){
  const h=holdAt(w,b.x,b.z)
  if(!h)return 'Light a founding fire first'
  if((role.grade||0)>h.grade)return plans[b.kind].name+' · when '+h.name+' is a '+grades[role.grade].name.toLowerCase()
- if(isPier(b.kind)&&w.builds.some(q=>q.kind===b.kind&&distance(q,h)<reach))return b.kind==='wharf'?'One barge is enough to look after':'One ship pier is enough for '+h.name
+ if(isPier(b.kind)){
+  const count=w.builds.filter(q=>q.kind===b.kind&&distance(q,h)<reach).length
+  if(b.kind==='wharf'&&count>=berths(h.grade))return 'This town can have '+count+' barge landing'+(count===1?'':'s')+' at its current size.'
+  if(b.kind==='harbour'&&count)return 'One ship pier is enough for '+h.name
+ }
  if(role.needs==='shore'&&shoreFrom(chart,b.x,b.z,18)>16)return 'Closer to the water'
  return ''
 }

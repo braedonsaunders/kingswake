@@ -1,7 +1,8 @@
 import {store,give,pay,deliver} from './goods.js'
 // The days of a town: wood burnt, tools blunted, mornings with something asked
 // for, evenings with something to settle, and now and then a wedding.
-import {appetite,bakes,eats,party,invite,burning,fuelOf,edgeOf,hone,tableOf,feelings,goalOf,asks,thanks,gifts,matters,matterById,fill,dayOf,keepers} from '../shared/townLife.js'
+import {wares} from '../shared/market.js'
+import {appetite,bakes,eats,party,invite,burning,fuelOf,edgeOf,hone,tableOf,feelings,goalOf,asks,thanks,gifts,matters,matterById,fill,dayOf} from '../shared/townLife.js'
 import {spare} from './homecoming.js'
 import {DAY,partOf,span,hours,grades,traits,wants,whereIs,reach} from '../shared/holds.js'
 import {roleOf,betterment,finer} from '../shared/works.js'
@@ -26,7 +27,7 @@ export function log(world,c,text,k=''){
  const {d,h}=c,line=[round(world.w.time),text,k];(d.log??=[]).push(line);if(d.log.length>140)d.log.splice(1,d.log.length-140)
  world.emit({type:'hold',op:'log',id:h.id,line})
 }
-const slimState=d=>({fare:d.fare||null,hungry:d.hungry||0,cold:d.cold||0,edge:round(d.edge??100),table:d.table||{},keep:d.keep||{},asks:d.asks||[],matter:d.matter||null,favours:d.favours||0,gifts:d.gifts||[],feast:d.feast||0,flags:d.flags||0,court:d.court||null,day:d.day||1,invite:d.invite||'',feastDay:d.feastDay||0,stood:Object.fromEntries(Object.entries(d.stood||{}).map(([k,n])=>[k,round(n)]))})
+const slimState=d=>({fare:d.fare||null,hungry:d.hungry||0,cold:d.cold||0,edge:round(d.edge??100),table:d.table||{},keep:d.keep||{},board:d.board||{},asks:d.asks||[],matter:d.matter||null,favours:d.favours||0,gifts:d.gifts||[],feast:d.feast||0,flags:d.flags||0,court:d.court||null,day:d.day||1,invite:d.invite||'',feastDay:d.feastDay||0,stood:Object.fromEntries(Object.entries(d.stood||{}).map(([k,n])=>[k,round(n)]))})
 export function tellState(world,c){const s=slimState(c.d),k=JSON.stringify(s);if(k===c.stateKey)return;c.stateKey=k;world.emit({type:'hold',op:'state',id:c.h.id,state:s})}
 export const lift=(c,q,n,why,time,days=1)=>{(q.ups=(q.ups||[]).filter(u=>u.till>time&&u.why!==why)).push({n,why,till:round(time+DAY*days)});c.dirty.add(q)}
 
@@ -192,7 +193,7 @@ export function lifeAction(world,p,a,c){
   if(d.stock[k]<o.n)return fail('There is not enough in the store for that')
   pay(store(w,h),{[k]:o.n});fulfil(world,c,o,p);return true
  }
- if(a.op==='keep'){if(!Object.hasOwn(keepers,a.k)||!Number.isFinite(a.n))return true;(d.keep??={})[a.k]=max(0,min(400,round(a.n)));tellState(world,c);return true}
+ if(a.op==='keep'){if(typeof a.k!=='string'||!Object.hasOwn(wares,a.k)||!Number.isFinite(a.n))return true;(d.keep??={})[a.k]=max(0,min(5000,round(a.n)));tellState(world,c);return true}
  if(a.op==='hone'){
   if((d.edge??100)>90)return fail('They could not be keener')
   if(d.stock.ore<hone.ore||d.stock.wood<hone.wood)return fail('That takes '+hone.ore+' iron and '+hone.wood+' timber')

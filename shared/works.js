@@ -37,7 +37,7 @@ export const works={
  garden:{name:'Kitchen garden',group:'work',w:8,d:6,cost:{wood:3},jobs:1,job:'grower',needs:'soil',grade:1,
   desc:'Hoed, sown and cut by hand. Slow to start and then hard to stop. Good soil gives more.',
   solids:[],spots:[]},
- wharf:{name:'Barge landing',group:'work',w:6,d:5,cost:{wood:10,stone:3},jobs:2,job:'bargeman',grade:1,most:1,
+ wharf:{name:'Barge landing',group:'work',w:6,d:5,cost:{wood:10,stone:3},jobs:2,job:'bargeman',grade:1,
   desc:'A jetty out to where a barge can float, and a barge. Say which harbour she sails to and what she is to bring back. Two bargemen load her by hand. Rings on the bank show where one could go.',
   solids:[],spots:[[-1.6,-.6,3.142,'mend'],[1.7,.6,0,'tally']]},
  harbour:{name:'Ship pier',group:'work',w:8,d:6,cost:{wood:26,stone:12,ore:4,gold:15},jobs:1,job:'harbourmaster',grade:2,most:1,comfort:4,
@@ -70,6 +70,7 @@ export const logs=[.52,1.6,3.4,4.25,5.1],logRing=2.55
 export const logsOf=b=>logs.map(a=>a+((b?.r||0)&3)*Math.PI/2)
 // The tent of a founding camp, out in the world.
 export function tentOf(b){const c=[1,0,-1,0][b.r&3],s=[0,1,0,-1][b.r&3];return {x:b.x+c*1.9-s*2.1,z:b.z-s*1.9-c*2.1}}
+export const berths=grade=>[0,1,2,3,4,6][grade]||0
 export const groups={found:'Found',home:'Homes',work:'Work',comfort:'Comfort',guard:'Safety'}
 // The older buildings take their place among these.
 export const roles={cottage:{group:'home',beds:4},smithy:{group:'work',jobs:1,job:'smith',grade:2},watchtower:{group:'guard',jobs:2,job:'guard',grade:1},
@@ -133,7 +134,11 @@ export const isPier=kind=>kind==='wharf'||kind==='harbour'
 export const sizeOf=b=>b.kind==='harbour'?pier:jetty
 const world=(b,u,v)=>{const c=[1,0,-1,0][b.r&3],s=[0,1,0,-1][b.r&3];return [b.x+c*u+s*v,b.z-s*u+c*v]}
 const parts=b=>{const J=sizeOf(b),e=J.back+(b.jetty||0);return [[-J.half,J.half,-J.back,J.back],[-J.w/2,J.w/2,J.back,e],[-J.head/2,J.head/2,e,e+J.deep]]}
-export function onWharf(b,x,z,pad=0){const [u,v]=turn(b,{x,z});return parts(b).some(([a,c,d,e])=>u>=a-pad&&u<=c+pad&&v>=d-pad&&v<=e+pad)}
+export function onWharf(b,x,z,pad=0){
+ const [u,v]=turn(b,{x,z}),J=sizeOf(b),end=J.back+(b.jetty||0),a=abs(u)-pad
+ return a<=J.half&&v>=-J.back-pad&&v<=J.back+pad||
+  a<=J.w/2&&v>=J.back-pad&&v<=end+pad||a<=J.head/2&&v>=end-pad&&v<=end+J.deep+pad
+}
 // Down to the ground behind, for as far as the steps go.
 const slope=(b,u,v)=>{const J=sizeOf(b),k=-J.back-v;return b.fall>.4&&k>=0&&k<b.fall*1.4&&abs(u)<1.15?b.y-k/1.4:-Infinity}
 export const wharfFloor=(b,x,z)=>onWharf(b,x,z)?b.y:slope(b,...turn(b,{x,z}))

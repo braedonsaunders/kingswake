@@ -254,6 +254,7 @@ function workShore(world,p,a,notify){
  if(!n){if(!p.skills.logging&&!(hinted.get(p)>time)){hinted.set(p,time+60);notify('Face a tree or an outcrop')}return}
  const tree=n.type==='tree',own=reserveAt(n.x,n.z)
  if(own)return notify(own+' is reserve land. Not ours to '+(tree?'cut.':'break.'))
+ if(tree&&Object.values(v.hearths||{}).some(d=>d.tapped?.[n.id]))return notify('This maple is being tapped for sugar.')
  if(k!==(tree?'axe':'pick'))return notify(reach(p,tree?'axe':'pick'))
  const hits=(v.damage[n.id]||0)+((tree?p.gear.axe:p.wedge)?2:1)+(p.workshop?.tools>time?1:0)
  const done=hits>=(tree?treeStrikes(n):rockStrikes(n))

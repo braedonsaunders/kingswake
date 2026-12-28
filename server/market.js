@@ -2,14 +2,34 @@
 // pier and the pack on your back count as one: she is loaded first.
 import {trades,strike,costs,pays,remember,wares} from '../shared/market.js'
 import {holdHere,holdLimit,loadOf,fits} from '../shared/goods.js'
-import {pack,hold,exchange,good} from './goods.js'
+import {forSale,wantedNow,asksFor,givesFor} from '../shared/routes.js'
+import {holdAt} from '../shared/stores.js'
+import {pack,hold,exchange,good,store,barter} from './goods.js'
 
 export function marketAction(world,p,a){
  const {w}=world,id=p.district,fail=t=>world.msg(t,'',p.id)
- if(!trades[id]||!(p.hp>0)||!p.travel)return
- if(a.op==='look')return remember(p,w,id)
- if(!['buy','sell'].includes(a.op)||!good(a.k)||!Object.hasOwn(wares,a.k)||!Number.isInteger(a.n)||a.n<1)return
+ if(!(p.hp>0)||!p.travel)return
+ if(a.hold===undefined){
+  if(!Object.hasOwn(trades,id))return
+  if(a.op==='look')return remember(p,w,id)
+ }
+ if(!['buy','sell'].includes(a.op)||!good(a.k)||!Object.hasOwn(wares,a.k)||!Number.isSafeInteger(a.n)||a.n<1)return
  const {k,n}=a,name=wares[k].name.toLowerCase(),ship=holdHere(w,p),at=[...(ship?[hold(ship)]:[]),pack(p)]
+ if(a.hold!==undefined){
+  const v=w.province,h=v.holds?.find(h=>h.id===a.hold),q=p.travel,d=h&&v.hearths[h.id]
+  if(!d||q.swim||q.row||q.deck||p.flight)return fail('Go to the market stall first.')
+  const near=v.builds.filter(b=>b.done&&b.kind==='market'&&Math.hypot(b.x-q.x,b.y-q.y,b.z-q.z)<=5&&holdAt(v,b.x,b.z)===h)
+  if(!near.length)return fail('Move within 5 metres of the market stall.')
+  if(!near.some(b=>d.folk.some(o=>o.j===b.id)))return fail('There is no trader at the stall.')
+  const town=store(w,h),buy=a.op==='buy'
+  const limit=buy?forSale(d,k,d.folk.length):wantedNow(d,k,town.room(k)-d.stock[k])
+  if(n>limit)return fail('This town can '+(buy?'sell':'buy')+' only '+limit+' '+name+'.')
+  const gold=buy?asksFor(d,k,n):givesFor(d,k,n)
+  if(!gold)return fail('Bring enough for at least one crown.')
+  const lot={[k]:n}
+  if(!barter(at,buy?{gold}:lot,buy?lot:{gold},town))return fail(buy?'Check your crowns and space for the goods.':'You do not have enough '+name+'.')
+  return world.msg((buy?'Bought ':'Sold ')+n+' '+name+' for '+gold+(gold===1?' crown.':' crowns.'),'coin',p.id)
+ }
  if(a.op==='buy'){
   const crowns=costs(w,id,k,n)
   if(!crowns)return fail('Nobody here sells '+name+'.')

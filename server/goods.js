@@ -40,7 +40,7 @@ export function have(from,cost){
 }
 // Check both sides against a private copy, including shared space between
 // different goods. A refund can use the space the purchase just freed.
-function settle(from,cost,to,credit){
+function settle(from,cost,to,credit,other=[]){
  if(!valid(cost)||!valid(credit))return false
  const staged=new Map()
  function stage(account){
@@ -63,7 +63,9 @@ function settle(from,cost,to,credit){
   return true
  }
  if(!apply(from,cost,-1)||!apply(to,credit,1))return false
- for(const a of new Set([...from,...to])){
+ // Across a counter, the same quantities must fit in the opposite direction.
+ if(other.length&&(!apply(other,credit,-1)||!apply(other,cost,1)))return false
+ for(const a of new Set([...from,...to,...other])){
   const next=staged.get(a.goods)
   if(!next)continue
   Object.assign(a.goods,next.goods)
@@ -76,6 +78,7 @@ export const makeSupply=(w,p,cost,items)=>settle(materials(w,p),cost,[pack(p)],i
 export const pay=(from,cost)=>settle(accounts(from),cost,[],{})
 export const give=(to,bundle)=>settle([],{},accounts(to),bundle)
 export const exchange=(at,cost,credit)=>{const a=accounts(at);return settle(a,cost,a,credit)}
+export const barter=(at,cost,credit,other)=>settle(at,cost,at,credit,[other])
 export const move=(from,to,bundle)=>settle(accounts(from),bundle,accounts(to),bundle)
 export const captain=(world,s)=>world.active.get(s.id)||Object.values(world.people).find(p=>p.id===s.id)
 export function prize(world,s,n){

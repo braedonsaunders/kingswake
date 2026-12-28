@@ -1,5 +1,5 @@
 import {manages} from '../shared/goods.js'
-import {newStore,store,give,pay,exchange,deliver,unload} from './goods.js'
+import {newStore,store,give,pay,exchange,unload} from './goods.js'
 // The life of a town somebody founded. Nobody in it is a number: whoever works
 // walks there, does it with their hands, and carries the result home. A task is
 // told to everybody once, when it begins; the clock does the rest.
@@ -11,23 +11,24 @@ import {plans,distance,inside,size} from '../shared/rules.js'
 import {nearbyGrove} from '../shared/grove.js'
 import {treeStrikes,rockStrikes} from '../shared/woods.js'
 import {doorway} from '../shared/foundation.js'
-import {names,wanted,crate,hold as room_,bestLoad,spareOf,offer,asks,runs,whereBarge,charted,farthest,vesselOf} from '../shared/barges.js'
-import {enlist} from '../shared/traffic.js'
+import {landings,linesOut,setRoute,cargoFor,canLoad,loadBarrow,castOff,tickLines} from './routes.js'
+import {load,barrow,spare,madeAt,makeError,passing,priceOf,setPrice} from '../shared/routes.js'
+import {wareKeys} from '../shared/market.js'
 import {berthOf,jettyEnd,jetty,isPier,stageFor,stagingSpot} from '../shared/works.js'
 import {ownId,traders,duesOf} from '../shared/harbours.js'
 import {specs} from '../shared/navy.js'
-import {buildsOf,DAY,reach,hours,span,partOf,grades,traits,wants,newcomer,census,goalsOf,slotsOf,placeName,shoreFrom,soilAt,wornBy,lengthOf,whereIs,jobs} from '../shared/holds.js'
+import {maple,layOfLand,buildsOf,DAY,reach,hours,span,partOf,grades,traits,wants,newcomer,census,goalsOf,slotsOf,placeName,shoreFrom,soilAt,wornBy,lengthOf,whereIs,jobs} from '../shared/holds.js'
 import {thanks} from '../shared/firstLight.js'
 import {along,play,tagAction} from './kids.js'
 import {consider,tickCallers,landed,shoo,callOf} from './callers.js'
 import {raidAction,sweep} from './raids.js'
-import {needs,dress,blunt,turnOf,lifeAction,townEvent,log,fareOf} from './townLife.js'
+import {needs,dress,blunt,turnOf,lifeAction,townEvent,log,fareOf,tellState} from './townLife.js'
 import {edgeOf,keepOf,roomFor,storesOf} from '../shared/townLife.js'
 const {min,max,hypot,sin,cos,floor,round,atan2,PI,random,abs}=Math
 const r1=n=>round(n*10)/10,any=l=>l[floor(random()*l.length)]
 const minds=new WeakMap()
 const mindOf=world=>{let m=minds.get(world);if(!m)minds.set(world,m=new Map());return m}
-const detail=(v,h)=>(v.hearths??={})[h.id]??={stock:newStore(),folk:[],next:0,boat:null,ate:0,wear:{}}
+const detail=(v,h)=>(v.hearths??={})[h.id]??={stock:newStore(),lines:{},board:{},folk:[],next:0,boat:null,ate:0,wear:{}}
 
 // ---- Founding --------------------------------------------------------------
 export function found(world,p,b){
@@ -37,7 +38,7 @@ export function found(world,p,b){
  const d=detail(v,h);d.next=world.w.time+4
  world.emit({type:'hold',op:'found',hold:h,by:p.name});tellHolds(world);log(world,{h,d},p.name+' lit a fire here and called it '+name+'.','found');return h
 }
-const slim=({stock,kept,waiting,ate,wear,next,line,burnt,later,stood,had,askedFor,matterAt,wedAt,dawn,...d})=>({...d,line:line?lineOut(line):null,worn:levels(wear)})
+const slim=({stock,kept,waiting,ate,wear,next,burnt,later,stood,had,askedFor,matterAt,wedAt,dawn,...d})=>({...d,lines:linesOut(d),worn:levels(wear)})
 const levels=wear=>{const o={};for(const k in wear){const n=wornBy(wear[k]);if(n)o[k]=n}return o}
 const whole=(world,h)=>({...slim(detail(world.w.province,h)),call:callOf(mindOf(world).get(h.id))})
 export function tellHolds(world,only){
@@ -49,38 +50,6 @@ export const holdOf=(world,b)=>world.w.province.holds?.find(h=>distance(h,b)<rea
 // Whether people who live here will put it up, rather than nobody in particular.
 export const tended=(world,b)=>{const h=holdOf(world,b);return !!h&&!mindOf(world).get(h.id)?.refused.has('b'+b.id)}
 
-// ---- The barge -------------------------------------------------------------
-const lineOut=l=>l&&{to:l.to,want:l.want,load:l.load,at:l.at,n:l.n,name:l.name,made:l.made,go:l.go,back:l.back,yaw:l.yaw,got:l.got,who:l.who}
-// Whoever looks at the lake finds her among the other boats.
-function muster(world){const v=world.w.province;enlist(world.atlas,(v.holds||[]).flatMap(h=>{const l=detail(v,h).line;return l?.go?[vesselOf(h.id,l)]:[]}))}
-const tellLine=(world,h,extra={})=>world.emit({type:'hold',op:'line',id:h.id,line:lineOut(detail(world.w.province,h).line)||null,...extra})
-function openLine(world,c,to,want){
- const {h,d}=c,chart=world.atlas,b=c.near().find(b=>b.done&&b.kind==='wharf'),port=chart.ports.find(p=>p.id===to);if(!b||!port)return 'Build a barge landing first'
- const l=d.line;if(l?.at)return 'She is out on the water. Wait till she is home.'
- if(l&&l.to===to&&l.go){l.want=want;tellLine(world,h);return ''}
- if(hypot(port.x-b.x,port.z-b.z)>farthest)return 'Too far for a barge'
- const way=charted(chart.source||chart,b,port);if(!way)return 'No way through to '+port.name+' for a barge'
- d.line={to,want,load:l?.load||null,at:0,n:l?.n||0,made:l?.made||0,name:l?.name||names[(h.id*5+3)%names.length],...way};muster(world);tellLine(world,h);return ''
-}
-// What happens at the other end, and on the way in.
-function tickLine(world,c,now){
- const {h,d}=c,{w}=world,l=d.line;if(!l)return
- if(!c.near().some(b=>b.kind==='wharf'&&b.done)){d.line=null;muster(world);tellLine(world,h);return}
- if(!l.at)return
- const R=runs(l),t=now-l.at,port=world.atlas.ports.find(p=>p.id===l.to),km=R.a/1000
- if(!l.sold&&t>=R.out){
-  l.sold=1;let gold=l.load?floor(l.load.n*offer(l.to,l.load.k,km)):0;const sold=l.load;l.load=null;l.got=null
-  if(l.want==='folk'){const n=d.folk.length,t=c.census(),room=min(grades[h.grade].most-n,t.beds-n,3);if(room>0)l.got={k:'folk',n:room}}
-  else if(l.want!=='gold'&&gold){const each=asks(l.to,l.want),n=min(room_,floor(gold/each));if(n){l.got={k:l.want,n};gold=floor(gold-n*each)}}
-  l.gold=gold;tellLine(world,h,{ev:'sold',port:port?.name,sold,gold})
- }
- if(t>=R.all){
-  const got=l.got,gold=l.gold||0;if(!l.n)log(world,c,l.name+' came home from '+(port?.name||'the other shore')+', the first time of many.','barge');if(got?.k==='food')(d.table??={}).away=round(now);give(store(w,h),{gold});l.made+=gold;l.n++;l.at=0;l.sold=0;l.got=null;l.gold=0;l.home=now
-  const b=c.near().find(b=>b.kind==='wharf'),e=jettyEnd(b);let who=[]
-  if(got?.k==='folk')who=arrive(world,c,got.n,e);else if(got)deliver(w,h,{[got.k]:got.n})
-  tellLine(world,h,{ev:'back',port:port?.name,gold,got,folk:who,x:r1(e.x),z:r1(e.z)})
- }
-}
 function arrive(world,c,n,at){
  const {h,d}=c,{w}=world,names=[]
  for(let i=0;i<n;i++){const q=newcomer(++w.serial+(h.id*31),d.folk,wish(world,c));if(d.invite){q.t=d.invite;d.invite=''}q.c=round(w.time);q.x=r1(at.x+i*.8);q.z=r1(at.z+i*.5);q.at=w.time;q.a='idle';d.folk.push(q);c.dirty.add(q);c.start(q);names.push(q.n)}
@@ -153,7 +122,7 @@ function open(world,h){
   c.trees??=nearbyGrove(source,h.x,h.z,reach-8).filter(n=>n.radius>.09)
   let best=null,score=1e9
   for(const n of c.trees){
-   if((n.type==='tree')!==(kind==='tree')||v.felled[n.id]||c.claimed.has(n.id))continue
+   if((n.type==='tree')!==(kind==='tree')||v.felled[n.id]||c.claimed.has(n.id)||d.tapped?.[n.id])continue
    const e=distance(n,at);if(e>far)continue
    // The big one by somebody's door is left alone.
    const s=e+random()*7-(kind==='tree'?n.radius*9:0)+(c.kept?.has(n.id)?400:0);if(s<score){score=s;best=n}
@@ -161,6 +130,7 @@ function open(world,h){
   return best
  }
  c.fell=function*(q,n){
+  if(d.tapped?.[n.id]||c.claimed.has(n.id))return false
   c.claimed.add(n.id)
   try{
    if(!(yield* c.go(q,n,{short:n.radius+.85}))||v.felled[n.id]){v.felled[n.id]||c.refused?.add(n.id);return false}
@@ -230,7 +200,23 @@ function open(world,h){
    const site=c.near().find(b=>!b.done&&!c.refused.has('b'+b.id)&&afford(b)&&(b.total-b.count)>(c.coming.get(b.id)||0));if(site){yield* build(q,site,2);return}
    yield* c.indoors(q,b,inside_.carpenter(q,stationsOf(b)));if(d.stock.wood>30&&random()<.6){exchange(store(w,h),{wood:2},{gold:2});yield* c.rest(q,5)}
   },
-  *woodcutter(q,b){if(c.full('wood')){yield* helping(q);return}const l=c.stray();if(l){yield* c.split(q,l);return}const n=standing('tree',b);if(!n){yield* c.go(q,spotsOf(b)[1]);yield* c.act(q,'saw',20,0);return}yield* c.fell(q,n)},
+  *woodcutter(q,b){
+   if(madeAt(b)==='sugar'){
+    if(c.full('sugar')){yield* c.rest(q,10);return}
+    const trees=nearbyGrove(source,b.x,b.z,72).filter(n=>maple(n)&&!v.felled[n.id]&&!c.claimed.has(n.id))
+    if(!trees.length){yield* c.rest(q,10);return}
+    const n=trees.sort((a,z)=>distance(a,q)-distance(z,q))[0]
+    c.claimed.add(n.id)
+    try{
+     if(!(yield* c.go(q,n,{short:n.radius+.85}))||v.felled[n.id]){yield* c.rest(q,6);return}
+     yield* c.act(q,'tend',12,n)
+     if(v.felled[n.id])return
+     ;(d.tapped??={})[n.id]=true
+     yield* c.bring(q,'sack','sugar',{sugar:2})
+    }finally{c.claimed.delete(n.id)}
+    return
+   }
+   if(c.full('wood')){yield* helping(q);return}const l=c.stray();if(l){yield* c.split(q,l);return}const n=standing('tree',b);if(!n){yield* c.go(q,spotsOf(b)[1]);yield* c.act(q,'saw',20,0);return}yield* c.fell(q,n)},
   *mason(q,b){if(c.full('stone')&&c.full('ore')){yield* helping(q);return}const n=standing('rock',b,100);if(!n){const s=spotsOf(b)[0];yield* c.go(q,s);yield* c.act(q,'hammer',22,s.a);if(random()<.5)yield* c.bring(q,'stone','stone',{stone:1});return}yield* c.break(q,n)},
   *fisher(q,b,k){
    // The first thing they do in a new place is lay two boards out over the reeds.
@@ -248,7 +234,8 @@ function open(world,h){
     const rack=spotsOf(b)[1];yield* c.go(q,jitter(rack,.16),{as:'fish'});yield* c.act(q,'tend',4,rack.a)
     if(random()<.45){const m=spotsOf(b)[0];yield* c.go(q,m);yield* c.act(q,'mend',9,m.a)}
    }
-   yield* c.bring(q,'fish','food',{food:round(3*(traits[q.t].fish||1))})
+   if(madeAt(b)==='fish')yield* c.bring(q,'fish','fish',{fish:2})
+   else yield* c.bring(q,'fish','food',{food:round(3*(traits[q.t].fish||1))})
   },
   *grower(q,b){
    const [w0,d0]=size(b),spot=()=>({x:b.x+(random()-.5)*(w0-2),z:b.z+(random()-.5)*(d0-2)}),soil=soilAt(chart,b.x,b.z).yield,crop=b.crop
@@ -260,7 +247,7 @@ function open(world,h){
    if(now()-crop.at<crop.of){yield* c.go(q,spot());yield* c.act(q,any(['hoe','tend','tend']),9,random()*6);if(random()<.4)yield* c.rest(q,9);return}
    for(let i=0;i<3;i++){yield* c.go(q,spot());yield* c.act(q,'reap',7/c.craft(q),random()*6)}
    blunt(c,.6)
-   b.crop={at:0};yield* c.bring(q,'crop','food',{food:max(4,round(11*soil))})
+   const k=madeAt(b);b.crop={at:0};yield* c.bring(q,'crop',k,{[k]:max(4,round(11*soil))})
   },
   *cook(q,b){
    // No wood, no bread.
@@ -269,33 +256,31 @@ function open(world,h){
    if(b.kind==='room'){yield* c.indoors(q,b,inside_.cook(q,stationsOf(b)));yield* c.rest(q,4);return}const s=spotsOf(b);yield* c.go(q,s[0]);yield* c.act(q,'stir',16,s[0].a);yield* c.go(q,s[1]);yield* c.act(q,'tend',12,s[1].a);if(random()<.3){const at=c.depot('food');yield* c.go(q,at);yield* c.act(q,'lift',1.2,at.a);yield* c.go(q,s[0],{as:'sack'})}},
   // Out along the jetty with a barrow, as often as it takes; then one of them casts off.
   *bargeman(q,b,k){
-   const l=d.line,mates=d.folk.filter(o=>o.j===b.id).length,mine=mates<2||(l?.n||0)%2===k
+   const l=d.lines[b.id],mates=d.folk.filter(o=>o.j===b.id).length,mine=mates<2||(l?.n||0)%2===k
    const idle=function*(){const e=jettyEnd(b,(k?2.6:-2.2)+random(),1);if(random()<.5){yield* c.go(q,e);yield* c.act(q,any(['gaze','mend','lean']),12,e.a)}else{const s=any(spotsOf(b));yield* c.go(q,s);yield* c.act(q,s.act,13,s.a)}}
-   if(!l?.go){yield* idle();return}
-   if(l.at){yield* idle();return}
-   const port=world.atlas.ports.find(p=>p.id===l.to),km=runs(l).a/1000,kind=l.load?.k||bestLoad(l.to,d.stock,km,d.folk.length),on=l.load?.n||0
-   const more=kind&&on<room_&&(on+(l.busy||0)<room_)&&spareOf(kind,d.stock,d.folk.length)>=crate
-   if(more){
-    l.busy=(l.busy||0)+crate
+   if(!l?.to||l.at||l.stop){yield* idle();return}
+   const kind=cargoFor(world,c,l),on=l.load?.n||0
+   if(on+(l.busy||0)<load&&canLoad(world,c,l,kind)){
+    l.busy=(l.busy||0)+barrow
     try{
-     const at=c.depot(kind);if(!(yield* c.go(q,jitter(at,.45),{as:'cart',v:1.4}))){yield* c.rest(q,5);return}
-     yield* c.act(q,'lift',1.3,at.a);if(d.stock[kind]<crate||l.at)return
+     const at=c.depot(kind)
+     if(!(yield* c.go(q,jitter(at,.45),{as:'cart',v:1.4}))){yield* c.rest(q,5);return}
+     yield* c.act(q,'lift',1.3,at.a)
+     if(!canLoad(world,c,l,kind)||d.lines[b.id]!==l)return
      const e=jettyEnd(b,-1.4+random()*3,.75)
      if(!(yield* c.go(q,e,{as:'cart'})))return
-     yield* c.act(q,'lift',1.4,e.a);if(l.at||d.line!==l)return
-     if(l.load&&l.load.k!==kind)return
-     if(!pay(store(w,h),{[kind]:crate}))return
-     l.load={k:kind,n:(l.load?.n||0)+crate};l.last=now();sound(e,'wood');tellLine(world,h)
-    }finally{l.busy=max(0,(l.busy||0)-crate)}
+     yield* c.act(q,'lift',1.4,e.a)
+     if(q.j===b.id&&loadBarrow(world,c,b,l,kind))sound(e,'wood')
+    }finally{l.busy=max(0,l.busy-barrow)}
     return
    }
-   // With nothing to sell she stays, unless there are people to be fetched.
-   if(l.busy||!mine||on&&on<room_&&now()-(l.last||0)<45||(!on&&!(l.want==='folk'&&c.census().beds>d.folk.length&&d.folk.length<grades[h.grade].most&&d.stock.food>=d.folk.length))){yield* idle();return}
+   if(l.busy||!mine||on&&on<load&&now()-l.last<45||!on&&l.send!=='none'&&l.bring!=='folk'){yield* idle();return}
    const e=jettyEnd(b,.4,.6);if(!(yield* c.go(q,e))){yield* c.rest(q,5);return}
-   yield* c.act(q,'lift',2,e.a);if(l.at||d.line!==l)return
-   l.at=r1(now());l.sold=0;l.who=q.id;tellLine(world,h,{ev:'off',port:port?.name});sound(e,'wood')
-   c.set(q,{a:'aboard'});while(d.line===l&&l.at)yield now()+1
-   if(d.line!==l){q.x=r1(h.x+2);q.z=r1(h.z+2);return}
+   yield* c.act(q,'lift',2,e.a)
+   if(!castOff(world,c,b,l,q)){yield* idle();return}
+   sound(e,'wood');c.set(q,{a:'aboard'})
+   while(l.at)yield now()+1
+   if(d.lines[b.id]!==l){q.x=r1(h.x+2);q.z=r1(h.z+2);return}
    const at=jettyEnd(b,.4,.9);q.x=r1(at.x);q.z=r1(at.z);yield* c.act(q,'lift',2,at.a);yield* c.go(q,c.depot('stone'),{as:'stone'})
   },
   // Walks the planks, looks at the weather, and writes down whoever ties up.
@@ -309,6 +294,12 @@ function open(world,h){
   *trader(q,b){const s=spotsOf(b)[0];yield* c.go(q,s);yield* c.act(q,'tally',24,s.a);if(random()<.35){const at=c.depot('stone');yield* c.go(q,at);yield* c.act(q,'tally',7,at.a);yield* c.go(q,s,{as:'stone'})}},
   *keeper(q,b){(d.table??={}).ale=round(now());if(b.kind==='room')yield* c.indoors(q,b,inside_.keeper(q,stationsOf(b)));const s=door(b,1);yield* c.go(q,s);yield* c.act(q,'sweep',14,atan2(b.x-s.x,b.z-s.z));yield* c.rest(q,8)},
   *smith(q,b){if(b.kind==='room')yield* c.indoors(q,b,inside_.smith(q,stationsOf(b)));else{const s=doorway(b,.9);yield* c.go(q,s);yield* c.act(q,'hammer',18,b)}
+   if(madeAt(b)==='tools'&&spare(d,'ore')&&spare(d,'wood')&&!c.full('tools')){
+    yield* c.act(q,'hammer',10,b)
+    if(spare(d,'wood')&&spare(d,'ore')&&exchange(store(w,h),{ore:1,wood:1},{tools:1})){
+     yield* c.rest(q,6);return
+    }
+   }
    // Edges first. What is left over is hinges, and hinges sell.
    if((d.edge??100)<88&&pay(store(w,h),{ore:1,wood:1})){d.edge=min(100,(d.edge??100)+14)}else if(d.stock.ore>keepOf(d,'ore')&&d.stock.wood>10&&random()<.4){exchange(store(w,h),{ore:1},{gold:2})}
    yield* c.rest(q,5)},
@@ -373,6 +364,12 @@ function open(world,h){
  }
  c.life=function*(q){
   yield now()+random()*1.2
+  // When a lake is opened in mid-crossing, the person aboard stays there.
+  const trip=Object.values(d.lines).find(l=>l.at&&l.who===q.id)
+  if(trip){
+   c.set(q,{a:'aboard'})
+   while(trip.at)yield now()+1
+  }
   for(;;){
    if(q.order){const o=q.order;delete q.order;const n=c.trees?.find(n=>n.id===o)||nearbyGrove(source,q.x,q.z,60).find(n=>n.id===o);if(n&&!v.felled[n.id]){yield* n.type==='tree'?c.fell(q,n):c.break(q,n);continue}}
    const part=partOf(now());delete q.in
@@ -392,7 +389,7 @@ function open(world,h){
  c.row=()=>c.way??=seaway(chart,h)
  c.start=q=>{q.x??=h.x+2;q.z??=h.z+2;c.minds.set(q,{run:q.kid?play(world,c,q):c.life(q),e:0})}
  c.arrive=(n,at)=>arrive(world,c,n,at);sweep(world,h);if(d.boat?.k==='raid')d.boat=null
- mind.set(h.id,c);if(d.line){d.line.busy=0;muster(world)}return c
+ mind.set(h.id,c);landings(world,c,true);return c
 }
 
 // ---- Boats -----------------------------------------------------------------
@@ -447,9 +444,12 @@ function ashore(world,c){
    if(n===1)log(world,c,'The '+name+' tied up at our own pier, and paid for it. The first of them.','barge')
    world.emit({type:'hold',op:'due',id:h.id,name:h.name,boat:name,gold,dues:d.dues})
   }
-  const keep={wood:keepOf(d,'wood'),stone:keepOf(d,'stone'),food:max(keepOf(d,'food'),d.folk.length*2),ore:keepOf(d,'ore')},price={wood:.34,stone:.4,food:.7,ore:.9},sold=[];let gold=0
-  if(market)for(const k in keep){const n=min(24,floor(d.stock[k]-keep[k]));if(n>2&&pay(store(w,h),{[k]:n})){gold+=n*price[k];sold.push([k,n])}}
-  gold=floor(gold*1.15);if(gold){give(store(w,h),{gold});world.emit({type:'hold',op:'sold',id:h.id,name:h.name,sold,gold})}
+  const sold=[];let gold=0
+  if(market)for(const k of wareKeys){
+   const n=passing(d,k,d.folk.length),crowns=floor(n*priceOf(d,k).sell/100)
+   if(crowns&&exchange(store(w,h),{[k]:n},{gold:crowns})){gold+=crowns;sold.push([k,n])}
+  }
+  if(gold)world.emit({type:'hold',op:'sold',id:h.id,name:h.name,sold,gold})
   d.trade=w.time+300+random()*200
  }
 }
@@ -490,7 +490,7 @@ export function tickHolds(world){
    if(stamp!==c.builds){
     const was=new Set(c.builds.split(',')),is=new Set(stamp.split(','));for(const b of [...c.near(),...c.last||[]])if(!was.has(mark(b))||!is.has(mark(b))){c.feet.forget(b.x,b.z,max(...b.kind==='room'?[b.w,b.d]:size(b))/2+2);if(isPier(b.kind))for(let k=0;k<=(b.jetty||0)+8;k+=6){const e=jettyEnd(b,0,k);c.feet.forget(e.x,e.z,b.kind==='harbour'?16:9)}}
     if(c.builds)for(const b of c.near())if(b.kind==='harbour'&&b.done&&!was.has(mark(b))){log(world,c,'The pier is finished. A real ship can lie here now.','barge');world.emit({type:'hold',op:'pier',id:h.id,name:h.name})}
-    c.builds=stamp;c.last=c.near();c.shoreAt.clear();c.refused.clear();c.way=null;settle(world,c)
+    c.builds=stamp;c.last=c.near();c.shoreAt.clear();c.refused.clear();c.way=null;settle(world,c);landings(world,c)
     // A house that has just become one. Whoever drew it should hear about it.
     for(const b of c.last)if(b.kind==='room'){const sign=b.done?b.as+b.beds:'';if(c.houses.has(b.id)&&sign&&c.houses.get(b.id)!==sign)world.emit({type:'hold',op:'room',id:h.id,name:b.name,as:b.as,beds:b.beds,jobs:b.role.jobs,x:r1(b.x),z:r1(b.z)});c.houses.set(b.id,sign)}
     c.kept.clear();for(const b of c.last)if(roleOf(b)?.beds)for(const n of nearbyGrove(world.atlas.source,b.x,b.z,7))if(n.type==='tree'&&n.radius>.16)c.kept.add(n.id)
@@ -508,7 +508,7 @@ export function tickHolds(world){
    if(now<m.e)continue
    const {value}=m.run.next();m.e=value??now+1
   }
-  if(second)tickLine(world,c,now)
+  if(second)tickLines(world,c,now)
   tickCallers(world,c,now)
   if(second){const part=partOf(now);if(part!==c.part){if(part==='evening'&&c.part&&d.folk.length>2)c.cry(d.folk.find(q=>c.near().some(b=>b.id===q.j&&(b.kind==='kitchen'||b.as==='kitchen')))||any(d.folk),'supper');if(c.part)turnOf(world,c,part,c.part);c.part=part}}
   if(slow){if(world.alone)hush(world,c);unload(w,h);think(world,c)}
@@ -559,9 +559,21 @@ export function holdAction(world,p,a){
   // The chronicle remembers what it was called on the day, not a minute before.
   const lit=d.log?.[0];if(lit?.[2]==='found'&&!d.folk.length&&w.time-lit[0]<DAY/4){lit[1]=lit[1].replace(h.name,name);world.emit({type:'hold',op:'tale',id:h.id,log:d.log})}
   h.name=name;world.emit({type:'hold',op:'named',id:h.id,name});return}
- if(a.op==='line'){
-  if(a.want!==undefined&&!Object.hasOwn(wanted,a.want))return
-  const e=openLine(world,c,typeof a.to==='string'?a.to:d.line?.to,a.want||d.line?.want||'gold');if(e)world.msg(e,'',p.id);return
+ if(a.op==='route'){
+  const error=setRoute(world,c,a)
+  if(error)world.msg(error,'',p.id)
+  return
+ }
+ if(a.op==='price'){
+  if(!setPrice(d,a.k,a))return world.msg('Set a lower buying price than the selling price.','',p.id)
+  tellState(world,c);return
+ }
+ if(a.op==='makes'){
+  const b=v.builds.find(b=>b.id===a.b&&b.done&&holdOf(world,b)===h)
+  if(!b||typeof a.k!=='string')return
+  const error=makeError(b.kind,a.k,layOfLand(world.atlas,b.x,b.z))
+  if(error)return world.msg(error,'',p.id)
+  b.makes=a.k;return
  }
  if(a.op==='tag')return tagAction(world,p,a,c)
  if(a.op==='shoo')return shoo(world,p,c,!!a.hit)
