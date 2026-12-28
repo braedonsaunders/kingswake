@@ -59,6 +59,7 @@ import {makeHail} from './hail.js'
 import {makeFerryRide} from './ferryRide.js'
 import {makeSteamRide} from './steamRide.js'
 import {makeBoarders,anyDeck} from './boarders.js'
+import {titleFilm} from './titleFilm.js'
 import {makeLakebook} from './lakebook.js'
 import {makeOddments} from './oddments.js'
 import {makeCards} from './cardTable.js'
@@ -142,7 +143,7 @@ function converse(site,mark,node){
  $('dialog').firstChild.classList.add('talk-panel')
  $('dialog').querySelector('.talk').dataset.line=page.line||page.text
  if(near)g.parley.page($('dialog').querySelector('.pl-line'),$('dialog').querySelector('.pl-line').textContent,!!page.tail)
- sound.read($('dialog'),'.talk')
+ sound.read($('dialog'),'.talk',null,null,t.voice)
  $('dialog').querySelector('.replies').onclick=e=>{
   const b=e.target.closest('[data-say]')
   if(!b)return
@@ -249,7 +250,7 @@ function mode(k){
  if(k==='loading')veiled=0
  else if(g.mode==='loading'&&view?.renderer){curtain=true;document.body.classList.add('veiled');veiled=performance.now();calm=0;asked=false;view.renderer.late.all=true}
  g.mode=k
- show('hud',k==='play');show('planner',k==='survey');show('dialog',k==='dialog');show('front',!view&&k!=='loading');show('loading',k==='loading'||!!veiled)
+ show('hud',k==='play');show('planner',k==='survey');show('dialog',k==='dialog');show('front',!view&&k!=='loading');film.show(!view&&k!=='loading');show('loading',k==='loading'||!!veiled)
  // What could be done where they were standing cannot be done from here.
  if(k!=='play')write('prompt','')
  if(k!=='play'&&k!=='fly'){
@@ -293,13 +294,14 @@ g.print=html=>{
  menuPage='letter';modal('',html,'');const d=$('dialog');d.classList.add('gazette');d.querySelector('.label')?.remove();d.querySelector('h2:empty')?.remove()
 }
 // Whose browser this is. They live on the lake, not in here.
+const film=titleFilm(document.querySelector('.painting'))
 const account=makeAccount({btn,wake:()=>sound.unlock(),go:()=>start(),changed(){if(!view&&g.mode==='menu'&&!menuPage)home()}})
 account.look()
 function home(){
  menuPage=''
  mode('menu')
  $('menu').innerHTML=account.face();account.ready()
- $('sound').innerHTML=icon(settings.mute?'mute':'sound')
+ $('sound').innerHTML=icon(settings.mute?'mute':'sound');document.body.classList.toggle('muted',!!settings.mute)
  slowChip()
 }
 // A gaming laptop often gives a browser its small chip. Say so before the game
@@ -388,7 +390,7 @@ function pause(){
  modal(sea?'Lake Nipissing':whereAt(g.walker,g.p.district),`<p id="watch-status">${sea?watchStatus():g.players.length+' on the lake'+'  ·  Autosaving'}</p>${crewList()}
  ${btn(sea?'Return to helm':'Continue','resume','action')+btn('Map, quests & gear','ledger')}
  ${(sea?'':two(btn('Go aboard  ·  N','ship'),btn('Workshop  ·  O','workshop')))+tools}
- ${(!sea&&!g.walker.deck?btn('Stuck? Step clear','free'):'')+(sea?btn('Settings','settings'):two(btn('How you look','mirror'),btn('Settings','settings')))+two(btn('Controls & guide','guide'),btn('Title screen','exit'))}
+ ${(sea?btn('Settings','settings'):two(btn('How you look','mirror'),btn('Settings','settings')))+two(btn('Controls & guide','guide'),btn('Title screen','exit'))}
  <div class="hint">${sea&&g.players.length<2?'You are alone on the lake, so it waits here. If a friend joins, the crew drops anchor and it comes to life.':g.players.length>1?'The lake waits once everybody has a page open.':'The lake waits while you read.'}</div>`,'Kingswake'+(sea?'  ·  At sea':''))
  $('dialog').firstChild.classList.add('start')
 }
@@ -407,7 +409,7 @@ const thumbs=[
  ['Combat','With a sword, hold LT to guard and strike with RT. B dodges. Strike while guarding for a bash at rank 2. Time your guard to parry. Chain three strikes against shields. With a bow, hold LT to steady and pull RT to shoot. With anything else in hand LT raises the spyglass.']]
 // Everything there is to know about the hands. One subject at a time.
 const lessons={
- 'On foot':{keys:[['W A S D','Walk'],['Shift','Run'],['Space','Jump'],['E','Talk, open, sit, pick up'],['1 – 8','Take out a tool'],['R','Put it away, or draw it again'],['Tab','Map, quests, gear, skills'],['T','Spyglass, tap or held'],['N','Aboard your ship'],['Z','Wave, cheer, clap or dance'],['Enter','Write to everybody on the lake'],['Middle click or .','Mark a spot for the others'],['F4','Fly over the lake']],
+ 'On foot':{keys:[['W A S D','Walk'],['Shift','Run'],['Space','Jump'],['E','Talk, open, sit, pick up'],['1 – 8','Take out a tool'],['R','Put it away, or draw it again'],['Tab','Map, quests, gear, skills'],['J','Lake Book'],['T','Spyglass, tap or held'],['N','Aboard your ship'],['Z','Wave, cheer, clap or dance'],['Enter','Write to everybody on the lake'],['Middle click or .','Mark a spot for the others'],['F4','Fly over the lake']],
   text:[['On foot','Look with the mouse or the arrow keys. Select a thing in your gear and press 1–8 to give it a slot. Walk under the striped awning beside a port’s gate to enter the inn. G opens the Town Book in a town of your own.'],
    ['Gather','Face a pine or rock and hold left click or X with the axe or pick. Split fallen trunks with the axe. Press K near water to fish. Hold a click or Space and release to cast. Eat with Q. C is crafting, Tab the journal.'],
    ['Port life','Press L to read local rumours, answer a stranger or track a quest. Visit an inn after helping its port. People startle when you draw a sword or bow. Press R to put it away. If the watch charges you, press P to put it away and pay, or Y to give yourself up and stand in the stocks. A warrant follows you across the lake.']]},
@@ -419,7 +421,7 @@ const lessons={
  'Water':{keys:[['W S','More sail, less sail'],['A D','Steer'],['Space','Anchor'],['V','Change the view'],['F','Dock, land, board, salvage'],['R','Repair'],['M','Chart and course'],['Shift','All hands: a burst of speed'],['Click','Fire the side you look at'],['RMB','Lay the guns'],['N','Fast passage']],
   text:[['Waterways','Walk in at a beach to swim. Shift for a fast stroke, X to dive and Space to surface. Look for treasure beneath floating markers. Press E close to a find. Your last breath is reserved for the swim back up. Use the centre steps or face the side of a low pier and press E to pull up. Train with the spade, then craft a crank borer and cut through rock. Advance between cuts. R cycles spade presets. Grade levels a path at your feet. Shift and scroll or use the bracket keys to change the diameter in 5 cm steps. Right click or hold Z with the spade to build a bank. Each rise costs one stone.'],
    ['Sailing','W and S raise and reef sails. A and D steer. Space drops anchor. Drag with the left button to look. V changes view. Hold right mouse or G to raise the sight, then click to fire. Aim over a rail for a broadside. T tracks a ship without aiming. H opens the captain’s controls. Escape opens the menu.']]},
- 'Fighting':{keys:[['Right click','Guard, or steady the bow'],['Left click','Strike, or shoot'],['V','Dodge'],['P','Pay the watch'],['J','Give yourself up']],
+ 'Fighting':{keys:[['Right click','Guard, or steady the bow'],['Left click','Strike, or shoot'],['V','Dodge'],['P','Pay the watch'],['Y','Give yourself up']],
   text:[['Combat','Equip a sword. Hold right mouse to guard. Press V to dodge. Attack while guarding for a bash at rank 2. Time your guard to parry. Chain three strikes against shields. Equip a bow, hold right to steady and click to shoot.']]}
 }
 let lesson='On foot',guideFrom=''
@@ -441,7 +443,7 @@ function options(){
  <h3>Sound</h3>${[['volume','Everything',0,100],['music','Music',0,100],['voice','Voices',0,100]].map(bar).join('')+tick('subtitles','Subtitles')}<label class="pick"><span>Describe sounds</span><select id="captions"><option value="muted">When muted</option><option value="on">Always</option><option value="off">Never</option></select></label></div>
  <div><h3>Mouse &amp; controller</h3>${[['sensitivity','Mouse speed',20,220],['padSpeed','Stick speed',20,220]].map(bar).join('')+tick('invert','Invert look')+tick('vibration','Controller vibration')}
  <h3>For looking round</h3>${tick('flying','Flying and god mode')}
- <h3>Buttons &amp; keys</h3>${btn('Controller buttons','bind')+btn('Controls & guide','guide')}</div></div>${btn('Done','back','action')}`,'Kingswake',true)
+ <h3>Buttons &amp; keys</h3>${btn('Controller buttons','bind')+btn('Controls & guide','guide')}${view&&g.mode!=='nav'&&g.walker&&!g.walker.deck?btn('Stuck? Move me to open ground','free'):''}</div></div>${btn('Done','back','action')}`,'Kingswake',true)
  $('quality').value=settings.quality;$('captions').value=settings.captions||'muted'
  const chip=graphics(),hint=()=>{$('quality-hint').innerHTML=(view&&settings.quality!==view.drawn?btn('Restart with this setting','redraw','small'):'')+`Drawn by ${chip.name||'an unknown chip'}. ${chip.rank?'High needs a strong card; Performance is the fastest.':switchOver(chip)}`}
  hint()
@@ -494,15 +496,15 @@ function shoreLedger(){
   const remove=b.owner===p.id?btn(b.done?'Dismantle':'Withdraw',(b.done?'salvage-':'cancel-')+b.id,'small'):''
   return `<div class="card"><strong>${plans[b.kind].name} · ${b.done?'Complete':b.count+' / '+b.total}</strong><span class="desc">${far(b)}${b.posts?' · Trestles':''}${b.short&&!b.done?' · Needs '+goods[b.short]:''}</span><div class="row">${pin+order+remove}</div></div>`
  }
- const group=(name,note,rows)=>{
+ const group=(name,note,rows,town='')=>{
   const open=rows.filter(b=>!b.done),done=rows.filter(b=>b.done),tally=new Map();for(const b of done)tally.set(b.kind,(tally.get(b.kind)||0)+1)
   const stands=done.map(card).join('')
-  return `<h3 class="shore-town">${name}<small>${note}</small></h3>`+open.map(card).join('')+(done.length>4?`<details class="shore-stands"><summary>${[...tally].sort((a,b)=>b[1]-a[1]).map(([k,n])=>plans[k].name+(n>1?' ×'+n:'')).join(' · ')}</summary><div class="grid">${stands}</div></details>`:stands)
+  return `<h3 class="shore-town">${name}<small>${note}</small>${town?`<button class="secondary small" data-do="townbook-${town}">Open Town Book</button>`:''}</h3>`+open.map(card).join('')+(done.length>4?`<details class="shore-stands"><summary>${[...tally].sort((a,b)=>b[1]-a[1]).map(([k,n])=>plans[k].name+(n>1?' ×'+n:'')).join(' · ')}</summary><div class="grid">${stands}</div></details>`:stands)
  }
  const own=[...(v.holds||[])].sort((a,b)=>distance(a,walker)-distance(b,walker)).map(h=>[h,list.filter(b=>at(b)===h)]).filter(([,rows])=>rows.length)
  const loose=new Map();for(const b of list)if(!at(b)){const k=ocean.chart.nearest(b.x,b.z).name;loose.set(k,[...(loose.get(k)||[]),b])}
  const overview=`<div class="card"><strong>Lake outposts</strong><p class="desc">${jobs.filter(b=>b.done).length} complete · ${many(g.earth.length,'earthwork')}</p><span class="hint">${many(1+Math.min(4,halls),'crew')} at work · Build a hall to settle another crew</span></div>`
- return overview+own.map(([h,rows])=>group(h.name,`${many(rows.length,'building')} · ${far(h)}`,rows)).join('')+[...loose].map(([name,rows])=>group('Near '+name,many(rows.length,'building'),rows)).join('')
+ return overview+own.map(([h,rows])=>group(h.name,`${many(rows.length,'building')} · ${far(h)}`,rows,h.id)).join('')+[...loose].map(([name,rows])=>group('Near '+name,many(rows.length,'building'),rows)).join('')
 }
 function journal(which=tab){
  menuPage='journal';tab=which
@@ -595,10 +597,13 @@ function select(k){
  if(!k||k==='hands')return stow(false)
  if(g.p.farm?.carry&&!g.fight)return note('Your arms are full')
  if(!owns(g.p,k))return note('Make this item first')
- if(supplies[k]){send('use',{kind:k});return}
+ // Oil burns away in three minutes, so nobody lights it by leaning on a key.
+ if(k==='oil'&&!(performance.now()-oiled<4000)){oiled=performance.now();return note('Beacon oil makes your lantern brighter for three minutes. Press again to use it')}
+ if(supplies[k]){oiled=-1e9;send('use',{kind:k});return}
  if(g.p.tool!==k)sound.play(k==='sword'?'sheathe':'tools',.56)
  holdTool(g.p,k)
  g.aim=false
+let oiled=-1e9
 }
 function stow(toggle=true){
  const p=g.p
@@ -694,6 +699,7 @@ function trigger(k){
   <p>Contains information licensed under the Open Government Licence – Ontario. Contains information licensed under the Open Government Licence – Canada.</p>
   <p>MRDEM includes Copernicus WorldDEM-30, © DLR e.V. 2010–2014 and © Airbus Defence and Space GmbH 2014–2018, supplied by the European Union and ESA. All rights reserved.</p>
   ${btn('Back','guide')}`,'Kingswake · Geography')
+ else if(k.startsWith('townbook-'))g.town.book(+k.slice(9))
  }
  else if(k==='equipment')pack()
  else if(k==='bind')pads.page()
@@ -735,7 +741,16 @@ function trigger(k){
  else if(k.startsWith('talent-'))send('talent',{key:k.slice(7)})
  else if(k.startsWith('priority-')||k.startsWith('cancel-'))ocean.move(k.split('-')[0],{id:+k.split('-')[1]})
 }
-$('sound').onclick=()=>{settings.mute=!settings.mute;sound.unlock();sound.volume();save();$('sound').innerHTML=icon(settings.mute?'mute':'sound')}
+$('sound').onclick=()=>{settings.mute=!settings.mute;sound.unlock();sound.volume();save();$('sound').innerHTML=icon(settings.mute?'mute':'sound');document.body.classList.toggle('muted',settings.mute)}
+// A browser lets a page make no noise until somebody has touched it. Any touch
+// will do, and those who come here often are trusted from the start.
+{
+ const heard=()=>{if(sound.ctx?.state!=='running')return false;document.body.classList.remove('silent');for(const k of ['pointerdown','keydown'])removeEventListener(k,wake,true);return true}
+ const wake=()=>{sound.unlock();setTimeout(heard,120)}
+ document.body.classList.add('silent')
+ for(const k of ['pointerdown','keydown'])addEventListener(k,wake,true)
+ if(navigator.userActivation?.hasBeenActive!==false)wake()
+}
 document.addEventListener('click',e=>{
  const el=e.target.closest('[data-do]')
  if(el){

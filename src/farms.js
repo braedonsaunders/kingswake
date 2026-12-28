@@ -6,7 +6,7 @@ import {yardOf} from './farmLife.js'
 import {wearFarm,overgrowFarm} from './trodden.js'
 import {makeFarmFolk} from './farmPeople.js'
 import {homeAt,homeNear,lotHas,yardAt,taken,fetched} from '../shared/farms.js'
-import {jobs,pickings,mowPoint,reach as arms,homeById,family} from '../shared/farmFolk.js'
+import {jobs,pickings,mowPoint,reach as arms,homeById,family,farmVoice} from '../shared/farmFolk.js'
 import {lotAt,wide,deep} from '../shared/farmland.js'
 
 // Farm country. Rails, stooks and haycocks are drawn by the hundred around the
@@ -176,17 +176,17 @@ export function makeFarms(scene,chart,g,shared,quality,throng){
   const h=homeById(land,m.id);if(!h)return
   const f=family(h),at={x:g.walker?.x,y:(g.walker?.y||0)+1,z:g.walker?.z},me=m.by===undefined||m.by===g.p.id,job=jobs[m.kind||g.w.province.farms?.[h.id]?.kind||'sheaves']
   if(m.op==='met'&&g.w)g.places.say(f.name,['One lot, a house, a barn, and a good deal of clay.','You can see them seeing you from the gate.','There is smoke, and somebody is singing to a hen.'][h.seed%3],{kind:'A farm on the clay plain',note:m.n>1?m.n+' farms visited':''})
-  if(m.op==='start'&&me)g.sound?.words(m.kind==='sheaves'?'“The nearest ones first,” he says. “They all weigh the same, but the nearest ones are nearer.”':'“They went that way,” she says. “And that way. And that way.”',{by:m.kind==='sheaves'?f.man:f.wife,secs:5})
+  if(m.op==='start'&&me)g.sound?.words(m.kind==='sheaves'?'“The nearest ones first,” he says. “They all weigh the same, but the nearest ones are nearer.”':'“They went that way,” she says. “And that way. And that way.”',{by:m.kind==='sheaves'?f.man:f.wife,voice:farmVoice(m.kind==='sheaves'?'man':'wife',f),secs:5})
   if(m.op==='take'&&me){g.sound?.play('cloth',1);g.sound?.emit('step-grass',{at,v:1.3})}
   if(m.op==='put'||m.op==='over'&&m.kind){
    if(m.k!==undefined)live.get(h)?.folk?.hens.take(m.k)
-   if(me){if(job===jobs.sheaves){g.sound?.play('thump',.4);g.sound?.play('cloth',.9)}if(m.op==='put')g.sound?.words(job.put[m.n-1],{by:job===jobs.sheaves?f.man:f.wife,secs:4})}
+   if(me){if(job===jobs.sheaves){g.sound?.play('thump',.4);g.sound?.play('cloth',.9)}if(m.op==='put')g.sound?.words(job.put[m.n-1],{by:job===jobs.sheaves?f.man:f.wife,voice:farmVoice(job===jobs.sheaves?'man':'wife',f),secs:4})}
   }
   if(m.op==='over'){
    g.sound?.play('success');g.places.say(job===jobs.sheaves?'All in':'All five',job.done[(h.seed+floor(g.w.time/2400))%job.done.length],{kind:f.name,big:true,now:true,time:9,note:'+'+m.gold+' crowns  ·  +'+m.food+' food'+(m.quick?'  ·  quickly done':'')+(m.n>1?'  ·  '+m.n+' farms helped':'')})
    if(m.word)setTimeout(()=>g.note?.(m.word),9500)
   }
-  if(m.op==='ate'){const o=live.get(h)?.folk;g.sound?.play('munch',.8);g.sound?.words(o?.meal()||'“Sit,” she says. “Eat. Talk after.”',{by:f.wife,secs:6})}
+  if(m.op==='ate'){const o=live.get(h)?.folk;g.sound?.play('munch',.8);g.sound?.words(o?.meal()||'“Sit,” she says. “Eat. Talk after.”',{by:f.wife,voice:farmVoice('wife',f),secs:6})}
   if(m.op==='left')g.note?.('You put it down in the grass, and nobody says anything')
  }
  // The barn keeps the sky out.

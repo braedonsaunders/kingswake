@@ -108,7 +108,7 @@ export function makeGreatHalls(scene,chart,g){
  }
  function speak(f){
   if(g.clock-asked<.5)return;asked=g.clock
-  const line=next(on.id+f.o.id,f.o.lines);tell(line,{by:/^“/.test(line)?f.o.name:'',secs:1.8+line.length/15})
+  const line=next(on.id+f.o.id,f.o.lines),p=f.group?.position&&f.at?.();tell(line,{by:/^“/.test(line)?f.o.name:'',at:p&&{x:p.x,y:p.y+1.4,z:p.z},secs:1.8+line.length/15})
  }
  function touch(o,i){
   if(o.op==='ring')return play(o.rope)

@@ -18,7 +18,25 @@ export const gossip=[
  ['Good morning!','It’s evening.','Is it?','It was morning when you started.'],
  ['Do you ever feel we just walk up and down all day?','I used to. I’ve felt better lately.'],
  ['I’m told a stranger can carry sixty logs and a house.','In their coat?','In their coat.','I’d like a coat like that.'],
- ['There was music on the water again last night.','From the boats?','There weren’t any boats.','Then I didn’t hear it either.']
+ ['There was music on the water again last night.','From the boats?','There weren’t any boats.','Then I didn’t hear it either.'],
+ ['The shadflies will be back in June.','How many?','All of them.'],
+ ['I shovelled shadflies off the step for an hour.','And?','And then the wind changed.'],
+ ['He says the pickerel was this long.','What did it weigh?','He says it had just left.'],
+ ['My grandmother saw a sturgeon as long as a canoe.','Was it a long canoe?','She was in it at the time.'],
+ ['What’s that smell?','New goats.','What was it before?','Old goats.'],
+ ['The goose is standing in the road again.','Go round.','I went round. It came with me.'],
+ ['I’m teaching the pig to sit.','How is it going?','He’s got me fetching.'],
+ ['The steamer was on time today.','No.','I set my watch by it. Now everything else is wrong.'],
+ ['Did you mend the roof?','I moved the bucket.','That’s not mending it.','You haven’t seen how well I moved it.'],
+ ['I had a letter from my brother.','What does he say?','That he’ll tell me when he sees me.','And when is that?','It didn’t say.'],
+ ['Somebody’s building over on the point.','Building what?','A wall, so far. It might be a very thin house.'],
+ ['They’ve hired another guard.','What for?','To watch the first one.'],
+ ['Is it going to blow tonight?','My knee says yes.','And the other knee?','The other knee’s an optimist.'],
+ ['I put my name down for the choir.','Can you sing?','They haven’t asked yet.'],
+ ['Why is there a ladder against your house?','There’s a cat up there.','You haven’t got a cat.','No. It’s very awkward.'],
+ ['I found a button on the beach.','Is it yours?','It is now. I’m looking for the coat.'],
+ ['You’re up early.','I’m up late.','Then goodnight.','Good morning.'],
+ ['She beat me at cards again.','How much?','I’m not to say. She’s standing behind you.']
 ]
 // Who has recorded each part: a man or a woman.
 export const parts=[['folk-1','folk-5'],['folk-3','folk-6']]

@@ -129,24 +129,24 @@ function yard(world,p,a){
   const d=estimate(s,a.design)
   if(!d)return
   if(d.cost>p.gold)return fail('Not enough crowns')
-  const {name,hull,fit}=d
+  const {name,hull,fit}=d,other=hull!==s.hull
   if(holdLimit({...d,bill:s.bill})<loadOf(s.goods)||specs(d).cargo<(s.bill?.cargo||0))return fail('Unload goods or release freight before reducing the hold.')
   debit(p,{gold:d.cost});s.owned.push(...d.items)
   ;(s.plans??={})[s.hull]=design(s)
   Object.assign(s,{name,hull,fit});supply(s)
   // A broader ship lies a little further off her own pier.
   const at=portOf(world,s.port);if(at)Object.assign(s,lie(world,at,s))
-  msg(world,s,name+' ready for sea','build')
+  msg(world,s,name+' ready for sea',other?'launch':'build')
  }else if(a.op==='exchange'){
   const stock=p.goods
   if(stock.wood<8||stock.ore<2)return fail('Requires 8 timber and 2 iron ore')
   exchange(p,{wood:8,ore:2},{gold:10})
-  msg(world,s,'Timber and iron delivered  ·  +10 crowns','coin')
+  msg(world,s,'Timber and iron delivered  ·  +10 crowns','cargo')
  }else if(a.op==='charter'&&port&&!s.bill&&port.id!==s.port){
   const h=specs(s)
   if(loadOf(s.goods))return fail('Unload your goods before taking a freight charter.')
   s.bill={from:s.port,to:port.id,cargo:h.cargo,pay:travelCredit(h,isPort(s.port)&&isPort(port.id)?distanceKm(s.port,port.id)*1000:range(s,port))}
-  msg(world,s,'Freight sealed for '+port.name,'haul')
+  msg(world,s,'Freight sealed for '+port.name,'cargo')
  }else if(a.op==='release'&&s.bill){
   s.bill=null
  }else if(a.op==='depart'&&port&&s.known.includes(port.id)){

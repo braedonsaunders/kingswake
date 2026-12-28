@@ -127,9 +127,11 @@ export class Director{
 
   const danger=ship?this.sea(g,ship,now):this.land(g,p,province,now,!!walker)
   this.moments(g,p,now,{ship,town,danger,rain,night,inInn})
-  let mood=danger||(heard?.quiet?'none':ship&&storm>.55?'storm':inInn||band&&plan.tavern>.2?'none':town&&!ship?(town.port.kind==='capital'||town.port.kind==='fort')&&local.z<town.back?'court':'haven':
-   night>.68?'night':ship&&!ship.yard?'sail':'calm')
+  let mood=danger||(heard?.quiet?'none':ship&&storm>.55?'storm':inInn||band&&plan.tavern>.2?'none':town&&!ship?(town.port.kind==='capital'||town.port.kind==='fort')&&local.z<town.back?'court':night>.45?'evening':'haven':
+   night>.68?'night':ship&&!ship.yard?hulls[own.ship?.hull]?.steam?'steam':'sail':rain>.35?'rain':'calm')
   if(g.p.flight&&!danger)mood='fly'
+  // Drawing a house has a tune of its own.
+  if(g.mode==='survey'&&['calm','haven','evening','rain'].includes(mood))mood='build'
   // Somebody who has sat down has nothing to do, and needs a tune for it.
   if(g.resting&&!danger&&mood!=='none'&&mood!=='storm')mood='bench'
   // A fight is over when it has been quiet for a while.
@@ -183,8 +185,8 @@ export class Director{
   const n=this.was,crew=(who,event,o)=>s.bark(who,event,{at:part(who==='topman'?.6:who==='gunner'?-1.4:1.2,who==='topman'?-L*.2:L*.35,who==='topman'?12:2.6),rank:2,...o})
   // A steamer's orders go down to the engine by bell, and nobody hauls on anything.
   if(steam&&n.sail!==was.sail){
-   for(let i=0;i<min(3,abs(n.sail-was.sail)+1);i++)s.emit('bell-ship',{v:.7,rate:1.5,delay:i*.24,at:part(0,L*.3,2)})
-   if(n.sail&&!was.sail&&!n.anchor)s.emit('steam-whistle',{v:.5,rate:1.25,delay:.9,at:part(0,-L*.1,6)})
+   for(let i=0;i<min(3,abs(n.sail-was.sail)+1);i++)s.emit('engine-bell',{delay:i*.24,at:part(0,L*.3,2)})
+   if(n.sail&&!was.sail&&!n.anchor)s.emit('tug-whistle',{delay:.9,at:part(0,-L*.1,6)})
   }else if(n.sail!==was.sail){
    s.emit(n.sail>was.sail?'sail':'furl',{at:part(0,-L*.2,6)})
    if(n.sail&&!was.sail)s.emit('pipe',{v:.8,delay:.1,at:part(1,L*.4,2)})
@@ -195,7 +197,7 @@ export class Director{
    crew('bosun',n.anchor?'anchor':'weigh',{delay:.3})
    if(!n.anchor)s.emit('heave',{delay:1.4,v:.8,at:part(0,-L*.6,2)})
   }
-  if(q.burst&&!this.hauling){if(steam)s.emit('hiss',{v:1.2,at:part(0,-L*.1,3)});else{s.emit('heave',{v:.9,at:part(0,0,2)});s.emit('sail',{delay:.25,at:part(0,-L*.2,6)});crew('bosun','burst',{delay:.1})}}
+  if(q.burst&&!this.hauling){if(steam)s.emit('valve',{at:part(0,-L*.1,3)});else{s.emit('heave',{v:.9,at:part(0,0,2)});s.emit('sail',{delay:.25,at:part(0,-L*.2,6)});crew('bosun','burst',{delay:.1})}}
   if(!q.burst&&this.hauling&&!steam&&(q.breath??1)<.06)crew('bosun','blown',{delay:.4})
   this.hauling=!!q.burst
   if(n.oars&&!was.oars&&!steam)crew('bosun',q.oars<0?'back':'oars')
@@ -431,6 +433,7 @@ export class Director{
     const talk=['greet','greet','talk']
     if(rain>.3)talk.push('rain','rain')
     if(night>.6)talk.push('night','night')
+    if(g.w.time%2400<260||g.w.time%2400>2300)talk.push('morning','morning')
     if(p.y<3.2)talk.push('boat')
     this.folk(talk[Math.floor(random()*talk.length)])
    }
@@ -441,6 +444,10 @@ export class Director{
   }
   const dark=night>.55
   if(this.dark!==undefined&&dark!==this.dark&&town)for(let i=0;i<3;i++)s.emit('bell-town',{delay:i*2.6,v:.8,at:{...town.world(8,town.street),y:20}})
+  // The clock strikes at six, nine, twelve and three, so that nobody has to look up.
+  const hour=Math.floor(((g.w.time%2400)/100+6.2)%24)
+  if(this.hour!==undefined&&hour!==this.hour&&hour%3===0&&hour>=6&&hour<=21&&town&&dark===this.dark)for(let i=0;i<((hour+11)%12)+1;i++)s.emit('bell-town',{delay:.4+i*1.7,v:.45,at:{...town.world(8,town.street),y:20}})
+  this.hour=hour
   this.dark=dark
   const seals=Object.keys(g.w.realm?.seals||{}).length,known=q.ship?.known?.length||0,down=q.hp<=0||q.dead
   if(this.started){

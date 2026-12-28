@@ -59,7 +59,7 @@ export function makeAdmirers(scene,chart,g,palette,{send=()=>{},modal=()=>{},res
    e.placed=false
    if(e.trail.length<18)return false
    put(e,e.trail[0]);e.trail.shift()
-   if(own(e)&&e.seen&&hypot(e.seen.x-e.x,e.seen.z-e.z)>70&&!e.hush)cry(e,'round');e.hush=false
+   const ran=e.seen?hypot(e.seen.x-e.x,e.seen.z-e.z):0;if(own(e)&&ran>70&&ran<900&&!e.hush&&g.clock-(e.ran??-1e9)>420){e.ran=g.clock;cry(e,'round')}e.hush=false
   }
   e.seen={x:e.x,z:e.z}
   const scared=e.fear?6.5:0,gap=(g.odd?.seat&&own(e)?1.6:2.3)+scared

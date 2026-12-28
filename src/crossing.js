@@ -211,6 +211,8 @@ export async function crossing(g,view,api){
   const steamer=g.steam.pier()
   if(steamer)add(dry?1.5:3,dry?toWorld(steamer.at,plank.x,plank.z):null,{ahead:true,text:g.steam.verb(steamer),go:()=>g.steam.board(steamer)})
   const hooks=dry?null:g.boarders.climb(q);if(hooks)return hooks
+  const lying=dry&&g.p.ship?.active&&g.p.ship.anchor&&g.p.ship.hp>0&&q.y<.9&&distance(q,g.p.ship)<75?g.p.ship:null
+  if(lying)add(2.4,null,{soft:true,text:'Row out to '+lying.name,go:()=>api.board()})
   const rungs=dry?null:hulls.ladder(q)
   if(rungs)add(2.6,null,{text:'Climb aboard '+rungs.name,go:()=>api.board()})
   const skiff=g.skiffs.entry(q);if(skiff)add(dry?.55:3.2,dry?skiff:null,skiff)
@@ -379,10 +381,10 @@ export async function crossing(g,view,api){
   write('quest',!story&&pin?.here?'<strong>'+pin.name+'</strong>Within a hundred metres of here. Watch the compass':story?'<strong>'+story.title+'</strong>'+story.text:pin?`<strong>${pin.name||plans[pin.kind].name} · ${distance(q,pin)<2000?Math.round(distance(q,pin))+' m':(distance(q,pin)/1000).toFixed(1)+' km'}</strong>${pin===g.lakePin?'Pinned in your lake book · J':pin.port?(v.encounters?.[pin.id]?.cleared?'Search the chest by the fire':'Approach with a sword or bow'):point.name+' · C to change waypoint'}`:`<strong>${name}</strong>${goal[1]}`)
   const home_=g.holds.here()
   write('bar',beltSlots(p))
-  write('goods',stock(carried(p))+(home_||g.players.length>1?`<span title="${home_?'Living in '+home_.name:'On the lake'}">${icon('people')}${home_?g.hearths[home_.id].folk.length:g.players.length}</span>`:''))
+  write('goods',stock(carried(p))+(home_||g.players.length>1?`<span title="${home_?'Townspeople':'On the lake'}">${icon('people')}${home_?g.hearths[home_.id].folk.length:g.players.length}</span>`:''))
   write('vitals',`<div class="stat">${icon('hp')}<div class="track"><i style="width:${p.hp}%"></i></div>${Math.floor(p.hp)}</div><div class="stat fare ${p.fed>w.time?'fed':p.food<25?'low':''}">${icon('food')}<div class="track"><i style="width:${p.food}%"></i></div>${p.fed>w.time?'Well fed':p.food<25?'Hungry':Math.ceil(p.food)}</div>`)
   const where=document.getElementById('coords'),fix=coords.lat.toFixed(4)+'° N &nbsp; '+(-coords.lon).toFixed(4)+'° W';if(where.kw!==fix)where.innerHTML=where.kw=fix
-  write('keys',[['Tab','Journal'],['M','Map'],['N','Ship'],['B','Build'],...(home_?[['G',home_.name]]:[]),['K','Fish'],['T','Spyglass'],...(p.keeps?.includes('lute')?[['U','Lute']]:[])].filter(([k])=>home_&&(k==='B'||k==='G')||g.hush.fresh(k)).map(([k,t])=>'<span><kbd>'+k+'</kbd> '+t+'</span>').join(''))
+  write('keys',[['Tab','Journal'],['M','Map'],['J','Lake Book'],['N','Ship'],['B','Build'],...(home_?[['G',home_.name]]:[]),['K','Fish'],['T','Spyglass'],...(p.keeps?.includes('lute')?[['U','Lute']]:[])].filter(([k])=>home_&&(k==='B'||k==='G')||g.hush.fresh(k)).map(([k,t])=>'<span><kbd>'+k+'</kbd> '+t+'</span>').join(''))
   const aloft=g.balloons.ends()
   if(q.deck)write('keys',[['Tab','Journal'],['M','Map'],['T','Spyglass']].map(([k,t])=>'<span><kbd>'+k+'</kbd> '+t+'</span>').join(''))
   if(aloft)write('keys',(aloft.t>6&&aloft.left>40?`<span><kbd>E</kbd> Sleep · ${Math.ceil(aloft.left/60)} min to ${aloft.name}</span>`:'')+'<span><kbd>T</kbd> Spyglass</span><span><kbd>J</kbd> Lake book</span>')

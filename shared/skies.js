@@ -28,7 +28,7 @@ export function bowPower(time,x,z,sunY){
 
 // Some things on this lake cannot be sailed to. You have to be out there.
 export const skies={
- wall:{name:'The White Wall',note:'Fog, coming down the lake from the west at the pace of a good boat, with the top of it in sunlight. It has an edge. You could put your hand in it.',hint:'Fairly early. Look west.'},
+ wall:{name:'The White Wall',note:'Fog, coming down the lake from the west at the pace of a good boat, with the light along the top of it. It has an edge. You could put your hand in it.',hint:'Fairly early. Look west.'},
  inside:{name:'The Middle of It',note:'You can hear your own boat, and somebody’s dog, and nothing at all in between. Everyone who has worked on this lake has a story that starts here.',hint:'What the wall is made of.'},
  lantern:{name:'Somebody Else’s Lantern',note:'A big old side-wheel boat, in the fog, a lot nearer than she should have been. She went across your bow without hurrying. When you got to where she had been, the water was flat.',hint:'Keep a slow bell in the fog, and look ahead.'},
  burning:{name:'A Boat on Fire',note:'Off the Goose Islands, at night. You put the helm over and went to help, the way anybody would. There was nobody there to help. There is a small lamp on the point there, and it was dark.',hint:'Something on the water, a long way out, after dark.'},

@@ -7,6 +7,7 @@ hits  several separate strikes in one take, cut apart at each onset
 each  one strike per take, the loudest event of each is kept (n takes)
 one   whole takes, trimmed (n takes)
 keep and like: of all takes only the best few are used, judged by what YAMNet hears in them
+       When picks.json (match.py) knows a key, it decides instead: it compares a sound with its own description
 loop  a bed that repeats without a seam. The file holds a little of the end before it and of the start after it
 """
 import concurrent.futures as pool, json, subprocess, sys
@@ -22,35 +23,34 @@ FAR = ', field recording, no music, no voices'
 
 def hits(text, seconds=8, most=.7, want=6, takes=1, lead=.006, old=()): return dict(kind='hits', text=text, seconds=seconds, most=most, want=want, takes=takes, lead=lead, old=old)
 def one(text, seconds=4, takes=2, old=(), most=9, **more): return dict(kind='one', text=text, seconds=seconds, takes=takes, old=old, most=most, **more)
-def each(text, seconds=1.5, takes=6, most=1.2, lead=.01, **more): return dict(kind='each', text='One single ' + text + ', only once' + DRY, seconds=seconds, takes=takes, most=most, lead=lead, old=(), **more)
+def each(text, seconds=1.5, takes=6, most=1.2, lead=.01, plain=False, **more): return dict(kind='each', text=text if plain else 'One single ' + text + ', only once' + DRY, seconds=seconds, takes=takes, most=most, lead=lead, old=(), **more)
 def loop(text, seconds=20, takes=1, **more): return dict(kind='loop', text=text, seconds=seconds, takes=takes, old=(), **more)
-def kept(*names, most=9): return dict(kind='one', text='', seconds=0, takes=0, old=names, most=most)
-def bed(name): return dict(kind='loop', text='', seconds=0, takes=0, old=(name,))
+def tuned(source, pitch, most=5): return dict(kind='tuned', text='', seconds=0, takes=0, old=(), source=source, pitch=pitch, most=most)
 
 
 SOUNDS = {
     # On foot
-    'step-grass': each('footstep of a leather boot in dry meadow grass, soft crunch and swish', .7, 9, .5),
+    'step-grass': each('Footstep walking in dry grass', .7, 20, .5, plain=True, keep=9),
     'step-forest': each('footstep of a boot on dry leaves and pine needles on the forest ground, soft crunch', .7, 14, .5, keep=9, like=('Crunch', 'Walk, footsteps', 'Rustling leaves', 'Rustle', 'Crumpling, crinkling'), never=('Coin (dropping)', 'Scissors', 'Ratchet, pawl')),
     'step-wood': each('footstep of a heavy leather boot on the hollow thick planks of a wooden pier', .7, 9, .5),
-    'step-board': each('footstep of a leather boot on an old creaky wooden floorboard indoors', .7, 9, .55),
+    'step-board': each('Footstep on a creaky wooden floor', .7, 20, .55, plain=True, keep=9),
     'step-stone': each('footstep of a leather soled boot on a cobblestone street', .7, 9, .45),
     'step-gravel': each('footstep of a boot crunching on small gravel stones', .7, 14, .5, keep=9, like=('Crunch', 'Walk, footsteps', 'Crushing', 'Crumpling, crinkling'), never=('Fart', 'Glass')),
-    'step-sand': each('footstep of a boot sinking into damp beach sand, soft and grainy', .7, 8, .5),
+    'step-sand': each('Footstep on wet sand', .7, 20, .5, plain=True, keep=8),
     'step-shallow': each('footstep of a boot wading in ankle deep water, small splash', 1, 8, .8),
     # Fighting
     'clash': each('hard sword strike, steel longsword blade against steel blade, sharp impact and metallic ring', 1.5, 8, 1.1),
     'parry': each('sword parry, one blade slides off another blade, bright singing steel ring', 1.8, 6, 1.5),
     'block': each('heavy sword blow stopped dead on a steel crossguard, dull weighty clank', 1.2, 6, .8),
-    'flesh': each('dull wet hit of a heavy blade into a big piece of raw meat, deep soft body impact, no metal, no ring', .9, 12, .55, keep=7, like=('Thump, thud', 'Whack, thwack', 'Slap, smack', 'Thunk'), never=('Glass', 'Chink, clink', 'Ding', 'Clang')),
+    'flesh': each('Butcher chopping raw meat, wet thud', .9, 30, .55, plain=True, keep=6),
     'gore': one('Sword stab into flesh, gore foley', 1, 5, most=.7),
     'armor': each('sword blow on chainmail over a steel breastplate, clank and rattle of iron rings', 1.2, 6, .9),
     'swing': each('fast light whoosh of a thin stick swung through the air, no impact', .8, 12, .5, .04, keep=7, like=('Whoosh, swoosh, swish',), never=('Plop', 'Cough', 'Glass', 'Ding')),
     'swing-heavy': each('slow heavy whoosh of a big wooden staff swung through the air, deep air movement, no metal', 1.1, 10, .8, .06, keep=5, like=('Whoosh, swoosh, swish',), never=('Glass', 'Chink, clink', 'Ding', 'Clang')),
     'thump': each('body blow, shoulder charge into a man in leather armor, dull heavy thump', 1, 5, .7),
     'collapse': each('armored man falls dead on the forest ground, heavy body thud and gear rattle', 1.8, 5, 1.6),
-    'bow-draw': each('slow draw of a wooden longbow, creaking wood and stretching string', 1.6, 4, 1.4, .05),
-    'bow-loose': each('arrow shot from a longbow, string snap and fast arrow whoosh flying away', 1.1, 12, .8, keep=6, like=('Arrow', 'Whoosh, swoosh, swish'), never=('Drum kit', 'Drum machine')),
+    'bow-draw': each('Drawing back a wooden longbow, wood creaking under tension', 1.6, 13, 1.4, .05, plain=True, keep=3),
+    'bow-loose': each('Bow and arrow: the bowstring twangs and the arrow whooshes away', 1.2, 24, .8, keep=6, plain=True),
     'arrow-wood': each('arrow hits a thick wooden post, hard thunk with a short quiver of the shaft', 1, 6, .8),
     'arrow-earth': each('arrow hits soft forest ground, short dull thud', .8, 5, .5),
     'arrow-flesh': each('arrow hits a man in a leather coat, short wet thud', .8, 5, .5),
@@ -60,17 +60,17 @@ SOUNDS = {
     'last-blow': each('huge cinematic final sword blow, deep sub bass impact with a heavy blade cutting through armor, slow ringing tail', 2.4, 5, 2.2, keep=2),
     'heartbeat': one('single slow deep human heartbeat, lub dub, muffled, close, no reverb', 1.2, 5, most=1),
     'draw': each('longsword drawn from a leather scabbard, scrape with a soft metallic ring at the end', 1.5, 4, 1.3, .03),
-    'sheathe': each('longsword pushed back into a leather scabbard, short scrape ending in a click', 1.3, 4, 1.1, .03),
+    'sheathe': each('Sword sliding into its scabbard', 1.3, 12, 1.1, .03, plain=True, keep=4),
     # Work
     'axe': each('stroke of a felling axe biting deep into the trunk of a living pine tree, solid woody chop', 1.1, 9, .8),
     'creak': each('loud wooden creak and crack of a tall tree starting to fall, timber splitting', 3.2, 8, 3, .05, keep=4, like=('Creak', 'Crack', 'Wood', 'Squeak'), never=('Liquid', 'Splash, splatter')),
     'treefall': one('A tall pine tree cracks, falls through branches and hits the forest floor with a heavy ground shaking crash' + FAR, 6, 3, most=6.5),
-    'split': each('stroke of a maul splitting a dry log on a chopping block, loud crack and two halves falling apart', 1.5, 6, 1.3),
+    'split': each('Splitting firewood with an axe, wood cracks apart', 1.5, 14, 1.3, plain=True, keep=6),
     'pick': each('stroke of an iron pickaxe on hard rock, sharp clink and a few small stones falling', 1.2, 8, .9),
     'dig': each('stroke of a shovel cutting into earth and lifting soil', 1.4, 6, 1.2, .02),
-    'pour': each('load of loose soil and small stones dropped off a shovel onto the ground', 1.4, 5, 1.3, .02),
+    'pour': each('Shovel of dirt and gravel dumped on the ground', 1.5, 14, 1.3, .02, plain=True, keep=5),
     'rockfall': one('Rocks break loose and tumble down inside a stone tunnel, rubble settling' + FAR, 4, 2, most=4),
-    'hammer': each('hammer blow on an iron nail in an oak plank', .8, 8, .55),
+    'hammer': each('Hammering a nail into wood', .8, 18, .55, plain=True, keep=7),
     'saw': each('long stroke of a hand saw through a wooden plank', 1.3, 6, 1.1, .03),
     # Ships
     'cannon-near': one('One single shot of a huge eighteenth century naval cannon fired on deck right next to the listener, violent sharp crack, deep chest-hitting boom, then a long rolling echo over open water, no voices, no music', 5, 4, most=5.5),
@@ -83,16 +83,16 @@ SOUNDS = {
     'sail': one('A big canvas sail is let go, drops, flaps once and fills with wind with a deep soft boom, ropes creak, no voices, no music', 4, 3, most=4),
     'furl': one('A heavy canvas sail is hauled in and gathered by hand, cloth rustle, ropes running through wooden blocks, no voices, no music', 4, 2, most=4),
     'rope': each('pull of a thick hemp rope through a wooden pulley block, creak and squeak', 1.6, 6, 1.5, .04),
-    'anchor-drop': one('An iron anchor is let go from a wooden ship, chain and rope rattle out fast, then a big splash, no voices, no music', 5, 2, most=5),
+    'anchor-drop': one('Heavy anchor chain rattling out and a big splash', 3, 8, most=3, keep=2),
     'anchor-raise': one('A wooden capstan turns with steady pawl clicks as an anchor rope is wound in, dripping water, no voices, no music', 5, 2, most=5),
-    'groan': each('low slow groan of the oak timbers of an old sailing ship rolling in a swell', 2.8, 6, 2.6, .1),
+    'groan': each('Old wooden sailing ship creaking and groaning, deep timber creak', 2.8, 14, 2.6, .1, plain=True, keep=6),
     'luff': one('A slack canvas sail flaps and snaps in the wind three times, ropes slapping, no voices, no music', 3, 2, most=3),
-    'grapple': one('An iron grappling hook flies and bites into a wooden ship rail, rope pulls tight and creaks, no voices, no music', 3, 2, most=3),
+    'grapple': one('Metal grappling hook clanks on a wooden deck and a rope pulls tight', 1.8, 10, most=1.8, keep=3),
     'run-aground': one('The keel of a wooden boat grinds onto a gravel shoal and stops with a groan of timber, no voices, no music', 4, 2, most=4),
     'pipe': one('A boatswain pipe, naval bosun whistle call, two clear notes rising then falling, heard on deck in open air, no voices, no music', 2.5, 3, most=2.6),
     'quarters': one('A single field snare drum beats a fast urgent roll call to battle stations on the deck of a wooden ship, no voices', 4, 2, most=4.2),
     'cheer': one('A crew of fifteen men on a wooden ship cheer once together, hearty, open air, no words, no music', 3, 3, most=3.2),
-    'heave': one('A crew of ten men on a wooden ship grunt together as they haul a heavy rope, two pulls, open air, no words, no music', 4, 2, most=4),
+    'heave': one('Group of men shouting a loud heave grunt together in effort, pulling a rope', 3, 8, most=3, keep=2),
     'horn': one('One long deep blast of a medieval war horn from a ship across the water, distant echo, no voices, no music', 4, 2, most=4.5),
     'bell-ship': each('double strike of a small brass ship bell, ding ding, clear ring', 2.6, 3, 2.6),
     'bell-town': one('One single strike of a large old bronze church bell in a harbour town, long warm decay, no voices, no music', 6, 2, most=6.5),
@@ -103,19 +103,19 @@ SOUNDS = {
     'chest': one('An old wooden chest with iron bands is opened, lock clicks, hinges creak' + DRY, 2.5, 2, most=2.4),
     'coin': each('small handful of old silver coins dropped on a wooden counter', 1.2, 6, 1.1),
     'page': each('turn of a thick old parchment page in a large book', 1, 6, .9, .03),
-    'cloth': each('short rustle of a heavy wool cloak and leather straps as a man turns', 1, 6, .8, .03),
+    'cloth': each('Clothes rustling, thick wool cloth movement foley', 1, 16, .8, .03, plain=True, keep=6),
     'splash': each('splash of a swimming arm entering deep lake water', 1.2, 6, 1.1),
     'plunge': one('A man dives into deep water, big splash then bubbles, no voices, no music', 3, 2, most=3),
     'bubbles': each('burst of air bubbles heard under water', 1.4, 4, 1.3, .03),
-    'fish': each('small fish jumps and lands on a calm lake', 1, 5, .9),
+    'fish': each('Fish jumping out of water, small splash', 1.1, 12, .9, plain=True, keep=5),
     # Living things and weather
     'gull': one('Herring gulls crying at the seaside, loud long laughing seagull calls, kee-ow kee-ow, ocean birds' + FAR, 3, 12, most=2.9, keep=6, like=('Bird'), never=('Dog', 'Bark')),
     'songbird': one('One small songbird sings one short sweet phrase in a quiet pine forest' + FAR, 2.4, 10, most=2.4),
     'raven': one('A big black raven caws, deep hoarse kraa kraa, corvid bird call in the mountains' + FAR, 2, 10, most=1.9, keep=5, like=('Crow', 'Caw', 'Bird'), never=('Pig', 'Oink')),
     'woodpecker': one('Great spotted woodpecker drumming on a tree trunk in a spring forest, rapid wooden knocking burst, birds far away' + FAR, 2.4, 8, most=2, keep=4, like=('Knock', 'Tap', 'Wood', 'Bird'), never=('Frog', 'Croak')),
     'owl': one('A tawny owl hoots once in a dark quiet forest, soft echo' + FAR, 4, 3, most=4.5),
-    'eagle': one('A bald eagle calls once: a weak high piping whistling chatter of quick descending chirps, over a wide lake' + FAR, 4, 3, most=4),
-    'heron': one('A great blue heron gives one or two harsh deep croaks, fraaank, as it takes off' + DRY, 3, 3, most=2.6),
+    'eagle': one('Bald eagle call, high pitched chirping screech', 3.5, 9, most=3.4, keep=3),
+    'heron': one('Great blue heron squawk, harsh croak', 1.8, 11, most=1.8, keep=3),
     'baa': one('One sheep bleats once in a field, short and natural' + DRY, 2, 4, most=1.8),
     # The clay plain
     'cluck': one('One brown hen clucks softly to herself two or three times, close, farmyard' + DRY, 1.5, 4, most=1.4),
@@ -127,7 +127,7 @@ SOUNDS = {
     'chitter': one('A raccoon chitters and purrs quietly to itself, short' + DRY, 3, 2, most=2.4),
     'spray': one('A quick wet pressurized hissing squirt from a small spray, very short' + DRY, 2, 2, most=1.1),
     'plod': one('A small turtle slides off a log and plops into still water' + DRY, 2, 2, most=1.4),
-    'loon': one('One lonely loon call over a still misty lake, long echo' + FAR, 5, 3, old=('loon',), most=5.5),
+    'loon': one('Common loon wailing call on a lake at night, echo', 4, 10, most=4, keep=4),
     'wolf': one('A real grey wolf howls once, long and mournful, far away in a mountain valley at night' + FAR, 6, 3, most=6.5),
     'thunder-near': one('A lightning bolt strikes close by, violent dry crack then a deep long rolling thunder, no rain, no voices, no music', 7, 3, most=7.5),
     'thunder-far': one('Distant thunder, a soft crack followed by long rolling rumbles over far hills, natural recording, no rain, no voices, no music', 8, 4, most=8.5),
@@ -135,25 +135,25 @@ SOUNDS = {
     'shore': loop('Small calm waves rolling onto a pebble shore of a big lake, slow and regular, gentle fizz of water running back over the stones' + FAR, 24),
     'lap': loop('Small lake waves lapping gently against a wooden boat hull and pier posts, close, calm' + FAR),
     'wash': loop('Fast rushing water along the hull of a sailing ship at full speed, bow wave hiss and foam, steady' + FAR),
-    'bow': bed('bowwave'),
+    'bow': loop('The bow of a wooden sailing ship cuts through lake water at a steady speed, rush of water and foam along the planks, close' + FAR),
     'timbers': loop('Below deck of an old wooden sailing ship under way, slow regular creaking of timber beams, soft water behind the planks' + FAR, 24),
     'rigging': loop('On the deck of a sailing ship in a steady breeze, ropes tapping on the wooden mast, light flutter of canvas, soft wind' + FAR),
     'gale': loop('Strong gale wind howling through the rigging of a sailing ship, canvas straining, steady' + FAR),
-    'squall': bed('squall'),
+    'squall': loop('Violent wind and driving rain over open water, long gusts, rain lashing canvas and planks, steady, no thunder' + FAR, 24),
     'swell': loop('Heavy storm waves on open water, big swells breaking and hissing, steady, no thunder' + FAR),
     'rain': loop('Steady rain in a forest, raindrops on leaves and grass, natural, no thunder' + FAR, 20, 3, keep=1, like=('Rain', 'Rain on surface', 'Raindrop'), never=('Frying (food)', 'Sizzle')),
     'rain-canvas': loop('Raindrops drumming on a canvas tent, steady heavy rain, close, no thunder' + FAR, 20, 4, keep=1, like=('Rain', 'Rain on surface', 'Raindrop'), never=('Train', 'Vehicle')),
     'rain-water': loop('Steady rain falling on the open surface of a lake, fine hiss with many small drops, no thunder' + FAR),
     'rain-roof': loop('Rain on a roof heard from indoors, cosy steady raindrops, no thunder' + FAR, 20, 4, keep=1, like=('Rain', 'Rain on surface', 'Raindrop'), never=('Engine', 'Vehicle')),
-    'pines': loop('Gentle wind in tall pine trees, soft airy needles hiss that swells and falls slowly, no birds' + FAR),
+    'pines': loop('Strong soft wind through trees, rustling forest', takes=8),
     'canopy': loop('Strong wind moving in slow waves through the tops of a large pine forest, low branches creaking softly, no birds' + FAR),
     'birds': loop('Forest dawn chorus in a northern pine wood, many small songbirds near and far, gentle and natural' + FAR, 24),
     'night': loop('Quiet summer night in a forest clearing, gentle chorus of crickets and katydids in the distance, still air' + FAR, 24),
     'crickets': loop('Crickets at night in tall meadow grass, steady soft chirping' + FAR),
     'frogs': loop('Pond frogs croaking at night in a reed marsh, near and far, steady' + FAR, 24),
     'harbour': loop('Old wooden harbour by day, ropes creak on moored boats, soft water, distant hammering, a few far gulls, far murmur of workers without words' + FAR, 24),
-    'dockyard': loop('Wooden shipyard by day, a few men work far apart with mallets and hand saws, planks knocking, soft water' + FAR, 24),
-    'market': bed('market'),
+    'dockyard': loop('Shipyard workers hammering and sawing wood in the distance', takes=5),
+    'market': loop('Busy open air harbour market by day, friendly chatter of many people without clear words, footsteps on planks, baskets set down, a few coins, a far off seller calling, no music' + FAR, 26),
     'tavern': loop('Inside a warm old wooden tavern, murmur of about twenty people talking without clear words, mugs on tables, soft laughter, no music, field recording', 24),
     'forge': loop('Medieval blacksmith workshop, hammer striking glowing iron on an anvil every two seconds, crackling coal fire behind' + FAR, 24),
     'fire': loop('Small wood fire in a stone fireplace, soft flames with irregular gentle crackles and pops, close' + FAR),
@@ -161,20 +161,21 @@ SOUNDS = {
     'deep': loop('Hydrophone recording in a quiet lake, muffled water movement, small air bubbles rising now and then, no tones' + FAR),
     'hollow': loop('Low wind blowing softly through a big cave, dark natural cave ambience, no tones, no machines' + FAR, 20, 4, keep=1, like=('Wind', 'Wind noise (microphone)', 'Cave'), never=('Music', 'Power tool', 'Drill')),
     'drip': loop('Inside a narrow rock tunnel, single water drops with long cave echo, very faint air draught' + FAR),
-    'row': bed('row'),
+    'row': loop('Rowing boat on a calm lake, wooden oars creak in the rowlocks and splash softly in the water, steady rhythm', 12, 5, keep=1, like=('Rowboat, canoe, kayak', 'Water', 'Boat, Water vehicle', 'Splash, splatter'), never=('Typing', 'Speech', 'Silence')),
     # Fishing, crafts and signs of success
-    'strike': one('A wooden fishing rod bends hard as a big fish bites, line whips tight and slices the water' + DRY, 2, 2, most=1.6),
-    'catch': kept('catch'), 'landed': kept('landed'),
+    'strike': one('Fishing rod bending and fishing line whipping through water, splash', 1.8, 8, most=1.6, keep=2),
+    'catch': one('A struggling fish is lifted out of the lake on a line, water runs off, quick wet tail slaps' + DRY, 2, 4, most=1.7),
+    'landed': one('Big fish flops about on the wooden deck of a boat, wet heavy slaps' , 2.5, 7, most=2.2, keep=3, like=('Slap, smack', 'Splash, splatter', 'Thump, thud', 'Water', 'Flap'), never=('Typing', 'Camera', 'Cap gun', 'Computer keyboard', 'Speech')),
     'plop': each('small stone dropped into calm water, soft plop', .9, 5, .7),
     'snap': each('snap of a thin taut line breaking, tiny dry crack', .6, 5, .4),
-    'pluck': each('handful of berries picked off a leafy bush, leaf rustle', .9, 5, .7, .03),
+    'pluck': each('Picking berries from a bush, leaves rustling', .9, 13, .7, .03, plain=True, keep=5),
     'reel': each('short turn of a wooden fishing reel, quick soft wooden ticks', 1.2, 5, 1.1, .03),
     'rotary': one('A hand cranked iron rock drill grinds into stone for two turns, gears ratchet, gravel falls' + DRY, 2.5, 2, most=2.3),
     'haul': each('heavy sack and a wooden crate set down on a wooden deck', 1.2, 6, 1),
     'food': each('bite of crusty bread and a few chews', 1.4, 4, 1.3, .02),
     'toll': one('One single slow strike of a deep iron bell, solemn, long decay, no voices, no music', 4, 2, most=4.5),
-    'success': one('A small brass hand bell rung once, warm and bright, followed by a soft wooden knock' + DRY, 2.5, 2, most=2.6),
-    'shatter': kept('shatter'),
+    'success': one('Small hand bell ringing once, bright and clear', 2.2, 8, most=2.4, keep=2),
+    'shatter': each('big rock splits and crumbles under a pickaxe, stones fall', 1.8, 8, 1.6, keep=4, like=('Crack', 'Breaking', 'Crunch', 'Smash, crash'), never=('Chewing, mastication', 'Biting', 'Speech', 'Zipper (clothing)', 'Glass')),
     # The wonders
     'falls': loop('Standing close to a broad forest waterfall about eight metres high, steady rushing water, natural' + FAR, 24, 3, keep=1, like=('Waterfall', 'Stream', 'Water'), never=('Vehicle', 'Train', 'Engine')),
     'brook': loop('Small clear brook running over stones in a forest, gentle babbling, close' + FAR, 22, 2, keep=1, like=('Stream', 'Water', 'Trickle, dribble')),
@@ -189,18 +190,18 @@ SOUNDS = {
     'bell': one('One single strike of a big old bronze bell hanging outdoors over water, warm deep tone, long decay, no voices, no music', 5, 2, most=6),
     'match': each('wooden match struck and flaring up, then a small flame', 1.4, 5, 1.2),
     'pan': each('cast iron frying pan struck hard with a big wooden spoon, loud clang', 1.1, 6, .9),
-    'glass-open': each('brass telescope pulled open, smooth metal tubes slide and click', 1, 4, .8, .02),
-    'glass-shut': each('brass telescope pushed shut, metal tubes slide together and click', .9, 4, .7, .02),
+    'glass-open': each('Metal telescope extending, metallic slide and click', 1.1, 12, .8, .02, plain=True, keep=4),
+    'glass-shut': each('Collapsible metal telescope snapping closed, metallic slide and click', 1, 12, .7, .02, plain=True, keep=4),
     'slap': each('beaver slaps its flat tail on calm lake water, sharp loud smack and splash', 1.3, 6, 1.1, like=('Splash, splatter', 'Slap, smack', 'Water'), keep=4),
-    'huff': each('big black bear huffs and blows a warning through its nose, deep and close', 1.6, 6, 1.4),
+    'huff': each('Black bear huffing and snorting', 1.6, 14, 1.4, plain=True, keep=5),
     'bear': one('Big black bear stands up and gives one long deep moaning growl, close by, at night' + DRY, 2.6, 3, most=2.6),
     'clatter': one('Wooden barrel lid falls off and a few crates and tin cups tumble onto packed earth, short clatter' + DRY, 2, 3, most=2.2),
     'moose': one('Moose cow calls across a lake at dusk, long nasal moan, far away echo' + FAR, 4, 3, most=4.5),
-    'hiss': each('small animal hisses and stamps its feet on dry leaves', 1.2, 4, 1),
-    'lantern': one('Paper lantern lit and let go on water, soft flame puff, gentle ripple, a tiny warm chime' + DRY, 2.5, 2, most=2.6),
-    'card': each('playing card laid down on a wooden table with a light snap', .6, 8, .4),
+    'hiss': each('Angry porcupine hissing and chattering its teeth', 1.3, 12, 1.1, plain=True, keep=4),
+    'lantern': one('Lighting a paper lantern, soft whoosh of a small flame', 2, 8, most=2, keep=2),
+    'card': each('Dealing one playing card, paper card flick', .6, 20, .4, plain=True, keep=8),
     'shuffle': one('Deck of thick old playing cards shuffled and squared on a wooden table' + DRY, 2.4, 3, most=2.4),
-    'cardslap': each('playing card slapped down hard on an oak tavern table with a flat hand, firm thump', .8, 6, .6),
+    'cardslap': each('Slapping a playing card on a wooden table', .8, 16, .6, plain=True, keep=5),
     'iceboom': one('Thick lake ice booms and cracks in the cold at night, deep eerie pinging boom that travels away under the ice, long echo' + FAR, 5, 4, most=5),
     'flies': one('A dense cloud of small black flies buzzes past close to the ears, swarm, no music' + DRY, 2.5, 3, most=2.4),
     'foghorn': one('One long low breath of an old hand pumped foghorn far out over a foggy lake, soft echo, no voices' + FAR, 4, 3, most=4.4),
@@ -214,7 +215,7 @@ SOUNDS = {
     'knock': each('polite double knock with the knuckles on an old wooden plank door', 1.2, 6, 1, like=('Knock', 'Door'), never=('Speech', 'Music'), keep=4),
     'sizzle': one('A ladle of cold water thrown on red hot sauna stones, loud long sizzle and a rush of steam that fades' + DRY, 4, 3, most=4),
     'rush': one('Long smooth deep whoosh of air, a big swing passes', 2, 6, most=1.8, keep=2, like=('Whoosh, swoosh, swish', 'Wind')),
-    'steamer': loop('Huge bonfire roars and crackles, loud wood fire', 22, 3, keep=1, like=('Fire', 'Crackle'), never=('Rain', 'Thunder')),
+    'steamer': loop('Old steam engine of an 1890s paddle steamer running slowly, heard on deck: heavy piston strokes, a soft puff of steam on every stroke, low boiler rumble, steady slow rhythm' + FAR, 22, 4, keep=1, like=('Steam', 'Engine', 'Mechanisms', 'Train', 'Pump (liquid)'), never=('Rain', 'Thunder', 'Fire', 'Speech')),
     'paddles': loop('Old steamboat goes past close by, slow steady paddle wheel thrashing the water, low steam engine beat, no voices' + FAR, 20),
     'steam-whistle': one('One long low lonely steam whistle of an old steamboat far out on a lake at night, long echo, no voices' + FAR, 5, 3, most=5),
     'aww': one('Crowd says aww in disappointment', 2.4, 6, most=2.4, like=('Groan', 'Crowd', 'Sigh'), never=('Singing', 'Music'), keep=2),
@@ -223,7 +224,7 @@ SOUNDS = {
     'snatch': each('leather purse of coins snatched off a belt, quick cloth rip and jingle', .9, 6, .8, like=('Coin (dropping)', 'Jingle', 'Rattle'), never=('Glass', 'Speech', 'Ratchet, pawl'), keep=3),
     'mark': one('One bright struck harbour buoy bell with a small splash, clean and quick' + FAR, 1.8, 3, most=1.8),
     'wings': one('Pigeons take off, wings flapping', 1.6, 6, most=1.4, like=('Bird flight, flapping wings', 'Pigeon, dove', 'Bird'), keep=3),
-    'splutter': one('Short burst of an aerosol spray can', 1, 5, most=.8, like=('Spray',), never=('Fart', 'Speech'), keep=2),
+    'splutter': each('overripe tomato splats on a wooden wall, wet and juicy', .9, 10, .7, keep=4, like=('Splash, splatter', 'Squish', 'Slap, smack', 'Whack, thwack', 'Plop'), never=('Fart', 'Speech', 'Glass', 'Chink, clink')),
     'gnats': loop('A few lazy house flies buzz around in a small hot wooden shed, near and far, quiet summer afternoon' + DRY, 18, 2, keep=1, like=('Fly, housefly', 'Insect', 'Buzz')),
     # The other lake: what is heard while an echo is being told, and the stone before anybody has touched it.
     'echo-hum': loop('Very soft glass harmonica drone, one quiet warm shimmering tone like a wet finger on a wine glass, slow gentle beating, distant', 12),
@@ -247,12 +248,51 @@ SOUNDS = {
     'echo-radar': loop('Underground military control room of the 1960s, low ventilation hum, relays click softly, faint slow radar ping' + FAR, 12),
     'echo-camera': loop('An old film camera runs steadily, quick mechanical whirr of the shutter and reels, close' + FAR, 12),
     'echo-quake': loop('Earthquake felt inside a wooden house at night, very deep rumble, dishes and window panes rattle, beams creak' + FAR, 12),
-    'hum0': bed('hum0'), 'hum1': bed('hum1'), 'hum2': bed('hum2'),
-    'note0': kept('note0'), 'note1': kept('note1'), 'note2': kept('note2'), 'note3': kept('note3'),
-    # The Manitou Islands. These come out of isle.py.
-    **{f'isle-{k}': kept(*[f'isle-{k}{i}' for i in range(n)], most=13) for k, n in dict(kettle=3, oldman=3, fiddler=2, miner=2, caller=3, howl=3, breath=3, squelch=6, name=3).items()},
-    'isle-organ': bed('isle-organ'),
-    'treasure': one('Iron spade hits the wooden lid of a buried chest, dirt is brushed off, old lid creaks open, coins shift' + DRY, 4, 3, most=4.2)
+    # The Three Sisters. One stone is recorded, and each sister is given her own note.
+    'stone-hum': loop('A tall standing stone sings one single steady low note in the wind, pure sustained tone like a bowed bronze bowl, slow gentle swell, no melody', 20, 3, keep=1),
+    'stone-note': each('big singing bowl struck once with a soft mallet, deep clear pure tone, very long decay', 4.8, 6, 4.7, keep=1),
+    'hum0': tuned('stone-hum', 146.83), 'hum1': tuned('stone-hum', 220), 'hum2': tuned('stone-hum', 293.66),
+    'note0': tuned('stone-note', 146.83), 'note1': tuned('stone-note', 185), 'note2': tuned('stone-note', 220), 'note3': tuned('stone-note', 293.66),
+    # The Manitou Islands
+    'isle-kettle': one('Water gulps and gurgles deep inside a hollow cave, big slow glugs, echo' + FAR, 6, 6, most=6.5, keep=3, like=('Gurgling', 'Water', 'Liquid', 'Stomach rumble', 'Glug'), never=('Roaring cats (lions, tigers)', 'Sonar', 'Music')),
+    'isle-oldman': one('A huge old wooden door creaks open very slowly, long deep creak, big stone hall echo' , 6.5, 6, most=7, keep=3, like=('Creak', 'Squeak', 'Door', 'Wood', 'Groan'), never=('Music', 'Foghorn', 'Vehicle', 'Gong')),
+    'isle-fiddler': one('Solo violin plays three bars of a slow sad waltz and stops, far away in a long stone tunnel, echo', 7, 6, most=7.5, keep=2, like=('Violin, fiddle', 'Bowed string instrument'), never=('Siren', 'Alarm', 'Singing')),
+    'isle-miner': one('Hammer knocks on a thick timber in a deep mine: one knock, a pause, two knocks, cave echo' , 6, 7, most=6.5, keep=3, like=('Knock', 'Thunk', 'Thump, thud', 'Wood', 'Hammer'), never=('Music', 'Sonar', 'Drum')),
+    'isle-caller': one('Woman far away calls hoo-oo across a valley at dusk, two long notes, echo', 5, 8, most=6, keep=3, like=('Yodeling', 'Humming', 'Howl', 'Shout', 'Yell', 'Echo'), never=('Music', 'Singing bowl', 'Siren')),
+    'isle-howl': one('Strong wind howls and moans through a cave on a mountain, eerie, rising and falling' + FAR, 11, 7, most=12, keep=3, like=('Wind', 'Howl', 'Wind noise (microphone)', 'Moan'), never=('Sonar', 'Music', 'Roaring cats (lions, tigers)', 'Vehicle')),
+    'isle-breath': one('One long deep breath out, a giant sighs in a cave, airy', 4.5, 7, most=5, keep=3, like=('Breathing', 'Sigh', 'Wind', 'Whoosh, swoosh, swish'), never=('Speech', 'Snort', 'Music')),
+    'isle-squelch': each('squelching footstep in deep wet mud', .8, 14, .5, keep=6, like=('Squish', 'Splash, splatter', 'Slosh', 'Liquid', 'Water', 'Walk, footsteps'), never=('Crack', 'Breaking', 'Zipper (clothing)', 'Glass')),
+    'isle-name': one('Ghostly breathy whisper in a cave, almost a name, unintelligible, echo', 4, 7, most=4.5, keep=3, like=('Whispering', 'Speech', 'Sigh'), never=('Snort', 'Gasp', 'Music')),
+    'isle-organ': loop('Solo fairground barrel organ, mechanical street organ with wooden pipes, plays a slow waltz in D minor, 84 bpm, 3/4, simple clear melody, slightly out of tune, no other instruments, no crowd', 32, 2, keep=1, music=True, like=('Music', 'Organ', 'Musical instrument', 'Accordion'), never=('Vehicle', 'Fire')),
+    'treasure': one('Iron spade hits the wooden lid of a buried chest, dirt is brushed off, old lid creaks open, coins shift' + DRY, 4, 3, most=4.2),
+    # Animals kept for food, and the birds round the harbour
+    'pig': one('One farm pig grunts two or three times, short low contented oinks' + DRY, 1.8, 6, most=1.6, keep=4, like=('Pig', 'Oink'), never=('Speech', 'Music')),
+    'goose': one('One farmyard goose honks twice, loud and cross' + DRY, 1.8, 6, most=1.6, keep=4, like=('Goose', 'Honk', 'Duck', 'Quack'), never=('Speech', 'Music', 'Vehicle horn, car horn, honking')),
+    'goat': one('One goat bleats once, short nasal meh' + DRY, 1.6, 6, most=1.5, keep=4, like=('Goat', 'Bleat', 'Sheep'), never=('Speech', 'Music')),
+    'horse': one('Horse neighing and snorting', 2.2, 14, most=2.2, keep=3),
+    'duck': one('One mallard duck quacks three times on calm water' + FAR, 1.8, 5, most=1.7, keep=3, like=('Duck', 'Quack'), never=('Speech', 'Music')),
+    'fox': one('One red fox gives two short hoarse yapping barks at night in a forest' + FAR, 2.2, 5, most=2.1, keep=3, like=('Fox', 'Bark', 'Dog', 'Animal'), never=('Speech', 'Music')),
+    'feed': one('Pouring grain into a wooden bucket', 2, 14, most=1.9, keep=3),
+    'milk': one('Milking a cow, squirts of milk into a metal bucket', 2.5, 10, most=2.4, keep=2),
+    'hay': each('Rustling straw and hay, armful of hay dropped', 1.4, 18, 1.2, plain=True, keep=4),
+    'shears': one('Big iron scissors snip four times, close', 2.2, 6, most=2.1, keep=2, like=('Scissors',), never=('Bleat', 'Speech', 'Gears')),
+    # Aboard a steamer
+    'engine-bell': each('ring of a small brass engine room bell pulled by a wire, bright ding', 1.4, 5, 1.3, keep=3),
+    'valve': one('Steam is let off through the safety valve of an old boiler, strong rushing hiss that fades out' + FAR, 3, 3, most=3),
+    'tug-whistle': one('One short cheerful toot of a small steam tug whistle, close by on a lake' + FAR, 2, 4, most=2),
+    # Hands and goods
+    'tools': each('Tools rattling in a wooden toolbox, hammer and chisels', 1.2, 14, 1.1, plain=True, keep=5),
+    'lift': each('Picking up a canvas bag, cloth rustle', .7, 16, .5, plain=True, keep=6),
+    'set': each('small wooden box put down gently on a wooden table, short soft knock', .6, 7, .4),
+    'lock': each('iron key turns in an old padlock, clicks open', 1, 9, .8, keep=4, like=('Chink, clink', 'Tick', 'Clicking', 'Keys jangling', 'Door'), never=('Gunshot, gunfire', 'Cap gun', 'Glass', 'Coin (dropping)', 'Speech')),
+    'cargo': one('Heavy wooden crates and a barrel are set down on a ship deck, dull wooden thuds' , 3, 8, most=2.9, keep=3, like=('Wood', 'Thump, thud', 'Knock', 'Thunk', 'Door'), never=('Machine gun', 'Explosion', 'Cap gun', 'Snake', 'Engine', 'Skateboard')),
+    'launch': one('A new wooden ship slides down greased timber ways into the lake with a long rumble and a big deep splash' + FAR, 6, 3, most=6.5),
+    'thud': each('person lands on a wooden deck after a jump, one dull heavy thud of two boots', .9, 6, .7),
+    'map': each('big sheet of thick paper unfolded and smoothed flat on a table', 1.4, 9, 1.2, .03, keep=4, like=('Crumpling, crinkling', 'Rustle', 'Zipper (clothing)', 'Tearing'), never=('Glass', 'Shatter', 'Camera', 'Breaking', 'Coin (dropping)', 'Fire')),
+    'stamp': each('wooden seal banged down on paper on a heavy desk, short dull thump', .9, 8, .6, keep=3, like=('Thump, thud', 'Knock', 'Thunk', 'Whack, thwack', 'Wood'), never=('Sneeze', 'Cough', 'Speech', 'Hiccup', 'Telephone bell ringing')),
+    'founded': one('A small crowd of villagers cheers and applauds outdoors, happy, no words', 5, 4, most=5.2, keep=2, like=('Applause', 'Cheering', 'Clapping', 'Crowd'), never=('Music', 'Laughter')),
+    'clap': one('One person claps their hands five times, outdoors, close, cheerful' + DRY, 2, 4, most=1.9),
+    'stomp': one('Boots stamp a quick jig on a wooden floor', 2.4, 7, most=2.3, keep=3, like=('Knock', 'Thunk', 'Walk, footsteps', 'Tap', 'Wood'), never=('Beatboxing', 'Music', 'Speech'))
 }
 
 
@@ -261,7 +301,10 @@ def take(key, i): return RAW / f'{key}.{i}.mp3'
 
 def record(key, i, again):
     s, path = SOUNDS[key], take(key, i)
-    if again or not path.exists():
+    if (again or not path.exists()) and s.get('music'):
+        eleven.compose(s['text'], s['seconds'], path)
+        print('composed', path.name, flush=True)
+    elif again or not path.exists():
         eleven.effect(s['text'], s['seconds'], path, s['kind'] == 'loop', .5 if s['kind'] in ('hits', 'each') else .4)
         print('recorded', path.name, flush=True)
 
@@ -319,6 +362,17 @@ def trimmed(w, most):
     return w[max(0, live[0] * 441 - 300):min(len(w), (live[-1] + 4) * 441)][:int(most * RATE)]
 
 
+def pitched(w, want):
+    """The same sound at another pitch. Its own is the strongest low partial."""
+    size = 1 << 20
+    s, f = np.abs(np.fft.rfft(w * np.hanning(len(w)), n=size)), np.fft.rfftfreq(size, 1 / RATE)
+    low = (f > 70) & (f < 900)
+    ratio = want / f[low][s[low].argmax()]
+    while ratio > 1.9: ratio /= 2
+    while ratio < .53: ratio *= 2
+    return np.interp(np.arange(0, len(w) - 1, ratio), np.arange(len(w)), w)
+
+
 def seamless(w, over=1.6):
     """Lays the end over the beginning, so any recording can go round."""
     n = int(over * RATE)
@@ -334,10 +388,17 @@ def encode(w, path, quality='5', rate=RATE):
                     '-ar', str(rate), '-codec:a', 'libmp3lame', '-q:a', quality, str(path)], input=np.asarray(w, np.float32).tobytes(), check=True)
 
 
-def build(key):
+PICKS = GAME / 'tools/audio/picks.json'
+def stamp(key): return sum(take(key, i).stat().st_size for i in range(SOUNDS[key]['takes']))
+
+
+def build(key, all=False):
+    """With all, every candidate comes back uncut by any judge, for match.py to choose from."""
     s = SOUNDS[key]
     files = [take(key, i) for i in range(s['takes'])]
-    if 'like' in s:
+    pick = (json.loads(PICKS.read_text()) if PICKS.exists() and s['kind'] != 'tuned' else {}).get(key)
+    if all or pick and pick['stamp'] != stamp(key): pick = None
+    if 'like' in s and not all and not pick:
         import ears
         def score(f):
             heard = dict(ears.name(f, 521))
@@ -346,16 +407,24 @@ def build(key):
         print(key.ljust(14), 'takes', [round(v, 2) for v, _ in rank], 'keep', s['keep'])
         files = [f for _, f in rank[:s['keep']]]
     old = [OLD / f'{k}.mp3' for k in s['old']]
+    if s['kind'] == 'tuned':
+        w, s = pitched(load(take(s['source'], 0), RATE), s['pitch']), {**SOUNDS[s['source']], 'most': s['most']}
+        given = [w]
+    else: given = None
     if s['kind'] == 'loop':
-        w = seamless(trimmed(load((files + old)[0], RATE), 60))
+        if all: return [trimmed(load(f, RATE), 12) for f in files]
+        if pick: files = [files[i] for i in pick['keep']]
+        w = seamless(trimmed(given[0] if given else load((files + old)[0], RATE), 60))
         r = frames(w, 4410)
         w *= min(.11 / np.sqrt((r ** 2).mean()), .8 / np.abs(w).max())
         edge = int(.1 * RATE)
         encode(np.concatenate([w[-edge:], w, w[:edge]]), OUT / f'{key}.mp3', '7', 32000)
         return {'loop': [.1, round(.1 + len(w) / RATE, 5)]}
     slices = {'hits': lambda w: cut(w, s['most'], s['want'], s['lead']), 'each': lambda w: single(w, s['most'], s['lead']), 'one': lambda w: [trimmed(w, s['most'])]}[s['kind']]
-    parts = [x for f in files for x in slices(load(f, RATE))]
+    parts = [x for w in given or [load(f, RATE) for f in files] for x in slices(w)]
     parts += [trimmed(load(f, RATE), s['most']) for f in old]
+    if all: return parts
+    if pick: parts = [parts[i] for i in pick['keep']]
     row, spots, at = [np.zeros(int(.05 * RATE))], [], .05
     for x in parts:
         long = len(x) > 1.4 * RATE
@@ -370,6 +439,15 @@ def build(key):
 def main():
     names = [a for a in sys.argv[1:] if not a.startswith('--')]
     todo = names or list(SOUNDS)
+    if '--parts' in sys.argv:
+        # What match.py listens to: every candidate of every sound, and what it should be.
+        there = WORK / 'parts'
+        there.mkdir(exist_ok=True)
+        def lay(k):
+            parts = build(k, True)
+            np.savez(there / f'{k}.npz', stamp=stamp(k), text=SOUNDS[k]['text'], keep=SOUNDS[k].get('keep', 1 if SOUNDS[k]['kind'] == 'loop' else 99), **{f'p{i:03}': np.asarray(x, np.float32) for i, x in enumerate(parts)})
+        with pool.ThreadPoolExecutor(8) as crew: list(crew.map(lay, [k for k in todo if SOUNDS[k]['kind'] != 'tuned']))
+        return
     with pool.ThreadPoolExecutor(3) as crew:
         for task in [crew.submit(record, k, i, '--again' in sys.argv) for k in todo for i in range(SOUNDS[k]['takes'])]: task.result()
     path = OUT / 'index.json'
@@ -378,9 +456,9 @@ def main():
         for k, spot in zip(todo, crew.map(build, todo)):
             index[k] = spot
             if 'at' in spot: print(k.ljust(14), len(spot['at']), [d for _, d in spot['at']])
-    index = {k: index[k] for k in SOUNDS if k in index}
+    index = {k: index[k] for k in SOUNDS if k in index and not k.startswith('stone-')}
     for old in OUT.glob('*.mp3'):
-        if old.stem not in SOUNDS: old.unlink()
+        if old.stem not in index: old.unlink()
     path.write_text(json.dumps(index, separators=(',', ':')))
     print(len(index), 'keys', round(sum(f.stat().st_size for f in OUT.glob('*.mp3')) / 1e6, 1), 'MB, spent', eleven.spent)
 

@@ -25,7 +25,7 @@ export function makeRaids(g){
   if(!u)return
   const o=facts(u),nodes=Object.fromEntries(Object.entries(pages(o)).map(([k,p])=>[k,{...p,choices:p.choices.filter(c=>!c.off)}]))
   nodes.said={text:said[odds?.k]||'',leave:odds?.k==='settle'?'Goodbye, Captain':'Good day, Captain'}
-  if(odds?.ok!==undefined)nodes.counted=odds.ok?{text:counted(odds,true),leave:'Good day, Captain'}:{text:counted(odds,false),choices:[{say:'What would it cost to skip today?',to:'price'},{say:'Then you will have to take it.',op:'fight'}],leave:'Keep him waiting'}
+  if(odds?.ok!==undefined)nodes.counted=odds.ok?{...counted(odds,true),leave:'Good day, Captain'}:{...counted(odds,false),choices:[{say:'What would it cost to skip today?',to:'price'},{say:'Then you will have to take it.',op:'fight'}],leave:'Keep him waiting'}
   ask(u.h,'hear');odds&&(odds.u=u)
   g.converse({id:'raid',name:u.h.name},{id:'grubb',face:g.actorOf?.(u.e.id),talk:{name:captain+', '+company,title:company,nodes},pick:c=>{
    if(c.to){ask(u.h,'hear');return false}

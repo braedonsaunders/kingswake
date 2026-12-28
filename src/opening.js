@@ -32,7 +32,7 @@ export function course(keys,time,out){
 export function makeOpening(g){
  const motion=matchMedia('(prefers-reduced-motion: reduce)')
  const sound=g.sound,pose=[],[voice,text]=story.arrival
- let active=false,quiet=false,playing=false,spoken=false,called=false,loaded=false,skipped=false
+ let active=false,quiet=false,dressing=false,playing=false,spoken=false,called=false,loaded=false,skipped=false
  let town,origin,keys,card,started=0,landed=0,pass=0,abort,lastTool,night=false
  const wake=()=>{document.body.classList.remove('first-pier','pier-hint','pier-walk');quiet=false}
  function finish(){
@@ -43,6 +43,8 @@ export function makeOpening(g){
   sound.hushGroup('crossing')
   document.body.classList.remove('prologue')
   landed=g.clock
+  // Here you are. The street waits until you have looked yourself over.
+  if(g.mode==='play'&&!g.p.look)dressing=!!g.mirror?.open({then(){dressing=false;landed=g.clock}})
  }
  function skip(e){
   if(!active)return
@@ -70,7 +72,7 @@ export function makeOpening(g){
   keys=[...approach,end]
   card=document.createElement('div')
   card.id='opening'
-  card.innerHTML='<h1>West Reach</h1>'
+  card.innerHTML='<h1>West Reach</h1><small>Press any key to skip</small>'
   document.body.append(card)
   document.body.classList.add('prologue')
   abort=new AbortController()
@@ -113,7 +115,7 @@ export function makeOpening(g){
  }
  function update(){
   if(active&&g.mode!=='play')finish()
-  if(!quiet||active)return
+  if(!quiet||active||dressing)return
   const q=g.walker,p=g.p
   if(!q||g.mode!=='play'||p.first?.s!==0||g.fight||p.tool!==lastTool||p.hp<96||p.food<45||q.swim||q.row)return wake()
   const walked=Math.hypot(q.x-origin.x,q.z-origin.z)

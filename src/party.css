@@ -1,7 +1,7 @@
 #party{position:absolute;left:3%;bottom:212px;display:grid;gap:7px;pointer-events:none}
 #party>div{display:grid;grid-template-columns:minmax(74px,max-content) 92px max-content;gap:9px;align-items:center;font-size:14px;text-shadow:0 1px 3px #000,0 0 8px #000a}
 #party b{font:600 15px var(--title);color:#a9ecd9;letter-spacing:.03em;max-width:130px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-#party .track{height:5px;background:#06110fb0;border:1px solid #a9ecd94d;border-radius:3px;overflow:hidden}
+#party .track{width:92px;height:5px;background:#06110fb0;border:1px solid #a9ecd94d;border-radius:3px;overflow:hidden}
 #party .track i{display:block;height:100%;background:linear-gradient(90deg,#3f8f7c,#a9ecd9);transition:width .3s}
 #party small{font-size:13px;color:#dfe9e2;opacity:.9}
 #party .warn small{color:#f3c26b}#party .bad b,#party .bad small{color:#ff9a86}#party .bad .track{border-color:#ff9a8680}

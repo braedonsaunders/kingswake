@@ -62,13 +62,42 @@ export const aunts={
 }
 export const auntOf=id=>'Aunt '+shipOf.get(id).name
 // What everybody has noticed about the purser, without wondering why.
-export const clue=(who,id,time)=>{
- const n=numbers(id,time),p=lady(id)?['She','her','her']:['He','him','his'],w=i=>words[n[i]]
+export const clue=(who,id,time)=>clueOf(who,numbers(id,time))
+function clueOf(who,n){
+ const w=i=>words[n[i]],up=t=>t[0].toUpperCase()+t.slice(1)
  return {
-  fiddler:`“The purser? Comes up while the ink is drying and asks for a tune. Always ‘${w(0)[0].toUpperCase()+w(0).slice(1)} Loon${n[0]>1?'s':''} on a Log’. Says it helps ${p[1]} get started. I say, get started on what?”`,
-  aunt:`“${p[0]} takes ${w(1)} lump${n[1]>1?'s':''} of sugar. I have counted. ${w(1)[0].toUpperCase()+w(1).slice(1)}, in the middle of the afternoon, and says the number out loud. You learn a great deal about people from sugar.”`,
-  gambler:`“${p[0]} always puts ${p[2]} last crown on the ${w(2)}. Last one, every time. It has not come up yet. I hope it never does, I have grown used to the income.”`
+  fiddler:`“The purser? Comes up while the ink is drying and asks for a tune. Always ‘${up(w(0))} Loon${n[0]>1?'s':''} on a Log’. Says it helps with getting started. I say, getting started on what?”`,
+  aunt:`“${up(w(1))} lump${n[1]>1?'s':''} of sugar. I have counted. ${up(w(1))}, in the middle of the afternoon, and says the number out loud. You learn a great deal about a purser from sugar.”`,
+  gambler:`“The purser? Always puts that last crown on the ${w(2)}. Every time. It has not come up yet. I hope it never does, I have grown used to the income.”`
  }[who]
+}
+// What they say aboard whatever ship it is. Where she lies and when she sails goes underneath.
+export const aboard={
+ captain:{
+  first:'“Welcome aboard. She draws five feet, she burns two cords of pine a day, and she answers to nobody before breakfast. Neither do I.”',
+  where:'“There, off the bow. You will hear the whistle before you see the pier.”',
+  round:'“Round and round. Nineteen ships on five rounds, and every town on the lake has a boat by supper.”',
+  thripp:'“Owns the Line. Never been aboard. He had an idea, no money, and nineteen aunts, and the aunts had the money. So he named a ship for each of them. He wanted twenty ships. There is a story that he is still looking for an aunt.”',
+  aunts:'“They ride for life. Ours is down in the saloon now. She will tell you she never comes down to the saloon.”'},
+ purser:{
+  first:'“Tickets, luggage, lost gloves. What can I do for you?”',
+  cabin:'“There is one with a door that shuts. Where to?”',
+  sugar:'There is a pause. “The usual number,” says the purser, and puts a sheet of blotting paper over something on the desk.',
+  job:'“I sit an hour and I walk a little. Out by that door, up to the bow, a good look at the lake, and back. The lake has not done anything yet, but one of us ought to be watching it.”'},
+ steward:{
+  first:'“Sit anywhere, the chairs are screwed down. There is whitefish, there is pie, and there is a bun that has been round the lake eleven times. I would have the whitefish.”',
+  bun:'“Nobody. It is a member of the crew.”'},
+ fiddler:{first:'“Requests are welcome. We know four. Two of them are the same one, but slower.”'},
+ gambler:{first:'“Sit, sit. I am not playing anybody. I am only keeping the cards warm.”'},
+ aunt:{really:'“Everybody’s aunt is really somebody’s aunt, dear.”'},
+ player:{chat:'“I hold the notes down while my partner runs about on top of them.”'},
+ hand:{plank:'“Mind the plank. It is wider than it looks, and it knows it.”',rail:'“If you mean to be sick, the other rail. The wind is on this one.”'}
+}
+// Every way that the three who know a number can put it.
+export function clueLines(){
+ const out=[]
+ for(let k=1;k<=9;k++)for(const who of ['fiddler','aunt','gambler'])out.push([who+'-'+k,who,clueOf(who,[k,k,k])])
+ return out
 }
 export const thinks=['“What box?”','“That is the Line’s money, and the Line’s money is on its way to the bank. It has been on its way to the bank for six years.”','“I change the numbers every night. I would sooner forget my own name. I have a system.”']
 export const small=[

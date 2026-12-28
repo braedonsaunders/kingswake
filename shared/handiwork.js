@@ -19,3 +19,5 @@ export const heard=(i,at)=>{
  const x=i%stack.across-at%stack.across,y=Math.floor(i/stack.across)-Math.floor(at/stack.across)
  return Math.abs(x)<2&&Math.abs(y)<2?'near':'solid'
 }
+// What somebody says as they set it down in front of you.
+export const asks={'thorn/stroke':'“The drum, if you please. The whole yard is waiting.”','kiln/sample':'“One of these has something in it. Knuckles, not a hammer. You will know.”'}

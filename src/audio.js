@@ -175,6 +175,7 @@ export class Sound{
   }catch{}
  }
  play(k,amount=1,pan=0,delay=0){
+  if(k==='victory'||k==='st-victory'){this.score.sting('st-victory',amount);return}
   if(!k)return
   if(story[k])return this.tell(k)
   feel(k,amount)
@@ -366,8 +367,15 @@ export class Sound{
    source.start(ctx.currentTime+.01)
   })
  }
- // Something said that nobody has recorded: only the words, for as long as it takes to read them.
- words(text,{by='',secs=1.2+text.length/14,rank=2}={}){
+ // Something said. Out loud if anybody has recorded it, or else only the words,
+ // for as long as it takes to read them.
+ words(text,o={}){
+  const lines=this.master&&this.voiceList?.lines
+  if(!lines||!(lines[lineKey(text,o.voice)]||lines[lineKey(text)]))return this.written(text,o)
+  this.say(text,{voice:o.voice,at:o.at,rank:o.rank??2,wait:1,by:o.by||undefined}).then(ok=>{if(!ok)this.written(text,o)})
+  return true
+ }
+ written(text,{by='',secs=1.2+text.length/14,rank=2}={}){
   const sub=globalThis.document?.getElementById('subtitle');if(!sub||this.options.subtitles===false||this.captioned&&this.captioned.rank>rank)return false
   clearTimeout(this.subTimer);const item=this.captioned={rank};sub.textContent=(by?by+': ':'')+plain(text);sub.hidden=false
   this.subTimer=setTimeout(()=>{if(this.captioned===item){this.captioned=null;sub.hidden=true}},secs*1000)

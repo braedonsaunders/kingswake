@@ -1,4 +1,4 @@
-import {keeperOf,prices,dry} from '../shared/keepers.js'
+import {keeperOf,prices,dry,barTalk,cardTalk} from '../shared/keepers.js'
 import {rivalAt} from '../shared/rivals.js'
 import {siteById} from '../shared/sites.js'
 import {echoById,hearsay} from '../shared/echoes.js'
@@ -22,21 +22,22 @@ export function makeKeeper(g,{converse,send,note,resume,names}){
  }
  const mark=k=>{
   const purse=g.p.gold,cost=n=>`<span class="lr-note">${n} crowns${purse<n?'  ·  You have '+floor(purse):''}</span>`,rival=rivalAt(k.id),lead=g.quests.leads?.()[0],day=((g.w.time%2400)+2400)%2400,guest=g.p.quests&&hospitality(g.p.quests,k.id)
-  const menu=[{say:`${k.dish} ${cost(prices.meal)}`,op:'meal'},{say:'What have you heard?',op:'news'},{say:`A bed ${guest?'<span class="lr-note">On the house</span>':cost(prices.bed)}`,to:'bed'},...(lead?[{say:'Is anybody in trouble?',to:'lead'}]:[]),{say:'About the name over the door',to:'house'},{say:`A round for the whole room ${cost(prices.round)}`,op:'round'},...(rival?[{say:'Who plays cards in here?',to:'cards'}]:[])]
+  const menu=[{say:`${k.dish} ${cost(prices.meal)}`,op:'meal'},{say:'What have you heard?',op:'news'},{say:`A bed ${guest?'<span class="lr-note">On the house</span>':cost(prices.bed)}`,to:'bed'},...(lead?[{say:'Is anybody in trouble?',to:'lead'}]:[]),{say:'About the name over the door',to:'house'},{say:`A round for the whole room ${cost(prices.round)}`,op:'round'},...(rival?[{say:'Who plays cards in here?',to:'cards'}]:[]),{say:'Is there a mirror? <span class="lr-note">Change how you look</span>',op:'mirror'}]
   const back=[{say:'And another thing',to:'menu'}],page=(text,o={})=>({text,leave:'Take your leave',choices:back,...o})
-  return {id:'keeper',face:g.towns?.person(k.id,k.bar.index)?.actor,pick,talk:{name:k.name+', innkeeper',title:innName(k.id),nodes:{
+  return {id:'keeper',face:g.towns?.person(k.id,k.bar.index)?.actor,pick,talk:{name:k.name+', innkeeper',title:innName(k.id),voice:'inn-'+k.id,nodes:{
    first:page(k.hello,{choices:menu}),again:page(k.again,{choices:menu}),menu:page(last||k.again,{choices:menu}),
    house:page(k.house),eat:page(k.eat,{tail:'Health and hunger restored  ·  Well fed for four minutes'}),
-   bed:page(guest?'“Put that away. After what you did for us? The good room, and there is supper with it.”':k.bed,{choices:[...(day>150?[{say:'Wake me in the morning',op:'bed',till:'dawn'}]:[]),...(day<1150?[{say:'Wake me when the lamps are lit',op:'bed',till:'dusk'}]:[]),{say:'On second thoughts',to:'menu'}]}),
+   bed:page(guest?barTalk.guest:k.bed,{choices:[...(day>150?[{say:'Wake me in the morning',op:'bed',till:'dawn'}]:[]),...(day<1150?[{say:'Wake me when the lamps are lit',op:'bed',till:'dusk'}]:[]),{say:'On second thoughts',to:'menu'}]}),
    news:page(told,{choices:[{say:'Anything else?',op:'news'},...back]}),dry:page(dry[floor(g.w.time/97)%dry.length]),
    round:page(k.round+(told?'<br><br>And then, since you are buying, somebody leans over. '+told:'')),
-   cards:page(`“${rival?.name}. ${rival?.nerve<.2?'Goes easy on people.':rival?.nerve<.5?'Knows what to do with a bad hand.':'Do not play for anything that you would miss.'} Same seat, every night. You cannot miss it.”`),
-   lead:page(lead?`“${lead.who?lead.who+'. '+(lead.woman===undefined?'':'')+'Has been asking for somebody with two good hands. ':'Somebody ought to have a look. '}${lead.where}. They are calling it <i>${lead.title}.</i> I would start there.”`:'“Everybody’s fine. It’s unsettling.”')
+   cards:page(rival?cardTalk(rival):''),
+   lead:page(lead?`“${lead.who?lead.who+'. '+(lead.woman===undefined?'':'')+'Has been asking for somebody with two good hands. ':'Somebody ought to have a look. '}${lead.where}. They are calling it <i>${lead.title}.</i> I would start there.”`:barTalk.calm)
   }}}
  }
  const show=node=>{const k=on;if(k)converse(site(k.id),mark(k),node)}
  function pick(c){
   if(!c.op)return false
+  if(c.op==='mirror'){resume();setTimeout(()=>{if(!g.mirror.open())note('There is no room to stand in front of it here')},60);return true}
   if(c.op==='bed'){resume();setTimeout(()=>send('inn',{op:'bed',till:c.till}),120);return true}
   send('inn',{op:c.op});return true
  }
@@ -61,7 +62,7 @@ export function makeKeeper(g,{converse,send,note,resume,names}){
   if(m.op==='meal')g.seats?.serve()
   if(m.op==='meal'){g.sound?.play('munch',.7);note('Well fed  ·  You get your breath back faster')}
   if(!on||g.mode!=='dialog'||!/keeper$/.test(g.talking||''))return
-  last='“Will there be anything else?”';show({meal:'eat',news:'news',dry:'dry',round:'round'}[m.op])
+  last=barTalk.more;show({meal:'eat',news:'news',dry:'dry',round:'round'}[m.op])
  }
  return {near,talk,event,prompt:k=>`${k.name}  ·  Innkeeper`}
 }

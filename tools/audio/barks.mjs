@@ -295,3 +295,59 @@ export const barks={
   flee:['[shouting] Cut and run! Cut and run!'],
   sunk:['[shouting] She’s lost! Swim for it!']}
 }
+// The street has a great deal to say, and nobody should hear all of it in one
+// evening. The same people, on other days.
+const more={
+ 'folk-1':{
+  greet:['You look like somebody who’s come a long way for not much.','[cheerful] Good to see you on your feet!','Hello, hello. Don’t lean on that, it’s only paint.'],
+  talk:['I planted forty onions. I’ve got sixty. I don’t ask.','There’s a man up the coast who’ll sell you fog in a jar. I’ve bought two.','They’ve put the goats next to the washing. Whose idea was that?','My father fished this bay for fifty years. Never caught the one he was after.','Mind the pump. It bites.','I like a town with a clock. You always know what you’re late for.','The new lot are building right down to the water. Brave.'],
+  rain:['The roof’s holding. I haven’t looked, but it’s holding.','[cheerful] That’ll fill the barrel!'],
+  night:['Listen to that. Not a sound. Well, frogs.','[quietly] Mind the step. We lost a tax man on that step.','[yawns] One more turn round the square, and then bed.'],
+  morning:['Bread’s just out. Follow your nose.','[stretching] Ahh. First one up. Apart from the baker. And the hens.'],
+  boat:['Tie her up well. She’ll wander.','I’d give my left boot for a boat like one of those.'],storm:['[shouting] Leave the washing! It’s gone! It’s a kite now!'],
+  relief:['[breathes out] I’ve gone and dropped my onions.']},
+ 'folk-2':{
+  greet:['Hm? Oh. Hello.','You again. That’s not a complaint.','[gruff] Need something lifted?'],
+  talk:['I carried eleven barrels up that hill. Then they told me which hill.','A good knot is a quiet knot. My mother said that. She was a loud woman.','Somebody’s been feeding the gulls. I’ll find out who.','There’s three kinds of rope, and two of them are string.','They want the pier longer. The water’s right there. It was always right there.','Never buy a horse from a man who’s walking.','I’ve nothing against ducks. I’ve nothing for them either.'],
+  rain:['[grumbling] Now it rains. Now. I’ve just tarred that.','Wet rope. Wet boots. Wet bread. Don’t ask about the bread.'],
+  night:['[low] Whoever left that rope across the steps, we’ll be having words.','[yawning] They’ll want it all moved back in the morning.','Good night for eels.'],
+  morning:['[groans] Who invented mornings?','Tide’s where it was. There isn’t one. I still look.'],
+  boat:['Coil it to the right. The right. Never mind, I’ll do it.','She sits low. What’ve you got in there, bricks?'],storm:['[shouting] Double the lines! Double everything!'],
+  relief:['[grunts] Thought I’d have to put this down.']},
+ 'folk-3':{
+  greet:['There you are. I was only just thinking nobody would come by.','[warm] You’ve the look of somebody who could use some soup.','A fine day, or it was.'],
+  talk:['I’ve been learning the names of the islands. There’s a lot of islands.','They say the lake’s not deep. They say it every time they lose something in it.','My neighbour’s taken up the fiddle. I’ve taken up walking.','I sent a letter in the spring. The answer came by goose, as far as I can tell.','There’s a pine out there older than the last nine kings. Better behaved, too.','I met a moose on the path. We agreed it was his path.','If you’re going north, take a scarf. If you’re going south, take a scarf.'],
+  rain:['[content] I do like the sound of it. From indoors.','A soft day, my mother would say. She never owned a hat.'],
+  night:['[softly] You can see the lamps right across the water. Every one of them’s somebody’s supper.','[quietly] Hear that? A loon. Or it’s Bishop, being a loon.','You’ll not find anybody up but the watch and the guilty.'],
+  morning:['[softly] Look at the mist on that. I’d have got up earlier if I’d known.','A good morning to you. I’ve burnt the porridge, otherwise a good morning.'],
+  boat:['You’ll want to be off the water before that wind turns.','I rowed across once. I was aiming for the other side of the pier.'],storm:['[calling out] Come in, come in! Any door! We’re not particular!'],
+  relief:['[weakly] Would you look at that. My hands are shaking.']},
+ 'folk-4':{
+  greet:['[bright] I like your boots! Where did you get your boots?','You’re the one with the boat! Are you the one with the boat?','[out of breath] Can’t stop! I’m late! Hello!'],
+  talk:['I counted all the hens. Then they moved.','I’m saving up for a telescope. I’ve got a crown and a half, and a nice stone.','There’s a pig in the yard called Admiral. He knows it, too.','I swam to the rock and back. Don’t tell my aunt.','The echo stones talk if you’re quiet. I’m not very good at that part.','I’m not lost. I’m having a look round.','Somebody said the captain of the steamer cries at songs. I’ve been practising songs.'],
+  rain:['[delighted] There’s a puddle by the well you could sail in!','I’m not cold. I’m only shaking.'],
+  night:['[whispers] There’s an owl on the inn. It’s looking right at us.','[whispers] You can see every single star from the end of the pier. I counted up to supper.','[yawns] I’m not tired. That was a stretch.'],
+  morning:['[excited] I’ve been up for ages! I’ve done everything already!','Is it breakfast? It smells like breakfast.'],
+  boat:['Can I be a captain by next summer? Is that enough time?','What’s she called? She’s got to be called something.'],storm:['[shouting, thrilled] Count! Count till the thunder! One! Two!'],
+  relief:['[breathless] Was that real? That was real.']},
+ 'folk-5':{
+  greet:['[warm] There’s a chair and there’s tea. That’s all I’ve got, but there’s plenty of it.','You’re very welcome, whoever you are.','Will you look who the wind’s blown in.'],
+  talk:['I’ve a brother in every harbour. It’s a lot of birthdays.','They painted the door green. It was green before. It’s a different green, I’m told.','That goose has it in for the priest. I’m saying nothing.','You could set a table with what floats in after a storm. I have done.','I asked for a wee house near the water. I should have asked how near.','There’s not a thing wrong in this town that a second pot wouldn’t mend.','She says she’s ninety. She’s been ninety since I came.'],
+  rain:['[laughing] Come under here, you’ll be drowned!','Grand weather, if you’re a turnip.'],
+  night:['[softly] I leave the lamp in the window. You never know who’s out.','[low] Mind yourself on the quay. It moves, after midnight. It’s the planks. It’s probably the planks.','Go on home to your bed. The town’ll be here in the morning.'],
+  morning:['[warm] You’re up! There’s an egg going, if you’re quick.','[sighs, happy] That’s the best hour of the day, and nobody in it.'],
+  boat:['Is that every one of them back? I like to count them in.','Wave to the ones going out. It costs nothing.'],storm:['[calling out] Bring the children in! And the hens! Hens first!'],
+  relief:['[sighs] I’ll put the kettle on, so.']},
+ 'folk-6':{
+  greet:['Wipe your feet. I know we’re outside.','You’ve a button loose. There. That’s been bothering me.','[dry] Oh good. Company.'],
+  talk:['He’s built a shed for his shed.','I said it would fall down. I didn’t push it. I said it.','Two crowns for a cabbage! I’ve known cabbages with better manners.','They’ve a new sign at the inn. Same beer.','I don’t gossip. I just leave the window open.','That fence was straight when I went to bed.','If one more person tells me it’s a quiet little place, I shall scream.'],
+  rain:['There goes the washing. There goes the line. There goes next door’s line.','[sniffs] It was dry before you got here.'],
+  night:['[low] There’s a light in the chandler’s, and there shouldn’t be. I’m only saying.','You want to be careful, wandering about. People like me might notice.','[yawns] If that dog starts again, I’ll join in.'],
+  morning:['Nobody speaks to me before the kettle’s boiled. That includes you.','[brisk] Half the day’s gone! It’s nearly seven!'],
+  boat:['You’ve left your sail up. No. No, that’s a cloud.','That one’s been tied there since spring. I’ve started dusting it.'],storm:['[shouting] Who left that gate? There’s pigs in the road!'],
+  relief:['[sharply] And don’t do it again.']},
+ 'watch-fort':{patrol:['Eleven years on this post. They’ve never found my replacement.','If you hear a horn, that’s us. If you hear two, that’s us running.']},
+ 'watch-pine':{patrol:['Keep to the track after dark. The track’s the bit without wolves.','I’ve a good dog and a bad knee. Between us we manage.']},
+ 'watch-abbey':{patrol:['The bees are out by the wall. They’re kind, if you are.','We leave a lamp lit on the water side. Somebody always needs it.']}
+}
+for(const [who,events] of Object.entries(more))for(const [k,l] of Object.entries(events))(barks[who][k]??=[]).push(...l)

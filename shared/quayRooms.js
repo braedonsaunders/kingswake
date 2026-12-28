@@ -3,6 +3,15 @@
 // thing it is proud of. Six trades, eighteen rooms, and something to do in each.
 const {PI,min,max,abs,floor,round}=Math
 export const doorway=2.71,DAY=2400
+// How each of the six is done, in the words of whoever keeps the room.
+export const howTo={
+ lake:'“Look at it. That is all. Whatever you look at, it will tell you what it is. If you want to go there, put a pin in your chart. The brass pins, you have found. The <i>bone</i> ones, you have not. And if you have been somewhere since I saw you last, there is a crown in it for each. Somebody has to do the walking.”',
+ boats:'“You push the plane. You stop at the chalk line. Not before the chalk line. Not after the chalk line. Three good ones make a plank, and twelve planks make a boat. There are two crowns in every plank, and a drink in the last one.”',
+ scales:'“That goes on the left. These go on the right, until it hangs level. One, three, nine and twenty-seven. If you have put on too much, you can put one in on the <i>other</i> side, with the thing itself. People never think of that. They go home.”',
+ press:'“Whatever happened. You ink it, you run it in, you pull the bar. Then there it is in black and white, and it <i>has</i> happened. That is all history is. It’s a very heavy bar.”',
+ glass:'“You gather some on the pipe. You blow. You fill that ring, and then you <i>stop.</i> That is the difficult part. Everybody can blow. What we are short of, on this lake, is people who can stop.”',
+ finds:'“Things. In a row. Pick one up. I’ll tell you what the three people told me, and you tell me who was lying. There are ten.”'
+}
 const list=[
  {id:'west',kind:'lake',name:'The Lake Room',keeper:'Wilhelmina Fox',title:'Keeper of the model',as:'goodwife',dye:0x35566b,
   hello:'“Do not lean on Ontario,” says Wilhelmina Fox. Then she looks up. “Oh, you’ve got a <i>boat.</i> Come here. Come and look at where you are.”',

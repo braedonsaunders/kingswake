@@ -63,6 +63,11 @@ export function makeCompany(g,{send,note,page,chart}){
   if(m.type==='say'){line(m.name,m.text,mine?'mine':'');if(!mine)g.sound?.play('page',.6);return}
   const who=g.players.find(p=>p.id===m.id);if(!who)return
   if(m.type==='point'){g.sound?.play('page',.45);if(!mine)line(who.name,'marks a spot','deed');return}
+  // Hands and boots are heard from where they are.
+  if(m.type==='sign'){
+   const at=mine?g.walker:who.travel,spot=at&&{x:at.x,y:(at.y||0)+1.1,z:at.z}
+   if(m.k==='clap')g.sound?.emit?.('clap',{at:spot,v:.8});if(m.k==='cheer')g.sound?.emit?.('cheer',{at:spot,v:.35});if(m.k==='dance')for(let i=0;i<4;i++)g.sound?.emit?.('stomp',{at:spot,v:.6,delay:.5+i*2.1})
+  }
   if(m.type==='sign'&&(mine||g.walker&&who.travel&&hypot(who.travel.x-g.walker.x,who.travel.z-g.walker.z)<70))line(mine?'You':who.name,mine?signs[m.k].label.toLowerCase():signs[m.k].said,'deed')
  }
  // What was said before we came is there when the line is opened.

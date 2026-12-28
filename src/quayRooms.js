@@ -2,7 +2,7 @@ import './quayRooms.css'
 import * as T from 'three'
 import {makeFolk} from './folk.js'
 import {district} from '../shared/streets.js'
-import {hallOf,shop,words} from '../shared/quayRooms.js'
+import {hallOf,shop,words,howTo} from '../shared/quayRooms.js'
 import {makeLake} from './quayLake.js'
 import {makeShop,makeScales,makePress,makeGlass,makeFinds} from './quayTrades.js'
 import {gazette} from '../shared/gazette.js'
@@ -73,20 +73,13 @@ export function makeQuayRooms(scene,chart,g){
  }
  function pages(r){
   const {h}=r,a=h.keeper.split(' ')[0]==='Sister'?h.keeper:h.keeper.split(' ')[0],back=[{say:'And another thing',to:'menu'}],page=(text,o={})=>({text,leave:'Take your leave',choices:back,...o}),yard=g.w.province?.halls?.[h.id],left=shop.planks-(yard?.n||0)
-  const how={
-   lake:`“Look at it. That is all,” says ${a}. “Whatever you look at, it will tell you what it is. If you want to go there, put a pin in your chart. The brass pins, you have found. The <i>bone</i> ones, you have not. And if you have been somewhere since I saw you last, there is a crown in it for each. Somebody has to do the walking.”`,
-   boats:`“You push the plane. You stop at the chalk line,” says ${a}. “Not before the chalk line. Not after the chalk line. Three good ones make a plank, and ${yard?.n?`she only wants ${left>1?words[left]+' more':'one more'}`:'twelve planks make a boat'}. There are two crowns in every plank, and a drink in the last one.”`,
-   scales:`“That goes on the left. These go on the right, until it hangs level,” says ${a}. “One, three, nine and twenty-seven. If you have put on too much, you can put one in on the <i>other</i> side, with the thing itself. People never think of that. They go home.”`,
-   press:`“Whatever happened,” says ${a}. “You ink it, you run it in, you pull the bar. Then there it is in black and white, and it <i>has</i> happened. That is all history is. It’s a very heavy bar.”`,
-   glass:`“You gather some on the pipe. You blow. You fill that ring,” says ${a}, “and then you <i>stop.</i> That is the difficult part. Everybody can blow. What we are short of, on this lake, is people who can stop.”`,
-   finds:`“Things. In a row,” says ${a}. “Pick one up. I’ll tell you what the three people told me, and you tell me who was lying. So far you know ${book().knows?.length?words[book().knows.length]:'none'} of them. There are ten.”`
-  }[h.kind]
-  const m=menu(r);return {first:page(h.hello,{choices:m}),again:page(h.again,{choices:m}),menu:page('“Well?”',{choices:m}),how:page(how),house:page(h.house),
-   none:page(`“Where?” says ${a}. You think about it. “No, you <i>told</i> me about those,” says ${a}, kindly.`),paid:page(r.paid||'',{tail:r.tail})}
+  const count={boats:()=>left>0&&left<shop.planks?(left>1?words[left]+' planks to go':'One plank to go'):'',finds:()=>'You know '+(book().knows?.length?words[book().knows.length]:'none')+' of ten'}[h.kind]?.()
+  const m=menu(r);return {first:page(h.hello,{choices:m}),again:page(h.again,{choices:m}),menu:page('“Well?”',{choices:m}),how:page(howTo[h.kind],{tail:count}),house:page(h.house),
+   none:page('“Where?” You think about it. “No, you <i>told</i> me about those.”'),paid:page(r.paid||'',{tail:r.tail})}
  }
  function chat(node){
   const r=talking||on,h=r.h
-  g.converse({id:'hall-'+h.id,name:h.name},{id:'keeper',face:r.keeper,pick:c=>{if(c.op!=='report')return false;send('hall',{op:'report'});return true},talk:{name:h.keeper+', '+h.title.toLowerCase(),title:h.name,nodes:pages(r)}},node)
+  g.converse({id:'hall-'+h.id,name:h.name},{id:'keeper',face:r.keeper,pick:c=>{if(c.op!=='report')return false;send('hall',{op:'report'});return true},talk:{name:h.keeper+', '+h.title.toLowerCase(),title:h.name,voice:'room-'+h.id,nodes:pages(r)}},node)
  }
  function talk(){talking=on;const been=mine(on.h.id)?.n;send('hall',{op:'hello'});chat(been?'again':'first')}
  // --- tomorrow’s paper ---------------------------------------------------------------------

@@ -1,7 +1,7 @@
 import './steamRide.css'
 import {ships,shipOf,callsAt,stopped,fare,line} from '../shared/steamers.js'
 import {pacing,meant,overside,toWorld,toShip,alongside,plank,office,prom,unwalled,aboard as spots,Y0,Y1,Y2} from '../shared/steamDeck.js'
-import {captainOf,purserOf,lady,yarns,aunts,auntOf,clue,thinks,small,purses,dry,cries,crew,places,supper,today,words as spelled} from '../shared/steamLife.js'
+import {captainOf,purserOf,lady,yarns,aunts,auntOf,clue,thinks,small,purses,dry,cries,crew,places,aboard,supper,today,words as spelled} from '../shared/steamLife.js'
 import {shores} from '../shared/realm.js'
 import {hourOf} from '../shared/attend.js'
 import {specs} from '../shared/navy.js'
@@ -77,6 +77,8 @@ export function makeSteamRide(g,{send,note,converse,modal,resume,dialog}){
   return best
  }
  const titles={captain:'who is steering',steward:'supper, '+supper+' crowns',aunt:'part owner',gambler:'cards',fiddler:'the band',player:'the band',purser:'purser',hand:'deckhand'}
+ // Which of the recorded voices it is.
+ const masters=['Edra Flint','Mag Crowle'],clerks=['Ames Drake','Silke Haw'],talker=e=>(e.who.voice??1)<3?'folk-2':'folk-5'
  const named=(id,e)=>({captain:captainOf(id),purser:purserOf(id),aunt:auntOf(id),steward:'The steward',gambler:'A card player',fiddler:'The fiddler',player:'The other half of the band',hand:'A deckhand'}[e.role]||'A passenger')
  const label=(id,e)=>!e.role||e.role==='hand'?'Greet  \u00b7  '+(e.role?'a deckhand':'a passenger'):named(id,e)+'  \u00b7  '+titles[e.role]
  // --- Talk --------------------------------------------------------------------------
@@ -84,9 +86,9 @@ export function makeSteamRide(g,{send,note,converse,modal,resume,dialog}){
   const id=l.s.id,name=named(id,e),o=line_().folk.of(id),actor=line_().folk.actor(e),s=l.at
   if(!e.role||e.role==='hand'||e.role==='player'){
    if(g.clock-chat<1.1)return;chat=g.clock
-   const k=e.role?.length?(e.role==='player'?'“I hold the notes down while my partner runs about on top of them.”':s.port?'“Mind the plank. It is wider than it looks, and it knows it.”':'“If you mean to be sick, the other rail. The wind is on this one.”'):small[(e.i*7+today(g.w.time)*3+floor(g.clock/40))%small.length]
+   const k=e.role?.length?(e.role==='player'?aboard.player.chat:s.port?aboard.hand.plank:aboard.hand.rail):small[(e.i*7+today(g.w.time)*3+floor(g.clock/40))%small.length]
    const text=k.replace(/[“”]/g,''),secs=max(2.6,1.2+text.length/14)
-   Promise.resolve(g.sound?.say?.(k,{voice:'folk-'+((e.who.voice??1)+1),at:{x:e.who.x,y:e.who.y+1.5,z:e.who.z},rank:2,wait:1,by:name})).then(ok=>{if(!ok&&!g.sound?.words?.(text,{by:name,secs}))note(name+': '+text)});return
+   Promise.resolve(g.sound?.say?.(k,{voice:talker(e),at:{x:e.who.x,y:e.who.y+1.5,z:e.who.z},rank:2,wait:1,by:name})).then(ok=>{if(!ok&&!g.sound?.words?.(text,{by:name,secs}))note(name+': '+text)});return
   }
   o.talk=e.role;page(l,e,name,actor,'first')
  }
@@ -95,34 +97,34 @@ export function makeSteamRide(g,{send,note,converse,modal,resume,dialog}){
   const id=l.s.id,q=g.walker,n=noted(id),t=g.w.time
   if(e.role==='captain'){
    const place=g.shore?.nearest?.(q.x,q.z),side=place&&place.id!==l.at.port?`That is ${place.name} ${wrap(atan2(place.x-q.x,q.z-place.z)-l.at.yaw)>0?'to starboard':'to port'}, ${(hypot(place.x-q.x,place.z-q.z)/1000).toFixed(1)} kilometres. `:''
-   return {first:{text:`“Welcome to the ${l.s.name}. She draws five feet, she burns two cords of pine a day, and she answers to nobody before breakfast. Neither do I.”`,choices:[
+   return {first:{text:aboard.captain.first,tail:l.s.name,choices:[
      {say:'Where are we?',to:'where'},{say:'Tell me something about the lake.',to:'yarn'},{say:'Who is Barnaby Thripp?',to:'thripp'},{say:'May I blow the whistle?',extra:t-blown<20?'when she has her breath back':'“Go on, then.”',whistle:true}],leave:'Leave the wheelhouse to its work'},
-    where:{text:`“${side}${next(l)} ${l.at.port?'':'You will hear the whistle before you see the pier.'}”`,choices:[{say:'And after that?',to:'round'},{say:'Thank you.',to:'first'}]},
-    round:{text:`“Round and round. ${l.s.round.stops.map(town).join(', ')}, and then ${town(l.s.round.stops[0])} again. Nineteen ships on five rounds, and every town on the lake has a boat by supper.”`,choices:[{say:'Thank you.',to:'first'}]},
+    where:{text:aboard.captain.where,tail:side+next(l),choices:[{say:'And after that?',to:'round'},{say:'Thank you.',to:'first'}]},
+    round:{text:aboard.captain.round,tail:l.s.round.stops.map(town).join('  ·  ')+'  ·  and '+town(l.s.round.stops[0])+' again',choices:[{say:'Thank you.',to:'first'}]},
     yarn:{text:`“${yarns[yarn%yarns.length]}”`,tail:'This one is true',choices:[{say:'Another?',more:true},{say:'I will look at the water differently.',to:'first'}]},
-    thripp:{text:'“Owns the Line. Never been aboard. He had an idea, no money, and nineteen aunts, and the aunts had the money. So he named a ship for each of them. He wanted twenty ships. There is a story that he is still looking for an aunt.”',choices:[{say:'And the aunts?',to:'aunts'},{say:'Of course.',to:'first'}]},
-    aunts:{text:`“They ride for life. ${auntOf(id)} is down in the saloon now. She will tell you she never comes down to the saloon.”`,choices:[{say:'Of course.',to:'first'}]}}
+    thripp:{text:aboard.captain.thripp,choices:[{say:'And the aunts?',to:'aunts'},{say:'Of course.',to:'first'}]},
+    aunts:{text:aboard.captain.aunts,tail:auntOf(id),choices:[{say:'Of course.',to:'first'}]}}
   }
-  if(e.role==='purser')return {first:{text:`“${purserOf(id)}, purser. Tickets, luggage, lost gloves. ${next(l)}”`,choices:[
+  if(e.role==='purser')return {first:{text:aboard.purser.first,tail:next(l),choices:[
     {say:'A cabin, please. Wake me when we get there.',extra:'no charge',to:'cabin'},{say:'What is in the box?',to:'box'},...(n.aunt?[{say:'How many sugars do you take?',to:'sugar'}]:[]),{say:'Is this a good job?',to:'job'}],leave:'Take your leave'},
-   cabin:{text:'“There is one with a door that shuts. Where to?”',choices:[...l.s.round.stops.filter(k=>k!==l.at.port).map(k=>({say:town(k),cabin:k})),{say:'I will stay on deck.',to:'first'}]},
+   cabin:{text:aboard.purser.cabin,choices:[...l.s.round.stops.filter(k=>k!==l.at.port).map(k=>({say:town(k),cabin:k})),{say:'I will stay on deck.',to:'first'}]},
    box:{text:thinks[today(t)%thinks.length],choices:[{say:'I only wondered.',to:'first'}]},
-   sugar:{text:'There is a pause. “The usual number,” says the purser, and puts a sheet of blotting paper over something on the desk.',choices:[{say:'Of course.',to:'first'}]},
-   job:{text:'“I sit an hour and I walk a little. Out by that door, up to the bow, a good look at the lake, and back. The lake has not done anything yet, but one of us ought to be watching it.”',choices:[{say:'Quite right.',to:'first'}]}}
-  if(e.role==='steward')return {first:{text:'“Sit anywhere, the chairs are screwed down. There is whitefish, there is pie, and there is a bun that has been round the lake eleven times. I would have the whitefish.”',choices:[{say:'Supper, then.',extra:supper+' crowns',supper:true,off:g.p.gold<supper},{say:'Who eats the bun?',to:'bun'}],leave:'Not just now'},
-   bun:{text:'“Nobody. It is a member of the crew.”',choices:[{say:'Of course it is.',to:'first'}]}}
+   sugar:{text:aboard.purser.sugar,choices:[{say:'Of course.',to:'first'}]},
+   job:{text:aboard.purser.job,choices:[{say:'Quite right.',to:'first'}]}}
+  if(e.role==='steward')return {first:{text:aboard.steward.first,choices:[{say:'Supper, then.',extra:supper+' crowns',supper:true,off:g.p.gold<supper},{say:'Who eats the bun?',to:'bun'}],leave:'Not just now'},
+   bun:{text:aboard.steward.bun,choices:[{say:'Of course it is.',to:'first'}]}}
   const tell={aunt:['first','aunt'],fiddler:['first','fiddler'],gambler:['first','gambler']}[e.role]
   if(!tell)return null
-  const open={aunt:`“${aunts[id]}”`,fiddler:'“Requests are welcome. We know four. Two of them are the same one, but slower.”',gambler:'“Sit, sit. I am not playing anybody. I am only keeping the cards warm.”'}[e.role]
+  const open={aunt:`“${aunts[id]}”`,fiddler:aboard.fiddler.first,gambler:aboard.gambler.first}[e.role]
   const ask={aunt:'What is the purser like?',fiddler:'Does anybody ever ask for a tune?',gambler:'Who do you usually play?'}[e.role]
   return {first:{text:open,choices:[{say:ask,to:'clue'},...(e.role==='aunt'?[{say:'Are you really his aunt?',to:'really'}]:[])],leave:'Take your leave'},
    clue:{text:clue(e.role,id,t),note:e.role,choices:[{say:e.role==='aunt'?'You notice a good deal.':'I see.',to:'first'}]},
-   really:{text:'“Everybody’s aunt is really somebody’s aunt, dear.”',choices:[{say:'That is true.',to:'first'}]}}
+   really:{text:aboard.aunt.really,choices:[{say:'That is true.',to:'first'}]}}
  }
  function page(l,e,name,actor,node){
   const nodes=lore(l,e),id=l.s.id;if(!nodes)return
   if(nodes[node].note)noted(id)[nodes[node].note]=true
-  converse({id:'steam-'+id,name:l.s.name},{id:e.role,face:actor,talk:{name:name+', the '+l.s.name,title:name,tale:line.name,nodes},leave(){const o=line_().folk.of(id);if(o)o.talk=null},pick:c=>{
+  converse({id:'steam-'+id,name:l.s.name},{id:e.role,face:actor,talk:{name:name+', the '+l.s.name,title:name,tale:line.name,voice:e.role==='captain'?masters[ships.findIndex(q=>q.id===id)%2]:e.role==='purser'?clerks[+lady(id)]:'',nodes},leave(){const o=line_().folk.of(id);if(o)o.talk=null},pick:c=>{
    if(c.whistle){resume();if(g.w.time-blown<20){note('One at a time. She has only the one breath');return true}blown=g.w.time;send('steam',{op:'whistle'});return true}
    if(c.more){yarn++;page(l,e,name,actor,'yarn');return true}
    if(c.supper){resume();send('steam',{op:'supper'});return true}
@@ -182,7 +184,7 @@ export function makeSteamRide(g,{send,note,converse,modal,resume,dialog}){
  // --- The times -----------------------------------------------------------------------
  function times(port){
   const list=callsAt(port,g.w.time,g.w.province?.steam||{},6)
-  dialog('letter');modal(town(port)+' Pier',`<div class="letter st-page"><table class="st-times">${list.map(c=>{const d=c.at-g.w.time;return `<tr><td>${d<=0?'At the pier now':clockFace(c.at)}</td><td><i style="background:#${c.ship.round.sash.toString(16).padStart(6,'0')}"></i>${c.ship.name}, for ${town(c.to)}</td><td>${d<=0?'leaving soon':'in '+soon(d)}</td></tr>`}).join('')}</table><p>Tickets aboard, ${fare} crowns, as far as you like. Passengers may be taken on in the middle of the lake if they wave. Nineteen steamers, one for every aunt.</p></div><button class="action" data-do="resume">Continue</button>`,line.name)
+  dialog('letter');modal(town(port)+' Pier',`<div class="letter st-page"><table class="st-times">${list.map(c=>{const d=c.at-g.w.time;return `<tr><td>${d<=0?'At the pier now':clockFace(c.at)}</td><td><i style="background:#${c.ship.round.sash.toString(16).padStart(6,'0')}"></i>${c.ship.name}, for ${town(c.to)}</td><td>${d<=0?'leaving soon':'in '+soon(d)}</td></tr>`}).join('')}</table><p>Tickets aboard, ${fare} crowns, as far as you like. Out on the lake, bring your boat alongside a steamer and press F to go aboard. Nineteen steamers, one for every aunt.</p></div><button class="action" data-do="resume">Continue</button>`,line.name)
  }
  // --- What she tells us ------------------------------------------------------------------
  function event(m){
@@ -207,8 +209,8 @@ export function makeSteamRide(g,{send,note,converse,modal,resume,dialog}){
   if(m.op==='empty')return note('There is a receipt in it. That is all')
   if(m.op==='shut'){const e=document.querySelector('.sb');g.sound?.play?.('thump',.7);if(e){e.classList.remove('no');void e.offsetWidth;e.classList.add('no');const c=document.querySelector('.sb-notes');if(c){let p=c.querySelector('.r');if(!p){p=document.createElement('span');p.className='r';c.append(p)}p.textContent=(m.right?spelled[m.right][0].toUpperCase()+spelled[m.right].slice(1)+' of them clicked. ':'Nothing clicked. ')+(m.last?'':m.left===1?'One more wrong guess and the bell rings.':'')}}if(m.last)shutBox();return}
   if(m.op==='open'){if(l)l.lift=true;if(close)g.sound?.emit?.('gate',{at:pos});if(me){shutBox();g.sound?.play?.('treasure',1);if(m.first)setTimeout(()=>g.places.say('The spare whistle','Brass, as long as your hand, in the corner behind the money. The label says SPARE. Steamers will stop for you now, whether they like it or not.',{kind:'A keepsake',note:'J · Lake book',time:9}),1600);if(m.quiet)setTimeout(()=>note('The purser will be back at the desk before long'),4200)}return}
-  if(m.op==='purse'){const e=line_()?.folk.of(m.id)?.seats.get(m.i),text=purses[m.line],p=e&&{x:e.who.x,y:e.who.y+1.5,z:e.who.z};g.sound?.play?.('coin',.8);Promise.resolve(g.sound?.say?.(text,{voice:'folk-'+((e?.who.voice??1)+1),at:p,rank:2,wait:1,by:'A passenger'})).then(ok=>{if(!ok)g.sound?.words?.(text.replace(/[“”]/g,''),{by:'A passenger',secs:3.4})});return}
-  if(m.op==='dry')return g.sound?.words?.(dry.replace(/[“”]/g,''),{by:'A passenger',secs:3})
+  if(m.op==='purse'){const e=line_()?.folk.of(m.id)?.seats.get(m.i),text=purses[m.line],p=e&&{x:e.who.x,y:e.who.y+1.5,z:e.who.z};g.sound?.play?.('coin',.8);Promise.resolve(g.sound?.say?.(text,{voice:e?talker(e):'folk-2',at:p,rank:2,wait:1,by:'A passenger'})).then(ok=>{if(!ok)g.sound?.words?.(text.replace(/[“”]/g,''),{by:'A passenger',secs:3.4})});return}
+  if(m.op==='dry')return g.sound?.words?.(dry,{by:'A passenger',secs:3})
   if(m.op==='supper'){g.sound?.play?.('munch',.9);note('The whitefish was the right choice');return}
  }
  function shutBox(){const up=atBox();boxed=false;if(up)resume()}

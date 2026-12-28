@@ -9,7 +9,7 @@ import './mirror.css'
 // light as everything else, and may change one's mind about the coat.
 const {sin,cos,atan2,min,max,PI,exp,random,floor}=Math,hex=v=>'#'+v.toString(16).padStart(6,'0')
 export function makeMirror(g,{send,modal,resume,page}){
- let worn=null,me=null,k=0,going=false,look=null,spin=0,turn=0,at=null,side=0,drag=null,saved=''
+ let worn=null,me=null,k=0,going=false,look=null,spin=0,turn=0,at=null,side=0,drag=null,saved='',first=null
  const names={top:'Coat',bottom:'Trousers',second:'Scarf and belt',hair:'Hair'},label=(as,i)=>({goodwife:{second:'Apron',hair:'Headscarf',bottom:'Skirt'},crone:{hair:'Headscarf'},maid:{second:'Sash',bottom:'Skirt'},docker:{second:'Vest'},sailor:{top:'Shirt'},deckhand:{top:'Shirt'}}[as]?.[garments[i]]||names[garments[i]])
  const mine=()=>({id:g.p.id,look,gear:g.p.gear,skills:g.p.skills,tool:'hands'})
  // Somewhere there is room to stand back from oneself.
@@ -18,11 +18,12 @@ export function makeMirror(g,{send,modal,resume,page}){
   let best=q.yaw,far=0;for(const o of [0,.4,-.4,.8,-.8,1.3,-1.3,2,-2,2.7,-2.7,PI]){const r=free(q.yaw+o);if(r>far+.3){far=r;best=q.yaw+o}if(far>3.6)break}
   return {yaw:best,r:min(3.35,max(1.7,far-.45))}
  }
- function open(){
+// The first time is on the pier, before anybody has said a word; then says what comes next.
+ function open(o={}){
   const q=g.walker
   if(!q||q.swim||q.deck||g.p.down||g.p.flight)return false
   g.stowTool?.();look={...lookOf(g.p,eldest(g.players,g.p))};if(look.deal!=null)look=plain(look)
-  saved=JSON.stringify(look);const r=room(q);at={x:q.x,y:q.y,z:q.z,...r};spin=.35;turn=0;going=false;k=0;draw();return true
+  first=o.then||null;saved=JSON.stringify(look);const r=room(q);at={x:q.x,y:q.y,z:q.z,...r};spin=.35;turn=0;going=false;k=0;draw();return true
  }
  // What was dealt, written out, so that one thing of it can be changed.
  function plain({as,deal}){let h=2166136261;for(const c of 'player'+deal)h=Math.imul(h^c.charCodeAt(0),16777619)
@@ -32,10 +33,10 @@ export function makeMirror(g,{send,modal,resume,page}){
   const swatch=(part,list)=>`<div class="mr-row"><span>${label(look.as,garments.indexOf(part))}</span><div class="mr-dyes"><button class="none ${look[part]==null?'on':''}" data-mr="${part}/" aria-label="As it is"></button>${list.map(v=>`<button style="--c:${hex(v)}" class="${look[part]===v?'on':''}" data-mr="${part}/${v}" aria-label="${hex(v)}"></button>`).join('')}</div></div>`
   const tone=['#e2b592','#dfae8c','#c08d6c','#93654a','#6a4632','#4a3024'],dark=['#8a5a41','#a06c4f','#c79273','#b07f60','#6d4633','#8a5a41']
   const skins=chest.tone(look.as)[1][0]>1.1?dark:tone
-  modal('Your reflection',`<div class="mr"><div class="mr-who"><button data-mr="as/-1" aria-label="Previous">‹</button><strong>${bodies.find(b=>b[0]===look.as)?.[1]||''}</strong><button data-mr="as/1" aria-label="Next">›</button></div>
+  modal(first?'How you look':'Your reflection',`<div class="mr"><div class="mr-who"><button data-mr="as/-1" aria-label="Previous">‹</button><strong>${bodies.find(b=>b[0]===look.as)?.[1]||''}</strong><button data-mr="as/1" aria-label="Next">›</button></div>
   <div class="mr-row"><span>Skin</span><div class="mr-dyes">${skins.map((c,i)=>`<button style="--c:${c}" class="${(look.skin||0)===i?'on':''}" data-mr="skin/${i}" aria-label="Skin ${i+1}"></button>`).join('')}</div></div>
   ${garments.map((p,i)=>wears(look.as,i)?swatch(p,p==='hair'&&!chest.covered.has(look.as)?chest.hair:chest.wool):'').join('')}
-  <div class="mr-foot"><button class="secondary" data-mr="deal/">Surprise me</button><button class="action" data-mr="done/">That is me</button></div><p class="hint">Drag, or ← →, to turn round</p></div>`,'How you look')
+  <div class="mr-foot"><button class="secondary" data-mr="deal/">Surprise me</button><button class="action" data-mr="done/">That is me</button></div><p class="hint">Drag, or ← →, to turn round${first?'<br>You can change this later: Esc, then How you look':''}</p></div>`,first?'New character':'How you look')
   const d=document.getElementById('dialog');d.classList.add('mirror')
   d.querySelector('.mr').onclick=e=>{const b=e.target.closest('[data-mr]');if(b)pick(...b.dataset.mr.split('/'))}
  }
@@ -48,7 +49,7 @@ export function makeMirror(g,{send,modal,resume,page}){
   g.sound?.play?.('cloth',.5);if(part==='as'||part==='deal'){turn=0;spin=-.8}
   const was=document.activeElement?.dataset?.mr;draw();if(was)document.querySelector(`[data-mr="${was}"]`)?.focus()
  }
- function close(){if(!look)return;if(JSON.stringify(look)!==saved){g.p.look=look;send('look',look)}going=true}
+ function close(){if(!look)return;if(JSON.stringify(look)!==saved){g.p.look=look;send('look',look)}going=true;const f=first;first=null;f?.()}
  function key(code){
   if(!look||going)return false
   if(['ArrowLeft','KeyA'].includes(code)){side=-1;return true}if(['ArrowRight','KeyD'].includes(code)){side=1;return true}

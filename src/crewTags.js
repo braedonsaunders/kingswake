@@ -19,7 +19,7 @@ export function crewTags(g){
    if(!t){const el=document.createElement('div');el.innerHTML='<b></b><small></small>';box.append(el);tags.set(o.id,t={el,name:el.firstChild,far:el.lastChild,x:at.x,y:at.y,z:at.z,said:''})}
    const to=deck||at,jump=deck||hypot(at.x-t.x,at.z-t.z)>60,k=jump?1:1-exp(-dt*14);t.x+=(to.x-t.x)*k;t.y+=(to.y-t.y)*k;t.z+=(to.z-t.z)*k
    const d=hypot(t.x-camera.position.x,t.z-camera.position.z)
-   v.set(t.x,t.y+(deck?2.02:at.ship?min(20,9+d*.01):2.12+min(1.2,d*.006)),t.z).project(camera)
+   v.set(t.x,t.y+(deck?2.02:at.ship?min(20,9+d*.01):(o.travel?.swim||['sleep'].includes(o.doing?.k)?.95:o.doing?.k==='sit'?1.62:2.12)+min(1.2,d*.006)),t.z).project(camera)
    // Out of the picture, the name waits at the edge they are beyond.
    const seen=v.z<1&&Math.abs(v.x)<.97&&Math.abs(v.y)<1.02
    if(!seen){

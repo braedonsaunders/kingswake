@@ -1,4 +1,4 @@
-import {family,jobs,jobOf,nextDoor,supper,knocks,indoors,hayBed} from '../shared/farmFolk.js'
+import {family,jobs,jobOf,nextDoor,supper,knocks,indoors,hayBed,farmVoice} from '../shared/farmFolk.js'
 import {seeded} from '../shared/rules.js'
 import {DAY} from '../shared/quayRooms.js'
 import {isNight} from '../shared/talk.js'
@@ -101,7 +101,8 @@ export function makeFarmFolk(root,chart,g,throng,h,others){
   best.near=true;const ask=best.id===giver()&&open()
   return {v:1.05,x:best.x,z:best.z,text:best.name+'  ·  '+(ask?'<em class="tale">Could use a hand</em>':title[best.id]),go:()=>speak(best)}
  }
- const word=(q,line)=>g.sound?.words(line,{by:/^“/.test(line)?q.name:'',secs:1.8+line.length/15})
+ const voiceOf=id=>farmVoice(id,f)
+ const word=(q,line)=>g.sound?.words(line,{voice:voiceOf(q.id),at:{x:q.x,y:q.y+(q.id==='kid'?1:1.4),z:q.z},by:/^“/.test(line)?q.name:'',secs:1.8+line.length/15})
  function speak(q){
   const says=f.says[q.id],actor=throng.actor(q.who)
   if(q.id==='elder'||q.id==='kid'||!actor){word(q,says[q.line++%says.length]);return}
@@ -125,7 +126,7 @@ export function makeFarmFolk(root,chart,g,throng,h,others){
    if(c.help){g.resume();g.report('farm',{op:'help'});return true}
    if(c.eat){g.resume();g.report('farm',{op:'eat'});return true}
    return false
-  },talk:{name:q.name+', '+title[q.id].toLowerCase(),title:f.name,nodes}})
+  },talk:{name:q.name+', '+title[q.id].toLowerCase(),title:f.name,voice:voiceOf(q.id),nodes}})
  }
  // The house at night, and the heap of hay on the left as you go in.
  let knocked=-9,turn=0

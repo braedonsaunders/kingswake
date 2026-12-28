@@ -10,7 +10,8 @@ import * as realm from '../../shared/realm.js'
 import {quests} from '../../shared/questsStories.js'
 import {sites} from '../../shared/sites.js'
 import {rivals} from '../../shared/rivals.js'
-import {keepers,dry} from '../../shared/keepers.js'
+import {keepers,dry,barTalk,cardTalk} from '../../shared/keepers.js'
+import {asks} from '../../shared/handiwork.js'
 import {homes,places} from '../../shared/doors.js'
 import {squares} from '../../shared/squares.js'
 import {remarks,route} from '../../shared/flight.js'
@@ -27,21 +28,21 @@ import {gossip,parts as sides} from '../../shared/gossip.js'
 import {awake} from '../../shared/echoes.js'
 import {lotTalk,hail} from '../../shared/firstLight.js'
 import {holdScript,calls as holdCalls} from '../../shared/holdTalk.js'
+import {people} from './people.mjs'
 
 export const cast=JSON.parse(readFileSync(new URL('./cast.json',import.meta.url)))
 const n='narrator'
 // Who says the quoted parts of a page when it is not the person standing there.
 // A name alone reads the whole page. In a list, + joins a part to the one before.
 // At the wonders a page is told by the narrator, except for what is said aloud.
-// Written, and waiting for a voice. The words are on the screen meanwhile.
-const unread=new Set(['grand'])
 const speakers={
  'camp.host':'Odile','camp.shipwright':'Ansel','camp.cook':'Fenwick','camp.guide':'Wenna','music.leader':'Perrin Lark','music.brewer':'Maud','music.dancer':'dancer',
  'haven.warden':'warden','haven.steward':'Ysolde','haven.archive':'Bede','haven.gardener':'Cass','gullrock.keeper':'Tobit','duchesnay.painter':'Juniper','wasi.keeper':'Petra',
  'lavase.sentry':'sentry','lavase.captain':'Captain Amery','lavase.cards':'private','sturgeon.rollo':'Rollo','mine.nettie':'Nettie','brigade.guide':'Marguerite','brigade.stew':'folk-3',
  'fleche.dibble':'Dibble','fleche.osgood':'Osgood','fleche.pim':'Pim','fleche.peverell':'Peverell',
  'westair.pilot':'Hobb','roundair.pilot':'Lucien','eastair.pilot':'Ozias',
- 'privy1.door':'stuck','privy3.door':n,'post1.box':n,'post2.box':n,'post3.box':n,'tent1.boots':'sleeper','tent2.boots':'late','boots1.boots':n
+ 'privy1.door':'stuck','privy3.door':n,'post1.box':n,'post2.box':n,'post3.box':n,'tent1.boots':'sleeper','tent2.boots':'late','boots1.boots':n,
+ 'grand.doctor':'Dr. Larch','grand.boatman':'Zeb'
 }
 const spoken=t=>t.replace(/<\/?[bi]>/g,'').replace(/<[^>]*>/g,' ').replace(/\s+/g,' ').replace(/ ([.,!?;:])/g,'$1').trim()
 // Nobody has to be told who is speaking when they can hear them.
@@ -66,7 +67,7 @@ export function parts(text,who){
 }
 // A stage direction for a few lines whose tone is not on the page.
 const tone={
- 'bowls.sink.1':'[whispers] ','toll.answer.0':'[hoarse] ','toll.answer.2':'[hoarse] ','soundings.third.1':'[slow, muffled] '
+ 'bowls.sink.1':'[whispers] ','toll.answer.0':'[hoarse] ','toll.answer.2':'[hoarse] ','soundings.third.1':'[slow, muffled] ','street.supper':'[calling across the street, warm] '
 }
 export function script(){
  const list=[],seen=new Set()
@@ -116,7 +117,7 @@ export function script(){
   watchLines.forEach((text,i)=>add('watch.'+voice.slice(6)+'-'+(i+1),text,voice,voice))
  // The same words from two mouths are two recordings.
  const tell=(id,text,who,voice='')=>{if(!seen.has(lineKey(text,voice)))add(id,text,who,voice,spoken(text))}
- for(const s of sites)if(!unread.has(s.id))for(const m of s.marks)for(const [k,page] of Object.entries(m.talk?.nodes||{})){
+ for(const s of sites)for(const m of s.marks)for(const [k,page] of Object.entries(m.talk?.nodes||{})){
   const who=speakers[s.id+'.'+m.id]
   if(page.text.includes('“')&&!who)throw Error('Who speaks at '+s.id+'.'+m.id+'?')
   tell('place.'+s.id+'.'+m.id+'.'+k,page.text,page.text.includes('“')?{quote:who}:n)
@@ -129,7 +130,16 @@ export function script(){
  }
  // Who is behind the bar, and who is behind the door.
  for(const k of keepers){for(const s of ['hello','again','house','eat','bed','round'])if(k[s].includes('“'))add('inn.'+k.id+'.'+s,k[s],{quote:k.name});else add('inn.'+k.id+'.'+s,k[s],n)}
- dry.forEach((t,i)=>add('inn.dry-'+(i+1),t,{quote:'Harl Tully'}))
+ for(const [k,t] of Object.entries(asks)){const [port]=k.split('/');tell('work.'+port,t,{quote:named(port,port==='thorn'?'court':'market')})}
+ // Dusk, at a front door.
+ tell('street.supper','Children! Come in for supper!','folk-6')
+ // What any innkeeper might say is recorded once for each of them.
+ for(const k of keepers){
+  const v='inn-'+k.id,r=rivals.find(r=>r.id===k.id)
+  for(const [i,t] of dry.entries())tell('inn.'+k.id+'.dry-'+(i+1),t,{quote:k.name},v)
+  for(const [o,t] of Object.entries(barTalk))tell('inn.'+k.id+'.bar-'+o,t,{quote:k.name},v)
+  if(r)tell('inn.'+k.id+'.cards',cardTalk(r),{quote:k.name},v)
+ }
  for(const [k,o] of Object.entries({...homes,...places}))[...o.lines,o.night].forEach((t,i)=>{const q=(t.match(/“/g)||[]).length;add('door.'+k+'-'+(i+1),t,q?Array.isArray(o.voice)?[...Array(q)].map((_,j)=>o.voice[j%2]):{quote:o.voice}:n)})
  for(const [k,o] of Object.entries(squares))o.lines.forEach((t,i)=>add('square.'+k+'-'+(i+1),t))
  // The children: each keeps the voice of whoever they look like.
@@ -156,6 +166,7 @@ export function script(){
  // The other lake: he tells it, and she adds what he left out.
  const said=t=>spoken(t).replace(/J\.R\. /g,'J. R. ').replace(/\bNo\. /g,'Number ').replace(/\bDr\. /g,'Doctor ')
  for(const e of awake){add('echo.'+e.id,e.text,'Old teller','',said(e.text));if(e.more)add('echo.'+e.id+'-more',e.more,'Old teller’s wife','',said(e.more))}
+ people(cast,add,tell,spoken)
  for(const [id,text,voices] of holdScript())for(const v of voices)add('hold.'+v+'.'+id,text,v,v)
  return list
 }

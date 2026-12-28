@@ -28,7 +28,7 @@ const port=Number(process.env.PORT||4179),host=process.env.HOST||'127.0.0.1'
 const open=process.env.KINGSWAKE_PUBLIC==='1',origin=process.env.KINGSWAKE_ORIGIN||''
 const release=process.env.KINGSWAKE_RELEASE||'local'
 const dev=process.argv.includes('--dev')
-const types={'.ktx2':'image/ktx2','.json':'application/json','.bin':'application/octet-stream','.m':'application/octet-stream','.html':'text/html','.js':'text/javascript','.css':'text/css','.woff2':'font/woff2','.webp':'image/webp','.jpg':'image/jpeg','.mp3':'audio/mpeg','.png':'image/png','.wasm':'application/wasm','.glb':'model/gltf-binary','.svg':'image/svg+xml','.ico':'image/x-icon'}
+const types={'.ktx2':'image/ktx2','.json':'application/json','.bin':'application/octet-stream','.m':'application/octet-stream','.html':'text/html','.js':'text/javascript','.css':'text/css','.woff2':'font/woff2','.webp':'image/webp','.jpg':'image/jpeg','.mp4':'video/mp4','.webm':'video/webm','.mp3':'audio/mpeg','.png':'image/png','.wasm':'application/wasm','.glb':'model/gltf-binary','.svg':'image/svg+xml','.ico':'image/x-icon'}
 const httpServer=http.createServer((req,res)=>{
  // A new release waits until nobody is out on the water.
  if(req.url==='/health'){res.setHeader('Cache-Control','no-store');res.setHeader('X-Kingswake',release);res.setHeader('X-Kingswake-Playing',playing());return res.end('Kingswake')}
@@ -61,10 +61,21 @@ const httpServer=http.createServer((req,res)=>{
   const small=statSync(path+'.br',{throwIfNoEntry:false})
   if(small?.isFile()&&small.mtimeMs>=file.mtimeMs){from=path+'.br';size=small.size;res.setHeader('Content-Encoding','br')}
  }
+ if(name==='/'||name==='/index.html'){res.setHeader('Content-Length',size);return front(req,res,path)}
+ // Film and music are asked for piece by piece, and Safari plays nothing else.
+ let part
+ if(from===path&&/^(video|audio)/.test(types[extname(path)])){
+  res.setHeader('Accept-Ranges','bytes')
+  const m=/^bytes=(\d*)-(\d*)$/.exec(req.headers.range||'')
+  if(m&&(m[1]||m[2])){
+   const start=m[1]?+m[1]:Math.max(0,size-m[2]),end=m[1]&&m[2]?Math.min(+m[2],size-1):size-1
+   if(start>end){res.writeHead(416,{'Content-Range':'bytes */'+size});return res.end()}
+   part={start,end};res.statusCode=206;res.setHeader('Content-Range',`bytes ${start}-${end}/${size}`);size=end-start+1
+  }
+ }
  res.setHeader('Content-Length',size)
- if(name==='/'||name==='/index.html')return front(req,res,path)
  if(req.method==='HEAD')return res.end()
- createReadStream(from).on('error',()=>res.destroy()).pipe(res)
+ createReadStream(from,part).on('error',()=>res.destroy()).pipe(res)
 })
 // Whoever is sent the link sees a picture of the place first, and for that the
 // picture has to say where it is.

@@ -29,21 +29,32 @@ export const inWords=n=>digits[n]||String(n)
 const s=(n,one,many)=>inWords(n)+' '+(n===1?one:many)
 // ---- What he says ----------------------------------------------------------
 // o: men, souls, price, settle, gold, town, n (times here), won (times seen off)
+export const spokenPages={
+ back:'“It is only me. I have left the others at home, and the boat is borrowed. I have been thinking about this place. It is the only one on the lake that has ever thrown me out and waved afterwards. Is there any work going?”',
+ skill:'“I can count a town in one look. I can lift a full sack without waking a dog. And I know everybody who might ever want to rob you, and what they are afraid of. Mostly it is me.”',
+ first:'“Good afternoon. Grubb is the name. We are raiders. I have you down for today, and it should not take long. A little of everything, nothing that anybody is fond of, and we are away before tea.”',
+ again:'“Good afternoon. Me again. You were so reasonable last time that the others voted to come back.”',
+ bump:'“Good afternoon. Grubb. You will remember me, I still have the bump. It is the same as before, I am afraid: a little of everything, and nobody has to shout.”',
+ price:'“That is for the rowing and the loss of face. I will write you a receipt.”',
+ poor:'“That is for the rowing and the loss of face. I will write you a receipt.” He looks at your purse. “It does not have to be today. Well. It does.”',
+ settle:'“Ah. A standing arrangement. Once, and you go in the back of the book, with the lighthouses and the nuns. You would never hear from us. I would be a little sorry.”',
+ wrong:'He shuts the book. “I seem to have the wrong day.”',
+ manage:'“One of them is holding a ladle.” He puts the pencil behind his ear. “No, I think we shall manage.”'
+}
 export function pages(o){
  const {men,souls,price,settle,gold,town,n=0,won=0}=o
  if(o.retire)return {
-  first:{text:'“It is only me. I have left the others at home, and the boat is borrowed. I have been thinking about '+town+'. It is the only place on this lake that has ever thrown me out '+(won>2?'three times':'twice')+' and waved afterwards. Is there any work going?”',
+  first:{text:spokenPages.back,
    choices:[{say:'What can you do?',to:'skill'},{say:'There is a spare bed. Come in.',op:'take'},{say:'Not after last time.',op:'no'}],leave:'Let me think about it'},
-  skill:{text:'“I can count a town in one look. I can lift a full sack without waking a dog. And I know everybody who might ever want to rob you, and what they are afraid of. Mostly it is me.”',choices:[{say:'There is a spare bed. Come in.',op:'take'},{say:'Not after last time.',op:'no'}],leave:'Let me think about it'}
+  skill:{text:spokenPages.skill,choices:[{say:'There is a spare bed. Come in.',op:'take'},{say:'Not after last time.',op:'no'}],leave:'Let me think about it'}
  }
- const hello=n?won?'“Good afternoon. Grubb. You will remember me, I still have the bump. It is the same as before, I am afraid: a little of everything, and nobody has to shout.”':'“Good afternoon. Me again. You were so reasonable last time that the others voted to come back.”'
-  :'“Good afternoon. Grubb is the name. We are raiders. I have '+town+' down for today, and it should not take long. A little of everything, nothing that anybody is fond of, and we are away before tea.”'
+ const hello=n?won?spokenPages.bump:spokenPages.again:spokenPages.first
  const ask=[{say:'What would it cost to skip today?',to:'price'},{say:'You had better count us first.',op:'count'},{say:'What would it cost never to see you again?',to:'settle'},{say:'You will have to take it.',op:'fight'}]
  return {
   first:{text:hello,choices:ask,leave:'Keep him waiting'},
-  price:{text:'“'+price+' crowns. That is for the rowing and the loss of face. I will write you a receipt.”'+(gold<price?' He looks at your purse. “It does not have to be today. Well. It does.”':''),
+  price:{text:gold<price?spokenPages.poor:spokenPages.price,tail:price+' crowns',
    choices:[{say:'Pay him '+price+' crowns',op:'pay',off:gold<price},...ask.slice(1)],leave:'Keep him waiting'},
-  settle:{text:'“Ah. A standing arrangement. '+settle+' crowns, once, and '+town+' goes in the back of the book, with the lighthouses and the nuns. You would never hear from us. I would be a little sorry.”',
+  settle:{text:spokenPages.settle,tail:settle+' crowns, once, for '+town,
    choices:[{say:'Put us in the back of the book · '+settle+' crowns',op:'settle',off:gold<settle},ask[0],ask[1],ask[3]],leave:'Keep him waiting'},
   odds:{text:'',choices:[]}
  }
@@ -55,8 +66,7 @@ export const said={
 // The same things out loud.
 export const aloud={fight:'Oh dear. Right. Bags out, everybody. Mind the vegetables.',impatient:'Nobody? Very well. We shall see ourselves in.',struck:'Well, that is plain enough.',yield:'That will do! Everybody back in the boat. Leave the ham.'}
 // He counts, with his lips moving.
-export const counted=(o,ok)=>ok?'“'+s(o.souls,'soul','souls')+(o.towers?', a tower with somebody in it':'')+', and you. And there are '+inWords(o.men).toLowerCase()+' of us, and one of those is my nephew.” He shuts the book. “I seem to have the wrong day.”'
- :'“'+s(o.souls,'soul','souls')+(o.towers?' and a tower':'')+'. One of them is holding a ladle.” He puts the pencil behind his ear. “No, I think we shall manage.”'
+export const counted=(o,ok)=>({text:ok?spokenPages.wrong:spokenPages.manage,tail:'He counts '+s(o.souls,'soul','souls').toLowerCase()+(o.towers?', a tower with somebody in it':'')+' and you, and '+inWords(o.men).toLowerCase()+' of his own'})
 // ---- What goes up on the screen --------------------------------------------
 export const cards={
  soon:['A grey boat, a long way out','It has gone past the point twice, slowly. Somebody aboard is counting the roofs with a pencil.'],

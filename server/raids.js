@@ -147,7 +147,7 @@ function ring(world,c){
  const {h,d,call}=c,now=world.w.time;call.rung=true
  for(const p of reachable(world,h)){const f=distance(where(p),h);event(world,c,f>within*2?'far':call.early?'sight':'late',{only:p.id,men:call.size,far:round(f),retire:call.retire,secs:max(0,round(d.boat?d.boat.in-now:0))})}
  tell(world,c);if(call.retire)return
- if(d.folk.length)world.emit({type:'hold',op:'shout',id:h.id,q:any(d.folk).id,k:'boat'})
+ if(d.folk.length)world.emit({type:'hold',op:'shout',id:h.id,q:any(d.folk).id,k:'raid'})
  alarm(world,c)
 }
 // Walks a man along a path of his own. True when he is there, null when there is none.

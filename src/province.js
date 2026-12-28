@@ -214,7 +214,7 @@ export async function province(renderer,chart,g,api){
   g.safe('towns',()=>towns(dt,camera,g,helm))
   g.safe('boarders',()=>g.boarders?.update(dt,camera))
   g.safe('moorings',()=>moorings(dt,helm))
-  g.safe('self',()=>self.update(helm.ashore&&g.walker?.row?skiffs.seatOf({travel:g.walker}):null))
+  g.safe('self',()=>self.update(helm.ashore&&g.walker?.row?skiffs.seatOf({travel:g.walker}):self.strumming()?self.stand(camera):null))
   // A moving hull can travel many shadow texels in a single frame.
   // Keep the deck and water in sync with the current rig and hull pose.
   const sailing=g.walker?.row||g.walker?.deck&&Math.abs(g.steam.poseOf(g.walker.deck.id).speed||0)>.15||!helm.ashore&&!helm.yard&&(!helm.vessel?.anchor||Math.abs(helm.speed)>.15)

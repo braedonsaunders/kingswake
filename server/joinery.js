@@ -27,7 +27,7 @@ export function joineryAction(world,p,a){
   for(const player of world.active.values()){
     const u=player.travel
     if(!u||Math.abs(u.x-b.x)>1.66||Math.abs(u.z-b.z)>1.66)continue
-    if(houseCollision(next,u.x,u.y,u.z)&&!houseCollision(b,u.x,u.y,u.z))return fail('Leave room for the crew')
+    if(houseCollision(next,u.x,u.y,u.z)&&!houseCollision(b,u.x,u.y,u.z))return fail('Somebody is standing there')
     if(a.slot==='loft'&&old&&u.y>b.y+.14&&Math.max(Math.abs(u.x-b.x),Math.abs(u.z-b.z))<=1.5)return fail('Clear the upper floor first')
   }
   const from=materials(w,p,b)

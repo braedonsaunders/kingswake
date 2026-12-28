@@ -50,9 +50,14 @@ const hers=[
 const gossip=['He ploughs straight, and he will tell you so.','She makes a pie with maple in it that has stopped a quarrel.','Good people. They sing at night. We shut the window.','He borrowed our scythe in the spring. I do not like to say which spring.','They have a piano. Nobody plays it. It is for when the priest comes.','He has a theory about potatoes. Do not ask.','Nine children, and not one of them can find the gate.','He says that his cock crows in tune. You will hear for yourself.']
 const paint=['white house with the green about it','yellow house','blue house','red house'],winds=['North','North-east','East','South-east','South','South-west','West','North-west']
 const at=(list,n)=>list[((n%list.length)+list.length)%list.length]
+// Everything a farmer, his wife, the old and the young may say.
+export const farmLines={man:[...farmers.flat(),...before,'“On the left as you go in. There is a cat in it. You will have to arrange that between you.”','“When it is dark, and welcome. On the left as you go in. There is a cat who thinks that it is hers.”','“The nearest ones first,” he says. “They all weigh the same, but the nearest ones are nearer.”'],
+ wife:[...wives.flat(),...hers,'“They went that way,” she says. “And that way. And that way.”','“Sit,” she says. “Eat. Talk after.”'],elder:elders.flat(),kid:young.flat()}
+// Two farmers and two of their wives have been recorded. A house keeps the one it has.
+export const farmVoices={man:['Rufus Clay','watch-pine'],wife:['Tamsin Gill','folk-6']},farmVoice=(id,f)=>farmVoices[id]?.[f.voice]||''
 export function family(h){
  const s=h.seed,man=at(men,s),wife=at(women,s>>4)
- return {name:'Chez '+man,man,wife,kid:at(children,s>>9),elder:at(old,s>>8),
+ return {name:'Chez '+man,man,wife,voice:(s>>1)&1,kid:at(children,s>>9),elder:at(old,s>>8),
   girl:/^(Rose|Marie|Yv)/.test(at(children,s>>9)),granny:at(old,s>>8)==='Mémère',before:at(before,s>>5),hers:at(hers,s>>7),gossip:at(gossip,s>>2),
   says:{man:at(farmers,s>>3),wife:at(wives,s>>6),elder:at(elders,s>>10),kid:at(young,s>>12)}}
 }

@@ -266,9 +266,9 @@ export function makeFinds(room,g,{say,send,note,converse}){
  function page(l,node){
   on=l;const {r}=l,known=knows().includes(r.id)
   converse(known&&!node?'told':node||'ask',{
-   ask:{text:`${h.keeper} turns it over, twice. “${r.name}. I was told three things about this. Two of them were lies. Go on. Which one do <i>you</i> like?”`,choices:r.tell.map((t,i)=>({say:t,i})),leave:'Put it down'},
-   no:{text:`“No,” says ${first}, delighted. “That is what the last one said, too. <i>I</i> made that one up.”`,choices:[...r.tell.map((t,i)=>({say:t,i})).filter(c=>!l.no?.includes(c.i))],leave:'Put it down'},
-   yes:{text:`“I <i>thought</i> so,” says ${first}. ${r.true}`,tail:l.tail,leave:'Put it down'},
+   ask:{text:'“I was told three things about this. Two of them were lies. Go on. Which one do <i>you</i> like?”',tail:r.name,choices:r.tell.map((t,i)=>({say:t,i})),leave:'Put it down'},
+   no:{text:'“No. That is what the last one said, too. <i>I</i> made that one up.”',choices:[...r.tell.map((t,i)=>({say:t,i})).filter(c=>!l.no?.includes(c.i))],leave:'Put it down'},
+   yes:{text:r.true,tail:l.tail,leave:'Put it down'},
    told:{text:r.true,leave:'Put it down'}
   },c=>{if(c.i===undefined)return false;send('hall',{op:'riddle',k:r.id,i:c.i});return true})
  }

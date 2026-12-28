@@ -1,4 +1,4 @@
-import {suppliesAt} from '../shared/goods.js'
+import {suppliesAt,manages} from '../shared/goods.js'
 // Talking to the people of your town, the book it is kept in, and the page of
 // the survey that shows what can be built there and what the ground is like.
 import './holds.css'
@@ -126,7 +126,10 @@ export function makeHoldBook(g,{modal,resume,note,send,mode,btn,stock,chart,dial
 
  // ---- The book --------------------------------------------------------------
  let tab='town',last=''
- function book(id,page_){const h=hold(id??near()?.id);if(!h)return false;open=h.id;page='book';last='';if(page_)tab=page_;pages.reset();pageIs('hold');mode('dialog');draw(true);return true}
+ const towns_=()=>(g.w.province.holds||[]).filter(q=>data(q.id)&&manages(q,g.p))
+ // Away from all of them, the book opens at the nearest.
+ const closest=()=>{const q=g.walker||g.p.ship;return towns_().reduce((a,b)=>hypot(a.x-q.x,a.z-q.z)<=hypot(b.x-q.x,b.z-q.z)?a:b).id}
+ function book(id,page_){const h=hold(id??near()?.id??(id===undefined&&!g.p.district&&towns_().length?closest():undefined));if(!h)return false;open=h.id;page='book';last='';if(page_)tab=page_;pages.reset();pageIs('hold');mode('dialog');draw(true);return true}
  function draw(force){
   if(page==='morning')return
   const h=hold(open),d=data(open);if(!h||!d)return resume()
@@ -136,7 +139,7 @@ export function makeHoldBook(g,{modal,resume,note,send,mode,btn,stock,chart,dial
   const t=state(h),scroll=dialog().querySelector('.hb-body')?.scrollTop||0,list_=dialog().querySelector('.rt-body')?.scrollTop||0,names=pages.tabs(h,d,t);if(!names.some(([k])=>k===tab))tab='town'
   const typing=document.activeElement?.id==='hb-name'&&document.activeElement.value,focus=document.activeElement?.dataset?.hb
   dialog().classList.remove('parley')
-  dialog().innerHTML=`<div class="panel wide hb"><button class="close" data-do="back" aria-label="Close">×</button><header><div class="label">${grades[h.grade].name}  ·  Day ${dayOf(h,g.w.time)}</div><h2><label class="hb-title"><input id="hb-name" maxlength="26" spellcheck="false" autocomplete="off" aria-label="Name of the town" value="${safe(typing||h.name)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1-5L16 4l4 4L9 19zM14 6l4 4"/></svg><small>Enter to save</small></label></h2><p>${grades[h.grade].line}</p></header><div class="tabs">${names.map(([k,n,due])=>`<button class="${k===tab?'active':''}${due?' due':''}" data-hb="tab/${k}">${n}</button>`).join('')}</div><div class="hb-body">${pages.pages[tab](h,d,t)}</div></div>`
+  dialog().innerHTML=`<div class="panel wide hb"><button class="close" data-do="back" aria-label="Close">×</button><header><div class="label">${grades[h.grade].name}  ·  Day ${dayOf(h,g.w.time)}</div><h2><label class="hb-title"><input id="hb-name" maxlength="26" spellcheck="false" autocomplete="off" aria-label="Name of the town" value="${safe(typing||h.name)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1-5L16 4l4 4L9 19zM14 6l4 4"/></svg><small>Enter to save</small></label></h2><p>${grades[h.grade].line}</p>${towns_().length>1?`<div class="hb-places">${towns_().map(q=>`<button data-hb="town/${q.id}" class="${q.id===h.id?'active':''}">${safe(q.name)}</button>`).join('')}</div>`:''}</header><div class="tabs">${names.map(([k,n,due])=>`<button class="${k===tab?'active':''}${due?' due':''}" data-hb="tab/${k}">${n}</button>`).join('')}</div><div class="hb-body">${pages.pages[tab](h,d,t)}</div></div>`
   const body=dialog().querySelector('.hb-body');body.scrollTop=scroll
   const edge=()=>body.classList.toggle('more',body.scrollHeight-body.scrollTop-body.clientHeight>14);edge();body.onscroll=edge
   const inner=body.querySelector('.rt-body');if(inner){inner.scrollTop=list_;const more=()=>inner.classList.toggle('more',inner.scrollHeight-inner.scrollTop-inner.clientHeight>14);more();inner.onscroll=more}
@@ -146,6 +149,7 @@ export function makeHoldBook(g,{modal,resume,note,send,mode,btn,stock,chart,dial
   dialog().firstChild.onclick=e=>{
    const k=e.target.closest('[data-hb]')?.dataset.hb;if(!k)return
    g.sound?.play('page',.4)
+   if(k.startsWith('town/')){open=+k.slice(5);if(tab!=='town'&&!pages.tabs(hold(open),data(open),state(hold(open))).some(([t])=>t===tab))tab='town';last='';pages.reset();return draw(true)}
    if(k.startsWith('tab/')){tab=k.slice(4);pages.reset();body.scrollTop=0;return draw(true)}
    if(k.startsWith('share/')||k.startsWith('unshare/')){
     const [op,name]=k.split('/')
@@ -226,7 +230,7 @@ g.sound?.play('founded',1)??0;g.sound?.play('bell-ship',.7)}
  }
  // What somebody has just put down, said quietly over the pile.
  const floats=[]
- function float(m){const e=document.createElement('div');e.className='hold-float';e.innerHTML=Object.entries(m.goods).map(([k,n])=>'+'+n+' '+icon(k)).join(' ');document.body.append(e);floats.push({e,x:m.x,z:m.z,y:(chart().height(m.x,m.z)||0)+2.1,at:g.clock})}
+ function float(m){const e=document.createElement('div');e.className='hold-float';e.innerHTML=Object.entries(m.goods).filter(([,n])=>n>=1).map(([k,n])=>'+'+floor(n)+' '+icon(k)).join(' ');if(!e.innerHTML)return;document.body.append(e);floats.push({e,x:m.x,z:m.z,y:(chart().height(m.x,m.z)||0)+2.1,at:g.clock})}
  function drift(camera,V){
   watch()
   for(let i=floats.length;i--;){const f=floats[i],t=g.clock-f.at;if(t>2.6||g.mode!=='play'){f.e.remove();floats.splice(i,1);continue}
@@ -245,7 +249,7 @@ g.sound?.play('founded',1)??0;g.sound?.play('bell-ship',.7)}
   const caller=g.callers.pin(h);if(caller)return {name:h.name,target:caller,title:caller.name,text:caller.text}
   const it=data(h.id).kids?.find(q=>q.tag?.by===g.p.id);if(it){const f=g.holds.live.get(h.id)?.folk.get(it.id);return {name:h.name,target:f?.seen?{x:f.x,z:f.z,y:f.y+1.5}:null,title:'Tag',text:'Catch '+firstOf(it)}}
   const t=state(h),d=data(h.id),todo=goalsOf(t,h.grade).filter(o=>!o.ok)
-  let text=todo.slice(0,2).map(o=>o.text+(o.of>1?' '+o.n+'/'+o.of:'')).join('  ·  ')||grades[h.grade].line
+  let text=todo.length?'To become a '+grades[h.grade+1].name.toLowerCase()+': '+todo.slice(0,2).map(o=>o.text.replace(/^A /,'a ')+(o.of>1?' ('+o.n+' now)':'')).join('  ·  '):grades[h.grade].line
   if(!d.folk.length)text=d.boat?'A boat is coming in to the fire. Follow the diamond.':'The smoke is up. Build a storeyard while you wait.'
   else if(h.stock.food<1)text='Nobody has anything to eat'
   else if(d.matter)text='Something to settle  ·  G'

@@ -94,6 +94,7 @@ function cast(world,p,a,line){
  const power=charge(duration),mark=seam(q,lane,line.at)
  const target=spot(t,q,lane,power,time),accurate=Math.abs(mark-power)<=.104
  if(!openWater(t,target.x,target.z))return lose(world,p,'shore')
+ const home=!target.level&&world.w.province?.holds?.find(h=>Math.hypot(h.x-target.x,h.z-target.z)<150);if(home)target.place=home.name
  const {lure}=line,rng=world.anglerRandom||Math.random
  const flight=.41+Math.sqrt(target.distance)*.117
  line.rng=rng

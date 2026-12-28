@@ -48,6 +48,8 @@ export function tickDrift(world){
  if(whole)for(let i=list.length;i--;)if(list[i].t<t)list.splice(i,1)
  for(const p of world.active.values()){
   const s=p.ship,boat=s?.active&&!s.yard?s:null
+  // A bottle can be swum out to, or rowed to.
+  const q=p.travel;if(!boat&&q&&(q.swim||q.row)&&p.hp>0)for(const o of list.slice())if(o.k!=='stray'&&hypot(o.x-q.x,o.z-q.z)<(q.row?9:4.5))meet(world,p,o)
   if(!boat||p.hp<=0)continue
   for(const o of list.slice())if(hypot(o.x-boat.x,o.z-boat.z)<adrift[o.k].near+(boat.length||16)*.3)meet(world,p,o)
   if(!whole)continue

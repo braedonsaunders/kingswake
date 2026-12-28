@@ -2,6 +2,7 @@ import './inventory.css'
 import {pad} from './pad.js'
 import {icon} from './icons.js'
 import {turntable,kitIcon,beltSlots} from './pack.js'
+import {eldest} from './dress.js'
 import {nearby,burden,cargoKeys,fits as fitInPack} from '../shared/goods.js'
 import {wares} from '../shared/market.js'
 import {supplies,toolUse,title,owns,needs} from '../shared/kit.js'
@@ -42,7 +43,7 @@ export function makeInventory(g,{modal,send,select,resume,note,stock,began}){
   if(held&&!open())finish({type:'pointercancel'})
   const c=open()?other():null,id=c?.at==='chest'?c.id:null
   if(id===lid)return
-  if(lid!=null)send('goods',{op:'close'});if(id!=null)send('goods',{op:'open',id})
+  if(lid!=null){send('goods',{op:'close'});g.sound?.play('set',.7)}if(id!=null){send('goods',{op:'open',id});g.sound?.play('lock',.7)}
   lid=id
  }
  // ---- Doing things -----------------------------------------------------------
@@ -55,7 +56,7 @@ export function makeInventory(g,{modal,send,select,resume,note,stock,began}){
    if(t&&t[0]!==k)n=s[1]
    if(!arrange(lay,i,j,n))return
    act('arrange',{at:address(from),from:i,to:j,n,key:k});sel={at:from,i:j};amount=0
-   g.sound?.play('page',.4);return show({[from]:{goods:a.goods,lay}})
+   g.sound?.play('set',.5);return show({[from]:{goods:a.goods,lay}})
   }
   const c=other(),b=side(to);if(!c||!b)return
   if(to!=='pack'&&c.at==='held')return note('Only rewards go here.')
@@ -69,7 +70,7 @@ export function makeInventory(g,{modal,send,select,resume,note,stock,began}){
   act('move',{from:address(from),to:address(to),key:k,n:fits,cell:i,...(j!=null?{slot:j}:{})})
   if(fits<n)note('Only '+fits+' would fit.')
   if(!A.lay[i])sel=null;amount=0
-  g.sound?.play('page',.5);show({[from]:A,[to]:B})
+  g.sound?.play(to==='pack'?'lift':'set',.65);show({[from]:A,[to]:B})
  }
  const across_=(at,i,n)=>{const to=at==='pack'?'side':'pack';if(to==='side'&&!other())return use(at,i);shift(at,i,to,null,n)}
  function use(at,i){
@@ -81,7 +82,7 @@ export function makeInventory(g,{modal,send,select,resume,note,stock,began}){
   if(at!=='pack')return note('Take it first, then drop it.')
   const k=s[0];n=min(n??s[1],s[1])
   const A={goods:{...a.goods,[k]:a.goods[k]-n},lay:structuredClone(a.lay)};lift(A.lay,i,k,n);A.lay=settle(A.lay,A.goods)
-  act('drop',{key:k,n,cell:i});if(!A.lay[i])sel=null;amount=0;g.sound?.play('wood',.4);show({pack:A})
+  act('drop',{key:k,n,cell:i});if(!A.lay[i])sel=null;amount=0;g.sound?.play('thud',.4);show({pack:A})
  }
  function split(at,i,n){
   const a=side(at),s=a?.lay[i];if(!s||s[1]<2)return
@@ -93,7 +94,7 @@ export function makeInventory(g,{modal,send,select,resume,note,stock,began}){
  function all(from){
   const c=other();if(!c)return
   if(c.at==='held'&&from==='pack')return note('Only rewards go here.')
-  const keys=matching(from);act('all',{from:address(from),to:address(from==='pack'?'side':'pack'),...(keys?{keys}:{})});sel=null;g.sound?.play('page',.6)
+  const keys=matching(from);act('all',{from:address(from),to:address(from==='pack'?'side':'pack'),...(keys?{keys}:{})});sel=null;g.sound?.play(from==='pack'?'set':'lift',.8)
  }
  // ---- Drawing ----------------------------------------------------------------
  const stamp=()=>{const c=other();return JSON.stringify([g.p.goods,g.p.lay,g.p.belt,g.p.tool,g.p.gear,g.p.gold,round(g.p.hp),round(g.p.food),places().map(c=>[c.at,c.id,c.hold,c.name]),c&&[c.goods,c.lay,c.locked,c.mayTake]])}
@@ -159,7 +160,7 @@ ${grid('pack',5)}</section><section class="iv-side iv-right">${c?storage(c):you(
 <footer><div class="iv-detail">${detail()}</div><div class="iv-belt" id="edit-belt">${beltSlots(g.p,true)}</div></footer>`
   for(const [k,y] of keep){const e=root.querySelector(`[data-grid="${k}"]`);if(e)e.scrollTop=y}
   if(typing){const i=root.querySelector('.iv-find input');i.focus();i.setSelectionRange(99,99)}else if(focus&&(pad.on||walking))root.querySelector(`[data-cell="${focus}"]`)?.focus({preventScroll:true})
-  const host=root.querySelector('#turntable');if(host){dial??=turntable();const s=sel?.kit||sel&&side(sel.at)?.lay[sel.i]?.[0]||(g.p.tool!=='hands'?g.p.tool:'axe');dial.attach(host,s,g.p.gear);dial.render(g.clock)}
+  const host=root.querySelector('#turntable');if(host){dial??=turntable();const s=sel?.kit||sel&&side(sel.at)?.lay[sel.i]?.[0]||'me';dial.attach(host,s,g.p.gear,g.p,eldest(g.players,g.p));dial.render(g.clock)}
   drawn=stamp()
  }
  // ---- Hands on it ------------------------------------------------------------

@@ -784,8 +784,9 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
   if(wreck&&range(s,wreck)<=42)return ['loot','Recover salvage']
   if(clock-opened<4&&s.speed>1)return []
   if(off<190)return ['near','Come within '+grapple+' m to board '+beaten.name.replace(/^The /,'the ')]
-  const liner=(!foe||range(s,foe)>=200)&&!s.board&&g.steam?.sea(s);if(liner?.by)return ['steam',liner.text]
+  // A pier this close is what you came for, whoever else is lying at it.
   if(range(s,port)<=maxDock&&mine()&&Math.abs(s.speed)<13)return ['dock','Dock at '+port.name]
+  const liner=(!foe||range(s,foe)>=200)&&!s.board&&g.steam?.sea(s);if(liner?.by)return ['steam',liner.text]
   // Calling out to her across the water waits for whatever is nearer.
   if(liner)return ['steam',liner.text]
   const old=(!foe||range(s,foe)>=300)&&g.echoes?.at();if(old)return ['echo',g.echoes.verb(old)]

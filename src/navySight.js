@@ -103,8 +103,10 @@ export function sight(canvas,camera,s,game,mouse,focus,view,labels){
   if(!(i%9))label(['N','NE','E','SE','S','SW','W','NW'][i/9],x,31,i===0?gold:cream,16)
  }
  const bow=mid+clamp(wrap(s.yaw-view)/1.42,-1,1)*scale
- line(bow-4,top+7,bow,top+1,cyan,2)
- line(bow+4,top+7,bow,top+1,cyan,2)
+ line(bow-6,top+10,bow,top+1,cyan,2.5)
+ line(bow+6,top+10,bow,top+1,cyan,2.5)
+ // Looking elsewhere, a helmsman wants to be told which way she points.
+ if(Math.abs(bow-mid)>34)label('Bow',bow,top+23,cyan,14)
  diamond(mid,top,gold)
  label(degrees(view),mid,top+19,gold)
  // A nameplate stands clear of the ship it belongs to, and of the other plates.

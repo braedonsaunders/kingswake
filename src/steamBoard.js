@@ -25,13 +25,13 @@ export function timeBoard(root,chart,g){
   b.box('oak',wood,0,.86,0,1.36,1.3,.05);b.box('oak',wood,0,2.2,0,1.66,.07,.2);b.box('oak',wood,0,.8,0,1.5,.06,.1)
   b.box('brass',gold,0,2.086,.028,1.3,.014,.012);b.box('brass',gold,0,.92,.028,1.3,.014,.012)
   const o=b.finish(yard());o.name='Steamer times';o.traverse(m=>{if(m.isMesh)m.castShadow=m.receiveShadow=true})
-  const c=document.createElement('canvas');c.width=768;c.height=704;const map=new T.CanvasTexture(c);map.colorSpace=T.SRGBColorSpace;map.anisotropy=8
+  const c=document.createElement('canvas');c.width=1536;c.height=1408;const map=new T.CanvasTexture(c);map.colorSpace=T.SRGBColorSpace;map.anisotropy=8
   const face=new T.Mesh(new T.PlaneGeometry(1.24,1.137),new T.MeshStandardMaterial({map,roughness:.92}));face.position.set(0,1.51,.031);face.receiveShadow=true;o.add(face);root.add(o)
   made={o,c,map}
  }
  function paint(time){
   const {c,map}=made,k=c.getContext('2d'),list=callsAt(at.port,time,g.w?.province?.steam||{},5)
-  k.fillStyle='#17302b';k.fillRect(0,0,768,704);for(let i=0;i<260;i++){k.fillStyle=i%2?'#ffffff05':'#0000000c';k.fillRect((i*97)%768,(i*211)%704,120,2)}
+  k.setTransform(2,0,0,2,0,0);k.fillStyle='#17302b';k.fillRect(0,0,768,704);for(let i=0;i<260;i++){k.fillStyle=i%2?'#ffffff05':'#0000000c';k.fillRect((i*97)%768,(i*211)%704,120,2)}
   k.textAlign='center';k.fillStyle='#f0c46c';k.font='600 58px Cinzel, Georgia';k.fillText(line.name.toUpperCase(),384,76);k.font='600 30px "Barlow Condensed"';k.fillStyle='#e9dcbb';k.fillText('STEAMERS FROM '+shores[at.port].name.toUpperCase(),384,122);k.fillStyle='#f0c46c88';k.fillRect(60,146,648,2)
   list.forEach((q,i)=>{const y=210+i*92,d=q.at-time;k.fillStyle='#'+q.ship.round.sash.toString(16).padStart(6,'0');k.beginPath();k.arc(66,y-13,13,0,7);k.fill();k.strokeStyle='#e9dcbb';k.lineWidth=2.5;k.stroke()
    k.textAlign='left';k.fillStyle='#fbf1d8';k.font='600 44px "Barlow Condensed"';k.fillText(q.ship.name,98,y);k.font='italic 29px Lora, Georgia';k.fillStyle='#cfc3a0';k.fillText('for '+shores[q.to].name,98,y+34)

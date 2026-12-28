@@ -95,7 +95,7 @@ export function makeOutposts(scene,chart){
   s.error=distance(b,q)>43?'Move within 43 metres':outpostError(town,chart,b)
   if(s.first&&!s.pin&&ray.ray.direction.y>.2)s.error='Aim towards the ground'
   if(!s.error&&b.kind==='camp'&&g.p.goods.wood<site.cost.wood)s.error='Fell a tree for two timber'
-  if(!s.error&&(inside(b,q,.4)||g.players.some(p=>p.id!==g.p.id&&p.travel&&inside(b,p.travel,.4))))s.error='Leave room for the crew'
+  if(!s.error&&(inside(b,q,.4)||g.players.some(p=>p.id!==g.p.id&&p.travel&&inside(b,p.travel,.4))))s.error='Somebody is standing there'
   s.clears=clears(b,town)
   const tag=[b.kind,site.jetty,site.posts?.join(),site.steps,site.ladder].join('/')
   if(key!==tag){

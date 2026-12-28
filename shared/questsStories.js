@@ -8,7 +8,7 @@ const end=(label,ending,after,give,need,cost)=>({label,ending,after,give,need,co
 const story=(title,kind,rumor,pages,requires)=>({title,kind,rumor,pages,requires})
 
 export const quests={
- bowls:story('The Ninth Bowl','Mystery','Every morning a hot breakfast crosses the lake on an empty ferry. Yesterday someone sent back a tooth.',{
+ bowls:story('The Empty Ferry','Mystery','Every morning a hot breakfast crosses the lake on an empty ferry. Yesterday someone sent back a tooth.',{
   start:page('west.market','Ask Osric about the tooth','“Eight hands to a boat. I load eight bowls, Nell gets nine back for washing. Now look what came up in the ninth. See that little gold star in the enamel? I used to do tricks like that when I had a steady hand.”',
    go('Let me carry the bowl back.','kitchen','Osric lent me a bowl. There’s a gold star in the tooth.')),
   kitchen:page('west.local','Show Nell the gold star','“Little star, big mouth. My brother Per used to whistle through that gap. He took a ferry out the night the warrants came. I get a mark in the bowl once a week. They tell me I’m feeding a dead man.”',

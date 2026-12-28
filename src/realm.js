@@ -72,7 +72,7 @@ function pageFor(g,role){
 export function openRealm(g,hooks,role){
  hooks.modal('The eighteen shores','<div id="lr"></div>','Kingswake',true)
  const root=document.getElementById('lr')
- const s={root,hooks,id:g.p.district,port:g.p.district||g.p.realm?.seen.at(-1)||'west',page:pageFor(g,role),panel:''}
+ const s={root,hooks,met:!!role,id:g.p.district,port:g.p.district||g.p.realm?.seen.at(-1)||'west',page:pageFor(g,role),panel:''}
  books.set(g,s)
  if(role&&isPort(s.id)){s.line=greeting(g,s.id,role);s.lineFor=role}
  if(g.w.realm&&g.p.realm)s.reply=arrival(g.w.realm,g.p.realm,s.id,s.page)
@@ -223,7 +223,7 @@ function resident(w,p,s){
  }
  const intro=lead('A favour · '+name(id),q.name,now(s,'local',q.opening)),ask=back(s,'local','Tell me about '+q.name[0].toLowerCase()+q.name.slice(1)+' again')
  if(!t)return intro+aside(row(tag('Carry a letter'),dim(road(id,q.to)))+copy('Find '+towns[q.to][q.role].name+' in '+name(q.to)+'.')+
-  note('4 crowns on your return · Your answer can sway two houses.'))+primary('I’ll take it','act favor')+
+  note('4 crowns on your return · Your answer can sway two houses.'))+(s.met?primary('I’ll take it','act favor'):note('Speak to '+towns[id].local.name+' in '+name(id)+' to accept this.'))+
   ask+link('Tell me about '+name(id),'local about')
  const step=nextLetter(w.realm,p,id)
  if(!chosen||!t.closed&&step.at!==id)return intro+aside(tag(step.title)+
@@ -255,6 +255,14 @@ function court(w,p,s){
  const policy=houses[h].name+' · '+disposition(influence(r,h))+' ('+influence(r,h)+')'
  const session=witnesses[id]&&!r.shrines[id]?link('Hear testimony ›','wake'):
   id==='crown'&&!r.rule?link('Claim the chair ›','wake vote'):''
+ // The same words come up in every court. Said once, in plain ones.
+ if(s.panel==='terms')return title('What the words mean')+[
+  ['Seal','Each of the 18 ports can give your crew its seal, once. Pay for the work the port asks for, or do the deed it names. '+t.court.name+' keeps the seal of '+name(id)+'.'],
+  ['What a seal is worth','No duty on parcels bought in that port, personal commissions at its market, and +1 with the house it belongs to.'],
+  ['Duty','1 or 2 extra crowns on each parcel you buy. Forts charge it, and so does any port whose house has you at −2 or lower.'],
+  ['Houses',Object.values(houses).map(h=>h.name).join(', ')+'. Each port belongs to one of the three. The letters you deliver raise one house and lower another. At +2 parcels cost 1 crown less, at −2 they cost 1 more.'],
+  ['The succession','The king died without an heir. With 5 seals, 2 letters answered and the 4 testimonies read, your crew can vote in Corvenne on who rules. The vote happens once and changes prices everywhere.']
+ ].map(([k,v])=>aside(tag(k)+copy(v))).join('')+link('Back to the court','court')
  const current=audienceLine(w,id),earlier=s.panel==='earlier'
  return row(tag(chip(h,policy)),session)+title(t.bench)+speech(earlier?t.petition:now(s,'court',current))+
   back(s,'court','What is before the court?')+(current!==t.petition?link(earlier?'News from court':'Before the vote',earlier?'court':'court earlier'):'')+
@@ -263,7 +271,7 @@ function court(w,p,s){
     copy(q.credit?positive(q.how+' · Recognized in full'):bundle(q.cost)+' or '+q.how[0].toLowerCase()+q.how.slice(1))+
     note('Opens commissions, lifts duty and gives +1 to '+houses[h].name+'.'))+
    primary(q.credit?'Present your deed':'Fund the petition','act seal',q.why))+
-   row(link('The succession','wake vote'),link('Houses & tolls','wake houses'))
+   row(link('The succession','wake vote'),link('Houses & tolls','wake houses'))+link('What do seals, duty and houses mean?','court terms')
 }
 function market(w,p,s){
  const {id}=s,t=towns[id],r=w.realm,a=p.realm,f=a.bale,held=r.store[id]
@@ -294,7 +302,7 @@ function market(w,p,s){
     return action('<span>Pack for '+name(q.to)+note(road(id,q.to)+(q.fair?' · Fair bonus included':'')+
       (friend?' · '+positive('+'+bundle(friend)) :''))+'</span><b>'+q.pay+' '+icon('gold')+'</b>','act pack '+k,'lr-choice',q.why)
    }).join('')+(near.why?note(near.why):'')+
-   note('Prices hold at sea. Fairs move after '+(3-r.sales%3)+' more deliveries. One parcel per traveller.')
+   note('Prices hold at sea. The fairs move after '+(3-r.sales%3)+' more '+(r.sales%3===2?'delivery':'deliveries')+'. Each traveller can carry one parcel at a time.')
  }
  return body
 }

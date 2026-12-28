@@ -3,6 +3,7 @@ import * as T from 'three'
 import {provision,drawn} from './supplies.js'
 import {makeTool} from './hands.js'
 import {easel} from './easel.js'
+import {dressed,same} from './dress.js'
 import {owns,title} from '../shared/kit.js'
 import './pack.css'
 
@@ -17,7 +18,8 @@ export function turntable(){
  const turn=new T.Group(),pivot=new T.Group()
  turn.rotation.z=-.58;turn.add(pivot);scene.add(turn)
  const models=new Map()
- let drag=null,angle=.18
+ let drag=null,angle=.18,who=null,self=null
+ const full=new T.OrthographicCamera(-.7,.7,1.001,-1.001,.05,20);full.position.set(0,.12,6);full.lookAt(0,0,0)
  canvas.onpointerdown=e=>{drag=e.clientX;canvas.setPointerCapture(e.pointerId)}
  canvas.onpointermove=e=>{
   if(drag===null)return
@@ -26,7 +28,15 @@ export function turntable(){
  canvas.onlostpointercapture=canvas.onpointerup=()=>{drag=null}
  canvas.dataset.spin=1
  return {
-  attach(host,kind,gear){
+  // Whoever is carrying all this, with nothing chosen: head to boots, and what is in the hand.
+  attach(host,kind,gear,p,first){
+   host.classList.toggle('me',kind==='me')
+   if(kind==='me'){
+    if(!who||!same(who,p,first)){who=dressed(p,first);who.group.traverse(o=>{if(o.isMesh)o.frustumCulled=false});who.group.scale.setScalar(1.06);who.group.position.y=-.97}
+    self=p;turn.rotation.set(0,0,0);pivot.clear();pivot.add(who.group);host.append(canvas)
+    return canvas
+   }
+   self=null
    const key=kind+(kind==='sword'&&gear.steel?'steel':kind==='axe'&&gear.axe?'oak':'')
    const isFood=drawn(kind)
    turn.rotation.z=isFood?(kind==='wedge'?-.3:kind==='dressing'?.68:0):-.58
@@ -46,6 +56,10 @@ export function turntable(){
   },
   render(time){
    if(!canvas.isConnected)return
+   if(self){
+    who.update(time,0,0,false,self,0);who.group.position.y=-.97
+    pivot.rotation.y=Math.PI+angle+Math.sin(time*.4)*.16;turn.position.y=0;paint(full,400,572);return
+   }
    pivot.rotation.y=angle+Math.sin(time*.86)*.28
    turn.position.y=Math.sin(time*1.47)*.022
    paint(camera,574,550)

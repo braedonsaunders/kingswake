@@ -248,7 +248,7 @@ function preview(g,h,target){
       if(!p)return false
       if(old&&slot==='loft'&&p.y>b.y+.14&&Math.max(Math.abs(p.x-b.x),Math.abs(p.z-b.z))<=1.5)return true
       return houseCollision(next,p.x,p.y,p.z)&&!houseCollision(b,p.x,p.y,p.z)
-    }))s.error='Leave room for the crew'
+    }))s.error='Somebody is standing there'
   }
   const key=[s.first,b.id,b.joinRev,slot,action.kind,action.r,action.mat,h.paint,joinery?.trim?.paint,part?.drop,!!joinery?.loft,!!joinery].join('/')
   if(key!==last){

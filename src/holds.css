@@ -11,6 +11,9 @@
 .hb-title:hover svg{opacity:1}
 .hb-title:focus-within svg{display:none}
 .hb-title:focus-within small{opacity:1}
+.hb-places{display:flex;flex-wrap:wrap;gap:6px 8px;margin-top:10px}
+.hb-places button{padding:4px 12px;border:1px solid #d8b06a55;border-radius:3px;background:#0b171899;color:#e9dfca;font:500 15px var(--small)}
+.hb-places button.active{background:#d8b06a;color:#17120a;border-color:#d8b06a}
 .hb .tabs{display:flex;gap:4px 24px;margin:0;flex:none;border-bottom:1px solid #d8b06a40}
 .hb .tabs button{margin-bottom:-1px;padding:5px 0 8px;border-bottom-width:2px}
 .hb .tabs .due:after{content:'';position:absolute;top:5px;right:-10px;width:6px;height:6px;border-radius:50%;background:#f0a16b}

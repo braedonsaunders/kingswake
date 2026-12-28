@@ -41,6 +41,7 @@
 .iv.dragging *{cursor:grabbing!important}
 .iv-you{display:grid;grid-template-columns:200px minmax(0,1fr);gap:18px;align-items:center}
 .iv-dial{position:relative;height:196px;border:1px solid #cdac7530;border-radius:50%;width:196px;background:radial-gradient(circle,#d9a66522,transparent 68%)}.iv-dial canvas{position:absolute;inset:-4%;width:108%;height:108%;filter:drop-shadow(4px 9px 7px #0008);cursor:grab}
+.iv-dial.me{height:286px;width:200px;border:0;border-radius:0;background:radial-gradient(ellipse 60% 48% at 50% 54%,#d9a66526,transparent 100%)}.iv-dial.me canvas{inset:0;width:100%;height:100%;object-fit:contain}
 .iv-stats{display:grid;grid-template-columns:1fr 1fr;gap:7px 16px;align-content:center;font:500 15px/1.2 var(--small);color:#c9d2c6}
 .iv-stats b{color:var(--lit);font-weight:600}.iv-meter{display:grid;grid-template-columns:1fr auto;grid-column:1/-1}.iv-meter i{grid-column:1/-1;margin-top:3px}
 .iv-meter.hp s{background:linear-gradient(90deg,#7e2e26,#cf6450)}.iv-meter.food s{background:linear-gradient(90deg,#77672c,#cdb457)}

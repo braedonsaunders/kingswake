@@ -3,7 +3,7 @@ import * as T from 'three'
 import {single} from './props.js'
 import {Mason} from './portsMason.js'
 import {district} from '../shared/streets.js'
-import {drum,verdict,lead,words,order,weigh,seized,stack,hollow,heard} from '../shared/handiwork.js'
+import {asks,drum,verdict,lead,words,order,weigh,seized,stack,hollow,heard} from '../shared/handiwork.js'
 // The pages of a story that are done with the hands: a drum to beat and a silence
 // to leave, two words on a pan, a brick that knocks back, a bowl over a flame, a
 // green glass to turn and a lump of slag to break. The journal still tells all of
@@ -25,7 +25,7 @@ const card=()=>document.getElementById('handiwork')||document.body.appendChild(O
 // thing has been begun. Every one of them ends in say.read() or say.choose(n).
 const acts={
  // --- Drumskin ------------------------------------------------------------------
- 'thorn/stroke':{role:'court',side:.95,out:1.15,ask:'“The drum, if you please. The whole yard is waiting.”',make(root,say){
+ 'thorn/stroke':{role:'court',side:.95,out:1.15,make(root,say){
   const red=mat('Drum shell',{color:0x8c2a20,roughness:.55}),rope=mat('Drum cord',{color:0xd9c9a2,roughness:.9}),hide=mat('Drum skin',{color:0xe6d6b4,roughness:.78}),top=.86
   root.add(mesh(new T.CylinderGeometry(.3,.285,.46,32,1,true),red,0,top-.24,0))
   for(const y of [top-.015,top-.455]){const h=mesh(new T.TorusGeometry(.304,.02,8,36),brass(),0,y,0);h.rotation.x=PI/2;root.add(h)}
@@ -86,7 +86,7 @@ const acts={
   }
  }},
  // --- The Hollow Brick ----------------------------------------------------------------
- 'kiln/sample':{role:'market',side:1.05,out:1.2,ask:'“One of these has something in it. Knuckles, not a hammer. You will know.”',make(root,say,g){
+ 'kiln/sample':{role:'market',side:1.05,out:1.2,make(root,say,g){
   const L=.225,H=.085,D=.11,base=.62,clay=['#a8553a','#9a4833','#b56a4c'].map((c,k)=>picture(160,96,x=>{x.fillStyle=c;x.fillRect(0,0,160,96);for(let i=0;i<520;i++){const a=sin(i*12.9898+k*7)*43758.5453,b=sin(i*78.233+k*3)*24634.6345,u=(a-floor(a))*160,v=(b-floor(b))*96,s=.6+2.4*abs(sin(i*3.7))**5;x.fillStyle=i%3?'rgba(60,20,12,.32)':'rgba(236,180,140,.3)';x.beginPath();x.ellipse(u,v,s*1.5,s,i,0,7);x.fill()}for(let i=0;i<5;i++){x.fillStyle='rgba(50,24,20,.13)';x.beginPath();x.ellipse(30+i*31*(k+1)%160,20+i*23%90,26,11,i,0,7);x.fill()}x.strokeStyle='rgba(40,16,10,.4)';x.lineWidth=5;x.strokeRect(0,0,160,96)},{lit:true,m:{roughness:.95}})),geo=new T.BoxGeometry(L-.008,H-.007,D),bricks=[],secret=hollow(g.p.id)
   build(g,root,b=>{for(let i=0;i<3;i++)b.box('oak',[0x9a6c44,0xa67548,0x916440][i],0,base-.045,-.19+i*.14,1.4,.045,.135);for(const x of [-.55,.55]){b.box('oak',0x76502f,x,base-.11,-.05,.07,.065,.4);for(const z of [-.2,.1])b.beam('oak',0x84593a,[x,base-.1,z],[x*1.06,0,z*1.3-.02],.055)}})
   for(let y=0;y<stack.up;y++)for(let x=0;x<stack.across;x++){const i=y*stack.across+x,X=(x-(stack.across-1)/2)*L+(y%2?.05:-.05),Y=base+H/2+y*H;root.add(mesh(geo,clay[(i*7+1)%3],X+.02,Y,-.13));const o=mesh(geo,clay[(i*5+y)%3],X,Y,0);o.rotation.y=.03*sin(i*4.7);root.add(o);bricks.push({i,o,x:X,y:Y,k:0,hit:-9})}
@@ -241,7 +241,7 @@ export function makeHandiwork(scene,chart,g){
    if(!set||set.key!==key||done.has(key)||on)return on&&set?.key===key
    const why=g.quests.why(key);if(why){g.note(why);return true}
    if(acts[key].thing){begin(f);tapped=g.clock;return true}
-   const who=entry.spot.who;g.places?.say(who.name,acts[key].ask||entry.page.text,{kind:entry.story.title,time:7});then=f;return true
+   const who=entry.spot.who,ask=asks[key];g.places?.say(who.name,ask||entry.page.text,{kind:entry.story.title,time:7});if(ask)g.sound?.words(ask,{by:who.name,rank:2});then=f;return true
   },
   near(){
    const q=g.walker;if(!set||done.has(set.key)&&!acts[set.key].role||!q||q.swim||q.deck||g.p.flight)return null
