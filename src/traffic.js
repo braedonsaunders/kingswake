@@ -112,7 +112,7 @@ export function makeTraffic(scene,chart,g,throng,quality,u){
    l.crew=l.rig.proto.crew.map((c,i)=>{const s=i<2?{as:c.as,look:outfit(c.as,r),size:1}:ferries.sitter(l.o,i-2,sits,l.gen);return {...c,as:s.as,seat:i-2,who:throng.add({as:s.as,look:s.look,size:s.size,thing:c.prop||null}),phase:0,lag:0}})
    return
   }
-  const r=seeded(l.o.seed*13+5);r();const own=l.o.line,q=own&&g.hearths?.[l.o.own]?.folk.find(q=>q.id===own.who)
+  const r=seeded(l.o.seed*13+5);r();const own=l.o.line,q=own&&Object.values(g.hearths||{}).find(d=>d.lines?.[l.o.own])?.folk.find(q=>q.id===own.who)
   l.crew=l.rig.proto.crew.filter((c,i)=>!own||i===(l.s.leg==='home'?2:0)||l.s.leg!=='home'&&i===3).map((c,i)=>{
    if(own&&q&&i===0&&l.s.leg!=='home'){const rr=seeded(q.s||q.id);rr();return {...c,as:q.k,q,who:throng.add({as:q.k,look:outfit(q.k,rr),size:1}),phase:0,lag:0}}
    const lady=women.has(c.as),who=throng.add({as:c.as,look:outfit(c.as,r),size:lady?.95+r()*.04:.98+r()*.05,thing:c.prop||null});if(c.oars)who.offset=0;return {...c,who,phase:r()*7,lag:i*.04}})

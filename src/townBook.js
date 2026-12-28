@@ -3,9 +3,10 @@
 // happened since the first fire.
 import {grades,traits,wants,jobs,goalsOf,DAY,span,partOf} from '../shared/holds.js'
 import {roleOf,betterment,gains,finer} from '../shared/works.js'
-import {matterById,fill,asks,gifts,feelings,tableOf,meals,fuelOf,edgeOf,hone,keepOf,keepers,roomFor,storesOf,party,invite,dietOf,dayOf} from '../shared/townLife.js'
+import {matterById,fill,asks,gifts,feelings,tableOf,meals,fuelOf,edgeOf,hone,keepOf,roomFor,storesOf,party,invite,dietOf,dayOf} from '../shared/townLife.js'
 import {plans,goods,distance} from '../shared/rules.js'
 import {placeById} from '../shared/gazetteer.js'
+import {wares} from '../shared/market.js'
 import {ownId} from '../shared/harbours.js'
 import {icon} from './icons.js'
 const {max,min,round,floor,ceil}=Math
@@ -17,7 +18,7 @@ const cost=o=>Object.entries(o).map(([k,n])=>`${n}${icon(k)}`).join(' ')
 const list=n=>n.length<2?n.join(''):n.slice(0,-1).join(', ')+' and '+n.at(-1)
 const b_=(k,text,cls='',extra='')=>`<button class="hb-b ${cls}" data-hb="${k}" ${extra}>${text}</button>`
 
-export function makeTownBook({g,send,slots,called,jobName,arrivals,barge,seek}){
+export function makeTownBook({g,send,slots,called,jobName,arrivals,trade,seek}){
  let open=0,sure='',wanted=false
  const stateOf=(d,t,h)=>{const now=g.w.time,comfort=min(26,t.done.reduce((s,b)=>s+(roleOf(b)?.comfort||0),0)),cheer=max(-8,min(8,d.folk.reduce((s,q)=>s+(traits[q.t].mood||0),0)));return {hungry:d.hungry,cold:d.cold,variety:tableOf(d,now).length,comfort,cheer,grade:h.grade}}
  const can=(h,o)=>Object.entries(o).every(([k,n])=>h.stock[k]>=n)
@@ -83,7 +84,7 @@ export function makeTownBook({g,send,slots,called,jobName,arrivals,barge,seek}){
  function work(h,d,t){
   const all=slots(h),site=t.builds.filter(b=>!b.done&&b.kind!=='room'),up=t.builds.filter(b=>b.up),done=t.builds.filter(b=>b.done&&b.kind!=='camp'&&b.kind!=='room'&&roleOf(b)),own=t.builds.filter(b=>b.kind==='room'),idle=d.folk.filter(q=>!q.j).length
   const away=b=>sure==='down/'+b.id?`<span class="hb-sure">Take it down? ${b_('yes/'+b.id,'Yes')}${b_('no','No')}</span>`:b_('down/'+b.id,b.done?'Take down':'Withdraw','quiet')
-  return `<div class="hb-two"><section><h3>Yards and trades</h3>${all.map(s=>`<div class="hb-goal hb-staff ${s.has.length>=s.most?'ok':''}"><span>${safe(called(s.b))}<small>${s.has.map(firstOf).map(safe).join(' and ')||'Nobody yet'} · ${jobs[s.job].verb}</small></span><div>${b_('less/'+s.b.id,'−','round',s.has.length?'':'disabled aria-label="One fewer"')}<b>${s.has.length} / ${s.most}</b>${b_('more/'+s.b.id,'+','round',s.has.length<s.most&&d.folk.length>s.has.length?'':'disabled aria-label="One more"')}</div></div>`).join('')||'<p>No yards yet. B opens the survey.</p>'}<p class="hb-note">${idle?idle+(idle===1?' person helps':' people help')+' wherever something needs doing: building, hauling, fishing.':'Everybody has work of their own. Nobody is left over to build.'}</p></section>
+  return `<div class="hb-two"><section><h3>Yards and trades</h3>${all.map(s=>`<div class="hb-goal hb-staff ${s.has.length>=s.most?'ok':''}"><span>${safe(called(s.b))}<small>${s.has.map(firstOf).map(safe).join(' and ')||'Nobody yet'} · ${jobs[s.job].verb}</small></span><div>${b_('less/'+s.b.id,'−','round',s.has.length?'':'disabled aria-label="One fewer"')}<b>${s.has.length} / ${s.most}</b>${b_('more/'+s.b.id,'+','round',s.has.length<s.most&&d.folk.length>s.has.length?'':'disabled aria-label="One more"')}</div></div>${trade.made(s.b)}`).join('')||'<p>No yards yet. B opens the survey.</p>'}<p class="hb-note">${idle?idle+(idle===1?' person helps':' people help')+' wherever something needs doing: building, hauling, fishing.':'Everybody has work of their own. Nobody is left over to build.'}</p></section>
   <section>${site.length?`<h3>Being built</h3>${site.map((b,i)=>`<div class="hb-goal hb-site"><span>${plans[b.kind].name}<small>${b.count} of ${b.total}${b.short?' · needs '+b.short:''}</small></span><div>${i?b_('first/'+b.id,'First'):''}${away(b)}</div></div>`).join('')}`:''}
   <h3>What stands here</h3>${done.map(b=>{const o=betterment(b),lock=o&&h.grade<o.grade;return `<div class="hb-goal hb-site"><img class="hb-pic" src="/art/plans/${b.kind}${b.level||''}.webp" alt=""><span>${plans[b.kind].name}${b.level?` <em>${finer[b.level]}</em>`:''}<small>${b.up?'Being done up · '+b.up.count+' of '+b.up.total:o?lock?'Can be done up when this is a '+grades[o.grade].name.toLowerCase():'Doing it up: '+gains(b):b.level?'It could not be finer':''}</small></span><div>${o&&!b.up&&!lock?b_('improve/'+b.id,'Do up '+cost(o.cost),'',can(h,o.cost)?'':'disabled'):''}${away(b)}</div></div>`}).join('')||'<p>Only a fire, so far.</p>'}
   ${own.length?`<h3>Drawn by hand</h3>${own.map(b=>`<div class="hb-goal hb-site"><span>${safe(b.name)}<small>${b.beds?b.beds+(b.beds===1?' bed':' beds'):''}${b.role?.jobs?(b.beds?' · ':'')+'work for '+b.role.jobs:''}</small></span></div>`).join('')}`:''}</section></div>`
@@ -96,7 +97,7 @@ export function makeTownBook({g,send,slots,called,jobName,arrivals,barge,seek}){
   const share=h.owner!==g.p.id?'':`<section><h3>Share this town</h3><p>Shared players can build and take goods from the store.</p>${[...names].map(name=>h.with.includes(name)?b_('unshare/'+safe(name),'Stop sharing with '+safe(name)):b_('share/'+safe(name),'Share with '+safe(name))).join('')||'Other players appear here when they join.'}</section>`
   return `${share}<div class="hb-stock">${Object.entries(h.stock).filter(([k])=>goods[k]).map(([k,v])=>{
    const room=roomFor(k,n),full=v>=room-.5,change=was[k]===undefined?0:floor(v-was[k])
-   return `<div class="${full?'full':''}">${icon(k)}<strong>${goods[k]}</strong><b>${floor(v)}${Number.isFinite(room)?'<small> / '+round(room)+'</small>':''}</b>${Number.isFinite(room)?`<i style="--f:${min(100,v/room*100)}%"></i>`:'<i class="none"></i>'}<span>${change?(change>0?'+':'−')+Math.abs(change)+' since dawn':'The same as at dawn'}${full?' · <u>No room for more</u>':''}</span>${Object.hasOwn(keepers,k)?`<div class="hb-keep"><small>Never sell below</small>${b_('keep/'+k+'/-10','−','round')}<b>${keepOf(d,k)}</b>${b_('keep/'+k+'/10','+','round')}</div>`:''}</div>`}).join('')}</div>
+   return `<div class="${full?'full':''}">${icon(k)}<strong>${goods[k]}</strong><b>${floor(v)}${Number.isFinite(room)?'<small> / '+round(room)+'</small>':''}</b>${Number.isFinite(room)?`<i style="--f:${min(100,v/room*100)}%"></i>`:'<i class="none"></i>'}<span>${change?(change>0?'+':'−')+Math.abs(change)+' since dawn':'The same as at dawn'}${full?' · <u>No room for more</u>':''}</span>${Object.hasOwn(wares,k)?`<div class="hb-keep"><small>Never sell below</small>${b_('keep/'+k+'/-10','−','round')}<b>${keepOf(d,k)}</b>${b_('keep/'+k+'/10','+','round')}</div>`:''}</div>`}).join('')}</div>
    <div class="hb-two"><section><h3>What the fires take</h3>${fuel.map(f=>`<div class="hb-goal"><span>${f.name}</span><b>${f.n} a day</b></div>`).join('')||'<p>Nothing is burning.</p>'}</section>
    <section><h3>Room</h3><p>${n?'Every storeyard makes room for more. Doing one up makes room for half as much again.':'A heap by the fire does not hold much. Build a storeyard.'}</p><p>${sell?'Traders call at the stall and take what is above the line.':'With a market stall and somebody in it, passing boats buy what is above the line.'}</p></section></div>`
  }
@@ -107,12 +108,13 @@ export function makeTownBook({g,send,slots,called,jobName,arrivals,barge,seek}){
   return days.size?`<div class="hb-tale">${[...days].reverse().map(([n,l])=>`<section><h3>Day ${n}</h3>${l.reverse().map(([,text,k])=>`<p class="k-${k}">${safe(text)}</p>`).join('')}</section>`).join('')}</div>`:'<p>Nothing has been written down yet.</p>'
  }
 
- const pages={town,folk,work,stores,barge,tale}
- const tabs=(h,d,t)=>[['town','The town',d.matter||d.asks?.some(o=>asks[o.k].take&&h.stock[asks[o.k].take]>=o.n)],['folk','People · '+d.folk.length],['work','Work'],['stores','Stores'],...t.count('wharf')?[['barge','The barge']]:[],...d.log?.length?[['tale','Chronicle']]:[]]
+ const pages={town,folk,work,stores,routes:trade.routes,market:trade.market,tale}
+ const tabs=(h,d,t)=>[['town','The town',d.matter||d.asks?.some(o=>asks[o.k].take&&h.stock[asks[o.k].take]>=o.n)],['folk','People · '+d.folk.length],['work','Work'],['stores','Stores'],...t.count('market')?[['market','Market']]:[],...t.count('wharf')?[['routes','Routes',trade.idle(h,t)]]:[],...d.log?.length?[['tale','Chronicle']]:[]]
  // Everything a button can ask for. True when the page should be drawn again.
  function click(k,h,d){
   const [op,a,b]=k.split('/'),say=(o,x={})=>send('hold',{hold:h.id,op:o,...x})
   if(op!=='down'&&op!=='yes')sure=''
+  const traded=trade.click(k,h);if(traded!==undefined)return traded
   if(op==='open'){open=open===+a?0:+a;return true}
   if(op==='find'){seek(h.id,+a);return false}
   if(op==='assign'){say('assign',{id:+a,to:+b});return false}
@@ -131,5 +133,5 @@ export function makeTownBook({g,send,slots,called,jobName,arrivals,barge,seek}){
   if(op==='pin'){const o=d.asks?.find(o=>o.id===+a),p=o&&pinOf(o);if(p){g.lakePin=p;return 'leave'}}
   return false
  }
- return {pages,tabs,click,reset(){sure='';wanted=false},get open(){return open},focus(id){open=id}}
+ return {pages,tabs,click,reset(){sure='';wanted=false;trade.reset()},get open(){return open},focus(id){open=id}}
 }

@@ -291,13 +291,13 @@ export function makeHolds(scene,chart,g,throng,quality='balanced'){
  }
  const here=()=>{const q=g.walker;return q?holdAt(g.w.province,q.x,q.z):null}
  // The barges of every town, for whatever draws the boats.
- const muster=()=>enlist(chart,Object.entries(g.hearths).flatMap(([id,d])=>d.line?.go?[vesselOf(+id,d.line)]:[]))
+ const muster=()=>enlist(chart,Object.entries(g.hearths).flatMap(([,d])=>Object.entries(d.lines||{}).map(([id,l])=>vesselOf(+id,l))))
  muster()
  function event(m){
   const all=g.hearths,d=all[m.id]
   if(m.op==='all'){const {type,op,...rest}=m;all[m.id]={...rest,worn:m.worn||{}};muster();return}
   if(m.op==='gone'){delete all[m.id];muster();return}
-  if(m.op==='line'&&d){d.line=m.line;muster()}
+  if(m.op==='line'&&d){d.lines??={};if(m.line)d.lines[m.b]=m.line;else delete d.lines[m.b];muster()}
   if(m.op==='folk'&&d)for(const q of m.list){const to=q.kid?d.kids??=[]:d.folk,i=to.findIndex(o=>o.id===q.id);if(i<0)to.push(q);else to[i]=q}
   if(m.op==='call'&&d)d.call=m.call
   if(m.op==='raid')raids.event(m)

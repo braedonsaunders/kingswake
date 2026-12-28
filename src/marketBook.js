@@ -20,9 +20,14 @@ function hint(w,p,id,r,have){
  }
  return have?'You have '+have:way(nearest(id,r.k,'makes'),'Made at')
 }
-const button=(op,k,n,label,crowns,why)=>`<button class="mk-deal" data-realm="trade ${op} ${k} ${n}" ${why||!crowns?'disabled':''} ${why?`title="${why}"`:''} aria-label="${op==='buy'?'Buy':'Sell'} ${n} ${wares[k].name}${crowns?' for '+crowns+' crowns':''}"><span>${label}</span><i>${crowns?crown(crowns):'–'}</i></button>`
+export const dealButton=(attr,value,op,k,n,label,crowns,why)=>`<button class="mk-deal" ${attr}="${value}" ${why||!crowns?'disabled':''} ${why?`title="${why}"`:''} aria-label="${op==='buy'?'Buy':'Sell'} ${n} ${wares[k].name}${crowns?' for '+crowns+' crowns':''}"><span>${label}</span><i>${crowns?crown(crowns):'–'}</i></button>`
+const button=(op,k,n,...rest)=>dealButton('data-realm',`trade ${op} ${k} ${n}`,op,k,n,...rest)
+export const spaceFor=(w,p,k,ship=holdHere(w,p))=>fits(p,k)+(ship?max(0,holdLimit(ship)-loadOf(ship.goods)):0)
+export function purseLine(w,p,ship=holdHere(w,p),load=burden(p)){
+ return `<div class="mk-purse"><span>${icon('gold')}<b>${p.gold}</b> crowns</span><span${load.weight>load.free?' class="mk-heavy"':''}>Pack <b>${round(load.weight)}</b> of ${load.free}${load.weight>load.free?', overloaded':''}</span>${ship?`<span>Hold of the ${ship.name} <b>${loadOf(ship.goods)}</b> of ${holdLimit(ship)}</span>`:'<span class="mk-dim">Your ship is not at this pier</span>'}</div>`
+}
 export function marketPage(w,p,id){
- const ship=holdHere(w,p),load=burden(p),hold=ship?loadOf(ship.goods):0,space=k=>fits(p,k)+(ship?max(0,holdLimit(ship)-hold):0)
+ const ship=holdHere(w,p),space=k=>spaceFor(w,p,k,ship)
  const have=k=>(p.goods?.[k]||0)+(ship?.goods?.[k]||0),rows=board(w,id)
  const line=r=>{
   const n=have(r.k),buy=r.role==='makes',price=buy?r.buy:r.sell
@@ -42,7 +47,7 @@ export function marketPage(w,p,id){
  const makes=rows.filter(r=>r.role==='makes'),wants=rows.filter(r=>r.role==='wants'),takes=rows.filter(r=>r.role==='takes'&&have(r.k))
  const part=(title,list)=>list.length?`<h4>${title}</h4>${list.map(line).join('')}`:''
  const heard=news(w.time),lines=word(w.time).filter((_,i)=>[heard.short,heard.glut][i].id!==id)
- return `<div class="mk"><div class="mk-purse"><span>${icon('gold')}<b>${p.gold}</b> crowns</span><span${load.weight>load.free?' class="mk-heavy"':''}>Pack <b>${round(load.weight)}</b> of ${load.free}${load.weight>load.free?', overloaded':''}</span>${ship?`<span>Hold of the ${ship.name} <b>${hold}</b> of ${holdLimit(ship)}</span>`:'<span class="mk-dim">Your ship is not at this pier</span>'}</div>
+ return `<div class="mk">${purseLine(w,p,ship)}
 ${part('Made here',makes)}${part('Wanted here',wants)}${part('They will take it, for less',takes)}
 ${lines.length?`<h4>Heard on the quay</h4>${lines.map(s=>`<p class="mk-word">${s}</p>`).join('')}`:''}</div>`
 }

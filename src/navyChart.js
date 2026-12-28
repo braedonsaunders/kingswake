@@ -407,8 +407,8 @@ export function mapTools(chart){
   // Towns of one's own, by name, with the way their barge goes and where she is on it.
   const homes=game.w.province?.holds||[];piers=harbours(game.w.province)
   for(const h of homes){
-   const l=game.hearths?.[h.id]?.line,x=sx(h.x),y=sz(h.z)
-   if(l?.go){
+   const x=sx(h.x),y=sz(h.z)
+   for(const l of Object.values(game.hearths?.[h.id]?.lines||{}))if(l.to&&l.go){
     c.save();c.strokeStyle=mini?'#7fd8c855':'#7fd8c888';c.lineWidth=mini?1:1.4;c.setLineDash([2,5]);c.beginPath();for(let i=0;i<l.go.length;i+=2)c[i?'lineTo':'moveTo'](sx(l.go[i]),sz(l.go[i+1]));c.stroke();c.restore()
     const q=whereBarge(l,game.w.time,barge),bx=sx(q.x),by=sz(q.z)
     if(q.leg!=='home'){c.save();c.translate(bx,by);c.rotate(q.yaw);c.fillStyle='#e9f6ef';c.strokeStyle='#071b20';c.lineWidth=1;c.beginPath();c.moveTo(0,-7);c.quadraticCurveTo(4.5,-1,3,6);c.lineTo(-3,6);c.quadraticCurveTo(-4.5,-1,0,-7);c.fill();c.stroke();c.restore();if(!mini&&map.zoom>2.4)text(l.name,bx,by+20,teal,'italic 500 13px "Barlow Condensed"')}

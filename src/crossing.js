@@ -219,6 +219,8 @@ export async function crossing(g,view,api){
   if(packet)add(.9,g.ferry.at(packet),{text:g.ferry.verb(packet),go:()=>g.ferry.board(packet)})
   const settler=g.holds.at()
   if(settler)add(1.2,settler.f,{focus:true,text:settler.q.n.split(' ')[0]+'  ·  '+g.holds.titleOf(settler.q),go:()=>g.town.talk(settler)})
+  const stall=g.town.stall()
+  if(stall)add(settler?1.5:1.1,stall,{text:'Buy or sell goods  ·  '+stall.name,go:()=>g.town.counter(stall.hold)})
   const kid=g.youngsters.at()
   if(kid)add(.85,kid,{focus:true,text:g.youngsters.label(kid),go:()=>g.youngsters.talk(kid)})
   const bed=g.town.bunk()

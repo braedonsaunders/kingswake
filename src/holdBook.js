@@ -5,8 +5,6 @@ import './holds.css'
 import {DAY,buildsOf,grades,traits,wants,jobs,helper,goalsOf,census,partOf,holdAt,holdError,layOfLand,slotsOf,reach} from '../shared/holds.js'
 import {works,groups,roleOf,tentOf,hasDoor} from '../shared/works.js'
 import {doorway} from '../shared/foundation.js'
-import {wanted,offer,asks,runs,whereBarge,bestLoad,spare,hold as full,farthest} from '../shared/barges.js'
-import {wareNames} from '../shared/afloat.js'
 import {plans,distance,goods} from '../shared/rules.js'
 import {pieces} from '../shared/carpentry.js'
 import {work,times,news,replies,holdVoice} from '../shared/holdTalk.js'
@@ -14,6 +12,8 @@ import {roomNews} from '../shared/rooms.js'
 import {nearbyGrove} from '../shared/grove.js'
 import {icon} from './icons.js'
 import {makeTownBook,safe,firstOf} from './townBook.js'
+import {makeRouteBook} from './routeBook.js'
+import {wares} from '../shared/market.js'
 import {helloOf,dayOf,gifts,asks as favours} from '../shared/townLife.js'
 import {inside} from '../shared/rules.js'
 import {forecast} from '../shared/skies.js'
@@ -62,6 +62,7 @@ export function makeHoldBook(g,{modal,resume,note,send,mode,btn,stock,chart,dial
    answers.push(['job/0',`${helper.name} <span class="lr-note">Builds, carries, does whatever needs doing</span>`,!q.j]);answers.push(['hello','Never mind'])
   }else{
    if(key!=='wish')answers.push(['wish',q.g?'Are you glad you stayed?':'What would make you stay?'])
+   if(counterFor(q))answers.unshift(['trade','Buy or sell goods'])
    answers.push(['work','I have work for you'])
    if(part==='work')answers.push(['point','Would you cut something down for me?'])
    if(key!=='hello'&&key!=='wish')answers.push(['who','What are you like?'])
@@ -76,6 +77,7 @@ export function makeHoldBook(g,{modal,resume,note,send,mode,btn,stock,chart,dial
    const k=e.target.closest('[data-hold]')?.dataset.hold;if(!k)return
    g.sound?.play('page',.5);turnNo++
    if(k==='x'){leave();return resume()}
+   if(k==='trade'){const id=open;leave();return counter(id)}
    if(k==='point'){leave();sending={hold:open,id:picked,name:firstOf(q),q};g.sound?.say(replies.tree[0],{voice:holdVoice(q),rank:3});resume();note(firstOf(q)+' is waiting. Look at a tree or a rock and press E.');return}
    if(k.startsWith('job/')){send('hold',{hold:open,op:'assign',id:picked,to:+k.slice(4)});return say('job')}
    say(k)
@@ -84,7 +86,8 @@ export function makeHoldBook(g,{modal,resume,note,send,mode,btn,stock,chart,dial
  const slots=h=>slotsOf(buildsOf(g.w.province,h,chart()),data(h.id)?.folk||[])
  // Somebody in particular, wherever they have got to.
  let looking=null
- const pages=makeTownBook({g,send,slots,called,jobName,arrivals:(...a)=>arrivals(...a),barge:(...a)=>barge(...a),seek(id,q){looking={hold:id,id:q,at:g.clock};resume();note('Follow the round mark')}})
+ const trade=makeRouteBook({g,send,chart})
+ const pages=makeTownBook({g,send,slots,called,jobName,arrivals:(...a)=>arrivals(...a),trade,seek(id,q){looking={hold:id,id:q,at:g.clock};resume();note('Follow the round mark')}})
  function sought(){
   if(!looking)return null
   const d=data(looking.hold),q=d&&[...d.folk,...d.kids||[]].find(q=>q.id===looking.id),f=g.holds.live.get(looking.hold)?.folk.get(looking.id);if(!q||!g.walker||g.clock-looking.at>240)return looking=null
@@ -92,8 +95,24 @@ export function makeHoldBook(g,{modal,resume,note,send,mode,btn,stock,chart,dial
   return {x:at.x,z:at.z,y:(at.y??chart().height(at.x,at.z))+2.3,name:firstOf(q),far,indoors:!f?.seen&&!!q.in}
  }
  function leave(){if(picked)send('hold',{hold:open,op:'bye',id:picked});page=''}
+ // The stall: what the town sells and buys, for anybody who walks up to it.
+ const counterFor=q=>{const at=trade.stall();return !!at&&at.hold===open&&placeOf(q)?.kind==='market'}
+ let sold=''
+ function counter(id=trade.stall()?.hold){
+  const h=hold(id);if(!h)return false
+  open=h.id;page='counter';sold=trade.counter(h.id);pageIs('counter')
+  modal('Market stall',`<div class="counter">${sold}</div>`,h.name)
+  dialog().querySelector('.counter').onclick=e=>{const [,op,k,n]=(e.target.closest('[data-hold]:not(:disabled)')?.dataset.hold||'').split('/');if(op)send('market',{op,hold:h.id,k,n:+n})}
+  return true
+ }
+ function recount(){
+  const root=dialog().querySelector('.counter');if(!root||g.mode!=='dialog'){page='';return}
+  if(root.querySelector('button:active'))return
+  const now=trade.counter(open);if(now===sold)return
+  const focus=document.activeElement?.dataset?.hold;sold=now;root.innerHTML=now;if(focus)root.querySelector(`[data-hold="${focus}"]`)?.focus({preventScroll:true})
+ }
  // Every way out of a conversation lets go of the person as well.
- function watch(){if(page==='talk'&&(g.mode!=='dialog'||!String(g.talking||'').startsWith('hold.')))leave()}
+ function watch(){if(page==='counter')recount();if(page==='talk'&&(g.mode!=='dialog'||!String(g.talking||'').startsWith('hold.')))leave()}
  function point(){
   if(!sending)return false
   const q=g.walker,n=aimAt(q);if(!n){note('Nothing there to cut. Look at a tree or a rock.');return true}
@@ -113,14 +132,15 @@ export function makeHoldBook(g,{modal,resume,note,send,mode,btn,stock,chart,dial
   if(page==='morning')return
   const h=hold(open),d=data(open);if(!h||!d)return resume()
   const {worn,wornRev,boat,trade,...life}=d,builds=g.w.province.builds
-  const key=JSON.stringify([tab,h,g.players.map(p=>p.name),{...life,folk:d.folk.map(q=>[q.id,q.j,q.h,q.g,q.m,q.wed,q.ups])},!!boat,Object.values(h.stock).map(floor),builds.length,builds.map(b=>b.done?b.level||0:b.count).join(''),builds.map(b=>b.up?.count||'').join(''),tab==='barge'&&d.line?.at&&floor((g.w.time-d.line.at)/10)])
-  if(!force&&key===last)return;last=key
-  const t=state(h),scroll=dialog().querySelector('.hb-body')?.scrollTop||0,names=pages.tabs(h,d,t);if(!names.some(([k])=>k===tab))tab='town'
+  const key=JSON.stringify([tab,h,g.players.map(p=>p.name),{...life,folk:d.folk.map(q=>[q.id,q.j,q.h,q.g,q.m,q.wed,q.ups])},!!boat,Object.values(h.stock).map(floor),builds.length,builds.map(b=>b.done?b.level||0:b.count).join(''),builds.map(b=>b.up?.count||'').join(''),tab==='routes'&&Object.values(d.lines||{}).some(l=>l.at)&&floor(g.w.time/10)])
+  if(!force&&(key===last||dialog().querySelector('button:active')))return;last=key
+  const t=state(h),scroll=dialog().querySelector('.hb-body')?.scrollTop||0,list_=dialog().querySelector('.rt-body')?.scrollTop||0,names=pages.tabs(h,d,t);if(!names.some(([k])=>k===tab))tab='town'
   const typing=document.activeElement?.id==='hb-name'&&document.activeElement.value,focus=document.activeElement?.dataset?.hb
   dialog().classList.remove('parley')
   dialog().innerHTML=`<div class="panel wide hb"><button class="close" data-do="back" aria-label="Close">×</button><header><div class="label">${grades[h.grade].name}  ·  Day ${dayOf(h,g.w.time)}</div><h2><label class="hb-title"><input id="hb-name" maxlength="26" spellcheck="false" autocomplete="off" aria-label="Name of the town" value="${safe(typing||h.name)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1-5L16 4l4 4L9 19zM14 6l4 4"/></svg><small>Enter to save</small></label></h2><p>${grades[h.grade].line}</p></header><div class="tabs">${names.map(([k,n,due])=>`<button class="${k===tab?'active':''}${due?' due':''}" data-hb="tab/${k}">${n}</button>`).join('')}</div><div class="hb-body">${pages.pages[tab](h,d,t)}</div></div>`
   const body=dialog().querySelector('.hb-body');body.scrollTop=scroll
   const edge=()=>body.classList.toggle('more',body.scrollHeight-body.scrollTop-body.clientHeight>14);edge();body.onscroll=edge
+  const inner=body.querySelector('.rt-body');if(inner){inner.scrollTop=list_;const more=()=>inner.classList.toggle('more',inner.scrollHeight-inner.scrollTop-inner.clientHeight>14);more();inner.onscroll=more}
   const input=$('hb-name'),keep=()=>{if(input.value.trim().length>1&&input.value!==h.name)send('hold',{hold:h.id,op:'rename',name:input.value})}
   input.onfocus=()=>input.select();input.onchange=keep;input.onkeydown=e=>{e.stopPropagation();if(e.key==='Enter')input.blur();if(e.key==='Escape'){input.value=h.name;input.blur()}}
   if(typing){input.focus();input.setSelectionRange(typing.length,typing.length)}else if(focus)dialog().querySelector(`[data-hb="${focus}"]`)?.focus({preventScroll:true})
@@ -132,28 +152,8 @@ export function makeHoldBook(g,{modal,resume,note,send,mode,btn,stock,chart,dial
     const [op,name]=k.split('/')
     return send('goods',{op,hold:h.id,name})
    }
-   if(k.startsWith('to/'))return send('hold',{hold:h.id,op:'line',to:k.slice(3)})
-   if(k.startsWith('want/'))return send('hold',{hold:h.id,op:'line',want:k.slice(5)})
    const r=pages.click(k,h,d);if(r==='leave')return resume();if(r)draw(true)
   }
- }
- // Where she sails to, what she takes and what she is to bring home.
- const least=['wood','stone','food','ore']
- function barge(h,d,t){
-  const l=d.line,land=t.done.find(b=>b.kind==='wharf'),name=l?.name||'The barge',mates=d.folk.filter(q=>q.j===land.id),far=p=>hypot(p.x-land.x,p.z-land.z),who=l&&d.folk.find(q=>q.id===l.who)
-  const ports=chart().ports.filter(p=>far(p)<farthest).sort((a,b)=>far(a)-far(b)).slice(0,6),at=l&&chart().ports.find(p=>p.id===l.to),word=k=>wareNames[k].toLowerCase()
-  const good=(p)=>{const km=far(p)/1000,k=least.map(k=>[k,offer(p.id,k,km)]).sort((a,b)=>b[1]/{wood:.36,stone:.42,food:.72,ore:.95}[b[0]]-a[1]/{wood:.36,stone:.42,food:.72,ore:.95}[a[0]]),cheap=least.map(k=>[k,asks(p.id,k)/{wood:.36,stone:.42,food:.72,ore:.95}[k]]).sort((a,b)=>a[1]-b[1])[0];return 'Pays best for '+word(k[0][0])+(cheap[1]<1?'  ·  sells '+word(cheap[0])+' cheaply':'')}
-  let state=''
-  if(!mates.length)state='<b class="warn">Nobody to sail her.</b> Give somebody the work, under People.'
-  else if(!l?.go)state='She lies at the jetty with nothing to do. Choose a harbour.'
-  else{
-   const q=whereBarge(l,g.w.time,{}),mins=n=>{const m=max(1,round(n/60));return m+(m===1?' minute':' minutes')},R=runs(l)
-   if(q.leg==='home'){const k=l.load?.k||bestLoad(l.to,h.stock,R.a/1000,d.folk.length);state=l.load?`At the jetty, loading. <b>${l.load.n} of ${full}</b> ${word(l.load.k)} aboard.`:k?`At the jetty. They are carrying ${word(k)} out to her.`:`At the jetty, with nothing to take. They keep ${spare.wood} timber, ${spare.stone} stone and ${spare.ore} iron back for the town.`}
-   else state=(q.leg==='out'?`On her way to ${at.name}${l.load?' with '+l.load.n+' '+word(l.load.k):''}.`:q.leg==='there'?`Off ${at.name}, unloading.`:`Coming home${l.got?' with '+(l.got.k==='folk'?l.got.n+(l.got.n===1?' new neighbour':' new neighbours'):l.got.n+' '+word(l.got.k)):''}.`)+` ${who?firstOf(who)+' has the tiller. ':''}Home in about ${mins(q.left)}.`
-   state+=`</p><p class="hb-note">There and back in ${mins(R.all)}. ${l.n?l.n+(l.n===1?' voyage':' voyages')+', '+floor(l.made)+' crowns.':'Her first voyage.'}`
-  }
-  return `<div class="hb-two"><section><h3>${safe(name)}</h3><p>${state}</p><h3>What she brings home</h3><div class="hb-wants">${Object.entries(wanted).map(([k,n])=>`<button class="secondary small ${(l?.want||'gold')===k?'active':''}" data-hb="want/${k}" ${l?.go?'':'disabled'}>${k==='folk'?'':icon(k)} ${n}</button>`).join('')}</div><p class="hb-note">${{folk:'A bed has to be waiting for each of them, and something in the pot.',gold:'Whatever they pay, in coin.'}[l?.want||'gold']||'Bought with what the load sells for. What is left over comes home as crowns.'}</p></section>
-  <section><h3>Where she sails</h3>${ports.map(p=>`<div class="hb-goal port ${l?.to===p.id?'ok':''}"><i>${l?.to===p.id?'✓':''}</i><span>${p.name}<small>${(far(p)/1000).toFixed(1)} km  ·  ${good(p)}</small></span>${l?.to===p.id?'<b></b>':`<button class="secondary small" data-hb="to/${p.id}" ${l?.at?'disabled title="When she is home"':''}>Sail here</button>`}</div>`).join('')}</section></div>`
  }
  function arrivals(h,d,t){
   if(d.boat?.k==='settlers'&&!d.boat.ok&&g.w.time<d.boat.in)return 'A boat is on its way in.'
@@ -193,7 +193,7 @@ g.sound?.play('founded',1)??0;g.sound?.play('bell-ship',.7)}
    const l=m.line,n=l?.name
    if(m.ev==='off'&&close){note(n+' is off to '+m.port);g.sound?.play('gull',.4)}
    if(m.ev==='back'){
-    const got=m.got?.k==='folk'?list(m.folk):m.got?m.got.n+' '+wareNames[m.got.k].toLowerCase():'',sum=[m.gold?'+'+m.gold+' crowns':'',m.got&&m.got.k!=='folk'?'+'+got:''].filter(Boolean).join('  ·  ')
+    const got=m.got?.k==='folk'?list(m.folk):m.got?m.got.n+' '+wares[m.got.k].name.toLowerCase():'',sum=[m.gold?'+'+m.gold+' crowns':'',m.got&&m.got.k!=='folk'?'+'+got:''].filter(Boolean).join('  ·  ')
     if(m.folk?.length)say(got,'They came home with '+n+', from '+m.port+'.',{kind:'Come to live in '+h.name,note:sum,time:6})
     else note(n+' is home from '+m.port+(sum?'  ·  '+sum:''),'haul')
     g.sound?.play('coin',.7)
@@ -314,5 +314,5 @@ g.sound?.play('founded',1)??0;g.sound?.play('bell-ship',.7)}
   if(s.kind==='camp'||s.kind==='fishery')rows.push(['Water',L.shore>75?'<b class="warn">too far</b>':stars(L.shore<25?5:L.shore<45?4:3),L.shore>75?'':L.shore+' m to the shore'+(L.deep>1?', '+L.deep.toFixed(1)+' m deep':', shallow')])
   write('land',`<div class="hold-land">${rows.map(([a,b,c])=>`<span>${a}</span><b>${b}</b><small>${c}</small>`).join('')}${s.kind==='camp'?`<p>Nearest harbour: ${L.town.name}, ${(hypot(L.town.x-b.x,L.town.z-b.z)/1000).toFixed(1)} km.</p>`:''}</div>`)
  }
- return {short:h=>goalsOf(state(h),h.grade).filter(o=>!o.ok),talk,book,draw,event,bunk,turnIn,morning,guide,seeking,drift,planner,tabs,planKey,first,catalog:[...order,...Object.keys(pieces)],land,point,near,get sending(){return sending},stop(){sending=null},get page(){return page},isBook:()=>page==='book'&&g.mode==='dialog'}
+ return {short:h=>goalsOf(state(h),h.grade).filter(o=>!o.ok),talk,stall:trade.stall,counter,book,draw,event,bunk,turnIn,morning,guide,seeking,drift,planner,tabs,planKey,first,catalog:[...order,...Object.keys(pieces)],land,point,near,get sending(){return sending},stop(){sending=null},get page(){return page},isBook:()=>page==='book'&&g.mode==='dialog'}
 }
