@@ -24,6 +24,7 @@ import {front,walkway} from './portsFronts.js'
 import {wearTown} from './trodden.js'
 import {elder} from './portsElder.js'
 import {great} from './portsGreatRooms.js'
+import {terrace} from './portsTerraces.js'
 
 const {hypot,cos,sin,max}=Math
 
@@ -44,6 +45,7 @@ function draw(b,p,l,k,d){
   case 'front':front(m,p,l,k,d);break
   case 'elder':elder(m,k);break
   case 'great':great(m,p,l,k);break
+  case 'terrace':terrace(m,p,l,k);break
   default:prop(m,p,l,k)
  }
 }

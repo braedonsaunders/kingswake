@@ -463,6 +463,17 @@ function survey(chart,port){
  // Oakmere is named after somebody, and it was not a person.
  if(id==='oak')lot('elder',25,-54.5,height(25,-54.5)-.04,3.9,3.9)
  lot('great',great.x,baseZ,top,great.w,great.d,0,{great},false).inside=great
+ // Beds on either side of the way up, walled against the slope. What was one
+ // great bare flight is a stair with a garden to the left and another to the right.
+ {
+  const way=curb+(capital?2:1.35),room=width-2.4-way,columns=room>24?3:room>11.5?2:1,w=(room-(columns-1)*2.2)/columns,d=rise-1.8,rows=rise<10?2:rise<15?3:rise<17?4:5
+  for(const f of [-1,1])for(let c=0;c<columns;c++){
+   const x=f*(way+w/2+c*(w+2.2)),beds=Array.from({length:rows},(_,i)=>{const z0=back-.9-i*d/rows,z1=z0-d/rows,up=z=>(top-court)*(back-z)/rise;return {z0:z0-(back-rise/2),z1:z1-(back-rise/2),y:up(z1)+.42,foot:up(z0)}})
+   // The wall is the right height to sit on where the steps come up to it.
+   const perches=c?[]:beds.map(q=>({x:x-f*(w/2-.17),z:back-rise/2+q.z1+.85,y:court+q.y,a:-f*PI/2}))
+   lot('terrace',x,back-rise/2,court,w,d,0,{f,column:c,beds,perches,id})
+  }
+ }
  const lanes=footpaths()
  // Where people walk from those doors: each to the nearest neighbour's that
  // can be seen from it, and so in the end to the paving.

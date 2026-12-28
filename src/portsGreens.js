@@ -15,18 +15,18 @@ const everywhere=[linden,[geranium,daisy,petunia,hosta,marigold,snapdragon]]
 const unit=(x,y,z)=>{const l=hypot(x,y,z)||1;return [x/l,y/l,z/l]}
 
 // Two crossed cards of one plant, h tall and w wide, leaning by lean towards a.
-export function plant(b,kind,x,y,z,h,w,a,{lean=0,shade=1,cross=true}={}){
+export function plant(b,kind,x,y,z,h,w,a,{lean=0,shade=1,color=0xffffff,cross=true}={}){
  const top=[x+sin(a)*lean,y+h,z+cos(a)*lean]
  for(let i=0;i<(cross?2:1);i++){
   const q=a+i*PI/2,k=i?.8:1
   b.spray(kind,[x,y,z],i?[x+(top[0]-x)*.6,y+h*.93,z+(top[2]-z)*.6]:top,[cos(q)*w*k,0,-sin(q)*w*k],
-   p=>unit((p[0]-x)*1.2+sin(a)*.35,.9*h+(p[1]-y)*.7,(p[2]-z)*1.2+cos(a)*.35),{steps:1,shade,flip:i?-1:1})
+   p=>unit((p[0]-x)*1.2+sin(a)*.35,.9*h+(p[1]-y)*.7,(p[2]-z)*1.2+cos(a)*.35),{steps:1,shade,color,flip:i?-1:1})
  }
 }
 
 // An open-grown crown. Limbs climb from the bole; sprays follow the limbs
 // and fill the shell between them, so the middle stays dark and airy.
-function crown(b,rand,kind,h,girth){
+export function crown(b,rand,kind,h,girth){
  const fork=h*.36,mid=h*.68,reach=h*.3,tall=h*.33
  const bend=(rand()-.5)*.3,way=rand()*tau
  const bole=t=>[sin(way)*bend*t*t,t*mid*1.12,cos(way)*bend*t*t]
@@ -40,7 +40,7 @@ function crown(b,rand,kind,h,girth){
   // Across the card, rolled about its own length.
   const f=unit(d[2],0,-d[0]),g=[d[1]*f[2]-d[2]*f[1],d[2]*f[0]-d[0]*f[2],d[0]*f[1]-d[1]*f[0]]
   const side=f.map((v,k)=>(v*cos(roll)+g[k]*sin(roll))*s*1.04)
-  b.spray(kind,from,to,side,normal,{bow:-.06*s,shade:lit(to)*(.84+.3*rand()),flip:rand()<.5?-1:1})
+  b.spray(kind,from,to,side,normal,{bow:-.06*s,shade:lit(to)*(.84+.3*rand())*(kind===cherry?1.3:1),color:kind===cherry?0xffdcd2:0xffffff,flip:rand()<.5?-1:1})
  }
  const limbs=9
  for(let i=0;i<limbs;i++){
@@ -63,7 +63,7 @@ function crown(b,rand,kind,h,girth){
  }
 }
 // Clipped box: a ball on a stem, or a tall cone.
-function clipped(b,rand,h,girth){
+export function clipped(b,rand,h,girth){
  const cone=rand()<.5,mid=cone?h*.12:h*.68,reach=cone?h*.24:h*.27
  b.tube('bark',0xffffff,[[0,0,0],[.03,h*.35,0],[0,h*(cone?.7:.68),.02]],t=>girth*(1.1-.5*t),10,()=>.75)
  const n=cone?230:170

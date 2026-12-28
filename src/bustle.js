@@ -117,6 +117,12 @@ function* survey(d){
   if(rnd()<.55){const as=deal(rnd()<.6?['elder','crone','merchant','goodwife']:['maid','sailor','clerk']),u=(rnd()<.5?-1:1)*.4,X=x+cos(a)*u+sin(a)*.1,Z=z-sin(a)*u+cos(a)*.1;list.push({as,look:dress(as),size:1,kind:'rest',x:X,z:Z,rise:.06,a:a+PI,clip:'sit',thing:null,on:-60+rnd()*300,off:1380+rnd()*330,door:doors[floor(rnd()*doors.length)]||home})}
   yield
  }
+ // And on the garden walls beside the great stair, with their backs to the flowers.
+ for(const l of d.lots)for(const p of l.perches||[]){
+  if(rnd()<.42)continue
+  const as=deal(rnd()<.5?['maid','clerk','sailor']:['goodwife','deckhand','elder']),u=(rnd()-.5)*.9,X=p.x+sin(p.a)*.02,Z=p.z+u
+  list.push({as,look:dress(as),size:1,kind:'rest',x:X,z:Z,rise:p.y-.43-d.level(X,Z),a:p.a+PI,clip:'sit',thing:null,on:rnd()*420,off:1180+rnd()*420,door:doors[floor(rnd()*doors.length)]||home})
+ }
  // The quickest of them stands about near the others, waiting to be asked.
  const pack=list.find(q=>q.kind==='tag'),mid=pack||{x:home.x,z:home.z},end=d.local(d.spawn.x,d.spawn.z),hero=racers[d.port.id]
  if(hero){
