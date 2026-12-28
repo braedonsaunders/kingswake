@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {World} from '../server/world.js'
 import {loadAtlas} from '../server/atlas.js'
-import {bank,fogAt,fogPower} from '../shared/fog.js'
+import {bank,fogAt,fogPower,swayed} from '../shared/fog.js'
 import {skies,skyIds,glassAt,auroraPower,meteorPower,forecast,weatherAt} from '../shared/skies.js'
 import {steamerAt,track,crossing,stop,pace} from '../shared/steamer.js'
 import {siteById} from '../shared/sites.js'
@@ -18,7 +18,7 @@ const saw=(e,id)=>e.events.some(m=>m.type==='sky'&&m.id===id)
 
 test('fog comes down the lake from the west, goes over you, and leaves',()=>{
  for(let t=0;t<2400*6;t+=7){
-  const f=fogAt(t,5000);assert.ok(f.k>=0&&f.k<=1);assert.ok(f.front-f.back-bank.deep<1e-6);assert.ok(f.inside<=f.k)
+  const f=fogAt(t,5000);assert.ok(f.k>=0&&f.k<=1);assert.ok(Math.abs(f.front-f.back-bank.deep)<=2*swayed);assert.ok(f.inside<=f.k)
   const later=fogAt(t+1,5000);if(later.id===f.id)assert.ok(later.front>f.front)
   // Never in the afternoon, whatever the morning was like.
   if(t%2400>620&&t%2400<2040)assert.equal(fogPower(t),0)
@@ -44,7 +44,7 @@ test('she keeps to deep water, burns while the lamp is dark, and goes by when it
 })
 
 test('a sky goes in the book once, and only when it was there to be seen',()=>{
- const f=fogAt(400,-8000),a=out(f.front+500,-4000,400)
+ const f=fogAt(400,-8000,-4000),a=out(f.front+500,-4000,400)
  a.w.action(a.p,{type:'sky',id:'wall'});assert.ok(saw(a,'wall'));assert.deepEqual(a.p.skies,['wall'])
  const n=a.events.length;a.w.action(a.p,{type:'sky',id:'wall'});assert.equal(a.events.length,n)
  for(const id of ['inside','aurora','burning','november','lantern','meteors','toString','__proto__',null,7])a.w.action(a.p,{type:'sky',id})
@@ -63,8 +63,8 @@ test('a sky goes in the book once, and only when it was there to be seen',()=>{
 })
 
 test('in every bank of fog somebody else has the right of way, once',()=>{
- const f=fogAt(420,-8000),a=out(f.front-420,-4000,420)
- for(let i=0;i<700;i++){Object.assign(a.s,{hp:155,x:Math.max(a.s.x,fogAt(a.w.w.time,a.s.x).back+300)});a.w.tick()}
+ const f=fogAt(420,-8000,-4000),a=out(f.front-420,-4000,420)
+ for(let i=0;i<700;i++){Object.assign(a.s,{hp:155,x:Math.max(a.s.x,fogAt(a.w.w.time,a.s.x,a.s.z).back+300)});a.w.tick()}
  const list=a.events.filter(e=>e.type==='phantom');assert.equal(list.length,1)
  const m=list[0],mid=crossing(m,m.at+46);assert.ok(Math.hypot(mid.x-m.x,mid.z-m.z)<1);assert.equal(crossing(m,m.at+200),null)
  for(let u=0;u<92;u+=4){const q=crossing(m,m.at+u);assert.ok(atlas.height(q.x,q.z)<-3,'in deep water all the way')}
