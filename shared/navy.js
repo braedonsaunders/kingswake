@@ -249,35 +249,41 @@ export function volley(s,bank,point,h=specs(s)){
  return {...aim,guns,mid}
 }
 
-// Plot on the survey field with room to turn at island tips. A weighted
-// A* search supplies the channel, then visibility tests remove redundant
-// waypoints. The server still checks every metre of actual sailing.
-export function plot(chart,start,end){
- // Search out of the western narrows first. Smaller cells give access to
- // the tight western channels without a lake-wide fine grid.
- if(!chart.water(end.x,end.z))return []
- if(end.x<start.x&&end.x<-28000){
-  const path=search(chart,end,start,120)
-  return path.length?[...path.slice(0,-1).reverse(),{x:end.x,z:end.z}]:[]
+export const draught=h=>h.draft??.7+h.L*.055
+
+// Survey every accepted leg with the same bottom that moves the hull.
+// The grid is only a cheap way to find candidates. Check both ends too:
+// either can be the departure in a reverse search.
+export function channel(chart,a,b,need,step=1.5){
+ const n=Math.max(1,Math.ceil(range(a,b)/step))
+ for(let i=0;i<=n;i++){
+  if(!(chart.height(a.x+(b.x-a.x)*i/n,a.z+(b.z-a.z)*i/n)<=-need))return false
  }
- const path=search(chart,start,end,120)
- if(path.length)return path
- const reverse=search(chart,end,start,120)
- return reverse.length?[...reverse.slice(0,-1).reverse(),{x:end.x,z:end.z}]:[]
+ return true
 }
-function search(chart,start,end,hop){
- const depth=chart.fast||chart.height
- const safe=(x,z)=>depth(x,z)<(hop===120?-4.6:-1.9)
- const clear=(a,b,near=false)=>{
-  const steps=Math.ceil(range(a,b)/(near?4:12))
-  for(let i=1;i<steps;i++){
-   const x=a.x+(b.x-a.x)*i/steps,z=a.z+(b.z-a.z)*i/steps
-   if(near?chart.height(x,z)>-.55:!safe(x,z)||chart.height(x,z)>(hop===120?-4:-2.5))return false
+export function plot(chart,start,end,h=hulls[start.hull]||hulls.swift){
+ const need=draught(h)
+ if(!chart.water(end.x,end.z)||!channel(chart,start,start,need)||!channel(chart,end,end,need))return []
+ const west=end.x<start.x&&end.x<-28000
+ for(const reverse of [west,!west]){
+  const a=reverse?end:start,b=reverse?start:end
+  for(const hop of [120,60]){
+   let path=search(chart,a,b,hop,need,false)
+   if(!path.length)continue
+   if(!path.every((q,i)=>channel(chart,path[i-1]||a,q,need))){
+    path=search(chart,a,b,hop,need,true)
+    if(!path.length)continue
+   }
+   return reverse?[...path.slice(0,-1).reverse(),{x:end.x,z:end.z}]:path
   }
-  return true
  }
+ return []
+}
+function search(chart,start,end,hop,need,fine){
+ const depth=chart.fast||chart.height,water=Math.max(need+.35,hop===120?4:2.5)
+ const safe=(x,z)=>depth(x,z)<(hop===120?-4.6:-1.9)
+ const clear=(a,b,near=false)=>channel(chart,a,b,near?need:water,fine?1.5:near?3:10)
  const dest={x:end.x,z:end.z}
- if(!chart.water(end.x,end.z))return []
  if(clear(start,end))return [dest]
  const open=[],cost=new Map(),done=new Set()
  function offer(node){
@@ -335,15 +341,15 @@ function search(chart,start,end,hop){
    const u=q.u+i,v=q.v+j,key=u+2048*v
    if(done.has(key))continue
    const x=q.x+i*hop,z=q.z+j*hop
-   if(!safe(x,z)||chart.height(x,z)>-2.5)continue
+   if(!safe(x,z)||chart.height(x,z)>-water)continue
    const g=q.g+(i&&j?1.4142:1)*hop
    if(cost.get(key)<=g)continue
    const p={x,z,u,v,g,key,f:g+Math.hypot(end.x-x,end.z-z)*1.12,prev:q}
-   if(!clear(q,p)&&(q.prev||chart.height(q.x,q.z)<-4.6||!clear(q,p,true)))continue
+   if(!clear(q,p)&&(q.prev||!clear(q,p,true)))continue
    offer(p);cost.set(key,g)
   }
  }
- return hop===120?search(chart,start,end,60):[]
+ return []
 }
 
 export function beach(chart,s){

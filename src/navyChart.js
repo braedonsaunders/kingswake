@@ -1,6 +1,6 @@
 import {races,raceById} from '../shared/races.js'
 import {awake,eras} from '../shared/echoes.js'
-import {clamp,range,nearest,plot,tau,pi,windAt,apparentWind,specs,ammo} from '../shared/navy.js'
+import {clamp,range,nearest,plot,draught,hulls,channel,tau,pi,windAt,apparentWind,specs,ammo} from '../shared/navy.js'
 import {plans} from '../shared/rules.js'
 import {places} from '../shared/gazetteer.js'
 import {sites as wonders} from '../shared/sites.js'
@@ -46,14 +46,15 @@ export function approach(chart,site,s){
    // The survey clearance can deliberately understate a shallow bay.
    // Walk down the final approach until 32 m short of the actual beach.
    const at=d=>({x:q.x+(site.x-q.x)*d/q.d,z:q.z+(site.z-q.z)*d/q.d})
+   const need=draught(hulls[s.hull]||hulls.swift)
    let wet=0
    for(let i=2;i<Math.min(240,q.d+32);i+=2){
     const p=at(i)
-    if(!chart.water(p.x,p.z)||chart.height(p.x,p.z)>-.34)break
+    if(!chart.water(p.x,p.z)||chart.height(p.x,p.z)>-need)break
     wet=i
    }
    const berth=at(Math.max(0,wet-32))
-   if(range(q,berth)>2&&route.length<48)route.push(berth)
+   if(range(q,berth)>2&&route.length<48&&channel(chart,q,berth,need))route.push(berth)
    return {point:{...route.at(-1),site,name:plans[site.kind]?.name||'Outpost'},route}
   }
   tried.push(q)

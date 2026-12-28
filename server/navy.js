@@ -4,7 +4,7 @@ import {emptyGoods} from './goods.js'
 import {crowns} from '../shared/purse.js'
 import {
  ammo,boardable,grapple,clashTime,crossing,beach,bearing,clamp,damp,defaults,design,direction,drive,estimate,fittings,knownKey,loadTime,maxDock,muzzle,nearest,offset,orders,
- burst,loft,volley,pi,range,sailing,solution,specs,supply,tiedToPort,travelCredit,traverse,vessel,warpMax,wrap,beamOf
+ draught,channel,burst,loft,volley,pi,range,sailing,solution,specs,supply,tiedToPort,travelCredit,traverse,vessel,warpMax,wrap,beamOf
 } from '../shared/navy.js'
 import {distanceKm,isPort} from '../shared/realm.js'
 import {harbours,harbour,mooring,isOwn} from '../shared/harbours.js'
@@ -307,7 +307,10 @@ export function navyAction(world,p,a){
    if(!s.route.length)return msg(world,s,'Plot a course on the chart first  ·  M')
    s.pilot=!s.pilot
    s.leg={x:s.x,z:s.z}
-   if(s.pilot){s.sail=3;s.anchor=false}
+   if(s.pilot){
+    c.helm=0;s.oars=0;s.sail=3;s.anchor=false
+    msg(world,s,'Pilot engaged. Anchor raised.','anchor')
+   }
    break
   case 'order':
    if(knownKey(orders,a.order))s.order=a.order
@@ -653,7 +656,7 @@ function grounded(chart,q,h,yaw){
 // Little water under her and reeds along her sides: she drags long before she
 // sticks, and the bigger the hull the sooner it is felt.
 export function shallows(chart,s,h){
- const deep=-chart.height(s.x,s.z),need=h.draft??.7+h.L*.055
+ const deep=-chart.height(s.x,s.z),need=draught(h)
  return deep>=need?1e9:2.6+7*clamp((deep-.34)/(need-.34),0,1)
 }
 // Nobody is left sitting on a rock. As long as there is sail up or an oar out,
@@ -687,17 +690,22 @@ function step(w,s,h,helm){
    // Berths have a large mooring circle. At a beach, finish closer to
    // the chosen anchorage so the landing party can reach dry ground.
    const nearPier=last&&range(next,closePort(w,next))<2
-   if(d>=(last?(nearPier?36:16):clamp(s.speed*4,18,66)))break
+   // Stay on this leg until the shortcut into the next is clear.
+   if(d>=(last?(nearPier?36:16):clamp(s.speed*2,7,36)))break
+   if(!last&&d>3){
+    const to=s.route[1],k=Math.min(1,80/Math.max(1,range(next,to)))
+    if(!channel(chart,s,{x:next.x+(to.x-next.x)*k,z:next.z+(to.z-next.z)*k},draught(h)))break
+   }
    s.leg=s.route.shift()
   }
   if(!s.route.length){
    hold(s);msg(w,s,'On station  ·  Anchor down','anchor')
   }else{
-   const drift=Math.atan2(.54*Math.sin(flow.rel)*s.canvas,Math.max(s.speed,2))
+   const drift=flow.steam?0:Math.atan2(.5*Math.sin(flow.rel)*s.canvas,Math.max(s.speed,2))
    // Correct cross-track drift long before the end of an open-water
    // leg. A degree of error over 15 km can put a hull on the next island.
    const dest=s.route[0],leg=s.leg||s,d=Math.max(1,range(leg,dest))
-   const ahead=clamp(150+Math.abs(s.speed)*9,120,290)
+   const ahead=clamp(25+Math.abs(s.speed)*6,25,155)
    const k=clamp(((s.x-leg.x)*(dest.x-leg.x)+(s.z-leg.z)*(dest.z-leg.z))/(d*d)+ahead/d,0,1)
    const look={x:leg.x+(dest.x-leg.x)*k,z:leg.z+(dest.z-leg.z)*k}
    error=wrap(bearing(s,look)-s.yaw-drift)
@@ -717,7 +725,7 @@ function step(w,s,h,helm){
   if(s.pilot)limit=Math.min(limit,1+range(s,s.route[0])/22)
   for(let d=20;d<440;d+=15){
    const q=offset(s,0,-d)
-   if(chart.height(q.x,q.z)>-1){limit=Math.min(limit,Math.max(1,(d-48)/14));break}
+   if(chart.height(q.x,q.z)>-draught(h)-.6){limit=Math.min(limit,Math.max(1,(d-48)/14));break}
   }
  }
  s.warp=Math.min(limit,damp(s.warp,warp,1.3,dt))
@@ -725,10 +733,25 @@ function step(w,s,h,helm){
  const priorYaw=s.yaw
  const next=drive(s,h,flow,helm,dt),most=shallows(chart,s,h)
  if(Math.abs(s.speed)>most)s.speed=Math.sign(s.speed)*damp(Math.abs(s.speed),most,1.6,dt)
+ // Turn under reduced canvas before making way. When leaving a tight
+ // cove the pilot can turn in place on the sweeps, even facing inland.
+ if(s.pilot){
+  const angle=Math.abs(error),d=range(s,s.route[0]),tight=chart.height(s.x,s.z)>-draught(h)-2
+  const pace=Math.min(1,Math.max(0,1.15-angle*(tight?7:1.5)),d/55+.16)
+  s.speed=Math.min(s.speed,flow.top*pace)
+  Object.assign(next,offset(s,s.sway*dt*pace,-s.speed*dt))
+ }
  const dx=(next.x-s.x)*s.warp,dz=(next.z-s.z)*s.warp
  const n=Math.max(1,Math.ceil(Math.hypot(dx,dz)/1.8))
  for(let i=0;i<n;i++){
   const q={x:s.x+dx/n,z:s.z+dz/n}
+  // Recheck the actual track too, including old courses, bearings,
+  // drift, and a ship that moved while the chart was open.
+  if(s.pilot&&(chart.height(q.x,q.z)>-draught(h)||grounded(chart,q,h,s.yaw))){
+   hold(s);s.speed=s.sway=0;s.yaw=priorYaw
+   msg(w,s,'Pilot stopped before shallow water. Plot a new course.','anchor')
+   break
+  }
   if(grounded(chart,q,h,s.yaw)){
    // Which way the water deepens decides whether she glances off or stops.
    const deep=(x,z)=>-chart.height(s.x+x,s.z+z),gx=deep(9,0)-deep(-9,0),gz=deep(0,9)-deep(0,-9),l=Math.hypot(gx,gz)||1

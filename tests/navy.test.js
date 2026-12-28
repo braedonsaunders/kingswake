@@ -4,7 +4,7 @@ import assert from 'node:assert/strict'
 import {World} from '../server/world.js'
 import {loadAtlas} from '../server/atlas.js'
 import {canLand,initNavy,joinNavy,leaveNavy,navyAction,tickNavy} from '../server/navy.js'
-import {design,estimate,range,plot,offset,vessel,specs,sailing,windAt,maxDock,boardable,hulls,liveries,muzzle,volley} from '../shared/navy.js'
+import {design,estimate,range,draught,channel,plot,offset,vessel,specs,sailing,windAt,maxDock,boardable,hulls,liveries,muzzle,volley} from '../shared/navy.js'
 import {approach,depthAt} from '../src/navyChart.js'
 
 const pier={id:'west',x:0,z:0,yaw:0,name:'West'}
@@ -495,4 +495,42 @@ test('A harbour looks after whoever is coming in: its guns turn a hunter away an
  assert.equal(s.hp>100,true,'She kept on firing')
  if(!w.w.fleet.enemies.includes(e))w.w.fleet.enemies.push(e)
  Object.assign(e,{x:at.x,z:at.z,hp:200});w.action(p,{type:'navy',op:'dock'});assert.equal(s.active,false)
+})
+
+test('the pilot sails off the Oakmere spit and out of Keith’s Bay under fast passage',()=>{
+ const chart=loadAtlas()
+ for(const [x,z,id,hull] of [[-27029,888,'oak','mackinaw'],[-27067,845,'oak','swift'],[-20106,-785,'cairn','swift'],[-20105.7,-785.4,'cairn','mackinaw'],[-21116,285,'oak','swift']]){
+  const t=fixture(chart),{w,s,act}=t
+  s.hull=hull;launch(t)
+  const port=chart.ports.find(q=>q.id===id)
+  Object.assign(s,{x,z,anchor:true,speed:0,yaw:z<0?Math.PI/2:Math.PI})
+  const route=plot(chart,s,port),need=draught(specs(s)),hp=s.hp
+  assert.ok(route.length>0,hull)
+  assert.ok(route.every((q,i)=>channel(chart,route[i-1]||s,q,need,.5)),hull)
+  act('route',{route});act('pilot')
+  assert.ok(!s.anchor&&s.pilot&&s.sail===3)
+  act('passage')
+  for(let i=0;i<9000&&s.pilot;i++)advance(w,1)
+  assert.ok(s.anchor&&range(s,port)<maxDock,[id,hull,s.x,s.z,range(s,port)].join(' '))
+  assert.equal(s.hp,hp)
+ }
+})
+
+test('a shallow bar on the very first leg is passable only with enough water for this hull',()=>{
+ const chart={...blue,height:(x,z)=>x>5&&x<11&&Math.abs(z)<11?-.92:-9}
+ const shallow=plot(chart,pier,end,hulls.mackinaw),deep=plot(chart,pier,end,hulls.crown)
+ assert.ok(shallow.length)
+ assert.ok(deep.length>1)
+ for(const [path,h] of [[shallow,hulls.mackinaw],[deep,hulls.crown]])
+  assert.ok(path.every((q,i)=>channel(chart,path[i-1]||pier,q,draught(h),.25)))
+ assert.deepEqual(plot(chart,{...pier,x:6,hull:'swift'},end),[])
+ assert.deepEqual(plot(chart,pier,{x:8,z:0}),[])
+ const t=fixture(chart),{w,s,act}=t
+ launch(t)
+ Object.assign(s,{x:0,z:0,yaw:Math.PI/2,anchor:true})
+ const hp=s.hp
+ act('route',{route:[end]});act('pilot');act('passage')
+ advance(w,100)
+ assert.ok(s.anchor&&!s.pilot&&s.x<=5)
+ assert.equal(s.hp,hp)
 })
