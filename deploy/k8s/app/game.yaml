@@ -22,6 +22,8 @@ spec:
           # With this secret the game asks for its password. Without it anybody may play.
           env:
             - {name: KINGSWAKE_PASSWORD, valueFrom: {secretKeyRef: {name: kingswake-gate, key: password, optional: true}}}
+            # One lake for everybody who gets in. It goes on while nobody is there.
+            - {name: KINGSWAKE_SHARED, value: "1"}
           startupProbe: {httpGet: {path: /health, port: http}, periodSeconds: 1, timeoutSeconds: 3, failureThreshold: 90}
           readinessProbe: {httpGet: {path: /health, port: http}, periodSeconds: 1, timeoutSeconds: 5, failureThreshold: 10}
           livenessProbe: {httpGet: {path: /health, port: http}, periodSeconds: 20, timeoutSeconds: 10, failureThreshold: 6}

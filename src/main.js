@@ -295,7 +295,7 @@ function voyages(){
 function home(){
  menuPage=''
  mode('menu')
- $('menu').innerHTML=common!==null&&!valid(invite)?btn(localStorage.kwShared?'Continue':'Play','lake','action')+(common?`<span class="hint">${common===1?'Somebody is':common+' people are'} on the lake now</span>`:'')+btn('Private voyages','saves','')+btn('Settings','settings',''):(valid(invite)?btn('Join voyage','enter','action'):valid(lastCode)?btn('Continue','continue','action'):btn('New voyage','new','action'))+
+ $('menu').innerHTML=common!==null&&!valid(invite)?btn(localStorage.kwShared?'Continue':'Play','lake','action')+(common?`<span class="hint" style="align-self:center">${common===1?'Somebody is':common+' people are'} on the lake now</span>`:'')+btn('Private voyages','saves','')+btn('Settings','settings',''):(valid(invite)?btn('Join voyage','enter','action'):valid(lastCode)?btn('Continue','continue','action'):btn('New voyage','new','action'))+
  (valid(invite)||valid(lastCode)?btn('New voyage','new',''):'')+(Object.keys(JSON.parse(localStorage.kwLakes||'{}')).length>1?btn('Saved voyages','saves',''):'')+btn('Join a friend','join','')+btn('Settings','settings','')
  $('sound').innerHTML=icon(settings.mute?'mute':'sound')
  slowChip()
