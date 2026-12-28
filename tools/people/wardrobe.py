@@ -195,6 +195,116 @@ def tailor(P,Z,kind,name):
   kind[crown]=np.where((fringe|side|knot|tail)[crown],4,5)
  return kind
 
+def seams(name,P,Z,kind):
+ # Work in metres on the unposed figure. A wrinkle, worn patch or shadow
+ # belongs to its garment, even across a UV seam or a change in bone weights.
+ x,y,z=P.T;u=abs(x);front=z<0
+ arm=(Z==2)|(Z==3)
+ body=~arm
+ def region(m,c):kind[m]=c
+ def trunk(low,high,c):region(body&(y>=low)&(y<high),c)
+ def sleeve(cuff,c=1):
+  region(arm&(y<cuff),5)
+  region(arm&(y>=cuff)&(y<1.622),c)
+ def band(at,size):region(body&(abs(y-at)<size),0)
+ if name=='maid':
+  # Stockings, skirt, fitted bodice, chemise and the square neckline.
+  trunk(0,.235,0);trunk(.235,.598,5);trunk(.598,1.14,2)
+  trunk(1.14,1.353,3);trunk(1.353,1.601,1)
+  region(body&(y>=1.353)&(y<1.545)&(u<.111)&front& (y<1.353+.26*u),3)
+  region(body&(y>np.where(front,1.466,1.522))&(y<1.609)&(u<.096+.16*(y-1.53)),5)
+  sleeve(1.13)
+  # The lower edge of the hair sweeps up from the nape to each ear.
+  back=(z>.012)&(u<.112)&(y>1.522)&(y<1.684)
+  region(back,5)
+  region(back&(y>1.616+3.8*u*u)&(u<.077+.12*(y-1.63)),4)
+ elif name=='clerk':
+  trunk(0,.13,0);trunk(.13,.606,2);trunk(.606,1.593,1);sleeve(.963)
+  # The shoulder straps cross on the back. Both lead to leather bags.
+  back=np.interp(y,[1.16,1.34,1.586],[.134,0,.126])
+  strap=np.where(front,np.interp(y,[1.15,1.305,1.585],[.105,0,.133]),back)
+  region((y>1.572)&(y<1.627)&(u>.097),1)
+  region((body|(y>1.5))&(y>1.144)&(y<1.613)&(abs(u-strap)<.020),0)
+  region(body&front&(y>1.337+1.8*u)&(y<1.61),0)
+  region(body&(y>.624)&(y<1.57)&(u<.016)&front,0)
+  region(body&(y>.943)&(y<1.18)&(u>.154-.17*(y-.946)),0)
+  band(1.157,.016)
+ elif name=='deckhand':
+  trunk(0,.108,0);trunk(.108,.374,5);trunk(.374,1.138,2)
+  trunk(1.138,1.521,1);band(1.132,.037);sleeve(1.12)
+  region(front&(y>1.348+1.64*u)&(y<1.554),5)
+  # The tied ends of the kerchief are cloth. Follow the knot, including
+  # the part draped over the striped back, not the curls beside the ear.
+  ends=(z>.075)&(y>1.334)&(y<1.64)
+  width=np.interp(y,[1.334,1.378,1.42,1.56,1.635],[.026,.037,.061,.048,.036])
+  region(ends&(u<width)&(y>1.365+.45*np.maximum(0,u-.025)),4)
+ elif name=='goodwife':
+  sleeve(.961);trunk(0,.30,0);trunk(.30,1.156,3);trunk(1.156,1.336,2)
+  region(body&(u>.207)&(y>.31)&(y<1.14),2)
+ elif name=='cook':
+  sleeve(1.107);trunk(0,.462,0);trunk(.462,1.123,3);trunk(1.123,1.55,2)
+  region((u<.105)&(y>1.44+1.3*u)&(y<1.601)&front,0)
+ elif name=='crone':
+  sleeve(1.12);trunk(0,.18,0);trunk(.18,.354,5);trunk(.354,1.155,2)
+  trunk(1.155,1.365,1)
+  region(body&(y>1.357+.58*u)&(y<1.566),3)
+  region(front&(y>1.19)&(y<1.402)&(u<.029),3)
+  band(1.15,.019)
+ elif name=='docker':
+  trunk(0,.911,0);trunk(.911,1.552,1);sleeve(1.56,5);band(1.152,.031)
+  region(body&front&(u<.132)&(y>1.385+1.55*u)&(y<1.592),3)
+  region(body&~front&(y>1.4)&(y<1.54),1)
+ elif name=='smith':
+  trunk(0,.247,0);trunk(.247,.603,2);trunk(.603,1.374,3);trunk(1.374,1.59,1);sleeve(1.097)
+  region(body&(y>1.34)&(y<1.561)&(abs(u-.118)<.022),3)
+  region((z>0)&(u<.11)&(y>1.512)&(y<1.641),1)
+  region((z>0)&(u<.092)&(y>1.641)&(y<1.72),5)
+ elif name=='sailor':
+  sleeve(.936);trunk(.371,1.031,2);trunk(0,.371,0)
+  region(body&(y>1.031)&(y<1.544),3)
+  region(body&front&(u<.055+.23*np.maximum(0,y-1.34))&(y>1.079)&(y<1.553),1)
+ elif name in ('merchant','captain','lord'):
+  # The fronts of the coats part below the belt. Keep the placket,
+  # buttons, inner waistcoat and breeches separate from the long skirts.
+  hem=.532
+  trunk(0,hem,0);trunk(hem,1.537,1);sleeve(.966)
+  gap=np.interp(y,[hem,1.11,1.346,1.55],[.123,.07,.068,.141])
+  region(body&front&(u<gap)&(y>=hem)&(y<1.561),0)
+  if name=='merchant':
+   region(body&front&(u<.049)&(y>1.092)&(y<1.373),3)
+   region(body&front&(u<gap-.009)&(y>=.53)&(y<1.092),2)
+   region(body&(y>1.525)&(y<1.597),1)
+   region(body&(u<.135)&(y>np.where(front,1.495+.62*u,1.56))&(y<1.628),0)
+  if name=='captain':
+   region((z>0)&(y>1.523)&(y<1.594),1)
+   region(body&front&(u<.057)&(y>1.212)&(y<1.534),3)
+   region(body&front&(u<gap-.006)&(y>.46)&(y<1.03),2)
+  if name=='lord':region(arm&(y>.905)&(y<1.023),0)
+ elif name=='elder':
+  trunk(0,.286,0);trunk(.286,1.529,1);sleeve(.982);band(1.185,.034)
+ elif name=='guard':
+  trunk(0,.466,0);trunk(.466,.822,2);trunk(.822,1.483,1);band(1.135,.033)
+  region(arm&(y<1.449),0)
+ elif name=='archer':
+  trunk(0,.47,0);trunk(.47,.738,0);trunk(.738,1.095,1);trunk(1.095,1.533,0)
+  region(arm&(y<1.56),5);region(arm&((y>.889)&(y<1.123)|(abs(y-1.37)<.026)),0)
+ elif name=='raider':
+  trunk(0,.374,0);trunk(.374,.862,2);trunk(.862,1.318,0)
+  region(arm&(y<1.425),0)
+ elif name=='cutthroat':
+  trunk(0,.46,0);trunk(.46,.95,2);trunk(.95,1.53,1);band(1.14,.038)
+  region(body&front&(y>1.269+1.5*u)&(y<1.48+u),3)
+  region(arm&(y<1.55),5)
+  region((y>1.745)&(y<1.887),5)
+  region(body&(u>.11)&(y>1.49)&(y<1.578),1)
+ elif name=='rover':
+  trunk(0,.477,0);trunk(.477,.837,2);trunk(.837,1.134,1);band(1.142,.038)
+  region(arm&(y>.927)&(y<1.54),0)
+ elif name=='abbess':
+  trunk(.231,1.422,1);sleeve(.958);band(1.175,.018)
+  region(body&(y>1.36+.67*u)&(y<1.56),0)
+ return kind
+
 def feather(name,P,labels):
  # The seam is defined on the figure, not on the UV chart. Fade dye
  # into the photographed fur, stubble or cloth at a cut, even if it
@@ -206,10 +316,15 @@ def feather(name,P,labels):
   if not m.any():continue
   source=(labels!=c)&(P[:,1]>1.15)
   if not source.any():continue
-  radius=.013 if c==4 else .021
+  # Keep the dye right to the sewn edge on the sleeve. In the rest
+  # pose the inner elbow lies almost against a different garment.
+  radius=.012 if c==4 else .006
   dist=cKDTree(P[source]).query(P[m],distance_upper_bound=radius,workers=2)[0]
   t=np.minimum(dist/radius,1.)
   t=t*t*(3-2*t)
+  if c==4 and name=='maid':
+   # Do not expose the underlying blond at the end of a dark plait.
+   t[P[m,2]>.033]=1.
   # Let grey show through dyed whiskers.
   if c==4 and name in ('lord','sailor','smith','elder'):t*=.72
   strength=np.round(t*15).astype(np.uint8)
@@ -242,7 +357,7 @@ def sort(name,art):
  # Starched linen stays white: the band, the edge of the veil, and the collar right
  # down to its hem, though its shadow is as grey as the habit.
  if name=='abbess':kind[(kind==1)&(Z==1)&(N[:,2]<-.1)&(abs(P[:,0])<BIB[0])&(P[:,1]>BIB[1])]=3;kind[(kind==3)&(((Z!=0)&(P[:,1]<BIB[1]))|((Z==0)&(abs(N[:,0])>.72)&(abs(P[:,0])>.095)))]=1;kind[kind==3]=0
- kind=tailor(P,Z,kind,name)
+ kind=seams(name,P,Z,tailor(P,Z,kind,name))
  light=linear(C)@[.24,.68,.08];mean=[round(float(np.median(light[kind==c])),4) if (kind==c).sum()>400 else 0 for c in (1,2,3,4)]
  sheet=np.zeros(OUT,np.uint8)
  for level,box in enumerate(((0,0,1,W/H,512),(0,W/H,.25,.25*W/H,128),(.25,W/H,.25,.25*W/H,128))):

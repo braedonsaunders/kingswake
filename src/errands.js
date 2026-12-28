@@ -41,8 +41,9 @@ export function put(limb,s,at,{on='chest',way,palm,thumb,elbow}={}){
 export const helm={k:1.2,y:1.02,off:.5}
 const both=(b,f)=>{for(const s of [1,-1])f(s>0?b.L:b.R,s)}
 // Round something wide, and under something that is not.
-const wide=b=>both(b,(l,s)=>put(l,s,[s*.352,-.03,-.37],{way:[-s*.08,-.42,-.9],palm:[-s,0,0]}))
-const cradle=b=>both(b,(l,s)=>put(l,s,[s*.185,-.118,-.36],{way:[-s*.62,.02,-.78],palm:[0,1,0]}))
+// Palm against the end plank, fingertips curled under the bottom rail.
+const wide=b=>both(b,(l,s)=>put(l,s,[s*.341,-.064,-.348],{way:[-s*.36,-.79,-.52],palm:[-s,.36,0]}))
+const cradle=b=>both(b,(l,s)=>put(l,s,[s*.163,-.112,-.363],{way:[-s*.72,.06,-.69],palm:[0,1,0]}))
 // A hand on the outside of what lies along the shoulder.
 const steady=b=>put(b.L,1,[.335,.41,-.27],{way:[-.1,.92,-.3],palm:[-1,0,0],elbow:[.5,-.8,-.35]})
 // The other hand on the same handle: tilt is how the tool lies in the first one,
@@ -144,7 +145,10 @@ export const acts={
    if(!o.loaded){b.L.a.rotation.x=.12+.36*v*on;b.L.e.rotation.x=.3+.75*v*on}
   }else{
    const nod=ease(sin(t*.9+2),.6,.9);b.head.rotation.x=.02-.09*nod*(.5+.5*sin(t*7));b.head.rotation.z=.07
-   b.R.a.rotation.set(.52,.5,.06);b.R.e.rotation.set(1.5,.75,0);if(!o.loaded){b.L.a.rotation.set(.5,-.5,-.06);b.L.e.rotation.set(1.42,-.8,0)}
+   // Listening. Rest one hand over the other near the belt, turning
+   // from the shoulders instead of swinging the forearms out sideways.
+   put(b.R,-1,[.028,.074,-.243],{way:[.98,-.16,-.08],palm:[0,-.45,1]})
+   if(!o.loaded)put(b.L,1,[-.047,.022,-.207],{way:[-.98,.14,-.12],palm:[0,.72,.65]})
   }
  },
  watch(b,t){b.head.rotation.y=.6*sin(t*.33);b.chest.rotation.y+=.15*sin(t*.33-.3)},
@@ -278,7 +282,7 @@ export const acts={
  sling(b,t){b.chest.rotation.z-=.06;b.chest.rotation.x-=.05;b.L.a.rotation.set(-.04,.6,1.06);b.L.e.rotation.set(1.66,-.4,0);b.L.h.rotation.set(.55,0,0)},
  shoulder(b,t){b.chest.rotation.z-=.05;steady(b)},
  pail(b,t){b.chest.rotation.z-=.07;b.L.a.rotation.set(.02,0,.16);b.L.e.rotation.set(.1,0,0);b.L.h.rotation.set(0,0,0)},
- barrow(b,t){b.chest.rotation.x-=.2;b.head.rotation.x+=.12;both(b,(l,s)=>put(l,s,[s*.325,.8,-.3],{on:null,way:[0,-.8,-.6],palm:[-s*.8,.5,0],elbow:[s*.5,-.3,.8]}))},
+ barrow(b,t){b.chest.rotation.x-=.2;b.head.rotation.x+=.12;both(b,(l,s)=>put(l,s,[s*.337,.895,-.29],{on:null,way:[0,-.95,.31],thumb:[0,-.31,-.95],elbow:[s*.5,-.3,.8]}))},
  haul(b,t){b.chest.rotation.x-=.34;b.head.rotation.x+=.16;b.L.a.rotation.set(-.55,0,.12);b.L.e.rotation.set(.3,0,0);b.R.a.rotation.set(-.55,0,-.12);b.R.e.rotation.set(.3,0,0)}
 }
 export function errand(group){

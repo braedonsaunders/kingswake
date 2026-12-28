@@ -12,6 +12,11 @@ const world=new World(),{w}=world,p=world.add('wayfarer','Sable'),c=world.atlas
 const seen=(process.env.WATCH||'west:browse,3.4@day>5').split(';').map(line=>{
  const [port,rest]=line.split(':'),[a,b]=rest.split('@'),[act,far=3.4,which=0,hit='']=a.split(','),[time,times]=b.split('>'),d=district(c,c.ports.find(q=>q.id===port)),r=rounds(d)
  const from=time==='night'?1560:+time||300;let n=+which,found
+ if(act==='keeper'){
+  const inn=d.lots.find(p=>p.room),x=inn.x+inn.room.bar.x,z=inn.z-1.753
+  const index=d.npc.length+d.paths.length+Math.min(2,d.lots.filter(p=>p.type==='stall').length)+Number(d.piers.some(p=>p.x&&p.y===p.end))
+  return {name:port+'_keeper',port,act,index,clock:from,eye:{...d.world(x+Number(which),z+Number(far)),y:inn.y},look:d.world(x,z),hit,times:times.split(',').map(Number)}
+ }
  for(let t=from;t<from+1500&&!found;t+=1)for(const q of r.who){const s=r.at(q.k,t);if(q.kind!=='guard'&&(act==='walk'?s.walk===1&&s.left>30&&s.left<34:s.act===act&&s.since<1&&s.left>12)&&!n--){found={k:q.k,t};break}}
  if(!found)return null
  const s=r.at(found.k,found.t+1),W=d.world(s.x,s.z)
@@ -31,11 +36,11 @@ try{
  await page.evaluate(async({w,p,quality})=>{
   document.querySelector('#front').hidden=true
   const at=x=>import(x),{viewport}=await at('/src/viewport.js'),{warmStone}=await at('/src/wildStone.js');await warmStone()
-  const g=window.g={safe:(k,f)=>f(),w,p,players:[p],options:{fov:72,quality},mode:'play',clock:0,pace:0,steps:0,swings:{},swing:0,earth:[],heard:[],sound:{play(){},near(n){g.heard.push(n)},say(){},bark(){}},scope:{k:0,lens:(dt,f)=>f,turn:()=>1,aloft(){},draw(){}},report(){},clean:true}
+  const g=window.g={safe:(k,f)=>f(),quests:{current(){return null}},w,p,players:[p],options:{fov:72,quality},mode:'play',clock:0,pace:0,steps:0,swings:{},swing:0,earth:[],heard:[],sound:{play(){},near(n){g.heard.push(n)},say(){},bark(){}},scope:{k:0,lens:(dt,f)=>f,turn:()=>1,aloft(){},draw(){}},report(){},clean:true}
   const [{province},{loadAtlas},{realmLand},wild]=await Promise.all([at('/src/province.js'),at('/src/atlas.js'),at('/shared/lakeside.js'),at('/shared/wildlife.js')])
-  const view=viewport(g),chart=realmLand(await loadAtlas(),[]),env=await province(view.renderer,chart,g);view.mount();g.hold=view.hold;p.tool='hands'
+  const view=viewport(g),chart=realmLand(await loadAtlas(),[]),env=await province(view.renderer,chart,g,{send(){}});view.mount();g.hold=view.hold;p.tool='hands'
   let s
-  window.place=q=>{s=q;w.time=q.clock;g.walker={x:q.eye.x,z:q.eye.z,y:q.eye.y,yaw:Math.atan2(q.look.x-q.eye.x,q.eye.z-q.look.z),pitch:-.12,steps:0,lift:0}}
+  window.place=q=>{s=q;w.time=q.clock;g.walker={x:q.eye.x,z:q.eye.z,y:q.eye.y,yaw:Math.atan2(q.look.x-q.eye.x,q.eye.z-q.look.z),pitch:q.act==='keeper'?-.23:-.12,steps:0,lift:0}}
   window.step=(dt,hit)=>{
    w.time+=dt;g.clock+=dt
    const who=g.towns?.person(s.port,s.index)

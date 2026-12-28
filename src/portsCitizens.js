@@ -12,7 +12,7 @@ import {outfit as clothes} from './wardrobe.js'
 import {makePerson} from './people.js'
 import {rounds} from '../shared/rounds.js'
 import {hourOf} from '../shared/attend.js'
-import {errand} from './errands.js'
+import {errand,put} from './errands.js'
 import {visage} from './visages.js'
 
 const {hypot,sin,cos,min,max,atan2,PI}=Math
@@ -79,7 +79,7 @@ function tradeTool(group,tool,dye,palette){
    if(tool==='line'){m.rotation.set(PI/2,0,PI/2,'YXZ');m.position.set(h*s*.5,-.2*s,0)}
    hung.add(m)
    if(tool==='fish')for(let k=0;k<4;k++){const f=single('herring');f.scale.setScalar(.72);f.position.set(.035*(k%2-.5)*2,-h*s+.105+.016*k,.012*k-.02);f.rotation.set(0,PI/2+.5*(k-1.5),1.2*(k%2),'YXZ');hung.add(f)}
-   group.getObjectByName('hand1').add(plumb(hung,[0,-.09,0],group))
+   group.getObjectByName('hand1').add(plumb(hung,[-.023,-.077,0],group))
   }else if(tool==='hammer')carry(group,1,name,0,-.085,.09,{pitch:-PI/2})
   else if(tool==='ladle')carry(group,1,name,0,-.09,-.14,{a:PI})
   else{
@@ -213,6 +213,22 @@ function danger(d,at,g){
  return {strength,heading:atan2(at.x-local.x,at.z-local.z),relief}
 }
 
+// A folded piece of striped linen. Its edge rests on the counter and
+// the folds gather toward the corners, away from the keeper's palm.
+function barCloth(group){
+ const cloth=new T.PlaneGeometry(.198,.16,24,18).rotateX(-PI/2)
+ const p=cloth.attributes.position,colours=[],linen=new T.Color(0xc4b294),stripe=new T.Color(0x783823)
+ for(let i=0;i<p.count;i++){
+  const x=p.getX(i),z=p.getZ(i),edge=(x/.1)**4+(z/.08)**4
+  p.setXYZ(i,x+.008*sin(52*z+8*x),.009+.004*sin(111*x+26*z)+edge*.006*cos(86*z-18*x),z+.005*sin(60*x))
+  const band=Math.abs(i%25-12)
+  colours.push(...(band===9||band===11?stripe:linen).toArray())
+ }
+ cloth.setAttribute('color',new T.Float32BufferAttribute(colours,3));cloth.computeVertexNormals()
+ const mesh=new T.Mesh(cloth,new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide,roughness:1}))
+ mesh.name='Bar cloth';mesh.receiveShadow=true;group.add(mesh)
+ return mesh
+}
 export function actor(site,i,palette){
  const d=site.d
  const npc=d.npc[i],path=d.paths[i-d.npc.length]
@@ -221,12 +237,13 @@ export function actor(site,i,palette){
  const profile=look(d,npc,path?.kind||(stall?.host?'smith':stall?.guest||fishing?'settler':'merchant'),i,stall),{kind}=profile
  const {group,update,grasp,speak}=makePerson(kind,profile.as,false,kind==='guard'?'halberd':undefined)
  site.root.add(group)
+ const rag=stall?.host?barCloth(group):null
  const {freeHand,dispose}=outfit(site,group,i,profile,npc,palette,stall)
  const body=group.children[0]
  const chest=group.getObjectByName('chest'),head=group.getObjectByName('head')
  const carry=group.getObjectByName('arm1'),wrist=group.getObjectByName('hand1'),forearm=group.getObjectByName('elbow1')
  const hand=group.getObjectByName('arm-1'),elbow=group.getObjectByName('elbow-1')
- let last=-1,angle=group.rotation.y,lastStep=-1
+ let last=-1,angle=group.rotation.y,lastStep=-1,vx=0,vz=0
  group.name=profile.name||kind
  const guest=!!stall?.guest
  const fish=fishing?angling(group,palette,stall):null
@@ -234,6 +251,7 @@ export function actor(site,i,palette){
  const hips=group.getObjectByName('hips')
  const legs=sides.map(f=>['thigh','calf','foot'].map(name=>group.getObjectByName(name+f)))
  const palm=group.getObjectByName('hand-1')
+ const wiping={a:hand,e:elbow,h:palm},resting={a:carry,e:forearm,h:wrist}
  const loaded=wrist.children.some(child=>!child.isBone)
  const temperament=Math.abs((d.seed+i*17)%5)
  if(guest||fishing){
@@ -257,7 +275,7 @@ export function actor(site,i,palette){
  let held=null,lag=0,seenAt=0
  let fear=0,bearing=0,startled=-10,busy=0,doing='',side=1,blow=null,sore=-99,pace=.74,px=0,pz=0
  const lady=women.has(profile.as)
- return {group,speak,dispose,index:i,women:lady,role:npc?'npc':stall?.host?'host':stall?.rival?'rival':'',hail:secs=>{held={secs,left:secs}},as:profile.as,voice:(lady?3:0)+i%3,
+ return {group,speak,dispose(){rag?.material.dispose();dispose()},index:i,women:lady,role:npc?'npc':stall?.host?'host':stall?.rival?'rival':'',hail:secs=>{held={secs,left:secs}},as:profile.as,voice:(lady?3:0)+i%3,
   nudge(t){if(!blow&&!fear)blow={at:t,down:false,light:true,held:.6,x:group.position.x,z:group.position.z,side:i%2?1:-1}},
   kind,get act(){return doing},get fear(){return fear},
   get down(){return blow?.down&&data.fall!=null},
@@ -306,11 +324,12 @@ export function actor(site,i,palette){
     const step=((dot<0?-r:r)-dot)*(1-T.MathUtils.smoothstep(along,r*.42,2*r))
     shift(x+nx*step,z+nz*step,.32)
    }
+   // When two people arrive together, try both sides of the counter.
    const steer=(a,b,r)=>{
     const dx=x-a,dz=z-b,dd=dx*dx+dz*dz
     if(dd>=r*r)return
-    const k=r/Math.sqrt(dd+.0001)-1
-    shift(x+dx*k,z+dz*k,.3)
+    const from=dd>.0004?atan2(dx,dz):i*2.4,X=x,Z=z
+    for(const o of [0,.6,-.6,1.2,-1.2,1.9,-1.9]){shift(a+sin(from+o)*r,b+cos(from+o)*r,.3);if(x!==X||z!==Z)return}
    }
    // Scatter away from a threat across the path, then ease back to
    // the normal route. Never flee over the edge of a dock or through a
@@ -336,7 +355,23 @@ export function actor(site,i,palette){
     const f=dt*2.65/dist
     const X=group.position.x+dx*f,Z=group.position.z+dz*f,at=d.world(X,Z)
     if(!d.blocked(at.x,at.z)&&Math.abs(d.level(X,Z)-group.position.y)<.37){x=X;z=Z}
+    else{
+     // The short chord can cross a corner even when both ends are open.
+     const old=group.position
+     x=old.x;z=old.z
+     shift(X,old.z,.37)
+     if(x===old.x)shift(old.x,Z,.37)
+    }
    }
+   // When the free side changes, brake before going the other way.
+   // Otherwise a pair can trade sides on successive frames.
+   if(near&&dt>.001){
+    const X=group.position.x,Z=group.position.z
+    const u=(x-X)/dt,v=(z-Z)/dt
+    if(u*vx+v*vz<-.25){
+     x=X;z=Z;vx=vz=0
+    }else{vx=u;vz=v}
+   }else vx=vz=0
    lastStep=t
    // Feet go at the speed the ground does.
    if(near&&dt>.001){
@@ -356,7 +391,7 @@ export function actor(site,i,palette){
    // A stall is shut at night. An inn is not.
    if(!stall.host&&g?.w){const h=hourOf(g.w.time);if(h>1530+i*7%60||h<-40){group.visible=false;return}}
    // Whoever is spoken to over the bar leaves the glasses alone for a minute.
-   group.rotation.y=serving(talking)?atan2(group.position.x-eye.x,group.position.z-eye.z):stall.a+PI+.32*sin(t*.7+i)
+   group.rotation.y=stall.a+PI+(rag?0:.32*sin(t*.7+i))
   }else{
    const {x,z}=d.local(npc.x,npc.z),dx=x-eye.x,dz=z-eye.z
    group.position.set(x,npc.y,z)
@@ -407,8 +442,8 @@ export function actor(site,i,palette){
    chest.rotation.x-=.068*sigh
    head.rotation.x-=.143*sigh
   }
-  if(freeHand)grasp(-1,fishing?1:.12)
-  grasp(1,loaded||fishing||guard?1:.1)
+  if(freeHand)grasp(-1,fishing?1:rag?0:.12)
+  grasp(1,loaded||fishing||guard?1:rag?0:.1)
   if(!fear)return
   const turn=bearing-angle
   const yaw=T.MathUtils.clamp(atan2(sin(turn),cos(turn)),-1.19,1.19)
@@ -522,11 +557,29 @@ export function actor(site,i,palette){
     carry.rotation.z+=.17
    }
   }
+  if(rag){
+   // The bar is at 1.131 m from the floor. The two hands rest at
+   // different heights because one is on top of the folded cloth.
+   const scale=group.scale.x,hearing=serving(talking),phase=t*2.32+i
+   if(!hearing&&!fear||!rag.position.y){
+    const stroke=.5+.5*cos(.57*t+i)
+    rag.position.set((-.144+.122*sin(phase)*stroke)/scale,1.131/scale,(-.569-.035*cos(phase)*stroke)/scale)
+    rag.rotation.y=.13*sin(phase-.6)
+   }
+   if(!fear){
+    const {x,y,z}=rag.position
+    chest.rotation.x-=.28;chest.rotation.y+=.16*(x+.14)
+    head.rotation.x+=hearing?.25:-.14;head.rotation.y+=.25*sin(t*.56+i)
+    put(wiping,-1,[x,y+.034,z],{on:null,way:[.14,-.018,-1],palm:[0,-1,0]})
+    put(resting,1,[.232,y+.021,-.557/scale],{on:null,way:[-.31,-.06,-1],palm:[0,-1,0]})
+   }
+   return
+  }
   if(stall){
-   const heed=serving(talking)?0:1,reach=(.5-.5*cos(t*2.28+i))*(1-fear)*heed
+   const reach=(.5-.5*cos(t*2.28+i))*(1-fear)
    chest.rotation.x-=.24*reach
    head.rotation.x-=.26*reach
-   hand.rotation.x+=(.7*heed+.12)+.54*reach
+   hand.rotation.x+=.82+.54*reach
    elbow.rotation.x+=.58*(1-reach)
   }
   if(npc){

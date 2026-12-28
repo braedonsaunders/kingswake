@@ -64,6 +64,8 @@ function fabric(kind,colour,normal,cuts,look,many){
  const features=faces[kind],fresh=!!features&&!!cast[kind].young;if(fresh){material.normalScale.set(.5,-.5);Object.assign(material.defines,{FRECKLES:(cast[kind].young.freckles||0).toFixed(2),IRIS:`vec3(${cast[kind].young.iris})`})}
  const f=!many&&faces[kind],lid=f&&new T.Color().setRGB(...f.lid,T.SRGBColorSpace),bones=Object.keys(cast[kind].joints)
  if(f)Object.assign(material.defines,{KW_FACE:1,KW_HEAD:bones.indexOf('head')+'.',KW_LIDS:bones.length+1+'.'})
+ if(cast[kind].young?.cap)material.defines.KW_WOOL=1
+ if(f&&kind==='maid')material.defines.KW_NAPE=1
  if(f&&kind==='goodwife')material.defines.KW_LINEN=1
  if(f&&kind==='raider')material.defines.KW_SCARF=1
  if(f&&kind==='guard')material.defines.KW_VISOR=1
@@ -100,10 +102,10 @@ function fabric(kind,colour,normal,cuts,look,many){
   if(f||fresh)shader.vertexShader=(cast_?'uniform vec4 eyeAt[2],mouthAt,visage[2];':'')+'varying vec3 vFace;'+(f?' varying vec2 vLive;\n':'\n')+shader.vertexShader
   shader.fragmentShader='varying float vSheen;\n'+dyeFragment+shader.fragmentShader
    .replace('#include <map_fragment>','#include <map_fragment>\n'+dyeFragmentMain+(fresh?`
-    // Nothing has had time to settle in this face: no lines, no shadows, hardly
-    // any eyebrows, and the sun has been at the nose.
+    // Children share the clerk's scan. The brow, cheeks, lips and eyes
+    // are fitted to the landmarks after the face has been reshaped.
     if(vFace.z<mouthAt.w+.1){
-     vec3 plain=vec3(.385,.195,.118);
+     vec3 plain=vec3(.375,.193,.134);
      float open=1.,brow=0.,ring=0.;vec2 mid=(eyeAt[0].xy+eyeAt[1].xy)*.5;
      for(int i=0;i<2;i++){
       vec2 d=vFace.xy-eyeAt[i].xy;ring=max(ring,1.-smoothstep(1.25,1.7,length(d/eyeAt[i].z*1.22)));
@@ -113,27 +115,53 @@ function fabric(kind,colour,normal,cuts,look,many){
      // Stray locks painted on the forehead come off.
      float bare=1.-smoothstep(.75,1.1,length((vFace.xy-mid-vec2(0.,.05))/vec2(.036,.02)));kwSkin=max(kwSkin,bare);
      float skin=max(max(max(kwSkin,ring),brow),bare)*open*(1.-smoothstep(mouthAt.w+.05,mouthAt.w+.1,vFace.z));
-     vec3 clear=mix(diffuseColor.rgb,plain,.55);clear=max(clear,plain*.93);clear=mix(clear,plain,.92*ring);
+     vec3 clear=mix(diffuseColor.rgb,plain,.39);clear=max(clear,plain*.67);clear=mix(clear,plain,.86*ring);
      clear=mix(clear,plain,.85*bare);
      diffuseColor.rgb=mix(diffuseColor.rgb,clear,skin*max(mix(.8,.62,brow),.95*ring));
      // What a painter would put in: soft shade beside the nose, under it, under the lip and round the edge of the face.
      {float H=mid.y-mouthAt.y;vec2 f=vec2(abs(vFace.x-mid.x),vFace.y-mid.y)/H;
-      float dim=.3*exp(-dot((f-vec2(.2,.06))/vec2(.13,.24),(f-vec2(.2,.06))/vec2(.13,.24)))+.24*exp(-dot((f-vec2(.0,-.74))/vec2(.24,.09),(f-vec2(.0,-.74))/vec2(.24,.09)))
+      float dim=.235*exp(-dot((f-vec2(.2,.06))/vec2(.13,.24),(f-vec2(.2,.06))/vec2(.13,.24)))+.24*exp(-dot((f-vec2(.0,-.74))/vec2(.24,.09),(f-vec2(.0,-.74))/vec2(.24,.09)))
        +.26*exp(-dot((f-vec2(0.,-1.2))/vec2(.26,.08),(f-vec2(0.,-1.2))/vec2(.26,.08)))+.34*smoothstep(.62,1.02,length(f-vec2(0.,-.35))*.72)+.12*exp(-dot((f-vec2(.3,-.72))/vec2(.09,.2),(f-vec2(.3,-.72))/vec2(.09,.2)));
       diffuseColor.rgb*=1.-dim*skin*vec3(.72,1.,1.08);}
      vec2 c=vec2(abs(vFace.x-mid.x)-.047,vFace.y-mix(mouthAt.y,mid.y,.5));
-     diffuseColor.rgb*=1.-vec3(.0,.13,.13)*skin*exp(-dot(c,c)/.0003)*1.25;
+     diffuseColor.rgb*=1.-vec3(-.065,.20,.15)*skin*exp(-dot(c,c)/.00072);
      vec2 q=vec2(vFace.x-mid.x,vFace.y-mix(mouthAt.y,mid.y,.62)),cell=floor(q*230.),f=fract(q*230.)-.5;
      float h=fract(sin(dot(cell,vec2(41.7,289.3)))*4371.5),h2=fract(h*57.3);
      diffuseColor.rgb*=1.-vec3(.2,.34,.4)*FRECKLES*skin*step(.62,h)*(1.-smoothstep(.12,.3,length(f+vec2(h2-.5,h-.8)*.5)))*(1.-smoothstep(.02,.055,abs(q.x)))*(1.-smoothstep(.006,.017,abs(q.y)));
-     // Eyes wide open: these are painted, the grown ones underneath are not used.
+     // Keep the edge of the chin as soft as the cheeks. The source
+     // has a dark patch of stubble under the lower lip.
+     vec2 jaw=(vFace.xy-mouthAt.xy)/vec2(.08,.063);
+     float beard=(1.-smoothstep(.015,.034,jaw.y))*smoothstep(-1.19,-.85,jaw.y)*(1.-smoothstep(.67,1.12,abs(jaw.x)));
+     diffuseColor.rgb=mix(diffuseColor.rgb,plain*(.90+.09*jaw.y),beard*.80*smoothstep(-.19,.35,-jaw.y));
+     vec2 nose=vec2(abs(vFace.x-mid.x)-.009,vFace.y-mouthAt.y-.026)/vec2(.006,.0033);
+     diffuseColor.rgb*=1.-.43*exp(-dot(nose,nose))*skin;
+     vec2 lip=(vFace.xy-mouthAt.xy)/vec2(mouthAt.z*1.19,.0096);
+     // A slight smile, with the old shadow over the upper lip removed.
+     float around=1.-smoothstep(.95,1.65,length(lip*vec2(.9,.42)));
+     diffuseColor.rgb=mix(diffuseColor.rgb,plain*vec3(1.02,.97,.96),around*.63);
+     lip.y-=.48*lip.x*lip.x;
+     float lips=1.-smoothstep(.65,1.12,length(lip));
+     diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.32,.087,.074)*(.94-.24*lip.y),lips*.85);
+     diffuseColor.rgb*=1.-.60*exp(-pow2(lip.y/.179))*(1.-smoothstep(.70,1.01,abs(lip.x)));
+     // Slightly asymmetric arches, tapering from the bridge outwards.
      for(int i=0;i<2;i++){
-      vec2 d=(vFace.xy-eyeAt[i].xy)/(eyeAt[i].z/1.32);float top=.55*(1.-d.x*d.x*.92),low=-.5*(1.-d.x*d.x),px=fwidth(d.x)*1.2+.02;
+      vec2 e=vFace.xy-eyeAt[i].xy;
+      float u=e.x*sign(eyeAt[i].x-mid.x)/.034;
+      float t=e.y-.028-.005*(1.-pow2(u-.08))+.003*u;
+      float fibre=.5+.5*sin(u*83.+t*1280.+1.6*sin(u*16.));
+      float edge=1.-smoothstep(.69,1.05,abs(u));
+      float band=exp(-pow2(t/(.0042-.0015*clamp(u,-1.,1.))));
+      diffuseColor.rgb*=1.-edge*(.51+.21*fibre)*band*vec3(.81,.93,1.);
+      diffuseColor.rgb*=1.-.23*edge*exp(-pow2((t+.008)/.009));
+     }
+     // A narrow upper lid shades the iris.
+     for(int i=0;i<2;i++){
+      vec2 d=(vFace.xy-eyeAt[i].xy)/(eyeAt[i].z/1.32);float top=.455*(1.-d.x*d.x*.92),low=-.359*(1.-d.x*d.x),px=fwidth(d.x)*1.2+.02;
       if(abs(d.x)>1.25)continue;
       float in1=smoothstep(low-px,low+px,d.y)*(1.-smoothstep(top-px,top+px,d.y))*step(abs(d.x),1.04),ir=length(d-vec2(0.,.07));
-      vec3 ball=vec3(.47,.42,.39)*(1.-.42*smoothstep(top-.42,top,d.y))*(1.-.3*smoothstep(.55,1.,abs(d.x)));
-      vec3 iris=IRIS*(.75+.9*smoothstep(.2,-.45,d.y-.07))*(1.-.6*smoothstep(.4,.52,ir));
-      iris=mix(iris,vec3(.008),1.-smoothstep(.2-px,.2+px,ir));ball=mix(ball,iris*(1.-.35*smoothstep(top-.3,top,d.y)),1.-smoothstep(.52-px,.52+px,ir));
+      vec3 ball=vec3(.36,.31,.27)*(1.-.42*smoothstep(top-.42,top,d.y))*(1.-.3*smoothstep(.55,1.,abs(d.x)));
+      vec3 iris=IRIS*(.75+.9*(1.-smoothstep(-.45,.2,d.y-.07)))*(1.-.6*smoothstep(.4,.52,ir));
+      iris=mix(iris,vec3(.008),1.-smoothstep(.225-px,.225+px,ir));ball=mix(ball,iris*(1.-.35*smoothstep(top-.3,top,d.y)),1.-smoothstep(.48-px,.48+px,ir));
       // Far off, the glint is spread over more of the eye and is so much the fainter.
       ball+=.7*min(1.,.0046/pow2(.05+px*.75))*(1.-smoothstep(.05,.05+px*1.5,length(d-vec2(-.17,.27))));
       diffuseColor.rgb=mix(diffuseColor.rgb,ball,in1);
@@ -141,7 +169,22 @@ function fabric(kind,colour,normal,cuts,look,many){
       diffuseColor.rgb*=1.-.16*exp(-pow2((d.y-top-.24)/.07))*(1.-smoothstep(.7,1.,abs(d.x)));
       diffuseColor.rgb*=1.-.22*exp(-pow2((d.y-low+.03)/.06))*(1.-smoothstep(.8,1.05,abs(d.x)));
      }
-    }`:'')+(f?`
+    }
+    #ifdef KW_WOOL
+     float rim=vFace.y-eyeAt[0].y-.057+.19*(vFace.z-mouthAt.w);
+     float wool=smoothstep(-.002,.002,rim);
+     vec3 yarn=vWorn.y>.5?vBottom/max(.01,cutLight.y):vec3(.105,.041,.029);
+     float rib=.045*cos(1240.*vFace.x+650.*vFace.z)+.02*sin(rim*800.);
+     float piping=exp(-pow2((rim-.022)/.0014));
+     diffuseColor.rgb=mix(diffuseColor.rgb,yarn*(1.+rib-.32*piping+.24*exp(-pow2((rim-.016)/.003))),wool);
+     kwSkin*=1.-wool;
+    #endif`:'')+(f?`
+    #ifdef KW_NAPE
+     // Take the photographed shadow of the plaits off the neck.
+     float nape=smoothstep(-.006,.02,vFace.z)*(1.-smoothstep(.068,.095,abs(vFace.x)))*smoothstep(1.569,1.604,vFace.y)*(1.-smoothstep(1.65,1.663,vFace.y+.77*vFace.x*vFace.x));
+     diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.56,.32,.22)*(1.-.32*smoothstep(1.611,1.658,vFace.y)),nape);
+     kwSkin=mix(kwSkin,1.,nape);
+    #endif
     #ifdef KW_LINEN
      // The front and side pictures disagree on where the neckline runs.
      // Give the linen one gathered hem, continuous across the centre seam.
@@ -216,7 +259,15 @@ function fabric(kind,colour,normal,cuts,look,many){
     diffuseColor.rgb*=mix(vec3(1.),1.+blush*vec3(.1,.2,.2)+pore*vec3(.1,.13,.13),kwSkin);`:'')+'\ndiffuseColor.rgb*=mix(vec3(1.),vTone,kwSkin);')
    .replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\n'+(f?`roughnessFactor=mix(roughnessFactor,clamp(max(roughnessFactor,.58)+blush*.12-pore*.25,.46,.85),kwSkin);
     roughnessFactor=mix(roughnessFactor,.09,min(1.,wet));`:''))
-   .replace('#include <normal_fragment_maps>','#include <normal_fragment_maps>\n'+(f?`if(fine>.01&&kwSkin>.05){
+   .replace('#include <normal_fragment_maps>','#include <normal_fragment_maps>\n'+(fresh?`
+    #ifdef KW_WOOL
+     normal=normalize(mix(normal,nonPerturbedNormal,wool));
+    #endif
+   `:'')+(f?`
+    #ifdef KW_NAPE
+     normal=normalize(mix(normal,nonPerturbedNormal,nape));
+    #endif
+    if(fine>.01&&kwSkin>.05){
      vec3 px=dFdx(-vViewPosition),py=dFdy(-vViewPosition),r1=cross(py,normal),r2=cross(normal,px);float det=dot(px,r1);
      normal=normalize(abs(det)*normal-sign(det)*(dFdx(kwPore)*r1+dFdy(kwPore)*r2)*.00042);
     }`:''))
@@ -276,6 +327,56 @@ export function person(kind){
  if(page&&gpu)(young?grow(kind,p):load(kind,p,colour,normal)).catch(e=>console.warn('Nobody came as '+kind,e.message))
  return p
 }
+// Fit each scan to the common grip. On a few of the scans the metacarpals
+// sit as much as 6 cm in front of the hand bone. Measure the finest mesh,
+// then use the same correction from elbow to wrist on all three levels.
+function alignHands(frame,n,position,joints,weights){
+ const names=Object.keys(frame)
+ for(const side of [-1,1]){
+  const id=names.indexOf('hand'+side),elbow=names.indexOf('elbow'+side)
+  if(id<0||elbow<0)continue
+  const [x,y,z]=frame['hand'+side].map(v=>v*.01)
+  let left=Infinity,right=-Infinity,near=Infinity,far=-Infinity
+  for(let i=0;i<n;i++){
+   const j=joints[i*4],v=y-position[3*i+1]
+   if(j<id||j>id+2||v<.036||v>.108)continue
+   left=Math.min(left,position[i*3]);right=Math.max(right,position[i*3])
+   near=Math.min(near,position[i*3+2]);far=Math.max(far,position[i*3+2])
+  }
+  if(!Number.isFinite(left))continue
+  const dz=z-(near+far)*.5,dx=x-side*.021-(left+right)*.5
+  for(let i=0;i<position.length/3;i++){
+   const t=smooth(y-position[i*3+1],-.263,-.008)
+   if(!t)continue
+   let w=0
+   for(let k=i*4;k<i*4+4;k++){
+    const j=joints[k];if(j===elbow||j>=id&&j<=id+2)w+=weights[k]
+   }
+   position[i*3]+=dx*t*w/255;position[i*3+2]+=dz*t*w/255
+  }
+ }
+}
+// The scan connects the bun to the shoulders with two thin strips. Lay
+// them against the nape and round out the hairline between them.
+function nape(position,normals){
+ for(let i=0;i<position.length/3;i++){
+  const x=position[i*3],y=position[i*3+1],z=position[i*3+2]
+  if(y<1.58||y>1.694||z<-.03||Math.abs(x)>.11)continue
+  const r=Math.hypot(x,z+.03)
+  const lock=smooth(Math.abs(x),.018,.036)*smooth(r,.073,.09)
+  const w=smooth(y,1.58,1.606)*(1-smooth(y,1.654+lock*.017,1.694))*smooth(z,-.03,.008)*smooth(r,.028,.049)
+  const radius=.094-.022*smooth(y,1.596,1.653)-lock*.014
+  if(!w)continue
+  const k=1+(radius/r-1)*w*.97
+  position[i*3]=x*k;position[i*3+2]=(z+.03)*k-.03
+  const tilt=.46*(1-smooth(y,1.635,1.665)),len=127/Math.hypot(1,tilt)
+  const normal=[x/r*len,tilt*len,(z+.03)/r*len]
+  for(let k=0;k<3;k++){
+   const j=i*4+k
+   normals[j]=Math.round(normals[j]+(normal[k]-normals[j])*w*.93)
+  }
+ }
+}
 // Reads one packed skin into a geometry for each level of detail.
 export function unpack(raw,{low,high,lods,joints:frame,young},levels,f,mask){
  const [count,total]=new Uint32Array(raw,0,2)
@@ -290,7 +391,9 @@ export function unpack(raw,{low,high,lods,joints:frame,young},levels,f,mask){
   uv[i*2]=packed.array[i*12+6];uv[i*2+1]=packed.array[i*12+7]
   for(let k=0;k<4;k++){joints[i*4+k]=bytes[i*24+16+k];weights[i*4+k]=bytes[i*24+20+k]}
  }
- if(young)reshape(young,faces[young.of],Object.keys(frame).indexOf('head'),position,joints,weights,i=>mask[Math.min(639,uv[i*2+1]/65535*640|0)*512+Math.min(511,uv[i*2]/65535*512|0)],uv)
+ alignHands(frame,lods[0][3],position,joints,weights)
+ if(frame===cast.maid.joints)nape(position,normals)
+ if(young)reshape(young,faces[young.of],Object.keys(frame).indexOf('head'),position,joints,weights,i=>mask[Math.min(639,uv[i*2+1]/65535*640|0)*512+Math.min(511,uv[i*2]/65535*512|0)],normals,sheen)
  // Everything below the lips and in front of the ears goes with the jaw.
  if(f){
   const names=Object.keys(frame),head=names.indexOf('head'),jaw=names.length,[mx,my,mz]=f.mouth,low=Math.min(f.chin[1],my-.05)
