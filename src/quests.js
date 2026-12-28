@@ -154,7 +154,7 @@ export function createQuests(g,api){
   const id=hospitality(state(),port)
   if(!id)return ''
   const spot=position(port+'.inn'),why=impediment(g.w,player(),spot)
-  const full=g.p.hp>=100&&g.p.food>=100
+  const full=g.p.hp>=100&&g.p.food>=90
   return '<div class="q-bed">'+tag('Guest of '+spot.area)+'<p>One free stay at the quayside inn restores health and hunger.</p>'+
    (spot.here?btn('stay '+id,why||(full?'Fully rested':'Rest at the inn'),'q-alt',!!why||full):'')+'</div>'
  }
@@ -207,7 +207,7 @@ export function createQuests(g,api){
   const key=JSON.stringify([b.rev,tab,selected,confirm,others.map(o=>[o.id,o.text,o.on]),g.lakePin?.name,list.Nearby.map(e=>e.id),list.Rumours.length,
    row?.spot&&[direction(row.spot),impediment(g.w,player(),row.spot),row.spot.here&&row.page.choices.map(c=>requirement(g.w,player(),row,c))],
    !row?.spot&&row?.story&&bedHere()&&impediment(g.w,player(),position(current()+'.inn')),
-   g.p.food>=100&&g.p.hp>=100])
+   g.p.food>=90&&g.p.hp>=100])
   if(!reset&&key===stamp)return
   if(!reset&&root.querySelector('button:active'))return
   stamp=key
@@ -339,7 +339,7 @@ export function createQuests(g,api){
   },60)
  }
  // One free night for whoever has done the town a good turn.
- function bed(){const id=bedHere();return id&&(g.p.hp<100||g.p.food<100)&&!impediment(g.w,{...player(),tool:'hands'},position(current()+'.inn'))?id:null}
+ function bed(){const id=bedHere();return id&&(g.p.hp<100||g.p.food<90)&&!impediment(g.w,{...player(),tool:'hands'},position(current()+'.inn'))?id:null}
  const sleep=id=>{api.stow?.();setTimeout(()=>api.send('quest',{id,op:'stay',rev:state().rev}),180)}
  // Who in this town could do with a hand, for anybody who asks at the bar.
  const leads=()=>pages().Nearby.filter(e=>!e.record&&e.page.at!=='field').map(e=>{const {who,name,area}=e.spot,one=g.questFolk?.of(e);return {title:e.story.title,who:who?.name||one?.name||'',where:who||one?area:name}})

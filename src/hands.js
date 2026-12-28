@@ -668,5 +668,7 @@ export function makeHands() {
     arm.add(guard);
     return {hand,sleeve:arm,plates:guard,reach,heel:heels.swim};
   }
-  return { scene, camera, update, swimArm, track: grip };
+  // One arm by itself, with its hand made to hold something, or to swim.
+  const arm_=pose=>{const a=swimArm();if(pose==='swim')return a;a.hand=glove(pose);a.heel=heels[pose];return a;};
+  return { scene, camera, update, swimArm, arm:arm_, track: grip };
 }

@@ -36,19 +36,27 @@ function asleep(o,b,t){
  b.armR.rotation.set(.25,0,-.12);b.elbR.rotation.set(1.35,-.9,0);b.armL.rotation.set(.1,0,.14);b.elbL.rotation.set(.3,0,0);o.grasp(-1,.3);o.grasp(1,.3)
 }
 const at=new Vector3(),way=new Vector3()
+// In a skiff, with an oar in each fist, or as a guest in the stern.
+function afloat(o,b,t,{oars:m}){
+ poses.sit(b,t);if(!m){b.armL.rotation.x=.5;b.armR.rotation.x=.46;return}
+ const s=sin(m.beat)*max(Math.abs(m.l),Math.abs(m.r))*(m.l+m.r<0?-1:1)
+ b.chest.rotation.set(-.1-.24*s,0,0);b.head.rotation.set(.06+.2*s,.12*sin(t*.4),0);o.group.updateMatrixWorld(true)
+ m.root.grips.forEach((g,i)=>{const e=i?1:-1;g.getWorldPosition(at);o.group.worldToLocal(at);o.grasp(e,1);o.hold(e,at,way.set(-e,.05,-.1))})
+}
 // Where the figure should be put, before it is posed: a seat is not where the
 // feet were, and the boards hold a person by the neck.
 export const placed=(p,q)=>{const d=p.doing;return d&&!p.down&&['sit','sleep'].includes(d.k)?{...q,x:d.x,z:d.z,yaw:d.yaw}:q}
 export function posture(o,p,t,q,thief){
  const b=handles(o),d=p.doing
  o.tale??={k:'',at:t}
- const k=p.down?'down':p.lifting?'help':p.justice?.boards?'boards':d?.k||(p.tuneEnd>(o.time??0)?'lute':'')
+ const k=p.down?'down':o.aboard?'row':p.lifting?'help':p.justice?.boards?'boards':d?.k||(p.tuneEnd>(o.time??0)?'lute':'')
  if(k!==o.tale.k){o.tale={k,at:t};if(o.lute)o.lute.visible=false}
  const since=t-o.tale.at
  if(k==='down')down(o,b,t,since*1.4,o.help=(o.help||0)+((p.down.by?.35+.65*p.down.k:0)-(o.help||0))*.12)
  else if(k==='help')kneel(o,b,t,step(since,0,.35))
  else if(k==='boards')thief?.lock({group:o.group,b,grasp:o.grasp,get bend(){return o.bend},set bend(v){o.bend=v},hit:-9},t)
  else if(k==='sit'){poses.sit(b,t+p.id*3);b.hips.position.y=max(.2,d.y-q.y+.09);if(d.table){b.chest.rotation.x=-.16;b.armL.rotation.x=.85;b.armR.rotation.x=.8;b.elbL.rotation.x=.75;b.elbR.rotation.x=.8}}
+ else if(k==='row')afloat(o,b,t,o.aboard)
  else if(k==='sleep'){asleep(o,b,t);b.hips.position.y+=max(0,d.y-q.y)}
  else if(k==='lute'){
   if(!o.lute&&has('lute')){const m=o.lute=single('lute');m.position.set(-.02,.09,-.225);m.rotation.set(0,PI,-1.2,'YXZ');b.chest.add(m)}

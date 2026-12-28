@@ -16,6 +16,7 @@ import {beside} from './rejoin.js'
 import {roadThreat} from '../shared/marches.js'
 import {deckMove} from './steamers.js'
 import {boardersMove} from './boarders.js'
+import {leaveSkiff,rideSkiff} from './skiffs.js'
 import {harbour,planks} from '../shared/harbours.js'
 import {clearSpot,wedged} from '../shared/unstuck.js'
 
@@ -96,6 +97,11 @@ export function expedition(world,p,a){
   if(a.op!=='move')return
   holdTool(p,a.tool);p.guard=a.guard===true&&p.tool==='sword';p.aim=a.aim===true&&p.tool==='bow'
   return q.deck.hull?boardersMove(world,p,a):deckMove(world,p,a)
+ }
+ if(q.row){
+  if(a.op==='move')return rideSkiff(world,p,a)
+  if(['attack','haul','climb'].includes(a.op))return
+  if(a.op==='free')leaveSkiff(p)
  }
  if(['priority','cancel','salvage'].includes(a.op)){
   const index=land.builds.findIndex(b=>b.id===a.id)

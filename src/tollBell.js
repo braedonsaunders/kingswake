@@ -48,9 +48,9 @@ export function makeTollBell(scene,chart,g){
  let punt=null
  const hid=[-1.4,37],out=[-5.35,35.2]
  function boat(){
-  const skiff=makeSkiff(),r=new T.Group();r.add(skiff);inner.add(r)
+  const skiff=makeSkiff(),r=new T.Group();skiff.scale.setScalar(.8);r.add(skiff);inner.add(r)
   const folk=makeFolk({root:r,site:{id:'toll',yaw:0},toWorld:(x,z)=>{const p=town.world(r.position.x+x,r.position.z+z);return p}},[{id:'tansy',name:'Tansy',as:'lass',size:.66,dye:0x5f7c8c,x:0,z:.12,y:.02,a:PI*.5,pose:'sit',sits:.33,turns:true,far:60}])
-  punt={r,skiff,folk,k:0,want:0,moored:0};return punt
+  punt={r,skiff,folk,k:0,want:0,moored:0,beat:0,pull:0};return punt
  }
  // --- What has happened -------------------------------------------------------------
  const book=()=>g.p?.quests,path=()=>book()?.done?.toll,whole=()=>!!path(),begun=()=>!!book()?.open?.toll?.path?.length
@@ -139,7 +139,7 @@ export function makeTollBell(scene,chart,g){
    punt.k+=((here?1:0)-punt.k)*(1-exp(-dt*.75));const e=punt.k,go=abs((here?1:0)-e)
    punt.r.visible=e>.02;const x=hid[0]+(out[0]-hid[0])*e,z=hid[1]+(out[1]-hid[1])*e,bob=g.wave?.(x,z)||0
    punt.r.position.set(x,.02+.05*sin(t*.9)+bob*0,z);punt.r.rotation.set(.02*sin(t*1.1),(1-e)*1.2+.1*sin(t*.37),.03*sin(t*.8))
-   punt.skiff.row(dt,go>.06?.8:0,night);if(punt.r.visible)punt.folk.update({t,g,camera,night})
+   punt.pull+=((go>.06?.8:0)-punt.pull)*Math.min(1,dt*4);punt.beat+=dt*4.4*Math.min(1,punt.pull*3);punt.skiff.oars(punt.pull,punt.pull,punt.beat,punt.pull>.05?1:0,dt,night);if(punt.r.visible)punt.folk.update({t,g,camera,night})
   }
   watch(t)
  }

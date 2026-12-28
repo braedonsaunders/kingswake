@@ -34,6 +34,8 @@ import {hailAction,tradeAction} from './afloat.js'
 import {ferryAction} from './ferries.js'
 import {steamAction,tickSteamers} from './steamers.js'
 import {boardersAction,tickBoarders} from './boarders.js'
+import {skiffAction,tickSkiffs} from './skiffs.js'
+import {tickBody} from './body.js'
 import {innAction} from './keepers.js'
 import {holdAction,tickHolds} from './holds.js'
 import {holdAt} from '../shared/holds.js'
@@ -132,6 +134,7 @@ export class World{
   if(a.type==='ferry')return ferryAction(this,p,a)
   if(a.type==='steam')return steamAction(this,p,a)
   if(a.type==='boarders')return boardersAction(this,p,a)
+  if(a.type==='skiff')return skiffAction(this,p,a)
   if(a.type==='inn')return innAction(this,p,a)
   if(a.type==='hall')return hallAction(this,p,a)
   if(a.type==='swap')return tradeAction(this,p,a)
@@ -144,6 +147,7 @@ export class World{
   if(a.type==='realm')return realmAction(this,p,a)
   if(a.type==='combat'&&p.travel)return marchAction(this,p,a)
   if(a.type==='expedition'){
+   if(a.op==='attack'&&p.travel?.row&&!p.travel.seat)return
    if(a.op==='attack'&&p.travel&&['sword','bow'].includes(p.tool))return marchAction(this,p,{type:'attack',at:a.at})
    if(a.op==='attack'&&p.travel&&strikeBody(this,p))return
    const result=expedition(this,p,a)
@@ -164,7 +168,7 @@ export class World{
    if(k==='meal'&&p.hp>=100&&p.food>99)return fail('Already well fed')
    pay(s,crafts[k].cost)
    if(k==='meal'){p.hp=Math.min(100,p.hp+32);p.food=Math.min(100,p.food+46)}
-   else{p.gear[k==='order'?'steel':k]=true;newItem(p,k);skill(p,'building')}
+   else{p.gear[k==='order'?'steel':k]=true;if(k!=='skiff')newItem(p,k);skill(p,'building')}
    this.msg(crafts[k].name+'  ·  '+p.name,k==='steel'||k==='order'?'steel':k==='meal'?'food':'build')
   }else if(a.type==='talent'){
    if(!known(talents,a.key)||p.perks[a.key])return
@@ -202,6 +206,6 @@ export class World{
    if(p.ship?.active&&!p.travel&&this.helms.get(p.id)?.paused)return
   }
   w.time=Math.round((w.time+stepTime)*10)/10
-  for(const part of [tickSoar,tickNavy,tickRealm,workOutposts,tickHolds,tickSteamers,tickBoarders,tickMarches,tickAngling,tickFlights,tickCards,tickPlaces,tickManitou,tickDrift,tickRaces,tickArchery,tickThieves,tickSkies,tickTunes,tickFallen,tickDoing])this.safe(part.name,()=>part(this))
+  for(const part of [tickSoar,tickNavy,tickRealm,workOutposts,tickHolds,tickSteamers,tickBoarders,tickMarches,tickAngling,tickFlights,tickCards,tickPlaces,tickManitou,tickDrift,tickRaces,tickArchery,tickThieves,tickSkies,tickTunes,tickFallen,tickDoing,tickSkiffs,tickBody])this.safe(part.name,()=>part(this))
  }
 }

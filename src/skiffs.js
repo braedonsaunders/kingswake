@@ -1,0 +1,143 @@
+import * as T from 'three'
+import {makeSkiff} from './boats.js'
+import {hull,seats,pull,launch,near,ownId,reachable,shallows,slipOf,landing,whereIs} from '../shared/skiffs.js'
+import {distance} from '../shared/rules.js'
+import {pad,cap} from './pad.js'
+// The rowing skiffs, and whoever is in them. The one at the player's own oars is
+// worked out here and told to the lake; all the others are drawn where the lake
+// says, running on a little between one word and the next.
+const {sin,cos,abs,min,max,exp,hypot,atan2,PI,sign}=Math
+const far=420,wrap=a=>atan2(sin(a),cos(a)),up=new T.Vector3(0,1,0)
+export function makeSkiffs(scene,chart,g,{wave,send}){
+ const drawn=new Map(),land=()=>g.w.province,tilt=new T.Quaternion(),turn=new T.Quaternion(),none=new T.Quaternion(),spot=new T.Vector3(),line=new T.Vector3()
+ let boat=null,asked=0,told=-1,sent='',swell=0,shy=0
+ const all=()=>land().skiffs||{},rowing=()=>g.walker?.row?g.walker:null
+ const crewOf=id=>(g.players||[]).filter(p=>p.id!==g.p.id&&p.travel?.row===id)
+ // --- Afloat ------------------------------------------------------------------
+ function settle(m,at,dt){
+  // Four points of the swell give her trim. She is light, and lies to all of it.
+  const s=sin(at.yaw),c=cos(at.yaw),h=(u,v)=>wave(at.x+s*u+c*v,at.z-c*u+s*v),bow=h(1.5,0),aft=h(-1.5,0),r=h(0,.7),l=h(0,-.7),k=1-exp(-dt*7)
+  const lift=(bow+aft+r+l)/4,load=m.load||0
+  m.lift=m.lift===undefined?lift:m.lift+(lift-m.lift)*k
+  m.pitch+=(atan2(bow-aft,3)*.8+(at.surge||0)*.011-m.pitch)*k
+  m.roll+=(atan2(r-l,1.4)*.6+(at.lean||0)-m.roll)*k
+  m.root.position.set(at.x,(at.y||0)+m.lift-.015*load,at.z)
+  m.root.rotation.set(m.pitch,-at.yaw,m.roll,'YXZ')
+ }
+ function show(id,s,dt){
+  let m=drawn.get(id)
+  if(!m){const root=makeSkiff();m={root,at:{x:s.x,z:s.z,yaw:s.yaw,y:s.y||0},pitch:0,roll:0,beat:0,rate:0,l:0,r:0};scene.add(root);drawn.set(id,m)}
+  const mine=boat&&rowing()?.row===id&&!g.walker.seat
+  if(mine){Object.assign(m.at,{x:boat.x,z:boat.z,yaw:boat.yaw,y:boat.y,surge:boat.surge,lean:boat.lean});Object.assign(m,{beat:boat.beat,rate:boat.rate,l:boat.l,r:boat.r})}
+  else{
+   const crewed=crewOf(id).some(p=>!p.travel.seat),v=crewed?s.v||0:0,late=min(.3,g.line?.lag?.()||0),x=s.x+sin(s.yaw)*v*late,z=s.z-cos(s.yaw)*v*late,a=m.at
+   if(hypot(x-a.x,z-a.z)>14)Object.assign(a,{x,z,yaw:s.yaw})
+   const k=1-exp(-dt*6);a.x+=sin(a.yaw)*v*dt;a.z-=cos(a.yaw)*v*dt;a.x+=(x-a.x)*k;a.z+=(z-a.z)*k;a.yaw+=wrap(s.yaw-a.yaw)*k;a.y=s.y||0
+   const work=crewed?max(abs(s.l||0),abs(s.r||0)):0;m.l+=((crewed?s.l||0:0)-m.l)*k;m.r+=((crewed?s.r||0:0)-m.r)*k
+   m.rate+=((work>.05?(v>5.9?5.3:3.7):0)-m.rate)*k;m.beat+=m.rate*dt
+   if(v>1&&!g.far)dabble(m,dt,.5)
+  }
+  m.load=(g.walker?.row===id?1:0)+crewOf(id).length
+  settle(m,m.at,dt);m.root.oars(m.l,m.r,m.beat,m.load&&(mine||crewOf(id).some(p=>!p.travel.seat))?1:0,dt,1-(g.day??1))
+  m.root.updateMatrixWorld(true);return m
+ }
+ // Rings where the blades go in, drops where they come out, and the sound of it.
+ function dabble(m,dt,v){
+  const was=m.bite,bite=cos(m.beat)>0;m.bite=bite
+  if(was===undefined||was===bite||max(abs(m.l),abs(m.r))<.2)return
+  m.root.blades.forEach((b,i)=>{
+   if(abs(i?m.r:m.l)<.2)return
+   b.getWorldPosition(spot);g.ripple?.(spot.x,spot.z,bite?.42:.26,{wet:bite?.5:.8})
+  })
+  if(bite)g.sound?.emit?.('row',{v:v*(.75+.35*Math.random()),rate:.94+.14*Math.random(),at:{x:m.at.x,y:.3,z:m.at.z}})
+  else if(Math.random()<.4)g.sound?.emit?.('creak',{v:v*.3,rate:1.25+.3*Math.random(),at:{x:m.at.x,y:.6,z:m.at.z}})
+ }
+ function update(dt,camera){
+  const eye=camera.position,live=new Set(),book=all(),want=(id,s)=>{if(s&&!live.has(id)&&hypot(s.x-eye.x,s.z-eye.z)<far){live.add(id);show(id,s,dt)}}
+  if(!rowing())boat=null
+  for(const id in book)want(id,book[id])
+  for(const o of chart.ports)if(!live.has(o.id)&&!book[o.id]&&hypot(o.x-eye.x,o.z-eye.z)<far+260)want(o.id,slipOf(chart,o.id))
+  for(const [id,m] of drawn)if(!live.has(id)){scene.remove(m.root);drawn.delete(id)}
+ }
+ // --- At the oars ----------------------------------------------------------------
+ function tell(q){
+  if(g.clock-told<.074)return
+  told=g.clock
+  if(q.seat)return send('expedition',{op:'move',x:q.x,z:q.z,yaw:q.yaw,pitch:q.pitch,tool:g.p.tool,guard:false,aim:!!g.aim})
+  const n=(v,k=1e3)=>Math.round(v*k)/k,b=boat,[a,c]=[sin(b.yaw),-cos(b.yaw)]
+  send('skiff',{op:'move',x:n(b.x),z:n(b.z),yaw:n(b.yaw,1e4),v:n(b.vx*a+b.vz*c),l:n(b.l),r:n(b.r),look:n(q.yaw,1e4),pitch:n(q.pitch,1e4)})
+ }
+ function step(input,dt){
+  const q=g.walker,id=q.row,s=all()[id],m=drawn.get(id)
+  g.pace=0;q.lift=0;q.swim=false
+  if(q.seat){
+   // A guest is taken along, and turned with her.
+   boat=null
+   if(m){if(q.under!==undefined)q.yaw+=wrap(m.at.yaw-q.under);q.under=m.at.yaw;place(q,m.at,q.seat)}
+   return tell(q)
+  }
+  if(!boat||boat.id!==id){if(!s)return;boat={...launch(s.x,s.z,s.yaw,s.y||0),id}}
+  const open=g.mode==='play',b=boat,yaw=b.yaw,v0=b.vx*sin(yaw)-b.vz*cos(yaw)
+  const drive=open&&!g.angling?.active?{fwd:input.fwd,turn:input.right,rush:input.run}:{fwd:0,turn:0}
+  if(g.angling?.active){b.vx*=exp(-dt*4);b.vz*=exp(-dt*4)}
+  pull(b,drive,dt,{chart,land:land(),strong:g.p.perks?.sailor?1.24:1,fend:g.shoves})
+  const v=b.vx*sin(b.yaw)-b.vz*cos(b.yaw)
+  b.surge=(b.surge||0)+(((v-v0)/max(dt,.004))-(b.surge||0))*(1-exp(-dt*5));b.lean=max(-.09,min(.09,-b.w*v*.016))
+  q.yaw+=wrap(b.yaw-yaw);place(q,b,0)
+  if(m)dabble(Object.assign(m,{beat:b.beat,l:b.l,r:b.r}),dt,1)
+  if(b.hit>.12&&!(shy>g.clock)){shy=g.clock+.55;g.sound?.emit?.('knock',{v:min(1,.35+b.hit),rate:.8});g.shake?.(.05+.14*b.hit);pad.rumble?.(b.hit*.5,b.hit*.3,90)}
+  tell(q)
+ }
+ const place=(q,b,seat)=>{const {u}=seats[seat];q.x=b.x+sin(b.yaw)*u;q.z=b.z-cos(b.yaw)*u;q.y=(b.y||0)-.5}
+ // The eye goes with the boat, and takes a little less of her roll than she does.
+ function pose(camera,q){
+  const m=drawn.get(q.row);if(!m)return false
+  const s=seats[q.seat||0];spot.set(0,1.18+(g.scope?.k?.04:0),-s.u);m.root.localToWorld(spot)
+  // Backs swing with the stroke.
+  const work=m.load?max(abs(m.l),abs(m.r)):0,reach=q.seat?0:sin(m.beat)*work*(m.l+m.r<0?-1:1)
+  spot.x+=sin(m.at.yaw)*.11*reach;spot.z-=cos(m.at.yaw)*.11*reach;spot.y-=.045*abs(reach)
+  camera.position.copy(spot)
+  turn.setFromAxisAngle(up,m.at.yaw);tilt.copy(m.root.quaternion).multiply(turn);tilt.slerp(none.identity(),.45)
+  camera.quaternion.premultiply(tilt);return true
+ }
+ // --- What E means ---------------------------------------------------------------
+ const mineName=id=>id===ownId(g.p)?'your skiff':String(id).startsWith('own.')?(g.players.find(p=>ownId(p)===id)?.name||'somebody')+'’s skiff':'the skiff'
+ function handy(q){
+  for(const o of near(chart,land(),q,6.5)){
+   const m=drawn.get(o.id),s=m?{...o.s,...m.at}:o.s;if(!reachable(s,q))continue
+   const crew=crewOf(o.id);if(crew.length>=seats.length)continue
+   return {id:o.id,x:s.x,z:s.z,y:s.y||0,seat:crew.some(p=>!p.travel.seat)?1:0,host:crew[0]}
+  }
+  return null
+ }
+ // From dry land or the water: into her.
+ function entry(q){
+  const o=handy(q);if(!o)return null
+  return {...o,text:o.seat?'Sit in the stern  ·  '+o.host.name+' has the oars':'Take the oars  ·  '+mineName(o.id).replace(/^./,c=>c.toUpperCase()),go:()=>send('skiff',{op:'take',id:o.id})}
+ }
+ // A skiff of one's own goes wherever its owner does.
+ function carried(q){
+  if(!g.p.gear?.skiff||q.swim||q.row||g.clock<asked)return null
+  const s=all()[ownId(g.p)];if(s&&distance(s,q)<40)return null
+  asked=0
+  if(!carried.at||g.clock-carried.at>.35){carried.at=g.clock;carried.spot=shallows(chart,land(),q)}
+  return carried.spot?{text:'Put your skiff in the water',go:()=>{asked=g.clock+2;send('skiff',{op:'launch'})}}:null
+ }
+ function offer(q){
+  const m=drawn.get(q.row),b=q.seat?m?.at:boat;if(!b)return null
+  if(q.seat&&!crewOf(q.row).some(p=>!p.travel.seat))return {text:'Take the oars',go:()=>send('skiff',{op:'take',id:q.row})}
+  const speed=q.seat?abs(all()[q.row]?.v||0):hypot(b.vx,b.vz)
+  if(g.clock-swell>.2){swell=g.clock;step.shore=speed<3.2?landing(chart,land(),b,q.yaw):null}
+  const leave=()=>send('skiff',{op:'leave',yaw:q.yaw})
+  if(step.shore)return {text:step.shore.y>(b.y||0)+.95?'Climb onto the pier':'Step ashore',go:leave}
+  if(speed<1.1)return {soft:true,text:'Slip over the side',go:leave}
+  return null
+ }
+ const keys=()=>g.walker?.seat?(pad.on?[]:[['K','Fish'],['T','Spyglass']]):pad.on?[[cap('LS'),'Row and turn'],[cap('L3'),'Long strokes']]:[['W','Pull'],['A','D','Turn'],['S','Back water'],['Shift','Long strokes'],['K','Fish'],['T','Spyglass']]
+ function event(m){if(m.op==='launch'){g.sound?.emit?.('splash',{v:.8,at:{x:m.x,y:0,z:m.z}});g.ripple?.(m.x,m.z,2.2,{wet:2})}}
+ // For the wake, the friends and the hands.
+ const under=()=>{const q=rowing(),m=q&&drawn.get(q.row);if(!m)return null;const b=m.at,v=q.seat?all()[q.row]?.v||0:boat?hypot(boat.vx,boat.vz):0;return {x:b.x,z:b.z,yaw:b.yaw,speed:v,length:hull.L*.96,beam:hull.B}}
+ const seatOf=p=>{const m=p.travel?.row&&drawn.get(p.travel.row);if(!m)return null;const s=seats[p.travel.seat||0];spot.set(0,-.09,-s.u);m.root.localToWorld(spot);return {x:spot.x,y:spot.y,z:spot.z,yaw:m.at.yaw,q:m.root.quaternion,oars:p.travel.seat?null:m}}
+ const mine=()=>{const q=rowing();return q&&!q.seat?drawn.get(q.row):null}
+ return {update,step,pose,entry,carried,offer,keys,event,under,seatOf,mine,get boat(){return boat},drawn}
+}

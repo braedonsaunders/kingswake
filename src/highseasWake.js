@@ -105,7 +105,7 @@ export function sternWake(quality,u){
  const window=new T.Vector3(0,0,1/(step*n))
  const hull=new T.Vector4(),size=new T.Vector2(5.5,1.575)
  Object.assign(u,{
-  ship:{value:hull},size:{value:size},drive:{value:0},
+  ship:{value:hull},size:{value:size},drive:{value:0},hollow:{value:0},
   wake:{value:map},wakeWindow:{value:window}
  })
  let ashore=false,passage=0,last=-1,lastDraw=-1,offset=0,prevX=0,prevZ=0,prevYaw=0,cx=0,cz=0
@@ -157,6 +157,7 @@ export function sternWake(quality,u){
   map.needsUpdate=true;lastDraw=t
  }
  return function update(t,camera,h,vessel){
+  u.hollow.value=h.oars?1:0;if(h.oars)h={...h,...h.oars,ashore:false,yard:false}
   if(h.ashore){
    const spec=hulls[vessel?.hull]
    const {x,z}=camera.position
@@ -172,13 +173,13 @@ export function sternWake(quality,u){
   }
   const dx=sin(h.yaw),dz=-cos(h.yaw)
   hull.set(h.x-camera.position.x,h.z-camera.position.z,dx,dz)
-  reflect(t,h,vessel)
+  if(h.oars)u.rigCount.value=0;else reflect(t,h,vessel)
   // A ship that has gone down leaves the water flat over her.
   const up=1.001-(h.gone||0)
   size.set((h.length||11)*.5*up,(h.beam||3.15)*.5*up)
   // Past a brisk sail the lake is no longer parted but thrown.
   const v=Math.abs(h.speed??0)
-  u.drive.value=h.yard?0:smoothstep(v,.35,7.5)*.86+.8*smoothstep(v,10,29)
+  u.drive.value=h.yard?0:(smoothstep(v,.35,7.5)*.86+.8*smoothstep(v,10,29))*(h.oars?.5:1)
   const x=h.x-dx*size.x*.78,z=h.z-dz*size.x*.78
   const distance=hypot(x-prevX,z-prevZ)
   const reset=ashore||(h.yard&&stations.length>0)||last<0||t<last||t-last>.5||distance>Math.max(14,(t-last)*650)

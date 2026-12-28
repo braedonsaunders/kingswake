@@ -1,0 +1,110 @@
+import {distance} from '../shared/rules.js'
+import {holdTool} from '../shared/kit.js'
+import {townAt} from '../shared/lakeside.js'
+import {roadThreat} from '../shared/marches.js'
+import {aground,hull,landing,launch,near,ownId,reachable,seats,shallows,slipOf,spotOn,whereIs} from '../shared/skiffs.js'
+// Whose hands are on which oars. A skiff that nobody is in stays where she was
+// left; one that belongs to a town is fetched home once everybody has gone.
+const keep=600,top=10.5
+const send=(world,p,o={})=>world.emit({type:'expedition',only:p.id,travel:p.travel,district:p.district,atYard:false,...o})
+const others=(world,id,p)=>[...world.active.values()].filter(q=>q!==p&&q.travel?.row===id)
+const rower=(world,id)=>[...world.active.values()].find(q=>q.travel?.row===id&&!q.travel.seat)
+export const skiffs=world=>world.w.province.skiffs??={}
+const tidy=n=>Math.round(n*1000)/1000
+function sit(world,p,id,s,seat){
+ const at=spotOn(s,seats[seat].u,seats[seat].v)
+ Object.assign(p.travel,{x:at.x,z:at.z,y:(s.y||0)-.5,row:id,seat,swim:false,depth:0,pool:0})
+ p.guard=p.aim=false
+}
+export function leaveSkiff(p){if(p.travel?.row){delete p.travel.row;delete p.travel.seat}}
+export function skiffAction(world,p,a){
+ const q=p.travel,land=world.w.province,chart=world.atlas,now=world.w.time,notify=t=>world.msg(t,'',p.id)
+ if(!q||p.hp<=0||p.down||p.flight||q.deck)return
+ const all=skiffs(world)
+ if(a.op==='move')return q.row&&!q.seat?move(world,p,a):undefined
+ if(a.op==='take'){
+  if(q.row){
+   // Changing places in a small boat is done sitting down.
+   if(!q.seat||rower(world,q.row))return
+   sit(world,p,q.row,all[q.row],0);holdTool(p,'hands');return send(world,p)
+  }
+  const s=typeof a.id==='string'&&near(chart,land,q,9).find(o=>o.id===a.id)?.s
+  if(!s||!reachable(s,q))return
+  const crew=others(world,a.id,p);if(crew.length>=seats.length)return notify('She is full')
+  if(roadThreat(world.w,q)&&!q.swim&&distance(s,q)>2.6)return
+  const seat=crew.some(o=>!o.travel.seat)?1:0
+  all[a.id]={x:s.x,z:s.z,yaw:s.yaw,y:s.y||0,v:0,l:0,r:0,at:now,...(s.of?{of:s.of}:{})}
+  sit(world,p,a.id,all[a.id],seat);q.yaw=s.yaw;q.pitch=-.12;holdTool(p,'hands')
+  p.walkAt=now;p.rowCredit=2;p.district=townAt(chart,q.x,q.z)?.port.id||''
+  if(!seat&&!p.rowed){p.rowed=1}
+  return send(world,p,{skiff:{op:'in',id:a.id,seat}})
+ }
+ if(a.op==='leave'){
+  if(!q.row)return
+  const s=all[q.row],yaw=Number.isFinite(a.yaw)?a.yaw:q.yaw,to=s&&landing(chart,land,s,yaw)
+  if(to){Object.assign(q,{x:to.x,z:to.z,y:to.y,swim:false,depth:0})}
+  else if(s){
+   const f=Math.sin(yaw-s.yaw)<0?-1:1,over=spotOn(s,seats[q.seat||0].u,f*(hull.B/2+.85))
+   Object.assign(q,{x:over.x,z:over.z,y:(s.y||0)-.59,swim:true,depth:0,...(s.y?{pool:s.y}:{})})
+  }
+  const id=q.row;leaveSkiff(p);if(s){s.at=now;s.v=s.l=s.r=0}
+  p.walkAt=now;p.walkCredit=3;p.district=townAt(chart,q.x,q.z)?.port.id||''
+  return send(world,p,{skiff:{op:'out',id,wet:!to}})
+ }
+ if(a.op==='launch'){
+  if(!p.gear.skiff||q.row||q.swim)return
+  const id=ownId(p);if(others(world,id,p).length)return notify('Somebody is out in her')
+  const s=shallows(chart,land,q)
+  if(!s)return notify('Too shallow here  ·  Find a bank with water off it')
+  all[id]={x:s.x,z:s.z,yaw:s.yaw,y:s.y,v:0,l:0,r:0,at:now,of:p.id}
+  return world.emit({type:'skiff',op:'launch',id,x:s.x,z:s.z,by:p.id})
+ }
+}
+// The oarsman says where she is. No faster than two arms can do it, and never
+// over anything she could not have crossed.
+function move(world,p,a){
+ const q=p.travel,s=skiffs(world)[q.row],now=world.w.time,back=()=>send(world,p)
+ if(!s)return
+ const {x,z,yaw}=a
+ if(![x,z,yaw,a.look,a.pitch].every(Number.isFinite))return back()
+ const d=Math.hypot(x-s.x,z-s.z),allow=Math.min(9,Math.max(0,now-(p.walkAt??now))*top+(p.rowCredit??2))
+ if(d>allow+.15)return back()
+ const to={x,z,yaw,y:s.y||0},was=aground(world.atlas,world.w.province,s).n
+ for(let i=1,n=Math.max(1,Math.ceil(d/1.2));i<=n;i++){
+  const k=i/n,at={x:s.x+(x-s.x)*k,z:s.z+(z-s.z)*k,yaw,y:to.y}
+  if(aground(world.atlas,world.w.province,at).n>Math.max(2,was))return back()
+ }
+ p.walkAt=now;p.rowCredit=Math.max(0,Math.min(2.5,allow-d))
+ const arm=v=>Number.isFinite(v)?Math.round(Math.max(-1,Math.min(1,v))*10)/10:0
+ Object.assign(s,{x:tidy(x),z:tidy(z),yaw:tidy(Math.atan2(Math.sin(yaw),Math.cos(yaw))),v:Number.isFinite(a.v)?Math.round(Math.max(-4,Math.min(top,a.v))*10)/10:0,l:arm(a.l),r:arm(a.r),at:now})
+ const k=q.steps||0;sit(world,p,q.row,s,0)
+ Object.assign(q,{yaw:a.look,pitch:Math.max(-1.45,Math.min(1.45,a.pitch)),steps:k})
+ q.out=(q.out||0)+d;p.district=townAt(world.atlas,q.x,q.z)?.port.id||''
+ if(d>0)p.rowed=Math.round(((p.rowed||0)+d)*10)/10
+}
+// A guest looks about, holds what they like, and goes where the boat goes.
+export function rideSkiff(world,p,a){
+ const q=p.travel,s=skiffs(world)[q.row];if(!s)return leaveSkiff(p)
+ if(q.seat){holdTool(p,a.tool);p.aim=a.aim===true&&p.tool==='bow';sit(world,p,q.row,s,q.seat);p.aim=a.aim===true&&p.tool==='bow'}else holdTool(p,'hands')
+ if(Number.isFinite(a.yaw)&&Number.isFinite(a.pitch))Object.assign(q,{yaw:a.yaw,pitch:Math.max(-1.45,Math.min(1.45,a.pitch))})
+}
+export function tickSkiffs(world){
+ const all=world.w.province.skiffs;if(!all)return
+ const now=world.w.time
+ for(const p of world.active.values()){
+  const q=p.travel;if(!q?.row)continue
+  const s=all[q.row]
+  // Carried off by a balloon, a doctor or a magistrate, one is no longer in a boat.
+  if(!s||p.flight||p.down||p.hp<=0||q.deck||Math.hypot(q.x-s.x,q.z-s.z)>3.2)leaveSkiff(p)
+  else if(q.seat){sit(world,p,q.row,s,q.seat);p.district=townAt(world.atlas,q.x,q.z)?.port.id||''}
+ }
+ if(Math.floor(now)%5||Math.floor(now)===Math.floor(now-.1))return
+ for(const id in all){
+  const s=all[id];if([...world.active.values()].some(p=>p.travel?.row===id)){s.at=now;continue}
+  if(s.v){s.v=0;s.l=s.r=0}
+  if(s.of)continue
+  const home=slipOf(world.atlas,id),afar=![...world.active.values()].some(p=>{const o=p.travel||p.ship;return o&&distance(o,s)<220})
+  if(!home)delete all[id]
+  else if(afar&&now-s.at>keep||distance(home,s)<.3&&now-s.at>30)delete all[id]
+ }
+}

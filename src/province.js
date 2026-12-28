@@ -7,6 +7,7 @@ import {makeOutposts} from './outposts.js'
 import {makeSites} from './sites.js'
 import {makeArchery} from './archery.js'
 import {makeWildlife,dressBeasts} from './wildlife.js'
+import {makeSkiffs} from './skiffs.js'
 import {makeSplashes} from './splashes.js'
 import {makeDragonflies} from './dragonflies.js'
 import {makeDrift} from './drift.js'
@@ -63,6 +64,7 @@ export async function province(renderer,chart,g,api){
  dressBeasts(renderer)
  const splashes=makeSplashes(scene,sea.wave,quality),flies=makeDragonflies(scene,chart,g,quality)
  g.ripple=(x,z,size,o)=>splashes.at(x,z,size,o)
+ const skiffs=g.skiffs=makeSkiffs(scene,chart,g,{wave:sea.wave,send:api.send})
  const wildlife=g.wild=makeWildlife(scene,chart,g,quality,sites.palette)
  const drift=g.drift=makeDrift(scene,chart,g,sites.palette)
  const balloons=g.balloons=makeBalloons(scene,chart,g,sites.palette)
@@ -116,7 +118,7 @@ export async function province(renderer,chart,g,api){
    if(p.id===g.p.id||!p.travel||p.flight||Math.hypot(helm.x-p.travel.x,helm.z-p.travel.z)>150)continue
    visible.add(p.id)
    const deck=p.travel.deck,ship=deck&&g.steam.poseOf(deck.id),at=deck&&g.steam.stand,spot=deck&&crew.get(p.id)?.spot;if(deck&&spot){const k=1-Math.exp(-16*dt);spot.x+=(deck.x-spot.x)*k;spot.z+=(deck.z-spot.z)*k}
-   const on=deck&&at(deck,(spot||deck).x,deck.y,(spot||deck).z),q=placed(p,deck?{...p.travel,x:on.x,y:on.y,z:on.z,yaw:ship.yaw+deck.yaw}:p.travel)
+   const aboard=skiffs.seatOf(p),on=deck&&at(deck,(spot||deck).x,deck.y,(spot||deck).z),q=aboard||placed(p,deck?{...p.travel,x:on.x,y:on.y,z:on.z,yaw:ship.yaw+deck.yaw}:p.travel)
    const first=eldest(g.players,p);if(crew.has(p.id)&&!same(crew.get(p.id),p,first)){scene.remove(crew.get(p.id).group);crew.delete(p.id)}
    if(!crew.has(p.id)){
     const other=dressed(p,first)
@@ -125,13 +127,14 @@ export async function province(renderer,chart,g,api){
    }
    const other=crew.get(p.id)
    const stride=Math.min(1,Math.hypot(q.x-other.group.position.x,q.z-other.group.position.z)*3)
-   other.group.position.lerp(new T.Vector3(q.x,q.y,q.z),deck?1:1-Math.exp(-16*dt))
+   other.group.position.lerp(new T.Vector3(q.x,q.y,q.z),deck||aboard?1:1-Math.exp(-16*dt))
    other.spot=deck?other.spot||{x:deck.x,z:deck.z}:null
-   other.group.rotation.y=-q.yaw
+   if(aboard)other.group.quaternion.copy(aboard.q);else other.group.rotation.set(0,-q.yaw,0)
+   other.aboard=aboard
    other.group.visible=!p.resting&&(g.mode==='survey'||!g.walker||Math.abs(q.y-g.walker.y)>1.75||
     Math.hypot(g.walker.x-other.group.position.x,g.walker.z-other.group.position.z)>.51)
    const swing=g.swings?.[p.id]!=null?Math.max(0,1-(g.clock-g.swings[p.id])*2):0
-   other.time=g.w.time;other.update(g.clock,p.doing||p.down||p.lifting?0:stride,swing,!!p.guard,p,g.w.time);posture(other,p,g.clock,p.travel,g.thief)
+   other.time=g.w.time;other.update(g.clock,p.doing||p.down||p.lifting||aboard?0:stride,swing,!!p.guard,p,g.w.time);posture(other,p,g.clock,p.travel,g.thief)
   }
   for(const [key,m] of models)if(!active.has(key)){m.dispose();models.delete(key)}
   for(const [key,m] of crew)if(!visible.has(key)){scene.remove(m.group);crew.delete(key)}
@@ -161,6 +164,7 @@ export async function province(renderer,chart,g,api){
    const d=held?g.crowd?.face?.()??9:9;shade+=(Math.min(1,Math.max(.1,(d/2.7)**1.6))-shade)*(1-Math.exp(-.1))
    lamp.intensity=held?(star?190:full?130:82)*f*isle.flame*shade:0;lamp.distance=star?52:full?42:32
   }
+  g.safe('skiffs',()=>skiffs.update(dt,camera))
   camera.updateMatrixWorld(true)
   g.safe('tags',()=>g.tags?.update(dt,camera));g.soar?.draw(camera)
   watchFrom(camera)
@@ -198,7 +202,7 @@ export async function province(renderer,chart,g,api){
   g.safe('moorings',()=>moorings(dt,helm))
   // A moving hull can travel many shadow texels in a single frame.
   // Keep the deck and water in sync with the current rig and hull pose.
-  const sailing=g.walker?.deck&&Math.abs(g.steam.poseOf(g.walker.deck.id).speed||0)>.15||!helm.ashore&&!helm.yard&&(!helm.vessel?.anchor||Math.abs(helm.speed)>.15)
+  const sailing=g.walker?.row||g.walker?.deck&&Math.abs(g.steam.poseOf(g.walker.deck.id).speed||0)>.15||!helm.ashore&&!helm.yard&&(!helm.vessel?.anchor||Math.abs(helm.speed)>.15)
   if(renderer.shadowMap.enabled&&(sailing||g.clock>=shadowAt||shadowFrom.distanceToSquared(camera.position)>16)){
    renderer.shadowMap.needsUpdate=true
    shadowAt=g.clock+.09
@@ -231,6 +235,7 @@ export async function province(renderer,chart,g,api){
    camera.rotation.x+=.21*Math.sin(Math.PI*2*t)-.21*Math.sin(Math.PI*t)
    camera.rotation.z+=.047*Math.sin(2*Math.PI*t)
   }
+  if(q.row)g.skiffs.pose(camera,q)
   if(g.odd?.busy)g.odd.pose(camera,q,dt)
   g.thief?.pose(camera,q)
   g.dogs?.lean(camera,dt)
@@ -241,7 +246,7 @@ export async function province(renderer,chart,g,api){
   isle.pose(camera,dt);if(q.deck?.hull)g.boarders.lean(camera);g.boarders?.pose(camera)
   if(g.night?.pose(camera))eye=-1000
   camera.updateProjectionMatrix()
-  render(dt,{x:q.x,z:q.z,yaw:q.yaw,wind:windAt(g.w.time).yaw,speed:0,ashore:true,firstLanding})
+  render(dt,{x:q.x,z:q.z,yaw:q.yaw,wind:windAt(g.w.time).yaw,speed:0,ashore:true,firstLanding,oars:q.row&&g.skiffs.under()||null})
  }
  return {scene,camera,render,onFoot,sea,coast,battle}
 }

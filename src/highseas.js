@@ -45,6 +45,7 @@ const shared=fleetGLSL+`
  uniform float time,drive,energy;
  uniform vec2 wind,size,pattern,driftUV,gustDrift;
  uniform vec4 surveyWindow,detailWindow,ship;
+ uniform float hollow;
  uniform sampler2D coast,bed,wake;
  uniform vec3 wakeWindow;
  varying vec3 relative,swell;
@@ -113,7 +114,7 @@ const vertex=shared+`
   }
   vec2 trail=washAt(p);
   vec2 bow=bowAt(localHull(p));
-  float raised=.27*bow.x+.124*trail.g+cannonWash(p).g;
+  float raised=.27*min(1.,size.y*.64)*bow.x+.124*trail.g+cannonWash(p).g;
   crest=tip;
   swell=vec3(slope,h);
   relative=vec3(p.x,h+raised-cameraPosition.y,p.y);
@@ -234,6 +235,8 @@ const fragment=shared+weatherGLSL+harbourGLSL+rigGLSL+echoGLSL+foamGLSL+chuteGLS
  void main(){
   #include <logdepthbuf_fragment>
   vec2 p=relative.xz;
+  // An open boat is dry inside.
+  if(hollow>.5){vec2 q=localHull(p);if(abs(q.y)<size.x*.74&&hullDistance(q)<-.21)discard;}
   if(bankUV.z>0.){
    vec2 maskUv=(p+bankUV.xy)*bankUV.z+.5;
    if(max(abs(maskUv.x-.5),abs(maskUv.y-.5))<.5&&texture2D(bankMask,maskUv).r<.5)discard;

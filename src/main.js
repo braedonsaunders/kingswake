@@ -570,6 +570,7 @@ function sharing(){
  $('link').value=link
 }
 function select(k){
+ if(g.skiffs?.mine())return k==='hands'?0:note('Both your hands are on the oars')
  if(!k||k==='hands')return stow(false)
  if(!owns(g.p,k))return note('Make this item first')
  if(supplies[k]){send('use',{kind:k});return}
@@ -1106,6 +1107,7 @@ async function start(code,meet=false){
   if(m.type==='echo')g.echoes?.event(m)
   if(m.type==='hold'){g.holds?.event(m);g.town.event(m)}
   if(m.type==='rest')g.night.event(m)
+  if(m.type==='skiff')g.skiffs?.event(m)
   if(m.type==='hailed')g.hail.event(m)
   if(m.type==='inn')m.op==='dog'?g.dogs.event(m):g.keeper.event(m)
   if(m.type==='hall')g.halls?.event(m)

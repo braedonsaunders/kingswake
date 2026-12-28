@@ -1,0 +1,24 @@
+import {roadThreat} from '../shared/marches.js'
+// Hunger and mending. Nobody starves out here, but a body with nothing in it
+// heals slowly and not all the way. After a meal it heals fast.
+const seen=new WeakMap(),{min,max,round}=Math
+export const mend=p=>p.food<25?{rate:.25,upto:60}:p.fed>0?{rate:1.5,upto:100}:{rate:.6,upto:100}
+export function tickBody(world){
+ const now=world.w.time
+ if(round(now*10)%5)return
+ for(const p of world.active.values()){
+  const q=p.travel;let m=seen.get(p);if(!m)seen.set(p,m={hp:p.hp,at:-99,told:p.food<25})
+  if(p.hp<m.hp-.01)m.at=now
+  m.hp=p.hp
+  // A page open stops the clock for whoever is alone; a bed or a balloon does not make one hungry.
+  // Nobody mends on the ground, or in the stocks.
+  if(p.hp<=0||p.down||p.justice?.until>now)m.at=now
+  if(!q||p.hp<=0||p.down||p.flight||p.resting||p.soar)continue
+  p.food=max(0,round((p.food-(q.swim||q.row&&!q.seat?.022:.015))*1e3)/1e3)
+  if(p.food<25&&!m.told){m.told=true;world.msg('You are hungry, and wounds close slowly for it  ·  An inn, a fish or a piece of trail bread','food',p.id)}
+  if(p.food>40)m.told=false
+  if(p.hp>=100||now-m.at<7||roadThreat(world.w,q))continue
+  const {rate,upto}=mend({food:p.food,fed:p.fed>now?1:0})
+  if(p.hp<upto){p.hp=min(upto,round((p.hp+rate*.5)*100)/100);m.hp=p.hp}
+ }
+}

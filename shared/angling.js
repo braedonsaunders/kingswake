@@ -36,7 +36,7 @@ export function sunlight(time){
 }
 export const cupLength=300
 export function canStand(q){
- return !!q&&!q.swim&&q.y>=-.45&&!(q.lift>.02)
+ return !!q&&!q.swim&&(!!q.row||q.y>=-.45)&&!(q.lift>.02)
 }
 // Don't cast through a headland or into a dry hole. At harbour piers
 // consult the walking surface too. A bare atlas only covers the lake bed.

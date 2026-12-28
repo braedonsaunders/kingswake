@@ -12,7 +12,9 @@ export function makeHulls(g){
  function gather(q){
   if(g.clock-at<.4&&g.clock>=at)return list
   at=g.clock;list=[];const seen=new Set(),add=(id,s,L,B,own)=>{if(seen.has(id)||hypot(s.x-q.x,s.z-q.z)>L/2+30)return;seen.add(id);list.push({at:s,L,B,own})}
-  for(const p of g.players||[]){const s=p.ship;if(s?.active&&s.hp>0){const h=specs(s);add(s.id,s,h.L,h.B,s.id===g.p.ship?.id?s:null)}}
+  const piers=new Set()
+  // One ship lies at each pier, however many call it home.
+  for(const p of [g.p,...(g.players||[])]){const s=p.ship;if(s?.hp>0&&(s.active||!piers.has(s.port))){if(!s.active)piers.add(s.port);const h=specs(s);add(s.id,s,h.L,h.B,s.id===g.p.ship?.id?s:null)}}
   for(const e of g.w.fleet?.enemies||[])if(e.hp>0){const h=specs(e);add(e.id,e,h.L,h.B)}
   for(const l of g.traffic?.near||[])if(l.x!=null&&craft[l.o.k])add('t'+l.o.id,l,craft[l.o.k].L,craft[l.o.k].B)
   for(const l of g.steamers?.list||[])if(l.d<200)add('s'+l.s.id,l.at,steam.L,steam.B)
@@ -36,5 +38,25 @@ export function makeHulls(g){
   for(const h of gather(q)){if(!h.own)continue;const [u,v]=inside(h.at,q);if(abs(u)<h.L/2+1.5&&abs(v)<h.B/2+2.6&&abs(h.at.speed||0)<5)return h.own}
   return null
  }
- return {fend,ladder}
+ // Close enough to one's own ship to take hold of the ladder from a skiff.
+ function beside(q){
+  if(g.p.hp<=0)return null
+  for(const h of gather(q)){if(!h.own)continue;const [u,v]=inside(h.at,q);if(abs(u)<h.L/2+1&&abs(v)<h.B/2+3.2&&abs(h.at.speed||0)<3)return h.own}
+  return null
+ }
+ // A small boat comes up against bigger ones: three places along her, and the
+ // deepest of them says which way she goes.
+ function shove(b){
+  let best=null;const a=sin(b.yaw),c=-cos(b.yaw)
+  for(const h of gather(b))for(const u0 of [1.9,0,-1.7]){
+   const s=h.at,q={x:b.x+a*u0,z:b.z+c*u0},[u,v]=inside(s,q);if(abs(u)>h.L/2+.5)continue
+   const need=waist(h,u)+(u0?.6:.9),out=need-abs(v);if(out<=0)continue
+   const f=v<0?-1:1,ends=h.L/2+.5-abs(u),p=sin(s.yaw),r=-cos(s.yaw),deep=min(ends,out)
+   if(best&&deep<best.deep)continue
+   const step=min(.6,deep),along=ends<out?(u<0?-1:1)*step:0,over=ends<out?0:f*step,way=s.active&&!s.anchor?s.speed||0:0
+   best={deep,x:p*along-r*over,z:r*along+p*over,vx:p*way,vz:r*way}
+  }
+  return best
+ }
+ return {fend,ladder,shove,beside}
 }

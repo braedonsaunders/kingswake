@@ -563,7 +563,10 @@ function survey(chart,port){
   }
   const {x,z}=local(X,Z);return !!tended.get(floor(x/16)+floor(z/16)*4096)?.some(f=>f(x,z))
  }
- return {yard,port,seed,yaw,world,local,level,height,spawn,npc,emissary,ground,boards,finger,front,walks,paved,
+ // The outermost place at the big pier is kept for the town's own skiff.
+ const slip=boats.filter(b=>abs(b.x)<5.5&&b.z>tip-7&&!b.front).sort((a,b)=>a.side-b.side)[0]||null
+ if(slip)boats.splice(boats.indexOf(slip),1)
+ return {slip,yard,port,seed,yaw,world,local,level,height,spawn,npc,emissary,ground,boards,finger,front,walks,paved,
   blocked:(x,z)=>test(x,z,true),reserved:(x,z)=>test(x,z,false),
   lots,decks,piers,boats,paths,lanes,side,q,r,street,back,high,tip,quay,court,top,landmark}
 }

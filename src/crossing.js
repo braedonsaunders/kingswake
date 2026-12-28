@@ -42,7 +42,7 @@ export async function crossing(g,view,api){
  const berth=()=>{const s=g.p.ship,q=g.walker;if(!q||q.swim||!s||s.active||s.hp<=0)return null;const own=harbour(g.w.province,s.port);return own?{...planks(own),own}:g.townAt()?.port.id===s.port?g.pierEnd():null}
  g.moored=()=>{const e=berth();return !!e&&distance(g.walker,e)<(e.own?12.5:9.5)&&(!e.own||Math.abs(g.walker.y-e.y)<.5)}
  g.solid=(x,z)=>townAt(chart,x,z)?.blocked(x,z)
- const move=(op,data={})=>send('expedition',{op,...data}),crowd=g.crowd=makeCrowd(g),hulls=makeHulls(g)
+ const move=(op,data={})=>send('expedition',{op,...data}),crowd=g.crowd=makeCrowd(g),hulls=makeHulls(g);g.shoves=hulls.shove
  let navy,navPending=false,book,vx=0,vz=0,last=-1,nextStep=0,jump=0,wasJump=false
  async function open(){
   if(navPending)return
@@ -131,6 +131,11 @@ export async function crossing(g,view,api){
   if(!q||g.odd.busy)return null
   const hurt=g.party?.near();if(hurt)return {text:g.party.label(hurt)+g.party.meter(),go:()=>g.party.help()}
   if(q.deck)return g.steam.offer(q)
+  if(q.row){
+   const aboard=hulls.beside(q);if(aboard)return {text:'Climb aboard '+aboard.name,go:()=>api.board()}
+   const out=g.skiffs.offer(q);if(out&&!out.soft)return out
+   const packet=g.hail?.near();return packet?{soft:true,text:g.hail.verb(packet),go:()=>g.hail.hail(packet)}:out
+  }
   const beast=g.callers.at()
   if(beast)return {text:g.callers.label(beast),go:()=>g.callers.use()}
   const rogue=g.thief.near()
@@ -167,6 +172,7 @@ export async function crossing(g,view,api){
   const hooks=dry?null:g.boarders.climb(q);if(hooks)return hooks
   const rungs=dry?null:hulls.ladder(q)
   if(rungs)add(2.6,null,{text:'Climb aboard '+rungs.name,go:()=>api.board()})
+  const skiff=g.skiffs.entry(q);if(skiff)add(dry?.55:3.2,dry?skiff:null,skiff)
   if(danger||!dry)return best
   const board=g.steamers?.times.near(q)
   if(board)add(.2,board,{text:'Read the steamer times',go:()=>g.steam.times(board.port)})
@@ -200,6 +206,7 @@ export async function crossing(g,view,api){
   if(tale)return {soft:true,text:tale.page.task,go:()=>g.quests.talk(tale)}
   const rest=g.quests.bed()
   if(rest)return {soft:true,text:'Sleep at the inn, on the house',go:()=>g.quests.sleep(rest)}
+  const own=g.skiffs.carried(q);if(own)return {soft:true,...own}
   const door=g.doorstep.near()
   if(door)return {soft:true,text:g.doorstep.verb(door),go:()=>g.doorstep.knock(door)}
   return null
@@ -247,9 +254,11 @@ export async function crossing(g,view,api){
    g.haul=null
    g.sound.play('wood',.65)
   }
+  if(q.row&&g.mode!=='play'){g.skiffs.step(input,dt);return}
   if(g.mode!=='play'||g.ferry.on||g.youngsters.held()||g.p.justice?.until>g.w.time){
    vx=vz=0;g.pace=0;return
   }
+  if(q.row){leaveWater(g,q);vx=vz=jump=0;g.skiffs.step(input,dt);return}
   const pace=q.swim?swimSpeed(g,q,input,dt):input.run?8.1:4.8
   const rate=q.swim?6.4:22
   const c=Math.cos(q.yaw),s=Math.sin(q.yaw),speed=pace/Math.max(1,Math.hypot(input.fwd,input.right))
@@ -322,8 +331,9 @@ export async function crossing(g,view,api){
   if(q.deck)write('keys',[['Tab','Journal'],['M','Map'],['T','Spyglass']].map(([k,t])=>'<span><kbd>'+k+'</kbd> '+t+'</span>').join(''))
   if(aloft)write('keys',(aloft.t>6&&aloft.left>40?`<span><kbd>E</kbd> Sleep · ${Math.ceil(aloft.left/60)} min to ${aloft.name}</span>`:'')+'<span><kbd>T</kbd> Spyglass</span><span><kbd>J</kbd> Lake book</span>')
   write('tool',toolLine(p))
-  const log=aimLog(v,q,chart)
-  const node=aimGrove(chart.source,q,v.felled)
+  const boating=q.row&&g.skiffs.keys(),log=boating?null:aimLog(v,q,chart)
+  if(boating)write('keys',boating.map(l=>'<span>'+l.slice(0,-1).map(k=>k[0]==='<'?k:'<kbd>'+k+'</kbd>').join(' ')+' '+l.at(-1)+'</span>').join(''))
+  const node=boating?null:aimGrove(chart.source,q,v.felled)
   let prompt=''
   if(node){
    const tree=node.type==='tree',need=tree?'axe':'pick',hits=tree?treeStrikes(node):rockStrikes(node)
@@ -332,7 +342,7 @@ export async function crossing(g,view,api){
   }
   if(log)prompt=w.time-log.at<settleTime?'Stand clear':p.tool==='axe'?'Fallen trunk · Hold to split':'Fallen trunk · '+reach(p,'axe')
   if(p.tool==='shovel')prompt='<kbd>R</kbd> '+strokes[g.stroke].name+' &nbsp; <kbd>[</kbd> '+(brushAt(g.stroke,g.width).r*2).toFixed(2)+' m <kbd>]</kbd> &nbsp; '+(pad.on?cap('RT')+' Dig &nbsp; '+cap('LT')+' Fill':'Left dig &nbsp; Right fill')
-  const b=v.builds.filter(b=>!b.done&&inside(b,q,malletReach)).sort((a,b)=>distance(a,q)-distance(b,q))[0]
+  const b=boating?null:v.builds.filter(b=>!b.done&&inside(b,q,malletReach)).sort((a,b)=>distance(a,q)-distance(b,q))[0]
   if(b)prompt=plans[b.kind].name+' · '+b.count+'/'+b.total+(b.short?' · Needs '+b.short:' · Use mallet')
   if(site&&v.encounters?.[site.id]?.cleared)prompt='Recover the chest by the fire'
   if(danger)prompt=['sword','bow'].includes(p.tool)?'':'<span class="warn">'+(pad.on?cap('RT')+' Draw your sword':'<kbd>Click</kbd> Draw your sword')+'</span>'

@@ -22,6 +22,7 @@ export const crafts={
   order:{name:'Commission blade',cost:{gold:6},desc:'Buy the same steel blade from the town smith. Requires a forge.'},
   coat:{name:'Riveted coat',cost:{ore:3,gold:3},desc:'Halve damage from attacks. Requires a forge.'},
   glass:{name:'Beacon lens',cost:{stone:5,ore:2},desc:'Focus the light over open water. Requires a forge.'},
+  skiff:{name:'Rowing skiff',cost:{wood:12,ore:2},desc:'A boat of your own. Put it in the water from any shore. Every town also keeps one at its pier.'},
   axe:{name:'Hardwood haft',cost:{wood:3,ore:1},desc:'Double cutting power. Split a trunk in one stroke.'},
 }
 export const talents={
