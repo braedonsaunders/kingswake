@@ -1,4 +1,5 @@
 // Two people on the lake that everybody shares, one after the other: OUT=dir node tests/shared.mjs
+import {skipOpening} from './skipOpening.mjs'
 import {chromium} from 'playwright'
 import {spawn} from 'node:child_process'
 import {once} from 'node:events'
@@ -28,6 +29,7 @@ async function visit(who,kept={}){
   else if(known){await page.click('[data-do="turn"]');await page.fill('#name',name);await page.fill('#pass','red canoe');await page.click('#start-btn')}
   else{await page.fill('#name',name);await page.fill('#pass','red canoe');await wait(500);await snap(who+'-start');await page.click('#start-btn')}
   await page.waitForFunction(()=>document.getElementById('loading')?.hidden&&!['loading','menu'].includes(JSON.parse(window.render_game_to_text()).mode),null,{timeout:60000,polling:150});await wait(900)
+  await skipOpening(page)
  },kept:()=>page.evaluate(()=>({...localStorage})),leave:()=>page.context().close()}
 }
 const must=(ok,text)=>{if(!ok)throw Error(text);console.log('ok',text)}

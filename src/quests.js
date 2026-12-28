@@ -258,7 +258,7 @@ export function createQuests(g,api){
    paint(list,reset)
   }else if(g.mode==='play'&&g.clock-lastCheck>.65){
    lastCheck=g.clock
-   if(g.clean||g.angling?.active||g.clock-lastHint<9||g.walker&&(g.p.justice?.level||roadThreat(g.w,g.walker)))return
+   if(g.opening?.quiet||g.clean||g.angling?.active||g.clock-lastHint<9||g.walker&&(g.p.justice?.level||roadThreat(g.w,g.walker)))return
    const b=state()
    const about=ids.filter(id=>{const s=quests[id];return s.kind==='Encounter'&&s.requires&&!b.done[id]&&!b.open[id]&&unlocked(s,b,g.p,g.w)})
    const fresh=word&&about.find(id=>!word.has(id));word??=new Set(about)

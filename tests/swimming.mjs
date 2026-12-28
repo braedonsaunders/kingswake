@@ -1,4 +1,5 @@
 // Chrome against a disposable lake only. Covers swimming, diving, salvage and climbing out again.
+import {skipOpening} from './skipOpening.mjs'
 import {chromium} from 'playwright'
 import {mkdirSync} from 'node:fs'
 import assert from 'node:assert/strict'
@@ -33,6 +34,7 @@ try{
  await page.fill('#name','Maren')
  await page.click('#start-btn')
  await wait(o=>o.travel&&o.mode==='play')
+ await skipOpening(page)
  if(!await page.evaluate(()=>!!document.pointerLockElement))await page.mouse.click(720,405)
  const face=async(yaw,pitch)=>{
   await page.waitForTimeout(280)

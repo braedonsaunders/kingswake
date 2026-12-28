@@ -1,5 +1,6 @@
 // A built game on its own server, on a new lake, the way somebody meets it: the
 // front page, a landfall, a walk, the boat. URL=http://… OUT=dir node tests/live.mjs
+import {skipOpening} from './skipOpening.mjs'
 import assert from 'node:assert/strict'
 import {mkdirSync} from 'node:fs'
 import {chromium} from 'playwright'
@@ -14,6 +15,7 @@ try{
  await page.fill('#pass','red canoe');await wait(500);await snap('landfall')
  await page.fill('#name','Rowan').catch(()=>{});await page.click('#start-btn')
  await page.waitForFunction(()=>window.render_game_to_text&&JSON.parse(window.render_game_to_text()).mode==='play',null,{timeout:60000});console.log('in play after',((Date.now()-t)/1000).toFixed(1),'s,',(bytes/1e6).toFixed(0),'MB')
+ await skipOpening(page)
  await wait(2500);await snap('play');await page.keyboard.down('KeyW');await wait(2500);await page.keyboard.up('KeyW');await snap('walked')
  const s=await state();console.log(s.mode,JSON.stringify(s.travel||s.player).slice(0,160));assert.deepEqual(lost,[]);assert.deepEqual(errors,[]);console.log('ok live')
 }catch(e){await snap('failed');console.log(errors.slice(0,5),lost.slice(0,5));throw e}finally{await browser.close()}

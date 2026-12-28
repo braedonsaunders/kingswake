@@ -1,5 +1,6 @@
 // Up from the street and from the yard, round the lake, and down again.
 // OUT=dir node tests/soar.mjs
+import {skipOpening} from './skipOpening.mjs'
 import assert from 'node:assert/strict'
 import {mkdirSync} from 'node:fs'
 import {chromium} from 'playwright'
@@ -14,6 +15,7 @@ try{
   const state=()=>page.evaluate(()=>JSON.parse(window.render_game_to_text())),snap=n=>page.screenshot({path:`${out}/${from}_${n}.jpg`,type:'jpeg',quality:88}),mode=k=>page.waitForFunction(k=>JSON.parse(window.render_game_to_text()).mode===k,k,{timeout:60000})
   await page.goto(url);await wait(900);await page.fill('#name','Soar'+Date.now()%1e6);await page.fill('#pass','red canoe');await page.evaluate(from=>{sessionStorage.kwFrom=from},from);await page.click('#start-btn')
   await mode(from==='yard'?'nav':'play');await wait(1500)
+  await skipOpening(page)
   await page.keyboard.press('F4');await mode('fly');await wait(2500);await snap('up')
   await page.keyboard.down('KeyW');await page.keyboard.down('Space');await wait(3500);await page.keyboard.up('Space');await page.keyboard.up('KeyW');await wait(900);await snap('high')
   let s=await state();console.log(from,'flying',JSON.stringify(s.soar))

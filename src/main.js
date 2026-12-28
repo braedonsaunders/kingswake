@@ -2,6 +2,8 @@ import {makeLine} from './line.js'
 import {makeSoar} from './soar.js'
 import {makeLedger} from './ledger.js'
 import './style.css'
+import './opening.css'
+import {makeOpening} from './opening.js'
 import {goods,plans,crafts,talents,tools,distance,strokes,brushAt} from '../shared/rules.js'
 import {equipment,drawInspection} from './pack.js'
 import {waterHUD} from './swimming.js'
@@ -149,6 +151,7 @@ function converse(site,mark,node){
  }
 }
 g.converse=converse
+g.opening=makeOpening(g)
 g.first=makeFirst(g,{converse,send,note,chart:()=>ocean.chart})
 g.keeper=makeKeeper(g,{converse,send,note,resume,names:innNames})
 g.doorstep=makeDoors(g,{send,note})
@@ -210,7 +213,7 @@ function unveil(ms){
  const late=view.renderer?.late
  if(late){
   if(!asked&&ms-veiled>60){asked=true;ocean.prepare()}
-  calm=late.sweep()?0:calm+1
+  calm=late.sweep()||g.opening.warming?0:calm+1
   if((calm<4||!asked)&&ms-veiled<12000)return
   window.kwLate=Math.round(ms-veiled);late.all=false
  }
@@ -742,6 +745,7 @@ document.addEventListener('pointerlockchange',()=>{
   return
  }
  firstMotion=document.pointerLockElement?performance.now()+140:0
+ if(g.opening.active)return
  if(!document.pointerLockElement&&aiming()&&!pad.on&&performance.now()>ignoreLoss)buildView(true,true)
  else if(!document.pointerLockElement&&performance.now()>ignoreLoss&&g.mode==='play')pause()
  else if(!document.pointerLockElement&&performance.now()>ignoreLoss&&g.mode==='fly')soar.press('Escape')
@@ -779,6 +783,7 @@ document.addEventListener('pointerup',e=>{if(e.pointerType!=='mouse')released(e)
 document.addEventListener('mousedown',e=>{if(!touch)pressed(e)})
 document.addEventListener('mouseup',e=>{if(!touch)released(e)})
 function turn(dx,dy){
+ if(g.opening.active)return
  const q=g.walker,ease=g.scope.turn()*(g.sight&&g.aim&&g.p.tool==='bow'?.42:1)
  dx*=ease;dy*=ease
  q.yaw+=dx
@@ -942,6 +947,7 @@ const soar=g.soar=makeSoar(g,{send,note,modal,btn,mode,lock,pause,resume,fullscr
  release(){keys.clear();mouseDown=guard=false;g.aim=false}})
 watchPrompts()
 function hud(){
+ if(g.opening.active)return
  if(g.mode==='fly')return
  if(g.navPaused){
   if($('watch-status'))write('watch-status',watchStatus())
@@ -990,6 +996,7 @@ function hud(){
 function tick(dt){
  if(g.navPaused)return
  g.clock+=dt
+ if(g.opening.active)return
  if(g.night.on){g.aim=guard=mouseDown=g.dodgeKey=false;g.swing=0;if(g.walker)ocean.walk(still,dt);return}
  if(g.workshop.update(dt))return
  g.wounds.tick(dt)
@@ -1062,6 +1069,7 @@ function frame(ms){
  const n=Math.ceil(dt*60)
  if(g.w&&g.settled)g.w.time=g.line.now(ms/1000)
  safe('pad',()=>pads.update(dt))
+ safe('opening',()=>g.opening.update())
  for(let i=0;i<n;i++)safe('step',()=>tick(dt/n))
  safe('night',()=>g.night.update(dt))
  if(view){
@@ -1071,10 +1079,11 @@ function frame(ms){
   if(g.mode==='dialog'&&menuPage==='pack')safe('pack',()=>drawInspection(g.clock))
   if(ms-lastHUD>48){safe('hud',hud);lastHUD=ms}
  }
- if(view&&!curtain){safe('places',()=>g.places.update());safe('oddments',()=>g.odd.update(dt));safe('ferry',()=>g.ferry.update());safe('steam',()=>g.steam.update(dt));safe('youngsters',()=>g.youngsters.update(dt));safe('dogs',()=>g.dogs.update(dt));safe('magpies',()=>g.magpies.update())}
+ if(view&&!curtain&&!g.opening.active){safe('places',()=>g.places.update());safe('oddments',()=>g.odd.update(dt));safe('ferry',()=>g.ferry.update());safe('steam',()=>g.steam.update(dt));safe('youngsters',()=>g.youngsters.update(dt));safe('magpies',()=>g.magpies.update())}
+ if(view&&(!curtain||g.opening.active))safe('dogs',()=>g.dogs.update(dt))
  // Nobody is robbed or sunk while they read. With friends aboard the lake only
  // waits once everybody has a page open.
- const loading=g.mode==='loading'||curtain,reading=loading||!!view&&(g.mode==='dialog'&&!g.parley.busy&&!g.talking&&menuPage!=='cards'&&menuPage!=='lost'||g.mode==='nav'&&!!g.desk)
+ const loading=g.mode==='loading'||curtain||g.opening.active,reading=loading||!!view&&(g.mode==='dialog'&&!g.parley.busy&&!g.talking&&menuPage!=='cards'&&menuPage!=='lost'||g.mode==='nav'&&!!g.desk)
  if(view&&(reading!==g.reading||loading!==g.waiting)&&ws?.readyState===1){g.reading=reading;g.waiting=loading;send('still',{value:reading,loading})}
  if(view&&ms-foes>200){foes=ms;const q=g.walker;g.fight=g.mode==='play'&&rivals().some(e=>e.hp>0&&distance(e,q)<(e.target===g.p.id?22:11)&&Math.abs(e.y-q.y)<8)}
  safe('wounds',()=>g.wounds.update(dt));safe('party',()=>g.party.update(dt));safe('mirror',()=>g.mirror.update(dt,k=>keys.has(k)));safe('sunk',()=>g.sunk.update(dt))

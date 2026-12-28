@@ -1,0 +1,129 @@
+// West Reach, through the eyes of somebody coming in off the lake. Distances
+// are relative to the pier. Never move the character or the shared clock.
+import {lineKey,story} from './soundbank.js'
+import {hail} from '../shared/firstLight.js'
+
+const duration=15
+const ease=t=>(t=Math.min(1,Math.max(0,t)),t*t*(3-2*t))
+// Seconds, across the pier, along it, height, bearing from shore, tilt, lens.
+// The last key is the player's own camera, including their chosen field of view.
+const approach=[
+ [0,-68,46,.78,.36,.08,51],
+ [3.6,-49,39,1.05,.78,.09,54],
+ [6.8,-31,34,2.65,1.04,.117,58],
+ [9,-18,33,4.78,.91,.067,61],
+ [11.1,-8,34.4,5.25,.52,.007,63],
+ [13.2,-1.75,36.1,3.68,.125,-.013,69]
+]
+// Cubic interpolation with velocities in metres per second. The last
+// tangent is zero, so the player's first still frame continues the shot.
+export function course(keys,time,out){
+ let i=0
+ while(i+2<keys.length&&keys[i+1][0]<time)i++
+ const a=keys[i],b=keys[i+1],p=keys[i-1]||a,n=keys[i+2]
+ const h=b[0]-a[0],t=Math.min(1,Math.max(0,(time-a[0])/h)),u=1-t
+ for(let j=1;j<a.length;j++){
+  const v=(b[j]-p[j])/(b[0]-p[0]),w=n?(n[j]-a[j])/(n[0]-a[0]):0
+  out[j-1]=a[j]+(b[j]-a[j])*ease(t)+t*u*h*(u*v-t*w)
+ }
+ return out
+}
+
+export function makeOpening(g){
+ const motion=matchMedia('(prefers-reduced-motion: reduce)')
+ const sound=g.sound,pose=[],[voice,text]=story.arrival
+ let active=false,quiet=false,playing=false,spoken=false,called=false,loaded=false,skipped=false
+ let town,origin,keys,card,started=0,landed=0,pass=0,abort,lastTool
+ const wake=()=>{document.body.classList.remove('first-pier','pier-hint','pier-walk');quiet=false}
+ function finish(){
+  if(!active)return
+  active=playing=false
+  abort.abort()
+  card.remove()
+  sound.hushGroup('crossing')
+  document.body.classList.remove('prologue')
+  landed=g.clock
+ }
+ function skip(e){
+  if(!active)return
+  if(e){e.preventDefault();e.stopImmediatePropagation()}
+  skipped=true
+  if(playing)finish()
+ }
+ function narrate(){
+  if(!active||!loaded||spoken)return
+  spoken=true
+  sound.say(text,{voice,group:'crossing',subtitle:false,rank:4,wait:0,keep:true})
+ }
+ function prepare(){
+  town=g.townAt?.()
+  if(!town||town.port.id!=='west'||!g.walker)return ()=>sound.play('arrival')
+  const q=g.walker,at=town.local(q.x,q.z)
+  origin={x:q.x,z:q.z}
+  lastTool=g.p.tool
+  quiet=true
+  document.body.classList.add('first-pier')
+  const end=[duration,at.x,at.z,q.y+1.67,q.yaw-town.yaw,q.pitch,g.options.fov]
+  keys=[...approach,end]
+  card=document.createElement('div')
+  card.id='opening'
+  card.innerHTML='<h1>West Reach</h1>'
+  document.body.append(card)
+  document.body.classList.add('prologue')
+  abort=new AbortController()
+  const capture={capture:true,signal:abort.signal}
+  window.addEventListener('keydown',skip,capture)
+  window.addEventListener('pointerdown',skip,capture)
+  window.addEventListener('wheel',skip,{...capture,passive:false})
+  motion.addEventListener('change',()=>{if(motion.matches)skip()},capture)
+  skipped=motion.matches
+  active=true
+  // Decode while the driver compiles. No speech from a late network
+  // response may interrupt the first conversation after a skip.
+  if(!skipped&&sound.master)sound.index('voice').then(index=>Promise.all(
+   (index?.lines[lineKey(text,voice)]||[]).map(([file])=>sound.buffer('voice/'+file))
+  )).then(()=>{loaded=true}).catch(()=>{loaded=true})
+  else loaded=true
+  return ()=>{
+   if(!active)return
+   started=performance.now()
+   playing=true
+   if(skipped)finish()
+  }
+ }
+ function camera(c){
+  if(!active||skipped)return 0
+  // Sample the actual view on foot, then work back down the course as
+  // the renderer warms. Keep the first picture still through the fade.
+  const time=playing?(performance.now()-started)*.001:Math.max(0,duration-pass++*.5)
+  if(time>=duration){if(playing)finish();return 0}
+  if(playing){
+   if(time>=1.25&&time<6)narrate()
+   card.style.opacity=String(ease((time-3.3)/1.3)*(1-ease((time-6.9)/1.3)))
+  }
+  const [x,z,height,yaw,pitch,fov]=course(keys,time,pose)
+  const point=town.world(x,z)
+  c.position.set(point.x,height,point.z)
+  c.rotation.set(pitch,-town.yaw-yaw,0,'YXZ')
+  c.fov=fov
+  return 1-ease((time-8)/7)
+ }
+ function update(){
+  if(active&&g.mode!=='play')finish()
+  if(!quiet||active)return
+  const q=g.walker,p=g.p
+  if(!q||g.mode!=='play'||p.first?.s!==0||g.fight||p.tool!==lastTool||p.hp<96||p.food<45||q.swim||q.row)return wake()
+  const walked=Math.hypot(q.x-origin.x,q.z-origin.z)
+  if(walked>9)return wake()
+  if(walked>1.2)document.body.classList.add('pier-walk')
+  const elapsed=g.clock-landed
+  if(!called&&elapsed>(skipped?.55:1.65)){
+   called=true
+   const o=town.npc.find(n=>n.role==='market')
+   if(o&&Math.hypot(o.x-q.x,o.z-q.z)>2.6)sound.say(hail,{voice:'Osric Grey',at:{x:o.x,y:o.y+1.6,z:o.z},group:'auction',rank:3,wait:0})
+  }
+  document.body.classList.toggle('pier-hint',called&&!sound.talking)
+ }
+ return {prepare,camera,skip,update,get active(){return active},get quiet(){return quiet},
+  get warming(){return active&&!skipped&&(pass<=duration*2||!loaded)}}
+}

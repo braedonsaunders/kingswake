@@ -1,5 +1,6 @@
 // Two people on one lake: names over heads, marks on the chart, and the way
 // back to each other on foot and at sea. URL=… node tests/crew.mjs
+import {skipOpening} from './skipOpening.mjs'
 import {chromium} from 'playwright'
 import assert from 'node:assert/strict'
 import {mkdirSync} from 'node:fs'
@@ -17,6 +18,7 @@ const join=async(p,name)=>{await p.keyboard.press('Escape');await wait(500);awai
 try{
  const a=await open();await a.goto(url);await a.fill('#pass','red canoe');await wait(400);await a.fill('#name','Rowan');await a.click('#start-btn');await until(a,s=>s.mode==='play')
  const b=await open();await b.goto(url);await b.fill('#pass','red canoe');await wait(300);await b.fill('#name','Iris');await b.click('#start-btn');await until(b,s=>s.mode==='play');await wait(2500)
+ await skipOpening(a);await skipOpening(b)
  await a.keyboard.down('KeyW');await wait(3200);await a.keyboard.up('KeyW');await wait(600);await snap(b,'1-name');await snap(a,'1-other')
  console.log('tag',await b.textContent('#crew-tags'))
  // Rowan sails. Iris follows from the quay.

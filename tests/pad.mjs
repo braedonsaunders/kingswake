@@ -32,7 +32,10 @@ try{
  await reach('pass');await press('A');await wait(200);for(const c of ['o','a','r','o','a','r']){await reach(c);await press('A')}
  await press('Menu');assert.equal(await page.inputValue('#pass'),'oaroar');await snap('signed')
  await reach('start-btn');await press('A')
- await until(s=>s.mode==='play'||s.mode==='nav',90000);await wait(1500);await snap('ashore')
+ await until(s=>s.mode==='play'||s.mode==='nav',90000)
+ await page.waitForSelector('#loading',{state:'hidden'})
+ if(await page.locator('#opening').count()){await press('X');assert.equal((await state()).mode,'play')}
+ await wait(1500);await snap('ashore')
  const first=(await state()).travel
  await push('L',0,-1,1500)
  const after=(await state()).travel;console.log('walked',Math.hypot(after.x-first.x,after.z-first.z).toFixed(1));assert.ok(Math.hypot(after.x-first.x,after.z-first.z)>3)

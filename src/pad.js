@@ -58,6 +58,7 @@ export const pad={
  held:k=>{const i=id(k);return b[i]&&!stale[i]&&!spent[i]?now-since[i]:0},
  take(k){spent[id(k)]=true},
  // Which of the sixteen went down, for the page where they are chosen.
+ clear(){for(let i=0;i<b.length;i++){stale[i]=b[i];spent[i]=true;tapped[i]=-1e9}},
  any(){for(let i=0;i<16;i++)if(pad.hit(i))return i;return -1},
  setup(o){settings=o;pad.map={...layout,...o.buttons}},
  where(fn){context=fn},

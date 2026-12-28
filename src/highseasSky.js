@@ -357,8 +357,12 @@ export function weather(scene,quality,renderer){
   u.drift.value=world
   // Use exactly the summer arc and epoch of the sheltered reach.
   const seconds=(world+110)%2400,arc=seconds/1580*PI
-  const altitude=seconds<1580?Math.pow(Math.max(0,sin(arc)),.71)*1.16:-.74*sin((seconds-1580)/820*PI)
-  const azimuth=.151+tau*(seconds-110)/2400
+  // Only the new arrival sees dawn. The shared clock and the lake
+  // simulation keep running. Turn into the live sky by the shorter arc.
+  const dawn=helm.arrival||0
+  const angle=seconds<1580?Math.pow(Math.max(0,sin(arc)),.71)*1.16:-.74*sin((seconds-1580)/820*PI)
+  const altitude=lerp(angle,.32,dawn),bearingToSun=tau*(seconds-110)/2400
+  const azimuth=.151+bearingToSun-dawn*Math.atan2(sin(bearingToSun),cos(bearingToSun))
   sun.set(sin(azimuth)*cos(altitude),sin(altitude),-cos(azimuth)*cos(altitude))
   const ma=-.44+tau*(seconds-1840)/2400
   const mh=seconds<1580?-.75*sin(arc):.85*sin((seconds-1580)*PI/820)
@@ -373,7 +377,7 @@ export function weather(scene,quality,renderer){
 
   // A travelling front with trailing showers. Phase is a function of server
   // time and surveyed position, so two ships meet the same bank of weather.
-  const {cycle,front}=frontAt(world,x,z)
+  const {cycle,front:weather}=frontAt(world,x,z),front=lerp(weather,0,dawn)
   u.front.value=front;u.aurora.value=auroraPower(world);u.meteors.value=meteorPower(world);u.bow.value=bowPower(world,x,z,sun.y)
   const storm=u.storm.value=smoothstep(front,.04,.87)
   const rain=u.rain.value=smoothstep(front,.41,1.1)

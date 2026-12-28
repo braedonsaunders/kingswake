@@ -1,5 +1,6 @@
 // Measure actual completed WebGL work separately from the browser's
 // presentation rate. Compare the same page before and after joining.
+import {skipOpening} from './skipOpening.mjs'
 import {chromium} from 'playwright'
 import assert from 'node:assert/strict'
 const errors=[]
@@ -38,6 +39,7 @@ try{
   const loading=Date.now()
   await page.click('#start-btn')
   await page.waitForFunction(()=>['nav','play'].includes(JSON.parse(window.render_game_to_text()).mode),null,{timeout:40000})
+  if(where==='land')await skipOpening(page)
   if(where==='sail'){
    await page.click('[data-nav="depart"]')
    await page.keyboard.press('w')

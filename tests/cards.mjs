@@ -1,4 +1,5 @@
 // Three Waters in a browser: walk into an inn, sit down, play whole games with mouse and keys.
+import {skipOpening} from './skipOpening.mjs'
 import assert from 'node:assert/strict'
 import {voyage,wait} from './harness.mjs'
 import {townAt} from '../shared/lakeside.js'
@@ -70,6 +71,7 @@ const runs={
    await other.goto(new URL('/',page.url()).href);await other.fill('#pass','red canoe');await other.fill('#name','Jory');await other.click('#start-btn')
    for(let i=0;i<300;i++){const s=await u.state();if(s.mode==='play'||s.mode==='nav')break;await wait(200)}
    await wait(2500)
+   await skipOpening(other)
    await page.bringToFront();await v.key('KeyJ');await page.click('[data-lb="tab/cards"]');await wait(500);await v.snap('1-ask')
    await page.click('[data-lb^="ask/"]');await wait(900)
    await other.bringToFront();await u.snap('2-asked');await u.key('KeyY')

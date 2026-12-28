@@ -1,3 +1,4 @@
+import {skipOpening} from './skipOpening.mjs'
 import {chromium} from 'playwright'
 import {mkdirSync} from 'node:fs'
 import assert from 'node:assert/strict'
@@ -53,6 +54,7 @@ try{
    await guest.fill('#name','June')
    await guest.click('#start-btn')
    await guest.waitForFunction(()=>JSON.parse(window.render_game_to_text()).mode==='play')
+   await skipOpening(guest)
    const crew=await until(o=>o.players.length===2)
    const friend=await guest.evaluate(()=>JSON.parse(window.render_game_to_text()))
    assert.equal(friend.district,'west')

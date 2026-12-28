@@ -35,6 +35,7 @@ export function makeFirst(g,{converse,send,note,chart}){
   // He is not selling cedar bailers today.
   meets:who=>step()===0&&west()&&who?.role==='market',
   talk(){
+   g.sound?.hushGroup?.('auction')
    converse({id:'west',name:'West Reach'},{id:'market',talk:lotTalk,face:person()?.actor,pick:c=>c.lot&&send('first',{op:'lot'})})
   },
   // What the corner of the screen says on foot, or nothing at all.
@@ -46,6 +47,7 @@ export function makeFirst(g,{converse,send,note,chart}){
    if(s===0){
     if(!west())return null
     const o=spot();if(!o)return null
+    if(g.opening?.quiet){called=1;return null}
     since??=g.clock
     if(!called&&g.clock-since>6&&hypot(o.x-q.x,o.z-q.z)>2.6){called=1;g.sound?.say?.(hail,{voice:'Osric Grey',at:{x:o.x,y:o.y+1.6,z:o.z},rank:3})}
     return {title:'A boat for a button',text:'Osric Grey is waving at you',target:o}

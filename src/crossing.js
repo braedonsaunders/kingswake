@@ -173,8 +173,8 @@ export async function crossing(g,view,api){
   if(echo)add(2.35,null,{focus:true,text:g.echoes.verb(echo),go:()=>g.echoes.use(echo)})
   const who=talk()
   if(who){
-   const tale=!g.first.meets(who)&&told(who.role)
-   add(1.05,who,{who,focus:true,text:who.name+'  ·  '+(tale?'<em class="tale">'+tale.story.title+'</em>':who.title),go:()=>g.first.meets(who)?g.first.talk():tale?g.quests.talk(tale,()=>realm(who.role)):realm(who.role)})
+   const first=g.first.meets(who),tale=!first&&told(who.role)
+   add(1.05,who,{who,focus:true,text:first?'Talk to '+who.name:who.name+'  ·  '+(tale?'<em class="tale">'+tale.story.title+'</em>':who.title),go:()=>first?g.first.talk():tale?g.quests.talk(tale,()=>realm(who.role)):realm(who.role)})
   }
   // The way out stays open whatever is coming down the street.
   // Only for somebody who has walked out to her, and never over the person

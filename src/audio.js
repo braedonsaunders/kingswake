@@ -254,13 +254,13 @@ export class Sound{
 
  // ---- Speech -------------------------------------------------------------
  // Speaks written text as it stands in the game. Resolves to false when it was never recorded.
- async say(text,{voice='',at,rank=3,wait=4,subtitle=true,group,done,v=1,by}={}){
+ async say(text,{voice='',at,rank=3,wait=4,subtitle=true,group,done,v=1,by,keep=false}={}){
   if(!this.master)return false
   const words=this.voiceList||await this.index('voice')
   const clips=[text].flat().flatMap(t=>(words?.lines[lineKey(t,voice)]||words?.lines[lineKey(t)]||[])
    .map(([file,seconds,who,part],i)=>({file,seconds,who,text:part||plain(t),line:t,first:!i})))
   if(!clips.length)return false
-  return this.offer(this.main,{clips,at,rank,wait,subtitle,group,done,v,by})
+  return this.offer(this.main,{clips,at,rank,wait,subtitle,group,done,v,by,keep})
  }
  tell(k){
   const [who,text]=story[k]
@@ -288,6 +288,7 @@ export class Sound{
  // A short cry from the street, the deck or the other ship.
  // kind: a person of cast.json, or bandit, captain, folk, watch, bosun, topman, gunner
  bark(kind,event,{at,id=0,rank=1,wait=rank>1?1.6:0,delay=0,chance=1,subtitle,r,v=1,rest,take}={}){
+  if(this.game?.opening?.quiet&&rank<3)return false
   if(!this.master||!this.voiceList){this.master&&this.index('voice');return false}
   const who=speakerOf(kind,id),set=this.voiceList.barks[who]?.[event],now=performance.now()/1000
   if(!set||Math.random()>chance)return false

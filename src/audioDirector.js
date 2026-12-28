@@ -32,6 +32,7 @@ export class Director{
  // ---- Beds and mood ------------------------------------------------------
  look(g,ocean){
   const s=this.sound,now=performance.now()/1000,plan={},spots={}
+  if(g?.mode==='loading'||g?.opening?.active)return {plan:{shore:.62,birds:.07},spots,mood:'menu',level:1,outdoors:true}
   if(!g){
    if(this.was)this.reset()
    Object.assign(plan,{shore:.4,birds:.06})
@@ -401,8 +402,9 @@ export class Director{
  moments(g,p,now,{ship,town,danger,rain,night,inInn}){
   const s=this.sound,q=g.p
   // Named people greet whoever walks up to them.
-  if(town&&!ship&&g.mode==='play'&&!danger){
+  if(town&&!ship&&g.mode==='play'&&!danger&&!g.opening?.quiet){
    for(const n of town.npc){
+    if(g.first?.meets(n))continue
     const d=away(n,p)
     if(d>5.5||abs((n.y||0)-(p.y||0))>3||abs(wrap(angle(p,n)-(p.yaw||0)))>1.2)continue
     const who=towns[town.port.id]?.[n.role]?.name

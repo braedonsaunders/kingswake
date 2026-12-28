@@ -62,6 +62,7 @@ export function makeAnnouncer(g){
    const p=placeById.get(m.id)
    if(!p)return
    seen.set(p.id,g.clock)
+   if(g.opening?.quiet&&m.n===1)return
    say(p.name,p.note,{kind:kinds[p.kind],note:m.n+' of '+places.length+' waters named',spot:true})
    if(m.rank)say(m.rank,'You know '+m.n+' names on the lake. That is worth something to a crew.',{big:true,kind:'Lake knowledge',note:'+'+(m.gold+m.marks)+' crowns',time:6})
    g.sound?.play(m.rank?'success':'page',.7)
@@ -105,7 +106,7 @@ export function makeAnnouncer(g){
   if(pressing>0)queue.unshift(...queue.splice(pressing,1))
   if(busy&&!(shown?.urgent)&&!(pressing>=0)){if(el.classList.contains('on')){el.classList.remove('on');document.body.classList.remove('titled');until=performance.now()+900}shown=null;return}
   visit()
-  const quiet=g.mode==='dialog'||g.mode==='nav'&&(g.desk||g.charted?.())||g.mode==='loading'||g.mode==='menu'||g.mode==='survey'||g.clean||document.body.classList.contains('asleep')
+  const quiet=g.opening?.quiet||g.sound?.talking||g.mode==='dialog'||g.mode==='nav'&&(g.desk||g.charted?.())||g.mode==='loading'||g.mode==='menu'||g.mode==='survey'||g.clean||document.body.classList.contains('asleep')
   el.hidden=quiet
   if(quiet){if(until)until+=16;return}
   if(performance.now()<until)return
