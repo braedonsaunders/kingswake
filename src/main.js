@@ -13,6 +13,7 @@ import {whileAway} from './homecoming.js'
 import {justiceKey} from './justice.js'
 import {tunes} from '../shared/keeps.js'
 import {createWorkshop} from './workshop.js'
+import {buildOverlay,buildHUD,buildKey,samplePiece,pinPlan} from './buildView.js'
 import {housePanel,houseHUD,houseClick,houseCommand,houseDoor} from './joinery.js'
 import {initKit,owns,supplies,title,holdTool} from '../shared/kit.js'
 import {supportsStilts} from '../shared/foundation.js'
@@ -226,7 +227,12 @@ function unveil(ms){
   g.hush.wake();landed?.();landed=null
  },420)
 }
+const aiming=()=>g.mode==='survey'&&g.survey.first&&!g.survey.palette
 function mode(k){
+ if(g.mode==='survey'&&k!=='survey'){
+  keys.clear();grab=false
+  $('planner').classList.remove('aiming')
+ }
  // Nobody reads a map in the street with a sword out. Reading is not a threat.
  if(k!=='play'&&g.mode==='play'&&g.walker&&!g.walker.deck&&g.p?.district&&['sword','bow'].includes(g.p.tool)&&!g.fight&&!g.p.justice?.level){stow(false);send('expedition',{op:'stow'})}
  if(k!=='dialog')g.parley.leave()
@@ -238,7 +244,7 @@ function mode(k){
  // What could be done where they were standing cannot be done from here.
  if(k!=='play')write('prompt','')
  if(k!=='play'&&k!=='fly'){
-  if(document.pointerLockElement&&k!=='nav'){ignoreLoss=performance.now()+500;document.exitPointerLock()}
+  if(document.pointerLockElement&&k!=='nav'&&!aiming()){ignoreLoss=performance.now()+500;document.exitPointerLock()}
   keys.clear();mouseDown=false;guard=false;g.aim=false;if(g.p)g.p.guard=false
  }
 }
@@ -246,7 +252,7 @@ let firstMotion=0
 function lock(){
  if(document.pointerLockElement||!view||pad.on)return
  // A browser may say no just after Escape. Ask once more when it has got over it.
- const again=()=>{clearTimeout(relock);relock=setTimeout(()=>{if(['play','fly'].includes(g.mode)&&document.hasFocus())lock()},1500)}
+ const again=()=>{clearTimeout(relock);relock=setTimeout(()=>{if((['play','fly'].includes(g.mode)||aiming())&&document.hasFocus())lock()},1500)}
  try{view.canvas.requestPointerLock()?.catch(again)}catch{again()}
 }
 let relock=0
@@ -426,6 +432,7 @@ const thumbs=[
  ['On foot','Left stick walks and the right looks. Press the left stick in to run. A jumps. X talks, opens and picks up. LB and RB change what you are holding. Tap Y to free your hands. Hold Y for the wheel, which has your ship, your quests, fishing, the workshop and the journal.'],
  ['Gather','Face a pine or rock and hold RT with the axe or pick. Split fallen trunks with the axe. Eat with the D-pad. The journal on the wheel has crafting and skills.'],
  ['Build','D-pad down opens the survey. Left stick moves the view and the right stick moves the mark. A places, X turns, LB and RB change the plan, the triggers zoom. For a cliff cabin press Y for trestles, then D-pad up and down for the height. View jumps to the panel. The arrow marks the door.'],
+ ['Build on foot','Press the right stick to switch views. Hold Y and lean a stick for house pieces. View opens all plans. A jumps, LT slows your hand, RT places. Press the left stick to pin the preview. Use X to turn or move to the next edge. Nudge a pinned foundation with the D-pad. For panels, D-pad left changes material, right switches storeys, up toggles stripping and down copies the piece. B finishes.'],
  ['House','Survey, View, House. Lay a deck, then point at a brass edge to fit a wall, window, sliding door or ladder. Leave a shared edge empty for an open room. Switch to Upper for the loft. Use Cutaway to work inside and Strip to reclaim a panel. X opens a door or climbs a ladder.'],
  ['Workshop','Open it from the wheel beside a completed deck or hearth hall. Make or buy a crafting table. Push it into place, X to turn, A to set. Press X at the table to carve pins. Research Joinery and Smelting to work toward a weapons bench. Beds and lighting make a room more comfortable.'],
  ['Water','Walk in at a beach to swim. Press the left stick in for a fast stroke, hold B to dive and A to surface. Look for treasure beneath floating markers. Your last breath is reserved for the swim back up. With the spade, RT digs and LT fills. D-pad up changes the shape, left and right the size.'],
@@ -439,8 +446,9 @@ const lessons={
   text:[['On foot','Look with the mouse or the arrow keys. Select a thing in your gear and press 1–8 to give it a slot. Walk under the striped awning beside a port’s gate to enter the inn. G opens the Town Book in a town of your own.'],
    ['Gather','Face a pine or rock and hold left click or X with the axe or pick. Split fallen trunks with the axe. Press K near water to fish. Hold a click or Space and release to cast. Eat with Q. C is crafting, Tab the journal.'],
    ['Port life','Press L to read local rumours, answer a stranger or track a quest. Visit an inn after helping its port. People startle when you draw a sword or bow. Press R to put it away. If the watch charges you, press P to put it away and pay, or Y to give yourself up and stand in the stocks. A warrant follows you across the lake.']]},
- 'Building':{keys:[['B','Survey'],['R','Turn it'],['T','Trestles'],['[ ]','Floor height'],['Wheel','Zoom'],['O','Workshop']],
+ 'Building':{keys:[['B','Survey'],['Shift B','Build on foot'],['V','Switch view'],['R','Turn it'],['T','Trestles'],['[ ]','Floor height'],['Wheel','Zoom'],['O','Workshop']],
   text:[['Build','B opens the survey. Move with W A S D, zoom with the wheel, orbit with Q or E and rotate with R. Click to plan. For a cliff cabin, press T for trestles. [ and ] change floor height. With the rise at zero, snap a trestle to an existing edge to match its floor across a drop. The arrow marks the door.'],
+   ['On foot','Shift + B starts with a deck or wall. V switches views with your plan in hand. Right click or Tab for all plans. Aim at the ground for a building, or at a deck edge for a panel. Click to place. F pins a preview. Nudge a pinned plan with the arrows or cycle a wall around the bay with R. Use 1–9 or the wheel to change pieces, Q for materials, E for the storey, X to strip and middle click to copy. Press B to finish.'],
    ['House','B → House. Lay a deck, then point at a brass edge to fit a wall, window, sliding door or ladder. Leave a shared edge empty for an open room. Switch to Upper for the loft. Rotate stairs or a roof with R. Use Cutaway to work inside and Strip to reclaim a panel. Press E at a door or ladder.'],
    ['Workshop','Press O beside a completed deck or hearth hall. Make or buy a crafting table. Drag it into place, R to turn, Enter to set. Press E at the table to carve pins. Research Joinery and Smelting to work toward a weapons bench. Beds and lighting make a room more comfortable.']]},
  'Water':{keys:[['W S','More sail, less sail'],['A D','Steer'],['Space','Anchor'],['V','Change the view'],['F','Dock, land, board, salvage'],['R','Repair'],['M','Chart and course'],['Shift','All hands: a burst of speed'],['Click','Fire the side you look at'],['RMB','Lay the guns'],['N','Fast passage']],
@@ -546,18 +554,47 @@ function pack(){
  menuPage='pack';modalKey=packKey()
  equipment(g,{modal,btn,stock,send,select,resume,note})
 }
-function survey(){
- mode('survey')
+function survey(first=false){
  const q=g.walker
- g.survey={x:q.x-6,z:q.z-3,zoom:33,kind:g.town.first(),r:0,trestle:false,rise:0,snap:true,bearing:0,mx:innerWidth*.62,my:innerHeight*.5}
+ if(first&&q.row)return note('Step ashore to build on foot')
+ g.survey={first,palette:false,x:q.x-6,z:q.z-3,zoom:33,kind:g.town.first(),r:0,trestle:false,rise:0,snap:true,bearing:0,mx:innerWidth*.62,my:innerHeight*.5}
+ mode('survey')
+ if(first){trigger('house');lock()}
+ else renderPlans()
+}
+function buildView(first,palette=false){
+ const s=g.survey,q=g.walker
+ if(first&&q.row)return note('Step ashore to build on foot')
+ if(!first){
+  s.pin=null
+  const at=s.ghost||q
+  s.x=at.x;s.z=at.z;s.mx=innerWidth*.58;s.my=innerHeight*.5
+  if(s.house&&!s.house.base)s.house.height=g.w.province.builds.find(b=>b.id===s.house.target?.action.id)?.y??q.y
+ }
+ s.first=first;s.palette=palette;s.due=0;s.ghost=s.site=null;s.error=''
+ if(s.house)s.house.target=null
+ keys.clear();grab=false
+ if(aiming())lock()
+ else if(document.pointerLockElement){ignoreLoss=performance.now()+500;document.exitPointerLock()}
  renderPlans()
 }
 function renderPlans(){
- const s=g.survey
- if(s.house)return housePanel(g,{btn,stock})
- const scroll=$('planner').querySelector('.hold-cards')?.scrollTop||0
- $('planner').innerHTML=g.town.planner(s);s.cards=g.town.planKey()
- $('planner').querySelector('.hold-cards').scrollTop=scroll
+ const s=g.survey,el=$('planner')
+ if(aiming()&&el.classList.contains('aiming'))return
+ if(!aiming()){
+  if(s.house)housePanel(g,{btn,stock})
+  else{
+   const scroll=el.querySelector('.hold-cards')?.scrollTop||0
+   el.innerHTML=g.town.planner(s);s.cards=g.town.planKey()
+   el.querySelector('.hold-cards').scrollTop=scroll
+  }
+ }else delete el.dataset.selected
+ buildOverlay(el,s,pad.on)
+}
+function cyclePlan(dir){
+ const s=g.survey,list=g.town.catalog
+ if(s.house)trigger(dir>0?'join-next':'join-prev')
+ else choose(list[(list.indexOf(s.kind)+list.length+dir)%list.length])
 }
 function engineering(s){
   const possible=supportsStilts(s.kind)
@@ -566,14 +603,27 @@ function engineering(s){
    ${s.trestle&&s.site?.posts?`<div class="hint">${s.site.tied?'Matched floor '+s.site.y.toFixed(2)+' m · ':''}Longest pile ${Math.max(...s.site.posts).toFixed(1)} m · ${s.site.ladder?'Ladder':s.site.steps?'Stairs':'Level entry'}</div><div class="row">Full cost ${stock(price,g.w.stock,true)}</div>`:''}`:'')
 }
 function choose(k){
+ g.survey.pin=null
  g.survey.kind=k
- g.survey.ghost=null
+ g.survey.ghost=g.survey.site=null;g.survey.error=''
  if(!supportsStilts(k))g.survey.trestle=false
  renderPlans()
 }
 function plan(){
  const s=g.survey
- if(s.house&&!s.house.base)return houseClick(g,send,note)
+ if(s.palette)return
+ if(s.first){
+  if(!s.ghost)return
+  if(!s.error){
+   pose()
+   s.pin=null
+  }
+ }
+ if(s.house&&!s.house.base){
+  houseClick(g,send,note)
+  if(s.first&&!s.error&&s.house.strip)trigger('join-strip')
+  return
+ }
  if(!s.ghost)return
  if(s.error)return note(s.error)
  ocean.move('plan',s.ghost)
@@ -647,7 +697,20 @@ function pose(){
  if(g.walker)ocean.pose()
 }
 function trigger(k){
- if(g.mode==='survey'&&houseCommand(g,k,renderPlans))return
+ if(g.mode==='survey'){
+  const s=g.survey
+  if(k==='build-copy')return samplePiece(g,trigger)
+  if(k==='house'||k.startsWith('choose-')||k.startsWith('join-tool-')||k==='join-next'||k==='join-prev')s.pin=null
+  if(k==='rotate'&&s.first&&s.house?.target?.action.slot.startsWith('e')){
+   if(!s.pin)pinPlan(g)
+   if(s.pin){s.pin.r=(s.pin.r+1)%4;s.house.target=null;s.ghost=null}
+   return
+  }
+  if(k==='build-view')return buildView(!s.first)
+  if(k==='build-menu'&&s.first)return buildView(true,!s.palette)
+  if(houseCommand(g,k,renderPlans))return
+  if(['rotate','trestles','raise','lower','snap'].includes(k))s.ghost=null
+ }
  if(k==='god'||k.startsWith('soar'))return soar.trigger(k)
  if(detained()&&['embark','ship','workshop'].includes(k))return
  if(k==='quests')return g.quests.open()
@@ -727,17 +790,22 @@ function trigger(k){
 $('sound').onclick=()=>{settings.mute=!settings.mute;sound.unlock();sound.volume();save();$('sound').innerHTML=icon(settings.mute?'mute':'sound')}
 document.addEventListener('click',e=>{
  const el=e.target.closest('[data-do]')
- if(el){sound.unlock();sound.play('page');trigger(el.dataset.do)}
+ if(el){
+  const pick=g.mode==='survey'&&g.survey.palette&&el.matches('.card,[data-do^="join-tool-"]')
+  sound.unlock();sound.play('page');trigger(el.dataset.do)
+  if(pick&&g.mode==='survey')buildView(true)
+ }
 })
 document.addEventListener('contextmenu',e=>e.preventDefault())
 document.addEventListener('pointerlockchange',()=>{
- if(document.pointerLockElement&&!['play','fly','nav'].includes(g.mode)){
+ if(document.pointerLockElement&&!['play','fly','nav'].includes(g.mode)&&!aiming()){
   ignoreLoss=performance.now()+500
   document.exitPointerLock()
   return
  }
  firstMotion=document.pointerLockElement?performance.now()+140:0
- if(!document.pointerLockElement&&performance.now()>ignoreLoss&&g.mode==='play')pause()
+ if(!document.pointerLockElement&&aiming()&&!pad.on&&performance.now()>ignoreLoss)buildView(true,true)
+ else if(!document.pointerLockElement&&performance.now()>ignoreLoss&&g.mode==='play')pause()
  else if(!document.pointerLockElement&&performance.now()>ignoreLoss&&g.mode==='fly')soar.press('Escape')
 })
 // A pointer reports the first button to go down and the last to come up, and
@@ -746,6 +814,15 @@ let touch=false
 function pressed(e){
  if(e.target!==view?.canvas)return
  if(g.mode==='survey'){
+  if(g.survey.first){
+   if(e.button===2||g.survey.palette)return trigger('build-menu')
+   if(e.button===1){e.preventDefault();return trigger('build-copy')}
+   if(e.button===0){
+    if(!document.pointerLockElement&&!pad.on&&!touch){lock();grab=true;return}
+    plan()
+   }
+   return
+  }
   // The click counts where it lands, not where the pointer was last seen.
   if(e.button===0){g.survey.mx=e.clientX;g.survey.my=e.clientY;g.survey.due=2}else trigger('rotate')
   return
@@ -776,8 +853,8 @@ document.addEventListener('pointermove',e=>{
   // Chrome may report the warp from the last UI control as camera travel.
   if(recent&&Math.hypot(e.movementX,e.movementY)>Math.min(140,innerHeight*.17))return
  }
- if((g.mode==='play'&&!g.night.on||g.mode==='fly')&&(document.pointerLockElement||grab))turn(e.movementX*.000021*settings.sensitivity,-e.movementY*.000021*settings.sensitivity)
- if(g.mode==='survey'){g.survey.mx=e.clientX;g.survey.my=e.clientY}
+ if((g.mode==='play'&&!g.night.on||g.mode==='fly'||aiming())&&(document.pointerLockElement||grab))turn(e.movementX*.000021*settings.sensitivity,-e.movementY*.000021*settings.sensitivity)
+ if(g.mode==='survey'&&!g.survey.first&&(!pad.on||e.isTrusted)){g.survey.mx=e.clientX;g.survey.my=e.clientY}
 })
 function adjustBlade(dir){
  const base=g.width??Math.round(strokes[g.stroke].r*40)*5
@@ -790,7 +867,14 @@ document.addEventListener('wheel',e=>{
  }
  if(g.mode==='fly')return soar.wheel(e)
  if(g.mode==='play'&&!g.night.on)cycle(Math.sign(e.deltaY)||1)
- if(g.mode==='survey'&&e.target===view.canvas)g.survey.zoom=clamp(g.survey.zoom+Math.sign(e.deltaY)*4,12,94)
+ if(aiming()&&e.deltaY){
+  const s=g.survey
+  if(Math.abs(e.deltaY)>=80||!s.wheelAt||g.clock-s.wheelAt>.1){
+   cyclePlan(Math.sign(e.deltaY));s.wheelAt=g.clock
+  }
+  return
+ }
+ if(g.mode==='survey'&&!g.survey.first&&e.target===view.canvas)g.survey.zoom=clamp(g.survey.zoom+Math.sign(e.deltaY)*4,12,94)
 })
 function press(k){
  if(g.night.on){g.night.up();return}
@@ -800,6 +884,18 @@ function press(k){
  if(g.mode==='loading'||g.mode==='nav')return
  if(g.mode==='fly')return soar.press(k)
  if(k==='F4'||k==='Backquote')return void((g.mode==='play'||g.mode==='dialog'&&!g.talking&&!g.parley.busy)&&soar.start())
+ if(g.mode==='survey'){
+  const s=g.survey
+  if(k==='KeyV')return trigger('build-view')
+  if(s.first){
+   if(k==='Tab'||s.palette&&(k==='Escape'||k==='Enter'))return trigger('build-menu')
+   if(k==='KeyB'||k==='Escape')return resume()
+   if(buildKey(g,k,trigger)){
+    if(s.palette&&k.startsWith('Digit'))buildView(true)
+    return
+   }
+  }
+ }
  if(k==='Escape'){if(g.mode==='play')pause();else if(g.mode!=='menu')back();return}
  if(g.mode==='dialog'){
   if(g.parley.key(k))return
@@ -832,7 +928,7 @@ function press(k){
  if(k==='KeyU'&&g.mode==='play'&&g.p.keeps?.includes('lute'))return send('tune')
  if(k==='KeyT'&&g.mode==='play')return g.scope.key(true)
  if(k==='KeyF')return fullscreen()
- if(k==='KeyB'){if(g.mode==='survey')resume();else if(g.swim)note('Swim ashore first');else survey();return}
+ if(k==='KeyB'){if(g.mode==='survey')resume();else if(g.swim)note('Swim ashore first');else survey(keys.has('ShiftLeft')||keys.has('ShiftRight'));return}
  if(k==='KeyC'){journal();return}
  if(k==='KeyN'){toShip();return}
  if(k==='KeyM')return openBook('places')
@@ -939,6 +1035,12 @@ function hud(){
  }
  if(g.mode==='survey'){
   const s=g.survey
+  const el=$('planner')
+  if(el.dataset.control!==(pad.on?'pad':'mouse')){
+   el.classList.remove('aiming')
+   renderPlans()
+  }
+  if(aiming())return buildHUD(g,write,stock,pad.on)
   if(s.house)return houseHUD(g,stock)
   if(s.cards!==g.town.planKey())renderPlans()
   engineering(s)
@@ -984,7 +1086,8 @@ function tick(dt){
   if(use&&!g.waterHeld)attack()
   else if((guard||c.guard||held('KeyZ'))&&g.p.tool==='shovel')attack(true)
  }
- if(g.mode==='survey'){
+ if(aiming()&&g.survey.pin?.x==null)turn((held('ArrowRight')-held('ArrowLeft'))*dt*2,(held('ArrowUp')-held('ArrowDown'))*dt*1.45)
+ else if(g.mode==='survey'&&!g.survey.first){
   const s=g.survey
   s.bearing+=(held('KeyE')-held('KeyQ'))*dt*1.65
   const dx=Math.cos(s.bearing)*input.right-Math.sin(s.bearing)*input.fwd
@@ -994,6 +1097,7 @@ function tick(dt){
   s.z=clamp(s.z+dz*s.zoom*dt*.68,q.z-45,q.z+45)
  }
  if(g.walker)ocean.walk(input,dt)
+ if(aiming()&&g.swim)resume()
  if(g.swing>0){g.swing+=dt/.55;if(g.swing>=1)g.swing=0}
 }
 function paintWorld(dt){

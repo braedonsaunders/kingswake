@@ -309,5 +309,5 @@ g.sound?.play('founded',1)??0;g.sound?.play('bell-ship',.7)}
   if(s.kind==='camp'||s.kind==='fishery')rows.push(['Water',L.shore>75?'<b class="warn">too far</b>':stars(L.shore<25?5:L.shore<45?4:3),L.shore>75?'':L.shore+' m to the shore'+(L.deep>1?', '+L.deep.toFixed(1)+' m deep':', shallow')])
   write('land',`<div class="hold-land">${rows.map(([a,b,c])=>`<span>${a}</span><b>${b}</b><small>${c}</small>`).join('')}${s.kind==='camp'?`<p>Nearest harbour: ${L.town.name}, ${(hypot(L.town.x-b.x,L.town.z-b.z)/1000).toFixed(1)} km.</p>`:''}</div>`)
  }
- return {short:h=>goalsOf(state(h),h.grade).filter(o=>!o.ok),talk,book,draw,event,bunk,turnIn,morning,guide,seeking,drift,planner,tabs,planKey,first,land,point,near,get sending(){return sending},stop(){sending=null},get page(){return page},isBook:()=>page==='book'&&g.mode==='dialog'}
+ return {short:h=>goalsOf(state(h),h.grade).filter(o=>!o.ok),talk,book,draw,event,bunk,turnIn,morning,guide,seeking,drift,planner,tabs,planKey,first,catalog:[...order,...Object.keys(pieces)],land,point,near,get sending(){return sending},stop(){sending=null},get page(){return page},isBook:()=>page==='book'&&g.mode==='dialog'}
 }

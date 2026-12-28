@@ -51,7 +51,10 @@ The server listens on loopback. `PORT` defaults to 4179. `KINGSWAKE_DATA` is the
 | Interact, eat, journal, optional quests | E, Q, C, L |
 | If wanted | Stow and pay with P or surrender with J |
 | Attack, guard or steady bow, evade | Left click, right click, V |
-| Survey, trestles, snap, rotate | B, T, Z, R |
+| Aerial survey, build on foot, switch view | B, Shift + B, V |
+| Plans on foot, pin preview, nudge plan | Tab or right click, F, arrow keys |
+| Trestles, snap, rotate or cycle edge | T, Z, R |
+| Pieces, material, storey, strip, copy | 1–9 or wheel, Q, E, X, middle click |
 | House panels | B → House. Pick a foundation, then an edge, floor, stairs or roof. E works doors and ladders |
 | Workshop | O near a completed deck or hearth hall. Drag, R to rotate, Enter to place, E to use |
 | Deck elevation | [ and ]. Keep rise at zero to match a snapped trestle to the next floor |
@@ -80,6 +83,10 @@ The server listens on loopback. `PORT` defaults to 4179. `KINGSWAKE_DATA` is the
 In the sailing menu the world freezes while you are alone. When a friend joins, your ship drops anchor and time resumes. The regular on-foot menu leaves the world running.
 
 ## Build a cliff house
+
+Both views share the entire catalogue. Pick a whole building or use **House** to build by hand. In first person, aim down to bring a plan closer. Look at the edge of a deck to extend it or fit a panel. Pin the preview to walk round it before you click. Press B to put the plans away.
+
+On Xbox, D-pad down opens the survey. Click the right stick to switch views. View opens the catalogue, LB and RB change pages, and A selects. In the aerial view, A places the plan. On foot, hold Y and lean either stick to choose a piece. LT slows movement and aim, RT places, X turns, and clicking the left stick pins. The D-pad nudges a pinned plan. For panels, left changes material, right changes storey, up arms stripping for one piece and down copies. B exits.
 
 Start with a pile deck. Snap an adjacent trestle to it across the drop with zero rise to carry the same floor level. Add floor finishes and put wall or window panels on the outside edges. Keep the interior edges open for a larger room. A ladder gives access from lower ground. Stairs lead up to a single walkable upper storey. Cutaway lets you work under a roof. Crew can add panels. The original installer or deck owner can replace them.
 

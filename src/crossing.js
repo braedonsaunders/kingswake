@@ -276,7 +276,8 @@ export async function crossing(g,view,api){
    g.sound.play('wood',.65)
   }
   if(q.row&&g.mode!=='play'){g.skiffs.step(input,dt);return}
-  if(g.mode!=='play'||g.ferry.on||g.youngsters.held()||g.p.justice?.until>g.w.time){
+  const building=g.mode==='survey'&&g.survey.first&&!g.survey.palette
+  if(g.mode!=='play'&&!building||g.ferry.on||g.youngsters.held()||g.p.justice?.until>g.w.time){
    vx=vz=0;g.pace=0;return
   }
   if(q.row){leaveWater(g,q);vx=vz=jump=0;g.skiffs.step(input,dt);return}

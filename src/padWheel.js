@@ -5,6 +5,7 @@ const el=document.createElement('div');el.id='pad-wheel';el.hidden=true
 let items=[],at=-1,centre=0,opened=0
 export const wheel={
  get open(){return !el.hidden},
+ get items(){return items},
  show(list){
   if(!el.parentNode)document.body.append(el)
   items=list;at=-1;opened=performance.now()

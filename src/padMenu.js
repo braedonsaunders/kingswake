@@ -39,7 +39,7 @@ function toward(list,from,dx,dy){
 }
 // The main button, unless getting to it would scroll the page out from under you.
 const showing=(root,o)=>{const p=o.el.closest('.panel');return !p||o.r.bottom<=p.getBoundingClientRect().bottom+2}
-const first=(root,list)=>list.find(o=>o.el.matches('[autofocus],.action')&&showing(root,o))||list.find(o=>!o.el.matches('.close,[aria-label="Close"]'))||list[0]
+const first=(root,list)=>(root.id==='planner'&&list.find(o=>o.el.matches('.card.active,.jh-parts [aria-pressed=true]')))||list.find(o=>o.el.matches('[autofocus],.action')&&showing(root,o))||list.find(o=>!o.el.matches('.close,[aria-label="Close"]'))||list[0]
 const tabs=root=>{
  const strip=document.getElementById('ledger');if(strip&&!strip.hidden)return [...strip.querySelectorAll('button')].filter(seen)
  for(const n of root.querySelectorAll('[role=tablist],.tabs,nav:not(#menu)')){const l=[...n.querySelectorAll('button')].filter(seen);if(l.length>1)return l}
@@ -117,7 +117,7 @@ export function driveMenu(root,dt,{back,skip={}}={}){
  }
  const l=tabs(root),turn=l?(pad.hit(5)?1:0)-(pad.hit(4)?1:0):0
  pages=!!l;looking=!!canvas&&!skip.look
- if(turn){const t=l[(current(l)+turn+l.length)%l.length];focus(t);t.click();pad.rumble(0,.2,40)}
+ if(turn){const t=l[(current(l)+turn+l.length)%l.length];focus(t);t.click();if(root.id==='planner')last=null;pad.rumble(0,.2,40)}
  if(free&&grip&&!pad.down(0)){send(grip,'pointerup',cursor.x,cursor.y);send(grip,'mouseup',cursor.x,cursor.y);send(grip,'click',cursor.x,cursor.y);grip=null}
  if(pad.hit(0)){
   if(free){grip=document.elementFromPoint(cursor.x,cursor.y);send(grip,'pointerdown',cursor.x,cursor.y,{buttons:1});send(grip,'mousedown',cursor.x,cursor.y,{buttons:1})}

@@ -3,7 +3,8 @@ import {pad,strike,cap,actions,layout,buttonNames} from './pad.js'
 import {driveMenu,leaveMenu,menuHas,point} from './padMenu.js'
 import {wheel} from './padWheel.js'
 import {signs,diagram} from './padArt.js'
-import {plans,strokes} from '../shared/rules.js'
+import {panelWheel} from './buildView.js'
+import {strokes} from '../shared/rules.js'
 import {waters} from '../shared/cards.js'
 import {shipmates} from '../shared/crewmates.js'
 // What each button means on each page. The hands do the same things they do for
@@ -21,7 +22,7 @@ export function makePad(g,h){
  function place(){
   if(g.mode==='dialog')return g.cards.shown&&g.cards.table?'cards':'menu'
   if(g.mode==='workshop')return 'workshop'
-  if(g.mode==='survey')return panel?'menu':'survey'
+  if(g.mode==='survey')return (g.survey.first?g.survey.palette:panel)?'menu':'survey'
   if(g.mode==='nav')return g.deck?.()==='helm'?'helm':'menu'
   if(g.mode==='fly')return 'fly'
   if(g.mode!=='play')return 'menu'
@@ -32,7 +33,7 @@ export function makePad(g,h){
   if(on){
    if(!greeted){greeted=true;h.note('Controller ready')}
   }else{
-   wheel.shut();leaveMenu();running=false
+   wheel.shut();leaveMenu();running=panel=centring=false;point(0,0,false)
    if(!pad.live){greeted=false;h.note('Controller disconnected');if(g.mode==='play')h.press('Escape');else if(g.mode==='nav')strike('Escape')}
   }
  })
@@ -83,26 +84,62 @@ export function makePad(g,h){
   if(pad.tap('wheel'))h.press('KeyY')
  }
  // --- laying out a building
+ let centring=false
  function lay(dt){
-  const s=g.survey,{L,R}=pad
-  s.mx=clamp(s.mx+R.x*dt*680,12,innerWidth-12);s.my=clamp(s.my+R.y*dt*680,12,innerHeight-12)
-  point(s.mx,s.my)
-  out.right=L.x;out.fwd=-L.y
-  const z=pad.value(6)-pad.value(7);if(abs(z)>.08)s.zoom=clamp(s.zoom+z*dt*42,12,94)
-  s.bearing+=((pad.down(15)?1:0)-(pad.down(14)?1:0))*dt*1.65
+  const s=g.survey,{L,R}=pad,part=s.house&&!s.house.base
+  if(pad.hit(11)){point(0,0,false);panel=false;h.trigger('build-view');return}
+  if(pad.hit(8)){if(s.first)h.trigger('build-menu');else panel=true;return}
+  if(pad.hit(1)||pad.hit(9)){point(0,0,false);return h.resume()}
+  if(centring){
+   if(L.d>.24||R.d>.24)return
+   centring=false
+  }
+  if(s.first){
+   if(pad.hit(3)){wheel.show(panelWheel);return}
+   const steady=1-pad.value(6)*.72,speed=(settings.padSpeed??100)/100*steady
+   if(R.d)h.turn(R.x*dt*2.65*speed,-R.y*dt*1.85*speed)
+   out.right=L.x*steady;out.fwd=-L.y*steady;out.jump=pad.down(0)
+   if(pad.hit(10))h.press('KeyF')
+   if(part){
+    if(pad.hit(14))h.press('KeyQ')
+    if(pad.hit(15))h.press('KeyE')
+    if(pad.hit(12))h.press('KeyX')
+    if(pad.hit(13))h.trigger('build-copy')
+   }else if(s.pin){
+    const dir=[12,15,13,14].findIndex(D)
+    if(again(dir<0?'':'pin'+dir,290,140))h.press(['ArrowUp','ArrowRight','ArrowDown','ArrowLeft'][dir])
+   }else{
+    if(pad.hit(14))h.trigger('snap')
+    if(pad.hit(15))h.trigger('trestles')
+   }
+  }else{
+   s.mx=clamp(s.mx+R.x*dt*680,12,innerWidth-12);s.my=clamp(s.my+R.y*dt*680,12,innerHeight-12)
+   point(s.mx,s.my)
+   const z=pad.value(6)-pad.value(7);if(abs(z)>.08)s.zoom=clamp(s.zoom+z*dt*42,12,94)
+   s.bearing+=((pad.down(15)?1:0)-(pad.down(14)?1:0))*dt*1.65
+   out.right=L.x;out.fwd=-L.y
+   if(pad.hit(3))h.trigger(part?'join-strip':'trestles')
+  }
   const turn=(pad.hit(5)?1:0)-(pad.hit(4)?1:0)
   if(turn){
    if(s.house)h.trigger(turn>0?'join-next':'join-prev')
-   else{const list=[...document.querySelectorAll('#planner [data-do^=choose-].card')].map(e=>e.dataset.do.slice(7)),ks=list.length?list:Object.keys(plans);h.choose(ks[(ks.indexOf(s.kind)+ks.length+turn)%ks.length]);document.querySelector('#planner .card.active')?.scrollIntoView({block:'nearest'})}
+   else{
+    const list=[...document.querySelectorAll('#planner [data-do^=choose-].card')].map(e=>e.dataset.do.slice(7))
+    const ks=list.length?list:g.town.catalog
+    h.choose(ks[(ks.indexOf(s.kind)+ks.length+turn)%ks.length])
+    document.querySelector('#planner .card.active')?.scrollIntoView({block:'nearest'})
+   }
    pad.rumble(0,.15,30)
   }
-  if(pad.hit(0)){h.plan();pad.rumble(.2,.4,70)}
+  if(pad.hit(s.first?7:0)){
+   if(s.error)pad.rumble(.18,0,40)
+   h.plan()
+  }
   if(pad.hit(2))h.trigger('rotate')
-  if(pad.hit(3))h.trigger('trestles')
-  if(pad.hit(12))h.trigger('raise')
-  if(pad.hit(13))h.trigger('lower')
-  if(pad.hit(8)){panel=true;return}
-  if(pad.hit(1)||pad.hit(9))h.resume()
+  if(!part&&!s.pin){
+   if(pad.hit(12))h.trigger('raise')
+   if(pad.hit(13))h.trigger('lower')
+  }
  }
  // --- cards
  function deal(){
@@ -126,6 +163,8 @@ export function makePad(g,h){
   const deck=g.mode==='nav'&&g.deck?.()
   if(deck==='board'&&(g.p.ship?.board?.how!=='marines'||g.p.ship.board.clear)){for(const [b,k] of [[0,'KeyE'],[2,'KeyQ'],[1,'Escape']])if(pad.hit(b))return strike(k);return}
   if(deck==='board')for(const [k,b]of [['Digit1',2],['Digit2',3],['Digit3',1],['KeyE',0]])if(pad.hit(b))return strike(k)
+  if(g.mode==='survey'&&pad.hit(11)){panel=false;leaveMenu();h.trigger('build-view');return}
+  if(g.mode==='survey'&&g.survey.palette&&(pad.hit(8)||pad.hit(1)||pad.hit(9))){leaveMenu();h.trigger('build-menu');return}
   if(panel&&pad.hit(8)){panel=false;leaveMenu();return}
   const root=g.mode==='menu'?$('front'):g.mode==='survey'?$('planner'):g.mode==='nav'?$('navy'):g.cards.shown?$('ct-end')||g.cards.root:$('dialog')
   if(!root)return
@@ -142,7 +181,10 @@ export function makePad(g,h){
     t==='bow'&&[name('guard'),'Aim'],t==='bow'&&[name('attack'),'Shoot'],t==='sword'&&[name('guard'),'Guard'],t==='sword'&&[name('attack'),'Strike'],t==='sword'&&[name('dodge'),'Dodge'],
     ...(t==='shovel'?[[name('attack'),'Dig'],[name('guard'),'Fill'],[name('food'),'Shape'],['Left Right','Size']]:[[name('scope'),'Spyglass'],[name('map'),'Map'],[name('survey'),'Build'],[name('pack'),'Gear']]),
     [name('prev')+' '+name('next'),'Tools'],[name('book'),'Lake Book'],['Wheel','More']])
-  }else if(at==='survey')a=hint([['A','Place'],['X','Turn'],g.survey.house||!g.survey.house&&g.survey.trestle!==undefined?['Y','Trestles']:0,g.survey.trestle&&['Up Down','Height'],['LB RB','Plan'],['LT RT','Zoom'],['Left Right','Orbit'],['View','Panel'],['B','Done']])
+  }else if(at==='survey'&&!g.survey.first){
+   const part=g.survey.house&&!g.survey.house.base
+   a=hint([['A','Place'],['R3','On foot'],['X','Turn'],['Y',part?'Strip':'Trestles'],g.survey.trestle&&['Up Down','Height'],['LB RB','Plan'],['LT RT','Zoom'],['Left Right','Orbit'],['View','Plans'],['B','Done']])
+  }
   else if(at==='cards')b=hint([['Left Right','Card'],['X',waters[0]],['Y',waters[1]],['B',waters[2]],['View','Enough'],['Menu','Leave']])
   else if(at==='workshop'&&g.workshop.state()?.ghost)b=hint([['Pad','Move'],['X','Turn'],['A','Place'],['B','Cancel']])
   else if(at==='menu'&&g.mode==='nav'&&g.deck?.()==='board')b=g.p.ship?.board?.how!=='marines'?hint([['A','Over the rail'],['X','Marines'],['B','Cut loose']]):hint([['X','Volley'],['Y','Shields'],['B','Rush'],['A','Go over yourself']])
@@ -166,7 +208,18 @@ export function makePad(g,h){
    }
    return
   }
-  if(wheel.open){const q=wheel.drive('wheel');if(q)strike(q.code);return}
+  if(wheel.open){
+   if(wheel.items===panelWheel){
+    if(at!=='survey'||!g.survey.first){wheel.shut();return}
+    const q=wheel.drive(3)
+    if(!wheel.open)centring=true
+    if(q)h.press(q.code)
+   }else{
+    const q=wheel.drive('wheel')
+    if(q)strike(q.code)
+   }
+   return
+  }
   if(at!=='menu'&&at!=='workshop')leaveMenu()
   if(at!=='survey'&&at!=='menu')panel=false
   if(['foot','swim','helm'].includes(at)&&!g.scope.on&&pad.held('wheel')>190){pad.take('wheel');wheel.show(at==='helm'?aboard():ashore());return}

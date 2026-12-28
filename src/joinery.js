@@ -1,6 +1,8 @@
+import {panelAim,ownedEdge} from './buildAim.js'
+import {buildGhost} from './buildGhost.js'
 import * as T from 'three'
 import './joinery.css'
-import {nearestDoor,furnishingClear,panels,paints,materials,quote,costOf,frameCoords,lift,slotFor,edges,opposite,houseCollision} from '../shared/joinery.js'
+import {nearestDoor,furnishingClear,panels,paints,materials,quote,costOf,frameCoords,lift,slotFor,edges,houseCollision} from '../shared/joinery.js'
 import {panelModel,fitPanels} from './carpentry.js'
 import {furniture,extents} from '../shared/workshop.js'
 import {rooms,roomNews,nearHouse} from '../shared/rooms.js'
@@ -12,7 +14,7 @@ export function houseDoor(g,send){
 }
 
 
-const bases={deck:'Pile deck',piles:'Trestle'}
+export const bases={deck:'Pile deck',piles:'Trestle'}
 const all=g=>g.w.province.builds
 const decks=g=>all(g).filter(b=>b.kind==='deck'&&Math.hypot(g.walker.x-b.x,g.walker.z-b.z)<=43)
 const $=id=>document.getElementById(id)
@@ -30,7 +32,8 @@ const directions={
   roof:'Cap a bay with a self-supporting roof. Posts are included.',
   trim:'Repaint the trim, doors and shutters on one bay.'
 }
-const icons={
+export const icons={
+  ladder:'M10 2V22M22 2V22M10 5H22M10 10H22M10 15H22M10 20H22',
   deck:'M2 10L17 5 31 10 16 16Z M2 10V14L16 20 31 14V10M16 16V20M7 8L21 14M12 7L26 12M6 16V20H8V17M25 17V20H27V16',
   piles:'M2 6L17 1 31 6 16 12Z M2 6V8L16 14 31 8V6M5 10V21H7V11M25 11V21H27V10M7 12L15 20 25 12M7 20L15 14 25 20M15 14V22H17V14',
   wall:'M3 3H29V21H3ZM3 6H29M6 6V21M26 6V21M16 6V21M6 6L16 18 26 6M3 18H29',
@@ -129,11 +132,11 @@ export function housePanel(g,{btn,stock}){
    ${g.town.tabs('house')}
    <div id="jh-stock">${stock(g.w.stock)}</div>
    <div class="jh-parts">${choices.map(key=>`<button data-do="join-tool-${key}" aria-pressed="${key===h.kind}"><svg viewBox="0 0 33 24" aria-hidden="true"><path d="${icons[key]}"/></svg>${bases[key]||panels[key][0]}</button>`).join('')}</div>
-   <div class="jh-options">${button('Access ladder','join-tool-ladder',h.kind==='ladder')+button('Locate deck','join-focus')}</div>
+   <div class="jh-options">${button('Access ladder','join-tool-ladder',h.kind==='ladder')+(s.first?'':button('Locate deck','join-focus'))}</div>
    ${swatches}
    ${group==='edge'&&h.kind!=='ladder'?'<div class="jh-options"><span>Storey</span>'+[0,1].map(i=>button(i?'Upper':'Ground','join-level-'+i,h.level===i)).join('')+'</div>':''}
    <div class="jh-options">${h.base?button('Snap '+(s.snap?'on':'off'),'snap',s.snap)+(s.trestle?button('−','lower')+'<b>+'+(s.rise*.5).toFixed(1)+' m</b>'+button('+','raise'):''):
-     (['roof','trim'].includes(group)?'':button('Cutaway','join-cut',h.cut))+button('Strip','join-strip',h.strip)}
+     (s.first||['roof','trim'].includes(group)?'':button('Cutaway','join-cut',h.cut))+button('Strip','join-strip',h.strip)}
     ${h.base||['gable','shed','pine','parquet','stairs'].includes(h.kind)?button('R · '+s.r*90+'°','rotate'):''}</div>
    <div id="jh-quote"></div><div id="jh-room"></div>
    <div class="jh-hint">${h.strip?'Point at the matching piece to remove it. Recover half the materials, rounded down.':directions[h.kind]||directions[group]}</div>
@@ -159,7 +162,7 @@ export function houseHUD(g,stock){
   update('jh-room',o?'<strong>'+o.name+'</strong>'+roomNews(o):'')
   const action=h.base?'Plan foundation'+(s.site?.tied?' · Level matched':''):!t?'Point at a finished deck':
     (h.strip?'Strip':t.old?'Replace':'Fit')+' · '+t.label
-  update('plan-msg','<span class="'+(s.error?'jh-error':'')+'">'+(s.error||action)+'</span><small class="by-hand">WASD pan &nbsp; · &nbsp; Q E orbit &nbsp; · &nbsp; Scroll zoom &nbsp; · &nbsp; B exit</small>')
+  if(!s.first)update('plan-msg','<span class="'+(s.error?'jh-error':'')+'">'+(s.error||action)+'</span><small class="by-hand">WASD pan &nbsp; · &nbsp; Q E orbit &nbsp; · &nbsp; Scroll zoom &nbsp; · &nbsp; B exit</small>')
 }
 export function houseClick(g,send,note){
   const s=g.survey,h=s.house
@@ -167,6 +170,7 @@ export function houseClick(g,send,note){
   send('joinery',h.target.action)
 }
 
+const ghost=buildGhost()
 const ray=new T.Raycaster(),point=new T.Vector3()
 const guide=new T.Group(),plane=new T.Group()
 const frameMaterial=new T.LineBasicMaterial({color:0xffdb89,transparent:true,opacity:.83,depthTest:false,depthWrite:false})
@@ -195,12 +199,15 @@ function outline(deck,level,offset,edge){
 }
 function findTarget(g,h,camera){
   const s=g.survey,group=groupOf(h)
-  ray.setFromCamera({x:s.mx*2/innerWidth-1,y:1-s.my*2/innerHeight},camera)
+  frameMaterial.depthTest=!!s.first
+  ray.setFromCamera(s.first?{x:0,y:0}:{x:s.mx*2/innerWidth-1,y:1-s.my*2/innerHeight},camera)
   let count=0,hit,score=Infinity
   for(const b of decks(g)){
     if(!b.done||Math.abs(b.x-s.x)>s.zoom*camera.aspect+5||Math.abs(b.z-s.z)>s.zoom+5)continue
     const height=group==='edge'?lift*h.level:0
+    if(s.first&&Math.hypot(b.x-camera.position.x,b.z-camera.position.z)>12)continue
     count=outline(b,height,count,group==='edge')
+    if(s.first)continue
     const dist=(b.y+height-camera.position.y)/ray.ray.direction.y
     if(dist<=0)continue
     ray.ray.at(dist,point)
@@ -212,11 +219,14 @@ function findTarget(g,h,camera){
     hit={b,slot:slotFor(group,h.level,r),r}
   }
   line.geometry.setDrawRange(0,count);positions.needsUpdate=true
-  if(hit&&group==='edge'&&!hit.b.joinery?.[hit.slot]){
-    const far=opposite(all(g),hit.b,hit.slot)
-    if(far?.b.joinery?.[far.slot])hit={...far,r:+far.slot[2]}
+  if(s.pin){
+    const b=decks(g).find(b=>b.done&&b.id===s.pin.id)
+    if(!b){s.pin=null;return null}
+    const r=s.pin.r,at={b,r,slot:slotFor(group,h.level,r)}
+    return group==='edge'?ownedEdge(all(g),at):at
   }
-  return hit
+  if(s.first)return panelAim(all(g),ray.ray,group,h.level,h.target?.action)
+  return group==='edge'?ownedEdge(all(g),hit):hit
 }
 function preview(g,h,target){
   const s=g.survey,{b,slot,r}=target,group=groupOf(h),edge=group==='edge'
@@ -225,7 +235,7 @@ function preview(g,h,target){
   const change=quote(all(g),b,action)
   const {joinery,old,part,cost,credit}=change
   const label=edge?edges[(b.r+r)&3]+' edge · '+(h.level?'upper':'ground'):h.kind==='stairs'?'Stairs rise '+edges[s.r]:'3 × 3 m bay'
-  h.target={label,action,cost,credit,old:old?.kind}
+  h.target={label,action,cost,credit,old:b.joinery?.[slot]?.kind}
   s.error=change.error||''
   if(joinery){
     const next={...b,joinery}
@@ -238,15 +248,19 @@ function preview(g,h,target){
       return houseCollision(next,p.x,p.y,p.z)&&!houseCollision(b,p.x,p.y,p.z)
     }))s.error='Leave room for the crew'
   }
-  const key=[b.id,b.joinRev,slot,action.kind,action.r,action.mat,h.paint,joinery?.trim?.paint,part?.drop,!!joinery?.loft,!!joinery].join('/')
+  const key=[s.first,b.id,b.joinRev,slot,action.kind,action.r,action.mat,h.paint,joinery?.trim?.paint,part?.drop,!!joinery?.loft,!!joinery].join('/')
   if(key!==last){
     last=key;plane.clear()
     if(joinery){
       if(slot==='trim')fitPanels(plane,{...b,joinery})
-      else if(part)plane.add(panelModel(slot,part,joinery.trim?.paint,!!joinery.loft))
+      else if(part||s.first){
+        plane.add(panelModel(slot,part||old,joinery.trim?.paint,!!joinery.loft))
+        if(s.first)ghost.apply(plane)
+      }
     }
     plane.traverse(m=>{m.castShadow=false})
   }
+  ghost.set(b,s.error,h.strip)
   plane.visible=!!joinery
   plane.rotation.y=b.r*Math.PI/2;plane.position.set(b.x,b.y,b.z)
   mark.visible=true
@@ -270,35 +284,45 @@ function preview(g,h,target){
 // synchronously; restore before input or a subsequent game view can run.
 export function houseSurvey(g,camera,scene){
   const s=g.survey,h=s.house,group=groupOf(h)
-  const level=(h.height??(camera.position.y-s.zoom))+(group==='edge'?h.level*lift:0)
   const angle=s.bearing
-  const tall=(group==='roof'||group==='trim')&&all(g).some(b=>b.joinery?.loft&&Math.abs(b.x-s.x)<6&&Math.abs(b.z-s.z)<6)
-  const zoom=s.zoom*(tall?1.19:1)
-  camera.position.set(s.x+Math.sin(angle)*zoom*.58,level+zoom*.97,s.z+Math.cos(angle)*zoom*.58)
-  camera.lookAt(s.x,level,s.z)
-  // Centre the work in the usable area to the right of the palette.
-  camera.translateX(-zoom*Math.min(.22,camera.aspect*.12))
-  camera.updateMatrixWorld()
+  if(!s.first){
+    const level=(h.height??(camera.position.y-s.zoom))+(group==='edge'?h.level*lift:0)
+    const tall=(group==='roof'||group==='trim')&&all(g).some(b=>b.joinery?.loft&&Math.abs(b.x-s.x)<6&&Math.abs(b.z-s.z)<6)
+    const zoom=s.zoom*(tall?1.19:1)
+    camera.position.set(s.x+Math.sin(angle)*zoom*.58,level+zoom*.97,s.z+Math.cos(angle)*zoom*.58)
+    camera.lookAt(s.x,level,s.z)
+    // Centre the work in the usable area to the right of the palette.
+    camera.translateX(-zoom*Math.min(.22,camera.aspect*.12))
+    camera.updateMatrixWorld()
+  }
   const hit=findTarget(g,h,camera)
   // Share the normal survey clearing with the woodland renderer.
-  const site=hit?.b||s
+  const site=hit?.b||(s.first?g.walker:s)
   s.ghost={kind:'deck',x:site.x,z:site.z,r:site.r}
   s.site=null;s.error='';h.target=null
   plane.visible=mark.visible=arrow.visible=false
   const valid=hit&&preview(g,h,hit)
-  if(!hit&&!decks(g).some(b=>b.done))s.error='Finish a pile deck or trestle first'
+  if(!hit){
+    if(!decks(g).some(b=>b.done))s.error='Finish a pile deck or trestle first'
+    else if(s.first)s.error=group==='edge'?(h.level?'Aim at an upper edge':'Aim at a ground edge'):'Aim at a finished deck'
+  }
   const hidden=[]
   for(const root of scene.children){
     if(root.userData.deckId==null)continue
-    const selected=hit?.b.id===root.userData.deckId&&valid
+    const aimed=hit?.b.id===root.userData.deckId
+    const selected=aimed&&valid
+    // Only lift the layer between the eye and the socket under inspection.
+    // The actual deck, collision and the view in play remain untouched.
+    const below=aimed&&camera.position.y<hit.b.y+lift
+    const throughFloor=s.first&&aimed&&(group==='edge'&&below===!!h.level||below&&group==='roof'||!below&&group==='floor')
     for(const model of root.children){
       const slot=model.userData.socket
       if(!slot||!model.visible)continue
       const lower=group!=='edge'||!h.level
       const front=slot.startsWith('e0')&&Math.cos(angle-model.rotation.y-root.rotation.y)>.15
       const reveal=front&&(group==='floor'||group==='loft')
-      const cut=h.cut&&group!=='roof'&&group!=='trim'&&(reveal||slot==='roof'||lower&&(slot.startsWith('e1')||slot==='loft'&&group!=='loft'))
-      if(cut||selected&&(slot===hit.slot||hit.slot==='trim')){
+      const cut=!s.first&&h.cut&&group!=='roof'&&group!=='trim'&&(reveal||slot==='roof'||lower&&(slot.startsWith('e1')||slot==='loft'&&group!=='loft'))
+      if(cut||throughFloor&&slot==='loft'||selected&&(slot===hit.slot||hit.slot==='trim')){
         model.visible=false;hidden.push(model)
       }
     }

@@ -103,7 +103,7 @@ export function nearestLadder(w,p){
 export function tieFloor(b,builds,id){
  if(!b.trestle||!supportsStilts(b.kind)||b.rise||!Number.isInteger(id))return false
  const other=builds.find(e=>e.id===id)
- if(!other||!Number.isFinite(other.y)||other.kind==='wall')return false
+ if(!other||!Number.isFinite(other.y)||other.kind==='wall'||!pieces[other.kind]&&!homes[other.kind])return false
  const dimensions=o=>{
   const plan=pieces[o.kind]||homes[o.kind]
   return o.r%2?[plan.d,plan.w]:[plan.w,plan.d]

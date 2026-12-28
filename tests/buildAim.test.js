@@ -1,0 +1,61 @@
+import {test} from 'node:test'
+import assert from 'node:assert/strict'
+import {panelAim,extension,groundAim} from '../src/buildAim.js'
+import {tieFloor} from '../shared/foundation.js'
+const deck={id:1,x:0,z:0,y:0,kind:'deck',r:0,done:true}
+const ray=([x,y,z],[a,b,c])=>{
+ const d=Math.hypot(a,b,c)
+ return {origin:{x,y,z},direction:{x:a/d,y:b/d,z:c/d}}
+}
+test('turns on the deck are local while the camera stays in world metres',()=>{
+ for(let i=0;i<4;i++){
+  const b={...deck,r:i}
+  const shot=ray([0,1.66,0],[0,0,-1])
+  assert.equal(panelAim([b],shot,'edge',0).slot,'e0'+((6-i)&3))
+  assert.equal(panelAim([b],ray([0,1.66,0],[1,-2,0]),'edge',0).slot,'e0'+((5-i)&3))
+  assert.equal(panelAim([b],ray([0,1.66,0],[0,1,-1]),'edge',1).slot,'e1'+((6-i)&3))
+ }
+})
+test('shared edge targets the installed part on its owning bay from both sides',()=>{
+ const b={...deck,id:2,z:-3,r:1,joinery:{e03:{kind:'window'}}}
+ for(const z of [0,-3]){
+  const a=panelAim([deck,b],ray([0,1.5,z],[0,0,z?1:-1]),'edge',0)
+  assert.equal(a.b,b)
+  assert.equal(a.slot,'e03')
+ }
+})
+test('no snapping to unfinished or distant frames, or through a solid wall',()=>{
+ const front=ray([0,1.7,3],[0,0,-1])
+ assert.equal(panelAim([{...deck,done:false}],front,'edge',0),null)
+ assert.equal(panelAim([{...deck,z:-14}],front,'edge',0),null)
+ const bay={...deck,joinery:{e00:{kind:'wall'}}}
+ const high=ray([0,1.5,3],[0,.44,-1])
+ assert.equal(panelAim([bay],high,'edge',1),null)
+})
+test('a small turn at a corner keeps the chosen edge, a deliberate turn changes it',()=>{
+ const prev={id:1,slot:'e01'}
+ const shot=x=>panelAim([deck],ray([0,1.6,0],[x,-1.6,1]),'edge',0,prev)
+ assert.equal(shot(.97).slot,'e01')
+ assert.equal(shot(.7).slot,'e00')
+})
+test('look up at the ceiling or down at the floor, including on a raised bay',()=>{
+ const b={...deck,joinery:{loft:{kind:'loft'}}}
+ assert.equal(panelAim([b],ray([0,1.6,0],[0,1,0]),'loft',0).slot,'loft')
+ assert.equal(panelAim([b],ray([0,4.4,0],[0,1,0]),'roof',0).slot,'roof')
+ assert.equal(panelAim([b],ray([0,1.6,0],[0,-1,0]),'floor',0).slot,'floor')
+})
+test('an exposed floor edge extends by one bay, never back over another deck',()=>{
+ const shot=ray([0,1.6,0],[0,-1.6,1.38])
+ assert.deepEqual(extension([deck],shot),{x:0,z:3,id:1})
+ assert(!extension([deck,{...deck,id:2,z:3}],shot))
+ assert(!extension([deck],ray([0,1.6,0],[0,0,1])))
+ const plan={kind:'deck',r:0,trestle:true,x:0,z:3}
+ assert(!tieFloor(plan,[{...deck,kind:'lamp'}],1))
+ assert(tieFloor(plan,[deck],1))
+})
+test('ground plans follow slopes, clamp to water and stay in reach on the horizon',()=>{
+ const o=[0,2,0]
+ assert(Math.abs(groundAim({height:x=>x},ray(o,[1,-1,0]),12).x-1)<.01)
+ assert(Math.abs(groundAim({height:()=>-5},ray(o,[1,-1,0]),12).x-2)<.01)
+ assert.equal(groundAim({height:()=>0},ray(o,[0,0,1]),12).z,12)
+})

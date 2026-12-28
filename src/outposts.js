@@ -1,3 +1,5 @@
+import {groundAim,extension} from './buildAim.js'
+import {buildGhost} from './buildGhost.js'
 import {houseSurvey} from './joinery.js'
 import * as T from 'three'
 import {structure,construction,disposeBuild} from './foundation.js'
@@ -11,7 +13,7 @@ import {moorage,gapOf,swath,isPier} from '../shared/works.js'
 export function makeOutposts(scene,chart){
  const entries=new Map(),measure=gauge(scene,chart)
  const ray=new T.Raycaster(),point=new T.Vector3()
- const cursor=new T.Group(),holo=new T.MeshBasicMaterial({transparent:true,opacity:.57,depthWrite:false})
+ const cursor=new T.Group(),holo=buildGhost()
  const front=new T.Mesh(new T.ConeGeometry(.32,.91,3),new T.MeshBasicMaterial({color:0xffe9ac,depthTest:false,transparent:true}))
  front.rotation.x=Math.PI/2;front.renderOrder=90
  cursor.add(front);scene.add(cursor)
@@ -44,19 +46,32 @@ export function makeOutposts(scene,chart){
  function survey(s,camera,q,g){
   const town=g.w.province
   const level=Math.max(0,chart.height(s.x,s.z))
-  camera.position.set(s.x+Math.sin(s.bearing)*s.zoom*.55,level+s.zoom,s.z+Math.cos(s.bearing)*s.zoom*.55)
-  camera.fov=48;camera.lookAt(s.x,level,s.z)
-  camera.updateProjectionMatrix();camera.updateMatrixWorld()
-  if(s.house&&!s.house.base){cursor.visible=false;return houseSurvey(g,camera,scene)}
-  ray.setFromCamera({x:s.mx*2/innerWidth-1,y:1-s.my*2/innerHeight},camera)
+  if(!s.first){
+   camera.position.set(s.x+Math.sin(s.bearing)*s.zoom*.55,level+s.zoom,s.z+Math.cos(s.bearing)*s.zoom*.55)
+   camera.fov=48;camera.lookAt(s.x,level,s.z)
+   camera.updateProjectionMatrix()
+  }
+  camera.updateMatrixWorld()
+  if(s.house&&!s.house.base){
+   cursor.visible=doomed.visible=shoals.visible=false;s.clears='';s.snapped=false
+   return houseSurvey(g,camera,scene)
+  }
+  ray.setFromCamera(s.first?{x:0,y:0}:{x:s.mx*2/innerWidth-1,y:1-s.my*2/innerHeight},camera)
   let h=level
   const b={kind:s.kind,r:s.r,trestle:s.trestle,rise:s.rise}
-  for(let i=0;i<4;i++){
+  const next=s.pin||s.first&&s.snap&&b.kind==='deck'&&extension(town.builds,ray.ray)
+  s.snapped=!!next&&!s.pin
+  if(next){
+   b.x=next.x;b.z=next.z;tieFloor(b,town.builds,next.id??next.tie)
+  }else if(s.first){
+   const at=groundAim(chart,ray.ray,Math.min(28,Math.max(8,Math.hypot(...size(b))+4)))
+   b.x=Math.round(at.x*2)/2;b.z=Math.round(at.z*2)/2
+  }else for(let i=0;i<4;i++){
    ray.ray.at((h-camera.position.y)/ray.ray.direction.y,point)
    b.x=Math.round(point.x*2)/2;b.z=Math.round(point.z*2)/2
    h=Math.max(0,chart.height(b.x,b.z))
   }
-  if(s.snap){
+  if(s.snap&&!next){
    let anchor,best=.8,snap
    const [w,d]=size(b)
    for(const other of town.builds){
@@ -67,7 +82,7 @@ export function makeOutposts(scene,chart){
      if(gap<best){best=gap;snap=candidate;anchor=other.id}
     }
    }
-   if(snap){Object.assign(b,snap);tieFloor(b,town.builds,anchor)}
+   if(snap){s.snapped=true;Object.assign(b,snap);tieFloor(b,town.builds,anchor)}
   }
   // A jetty points at the lake by itself, until somebody turns it.
   if(isPier(b.kind)){
@@ -78,20 +93,22 @@ export function makeOutposts(scene,chart){
   const plan=plans[b.kind]
   const site=s.site=footing(b,chart,plan)
   s.error=distance(b,q)>43?'Move within 43 metres':outpostError(town,chart,b)
-  if(!s.error&&g.players.some(p=>p.travel&&inside(b,p.travel,.4)))s.error='Leave room for the crew'
+  if(s.first&&!s.pin&&ray.ray.direction.y>.2)s.error='Aim towards the ground'
+  if(!s.error&&b.kind==='camp'&&g.w.stock.wood<site.cost.wood)s.error='Fell a tree for two timber'
+  if(!s.error&&(inside(b,q,.4)||g.players.some(p=>p.id!==g.p.id&&p.travel&&inside(b,p.travel,.4))))s.error='Leave room for the crew'
   s.clears=clears(b,town)
   const tag=[b.kind,site.jetty,site.posts?.join(),site.steps,site.ladder].join('/')
   if(key!==tag){
    key=tag
    if(preview)disposeBuild(preview)
    preview=structure({...b,...site})
-   preview.traverse(m=>{if(m.isMesh){m.material=holo;m.castShadow=m.receiveShadow=false}})
+   holo.apply(preview)
    cursor.add(preview)
   }
   cursor.position.set(b.x,site.y,b.z)
   cursor.rotation.y=b.r*Math.PI/2
   front.position.set(0,.3,plan.d*.5+.65)
-  holo.color.setHex(s.error?0xe65c45:0x7be9d5)
+  holo.set(cursor.position,s.error)
  }
  function inspect(g,camera){
   const q=g.walker

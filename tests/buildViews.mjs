@@ -1,0 +1,167 @@
+// Active save, stock and collision checks go through the real game server.
+import {voyage,wait} from './harness.mjs'
+import assert from 'node:assert/strict'
+
+import {fakePad,thumbs} from './gamepad.mjs'
+let deck
+const v=await voyage('build-views',({world,w,p,ashore})=>{
+ world.action(p,{type:'expedition',op:'land',port:'west'})
+ p.first={s:3};w.time=700
+ Object.assign(w.stock,{wood:180,stone:60,ore:24})
+ ashore(-21000,383);p.district=''
+ for(const i of [0,-1,1])world.action(p,{type:'expedition',op:'plan',kind:'deck',x:-21010+3*i,z:383,r:i+1,rise:i?0:5,trestle:true,tie:w.province.builds[0]?.id})
+ for(let i=0;i<230;i++)world.tick()
+ assert.equal(w.province.builds.length,3)
+ deck=w.province.builds[0]
+ assert(deck.done)
+ Object.assign(p.travel,{x:deck.x+.18,z:deck.z+.63,y:deck.y})
+},{options:{god:true},init:fakePad})
+const {page,key,state,snap,until}=v
+const click=async button=>{await page.mouse.down({button});await page.mouse.up({button})}
+const shot=async n=>{
+ await wait(300)
+ const s=await state()
+ console.log(n,s.mode,s.survey?.house?.kind||s.survey?.kind,s.survey?.house?.target?.label||s.survey?.ghost,s.survey?.error)
+ await snap(n)
+ return s
+}
+const panels=s=>s.outposts.find(o=>o.id===deck.id).joinery||{}
+const active=s=>s.survey?.house?.target?.action
+const aim=async (yaw,pitch)=>{
+ for(let i=0;i<6;i++){
+  await v.face(yaw,pitch)
+  if(Math.abs((await state()).travel.pitch-pitch)<.02)break
+ }
+ await wait(180)
+}
+const pick=k=>page.locator('#planner [data-do="'+k+'"]').last().click({timeout:4000})
+try{
+ await wait(1300)
+ // Start on an Xbox pad, in the sky. Build half a bay without touching a key.
+ const pad=thumbs(page,snap)
+ const {press,push,down,lean}=pad
+ await press('A')
+ await press('Down')
+ assert.equal((await shot('pad-aerial')).survey.first,false)
+ await press('R3')
+ await until(s=>s.survey?.first)
+ await lean('Window')
+ await press('Left')
+ const start=await shot('pad-window')
+ assert.equal(active(start).mat,'lime')
+ assert.equal(active(start).slot,'e01')
+ await press('L3')
+ await down('LT');await push('R',.65,.04,220);await push('L',.48,0,160);await down('LT',0)
+ const pinned=await shot('pad-pinned')
+ assert.equal(pinned.survey.pin.id,deck.id)
+ assert(pinned.travel.x>start.travel.x&&pinned.travel.yaw>start.travel.yaw)
+ await press('Right')
+ assert.match((await state()).survey.error,/upper floor/)
+ await press('Right')
+ await press('RT')
+ const fitted=await until(s=>panels(s).e01?.kind==='window')
+ assert.equal(fitted.stock.wood,start.stock.wood-2)
+ assert.equal(fitted.stock.stone,start.stock.stone-1)
+ await press('RB')
+ await press('Down')
+ assert.equal(active(await shot('pad-copy')).kind,'window')
+ await press('Up')
+ assert.equal(active(await shot('pad-strip')).kind,'strip')
+ await press('RT')
+ await until(s=>!panels(s).e01&&!s.survey.house.strip)
+ await press('View')
+ await shot('pad-menu')
+ assert.equal(await pad.at(),'join-tool-window')
+ await press('RB');await press('RB')
+ await shot('pad-page')
+ await press('Right')
+ assert.equal(await pad.at(),'choose-cottage')
+ await press('A')
+ await press('X')
+ await press('L3')
+ const site=(await state()).survey.pin
+ await press('Left')
+ const plan=await shot('pad-prefab')
+ assert.equal(plan.survey.ghost.x,site.x-.5)
+ assert.equal(plan.survey.kind,'cottage')
+ assert.equal(plan.survey.r,1)
+ assert.equal(plan.survey.error,'')
+ await press('RT')
+ await until(s=>s.outposts.some(b=>b.kind==='cottage'))
+ await lean('Railing')
+ await press('R3')
+ const top=await shot('pad-panel')
+ assert(!top.survey.first)
+ assert.equal(active(top).kind,'rail')
+ await press('A')
+ await until(s=>s.outposts.some(o=>Object.values(o.joinery||{}).some(p=>p.kind==='rail')))
+ await press('B')
+ await until(s=>s.mode==='play')
+
+ // Switch to keyboard and mouse. Replace, copy, rotate and remove a panel.
+ await page.keyboard.press('Shift+b')
+ await until(s=>s.survey?.first)
+ await aim(0,-.09)
+ await key('Digit3');await key('KeyQ')
+ const window=await shot('window')
+ assert.equal(active(window).slot,'e01')
+ await click('left')
+ await until(s=>panels(s).e01?.kind==='window')
+ await key('Digit4')
+ await click('middle')
+ await until(s=>active(s)?.kind==='window')
+ await key('Digit2');await until(s=>active(s)?.kind==='wall')
+ await click('left')
+ await until(s=>panels(s).e01?.kind==='wall')
+ await key('KeyF');await key('KeyR')
+ await until(s=>active(s)&&active(s).slot!=='e01')
+ await key('KeyF')
+ await key('KeyX');await until(s=>active(s)?.kind==='strip');await click('left')
+ await until(s=>!panels(s).e01)
+ await key('Digit8')
+ await aim(0,.98)
+ assert.equal(active(await shot('upper-floor')).slot,'loft')
+ await click('left')
+ await until(s=>panels(s).loft?.kind==='loft')
+ await key('Digit3');await key('KeyE')
+ await aim(0,.73)
+ assert.equal(active(await shot('upper-wall')).slot,'e11')
+ await click('left')
+ await until(s=>panels(s).e11?.kind==='window')
+ await aim(Math.PI,-1.09)
+ await key('Digit1');await key('KeyT')
+ const next=await shot('extend')
+ assert.equal(next.survey.site.tied,true)
+ assert.equal(next.survey.ghost.tie,deck.id)
+ await click('left')
+ await until(s=>s.outposts.some(b=>b.tie===deck.id&&b.z>deck.z))
+ await click('right')
+ await until(s=>s.survey.palette)
+ await pick('choose-wall');await pick('choose-watchtower')
+ await aim(Math.PI,-.02)
+ const tower=await shot('tower')
+ assert.equal(tower.survey.kind,'watchtower')
+ assert.equal(tower.survey.error,'')
+ await click('left')
+ await until(s=>s.outposts.some(b=>b.kind==='watchtower'))
+ await key('KeyV')
+ await shot('aerial')
+ await pick('house');await pick('join-tool-gable')
+ await page.mouse.move(880,430)
+ await wait(350)
+ const roof=await shot('roof')
+ assert.equal(active(roof).kind,'gable')
+ await page.mouse.click(880,430)
+ await until(s=>s.outposts.some(b=>b.joinery?.roof?.kind==='gable'))
+ await pick('choose-wall');await pick('choose-beacon')
+ for(const x of [1260,490,1180,1090,500]){
+  await page.mouse.move(x,420);await wait(280)
+  if(!(await state()).survey.error){await page.mouse.click(x,420);break}
+ }
+ await shot('aerial-prefab')
+ await until(s=>s.outposts.some(b=>b.kind==='beacon'))
+ await key('KeyB')
+ await until(s=>s.mode==='play')
+ assert.deepEqual(v.errors,[])
+ console.log('Both views and both input devices passed.')
+}catch(e){await shot('failure');throw e}finally{await v.close()}

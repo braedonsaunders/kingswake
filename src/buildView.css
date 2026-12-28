@@ -1,0 +1,56 @@
+#planner.aiming{background:linear-gradient(transparent 68%,#020e1255);--aim:#a5ffe0}
+#planner.aiming[data-status=blocked]{--aim:#ffb09a}
+#planner.aiming[data-status=fitted]{--aim:#eae2c5}
+#planner.aiming[data-status=strip]{--aim:#ffcc78}
+.build-switch{position:absolute;right:2.3%;top:4%;display:flex;gap:10px;align-items:center}
+.build-switch button,.aiming .build-switch:not(:empty){background:#061419da;border-block:1px solid #e5bf7b87;padding:10px 16px}
+.build-switch button{pointer-events:auto}
+.build-switch button:hover{background:#2a4143f5}
+.build-switch span,#build-keys span{display:inline-flex;gap:6px;align-items:center}
+.aiming .build-switch{gap:18px}
+#planner kbd:not(.pb){font:500 15px/1 var(--small);min-width:20px;text-align:center;padding:2px 4px;border:1px solid #d7bd8e85;border-radius:3px;color:var(--lit);background:#213234a6}
+.build-sight,.build-sight i,.build-sight:after,.build-sight:before{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%)}
+.build-sight{color:var(--aim);filter:drop-shadow(0 1px 2px #000)}
+.build-sight:before,.build-sight:after{content:'';width:5px;height:2px;box-shadow:-11px 0,11px 0}
+.build-sight:after{transform:translate(-50%,-50%) rotate(90deg)}
+.build-sight i{background:currentColor;width:5px;height:5px;transform:translate(-50%,-50%) rotate(45deg)}
+.build-dock{position:absolute;left:50%;bottom:2.8%;transform:translateX(-50%);display:grid;justify-items:center;white-space:nowrap}
+.with-pad .build-bar small{display:none}
+.with-pad .build-bar svg{transform:none}
+.with-pad .build-bar>div{height:42px}
+body.pad:has(#planner.aiming:not([hidden])) #padline{display:none}
+body:has(#pad-wheel:not([hidden])) .build-dock{opacity:.12}
+#planner .with-pad #build-keys{max-width:95vw;flex-wrap:wrap;row-gap:5px}
+.build-switch kbd.pb{font-size:14px}
+#build-action b{color:var(--gold);font-weight:500}
+#build-action{color:var(--aim);font-size:19px;line-height:26px;background:linear-gradient(90deg,transparent,#041418eb 18%,#041418eb 82%,transparent);padding:4px 58px;margin-bottom:7px}
+#build-piece,#build-keys,.build-bar{display:flex;align-items:center;justify-content:center}
+#build-piece{position:relative;gap:13px;height:44px;padding:0 20px;border:1px solid #d2ac7480;border-bottom:0;background:linear-gradient(120deg,#1d3639f5,#071418fa)}
+#build-piece img{height:40px;width:68px;object-fit:cover;margin-left:-17px}
+#build-piece>strong{font:700 18px var(--title);color:var(--lit)}
+#build-piece>span{color:#d3cfb9}
+#planner #build-piece .stock{margin:0;font-size:18px}
+.build-bar{padding:4px;gap:3px;background:#071519ed;border:1px solid #c9a4649c;box-shadow:0 6px 20px #0005}
+.build-bar>div{display:grid;place-items:center;position:relative;width:clamp(42px,5vw,70px);height:clamp(37px,4vw,54px);background:linear-gradient(#24393c,#142629);border:1px solid #a7b9ae3b;color:#e6dbc1}
+.build-bar small{position:absolute;left:4px;top:0;font-size:14px;color:#c6c9b6}
+.build-bar svg,#build-piece>svg{width:55%;max-width:38px;stroke:currentColor;fill:none;stroke-width:1.15;stroke-linejoin:round;stroke-linecap:round;transform:translate(2px,2px)}
+#build-piece>svg{width:35px;transform:none}
+.build-bar .chosen{color:#ffedae;border-color:#ffda8b;background:radial-gradient(#7c6338,#413321);box-shadow:inset 0 0 0 2px #1c211e,0 0 8px #edb14838}
+.build-bar .chosen:after{content:'';position:absolute;bottom:-4px;width:7px;height:7px;background:#ffdc8c;transform:rotate(45deg)}
+#build-keys:not(:empty){margin-top:6px;gap:17px;padding:5px 18px;background:#071519bf;font-size:16px}
+@media(max-height:620px),(max-width:760px){
+ .build-dock{bottom:1%;transform:translateX(-50%) scale(.8);transform-origin:50% 100%}
+ .build-switch{top:2%;right:1%;flex-direction:column;align-items:end;gap:3px}
+ .aiming .build-switch{flex-direction:row;gap:9px}
+}
+#planner .with-pad #build-keys{width:max-content}
+#planner .with-pad #build-keys span{gap:4px}
+#planner .with-pad #build-keys kbd{flex-shrink:0}
+body.pad[data-pad=survey] #plan-msg{bottom:15%;left:64%;max-width:50vw}
+body.pad[data-pad=survey] #padline{background:#071519dc;max-width:64vw;padding:8px 13px;gap:7px 14px}
+@media(max-width:1100px){
+ body.pad[data-pad=survey] #plan-msg{bottom:20%;left:72%;max-width:46vw}
+ body.pad[data-pad=survey] #padline{max-width:50vw}
+ #planner .with-pad #build-keys{gap:7px}
+}
+body:has(#planner.aiming:not([hidden])) #subtitle{bottom:auto;top:12%;max-width:55vw}
