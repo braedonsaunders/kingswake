@@ -5,7 +5,8 @@ import {World} from '../server/world.js'
 import {tickHolds} from '../server/holds.js'
 import {outpostError} from '../shared/lakeside.js'
 import {distance} from '../shared/rules.js'
-import {shore,gift,lotTalk,thanks} from '../shared/firstLight.js'
+import {shore,gift,lotTalk,thanks,emptyShore} from '../shared/firstLight.js'
+import {slipOf} from '../shared/skiffs.js'
 const {round}=Math
 function newcomer(saved){
  const heard=[],world=new World(saved,m=>heard.push(m)),p=world.add('k','Newcomer')
@@ -41,4 +42,13 @@ test('whoever has a town, or miles behind them, is left alone',()=>{
  const s=newcomer();s.w.stock.wood=6;s.stand(shore.x+4,shore.z);s.world.action(s.p,{type:'expedition',op:'plan',kind:'camp',x:shore.x,z:shore.z,r:0})
  const q=s.world.add('j','Second');s.world.action(q,{type:'expedition',op:'land',port:'west'});assert.equal(q.first,undefined)
  const o=new World(undefined,()=>{}),r=o.add('k','Old hand');delete r.first;r.travel=null;r.ship.total=900;o.action(r,{type:'expedition',op:'land',port:'west'});assert.equal(r.first,undefined)
+})
+test('whoever takes the skiff instead finds an empty shore within a short row, and a fire there counts',()=>{
+ const s=newcomer();s.lot();const slip=slipOf(s.world.atlas,'west'),to=emptyShore(s.world.atlas,s.v,slip)
+ assert.ok(to,'no empty shore near West Reach');const far=distance(slip,to);assert.ok(far>100&&far<900,'it is '+round(far)+' m off')
+ // Nothing but water on the way.
+ for(let d=15;d<far-25;d+=5)assert.ok(s.world.atlas.height(slip.x+(to.x-slip.x)*d/far,slip.z+(to.z-slip.z)*d/far)<-.4,'land in the way after '+d+' m')
+ s.stand(to.x+(to.x-slip.x)/far*7,to.z+(to.z-slip.z)/far*7);s.world.action(s.p,{type:'expedition',op:'plan',kind:'camp',x:to.x,z:to.z,r:0});assert.equal(s.p.first.s,2)
+ // And with a town on it, it is not empty any more.
+ const next=emptyShore(s.world.atlas,s.v,slip);assert.ok(!next||distance(next,to)>100)
 })

@@ -2,7 +2,7 @@ import {shore as empty} from '../shared/firstLight.js'
 import {behind as hidden,walled} from './sightline.js'
 import {silenced,hushed} from '../shared/manitou.js'
 import {pad,cap} from './pad.js'
-import {harbour,planks} from '../shared/harbours.js'
+import {harbour,pierside,planks} from '../shared/harbours.js'
 import {swimSpeed,swimDepth,leaveWater,swimPrompt} from './swimming.js'
 import {nearbyGround,pierLanding,stride} from '../shared/lakeside.js'
 import {wedged} from '../shared/unstuck.js'
@@ -39,8 +39,12 @@ export async function crossing(g,view,api){
  g.townAt=()=>g.walker&&townAt(chart,g.walker.x,g.walker.z)
  // Out at the end of the pier, with a ship of one's own lying off it.
  g.pierEnd=()=>{const t=g.townAt();if(!t)return null;const e=t.world(0,t.tip);return {x:e.x,z:e.z,y:1.4}}
- const berth=()=>{const s=g.p.ship,q=g.walker;if(!q||q.swim||!s||s.active||s.hp<=0)return null;const own=harbour(g.w.province,s.port);return own?{...planks(own),own}:g.townAt()?.port.id===s.port?g.pierEnd():null}
- g.moored=()=>{const e=berth();return !!e&&distance(g.walker,e)<(e.own?12.5:7)&&(!e.own||Math.abs(g.walker.y-e.y)<.5)}
+ // Where she can be got at: down the plank if she lies alongside, or from the end
+ // of the pier if she is too long for it.
+ const berth=()=>{const s=g.p.ship,q=g.walker;if(!q||q.swim||!s||s.active||s.hp<=0)return null;const own=harbour(g.w.province,s.port);if(own)return {...planks(own),own};const t=g.townAt();if(t?.port.id!==s.port)return null;const at=pierside(chart,t.port,s);if(!at)return g.pierEnd();const {D,lz,h}=at,o=D.local(q.x,q.z);return {...at.gate,near:at,side:D.world(4.4,Math.max(lz-h.L/2+1,Math.min(lz+h.L/2-1,o.z)))}}
+ g.moored=()=>{const e=berth();if(!e)return false;const q=g.walker;if(!e.near)return distance(q,e)<(e.own?12.5:7)&&(!e.own||Math.abs(q.y-e.y)<.5);const {D,lz,h}=e.near,o=D.local(q.x,q.z);return Math.abs(o.x)<4.2&&Math.abs(o.z-lz)<h.L/2+2&&q.y>.8}
+ // The end of the pier is a direction; a ship is a place.
+ g.shipSide=()=>{const e=berth(),n=e?.near;return n?{x:n.x+(e.x-n.x)*.45,z:n.z+(e.z-n.z)*.45,y:3.1}:e}
  g.solid=(x,z)=>townAt(chart,x,z)?.blocked(x,z)
  const move=(op,data={})=>send('expedition',{op,...data}),crowd=g.crowd=makeCrowd(g),hulls=makeHulls(g);g.shoves=hulls.shove
  let navy,navPending=false,book,vx=0,vz=0,last=-1,nextStep=0,jump=0,wasJump=false
@@ -169,7 +173,7 @@ export async function crossing(g,view,api){
   // The way out stays open whatever is coming down the street.
   // Only for somebody who has walked out to her, and never over the person
   // they are looking at.
-  if(dry&&g.moored()&&g.first.step!==0)add(g.first.step===1?1.9:1.2,berth(),{text:(berth().own?'Go aboard ':'Row out to ')+g.p.ship.name,go:()=>api.board()})
+  if(dry&&g.moored()&&g.first.step!==0)add(g.first.step===1?1.9:1.2,berth().side||berth(),{text:(berth().own||berth().near?'Go aboard ':'Row out to ')+g.p.ship.name,go:()=>api.board()})
   const steamer=g.steam.pier()
   if(steamer)add(dry?1.5:3,null,{text:g.steam.verb(steamer),go:()=>g.steam.board(steamer)})
   const hooks=dry?null:g.boarders.climb(q);if(hooks)return hooks

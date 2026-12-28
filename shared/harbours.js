@@ -1,6 +1,7 @@
 import {berthOf,jettyEnd} from './works.js'
 import {holdAt} from './holds.js'
 import {specs} from './navy.js'
+import {district} from './streets.js'
 // A town of one's own with a ship pier is a port like any other: somewhere to tie
 // up, to be refitted and to sail from. It is not in the atlas, because the atlas
 // was drawn before anybody lived there.
@@ -18,8 +19,25 @@ export function harbours(v){
  return list
 }
 export const harbour=(v,id)=>{if(!isOwn(id))return null;const b=v?.builds?.find(b=>b.kind==='harbour'&&b.done&&ownId(b)===id);return b?harbourOf(v,b):null}
+// At a town she lies along the big pier, on the side where the skiff is not: bow
+// to the shore, so that her bowsprit is over the shallows and the packet and the
+// steamers have the head to themselves. A ship too long for the pier, or too
+// broad for the water beside it, stays out in the roads.
+const {abs}=Math
+export function pierside(chart,port,ship){
+ const D=district(chart.source||chart,port),h=specs(ship),rim=3.8,x=rim+.7+h.B/2,z=D.tip-2-h.L/2,bow=z-h.L/2,wide=x+h.B/2+.5
+ if(bow<10.6)return null
+ for(const b of D.boats)if(!b.front&&b.x>rim&&b.x-1.1<wide&&b.z+4>bow)return null
+ for(const p of D.piers)if(p.x>rim&&p.x-p.w/2<wide&&p.front>bow)return null
+ const at=D.world(x,z);if(D.height(x,bow+1)>-1.2)return null
+ // Where the plank comes down: as near amidships as nobody has put a crate.
+ let foot=null
+ for(let i=0;i<60&&foot===null;i++){const u=z+(i%2?1:-1)*Math.ceil(i/2)*.3;if(abs(u-z)>h.L*.3)break;let free=true;for(let a=1.7;a<=3.75&&free;a+=.4)for(const c of [-.45,0,.45]){const w=D.world(a,u+c);if(D.blocked(w.x,w.z)){free=false;break}}if(free)foot=u}
+ const g=D.world(rim-.9,foot??z)
+ return {x:at.x,z:at.z,yaw:D.yaw,D,h,lx:x,lz:z,foot:foot??z,gate:{x:g.x,z:g.z,y:D.level(rim-.9,foot??z)},clear:foot!==null}
+}
 // Alongside, with her fenders against the planks however broad she is.
-export const mooring=(port,ship)=>{if(!port.own)return port;const q=berthOf(port.own,specs(ship).B+.9);return {x:q.x,z:q.z,yaw:q.yaw}}
+export const mooring=(port,ship,chart)=>{if(!port.own)return chart?.source&&pierside(chart,port,ship)||port;const q=berthOf(port.own,specs(ship).B+.9);return {x:q.x,z:q.z,yaw:q.yaw}}
 // Where whoever comes down the gangplank is standing.
 export function planks(port){const b=port.own,e=jettyEnd(b,1.2,1.7);return {x:e.x,z:e.z,y:b.y,yaw:Math.atan2(b.x-e.x,e.z-b.z)}}
 // Who ties up, and what it costs them.

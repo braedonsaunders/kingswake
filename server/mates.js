@@ -56,7 +56,7 @@ export function signOn(world,p,a){
  if(p.race)stopRace(world,p,'left')
  if(p.mate)signOff(world,p)
  for(const q of hands(world,own))if(q!==p)signOff(world,q)
- pullUp(own,nearest(world,lead.travel||s))
+ pullUp(world,own,nearest(world,lead.travel||s))
  Object.assign(p,{own,ship:s,mate:lead.id})
  tell(world,s,p.name+' sails with '+lead.name+' aboard '+s.name,'success')
  if(!lead.travel)return carry(world,p)
@@ -73,8 +73,8 @@ export function signOff(world,p){
  if(s.wheel===p.id)s.wheel=0
  if(s.asked===p.id)s.asked=0
  p.ship=own;delete p.own;delete p.mate
- if(p.travel)pullUp(own,nearest(world,p.travel))
- else if(!s.active||!layBy(world,own,s))pullUp(own,s.active?nearest(world,s):portOf(world,s.port)||nearest(world,s))
+ if(p.travel)pullUp(world,own,nearest(world,p.travel))
+ else if(!s.active||!layBy(world,own,s))pullUp(world,own,s.active?nearest(world,s):portOf(world,s.port)||nearest(world,s))
 }
 export function mateAction(world,p,a){
  if(a.op==='join')return signOn(world,p,a)

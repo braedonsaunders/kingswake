@@ -11,6 +11,7 @@ import {makeArchery} from './archery.js'
 import {makeFarms} from './farms.js'
 import {makeWildlife,dressBeasts} from './wildlife.js'
 import {makeSkiffs} from './skiffs.js'
+import {makeAlongside} from './alongside.js'
 import {makeSplashes} from './splashes.js'
 import {makeDragonflies} from './dragonflies.js'
 import {makeDrift} from './drift.js'
@@ -48,6 +49,7 @@ import {dimPlans} from './foundation.js'
 import {makeTraffic} from './traffic.js'
 import {makeEchoes} from './echoes.js'
 import {posture,placed} from './posture.js'
+import {makeOwnBody} from './ownBody.js'
 import {dressed,same,eldest,ship as shipCompany} from './dress.js'
 
 export async function province(renderer,chart,g,api){
@@ -70,6 +72,7 @@ export async function province(renderer,chart,g,api){
  const splashes=makeSplashes(scene,sea.wave,quality),flies=makeDragonflies(scene,chart,g,quality)
  g.ripple=(x,z,size,o)=>splashes.at(x,z,size,o)
  const skiffs=g.skiffs=makeSkiffs(scene,chart,g,{wave:sea.wave,send:api.send})
+ const fast=makeAlongside(scene,chart),self=makeOwnBody(scene,g)
  const wildlife=g.wild=makeWildlife(scene,chart,g,quality,sites.palette)
  const drift=g.drift=makeDrift(scene,chart,g,sites.palette)
  const balloons=g.balloons=makeBalloons(scene,chart,g,sites.palette)
@@ -105,6 +108,7 @@ export async function province(renderer,chart,g,api){
   const active=new Set(),visible=new Set(),moored=new Set()
   // A berth has one visible slip. Keep the local ship in it until
   // another ship casts off, avoiding two hulls flickering in place.
+  fast.begin()
   const crewAtPier=helm.ashore?[g.p,...g.players.filter(p=>p.id!==g.p.id)]:g.players
   for(const p of crewAtPier){
    const s=p.ship
@@ -119,6 +123,7 @@ export async function province(renderer,chart,g,api){
      scene.add(m.root);models.set(id,m)
     }
     if(!drawn)models.get(id).update(glide(models.get(id),s,dt),g.clock,dt,sea.wave,null,false,g.day,g.w.time,shipCompany(g,s))
+    if(!drawn&&!s.active&&helm.ashore)fast.tie(id,s,models.get(id).root)
    }
    if(p.id===g.p.id||!p.travel||p.flight||Math.hypot(helm.x-p.travel.x,helm.z-p.travel.z)>150)continue
    visible.add(p.id)
@@ -143,6 +148,7 @@ export async function province(renderer,chart,g,api){
    const swing=g.swings?.[p.id]!=null?Math.max(0,1-(g.clock-g.swings[p.id])*2):0
    other.time=g.w.time;other.update(g.clock,p.doing||p.down||p.lifting||aboard?0:stride,swing,!!p.guard,p,g.w.time);posture(other,p,g.clock,p.travel,g.thief)
   }
+  fast.end()
   for(const [key,m] of models)if(!active.has(key)){m.dispose();models.delete(key)}
   for(const [key,m] of crew)if(!visible.has(key)){scene.remove(m.group);crew.delete(key)}
  }
@@ -207,6 +213,7 @@ export async function province(renderer,chart,g,api){
   g.safe('towns',()=>towns(dt,camera,g,helm))
   g.safe('boarders',()=>g.boarders?.update(dt,camera))
   g.safe('moorings',()=>moorings(dt,helm))
+  g.safe('self',()=>self.update(helm.ashore&&g.walker?.row?skiffs.seatOf({travel:g.walker}):null))
   // A moving hull can travel many shadow texels in a single frame.
   // Keep the deck and water in sync with the current rig and hull pose.
   const sailing=g.walker?.row||g.walker?.deck&&Math.abs(g.steam.poseOf(g.walker.deck.id).speed||0)>.15||!helm.ashore&&!helm.yard&&(!helm.vessel?.anchor||Math.abs(helm.speed)>.15)
@@ -230,7 +237,7 @@ export async function province(renderer,chart,g,api){
   const swim=g.swimmer?.active?g.swimmer:null
   const h=swim?swim.eye:floor+1.67+(q.lift||0)
   eye=Math.abs(h-eye)>2||g.mode==='fly'||g.soar?.on?h:T.MathUtils.damp(eye,h,24,dt)
-  camera.near=swim?.04:g.soar?.on?T.MathUtils.clamp((h-chart.height(q.x,q.z))*.02,.18,14):.18
+  camera.near=swim?.04:q.row?.07:g.soar?.on?T.MathUtils.clamp((h-chart.height(q.x,q.z))*.02,.18,14):.18
   camera.position.set(q.x,swim?eye:eye+.029*Math.sin(q.steps*2.02),q.z)
   camera.rotation.set(q.pitch,-q.yaw,swim?.roll||0,'YXZ')
   if(g.haul){

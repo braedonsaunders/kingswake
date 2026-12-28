@@ -52,12 +52,13 @@ export function joinNavy(world,p){
  s.ready.stern??=0;s.shroud??=0;s.fouled??=0
  if(!portOf(world,s.port)){
   // The pier she lay at may have been taken up in the meantime.
-  if(isOwn(s.port)&&!s.active)pullUp(s,haven(world,s));else{const own=isOwn(s.port);s.port=home.id;if(!own)s.known=[home.id]}
+  if(isOwn(s.port)&&!s.active)pullUp(world,s,haven(world,s));else{const own=isOwn(s.port);s.port=home.id;if(!own)s.known=[home.id]}
  }
  if(s.known.some(isOwn))s.known=s.known.filter(k=>!isOwn(k)||portOf(world,k))
  s.breath??=1;s.burst=false;s.wheel=s.asked=0
  // Nobody is shot at while the page is still opening.
  world.helms.set(s.id,{helm:0,until:0,calm:world.w.time+20})
+ if(!s.active){const at=portOf(world,s.port);if(at)Object.assign(s,lie(world,at,s))}
 }
 function still(s){
  Object.assign(s,{passage:false,warp:1,burst:false,breath:1,anchor:true,oars:0,sail:0,turn:0,heel:0,speed:0,sway:0,rudder:0,canvas:0,pilot:false,board:null})
@@ -71,11 +72,13 @@ export function leaveNavy(world,p){
  still(p.ship)
 }
 
-const lie=(port,s)=>{const {x,z,yaw}=mooring(port,s);return {x,z,yaw}}
+// Where she lies in port, and where she is once the lines are off.
+const lie=(world,port,s)=>{const {x,z,yaw}=mooring(port,s,world.atlas);return {x,z,yaw}}
+const offing=(port,s)=>{const {x,z,yaw}=mooring(port,s);return {x,z,yaw}}
 // Bring a ship to a pier without a voyage, a reward or a delivery.
-export function pullUp(s,port){
+export function pullUp(world,s,port){
  still(s)
- Object.assign(s,{...lie(port,s),port:port.id,active:false,board:null,route:[],rev:(s.rev||0)+1})
+ Object.assign(s,{...lie(world,port,s),port:port.id,active:false,board:null,route:[],rev:(s.rev||0)+1})
  if(!s.known.includes(port.id))s.known.push(port.id)
  supply(s)
 }
@@ -95,7 +98,7 @@ export function layBy(world,s,o){
 function berth(world,s,port){
  const fresh=!s.known.includes(port.id)
  still(s)
- Object.assign(s,{...lie(port,s),port:port.id,active:false,route:[],rev:s.rev+1})
+ Object.assign(s,{...lie(world,port,s),port:port.id,active:false,route:[],rev:s.rev+1})
  supply(s)
  let reward=0
  if(fresh){s.known.push(port.id);if(!port.own)reward=18}
@@ -134,7 +137,7 @@ function yard(world,p,a){
   ;(s.plans??={})[s.hull]=design(s)
   Object.assign(s,{name,hull,fit});supply(s)
   // A broader ship lies a little further off her own pier.
-  const at=portOf(world,s.port);if(at?.own)Object.assign(s,lie(at,s))
+  const at=portOf(world,s.port);if(at)Object.assign(s,lie(world,at,s))
   msg(world,s,name+' ready for sea','build')
  }else if(a.op==='exchange'){
   const stock=world.w.stock
@@ -152,7 +155,7 @@ function yard(world,p,a){
   if(lock&&s.port!==port.id)return fail(lock+'  ·  Depart from your current port')
   still(s)
   const peers=combatants(world)
-  const from=lie(port,s);let berth=from
+  const from=offing(port,s);let berth=from
   for(let i=1;i<=10&&peers.some(p=>range(p,berth)<22);i++){
    const next=port.own?{x:from.x+port.sx*24*i,z:from.z+port.sz*24*i}:offset(port,Math.ceil(i/2)*(i%2?-24:24),0)
    if(world.atlas.height(next.x,next.z)<(port.own?-1.8:-3))berth=next

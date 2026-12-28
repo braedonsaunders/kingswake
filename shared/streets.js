@@ -236,9 +236,10 @@ function survey(chart,port){
  pier(0,7.6,tip)
  // Bathing steps go down beside it, near the shore and between two of the posts:
  // the packet and the steamers want the head to themselves. The bottom tread stays
- // below the waterline, so that a swimmer can step up from any depth.
+ // below the waterline, so that a swimmer can step up from any depth. They are on
+ // the skiff's side: on the other one ships lie alongside.
  {
-  const up=piers.find(p=>!p.x&&p.end>p.y),[a,b]=moorings(up).slice(-2).map(t=>up.front-t),z=(a+b)/2,s=-side
+  const up=piers.find(p=>!p.x&&p.end>p.y),[a,b]=moorings(up).slice(-2).map(t=>up.front-t),z=(a+b)/2,s=-1
   deck('slip',s*(up.w/2+1.5),3,z+(a-b)/2-.03,z-(a-b)/2+.03,-.12,level(0,z)).cross=-s
  }
  for(const f of [-1,1]){
@@ -249,16 +250,17 @@ function survey(chart,port){
   fire(f*3.1,tip-1.5,pierY)
   fire(f*3.7,6.3,quay)
  }
- // Stacked along the edge, so that two people with a barrow can pass.
- cargo(side*2.86,tip-7.7,pierY,PI/2)
- cargo(-side*2.86,tip-13,pierY,PI/2)
- lot('nets',side*2.56,tip-15.4,pierY,3.84,1.55,-side*PI/2)
+ // Stacked along the edge, so that two people with a barrow can pass, and mostly
+ // on the skiff's side: a ship's plank comes down on the other.
+ cargo(-2.86,tip-7.7,pierY,PI/2)
+ cargo(2.86,tip-13,pierY,PI/2)
+ lot('nets',-2.56,tip-15.4,pierY,3.84,1.55,PI/2)
  lot('rack',side*(q-4.33),5.93,quay,5.3,2,0,{goods:kind})
  lot('charter',-side*10.45,6.16,quay,4.48,1.66,0,{id})
  lot('crane',-side*(q-3.8),4,quay,3.5,3.6,0,{side:-side})
- lot('lamp',-side*3.27,tip-5.6,pierY,.21,.21)
- lot('lamp',side*3.26,tip-11.1,pierY,.21,.21)
- const emissary=contact('market',-side*1.64,tip-7,PI-side*.58)
+ lot('lamp',3.27,tip-5.6,pierY,.21,.21)
+ lot('lamp',-3.26,tip-11.1,pierY,.21,.21)
+ const emissary=contact('market',1.64,tip-7,PI+.58)
  const spawn={...world(0,tip-3.5),y:pierY,yaw}
 
  const style=fort||capital?'castle':rustic||kind==='haven'?'timber':kind==='abbey'?'chapel':'guild'
@@ -580,6 +582,8 @@ function survey(chart,port){
  // The outermost place at the big pier is kept for the town's own skiff.
  const slip=boats.filter(b=>abs(b.x)<5.5&&b.z>tip-7&&!b.front).sort((a,b)=>a.side-b.side)[0]||null
  if(slip)boats.splice(boats.indexOf(slip),1)
+ // And the whole of its other side for ships. See pierside in shared/harbours.js.
+ for(let i=boats.length;i--;){const b=boats[i];if(!b.front&&b.side===1&&abs(b.x-5.13)<.3)boats.splice(i,1)}
  return {slip,yard,port,great,seed,yaw,world,local,level,height,spawn,npc,emissary,ground,boards,finger,front,walks,paved,
   blocked:(x,z)=>test(x,z,true),reserved:(x,z)=>test(x,z,false),
   lots,decks,piers,boats,paths,lanes,side,q,r,street,back,high,tip,quay,court,top,landmark}

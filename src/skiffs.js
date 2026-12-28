@@ -9,7 +9,7 @@ import {pad,cap} from './pad.js'
 const {sin,cos,abs,min,max,exp,hypot,atan2,PI,sign}=Math
 const far=420,wrap=a=>atan2(sin(a),cos(a)),up=new T.Vector3(0,1,0)
 export function makeSkiffs(scene,chart,g,{wave,send}){
- const drawn=new Map(),land=()=>g.w.province,tilt=new T.Quaternion(),turn=new T.Quaternion(),none=new T.Quaternion(),spot=new T.Vector3(),line=new T.Vector3()
+ const drawn=new Map(),land=()=>g.w.province,tilt=new T.Quaternion(),turn=new T.Quaternion(),none=new T.Quaternion(),spot=new T.Vector3(),line=new T.Vector3(),collar=new T.Vector3(),lean=.15
  let boat=null,asked=0,told=-1,sent='',swell=0,shy=0
  const all=()=>land().skiffs||{},rowing=()=>g.walker?.row?g.walker:null
  const crewOf=id=>(g.players||[]).filter(p=>p.id!==g.p.id&&p.travel?.row===id)
@@ -96,6 +96,9 @@ export function makeSkiffs(scene,chart,g,{wave,send}){
   // Backs swing with the stroke.
   const work=m.load?max(abs(m.l),abs(m.r)):0,reach=q.seat?0:sin(m.beat)*work*(m.l+m.r<0?-1:1)
   spot.x+=sin(m.at.yaw)*.11*reach;spot.z-=cos(m.at.yaw)*.11*reach;spot.y-=.045*abs(reach)
+  // The head turns on its neck, so the eye goes round it. The body hangs from there.
+  collar.set(spot.x-sin(m.at.yaw)*lean,spot.y-.19,spot.z+cos(m.at.yaw)*lean)
+  const look=q.yaw;spot.x=collar.x+sin(look)*lean;spot.z=collar.z-cos(look)*lean
   camera.position.copy(spot)
   turn.setFromAxisAngle(up,m.at.yaw);tilt.copy(m.root.quaternion).multiply(turn);tilt.slerp(none.identity(),.45)
   camera.quaternion.premultiply(tilt);return true
@@ -137,7 +140,7 @@ export function makeSkiffs(scene,chart,g,{wave,send}){
  function event(m){if(m.op==='launch'){g.sound?.emit?.('splash',{v:.8,at:{x:m.x,y:0,z:m.z}});g.ripple?.(m.x,m.z,2.2,{wet:2})}}
  // For the wake, the friends and the hands.
  const under=()=>{const q=rowing(),m=q&&drawn.get(q.row);if(!m)return null;const b=m.at,v=q.seat?all()[q.row]?.v||0:boat?hypot(boat.vx,boat.vz):0;return {x:b.x,z:b.z,yaw:b.yaw,speed:v,length:hull.L*.96,beam:hull.B}}
- const seatOf=p=>{const m=p.travel?.row&&drawn.get(p.travel.row);if(!m)return null;const s=seats[p.travel.seat||0];spot.set(0,-.09,-s.u);m.root.localToWorld(spot);return {x:spot.x,y:spot.y,z:spot.z,yaw:m.at.yaw,q:m.root.quaternion,oars:p.travel.seat?null:m}}
+ const seatOf=p=>{const m=p.travel?.row&&drawn.get(p.travel.row);if(!m)return null;const s=seats[p.travel.seat||0];spot.set(0,-.09,-s.u);m.root.localToWorld(spot);return {x:spot.x,y:spot.y,z:spot.z,yaw:m.at.yaw,q:m.root.quaternion,oars:p.travel.seat?null:m,neck:collar}}
  const mine=()=>{const q=rowing();return q&&!q.seat?drawn.get(q.row):null}
  return {update,step,pose,entry,carried,offer,keys,event,under,seatOf,mine,get boat(){return boat},drawn}
 }

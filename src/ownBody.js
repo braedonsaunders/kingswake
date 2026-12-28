@@ -1,0 +1,27 @@
+import {Vector3} from 'three'
+import {dressed,same,eldest} from './dress.js'
+import {posture} from './posture.js'
+// One's own body, for wherever one sits still and can look round: the same person
+// everybody else sees there, without the head, because that is where the eye is.
+export function makeOwnBody(scene,g){
+ let me=null
+ const neck=new Vector3(),want=new Vector3()
+ const drop=()=>{if(me){scene.remove(me.group);me=null}}
+ // Of one's own height: nothing may be nearer to the eye than the collar.
+ function update(seat){
+  const p=g.p;if(!seat||!p||p.down||g.clean&&!g.showBody){if(me)me.group.visible=false;return null}
+  const first=eldest(g.players,p);if(me&&!same(me,p,first))drop()
+  if(!me){me=dressed(p,first);me.lengthen(1.42);me.group.traverse(o=>{if(o.isMesh)o.frustumCulled=false});scene.add(me.group)}
+  me.group.visible=true;me.group.position.set(seat.x,seat.y,seat.z);me.group.quaternion.copy(seat.q)
+  me.aboard=seat;me.time=g.w.time;me.update(g.clock,0,0,false,p,g.w.time)
+  // Hung from the eye by the neck, and then the arms again, because the oars
+  // have stayed where they were.
+  const pose=()=>posture(me,{...p,doing:null,lifting:0,justice:null,tuneEnd:0},g.clock,g.walker,g.thief)
+  pose();me.group.updateMatrixWorld(true);me.bones.head.getWorldPosition(neck);want.copy(seat.neck);me.group.position.add(want.sub(neck));pose()
+  // Somebody with a rod in their hands is drawn holding it, on the stage in front.
+  const fishing=!!g.angling?.active;for(const s of [-1,1])me.bones['arm'+s].scale.setScalar(fishing?.001:1)
+  me.bones.head.scale.setScalar(.001);me.group.updateMatrixWorld(true)
+  return me
+ }
+ return {update,get body(){return me}}
+}

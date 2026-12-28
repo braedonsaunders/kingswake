@@ -1067,24 +1067,34 @@ function archeryRig(group,left,right,side=1) {
 function reachSolver() {
   const shoulder=V(),offset=V(),axis=V(),elbowAt=V(),pole=V(),tip=V(),down=V(0,-1,0),ahead=V(0,0,-1);
   const chestQ=new THREE.Quaternion(),aim=new THREE.Quaternion(),inv=new THREE.Quaternion(),q=new THREE.Quaternion();
-  function frame(arm,hips,chest,target,direction){
+  const X=V(),Y=V(),Z=V(),basis=new THREE.Matrix4();
+  // fingers: which way the knuckles point, for a fist whose wrist stays straight.
+  function frame(arm,hips,chest,target,direction,fingers){
     chestQ.copy(hips.quaternion).multiply(chest.quaternion);
     shoulder.copy(arm.position).applyQuaternion(chestQ);
     offset.copy(chest.position).applyQuaternion(hips.quaternion).add(hips.position);
     shoulder.add(offset);
     aim.setFromUnitVectors(ahead,direction.normalize());
+    if(fingers){Z.copy(direction).negate();Y.copy(fingers).negate();Y.addScaledVector(Z,-Y.dot(Z)).normalize();aim.setFromRotationMatrix(basis.makeBasis(X.crossVectors(Y,Z),Y,Z));}
     offset.set(0,-.07,0).applyQuaternion(aim);
     axis.subVectors(target,shoulder).sub(offset);
     const d=axis.length();
     axis.normalize();
     return d;
   }
-  function solve({s,arm,elbow,hand},hips,chest,target,direction,weight){
-    const d=min(.579,max(.085,frame(arm,hips,chest,target,direction)));
-    const along=(.31**2-.27**2+d*d)/(2*d);
+  function solve(limb,hips,chest,target,direction,weight,fingers){
+    const {s,arm,elbow,hand,give}=limb,far=frame(arm,hips,chest,target,direction,fingers);
+    let long=1;
+    if(give){
+      long=min(give,max(1,far/.572));
+      limb.rest??=[elbow.position.clone(),hand.position.clone()];
+      elbow.position.copy(limb.rest[0]).multiplyScalar(long);hand.position.copy(limb.rest[1]).multiplyScalar(long);
+    }
+    const d=min(.579*long,max(.085,far));
+    const upper=.31*long,along=(upper**2-(.27*long)**2+d*d)/(2*d);
     pole.set(s*.87,-.91,.58);
     pole.addScaledVector(axis,-pole.dot(axis)).normalize();
-    elbowAt.copy(axis).multiplyScalar(along).addScaledVector(pole,sqrt(max(0,.31**2-along**2)));
+    elbowAt.copy(axis).multiplyScalar(along).addScaledVector(pole,sqrt(max(0,upper**2-along**2)));
     tip.copy(axis).multiplyScalar(d).sub(elbowAt).normalize();
     inv.copy(chestQ).invert();
     q.setFromUnitVectors(down,elbowAt.normalize());
@@ -1645,7 +1655,9 @@ export function makePerson(kind, as, aboard, carries) {
   // a walker stays where it is, and so does the foot that is on it.
   if(!aboard)carry(group,.5,2.05,.52,.12);
   // Put one hand on something, in the figure's own frame, after update().
-  const hold=(s,at,way,w=1)=>reachHand(limbs[s<0?0:1],hips,chest,at,way,w);
+  const hold=(s,at,way,w=1,fingers)=>reachHand(limbs[s<0?0:1],hips,chest,at,way,w,fingers);
+  // Seen from inside, an arm may have to be longer than it looks from outside.
+  const lengthen=most=>{for(const l of limbs)l.give=most};
   // Both ends of the edge that is doing the work, for the light it leaves.
   const edge=(a,b)=>{
     const m=armament();
@@ -1657,5 +1669,5 @@ export function makePerson(kind, as, aboard, carries) {
     return true;
   };
   const armament=()=>o.player?held:weapon;
-  return {group,update,grasp,mirror:turnOver,hold,figure,struck,edge,bones,beat:v=>{cycle=v;},get weapon(){return armament()},speak:bones.lids?speak:null};
+  return {group,update,grasp,mirror:turnOver,hold,lengthen,figure,struck,edge,bones,beat:v=>{cycle=v;},get weapon(){return armament()},speak:bones.lids?speak:null};
 }

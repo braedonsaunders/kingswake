@@ -39,7 +39,7 @@ export function rejoin(world,p,a){
   // The ship waits at the pier nearest to wherever this is.
   const near=o.travel||o.ship,port=haven(world,near)
   // With friends still aboard, or this close by, she stays where she lies.
-  if(!s.bill&&!p.mate&&!hands(world,s).some(q=>q!==p&&aboard(q))&&!(s.active&&at.foot&&hypot(s.x-near.x,s.z-near.z)<600))pullUp(s,port)
+  if(!s.bill&&!p.mate&&!hands(world,s).some(q=>q!==p&&aboard(q))&&!(s.active&&at.foot&&hypot(s.x-near.x,s.z-near.z)<600))pullUp(world,s,port)
   p.atYard=!!at.yard;p.district=o.district||'';p.travel=null
   if(at.foot)p.travel=beside(world,o.travel)
  }

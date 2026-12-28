@@ -42,7 +42,7 @@ export function soarAction(world,p,a){
  p.soar=false;resetCombat(world.marches,p)
  // The ship is brought round to whichever pier is nearest.
  // With friends still aboard she stays where they are.
- if(s&&!p.mate&&!hands(world,s).some(q=>q!==p&&aboard(q)))pullUp(s,haven(world,spot))
+ if(s&&!p.mate&&!hands(world,s).some(q=>q!==p&&aboard(q)))pullUp(world,s,haven(world,spot))
  p.atYard=false;p.travel={...spot,yaw:a.yaw,pitch:0,steps:0,swim:false,depth:0}
  p.district=townAt(chart,spot.x,spot.z)?.port.id||'';p.walkAt=world.w.time;p.walkCredit=1
  world.emit({type:'expedition',only:p.id,travel:p.travel,district:p.district,atYard:false,soared:true})

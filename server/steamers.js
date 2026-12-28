@@ -91,8 +91,8 @@ function tow(world,p,s){
 function loose(o){if(!o)return;delete o.tow;o.rev=(o.rev||0)+1}
 function ashore(world,p,s){
  const {w}=world,D=s.head.D,q=D.world(.6,s.head.front-2.2),inn=D.world(0,-30),o=p.ship
- if(o?.tow){loose(o);pullUp(o,world.atlas.ports.find(k=>k.id===s.port))}
- else if(o&&!o.active&&!p.mate&&!hands(world,o).some(k=>k!==p&&aboard(k)))pullUp(o,world.atlas.ports.find(k=>k.id===s.port))
+ if(o?.tow){loose(o);pullUp(world,o,world.atlas.ports.find(k=>k.id===s.port))}
+ else if(o&&!o.active&&!p.mate&&!hands(world,o).some(k=>k!==p&&aboard(k)))pullUp(world,o,world.atlas.ports.find(k=>k.id===s.port))
  resetCombat(world.marches,p);if(p.line)p.line.paid=null
  p.travel={x:q.x,z:q.z,y:D.level(.6,s.head.front-2.2),yaw:atan2(inn.x-q.x,q.z-inn.z),pitch:0,steps:0,swim:false,depth:0};p.district=s.port;p.walkAt=w.time;p.walkCredit=1
 }
@@ -265,7 +265,7 @@ function drawn(world,p,now){
 // Beaten. They are a passenger line, so they do it politely.
 export function putOff(world,p){
  const {w}=world,d=deckOf(p),s=poseOf(world,d.id),to=s.port||s.to,port=world.atlas.ports.find(k=>k.id===to),h=headOf(world.atlas,to),L=p.line??={},o=p.ship
- if(o&&!p.mate&&!hands(world,o).some(k=>k!==p&&aboard(k))){if(o.tow)loose(o);pullUp(o,port)}
+ if(o&&!p.mate&&!hands(world,o).some(k=>k!==p&&aboard(k))){if(o.tow)loose(o);pullUp(world,o,port)}
  ashore(world,p,{port:to,head:h});p.hp=60;p.food=max(p.food,60);holdTool(p,'hands');L.barred=max(L.barred||0,w.time+DAY/2)
  const back=min(L.last||0,w.stock.gold);if(back){w.stock.gold-=back;L.last=0}
  send(world,p,{fell:port.name,steam:{id:d.id,op:'putoff',port:to,back}})

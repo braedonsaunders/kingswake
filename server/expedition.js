@@ -59,7 +59,7 @@ function settle(world,p){
 // yard nor on their feet is put ashore where their ship lies.
 export function ashore(world,p){
  if(p.travel||p.atYard||p.ship?.active||p.flight)return false
- if(!fleet.portOf(world,p.ship.port))fleet.pullUp(p.ship,fleet.portOf(world,'west'))
+ if(!fleet.portOf(world,p.ship.port))fleet.pullUp(world,p.ship,fleet.portOf(world,'west'))
  expedition(world,p,{op:'land'});return !!p.travel
 }
 export function expedition(world,p,a){

@@ -1,9 +1,9 @@
-import {shore,lotTalk,hail,done} from '../shared/firstLight.js'
+import {shore,lotTalk,hail,done,free,emptyShore} from '../shared/firstLight.js'
 // Walks somebody through the first quarter of an hour without ever stopping them
 // from doing something else: one line in the corner, one marker, one voice.
 const {hypot,round}=Math,span=d=>d<950?round(d/10)*10+' m':(d/1000).toFixed(1)+' km'
 export function makeFirst(g,{converse,send,note,chart}){
- let called=0,marked=false,since=null
+ let called=0,marked=false,since=null,near=null,sought=-9,here=false,felt=-9
  const step=()=>g.p?.first?.s,west=()=>g.p.district==='west'
  const person=()=>{const i=g.townAt?.()?.npc.findIndex(n=>n.role==='market')??-1;return i<0?null:g.towns?.person('west',i)}
  const spot=()=>g.townAt?.()?.npc.find(n=>n.role==='market')
@@ -28,10 +28,22 @@ export function makeFirst(g,{converse,send,note,chart}){
     return {title:'A boat for a button',text:'Osric Grey is waving at you',target:o}
    }
    if(!marked&&!g.lakePin){marked=true;g.lakePin={...shore}}
-   if(west())return {title:'First light',text:g.p.ship.name+(g.moored()?' is waiting':g.p.ship.port==='west'||g.p.ship.active?' lies off the end of the pier':' is lying at another town  ·  N'),target:g.pierEnd()}
+   // By oar it is any shore at all, and the nearest is good enough.
+   if(q.row){
+    if(!near||g.clock-sought>5){sought=g.clock;near=emptyShore(chart(),g.w.province,q)||near}
+    if(!near)return {title:'First light',text:'Any shore with nobody on it will do'}
+    const d=hypot(near.x-q.x,near.z-q.z);return {title:'First light',text:d>45?'Nobody lives on that shore, '+span(d)+' off. Row over and light the fire':'Step ashore here, and press B to light the fire',target:{...near,y:near.y+1.5}}
+   }
+   if(west()){
+    const s=g.p.ship,side=s.active?null:g.shipSide()
+    if(!side)return {title:'First light',text:s.name+(s.active?' is out on the water':' is lying at another town  ·  N')+'. The skiff at the pier will do'}
+    return {title:'First light',text:s.name+(g.moored()?' is waiting. So is the skiff, if you would rather row':' lies at the end of the pier'),target:side}
+   }
+   if(g.clock-felt>.6){felt=g.clock;here=!q.swim&&!g.townAt?.()&&free(chart(),g.w.province,q.x,q.z)}
+   if(here)return {title:'First light',text:'Nobody lives here. Press B and choose where the fire goes'}
    const d=hypot(shore.x-q.x,shore.z-q.z)
    const t=g.townAt?.();if(t)return {title:'First light',text:t.port.name+' has a fire already. Find a shore with nobody on it'}
-   return {title:'First light',text:d>400&&d<4000?'The empty shore is '+span(d)+' from here. Any free shore will do  ·  B':'Press B and choose where the fire goes. Anywhere you like',target:d>60&&d<4000?{...shore,y:chart().height(shore.x,shore.z)+1.5}:null}
+   return {title:'First light',text:d>400&&d<4000?'The empty shore is '+span(d)+' from here. Any free shore will do':'Any shore with nobody on it will do',target:d>60&&d<4000?{...shore,y:chart().height(shore.x,shore.z)+1.5}:null}
   },
   // And at the helm, where the log line says how far it still is.
   sea(s){

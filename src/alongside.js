@@ -1,0 +1,60 @@
+import * as T from 'three'
+import {Mason,holdPalette} from './holdWorks.js'
+import {yard} from './shipwright.js'
+import {lay} from './cordage.js'
+import {pierside} from '../shared/harbours.js'
+import {form} from '../shared/hullDeck.js'
+import {moorings} from '../shared/streets.js'
+// What holds a ship to a town's pier: a plank with a rope to hang on to, and a
+// line from either end of her. She moves a little on the water, so they do too.
+const {min,max,abs,hypot,atan2,sin,PI}=Math,bends=9
+const ash=0x9d7d58,tar=0x5b4330
+function gangway(L){
+ const b=new Mason()
+ for(const f of [-1,1])b.box('oak',ash,f*.17,-.06,L/2,.32,.055,L,.86)
+ for(const z of [.42,L*.5,L-.42])b.box('oak',tar,0,-.105,z,.7,.05,.11,.7)
+ for(let i=1,n=Math.round(L/.34);i<n;i++)b.box('oak',tar,0,-.004,i*L/n,.6,.026,.045,.8)
+ // One side has a rail, which is as many as anybody here has ever paid for.
+ for(const z of [.24,L*.52,L-.2])b.beam('oak',tar,[.35,-.09,z],[.37,.86,z],.045,.045)
+ b.cord([[.37,.83,.24],[.37,.72,L*.3],[.37,.71,L*.38],[.37,.83,L*.52],[.37,.71,L*.7],[.37,.72,L*.78],[.37,.83,L-.2]],.017,0xd9c79c,6)
+ return b.finish(holdPalette())
+}
+export function makeAlongside(scene,chart){
+ const up=new T.Vector3(0,1,0),a=new T.Vector3(),b=new T.Vector3(),v=new T.Vector3(),top=new T.Vector3(),o=new T.Object3D(),strand=new T.CylinderGeometry(.024,.024,1,7,1,true),uv=strand.attributes.uv,shown=new Map()
+ for(let i=0;i<uv.count;i++)uv.setY(i,uv.getY(i)*Math.round(.5/(lay*.024)))
+ strand.setAttribute('color',new T.Float32BufferAttribute(new Float32Array(uv.count*3).fill(.86),3))
+ let hemp
+ function build(s,at){
+  const f=form(s.hull),{D,h}=at,dz=at.foot-at.lz,t=dz/f.half,root=new T.Group()
+  const side=-(f.width(t)-.12),cap=f.sheer(t)+f.wall(t),low=at.gate.y+.07,run=max(1.5,abs(at.lx+side-2.25)),L=hypot(run,cap-low)+.25
+  const way=gangway(L);root.add(way);way.traverse(m=>{if(m.isMesh){m.castShadow=m.receiveShadow=true}})
+  hemp??=yard().hemp;const rope=new T.InstancedMesh(strand,hemp,2*bends);rope.castShadow=true;rope.frustumCulled=false;rope.instanceMatrix.setUsage(T.DynamicDrawUsage);root.add(rope)
+  // The nearest post beyond each end of her.
+  const big=D.piers.filter(p=>!p.x),posts=big.flatMap(p=>moorings(p).map(t=>({z:p.front-t,y:p.y+.42+(p.end-p.y)*(t-.26)/p.d})))
+  const lines=[-1,1].map(e=>{const u=e*.8,z=at.lz+e*(h.L/2+1.2),p=posts.reduce((a,b)=>abs(a.z-z)<abs(b.z-z)?a:b),w=D.world(3.8-.23,p.z);return {from:new T.Vector3(-f.width(u)*.97,f.sheer(u)+f.wall(u)*.55,u*f.half),to:new T.Vector3(w.x,p.y,w.z)}})
+  scene.add(root);return {root,way,rope,lines,L,low,rail:new T.Vector3(side,cap+.05,dz),D,foot:at.foot}
+ }
+ const key=(id,s)=>id+s.port
+ return {
+  begin(){for(const o of shown.values())o.seen=false},
+  // model: her root, already where the water has put it this frame.
+  tie(id,s,root){
+   const k=key(id,s);let q=shown.get(k)
+   if(!q){const port=chart.ports.find(p=>p.id===s.port),at=port&&pierside(chart,port,s);if(!at||hypot(at.x-s.x,at.z-s.z)>1.5)return;shown.set(k,q=build(s,at))}
+   q.seen=true;root.updateMatrixWorld();top.copy(q.rail);root.localToWorld(top)
+   // The top is hooked over her side. The bottom slides about on the pier.
+   const rise=min(q.L*.9,top.y-q.low),along=Math.sqrt(q.L*q.L-rise*rise),yaw=q.D.yaw
+   // Local -x is off her side and over the boards.
+   v.set(-Math.cos(yaw),0,-sin(yaw));q.way.position.copy(top);q.way.rotation.set(Math.asin(rise/q.L),atan2(v.x,v.z),0,'YXZ')
+   q.along=along
+   q.lines.forEach(({from,to},i)=>{
+    a.copy(from);root.localToWorld(a);v.copy(a);const sag=.1+.035*a.distanceTo(to)
+    for(let j=1;j<=bends;j++){
+     b.lerpVectors(v,to,j/bends);b.y-=sag*sin(j*PI/bends);o.position.lerpVectors(a,b,.5)
+     const l=b.distanceTo(a);o.quaternion.setFromUnitVectors(up,b.clone().sub(a).normalize());o.scale.set(1,l+.01,1);o.updateMatrix();q.rope.setMatrixAt(i*bends+j-1,o.matrix);a.copy(b)
+    }
+   });q.rope.instanceMatrix.needsUpdate=true
+  },
+  end(){for(const [k,q] of shown)if(!q.seen){scene.remove(q.root);q.way.traverse(m=>m.isMesh&&m.geometry.dispose());q.rope.dispose();shown.delete(k)}}
+ }
+}
