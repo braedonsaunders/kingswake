@@ -1,6 +1,7 @@
 // A new voyage from the front page, the way everybody meets the game: the pier
 // at West Reach, the pages, a flight, the survey on an empty shore, the yard.
 // OUT=dir node tests/play.mjs
+import {skipOpening} from './skipOpening.mjs'
 import assert from 'node:assert/strict'
 import {spawn} from 'node:child_process'
 import {once} from 'node:events'
@@ -29,7 +30,7 @@ try{
  await page.goto('http://127.0.0.1:'+port+'/');await wait(700)
  await step('landfall',async()=>{
   await page.fill('#pass','red canoe');await page.fill('#name','Rowan');await page.click('#start-btn')
-  const s=await until(s=>s.mode==='play');assert.ok(s.travel,'on foot');assert.equal(s.district,'west');assert.equal(s.player.tool,'hands')
+  const s=await until(s=>s.mode==='play');assert.ok(s.travel,'on foot');assert.equal(s.district,'west');assert.equal(s.player.tool,'hands');await skipOpening(page)
  })
  await step('walked',async()=>{
   await wait(1500);await page.mouse.click(640,380);await wait(600)

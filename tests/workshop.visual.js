@@ -45,6 +45,7 @@ try{
   })
  })
  // Nobody stands at the door of a lake like this one.
+ await page.route('**/health',r=>r.fulfill({body:'Kingswake'}))
  await page.route('**/me/new',r=>r.fulfill({json:{name:'Birch'}}))
  await page.goto(process.env.URL||'http://127.0.0.1:4181/')
  await page.fill('#pass','red canoe');await page.fill('#name','Birch')
@@ -110,7 +111,7 @@ try{
  assert.equal(b.furniture.length,6)
  assert.deepEqual(errors,[])
  console.log('Workshop checks passed')
-}finally{
+}catch(e){await browser.contexts()[0]?.pages()[0]?.screenshot({path:(process.env.OUT||'/tmp')+'/failure.jpg'}).catch(()=>{});throw e}finally{
  clearInterval(timer)
  await browser.close()
 }

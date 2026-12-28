@@ -59,6 +59,7 @@ try{
  const choose=k=>page.click('[data-do="'+k+'"]')
  const key=k=>page.keyboard.press(k)
  // Nobody stands at the door of a lake like this one.
+ await page.route('**/health',r=>r.fulfill({body:'Kingswake'}))
  await page.route('**/me/new',r=>r.fulfill({json:{name:'Birch'}}))
  await page.goto(process.env.URL||'http://127.0.0.1:4181/')
  await page.fill('#name','Birch');await page.fill('#pass','red canoe')
@@ -97,4 +98,4 @@ try{
  await choose('choose-deck')
  assert.equal((await state()).survey.house,undefined)
  assert.deepEqual(errors,[])
-}finally{await browser.close()}
+}catch(e){await browser.contexts()[0]?.pages()[0]?.screenshot({path:(process.env.OUT||'/tmp')+'/failure.jpg'}).catch(()=>{});throw e}finally{await browser.close()}

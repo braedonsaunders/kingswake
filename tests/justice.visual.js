@@ -1,6 +1,7 @@
 // PLAYWRIGHT_SKIP_BROWSER_GC=1 node tests/justice.visual.js
 // Disposable landfall on the shared development server.
 import {chromium} from 'playwright'
+import {skipOpening} from './skipOpening.mjs'
 import {mkdirSync} from 'node:fs'
 import {homedir} from 'node:os'
 import assert from 'node:assert/strict'
@@ -23,6 +24,7 @@ try{
   await page.fill('#name','Marin')
   await page.click('#start-btn')
   await page.waitForFunction(()=>JSON.parse(window.render_game_to_text()).mode==='play')
+  await skipOpening(page)
   const p=await state()
   await key('4')
   await page.waitForSelector('.watch-status[data-tone=warn]:visible')

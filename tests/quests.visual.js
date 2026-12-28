@@ -2,6 +2,7 @@
 // Disposable save on the checkout's QA server. Walk straight up the landing
 // road from Osric to Nell and then to Kit without injecting position or saves.
 import {chromium} from 'playwright'
+import {skipOpening} from './skipOpening.mjs'
 import {mkdirSync} from 'node:fs'
 import {homedir} from 'node:os'
 import assert from 'node:assert/strict'
@@ -37,6 +38,7 @@ try{
   await page.fill('#name','Bryn')
   await page.click('#start-btn')
   await page.waitForFunction(()=>JSON.parse(window.render_game_to_text()).mode==='play')
+  await skipOpening(page)
   const before=(await state()).player.gold
   await key('l')
   await expect('Osric Grey')
