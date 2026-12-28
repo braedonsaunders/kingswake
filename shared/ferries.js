@@ -4,22 +4,46 @@
 // the harbour like everybody else. All of it follows from the clock.
 import {district} from './streets.js'
 import {claimed} from './steamers.js'
-const {sin,cos,hypot,atan2,max}=Math
+const {sin,cos,hypot,atan2,max,min,abs,floor}=Math
 // Seconds: how long she is at a town in all, when she is alongside, and when she goes.
 export const visit={all:110,in:24,out:70}
 const soft=k=>k<=0?0:k>=1?1:k*k*(3-2*k)
 const known=new WeakMap()
 // Where she lies: across the head of the pier with her starboard side to it.
+export const ends=D=>{const pier=D.piers.filter(p=>!p.x).sort((a,b)=>b.front-a.front)[0];return {D,pier,front:pier.front,inn:D.lots.find(l=>l.room)}}
 export function headOf(chart,id){
  let m=known.get(chart);if(!m)known.set(chart,m=new Map());if(m.has(id))return m.get(id)
  let head=null
  const port=chart.ports.find(p=>p.id===id)
  if(port){
-  const D=district(chart.source||chart,port),pier=D.piers.filter(p=>!p.x).sort((a,b)=>b.front-a.front)[0],z=pier.front+2.3,p=D.world(0,z),q=D.world(-1,z),inn=D.lots.find(l=>l.room)
+  const D=district(chart.source||chart,port),{pier,inn}=ends(D),z=pier.front+2.3,p=D.world(0,z),q=D.world(-1,z)
   let deep=true;for(const x of [-7,0,7]){const w=D.world(x,z);if(chart.height(w.x,w.z)>-1.1)deep=false}
   if(deep)head={x:p.x,z:p.z,yaw:atan2(q.x-p.x,-(q.z-p.z)),D,front:pier.front,top:pier.end,pier,inn,id}
  }
  m.set(id,head);return head
+}
+// The way from the door of the inn to the head of the pier, round whatever is
+// standing about on the quay and never over the water: the lake bed has a height too.
+export function wayDown({D,inn,front,pier}){
+ const c=.5,x0=min(-6,(inn?.x??0)-3),x1=max(6,(inn?.x??0)+3),edge=[[0,0],[.35,0],[-.35,0],[0,.35],[0,-.35]],z0=(inn?inn.z:0),W=floor((x1-x0)/c)+1,H=floor((front-z0)/c)+1
+ const shut=(x,z)=>D.blocked(x,z)||D.blocked(x-.3,z)||D.blocked(x+.3,z)||D.blocked(x,z-.3)||D.blocked(x,z+.3)||edge.some(([a,b])=>D.level(x+a,z+b)<.5),at=(x,z)=>[floor((x-x0)/c+.5),floor((z-z0)/c+.5)]
+ const door=inn?[inn.x,inn.z+inn.d/2+.9]:[0,3],[sx,sz]=at(...door),[ex,ez]=at(-1,front-2.2),from=new Int32Array(W*H).fill(-1),cost=new Float32Array(W*H).fill(1e9),open=[[0,sz*W+sx]]
+ cost[open[0][1]]=0
+ while(open.length){
+  let b=0;for(let i=1;i<open.length;i++)if(open[i][0]<open[b][0])b=i
+  const [,i]=open.splice(b,1)[0],x=i%W,z=floor(i/W);if(x===ex&&z===ez)break
+  for(const [dx,dz] of [[1,0],[-1,0],[0,1],[0,-1],[1,1],[-1,1],[1,-1],[-1,-1]]){
+   const X=x+dx,Z=z+dz;if(X<0||Z<0||X>=W||Z>=H)continue;const j=Z*W+X,wx=x0+X*c,wz=z0+Z*c;if(wz>8&&abs(wx)>pier.w/2-.7||shut(wx,wz))continue
+   const n=cost[i]+hypot(dx,dz)*(abs(wx)<.4&&wz>8?1.25:1);if(n<cost[j]-1e-4){cost[j]=n;from[j]=i;open.push([n+hypot(X-ex,Z-ez),j])}
+  }
+ }
+ let p=[];for(let i=ez*W+ex;i>=0&&p.length<400;i=from[i])p.push([x0+(i%W)*c,z0+floor(i/W)*c]);p.reverse()
+ if(p.length<4||from[ez*W+ex]<0)p=[door,[-1,8],[-1,front-2.2]]
+ // Pull the string tight.
+ const free=(a,b)=>{const n=max(1,floor(hypot(b[0]-a[0],b[1]-a[1])/.3));for(let i=1;i<n;i++)if(shut(a[0]+(b[0]-a[0])*i/n,a[1]+(b[1]-a[1])*i/n))return false;return true}
+ const tight=[p[0]];for(let i=0;i<p.length-1;){let j=p.length-1;while(j>i+1&&!free(p[i],p[j]))j--;tight.push(p[j]);i=j}
+ if(inn)tight.unshift([inn.x+.9,inn.z+.5],[inn.x,inn.z+inn.d/2-.3])
+ return tight.map(([x,z])=>{const w=D.world(x,z);return {x:w.x,y:D.level(x,z),z:w.z,lx:x,lz:z}})
 }
 // Everybody who stops at a town: which boat, how long after setting out, how often.
 const calls=new WeakMap()

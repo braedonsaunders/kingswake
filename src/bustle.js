@@ -13,6 +13,7 @@ import {piece,stock,size,high} from './props.js'
 import {step,women,young} from './throng.js'
 import {makeShelter} from './shelter.js'
 import {neighbours} from './lanes.js'
+import {ends as pierOf,wayDown} from '../shared/ferries.js'
 import {stewpot,kindled} from './stewpot.js'
 const {PI,sin,cos,hypot,floor,min,max,abs,atan2,round}=Math
 const cell=.75,DAY=2400
@@ -46,6 +47,9 @@ const dealer=rnd=>{const packs=new Map();return pool=>{let p=packs.get(pool);if(
 function* survey(d){
  const {map,ok,talk}=rounds(d);yield;const rnd=seeded((d.seed^0x5bd1e995)>>>0),taken=[...ok.map(p=>[p.x,p.z,.55]),...talk.map(p=>[p.x,p.z,1])],open=[]
  for(const n of d.npc){const q=d.local((n.day||n).x,(n.day||n).z);taken.push([q.x,q.z,1.5])}
+ // Whoever comes off the packet walks up to the inn, and nobody sets up shop on the way.
+ const packet=wayDown(pierOf(d));yield
+ for(let i=1;i<packet.length;i++){const p=packet[i-1],q=packet[i],n=max(1,round(hypot(q.lx-p.lx,q.lz-p.lz)/.7));for(let k=0;k<=n;k++)taken.push([p.lx+(q.lx-p.lx)*k/n,p.lz+(q.lz-p.lz)*k/n,.4])}
  const clear=(x,z,r)=>{for(let u=-r;u<=r+.01;u+=cell)for(let v=-r;v<=r+.01;v+=cell)if(hypot(u,v)<=r+.2&&!map.at(round((x+u)/cell),round((z+v)/cell)))return false;return true}
  const room=(x,z,r)=>taken.every(([a,b,q])=>hypot(a-x,b-z)>r+q)
  // A table wants four legs on the same step.

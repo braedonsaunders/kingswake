@@ -3,12 +3,12 @@ import assert from 'node:assert/strict'
 import {World} from '../server/world.js'
 import {ports} from '../shared/harbors.js'
 import {laneBoats,whereAt} from '../shared/traffic.js'
-import {headOf,nextIn,visit,fare} from '../shared/ferries.js'
+import {headOf,nextIn,visit,fare,wayDown} from '../shared/ferries.js'
 import {again,sayAgain} from '../shared/smallTalk.js'
 import {towns} from '../shared/realm.js'
 import {culprits,inBoards} from '../shared/pillory.js'
 import {district} from '../shared/streets.js'
-import {wayDown} from '../src/ferries.js'
+import {survey} from '../src/bustle.js'
 const PI=Math.PI,atlas=new World().atlas,lanes=laneBoats(atlas)
 function pier(id='west',late=visit.in+10){
  const world=new World(),p=world.add('a'.repeat(64),'Rowan'),n=nextIn(world.atlas,laneBoats(world.atlas),id,500),h=headOf(world.atlas,id),q=h.D.world(0,h.front-3),said=[]
@@ -70,6 +70,9 @@ test('nobody walks over the water to catch the packet',()=>{
    const a=way[i],b=way[i+1],n=Math.ceil(Math.hypot(b.lx-a.lx,b.lz-a.lz)/.2)
    for(let k=0;k<=n;k++){const x=a.lx+(b.lx-a.lx)*k/n,z=a.lz+(b.lz-a.lz)*k/n;if(h.D.level(x,z)<.5)wet.push([x.toFixed(1),z.toFixed(1)].join());if(h.D.blocked(x,z))hit.push([x.toFixed(1),z.toFixed(1)].join())}
   }
+  const s=survey(h.D);let r;do r=s.next();while(!r.done)
+  const clear=(x,z,r)=>{for(let i=h.inn?2:0;i<way.length-1;i++){const a=way[i],b=way[i+1],n=Math.ceil(Math.hypot(b.lx-a.lx,b.lz-a.lz)/.2);for(let k=0;k<=n;k++)if(Math.hypot(a.lx+(b.lx-a.lx)*k/n-x,a.lz+(b.lz-a.lz)*k/n-z)<r)return false}return true}
+  assert.deepEqual(r.value.bodies.filter(b=>!clear(b.x,b.z,b.r+.15)).length,0,id+' has goods in the way');assert.deepEqual(r.value.list.filter(q=>q.kind==='scene'&&!clear(q.x,q.z,.45)).map(q=>q.scene),[],id+' has people in the way')
   assert.deepEqual(wet,[],id+' walks on water');assert.ok(hit.length<3,id+' walks through '+hit.join(' '))
  }
 })
