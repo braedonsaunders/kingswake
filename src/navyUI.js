@@ -1,3 +1,4 @@
+import {duties,dutyOf} from '../shared/stations.js'
 import {crowns} from '../shared/purse.js'
 import {distanceKm} from '../shared/realm.js'
 import {pad,cap,words} from './pad.js'
@@ -103,8 +104,15 @@ export function chartInfo(s,q,chart,route){
  return '<b>'+(q.name||(range(q,town)<12?town.name:'Chart pin'))+' &nbsp; · &nbsp; '+(length?distanceLabel(length)+' by water':distanceLabel(range(q,s))+' direct')+
  (q.site?' &nbsp; · &nbsp; '+distanceLabel(range(q.site,q))+' from anchorage':'')+'</b><small>'+pos.lat.toFixed(4)+'° N &nbsp; '+Math.abs(pos.lon).toFixed(4)+'° W &nbsp; / &nbsp; '+(q.dry?Math.round(chart.height(q.x,q.z))+' m above the lake':'Depth '+depthAt(chart,q).toFixed(1)+' m')+'</small>'
 }
-export function wheelUI(s){
- return '<div class="nv-overlay"><div class="nv-wheel"><small>Battery &nbsp; / &nbsp; '+specs(s).shot.name+'</small><h2>Ordnance</h2><div class="nv-rounds">'+Object.entries(ammo).map(([a,v],i)=>button('ammo/'+a,icon(a)+'<b>'+key(i+1)+' '+v.name+'</b>'+v.desc+'<small>'+(s.mag[a]??'∞')+' volleys</small>',s.ammo===a?'on':'',s.mag[a]===0)).join('')+
+export function stationUI(s,id){
+ const k=dutyOf(s,id),steam=specs(s).steam
+ return '<div class="nv-overlay"><div class="nv-wheel"><small>'+esc(s.name)+'</small><h2>Choose a job</h2>Choose your current job again to leave it.<div class="nv-orders">'+Object.entries(duties).map(([job,[label,info]],i)=>{
+  const taken=s.stations?.[job]&&job!==k,disabled=steam&&job==='trim'
+  return button('station/'+job,'<b>'+(pad.on?'':key(i+1)+' ')+label+(job===k?' · Current':'')+'</b>'+(taken?'Already taken':disabled?'Steam power':info),job===k?'on':'',!!(taken||disabled))
+ }).join('')+'</div>'+button('back','Back to ship','nv-link')+'</div></div>'
+}
+export function wheelUI(s,mate){
+ return '<div class="nv-overlay"><div class="nv-wheel">'+(mate?button('jobs','Choose a job','nv-gold'):'')+'<small>Battery &nbsp; / &nbsp; '+specs(s).shot.name+'</small><h2>Ordnance</h2><div class="nv-rounds">'+Object.entries(ammo).map(([a,v],i)=>button('ammo/'+a,icon(a)+'<b>'+key(i+1)+' '+v.name+'</b>'+v.desc+'<small>'+(s.mag[a]??'∞')+' volleys</small>',s.ammo===a?'on':'',s.mag[a]===0)).join('')+
  '</div><h4>Crew stations</h4><div class="nv-orders">'+Object.entries(orders).map(([a,name])=>button('order/'+a,'<b>'+name+'</b>'+orderInfo[a],s.order===a?'on':'')).join('')+'</div>'+button('back',key('Tab')+' Return to helm','nv-link')+'</div></div>'
 }
 export function guide(s,confirm){
@@ -133,9 +141,9 @@ export function boarding(s,e,now,tight,over=[]){
  '<div>'+commands.map(([v,why],i)=>button('fight/'+i,key(pad.on?['X','Y','B'][i]:i+1)+' '+v+'<em>'+why+'</em>',going?'nv-idle':'')).join('')+button('storm',key(pad.on?'A':'E')+' Go over<em>yourself</em>')+button('cut',key('Esc')+' Call them<em>back</em>')+'</div></div>'
 }
 // One line under the ship's name when there are two of you in her.
-export const helmLine=({me,at,ask,asked,hand,away})=>(ask?'<button data-nav="wheel" class="ask">'+(pad.on?'':key('K')+' ')+esc(ask)+' asks for the helm'+(pad.on?' &nbsp; · &nbsp; Hand it over on the wheel':' &nbsp; · &nbsp; Hand it over')+'</button>':
- me?hand?'<button data-nav="wheel">'+(pad.on?'':key('K')+' ')+'You have the helm &nbsp; · &nbsp; '+esc(hand)+' is on the guns</button>':'':
- '<button data-nav="wheel">'+(pad.on?'':key('K')+' ')+esc(at)+' has the helm &nbsp; · &nbsp; '+(asked?'You have asked':'You are on the guns')+'</button>')+away.map(t=>'<span>'+esc(t)+'</span>').join('')
+export const helmLine=({me,at,ask,asked,hand,away,job})=>(ask?'<button data-nav="wheel" class="ask">'+(pad.on?'':key('K')+' ')+esc(ask)+' asks for the helm'+(pad.on?' &nbsp; · &nbsp; Hand it over on the wheel':' &nbsp; · &nbsp; Hand it over')+'</button>':
+ me?hand?'<button data-nav="wheel">'+(pad.on?'':key('K')+' ')+'You have the helm &nbsp; · &nbsp; '+esc(hand)+' · '+(job||'Aboard')+'</button>':'':
+ '<button data-nav="wheel">'+(pad.on?'':key('K')+' ')+esc(at)+' has the helm &nbsp; · &nbsp; '+(asked?'You have asked':job||(pad.on?'Crew wheel · Choose a job':'C · Choose a job'))+'</button>')+away.map(t=>'<span>'+esc(t)+'</span>').join('')
 // Alongside in a friend's ship: hers to look over, theirs to change.
 export function guestUI(s,lead,at){
  const h=specs(s),who=esc(lead?.name||'Your friend')

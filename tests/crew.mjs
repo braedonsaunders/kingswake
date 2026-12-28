@@ -14,18 +14,26 @@ const open=async()=>{
 }
 const st=p=>p.evaluate(()=>JSON.parse(window.render_game_to_text())),snap=(p,n)=>p.screenshot({path:out+'/'+n+'.jpg',type:'jpeg',quality:92})
 const until=async(p,f,t=90000)=>{const end=Date.now()+t;let s;while(Date.now()<end){s=await st(p).catch(()=>null);if(s&&f(s))return s;await wait(120)}throw Error('Timeout '+f+' '+JSON.stringify([s?.mode,s?.travel]))}
-const join=async(p,name)=>{await p.keyboard.press('Escape');await wait(500);await snap(p,'pause-'+name);await p.click('.crewmates button')}
+const join=async(p,name)=>{await p.keyboard.press('Escape');await wait(500);await snap(p,'pause-'+name);await p.click('.crewmates [data-do^="mate-"]')}
+const start=async name=>{
+ const p=await open();await p.goto(url);await p.fill('#name',name);await p.fill('#pass','red canoe');await p.click('#start-btn')
+ await until(p,s=>s.mode==='play');await skipOpening(p);console.log('ashore',name);return p
+}
 try{
- const a=await open();await a.goto(url);await a.fill('#pass','red canoe');await wait(400);await a.fill('#name','Rowan');await a.click('#start-btn');await until(a,s=>s.mode==='play')
- const b=await open();await b.goto(url);await b.fill('#pass','red canoe');await wait(300);await b.fill('#name','Iris');await b.click('#start-btn');await until(b,s=>s.mode==='play');await wait(2500)
- await skipOpening(a);await skipOpening(b)
+ const a=await start('Rowan'),b=await start('Iris');await wait(1500)
  await a.keyboard.down('KeyW');await wait(3200);await a.keyboard.up('KeyW');await wait(600);await snap(b,'1-name');await snap(a,'1-other')
  console.log('tag',await b.textContent('#crew-tags'))
  // Rowan sails. Iris follows from the quay.
- await a.keyboard.press('KeyN');await until(a,s=>s.mode==='nav');await wait(1200);await a.click('#depart, [data-nav="depart"]');await until(a,s=>s.nav?.page==='helm');await a.keyboard.press('KeyW');await a.keyboard.press('KeyW');await wait(9000);await snap(b,'2-from-shore')
+ await a.keyboard.press('KeyN');await wait(1800);await snap(a,'ship');await until(a,s=>s.mode==='nav');console.log('ship', (await st(a)).nav.page);if((await st(a)).nav.page!=='helm')await a.click('[data-nav="depart"]');await until(a,s=>s.nav?.page==='helm');await a.keyboard.press('KeyW');await a.keyboard.press('KeyW');await wait(9000);await snap(b,'2-from-shore')
  console.log('from shore',await b.textContent('#crew-tags'))
- await join(b,'sea');await until(b,s=>s.mode==='nav'&&s.nav?.page==='helm',25000).catch(async e=>{await snap(b,'stuck');throw e});await wait(3000);await snap(b,'3-at-sea');await snap(a,'3-at-sea-other')
- const [A,B]=[(await st(a)).nav.ship,(await st(b)).nav.ship],gap=Math.hypot(A.x-B.x,A.z-B.z);console.log('ships apart',gap.toFixed(0));assert.ok(gap<220)
+ await join(b,'sea');await until(b,s=>s.mode==='nav'&&s.nav?.page==='helm',60000).catch(async e=>{await snap(b,'stuck');throw e});await wait(3000);await snap(b,'3-at-sea');await snap(a,'3-at-sea-other')
+ const [A,B]=[(await st(a)).nav.ship,(await st(b)).nav.ship],gap=Math.hypot(A.x-B.x,A.z-B.z);console.log('ships apart',gap.toFixed(0));assert.equal(A.id,B.id);assert.ok(gap<10)
+ await b.keyboard.press('KeyC');await until(b,s=>s.nav?.page==='jobs');await snap(b,'jobs')
+ await b.click('[data-nav="station/watch"]');await until(a,s=>s.nav?.ship?.stations?.watch)
+ await b.keyboard.press('KeyC');await until(b,s=>s.nav?.page==='jobs')
+ await b.keyboard.press('Digit1');await until(a,s=>s.nav?.ship?.stations?.trim)
+ await b.keyboard.press('BracketLeft');await until(a,s=>s.nav?.ship?.trim!=null)
+ await snap(b,'trim')
  await b.keyboard.press('KeyM');await wait(1500);await snap(b,'4-chart');await b.keyboard.press('Escape');await wait(500)
  assert.deepEqual(errors,[]);console.log('ok crew')
 }catch(e){console.log(errors.slice(0,5));throw e}finally{await browser.close()}

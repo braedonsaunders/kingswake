@@ -89,3 +89,24 @@ test('anybody of the crew may take her out, but not behind her owner’s back',(
  Object.assign(a.travel,was);nav(b,'refit',{design:{}});nav(b,'depart',{port:'oak'})
  assert.ok(a.ship.active);assert.equal(a.ship.port,'west');assert.ok(!a.travel);assert.equal(helmsman(world,a.ship),b.id)
 })
+
+test('one optional job per shipmate, both gun banks, sail trim, pumping and repairs',async()=>{
+ const {world,a,b,land,join,out,nav,ticks}=crew();land(a,'west');out(a,'west');land(b,'elm');join(b,a)
+ const {sailing,loadTime}=await import('../shared/navy.js')
+ const s=a.ship,job=job=>nav(b,'station',{job})
+ nav(a,'station',{job:'bail'});job('bogus');assert.ok(!s.stations)
+ nav(b,'trim',{value:50});assert.equal(s.trim,null)
+ const flow=sailing(s,world.w.time)
+ job('trim');nav(b,'trim',{value:flow.wanted})
+ assert.ok(sailing(s,world.w.time).top>flow.top)
+ for(const bank of ['left','right']){
+  job(bank);nav(b,'fire',{bank})
+  assert.equal(s.trim,null);assert.deepEqual(s.stations,{[bank]:b.id})
+  assert.equal(s.ready[bank],world.w.time+.75*loadTime(s,bank))
+ }
+ s.hp-=60;s.fire=9;s.flood=5;const hp=s.hp
+ job('bail');ticks(10);assert.ok(s.fire<7&&s.hp>=hp-.001&&s.flood<4)
+ job('mend');nav(b,'repair');ticks(36);assert.equal(s.repair,0)
+ job('watch');ticks(2);assert.ok(s.spotted)
+ nav(a,'wheel');ticks(1);assert.equal(helmsman(world,s),b.id);assert.ok(!s.stations&&!s.spotted)
+})

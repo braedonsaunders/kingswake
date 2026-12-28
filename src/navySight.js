@@ -1,7 +1,7 @@
 import {adrift} from '../shared/treasure.js'
 import {givesIn} from '../shared/steamers.js'
 import * as T from 'three'
-import {specs,range,clamp,direction,wrap,pi,bearing,solution,boardable,ammo,muzzle,offset} from '../shared/navy.js'
+import {specs,range,clamp,direction,wrap,pi,bearing,solution,grapple,boardable,ammo,muzzle,offset} from '../shared/navy.js'
 import {degrees,distanceLabel} from './navyChart.js'
 
 const gold='#ffda93',red='#ff9369',cream='#fff5e1',cyan='#8de7db'
@@ -146,12 +146,26 @@ export function sight(canvas,camera,s,game,mouse,focus,view,labels){
   if(extra)extra(p.x,up)
  }
  const f=game.w.fleet
+ const shoal=s.spotted?.shoal
+ if(shoal)marker(shoal,1,gold,'Shallow water  ·  '+distanceLabel(range(s,shoal)))
  for(const e of f.enemies){
   if(e.hp<=0)continue
   const eh=specs(e),target=focus.pick===e||focus.tracked===e
   const d=range(s,e)
   diamond(mid+clamp(wrap(bearing(s,e)-view)/1.42,-1,1)*scale,top,red)
-  marker(e,eh.masts[0][1]+2,red,e.name+'  ·  '+distanceLabel(d),(x,y)=>{
+  if(!e.lock&&d<250&&boardable(e)){
+   // Project the boarding distance on the water. Start a new arc
+   // whenever the circle goes behind the camera.
+   c.save();c.beginPath();let join=false
+   for(let i=0;i<=96;i++){
+    const a=i*pi/48,p=xy({x:e.x+grapple*Math.sin(a),z:e.z+grapple*Math.cos(a)},.32,camera)
+    if(p.visible){if(join)c.lineTo(p.x,p.y);else c.moveTo(p.x,p.y)}
+    join=p.visible
+   }
+   c.strokeStyle=d<=grapple?cyan:gold;c.lineWidth=2.4;c.setLineDash([10,6]);c.stroke();c.restore()
+  }
+  const spotted=s.spotted?.ship===e.id
+  marker(e,eh.masts[0][1]+2,spotted?cyan:red,(spotted?'Lookout · ':'')+e.name+'  ·  '+distanceLabel(d),(x,y)=>{
    line(x-48,y,x+48,y,'#081114',7);line(x-48,y,x-48+96*Math.min(1,e.hp/eh.hp),y,red,4)
    const stance=e.fouled?'FOULED  ·  '+Math.ceil(e.fouled)+'s':e.aimAt>game.w.time?(e.aimShot||'Firing')+'  ·  B TO BRACE':boardable(e)?'BOARDABLE':e.tactic
    if(stance)label(stance,x,y+21,boardable(e)?gold:cream)

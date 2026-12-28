@@ -1,3 +1,4 @@
+import {release,takeStation,stations} from './stations.js'
 import {holdLimit,loadOf} from '../shared/goods.js'
 import {give as credit,pay as debit,reward as award,exchange,captain,prize as splitPrize} from './goods.js'
 import {emptyGoods} from './goods.js'
@@ -53,17 +54,21 @@ export function joinNavy(world,p){
   if(isOwn(s.port)&&!s.active)pullUp(world,s,haven(world,s));else{const own=isOwn(s.port);s.port=home.id;if(!own)s.known=[home.id]}
  }
  if(s.known.some(isOwn))s.known=s.known.filter(k=>!isOwn(k)||portOf(world,k))
+ if(s.stations)for(const id of Object.values(s.stations))release(s,id)
  s.breath??=1;s.burst=false;s.wheel=s.asked=0
  // Nobody is shot at while the page is still opening.
  world.helms.set(s.id,{helm:0,until:0,calm:world.w.time+20})
  if(!s.active){const at=portOf(world,s.port);if(at)Object.assign(s,lie(world,at,s))}
 }
 function still(s){
+ if(s.stations)for(const id of Object.values(s.stations))release(s,id)
+ delete s.approach
  Object.assign(s,{passage:false,warp:1,burst:false,breath:1,anchor:true,oars:0,sail:0,turn:0,heel:0,speed:0,sway:0,rudder:0,canvas:0,pilot:false,board:null})
 }
 export function leaveNavy(world,p){
  if(!p.ship)return
  if(p.travel?.deck?.hull)p.travel=null
+ release(p.ship,p.id)
  if(p.mate)signOff(world,p)
  else for(const q of hands(world,p.ship))if(q!==p){signOff(world,q);world.msg(p.name+' has gone ashore for the night. You have your own ship','canvas',q.id)}
  world.helms.delete(p.id)
@@ -266,8 +271,9 @@ export function navyAction(world,p,a){
   else if(a.op==='cut'){const e=world.w.fleet.enemies.find(e=>e.id===s.board.enemy);if(e){e.lock=0;e.anchor=false}s.board=null;s.hooks=now+9;msg(world,s,'Cut loose  ·  The hooks want clearing before they are thrown again','anchor')}
   return
  }
- if(steering.has(a.op)&&helmsman(world,s)!==p.id)return
+ if(steering.has(a.op)&&helmsman(world,s)!==p.id&&!(a.op==='trim'&&s.stations?.trim===p.id))return
  switch(a.op){
+  case 'station':return takeStation(world,p,a.job)
   case 'helm':
    if(!Number.isFinite(a.helm)||![-1,0,1].includes(a.oars))return
    c.helm=clamp(a.helm,-1,1);c.until=now+.6;c.burst=a.burst===true
@@ -321,7 +327,7 @@ export function navyAction(world,p,a){
   case 'stern':return stern(world,s)
   case 'fire':
    if(!['left','right','deck'].includes(a.bank)||a.target!=null&&!point(a.target))return
-   fire(world,s,a.bank,a.target)
+   fire(world,s,a.bank,a.target,p.id)
    break
   case 'repair':
    if(s.repair>0)return msg(world,s,'The carpenters are already at it  ·  '+Math.ceil(s.repair)+'s')
@@ -388,7 +394,7 @@ function mines(w,ships){
 
 // Raking fire spreads along the broadside. The windlass and mortar train
 // independently. A range or target bearing is a request, never a hit report.
-function fire(world,s,bank,target){
+function fire(world,s,bank,target,gunner){
  const deck=bank==='deck',npc=s.id<0,h=specs(s),f=world.w.fleet,now=world.w.time
  if(s.ready[bank]>now||s.brace>7||s.hp<=0)return
  const kind=deck?s.fit.deck:s.ammo
@@ -398,7 +404,7 @@ function fire(world,s,bank,target){
  if(!deck&&kind!=='round')s.mag[kind]--
  s.passage=false
  s.shroud=0;const own=world.helms.get(s.id);if(own)own.calm=0
- s.ready[bank]=now+loadTime(s,bank,h)*(npc?1.5:1)
+ s.ready[bank]=now+loadTime(s,bank,h)*(npc?1.5:(gunner&&s.stations?.[bank]===gunner ? .75 : 1))
  for(const {i,y,from,to} of aim.guns){
   const d=range(from,to),jitter=Math.sin(f.seq*8.42+i*2.71)
   const yaw=bearing(from,to)+jitter*(npc?.034:deck?.002:kind==='grape'?.03:.007)
@@ -450,6 +456,9 @@ function hit(w,v,attacker,damage,kind,x=v.x,z=v.z){
  const brace=v.brace>7?.38:1
  const n=Math.max(1,Math.round(damage*brace)),hands=v.crew
  v.hp-=n;v.hitAt=w.w.time;v.passage=false
+ // Part of a hull hit can be recovered by bailing. No extra damage
+ // for sailing alone and no unattended ship sinks from a leak.
+ if(v.id>0)v.flood=Math.min(16,(v.flood||0)+n*.32)
  if(attacker)v.last=attacker.id
  const rig=v.fit.cloth==='silk'?1.5:v.fit.cloth==='hemp'?.5:1
  if(kind==='chain')v.rig=Math.max(0,v.rig-33*rig*brace)
@@ -715,6 +724,15 @@ function step(w,s,h,helm){
  if(!ai&&s.passage&&(danger(w,s,245)&&!s.shroud||s.fire||s.anchor)){
   s.passage=false;msg(w,s,'Fast passage ended')
  }
+ // Take way off only on a closing course. Turning away or ordering
+ // a burst lets the captain carry on past a prize without boarding.
+ if(!ai){
+  const prize=!s.board&&!s.burst&&nearest(s,w.w.fleet.enemies.filter(e=>!e.lock&&range(s,e)<180&&boardable(e)&&Math.abs(wrap(bearing(s,e)-s.yaw))<1.08))
+  if(prize){
+   s.passage=false;s.approach=prize.id
+   s.speed=Math.min(s.speed,Math.max(2,(range(s,prize)-grapple)*.17+2))
+  }else if(s.approach)delete s.approach
+ }
  const warp=s.passage?warpMax:1
  let limit=warp
  if(s.passage){
@@ -796,9 +814,10 @@ function upkeep(w,s,ships){
   s.hp-=dt*1.8;if(s.id>0)note(slate(w,s),'fire','hull',dt*1.8)
  }
  if(s.repair>0){
-  s.repair=Math.max(0,s.repair-dt)
-  s.hp=Math.min(h.hp,s.hp+h.hp*.05*dt)
-  s.rig=Math.min(100,s.rig+6*dt)
+  const work=Math.min(s.repair,dt*(s.stations?.mend?2:1))
+  s.repair=Math.max(0,s.repair-work)
+  s.hp=Math.min(h.hp,s.hp+h.hp*.05*work)
+  s.rig=Math.min(100,s.rig+6*work)
  }else if(s.order==='pump'&&w.w.time-(s.hitAt||0)>6){
   s.hp=Math.min(h.hp,s.hp+.75*dt)
   s.rig=Math.min(100,s.rig+dt)
@@ -869,8 +888,10 @@ export function tickNavy(world){
    if(!s.burst)fx(world,s,'haul')
    s.burst=true;s.breath=Math.max(0,s.breath-dt/(burst.spend*(s.order==='sheet'?1.35:1)))
   }else{s.burst=false;s.breath=Math.min(1,(s.breath??1)+dt/burst.rest)}
-  const old=s.total
-  step(world,s,specs(s),c.helm)
+  const old=s.total,h=specs(s)
+  if(s.flood)s.flood=Math.min(s.flood,Math.max(0,h.hp-s.hp))
+  stations(world,s,h,dt)
+  step(world,s,h,c.helm)
   const by=brush(world,s,specs(s))
   if(by){hit(world,s,null,Math.min(16,by.hard*1.6),'rock');msg(world,s,'The '+by.name+' has moved you out of the way  \u00b7  She has a timetable','hull')}
   const far=Math.floor(s.total/500)-Math.floor(old/500)

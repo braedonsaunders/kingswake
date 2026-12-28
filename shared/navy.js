@@ -150,7 +150,7 @@ export const boardable=s=>s.hp>0&&(s.hp<=specs(s).hp*.38||s.crew<=specs(s).hands
 export const supply=s=>{
  const n=s.fit.hold==='locker'?2:1,h=specs(s)
  Object.assign(s,{hp:h.hp,rig:100,crew:h.hands,kits:h.kits,mag:{chain:4*n,grape:4*n,hot:3*n},ammo:'round',
-  fire:0,repair:0,breath:1,burst:false,ready:{left:0,right:0,deck:0,stern:0},shroud:0,fouled:0,board:null,brace:0})
+  fire:0,repair:0,flood:0,breath:1,burst:false,ready:{left:0,right:0,deck:0,stern:0},shroud:0,fouled:0,board:null,brace:0})
 }
 export function vessel(id,port,hull='swift'){
  const s={id,name:'Daybreak',hull,fit:{...defaults},port:port.id,known:[port.id],owned:[],total:0,prizes:0,victories:0,
@@ -199,7 +199,8 @@ export function sailing(s,t,h=specs(s)){
  // Between racing buoys it blows the same for everybody, from wherever is kindest.
  // The wind helps those who use it. It never leaves anybody standing.
  const pull=h.steam?1.12:s.racing?1.06:.76+.32*Math.min(1.3,polar*(.42+.58*w.speed/10))
- const top=h.speed*pull*efficiency*(.36+.64*s.rig/100)*crew*(s.order==='sheet'?1.1:1)*(s.gust>t?1.3:1)*(s.burst?burst.push:1)
+ const skilled=s.stations?.trim&&s.trim!=null&&!h.steam?1+.08*clamp(1-Math.abs(trim-wanted)/15,0,1):1
+ const top=h.speed*pull*efficiency*skilled*(.36+.64*s.rig/100)*crew*(s.order==='sheet'?1.1:1)*(s.gust>t?1.3:1)*(s.burst?burst.push:1)
  return {wind:w,rel,trim,wanted,efficiency,top,crew,steam:!!h.steam}
 }
 export const damp=(a,b,r,dt)=>b+(a-b)*Math.exp(-dt*r)

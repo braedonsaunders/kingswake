@@ -1,3 +1,4 @@
+import {duties,dutyOf} from '../shared/stations.js'
 import {carried,nearby as containers} from '../shared/goods.js'
 import {pad,strike,cap} from './pad.js'
 import {wheel as spokes} from './padWheel.js'
@@ -18,7 +19,7 @@ import {flotilla} from './navyEscort.js'
 import {approach,depthAt,mapTools} from './navyChart.js'
 import {makeMarines} from './marines.js'
 import {helmOf,shipmates,aboard,whereabouts,apart} from '../shared/crewmates.js'
-import {boarding,chartInfo,chartUI,guestUI,guide,helmLine,helmUI,hudUI,wheelUI,yardUI,changed,pinTabs,invoice,launch} from './navyUI.js'
+import {boarding,chartInfo,chartUI,guestUI,guide,helmLine,helmUI,hudUI,wheelUI,stationUI,yardUI,changed,pinTabs,invoice,launch} from './navyUI.js'
 import {lead,sight,targetAt,showPins} from './navySight.js'
 import {bankFor,gunsight} from './navyGuns.js'
 
@@ -45,7 +46,7 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
  let told=0,offered='',leaving=0,losing=false
  const friends=()=>g.p.mate?[]:g.players.filter(o=>o.id!==g.p.id&&!o.mate&&whereabouts(o)).map(o=>({id:o.id,name:o.name,ship:o.ship.name}))
  function notMine(op){
-  if(!wheelwork.has(op)||mine())return false
+  if(!wheelwork.has(op)||mine()||op==='trim'&&ship().stations?.trim===g.p.id)return false
   if(clock>told){told=clock+2.5;note(name(helmOf(g.players,ship()))+' has the helm  ·  '+(pad.on?'Ask for it on the wheel':'K asks for it'))}
   return true
  }
@@ -78,7 +79,8 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
    html=g.p.mate?guestUI(s,g.players.find(p=>p.id===g.p.mate),port(s.port)):yardUI({friends:friends(),s,d:draft,tab,port:departure,ports:havens(),chart,stock:carried(g.p),pins,lock})
   }else if(page==='map')html=chartUI(s,selected,goal(),sites().length)
   else if(page==='guide')html=guide(s,confirm)
-  else if(page==='orders')html=wheelUI(s)
+  else if(page==='orders')html=wheelUI(s,!mine())
+  else if(page==='jobs')html=stationUI(s,g.p.id)
   else if(page==='board')html=boarding(s,g.w.fleet.enemies.find(e=>e.id===s.board.enemy),g.w.time,tight(),overThere())
   else html=helmUI()
   ui.innerHTML=html
@@ -157,6 +159,8 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
     }
     act('depart',{port:departure})
     return
+   case 'jobs':show('jobs');return
+   case 'station':act('station',{job:k});show('helm');return
    case 'back':show('helm');return
    case 'rescue':confirm=true;paint();return
    case 'tow':act('tow');return
@@ -324,6 +328,7 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
    if(code==='Escape')handle('cut')
    return
   }
+  if(page==='jobs'&&/^Digit[1-6]$/.test(code))return handle('station/'+Object.keys(duties)[Number(code.at(-1))-1])
   if(number&&(page==='helm'||page==='orders'))return handle('ammo/'+Object.keys(ammo)[number-1])
   if(menu(page)){
    if(['Escape','KeyM','KeyN','KeyH','Tab'].includes(code))handle('back')
@@ -339,7 +344,7 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
   if(code==='KeyY'||code==='Home')return recenter()
   const bindings={Escape:'pause',KeyH:'guide',KeyM:'map',KeyN:'passage',KeyV:'look',KeyP:'pilot',KeyF:'use',Space:'anchor',Tab:'orders',KeyR:'repair',KeyT:'lock',KeyB:'brace',KeyZ:'stern',KeyI:'hunt',KeyK:'wheel',KeyE:'fire/right',KeyQ:'fire/left',KeyX:'fire/deck'}
   if(bindings[code])return handle(bindings[code])
-  if(code==='KeyC')return handle('order/'+cycle(Object.keys(orders),s.order))
+  if(code==='KeyC')return handle(mine()?'order/'+cycle(Object.keys(orders),s.order):'jobs')
   if(code==='KeyW'||code==='KeyS'){
    if(notMine('canvas'))return
    staged=clamp((stagedUntil>clock?staged:s.sail)+(code==='KeyW'?1:-1),0,3)
@@ -556,7 +561,9 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
   }else{
    if(across)press(across<0?'KeyM':'KeyR')
    for(const [i,code]of [[12,'KeyW'],[13,'KeyS']]){
-    if(pad.hit(i))press(code)
+    if(ship().stations?.trim===g.p.id&&!mine()){
+     if(pad.hit(i)||pad.down(i)&&clock>nextTrim)press(i===12?'BracketRight':'BracketLeft')
+    }else if(pad.hit(i))press(code)
     else if(pad.down(i)&&clock>nextReef)press(code)
    }
   }
@@ -587,7 +594,7 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
    if(val('KeyW')&&ship().sail<3)press('KeyW')
    else if(val('KeyS')&&ship().sail>0)press('KeyS')
   }
-  if(own&&clock>nextTrim){
+  if((own||ship().stations?.trim===g.p.id)&&clock>nextTrim){
    if(val('BracketLeft'))press('BracketLeft')
    else if(val('BracketRight'))press('BracketRight')
   }
@@ -631,7 +638,7 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
   const head={...q,yaw:q.yaw+q.turn*lag*.5},aim=offset(head,q.sway*rate*lag,-q.speed*rate*lag),ease=jump?1:1-Math.exp(-dt*5.5)
   // Her own captain does not wait for the lake to answer. The same sums the
   // server does are done here at once, and its word quietly corrects them.
-  if(main&&mine()&&q.active&&!jump&&!q.board&&!q.passage&&!q.pilot&&!q.aground&&q.warp<1.02){
+  if(main&&mine()&&q.active&&!jump&&!q.board&&!q.passage&&!q.pilot&&!q.approach&&!q.aground&&q.warp<1.02){
    own??={yaw:mark.yaw,speed:q.speed,sway:q.sway,turn:q.turn,rudder:q.rudder,canvas:q.canvas,heel:q.heel}
    const h=specs(q),sim={...q,...own,x:mark.x,z:mark.z,sail:stagedUntil>clock?staged:q.sail,oars:turning.oars,burst:q.burst||burst&&q.breath>.3&&q.sail>0&&!q.anchor}
    const to=drive(sim,h,sailing(sim,g.w.time,h),turning.helm,Math.min(dt,.1))
@@ -780,10 +787,10 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
   const foe=nearby()
   const wreck=nearest(s,g.w.fleet.wrecks)
   const beaten=nearest(s,enemies().filter(boardable)),off=beaten?range(s,beaten):1e9
-  if(off<grapple)return ['board','Board '+beaten.name.replace(/^The /,'the ')]
+  if(off<=grapple)return ['board','Board '+beaten.name.replace(/^The /,'the ')]
   if(wreck&&range(s,wreck)<=42)return ['loot','Recover salvage']
   if(clock-opened<4&&s.speed>1)return []
-  if(off<190)return ['near','Come within '+grapple+' m to board '+beaten.name.replace(/^The /,'the ')]
+  if(off<190)return ['near',(s.approach===beaten.id?'Slowing to board · ':'')+'Come within '+grapple+' m to board '+beaten.name.replace(/^The /,'the ')]
   // A pier this close is what you came for, whoever else is lying at it.
   if(range(s,port)<=maxDock&&mine()&&Math.abs(s.speed)<13)return ['dock','Dock at '+port.name]
   const liner=(!foe||range(s,foe)>=200)&&!s.board&&g.steam?.sea(s);if(liner?.by)return ['steam',liner.text]
@@ -845,7 +852,15 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
  function crewLine(s){
   const crew=shipmates(g,s);if(!crew.length)return ''
   const at=helmOf(g.players,s),me=at===g.p.id,ask=s.asked&&s.asked!==g.p.id&&me&&crew.find(o=>o.id===s.asked),hand=crew.find(aboard),away=crew.filter(o=>!aboard(o))
-  return helmLine({me,at:name(at),ask:ask&&ask.name,asked:s.asked===g.p.id&&!me,hand:hand?.name,away:away.map(o=>o.name+' is ashore  ·  '+apart(range(s,whereabouts(o))))})
+  const role=dutyOf(s,me?hand?.id:g.p.id)
+  let job=duties[role]?.[0]
+  if(role==='trim'){
+   const f=sailing(s,g.w.time)
+   job+=' · '+Math.round(f.trim)+'° / '+Math.round(f.wanted)+'°'+(me?'':pad.on?' · D-pad up/down':' · [ ]')
+  }
+  if(role==='bail')job+=' · '+Math.ceil(s.flood||0)+' to pump'
+  if(role==='mend')job+=s.repair?' · '+Math.ceil(s.repair/2)+' s':me?'':pad.on?' · D-pad right':' · R'
+  return helmLine({me,job,at:name(at),ask:ask&&ask.name,asked:s.asked===g.p.id&&!me,hand:hand?.name,away:away.map(o=>o.name+' is ashore  ·  '+apart(range(s,whereabouts(o))))})
  }
  // She only ever says one thing, and she is usually right.
  let hushed=0,felt=0,stuck=false

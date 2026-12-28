@@ -534,3 +534,17 @@ test('a shallow bar on the very first leg is passable only with enough water for
  assert.ok(s.anchor&&!s.pilot&&s.x<=5)
  assert.equal(s.hp,hp)
 })
+
+test('the lookout marks shoals and the approach to a struck ship slows inside the ring',()=>{
+ const chart={...blue,height:(x,z)=>z< -94?-1:-12},t=fixture(chart),{w,s,f}=t
+ launch(t)
+ Object.assign(s,{x:0,z:0,yaw:0,speed:16,passage:true,warp:20,anchor:false})
+ const e=enemy(f,0,-63);e.lock=0;e.struck=true;e.rig=10;e.hp=15
+ const mate=join(w,2);mate.ship=s;mate.travel=null
+ act(w,mate,'station',{job:'watch'})
+ advance(w,1)
+ assert.equal(s.approach,e.id);assert.ok(s.speed<5);assert.equal(s.passage,false)
+ assert.equal(s.spotted.ship,e.id);assert.ok(s.spotted.shoal.z< -94)
+ s.yaw=Math.PI;advance(w,1);assert.ok(!s.approach)
+ act(w,mate,'station',{job:'watch'});assert.ok(!s.spotted)
+})
