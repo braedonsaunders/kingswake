@@ -280,6 +280,14 @@ export function walkable(chart,p,x,z,w){
  if(w){
   const q={x,y,z}
   if(campObstacle(w,q,chart)&&!campObstacle(w,p,chart))return false
+  // Keep the camera out of a bear's head without trapping somebody
+  // already inside its reach. A dodge across its path stays free.
+  for(const id in w.tracks){
+   const e=w.tracks[id]
+   if(!e.target||!e.hp||Math.abs(x-e.x)>2||Math.abs(z-e.z)>2||Math.abs(y-e.y)>1.6)continue
+   const gap=e.kind==='moose'?1.58:e.kind==='bear'?1.29:.91
+   if(distance(q,e)<gap&&distance(q,e)<distance(p,e))return false
+  }
   for(const b of w.builds)if(b.done&&distance(q,b)<12&&structureCollision(b,q,.19)&&!structureCollision(b,p,.19))return false
   for(const o of nearbyGrove(chart.source,x,z,3)){
    if(w.felled[o.id]||Math.abs(o.y-y)>1.3)continue

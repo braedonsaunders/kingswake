@@ -1,3 +1,4 @@
+import {threats} from '../shared/hunt.js'
 import {isGun,armedTool,bayonet} from '../shared/arms.js'
 import {carried,suppliesAt} from '../shared/goods.js'
 import {makeLine} from './line.js'
@@ -434,7 +435,8 @@ const lessons={
   text:[['Waterways','Walk in at a beach to swim. Shift for a fast stroke, X to dive and Space to surface. Look for treasure beneath floating markers. Press E close to a find. Your last breath is reserved for the swim back up. Use the centre steps or face the side of a low pier and press E to pull up. Train with the spade, then craft a crank borer and cut through rock. Advance between cuts. R cycles spade presets. Grade levels a path at your feet. Shift and scroll or use the bracket keys to change the diameter in 5 cm steps. Right click or hold Z with the spade to build a bank. Each rise costs one stone.'],
    ['Sailing','W and S raise and reef sails. A and D steer. Space drops anchor. Drag with the left button to look. V changes view. Hold right mouse or G to raise the sight, then click to fire. Aim over a rail for a broadside. T tracks a ship without aiming. H opens the captain’s controls. Escape opens the menu.']]},
  'Fighting':{keys:[['Right click','Guard, or steady the bow'],['Left click','Strike, or shoot'],['X','Heavy strike or bayonet'],['V','Dodge'],['P','Pay the watch'],['Y','Give yourself up']],
-  text:[['Combat','Equip a sword. Hold right mouse to guard. Press V to dodge. Press X for a heavy attack. Attack while guarding to shove, or bash at rank 2. With a gun, right click to aim and left click to load or fire. Press X to thrust with a fitted bayonet. Time your guard to parry. Chain three strikes against shields. Equip a bow, hold right to steady and click to shoot.']]}
+  text:[['Combat','Equip a sword. Hold right mouse to guard. Press V to dodge. Press X for a heavy attack. Attack while guarding to shove, or bash at rank 2. With a gun, right click to aim and left click to load or fire. Press X to thrust with a fitted bayonet. Time your guard to parry. Chain three strikes against shields. Equip a bow, hold right to steady and click to shoot.'],
+   ['Wildlife','Back away from a warning bear or moose. Step sideways once it commits to a charge. Wolves hunt together at night. Parry a pounce, then counter. Move slowly to approach deer. A fully drawn bow does extra damage before an animal reacts. The hunter receives rations or furs.']]}
 }
 let lesson='On foot',guideFrom=''
 function guide(which){
@@ -671,7 +673,7 @@ function attack(fill=false,special=false){
 }
 function rivals(){
  const v=g.w.province
- return [...(v?.enemies||[]).filter(e=>!e.calm),...(v?.justice?.guards||[]).filter(e=>!e.down&&e.target)]
+ return [...threats(v).filter(e=>!e.warn),...(v?.enemies||[]).filter(e=>!e.calm),...(v?.justice?.guards||[]).filter(e=>!e.down&&e.target)]
 }
 // Whoever is nearest in front and a little too far away is stepped up to.
 function lunge(){

@@ -129,7 +129,7 @@ export function makeBeast(kind,{scale=1,seed=0}={}){
   k.position.addScaledVector(delta,.56)
   e.position.addScaledVector(delta.applyQuaternion(inv.copy(k.quaternion).invert()),.44)
  }
- let phase=seed%1,gait=0,mood={graze:0,rear:0,sit:0,swim:0,look:0}
+ let phase=seed%1,gait=0,mood={graze:0,rear:0,sit:0,swim:0,look:0,alert:0,tired:0}
  return {group,mesh,bones,kind,way,
   dispose(){mesh.skeleton.dispose()},
   // speed in m/s over the ground. want: graze, rear, swim, look (-1..1), up (head).
@@ -138,7 +138,7 @@ export function makeBeast(kind,{scale=1,seed=0}={}){
    mesh.visible=p.ready
    const ease=k=>1-Math.exp(-dt*k)
    if(want.swim)mood.swim=1
-   for(const k in mood)mood[k]+=((want[k]||0)-mood[k])*ease(k==='look'?3:2.4)
+   for(const k in mood)mood[k]+=((want[k]||0)-mood[k])*ease(k==='rear'&&want.move?9:k==='tired'?11:k==='look'?3:2.4)
    gait+=(speed-gait)*ease(6)
    // A hare has no walk. It sits, or it hops.
    const run=way.hop?soft(gait/.5):soft((gait-way.walk*1.25)/(way.run*.55-way.walk)),go=soft(gait/(way.walk*.5)),A=way.swing*(1+.55*run)*go
@@ -184,6 +184,35 @@ export function makeBeast(kind,{scale=1,seed=0}={}){
    }
    if(mood.sit<.01&&d<56&&run<1&&mood.rear<.1&&!want.swim){
     for(const q of legs)if(q.contact>0)plant(q,q.contact*(1-run)*(1-mood.rear*10))
+   }
+   if(want.move||want.flinch||want.fall||mood.alert>.01){
+    const {move,wind=0,run=0,swing=0,flinch=0,fall=0,side=1}=want
+    const load=soft(wind)*(1-run),hit=soft(swing),drop=soft(fall)
+    const paw=move==='swipe',leap=move==='leap',rush=move==='charge'||move==='rush'
+    // Coil, then reach from the shoulders. For a swipe the leading
+    // foreleg clears the ground and crosses in front of the chest.
+    if(paw){
+     bones.chest.rotation.y+=side*(load*.39-hit*.52)
+     for(const q of legs)if(q.f==='f'&&q.s===side){
+      q.u.rotation.x+=load*1.06+hit*1.27
+      q.u.rotation.z+=side*(load*.55-hit*.61)
+      q.l.rotation.x+=load*.39-hit*.22
+     }
+    }
+    if(leap||rush){
+     bones.hips.position.y+=reach*((leap?.31:.05)*run-(leap?.26:.08)*load)
+     bones.neck.rotation.x-=load*.39+run*(leap?.04:.32)
+     bones.head.rotation.x+=leap?.3*load:.09*run
+     if(leap)for(const q of legs)q.u.rotation.x+=(q.f==='f'?.83:-.51)*run
+    }
+    bones.neck.rotation.x+=mood.alert*(kind==='wolf'?.52:.12)-.31*mood.tired-.29*hit+.3*flinch
+    bones.chest.rotation.z+=side*flinch*.24
+    bones.hips.position.y-=reach*(.12*mood.tired+.09*flinch)
+    if(drop){
+     bones.hips.rotation.z+=side*1.48*drop
+     bones.hips.position.y*=1-.67*drop
+     for(const q of legs){q.u.rotation.x+=drop*.58;q.l.rotation.x-=drop*1.16}
+    }
    }
    if(mood.swim>.01){
     const r=mood.swim,kick=t*5+seed

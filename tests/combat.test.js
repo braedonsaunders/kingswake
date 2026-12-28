@@ -515,3 +515,16 @@ test('every fighting style can carry its own weapon from preparation through rec
   }
  }
 })
+
+test('experienced opponents read a held guard before committing, never during a wind-up',()=>{
+ for(const [kind,move] of [['duelist','feint'],['mauler','crush'],['outrider','shove']]){
+  const {p,e,tick,w}=opponent(kind,1.7)
+  p.guard=true
+  e.beat=1;e.next=w.time+.9
+  tick(10)
+  assert.equal(e.move,move,kind)
+  p.guard=false
+  tick(2)
+  assert.equal(e.move,move,kind)
+ }
+})

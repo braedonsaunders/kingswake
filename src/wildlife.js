@@ -1,3 +1,4 @@
+import {beastScale,attacks,bodyHeight,quarry} from '../shared/hunt.js'
 import * as T from 'three'
 import {makeBeast,known,dressBeasts} from './beasts.js'
 import {single,has} from './props.js'
@@ -9,7 +10,6 @@ import {isNight} from '../shared/talk.js'
 const {sin,cos,PI,hypot,atan2,min,max,abs}=Math
 const wrap=a=>atan2(sin(a),cos(a))
 const birds={heron:460,eagle:700}
-const sizes={moose:1,bear:1,deer:1,fox:1,wolf:1,skunk:1.15,beaver:1,loon:1}
 // Puts the nearest animals on the ground and lets them notice you.
 export function makeWildlife(scene,chart,g,quality,palette){
  const live=new Map(),splash=(x,z,size)=>g.ripple?.(x,z,size),ground=(x,z)=>chart.height(x,z),limit=quality==='low'?7:15,seen=new Map()
@@ -30,30 +30,85 @@ export function makeWildlife(scene,chart,g,quality,palette){
    // A buck and his does.
    const kind=h.kind==='deer'?k?'doe':'buck':h.kind
    if(!known(kind))return null
-   body=makeBeast(kind,{seed:h.seed*10+k,scale:(sizes[h.kind]||1)*(k&&(h.kind==='moose')?.86:1)*(.94+.12*((h.seed*37+k*.31)%1))})
+   body=makeBeast(kind,{seed:h.seed*10+k,scale:beastScale(h,k)})
   }
   root.add(body.group)
   return {body,h,k,ox:0,oz:0,vx:0,vz:0,scare:0,yaw:null,pitch:0,rear:0,under:0,y:null}
  }
  const drop=(id,a)=>{a.body.group.removeFromParent();a.body.dispose();live.delete(id)}
+ // The same skeleton as a browsing animal. Interpolate the last server
+ // steps and play the anticipation, contact and follow-through locally.
+ function tracked(a,e,clock,dt,q,camera){
+  const {body,h,k}=a,G=body.group,move=attacks[e.move]
+  const aim=!!(e.target||e.flee>clock),lag=1-Math.exp(-dt*(e.running?32:16))
+  if(a.at&&hypot(a.at.x-e.x,a.at.z-e.z)<4){
+   a.x=a.at.x+(e.x-a.at.x)*lag
+   a.z=a.at.z+(e.z-a.at.z)*lag
+  }else{a.x=e.x;a.z=e.z}
+  const {x,z}=a,d=hypot(x-q.x,z-q.z),y=ground(x,z)
+  a.yaw=a.yaw===null?e.yaw:a.yaw+wrap(e.yaw-a.yaw)*(1-Math.exp(-dt*(aim?12:5)))
+  const u=sin(a.yaw)*.55,v=cos(a.yaw)*.55
+  const slope=atan2(ground(x+u,z-v)-ground(x-u,z+v),1.1)
+  a.pitch+=(max(-.5,min(.5,slope))-a.pitch)*min(1,dt*8)
+  const fraction=t=>min(1,max(0,t)),warning=!!e.warn
+  const wind=e.wind?fraction(1-(e.launch-clock)/move.wind):0
+  const swing=e.swung?fraction(1-(clock-e.swung)/.48):0
+  const flinch=fraction(((e.flash||0)-clock)/.26),fall=e.fell?fraction((clock-e.fell)/.64):0
+  G.visible=roomForAnimal(builds,x,z)
+  G.position.set(x,y-max(0,clock-(e.fell||Infinity)-.84)*bodyHeight(e)*1.6,z)
+  G.rotation.set(a.pitch,-a.yaw,0,'YXZ')
+  const bear=e.kind==='bear',rear=bear?(warning?1:e.move==='maul'?wind:0):0
+  body.update(clock+k*3,dt,e.speed,{
+   rear,graze:aim?0:e.rest,up:aim&&!warning?.72:0,wind,swing,move:e.move,side:e.beat%2?1:-1,
+   run:e.running?fraction((clock-e.running+.1)/.28):0,flinch,fall,
+   tired:e.open>clock?fraction((e.open-clock)*2):0,alert:warning?1:0
+  },d)
+  const cue=warning?e.warn:e.wind
+  if(cue&&cue!==a.cue&&d<36){
+   a.cue=cue
+   const key=warning?(bear?'huff':e.kind):move.sound
+   if(!warning||e.kind!=='wolf'||!k)g.sound?.near(key,{x,y:y+.9,z},q)
+  }
+  if(d<22&&e.running&&clock>(a.foot||0)){
+   a.foot=clock+(e.kind==='wolf'?.16:.22)
+   g.sound?.near(e.kind==='wolf'?'step-grass':'stomp',{x,y,z},q,.86)
+  }
+  if(d<22&&e.fell&&!a.thud){
+   a.thud=true;g.sound?.near('thud',{x,y,z},q,min(1,bodyHeight(e)))
+  }
+  if(e.flee>clock&&e.kind==='deer'&&clock>(a.blow||0)&&!k){
+   a.blow=clock+9;g.sound?.near('blow',{x,y:y+1,z},q)
+  }
+  a.scare=0;a.ox=a.oz=a.vx=a.vz=0
+  a.at={x,y,z,d,speed:e.speed,height:bodyHeight(e)}
+  if(e.hp>0&&body.mesh.visible&&G.visible)spot(h,x,y,z,d,camera,dt)
+ }
  let clock=null
  return {live,
   update(dt,camera){
-   const w=g.w.time
+   const w=g.w.time,{tracks={},taken={}}=g.w.province
    // The world clock arrives ten times a second. Run between its ticks.
    if(clock===null||abs(w-(clock+0))>.6)clock=w
    clock+=dt;clock+=(w-clock)*min(1,dt*.8)
    const q=camera.position,night=isNight(clock),me=g.walker,far=me?230:430
    if(g.clock>nextScan){
     nextScan=g.clock+.7
-    near=herds(chart,q.x,q.z,720).filter(h=>awake(h.kind,night))
+    near=herds(chart,q.x,q.z,720)
     builds=(g.w.province.builds||[]).filter(b=>abs(b.x-q.x)<far+125&&abs(b.z-q.z)<far+125)
     const want=[],keep=new Set()
     for(const h of near){
+     const out=!awake(h.kind,night)
+     if(out&&birds[h.kind])continue
      // Birds are seen from further off, and there are never many of them.
      if(birds[h.kind]){const id=h.id+'/0';if(hypot(h.x-q.x,h.z-q.z)<birds[h.kind]){keep.add(id);if(!live.has(id))live.set(id,enter(h,0))}continue}
      if(hypot(h.x-q.x,h.z-q.z)>far+(h.local?24:85))continue
-     for(let k=0;k<h.n;k++){const p=roam(chart,h,k,clock);if(roomForAnimal(builds,p.x,p.z))want.push([hypot(p.x-q.x,p.z-q.z),h,k])}
+     for(let k=0;k<h.n;k++){
+      const id=h.id+'/'+k,e=tracks[id]
+      if(!e&&(out||taken[id]>w))continue
+      const p=e||roam(chart,h,k,clock)
+      const d=hypot(p.x-q.x,p.z-q.z)
+      if(roomForAnimal(builds,p.x,p.z))want.push([e?.target&&d<38?d-100:d,h,k])
+     }
     }
     want.sort((a,b)=>a[0]-b[0])
     for(const [d,h,k] of want.slice(0,limit)){
@@ -64,8 +119,15 @@ export function makeWildlife(scene,chart,g,quality,palette){
     for(const [id,a] of live)if(!keep.has(id)&&a.scare<=0)drop(id,a)
    }
    for(const [id,a] of live){
+    if(tracks[id]){tracked(a,tracks[id],clock,dt,q,camera);continue}
+    if(taken[id]>w){drop(id,a);continue}
     const {h,k,body}=a,p=roam(chart,h,k,clock),kind=creatures[h.kind]
     if(!awake(h.kind,night)){drop(id,a);continue}
+    if(quarry[h.kind]&&me&&!me.row&&!me.deck&&!me.swim&&g.w.province.tracks){
+     if(!habitat(chart,h,p.x,p.z)){body.group.visible=false;a.at=null;continue}
+     tracked(a,{...p,kind:h.kind,scale:beastScale(h,k),beast:true,hp:quarry[h.kind].hp},clock,dt,q,camera)
+     continue
+    }
     if(!roomForAnimal(builds,p.x,p.z)){body.group.visible=false;a.at=null;continue}
     body.group.visible=true
     let x=p.x+a.ox,z=p.z+a.oz,speed=p.speed,yaw=p.yaw

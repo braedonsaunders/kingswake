@@ -188,7 +188,9 @@ export function spotBeast(world,p,a){
  const reach=h.kind==='eagle'?1100:h.kind==='heron'?930:765
  let found=false
  for(let k=0;k<h.n;k++){
-  const {x,z}=roam(world.atlas,h,k,world.w.time)
+  const id=h.id+'/'+k,v=world.w.province
+  if(v.taken?.[id]>world.w.time)continue
+  const {x,z}=v.tracks?.[id]||roam(world.atlas,h,k,world.w.time)
   if(Math.hypot(x-q.x,z-q.z)<=reach&&habitat(world.atlas,h,x,z)&&roomForAnimal(world.w.province.builds,x,z)){found=true;break}
  }
  if(!found)return

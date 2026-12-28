@@ -7,7 +7,7 @@ export const fighters = {
   corsair:  {name:'Corsair',dress:'deckhand',body:'bandit',gun:'pistol',hp:72,speed:3.35,damage:14,reach:2.12},
   bandit:   {name:'Cutthroat', hp:62, speed:3.15, damage:13, wind:.7, reach:2.25, recovery:1.25},
   captain:  {name:'Bandit captain', hp:148, speed:2.6, damage:20, wind:.85, reach:2.55, recovery:1.1},
-  archer:   {name:'Bowman', hp:52, speed:2.8, damage:14, wind:1.35, reach:15, recovery:1.95},
+  archer:   {name:'Archer', hp:52, speed:2.8, damage:14, wind:1.35, reach:15, recovery:1.95},
   vanguard: {name:'House knight', hp:120, speed:2.65, damage:17, wind:.8, reach:2.5, recovery:1.25},
   outrider: {name:'Man-at-arms', hp:79, speed:3.25, damage:15, wind:.75, reach:2.35, recovery:1.35}
 }

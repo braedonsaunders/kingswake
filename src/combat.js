@@ -1,3 +1,4 @@
+import {attacks,bodyHeight,quarry,threats} from '../shared/hunt.js'
 import {pad} from './pad.js'
 import {blows as tells} from '../shared/combat.js'
 import {guns,isGun,loadStages,bayonet} from '../shared/arms.js'
@@ -314,7 +315,7 @@ function effects(scene,game) {
         puff(SMOKE,origin.x,origin.y,origin.z,[way.x*.9,.2,way.z*.9],[.62,.55,.45],heavy?.15:.1,.4,{alpha:.13,grow:2})
         if(heavy)flash(origin,.7)
       }
-      if(m.fatal&&m.id===game.p.id)purse(origin,3)
+      if(m.fatal&&!m.beast&&m.id===game.p.id)purse(origin,3)
     }
   }
   // The instant to answer is written on the blade.
@@ -452,7 +453,7 @@ function combatHUD(game) {
     const t=w.time
     const cx=innerWidth/2,cy=innerHeight/2
     const hit=clock-(feedback?.time??-20)
-    const near=w.enemies.filter(e=>distance(e,p)<18&&e.hp>0&&!e.calm)
+    const near=w.enemies.concat(threats(w),Object.values(w.tracks||{}).filter(e=>!e.target&&e.hp>0&&e.hp<quarry[e.kind].hp)).filter(e=>distance(e,p)<18&&e.hp>0&&!e.calm)
     const shown=game.mode==='play'&&(tally.length||p.stamina<100||near.length||isGun(p.tool)||p.tool==='bow'||hit<.73||incoming)
     canvas.hidden=!shown
     if(!shown)return
@@ -496,26 +497,29 @@ function combatHUD(game) {
       }
       if(remaining>=deadline)return
       deadline=remaining
-      const label=tells[move]?.[4].toUpperCase()||''
+      const label=(attacks[move]?.label||tells[move]?.[4]||'').toUpperCase()
       warning={label:move==='shot'||p.tool!=='sword'?label+' · DODGE':p.stamina<costs.block?'STEP CLEAR':timed?(label?label+' · ':'')+'PARRY':label,color}
     }
     if(incoming)warn(incoming.pos,incoming.remain,'arrow',69,1-clamp(incoming.remain,0,1))
     near.sort((a,b)=>distance(a,p)-distance(b,p))
     for(const e of near){
       const d=distance(e,p)
-      coord.set(e.x,e.y+2.11,e.z).project(camera)
+      const raised=e.beast&&e.kind==='bear'&&(e.warn||e.move==='maul'&&e.wind)
+      coord.set(e.x,e.y+bodyHeight(e)*(raised?1.67:1)+.21,e.z).project(camera)
       const active=e.target===p.id
+      if(e.warn&&near.some(o=>o.target===p.id&&!o.warn))continue
+      if(active&&e.warn&&!warning)warning={label:e.kind==='wolf'?'WOLVES · KEEP THEM IN SIGHT':e.name.toUpperCase()+' · BACK AWAY',color:accent}
       const remain=e.wind-t,progress=clamp(1-remain/(e.duration||.8),0,1)
       const color=remain<=parryWindow?safe:e.move==='crush'?hazard:accent
       const aimed=active&&e.wind&&remain>-.04
       if(aimed&&e.move!=='arrow')warn(e,remain,e.move,56,progress)
       if(aimed&&e.move==='arrow'&&!incoming)warn(e,remain+d/17,e.move,69,progress*.48)
-      if(coord.z<0||coord.z>1||Math.abs(coord.x)>1||d<.6)continue
+      if(e.warn||coord.z<0||coord.z>1||Math.abs(coord.x)>1||d<.6)continue
       const x=(1+coord.x)*cx
       let y=(1-coord.y)*cy
-      const maxHP=fighters[e.kind]?.hp||80
+      const maxHP=quarry[e.kind]?.hp||fighters[e.kind]?.hp||80
       if(d>10&&!e.target&&e.hp>=maxHP)continue
-      if(game.t.ray(camera.position,coord.set(e.x,e.y+1.44,e.z).sub(camera.position),coord.length()-.36))continue
+      if(game.t.ray(camera.position,coord.set(e.x,e.y+(e.beast?bodyHeight(e)*.8:1.44),e.z).sub(camera.position),coord.length()-.36))continue
       for(let i=0;i<3&&boxes.some(q=>Math.abs(q.x-x)<111&&Math.abs(q.y-y)<44);i++)y-=46
       if(y<61||y>cy*1.76)continue
       boxes.push({x,y})
@@ -531,7 +535,7 @@ function combatHUD(game) {
         if(e.wind){
           ctx.fillStyle=color;ctx.fillRect(x-width/2,y+6,width*progress,2)
         }
-        if(d<9)text(e.open>t?'OPEN':'',x,y+22,safe,13)
+        if(d<9&&e.open>t)text('OPEN',x,y+22,safe,13)
       }
     }
     if(warning)text(warning.label,cx,cy+88,warning.color,14)
@@ -588,11 +592,13 @@ function combatHUD(game) {
       if(game.aim){
         const range=game.t.ray(camera.position,camera.getWorldDirection(coord),30)
         let far=range?camera.position.distanceTo(range):30
-        for(const e of w.enemies){
-          coord.set(e.x,e.y+1.09,e.z).project(camera)
+        function measure(e,height){
+          coord.set(e.x,e.y+height,e.z).project(camera)
           const d=distance(e,p)
           if(coord.z<1&&Math.abs(coord.x)*d*camera.aspect<.54&&Math.abs(coord.y)*d<1.56)far=min(far,Math.hypot(d,e.y-p.y))
         }
+        for(const e of w.enemies)if(e.hp>0)measure(e,1.09)
+        for(const a of game.wild?.live.values()||[])if(a.at?.height&&a.body.group.visible)measure(a.at,a.at.height*.72)
         arc(22,PI*.55,PI*1.45,'#1914109c',3)
         arc(22,PI*.55,PI*(.55+charge*.9),settled?accent:ivory,1.7)
         // At the butts there is a pin for every fifteen paces, and nobody to
@@ -608,10 +614,13 @@ function combatHUD(game) {
           }
           return
         }
-        // Secondary pin at the actual drop of the arrow at 30 metres.
-        const pin=trajectory(camera.position,bowVelocity(p.yaw,p.pitch),bowRange/arrowSpeed)
-        const offset=clamp(-coord.copy(pin).project(camera).y*cy,0,cy*.2)
-        ctx.fillStyle=accent;ctx.fillRect(cx-2,cy+offset,4,1.6)
+        // The small pin follows arrow drop at the measured range, so
+        // both sticks and a mouse can place a shot on a small animal.
+        const speed=p.keeps?.includes('gilt')?48:arrowSpeed
+        const pin=trajectory(camera.position,bowVelocity(p.yaw,p.pitch,speed),max(1,far)/speed)
+        const offset=clamp(-coord.copy(pin).project(camera).y*cy,-cy*.12,cy*.2)
+        ctx.fillStyle='#140d0c';ctx.fillRect(cx-3,cy+offset-1,6,4)
+        ctx.fillStyle=accent;ctx.fillRect(cx-2,cy+offset,4,2)
         text((far<30?Math.ceil(far):'30+')+' m',cx,cy+max(48,offset+17),ivory,13)
       }
     }
