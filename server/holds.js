@@ -36,10 +36,10 @@ export function found(world,p,b){
  if(p.first&&p.first.s<2)p.first={s:2,h:b.id}
  const v=world.w.province,list=v.holds??=[],{name}=placeName(b.x,b.z,list.map(h=>h.name))
  const h={id:b.id,name,x:b.x,z:b.z,grade:0,owner:p.id,with:[],born:round(world.w.time)};list.push(h)
- const d=detail(v,h);d.next=world.w.time+4
+ const d=detail(v,h);d.next=world.w.time+4;d.provisions=true
  world.emit({type:'hold',op:'found',hold:h,by:p.name});tellHolds(world);log(world,{h,d},p.name+' lit a fire here and called it '+name+'.','found');return h
 }
-const slim=({stock,kept,waiting,ate,wear,next,burnt,later,stood,had,askedFor,matterAt,wedAt,dawn,...d})=>({...d,lines:linesOut(d),worn:levels(wear)})
+const slim=({stock,kept,finished,provisions,waiting,ate,wear,next,burnt,later,stood,had,askedFor,matterAt,wedAt,dawn,...d})=>({...d,lines:linesOut(d),worn:levels(wear)})
 const levels=wear=>{const o={};for(const k in wear){const n=wornBy(wear[k]);if(n)o[k]=n}return o}
 const whole=(world,h)=>({...slim(detail(world.w.province,h)),call:callOf(mindOf(world).get(h.id))})
 export function tellHolds(world,only){
@@ -54,8 +54,16 @@ export const tended=(world,b)=>{const h=holdOf(world,b);return !!h&&!mindOf(worl
 function arrive(world,c,n,at){
  const {h,d}=c,{w}=world,names=[]
  for(let i=0;i<n;i++){const q=newcomer(++w.serial+(h.id*31),d.folk,wish(world,c));if(d.invite){q.t=d.invite;d.invite=''}q.c=round(w.time);q.x=r1(at.x+i*.8);q.z=r1(at.z+i*.5);q.at=w.time;q.a='idle';d.folk.push(q);c.dirty.add(q);c.start(q);names.push(q.n)}
+ // The founding boat brings enough to get a garden or a fishery working.
+ // A second wave, even after everybody moves away, cannot repeat the gift.
+ let brought=0
+ if(n&&d.provisions){
+  delete d.provisions
+  brought=max(0,min(2,n)*6-d.stock.food)
+  if(brought){give(store(w,h),{food:brought});fareOf(d).in+=brought}
+ }
  const small=n&&d.folk.length>n?along(world,c,d.folk.at(-1),at):null;if(small)names.push(small.n)
- if(names.length)log(world,c,names.slice(0,n).join(' and ')+(d.folk.length===n?' stepped ashore. They were the first.':' came to stay.'),'came')
+ if(names.length)log(world,c,names.slice(0,n).join(' and ')+(d.folk.length===n?' stepped ashore. They were the first.':' came to stay.')+(brought?' They brought '+brought+' rations.':''),'came')
  settle(world,c);return names
 }
 
@@ -335,7 +343,7 @@ function open(world,h){
   try{
    const at=c.depot(k);if(yield* c.go(q,jitter(at,.5)))yield* c.act(q,'lift',1,at.a)
    const [sx,sz]=size(b),r=hypot(sx,sz)/2;if(!(yield* c.go(q,b,{short:r+.5,as:k==='wood'?'plank':'sack'}))){c.refused.add('b'+b.id);return}
-   for(let i=0;i<n&&!b.done;i++){yield* c.act(q,'hammer',1.5/c.craft(q)/skill,b);if(b.done||!world.w.province.builds.includes(b))break;if(!world.work(b))break;if(b.done)c.cry(q,'built');if(i%2===0)sound(b,'wood')}
+   for(let i=0;i<n&&!b.done;i++){yield* c.act(q,'hammer',1.5/c.craft(q)/skill,b);if(b.done||!world.w.province.builds.includes(b))break;if(!world.work(b,null,q))break;if(b.done)c.cry(q,'built');if(i%2===0)sound(b,'wood')}
   }finally{c.coming.set(b.id,max(0,(c.coming.get(b.id)||0)-n))}
  }
  function* finish(q,b){
@@ -509,7 +517,7 @@ export function tickHolds(world){
    const mark=b=>b.id+(b.done?'.':'')+(b.level||'')+(b.joinRev||'')+(b.kind==='room'?b.as+b.beds:''),stamp=c.near().map(mark).join()
    if(stamp!==c.builds){
     const was=new Set(c.builds.split(',')),is=new Set(stamp.split(','));for(const b of [...c.near(),...c.last||[]])if(!was.has(mark(b))||!is.has(mark(b))){c.feet.forget(b.x,b.z,max(...b.kind==='room'?[b.w,b.d]:size(b))/2+2);if(isPier(b.kind))for(let k=0;k<=(b.jetty||0)+8;k+=6){const e=jettyEnd(b,0,k);c.feet.forget(e.x,e.z,b.kind==='harbour'?16:9)}}
-    if(c.builds)for(const b of c.near())if(b.kind==='harbour'&&b.done&&!was.has(mark(b))){log(world,c,'The pier is finished. A real ship can lie here now.','barge');world.emit({type:'hold',op:'pier',id:h.id,name:h.name})}
+    if(c.builds)for(const b of c.near())if(b.kind==='harbour'&&b.done&&!was.has(mark(b))){world.emit({type:'hold',op:'pier',id:h.id,name:h.name})}
     c.builds=stamp;c.last=c.near();c.shoreAt.clear();c.refused.clear();c.way=null;settle(world,c);landings(world,c)
     // A house that has just become one. Whoever drew it should hear about it.
     for(const b of c.last)if(b.kind==='room'){const sign=b.done?b.as+b.beds:'';if(c.houses.has(b.id)&&sign&&c.houses.get(b.id)!==sign)world.emit({type:'hold',op:'room',id:h.id,name:b.name,as:b.as,beds:b.beds,jobs:b.role.jobs,x:r1(b.x),z:r1(b.z)});c.houses.set(b.id,sign)}

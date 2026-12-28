@@ -43,6 +43,7 @@ import {boardersAction,tickBoarders} from './boarders.js'
 import {skiffAction,tickSkiffs} from './skiffs.js'
 import {tickBody} from './body.js'
 import {innAction} from './keepers.js'
+import {built} from './townLife.js'
 import {holdAction,tickHolds} from './holds.js'
 import {keeping,farewell} from './homecoming.js'
 import {holdAt} from '../shared/holds.js'
@@ -203,7 +204,7 @@ export class World{
    p.perks[a.key]=true;this.msg('Learned  ·  '+name,'success',p.id)
   }
  }
- work(b,helper){
+ work(b,helper,settler){
   if(b.done)return false
   const {w}=this,cost=b.cost||plans[b.kind].cost
   const needs=Object.keys(cost).filter(k=>(b.paid[k]||0)<cost[k])
@@ -222,7 +223,8 @@ export class World{
    if(owner)skill(owner,'building',2)
    if(helper&&helper!==owner)skill(helper,'building')
    shelterCrew(this,b)
-   const home=holdAt(w.province,b.x,b.z)
+   const home=town
+   if(home)built(this,home,b,owner,helper,settler)
    this.msg(plans[b.kind].name+(home?' finished in '+home.name:' raised near '+this.atlas.nearest(b.x,b.z).name),'success')
   }
   return true

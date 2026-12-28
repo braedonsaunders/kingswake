@@ -30,7 +30,7 @@ export const party={food:12,gold:6},invite=10
 // What can be put by. A heap by the fire holds a little, a storeyard a good deal.
 export {roomFor,storesOf} from './stores.js'
 // The bigger a place gets, the better it expects to eat. Seconds to a ration.
-export const appetite=grade=>[300,290,225,185,165,155][grade]||155
+export const appetite=grade=>[1000,660,360,225,175,155][grade]||155
 export const bakes=.7
 // Nobody gets up in the night to eat, or not very often.
 export const eats=time=>partOf(time)==='night'?.4:1

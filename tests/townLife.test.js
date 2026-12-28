@@ -149,3 +149,35 @@ test('a mallet does not reach through the wall of a finished house',()=>{
  // One that is only planned, or a shed on posts, is not in anybody's way.
  assert.equal(underMallet([{...house,done:false,id:7,x:0,z:-6.1},at('store',0,0,true)],{x:0,z:0})?.id,7)
 })
+
+test('the last hammer blow credits the helper and the plan in the log and at dawn, once across a restart',()=>{
+ const t=town(),{world,v,p}=t;p.goods.wood=8
+ Object.assign(p.travel,{x:X+7,z:Z})
+ world.action(p,{type:'expedition',op:'plan',kind:'camp',x:X,z:Z,r:0})
+ const h=v.holds[0],d=v.hearths[h.id],b=t.place('cabin')
+ const friend=world.add('j','Juniper');friend.travel={...p.travel};h.with=['Juniper']
+ Object.assign(d.stock,{wood:50,stone:50})
+ while(b.count<b.total-1)assert.ok(world.work(b,p))
+ assert.ok(!d.log.some(l=>l[2]==='built'))
+ assert.ok(world.work(b,friend));assert.equal(world.work(b,friend),false)
+ const lines=d.log.filter(l=>l[2]==='built')
+ assert.equal(lines.length,1);assert.match(lines[0][1],/Juniper.*cabin.*Tester/i)
+ assert.equal(t.of('log').at(-1).line,lines[0])
+ const s=town(JSON.parse(JSON.stringify(world.save())))
+ s.run(350);s.at(hours.bed+30);s.at(hours.rise,10);s.at(hours.bed+30);s.at(hours.rise,10)
+ assert.equal(s.of('dawn').flatMap(m=>m.news).filter(n=>n===lines[0][1]).length,1)
+})
+test('the first boat provisions an empty camp for two full days without fishing',()=>{
+ const t=town(),{world,v,p}=t;p.goods.wood=4
+ Object.assign(p.travel,{x:X+7,z:Z});world.action(p,{type:'expedition',op:'plan',kind:'camp',x:X,z:Z,r:0})
+ const h=v.holds[0],d=v.hearths[h.id]
+ assert.equal(d.stock.food,0)
+ assert.ok(t.run(420,()=>d.folk.length===2));assert.equal(d.stock.food,12)
+ assert.equal(d.fare.in,12);assert.ok(!d.provisions)
+ assert.ok(dietOf(2,0)<5)
+ d.next=d.callAt=d.raidAt=1e9
+ let hungry=false
+ t.run(DAY*2,()=>{if(d.hungry)hungry=true;return false})
+ assert.equal(hungry,false);assert.ok(d.stock.food>0)
+ assert.equal(d.folk.length,2)
+})
