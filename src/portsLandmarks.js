@@ -1,6 +1,7 @@
 import {sides,soot,oak,honey,iron,brass,lime,granite,gilt,navy,tau} from './portsMason.js'
 import {roof,flag,banner,entry,light} from './portsStreet.js'
 import {entrance} from './portsEntries.js'
+import {behind,open} from './portsGates.js'
 import {lathe} from './timbers.js'
 const {PI,sin,cos,min,max,floor}=Math
 
@@ -90,9 +91,10 @@ export function tower(b,r,h,style,l,stage){
 export function gate(b,p,l,stage){
  const {w,h,style,opening}=p,k=opening/2
  const timber=style==='timber',castle=style==='castle'
- const a=w/2-k
+ const a=w/2-k,bare=open.has(l.port.id)&&p.z>-5
  const spire=l.port.id==='crown'?'onion':l.port.id==='rook'?'teeth':'spire'
  entrance(b,p,l,stage)
+ if(stage&&p.z>-5)behind(b,p,l,stage)
  if(stage===0){
   for(const f of sides){
    b.box(timber?'oak':'stone',timber?oak:l.rock,f*(k+a/2),0,0,a,h,3.4,.45)
@@ -101,7 +103,7 @@ export function gate(b,p,l,stage){
   if(timber){
    b.box('oak',honey,0,4.59,0,w+.34,h-4.59,3.52)
    b.box('oak',soot,0,h-.23,0,w+.83,.29,4.52)
-   roof(b,h,w,3.65,3,l.roof,1.2)
+   if(!bare)roof(b,h,w,3.65,3,l.roof,1.2)
   }else{
    const t=2.73+k+.56
    b.arch(0,2.73,0,k,.54,3.64,l.rock,t,17)
@@ -110,7 +112,7 @@ export function gate(b,p,l,stage){
     b.box('stone',granite,0,h-.53,0,w+.46,.62,4.1)
     for(let i=-4;i<=4;i++)b.box('stone',l.rock,i*w/9,h,1.53,1.02,1.1,.84)
     for(const f of sides)tower(b.at(f*(k+a*.54),0,.8),a*.58,h*1.24,spire,l,stage)
-   }else roof(b,h,w,3.6,3.55,l.tile,1.1)
+   }else if(!bare)roof(b,h,w,3.6,3.55,l.tile,1.1)
   }
  }else if(stage===1){
   for(const f of sides){
@@ -118,7 +120,7 @@ export function gate(b,p,l,stage){
    for(const y of [0,2.33])b.box('stone',granite,f*(k+a/2),y,0,a+.32,.48,3.79)
    const z=castle?3.98:2
    banner(b,f*(k+a*.51),timber?4.83:6.58,z,min(1.6,a*.75),timber?2:3.3,l.dye,l.port.id)
-   if(!castle)flag(b,f*(w*.5-1.02),h,0,4.5,2.54,l.trim)
+   if(!castle&&!bare)flag(b,f*(w*.5-1.02),h,0,4.5,2.54,l.trim)
   }
   if(castle)for(let i=-2;i<=2;i++)light(b,i*1.15,h-3.05,1.74,.55,1.58,i%2,stage)
   const y=timber?5.26:castle?h-2.19:7.23

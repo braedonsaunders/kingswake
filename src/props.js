@@ -185,6 +185,7 @@ export function loadProps(renderer){
   geometry.setAttribute('trait',new T.BufferAttribute(trait,4))
   geometry.setAttribute('uv',new T.BufferAttribute(uv,2,true))
   geometry.setIndex(new T.BufferAttribute(index,1))
+  geometry.userData.shared=true
   geometry.boundingSphere=new T.Sphere(new T.Vector3(),1e9)
   loaded=true
   for(const f of waiting.splice(0))f()

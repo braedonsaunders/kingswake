@@ -32,11 +32,12 @@ export function outfit(kind,rnd){
  let s=Math.floor(n*2147483646)+1;const shape=small.has(kind)?undefined:Array.from({length:8},()=>{s=s*48271%2147483647;const v=s/2147483647*2-1;return Math.round(v*85)/100})
  return {top,bottom,second,hair:h,skin:n<.4?0:n<.58?1:n<.73?2:n<.85?3:n<.94?4:5,...(shape?{shape}:{})}
 }
-// Four numbers the shader can take apart again. A plain colour is a dye for the
-// garment that shows most.
+// A plain colour is a dye for the garment that shows most.
+export const asLook=(kind,look)=>typeof look==='number'?{[garments[main[kind]??0]]:look}:look||{}
+// Four numbers the shader can take apart again.
 export function packed(kind,look){
  if(look==null)return [-1,-1,-1,0]
- if(typeof look==='number'){const l={};l[garments[main[kind]??0]]=look;look=l}
+ look=asLook(kind,look)
  const h=look.hair,five=v=>Math.round((v&255)/255*31)
  return [look.top??-1,look.bottom??-1,look.second??-1,(h==null?0:32768+five(h>>16)*1024+five(h>>8)*32+five(h))+65536*(look.skin||0)]
 }

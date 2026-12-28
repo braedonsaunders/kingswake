@@ -1,6 +1,6 @@
 import * as T from 'three'
 import {makePerson} from './people.js'
-import {dyed,present} from './figures.js'
+import {dressed,dyed,present} from './figures.js'
 import {single,has} from './props.js'
 import {enrol} from './crowd.js'
 const {sin,cos,PI,atan2,hypot,min,max}=Math,spot=new T.Vector3()
@@ -32,12 +32,12 @@ export function makeFolk(kit,list){
   group.scale.setScalar(o.size||(women.has(o.as)?.95:1))
   const body=group.children[0],bone=n=>group.getObjectByName(n)
   // Only the outside of a ghost shows: his far side is put behind his near one.
-  let veil=null
+  let veil=null,hat=null
   if(o.ghost){
    body.material=shade(body.material,o.ghost.k&&o.ghost);body.renderOrder=3
    veil=new T.SkinnedMesh(body.geometry,own??=new T.MeshBasicMaterial({name:'Veil',colorWrite:false,transparent:true,polygonOffset:true,polygonOffsetFactor:1,polygonOffsetUnits:1}))
    veil.renderOrder=2;veil.bind(body.skeleton,body.bindMatrix);veil.boundingSphere=body.boundingSphere;group.add(veil)
-  }else if(o.dye)body.material=dyed(as,o.dye)
+  }else hat=dressed(group,as,o.dye??null,o.name||kit.site.id+'.'+o.id)
   const b={hips:bone('hips'),chest:bone('chest'),head:bone('head'),armR:bone('arm-1'),elbR:bone('elbow-1'),handR:bone('hand-1'),armL:bone('arm1'),elbL:bone('elbow1'),handL:bone('hand1'),legs:[-1,1].map(f=>['thigh','calf','foot'].map(n=>bone(n+f)))}
   for(const [side,name,x=0,y=-.1,z=0,a=0,pitch=0,roll=0,s=1] of o.holds||[]){
    const m=typeof name==='string'?has(name)&&single(name):name
@@ -45,7 +45,7 @@ export function makeFolk(kit,list){
    m.position.set(x,y,z);m.rotation.set(pitch,a,roll,'YXZ');m.scale.setScalar(s);(side<0?b.handR:b.handL).add(m)
   }
   if(o.wears){const m=o.wears;b.chest.add(m)}
-  const q={o,veil,key:kit.site.id+'.'+o.id,still:!!o.pose,speak,group,update,grasp,body,b,last:0,ghost:o.ghost,hit:-9,voice:(women.has(o.as)?3:0)+i%3,at(){const p=kit.toWorld(group.position.x,group.position.z);group.getWorldPosition(spot);p.y=spot.y;return p},
+  const q={o,veil,hat,key:kit.site.id+'.'+o.id,still:!!o.pose,speak,group,update,grasp,body,b,last:0,ghost:o.ghost,hit:-9,voice:(women.has(o.as)?3:0)+i%3,at(){const p=kit.toWorld(group.position.x,group.position.z);group.getWorldPosition(spot);p.y=spot.y;return p},
    strike(t){q.hit=t}}
   q.leave=enrol(q)
   return q
@@ -78,7 +78,7 @@ export function makeFolk(kit,list){
     flinch(q,t)
    }
   },
-  dispose(){for(const q of all){q.leave?.();q.body.skeleton.dispose();if(q.body.material.userData.own)q.body.material.dispose()}}
+  dispose(){for(const q of all){q.leave?.();q.hat?.release();q.body.skeleton.dispose();if(q.body.material.userData.own)q.body.material.dispose()}}
  }
 }
 const flinch=({b,hit},t)=>{

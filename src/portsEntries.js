@@ -1,6 +1,7 @@
 import {sides,soot,oak,honey,iron,brass,lime,granite,gilt,navy,tau} from './portsMason.js'
 import {flag,roof,light} from './portsStreet.js'
 import {bell} from './portsTrades.js'
+import {gatework,own} from './portsGates.js'
 const {sin,cos,PI}=Math
 
 // Maritime emblems are large enough to identify the berth before the
@@ -189,7 +190,8 @@ function hearth(b,l){
 export function entrance(b,p,l,stage){
  if(p.z<-5||stage===2)return
  const {kind,id}=l.port
- if(!stage){
+ if(own.has(id))gatework(b,l,stage)
+ if(!stage&&(!own.has(id)||id==='thorn')){
   if(kind==='capital')crown(b.at(0,12.64,2.37),l)
   if(kind==='abbey')chapel(b,l)
   if(kind==='glass')glass(b,l)
@@ -197,7 +199,8 @@ export function entrance(b,p,l,stage){
   if(kind==='forge')hearth(b,l)
   if(kind==='market')trade(b,l)
   if(p.style==='timber')watch(b,l)
- }else{
+ }
+ if(stage){
   if(kind==='fort'||kind==='capital'){
    // Raised iron grate with teeth above head height even at the edges.
    for(let i=-6;i<=6;i++){
@@ -208,9 +211,9 @@ export function entrance(b,p,l,stage){
    b.box('plain',iron,0,4.94,1.13,5.37,.112,.112)
   }
   if(kind==='abbey')rose(b.at(0,9.82,1.95),1.45,l,true)
-  if(id==='rook'||id==='elm'||id==='thorn'){
-   const c=id==='rook'?iron:l.dye
-   const m=b.at(0,id==='rook'?13.94:12.4,2.38)
+  if(id==='elm'||id==='thorn'){
+   const c=l.dye
+   const m=b.at(0,12.4,2.38)
    disc(m,1.39,c)
    for(const f of sides)m.beam('brass',gilt,[f*.61,-.04,.111],[0,-.84,.111],.156)
    m.beam('brass',gilt,[0,-1,.13],[0,1,.13],.192)

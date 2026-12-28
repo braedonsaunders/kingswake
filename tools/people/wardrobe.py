@@ -31,7 +31,7 @@ LABEL={
  'elder':'H H S . T H T . T T . T .','clerk':'. S S H H . T T . . T B .','merchant':'S . S . H A B<1.09:. T T . B T .',
  'maid':'S H S H H S T B<1.14:T B<1.14:T A B S .','crone':'H S H . A S B<1.05:T T A A S B .','deckhand':'S H H H . T S B<1.13:. H T S B B',
  'guard':'. . S . . . . . T . . T .<.52:B','captain':'. S S T H A S<1.3:. T T T . T B','lord':'H S S S . . . T T T . . .<.56:T',
- 'abbess':'T S T S . T T T . . T T S','archer':'S S T T . S . . T . . T .','raider':'S A A T T . . . . . B . .<.45:B',
+ 'abbess':'A S T S . A T T . . T T S','archer':'S S T T . S . . T . . T .','raider':'S A A T T . . . . . B . .<.45:B',
  'brute':'S . . . . . . . . . . . .','cutthroat':'S S S S H S T A . T . .<.7:T B'}
 CODE={'.':0,'T':1,'B':2,'A':3,'H':4,'S':5};S=1024;OUT=(640,512)
 def linear(c):
@@ -90,7 +90,7 @@ def islands(P,N,Z,kind,tree,name):
 # them apart, this can: half the width of a forehead, and its height above the eyes.
 BROW={'maid':(.063,.094)}
 # Whoever has no beard and short hair has none below the chin either: a collar.
-COLLAR={'docker':3,'cook':1,'cutthroat':1}
+COLLAR={'docker':3,'cook':1,'cutthroat':1};BIB=(.13,1.435)
 def forehead(P,N,Z,kind,name):
  if name in COLLAR:
   cx,cy,cz=faces[name]['chin'];kind=kind.copy();kind[(kind==4)&(P[:,1]<cy+.002+.052*np.clip((P[:,2]-cz-.04)/.06,0,1))]=COLLAR[name]
@@ -120,6 +120,9 @@ def sort(name,art):
  for _ in range(2):
   _,j=tree.query(X,k=14,workers=4);votes=np.stack([(kind[j]==c).sum(1) for c in range(6)],1);votes[np.arange(len(kind)),kind]+=2;kind=votes.argmax(1).astype(np.uint8)
  kind=forehead(P,N,Z,islands(P,N,Z,kind,tree,name),name)
+ # Starched linen stays white: the band, the edge of the veil, and the collar right
+ # down to its hem, though its shadow is as grey as the habit.
+ if name=='abbess':kind[(kind==1)&(Z==1)&(N[:,2]<-.1)&(abs(P[:,0])<BIB[0])&(P[:,1]>BIB[1])]=3;kind[(kind==3)&(((Z!=0)&(P[:,1]<BIB[1]))|((Z==0)&(abs(N[:,0])>.72)&(abs(P[:,0])>.095)))]=1;kind[kind==3]=0
  light=linear(C)@[.24,.68,.08];mean=[round(float(np.median(light[kind==c])),4) if (kind==c).sum()>400 else 0 for c in (1,2,3,4)]
  sheet=np.zeros(OUT,np.uint8)
  for level,box in enumerate(((0,0,1,W/H,512),(0,W/H,.25,.25*W/H,128),(.25,W/H,.25,.25*W/H,128))):

@@ -597,5 +597,7 @@ def hay(f):
 FORGED={'sack':(sack,0,512,()),'swag':(swag,0,512,()),'grain':(grain,0,512,()),'hay':(hay,0,1024,()),'embers':(embers,1<<30,1024,('glow',)),'helm':(helm,2600,1024,()),'bell':(bell,1500,512,()),'anchor':(anchor,1500,1024,()),'block':(tackle,1400,512,()),'brazier':(brazier,3600,1024,('glow',)),'anvil':(anvil,1300,1024,()),'candle':(candle,1100,256,()),
  'coil':(coil,0,512,()),'netheap':(netheap,0,1024,()),'trap':(trap,0,512,()),'handbasket':(handbasket,0,512,()),'gold':(gold,0,512,()),'plates':(plates,0,256,()),'pitcher':(pitcher,0,512,()),'pewter':(pewter,0,512,()),
  'jug':(jug,0,512,()),'tankard':(tankard,0,512,()),'mug':(mug,0,256,()),'bowl':(bowl,0,256,()),'amphora':(amphora,0,512,()),'grindstone':(grindstone,0,512,()),'flowers':(flowers,0,512,()),'urnflowers':(urnflowers,0,512,()),'herbs':(herbs,0,512,()),'ledger':(ledger,0,256,())}
+import hats
+STUFF.update(hats.STUFF);DRAWN.update(hats.DRAWN);FORGED.update(hats.HATS)
 def forge(name,folder):
  make,tris,px,split=FORGED[name];f=Forge(folder,seed=sum(map(ord,name)));make(f);groups,mats=f.finish(px,split);return groups,mats,px

@@ -6,7 +6,7 @@ import {Mason,sides,tau,brass,gilt,honey,oak,lime} from './portsMason.js'
 import {has,size,single} from './props.js'
 import {band,lathe,norm} from './timbers.js'
 import {plumb} from './plumb.js'
-import {dyed,present} from './figures.js'
+import {dressed,dyed,present} from './figures.js'
 import {streetRandom as seeded} from '../shared/streets.js'
 import {outfit as clothes} from './wardrobe.js'
 import {makePerson} from './people.js'
@@ -139,12 +139,13 @@ function outfit(site,group,i,look,npc,palette,stall){
  const dye=npc?.role==='market'&&site.d.port.id==='crown'?0x203a68:
   look.kind==='guard'?site.l.dye:npc&&i<1?null:[null,site.l.dye,site.l.trim,0xd59241,0x5a788c,0xa4422a,0x77873e][(i*3+Math.abs(site.d.seed))%7]
  // Whoever has a name keeps the clothes they are known by.
- body.material=dyed(look.as,npc?visage(look.name,look.as):stall?.rival||stall?.host?look.dye??null:look.kind==='guard'?dye:clothes(look.as,seeded((Math.abs(site.d.seed)*31+i*977+13)>>>0)))
+ const hat=dressed(group,look.as,npc?visage(look.name,look.as):stall?.rival||stall?.host?look.dye??null:look.kind==='guard'?dye:clothes(look.as,seeded((Math.abs(site.d.seed)*31+i*977+13)>>>0)),npc||stall?.host||stall?.rival?look.name:'')
  if(stall?.rival)holdCards(group)
  else if(stall?.guest)carry(group,1,['tankard','mug'].find(has),0,-.15,-.06,{a:PI/2})
  if(work)tradeTool(group,work,dye??site.l.dye,palette)
  if(npc?.role==='market')carry(group,1,'ledger',-.036,-.165,-.012,{pitch:.1})
  return {freeHand:look.kind!=='guard',dispose(){
+  hat?.release();hat?.removeFromParent()
   body.skeleton.dispose()
   group.traverse(m=>{if(m.isMesh&&m!==body&&!m.geometry.userData.shared)m.geometry.dispose()})
  }}

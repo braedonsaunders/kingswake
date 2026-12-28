@@ -3,7 +3,8 @@ import cast from './cast.js'
 import faces from './faces.js'
 import {transcoder,adopt} from './surfaces.js'
 import {kin,youngFace,reshape} from './young.js'
-import {packed,outfit,lightOf,skinsOf,dyeVertex,dyeVertexMain,dyeFragment,dyeFragmentMain} from './wardrobe.js'
+import {capUniforms,capVertex,hatOf,wearHat} from './hats.js'
+import {asLook,packed,outfit,lightOf,skinsOf,dyeVertex,dyeVertexMain,dyeFragment,dyeFragmentMain} from './wardrobe.js'
 
 // The people of the lake: photographic figures on the game's own skeleton,
 // written by tools/people/build.py. Everyone of a kind shares one vertex buffer
@@ -65,7 +66,9 @@ function fabric(kind,colour,normal,cuts,look,many){
  // A face of one's own: jaw, length, nose, cheekbones, brow. Nothing much, each of
  // them; it is what tells two sisters apart.
  const shape=f&&look?.shape,cast_=shape&&[new T.Vector4(...shape.slice(0,4)),new T.Vector4(shape[4]||0,shape[5]||0,shape[6]||0,shape[7]||0)]
+ const cap=capUniforms(kind,look?.hat)
  material.onBeforeCompile=shader=>{
+  if(cap)Object.assign(shader.uniforms,cap)
   Object.assign(shader.uniforms,{cuts:{value:cuts},cutLight:{value:light},tones:{value:skins}})
   if(!many)shader.uniforms.dyeing={value:own}
   if(f||fresh){
@@ -84,7 +87,7 @@ function fabric(kind,colour,normal,cuts,look,many){
     transformed.y-=far*.24*visage[0].y*smoothstep(.25,1.5,u)*head;
     float nose=exp(-pow((u-.56)/.3,2.))*exp(-pow(X/.0155,2.))*step(position.z,mouthAt.w+.045);
     transformed.z-=nose*.0105*visage[0].z;transformed.y-=nose*.006*visage[1].z;transformed.x+=X*nose*.5*visage[1].w;
-    transformed.z-=.006*visage[1].x*brow*front*exp(-pow(X/.055,2.));transformed.z-=.008*visage[0].x*smoothstep(1.2,1.75,u)*head*front;}`:''}`:fresh?'\nvFace=position;':''))
+    transformed.z-=.006*visage[1].x*brow*front*exp(-pow(X/.055,2.));transformed.z-=.008*visage[0].x*smoothstep(1.2,1.75,u)*head*front;}`:''}`:fresh?'\nvFace=position;':'')+(cap?capVertex:''))
   if(f||fresh)shader.vertexShader=(cast_?'uniform vec4 eyeAt[2],mouthAt,visage[2];':'')+'varying vec3 vFace;'+(f?' varying vec2 vLive;\n':'\n')+shader.vertexShader
   shader.fragmentShader='varying float vSheen;\n'+dyeFragment+shader.fragmentShader
    .replace('#include <map_fragment>','#include <map_fragment>\n'+dyeFragmentMain+(fresh?`
@@ -168,13 +171,14 @@ function fabric(kind,colour,normal,cuts,look,many){
      reflectedLight.indirectDiffuse*=mix(vec3(1.),vec3(1.07,.98,.95),kwSkin*(1.-smoothstep(-.2,.3,nl)));}
     #endif`:''))
    .replace('#include <metalnessmap_fragment>','float metalnessFactor=clamp(vSheen,0.,.6);')
+  if(cap)shader.vertexShader='uniform vec4 capAt,capRoom;uniform float capLow;\n'+shader.vertexShader
   if(f||fresh)shader.fragmentShader='uniform vec4 eyeAt[2],mouthAt; varying vec3 vFace;'+(f?` uniform vec3 lidTint; varying vec2 vLive;float kwPore=0.;
    float kwFleck(vec3 p){p=fract(p*vec3(.1031,.1030,.0973));p+=dot(p,p.yxz+33.33);return fract((p.x+p.y)*p.z);}
    float kwMottle(vec3 p){vec3 i=floor(p),f=p-i;f*=f*(3.-2.*f);vec2 o=vec2(0.,1.);
     return mix(mix(mix(kwFleck(i),kwFleck(i+o.yxx),f.x),mix(kwFleck(i+o.xyx),kwFleck(i+o.yyx),f.x),f.y),mix(mix(kwFleck(i+o.xxy),kwFleck(i+o.yxy),f.x),mix(kwFleck(i+o.xyy),kwFleck(i+o.yyy),f.x),f.y),f.z);}
 `:'\n')+shader.fragmentShader
  }
- material.customProgramCacheKey=()=>'figure'+(f?' face':'')+(cast_?' own':'')+(fresh?' fresh':'')+(many?' many':'')
+ material.customProgramCacheKey=()=>'figure'+(f?' face':'')+(cast_?' own':'')+(cap?' cap':'')+(fresh?' fresh':'')+(many?' many':'')
  return material
 }
 // The same clothes from another vat. A number is a dye for the garment that
@@ -183,11 +187,17 @@ const rail=new Map()
 export function dyed(kind,look){
  const p=person(kind)
  if(look==null)return p.material
- const key=kind+packed(kind,look).join()+(look.shape||'');let m=rail.get(key)
+ const key=kind+packed(kind,look).join()+(look.shape||'')+(look.hat?.name||'');let m=rail.get(key)
  if(m){rail.delete(key);rail.set(key,m);return m}
  rail.set(key,m=fabric(kind,p.material.map,p.material.normalMap,p.cuts,look))
  if(rail.size>220){const [k,o]=rail.entries().next().value;rail.delete(k);o.dispose()}
  return m
+}
+// Whoever has a name may have a hat to go with it. Gives back the hat, which has
+// to be released when they go.
+export function dressed(group,kind,look,who){
+ const hat=hatOf(who,kind);group.children[0].material=dyed(kind,hat?{...asLook(kind,look),hat}:look)
+ return hat?wearHat(group,kind,hat):null
 }
 // Dresses somebody who has just walked on. The same seed is the same person.
 export function wear(who,seed,look){
