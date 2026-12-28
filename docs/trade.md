@@ -10,6 +10,8 @@ what is not found where they are, because no town has everything.
 | Purse, `p.gold` | crowns, no limit | one player |
 | Pack, `p.goods` | 200 weight at full speed, 400 maximum | one player |
 | Hold, `p.ship.goods` | crates of 100, by the size of the hull (`specs(s).cargo`) | one player |
+| Chest, `b.goods` | 400 weight for a small chest, 1,200 for a large one | whoever placed it |
+| Pile, `pile.goods` | goods left on the ground | open to everyone |
 | Town store, `d.stock` | what the storeyards have room for, and the town's own crowns | one town |
 
 - A town belongs to whoever lit its fire (`h.owner`), who can share it with others by name
@@ -44,12 +46,12 @@ what is not found where they are, because no town has everything.
 | Good | Weight per piece |
 | --- | ---: |
 | Rations, fish | 0.5 |
-| Grain, maple sugar | 1 |
+| Grain, maple sugar, linen dressing, stew, splitting wedge, beacon oil | 1 |
 | Cloth, furs | 1.5 |
 | Timber, tools | 2 |
 | Stone, iron | 3 |
 
-Crowns, equipment and supplies have no weight. Up to 200 there is no penalty. Above 200 the
+Crowns and personal equipment have no weight. Up to 200 there is no penalty. Above 200 the
 player cannot run or jump. Walking and swimming slow evenly to half speed at 400. Steps, ladders,
 boats, surfacing and doors keep working. A gathering stroke that would exceed 400 leaves the
 resource in place. Dropped goods form a pile anyone can take from. Piles within three metres
@@ -62,6 +64,28 @@ or a change of fittings cannot displace existing cargo.
 An earned reward always fits somewhere. Crowns go straight into the purse. Goods fill the pack,
 then the player's own ship if she is at that pier, then a personal balance in `p.held` that can
 be collected at any harbour market. The game says how much is waiting and where to collect it.
+
+## Opening and sharing storage
+
+Use E or Xbox X on foot to open a nearby container. The inventory also lists nearby containers.
+A ship's hold is available at its pier and to the captain aboard. A harbour market gives access
+to the player's own waiting rewards. A visitor can see and add to a town store. Only people
+who manage that town can take from it or rearrange it.
+
+Both building views offer the small chest for eight timber and the large chest for twenty
+timber and two iron. Neither needs a founding fire. A new chest is unlocked. Outside a town
+anyone can use it. In town, the builder and the people who manage the town can use it.
+Only the builder can lock or unlock it. Once locked, only the builder can open or dismantle it.
+Keep within three metres. The lid stays open until the last person closes it or leaves.
+Dismantling leaves the contents in a pile. If a new pile would exceed the lake's limit, the
+chest stays intact.
+
+The four crafted supplies stack in groups of 24 and can change hands through chests, stores
+and piles. The ten market goods stack in hundreds. Equipped tools and gear stay with the player.
+Counts determine what exists. Each pack, hold, store, chest and pile saves the squares of
+its stacks in `lay`. Waiting rewards use `p.heldLay`. A transfer checks the current square,
+quantity, access and distance on the server. Moving everything follows the order of the squares
+and tells the player how many pieces stayed behind if space ran out.
 
 ## Starting a new lake
 

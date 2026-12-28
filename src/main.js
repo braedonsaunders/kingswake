@@ -950,6 +950,7 @@ function hud(){
  if(g.navPaused){
   if($('watch-status'))write('watch-status',watchStatus())
   if(menuPage==='hail')g.hail.update(true)
+  if(menuPage==='pack'&&g.mode==='dialog')g.inventory.update()
   return
  }
  if(g.mode!=='loading')g.inventory.tend()

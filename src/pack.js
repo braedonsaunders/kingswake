@@ -59,7 +59,7 @@ export const kitIcon=(k,p)=>{
 export function beltSlots(p,edit=false){
  return p.belt.map((k,i)=>{
   const tag=edit?'button':'div'
-  return `<${tag} class="slot ${k===p.tool?'selected':''} ${k?'':'blank'}" data-slot="${i}" title="${k?title(p,k):'Empty'}" ${edit?'aria-label="Assign to slot '+(i+1)+'"':''}><b>${i+1}</b>${k?kitIcon(k,p):edit?'＋':''}${p.pack?.[k]?`<em>${p.pack[k]}</em>`:''}</${tag}>`
+  return `<${tag} class="slot ${k===p.tool?'selected':''} ${k?'':'blank'}" data-slot="${i}" title="${k?title(p,k):'Empty'}" ${edit?'aria-label="Assign to slot '+(i+1)+'"':''}><b>${i+1}</b>${k?kitIcon(k,p):edit?'＋':''}${p.goods?.[k]?`<em>${p.goods[k]}</em>`:''}</${tag}>`
  }).join('')
 }
 

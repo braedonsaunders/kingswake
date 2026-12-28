@@ -6,6 +6,12 @@
 // solids: x, z, width, depth, height. spots: x, z, yaw, what is done there.
 const {abs,min,max,sin,cos}=Math
 export const works={
+ smallChest:{name:'Small chest',group:'work',w:1.2,d:.76,cost:{wood:8},capacity:400,
+  desc:'A plank chest. Holds 400 weight. Lock it to keep the contents private.',
+  solids:[[0,0,1.18,.74,.84]]},
+ largeChest:{name:'Large chest',group:'work',w:1.8,d:.94,cost:{wood:20,ore:2},capacity:1200,
+  desc:'An iron-bound chest. Holds 1,200 weight. Lock it to keep the contents private.',
+  solids:[[0,0,1.78,.92,1.02]]},
  camp:{name:'Founding fire',group:'found',w:6,d:6,cost:{wood:2},beds:0,
   desc:'Light a fire and give the place a name. A boat with two settlers will see the smoke.',
   solids:[[0,0,1.2,1.2,.6],[-2.45,-2.3,.4,.4,4],[1.9,-2.05,2.05,1.8,1.5]],

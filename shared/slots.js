@@ -4,7 +4,7 @@
 import {weights} from './goods.js'
 // The four supplies are carried like everything else.
 export const lightKit={dressing:1,stew:1,wedge:1,oil:1}
-export const weightOf=k=>weights[k]??lightKit[k]??0
+export const weightOf=k=>weights[k]??0
 export const stackOf=k=>Object.hasOwn(lightKit,k)?24:100
 export const across=6
 const most=600,{min,max,floor,ceil}=Math
@@ -26,7 +26,7 @@ export function settle(layout,counts){
  }
  return trim(out)
 }
-const square=i=>Number.isInteger(i)&&i>=0&&i<most
+export const square=i=>Number.isInteger(i)&&i>=0&&i<most
 // Moves n from one square to another: onto an empty one it splits, onto the same
 // thing it stacks, onto something else the two change places. Returns false and
 // changes nothing when that cannot be done.

@@ -2,14 +2,14 @@
 // pier and the pack on your back count as one: she is loaded first.
 import {trades,strike,costs,pays,remember,wares} from '../shared/market.js'
 import {holdHere,holdLimit,loadOf,fits} from '../shared/goods.js'
-import {materials,hold,exchange,good} from './goods.js'
+import {pack,hold,exchange,good} from './goods.js'
 
 export function marketAction(world,p,a){
  const {w}=world,id=p.district,fail=t=>world.msg(t,'',p.id)
  if(!trades[id]||!(p.hp>0)||!p.travel)return
  if(a.op==='look')return remember(p,w,id)
- if(!['buy','sell'].includes(a.op)||!good(a.k)||!Number.isInteger(a.n)||a.n<1)return
- const {k,n}=a,name=wares[k].name.toLowerCase(),ship=holdHere(w,p),at=[...(ship?[hold(ship)]:[]),...materials(w,p)]
+ if(!['buy','sell'].includes(a.op)||!good(a.k)||!Object.hasOwn(wares,a.k)||!Number.isInteger(a.n)||a.n<1)return
+ const {k,n}=a,name=wares[k].name.toLowerCase(),ship=holdHere(w,p),at=[...(ship?[hold(ship)]:[]),pack(p)]
  if(a.op==='buy'){
   const crowns=costs(w,id,k,n)
   if(!crowns)return fail('Nobody here sells '+name+'.')

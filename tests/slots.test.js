@@ -4,7 +4,7 @@ import {settle,arrange,sorted,place,lift,tally,stackOf,weigh,rowsFor,half} from 
 import {cargoKeys} from '../shared/goods.js'
 const dice=seed=>()=>{seed=Math.imul(seed^seed>>>15,seed|1);seed^=seed+Math.imul(seed^seed>>>7,seed|61);return ((seed^seed>>>14)>>>0)/2**32}
 const some=c=>Object.fromEntries(Object.entries(c).filter(([,n])=>n>0))
-const keys=[...cargoKeys,'dressing','stew','wedge','oil']
+const keys=cargoKeys
 
 test('a layout always adds up to what is there, whatever is done to either',()=>{
  for(let seed=1;seed<=40;seed++){

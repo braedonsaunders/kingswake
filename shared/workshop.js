@@ -99,7 +99,6 @@ export function useError(w,p,b,id){
  if(['steel','axe','coat','bow','drill'].includes(key)&&p.gear[key])return 'Already equipped'
  if(key==='rest'&&p.workshop?.rest>w.time)return 'Rest again in '+Math.ceil(p.workshop.rest-w.time)+'s'
  if(key==='meal'&&p.hp>=100&&p.food>=100)return 'Already full'
- if((p.pack?.[key]||0)+n>24&&!timed(key))return 'Pack full'
  const until=w.time+duration(b,n)-5
  const buffs=key==='both'?['tools','edge']:[key]
  if(timed(key)&&key!=='rest'&&buffs.every(k=>(k==='fed'?p.fed:p.workshop?.[k])>until))return 'Already active'

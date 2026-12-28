@@ -98,8 +98,9 @@ const counterOf=async()=>{
  const make=(id,hull='swift')=>({id,name:id,hp:100,district:'west',travel:{x:-21132,z:380},...newPockets(),ship:{name:'Swift',hull,fit:{},port:'west',active:false,goods:emptyGoods()}})
  return {marketAction,world,w,said,make,loadOf,cargoKeys,holdLimit}
 }
-test('the ware names and keys agree with what can be carried',async()=>{
- const {cargoKeys}=await counterOf();assert.deepEqual([...cargoKeys].sort(),[...wareKeys].sort())
+test('the pack holds market wares and the four crafted supplies',async()=>{
+ const {cargoKeys}=await counterOf()
+ assert.deepEqual([...cargoKeys].sort(),[...wareKeys,'dressing','stew','wedge','oil'].sort())
 })
 test('a purchase goes into the ship at the pier first, and only what fits is sold',async()=>{
  const {marketAction,world,said,make,loadOf,holdLimit}=await counterOf(),p=make('ann'),n=holdLimit(p.ship)+10;p.gold=5000
@@ -131,7 +132,7 @@ test('a thousand trades by two people make and lose nothing but what was agreed'
 test('the counter refuses what no honest screen would send',async()=>{
  const {marketAction,world,w,make}=await counterOf(),p=make('eve');p.gold=100
  const was=JSON.stringify(p)
- for(const a of [{op:'buy',k:'__proto__',n:1},{op:'buy',k:'gold',n:1},{op:'sell',k:'food',n:-4},{op:'buy',k:'wood',n:'10'},{op:'buy',k:'wood',n:1e12},{op:'steal',k:'wood',n:1},{},{op:'sell',k:['food'],n:1}])marketAction(world,p,a)
+ for(const a of [{op:'buy',k:'oil',n:1},{op:'sell',k:'stew',n:1},{op:'buy',k:'__proto__',n:1},{op:'buy',k:'gold',n:1},{op:'sell',k:'food',n:-4},{op:'buy',k:'wood',n:'10'},{op:'buy',k:'wood',n:1e12},{op:'steal',k:'wood',n:1},{},{op:'sell',k:['food'],n:1}])marketAction(world,p,a)
  assert.equal(JSON.stringify(p),was)
  p.district=null;marketAction(world,p,{op:'sell',k:'food',n:4});p.district='west';p.hp=0;marketAction(world,p,{op:'sell',k:'food',n:4})
  assert.equal(JSON.stringify({...p,district:'west',hp:100}),was);assert.ok(!w.market)

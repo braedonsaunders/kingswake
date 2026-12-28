@@ -1,4 +1,4 @@
-import {pay,materials} from './goods.js'
+import {pay,makeSupply} from './goods.js'
 import {needs,supplies,newItem,bindSlot,owns} from '../shared/kit.js'
 
 export function kitAction(game,p,a){
@@ -10,8 +10,7 @@ export function kitAction(game,p,a){
  if(a.type==='pack'){
   const block=needs(w,p,k)
   if(block)return fail(block)
-  if(!pay(materials(w,p),item.cost))return
-  p.pack[k]=(p.pack[k]||0)+item.batch
+  if(!makeSupply(w,p,item.cost,{[k]:item.batch}))return fail('Make room in your pack first.')
   newItem(p,k)
   game.msg(item.name+'  ×  '+item.batch,'build',p.id)
   return
@@ -31,9 +30,8 @@ export function kitAction(game,p,a){
   if(p.lamp>w.time)return fail('Lantern already fueled')
   p.lamp=w.time+180
  }
- p.pack[k]--
- if(!p.pack[k]){
-  delete p.pack[k]
+ pay(p,{[k]:1})
+ if(!p.goods[k]){
   const slot=p.belt.indexOf(k)
   if(slot>=0)p.belt[slot]=null
  }

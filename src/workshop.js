@@ -192,7 +192,7 @@ export function createWorkshop(g,{send,note,pose,mode,resume}){
  function stamp(){
   const b=selected()
   const issue=tab==='Craft'&&recipe&&b?useError(g.w,g.p,b,recipe):''
-  return JSON.stringify([baseId,buildings().map(j=>j.id),suppliesAt(g.w,g.p),g.p.parts,g.p.stores,ws(),b?.furniture,b?.joinery,g.p.workshop,g.p.fed,issue,g.p.pack,g.p.gear])
+  return JSON.stringify([baseId,buildings().map(j=>j.id),suppliesAt(g.w,g.p),g.p.parts,g.p.stores,ws(),b?.furniture,b?.joinery,g.p.workshop,g.p.fed,issue,g.p.gear])
  }
  function sendAction(op,extra){
   pose()

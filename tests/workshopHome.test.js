@@ -116,7 +116,7 @@ test('Every trade reachable from raw goods on one small deck, including master t
  assert.equal(peer.workshop,undefined)
  for(const id of ['bow','sword','mail','borer','wraps','preserve','fuel','treaty'])make(id)
  assert.ok(p.gear.bow&&p.gear.steel&&p.gear.coat&&p.gear.drill)
- assert.equal(p.pack.dressing,4)
+ assert.equal(p.goods.dressing,4)
  assert.equal(p.gold,110)
  const loaded=new World(JSON.parse(JSON.stringify(g.save())))
  assert.equal(loaded.add('one','Pine').workshop.edge,735)
@@ -188,23 +188,16 @@ test('Stored furniture crosses shores once and protected foundations survive sal
  assert.equal(ws.known.join,true)
  assert.equal(p.parts.peg,1)
 })
-test('Materials and pack limits stay atomic for repeated requests',()=>{
- const {p,w,b,place,act,ws}=start()
- Object.assign(p.goods,{wood:4,stone:2,food:8})
+test('Supplies stack beyond the first square and spend the recipe only once per craft',()=>{
+ const {p,b,place,act,ws}=start()
+ Object.assign(p.goods,{wood:4,stone:2,food:8,dressing:23})
  place('table')
- const {id}=b.furniture[0]
- p.pack.dressing=23
- const before={...p.goods}
- act('craft','bandage',{id})
- assert.deepEqual(p.goods,before)
- assert.equal(ws.made.bandage,undefined)
- p.pack.dressing=22
- act('craft','bandage',{id})
- act('craft','bandage',{id})
- assert.equal(p.pack.dressing,24)
- assert.equal(ws.made.bandage,1)
- assert.equal(p.goods.wood,before.wood-1)
- assert.equal(p.goods.food,before.food-1)
+ const {id}=b.furniture[0],before={...p.goods}
+ for(let i=0;i<3;i++)act('craft','bandage',{id})
+ assert.equal(p.goods.dressing,27)
+ assert.equal(ws.made.bandage,2)
+ assert.equal(p.goods.wood,before.wood-2)
+ assert.equal(p.goods.food,before.food-2)
 })
 test('A shut modular door blocks station use from the other side',()=>{
  const {p,peer,w,b,place,act,ws}=start('deck')

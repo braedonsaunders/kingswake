@@ -2,7 +2,7 @@ import './inventory.css'
 import {pad} from './pad.js'
 import {icon} from './icons.js'
 import {turntable,kitIcon,beltSlots} from './pack.js'
-import {nearby,burden,cargoKeys} from '../shared/goods.js'
+import {nearby,burden,cargoKeys,fits as fitInPack} from '../shared/goods.js'
 import {wares} from '../shared/market.js'
 import {supplies,toolUse,title,owns,needs} from '../shared/kit.js'
 import {tools} from '../shared/rules.js'
@@ -29,16 +29,17 @@ export function makeInventory(g,{modal,send,select,resume,note,stock,began}){
   const c=at==='pack'?{goods:g.p.goods,lay:g.p.lay}:other()
   return c&&{goods:c.goods,lay:settle(c.lay,c.goods)}
  }
- const open=()=>!!root?.isConnected
+ const open=()=>g.mode==='dialog'&&!!root?.isConnected
  const address=at=>{const c=other();return at==='pack'?'pack':c.at}
  const extra=()=>{const c=other();return c?{...(c.id!=null?{id:c.id}:{}),...(c.hold?{hold:c.hold}:{})}:{}}
  const act=(op,o)=>send('goods',{op,...extra(),...o})
  // How many of these would still go in there.
- const room=(at,k)=>{if(at==='pack'){const b=burden(g.p);return max(0,Math.floor((b.most-b.weight)/(weightOf(k)||.001)))}const c=other();return c?.room?max(0,c.room(k)):Infinity}
+ const room=(at,k)=>{if(at==='pack')return fitInPack(g.p,k);const c=other();return c?.room?max(0,c.room(k)):Infinity}
  function show(next){early={...next,until:performance.now()+650,was:stamp()};paint()}
  // Everybody nearby sees the lid of a chest go up, and down again.
  let lid=null
  function tend(){
+  if(held&&!open())finish({type:'pointercancel'})
   const c=open()?other():null,id=c?.at==='chest'?c.id:null
   if(id===lid)return
   if(lid!=null)send('goods',{op:'close'});if(id!=null)send('goods',{op:'open',id})
@@ -49,13 +50,15 @@ export function makeInventory(g,{modal,send,select,resume,note,stock,began}){
   const a=side(from),s=a?.lay[i];if(!s)return
   const k=s[0];n=min(n??s[1],s[1])
   if(from===to){
+   if(from!=='pack'&&other()?.mayTake===false)return note('Only the people who run this place can arrange the store.')
    const lay=structuredClone(a.lay),t=lay[j]
    if(t&&t[0]!==k)n=s[1]
    if(!arrange(lay,i,j,n))return
-   act('arrange',{at:address(from),from:i,to:j,n});sel={at:from,i:j};amount=0
+   act('arrange',{at:address(from),from:i,to:j,n,key:k});sel={at:from,i:j};amount=0
    g.sound?.play('page',.4);return show({[from]:{goods:a.goods,lay}})
   }
   const c=other(),b=side(to);if(!c||!b)return
+  if(to!=='pack'&&c.at==='held')return note('Only rewards go here.')
   if(from!=='pack'&&c.mayTake===false)return note('Only the people who run this place can take from it.')
   const fits=min(n,room(to,k))
   if(fits<1)return note(to==='pack'?'You cannot carry any more.':'There is no room for more '+nameOf(k).toLowerCase()+' in there.')
@@ -89,6 +92,7 @@ export function makeInventory(g,{modal,send,select,resume,note,stock,began}){
  const matching=at=>{const a=side(at);return find?[...new Set(a.lay.filter(s=>s&&nameOf(s[0]).toLowerCase().includes(find)).map(s=>s[0]))]:null}
  function all(from){
   const c=other();if(!c)return
+  if(c.at==='held'&&from==='pack')return note('Only rewards go here.')
   const keys=matching(from);act('all',{from:address(from),to:address(from==='pack'?'side':'pack'),...(keys?{keys}:{})});sel=null;g.sound?.play('page',.6)
  }
  // ---- Drawing ----------------------------------------------------------------
@@ -109,7 +113,7 @@ export function makeInventory(g,{modal,send,select,resume,note,stock,began}){
  const fill=c=>{
   const A=side('side'),n=cargoKeys.reduce((t,k)=>t+(A.goods[k]||0),0);let w=0;for(const k in A.goods)w+=(A.goods[k]||0)*weightOf(k)
   if(c.weight)return {text:num(w)+' of '+c.weight+' weight',part:w/c.weight}
-  if(c.limit&&c.limit!==Infinity)return {text:n+' of '+c.limit+' pieces',part:n/c.limit}
+  if(Number.isFinite(c.limit))return {text:n+' of '+c.limit+' pieces',part:c.limit?n/c.limit:1}
   if(c.at==='store')return {text:'Room for '+(c.room?round((A.goods.wood||0)+c.room('wood')):'plenty')+' of each',part:null}
   return {text:n+(n===1?' piece':' pieces'),part:null}
  }
@@ -117,7 +121,7 @@ export function makeInventory(g,{modal,send,select,resume,note,stock,began}){
   const f=fill(c),list=places()
   return `<header><div class="iv-tabs">${list.map((o,i)=>`<button data-iv="open/${i}" class="${same(o,c)?'on':''}">${esc(o.name)}</button>`).join('')}</div></header>
 <div class="iv-bar"><div class="iv-load"><span><b>${f.text}</b>${c.mayTake===false?'<em>You can put things in here, but not take them out</em>':''}</span>${f.part!=null?`<i><s style="width:${min(100,f.part*100)}%"></s></i>`:''}</div>
-${tool('all/side','take','Take everything',c.mayTake===false||!A_(c))}${tool('sort/side','sort','Sort',c.mayTake===false)}${c.at==='chest'&&c.mine?tool('lock',c.locked?'lock':'open',c.locked?'Locked. Press to let friends in':'Open to friends. Press to lock'):''}</div>${grid('side',5)}`
+${tool('all/side','take','Take everything',c.mayTake===false||!A_(c))}${tool('sort/side','sort','Sort',c.mayTake===false)}${c.at==='chest'&&c.mine?tool('lock',c.locked?'lock':'open',c.locked?'Locked. Press to unlock':'Unlocked. Press to lock'):''}</div>${grid('side',5)}`
  }
  const A_=c=>Object.values(c.goods).some(n=>n>0)
  const meter=(name,v,most,kind)=>`<div class="iv-meter ${kind}"><span>${name}</span><b>${round(v)}</b><i><s style="width:${max(0,min(100,v/most*100))}%"></s></i></div>`
@@ -165,7 +169,7 @@ ${grid('pack',5)}</section><section class="iv-side iv-right">${c?storage(c):you(
   const c=parse(e.target),kit=e.target.closest('[data-kit]')
   if(e.button>2||e.button===1||!c&&!kit)return
   if(e.button===2)e.preventDefault()
-  const s=c&&side(c.at).lay[c.i]
+  const s=c&&side(c.at)?.lay[c.i]
   held={x:e.clientX,y:e.clientY,from:c,kit:kit?.dataset.kit,half:e.button===2,s,moved:false,shift:e.shiftKey}
  }
  function drag(e){
@@ -183,7 +187,13 @@ ${grid('pack',5)}</section><section class="iv-side iv-right">${c?storage(c):you(
  function finish(e){
   if(!held)return
   const h=held;held=null;ghost?.remove();ghost=null;over?.classList.remove('over');over=null;root.classList.remove('dragging')
-  if(e.type==='pointercancel')return paint()
+  if(!open()||e.type==='pointercancel')return paint()
+  if(h.s){
+   const now=side(h.from.at)?.lay[h.from.i]
+   if(!now||now[0]!==h.s[0]||now[1]!==h.s[1]){
+    early=null;sel=null;note('That stack has changed. Choose it again.');return paint()
+   }
+  }
   if(!h.moved){
    if(h.kit){sel={kit:h.kit};return paint()}
    if(!h.s){sel=null;return paint()}
@@ -207,8 +217,8 @@ ${grid('pack',5)}</section><section class="iv-side iv-right">${c?storage(c):you(
   const [op,a]=cmd.split('/'),s=sel?.at&&side(sel.at)?.lay[sel.i]
   if(op==='sort')return tidy(a)
   if(op==='all')return all(a)
-  if(op==='open'){want=places()[+a]||null;sel=null;return paint()}
-  if(op==='lock')return act('lock',{locked:!other().locked})
+  if(op==='open'){want=places()[+a]||null;sel=null;early=null;return paint()}
+  if(op==='lock'){const c=other();if(c?.mine)act('lock',{locked:!c.locked});return}
   if(op==='make')return send('pack',{kind:a})
   if(op==='wear'){select(g.p.tool===a?'hands':a);return resume()}
   if(!s)return
@@ -224,8 +234,8 @@ ${grid('pack',5)}</section><section class="iv-side iv-right">${c?storage(c):you(
   if(!open())return false
   if(/^Arrow/.test(k))walking=true
   const c=hover&&side(hover.at)?.lay[hover.i]?hover:sel?.at?sel:null,n=c&&sel?.at===c.at&&sel.i===c.i&&amount?amount:undefined
-  if(/^Digit[1-8]$/.test(k)){const what=sel?.kit||c&&side(c.at).lay[c.i]?.[0];if(what)pin(what,+k[5]-1);return !!what}
-  if(!c)return false
+  if(/^Digit[1-8]$/.test(k)){const what=sel?.kit||c&&side(c.at)?.lay[c.i]?.[0];if(what)pin(what,+k[5]-1);return !!what}
+  if(!c||!side(c.at)?.lay[c.i])return false
   if(k==='KeyF')across_(c.at,c.i,n);else if(k==='KeyX')split(c.at,c.i,n<side(c.at).lay[c.i][1]?n:0);else if(k==='KeyG')drop(c.at,c.i,n);else return false
   return true
  }
@@ -243,8 +253,10 @@ ${grid('pack',5)}</section><section class="iv-side iv-right">${c?storage(c):you(
    if(kit){sel={kit:kit.dataset.kit};return paint()}
    if(!c)return
    // With a controller a stack is picked up on one square and put down on the next.
-   if(sel?.at&&!(sel.at===c.at&&sel.i===c.i)&&side(sel.at)?.lay[sel.i]&&!side(c.at).lay[c.i])return shift(sel.at,sel.i,c.at,c.i,amount||undefined)
-   if(sel?.at===c.at&&sel.i===c.i&&side(c.at).lay[c.i])return across_(c.at,c.i,amount||undefined)
+   const target=side(c.at),source=sel?.at&&side(sel.at)?.lay[sel.i]
+   if(!target)return paint()
+   if(source&&sel.at===c.at&&sel.i===c.i)return across_(c.at,c.i,amount||undefined)
+   if(source&&(!target.lay[c.i]||target.lay[c.i][0]===source[0]))return shift(sel.at,sel.i,c.at,c.i,amount||undefined)
    sel={at:c.at,i:c.i};amount=0;paint()
   })
   root.addEventListener('input',e=>{

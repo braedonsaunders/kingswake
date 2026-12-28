@@ -91,7 +91,7 @@ export function realmAction(game,p,a){
   const {order}=counter(w,p,id)
   if(!pay(order))return
   initKit(p)
-  if(order.batch)p.pack[order.key]=(p.pack[order.key]||0)+order.batch
+  if(order.batch)award(game,p,{[order.key]:order.batch})
   else p.gear[order.key]=true
   newItem(p,order.key)
   local(order.name+' · '+town.market.name)
@@ -152,8 +152,7 @@ export function realmAction(game,p,a){
   // The player agrees to a specific way of paying. Spending a dressing
   // elsewhere must never silently switch to charging the shared stores.
   if(!q||a.use!==(q.met?q.credit:'')||!pay(q))return
-  if(q.consume&&!--p.pack[q.consume]){
-   delete p.pack[q.consume]
+  if(q.consume&&debit(p,{[q.consume]:1})&&!p.goods[q.consume]){
    const slot=p.belt?.indexOf(q.consume)
    if(slot>=0)p.belt[slot]=null
   }

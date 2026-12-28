@@ -1,4 +1,4 @@
-import {carried} from '../shared/goods.js'
+import {carried,nearby as containers} from '../shared/goods.js'
 import {pad,strike,cap} from './pad.js'
 import {wheel as spokes} from './padWheel.js'
 import * as T from 'three'
@@ -207,6 +207,11 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
    case 'wheel':if(shipmates(g).length)act('wheel');return
    case 'leave':send('mate',{op:'leave'});return
    case 'mate':send('mate',{op:'join',id:+k});return
+   case 'cargo':{
+    const hold=containers(g.w,g.p).find(o=>o.at==='hold')
+    if(!hold)return note('Only the captain can open this hold.')
+    return g.aside(()=>{g.navPaused=true;g.inventory.open(hold)})
+   }
    case 'hunt':act('challenge');return
    case 'book':g.aside(()=>{g.navPaused=true;g.openBook()});return
    case 'anchor':staged=0;act('anchor');return
@@ -303,6 +308,7 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
   if(quiet()&&code!=='Escape')return
   const s=ship()
   if(page==='yard'){
+   if(code==='KeyE'||code==='Hold')return handle('cargo')
    if(code==='KeyN'||code==='Escape')handle('ashore')
    if(code==='Enter'&&!ui.contains(document.activeElement))handle('depart')
    return
@@ -328,6 +334,7 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
   if(code==='KeyO'){if(!g.hail?.hail())note('Nobody near enough to call to');return}
   if(code==='KeyT'&&!enemies().some(e=>range(s,e)<900)){g.helm.view=viewYaw;return g.scope.key(true)}
   if(g.scope.on&&code==='KeyE'){const n=g.scope.mark();if(n){note('Pinned  ·  '+n);return}}
+  if(code==='Hold'||code==='KeyE'&&!aim&&!enemies().some(e=>range(s,e)<900))return handle('cargo')
   if(code==='KeyG')return raise('keyboard')
   if(code==='KeyY'||code==='Home')return recenter()
   const bindings={Escape:'pause',KeyH:'guide',KeyM:'map',KeyN:'passage',KeyV:'look',KeyP:'pilot',KeyF:'use',Space:'anchor',Tab:'orders',KeyR:'repair',KeyT:'lock',KeyB:'brace',KeyZ:'stern',KeyI:'hunt',KeyK:'wheel',KeyE:'fire/right',KeyQ:'fire/left',KeyX:'fire/deck'}
@@ -533,7 +540,7 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
   if(pad.hit(1))glass?g.scope.set(false):press('KeyB')
   if(pad.hit(2))press(glass?'KeyE':'KeyF')
   if(pad.hit(4))glass?g.scope.zoom(-1):press('KeyQ')
-  if(pad.hit(5))glass?g.scope.zoom(1):press('KeyE')
+  if(pad.hit(5))glass?g.scope.zoom(1):handle('fire/right')
   if(pad.hit(8))press('KeyJ')
   if(pad.hit(11))glass?g.scope.set(false):press('KeyT')
   if(pad.tap(3))strike('KeyY')

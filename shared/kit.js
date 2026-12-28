@@ -17,7 +17,7 @@ export const toolUse={
  drill:['Mining','Bore a passage through rock. Advance after each cut.'],
  lantern:['Exploration','Carry a flame into darkness. Beacon oil gives a wider pool of light.']
 }
-export const owns=(p,k)=>!!(tools.includes(k)&&(!['drill','bow'].includes(k)||p.gear[k])||Object.hasOwn(supplies,k)&&p.pack?.[k]>0)
+export const owns=(p,k)=>!!(tools.includes(k)&&(!['drill','bow'].includes(k)||p.gear[k])||Object.hasOwn(supplies,k)&&p.goods?.[k]>0)
 export const title=(p,k)=>k==='hands'?'Empty hands':k==='sword'&&p.gear.steel?'Steel blade':k==='axe'&&p.gear.axe?'Hardwood axe':names[k]||supplies[k]?.name
 // Empty hands are a stance. They never consume a slot or count as equipment.
 export function holdTool(p,k){
@@ -32,7 +32,6 @@ export function cargo(p){
  return [...tools.filter(k=>owns(p,k)),...Object.keys(supplies).filter(k=>owns(p,k))]
 }
 export function initKit(p){
- p.pack??={}
  p.belt??=['axe','pick','shovel','sword','hammer',p.gear.bow?'bow':null,p.gear.drill?'drill':null,'lantern']
 }
 export function newItem(p,k){
@@ -52,7 +51,6 @@ export function bindSlot(p,k,index){
 export function needs(w,p,k){
  if(k==='wedge'&&p.skills.mining<1)return 'Requires mining 1'
  if(k==='oil'&&!built(w,'cottage'))return 'Requires a hearth hall'
- if((p.pack[k]||0)+supplies[k].batch>24)return 'Pack full'
  if(!afford(suppliesAt(w,p),supplies[k].cost))return 'Insufficient supplies'
  return ''
 }

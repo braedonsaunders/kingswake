@@ -152,7 +152,7 @@ function render(g,s,navigated){
  const w=g.w.realm?g.w:{...g.w,realm:openRealmState()},r=w.realm,p=g.p.realm?g.p:{...g.p,realm:traveler()},a=p.realm
  const {page,id}=s,land=isPort(id),town=towns[id]
  const fleet=convoyStep(r,p)
- const signature=JSON.stringify([r.rev,w.market?.[id],p.prices,p.ship.port,p.ship.active,p.ship.goods,carried(p),a,p.pack,p.gear,p.skills,land&&petition(w,id,p),s.reply&&mediation(w,p,s.reply).why,
+ const signature=JSON.stringify([r.rev,w.market?.[id],p.prices,p.ship.port,p.ship.active,p.ship.goods,carried(p),a,p.gear,p.skills,land&&petition(w,id,p),s.reply&&mediation(w,p,s.reply).why,
   g.players?.map(x=>[x.id,x.name,x.district,x.realm?.bale?.to])])
  if(!navigated&&s.signature===signature)return
  s.rev=r.rev

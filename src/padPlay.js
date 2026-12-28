@@ -45,7 +45,7 @@ export function makePad(g,h){
   ...(g.p.keeps?.includes('lute')?[key('Lute','lute','KeyU','Play something')]:[])]
  const aboard=()=>[
   key('Pilot','pilot','KeyP',g.p.ship.pilot?'Take the helm back':'Follow the course'),key('Fast passage','passage','KeyN',g.p.ship.passage?'Slow down':'Make time'),key('Chart','map','KeyM'),key('Ordnance','orders','Tab','Shot and stations'),
-  key('View','spyglass','KeyV','Chase, helm or overhead'),key('Crew','crew','KeyC','Next station'),key('Stern','stern','KeyZ','Drop what is over the stern'),key('Hunt','hunt','KeyI','Look for a fight'),key('Captain’s orders','guide','KeyH'),...(shipmates(g).length?[key('Helm','ship','KeyK','Take the helm, or hand it over')]:[])]
+  key('View','spyglass','KeyV','Chase, helm or overhead'),key('Crew','crew','KeyC','Next station'),key('Stern','stern','KeyZ','Drop what is over the stern'),key('Hold','ship','Hold','Open cargo'),key('Hunt','hunt','KeyI','Look for a fight'),key('Captain’s orders','guide','KeyH'),...(shipmates(g).length?[key('Helm','ship','KeyK','Take the helm, or hand it over')]:[])]
  // Going again while it is held, slowly and then not.
  function again(way,first=300,then=95){
   const t=performance.now()

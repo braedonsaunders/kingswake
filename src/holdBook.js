@@ -285,7 +285,7 @@ g.sound?.play('founded',1)??0;g.sound?.play('bell-ship',.7)}
  }
 
  // ---- The survey ------------------------------------------------------------
- const order=['camp','cabin','cottage','store','woodyard','fishery','masonry','garden','wharf','harbour','kitchen','smithy','market','lamp','table','well','tavern','wall','watchtower','beacon','keep']
+ const order=['camp','cabin','cottage','smallChest','largeChest','store','woodyard','fishery','masonry','garden','wharf','harbour','kitchen','smithy','market','lamp','table','well','tavern','wall','watchtower','beacon','keep']
  const groupOf=k=>roleOf(k)?.group||'home'
  const at=()=>{const s=g.survey,q=g.walker;return q&&(holdAt(g.w.province,s?.ghost?.x??q.x,s?.ghost?.z??q.z)||near())}
  function first(){const h=near();if(!h)return 'camp';const t=state(h),need=goalsOf(t,h.grade).find(o=>!o.ok&&o.kind&&!t.builds.some(b=>b.kind===o.kind&&!b.done));return need?need.kind:'cabin'}
@@ -296,7 +296,7 @@ g.sound?.play('founded',1)??0;g.sound?.play('bell-ship',.7)}
  function planner(s){
   const h=at(),wood=!!pieces[s.kind],group=wood?'wood':groupOf(s.kind),t=h&&state(h),goals=h?goalsOf(t,h.grade):[]
   const cards=(wood?Object.keys(pieces):order.filter(k=>groupOf(k)===group&&(k!=='camp'||!h))).map(k=>{
-   const role=roleOf(k),lock=h&&(role?.grade||0)>h.grade?grades[role.grade].name:!h&&works[k]&&k!=='camp'?'Fire first':'',want=goals.some(o=>o.kind===k&&!o.ok),n=h?t.builds.filter(b=>b.kind===k).length:0
+   const role=roleOf(k),lock=h&&(role?.grade||0)>h.grade?grades[role.grade].name:!h&&works[k]&&!works[k].capacity&&k!=='camp'?'Fire first':'',want=goals.some(o=>o.kind===k&&!o.ok),n=h?t.builds.filter(b=>b.kind===k).length:0
    return `<button class="card ${k===s.kind?'active':''} ${lock?'locked':''}" data-do="choose-${k}"><img src="/art/plans/${k}.webp" alt="" draggable="false">${want?'<em>Wanted</em>':''}${n?`<i>${n}</i>`:''}<strong>${plans[k].name}</strong>${lock?`<span class="lock">${lock==='Fire first'?lock:'When it is a '+lock.toLowerCase()}</span>`:stock(plans[k].cost,suppliesAt(g.w,g.p,s.ghost),true)}</button>`}).join('')
   return `<div class="paper hold-plan">${btn('×','resume','close')}<div class="label">${h?safe(h.name)+' · '+grades[h.grade].name:'A place of your own'}</div>${tabs(group)}<div id="planstock">${stock(suppliesAt(g.w,g.p,s.ghost))}</div><div class="hold-cards">${cards}</div><div class="hold-foot"><h3>${plans[s.kind].name}</h3><p id="plandesc">${plans[s.kind].desc}</p><div id="land"></div><div class="row">${btn('Rotate  R','rotate','small')+btn('Snap  '+(s.snap?'✓':'–'),'snap','small')+btn('Queue','queue','small')}</div>
  <div id="support-options"></div></div></div><div id="plan-msg"></div>`

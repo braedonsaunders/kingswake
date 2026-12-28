@@ -97,7 +97,7 @@ test('Play every fork to the end with surveyed locations and server rewards, the
     if(need==='logging'||need==='mining')p.skills[need]++
     if(need==='roof')w.province.builds=[{kind:'cottage',r:0,done:true,x:p.travel.x,z:p.travel.z}]
     if(page.at.endsWith('.road'))w.province.encounters['road-'+place(page.at).port]={cleared:true}
-    const balances=()=>({...carried(p),...p.pack,marks:p.gold})
+    const balances=()=>({...carried(p),marks:p.gold})
     const before=balances(),action=visit(game,p,id,index)
     if(choice.ending){
      assert(choice.after&&choice.give&&!choice.to)
@@ -222,7 +222,7 @@ test('Survival checks measure personal progress after accepting, even across a r
  reject(game,b,packet(b,'coals'))
  b.skills.logging++
  visit(game,b,'coals')
- assert.equal(b.pack.stew,2)
+ assert.equal(b.goods.stew,2)
 })
 
 test('Dive notes count the crew’s distinct finds and never consume them. Camp rumours require the actual ashes',()=>{

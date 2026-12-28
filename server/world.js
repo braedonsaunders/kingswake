@@ -1,5 +1,5 @@
 import {marketAction} from './market.js'
-import {newPockets,goodsVersion,goodsAction,quay,materials,have,pay,store,canBuild} from './goods.js'
+import {newPockets,goodsVersion,goodsAction,quay,syncStorage,materials,have,pay,store,canBuild} from './goods.js'
 import {hallAction} from './quayRooms.js'
 import {greatAction} from './greatHalls.js'
 import {farmAction,tidyFarms} from './farms.js'
@@ -64,7 +64,7 @@ export class World{
   this.w=saved?.w||fresh()
   this.people=saved?.people||{}
   this.emit=emit
-  this.active=new Map();this.still=new Set();this.cool=new Map();this.beats=0
+  this.openChests=new Map();this.active=new Map();this.still=new Set();this.cool=new Map();this.beats=0
   this.w.province??={builds:[],logs:{},felled:{},damage:{}}
   this.w.province.piles??=[]
   initWorkshop(this)
@@ -79,13 +79,16 @@ export class World{
  // Tests want to hear about it when something breaks. A lake with people on it
  // is given a guard instead.
  safe(name,fn){return fn()}
- save(){return {version:goodsVersion,w:this.w,people:this.people,earth:this.earth,ghosts:this.ghosts}}
+ save(){syncStorage(this,true);return {version:goodsVersion,w:this.w,people:this.people,earth:this.earth,ghosts:this.ghosts}}
  add(key,name){
   const fresh=!Object.hasOwn(this.people,key)
   if(fresh){
    Object.defineProperty(this.people,key,{value:initPlayer(++this.w.serial,name),writable:true,enumerable:true,configurable:true})
   }
   const p=this.people[key]
+  // nearby(w,p) sees the same pier as the client, even between ticks. These
+  // positions come from the current district and never belong in a save.
+  Object.defineProperty(p,'goodsQuay',{configurable:true,enumerable:false,get:()=>quay(this,p)})
   initKit(p)
   joinNavy(this,p)
   joinAngling(this,p)
@@ -98,15 +101,16 @@ export class World{
   ashore(this,p)
   return p
  }
- remove(p){farewell(this,p);leaveAngling(this,p);leaveRoad(this,p);leaveNavy(this,p);this.active.delete(p.id);this.still.delete(p.id);this.cool.delete(p.id)}
+ remove(p){this.openChests.delete(p.id);farewell(this,p);leaveAngling(this,p);leaveRoad(this,p);leaveNavy(this,p);this.active.delete(p.id);this.still.delete(p.id);this.cool.delete(p.id)}
  // What a person has seen and carries home is theirs. It travels on its own.
  tell(p){tell(this,p)}
  // Who lives in a town and what they are at is told once, when it changes.
  snap(){
+  syncStorage(this)
   const v=this.w.province
-  const holds=v.holds?.map(h=>({...h,stock:v.hearths[h.id].stock}))
+  const holds=v.holds?.map(h=>({...h,stock:v.hearths[h.id].stock,lay:v.hearths[h.id].lay}))
   const w=v.hearths?{...this.w,province:{...v,holds,hearths:undefined}}:this.w
-  const players=[...this.active.values()].map(({farms,places,sights,keeps,heard,tales,maps,beasts,cards,deck,beat,odd,skies,echoes,echoed,omen,hailed,own,left,...p})=>({...p,quay:quay(this,p)}))
+  const players=[...this.active.values()].map(({farms,places,sights,keeps,heard,tales,maps,beasts,cards,deck,beat,odd,skies,echoes,echoed,omen,hailed,own,left,quay,goodsQuay,...p})=>({...p,goodsQuay,chest:this.openChests.get(p.id)}))
   return {w,players}
  }
  msg(text,sound='',only=0){this.emit({type:'notice',text,sound,only})}
@@ -221,13 +225,14 @@ export class World{
   this.alone=!!this.standing&&!this.active.size;keeping(this)
   // Nobody may stop the clock on a ship that is already going down.
   const going=[...this.active.values()].some(p=>p.ship?.active&&p.ship.hp<=0)
-  if(!this.alone&&(!this.active.size||!going&&[...this.active.keys()].every(id=>this.still.has(id))))return
+  if(!this.alone&&(!this.active.size||!going&&[...this.active.keys()].every(id=>this.still.has(id))))return syncStorage(this)
   if(this.active.size===1&&!going){
    const p=this.active.values().next().value
-   if(p.ship?.active&&!p.travel&&this.helms.get(p.id)?.paused)return
+   if(p.ship?.active&&!p.travel&&this.helms.get(p.id)?.paused)return syncStorage(this)
   }
   w.time=Math.round((w.time+stepTime)*10)/10
   if(!(++this.beats%10))this.safe('farms',()=>tidyFarms(this))
   for(const part of [tickSoar,tickNavy,tickRealm,workOutposts,tickHolds,tickSteamers,tickBoarders,tickMarches,tickAngling,tickFlights,tickCards,tickPlaces,tickManitou,tickDrift,tickRaces,tickArchery,tickThieves,tickSkies,tickTunes,tickFallen,tickDoing,tickSkiffs,tickBody])this.safe(part.name,()=>part(this))
+  syncStorage(this)
  }
 }

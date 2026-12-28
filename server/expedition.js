@@ -1,5 +1,5 @@
-import {burden} from '../shared/goods.js'
-import {canBuild,materials,have,give,pay,gather} from './goods.js'
+import {burden,chestSize} from '../shared/goods.js'
+import {canBuild,materials,have,give,pay,gather,emptyGoods,spillChest} from './goods.js'
 import {district} from '../shared/streets.js'
 import {findBeach} from '../shared/expedition.js'
 import {townAt,walkable,outpostError,pierLanding} from '../shared/lakeside.js'
@@ -91,7 +91,12 @@ export function expedition(world,p,a){
   }
   if(b.kind==='harbour'&&b.done){const id=harbour(land,'own.'+b.id)?.id,lies=id&&Object.values(world.people).find(u=>[u.ship,u.own].some(s=>s&&!s.active&&s.port===id));if(lies)return notify((lies.id===p.id?'Your ship lies':lies.name+'’s ship lies')+' at this pier. Sail her out first.')}
   const refund=Object.fromEntries(Object.entries(b.paid).map(([k,n])=>[k,b.done?Math.ceil(n*.7):n]))
-  if(!give(seat?p:materials(world.w,p,b),refund))return notify('Make room for the building materials first.')
+  const to=seat?p:materials(world.w,p,b)
+  if(chestSize(b)){
+   if(b.locked&&b.owner!==p.id)return notify('Locked by '+b.by+'.')
+   const error=spillChest(world,p,b,to,refund)
+   if(error)return notify(error)
+  }else if(!give(to,refund))return notify('Make room for the building materials first.')
   if(seat){land.holds.splice(land.holds.indexOf(seat),1);delete land.hearths[b.id];world.emit({type:'hold',op:'gone',id:b.id})}
   land.builds.splice(index,1)
   for(const n of nearbyGrove(chart.source,b.x,b.z,13)){
@@ -105,6 +110,7 @@ export function expedition(world,p,a){
  if(a.op==='plan'){
   if(typeof a.kind!=='string'||!Object.hasOwn(plans,a.kind)||![a.x,a.z,a.r].every(Number.isFinite)||distance(q,a)>43)return
   const b={id:world.w.serial+1,kind:a.kind,x:Math.round(a.x*2)/2,z:Math.round(a.z*2)/2,r:Math.abs(Math.round(a.r))%4,owner:p.id,paid:{},count:0,done:false}
+  if(chestSize(b))Object.assign(b,{goods:emptyGoods(),lay:[],locked:false,by:p.name})
   if(a.trestle===true){
    b.trestle=true;b.rise=Number.isFinite(a.rise)?Math.max(0,Math.min(16,Math.round(a.rise))):0
   }

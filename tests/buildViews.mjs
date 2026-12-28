@@ -160,6 +160,24 @@ try{
  }
  await shot('aerial-prefab')
  await until(s=>s.outposts.some(b=>b.kind==='beacon'))
+ // A freestanding chest needs no town, in either view.
+ await pick('choose-smallChest');await pick('choose-largeChest')
+ await page.mouse.move(820,630)
+ for(let i=0;i<5;i++)await page.mouse.wheel(0,120)
+ await wait(380)
+ for(const [x,y] of [[1030,680],[650,190],[945,330],[1110,305],[520,595],[800,710]]){
+  await page.mouse.move(x,y);await wait(260)
+  if(!(await state()).survey.error){await shot('large-chest');await page.mouse.click(x,y);break}
+ }
+ await until(s=>s.outposts.some(b=>b.kind==='largeChest'&&b.locked===false))
+ await key('KeyV');await until(s=>s.survey.first)
+ await click('right');await until(s=>s.survey.palette)
+ await pick('choose-smallChest')
+ for(const yaw of [1.55,-1.6,-.8,2.4]){
+  await aim(yaw,-.46)
+  if(!(await state()).survey.error){await shot('small-chest');await click('left');break}
+ }
+ await until(s=>s.outposts.some(b=>b.kind==='smallChest'&&b.locked===false))
  await key('KeyB')
  await until(s=>s.mode==='play')
  assert.deepEqual(v.errors,[])

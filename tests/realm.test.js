@@ -247,13 +247,14 @@ test('Houses levy duties, accept relief, honor settlement deeds and supply real 
   const q=counter(w,b,id)
   const balance=b.gold
   act(b,'order')
-  assert.ok(q.order.batch?b.pack[q.order.key]>=q.order.batch:b.gear[q.order.key])
+  assert.ok(q.order.batch?b.goods[q.order.key]>=q.order.batch:b.gear[q.order.key])
   assert.equal(b.gold,q.order.why?balance:balance-q.order.cost.gold)
  }
  assert.equal(sealCount(r),18)
  port(b,'west')
- b.pack.dressing=23
- rejected(b,'order')
+ b.goods.dressing=23
+ act(b,'order')
+ assert.equal(b.goods.dressing,25)
 })
 
 test('All three endings require actual testimony, five seals, two completed favors and a final vote at the capital',()=>{
@@ -341,12 +342,12 @@ test('All 32 itineraries settle. The convoy changes quays, supports a relay and 
 test('The escort consumes only an agreed supply, unbinds empty slots and accepts skills and saved deeds',()=>{
  const {w,p,r,act,port,rejected}=start()
  r.tales.oak={closed:true,choice:0}
- p.pack={dressing:1}
+ p.goods.dressing=1
  p.belt=['dressing']
  port(p,'crown')
  rejected(p,'escort',{choice:0,use:''})
  act(p,'escort',{choice:0,use:'dressing'})
- assert.equal(p.pack.dressing,undefined)
+ assert.equal(p.goods.dressing,0)
  assert.equal(p.belt[0],null)
  assert.equal(p.goods.food,4)
  port(p,'white')

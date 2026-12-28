@@ -447,12 +447,67 @@ const make={
   m.lamp(0,y+2.3,.7,.9,{glow:4.5})
  }
 }
+// A hollow coffer. The boards of the lid, hasp and bands share a pivot
+// on the rear rail so the front edge lifts clear of the lock.
+function coffer(m,b,rnd){
+ const {w,d}=works[b.kind],bound=b.kind==='largeChest',h=bound?.83:.69
+ const colors=bound?[0x985932,0x995f43,0xa66a4b]:[0xd69557,0xe0a668,0xd99e61]
+ const centered=part=>(mat,color,x,y,z,w,h,d)=>part.box(mat,color,x,y-h/2,z,w,h,d)
+ const plank=()=>pick(colors,rnd),rim=bound?0x774528:0xad673a,strap=bound?iron:0x65402b
+ const lid=new Mason(),t=bound?.154:.122
+ const body=centered(m),cover=centered(lid)
+ body('oak',dark,0,.086,0,w-.04,.115,d-.04)
+ for(let j=0;j<4;j++){
+  const rise=(h-.21)/4,y=.135+(j+.5)*rise
+  for(const s of sides){
+   body('oak',plank(),0,y,s*(d/2-.05),w-.052,rise-.006,.066)
+   body('oak',plank(),s*(w/2-.052),y,0,.064,rise-.006,d-.14)
+  }
+ }
+ for(const s of sides){
+  for(const y of [.108,h-.045]){
+   body('oak',rim,0,y,s*(d/2-.045),w,.085,.09)
+   body('oak',rim,s*(w/2-.045),y,0,.09,.085,d-.18)
+  }
+  const x=s*(w/2-(bound?.29:.074)),side=s*(w/2+.021)
+  for(const j of sides){
+   body('oak',rim,s*(w/2-.06),.04,j*(d/2-.058),.123,.18,.119)
+   body('plain',strap,x,h/2+.035,j*(d/2-.002),.098,h-.063,.05)
+   cover('plain',strap,x,t/2,d/2+j*(d/2+.012),.098,t+.012,.032)
+   for(const y of [.133,h-.109])body('brass',brass,x,y,j*(d/2+.026),.029,.029,.014)
+   if(bound){
+    body('plain',iron,s*(w/2-.046),h/2+.037,j*(d/2-.046),.115,h-.058,.115)
+    cover('plain',iron,s*(w/2-.046),t/2,d/2+j*(d/2-.046),.127,t+.012,.127)
+    for(const y of [.122,h-.107])body('brass',brass,s*(w/2-.046),y,j*(d/2+.016),.026,.026,.014)
+   }
+   body('plain',iron,side-.024*s,h*.56,.115*j,.081,.115,.06)
+   body('brass',brass,side+.017*s,h*.56,.115*j,.017,.033,.033)
+  }
+  m.tube('plain',iron,[[side,h*.56,-.115],[side+.043*s,h*.44,-.105],[side+.043*s,h*.44,.105],[side,h*.56,.115]],.019)
+  for(const j of sides)cover('brass',brass,x,t*.5,d/2+j*(d/2+.032),.023,.023,.014)
+  cover('plain',strap,x,t+.01,d/2,.098,.032,d+.046)
+  for(const j of sides)lid.round('brass',brass,x,t+.03,d/2+j*d*.37,.017,.01)
+ }
+ for(let i=0;i<5;i++)cover('oak',plank(),0,t/2+.004,d*(i+.5)/5,w+.018,t,d/5-.004)
+ body('plain',iron,0,h-.13,d/2+.025,.185,.197,.052)
+ body('brass',brass,0,h-.14,d/2+.055,.13,.139,.022)
+ body('plain',iron,0,h-.153,d/2+.068,.019,.046,.009)
+ body('plain',iron,0,h-.13,d/2+.068,.034,.029,.009)
+ cover('brass',brass,0,t*.19,d+.037,.087,t+.072,.037)
+ cover('plain',iron,0,t*.46,d+.058,.135,.036,.03)
+ const top=lid.finish(palette())
+ top.name='Chest lid';top.position.set(0,h,-d/2)
+ return top
+}
+
 // The parts that go up plank by plank, the goods that arrive when it is
 // finished, and its lights.
 export function workModel(b,ground=()=>0){
  const fx={},goods=[],m=new Mason({},fx,0,0,0,0,goods),rnd=seeded((b.id||1)*7919+b.kind.length*131);for(let i=0;i<4;i++)rnd()
  make[b.kind]?.(m,ground,rnd,b)
+ const lid=works[b.kind]?.capacity&&coffer(m,b,rnd)
  const list=m.goods.splice(0),root=m.finish(palette())
+ if(lid)root.add(lid)
  root.name='Works · '+b.kind;root.traverse(o=>{if(o.isMesh)o.userData.localGeometry=true})
  delete fx.flag
  const lights=Object.entries(fx).flatMap(([k,l])=>l.map(a=>[k,...a]))

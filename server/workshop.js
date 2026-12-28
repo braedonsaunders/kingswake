@@ -29,7 +29,7 @@ function produce(world,p,b,id){
  if(key==='cloth'||key==='gold')reward(world,p,{[key]:n})
  else if(has(materials,key))p.parts[key]=(p.parts[key]||0)+n
  else if(has(supplies,key)){
-  p.pack[key]=(p.pack[key]||0)+n
+  reward(world,p,{[key]:n})
   newItem(p,key)
  }else if(key==='meal'){
   p.hp=Math.min(100,p.hp+60)

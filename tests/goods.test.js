@@ -2,8 +2,9 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {World} from '../server/world.js'
 import {found} from '../server/holds.js'
-import {emptyGoods,gather,give,pay,move,hold,store,exchange,materials,reward,prize} from '../server/goods.js'
-import {burden,fits,holdLimit,loadOf,nearby,cargoKeys,manages} from '../shared/goods.js'
+import {tally} from '../shared/slots.js'
+import {syncStorage,emptyGoods,gather,give,pay,move,hold,store,exchange,materials,reward,prize} from '../server/goods.js'
+import {chestSize,burden,fits,holdLimit,loadOf,nearby,cargoKeys,manages} from '../shared/goods.js'
 
 function lake(){
  const heard=[],world=new World(null,m=>heard.push(m)),{w}=world
@@ -53,7 +54,10 @@ test('rewards fit the pack, then the ship at this pier, then wait at any market'
  pay(a,{wood:20})
  const collect=()=>act(a,'move',{from:'held',to:'pack',key:'wood',n:6})
  const pier={...a.travel}
+ assert.deepEqual(nearby(w,a).map(c=>c.at),['held','hold'])
+ assert.equal(nearby(w,a).find(c=>c.at==='hold').room('wood'),0)
  a.travel.x+=30;collect();assert.equal(a.held.wood,6)
+ assert.deepEqual(nearby(w,a),[])
  a.travel=pier;collect();assert.equal(a.held.wood,0)
  assert.equal(a.goods.wood,185)
  a.ship.port='oak';reward(world,a,{fish:60})
@@ -120,40 +124,179 @@ test('piles merge within three metres, survive a restart, and reject remote and 
  assert.equal(a.goods.food,1);assert.equal(w.province.piles.length,400)
 })
 
-test('1,000 randomized transactions conserve every good and crown across two players and two towns',()=>{
+function chest(w,p,h,kind='smallChest'){
+ const box={kind,id:++w.serial,x:h.x+1,z:h.z+2,y:4,r:0,owner:p.id,by:p.name,done:true,locked:false,goods:emptyGoods(),lay:[]}
+ w.province.builds.push(box)
+ return box
+}
+
+test('both chest plans can be built away from a fire and shed their contents before removal',()=>{
+ const world=new World(),p=world.add('ash','Ash'),{w}=world,q=p.travel
+ p.district=''
+ for(const [kind,x,cost,weight] of [['smallChest',-21010,{wood:8},400],['largeChest',-21005,{wood:20,ore:2},1200]]){
+  const z=383
+  Object.assign(q,{x:x+4,z,y:world.atlas.height(x+4,z)})
+  assert.ok(give(p,cost))
+  world.action(p,{type:'expedition',op:'plan',kind,x,z,r:0})
+  const box=w.province.builds.at(-1)
+  assert.equal(box.kind,kind)
+  assert.equal(box.locked,false)
+  for(let i=0;i<30&&!box.done;i++)assert.ok(world.work(box,p))
+  assert.ok(box.done);assert.deepEqual(box.paid,cost)
+  Object.assign(q,{x,z:z+2,y:box.y})
+  assert.equal(nearby(w,p)[0].weight,weight)
+  assert.ok(give(p,{oil:5}));p.belt[6]='oil'
+  world.action(p,{type:'goods',op:'move',from:'pack',to:'chest',key:'oil',n:5,id:box.id})
+  world.snap()
+  assert.equal(p.belt[6],null)
+  assert.deepEqual(box.lay,[['oil',5]])
+  const wood=p.goods.wood
+  world.action(p,{type:'expedition',op:'salvage',id:box.id})
+  assert.equal(p.goods.wood,wood+Math.ceil(cost.wood*.7))
+  assert.ok(!w.province.builds.includes(box))
+  assert.equal(w.province.piles.at(-1).goods.oil,5)
+  assert.equal(box.goods.oil,0)
+ }
+ assert.equal(w.province.piles.length,2)
+})
+
+test('a lock excludes other players, including a town manager, and shuts their open lid',()=>{
+ const {world,w,a,b,left,act,stand,heard}=lake(),box=chest(w,a,left),{id}=box
+ stand(a,left);stand(b,left)
+ const see=p=>nearby(w,p).find(o=>o.at==='chest')
+ assert.ok(see(a).mine);assert.ok(!see(b))
+ assert.equal(nearby(w,b)[0].mayTake,false)
+ act(a,'share',{hold:left.id,name:b.name})
+ assert.equal(see(b).mine,false)
+ act(b,'lock',{id,locked:true});assert.equal(box.locked,false)
+ act(a,'open',{id});act(b,'open',{id})
+ const open=()=>world.snap().players.filter(p=>p.chest===id).map(p=>p.id)
+ assert.deepEqual(open(),[a.id,b.id])
+ act(a,'lock',{id,locked:true})
+ assert.ok(!see(b));assert.deepEqual(open(),[a.id])
+ act(b,'move',{id,from:'pack',to:'chest',key:'food',n:1})
+ assert.match(heard.at(-1).text,/no longer available/);assert.equal(box.goods.food,0)
+ act(a,'close');assert.deepEqual(open(),[])
+ act(a,'lock',{id,locked:false});act(b,'open',{id});act(a,'unshare',{hold:left.id,name:b.name})
+ assert.deepEqual(open(),[])
+ box.owner=b.id;box.by=b.name
+ assert.ok(see(b).mine&&see(a))
+ act(b,'lock',{id,locked:true});assert.ok(!see(a))
+ act(b,'open',{id});b.travel.y+=4
+ assert.deepEqual(open(),[])
+ act(b,'lock',{id,locked:false});assert.ok(box.locked)
+})
+
+test('a contested stack is taken once. Split squares persist, open lids do not',()=>{
+ const {world,w,a,b,stand,act,heard}=lake(),site={x:-22000,z:383}
+ const box=chest(w,a,site),{id}=box
+ stand(a,site);stand(b,site)
+ give(a,{stone:8,stew:12})
+ act(a,'move',{id,from:'pack',to:'chest',key:'stone',n:8,slot:9})
+ const take={id,from:'chest',to:'pack',key:'stone',n:8,cell:9}
+ act(b,'move',take)
+ act(a,'move',{id,from:'pack',to:'chest',key:'stew',n:12,slot:9})
+ act(a,'move',take)
+ assert.match(heard.at(-1).text,/stack has changed/)
+ act(b,'arrange',{id,at:'chest',from:9,to:4,key:'stone',n:2})
+ assert.match(heard.at(-1).text,/stack has changed/)
+ act(b,'arrange',{id,at:'chest',from:9,to:4,key:'stew',n:5})
+ act(b,'open',{id})
+ const saved=new World(JSON.parse(JSON.stringify(world.save()))),c=saved.w.province.builds.find(o=>o.id===id)
+ assert.equal(saved.openChests.size,0)
+ assert.deepEqual([a.goods.stone,b.goods.stone,c.goods.stone,c.goods.stew],[0,8,0,12])
+ assert.deepEqual([c.lay[4],c.lay[9]],[['stew',5],['stew',7]])
+ b.travel.x+=8
+ for(const op of ['all','sort','arrange'])act(b,op,{id,at:'chest',from:op==='all'?'chest':9,to:op==='all'?'pack':0})
+ assert.deepEqual(box.lay,c.lay);assert.equal(box.goods.stew,12)
+})
+
+test('bulk transfer follows the visible squares, honours filters and reports a partial stack',()=>{
+ const {world,w,a,left,stand,act,heard}=lake(),box=chest(w,a,left),{id}=box
+ stand(a,left)
+ box.goods.stone=131
+ give(a,{wood:10,dressing:3})
+ act(a,'sort',{at:'pack'})
+ act(a,'all',{from:'pack',to:'chest',id,keys:['wood','dressing']})
+ assert.equal(box.goods.dressing,3)
+ assert.equal(box.goods.wood,2);assert.equal(box.goods.food,0)
+ assert.equal(burden(box).weight,400)
+ assert.match(heard.at(-1).text,/Moved 5. 8 did not fit/)
+ act(a,'move',{id,from:'pack',to:'chest',key:'food',n:1})
+ assert.equal(box.goods.food,0)
+ world.snap();assert.deepEqual(tally(box.lay),{stone:131,dressing:3,wood:2})
+})
+
+test('1,000 randomized actions conserve every stack and crown across two players, towns, chests and piles',()=>{
  const {world,a,b,w,left,right,stand,act}=lake()
  const towns=[left,right],players=[a,b],keys=[...cargoKeys,'gold'],v=w.province
+ const boxes=[chest(w,a,left),chest(w,b,right,'largeChest')]
  const amount=Object.fromEntries(keys.map(k=>[k,k==='gold'?300:6]))
  for(const p of players)give(p,amount)
  for(const h of towns)give(store(w,h),amount)
- const total=()=>{
-  const places=[...players.flatMap(p=>[p.goods,p.held,p.ship.goods,{gold:p.gold}]),...towns.map(h=>store(w,h).goods),...v.piles.map(o=>o.goods)]
-  return Object.fromEntries(keys.map(k=>[k,places.reduce((n,o)=>n+(o[k]||0),0)]))
+ for(const box of boxes)for(const k of cargoKeys)box.goods[k]=8
+ function total(){
+  syncStorage(world)
+  const totals=Object.fromEntries(keys.map(k=>[k,0]))
+  function count(goods,layout){
+   const amounts=tally(layout)
+   for(const k of cargoKeys){
+    assert.equal(amounts[k]||0,goods[k])
+    totals[k]+=goods[k]
+   }
+   assert.ok(!amounts.gold)
+   totals.gold+=goods.gold||0
+  }
+  for(const p of players){
+   count(p.goods,p.lay);count(p.ship.goods,p.ship.lay);count(p.held,p.heldLay)
+   totals.gold+=p.gold
+   assert.ok(burden(p).weight<=400)
+   assert.ok(loadOf(p.ship.goods)<=holdLimit(p.ship))
+  }
+  for(const d of Object.values(v.hearths))count(d.stock,d.lay)
+  for(const box of boxes)assert.ok(burden(box).weight<=chestSize(box))
+  for(const c of [...boxes,...v.piles])count(c.goods,c.lay)
+  return totals
  }
  let seed=59598
  const next=n=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return Math.floor(seed/2**32*n)}
  const expected=total()
- let transfers=0
+ let transfers=0,chests=0,piles=0
  for(let i=0;i<1000;i++){
-  const p=players[next(2)],h=towns[next(2)],key=keys[next(keys.length)],n=1+next(8)
-  const which=next(10),order={key,n,hold:h.id},before=JSON.stringify(p.goods)
-  stand(p,which<3?null:h)
-  const moveAt=(from,to)=>act(p,'move',{from,to,...order})
-  if(which<2)moveAt('pack','hold')
-  else if(which===2)moveAt('hold','pack')
-  else if(which===3)moveAt('store','pack')
-  else if(which===4)moveAt('pack','store')
-  else if(which===5)act(p,'drop',order)
-  else if(which===6)act(p,'take',{id:nearby(w,p).find(c=>c.at==='pile')?.id})
-  else if(which===7)act(p,next(2)?'share':'unshare',{hold:h.id,name:p===a?b.name:a.name})
-  else if(which===8){reward(world,p,{[key]:n});expected[key]+=n}
-  else if(pay(materials(w,p),{[key]:n}))expected[key]-=n
-  if(which<7&&before!==JSON.stringify(p.goods))transfers++
-  assert.deepEqual(total(),expected,'action '+i)
-  for(const q of players){
-   assert.ok(burden(q).weight<=400)
-   assert.ok(loadOf(q.ship.goods)<=holdLimit(q.ship))
+  const p=players[next(2)],j=next(2),h=towns[j],box=boxes[j],other=p===a?b:a
+  const which=next(16),order={hold:h.id,id:box.id},before=loadOf(p.goods),old=loadOf(box.goods)
+  stand(p,which<2?null:h)
+  const pile=nearby(w,p).find(c=>c.at==='pile')
+  function send(from,to,lay,id=box.id){
+   const cells=lay.flatMap((s,i)=>s?[i]:[]),cell=cells[next(cells.length)]
+   if(cell===undefined)return
+   const [key,n]=lay[cell]
+   act(p,'move',{...order,id,from,to,key,n:1+next(n),cell,slot:next(24)})
   }
+  if(which===0)send('pack','hold',p.lay)
+  if(which===1)send('hold','pack',p.ship.lay)
+  if(which===2)send('store','pack',v.hearths[h.id].lay)
+  if(which===3)send('pack','store',p.lay)
+  if(which===4)send('pack','chest',p.lay)
+  if(which===5)send('chest','pack',box.lay)
+  if(which===6){
+   const cell=p.lay.findIndex(Boolean)
+   if(cell>=0)act(p,'drop',{key:p.lay[cell][0],n:1,cell})
+  }
+  if(which===7&&pile)send('pile','pack',pile.lay,pile.id)
+  if(which===8)act(p,'all',{...order,from:'chest',to:'pack',keys:[cargoKeys[next(cargoKeys.length)]]})
+  if(which===9)act(p,'arrange',{...order,at:'chest',from:box.lay.findIndex(Boolean),to:next(24),n:1})
+  if(which===10)act(p,'sort',{...order,at:next(2)?'store':'pack'})
+  if(which===11)act(p,'lock',{...order,locked:!!next(2)})
+  if(which===12)act(p,next(2)?'share':'unshare',{hold:h.id,name:other.name})
+  if(which===13)act(p,'all',{...order,from:'pack',to:'chest',keys:[cargoKeys[next(cargoKeys.length)]]})
+  const key=keys[next(keys.length)],n=1+next(8)
+  if(which===14){reward(world,p,{[key]:n});expected[key]+=n}
+  if(which===15&&pay(materials(w,p),{[key]:n}))expected[key]-=n
+  if(which<14&&before!==loadOf(p.goods))transfers++
+  if(old!==loadOf(box.goods))chests++
+  if(which===7&&before!==loadOf(p.goods))piles++
+  assert.deepEqual(total(),expected,'action '+i)
  }
- assert.ok(transfers>100,'exercise successful transfers as well as refusals')
+ assert.ok(transfers>100&&chests>30&&piles>10,[transfers,chests,piles].join(', '))
 })

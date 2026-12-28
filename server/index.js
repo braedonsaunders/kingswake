@@ -16,6 +16,7 @@ import {ashore} from './expedition.js'
 import {lore} from '../shared/talk.js'
 import {tidings} from '../shared/tidings.js'
 import {guard} from '../shared/guard.js'
+import {chestSize} from '../shared/goods.js'
 import {goodsVersion,validGoods} from './goods.js'
 import {plans} from '../shared/rules.js'
 
@@ -176,6 +177,7 @@ function readSave(file){
   const coins=o=>Number.isSafeInteger(o?.gold)&&o.gold>=0
   if(saved.version!==goodsVersion||
      !Object.values(people).every(p=>coins(p)&&validGoods(p.goods)&&validGoods(p.held)&&validGoods(p.ship?.goods)&&(!p.own||validGoods(p.own.goods)))||
+     !w.province?.builds?.every(b=>!chestSize(b)||validGoods(b.goods))||
      !w.province?.piles?.every(o=>validGoods(o.goods)&&[o.x,o.y,o.z].every(Number.isFinite))||
      !Object.values(w.province.hearths||{}).every(d=>coins(d.stock)&&validGoods(d.stock)))
    throw Error('Invalid goods')

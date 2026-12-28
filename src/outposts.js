@@ -128,6 +128,7 @@ export function makeOutposts(scene,chart){
    if(!obj||obj.userData.done!==b.done||obj.userData.level!==(b.level||0)||obj.userData.stage!==!!b.stage||obj.userData.joinRev!==(b.joinRev||0)||obj.userData.custom!==custom){
     if(obj)disposeBuild(obj)
     obj=structure(b,(x,z)=>chart.height(x,z))
+    if(b.goods&&b.done)obj.userData.lid=obj.getObjectByName('Chest lid')
     obj.userData.custom=custom
     obj.userData.joinRev=b.joinRev||0
     if(!b.done)obj.userData.grow=construction(obj,b)
@@ -136,6 +137,14 @@ export function makeOutposts(scene,chart){
     scene.add(obj);entries.set(b.id,obj)
    }
    if(!b.done)obj.userData.grow(b.count/b.total)
+   const lid=obj.userData.lid
+   if(lid){
+    const target=g.players.some(p=>p.chest===b.id)?-1.78:0
+    const dt=g.clock-(lid.userData.time??g.clock)
+    lid.userData.time=g.clock
+    const gap=target-lid.rotation.x
+    if(gap)lid.rotation.x=Math.abs(gap)<.002?target:target-gap*Math.exp(-12*dt)
+   }
   }
   for(const [id,obj]of entries)if(!seen.has(id)){disposeBuild(obj);entries.delete(id)}
  }

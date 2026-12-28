@@ -143,7 +143,7 @@ export function holdError(w,chart,b){
   return ''
  }
  const role=roleOf(b)
- if(!works[b.kind])return ''
+ if(!works[b.kind]||works[b.kind].capacity)return ''
  const h=holdAt(w,b.x,b.z)
  if(!h)return 'Light a founding fire first'
  if((role.grade||0)>h.grade)return plans[b.kind].name+' · when '+h.name+' is a '+grades[role.grade].name.toLowerCase()

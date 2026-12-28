@@ -1,4 +1,4 @@
-import {burden,pileDistance,carried,cargoNames} from '../shared/goods.js'
+import {burden,pileDistance,carried,chestSize,nearby} from '../shared/goods.js'
 import {shore as empty} from '../shared/firstLight.js'
 import {behind as hidden,walled} from './sightline.js'
 import {silenced,hushed} from '../shared/manitou.js'
@@ -167,10 +167,29 @@ export async function crossing(g,view,api){
    if(!best||v>best.v)best={...o,v}
   }
   const dry=!q.swim,town=townAt(chart,q.x,q.z)
-  if(dry&&!q.deck)for(const pile of g.w.province.piles){
-   if(pileDistance(q,pile)>3)continue
-   const text=Object.entries(pile.goods).filter(([,n])=>n).map(([k,n])=>n+' '+cargoNames[k]).join(', ')
-   add(1.6,pile,{text:'Pick up '+text,go:()=>send('goods',{op:'take',id:pile.id})})
+  if(dry&&!q.deck){
+   const list=nearby(g.w,{...g.p,travel:q})
+   for(const c of list){
+    const open=()=>g.inventory.open(c)
+    if(c.at==='pile'){
+     const pile=g.w.province.piles.find(o=>o.id===c.id)
+     add(2.1,pile,{text:'Open pile',go:open})
+    }else if(c.at==='chest'){
+     const b=g.w.province.builds.find(o=>o.id===c.id)
+     add(2.4,b,{ahead:true,text:'Open '+c.name.toLowerCase(),go:open})
+    }else if(c.at==='store'){
+     for(const b of g.w.province.builds)if(b.kind==='store'&&b.done&&pileDistance(q,b)<5)
+      add(1.5,b,{ahead:true,text:'Open store',go:open})
+    }else if(c.at==='held')add(2.3,g.p.goodsQuay.market,{text:'Collect waiting goods',go:open})
+    else if(c.at==='hold'&&g.first.step!==0){
+     const at=g.p.goodsQuay?.pier||berth()
+     if(at&&distance(q,at)<3.6)add(1.55,at,{ahead:true,text:'Open ship’s hold',go:open})
+    }
+   }
+   for(const b of g.w.province.builds)if(b.locked&&chestSize(b)&&b.owner!==g.p.id&&pileDistance(q,b)<=3){
+    const text='Locked by '+b.by+'.'
+    add(2.4,b,{ahead:true,text,go:()=>note(text)})
+   }
   }
   const fixture=g.door()||g.workshop.interact()
   if(fixture)add(1.9,null,{text:fixture[0],go:fixture[1]})

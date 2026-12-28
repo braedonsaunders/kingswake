@@ -232,7 +232,7 @@ export function counter(w,p,id){
  const key=t.item,kit=supplies[key],item=kit||crafts[key]
  const price=(kit?4:({bow:9,axe:10,glass:10,steel:13,coat:14,drill:14})[key])+duty
  const cost={gold:Math.max(2,price-Number(p.realm?.friends.includes(id))-(r.rule==='march'?2:0))}
- const block=kit?(p.pack?.[key]||0)+kit.batch>24?'Pack full':'':p.gear?.[key]?'Already equipped':''
+ const block=!kit&&p.gear?.[key]?'Already equipped':''
  const why=block||(!kit&&!r.seals[id]&&!p.realm?.friends.includes(id)?'Earn the court seal or hear the resident’s ending':'')||missing(p,cost)
  return {duty,order:{key,cost,why,name:item.name,desc:item.desc,batch:kit?.batch}}
 }
@@ -568,7 +568,7 @@ export function passage(w,p,index){
  const condition=skill?skill+' 3':k==='seal'?shores[at].name+' seal':k==='friend'?stories[at].token:
   consume?supplies[k].name:k?crafts[k].name:''
  const met=skill?p.skills?.[k]>=3:k==='seal'?r.seals[at]:k==='friend'?p.realm?.friends.includes(at):
-  consume?p.pack?.[k]>0:k&&p.gear?.[k]
+  consume?p.goods?.[k]>0:k&&p.gear?.[k]
  const cost=met?{}:step.cost
  const why=!finished(r)?'Bring one resident’s answer home':p.district!==at||!carry?'Join the convoy at the last stop':missing(p,cost)
  return {...step,cost,why,condition,met:!!met,consume:met&&consume?k:''}

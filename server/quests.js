@@ -46,7 +46,7 @@ export function questAction(game,p,a){
    for(const [k,v] of Object.entries(choice.give)){
     if(k==='marks')credit(p,{gold:v})
     else if(Object.hasOwn(supplies,k)){
-     p.pack[k]=(p.pack[k]||0)+v
+     award(game,p,{[k]:v})
      newItem(p,k)
     }else award(game,p,{[k]:v})
    }
