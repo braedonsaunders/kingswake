@@ -192,6 +192,16 @@ const fragment=shared+weatherGLSL+harbourGLSL+rigGLSL+echoGLSL+foamGLSL+chuteGLS
   float ring=sin(93.*wave)*exp(-676.*wave*wave);
   return d/max(r,.001)*ring*(1.-t)*smoothstep(.0,.154,t);
  }
+ // How much of a shore this ray meets, for the near bank and the one behind it.
+ float woodsAt(ivec2 at,float rise,float range,float fleck){
+  vec2 profile=texelFetch(banks,at,0).rg;
+  float dist=profile.g*profile.g*5000.;
+  float height=profile.r*profile.r*dist;
+  float hit=height*(.94+.23*(fleck-.5))-rise*max(.0,dist-range);
+  float blur=min(2.7+dist*.042,1.5+height*.7);
+  float fog=dist*visibility;
+  return smoothstep(-blur,blur,hit)*smoothstep(.2,2.,height)*exp(-fog*fog)*(1.-smoothstep(dist,dist+25.,range));
+ }
  vec3 reflection(vec3 d,vec3 eye,float range,float fleck){
   d.y=sqrt(.00091+d.y*d.y);
   vec3 colour=vault(d)+boreal(d,.5)*(1.-day);
@@ -214,14 +224,14 @@ const fragment=shared+weatherGLSL+harbourGLSL+rigGLSL+echoGLSL+foamGLSL+chuteGLS
   // the point of reflection, but only distance beyond the water counts.
   vec2 bearing=d.xz*max(1.,range*.24)-eye.xz*range;
   float az=atan(bearing.y,bearing.x)/6.2831853;
-  vec3 profile=texture2D(banks,vec2(az,.5)).rgb;
-  float dist=profile.g*profile.g*5000.;
-  float height=profile.r*profile.r*dist;
-  float hit=height*(.94+.23*(fleck-.5))-d.y*max(.0,dist-range);
-  float blur=2.7+dist*.042;
-  float treeline=smoothstep(-blur,blur,hit)*smoothstep(.2,2.,height);
-  float fog=dist*visibility;
-  treeline*=exp(-fog*fog)*(1.-smoothstep(dist,dist+25.,range))*(1.-smoothstep(25.,90.,range*eye.y));
+  // Halfway between an island and the mainland there is no third shore, so
+  // it is the two pictures that are mixed and not the distances.
+  int columns=textureSize(banks,0).x;
+  float column=fract(az)*float(columns)-.5,between=smoothstep(0.,1.,fract(column));
+  int one=(int(floor(column))+columns)%columns,two=(one+1)%columns;
+  float treeline=max(
+   mix(woodsAt(ivec2(one,0),d.y,range,fleck),woodsAt(ivec2(two,0),d.y,range,fleck),between),
+   mix(woodsAt(ivec2(one,1),d.y,range,fleck),woodsAt(ivec2(two,1),d.y,range,fleck),between))*(1.-smoothstep(25.,90.,range*eye.y));
   vec3 woods=vec3(.031,.059,.047)*(.21+.79*day)*(.75+.56*fleck);
   colour=mix(colour,woods,treeline*.86);
   if(harbourFade>.0)colour=buildings(colour,az,range,d.y,fleck);

@@ -187,12 +187,13 @@ function soundings(chart,near){
  return {map,window,follow,depth}
 }
 
-// Look up the highest visible bank and the first landfall along each
-// bearing. Use both for reflected treelines and for the wind fetch.
+// Look up the first landfall along each bearing, the bank that stands there
+// and the highest one beyond it. The beach under one's own feet is none of
+// them. A point close by hides the hill behind it from nobody but itself.
 // Rebuild in strips as we sail, never following a pan of the camera.
 function banks(chart,quality){
- const n=quality==='low'?128:384,bytes=new Uint8ClampedArray(4*n)
- const map=new T.DataTexture(new Uint8Array(bytes.buffer),n,1)
+ const n=quality==='low'?128:384,bytes=new Uint8ClampedArray(8*n)
+ const map=new T.DataTexture(new Uint8Array(bytes.buffer),n,2)
  map.wrapS=T.RepeatWrapping
  map.magFilter=map.minFilter=T.LinearFilter
  map.name='Reflected shoreline bearings'
@@ -205,19 +206,24 @@ function banks(chart,quality){
   const end=reset?n:Math.min(cursor+n/8,n)
   for(let i=reset?0:cursor;i<end;i++){
    const a=(i+.5)*tau/n,dx=cos(a),dz=sin(a)
-   let best=0,range=5000,sill=5000
+   // Row by row: the bank across the water, and whatever looks over it.
+   const best=[0,0],range=[5000,5000];let sill=5000,wet=false,row=0
    for(let r=8;r<4800;r=r*1.112+5){
     const y=chart.fast(cx+r*dx,cz+r*dz)
-    if(y<=0)continue
+    if(y<=0){wet=true;if(best[0])row=1;continue}
     if(sill===5000)sill=r
+    if(!wet)continue
     const slope=(y+Math.min(y*3,10))/r
-    if(slope>best){best=slope;range=r}
-    if(best*r>140)break
+    if(slope>best[row]){best[row]=slope;range[row]=r}
+    if(best[row]*r>140)break
    }
-   bytes[4*i]=255*Math.sqrt(best)
-   bytes[4*i+1]=255*Math.sqrt(range/5000)
+   for(let j=0;j<2;j++){
+    const k=4*(i+j*n)
+    bytes[k]=255*Math.sqrt(best[j])
+    bytes[k+1]=255*Math.sqrt(range[j]/5000)
+    bytes[k+3]=255
+   }
    bytes[4*i+2]=255*Math.sqrt(sill/5000)
-   bytes[4*i+3]=255
   }
   map.needsUpdate=true
   cursor=end%n
