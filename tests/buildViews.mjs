@@ -2,6 +2,7 @@
 import {voyage,wait} from './harness.mjs'
 import assert from 'node:assert/strict'
 
+import {nearbyGrove} from '../shared/grove.js'
 import {fakePad,thumbs} from './gamepad.mjs'
 let deck
 const v=await voyage('build-views',({world,w,p,ashore})=>{
@@ -9,6 +10,8 @@ const v=await voyage('build-views',({world,w,p,ashore})=>{
  p.first={s:3};w.time=700
  Object.assign(p.goods,{wood:100,stone:40,ore:20})
  ashore(-21000,383);p.district=''
+ // A cleared building lot. The server still checks the actual footprint.
+ for(const n of nearbyGrove(world.atlas.source,-21010,378,18))if(n.type==='rock')w.province.felled[n.id]=w.time+600
  for(const i of [0,-1,1])world.action(p,{type:'expedition',op:'plan',kind:'deck',x:-21010+3*i,z:383,r:i+1,rise:i?0:5,trestle:true,tie:w.province.builds[0]?.id})
  for(let i=0;i<230;i++)world.tick()
  assert.equal(w.province.builds.length,3)
@@ -42,7 +45,10 @@ try{
  const {press,push,down,lean}=pad
  await press('A')
  await press('Down')
- assert.equal((await shot('pad-aerial')).survey.first,false)
+ const aerial=(await shot('pad-aerial')).survey
+ assert.equal(aerial.first,false)
+ assert.equal(aerial.error,'')
+ assert.ok(aerial.ghost.z<deck.z)
  await press('R3')
  await until(s=>s.survey?.first)
  await lean('Window')
@@ -145,13 +151,17 @@ try{
  await click('left')
  await until(s=>s.outposts.some(b=>b.kind==='watchtower'))
  await key('KeyV')
- await shot('aerial')
+ assert.equal((await shot('aerial')).survey.error,'')
  await pick('house');await pick('join-tool-gable')
- await page.mouse.move(880,430)
  await wait(350)
  const roof=await shot('roof')
  assert.equal(active(roof).kind,'gable')
- await page.mouse.click(880,430)
+ // Press without a preceding hover, then move before the next render.
+ await page.evaluate(({mx,my})=>{
+  const el=document.elementFromPoint(mx,my)
+  for(const type of ['mousedown','mouseup'])el.dispatchEvent(new MouseEvent(type,{clientX:mx,clientY:my,button:0,bubbles:true}))
+  el.dispatchEvent(new PointerEvent('pointermove',{clientX:497,clientY:87,bubbles:true}))
+ },roof.survey)
  await until(s=>s.outposts.some(b=>b.joinery?.roof?.kind==='gable'))
  await pick('choose-wall');await pick('choose-beacon')
  for(const x of [1260,490,1180,1090,500]){

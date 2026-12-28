@@ -94,7 +94,7 @@ export const gains=b=>{const r=roleOf(b.kind);return r?.beds?'one more bed':b.ki
 // Trees this close to a wall are taken down before anybody builds.
 export const clearing=b=>roleOf(b)?(b.kind==='lamp'?.5:1.5):.38
 // An outcrop goes by where its edge is, not its middle.
-export const swath=(b,n)=>clearing(b)+(n.type==='rock'?min(1.6,n.radius*.8):0)
+export const swath=(b,n)=>clearing(b)+(n.type==='rock'?n.s+.12:0)
 // The air a building wants round it: eaves, log ends, and room for somebody to
 // walk past with a plank. What has none may stand against anything.
 const air={henHouse:.5,pigsty:.5,sheepfold:.5,byre:.5,camp:.5,cabin:.5,cottage:.5,store:.5,woodyard:.25,masonry:.25,fishery:.5,garden:.25,kitchen:.5,well:.5,table:.25,market:.5,tavern:.75,smithy:.5,watchtower:.5,beacon:.5,keep:1}

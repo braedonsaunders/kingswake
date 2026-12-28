@@ -297,6 +297,15 @@ export function houseSurvey(g,camera,scene){
     camera.translateX(-zoom*Math.min(.22,camera.aspect*.12))
     camera.updateMatrixWorld()
   }
+  if(!s.first&&s.startAim){
+   s.startAim=false
+   // Match the actual cutaway camera, including the horizontal offset.
+   const b=decks(g).find(b=>b.id===h.focus&&b.done)
+   if(b){
+    point.set(b.x,b.y+(group==='edge'?h.level*lift:0),b.z).project(camera)
+    s.mx=(point.x+1)*innerWidth/2;s.my=(1-point.y)*innerHeight/2
+   }
+  }
   const hit=findTarget(g,h,camera)
   // Share the normal survey clearing with the woodland renderer.
   const site=hit?.b||(s.first?g.walker:s)

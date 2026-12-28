@@ -521,7 +521,13 @@ const pack=()=>g.inventory.open()
 function survey(first=false){
  const q=g.walker
  if(first&&q.row)return note('Step ashore to build on foot')
- g.survey={first,palette:false,x:q.x-6,z:q.z-3,zoom:33,kind:g.town.first(),r:0,trestle:false,rise:0,snap:true,bearing:0,mx:innerWidth*.62,my:innerHeight*.5}
+ g.survey={first,palette:false,x:q.x,z:q.z,zoom:33,kind:g.town.first(),r:0,trestle:false,rise:0,snap:true,bearing:-q.yaw,mx:innerWidth*.62,my:innerHeight*.5}
+ // Harbours reserve the land around them. A freestanding deck can
+ // still be laid where a founding fire is forbidden.
+ if(!first&&g.survey.kind==='camp'){
+  const port=g.shore.nearest(q.x,q.z)
+  if(Math.hypot(port.landX-q.x,port.landZ-q.z)<(port.kind==='capital'?660:390))g.survey.kind='deck'
+ }
  mode('survey')
  if(first){trigger('house');lock()}
  else renderPlans()
@@ -530,7 +536,7 @@ function buildView(first,palette=false){
  const s=g.survey,q=g.walker
  if(first&&q.row)return note('Step ashore to build on foot')
  if(!first){
-  s.pin=null
+  s.pin=null;s.selectedPiece=null
   const at=s.ghost||q
   s.x=at.x;s.z=at.z;s.mx=innerWidth*.58;s.my=innerHeight*.5
   if(s.house&&!s.house.base)s.house.height=g.w.province.builds.find(b=>b.id===s.house.target?.action.id)?.y??q.y
@@ -544,6 +550,9 @@ function buildView(first,palette=false){
 }
 function renderPlans(){
  const s=g.survey,el=$('planner')
+ const piece=s.house?.kind||s.kind
+ if(!s.first&&s.selectedPiece!==piece){s.startAim=true;s.due=0}
+ s.selectedPiece=piece
  if(aiming()&&el.classList.contains('aiming'))return
  if(!aiming()){
   if(s.house)housePanel(g,{btn,stock})
@@ -592,6 +601,7 @@ function plan(){
  if(s.error)return note(s.error)
  ocean.move('plan',s.ghost)
 }
+let oiled=-1e9
 function select(k){
  if(g.skiffs?.mine())return k==='hands'?0:note('Both your hands are on the oars')
  if(!k||k==='hands')return stow(false)
@@ -603,7 +613,6 @@ function select(k){
  if(g.p.tool!==k)sound.play(k==='sword'?'sheathe':'tools',.56)
  holdTool(g.p,k)
  g.aim=false
-let oiled=-1e9
 }
 function stow(toggle=true){
  const p=g.p
@@ -690,6 +699,7 @@ function trigger(k){
  else if(k==='ship')toShip()
  else if(k==='ledger')ledger.open()
  else if(k==='realm')ocean.realm()
+ else if(k.startsWith('townbook-'))g.town.book(+k.slice(9))
  else if(k==='settings')options()
  else if(k==='guide'||k.startsWith('guide-'))guide(k.slice(6))
  else if(k==='sources'){
@@ -699,7 +709,6 @@ function trigger(k){
   <p>Contains information licensed under the Open Government Licence – Ontario. Contains information licensed under the Open Government Licence – Canada.</p>
   <p>MRDEM includes Copernicus WorldDEM-30, © DLR e.V. 2010–2014 and © Airbus Defence and Space GmbH 2014–2018, supplied by the European Union and ESA. All rights reserved.</p>
   ${btn('Back','guide')}`,'Kingswake · Geography')
- else if(k.startsWith('townbook-'))g.town.book(+k.slice(9))
  }
  else if(k==='equipment')pack()
  else if(k==='bind')pads.page()
@@ -788,7 +797,7 @@ function pressed(e){
    return
   }
   // The click counts where it lands, not where the pointer was last seen.
-  if(e.button===0){g.survey.mx=e.clientX;g.survey.my=e.clientY;g.survey.due=2}else trigger('rotate')
+  if(e.button===0){g.survey.startAim=false;g.survey.mx=e.clientX;g.survey.my=e.clientY;g.survey.due=1}else trigger('rotate')
   return
  }
  if(g.mode==='fly'){if(!document.pointerLockElement){lock();grab=true}return}
@@ -819,7 +828,7 @@ document.addEventListener('pointermove',e=>{
   if(recent&&Math.hypot(e.movementX,e.movementY)>Math.min(140,innerHeight*.17))return
  }
  if((g.mode==='play'&&!g.night.on||g.mode==='fly'||aiming())&&(document.pointerLockElement||grab))turn(e.movementX*.000021*settings.sensitivity,-e.movementY*.000021*settings.sensitivity)
- if(g.mode==='survey'&&!g.survey.first&&(!pad.on||e.isTrusted)){g.survey.mx=e.clientX;g.survey.my=e.clientY}
+ if(g.mode==='survey'&&!g.survey.first&&!g.survey.due&&e.target===view?.canvas&&(!pad.on||e.isTrusted)){g.survey.startAim=false;g.survey.mx=e.clientX;g.survey.my=e.clientY}
 })
 function adjustBlade(dir){
  const base=g.width??Math.round(strokes[g.stroke].r*40)*5

@@ -1,3 +1,4 @@
+import {startingSite} from './buildStart.js'
 import {groundAim,extension} from './buildAim.js'
 import {buildGhost} from './buildGhost.js'
 import {houseSurvey} from './joinery.js'
@@ -45,10 +46,21 @@ export function makeOutposts(scene,chart){
  }
  function survey(s,camera,q,g){
   const town=g.w.province
+  const opening=!s.first&&s.startAim&&(!s.house||s.house.base)
+  if(opening){
+   s.startAim=false
+   const b=startingSite(s,q,town,chart,g.players)
+   s.x=b.x;s.z=b.z;s.r=b.r;s.suggested=b
+   const edge=document.querySelector('#planner>.paper')?.getBoundingClientRect().right||0
+   s.mx=(innerWidth+edge)/2;s.my=innerHeight/2
+   s.offset=edge/innerHeight
+  }
   const level=Math.max(0,chart.height(s.x,s.z))
   if(!s.first){
    camera.position.set(s.x+Math.sin(s.bearing)*s.zoom*.55,level+s.zoom,s.z+Math.cos(s.bearing)*s.zoom*.55)
    camera.fov=48;camera.lookAt(s.x,level,s.z)
+   // Project the chosen patch halfway between the paper and the right edge.
+   camera.translateX((s.offset||0)*-s.zoom*Math.hypot(1,.55)*Math.tan(Math.PI*48/360))
    camera.updateProjectionMatrix()
   }
   camera.updateMatrixWorld()
@@ -71,7 +83,8 @@ export function makeOutposts(scene,chart){
    b.x=Math.round(point.x*2)/2;b.z=Math.round(point.z*2)/2
    h=Math.max(0,chart.height(b.x,b.z))
   }
-  if(s.snap&&!next){
+  if(s.suggested&&(s.suggested.x!==b.x||s.suggested.z!==b.z))s.suggested=null
+  if(s.snap&&!next&&!s.suggested){
    let anchor,best=.8,snap
    const [w,d]=size(b)
    for(const other of town.builds){

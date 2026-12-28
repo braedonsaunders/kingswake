@@ -59,3 +59,28 @@ test('ground plans follow slopes, clamp to water and stay in reach on the horizo
  assert(Math.abs(groundAim({height:()=>-5},ray(o,[1,-1,0]),12).x-2)<.01)
  assert.equal(groundAim({height:()=>0},ray(o,[0,0,1]),12).z,12)
 })
+
+import {loadAtlas} from '../server/atlas.js'
+import {outpostError,realmLand} from '../shared/lakeside.js'
+import {nearbyGrove} from '../shared/grove.js'
+import {startingSite} from '../src/buildStart.js'
+
+test('the survey starts ahead of the player and searches round occupied ground and crew',()=>{
+ const chart=realmLand(loadAtlas()),town={builds:[],logs:{},felled:{}},s={kind:'deck',r:0}
+ for(const yaw of [0,1.57,3.14,-1.57]){
+  const p={x:-21010,z:383,yaw},occupied=startingSite(s,p,town,chart,[])
+  const q=startingSite(s,p,town,chart,[{travel:occupied}])
+  assert.notDeepEqual(q,occupied)
+  town.builds=[q]
+  const next=startingSite(s,p,town,chart,[{travel:occupied}])
+  assert.equal(outpostError(town,chart,next),'')
+  assert.ok((next.x-p.x)*Math.sin(yaw)-(next.z-p.z)*Math.cos(yaw)>0)
+  town.builds=[]
+ }
+})
+test('a cottage cannot be laid across visible granite until it is mined',()=>{
+ const chart=realmLand(loadAtlas()),town={builds:[],logs:{},felled:{}},p={x:-21009.5,z:372.5,kind:'cottage',r:1}
+ assert.match(outpostError(town,chart,p),/boulder/)
+ for(const n of nearbyGrove(chart.source,p.x,p.z,12))if(n.type==='rock')town.felled[n.id]=600
+ assert.equal(outpostError(town,chart,p),'')
+})
