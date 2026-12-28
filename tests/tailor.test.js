@@ -1,0 +1,100 @@
+// The tailor at work on the files that ship: a body of any build, a face set on
+// it, and clothes cut to fit. Whatever goes wrong here is what somebody would
+// see on the quay: a gap at the neck, or an elbow through a sleeve.
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {readFileSync,existsSync} from 'node:fs'
+import {Tailor,unfold} from '../src/tailor.js'
+import {kinds,garments,heads,measure,together,tall,wide,dress,facesFor} from '../src/kinds.js'
+import {wardrobe,decent} from '../shared/looks.js'
+
+const file=n=>new URL('../public/folk/'+n,import.meta.url),read=n=>unfold(new Response(readFileSync(file(n)))),kept=new Map(),load=n=>{if(!kept.has(n))kept.set(n,read(n));return kept.get(n)}
+const tailor=load('body.bin').then(b=>new Tailor(b)),names=Object.keys(garments)
+async function make({sex,shape,wear,head,crowd}){
+ const w=await Promise.all(wear.map(async n=>({...await load('wear/'+n+'.bin'),no:names.indexOf(n)+2,meta:{kind:garments[n].kind,tall:tall.has(n),wide:wide.has(n)}})))
+ return (await tailor).make({sex,shape,wear:w,head:head?await load('heads/'+head+'.bin'):null,crowd})
+}
+const HEAD=255
+function sound(o,what){
+ const [near,mid,far]=o.levels.map(l=>l.length/3)
+ assert.ok(near>9000&&near<48000&&mid<near*.45&&far<mid*.6,what+': '+[near,mid,far])
+ assert.ok(o.count<65536&&o.levels.every(l=>l.every(i=>i<o.count)),what+' points at nothing')
+ assert.ok(o.position.every(Number.isFinite),what+' is nowhere')
+ for(let i=0;i<o.count;i++){let s=0;for(let k=0;k<4;k++){s+=o.skinWeight[i*4+k];assert.ok(o.skinIndex[i*4+k]<19)}assert.equal(s,255,what+' hangs from more or less than a whole skeleton')}
+}
+// Where a point goes when the head is turned and nodded and the chest stands still.
+function turned(o,i,yaw,nod){
+ const at=[0,0,0],p=o.position.subarray(i*3,i*3+3),go=m=>[0,1,2].map(r=>m[r]*p[0]+m[4+r]*p[1]+m[8+r]*p[2]+m[12+r])
+ for(let k=0;k<4;k++){
+  const w=o.skinWeight[i*4+k]/255;if(!w)continue
+  const j=o.skinIndex[i*4+k];let q=go(j===2?o.rest.head:o.rest.chest)
+  if(j===2){let [x,y,z]=q;y-=1.54;[y,z]=[y*Math.cos(nod)-z*Math.sin(nod),y*Math.sin(nod)+z*Math.cos(nod)];[x,z]=[x*Math.cos(yaw)+z*Math.sin(yaw),z*Math.cos(yaw)-x*Math.sin(yaw)];q=[x,y+1.54,z]}
+  for(let c=0;c<3;c++)at[c]+=q[c]*w
+ }
+ return at
+}
+// The edges that have a triangle on one side only.
+function rims(o){
+ const weld=new Map(),id=new Int32Array(o.count);for(let i=0;i<o.count;i++){const k=[0,1,2].map(c=>Math.round(o.position[i*3+c]*2e4)).join()+(o.part[i*4]===HEAD);if(!weld.has(k))weld.set(k,i);id[i]=weld.get(k)}
+ const edges=new Map(),l=o.levels[0];for(let i=0;i<l.length;i+=3)for(let j=0;j<3;j++){const a=id[l[i+j]],b=id[l[i+(j+1)%3]];if(a!==b){const k=Math.min(a,b)*65536+Math.max(a,b);edges.set(k,(edges.get(k)||0)+1)}}
+ const open=[...edges].filter(e=>e[1]===1).map(([k])=>[Math.floor(k/65536),k%65536]);return {body:open.filter(([a])=>o.part[a*4]!==HEAD),head:open.filter(([a])=>o.part[a*4]===HEAD&&o.part[a*4+3]===3)}
+}
+const apart=(p,a,b)=>{const d=b.map((v,k)=>v-a[k]),t=Math.max(0,Math.min(1,p.reduce((n,v,k)=>n+(v-a[k])*d[k],0)/(d.reduce((n,v)=>n+v*v,0)||1)));return Math.hypot(...p.map((v,k)=>v-a[k]-d[k]*t))}
+test('every head is closed at the neck, however it is turned and whatever body it is on',async()=>{
+ const bodies=[{},{weight:1,neck:.6,age:.4},{weight:-1,muscle:-.5,neck:-.8},{muscle:1,shoulders:1}]
+ for(const [n,h] of heads.entries()){
+  const o=await make({sex:h.sex,shape:h.sex==='c'?{}:bodies[n%bodies.length],wear:[],head:h.id}),{body,head}=rims(o),ring=[...new Set(body.flat())]
+  assert.equal(body.length,42,h.id+': the body is open somewhere else as well')
+  // The skin of the head goes on for some millimetres under the skin of the neck. It has
+  // to do so all the way round, and to go on doing it when they look over their shoulder.
+  for(const [yaw,nod] of [[0,0],[.75,.2],[-.6,-.35]]){
+   const under=head.map(e=>e.map(i=>turned(o,i,yaw,nod)))
+   for(const i of ring){const p=turned(o,i,yaw,nod),far=Math.min(...under.map(([a,b])=>apart(p,a,b)));assert.ok(far<.0095,`${h.id} comes off by ${(far*1000).toFixed(1)} mm at the neck`)}
+  }
+ }
+})
+// Look at the trunk from all round, and say whether skin is the first thing seen.
+function bare(o,from,to){
+ const P=o.position,l=o.levels[0],T=[];let seen=0,skin=0
+ for(let i=0;i<l.length;i+=3){
+  const t=[l[i],l[i+1],l[i+2]];if(t.some(v=>{let b=0;for(let k=1;k<4;k++)if(o.skinWeight[v*4+k]>o.skinWeight[v*4+b])b=k;const j=o.skinIndex[v*4+b];return j>5&&j<11||j>13||j===2}))continue
+  const y=t.map(v=>P[v*3+1]);if(Math.max(...y)<from||Math.min(...y)>to)continue;T.push(t)
+ }
+ for(let r=0;r<9;r++)for(let q=0;q<32;q++){
+  const y=from+(to-from)*(r+.5)/9,a=q/32*2*Math.PI+.05,dx=Math.sin(a),dz=Math.cos(a);let best=-1,who=null
+  for(const t of T){
+   // Seen from above every ray is one point on a line; solve in the plane of the ray.
+   const u=t.map(v=>P[v*3]*dz-P[v*3+2]*dx),h=t.map(v=>P[v*3+1]-y),det=(u[1]-u[0])*(h[2]-h[0])-(u[2]-u[0])*(h[1]-h[0]);if(Math.abs(det)<1e-12)continue
+   const m=(-u[0]*(h[2]-h[0])+(u[2]-u[0])*h[0])/det,n=(-(u[1]-u[0])*h[0]+u[0]*(h[1]-h[0]))/det;if(m<0||n<0||m+n>1)continue
+   const d=t.map(v=>P[v*3]*dx+P[v*3+2]*dz),far=d[0]+(d[1]-d[0])*m+(d[2]-d[0])*n;if(far>best){best=far;who=t[0]}
+  }
+  if(who!==null){seen++;if(o.part[who*4]<2)skin++}
+ }
+ return {seen,skin}
+}
+const builds=[null,{weight:1,belly:1,hips:1,bust:1},{weight:-1,muscle:-1,bust:-1,age:1},{muscle:1,shoulders:1,weight:.3}]
+for(const kind of Object.keys(kinds))test(kind+' is whole and decently covered in everything they own',async()=>{
+ const t=await tailor
+ for(const [style] of kinds[kind].styles.entries()){
+  for(const [b,build] of (kinds[kind].sex==='c'?[null]:builds).entries()){
+   const look={style,...(build?{body:build}:{})},m=measure(kind,look),o=await make(m),what=`${kind} in ${m.wear.join(' ')}, build ${b}`
+   sound(o,what)
+   const V=t.shape(m.sex,m.shape),hip=t.mark(V,'thigh1')[1],arm=t.mark(V,'arm1')[1],{seen,skin}=bare(o,hip,hip+(arm-hip)*.74)
+   assert.ok(seen>250,what+' '+seen);assert.ok(skin<=2,`${what}: skin shows in ${skin} of ${seen} places`)
+  }
+  sound({...await make(together(kind,style))},kind+' in a crowd')
+ }
+})
+test('whatever a player picks together out of the wardrobe covers them',async()=>{
+ const t=await tailor,list=Object.keys(wardrobe)
+ for(const sex of ['m','w'])for(let n=0;n<40;n++){
+  const wear=dress(decent([list[(n*7+3)%list.length],list[(n*11+5)%list.length],list[(n*5+1)%list.length]],sex)),shape=builds[n%builds.length]||{}
+  const V=t.shape(sex,shape),hip=t.mark(V,'thigh1')[1],arm=t.mark(V,'arm1')[1],o=await make({sex,shape,wear,head:null}),{seen,skin}=bare(o,hip,hip+(arm-hip)*.74)
+  assert.ok(seen>250&&skin<=2,`${sex} in ${wear.join(' ')}, build ${n%builds.length}: skin shows in ${skin} of ${seen} places`)
+ }
+})
+test('there is a file for every garment and every face in the book, and a face for every kind',()=>{
+ for(const n of names)assert.ok(existsSync(file('wear/'+n+'.bin')),n)
+ for(const h of heads)for(const e of ['.bin','.c.ktx2','.n.ktx2'])assert.ok(existsSync(file('heads/'+h.id+e)),h.id+e)
+ for(const [kind,k] of Object.entries(kinds)){assert.ok(facesFor(kind).length>=(k.sex==='c'?2:3),kind+' '+facesFor(kind));for(const s of k.styles)for(const n of s.split(' '))assert.ok(garments[n]&&(k.sex==='c'||garments[n].sex.includes(k.sex)),kind+' '+n)}
+})

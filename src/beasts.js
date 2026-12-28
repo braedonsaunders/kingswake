@@ -1,7 +1,6 @@
 import * as T from 'three'
 import book from './wildCast.js'
 import {transcoder,adopt} from './surfaces.js'
-import {unpack,blank} from './figures.js'
 import {carry} from './optics.js'
 
 // Animals and great statues, written by tools/wild/build.py. Everyone of a kind
@@ -9,6 +8,35 @@ import {carry} from './optics.js'
 const {sin,cos,PI,max,min,hypot,abs}=Math,tau=2*PI
 const kinds=new Map()
 let gpu
+function blank(srgb){
+ const t=new T.CompressedTexture([{data:new Uint8Array([128,128,128,srgb?200:128]),width:1,height:1}],1,1,T.RGBAFormat,T.UnsignedByteType)
+ t.magFilter=T.LinearFilter;t.minFilter=T.LinearMipmapLinearFilter;t.anisotropy=4
+ if(srgb)t.colorSpace=T.SRGBColorSpace
+ t.needsUpdate=true
+ return t
+}
+// Reads one packed skin into a geometry for each level of detail.
+function unpack(raw,{low,high,lods},levels){
+ const [count,total]=new Uint32Array(raw,0,2)
+ const packed=new T.InterleavedBuffer(new Int16Array(raw,8,count*12),12),bytes=new Int8Array(raw,8,count*24),index=new Uint32Array(raw,8+count*24,total)
+ const position=new Float32Array(count*3),sheen=new Float32Array(count),normals=new Int8Array(count*4),uv=new Uint16Array(count*2),joints=new Uint8Array(count*4),weights=new Uint8Array(count*4)
+ for(let i=0;i<count;i++){
+  for(let k=0;k<3;k++){
+   position[i*3+k]=low[k]+(high[k]-low[k])*(packed.array[i*12+k]+32768)/65535
+   normals[i*4+k]=bytes[i*24+8+k]
+  }
+  sheen[i]=packed.array[i*12+3]/32767
+  uv[i*2]=packed.array[i*12+6];uv[i*2+1]=packed.array[i*12+7]
+  for(let k=0;k<4;k++){joints[i*4+k]=bytes[i*24+16+k];weights[i*4+k]=bytes[i*24+20+k]}
+ }
+ lods.forEach(([start,n,first,verts],j)=>{
+  const g=levels[j],part=(a,w,norm)=>new T.BufferAttribute(a.subarray(first*w,(first+verts)*w),w,norm)
+  g.deleteAttribute('position')
+  g.setAttribute('position',part(position,3));g.setAttribute('normal',part(normals,4,true));g.setAttribute('uv',part(uv,2,true))
+  g.setAttribute('sheen',part(sheen,1));g.setAttribute('skinIndex',part(joints,4));g.setAttribute('skinWeight',part(weights,4,true))
+  g.setIndex(new T.BufferAttribute(Uint16Array.from(index.subarray(start,start+n),v=>v-first),1))
+ })
+}
 export const dressBeasts=renderer=>{gpu=renderer}
 export const known=kind=>Object.hasOwn(book,kind)
 export function beast(kind){

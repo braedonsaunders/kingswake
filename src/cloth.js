@@ -1,0 +1,171 @@
+import * as T from 'three'
+import {transcoder,adopt} from './surfaces.js'
+import {heads,garments,headNo} from './kinds.js'
+// What everybody is made of, as far as the light can tell: skin, hair, and all
+// the cloth there is on the lake in one stack of pictures. Each corner knows
+// which garment it belongs to and which vat that garment came out of, so a dye
+// ends where the garment ends. Up close the threads are drawn as well.
+let gpu
+export const bringCloth=renderer=>{gpu=renderer}
+const names=Object.keys(garments),LAYERS=2+Math.max(...Object.values(garments).map(w=>w.layer??1))-1,weaves=['','linen','wool','twill','coarse','knit','leather']
+// For each garment: where its picture is, how it is woven, and how many metres go into the picture.
+const table=[new T.Vector4(0,0,1,0),new T.Vector4(1,0,1,0),...names.map(n=>{const w=garments[n];return new T.Vector4(w.layer??-1,weaves.indexOf(w.weave),w.density,0)})]
+const stack=()=>{const t=new T.CompressedArrayTexture([{data:new Uint8Array(4*LAYERS).fill(110),width:1,height:1}],1,1,LAYERS,T.RGBAFormat,T.UnsignedByteType);t.wrapS=t.wrapT=T.RepeatWrapping;t.magFilter=T.LinearFilter;t.minFilter=T.LinearMipmapLinearFilter;t.anisotropy=8;t.needsUpdate=true;return t}
+export const cloths=[stack(),stack()];cloths[0].colorSpace=T.SRGBColorSpace
+const formats=[null,null],asked=new Set(),there=new Uint8Array(LAYERS)
+const has=new T.DataTexture(there,LAYERS,1,T.RedFormat,T.UnsignedByteType);has.needsUpdate=true
+// Only takes the room; the pictures come one at a time, when somebody wears them.
+function room(k,like){
+ const t=cloths[k],gl=gpu.getContext(),was=gl.texStorage3D;t.dispose();t.mipmaps=like.mipmaps.map(m=>({data:null,width:m.width,height:m.height}));t.image={width:like.mipmaps[0].width,height:like.mipmaps[0].height,depth:LAYERS};t.format=like.format;t.type=like.type;t.source.dataReady=false;t.needsUpdate=true
+ gl.texStorage3D=function(target,levels,format,...a){formats[k]=format;return was.call(gl,target,levels,format,...a)};try{gpu.initTexture(t)}finally{delete gl.texStorage3D}
+}
+function lay(k,layer,real){
+ if(formats[k]==null)room(k,real)
+ const gl=gpu.getContext(),t=cloths[k];gpu.state.activeTexture(gl.TEXTURE0);gpu.state.bindTexture(gl.TEXTURE_2D_ARRAY,gpu.properties.get(t).__webglTexture)
+ gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false);gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,false);gl.pixelStorei(gl.UNPACK_ALIGNMENT,4)
+ real.mipmaps.forEach((m,l)=>t.format===T.RGBAFormat?gl.texSubImage3D(gl.TEXTURE_2D_ARRAY,l,0,0,layer,m.width,m.height,1,gl.RGBA,gl.UNSIGNED_BYTE,m.data):gl.compressedTexSubImage3D(gl.TEXTURE_2D_ARRAY,l,0,0,layer,m.width,m.height,1,formats[k],m.data));gpu.state.unbindTexture()
+}
+// Fetches the pictures of whatever is about to be worn.
+export function fetchCloth(list){
+ if(!gpu)return
+ for(const n of list){
+  if(asked.has(n))continue;asked.add(n);const skin=n==='m'||n==='w',layer=skin?(n==='m'?0:1):garments[n]?.layer;if(layer==null)continue
+  const u=skin?'/folk/skin-'+n:'/folk/wear/'+n,k=transcoder(gpu);Promise.all([k.loadAsync(u+'.c.ktx2'),skin?null:k.loadAsync(u+'.n.ktx2')]).then(([c,q])=>{lay(0,layer,c);if(q)lay(1,layer,q);there[layer]=255;has.needsUpdate=true;c.dispose();q?.dispose()}).catch(e=>console.warn('No cloth for '+n,e.message))
+ }
+}
+const blankOf=srgb=>{const t=new T.CompressedTexture([{data:new Uint8Array(srgb?[150,118,100,255]:[128,128,128,128]),width:1,height:1}],1,1,T.RGBAFormat,T.UnsignedByteType);t.magFilter=T.LinearFilter;t.minFilter=T.LinearMipmapLinearFilter;t.anisotropy=8;if(srgb)t.colorSpace=T.SRGBColorSpace;t.needsUpdate=true;return t}
+export const nobody=[blankOf(true),blankOf(false)]
+const faces=new Map()
+export function faceMaps(id){
+ let f=faces.get(id);if(f)return f
+ f={map:blankOf(true),normal:blankOf(false),ready:false};faces.set(id,f);if(!gpu)return f
+ const u='/folk/heads/'+id,k=transcoder(gpu);Promise.all([k.loadAsync(u+'.c.ktx2'),k.loadAsync(u+'.n.ktx2')]).then(([c,n])=>{adopt(f.map,c);adopt(f.normal,n);f.ready=true}).catch(e=>console.warn('No face '+id,e.message));return f
+}
+// Out of the vats, as the light sees them. 0 skin, 1 top, 2 bottom, 3 second, 4 hair, 5 leather, 6 linen.
+const lin=h=>new T.Color(h)
+// More sun, or less: takes a little of every colour, and least of the red.
+export const sunned=t=>t?[-.34,-.5,-.62].map(k=>Math.exp(k*t)):[1,1,1]
+export function vatsFor(dyes,skin,tan=0){
+ const c=(h,d)=>{const q=lin(h??d);return new T.Vector4(q.r,q.g,q.b,1)},hair=dyes.hair==null?new T.Vector4(1,1,1,0):c(dyes.hair)
+ const sun=sunned(tan);return [new T.Vector4(...skin.map((v,i)=>v*sun[i]),1),c(dyes.top,0xb9ab8c),c(dyes.bottom,0x57412e),c(dyes.second,0x5a4a3a),hair,dyes.fixed==null?new T.Vector4(1,1,1,0):c(dyes.fixed),c(dyes.under,0xd2c8b2)]
+}
+export const clothes={cloth:{value:cloths[0]},weft:{value:cloths[1]},cloths:{value:table},clothHas:{value:has}}
+export const vertexHead=many=>`
+ attribute vec4 part,blink,agape;varying vec2 vWeave;varying vec3 vRest;varying float vLight;flat varying vec4 vPart,vVat;
+ ${many?'':`uniform vec4 vats[7],sun;uniform vec4 capAt,capRoom;uniform float capLow,capTop;`}
+`
+// Whatever hair would come through the crown of a hat is pressed down inside it.
+export const pressing=`
+ {float c=cos(capAt.w),s=sin(capAt.w);vec3 q=transformed-capAt.xyz;q.yz=vec2(c*q.y+s*q.z,-s*q.y+c*q.z);
+   if(q.y>-.08){float r=length(q.xz/capRoom.xy),slope=capRoom.w>0.?capRoom.w:-capRoom.w*(.3+.7*clamp(q.z/.07,0.,1.));
+    if(r>1.&&slope>0.){float under=-slope*length(q.xz)*(1.-1./r)-.005;q.y=mix(q.y,min(q.y,under),1.-smoothstep(.012,.03,q.y));}
+    float in1=smoothstep(-capLow,.02-capLow*.75,q.y);q.xz*=mix(1.,min(1.,1./max(r,.001)),in1);
+    float lid=capRoom.z*sqrt(max(0.,1.-.7*pow(min(1.,length(q.xz/capRoom.xy)),2.)));q.y=mix(q.y,min(q.y,lid),in1);
+    q.yz=vec2(c*q.y-s*q.z,s*q.y+c*q.z);transformed=q+capAt.xyz;}}
+`
+// The part of the light's work that is the same for one person and for a crowd.
+export const fragmentHead=many=>`
+ precision highp sampler2DArray;
+ uniform sampler2DArray cloth,weft;uniform vec4 cloths[${table.length}];uniform sampler2D clothHas,face,faceBump;uniform vec4 singe;${many?'flat varying vec4 vMane;':'uniform vec4 mane;'}
+ varying vec2 vWeave;varying vec3 vRest;varying float vLight;flat varying vec4 vPart,vVat;
+ float folkSkin=0.,folkWet=0.,folkNap=0.,folkGloss=0.;vec2 folkTilt=vec2(0.);
+ float folkFleck(vec3 p){p=fract(p*vec3(.1031,.1030,.0973));p+=dot(p,p.yxz+33.33);return fract((p.x+p.y)*p.z);}
+ float folkMottle(vec3 p){vec3 i=floor(p),f=p-i;f*=f*(3.-2.*f);vec2 o=vec2(0.,1.);
+  return mix(mix(mix(folkFleck(i),folkFleck(i+o.yxx),f.x),mix(folkFleck(i+o.xyx),folkFleck(i+o.yyx),f.x),f.y),mix(mix(folkFleck(i+o.xxy),folkFleck(i+o.yxy),f.x),mix(folkFleck(i+o.xyy),folkFleck(i+o.yyy),f.x),f.y),f.z);}
+ float folkGrit(vec2 p){vec2 i=floor(p),f=p-i;f*=f*(3.-2.*f);return mix(mix(folkFleck(vec3(i,1.)),folkFleck(vec3(i+vec2(1.,0.),1.)),f.x),mix(folkFleck(vec3(i+vec2(0.,1.),1.)),folkFleck(vec3(i+1.,1.)),f.x),f.y);}
+ // One thread over the other: how high the cloth stands at a point, in threads.
+ float folkThread(int w,vec2 q){
+  if(w==1||w==4){vec2 c=floor(q),f=fract(q)-.5;float o=mod(c.x+c.y,2.);vec2 h=cos(f*2.9)*vec2(mix(.55,1.,o),mix(1.,.55,o))*(.82+.36*vec2(folkFleck(vec3(c.x,floor(c.y*.2),3.)),folkFleck(vec3(floor(c.x*.2),c.y,7.))));return max(h.x,h.y);}
+  if(w==3){float d=fract((q.x+q.y)*.5)-.5;return .5+.5*cos(d*6.283);}
+  if(w==5){float x=fract(q.x)-.5,a=abs(x),l=max(0.,1.-pow((a-.25)*4.,2.)),y=fract(q.y*1.25+a*1.7);return l*(.45+.55*sin(y*3.1416));}
+  return folkGrit(q)*.65+folkGrit(q*2.3+5.)*.35;
+ }
+`
+export const paint=(fine,many)=>`
+ {
+  bool head=vPart.x>254.5;vec2 dx=dFdx(vWeave),dy=dFdy(vWeave);vec4 tex;
+  if(head){
+   tex=textureGrad(face,vWeave,dx,dy);
+   if(vPart.w>1.5&&vPart.w<2.5){
+    if(tex.a<.42)discard;
+    float l=dot(tex.rgb,vec3(.2126,.7152,.0722)),m=max(.004,dot(${many?'vMane':'mane'}.rgb,vec3(.2126,.7152,.0722)));
+    // Dark hair is mostly shine. Take that down, or a fair head comes out in stripes.
+    vec3 dyed=vVat.rgb*clamp(pow(l/m,.62),.18,2.6);diffuseColor.rgb=mix(tex.rgb,min(dyed,vec3(.8)),vVat.a*${many?'vMane':'mane'}.a);folkNap=.25;
+   }else{diffuseColor.rgb=tex.rgb*(vPart.w>2.5?vVat.rgb:vec3(1.));if(vPart.w<1.5)folkWet=1.;else folkSkin=1.;}
+  }else{
+   vec4 of=cloths[int(vPart.x+.5)];bool pic=of.x>=0.&&texelFetch(clothHas,ivec2(int(of.x+.5),0),0).r>.5;
+   tex=pic?textureGrad(cloth,vec3(vWeave,of.x),dx,dy):vec4(vec3(.22),vPart.y<.5?0.:1.);
+   if(vPart.y<.5){diffuseColor.rgb=pic?tex.rgb*vVat.rgb:vVat.rgb*.4;folkSkin=1.;}
+   else{
+    vec3 dyed=tex.rgb/.22*vVat.rgb;diffuseColor.rgb=mix(tex.rgb*vVat.rgb,dyed,min(1.,tex.a*1.03));int w=int(of.y+.5);folkNap=w==2?1.:w==5?.9:w==6?0.:.4;folkGloss=w==6?1.:0.;
+    if(vPart.y>4.5&&vPart.y<5.5&&vVat.a>.5)diffuseColor.rgb=vVat.rgb*clamp(dot(tex.rgb,vec3(.33))/.07,.25,2.2);
+    if(pic){vec2 b=textureGrad(weft,vec3(vWeave,of.x),dx,dy).ra*2.-1.;folkTilt=vec2(b.x,-b.y);}
+    // Nobody washes that often.
+    float worn=folkMottle(vRest*9.)*.6+folkMottle(vRest*31.)*.4;diffuseColor.rgb*=.88+.24*worn;
+    ${fine?`float thick=w==1?.0011:w==2?.0016:w==3?.0019:w==4?.0024:w==5?.0058:.0035;vec2 q=vWeave*of.z/thick;float foot=max(length(dFdx(q)),length(dFdy(q))),near=1.-smoothstep(.22,.62,foot);
+    if(near>.01&&w>0){float h=folkThread(w,q),e=.18;vec2 g=vec2(folkThread(w,q+vec2(e,0.)),folkThread(w,q+vec2(0.,e)))-h;float deep=w==5?.55:w==4?.42:w==6?.2:.3;folkTilt-=g/e*deep*.5*near;diffuseColor.rgb*=mix(1.,.72+.42*h,near*(w==6?.35:.8));}`:''}
+   }
+  }
+  diffuseColor.rgb*=mix(.34,1.,vLight);
+  ${fine?`if(folkSkin>.5){
+   float foot=length(fwidth(vRest)),near=1.-smoothstep(.0008,.0026,foot),blush=folkMottle(vRest*95.)*.6+folkMottle(vRest*260.)*.4-.5;
+   if(near>.01)folkGloss=(folkMottle(vRest*vec3(720.,900.,720.))-.5+.6*(folkMottle(vRest*1500.)-.5))*near;
+   diffuseColor.rgb*=1.+blush*vec3(.05,.1,.1)+folkGloss*vec3(.08,.1,.1);
+   if(singe.w>.5&&head){vec2 b=(vRest.xy-singe.xy)/vec2(.030,.0115);float gone=(1.-smoothstep(.7,1.1,length(b)))*step(vRest.z,-.06);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.42,.24,.17),gone*.95);}
+  }`:''}
+ }
+`
+export function complexion(s,{fine=true,many=false}={}){
+ s.fragmentShader=fragmentHead(many)+s.fragmentShader
+  .replace('#include <map_fragment>',paint(fine,many))
+  .replace('#include <roughnessmap_fragment>','float roughnessFactor=folkWet>.5?.07:folkSkin>.5?.5-folkGloss*.2:mix(.9,.52,folkGloss);')
+  .replace('#include <normal_fragment_maps>',fine?`
+   {vec2 tilt=vPart.x>254.5?(texture2D(faceBump,vWeave).ra*2.-1.)*.9:folkTilt;
+    if(dot(tilt,tilt)>1e-6){vec3 eye=-vViewPosition,q0=dFdx(eye),q1=dFdy(eye);vec2 s0=dFdx(vWeave),s1=dFdy(vWeave);vec3 a=cross(q1,normal),b=cross(normal,q0),t=a*s0.x+b*s1.x,u=a*s0.y+b*s1.y;float det=max(dot(t,t),dot(u,u)),k=det==0.?0.:inversesqrt(det);
+     tilt=clamp(tilt,-.95,.95);normal=normalize(t*(k*tilt.x*faceDirection)+u*(k*tilt.y*faceDirection)+normal*sqrt(max(.04,1.-min(.96,dot(tilt,tilt)))));}}`:'')
+  // Light gets into skin and comes out again red, just where it turns away; wool holds it in its nap.
+  .replace('#include <lights_fragment_end>',`#include <lights_fragment_end>
+   #if NUM_DIR_LIGHTS > 0
+    {float nl=dot(normal,directionalLights[0].direction);reflectedLight.directDiffuse*=mix(vec3(1.),vec3(1.26,.94,.86),folkSkin*exp(-pow2((nl-.12)/.2)));
+    reflectedLight.indirectDiffuse*=mix(vec3(1.),vec3(1.06,.98,.95),folkSkin*(1.-smoothstep(-.2,.3,nl)));}
+   #endif
+   {float edge=1.-saturate(dot(normal,normalize(vViewPosition)));reflectedLight.directDiffuse*=1.+.55*folkNap*edge*edge*edge;reflectedLight.indirectDiffuse*=1.+.9*folkNap*edge*edge*edge;}`)
+}
+// The whole of somebody: cut is from the tailor, dyes from the wardrobe.
+const none={capAt:new T.Vector4(0,9,0,0),capRoom:new T.Vector4(1,1,1,0)}
+export function fabric({face,dyes={},tan=0,singed=false,name=''}){
+ const h=heads[headNo(face)],f=face?faceMaps(face):{map:nobody[0],normal:nobody[1]},mane=h?.mane
+ const m=new T.MeshStandardMaterial({name:'Figure · '+name,metalness:0}),vats=vatsFor(dyes,h?.skin||[1,1,1],tan),sun=new T.Vector4(...sunned(tan),1)
+ const own={...clothes,face:{value:f.map},faceBump:{value:f.normal},vats:{value:vats},sun:{value:sun},mane:{value:new T.Vector4(...(mane||[.1,.1,.1]),mane?1:0)},singe:{value:new T.Vector4(0,9,0,singed?1:0)},lidBone:{value:20},capAt:{value:none.capAt},capRoom:{value:none.capRoom},capLow:{value:.01},capTop:{value:99}}
+ m.defines={...m.defines,KW_FIGURE:1};m.userData.uniforms=own;m.userData.vats=vats
+ m.onBeforeCompile=s=>{
+  Object.assign(s.uniforms,own)
+  s.vertexShader=vertexHead(false)+'uniform float lidBone;\n'+s.vertexShader
+   .replace('#include <begin_vertex>',`vPart=part;vWeave=uv;vRest=position;vLight=part.z/255.;vVat=vats[int(min(part.y,6.)+.5)];if(part.x>254.5&&part.w>2.5)vVat=sun;
+    vec3 transformed=position;
+    #ifdef USE_SKINNING
+    {float s=length(getBoneMatrix(2.)[0].xyz);mat4 l=getBoneMatrix(lidBone);vec2 live=clamp(vec2(length(l[0].xyz),length(l[1].xyz))/s-1.,0.,1.);transformed+=.05*(blink.xyz*live.x+agape.xyz*live.y);}
+    #endif
+    if(vPart.x>254.5&&vPart.w>1.5&&capTop<90.)${pressing}`)
+  complexion(s)
+ }
+ m.customProgramCacheKey=()=>'folk';return m
+}
+export function darkness(){
+ return [new T.MeshDepthMaterial({depthPacking:T.RGBADepthPacking}),new T.MeshDistanceMaterial()]
+}
+
+// The clothes of a crowd: everybody's own vats, handed over with where they stand.
+export function crowdCloth(kind,pose){
+ const m=new T.MeshStandardMaterial({name:'Figure · '+kind+' · crowd',metalness:0});m.defines={...m.defines,KW_FIGURE:1}
+ m.onBeforeCompile=s=>{
+  Object.assign(s.uniforms,clothes,{face:{value:nobody[0]},faceBump:{value:nobody[1]},singe:{value:new T.Vector4()},skins:{value:heads.map(h=>new T.Vector3(...h.skin))}})
+  s.vertexShader=vertexHead(true)+`uniform vec3 skins[${heads.length}];attribute vec4 dyeing;attribute vec3 who;flat varying vec4 vMane;
+   vec4 folkVat(float v,vec3 other){if(v<0.)return vec4(other,1.);vec3 c=floor(mod(vec3(v/65536.,v/256.,v),256.))/255.;return vec4(c*(c*(c*.305306+.682171)+.012523),1.);}\n`+s.vertexShader
+   .replace('#include <begin_vertex>',`vPart=part;vWeave=uv;vRest=position;vLight=part.z/255.;vMane=vec4(0.);
+    vVat=part.y<.5?vec4(skins[int(who.x+.5)],1.):part.y<1.5?folkVat(dyeing.x,vec3(.45,.39,.26)):part.y<2.5?folkVat(dyeing.y,vec3(.095,.053,.027)):part.y<3.5?folkVat(dyeing.z,vec3(.1,.07,.042)):part.y<5.5?vec4(1.,1.,1.,0.):vec4(.64,.58,.44,1.);
+    #include <begin_vertex>`)
+  complexion(s,{fine:false,many:true})
+ }
+ m.customProgramCacheKey=()=>'folk crowd';return m
+}

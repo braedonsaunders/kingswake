@@ -1,14 +1,15 @@
 import {makePerson} from './people.js'
-import {dyed,present,wear} from './figures.js'
+import {dyed,dressed as wearHatOf} from './figures.js'
 import {lookOf,lookKey} from '../shared/looks.js'
 import {aboard,helmOf} from '../shared/crewmates.js'
 // A player as others see them: a body and what it has on.
 export function dressed(p,first){
- const l=lookOf(p,first),as=present(l.as),o=makePerson('player',as);o.sig=lookKey(l);paint(o,l,as);return o
+ const l=lookOf(p,first),o=makePerson('player',bodyOf(l));paint(o,l);return o
 }
-export function paint(o,l,as=present(l.as)){
- const body=o.group.children[0],{as:_,deal,...cloth}=l
- if(deal!=null)wear(o,'player'+deal);else if(o.figure&&(Object.keys(cloth).length))body.material=dyed(as,cloth);else if(o.figure)body.material=dyed(as)
+export const bodyOf=l=>l.sex==='w'?'captain':'rover'
+export function paint(o,l){
+ o.sig=lookKey(l);o.hat?.removeFromParent();o.hat?.release?.();o.hat=l.hat?wearHatOf(o.group,bodyOf(l),l):(o.group.children[0].material=dyed(bodyOf(l),l),null)
+ o.size=1+.07*(l.body?.tall||0);o.group.scale.setScalar(o.size)
 }
 export const same=(o,p,first)=>o.sig===lookKey(lookOf(p,first))
 // The one who has been on this lake the longest.

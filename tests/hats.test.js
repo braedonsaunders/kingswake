@@ -1,19 +1,25 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {covered,hatOf,hatFor,capMany} from '../src/hats.js'
-const looks=Array.from({length:200},(_,i)=>({top:i*.137%1,bottom:i*.291%1,second:i*.53%1,hair:i*.71%1,skin:i*.19%1}))
-test('nobody puts a hat on over the cap, hood or helmet they came with',()=>{
- assert.ok(covered.has('deckhand'))
- for(const kind of covered){
-  assert.equal(hatOf('Tom Little',kind),null,kind)
-  assert.equal(capMany(kind),null,kind)
-  assert.ok(looks.every(l=>hatFor(kind,l)===null),kind)
- }
+import {hatOf,hatFor,capNo,rack,block,usualMarks} from '../src/hats.js'
+import {kinds,heads,facesFor} from '../src/kinds.js'
+import {outfit} from '../src/wardrobe.js'
+let s=7;const rnd=()=>{s=s*48271%2147483647;return s/2147483647}
+const people=Object.fromEntries(Object.keys(kinds).map(k=>[k,Array.from({length:200},()=>outfit(k,rnd))])),big=new Set(heads.filter(h=>!h.hat).map(h=>h.id))
+test('nobody has a hat pressed down over more hair than would go into it',()=>{
+ assert.ok(big.size>0)
+ for(const [kind,list] of Object.entries(people))for(const l of list)if(big.has(l.face))assert.equal(hatFor(kind,l),null,kind+' '+l.face)
+ for(const face of big){const kind=Object.keys(kinds).find(k=>facesFor(k).includes(face));if(kind)assert.equal(hatOf('Lord Alder',kind,{face}),null,face)}
 })
-test('bare heads in the crowd still get their hats, though not every one',()=>{
+test('most kinds of people wear a hat now and then, soldiers always, and nobody a hat there is not',()=>{
  for(const kind of ['docker','lord','clerk','captain','rover','smith','goodwife','maid']){
-  const n=looks.filter(l=>hatFor(kind,l)).length
-  assert.ok(n>20&&n<180,`${kind}: ${n} of 200`)
+  const n=people[kind].filter(l=>hatFor(kind,l)).length
+  assert.ok(n>15&&n<180,`${kind}: ${n} of 200`)
  }
+ for(const kind of ['guard','raider','archer'])assert.ok(people[kind].every(l=>big.has(l.face)||hatFor(kind,l).name===kinds[kind].hat),kind)
+ for(const [kind,list] of Object.entries(people))for(const l of list){const h=hatFor(kind,l);if(h)assert.ok(rack.includes(h.name)&&capNo(kinds[kind].sex,h.name)>0,kind+' '+h.name)}
  assert.equal(hatOf('Lord Alder','lord').name,'felt')
+})
+test('a hat is as wide as the head it is on',()=>{
+ for(const h of heads)if(h.hat)for(const name of rack){const q=block(h.marks,name);assert.ok(q.rx*2>h.marks.wide*.9&&q.rx*2<h.marks.wide*1.5,`${name} on ${h.id}: ${q.rx*2} for ${h.marks.wide}`)}
+ for(const sex of ['m','w','c'])assert.ok(usualMarks(sex).wide>.1)
 })

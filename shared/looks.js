@@ -1,18 +1,46 @@
-// Who a player is to look at. Every body is one of the people of the lake, with
-// clothes, hair and skin of their own choosing.
-export const bodies=[['rover','Rover'],['deckhand','Deckhand'],['sailor','Old hand'],['captain','Skipper'],['docker','Docker'],['maid','Weaver'],['archer','Hunter'],['goodwife','Baker'],['smith','Smith'],['merchant','Factor'],['clerk','Clerk'],['raider','Rogue']]
-const known=new Set(bodies.map(b=>b[0])),dye=v=>Number.isInteger(v)&&v>=0&&v<=0xffffff?v:null
-export const parts=['top','bottom','second','hair']
+import book from './folkBook.js'
+// Who a player is to look at: a body of their own making, a face, and whatever
+// they have put on out of the wardrobe of the lake.
+export const wardrobe=book.wear,faces=book.heads
+const face=new Map(faces.map(f=>[f.id,f])),hue=v=>Number.isInteger(v)&&v>=0&&v<=0xffffff?v:null
+export const vats=['top','bottom','second','hair','fixed']
+// What a body can be more or less of, from -1 to 1. bust is only asked of women.
+export const build=['tall','weight','muscle','age','shoulders','belly','hips','neck','bust','jaw','chin','cheeks','bones','brow','nose','noseWidth','noseLength','hump','lips','mouth','ears']
+export const hats=['felt','straw','tricorne','topper','tuque','bonnet','peaked','souwester','fur','kettle']
+export const kindOf=n=>wardrobe[n]?.kind
+export const slotOf=n=>({feet:'feet',legs:'legs',top:'top',gown:'whole',suit:'whole',over:'over',coat:'over'})[kindOf(n)]
+// One pair of boots, one pair of breeches, one shirt, and one thing over it; a
+// suit or a gown is all of the middle at once. Nobody goes out with less.
+export function decent(list,sex){
+ const on={},mine=n=>Object.hasOwn(wardrobe,n)&&wardrobe[n].sex.includes(sex==='w'?'w':'m')
+ for(const n of Array.isArray(list)?list.slice(0,8):[])if(typeof n==='string'&&mine(n))on[slotOf(n)]??=n
+ // A gown with bare shoulders goes over a blouse; everything else that is whole wants nothing under it.
+ if(on.whole){delete on.legs;if(on.whole==='gown')on.top=['blouse','peasant'].includes(on.top)?on.top:'peasant';else delete on.top;if(kindOf(on.whole)==='suit'||on.whole==='frockdress')delete on.over}
+ else{on.top??=sex==='w'?'blouse':'shirt';on.legs??=sex==='w'?'skirt':'trousers'}
+ on.feet??=sex==='w'?'clogs':'boots'
+ return ['top','legs','whole','over','feet'].map(k=>on[k]).filter(Boolean)
+}
 export function tidyLook(a){
- if(!known.has(a?.as))return null
- const o={as:a.as};for(const k of parts){const v=dye(a[k]);if(v!==null)o[k]=v}
- if(Number.isInteger(a.skin)&&a.skin>0&&a.skin<6)o.skin=a.skin
+ if(!a||!face.has(a.face)||!['m','w'].includes(a.sex)||face.get(a.face).sex!==a.sex)return null
+ const o={sex:a.sex,face:a.face,body:{},wear:decent(a.wear,a.sex)}
+ for(const k of build){const v=Number(a.body?.[k]);if(Number.isFinite(v)&&v&&!(k==='bust'&&a.sex==='m'))o.body[k]=Math.round(Math.max(k==='age'?0:-1,Math.min(1,v))*100)/100}
+ for(const k of vats){const v=hue(a[k]);if(v!==null)o[k]=v}
+ const t=Number(a.tan);if(Number.isFinite(t)&&t)o.tan=Math.round(Math.max(-1,Math.min(1,t))*100)/100
+ if(hats.includes(a.hat?.name)&&face.get(a.face).hat){o.hat={name:a.hat.name};const v=hue(a.hat.tint);if(v!==null)o.hat.tint=v}
  return o
 }
-// Whoever has not looked in a mirror yet still looks like somebody, and not
-// like their friend. The one who began the lake is the rover.
+// Whoever has not looked in a mirror yet still looks like somebody, and not like
+// their friend.
+const starts=[
+ {sex:'m',face:'m23',body:{muscle:.2},wear:['shirt','breeches','riding'],top:0xb9ab8c,bottom:0x4a3a2c},
+ {sex:'w',face:'w04',body:{muscle:.1},wear:['blouse','trousers','boots'],top:0xc4b596,bottom:0x34435c},
+ {sex:'m',face:'m16',body:{},wear:['gansey','workpants','boots'],top:0x2f4358,bottom:0x4e3d2c},
+ {sex:'w',face:'w11',body:{},wear:['blouse','skirt','bodice','clogs'],top:0xc9bea2,bottom:0x6a2f33,second:0x3a4a35},
+ {sex:'m',face:'m15',body:{weight:.2},wear:['smock','trousers','boots'],top:0xa8956f,bottom:0x3b4038},
+ {sex:'w',face:'w08',body:{},wear:['stripes','trousers','boots'],top:0x54718a,bottom:0x3c3a39}
+]
 export function lookOf(p,first=true){
- if(p.look)return p.look
- return first?{as:'rover'}:{as:bodies[1+(p.id*5+1)%(bodies.length-1)][0],deal:p.id}
+ if(p.look?.face)return p.look
+ return starts[first?0:1+Math.abs(p.id*5+1)%(starts.length-1)]
 }
 export const lookKey=l=>JSON.stringify(l)

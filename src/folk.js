@@ -12,16 +12,16 @@ const young=new Set(['lad','cub','lass'])
 let own
 // Somebody who is only partly here. The edges hold longest and the feet not at all.
 function shade(from,u){
- const m=new T.MeshLambertMaterial({name:'Shade',map:from.map,color:0x9fd0ff,emissive:0x3f86c8,emissiveIntensity:.55,transparent:true,opacity:.9})
+ const m=from.userData.remake(),before=m.onBeforeCompile;Object.assign(m,{transparent:true,opacity:.9,name:'Shade'});
  m.onBeforeCompile=s=>{
+  before.call(m,s)
   if(u)Object.assign(s.uniforms,{vK:u.k,vPower:u.power,vHue:u.tint})
-  s.vertexShader='varying float vFoot;varying vec3 vEye,vN;\n'+s.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\nvFoot=position.y;vEye=mvPosition.xyz;vN=normalize(transformedNormal);')
-  s.fragmentShader='varying float vFoot;varying vec3 vEye,vN;\n'+s.fragmentShader.replace('#include <opaque_fragment>',`float rim=1.-abs(dot(normalize(vN),normalize(vEye)));outgoingLight=mix(vec3(dot(outgoingLight,vec3(.33))),outgoingLight,.35)*vec3(.7,.95,1.25)*(.9+2.6*rim*rim)+vec3(.02,.06,.11);diffuseColor.a*=(.42+.7*rim)*smoothstep(.02,.75,vFoot);\n#include <opaque_fragment>`)
+  s.vertexShader='varying float vFoot;varying vec3 vEye,vN;\n'+s.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\nvFoot=transformed.y;vEye=mvPosition.xyz;vN=normalize(transformedNormal);')
+  s.fragmentShader='varying float vFoot;varying vec3 vEye,vN;\n'+s.fragmentShader.replace('#include <opaque_fragment>',`float rim=1.-abs(dot(normalize(vN),normalize(vEye)));outgoingLight=vec3(dot(outgoingLight,vec3(.33)))*vec3(.62,.85,1.12)+vec3(.05,.12,.2)*diffuseColor.rgb*3.;outgoingLight=outgoingLight*(.9+2.6*rim*rim)+vec3(.03,.08,.15);diffuseColor.a*=(.42+.7*rim)*smoothstep(.02,.75,vFoot);\n#include <opaque_fragment>`)
   // One who belongs to a vision comes and goes with it.
   if(u)s.fragmentShader='uniform float vK,vPower;uniform vec3 vHue;\n'+s.fragmentShader.replace('#include <tonemapping_fragment>','gl_FragColor.rgb=mix(gl_FragColor.rgb,vHue*dot(gl_FragColor.rgb,vec3(.4)),.55)*vPower*1.5;gl_FragColor.a*=smoothstep(.3,.9,vK);\n#include <tonemapping_fragment>')
  }
- m.userData.own=true;if(u)m.customProgramCacheKey=()=>'shade of a vision'
- return m
+ m.userData.own=true;m.customProgramCacheKey=()=>'shade'+(u?' of a vision':'');return m
 }
 
 // People who live at the landmarks. Each keeps to one spot and one habit.
@@ -37,7 +37,7 @@ export function makeFolk(kit,list){
   // Only the outside of a ghost shows: his far side is put behind his near one.
   let veil=null,hat=null
   if(o.ghost){
-   body.material=shade(body.material,o.ghost.k&&o.ghost);body.renderOrder=3
+   body.material=shade(dyed(as,likeness(o.name||kit.site.id+'.'+o.id,as,o.dye,o.family)),o.ghost.k&&o.ghost);body.renderOrder=3
    veil=new T.SkinnedMesh(body.geometry,own??=new T.MeshBasicMaterial({name:'Veil',colorWrite:false,transparent:true,polygonOffset:true,polygonOffsetFactor:1,polygonOffsetUnits:1}))
    veil.renderOrder=2;veil.bind(body.skeleton,body.bindMatrix);veil.boundingSphere=body.boundingSphere;group.add(veil)
   }else {

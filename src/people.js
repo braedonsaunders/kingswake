@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { portrait, coiffure } from './peopleFaces.js';
 import { carry } from './optics.js';
-import { figured, frame, person, nearness, present } from './figures.js';
+import { figured, frame, person, nearness, ready, present } from './figures.js';
 
 const { sin, cos, PI, abs, max, min, sqrt } = Math;
 const { lerp, smoothstep } = THREE.MathUtils;
@@ -1315,8 +1315,8 @@ export function makePerson(kind, as, aboard, carries) {
     const tool=swimmer?'hands':actor.tool==='sword'&&actor.gear?.steel?'steel':
       actor.tool==='axe'&&actor.gear?.axe?'hardwood':actor.tool||'sword';
     if(figure){
-      hips.visible=figure.ready;
       mesh.geometry=nearness(looks,mesh);
+      hips.visible=ready(mesh);
     }
     if(!o.cape){grasp(1,0);grasp(-1,figure?0:1);}
     else if(!o.player&&figure)for(const s of sides)grasp(s,1);

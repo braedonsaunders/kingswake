@@ -1,7 +1,9 @@
 import * as T from 'three'
-import faces from './faces.js'
-import cast from './cast.js'
+import {heads,headNo,faceOf,kinds} from './kinds.js'
 import {piece,stock} from './props.js'
+import {pressing} from './cloth.js'
+import {rigOf} from './tailorShop.js'
+import {BUILD} from './rig.js'
 
 // A hat on somebody's head. Every hat is made to one block (tools/props/hats.py):
 // its rim is an oval on y = 0. Where the brow is and how far apart the eyes are
@@ -37,64 +39,63 @@ const pegs={
  'gullrock.keeper':['souwester'],'wasi.keeper':['straw'],'duchesnay.painter':['straw'],'lavase.sentry':['tricorne'],'lavase.captain':['tricorne'],'lavase.c1':['tuque',0xb83a30],'lavase.c2':['tuque',0x5a6c80],'lavase.g3':['fur'],
  'sturgeon.rollo':['felt',0x6c6a50],'grand.doctor':['felt',0x6a5c48],'grand.boatman':['souwester'],'grand.pies':['topper'],'grand.camper':['straw'],'grand.camper2':['felt',0x7a6a54]
 }
-// Some heads came with a cap, a hood, a kerchief or a helmet of their own, and
-// a second one on top of it helps nobody.
-export const covered=new Set(['deckhand','merchant','sailor','elder','cook','crone','abbess','archer','guard','brute'])
-export const hatOf=(who,kind)=>{const q=!covered.has(kind)&&pegs[who];return q&&faces[kind]?{name:q[0],tint:q[1]??null,lean:q[2]||0}:null}
-export function block(kind,name){
- const f=faces[kind],[up,tip,snug,room]=worn[name]||worn.felt;if(!f)return null
- const [a,b]=f.eyes.map(e=>e.at),s=Math.min(1.09,Math.max(.97,Math.abs(a[0]-b[0])/.069))*snug
- return {x:(a[0]+b[0])/2,y:(a[1]+b[1])/2+.05+up,z:(a[2]+b[2])/2-.006+RZ*s,tip,s,room:room*s,rx:RX*s,rz:RZ*s}
+// Some heads have more hair than any hat would hold.
+const big=face=>!heads[headNo(face)]?.hat
+export const hatOf=(who,kind,look)=>{const q=pegs[who]||kinds[kind]?.hat&&[kinds[kind].hat];return q&&!big(faceOf(kind,look))?{name:q[0],tint:q[1]??null,lean:q[2]||0}:null}
+// Where a hat goes on this head, and what room is in it, in the tailor's own measure.
+export function block(marks,name){
+ const [up,tip,snug,room]=worn[name]||worn.felt,[a,b]=marks.eyes,long=marks.back-marks.front,s=Math.min(1.12,Math.max(.93,Math.max((marks.wide+.012)/(2*RX),(long+.012)/(2*RZ))))*snug
+ return {x:(a[0]+b[0])/2,y:(a[1]+b[1])/2+.047+up,z:(marks.front+marks.back)/2,tip,s,room:room*s,rx:RX*s,rz:RZ*s}
 }
 // A brim that slopes has to be cleared as well: metres down for a metre out, and
 // a minus where it is mostly behind.
 const drop={kettle:.46,souwester:-.72,felt:-.12,bonnet:0}
-// For the figure's shader: where the rim lies, and what is left of the hair.
-export const capUniforms=(kind,hat)=>{const q=hat&&hat.name!=='circlet'&&block(kind,hat.name);return q?{capAt:{value:new T.Vector4(q.x,q.y,q.z,q.tip)},capRoom:{value:new T.Vector4(q.rx*.945,q.rz*.945,q.room,drop[hat.name]||0)},capLow:{value:Math.abs(drop[hat.name]||0)>.3?.05:.016}}:null}
-export const capVertex=`
-  {float c=cos(capAt.w),s=sin(capAt.w);vec3 q=transformed-capAt.xyz;q.yz=vec2(c*q.y+s*q.z,-s*q.y+c*q.z);
-   if(q.y>-.08&&transformed.y>1.6){float r=length(q.xz/capRoom.xy),slope=capRoom.w>0.?capRoom.w:-capRoom.w*(.3+.7*clamp(q.z/.07,0.,1.));
-    if(r>1.&&slope>0.){float under=-slope*length(q.xz)*(1.-1./r)-.005;q.y=mix(q.y,min(q.y,under),1.-smoothstep(.012,.03,q.y));}
-    float in1=smoothstep(-capLow,.02-capLow*.75,q.y);q.xz*=mix(1.,min(1.,1./max(r,.001)),in1);
-    // Rounded off towards the top, so that nothing stands in the corners.
-    float lid=capRoom.z*sqrt(max(0.,1.-.7*pow(min(1.,length(q.xz/capRoom.xy)),2.)));q.y=mix(q.y,min(q.y,lid),in1);
-    q.yz=vec2(c*q.y-s*q.z,s*q.y+c*q.z);transformed=q+capAt.xyz;}}`
+const press=(marks,name)=>{if(name==='circlet')return null;const q=block(marks,name);return {at:new T.Vector4(q.x,q.y,q.z,q.tip),room:new T.Vector4(q.rx*.945,q.rz*.945,q.room,drop[name]||0),low:Math.abs(drop[name]||0)>.3?.05:.016}}
+// Tells the hair what it is under.
+export function capFor(material,hat){
+ const {uniforms:own,cut}=material.userData,set=()=>{const p=cut.marks?.eyes&&press(cut.marks,hat.name);if(!p)return;own.capAt.value=p.at;own.capRoom.value=p.room;own.capLow.value=p.low;own.capTop.value=0}
+ if(cut.ready)set();else cut.waiting.push(set)
+}
+const lay=(o,marks,sex,name,lean=0)=>{const q=block(marks,name),k=BUILD[sex].head,rig=rigOf(sex).head,neck=marks.neck;o.position.set((q.x-neck[0])*k,(q.y-neck[1])*k,(q.z-neck[2])*k+(marks.fore||0));o.rotation.set(q.tip,0,lean);o.scale.setScalar(k)}
 export function wearHat(group,kind,hat){
- const q=block(kind,hat.name),head=group.getObjectByName('head');if(!q||!head)return null
- const at=cast[kind].joints.head,o=stock([piece('hat_'+hat.name,0,0,0,hat.turn||0,q.s,hat.tint)])
- o.position.set(q.x-at[0]/100,q.y-at[1]/100,q.z-at[2]/100);o.rotation.x=q.tip;o.rotation.z=hat.lean||0;head.add(o)
+ const head=group.getObjectByName('head'),cut=group.children[0].material.userData.cut;if(!head||!cut)return null
+ const o=stock([piece('hat_'+hat.name,0,0,0,hat.turn||0,1,hat.tint)]);o.visible=false;head.add(o)
+ const set=()=>{if(!cut.marks?.eyes)return;lay(o,cut.marks,cut.sex,hat.name,hat.lean||0);o.scale.multiplyScalar(block(cut.marks,hat.name).s);o.visible=true};if(cut.ready)set();else cut.waiting.push(set)
  return o
 }
 // The rest of the town. Whoever has no name still has a head, and it is dealt
 // from what they are wearing, so the same person always comes out in the same hat.
 // kind: how many in ten have one, and which. Whoever wears a kerchief already is asked less often.
 const dealt={
+ sailor:[5,'tuque peaked bonnet souwester'],merchant:[6,'topper felt tricorne'],deckhand:[5,'tuque bonnet straw'],cook:[3,'bonnet straw'],elder:[4,'felt tuque'],crone:[4,'bonnet straw tuque'],lad:[4,'bonnet tuque'],cub:[5,'bonnet tuque straw'],lass:[3,'straw bonnet'],
  docker:[6,'bonnet tuque felt bonnet straw'],lord:[6,'topper felt tricorne'],clerk:[5,'topper felt bonnet straw'],
  captain:[4,'felt tricorne bonnet straw'],rover:[5,'felt fur tuque felt'],smith:[4,'felt bonnet straw'],goodwife:[4,'straw straw bonnet felt'],maid:[4,'straw bonnet straw tuque']
 },felts=[0x5a4c40,0x3c383a,0x5c6244,0x7a7668,0x6a4632,0x545046,0x4c4a58,0x8a7452,0x46343a],wools=[0x8c3a30,0x3a5688,0x6c7a56,0x9c7a54,0x5c5a56,0x7c3a4c,0x3e4c78,0xa8803c,0x5c7a78]
 export const rack=Object.keys(worn)
 export function hatFor(kind,look){
- const d=dealt[kind];if(!d||!look||!faces[kind])return null
- let h=2166136261;for(const v of [look.top,look.bottom,look.second,look.hair,look.skin,look.shape?.[0]])h=Math.imul(h^(Math.round((v??7)*100)|0),16777619);h^=h>>>13;h=Math.imul(h,0x5bd1e995)>>>0;h^=h>>>15
+ const k=kinds[kind];if(!look||big(faceOf(kind,look)))return null
+ if(k.hat)return {name:k.hat,tint:k.hat==='felt'?0x4a4634:null,lean:0}
+ const d=dealt[kind];if(!d)return null
+ let h=2166136261;for(const v of [look.top,look.bottom,look.second,look.style,look.shape?.[0],look.shape?.[1]])h=Math.imul(h^(Math.round((v??7)*100)|0),16777619);h^=h>>>13;h=Math.imul(h,0x5bd1e995)>>>0;h^=h>>>15
  if(h%10>=d[0])return null
  const list=d[1].split(' '),name=list[(h>>>5)%list.length],dyes=name==='felt'?felts:name==='bonnet'||name==='tuque'?wools:null
  return {name,tint:dyes?dyes[(h>>>9)%dyes.length]:null,lean:((h>>>14)%7-3)*.02}
 }
-// For a crowd that is drawn all at once: everybody's own number on this rack
-// says which rim their hair goes under, and none at all is nought.
-export function capMany(kind){
- if(!dealt[kind])return null
- const list=rack.map(name=>capUniforms(kind,{name}))
+// For a crowd that is drawn all at once: everybody's own number on this rack says
+// which rim their hair goes under, and none at all is nought. Every head of one
+// sex has its eyes in the same place, so one measure does for all of them.
+const usual={}
+export const usualMarks=sex=>usual[sex]??=(l=>({...l[0].marks,wide:l.reduce((n,h)=>n+h.marks.wide,0)/l.length,front:l.reduce((n,h)=>n+h.marks.front,0)/l.length,back:l.reduce((n,h)=>n+h.marks.back,0)/l.length}))(heads.filter(h=>h.sex===sex))
+export function capAll(){
+ const list=['m','w','c'].flatMap(s=>rack.map(name=>press(usualMarks(s),name))),n=list.length
  return {
-  uniforms:{capAts:{value:list.map(u=>u?u.capAt.value:new T.Vector4(0,9,0,0))},capRooms:{value:list.map(u=>u?u.capRoom.value:new T.Vector4(1,1,1,0))},capLows:{value:list.map(u=>u?u.capLow.value:.01)}},
-  head:`attribute float capped;uniform vec4 capAts[${rack.length}],capRooms[${rack.length}];uniform float capLows[${rack.length}];`,
-  main:`if(capped>.5){int hatNo=int(capped-.5);vec4 capAt=capAts[hatNo],capRoom=capRooms[hatNo];float capLow=capLows[hatNo];${capVertex}}`
+  uniforms:{capAts:{value:list.map(u=>u?u.at:new T.Vector4(0,9,0,0))},capRooms:{value:list.map(u=>u?u.room:new T.Vector4(1,1,1,0))},capLows:{value:list.map(u=>u?u.low:.01)}},
+  head:`uniform vec4 capAts[${n}],capRooms[${n}];uniform float capLows[${n}];`,
+  main:`if(who.z>.5){int hatNo=int(who.z-.5);vec4 capAt=capAts[hatNo],capRoom=capRooms[hatNo];float capLow=capLows[hatNo];${pressing}}`
  }
 }
-// Where any hat goes on this head, against the bone; and what is left for the hat itself to say.
-export function crownOf(kind){
- const f=faces[kind],m=new T.Matrix4();if(!f)return m
- const [a,b]=f.eyes.map(e=>e.at),s=Math.min(1.09,Math.max(.97,Math.abs(a[0]-b[0])/.069)),at=cast[kind].joints.head
- return m.makeScale(s,s,s).setPosition((a[0]+b[0])/2-at[0]/100,(a[1]+b[1])/2+.05-at[1]/100,(a[2]+b[2])/2-.006+RZ*s-at[2]/100)
-}
-export const setOf=name=>{const [up,tip,snug]=worn[name];return new T.Matrix4().compose(new T.Vector3(0,up,RZ*(snug-1)),new T.Quaternion().setFromAxisAngle(new T.Vector3(1,0,0),tip),new T.Vector3(snug,snug,snug))}
+export const capNo=(sex,name)=>'mwc'.indexOf(sex)*rack.length+rack.indexOf(name)+1
+// Where any hat goes on this head, against the tailor's own measure of it; and
+// what is left for the hat itself to say.
+export function crownOf(sex,lift=[0,0,0]){const m=usualMarks(sex),q=block(m,'peaked');return new T.Matrix4().makeTranslation(q.x+lift[0],(m.eyes[0][1]+m.eyes[1][1])/2+.047+lift[1],q.z+lift[2]).scale(new T.Vector3().setScalar(q.s/worn.peaked[2]))}
+export const setOf=name=>{const [up,tip,snug]=worn[name];return new T.Matrix4().compose(new T.Vector3(0,up,0),new T.Quaternion().setFromAxisAngle(new T.Vector3(1,0,0),tip),new T.Vector3(snug,snug,snug))}

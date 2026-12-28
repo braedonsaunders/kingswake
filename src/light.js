@@ -144,7 +144,8 @@ uniform highp sampler2DShadow farDepth;
 float kwLit=1.;
 float kwSky=1.,kwPool=0.,kwPane=0.;
 vec3 kwFill=vec3(0.);
-float kwDither(vec2 p){return fract(52.9829189*fract(dot(p+5.588238*kwFrame,vec2(.06711056,.00583715))));}
+// A picture that is taken once has nothing to average the grain away: there it stands still.
+float kwDither(vec2 p){return kwFrame<0.?.37:fract(52.9829189*fract(dot(p+5.588238*kwFrame,vec2(.06711056,.00583715))));}
 
 // Sky seen along a ray by a surface of this roughness. The tree line and the
 // hills take the bottom of the dome, so a glossy wall is never bright below.

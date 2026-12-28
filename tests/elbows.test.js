@@ -4,13 +4,13 @@ import {Vector3} from 'three'
 import {makePerson} from '../src/people.js'
 import {clips} from '../src/throng.js'
 import {errand} from '../src/errands.js'
-import cast from '../src/cast.js'
+import {kinds} from '../src/kinds.js'
 
 // The signed projection is measured in the upper arm's own frame.
 // Twist about the forearm is free. The wrist must never fold behind the hinge.
 test('both elbows bend forward on every body in every crowd clip',()=>{
  const forearm=new Vector3(),failures=new Set()
- for(const kind of Object.keys(cast)){
+ for(const kind of Object.keys(kinds)){
   const man=makePerson('settler',kind,true),habit=errand(man.group)
   let t=40
   for(const [name,c] of Object.entries(clips)){
@@ -37,7 +37,7 @@ test('both elbows bend forward on every body in every crowd clip',()=>{
 
 test('palms follow the end planks and the centres of both barrow handles throughout a stride',()=>{
  const point=new Vector3(),target=new Vector3()
- for(const kind of Object.keys(cast)){
+ for(const kind of Object.keys(kinds)){
   const man=makePerson('settler',kind,true),habit=errand(man.group)
   for(const name of ['barrow','crate','cradle']){
    const c=clips[name]

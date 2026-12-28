@@ -173,7 +173,7 @@ g.dogs=makeDogs(g,{send,note})
 g.magpies=makeMagpies(g,{note})
 g.youngsters=makeYoungsters(g,{send,note,converse,resume})
 g.stowTool=()=>stow(false)
-g.hush=quiet(g,settings);g.purse=makePurse(g);g.wounds=makeWounds(g);g.company=makeCompany(g,{send,note,page:()=>ocean?.state()?.page,chart:()=>ocean?.chart});g.party=makeParty(g,{send,note,held:k=>keys.has(k)||k==='Space'&&!!pads.out?.jump,place:whereAt});g.mirror=makeMirror(g,{send,modal,resume,page:k=>menuPage=k});g.sunk=makeFoundered(g)
+g.hush=quiet(g,settings);g.purse=makePurse(g);g.wounds=makeWounds(g);g.company=makeCompany(g,{send,note,page:()=>ocean?.state()?.page,chart:()=>ocean?.chart});g.party=makeParty(g,{send,note,held:k=>keys.has(k)||k==='Space'&&!!pads.out?.jump,place:whereAt});g.mirror=makeMirror(g,{send,modal,resume,page:k=>menuPage=k,renderer:()=>view?.renderer});g.sunk=makeFoundered(g)
 g.parley=makeParley(g)
 g.workshop=createWorkshop(g,{send,note,pose,mode,resume})
 g.door=()=>houseDoor(g,send)
@@ -724,7 +724,7 @@ function trigger(k){
  else if(k==='bindshore'||k==='bindsea')pads.shore(k==='bindshore')
  else if(k==='reset-bind')pads.reset()
  else if(k.startsWith('bind-'))pads.bind(k.slice(5))
- else if(k==='free'){resume();send('expedition',{op:'free'})}else if(k==='mirror'){if(!g.mirror.open()){resume();note('Stand somewhere dry first')}}
+ else if(k==='free'){resume();send('expedition',{op:'free'})}else if(k==='mirror'){if(!g.mirror.open()){resume();note('Not just now')}}
  else if(k.startsWith('cover-')||k.startsWith('free-')){
   const [op,id,n]=k.split('-')
   send('justice',{op,id:+id,[op==='cover'?'fine':'until']:+n});resume()
@@ -1120,7 +1120,8 @@ function frame(ms){
  for(let i=0;i<n;i++)safe('step',()=>tick(dt/n))
  safe('night',()=>g.night.update(dt))
  if(view){
-  if(!g.cards.shown&&(g.mode!=='dialog'||g.parley.busy||ms-lastWorld>85)){safe('world',()=>paintWorld(dt));lastWorld=ms}
+  if(g.mirror.on)safe('looks',()=>g.mirror.draw(dt))
+  else if(!g.cards.shown&&(g.mode!=='dialog'||g.parley.busy||ms-lastWorld>85)){safe('world',()=>paintWorld(dt));lastWorld=ms}
   if(veiled)unveil(ms)
   if(g.survey?.due&&g.mode==='survey'&&!--g.survey.due)safe('plan',plan)
   if(g.mode==='dialog'&&menuPage==='pack')safe('pack',()=>g.inventory.render(g.clock))

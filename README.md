@@ -134,7 +134,7 @@ Lake, land and depths: contains information licensed under the [Open Government 
 
 The stories about Nipissing and Dokis First Nations come from published sources, most of them from the communities themselves. They have not yet been reviewed by either Nation. They are marked in [docs/history.md](docs/history.md), and corrections are welcome.
 
-Most ground and wall textures start from [Poly Haven](https://polyhaven.com) (CC0). Voices, sounds and music were made with ElevenLabs. Characters, props and paintings were made with image and 3D generation tools and finished by script. Fonts are Cinzel, Lora and Barlow Condensed under the Open Font License. The renderer is [three.js](https://threejs.org).
+Most ground and wall textures start from [Poly Haven](https://polyhaven.com) (CC0). Voices, sounds and music were made with ElevenLabs. People are built from [MakeHuman](https://static.makehumancommunity.org) bodies and clothes and [Microsoft Rocketbox](https://github.com/microsoft/Microsoft-Rocketbox) faces; every author is named in [public/folk/CREDITS.md](public/folk/CREDITS.md). Animals, props and paintings were made with image and 3D generation tools and finished by script. Fonts are Cinzel, Lora and Barlow Condensed under the Open Font License. The renderer is [three.js](https://threejs.org).
 
 [Design](docs/design.md) · [Building a town](docs/holds.md) · [Geography](docs/geography.md) · [History](docs/history.md)
 

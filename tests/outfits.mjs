@@ -1,60 +1,37 @@
-// Run against Vite. One sheet for each body, both sides of every swatch,
-// plus a comparison across the cast in the same three contrasting dyes.
+// PEOPLE='[{sex,shape,wear,head,dyes}]' VIEWS=front,back,neck,.. OUT=png : a row of people standing still, straight from the tailor
+import {readFileSync} from 'node:fs'
 import {chromium} from 'playwright'
-import {mkdir,writeFile} from 'node:fs/promises'
-const {URL='http://127.0.0.1:4181',OUT='output/tailor',ONLY='',DETAIL=''}=process.env
-await mkdir(OUT,{recursive:true})
+const url=process.env.URL||'http://127.0.0.1:4395',{VIEWS='front,neck',OUT='/tmp/look.png'}=process.env,list=JSON.parse(process.env.PEOPLE||readFileSync(process.env.FILE,'utf8'))
 const browser=await chromium.launch({channel:'chrome',args:['--use-angle=metal','--enable-gpu']})
 try{
- const page=await browser.newPage()
- page.on('pageerror',console.error)
- page.on('console',m=>{if(m.type()==='error')console.error(m.text().slice(0,900))})
- await page.route('**/blank',r=>r.fulfill({contentType:'text/html',body:'<body/>'}))
- await page.goto(URL+'/blank')
- await page.exposeFunction('sheet',async(name,data)=>writeFile(OUT+'/'+name+'.jpg',Buffer.from(data.split(',')[1],'base64')))
- await page.evaluate(async({ONLY,DETAIL})=>{
-  await import('/src/light.js')
-  const T=await import('/node_modules/.vite/deps/three.js'),{dressFigures,person,dressed}=await import('/src/figures.js'),{makePerson}=await import('/src/people.js'),{default:cast}=await import('/src/cast.js'),{chest}=await import('/src/wardrobe.js')
-  const r=new T.WebGLRenderer({antialias:true,preserveDrawingBuffer:true})
-  r.toneMapping=T.ACESFilmicToneMapping;dressFigures(r)
-  const s=new T.Scene();s.background=new T.Color(0x505758);s.add(new T.HemisphereLight(0xcfe0ff,0x6a5a44,2.2))
-  const k=new T.DirectionalLight(0xfff0d8,3.8);k.position.set(2,2.4,-5);s.add(k)
-  const all=ONLY?ONLY.split(','):Object.keys(cast),near=DETAIL==="two",w=near?220:DETAIL?540:272,h=near?256:DETAIL?600:540
-  const canvas=(x,y)=>{const c=document.createElement('canvas');c.width=x*w*2;c.height=y*(h+34);const ctx=c.getContext('2d');ctx.font='20px sans-serif';ctx.fillStyle='#dfd6bf';return ctx}
-  const cross=canvas(Math.min(5,all.length),Math.ceil(all.length/5))
-  const photo=async(ctx,name)=>window.sheet(name,ctx.canvas.toDataURL('image/jpeg',.96))
-  // A crop from a 900px high view at 72 degrees, two metres from a child.
-  const c=near?new T.PerspectiveCamera(72,w/h,.01,10):new T.OrthographicCamera(-w/h,w/h,1,-1,.01,10)
-  r.setSize(w,h);const head=near||DETAIL==='head'||DETAIL==='faces'||DETAIL==='nape'
-  c.zoom=near?900/h:head?3.76:DETAIL?1.86:.92;c.updateProjectionMatrix()
-  for(const [n,as] of all.entries()){
-   const o=makePerson('settler',as),p=person(as)
-   for(let i=0;(!p.ready||p.cuts.image.width<2)&&i<500;i++)await new Promise(r=>setTimeout(r,25))
-   if(!p.ready||p.cuts.image.width<2)throw Error(as+' did not load')
-   s.add(o.group)
-   for(let i=0;i<6;i++)o.update(i*.1,0,0,false,{id:0},i*.1)
-   for(const f of [1,-1])o.group.getObjectByName('arm'+f).rotation.set(.04,0,f*.29)
-   const y=head?as==='lad'||as==='cub'||as==='lass'?1.805:1.68:DETAIL?1.365:1.022
-   const scale=near?.7:1
-   o.group.scale.setScalar(scale);c.position.set(0,y*scale,near?-2:-4);c.lookAt(0,y*scale,0)
-   function draw(ctx,i,label,look){
-    const x=i%(ctx.canvas.width/(2*w))*2*w,y=Math.floor(i/(ctx.canvas.width/(2*w)))*(h+34)
-    dressed(o.group,as,look);ctx.fillText(label,x+12,y+24)
-    for(let j=0;j<2;j++){
-     o.group.rotation.y=DETAIL==='nape'?Math.PI+j*.94:j?(head?.82:Math.PI):0;r.render(s,c)
-     if(!r.info.render.triangles)throw Error('Empty render for '+as)
-     ctx.drawImage(r.domElement,x+j*w,y+34)
-    }
+ const views=VIEWS.split(','),S=+(process.env.S||300),H=+(process.env.H||S)
+ const page=await browser.newPage({viewport:{width:S*list.length,height:H*views.length}});page.setDefaultTimeout(50000)
+ page.on('pageerror',e=>console.log(e.message.slice(0,900)));page.on('console',m=>['error','warning'].includes(m.type())&&!/WebSocket|403/.test(m.text())&&console.log(m.text().slice(0,2500)))
+ await page.route('**/blank',r=>r.fulfill({contentType:'text/html',body:'<body style="margin:0;background:#444"></body>'}));await page.goto(url+'/blank')
+ const out=await page.evaluate(async({list,views,S,H,POSE})=>{
+  const L=await import('/src/light.js')
+  const T=await import('/node_modules/.vite/deps/three.js'),shop=await import('/src/tailorShop.js'),C=await import('/src/cloth.js'),K=await import('/src/kinds.js')
+  const r=new T.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});r.setPixelRatio(1);r.setSize(innerWidth,innerHeight);document.body.append(r.domElement);r.toneMapping=T.ACESFilmicToneMapping;r.shadowMap.enabled=true;r.shadowMap.type=T.PCFSoftShadowMap;r.autoClear=false;C.bringCloth(r)
+  const s=new T.Scene();s.background=new T.Color(0x5d645f);s.add(new T.HemisphereLight(0xcfe0ff,0x6a5a44,2.1));const k=new T.DirectionalLight(0xfff0d8,4.2);k.position.set(2.2,3.2,-4);k.castShadow=true;k.shadow.bias=-.0005;s.add(k,k.target);const cast=L.sunShadow(r,k,{span:2,reach:6,depth:20});const k2=new T.DirectionalLight(0xdfe8ff,1.6);k2.position.set(-3,3,6);s.add(k2)
+  const floor=new T.Mesh(new T.CircleGeometry(3,40).rotateX(-Math.PI/2),new T.MeshStandardMaterial({color:0x7d7a70}));floor.receiveShadow=true;s.add(floor)
+  const wait=async f=>{for(let n=0;n<240&&!f();n++)await new Promise(y=>setTimeout(y,50))},notes=[]
+  for(const [i,o] of list.entries()){
+   const spec=o.kind?K.measure(o.kind,o.look):{sex:o.sex||'m',shape:o.shape||{},wear:K.dress(o.wear||[]),head:o.head};const cut=shop.tailored(spec);C.fetchCloth([spec.sex==='m'?'m':'w',...spec.wear]);await wait(()=>cut.ready);if(spec.head){const f=C.faceMaps(spec.head);await wait(()=>f.ready)}
+   const m=C.fabric({face:spec.head,dyes:o.dyes||{},sex:spec.sex}),mesh=new T.SkinnedMesh(cut.levels[o.level||0],m);mesh.castShadow=mesh.receiveShadow=true;mesh.frustumCulled=false
+   const rig=shop.rigOf(spec.sex),bones={};for(const [n,[up,x,y,z]] of Object.entries(rig)){const b=bones[n]=new T.Bone();b.name=n;const [,a,c,d]=up?rig[up]:[0,0,0,0];b.position.set((x-a)*.01,(y-c)*.01,(z-d)*.01);(bones[up]||mesh).add(b)}
+   mesh.bind(new T.Skeleton(Object.values(bones),cut.inverses),new T.Matrix4());if(!o.stiff)for(const s2 of [-1,1]){bones['arm'+s2].rotation.z=s2*.14;bones['curl'+s2].rotation.z=-s2*.25;bones['tip'+s2].rotation.z=-s2*.3;bones['elbow'+s2].rotation.x=.16}
+   for(const [n,q] of Object.entries(o.pose||{}))bones[n].rotation.set(...q)
+   const g=new T.Group();g.add(mesh);if(o.tall)g.scale.setScalar(o.tall)
+   await new Promise(y=>setTimeout(y,350))
+   for(const [j,v] of views.entries()){
+    const [vn,turn]=v.split('@');const c=new T.PerspectiveCamera(30,S/H,.05,20),Q={front:[0,1.02,-3.9,.92],back:[0,1.05,3.9,.92],side:[3.9,1.05,0,.92],neck:[0,1.6,-1.15,1.53],nape:[0,1.66,1.15,1.52],cheek:[1.05,1.6,-.35,1.55],face:[0,1.68,-.95,1.66],hand:[.75,.95,-.55,.83],feet:[.7,.5,-1.1,.15],chest:[.2,1.35,-1.35,1.2]}[vn];const h=spec.sex==='w'?0:0
+    c.position.set(Q[0],Q[1]+h,Q[2]);c.lookAt(vn==='hand'?.17:0,Q[3]+h,0);g.rotation.y=turn?+turn:.25;if(['back','nape','side'].includes(vn)&&!turn)g.rotation.y=.2
+    if(vn==='feet'||vn==='hand')g.rotation.y=turn?+turn:0
+    s.add(g);r.setScissorTest(true);r.setViewport(i*S,innerHeight-(j+1)*H,S,H);r.setScissor(i*S,innerHeight-(j+1)*H,S,H);cast.follow(new T.Vector3(0,.9,0),new T.Vector3(2.2,3.2,-4).normalize());L.lightData[50]=.012/4;L.lightData[19]=-1;r.shadowMap.needsUpdate=true;r.clear();r.render(s,c);s.remove(g)
    }
-   draw(cross,n,as,(DETAIL==='faces'||near)&&as==='lad'?0x5a4632:{top:0x366995,bottom:0x65355d,second:0x9a7036,hair:DETAIL==='head'||!head?0xb9955a:0x38231b,skin:2})
-   if(!DETAIL){
-    const ctx=canvas(5,5),wool=chest.wool
-    draw(ctx,0,'Original',null)
-    for(let i=0;i<wool.length;i++)draw(ctx,i+1,as+'  '+(i+1),{top:wool[i],bottom:wool[(i+9)%wool.length],second:wool[(i+14)%wool.length],hair:chest.covered.has(as)?wool[(i+3)%wool.length]:chest.hair[i%chest.hair.length],skin:i%6})
-    await photo(ctx,as)
-   }
-   s.remove(o.group)
+   notes.push([spec.head,spec.wear.join('+'),cut.levels.map(l=>l.index.count/3).join('/')].join(' '))
   }
-  await photo(cross,DETAIL||'all')
- },{ONLY,DETAIL})
+  return notes
+ },{list,views,S,H})
+ console.log(out.join('\n'));await page.waitForTimeout(100);await page.screenshot({path:OUT})
 }finally{await browser.close()}
