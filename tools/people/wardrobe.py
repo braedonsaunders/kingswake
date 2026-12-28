@@ -184,14 +184,15 @@ def tailor(P,Z,kind,name):
   kind[bib&(y>1.536+.14*X)]=5
   kind[upper&(y>1.61+.16*X)]=5
  if name=='maid':
-  # Follow the parting round the forehead and return behind the ears.
-  temple=head&(y>eye-.012)
-  arc=.086*np.sqrt(np.clip(1-(u/.078)**2,0,1))
-  skin=(y<eye+arc)&(d<.105)
-  kind[temple]=np.where(skin[temple],5,4)
-  neck=(y<eye-.012)&(y>1.605)&(X<.105)
-  kind[neck]=np.where((z[neck]>.018)&(y[neck]>1.644),4,5)
-  kind[(y<1.644)&(X<.12)&(kind==4)]=5
+  # The outer locks run down to the knot, with a narrow tail at the
+  # nape. Follow their depth around the ears.
+  crown=(y>1.606)&(X<.116)
+  arc=.080*np.sqrt(np.clip(1-(u/.074)**2,0,1))
+  fringe=(y>eye+arc)&(y>eye-.003)
+  side=(d>.056-.47*(y-eye))&(u>.066)&(y>1.706)
+  knot=(z>-.044)&(y>1.697)&((u>.063)|(z>.002))
+  tail=(z>.024)&(y>1.623)&((u>.056)|(y>1.688)|(z>.038))
+  kind[crown]=np.where((fringe|side|knot|tail)[crown],4,5)
  return kind
 
 def feather(name,P,labels):
