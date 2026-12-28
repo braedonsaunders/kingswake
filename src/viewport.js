@@ -37,7 +37,7 @@ export function viewport(game){
  function hold(dt,eye,u){
   if(game.clean)return null
   let own
-  if(game.angling?.active)own=game.angling.hands(dt)
+  if(game.angling?.active)own=game.angling.hands(dt,(hands??=makeHands()).arm)
   else{
    hands??=makeHands()
    const skiff=game.skiffs?.mine()

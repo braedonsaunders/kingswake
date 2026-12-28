@@ -268,6 +268,6 @@ export function createAngling(g,{send,note,pose,chart,clear}){
  }
  return {get active(){return model.active},update,
   draw(scene,camera,wave){ui.draw(model,g,scene,camera,wave)},
-  hands(dt){return ui.hands(model,g,dt)}
+  hands(dt,arm){return ui.hands(model,g,dt,arm)}
  }
 }

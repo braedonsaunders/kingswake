@@ -125,7 +125,8 @@ function fabric(kind,colour,normal,cuts,look,many){
       vec3 ball=vec3(.47,.42,.39)*(1.-.42*smoothstep(top-.42,top,d.y))*(1.-.3*smoothstep(.55,1.,abs(d.x)));
       vec3 iris=IRIS*(.75+.9*smoothstep(.2,-.45,d.y-.07))*(1.-.6*smoothstep(.4,.52,ir));
       iris=mix(iris,vec3(.008),1.-smoothstep(.2-px,.2+px,ir));ball=mix(ball,iris*(1.-.35*smoothstep(top-.3,top,d.y)),1.-smoothstep(.52-px,.52+px,ir));
-      ball+=.7*(1.-smoothstep(.05,.05+px*1.5,length(d-vec2(-.17,.27))));
+      // Far off, the glint is spread over more of the eye and is so much the fainter.
+      ball+=.7*min(1.,.0046/pow(.05+px*.75,2.))*(1.-smoothstep(.05,.05+px*1.5,length(d-vec2(-.17,.27))));
       diffuseColor.rgb=mix(diffuseColor.rgb,ball,in1);
       diffuseColor.rgb*=1.-.78*exp(-pow((d.y-top-.03)/.085,2.))*(1.-smoothstep(1.,1.2,abs(d.x)));
       diffuseColor.rgb*=1.-.16*exp(-pow((d.y-top-.24)/.07,2.))*(1.-smoothstep(.7,1.,abs(d.x)));

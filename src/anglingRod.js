@@ -87,22 +87,6 @@ function grip(parent,level){
   spindle([0,y,0],[0,y+.016,0],.014,.014,level===3?0x193e3d:dark)
   for(let i=0;i<4;i++)ring([0,y+.004*i,0],.014,.0013,i%3===0?gold:brass)
  }
- // Reinforced cuff, contrast welt and knuckles of the rod hand.
- spindle([.217,-.36,.013],[.054,-.054,.006],.083,.057,0x203031)
- spindle([.118,-.18,.003],[.058,-.072,.002],.069,.059,dark)
- spindle([.098,-.147,.004],[.068,-.094,.003],.069,.065,hide)
- for(let j=0;j<2;j++)spindle([.093-j*.021,-.142+j*.038,.003],[.09-j*.021,-.136+j*.038,.002],.069-j*.002,.069-j*.002,edge)
- oval([.081,-.124,.006],[.027,.059,.006],.044,.047,hide)
- for(let j=0;j<4;j++){
-  const y=.034-j*.023
-  oval([.061,y,.028],[-.027,y,.022],.0143,.017,hide)
-  oval([-.019,y,.032],[-.021,y,-.024],.014,.015,0x8e4622)
-  oval([-.029,y,-.013],[.024,y,-.029],.013,.012,0x623019)
-  oval([.041,y+.005,.043],[-.012,y+.005,.038],.0013,.0013,edge)
- }
- oval([.069,-.079,.036],[.008,.031,.055],.025,.024,0x8c4623)
- oval([.032,-.008,.053],[-.015,.056,.035],.018,.019,0x98532b)
- oval([.02,.002,.068],[-.011,.042,.055],.0013,.0013,0xe5a361)
  spindle([0,.105,0],[-.036,.104,-.087],.008,.012,brass,metal)
  finish()
 }
@@ -135,18 +119,23 @@ function buildReel(parent,level){
  kit.finish();rotor.finish();knob.finish()
  return {drum,handle}
 }
-function leftHand(parent){
- const hand=group(parent),{oval,spindle,finish}=workshop(hand)
- spindle([-.32,-.39,.274],[-.052,-.044,.018],.084,.049,0x253033)
- spindle([-.093,-.078,.064],[-.055,-.046,.02],.061,.057,0x66301a)
- oval([-.09,-.068,.031],[.001,.019,.008],.036,.036,hide)
- for(let i=0;i<4;i++){
-  const x=.011-.02*i
-  oval([x-.027,-.03,.026],[x,.031,.017],.013,.013,0x9c502b)
-  oval([x,.022,.025],[x,.018,-.019],.011,.012,hide)
+// The same two gauntlets that swing the axe, one round the cork and one on the
+// reel. They are made ten times life size and stand on a floor a tenth of it.
+function gauntlets(scene,arm){
+ const small=group(scene);small.scale.setScalar(.1)
+ const both=[1,-1].map(e=>{
+  const a=arm('grip'),fist=group(small),cock=a.hand.userData.yaw
+  a.hand.scale.x=e;a.hand.rotation.y=e*cock;fist.add(a.hand);small.add(a.sleeve)
+  return {e,a,fist,heel:a.heel.clone().applyAxisAngle(up,cock).multiply(v(e,1,1))}
+ }),heel=v(),in_=v(),back=v(),over=v(),frame=new T.Matrix4()
+ function put({e,a,fist,heel:h},x,y,z,coat){heel.copy(h).applyQuaternion(fist.quaternion).add(fist.position);a.reach(a.sleeve,heel,x,y,z,fist.quaternion,e,1.15);if(a.plates)a.plates.visible=coat}
+ return {
+  // Round the haft of the rod, whichever way it points.
+  hold(angle,coat){const r=both[0];r.fist.position.copy(angle.position).multiplyScalar(10);r.fist.quaternion.copy(angle.quaternion);r.fist.translateY(-.3);put(r,r.fist.position.x+2.1,-5.6,-.7,coat)},
+  // On the knob of the reel, going round with it.
+  wind(at,axis,coat){const l=both[1];in_.copy(axis);back.set(-.35,-.75,1);back.addScaledVector(in_,-back.dot(in_)).normalize();over.crossVectors(in_,back);l.fist.quaternion.setFromRotationMatrix(frame.makeBasis(over,in_,back));l.fist.position.copy(at).multiplyScalar(10);put(l,l.fist.position.x-2.3,-7.2,-2.6,coat)},
+  show(l){both[1].fist.visible=both[1].a.sleeve.visible=l}
  }
- oval([-.055,-.029,.028],[.023,.018,.034],.016,.016,0x95502a)
- finish();return hand
 }
 export function cord(parent,count,color){
  const pos=new T.BufferAttribute(new Float32Array((count+1)*3),3)
@@ -162,12 +151,11 @@ export function cord(parent,count,color){
    pos.needsUpdate=true
   }}
 }
-function newRod(scene,level){
+function newRod(scene,level,own){
  const angle=group(scene)
  const base=group(angle)
  grip(base,level)
  const {drum,handle}=buildReel(base,level)
- const hand=leftHand(scene)
  const spine=group(base),parts=[]
  spine.position.y=.405
  const length=.139,count=12
@@ -194,9 +182,9 @@ function newRod(scene,level){
   finish()
   last=joint
  }
- const leader=cord(scene,32,0xf7ead0),tip=v(),end=v(),tow=v(),knob=v()
+ const leader=cord(scene,32,0xf7ead0),tip=v(),end=v(),tow=v(),knob=v(),axis=v()
  let bend=0,lift=0,net=0,cast=0,rotation=0
- function update(m,t,dt,aspect,projected){
+ function update(m,t,dt,aspect,projected,coat){
   const f=m.f,playing=m.phase==='fight',landing=m.phase==='net'
   const age=(m.now-m.transition)*.001
   const tension=playing?f.tension:landing?.65:0
@@ -234,9 +222,8 @@ function newRod(scene,level){
   angle.updateMatrixWorld(true)
   // The hands may have been set down in front of an eye far out on the lake.
   scene.worldToLocal(handle.getWorldPosition(knob))
-  hand.visible=playing||landing
-  hand.position.copy(knob)
-  hand.position.y-=.29*(1-Math.max(lift,net))
+  own.hold(angle,coat);own.show(playing||landing)
+  knob.y-=.29*(1-Math.max(lift,net));own.wind(knob,axis.set(1,0,0).applyQuaternion(drum.parent.quaternion).applyQuaternion(angle.quaternion),coat)
   scene.worldToLocal(tip.applyMatrix4(base.matrixWorld))
   const free=!projected||!Number.isFinite(projected.x+projected.y)||['ready','wind','lost'].includes(m.phase)
   if(free)end.set(tip.x+.042*sin(t*2),tip.y-.47,tip.z+.08)
@@ -257,22 +244,21 @@ function newRod(scene,level){
  tackle.oval([0,.013,0],[0,-.022,0],.008,.007,0xca331b)
  tackle.finish()
  const camera=new T.PerspectiveCamera(52,1,.01,20)
- return {angle,hand,lure,leader,camera,update}
+ return {angle,lure,leader,camera,update}
 }
-export function makeRod(){
+export function makeRod(arm){
  leather.map=leather.bumpMap=surface()
  const scene=new T.Scene()
- const rods=new Map()
+ const rods=new Map(),own=gauntlets(scene,arm)
  return (m,g,dt,projected)=>{
   const aspect=innerWidth/innerHeight
-  if(!rods.has(m.level))rods.set(m.level,newRod(scene,m.level))
+  if(!rods.has(m.level))rods.set(m.level,newRod(scene,m.level,own))
   for(const [level,r] of rods){
    r.angle.visible=r.lure.visible=r.leader.obj.visible=level===m.level
-   if(level!==m.level)r.hand.visible=false
   }
   const rod=rods.get(m.level),{camera}=rod
   if(camera.aspect!==aspect){camera.aspect=aspect;camera.updateProjectionMatrix()}
-  rod.update(m,g.clock,dt,aspect,projected)
+  rod.update(m,g.clock,dt,aspect,projected,!!g.p.gear?.coat)
   return {scene,camera,unit:1}
  }
 }

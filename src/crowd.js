@@ -8,7 +8,7 @@ export const enrol=q=>(folk.add(q),()=>folk.delete(q))
 export const dweller=key=>{for(const q of folk)if(q.key===key&&q.group.visible)return q}
 const bulk={moose:1.05,bear:.85,deer:.6,sheep:.45}
 export function makeCrowd(g){
- const list=[],near_=[],met=new Map(),jam={x:0,z:0,at:0,t:0,free:0};let looked=-1
+ const list=[],near_=[],met=new Map(),jam={x:0,z:0,at:0,t:0,free:0,s:0,soft:false};let looked=-1
  const add=(x,y,z,r,who,voice)=>{const q=g.walker;if(abs(x-q.x)<2.6&&abs(z-q.z)<2.6&&abs(y-q.y)<1.5)list.push({x,y,z,r,who,voice})}
  function gather(){
   list.length=0;const v=g.w.province
@@ -46,10 +46,24 @@ export function makeCrowd(g){
    const q=g.walker,now=g.clock,want=hypot(vx,vz),dt=min(.1,max(0,now-jam.at)),went=hypot(q.x-jam.x,q.z-jam.z)
    jam.t=want>1&&jam.touch&&went<want*dt*.22?jam.t+dt:max(0,jam.t-dt*.4)
    Object.assign(jam,{at:now,x:q.x,z:q.z,touch:false})
-   if(jam.t>.25){jam.t=0;jam.free=now+1.5}
+   jam.s=jam.soft?jam.s+dt:max(0,jam.s-dt*2);jam.soft=false
+   if(jam.t>.25||jam.s>1.8){jam.t=jam.s=0;jam.free=now+1.5}
    if(jam.free>now)return [vx,vz]
    for(const b of gather()){
-    const dx=g.walker.x-b.x,dz=g.walker.z-b.z,d=hypot(dx,dz)||.01,R=b.r+.3;if(d>=R)continue
+    const dx=g.walker.x-b.x,dz=g.walker.z-b.z,d=hypot(dx,dz)||.01,R=b.r+.3
+    // Nobody talks to anybody with their noses touching. Straight at a person is
+    // as far as an arm's length; past them there is as much room as ever.
+    if(d>=R){
+     if(b.voice!=null&&d<R+.3&&want>.1){
+      const to=-(vx*dx+vz*dz)/d
+      if(to>.8*want){
+       // Keep walking and you go round them. Where there is a wall, you squeeze.
+       const side=dz*vx-dx*vz<0?-1:1;vx+=dx/d*to;vz+=dz/d*to;jam.soft=true
+       if(jam.s>.4){vx+=dz/d*side*want*.8;vz-=dx/d*side*want*.8}
+      }
+     }
+     continue
+    }
     jam.touch=true
     const nx=dx/d,nz=dz/d,into=-(vx*nx+vz*nz)
     if(into>0){vx+=nx*into;vz+=nz*into

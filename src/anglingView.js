@@ -197,13 +197,13 @@ export function fishingView(focus){
    }
   }
  }
- function hands(m,g,dt){
+ function hands(m,g,dt,arm){
   if(m.phase==='caught'||m.book)return null
   if(m.phase==='lift'){
    net??=makeNet()
    return net(m,g)
   }
-  rod??=makeRod()
+  rod??=makeRod(arm)
   return rod(m,g,dt,projected)
  }
  return {draw,hands}

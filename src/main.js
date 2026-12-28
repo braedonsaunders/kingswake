@@ -744,6 +744,8 @@ function pressed(e){
  if(g.mode==='fly'){if(!document.pointerLockElement){lock();grab=true}return}
  if(g.mode!=='play'||g.night.on)return
  if(!document.pointerLockElement&&document.pointerLockElement!==undefined&&!grab){lock();grab=true;if(!g.lookAttempt){g.lookAttempt=true;return}}
+ // With a rod in hand a click is for the rod, which has heard about it already.
+ if(g.angling?.active)return
  if(e.button===0){mouseDown=true;attack()}
  if(e.button===2){guard=true;if(g.p.tool==='shovel')attack(true)}
 }
