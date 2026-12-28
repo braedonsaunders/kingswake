@@ -16,8 +16,9 @@ at=$((long[1]-d))
 for i in {2..$n};do graph+="[x$((i-1))][s$i]xfade=transition=fade:duration=$d:offset=$((at-d))[x$i];";at=$((at+long[i]-d));done
 graph+="[x$n][e]xfade=transition=fade:duration=$d:offset=$((at-d))[film]"
 ffmpeg -v error -y $in -filter_complex $graph -map "[film]" -c:v libx264 -crf 12 -preset fast $F/master.mp4
-ffmpeg -v error -y -i $F/master.mp4 -c:v libsvtav1 -preset 4 -crf ${CRF_AV1:-41} -g 150 -svtav1-params tune=0:film-grain=0 -pix_fmt yuv420p10le -an -movflags +faststart public/art/kingswake.webm &
-ffmpeg -v error -y -i $F/master.mp4 -vf scale=1600:-2 -c:v libx264 -crf ${CRF_264:-27} -preset slower -profile:v high -pix_fmt yuv420p -an -movflags +faststart public/art/kingswake.mp4 &
-wait
+# What a browser records is in the colours of a screen, over the full range. The page
+# gets ordinary video: 8 bits, video range, bt709 everywhere. Some screens show anything else as white.
+plain="scale=1920:1080:in_range=pc:out_range=tv:in_color_matrix=bt709:out_color_matrix=bt709:flags=lanczos+accurate_rnd,format=yuv420p,setparams=range=tv:color_primaries=bt709:color_trc=bt709:colorspace=bt709"
+ffmpeg -v error -y -i $F/master.mp4 -vf $plain -c:v libx264 -crf ${CRF:-27} -preset slower -profile:v high -level:v 4.0 -maxrate 12M -bufsize 20M -g 150 -color_range tv -colorspace bt709 -color_trc bt709 -color_primaries bt709 -an -movflags +faststart public/art/kingswake.mp4
 ffmpeg -v error -y -i $F/master.mp4 -frames:v 1 $F/first.png && $HOME/.scratch/tmp/kingswake/geoenv/bin/python -c "import sys;from PIL import Image;Image.open(sys.argv[1]).convert(\"RGB\").save(sys.argv[2],quality=84,method=6)" $F/first.png public/art/kingswake.webp
 ls -la public/art/kingswake.*
