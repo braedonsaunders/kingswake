@@ -296,12 +296,12 @@ export function pierLanding(town,q,w){
  if(!q.swim||q.depth>.08||q.y<-.69)return null
  const {x,z}=town.local(q.x,q.z)
  for(const p of town.piers){
-  if(p.end!==p.y||p.y>1.35||z<p.back+.73||z>p.front-.73)continue
+  if(p.end!==p.y||p.y>1.35||z<p.back+.73)continue
   const sign=Math.sign(x-p.x)
   const edge=p.x+sign*p.w/2
-  const gap=(x-edge)*sign
-  if(gap<-.002||gap>1.12)continue
-  const to=town.world(edge-sign*Math.min(1.35,p.w/2-.35),z)
+  const gap=(x-edge)*sign,off=z-p.front,head=off>=-.002&&gap<-.5
+  if(head?off>1.12:gap<-.002||gap>1.12||off>-.73)continue
+  const to=head?town.world(x,p.front-1.2):town.world(edge-sign*Math.min(1.35,p.w/2-.35),z)
   const dx=to.x-q.x,dz=to.z-q.z
   if(dx*Math.sin(q.yaw)-dz*Math.cos(q.yaw)<.46*Math.hypot(dx,dz))continue
   if(town.blocked(to.x,to.z)||Math.abs(town.ground(to.x,to.z)-p.y)>.04)continue

@@ -114,12 +114,18 @@ test('all 18 piers have open grips, unusable underwater or from beyond reach, an
  for(const port of chart.ports){
   const t=townAt(chart,port.landX,port.landZ)
   assert.equal(t.port.id,port.id)
-  const q={...t.world(0,t.tip+5),y:-.59,swim:true,depth:0,yaw:t.yaw}
-  for(let i=0;i<=31;i++){
-   const pos=t.world(0,t.tip+5-i*.2)
-   assert.ok(walkable(chart,q,pos.x,pos.z,game.w.province),t.port.name)
+  // The steps are at the side, out of the way of whatever lies across the head.
+  const s=t.decks.find(p=>p.type==='slip'),out=-s.cross,q={...t.world(s.x+out*2.4,s.z),y:-.59,swim:true,depth:0,yaw:t.yaw}
+  assert.ok(s.front<t.tip-6,t.port.name)
+  for(let i=0;i<=26;i++){
+   const pos=t.world(s.x+out*(2.4-i*.2),s.z)
+   assert.ok(walkable(chart,q,pos.x,pos.z,game.w.province),t.port.name+' '+i)
   }
   assert.ok(!q.swim&&q.y>1)
+  const h={...t.world(0,t.tip+.6),y:-.59,swim:true,depth:0,yaw:t.yaw},on=pierLanding(t,h)
+  assert.ok(on&&on.y===1.29&&!t.blocked(on.x,on.z),t.port.name+' has nothing to hold on to at the head')
+  assert.equal(pierLanding(t,{...h,yaw:h.yaw+Math.PI}),null)
+  assert.equal(pierLanding(t,{...h,...t.world(0,t.tip+1.4)}),null)
   for(const side of [-1,1]){
    const w={...t.world(4.35*side,t.tip-2.5),y:-.59,swim:true,depth:0,yaw:t.yaw-side*Math.PI/2}
    const top=pierLanding(t,w)

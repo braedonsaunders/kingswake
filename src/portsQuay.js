@@ -47,6 +47,7 @@ function pier(b,p,stage,l){
    }
   }
  }else{
+  const bath=p.x?null:l.decks.find(q=>q.type==='slip')
   for(const f of sides){
    const n=ceil(d/3.4),x=f*(w/2-.23),stand=moorings(p)
    for(let j=0;j<stand.length;j++){
@@ -54,6 +55,8 @@ function pier(b,p,stage,l){
     // Three or four round turns, made off, with the bight hanging to the next.
     b.cord(turns(x,v+.24,u,.21,.026,3.5+(j*7+f)%3*.5,j*1.7),.026)
     if(!j||w>5&&j%4===0)continue
+    // Nothing hangs across the top of the bathing steps.
+    if(bath&&(bath.x-p.x)*f>0&&abs(p.z+u+d/n/2-bath.z)<bath.d/2)continue
     b.cord(hang([x,v+.4,u],[x,v+.4-slope*d/n,u+d/n],.24+.09*sin(j*2.3+f)),.026)
    }
   }
@@ -81,19 +84,19 @@ export function deck(b,p,stage,town){
  if(p.type==='slip'){
   // The bathing steps and two handrails rise clear of the waves.
   if(stage===0){
-   const n=9,run=p.d/n,h=p.end-p.y
+   const n=9,run=p.d/n,h=p.end-p.y,Z=p.d/2
    for(let i=0;i<n;i++){
     const y=h*(i+.5)/n,z=p.d/2-(i+.5)*run
     b.box('oak',i%2?oak:honey,0,y-.193,z,p.w,.193,run)
    }
    for(const f of sides){
     const x=f*(p.w/2-.12)
-    b.beam('oak',soot,[x,-.17,2],[x,h-.17,-2],.25,.31)
+    b.beam('oak',soot,[x,-.17,Z],[x,h-.17,-Z],.25,.31)
     for(let j=-1;j<=1;j++){
      const y=h*(1-j)/2
-     b.round('oak',oak,x,p.bottom,1.92*j,.084,y+.92-p.bottom,.079,7)
+     b.round('oak',oak,x,p.bottom,(Z-.08)*j,.084,y+.92-p.bottom,.079,7)
     }
-    b.beam('oak',honey,[x,.84,1.98],[x,h+.84,-1.98],.119)
+    b.beam('oak',honey,[x,.84,Z-.02],[x,h+.84,.02-Z],.119)
    }
   }
   return

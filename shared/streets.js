@@ -121,10 +121,8 @@ function survey(chart,port){
   const p={type,x,z,w,d,front,back,y,end,bottom:lo-1.4}
   decks.push(p)
   plot(x,z,w,d,false,p)
-  if(type==='bridge'||type==='slip'){
-   const span=type==='slip'?.19:.71
-   for(const f of [-1,1])plot(x+f*(w-span)*.5,z,span,d,true)
-  }
+  if(type==='bridge')for(const f of [-1,1])plot(x+f*(w-.71)*.5,z,.71,d,true)
+  if(type==='slip')for(const f of [-1,1])plot(x,z+f*(d-.19)*.5,w,.19,true)
   if(type==='pier'){
    piers.push(p)
    // Mooring posts flank the walk. Leave the heads of the piers open.
@@ -236,9 +234,13 @@ function survey(chart,port){
   }
  }
  pier(0,7.6,tip)
- // The bottom tread stays below the waterline. Swimmers can step up
- // from the lake floor used by walkable, even off a deep island shelf.
- deck('slip',0,2.87,tip+4,tip,-.12,pierY)
+ // Bathing steps go down beside it, near the shore and between two of the posts:
+ // the packet and the steamers want the head to themselves. The bottom tread stays
+ // below the waterline, so that a swimmer can step up from any depth.
+ {
+  const up=piers.find(p=>!p.x&&p.end>p.y),[a,b]=moorings(up).slice(-2).map(t=>up.front-t),z=(a+b)/2,s=-side
+  deck('slip',s*(up.w/2+1.5),3,z+(a-b)/2-.03,z-(a-b)/2+.03,-.12,level(0,z)).cross=-s
+ }
  for(const f of [-1,1]){
   const x=f*(q-6)
   const reach=tip-(f===side?6:11)+random()*4
