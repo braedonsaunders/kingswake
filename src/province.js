@@ -170,12 +170,13 @@ export async function province(renderer,chart,g,api){
   const other=key?{at:key,colour:0xffe2c2,power:key.k*(2+1.3*(1-(g.day??1))),reach:5}:balloons.shine()||!held&&drift.shine()
   if(other){lamp.position.copy(other.at);lamp.color.setHex(other.colour);lamp.intensity=other.power;lamp.distance=other.reach}
   else{
-   // Held out to the right and a little low, so that things have a dark side.
-   lamp.position.set(.42,-.3,-.55).applyQuaternion(camera.quaternion).add(camera.position);lamp.color.setHex(0xffb35a)
+   // Held out to the right and a little low, so that things have a dark side,
+   // and never so far out that it ends up behind the wall one is standing at.
+   lamp.position.set(.3,-.28,-.06).applyQuaternion(camera.quaternion).add(camera.position);lamp.color.setHex(0xffb35a)
    const f=1+.05*Math.sin((g.w?.time||0)*11)+.03*Math.sin((g.w?.time||0)*27.3)
    // Nobody holds a lantern right up to somebody's face.
-   const d=held?g.crowd?.face?.()??9:9;shade+=(Math.min(1,Math.max(.1,(d/2.7)**1.6))-shade)*(1-Math.exp(-.1))
-   lamp.intensity=held?(star?190:full?130:82)*f*isle.flame*shade:0;lamp.distance=star?52:full?42:32
+   const d=held?g.crowd?.face?.()??9:9;shade+=(Math.min(1,Math.max(.4,(d/2.7)**.8))-shade)*(1-Math.exp(-.1))
+   lamp.intensity=held?(star?230:full?150:95)*f*isle.flame*shade:0;lamp.distance=star?52:full?42:32
   }
   g.safe('skiffs',()=>skiffs.update(dt,camera))
   camera.updateMatrixWorld(true)

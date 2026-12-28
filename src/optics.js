@@ -483,7 +483,8 @@ export function optics(renderer,camera,weather,quality){
    vec3 out1=(now*a+old*b)/(a+b);
    // Where the past is no help, a moving edge would show the bare grid of the
    // small picture: the rim of a sail’s shadow, a line of foam. Round it off.
-   if(near>=HAND)out1=mix(out1,wash/wide,.85*small*smoothstep(1.15,2.6,over));
+   // People walking about are nearly always such an edge.
+   if(near>=HAND)out1=mix(out1,wash/wide,.85*small*max(smoothstep(1.15,2.6,over),trodden?.8:0.));
    gl_FragColor=vec4(unpack(out1),lens.w>0.?mix(clamp(texture2D(history,uv).a,crisp,loose),melted/votes,blend):0.);
   }`)
 

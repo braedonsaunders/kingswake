@@ -1,3 +1,4 @@
+import {behind} from './sightline.js'
 import {greet,fill,called} from '../shared/strangers.js'
 import {hourOf} from '../shared/attend.js'
 import {weatherAt} from '../shared/skies.js'
@@ -20,7 +21,7 @@ export function makeStrangers(g,{send,note}){
   let best=null,score=1e9
   for(const b of g.towns.near(q.x,q.z,3.5)){
    const w=b.who;if(!w||b.still||w.role||w.down||w.fear>.3||w.q?.kind==='champ'||w.index<t.npc.length||abs(b.y-q.y)>1.2)continue
-   const dx=b.x-q.x,dz=b.z-q.z,d=hypot(dx,dz),aim=(dx*sin(q.yaw)-dz*cos(q.yaw))/d;if(d>3.4||d>.7&&aim<.84)continue
+   const dx=b.x-q.x,dz=b.z-q.z,d=hypot(dx,dz),aim=(dx*sin(q.yaw)-dz*cos(q.yaw))/d;if(d>3.4||d>.7&&aim<.9||d>1.2&&!sells({who:w})&&behind(t,q,b,3,.8))continue
    // Somebody with a pot of stew comes before the queue for it.
    const s=d-(aim>.93&&sells({who:w})?1.8:0);if(d>2.8&&s===d)continue
    if(s<score){score=s;best={x:b.x,y:b.y,z:b.z,who:w,d}}

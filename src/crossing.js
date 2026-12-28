@@ -245,6 +245,8 @@ export async function crossing(g,view,api){
   if(pet)add(.75,pet,{focus:true,text:g.dogs.verb(pet),go:()=>g.dogs.use(pet)})
   const some=g.strangers.near()
   if(some)add(.1,some,{focus:true,text:g.strangers.verb(some),go:()=>g.strangers.use(some)})
+  // What somebody has set out to do here comes before their own boat, which will wait.
+  const due=g.quests.ready();if(due?.record&&!g.questFolk?.of(due))add(2.55,null,{text:due.page.task,go:()=>g.quests.talk(due)})
   const seat=g.seats.near()
   if(seat&&(seat.kind==='throne'||!hidden(town,q,seat)))add(-.25,seat,{soft:true,text:g.seats.verb(seat),go:()=>g.seats.use(seat)})
   if(best)return best

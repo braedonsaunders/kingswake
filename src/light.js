@@ -143,6 +143,7 @@ uniform highp sampler2DShadow farDepth;
 #define kwRooms kw[5].w
 float kwLit=1.;
 float kwSky=1.,kwPool=0.,kwPane=0.;
+vec3 kwFill=vec3(0.);
 float kwDither(vec2 p){return fract(52.9829189*fract(dot(p+5.588238*kwFrame,vec2(.06711056,.00583715))));}
 
 // Sky seen along a ray by a surface of this roughness. The tree line and the
@@ -276,6 +277,7 @@ chunk.lights_fragment_maps=chunk.lights_fragment_maps+`
     radiance+=shine*vec3(1.,.6,.28);
    #endif
   }
+  irradiance+=kwFill;
   vec3 N=geometryNormal*mat3(viewMatrix);
   float down=.5-.5*N.y;
   irradiance+=kwBounce*(.16+.84*down*down)*(.32+.68*kwLit);
@@ -383,6 +385,14 @@ edit('lights_lambert_pars_fragment','float dotNL = saturate( dot( geometryNormal
   dotNL=dotNL*.8+.2;
  #endif
  dotNL=saturate(dotNL);`)
+
+// A lamp has a size. Close to one it stops growing brighter, or whatever stands
+// at the elbow of somebody with a lantern would burn out to white. Only the
+// lamps that light a street are that big; the ones on a bench are not.
+edit('lights_pars_begin','max( pow( lightDistance, decayExponent ), 0.01 )','max( pow( lightDistance, decayExponent ) + min( 4.5, cutoffDistance * cutoffDistance * .0044 ), 0.01 )')
+
+// What a lamp lights lights the rest a little: no black between the bumps of a wall.
+edit('lights_pars_begin','light.color *= getDistanceAttenuation( lightDistance, pointLight.distance, pointLight.decay );','light.color *= getDistanceAttenuation( lightDistance, pointLight.distance, pointLight.decay );\n\t\tkwFill += light.color * .13;')
 
 // Haze between the eye and the sun carries the sun's colour.
 edit('fog_fragment','gl_FragColor.rgb = mix( gl_FragColor.rgb, fogColor, fogFactor );',`

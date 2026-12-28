@@ -42,7 +42,7 @@ export function makeSeats(g,{send,note}){
    for(const u of reach?[along,along-.7,along+.7]:[0]){
     if(abs(u)>reach+.01)continue
     const x=s.x+c*u,z=s.z-n*u,X=x-q.x,Z=z-q.z,d=hypot(X,Z);if(d>1.9)continue
-    const aim=d<.45?1:(X*sin(q.yaw)-Z*cos(q.yaw))/d;if(aim<.62)continue
+    const aim=d<.45?1:(X*sin(q.yaw)-Z*cos(q.yaw))/d;if(aim<.78)continue
     const k=d-aim+abs(u-along)*.5;if(k>=score||taken(x,z))continue
     score=k;found={...s,x,z}
    }
