@@ -124,7 +124,7 @@ export const poses={
   q.group.rotation.y+=.5*sin(t*.5)*.02
  },
  clap(b,t){const s=.5+.5*sin(t*7.6);b.armL.rotation.set(1.0,-.28*s,.05);b.armR.rotation.set(1.0,.28*s,-.05);b.elbL.rotation.set(1.05,-.5*s-.15,0);b.elbR.rotation.set(1.05,.5*s+.15,0);b.hips.position.y+=.02*s;b.head.rotation.x=.05*s},
- cheer(b,t){const s=sin(t*5);b.armR.rotation.set(2.6+.2*s,0,-.3);b.elbR.rotation.x=.4;b.armL.rotation.set(.3,0,.3);b.hips.position.y+=.03*Math.abs(s)},
+ cheer(b,t){const s=sin(t*5);b.armR.rotation.set(1.95+.3*s,0,-.2);b.elbR.rotation.x=1.75-.75*s;b.armL.rotation.set(.3,0,.3);b.hips.position.y+=.03*Math.abs(s)},
  lean(b,t){b.chest.rotation.x=-.26;b.armL.rotation.x=.95;b.armR.rotation.x=.95;b.elbL.rotation.x=.75;b.elbR.rotation.x=.75;b.head.rotation.x=.12;b.head.rotation.y=.4*sin(t*.23)},
  tend(b,t){const s=.5-.5*cos(t*1.7);b.chest.rotation.x=-.42-.12*s;b.armR.rotation.x=.9+.3*s;b.elbR.rotation.x=.5;b.head.rotation.x=-.2},
  // Kneeling to it, one stroke to a line of the song.

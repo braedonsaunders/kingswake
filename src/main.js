@@ -75,6 +75,9 @@ if(import.meta.env?.VITE_DIAG){window.kw=g;Object.defineProperty(window,'KWR',{g
 let ocean,arrival=''
 const lakeAt=(location.protocol==='https:'?'wss://':'ws://')+location.host+'/lake'
 let hear=null
+// Which version this page is. A menu can stay open for days while the lake is
+// mended behind it, and an old page cannot read a new lake.
+const born=fetch('/health',{cache:'no-store'}).then(r=>r.headers.get('x-kingswake'),()=>null)
 let ws,view,activeCode='',lastCode=localStorage.kwLake,serverError='',mouseDown=false,nextHit=0,guard=false,tab='Crafting',lastHUD=0,menuPage='',modalKey='',grab=false,ignoreLoss=0
 let invite=location.hash.slice(1).toLowerCase()
 const valid=s=>/^[0-9a-f]{24}$/.test(s||'')
@@ -999,6 +1002,7 @@ function frame(ms){
  const start=meter.active?performance.now():0,safe=g.safe
  const dt=clamp((ms-last)/1000,.001,.1);last=ms
  const n=Math.ceil(dt*60)
+ if(g.w&&g.settled)g.w.time=g.line.now(ms/1000)
  safe('pad',()=>pads.update(dt))
  for(let i=0;i<n;i++)safe('step',()=>tick(dt/n))
  safe('night',()=>g.night.update(dt))
@@ -1040,7 +1044,7 @@ async function start(code,meet=false){
  mode('loading');serverError='';sound.unlock()
  const token=localStorage.kwToken??=crypto.randomUUID()
  const socket=ws=new WebSocket(lakeAt)
- socket.onopen=()=>send('join',{name:localStorage.kwName||'Wayfarer',code,token,meet})
+ socket.onopen=()=>send('join',{name:localStorage.kwName||'Wayfarer',code,token,meet,v:2})
  const progress=text=>$('loadtext').textContent=text
  progress('Crossing the lake')
  const pending=[]
@@ -1053,6 +1057,7 @@ async function start(code,meet=false){
    activeCode=lastCode=localStorage.kwLake=m.code
    localStorage.kwLakes=JSON.stringify({...JSON.parse(localStorage.kwLakes||'{}'),[m.code]:Date.now()})
    history.replaceState(null,'',location.pathname)
+   const mine=await born;if(mine&&mine!==m.release)return comeBack()
    g.earth=m.earth||[]
    g.w=m.w;g.players=m.players;g.p={...m.players.find(p=>p.id===m.id),...m.lore};initKit(g.p)
    g.hearths=m.hearths||{}
@@ -1131,7 +1136,7 @@ async function start(code,meet=false){
   if(m.type==='struck')g.crowd?.struck(m)
   if(m.type==='combat'&&g.mode!=='nav'&&g.walker)ocean?.battle.event(m)
   if(m.type==='state'){
-   g.line.hear(m.w.time);g.w=m.w;g.players=m.players
+   g.line.hear(m.w.time);g.w=m.w;m.w.stamp=m.w.time;g.players=m.players
    const p=m.players.find(x=>x.id===g.p.id)
    if(!p)return
    if(p.hp<g.p.hp)pad.rumble(.9,.6,230)
@@ -1163,7 +1168,7 @@ async function pickUp(){
   line.onclose=()=>{clearTimeout(late);done(false)}
   line.onopen=()=>{
    clearTimeout(late);ws=line;hear(line);g.reading=g.waiting=null
-   send('join',{name:localStorage.kwName||'Wayfarer',code:activeCode,token:localStorage.kwToken});done(true)
+   send('join',{name:localStorage.kwName||'Wayfarer',code:activeCode,token:localStorage.kwToken,v:2});done(true)
   }
  })
 }

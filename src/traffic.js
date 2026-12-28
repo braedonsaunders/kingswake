@@ -129,7 +129,7 @@ export function makeTraffic(scene,chart,g,throng,quality,u){
   }
  }
  function give(l,dt){
-  const c=craft[l.o.k],s=l.s;let push=0,px=0,pz=0
+  const c=craft[l.o.k],s=l.s;let push=0,px=0,pz=0,touch=false
   for(const h of knots){
    const dx=s.x+l.ox-h.x,dz=s.z+l.oz-h.z,fx=sin(s.yaw),fz=-cos(s.yaw),a=dx*fx+dz*fz,b=-dx*fz+dz*fx,R=h.r+c.B+9
    if(a>R+c.L||a<-R-110||abs(b)>R)continue
@@ -144,8 +144,12 @@ export function makeTraffic(scene,chart,g,throng,quality,u){
    const side=b<0?-1:1,need=room-abs(b),near=a<half+3
    // Right alongside there is no time to be polite about it.
    const go=near&&abs(b)<clear?min(clear-abs(b),dt*max(9,v*1.5)):min(need,dt*min(7,1.2+need*.7))
-   px+=-fz*side*go;pz+=fx*side*go;push=max(push,go/dt);if(near&&abs(b)<clear+1.2){l.bumped=true;l.roll=min(.3,l.roll+dt*.9)}
+   px+=-fz*side*go;pz+=fx*side*go;push=max(push,go/dt);
+   // One knock from whoever runs into her, and then she settles. Something that
+   // only lies alongside does not rock anybody.
+   if(near&&abs(b)<clear+1.2){touch=true;if(!l.touch&&v>1){l.bumped=true;l.roll=min(.16,l.roll+.03+v*.012)}}
   }
+  l.touch=touch
   return push?[px,pz,push]:null
  }
  function draw(dt,camera,t,time,helm){
@@ -172,7 +176,7 @@ export function makeTraffic(scene,chart,g,throng,quality,u){
     if(go){const nx=l.ox+go[0],nz=l.oz+go[1];if(chart.height(s.x+nx,s.z+nz)<-c.deep*.55&&chart.water(s.x+nx,s.z+nz)){l.vx=(nx-l.ox)/dt;l.vz=(nz-l.oz)/dt;l.ox=nx;l.oz=nz}l.shy=5}
     else if((l.shy-=dt)<0){const k=1-exp(-dt/13);l.vx=-l.ox*k/dt;l.vz=-l.oz*k/dt;l.ox-=l.ox*k;l.oz-=l.oz*k;if(abs(l.ox)+abs(l.oz)<.05){l.ox=l.oz=0;l.side=undefined}}else l.vx=l.vz=0
    }else l.vx=l.vz=0
-   const vx=sin(s.yaw)*(s.speed+.01)+(l.vx||0),vz=-cos(s.yaw)*(s.speed+.01)+(l.vz||0),v=hypot(vx,vz),turn=v>.35?wrap(atan2(vx,-vz)-s.yaw):0
+   const vx=sin(s.yaw)*(s.speed+.01)+(l.vx||0),vz=-cos(s.yaw)*(s.speed+.01)+(l.vz||0),v=hypot(vx,vz),turn=v>.35?wrap(atan2(vx,-vz)-s.yaw)*smooth(s.speed,.4,2):0
    l.veer=damp(l.veer||0,abs(turn)>2.2?0:turn*.75,1.6,dt);l.yaw=s.yaw+l.veer;l.x=s.x+l.ox;l.z=s.z+l.oz;l.v=damp(l.v??v,v,2,dt);l.d=hypot(l.x-ex,l.z-ez,(ey-2)*.8)
    if(l.d<fine+(l.rig?14:0))near.push(l);else{
     if(l.rig)strip(l)

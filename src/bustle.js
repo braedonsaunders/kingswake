@@ -230,7 +230,7 @@ export function makeBustle(site,throng,share=1){
  const lots=()=>{
   goods=stock(plan.goods.map(([n,x,y,z,a,s,p])=>piece(n,x,y,z,a,s,null,p)));site.root.add(goods)
   for(const [x,y,z,a] of plan.pots||[]){const pot=stewpot(),fire=kindled(x,y,z);pot.position.set(x,y,z);pot.rotation.y=a;fire.visible=false;site.root.add(pot,fire);pots.push({pot,fire,x,y,z})}
-  plan.list.forEach((q,i)=>{if((i*.618)%1<share||q.kind==='champ'){here.push({q,who:throng.add({as:q.as,look:q.look,size:q.size}),x:0,y:0,z:0,a:0,seen:false,dodge:0,lag:0,voice:i%3+(women.has(q.as)?3:0)});const h=here.at(-1);h.group={visible:true,position:h};h.hail=(secs,at)=>{h.held={secs,left:secs}};h.nudge=()=>{}}});ready=true
+  plan.list.forEach((q,i)=>{if((i*.618)%1<share||q.kind==='champ'){here.push({q,who:throng.add({as:q.as,look:q.look,size:q.size}),x:0,y:0,z:0,a:0,seen:false,dodge:0,lag:0,px:0,pz:0,ox:0,oz:0,voice:i%3+(women.has(q.as)?3:0)});const h=here.at(-1);h.group={visible:true,position:h};h.hail=(secs,at)=>{h.held={secs,left:secs}};h.nudge=()=>{}}});ready=true
  }
  function update(dt,time,eye,busy){
   if(!ready){
@@ -255,6 +255,10 @@ export function makeBustle(site,throng,share=1){
     if(h.held.left<0||r>4.6||!h.seen){h.held=null}
     else{const idle=p.walking||q.kind==='walk'||q.kind==='champ';x=h.x;z=h.z;if(idle||/idle|gaze|hear|chat|wave|browse|warm/.test(p.clip)){a=atan2(h.x-eye.x,h.z-eye.z);if(!p.walking||p.clip==='walk')p.clip=h.held.secs-h.held.left<1.1?'wave':'chat';else p.clip=p.clip==='run'?'wave':p.clip;p.run=h.held.secs-h.held.left}p.walking=false}
    }
+   // From one thing to the next in a step or two, never in a hop.
+   if(h.held)h.ox=h.oz=0
+   else if(h.seen){const X=h.px-x,Z=h.pz-z,j=hypot(X,Z);if(j>.05+dt*6&&j<2.6){h.ox+=X;h.oz+=Z}const k=Math.exp(-dt*3.4);h.ox*=k;h.oz*=k}else h.ox=h.oz=0
+   h.px=x;h.pz=z;x+=h.ox;z+=h.oz
    const far=hypot(x-eye.x,z-eye.z);if(far>130){h.who.hide();h.seen=false;continue}
    if(p.walking&&far<26){
     // Round whoever is standing in the way, a player first of all.

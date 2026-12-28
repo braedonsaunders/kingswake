@@ -221,7 +221,7 @@ export function makeHolds(scene,chart,g,throng,quality='balanced'){
  // ---- Every frame -----------------------------------------------------------
  let slow=0,tick=0,wornKey='',wornAt=-99
  function update(dt,camera,t){
-  const holds=g.w.province.holds||[],time=g.w.time+(g.line?.lag()||0),eye=camera.position
+  const holds=g.w.province.holds||[],time=g.w.time,eye=camera.position
   indoors.start();holdTime(t);slow-=dt;const due=slow<0;if(due)slow=.4
   let best=15,light=null,home=null,nigh=reach+90
   for(const h of holds){

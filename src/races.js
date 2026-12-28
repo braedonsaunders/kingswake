@@ -155,7 +155,7 @@ export function makeRaces(scene,chart,g,palette){
   if(way.visible){way.position.set(gate[0],0,gate[1]);way.rotation.y=-gate[2];way.children.forEach((m,i)=>{m.position.y=.5+(wave?max(0,wave(gate[0],gate[1],t)):0);m.material.opacity=(r?.75:.45)*(.25+.75*max(0,sin(t*4.2-i*1.1)))})}
   // Somebody else's best, or your own.
   if(ghost&&c&&ghost.course===c.id){
-   const k=g.w.time-r.at+min(.12,g.clock-(seen.t===g.w.time?seen.at:(seen.t=g.w.time,seen.at=g.clock))),i=floor(k),a=ghost.path[i],b=ghost.path[i+1]
+   const k=g.w.time-r.at,i=floor(k),a=ghost.path[i],b=ghost.path[i+1]
    if(a&&b){
     const f=k-i,x=a[0]+(b[0]-a[0])*f,z=a[1]+(b[1]-a[1])*f,yaw=a[2]+wrap(b[2]-a[2])*f,d=s?hypot(x-s.x,z-s.z):99
     ghost.m.root.visible=true;ghost.m.root.position.set(x,(wave?wave(x,z,t):0)+.05,z);ghost.m.root.rotation.set(.02*sin(t*1.1),-yaw,.03*sin(t*.9),'YXZ');shade.opacity=.3*min(1,max(.1,(d-14)/30))
@@ -167,7 +167,6 @@ export function makeRaces(scene,chart,g,palette){
   }else if(!near&&!r&&hint&&s&&races.every(c=>hypot(c.gates[0][0]-s.x,c.gates[0][1]-s.z)>700))hint=0
   hud(dt,camera,c,r,gate,s)
  }
- const seen={t:-1,at:0}
  function hud(dt,camera,c,r,gate,s){
   const on=!!(c&&g.mode==='nav');el.classList.toggle('on',on)
   if(!on){arrow.hidden=true;return}

@@ -3,6 +3,7 @@ import {Mason} from './portsMason.js'
 import {makePerson} from './people.js'
 import {dyed,present} from './figures.js'
 import {single,has} from './props.js'
+import {beckon} from './errands.js'
 import {sign} from './backwoods.js'
 import {glowball} from './beacons.js'
 import {admirer,cries,chatter,pages,board} from '../shared/admirer.js'
@@ -106,7 +107,7 @@ export function makeAdmirers(scene,chart,g,palette,{send=()=>{},modal=()=>{},res
   else if(idle>.5){
    // Cannot stand quite still.
    const k=(e.near?1:.35)*idle*still;b.hips.position.y+=.035*k*bounce;b.head.rotation.z+=.1*k*s;b.head.rotation.x+=.08*k
-   const w=max(e.wave*still,up);if(w>.01){b.armL.rotation.set(2.55*w,0,.35*w+.25*w*sin(t*9));b.elbL.rotation.x=.45*w}
+   const w=max(e.wave*still,up);if(w>.01)beckon({L:{a:b.armL,e:b.elbL,h:b.handL}},t,.57*w,-.86*w,2.12*w,w)
    else{b.armL.rotation.x+=.5*k;b.elbL.rotation.x+=.9*k}
   }
   if(e.lamp.visible){b.armL.rotation.set(1.05,0,.18);b.elbL.rotation.x=.7}

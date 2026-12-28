@@ -68,7 +68,7 @@ export function makeSteamships(scene,chart,g,throng,quality,u){
  let kit=null,clock=null,told=false
  const names=new Map(),lead=l=>{let m=names.get(l.s.id);if(!m)names.set(l.s.id,m=nameplate(l.s.name,l.s.round.sash));return m}
  // A clock that never stutters: what the server says, taken gently.
- function now(dt){const t=(g.w?.time||0)+(g.line?.lag?.()||0);if(clock===null||abs(t-clock)>.6)clock=t;else clock+=dt+(t-clock-dt)*(1-exp(-dt*1.5));return clock}
+ function now(dt){const t=g.w?.time||0;if(clock===null||abs(t-clock)>.6)clock=t;else clock+=dt+(t-clock-dt)*(1-exp(-dt*1.5));return clock}
  const state=s=>g.w?.province?.steam?.[s.id]
  // Where she is in the picture about to be drawn, for whoever stands on her.
  const pose=(id,dt)=>{if(!told){now(dt);told=true}const l=list.find(l=>l.s.id===id);return l?steamAt(chart,l.s,clock,state(l.s),l.at):null}

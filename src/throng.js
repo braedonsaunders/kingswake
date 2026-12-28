@@ -43,7 +43,8 @@ function ledger(){
  texture.minFilter=texture.magFilter=T.NearestFilter;texture.generateMipmaps=false;texture.needsUpdate=true
  return texture
 }
-const firm=new Set(['chop','hammer','dig','saw','reap','sweep','heave','angle','stir','hoe','crate','shoulder','pail','barrow','haul','row','paddle','paddler','steer','dangle'])
+const firm=new Set(['cheer','chop','hammer','dig','saw','reap','sweep','heave','angle','stir','hoe','crate','shoulder','pail','barrow','haul','row','paddle','paddler','steer','dangle'])
+const open=new Set(['wave','ahoy','clap'])
 // Writes down one movement of one figure. Nobody notices a few milliseconds.
 function jot(kind,name){
  const place=placed.get(kind)
@@ -54,7 +55,7 @@ function jot(kind,name){
  for(let k=0;k<20;k++)man.update(t+=c.walk?c.secs/20:turn/20,walk,0,false,{},t)
  man.beat(0);const from=t
  for(let k=0;k<c.frames+(c.walk?0:blend);k++){
-  man.update(t=from+k*dt,walk,0,false,{},t);man.grasp(1,firm.has(name)?1:.25);man.grasp(-1,firm.has(name)?.8:.12)
+  man.update(t=from+k*dt,walk,0,false,{},t);man.grasp(1,firm.has(name)?1:open.has(name)?0:.25);man.grasp(-1,firm.has(name)?.8:.12)
   if(act)habit.do(act,1,k*dt,{since:k*dt,first:name==='chat'})
   man.group.updateMatrixWorld(true);skeleton.update()
   const m=new Float32Array((n+3)*16);m.set(skeleton.boneMatrices.subarray(0,n*16));hands.forEach((h,i)=>h.matrixWorld.toArray(m,(n+i)*16));take.push(m)
@@ -224,7 +225,7 @@ export function makeThrong(scene,{quality='balanced',room=160,close=quality==='l
   if(walking)man.beat(q.run/(c.step||step)*2*PI)
   man.update(t+q.offset,walking?c.gait||gait:0,0,false,{id:q.offset*10|0},t)
   const act=q.clip==='walk'||q.clip==='run'||q.clip==='idle'?'':q.clip==='hear'?'chat':q.clip
-  man.grasp(1,q.prop?1:.25)
+  man.grasp(1,q.prop||q.clip==='cheer'?1:open.has(q.clip)?0:.25)
   if(act)habit.do(act,walking?1:min(1,q.since*3),q.run,{since:q.run,first:q.clip==='chat'})
   if(d.prop!==q.prop){
    d.hand?.removeFromParent();d.hand=null;const g=grips[q.prop],m=g&&piece(q.prop);d.prop=m||!g?q.prop:null

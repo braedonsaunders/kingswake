@@ -1,5 +1,6 @@
 import {crowns} from '../shared/purse.js'
 import * as T from 'three'
+import {tread} from './tread.js'
 import {makePerson} from './people.js'
 import {dyed} from './figures.js'
 import {softShadows} from './portsAir.js'
@@ -111,7 +112,7 @@ function panel(g,status,voice,now){
 export function makeJustice(scene,g){
  // On their feet, and so able to be hit.
  const standing=g.watchmen=[]
- const actors=new Map(),target=new T.Vector3(),screen=new T.Vector3()
+ const actors=new Map(),screen=new T.Vector3()
  const hud=document.getElementById('hud')||document.createDocumentFragment()
  function element(name,tag='div'){
   const el=document.createElement(tag)
@@ -143,8 +144,7 @@ export function makeJustice(scene,g){
     actors.set(e.id,a);scene.add(a.group)
    }
    const {group,tag}=a
-   target.set(e.x,e.y,e.z)
-   group.position.lerp(target,group.position.distanceToSquared(target)>9?1:1-Math.exp(-18*dt))
+   group.position.copy(tread(a,e,g.w))
    group.rotation.y=e.angle
    group.children[0].castShadow=r<29
    const actor=e.down?{...e,fall:max(0,min(1,(time-e.down)/.84,(e.down+recoveryTime-time)/.9))}:e

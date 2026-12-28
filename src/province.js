@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {tread} from './tread.js'
 import {makeLampfield} from './lampfield.js'
 import {diveSites} from './dives.js'
 import {makeJustice} from './justice.js'
@@ -117,7 +118,7 @@ export async function province(renderer,chart,g,api){
    }
    if(p.id===g.p.id||!p.travel||p.flight||Math.hypot(helm.x-p.travel.x,helm.z-p.travel.z)>150)continue
    visible.add(p.id)
-   const deck=p.travel.deck,ship=deck&&g.steam.poseOf(deck.id),at=deck&&g.steam.stand,spot=deck&&crew.get(p.id)?.spot;if(deck&&spot){const k=1-Math.exp(-16*dt);spot.x+=(deck.x-spot.x)*k;spot.z+=(deck.z-spot.z)*k}
+   const deck=p.travel.deck,ship=deck&&g.steam.poseOf(deck.id),at=deck&&g.steam.stand,spot=deck&&crew.get(p.id)?.spot;if(deck&&spot){const s=tread(spot,deck,g.w);spot.x=s.x;spot.z=s.z}
    const aboard=skiffs.seatOf(p),on=deck&&at(deck,(spot||deck).x,deck.y,(spot||deck).z),q=aboard||placed(p,deck?{...p.travel,x:on.x,y:on.y,z:on.z,yaw:ship.yaw+deck.yaw}:p.travel)
    const first=eldest(g.players,p);if(crew.has(p.id)&&!same(crew.get(p.id),p,first)){scene.remove(crew.get(p.id).group);crew.delete(p.id)}
    if(!crew.has(p.id)){
@@ -126,9 +127,11 @@ export async function province(renderer,chart,g,api){
     scene.add(other.group);crew.set(p.id,other)
    }
    const other=crew.get(p.id)
-   const stride=Math.min(1,Math.hypot(q.x-other.group.position.x,q.z-other.group.position.z)*3)
-   other.group.position.lerp(new T.Vector3(q.x,q.y,q.z),deck||aboard?1:1-Math.exp(-16*dt))
+   const way=deck||aboard?null:tread(other,q,g.w)
    other.spot=deck?other.spot||{x:deck.x,z:deck.z}:null
+   other.pace=(other.pace||0)+(Math.min(1,(way||other.spot?.tread||{v:0}).v*.19)-(other.pace||0))*(1-Math.exp(-9*dt))
+   const stride=other.pace<.02?0:other.pace;if(!way)other.tread=null
+   other.group.position.copy(way||q)
    if(aboard)other.group.quaternion.copy(aboard.q);else other.group.rotation.set(0,-q.yaw,0)
    other.aboard=aboard
    other.group.visible=!p.resting&&(g.mode==='survey'||!g.walker||Math.abs(q.y-g.walker.y)>1.75||
@@ -195,7 +198,7 @@ export async function province(renderer,chart,g,api){
   g.safe('forests',()=>forests(dt,camera,g,helm,sea.uniforms))
   // Before the towns: the crowd they share is drawn at the end of theirs.
   dimPlans(g.day??1);g.safe('holds',()=>holds.update(dt,camera,g.clock))
-  g.safe('traffic',()=>traffic.update(dt,camera,g.clock,g.w.time+(g.line?.lag()||0),helm))
+  g.safe('traffic',()=>traffic.update(dt,camera,g.clock,g.w.time,helm))
   g.safe('steamers',()=>line.update(dt,camera,helm))
   g.safe('towns',()=>towns(dt,camera,g,helm))
   g.safe('boarders',()=>g.boarders?.update(dt,camera))

@@ -16,13 +16,16 @@ export function makeLine(){
    heard=time;at=now
   },
   // How long ago the last news was true, in seconds.
-  lag(limit=1.6){
+  lag(limit=1.6,now=seconds()){
    if(ahead==null||still)return 0
-   const now=seconds(),dt=Math.min(.1,Math.max(0,now-asked));asked=now
+   const dt=Math.min(.1,Math.max(0,now-asked));asked=Math.max(asked,now)
    soft+=(ahead-soft)*(1-Math.exp(-dt*3))
    const n=now+soft-heard
    return n<0?0:n<limit?n:limit
   },
+  // And what time it is out there now. Anything that walks, turns or flies goes
+  // by this one, or it goes ten times a second.
+  now(at){return heard+this.lag(1.6,at)},
   get late(){return late},
   get silent(){return ahead==null?0:seconds()-at}
  }

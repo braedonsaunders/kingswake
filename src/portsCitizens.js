@@ -272,7 +272,7 @@ export function actor(site,i,palette){
    return
   }
   let walk=0,turning=9
-  const now=(g?.w?.time??t)+(g?.line?.lag()||0)
+  const now=g?.w?.time??t
   const beat=max(0,min(.1,t-seenAt));seenAt=t
   if(held&&((held.left-=beat)<0||hypot(eye.x-group.position.x,eye.z-group.position.z)>4.6))held=null
   lag=held?lag+beat:max(0,lag-beat*.35)
@@ -348,7 +348,8 @@ export function actor(site,i,palette){
   }else if(stall){
    // A stall is shut at night. An inn is not.
    if(!stall.host&&g?.w){const h=hourOf(g.w.time);if(h>1530+i*7%60||h<-40){group.visible=false;return}}
-   group.rotation.y=stall.a+PI+.32*sin(t*.7+i)
+   // Whoever is spoken to over the bar leaves the glasses alone for a minute.
+   group.rotation.y=serving(talking)?atan2(group.position.x-eye.x,group.position.z-eye.z):stall.a+PI+.32*sin(t*.7+i)
   }else{
    const {x,z}=d.local(npc.x,npc.z),dx=x-eye.x,dz=z-eye.z
    group.position.set(x,npc.y,z)
@@ -377,7 +378,6 @@ export function actor(site,i,palette){
   const delta=group.rotation.y-angle
   angle+=atan2(sin(delta),cos(delta))*(last<0||dt<0||dt>.5?1:1-Math.exp(-dt*turning))
   group.rotation.y=angle
-  if(dist>24&&dt<.047)return
   const hurt=blow&&felt(t)
   update(t+i*.33,walk,0,guard&&fear>.43,data,t,terrain)
   last=t
@@ -467,6 +467,7 @@ export function actor(site,i,palette){
   hand.rotation.set(.5+.32*think,.1,-.05);elbow.rotation.set(.95+.85*think,.25*think,0)
   head.rotation.x=T.MathUtils.lerp(-.3,.12,look);head.rotation.y=head.rotation.y*look+.12*sin(t*.5)*(1-look)
  }
+ function serving(talking){return !!stall?.host&&/keeper$/.test(talking||'')}
  function activity(t,dist,talking){
   if(fishing){
    const bite=(.5+.5*cos(.83*t+i))**12
@@ -514,10 +515,10 @@ export function actor(site,i,palette){
    }
   }
   if(stall){
-   const reach=(.5-.5*cos(t*2.28+i))*(1-fear)
+   const heed=serving(talking)?0:1,reach=(.5-.5*cos(t*2.28+i))*(1-fear)*heed
    chest.rotation.x-=.24*reach
    head.rotation.x-=.26*reach
-   hand.rotation.x+=.7+.54*reach
+   hand.rotation.x+=(.7*heed+.12)+.54*reach
    elbow.rotation.x+=.58*(1-reach)
   }
   if(npc){

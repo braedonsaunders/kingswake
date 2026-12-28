@@ -6,6 +6,9 @@ const bend=(b,y)=>{b.hips.position.y-=y;const k=Math.acos(max(.2,1-y/.86));for(c
 // free. The other may have a basket in it, and then it keeps out of things.
 // Both arms at once: how far up in front, how far bent, how far to the middle.
 const arms=(b,x,e,n=0,X=x,E=e,N=n)=>{b.L.a.rotation.set(x,n,.1);b.L.e.rotation.set(e,n*.5,0);b.L.h.rotation.set(-.1,0,0);b.R.a.rotation.set(X,-N,-.1);b.R.e.rotation.set(E,-N*.5,0);b.R.h.rotation.set(-.1,0,0)}
+// A wave: the elbow stays by the ribs, and the forearm goes to and fro with the
+// palm to whoever it is for.
+export const beckon=(b,t,x,y,flex,k=1)=>{const s=.34*k*sin(t*9.6);b.L.a.rotation.set(x+.04*s,y,.05,'YZX');b.L.e.rotation.set(flex-.7*s,0,.64*s);b.L.h.rotation.set(-.1*k,-.55*k,.2*k*sin(t*9.6-.8))}
 // Down on a thwart, with the feet out in front.
 const aboard=(b,calf)=>{b.hips.position.y-=.42;for(const [thigh,low,foot]of b.legs){thigh.rotation.x=1.42;low.rotation.x=calf;foot.rotation.x=.1}}
 const dip=(b,t,f)=>{
@@ -154,7 +157,7 @@ export const acts={
   b.chest.rotation.x+=.04+.3*pull;b.head.rotation.x-=.12+.14*pull;arms(b,1.25-.15*pull,.2+1.05*pull,.22,1.18-.15*pull,.5+.95*pull,.22)
  },
  clap(b,t){const s=.5+.5*sin(t*9.2);b.chest.rotation.z+=.03*sin(t*2.3);b.head.rotation.x+=.03;arms(b,.72,1.35,.34+.2*s)},
- cheer(b,t){const s=.5+.5*sin(t*6.1),u=ease(sin(t*.7),-.2,.3);b.hips.position.y+=.03*s*u;b.head.rotation.x+=.14*u;arms(b,.7+1.9*u+.12*s,.9-.5*u,.1,.5+.5*(1-u),1.2-.3*s,.2)},
+ cheer(b,t){const s=.5+.5*sin(t*6.1),u=ease(sin(t*.7),-.2,.3);b.hips.position.y+=.03*s*u;b.head.rotation.x+=.14*u;arms(b,.7+1.25*u+.3*s*u,.9+.85*u-.75*s*u,.1,.5+.5*(1-u),1.2-.3*s,.2)},
  // Round on the spot, a knee up on every beat.
  dance(b,t){
   const w=t*5.4,s=sin(w),l=max(0,s),r=max(0,-s);b.hips.position.y+=.035*Math.abs(cos(w))-.02;b.hips.rotation.y=.24*sin(w*.5);b.chest.rotation.z+=.07*s;b.head.rotation.z=-.06*s
@@ -166,7 +169,7 @@ export const acts={
   b.L.a.rotation.set(.62,.5,.2);b.L.e.rotation.set(1.35+.06*s,.55,0);b.L.h.rotation.set(.1+.16*s,.2,0)
   b.R.a.rotation.set(.8+.06*n,.35,-.36);b.R.e.rotation.set(1.45,.25,0);b.R.h.rotation.set(.1,.5+.1*n,0)
  },
- wave(b,t){const s=sin(t*6.4);b.head.rotation.x+=.05;b.L.a.rotation.set(2.45,-.1,.35+.1*s);b.L.e.rotation.set(.45,0,.4*s);b.L.h.rotation.set(0,0,.3*s)},
+ wave(b,t){beckon(b,t,.57,-.86,2.12);b.head.rotation.x+=.04;b.head.rotation.z-=.07;b.chest.rotation.z-=.035},
  // Elbows on a rail, looking at the water.
  lean(b,t){const s=sin(t*.36);bend(b,.008);b.chest.rotation.x-=.48;b.head.rotation.x=.3;b.head.rotation.y=.4*s;b.hips.position.z+=.12;arms(b,1.0,1.12,.3)},
  angle(b,t){const j=ease(sin(t*.61),.9,.97);b.chest.rotation.x-=.06-.1*j;b.head.rotation.x-=.08;b.head.rotation.y=.12*sin(t*.4);arms(b,.66+.3*j,.98,.1,.58+.3*j,1.12,.42)},
@@ -185,7 +188,7 @@ export const acts={
   b.L.a.rotation.set(.42+.32*k,-.1,.28);b.L.e.rotation.set(.35,0,0);b.R.a.rotation.set(1.3+.2*k,-.75,0);b.R.e.rotation.set(.95-.2*k,-.3,0)
  },
  dangle(b,t){aboard(b,-1.35);const j=ease(sin(t*.61),.9,.97);b.chest.rotation.x-=.12-.12*j;b.head.rotation.x-=.05;b.head.rotation.y=.14*sin(t*.4);arms(b,.66+.3*j,.98,.1,.58+.3*j,1.12,.42)},
- ahoy(b,t){aboard(b,-1.5);const s=sin(t*6.4);b.head.rotation.x+=.08;b.R.a.rotation.set(.5,-.1,-.12);b.R.e.rotation.set(.9,0,0);b.L.a.rotation.set(2.5,-.1,.35+.12*s);b.L.e.rotation.set(.4,0,.45*s);b.L.h.rotation.set(0,0,.3*s)},
+ ahoy(b,t){aboard(b,-1.5);b.head.rotation.x+=.08;b.R.a.rotation.set(.5,-.1,-.12);b.R.e.rotation.set(.9,0,0);beckon(b,t,.66,-.88,2.08)},
  // --- On the way, with something. These go on top of a walk. ---
  crate(b,t){b.chest.rotation.x+=.1;b.head.rotation.x-=.05;arms(b,.72,.98,.1)},
  shoulder(b,t){b.chest.rotation.z-=.05;b.L.a.rotation.set(1.5,-.35,.5);b.L.e.rotation.set(1.95,-.2,0);b.L.h.rotation.set(.1,0,0)},

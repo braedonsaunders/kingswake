@@ -1,5 +1,6 @@
 import './cutpurse.css'
 import * as T from 'three'
+import {tread} from './tread.js'
 import {Mason,iron} from './portsMason.js'
 import {makePerson} from './people.js'
 import {dyed,present} from './figures.js'
@@ -104,8 +105,7 @@ export function makeThieves(scene,chart,g,palette,{send=()=>{},modal=()=>{},resu
   for(const r of list){
    keep.add(r.who);let e=all.get(r.who)
    if(!e){e=person(r.who);all.set(r.who,e);e.group.position.set(r.x,r.y,r.z);e.group.rotation.y=r.angle}
-   const p=e.group.position,far=hypot(p.x-r.x,p.z-r.z);v.set(r.x,r.y,r.z)
-   if(far>7)p.copy(v);else p.lerp(v,1-exp(-(r.state==='run'?11:15)*dt))
+   const p=e.group.position,s=tread(e,r,g.w,7);p.set(s.x,s.y,s.z)
    e.group.rotation.y+=wrap(r.angle-e.group.rotation.y)*(1-exp(-12*dt))
    const d=hypot(p.x-eye.x,p.z-eye.z);e.group.visible=d<140;e.body.castShadow=d<34;e.state=r.state;e.r=r
    e.update(t,r.walk,0,false,{id:7,...r.trip?{fall:min(1,(r.trip-now<1.5?1.5-(r.trip-now):0)*2.6)}:{}},now,null)

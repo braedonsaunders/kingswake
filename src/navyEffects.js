@@ -168,7 +168,7 @@ export function battleEffects(scene,g,marks){
  }
  function update(dt,camera,s,time,ships){
   const f=g.w.fleet
-  if(snapshot!==g.w.time){snapshot=g.w.time;lag=0}
+  if(snapshot!==g.w){snapshot=g.w;lag=0}
   else lag=min(.1,lag+dt)
   const wind=windAt(g.w.time),wx=sin(wind.yaw),wz=-cos(wind.yaw)
   let ropes=0

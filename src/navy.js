@@ -625,7 +625,7 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
   if(main&&mine()&&q.active&&!jump&&!q.board&&!q.passage&&!q.pilot&&!q.aground&&q.warp<1.02){
    own??={yaw:mark.yaw,speed:q.speed,sway:q.sway,turn:q.turn,rudder:q.rudder,canvas:q.canvas,heel:q.heel}
    const h=specs(q),sim={...q,...own,x:mark.x,z:mark.z,sail:stagedUntil>clock?staged:q.sail,oars:turning.oars,burst:q.burst||burst&&q.breath>.3&&q.sail>0&&!q.anchor}
-   const to=drive(sim,h,sailing(sim,g.w.time+lag,h),turning.helm,Math.min(dt,.1))
+   const to=drive(sim,h,sailing(sim,g.w.time,h),turning.helm,Math.min(dt,.1))
    for(const k in own)own[k]=sim[k]
    mark.x=to.x;mark.z=to.z
    const off=range(aim,mark),pull=1-Math.exp(-dt*(1.5+clamp((off-7)*.35,0,7))),trust=1-Math.exp(-dt*(Math.abs(q.speed-own.speed)>5?7:.8))
@@ -802,7 +802,7 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
     fire(bank,true);lastFrame=clock+.3;queued=false
    }
   }
-  const load=focus.bank?clamp(1-(s.ready[focus.bank]-g.w.time-g.line.lag(.2))/loadTime(s,focus.bank,h),0,1):0
+  const load=focus.bank?clamp(1-(s.ready[focus.bank]-g.w.time)/loadTime(s,focus.bank,h),0,1):0
   focus.plan=guns.draw(camera,s,aim&&{bank:focus.bank,target:focus.target,pick:focus.pick,load},enemies(),g.w.time,clock);focus.load=load
   sight(get('bearings'),camera,s,g,cross,focus,viewYaw,labels)
   if(putting){if(beach(chart,s))putIn();else if(clock>putting||!s.anchor&&clock>putting-4)putting=0}

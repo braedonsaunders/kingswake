@@ -322,7 +322,7 @@ function effects(scene,game) {
       }
       scene.remove(a.object);arrows.delete(id)
     }
-    const now=game.w.time+(game.line?.lag(.6)||0),list=game.fighters?.()||[]
+    const now=game.w.time,list=game.fighters?.()||[]
     wake(dt,list,now)
     for(const [e,who] of list){
       const left=e.wind-now,due=e.wind&&e.target===game.p.id&&e.move!=='arrow'&&left<parryWindow+.03&&left>.05
@@ -433,7 +433,7 @@ function combatHUD(game) {
   const ctx=canvas.getContext('2d'),coord=V(),lag=new Map(),tally=[]
   function draw(dt,camera,charge,incoming){
     const {p,w,clock,feedback}=game
-    const t=w.time+(game.line?.lag(.6)||0)
+    const t=w.time
     const cx=innerWidth/2,cy=innerHeight/2
     const hit=clock-(feedback?.time??-20)
     const near=w.enemies.filter(e=>distance(e,p)<18&&e.hp>0)

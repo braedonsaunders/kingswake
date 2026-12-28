@@ -190,6 +190,8 @@ ws.on('connection',c=>{
   try{
    if(!c.room){
     if(a.type!=='join'||typeof a.token!=='string'||!/^[-0-9a-f]{32,64}$/.test(a.token))return c.close(1008)
+    // A page that has been open since before the last release cannot read this lake.
+    if(release!=='local'&&!(a.v>=2))throw Error('There is a newer Kingswake. Reload this page to get it.')
     if(a.code!=null&&typeof a.code!=='string')throw Error('That invitation is no longer available.')
     const code=a.code||randomBytes(12).toString('hex')
     if(typeof code!=='string'||!/^[a-f0-9]{24}$/.test(code)||a.code&&!rooms.has(code)&&!existsSync(resolve(dir,code+'.json')))throw Error('That invitation is no longer available.')

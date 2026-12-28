@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {tread} from './tread.js'
 import {marches} from '../shared/marches.js'
 import {distance} from '../shared/rules.js'
 import {makeCombat,dodgeStep} from './combat.js'
@@ -25,7 +26,6 @@ export function road(scene,chart,g){
  lens.fighters=()=>g.watchmen?.length?live.concat(g.watchmen):live
  lens.uncast=id=>{const a=actors.get(id);actors.delete(id);return a}
  let combat
- const target=new T.Vector3()
  function update(dt,camera){
   // From the helm, a friend over the rail can be watched but not helped.
   const p=g.walker||g.p.ship?.board?.foot&&g.mode==='nav'&&g.helm
@@ -57,9 +57,9 @@ export function road(scene,chart,g){
    a.group.rotation.y+=Math.atan2(Math.sin(turn),Math.cos(turn))*(1-Math.exp(-18*dt))
    if(e.deck){
     // On a floor that moves, it is the place on the floor that is made smooth.
-    const k=1-Math.exp(-17*dt),d=a.deck??={...e.deck};d.x+=(e.deck.x-d.x)*k;d.z+=(e.deck.z-d.z)*k;d.y+=(e.deck.y-d.y)*k
+    const d=tread(a.planks??={},e.deck,g.w)
     g.steam.stand(e.deck,d.x,d.y,d.z,a.group.position)
-   }else a.group.position.lerp(target.set(e.x,e.y,e.z),1-Math.exp(-17*dt))
+   }else a.group.position.copy(tread(a,e,g.w))
    const cut=Math.max(0,1-(g.w.time-(e.swung??-5))/.52)
    a.update(g.clock,e.walk||0,cut?1-cut:0,e.guard,e,g.w.time,chart)
    live.push([e,a])

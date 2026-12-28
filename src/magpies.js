@@ -5,7 +5,7 @@ const {hypot,ceil,min}=Math
 export function makeMagpies(g,{note}){
  const speak=text=>g.sound?.say(text,{rank:3,wait:5,subtitle:false})
  let told=-1,seen=-1,looked=-9
- const time=()=>g.w.time+(g.line?.lag()||0),town=id=>shores[id]?.name||id
+ const time=()=>g.w.time,town=id=>shores[id]?.name||id
  // Where they are, or null: gone home, or settled with.
  function now(){
   if(!g.w||!g.shore?.ports)return null
