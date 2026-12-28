@@ -12,7 +12,7 @@ import {
 // test. A change of district stands for arrival by whatever route was sailed.
 function start(){
  const p={hp:100,name:'Dove',id:1,gear:{}},b={hp:100,name:'Moth',id:2,gear:{}}
- const w={stock:{gold:0,wood:0,stone:0,ore:0,food:4},builds:[]},notices=[]
+ const w={stock:{gold:0,wood:0,stone:0,ore:0,food:4},province:{builds:[],encounters:{}}},notices=[]
  const game={w,active:new Map([[1,p],[2,b]]),msg:(...args)=>notices.push(args)}
  const r=initRealm(game)
  tickRealm(game)
@@ -28,12 +28,13 @@ function start(){
  const rich=()=>Object.assign(w.stock,{wood:80,stone:200,ore:50,food:100,gold:200})
  return {game,p,b,w,r,notices,port,act,rejected,rich}
 }
-test('The world initializes an old save, honors real landfall and restores a parcel and letter',()=>{
+test('The world starts a realm of its own, honors real landfall and restores a parcel and letter',()=>{
  const world=new World()
  const p=world.add('one','Dove')
  delete p.realm
  delete world.w.realm
  const g=new World(structuredClone(world.save())),player=g.add('one','Dove')
+ g.action(player,{type:'expedition',op:'yard'})
  const act=(op,data={})=>g.action(player,{type:'realm',at:player.district,rev:g.w.realm.rev,op,...data})
  act('favor',{at:'west'})
  assert.equal(g.w.realm.rev,0)
@@ -231,7 +232,7 @@ test('Houses levy duties, accept relief, honor settlement deeds and supply real 
  assert.equal(b.gear.coat,undefined)
  rejected(p,'order')
  port(p,'west')
- w.province={builds:[{kind:'cottage',done:true}]}
+ w.province.builds.push({kind:'cottage',done:true})
  assert.ok(petition(w,'west').credit)
  act(p,'seal')
  assert.equal(w.stock.wood,80)
@@ -367,11 +368,10 @@ test('A proven craft or discovery unlocks each town’s third answer without a p
   act(p,'favor')
   port(p,to)
   rejected(p,'answer',{key:k,choice:2})
-  Object.assign(w,{builds:[{kind:'cottage',done:true},{kind:'smithy',done:true}],guild:'glass',lit:true,
-   found:{oak:true,forge:true,light:true,charter:true},encounters:{thorn:{cleared:true},alder:{cleared:true},rook:{cleared:true}},
-   council:{members:{forester:{}}}})
+  Object.assign(w.province,{builds:['cottage','deck','beacon','smithy','keep','garden'].map(kind=>({kind,done:true})),
+   encounters:Object.fromEntries(ids.map(id=>['road-'+id,{cleared:true}]))})
   p.skills={building:3,mining:3,sailing:3,logging:3}
-  p.gear={bow:true,drill:true}
+  p.gear={bow:true,drill:true,glass:true}
   assert.equal(mediation(w,p,k).why,'',k)
   act(p,'answer',{key:k,choice:2})
   assert.equal(r.tales[k].choice,2)
@@ -447,7 +447,7 @@ test('Every court has a different epilogue under each compact, and the forts rem
  }
  assert.equal(lines.size,72)
  for(const k of ['elm','thorn','rook']){
-  w.encounters={[towns[k].deed]:{cleared:true}}
+  w.province.encounters={['road-'+k]:{cleared:true}}
   assert.notEqual(audienceLine(w,k),towns[k].petition)
   assert.equal(toll(w,k),0)
  }

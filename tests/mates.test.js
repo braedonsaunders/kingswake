@@ -50,15 +50,15 @@ test('she is one ship: moved once a tick, and moored for both',()=>{
  // What is done to her in port is up to her owner.
  nav(b,'refit',{design:{}});assert.ok(!a.ship.active)
 })
-test('back to a ship of one’s own, at sea, ashore, at home and when the owner leaves',()=>{
+test('back to a ship of one’s own, at sea, ashore and when the owner leaves',()=>{
  const {world,a,b,land,join,out,ticks,said}=crew();land(a,'west');out(a,'west');land(b,'west');const own=b.ship
  let x=0;for(let i=0;i<400;i++){x=-9000+i*40;if([0,150,-150].every(d=>world.atlas.height(x+d,-3000)<-6&&world.atlas.height(x,-3000+d)<-6))break}
  join(b,a);Object.assign(a.ship,{x,z:-3000})
  world.action(b,{type:'mate',op:'leave'});assert.equal(b.ship,own);assert.ok(own.active&&!b.mate&&!b.own);const d=Math.hypot(own.x-x,own.z+3000);assert.ok(d>25&&d<120,d)
  join(b,a);assert.ok(!own.active);world.remove(a);assert.equal(b.ship,own);assert.ok(own.active);assert.ok(Math.hypot(own.x-x,own.z+3000)<120)
  ticks(5)
- const c=world.add('a'.repeat(64),'Rowan');land(b,'west');join(b,c);world.action(b,{type:'expedition',op:'home'})
- assert.equal(b.ship,own);assert.equal(b.travel,null)
+ const c=world.add('a'.repeat(64),'Rowan');land(c,'west');land(b,'west');join(b,c);assert.equal(b.ship,c.ship)
+ world.action(b,{type:'mate',op:'leave'});assert.equal(b.ship,own);assert.ok(b.travel&&!own.active)
 })
 test('a lake that stops halfway gives everybody their own ship back',()=>{
  const {world,a,b,land,join,out}=crew();land(a,'west');out(a,'west');land(b,'elm');join(b,a)

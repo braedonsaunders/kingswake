@@ -4,23 +4,20 @@ import {World} from '../server/world.js'
 import {hold} from '../shared/fallen.js'
 
 const site={x:-17290,z:-2500}
-function lake({away=0,home=false}={}){
+function lake({away=0}={}){
  const events=[],world=new World(undefined,m=>events.push(m)),a=world.add('a','Ann'),b=world.add('b','Bo')
- if(home){Object.assign(a,world.haven());Object.assign(b,{x:a.x+1.2,z:a.z,y:a.y})}
- else for(const [p,x] of [[a,0],[b,1.4+away]]){p.travel={x:site.x+x,z:site.z,y:world.atlas.height(site.x+x,site.z),yaw:0,pitch:0,steps:0};p.district='';p.ship.active=false}
+ for(const [p,x] of [[a,0],[b,1.4+away]]){p.travel={x:site.x+x,z:site.z,y:world.atlas.height(site.x+x,site.z),yaw:0,pitch:0,steps:0};p.district='';p.ship.active=false}
  const run=n=>{for(let i=0;i<n*10;i++)world.tick()}
- run(.2);return {world,a,b,events,run,fell:()=>{b.hp=0;return (b.travel?world.marches:world).fallen(b.travel||b)}}
+ run(.2);return {world,a,b,events,run,fell:()=>{b.hp=0;return world.marches.fallen(b.travel)}}
 }
 
 test('near a friend one goes down and is helped up',()=>{
- for(const home of [false,true]){
-  const {world,a,b,events,run,fell}=lake({home});assert.ok(fell());assert.ok(b.down);assert.equal(b.hp,0)
-  run(2);assert.equal(b.hp,0,'nothing mends by itself');assert.ok(b.down)
-  world.action(b,{type:'attack'});world.action(b,{type:'use',slot:1});assert.equal(b.hp,0)
-  world.action(a,{type:'fallen',op:'lift',id:b.id});run(1.5);assert.ok(b.down.k>.4&&b.down.k<.6,'half way '+b.down.k);assert.equal(b.down.by,a.id)
-  run(1.8);assert.ok(!b.down,home+'');assert.ok(b.hp>=40);assert.ok(!a.lifting)
-  assert.ok(events.some(m=>m.type==='fallen'&&m.op==='up'&&m.helper==='Ann'))
- }
+ const {world,a,b,events,run,fell}=lake();assert.ok(fell());assert.ok(b.down);assert.equal(b.hp,0)
+ run(2);assert.equal(b.hp,0,'nothing mends by itself');assert.ok(b.down)
+ world.action(b,{type:'attack'});world.action(b,{type:'use',slot:1});assert.equal(b.hp,0)
+ world.action(a,{type:'fallen',op:'lift',id:b.id});run(1.5);assert.ok(b.down.k>.4&&b.down.k<.6,'half way '+b.down.k);assert.equal(b.down.by,a.id)
+ run(1.8);assert.ok(!b.down);assert.ok(b.hp>=40);assert.ok(!a.lifting)
+ assert.ok(events.some(m=>m.type==='fallen'&&m.op==='up'&&m.helper==='Ann'))
 })
 
 test('left alone they are carried home, and with nobody near they are carried at once',()=>{

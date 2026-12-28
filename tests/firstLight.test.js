@@ -40,5 +40,5 @@ test('a fire lit without ever speaking to him counts just the same',()=>{const s
 test('whoever has a town, or miles behind them, is left alone',()=>{
  const s=newcomer();s.w.stock.wood=6;s.stand(shore.x+4,shore.z);s.world.action(s.p,{type:'expedition',op:'plan',kind:'camp',x:shore.x,z:shore.z,r:0})
  const q=s.world.add('j','Second');s.world.action(q,{type:'expedition',op:'land',port:'west'});assert.equal(q.first,undefined)
- const o=new World(undefined,()=>{}),r=o.add('k','Old hand');r.ship.total=900;o.action(r,{type:'expedition',op:'land',port:'west'});assert.equal(r.first,undefined)
+ const o=new World(undefined,()=>{}),r=o.add('k','Old hand');delete r.first;r.travel=null;r.ship.total=900;o.action(r,{type:'expedition',op:'land',port:'west'});assert.equal(r.first,undefined)
 })
