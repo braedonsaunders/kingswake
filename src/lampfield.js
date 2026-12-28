@@ -55,7 +55,7 @@ export function makeLampfield(g){
      const X=l.w/2,Z=l.d/2,q=l.inside.door/2
      for(const f of [-1,1]){slab(D,l.x+f*(X-.2),l.z,.6,l.d);slab(D,l.x+f*(X+q)/2,l.z+Z-.1,X-q,.6)}
      slab(D,l.x,l.z-Z+.2,l.w,.6)
-    }else if(l.type==='house'||l.type==='monument')slab(D,l.x,l.z,l.w,l.d,l.a||0)
+    }else if(l.type==='house')slab(D,l.x,l.z,l.w,l.d,l.a||0)
     else if(l.type==='wall')slab(D,l.x,l.z,l.w,max(.8,l.d),l.a||0)
     else if(l.type==='tower')slab(D,l.x,l.z,(l.rad||l.w/2)*2,(l.rad||l.w/2)*2,0,1)
     else if(l.type==='gate')for(const f of [-1,1])slab(D,l.x+f*(l.opening+l.w)/4,l.z,(l.w-l.opening)/2,3.4,l.a||0)
@@ -74,11 +74,17 @@ export function makeLampfield(g){
   }
   return k
  }
+ // What a lamp hangs over: the ground, or the floor of the room it is in.
+ const under=(l,rooms)=>{
+  for(const q of rooms){const dx=l.x-q.x,dz=l.z-q.z,c=cos(q.a),s=sin(q.a);if(l.y>q.y0&&abs(dx*c-dz*s)<q.w&&abs(dx*s+dz*c)<q.d)return q.y0}
+  return g.shore?max(0,g.shore.height(l.x,l.z)):0
+ }
  function* spread(level,list,cx,cz){
+  const rooms=g.towns?.rooms?.({x:cx,z:cz})||[]
   const {cell,walls}=levels[level],f=field[level],half=N*cell/2,x0=cx-half,z0=cz-half;f.fill(0)
   let work=0
   for(const l of list){
-   const base=g.shore?max(0,g.shore.height(l.x,l.z)):0;if(l.y-base>9)continue
+   if(l.y-under(l,rooms)>9)continue
    const R=min(24,sqrt(l.I/.09)),px=(l.x-x0)/cell,pz=(l.z-z0)/cell,r=R/cell
    if(px<-r||pz<-r||px>N+r||pz>N+r)continue
    const inside=px>=0&&pz>=0&&px<N&&pz<N

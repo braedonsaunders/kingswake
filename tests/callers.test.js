@@ -72,7 +72,7 @@ test('children come with their people, play tag, sleep at home and leave when th
  const t=town();t.d.callAt=1e12;for(const q of t.d.folk)q.h||=t.v.builds.find(b=>b.kind==='cabin').id
  assert.ok(t.run(24000,()=>{t.stock.food=40;t.stock.wood=80;return t.d.kids?.length}),'no children');const k=t.d.kids[0];assert.ok(k.kid&&t.d.folk.some(q=>k.of.includes(q.id)));assert.ok(t.d.log.some(l=>l[1].includes(k.n.split(' ')[0])))
  t.run(2400,()=>span(t.world.w.time)>150&&span(t.world.w.time)<500);t.run(4)
- const go=()=>{const o=whereIs(k,t.world.w.time);Object.assign(t.p.travel,{x:o.x+1,z:o.z+1});t.world.action(t.p,{type:'hold',op:'tag',hold:t.h.id,id:k.id})}
+ const go=()=>{t.run(600,()=>k.a!=='sleep');const o=whereIs(k,t.world.w.time);Object.assign(t.p.travel,{x:o.x+1,z:o.z+1});t.world.action(t.p,{type:'hold',op:'tag',hold:t.h.id,id:k.id})}
  go();assert.ok(k.tag);const gold=t.stock.gold;t.run(4);assert.ok(t.run(30,()=>{const o=whereIs(k,t.world.w.time);Object.assign(t.p.travel,{x:o.x+.4,z:o.z});return !k.tag}));assert.equal(t.of('tag').at(-1).ev,'caught');assert.ok(t.stock.gold>=gold+1)
  t.run(6);go();assert.ok(k.tag);Object.assign(t.p.travel,{x:X-30,z:Z-20});assert.ok(t.run(60,()=>!k.tag));assert.equal(t.of('tag').at(-1).ev,'away')
  assert.ok(t.run(2400,()=>k.a==='sleep'&&k.in),'never went to bed');assert.ok(Math.hypot(k.x-t.h.x,k.z-t.h.z)<70)

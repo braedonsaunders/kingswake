@@ -7,7 +7,7 @@ import {towns} from '../shared/realm.js'
 const {PI,sin,cos,max,min,floor}=Math
 
 // Dyers, tile clays and weathered copper differ around the lake.
-const colours={
+export const colours={
  west:[0x9e321c,0x244e52,0x34485c,0x9f4929],
  oak:[0x356247,0xd6953f,0x75452b,0x414f47],
  veil:[0x374a6f,0x53a08c,0x36676c,0x536074],

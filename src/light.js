@@ -8,7 +8,7 @@
 import * as T from 'three'
 
 export const rooms=6,movers=4,lampSize=384
-const moving=13+rooms*2,count=moving+movers
+const moving=13+rooms*3,count=moving+movers
 const data=new Float32Array(count*4)
 data[0]=1e-6
 const set=(i,x,y,z,w)=>{data[i*4]=x;data[i*4+1]=y;data[i*4+2]=z;if(w!==undefined)data[i*4+3]=w}
@@ -142,7 +142,7 @@ uniform highp sampler2DShadow farDepth;
 #define kwAir kw[5].rgb
 #define kwRooms kw[5].w
 float kwLit=1.;
-float kwSky=1.,kwPool=0.;
+float kwSky=1.,kwPool=0.,kwPane=0.;
 float kwDither(vec2 p){return fract(52.9829189*fract(dot(p+5.588238*kwFrame,vec2(.06711056,.00583715))));}
 
 // Sky seen along a ray by a surface of this roughness. The tree line and the
@@ -167,16 +167,18 @@ vec4 kwLampAt(vec2 p){
  }
  return a;
 }
-// How much open sky reaches a point. Rooms are boxes turned about y.
+// How much open sky reaches a point. Rooms are boxes turned about y, some with
+// a gable on top. What comes in at big windows is told apart in kwPane.
 float kwShelter(vec3 p){
- float open=1.;
+ float open=1.;kwPane=0.;
  for(int i=0;i<${rooms};i++){
   if(float(i)>=kwRooms)break;
-  vec4 a=kw[13+i*2],b=kw[14+i*2];
+  vec4 a=kw[13+i*3],b=kw[14+i*3],e=kw[15+i*3];
   vec2 d=p.xz-a.xy;
   vec2 q=abs(vec2(d.x*a.z-d.y*a.w,d.x*a.w+d.y*a.z))-b.xy;
-  float out1=max(max(q.x,q.y),max(b.z-p.y,p.y-b.w));
-  open=min(open,smoothstep(-.7,.25,out1));
+  float out1=max(max(q.x,q.y),max(b.z-p.y,p.y-b.w-e.x*clamp(-q.x/b.x,0.,1.)));
+  out1=smoothstep(-.7,.25,out1);
+  open=min(open,out1);kwPane=max(kwPane,e.y*(1.-out1));
  }
  return open;
 }
@@ -278,18 +280,18 @@ chunk.lights_fragment_maps=chunk.lights_fragment_maps+`
   float down=.5-.5*N.y;
   irradiance+=kwBounce*(.16+.84*down*down)*(.32+.68*kwLit);
   irradiance+=kwHorizon*.3*max(0.,1.-abs(N.y))*(.6+.4*dot(N.xz,kwSunDir.xz));
-  irradiance*=mix(.2,1.,kwSky);
+  irradiance*=mix(.2+kwPane*vec3(1.12,1.,.82),vec3(1.),kwSky);
   #ifdef KW_FIGURE
    // People are lit a little from where they are looked at, as on a film set,
    // so that a face against the sun can still be read.
    irradiance*=1.22;
-   irradiance+=(kwHorizon*.42+kwBounce*.5)*mix(.35,1.,kwSky)*pow(saturate(dot(geometryNormal,geometryViewDir)),1.4);
+   irradiance+=(kwHorizon*.42+kwBounce*.5)*mix(.35+kwPane,1.,kwSky)*pow(saturate(dot(geometryNormal,geometryViewDir)),1.4);
   #endif
   #if defined( RE_IndirectSpecular ) && defined( STANDARD )
    vec3 R=reflect(-geometryViewDir,geometryNormal)*mat3(viewMatrix);
    float hush=saturate(1.+1.3*dot(R,N));
    // What a puddle in a street shows is mostly the houses across the way.
-   radiance+=kwDome(R,material.roughness)*mix(.1,1.,kwSky*kwSky)*hush*(1.-kwPool*(.6-.45*smoothstep(.12,.5,R.y)));
+   radiance+=kwDome(R,material.roughness)*mix(.1+kwPane*.35,1.,kwSky*kwSky)*hush*(1.-kwPool*(.6-.45*smoothstep(.12,.5,R.y)));
   #endif
  }
 #endif
@@ -300,7 +302,8 @@ chunk.lights_fragment_maps=chunk.lights_fragment_maps+`
 chunk.lights_physical_fragment=`
 #ifdef KW_LIT
  vec3 kwAt=cameraPosition-vViewPosition*mat3(viewMatrix);
- kwSky=kwShelter(kwAt);
+ // The two sides of a thin wall are not in the same room.
+ kwSky=kwShelter(kwAt+nonPerturbedNormal*mat3(viewMatrix)*.4);
  if(kwWet>.004){
   vec3 kwN=normal*mat3(viewMatrix);
   float soak=kwWet*kwSky*smoothstep(-.35,.5,kwN.y);
@@ -485,9 +488,9 @@ export function daylight(u,dt,time,{albedo=0x6d6a4c,indoor}={}){
  let n=0
  for(const q of list){
   if(n>=rooms)break
-  const i=13+n*2
+  const i=13+n*3
   set(i,q.x,q.z,Math.cos(q.a),Math.sin(q.a))
-  set(i+1,q.w,q.d,q.y0,q.y1)
+  set(i+1,q.w,q.d,q.y0,q.y1);set(i+2,q.gable||0,q.pane||0,0,0)
   n++
  }
  data[23]=n

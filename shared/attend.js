@@ -15,6 +15,13 @@ function plan(d){
  const {map}=rounds(d),inn=d.lots.find(l=>l.room),fires=d.lots.filter(l=>l.type==='fire')
  p=d.npc.map((n,i)=>{
   const q=d.local(n.day.x,n.day.z),post={x:q.x,z:q.z,a:d.yaw-n.day.yaw,act:''},spots={post,wet:post,night:post}
+  // Whoever holds the hall is in it, by the high seat all day and by the
+  // warmest thing in the room at night.
+  if(n.role==='court'&&d.great){
+   const g=d.great,l=d.lots.find(l=>l.great),[x,z]=g.warm
+   spots.night={x:l.x+x,z:l.z+z,a:facing(x,z,x*.4,z+3),act:'gaze'}
+   return {q,spots,late:i*34,ways:new Map(),within:true}
+  }
   if(n.role==='court'){
    const f=[...fires].sort((a,b)=>hypot(a.x-q.x,a.z-q.z)-hypot(b.x-q.x,b.z-q.z))[0]
    if(f){const k=hypot(q.x-f.x,q.z-f.z)||1,x=f.x+(q.x-f.x)/k*1.05,z=f.z+(q.z-f.z)/k*1.05;spots.night={x,z,a:facing(x,z,f.x,f.z),act:'warm'}}
@@ -35,7 +42,8 @@ const blocked=(d,x,z)=>{const p=d.world(x,z);return d.blocked(p.x,p.z)}
 function route(p,one,from,to){
  const {spots,ways}=one,key=from+to;let r=ways.get(key);if(r!==undefined)return r
  const a=spots[from],b=spots[to];r=null
- if(a!==b){
+ if(a!==b&&one.within)r={points:[[a.x,a.z],[b.x,b.z]],run:[0,hypot(b.x-a.x,b.z-a.z)],length:hypot(b.x-a.x,b.z-a.z)}
+ else if(a!==b){
   const w=way(p.map,a.front||a,b.front||b)
   if(w){
    const points=[...a.by?[[a.x,a.z],...[...a.by].reverse()]:[],...w.points,...b.by?[...b.by,[b.x,b.z]]:[[b.x,b.z]]],run=[0]

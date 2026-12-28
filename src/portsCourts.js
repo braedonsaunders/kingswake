@@ -245,10 +245,10 @@ export function frontage(b,p,l,stage){
  else if(kind==='market'){
   const m=b.at(id==='cairn'?-3:3,0,7.26)
   gallery(m,l,5.06,0,5,3.08)
-  if(id==='cairn')clockFace(b.at(9,14,5.68),3.46)
+  if(id==='cairn')clockFace(b.at(9.7,14,5.68),3.46)
   else for(const f of sides)flag(m,f*6.4,13,0,6,3.41,l.dye)
  }else if(id==='bell'){
-  bellGallery(b,l,10,13,4.89,2.37)
+  bellGallery(b,l,14.1,13,4.49,2.37)
  }else if(id==='lamp'){
   for(let i=-3;i<=3;i++){
    const h=8.16-abs(i)*.54,x=-4+i*1.93

@@ -26,7 +26,7 @@ function shade(from,u){
 // sing, dance, clap, lean, tend, sleep.
 export function makeFolk(kit,list){
  const all=list.map((o,i)=>{
-  const as=present(o.as,women.has(o.as)),{group,update,grasp,speak}=makePerson(o.kind||'settler',as)
+  const as=present(o.as,women.has(o.as)),{group,update,grasp,speak}=makePerson(o.kind||'settler',as,false,o.carries)
   kit.root.add(group)
   group.position.set(o.x,o.y||0,o.z);group.rotation.y=(o.a||0)+PI;group.name=o.name||o.as
   group.scale.setScalar(o.size||(women.has(o.as)?.95:1))

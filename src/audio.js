@@ -150,7 +150,7 @@ export class Sound{
  }
 
  // ---- Effects ------------------------------------------------------------
- async emit(k,{v=1,pan=0,delay=0,at,rate=1,r}={}){
+ async emit(k,{v=1,pan=0,delay=0,at,rate=1,r,tune}={}){
   const s=bank[k];if(s)this.spelled.once(k,{v,at})
   if(!s||!this.master||this.ctx.state!=='running')return
   const asked=performance.now()
@@ -162,7 +162,7 @@ export class Sound{
    const late=(performance.now()-asked)/1000
    if(late>.35&&!s.late)return
    const ctx=this.ctx,source=ctx.createBufferSource(),gain=ctx.createGain()
-   source.buffer=b;source.playbackRate.value=rate*(s.late?pick(.97,1.03):pick(.93,1.07))
+   source.buffer=b;source.playbackRate.value=rate*(tune?1:s.late?pick(.97,1.03):pick(.93,1.07))
    gain.gain.value=v*s.v*pick(.86,1.12)
    source.connect(gain)
    let q

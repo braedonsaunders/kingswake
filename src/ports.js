@@ -23,8 +23,9 @@ import {yard} from './portsYards.js'
 import {front,walkway} from './portsFronts.js'
 import {wearTown} from './trodden.js'
 import {elder} from './portsElder.js'
+import {great} from './portsGreatRooms.js'
 
-const {hypot,cos,sin}=Math
+const {hypot,cos,sin,max}=Math
 
 function draw(b,p,l,k,d){
  const m=b.at(p.x,p.y,p.z,p.a)
@@ -42,6 +43,7 @@ function draw(b,p,l,k,d){
   case 'well':if(k===1){if(d.port.id==='saint')prop(m,p,l,k);centrepiece(m,p,d.port.id)}break
   case 'front':front(m,p,l,k,d);break
   case 'elder':elder(m,k);break
+  case 'great':great(m,p,l,k);break
   default:prop(m,p,l,k)
  }
 }
@@ -56,7 +58,9 @@ function* bake(group,d,parts,stage,materials,fx){
   else draw(b,p,l,stage,d)
   yield
  }
- group.add(b.finish(materials))
+ const made=b.finish(materials);group.add(made)
+ // Nothing under that roof throws a shadow anybody will see, and the sun is not asked.
+ if(parts[0]?.great)made.traverse(m=>{m.castShadow=false})
  for(const air of atmosphere(fx))group.add(air)
 }
 function clear(group){
@@ -79,7 +83,7 @@ function ward(site,parts,stage,range){
  }
  const point=new T.Vector2()
  site.root.add(group)
- site.wards.push({group,parts,stage,range,center,point,fx:{}})
+ const w={group,parts,stage,range,center,point,fx:{}};site.wards.push(w);return w
 }
 function disposeWharf(site){
  for(const p of site.people){p.dispose();p.group.removeFromParent()}
@@ -113,7 +117,8 @@ function settlement(scene,chart,port,quality){
     z:inn.z+table.z+side*.904,y:inn.y,a:side<0?Math.PI:0})
   }
  }
- const parts=[...d.decks,...d.lots,...(d.front?.list||[]),...(d.finger?[d.finger]:[])]
+ const inner=d.lots.filter(p=>p.great)
+ const parts=[...d.decks,...d.lots.filter(p=>!p.great),...(d.front?.list||[]),...(d.finger?[d.finger]:[])]
  ward(site,parts,0,4800)
  const capital=port.kind==='capital',low=quality==='low'
  const street=parts.filter(p=>p.use!=='outskirts')
@@ -127,6 +132,8 @@ function settlement(scene,chart,port,quality){
    ward(site,parts.filter(p=>p.z>-120),stage,range)
    ward(site,parts.filter(p=>p.z<=-120),stage,range)
   }else ward(site,street,stage,range)
+  // The great hall is only furnished for whoever can see in at the doors.
+  ward(site,inner,stage,stage===1?(low?85:120):(low?22:34)).inner=true
   if(outskirts.length&&!(low&&stage===2))ward(site,outskirts,stage,stage===1?(low?210:525):62)
  }
  return site
@@ -163,6 +170,8 @@ export function makePorts(scene,chart,quality='balanced'){
   // Candlelight pales against a bright day, and has the windows to itself at night.
   const candle=1-.95*day.value
   palette.lit.emissive.setRGB(2.9*candle,2.35*candle,1.7*candle)
+  // Coloured glass is only ever as bright as the day behind it.
+  const sky=day.value*(1-.45*(g.weather?.storm||0)),bright=.035+1.5*sky**1.4;palette.stained.color.setRGB(bright,bright*.985,bright*.95);palette.shaft.color.setScalar(max(0,sky-.12)*1.15*(1-.6*(g.weather?.rain||0)))
   candles(day.value,t)
   const start=performance.now()
   let lightRange=14,lightTarget
@@ -281,7 +290,7 @@ export function makePorts(scene,chart,quality='balanced'){
   const out=[]
   for(const [port,s] of sites){
    if(!s.root.visible||hypot(port.landX-eye.x,port.landZ-eye.z)>300)continue
-   for(const l of s.d.lots)if(l.inside){const p=s.d.world(l.x,l.z);if(hypot(p.x-eye.x,p.z-eye.z)<90)out.push({x:p.x,z:p.z,a:-s.d.yaw-(l.a||0),w:l.w/2-.2,d:l.d/2-.2,y0:l.y-.3,y1:l.y+l.inside.ceiling})}
+   for(const l of s.d.lots)if(l.inside){const p=s.d.world(l.x,l.z);if(hypot(p.x-eye.x,p.z-eye.z)<90)out.push({x:p.x,z:p.z,a:-s.d.yaw-(l.a||0),w:l.w/2-.2,d:l.d/2-.2,y0:l.y-.3,y1:l.y+l.inside.ceiling,gable:l.great?l.great.rise:0,pane:l.great?.pane||0})}
   }
   return out
  }

@@ -3,6 +3,7 @@ import {roof,flag,banner,entry,light} from './portsStreet.js'
 import {entrance} from './portsEntries.js'
 import {behind,open} from './portsGates.js'
 import {lathe} from './timbers.js'
+import {greatHall} from '../shared/greatHalls.js'
 const {PI,sin,cos,min,max,floor}=Math
 
 function cap(b,r,h,c,curve=false){
@@ -26,14 +27,13 @@ function dome(b,r,h,c){
   }
  }
 }
-export function tower(b,r,h,style,l,stage){
+export function tower(b,r,h,style,l,stage,foot=Math.min(-.5,-b.y-1.6)){
  const teeth=style==='teeth',watch=style==='watch',lamp=style==='lantern',bull=style==='onion'
  const n=r<2.6?8:12
  const drum=min(h*.34,r*1.42),neck=h-drum
  const stone=lamp?lime:l.rock
  if(stage===0){
-  const base=Math.min(-.5,-b.y-1.6)
-  b.round('stone',granite,0,base,0,r*1.15,1.7-base,r*1.06,n)
+  b.round('stone',granite,0,foot,0,r*1.15,1.7-foot,r*1.06,n)
   b.round(watch?'oak':'stone',stone,0,1.6,0,r*1.06,neck-1.6,r*.88,n,true,.57)
   b.round('stone',granite,0,neck-.8,0,r*.91,.86,r*1.12,n)
   b.round(watch?'oak':'stone',watch?oak:stone,0,neck,0,r*1.11,drum-.06,r*1.11,n)
@@ -179,11 +179,27 @@ function pediment(b,l,w,h,rise){
   b.round('brass',gilt,0,h+rise+1.43,0,.62,2.59,0,8)
  }
 }
-function hall(b,l,w,d,h,rise,stage,col=l.roof){
+// q: the plan of the room behind the doors, for a hall that can be walked into.
+function hall(b,l,w,d,h,rise,stage,col=l.roof,q=null){
  if(stage===0){
-  b.box('stone',l.rock,0,0,0,w,h,d,.52)
+  if(q){
+   // Walls as thick as the room leaves them, and a dark lid.
+   const {X,Z,t,door}=q,side=w/2-X,H=3.95
+   b.box('stone',l.rock,0,0,-d/2+t/2,w,h,t,.52)
+   for(const f of sides){b.box('stone',l.rock,f*(X+side/2),0,0,side,h,2*Z,.52);b.box('stone',l.rock,f*(door+w)/4,0,d/2-t/2,(w-door)/2,h,t,.52)}
+   b.box('stone',l.rock,0,H,d/2-t/2,door,h-H,t,.52)
+   b.face('plain',0x120d0b,[-X,.008,Z],[X,.008,Z],[X,.008,-Z],[-X,.008,-Z])
+   if(!q.open)b.face('plain',0x120d0b,[-X,q.H+.3,-Z],[X,q.H+.3,-Z],[X,q.H+.3,Z],[-X,q.H+.3,Z])
+   else for(const f of sides){
+    // The roof has an inside, and so have both gables.
+    b.face('oak',0x2a1b14,[f*(w/2),h,-f*d/2],[f*(w/2),h,f*d/2],[0,h+rise-.12,f*d/2],[0,h+rise-.12,-f*d/2],.5)
+    b.face('stone',l.rock,[f*w/2,h,f*(d/2-.02)],[-f*w/2,h,f*(d/2-.02)],[0,h+rise,f*(d/2-.02)],null,.36)
+   }
+  }else b.box('stone',l.rock,0,0,0,w,h,d,.52)
   for(const f of sides){
-   b.box('stone',granite,f*(w/4+1.14),0,0,w/2-2.05,1.1,d+.41)
+   if(!q)b.box('stone',granite,f*(w/4+1.14),0,0,w/2-2.05,1.1,d+.41)
+   // Round a room it goes only as deep as the wall.
+   else{b.box('stone',granite,f*(w/2+.05),0,0,.4,1.1,d+.41);for(const k of sides)b.box('stone',granite,f*(w/4+1.14),0,k*(d/2+.05),w/2-2.05,1.1,.31)}
   }
   for(const f of sides)b.face('stone',l.rock,[-f*(w*.5+.37),h,f*d/2],[f*(w*.5+.37),h,f*d/2],[0,h+rise,f*d/2])
   roof(b,h,w,d,rise,col)
@@ -216,6 +232,7 @@ function hall(b,l,w,d,h,rise,stage,col=l.roof){
    b.face('pane',l.dye,[0,3.95,z],[2*cos(a),3.95+2*sin(a),z],[2*cos(v),3.95+2*sin(v),z])
   }
  }
+ if(q)return void(stage&&portal(b,l,d,stage))
  if(stage)entry(b,0,d/2+.08,3.9,3.95,stage,l.dye)
  if(stage===2){
   for(const f of sides){
@@ -225,6 +242,25 @@ function hall(b,l,w,d,h,rise,stage,col=l.roof){
    b.box('brass',gilt,f*.37,1.17,d/2+.22,.115,.38,.17)
    b.box('stone',lime,f*2.23,0,d/2+.125,.22,3.95,.38)
   }
+ }
+}
+// The great doors, standing open, folded back into the thickness of the wall.
+function portal(b,l,d,stage){
+ const z=d/2,w=1.95,h=3.95
+ if(stage===1){
+  for(const f of sides){
+   b.box('stone',lime,f*(w+.11),0,z+.11,.24,h+.17,.36)
+   const m=b.at(f*(w-.05),0,z-.7,-f*1.72)
+   m.box('oak',l.dye,f*w/2,.02,0,w-.02,h-.06,.09,.64)
+   m.box('oak',oak,f*w/2,.32,0,w-.1,.26,.13);m.box('oak',oak,f*w/2,1.9,0,w-.1,.2,.13);m.box('oak',oak,f*w/2,h-.6,0,w-.1,.26,.13)
+  }
+  b.box('stone',lime,0,h,z+.12,w*2+.67,.28,.45)
+  b.box('stone',lime,0,-.01,z-.3,w*2,.035,.95)
+ }else for(const f of sides){
+  const m=b.at(f*(w-.05),0,z-.7,-f*1.72)
+  for(const s of sides)for(const y of [.45,2,h-.47])for(let i=0;i<4;i++)m.round('brass',brass,f*(.25+i*.48),y-.035,s*.075,.05,.07,.02,8)
+  for(const s of sides)for(const y of [.62,h-.8])m.box('plain',iron,f*w*.42,y,s*.055,w*.8,.09,.02)
+  for(const s of sides)m.box('brass',gilt,f*(w-.24),1.22,s*.085,.1,.36,.06)
  }
 }
 function rose(b,r,l){
@@ -249,9 +285,9 @@ function rose(b,r,l){
   b.face('brass',gilt,[0,0,.23],pt(t,.19,.23),pt(t+tau/n,.19,.23))
  }
 }
-function palace(b,l,stage){
+function palace(b,l,stage,q){
  // Corvenne's spread wings, crossing dome, the seven pins of the diadem.
- hall(b,l,32,32,32,10,stage)
+ hall(b,l,32,32,32,10,stage,l.roof,q)
  for(const f of sides){
   hall(b.at(f*23,0,-1),l,18,25,19,9,stage,l.tile)
   tower(b.at(f*31,0,8),5.3,28,'onion',l,stage)
@@ -279,8 +315,8 @@ function palace(b,l,stage){
   rose(b.at(0,21,16.16),5,l)
  }
 }
-function abbey(b,l,stage,white){
- hall(b,l,17,19,16,white?12:7,stage)
+function abbey(b,l,stage,white,q){
+ hall(b,l,17,19,16,white?12:7,stage,l.roof,q)
  if(!white&&stage===1){
   // Covered entry to the hospice, held on high corbels over the sick door.
   const m=b.at(0,0,10.2)
@@ -307,14 +343,15 @@ function abbey(b,l,stage,white){
  }
  if(stage===1)rose(b.at(0,13.6,9.64),3.56,l)
 }
-function fortress(b,l,stage,style){
+function fortress(b,l,stage,style,q){
  const tall=style==='citadel',em=style==='ward'
- hall(b,l,25,21,em?16:tall?24:19,8,stage)
+ hall(b,l,25,21,em?16:tall?24:19,8,stage,l.roof,q)
  for(const f of sides){
   tower(b.at(f*13,0,7),5,tall?32:em?19:22,em?'spire':'teeth',l,stage)
   tower(b.at(f*14,0,-7),5.2,tall?27:22+f*6,tall?'spire':'teeth',l,stage)
  }
- tower(b.at(em?-3:3,0,-3),6.4,tall?45:em?31:37,tall?'teeth':'spire',l,stage)
+ // It stands on the vault of the hall, and leaves the room below clear.
+ tower(b.at(em?-3:3,q.H+.6,-3),6.4,(tall?45:em?31:37)-q.H-.6,tall?'teeth':'spire',l,stage,0)
  if(tall&&stage===0)flag(b,3,45,-3,8.8,8,l.dye)
 }
 function kiln(b,h,r,l,stage){
@@ -350,28 +387,28 @@ function kiln(b,h,r,l,stage){
  }
 }
 export function monument(b,p,l,stage){
- const style=p.landmark
- if(style==='palace')return palace(b,l,stage)
- if(l.port.kind==='fort')return fortress(b,l,stage,style)
- if(l.port.kind==='abbey')return abbey(b,l,stage,style==='cloister')
+ const style=p.landmark,q=greatHall(l.port.id,l.port.kind,style)
+ if(style==='palace')return palace(b,l,stage,q)
+ if(l.port.kind==='fort')return fortress(b,l,stage,style,q)
+ if(l.port.kind==='abbey')return abbey(b,l,stage,style==='cloister',q)
  if(l.port.kind==='forge'||l.port.kind==='glass'){
   const glass=l.port.kind==='glass',bell=style==='chimes'
   const f=style==='foundry'||bell?-1:1
-  hall(b.at(-f*4,0,0),l,13,14,glass?13:8.5,5.5,stage)
+  hall(b.at(-f*4,0,0),l,13,14,glass?13:8.5,5.5,stage,l.roof,q)
   kiln(b.at(f*7,0,-2),glass?19:27,5.4,l,stage)
   kiln(b.at(f*12.6,0,3),glass?15:17,3.3,l,stage)
   if(glass){
-   tower(b.at(-f*10,0,-.5),4.9,bell?28:22,bell?'onion':'lantern',l,stage)
+   tower(b.at(-f*14.1,0,-.5),4.5,bell?28:22,bell?'onion':'lantern',l,stage)
    if(stage===1)rose(b.at(-f*4,11,7.16),2.87,l)
-  }else if(style==='ovens')kiln(b.at(-11,0,-1),21,4.31,l,stage)
-  else tower(b.at(-f*10,0,-1),3.34,15,'watch',l,stage)
+  }else if(style==='ovens')kiln(b.at(-13.4,0,-1),21,4.31,l,stage)
+  else tower(b.at(-f*13,0,-1),3.34,15,'watch',l,stage)
   return
  }
  const market=l.port.kind==='market',haven=l.port.kind==='haven'
  const f=['mill','steps','shipwright','weir'].includes(style)?1:-1
- hall(b.at(f*3,0,0),l,market?17:14,14,market?14:8,market?7:5,stage,l.tile)
- tower(b.at(-f*9,0,1),4.36,market?26:haven?23:style==='lodge'?19:14,
+ hall(b.at(f*3,0,0),l,market?17:14,14,market?14:8,market?7:5,stage,l.tile,q)
+ tower(b.at(-f*(market?9.7:9),0,1),4.36,market?26:haven?23:style==='lodge'?19:14,
    market?'onion':haven?'lantern':'watch',l,stage)
  if(stage===1&&market)rose(b.at(f*3,12,7.14),2.4,l)
- if(style==='steps'||style==='lodge')tower(b.at(f*11,0,-2),3.31,market?16:12,'spire',l,stage)
+ if(style==='steps'||style==='lodge')tower(b.at(market?14.5:-12.8,0,-2),market?3.31:3,market?16:12,'spire',l,stage)
 }

@@ -13,7 +13,7 @@ export function walled(town,a,b){
  if(!town)return false
  const from=town.local(a.x,a.z),to=town.local(b.x,b.z)
  for(const l of town.lots){
-  if(l.type!=='house'&&l.type!=='tower')continue
+  if(l.type!=='house'&&l.type!=='tower'&&l.type!=='great')continue
   const c=Math.cos(l.a||0),s=Math.sin(l.a||0),own=q=>({x:(q.x-l.x)*c-(q.z-l.z)*s,z:(q.x-l.x)*s+(q.z-l.z)*c})
   const p=own(from),q=own(to),u=l.w/2-.2,v=l.d/2-.2,hit=cut(p,q,u,v)
   if(!hit)continue

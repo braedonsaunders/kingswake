@@ -1,4 +1,5 @@
 import {hallAction} from './quayRooms.js'
+import {greatAction} from './greatHalls.js'
 import {firstAction} from './firstLight.js'
 import {admirerAction} from './admirer.js'
 import {initRealm,tickRealm,realmAction} from './realm.js'
@@ -137,6 +138,7 @@ export class World{
   if(a.type==='skiff')return skiffAction(this,p,a)
   if(a.type==='inn')return innAction(this,p,a)
   if(a.type==='hall')return hallAction(this,p,a)
+  if(a.type==='great')return greatAction(this,p,a)
   if(a.type==='swap')return tradeAction(this,p,a)
   if(a.type==='hold')return holdAction(this,p,a)
   if(a.type==='tune')return tuneAction(this,p)

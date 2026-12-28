@@ -194,6 +194,8 @@ export async function crossing(g,view,api){
   const fan=g.fans.near()
   if(fan)add(1,fan,{focus:true,text:g.fans.prompt(fan),go:()=>g.fans.talk(fan)})
   if(hall)add(hall.v+(hall.x===undefined?1.5:0),hall.x===undefined?null:hall,{focus:!hall.still,text:hall.text+(hall.hint?' <span class="hint">'+hall.hint+'</span>':''),still:hall.still,go:hall.go||(()=>{})})
+  const civic=g.great.near()
+  if(civic)add(civic.v,civic,{focus:true,text:civic.text+(civic.hint?' <span class="hint">'+civic.hint+'</span>':''),go:civic.go})
   if(peal)add(.7,peal,{focus:true,text:g.toll.verb(peal),go:()=>g.toll.use(peal)})
   const pet=g.dogs?.near()
   if(pet)add(.75,pet,{focus:true,text:g.dogs.verb(pet),go:()=>g.dogs.use(pet)})

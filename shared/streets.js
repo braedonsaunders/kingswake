@@ -3,6 +3,7 @@
 // The origin is the landing rock. +Z looks out to the lake, +X along the quay.
 import {waterfront} from './fronts.js'
 import {plan as hallPlan} from './quayRooms.js'
+import {greatHall} from './greatHalls.js'
 const {sin,cos,min,max,abs,floor,hypot,PI}=Math
 const cache=new WeakMap()
 export function streetRandom(seed){
@@ -71,7 +72,8 @@ function survey(chart,port){
  // Sparse spatial index. Many more vegetation tests than buildings, and no
  // need to search the length of Corvenne on every character's footstep.
  const key=(x,z)=>floor(x/8)+floor(z/8)*4096
- function plot(x,z,w,d,solid=false,deck=null,angle=0,round=false){
+ // over: a floor laid on another floor, which is the one that is walked on.
+ function plot(x,z,w,d,solid=false,deck=null,angle=0,round=false,over=false){
   const ca=cos(angle),sa=sin(angle),u=w/2,v=d/2
   const a=abs(ca)*u+abs(sa)*v+4,b=abs(ca)*v+abs(sa)*u+4
   const p={x,z,u,v,ca,sa,solid,deck,round}
@@ -79,7 +81,7 @@ function survey(chart,port){
    for(let j=floor((z-b)/8);j<=floor((z+b)/8);j++){
     const k=i+j*4096
     if(!cells.has(k))cells.set(k,[])
-    cells.get(k).push(p)
+    over?cells.get(k).unshift(p):cells.get(k).push(p)
    }
   return p
  }
@@ -342,27 +344,17 @@ function survey(chart,port){
  // Describe the actual wings, including inset front doors and round towers.
  // The processional terrace doubles as a way into the surrounding woods.
  lot('monument',0,baseZ,top,civicX*2,depth-7,0,{landmark},false)
- function wing(x,z,w,d){plot(x,baseZ+z,w,d,true)}
- function drum(x,z,r){plot(x,baseZ+z,r*2.28,r*2.28,true,null,0,true)}
- if(capital){
-  wing(0,0,32,32)
-  for(const f of [-1,1]){
-   wing(f*23,-1,18,25)
-   drum(f*31,8,5.3);drum(f*30,-12,5.7);drum(f*14,14,5.5)
-  }
- }else if(fort){
-  wing(0,0,25,21)
-  for(const f of [-1,1]){drum(f*13,7,5);drum(f*14,-7,5.2)}
- }else if(kind==='abbey'){
-  wing(0,0,17,19)
-  for(const f of [-1,1])drum(f*12,5,4.32)
- }else if(kind==='glass'||kind==='forge'){
-  const f=id==='bell'||id==='ash'?-1:1
-  wing(-f*4,0,13,14);drum(f*7,-2,5.4);drum(f*12.6,3,3.3);drum(-f*10,-.5,4.9)
- }else{
-  const f=['mill','steps','shipwright','weir'].includes(landmark)?1:-1
-  wing(f*3,0,kind==='market'?17:14,14);drum(-f*9,1,4.36)
-  if(id==='salt'||id==='pine')drum(f*11,-2,3.31)
+ // The hall itself is open: four walls, whatever stands about in it, and a
+ // raised floor at the far end for whoever is being asked.
+ const great=greatHall(id,kind,landmark)
+ {
+  const {w,d,X,Z,t,door}=great,part=(x,z,w,d,round)=>plot(great.x+x,baseZ+z,w,d,true,null,0,!!round)
+  part(0,-d/2+t/2,w,t)
+  for(const f of [-1,1]){part(f*(X+w/2)/2,0,w/2-X,d);part(f*(door+w)/4,d/2-t/2,(w-door)/2,t)}
+  for(const q of great.solid)part(q.x,q.z,q.w,q.d,q.round)
+  for(const q of [...great.steps].reverse())plot(great.x+q.x,baseZ+q.z,q.w,q.d,false,{type:'step',w:q.w,d:q.d,front:baseZ+q.z+q.d/2,y:top+q.y,end:top+(q.end??q.y)},0,false,true)
+  if(capital)for(const f of [-1,1])plot(f*23,baseZ-1,18,25,true)
+  for(const [x,z,r] of great.towers)plot(x,baseZ+z,r*2.28,r*2.28,true,null,0,true)
  }
  // On larger shores an exit stair follows a surveyed strip from the side
  // of the hall down to a real trailhead. The last riser meets the bedrock.
@@ -420,7 +412,7 @@ function survey(chart,port){
    edge(p.x,p.front,0,p.w)
   }
  }
- contact('court',side*1.32,high-2,PI-side*.32)
+ contact('court',great.x+great.post[0],baseZ+great.post[1],PI-Math.sign(great.post[0])*.12)
  contact('local',-side*4.35,street-7,side*PI*.46)
  path('settler',[.66,tip-9],[.66,5],[1.9,4])
  path('guard',[-2.1,3.48],[2.1,3.48],[2.1,street-5])
@@ -470,6 +462,7 @@ function survey(chart,port){
  }
  // Oakmere is named after somebody, and it was not a person.
  if(id==='oak')lot('elder',25,-54.5,height(25,-54.5)-.04,3.9,3.9)
+ lot('great',great.x,baseZ,top,great.w,great.d,0,{great},false).inside=great
  const lanes=footpaths()
  // Where people walk from those doors: each to the nearest neighbour's that
  // can be seen from it, and so in the end to the paving.
@@ -574,7 +567,7 @@ function survey(chart,port){
  // The outermost place at the big pier is kept for the town's own skiff.
  const slip=boats.filter(b=>abs(b.x)<5.5&&b.z>tip-7&&!b.front).sort((a,b)=>a.side-b.side)[0]||null
  if(slip)boats.splice(boats.indexOf(slip),1)
- return {slip,yard,port,seed,yaw,world,local,level,height,spawn,npc,emissary,ground,boards,finger,front,walks,paved,
+ return {slip,yard,port,great,seed,yaw,world,local,level,height,spawn,npc,emissary,ground,boards,finger,front,walks,paved,
   blocked:(x,z)=>test(x,z,true),reserved:(x,z)=>test(x,z,false),
   lots,decks,piers,boats,paths,lanes,side,q,r,street,back,high,tip,quay,court,top,landmark}
 }

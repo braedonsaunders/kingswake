@@ -19,7 +19,7 @@ export function makeSeats(g,{send,note}){
   const out=[]
   for(const s of book){
    const root=s.root.deref();if(!root){book.delete(s);continue}
-   const {elements:m}=root.matrixWorld;if(hypot(m[12]-q.x,m[14]-q.z)>260)continue
+   const {elements:m}=root.matrixWorld;if(hypot(m[12]-q.x,m[14]-q.z)>520)continue
    let up=null
    for(const [x,y,z,a,w=0,kind='bench'] of s.list){
     v.set(x,y,z).applyMatrix4(root.matrixWorld);if(abs(v.x-q.x)>4||abs(v.z-q.z)>4||abs(v.y-q.y-.4)>1)continue
@@ -54,7 +54,7 @@ export function makeSeats(g,{send,note}){
   const q=g.walker
   // Something without a back is sat on from whichever side one comes.
   let yaw=atan2(sin(s.a),-cos(s.a));if(s.kind==='log'||s.kind==='stool'&&!s.fixed){const to=atan2(q.x-s.x,s.z-q.z);yaw=s.kind==='stool'?to:cos(to-yaw)<0?yaw+PI:yaw}
-  g.stowTool?.();g.odd.sit({x:s.x,z:s.z,top:s.y,yaw,table:s.kind==='table',done:clear});found=null;return true
+  g.stowTool?.();g.odd.sit({x:s.x,z:s.z,top:s.y,yaw,table:s.kind==='table',done:clear});g.great?.sat(s);found=null;return true
  }
  // --- supper
  // A table at an inn is served. One's own table has what one brought to it.
@@ -71,5 +71,5 @@ export function makeSeats(g,{send,note}){
   g.walker.pitch=min(g.walker.pitch,-.38)
  }
  const line=()=>g.odd.seat?.free?(inn()?`<kbd>Q</kbd> Supper · ${prices.meal} crowns &nbsp; `:table()?'<kbd>Q</kbd> Eat something &nbsp; ':'')+'<kbd>E</kbd> Stand up':''
- return {near,use,supper,serve,line,clear,verb:s=>s.kind==='table'?'Sit down at the table':'Sit down for a while',count:()=>book.size}
+ return {near,use,supper,serve,line,clear,verb:s=>g.great?.verb(s)||(s.kind==='table'?'Sit down at the table':'Sit down for a while'),count:()=>book.size}
 }
