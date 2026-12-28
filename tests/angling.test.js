@@ -1,6 +1,5 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {Terrain} from '../shared/terrain.js'
 import {loadAtlas} from '../server/atlas.js'
 import {realmLand} from '../shared/lakeside.js'
 import {district} from '../shared/streets.js'
@@ -8,12 +7,14 @@ import {seeded} from '../shared/rules.js'
 import {castLane,findLane,charge,spot,openWater,rank,seam,sunlight,feeding,specimen,species,yieldFor,cupLength} from '../shared/angling.js'
 import {initAngling,tickAngling,anglingAction,joinAngling,leaveAngling} from '../server/angling.js'
 
-const t=new Terrain(),atlas=realmLand(loadAtlas())
+const atlas=realmLand(loadAtlas()),west=district(atlas,atlas.ports.find(p=>p.id==='west'))
+// The end of the pier, looking out.
+const pier=()=>({...west.spawn,yaw:west.yaw+Math.PI})
 function lake(){
- const world={t,atlas,w:{time:0,stock:{food:2,gold:0}},people:{},active:new Map(),messages:[],msg(...args){this.messages.push(args)},anglerRandom:seeded(791)}
+ const world={atlas,w:{time:0,stock:{food:2,gold:0}},people:{},active:new Map(),messages:[],msg(...args){this.messages.push(args)},anglerRandom:seeded(791)}
  initAngling(world)
  function join(id){
-  const p=world.people[id]??={id,name:'Fisher '+id,x:0,y:t.height(0,15),z:15,yaw:0,food:44,hp:100}
+  const p=world.people[id]??={id,name:'Fisher '+id,travel:pier(),food:44,hp:100}
   world.active.set(id,p)
   joinAngling(world,p)
   return p
@@ -32,7 +33,7 @@ function lake(){
  }
  function cast(player=p,lure=0){
   input('wind',{lure},player)
-  const q=player.travel||player,lane=castLane(player.travel?atlas:t,q,rank(player.angling.xp))
+  const q=player.travel,lane=castLane(atlas,q,rank(player.angling.xp))
   const held=Math.acos(1-2*seam(q,lane,world.w.time))*1.32/Math.PI
   tick(Math.round(held*10))
   input('cast',{held},player)
@@ -59,25 +60,12 @@ function lake(){
  }
  return {p,world,tick,until,input,cast,join,fight,reel}
 }
-test('casting follows connected water from the home bank, both jetties and skiff',()=>{
- const {p,cast,world,input}=lake()
- assert.equal(findLane(t,{...p,x:0,z:34,y:4},0),null)
- for(const [x,z,y,boat] of [[0,15,.31,false],[-2.15,11,.33,false],[2.1,-21.8,.33,false],[0,10,0,true]]){
-  Object.assign(p,{x,z,y,boat})
-  const lane=findLane(t,p,0)
-  assert.ok(lane)
-  p.yaw=lane.yaw
-  cast()
-  const f=p.fishing
-  assert.ok(openWater(t,f.x,f.z))
-  assert.equal(f.depth,-t.floor(f.x,0,f.z))
-  assert.ok(f.distance<=17)
-  input('stop')
-  assert.equal(world.lines.size,0)
- }
- assert.equal(openWater(t,-2.15,12),false)
- assert.equal(openWater(t,100,0),false)
- assert.equal(findLane(t,{...p,swim:true},0),null)
+test('nobody casts from the country, over the planks or while swimming',()=>{
+ const q=pier(),camp=atlas.camps[0]
+ assert.ok(findLane(atlas,q,0))
+ assert.equal(findLane(atlas,{...q,swim:true},0),null)
+ assert.equal(findLane(atlas,{...q,x:camp.x,z:camp.z,y:atlas.height(camp.x,camp.z)},0),null)
+ assert.equal(openWater(atlas,q.x,q.z),false)
 })
 test('all province arrival piers reach real soundings with correct port attribution',()=>{
  const {p,cast,input}=lake()
@@ -126,13 +114,13 @@ test('server rejects fabricated catches, reel results, locked lures, overlong ch
  assert.equal(p.angling.landed,0)
  input('wind',{lure:0})
  input('cast',{held:999,x:1000,z:400})
- const lane=castLane(t,p,0)
- assert.equal(p.fishing.distance,spot(t,p,lane,charge(.18),0).distance)
+ const lane=castLane(atlas,p.travel,0)
+ assert.equal(p.fishing.distance,spot(atlas,p.travel,lane,charge(.18),0).distance)
  input('stop')
  input('wind',{lure:1})
  tick(101)
  assert.equal(world.lines.size,0)
- p.z=34;p.y=4
+ const camp=atlas.camps[0];Object.assign(p.travel,{x:camp.x,z:camp.z,y:atlas.height(camp.x,camp.z)})
  input('wind',{lure:1});input('cast',{held:1})
  assert.equal(p.fishing.phase,'lost')
  assert.equal(world.lines.size,0)
@@ -176,7 +164,7 @@ test('cranking continuously and prolonged slack fail, movement and disconnect ca
  assert.equal(p.fishing.reason,'snap')
  cast();fight();input('play',{reeling:false});until('lost')
  assert.equal(p.fishing.reason,'slack')
- cast();p.x+=1
+ cast();p.travel.x+=1
  tick();assert.equal(world.lines.size,0)
  cast()
  leaveAngling(world,p);assert.equal(p.fishing,null)
@@ -234,7 +222,7 @@ test('servo at human reaction intervals lands a full progression of rank and lur
  const {world,p,input,cast,fight,reel}=lake()
  for(let i=0;i<120;i++){
   const level=rank(p.angling.xp)
-  p.yaw=i%2?.08:-.5
+  p.travel.yaw=west.yaw+Math.PI+(i%2?.08:-.3)
   cast(p,i%Math.min(4,level+2));fight();reel(p,3);input('net')
   assert.equal(p.angling.landed,i+1)
   input('harvest',{choice:'release'})

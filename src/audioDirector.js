@@ -35,20 +35,21 @@ export class Director{
    Object.assign(plan,{shore:.4,birds:.06})
    return {plan,spots,mood:'menu',level:1}
   }
-  const {walker,p:own,day=1}=g,ship=!walker&&g.helm&&g.mode==='nav'?g.helm:null,p=walker||ship||own,chart=ocean?.chart
-  const lake=!!(walker||ship),w=g.w,province=lake?w.province:w
-  const {rain=0,storm=0,flash=0}=lake&&g.weather||{},night=1-day
+  const {walker,p:own,day=1}=g,ship=!walker&&g.helm&&g.mode==='nav'?g.helm:null,p=walker||ship,chart=ocean?.chart
+  // On the way from one deck to another, or with a page open at sea.
+  if(!p){Object.assign(plan,{shore:.4,birds:.06});return {plan,spots,mood:'calm',level:1}}
+  const {province}=g.w,{rain=0,storm=0,flash=0}=g.weather||{},night=1-day
   const submerged=!!g.swimmer?.submerged
-  const town=this.town=lake&&chart?townAt(chart,p.x,p.z):null
+  const town=this.town=chart?townAt(chart,p.x,p.z):null
   const local=town?.local(p.x,p.z)
   const inn=town?.lots.find(q=>q.room)
   const inInn=!!(walker&&inn&&abs(local.x-inn.x)<inn.w/2&&abs(local.z-inn.z)<inn.d/2&&abs(p.y-inn.y)<3)
   const hall=inInn?null:town?.lots.find(q=>q.hall),inHall=!!(walker&&hall&&abs(local.x-hall.x)<hall.w/2&&abs(local.z-hall.z)<hall.d/2&&abs(p.y-hall.y)<3)
   const home=!ship&&province?.builds?.find(b=>b.done&&b.kind==='cottage'&&within(b,p,-.3)&&abs(p.y-(b.y??p.y))<3.4)
   const roofed=inInn||inHall||!!home
-  const tunnel=!ship&&!roofed&&(walker?walker.underground:g.t?.height(p.x,p.z)>p.y+2.1)
+  const tunnel=!ship&&!roofed&&walker.underground
   const outdoors=!roofed&&!tunnel&&!submerged,open=tunnel?.1:roofed?.2:1
-  const land=lake&&chart?(chart.source||chart).country:null,pond=land&&!ship&&p.y>1?land.nearWater(p.x,p.z):99
+  const land=chart?(chart.source||chart).country:null,pond=land&&!ship&&p.y>1?land.nearWater(p.x,p.z):99
   // Out on the water there is nobody in the trees, because there are none.
   const afloat=!!(ship||walker?.deck),wet=afloat?1:Math.max(clamp(1-(p.y||0)/4.5),clamp(1-pond/40)*.8)
   const put=(k,v,at,sure)=>{if(sure||v>(plan[k]||0)){plan[k]=v;if(at)spots[k]=at}}
@@ -75,7 +76,6 @@ export class Director{
    }
   }
   if(ship)this.helm(g,ship,put,now,{storm,rain,night,town})
-  else if(p.boat){put('row',g.pace>.2?.3:0);put('lap',.24);put('timbers',.06)}
   if(town&&!submerged){
    const quay=clamp(1-(local.z+(ship?40:-8))/-70)
    put('harbour',.2*(.25+.75*day)*(ship&&!ship.yard?.5:1)*(1-storm*.5)*open*max(wet,quay*.6))
@@ -94,16 +94,12 @@ export class Director{
     if(day<.62||inInn)band={tracks:day<.12?tavern.late:tavern.evening,at:{...at,r:inInn?60:40,shut:inInn?0:780},v:inInn?1.15:.62*open}
    }
   }
-  const heard=lake&&!submerged?hearPlaces(p,g,{put,night,storm,open,land}):null
+  const heard=!submerged?hearPlaces(p,g,{put,night,storm,open,land}):null
   if(heard&&!inInn)band=heard
   // Things that are only there some nights bring their own noise with them.
-  if(lake&&!submerged)for(const [k,v,at] of g.haunts||[])put(k,v,at)
-  if(lake&&!submerged){g.steam?.noises(put);const tune=g.steam?.band();if(tune)band=tune}
-  const fogged=lake?g.fog?.inside||0:0
+  if(!submerged){for(const [k,v,at] of g.haunts||[])put(k,v,at);g.steam?.noises(put);const tune=g.steam?.band();if(tune)band=tune}
+  const fogged=g.fog?.inside||0
   if(fogged>.05){for(const k of ['birds','pines','canopy','gale','harbour','market'])if(plan[k])plan[k]*=1-.6*fogged;if(fogged>.7&&!submerged&&this.due('foghorn',now,34,80))s.emit('foghorn',{at:someone(p,500,1300,8),v:.8})}
-  if(!lake){
-   put('forge',.42,{x:-8,y:2,z:-30,r:20});put('market',.36*(.15+.85*day),{x:1,y:2,z:-34,r:36})
-  }
   for(const b of province?.builds||[]){
    const d=away(b,p)
    if(d>30)continue
@@ -117,7 +113,7 @@ export class Director{
    else if(b.kind==='cottage')put('fire',home===b?.3:.16,{x:b.x,y:(b.y??p.y)+.6,z:b.z,r:9})
    else if(b.kind==='smithy')put('forge',.42,{x:b.x,y:(b.y??p.y)+1,z:b.z,r:20})
   }
-  if(outdoors)this.wild(p,now,{ship:afloat,town,day,night,rain,storm,wet,lake,walker})
+  if(outdoors)this.wild(p,now,{ship:afloat,town,day,night,rain,storm,wet})
   if(!ship&&g.pace>.3&&!g.swim&&this.due('cloth',now,2.4,6))s.emit('cloth',{v:.6})
   if(submerged&&this.due('breath',now,3,8))s.emit('bubbles',{v:.7})
   const drawn=!ship&&g.aim&&own.tool==='bow'
@@ -141,7 +137,7 @@ export class Director{
  }
 
  // ---- Living things ------------------------------------------------------
- wild(p,now,{ship,town,day,night,rain,storm,wet,lake,walker}){
+ wild(p,now,{ship,town,day,night,rain,storm,wet}){
   const s=this.sound,calm=storm<.35&&rain<.5
   if(!calm)return
   const over=ship?.35:1
@@ -288,7 +284,7 @@ export class Director{
    this.foes.set(e.id,now_)
    if(e.hp<=0)continue
    near=min(near,d)
-   if(e.target===own||e.raid&&d<26)hunted=true
+   if(e.target===own)hunted=true
    if(!old)continue
    // A crew on its own deck has other things on its mind than the road.
    if(e.sailor){
@@ -339,8 +335,8 @@ export class Director{
  blow(m){
   const s=this.sound,g=s.game
   if(!g||!s.master)return false
-  const own=m.id===g.p.id,at=m.at||m.pos,me=g.walker||g.p,heavy=/crush|heavy|smash/.test(m.move||m.kind),k=m.kind
-  const foe=(g.w[g.walker?'province':'none']||g.w).enemies?.find(e=>e.id===m.enemy)
+  const own=m.id===g.p.id,at=m.at||m.pos,me=g.walker||g.p.ship,heavy=/crush|heavy|smash/.test(m.move||m.kind),k=m.kind
+  const foe=g.w.province?.enemies?.find(e=>e.id===m.enemy)
   const guard=g.walker&&g.w.province?.justice?.guards?.find(e=>e.id===m.enemy)
   const put=(key,v=1,o)=>s.emit(key,{v,at:at&&Number.isFinite(at.x)?{x:at.x,y:at.y,z:at.z}:undefined,...o})
   const cry=(event,o)=>{
@@ -370,11 +366,10 @@ export class Director{
    put('flesh',heavy?1.15:.95)
    if(heavy||k==='counter'||k==='riposte'||foe&&/captain|vanguard|outrider/.test(foe.kind))put(heavy?'clash':'armor',.7)
   }
-  if(m.fatal||k==='finish'){
+  if(m.fatal){
    cry('die',{rank:2,chance:.85})
-   const others=(g.walker?g.w.province:g.w).enemies||[]
-   if(own&&foe?.group!=null&&!others.some(e=>e!==foe&&e.hp>0&&e.group===foe.group))s.emit('last-blow',{v:1})
-   const list=(g.walker?g.w.province:g.w).enemies||[]
+   const list=g.w.province.enemies||[]
+   if(own&&foe?.group!=null&&!list.some(e=>e!==foe&&e.hp>0&&e.group===foe.group))s.emit('last-blow',{v:1})
    if(foe&&list.filter(e=>e.group===foe.group).length>1&&!list.some(e=>e!==foe&&e.hp>0&&away(e,me)<50))s.score.sting('st-victory',.5)
   }else cry('hurt',{chance:.5})
   return true
@@ -439,13 +434,13 @@ export class Director{
   if(this.started){
    if(seals>this.seals)s.score.sting('st-seal')
    if(known>this.known)s.score.sting('st-landfall')
-   if(down&&!this.downed){s.score.sting('st-defeat');const e=(g.walker?g.w.province:g.w).enemies?.find(e=>e.hp>0&&e.target===q.id);if(e)s.bark('bandit','win',{id:number(e.id),at:e,delay:1.2,rank:2})}
+   if(down&&!this.downed){s.score.sting('st-defeat');const e=g.w.province.enemies?.find(e=>e.hp>0&&e.target===q.id);if(e)s.bark('bandit','win',{id:number(e.id),at:e,delay:1.2,rank:2})}
   }
   this.seals=seals;this.known=known;this.downed=down;this.started=true
  }
  // ---- Keys asked for by older code ---------------------------------------
  ground(){
-  const {walker,town,local,inInn,inHall,home,chart,tunnel}=this.surface||{},g=this.sound.game,p=walker||g?.p
+  const {walker,town,local,inInn,inHall,home,chart,tunnel}=this.surface||{},p=walker
   if(!p)return 'grass'
   if(inInn||home)return 'board'
   if(inHall)return inHall.kind==='glass'||inHall.kind==='scales'?'stone':'board'

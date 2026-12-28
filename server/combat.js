@@ -1,24 +1,27 @@
-import {arc,bowVelocity,bowRange,campObstacle,chainWindow,costs,encounters,fighters,focusTime,gravity,mastery,parryWindow,shelter} from '../shared/combat.js'
-import {distance,goods,inside,structureCollision,townSites} from '../shared/rules.js'
+import {arc,bowVelocity,bowRange,campObstacle,chainWindow,costs,fighters,focusTime,gravity,mastery,parryWindow,shelter} from '../shared/combat.js'
+import {marches,byRoad} from '../shared/marches.js'
+import {distance,inside,structureCollision} from '../shared/rules.js'
+import {unwalled} from '../shared/steamDeck.js'
+import {hullPlan} from '../shared/hullDeck.js'
 
-// World calls initCombat after restoring the terrain, resetCombat on join,
-// exit and rescue, and tickCombat once per 100 ms before the raid loop.
-// Route sword/bow attacks and {type:'combat', move:'bash'|'dodge'|'attack'}
-// here. Poses carry guard and aim. Dodge uses signed right and fwd inputs.
-// World retains strike, raid scheduling and raidDefend at blade contact.
-// Only enemies tagged wild belong to the encounter AI.
+// marches.js sets up the area with initCombat, sends sword and bow attacks and
+// {type:'combat', move:'bash'|'dodge'|'attack'} here, and calls tickCombat once
+// per 100 ms. Poses carry guard and aim. Dodge uses signed right and fwd
+// inputs. Only enemies tagged wild belong to the encounter AI.
 const {sin,cos,atan2,hypot,abs,min,max}=Math
 const emit=(game,kind,fields)=>game.emit({type:'combat',kind,...fields})
 const point=(a,up=0)=>({x:a.x,y:a.y+up,z:a.z})
 const bearing=(a,b)=>atan2(a.x-b.x,a.z-b.z)
 const dot=(a,b,angle)=>((a.x-b.x)*sin(angle)+(a.z-b.z)*cos(angle))/max(.001,distance(a,b))
-const camps=new Map(encounters.map(c=>[c.id,c]))
+const crew=game=>[...game.active.values()]
+// Nobody strikes at somebody who is already lying down.
+const standing=game=>crew(game).filter(p=>!p.down)
 
 // Only persistent results belong in the save. A guard edge, an arrow in
 // flight, or an outstanding attack must never be inherited on reconnect.
 export function initCombat(game){
   game.w.encounters??={}
-  for(const c of game.camps||encounters)game.w.encounters[c.id]??={}
+  for(const c of marches)game.w.encounters[c.id]??={}
   // A reconnect must never take damage from a windup it couldn't see.
   for(const e of game.w.enemies){
     if(e.wild){
@@ -26,8 +29,7 @@ export function initCombat(game){
       e.next=max(game.w.time+.85,e.next||0)
     }
   }
-  const town=game.camps?[]:townSites.map(b=>({...b,y:game.t.height(b.x,b.z),done:true}))
-  game.combat={town,stances:new Map(),shots:[],cuts:[],rest:new Map(),serial:0}
+  game.combat={stances:new Map(),shots:[],cuts:[],rest:new Map(),serial:0}
 }
 function stance(game,p){
   const map=game.combat.stances
@@ -45,12 +47,9 @@ function stance(game,p){
   else state.aimAt??=now
   return state
 }
-function solid(game,q){
-  return game.w.builds.some(b=>b.done&&structureCollision(b,q,.09))||
-    game.combat.town.some(b=>structureCollision(b,q,.09))
-}
+const solid=(game,q)=>game.w.builds.some(b=>b.done&&structureCollision(b,q,.09))
 function bodyBlocked(game,q){
-  return solid(game,q)||game.nodes.some(n=>n.type!=='berry'&&!game.w.felled[n.id]&&
+  return solid(game,q)||game.nodes.some(n=>!game.w.felled[n.id]&&
     abs(n.x-q.x)<1.45&&abs(n.y-q.y)<1.5&&distance(q,n)<(n.type==='pine'?.45:.88)*n.s)
 }
 // Sample construction and trunks along the actual line of fire. The ground
@@ -61,7 +60,7 @@ function obstacle(game,a,b){
   if(len<.01)return null
   const ground=game.t.ray(a,v,len)
   const limit=ground?hypot(ground.x-a.x,ground.y-a.y,ground.z-a.z)/len:1
-  const nodes=game.nodes.filter(n=>n.type!=='berry'&&!game.w.felled[n.id]&&
+  const nodes=game.nodes.filter(n=>!game.w.felled[n.id]&&
     abs(n.x-a.x)<=abs(v.x)+1.2&&abs(n.z-a.z)<=abs(v.z)+1.2)
   for(let i=1,n=Math.ceil(len/.18);i<=n&&i/n<=limit;i++){
     const q={x:a.x+v.x*i/n,y:a.y+v.y*i/n,z:a.z+v.z*i/n}
@@ -100,7 +99,7 @@ function impact(game,e,p,n,kind,at,force=0){
     if(!e.wind)e.target=p.id
     e.alert=time+5
   }
-  if(force&&(e.wild||e.raid)){
+  if(force&&e.wild){
     const d=max(.2,distance(p,e))
     e.pushX=(e.x-p.x)*force/d
     e.pushZ=(e.z-p.z)*force/d
@@ -148,15 +147,13 @@ function strike(game,{p,origin,step,bash}){
       e.braced=w.time+.19
       continue
     }
-    const base=p.gear.steel?(w.found?.forge?62:46):29
-    const marked=e.mark>w.time
-    const damage=base+(marked?14:0)+(counter?(p.skills.fighting>=10?base:18):heavy?10:0)
+    const base=p.gear.steel?46:29
+    const damage=base+(counter?(p.skills.fighting>=10?base:18):heavy?10:0)
     if(counter)e.open=0
-    if(marked)e.mark=0
     if(e.wild){
       if(heavy||!e.wind&&e.kind!=='captain'&&e.kind!=='vanguard')stun(e,w.time,heavy?.66:.27)
     }
-    impact(game,e,p,p.workshop?.edge>w.time?Math.round(damage*1.2):damage,marked?'finish':counter?'counter':blocked?'break':heavy?'heavy':'cut',at,heavy?.41:.15)
+    impact(game,e,p,p.workshop?.edge>w.time?Math.round(damage*1.2):damage,counter?'counter':blocked?'break':heavy?'heavy':'cut',at,heavy?.41:.15)
   }
 }
 function fire(game,source,pos,v,life,damage){
@@ -178,7 +175,7 @@ function activeMove(game,p,state,a){
   const now=game.w.time
   const dodge=a.move==='dodge'
   if(!dodge&&(p.tool!=='sword'||!p.guard||p.skills.fighting<2))return
-  if(dodge&&(p.boat||p.y<-.28||state.dodgeReady>now||state.bashUntil>now))return
+  if(dodge&&(p.y<-.28||state.dodgeReady>now||state.bashUntil>now))return
   if(!dodge&&(state.bashReady>now||game.cool.get(p.id)>now))return
   const cost=costs[a.move]
   if(p.stamina<cost){
@@ -195,7 +192,7 @@ function activeMove(game,p,state,a){
     const x=sin(p.yaw)*f+cos(p.yaw)*r,z=-cos(p.yaw)*f+sin(p.yaw)*r
     // The burst uses the normal client collision solver. The server grants
     // only the first quarter second of evasion, never a new position.
-    state.evadeUntil=now+.27;state.refunded=false
+    state.evadeUntil=now+.27
     state.dodgeReady=now+.72
     state.aimAt=null
     state.step=p.chain=0
@@ -231,7 +228,7 @@ export function combatAction(game,p,a){
     game.cool.set(p.id,now+.64)
     state.aimAt=now
     if(game.loose?.(p,a.at))return game.emit({type:'swing',id:p.id,tool:p.tool,step:state.step})
-    fire(game,p,point(p,p.boat?1.26:1.61),v,bowRange/hypot(v.x,v.y,v.z),Math.round((focused?35:21)*(p.workshop?.edge>now?1.2:1)))
+    fire(game,p,point(p,1.61),v,bowRange/hypot(v.x,v.y,v.z),Math.round((focused?35:21)*(p.workshop?.edge>now?1.2:1)))
   }else{
     state.step=p.chain=now-state.last<=chainWindow?state.step%3+1:1
     state.last=p.cutAt=now
@@ -244,7 +241,7 @@ export function combatAction(game,p,a){
 // Test nearest contact first, even if multiple targets line up in one tick.
 function intercept(a,b,target){
   const dx=b.x-a.x,dz=b.z-a.z,dy=b.y-a.y
-  const rx=target.x-a.x,rz=target.z-a.z,rr=target.boat?.52:.385
+  const rx=target.x-a.x,rz=target.z-a.z,rr=.385
   const c=dx*dx+dz*dz,projection=rx*dx+rz*dz
   const h=projection*projection-c*(rx*rx+rz*rz-rr*rr)
   if(h<0)return null
@@ -253,7 +250,7 @@ function intercept(a,b,target){
     lo=max(lo,(projection-Math.sqrt(h))/c)
     hi=min(hi,(projection+Math.sqrt(h))/c)
   }else if(hypot(rx,rz)>rr)return null
-  const bottom=target.y+.12-a.y,top=target.y+(target.boat?1.55:1.9)-a.y
+  const bottom=target.y+.12-a.y,top=target.y+1.9-a.y
   if(abs(dy)>.00001){
     lo=max(lo,(dy>0?bottom:top)/dy)
     hi=min(hi,(dy>0?top:bottom)/dy)
@@ -286,7 +283,6 @@ function advance(game,shot){
       return false
     }
     const precise=head&&(!armored||source.skills.fighting>=6)
-    if(shot.damage>21&&(game.traits||w.encounters).rook.looted)victim.mark=w.time+5
     if(precise&&victim.wild)stun(victim,w.time,.52)
     impact(game,victim,source,shot.damage+(precise?23:0),precise?'head':'pierce',hit,.14)
   }
@@ -295,10 +291,6 @@ function advance(game,shot){
 function defend(game,p,e,damage,move,from=e){
   const now=game.w.time,state=stance(game,p)
   if(now<state.evadeUntil){
-    if((game.traits||game.w.encounters).cinder.looted&&!state.refunded){
-      p.stamina=min(100,p.stamina+12)
-      state.refunded=true
-    }
     emit(game,'evade',{id:p.id,enemy:e.id,at:point(p,1.1)})
     if(move!=='arrow')e.open=now+.69
     return
@@ -314,36 +306,35 @@ function defend(game,p,e,damage,move,from=e){
       stun(e,now,1.22)
       e.open=e.stun
     }
-    if(p.perks.guard&&(move==='raid'||parry&&move!=='arrow'))impact(game,e,p,24,'riposte',point(e,1.18),.22)
+    if(p.perks.guard&&parry&&move!=='arrow')impact(game,e,p,24,'riposte',point(e,1.18),.22)
     return
   }
   if(p.safe>game.w.time)return
   const n=Math.ceil(damage*(block?.4:1)*(p.gear.coat?.5:1))
   p.hp-=n
   emit(game,block?'crack':'hurt',{id:p.id,enemy:e.id,at,from:point(from),n,move})
-  if(p.hp<=0&&!game.fallen?.(p))game.rescue(p)
+  if(p.hp<=0&&!game.fallen(p))game.rescue(p)
 }
 
-function ground(game,x,z,raid=false){
+function ground(game,x,z){
   const q={x,y:game.t.height(x,z),z}
-  return q.y>.08&&!campObstacle(game.w,q,game.t)&&(raid||!shelter(game.w,q))&&!bodyBlocked(game,q)?q:null
+  return q.y>.08&&!campObstacle(game.w,q,game.t)&&!shelter(game.w,q)&&!bodyBlocked(game,q)?q:null
 }
 function place(game,c,i){
   for(let j=0;j<48;j++){
     const a=i*2.1+j*2.4,r=1.35+j*.12
     const q=ground(game,c.x+r*cos(a),c.z+r*sin(a))
-    if(q&&game.w.enemies.every(e=>distance(q,e)>.96)&&localCrew(game).every(p=>distance(q,p)>1.45))return q
+    if(q&&game.w.enemies.every(e=>distance(q,e)>.96)&&crew(game).every(p=>distance(q,p)>1.45))return q
   }
 }
 function encountersTick(game,players){
   const {w}=game
-  for(const c of game.camps||encounters){
+  for(const c of marches){
     const state=w.encounters[c.id]
-    if(c.route&&!w.guild)continue
     // A settlement built over an outpost takes precedence over its scenery
     // and cannot leave invulnerable fighters trapped inside a hearth hall.
     if(state.retired)continue
-    if(c.reward&&w.builds.some(b=>b.done&&inside(b,c,2.5))){
+    if(w.builds.some(b=>b.done&&inside(b,c,2.5))){
       state.retired=true
       w.enemies=w.enemies.filter(e=>e.group!==c.id)
       continue
@@ -352,37 +343,30 @@ function encountersTick(game,players){
     const range=distance(c,nearest)
     if(!state.discovered&&range<14){
       state.discovered=true
-      game.msg(c.name+(c.route?'  ·  Rival patrol':'  ·  Bandit camp'),'toll')
+      game.msg(c.name+'  ·  Bandit camp','toll')
     }
-    if(!state.spawned&&!(state.retry>w.time)&&range<25&&players.some(p=>(game.camps||abs(p.x)>15)&&distance(p,c)<25)){
+    if(!state.spawned&&!(state.retry>w.time)&&range<25){
       const start=w.enemies.length
       for(const [i,kind] of c.members.entries()){
         const q=place(game,c,i)
         if(!q)break
         const {name,hp}=fighters[kind]
         w.enemies.push({...q,id:++w.serial,wild:true,kind,group:c.id,index:i,name,hp,
-          angle:c.route?0:c.facing+Math.PI,walk:0,wind:0,next:w.time+1+i*.32,beat:0})
+          angle:c.facing+Math.PI,walk:0,wind:0,next:w.time+1+i*.32,beat:0})
       }
       if(w.enemies.length===start+c.members.length)state.spawned=true
       else{w.serial-=w.enemies.length-start;w.enemies.splice(start);state.retry=w.time+5}
     }
     if(!state.spawned)continue
     if(!state.cleared&&!w.enemies.some(e=>e.group===c.id&&e.hp>0)){
-      state.cleared=true;if(game.spoils)state.still=w.time+2.6
-      game.msg(c.route?c.name+' disbanded':c.name+' cleared  ·  Recover supplies by the fire','success')
+      state.cleared=true;state.still=w.time+2.6
+      game.msg(c.name+' cleared  ·  Recover supplies by the fire','success')
     }
-    if(state.cleared&&!state.looted&&!(state.still>w.time)&&c.reward&&range<2.3&&players.some(p=>
+    if(state.cleared&&!state.looted&&!(state.still>w.time)&&range<2.3&&players.some(p=>
       distance(p,c)<2.3&&abs(p.y-game.t.height(c.x,c.z))<2.4)){
       state.looted=true
-      const rewards=[]
-      for(const [k,v] of Object.entries(c.reward)){
-        w.stock[k]+=v;rewards.push('+'+v+' '+goods[k].toLowerCase())
-      }
-      if(game.spoils)game.spoils(c)
-      else{
-        game.msg(c.name+'  ·  '+rewards.join('  '),'coin')
-        game.msg(c.prize+'  ·  '+c.effect,'success')
-      }
+      for(const [k,v] of Object.entries(c.reward))w.stock[k]+=v
+      game.spoils(c)
     }
   }
 }
@@ -394,10 +378,10 @@ function move(game,e,dx,dz,avoid=true){
   const side=e.side||1
   for(const offset of avoid?[0,.52,-.52,1,-1,1.49,-1.49,1.8,-1.8]:[0]){
     const a=side*offset,x=e.x+dx*cos(a)-dz*sin(a),z=e.z+dz*cos(a)+dx*sin(a)
-    const q=ground(game,x,z,e.raid)
+    const q=ground(game,x,z)
     if(!q||abs(q.y-e.y)>.47)continue
     const collides=o=>e!==o&&o.hp>0&&distance(o,q)<.77&&distance(o,q)<distance(o,e)
-    if(game.w.enemies.some(collides)||localCrew(game).some(collides))continue
+    if(game.w.enemies.some(collides)||crew(game).some(collides))continue
     if(offset)e.side=Math.sign(a)
     e.walk=min(1,d*3.6)
     e.stride=atan2(e.x-x,e.z-z)-e.angle
@@ -414,32 +398,11 @@ function approach(game,e,dest,speed,turn=true){
   move(game,e,(dest.x-e.x)*rate,(dest.z-e.z)*rate)
 }
 function patrol(game,e,c){
-  if(c.route){
-    // Each patrol follows its officer in order, with a new leader if the
-    // front rank is lost. Route progress survives a chase or a world save.
-    const pack=game.w.enemies.filter(o=>o.group===e.group&&o.hp>0)
-    const i=pack.indexOf(e)
-    if(i>0){
-      const leader=pack[i-1],d=distance(leader,e)
-      if(d>1.74)approach(game,e,leader,min(2.68,.9+d*.52))
-      else e.angle=leader.angle
-      return
-    }
-    const state=game.w.encounters[c.id]
-    state.leg??=1
-    const [x,z]=c.route[state.leg]
-    if(distance(e,{x,z})<.88||game.w.time>state.until){
-      state.leg=(state.leg+1)%c.route.length;state.until=game.w.time+13
-    }
-    state.until??=game.w.time+13
-    approach(game,e,{x,z},1.58)
-  }else{
-    const a=e.index*2.08+Math.floor((game.w.time+e.index*1.7)/7)*.84
-    const r=e.kind==='bandit'?4.3:1.83
-    const q={x:c.x+cos(a)*r,z:c.z+sin(a)*r}
-    if(distance(e,q)>.64)approach(game,e,q,1.05)
-    else e.angle=-a-Math.PI/2
-  }
+  const a=e.index*2.08+Math.floor((game.w.time+e.index*1.7)/7)*.84
+  const r=e.kind==='bandit'?4.3:1.83
+  const q={x:c.x+cos(a)*r,z:c.z+sin(a)*r}
+  if(distance(e,q)>.64)approach(game,e,q,1.05)
+  else e.angle=-a-Math.PI/2
 }
 function aimAt(e,p){
   e.angle=bearing(e,p)
@@ -485,7 +448,7 @@ function fight(game,e,c,players){
   }
   e.y=y
   if(now<e.stun)return
-  const allowed=p=>p&&p.hp>0&&!shelter(w,p)&&distance(p,c)<(e.sore>now?52:c.route?17:14)
+  const allowed=p=>p&&p.hp>0&&!shelter(w,p)&&distance(p,c)<(e.sore>now?52:14)
   let p=players.find(q=>q.id===e.target)
   if(!allowed(p)||now>e.alert){e.target=0;e.wind=0;p=null}
   if(e.wind&&p){
@@ -498,13 +461,13 @@ function fight(game,e,c,players){
   let best=p?distance(e,p)-2:Infinity
   for(const other of players){
     const d=distance(e,other)
-    if(other===p||d>=best||!allowed(other)||d>(c.route?10.5:9.3))continue
+    if(other===p||d>=best||!allowed(other)||d>9.3)continue
     if(d>5&&dot(e,other,e.angle)<-.23)continue
     if(!visible(game,e,other))continue
     best=d;p=other
   }
   if(!p){
-    if(c.route||distance(c,e)>7||players.some(o=>distance(c,o)<33))patrol(game,e,c)
+    if(distance(c,e)>7||players.some(o=>distance(c,o)<33))patrol(game,e,c)
     return
   }
   if(e.target!==p.id){
@@ -590,37 +553,21 @@ export function tickCombat(game){
   encountersTick(game,players)
   for(const e of w.enemies){
     if(e.hp<=0)continue
-    if(e.deck){game.onDeck?.(e);continue}
+    if(e.deck){game.onDeck(e);continue}
     if(hypot(e.pushX||0,e.pushZ||0)>.012){
       move(game,e,e.pushX*.58,e.pushZ*.58,false)
       e.pushX*=.42;e.pushZ*=.42
     }
-    if(e.raid){
-      // Orient the raid toward the same nearest crew member on every
-      // client. World still controls the pursuit, strike clock and theft.
-      const p=players.reduce((a,b)=>distance(a,e)<=distance(b,e)?a:b)
-      const d=distance(e,p)
-      e.target=p.id
-      e.angle=bearing(e,p)
-      e.stride=0
-      e.walk=d<16&&d>1.6&&!(e.next<=w.time&&d<2.6)?.78:0
-    }
     if(!e.wild)continue
-    const c=(game.campIndex||camps).get(e.group)
-    if(c&&fighters[e.kind]&&(!game.camps||players.some(p=>distance(p,c)<70)))fight(game,e,c,players)
+    const c=byRoad.get(e.group)
+    if(c&&fighters[e.kind]&&players.some(p=>distance(p,c)<70))fight(game,e,c,players)
   }
 }
 
-// World owns the original raid clock, retargeting and theft. Use the same
-// contact timing for its blades while retaining the original Riposte perk.
-export function raidDefend(game,p,e){
-  e.swung=game.w.time
-  defend(game,p,e,12,'raid')
-}
 export function resetCombat(game,p){
-  for(const e of game.w.enemies)if((e.wild||e.raid)&&e.target===p.id){
+  for(const e of game.w.enemies)if(e.wild&&e.target===p.id){
     e.wind=0;e.target=0
-    if(e.wild)e.next=max(game.w.time+.75,e.next||0)
+    e.next=max(game.w.time+.75,e.next||0)
   }
   p.stamina??=100
   delete p.bashAt;delete p.dodgeAt
@@ -631,8 +578,3 @@ export function resetCombat(game,p){
   game.combat.cuts=game.combat.cuts.filter(c=>c.p.id!==p.id)
   game.combat.shots=game.combat.shots.filter(s=>s.source.id!==p.id)
 }
-import {localCrew} from '../shared/expedition.js'
-// Nobody strikes at somebody who is already lying down.
-const standing=game=>localCrew(game).filter(p=>!p.down)
-import {unwalled} from '../shared/steamDeck.js'
-import {hullPlan} from '../shared/hullDeck.js'

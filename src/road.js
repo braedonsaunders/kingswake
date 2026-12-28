@@ -9,15 +9,14 @@ export function road(scene,chart,g){
  const actors=new Map()
  const light=new T.PointLight(0xff943a,0,6,1.6)
  scene.add(light)
- // Reuse all strike timing, ballistic effects and camera work in the
- // travel frame without moving either player's saved homestead position.
+ // Strike timing, ballistic effects and camera work, in the travel frame.
  const lens=Object.create(g)
  lens.t=chart;lens.camps=marches
  for(const k of ['dodge','recoil','bash','feedback','drawWeight']){
   Object.defineProperty(lens,k,{get:()=>g[k],set:value=>{g[k]=value}})
  }
  function sync(){
-  lens.p={...g.p,...g.walker,boat:false}
+  lens.p={...g.p,...g.walker}
   lens.swim=g.walker?.swim
   lens.w={enemies:[],...g.w.province,time:g.w.time}
  }

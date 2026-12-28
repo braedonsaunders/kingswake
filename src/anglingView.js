@@ -66,13 +66,13 @@ function rig(parent,own){
  function hide(){
   body.visible=false;last=false
  }
- function show(p,q,f,t,wave,camera,now){
+ function show(q,f,t,wave,camera,now){
   body.visible=true
   const phase=f.phase,flight=phase==='flight',bite=phase==='bite',nibble=phase==='nibble',net=phase==='net',fight=phase==='fight'
   const age=Math.max(0,now-f.at)
   const dt=clamp(t-lastTime,0,.1)
   lastTime=t
-  const h=q.boat?1.18:q.y+1.45
+  const h=q.y+1.45
   const Y=wave(f.x,f.z)
   target.set(f.x,Y,f.z)
   if(flight){
@@ -83,14 +83,6 @@ function rig(parent,own){
   }
   if(!last||flight||phase==='wait')position.copy(target)
   else position.lerp(target,1-Math.exp(-16*dt))
-  // The home skiff tied to the south jetty sits over fishable lake bed.
-  // Bring a hooked fish to the surface beside its hull.
-  if(!q.boat&&!p.travel&&(fight||net)){
-   const dz=(position.z-11.8)/1.86
-   const offset=position.x-.85
-   const width=.72*Math.sqrt(Math.max(0,1-dz*dz))
-   if(Math.abs(offset)<width)position.x=.85+(offset>=0?width:-width)
-  }
   if(last!==phase){x0=position.x;z0=position.z}
   last=phase
   const twitch=f.tug==null?0:sin(PI*clamp((now-f.tug)/.48))
@@ -155,25 +147,20 @@ function rig(parent,own){
  }
  return {show,hide,top:end}
 }
-// Match the three gravity waves used in the home lake vertex shader.
-// The province supplies its own full wind spectrum directly.
-function home(x,z,t){
- return .017*sin(1.12*x+2.38*z-4.27*t)+.012*sin(-2.33*x+1.21*z-4.93*t)+.007*sin(.29*x+4.13*z-6.18*t)
-}
 export function fishingView(focus){
  const root=new T.Group(),slots=[]
  root.name='Anglers'
  let rod,net,mark,local,projected
- function draw(m,g,scene,camera,sea){
-  const t=g.clock,wave=sea||((x,z)=>home(x,z,t))
+ function draw(m,g,scene,camera,wave){
+  const t=g.clock
   const visible=g.mode==='play'&&m.active&&!m.book&&m.phase!=='caught'
   let count=0
   for(const p of g.players){
-   if(!p.fishing||p.id===g.p.id||!!p.travel!==!!sea||!Number.isFinite(p.fishing.x))continue
-   const q=p.travel||p
+   const q=p.travel
+   if(!p.fishing||p.id===g.p.id||!q||!Number.isFinite(p.fishing.x))continue
    if(Math.hypot(q.x-camera.position.x,q.z-camera.position.z)>80)continue
    const r=slots[count]??=rig(root,false)
-   r.show(p,q,p.fishing,t,wave,camera,g.w.time)
+   r.show(q,p.fishing,t,wave,camera,g.w.time)
    count++
   }
   for(let i=count;i<slots.length;i++)slots[i].hide()
@@ -189,7 +176,7 @@ export function fishingView(focus){
   focus.style.top=(1-p.y)*50+'%'
   if(m.f&&Number.isFinite(m.f.x)&&m.phase===m.f.phase){
    local??=rig(root,true)
-   projected=local.show(g.p,g.walker||g.p,m.f,t,wave,camera,m.time)
+   projected=local.show(g.walker,m.f,t,wave,camera,m.time)
    if(m.phase==='wait'&&m.f.tug==null)g.floatTop=local.top // somewhere for a dragonfly to sit
    if(m.phase==='fight'||m.phase==='net')focus.style.left=(projected.x+1)*50+'%'
   }else{

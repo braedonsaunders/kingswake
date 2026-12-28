@@ -109,7 +109,6 @@ export function doorDistance(b,slot,p){
   return Math.abs(dy)<1?Math.hypot(u,v-1.36):Infinity
 }
 export function nearestDoor(builds,p){
-  if(p.boat)return
   let best=1.66,door
   for(const b of builds){
     if(!b.joinery||Math.abs(p.x-b.x)>3.2||Math.abs(p.z-b.z)>3.2)continue

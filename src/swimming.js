@@ -1,4 +1,4 @@
-// Both shores use the same stroke, fatigue and buoyancy. Depth is the
+// Stroke, fatigue and buoyancy. Depth is the
 // distance below a surface swimmer's resting pose, in metres.
 const clamp=(n,a,b)=>Math.min(b,Math.max(a,n))
 const approach=(x,target,rate,dt)=>target+(x-target)*Math.exp(-rate*dt)
@@ -72,7 +72,7 @@ export function swimPrompt(g){
  if(s.pond)return s.sprint?'':'<kbd>Shift</kbd> Swim faster'
  if(s.diving&&s.floor<.55)return 'Shallows  ·  Swim farther out to dive'
  if(s.submerged)return '<kbd>Space</kbd> Surface &nbsp; · &nbsp; <kbd>X</kbd> Dive'
- return '<kbd>X</kbd> Hold to dive &nbsp; · &nbsp; <kbd>Shift</kbd> Swim faster'+(!g.walker?' &nbsp; · &nbsp; <kbd>E</kbd> Skiff':'')
+ return '<kbd>X</kbd> Hold to dive &nbsp; · &nbsp; <kbd>Shift</kbd> Swim faster'
 }
 export function waterHUD(g){
  const s=g.swimmer,el=document.getElementById('swimming')

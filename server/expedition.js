@@ -12,7 +12,6 @@ import {reserveAt} from '../shared/reserves.js'
 import {holdAt} from '../shared/holds.js'
 import {swath,malletReach} from '../shared/works.js'
 import * as fleet from './navy.js'
-import {signOff} from './mates.js'
 import {beside} from './rejoin.js'
 import {roadThreat} from '../shared/marches.js'
 import {deckMove} from './steamers.js'
@@ -56,27 +55,16 @@ function settle(world,p){
 }
 
 // There is one map, and it is the lake. Somebody who is neither at sea, in a
-// yard nor on their feet is put ashore where their ship lies. (The cove is the
-// first small map. Only its own tests still go there.)
+// yard nor on their feet is put ashore where their ship lies.
 export function ashore(world,p){
- if(world.cove||p.travel||p.atYard||p.ship?.active||p.flight)return false
+ if(p.travel||p.atYard||p.ship?.active||p.flight)return false
  if(!fleet.portOf(world,p.ship.port))fleet.pullUp(p.ship,fleet.portOf(world,'west'))
- p.boat=p.swim=false;p.depth=0
  expedition(world,p,{op:'land'});return !!p.travel
 }
 export function expedition(world,p,a){
  const chart=world.atlas,s=p.ship
  const notify=text=>world.msg(text,'',p.id)
  const send=(haul=false)=>world.emit({type:'expedition',haul,only:p.id,travel:p.travel,district:p.district,atYard:p.atYard})
- if(a.op==='home'&&!world.cove)return void ashore(world,p)
- if(a.op==='home'){
-  if(p.mate)signOff(world,p)
-  if(p.ship.active)return notify('Moor the ship before returning to your homestead')
-  p.district='';p.travel=null;p.atYard=false
-  world.clearSite(p)
-  if(p.boat&&!world.t.canBoat(p.x,p.z))world.rescue(p)
-  send();return
- }
  if(a.op==='yard'){
   p.district='';p.travel=null;p.atYard=true;p.guard=false
   send();return
@@ -223,7 +211,7 @@ function workShore(world,p,a,notify){
  const impact=(at,sound)=>world.emit({type:'shoreHit',at:{x:at.x,y:at.y,z:at.z},sound,id:p.id})
  if(k==='hammer'){
   const job=v.builds.filter(b=>!b.done&&inside(b,q,malletReach)).sort((a,b)=>distance(a,q)-distance(b,q))[0]
-  if(job)world.work(job,p,true)
+  if(job)world.work(job,p)
   else{
    const plain=v.builds.filter(b=>b.up&&inside(b,q,malletReach)).sort((a,b)=>distance(a,q)-distance(b,q))[0]
    if(plain){finishing(world,plain,p);impact({x:plain.x,y:plain.y+1,z:plain.z},'wood');p.skills.building++}
@@ -291,7 +279,7 @@ function workShore(world,p,a,notify){
  if(tree){
   const dx=Math.sin(q.yaw),dz=-Math.cos(q.yaw)
   const x=n.x+2.35*dx,z=n.z+2.35*dz
-  v.logs[n.id]={id:n.id,at:time,dx,dz,x,y:Math.max(0,atlas.height(x,z)),z,hits:0,wood:w.found?.oak?9:6}
+  v.logs[n.id]={id:n.id,at:time,dx,dz,x,y:Math.max(0,atlas.height(x,z)),z,hits:0,wood:6}
   notify('Timber down  ·  Split the trunk')
  }else{
   const factor=p.perks.mason?2:1
@@ -306,8 +294,8 @@ export function workOutposts(world){
  let crews=1+Math.min(4,v.builds.filter(b=>b.kind==='cottage'&&b.done).length)
  for(const job of v.builds){
   // Where people live, they do it themselves, with their own hands.
-  if(job.done||tended(world,job)||!world.work(job,null,true))continue
-  if(!job.done&&Object.values(world.people).some(p=>p.id===job.owner&&p.perks.artisan))world.work(job,null,true)
+  if(job.done||tended(world,job)||!world.work(job))continue
+  if(!job.done&&Object.values(world.people).some(p=>p.id===job.owner&&p.perks.artisan))world.work(job)
   if(!--crews)break
  }
 }

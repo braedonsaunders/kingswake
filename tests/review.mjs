@@ -6,7 +6,6 @@
 import {chromium} from 'playwright'
 import {mkdirSync} from 'node:fs'
 import {World} from '../server/world.js'
-import {plans} from '../shared/rules.js'
 
 const out=process.env.OUT||'output/review'
 mkdirSync(out,{recursive:true})
@@ -14,17 +13,6 @@ const quality=process.env.QUALITY||'balanced'
 const [,W,H,R]=(process.env.SIZE||'1600x900@1').match(/(\d+)x(\d+)@?([\d.]+)?/)
 const urls=[process.env.URL||'http://127.0.0.1:4181/',process.env.COMPARE].filter(Boolean)
 const world=new World(),{w}=world,p=world.add('wayfarer','Sable')
-Object.assign(w.stock,{wood:320,stone:240,ore:48,gold:300})
-for(const [kind,x,z,r=0,trestle=false,rise=0]of [
- ['cottage',7,4,0,true],['smithy',-13,28],['watchtower',-19,27],['cottage',13,28],['beacon',-11,17,1,true],['canopy',9,17,0,true],
- ['arch',9,15,0,true],['deck',9,13,0,true],['rail',7,13,1,true],['window',11,13,1,true],['deck',9,10,0,true],['keep',0,46,2]
-]){
- const count=w.builds.length
- world.action(p,{type:'plan',kind,x,z,r,trestle,rise})
- const b=w.builds.length>count&&w.builds.at(-1)
- while(b&&!b.done)world.work(b)
-}
-w.guild='glass';w.lit=true;w.secured=true
 // Harbour views use the local frame of a port: x along the quay, z to the lake.
 const shots={
  west:{port:'west',x:-1.2,z:31,yaw:0,pitch:.03,clock:420,tool:'hands'},
@@ -53,8 +41,6 @@ const shots={
  campa:{camp:0,clock:420,tool:'hands',off:[3.2,3.6],pitch:-.16},
  campb:{camp:1,clock:900,tool:'hands',off:[-3.4,3.4],pitch:-.16},
  campc:{camp:2,clock:1500,tool:'hands',off:[3.4,-3.4],pitch:-.16},
- rookc:{home:1,x:22.6,z:-39.6,yaw:2.3,pitch:-.12,clock:420,tool:'hands'},
- cinderc:{home:1,x:-22.4,z:49.6,yaw:-1.6,pitch:-.16,clock:900,tool:'hands'},
  sail:{sail:[-8000,-4000],yaw:.4,turn:.43,tilt:.2,clock:420},
  // SITE="name=nightglass:x,y,z>x,y,z@clock;..." looks from one local point to another.
  ...Object.fromEntries((process.env.SITE||'').split(';').filter(Boolean).map(line=>{
@@ -180,41 +166,10 @@ const shots={
  rack:{port:'west',lot:'rack',around:0,back:4,clock:420,tool:'hands'},
  cargo:{port:'crown',lot:'cargo',back:3.2,clock:420,tool:'hands'},
  nets:{port:'west',lot:'nets',back:3.2,clock:420,tool:'hands'},
- row:{home:1,x:4,z:11,yaw:-1.3,pitch:-.22,clock:210,boat:1,pace:.6,tool:'hands'},
- rowing:{home:1,x:8,z:12.5,yaw:-2.2,pitch:-.05,clock:210,boat:1,tool:'hands'},
- skiff:{home:1,x:2.6,z:13.6,yaw:-.7,pitch:-.5,clock:210,tool:'hands'},
- dock:{home:1,x:-2.2,z:16.4,yaw:.12,pitch:-.28,clock:210,tool:'hands'},
- dockend:{home:1,x:-4.6,z:11.6,yaw:2.3,pitch:-.12,boat:1,clock:210,tool:'hands'},
- docknight:{home:1,x:-1.6,z:15.6,yaw:.1,pitch:-.12,clock:1800,tool:'hands'},
- start:{home:1,x:0,z:34,yaw:0,pitch:-.08,clock:28,tool:'axe'},
- grove:{home:1,x:-6,z:31,yaw:-.9,pitch:-.05,clock:120,tool:'hands'},
- pier:{home:1,x:4,z:17,yaw:2.03,pitch:.03,clock:210,tool:'hands'},
- hearth:{home:1,x:13,z:29.42,yaw:0,pitch:-.16,clock:86,inside:1,tool:'hands'},
- forge:{home:1,x:-12.8,z:30,yaw:0,pitch:-.08,clock:201,inside:1,tool:'hands'},
- city:{home:1,x:0,z:-15,yaw:0,pitch:.23,clock:34,boat:1,tool:'hands'},
- sunset:{home:1,x:1,z:34,yaw:2.85,pitch:.04,clock:1405,tool:'sword'},
- forgeb:{home:1,x:-14.2,z:27.2,yaw:.9,pitch:-.2,clock:201,inside:1,tool:'hands'},
- hearthb:{home:1,x:12.2,z:29.2,yaw:1.2,pitch:-.35,clock:86,inside:1,tool:'hands'},
- rooma:{home:1,x:12.6,z:31.6,yaw:.6,pitch:-.24,clock:300,inside:1,tool:'hands',furnish:1},
- roomb:{home:1,x:15.2,z:29.2,yaw:3.6,pitch:-.24,clock:1750,inside:1,tool:'hands',furnish:1},
- relic:{home:1,x:21.87,z:41.4,yaw:2.65,pitch:-.3,clock:210,tool:'hands'},
- relicopen:{home:1,x:22.1,z:41.9,yaw:2.65,pitch:-.1,clock:210,found:1,tool:'hands'},
- standard:{home:1,x:-3,z:12,yaw:-.12,pitch:.52,clock:210,boat:1,tool:'hands'},
- gulls:{home:1,x:0,z:16,yaw:.1,pitch:.62,clock:210,boat:1,tool:'hands'},
- h_cottage:{home:1,x:18.5,z:34,yaw:-.75,pitch:.02,clock:210,tool:'hands'},
- h_smithy:{home:1,x:-8,z:33.5,yaw:-.75,pitch:.02,clock:210,tool:'hands'},
- h_tower:{home:1,x:-19,z:36,yaw:.0,pitch:.18,clock:210,tool:'hands'},
- h_keep:{home:1,x:9,z:36,yaw:2.4,pitch:.12,clock:210,tool:'hands'},
- h_night:{home:1,x:-6,z:33,yaw:-.4,pitch:.14,clock:1800,tool:'lantern'},
- h_fort:{home:1,x:-11,z:35,yaw:-.95,pitch:.12,clock:900,tool:'hands'},
- h_beacon:{home:1,x:-5,z:22,yaw:-.9,pitch:.1,clock:210,tool:'hands'},
- h_canopy:{home:1,x:13.5,z:21,yaw:-.8,pitch:-.02,clock:210,tool:'hands'},
- h_village:{home:1,x:3,z:38,yaw:-.45,pitch:-.02,clock:210,tool:'hands'},
- cave:{home:1,x:-.2,z:-18,yaw:0,pitch:.24,clock:1800,boat:1,tool:'lantern'},
 }
 const wanted=(process.env.SHOTS||Object.keys(shots).join(',')).split(',')
 const browser=await chromium.launch({channel:'chrome',headless:true,args:['--use-angle=metal','--ignore-gpu-blocklist','--disable-gpu-vsync','--disable-frame-rate-limit']})
-async function open(url,kind){
+async function open(url){
  const page=await browser.newPage({viewport:{width:+W,height:+H},deviceScaleFactor:+(R||1)})
  page.on('pageerror',e=>console.log('PAGE',e.message.slice(0,1200)))
  page.on('console',m=>{
@@ -225,29 +180,13 @@ async function open(url,kind){
  })
  await page.route(/\/src\/main\.js/,r=>r.fulfill({contentType:'text/javascript',body:"import '/src/style.css'"}))
  await page.goto(url)
- await page.evaluate(async({w,p,quality,kind,hull,fit})=>{
+ await page.evaluate(async({w,p,quality,hull,fit})=>{
   document.querySelector('#front').hidden=true
   const at=path=>import(path)
   const {viewport}=await at('/src/viewport.js')
   const {warmStone}=await at('/src/wildStone.js')
   await warmStone()
-  const g=window.g={w,p,players:[p],options:{fov:72,quality},mode:'play',clock:0,pace:0,steps:0,swings:{},swing:0,homeEdits:[],earth:[],sound:{emit(){},bark(){},warm(){},play(){},near(){}},scope:{k:0,lens:(dt,f)=>f,turn:()=>1,aloft(){},draw(){}}}
-  if(kind==='home'){
-   const [{createView},{Terrain},{resources}]=await Promise.all([at('/src/view.js'),at('/shared/terrain.js'),at('/shared/rules.js')])
-   g.t=new Terrain();g.nodes=resources(g.t)
-   const view=await createView(g,()=>{})
-   const {drawFurniture}=await at('/src/workshopArt.js');g.workshop={draw:drawFurniture(g)}
-   window.gl=view.canvas.getContext('webgl2')
-   window.stats=()=>view.stats()
-   window.pose=s=>{
-    const b=w.builds.find(b=>Math.abs(b.x-s.x)<2.5&&Math.abs(b.z-s.z)<2.5)
-    if(s.furnish&&b)b.furniture=[['supper',.1,.35,0],['seat',.2,-.5,2],['stool',-.9,.6,1],['bed',-1.55,-1.3,0],['desk',-1.3,1.95,2],['cabinet',.4,-2.0,0],['candles',-.75,-2,0],['carpet',.1,.3,0],['banner',1.4,1.9,2],['bloom',-2,.6,0]].map(([kind,x,z,r],i)=>({id:900+i,kind,x:b.x+x,z:b.z+z,r}))
-    g.clean=s.tool==='hands';g.pace=s.pace||0;w.found=s.found?{forge:1}:{}
-    Object.assign(p,{x:s.x,y:s.inside&&b?b.y:s.boat?0:g.t.height(s.x,s.z),z:s.z,yaw:s.yaw,pitch:s.pitch,boat:!!s.boat,tool:s.tool})
-   }
-   window.paint=dt=>view.render(dt)
-   return
-  }
+  const g=window.g={safe:(k,f)=>f(),w,p,players:[p],options:{fov:72,quality},mode:'play',clock:0,pace:0,steps:0,swings:{},swing:0,earth:[],sound:{emit(){},bark(){},warm(){},play(){},near(){}},scope:{k:0,lens:(dt,f)=>f,turn:()=>1,aloft(){},draw(){}}}
   const dives=await at('/shared/dives.js'),sites=await at('/shared/sites.js')
   const [{province},{loadAtlas},{realmLand},{district},navy,{model},{marches},yards,{battleEffects}]=await Promise.all([
    at('/src/province.js'),at('/src/atlas.js'),at('/shared/lakeside.js'),at('/shared/streets.js'),at('/shared/navy.js'),at('/src/shipwright.js'),at('/shared/marches.js'),at('/src/boatwright.js'),at('/src/navyEffects.js')])
@@ -359,7 +298,7 @@ async function open(url,kind){
    if(shot.eye){const size=shot.helm?1:h.L/14,v=q=>boat.root.localToWorld(env.camera.position.clone().fromArray(q).multiplyScalar(size)),m=v(shot.mark),e=v(shot.eye);env.camera.position.copy(e);env.camera.lookAt(m)}
    env.render(dt,{...s,vessel:s,wind:navy.windAt(g.w.time).yaw,length:h.L,beam:h.B})
   }
- },{w,p,quality,kind,hull:process.env.HULL,fit:process.env.FIT})
+ },{w,p,quality,hull:process.env.HULL,fit:process.env.FIT})
  return page
 }
 // Finished frames: wait for the card after each one, and keep the middle.
@@ -379,33 +318,30 @@ const measure=page=>page.evaluate(async()=>{
  return {ms:at(times,.25),p50:at(times,.5),cpu:at(cpu,.5),calls,tris:Math.round(triangles/1000)+'k',scale}
 })
 try{
- for(const kind of ['lake','home']){
-  const list=wanted.filter(k=>!!shots[k]?.home===(kind==='home'))
-  if(!list.length)continue
-  const pages=[]
-  for(const url of urls)pages.push(await open(url,kind))
-  for(const name of list){
-   for(const [i,page]of pages.entries()){
-    await page.bringToFront()
-    const label=name+(i?'-old':'')
-    await page.evaluate(async q=>{
-     g.clock=q.clock;g.w.time=q.clock
-     pose(q)
-     for(let i=0;i<+(q.frames||40);i++){
-      await new Promise(r=>requestAnimationFrame(r))
-      g.clock+=.03;g.w.time+=.03;paint(.03)
-     }
-    },shots[name])
-    await page.screenshot({path:out+'/'+label+'.jpg',quality:92})
-   }
-   if(process.env.UNITS)console.log(await pages[0].evaluate(()=>{const kinds={[gl.SAMPLER_2D]:'2D',[gl.SAMPLER_CUBE]:'cube',[gl.SAMPLER_3D]:'3D',[gl.SAMPLER_2D_SHADOW]:'shadow',[gl.SAMPLER_2D_ARRAY]:'array'};return window.view.renderer.info.programs.map(p=>{const l=[];for(let i=0,n=gl.getProgramParameter(p.program,gl.ACTIVE_UNIFORMS);i<n;i++){const u=gl.getActiveUniform(p.program,i);if(kinds[u.type])l.push(u.name+(u.size>1?'x'+u.size:''))}return [l.reduce((a,b)=>a+(+b.split(']x')[1]||1),0),p.name,l.join(' ')]}).filter(a=>a[0]>12).sort((a,b)=>b[0]-a[0]).slice(0,14).map(a=>a.join(' | ')).join('\n')}))
-  if(process.env.TIME){
-    const rows=pages.map(()=>[])
-    for(let k=0;k<3;k++)for(const [i,page]of pages.entries()){await page.bringToFront();rows[i].push(await measure(page))}
-    for(const [i,r]of rows.entries())console.log((name+(i?' old':'')).padEnd(14),JSON.stringify(r.sort((a,b)=>a.ms-b.ms)[0]))
-   }else console.log(name)
+ const list=wanted.filter(k=>shots[k])
+ const pages=[]
+ for(const url of urls)pages.push(await open(url))
+ for(const name of list){
+  for(const [i,page]of pages.entries()){
+   await page.bringToFront()
+   const label=name+(i?'-old':'')
+   await page.evaluate(async q=>{
+    g.clock=q.clock;g.w.time=q.clock
+    pose(q)
+    for(let i=0;i<+(q.frames||40);i++){
+     await new Promise(r=>requestAnimationFrame(r))
+     g.clock+=.03;g.w.time+=.03;paint(.03)
+    }
+   },shots[name])
+   await page.screenshot({path:out+'/'+label+'.jpg',quality:92})
   }
-  for(const page of pages)await page.close()
+  if(process.env.UNITS)console.log(await pages[0].evaluate(()=>{const kinds={[gl.SAMPLER_2D]:'2D',[gl.SAMPLER_CUBE]:'cube',[gl.SAMPLER_3D]:'3D',[gl.SAMPLER_2D_SHADOW]:'shadow',[gl.SAMPLER_2D_ARRAY]:'array'};return window.view.renderer.info.programs.map(p=>{const l=[];for(let i=0,n=gl.getProgramParameter(p.program,gl.ACTIVE_UNIFORMS);i<n;i++){const u=gl.getActiveUniform(p.program,i);if(kinds[u.type])l.push(u.name+(u.size>1?'x'+u.size:''))}return [l.reduce((a,b)=>a+(+b.split(']x')[1]||1),0),p.name,l.join(' ')]}).filter(a=>a[0]>12).sort((a,b)=>b[0]-a[0]).slice(0,14).map(a=>a.join(' | ')).join('\n')}))
+ if(process.env.TIME){
+   const rows=pages.map(()=>[])
+   for(let k=0;k<3;k++)for(const [i,page]of pages.entries()){await page.bringToFront();rows[i].push(await measure(page))}
+   for(const [i,r]of rows.entries())console.log((name+(i?' old':'')).padEnd(14),JSON.stringify(r.sort((a,b)=>a.ms-b.ms)[0]))
+  }else console.log(name)
  }
+ for(const page of pages)await page.close()
 }finally{await browser.close()}
 if(broken.size){console.log('BROKEN SHADERS: '+[...broken].join(', '));process.exitCode=1}

@@ -17,7 +17,7 @@ export function ferryAction(world,p,a){
  if(w.stock.gold<fare)return no('The fare is '+fare+' crowns')
  const from=at.to,to=from===o.a?o.b:o.a,head=headOf(chart,to);if(!head)return no('She is full')
  w.stock.gold-=fare
- leaveAngling(world,p);if(p.race)stopRace(world,p,'left');resetCombat(world,p)
+ leaveAngling(world,p);if(p.race)stopRace(world,p,'left');resetCombat(world.marches,p)
  // The crew brings your own ship round, unless somebody is still aboard her.
  const port=chart.ports.find(k=>k.id===to)
  if(s&&!p.mate&&!hands(world,s).some(q=>q!==p&&aboard(q)))pullUp(s,port)

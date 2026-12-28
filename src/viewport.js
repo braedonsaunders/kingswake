@@ -7,8 +7,7 @@ import {holdStage} from './hold.js'
 import {lend} from './easel.js'
 import {patience} from './late.js'
 
-// One context for the homestead and the full lake. The first landing
-// only prepares the world the player is actually going to see.
+// The one canvas, and what is held in front of it.
 export function viewport(game){
  const {options}=game
  const renderer=new T.WebGLRenderer({antialias:false,powerPreference:'high-performance'})

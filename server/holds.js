@@ -327,7 +327,7 @@ function open(world,h){
   try{
    const at=c.depot(k);if(yield* c.go(q,jitter(at,.5)))yield* c.act(q,'lift',1,at.a)
    const [sx,sz]=size(b),r=hypot(sx,sz)/2;if(!(yield* c.go(q,b,{short:r+.5,as:k==='wood'?'plank':'sack'}))){c.refused.add('b'+b.id);return}
-   for(let i=0;i<n&&!b.done;i++){yield* c.act(q,'hammer',1.5/c.craft(q)/skill,b);if(b.done||!world.w.province.builds.includes(b))break;if(!world.work(b,null,true))break;if(b.done)c.cry(q,'built');if(i%2===0)sound(b,'wood')}
+   for(let i=0;i<n&&!b.done;i++){yield* c.act(q,'hammer',1.5/c.craft(q)/skill,b);if(b.done||!world.w.province.builds.includes(b))break;if(!world.work(b))break;if(b.done)c.cry(q,'built');if(i%2===0)sound(b,'wood')}
   }finally{c.coming.set(b.id,max(0,(c.coming.get(b.id)||0)-n))}
  }
  function* finish(q,b){

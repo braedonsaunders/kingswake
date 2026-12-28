@@ -6,8 +6,7 @@ import {blaze,burning} from './flames.js'
 import {yard} from './shipwright.js'
 import {has} from './props.js'
 import {box,lid,hoard,chest} from './relics.js'
-import {windcloth} from './life.js'
-import {campPoint,encounters} from '../shared/combat.js'
+import {campPoint} from '../shared/combat.js'
 import {distance,inside,seeded} from '../shared/rules.js'
 
 // Outlaw camps. A ridge tent pitched to the lie of the ground, a kettle over
@@ -18,6 +17,22 @@ const {damp}=T.MathUtils
 const pole=0x6d4a30,dull=0x8b8478
 const colours=[['#8a3f1c','#c0622a'],['#4c4a28','#6f6b3a'],['#5b1d1b','#8c2f29'],['#22304a','#3a4f76'],['#6e2418','#9d3c24'],['#4d3a22','#7d6138']]
 
+// Cloth hung by its upper edge, blown about on the GPU.
+function windcloth(map){
+ const cloth=new T.MeshStandardMaterial({name:'Standard',map,side:T.DoubleSide,roughness:.86}),clock={value:0}
+ cloth.onBeforeCompile=shader=>{
+  shader.uniforms.wind=clock
+  shader.vertexShader='uniform float wind;\n'+shader.vertexShader
+   .replace('#include <beginnormal_vertex>',`#include <beginnormal_vertex>
+    float slack=1.-uv.y,yaw=modelMatrix[3].x;
+    float p1=wind*2.6+position.x*3.1+position.y*1.7+yaw,p2=wind*4.7+position.x*6.3-position.y*2.6;
+    objectNormal=normalize(vec3(-(.13*3.1*cos(p1)+.05*6.3*cos(p2))*slack-.42*cos(position.x*15.)*.16,-(.13*1.7*cos(p1)-.05*2.6*cos(p2))*slack,1.));`)
+   .replace('#include <begin_vertex>',`#include <begin_vertex>
+    transformed.z+=slack*(.13*sin(p1)+.05*sin(p2))+.0045*sin(position.x*15.);
+    transformed.x+=.04*slack*sin(wind*1.9+position.y*2.2+yaw);`)
+ }
+ return {material:cloth,clock}
+}
 function device(kind){
  const c=document.createElement('canvas');c.width=384;c.height=640
  const g=c.getContext('2d'),[dark,light]=colours[kind],field=g.createLinearGradient(0,0,384,0)
@@ -58,7 +73,7 @@ export function makeCamp(scene,game,c){
    do{
     const part=job.next()
     if(part.done){animate=part.value;job=null;break}
-   }while(!game.camps||performance.now()<until)
+   }while(performance.now()<until)
   }
   animate?.(dt,camera)
  }
@@ -68,7 +83,7 @@ function* pitch(scene,game,c){
  const {t}=game,rng=seeded(c.x*486),root=new T.Group(),base=t.height(c.x,c.z)
  root.name=c.name;root.position.set(c.x,base,c.z);root.rotation.y=c.facing
  const ground=(x,z)=>{const q=campPoint(c,x,z);return t.height(q.x,q.z)-base}
- const b=new Mason(),kind=c.rank??(c.id==='rook'?4:5)
+ const b=new Mason(),kind=c.rank
  const cloth=[0xd4a27c,0xb9b08c,0xc79a8b,0xa4acb8,0xc98d72,0xd8c39c][kind]
  // --- the tent: two sloping sheets, sagging between ridge, poles and pegs
  const far=-2.64,near=-.48,ridge=2.18+max(0,ground(0,far)),foot=[-1,1].map(s=>Array.from({length:9},(_,k)=>ground(1.44*s,far+(near-far)*k/8)))
@@ -197,15 +212,12 @@ function* pitch(scene,game,c){
  coffer.position.set(hx,hy+.01,hz);coffer.scale.setScalar(s);root.add(coffer)
  yield
  root.add(b.finish(palette))
- const light=game.camps?null:new T.PointLight(0xff943a,0,5,1.5)
- if(light){const v=campPoint(c,fx,fz+.14);light.position.set(v.x,base+fy+.86,v.z);scene.add(light)}
  const flames=burning(blaze(fx,fy+.1,fz,.92,.95,{n:7,smoke:.42,halo:3.4}))
  root.add(flames);scene.add(root)
  let opened,seen=false
  return (dt,camera)=>{
   const {w,p,clock}=game,state=w.encounters?.[c.id]||{},gap=distance(p,c)
   root.visible=!state.retired&&(gap<90||game.mode==='survey'&&gap<96)&&!w.builds.some(o=>o.done&&inside(o,c,2.5))&&t.height(c.x,c.z)>.15
-  if(light)light.intensity=!root.visible||state.cleared?0:6.5+.9*sin(clock*19)+.7*sin(clock*7.7)
   if(!root.visible)return
   root.position.y=t.height(c.x,c.z)
   cover.rotation.x=damp(cover.rotation.x,state.looted?-1.85:0,6,dt)

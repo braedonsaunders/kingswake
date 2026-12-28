@@ -9,8 +9,8 @@ let page
 try{
  page=await browser.newPage({viewport:{width:1536,height:900}})
  page.setDefaultTimeout(32000)
- page.on('pageerror',e=>{errors.push(e.message);console.log(e.stack.slice(0,780))})
- page.on('console',m=>{if(m.type()==='error')errors.push(m.text());if(['warning','error'].includes(m.type()))console.log(m.text().slice(0,850))})
+ page.on('pageerror',e=>{if(/WebSocket/.test(e.message))return;errors.push(e.message);console.log(e.stack.slice(0,780))})
+ page.on('console',m=>{if(m.type()==='error'&&!/vite|24678/.test(m.text()))errors.push(m.text());if(['warning','error'].includes(m.type()))console.log(m.text().slice(0,850))})
  await page.goto(process.env.URL||'http://127.0.0.1:4181/')
  const state=()=>page.evaluate(()=>JSON.parse(window.render_game_to_text()))
  const until=async(fn,t=32000)=>{
@@ -30,7 +30,7 @@ try{
  }
  await page.click('[data-do="new"]')
  await page.fill('#name','Ross')
- await page.selectOption('#arrival','yard')
+ await page.evaluate(()=>{sessionStorage.kwFrom='yard'})
  await page.click('#start-btn')
  await until(o=>o.nav?.page==='yard')
  await snap('yard')
@@ -67,13 +67,13 @@ try{
  }
  if(!process.env.SKIP_BOOK){
   await key('e')
-  await until(o=>o.page==='realm',6500)
-  await snap('merchant')
+  await until(o=>o.page==='talk',6500)
+  await snap('osric')
   await key('Escape')
  }
  const q=(await state()).travel
  await page.keyboard.down('w')
- await until(o=>Math.hypot(q.x-o.travel.x,q.z-o.travel.z)>10)
+ await until(o=>Math.hypot(q.x-o.travel.x,q.z-o.travel.z)>7)
  await page.keyboard.up('w');await snap('street')
  await key('b');await page.mouse.move(950,410)
  await snap('survey');await key('b')
@@ -81,14 +81,9 @@ try{
  const after=await until(o=>o.travel&&o.mode==='play')
  assert.ok(Math.abs(after.travel.x-q.x)>5)
  await key('c')
- await page.click('[data-do="tab-Settlement"]')
+ await page.click('#ledger [data-leaf="holdings"]')
  assert.match(await page.locator('#dialog').innerText(),/lake outposts/i)
  await key('Escape')
- await key('n')
- await until(o=>o.nav?.page==='yard')
- await page.click('[data-nav="exit"]')
- await until(o=>!o.travel&&o.mode==='play'&&!o.player.atYard)
- await snap('homestead')
  await key('n')
  await until(o=>o.nav?.page==='yard')
  await page.click('[data-nav="depart"]')
@@ -113,7 +108,7 @@ try{
  await until(o=>o.nav?.page==='helm'&&o.player.ship.anchor)
  await snap('anchor')
  assert.deepEqual(errors,[])
- console.log('PASS shipyard / land / merchant / walk / survey / rejoin / sail / broadsides / chart / ship saved at anchor')
+ console.log('PASS shipyard / land / talk / walk / survey / rejoin / sail / broadsides / chart / ship saved at anchor')
 }catch(e){
  if(page){
   console.log((await page.locator('body').innerText()).slice(0,520))

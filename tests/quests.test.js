@@ -17,11 +17,11 @@ const packet=(p,id,op='choose',choice=0)=>({type:'quest',rev:p.quests?.rev||0,id
 function stand(game,p,at){
  const {port}=place(at),shore=shores[port]
  if(port==='field')return
- p.travel=shore?{x:shore.landX,z:shore.landZ,steps:125}:{x:0,z:0,steps:125}
+ p.travel={x:shore?.landX??0,z:shore?.landZ??0,steps:125}
  // They are where the hour has sent them.
  if(shore)attend(district(game.atlas,shore),game.w.time)
  const {target}=locate(at,p,game.atlas)
- Object.assign(p.travel||p,{x:target.x,z:target.z,y:target.y??game.t.height(0,34)})
+ Object.assign(p.travel,{x:target.x,z:target.z,y:target.y??game.atlas.height(target.x,target.z)})
  assert.equal(locate(at,p,game.atlas).here,true,at)
 }
 function visit(game,p,id,choice=0){
@@ -126,6 +126,7 @@ test('Play every fork to the end with surveyed locations and server rewards, the
 
 test('Local choices, private rewards, abandon, save and one inn stay per traveller per port',()=>{
  const {game,p,b,w}=fixture()
+ game.action(p,{type:'expedition',op:'yard'})
  game.action(p,packet(p,'bowls','track'))
  assert.equal(p.quests.track,'bowls')
  reject(game,p,packet(p,'bowls'))

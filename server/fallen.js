@@ -1,29 +1,28 @@
-import {whereabouts} from '../shared/crewmates.js'
 import {resetCombat} from './combat.js'
+import {carry} from './marches.js'
 import {hold,reach,call,arm,spent} from '../shared/fallen.js'
 
 // Nobody who goes down within a shout of a friend has to be carried home by a
 // stranger. They lie where they fell and keep an eye on the clock, and the
 // friend gets there or does not. Alone, it is the ferryman, as it always was.
 const {hypot,min,max}=Math
-const spot=p=>p.travel||p,deck=p=>p.travel?.deck?.id||0
+const deck=p=>p.travel.deck?.id||0
 // On their feet, in the same place, and near enough to be shouted at.
-const able=(o,p)=>o!==p&&o.hp>0&&!o.down&&!o.soar&&!o.flight&&!!o.travel===!!p.travel&&(o.travel||!whereabouts(o))&&deck(o)===deck(p)&&
- hypot(spot(o).x-spot(p).x,spot(o).z-spot(p).z)<call
-export const helper=(world,p)=>[...world.active.values()].filter(o=>able(o,p)).sort((a,b)=>hypot(spot(a).x-spot(p).x,spot(a).z-spot(p).z)-hypot(spot(b).x-spot(p).x,spot(b).z-spot(p).z))[0]
-const area=(world,p)=>p.travel?world.marches:world
+const able=(o,p)=>o!==p&&o.hp>0&&!o.down&&!o.soar&&!o.flight&&!!o.travel&&!!p.travel&&deck(o)===deck(p)&&
+ hypot(o.travel.x-p.travel.x,o.travel.z-p.travel.z)<call
+export const helper=(world,p)=>[...world.active.values()].filter(o=>able(o,p)).sort((a,b)=>hypot(a.travel.x-p.travel.x,a.travel.z-p.travel.z)-hypot(b.travel.x-p.travel.x,b.travel.z-p.travel.z))[0]
 // True if they are down and not gone.
 export function goDown(world,p){
  if(!p||p.hp>0||p.down)return !!p?.down
  if(!helper(world,p))return false
- resetCombat(area(world,p),p.travel||p)
+ resetCombat(world.marches,p.travel)
  p.hp=0;p.guard=p.aim=false;p.stamina=100;p.down={at:world.w.time,until:world.w.time+hold,k:0,by:0};delete p.lifting
  world.emit({type:'fallen',op:'down',id:p.id,name:p.name})
  return true
 }
 function carried(world,p){
  delete p.down
- if(p.travel)world.marches.rescue(p.travel);else world.rescue(p)
+ carry(world,p)
  for(const o of world.active.values())if(o!==p)world.msg('The ferryman has taken '+p.name+' home','',o.id)
 }
 export function up(world,p,by){
@@ -37,7 +36,7 @@ export function fallenAction(world,p,a){
  if(a.op!=='lift'||p.down||p.hp<=0)return
  const o=world.active.get(a.id);if(o?.down&&close(o,p)){p.lifting={id:o.id,hp:p.hp};p.guard=p.aim=false}
 }
-const close=(o,p)=>able(p,o)&&hypot(spot(o).x-spot(p).x,spot(o).z-spot(p).z)<reach+.5&&Math.abs((spot(o).y||0)-(spot(p).y||0))<2
+const close=(o,p)=>able(p,o)&&hypot(o.travel.x-p.travel.x,o.travel.z-p.travel.z)<reach+.5&&Math.abs((o.travel.y||0)-(p.travel.y||0))<2
 export function tickFallen(world){
  const now=world.w.time
  for(const p of world.active.values()){
@@ -62,4 +61,4 @@ export function tickFallen(world){
   if(now>d.until)carried(world,p)
  }
 }
-export const helpless=(p,a)=>!!p.down&&!['fallen','still','quest'].includes(a.type)&&!(a.type==='pose'||a.type==='expedition'&&a.op==='move')
+export const helpless=(p,a)=>!!p.down&&!['fallen','still','quest'].includes(a.type)&&!(a.type==='expedition'&&a.op==='move')

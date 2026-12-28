@@ -47,9 +47,9 @@ function produce(w,p,b,id){
 export function workshopAction(world,p,a){
  const {w}=world,ws=w.workshop
  const fail=message=>world.msg(message,'',p.id)
- if(p.hp<=0||p.fishing||!p.travel&&(p.boat||p.atYard||p.ship?.active))return fail('Stand on land first')
- const b=(p.travel?w.province:w).builds.find(j=>j.id===a.base)
- const q=p.travel||p
+ if(p.hp<=0||p.fishing||!p.travel)return fail('Stand on land first')
+ const b=w.province.builds.find(j=>j.id===a.base)
+ const q=p.travel
  if(!reach(b,q))return fail('Stand near a completed hall or deck')
  const item=b.furniture?.find(f=>f.id===a.id)
  const k=a.kind
@@ -85,7 +85,7 @@ export function workshopAction(world,p,a){
  if(!Number.isFinite(a.x)||!Number.isFinite(a.z)||!Number.isInteger(a.r)||a.r<0||a.r>3)return
  const f={kind,x:snap(a.x),z:snap(a.z),r:a.r}
  if(a.op==='move')f.id=item.id
- const crew=[...world.active.values()].map(player=>p.travel?player.travel:player.travel||player.atYard||player.ship?.active?null:player)
+ const crew=[...world.active.values()].map(player=>player.travel)
  const error=placementError(b,f,crew)
  if(error)return fail(error)
  const design=furniture[kind]

@@ -6,8 +6,9 @@ import { makePiece } from '../src/carpentry.js';
 import { homes, fittings, homeFloor, homeCollision } from '../shared/homes.js';
 import { plans, structureCollision, inside } from '../shared/rules.js';
 import { building } from '../src/frontier.js';
-import { walk } from '../src/motion.js';
+import { realmLand, stride } from '../shared/lakeside.js';
 import { World } from '../server/world.js';
+import { loadAtlas } from '../server/atlas.js';
 
 const turns = [0,1,2,3];
 const kinds = Object.keys(homes);
@@ -142,17 +143,16 @@ test('raycasts find real thresholds and uninterrupted passage at shin, shoulder 
   assert.ok(!cast(building('cottage'),[-3,1.49,.31],[1,0,0],1.44));
 });
 
+// A level meadow with nothing growing on it.
+const atlas=loadAtlas(),bare=new Proxy({},{get:()=>-1});
+const meadow=y=>realmLand({...atlas,height:()=>y,water:()=>false,still:null});
 function walker(b,u,v,ground=b.y-.22) {
   const p=point(b,u,v);
-  return {
-    p:{x:p.x,z:p.z,y:ground,yaw:-b.r*Math.PI/2,perks:{}}, mode:'play',
-    w:{builds:[b],felled:{}}, t:{water:()=>false, height:()=>ground, floor:()=>ground, solid:()=>false},
-    vx:0, vy:0, vz:0, grounded:true, breath:100, steps:0,lastStep:0,
-    nodes:[], sound:{play(){}},
-  };
+  return {p:{x:p.x,z:p.z,y:ground,yaw:-b.r*Math.PI/2},t:meadow(ground),w:{builds:[b],felled:bare}};
 }
-function advance(game,frames,fwd,right=0) {
-  for (let i=0;i<frames;i++) walk(game,{fwd,right},1/60);
+function advance({p,t,w},frames,fwd) {
+  const speed=4.8*fwd;
+  for (let i=0;i<frames;i++) stride(t,p,speed*Math.sin(p.yaw),-speed*Math.cos(p.yaw),1/60,w);
 }
 
 test('real movement walks into and back out of each rotated home, stopping at walls',()=>{
@@ -160,7 +160,7 @@ test('real movement walks into and back out of each rotated home, stopping at wa
     const b=site(kind,r), {w,d}=homes[kind];
     const entry=d/2+.6;
     const g=walker(b,0,entry);
-    const frames=Math.ceil(entry*60/4.6)+2;
+    const frames=Math.round(entry*60/4.8);
     advance(g,frames,1);
     assert.ok(Math.hypot(g.p.x-b.x,g.p.z-b.z)<.14,kind+' facing '+r);
     assert.equal(g.p.y,b.y);
@@ -196,7 +196,7 @@ test('raised timber bays leave headroom underneath and stop players at a low sof
     advance(low,35,1);
     assert.equal(inside(b,low.p),false);
     const high=walker(b,0,2,b.y-2.35);
-    advance(high,56,1);
+    advance(high,49,1);
     const p=point(b,0,-1.9);
     assert.ok(Math.hypot(high.p.x-p.x,high.p.z-p.z)<.25);
     assert.equal(high.p.y,b.y-2.35);
@@ -219,10 +219,10 @@ test('the harbour bell hangs over the street side only and leaves a clear walkin
 
 test('a completed forge accepts a steel commission from inside the workroom',()=>{
   const game=new World(), p=game.add('smith','Larch');
-  const b={...site('smithy',2),id:43,x:13,z:28,y:game.t.height(13,28)+.21};
-  game.w.builds.push(b);
-  Object.assign(p,{x:b.x,y:b.y,z:b.z});
-  assert.ok(!structureCollision(b,p,.15));
+  const b={...site('smithy',2),id:43,x:-21000,z:383,y:game.atlas.height(-21000,383)+.21};
+  game.w.province.builds.push(b);
+  Object.assign(p.travel,{x:b.x,y:b.y,z:b.z});
+  assert.ok(!structureCollision(b,p.travel,.15));
   game.w.stock.gold=6;
   game.action(p,{type:'craft',kind:'order'});
   assert.ok(p.gear.steel);

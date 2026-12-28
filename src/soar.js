@@ -14,7 +14,7 @@ export function makeSoar(g,h){
  document.body.append(root)
  const canvas=root.firstChild,at=root.children[1],keys=root.lastChild,ctx=canvas.getContext('2d'),v=new Vector3()
  let on=false,body=null,kept=null,from='',quick=1,names=true,busy=false,vx=0,vy=0,vz=0,marks=null,asked=0
- const chart=()=>h.ocean()?.chart,bare=s=>s.replace(/^The /,'')
+ const chart=()=>h.ocean().chart,bare=s=>s.replace(/^The /,'')
  const floor=(x,z)=>{const c=chart(),t=townAt(c,x,z);return max(0,t?.reserved(x,z)?t.ground(x,z):c.height(x,z))}
  function list(){
   return marks??=[
@@ -31,17 +31,16 @@ export function makeSoar(g,h){
   if(!g.walker&&g.p.ship?.active){if(g.p.ship.board)return h.note('Not with hooks across');if(g.p.ship.hp<=0)return}
   busy=true
   try{
-   from=g.navPaused||g.mode==='nav'?'sea':g.walker?'foot':'home'
-   h.release();if(!h.ocean())await h.chart()
+   from=g.navPaused||g.mode==='nav'?'sea':'foot'
+   h.release()
    const o=h.ocean(),s=g.p.ship
    if(from==='sea'){o.unpause();g.navPaused=false;o.disconnect();g.helm=null}
    kept=from==='foot'?g.walker:null
-   const west=o.chart.ports.find(p=>p.id==='west'),q=kept||(from==='sea'?s:{x:west.landX,z:west.landZ,yaw:west.yaw||0}),yaw=q.yaw||0,back=from==='foot'?0:from==='sea'?46:210
-   body={x:q.x-sin(yaw)*back,z:q.z+cos(yaw)*back,y:(kept?.y||0)+(from==='foot'?5:from==='sea'?22:90),yaw,pitch:from==='foot'?-.12:-.3,steps:0,lift:0,swim:false,depth:0}
+   const q=kept||s,yaw=q.yaw||0,back=kept?0:46
+   body={x:q.x-sin(yaw)*back,z:q.z+cos(yaw)*back,y:kept?kept.y+5:22,yaw,pitch:kept?-.12:-.3,steps:0,lift:0,swim:false,depth:0}
    vx=vy=vz=0;on=true;g.walker=body;g.reveal=true
    h.send('soar',{op:'up'});h.mode('fly');h.lock()
    root.hidden=false;document.body.classList.add('soaring');h.sound('gust')
-   if(from==='home')o.settle?.()
   }finally{busy=false}
  }
  function leave(){on=false;g.reveal=false;g.walker=null;root.hidden=true;document.body.classList.remove('soaring')}
@@ -49,10 +48,9 @@ export function makeSoar(g,h){
   if(!on||busy)return
   busy=true
   try{
-   const back=kept,was=from;leave();h.send('soar',{op:'down'})
-   if(was==='foot'){g.walker=back;h.resume()}
-   else if(was==='sea')await h.ocean().open()
-   else{await h.home();h.resume()}
+   const back=kept;leave();h.send('soar',{op:'down'})
+   if(back){g.walker=back;h.resume()}
+   else await h.ocean().open()
   }finally{busy=false}
  }
  const land=()=>{if(on)h.send('soar',{op:'land',x:body.x,z:body.z,yaw:body.yaw})}

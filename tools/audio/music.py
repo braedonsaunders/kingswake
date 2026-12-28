@@ -49,7 +49,6 @@ SCORE = {
     'brigade': (150, -18, 'ALONE:A group of eight voyageurs, men and women, singing outdoors by a campfire, unaccompanied except foot stomps, spoon taps and one fiddle: the traditional French Canadian paddling song En roulant ma boule, one leader calls and everybody answers, steady paddling beat 100 bpm, rough, warm, joyful voices, natural outdoor sound. No studio production, no applause.'),
     # Stingers
     'st-victory': (10, -16, 'Short victory fanfare of nine seconds in D major: horns and strings rise over frame drums, hurdy-gurdy flourish, one big final chord that rings out.'),
-    'st-discovery': (9, -18, 'Short discovery motif of eight seconds in D lydian: harp and low whistle climb, soft strings bloom into one warm chord that rings out.'),
     'st-landfall': (10, -18, 'Short arrival motif of nine seconds in D mixolydian: fiddle and hurdy-gurdy play one welcoming folk phrase with a frame drum, final open fifth rings out.'),
     'st-battle': (6, -16, 'Very short battle call of five seconds in D minor: two huge drum hits, low strings and sackbuts stab, ends abruptly on a low D.'),
     'st-dread': (7, -18, 'Very short ominous motif of six seconds: low bowed strings slide down to D, soft gong, a cold breath of choir, rings out.'),

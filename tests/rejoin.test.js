@@ -5,7 +5,7 @@ import {whereabouts} from '../shared/crewmates.js'
 const pair=()=>{
  const said=[],world=new World(null,m=>said.push(m)),a=world.add('a'.repeat(64),'Rowan'),b=world.add('b'.repeat(64),'Iris'),port=id=>world.atlas.ports.find(p=>p.id===id)
  const sail=(p,x,z)=>{p.travel=null;p.atYard=false;Object.assign(p.ship,{active:true,anchor:false,sail:2,canvas:.5,x,z,yaw:.4,speed:5,hitAt:0})}
- const land=(p,id)=>{p.ship.port=id;Object.assign(p.ship,{x:port(id).x,z:port(id).z});world.action(p,{type:'expedition',op:'land',port:id})}
+ const land=(p,id)=>{p.travel=null;p.ship.port=id;Object.assign(p.ship,{x:port(id).x,z:port(id).z});world.action(p,{type:'expedition',op:'land',port:id})}
  return {world,a,b,said,sail,land,port,join:(p,o)=>{world.rejoined?.clear();said.length=0;world.action(p,{type:'rejoin',id:o.id});return said.find(m=>m.type==='rejoin')}}
 }
 const gap=(a,b)=>{const p=whereabouts(a),q=whereabouts(b);return Math.hypot(p.x-q.x,p.z-q.z)}
@@ -22,9 +22,8 @@ test('and at sea, with a ship of one’s own beside theirs',()=>{
  for(let i=0;i<30;i++)world.tick()
  assert.ok(b.ship.active&&b.ship.hp>0)
 })
-test('from the lake to somebody at the homestead, and to somebody in the yard',()=>{
- const {a,b,land,join,world}=pair();land(b,'elm')
- assert.equal(whereabouts(a),null);assert.equal(join(b,a).where,'home');assert.equal(b.travel,null);assert.equal(b.ship.active,false)
+test('and to somebody in the yard',()=>{
+ const {a,b,land,join,world}=pair()
  a.ship.port='salt';world.action(a,{type:'expedition',op:'yard'});land(b,'elm')
  assert.equal(join(b,a).where,'yard');assert.ok(b.atYard)
 })

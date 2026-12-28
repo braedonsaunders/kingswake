@@ -39,7 +39,7 @@ export function soarAction(world,p,a){
  for(let r=12;r<600&&!spot;r*=1.09)for(let k=0,n=Math.min(72,Math.ceil(r));k<n&&!spot;k++)spot=dry(a.x+r*Math.sin(k/n*2*Math.PI),a.z+r*Math.cos(k/n*2*Math.PI))
  if(!spot)return no('There is only water for a long way round. Fly closer to a shore')
  const off=hypot(spot.x-a.x,spot.z-a.z);if(off>25)no('Set down on the nearest shore  ·  '+Math.round(off/10)*10+' m away')
- p.soar=false;resetCombat(world,p)
+ p.soar=false;resetCombat(world.marches,p)
  // The ship is brought round to whichever pier is nearest.
  // With friends still aboard she stays where they are.
  if(s&&!p.mate&&!hands(world,s).some(q=>q!==p&&aboard(q)))pullUp(s,haven(world,spot))

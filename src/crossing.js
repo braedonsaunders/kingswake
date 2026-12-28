@@ -80,7 +80,7 @@ export async function crossing(g,view,api){
     if(m.district&&!m.boarders&&['sword','bow'].includes(g.p.tool))g.stowTool?.()
     resume()
    }
-  }else if(!m.atYard&&g.walker){g.walker=null;resume()}
+  }
  }
  async function realm(role){
   book=realmBook

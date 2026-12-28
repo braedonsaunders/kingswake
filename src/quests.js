@@ -6,7 +6,7 @@ import {shore as empty} from '../shared/firstLight.js'
 import {townAt} from '../shared/lakeside.js'
 import {harbour} from '../shared/harbours.js'
 import {roadThreat} from '../shared/marches.js'
-import {bayFinds,portFinds,diveBed} from '../shared/dives.js'
+import {portFinds,diveBed} from '../shared/dives.js'
 import {distance} from '../shared/rules.js'
 import {armed} from '../shared/justice.js'
 import {icon} from './icons.js'
@@ -41,9 +41,8 @@ export function createQuests(g,api){
   if(id&&position(port+'.inn').here)return id
  }
  function diveTarget(){
-  const q=g.walker||g.p,terrain=g.walker?api.chart():g.t
-  const sites=g.walker?portFinds:bayFinds
-  return sites.filter(s=>!Object.hasOwn(g.w.salvage||{},s.id)&&diveBed(terrain,s)!==null)
+  const q=g.walker||g.p.ship
+  return portFinds.filter(s=>!Object.hasOwn(g.w.salvage||{},s.id)&&diveBed(api.chart(),s)!==null)
    .sort((a,b)=>distance(q,a)-distance(q,b))[0]
  }
  function pages(){
@@ -66,7 +65,7 @@ export function createQuests(g,api){
 // Everything else that somebody is waiting for: the crown, letters, parcels,
  // supper, and what a town of one's own is short of. One list for the lot.
  function errands(){
-  const out=[],w=g.w,p=g.p,r=w.realm||openRealmState(),a=p.realm||traveler(),b=state(),me=g.walker||p.ship||p,s=p.first?.s
+  const out=[],w=g.w,p=g.p,r=w.realm||openRealmState(),a=p.realm||traveler(),b=state(),me=g.walker||p.ship,s=p.first?.s
   const far=o=>o&&Number.isFinite(o.x)?Math.hypot(o.x-me.x,o.z-me.z):Infinity
   if(s===0)out.push({id:'~lot',kind:'Encounter',tag:'West Reach',title:'A boat for a button',text:'Osric Grey is selling something on the pier. There are no other bidders.',on:!b.track})
   if(s===1)out.push({id:'~light',kind:'Survival',tag:'Across Keith’s Bay',title:'First light',text:'Take the boat to a shore with nobody on it, light a fire, and see who comes. Any empty shore will do.',range:far(empty),on:!b.track,pin:{...empty}})
@@ -284,12 +283,12 @@ export function createQuests(g,api){
   // replace the actual dive interaction or direct swimmers into a filled bed.
   if(entry.id==='soundings'&&page.at==='field'&&page.choices.every(c=>requirement(g.w,player(),entry,c))){
    const target=diveTarget(),n=Object.keys(g.w.salvage||{}).length
-   const hint=target?'Dive at the buoy · '+metres(distance(g.walker||g.p,target)):'Look for another shore'
+   const hint=target?'Dive at the buoy · '+metres(distance(g.walker||g.p.ship,target)):'Look for another shore'
    return {title:story.title,text:n+' recovered · '+hint,target:target&&{...target,y:0}}
   }
   if(entry.id==='pine'&&page.at==='field'){
-   const q=g.walker||g.p,land=g.walker?g.w.province:g.w
-   const target=land.builds.filter(b=>b.done).sort((a,b)=>distance(q,a)-distance(q,b))[0]
+   const q=g.walker||g.p.ship
+   const target=g.w.province.builds.filter(b=>b.done).sort((a,b)=>distance(q,a)-distance(q,b))[0]
    if(!target)return {title:story.title,text:'Find a completed building · B to build'}
    if(distance(q,target)>5)return {title:story.title,text:'Test the beams · '+metres(distance(q,target)),target}
   }
@@ -306,7 +305,7 @@ export function createQuests(g,api){
    const b=state()
    seen={at:g.clock,list:g.p?.justice?.level||g.p?.hp<=0?[]:pages().Nearby.filter(e=>e.spot.here&&(e.spot.port!=='field'||e.record&&b.track===e.id&&e.page.choices.some(c=>!requirement(g.w,player(),e,c)))&&(e.spot.role!=='road'||!impediment(g.w,player(),e.spot)))}
   }
-  return seen.list.find(e=>(e.spot.who?e.spot.role:null)===role&&(e.record||!later.has(e.id))&&(!g.walker||!g.questFolk||g.questFolk.near(e)))
+  return seen.list.find(e=>(e.spot.who?e.spot.role:null)===role&&(e.record||!later.has(e.id))&&(!g.questFolk||g.questFolk.near(e)))
  }
  // What it costs is only fair to say. What comes of it is not known yet.
  const offer=c=>c.cost?'Costs '+rewardText(c.cost):''

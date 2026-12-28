@@ -6,17 +6,17 @@ function stairBlocked(b){
 }
 
 export function joineryAction(world,p,a){
-  const {w}=world,province=!!p.travel,q=p.travel||p
+  const {w}=world,q=p.travel
   const fail=msg=>world.msg(msg,'',p.id)
-  if(!province&&(p.atYard||p.ship?.active))return
-  const builds=(province?w.province:w).builds
+  if(!q)return
+  const {builds}=w.province
   const b=builds.find(o=>o.id===a.id&&o.kind==='deck'&&o.done)
   if(!b)return fail('Choose a finished deck')
-  if(province&&Math.hypot(q.x-b.x,q.z-b.z)>43)return fail('Move within 43 metres')
+  if(Math.hypot(q.x-b.x,q.z-b.z)>43)return fail('Move within 43 metres')
   if(a.rev!==(b.joinRev||0))return fail('Your crew changed this bay. Try again.')
   if(a.kind==='toggle'){
-    if(q.boat||doorDistance(b,a.slot,q)>1.66)return fail('Move closer to the door')
-  }else if(w.raid&&!province)return fail('Defend your home before rebuilding')
+    if(doorDistance(b,a.slot,q)>1.66)return fail('Move closer to the door')
+  }
   const change=quote(builds,b,a)
   if(change.error)return fail(change.error)
   const {old,part,joinery,cost,credit,delta}=change
@@ -24,7 +24,7 @@ export function joineryAction(world,p,a){
   const next={...b,joinery}
   if(part?.kind==='stairs'&&stairBlocked(next))return fail('Move the furniture clear of the stairs')
   for(const player of world.active.values()){
-    const u=province?player.travel:player
+    const u=player.travel
     if(!u||Math.abs(u.x-b.x)>1.66||Math.abs(u.z-b.z)>1.66)continue
     if(houseCollision(next,u.x,u.y,u.z)&&!houseCollision(b,u.x,u.y,u.z))return fail('Leave room for the crew')
     if(a.slot==='loft'&&old&&u.y>b.y+.14&&Math.max(Math.abs(u.x-b.x),Math.abs(u.z-b.z))<=1.5)return fail('Clear the upper floor first')

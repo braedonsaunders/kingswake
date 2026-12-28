@@ -34,15 +34,11 @@ export function createWorkshop(g,{send,note,pose,mode,resume}){
  document.body.append(root)
  const $=s=>root.querySelector(s)
  let art,baseId,tab,group,kind,trade,current,recipe,ghost,source,signature,check=0,pending,expires,health,crewStamp,second
- const q=()=>g.walker||g.p
+ const q=()=>g.walker
  const ws=()=>g.w.workshop||blanks
- const region=()=>g.walker?g.w.province:g.w
- const buildings=()=>region().builds.filter(b=>reach(b,q())).sort((a,b)=>distance(a,q())-distance(b,q()))
+ const buildings=()=>g.w.province.builds.filter(b=>reach(b,q())).sort((a,b)=>distance(a,q())-distance(b,q()))
  function crew(){
-  return [q(),...(g.players||[]).filter(p=>p.id!==g.p.id).map(p=>{
-   if(g.walker)return p.travel
-   return p.travel||p.atYard||p.ship?.active?null:p
-  }).filter(Boolean)]
+  return [q(),...(g.players||[]).filter(p=>p.id!==g.p.id).map(p=>p.travel).filter(Boolean)]
  }
  const crewPosition=()=>JSON.stringify(crew().map(p=>[snap(p.x),snap(p.y),snap(p.z)]))
  const selected=()=>buildings().find(b=>b.id===baseId)
@@ -258,7 +254,6 @@ export function createWorkshop(g,{send,note,pose,mode,resume}){
  }
  function open(base,f){
   if(g.mode!=='play'||!g.p||g.angling?.active)return
-  if(!g.walker&&g.p.boat)return note('Step ashore to furnish a home')
   pose()
   mode('workshop')
   art??=studio()
@@ -298,7 +293,7 @@ export function createWorkshop(g,{send,note,pose,mode,resume}){
   return true
  }
  function interact(){
-  if(!g.w||!g.p||!g.walker&&g.p.boat)return null
+  if(!g.w||!g.walker)return null
   const a=q()
   let best,score=Infinity
   for(const b of buildings())for(const f of b.furniture||[]){

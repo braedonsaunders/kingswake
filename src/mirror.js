@@ -14,13 +14,13 @@ export function makeMirror(g,{send,modal,resume,page}){
  const mine=()=>({id:g.p.id,look,gear:g.p.gear,skills:g.p.skills,tool:'hands'})
  // Somewhere there is room to stand back from oneself.
  function room(q){
-  const free=a=>{for(let r=.8;r<=3.6;r+=.4){const x=q.x+sin(a)*r,z=q.z-cos(a)*r;if(g.walker?g.solid?.(x,z)||Math.abs((g.floorAt?.(x,z,q.y)??q.y)-q.y)>1.1:g.t.solid(x,q.y+1.4,z)||g.w.builds.some(b=>Math.hypot(b.x-x,b.z-z)<2.2))return r}return 9}
+  const free=a=>{for(let r=.8;r<=3.6;r+=.4){const x=q.x+sin(a)*r,z=q.z-cos(a)*r;if(g.solid?.(x,z)||Math.abs((g.floorAt?.(x,z,q.y)??q.y)-q.y)>1.1)return r}return 9}
   let best=q.yaw,far=0;for(const o of [0,.4,-.4,.8,-.8,1.3,-1.3,2,-2,2.7,-2.7,PI]){const r=free(q.yaw+o);if(r>far+.3){far=r;best=q.yaw+o}if(far>3.6)break}
   return {yaw:best,r:min(3.35,max(1.7,far-.45))}
  }
  function open(){
-  const q=g.walker||(g.p.travel||g.p.ship?.active||g.p.atYard?null:g.p)
-  if(!q||q.swim||q.deck||g.p.down||g.p.flight||g.p.boat)return false
+  const q=g.walker
+  if(!q||q.swim||q.deck||g.p.down||g.p.flight)return false
   g.stowTool?.();look={...lookOf(g.p,eldest(g.players,g.p))};if(look.deal!=null)look=plain(look)
   saved=JSON.stringify(look);const r=room(q);at={x:q.x,y:q.y,z:q.z,...r};spin=.35;turn=0;going=false;k=0;draw();return true
  }

@@ -24,7 +24,7 @@ export function release(root){
 // when they move something.
 export function drawFurniture(g){
  const scenes=new WeakMap()
- return function draw(scene,camera,province){
+ return function draw(scene,camera){
   if(!g.w)return
   if(!scenes.has(scene)){
    const light=new T.PointLight(0xffb060,0,5,2)
@@ -33,7 +33,7 @@ export function drawFurniture(g){
   }
   const {light,rooms}=scenes.get(scene),eye=camera.position,keep=new Set()
   let nearest=10,flame
-  for(const b of (province?g.w.province:g.w).builds){
+  for(const b of g.w.province.builds){
    if(!b.furniture?.length)continue
    const far=Math.hypot(b.x-eye.x,b.z-eye.z)
    if(far>60)continue

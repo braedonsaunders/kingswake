@@ -3,10 +3,10 @@ import assert from 'node:assert/strict'
 import {Scene} from 'three'
 import {World} from '../server/world.js'
 import {townAt,pierLanding,walkable} from '../shared/lakeside.js'
-import {bayFinds,portFinds,diveBed,diveFind} from '../shared/dives.js'
+import {portFinds,diveBed,diveFind} from '../shared/dives.js'
 import {diveSites} from '../src/dives.js'
 
-const first=bayFinds[0]
+const first=portFinds[0]
 function swim(t,{x,z}){
  const y=t.height(x,z)+.1
  return {x,y,z,depth:-.59-y,swim:true}
@@ -15,20 +15,16 @@ function claim(game,p,id=first.id){
  game.action(p,{type:'dive',id})
 }
 
-test('both shores have reachable submerged finds outside town structures',()=>{
- const game=new World(),p=game.add('one','Gannet')
+test('every find lies within reach of a diver and outside town structures',()=>{
+ const game=new World(),p=game.add('one','Gannet'),t=game.atlas
  let gold=0
- for(const site of [...bayFinds,...portFinds]){
-  const abroad=portFinds.includes(site),t=abroad?game.atlas:game.t
-  const q=swim(t,site)
+ for(const site of portFinds){
+  const q=swim(t,site),town=townAt(t,q.x,q.z)
   assert.ok(q.depth>.44&&q.depth<=10,site.id)
   assert.ok(diveBed(t,site)<-2,site.id)
-  if(abroad){
-   const town=townAt(t,q.x,q.z)
-   assert.equal(town.port.id,site.id)
-   assert.equal(town.reserved(q.x,q.z),false)
-   p.travel=q
-  }else Object.assign(p,q)
+  assert.equal(town.port.id,site.id)
+  assert.equal(town.reserved(q.x,q.z),false)
+  p.travel=q
   assert.deepEqual(diveFind(game.w,p,t),{id:site.id,label:site.label})
   claim(game,p,site.id)
   gold+=site.gold
@@ -39,18 +35,17 @@ test('both shores have reachable submerged finds outside town structures',()=>{
 
 test('an authoritative dive pose beats a forged claim and only one crew member can recover a find',()=>{
  const game=new World(),a=game.add('one','Gannet'),b=game.add('two','Kestrel')
- const chest=swim(game.t,first)
+ const chest=swim(game.atlas,first)
  game.action(a,{type:'dive',id:first.id,...chest})
- for(const invalid of [{boat:true},{hp:0},{ship:{active:true}},{atYard:true},{swim:false},
-   {travel:chest},{depth:0,y:-.59},{depth:.41,y:-1},{x:first.x+3},{x:NaN},{depth:10.5,y:-11.09}]){
-  assert.equal(diveFind(game.w,{...a,...chest,...invalid},game.t),null)
- }
+ assert.equal(diveFind(game.w,{...a,hp:0,travel:chest},game.atlas),null)
+ assert.equal(diveFind(game.w,{...a,travel:null},game.atlas),null)
+ for(const invalid of [{swim:false},{depth:0,y:-.59},{depth:.41,y:-1},{x:first.x+3},{x:NaN},{depth:10.5,y:-11.09}])
+  assert.equal(diveFind(game.w,{...a,travel:{...chest,...invalid}},game.atlas),null)
  for(const p of [a,b]){
-  Object.assign(p,{x:chest.x,y:-.59,z:chest.z})
-  game.action(p,{type:'pose',...chest,yaw:0,pitch:0,tool:'hands'})
-  assert.equal(diveFind(game.w,p,game.t)?.id,first.id)
+  p.travel={...chest}
+  assert.equal(diveFind(game.w,p,game.atlas)?.id,first.id)
  }
- for(const id of [undefined,null,{},'__proto__',portFinds[0].id,bayFinds[1].id])game.action(a,{type:'dive',id})
+ for(const id of [undefined,null,{},'__proto__',portFinds[1].id])game.action(a,{type:'dive',id})
  assert.equal(game.w.stock.gold,0)
  claim(game,b)
  claim(game,a)
@@ -64,27 +59,25 @@ test('an authoritative dive pose beats a forged claim and only one crew member c
 })
 
 test('a buried site cannot be claimed or rendered, and locating it never edits the bed',()=>{
- const game=new World(),p=game.add('one','Gannet'),t=game.t,scene=new Scene()
- Object.assign(p,swim(t,first))
- const update=diveSites(scene,t,false)
- update(game,{position:p})
+ const game=new World(),p=game.add('one','Gannet'),t=game.atlas,scene=new Scene(),q=p.travel=swim(t,first)
+ const update=diveSites(scene,t)
+ update(game,{position:q})
  const art=scene.getObjectByName(first.label)
  assert.ok(art.visible)
  assert.equal(diveFind(game.w,p,t)?.id,first.id)
- assert.equal(game.edits.length,0)
- t.edit({x:p.x,z:p.z,y:p.y,r:1.3,fill:true})
- const bed=t.height(p.x,p.z)
- update(game,{position:p})
+ assert.equal(game.earth.length,0)
+ t.apply({x:q.x,z:q.z,y:q.y,r:1.3,fill:true})
+ const bed=t.height(q.x,q.z)
+ update(game,{position:q})
  assert.equal(art.visible,false)
  claim(game,p)
  assert.equal(game.w.stock.gold,0)
- assert.equal(t.height(p.x,p.z),bed)
+ assert.equal(t.height(q.x,q.z),bed)
 })
 
 test('the West Reach pilot’s chest is a short swim north of the starting pier',()=>{
  const game=new World(),p=game.add('one','Gannet')
  const site=portFinds.find(s=>s.id==='west')
- game.action(p,{type:'expedition',op:'land',port:'west'})
  const {x,z}=p.travel
  function move(z,depth){
   game.action(p,{type:'expedition',op:'move',x,z,yaw:0,pitch:-.7,depth})
@@ -101,7 +94,7 @@ test('the West Reach pilot’s chest is a short swim north of the starting pier'
 })
 
 test('offshore art stays dormant at sea and revisiting reuses the same meshes',()=>{
- const game=new World(),scene=new Scene(),update=diveSites(scene,game.atlas,true)
+ const game=new World(),scene=new Scene(),update=diveSites(scene,game.atlas)
  const far={position:{x:0,z:0}},near={position:portFinds[0]}
  update(game,far)
  assert.equal(scene.children.length,0)

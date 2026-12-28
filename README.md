@@ -101,12 +101,11 @@ In another terminal, after building the production files, run the following comm
 
 ```sh
 export PLAYWRIGHT_SKIP_BROWSER_GC=1
-VOYAGE=1 node tests/play.mjs
+node tests/play.mjs
 CREW=1 node tests/sea.mjs
 node tests/helm.mjs
 node tests/swimming.mjs
 node tests/joinery.visual.js
-PROVINCE=1 node tests/joinery.visual.js
 node tests/workshop.visual.js
 node tests/justice.visual.js
 node tests/quests.visual.js
@@ -116,7 +115,7 @@ node tests/pace.mjs
 node tests/streaming.mjs
 ```
 
-`tests/shore.mjs` creates and closes its own temporary server using the built files. The frame checks separate browser presentation, CPU submission and completed WebGL work. Results depend on display scheduling, browser load and quality settings.
+`tests/play.mjs` starts and stops its own server. So does `tests/shore.mjs`, using the built files. The frame checks separate browser presentation, CPU submission and completed WebGL work. Results depend on display scheduling, browser load and quality settings.
 
 ## Credits
 

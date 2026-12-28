@@ -22,7 +22,7 @@ Real topography upload and pre-game map editing belong to a **later, separate sa
 
 Walk, fight, gather, dig and build in first person with visible hands and tools. Enter a survey view to plan large projects, then return to the ground to check a view through a window or move the door. The survey view plans work. There is no decision to include army command.
 
-Both tunnels with intact roofs and navigable water through excavations matter from the first playable region. Keep that region compact enough to do both well. A shovel starts the work. Later machinery makes ambitious earthworks achievable. Separate solid terrain, exposed air and connected water so a dry tunnel beneath a ridge can become a passage when opened to the lake. A player and their partner must see and collide with the same result.
+Both tunnels with intact roofs and navigable water through excavations matter. A shovel starts the work. Later machinery makes ambitious earthworks achievable. Separate solid terrain, exposed air and connected water so a dry tunnel beneath a ridge can become a passage when opened to the lake. A player and their partner must see and collide with the same result.
 
 Players lay out the whole fort before they have all the materials. Every block costs resources. Villagers draw from stockpiles to build in stages. Let players prioritize a wall, help with deliveries or finish a piece by hand. Aim for precise placement, repetition tools and useful interior detail. Deep crafting and adventure take priority over factory management or elaborate structural failure.
 

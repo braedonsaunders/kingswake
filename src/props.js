@@ -3,7 +3,7 @@ import * as T from 'three'
 import library from './library.js'
 import {transcoder,sheaf,bind} from './surfaces.js'
 
-// Every barrel, mug and fish in both worlds comes out of one packed library.
+// Every barrel, mug and fish on the lake comes out of one packed library.
 // All of them share a vertex buffer, a pair of texture sheets and a material,
 // so whatever stands in a street is one draw call, and each piece still picks
 // its own level of detail and is culled on its own.

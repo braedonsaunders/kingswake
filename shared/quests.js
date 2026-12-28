@@ -46,7 +46,7 @@ export function locate(at,p,chart){
  const info=place(at),{port,role}=info,q=p.travel||p
  const result={...info,here:false,range:Infinity}
  if(p.atYard||!p.travel&&p.ship?.active)return result
- if(port==='field')return {...result,here:!q.swim&&!q.boat,range:0}
+ if(port==='field')return {...result,here:!q.swim,range:0}
  if(!p.travel&&port!=='site')return result
  let target,radius=5
  if(port==='site'){
@@ -90,7 +90,7 @@ export function impediment(w,p,spot){
  if(p.hp<=0||p.justice?.until>w.time)return 'Wait until you are free.'
  if(!spot.here)return 'Go to '+spot.name
  if(p.travel&&p.justice?.level)return 'Settle your warrant with the watch first.'
- if(p.travel?roadThreat(w,p.travel):w.enemies?.some(e=>e.hp>0&&distance(p,e)<10))return 'Get clear of the fighting.'
+ if(p.travel&&roadThreat(w,p.travel))return 'Get clear of the fighting.'
  if(spot.role==='road'&&!w.province.encounters?.['road-'+spot.port]?.cleared)return 'Clear the camp before searching it.'
  if(p.travel&&spot.role!=='road'&&!['field','site'].includes(spot.port)){
   if(armed(p))return 'Press R to put your weapon away.'
@@ -105,9 +105,8 @@ export function requirement(w,p,entry,choice){
  const key=({roof:'hammer',climb:'hands'})[need]||need
  if(tool&&p.tool!==key)return key==='hands'?'Press R to free both hands':'Equip your '+tool
  if(need==='climb'&&(p.travel?.steps||0)<55)return 'Walk another '+Math.ceil(55-(p.travel?.steps||0))+' m'
- if(need==='hungry'&&p.food>=60)return 'Return below 60 hunger'
  if(need==='record'&&!p.justice?.record)return 'Only for those with a watch record'
- if(need==='roof'&&!(p.travel?w.province:w).builds.some(b=>b.done&&inside(b,p.travel||p,3)))return 'Stand beside a finished building'
+ if(need==='roof'&&!w.province.builds.some(b=>b.done&&inside(b,p.travel,3)))return 'Stand beside a finished building'
  const task=({logging:'Split a fresh trunk with your axe',mining:'Mine stone or dig with a spade',
   landed:'Land a new fish with K',released:'Release a new catch with K'})[need]
  if(task&&counts(p)[need]<=entry.record.base[need])return task

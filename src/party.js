@@ -1,5 +1,5 @@
 import {hold,reach} from '../shared/fallen.js'
-import {mates,whereabouts,helmOf,aboard,apart} from '../shared/crewmates.js'
+import {mates,helmOf,aboard,apart} from '../shared/crewmates.js'
 import {roadThreat} from '../shared/marches.js'
 import {pad,words} from './pad.js'
 import './party.css'
@@ -14,8 +14,7 @@ export function makeParty(g,{send,note,held,place}){
  fallen.innerHTML='<div class="ring"><b></b></div><h3></h3><p></p><small></small><i class="quit"><u></u></i>'
  const [ring,title,line,hint,quit]=fallen.children,last=new Map()
  let helping=null,giving=0,was='',asked=-9
- const here=p=>p.travel||(whereabouts(p)?null:p),me=()=>g.walker||(whereabouts(g.p)?null:g.p)
- const away=o=>{const a=here(o),q=me();return a&&q&&!!o.travel===!!g.walker?hypot(a.x-q.x,a.z-q.z):Infinity}
+ const away=o=>{const a=o.travel,q=g.walker;return a&&q?hypot(a.x-q.x,a.z-q.z):Infinity}
  const write=(e,t)=>{if(e.kw!==t)e.textContent=e.kw=t}
  // In a word or two, what somebody is doing just now.
  function doing(o){
@@ -37,7 +36,7 @@ export function makeParty(g,{send,note,held,place}){
   }
   if(s?.active){if(s.hp<=0)return ['Going down','bad'];if(s.hitAt&&t-s.hitAt<12)return ['Under fire','warn'];if(o.race)return ['Racing','']
    return [s.id===g.p.ship?.id?helmOf(g.players,s)===o.id?'At the helm':aboard(o)?'On deck':'':s.anchor?'At anchor':'Under sail','']}
-  return [o.atYard?'In the shipyard':g.walker||g.mode==='nav'?'At the homestead':'','']
+  return [o.atYard?'In the shipyard':'','']
  }
  // Things that happen to a friend out of sight are worth a word.
  function watch(o){
@@ -53,9 +52,9 @@ export function makeParty(g,{send,note,held,place}){
  }
  // --- somebody down
  function near(){
-  const q=me();if(!q||g.p.down||g.p.hp<=0||q.swim||g.p.flight||g.p.soar||g.odd?.busy)return null
+  const q=g.walker;if(!q||g.p.down||g.p.hp<=0||q.swim||g.p.flight||g.p.soar||g.odd?.busy)return null
   let best=null,d=reach
-  for(const o of mates(g)){if(!o.down||(o.travel?.deck?.id||0)!==(q.deck?.id||0))continue;const a=here(o),k=away(o);if(k<d&&Math.abs((a.y||0)-(q.y||0))<1.8){d=k;best=o}}
+  for(const o of mates(g)){const a=o.travel;if(!o.down||!a||(a.deck?.id||0)!==(q.deck?.id||0))continue;const k=away(o);if(k<d&&Math.abs((a.y||0)-(q.y||0))<1.8){d=k;best=o}}
   return best
  }
  function help(){

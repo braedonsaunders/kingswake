@@ -9,11 +9,11 @@ export const supplies={
 export const toolUse={
  axe:['Logging','Set the fall with your final stroke. Wait for the trunk to settle, then split it for timber.'],
  pick:['Mining','Break ironstone to stock your crew with stone and iron. Wedges speed the work.'],
- shovel:['Mining','Cut into a slope or dredge from a skiff. Right click or hold Z to raise the ground or dam a channel for one stone per load.'],
+ shovel:['Mining','Cut into a slope. Right click or hold Z to raise the ground or dam a channel for one stone per load.'],
  sword:['Fighting','Chain three cuts. Time your guard to parry. Dodge with V, then counter before your foe recovers.'],
  hammer:['Building','Stand within reach of a plan and drive each piece into place. Your crew can finish the rest.'],
  bow:['Fighting','Hold guard to take aim, then fire. Allow for drop over long distances.'],
- drill:['Mining','Bore a passage through rock. Fire from a skiff to cut at water level. Advance after each cut.'],
+ drill:['Mining','Bore a passage through rock. Advance after each cut.'],
  lantern:['Exploration','Carry a flame into darkness. Beacon oil gives a wider pool of light.']
 }
 export const owns=(p,k)=>!!(tools.includes(k)&&(!['drill','bow'].includes(k)||p.gear[k])||Object.hasOwn(supplies,k)&&p.pack?.[k]>0)
@@ -51,7 +51,6 @@ export function bindSlot(p,k,index){
 export function needs(w,p,k){
  if(k==='wedge'&&p.skills.mining<1)return 'Requires mining 1'
  if(k==='oil'&&!built(w,'cottage'))return 'Requires a hearth hall'
- if(k==='stew'&&!w.guild)return 'Welcome the first guild'
  if((p.pack[k]||0)+supplies[k].batch>24)return 'Pack full'
  if(!afford(w.stock,supplies[k].cost))return 'Insufficient supplies'
  return ''

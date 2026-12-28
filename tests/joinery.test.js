@@ -2,10 +2,10 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {Box3,Vector3,Raycaster} from 'three'
 import {World} from '../server/world.js'
+import {loadAtlas} from '../server/atlas.js'
 import {at,floorAt} from '../shared/foundation.js'
 import {structureCollision} from '../shared/rules.js'
-import {walkable} from '../shared/lakeside.js'
-import {walk} from '../src/motion.js'
+import {realmLand,stride,walkable} from '../shared/lakeside.js'
 import {panelModel} from '../src/carpentry.js'
 import {structure,disposeBuild} from '../src/foundation.js'
 import {panels,quote,lift,opposite,nearestDoor,furnishingClear} from '../shared/joinery.js'
@@ -65,23 +65,24 @@ test('stairs, floor below and loft seams support all turns without a jump or a c
  }
 })
 
-test('homestead locomotion walks a complete flight into an enclosed landing on every bearing',()=>{
+test('a walker takes a complete flight into an enclosed landing on every bearing',()=>{
  for(let r=0;r<4;r++){
   const b=deck({r,joinery:{loft:{kind:'stairs',r:0},e00:{kind:'wall'},e10:{kind:'wall'}}})
-  const p={...point(b,-.64,-1.39),yaw:Math.PI-r*Math.PI/2,perks:{}}
-  const g={p,w:{builds:[b],felled:{}},mode:'play',t:{camps:[],solid:()=>false,water:()=>false,floor:()=>3.8},nodes:[],sound:{play(){}},vx:0,vy:0,vz:0,steps:0,breath:100}
-  for(let i=0;i<51;i++)walk(g,{fwd:1,right:0},1/60)
+  const p={...point(b,-.64,-1.39),yaw:Math.PI-r*Math.PI/2}
+  const t=realmLand({...loadAtlas(),height:()=>3.8,water:()=>false,still:null}),w={builds:[b],felled:new Proxy({},{get:()=>-1})}
+  const walk=(fwd,right)=>stride(t,p,4.8*(fwd*Math.sin(p.yaw)+right*Math.cos(p.yaw)),4.8*(right*Math.sin(p.yaw)-fwd*Math.cos(p.yaw)),1/60,w)
+  for(let i=0;i<51;i++)walk(1,0)
   assert.equal(p.y,b.y+lift)
   assert.equal(structureCollision(b,p),false)
-  for(let i=0;i<18;i++)walk(g,{fwd:0,right:-1},1/60)
+  for(let i=0;i<18;i++)walk(0,-1)
   assert.equal(p.y,b.y+lift)
  }
 })
 
 test('authority, shared stores, salvage credit, conflicting edits, door use and persistence',()=>{
  const w=new World(),p=w.add('aa','A'),crew=w.add('bb','B')
- const b=deck({z:28,owner:p.id,id:++w.w.serial})
- w.w.builds.push(b)
+ const b=deck({x:-21000,z:383,owner:p.id,id:++w.w.serial}),land=w.w.province
+ land.builds.push(b);p.travel=point(b,0,6);crew.travel=point(b,0,6)
  for(const extra of [{mat:'__proto__'},{rev:-1},{slot:'e20'},{kind:'constructor'},{kind:['wall']},{slot:'roof',kind:'shed',mat:'shake',r:9}])edit(w,p,b,'e00','wall',extra)
  assert.equal(b.joinRev,undefined)
  Object.assign(w.w.stock,{wood:10,stone:6,ore:2})
@@ -98,10 +99,10 @@ test('authority, shared stores, salvage credit, conflicting edits, door use and 
  assert.equal(w.w.stock.wood,6)
  edit(w,crew,b,'e00','toggle')
  assert.ok(!b.joinery.e00.open)
- Object.assign(crew,point(b,0,2.24))
+ Object.assign(crew.travel,point(b,0,2.24))
  edit(w,crew,b,'e00','toggle')
  assert.ok(b.joinery.e00.open)
- Object.assign(crew,point(b,0,1.38))
+ Object.assign(crew.travel,point(b,0,1.38))
  edit(w,p,b,'e01','strip')
  assert.equal(w.w.stock.wood,7)
  assert.equal(w.w.stock.stone,5)
@@ -109,8 +110,8 @@ test('authority, shared stores, salvage credit, conflicting edits, door use and 
  edit(w,crew,b,'e00','toggle')
  assert.ok(b.joinery.e00.open)
  const restored=new World(JSON.parse(JSON.stringify(w.save())))
- assert.deepEqual(restored.w.builds[0],b)
- const copy=restored.w.builds[0]
+ assert.deepEqual(restored.w.province.builds[0],b)
+ const copy=restored.w.province.builds[0]
  edit(restored,restored.add('aa','A'),copy,'roof','hip')
  assert.equal(copy.joinery.roof.kind,'hip')
 })
@@ -120,6 +121,7 @@ test('province action is scoped to the current shore, protects furnishings and s
  const b=deck({x:-21000,z:383,y:w.atlas.height(-21000,383)+1.4,owner:p.id,id:++w.w.serial})
  land.builds.push(b)
  Object.assign(w.w.stock,{wood:30,stone:2})
+ p.travel=null
  edit(w,p,b,'loft','stairs')
  assert.ok(!b.joinery)
  p.travel=point(b,44,0)
@@ -174,24 +176,20 @@ test('all panel meshes remain in their individual socket with shared, finite geo
  }
 })
 
-test('edge ladders climb onto the deck from water and cliff feet in both districts',()=>{
+test('edge ladders climb onto the deck from water and cliff feet',()=>{
  const w=new World(),p=w.add('qa','Climber')
  w.w.stock.wood=100
- for(const province of [false,true]){
-  const land=province?w.w.province:w.w
-  const b=deck({id:++w.w.serial,owner:p.id,posts:[4,5.2,6,6.4],r:3})
-  land.builds.push(b)
-  if(province)p.travel=point(b,0,0)
-  const q=p.travel||p
-  for(let r=0;r<4;r++){
-   const axis=frame(b,r)
-   Object.assign(q,point(axis,0,2,-4.55))
-   edit(w,p,b,'e0'+r,'ladder',{drop:1000})
-   assert.equal(b.joinery['e0'+r].drop,7)
-   w.action(p,province?{type:'expedition',op:'climb'}:{type:'climb'})
-   assert.deepEqual({x:q.x,y:q.y,z:q.z},point(axis,0,1.36))
-   assert.equal(structureCollision(b,q),false)
-   assert.equal(floorAt(b,q.x,q.z),q.y)
-  }
+ const b=deck({id:++w.w.serial,owner:p.id,posts:[4,5.2,6,6.4],r:3})
+ w.w.province.builds.push(b)
+ const q=p.travel=point(b,0,0)
+ for(let r=0;r<4;r++){
+  const axis=frame(b,r)
+  Object.assign(q,point(axis,0,2,-4.55))
+  edit(w,p,b,'e0'+r,'ladder',{drop:1000})
+  assert.equal(b.joinery['e0'+r].drop,7)
+  w.action(p,{type:'expedition',op:'climb'})
+  assert.deepEqual({x:q.x,y:q.y,z:q.z},point(axis,0,1.36))
+  assert.equal(structureCollision(b,q),false)
+  assert.equal(floorAt(b,q.x,q.z),q.y)
  }
 })

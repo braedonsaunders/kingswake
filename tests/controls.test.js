@@ -19,6 +19,7 @@ test('pennants and dial agree with true wind at anchor and apparent wind under s
 test('solo pause preserves momentum, ends for a partner and never persists across reconnects',()=>{
  const game=new World(),p=game.add('lee','Lee')
  const command=(op,fields)=>game.action(p,{type:'navy',op,rev:p.ship.rev,...fields})
+ game.action(p,{type:'expedition',op:'yard'})
  command('depart',{port:'west'})
  game.tick()
  assert.ok(p.ship.speed>0)
@@ -101,38 +102,14 @@ test('lake depth is validated at the server before the next dive and landing',()
  assert.equal(q.y,-.59)
 })
 
-test('a submerged player cannot swing, parry or board before surfacing',()=>{
- const game=new World(),p=game.add('lee','Lee')
- const {x,z}= {x:4.5,z:9.2}
- Object.assign(p,{x,y:-.59,z})
- const events=[]
- game.emit=m=>events.push(m)
- game.move(p,{x,y:-2,z,tool:'sword',guard:true,yaw:0,pitch:0})
- assert.ok(p.swim&&p.depth>1)
+test('a submerged player cannot swing, parry or dodge',()=>{
+ const events=[],game=new World(null,m=>events.push(m)),p=game.add('lee','Lee'),q=p.travel
+ Object.assign(q,{x:-21167.8,z:374.7,swim:true,y:-.59,depth:0});p.district=''
+ game.action(p,{type:'expedition',op:'move',x:q.x,z:q.z,tool:'sword',guard:true,yaw:0,pitch:0,depth:1.9})
+ assert.ok(q.swim&&q.depth>1)
+ assert.equal(p.tool,'sword')
  assert.equal(p.guard,false)
- game.action(p,{type:'attack'})
+ game.action(p,{type:'expedition',op:'attack'})
  game.action(p,{type:'combat',move:'dodge',right:1,fwd:0})
- game.action(p,{type:'boat'})
  assert.ok(!events.some(e=>e.type==='combat'||e.type==='swing'))
- assert.ok(!p.boat)
- game.move(p,{x,y:-.59,z,tool:'sword',guard:false,yaw:0,pitch:0})
- game.action(p,{type:'boat'})
- assert.ok(p.boat)
 })
-
-
-test('disembarking by either jetty lands on the boards and a second launch keeps the canal line',()=>{
- const game=new World(),p=game.add('r','Rook')
- for(const z of [12,-23.5]){
-  Object.assign(p,{boat:true,x:0,y:0,z})
-  game.action(p,{type:'boat'})
-  assert.equal(p.boat,false)
-  assert.equal(p.y,.33)
-  assert.ok(!p.swim)
-  game.action(p,{type:'boat'})
-  assert.ok(p.boat)
-  assert.equal(p.x,0)
-  assert.equal(p.z,z)
- }
-})
-

@@ -1,9 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Box3, Raycaster, Vector3 } from 'three';
-import { Terrain } from '../shared/terrain.js';
 import { pieces, pieceHeight, pieceError, pieceFloor, pieceCollision } from '../shared/carpentry.js';
 import { makePiece } from '../src/carpentry.js';
+import { loadAtlas } from '../server/atlas.js';
+import { realmLand } from '../shared/lakeside.js';
 
 const flat = h => ({ height: () => h });
 const build = (kind, r = 0) => ({ kind, x: 7.5, y: 4.13, z: -3, r });
@@ -35,18 +36,18 @@ test('survey sees ridges between posts and follows the rotated plan', () => {
 });
 
 test('a half-grid pier joins dry land to deep water across both exact seams', () => {
-  const t = new Terrain();
-  const x = 8.5;
-  const pier = [['canopy', 17], ['arch', 15], ['deck', 13]].map(([kind, z]) => {
+  const t = realmLand(loadAtlas());
+  const x = -21054.5;
+  const pier = [['canopy', 381], ['arch', 383], ['deck', 385]].map(([kind, z]) => {
     const b = { kind, x, z, r: 0 };
     assert.equal(pieceError(t, b), '');
     return { ...b, y: pieceHeight(t, b) };
   });
-  assert.equal(t.water(x, 18.6), false);
-  assert.equal(t.water(x, 13), true);
-  let feet = t.height(x, 18.6);
+  assert.equal(t.water(x, 379.4), false);
+  assert.equal(t.water(x, 385), true);
+  let feet = t.height(x, 379.4);
   for (let i = 0; i <= 56; i++) {
-    const z = 18.5 - i / 8;
+    const z = 379.5 + i / 8;
     const surface = Math.max(...pier.map(b => pieceFloor(b, x, z)));
     assert.ok(surface > Math.max(0, t.height(x, z)), `uncovered at ${z}`);
     assert.ok(Math.abs(surface - feet) < .53);
@@ -54,7 +55,7 @@ test('a half-grid pier joins dry land to deep water across both exact seams', ()
     feet = surface;
   }
   assert.equal(feet, .33);
-  assert.equal(pieceFloor(pier[2], x, 11.49), -Infinity);
+  assert.equal(pieceFloor(pier[2], x, 386.51), -Infinity);
 });
 
 test('posts, openings, boards and solid rails track the four Three.js quarter turns', () => {

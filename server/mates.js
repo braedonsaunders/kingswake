@@ -41,7 +41,7 @@ export function wheel(world,p){
  world.msg(p.name+' asks for the helm','bell',q.id);world.msg('You ask '+q.name+' for the helm','',p.id)
 }
 const carry=(world,p)=>{
- leaveAngling(world,p);resetCombat(world,p)
+ leaveAngling(world,p);resetCombat(world.marches,p)
  Object.assign(p,{travel:null,district:'',atYard:true,guard:false})
  world.emit({type:'rejoin',only:p.id,where:p.ship.active?'sea':'yard',travel:null,district:'',atYard:true})
 }
@@ -53,7 +53,6 @@ export function signOn(world,p,a){
  if(p.flight||p.soar)return no('Come down first')
  if(own.board||p.ship.board||own.hitAt&&now-own.hitAt<20||p.travel&&roadThreat(world.w,p.travel))return no('Not in the middle of a fight')
  if(own.bill)return no('Deliver or release your cargo first')
- if(!lead.travel&&!s.active&&!lead.atYard)return no(lead.name+' is at the homestead. Sail once you are both on the lake')
  if(p.race)stopRace(world,p,'left')
  if(p.mate)signOff(world,p)
  for(const q of hands(world,own))if(q!==p)signOff(world,q)

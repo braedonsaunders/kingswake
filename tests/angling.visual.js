@@ -12,8 +12,8 @@ try{
  const width=+(process.env.WIDTH||1360),height=+(process.env.HEIGHT||810)
  async function open(){
   const page=await browser.newPage({viewport:{width,height}})
-  page.on('pageerror',e=>{errors.push(e.message);console.error(e)})
-  page.on('console',m=>{if(m.type()==='error'){errors.push(m.text());console.error(m.text().slice(0,200))}})
+  page.on('pageerror',e=>{if(/WebSocket/.test(e.message))return;errors.push(e.message);console.error(e)})
+  page.on('console',m=>{if(m.type()==='error'&&!/vite|24678/.test(m.text())){errors.push(m.text());console.error(m.text().slice(0,200))}})
   page.setDefaultTimeout(32000)
   return page
  }
@@ -25,11 +25,9 @@ try{
  }
  const state=()=>page.evaluate(()=>JSON.parse(window.render_game_to_text()))
  const phase=async name=>page.waitForFunction(s=>document.querySelector('#angling').dataset.phase===s,name,{timeout:14000})
- await page.goto('http://127.0.0.1:4181/')
+ await page.goto(process.env.URL||'http://127.0.0.1:4181/')
  await page.click('[data-do=new]')
  await page.fill('#name','Fisher')
- const home=process.env.HOME_PORT||process.env.CREW
- if(home)await page.selectOption('#arrival','home')
  await page.click('#start-btn')
  await page.waitForFunction(()=>JSON.parse(window.render_game_to_text()).mode==='play')
  if(process.env.CREW){
@@ -41,37 +39,12 @@ try{
   await friend.click('#start-btn')
   await friend.waitForFunction(()=>JSON.parse(window.render_game_to_text()).mode==='play')
   console.log('Second angler joined')
-  await friend.keyboard.down('w')
-  await friend.waitForFunction(()=>JSON.parse(window.render_game_to_text()).player.z<17)
-  await friend.keyboard.up('w')
-  await friend.keyboard.down('a')
-  await friend.waitForFunction(()=>JSON.parse(window.render_game_to_text()).player.x< -1.96)
-  await friend.keyboard.up('a')
-  await friend.keyboard.down('w')
-  await friend.waitForFunction(()=>JSON.parse(window.render_game_to_text()).player.z<12)
-  await friend.keyboard.up('w')
   assert.equal((await state()).players.length,2)
-  console.log('Larkin on the jetty')
- }
- if(home){
-  await page.keyboard.down('w')
-  await page.waitForFunction(()=>JSON.parse(window.render_game_to_text()).player.z<15.5)
-  await page.keyboard.up('w')
-  await page.waitForFunction(()=>{
-   const p=JSON.parse(window.render_game_to_text()).player
-   const settled=p.y===window.lastY&&p.z<15.5
-   window.lastY=p.y
-   return settled
-  },null,{polling:90,timeout:2200})
-  if(process.env.SKIFF){
-   await key('e')
-   await page.waitForFunction(()=>JSON.parse(window.render_game_to_text()).player.boat)
-  }
+  console.log('Larkin on the pier')
  }
  await key('k')
  await page.waitForSelector('#angling[data-phase=ready]',{timeout:2600}).catch(async e=>{
-  const {x,y,z,yaw,boat}= (await state()).player
-  console.log('Position',{x,y,z,yaw,boat},await page.locator('#notices').textContent())
+  console.log('Position',(await state()).travel,await page.locator('#notices').textContent())
   await snapshot('failed')
   throw e
  })

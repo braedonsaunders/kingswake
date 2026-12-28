@@ -1,6 +1,6 @@
 import * as T from 'three'
 import {seeded} from '../shared/rules.js'
-import {portFinds,bayFinds} from '../shared/dives.js'
+import {portFinds} from '../shared/dives.js'
 import {perchSchool,fishClearance} from './atmosphereFish.js'
 import {suspendedSilt} from './atmosphereDepth.js'
 import {rockMaterial} from './wildRocks.js'
@@ -61,12 +61,12 @@ function cobble(){
 
 // Seed 4 m patches on the bottom, independent of the swimmer. Refill two
 // bounded batches only when crossing a patch edge or editing the terrain.
-export function lakeBottom(scene,terrain,clock,home=false){
+function lakeBottom(scene,terrain,clock){
  const group=new T.Group()
  group.name='Submerged shoals'
  group.visible=false
  scene.add(group)
- const stones=new T.InstancedMesh(cobble(),rockMaterial(terrain),49*20)
+ const stones=new T.InstancedMesh(cobble(),rockMaterial(),49*20)
  const grass=ribbons(clock)
  for(const mesh of [stones,grass]){
   mesh.frustumCulled=false
@@ -74,13 +74,12 @@ export function lakeBottom(scene,terrain,clock,home=false){
   group.add(mesh)
  }
  const pose=new T.Object3D(),colour=new T.Color()
- const sites=home?bayFinds:portFinds
  let col,row,revision
- return (eye,wet,refresh=false)=>{
+ return (eye,wet)=>{
   group.visible=wet
   if(!wet)return
   const x=floor(eye.x/4),z=floor(eye.z/4)
-  if(x===col&&z===row&&terrain.version===revision&&!refresh)return
+  if(x===col&&z===row&&terrain.version===revision)return
   col=x;row=z;revision=terrain.version
   grass.count=stones.count=0
   for(let a=x-3;a<=x+3;a++)for(let b=z-3;b<=z+3;b++){
@@ -95,7 +94,7 @@ export function lakeBottom(scene,terrain,clock,home=false){
     const spin=rand()*tau,tone=rand(),scale=rand()
     const y=terrain.height(u,v)
     if(y>-.83||y< -14||!terrain.water(u,v))continue
-    if(sites.some(s=>(s.x-u)**2+(s.z-v)**2<1.7))continue
+    if(portFinds.some(s=>(s.x-u)**2+(s.z-v)**2<1.7))continue
     if(i<0){
      if(y< -8.2)continue
      pose.scale.setScalar(Math.min(-y-.24,height*(.41+.67*scale)))

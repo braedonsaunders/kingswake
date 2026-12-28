@@ -215,12 +215,12 @@ export function nearTrees(root,chart,map,clock,quality,reach){
  const leaves=leafFall(pool(root,quality),clock,quality)
  const models=treeModels(map,clock,group,reach,wide.group)
  const showLog=timber(group,models,chart)
- const stone=rockMaterial(chart)
+ const stone=rockMaterial()
  const flakes=quarry(group,chart,stone)
  const slabs=[0,1,2].map(i=>block(112+i,i===2,16+i*6))
  const rock=slabs.map(g=>group('Lichen granite',g,stone,450,true))
  const cracked=[.23,.55,.92].map(damage=>{
-  const broken=rockMaterial(chart,damage)
+  const broken=rockMaterial(damage)
   return slabs.map(g=>group('Fractured granite',g,broken,60,true))
  })
  const high=quality==='high',low=quality==='low'

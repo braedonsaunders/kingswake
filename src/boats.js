@@ -1,16 +1,13 @@
 import * as T from 'three'
 import {Mason,sides} from './portsMason.js'
-import {yard,moulding,cream,honey,model} from './shipwright.js'
+import {yard,moulding,cream,honey} from './shipwright.js'
 import {openBoat,oar} from './boatwright.js'
 import {ropeGeometry} from './cordage.js'
 import {stock} from './props.js'
 import {burning} from './flames.js'
 import {carry} from './optics.js'
-import {vessel} from '../shared/navy.js'
-import {moorings} from '../shared/rules.js'
 
-// The boats of the homestead lake: the skiff somebody rows, bow to -Z and the
-// waterline at y=0, and the ships that lie off waiting for the siege to lift.
+// The skiff somebody rows, bow to -Z and the waterline at y=0.
 const {sin,cos,min,max,exp,PI}=Math
 let made
 function build(){
@@ -66,26 +63,4 @@ export function makeSkiff(){
  }
  root.row(1)
  return carry(root,1.1,1.4,2.6,-.4)
-}
-
-// Ships at anchor. Each is as seaworthy as the player's own, and is fitted out
-// one at a time so that nobody waits for them.
-const names=['Second Cup','Marigold','Patience of Orla','Little Heron','Lanternwake']
-const swell=(x,z,t)=>.045*sin(t*.9+x*.31+z*.17)
-export function roadstead(scene){
- const fleet=[]
- let wait=0
- return {fleet,update(t,dt,day,clock){
-  if(fleet.length<moorings.length&&(wait-=dt)<0){
-   const [x,z,yaw,size,hull,fit]=moorings[fleet.length],s=vessel(-90-fleet.length,{id:'west',x,z,yaw},hull)
-   Object.assign(s.fit,fit);Object.assign(s,{x,z,yaw,name:names[fleet.length],canvas:.02,crew:0})
-   const m=model(s,false)
-   m.root.scale.setScalar(size);scene.add(m.root)
-   fleet.push({s,m});wait=.4
-  }
-  fleet.forEach(({s,m},i)=>{
-   s.heel=.012*cos(t*.8+i)
-   m.update(s,t,dt,swell,null,false,day,clock)
-  })
- }}
 }

@@ -19,7 +19,7 @@ try{
     .replace('function frame(ms){',`
       window.benchmark=()=>{
        const scene=ocean?.env?.scene
-       const render=dt=>g.walker||g.mode==='nav'?ocean.render(dt):view.render(dt)
+       const render=dt=>ocean.render(dt)
        return {view,g,scene,render}
       }
       function frame(ms){if(window.measurement){requestAnimationFrame(frame);last=ms;return}`)
@@ -30,7 +30,7 @@ try{
   await r.fulfill({response:res,body:(await res.text()).replace('return {chart,render,open','return {env,chart,render,open')})
  })
  await page.goto('http://127.0.0.1:4181/')
- for(const where of (process.env.AREA||'land,yard,home').split(',')){
+ for(const where of (process.env.AREA||'land,yard').split(',')){
   await page.evaluate(quality=>{localStorage.kwOptions=JSON.stringify({quality,mute:true});delete localStorage.kwLake},process.env.QUALITY||'balanced')
   await page.reload();await page.waitForSelector('#front')
   await page.click('[data-do="new"]')

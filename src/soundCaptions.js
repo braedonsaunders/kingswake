@@ -16,7 +16,7 @@ export function makeSoundCaptions(sound){
  const on=()=>{const o=sound.options;return o.captions==='on'||(o.captions??'muted')==='muted'&&(o.mute||o.volume===0)}
  function line(key,text,at,gap){
   const now=performance.now()/1000;if(now-(last.get(key)??-1e9)<gap)return;last.set(key,now)
-  const g=sound.game,q=g&&(g.walker||g.p?.ship?.active&&g.p.ship||g.p);let side=''
+  const g=sound.game,q=g&&(g.walker||g.p?.ship);let side=''
   if(at&&q&&q.x!==undefined){const dx=at.x-q.x,dz=at.z-q.z,d=hypot(dx,dz),yaw=q.yaw||0;if(d>3){const r=atan2(dx*cos(yaw)+dz*sin(yaw),dx*sin(yaw)-dz*cos(yaw));side=Math.abs(r)>2.4?'behind':r>.45?'right':r<-.45?'left':''}}
   if(!box){box=document.createElement('div');box.id='heard';box.setAttribute('aria-live','polite');document.body.append(box)}
   const e=document.createElement('div');e.textContent=(side==='left'?'‹  ':'')+text+(side==='right'?'  ›':side==='behind'?', behind you':'');box.append(e);up.push(e)

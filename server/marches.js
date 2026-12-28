@@ -1,5 +1,4 @@
 import {initJustice,leaveJustice,prepareJustice,finishJustice,brandish,justiceEvent} from './justice.js'
-import {marches,byRoad} from '../shared/marches.js'
 import {holdTool} from '../shared/kit.js'
 import {nearbyGrove} from '../shared/grove.js'
 import {distance} from '../shared/rules.js'
@@ -14,8 +13,8 @@ import {guardTick,putOff} from './steamers.js'
 import {boarderTick,thrownBack} from './boarders.js'
 import {goDown} from './fallen.js'
 
-// The two areas share gear, injuries, timing and progression. Pose data
-// stays local to the area so distant players cannot collide or take hits.
+// Gear, injuries, timing and progression belong to the person. The pose is
+// where they stand on the lake, and that is what collides and takes hits.
 const linked=['id','name','hp','guard','aim','tool','gear','skills','perks','stamina','keeps','bashAt','cutAt','dodgeAt','chain','workshop','down']
 function avatar(p){
  const q=p.travel
@@ -33,7 +32,7 @@ export function initMarches(world){
   stock:{get:()=>w.stock,configurable:true}
  })
  const area=world.marches={
-  w:v,t:atlas,nodes:[],active:new Map(),cool:world.cool,traits:w.encounters,camps:marches,campIndex:byRoad,
+  w:v,t:atlas,nodes:[],active:new Map(),cool:world.cool,
   loose:(q,at)=>!q.deck&&loose(world,q,at),onDeck:e=>e.deck.hull?boarderTick(world,e):guardTick(world,e),
   emit:msg=>{
    const event=justiceEvent(world,msg)
@@ -57,21 +56,24 @@ export function initMarches(world){
    for(const q of world.active.values())if(q===p||q.travel&&distance(q.travel,c)<60)world.emit({type:'spoils',only:q.id,camp:c.id,marks:q===p?marks:0})
   },
   fallen:q=>goDown(world,world.active.get(q.id)),
-  rescue(q){
-   const p=world.active.get(q.id)
-   if(!p?.travel)return
-   if(p.travel.deck)return p.travel.deck.hull?thrownBack(world,p):putOff(world,p)
-   const port=portOf(world,p.ship.port)||atlas.nearest(q.x,q.z)
-   const point=p.ship.active&&findBeach(atlas,p.ship)||(port.own?planks(port):district(atlas.source,port).spawn)
-   resetCombat(area,p)
-   Object.assign(q,point,{pitch:0,swim:false,depth:0,steps:0})
-   p.hp=75;p.food=70;holdTool(p,'hands')
-   p.district=townAt(atlas,point.x,point.z)?.port.id||''
-   world.emit({type:'expedition',only:p.id,travel:q,district:p.district,atYard:false,fell:port.name})
-  }
+  rescue:q=>carry(world,world.active.get(q.id))
  }
  initCombat(area)
  initJustice(world)
+}
+// The ferryman takes whoever fell back to the nearest safe pier.
+export function carry(world,p){
+ if(!p)return
+ const {atlas}=world,q=p.travel
+ if(!q){p.hp=75;p.food=70;return}
+ if(q.deck)return q.deck.hull?thrownBack(world,p):putOff(world,p)
+ const port=portOf(world,p.ship.port)||atlas.nearest(q.x,q.z)
+ const point=p.ship.active&&findBeach(atlas,p.ship)||(port.own?planks(port):district(atlas.source,port).spawn)
+ resetCombat(world.marches,p)
+ Object.assign(q,point,{pitch:0,swim:false,depth:0,steps:0})
+ p.hp=75;p.food=70;holdTool(p,'hands')
+ p.district=townAt(atlas,point.x,point.z)?.port.id||''
+ world.emit({type:'expedition',only:p.id,travel:q,district:p.district,atYard:false,fell:port.name})
 }
 export function leaveRoad(world,p){
  const area=world.marches

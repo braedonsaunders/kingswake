@@ -39,9 +39,9 @@ export function makePad(g,h){
  // --- the wheel
  const key=(name,icon,code,note='')=>({name,note,icon:signs[icon],code})
  const ashore=()=>[
-  key('Ship','ship','KeyN',g.walker?'Back aboard':'To the shipyard'),key('Quests','quests','KeyL'),key('Map','map','KeyM','And everything else to read'),key('Fish','fish','KeyK','Cast from here'),
+  key('Ship','ship','KeyN','Back aboard'),key('Quests','quests','KeyL'),key('Map','map','KeyM','And everything else to read'),key('Fish','fish','KeyK','Cast from here'),
   key('Fly','stern','F4','Over the whole lake'),key('Build','build','KeyB'),key('Workshop','workshop','KeyO'),key('Journal','journal','KeyC','Crafting and skills'),key('Gear','gear','KeyI'),
-  ...(!g.walker?[key('Council','council','KeyG')]:[]),...(g.walker&&g.p.keeps?.includes('lute')?[key('Lute','lute','KeyU','Play something')]:[])]
+  ...(g.p.keeps?.includes('lute')?[key('Lute','lute','KeyU','Play something')]:[])]
  const aboard=()=>[
   key('Pilot','pilot','KeyP',g.p.ship.pilot?'Take the helm back':'Follow the course'),key('Fast passage','passage','KeyN',g.p.ship.passage?'Slow down':'Make time'),key('Chart','map','KeyM'),key('Ordnance','orders','Tab','Shot and stations'),
   key('View','spyglass','KeyV','Chase, helm or overhead'),key('Crew','crew','KeyC','Next station'),key('Stern','stern','KeyZ','Drop what is over the stern'),key('Hunt','hunt','KeyI','Look for a fight'),key('Captain’s orders','guide','KeyH'),...(shipmates(g).length?[key('Helm','ship','KeyK','Take the helm, or hand it over')]:[])]

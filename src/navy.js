@@ -834,7 +834,7 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
  function crewLine(s){
   const crew=shipmates(g,s);if(!crew.length)return ''
   const at=helmOf(g.players,s),me=at===g.p.id,ask=s.asked&&s.asked!==g.p.id&&me&&crew.find(o=>o.id===s.asked),hand=crew.find(aboard),away=crew.filter(o=>!aboard(o))
-  return helmLine({me,at:name(at),ask:ask&&ask.name,asked:s.asked===g.p.id&&!me,hand:hand?.name,away:away.map(o=>{const q=whereabouts(o);return o.name+(q?' is ashore  ·  '+apart(range(s,q)):' is at the homestead')})})
+  return helmLine({me,at:name(at),ask:ask&&ask.name,asked:s.asked===g.p.id&&!me,hand:hand?.name,away:away.map(o=>o.name+' is ashore  ·  '+apart(range(s,whereabouts(o))))})
  }
  // She only ever says one thing, and she is usually right.
  let hushed=0,felt=0,stuck=false
