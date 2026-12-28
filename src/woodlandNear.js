@@ -224,7 +224,7 @@ export function nearTrees(root,chart,map,clock,quality,reach){
   return slabs.map(g=>group('Fractured granite',g,broken,60,true))
  })
  const high=quality==='high',low=quality==='low'
- const close=low?10:high?18:15,clearing=low?30:high?52:44
+ const close=low?10:high?24:18,clearing=low?30:high?52:44
  const bank=low?63:high?114:97
  const distant=[0,1,2].map(i=>group('Erratics',block(112+i,false,6),stone,640))
  const temp=new T.Object3D()

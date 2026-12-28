@@ -224,7 +224,7 @@ export function canLand(world,p){
  return !!p.ship&&!danger(world,p.ship,300)&&beach(world.atlas,p.ship)
 }
 // The first time out belongs to the lake. After that a captain is somebody.
-const peace=s=>(s.total||0)<4000?6000-(s.total||0):1500
+const peace=s=>(s.total||0)<4000?9000-(s.total||0):5000
 const steering=new Set(['helm','canvas','trim','anchor','passage','pilot','dock','tow','challenge'])
 export function navyAction(world,p,a){
  const s=p.ship,now=world.w.time,c=world.helms.get(p.id)
@@ -330,14 +330,14 @@ export function navyAction(world,p,a){
   case 'loot':return loot(world,s)
   case 'challenge':
    if(now<(s.challenge||0)||danger(world,s,550))return msg(world,s,'Finish the current hunt first')
-   if(spawn(world,s,true))s.challenge=now+25
+   if(!sheltered(world,s)&&spawn(world,s,true))s.challenge=now+25
    else msg(world,s,'Seek open water for a duel')
    break
   case 'dock':{
    const port=closePort(world,s)
    if(range(s,port)>maxDock)return msg(world,s,'Approach within '+maxDock+' m of a harbour')
    if(Math.abs(s.speed)>13)return msg(world,s,'Take some way off her before docking')
-   if(danger(world,s,240))return msg(world,s,'Nobody will take your lines with that behind you  ·  Sink it, board it or lose it')
+   if(danger(world,s,240)&&!sheltered(world,s))return msg(world,s,'Nobody will take your lines with that behind you  ·  Sink it, board it or lose it')
    berth(world,s,port);break
   }
   case 'tow':return rescue(world,s,false)
@@ -547,6 +547,29 @@ function haulIn(w,s,e){
  const turn=wrap(s.yaw-e.yaw),near=Math.abs(turn)>pi/2?wrap(turn+pi):turn
  e.yaw=wrap(e.yaw+clamp(near,-.7*dt,.7*dt));e.speed=e.sway=e.turn=0
 }
+// A town looks after whoever is coming in. Its guns speak to anybody who is
+// hunting within reach of the pier, and nobody argues with a harbour.
+const shelter=330
+export function sheltered(w,s){
+ const port=closePort(w,s);if(!port||range(s,port)>shelter)return null
+ return !port.own||w.w.province.builds.some(b=>b.done&&b.kind==='watchtower'&&Math.hypot(b.x-port.x,b.z-port.z)<170)?port:null
+}
+function harbourGuns(w,players){
+ const f=w.w.fleet,now=w.w.time
+ for(const s of players){
+  if(!s.active||s.hp<=0||s.racing||s.board?.foot)continue
+  const port=sheltered(w,s);if(!port)continue
+  const e=nearest(port,f.enemies.filter(e=>e.hp>0&&!e.struck&&!e.lock&&!boardable(e)&&(e.pie===undefined||e.roused)&&range(e,port)<620));if(!e)continue
+  if(!e.shy)msg(w,s,(port.own?'Your tower':'The harbour guns of '+port.name)+' '+(port.own?'opens':'open')+' up  ·  '+e.name+' turns away','success')
+  e.shy=now+16;e.from={x:port.x,z:port.z};e.aimAt=0
+  if(now<(e.warned||0))continue
+  e.warned=now+3.6
+  // From the end of the pier, near enough to be meant and seldom dead on.
+  const a=bearing(port,e),from={x:port.x+Math.sin(a)*6,z:port.z-Math.cos(a)*6},d=range(from,e),jitter=Math.sin(f.seq*5.3),v=118
+  const to=offset({x:e.x,z:e.z,yaw:e.yaw},jitter*15,e.speed*d/v)
+  f.shots.push({id:s.id,n:++f.seq,bank:'deck',i:0,kind:'round',...from,y:5,yaw:bearing(from,to),v,age:0,life:range(from,to)/v+.06,arc:loft('round',d),dmg:9})
+ }
+}
 function skipper(w,e,targets){
  const held=e.lock&&targets.find(p=>p.board?.enemy===e.id);if(held)return haulIn(w,held,e)
  const s=nearest(e,targets.filter(p=>p.active&&!p.shroud&&!p.racing&&!(w.helms.get(p.id)?.calm>w.w.time))),now=w.w.time
@@ -577,10 +600,11 @@ function skipper(w,e,targets){
  e.tactic=charge?'Ramming  ·  B to brace':broad?captain.distance>110?'Keeping range':'Turning guns':'Closing'
  // The one with everything in her makes for home, and only shoots at what follows.
  if(e.fat){turn=run(w,e);e.sail=3;e.tactic='Running for it'}
+ const shy=e.shy>now;if(shy){turn=wrap(bearing(e.from,e)-e.yaw);if(w.atlas.height(ahead.x,ahead.z)>-1.5)turn=sign*2;e.sail=3;e.tactic='Turning from the harbour guns'}
  const h=specs(e)
  step(w,e,h,clamp(turn*2.5,-1,1))
  // They will not fire into two hulls lashed together, with their own people on one.
- if(s.board?.foot){e.aimAt=0;return}
+ if(shy||s.board?.foot){e.aimAt=0;return}
  if(d>330||!broad&&d>h.gun.reach){e.aimAt=0;return}
  const bank=sign<0?'left':'right'
  for(const side of [bank,'deck']){
@@ -806,11 +830,12 @@ export function tickNavy(world){
   const far=Math.floor(s.total/500)-Math.floor(old/500)
   if(far)for(const q of hands(world,s))if(q.skills&&aboard(q))q.skills.sailing+=far
   if(p?.first?.s<2)s.ambush=Math.max(s.ambush,s.total+900)
-  if(now>s.grace&&!p?.race&&s.total>s.ambush&&!danger(world,s,550)&&range(s,closePort(world,s))>220){
-   s.ambush=s.total+(spawn(world,s)?(s.passage?14000:3400):500)
+  if(now>s.grace&&!p?.race&&s.total>s.ambush&&!danger(world,s,550)&&range(s,closePort(world,s))>1100){
+   s.ambush=s.total+(spawn(world,s)?(s.passage?46000:11000):500)
   }
  }
  f.enemies=f.enemies.filter(e=>e.hp>0&&players.some(p=>range(p,e)<(e.struck||e.pie!==undefined?1800:720)))
+ harbourGuns(world,players)
  for(const e of f.enemies)skipper(world,e,players)
  const ships=[...players.filter(q=>q.active),...f.enemies]
  mines(world,ships)

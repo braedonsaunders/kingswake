@@ -16,22 +16,22 @@ export function makeAnnouncer(g){
  const queue=[],seen=new Map(),named=new Map()
  const plain=t=>t.toLowerCase().replace(/^the /,'').replace(/[^a-z]/g,'')
  let until=0,here,since=0
- function say(title,line='',{kind='',big=false,time=0,note='',now=false,spot=false,urgent=false}={}){
+ function say(title,line='',{kind='',big=false,time=0,note='',now=false,spot=false,urgent=false,aside=false}={}){
   // Some things will not wait for the end of a sentence.
   if(now){queue.length=0;until=0}
   // Falls are a water on the chart and a sight of their own. One card is enough.
   const name=plain(title),twin=spot&&queue.find(o=>plain(o.title)===name)
   if(twin){if(line&&(big||!twin.line))Object.assign(twin,{line,kind,big,time:time||6.8});twin.note||=note;return}
   if(spot&&!big&&performance.now()-(named.get(name)??-1e9)<60000)return
-  queue.push({title,line,kind,big,note,urgent,time:time||(line?6.8:3.8)})
+  queue.push({title,line,kind,big,note,urgent,aside,time:time||(line?6.8:3.8)})
   if(queue.length>3)queue.splice(0,queue.length-3)
  }
  let shown=null
  function show(o){
   shown=o
   named.set(plain(o.title),performance.now())
-  el.className=(o.big?'big ':'')+'on'
-  document.body.classList.add('titled')
+  el.className=(o.big?'big ':o.aside?'aside ':'')+'on'
+  document.body.classList.toggle('titled',!o.aside)
   el.innerHTML=(o.kind?`<small>${o.kind}</small>`:'')+`<h2>${o.title}</h2><i></i>`+(o.line?`<p>${o.line}</p>`:'')+(o.note?`<b>${words(o.note)}</b>`:'')
   until=performance.now()+o.time*1000
  }
@@ -54,7 +54,7 @@ export function makeAnnouncer(g){
  function hearsaid(id,kind){
   const e=echoById.get(id.slice(1)),q=g.walker||g.p?.ship;if(!e)return
   const d=q?Math.hypot(e.sx-q.x,e.sz-q.z):0,way=q?['north','north-east','east','south-east','south','south-west','west','north-west'][Math.round(Math.atan2(e.sx-q.x,q.z-e.sz)/Math.PI*4+8)%8]:''
-  say(e.stand==='water'?'A lamp on the water':'A split stone','“'+hearsay(e)+'”',{kind,note:(q?(d>950?(d/1000).toFixed(1)+' km ':Math.round(d/50)*50+' m ')+way+' of here  ·  ':'')+'J · Lake Book',time:10})
+  say(e.stand==='water'?'A lamp on the water':'A split stone','“'+hearsay(e)+'”',{kind,note:(q?(d>950?(d/1000).toFixed(1)+' km ':Math.round(d/50)*50+' m ')+way+' of here  ·  ':'')+'J · Lake Book',time:10,aside:true})
   g.sound?.play('page',.6)
  }
  function event(m){
@@ -87,7 +87,7 @@ export function makeAnnouncer(g){
   if(m.type==='rumour'){
    if(m.id[0]==='~')return hearsaid(m.id,m.inn?'Overheard at the next table':'Overheard on the quay')
    const s=siteById.get(m.id)
-   say(s.talk,'“'+s.rumour+'”',{kind:m.inn?'Overheard at the next table':'Overheard on the quay',note:'J · Lake Book',time:9})
+   say(s.talk,'“'+s.rumour+'”',{kind:m.inn?'Overheard at the next table':'Overheard on the quay',note:'J · Lake Book',time:9,aside:true})
    g.sound?.play('page',.6)
   }
   if(m.type==='glimpse'){const s=siteById.get(m.id);g.note?.('Seen from the air  ·  '+s.talk+'  ·  J');g.sound?.play('page',.5)}

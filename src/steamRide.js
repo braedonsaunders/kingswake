@@ -169,7 +169,7 @@ export function makeSteamRide(g,{send,note,converse,modal,resume,dialog}){
  // --- The times -----------------------------------------------------------------------
  function times(port){
   const list=callsAt(port,g.w.time,g.w.province?.steam||{},6)
-  dialog('letter');modal(town(port)+' Pier',`<div class="letter st-page"><table class="st-times">${list.map(c=>{const d=c.at-g.w.time;return `<tr><td>${d<=0?'At the pier now':clockFace(c.at)}</td><td><i style="background:#${c.ship.round.sash.toString(16).padStart(6,'0')}"></i>${c.ship.name}, for ${town(c.to)}</td><td>${d<=0?'leaving soon':'in '+soon(d)}</td></tr>`}).join('')}</table><p>Tickets aboard, ${fare} crowns, as far as you like. Passengers may be taken on in the middle of the lake if they wave. Nineteen steamers, one for every aunt.</p></div><button class="action" data-action="resume">Continue</button>`,line.name)
+  dialog('letter');modal(town(port)+' Pier',`<div class="letter st-page"><table class="st-times">${list.map(c=>{const d=c.at-g.w.time;return `<tr><td>${d<=0?'At the pier now':clockFace(c.at)}</td><td><i style="background:#${c.ship.round.sash.toString(16).padStart(6,'0')}"></i>${c.ship.name}, for ${town(c.to)}</td><td>${d<=0?'leaving soon':'in '+soon(d)}</td></tr>`}).join('')}</table><p>Tickets aboard, ${fare} crowns, as far as you like. Passengers may be taken on in the middle of the lake if they wave. Nineteen steamers, one for every aunt.</p></div><button class="action" data-do="resume">Continue</button>`,line.name)
  }
  // --- What she tells us ------------------------------------------------------------------
  function event(m){

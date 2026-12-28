@@ -127,22 +127,28 @@ function shoreMaterial(chart,firepit){
     soil(L_GRASS,grid.xz,left*crop*(1.-ploughed*(1.-line))*mix(.62+.38*rows,.3+.7*rows,stubble),mix(mix(vec3(.86,.98,.46),vec3(1.72,1.45,.86),max(stubble,wheaten*.8)),vec3(.8,.95,.5),line));
     left*=1.-crop*.96;
     soil(L_GRASS,grid.xz,left*lea*.95,mix(vec3(.95,1.02,.55),vec3(1.5,1.3,.68),smoothstep(.35,.65,mid.b)));
-    soil(L_TRAIL,grid.xz,left*lea*smoothstep(.62,.74,mid.r*.6+needles.a*.4)*.6,vec3(.8,.74,.62));
+    soil(L_TRAIL,grid.xz,left*lea*smoothstep(.62,.74,mid.r*.6+needles.a*.4)*.45,vec3(.58,.5,.38));
     left*=1.-lea*.94;
     soil(L_MUD,grid.xz,left*seep*.55,vec3(.5,.46,.36));
     soil(L_MOSS,grid.xz,left*seep*.5,vec3(.72,.95,.5));
     left*=1.-seep*.75;
     float litter=smoothstep(.30,.50,needles.a*.3+mid.b*.45+forest*.3);
     float open1=smoothstep(.56,.70,mid.r*.7+needles.r*.3)*.7;
-    soil(L_MUD,grid.xz,left*open1*(1.-litter)*.7,vec3(.72,.68,.6));
+    soil(L_MUD,grid.xz,left*open1*(1.-litter)*.7,vec3(.5,.42,.33));
     // Maple woods lie ankle deep in leaves. Pines lay down a red-brown carpet.
-    soil(L_LEAVES,grid.xz,left*litter*mix(forest*.35,1.,leafy),mix(vec3(2.1,1.7,1.25),vec3(2.7,1.95,1.25),leafy));
-    soil(L_FOREST,grid.xz,left*(1.-litter*leafy)*mix(.3,1.,max(forest,1.-leafy)),mix(vec3(1.95,1.45,.98),vec3(1.6,1.5,1.05),leafy));
+    soil(L_LEAVES,grid.xz,left*litter*mix(forest*.35,1.,leafy),mix(vec3(1.55,1.14,.76),vec3(2.35,1.58,.95),leafy));
+    soil(L_FOREST,grid.xz,left*(1.-litter*leafy)*mix(.3,1.,max(forest,1.-leafy)),mix(vec3(1.3,.9,.56),vec3(1.12,.92,.6),leafy));
+    // Cushions of moss lie in the damp shade between them.
+    float cushion=smoothstep(.5,.64,mid.a*.5+needles.g*.28+broad.b*.22);
+    soil(L_MOSS,grid.xz,left*cushion*(1.-.6*leafy)*1.1,vec3(.62,.86,.3));
     soil(L_GRASS,grid.xz,left*(1.-litter*forest)*(1.-forest)*.9,vec3(.74,.84,.5));
     soilEnd();
+    // Between the leaves it is dark. A floor all of one brown is a carpet.
+    float woods=(1.-steep)*(1.-beach)*(1.-bare)*uncut*(1.-min(1.,crop+dune+mire))*(1.-bald);
+    soilC*=mix(1.,clamp(.28+7.4*dot(soilC,vec3(.3,.6,.1)),.34,1.5),woods*(1.-.75*soilFar)*.85)*mix(1.,.82,woods);
     float stoneAmount=steep;
     // Past the reach of the drawn blades the ground takes on their colour.
-    float grown=mix(.36,1.,smoothstep(12.,58.,range))*(1.-steep)*(1.-beach)*(1.-bare)*uncut*(1.-min(1.,crop+dune))*(1.-bald);
+    float grown=mix(.17,1.,smoothstep(9.,58.,range))*(1.-steep)*(1.-beach)*(1.-bare)*uncut*(1.-min(1.,crop+dune))*(1.-bald);
     vec3 sward=mix(vec3(.12,.145,.036),mix(vec3(.06,.088,.024),vec3(.115,.082,.028),leafy*smoothstep(.4,.6,mid.b)),forest);
     sward=mix(mix(sward,mix(vec3(.1,.16,.036),vec3(.2,.19,.05),smoothstep(.4,.62,mid.b)),lea),mix(vec3(.085,.12,.032),vec3(.2,.168,.042),smoothstep(.4,.6,mid.b)),mire);
     sward=mix(sward,mix(vec3(.105,.115,.05),vec3(.135,.095,.045),smoothstep(.45,.62,mid.b)),dome);

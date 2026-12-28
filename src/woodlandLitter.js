@@ -166,7 +166,7 @@ function chanterelle(){
 export function lowGrowth(group,clock,quality,chart){
  if(quality==='low')return ()=>{}
  const mat=windy(leafy(new T.MeshLambertMaterial({side:T.DoubleSide,vertexColors:true})),clock,'BLADE')
- const kinds=[1,2,3].map(i=>group('Fescue • blades '+i,sward(i,30,{width:.026,reach:.6}),mat,900))
+ const kinds=[1,2,3].map(i=>group('Fescue • blades '+i,sward(i,quality==='high'?58:42,{width:.0135,reach:.62,wild:1.25}),mat,900))
  const gold=group('Forest chanterelles',chanterelle(),new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide}),110,true)
  const p=new T.Object3D(),land=(chart.source||chart).country
  return function tuft(x,y,z,h,d,k,angle,excluded){

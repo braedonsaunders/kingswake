@@ -73,7 +73,8 @@ export function createQuests(g,api){
   const full={...w,realm:r},one={...p,realm:a}
   for(const k of new Set(['wake','bale',...(r.moths?['moths']:[]),...Object.keys(r.tales),a.track])){
    const q=k&&objectiveFor(full,one,k);if(!q)continue
-   const port=shores[q[2]],t={x:port?.landX,z:port?.landZ}
+   // The one it is about, where they are standing now, for whoever is in their town.
+   const port=shores[q[2]],near=g.walker&&port&&townAt(api.chart(),g.walker.x,g.walker.z),who=near?.port.id===q[2]&&near.npc.find(n=>n.role===(q[3]==='wake'?'court':q[3])),t=who||{x:port?.landX,z:port?.landZ}
    out.push({id:'~'+k,realm:k,kind:k==='wake'?'Intrigue':k==='bale'?'Expedition':'Encounter',tag:k==='wake'?'The crown':k==='bale'?'A parcel':k==='moths'?'The moth boats':stories[k]?'A favour':'An invitation',
     title:q[0],text:q[1],more:stories[k]?.opening&&r.tales[k]?'“'+stories[k].opening+'”':k==='wake'?'The king left no heir. Four people on this lake each have a piece of what he meant to happen next.':'',range:far(t),on:!b.track&&!(s<2)&&a.track===k})
   }

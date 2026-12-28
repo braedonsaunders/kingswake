@@ -43,9 +43,9 @@ export function makeCrowd(g){
    let px=0,pz=0
    // Somebody caught between a wall, a bench and a stout sailor gets to squeeze past.
    const q=g.walker,now=g.clock,want=hypot(vx,vz),dt=min(.1,max(0,now-jam.at)),went=hypot(q.x-jam.x,q.z-jam.z)
-   jam.t=want>1&&jam.touch&&went<want*dt*.22?jam.t+dt:max(0,jam.t-dt*2)
+   jam.t=want>1&&jam.touch&&went<want*dt*.22?jam.t+dt:max(0,jam.t-dt*.4)
    Object.assign(jam,{at:now,x:q.x,z:q.z,touch:false})
-   if(jam.t>.4){jam.t=0;jam.free=now+1.3}
+   if(jam.t>.25){jam.t=0;jam.free=now+1.5}
    if(jam.free>now)return [vx,vz]
    for(const b of gather()){
     const dx=g.walker.x-b.x,dz=g.walker.z-b.z,d=hypot(dx,dz)||.01,R=b.r+.3;if(d>=R)continue

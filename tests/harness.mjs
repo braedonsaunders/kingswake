@@ -34,7 +34,8 @@ export async function voyage(name,setup,{width=1440,height=860,quality='balanced
  // A run that is cut short must not leave its server behind.
  for(const sig of ['SIGTERM','SIGINT'])process.once(sig,()=>{server.kill();setTimeout(()=>process.exit(143),1500).unref()})
  process.once('exit',()=>server.kill())
- const line=String((await once(server.stdout,'data',{signal:AbortSignal.timeout(20000)}))[0])
+ let line=''
+ while(!/listening on \d+/.test(line))line+=String((await once(server.stdout,'data',{signal:AbortSignal.timeout(20000)}))[0])
  const browser=await chromium.launch({channel:'chrome',headless:true,args:['--ignore-gpu-blocklist',...steady]})
  const errors=[]
  const page=await browser.newPage({viewport:{width,height},deviceScaleFactor:dpr})

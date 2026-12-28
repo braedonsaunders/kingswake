@@ -326,7 +326,14 @@ edit('map_fragment','diffuseColor *= sampledDiffuseColor;',`
   // Averaging a twig with the air around it thins it out. Give that back.
   vec2 kwTexel=vMapUv*vec2(textureSize(map,0)),kwDx=dFdx(kwTexel),kwDy=dFdy(kwTexel);
   float kwA=dot(kwDx,kwDx),kwB=dot(kwDy,kwDy);
-  sampledDiffuseColor.a*=1.+.12*log2(max(1.,max(min(kwA,kwB),max(kwA,kwB)/64.)));
+  #ifdef SPRAYS
+   // A picture softened too soon turns a spray of leaves into a mitten. Read
+   // it finer than the screen strictly needs, and see between the leaves.
+   sampledDiffuseColor=texture2D(map,vMapUv,-1.1);
+   sampledDiffuseColor.a*=1.+.1*log2(max(1.,max(min(kwA,kwB),max(kwA,kwB)/64.)*.22));
+  #else
+   sampledDiffuseColor.a*=1.+.12*log2(max(1.,max(min(kwA,kwB),max(kwA,kwB)/64.)));
+  #endif
  #endif
  #ifdef KW_PACKED
   float kwRough=sampledDiffuseColor.a;
@@ -361,6 +368,11 @@ edit('lights_lambert_pars_fragment','float dotNL = saturate( dot( geometryNormal
  #ifdef KW_LEAF
   float kwBehind=saturate(-dot(geometryViewDir,directLight.direction));
   vec3 kwThrough=directLight.color*saturate(.62-.5*dotNL)*(.22+.85*kwBehind*kwBehind);
+  #if defined( SPRAYS ) && defined( USE_MAP )
+   // Needles are thick and keep the light to themselves.
+   float kwTile=floor(vMapUv.x*4.);
+   kwThrough*=kwTile<.5||kwTile>2.5?.34:1.;
+  #endif
   #ifdef KW_CLOTH
    reflectedLight.directDiffuse+=kwThrough*BRDF_Lambert(material.diffuseColor*vec3(1.05,.92,.7));
   #else

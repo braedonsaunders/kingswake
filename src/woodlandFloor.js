@@ -93,6 +93,9 @@ function fieldMaterial(map,clock,reach,sides,from=0,hashed=true){
      vMapUv=(clamp(vMapUv,.006,.994)+vec2(mod(spray.z,4.),floor(mod(spray.z,32.)*.25)))*vec2(.25,.125);`)
     .replace('#include <color_vertex>',`#include <color_vertex>
      vColor.rgb*=spray.w;
+     // No two of a kind are the same green, and some always go first.
+     float own=fract(sin(dot(floor(stem.xz*7.),vec2(12.9898,78.233)))*43758.5453),drift_=.5+.5*sin(stem.x*.21+2.*sin(stem.z*.17));
+     vColor.rgb*=mix(vec3(.72,.86,.92),vec3(1.16,1.04,.72),clamp(own*.65+drift_*.35,0.,1.))*(.78+.36*drift_);
      if(mod(spray.z,32.)==26.)vColor.rgb*=vec3(1.1,.95,.72);`)
     .replace('#include <begin_vertex>',growth)
    if(m===base)shader.fragmentShader=shader.fragmentShader
@@ -129,7 +132,7 @@ function tuftGeometry(stems,sprays,tile,lo,hi,sides,cards){
    pos.push(w*c-.15*y*s,y,w*s+.15*y*c)
    norm.push(w*c,.91,w*s)
    uv.push(.5+w,y)
-   color.push(y?1.08:.42,y?1.04:.41,y?.92:.36)
+   color.push(y?1.12:.2,y?1.08:.21,y?.94:.17)
    panel.push(c,s,-s*out,c*out);petal.push(i)
   }
   indices.push(k,k+2,k+1,k+2,k+3,k+1)

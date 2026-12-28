@@ -188,6 +188,7 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
     else if(interact==='echo')g.echoes.use()
     else if(interact==='hail')g.hail.hail()
     else if(interact==='steam')g.steam.sea(ship())?.go()
+    else if(interact==='chased')note('They would follow you up the beach. Outrun them, sink them, or make for a harbour: its guns will see them off')
     else if(interact==='near')note('A little closer  ·  Within '+grapple+' m the hooks will reach')
     else if(interact)act(interact)
     else note('Move closer to a port, a disabled ship or a wreck')
@@ -775,12 +776,13 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
   if(clock-opened<4&&s.speed>1)return []
   if(off<190)return ['near','Come within '+grapple+' m to board '+beaten.name.replace(/^The /,'the ')]
   const liner=(!foe||range(s,foe)>=200)&&!s.board&&g.steam?.sea(s);if(liner?.by)return ['steam',liner.text]
-  if(range(s,port)<=maxDock&&mine()&&Math.abs(s.speed)<13&&(!foe||range(s,foe)>80))return ['dock','Dock at '+port.name]
+  if(range(s,port)<=maxDock&&mine()&&Math.abs(s.speed)<13)return ['dock','Dock at '+port.name]
   // Calling out to her across the water waits for whatever is nearer.
   if(liner)return ['steam',liner.text]
   const old=(!foe||range(s,foe)>=300)&&g.echoes?.at();if(old)return ['echo',g.echoes.verb(old)]
   if((!foe||range(s,foe)>=300)&&!s.fire&&!s.board&&(beach(chart,s)||shoreBy(chart,s,s.speed>5?1.1:3.2)))return ['land',putting?'Going ashore':'Go ashore']
-  const boat=(!foe||range(s,foe)>=200)&&g.hail?.near();if(boat)return ['hail',g.hail.verb(boat)]
+  if(foe&&range(s,foe)<300&&beach(chart,s))return ['chased','Shake off '+foe.name.replace(/^The /,'the ')+' to go ashore']
+ const boat=(!foe||range(s,foe)>=200)&&g.hail?.near();if(boat)return ['hail',g.hail.verb(boat)]
   return []
  }
  // One key for the lot: anchor down, way off her, and over the side.

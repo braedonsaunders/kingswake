@@ -12,6 +12,14 @@
 #landfall p b{display:inline;margin:0;font:inherit;font-weight:700;letter-spacing:0;color:#ffdf9c}
 #landfall p .gap{display:block;height:.55em}
 #landfall>b{display:block;margin-top:7px;font:500 15px var(--small);letter-spacing:.09em;color:#e9c684}
+/* Something picked up from the next table. It does not stand in front of anybody. */
+#landfall.aside{left:26px;top:auto;bottom:clamp(120px,19vh,190px);transform:none;text-align:left;width:min(400px,34vw)}
+#landfall.aside::before{inset:-26px -30px -26px -60px;background:radial-gradient(closest-side,rgb(5 12 16/.74),rgb(5 12 16/.5) 55%,transparent)}
+#landfall.aside small{font-size:13px;letter-spacing:.2em;margin-left:0}
+#landfall.aside h2{font-size:23px;letter-spacing:.04em}
+#landfall.aside>i{margin-left:0;background:linear-gradient(90deg,#f2cd86,transparent)}
+#landfall.aside p{font-size:16px;margin:0}
+#landfall.aside>b{font-size:14px}
 @media(max-height:620px){#landfall{top:9%}#landfall p{font-size:15px}}
 @media(prefers-reduced-motion:reduce){#landfall,#landfall.on,#landfall.on>i{transition:none}}
 .letter{font:18px/1.62 Lora,Georgia,serif;max-width:36em;color:#f3e7cd;margin:4px 0 18px}

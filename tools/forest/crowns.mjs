@@ -30,7 +30,7 @@ const data=await page.evaluate(async({angles,width,mid,lean})=>{
   fragmentShader:`uniform sampler2D map;varying vec2 v;varying vec3 n,c;varying float r,h;
    void main(){vec4 t=texture2D(map,v);${cut?'if(t.a<.42)discard;':''}
    ${facing?`vec3 N=normalize(n);${cut?'':'if(N.z<0.)N=-N;'}N=normalize(N+vec3(0.,0.,.25));gl_FragColor=vec4(N*.5+.5,1.);`:
-    `float open=mix(.4,1.12,smoothstep(.3,3.3,r+max(0.,h-9.)*.42))*mix(.52,1.06,smoothstep(1.5,13.,h));
+    `float open=mix(.8,1.08,smoothstep(.3,3.3,r+max(0.,h-9.)*.42))*mix(.74,1.05,smoothstep(1.5,13.,h));
    gl_FragColor=vec4(t.rgb*c*open*.92,1.);
    #include <colorspace_fragment>`}
    }`})

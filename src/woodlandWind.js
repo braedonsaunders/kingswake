@@ -92,9 +92,19 @@ export function trunkMaterial(map,clock,reach,leaves=false){
      .replace('mvPosition = instanceMatrix * mvPosition;', '$&\nmvPosition.xyz+=bend;'))
     .replace('#include <worldpos_vertex>',T.ShaderChunk.worldpos_vertex
      .replace('worldPosition = instanceMatrix * worldPosition;', '$&\nworldPosition.xyz+=bend;'))
+   // Sun gets through a wood in flecks. A gap has to line up through every
+   // layer of leaves, so it is cut along the sun's own ray, in the plane the
+   // shadow is drawn in, and lies still while you walk.
+   if(m===depth&&leaves)shader.vertexShader='varying vec2 ray;\n'+shader.vertexShader.replace('mvPosition.xyz+=bend;','mvPosition.xyz+=bend;\nray=(viewMatrix*vec4(mvPosition.xyz,0.)).xy;')
    shader.fragmentShader=varying+stipple+shader.fragmentShader.replace('#include <alphatest_fragment>',`
     #include <alphatest_fragment>
     if(thinning>0.&&stipple(gl_FragCoord.xy,seed)<thinning)discard;`)
+   if(m===depth&&leaves)shader.fragmentShader=`varying vec2 ray;
+    float gapHash(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
+    float gapNoise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
+     return mix(mix(gapHash(i),gapHash(i+vec2(1.,0.)),f.x),mix(gapHash(i+vec2(0.,1.)),gapHash(i+1.),f.x),f.y);}
+    `+shader.fragmentShader.replace('#include <alphatest_fragment>',`#include <alphatest_fragment>
+     if(gapNoise(ray*.55)*.5+gapNoise(ray*1.7+7.)*.32+gapNoise(ray*4.1)*.18>.58)discard;`)
    if(m===base&&leaves)shader.fragmentShader=shader.fragmentShader
     .replace('#include <map_fragment>',`#include <map_fragment>
      float d2=dot(vViewPosition,vViewPosition);

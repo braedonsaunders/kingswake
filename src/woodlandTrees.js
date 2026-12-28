@@ -69,25 +69,26 @@ export function tube(mesh,points,radii,sides,tint,flute=false,rooted=true,bark=n
  }
 }
 
-function branchCard(g,from,to,side,out,roll,width,bow,form,shade,steps){
- const across=side.clone().multiplyScalar(cos(roll)).addScaledVector(up,sin(roll))
- const broad=form%4===1||form%4===2
- if(broad){
-  // The leader can turn almost parallel to the original side branch.
-  // Keep its little fan open even seen from directly below the canopy.
-  const axis=to.clone().sub(from).normalize()
-  across.addScaledVector(axis,-across.dot(axis)).normalize()
- }
+// Every spray used to be lit as a curled sheet of its own, and a crown of them
+// looked like cut paper. Now it takes its light as a piece of the whole: round
+// the crown, round its own bough, and darker the deeper in it hangs.
+const rolled=(side,roll)=>side.clone().multiplyScalar(cos(roll)).addScaledVector(up,sin(roll))
+function branchCard(g,from,to,across,out,width,bow,form,shade,steps,crown,clump,sag=0){
+ const q=V(),own=V()
  for(let j=0;j<=steps;j++){
   const t=j/steps
   const p=from.clone().lerp(to,t)
   p.y+=4*bow*t*(1-t)
   for(const edge of [-1,1]){
-   const n=out.clone().multiplyScalar(.51+t*.64).addScaledVector(side,edge*.84)
-   n.y=.79+.57*t+.28*edge*sin(roll)
    const point=p.clone().addScaledVector(across,.5*edge*width)
-   if(broad)point.y-=width*(.17+.12*sin(roll)*edge)*t*t
-   g.vertex(point,n.normalize(),...bough(form,.5+edge*.5,t),shade*(.45+.8*t))
+   if(sag)point.y-=width*sag*t*t
+   q.set((point.x-crown.x)/crown.r,(point.y-crown.y)/crown.h,(point.z-crown.z)/crown.r)
+   const deep=min(1.15,q.length())
+   own.subVectors(point,clump);const near=own.length();own.multiplyScalar(1/max(.2,near))
+   const n=q.multiplyScalar(crown.k/max(.25,deep)).addScaledVector(own,crown.c).addScaledVector(out,.22)
+   n.y+=crown.u;n.normalize()
+   const hollow=T.MathUtils.smoothstep(deep,.22,.98),roof=T.MathUtils.smoothstep(own.y,-.8,.75)
+   g.vertex(point,n,...bough(form,.5+edge*.5,t),shade*(.66+.44*t)*(crown.d+(1.2-crown.d)*hollow)*(.66+.46*roof))
   }
   if(j)g.join(2)
  }
@@ -149,6 +150,11 @@ export function shape(form,level){
   tube(wood,[spine(y),mid,mid.clone().add(V(cos(a)*.24*long,foot()*.43-.27,sin(a)*.24*long))],[.108,.056,.019].map(k=>k*(own?.6:1)),4,.77,false,true,own?.bark)
  }
  const count=own?.count??(hardwood?22:pine?49:68)
+ // Where the live crown sits, for the light on it.
+ const lowest=own?own.low:hardwood?4.2:pine?(large?6.2:5.3):fir?1.6:3,highest=(own?own.high:hardwood?15.6:15)+(vase?5:0)
+ const middle=spine((lowest+highest)/2)
+ const crown={x:middle.x,y:middle.y-(hardwood?.4:1.6),z:middle.z,h:(highest-lowest)/2+(hardwood?.7:1.9),
+  r:hardwood?(vase?5.4:birch?3.3:4.5)*(own?1:1):pine?3.9:fir?3:2.4,...hardwood?{k:.72,c:.62,u:.2,d:.3}:{k:.5,c:.55,u:.42,d:.42}}
  for(let j=0;j<count;j++){
   const f=j/count
   const a=j*2.399+.68*r(),out=V(cos(a),0,sin(a)),side=V(-sin(a),0,cos(a))
@@ -168,36 +174,43 @@ export function shape(form,level){
   const at=vase?t=>from.clone().addScaledVector(out,radius*t**1.75).addScaledVector(side,curve*t*t).addScaledVector(up,rise*(t-.18*t*t*t)):
    t=>from.clone().addScaledVector(out,radius*t).addScaledVector(side,curve*t*t).addScaledVector(up,rise*t+4*bow*t*(1-t))
   const tilt=(r()-.5)*1.49,light=(.69+.54*r())*(.69+.47*f)*(dead?1.1:1)
+  // The heart of this bough's own tuft of leaves.
+  const clump=at(hardwood?.72:.6);clump.y-=hardwood?.35:.5
   const thick=(vase?.21:hardwood?.149:.096)*(1-.68*f)
   if(close){
    tube(wood,vase?[from,at(.3),at(.6),at(.92)]:[from,at(.49),at(.87)],vase?[thick,thick*.75,thick*.42,.02]:[thick,thick*.65,.015],hardwood?5:3,.78,false,true,own?.bark)
   }else if(hardwood&&!away)wood.spike(from,at(.8),out,thick)
   if(hardwood){
-   // Multiple upward leaders with small pendulous birch branchlets.
-   for(let k=0;k<(vase?15:10);k++){
-    const u=vase?.55+.47*r():.32+.55*r(),dir=k%2?-1:1,start=at(u)
-    const size=(birch?1.49:2.13)*(own?.size??1)*(.69+.63*r())*(1.18-.36*f)
-    const lift=vase?-.34+r()*.9:birch&&k%3===0?-.58:-.24+r()*1.21
-    const end=start.clone().addScaledVector(out,size*(.48+.31*u)).addScaledVector(side,dir*(.22+r()*.76)*size).addScaledVector(up,size*lift)
-    const roll=tilt+dir*r()*1.67
+   // Leaves hang where the light is. Each spray lies in the skin of the crown
+   // like a shingle, a little lifted, so that from any side you look at whole
+   // leaves and not along the edges of flat fans.
+   for(let k=0;k<(vase?28:26);k++){
+    const u=vase?.55+.47*r():.3+.72*r(),dir=k%2?-1:1,start=at(u)
+    const size=(birch?.98:1.22)*(own?.size??1)*(.6+.7*r())*(1.18-.36*f)
+    const lift=vase?-.34+r()*.9:birch&&k%3===0?-.62:-.3+r()*1.25
+    const face=V((start.x-crown.x)/crown.r,(start.y-crown.y)/crown.h+.12,(start.z-crown.z)/crown.r).normalize()
+    face.addScaledVector(side,(r()-.5)*2).addScaledVector(up,(r()-.5)*2).normalize()
+    const way=out.clone().multiplyScalar(.3+.5*u).addScaledVector(side,dir*(.25+r()*.85)).addScaledVector(up,lift)
+    way.addScaledVector(face,-way.dot(face)*.62).normalize()
+    const end=start.clone().addScaledVector(way,size)
     if(close&&k<2)tube(wood,[start,end],[.049,.008],3,.75,false,true,own?.bark)
-    if(close||(away?k%4===(j%2?1:2):k%3===0))branchCard(leaves,start,end,side,out,roll,size*(close?1.17:away?1.72:1.46),.22,form,light,close?2:1)
+    if(close||(away?k%5===(j%2?1:3):k%2===0))branchCard(leaves,start,close?end:end.addScaledVector(way,size*(away?.55:.22)),way.clone().cross(face).normalize(),out,size*(close?1.08:away?1.95:1.36),.2,form,light,close?2:1,crown,clump,.14)
    }
   }else{
    const size=(.74+.47*radius)*(own?.size??1)*(1-.34*crest)
-   if(!away||j%2===0||own||fir)branchCard(leaves,from,at(1.12),side,out,tilt,size*(close?1:away?own||fir?1.42:1.95:1.24),bow,form,light,close?3:1)
+   if(!away||j%2===0||own||fir)branchCard(leaves,from,at(1.12),rolled(side,tilt),out,size*(close?1:away?own||fir?1.42:1.95:1.24),bow,form,light,close?3:1,crown,clump)
    if(!dead)for(const dir of [-1,1]){
     const end=at(.83+r()*.23).addScaledVector(side,dir*size*.45)
     end.y+=r()*.77-.21
     if(fir)end.y+=.2
-    if(close||!away&&j%3===0&&dir===1)branchCard(leaves,at(.21),end,side,out,tilt+dir*1.19,size*.86,bow*.65,form,light*(fir?1.33:1.13),close?2:1)
+    if(close||!away&&(j+(dir>0?1:0))%2===0)branchCard(leaves,at(.21),end,rolled(side,tilt+dir*1.19),out,size*.86,bow*.65,form,light*(fir?1.33:1.13),close?2:1,crown,clump)
    }
   }
  }
  // The leader: this year's growth, straight up out of the middle.
  if(!hardwood&&!dead&&!vase)for(let k=0;k<(away?2:3);k++){
   const a=k*1.05+form,side=V(cos(a),0,sin(a)),h=(own?own.high:pine?14.6:14.7)-1.5
-  branchCard(leaves,spine(h),spine(h+2.2).add(V(.12*sin(a*3),0,.12*cos(a*3))),side,V(-sin(a),0,cos(a)),0,pine&&!own?1.25:.86,0,form,1.12,1)
+  branchCard(leaves,spine(h),spine(h+2.2).add(V(.12*sin(a*3),0,.12*cos(a*3))),side,V(-sin(a),0,cos(a)),pine&&!own?1.25:.86,0,form,1.12,1,crown,spine(h))
  }
  const body=wood.finish()
  if(close){

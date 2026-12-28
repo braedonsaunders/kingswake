@@ -88,13 +88,13 @@ def bough(name,seeds,rng,size=1024,limbs=9,dense=1.,scale=.13,droop=.0,wood=(74,
    jobs.append((t*.5+u*.5,x,y,a+side*(.95-.7*u)*(.6+.6*rng.random()),(.72+.4*rng.random())*(1.08-.3*u)))
  for i in range(limbs*2):
   t=.1+.86*(i//2+.55*rng.random()+(i%2)*.4)/(limbs+.3);side=1 if i%2 else -1;x,y=spine(t)
-  reach=room*(1-.86*t**shape)*(.74+.3*rng.random());a=math.radians(angle+14*rng.random()-14*t)*side
+  reach=room*(1-.86*t**shape)*(.74+.3*rng.random() if shape<2 else .42+.62*rng.random());a=math.radians(angle+14*rng.random()-14*t)*side
   q=(x+math.sin(a)*reach/abs(math.sin(math.radians(angle)))*.86,max(S*scale*.8,y-math.cos(a)*reach*(1-droop)))
   q=(min(S*.988-S*scale*.6,max(S*.012+S*scale*.6,q[0])),q[1]);at=stem((x,y),q,S*.0065*(1-.5*t),S*.002,S*.012*rng.random())
   L=math.hypot(q[0]-x,q[1]-y);way=math.atan2(q[0]-x,y-q[1]);dress(at,L,way,t,True)
   # Side shoots fork off the longer limbs.
-  for j in range(int(L/(S*.13))):
-   u=.3+.6*(j+rng.random())/max(1,int(L/(S*.13)));o=at(u);b=way+(1 if j%2 else -1)*(.6+.35*rng.random());l=L*(.36+.2*rng.random())*(1.1-.6*u)
+  for j in range(int(L/(S*.095))):
+   u=.3+.6*(j+rng.random())/max(1,int(L/(S*.095)));o=at(u);b=way+(1 if j%2 else -1)*(.6+.35*rng.random());l=L*(.36+.2*rng.random())*(1.1-.6*u)
    e=(o[0]+math.sin(b)*l,o[1]-math.cos(b)*l)
    if not S*scale*.6<e[0]<S*(1-scale*.6) or e[1]<S*scale*.8:continue
    dress(stem(o,e,S*.003,S*.0015),l,b,t+.05,False)
@@ -131,10 +131,10 @@ import os
 part=os.environ.get('PART','sprays,herbs,portraits').split(',')
 if 'sprays' in part:
  rng=np.random.default_rng(11);sheet=np.zeros((4096,4096,4))
- plan=[('pine_a',dict(scale=.115,limbs=9,dense=.62,tone=1.15)),('birch_a',dict(scale=.13,limbs=9,dense=.6,wood=(96,84,70),shape=2.2,gaps=22)),('maple_a',dict(scale=.14,limbs=9,dense=.6,shape=2.2,gaps=14)),('spruce_a',dict(scale=.09,limbs=12,dense=.7,droop=.15,tone=1.55)),
-  ('pine_b',dict(scale=.12,limbs=8,dense=.6,tone=1.05)),('birch_b',dict(scale=.13,limbs=9,dense=.6,wood=(96,84,70),shape=2.2,gaps=22)),('maple_b',dict(scale=.14,limbs=9,dense=.58,shape=2.2,gaps=14)),('fir_b',dict(scale=.085,limbs=12,dense=.72,tone=1.02)),
-  ('jack',dict(scale=.12,limbs=7,dense=.6,tone=1.42,shape=1.3)),('aspen',dict(scale=.13,limbs=9,dense=.72,wood=(118,116,96),shape=2.2)),('oak',dict(scale=.125,limbs=9,dense=.6,tone=1.7,shape=2.2)),('cedar',dict(scale=.12,limbs=11,dense=.66,droop=.08,wood=(96,66,48))),
-  ('redpine',dict(scale=.175,limbs=7,dense=.5,tone=1.18,wood=(128,78,48),bare=.3)),('snag',dict(limbs=8,wood=(128,122,114))),('elm',dict(scale=.12,limbs=10,dense=.62,shape=2.2)),('larch',dict(scale=.1,limbs=11,dense=.66,tone=1.62,wood=(98,74,54)))]
+ plan=[('pine_a',dict(scale=.082,limbs=12,dense=.62,tone=1.15)),('birch_a',dict(scale=.088,limbs=12,dense=.6,wood=(96,84,70),shape=2.2,gaps=22)),('maple_a',dict(scale=.098,limbs=12,dense=.6,shape=2.2,gaps=14)),('spruce_a',dict(scale=.062,limbs=16,dense=.7,droop=.15,tone=1.55)),
+  ('pine_b',dict(scale=.085,limbs=11,dense=.6,tone=1.05)),('birch_b',dict(scale=.088,limbs=12,dense=.6,wood=(96,84,70),shape=2.2,gaps=22)),('maple_b',dict(scale=.098,limbs=12,dense=.58,shape=2.2,gaps=14)),('fir_b',dict(scale=.06,limbs=16,dense=.72,tone=1.02)),
+  ('jack',dict(scale=.085,limbs=9,dense=.6,tone=1.42,shape=1.3)),('aspen',dict(scale=.09,limbs=12,dense=.72,wood=(118,116,96),shape=2.2)),('oak',dict(scale=.088,limbs=12,dense=.6,tone=1.7,shape=2.2)),('cedar',dict(scale=.08,limbs=15,dense=.66,droop=.08,wood=(96,66,48))),
+  ('redpine',dict(scale=.12,limbs=9,dense=.5,tone=1.18,wood=(128,78,48),bare=.3)),('snag',dict(limbs=8,wood=(128,122,114))),('elm',dict(scale=.085,limbs=14,dense=.62,shape=2.2)),('larch',dict(scale=.075,limbs=15,dense=.66,tone=1.62,wood=(98,74,54)))]
  for i,(n,o) in enumerate(plan):
   t=bough(n,() if n=='snag' else (1,2,3) if i<8 else (1,2),rng,**o);Image.fromarray(t.clip(0,255).astype(np.uint8),'RGBA').save(work/f'bough_{n}.png')
   x,y=(i%4)*1024,(i>>2)*1024;sheet[y:y+1024,x:x+1024]=t[::-1]

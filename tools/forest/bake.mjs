@@ -29,7 +29,7 @@ const data=await page.evaluate(async lean=>{
    r=length(p.xz-o.xz);h=p.y;gl_Position=projectionMatrix*viewMatrix*p;}`,
   fragmentShader:`uniform sampler2D map;uniform float depth;varying vec2 v;varying vec3 n,c;varying float r,h;
    void main(){vec4 t=texture2D(map,v${cut?'':'*vec2(1.,1.)'});${cut?'if(t.a<.42)discard;':''}
-   float lit=(.62+.42*normalize(n).y)*mix(.5,1.12,smoothstep(.2,3.4,r));
+   float lit=(.7+.34*normalize(n).y)*mix(.86,1.1,smoothstep(.2,3.4,r));
    gl_FragColor=vec4(t.rgb*c*lit*depth${tint},1.);
    #include <colorspace_fragment>
    }`})

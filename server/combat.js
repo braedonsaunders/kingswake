@@ -27,7 +27,7 @@ export function initCombat(game){
     }
   }
   const town=game.camps?[]:townSites.map(b=>({...b,y:game.t.height(b.x,b.z),done:true}))
-  game.combat={town,stances:new Map(),shots:[],cuts:[],serial:0}
+  game.combat={town,stances:new Map(),shots:[],cuts:[],rest:new Map(),serial:0}
 }
 function stance(game,p){
   const map=game.combat.stances
@@ -82,8 +82,19 @@ function stun(e,now,duration){
   e.next=e.stun+.22
   e.walk=0
 }
+// Whoever is hit wants to know by whom, and so does everybody at the fire.
+function rouse(game,e,p){
+  const now=game.w.time
+  for(const o of game.w.enemies)if(o.group===e.group&&o.hp>0&&(o===e||distance(o,e)<17)){
+    o.sore=now+11;o.alert=now+11
+    if(!o.target){o.target=p.id;o.next=max(o.next||0,now+(o===e?.5:.9))}
+  }
+}
+// One of them at a time, and somebody new to it is given time to breathe.
+const breath=p=>(p.skills?.fighting||0)<3?1.6:(p.skills?.fighting||0)<6?.75:.35
 function impact(game,e,p,n,kind,at,force=0){
   if(e.hp<=0)return
+  if(e.wild&&!e.deck&&p?.id)rouse(game,e,p)
   const {time}=game.w
   if(e.wild){
     if(!e.wind)e.target=p.id
@@ -437,6 +448,7 @@ function aimAt(e,p){
 function release(game,e,p,stats){
   const now=game.w.time
   e.wind=0;e.next=now+stats.recovery;e.swung=now
+  if(e.move!=='arrow')game.combat.rest.set(p.id,now+(e.follow>now?.1:breath(p)))
   if(e.move==='arrow'){
     const origin=point(e,1.48),dx=e.aimX-e.x,dz=e.aimZ-e.z
     const t=max(.2,hypot(dx,dz)/17)
@@ -473,7 +485,7 @@ function fight(game,e,c,players){
   }
   e.y=y
   if(now<e.stun)return
-  const allowed=p=>p&&p.hp>0&&!shelter(w,p)&&distance(p,c)<(c.route?17:14)
+  const allowed=p=>p&&p.hp>0&&!shelter(w,p)&&distance(p,c)<(e.sore>now?52:c.route?17:14)
   let p=players.find(q=>q.id===e.target)
   if(!allowed(p)||now>e.alert){e.target=0;e.wind=0;p=null}
   if(e.wind&&p){
@@ -492,7 +504,7 @@ function fight(game,e,c,players){
     best=d;p=other
   }
   if(!p){
-    if(c.route||players.some(o=>distance(c,o)<33))patrol(game,e,c)
+    if(c.route||distance(c,e)>7||players.some(o=>distance(c,o)<33))patrol(game,e,c)
     return
   }
   if(e.target!==p.id){
@@ -515,7 +527,7 @@ function fight(game,e,c,players){
   const ready=d<reach+(stab?.42:0)&&clear&&(bow||abs(e.y-p.y)<1.9)
   // Give the defender room to read and answer one melee attack at a time.
   const occupied=!bow&&w.enemies.some(a=>a!==e&&a.target===p.id&&a.wind>now&&a.move!=='arrow')
-  if(ready&&e.next<=now&&!occupied){
+  if(ready&&e.next<=now&&!occupied&&(bow||!(game.combat.rest.get(p.id)>now)||knife)){
     e.beat++
     e.move=bow?'arrow':heavy?'crush':stab?'thrust':knife?'knife':'cut'
     e.duration=knife?.51:ranged&&!bow?.68:stats.wind+(heavy?.35:0)
@@ -595,7 +607,7 @@ export function tickCombat(game){
     }
     if(!e.wild)continue
     const c=(game.campIndex||camps).get(e.group)
-    if(c&&fighters[e.kind]&&(!game.camps||players.some(p=>distance(p,c)<46)))fight(game,e,c,players)
+    if(c&&fighters[e.kind]&&(!game.camps||players.some(p=>distance(p,c)<70)))fight(game,e,c,players)
   }
 }
 

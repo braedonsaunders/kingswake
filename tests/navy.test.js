@@ -296,7 +296,8 @@ test('boarding needs a disabled enemy, excludes a second boarding crew and relea
 
 test('raider closes under its own power, announces a volley and can sink an undefended cutter',()=>{
  const t=fixture(),{act,w,f,s}=t
- launch(t);act('anchor');act('challenge');act('challenge')
+ launch(t);act('anchor');act('challenge');assert.equal(f.enemies.length,0,'A duel in the harbour')
+ s.z=-1500;act('challenge');act('challenge')
  assert.equal(f.enemies.length,1)
  let warned=false
  for(let i=0;i<1100&&s.active;i++){
@@ -311,7 +312,7 @@ test('the five raiding companies bring distinct armaments and capturable fitting
  const names=new Set(),fits=new Set()
  for(let seed=0;seed<5;seed++){
   const t=fixture(),{w,s,f,act}=t
-  launch(t);act('anchor');f.seq=seed;act('challenge')
+  launch(t);act('anchor');s.z=-1500;f.seq=seed;act('challenge')
   const e=f.enemies[0]
   assert.ok(liveries[e.fit.paint]&&specs(e).shot&&specs(e).gun)
   names.add(e.name);fits.add([e.fit.frame,e.fit.battery,e.fit.deck].join('/'))
@@ -478,4 +479,19 @@ test('a shore taken at a slant turns the bow away and lets her sail on',()=>{
  launch(t);Object.assign(s,{x:225,z:0,yaw:.6,sail:3,canvas:1,speed:14,hp:155})
  let least=9;for(let i=0;i<120;i++){advance(w,1);least=Math.min(least,s.speed)}
  assert.equal(s.anchor,false);assert.ok(s.speed>6,'still under way '+s.speed);assert.ok(s.z<-60&&s.x<276);assert.ok(s.hp>125)
+})
+
+test('A harbour looks after whoever is coming in: its guns turn a hunter away and she can always dock',()=>{
+ const w=new World(undefined,()=>{}),said=[];w.emit=m=>said.push(m.text||'')
+ const p=w.add('a'.repeat(64),'Rowan'),s=p.ship,port=w.atlas.ports.find(q=>q.id==='cairn')
+ w.action(p,{type:'expedition',op:'yard'});w.action(p,{type:'navy',op:'depart',port:s.port,rev:s.rev})
+ Object.assign(s,{x:port.x,z:port.z,speed:2,sail:0,anchor:false,grace:1e9,ambush:1e9,hp:120});w.helms.get(p.id).calm=0
+ let at;for(let i=0;i<24&&!at;i++){const q=offset({x:s.x,z:s.z,yaw:i*Math.PI/12},0,-170);if(w.atlas.height(q.x,q.z)<-3)at=q}
+ const e={...structuredClone(s),id:-9,name:'The Turncoat',company:1,hp:200,rig:100,x:at.x,z:at.z,yaw:0,ready:{left:0,right:0,deck:0,bow:0,stern:0},mag:{},fouled:0};w.w.fleet.enemies.push(e)
+ const near=range(e,port);for(let i=0;i<120;i++){s.x=port.x;s.z=port.z;s.speed=0;w.tick()}
+ assert.ok(said.some(t=>/harbour guns of Cairnmarket/.test(t)),said.join('|'))
+ assert.ok(!w.w.fleet.enemies.includes(e)||range(e,port)>near+60,'She is still there')
+ assert.equal(s.hp>100,true,'She kept on firing')
+ if(!w.w.fleet.enemies.includes(e))w.w.fleet.enemies.push(e)
+ Object.assign(e,{x:at.x,z:at.z,hp:200});w.action(p,{type:'navy',op:'dock'});assert.equal(s.active,false)
 })
