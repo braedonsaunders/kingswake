@@ -146,6 +146,14 @@ function* survey(d){
    list.push({as,look:dress(as),size:1,kind:'angler',x,z,rise:0,a:-f*PI/2,clip:'angle',thing:'rod',on:-120+rnd()*170,off:1420+rnd()*330,door:doors[floor(rnd()*doors.length)]||home})
   }}
  yield
+ // From here on people walk round what the others have set down, where there is room to.
+ const shut=new Uint8Array(1<<18),spot=(i,j)=>(i+128)*1024+j+640,block=(x,z,r)=>{const n=floor(r/cell)+1,I=round(x/cell),J=round(z/cell);for(let i=I-n;i<=I+n;i++)for(let j=J-n;j<=J+n;j++)if(i>=-128&&i<128&&j>=-640&&j<384&&hypot(i*cell-x,j*cell-z)<r)shut[spot(i,j)]=1}
+ for(const b of bodies)block(b.x,b.z,b.r+.36);for(const q of list)if(q.kind!=='tag')block(q.x,q.z,.62)
+ const at=(i,j)=>map.at(i,j)&&!shut[(i+128)*1024+j+640],free={at,cost:map.cost,
+  clear(ax,az,bx,bz){const n=Math.ceil(hypot(bx-ax,bz-az)/.3);for(let k=1;k<n;k++)if(!at(round((ax+(bx-ax)*k/n)/cell),round((az+(bz-az)*k/n)/cell)))return false;return true},
+  near(x,z,r=2){let best=null;const I=round(x/cell),J=round(z/cell);for(let i=I-r;i<=I+r;i++)for(let j=J-r;j<=J+r;j++)if(at(i,j)){const n=hypot(i*cell-x,j*cell-z);if(!best||n<best.n)best={i,j,n}}return best}}
+ const path=function*(a,b){let r=way(free,a,b);yield;if(!r){r=way(map,a,b);yield}return r}
+ yield
  // And everybody who is on the way from one place to another. Couples keep
  // step; porters go out with their hands full and come back without.
  const ends=ok.filter(p=>p.act!=='chat'),quay=ends.filter(p=>p.z>0),town=ends.filter(p=>p.z<d.street+6),walkers=min(long?90:30,round(area/(long?34:46))+4)
@@ -158,7 +166,7 @@ function* survey(d){
   const legs=[];let span=0,fine=true,speed=(job==='porter'?1.12:.98)+rnd()*.3
   for(let i=0;i<stops.length;i++){
    const A=stops[i].p,B=stops[(i+1)%stops.length].p;if(A===B){fine=false;break}
-   const off={x:(rnd()-.5)*.9,z:(rnd()-.5)*.9},r=way(map,A,B);if((k*7+i)%3===0)yield
+   const off={x:(rnd()-.5)*.9,z:(rnd()-.5)*.9},r=yield* path(A,B)
    if(!r){fine=false;break}
    legs.push({r,stay:stops[i].stay,at:A,from:span,walk:r.length/speed,off});span+=stops[i].stay+r.length/speed
   }
@@ -167,7 +175,7 @@ function* survey(d){
   // What is fetched is fetched from somewhere, and put down on something.
   if(job==='porter'&&load==='crate')for(const {p} of stops){
    const X=p.x-sin(p.a)*.86,Z=p.z-cos(p.a)*.86
-   if(map.at(round(X/cell),round(Z/cell))&&taken.every(([x,z,r])=>hypot(x-X,z-Z)>r+.35)&&abs(d.level(X,Z)-d.level(p.x,p.z))<.09){taken.push([X,Z,.5]);goods.push(['crate',X,d.level(X,Z),Z,p.a+rnd()*.2,.86,0],['crate',X+.03,d.level(X,Z)+high('crate')*.86,Z,p.a+.3+rnd()*.3,.62,0]);bodies.push({x:X,z:Z,r:.42})}
+   if(map.at(round(X/cell),round(Z/cell))&&taken.every(([x,z,r])=>hypot(x-X,z-Z)>r+.35)&&abs(d.level(X,Z)-d.level(p.x,p.z))<.09){taken.push([X,Z,.5]);goods.push(['crate',X,d.level(X,Z),Z,p.a+rnd()*.2,.86,0],['crate',X+.03,d.level(X,Z)+high('crate')*.86,Z,p.a+.3+rnd()*.3,.62,0]);bodies.push({x:X,z:Z,r:.42});block(X,Z,.74)}
   }
   const base={kind:'walk',legs,span,shift,speed,on:late?-DAY:-110+rnd()*160,off:late?2*DAY:1330+rnd()*230}
   const one=(as,side)=>list.push({...base,side,as,look:dress(as),size:.97+rnd()*.07,job,load,thing:job==='porter'?null:rnd()<.35?'handbasket':null})
@@ -175,7 +183,7 @@ function* survey(d){
   if(k%2)yield
  }
  // The way home for everybody who keeps hours.
- for(const q of list){if(q.kind!=='walk'){q.home=way(map,q.door,{x:map.near(q.x,q.z,3)?q.x:q.door.x,z:map.near(q.x,q.z,3)?q.z:q.door.z});yield}}
+ for(const q of list){if(q.kind!=='walk'){q.home=yield* path(q.door,{x:map.near(q.x,q.z,3)?q.x:q.door.x,z:map.near(q.x,q.z,3)?q.z:q.door.z});yield}}
  // And then the people who live behind all this.
  const back=yield* neighbours(d,{men,wives,young,scenes,deal,dress});list.push(...back.list);goods.push(...back.goods);bodies.push(...back.bodies)
  return {list,goods,bodies,pots}
