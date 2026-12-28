@@ -6,6 +6,7 @@ import {mkdirSync,mkdtempSync,rmSync} from 'node:fs'
 import {resolve} from 'node:path'
 import {chromium} from 'playwright'
 import {steady} from './harness.mjs'
+import {looked} from './skipOpening.mjs'
 const out=resolve(process.env.OUT||'output/ownership')
 mkdirSync(out,{recursive:true})
 const data=mkdtempSync(out+'/lake-'),errors=[]
@@ -25,7 +26,8 @@ try{
   await page.goto(url)
   await page.fill('#name',name);await page.fill('#pass','river crossing')
   await page.click('#start-btn')
-  await page.waitForFunction(()=>document.getElementById('loading').hidden&&JSON.parse(window.render_game_to_text()).mode==='play')
+  await page.waitForFunction(()=>document.getElementById('loading').hidden&&JSON.parse(window.render_game_to_text()).mode==='dialog')
+  await looked(page)
   const {player:p}=await state(page)
   assert.deepEqual([p.gold,p.goods.wood,p.goods.food],[0,0,4])
   return page
