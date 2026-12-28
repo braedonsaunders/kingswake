@@ -1,4 +1,5 @@
 import './realm.css'
+import {marketPage} from './marketBook.js'
 import {loadAtlas} from './atlas.js'
 import {icon} from './icons.js'
 import {stage} from './parley.js'
@@ -75,6 +76,8 @@ export function openRealm(g,hooks,role){
  books.set(g,s)
  if(role&&isPort(s.id)){s.line=greeting(g,s.id,role);s.lineFor=role}
  if(g.w.realm&&g.p.realm)s.reply=arrival(g.w.realm,g.p.realm,s.id,s.page)
+ // Whoever looks at the counter remembers its prices on the next one.
+ if(isPort(s.id)&&g.p.travel)hooks.send('market',{op:'look'})
  root.addEventListener('click',e=>{
   const b=e.target.closest('[data-realm]')
   if(!b||b.disabled)return
@@ -102,6 +105,7 @@ function click(g,s,cmd){
  if(op==='quests')return g.quests.open()
  if(op==='leave')return s.hooks.resume()
  if(op==='track')return send('track',{key:key||''})
+ if(op==='trade')return s.hooks.send('market',{op:key,k:val,n:+cmd.split(' ')[3]})
  if(op==='act'){
   if(key==='pack')send(key,{key:val,coin:s.coin===true})
   else if(key==='toast')send(key,{choice:+val})
@@ -148,7 +152,7 @@ function render(g,s,navigated){
  const w=g.w.realm?g.w:{...g.w,realm:openRealmState()},r=w.realm,p=g.p.realm?g.p:{...g.p,realm:traveler()},a=p.realm
  const {page,id}=s,land=isPort(id),town=towns[id]
  const fleet=convoyStep(r,p)
- const signature=JSON.stringify([r.rev,carried(p),a,p.pack,p.gear,p.skills,land&&petition(w,id,p),s.reply&&mediation(w,p,s.reply).why,
+ const signature=JSON.stringify([r.rev,w.market?.[id],p.prices,p.ship.port,p.ship.active,p.ship.goods,carried(p),a,p.pack,p.gear,p.skills,land&&petition(w,id,p),s.reply&&mediation(w,p,s.reply).why,
   g.players?.map(x=>[x.id,x.name,x.district,x.realm?.bale?.to])])
  if(!navigated&&s.signature===signature)return
  s.rev=r.rev
@@ -264,10 +268,11 @@ function court(w,p,s){
 function market(w,p,s){
  const {id}=s,t=towns[id],r=w.realm,a=p.realm,f=a.bale,held=r.store[id]
  const {duty,order}=counter(w,p,id)
- const panel=s.panel==='goods'?'goods':'trade'
- let body=row(tag('Market · '+(duty?'Duty +'+duty:'No duty')),link(panel==='trade'?'Buy provisions & gear':'Back to parcels','market '+(panel==='trade'?'goods':'trade')))
+ // Somebody with a parcel for this counter has come about the parcel.
+ const panel=s.panel==='goods'||s.panel!=='trade'&&f?.to!==id?'goods':'trade'
+ let body=row(tag('Market'+(duty?' · Duty +'+duty+' on parcels':'')),link(panel==='trade'?'Buy and sell goods':f?'Your parcel':'Carry a parcel for pay','market '+(panel==='trade'?'goods':'trade')))
  if(panel==='goods'){
-  return body+title('Quayside stores')+speech(now(s,'market',t.line))+
+  return body+speech(now(s,'market',t.line))+marketPage(w,p,id)+
    row(tag('For yourself'),'')+choice(order.name+(order.batch?' × '+order.batch:''),bundle(order.cost)+' · Personal · '+order.desc,'act order',order.why)
  }
  if(f){

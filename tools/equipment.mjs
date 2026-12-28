@@ -1,15 +1,16 @@
 // Regenerate the belt from the same physical tools used in first person.
 import {mkdirSync,writeFileSync} from 'node:fs'
 import {chromium} from 'playwright'
+import {cargoKeys} from '../shared/goods.js'
 import {tools} from '../shared/rules.js'
 import {supplies} from '../shared/kit.js'
-const dir='public/art/gear'
+const dir=process.env.OUT||'public/art/gear'
 mkdirSync(dir,{recursive:true})
 const browser=await chromium.launch({channel:'chrome',headless:true})
 try{
  const page=await browser.newPage()
- await page.route('**/blank',r=>r.fulfill({contentType:'text/html',body:'<body></body>'}))
- await page.goto('http://127.0.0.1:4181/blank')
+ await page.route('**/blank*',r=>r.fulfill({contentType:'text/html',body:'<body></body>'}))
+ await page.goto((process.env.URL||'http://127.0.0.1:4181/')+'blank')
  const items=await page.evaluate(async keys=>{
   const {viewport}=await import('/src/viewport.js'),{renderer}=viewport({options:{quality:'medium'},p:{},clean:true})
   const {loadProps}=await import('/src/props.js'),{loadSurfaces}=await import('/src/surfaces.js'),{loadPlants}=await import('/src/foliage.js')
@@ -29,6 +30,6 @@ try{
    canvas.remove()
   }}
   return output
- },[...tools,...Object.keys(supplies),'steel','oak'])
+ },process.env.ONLY?.split(',')||[...tools,...Object.keys(supplies),...cargoKeys,'steel','oak'])
  for(const [key,data] of Object.entries(items))writeFileSync(dir+'/'+key+'.webp',Buffer.from(data,'base64'))
 }finally{await browser.close()}

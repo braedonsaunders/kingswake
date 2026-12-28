@@ -2,10 +2,11 @@ import {Mason,sides,brass,tau} from './portsMason.js'
 import {band,lathe,norm} from './timbers.js'
 import {worn} from './portsIronwork.js'
 import {yard} from './shipwright.js'
+import {bolt} from './portsMarket.js'
 
 // What goes in the pack besides tools: oil, wedges, bandages and stew. Drawn
 // about a metre across and scaled to suit whoever is looking.
-const {sin,cos,PI,sqrt}=Math
+const {sin,cos,PI,sqrt,floor}=Math
 const linen=0xeadfc4,copper=0xb4582c
 
 const make={
@@ -49,8 +50,53 @@ const make={
   for(let i=0;i<16;i++){const a=i*1.7,r=.1+.4*((i*7%10)/10);for(const f of[0,1,2]){const q=a+f*2.1;b.at(r*cos(a),.045,r*sin(a),q).face('plain',0x4f7a30,[-.012,0,0],[.012,0,0],[.016,.012,.045],[-.016,.012,.045])}}
   b.tube('lime',0xd9c08a,[[.2,.03,.1],[.34,.26,.02],[.52,.5,-.09],[.62,.62,-.15]],t=>.022+.008*(1-t),9);lathe(b,'brass',worn,.6,.585,-.14,[[.026,0],[.03,.014],[.026,.03]],10)
   b.effect('smoke',0,.1,0,.2,0)
- }
+ },
+ // ---- Goods, as they lie in a pack or a chest ---------------------------------
+ wood(b){
+  // Seven short logs, sawn clean and tied for the shoulder.
+  const at=[[-.26,-.22],[0,-.24],[.26,-.22],[-.14,.0],[.13,.01],[0,.23],[-.38,-.02]]
+  at.slice(0,6).forEach(([y,z],i)=>{
+   const r=.128+.012*sin(i*5),x0=-.56+.03*sin(i*3),x1=.56+.04*cos(i*4),bark=[0x6b4a33,0x5d4030,0x7a5638][i%3]
+   b.tube('oak',bark,[[x0,z,y],[-.2,z+.006,y],[.2,z-.004,y],[x1,z,y]],t=>r*(1+.03*sin(t*9+i)),13)
+   for(const [x,f] of [[x0,-1],[x1,1]]){const m=b.at(x,z,y);for(let k=0;k<5;k++)band(m,'plain',22,(q,e)=>{const a=q/22*tau,R=(k+e)/5*r*.985;return [[f*(.004+.002*k%2),R*sin(a),R*cos(a)],[f,0,0],0,0,k%2?0xc89a62:0xd9b27c,.92+.08*sin(k*3)]})}
+  })
+  for(const x of[-.3,.31])for(const k of[0,1])b.cord(Array.from({length:37},(_,i)=>{const a=i/36*tau;return [x+k*.028,-.06+.36*sin(a)*(1-.12*Math.max(0,sin(a))),.415*cos(a)*(1-.32*Math.max(0,sin(a)))]}),.0165,0xcfa968)
+ },
+ stone(b){
+  // Squared for building, one still rough.
+  const block=(x,y,z,w,h,d,a,c)=>{const m=b.at(x,y,z,a),j=(i,k)=>.018*sin(i*12.9+k*7.7+x*9);const v=[];for(const f of[-1,1])for(const g of[-1,1])for(const e of[-1,1])v.push([f*w/2+j(f+2,g),g*h/2+j(g+3,e),e*d/2+j(e+4,f)])
+   const q=(i,l,o,p,s)=>m.face('plain',c,v[i],v[l],v[o],v[p],s);q(1,5,7,3,.94);q(4,0,2,6,.7);q(5,4,6,7,.84);q(0,1,3,2,.78);q(3,7,6,2,1.08);q(0,4,5,1,.5)}
+  block(-.27,-.3,.06,.52,.34,.5,.1,0x6f7473);block(.3,-.31,-.02,.5,.32,.54,-.14,0x7f7c73);block(.02,.03,.02,.54,.31,.46,.32,0x8a8a81);block(.05,.31,.0,.33,.24,.31,-.4,0x6b6f70)
+ },
+ ore(b){
+  // Bog-red lumps with bright iron where they broke.
+  const lump=(x,y,z,s,seed,c)=>{
+   const m=b.at(x,y,z,seed),n=7,ring=(y,r,o)=>Array.from({length:n},(_,i)=>{const a=(i+o)/n*tau,q=r*(1+.17*sin(i*2.7+seed*5));return [s*q*cos(a),s*(y+.07*sin(i*4.1+seed)),s*q*sin(a)]})
+   const rows=[ring(-.62,.45,0),ring(-.18,.9,.5),ring(.34,.78,0),ring(.68,.3,.5)]
+   for(let k=1;k<4;k++)for(let i=0;i<n;i++){const j=(i+1)%n,shiny=(i*3+k+seed*2|0)%6===0;m.face(shiny?'brass':'plain',shiny?0x8d9196:[c,0x3f221a,0x5e3424][(i+k)%3],rows[k-1][j],rows[k-1][i],rows[k][i],rows[k][j],.72+.11*k+.08*sin(i*3))}
+   for(let i=0;i<n;i++){const j=(i+1)%n;m.face('plain',0x5a3426,rows[3][j],rows[3][i],[0,s*.74,0],[0,s*.74,0],1.08)}
+  }
+  lump(-.27,-.18,.05,.37,1.2,0x4e2a20);lump(.29,-.22,-.02,.34,2.9,0x46251c);lump(.04,-.24,.3,.27,4.4,0x56301f);lump(.02,.2,-.02,.31,6.1,0x4a281e)
+ },
+ food(b){
+  // A day's walk: bread, cheese, a ham and two apples.
+  b.put('board',0,-.4,0,0,1.6);b.put('loaf',-.2,-.35,.05,.4,2.1);b.put('cheese',.27,-.35,.12,2.2,1.9);b.put('ham',.12,-.33,-.24,.5,1.5);b.put('apple',-.02,-.35,.36,0,1.9);b.put('apple',.17,-.35,.4,2,1.8)
+ },
+ grain(b){b.put('grain',-.16,-.5,0,.4,1.15);b.put('sack',.3,-.5,-.12,2.2,1)},
+ fish(b){for(const [i,k] of ['trout','perch','trout'].entries())b.put(k,(i-1)*.24,-.03+.03*i,0,-PI/2+(i-1)*.16,k==='perch'?2.2:1.65,null,PI/2-.12)},
+ sugar(b){
+  // Moulded cakes in a birch bark box, as they have always been made here.
+  for(const f of sides){b.face('plain',0xb9a27c,[-.52,-.42,f*.34],[.52,-.42,f*.34],[.58,-.06,f*.39],[-.58,-.06,f*.39],f>0?1:.8);b.face('plain',0xb08d66,[.52,-.42,f*.33],[-.52,-.42,f*.33],[-.57,-.06,f*.38],[.57,-.06,f*.38],.6)}
+  for(const f of sides){b.face('plain',0xa88f69,[f*.52,-.42,f*.34],[f*.52,-.42,-f*.34],[f*.58,-.06,-f*.39],[f*.58,-.06,f*.39],.9);b.face('plain',0xa9875f,[f*.51,-.42,-f*.34],[f*.51,-.42,f*.34],[f*.57,-.06,f*.39],[f*.57,-.06,-f*.39],.55)}
+  b.cord([[-.58,-.06,.39],[.58,-.06,.39],[.58,-.06,-.39],[-.58,-.06,-.39],[-.58,-.06,.39]],.022,0x7c4b2c)
+  for(let i=0;i<9;i++){const x=(i%3-1)*.34,z=(floor(i/3)-1)*.22;lathe(b,'plain',[0x7a4420,0x8b5226,0x6c3b1b][i%3],x,-.14+.02*sin(i*4),z,[[.0001,-.02],[.15,-.02],[.158,.06],[.13,.12],[.12,.15],[.06,.168],[.0001,.17]],18)}
+  for(let i=0;i<2;i++)lathe(b,'plain',0x925a2b,(i-.5)*.36,.05,.03,[[.0001,-.02],[.15,-.02],[.158,.06],[.13,.12],[.12,.15],[.06,.168],[.0001,.17]],18)
+ },
+ cloth(b){bolt(b,0,-.24,-.17,.155,1.12,0x2f4f6b,.02);bolt(b,0,-.24,.17,.155,1.12,0x8a2f2a,-.03);bolt(b,0,.03,0,.155,1.12,0xc7a052,.04)},
+ furs(b){b.put('pelt',0,-.3,0,.2,1.05);b.put('pelt',.03,-.2,.03,.5,.92)},
+ tools(b){b.put('saw',-.02,-.03,-.06,0,1.5,null,PI/2);b.put('hatchet',-.22,.02,.05,.5,1.4,null,PI/2);b.put('hammer',.24,.05,.08,-.5,1.35,null,PI/2)}
 }
+export const drawn=k=>Object.hasOwn(make,k)
 export function provision(kind){
  const b=new Mason()
  make[kind]?.(b)

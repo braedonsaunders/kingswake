@@ -68,7 +68,7 @@ export function makeParley(g){
   },
   key(code){
    if(!this.on||!document.getElementById('dialog').classList.contains('parley'))return false
-   const list=[...document.querySelectorAll('.pl-answers button')].filter(b=>!b.disabled&&b.getClientRects().length),all=[...document.querySelectorAll('.pl-answers button')].filter(b=>!b.closest('.wares'))
+   const list=[...document.querySelectorAll('.pl-answers button')].filter(b=>!b.disabled&&b.getClientRects().length),all=[...document.querySelectorAll('.pl-answers button')].filter(b=>!b.closest('.wares,.mk'))
    if(/^(Digit|Numpad)[1-9]$/.test(code)){const b=all[+code.at(-1)-1];if(b&&!b.disabled)b.click();return true}
    const i=list.indexOf(document.activeElement),step=code==='ArrowDown'||code==='KeyS'?1:code==='ArrowUp'||code==='KeyW'?-1:0
    if(step){list[(i+step+list.length+(i<0&&step<0?1:0))%list.length]?.focus();return true}
@@ -133,7 +133,7 @@ export function stage(root,g,{leave,extra=''}){
  for(const q of art.querySelectorAll('.did,blockquote'))line.append(q)
  // First what there is to know, then what there is to say: answers before errands.
  for(const n of art.querySelectorAll('button:disabled+.lr-note')){const b=n.previousElementSibling;(b.querySelector('span')||b).append(n)}
- const buttons=[...art.querySelectorAll('button')].filter(b=>!b.closest('.wares'));for(const b of buttons)b.remove()
+ const buttons=[...art.querySelectorAll('button')].filter(b=>!b.closest('.wares,.mk'));for(const b of buttons)b.remove()
  answers.append(...art.childNodes);for(const row of answers.querySelectorAll('.lr-row,.lr-options'))if(!row.textContent.trim())row.remove()
  const tidy=b=>{for(const n of [b,...b.querySelectorAll('*')].flatMap(e=>[...e.childNodes]))if(n.nodeType===3)n.data=n.data.replace(/\s*›\s*$/,'');return b}
  answers.append(...buttons.filter(b=>b.matches('.lr-choice')).map(tidy),...buttons.filter(b=>!b.matches('.lr-choice')).map(tidy))

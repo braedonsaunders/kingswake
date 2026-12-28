@@ -2,19 +2,14 @@ import {towns,isPort} from './realm.js'
 import {craft} from './traffic.js'
 // What is bought and sold by the lot, on a quay or over the side of a boat, and
 // what the people in the boats have to say for themselves.
-export const lots={wood:{n:10,buy:4,sell:2},stone:{n:10,buy:5,sell:2},ore:{n:4,buy:7,sell:3},food:{n:4,buy:4,sell:2}}
+export const lots={wood:{n:50,buy:11,sell:5},stone:{n:50,buy:11,sell:5},ore:{n:20,buy:11,sell:5},food:{n:20,buy:7,sell:3}}
 export const wareNames={wood:'Timber',stone:'Stone',ore:'Iron',food:'Provisions'}
-// What a town makes is cheap there. What it is short of fetches a price.
-export function townPrices(id){
- const t=isPort(id)&&towns[id];if(!t)return null
- return Object.fromEntries(Object.entries(lots).map(([k,l])=>[k,{n:l.n,buy:l.buy+(t.staple===k?-1:0)+(t.input?.[k]&&t.staple!==k?1:0),sell:l.sell+(t.input?.[k]&&t.staple!==k?1:0)}]))
-}
 const cargo=[{wood:-1},{food:-1},{food:-1},{stone:-1}]
 // Boats that sell things, and what they ask. A raft is all timber and glad to be rid of it.
 export function boatPrices(o,variant){
  if(o.line)return null
  if(o.k==='pedlar')return Object.fromEntries(Object.entries(lots).map(([k,l])=>[k,{n:l.n,buy:l.buy+1,sell:l.sell+(o.seed%4===['wood','stone','ore','food'].indexOf(k)?1:0)}]))
- if(o.k==='raft')return {wood:{n:15,buy:5}}
+ if(o.k==='raft')return {wood:{n:100,buy:15}}
  if(o.k==='barge'){const [k]=Object.keys(cargo[variant%4]);return {[k]:{n:lots[k].n,buy:lots[k].buy-1}}}
  return null
 }

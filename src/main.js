@@ -6,7 +6,7 @@ import './style.css'
 import './opening.css'
 import {makeOpening} from './opening.js'
 import {goods,plans,crafts,talents,tools,distance,strokes,brushAt} from '../shared/rules.js'
-import {equipment,drawInspection} from './pack.js'
+import {makeInventory} from './inventory.js'
 import {waterHUD} from './swimming.js'
 import {diveFind} from '../shared/dives.js'
 import {createQuests} from './quests.js'
@@ -153,6 +153,7 @@ function converse(site,mark,node){
 }
 g.converse=converse
 g.opening=makeOpening(g)
+g.inventory=makeInventory(g,{modal,send,select,resume,note,stock,began(){menuPage='pack'}})
 g.first=makeFirst(g,{converse,send,note,chart:()=>ocean.chart})
 g.keeper=makeKeeper(g,{converse,send,note,resume,names:innNames})
 g.doorstep=makeDoors(g,{send,note})
@@ -505,11 +506,7 @@ function journal(which=tab){
  modal(which==='Settlement'?'Outposts':which,`${stock(suppliesAt(g.w,g.p))}<div class="grid">${list}</div><div class="hint">${which==='Bounties'?'Walk to the chest after clearing the camp. The crew shares everything it brings home.':which==='Skills'?'Practice each skill to unlock its perk. Select a perk to learn it.':which==='Crafting'?'Select a recipe to craft from shared stores. Gear and skills are personal.':'Your crew spends materials one piece at a time. Plans can wait for supplies.'}</div>`,'Lake Nipissing',true)
  modalKey=registerKey()
 }
-const packKey=()=>JSON.stringify([g.p.belt,g.p.pack,g.p.gear,g.p.gold,g.p.goods,g.p.held,g.p.ship.goods,g.w.province.holds])
-function pack(){
- menuPage='pack';modalKey=packKey()
- equipment(g,{modal,btn,stock:(cost=carried(g.p),have=suppliesAt(g.w,g.p),check)=>stock(cost,have,check),send,select,resume,note})
-}
+const pack=()=>g.inventory.open()
 function survey(first=false){
  const q=g.walker
  if(first&&q.row)return note('Step ashore to build on foot')
@@ -849,7 +846,7 @@ function press(k){
   if(k==='KeyL'&&['journal','realm'].includes(menuPage))return g.quests.open()
   if(menuPage==='pack'){
    if(k==='KeyI'||k==='Tab')resume()
-   if(/^Digit[1-8]$/.test(k))document.querySelector('#edit-belt [data-slot="'+(+k.at(-1)-1)+'"]')?.click()
+   else g.inventory.key(k)
    return
   }
   if(k==='KeyJ'&&menuPage==='lakebook')return resume()
@@ -878,7 +875,7 @@ function press(k){
  if(k==='KeyM')return openBook('places')
  if(k==='KeyG'){if(!g.town.book())ocean.realm();return}
  if(k==='Tab'&&g.mode==='play')return ledger.open()
- if(k==='KeyI'||k==='Tab'){g.inspect=g.p.tool;pack();return}
+ if(k==='KeyI'||k==='Tab'){pack();return}
  if(g.mode==='survey'){
   const action={KeyR:'rotate',KeyT:'trestles',BracketLeft:'lower',BracketRight:'raise',KeyZ:'snap'}[k]
   if(action)trigger(action)
@@ -955,6 +952,7 @@ function hud(){
   if(menuPage==='hail')g.hail.update(true)
   return
  }
+ if(g.mode!=='loading')g.inventory.tend()
  if(g.mode==='nav'||g.mode==='loading'||g.mode==='workshop')return
  waterHUD(g)
  g.quests.refresh()
@@ -962,14 +960,7 @@ function hud(){
  if(g.mode==='dialog'&&menuPage==='hold')return g.town.draw()
  if(g.mode==='dialog'&&menuPage==='hail')return g.hail.update(true)
  if(g.mode==='play')return ocean.hud()
- if(g.mode==='dialog'&&menuPage==='pack'){
-  if(packKey()!==modalKey){
-   const scroll=$('dialog').firstChild.scrollTop
-   pack()
-   $('dialog').firstChild.scrollTop=scroll
-  }
-  return
- }
+ if(g.mode==='dialog'&&menuPage==='pack')return g.inventory.update()
  if(g.mode==='dialog'&&menuPage==='journal'){
   if(modalKey!==registerKey()){
    const panel=$('dialog').firstChild,scroll=panel.scrollTop,focused=document.activeElement.dataset.do
@@ -1077,7 +1068,7 @@ function frame(ms){
   if(!g.cards.shown&&(g.mode!=='dialog'||g.parley.busy||ms-lastWorld>85)){safe('world',()=>paintWorld(dt));lastWorld=ms}
   if(veiled)unveil(ms)
   if(g.survey?.due&&g.mode==='survey'&&!--g.survey.due)safe('plan',plan)
-  if(g.mode==='dialog'&&menuPage==='pack')safe('pack',()=>drawInspection(g.clock))
+  if(g.mode==='dialog'&&menuPage==='pack')safe('pack',()=>g.inventory.render(g.clock))
   if(ms-lastHUD>48){safe('hud',hud);lastHUD=ms}
  }
  if(view&&!curtain&&!g.opening.active){safe('places',()=>g.places.update());safe('oddments',()=>g.odd.update(dt));safe('ferry',()=>g.ferry.update());safe('steam',()=>g.steam.update(dt));safe('youngsters',()=>g.youngsters.update(dt));safe('magpies',()=>g.magpies.update())}

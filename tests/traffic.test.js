@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {loadAtlas} from '../server/atlas.js'
 import {around,boatById,craft,day,laneBoats,whereAt} from '../shared/traffic.js'
-import {boatCalls,boatPrices,barge,lines,lots,townPrices} from '../shared/afloat.js'
+import {boatCalls,boatPrices,barge,lines} from '../shared/afloat.js'
 import {towns} from '../shared/realm.js'
 import {World} from '../server/world.js'
 import {harbourWalls} from '../tools/lib/harbour-walls.mjs'
@@ -40,11 +40,10 @@ test('a rowing boat is at anchor at midnight and under way in the morning',()=>{
  const list=local(0).filter(o=>!o.lane&&!o.sails&&!o.stops.length);assert.ok(list.length>3)
  for(const o of list){const n=day*3+1900;assert.ok(whereAt(o,n).speed<.01);const a=whereAt(o,n),b=whereAt(o,n+30);assert.ok(hypot(a.x-b.x,a.z-b.z)<.01);assert.ok(whereAt(o,day*3+700).speed>.3)}
 })
-test('nothing can be bought and sold round and round for gain',()=>{
+test('nothing can be bought off one boat and sold to the next for gain',()=>{
  const buy={},sell={};const see=prices=>{for(const [k,q] of Object.entries(prices||{})){buy[k]=Math.min(buy[k]??9,q.buy/q.n);if(q.sell)sell[k]=Math.max(sell[k]??0,q.sell/q.n)}}
- for(const id in towns)see(townPrices(id));for(let s=0;s<40;s++)for(const k of ['pedlar','barge','raft']){const o={k,seed:s};see(boatPrices(o,barge(o)))}
- for(const k in lots)assert.ok(buy[k]>=sell[k],k+' '+buy[k]+' < '+sell[k])
- assert.equal(townPrices('nowhere'),null);assert.equal(townPrices('constructor'),null)
+ for(let s=0;s<40;s++)for(const k of ['pedlar','barge','raft']){const o={k,seed:s};see(boatPrices(o,barge(o)))}
+ for(const k in sell)assert.ok(buy[k]>=sell[k],k+' '+buy[k]+' < '+sell[k])
 })
 test('hailing: near enough, one gift a day, news of somewhere new, and trade',()=>{
  const w=new World({seed:4}),p=w.add('one','Wayfarer'),out=[];w.w.time=700;const emit=w.emit;w.emit=e=>{out.push(e);return emit?.call(w,e)}
@@ -53,10 +52,10 @@ test('hailing: near enough, one gift a day, news of somewhere new, and trade',()
  const punt=beside('punt'),food=p.goods.food;let e=hail(punt);assert.equal(e.only,p.id);assert.equal(p.goods.food,food+1);assert.equal(lines.punt[+e.line.split('-')[1]][0],e.text)
  e=hail(punt);assert.match(e.line,/^again/);assert.equal(p.goods.food,food+1)
  const packet=beside('packet');e=hail(packet);assert.ok(e.news);assert.ok(p.heard.includes(e.news))
- const raft=beside('raft');e=hail(raft);assert.ok(e.trade);p.gold=6;const wood=p.goods.wood
- w.action(p,{type:'swap',what:'wood',n:1,at:'boat',id:raft.id});assert.equal(p.goods.wood,wood+15);assert.equal(p.gold,1)
- w.action(p,{type:'swap',what:'wood',n:1,at:'boat',id:raft.id});assert.equal(p.goods.wood,wood+15)
- for(const bad of [{what:'gold',n:1},{what:'wood',n:-1e9},{what:'__proto__',n:1},{what:'wood',n:-1}])w.action(p,{type:'swap',at:'boat',id:raft.id,...bad});assert.equal(p.goods.wood,wood+15)
+ const raft=beside('raft');e=hail(raft);assert.ok(e.trade);p.gold=16;const wood=p.goods.wood
+ w.action(p,{type:'swap',what:'wood',n:1,at:'boat',id:raft.id});assert.equal(p.goods.wood,wood+100);assert.equal(p.gold,1)
+ w.action(p,{type:'swap',what:'wood',n:1,at:'boat',id:raft.id});assert.equal(p.goods.wood,wood+100)
+ for(const bad of [{what:'gold',n:1},{what:'wood',n:-1e9},{what:'__proto__',n:1},{what:'wood',n:-1}])w.action(p,{type:'swap',at:'boat',id:raft.id,...bad});assert.equal(p.goods.wood,wood+100)
  p.ship.x+=900;assert.equal(hail(raft),undefined);w.action(p,{type:'swap',what:'wood',n:1,at:'boat',id:raft.id});assert.equal(p.gold,1)
  const snap=w.snap();assert.ok(!JSON.stringify(snap.players).includes('"hailed"'))
 })

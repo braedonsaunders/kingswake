@@ -103,7 +103,7 @@ function grocer(b,j,stock,rand){
 }
 // Bolts of cloth rolled on their boards, with the end turned out to show.
 const wool=[0x7d2f2a,0x2f4f6b,0x8a6b2f,0x3f5f43,0x6a3f5d,0xc9b48c,0x9c5a35,0x35576a]
-function bolt(b,x,y,z,r,l,dye,a=0){
+export function bolt(b,x,y,z,r,l,dye,a=0){
  const m=b.at(x,y,z,a)
  m.tube('canvas',dye,[[-l/2,0,0],[-l*.2,.002,0],[l*.2,-.002,0],[l/2,0,0]],r,14)
  for(const e of sides){

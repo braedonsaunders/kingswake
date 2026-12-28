@@ -6,7 +6,7 @@ export function makeLedger(g,h){
  const bar=document.createElement('nav');bar.id='ledger';bar.hidden=true;document.body.append(bar)
  let list=[],now='',sign='',last='quests'
  const all={
-  map:['Map',()=>h.map()],quests:['Quests',()=>g.quests.open()],gear:['Gear',()=>h.pack()],crafting:['Crafting',()=>h.journal('Crafting')],skills:['Skills',()=>h.journal('Skills')],
+  map:['Map',()=>h.map()],quests:['Quests',()=>g.quests.open()],gear:['Inventory',()=>h.pack()],crafting:['Crafting',()=>h.journal('Crafting')],skills:['Skills',()=>h.journal('Skills')],
   holdings:['Outposts',()=>h.journal('Settlement')],bounties:['Bounties',()=>h.journal('Bounties')],realm:['Realm',()=>h.realm()]
  }
  const where=()=>g.navPaused?['map','quests','gear','skills']:Object.keys(all)
