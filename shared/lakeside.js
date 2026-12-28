@@ -182,7 +182,10 @@ export function outpostError(w,chart,b){
  // The granite mesh extends past its walking collision. A large slab
  // must be broken first, small stones and brush clear with the plan.
  if(w.felled&&!isPier(b.kind))for(const n of nearbyGrove(chart.source||chart,b.x,b.z,Math.hypot(sx,sz)/2+4)){
-  if(n.type==='rock'&&n.height>=.65&&!w.felled[n.id]&&inside(b,n,n.s+.12))return 'Break the boulder first or choose another spot.'
+  if(n.type!=='rock'||n.height<.65||w.felled[n.id]||!inside(b,n,n.s+.12))continue
+  // Match woodland.js after digging or filling over the original ground.
+  const y=chart.height(n.x,n.z)
+  if(y>=-.3&&Math.abs(y-(n.original??n.y))<=1.31&&(!b.trestle||site.y<y+n.height+.25))return 'Break the boulder first or choose another spot.'
  }
  if(Object.values(w.logs).some(q=>inside(b,q,.6)))return 'Split the trunk first'
  if(w.builds.length>=room)return 'The lake has '+room.toLocaleString('en')+' buildings, and that is the most it can hold'
