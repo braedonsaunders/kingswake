@@ -147,25 +147,20 @@ function rig(parent,own){
  }
  return {show,hide,top:end}
 }
-// Match the three gravity waves used in the home lake vertex shader.
-// The province supplies its own full wind spectrum directly.
-function home(x,z,t){
- return .017*sin(1.12*x+2.38*z-4.27*t)+.012*sin(-2.33*x+1.21*z-4.93*t)+.007*sin(.29*x+4.13*z-6.18*t)
-}
 export function fishingView(focus){
  const root=new T.Group(),slots=[]
  root.name='Anglers'
  let rod,net,mark,local,projected
- function draw(m,g,scene,camera,sea){
-  const t=g.clock,wave=sea||((x,z)=>home(x,z,t))
+ function draw(m,g,scene,camera,wave){
+  const t=g.clock
   const visible=g.mode==='play'&&m.active&&!m.book&&m.phase!=='caught'
   let count=0
   for(const p of g.players){
-   if(!p.fishing||p.id===g.p.id||!!p.travel!==!!sea||!Number.isFinite(p.fishing.x))continue
-   const q=p.travel||p
+   const q=p.travel
+   if(!p.fishing||p.id===g.p.id||!q||!Number.isFinite(p.fishing.x))continue
    if(Math.hypot(q.x-camera.position.x,q.z-camera.position.z)>80)continue
    const r=slots[count]??=rig(root,false)
-   r.show(p,q,p.fishing,t,wave,camera,g.w.time)
+   r.show(q,p.fishing,t,wave,camera,g.w.time)
    count++
   }
   for(let i=count;i<slots.length;i++)slots[i].hide()

@@ -205,7 +205,7 @@ export async function province(renderer,chart,g,api){
    shadowFrom.copy(camera.position)
   }
   g.renderScale=adapt(dt,g.mode)
-  g.workshop?.draw(scene,camera,true)
+  g.workshop?.draw(scene,camera)
   g.angling?.draw(scene,camera,sea.wave)
   g.safe('lamps',()=>lamps.update(camera.position,g.day,indoors(camera.position).length>0))
   daylight(sea.uniforms,dt,g.clock,{albedo:0x6b6a4e,indoor:indoors(camera.position)})
