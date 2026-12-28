@@ -18,7 +18,7 @@ import {visage} from './visages.js'
 const {hypot,sin,cos,min,max,atan2,PI}=Math
 
 // Who plays each named resident: court, market and local.
-const folk={
+export const folk={
  west:'captain merchant goodwife',oak:'rover crone deckhand',veil:'goodwife clerk crone',
  thorn:'lord maid docker',cairn:'captain cook deckhand',elm:'lord goodwife merchant',
  lamp:'abbess sailor maid',saint:'abbess clerk smith',salt:'captain cook goodwife',

@@ -124,6 +124,8 @@ class Goods extends T.BatchedMesh{
  onBeforeRender(renderer,scene,camera){this.pick(camera,!scene)}
  onBeforeShadow(renderer,object,camera,shadowCamera){this.pick(shadowCamera,true)}
  pick(camera,shadow){
+  // Given back already, and still on somebody's table for the rest of this frame.
+  if(!this._indirectTexture)return
   if(!shadow)eye.setFromMatrixPosition(camera.matrixWorld)
   local.copy(eye).applyMatrix4(inverse.copy(this.matrixWorld).invert())
   frustum.setFromProjectionMatrix(clip.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse).multiply(this.matrixWorld),camera.coordinateSystem,camera.reversedDepth)
@@ -241,7 +243,8 @@ export function stock(list){
  const root=new T.Group()
  root.name='Goods'
  let dead=false
- root.release=()=>{dead=true;for(const m of root.children)m.release();root.clear()}
+ // Somebody may have put a thing of their own among them. That is theirs to put away.
+ root.release=()=>{dead=true;for(const m of root.children)m.release?.();root.clear()}
  if(list.length&&page)whenReady(()=>{if(!dead)root.add(new Goods(list))})
  seated(root,list.filter(p=>p.name==='bench'||p.name==='stool').map(p=>{const m=p.matrix.elements,wide=Math.hypot(m[0],m[1],m[2]),s=Math.hypot(m[4],m[5],m[6]),b=p.name==='bench',f=b?.05:0;return Math.abs(m[5])<s*.98?null:[m[12]+m[8]*f,m[13]+s*(b?.46:.44),m[14]+m[10]*f,Math.atan2(m[8],m[10]),b?1.1*wide:0,p.name]}).filter(Boolean))
  return root

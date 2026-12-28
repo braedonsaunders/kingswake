@@ -61,7 +61,7 @@ export function makeSeats(g,{send,note}){
  const table=()=>{const s=g.odd.seat;return s?.table&&!s.up?s:null}
  const inn=()=>{const q=g.walker,t=table()&&g.townAt?.(),l=t?.lots.find(l=>l.room);if(!l)return null;const p=t.local(q.x,q.z);return abs(p.x-l.x)<l.w/2&&abs(p.z-l.z)<l.d/2&&abs(q.y-l.y)<2?l:null}
  let plate=null
- const clear=()=>{plate?.release?.();plate?.removeFromParent();plate=null}
+ const clear=()=>{const p=plate;plate=null;p?.removeFromParent();p?.release?.()}
  function supper(){if(!inn())return false;send('inn',{op:'meal'});return true}
  function serve(){
   const s=table();if(!s)return
