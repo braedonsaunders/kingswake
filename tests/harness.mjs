@@ -30,7 +30,7 @@ export async function voyage(name,setup,{width=1440,height=860,quality='balanced
  }
  await setup({world,p,w:world.w,ashore,at})
  writeFileSync(data+'/'+code+'.json',JSON.stringify(world.save()))
- const server=spawn(process.execPath,['server/index.js','--dev'],{env:{...process.env,PORT:'0',KINGSWAKE_DATA:data},stdio:['ignore','pipe','inherit']})
+ const server=spawn(process.execPath,process.env.BUILT?[process.env.BUILT+'/server/index.js']:['server/index.js','--dev'],{env:{...process.env,...(process.env.BUILT?{KINGSWAKE_BUILD:process.env.BUILT+'/dist'}:{}),PORT:'0',KINGSWAKE_DATA:data},stdio:['ignore','pipe','inherit']})
  // A run that is cut short must not leave its server behind.
  for(const sig of ['SIGTERM','SIGINT'])process.once(sig,()=>{server.kill();setTimeout(()=>process.exit(143),1500).unref()})
  process.once('exit',()=>server.kill())
