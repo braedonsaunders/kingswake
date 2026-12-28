@@ -367,8 +367,11 @@ test('who was there all along and who comes now see the same lake',async t=>{
   const next=await a.wait('state',m=>m.players.length===3&&m.w.time>=time)
   const other=await c.wait('state',m=>m.w.time===next.w.time)
   assert.deepEqual({w:other.w,players:other.players},{w:next.w,players:next.players})
-  // Nobody is told the whole lake over again.
-  assert.ok(next.size<3000,String(next.size))
+  // Joining introduces a whole character, including their equipment and
+  // inventory. Subsequent frames should carry only what changed.
+  assert.ok(next.size<=8*1024,'Join update was '+next.size+' bytes')
+  const following=await a.wait('state',m=>m.w.time>next.w.time&&m.players.length===3)
+  assert.ok(following.size<3000,'Ordinary update was '+following.size+' bytes')
 })
 
 test('an older lake is archived once, leaving the existing accounts and passwords intact',async t=>{
