@@ -2,7 +2,7 @@ import * as T from 'three'
 import {rapids} from '../shared/rapids.js'
 import {streetRandom} from '../shared/streets.js'
 import {seedAt} from '../shared/grove.js'
-import {block,rockMaterial} from './wildRocks.js'
+import {weathered,rockMaterial} from './wildRocks.js'
 
 // Surveyed rapids. The eight nearest marks churn whatever water lies there,
 // lake level or river, and boulders break it. Positions are from the eye.
@@ -24,7 +24,7 @@ const marks=rapids.flatMap(r=>r.points.map(([x,z])=>({x,z,r:r.fall?15:20,force:r
 export function whitewater(scene,chart,quality='balanced'){
  const land=(chart.source||chart).country,list=chuteUniforms.chutes.value
  if(!land)return ()=>{}
- const stones=new T.InstancedMesh(block(377,false,8),rockMaterial(),220)
+ const stones=new T.InstancedMesh(weathered(377,false,5),rockMaterial(),220)
  stones.name='Rocks in the rapids';stones.frustumCulled=false;stones.receiveShadow=true;stones.castShadow=quality!=='low'
  stones.count=0;stones.visible=false;scene.add(stones)
  const pose=new T.Object3D(),tint=new T.Color(),level=(x,z)=>chart.water(x,z)?0:land.still(x,z)

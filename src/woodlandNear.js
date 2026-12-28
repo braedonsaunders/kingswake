@@ -3,7 +3,7 @@ import {canopyBuffer,trimTree} from './canopy.js'
 import {bedding,leafFall} from './woodlandLitter.js'
 import {treeModels} from './woodlandTrees.js'
 import {paint,tau,stroke} from './wildPlants.js'
-import {block,rockMaterial} from './wildRocks.js'
+import {block,weathered,rockMaterial} from './wildRocks.js'
 import {treeStrikes,rockStrikes,settleTime} from '../shared/woods.js'
 import {streetRandom} from '../shared/streets.js'
 
@@ -37,7 +37,8 @@ export function pool(root,quality){
    if(room&&mesh.count<capacity)trimTree(room,mesh.count,prune)
    if(mesh.count>=capacity)return
    mesh.setMatrixAt(mesh.count,matrix)
-   mesh.setColorAt(mesh.count++,color.setRGB(r,g,b))
+   mesh.setColorAt(mesh.count,color.setRGB(r,g,b))
+   return mesh.count++
   }
  }
  function begin(){for(const m of batches)m.count=0}
@@ -217,16 +218,17 @@ export function nearTrees(root,chart,map,clock,quality,reach){
  const showLog=timber(group,models,chart)
  const stone=rockMaterial()
  const flakes=quarry(group,chart,stone)
- const slabs=[0,1,2].map(i=>block(112+i,i===2,16+i*6))
- const rock=slabs.map(g=>group('Lichen granite',g,stone,450,true))
+ // Six stones, each as fine as it is near.
+ const stones=d=>[0,1,2,3,4,5].map(i=>weathered(112+i,i%3===2,d)),slabs=stones(quality==='low'?8:14)
+ const rock=slabs.map(g=>group('Lichen granite',g,stone,80,true)),middling=stones(quality==='low'?3:5).map(g=>group('Lichen granite, further off',g,stone,300,true))
  const cracked=[.23,.55,.92].map(damage=>{
   const broken=rockMaterial(damage)
-  return slabs.map(g=>group('Fractured granite',g,broken,60,true))
+  return slabs.map(g=>group('Fractured granite',g,broken,24,true))
  })
  const high=quality==='high',low=quality==='low'
  const close=low?10:high?24:18,clearing=low?30:high?52:44
  const bank=low?63:high?114:97
- const distant=[0,1,2].map(i=>group('Erratics',block(112+i,false,6),stone,640))
+ const distant=stones(1).map(g=>group('Erratics',g,stone,400))
  const temp=new T.Object3D()
  let cx=Infinity,cz=Infinity,last='',previous='',moving=false
  let fx=0,fz=0
@@ -292,12 +294,12 @@ export function nearTrees(root,chart,map,clock,quality,reach){
      temp.rotation.set(.09*sin(n.angle),n.angle,.14*cos(n.angle))
      temp.scale.set(n.s,n.height,n.s*.82)
      temp.updateMatrix()
-     const light=.79+.17*cos(n.angle)
+     const light=.79+.17*cos(n.angle),kind=n.form+(sin(n.angle*97)>0?3:0)
      if(hits){
       const frac=hits/rockStrikes(n)
-      cracked[min(2,Math.floor(3*frac))][n.form](temp.matrix,light*(1-.27*frac))
+      cracked[min(2,Math.floor(3*frac))][kind](temp.matrix,light*(1-.27*frac))
      }
-     else (distance>39**2?distant:rock)[n.form](temp.matrix,light*1.12,light*1.05,light)
+     else (distance>39**2?distant:distance>13**2?middling:rock)[kind](temp.matrix,light*1.12,light*1.05,light)
      continue
     }
     if(removed){

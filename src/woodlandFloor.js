@@ -3,7 +3,7 @@ import {field,reserved,seedAt} from '../shared/grove.js'
 import {streetRandom} from '../shared/streets.js'
 import {square} from '../shared/lakeside.js'
 import {plate,leafy} from './foliage.js'
-import {block} from './wildRocks.js'
+import {weathered} from './wildRocks.js'
 import {lowGrowth,litter} from './woodlandLitter.js'
 import {pool} from './woodlandNear.js'
 import {wrack} from './woodlandWrack.js'
@@ -357,7 +357,7 @@ export function chips(root,chart,quality,stone,clock){
  const {group,begin,end}=pool(root,quality)
  const tuft=lowGrowth(group,clock,quality,chart)
  const ashore=wrack(group,chart)
- const gravel=group('Shale and shingle',block(711,false,4),stone,870)
+ const gravel=group('Shale and shingle',weathered(711,false,1),stone,870)
  const litterMat=new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide})
  const fallen=group('Fallen leaves',litter(),litterMat,1300)
  const floating=chart.country||chart.source?.country?group('Water lilies',lilies(),new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide}),1400):null

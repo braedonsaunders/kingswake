@@ -192,11 +192,11 @@ function shoreMaterial(chart,firepit){
      soilC*=mix(1.,clamp(1.+swell*min(3.4,1.5/max(.2,sunW.y)),.25,1.9)*mix(.55,1.2,hollow),lumpy);
     }
     #endif
-    float damp=max(1.-smoothstep(.02,.33,p.y+.2*(needles.r-.5)),max(mire*.45*smoothstep(.62,.4,mid.g),seep*.5));
+    float damp=max((1.-smoothstep(.02,.33,p.y+.2*(needles.r-.5)))*(1.-min(1.,sunk*30.)),max(mire*.45*smoothstep(.62,.4,mid.g),seep*.5));
     // Pond water is weak tea.
     if(sunk>.004)soilC*=mix(1.,.62,min(1.,sunk*14.))*exp(-sunk*vec3(.8,1.15,2.1))*(1.-.4*away);
     // The lake too, though clearer. A swimmer looks through less of it.
-    float drowned=max(0.,-p.y)*uncut*smoothstep(-.05,.5,cameraPosition.y);
+    float drowned=max(0.,-p.y)*uncut*smoothstep(-.05,.5,cameraPosition.y)*(1.-min(1.,sunk*30.));
     soilC*=exp(-min(drowned,4.)*vec3(.5,.62,1.25));
     diffuseColor.rgb*=soilC*(1.-damp*.5)*strata.y*(.8+.42*mid.g);`)
    .replace('#include <normal_fragment_begin>',`#include <normal_fragment_begin>

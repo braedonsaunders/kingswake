@@ -126,7 +126,7 @@ function soundings(chart,near){
  map.name=near?'Coast contour':'Soundings'
  map.magFilter=map.minFilter=T.LinearFilter
  const window=new T.Vector4(0,0,1/(n*step),1/scale)
- const changed=changes(chart)
+ const changed=changes(chart),still=(chart.source||chart).still
  let col=Infinity,row=Infinity,revision=-1
  function sample(a,b){
   const px=(col+a+.5)*step,pz=(row+b+.5)*step
@@ -136,6 +136,8 @@ function soundings(chart,near){
   // straight white lines wherever it had the beach in the wrong place.
   if(!near&&Math.abs(y)<8)y=chart.height(px,pz)
   const k=2*(b*n+a)
+  // The bed of a pond can lie lower than the lake. The lake does not come in.
+  if(y<2.5&&still?.(px,pz)!=null){pixels[k]=pixels[k+1]=0;return}
   pixels[k]=84+scale*sounding(chart,px,pz,y,near)
   pixels[k+1]=84-scale*y
  }

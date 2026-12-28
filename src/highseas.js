@@ -245,6 +245,8 @@ const fragment=shared+weatherGLSL+harbourGLSL+rigGLSL+echoGLSL+foamGLSL+chuteGLS
   vec3 eye=-relative/max(range,.001);
   float r=length(p);
   vec2 bedDepth=depthAt(p,r);
+  // Under a hill, or under the floor of a pond, there is no lake.
+  if(bedDepth.y<-4.6)discard;
   float exposed=1.;
   if(canalUV.z>.0){
    vec4 edit=texture2D(canal,(p+canalUV.xy)*canalUV.z+.5);

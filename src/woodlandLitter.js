@@ -116,25 +116,30 @@ function duff(){
 }
 
 export function bedding(group,chart){
- const layer=group('Pine duff',new T.PlaneGeometry(2,2).rotateX(-Math.PI/2),duff(),250)
- const m=new T.Matrix4()
+ // Laid over the ground at sixteen places, or a flat patch would cut into every hump.
+ const inner=.56,spots=Array.from({length:16},(_,k)=>{const a=(k%8)*tau/8;return [cos(a)*(k<8?inner:1),sin(a)*(k<8?inner:1)]}),pos=[0,0,0],uv=[.5,.5],index=[]
+ for(const [u,v] of spots){pos.push(u,0,v);uv.push(.5+u/2,.5-v/2)}
+ for(let k=0;k<8;k++){const a=1+k,b=1+(k+1)%8;index.push(0,b,a,a,b,a+8,b,b+8,a+8)}
+ const g=new T.BufferGeometry(),room=250,lie=[0,1,2,3].map(i=>{const a=new T.InstancedBufferAttribute(new Float32Array(room*4),4);a.setUsage(T.DynamicDrawUsage);g.setAttribute('lie'+i,a);return a})
+ g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setAttribute('normal',new T.Float32BufferAttribute(pos.map((_,i)=>i%3===1?1:0),3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.setAttribute('slot',new T.Float32BufferAttribute(pos.filter((_,i)=>i%3===0).map((_,i)=>i),1));g.setIndex(index)
+ const mat=duff();mat.onBeforeCompile=s=>{
+  s.vertexShader='attribute vec4 lie0,lie1,lie2,lie3;attribute float slot;varying float vFade;\n'+s.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
+   {int k=int(slot+.5)-1,q=k&3;vFade=length(instanceMatrix[1].xyz);transformed.y=k<0?0.:(k<4?lie0[q]:k<8?lie1[q]:k<12?lie2[q]:lie3[q])/max(.001,vFade);}`)
+  s.fragmentShader='varying float vFade;\n'+s.fragmentShader.replace('#include <map_fragment>','#include <map_fragment>\n diffuseColor.a*=vFade;')
+ }
+ const layer=group('Pine duff',g,mat,room),m=new T.Matrix4()
  return function anchor(n,distance){
-  const stone=n.type==='rock'
-  const r=stone?n.s*2.21:.71+3.51*n.radius
+  const stone=n.type==='rock',r=stone?n.s*1.72:.71+3.51*n.radius
   if(distance>20*20||n.y<.07)return
-  const {x,y,z}=n
+  const {x,y,z}=n,C=cos(n.angle),S=sin(n.angle)
   if(n.gradient?.revision!==chart.version||!n.gradient){
-   const a=r*.47
-   const dx=(chart.height(x+a,z)-chart.height(x-a,z))/(2*a)
-   const dz=(chart.height(x,z+a)-chart.height(x,z-a))/(2*a)
-   n.gradient={dx,dz,revision:chart.version}
+   const a=r*.47,at=(u,v)=>chart.height(x+u,z+v),dx=(at(a,0)-at(-a,0))/(2*a),dz=(at(0,a)-at(0,-a))/(2*a)
+   n.gradient={dx,dz,revision:chart.version,lie:spots.map(([u,v])=>{const X=r*(C*u-S*v),Z=r*(S*u+C*v);return T.MathUtils.clamp(at(X,Z)-y-X*dx-Z*dz+.012,-2,2)})}
   }
-  const {dx,dz}=n.gradient
-  const scale=r*(1-T.MathUtils.smoothstep(distance,14**2,20**2))
-  const c=scale*cos(n.angle),s=scale*sin(n.angle)
-  m.set(c,0,-s,x,c*dx+s*dz,1,c*dz-s*dx,y+.019,s,0,c,z,0,0,0,1)
-  if(stone)layer(m,.34,.48,.59)
-  else layer(m)
+  const {dx,dz}=n.gradient,c=r*C,s=r*S,fade=1-T.MathUtils.smoothstep(distance,14**2,20**2);if(fade<.02)return
+  m.set(c,0,-s,x,c*dx+s*dz,fade,c*dz-s*dx,y+.024,s,0,c,z,0,0,0,1)
+  const i=stone?layer(m,.34,.48,.59):layer(m);if(i===undefined)return
+  for(let k=0;k<4;k++){const a=lie[k];for(let j=0;j<4;j++)a.array[4*i+j]=n.gradient.lie[4*k+j];a.needsUpdate=true}
  }
 }
 
