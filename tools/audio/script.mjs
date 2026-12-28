@@ -8,9 +8,7 @@ import {pathToFileURL} from 'node:url'
 import {towns,stories,bridges,witnesses,flotilla,tables,houses,postscripts,ids} from '../../shared/realm.js'
 import * as realm from '../../shared/realm.js'
 import {quests} from '../../shared/questsStories.js'
-import * as guilds from '../../shared/guilds.js'
-import {sites} from '../../shared/discover.js'
-import {sites as wonders} from '../../shared/sites.js'
+import {sites} from '../../shared/sites.js'
 import {rivals} from '../../shared/rivals.js'
 import {keepers,dry} from '../../shared/keepers.js'
 import {homes,places} from '../../shared/doors.js'
@@ -68,8 +66,7 @@ export function parts(text,who){
 }
 // A stage direction for a few lines whose tone is not on the page.
 const tone={
- 'bowls.sink.1':'[whispers] ','toll.answer.0':'[hoarse] ','toll.answer.2':'[hoarse] ','soundings.third.1':'[slow, muffled] ',
- 'story.raid':'[shouting] ','story.warning':'[urgently] ','story.trade':'[delighted] '
+ 'bowls.sink.1':'[whispers] ','toll.answer.0':'[hoarse] ','toll.answer.2':'[hoarse] ','soundings.third.1':'[slow, muffled] '
 }
 export function script(){
  const list=[],seen=new Set()
@@ -95,8 +92,8 @@ export function script(){
   add(id+'.answer-3',answer,there);add(id+'.home-3',home,t.local.name)
   add(id+'.warning',watches[id].warning,watchVoice[id]);add(id+'.alarm',watches[id].alarm,watchVoice[id])
  }
- for(const [id,c] of [['thorn','thorn'],['elm','alder'],['rook','rook']])
-  add(id+'.beaten',realm.audienceLine({realm:{rule:''},encounters:{[c]:{cleared:true}}},id),towns[id].court.name)
+ for(const id of ['thorn','elm','rook'])
+  add(id+'.beaten',realm.audienceLine({realm:{rule:''},province:{encounters:{['road-'+id]:{cleared:true}}}},id),towns[id].court.name)
  for(const [id,q] of Object.entries(witnesses)){
   add(id+'.witness',q.voice,towns[id].court.name);add(id+'.clue',q.clue,n);add(id+'.reading',q.reading,n)
  }
@@ -115,19 +112,11 @@ export function script(){
    page.choices.forEach((c,i)=>c.after&&add('quest.'+id+'.'+k+'-end-'+(i+1),c.after,n))
   }
  }
- for(const [id,p] of Object.entries(guilds.ports))add('guild.'+id,p.story,p.speaker)
- for(const [id,a] of Object.entries(guilds.artisans)){add('guild.'+id,a.line,a.name);add('guild.'+id+'-sworn',a.result,a.name)}
- guilds.chapters.forEach((c,i)=>add('guild.chapter-'+(i+1),c.text,n))
- guilds.seasons.forEach((_,i)=>{
-  const q=guilds.petition({trades:1,council:{stage:1,sales:i*4}})
-  add('guild.season-'+(i+1),q.text,q.from)
- })
- for(const s of sites)add('relic.'+s.id,s.story,n)
  for(const voice of new Set(Object.values(watchVoice)))
   watchLines.forEach((text,i)=>add('watch.'+voice.slice(6)+'-'+(i+1),text,voice,voice))
  // The same words from two mouths are two recordings.
  const tell=(id,text,who,voice='')=>{if(!seen.has(lineKey(text,voice)))add(id,text,who,voice,spoken(text))}
- for(const s of wonders)if(!unread.has(s.id))for(const m of s.marks)for(const [k,page] of Object.entries(m.talk?.nodes||{})){
+ for(const s of sites)if(!unread.has(s.id))for(const m of s.marks)for(const [k,page] of Object.entries(m.talk?.nodes||{})){
   const who=speakers[s.id+'.'+m.id]
   if(page.text.includes('“')&&!who)throw Error('Who speaks at '+s.id+'.'+m.id+'?')
   tell('place.'+s.id+'.'+m.id+'.'+k,page.text,page.text.includes('“')?{quote:who}:n)

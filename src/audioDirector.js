@@ -284,7 +284,7 @@ export class Director{
    this.foes.set(e.id,now_)
    if(e.hp<=0)continue
    near=min(near,d)
-   if(e.target===own||e.raid&&d<26)hunted=true
+   if(e.target===own)hunted=true
    if(!old)continue
    // A crew on its own deck has other things on its mind than the road.
    if(e.sailor){
@@ -366,7 +366,7 @@ export class Director{
    put('flesh',heavy?1.15:.95)
    if(heavy||k==='counter'||k==='riposte'||foe&&/captain|vanguard|outrider/.test(foe.kind))put(heavy?'clash':'armor',.7)
   }
-  if(m.fatal||k==='finish'){
+  if(m.fatal){
    cry('die',{rank:2,chance:.85})
    const list=g.w.province.enemies||[]
    if(own&&foe?.group!=null&&!list.some(e=>e!==foe&&e.hp>0&&e.group===foe.group))s.emit('last-blow',{v:1})

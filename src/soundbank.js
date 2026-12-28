@@ -20,16 +20,9 @@ export function lineKey(text,voice=''){
  return (4294967296*(2097151&b)+(a>>>0)).toString(36)
 }
 
-// The nine lines of the first chapter are started by name.
+// Two lines are started by name.
 export const story={
  arrival:['narrator','The king left no heir. The lords took the roads. So we took the water.'],
- home:['Elin','A roof, at last. Two guilds are waiting out there. There is only room for one of us here.'],
- boatwright:['Torren','You’ll have my best oak. Our friends have lit a fire beyond the ridge. Can you see it?'],
- glass:['Elin','I’ll keep the furnace alight. Take a skiff north. Our friends are on the far shore.'],
- raid:['captain-1','That cargo belongs to the crown! Drop your weapons!'],
- warning:['Ansel','Raiders on the shore. They’re after the stores!'],
- trade:['Ansel','You made it! The lake is open. We can send the first boats through at dawn.'],
- victory:['narrator','A free harbour, under no lord’s flag. Let them close the roads. We have the lake.'],
  steel:['Bryn','Listen to that ring. That’s good steel.']
 }
 
