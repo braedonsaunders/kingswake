@@ -68,7 +68,7 @@ export const fragmentHead=many=>`
  precision highp sampler2DArray;
  uniform sampler2DArray cloth,weft;uniform vec4 cloths[${table.length}];uniform sampler2D clothHas,face,faceBump;uniform vec4 singe;${many?'flat varying vec4 vMane;':'uniform vec4 mane;'}
  varying vec2 vWeave;varying vec3 vRest;varying float vLight;flat varying vec4 vPart,vVat;
- float folkSkin=0.,folkWet=0.,folkNap=0.,folkGloss=0.;vec2 folkTilt=vec2(0.);
+ float folkSkin=0.,folkWet=0.,folkNap=0.,folkGloss=0.,folkDeep=1.;vec2 folkTilt=vec2(0.);
  float folkFleck(vec3 p){p=fract(p*vec3(.1031,.1030,.0973));p+=dot(p,p.yxz+33.33);return fract((p.x+p.y)*p.z);}
  float folkMottle(vec3 p){vec3 i=floor(p),f=p-i;f*=f*(3.-2.*f);vec2 o=vec2(0.,1.);
   return mix(mix(mix(folkFleck(i),folkFleck(i+o.yxx),f.x),mix(folkFleck(i+o.xyx),folkFleck(i+o.yyx),f.x),f.y),mix(mix(folkFleck(i+o.xxy),folkFleck(i+o.yxy),f.x),mix(folkFleck(i+o.xyy),folkFleck(i+o.yyy),f.x),f.y),f.z);}
@@ -106,7 +106,8 @@ export const paint=(fine,many)=>`
     if(near>.01&&w>0){float h=folkThread(w,q),e=.18;vec2 g=vec2(folkThread(w,q+vec2(e,0.)),folkThread(w,q+vec2(0.,e)))-h;float deep=w==5?.55:w==4?.42:w==6?.2:.3;folkTilt-=g/e*deep*.5*near;diffuseColor.rgb*=mix(1.,.72+.42*h,near*(w==6?.35:.8));}`:''}
    }
   }
-  diffuseColor.rgb*=mix(.34,1.,vLight);
+  // No light but what comes in at the lips.
+  if(head&&vLight<.97){folkDeep=.34+.56*sqrt(vLight);folkSkin=0.;diffuseColor.rgb=diffuseColor.rgb*1.5+vec3(.085,.017,.014);}else diffuseColor.rgb*=mix(.34,1.,vLight);
   ${fine?`if(folkSkin>.5){
    float foot=length(fwidth(vRest)),near=1.-smoothstep(.0008,.0026,foot),blush=folkMottle(vRest*95.)*.6+folkMottle(vRest*260.)*.4-.5;
    if(near>.01)folkGloss=(folkMottle(vRest*vec3(720.,900.,720.))-.5+.6*(folkMottle(vRest*1500.)-.5))*near;
@@ -125,6 +126,7 @@ export function complexion(s,{fine=true,many=false}={}){
      tilt=clamp(tilt,-.95,.95);normal=normalize(t*(k*tilt.x*faceDirection)+u*(k*tilt.y*faceDirection)+normal*sqrt(max(.04,1.-min(.96,dot(tilt,tilt)))));}}`:'')
   // Light gets into skin and comes out again red, just where it turns away; wool holds it in its nap.
   .replace('#include <lights_fragment_end>',`#include <lights_fragment_end>
+   if(folkDeep<1.){reflectedLight.directDiffuse*=folkDeep;reflectedLight.indirectDiffuse*=folkDeep;reflectedLight.directSpecular*=0.;reflectedLight.indirectSpecular*=0.;}
    #if NUM_DIR_LIGHTS > 0
     {float nl=dot(normal,directionalLights[0].direction);reflectedLight.directDiffuse*=mix(vec3(1.),vec3(1.26,.94,.86),folkSkin*exp(-pow2((nl-.12)/.2)));
     reflectedLight.indirectDiffuse*=mix(vec3(1.),vec3(1.06,.98,.95),folkSkin*(1.-smoothstep(-.2,.3,nl)));}
@@ -135,7 +137,8 @@ export function complexion(s,{fine=true,many=false}={}){
 const none={capAt:new T.Vector4(0,9,0,0),capRoom:new T.Vector4(1,1,1,0)}
 export function fabric({face,dyes={},tan=0,singed=false,name=''}){
  const h=heads[headNo(face)],f=face?faceMaps(face):{map:nobody[0],normal:nobody[1]},mane=h?.mane
- const m=new T.MeshStandardMaterial({name:'Figure · '+name,metalness:0}),vats=vatsFor(dyes,h?.skin||[1,1,1],tan),sun=new T.Vector4(...sunned(tan),1)
+ // The side in the light casts the shadow: cast from the far side it starts too late, and light creeps in under every chin.
+ const m=new T.MeshStandardMaterial({name:'Figure · '+name,metalness:0,shadowSide:T.FrontSide}),vats=vatsFor(dyes,h?.skin||[1,1,1],tan),sun=new T.Vector4(...sunned(tan),1)
  const own={...clothes,face:{value:f.map},faceBump:{value:f.normal},vats:{value:vats},sun:{value:sun},mane:{value:new T.Vector4(...(mane||[.1,.1,.1]),mane?1:0)},singe:{value:new T.Vector4(0,9,0,singed?1:0)},lidBone:{value:20},capAt:{value:none.capAt},capRoom:{value:none.capRoom},capLow:{value:.01},capTop:{value:99}}
  m.defines={...m.defines,KW_FIGURE:1};m.userData.uniforms=own;m.userData.vats=vats
  m.onBeforeCompile=s=>{

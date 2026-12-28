@@ -28,12 +28,12 @@ import ktx
 NDIR=32
 silver=(.27,.258,.24);copper=(.27,.085,.028);brown=(.075,.034,.015);fair=(.43,.27,.11);black=(.014,.010,.008)
 # id, whose head, hair, how dark the skin is, age, and what else there is to say:
-# hat 0: never wears one. tint: the hair in another colour. beard: that one too.
+# hat 0: never wears one. back: the back of the head was left red in the picture. tint: the hair in another colour. beard: that one too.
 CAST=[('m01','Business_Male_01','dark',0,1,{}),('m02','Business_Male_04','bald',1,2,{}),('m03','Business_Male_05','black',2,1,{}),('m04','Business_Male_06','black',0,1,{}),('m05','Business_Male_07','bald',0,3,{}),
  ('m06','Delivery_Male_01','black',2,2,dict(hat=0,chin=.018)),('m07','Male_Adult_01','chestnut',0,1,{}),('m08','Male_Adult_02','black',0,1,{}),('m09','Male_Adult_03','silver',0,3,{}),('m10','Male_Adult_05','dark',0,2,dict(chin=.014)),
  ('m11','Male_Adult_06','chestnut',0,1,{}),('m12','Male_Adult_08','chestnut',0,1,{}),('m13','Male_Adult_09','black',0,2,{}),('m14','Male_Adult_10','black',1,1,dict(cool=1.28)),('m15','Male_Adult_11','copper',0,1,{}),
  ('m16','Male_Adult_12','black',4,1,{}),('m17','Male_Adult_13','copper',1,2,{}),('m18','Male_Adult_14','dark',0,2,{}),('m19','Male_Adult_16','fair',0,1,{}),('m20','Male_Adult_20','copper',0,1,{}),
- ('m21','Medical_Male_01','black',0,1,{}),('m22','Medical_Male_03','dark',0,2,{}),('m23','Police_Male_07','dark',0,1,{}),('m24','Sports_Male_01','chestnut',0,1,{}),('m25','Sports_Male_03','black',2,1,dict(hat=0)),
+ ('m21','Medical_Male_01','black',0,1,{}),('m22','Medical_Male_03','dark',0,2,{}),('m23','Police_Male_07','dark',0,1,{}),('m24','Sports_Male_01','chestnut',0,1,{}),('m25','Sports_Male_03','black',2,1,dict(hat=0,back=1)),
  ('m26','Male_Adult_06','silver',0,3,dict(tint=silver)),('m27','Police_Male_07','silver',0,3,dict(tint=silver,beard=1)),('m28','Male_Adult_05','silver',0,3,dict(tint=silver,chin=.014)),('m29','Medical_Male_03','silver',0,3,dict(tint=silver,beard=1)),('m30','Male_Adult_12','silver',4,3,dict(tint=(.2,.194,.184))),
  ('w01','Business_Female_01','black',2,1,dict(cool=1.32)),('w02','Business_Female_03','dark',0,1,{}),('w03','Business_Female_04','dark',0,1,{}),('w04','Female_Adult_01','fair',0,1,{}),('w05','Female_Adult_02','dark',0,2,{}),
  ('w06','Female_Adult_03','black',0,1,{}),('w07','Female_Adult_05','dark',0,1,{}),('w08','Female_Adult_07','chestnut',0,1,{}),('w09','Female_Adult_08','dark',0,1,{}),('w10','Female_Adult_09','chestnut',0,2,dict(band=1)),

@@ -25,7 +25,7 @@ export function dyed(kind,look){
  const l=complete(kind,look),key=kind+keyOf(l);let m=rail.get(key)
  if(m){rail.delete(key);rail.set(key,m);return m}
  const spec=measure(kind,l),cut=tailored(spec);fetchCloth([spec.sex==='m'?'m':'w',...spec.wear])
- const make=()=>{const q=fabric({face:spec.head,dyes:l,tan:l.tan,singed:l.singed,name:kind});if(spec.wear.some(open)){q.side=T.DoubleSide;q.shadowSide=T.BackSide};Object.assign(q.userData,{cut,kind,look:l,remake:make});if(l.hat)capFor(q,l.hat);return q}
+ const make=()=>{const q=fabric({face:spec.head,dyes:l,tan:l.tan,singed:l.singed,name:kind});if(spec.wear.some(open)){q.side=q.shadowSide=T.DoubleSide};Object.assign(q.userData,{cut,kind,look:l,remake:make});if(l.hat)capFor(q,l.hat);return q}
  rail.set(key,m=make());if(rail.size>MOST){const [k,o]=rail.entries().next().value;rail.delete(k);o.dispose()}
  return m
 }

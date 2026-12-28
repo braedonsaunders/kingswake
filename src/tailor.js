@@ -206,8 +206,8 @@ export class Tailor{
     const r=hypot(nx,ny,nz)||1;face(e,nx/r,ny/r,nz/r);uv[e*2]=q.uv[i*2]/65535;uv[e*2+1]=q.uv[i*2+1]/65535
     // Skin moves with the skin of the body; hair and eyes go with the skull.
     sum.fill(0);for(let j=0;j<3;j++){const v=q.on[i*3+j]*4,f=q.w[i*3+j];for(let k=0;k<4;k++)sum[a.joint[v+k]]+=a.weight[v+k]*f}
-    const c=q.kind[i]?0:sum[1]/((sum[1]+sum[2])||1)*max(l,.0);ji[e*4]=2;ji[e*4+1]=1;jw[e*4+1]=round(c*255);jw[e*4]=255-jw[e*4+1]
-    part[e*4]=255;part[e*4+1]=q.kind[i]===1?4:0;part[e*4+2]=255;part[e*4+3]=q.kind[i]===2?1:q.kind[i]===1?2:3
+    const deep=q.kind[i]>99,c=q.kind[i]&&!deep?0:sum[1]/((sum[1]+sum[2])||1)*max(l,.0);ji[e*4]=2;ji[e*4+1]=1;jw[e*4+1]=round(c*255);jw[e*4]=255-jw[e*4+1]
+    part[e*4]=255;part[e*4+1]=q.kind[i]===1?4:0;part[e*4+2]=deep?round((q.kind[i]-100)*2.4):255;part[e*4+3]=q.kind[i]===2?1:q.kind[i]===1?2:3
     for(let k=0;k<3;k++){blink[e*4+k]=q.blink[i*3+k];open[e*4+k]=q.open[i*3+k]}
    }
    // How far the eyes went with the rest, for whoever has a hat to put on.

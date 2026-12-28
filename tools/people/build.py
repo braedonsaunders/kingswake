@@ -140,6 +140,11 @@ def head(job):
  H,T=split(H,T,None,f,2);H,T,_=clip(H,T,f)
  # Scraps that hang in the air.
  u,inv=np.unique((H['p']*5000).round().astype(int),axis=0,return_inverse=True);inv=inv.ravel();lab=connected_components(coo_matrix((np.ones(len(T)*3),(inv[T.ravel()],inv[np.roll(T,-1,1).ravel()])),shape=(len(u),)*2),directed=False)[1][inv];top=np.full(lab.max()+1,-9.);np.maximum.at(top,lab[T.ravel()],H['p'][T.ravel(),1]);T=T[top[lab[T[:,0]]]>mid[1]-.08]
+ # A ring through the lip is of another century.
+ mouth=(h['bones']['LMouthCorner']+h['bones']['RMouthCorner'])/2*sc+Z['shift']+mid;own=np.bincount(lab[T[:,0]],minlength=lab.max()+1)
+ for l in np.flatnonzero((own>0)&(own<200)):
+  m=(lab==l)&(H['wet']<.5)
+  if m.any() and (np.linalg.norm(H['p'][m]-mouth,axis=1)<.045).all():T=T[lab[T[:,0]]!=l];print(name,'without',int(own[l]),'triangles at the mouth')
  # Towards the ring the photographed neck lies down on ours.
  P=H['p'];XN=normals(X,B.Tall);near=np.flatnonzero(M.head);up=np.clip((P[:,1]-around(ang(P),A,ring[:,1]))/.034,0,1);k=(1-up*up*(3-2*up))*(1-thick(P))
  tri=B.Tall[M.head[B.Tall].all(1)];cen=X[tri].mean(1);tree=cKDTree(cen)
@@ -152,11 +157,21 @@ def head(job):
  on,w,q=hold(P);H['p']=P+(q-P)*k[:,None];mn=(XN[on]*w[...,None]).sum(1);H['n']=H['n']*(1-k[:,None])+mn*k[:,None]
  for m in('blink','open'):H[m]=H[m]*np.clip(up*1.6-.5,0,1)[:,None]
  # The seam itself: every open edge of the neck is carried down to the ring.
- inv=np.unique((H['p']*20000).round().astype(int),axis=0,return_inverse=True)[1].ravel();e=np.stack([T,np.roll(T,-1,1)],2).reshape(-1,2);ek=np.sort(inv[e],1);_,back,cnt=np.unique(ek,axis=0,return_inverse=True,return_counts=True);a_=ang(H['p'][e].mean(1));rim=(cnt[back.ravel()]==1)&(thick(H['p'][e].mean(1))<.5)&(H['p'][e].mean(1)[:,1]<around(a_,A,ring[:,1])+.030)&(wet_of(H,e)<.5);edges=e[rim];used=np.unique(edges);index=np.full(len(H['p']),-1);n0=len(H['p']);index[used]=np.arange(len(used));a=ang(H['p'][used]);low=around(a,A,ring);j=np.searchsorted(A,a);i0,i1=(j-1)%42,j%42;t=((a-A[i0])%(2*np.pi))/np.maximum((A[i1]-A[i0])%(2*np.pi),1e-9);g=lambda V:{k:np.concatenate([V[k][used],V[k][used]]) for k in V}
+ inv=np.unique((H['p']*20000).round().astype(int),axis=0,return_inverse=True)[1].ravel()
+ # The cut leaves needles with two corners in one place, which make an open edge look like a closed one.
+ i_=inv[T];T=T[(i_[:,0]!=i_[:,1])&(i_[:,1]!=i_[:,2])&(i_[:,0]!=i_[:,2])];e=np.stack([T,np.roll(T,-1,1)],2).reshape(-1,2);ek=np.sort(inv[e],1);_,back,cnt=np.unique(ek,axis=0,return_inverse=True,return_counts=True);a_=ang(H['p'][e].mean(1));rim=(cnt[back.ravel()]==1)&(thick(H['p'][e].mean(1))<.5)&(H['p'][e].mean(1)[:,1]<around(a_,A,ring[:,1])+.030)&(wet_of(H,e)<.5);edges=e[rim];used=np.unique(edges);index=np.full(len(H['p']),-1);n0=len(H['p']);index[used]=np.arange(len(used));a=ang(H['p'][used]);low=around(a,A,ring);j=np.searchsorted(A,a);i0,i1=(j-1)%42,j%42;t=((a-A[i0])%(2*np.pi))/np.maximum((A[i1]-A[i0])%(2*np.pi),1e-9);g=lambda V:{k:np.concatenate([V[k][used],V[k][used]]) for k in V}
  low=ring[i0]*(1-t[:,None])+ring[i1]*t[:,None];ex=g(H);inside=(c-low)*[1,0,1];inside/=np.maximum(np.linalg.norm(inside,axis=1,keepdims=True),1e-9);ex['p']=np.vstack([low,low+inside*.004+[0,-.004,0]]);rn=XN[rid[i0]]*(1-t[:,None])+XN[rid[i1]]*t[:,None];ex['n']=np.vstack([rn,rn])
  for m in('blink','open'):ex[m][:]=0
  on2=np.tile(np.stack([rid[i0],rid[i1],rid[i0]],1),(2,1));w2=np.tile(np.stack([1-t,t,0*t],1),(2,1));nu=len(used);a0,b0=edges[:,0],edges[:,1];la,lb=n0+index[a0],n0+index[b0];T=np.vstack([T,np.c_[b0,a0,la],np.c_[b0,la,lb],np.c_[lb,la,la+nu],np.c_[lb,la+nu,lb+nu]])
  H={k:np.concatenate([H[k],ex[k]]) for k in H};on=np.vstack([on,on2]);w=np.vstack([w,w2]);lean=np.r_[k,np.ones(2*nu)]
+ # Under long hair a few of them have no back to their heads. Close it.
+ inv=np.unique((H['p']*20000).round().astype(int),axis=0,return_inverse=True)[1].ravel();e=np.stack([T,np.roll(T,-1,1)],2).reshape(-1,2);ek=np.sort(inv[e],1);_,back,cnt=np.unique(ek,axis=0,return_inverse=True,return_counts=True);m=H['p'][e].mean(1);loose=e[(cnt[back.ravel()]==1)&(wet_of(H,e)<.5)&(m[:,2]>c[2]+.02)&(m[:,1]>around(ang(m),A,ring[:,1])+.008)]
+ if len(loose)>2:
+  ids=inv[loose];lb_=connected_components(coo_matrix((np.ones(len(ids)),(ids[:,0],ids[:,1])),shape=(inv.max()+1,)*2),directed=False)[1][ids[:,0]]
+  for l in np.unique(lb_):
+   q=loose[lb_==l]
+   if len(q)<3:continue
+   n0=len(H['p']);H={k_:np.concatenate([v,v[q[:1,0]] if k_=='t' else v[q[:,0]].mean(0,keepdims=True)]) for k_,v in H.items()};on=np.vstack([on,on[q[:1,0]]]);w=np.vstack([w,w[q[:1,0]]]);lean=np.r_[lean,0];T=np.vstack([T,np.c_[q[:,1],q[:,0],np.full(len(q),n0)]]);print(name,'closed at the back with',len(q),'triangles')
  # Colour. Down at the ring the picture is the colour of the body, exactly.
  ringuv=np.zeros((42,2));first={int(v):i for i,v in reversed(list(enumerate(B.at)))}
  cor={int(v):[] for v in rid}
@@ -167,6 +182,9 @@ def head(job):
  bodyc=pick(skin_[s],ringuv);bodyc=np.stack([nd.gaussian_filter1d(bodyc[:,i],1.,mode='wrap') for i in range(3)],1)
  S=1024;full=linear(colour[:,:S,:3].astype(float)/255);wp=nd.zoom(np.nan_to_num(world,nan=99.),(2,2,1),order=0);okp=wp[...,0]<50;pp=wp[okp];dy=pp[:,1]-around(ang(pp),A,ring[:,1]);th=thick(pp);band=(dy>.004)&(dy<.030)&(th<.3);px=full[okp];tone_=np.median(px[band],0) if band.sum()>200 else skin;tone_=tone_*.6+skin*.4;mult=tone_/np.median(bodyc,0)
  want=around(ang(pp),A,bodyc)*mult;kk=(1-ramp(dy,.004,.044))*(1-th);detail=px/np.maximum(np.stack([nd.gaussian_filter(full[...,i],10) for i in range(3)],2)[okp],1e-4);px=px*(1-kk[:,None])+want*np.clip(detail,.8,1.25)**(1-ramp(-dy,-.02,-.004))[:,None]*kk[:,None];full[okp]=px;solid=nd.distance_transform_edt(~okp,return_distances=False,return_indices=True);full=full[solid[0],solid[1]];colour=colour.copy();colour[:,:S,:3]=(srgb(np.clip(full,0,1))*255).round().astype(np.uint8)
+ # Under dreadlocks the picture was never finished: no red at the back of a head.
+ q_=np.zeros((S,S),bool);q_[okp]=(pp[:,2]>c[2]+.02)&(pp[:,1]>around(ang(pp),A,ring[:,1])+.02);lin=linear(colour[:,:S,:3].astype(float)/255);bad=q_&(lin[...,0]>3.2*lin[...,1])&(lin.sum(2)>.012)
+ if 'back' in extra:bad=nd.binary_dilation(bad,iterations=3);colour[:,:S,:3][bad]=(srgb(np.clip(np.asarray(hairc)*.8,0,1))*255).round().astype(np.uint8);print(name,'had red at the back:',int(bad.sum()))
  fl=np.zeros((S,S));fl[okp]=kk;fl=nd.zoom(fl,(normal.shape[0]/S,)*2,order=1)[...,None];normal=normal.copy();normal[:,:normal.shape[0]]=(normal[:,:normal.shape[0]]*(1-fl)+128*fl).round().astype(np.uint8)
  parts=[(H,T,on,w,lean)]
  if 'hair' in R:
@@ -181,6 +199,8 @@ def head(job):
   at+=len(use)
  C={k:np.concatenate(v) for k,v in cat.items()};C['n']/=np.maximum(np.linalg.norm(C['n'],axis=1,keepdims=True),1e-9);arr={};span={}
  arr['p'],span['p']=i16(C['p']);arr['n']=(C['n']*127).round().astype(np.int8);arr['uv']=u16(C['t']);arr['on']=C['on'].astype(np.uint16);arr['w']=(C['w']*32767).round().astype(np.int16);arr['blink']=(C['blink']/.05*127).round().clip(-127,127).astype(np.int8);arr['open']=(C['open']/.05*127).round().clip(-127,127).astype(np.int8);arr['kind']=np.where(C['wet']>.5,2,C['hair']).astype(np.uint8);arr['lean']=u8(C['lean'])
+ # Inside the mouth it is dark, and the darker the further in: 100 and more, by how much light there is.
+ uv=C['t']*[2,1];box=C['p']-mouth;lip=box[(abs(box[:,0])<.012)&(abs(box[:,1])<.012)&(C['wet']<.5)][:,2].min();inner=(C['wet']<.5)&(C['hair']<.5)&(uv[:,0]<.215)&(uv[:,1]>.6)&(abs(box[:,0])<.045)&(box[:,1]>-.05)&(box[:,1]<.05)&(box[:,2]<lip+.075);arr['kind'][inner]=(100+100*np.exp(-np.clip(box[inner,2]-lip-.004,0,None)/.011)).round().astype(np.uint8)
  for l in range(3):arr['t%d'%l]=np.vstack(lod[l]).astype(np.uint16)
  # What the throat below the ring has to do to meet this head.
  nk=np.flatnonzero((np.linalg.norm(D,axis=1)>5e-5)&(B.base[s][:,1]<mid[1]-.045));arr['ni']=nk.astype(np.uint16);arr['nd'],span['nd']=i16(D[nk])
@@ -319,7 +339,7 @@ def crowd(ws,out,book,packer,work):
  _,b=read(out/'body.bin');J,Wt=b['joint'].reshape(-1,4),b['weight'].reshape(-1,4).astype(float);chest=(Wt*(J==1)).sum(1);head_=(Wt*(J==2)).sum(1);cells=8;W=256;sheet=np.zeros((cells*W,cells*W,4),np.uint8);cat={k:[] for k in('p','n','uv','kind','chest','t1','t2')};far=[];nv=0;ni=[0,0]
  for i,h in enumerate(book['heads']):
   m,a=read(out/'heads'/(h['id']+'.bin'));t=[a['t1'].reshape(-1,3),a['t2'].reshape(-1,3)];use,inv=np.unique(np.concatenate([t[0],t[1]]),return_inverse=True);inv=inv.reshape(-1,3);k=len(t[0]);t=[inv[:k],inv[k:]];g=lambda n,w:a[n].reshape(-1,w)[use]
-  on=g('on',3).astype(int);w=g('w',3)/32767.;c=(chest[on]*w).sum(1);d=(head_[on]*w).sum(1);cat['p'].append((g('p',3)*m['span']['p']/32767.));cat['n'].append(g('n',3));cat['uv'].append(g('uv',2));cat['kind'].append(g('kind',1)[:,0]);cat['chest'].append(np.where(g('kind',1)[:,0]>0,0,c/np.maximum(c+d,1e-6)*g('lean',1)[:,0]/255.))
+  on=g('on',3).astype(int);w=g('w',3)/32767.;c=(chest[on]*w).sum(1);d=(head_[on]*w).sum(1);cat['p'].append((g('p',3)*m['span']['p']/32767.));cat['n'].append(g('n',3));cat['uv'].append(g('uv',2));cat['kind'].append(np.where(g('kind',1)[:,0]>99,0,g('kind',1)[:,0]));cat['chest'].append(np.where(g('kind',1)[:,0]>0,0,c/np.maximum(c+d,1e-6)*g('lean',1)[:,0]/255.))
   row=[nv,len(use)]
   for l in range(2):cat['t%d'%(l+1)].append(t[l]);row+=[ni[l],t[l].size];ni[l]+=t[l].size
   nv+=len(use);far.append(row);im=Image.open(work/(h['id']+'.c.png')).convert('RGBA');A=np.asarray(im).astype(float)/255;H_=A[:,A.shape[1]//2:];solid=H_[...,3]>.6;h['mane']=[round(float(v),4) for v in np.median(linear(H_[...,:3])[solid],0)] if solid.sum()>200 else None

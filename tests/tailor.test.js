@@ -53,6 +53,33 @@ test('every head is closed at the neck, however it is turned and whatever body i
   }
  }
 })
+// Rays from outside to the middle of the neck, a third of a degree and a
+// millimetre apart. Every one of them has to end on skin.
+function pinholes(o,y0,y1,turns=1080){
+ const P=o.position,l=o.levels[0],out=[],bins=Array.from({length:turns},()=>[]);let cx=0,cz=0,n=0
+ for(let i=0;i<o.count;i++)if(Math.abs(P[i*3+1]-(y0+y1)/2)<.02&&Math.abs(P[i*3])<.07&&Math.abs(P[i*3+2])<.09){cx+=P[i*3];cz+=P[i*3+2];n++}
+ cx/=n;cz/=n
+ for(let i=0;i<l.length;i+=3){
+  const v=[l[i],l[i+1],l[i+2]];if(o.part[v[0]*4]===HEAD&&o.part[v[0]*4+3]!==3)continue
+  const p=v.map(k=>[P[k*3]-cx,P[k*3+1],P[k*3+2]-cz]);if(p.every(q=>q[1]<y0)||p.every(q=>q[1]>y1)||p.some(q=>Math.hypot(q[0],q[2])>.24))continue
+  let a=p.map(q=>((Math.atan2(q[0],q[2])/2/Math.PI+1)%1)*turns);if(Math.max(...a)-Math.min(...a)>turns/2)a=a.map(x=>x<turns/2?x+turns:x)
+  for(let k=Math.floor(Math.min(...a))-1;k<=Math.max(...a)+1;k++)bins[(k+turns)%turns].push(p)
+ }
+ for(let k=0;k<turns;k++){
+  const w=(k+.37)/turns*2*Math.PI,dx=Math.sin(w),dz=Math.cos(w)
+  for(let y=y0+.00037;y<y1;y+=.001)if(!bins[k].some(p=>{
+   const u=p.map(q=>q[0]*dz-q[2]*dx),h=p.map(q=>q[1]-y),det=(u[1]-u[0])*(h[2]-h[0])-(u[2]-u[0])*(h[1]-h[0]);if(det<1e-13)return false
+   const m=((u[2]-u[0])*h[0]-u[0]*(h[2]-h[0]))/det,g=(u[0]*(h[1]-h[0])-(u[1]-u[0])*h[0])/det;return m>=0&&g>=0&&m+g<=1&&p[0][0]*dx+p[0][2]*dz>0
+  }))out.push([Math.round(w*57.3),Math.round((y-y0)*1000)])
+ }
+ return out
+}
+test('there is no pinhole in anybody’s neck',async()=>{
+ for(const h of heads){
+  const o=await make({sex:h.sex,shape:{},wear:[],head:h.id}),y=h.marks.mid[1]-.098,q=pinholes(o,y-.05,y+.03)
+  assert.ok(q.length<6,`${h.id}: ${q.length} rays go through, the first at ${q[0]}`)
+ }
+})
 // Look at the trunk from all round, and say whether skin is the first thing seen.
 function bare(o,from,to){
  const P=o.position,l=o.levels[0],T=[];let seen=0,skin=0

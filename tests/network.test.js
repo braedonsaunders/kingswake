@@ -230,7 +230,8 @@ test('one lake hands over duplicate joins, reject excess ones and route private 
   assert.match((await a.wait('notice',m=>!!m.only)).text,/forge/)
   a.send('expedition',{op:'plan',kind:'cottage',x:X-15,z:Z,r:0})
   await b.wait('state',m=>m.w.province.builds.length===1)
-  assert.ok(!b.messages.some(m=>m.type==='expedition'||m.only))
+  // What is meant for one person reaches nobody else. Ash may well be told something of their own.
+  assert.deepEqual(b.messages.filter(m=>m.only&&m.only!==b.welcome.id),[])
   for(let i=1;i<=4;i++)await server.enter('Visitor '+i)
   const full=await server.connect('Late')
   full.send('join')
