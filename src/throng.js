@@ -25,7 +25,7 @@ const flat=1.5,pelt=1.84
 // name: seconds, frames a second. Walks are exactly one turn of the legs long.
 const walks=['walk','crate','shoulder','pail','barrow','haul'],stands={idle:[5.6,9],browse:[4.76,11],draw:[4.05,13],warm:[5.4,11],read:[5,8],tally:[3.7,13],lift:[5.26,11],mend:[4.83,12],tend:[4.19,11],knock:[8.5,9],gaze:[6,8],chat:[6.8,12],hear:[6.8,9],
  chop:[1.55,20],hammer:[.92,20],hoe:[1.6,15],dig:[2.3,17],saw:[2.417,18],sow:[1.4,16],reap:[2.1,16],stir:[2.513,13],sit:[6,7],sweep:[2.167,14],heave:[2.2,14],clap:[1.366,18],cheer:[4.12,14],dance:[4.654,15],lute:[3.4,17],wave:[1.963,14],lean:[6,7],angle:[5.15,9],
- row:[2.7,12],paddle:[1.68,14],paddler:[1.68,14],steer:[4.189,8],dangle:[5.15,8],ahoy:[1.963,14]}
+ row:[2.7,12],paddle:[1.68,14],paddler:[1.68,14],peg:[5.2,11],steer:[4.189,8],dangle:[5.15,8],ahoy:[1.963,14]}
 export const clips={}
 let rows=0
 for(const n of walks){clips[n]={row:rows,frames:20,secs:turn,walk:true};rows+=20}

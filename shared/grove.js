@@ -61,7 +61,7 @@ export function reserved(chart,x,z,pad=0,low=false){
    continue
   }
   const area=district(chart,port)
-  if(area.reserved(x,z))return true
+  if(area.reserved(x,z)||!low&&area.yard(x,z))return true
   if(pad&&(area.reserved(x+pad,z)||area.reserved(x-pad,z)||
    area.reserved(x,z+pad)||area.reserved(x,z-pad)))return true
  }

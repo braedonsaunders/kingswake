@@ -12,6 +12,7 @@ import {outfit} from './wardrobe.js'
 import {piece,stock,size,high} from './props.js'
 import {step,women,young} from './throng.js'
 import {makeShelter} from './shelter.js'
+import {neighbours} from './lanes.js'
 import {stewpot,kindled} from './stewpot.js'
 const {PI,sin,cos,hypot,floor,min,max,abs,atan2,round}=Math
 const cell=.75,DAY=2400
@@ -163,6 +164,8 @@ function* survey(d){
  }
  // The way home for everybody who keeps hours.
  for(const q of list){if(q.kind!=='walk'){q.home=way(map,q.door,{x:map.near(q.x,q.z,3)?q.x:q.door.x,z:map.near(q.x,q.z,3)?q.z:q.door.z});yield}}
+ // And then the people who live behind all this.
+ const back=yield* neighbours(d,{men,wives,young,scenes,deal,dress});list.push(...back.list);goods.push(...back.goods);bodies.push(...back.bodies)
  return {list,goods,bodies,pots}
 }
 const along=(r,run)=>{
@@ -241,7 +244,7 @@ export function makeBustle(site,throng,share=1){
   for(const [n,h] of here.entries()){
    const {q}=h;h.lag=h.held?h.lag+dt:max(0,h.lag-dt*.35)
    let p=q.go?dash(q,time):whereabouts(q,time-h.lag)
-   if(!q.go&&(shelter.wet||h.cover))p=shelter.seek(h,p,time,t=>whereabouts(q,t-h.lag),{key:n+q.x*3||n,slow:q.as==='crone'||q.as==='elder',brave:q.kind==='angler'?.6:q.kind==='champ'?1:q.job==='porter'?.4:q.kind==='scene'?.1:.16,seen:h.seen})
+   if(!q.go&&(shelter.wet||h.cover))p=shelter.seek(h,p,time,t=>whereabouts(q,t-h.lag),{key:n+q.x*3||n,slow:q.as==='crone'||q.as==='elder',own:q.lane&&q.home||null,brave:q.lane&&q.kind==='walk'?1:q.kind==='angler'?.6:q.kind==='champ'?1:q.job==='porter'?.4:q.kind==='scene'?.1:.16,seen:h.seen})
    // Out this late you bring your own light.
    if(p&&dark&&q.kind==='walk'&&p.clip==='walk'&&(q.job!=='pair'||q.side<0))p.thing='lantern'
    if(!p){h.who.hide();h.seen=false;continue}

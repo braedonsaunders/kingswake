@@ -52,6 +52,13 @@ export const acts={
   b.R.a.rotation.set(x,0,-.12);b.R.e.rotation.set(e,-.18,0);b.R.h.rotation.set(.1,.5,0)
   if(!o.loaded){b.L.a.rotation.set(x,0,.12);b.L.e.rotation.set(e,.18,0);b.L.h.rotation.set(.1,-.5,0)}
  },
+ // Both hands up at the line, along it a little, and down for the next one.
+ peg(b,t){
+  const c=t/5.2%1,low=ease(c,.52,.64)*(1-ease(c,.8,.93)),up=1-low,along=.16*sin(c*2*PI),nip=.05*sin(t*7)*up
+  bend(b,.16*low);b.chest.rotation.x-=.5*low-.07*up;b.chest.rotation.y+=along*up;b.head.rotation.x+=.2*up-.16*low;b.head.rotation.y=along*.7
+  b.R.a.rotation.set(.8+1.72*up+nip,.1,-.08-.1*up);b.R.e.rotation.set(.25+.34*up-nip,-.1,0);b.R.h.rotation.set(-.1+.25*up,.5,0)
+  b.L.a.rotation.set(.84+1.6*up-nip,-.1,.08+.14*up);b.L.e.rotation.set(.25+.42*up,.1,0);b.L.h.rotation.set(-.1+.25*up,-.5,0)
+ },
  mend(b,t,o){
   const s=sin(t*2.6),p=ease(sin(t*.47),.5,.9);b.chest.rotation.x-=.34;b.head.rotation.x-=.26;b.head.rotation.y=.12*sin(t*.6)
   b.R.a.rotation.set(.92+.1*s+.3*p,.12,-.1);b.R.e.rotation.set(.9-.34*max(0,s)+.3*p,-.35,0);b.R.h.rotation.set(-.1+.3*s,.5,0)

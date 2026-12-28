@@ -8,6 +8,15 @@ const cache=new WeakMap()
 export function streetRandom(seed){
  return ()=>((seed=(Math.imul(1664525,seed)+1013904223)>>>0)/4294967296)
 }
+// What a cottage off the paving has round it. Whoever draws the yard, whoever
+// works in it and whatever grows round it all read this.
+export function plot(p){
+ const rng=streetRandom(p.seed^90913),D=p.d/2,W=p.w/2
+ const hood=rng()<.55,shed=rng()<.5?(rng()<.5?-1:1):0,style=rng()<.55?'rail':'pale',tint=rng()
+ const deep=4.5+rng()*4,left=1+rng()*3.2,right=1+rng()*3.2,z0=-D+1.2,z1=-D-deep
+ const wash=rng()<.55,crops=rng()<.7,wood=rng()<.6,f=rng()<.5?-1:1,bench=rng()<.55,hens=rng()<.35
+ return {rng,D,W,hood,shed,style,tint,deep,left,right,z0,z1,X0:-W-left,X1:W+right,wash,crops,wood,f,bench,hens}
+}
 // Bearing correction for each promontory, quay & upper ward half-widths,
 // depth of the trading court, civic monument, watch side, height of shops.
 const surveys={
@@ -539,7 +548,22 @@ function survey(chart,port){
   return clear
  })
  const paved=(x,z)=>(cells.get(key(x,z))||[]).some(p=>p.deck&&inside(p,x,z,.001))
- return {port,seed,yaw,world,local,level,height,spawn,npc,emissary,ground,boards,finger,front,walks,paved,
+ // Nobody leaves a boulder in the cabbages, or a windfall across the path.
+ let tended
+ const yard=(X,Z)=>{
+  if(!tended){
+   tended=new Map()
+   const mark=(x0,x1,z0,z1,q)=>{for(let i=floor(x0/16);i<=floor(x1/16);i++)for(let j=floor(z0/16);j<=floor(z1/16);j++){const k=i+j*4096;tended.has(k)?tended.get(k).push(q):tended.set(k,[q])}}
+   for(const l of lots)if(l.use==='outskirts'){
+    const y=plot(l),r=hypot(max(-y.X0,y.X1),max(-y.z1,l.d/2+3))+2
+    mark(l.x-r,l.x+r,l.z-r,l.z+r,(x,z)=>{const dx=x-l.x,dz=z-l.z,u=dx*cos(l.a)-dz*sin(l.a),v=dx*sin(l.a)+dz*cos(l.a);return u>y.X0-1.6&&u<y.X1+1.6&&v>y.z1-1.6&&v<l.d/2+3.4})
+   }
+   for(const [ax,az,bx,bz] of lanes){const u=bx-ax,v=bz-az,q=u*u+v*v||1
+    mark(min(ax,bx)-2,max(ax,bx)+2,min(az,bz)-2,max(az,bz)+2,(x,z)=>{const t=max(0,min(1,((x-ax)*u+(z-az)*v)/q));return hypot(ax+u*t-x,az+v*t-z)<1.9})}
+  }
+  const {x,z}=local(X,Z);return !!tended.get(floor(x/16)+floor(z/16)*4096)?.some(f=>f(x,z))
+ }
+ return {yard,port,seed,yaw,world,local,level,height,spawn,npc,emissary,ground,boards,finger,front,walks,paved,
   blocked:(x,z)=>test(x,z,true),reserved:(x,z)=>test(x,z,false),
   lots,decks,piers,boats,paths,lanes,side,q,r,street,back,high,tip,quay,court,top,landmark}
 }

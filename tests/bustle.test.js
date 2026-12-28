@@ -22,7 +22,7 @@ test('everybody sees the same crowd',()=>{
  a.list.forEach((q,i)=>assert.deepEqual(whereabouts(q,777),whereabouts(b.list[i],777)))
 })
 test('nobody walks through a wall, over the water or in jumps',()=>{
- let bad=0,all=0
+ let bad=0,all=0,ways=0,shut=0
  for(const {p,d,list} of towns){
   const {map}=rounds(d)
   for(const q of list){
@@ -30,11 +30,13 @@ test('nobody walks through a wall, over the water or in jumps',()=>{
    for(let t=300;t<620;t+=.5){
     const w=whereabouts(q,t);if(!w){last=null;continue}
     if(last&&w.walking&&last.walking)assert.ok(Math.hypot(w.x-last.x,w.z-last.z)<1.7,`${p.id}: a ${q.as} jumps at ${t}`)
-    if(w.walking&&Math.round(t*2)%8===0){all++;if(!map.near(w.x,w.z,1))bad++}
+    if(w.walking&&q.lane&&Math.round(t*2)%8===0){const o=d.world(w.x,w.z);ways++;if(d.blocked(o.x,o.z)||d.level(w.x,w.z)<.25)shut++}
+    else if(w.walking&&Math.round(t*2)%8===0){all++;if(!map.near(w.x,w.z,1))bad++}
     last=w
    }
   }
  }
+ assert.ok(ways>3000);assert.ok(shut/ways<.012,`${shut} of ${ways} steps on the lanes are through something`)
  assert.ok(all>5000);assert.ok(bad/all<.004,`${bad} of ${all} steps are off the paving`)
 })
 test('the goods stand on the ground and off the middle of the street',()=>{
