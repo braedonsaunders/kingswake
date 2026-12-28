@@ -68,7 +68,10 @@ export function createQuests(g,api){
   const out=[],w=g.w,p=g.p,r=w.realm||openRealmState(),a=p.realm||traveler(),b=state(),me=g.walker||p.ship,s=p.first?.s
   const far=o=>o&&Number.isFinite(o.x)?Math.hypot(o.x-me.x,o.z-me.z):Infinity
   if(s===0)out.push({id:'~lot',kind:'Encounter',tag:'West Reach',title:'A boat for a button',text:'Osric Grey is selling something on the pier. There are no other bidders.',on:!b.track})
-  if(s===1)out.push({id:'~light',kind:'Survival',tag:'Across Keith’s Bay',title:'First light',text:'Take the boat to a shore with nobody on it, light a fire, and see who comes. Any empty shore will do.',range:far(empty),on:!b.track,pin:{...empty}})
+  if(s===1){
+   const to=g.first.destination()
+   out.push({id:'~light',kind:'Survival',tag:to===empty?'Across Keith’s Bay':'By skiff',title:'First light',text:'Take the boat to a shore with nobody on it, light a fire, and see who comes. Any empty shore will do.',range:far(to),on:!b.track,pin:to&&{...to}})
+  }
   const full={...w,realm:r},one={...p,realm:a}
   for(const k of new Set(['wake','bale',...(r.moths?['moths']:[]),...Object.keys(r.tales),a.track])){
    const q=k&&objectiveFor(full,one,k);if(!q)continue

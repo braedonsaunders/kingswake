@@ -7,6 +7,7 @@ import {outpostError} from '../shared/lakeside.js'
 import {distance} from '../shared/rules.js'
 import {shore,gift,lotTalk,thanks,emptyShore} from '../shared/firstLight.js'
 import {slipOf} from '../shared/skiffs.js'
+import {makeFirst} from '../src/firstLight.js'
 const {round}=Math
 function newcomer(saved){
  const heard=[],world=new World(saved,m=>heard.push(m)),p=world.add('k','Newcomer')
@@ -51,4 +52,43 @@ test('whoever takes the skiff instead finds an empty shore within a short row, a
  s.stand(to.x+(to.x-slip.x)/far*7,to.z+(to.z-slip.z)/far*7);s.world.action(s.p,{type:'expedition',op:'plan',kind:'camp',x:to.x,z:to.z,r:0});assert.equal(s.p.first.s,2)
  // And with a town on it, it is not empty any more.
  const next=emptyShore(s.world.atlas,s.v,slip);assert.ok(!next||distance(next,to)>100)
+})
+test('rowing keeps one landing on the compass, chart and journal, even close to the beach',()=>{
+ const s=newcomer();s.lot()
+ const slip=slipOf(s.world.atlas,'west'),g={p:s.p,w:s.w,clock:0,walker:{...slip,row:'west'},lakePin:{...shore}}
+ const guide=makeFirst(g,{chart:()=>s.world.atlas}),beach=guide.guide().target
+ assert.ok(distance(beach,slip)<900)
+ assert.ok(distance(beach,shore)>200)
+ for(const t of [.25,.75,.96,1]){
+  g.walker.x=slip.x+t*(beach.x-slip.x);g.walker.z=slip.z+t*(beach.z-slip.z)
+  g.clock+=10;g.p.district=''
+  const o=guide.guide()
+  assert.equal(distance(beach,o.target),0)
+  assert.equal(distance(beach,g.lakePin),0)
+  assert.equal(distance(beach,guide.destination()),0)
+  if(t>.95)assert.match(o.text,/Step ashore/)
+ }
+ delete g.walker.row
+ assert.match(guide.guide().text,/Press B/)
+ assert.equal(distance(beach,guide.destination()),0)
+ assert.equal(distance(guide.sea(g.p.ship),shore),0)
+ assert.deepEqual(g.lakePin,shore)
+})
+test('a new camp redirects the rower and a personal pin is never overwritten',()=>{
+ const s=newcomer();s.lot()
+ const g={p:s.p,w:s.w,clock:0,walker:{...slipOf(s.world.atlas,'west'),row:'west'}}
+ const guide=makeFirst(g,{chart:()=>s.world.atlas}),beach=guide.guide().target
+ const pin=g.lakePin={x:0,z:0,name:'Fishing spot'}
+ s.v.builds.push({kind:'camp',x:beach.x,z:beach.z,r:0})
+ g.clock+=6
+ assert.ok(distance(guide.guide().target,beach)>1)
+ assert.equal(g.lakePin,pin)
+})
+test('a skiff on open water has no misleading pin across Keith’s Bay',()=>{
+ const s=newcomer();s.lot()
+ const g={p:s.p,w:s.w,clock:0,walker:{x:0,z:0,row:'west'},lakePin:{...shore}}
+ const guide=makeFirst(g,{chart:()=>({height:()=>-4})})
+ assert.match(guide.guide().text,/Any shore/)
+ assert.equal(g.lakePin,null)
+ assert.equal(guide.destination(),null)
 })

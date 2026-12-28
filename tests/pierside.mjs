@@ -27,6 +27,14 @@ try{
  if(part!=='ship'){
   const o=D.local(slip.x,slip.z);await stand(-2.9,o.z,o.x,o.z,-.5);const s=await text();console.log('skiff',s);await v.snap('skiff');assert.match(s.prompt,/Take the oars/)
   await v.key('KeyE');await v.until(s=>s.travel?.row,8000);await wait(1500);const r=await text();console.log('rowing',r);await v.snap('rowing');assert.match(r.quest,/Nobody lives on that shore/)
+  const metres=await page.evaluate(()=>{const {lakePin:p,walker:q}=window.kw;return Math.hypot(q.x-p.x,q.z-p.z)})
+  assert.ok(metres<900);assert.ok(r.quest.includes(Math.round(metres/10)*10+' m'))
+  await v.key('KeyL');await page.locator('#q-book [data-q="tab Active"]').click()
+  await page.locator('#q-book [data-q="read ~light"]').click()
+  const journal=await page.locator('#q-book article').textContent()
+  assert.match(journal,/By skiff/);assert.match(journal,/Marked/)
+  assert.ok(Math.abs(parseFloat(journal.match(/([0-9]+) m away/)?.[1])-metres)<5,journal)
+  await v.snap('landing');await v.key('Escape');await wait(400)
  }
  if(part!=='skiff'){
   if((await v.state()).travel?.row){await v.key('KeyE');await wait(1500)}

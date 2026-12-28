@@ -4,11 +4,34 @@ import {shore,lotTalk,hail,done,free,emptyShore} from '../shared/firstLight.js'
 const {hypot,round}=Math,span=d=>d<950?round(d/10)*10+' m':(d/1000).toFixed(1)+' km'
 export function makeFirst(g,{converse,send,note,chart}){
  let called=0,marked=false,since=null,near=null,sought=-9,here=false,felt=-9
+ // The compass, map and journal follow the same landing. Keep a player's own
+ // waypoint, and don't put a pin back once they've reached it.
+ function mark(to){
+  const pin=g.lakePin
+  if(pin?pin.name!==shore.name:marked)return
+  if(!pin||!to||pin.x!==to.x||pin.z!==to.z)g.lakePin=to&&{...to}
+  marked=!!to
+ }
+ // Pick a beach at the oars. Search again only if it's taken or out of
+ // reach. The journal can ask even while another errand is on the compass.
+ function destination(){
+  const q=g.walker
+  if(!q?.row)return near||shore
+  if(g.clock-sought>5){
+   sought=g.clock
+   if(!near||hypot(near.x-q.x,near.z-q.z)>2600||!free(chart(),g.w.province,near.x,near.z)){
+    const to=emptyShore(chart(),g.w.province,q)
+    near=to&&{...to,name:shore.name}
+   }
+  }
+  return near
+ }
  const step=()=>g.p?.first?.s,west=()=>g.p.district==='west'
  const person=()=>{const i=g.townAt?.()?.npc.findIndex(n=>n.role==='market')??-1;return i<0?null:g.towns?.person('west',i)}
  const spot=()=>g.townAt?.()?.npc.find(n=>n.role==='market')
  return {
   get step(){return step()},
+  destination,
   // He is not selling cedar bailers today.
   meets:who=>step()===0&&west()&&who?.role==='market',
   talk(){
@@ -27,13 +50,13 @@ export function makeFirst(g,{converse,send,note,chart}){
     if(!called&&g.clock-since>6&&hypot(o.x-q.x,o.z-q.z)>2.6){called=1;g.sound?.say?.(hail,{voice:'Osric Grey',at:{x:o.x,y:o.y+1.6,z:o.z},rank:3})}
     return {title:'A boat for a button',text:'Osric Grey is waving at you',target:o}
    }
-   if(!marked&&!g.lakePin){marked=true;g.lakePin={...shore}}
-   // By oar it is any shore at all, and the nearest is good enough.
    if(q.row){
-    if(!near||g.clock-sought>5){sought=g.clock;near=emptyShore(chart(),g.w.province,q)||near}
+    mark(destination())
     if(!near)return {title:'First light',text:'Any shore with nobody on it will do'}
     const d=hypot(near.x-q.x,near.z-q.z);return {title:'First light',text:d>45?'Nobody lives on that shore, '+span(d)+' off. Row over and light the fire':'Step ashore here, and press B to light the fire',target:{...near,y:near.y+1.5}}
    }
+   if(west()&&!q.swim){sought=-9;near=null}
+   mark(near||shore)
    if(west()){
     const s=g.p.ship,side=s.active?null:g.shipSide()
     if(!side)return {title:'First light',text:s.name+(s.active?' is out on the water':' is lying at another town  ·  N')+'. The skiff at the pier will do'}
@@ -41,14 +64,14 @@ export function makeFirst(g,{converse,send,note,chart}){
    }
    if(g.clock-felt>.6){felt=g.clock;here=!q.swim&&!g.townAt?.()&&free(chart(),g.w.province,q.x,q.z)}
    if(here)return {title:'First light',text:'Nobody lives here. Press B and choose where the fire goes'}
-   const d=hypot(shore.x-q.x,shore.z-q.z)
+   const to=near||shore,d=hypot(to.x-q.x,to.z-q.z)
    const t=g.townAt?.();if(t)return {title:'First light',text:t.port.name+' has a fire already. Find a shore with nobody on it'}
-   return {title:'First light',text:d>400&&d<4000?'The empty shore is '+span(d)+' from here. Any free shore will do':'Any shore with nobody on it will do',target:d>60&&d<4000?{...shore,y:chart().height(shore.x,shore.z)+1.5}:null}
+   return {title:'First light',text:d>400&&d<4000?'The empty shore is '+span(d)+' from here. Any free shore will do':near&&d<60?'Find level ground and press B to light the fire':'Any shore with nobody on it will do',target:d>(near?5:60)&&d<4000?{...to,y:chart().height(to.x,to.z)+1.5}:null}
   },
   // And at the helm, where the log line says how far it still is.
   sea(s){
    if(step()!==1)return null
-   if(!marked&&!g.lakePin){marked=true;g.lakePin={...shore}}
+   sought=-9;near=null;mark(shore)
    if(g.lakePin?.name!==shore.name)return null
    const d=hypot(shore.x-s.x,shore.z-s.z)
    return {...shore,tip:d<520?'Bring her in close and step ashore':d<1500?'Land on any empty shore and press B':'Any empty shore will do. This one is his favourite'}
