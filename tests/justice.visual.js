@@ -19,7 +19,7 @@ try{
  const until=async fn=>page.waitForFunction(fn,null,{polling:100,timeout:15000})
  try{
   await page.goto(process.env.URL||'http://127.0.0.1:4181/')
-  await page.click('[data-do=new]')
+  await page.fill('#pass','red canoe')
   await page.fill('#name','Marin')
   await page.click('#start-btn')
   await page.waitForFunction(()=>JSON.parse(window.render_game_to_text()).mode==='play')

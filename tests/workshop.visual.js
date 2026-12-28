@@ -44,10 +44,10 @@ try{
    }else world.action(player,a)
   })
  })
- // There is nobody on this lake yet.
- await page.route('**/crew',r=>r.fulfill({json:[]}))
+ // Nobody stands at the door of a lake like this one.
+ await page.route('**/me/new',r=>r.fulfill({json:{name:'Birch'}}))
  await page.goto(process.env.URL||'http://127.0.0.1:4181/')
- await page.click('[data-do=new]');await page.fill('#name','Birch')
+ await page.fill('#pass','red canoe');await page.fill('#name','Birch')
  await page.click('#start-btn')
  await page.waitForFunction(()=>JSON.parse(window.render_game_to_text()).mode==='play',null,{timeout:36000})
  await press('o')

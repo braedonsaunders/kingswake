@@ -175,34 +175,29 @@ kbd{display:inline-block;background:#091313ce;border:1px solid #f1dcad87;border-
 #dialog:not([hidden])~#notices div:not(:last-child),body:has(#navy .nv-overlay) #notices div:not(:last-child){display:none}
 body:has(#dialog:not([hidden]),#workshop:not([hidden]),#navy .nv-overlay,#navy .nv-yard) #heard{visibility:hidden}
 
-.first-port{width:min(990px,95vw);padding:clamp(24px,4.6vh,50px) clamp(22px,3.6vw,50px);background:radial-gradient(115% 100% at 42% -14%,#30474b,#101f22 72%,#091519)}
-.first-port>h2{margin:.13em 0}
-.first-port>p{margin-bottom:6px}
-.first-port form{grid-template-columns:1fr 1fr;gap:20px 32px;align-items:end}
-#landfalls{grid-area:1/1/2/-1;display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:13px}
-#landfalls figure{margin:0;display:flex;flex-direction:column;border:1px solid #afa89340;background:#0b181b}
-#landfalls img{width:100%;height:clamp(110px,22vh,270px);object-fit:cover;opacity:0;transition:opacity .5s;background:#13262a}
-#landfalls img.in{opacity:.94}
-#landfalls figcaption{padding:14px 17px 16px}
-#landfalls strong{display:block;font:500 clamp(16px,1.62vw,22px) var(--title);color:var(--lit)}
-#landfalls small{display:block;margin-top:6px;color:#ced4c9;line-height:1.55;font-size:14px}
-.first-port label.column{margin:0}
-.first-port .hint{font-size:15px;margin-top:18px;letter-spacing:.035em}
-.first-port #name{font-size:18px;padding:13px 15px}
-@media(max-height:760px){
- .first-port{padding-block:22px}
- .first-port h2{font-size:28px}
- #landfalls figcaption{padding:10px 14px}
- #landfalls small{font-size:13px}
-}
-@media(max-width:700px){
- #landfalls{grid-template-columns:1fr;gap:8px}
- #landfalls figure{position:relative;min-height:84px;justify-content:center}
- #landfalls img{width:32%;height:100%;min-height:95px;position:absolute;inset:0 auto 0 0;min-height:0}
- #landfalls figcaption{margin-left:32%;padding:10px 12px}
- #landfalls small{font-size:12px}
- .first-port form{grid-template-columns:1fr;gap:14px}
-}
+/* Who is there? On the title itself, where the menu will be from then on. */
+#menu .hint{align-self:center;margin:-4px 0 6px;color:#e9dcbb;text-shadow:0 1px 6px #030807}
+#menu .hint.here{color:var(--gold)}
+#menu .small{align-self:center;font:500 16px var(--small);letter-spacing:.06em;text-transform:none;padding:7px 4px 5px;border:0;color:#d9cfb2}
+#menu .small:hover,#menu .small:focus-visible{background:none;color:var(--lit);text-decoration:underline;text-underline-offset:5px;text-decoration-thickness:1px}
+#who{display:grid;gap:12px;width:clamp(300px,23vw,400px);margin:0 auto}
+#who label{position:relative;display:block;margin:0}
+#who label[hidden]{display:none}
+#who label>span{display:block;margin:0 0 5px 2px;font:500 14px var(--small);letter-spacing:.16em;text-transform:uppercase;color:#ecd6a0;text-shadow:0 1px 5px #030807}
+#who input{display:block;width:100%;box-sizing:border-box;font:500 19px var(--small);letter-spacing:.03em;color:#fff6de;background:#07130fd1;border:1px solid #c9a56a8c;border-radius:2px;padding:11px 14px;outline:none;transition:border-color .16s,box-shadow .16s}
+#who input:focus{border-color:#ffdc96;box-shadow:0 0 0 3px #ffd98c2b,0 0 26px #f9b8562e}
+#who input[aria-invalid]{border-color:#f0a070}
+#who input:-webkit-autofill{-webkit-text-fill-color:#fff6de;box-shadow:inset 0 0 0 60px #0c1a17;caret-color:#fff6de}
+#menu #peek{position:absolute;right:4px;bottom:4px;font:500 14px var(--small);letter-spacing:.05em;padding:8px 10px;color:#d5c69c;text-shadow:none}
+#pass{padding-right:66px!important}
+#menu #start-btn{margin:8px 0 0}
+#start-btn:disabled{opacity:.72;cursor:progress}
+#who-says{margin:0;min-height:1.4em;font:500 16px/1.4 var(--small);text-align:center;text-wrap:balance;color:#ffcd9c;text-shadow:0 1px 6px #030807}
+#who.no{animation:refused .34s}
+@keyframes refused{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+.front-inner:has(#who){gap:clamp(16px,4.6vh,54px)}
+@media(prefers-reduced-motion:reduce){#who.no{animation:none}}
+@media(max-height:720px){#who{gap:8px}#who input{padding:8px 12px;font-size:17px}.front-inner:has(#who) .filigree img{width:46px}.front-inner:has(#who) h1{font-size:clamp(44px,5.6vw,84px)}}
 #frame-meter{position:fixed;z-index:500;left:14px;top:10px;background:#061017ce;pointer-events:none;color:#e4f7db;border-left:2px solid var(--gold);white-space:pre;padding:6px 9px;font:12px/1.4 ui-monospace,monospace}
 
 .road-entry{display:flex;flex-direction:column;align-items:flex-start;gap:6px;padding:18px}

@@ -43,8 +43,13 @@ async function lake(t,env={}){
     for(const ws of clients)ws.terminate()
     try{await stop()}finally{rmSync(dir,{recursive:true,force:true})}
   })
-  async function connect(){
-    const ws=new WebSocket('ws://127.0.0.1:'+port+'/lake',{handshakeTimeout:5000})
+  // Somebody the lake knows, by name and password as in a browser.
+  async function pass(name,word){
+    const r=await fetch('http://127.0.0.1:'+port+'/me/new',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name,password:'red canoe',word}),...deadline()})
+    assert.equal(r.status,200,name);return r.headers.get('set-cookie').split(';')[0]
+  }
+  async function connect(name){
+    const ws=new WebSocket('ws://127.0.0.1:'+port+'/lake',{handshakeTimeout:5000,headers:name?{Cookie:await pass(name)}:{}})
     clients.add(ws)
     const messages=[]
     // Everything once and then only what is new. A test wants to see all of it.
@@ -76,11 +81,9 @@ async function lake(t,env={}){
     }
     return {ws,send,wait,close,messages}
   }
-  // The first time as somebody new, and after that as the same person.
-  const met=new Set()
   async function enter(name){
-    const client=await connect(),who=typeof name==='string'?name.replace(/[<>!]/g,''):'Wayfarer'
-    client.send('join',{name,fresh:!met.has(who)});met.add(who)
+    const client=await connect(name)
+    client.send('join')
     return {...client,welcome:await client.wait('welcome')}
   }
   await start()
@@ -220,31 +223,25 @@ test('one lake hands over duplicate joins, reject excess ones and route private 
   await b.wait('state',m=>m.w.province.builds.length===1)
   assert.ok(!b.messages.some(m=>m.type==='expedition'||m.only))
   for(let i=1;i<=4;i++)await server.enter('Visitor '+i)
-  const full=await server.connect()
-  full.send('join',{name:'Late',fresh:true})
-  assert.match((await full.wait('error')).text,/six people/)
+  const full=await server.connect('Late')
+  full.send('join')
+  assert.match((await full.wait('error')).text,/Six people/)
   assert.equal((await a.wait('state',m=>m.players.length===6)).w.province.builds.length,1)
 })
 
-test('names nobody has, malformed and oversized frames cannot damage a live room',async t=>{
+test('somebody nobody knows, malformed and oversized frames cannot damage a live room',async t=>{
   const server=await lake(t)
-  const {welcome}=await server.enter({toString:null})
-  assert.equal(welcome.players[0].name,'Wayfarer')
+  const {welcome}=await server.enter('Wayfarer');assert.equal(welcome.fresh,true)
   await server.settle({Wayfarer:at(X,Z)})
-  const a=await server.enter('Wayfarer')
-  for(const name of ['Nobody','',false,{}]){
-    const c=await server.connect()
-    c.send('join',{name})
-    assert.match((await c.wait('error')).text,/nobody of that name/)
-  }
-  const twin=await server.connect()
-  twin.send('join',{name:'WAYFARER',fresh:true})
-  assert.match((await twin.wait('error')).text,/already somebody called Wayfarer/)
-  const invalid=await server.connect()
+  const a=await server.enter('Wayfarer');assert.equal(a.welcome.fresh,false)
+  await assert.rejects(server.connect(),/401/)
+  // Whatever a page says about who it is, it is who it signed in as.
+  const sly=await server.connect('Birch');sly.send('join',{name:'Wayfarer',key:'wayfarer'});assert.equal(mine(await sly.wait('welcome')).name,'Birch');await sly.close()
+  const invalid=await server.connect('Cedar')
   const rejected=once(invalid.ws,'close',deadline())
   invalid.send('hello',{name:'Pine'})
   assert.equal((await rejected)[0],1008)
-  const large=await server.connect()
+  const large=await server.connect('Cedar')
   const limited=once(large.ws,'close',deadline())
   large.ws.send('x'.repeat(2049))
   assert.equal((await limited)[0],1009)
@@ -254,7 +251,7 @@ test('names nobody has, malformed and oversized frames cannot damage a live room
   a.send('expedition',{op:'plan',kind:'cottage',x:X-15,z:Z,r:0})
   const state=await a.wait('state',m=>m.w.province.builds.length>0)
   assert.deepEqual(state.w.province.builds.map(b=>b.kind),['cottage'])
-  assert.equal(state.players[0].travel.z,Z)
+  assert.equal(state.players.find(p=>p.name==='Wayfarer').travel.z,Z)
   assert.ok(!a.messages.some(m=>m.type==='error'))
   assert.equal(await server.health(),'Kingswake')
 })
@@ -272,8 +269,8 @@ test('failed saves retain the last good file and the latest in-memory world unti
   await a.wait('notice',m=>/Unable to save/.test(m.text))
   assert.equal(readFileSync(file,'utf8'),before)
   await a.close()
-  const refused=await server.connect()
-  refused.send('join',{name:'Ash',fresh:true})
+  const refused=await server.connect('Ash')
+  refused.send('join')
   assert.match((await refused.wait('error')).text,/Unable to save/)
   rmdirSync(file+'.new');rmdirSync(file+'.tmp')
   const back=await server.enter('Pine')
@@ -297,8 +294,8 @@ test('shutdown saves active lakes and bad save files remain untouched',async t=>
   await back.close(true)
   for(const contents of ['{','null','{}','{"w":{},"people":{},"earth":[]}']){
     await server.quit();writeFileSync(server.file,contents);await server.open(/did not open/)
-    const c=await server.connect()
-    c.send('join',{name:'Ash',fresh:true})
+    const c=await server.connect('Ash')
+    c.send('join')
     assert.match((await c.wait('error')).text,/could not load/i)
     assert.equal(readFileSync(server.file,'utf8'),contents)
   }
@@ -332,12 +329,12 @@ test('the shared lake is there for everybody, goes on without them, and is the s
   await again.close(true);await server.restart()
   const later=await server.enter('Ash');assert.equal(later.welcome.id,b.welcome.id);assert.ok(later.welcome.w.time>=again.welcome.w.time)
 })
-test('characters are on the server: anybody can see who there is, and take one up by name whatever it was filed under',async t=>{
-  const server=await lake(t),a=await server.enter('Pine'),crew=()=>fetch(server.at+'/crew',deadline()).then(r=>r.json())
-  assert.deepEqual((await crew()).map(c=>[c.name,c.on]),[['Pine',true]])
+test('characters are kept by name, whatever they were filed under, and whoever takes the name takes them up',async t=>{
+  const server=await lake(t),a=await server.enter('Pine')
   await a.close(true);const saved=JSON.parse(readFileSync(server.file,'utf8'));await server.quit()
   saved.people={f00d:{...saved.people.pine,name:'Pine'},beef:{...saved.people.pine,id:900,name:'pine'}};writeFileSync(server.file,JSON.stringify(saved));await server.open()
-  assert.deepEqual((await crew()).map(c=>c.name).sort(),['Pine','pine 2']);const again=await server.connect();again.send('join',{name:'  PINE '});const w=await again.wait('welcome');assert.equal(w.id,a.welcome.id)
+  assert.equal((await server.enter('  PINE ')).welcome.id,a.welcome.id)
+  const other=await server.enter('pine 2');assert.equal(other.welcome.id,900);assert.equal(other.welcome.fresh,false)
 })
 
 test('who was there all along and who comes now see the same lake',async t=>{

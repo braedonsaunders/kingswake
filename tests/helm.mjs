@@ -31,7 +31,7 @@ try{
  await page.waitForFunction(()=>document.fullscreenElement!=null)
  await key('Alt+Enter')
  await page.waitForFunction(()=>!document.fullscreenElement)
- await page.click('[data-do="new"]')
+ await page.fill('#pass','red canoe')
  await page.evaluate(()=>{sessionStorage.kwFrom='yard'})
  await page.fill('#name','Marin')
  await page.click('#start-btn')

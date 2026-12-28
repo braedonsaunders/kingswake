@@ -15,8 +15,8 @@ const st=p=>p.evaluate(()=>JSON.parse(window.render_game_to_text())),snap=(p,n)=
 const until=async(p,f,t=90000)=>{const end=Date.now()+t;let s;while(Date.now()<end){s=await st(p).catch(()=>null);if(s&&f(s))return s;await wait(120)}throw Error('Timeout '+f+' '+JSON.stringify([s?.mode,s?.travel]))}
 const join=async(p,name)=>{await p.keyboard.press('Escape');await wait(500);await snap(p,'pause-'+name);await p.click('.crewmates button')}
 try{
- const a=await open();await a.goto(url);await a.click('[data-do="new"]');await wait(400);await a.fill('#name','Rowan');await a.click('#start-btn');await until(a,s=>s.mode==='play')
- const b=await open();await b.goto(url);await b.click('[data-do="who"]');await b.click('[data-do="new"]');await wait(300);await b.fill('#name','Iris');await b.click('#start-btn');await until(b,s=>s.mode==='play');await wait(2500)
+ const a=await open();await a.goto(url);await a.fill('#pass','red canoe');await wait(400);await a.fill('#name','Rowan');await a.click('#start-btn');await until(a,s=>s.mode==='play')
+ const b=await open();await b.goto(url);await b.fill('#pass','red canoe');await wait(300);await b.fill('#name','Iris');await b.click('#start-btn');await until(b,s=>s.mode==='play');await wait(2500)
  await a.keyboard.down('KeyW');await wait(3200);await a.keyboard.up('KeyW');await wait(600);await snap(b,'1-name');await snap(a,'1-other')
  console.log('tag',await b.textContent('#crew-tags'))
  // Rowan sails. Iris follows from the quay.

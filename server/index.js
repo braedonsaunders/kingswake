@@ -8,10 +8,10 @@ import {createHash} from 'node:crypto'
 import {WebSocketServer} from 'ws'
 import {hurry} from './townLife.js'
 import {World} from './world.js'
-import {makeGate} from './gate.js'
+import {makeAccounts} from './accounts.js'
 import {hearths} from './holds.js'
 import {homecoming,farewell} from './homecoming.js'
-import {byName,enlist,keyOf,roll} from './crew.js'
+import {byName,enlist} from './crew.js'
 import {ashore} from './expedition.js'
 import {lore} from '../shared/talk.js'
 import {tidings} from '../shared/tidings.js'
@@ -30,12 +30,10 @@ const types={'.ktx2':'image/ktx2','.json':'application/json','.bin':'application
 const httpServer=http.createServer((req,res)=>{
  // A new release waits until nobody is out on the water.
  if(req.url==='/health'){res.setHeader('Cache-Control','no-store');res.setHeader('X-Kingswake',release);res.setHeader('X-Kingswake-Playing',playing());return res.end('Kingswake')}
- // An invitation is in the address. It is nobody else's business.
  res.setHeader('Referrer-Policy','no-referrer');res.setHeader('X-Content-Type-Options','nosniff')
  if(open){res.setHeader('X-Frame-Options','SAMEORIGIN');res.setHeader('Permissions-Policy','camera=(), microphone=(), geolocation=()')}
- if(gate?.stops(req,res))return
+ if(accounts.stops(req,res))return
  if(open){if(req.method!=='GET'&&req.method!=='HEAD'){res.writeHead(405);return res.end()}}
- if((req.url||'').split('?')[0]==='/crew'){res.setHeader('Cache-Control','no-store');res.setHeader('Content-Type','application/json');return res.end(JSON.stringify(room?roll(room.world):[]))}
  if(vite)return vite.middlewares(req,res)
  // People have spaces in their names, and so do the folders their voices are in.
  let name=(req.url||'/').split('?')[0]
@@ -51,7 +49,7 @@ const httpServer=http.createServer((req,res)=>{
  // Pictures and models keep their names from one build to the next, so the
  // browser asks whether they have changed and is mostly told that they have not.
  const tag='"'+(tags.get(path)||file.size.toString(36)+'-'+Math.round(file.mtimeMs).toString(36))+'"'
- res.setHeader('Cache-Control',name.startsWith('/assets/')?(gate?'private':'public')+', max-age=31536000, immutable':'no-cache')
+ res.setHeader('Cache-Control',name.startsWith('/assets/')?'public, max-age=31536000, immutable':'no-cache')
  res.setHeader('ETag',tag)
  res.setHeader('Vary','Accept-Encoding')
  if(req.headers['if-none-match']?.includes(tag)){res.writeHead(304);return res.end()}
@@ -62,9 +60,17 @@ const httpServer=http.createServer((req,res)=>{
   if(small?.isFile()&&small.mtimeMs>=file.mtimeMs){from=path+'.br';size=small.size;res.setHeader('Content-Encoding','br')}
  }
  res.setHeader('Content-Length',size)
+ if(name==='/'||name==='/index.html')return front(req,res,path)
  if(req.method==='HEAD')return res.end()
  createReadStream(from).on('error',()=>res.destroy()).pipe(res)
 })
+// Whoever is sent the link sees a picture of the place first, and for that the
+// picture has to say where it is.
+function front(req,res,path){
+ const host=String(req.headers['x-forwarded-host']||req.headers.host||''),at=/^[\w.:-]+$/.test(host)?(/^https\b/.test(req.headers['x-forwarded-proto']||'')?'https://':'http://')+host:''
+ const page=Buffer.from(readFileSync(path,'utf8').replace('content="/art/','content="'+at+'/art/'))
+ res.removeHeader('Content-Encoding');res.setHeader('Content-Length',page.length);res.end(req.method==='HEAD'?undefined:page)
+}
 // The same file is the same file, whenever and wherever it was copied. A new
 // release only sends people what is new in it.
 const tags=new Map()
@@ -83,12 +89,15 @@ function caller(req){
  const from=String(req.headers['x-forwarded-for']||'').split(',').map(s=>s.trim().replace(/^::ffff:/,'')).filter(s=>/^[\da-fA-F:.]{3,45}$/.test(s)).reverse()
  return from.find(ip=>isIPv4(ip)?!/^(10\.|127\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|100\.(6[4-9]|[7-9]\d|1[01]\d|12[0-7])\.)/.test(ip):!/^(::1$|f[cde])/i.test(ip))||''
 }
-// Nobody gets past without the password, when there is one.
-const gate=makeGate(process.env.KINGSWAKE_PASSWORD,{assets:resolve(root,'assets'),caller})
+// Anybody may look at the front page. Only somebody we know gets on the lake,
+// and somebody new is asked for a word first, when there is one.
+const accounts=makeAccounts({file:resolve(dir,'accounts.json'),word:process.env.KINGSWAKE_PASSWORD,open,caller,here:key=>room?[...room.clients].filter(c=>c.key!==key).map(c=>c.p.name):[]})
 httpServer.on('upgrade',(req,sock,head)=>{
- if(req.url!=='/lake'||ws.clients.size>=64||origin&&req.headers.origin!==origin||gate&&!gate.knows(req))return sock.destroy()
+ if(req.url!=='/lake'||ws.clients.size>=64||origin&&req.headers.origin!==origin)return sock.destroy()
+ let who=null;try{who=accounts.knows(req)}catch(e){console.error('Nobody could be let on',e.message)}
+ if(!who)return sock.end('HTTP/1.1 401 Unauthorized\r\nConnection: close\r\nContent-Length: 0\r\n\r\n')
  const ip=open?caller(req):'';if(ip&&[...ws.clients].filter(c=>c.ip===ip).length>=16)return sock.destroy()
- ws.handleUpgrade(req,sock,head,c=>{c.ip=ip;c.agent=String(req.headers['user-agent']||'').match(/(Edg|OPR|Firefox|Chrome|Version)\/\d+/)?.[0]||'';ws.emit('connection',c)})
+ ws.handleUpgrade(req,sock,head,c=>{c.ip=ip;c.who=who;c.agent=String(req.headers['user-agent']||'').match(/(Edg|OPR|Firefox|Chrome|Version)\/\d+/)?.[0]||'';ws.emit('connection',c)})
 })
 // There is one lake. It is out there whether anybody is on it or not.
 let room=null
@@ -133,12 +142,12 @@ function save(){
  }catch(err){
   if(!room.unsaved){
    console.error('Lake save failed',err.code)
-   room.world.msg('Unable to save the lake. Retrying shortly.')
+   room.world.msg('Unable to save the game. Trying again shortly.')
   }
   room.unsaved=true
   return false
  }
- if(room.unsaved)room.world.msg('Lake saved')
+ if(room.unsaved)room.world.msg('Game saved')
  room.unsaved=false
  return true
 }
@@ -158,7 +167,7 @@ function readSave(file){
   return saved
  }catch{
   // Never replace an unreadable save with a new, empty world.
-  throw Error('Could not load this lake. Its save has been left untouched.')
+  throw Error('The server could not load its saved game. The file has not been changed.')
  }
 }
 function load(){
@@ -194,26 +203,26 @@ ws.on('connection',c=>{
    if(!c.room){
     if(a.type!=='join')return c.close(1008)
     // A page that has been open since before the last release cannot read this lake.
-    if(release!=='local'&&!(a.v>=4))throw Error('There is a newer Kingswake. Reload this page to get it.')
-    const {world}=room||load(),name=enlist(world.people,a.name,a.fresh===true),key=keyOf(name)
+    if(release!=='local'&&!(a.v>=5))throw Error('There is a new version of Kingswake. Reload the page to get it.')
+    const {world}=room||load(),{key}=c.who,{name,fresh}=enlist(world.people,c.who)
     // The same person again: a second tab, another computer, or a line that
     // dropped before we noticed. The newest one is where they are now.
     for(const x of [...room.clients])if(x.key===key){send(x,{type:'moved'});x.why='opened again';leave(x,true);x.close(1000)}
-    if(room.clients.size>=6)throw Error('There are six people on the lake already.')
+    if(room.clients.size>=6)throw Error('The server is full. Six people are playing already.')
     const previous=world.people[key]&&{...world.people[key]}
     const player=world.add(key,name)
     if(!save()){
      world.remove(player)
      if(previous)world.people[key]=previous
      else{delete world.people[key];world.w.serial--}
-     throw Error('Unable to save the lake. Try again shortly.')
+     throw Error('Unable to save the game. Try again shortly.')
     }
     const news=homecoming(world,player);farewell(world,player)
     c.key=key;c.room=room;c.p=player
     if(open)console.log(`${new Date().toISOString()} came person ${player.id}, ${room.clients.size+1} aboard, ${c.agent||'unknown'}`)
     const all=room.world.snap();room.tale.look(all);c.rev=room.tale.rev
     room.clients.add(c)
-    send(c,{type:'welcome',id:c.p.id,release,rev:c.rev,earth:room.world.earth,lore:lore(c.p),hearths:hearths(room.world),...all,news})
+    send(c,{type:'welcome',id:c.p.id,release,fresh,rev:c.rev,earth:room.world.earth,lore:lore(c.p),hearths:hearths(room.world),...all,news})
     room.broadcast({type:'notice',text:name+' came ashore'})
    }else c.room.world.action(c.p,a)
   }catch(err){
@@ -266,4 +275,4 @@ for(const sig of ['SIGINT','SIGTERM'])process.on(sig,()=>{
 if(!dev&&existsSync(root))await label()
 // If it cannot be read it is left alone, and whoever wants to join is told so.
 try{load()}catch(err){console.error('The lake did not open',err.message)}
-httpServer.listen(port,host,()=>console.log('Kingswake listening on '+httpServer.address().port+(gate?', behind a password':open?', open to anybody with the address':'')))
+httpServer.listen(port,host,()=>console.log('Kingswake listening on '+httpServer.address().port+(open?', open to anybody with the address':'')+(process.env.KINGSWAKE_PASSWORD?', and a word for somebody new':'')))

@@ -10,7 +10,7 @@ const page=`<!doctype html><html lang="en"><head><meta charset="utf-8"><meta nam
 html,body{height:100%;margin:0;background:#0b1719}body{display:grid;place-items:center;text-align:center;color:#efe3c6;font:500 18px/1.5 'Helvetica Neue',Arial,sans-serif}
 h1{font:500 clamp(30px,7vw,44px) Georgia,serif;letter-spacing:.05em;color:#ffebba;margin:0 0 .35em}p{margin:0;color:#d8c391;text-wrap:balance}
 i{display:block;width:180px;height:2px;margin:26px auto 0;background:linear-gradient(90deg,transparent,#e7bd78,transparent);animation:swell 2.4s ease-in-out infinite}@keyframes swell{50%{opacity:.25;transform:scaleX(.5)}}</style></head>
-<body><main><h1>The lake is being mended</h1><p>This takes a few seconds. Everything is saved, and the page opens by itself.</p><i></i></main>
+<body><main><h1>Kingswake is updating</h1><p>This takes a few seconds. Your progress is saved, and the game opens by itself.</p><i></i></main>
 <script>const look=()=>fetch('/health',{cache:'no-store'}).then(r=>r.ok,()=>false).then(ok=>ok?location.reload():setTimeout(look,1500));setTimeout(look,1500)</script></body></html>`
 const wait=()=>new Response(page,{status:503,headers:{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store'}})
 addEventListener('fetch',e=>{

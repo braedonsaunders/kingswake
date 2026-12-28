@@ -16,6 +16,10 @@ export const pulse=()=>{
  setInterval(()=>{if(list.length)own(t=>{const now=list;list=[];for(const f of now)f(t)})},16)
 }
 export const wait=ms=>new Promise(done=>setTimeout(done,ms))
+// This browser belongs to somebody, new or not, before the page is opened.
+export async function known(page,url,name){
+ const r=await page.request.post(new URL('/me/new',url).href,{data:{name,password:'red canoe'}});if(!r.ok())throw Error(name+' was not let in: '+await r.text())
+}
 export async function voyage(name,setup,{width=1440,height=860,quality='balanced',options={},dpr=1,init}={}){
  const out=resolve(process.env.OUT||'output/'+name)
  mkdirSync(out,{recursive:true})
@@ -48,7 +52,8 @@ export async function voyage(name,setup,{width=1440,height=860,quality='balanced
   localStorage.kwName='Rowan'
   localStorage.kwOptions=JSON.stringify({quality,mute:true,...options})
  },{quality,options})
- await page.goto('http://127.0.0.1:'+line.match(/listening on (\d+)/)[1]+'/')
+ const url='http://127.0.0.1:'+line.match(/listening on (\d+)/)[1]+'/'
+ await known(page,url,'Rowan');await page.goto(url)
  await page.click('[data-do="continue"]')
  // However many of these run at once, nothing begins behind the loading screen.
  await page.waitForFunction(()=>document.getElementById('loading')?.hidden&&JSON.parse(window.render_game_to_text()).mode!=='loading',null,{timeout:60000,polling:150})

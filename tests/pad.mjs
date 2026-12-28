@@ -23,14 +23,14 @@ try{
  assert.equal(await page.evaluate(()=>document.body.classList.contains('pad')),false)
  await press('A');await wait(300);assert.equal((await state()).page,'');await snap('title')
  assert.equal(await page.evaluate(()=>document.body.classList.contains('pad')),true)
- await reach('new')
- await press('A');await wait(400);console.log('landfall at',await at());await snap('landfall')
  await reach('name')
  await press('A');await wait(200);await snap('letters')
  await press('X',1300)
  for(const c of ['r','o','w']){await reach(c);await press('A')}
  await press('Menu');console.log('typed',await page.inputValue('#name'))
  assert.equal(await page.inputValue('#name'),'Row')
+ await reach('pass');await press('A');await wait(200);for(const c of ['o','a','r','o','a','r']){await reach(c);await press('A')}
+ await press('Menu');assert.equal(await page.inputValue('#pass'),'oaroar');await snap('signed')
  await reach('start-btn');await press('A')
  await until(s=>s.mode==='play'||s.mode==='nav',90000);await wait(1500);await snap('ashore')
  const first=(await state()).travel

@@ -28,7 +28,7 @@ try{
   await page.waitForTimeout(530)
   await page.screenshot({path:out+'/'+name+'.jpg',quality:94})
  }
- await page.click('[data-do="new"]')
+ await page.fill('#pass','red canoe')
  await page.fill('#name','Ross')
  await page.evaluate(()=>{sessionStorage.kwFrom='yard'})
  await page.click('#start-btn')
@@ -49,8 +49,7 @@ try{
   guest.on('pageerror',e=>errors.push(e.message))
   try{
    await guest.goto(page.url())
-   await guest.click('[data-do="who"]')
-   await guest.click('[data-do="new"]')
+   await guest.fill('#pass','red canoe')
    await guest.fill('#name','June')
    await guest.click('#start-btn')
    await guest.waitForFunction(()=>JSON.parse(window.render_game_to_text()).mode==='play')

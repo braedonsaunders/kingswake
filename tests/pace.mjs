@@ -29,13 +29,11 @@ try{
   const res=await r.fetch()
   await r.fulfill({response:res,body:(await res.text()).replace('return {chart,render,open','return {env,chart,render,open')})
  })
- // Somebody new every time.
- await page.route('**/crew',r=>r.fulfill({json:[]}))
  await page.goto(process.env.URL||'http://127.0.0.1:4181/')
  for(const where of (process.env.AREA||'land,yard').split(',')){
   await page.evaluate(quality=>{localStorage.kwOptions=JSON.stringify({quality,mute:true})},process.env.QUALITY||'balanced')
-  await page.reload();await page.waitForSelector('#front')
-  await page.click('[data-do="new"]')
+  await page.context().clearCookies();await page.evaluate(()=>delete localStorage.kwName);await page.reload();await page.waitForSelector('#who')
+  await page.fill('#name','Pace'+Date.now()%1e6);await page.fill('#pass','red canoe')
   await page.evaluate(from=>{sessionStorage.kwFrom=from},where==='sail'?'yard':where)
   const loading=Date.now()
   await page.click('#start-btn')

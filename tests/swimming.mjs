@@ -29,7 +29,7 @@ try{
   await page.waitForTimeout(245)
  }
  await page.goto(process.env.URL||'http://127.0.0.1:4181/')
- await page.click('[data-do="new"]')
+ await page.fill('#pass','red canoe')
  await page.fill('#name','Maren')
  await page.click('#start-btn')
  await wait(o=>o.travel&&o.mode==='play')

@@ -1,6 +1,6 @@
 // Two people on one steamer, and two people seen from their own ship: OUT=dir node tests/steamCrew.mjs
 process.env.VITE_DIAG='1'
-const {voyage,wait,pulse}=await import('./harness.mjs')
+const {voyage,wait,pulse,known}=await import('./harness.mjs')
 import {loadAtlas} from '../server/atlas.js'
 import {shipOf,steamAt} from '../shared/steamers.js'
 import {toWorld} from '../shared/steamDeck.js'
@@ -13,7 +13,7 @@ try{
  const c=await v.page.context().browser().newContext({viewport:{width:1280,height:760}}),b=await c.newPage(),errors=[]
  b.on('pageerror',e=>errors.push(e.message));b.on('console',m=>m.type()==='error'&&!/vite|24678|404/.test(m.text())&&errors.push(m.text().slice(0,300)))
  await b.addInitScript(pulse);await b.addInitScript(()=>{localStorage.kwName='Iris';localStorage.kwOptions=JSON.stringify({quality:'balanced',mute:true})})
- await b.goto(new URL('/',v.page.url()).href);await b.click('[data-do="continue"]');await wait(12000)
+ await known(b,v.page.url(),'Iris');await b.goto(new URL('/',v.page.url()).href);await b.click('[data-do="continue"]');await wait(12000)
  const snap=n=>b.screenshot({path:v.out+'/'+n+'.jpg',type:'jpeg',quality:92})
  await v.snap('1-rowan');await snap('1-iris')
  await b.keyboard.down('KeyW');await wait(700);await b.keyboard.up('KeyW');await wait(300);await v.snap('2-rowan');await snap('2-iris')

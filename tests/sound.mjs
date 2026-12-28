@@ -6,6 +6,7 @@ import {spawn} from 'node:child_process'
 import {once} from 'node:events'
 import {mkdirSync,writeFileSync,mkdtempSync,rmSync} from 'node:fs'
 import {resolve} from 'node:path'
+import {known} from './harness.mjs'
 import assert from 'node:assert/strict'
 import {World} from '../server/world.js'
 import {marches} from '../shared/marches.js'
@@ -64,6 +65,7 @@ try{
    })
    setInterval(()=>{const s=document.getElementById('subtitle');if(s&&!s.hidden&&heard.subtitles.at(-1)!==s.textContent)heard.subtitles.push(s.textContent)},60)
   },name)
+  if(name)await known(page,url,name)
   await page.goto(url)
   const state=()=>page.evaluate(()=>JSON.parse(window.render_game_to_text()))
   const until=async(fn,t=60000)=>{
@@ -121,7 +123,7 @@ try{
   async sea(){
    const {page,until,tape,report,key}=await visit('','sea')
    await tape('menu',.2).catch(()=>{})
-   await page.click('[data-do="new"]');await page.fill('#name','Ross');await page.evaluate(()=>{sessionStorage.kwFrom='yard'})
+   await page.fill('#pass','red canoe');await page.fill('#name','Ross');await page.evaluate(()=>{sessionStorage.kwFrom='yard'})
    await page.click('#start-btn');await until(o=>o.nav?.page==='yard');await tape('yard',6)
    await page.click('[data-nav="depart"]');await until(o=>o.nav?.page==='helm')
    for(const k of ['w','w','w'])await key(k),await page.waitForTimeout(600)

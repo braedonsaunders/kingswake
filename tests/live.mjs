@@ -11,7 +11,7 @@ page.on('response',async r=>{if(r.status()>=400)lost.push(r.status()+' '+r.url()
 const wait=ms=>new Promise(r=>setTimeout(r,ms)),snap=n=>page.screenshot({path:out+'/'+n+'.jpg',quality:90}),state=()=>page.evaluate(()=>JSON.parse(window.render_game_to_text()))
 try{
  let t=Date.now();await page.goto(url);await wait(1500);await snap('front')
- await page.click('[data-do="new"]');await wait(500);await snap('landfall')
+ await page.fill('#pass','red canoe');await wait(500);await snap('landfall')
  await page.fill('#name','Rowan').catch(()=>{});await page.click('#start-btn')
  await page.waitForFunction(()=>window.render_game_to_text&&JSON.parse(window.render_game_to_text()).mode==='play',null,{timeout:60000});console.log('in play after',((Date.now()-t)/1000).toFixed(1),'s,',(bytes/1e6).toFixed(0),'MB')
  await wait(2500);await snap('play');await page.keyboard.down('KeyW');await wait(2500);await page.keyboard.up('KeyW');await snap('walked')

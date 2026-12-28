@@ -28,7 +28,7 @@ const step=async(name,work)=>{const t=Date.now();const said=await work();await s
 try{
  await page.goto('http://127.0.0.1:'+port+'/');await wait(700)
  await step('landfall',async()=>{
-  await page.click('[data-do="new"]');await page.fill('#name','Rowan');await page.click('#start-btn')
+  await page.fill('#pass','red canoe');await page.fill('#name','Rowan');await page.click('#start-btn')
   const s=await until(s=>s.mode==='play');assert.ok(s.travel,'on foot');assert.equal(s.district,'west');assert.equal(s.player.tool,'hands')
  })
  await step('walked',async()=>{

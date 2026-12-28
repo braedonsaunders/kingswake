@@ -67,7 +67,7 @@ const runs={
   u.key=async(k,ms=60)=>{await other.keyboard.down(k);await wait(ms);await other.keyboard.up(k)}
   try{
    await other.addInitScript(()=>{localStorage.kwName??='';localStorage.kwOptions=JSON.stringify({quality:'balanced',mute:true})})
-   await other.goto(new URL('/',page.url()).href);await other.click('[data-do="who"]');await other.click('[data-do="new"]');await other.fill('#name','Jory');await other.click('#start-btn')
+   await other.goto(new URL('/',page.url()).href);await other.fill('#pass','red canoe');await other.fill('#name','Jory');await other.click('#start-btn')
    for(let i=0;i<300;i++){const s=await u.state();if(s.mode==='play'||s.mode==='nav')break;await wait(200)}
    await wait(2500)
    await page.bringToFront();await v.key('KeyJ');await page.click('[data-lb="tab/cards"]');await wait(500);await v.snap('1-ask')

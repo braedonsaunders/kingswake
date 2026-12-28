@@ -11,7 +11,7 @@ const st=()=>page.evaluate(()=>JSON.parse(window.render_game_to_text()))
 const text=()=>page.evaluate(()=>[...document.querySelectorAll('#hud *,#notes *,.toast,.landfall,#dialog *')].filter(e=>e.children.length===0&&e.textContent.trim()&&e.checkVisibility({opacityProperty:true,visibilityProperty:true})).map(e=>e.textContent.trim()).join(' | ').slice(0,700))
 try{
  await page.goto(url);await wait(1500);await snap('title')
- await page.click('[data-do="new"]');await wait(500);await snap('landfall')
+ await page.fill('#pass','red canoe');await wait(500);await snap('landfall')
  await page.fill('#name','Newcomer');await page.click('#start-btn');await wait(500);await snap('loading')
  const end=Date.now()+60000;while((await st().catch(()=>({}))).mode!=='play'&&Date.now()<end)await wait(100)
  console.log('play after',((Date.now()-t0)/1000).toFixed(1));await wait(300);await snap('p0');console.log(await text())

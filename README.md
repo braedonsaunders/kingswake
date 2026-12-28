@@ -94,9 +94,9 @@ Open the workshop with O. Make a crafting table for two wood and one stone or bu
 
 ## Play together
 
-There is one lake on a server, and everybody who can open the game is on it. Give a friend the address, and the password if there is one. Up to six people can be on it at once, together or in turns.
+There is one lake on a server, and everybody who signs in is on it. Send a friend the address, or the address with the invite code in it if the server asks for one, and they choose a name and a password on the title screen. Up to six people can be on it at once, together or in turns.
 
-Characters live on the server with the lake. Choose yours by name from any computer, or start a new one. There is no password on a character, so anybody who can open the game can take up any of them. Each has their own gear, training, ship and fishing ledger. Terrain, stores, buildings and politics are shared.
+Characters live on the server with the lake, one to a person. Your browser knows you after the first time; on another computer, sign in with the same name and password and you are where you left off. Each has their own gear, training, ship and fishing ledger. Terrain, stores, buildings and politics are shared.
 
 The lake goes on while nobody is there. The towns work, build and trade, and everything that could go wrong waits until somebody is back: no raids, no hunger, no quarrels, nobody leaves, and the food and firewood are what they were.
 
@@ -140,4 +140,6 @@ Most ground and wall textures start from [Poly Haven](https://polyhaven.com) (CC
 
 ## Running your own server
 
-`docker run -p 8080:8080 -v kingswake:/data ghcr.io/braedonsaunders/kingswake` is all of it: one process, one port, and one folder with the lake in it (`lake.json`). Run a single copy, since the lake lives in its memory. `KINGSWAKE_PUBLIC=1` (set in the image) limits how many connections one address may open. `KINGSWAKE_PASSWORD=…` puts the whole game behind a password; leave it out and anybody with the address may play. Every push to `main` is tested, built, played once and released by `.github/workflows/release.yml`; the Kubernetes files are in `deploy/k8s`.
+`docker run -p 8080:8080 -v kingswake:/data ghcr.io/braedonsaunders/kingswake` is all of it: one process, one port, and one folder with the lake (`lake.json`) and its people (`accounts.json`) in it. Run a single copy, since the lake lives in its memory. `KINGSWAKE_PUBLIC=1` (set in the image) limits how many connections one address may open. 
+
+Everybody signs in with a name and a password, and each has one character, kept in the lake under that name. Passwords are kept as scrypt hashes in `accounts.json` beside the lake, and nothing about them is in `lake.json`. `KINGSWAKE_PASSWORD=…` is an invite code that somebody new has to give once; leave it out and anybody with the address may join. A link that ends in `#invite=the-code` fills it in, so whoever you send it to only chooses a name and a password. If somebody forgets theirs, `node server/accounts.js forget <name>` lets them choose another the next time they sign in. Every push to `main` is tested, built, played once and released by `.github/workflows/release.yml`; the Kubernetes files are in `deploy/k8s`.

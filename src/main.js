@@ -63,6 +63,7 @@ import {pad,words,prompted,cap,watchPrompts} from './pad.js'
 import {makePad} from './padPlay.js'
 import {harbour} from '../shared/harbours.js'
 import {heed} from '../shared/tidings.js'
+import {makeAccount} from './account.js'
 const meter=frameMeter()
 
 const $=id=>document.getElementById(id)
@@ -80,13 +81,8 @@ const lakeAt=(location.protocol==='https:'?'wss://':'ws://')+location.host+'/lak
 let hear=null
 // Which version this page is. A menu can stay open for days while the lake is
 // mended behind it, and an old page cannot read a new lake.
-// Everybody who lives on this lake. They are kept there, not in this browser:
-// all this remembers is which of them was the last.
-let crew=null
-const meet=()=>fetch('/crew',{cache:'no-store'}).then(r=>r.ok?r.json():null).catch(()=>null).then(l=>{crew=l;if(!view&&g.mode==='menu'&&!menuPage)home();return l})
-meet();for(const k of ['kwLake','kwLakes','kwToken','kwShared'])localStorage.removeItem(k)
+for(const k of ['kwLake','kwLakes','kwToken','kwShared'])localStorage.removeItem(k)
 const born=fetch('/health',{cache:'no-store'}).then(r=>r.headers.get('x-kingswake'),()=>null)
-const isMe=c=>c.name.toLowerCase()===(localStorage.kwName||'').toLowerCase()
 let ws,view,serverError='',mouseDown=false,nextHit=0,guard=false,tab='Crafting',lastHUD=0,menuPage='',modalKey='',grab=false,ignoreLoss=0
 const save=()=>localStorage.kwOptions=JSON.stringify(settings)
 const send=(type,extra={})=>{if(ws?.readyState===1)ws.send(JSON.stringify({type,...extra}))}
@@ -283,26 +279,13 @@ function letter(title,html,over){
 g.print=html=>{
  menuPage='letter';modal('',html,'');const d=$('dialog');d.classList.add('gazette');d.querySelector('.label')?.remove();d.querySelector('h2:empty')?.remove()
 }
-const ago=t=>{const m=(Date.now()-t)/6e4;return m<2?'just now':m<60?Math.round(m)+' minutes ago':m<120?'an hour ago':m<2160?Math.round(m/60)+' hours ago':Math.round(m/1440)+' days ago'}
-// Who lives here. Any of them can be taken up from any computer.
-async function people(){
- menuPage='people';await meet();if(menuPage!=='people'||view)return
- if(!crew?.length)return startPrompt()
- modal('Who are you?',crew.map((c,i)=>btn(c.name+`<span class="desc">${c.on?'On the lake now':c.at?'Last here '+ago(c.at):'Has been here'}</span>`,'as-'+i,'card')).join('')+'<hr>'+btn('Somebody new','new','action')+btn('Back','back'),'On this lake')
-}
-function be(i,sure){
- const c=crew?.[i];if(!c)return
- if(c.on&&!sure){menuPage='twice';return modal(c.name+' is on the lake',`<p>If that is you on another computer, you can carry on from here. If it is a friend, this would put them off the lake.</p>${btn('Carry on from here','sure-'+i,'action')}${btn('Back','who')}`,'On this lake')}
- localStorage.kwName=c.name;start()
-}
+// Whose browser this is. They live on the lake, not in here.
+const account=makeAccount({btn,wake:()=>sound.unlock(),go:()=>start(),changed(){if(!view&&g.mode==='menu'&&!menuPage)home()}})
+account.look()
 function home(){
  menuPage=''
  mode('menu')
- // Before the lake has answered, whoever was here last is taken at their word.
- const me=crew?crew.find(isMe):localStorage.kwName&&{name:localStorage.kwName},out=(crew||[]).filter(c=>c.on&&c!==me).map(c=>c.name)
- const hint=text=>`<span class="hint" style="align-self:center">${text}</span>`
- $('menu').innerHTML=btn(me?'Continue':'Play',me?'continue':crew?.length===0?'new':'who','action')+(me?hint('as '+me.name):'')+(out.length?hint(out.join(', ')+(out.length>1?' are':' is')+' on the lake now'):'')+
- (me?btn('Another character','who',''):'')+btn('Settings','settings','')
+ $('menu').innerHTML=account.face();account.ready()
  $('sound').innerHTML=icon(settings.mute?'mute':'sound')
  slowChip()
 }
@@ -318,37 +301,6 @@ function slowChip(){
  const el=document.createElement('aside');el.id='chip'
  el.innerHTML=`<strong>${chip.software?'No graphics card is being used':'Running on the built-in graphics chip'}</strong><small>${chip.name}</small><p>${switchOver(chip)}</p><button class="secondary small" data-do="chip">Got it</button>`
  $('front').append(el)
-}
-// There is one way in. These are what is on the other side of it.
-const ahead=[
- ['A boat for a button','card-yard','Trade, hunt, board and be boarded, or only look at the water.'],
- ['A shore of your own','card-fire','Light a fire on any empty beach, and see who rows in.'],
- ['Eighteen towns','card-land','Each has an inn, a quarrel, and somebody you will remember.']
-]
-// Fetched before anybody asks, so that no card is ever shown half drawn.
-const cards=ahead.map(([,n])=>{const i=new Image();i.src=`/art/${n}.webp`;return i})
-const lookAhead=()=>`<section id="landfalls">${ahead.map(([name,image,story])=>`<figure><img alt="" src="/art/${image}.webp" onload="this.classList.add('in')"><figcaption><strong>${name}</strong><small>${story}</small></figcaption></figure>`).join('')}</section>`
-function startPrompt(){
- menuPage='start'
- modal('The lake is waiting',`<p>The king left no heir. As rival lords close the roads, the last guilds take to the water.</p>
- <form id="start-form">
- <label class="column"><span class="label">Your name</span><input id="name" maxlength="20" autocomplete="off" spellcheck="false" placeholder="Wayfarer"></label>
- ${lookAhead()}
- <button class="action" id="start-btn">Step ashore</button></form>
- <div class="hint">You begin on the pier at West Reach, on the real Lake Nipissing, with a button in your pocket. Everybody here shares this lake. It goes on while you are away, and trouble waits until somebody is back.</div>`,'Lake Nipissing',true)
- $('dialog').firstChild.classList.add('first-port')
- const named=$('name')
- // Typing replaces what is there; it never lands in the middle of it.
- named.onfocus=()=>named.select()
- named.onpointerdown=e=>{if(document.activeElement!==named){e.preventDefault();named.focus()}}
- $('start-form').onsubmit=e=>{
-  e.preventDefault()
-  const name=named.value.trim().replace(/[^\p{L}\d _-]/gu,'').slice(0,20)
-  if(name&&crew?.some(c=>c.name.toLowerCase()===name.toLowerCase()))return note('There is already somebody called '+name+' here. Go back to choose them, or take another name')
-  // The tests know the back doors.
-  arrival=sessionStorage.kwFrom||'land'
-  start(true,name)
- }
 }
 async function charted(){
  const {crossing}=await import('./crossing.js')
@@ -716,15 +668,13 @@ function trigger(k){
  if(k==='back')back()
  else if(k==='resume')resume()
  else if(k==='captain')returnToHelm(true)
- else if(k==='continue')crew?.some(c=>isMe(c)&&c.on)?be(crew.findIndex(isMe)):start()
- else if(k==='who')people()
- else if(k.startsWith('as-'))be(+k.slice(3))
- else if(k.startsWith('sure-'))be(+k.slice(5),true)
+ else if(k==='continue')start()
+ else if(k==='turn')account.turn()
+ else if(k==='out')account.out()
  else if(k==='embark')embark()
  else if(k==='ship')toShip()
  else if(k==='ledger')ledger.open()
  else if(k==='realm')ocean.realm()
- else if(k==='new')startPrompt()
  else if(k==='settings')options()
  else if(k==='guide'||k.startsWith('guide-'))guide(k.slice(6))
  else if(k==='sources'){
@@ -980,13 +930,13 @@ window.addEventListener('keydown',e=>{
 window.addEventListener('keyup',e=>{keys.delete(e.code);if(e.code==='KeyT')g.scope.key(false)})
 window.addEventListener('blur',()=>{g.scope.set(false);keys.clear();guard=mouseDown=false})
 home()
-if(sessionStorage.kwBack){delete sessionStorage.kwBack;if(localStorage.kwName)start()}
+if(sessionStorage.kwBack){delete sessionStorage.kwBack;account.known().then(me=>{if(me.name&&g.mode==='menu')start()})}
 warmStone()
 if(location.protocol==='https:')navigator.serviceWorker?.register('/sw.js').catch(()=>{})
 let muted=0
 const pads=makePad(g,{settings,save,note,btn,modal,press,turn,cycle,plan,choose,trigger,resume,page:k=>menuPage=k,
  // A browser may want a real click before it will play anything at all.
- wake(){sound.unlock();if(muted||!view)return;muted=setTimeout(()=>{if(sound.ctx&&sound.ctx.state!=='running')note('Click the mouse once and the browser will let the sound in')},2500)}})
+ wake(){sound.unlock();if(muted||!view)return;muted=setTimeout(()=>{if(sound.ctx&&sound.ctx.state!=='running')note('Click the mouse once to turn the sound on')},2500)}})
 const ledger=makeLedger(g,{page:()=>menuPage,tab:()=>tab,resume,pack,journal,realm:()=>ocean.realm(),map:()=>openBook('places')})
 const soar=g.soar=makeSoar(g,{send,note,modal,btn,mode,lock,pause,resume,fullscreen,page:k=>menuPage=k,book:()=>openBook(),ocean:()=>ocean,sound:k=>sound.play(k,.6),
  release(){keys.clear();mouseDown=guard=false;g.aim=false}})
@@ -1147,11 +1097,12 @@ window.render_game_to_text=()=>{
  const {p,w}=g
  return JSON.stringify({mode:g.mode,time:+(w.time||0).toFixed(2),soar:soar.on?{...soar.body,god:!!p.god}:undefined,swim:g.swimmer,salvage:w.salvage,quests:g.quests.state(),workshop:g.workshop.state(),cards:g.cards.state(),steam:g.steam.state(),boarding:g.boarders.state(),odd:g.odd.state(),fans:g.fans?.state(),thief:g.thief?.state(),skies:g.skies?.state(),steamer:g.steamer?.state(),hall:g.halls?.state()||undefined,great:g.great?.state()||undefined,race:g.races?.state(),butts:g.sight||g.butts?.busy()?g.butts.state():undefined,nav:g.mode==='nav'||g.navPaused?ocean?.state():undefined,travel:g.walker,flight:g.balloons?.ends()||undefined,district:g.p.district,watch:g.walker&&w.province?.justice?.guards?.map(b=>({x:b.x,z:b.z,kind:'guard',walk:b.walk,target:b.target||undefined})),crowd:g.towns?.count?{people:g.towns.count(),drawn:g.towns.throng.update.shown}:undefined,folk:g.folk?.map(b=>({x:b.x,z:b.z,kind:b.who.kind,act:b.who.act||undefined,fear:b.who.fear||undefined,as:b.who.as,down:b.who.down,felt:b.who.hurt,chat:b.who.chat?.turn})),heard:g.sound.lastSaid,outposts:w.province?.builds,earth:g.earth?.length,page:g.mode==='dialog'?menuPage:null,coordinates:'metres, y up, north -z, yaw 0 north increases clockwise',player:p,players:g.players.map(a=>a.name),stock:w.stock,logs:w.province?.logs,damage:w.province?.damage,enemies:w.province?.enemies,stroke:strokes[g.stroke].name,diameter:brushAt(g.stroke,g.width).r*2,prompt:$('prompt').textContent,survey:g.mode==='survey'?g.survey:null})
 }
-async function start(newcomer=false,name=localStorage.kwName||''){
+async function start(){
  if(g.mode==='loading')return
  mode('loading');serverError='';sound.unlock()
  const socket=ws=new WebSocket(lakeAt)
- socket.onopen=()=>send('join',{name,fresh:newcomer,v:4})
+ let newcomer=false
+ socket.onopen=()=>send('join',{v:5})
  const progress=text=>$('loadtext').textContent=text
  progress('Crossing the lake')
  const pending=[]
@@ -1183,6 +1134,8 @@ async function start(newcomer=false,name=localStorage.kwName||''){
   if(m.type==='welcome'){
    // This is going to take a while, and a busy page does not answer. Say so.
    g.reading=g.waiting=true;send('still',{value:true,loading:true});g.release=m.release
+   // The tests know the back doors.
+   newcomer=m.fresh===true;if(newcomer)arrival=sessionStorage.kwFrom||'land'
    history.replaceState(null,'',location.pathname)
    const mine=await born;if(mine&&mine!==m.release)return comeBack()
    g.earth=m.earth||[]
@@ -1196,7 +1149,7 @@ async function start(newcomer=false,name=localStorage.kwName||''){
    if(arrival==='yard'&&newcomer)await embark('yard')
    else await embark(g.p.travel?'restore':'yard')
    // Nobody steps off a boat with an axe in the air.
-   if(newcomer){if(arrival==='land'&&g.p.tool!=='hands')stow();landed=()=>sound.play('arrival')}
+   if(newcomer){if(arrival==='land'&&g.p.tool!=='hands')stow();landed=arrival==='land'&&g.opening?g.opening.prepare():()=>sound.play('arrival')}
    if(m.news){const before=landed;landed=()=>{before?.();if(!['play','nav'].includes(g.mode))return;g.navPaused=g.mode==='nav';letter('While you were away',whileAway(m.news),'Lake Nipissing')}}
    if(!curtain){landed?.();landed=null}
    g.settled=true
@@ -1205,7 +1158,7 @@ async function start(newcomer=false,name=localStorage.kwName||''){
   }
   if(!view){pending.push(m);return}
   if(m.type==='moved')g.moved=true
-  if(m.type==='mending'){g.mending=true;note('A new version is on its way in. The lake stops for a few seconds, and nothing is lost.')}
+  if(m.type==='mending'){g.mending=true;note('The game is about to update. It pauses for a few seconds, and your progress is saved.')}
   if(m.type==='expedition'){
    // Whoever is carried back to town wakes up with empty hands.
    if(m.fell){holdTool(g.p,'hands');g.aim=mouseDown=guard=false;g.swing=0}
@@ -1267,12 +1220,12 @@ async function start(newcomer=false,name=localStorage.kwName||''){
  }
  hear=line=>{
   line.onmessage=event=>onmessage(JSON.parse(event.data)).catch(e=>{
-   console.error(e);serverError='Could not prepare the world. '+e.message
+   console.error(e);serverError='The game could not load. '+e.message
    line.close();note(serverError)
   })
   // While the world is still going up there is nothing to interrupt. Whoever
   // builds it looks at the line when they have finished.
-  line.onclose=()=>{if(line!==ws)return;if(g.settled)offline();else if(!view){home();note(serverError||'Connection lost. Try again.')}}
+  line.onclose=()=>{if(line!==ws)return;if(g.settled)offline();else if(!view){const why=serverError||'Connection lost. Try again.';account.look().then(()=>{home();note(why)})}}
  }
  hear(socket)
 }
@@ -1282,13 +1235,15 @@ async function pickUp(){
  const r=await fetch('/health',{cache:'no-store'}).catch(()=>null)
  if(!r?.ok)return false
  if(!g.settled||g.release!==r.headers.get('x-kingswake')){comeBack();return true}
+ // Signed out in another window, perhaps. The title knows what to do.
+ const who=await account.look();if(!who.name){location.reload();return true}
  const line=new WebSocket(lakeAt)
  return new Promise(done=>{
   const late=setTimeout(()=>{line.close();done(false)},8000)
   line.onclose=()=>{clearTimeout(late);done(false)}
   line.onopen=()=>{
    clearTimeout(late);ws=line;hear(line);g.reading=g.waiting=null
-   send('join',{name:g.p.name,v:4});done(true)
+   send('join',{v:5});done(true)
   }
  })
 }
@@ -1303,7 +1258,7 @@ async function welcomeBack(m){
  Object.assign(g.p,q);initKit(g.p);g.w=m.w;g.players=m.players;g.hearths=m.hearths||{}
  menuPage='';mode('loading')
  if(q.travel){g.walker=null;ocean.position(g.p)}else await embark()
- note('Back on the lake')
+ note('Reconnected')
 }
 // Straight back into the same lake. Not for ever: three goes, then the menu.
 function comeBack(){
@@ -1317,9 +1272,9 @@ function offline(){
  g.navPaused=false
  ocean?.disconnect()
  menuPage='lost'
- if(g.moved)return modal('Open in another tab',`<p>This voyage has been opened somewhere else in the same browser.</p>${btn('Play here instead','back-now','action')}`)
+ if(g.moved)return modal('Kingswake is open somewhere else',`<p>You are signed in on another window or computer, and you can only play in one at a time.</p>${btn('Play in this window','back-now','action')}`)
  const mending=g.mending;g.mending=false
- modal(mending?'A new version is going in':'The line dropped',`<p>Your voyage is saved. ${mending?'This takes about ten seconds, and':'As soon as the lake answers'} you will be back where you were.</p>${btn('Try now','back-now','action')+btn('Leave','exit')}`)
+ modal(mending?'Updating Kingswake':'Connection lost',`<p>${mending?'A new version is being installed. This takes about ten seconds.':'Trying to reconnect.'} Your progress is saved, and you will carry on from the same place.</p>${btn('Reconnect now','back-now','action')+btn('Main menu','exit')}`)
  const listen=async()=>{
   if(menuPage!=='lost'||await pickUp())return
   setTimeout(listen,2000)

@@ -10,6 +10,7 @@ import {World} from '../server/world.js'
 import {nearbyGrove} from '../shared/grove.js'
 import {marches} from '../shared/marches.js'
 import {distance} from '../shared/rules.js'
+import {known} from './harness.mjs'
 
 const out=resolve(process.env.OUT||'output/coast')
 mkdirSync(out,{recursive:true})
@@ -62,7 +63,7 @@ try{
    localStorage.kwName=name
    localStorage.kwOptions=JSON.stringify({quality:'balanced',mute:true})
   },name)
-  await p.goto(url)
+  await known(p,url,name);await p.goto(url)
   await p.click('[data-do="continue"]')
   await until(o=>o.mode==='play'&&o.travel,30000,p)
   if(!await p.evaluate(()=>!!document.pointerLockElement))await p.mouse.click(714,422)
