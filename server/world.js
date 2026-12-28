@@ -43,6 +43,7 @@ import {boardersAction,tickBoarders} from './boarders.js'
 import {skiffAction,tickSkiffs} from './skiffs.js'
 import {tickBody} from './body.js'
 import {innAction} from './keepers.js'
+import {deckhand} from './stations.js'
 import {built} from './townLife.js'
 import {holdAction,tickHolds} from './holds.js'
 import {keeping,farewell} from './homecoming.js'
@@ -115,7 +116,7 @@ export class World{
   const v=this.w.province
   const holds=v.holds?.map(h=>({...h,stock:v.hearths[h.id].stock,lay:v.hearths[h.id].lay}))
   const w=v.hearths?{...this.w,province:{...v,holds,hearths:undefined}}:this.w
-  const players=[...this.active.values()].map(({farms,places,sights,keeps,heard,tales,maps,beasts,cards,deck,beat,odd,skies,echoes,echoed,omen,hailed,own,left,quay,goodsQuay,...p})=>({...p,goodsQuay,chest:this.openChests.get(p.id)}))
+  const players=[...this.active.values()].map(({farms,places,sights,keeps,heard,tales,maps,beasts,cards,deck,beat,odd,skies,echoes,echoed,omen,hailed,own,left,quay,goodsQuay,...p})=>({...p,goodsQuay,deckhand:deckhand(this,this.active.get(p.id)),chest:this.openChests.get(p.id)}))
   return {w,players}
  }
  msg(text,sound='',only=0){this.emit({type:'notice',text,sound,only})}

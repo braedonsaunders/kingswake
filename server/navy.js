@@ -1,4 +1,4 @@
-import {release,takeStation,stations} from './stations.js'
+import {release,takeStation,stations,pace} from './stations.js'
 import {holdLimit,loadOf} from '../shared/goods.js'
 import {give as credit,pay as debit,reward as award,exchange,captain,prize as splitPrize} from './goods.js'
 import {emptyGoods} from './goods.js'
@@ -273,7 +273,8 @@ export function navyAction(world,p,a){
  }
  if(steering.has(a.op)&&helmsman(world,s)!==p.id&&!(a.op==='trim'&&s.stations?.trim===p.id))return
  switch(a.op){
-  case 'station':return takeStation(world,p,a.job)
+  case 'pace':return pace(world,p,a)
+  case 'station':return takeStation(world,p,a.job,a.post)
   case 'helm':
    if(!Number.isFinite(a.helm)||![-1,0,1].includes(a.oars))return
    c.helm=clamp(a.helm,-1,1);c.until=now+.6;c.burst=a.burst===true

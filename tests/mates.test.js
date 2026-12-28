@@ -110,3 +110,36 @@ test('one optional job per shipmate, both gun banks, sail trim, pumping and repa
  job('watch');ticks(2);assert.ok(s.spotted)
  nav(a,'wheel');ticks(1);assert.equal(helmsman(world,s),b.id);assert.ok(!s.stations&&!s.spotted)
 })
+
+test('a moving deck carries the second sailor, checks speed, obstructions and station range, and hands over cleanly',async()=>{
+ const {world,a,b,land,join,out,nav,ticks}=crew();land(a,'west');out(a,'west');land(b,'elm');join(b,a)
+ const {crewDeck,facingPost}=await import('../shared/crewDeck.js')
+ const s=a.ship,d=crewDeck(s.hull),me=p=>world.snap().players.find(o=>o.id===p.id).deckhand
+ assert.equal(me(a),undefined)
+ let seq=0
+ const step=(dx,dz,yaw=0)=>{nav(b,'pace',{dx,dz,yaw,seq:++seq});ticks(1)}
+ const q=me(b);step(100,100);assert.equal(me(b).x,q.x)
+ nav(b,'station',{job:'left',post:0});assert.ok(!s.stations)
+ for(let i=0;i<5;i++)step(0,-.52)
+ assert.ok(me(b).y<q.y-.8)
+ const gun=facingPost(d,me(b),Math.PI/2);assert.equal(gun.job,'right')
+ nav(b,'station',{job:gun.job,post:gun.i});assert.equal(s.stations.right,b.id)
+ nav(b,'fire',{bank:'right'});assert.ok(s.ready.right>world.w.time)
+ nav(b,'station',{job:'right'});assert.ok(!s.stations)
+ for(let i=0;i<12;i++)step(.5,0)
+ assert.ok(me(b).x<d.B/2)
+ const at=me(b);s.yaw+=1;s.x+=5;ticks(3);assert.deepEqual(me(b),at)
+ nav(a,'wheel');ticks(1);assert.ok(!me(b)&&me(a))
+})
+test('every kind of hull has walkable positions and a physical prompt for each station',async()=>{
+ const {crewDeck,facingPost}=await import('../shared/crewDeck.js'),{hulls}=await import('../shared/navy.js')
+ const {hullPlan}=await import('../shared/hullDeck.js')
+ for(const [h,k] of Object.entries(hulls)){
+  const d=crewDeck(h),plan=hullPlan(h)
+  for(const job of ['wheel','watch','left','right','bail','mend','deck',...k.steam?[]:['trim']]){
+   const ps=d.posts.filter(o=>o.job===job)
+   assert.ok(ps.length&&ps.every(o=>plan.free(o.at.x,o.at.z,o.at.y)),h+' '+job)
+   assert.ok(plan.spots.some(q=>Array.from({length:16},(_,i)=>i*Math.PI/8).some(yaw=>facingPost(d,q,yaw)?.job===job)),h+' cannot use '+job)
+  }
+ }
+})

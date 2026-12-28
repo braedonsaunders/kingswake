@@ -5,6 +5,7 @@ export const duties={
  right:['Starboard guns','Reload your right broadside 25% faster.'],
  bail:['Bail water','Pump out water from recent hits and put fires out faster.'],
  mend:['Repair','Finish repairs in half the time. Use a kit to start.'],
- watch:['Lookout','Mark the nearest ship and shallow water ahead for everyone.']
+ watch:['Lookout','Mark the nearest ship and shallow water ahead for everyone.'],
+ deck:['Bow gun','Aim the forward gun and reload 25% faster.']
 }
 export const dutyOf=(s,id)=>Object.keys(s.stations||{}).find(k=>s.stations[k]===id)

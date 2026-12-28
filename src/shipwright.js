@@ -962,10 +962,22 @@ function company(root,s,k,deck,detail,wheel){
   if(was){was.group.removeFromParent();was.group.children[0]?.skeleton?.dispose()}
   const o=dressed(p,first);root.add(o.group);return o
  }
- function party(list,t,roll,first,far){
+ function party(list,t,roll,first,far,dt){
   const keep=new Set()
   if(list&&!far)list.others.forEach((p,i)=>{
    keep.add(p.id);const o=person(p,list.all,friends.get(p.id));friends.set(p.id,o)
+   const q=p.deckhand
+   if(q){
+    const g=o.group,v=g.position,far=!o.onDeck||Math.hypot(q.x-v.x,q.z-v.z)>2.5
+    const gap=far?0:Math.hypot(q.x-v.x,q.z-v.z),f=far?1:1-Math.exp(-dt*16)
+    v.set(v.x+(q.x-v.x)*f,v.y+(q.y-v.y)*f,v.z+(q.z-v.z)*f)
+    g.rotation.set(0,g.rotation.y+wrap(-q.yaw-g.rotation.y)*f,-roll*.35)
+    o.speed=damp(o.speed||0,Math.min(1,gap*2.8),12,dt);o.onDeck=true
+    g.visible=!(first&&p.id===list.me)
+    o.update(t,o.speed,0,false,{id:p.id,tool:'hands',gear:p.gear,skills:p.skills},t)
+    return
+   }
+   o.onDeck=false
    const [x,z]=berth(i,half,width);o.group.position.set(x,floorY+.02,wheel[2]+z);o.group.rotation.set(0,0,-roll*.35);o.group.visible=!(first&&p.id===list.me)
    o.update(t,0,0,false,{id:p.id,tool:'hands',gear:p.gear,skills:p.skills},t);const h=smoothstep(sin(t*.31+p.id),.3,.7);if(h)o.hold(1,palm.set(.05,1.66,-.2),along.set(-.5,.3,-.6),h)
   })
@@ -975,7 +987,7 @@ function company(root,s,k,deck,detail,wheel){
  return {spot,stand:id=>friends.get(id)?.group.position||null,update(s,t,dt,roll,first,far,list){
   if(!far&&s.crew>0&&folk.length<count)muster()
   if(!helmsman)return
-  const who=list?.steer;party(list,t,roll,first,far)
+  const who=list?.steer;party(list,t,roll,first,far,dt)
   if(who&&!far&&!same(helmsman,who,eldest(list.all,who))){helmsman=person(who,list.all,helmsman);helmsman.group.position.set(wheel[0],floorY+.02,wheel[2]+.62)}
   helmsman.who=who?.id
   helmsman.group.visible=!far&&!s.steady&&!(first&&(!who||who.id===list.me));first&&=!helmsman.group.visible
@@ -989,7 +1001,7 @@ function company(root,s,k,deck,detail,wheel){
    }
   }
   folk.forEach((p,i)=>{
-   const g=p.group,shown=i<s.crew&&!far
+   const g=p.group,shown=i<s.crew&&!far&&!list?.others.some(o=>o.deckhand&&Math.hypot(o.deckhand.x-g.position.x,o.deckhand.z-g.position.z)<.96)
    g.visible=shown
    if(!shown)return
    const id=i*2.3+1,busy=s.repair>0&&p.task!=='gun'||s.board||s.lock
