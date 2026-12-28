@@ -296,22 +296,33 @@ export function pierLanding(town,q,w){
   return null
  }
  if(!q.swim||q.depth>.08||q.y<-.69)return null
+ // A post or a crate in the way is no reason to drown: along the edge there is
+ // room for two hands within an arm's reach or two.
+ const at=town.local(q.x,q.z)
+ for(const d of along)for(const [u,v,only] of d?[[0,d,'side'],[d,0,'head']]:[[0,0]]){
+  const e=town.world(at.x+u,at.z+v);if(d&&(town.blocked(e.x,e.z)||town.level(at.x+u,at.z+v)>-.4))continue
+  const to=edgeUp(town,{...q,x:e.x,z:e.z},only);if(to)return to
+ }
+ return null
+}
+const along=[0,.5,-.5,1,-1,1.6,-1.6,2.3,-2.3,3,-3]
+function edgeUp(town,q,only){
  const {x,z}=town.local(q.x,q.z)
  for(const p of town.piers){
   if(p.end!==p.y||p.y>1.35||z<p.back+.73)continue
   const sign=Math.sign(x-p.x)
   const edge=p.x+sign*p.w/2
   const gap=(x-edge)*sign,off=z-p.front,head=off>=-.002&&gap<-.5
+  if(only&&only!==(head?'head':'side'))continue
   if(head?off>1.12:gap<-.002||gap>1.12||off>-.73)continue
   const to=head?town.world(x,p.front-1.2):town.world(edge-sign*Math.min(1.35,p.w/2-.35),z)
   const dx=to.x-q.x,dz=to.z-q.z
   if(dx*Math.sin(q.yaw)-dz*Math.cos(q.yaw)<.46*Math.hypot(dx,dz))continue
   if(town.blocked(to.x,to.z)||Math.abs(town.ground(to.x,to.z)-p.y)>.04)continue
-  for(let i=1;i<=7;i++){
-   if(town.blocked(q.x+dx*i/8,q.z+dz*i/8))return null
-  }
-  return {...to,y:p.y}
+  let clear=true;for(let i=1;i<=7;i++)if(town.blocked(q.x+dx*i/8,q.z+dz*i/8))clear=false
+  if(clear)return {...to,y:p.y}
  }
+ if(only)return null
  // Boardwalks and rafts have four sides, and may lie at any angle, or be round.
  for(const p of town.walks||[]){
   if(p.end!==p.y||p.y>1.35)continue
