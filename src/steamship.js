@@ -268,7 +268,7 @@ function masts(b,near){
  for(const f of sides)for(const e of [0,1])b.cord([[f*(half(z+1+e*1.2)-.1),sheer(z)+.65,z+1+e*1.2],[f*.06,12.4,z-.2]],.02,0x54493a,5)
  b.cord([[0,sheer(-23)+.95,-23.8],[0,12.7,z-.25]],.022,0x54493a,5);b.cord([[0,12.7,z-.25],[0,Y2+6.4,stacks[0][1]-.4]],.022,0x54493a,5)
  // The staff for her ensign. What flies from it and from the masthead is cloth, and hung in steamships.js.
- b.tube('oak',0x8f5c33,[[0,sheer(22.6)+.5,22.6],[0,ensign.y+.12,ensign.z]],t=>.1-.04*t,10);b.round('gilt',GOLD,0,ensign.y+.12,ensign.z,.11,.18,.03,10)
+ b.tube('oak',0x8f5c33,[[0,sheer(22.4)-.04,22.45],[0,ensign.y+.12,ensign.z]],t=>.1-.04*t,10);b.round('gilt',GOLD,0,ensign.y+.12,ensign.z,.11,.18,.03,10)
  if(!near)return
  // Bunting, from the stem to the mast to the funnels, and home.
  const line=(a,c,n,sag)=>{const P=t=>[a[0]+(c[0]-a[0])*t,a[1]+(c[1]-a[1])*t-sag*4*t*(1-t),a[2]+(c[2]-a[2])*t];b.cord(Array.from({length:13},(_,i)=>P(i/12)),.011,0xcab98f,4);for(let i=0;i<n;i++){const t=(i+.5)/n,p=P(t),e=P(t+.36/n),d=P(t-.36/n),m=[p[0],p[1]-.42,p[2]],c2=[WHITE,0xd98a2c,WHITE,0x7e2f28,WHITE,0x2f5d6a][i%6];b.face('canvas',c2,d,m,e);b.face('canvas',c2,e,m,d)}}

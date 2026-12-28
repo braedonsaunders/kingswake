@@ -43,7 +43,13 @@ export function makeSteamRide(g,{send,note,converse,modal,resume,dialog}){
  // --- What E is for ---------------------------------------------------------------
  const town=id=>shores[id]?.name||id
  const near=(d,x,z,y,r)=>abs(d.y-y)<1.2&&hypot(d.x-x,d.z-z)<r
+ // Whoever is upstairs when she ties up can go down and off from there.
  function offer(q){
+  const found=about(q);if(found)return found
+  const l=find(q.deck.id),s=l?.at;if(!s?.port||s.at<4||s.left<2||q.deck.y<Y0+1||alarmed(q.deck.id))return null
+  return {v:0,text:'Go down and ashore at '+town(s.port),go:()=>send('steam',{op:'leave',how:'plank'})}
+ }
+ function about(q){
   const d=q.deck,l=find(d.id);if(!l)return null
   const s=l.at,loud=alarmed(d.id),b=state(d.id),folk=line_().folk,o=folk.of(d.id),armed=['sword','bow'].includes(g.p.tool),clear=(x,z)=>unwalled(d,{x,z,y:d.y});let best=null
   const add=(v,x,z,o)=>{const dx=x-d.x,dz=z-d.z,r=hypot(dx,dz),aim=r<.35?1:(dx*sin(d.yaw)-dz*cos(d.yaw))/r;v+=aim*2-r*.35;if(aim<.1&&r>.8)return;if(!best||v>best.v)best={...o,v}}
@@ -210,17 +216,19 @@ export function makeSteamRide(g,{send,note,converse,modal,resume,dialog}){
  function moved(m){
   const o=m.steam;if(!o)return;const l=find(o.id),name=l?.s.name||'steamer'
   if(o.op==='aboard'&&!['sword','bow'].includes(g.p.tool))g.stowTool?.()
-  if(o.op==='aboard'){welcome={id:o.id,at:g.clock+.5,wet:o.wet};g.sound?.play?.('step-board',.9)}
+  if(o.op==='aboard'){welcome={id:o.id,at:g.clock+.5,wet:o.wet};boarded=g.clock;cot=false;g.sound?.play?.('step-board',.9)}
   if(o.op==='ashore')g.sound?.play?.('step-board',.8)
   if(o.op==='sail')note('Cast off from the '+name)
   if(o.op==='over'){g.sound?.play?.('plunge',.8)}
  }
- let called='',bell=-99
+ let called='',bell=-99,boarded=0,cot=false
  function update(dt){
   const list=line_()?.list;if(!list)return
   if(boxed){if(!atBox())boxed=false;else if(g.clock-since>.25){since=g.clock;tick();const d=mine();if(!d||alarmed(d.id))shutBox()}}
   const d=mine()
   if(welcome&&g.clock>welcome.at){const l=find(welcome.id);welcome=null;if(l&&!alarmed(l.s.id))g.places.say('The '+l.s.name,next(l)+' '+({arm:'Four towns and an hour of the West Arm.',north:'The north shore, the sugar bush and the light at Lamplighters’ Rest.',long:'The long way round, with six of her sisters.',middle:'Up the middle and through the islands.',east:'The big water, and Bellsound at the end of it.'}[l.s.round.id]||''),{kind:line.name,time:7})}
+  // Twenty minutes of lake is not for everybody.
+  if(d&&!cot&&g.clock-boarded>100&&g.mode==='play'&&!alarmed(d.id)){const s=find(d.id)?.at;if(s&&!s.port&&s.eta>150){cot=true;note('The purser, in the office by the plank, has a free cabin. Sleep, and wake up at any town on the round')}}
   // She blows for the pier, and somebody calls out the town.
   for(const l of list){
    if(l.d>1500)continue;const s=l.at,k=l.s.id+(s.port||s.to)+floor((g.w.time+s.eta)/200)

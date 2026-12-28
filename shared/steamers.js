@@ -29,7 +29,7 @@ export const shipOf=new Map(ships.map(s=>[s.id,s]))
 // Where she lies at a town.
 export function berthOf(chart,id){
  const h=headOf(chart,id);if(!h)return null
- const p=h.D.world(7.2,h.front+hull.W/2-.3);return {x:p.x,z:p.z,yaw:h.yaw,head:h}
+ const p=h.D.world(7.2,h.front+hull.W/2+.1);return {x:p.x,z:p.z,yaw:h.yaw,head:h}
 }
 // Every run between two towns, worked out once by tools/steamways.mjs.
 const legs=new Map()

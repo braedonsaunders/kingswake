@@ -21,6 +21,9 @@ export const stairs=[
  {x0:-3.95,x1:-2.95,foot:16.5,head:12.7,y0:Y1,y1:Y2}
 ]
 export const tables=[[1.85,3.1,9.5],[-1.85,3.1,9.5]] // x, from z, to z
+// Under a stair there is a stair. The first few treads are left out of it: those
+// are stepped on, from the front or from either side.
+const under=({x0,x1,foot,head},l=0)=>{const a=foot+(head-foot)*.22;return [x0+l,x1,min(a,head),max(a,head)]}
 // x0, x1, z0, z1: what stands on each deck.
 const wall=(x,z0,z1,t=.14)=>[x-t/2,x+t/2,z0,z1],across=(z,x0,x1,t=.14)=>[x0,x1,z-t/2,z+t/2]
 export const solid=[
@@ -28,14 +31,14 @@ export const solid=[
   across(main.z0,-main.x,main.x),wall(-main.x,main.z0,main.z1),wall(main.x,main.z0,office.door[0]),wall(main.x,office.door[1],main.z1),
   [-main.x,main.x,office.z1,main.z1],[-1.9,-.5,-8.2,-7.1],[-3.1,-1.9,-6.3,-5.3],
   [-1.25,1.25,-19.7,-17.6],[-2.5,-1.3,-14.6,-12.2],[1.3,2.6,-14.3,-12.6],[1.6,3.3,17.3,18.9],[-3.3,-1.7,17.6,19.2],
-  ...[-1,1].map(f=>[f<0?-6.95:5.0,f<0?-5.0:6.95,6.6,9.4])
+  ...[-1,1].map(f=>[f<0?-6.95:5.0,f<0?-5.0:6.95,6.6,9.4]),under(stairs[0]),under(stairs[1])
  ],
  [ // Promenade: the saloon, and the posts of the beam engine going up through it.
   wall(-saloon.x,saloon.z0,saloon.z1),wall(saloon.x,saloon.z0,saloon.z1),
   ...[saloon.z0,saloon.z1].flatMap(z=>[across(z,-saloon.x,-saloon.door),across(z,saloon.door,saloon.x)]),
   [-.85,.85,-1.35,1.35],...stacks.map(([x,z])=>[x-stackR,x+stackR,z-stackR,z+stackR]),
   ...tables.map(([x,a,b])=>[x-.42,x+.42,a,b]),[-3.05,-2.0,-3.9,-1.0],[-2.35,-1.05,-8.0,-6.9],[2.2,3.05,-8.3,-6.9],[2.2,3.05,-3.6,-2.6],
-  [1.2,3.6,14.9,16.6],...[-1,1].flatMap(f=>[[f<0?-4.75:2.4,f<0?-2.4:4.75,-12.2,-11.7]])
+  [1.2,3.6,14.9,16.6],under(stairs[2],.2),...[-1,1].flatMap(f=>[[f<0?-4.75:2.4,f<0?-2.4:4.75,-12.2,-11.7]])
  ],
  [ // The roof: wheelhouse, funnels, the beam, boats and the skylight.
   wall(-house.x,house.z0,house.z1),wall(house.x,house.z0,house.z1),across(house.z0,-house.x,house.x),across(house.z1,-house.x,-house.door),across(house.z1,house.door,house.x),[-.6,.6,-9.6,-8.75],

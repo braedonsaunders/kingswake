@@ -101,7 +101,8 @@ export function leave(world,p,how){
  const {w}=world,s=poseOf(world,d.id),o=p.ship
  if(how==='plank'){
   if(!s.port||s.at<4||s.left<2)return tell(world,p,'She is under way')
-  if(d.y>Y0+1||hypot(d.x-GATE.x,d.z-GATE.z)>3)return
+  // From upstairs it is a walk down through the ship, and nobody has to show us that.
+  if(d.y>Y0+1?page(w,d.id).alarm||roadThreat(w,p.travel):hypot(d.x-GATE.x,d.z-GATE.z)>3)return
   ashore(world,p,s);return send(world,p,{steam:{id:d.id,op:'ashore',port:s.port}})
  }
  if(how==='ship'){

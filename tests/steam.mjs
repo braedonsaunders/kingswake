@@ -86,3 +86,14 @@ await run('over',aboard(560,4.3,12.2,4.72,Math.PI/2),async v=>{
 await run('cabin',aboard(560,0,8.4,4.72,Math.PI),async v=>{
  await wait(2500);say(await v.tell());await v.snap('1-door')
 })
+// Up the stair in the bow from its foot, and into it from behind.
+await run('stairs',aboard(560,.3,-16.4,1.95,Math.PI),async v=>{
+ await wait(2500);await v.snap('1-foot');await v.key('KeyW',1700);await wait(300);const up=await v.tell();await v.snap('2-head');if(!(up.y>4.5))throw Error('still at '+JSON.stringify(up));say('climbed',up.y)
+})
+await run('behind',aboard(560,0,-11,1.95,0),async v=>{
+ await wait(2500);await v.snap('1-behind');await v.key('KeyW',1700);await wait(300);const at=await v.tell();await v.snap('2-stopped');if(at.z<-12.2&&Math.abs(at.x)<.62)throw Error('inside the stair at '+JSON.stringify(at));say('stopped',at.x,at.z)
+})
+// Upstairs while she lies at the pier.
+await run('down',aboard(16,4.1,3,4.72,Math.PI/2),async v=>{
+ await wait(2500);const s=await v.tell();say(s.prompt);await v.snap('1-upstairs');if(!/ashore/.test(s.prompt||''))throw Error('no way ashore: '+s.prompt);await v.key('KeyE',90);await wait(2200);const t=await v.tell();await v.snap('2-pier');if(t.ship)throw Error('still aboard');say('ashore')
+})

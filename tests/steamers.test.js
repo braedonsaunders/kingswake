@@ -165,3 +165,25 @@ test('half a pace to one side of a stair or a door is near enough',()=>{
  // Somebody walking past a door is walking past it.
  const q=walk({x:main.x+.8,z:mid+2,y:Y0},0,-.05,60,true);assert.ok(Math.abs(q.x-main.x-.8)<.05)
 })
+test('a stair is climbed from its foot, and nobody walks through it from behind or from the side',()=>{
+ for(const s of stairs){
+  const up=s.head>s.foot?1:-1,c=(s.x0+s.x1)/2,on=s.y0<Y0+1.5?0:1
+  const q={x:c,z:s.foot-up*.2,y:s.y0};for(let i=0;i<90;i++)pacing(q,...meant(q,0,up*.07))
+  assert.ok(Math.abs(q.y-s.y1)<.05,'climbs to '+q.y+' and not to '+s.y1)
+  // From behind, at the height of the lower deck.
+  const b={x:c,z:s.head+up*.6,y:s.y0};for(let i=0;i<60;i++)pacing(b,0,-up*.07)
+  assert.ok((b.z-s.head)*up>.2,'walked in under the stair at '+on)
+  // And across it, half way along.
+  const half=(s.foot+s.head)/2,side={x:s.x1+.6,z:half,y:s.y0};for(let i=0;i<60;i++)pacing(side,-.07,0)
+  assert.ok(side.x>s.x1,'walked across the stair at '+on)
+ }
+})
+test('whoever is upstairs when she ties up can go ashore from there, but not at sea and not with the bell ringing',()=>{
+ const up=g=>Object.assign(g.p.travel.deck,{x:4.1,z:3,y:Y1}),off=g=>{g.act({type:'steam',op:'leave',how:'plank'});return !g.p.travel.deck}
+ const g=deck();g.board();up(g);g.run(180);assert.equal(g.pose().port,null);assert.ok(!off(g),'stepped off at sea')
+ g.run(g.pose().eta+8);const to=g.pose().port;assert.ok(to);up(g)
+ const book=g.world.w.province.steam.augusta??={};book.alarm={until:1e9};assert.ok(!off(g),'strolled off in the middle of an alarm');delete book.alarm
+ assert.ok(off(g));assert.equal(g.p.district,to)
+ // Below, one still has to be at the plank.
+ const low=deck();low.board();low.run(180);low.run(low.pose().eta+8);Object.assign(low.p.travel.deck,{x:0,z:-16.5});assert.ok(!off(low))
+})
