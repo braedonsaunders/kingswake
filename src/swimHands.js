@@ -48,9 +48,11 @@ function wetSurface(source,water){
     float lens=1.-smoothstep(.0,.26,abs(a+.69*b));
     float fresnel=pow(1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.),3.);
     vec3 skyLight=vec3(.44,.84,1.)*swimWater.z;
-    outgoingLight+=skyLight*(.21*fresnel+.28*crest);
-    vec3 under=outgoingLight*vec3(.45,.84,.94)*swimWater.w;
-    under+=skyLight*(.075+.09*lens*max(normal.y,0.));
+    outgoingLight+=skyLight*(.09*fresnel+.1*crest);
+    // Lake water, not glass: green, and thicker the further down they reach.
+    vec3 under=outgoingLight*vec3(.42,.66,.6)*swimWater.w;
+    under=mix(under,vec3(.1,.2,.175)*swimWater.z*swimWater.w,.62*smoothstep(0.,1.,-h)*(1.-swimWater.y));
+    under+=skyLight*vec3(.8,1.,.8)*(.012+.06*lens*max(normal.y,0.));
     outgoingLight=mix(outgoingLight,under,water);
     #include <opaque_fragment>`)
  }

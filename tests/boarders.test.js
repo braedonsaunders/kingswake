@@ -1,0 +1,96 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {World} from '../server/world.js'
+import {hulls,vessel,range,specs} from '../shared/navy.js'
+import {hullPlan,deckId} from '../shared/hullDeck.js'
+import {alongside} from '../server/boarders.js'
+import {toShip} from '../shared/steamDeck.js'
+const {hypot,abs}=Math
+const step=(w,n)=>{for(let i=0;i<n;i++)w.tick()}
+const alive=(w,e)=>w.w.province.enemies.filter(o=>o.group==='ship:'+e.id&&o.hp>0)
+// A struck ship of one hull alongside, with the lines made fast, in deep water.
+function hooked(hull='brig',mate=false){
+ const heard=[],w=new World(undefined,m=>heard.push(m)),p=w.add('a','Ann'),q=mate&&w.add('b','Bob')
+ w.w.time=600;const s=p.ship;p.travel=null;p.atYard=false;p.first=null
+ Object.assign(s,{active:true,anchor:true,x:-17000,z:1500,yaw:.7,speed:0,sail:0,grace:1e9,ambush:1e9})
+ if(q)Object.assign(q,{ship:s,own:q.ship,mate:p.id,travel:null,atYard:false,first:null})
+ w.helms.set(p.id,{helm:0,until:0,calm:0});if(q)w.helms.set(q.id,{helm:0,until:0,calm:0})
+ const f=w.w.fleet,e=vessel(-++f.seq,{x:s.x+40,z:s.z+8,yaw:2},hull);Object.assign(e,{name:'The Test',rig:0,x:s.x+40,z:s.z+8,company:1});f.enemies.push(e)
+ const act=(o,op,m={})=>w.action(o,{type:'boarders',op,...m})
+ w.action(p,{type:'navy',op:'board'});assert.equal(s.board?.enemy,e.id)
+ return {w,p,q,s,e,heard,act,land:w.w.province}
+}
+const ready=t=>{for(let i=0;i<200&&!alongside(t.s,t.e);i++)t.w.tick();assert.ok(alongside(t.s,t.e))}
+const kill=t=>{for(const o of alive(t.w,t.e))o.hp=0;step(t.w,2)}
+const go=(t,p,o)=>Object.assign(p.travel.deck,{x:o.x,z:o.z,y:o.y})
+test('on every hull a boarder can reach the wheel, the chest and the colours',()=>{
+ for(const hull of Object.keys(hulls)){
+  const plan=hullPlan(hull),seen=new Set(),open=[{x:plan.start.x,z:plan.start.z,y:plan.start.y}],all=[]
+  const key=q=>Math.round((q.x-plan.start.x)/.25)+','+Math.round((q.z-plan.start.z)/.25)+','+Math.round(q.y/.6)
+  while(open.length){
+   const q=open.pop(),k=key(q);if(seen.has(k))continue;seen.add(k);all.push(q)
+   assert.ok(plan.free(q.x,q.z,q.y),hull+' stands in something at '+q.x.toFixed(2)+','+q.z.toFixed(2))
+   for(const [a,b] of [[.25,0],[-.25,0],[0,.25],[0,-.25]]){const n={...q};plan.pacing(n,a,b);if(hypot(n.x-q.x-a,n.z-q.z-b)<.02)open.push(n)}
+  }
+  const near=(o,r)=>all.some(q=>hypot(q.x-o.x,q.z-o.z)<r&&abs(q.y-o.y)<.8)
+  assert.ok(near(plan.chest,1.2),hull+' chest');assert.ok(near(plan.colours,1.2),hull+' colours')
+  for(const side of [1,-1]){const at=plan.way(side);assert.ok(near(at,.5),hull+' rail '+side);assert.ok(plan.overside(at,side,0),hull+' is too far from the rail '+side)}
+  const cut=plan.spots.filter(o=>!near(o,.6));assert.ok(cut.length<plan.spots.length*.03,hull+' has '+cut.length+' boards nobody can reach')
+ }
+})
+
+test('nobody jumps before the lines are tight, and then the crew is waiting',()=>{
+ for(const hull of Object.keys(hulls)){
+  const t=hooked(hull),{w,p,s,e,act}=t
+  act(p,'storm');assert.equal(p.travel,null,hull)
+  ready(t);act(p,'storm');assert.equal(p.travel.deck.id,deckId(e));assert.equal(p.tool,'sword')
+  const plan=hullPlan(hull),men=alive(w,e);assert.ok(men.length>=2&&men.length<=6,hull+' '+men.length)
+  assert.equal(men.some(o=>o.kind==='captain'),hulls[hull].L>=19,hull)
+  for(const o of men){assert.ok(plan.free(o.deck.x,o.deck.z,o.deck.y),hull+' '+o.kind);assert.ok(hypot(o.deck.x-p.travel.deck.x,o.deck.z-p.travel.deck.z)>2,hull+' starts on top of you')}
+  // They come and find you, stairs and all.
+  p.god=true;const from=men.map(o=>hypot(o.deck.x-p.travel.deck.x,o.deck.z-p.travel.deck.z));let close=0
+  for(let i=0;i<160;i++){w.tick();close=Math.max(close,alive(w,e).filter(o=>hypot(o.deck.x-p.travel.deck.x,o.deck.z-p.travel.deck.z)<3.6).length)}
+  assert.ok(close>=Math.min(2,men.length),hull+' only '+close+' ever came, of '+from.length)
+  for(const o of alive(w,e))assert.ok(plan.free(o.deck.x,o.deck.z,o.deck.y),hull+' stands in something')
+ }
+})
+test('with the deck clear there is a chest to open and colours to haul down',()=>{
+ const t=hooked('brig'),{w,p,s,e,act,heard}=t;ready(t);act(p,'storm');p.god=true;step(w,3)
+ const plan=hullPlan('brig');go(t,p,plan.colours);act(p,'colours');assert.ok(p.travel,'not while they are at it')
+ kill(t);assert.ok(s.board.clear);assert.ok(heard.some(m=>m.type==='boarders'&&m.op==='clear'))
+ const had=w.w.stock.gold;go(t,p,plan.chest);act(p,'chest');act(p,'chest');assert.equal(w.w.stock.gold,had+4+hulls.brig.guns*3)
+ go(t,p,plan.start);act(p,'colours');assert.ok(p.travel,'from the other end of the ship')
+ go(t,p,plan.colours);act(p,'colours')
+ assert.equal(p.travel,null);assert.equal(s.board,null);assert.equal(s.prizes,1);assert.ok(s.active);step(w,30);assert.equal(alive(w,e).length,0);assert.ok(!w.w.fleet.enemies.includes(e))
+})
+test('who is beaten is thrown back, and the ones they beat stay beaten',()=>{
+ const t=hooked('brig'),{w,p,s,e,act}=t;ready(t);act(p,'storm');step(w,2)
+ const men=alive(w,e),n=men.length;men.find(o=>o.kind!=='captain').hp=0;step(w,2);p.hp=0;p.travel.safe=p.safe=0
+ w.marches.rescue(w.marches.active.get(p.id));step(w,2)
+ assert.equal(p.travel,null);assert.ok(p.hp>0);assert.ok(s.active);assert.equal(s.board,null);assert.ok(s.hooks>w.w.time);assert.equal(alive(w,e).length,0);assert.equal(w.w.fleet.enemies.includes(e),true)
+ step(w,100);w.action(p,{type:'navy',op:'board'});ready(t);act(p,'storm');assert.equal(alive(w,e).length,n-1)
+})
+test('two go over together, and the one who falls is picked up',()=>{
+ const t=hooked('crown',true),{w,p,q,s,e,act}=t;ready(t);act(p,'storm');step(w,3);act(q,'storm')
+ assert.equal(q.travel?.deck.id,p.travel.deck.id);assert.ok(hypot(q.travel.deck.x-p.travel.deck.x,q.travel.deck.z-p.travel.deck.z)>.7)
+ q.god=p.god=true;step(w,20);assert.ok(s.board.foot);assert.ok(range(s,e)<14)
+ go(t,q,hullPlan('crown').way(Math.sign(toShip(e,s.x,s.z).x)));act(q,'back');assert.equal(q.travel,null);step(w,2);assert.ok(s.board.foot)
+ kill(t);go(t,p,hullPlan('crown').colours);act(p,'colours');assert.equal(p.travel,null);assert.equal(s.prizes,1)
+})
+test('a lake that stops in the middle of it starts again at the helm',()=>{
+ const t=hooked('heron'),{w,p,act}=t;ready(t);act(p,'storm');step(w,4)
+ const w2=new World(JSON.parse(JSON.stringify(w.save())));const r=w2.add('a','Ann');step(w2,3)
+ assert.ok(r.travel?.deck&&w2.w.province.enemies.some(o=>o.deck),'the fight goes on where it was')
+ w2.w.fleet.enemies.length=0;step(w2,3);assert.equal(r.travel,null);assert.ok(r.ship.active);assert.equal(w2.w.province.enemies.filter(o=>o.deck).length,0)
+ const u=hooked('heron');ready(u);u.act(u.p,'storm');step(u.w,3);u.w.remove(u.p);assert.ok(!u.p.travel?.deck)
+})
+test('over the side there is water, or your own deck',()=>{
+ const t=hooked('brig'),{w,p,s,e,act}=t;ready(t);act(p,'storm');p.god=true;const side=Math.sign(toShip(e,s.x,s.z).x),far=hullPlan('brig').way(-side)
+ go(t,p,far);p.travel.deck.yaw=side>0?-Math.PI/2:Math.PI/2;act(p,'over');assert.ok(p.travel.swim);assert.ok(!p.travel.deck);step(w,3);assert.ok(!s.board.foot);assert.ok(s.board)
+ const men=alive(w,e).length;act(p,'storm');assert.ok(p.travel.deck,'up the hooks again');assert.equal(alive(w,e).length,men)
+})
+test('your own crew keep shooting from the rail while you are over there',()=>{
+ const t=hooked('crown'),{w,p,s,e,act,heard}=t;ready(t);act(p,'storm');p.god=true;s.crew=12
+ const sum=()=>alive(w,e).reduce((n,o)=>n+o.hp,0),had=sum();step(w,300)
+ assert.ok(heard.filter(m=>m.kind==='arrow').length>=3);assert.ok(sum()<had-10,had+' to '+sum());assert.ok(sum()>had*.4,'but they do not do it for you')
+})

@@ -17,7 +17,6 @@ import {makeThieves} from './cutpurse.js'
 import {makeRaces} from './races.js'
 import {makeQuestFolk} from './questFolk.js'
 import {makeSteamer} from './steamer.js'
-import {toWorld} from '../shared/steamDeck.js'
 import {makeSteamships} from './steamships.js'
 import {makeSkies} from './skies.js'
 import {fogAt,bank} from '../shared/fog.js'
@@ -101,7 +100,7 @@ export async function province(renderer,chart,g,api){
   for(const p of crewAtPier){
    const s=p.ship
    // The one under the helm is drawn there, and two friends aboard are one ship.
-   if(s&&(helm.ashore||p.travel&&s.id!==g.p.ship?.id)&&(s.active||!moored.has(s.port))&&Math.hypot(helm.x-s.x,helm.z-s.z)<900){
+   if(s&&!g.boarders?.holds(s.id)&&(helm.ashore||p.travel&&s.id!==g.p.ship?.id)&&(s.active||!moored.has(s.port))&&Math.hypot(helm.x-s.x,helm.z-s.z)<900){
     if(!s.active)moored.add(s.port)
     const id=s.id+fitKey(s)+(s.mascot||'')
     const drawn=active.has(id)
@@ -114,8 +113,8 @@ export async function province(renderer,chart,g,api){
    }
    if(p.id===g.p.id||!p.travel||p.flight||Math.hypot(helm.x-p.travel.x,helm.z-p.travel.z)>150)continue
    visible.add(p.id)
-   const deck=p.travel.deck,ship=deck&&g.steam.poseOf(deck.id),spot=deck&&crew.get(p.id)?.spot;if(deck&&spot){const k=1-Math.exp(-16*dt);spot.x+=(deck.x-spot.x)*k;spot.z+=(deck.z-spot.z)*k}
-   const q=placed(p,deck?{...p.travel,...toWorld(ship,(spot||deck).x,(spot||deck).z),y:deck.y,yaw:ship.yaw+deck.yaw}:p.travel)
+   const deck=p.travel.deck,ship=deck&&g.steam.poseOf(deck.id),at=deck&&g.steam.stand,spot=deck&&crew.get(p.id)?.spot;if(deck&&spot){const k=1-Math.exp(-16*dt);spot.x+=(deck.x-spot.x)*k;spot.z+=(deck.z-spot.z)*k}
+   const on=deck&&at(deck,(spot||deck).x,deck.y,(spot||deck).z),q=placed(p,deck?{...p.travel,x:on.x,y:on.y,z:on.z,yaw:ship.yaw+deck.yaw}:p.travel)
    const first=eldest(g.players,p);if(crew.has(p.id)&&!same(crew.get(p.id),p,first)){scene.remove(crew.get(p.id).group);crew.delete(p.id)}
    if(!crew.has(p.id)){
     const other=dressed(p,first)
@@ -193,6 +192,7 @@ export async function province(renderer,chart,g,api){
   g.safe('traffic',()=>traffic.update(dt,camera,g.clock,g.w.time+(g.line?.lag()||0),helm))
   g.safe('steamers',()=>line.update(dt,camera,helm))
   g.safe('towns',()=>towns(dt,camera,g,helm))
+  g.safe('boarders',()=>g.boarders?.update(dt,camera))
   g.safe('moorings',()=>moorings(dt,helm))
   // A moving hull can travel many shadow texels in a single frame.
   // Keep the deck and water in sync with the current rig and hull pose.
@@ -208,7 +208,7 @@ export async function province(renderer,chart,g,api){
   g.safe('lamps',()=>lamps.update(camera.position,g.day,indoors(camera.position).length>0))
   daylight(sea.uniforms,dt,g.clock,{albedo:0x6b6a4e,indoor:indoors(camera.position)})
   compose.lens=g.parley?.lens
-  compose(scene,g.renderScale,dt,helm.ashore&&g.mode==='play'&&!g.night?.aloft&&!g.parley?.busy&&!g.wounds?.busy()&&!g.party?.helping&&!g.mirror?.on&&g.scope.k<.3&&!balloons.riding&&!g.odd?.busy&&!g.thief?.pinned()&&dusk.value<.4?g.hold?.(dt,camera,sea.uniforms):null)
+  compose(scene,g.renderScale,dt,helm.ashore&&g.mode==='play'&&!g.night?.aloft&&!g.parley?.busy&&!g.wounds?.busy()&&!g.party?.helping&&!g.mirror?.on&&g.scope.k<.3&&!balloons.riding&&!g.odd?.busy&&!g.thief?.pinned()&&!(g.vault?.t<.5)&&dusk.value<.4?g.hold?.(dt,camera,sea.uniforms):null)
   g.scope.draw(camera)
  }
  let eye=-1000
@@ -236,7 +236,7 @@ export async function province(renderer,chart,g,api){
   camera.fov=g.scope.lens(dt,g.options.fov)-7*(g.odd?.seat?.k||0)
   if(g.parley?.busy)g.parley.pose(camera,dt,q)
   if(g.mirror?.on)g.mirror.pose(camera,scene,dt,q)
-  isle.pose(camera,dt)
+  isle.pose(camera,dt);if(q.deck?.hull)g.boarders.lean(camera);g.boarders?.pose(camera)
   if(g.night?.pose(camera))eye=-1000
   camera.updateProjectionMatrix()
   render(dt,{x:q.x,z:q.z,yaw:q.yaw,wind:windAt(g.w.time).yaw,speed:0,ashore:true,firstLanding})

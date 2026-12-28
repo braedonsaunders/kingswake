@@ -72,7 +72,7 @@ function obstacle(game,a,b){
 }
 function visible(game,a,b){
   // A player's own deck is a hand of cards. Only a ship's has a name.
-  if(a.deck?.id||b.deck?.id)return a.deck?.id===b.deck?.id&&unwalled(a.deck,b.deck)
+  if(a.deck?.id||b.deck?.id)return a.deck?.id===b.deck?.id&&(a.deck.hull?hullPlan(a.deck.hull).unwalled:unwalled)(a.deck,b.deck)
   return !obstacle(game,point(a,1.41),point(b,1.19))
 }
 function stun(e,now,duration){
@@ -103,7 +103,7 @@ function impact(game,e,p,n,kind,at,force=0){
       for(const ally of game.w.enemies){
         if(ally.hp>0&&ally.group===e.group)stun(ally,time,1.6)
       }
-      game.msg(e.deck?'Sergeant down  ·  The guards falter':'Captain down  ·  The bandits falter','toll')
+      game.msg(e.sailor?'Their captain is down  ·  The crew falter':e.deck?'Sergeant down  ·  The guards falter':'Captain down  ·  The bandits falter','toll')
     }
   }
 }
@@ -152,6 +152,12 @@ function fire(game,source,pos,v,life,damage){
   const id=++game.combat.serial
   game.combat.shots.push({id,source,pos,v,life,damage,t:0})
   emit(game,'arrow',{shot:id,id:source.id,pos,v,life,hostile:!!source.wild})
+}
+// Somebody else's arrow, sent to help: from a friend's rail, at whoever is
+// giving them trouble.
+export function cover(game,p,from,to,damage){
+  const d=hypot(to.x-from.x,to.y-from.y,to.z-from.z),t=max(.12,d/27),lead=arc({x:0,y:0,z:0},{x:0,y:0,z:0},t).y
+  fire(game,{id:p.id,skills:{fighting:0},gear:{}},from,{x:(to.x-from.x)/t,y:(to.y-from.y-lead)/t,z:(to.z-from.z)/t},t+.5,damage)
 }
 function expend(p,state,now,cost){
   p.stamina=max(0,p.stamina-cost)
@@ -617,3 +623,4 @@ import {localCrew} from '../shared/expedition.js'
 // Nobody strikes at somebody who is already lying down.
 const standing=game=>localCrew(game).filter(p=>!p.down)
 import {unwalled} from '../shared/steamDeck.js'
+import {hullPlan} from '../shared/hullDeck.js'

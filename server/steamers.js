@@ -8,7 +8,8 @@ import {walkable} from '../shared/lakeside.js'
 import {wellFed} from '../shared/keepers.js'
 import {leaveAngling} from './angling.js'
 import {stopRace} from './races.js'
-import {resetCombat,duel} from './combat.js'
+import {resetCombat} from './combat.js'
+import {chartDeck,deckTick,deckStep,standOn} from './decks.js'
 import {holdTool} from '../shared/kit.js'
 import {pullUp} from './navy.js'
 import {hands,aboard} from './mates.js'
@@ -24,10 +25,7 @@ export const deckOf=p=>p?.travel?.deck||null
 export const poseOf=(world,id)=>steamAt(world.atlas,shipOf.get(id),world.w.time,book(world.w)[id],{})
 const tell=(world,p,text,sound='')=>world.msg(text,sound,p.id)
 const say=(world,id,op,o={})=>world.emit({type:'steam',id,op,...o})
-// Where somebody stands on the lake, worked out from where they stand on her.
-function place(world,p,s=poseOf(world,p.travel.deck.id)){
- const q=p.travel,d=q.deck,at=toWorld(s,d.x,d.z);q.x=at.x;q.z=at.z;q.y=d.y;q.yaw=s.yaw+d.yaw;q.swim=false;q.depth=0;return s
-}
+const place=(world,p,s=poseOf(world,p.travel.deck.id))=>standOn(p,s)
 const send=(world,p,o={})=>world.emit({type:'expedition',only:p.id,travel:p.travel,district:p.district,atYard:false,...o})
 function settle(world,p,id,x,z,yaw){
  const y=standing(x,z,Y0+.2)?.[0]??Y0
@@ -133,16 +131,7 @@ function cabin(world,p,a){
  p.hp=min(100,p.hp+25);send(world,p,{ferried:{from,to:a.to,steam:d.id}})
 }
 // --- Walking about -----------------------------------------------------------------
-export function deckMove(world,p,a){
- const q=p.travel,d=q.deck,k=a.deck;if(!k||k.id!==d.id)return
- if(![k.x,k.z,k.yaw,a.pitch].every(Number.isFinite))return send(world,p)
- const dx=k.x-d.x,dz=k.z-d.z,D=hypot(dx,dz),allow=min(6,max(0,(world.w.time-(p.walkAt??world.w.time))*(p.dodgeAt>world.w.time-.4?13:10))+(p.walkCredit??3))
- if(D>allow+.12)return send(world,p)
- const n={x:d.x,z:d.z,y:d.y};if(D>.001)pacing(n,dx,dz)
- if(hypot(n.x-k.x,n.z-k.z)>.6)return send(world,p)
- p.walkAt=world.w.time;p.walkCredit=max(0,allow-D)
- Object.assign(d,{x:n.x,z:n.z,y:n.y,yaw:k.yaw});Object.assign(q,{pitch:max(-1.45,min(1.45,a.pitch)),steps:q.steps+D});place(world,p)
-}
+export function deckMove(world,p,a){if(!deckStep(world,p,a,poseOf(world,p.travel.deck.id),pacing))send(world,p)}
 // --- Stop her ---------------------------------------------------------------------
 export function heave(world,id,secs,why,by){
  const {w}=world,s=poseOf(world,id),now=w.time;if(s.port)return false
@@ -264,57 +253,13 @@ export function steamAction(world,p,a){
  }
 }
 // --- The guards, on their own decks --------------------------------------------------
-let nav=null
-const cell=(x,z,y)=>round(x/.45)+','+round(z/.45)+','+round(y/.7)
-function charted(){
- if(nav)return nav
- const list=[],at=new Map(),open=[{x:GATE.x,z:GATE.z,y:Y0}];const put=q=>{const k=cell(q.x,q.z,q.y);if(at.has(k))return at.get(k);const i=list.length;list.push({x:q.x,z:q.z,y:q.y,to:[],by:[]});at.set(k,i);open.push(list[i]);return i}
- put(open.pop());while(open.length){const q=open.pop();for(let a=0;a<8;a++){const u=.45*cos(a*PI/4),v=.45*sin(a*PI/4),n={x:q.x,z:q.z,y:q.y};pacing(n,u,v);if(hypot(n.x-q.x-u,n.z-q.z-v)>.05)continue;const i=put(n),o=list[i],m={x:q.x,z:q.z,y:q.y};pacing(m,o.x-q.x,o.z-q.z);if(hypot(m.x-o.x,m.z-o.z)<.05&&abs(m.y-o.y)<.4)q.to.push(i)}}
- list.forEach((o,i)=>{for(const n of o.to)list[n].by.push(i)})
- return nav=list
-}
-function nearest(q){let b=0,m=1e9;charted().forEach((o,i)=>{const d=hypot(o.x-q.x,o.z-q.z)+abs(o.y-q.y)*3;if(d<m){m=d;b=i}});return b}
-// The board to set out from: the closest one that can be walked to.
-function footing(q){
- const list=charted(),near=[];list.forEach((o,i)=>{const d=hypot(o.x-q.x,o.z-q.z)+abs(o.y-q.y)*3;if(d<1.6)near.push([d,i])})
- for(const [,i] of near.sort((a,b)=>a[0]-b[0])){const n={x:q.x,z:q.z,y:q.y};pacing(n,list[i].x-q.x,list[i].z-q.z);if(hypot(n.x-list[i].x,n.z-list[i].z)<.05&&abs(n.y-list[i].y)<.5)return i}
- return nearest(q)
-}
-function field(world,p){
- const c=world.trails??=new Map(),d=p.travel.deck,i=nearest(d);let f=c.get(p.id);if(f?.i===i)return f.far
- const list=charted(),far=new Uint16Array(list.length).fill(65535),q=[i];far[i]=0;for(let h=0;h<q.length;h++)for(const n of list[q[h]].by)if(far[n]===65535){far[n]=far[q[h]]+1;q.push(n)}
- c.set(p.id,{i,far});return far
-}
-function onDeck(world,e,s){const at=toWorld(s,e.deck.x,e.deck.z);e.x=at.x;e.z=at.z;e.y=e.deck.y}
-export function guardTick(world,e){
- const now=world.w.time,s=poseOf(world,e.deck.id);onDeck(world,e,s)
- const foes=[...world.active.values()].filter(p=>p.travel?.deck?.id===e.deck.id&&p.hp>0)
- e.walk=0;e.guard=false;if(!foes.length)return
- const far=q=>hypot(q.travel.deck.x-e.deck.x,q.travel.deck.z-e.deck.z)+abs(q.travel.deck.y-e.deck.y)*3,p=foes.reduce((a,b)=>far(a)<=far(b)?a:b),d=p.travel.deck
- const step=(dx,dz)=>{const n={...e.deck};if(!pacing(n,dx,dz))return false;if(world.w.province.enemies.some(o=>o!==e&&o.hp>0&&o.deck?.id===e.deck.id&&abs(o.deck.y-n.y)<1&&hypot(o.deck.x-n.x,o.deck.z-n.z)<.72&&hypot(o.deck.x-n.x,o.deck.z-n.z)<hypot(o.deck.x-e.deck.x,o.deck.z-e.deck.z)))return false
-  if(abs(d.y-n.y)<1&&hypot(d.x-n.x,d.z-n.z)<.75)return false;e.walk=min(1,hypot(dx,dz)*3.6);Object.assign(e.deck,{x:n.x,z:n.z,y:n.y});onDeck(world,e,s);return true}
- const gap=hypot(d.x-e.deck.x,d.z-e.deck.z),same=abs(d.y-e.deck.y)<.9
- const chase=speed=>{
-  // Close by, straight at them. Further off, from board to board of the chart.
-  let x=d.x-e.deck.x,z=d.z-e.deck.z
-  if(same&&gap<=2.6&&unwalled(e.deck,d)){const l=hypot(x,z)||1,k=min(l,speed*.1)/l;delete e.cell;if(step(x*k,z*k)||step(-z*k*(e.index%2?1:-1),x*k*(e.index%2?1:-1)))return}
-  const f=field(world,p),list=charted();let left=speed*.1
-  if(e.cell===undefined||hypot(list[e.cell].x-e.deck.x,list[e.cell].z-e.deck.z)>.9)e.cell=footing(e.deck)
-  for(let i=0;i<4&&left>.01;i++){
-   let to=list[e.cell];if(hypot(to.x-e.deck.x,to.z-e.deck.z)<.08){let b=e.cell;for(const n of to.to)if(f[n]<f[b])b=n;if(b===e.cell)break;e.cell=b;to=list[b]}
-   x=to.x-e.deck.x;z=to.z-e.deck.z;const l=hypot(x,z),k=min(l,left);if(!step(x/l*k,z/l*k))break;left-=k
-  }
-  if(!same||gap>2.6)e.angle=atan2(-(x*cos(s.yaw)-z*sin(s.yaw)),-(x*sin(s.yaw)+z*cos(s.yaw)))
- }
- const shift=(x,z)=>step(x*cos(s.yaw)+z*sin(s.yaw),z*cos(s.yaw)-x*sin(s.yaw))
- if(hypot(e.pushX||0,e.pushZ||0)>.012){shift(e.pushX*.58,e.pushZ*.58);e.pushX*=.42;e.pushZ*=.42;e.walk=0}
- if(now<e.stun)return
- duel(world.marches,e,p.travel,{gap,same,chase,shift})
-}
+const boards=chartDeck({start:{x:GATE.x,z:GATE.z,y:Y0},pacing,unwalled})
+export const guardTick=(world,e)=>deckTick(world,e,poseOf(world,e.deck.id),boards)
 export function tickSteamers(world){
  const {w}=world,now=w.time,all=book(w),land=w.province
  for(const p of world.active.values()){
   const d=p.travel?.deck;if(!d){if(p.ship?.tow)loose(p.ship);continue}
+  if(d.hull)continue
   if(!shipOf.has(d.id)){delete p.travel.deck;continue}
   const s=place(world,p);p.district=''
   if(p.ship?.tow){if(p.ship.tow!==d.id)loose(p.ship);else{const at=toWorld(s,side(p.ship),6);Object.assign(p.ship,{x:at.x,z:at.z,yaw:s.yaw,speed:0,active:true,anchor:true})}}
@@ -340,6 +285,6 @@ export function tickSteamers(world){
   if(!b.at&&!b.alarm&&!b.found&&!(b.angry>now)&&!(b.hailed>now)&&!(b.fell>now)&&b.box!==today(now)&&b.day!==today(now))delete all[id]
  }
  // Nobody stands on a deck that has gone.
- if(land.enemies.some(e=>e.deck&&!all[e.deck.id]?.alarm))land.enemies=land.enemies.filter(e=>!e.deck||all[e.deck.id]?.alarm)
+ const lost=e=>e.deck&&!e.deck.hull&&!all[e.deck.id]?.alarm;if(land.enemies.some(lost))land.enemies=land.enemies.filter(e=>!lost(e))
 }
 export {callsAt,stay,stopped,free}

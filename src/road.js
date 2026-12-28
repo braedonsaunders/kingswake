@@ -4,7 +4,6 @@ import {distance} from '../shared/rules.js'
 import {makeCombat,dodgeStep} from './combat.js'
 import {makePerson} from './people.js'
 import {wear} from './figures.js'
-import {toWorld} from '../shared/steamDeck.js'
 
 export function road(scene,chart,g){
  const actors=new Map()
@@ -29,7 +28,8 @@ export function road(scene,chart,g){
  let combat
  const target=new T.Vector3()
  function update(dt,camera){
-  const p=g.walker
+  // From the helm, a friend over the rail can be watched but not helped.
+  const p=g.walker||g.p.ship?.board?.foot&&g.mode==='nav'&&g.helm
   if(!p){
    light.intensity=0
    if(actors.size){
@@ -39,13 +39,15 @@ export function road(scene,chart,g){
    return
   }
   sync()
-  combat??=makeCombat(scene,lens)
-  const seen=new Set();live.length=0
+  if(g.walker)combat??=makeCombat(scene,lens)
+  const seen=new Set();live.length=0;let fresh=0
   for(const e of lens.w.enemies||[]){
    if(e.hp<=0||distance(e,p)>75)continue
    seen.add(e.id)
    let a=actors.get(e.id)
    if(!a){
+    // In the middle of a jump, one new face at a time.
+    if(g.vault&&fresh++)continue
     a=wear(makePerson(e.kind),e.id)
     actors.set(e.id,a);scene.add(a.group)
     a.group.position.set(e.x,e.y,e.z)
@@ -57,7 +59,7 @@ export function road(scene,chart,g){
    if(e.deck){
     // On a floor that moves, it is the place on the floor that is made smooth.
     const k=1-Math.exp(-17*dt),d=a.deck??={...e.deck};d.x+=(e.deck.x-d.x)*k;d.z+=(e.deck.z-d.z)*k;d.y+=(e.deck.y-d.y)*k
-    const at=toWorld(g.steam.poseOf(e.deck.id),d.x,d.z);a.group.position.set(at.x,d.y,at.z)
+    g.steam.stand(e.deck,d.x,d.y,d.z,a.group.position)
    }else a.group.position.lerp(target.set(e.x,e.y,e.z),1-Math.exp(-17*dt))
    const cut=Math.max(0,1-(g.w.time-(e.swung??-5))/.52)
    a.update(g.clock,e.walk||0,cut?1-cut:0,e.guard,e,g.w.time,chart)
@@ -70,7 +72,7 @@ export function road(scene,chart,g){
    light.position.set(c.x,chart.height(c.x,c.z)+1.1,c.z)
    light.intensity=5+.58*Math.sin(g.clock*15);break
   }
-  combat.update(dt,camera)
+  if(g.walker)combat.update(dt,camera)
  }
  return {update,event(m){if(g.walker&&combat){sync();combat.event(m)}},step(x,z){
   if(!combat)return [x,z]

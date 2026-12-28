@@ -10,7 +10,7 @@ The king has died without an heir, the roads to the capital are closed, and ever
 - **Real history where it happened.** 103 true stories, [each with its sources](docs/history.md). 70 of them can be found and watched on the spot.
 - **Eighteen towns** with inns, markets, courts, card players, buskers, dogs and children who will race you to the end of the pier.
 - **A town of your own.** Land on a shore, light a fire, and settlers arrive by boat. They fell the tree you pointed at and carry the log past you.
-- **Ships.** Five hulls, broadsides, boarding, freight, races, and nineteen paddle steamers that can be ridden, hailed in the middle of the lake, or robbed.
+- **Ships.** Five hulls, broadsides, freight, races, and nineteen paddle steamers that can be ridden, hailed in the middle of the lake, or robbed. A beaten ship can be boarded on foot: over the rail, sword in hand, until her deck is clear and somebody hauls down her colours. A friend can come too.
 - **Islands with a bad name.** The Manitous have a burned hotel, a flooded mine and a rock that talks. Things go wrong for anybody who lands there. Finding out why is up to you, and so is what to do about it.
 - **Weather, wildlife and night.** Fog, squalls, northern lights, and a bear with opinions about your food store.
 
@@ -68,8 +68,9 @@ The server listens on loopback. `PORT` defaults to 4179. `KINGSWAKE_DATA` is the
 | Aim and fire | Hold right mouse or G, aim over a rail to select its broadside, scroll to zoom, left click to fire. Release to lower the sight |
 | Port, starboard, deck, stern | Q, E, X, Z |
 | Round, chain, grape, hot shot | 1–4 |
-| Crew orders, brace, repair, hunt | Tab, B, R, J |
-| Chart, pilot, fast passage | M, P, Shift |
+| Crew orders, brace, repair, hunt | Tab, B, R, I |
+| Chart, pilot, fast passage, all hands | M, P, N, hold Shift |
+| Boarding | F throws the hooks, E goes over the rail, Q sends the marines, Escape cuts loose. On her deck: E at your own rail to go back, Space over the other one, E at the stern to haul down her colours |
 | Land, board or dock, ship controls, pause menu | F, H, Escape |
 
 In the sailing menu the world freezes while you are alone. When a friend joins, your ship drops anchor and time resumes. The regular on-foot menu leaves the world running.

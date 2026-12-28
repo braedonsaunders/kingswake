@@ -11,6 +11,7 @@ import {findBeach} from '../shared/expedition.js'
 import {townAt} from '../shared/lakeside.js'
 import {loose} from './archery.js'
 import {guardTick,putOff} from './steamers.js'
+import {boarderTick,thrownBack} from './boarders.js'
 import {goDown} from './fallen.js'
 
 // The two areas share gear, injuries, timing and progression. Pose data
@@ -33,7 +34,7 @@ export function initMarches(world){
  })
  const area=world.marches={
   w:v,t:atlas,nodes:[],active:new Map(),cool:world.cool,traits:w.encounters,camps:marches,campIndex:byRoad,
-  loose:(q,at)=>!q.deck&&loose(world,q,at),onDeck:e=>guardTick(world,e),
+  loose:(q,at)=>!q.deck&&loose(world,q,at),onDeck:e=>e.deck.hull?boarderTick(world,e):guardTick(world,e),
   emit:msg=>{
    const event=justiceEvent(world,msg)
    if(event)world.emit({...event,shore:true})
@@ -59,7 +60,7 @@ export function initMarches(world){
   rescue(q){
    const p=world.active.get(q.id)
    if(!p?.travel)return
-   if(p.travel.deck)return putOff(world,p)
+   if(p.travel.deck)return p.travel.deck.hull?thrownBack(world,p):putOff(world,p)
    const port=portOf(world,p.ship.port)||atlas.nearest(q.x,q.z)
    const point=p.ship.active&&findBeach(atlas,p.ship)||(port.own?planks(port):district(atlas.source,port).spawn)
    resetCombat(area,p)

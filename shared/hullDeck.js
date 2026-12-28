@@ -1,0 +1,80 @@
+import {hulls,muzzle} from './navy.js'
+// The deck of a sailing ship, in her own frame: bow towards -z, starboard
+// towards +x. The shipwright planks it from these lines, the server walks
+// people about on it, and both of them know where the masts are.
+const {min,max,abs,hypot,ceil,round}=Math
+const ease=(t,a,b)=>{const k=min(1,max(0,(t-a)/(b-a)));return k*k*(3-2*k)}
+export function form(hull){
+ const h=hulls[hull],{L,B,H}=h,tall=hull==='trader'||hull==='crown'
+ const half=L/2,beam=B/2,castle=tall?1.75:.84
+ const width=t=>beam*(t<0?max(.0005,1-(-t)**2.12)**.71:1-(tall?.27:.38)*t**2.3)
+ const sheer=t=>H*(1+.12*t*t+.2*t**6)
+ const waist=.94+.05*(H-1.3)
+ // How far the bulwark stands above the deck edge: low amidships, up over the
+ // quarterdeck in one sweep, and a little again at the bow.
+ const wall=t=>waist+castle*ease(t,.5,.63)+.34*ease(-t,.52,.82)
+ const inward=y=>.045*y
+ const quarter=.6,floorY=sheer(1)+castle,rise=floorY-sheer(quarter),steps=max(3,round(rise/.21)),run=.235*steps
+ // One flight up the middle to the quarterdeck, or two where a mast is in the way.
+ const z=half*quarter,barred=h.masts.some(([m])=>m*L>z-run-.4&&m*L<z+.4)
+ const stairs=barred?[{x:-1.08,w:.5},{x:1.08,w:.5}]:[{x:0,w:.56}]
+ return {tall,half,beam,castle,width,sheer,waist,wall,inward,floorY,quarter,rise,steps,run,stairs,flank:stairs.at(-1).x+stairs.at(-1).w}
+}
+// Where the hatch and the capstan are, out of the way of the masts.
+export function stowage(hull){
+ const {L,B,masts}=hulls[hull],taken=masts.map(m=>m[0]),w=min(1.15,B*.17),d=min(1.6,L*.07)
+ const open=(taken,gap)=>[.03,-.03,.08,-.08,.12,-.12,.16,.19,-.16].reduce((a,z)=>{const near=min(...taken.map(m=>abs(m-z)));return near*L>gap&&a==null?z:a},null)??.12
+ const hole=open(taken,d+.5);return {w,d,hole,drum:open([...taken,hole],d+1.6)*L}
+}
+const R=.26,plans=new Map()
+export function hullPlan(hull){
+ if(plans.has(hull))return plans.get(hull)
+ const h=hulls[hull],k=form(hull),{L,B,H}=h,{half,width,sheer,floorY,run,stairs}=k,{drum}=stowage(hull)
+ const brk=half*k.quarter
+ const cw=min(1,width(-.54)*.8),post=(x,z,r)=>[x-r,x+r,z-r,z+r],solid=[[],[]]
+ for(const [m] of h.masts)solid[m*L>brk?1:0].push(post(0,m*L,.2))
+ for(const bank of ['left','right'])for(let i=0;i<h.guns;i++){const [x,,z]=muzzle({...h},bank,i),s=Math.sign(x);solid[0].push([min(s*(abs(x)-1.75),s*(abs(x)-.6)),max(s*(abs(x)-1.75),s*(abs(x)-.6)),z-.34,z+.34])}
+ solid[0].push([-cw,cw,-L*.27-.26,-L*.27+.26]);if(L>20)solid[0].push(post(0,drum,.4))
+ {const [,,z]=muzzle({...h},'deck');solid[0].push(post(0,z+.85,.42))}
+ const wz=L*.38+.18;solid[1].push([-.2,.2,wz-.24,wz+.3],post(.74,wz-.02,.2))
+ // Nobody walks through the high end of a flight from the side.
+ for(const s of stairs)solid[0].push([s.x-s.w+.1,s.x+s.w-.1,brk-run*.68,brk])
+ const floors=(x,z,pad)=>{
+  const out=[],t=z/half
+  if(z>-half*.93+pad&&z<brk-.04-pad&&abs(x)<width(t)-.36-pad)out.push([sheer(t)+.05,0])
+  if(z>brk+.1&&z<half-.12-pad&&abs(x)<width(t)-.32-pad)out.push([floorY+.03,1])
+  const u=(z-brk+run)/run;if(u>-.02&&z<brk+.5&&stairs.some(s=>abs(x-s.x)<s.w-pad*.5))out.push([H+.05+(floorY-H-.02)*max(0,min(1,u)),.5])
+  return out
+ }
+ const standing=(x,z,y,pad=R)=>{let best=null;for(const f of floors(x,z,pad))if(f[0]<=y+.62&&f[0]>=y-.7&&(!best||f[0]>best[0]))best=f;return best}
+ const blocked=(x,z,l)=>l%1===0&&solid[l].some(([a,b,c,d])=>x>a-R&&x<b+R&&z>c-R&&z<d+R)
+ const free=(x,z,y)=>{const f=standing(x,z,y);return f&&!blocked(x,z,f[1])?f:null}
+ function pacing(q,dx,dz){
+  const n=max(1,ceil(hypot(dx,dz)/.16));let moved=false
+  for(let i=0;i<n;i++)for(const [a,b] of [[dx/n,dz/n],[dx/n,0],[0,dz/n]]){
+   if(!a&&!b)continue
+   const f=free(q.x+a,q.z+b,q.y);if(!f)continue
+   q.x+=a;q.z+=b;q.y=f[0];q.level=f[1];moved=true;break
+  }
+  return moved
+ }
+ const overside=(q,dx,dz)=>{const l=hypot(dx,dz)||1;for(let d=.3;d<=1.4;d+=.2){const x=q.x+dx/l*d,z=q.z+dz/l*d;if(abs(z)>half||abs(x)>width(z/half)-.05)return true}return false}
+ // Somebody up on the quarterdeck is out of reach of somebody in the waist.
+ const unwalled=(a,b)=>abs(a.y-b.y)<=1.5
+ // Every place anybody can walk to from the wheel, for choosing where to stand.
+ const spots=[],seen=new Set(),open=[{x:0,z:L*.38-.55,y:floorY+.03,level:1}]
+ while(open.length){
+  const q=open.pop(),k=round(q.x/.3)+','+round((q.z-L*.38+.55)/.3)+','+round(q.y/.7);if(seen.has(k))continue;seen.add(k)
+  if(q.level%1===0&&free(q.x,q.z,q.y))spots.push({x:q.x,z:q.z,y:q.y,l:q.level})
+  for(const [u,v] of [[.3,0],[-.3,0],[0,.3],[0,-.3]]){const n={...q};pacing(n,u,v);if(hypot(n.x-q.x-u,n.z-q.z-v)<.02)open.push(n)}
+ }
+ // Over the side amidships, as near the rail as there is room.
+ const way=side=>spots.filter(o=>o.l===0&&o.x*side>0).reduce((a,o)=>{const n=abs(o.z-L*.02)+(width(o.z/half)-abs(o.x))*2.4;return !a||n<a.n?{...o,n}:a},null)
+ const chest={x:-(width(.76)-.95),z:half*.76,y:floorY+.03},colours={x:0,z:half-.62,y:floorY+.03}
+ const plan={hull,L,B,half,width,start:way(1),floors,standing,free,pacing,overside,unwalled,spots,way,chest,colours,solid,floorY,deckY:sheer(0)+.05}
+ plans.set(hull,plan);return plan
+}
+export const wayBetween=(a,b)=>hypot(a.x-b.x,a.z-b.z)+abs(a.y-b.y)*3
+// A ship that has been boarded, and the word for her deck.
+export const deckId=e=>'e:'+e.id
+export const shipOfDeck=(fleet,id)=>fleet?.enemies?.find(e=>'e:'+e.id===id)

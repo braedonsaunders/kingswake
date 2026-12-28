@@ -35,6 +35,7 @@ import {echoAction} from './echoes.js'
 import {hailAction,tradeAction} from './afloat.js'
 import {ferryAction} from './ferries.js'
 import {steamAction,tickSteamers} from './steamers.js'
+import {boardersAction,tickBoarders} from './boarders.js'
 import {innAction} from './keepers.js'
 import {holdAction,tickHolds} from './holds.js'
 import {holdAt} from '../shared/holds.js'
@@ -261,6 +262,7 @@ export class World{
   if(a.type==='hail')return hailAction(this,p,a)
   if(a.type==='ferry')return ferryAction(this,p,a)
   if(a.type==='steam')return steamAction(this,p,a)
+  if(a.type==='boarders')return boardersAction(this,p,a)
   if(a.type==='inn')return innAction(this,p,a)
   if(a.type==='swap')return tradeAction(this,p,a)
   if(a.type==='hold')return holdAction(this,p,a)
@@ -555,7 +557,7 @@ export class World{
   const prev=w.time
   w.time=Math.round((w.time+stepTime)*10)/10
   const now=w.time
-  for(const part of [tickSoar,tickNavy,tickRealm,workOutposts,tickHolds,tickSteamers,tickMarches,tickAngling,tickFlights,tickCards,tickPlaces,tickManitou,tickDrift,tickRaces,tickArchery,tickThieves,tickSkies,tickTunes,tickFallen,tickDoing])this.safe(part.name,()=>part(this))
+  for(const part of [tickSoar,tickNavy,tickRealm,workOutposts,tickHolds,tickSteamers,tickBoarders,tickMarches,tickAngling,tickFlights,tickCards,tickPlaces,tickManitou,tickDrift,tickRaces,tickArchery,tickThieves,tickSkies,tickTunes,tickFallen,tickDoing])this.safe(part.name,()=>part(this))
   if(Math.floor(prev*1.5)!==Math.floor(now*1.5)){
    let crews=1+w.builds.filter(b=>b.done&&b.kind==='cottage').length
    for(const b of w.builds)if(!b.done&&crews&&this.work(b)){

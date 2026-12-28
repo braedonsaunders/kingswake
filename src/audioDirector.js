@@ -283,12 +283,21 @@ export class Director{
   let near=1e9,hunted=false
   for(const e of foes){
    const d=away(e,p),at=e,id=number(e.id),kind='bandit'
-   const old=this.foes.get(e.id),now_={target:e.target,hp:e.hp,wind:e.wind,x:e.x,z:e.z}
+   const old=this.foes.get(e.id),now_={target:e.target,hp:e.hp,wind:e.wind,waits:e.waits,x:e.x,z:e.z}
    this.foes.set(e.id,now_)
    if(e.hp<=0)continue
    near=min(near,d)
    if(e.target===own||e.raid&&d<26)hunted=true
    if(!old)continue
+   // A crew on its own deck has other things on its mind than the road.
+   if(e.sailor){
+    if(e.kind==='captain'){if(old.waits&&!e.waits)s.bark('captain','deck',{id:e.captain??id,at,rank:3,wait:2});continue}
+    if(!this.boarded||now>this.boarded+40){this.boarded=now;s.bark(kind,'deck',{id,at,rank:3,wait:2})}
+    else if(e.target===own&&old.target!==own)s.bark(kind,'deck',{id,at,rank:2,wait:.8,chance:.5})
+    else if(e.wind&&!old.wind&&e.target===own)s.bark(kind,'attack',{id,at,chance:.4,wait:0})
+    if(e.hp<old.hp&&e.hp<34&&foes.filter(q=>q.hp>0).length<3)s.bark(kind,'deckflee',{id,at,delay:.5,chance:.8})
+    continue
+   }
    if(e.target===own&&old.target!==own)s.bark(kind,'spot',{id,at,rank:2,wait:.8})
    else if(e.wind&&!old.wind&&e.target===own)s.bark(kind,'attack',{id,at,chance:.5,wait:0})
    else if(!e.target&&d<24&&!hunted&&this.due('camp',now,14,40))s.bark(kind,'idle',{id,at,r:30})

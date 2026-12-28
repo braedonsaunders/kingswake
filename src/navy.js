@@ -77,7 +77,7 @@ export function makeNavy(scene,g,chart,{send,note,exit,ashore,wave,pause}){
   }else if(page==='map')html=chartUI(s,selected,goal(),sites().length)
   else if(page==='guide')html=guide(s,confirm)
   else if(page==='orders')html=wheelUI(s)
-  else if(page==='board')html=boarding(s,g.w.fleet.enemies.find(e=>e.id===s.board.enemy),g.w.time)
+  else if(page==='board')html=boarding(s,g.w.fleet.enemies.find(e=>e.id===s.board.enemy),g.w.time,tight(),overThere())
   else html=helmUI()
   ui.innerHTML=html
   if(page==='map')get('selection').innerHTML=chartInfo(s,selected,chart,routePreview)
@@ -199,6 +199,8 @@ export function makeNavy(scene,g,chart,{send,note,exit,ashore,wave,pause}){
     counter={choice:+k,key:boardKey}
     for(const b of ui.querySelectorAll('.nv-clash [data-nav^="fight"]'))b.classList.toggle('nv-chosen',b.dataset.nav===command)
     return
+   case 'storm':if(tight())send('boarders',{op:'storm'});else note('Wait until the lines are tight');return
+   case 'marines':if(ship().board?.how!=='marines')act('marines');return
    case 'cut':act('cut');return
    case 'wheel':if(shipmates(g).length)act('wheel');return
    case 'leave':send('mate',{op:'leave'});return
@@ -306,7 +308,9 @@ export function makeNavy(scene,g,chart,{send,note,exit,ashore,wave,pause}){
   if(losing&&!['Escape','KeyV'].includes(code))return
   const number=/^Digit[1-4]$/.test(code)?Number(code.slice(-1)):0
   if(page==='board'){
-   if(number&&number<4)handle('fight/'+(number-1))
+   if(s.board?.how==='marines'&&!s.board.clear){if(number&&number<4)handle('fight/'+(number-1))}
+   else if(code==='KeyE'||code==='Space'||code==='Enter')return handle('storm')
+   else if(code==='KeyQ')return handle('marines')
    if(code==='Escape')handle('cut')
    return
   }
@@ -486,12 +490,12 @@ export function makeNavy(scene,g,chart,{send,note,exit,ashore,wave,pause}){
    if(item&&!item.disabled)handle(item.dataset.nav)
   })
  }
- function close(){
+ function close(keep){
   if(!enabled)return
   if(camera?.view?.enabled)camera.clearViewOffset()
   blur();enabled=false;events.abort()
   ui.hidden=true;ui.replaceChildren();fx.group.visible=false
-  for(const m of marks.values())m.model.dispose()
+  for(const [id,m] of marks)if(!keep?.(id,m.model))m.model.dispose()
   marks.clear()
   convoy.reset()
   if(slipway){dispose(slipway);slipway=null}
@@ -600,7 +604,7 @@ export function makeNavy(scene,g,chart,{send,note,exit,ashore,wave,pause}){
   let mark=marks.get(q.id),key=fitKey(q)+(q.mascot||'')+(main?'*':'')
   if(mark?.key!==key){
    mark?.model.dispose()
-   const m=model(q,main)
+   const m=g.boarders?.give(q.id)||model(q,main)
    scene.add(m.root);mark={model:m,key,x:q.x,z:q.z,yaw:q.yaw}
    marks.set(q.id,mark)
   }
@@ -753,10 +757,10 @@ export function makeNavy(scene,g,chart,{send,note,exit,ashore,wave,pause}){
   const foe=nearby()
   const wreck=nearest(s,g.w.fleet.wrecks)
   const beaten=nearest(s,enemies().filter(boardable)),off=beaten?range(s,beaten):1e9
-  if(off<grapple)return ['board','Board '+beaten.name]
+  if(off<grapple)return ['board','Board '+beaten.name.replace(/^The /,'the ')]
   if(wreck&&range(s,wreck)<=42)return ['loot','Recover salvage']
   if(clock-opened<4&&s.speed>1)return []
-  if(off<190)return ['near','Come within '+grapple+' m to board '+beaten.name]
+  if(off<190)return ['near','Come within '+grapple+' m to board '+beaten.name.replace(/^The /,'the ')]
   const liner=(!foe||range(s,foe)>=200)&&!s.board&&g.steam?.sea(s);if(liner?.by)return ['steam',liner.text]
   if(range(s,port)<=maxDock&&mine()&&Math.abs(s.speed)<13&&(!foe||range(s,foe)>80))return ['dock','Dock at '+port.name]
   // Calling out to her across the water waits for whatever is nearer.
@@ -851,7 +855,7 @@ export function makeNavy(scene,g,chart,{send,note,exit,ashore,wave,pause}){
   }
   if(s.active){
    if(s.board){
-    const key=s.board.until+'-'+s.board.stance
+    const key=s.board.how==='marines'?s.board.until+'-'+s.board.stance:'storm'+tight()+!!s.board.clear+pad.on+overThere()
     if(page!=='board'||key!==boardKey){boardKey=key;counter=null;show('board')}
     const bar=ui.querySelector('.nv-clash .nv-track i')
     if(bar)bar.style.width=clamp((s.board.until-g.w.time)/3.6*100,0,100)+'%'
@@ -879,7 +883,7 @@ export function makeNavy(scene,g,chart,{send,note,exit,ashore,wave,pause}){
    const track=q===local&&aim&&focus?.bank==='deck'&&focus.target
    const train=track?wrap(bearing(q,track)-q.yaw):null
    if(mark.deep){mark.model.root.position.y+=mark.deep;mark.deep=0}
-   mark.model.update(q.hp<=0&&mark.gone>2.9&&q.fire?{...q,fire:0}:q,g.clock,dt,wave,train,q===local&&travel===1,g.day,g.w.time,shipCompany(g,q));mark.q=q
+   mark.model.update(q.hp<=0&&mark.gone>2.9&&q.fire?{...q,fire:0}:s.board?.enemy===q.id&&(s.board.foot||s.board.clear)?{...q,crew:0,steady:true}:q,g.clock,dt,wave,train,q===local&&travel===1,g.day,g.w.time,shipCompany(g,q));mark.q=q
    if(q===local)mark.model.veil?.(sheer=damp(sheer,aim?1:0,aim?13:8,dt))
    // Everybody in the water. She fills, leans the way she was hit, and goes by the stern.
    const lost=q.hp<=0&&q.lost;if(!lost){mark.sink=0;mark.gone=0}
@@ -932,7 +936,11 @@ export function makeNavy(scene,g,chart,{send,note,exit,ashore,wave,pause}){
   return {page,suspended,drawn:local&&{x:local.x,z:local.z,yaw:local.yaw},aim:aim&&{bank:focus?.bank,source:aim.source,yaw:aim.yaw,enemy:focus?.pick?.id},tracked:locked,ship:s,preview:page==='yard'?draft:undefined,port:departure,chartPin:selected,interaction:interact,viewYaw,
    wind:windAt(g.w.time),enemies:g.w.fleet.enemies,wrecks:g.w.fleet.wrecks,shots:g.w.fleet.shots}
  }
+ // The lines are short enough to step across.
+ const tight=()=>{const s=ship(),e=s.board&&g.w.fleet.enemies.find(q=>q.id===s.board.enemy);if(!e)return false;const a=specs(s),b=specs(e);return range(e,offset(s,s.board.side*((a.B+b.B)*.5+1.6),0))<1.3}
+ const overThere=()=>shipmates(g).filter(o=>o.travel?.deck?.hull).map(o=>o.name)
  g.deck=()=>page
+ g.hullRoot=id=>marks.get(id)?.model.root
  // Leaves the helm for a page of somebody else's.
  g.aside=then=>{blur();suspended=true;events.abort();ui.hidden=true;act('pause',{value:true});then()}
  // The lake book hands over a name. Steer for it, or for the nearest water to it.

@@ -61,6 +61,7 @@ const known={
 export const barks={
  ...Object.fromEntries(Object.entries(known).map(([who,[meet,again,deal]])=>[who,{meet:[meet],again:[again],deal:[deal]}])),
  'bandit-1':{
+  deck:['[shouting] Boarders! On the deck!','[growling] This is our ship. Mostly.'],deckflee:['[panicked] I can’t even swim!'],
   idle:['[grumbling] Half pay. Then no pay. Now it’s fish.','[muttering] Whoever took my dry socks, I’ll find out.','[yawns] Wake me if somebody rich comes by.'],
   spot:['[shouting] You there! Far enough!','[shouting] Company! On your feet!','[growling] Well now. What’s in the pack?'],
   attack:['[shouting] Come here!','[growling] Hold still!','[shouting] Have at them!','[shouting] Break that guard!'],
@@ -70,6 +71,7 @@ export const barks={
   down:['[shocked] The captain’s down! He’s down!'],
   win:['[grim chuckle] Check the pockets. Boots too.']},
  'bandit-2':{
+  deck:['[shouting] Oi! Wipe your feet!','[panicked] They’re over the rail!'],deckflee:['[panicked] I only came for the biscuits!'],
   idle:['[grumbling] I had a house once. It had a door and everything.','[muttering] It’s your turn to stir. It’s always your turn.','[sighs] Rain again. Marvellous.'],
   spot:['[shouting] Oi! Who said you could walk here?','[shouting] Over there, by the trees!','[mocking] Ooh, look. A visitor.'],
   attack:['[shouting] Get in there!','[shouting] Round the side! Go round!','[laughing] Too slow!','[shouting] Mine! This one’s mine!'],
@@ -79,6 +81,7 @@ export const barks={
   down:['[panicked] They’ve dropped the captain! What do we do?'],
   win:['[mocking] Should have paid the toll, friend.']},
  'bandit-3':{
+  deck:['[shouting] Over the side with them!'],deckflee:['[pained] I yield! Mind the knees!'],
   spotted:['[hissing] We’re seen! Leg it!','[shouting] Leave it! No, take it! Run!'],
   nabbed:['[breathless] All right, all right! It’s only a turnip!','[panting, laughing] You’ve a fair turn of speed, I’ll give you that.'],
   idle:['[muttering] The king owed me eleven months. I’m still counting.','[humming quietly] Mm, hm hm, down by the water...','[grumbling] One more night on this ground and my back’s done.'],
@@ -90,6 +93,7 @@ export const barks={
   down:['[shouting] Captain’s gone! It’s finished, lads!'],
   win:['[tired] That’s that. Put the fire back up.']},
  'bandit-4':{
+  deck:['[shouting] Repel boarders!'],deckflee:['[shouting] Where do I surrender?'],
   spotted:['[shouting] I told you somebody’d be up!','[urgently] Boat! Boat! Boat!'],
   nabbed:['[outraged] Mind the hat! Fine! Take it! It was heavier than it looked!','[sighs] Well, this is embarrassing.'],
   idle:['[bored] Count it again. It won’t get any bigger.','[quietly] Hush. I thought I heard a step.','[dry] Next winter I’m robbing somewhere warm.'],
@@ -270,18 +274,21 @@ export const barks={
   hot:['[calling out] Hot shot! Careful with those tongs!'],round:['[calling out] Round shot! Hull it is!'],
   idle:['Seven guns, and every one of them sulks in the damp.','Powder’s dry. I checked it twice. I’ll check it again.']},
  'captain-1':{
+  deck:['[shouting] Get off my deck! I’ve just had it scrubbed!'],
   hail:['[shouting across water] Heave to! Or don’t. I like a chase!','[shouting across water] That’s a pretty boat! I’ll have it!'],
   fire:['[shouting] Give ’em the lot!','[shouting] Fire, you dogs!'],
   hurt:['[furious] My rudder! Do you know what that cost?'],
   flee:['[shouting across water] Another day! You hear me? Another day!'],
   sunk:['[shouting] Boats! To the boats!']},
  'captain-2':{
+  deck:['[coldly] Oh, if one must do everything oneself.'],
   hail:['[coldly, across water] By whose leave are you on this lake?','[calling across water] Strike your colours. I shan’t ask nicely.'],
   fire:['[commanding] As you bear. Fire.','[commanding] Again. And do try to hit them.'],
   hurt:['[outraged] How dare they!'],
   flee:['[shouting] Bring her about! This is beneath us!'],
   sunk:['[bitterly] Leave the china. Just go.']},
  'captain-3':{
+  deck:['[roaring] Out of my way! This one’s mine!'],
   hail:['[shouting across water] Cargo over the side and we’ll say no more!','[laughing, across water] You’re a long way from a harbour!'],
   fire:['[roaring] Fire!','[roaring] Send them to the bottom!'],
   hurt:['[angrily] Plug that! Plug it with somebody!'],

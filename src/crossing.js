@@ -72,7 +72,7 @@ export async function crossing(g,view,api){
   Object.assign(g.p,{travel:m.travel,district:m.district,atYard:m.atYard,flight:m.flight||null})
   if(m.travel){
    const entering=!g.walker
-   if(entering){navy?.close();env.camera.clearViewOffset()}
+   if(entering){const over=m.boarders?.op==='over';if(over)g.boarders.leap(m,env.camera);navy?.close(over?g.boarders.keep:null);env.camera.clearViewOffset()}
    if(!entering&&m.travel.swim&&g.swimmer?.active){
     g.swimmer.depth=m.travel.depth||0
     g.swimmer.vertical=0
@@ -167,6 +167,7 @@ export async function crossing(g,view,api){
   if(dry&&g.moored()&&g.first.step!==0)add(g.first.step===1?1.9:1.2,berth(),{text:(berth().own?'Go aboard ':'Row out to ')+g.p.ship.name,go:()=>api.board()})
   const steamer=g.steam.pier()
   if(steamer)add(dry?1.5:3,null,{text:g.steam.verb(steamer),go:()=>g.steam.board(steamer)})
+  const hooks=dry?null:g.boarders.climb(q);if(hooks)return hooks
   const rungs=dry?null:hulls.ladder(q)
   if(rungs)add(2.6,null,{text:'Climb aboard '+rungs.name,go:()=>api.board()})
   if(danger||!dry)return best
@@ -305,7 +306,7 @@ export async function crossing(g,view,api){
   // Somebody you have asked after comes before anywhere you meant to go.
   const seek=!danger&&g.town.seeking(),chosen=g.first.step>0&&(g.hunt||g.shorePin||g.picked||g.quests.pinned()||g.lakePin&&g.lakePin.name!==empty.name)
   if(chosen&&g.lakePin?.name===empty.name)g.lakePin=null
-  const begin=!danger&&!seek&&!chosen&&g.first.guide(),pin=!begin&&!seek&&(site||v.builds.find(b=>b.id===g.shorePin)||(g.hunt&&hunt)||g.lakePin)
+  const begin=g.boarders.guide()||!danger&&!seek&&!chosen&&g.first.guide(),pin=!begin&&!seek&&(site||v.builds.find(b=>b.id===g.shorePin)||(g.hunt&&hunt)||g.lakePin)
   const clue=!pin&&!danger&&g.quests.guide(),home=seek||!pin&&!danger&&!g.quests.pinned?.()&&g.town.guide(),story=begin||home||clue,person=!!seek
   const steps=q.swim&&town&&{...town.world(0,town.tip+4.3),y:0}
   const grip=q.swim&&pierLanding(town,q,g.w.province)
@@ -350,7 +351,7 @@ export async function crossing(g,view,api){
   if(!danger&&range>3.3&&range<350&&!(who&&who.role===target.role)){
    const height=target.y??chart.height(target.x,target.z)
    const pos=targetPoint.set(target.x,height+(target.role?2.36:pin?.port?1.35:2.1),target.z).project(env.camera)
-   if(pos.z>0&&pos.z<1&&Math.abs(pos.x)<.92&&pos.y<.77&&pos.y>-.58&&!(pos.x< -.38&&pos.y>.6)){
+   if(pos.z>0&&pos.z<1&&Math.abs(pos.x)<.92&&pos.y<.77&&pos.y>-.58&&!(pos.x< -.38&&pos.y>.6)&&!(pos.y>.2&&Math.abs(pos.x)<.42&&document.body.classList.contains('titled'))){
     mark.hidden=false
     mark.style.left=((1+pos.x)*50)+'%'
     mark.style.top=((1-pos.y)*50)+'%'

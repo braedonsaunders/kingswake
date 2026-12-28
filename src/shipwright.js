@@ -12,6 +12,7 @@ import {away,present,wear} from './figures.js'
 import {heraldry,visualTrim} from './navyLoft.js'
 import {mix,add,dot,cross,norm,hash,band,moulding,lathe,slab,glaze,ringed,rail,wale,bead,scale} from './timbers.js'
 export * from './timbers.js'
+import {form,stowage} from '../shared/hullDeck.js'
 import {pi,clamp,damp,liveries,specs,muzzle,sailing,apparentWind,wrap} from '../shared/navy.js'
 
 // The ships of the lake. Everything is measured from one set of lines: strakes
@@ -72,22 +73,14 @@ const X=[1,0,0],Y1=[0,1,0]
 
 // --- Lines -------------------------------------------------------------------
 function lines(s){
- const h=specs(s),{L,B,H}=h,tall=s.hull==='trader'||s.hull==='crown'
- const half=L/2,beam=B/2,castle=tall?1.75:.84
- const width=t=>beam*(t<0?max(.0005,1-(-t)**2.12)**.71:1-(tall?.27:.38)*t**2.3)
- const sheer=t=>H*(1+.12*t*t+.2*t**6)
- const waist=.94+.05*(H-1.3)
- // How far the bulwark stands above the deck edge: low amidships, up over the
- // quarterdeck in one sweep, and a little again at the bow.
- const wall=t=>waist+castle*smoothstep(t,.5,.63)+.34*smoothstep(-t,.52,.82)
- const inward=y=>.045*y
- const floorY=sheer(1)+castle,quarter=.6
+ // Her deck and rail come from the lines everybody walks by.
+ const h=specs(s),{H}=h,f=form(s.hull),{half,width,sheer,inward}=f
  function skinAt(side,t,u,pad=0){
   const cap=sheer(t),base=H*(-.98+.52*t**4-.32*t**5)
   return [side*(width(t)*sin(u*1.82)**.57+pad),base+(cap-base)*u,half*t*(1-.08*(1-u)*t**4)]
  }
  const outer=(side,t,y,pad=0)=>[side*(width(t)-inward(y)+pad),sheer(t)+y,half*t]
- return {...h,h,tall,half,beam,castle,width,sheer,waist,wall,inward,floorY,quarter,skinAt,outer}
+ return {...h,h,...f,skinAt,outer}
 }
 
 function planking(b,s,k){
@@ -260,7 +253,7 @@ function planking(b,s,k){
 }
 
 function decks(b,s,k,ports){
- const {L,B,H,half,width,sheer,castle,floorY,quarter,beam,tall}=k
+ const {L,H,half,width,sheer,castle,floorY,quarter,beam,tall,rise,steps,run:flight,stairs,flank}=k
  // Straight planks fore and aft, cut off along the waterway.
  const board=(x0,x1,z0,z1,y,edge,n)=>{
   const row=floor(hash(x0*7,z0)*13),slide=hash(x0*3,z1)
@@ -294,53 +287,51 @@ function decks(b,s,k,ports){
   moulding(b,'oak',dark,run.map(t=>[side*(width(t)-.13),sheer(t)+.02,half*t]),[side,0,0],[[-.12,-.03],[.06,-.03],[.06,.1],[-.03,.1],[-.12,.02]])
  }
  // The break of the quarterdeck: a panelled bulkhead with a cabin door.
- const z=half*quarter,W=width(quarter)-.12,rise=floorY-sheer(quarter),stair=.56
+ const z=half*quarter,W=width(quarter)-.12
  for(let i=0;i<ceil(W*2/.22);i++){
   const x=-W+i*.22,w=min(.22,W-x)
   b.face('hull',0xa87850,[x+w,H-.05,z],[x,H-.05,z],[x,floorY,z],[x+w,floorY,z],.85+.2*hash(i),[0,(i*5%13+.05)/13,0,(i*5%13+.95)/13,rise/1.8,(i*5%13+.95)/13,rise/1.8,(i*5%13+.05)/13])
  }
  moulding(b,'oak',oiled,[[-W-.05,floorY+.005,z-.04],[W+.05,floorY+.005,z-.04]],[0,0,-1],scale(wale,1.3,1))
  for(const e of sides){
-  for(const x of [stair+.1,W-.03])b.beam('oak',dark,[e*x,H-.02,z-.05],[e*x,floorY,z-.05],.14,.1)
+  for(const x of [flank+.1,W-.03])b.beam('oak',dark,[e*x,H-.02,z-.05],[e*x,floorY,z-.05],.14,.1)
   if(tall){
    // A low door to each side of the stairs.
-   const x=e*(stair+W)/2,d=.38
+   const x=e*(flank+W)/2,d=.38
    b.box('hull',red,x,H+.04,z-.045,d*2,1.42,.05);b.box('oak',dark,x-d-.05,H,z-.06,.1,1.52,.1);b.box('oak',dark,x+d+.05,H,z-.06,.1,1.52,.1);b.box('oak',dark,x,H+1.46,z-.06,d*2+.24,.1,.12)
    for(const y of [.3,1.12])b.box('plain',iron,x,H+y,z-.074,d*1.8,.05,.012)
    lathe(b,'brass',brass,x+e*d*-.7,H+.72,z-.1,[[0,0],[.028,.01],[.028,.04],[0,.05]],9)
   }
  }
- // Stairs up the middle: treads housed in two strings, with rails.
- const steps=max(3,round(rise/.21)),run=.235*steps
- for(let i=0;i<steps;i++){
-  const y=H+.03+rise*(i+1)/steps-.045
-  b.box('oak',honey,0,y,z-run+(i+.5)*.235,stair*2-.04,.045,.265)
- }
- for(const e of sides){
-  const a=[e*stair,H+.06,z-run-.02],c=[e*stair,floorY-.03,z-.02]
-  b.beam('oak',dark,a,c,.07,.26)
-  const foot=[e*stair,H,z-run+.05],top=[e*stair,floorY,z-.02]
-  for(const p of [foot,top])lathe(b,'oak',oiled,p[0],p[1],p[2],[[.05,0],[.05,.24],[.032,.27],[.046,.36],[.032,.5],[.044,.72],[.05,.74],[.05,.86],[.066,.88],[.05,.94],[.0,.97]],14)
-  b.tube('hemp',cream,hang(add(foot,[0,.84,0]),add(top,[0,.84,0]),.05,8),.02,7)
- }
- // Balustrade along the break.
- const posts=max(3,round((W-stair-.1)/.24))
- for(const e of sides){
-  for(let i=0;i<=posts;i++){
-   const x=e*(stair+.04+(W-stair-.06)*i/posts),thick=i===0||i===posts
-   lathe(b,'oak',thick?dark:oiled,x,floorY+.02,z+.05,thick?[[.055,0],[.055,.8],[.07,.82],[.07,.86],[.04,.9]]:[[.036,0],[.036,.07],[.02,.1],[.034,.2],[.04,.27],[.026,.42],[.018,.55],[.034,.62],[.034,.72]],thick?14:10)
+ // The stairs: treads housed in two strings, with rails.
+ for(const {x:cx,w:stair} of stairs){
+  for(let i=0;i<steps;i++)b.box('oak',honey,cx,H+.03+rise*(i+1)/steps-.045,z-flight+(i+.5)*.235,stair*2-.04,.045,.265)
+  for(const e of sides){
+   const x=cx+e*stair,a=[x,H+.06,z-flight-.02],c=[x,floorY-.03,z-.02]
+   b.beam('oak',dark,a,c,.07,.26)
+   const foot=[x,H,z-flight+.05],top=[x,floorY,z-.02]
+   for(const p of [foot,top])lathe(b,'oak',oiled,p[0],p[1],p[2],[[.05,0],[.05,.24],[.032,.27],[.046,.36],[.032,.5],[.044,.72],[.05,.74],[.05,.86],[.066,.88],[.05,.94],[.0,.97]],14)
+   b.tube('hemp',cream,hang(add(foot,[0,.84,0]),add(top,[0,.84,0]),.05,8),.02,7)
   }
-  moulding(b,'oak',oiled,[[e*(stair-.02),floorY+.76,z+.05],[e*(W+.04),floorY+.76,z+.05]],[0,0,1],scale(rail,.72,.9))
+ }
+ // Balustrade along the break, open at the head of every flight.
+ const gaps=[-W-.02,...stairs.flatMap(o=>[o.x-o.w,o.x+o.w]),W+.02]
+ for(let g=0;g<gaps.length;g+=2){
+  const from=gaps[g]+.04,to=gaps[g+1]-.04,posts=max(3,round((to-from)/.24))
+  for(let i=0;i<=posts;i++){
+   const thick=i===0||i===posts
+   lathe(b,'oak',thick?dark:oiled,from+(to-from)*i/posts,floorY+.02,z+.05,thick?[[.055,0],[.055,.8],[.07,.82],[.07,.86],[.04,.9]]:[[.036,0],[.036,.07],[.02,.1],[.034,.2],[.04,.27],[.026,.42],[.018,.55],[.034,.62],[.034,.72]],thick?14:10)
+  }
+  moulding(b,'oak',oiled,[[from-.06,floorY+.76,z+.05],[to+.06,floorY+.76,z+.05]],[0,0,1],scale(rail,.72,.9))
  }
  // Main hatch: coaming, grating, and the dark below it.
- const open=(taken,gap)=>[.03,-.03,.08,-.08,.12,-.12,.16,.19,-.16].reduce((a,z)=>{const near=min(...taken.map(m=>abs(m-z)));return near*L>gap&&a==null?z:a},null)??.12
- const taken=k.masts.map(m=>m[0]),w=min(1.15,B*.17),d=min(1.6,L*.07),hole=open(taken,d+.5),hz=L*hole,drum=open([...taken,hole],d+1.6)*L,hy=deck(0,0)-.005
+ const {w,d,hole,drum}=stowage(s.hull),hz=L*hole,hy=deck(0,0)-.005
  for(const e of sides){b.box('oak',dark,e*w,hy,hz,.12,.2,d*2+.12);b.box('oak',dark,0,hy,hz+e*d,w*2-.12,.2,.12)}
  b.face('plain',0x090706,[-w,hy+.05,hz+d],[w,hy+.05,hz+d],[w,hy+.05,hz-d],[-w,hy+.05,hz-d])
  const nx=round(w*2/.135),nz=round(d*2/.135)
  for(let i=1;i<nx;i++)b.box('oak',oiled,-w+w*2*i/nx,hy+.115,hz,.05,.05,d*2-.1)
  for(let i=1;i<nz;i++)b.box('oak',oiled,0,hy+.125,hz-d+d*2*i/nz,w*2-.1,.05,.05)
- return {deck,drum,stair,quarterZ:z,run}
+ return {deck,drum,stair:flank,quarterZ:z,run:flight}
 }
 
 function bow(b,s,k){
@@ -728,9 +719,9 @@ function rigging(root,s,k,made,badge,plain,detail,sprit){
  staff.tube('oak',paint,[[0,y-.7,z0],mix([0,y-.7,z0],tip,.5),tip],t=>.05*(1-.45*t),10)
  lathe(staff,'gilt',trim,tip[0],tip[1]-.02,tip[2],[[.02,0],[.055,.03],[.055,.07],[.02,.1],[.0,.16]],10)
  root.add(staff.finish(palette))
- flag([0,tip[1]-.08,tip[2]],badge,B*.55,B*.31)
+ flag([0,tip[1]-.08,tip[2]],badge,B*.55,B*.31);const colours=flags.at(-1).flag
  let open=1,heading
- return (t,s,docked,helm,dt,worldTime)=>{
+ return Object.assign((t,s,docked,helm,dt,worldTime)=>{
   const f=sailing(s,worldTime),side=clamp(sin(f.rel)*5,-1,1),air=apparentWind(s,f.wind)
   // Cloth streams along +x. In a lull it hangs before it fills on the new
   // tack, instead of flipping as the wind passes through zero.
@@ -741,7 +732,7 @@ function rigging(root,s,k,made,badge,plain,detail,sprit){
   open=docked?damp(open,s.examine?.095:1,5.75,dt):.073+(helm?.6:.927)*s.canvas
   const trimmed=docked?-.92:visualTrim(s,f)
   for(const run of parts)run(t,open,clamp(f.top/12,0,1),trimmed,side,dt)
- }
+ },{lower:k=>{colours.position.y=tip[1]-.08-k*2.75;colours.position.z=tip[2]-k*.8;colours.visible=k<.985}})
 }
 
 // --- Fighting and working gear --------------------------------------------------
@@ -983,7 +974,7 @@ function company(root,s,k,deck,detail,wheel){
   const who=list?.steer;party(list,t,roll,first,far)
   if(who&&!far&&!same(helmsman,who,eldest(list.all,who))){helmsman=person(who,list.all,helmsman);helmsman.group.position.set(wheel[0],floorY+.02,wheel[2]+.62)}
   helmsman.who=who?.id
-  helmsman.group.visible=!far&&!(first&&(!who||who.id===list.me));first&&=!helmsman.group.visible
+  helmsman.group.visible=!far&&!s.steady&&!(first&&(!who||who.id===list.me));first&&=!helmsman.group.visible
   if(!far&&!first){
    helmsman.group.rotation.z=-roll*.35
    helmsman.update(t,0,0,false,{tool:'hands'},t)
@@ -1109,6 +1100,8 @@ export function model(s,detail=true){
    thin=k
    for(const m of sheets)m.userData.veil.value=k>.985?2:k
   },
+  // Her colours, from the top of the staff to somebody's arms.
+  lower:k=>sail.lower(k),
   spot:id=>crew.spot(id),stand:id=>crew.stand(id),
   update(s,t,dt,wave,aim=null,helm=false,day=1,worldTime=t,list=null){
    const {yaw,x,z}=s,far=away(x,root.position.y+3,z)
@@ -1130,7 +1123,7 @@ export function model(s,detail=true){
    const bow=height(0,-k.L*.37),stern=height(0,k.L*.37),left=height(-k.B*.43,0),right=height(k.B*.43,0)
    pitch=damp(pitch,(bow-stern)/(k.L*.74)+sin(t*1.05+s.id)*.009+abs(s.speed)*.0012,3.9,dt)
    const calm=s.mascot==='wilson'?.58:1
-   roll=damp(roll,s.heel*(.4+.6*calm)+calm*((right-left)*.46/k.B+.016*sin(t*1.47))+(abs(s.id)%2?1:-1)*.1*clamp((hurt.value-.55)/.45,0,1),5.6,dt)
+   roll=damp(roll,s.heel*(.4+.6*calm)+calm*((right-left)*.46/k.B+.016*sin(t*1.47))+(abs(s.id)%2?1:-1)*(s.steady?.03:.1)*clamp((hurt.value-.55)/.45,0,1),5.6,dt)
    root.position.set(x,damp(root.position.y,(bow+stern+left+right)*.25+sin(t*1.87)*.031,5,dt),z)
    root.rotation.set(pitch,-yaw,roll,'YXZ')
    if(lamp)lamp.intensity=(.94+.035*sin(t*12)+.027*cos(t*7))*(1-day*.96)*(22+k.L*1.5)

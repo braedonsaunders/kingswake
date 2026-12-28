@@ -18,7 +18,8 @@ export const haven=(world,q)=>nearest(q,havens(world))
 const msg=(w,s,text,sound='')=>{w.msg(text,sound,s.id);if(s.id>0)for(const p of w.active.values())if(p.mate===s.id)w.msg(text,sound,p.id)}
 const point=p=>Number.isFinite(p?.x)&&Number.isFinite(p.z)&&Math.abs(p.x)<100000&&Math.abs(p.z)<100000
 // A ship whose people have all gone up to look at the lake is left alone.
-const combatants=w=>[...new Set([...w.active.values()].filter(p=>!p.travel&&!p.soar).map(p=>p.ship))].filter(s=>s?.active&&s.hp>0)
+// A ship whose captain has gone over the enemy's rail is still in the fight.
+const combatants=w=>[...new Set([...w.active.values()].filter(p=>(!p.travel||p.travel.deck?.hull||p.travel.swim&&p.ship?.board&&range(p.travel,p.ship)<90)&&!p.soar).map(p=>p.ship))].filter(s=>s?.active&&s.hp>0)
 const danger=(w,s,r=300)=>w.w.fleet.enemies.some(e=>e.hp>0&&!e.struck&&(e.pie===undefined||e.roused)&&range(e,s)<r)
 const closePort=(w,s)=>haven(w,s)
 function fx(world,s,kind,data={}){
@@ -61,6 +62,7 @@ function still(s){
 }
 export function leaveNavy(world,p){
  if(!p.ship)return
+ if(p.travel?.deck?.hull)p.travel=null
  if(p.mate)signOff(world,p)
  else for(const q of hands(world,p.ship))if(q!==p){signOff(world,q);world.msg(p.name+' has gone ashore for the night. You have your own ship','canvas',q.id)}
  world.helms.delete(p.id)
@@ -164,12 +166,12 @@ function hold(s){
 }
 function board(world,s){
  const e=nearest(s,world.w.fleet.enemies.filter(e=>e.hp>0&&boardable(e)))
- if(!e||range(e,s)>grapple)return msg(world,s,'Come within '+grapple+' m of a ship that has struck')
+ if(!e||range(e,s)>grapple)return msg(world,s,'Come within '+grapple+' m of a ship that is dead in the water')
  if(s.hooks>world.w.time)return msg(world,s,'Still clearing the hooks  ·  '+Math.ceil(s.hooks-world.w.time)+' s')
  if(e.lock)return msg(world,s,'Another crew has the lines')
  hold(s);hold(e)
  e.lock=s.id
- s.board={enemy:e.id,stage:0,side:Math.sin(bearing(s,e)-s.yaw)<0?-1:1,until:world.w.time+4,stance:Math.abs(e.id)%3}
+ s.board={enemy:e.id,stage:0,side:Math.sin(bearing(s,e)-s.yaw)<0?-1:1,until:world.w.time+4,stance:Math.abs(e.id)%3,how:''}
  fx(world,s,'grapple',{ex:e.x,ez:e.z})
 }
 // God mode covers whatever is under your feet as well.
@@ -237,8 +239,11 @@ export function navyAction(world,p,a){
  if(s.hp<=0)return
  if(a.op==='wheel')return wheel(world,p)
  if(s.board){
-  if(a.op==='fight'&&[0,1,2].includes(a.choice)&&s.board.until-now<3.28)clash(world,s,a.choice)
-  else if(a.op==='cut'){s.board=null;s.hooks=now+9;msg(world,s,'Cut loose  ·  The hooks want clearing before they are thrown again','anchor')}
+  // While somebody is over there with a sword, nothing else happens.
+  if(s.board.foot)return
+  if(a.op==='marines'&&!s.board.clear&&!s.board.how){s.board.how='marines';s.board.until=now+4;return}
+  if(a.op==='fight'&&[0,1,2].includes(a.choice)&&s.board.until-now<3.28&&!s.board.clear){s.board.how='marines';clash(world,s,a.choice)}
+  else if(a.op==='cut'){const e=world.w.fleet.enemies.find(e=>e.id===s.board.enemy);if(e){e.lock=0;e.anchor=false}s.board=null;s.hooks=now+9;msg(world,s,'Cut loose  ·  The hooks want clearing before they are thrown again','anchor')}
   return
  }
  if(steering.has(a.op)&&helmsman(world,s)!==p.id)return
@@ -383,7 +388,7 @@ function fire(world,s,bank,target){
  s.sway-=side*(deck?.16:.92);s.heel+=side*(deck?.025:.085)
  s.speed-=Math.cos(aim.yaw-s.yaw)*(deck?.18:.5)
 }
-function defeat(w,e,killer,prize=false){
+export function defeat(w,e,killer,prize=false){
  if(e.dead)return
  e.dead=true;e.hp=0
  const f=w.w.fleet,pay=7+specs(e).guns*3
@@ -516,6 +521,7 @@ function haulIn(w,s,e){
  e.yaw=wrap(e.yaw+clamp(near,-.7*dt,.7*dt));e.speed=e.sway=e.turn=0
 }
 function skipper(w,e,targets){
+ const held=e.lock&&targets.find(p=>p.board?.enemy===e.id);if(held)return haulIn(w,held,e)
  const s=nearest(e,targets.filter(p=>p.active&&!p.shroud&&!p.racing&&!(w.helms.get(p.id)?.calm>w.w.time))),now=w.w.time
  if(!s&&e.pie!==undefined&&!e.lock&&!boardable(e))return step(w,e,specs(e),keepStation(w,e))
  if(!s){
@@ -523,15 +529,11 @@ function skipper(w,e,targets){
   step(w,e,specs(e),.3)
   return
  }
- if(e.lock){
-  const by=targets.find(p=>p.board?.enemy===e.id)
-  if(by)return haulIn(w,by,e)
-  e.lock=0;e.anchor=false
- }
+ if(e.lock){e.lock=0;e.anchor=false}
  // Beaten is beaten. The sails come down, she loses her way, and she waits.
  if(boardable(e)){
-  if(!e.struck){e.struck=true;e.aimAt=0;msg(w,s,e.name+' has struck  ·  Come alongside to board her','success')}
-  Object.assign(e,{sail:0,oars:0,anchor:false,tactic:'Struck her colours'})
+  if(!e.struck){e.struck=true;e.aimAt=0;msg(w,s,e.name+' is dead in the water  ·  Come alongside and board her','success')}
+  Object.assign(e,{sail:0,oars:0,anchor:false,tactic:'Dead in the water'})
   e.speed*=1-.5*dt;return step(w,e,specs(e),0)
  }
  e.struck=false
@@ -539,7 +541,7 @@ function skipper(w,e,targets){
  if(pie&&!minded(w,e,s))return step(w,e,specs(e),keepStation(w,e))
  const d=range(s,e),a=bearing(e,s),rel=wrap(a-e.yaw),sign=rel>0?1:-1
  const captain=pie?wing:companies[e.company]||companies[1],broad=d<captain.distance+81
- const charge=captain.ram&&d<127&&Math.abs(rel)<.59&&e.rig>40&&now>(e.ramAt||0)+8
+ const charge=captain.ram&&!s.board?.foot&&d<127&&Math.abs(rel)<.59&&e.rig>40&&now>(e.ramAt||0)+8
  let turn=broad&&!charge?rel-sign*(pi/2+clamp((captain.distance-d)*.011,-1.1,.8)):rel
  const ahead=offset(e,0,-34-Math.abs(e.speed)*2.4)
  if(w.atlas.height(ahead.x,ahead.z)>-1.5)turn=sign*2
@@ -550,6 +552,8 @@ function skipper(w,e,targets){
  if(e.fat){turn=run(w,e);e.sail=3;e.tactic='Running for it'}
  const h=specs(e)
  step(w,e,h,clamp(turn*2.5,-1,1))
+ // They will not fire into two hulls lashed together, with their own people on one.
+ if(s.board?.foot){e.aimAt=0;return}
  if(d>330||!broad&&d>h.gun.reach){e.aimAt=0;return}
  const bank=sign<0?'left':'right'
  for(const side of [bank,'deck']){
@@ -754,13 +758,13 @@ export function tickNavy(world){
  f.events=f.events.filter(q=>q.t>now-.85)
  f.wrecks=f.wrecks.filter(q=>q.until>now)
  for(const s of players){
-  const c=world.helms.get(helmsman(world,s)),p=world.active.get(s.id)
+  const c=world.helms.get(helmsman(world,s))||{helm:0,until:0},p=world.active.get(s.id)
   // A second player can join a paused voyage. Secure the unattended
   // ship on the first live tick without stopping the other crew's clock.
   if(c.paused&&!s.anchor)hold(s)
   if(c.until<now){c.helm=0;s.oars=0;c.burst=false}
   if(s.board&&!f.enemies.some(e=>e.id===s.board.enemy&&e.hp>0))s.board=null
-  if(s.board&&s.board.until<now)clash(world,s,-1)
+  if(s.board?.how==='marines'&&!s.board.foot&&!s.board.clear&&s.board.until<now)clash(world,s,-1)
   if(!s.active)continue
   // The hands haul for as long as the key is down and their wind lasts.
   const able=c.burst&&s.sail>0&&!s.anchor&&!s.board&&!s.passage&&!(s.fouled>0)

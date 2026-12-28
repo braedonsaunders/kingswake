@@ -31,7 +31,7 @@ export function makeParty(g,{send,note,held,place}){
    if(o.lifting)return ['Helping','']
    if(o.tuneEnd>t)return ['Playing the lute','']
    if(o.doing?.k==='sit')return ['Sitting down','']
-   if(q.deck)return ['On the steamer','']
+   if(q.deck)return [q.deck.hull?'Over the rail':'On the steamer','']
    if(q.swim)return ['In the water','']
    return [o.district&&o.district!==g.p.district?'In '+place(q,o.district):'','']
   }

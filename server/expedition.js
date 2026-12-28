@@ -16,6 +16,7 @@ import {signOff} from './mates.js'
 import {beside} from './rejoin.js'
 import {roadThreat} from '../shared/marches.js'
 import {deckMove} from './steamers.js'
+import {boardersMove} from './boarders.js'
 import {harbour,planks} from '../shared/harbours.js'
 import {clearSpot,wedged} from '../shared/unstuck.js'
 
@@ -93,7 +94,7 @@ export function expedition(world,p,a){
  if(q.deck){
   if(a.op!=='move')return
   holdTool(p,a.tool);p.guard=a.guard===true&&p.tool==='sword';p.aim=a.aim===true&&p.tool==='bow'
-  return deckMove(world,p,a)
+  return q.deck.hull?boardersMove(world,p,a):deckMove(world,p,a)
  }
  if(['priority','cancel','salvage'].includes(a.op)){
   const index=land.builds.findIndex(b=>b.id===a.id)

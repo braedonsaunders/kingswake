@@ -21,7 +21,7 @@ export function makeWounds(g){
  function begin(m,done){
   // Already on the ground, with a friend who did not get there.
   t=lying?.95:0;land=done;from=lying?.from||(random()<.5?-1:1);lying=null
-  const [a,b]=m.steam?['Put ashore','You wake on a mail sack at {port}, with a label tied to your button. It says NOT WANTED ON VOYAGE.'+(m.steam.back?' The Line has taken its '+m.steam.back+' crowns back.':'')]:waking[last=(last+1+(random()*3|0))%waking.length]
+  const [a,b]=m.boarders?['Thrown back','Four of them pick you up by the corners and count to three. You land on your own deck, more or less, and somebody hands you your hat.']:m.steam?['Put ashore','You wake on a mail sack at {port}, with a label tied to your button. It says NOT WANTED ON VOYAGE.'+(m.steam.back?' The Line has taken its '+m.steam.back+' crowns back.':'')]:waking[last=(last+1+(random()*3|0))%waking.length]
   dark.innerHTML='<div><h2>'+a+'</h2><p>'+b.replace('{port}',m.fell||'the landing')+'</p></div>'
   dark.hidden=false;document.body.classList.add('down')
   g.feedback=undefined
