@@ -67,13 +67,16 @@ export function createAngling(g,{send,note,pose,chart,clear}){
   model.page=bookPage=(bookPage+step+3)%3
   play('page',.64)
  }
+ let reeled=-9
  function back(){
   if(model.book){model.book=false;return}
   if(!['ready','caught','lost'].includes(model.phase)){
    act('stop');windAt=0;lastWire=g.p.fishing;pending=0
-   model.phase='ready';play('reel',.4)
+   model.phase='ready';play('reel',.4);reeled=g.clock
    return
   }
+  // A second tap while the line comes in does not put the rod away.
+  if(g.clock-reeled<1.6)return
   exit()
  }
  function down(k){
@@ -87,7 +90,7 @@ export function createAngling(g,{send,note,pose,chart,clear}){
     model.book=!model.book
     model.page=bookPage
     play('page',.7)
-   }
+   }else if(phase==='wait')g.note?.('Bring the line in first  \u00b7  '+(model.pad?'B':'R'))
    return
   }
   if(k==='KeyR'||k==='Back'){back();return}

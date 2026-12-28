@@ -48,7 +48,7 @@ export function makeSteamRide(g,{send,note,converse,modal,resume,dialog}){
   if(g.p.ship?.tow===d.id&&near(d,-5.75,plank.z,Y0,3))add(1,-6.4,plank.z,{text:'Back aboard '+g.p.ship.name,go:()=>send('steam',{op:'leave',how:'ship'})})
   if(near(d,spots.box.x,spots.box.z,Y0,2.1)){
    const open=b?.box===today(g.w.time)
-   if(open)add(.4,spots.box.x,spots.box.z,{soft:true,text:'Empty, and the door is open',go(){}})
+   if(open)add(.4,spots.box.x,spots.box.z,{soft:true,still:true,text:'Empty, and the door is open',go(){}})
    else if(b?.white>g.w.time)add(1.2,spots.box.x,spots.box.z,{focus:true,text:'Empty the strongbox  \u00b7  the purser is holding the door',go:()=>send('steam',{op:'box',force:true})})
    else if(loud)add(1.2,spots.box.x,spots.box.z,{focus:true,text:'Force the strongbox',go:()=>send('steam',{op:'box',force:true})})
    else add(.9,spots.box.x,spots.box.z,{focus:true,text:'The strongbox',go:tryBox})

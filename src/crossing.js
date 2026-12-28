@@ -205,7 +205,8 @@ export async function crossing(g,view,api){
   const boat=g.hail?.near()
   if(boat)return {soft:true,text:g.hail.verb(boat),go:()=>g.hail.hail(boat)}
   const tale=g.quests.ready()
-  if(tale)return {soft:true,text:tale.page.task,go:()=>g.quests.talk(tale)}
+  // Somebody who is standing there in person is spoken to face to face.
+  if(tale&&!g.questFolk?.of(tale))return {soft:true,text:tale.page.task,go:()=>g.quests.talk(tale)}
   const rest=g.quests.bed()
   if(rest)return {soft:true,text:'Sleep at the inn, on the house',go:()=>g.quests.sleep(rest)}
   const own=g.skiffs.carried(q);if(own)return {soft:true,...own}

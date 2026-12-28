@@ -6,6 +6,8 @@ import {marches} from '../shared/marches.js'
 import {hoards} from '../shared/treasure.js'
 import {placeAt} from '../shared/places.js'
 import {seeded} from '../shared/rules.js'
+import {reserveAt} from '../shared/reserves.js'
+import old from '../shared/curioSpots.js'
 import {writeFileSync} from 'node:fs'
 const {sin,cos,PI,hypot,abs,max,min,round}=Math,tau=2*PI
 const {atlas}=new World(),H=(x,z)=>atlas.height(x,z),rng=seeded(4177)
@@ -39,9 +41,15 @@ const slots=Object.entries(kinds).flatMap(([k,o])=>Array.from({length:o.n},(_,i)
 const ports=[...atlas.ports],home=[]
 for(let r=0;r<3;r++)for(const p of ports)home.push(p)
 const taken=[],out={}
+// Whatever stands on good ground already stays there. None of it belongs on a reserve.
+for(const [slot,[x,z,y,yaw,d]] of Object.entries(old)){
+ if(reserveAt(x,z)){console.error('moving',slot,'off',reserveAt(x,z));continue}
+ out[slot]={slot,kind:slot.replace(/\d+$/,''),x,z,y,yaw,d,port:'',place:placeAt(x,z)?.name};taken.push(out[slot])
+}
 const order=slots.map((s,i)=>[i*7%slots.length,s]).sort((a,b)=>a[0]-b[0]).map(q=>q[1])
 let turn=0
 for(const slot of order){
+ if(out[slot])continue
  const kind=slot.replace(/\d+$/,''),{test,wide}=kinds[kind]
  let best=null,tries=0
  while(!best&&tries++<ports.length){
@@ -49,7 +57,7 @@ for(const slot of order){
   if(taken.some(q=>q.kind===kind&&hypot(q.x-p.landX,q.z-p.landZ)<5200))continue
   for(let i=0;i<(wide?16000:5200);i++){
    const a=rng()*tau,r=(p.kind==='capital'?520:285)+rng()*(wide?1500:560),x=p.landX+r*sin(a),z=p.landZ+r*cos(a),h=H(x,z)
-   if(h<.3||h>30||townAt(atlas,x,z))continue
+   if(h<.3||h>30||townAt(atlas,x,z)||reserveAt(x,z))continue
    if(fixed.some(s=>hypot(s.x-x,s.z-z)<(s.r||0)+90)||taken.some(s=>hypot(s.x-x,s.z-z)<170))continue
    const w=water(x,z);if(!w)continue
    const v=test(x,z,h,w);if(v<0)continue

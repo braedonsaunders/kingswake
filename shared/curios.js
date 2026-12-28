@@ -55,7 +55,7 @@ export const curios=[
  swing('swing1','The Town Swing','The rope has been replaced four times. The branch has not been looked at.',['The rope remembers you leaving. It does not remember you arriving.','That was further than last time. It was not, but it felt it.','You kept your eyes open. Good.']),
  swing('swing2','The Long One','Somebody has cut a notch in the tree for everyone who let go too late. There are a lot of notches.',['You let go. That is the main thing.','There is a proper way to do that. That was not it.','The lake was colder than it looked, and it looked cold.']),
  swing('swing3','The Quiet Swing','Nobody has worn the grass away here. Whoever swings on it must come by water.',['It is still going, back and forth, without you.','Something under the water got out of the way.','Nobody saw. It was very good, though.']),
- swing('swing4','The North Swing','There is a sign on the tree. It says NOT AFTER LUNCH.',['You did not land on anything. That is a good landing.','A loon has seen the whole thing.','You would like to do that again.']),
+ swing('swing4','The Elmwatch Swing','There is a sign on the tree. It says NOT AFTER LUNCH.',['You did not land on anything. That is a good landing.','A loon has seen the whole thing.','You would like to do that again.']),
 
  place('privy1',{name:'A Small House in the Woods',line:'It has a moon cut in the door. It also, going by the boots, has somebody in it.',far:'A very small house',solids:[{x:0,z:0,w:1.5,d:1.6,top:2.4}],sounds:[{key:'flies',v:.16,r:9}],
   marks:[{id:'door',x:0,z:1.5,reach:2,label:'Knock',talk:{name:'Somebody, inside',title:'Behind a door with a moon in it',nodes:on(
@@ -172,7 +172,7 @@ export const curios=[
   ['sign4','The Small Signpost',[['VEILWATER','15 MINUTES',.5],['VEILWATER IN FOG','A WEEK',.62],['SEA MONSTER','MOSTLY WEDNESDAYS',5.2],['LUNCH','NOT YET',3.3]],'It has been corrected, more than once, by somebody with a brush.']
  ].map(([id,name,boards,line])=>place(id,{name,line,boards,far:'A signpost, pointing at everything',solids:[{x:0,z:0,r:.14,top:3}],
   marks:[{id:'post',x:0,z:.7,reach:2.3,label:'Read the signpost',read:['The signpost',boards.map(([a,b])=>`<b>${a}</b><br><i>${b}</i>`).join('<br><br>')]}]})),
- birl('birl1','The North Bay Log','A log, a dock, and a slate with names on it. There is always a log. There is always a slate.'),
+ birl('birl1','The Cache Bay Log','A log, a dock, and a slate with names on it. There is always a log. There is always a slate.'),
  birl('birl2','The Weir Log','You stand on it. That is all. That has been all for a hundred years.')
 ]
 export const curioRanks=[{n:5,title:'Easily Distracted',gold:15},{n:15,title:'Always Takes the Long Way',gold:40},{n:30,title:'Finder of Odd Things',gold:90},{n:curios.length,title:'Keeper of Odd Things',gold:250}]
