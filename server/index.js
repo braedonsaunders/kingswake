@@ -129,7 +129,8 @@ async function jot(){
  if(room.jotting||room.unsaved)return
  room.jotting=true;const n=room.saves,file=room.file
  try{
-  await writeFile(file+'.new',JSON.stringify(room.world.save()),{mode:0o600,flush:true})
+  const text=JSON.stringify(room.world.save());room.size=text.length
+  await writeFile(file+'.new',text,{mode:0o600,flush:true})
   if(room.saves===n)renameSync(file+'.new',file)
  }catch{save()}
  room.jotting=false
@@ -254,8 +255,9 @@ setInterval(()=>{
   if(ticks%10===0)for(const p of room.world.active.values())room.world.safe('ashore',()=>ashore(room.world,p))
   room.world.safe('tell',tell)
  }else if(room)room.world.safe('tick',()=>room.world.tick())
- // Written down as it goes along, and less often while nobody is looking.
- if(room&&ticks%(room.clients.size?20:600)===0){if(room.unsaved)save();else jot()}
+ // Written down as it goes along, less often when there is a great deal of it
+ // and less often still while nobody is looking.
+ if(room&&ticks%(!room.clients.size?600:room.size>1e6?100:20)===0){if(room.unsaved)save();else jot()}
  if(ticks%150===0)for(const c of ws.clients){
   if(quiet(c))cut(c,'no answer')
   else c.ping()

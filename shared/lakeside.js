@@ -177,9 +177,11 @@ export function outpostError(w,chart,b){
   if(airOf(b.kind)||['lamp','wall'].includes(b.kind)){if(hasDoor(q.kind)&&inside(b,doorway(q,1.15),.2))return 'That would block the door of the '+plans[q.kind].name.toLowerCase()}
  }
  if(Object.values(w.logs).some(q=>inside(b,q,.6)))return 'Split the trunk first'
- if(w.builds.length>=350)return 'The lake is fully settled'
+ if(w.builds.length>=room)return 'The lake has '+room.toLocaleString('en')+' buildings, and that is the most it can hold'
  return ''
 }
+// How many buildings there can be on the whole lake, whoever put them there.
+export const room=5000
 export function nearbyGround(chart,p,x,z,w){
  const town=townAt(chart,x,z)
  let y=town?.reserved(x,z)?town.ground(x,z):chart.floor(x,p.y,z)

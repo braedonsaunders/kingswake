@@ -96,3 +96,10 @@ test('names, wishes and jobs hold together',()=>{
  for(const [k,b] of Object.entries(works)){assert.ok(plans[k]?.name&&plans[k].desc,k);if(b.jobs)assert.ok(jobs[b.job],k);for(const q of spotsOf({kind:k,x:0,z:0,y:0,r:1,id:1}))assert.ok(Number.isFinite(q.x+q.z+q.a))}
  assert.ok(helper.name)
 })
+test('there is room for many towns, and a plain answer when there is none left',()=>{
+ const world=new World(null),v=world.w.province,at={kind:'camp',x:-18390,z:2271,r:0}
+ v.holds=Array.from({length:39},(_,i)=>({id:i+1,x:1e6+i*1000,z:0,name:'Far '+i,grade:0}))
+ assert.equal(outpostError(v,world.atlas,at),'');v.holds.push({id:99,x:2e6,z:0,name:'Last',grade:0});assert.match(outpostError(v,world.atlas,at),/40 towns on the lake already/)
+ v.holds=[];v.builds=Array.from({length:4999},(_,i)=>({id:i+1,kind:'lamp',x:1e6+i*9,z:0,r:0,done:true}))
+ assert.equal(outpostError(v,world.atlas,at),'');v.builds.push({id:5000,kind:'lamp',x:2e6,z:0,r:0,done:true});assert.match(outpostError(v,world.atlas,at),/5,000 buildings/)
+})

@@ -8,7 +8,7 @@ import {reserveAt} from './reserves.js'
 import {nearbyGrove} from './grove.js'
 import {siteAt} from './sites.js'
 const {min,max,hypot,sin,cos,floor,round,abs,atan2,PI}=Math
-export const DAY=2400,reach=120,apart=420
+export const DAY=2400,reach=120,apart=420,towns=40
 // The metres round a fire that feet are counted on, and how worn a count looks.
 export const feet={R:132,W:265}
 export const wornBy=n=>n<2?0:n<5?1:n<9?2:n<15?3:n<23?4:n<34?5:n<47?6:7
@@ -130,7 +130,7 @@ export function holdError(w,chart,b){
  if(own)return own+' is reserve land. It is somebody’s home already.'
  const {holds=[]}=w
  if(b.kind==='camp'){
-  if(holds.length>=8)return 'Eight places are enough to look after'
+  if(holds.length>=towns)return 'There are '+towns+' towns on the lake already, and that is the most it can hold'
   if(holds.some(h=>distance(h,b)<apart))return 'Too close to '+holds.find(h=>distance(h,b)<apart).name
   const source=chart.source||chart,port=source.nearest(b.x,b.z)
   if(hypot(port.landX-b.x,port.landZ-b.z)<(port.kind==='capital'?700:430))return 'Too close to '+port.name+'. Find a shore of your own.'

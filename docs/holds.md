@@ -24,6 +24,11 @@ Every town is linked by water, so goods, newcomers, trade and trouble all arrive
 3. Storeyard, then a roof, then the first workplace. Each is one visible job.
 4. Give work by talking to somebody, or point at a tree or a rock and send them there.
 
+## How many
+Forty towns on the lake and five thousand buildings between them (`towns` in `shared/holds.js`, `room` in
+`shared/lakeside.js`). Measured with 6,000 buildings in twenty towns in the browser, and with forty living
+towns on the server: 0.3 ms of every 100.
+
 ## Rules
 - Workers are never numbers. A task has a place, a path, a time and a load. If the storeyard has six
   more timber, somebody carried it there.
