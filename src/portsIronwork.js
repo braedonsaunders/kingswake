@@ -188,15 +188,33 @@ function emblem(b,trade){
   poly(b,'brass',gilt,[[-.17,-.24],[.13,-.24],[.115,.1],[-.155,.1]],.001)
   for(const y of [-.18,.03])b.box('brass',0xb77b2f,-.02,y,.006,.3,.026,.012)
   b.tube('brass',gilt,[[.12,.05,.008],[.23,.03,.008],[.25,-.07,.008],[.21,-.15,.008],[.12,-.17,.008]],.018,6)
-  for(const [x,y,r]of[[-.13,.12,.06],[-.05,.15,.07],[.05,.14,.065],[.12,.1,.045],[.15,.03,.03]])disc(b,'lime',0xfffaf0,x,y,r,.004+r*.03)
+  for(const [x,y,r]of[[-.13,.12,.06],[-.05,.15,.07],[.05,.14,.065],[.12,.1,.045],[.15,.03,.03]])disc(b,'plain',0xfffaf0,x,y,r,.004+r*.03)
  }else if(trade==='cloth'){
   // Shears over a bolt.
   for(const f of sides){
    b.tube('brass',0xdfe5ea,[[f*.03,-.28,.008],[-f*.02,0,.01],[-f*.09,.12,.01]],t=>.022-.012*(1-t),5)
    b.tube('brass',gilt,Array.from({length:13},(_,i)=>{const a=i/12*tau;return [-f*.12+.058*cos(a),.19+.075*sin(a),.01]}),.014,5)
   }
+ }else if(trade==='lake'){
+  // Three waves and a pin in the middle of them.
+  for(let j=0;j<3;j++)b.tube('brass',j===1?gilt:0xdfe5ea,Array.from({length:17},(_,i)=>{const u=i/16*2-1;return [u*.27*(1-j*.13),-.05-j*.085+.026*sin(u*9+j*1.3),.008]}),.012,5)
+  poly(b,'brass',gilt,[[0,-.02],[.055,.13],[-.055,.13]],.006);disc(b,'brass',gilt,0,.175,.075,.008);disc(b,'plain',0x2a1d13,0,.175,.028,.012)
+ }else if(trade==='boats'){
+  // A hull, on the stocks still.
+  poly(b,'brass',gilt,[[-.17,-.17],[.14,-.17],[.28,.06],[.1,.0],[-.12,.0],[-.25,.04]],.004)
+  for(const y of [-.115,-.06])b.beam('plain',0x4a3420,[-.2,y,.007],[.2,y,.007],.008,.002)
+  b.tube('brass',gilt,[[0,.0,.008],[0,.27,.008]],.011,6);poly(b,'plain',0xfff4d8,[[.02,.03],[.2,.05],[.02,.26]],.006);for(const f of sides)b.beam('brass',0xb77b2f,[f*.12,-.17,.006],[f*.17,-.27,.006],.02,.01)
+ }else if(trade==='glass'){
+  // A float, in its net.
+  disc(b,'brass',0x5fae96,0,-.03,.2,.005,24);disc(b,'plain',0xd9f2e6,-.075,.06,.035,.009)
+  for(const f of sides)for(let i=0;i<3;i++)b.tube('oak',0xcaa877,Array.from({length:9},(_,k)=>{const t=k/8*2-1,x=(i-1)*.12+f*t*.1;return hypot(x,t*.2)>.2?null:[x,-.03+t*.2,.011]}).filter(Boolean),.006,4)
+  b.tube('brass',gilt,Array.from({length:25},(_,i)=>[.205*cos(i/24*tau),-.03+.205*sin(i/24*tau),.008]),.012,5);b.tube('oak',0xcaa877,[[0,.17,.01],[.02,.24,.01],[-.01,.29,.01]],.012,5)
+ }else if(trade==='finds'){
+  // A glass, for looking closely at whatever it is.
+  disc(b,'brass',0xcfe3e6,-.05,.05,.145,.004,24);b.tube('brass',gilt,Array.from({length:25},(_,i)=>[-.05+.155*cos(i/24*tau),.05+.155*sin(i/24*tau),.008]),.02,6)
+  b.beam('brass',0xb77b2f,[.07,-.07,.008],[.22,-.24,.008],.045,.014);b.tube('plain',0x3a2a1c,[[-.09,.09,.01],[-.05,.12,.01],[-.01,.09,.01],[-.04,.045,.01],[-.045,.01,.01]],.013,5);disc(b,'plain',0x3a2a1c,-.045,-.025,.015,.01)
  }else if(trade==='book'){
-  for(const f of sides)poly(b,'lime',0xfff4d8,f>0?[[.01,-.2],[.27,-.15],[.27,.17],[.01,.12]]:[[-.27,-.15],[-.01,-.2],[-.01,.12],[-.27,.17]],.003,f>0?1:.86)
+  for(const f of sides)poly(b,'plain',0xfff4d8,f>0?[[.01,-.2],[.27,-.15],[.27,.17],[.01,.12]]:[[-.27,-.15],[-.01,-.2],[-.01,.12],[-.27,.17]],.003,f>0?1:.86)
   for(let i=0;i<5;i++)for(const f of sides)b.beam('plain',0x4e3b2a,[f*.05,.06-i*.047,.005],[f*.23,.093-i*.047,.005],.009,.002)
   b.beam('brass',gilt,[0,-.22,.006],[0,.13,.006],.018,.012)
  }else{

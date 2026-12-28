@@ -10,7 +10,7 @@ import {has,high} from './props.js'
 const {cos,sin,PI,floor,max,min,abs,round}=Math,tau=PI*2,walnut=0x5b3a26
 // wall: what it is built of. wain: the boards along the foot of it. floor:
 // what is underfoot. lamp and art: what hangs. tint: beams and ceiling.
-const kinds={
+export const kinds={
  cabin:{wall:'lime',chalk:0xe9dcc2,wain:0x8a5c38,bar:0x97663c,shelf:0x6b4630,floor:'boards',boards:[0x9a7048,0x8a6240],beam:0x4a2f20,sky:oak,lamp:'chandelier',art:'charts'},
  log:{wall:'log',chalk:0xd9cbb0,wain:0,bar:0xa9753f,shelf:0x8a6038,floor:'boards',boards:[0xa9845a,0xb38d60],beam:0x7a5433,sky:0x9a6d42,lamp:'wheel',art:'paddles'},
  cellar:{wall:'stone',chalk:0,wain:0,bar:0x6d4a30,shelf:0x4e3524,floor:'flags',boards:[0xa8a294,0x8f8a7e],beam:0x33241a,sky:0x4a3424,lamp:'crown',art:'arms'},
@@ -38,7 +38,7 @@ export function facing(m,look,wide,z,ceiling,l,{windows=false,rng}={}){
   return true
  }
  if(look.wall==='stone'||look.wall==='brick'){
-  m.panel(look.wall,look.wall==='brick'?0xd9a68c:pale(l.rock),0,.02,z-.01,wide,top-.02,1.08)
+  m.panel(look.wall,look.wall==='brick'?look.brick||0xd9a68c:pale(l.rock),0,.02,z-.01,wide,top-.02,1.08)
   // A course that stands proud, to put a candle on.
   for(const [p,q] of windows?[[-wide/2,-gaps[1][1]],[gaps[1][1],wide/2]]:[[-wide/2,wide/2]])
    moulding(m,look.wall,look.wall==='brick'?0xc98f74:pale(granite),[[p,.92,z],[q,.92,z]],[0,0,1],[[-.02,-.05],[.05,-.05],[.07,-.02],[.07,.05],[-.02,.05]])

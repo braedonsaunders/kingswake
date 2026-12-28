@@ -17,6 +17,7 @@ import {makeThieves} from './cutpurse.js'
 import {makeRaces} from './races.js'
 import {makeQuestFolk} from './questFolk.js'
 import {makeTollBell} from './tollBell.js'
+import {makeQuayRooms} from './quayRooms.js'
 import {makeSteamer} from './steamer.js'
 import {makeSteamships} from './steamships.js'
 import {makeSkies} from './skies.js'
@@ -66,7 +67,7 @@ export async function province(renderer,chart,g,api){
  const drift=g.drift=makeDrift(scene,chart,g,sites.palette)
  const balloons=g.balloons=makeBalloons(scene,chart,g,sites.palette)
  const archery=g.butts=makeArchery(scene,g)
- const buoys=g.races=makeRaces(scene,chart,g,sites.palette),asking=g.questFolk=makeQuestFolk(scene,chart,g),bell=g.toll=makeTollBell(scene,chart,g)
+ const buoys=g.races=makeRaces(scene,chart,g,sites.palette),asking=g.questFolk=makeQuestFolk(scene,chart,g),bell=g.toll=makeTollBell(scene,chart,g),rooms=g.halls=makeQuayRooms(scene,chart,g)
  const steamer=g.steamer=makeSteamer(scene,chart,g,sites.palette),skies=g.skies=makeSkies(g,sea.uniforms,api)
  const fans=g.fans=makeAdmirers(scene,chart,g,sites.palette,api)
  const thieves=g.thief=makeThieves(scene,chart,g,sites.palette,api)
@@ -144,7 +145,7 @@ export async function province(renderer,chart,g,api){
   g.safe('outposts',()=>outposts.inspect(g,camera))
   g.safe('battle',()=>battle.update(dt,camera))
   g.safe('outposts',()=>outposts.update(g,camera))
-  g.safe('sites',()=>sites.update(dt,camera));g.safe('drift',()=>drift.update(dt,camera));g.safe('islands',()=>isle.update(dt,camera));g.safe('toll bell',()=>bell.update(dt,camera,g.night?.dark||0));g.safe('quest folk',()=>asking.update(dt,camera,g.night?.dark||0));g.safe('balloons',()=>balloons.update(dt,camera));g.safe('fan',()=>fans.update(dt,camera));g.safe('thieves',()=>thieves.update(dt,camera));g.safe('buoys',()=>buoys.update(dt,camera,sea.wave));g.safe('archery',()=>archery.update(dt,camera));g.safe('steamer',()=>steamer.update(dt,camera,sea.wave))
+  g.safe('sites',()=>sites.update(dt,camera));g.safe('drift',()=>drift.update(dt,camera));g.safe('islands',()=>isle.update(dt,camera));g.safe('quay rooms',()=>rooms.update(dt,camera,g.night?.dark||0));g.safe('toll bell',()=>bell.update(dt,camera,g.night?.dark||0));g.safe('quest folk',()=>asking.update(dt,camera,g.night?.dark||0));g.safe('balloons',()=>balloons.update(dt,camera));g.safe('fan',()=>fans.update(dt,camera));g.safe('thieves',()=>thieves.update(dt,camera));g.safe('buoys',()=>buoys.update(dt,camera,sea.wave));g.safe('archery',()=>archery.update(dt,camera));g.safe('steamer',()=>steamer.update(dt,camera,sea.wave))
   if(!g.stilled)g.safe('wildlife',()=>wildlife.update(dt,camera))
   g.safe('splashes',()=>splashes.update(dt));g.safe('dragonflies',()=>flies.update(dt,camera,sea.uniforms.day.value>.55&&sea.uniforms.rain.value<.05&&!sea.uniforms.submerged.value))
   // One lamp for the lantern in the hand, or for the light that got out of the jar.

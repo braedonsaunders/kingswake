@@ -18,10 +18,10 @@ export function walled(town,a,b){
   const p=own(from),q=own(to),u=l.w/2-.2,v=l.d/2-.2,hit=cut(p,q,u,v)
   if(!hit)continue
   const within=o=>abs(o.x)<u&&abs(o.z)<v,i=within(p),j=within(q)
-  if(!l.room){if(i||j)continue;return true}
+  if(!l.inside){if(i||j)continue;return true}
   if(i&&j)continue
   // In or out: the line has to go by way of the door.
-  const gate=t=>{const x=p.x+(q.x-p.x)*t,z=p.z+(q.z-p.z)*t;return z>v-.4&&abs(x)<l.room.door/2+.15}
+  const gate=t=>{const x=p.x+(q.x-p.x)*t,z=p.z+(q.z-p.z)*t;return z>v-.4&&abs(x)<l.inside.door/2+.15}
   if(!i&&!gate(hit[0])||!j&&!gate(hit[1]))return true
  }
  return false

@@ -43,15 +43,16 @@ export class Director{
   const local=town?.local(p.x,p.z)
   const inn=town?.lots.find(q=>q.room)
   const inInn=!!(walker&&inn&&abs(local.x-inn.x)<inn.w/2&&abs(local.z-inn.z)<inn.d/2&&abs(p.y-inn.y)<3)
+  const hall=inInn?null:town?.lots.find(q=>q.hall),inHall=!!(walker&&hall&&abs(local.x-hall.x)<hall.w/2&&abs(local.z-hall.z)<hall.d/2&&abs(p.y-hall.y)<3)
   const home=!ship&&province?.builds?.find(b=>b.done&&b.kind==='cottage'&&within(b,p,-.3)&&abs(p.y-(b.y??p.y))<3.4)
-  const roofed=inInn||!!home
+  const roofed=inInn||inHall||!!home
   const tunnel=!ship&&!roofed&&(walker?walker.underground:g.t?.height(p.x,p.z)>p.y+2.1)
   const outdoors=!roofed&&!tunnel&&!submerged,open=tunnel?.1:roofed?.2:1
   const land=lake&&chart?(chart.source||chart).country:null,pond=land&&!ship&&p.y>1?land.nearWater(p.x,p.z):99
   // Out on the water there is nobody in the trees, because there are none.
   const afloat=!!(ship||walker?.deck),wet=afloat?1:Math.max(clamp(1-(p.y||0)/4.5),clamp(1-pond/40)*.8)
   const put=(k,v,at,sure)=>{if(sure||v>(plan[k]||0)){plan[k]=v;if(at)spots[k]=at}}
-  this.surface={walker,ship,town,local,inInn,home,chart,tunnel}
+  this.surface={walker,ship,town,local,inInn,inHall:inHall&&hall.hall,home,chart,tunnel}
 
   put('shore',(.1+.3*wet)*open*(ship?1-.75*clamp(abs(ship.speed||0)/9):1))
   const trees=afloat?.12:1;put('pines',(.09+.15*day)*(1-wet*.8)*open*trees);put('canopy',(.05+.4*storm+.12*rain)*(1-wet*.7)*open*trees)
@@ -444,9 +445,10 @@ export class Director{
  }
  // ---- Keys asked for by older code ---------------------------------------
  ground(){
-  const {walker,town,local,inInn,home,chart,tunnel}=this.surface||{},g=this.sound.game,p=walker||g?.p
+  const {walker,town,local,inInn,inHall,home,chart,tunnel}=this.surface||{},g=this.sound.game,p=walker||g?.p
   if(!p)return 'grass'
   if(inInn||home)return 'board'
+  if(inHall)return inHall.kind==='glass'||inHall.kind==='scales'?'stone':'board'
   if(tunnel)return 'stone'
   if(town){
    const {x,z}=local

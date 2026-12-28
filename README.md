@@ -9,6 +9,7 @@ The king has died without an heir, the roads to the capital are closed, and ever
 - **The real lake.** The shoreline, islands, land heights and depths come from [public survey data](docs/geography.md), one metre in the game for each metre on the lake.
 - **Real history where it happened.** 103 true stories, [each with its sources](docs/history.md). 70 of them can be found and watched on the spot.
 - **Eighteen towns** with inns, markets, courts, card players, buskers, dogs and children who will race you to the end of the pier.
+- **A trade in every town, with its doors open.** Plane a plank for a boat, weigh a goose with four weights, blow a glass float, print a newspaper about yourself, or lean over a model of the whole lake and put a pin in the place you want to see.
 - **A town of your own.** Land on a shore, light a fire, and settlers arrive by boat. They fell the tree you pointed at and carry the log past you.
 - **Ships.** Five hulls, broadsides, freight, races, and nineteen paddle steamers that can be ridden, hailed in the middle of the lake, or robbed. A beaten ship can be boarded on foot: over the rail, sword in hand, until her deck is clear and somebody hauls down her colours. A friend can come too.
 - **Islands with a bad name.** The Manitous have a burned hotel, a flooded mine and a rock that talks. Things go wrong for anybody who lands there. Finding out why is up to you, and so is what to do about it.
@@ -19,6 +20,7 @@ The king has died without an heir, the roads to the capital are closed, and ever
 | ![Boarding a steamer at the end of the pier](docs/pictures/pier.jpg) | ![Saint Orra at midday](docs/pictures/saint-orra.jpg) |
 | ![Lamplighters’ Rest under northern lights](docs/pictures/night.jpg) | ![Evening fire in a player’s own town](docs/pictures/evening-fire.jpg) |
 | ![Aiming a broadside](docs/pictures/broadside.jpg) | ![The Coppice Hen in Oakmere](docs/pictures/inn.jpg) |
+| ![The model of the lake in West Reach](docs/pictures/lake-room.jpg) | ![Blowing a glass float at Red Kilns](docs/pictures/glass.jpg) |
 
 ![A burned hotel on Great Manitou, seen from the lake at night](docs/pictures/manitou.jpg)
 

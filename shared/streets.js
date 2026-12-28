@@ -2,6 +2,7 @@
 // footsteps, forest clearance and the three people a visitor can speak to.
 // The origin is the landing rock. +Z looks out to the lake, +X along the quay.
 import {waterfront} from './fronts.js'
+import {plan as hallPlan} from './quayRooms.js'
 const {sin,cos,min,max,abs,floor,hypot,PI}=Math
 const cache=new WeakMap()
 export function streetRandom(seed){
@@ -148,7 +149,15 @@ function survey(chart,port){
    plot(x+table.x,z+table.z,table.w,2.13,true)
    plot(x+hearth.x,z+hearth.z,2.02,1.04,true)
    plot(x+bar.x,z-2.57,bar.w,.44,true)
+  }else if(type==='house'&&options.use==='warehouse'&&!a){
+   // Across from the inn: the room where the town makes what it is proud of.
+   const X=w/2,Z=d/2,hall=item.hall=hallPlan(port.id,w,d),wing=X-hall.door/2
+   hall.ceiling=3.22+.44*streetRandom(item.seed)()
+   plot(x,z,w,d);plot(x,z-Z+.173,w,.346,true)
+   for(const f of [-1,1]){plot(x+f*(X-.17),z,.34,d,true);plot(x+f*(X-wing/2),z+Z-.173,wing+.14,.46,true)}
+   for(const q of hall.solid)plot(x+q.x,z+q.z,q.w,q.d,true,null,0,!!q.round)
   }else if(collision)plot(x,z,w,d,true,null,a,type==='tower'||type==='well'||type==='fire')
+  item.inside=item.room||item.hall||null
   lots.push(item)
   return item
  }
@@ -243,7 +252,7 @@ function survey(chart,port){
   for(let j=0;j<n;j++){
    const w=space/n-1.25,x=f*(start+(j+.5)*space/n)
    const use=j?'house':f===side?'inn':'warehouse'
-   house(x,-1.15+random()*.4,quay,w,6.3,0,use==='inn'?max(2,stories):stories,use)
+   house(x,-1.15+random()*.4,quay,w,6.3,0,use==='house'?stories:max(2,stories),use)
   }
  }
  // Arcaded spans have real openings down to the water. Houses sit on

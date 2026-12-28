@@ -6,14 +6,14 @@
 #landfall h2{font:500 clamp(28px,3.1vw,50px)/1.12 var(--title);letter-spacing:.07em;margin:0;color:#fff4d9}
 #landfall h2,#landfall p{text-wrap:balance}
 #landfall.big h2{font-size:clamp(36px,4.3vw,72px);letter-spacing:.07em}
-#landfall i{display:block;height:1px;margin:9px auto 8px;width:0;background:linear-gradient(90deg,transparent,#f2cd86,transparent)}
-#landfall.on i{width:72%;transition:width 1.8s cubic-bezier(.2,.7,.2,1) .2s}
+#landfall>i{display:block;height:1px;margin:9px auto 8px;width:0;background:linear-gradient(90deg,transparent,#f2cd86,transparent)}
+#landfall.on>i{width:72%;transition:width 1.8s cubic-bezier(.2,.7,.2,1) .2s}
 #landfall p{font:italic 500 18px/1.5 Lora,Georgia,serif;margin:0 auto;max-width:34em;color:#fbeed2}
 #landfall p b{display:inline;margin:0;font:inherit;font-weight:700;letter-spacing:0;color:#ffdf9c}
 #landfall p .gap{display:block;height:.55em}
 #landfall>b{display:block;margin-top:7px;font:500 15px var(--small);letter-spacing:.09em;color:#e9c684}
 @media(max-height:620px){#landfall{top:9%}#landfall p{font-size:15px}}
-@media(prefers-reduced-motion:reduce){#landfall,#landfall.on,#landfall.on i{transition:none}}
+@media(prefers-reduced-motion:reduce){#landfall,#landfall.on,#landfall.on>i{transition:none}}
 .letter{font:18px/1.62 Lora,Georgia,serif;max-width:36em;color:#f3e7cd;margin:4px 0 18px}
 .letter b{color:#ffd993;font-weight:600}
 #spyglass[hidden]{display:none}#spyglass{position:fixed;inset:0;width:100%;height:100%;z-index:5;pointer-events:none}

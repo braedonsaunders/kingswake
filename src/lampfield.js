@@ -51,8 +51,8 @@ export function makeLampfield(g){
   for(const D of g.towns?.plans?.()||[]){
    const o=D.world(0,-60);if(hypot(o.x-cx,o.z-cz)>half+330)continue
    for(const l of D.lots){
-    if(l.room){
-     const X=l.w/2,Z=l.d/2,q=l.room.door/2
+    if(l.inside){
+     const X=l.w/2,Z=l.d/2,q=l.inside.door/2
      for(const f of [-1,1]){slab(D,l.x+f*(X-.2),l.z,.6,l.d);slab(D,l.x+f*(X+q)/2,l.z+Z-.1,X-q,.6)}
      slab(D,l.x,l.z-Z+.2,l.w,.6)
     }else if(l.type==='house'||l.type==='monument')slab(D,l.x,l.z,l.w,l.d,l.a||0)

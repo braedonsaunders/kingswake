@@ -1,3 +1,4 @@
+import {hallOf} from '../shared/quayRooms.js'
 import * as T from 'three'
 import {Mason,sides,tau,granite,soot,oak,honey,brass,gilt,lime,iron} from './portsMason.js'
 import {flag} from './portsStreet.js'
@@ -13,7 +14,7 @@ const {sin,cos,PI}=Math
 export function lettering(site){
  if(typeof document==='undefined')return
  const canvas=document.createElement('canvas')
- const H=1176
+ const H=1296
  canvas.width=768;canvas.height=H
  const ctx=canvas.getContext('2d')
  const {d,l}=site
@@ -34,6 +35,11 @@ export function lettering(site){
   ctx.restore()
  }
  painting(ctx,d,l,()=>{mat.needsUpdate=true})
+ {
+  // And over the open door across from the inn, whatever they do in there.
+  const g=ctx.createLinearGradient(0,1186,0,1275);g.addColorStop(0,'#2b1c14');g.addColorStop(.4,'#4b3121');g.addColorStop(1,'#1f1510');ctx.fillStyle=g;ctx.fillRect(0,1184,768,96)
+  ctx.strokeStyle='#d9a54e';ctx.lineWidth=3;ctx.strokeRect(8,1196,752,69);ctx.font='bold 41px Cinzel, Georgia, serif';ctx.fillStyle='#ffe0a0';ctx.fillText((hallOf(l.port.id)?.name||'').toUpperCase(),384,1232,690)
+ }
  const material=new T.MeshStandardMaterial({map:mat,emissiveMap:mat,emissive:0x3a2414,roughness:.5})
  const signs=new Mason()
  const draw=(x,y,z,w,h,top,bottom)=>{
@@ -56,6 +62,8 @@ export function lettering(site){
   draw(inn.x,inn.y+1.899,inn.z-2.588,1.71,1.461,192,822)
   draw(inn.x,inn.y+2.667,inn.z+3.416,2.217,.223,836,928)
  }
+ const hall=d.lots.find(p=>p.hall)
+ if(hall)draw(hall.x,hall.y+2.667,hall.z+hall.d/2+.266,2.42,.255,1190,1271)
  const board=new T.Mesh(signs.batches.boards.geometry(),material)
  board.name=d.port.name+' • '+towns[d.port.id].bench
  board.receiveShadow=true

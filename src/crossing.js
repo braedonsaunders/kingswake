@@ -142,6 +142,7 @@ export async function crossing(g,view,api){
   if(rogue)return {text:g.thief.prompt(rogue),go:()=>g.thief.use(rogue)}
   if(nearestLadder(g.w.province,q))return {text:'Climb ladder',go:()=>move('climb')}
   const peal=g.toll.near();if(peal&&!peal.bell)return peal.busy?null:{text:g.toll.verb(peal),go:()=>g.toll.use(peal)}
+  const hall=g.halls.near();if(hall?.busy||hall?.v>=3)return hall.busy?null:hall
   const errand=g.town.sending
   if(errand)return {errand,go:()=>g.town.point()}
   let best=null
@@ -189,6 +190,7 @@ export async function crossing(g,view,api){
   if(foe)add(.4,town.world(town.cardSeat.x,town.cardSeat.z),{focus:true,text:g.p.beat?.length||g.p.cards?.length?'Three Waters with '+foe.name:'Sit down with '+foe.name,go:()=>g.cards.open(foe.id)})
   const fan=g.fans.near()
   if(fan)add(1,fan,{focus:true,text:g.fans.prompt(fan),go:()=>g.fans.talk(fan)})
+  if(hall)add(hall.v+(hall.x===undefined?1.5:0),hall.x===undefined?null:hall,{focus:!hall.still,text:hall.text+(hall.hint?' <span class="hint">'+hall.hint+'</span>':''),still:hall.still,go:hall.go||(()=>{})})
   if(peal)add(.7,peal,{focus:true,text:g.toll.verb(peal),go:()=>g.toll.use(peal)})
   const pet=g.dogs?.near()
   if(pet)add(.75,pet,{focus:true,text:g.dogs.verb(pet),go:()=>g.dogs.use(pet)})
@@ -341,7 +343,7 @@ export async function crossing(g,view,api){
   if(danger)prompt=['sword','bow'].includes(p.tool)?'':'<span class="warn">'+(pad.on?cap('RT')+' Draw your sword':'<kbd>Click</kbd> Draw your sword')+'</span>'
   const now=offer(danger)
   if(now?.errand)prompt=node?'<kbd>E</kbd> '+(node.type==='tree'?'Have '+now.errand.name+' take this one down':'Have '+now.errand.name+' break this up'):'Look at a tree or a rock for '+now.errand.name
-  else if(now&&!(now.soft&&prompt))prompt='<kbd>E</kbd> '+now.text
+  else if(now&&!(now.soft&&prompt))prompt=(now.still?'':'<kbd>E</kbd> ')+now.text
   if(deck&&!now&&g.steam.rail(q))prompt='<kbd>Space</kbd> Over the rail'
   if(!document.pointerLockElement&&!g.pace&&!pad.on)prompt='Click to look around &nbsp; · &nbsp; WASD move'
   const up=g.balloons.ends()

@@ -14,10 +14,12 @@ const flat=(i,j)=>(i+128)*1024+j+640
 function ground(d){
  const deck=d.paved,free=new Uint8Array(1<<18),room=new Uint8Array(1<<18)
  // Everybody who never leaves their spot is walked around, not through.
- const fixed=d.npc.map(n=>d.local(n.x,n.z))
+ const fixed=d.npc.map(n=>d.local(n.x,n.z)),hall=d.lots.find(l=>l.hall)
  function open(x,z){
   if(!deck(x,z))return false
   const y=d.level(x,z);if(y<.6||y<1&&abs(x)<4)return false
+  // The room across from the inn is for whoever has come to see it.
+  if(hall&&abs(x-hall.x)<hall.w/2+.1&&abs(z-hall.z)<hall.d/2)return false
   for(const n of fixed)if(hypot(n.x-x,n.z-z)<1.15)return false
   for(const [u,v] of [[0,0],[.42,0],[-.42,0],[0,.42],[0,-.42]]){
    const p=d.world(x+u,z+v)

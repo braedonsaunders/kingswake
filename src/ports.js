@@ -6,6 +6,7 @@ import {Mason,pigments} from './portsMason.js'
 import {candles} from './glazing.js'
 import {livery,house} from './portsStreet.js'
 import {taproom} from './portsInn.js'
+import {hall} from './portsHalls.js'
 import {deck,prop,hoist} from './portsQuay.js'
 import {gate,wall,tower,monument} from './portsLandmarks.js'
 import {centrepiece} from './portsSquare.js'
@@ -30,6 +31,7 @@ function draw(b,p,l,k,d){
   case 'house':
    house(m,p,l,k)
    if(p.room)taproom(m,p,l,k)
+   if(p.hall)hall(m,p,l,k)
    if(k&&p.use==='outskirts')yard(m,p,l,k,d)
    break
   case 'gate':gate(m,p,l,k);break
@@ -277,7 +279,7 @@ export function makePorts(scene,chart,quality='balanced'){
   const out=[]
   for(const [port,s] of sites){
    if(!s.root.visible||hypot(port.landX-eye.x,port.landZ-eye.z)>300)continue
-   for(const l of s.d.lots)if(l.room){const p=s.d.world(l.x,l.z);if(hypot(p.x-eye.x,p.z-eye.z)<90)out.push({x:p.x,z:p.z,a:-s.d.yaw-(l.a||0),w:l.w/2-.2,d:l.d/2-.2,y0:l.y-.3,y1:l.y+l.room.ceiling})}
+   for(const l of s.d.lots)if(l.inside){const p=s.d.world(l.x,l.z);if(hypot(p.x-eye.x,p.z-eye.z)<90)out.push({x:p.x,z:p.z,a:-s.d.yaw-(l.a||0),w:l.w/2-.2,d:l.d/2-.2,y0:l.y-.3,y1:l.y+l.inside.ceiling})}
   }
   return out
  }

@@ -10,12 +10,10 @@ import {has,high,size} from './props.js'
 
 const {cos,sin,PI,floor,max,min,abs,round}=Math,walnut=0x5b3a26
 
-// The bar and benches follow the same plan as the collision surfaces in
-// streets.js. This room is the ground floor of the inn facing the quay.
-export function taproom(b,p,l,stage){
- const ceiling=p.room.ceiling,base=-.12
- const {w,d,room}=p,X=w/2,Z=d/2
- const {door,bar,table,hearth}=room,look=lookOf(l.port.id),cap_=look.cap||oak
+// Four walls, a floor and a beamed ceiling behind an open door. The room on the
+// other side of the gate is built the same way.
+export function shell(b,l,{w,d,door,ceiling},look,stage){
+ const base=-.12,X=w/2,Z=d/2,cap_=look.cap||oak
  if(stage===0){
   const wing=X-door*.5
   b.box('stone',l.rock,0,base,-Z+.173,w,ceiling-base,.346,.51)
@@ -26,65 +24,76 @@ export function taproom(b,p,l,stage){
   b.box('stone',l.rock,0,2.61,Z-.173,door,ceiling-2.61,.346)
   return
  }
+ if(stage!==1)return
+ // A recessed doorway with thick splayed oak jambs.
+ for(const f of sides){
+  b.box('oak',oak,f*(door/2+.046),0,Z-.14,.203,2.75,.601)
+  b.box('stone',granite,f*door*.501,0,Z-.14,.307,.342,.734)
+  b.beam('oak',oak,[f*door*.5,2.21,Z+.068],[f*(door*.5-.41),2.64,Z+.068],.14,.184)
+ }
+ b.box('oak',soot,0,2.53,Z-.068,door+.53,.279,.551)
+ b.box('oak',honey,0,2.575,Z+.22,door+.29,.16,.063)
+ b.box('stone',lime,0,0,Z-.051,door,.023,.679)
+ b.box('oak',look.sky,0,ceiling-.084,0,w-.591,.114,d-.614)
+ const n=max(3,floor(w/2.21))
+ for(let j=0;j<=n;j++){
+  const x=(w-.86)*(j/n-.5)
+  b.box('oak',look.beam,x,ceiling-.31,0,.196,.246,d-.52)
+  for(const f of sides){
+   b.beam('oak',honey,[x,ceiling-.826,f*(Z-.36)],[x,ceiling-.274,f*(Z-1.062)],.121)
+   if(f===-1||Math.abs(x)>door*.5+.11)b.box('oak',oak,x,.03,f*(Z-.374),.168,ceiling-.22,.124)
+  }
+ }
+ // Boards underfoot, worn pale down the middle, and limewash over oak panelling.
+ const lay=[],inside=d-.66
+ for(let i=0,x=-X+.34;x<X-.36;i++){const k=.2+.07*sin(i*2.7)**2;lay.push([x+k/2,min(k,X-.34-x)]);x+=k}
+ if(!ground(b,look,w,d))for(const [i,[x,k]]of lay.entries()){
+  const cut=(i*.618%1-.5)*inside*.7,walked=1.05-.3*min(1,abs(x)/2.6)
+  for(const [from,to]of[[-inside/2,cut],[cut,inside/2]])b.face('oak',look.boards[i%3?0:1],[x-k/2+.003,.012,to],[x+k/2-.003,.012,to],[x+k/2-.003,.012,from+.004],[x-k/2+.003,.012,from+.004],walked*(.9+.12*sin(i*5+from)))
+ }
+ b.box('plain',0x17100c,0,.0,0,w-.7,.006,inside)
+ const chalk=look.chalk
+ const panelling=(m,wide,z,skip=()=>false,windows=false)=>{
+  if(facing(m,look,wide,z,ceiling,l,{windows}))return
+  m.panel('lime',chalk,0,.86,z-.022,wide,ceiling-.95)
+  m.panel('oak',look.cap?look.wain:walnut,0,0,z,wide,.88)
+  const n=max(2,round(wide/.82)),step=wide/n
+  for(let i=0;i<n;i++){const x=(i+.5)*step-wide/2;if(!skip(x))fielded(m,look.wain,x-step*.42,x+step*.42,.2,.77,z+.004,.06)}
+  moulding(m,'oak',cap_,[[-wide/2,.85,z],[wide/2,.85,z]],[0,0,1],cap)
+  moulding(m,'oak',cap_,[[-wide/2,.09,z],[wide/2,.09,z]],[0,0,1],foot)
+ }
+ panelling(b.at(0,0,0),w-.7,-Z+.372)
+ for(const f of sides){
+  const wing=X-door*.5-.36
+  panelling(b.at(f*(door/2+wing/2+.06),0,0,PI),wing-.1,-Z+.372)
+  const side=b.at(f*(X-.356),0,0,-f*PI/2)
+  panelling(side,inside,.012,undefined,true)
+  for(const s of sides){
+   const x=1.33*s
+   side.panel('oak',soot,x,.94,.02,1.3,1.62)
+   side.panel('lit',0xe9ab63,x,1.03,.03,1.09,1.4)
+   for(const k of sides)moulding(side,'oak',oak,[[x+k*.6,.98,.03],[x+k*.6,2.5,.03]],[0,0,1],scale(cap,.9),{up:[-k,0,0]})
+   moulding(side,'oak',oak,[[x-.72,2.52,.03],[x+.72,2.52,.03]],[0,0,1],scale(cap,1.5))
+   moulding(side,'oak',honey,[[x-.76,.96,.03],[x+.76,.96,.03]],[0,0,1],[[-.02,-.05],[.13,-.04],[.15,-.015],[.15,.02],[.13,.03],[-.02,.03]])
+   side.box('oak',soot,x,1.03,.05,.05,1.42,.05)
+   side.box('oak',soot,x,1.72,.05,1.1,.046,.045)
+   // Short curtains, tied back.
+   for(const k of sides)for(let q=0;q<4;q++){const u=x+k*(.5-q*.055),r=.03;side.tube('canvas',f>0?l.trim:l.dye,[[u,2.46,.1],[u+k*.01,2,.1],[u+k*(.03+q*.03),1.6,.11],[u+k*.015,1.15,.1]],t=>r*(1+.35*sin(q*2+1)*(t>.5?.6:1)*(1-Math.abs(t-.66)*.6)),7,(p,at)=>.62+.38*(q%2))}
+   side.tube('brass',worn,[[x-.7,2.47,.1],[x+.7,2.47,.1]],.012,7)
+  }
+ }
+}
+const cap=[[-.03,-.045],[.045,-.045],[.06,-.03],[.06,-.005],[.085,.012],[.085,.04],[-.03,.04]],foot=[[-.02,-.08],[.035,-.08],[.035,.05],[.015,.08],[-.02,.08]]
+// The bar and benches follow the same plan as the collision surfaces in
+// streets.js. This room is the ground floor of the inn facing the quay.
+export function taproom(b,p,l,stage){
+ const ceiling=p.room.ceiling
+ const {w,d,room}=p,X=w/2,Z=d/2
+ const {door,bar,table,hearth}=room,look=lookOf(l.port.id)
+ shell(b,l,{w,d,door,ceiling},look,stage)
+ if(!stage)return
  const near=stage===2
  if(!near){
-  // A recessed doorway with thick splayed oak jambs.
-  for(const f of sides){
-   b.box('oak',oak,f*(door/2+.046),0,Z-.14,.203,2.75,.601)
-   b.box('stone',granite,f*door*.501,0,Z-.14,.307,.342,.734)
-   b.beam('oak',oak,[f*door*.5,2.21,Z+.068],[f*(door*.5-.41),2.64,Z+.068],.14,.184)
-  }
-  b.box('oak',soot,0,2.53,Z-.068,door+.53,.279,.551)
-  b.box('oak',honey,0,2.575,Z+.22,door+.29,.16,.063)
-  b.box('stone',lime,0,0,Z-.051,door,.023,.679)
-  b.box('oak',look.sky,0,ceiling-.084,0,w-.591,.114,d-.614)
-  const n=max(3,floor(w/2.21))
-  for(let j=0;j<=n;j++){
-   const x=(w-.86)*(j/n-.5)
-   b.box('oak',look.beam,x,ceiling-.31,0,.196,.246,d-.52)
-   for(const f of sides){
-    b.beam('oak',honey,[x,ceiling-.826,f*(Z-.36)],[x,ceiling-.274,f*(Z-1.062)],.121)
-    if(f===-1||Math.abs(x)>door*.5+.11)b.box('oak',oak,x,.03,f*(Z-.374),.168,ceiling-.22,.124)
-   }
-  }
-  // Boards underfoot, worn pale down the middle, and limewash over oak panelling.
-  const lay=[],inside=d-.66
-  for(let i=0,x=-X+.34;x<X-.36;i++){const k=.2+.07*sin(i*2.7)**2;lay.push([x+k/2,min(k,X-.34-x)]);x+=k}
-  if(!ground(b,look,w,d))for(const [i,[x,k]]of lay.entries()){
-   const cut=(i*.618%1-.5)*inside*.7,walked=1.05-.3*min(1,abs(x)/2.6)
-   for(const [from,to]of[[-inside/2,cut],[cut,inside/2]])b.face('oak',look.boards[i%3?0:1],[x-k/2+.003,.012,to],[x+k/2-.003,.012,to],[x+k/2-.003,.012,from+.004],[x-k/2+.003,.012,from+.004],walked*(.9+.12*sin(i*5+from)))
-  }
-  b.box('plain',0x17100c,0,.0,0,w-.7,.006,inside)
-  const chalk=look.chalk,cap=[[-.03,-.045],[.045,-.045],[.06,-.03],[.06,-.005],[.085,.012],[.085,.04],[-.03,.04]],foot=[[-.02,-.08],[.035,-.08],[.035,.05],[.015,.08],[-.02,.08]]
-  const panelling=(m,wide,z,skip=()=>false,windows=false)=>{
-   if(facing(m,look,wide,z,ceiling,l,{windows}))return
-   m.panel('lime',chalk,0,.86,z-.022,wide,ceiling-.95)
-   m.panel('oak',look.cap?look.wain:walnut,0,0,z,wide,.88)
-   const n=max(2,round(wide/.82)),step=wide/n
-   for(let i=0;i<n;i++){const x=(i+.5)*step-wide/2;if(!skip(x))fielded(m,look.wain,x-step*.42,x+step*.42,.2,.77,z+.004,.06)}
-   moulding(m,'oak',cap_,[[-wide/2,.85,z],[wide/2,.85,z]],[0,0,1],cap)
-   moulding(m,'oak',cap_,[[-wide/2,.09,z],[wide/2,.09,z]],[0,0,1],foot)
-  }
-  panelling(b.at(0,0,0),w-.7,-Z+.372)
-  for(const f of sides){
-   const wing=X-door*.5-.36
-   panelling(b.at(f*(door/2+wing/2+.06),0,0,PI),wing-.1,-Z+.372)
-   const side=b.at(f*(X-.356),0,0,-f*PI/2)
-   panelling(side,inside,.012,undefined,true)
-   for(const s of sides){
-    const x=1.33*s
-    side.panel('oak',soot,x,.94,.02,1.3,1.62)
-    side.panel('lit',0xe9ab63,x,1.03,.03,1.09,1.4)
-    for(const k of sides)moulding(side,'oak',oak,[[x+k*.6,.98,.03],[x+k*.6,2.5,.03]],[0,0,1],scale(cap,.9),{up:[-k,0,0]})
-    moulding(side,'oak',oak,[[x-.72,2.52,.03],[x+.72,2.52,.03]],[0,0,1],scale(cap,1.5))
-    moulding(side,'oak',honey,[[x-.76,.96,.03],[x+.76,.96,.03]],[0,0,1],[[-.02,-.05],[.13,-.04],[.15,-.015],[.15,.02],[.13,.03],[-.02,.03]])
-    side.box('oak',soot,x,1.03,.05,.05,1.42,.05)
-    side.box('oak',soot,x,1.72,.05,1.1,.046,.045)
-    // Short curtains, tied back.
-    for(const k of sides)for(let q=0;q<4;q++){const u=x+k*(.5-q*.055),r=.03;side.tube('canvas',f>0?l.trim:l.dye,[[u,2.46,.1],[u+k*.01,2,.1],[u+k*(.03+q*.03),1.6,.11],[u+k*.015,1.15,.1]],t=>r*(1+.35*sin(q*2+1)*(t>.5?.6:1)*(1-Math.abs(t-.66)*.6)),7,(p,at)=>.62+.38*(q%2))}
-    side.tube('brass',worn,[[x-.7,2.47,.1],[x+.7,2.47,.1]],.012,7)
-   }
-  }
   // The long oak counter and service shelves.
   b.box('oak',walnut,bar.x,.02,bar.z,bar.w,1,.64)
   const front=b.at(bar.x,0,bar.z+.322),bays=max(3,round(bar.w/.8)),bay=bar.w/bays

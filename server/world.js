@@ -1,3 +1,4 @@
+import {hallAction} from './quayRooms.js'
 import {firstAction} from './firstLight.js'
 import {admirerAction} from './admirer.js'
 import {initRealm,tickRealm,realmAction} from './realm.js'
@@ -264,6 +265,7 @@ export class World{
   if(a.type==='steam')return steamAction(this,p,a)
   if(a.type==='boarders')return boardersAction(this,p,a)
   if(a.type==='inn')return innAction(this,p,a)
+  if(a.type==='hall')return hallAction(this,p,a)
   if(a.type==='swap')return tradeAction(this,p,a)
   if(a.type==='hold')return holdAction(this,p,a)
   if(a.type==='tune')return tuneAction(this,p)

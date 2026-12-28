@@ -31,12 +31,14 @@ export function softShadows(root,d,actors){
     gl_FragColor=vec4(.025,.012,.006,.56*a*a);
    }`
  })
- const sites=d.lots.filter(p=>p.type!=='garland'&&p.type!=='gate'&&p.type!=='wall'&&!p.room)
+ const sites=d.lots.filter(p=>p.type!=='garland'&&p.type!=='gate'&&p.type!=='wall'&&!p.inside)
  const inn=d.lots.find(p=>p.room)
  if(inn){
   const {bar,table}=inn.room
   for(const a of [bar,table])sites.push({x:inn.x+a.x,y:inn.y,z:inn.z+a.z,w:a.w,d:a===table?2.13:.81,a:0})
  }
+ const hall=d.lots.find(p=>p.hall)
+ if(hall)for(const q of hall.hall.solid)sites.push({x:hall.x+q.x,y:hall.y,z:hall.z+q.z,w:q.w,d:q.d,a:0})
  const m=new T.InstancedMesh(geo,mat,actors+sites.length)
  m.name='Ground occlusion'
  const p=new T.Object3D()

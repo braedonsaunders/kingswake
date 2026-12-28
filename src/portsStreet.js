@@ -150,7 +150,7 @@ export function house(b,p,l,stage){
  // towards the water or the steps. Only storeys above the survey change.
  const id=l.port.id,bank=p.x>0?1:-1
  const highBank=['cairn','bell','crown','elm','west','pine','ash','tarn','white'].includes(id)?1:-1
- const tall=use==='shop'||use==='inn'&&!p.room||use==='hall'
+ const tall=use==='shop'||use==='inn'&&!p.inside||use==='hall'
  const floors=p.floors+(tall&&bank===highBank?1:0)
  const shop=use==='shop'||use==='inn',warehouse=use==='warehouse'
  const floorH=2.83+.44*rng(),h=1+floors*floorH
@@ -165,7 +165,7 @@ export function house(b,p,l,stage){
  if(use!=='outskirts'||(p.seed>>>3)%5<3)joinery(b,p,l,h,rise,hip,floorH,floors,stage)
  if(stage===0){
   const wall=floors>1?floorH+.39:.9
-  if(!p.room)b.box('stone',l.rock,0,base,0,w,wall-base,d,.48)
+  if(!p.inside)b.box('stone',l.rock,0,base,0,w,wall-base,d,.48)
   b.box(timber?'oak':'lime',paint,0,wall,0,w+.21,h-wall,d+.21,.77)
   for(const f of sides){
    const z=f*(d/2+.096)
@@ -207,9 +207,9 @@ export function house(b,p,l,stage){
   if(!detailed){
    if(!k){
     // The plinth stops either side of the way in.
-    const gap=p.room?p.room.door:(warehouse?2.97:1.64)+.35,width=(u-gap)*.5
+    const gap=p.inside?p.inside.door:(warehouse?2.97:1.64)+.35,width=(u-gap)*.5
     for(const f of sides)m.panel('stone',granite,f*(u-width)*.5,base,z+.12,width,.48-base)
-    if(!p.room&&base<0)m.panel('stone',granite,0,base,z+.12,gap,-base)
+    if(!p.inside&&base<0)m.panel('stone',granite,0,base,z+.12,gap,-base)
    }else m.panel('stone',granite,0,base,z+.12,u+.17,.48-base)
    for(const f of sides)m.panel('oak',soot,f*(u/2-.084),.4,z+.17,.24,h-.4)
    m.box('oak',soot,0,h-.27,z+.14,u+.46,.32,.29)
@@ -226,8 +226,8 @@ export function house(b,p,l,stage){
    const zf=z+(j||floors===1?.127:.023),y=.45+j*floorH
    const main=k===0&&j===0
    for(let i=0;i<n;i++){
-    const x=dx*(i+.5-n/2),lit=rng()<.32
-    if(main&&Math.abs(x)<(warehouse?2.1:p.room?1.96:1.49))continue
+    const x=dx*(i+.5-n/2),lit=rng()<.32||main&&!!p.inside
+    if(main&&Math.abs(x)<(warehouse?2.1:p.inside?1.96:1.49))continue
     if(!detailed&&i>0)m.panel('oak',soot,x-dx*.5,y-.04,zf+.074,.151,floorH)
     if(j>0&&(i===0||i===n-1)&&n>=4&&!warehouse&&k!==0){
      if(!detailed)m.beam('oak',oak,[x-dx*.44,y,zf+.025],[x+dx*.44,y+floorH-.05,zf+.025],.16)
@@ -240,7 +240,7 @@ export function house(b,p,l,stage){
    }
   }
  }
- if(!p.room)entry(b,0,front+(floors===1?.1:0),warehouse?2.97:1.64,warehouse?2.97:2.43,stage,warehouse?oak:shade)
+ if(!p.inside)entry(b,0,front+(floors===1?.1:0),warehouse?2.97:1.64,warehouse?2.97:2.43,stage,warehouse?oak:shade)
  if(!detailed){
   if(!hip)light(b,0,h+.36,front+.24,.85,min(1.37,rise*.44),warehouse,stage)
   if(use==='inn'||use==='warehouse'){
@@ -262,6 +262,7 @@ export function house(b,p,l,stage){
   return
  }
  if(shop)shopSign(b,w*.37,3.95,front,shade,use==='inn'?'inn':['cloth','book','trade'][p.seed%3])
+ if(p.hall)shopSign(b,w*.37,3.95,front,shade,{scales:'trade',press:'book'}[p.hall.kind]||p.hall.kind)
  if(outer)return
  if(floors>1)for(let i=0;i<=floor(w/1.45);i++){
   const x=(i/floor(w/1.45)-.5)*(w-.66)

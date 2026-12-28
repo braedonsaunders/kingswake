@@ -256,13 +256,17 @@ function resume(){
  mode('play');lock()
 }
 function modal(title,body,eyebrow='Kingswake',wide=false){
- mode('dialog');$('dialog').classList.remove('parley','mirror')
+ mode('dialog');$('dialog').classList.remove('parley','mirror','gazette')
  $('dialog').innerHTML=`<div class="panel ${wide?'wide':''}">${btn('×','back','close')}<div class="label">${eyebrow}</div><h2>${title}</h2>${words(body)}</div>`
  $('dialog').querySelector('.close').setAttribute('aria-label','Close')
 }
 function letter(title,html,over){
  menuPage='letter'
  modal(title,`<div class="letter">${words(html)}</div>${btn('Continue','resume','action')}`,over)
+}
+// A page off somebody's press.
+g.print=html=>{
+ menuPage='letter';modal('',html,'');const d=$('dialog');d.classList.add('gazette');d.querySelector('.label')?.remove();d.querySelector('h2:empty')?.remove()
 }
 window.addEventListener('hashchange',()=>{
  invite=location.hash.slice(1).toLowerCase()
@@ -1252,7 +1256,7 @@ window.advanceTime=ms=>{
 window.render_game_to_text=()=>{
  if(!view)return JSON.stringify({mode:g.mode,page:menuPage,error:serverError})
  const {p,w}=g
- return JSON.stringify({mode:g.mode,time:+(w.time||0).toFixed(2),soar:soar.on?{...soar.body,god:!!p.god}:undefined,swim:g.swimmer,salvage:w.salvage,quests:g.quests.state(),workshop:g.workshop.state(),cards:g.cards.state(),steam:g.steam.state(),boarding:g.boarders.state(),odd:g.odd.state(),fans:g.fans?.state(),thief:g.thief?.state(),skies:g.skies?.state(),steamer:g.steamer?.state(),race:g.races?.state(),butts:g.sight||g.butts?.busy()?g.butts.state():undefined,nav:g.mode==='nav'||g.navPaused?ocean?.state():undefined,travel:g.walker,flight:g.balloons?.ends()||undefined,district:g.p.district,watch:g.walker&&w.province?.justice?.guards?.map(b=>({x:b.x,z:b.z,kind:'guard',walk:b.walk,target:b.target||undefined})),crowd:g.towns?.count?{people:g.towns.count(),drawn:g.towns.throng.update.shown}:undefined,folk:g.folk?.map(b=>({x:b.x,z:b.z,kind:b.who.kind,act:b.who.act||undefined,fear:b.who.fear||undefined,as:b.who.as,down:b.who.down,felt:b.who.hurt,chat:b.who.chat?.turn})),heard:g.sound.lastSaid,outposts:w.province?.builds,earth:g.earth?.length,page:g.mode==='dialog'?menuPage:null,coordinates:'metres, y up, north -z, yaw 0 north increases clockwise',player:p,players:g.players.map(a=>a.name),stock:w.stock,objective:objective(w,p),found:w.found,waypoint:g.pin,logs:w.logs,damage:w.damage,guild:w.guild,waterway:w.route,trades:w.trades,raid:w.raid,enemies:g.walker?w.province.enemies:w.enemies,lit:w.lit,plans:w.builds,edits:cutIndex,stroke:strokes[g.stroke].name,diameter:brushAt(g.stroke,g.width).r*2,nearby:g.nodes.filter(n=>!w.felled[n.id]&&distance(n,p)<9),prompt:$('prompt').textContent,survey:g.mode==='survey'?g.survey:null})
+ return JSON.stringify({mode:g.mode,time:+(w.time||0).toFixed(2),soar:soar.on?{...soar.body,god:!!p.god}:undefined,swim:g.swimmer,salvage:w.salvage,quests:g.quests.state(),workshop:g.workshop.state(),cards:g.cards.state(),steam:g.steam.state(),boarding:g.boarders.state(),odd:g.odd.state(),fans:g.fans?.state(),thief:g.thief?.state(),skies:g.skies?.state(),steamer:g.steamer?.state(),hall:g.halls?.state()||undefined,race:g.races?.state(),butts:g.sight||g.butts?.busy()?g.butts.state():undefined,nav:g.mode==='nav'||g.navPaused?ocean?.state():undefined,travel:g.walker,flight:g.balloons?.ends()||undefined,district:g.p.district,watch:g.walker&&w.province?.justice?.guards?.map(b=>({x:b.x,z:b.z,kind:'guard',walk:b.walk,target:b.target||undefined})),crowd:g.towns?.count?{people:g.towns.count(),drawn:g.towns.throng.update.shown}:undefined,folk:g.folk?.map(b=>({x:b.x,z:b.z,kind:b.who.kind,act:b.who.act||undefined,fear:b.who.fear||undefined,as:b.who.as,down:b.who.down,felt:b.who.hurt,chat:b.who.chat?.turn})),heard:g.sound.lastSaid,outposts:w.province?.builds,earth:g.earth?.length,page:g.mode==='dialog'?menuPage:null,coordinates:'metres, y up, north -z, yaw 0 north increases clockwise',player:p,players:g.players.map(a=>a.name),stock:w.stock,objective:objective(w,p),found:w.found,waypoint:g.pin,logs:w.logs,damage:w.damage,guild:w.guild,waterway:w.route,trades:w.trades,raid:w.raid,enemies:g.walker?w.province.enemies:w.enemies,lit:w.lit,plans:w.builds,edits:cutIndex,stroke:strokes[g.stroke].name,diameter:brushAt(g.stroke,g.width).r*2,nearby:g.nodes.filter(n=>!w.felled[n.id]&&distance(n,p)<9),prompt:$('prompt').textContent,survey:g.mode==='survey'?g.survey:null})
 }
 async function start(code,meet=false){
  if(g.mode==='loading')return
@@ -1326,6 +1330,7 @@ async function start(code,meet=false){
   if(m.type==='rest')g.night.event(m)
   if(m.type==='hailed')g.hail.event(m)
   if(m.type==='inn')m.op==='dog'?g.dogs.event(m):g.keeper.event(m)
+  if(m.type==='hall')g.halls?.event(m)
   if(m.type==='phantom')g.steamer?.event(m)
   if(m.type==='steam')g.steam.event(m)
   if(m.type==='boarders')g.boarders.event(m)

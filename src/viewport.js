@@ -50,7 +50,7 @@ export function viewport(game){
     petting.update(game,innerWidth/innerHeight)
    }else{
     own=hands
-    hands.update(dt,game.clock,game.p.tool,game.swing,game.pace,innerWidth/innerHeight,game)
+    hands.update(dt,game.clock,game.halls?.free?'hands':game.p.tool,game.swing,game.pace,innerWidth/innerHeight,game)
    }
   }
   return own?stage(own,eye,u):null
