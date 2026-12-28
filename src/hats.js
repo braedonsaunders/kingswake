@@ -37,8 +37,10 @@ const pegs={
  'gullrock.keeper':['souwester'],'wasi.keeper':['straw'],'duchesnay.painter':['straw'],'lavase.sentry':['tricorne'],'lavase.captain':['tricorne'],'lavase.c1':['tuque',0xb83a30],'lavase.c2':['tuque',0x5a6c80],'lavase.g3':['fur'],
  'sturgeon.rollo':['felt',0x6c6a50],'grand.doctor':['felt',0x6a5c48],'grand.boatman':['souwester'],'grand.pies':['topper'],'grand.camper':['straw'],'grand.camper2':['felt',0x7a6a54]
 }
-// The merchant already has a peaked cap built into the head mesh.
-export const hatOf=(who,kind)=>{const q=kind!=='merchant'&&pegs[who];return q&&faces[kind]?{name:q[0],tint:q[1]??null,lean:q[2]||0}:null}
+// Some heads came with a cap, a hood, a kerchief or a helmet of their own, and
+// a second one on top of it helps nobody.
+export const covered=new Set(['merchant','sailor','elder','cook','crone','abbess','archer','guard','brute'])
+export const hatOf=(who,kind)=>{const q=!covered.has(kind)&&pegs[who];return q&&faces[kind]?{name:q[0],tint:q[1]??null,lean:q[2]||0}:null}
 export function block(kind,name){
  const f=faces[kind],[up,tip,snug,room]=worn[name]||worn.felt;if(!f)return null
  const [a,b]=f.eyes.map(e=>e.at),s=Math.min(1.09,Math.max(.97,Math.abs(a[0]-b[0])/.069))*snug
@@ -67,8 +69,8 @@ export function wearHat(group,kind,hat){
 // from what they are wearing, so the same person always comes out in the same hat.
 // kind: how many in ten have one, and which. Whoever wears a kerchief already is asked less often.
 const dealt={
- docker:[6,'bonnet tuque felt bonnet straw'],sailor:[4,'felt souwester tricorne felt'],lord:[6,'topper felt tricorne'],clerk:[5,'topper felt bonnet straw'],
- captain:[4,'felt tricorne bonnet straw'],rover:[5,'felt fur tuque felt'],smith:[4,'felt bonnet straw'],goodwife:[4,'straw straw bonnet felt'],crone:[3,'felt straw bonnet'],deckhand:[4,'straw felt souwester bonnet'],maid:[4,'straw bonnet straw tuque'],elder:[2,'felt tuque']
+ docker:[6,'bonnet tuque felt bonnet straw'],lord:[6,'topper felt tricorne'],clerk:[5,'topper felt bonnet straw'],
+ captain:[4,'felt tricorne bonnet straw'],rover:[5,'felt fur tuque felt'],smith:[4,'felt bonnet straw'],goodwife:[4,'straw straw bonnet felt'],deckhand:[4,'straw felt souwester bonnet'],maid:[4,'straw bonnet straw tuque']
 },felts=[0x5a4c40,0x3c383a,0x5c6244,0x7a7668,0x6a4632,0x545046,0x4c4a58,0x8a7452,0x46343a],wools=[0x8c3a30,0x3a5688,0x6c7a56,0x9c7a54,0x5c5a56,0x7c3a4c,0x3e4c78,0xa8803c,0x5c7a78]
 export const rack=Object.keys(worn)
 export function hatFor(kind,look){
