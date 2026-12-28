@@ -129,9 +129,9 @@ export function housePanel(g,{btn,stock}){
     group==='roof'?select('roof','Roof',['shake','slate','copper']):
     group==='trim'?select('paint','',['sound','ember','moss','ink']):''
   el.innerHTML=`<div class="paper kw-house in-town">${btn('×','resume','close')}
-   <div class="label">Survey &nbsp; / &nbsp; 3 m grid</div>
+   <div class="label">${g.town.planLabel()}</div>
    ${g.town.tabs('house')}
-   <div id="jh-stock">${stock(suppliesAt(g.w,g.p,g.survey.ghost))}</div>
+   <div id="jh-stock">${stock(suppliesAt(g.w,g.p,g.survey.ghost),{},false,'named')}</div>
    <div class="jh-parts">${choices.map(key=>`<button data-do="join-tool-${key}" aria-pressed="${key===h.kind}"><svg viewBox="0 0 33 24" aria-hidden="true"><path d="${icons[key]}"/></svg>${bases[key]||panels[key][0]}</button>`).join('')}</div>
    <div class="jh-options">${button('Access ladder','join-tool-ladder',h.kind==='ladder')+(s.first?'':button('Locate deck','join-focus'))}</div>
    ${swatches}
@@ -156,7 +156,7 @@ export function houseHUD(g,stock){
   const cost=h.base?s.site?.cost||{wood:3}:t?.cost||(h.strip?{}:costOf({kind:h.kind,mat}))
   const text=h.base?bases[h.kind]:h.strip?'Strip '+(t?.old?panels[t.old][0]:'piece'):panels[h.kind][0]
   const showCredit=t?.credit&&Object.keys(t.credit).length
-  update('jh-stock',stock(suppliesAt(g.w,g.p,g.survey.ghost)))
+  update('jh-stock',stock(suppliesAt(g.w,g.p,g.survey.ghost),{},false,'named'))
   update('jh-quote','<strong>'+text+'</strong>'+(Object.keys(cost).length?stock(cost,suppliesAt(g.w,g.p,g.survey.ghost),true):!showCredit?'No cost':'')+(showCredit?' + '+stock(t.credit):''))
   // What the house under the pointer has become, or what it still lacks.
   const chart=g.shore,at=decks(g).find(b=>b.id===(t?.action.id??h.focus))||s,o=nearHouse(rooms(all(g),{ground:chart&&((x,z)=>chart.height(x,z)),wet:chart&&((x,z)=>chart.height(x,z)<-.45)}),at,4)
