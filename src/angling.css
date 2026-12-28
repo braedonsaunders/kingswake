@@ -103,3 +103,6 @@
  .fish-species>div,.fish-columns li{padding:.23em .4em}
  .fish-columns .fish-lure{width:2.6em}
 }
+/* A page of the Angler's Book, or a fish, is not something to write a place name across. */
+body:has(#angling.is-open:not([hidden])) #landfall,body:has(#angling.is-open:not([hidden])) #heard{visibility:hidden}
+.is-fishing #heard{bottom:max(24%,190px)}

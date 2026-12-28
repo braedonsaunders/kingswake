@@ -27,6 +27,9 @@ export const species={
  pike:{name:'Northern pike',weight:13,bait:[.035,.61,1,.1],depth:2,light:'day',min:42,max:112,body:.66,power:1.27,style:'run',hint:'Flash copper across a shallow bay.'},
  whitefish:{name:'Lake whitefish',weight:13,bait:[.36,.1,.07,1],depth:5.7,light:'low',min:29,max:68,body:1.03,power:1,style:'dive',hint:'Let a jig sink into cold water.'},
  burbot:{name:'Burbot',weight:14,bait:[.3,.4,.02,1],depth:4.8,light:'night',min:31,max:88,body:.67,power:1.23,style:'dive',hint:'Fish the bottom after dark.'},
+ rockbass:{name:'Rock bass',weight:15,bait:[.95,.5,.06,.4],depth:1.3,light:'low',min:13,max:31,body:1.9,power:.7,style:'dart',hint:'Any pile of rocks has one, and he has red eyes and a low opinion of you.'},
+ cisco:{name:'Cisco',weight:13,bait:[.25,.45,.1,.95],depth:5.2,light:'day',min:19,max:46,body:.98,power:.79,style:'jump',hint:'Lake herring. They school over the deep water; let a jig down to them.'},
+ sturgeon:{name:'Lake sturgeon',weight:1.9,bait:[1,.05,.02,.45],depth:6.4,light:'low',min:84,max:183,body:.79,power:1.72,style:'dive',keep:false,hint:'A worm on the bottom of the deepest water there is. She may be older than the town. She goes back.'},
  muskie:{name:'Muskellunge',weight:1.65,bait:[0,.18,1,0],depth:3.4,light:'low',min:74,max:139,body:.68,power:1.58,style:'run',hint:'Copper over a ledge as the sun sets.'}
 }
 export const kg=g=>g<1000?g+' g':(g/1000).toFixed(3)+' kg'
@@ -112,7 +115,9 @@ export function feeding(a,lure){
   const structure=['large','pike','sunfish'].includes(id)?.34+1.48*cover:['bass','walleye','muskie'].includes(id)?1.82-1.48*cover:1
   // Every inland water holds the fish the biologists found in it.
   const here=a.fish?a.fish.toLowerCase().includes(s.name.toLowerCase())?1.6:.004:1
-  return {id,weight:s.weight*s.bait[lure]*depth*light*structure*here}
+  // What sturgeon there are keep to the water off Sandy Island, as they always did.
+  const home=id==='sturgeon'&&Math.hypot(a.x-1300,a.z-1100)<5200?2.8:1
+  return {id,weight:s.weight*s.bait[lure]*depth*light*structure*here*home}
  }).sort((a,b)=>b.weight-a.weight)
 }
 export function specimen(a,lure,accurate,rng,worked=false,luck=0){
@@ -126,7 +131,10 @@ export function specimen(a,lure,accurate,rng,worked=false,luck=0){
  const points=Math.round(1000*g/(s.body*s.max**3/100))
  return {id,g,cm,trophy,points}
 }
+// Sturgeon were here with the glaciers, and there are not enough of them left.
+export const kept=id=>species[id]?.keep!==false
 export function yieldFor(f){
  const value=Math.sqrt(f.g*.001)
+ if(!kept(f.id))return {food:0,gold:0,xp:f.trophy?16:10}
  return {food:Math.min(8,1+Math.floor(value*2)),gold:Math.min(6,Math.ceil(value)+(f.trophy?1:0)),xp:f.trophy?4:2}
 }

@@ -1,10 +1,10 @@
 import {pad} from './pad.js'
 import './angling.css'
-import {castLane,findLane,charge,seam,spot,lures,rank,clamp} from '../shared/angling.js'
+import {castLane,findLane,charge,seam,spot,lures,rank,clamp,species} from '../shared/angling.js'
 import {townAt} from '../shared/lakeside.js'
 import {makeFisheryUI} from './anglingUI.js'
 
-const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a))
+const kinds=Object.keys(species).length,wrap=a=>Math.atan2(Math.sin(a),Math.cos(a))
 const lost={
  early:'Too soon · wait for the float to sink',miss:'The fish stole the bait',snap:'Line snapped · ease off on a run',
  slack:'Loose line · the hook slipped',late:'The fish slipped the net',shore:'Open water needed',tired:'The fish shook free'
@@ -95,7 +95,7 @@ export function createAngling(g,{send,note,pose,chart,clear}){
    const dir=['ArrowLeft','KeyA','Prev'].includes(k)?-1:['ArrowRight','KeyD','Next'].includes(k)?1:0
    if(dir)changePage(dir)
    if(k==='ArrowUp'||k==='ArrowDown'){
-    model.selected=(model.selected+(k==='ArrowDown'?1:8))%9
+    model.selected=(model.selected+(k==='ArrowDown'?1:kinds-1))%kinds
     model.page=bookPage=1
    }
    return

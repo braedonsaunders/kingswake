@@ -231,3 +231,13 @@ test('servo at human reaction intervals lands a full progression of rank and lur
  assert.equal(world.w.fishery.hall.length,1)
  assert.ok(world.w.fishery.hall[0].g>1000)
 })
+test('a sturgeon goes back, whatever anybody would rather',()=>{
+ const {p,world,input}=lake()
+ p.angling.catch={id:'sturgeon',g:41000,cm:171,trophy:false,points:800,place:'Sandy Island',lure:0,xp:5,at:0}
+ for(const choice of ['cook','sell'])input('harvest',{choice})
+ assert.equal(p.angling.catch.id,'sturgeon');assert.deepEqual(world.w.stock,{food:2,gold:0})
+ const xp=p.angling.xp;input('harvest',{choice:'release'})
+ assert.equal(p.angling.catch,null);assert.equal(p.angling.xp,xp+10);assert.equal(p.angling.released,1)
+ const rate=(x,z)=>{const list=feeding({x,z,depth:7,light:'Dusk'},0),all=list.reduce((n,o)=>n+o.weight,0);return list.find(o=>o.id==='sturgeon').weight/all}
+ assert.ok(rate(1300,1100)>rate(20000,1100)*1.8)
+})

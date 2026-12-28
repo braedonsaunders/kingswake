@@ -1,5 +1,5 @@
 import {granted} from './holds.js'
-import {clamp,castLane,canStand,openWater,spot,seam,charge,rank,ranks,species,lures,specimen,yieldFor,kg,cupLength} from '../shared/angling.js'
+import {clamp,castLane,canStand,openWater,spot,seam,charge,rank,ranks,species,lures,specimen,yieldFor,kept,kg,cupLength} from '../shared/angling.js'
 
 // Fish, strike time and future runs live only in this lake's transient map.
 // A save can contain a fish already netted, never a resumable fight or RNG.
@@ -59,6 +59,7 @@ function harvest(world,p,choice){
  const book=p.angling,fish=book.catch,{stock,time}=world.w
  if(!fish)return
  const {food,gold,xp}=yieldFor(fish)
+ if(choice!=='release'&&!kept(fish.id))return
  if(choice==='cook'){
   stock.food+=food
   p.food=Math.min(100,p.food+35)
@@ -71,7 +72,7 @@ function harvest(world,p,choice){
   const old=rank(book.xp)
   book.released++
   book.xp+=xp
-  world.msg('Released · +'+xp+' skill'+(old!==rank(book.xp)?' · '+ranks[rank(book.xp)].name+' unlocked':''),'plop',p.id)
+  world.msg((kept(fish.id)?'Released':'She goes down slowly, without looking back')+' · +'+xp+' skill'+(old!==rank(book.xp)?' · '+ranks[rank(book.xp)].name+' unlocked':''),'plop',p.id)
  }else return
  book.catch=null
 }

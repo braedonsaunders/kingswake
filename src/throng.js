@@ -11,7 +11,8 @@ import cast from './cast.js'
 import {makePerson} from './people.js'
 import {acts,errand} from './errands.js'
 import {person,present,figured,dyed,plainCloth} from './figures.js'
-import {packed} from './wardrobe.js'
+import {packed,asLook} from './wardrobe.js'
+import {hatFor,rack,capMany,crownOf,setOf,wearHat} from './hats.js'
 import {single,has} from './props.js'
 import {makeCarried} from './carried.js'
 import {pace} from './optics.js'
@@ -32,7 +33,8 @@ let rows=0
 for(const n of walks){clips[n]={row:rows,frames:20,secs:turn,walk:true};rows+=20}
 clips.run={row:rows,frames:20,secs:2*PI/(4.65+5.1*flat),walk:true,gait:flat,step:pelt};rows+=20
 for(const [n,[secs,fps]] of Object.entries(stands)){const frames=Math.round(secs*fps);clips[n]={row:rows,frames,secs};rows+=frames}
-const LANE=72,lanes=8,WIDE=LANE*lanes
+// Twenty-one bones, two palms, the chest, and where a hat would sit.
+const LANE=75,lanes=8,WIDE=LANE*lanes
 // Everybody's joints in one picture: four figures side by side, the rest below.
 const kinds=Object.keys(cast),HIGH=Math.ceil(kinds.length/lanes)*rows
 let store,texture
@@ -52,19 +54,19 @@ function jot(kind,name){
  if(!place.man){place.man=makePerson('settler',kind,true);place.habit=errand(place.man.group)}
  const {man,habit}=place,{skeleton}=man.group.children[0],n=skeleton.bones.length,half=T.DataUtils.toHalfFloat,blend=5
  const c=clips[name],dt=c.secs/c.frames,walk=c.walk?c.gait||gait:0,take=[],act=name==='walk'||name==='run'||name==='idle'?'':name==='hear'?'chat':name
- const hands=['hand1','hand-1','chest'].map(h=>man.bones[h]);let t=place.t||40
+ const hands=['hand1','hand-1','chest'].map(h=>man.bones[h]),head=man.bones.head,brow=crownOf(kind),crest=new T.Matrix4();let t=place.t||40
  for(let k=0;k<20;k++)man.update(t+=c.walk?c.secs/20:turn/20,walk,0,false,{},t)
  man.beat(0);const from=t
  for(let k=0;k<c.frames+(c.walk?0:blend);k++){
   man.update(t=from+k*dt,walk,0,false,{},t);man.grasp(1,firm.has(name)?1:open.has(name)?0:.25);man.grasp(-1,firm.has(name)?.8:.12)
   if(act)habit.do(act,1,k*dt,{since:k*dt,first:name==='chat'})
   man.group.updateMatrixWorld(true);skeleton.update()
-  const m=new Float32Array((n+3)*16);m.set(skeleton.boneMatrices.subarray(0,n*16));hands.forEach((h,i)=>h.matrixWorld.toArray(m,(n+i)*16));take.push(m)
+  const m=new Float32Array((n+4)*16);m.set(skeleton.boneMatrices.subarray(0,n*16));hands.forEach((h,i)=>h.matrixWorld.toArray(m,(n+i)*16));if(head)crest.multiplyMatrices(head.matrixWorld,brow).toArray(m,(n+3)*16);take.push(m)
  }
  for(let k=0;k<c.frames;k++){
   const m=take[k],was=k<blend&&!c.walk?take[c.frames+k]:null,w=was?(k+.5)/blend:1
   let at=((place.row+c.row+k)*WIDE+place.lane*LANE)*4
-  for(let b=0;b<n+3;b++)for(let r=0;r<3;r++)for(let q=0;q<4;q++){const i=b*16+q*4+r;store[at++]=half(was?was[i]+(m[i]-was[i])*w:m[i])}
+  for(let b=0;b<n+4;b++)for(let r=0;r<3;r++)for(let q=0;q<4;q++){const i=b*16+q*4+r;store[at++]=half(was?was[i]+(m[i]-was[i])*w:m[i])}
  }
  place.t=t;place.palm=n;place.knows.add(name);texture.needsUpdate=true
 }
@@ -103,16 +105,16 @@ const hung=`${pose}
  mat4 crowdPose(){mat4 m=mat4(1.);m[3]=vec4((crowdJoint(palm)*vec4(0.,-.085,0.,1.)).xyz,1.);return m*crowdGrip;}`
 const uniforms={crowdBones:{get value(){return ledger()}}}
 // Makes any material stand where the crowd stands.
-function join(material,head,extra={},key=''){
+function join(material,head,extra={},key='',cap=null){
  const before=material.onBeforeCompile,name=material.customProgramCacheKey
- const id='crowd'+key+(name?name.call(material):'')
+ const id='crowd'+key+(cap?' cap':'')+(name?name.call(material):'')
  material.onBeforeCompile=(s,r)=>{
   before?.call(material,s,r)
-  Object.assign(s.uniforms,uniforms,extra)
-  s.vertexShader=head+'\n'+s.vertexShader
+  Object.assign(s.uniforms,uniforms,extra,cap?.uniforms)
+  s.vertexShader=head+'\n'+(cap?cap.head+'\n':'')+s.vertexShader
    .replace('void main() {','void main() {\nmat4 crowdM=crowdPose();')
    .replace('#include <beginnormal_vertex>','#include <beginnormal_vertex>\nobjectNormal=mat3(crowdM)*objectNormal;')
-   .replace('#include <begin_vertex>','#include <begin_vertex>\ntransformed=(crowdM*vec4(transformed,1.)).xyz;')
+   .replace('#include <begin_vertex>','#include <begin_vertex>\n'+(cap?cap.main:'')+'\ntransformed=(crowdM*vec4(transformed,1.)).xyz;')
  }
  material.customProgramCacheKey=()=>id
  return material
@@ -120,7 +122,7 @@ function join(material,head,extra={},key=''){
 const shade=(head,extra,key)=>join(new T.MeshDepthMaterial({depthPacking:T.RGBADepthPacking}),head,extra,'depth'+key)
 // How a thing is held: by what (a hand or the chest), at which point of it, and
 // which way it then lies. A figure faces -z, and an arm that hangs down is -y.
-const R=0,L=1,CHEST=2,palms=[[0,-.085,0],[0,-.085,0],[0,0,0]]
+const R=0,L=1,CHEST=2,HEAD=3,palms=[[0,-.085,0],[0,-.085,0],[0,0,0],[0,0,0]]
 const grips={
  axe:{hold:[0,.1,0],turn:[-2.3,0,0],s:1.15},pick:{hold:[0,.16,0],turn:[-2.3,PI/2,0]},hammer:{hold:[0,.07,0],turn:[-1.75,PI/2,0],s:1.1},spade:{hold:[0,.74,0],turn:[-.95,0,0],s:1.12},broom:{hold:[0,1.12,0],turn:[-1.12,0,0]},
  saw:{hold:[0,.09,-.24],turn:[1.2,0,0]},pan:{hold:[0,.02,-.17],turn:[1.05,0,0]},hoe:{hold:[0,1.12,0],turn:[-1.12,0,0]},scythe:{hold:[0,1.06,0],turn:[-1.1,0,0]},rod:{hold:[0,.22,0],turn:[-2.1,0,0]},
@@ -129,6 +131,7 @@ const grips={
  sack:{of:'swag',on:CHEST,at:[.165,.27,.03],turn:[.06,-.06,-.1],s:.86},log:{on:CHEST,hold:[0,0,.1],at:[.21,.44,0]},plank:{on:CHEST,hold:[0,0,.1],at:[.2,.41,0]},lute:{on:CHEST,hold:[0,.24,0],at:[.09,-.02,-.2],turn:[0,0,1.05],s:.95},
  wheelbarrow:{ground:1,at:[0,0,-1.12],turn:[0,PI,0]},barrel:{ground:1,at:[0,0,-.75]}
 }
+for(const name of rack)grips['hat_'+name]={on:HEAD,fit:setOf(name)}
 // The few tools the library has no model of.
 const made=new Map(),wood=[.19,.115,.062],ash=[.31,.215,.125],steel=[.2,.21,.225]
 function shape(name){
@@ -150,7 +153,8 @@ function shape(name){
 function piece(name){const s=shape(grips[name]?.of||name);if(s){const root=new T.Group(),m=new T.Mesh(s.g,s.m);m.castShadow=m.receiveShadow=true;root.add(m);return root}const of=grips[name]?.of||name;return has(of)?single(of):null}
 const lay=new T.Matrix4(),shift=new T.Matrix4()
 function grasped(name){
- const g=grips[name],[x,y,z]=g.ground||g.hung?[0,0,0]:palms[g.on||0],[u,v,w]=g.at||[0,0,0]
+ const g=grips[name];if(g.fit)return lay.copy(g.fit)
+ const [x,y,z]=g.ground||g.hung?[0,0,0]:palms[g.on||0],[u,v,w]=g.at||[0,0,0]
  return lay.compose(spot.set(x+u,y+v,z+w),quat.setFromEuler(euler.set(...(g.turn||[0,0,0]),'XYZ')),grow.setScalar(g.s||1)).multiply(shift.makeTranslation(...(g.hold||[0,0,0]).map(v=>-v)))
 }
 // A sack over the shoulder of somebody who is not one of the crowd.
@@ -167,6 +171,7 @@ export function makeThrong(scene,{quality='balanced',room=160,close=quality==='l
  function batch(make,count){
   const m=make(count);m.frustumCulled=false;m.count=0;m.userData.room=count
   for(const k of ['beat','fade','dyeing'])if(k!=='dyeing'||m.userData.dyed)m.geometry.setAttribute(k,new T.InstancedBufferAttribute(new Float32Array(count*4),4).setUsage(T.DynamicDrawUsage))
+  if(m.userData.dyed)m.geometry.setAttribute('capped',new T.InstancedBufferAttribute(new Float32Array(count),1).setUsage(T.DynamicDrawUsage))
   if(m.userData.held)m.geometry.setAttribute('palm',new T.InstancedBufferAttribute(new Float32Array(count),1).setUsage(T.DynamicDrawUsage))
   m.instanceMatrix.setUsage(T.DynamicDrawUsage);root.add(m);return m
  }
@@ -178,12 +183,12 @@ export function makeThrong(scene,{quality='balanced',room=160,close=quality==='l
   const src=p.levels[level]
   m=batch(n=>{
    const g=new T.BufferGeometry();for(const [k,a] of Object.entries(src.attributes))g.setAttribute(k,a);g.setIndex(src.index)
-   const mesh=new T.InstancedMesh(g,join(plainCloth(kind),skinned,{},'body'),n);mesh.userData.dyed=true;mesh.name='Throng · '+kind+level
+   const mesh=new T.InstancedMesh(g,join(plainCloth(kind),skinned,{},'body',capMany(kind)),n);mesh.userData.dyed=true;mesh.name='Throng · '+kind+level
    mesh.receiveShadow=true;mesh.castShadow=level===1&&shadow>0;mesh.customDepthMaterial=shade(skinned,{},'body');return mesh
   },level===1?48:room)
   bodies.set(key,m);return m
  }
- const grab=new T.Matrix4()
+ const grab=new T.Matrix4(),plainWool=new T.Color(0xffffff),wool=new T.Color()
  function thing(name){
   let q=things.get(name)
   if(q)return q.ready?q:null
@@ -199,15 +204,16 @@ export function makeThrong(scene,{quality='balanced',room=160,close=quality==='l
     const mesh=new T.InstancedMesh(geo,g.ground?mat:join(mat,g.hung?hung:held,extra,g.hung?'hung':'thing'),n);mesh.userData.held=!g.ground;mesh.userData.hand=g.on||0;mesh.name='Throng · '+name;mesh.castShadow=shadow>0;mesh.receiveShadow=true
     if(!g.ground)mesh.customDepthMaterial=shade(g.hung?hung:held,extra,g.hung?'hung':'thing')
     return mesh
-   },64)
+   },g.fit?110:64)
+   if(g.fit)q.mesh.setColorAt(0,plainWool)
    q.ready=true
   }
   fill();return null
  }
  // Somebody. put() says where they are and what they are at; the rest follows.
- function add({as='sailor',look=null,size=1,thing:prop=null}={}){
-  const kind=present(as,women.has(as)),colour=packed(kind,look)
-  const q={kind,look,colour,size,prop,x:0,y:0,z:0,bx:0,bz:0,ox:0,oz:0,a:0,shown:false,clip:'idle',run:0,last:null,left:0,since:0,offset:people.size*1.93%7,talk:0}
+ function add({as='sailor',look=null,size=1,thing:prop=null,hat}={}){
+  const kind=present(as,women.has(as)),colour=packed(kind,look);if(hat===undefined)hat=hatFor(kind,look)
+  const q={kind,look,colour,size,prop,hat,capped:hat?rack.indexOf(hat.name)+1:0,tint:hat?new T.Color(hat.tint??0xffffff):null,x:0,y:0,z:0,bx:0,bz:0,ox:0,oz:0,a:0,shown:false,clip:'idle',run:0,last:null,left:0,since:0,offset:people.size*1.93%7,talk:0}
   q.put=(x,y,z,a,clip,run=0,prop)=>{
    if(!clips[clip])clip='idle'
    learn(kind,clip)
@@ -218,14 +224,15 @@ export function makeThrong(scene,{quality='balanced',room=160,close=quality==='l
   q.leave=()=>{people.delete(q);drop(q)}
   people.add(q);placeOf(kind);person(kind);return q
  }
- function drop(q){const d=doubles.get(q);if(!d)return;doubles.delete(q);d.man.group.visible=false;if(d.hand)d.hand.removeFromParent();d.hand=null;spare.push(d);if(spare.length>9){const o=spare.shift();o.man.group.removeFromParent();o.man.group.children[0].skeleton.dispose()}}
+ function drop(q){const d=doubles.get(q);if(!d)return;doubles.delete(q);d.man.group.visible=false;if(d.hand)d.hand.removeFromParent();d.hand=null;bare(d);spare.push(d);if(spare.length>9){const o=spare.shift();o.man.group.removeFromParent();o.man.group.children[0].skeleton.dispose()}}
+ const bare=d=>{if(d.hat){d.hat.removeFromParent();d.hat.release?.();d.hat=null}}
  // The real thing, for whoever is close enough to be looked in the face.
  function double(q,t,dt){
   let d=doubles.get(q)
   if(!d){
    const i=spare.findIndex(o=>o.kind===q.kind);d=i<0?null:spare.splice(i,1)[0]
    if(!d){const man=makePerson('settler',q.kind);d={kind:q.kind,man,habit:errand(man.group),bones:man.bones};root.add(man.group)}
-   d.man.group.children[0].material=dyed(q.kind,q.look);d.fresh=true;d.prop=null;doubles.set(q,d)
+   bare(d);d.man.group.children[0].material=dyed(q.kind,q.hat&&!q.flat?{...asLook(q.kind,q.look),hat:q.hat}:q.look);if(q.hat&&!q.flat)d.hat=wearHat(d.man.group,q.kind,q.hat);d.fresh=true;d.prop=null;doubles.set(q,d)
   }
   const {man,habit}=d,{group}=man,c=clips[q.clip],walking=c.walk
   group.visible=!(hypot(q.x-spot.x,q.z-spot.z)<.36&&spot.y-q.y>.2&&spot.y-q.y<1.95);group.position.set(q.x,q.y,q.z);group.rotation.set(q.flat?PI/2:0,q.a,0,'YXZ');group.scale.setScalar(q.size)
@@ -272,10 +279,11 @@ export function makeThrong(scene,{quality='balanced',room=160,close=quality==='l
  const shining=[],carried=makeCarried(root,(x,y,z,k)=>glow.add?.(x,y,z,k)),near=[],lying=new T.Matrix4().makeRotationX(PI/2)
  function write(m,i,q,place){
   m.setMatrixAt(i,here)
-  const c=q.seen,{beat,fade,dyeing,palm}=m.geometry.attributes,f=q.phase*c.frames
+  const c=q.seen,{beat,fade,dyeing,palm,capped}=m.geometry.attributes,f=q.phase*c.frames
   beat.setXYZW(i,place.row+c.row,c.frames,f,place.lane)
   if(q.left>0&&q.last&&place.knows.has(q.last)){const o=clips[q.last],e=q.left*q.left*(3-2*q.left);fade.setXYZW(i,place.row+o.row,o.frames,q.lastPhase*o.frames,e)}else fade.setW(i,0)
   if(dyeing)dyeing.setXYZW(i,...q.colour)
+  if(capped)capped.setX(i,q.flat?0:q.capped)
   if(palm)palm.setX(i,place.palm+(m.userData.hand||0))
  }
  function update(dt,camera,t,origin=null){
@@ -310,12 +318,13 @@ export function makeThrong(scene,{quality='balanced',room=160,close=quality==='l
    const m=body(q.kind,q.far<fine?1:2)||body(q.kind,2);if(!m||m.count>=m.userData.room)continue
    here.makeRotationY(q.a);if(q.flat)here.multiply(lying);here.scale(grow.setScalar(q.size));here.setPosition(q.x,q.y,q.z)
    write(m,m.count++,q,place);shown++;q.drawn=true
+   if(q.hat&&!q.flat&&q.far<reach*.7){const p=thing('hat_'+q.hat.name);if(p&&p.mesh.count<110){p.mesh.setColorAt(p.mesh.count,wool.copy(q.tint));write(p.mesh,p.mesh.count++,q,place)}}
    if(q.prop&&q.far<reach*.55){
     const p=thing(q.prop);if(p&&p.mesh.count<64){if(p.g.ground){clash.copy(here).multiply(grasped(q.prop));p.mesh.setMatrixAt(p.mesh.count++,clash)}else write(p.mesh,p.mesh.count++,q,place)}
    }
   }
   carried.done()
-  const flush=m=>{m.visible=m.count>0;if(!m.count)return;m.instanceMatrix.needsUpdate=true;for(const k of ['beat','fade','dyeing','palm'])if(m.geometry.attributes[k])m.geometry.attributes[k].needsUpdate=true}
+  const flush=m=>{m.visible=m.count>0;if(!m.count)return;m.instanceMatrix.needsUpdate=true;for(const k of ['beat','fade','dyeing','palm','capped'])if(m.geometry.attributes[k])m.geometry.attributes[k].needsUpdate=true;if(m.instanceColor)m.instanceColor.needsUpdate=true}
   for(const m of bodies.values())flush(m);for(const q of things.values())if(q.mesh)flush(q.mesh)
   update.shown=shown
  }
@@ -323,8 +332,8 @@ export function makeThrong(scene,{quality='balanced',room=160,close=quality==='l
  const feet=()=>{const list=[];for(const q of people)if(q.shown&&q.far<48)list.push(q);return list}
  function dispose(){
   for(const q of [...people])q.leave()
-  for(const o of spare){o.man.group.removeFromParent();o.man.group.children[0].skeleton.dispose()}
-  for(const m of [...bodies.values(),...[...things.values()].map(q=>q.mesh).filter(Boolean)]){m.material.dispose();m.customDepthMaterial?.dispose();for(const k of ['beat','fade','dyeing','palm'])m.geometry.deleteAttribute(k);m.dispose()}
+  for(const o of spare){bare(o);o.man.group.removeFromParent();o.man.group.children[0].skeleton.dispose()}
+  for(const m of [...bodies.values(),...[...things.values()].map(q=>q.mesh).filter(Boolean)]){m.material.dispose();m.customDepthMaterial?.dispose();for(const k of ['beat','fade','dyeing','palm','capped'])m.geometry.deleteAttribute(k);m.dispose()}
   carried.dispose();root.removeFromParent()
  }
  // Where one of somebody's hands is, in their own frame, as it was written down.

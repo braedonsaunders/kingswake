@@ -12,10 +12,12 @@ const mix=(a,b,c)=>{let h=Math.imul(a*73856093^b*19349663^c*83492791,2654435761)
 const code=t=>{let n=7;for(const c of t||'')n=(n*31+c.charCodeAt(0))%9973;return n}
 export function makeSteamFolk(g,throng,quality){
  const most=quality==='low'?12:quality==='high'?46:30,sets=new Map()
- const make=(as,seed,prop=null)=>{const r=seeded(seed%99991+1);r();const o=throng.add({as,look:outfit(as,r),size:women.has(as)?.95+r()*.04:.98+r()*.05,thing:prop});o.voice=women.has(as)?3+floor(r()*3):floor(r()*3);return o}
+ const make=(as,seed,prop=null,hat)=>{const r=seeded(seed%99991+1);r();const o=throng.add({as,look:outfit(as,r),size:women.has(as)?.95+r()*.04:.98+r()*.05,thing:prop,hat});o.voice=women.has(as)?3+floor(r()*3):floor(r()*3);return o}
+ // The Line pays for the caps. Everybody else aboard has brought their own.
+ const hats={captain:{name:'peaked',tint:null,lean:0},purser:{name:'peaked',tint:null,lean:.03},gambler:{name:'topper',tint:null,lean:-.09},steward:null}
  function crewOf(l){
   const n=l.s.n*61+11,o={id:l.s.id,all:[],seats:new Map()};let i=0
-  const add=(role,as,at,clip,prop)=>{const e={role,at,clip,who:make(as,n+i++*17,prop),as};o.all.push(e);return e}
+  const add=(role,as,at,clip,prop)=>{const e={role,at,clip,who:make(as,n+i++*17,prop,hats[role]),as};o.all.push(e);return e}
   add('captain','captain',crew.captain,'steer');add('steward','cook',crew.steward,'browse');add('aunt','crone',crew.aunt,'sit');add('gambler','merchant',crew.gambler,'sit')
   add('fiddler','rover',crew.fiddler,'lute','lute');add('player','sailor',{...band[1],l:1},'clap')
   add('purser',lady(l.s.id)?'maid':'clerk',null,'tally');add('hand','sailor',{x:4.5,z:-5.3,l:0,a:-PI/2},'idle');add('hand','deckhand',{x:-1.9,z:-15.6,l:0,a:2.4},'mend')

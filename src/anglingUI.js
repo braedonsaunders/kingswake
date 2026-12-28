@@ -1,4 +1,4 @@
-import {clamp,feeding,kg,lures,ranks,species,yieldFor,cupLength,sunlight} from '../shared/angling.js'
+import {clamp,feeding,kg,lures,ranks,species,yieldFor,kept,cupLength,sunlight} from '../shared/angling.js'
 import {plate} from './anglingArt.js'
 import {fishingView} from './anglingView.js'
 
@@ -56,7 +56,7 @@ function journal(m,w){
  if(page===1){
   const [id,s]=Object.entries(species)[m.selected],best=b.best[id],record=records[id]
   body='<section class="fish-species">'+Object.entries(species).map(([k,x],i)=>'<div class="'+(i===m.selected?'chosen':'')+'">'+x.name+'<strong>'+(b.best[k]?kg(b.best[k].g):'—')+'</strong></div>').join('')+'</section>'+
-   '<section><div class="fish-label">Folio '+(m.selected+1)+' / 9 · '+Object.keys(b.best).length+' discovered</div><h3>'+s.name+'</h3><div class="fish-plate" data-fish="'+id+'"></div><p>'+s.hint+'</p><p>Personal best · '+(best?kg(best.g)+' · '+best.cm+' cm':'Uncaught')+'<br>Lake record · '+(record?pretty(record.name)+' · '+kg(record.g):'Unclaimed')+'</p></section>'
+   '<section><div class="fish-label">Folio '+(m.selected+1)+' / '+Object.keys(species).length+' · '+Object.keys(b.best).length+' discovered</div><h3>'+s.name+'</h3><div class="fish-plate" data-fish="'+id+'"></div><p>'+s.hint+'</p><p>Personal best · '+(best?kg(best.g)+' · '+best.cm+' cm':'Uncaught')+'<br>Lake record · '+(record?pretty(record.name)+' · '+kg(record.g):'Unclaimed')+'</p></section>'
  }
  if(page===2)body='<section><div class="fish-label">Personal craft · '+b.xp+' skill</div><ol>'+ranks.map((r,i)=>'<li><div>'+r.name+'<small>'+r.benefit+'</small></div><strong>'+(i===m.level?'Rigged':i<m.level?'Learned':r.xp+' skill')+'</strong></li>').join('')+'</ol><p>Land fish to train. A clean strike, a personal best, or releasing a fish earns extra skill.</p></section>'+
   '<section><div class="fish-label">Your tackle box</div><ol>'+lures.map((l,i)=>'<li>'+tackle[i]+'<div>'+l.name+'<small>'+l.hint+'</small></div><strong>'+(l.xp<=b.xp?'Ready':l.xp+' skill')+'</strong></li>').join('')+'</ol></section>'
@@ -69,7 +69,7 @@ function caught(m){
   '<h2>'+species[f.id].name+'</h2><div class="fish-measure">'+kg(f.g)+' <i>◆</i> '+f.cm.toFixed(1)+' cm</div>'+
   '<div class="fish-plate" data-fish="'+f.id+'"></div>'+
   '<div class="fish-caption">'+f.place+' &nbsp; · &nbsp; '+lures[f.lure].name+' &nbsp; · &nbsp; +'+f.xp+' skill &nbsp; · &nbsp; '+f.points+' pts</div>'+rule+
-  '<footer>'+key(m.pad?'A':'1','Cook <small>+'+v.food+(v.food===1?' ration':' rations')+' & lunch</small>')+key(m.pad?'X':'2','Sell <small>+'+v.gold+(v.gold===1?' crown':' crowns')+'</small>')+key(m.pad?'B':'3','Release <small>+'+v.xp+' skill</small>')+'</footer>'
+  '<footer>'+(kept(f.id)?key(m.pad?'A':'1','Cook <small>+'+v.food+(v.food===1?' ration':' rations')+' & lunch</small>')+key(m.pad?'X':'2','Sell <small>+'+v.gold+(v.gold===1?' crown':' crowns')+'</small>'):'<p>There are not many left. Nobody on this lake keeps one.</p>')+key(m.pad?'B':'3','Release <small>+'+v.xp+' skill</small>')+'</footer>'
 }
 export function makeFisheryUI(){
  const root=document.createElement('aside')

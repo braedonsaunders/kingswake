@@ -62,3 +62,36 @@ export function wearHat(group,kind,hat){
  o.position.set(q.x-at[0]/100,q.y-at[1]/100,q.z-at[2]/100);o.rotation.x=q.tip;o.rotation.z=hat.lean||0;head.add(o)
  return o
 }
+// The rest of the town. Whoever has no name still has a head, and it is dealt
+// from what they are wearing, so the same person always comes out in the same hat.
+// kind: how many in ten have one, and which. Whoever wears a kerchief already is asked less often.
+const dealt={
+ docker:[6,'bonnet tuque felt bonnet straw'],sailor:[4,'felt souwester tricorne felt'],merchant:[6,'felt topper straw felt tricorne'],lord:[6,'topper felt tricorne'],clerk:[5,'topper felt bonnet straw'],
+ captain:[4,'felt tricorne bonnet straw'],rover:[5,'felt fur tuque felt'],smith:[4,'felt bonnet straw'],goodwife:[4,'straw straw bonnet felt'],crone:[3,'felt straw bonnet'],deckhand:[4,'straw felt souwester bonnet'],maid:[4,'straw bonnet straw tuque'],elder:[2,'felt tuque']
+},felts=[0x5a4c40,0x3c383a,0x5c6244,0x7a7668,0x6a4632,0x545046,0x4c4a58,0x8a7452,0x46343a],wools=[0x8c3a30,0x3a5688,0x6c7a56,0x9c7a54,0x5c5a56,0x7c3a4c,0x3e4c78,0xa8803c,0x5c7a78]
+export const rack=Object.keys(worn)
+export function hatFor(kind,look){
+ const d=dealt[kind];if(!d||!look||!faces[kind])return null
+ let h=2166136261;for(const v of [look.top,look.bottom,look.second,look.hair,look.skin,look.shape?.[0]])h=Math.imul(h^(Math.round((v??7)*100)|0),16777619);h^=h>>>13;h=Math.imul(h,0x5bd1e995)>>>0;h^=h>>>15
+ if(h%10>=d[0])return null
+ const list=d[1].split(' '),name=list[(h>>>5)%list.length],dyes=name==='felt'?felts:name==='bonnet'||name==='tuque'?wools:null
+ return {name,tint:dyes?dyes[(h>>>9)%dyes.length]:null,lean:((h>>>14)%7-3)*.02}
+}
+// For a crowd that is drawn all at once: everybody's own number on this rack
+// says which rim their hair goes under, and none at all is nought.
+export function capMany(kind){
+ if(!dealt[kind])return null
+ const list=rack.map(name=>capUniforms(kind,{name}))
+ return {
+  uniforms:{capAts:{value:list.map(u=>u?u.capAt.value:new T.Vector4(0,9,0,0))},capRooms:{value:list.map(u=>u?u.capRoom.value:new T.Vector4(1,1,1,0))},capLows:{value:list.map(u=>u?u.capLow.value:.01)}},
+  head:`attribute float capped;uniform vec4 capAts[${rack.length}],capRooms[${rack.length}];uniform float capLows[${rack.length}];`,
+  main:`if(capped>.5){int hatNo=int(capped-.5);vec4 capAt=capAts[hatNo],capRoom=capRooms[hatNo];float capLow=capLows[hatNo];${capVertex}}`
+ }
+}
+// Where any hat goes on this head, against the bone; and what is left for the hat itself to say.
+export function crownOf(kind){
+ const f=faces[kind],m=new T.Matrix4();if(!f)return m
+ const [a,b]=f.eyes.map(e=>e.at),s=Math.min(1.09,Math.max(.97,Math.abs(a[0]-b[0])/.069)),at=cast[kind].joints.head
+ return m.makeScale(s,s,s).setPosition((a[0]+b[0])/2-at[0]/100,(a[1]+b[1])/2+.05-at[1]/100,(a[2]+b[2])/2-.006+RZ*s-at[2]/100)
+}
+export const setOf=name=>{const [up,tip,snug]=worn[name];return new T.Matrix4().compose(new T.Vector3(0,up,RZ*(snug-1)),new T.Quaternion().setFromAxisAngle(new T.Vector3(1,0,0),tip),new T.Vector3(snug,snug,snug))}

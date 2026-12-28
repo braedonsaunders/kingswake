@@ -13,15 +13,18 @@ const paints={
  muskie:[75,'#303a2a','#636444','#b0a367','#e9d8b8','#995128','#d09d57','#322f1c'],
  whitefish:[90,'#293e45','#627f83','#c4d2ca','#fff6e5','#40545b','#9aa6a4','#1a353e'],
  walleye:[95,'#29352d','#736a39','#caac50','#fff1c8','#98732d','#d6bb65','#2c2e1d'],
+ rockbass:[138,'#262c1c','#5b5a30','#a48a4a','#d8c68e','#5b5230','#b89c5c','#1c1d14'],
+ cisco:[72,'#27494f','#6b979a','#d3dedc','#fdfaf0','#66797a','#b4c2bd','#1c3a40'],
+ sturgeon:[66,'#201f1a','#4a4534','#83765a','#e4d8b8','#4c4635','#92835f','#2a261c'],
  burbot:[80,'#282922','#514328','#a29863','#e0d09d','#665537','#c9a866','#25251c']
 }
 const cache=new Map()
 const W=1000,H=440,cy=220
 const lerp=(a,b,t)=>a+(b-a)*t
 function anatomy(id){
- const flat=id==='pike'||id==='muskie',ling=id==='burbot',round=id==='sunfish'
- const h=paints[id][0],eye=flat?195:round?147:ling?123:116
- const height=flat?[.1,.23,.28,.52,.71,.89,.98,1,.99,.94,.88,.8,.7,.55,.32,.26,.37]:
+ const flat=id==='pike'||id==='muskie',ling=id==='burbot',round=id==='sunfish'||id==='rockbass',bony=id==='sturgeon'
+ const h=paints[id][0],eye=bony?152:flat?195:round?147:ling?123:116
+ const height=bony?[.05,.2,.36,.6,.82,.95,1,1,.98,.94,.88,.8,.7,.56,.4,.3,.2]:flat?[.1,.23,.28,.52,.71,.89,.98,1,.99,.94,.88,.8,.7,.55,.32,.26,.37]:
   round?[.05,.25,.5,.74,.93,1,.995,.948,.854,.74,.615,.48,.33,.22,.14,.13,.18]:
   ling?[.11,.39,.64,.83,.94,1,.99,.96,.92,.86,.81,.77,.72,.6,.5,.45,.37]:
   [.055,.28,.53,.715,.88,.975,1,.97,.92,.84,.735,.62,.48,.345,.245,.22,.27]
@@ -30,17 +33,17 @@ function anatomy(id){
   const a=height[k],b=height[k+1]
   const m=(b-(height[k-1]??a))*.5,n=((height[k+2]??b)-a)*.5
   const r=h*(lerp(a,b,u*u*(3-2*u))+u*(1-u)*(m*(1-u)-n*u))
-  const y=cy-(flat?-12*Math.exp(-((i/3)**2)):14*sin(i*PI/16))+(round?14:0)
+  const y=cy-(bony?-20*Math.exp(-((i/2.6)**2))+16*sin(i*PI/16):flat?-12*Math.exp(-((i/3)**2)):14*sin(i*PI/16))+(round?14:0)
   return {r,y,top:y-r,base:y+r}
  }
- return {profile,flat,ling,round,h,eye}
+ return {profile,flat,ling,round,bony,h,eye}
 }
 export function plate(id){
  if(cache.has(id))return cache.get(id)
  const canvas=document.createElement('canvas')
  canvas.width=W;canvas.height=H
  const c=canvas.getContext('2d'),rand=seeded(435+Object.keys(paints).indexOf(id))
- const {profile,flat,ling,round,h,eye}=anatomy(id)
+ const {profile,flat,ling,round,bony,h,eye}=anatomy(id),white=id==='whitefish'||id==='cisco',rocky=id==='rockbass'
  const [,back,olive,gold,cream,fin,ray,mark]=paints[id]
  function path(d,fill,stroke,width=1){
   const p=typeof d==='string'?new Path2D(d):d
@@ -76,8 +79,8 @@ export function plate(id){
   }
  }
  const tail=profile(810)
- fan([782,tail.top,782,tail.base],ling?[[894,155],[945,177],[958,208],[954,236],[935,266],[892,275]]:
-  [[885,155],[964,121],[957,158],[932,192],[id==='whitefish'?889:918,217],[944,262],[961,304],[925,293],[875,268]])
+ fan([782,tail.top,782,tail.base],bony?[[872,150],[948,92],[978,72],[950,122],[916,172],[893,205],[886,238],[884,266],[858,262]]:ling?[[894,155],[945,177],[958,208],[954,236],[935,266],[892,275]]:
+  [[885,155],[964,121],[957,158],[932,192],[white?889:918,217],[944,262],[961,304],[925,293],[875,268]])
  function dorsal(a,b,rise,rays,spiky,shade){
   const tips=[]
   for(let j=0;j<=rays;j++){
@@ -86,15 +89,16 @@ export function plate(id){
   }
   fan([a,profile(a).top+17,b,profile(b).top+22],tips,shade)
  }
- if(flat)dorsal(589,714,59,12)
+ if(flat||bony)dorsal(bony?632:589,bony?722:714,bony?50:59,12)
  else if(ling){dorsal(293,391,38,10);dorsal(434,780,41,21)}
- else if(id==='whitefish'){dorsal(309,457,68,9);dorsal(672,701,19,5)}
+ else if(white){dorsal(id==='cisco'?356:309,id==='cisco'?462:457,68,9);dorsal(672,701,19,5)}
  else{
   dorsal(round?219:242,round?457:449,round?41:69,22,true,olive)
   dorsal(round?420:478,round?569:630,round?55:49,14,false,olive)
  }
- const belly=profile(flat?620:558).base
- fan([flat?610:515,belly-26,flat?730:655,belly-39],[[flat?686:597,belly+46],[flat?751:675,belly+31],[flat?743:651,belly-1]])
+ const rear=flat||bony,belly=profile(rear?620:558).base
+ fan([rear?610:515,belly-26,rear?730:655,belly-39],[[rear?686:597,belly+46],[rear?751:675,belly+31],[rear?743:651,belly-1]])
+ if(bony)fan([500,profile(500).base-20,560,profile(560).base-22],[[556,profile(500).base+32],[588,profile(520).base+28],[592,profile(540).base+8]])
  if(!ling)fan([329,profile(329).base-20,390,profile(390).base-26],[[386,profile(329).base+44],[420,profile(329).base+41],[438,profile(329).base+22]])
  if(ling)path('M67 233 Q47 282 83 300',null,olive,4)
  const shape=new Path2D()
@@ -105,7 +109,7 @@ export function plate(id){
  const skin=gradient(0,cy-h-13,0,cy+h,back,olive,gold,cream,cream)
  path(shape,skin,back,3)
  c.save();c.clip(shape)
- const face=flat?281:round?249:224
+ const face=flat?281:bony?246:round?249:224
  c.globalAlpha=.77
  if(id==='perch'||id==='muskie'||id==='bass'){
   const n=id==='perch'?7:12
@@ -116,15 +120,16 @@ export function plate(id){
    path('M'+(x-w)+' '+(top-32)+' Q'+x+' '+cy+' '+(x+9)+' '+b+' Q'+(x+w)+' '+(top+25)+' '+(x+w*.8)+' '+(top-32)+'Z',mark)
   }
  }
- for(let j=0;j<670;j++){
+ for(let j=0;j<(bony?260:670);j++){
   const x=76+rand()*750,{y,r}=profile(x),u=rand()*2-1
   const pike=id==='pike',stripe=id==='large'&&Math.abs(u)<.21+sin(x*.035)*.101
   if(pike&&u<.65){dot(x,y+r*u,rand()*11+2,rand()*4+2,mark+'a0',-.39);continue}
+  if(rocky){const row=Math.round((u*.5+.5)*13)/13*2-1,X=face+Math.round((x-face)/19)*19;if(X>face&&row<.62)dot(X+(Math.round(row*7)%2)*6,profile(X).y+profile(X).r*row,5.2,3.4,mark+'c8');if(j%9===0)dot(x,y+r*u*.7,26+rand()*22,13+rand()*12,mark+'38',1.4);continue}
   if(ling||stripe||id==='walleye'&&u<.25||u<-.49)dot(x,y+r*u,4+rand()*12,2+rand()*8,mark+(stripe?'ee':ling?'91':'4d'),rand()*1.4)
  }
  c.globalAlpha=1
  // Overlapping scallops pick up cool skylight across the lateral line.
- for(let j=-15;j<=15;j++){
+ if(!bony)for(let j=-15;j<=15;j++){
   for(let x=face+(j%2)*6;x<825;x+=12){
    const {r,y}=profile(x),u=j/15
    const k=y+r*u,rx=4+rand()*3,ry=3+r/31
@@ -137,6 +142,14 @@ export function plate(id){
  path(shape,glow)
  for(let i=0;i<3800;i++)dot(32+rand()*802,cy-h-14+rand()*(2*h+20),rand()*2,.73,rand()<.5?'#201a102e':'#ffefbc36')
  for(let i=0;i<2;i++)path('M'+face+' '+(cy+2*i)+' Q455 '+(cy-18+2*i)+' 820 '+(cy+i*2),null,i?'#fff6ca90':'#101e239b',1.6)
+ // A sturgeon has no scales. It has five rows of bone, and a skin like a cat's tongue.
+ if(bony){
+  for(let i=0;i<2600;i++){const x=face+rand()*580,{y,r}=profile(x),u=rand()*2-1;dot(x,y+r*u,1.5,1,rand()<.5?'#f7e9c03c':'#17140c40')}
+  const shield=(x,y,w,t,a=0)=>{c.save();c.translate(x,y);c.rotate(a);path('M'+-w+' 0 Q'+-w*.3+' '+-t+' '+w*.5+' '+-t*.8+' L'+w+' 0 L'+w*.5+' '+t*.8+' Q'+-w*.3+' '+t+' '+-w+' 0Z',gradient(0,-t,0,t,cream,gold,back),back,1.8);path('M'+-w*.8+' 0 L'+w*.95+' 0',null,'#fff4cfb0',1.7);for(const v of [-.5,.5])path('M'+-w*.5+' 0 L'+w*.35+' '+t*v*1.2,null,back+'88',1);c.restore()}
+  for(let i=0;i<13;i++){const x=face+22+i*28,p=profile(x);shield(x,p.top+9,17-i*.45,11-i*.3)}
+  for(let i=0;i<33;i++){const x=face+30+i*16.6,p=profile(x);shield(x,p.y+3+4*sin(i*.2),8.6,12-i*.18)}
+  for(let i=0;i<10;i++){const x=face+34+i*26,p=profile(x);shield(x,p.base-9,14,7)}
+ }
  const jaw=profile(eye).y+15
  const head=gradient(80,cy-h*.8,240,cy+h,back,olive,gold,cream)
  const rim=profile(face).top+29
@@ -144,29 +157,34 @@ export function plate(id){
  path(lid,head,back,3)
  path('M'+(face-60)+' '+(rim+8)+' Q'+(face+34)+' '+cy+' '+(face-28)+' '+(profile(face).base-8),null,cream+'ab',5)
  const cheek=flat?236:177
- for(let i=0;i<6;i++){
+ // The plates of its skull, and a long nose to find things with.
+ if(bony)for(const d of ['M62 219 Q120 196 236 188','M112 206 Q150 226 238 222','M150 178 Q172 206 168 246','M196 172 Q206 206 200 262','M228 180 Q246 214 232 268'])path(d,null,back+'c0',2.6)
+ else for(let i=0;i<6;i++){
   const x=cheek-i*8
-  path('M'+x+' '+(jaw-23+i*9)+' q27 2 34 12',null,round?'#6edfce':rand()>.46?'#ffe194b8':'#21291787',rand()*4+1)
+  path('M'+x+' '+(jaw-23+i*9)+' q27 2 34 12',null,round&&!rocky?'#6edfce':rand()>.46?'#ffe194b8':'#21291787',rand()*4+1)
  }
- if(round){
+ if(rocky)dot(214,cy-8,11,12,'#14160f')
+ else if(round){
   dot(213,cy-3,21,17,'#122023')
   dot(231,cy-4,6,13,'#f36428')
   for(let k=0;k<45;k++)dot(260+rand()*176,cy-94+rand()*165,6,4,'#e46420a5')
  }
  const lip=flat?153:id==='large'?152:108
- path('M26 '+(jaw-8)+' Q80 '+(jaw+7)+' '+lip+' '+(jaw+2)+' Q86 '+(jaw+16)+' 14 '+(jaw+4),cream,back,3)
- path('M27 '+(jaw-9)+' Q75 '+(jaw+3)+' '+(lip+4)+' '+(jaw+1),null,'#251b13',5)
+ if(bony){const m=profile(128).base;path('M112 '+(m-5)+' q17 13 33 1 q-14 -7 -33 -1Z','#c9a596',back,2)}
+ else path('M26 '+(jaw-8)+' Q80 '+(jaw+7)+' '+lip+' '+(jaw+2)+' Q86 '+(jaw+16)+' 14 '+(jaw+4),cream,back,3)
+ if(!bony)path('M27 '+(jaw-9)+' Q75 '+(jaw+3)+' '+(lip+4)+' '+(jaw+1),null,'#251b13',5)
  const ey=profile(eye).y-profile(eye).r*.36
- const radius=flat||ling?13:id==='walleye'?24:19
+ const radius=bony?7:flat||ling?13:id==='walleye'||rocky?24:19
  dot(eye,ey,radius+5,radius+4,back)
  dot(eye,ey,radius+2,radius+1,'#f4cf80')
- dot(eye,ey,radius-1,radius-2,id==='bass'?'#ae4a22':'#987032')
+ dot(eye,ey,radius-1,radius-2,rocky?'#c4281a':id==='bass'?'#ae4a22':'#987032')
  dot(eye-2,ey,radius*.67,radius*.69,'#090e13')
  dot(eye-5,ey-4,radius*.22,radius*.15,'#fff9e2',-.63)
  dot(eye+4,ey+3,1.7,1.7,'#b8fff8')
  dot(flat?92:65,ey+7,4,2.4,back)
  c.restore()
- fan([face,cy+10,face-4,cy+38],[[face+58,cy+12],[face+134,cy+32],[face+114,cy+63],[face+66,cy+68]],round?'#fc962c':fin)
+ if(bony)for(let k=0;k<4;k++)path('M'+(82+k*7)+' '+(profile(82+k*7).base-3)+' q-5 14 '+(2+k*2)+' 27',null,k%2?cream:gold,3.4)
+ fan([face,cy+10,face-4,cy+38],[[face+58,cy+12],[face+134,cy+32],[face+114,cy+63],[face+66,cy+68]],round&&!rocky?'#fc962c':fin)
  cache.set(id,canvas)
  return canvas
 }
