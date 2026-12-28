@@ -58,7 +58,7 @@ export const goalOf=list=>max(5,min(100,32+list.reduce((n,o)=>n+o.n,0)))
 
 // ---- What the market may take ----------------------------------------------
 export const keepers={wood:40,stone:30,food:30,ore:12}
-export const keepOf=(d,k)=>d.keep?.[k]??keepers[k]
+export const keepOf=(d,k)=>d.keep?.[k]??keepers[k]??0
 
 // ---- Asked for today -------------------------------------------------------
 // {f} somebody's first name, {x} what or where, {n} how many. The server fills
