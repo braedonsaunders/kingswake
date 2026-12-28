@@ -1,5 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import {recipes as armoury,armour,bodyPlaces} from '../shared/armour.js'
 import {World} from '../server/world.js'
 import {at} from '../shared/foundation.js'
 import {comfort,firstSpace,furniture,furnitureCollision,learned,placementError,recipes,tech} from '../shared/workshop.js'
@@ -88,7 +89,7 @@ test('Authoritative bounds, region, reach, purchase totals and recipe access',()
 })
 test('Every trade reachable from raw goods on one small deck, including master temper',()=>{
  const {g,w,p,act,b,ws,place,peer}=start('deck')
- p.gold=100;Object.assign(p.goods,{wood:78,food:50,stone:30,ore:40})
+ p.gold=100;Object.assign(p.goods,{wood:110,food:70,stone:30,ore:70,furs:30,sugar:4,grain:4})
  Object.assign(p.travel,at(b,0,.83));Object.assign(peer.travel,p.travel)
  let station
  const put=k=>{
@@ -103,9 +104,10 @@ test('Every trade reachable from raw goods on one small deck, including master t
   for(let i=0;i<n;i++)act('craft',k,{id:station.id})
   assert.ok(ws.made[k]>=n,k)
  }
- make('pins',18)
- for(const k of ['fire','salt','join','fibre','herb'])act('study',k)
- make('cast',18);make('spin',6);make('extract',6)
+ make('pins',24)
+ for(const k of ['fire','salt','join','fibre','herb','hides'])act('study',k)
+ make('cast',30);make('spin',12);make('extract',6);make('tan',14)
+ for(const k of ['traps','feasts'])act('study',k)
  for(const k of ['forge','arms','letters','tonic'])act('study',k)
  make('ink',3);make('maps')
  act('study','master');act('study','locks')
@@ -114,8 +116,12 @@ test('Every trade reachable from raw goods on one small deck, including master t
  assert.equal(p.workshop.edge,735)
  assert.equal(p.workshop.tools,735)
  assert.equal(peer.workshop,undefined)
- for(const id of ['bow','sword','mail','borer','wraps','preserve','fuel','treaty'])make(id)
- assert.ok(p.gear.bow&&p.gear.steel&&p.gear.coat&&p.gear.drill)
+ for(const id of ['bow','sword','borer','wraps','preserve','fuel','treaty'])make(id)
+ for(const id in armoury){make(id);assert.equal(p.gear[id],1,id)}
+ make('coat');assert.equal(p.gear.coat,2)
+ // The first thing made for a place is put on, and nothing after it is.
+ assert.deepEqual(p.worn,Object.fromEntries(bodyPlaces.concat('shield').map(at=>[at,Object.keys(armoury).find(k=>armour[k].at===at)])))
+ assert.ok(p.gear.bow&&p.gear.steel&&p.gear.drill)
  assert.equal(p.goods.dressing,4)
  assert.equal(p.gold,110)
  make('parts',5);make('powder');make('shot')

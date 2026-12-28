@@ -1,14 +1,18 @@
 import {guns,isGun} from './arms.js'
 import {suppliesAt} from './stores.js'
 import {tools,names,built,afford} from './rules.js'
+import {supplies as meals} from './meals.js'
+import {supplies as armoury,arms,thrown} from './weapons.js'
 
 export const supplies={
  dressing:{name:'Linen dressing',skill:'Field medicine',icon:'hp',cost:{food:1,wood:1},batch:2,desc:'Wrap a wound. Restores 35 health on the spot.'},
- stew:{name:'Hunter’s stew',skill:'Cookery',icon:'food',cost:{food:3},batch:2,desc:'Eat a hot meal. Restore 65 hunger and run without tiring for two minutes.'},
+ stew:{name:'Hunter’s stew',skill:'Cookery',icon:'food',cost:{food:3},batch:2,desc:'Eat a hot meal. Restore 65 hunger. For two minutes you heal faster and get your breath back sooner in a fight.'},
  wedge:{name:'Splitting wedge',skill:'Stonecraft',icon:'ore',cost:{ore:1,wood:1},batch:3,desc:'Drive a wedge into the next ironstone seam. The next three pick strokes break twice as much rock.'},
- oil:{name:'Beacon oil',skill:'Glasswork',icon:'lantern',cost:{wood:2,food:1},batch:2,desc:'Pour into the lantern. Extend its throw for three minutes.'}
+ oil:{name:'Beacon oil',skill:'Glasswork',icon:'lantern',cost:{wood:2,food:1},batch:2,desc:'Pour into the lantern. Extend its throw for three minutes.'},
+ ...meals,...armoury
 }
 export const toolUse={
+ ...Object.fromEntries(Object.entries({...arms,...thrown}).map(([k,o])=>[k,o.use])),
  ...Object.fromEntries(Object.entries(guns).map(([k,g])=>[k,['Fighting',g.desc+' '+g.range+' m range. '+g.reload+' s reload. Uses one powder and one shot.']])),
  axe:['Logging','Set the fall with your final stroke. Wait for the trunk to settle, then split it for timber.'],
  pick:['Mining','Break ironstone to stock your crew with stone and iron. Wedges speed the work.'],
@@ -19,7 +23,8 @@ export const toolUse={
  drill:['Mining','Bore a passage through rock. Advance after each cut.'],
  lantern:['Exploration','Carry a flame into darkness. Beacon oil gives a wider pool of light.']
 }
-export const owns=(p,k)=>!!(tools.includes(k)&&(!isGun(k)&&!['drill','bow'].includes(k)||p.gear[k])||Object.hasOwn(supplies,k)&&p.goods?.[k]>0)
+// A few tools everybody has. The rest are made or bought, and some are used up.
+export const owns=(p,k)=>!!(tools.includes(k)&&(Object.hasOwn(thrown,k)?p.goods?.[k]>0:!isGun(k)&&!Object.hasOwn(arms,k)&&!['drill','bow'].includes(k)||p.gear[k])||Object.hasOwn(supplies,k)&&p.goods?.[k]>0)
 export const title=(p,k)=>k==='hands'?'Empty hands':k==='sword'&&p.gear.steel?'Steel blade':k==='axe'&&p.gear.axe?'Hardwood axe':names[k]||supplies[k]?.name
 // Empty hands are a stance. They never consume a slot or count as equipment.
 export function holdTool(p,k){
@@ -34,6 +39,7 @@ export function cargo(p){
  return [...tools.filter(k=>owns(p,k)),...Object.keys(supplies).filter(k=>owns(p,k))]
 }
 export function initKit(p){
+ p.worn??=p.gear.coat?{body:'coat'}:{}
  p.belt??=['axe','pick','shovel','sword','hammer',p.gear.bow?'bow':null,p.gear.drill?'drill':null,'lantern']
 }
 export function newItem(p,k){

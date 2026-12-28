@@ -331,7 +331,7 @@ def garment(job):
   far=~cover;i=nd.distance_transform_edt(far,return_distances=False,return_indices=True);res=res[i[0],i[1]];Image.fromarray((res*255).round().astype(np.uint8)).save(work/f'{name}.c.png');q=None if g.get('plain') else c.picture('normalmapTexture');nm=np.asarray((Image.open(q).convert('RGB') if q else Image.new('RGB',(8,8),(128,128,255))).resize((I,I),Image.LANCZOS)).astype(np.uint8);nm=nm[i[0],i[1]];Image.fromarray(np.dstack([nm[...,0]]*3+[nm[...,1]])).save(work/f'{name}.n.png')
   for x in 'cn':ktx.encode(work/f'{name}.{x}.png',out/f'{name}.{x}.ktx2','color' if x=='c' else 'attrib',work,packer)
  print(name,g['src'],'v',len(at),[arr['t%d'%k].size//3 for k in range(3)],'hides',int(hid[:13380].sum()),'density',round(dens,2),(out/(name+'.bin')).stat().st_size,flush=True)
- return name,dict(slot=g['slot'],also=list(g.get('also',{})),kind=g['kind'],weave=g.get('weave','linen'),layer=layer,density=round(dens,3),label=g.get('label',name),sex=g.get('sex','mw'),lift=g.get('lift',0),own=g.get('own'))
+ return name,dict(slot=g['slot'],also=list(g.get('also',{})),kind=g['kind'],weave=g.get('weave','linen'),layer=layer,density=round(dens,3),label=g.get('label',name),sex=g.get('sex','mw'),lift=g.get('lift',0),own=g.get('own'),**(dict(arms=1) if g.get('arms') else {}))
 def read(path):
  raw=zlib.decompress(Path(path).read_bytes(),-15);n=int.from_bytes(raw[:4],'little');meta=json.loads(raw[4:4+n]);return meta,{k:np.frombuffer(raw,np.dtype('<'+t) if t[1]!='1' else np.dtype(t),c,4+n+at) for k,(t,at,c) in meta['arrays'].items()}
 def crowd(ws,out,book,packer,work):

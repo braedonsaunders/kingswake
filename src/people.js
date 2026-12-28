@@ -1346,6 +1346,7 @@ export function makePerson(kind, as, aboard, carries) {
     const sword=o.player&&['steel','sword'].includes(tool);
     const twoHands=o.player&&(tool==='drill'||tool==='shovel');
     if(knife)knife.visible=!gun&&!!(o.bandit||close);
+    if(close)grasp(-1,1);
     if(buckler)buckler.visible=!!sword&&actor.skills?.fighting>=2;
     if(!hasBow&&bow)bow(false);
     if(o.player){
@@ -1594,6 +1595,12 @@ export function makePerson(kind, as, aboard, carries) {
           .lerp(key.set(.064,-.04,-1),pass)
           .lerp(key.set(stab?.1:crush?.015:reverse?-.79:.79,stab?-.11:-.55,-.62),finish)
           .lerp(key.set(-.33,.68,-.74),rest);
+        // An archer's knife comes up across the chest before it goes out, where one can see it.
+        if(close&&stab){
+          const show=a*(1-pass);
+          palm.lerp(key.set(-.38,1.34,-.34),show);
+          direction.lerp(key.set(.76,.61,-.32),show);
+        }
         if(actor.move==='pair'){
           palm.y-=.26*wind+.17*cut;direction.y-=.51*wind;
         }
@@ -1740,6 +1747,6 @@ export function makePerson(kind, as, aboard, carries) {
     m.localToWorld(a.set(0,0,end*.34));m.localToWorld(b.set(0,0,end*.98));
     return true;
   };
-  const armament=()=>o.player?held:weapon;
+  const armament=()=>o.player?held:o.archer?knife:weapon;
   return {group,update,grasp,mirror:turnOver,hold,lengthen,figure,struck,edge,bones,beat:v=>{cycle=v;},get weapon(){return armament()},speak:bones.lids?speak:null};
 }

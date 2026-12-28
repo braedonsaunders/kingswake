@@ -128,7 +128,7 @@ ${tool('all/side','take','Take everything',c.mayTake===false||!A_(c))}${tool('so
  const meter=(name,v,most,kind)=>`<div class="iv-meter ${kind}"><span>${name}</span><b>${round(v)}</b><i><s style="width:${max(0,min(100,v/most*100))}%"></s></i></div>`
  function you(){
   const p=g.p,list=places(),kit=tools.filter(k=>k!=='hands'&&owns(p,k)),on=k=>sel?.kit===k
-  const worn=[p.gear.coat&&'Riveted coat',p.gear.steel&&'Steel blade',p.gear.axe&&'Hardwood axe',p.gear.glass&&'Spyglass',p.gear.bayonet&&'Musket bayonet'].filter(Boolean)
+  const worn=[p.gear.coat&&'Riveted coat',p.gear.steel&&'Steel blade',p.gear.axe&&'Hardwood axe',p.gear.glass&&'Beacon lens',p.gear.bayonet&&'Musket bayonet'].filter(Boolean)
   return `<header><h3>You</h3>${list.length?`<div class="iv-tabs">${list.map((o,i)=>`<button data-iv="open/${i}">Open ${esc(o.name)}</button>`).join('')}</div>`:''}</header>
 <div class="iv-you"><div class="iv-dial" id="turntable"></div><div class="iv-stats">${meter('Health',p.hp,100,'hp')}${meter('Food',p.food,100,'food')}
 ${Object.entries(p.skills).map(([k,n])=>`<div class="iv-skill"><span>${k[0].toUpperCase()+k.slice(1)}</span><b>${n}</b></div>`).join('')}${worn.length?`<p>${worn.join(' · ')}</p>`:''}</div></div>

@@ -57,6 +57,7 @@ import {justiceAction,justiceBlocked,strikeBody} from './justice.js'
 import {initWorkshop,workshopAction} from './workshop.js'
 import {joineryAction} from './joinery.js'
 import {initKit,newItem} from '../shared/kit.js'
+import {armour,isArmour} from '../shared/armour.js'
 import {distance,plans,crafts,talents,afford} from '../shared/rules.js'
 
 const fresh=()=>({time:0,serial:0})
@@ -187,7 +188,7 @@ export class World{
    return result
   }
   if(a.type==='navy'&&!p.travel)return navyAction(this,p,a)
-  if(['belt','pack','use'].includes(a.type))return kitAction(this,p,a)
+  if(['belt','pack','use','wear'].includes(a.type))return kitAction(this,p,a)
   if(!p.travel)return
   if(a.type==='craft'){
    const k=a.kind
@@ -200,7 +201,7 @@ export class World{
    if(k==='meal'&&p.hp>=100&&p.food>99)return fail('Already well fed')
    pay(materials(w,p),crafts[k].cost)
    if(k==='meal'){p.hp=Math.min(100,p.hp+32);p.food=Math.min(100,p.food+46)}
-   else{p.gear[k==='order'?'steel':k]=true;if(k!=='skiff')newItem(p,k);skill(p,'building')}
+   else{p.gear[k==='order'?'steel':k]=true;if(isArmour(k)){p.worn??={};p.worn[armour[k].at]??=k};if(k!=='skiff')newItem(p,k);skill(p,'building')}
    this.msg(crafts[k].name+'  ·  '+p.name,k==='steel'||k==='order'?'steel':k==='meal'?'food':'build')
   }else if(a.type==='talent'){
    if(!known(talents,a.key)||p.perks[a.key])return

@@ -1,3 +1,4 @@
+import {arms,thrown} from './weapons.js'
 import {guns} from './arms.js'
 import {pieces,pieceCollision} from './carpentry.js'
 import {furnitureCollision} from './workshop.js'
@@ -17,12 +18,12 @@ export const plans = {
 }
 export const crafts={
   meal:{name:'Trail bread',cost:{food:1},desc:'Restore 32 health and 46 hunger.'},
-  bow:{name:'Yew bow',cost:{wood:4,stone:2},desc:'Hunt outlaws from 30 paces. Arrows replenish at camp.'},
+  bow:{name:'Yew bow',cost:{wood:4,stone:2},desc:'Shoot up to 30 metres. You never run out of arrows.'},
   drill:{name:'Crank borer',cost:{wood:3,ore:2,stone:4},desc:'Drive a passage through rock and hill. Requires a forge or 3 ranks in mining.'},
   steel:{name:'Forge steel blade',cost:{ore:4,wood:3},desc:'Deal 46 damage. Requires the forge and 3 ranks in mining.'},
   order:{name:'Commission blade',cost:{gold:6},desc:'Buy the same steel blade from the town smith. Requires a forge.'},
-  coat:{name:'Riveted coat',cost:{ore:3,gold:3},desc:'Halve damage from attacks. Requires a forge.'},
-  glass:{name:'Beacon lens',cost:{stone:5,ore:2},desc:'Focus the light over open water. Requires a forge.'},
+  coat:{name:'Riveted coat',cost:{ore:3,gold:3},desc:'Stops a quarter of every blow and a fifth of every shot. Requires a forge.'},
+  glass:{name:'Beacon lens',cost:{stone:5,ore:2},desc:'Fit it to your lantern, and the light reaches half as far again. Requires a forge.'},
   skiff:{name:'Rowing skiff',cost:{wood:12,ore:2},desc:'A boat of your own. Put it in the water from any shore. Every town also keeps one at its pier.'},
   axe:{name:'Hardwood haft',cost:{wood:3,ore:1},desc:'Double cutting power. Split a trunk in one stroke.'},
 }
@@ -33,11 +34,12 @@ export const talents={
   sailor:['Lakeborn','Swim 45% faster.','sailing',2],
   artisan:['Master builder','Double the speed of all your building crews.','building',2],
 }
-export const tools=['axe','pick','shovel','sword','hammer','bow','drill','lantern',...Object.keys(guns)]
+export const tools=['axe','pick','shovel','sword','hammer','bow','drill','lantern',...Object.keys(guns),...Object.keys(arms),...Object.keys(thrown)]
+const said=k=>Object.fromEntries(Object.entries({...arms,...thrown}).map(([n,o])=>[n,o[k]]))
 // What to press for a tool, for somebody who has the wrong one in their hands.
-const brief={axe:'axe',pick:'pick',shovel:'spade',hammer:'mallet',sword:'sword',bow:'bow'}
+const brief={axe:'axe',pick:'pick',shovel:'spade',hammer:'mallet',sword:'sword',bow:'bow',...said('brief')}
 export const reach=(p,k)=>{const i=p.belt?.indexOf(k)??-1;return i<0?'Take the '+brief[k]+' from your gear  ·  I':'Press '+(i+1)+' for the '+brief[k]}
-export const names={axe:'Woodsman’s axe',pick:'Iron pick',shovel:'Spade',sword:'Cutlass',hammer:'Mallet',bow:'Yew bow',drill:'Crank borer',lantern:'Storm lantern',...Object.fromEntries(Object.entries(guns).map(([k,g])=>[k,g.name]))}
+export const names={axe:'Woodsman’s axe',pick:'Iron pick',shovel:'Spade',sword:'Cutlass',hammer:'Mallet',bow:'Yew bow',drill:'Crank borer',lantern:'Storm lantern',...Object.fromEntries(Object.entries(guns).map(([k,g])=>[k,g.name])),...said('name')}
 export const distance=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z)
 export function seeded(seed){return ()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)}
 export const afford=(stock,cost)=>Object.entries(cost).every(([k,n])=>stock[k]>=n)

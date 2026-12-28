@@ -38,4 +38,8 @@ CLOSET=dict(
  shoes=dict(src='shoes01',kind='feet',slot='fixed',weave='leather',pic='own',label='Brogues',lift=.002),
  clogs=dict(src='toigo_mj_cloth_shoes',fit='w',kind='feet',slot='fixed',weave='leather',pic='own',tint=(2.2,1.5,1.1),label='Strap shoes',sex='w'),
  furboots=dict(src='rehmanpolanski_viking_boots',kind='feet',slot='fixed',weave='leather',pic='own',wrap=1,label='Laced boots',lift=.003),
+ # Not to be had at the mirror: armour, which is made and worn for what it stops (shared/armour.js).
+ mail=dict(src='rehmanpolanski_viking_tunic',kind='over',slot='second',weave='mail',contrast=.35,label='Riveted coat',lift=.007,arms=1),
+ jack=dict(src='mindfront_lusekofta',kind='coat',slot='second',weave='quilt',flat=1,label='Quilted jack',lift=.009,arms=1),
+ furcoat=dict(src='mindfront_cardigan_long_open_front',kind='coat',slot='second',weave='fur',contrast=.5,label='Fur coat',lift=.012,arms=1),
 )

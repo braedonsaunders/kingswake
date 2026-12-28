@@ -1,0 +1,74 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {World} from '../server/world.js'
+import {armour,armourKeys,makes,bodyPlaces,wearing,soak,wornOf,gradeOf,titleOf,nextCost,piecePower,setOf,dodgeShare,hunger,quiet,steady,blockShare,breathing,bite,coldFor,COLD,chilled,recipes} from '../shared/armour.js'
+import {tech,furniture,recipes as all,costOf,needOf,useError} from '../shared/workshop.js'
+import {burden} from '../shared/goods.js'
+import {kitAction} from '../server/kit.js'
+import {tickBody,mend} from '../server/body.js'
+import {afflict,cure} from '../server/conditions.js'
+import {matter} from '../shared/conditions.js'
+const bare=()=>({gear:{},worn:{},goods:{},parts:{},hp:100,food:100})
+const kit=(make,grade=1)=>{const p=bare();for(const k of armourKeys)if(armour[k].make===make){p.gear[k]=grade;p.worn[armour[k].at]=k}return p}
+
+test('every material has a piece for every place, and somewhere to make it',()=>{
+ for(const m in makes)for(const at of bodyPlaces)assert.equal(armourKeys.filter(k=>armour[k].make===m&&armour[k].at===at).length,1,m+' '+at)
+ for(const [k,r] of Object.entries(recipes)){
+  assert.ok(furniture[r[0]],k+' bench');assert.ok(tech[r[2]],k+' trade');assert.equal(all[k],r);assert.ok(Object.keys(r[3]).length,k)
+ }
+})
+test('a whole suit does what its label says, and no material is best at everything',()=>{
+ for(const m in makes){
+  const w=wearing(kit(m));for(const k of ['guard','shot','warm','weight'])assert.ok(Math.abs(w[k]-makes[m][k])<.2,m+' '+k+' '+w[k])
+  assert.equal(w.set,m)
+  const parts=armourKeys.filter(k=>armour[k].make===m).map(k=>piecePower(k));assert.ok(Math.abs(parts.reduce((n,o)=>n+o.guard,0)-makes[m].guard)<.3)
+ }
+ for(const a in makes)for(const b in makes)if(a!==b)assert.ok(makes[a].guard>makes[b].guard?makes[a].warm<makes[b].warm||makes[a].weight>makes[b].weight:true,a+' '+b)
+})
+test('wearing it is what counts, not owning it',()=>{
+ const p=kit('mail');assert.equal(soak(p),1-.62);assert.equal(soak(p,'arrow'),1-.46)
+ p.worn={};assert.equal(soak(p),1);assert.equal(wearing(p).weight,0)
+ p.worn={head:'helm',body:'jerkin'};assert.equal(wornOf(p,'body'),null);assert.equal(setOf(p),null)
+ p.worn={head:'coat',body:'__proto__'};assert.equal(wornOf(p,'head'),null);assert.equal(wornOf(p,'body'),null)
+})
+test('each full set has its own benefit and a mixture has none',()=>{
+ assert.ok(dodgeShare(kit('quilt'))<1);assert.ok(quiet(kit('hide'))<1);assert.ok(hunger(kit('fur'))<1);assert.ok(steady(kit('mail')))
+ const p=kit('quilt');p.gear.helm=1;p.worn.head='helm';assert.equal(dodgeShare(p),1);assert.equal(steady(p),false)
+ assert.ok(breathing(kit('mail'))<breathing(kit('quilt')));assert.equal(breathing(bare()),1)
+})
+test('a better piece costs more, stops more and never more than three quarters',()=>{
+ const p=kit('mail');assert.equal(titleOf(p,'helm'),'Kettle helm')
+ const one=soak(p),cost=nextCost(p,'coat');for(const k in p.gear)p.gear[k]=2
+ assert.equal(titleOf(p,'helm'),'Fine kettle helm');assert.ok(soak(p)<one);assert.ok(nextCost(p,'coat').bar>cost.bar)
+ for(const k in p.gear)p.gear[k]=3
+ assert.ok(soak(p)>=.25);assert.equal(needOf({gear:{coat:2}},'coat'),'master');assert.equal(needOf({gear:{coat:1}},'coat'),'arms')
+ assert.equal(useError({workshop:{known:{}}},{gear:{coat:3},parts:{},goods:{}},{},'coat'),'This is as good as it gets')
+ assert.deepEqual(costOf({gear:{}},'coat'),armour.coat.cost)
+})
+test('shields: everyone has the oak one, and a better one spares the arm',()=>{
+ const p=bare();assert.equal(wornOf(p,'shield'),'buckler');assert.equal(blockShare(p),1)
+ p.gear.heater=1;assert.equal(wornOf(p,'shield'),'buckler');p.worn.shield='heater';assert.equal(blockShare(p),.5)
+ p.gear.heater=3;assert.ok(blockShare(p)<.5)
+})
+test('put on and take off, and only what one owns',()=>{
+ const g=new World(),p=g.add('one','Ash');const w=(kind,o)=>kitAction(g,p,{type:'wear',kind,...o})
+ w('coat');assert.equal(p.worn.body,undefined)
+ p.gear.coat=1;w('coat');assert.equal(p.worn.body,'coat');assert.equal(burden(p).weight,burden({...p,worn:{}}).weight+makes.mail.weight*.45)
+ w('coat');assert.equal(p.worn.body,null);w('constructor');w('axe');w(null);assert.deepEqual(Object.keys(p.worn),['body'])
+ p.gear.targe=1;w('targe');assert.equal(p.worn.shield,'targe');w('targe');assert.equal(wornOf(p,'shield'),'buckler')
+ const again=new World(JSON.parse(JSON.stringify(g.save()))).add('one','Ash');assert.equal(again.gear.coat,1)
+})
+test('cold comes to whoever is out in it undressed, and never to somebody by a fire',()=>{
+ let worst=0,at=0;for(let t=0;t<24e3;t+=50){const b=bite(t,{x:0,z:0});assert.ok(b>=0&&b<=100);if(b>worst){worst=b;at=t}}
+ assert.ok(worst*1.25>=COLD);assert.ok(coldFor(at,{x:0,z:0},kit('fur'))<COLD);assert.ok(coldFor(at,{x:0,z:0},kit('mail'))>coldFor(at,{x:0,z:0},kit('quilt')))
+ const noon=[...Array(40)].map((_,i)=>i*2400+900);assert.ok(noon.some(t=>coldFor(t,{x:0,z:0},bare())<COLD))
+})
+test('cold and wounds slow somebody down, wear off, and kill nobody',()=>{
+ const g=new World(),p=g.add('one','Ash'),said=[];g.on?.(m=>said.push(m));const spot=g.w.holds?.[0]
+ p.travel={x:4000,y:3,z:9000,yaw:0,pitch:0,swim:false};p.district='';p.hp=30
+ assert.ok(afflict(g,p,'bleeding',2));afflict(g,p,'poison',80);assert.equal(matter(p).length,2)
+ for(let i=0;i<600;i++){g.w.time=Math.round((g.w.time+.5)*10)/10;tickBody(g)}
+ assert.ok(p.hp>=10,'bled to '+p.hp);assert.equal(matter(p).filter(m=>m.key!=='cold').length,0)
+ assert.equal(afflict(g,p,'nonsense',5),false);assert.equal(afflict(g,p,'constructor',5),false)
+ p.chill=80;assert.ok(chilled(p));assert.equal(mend(p).rate,mend({...p,chill:0}).rate/2);assert.ok(cure(p,'cold'));assert.equal(chilled(p),false)
+})

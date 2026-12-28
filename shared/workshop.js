@@ -2,21 +2,27 @@ import {suppliesAt} from './stores.js'
 import {furnishingClear,houseCollision} from './joinery.js'
 import {at,local} from './foundation.js'
 import {fittings} from './homes.js'
+import {recipes as armourRecipes,isArmour,gradeOf,nextCost,BEST} from './armour.js'
+import {recipes as mealRecipes} from './meals.js'
+import {recipes as weaponRecipes,isWeapon,weaponGrade,weaponCost} from './weapons.js'
 
 // Tiers run left to right in the book. Every link is a prerequisite.
 // Research is shared. Each player keeps the parts and furniture they make.
-export const materials={peg:'Oak pin',bar:'Steel billet',cloth:'Linen',spirit:'Extract',ink:'Ink'}
+export const materials={peg:'Oak pin',bar:'Steel billet',cloth:'Linen',leather:'Leather',spirit:'Extract',ink:'Ink'}
 export const tech={
  roots:{name:'Handcraft',icon:'hammer',col:0,row:1,parents:[],cost:{}},
  fire:{name:'Smelting',icon:'ore',col:1,row:0,parents:['roots'],cost:{stone:2,peg:1}},
  join:{name:'Joinery',icon:'axe',col:1,row:1,parents:['roots'],cost:{peg:2}},
  salt:{name:'Preserving',icon:'food',col:1,row:2,parents:['roots'],cost:{food:2,peg:1}},
+ hides:{name:'Tanning',icon:'furs',col:1,row:3,parents:['roots'],cost:{furs:1,peg:2}},
  forge:{name:'Smithing',icon:'sword',col:2,row:0,parents:['fire','join'],cost:{bar:1,peg:2}},
  fibre:{name:'Weaving',icon:'people',col:2,row:1,parents:['join'],cost:{peg:2,food:1}},
  herb:{name:'Distilling',icon:'lantern',col:2,row:2,parents:['salt'],cost:{stone:2,food:2}},
+ traps:{name:'Trapping',icon:'bow',col:2,row:3,parents:['hides'],cost:{leather:2,peg:3}},
  arms:{name:'Armoury',icon:'bow',col:3,row:0,parents:['forge','fibre'],cost:{bar:2,cloth:1}},
  letters:{name:'Scholarship',icon:'compass',col:3,row:1,parents:['fibre','herb'],cost:{cloth:1,spirit:1}},
  tonic:{name:'Physic',icon:'hp',col:3,row:2,parents:['herb'],cost:{spirit:2,food:2}},
+ feasts:{name:'Cookery',icon:'food',col:3,row:3,parents:['salt','traps'],cost:{sugar:2,grain:2}},
  locks:{name:'Gunsmithing',icon:'musket',col:4,row:0,parents:['arms'],cost:{bar:2,peg:2}},
  master:{name:'Mastery',icon:'gold',col:4,row:1,parents:['arms','letters','tonic'],cost:{ink:2,bar:2,spirit:1}}
 }
@@ -33,6 +39,7 @@ const catalog=[
  ['gunsmith','Gunsmith’s bench','Stations','locks',1.65,.8,1.48,1,12,{wood:3,bar:1,peg:1},'Make ammunition, gun parts and firearms. Mastery unlocks the hunting rifle and bayonet.'],
  ['pot','Copper range','Stations','salt',1,.8,1.37,1,5,{stone:2,peg:1},'Cook provisions for the road or serve a hot meal here.'],
  ['loom','Birch loom','Stations','fibre',1.2,.6,1.68,1,5,{wood:2,peg:1},'Weave flax linen for fine furnishings, bandages and armour.'],
+ ['tanner','Tanner’s frame','Stations','hides',1.5,.8,1.75,1,6,{wood:3,peg:2},'Turn furs into leather. Sew leather and fur armour here.'],
  ['still','Apothecary still','Stations','herb',1.3,.7,1.5,1,7,{ore:1,stone:2,peg:1},'Distil extracts for tonics and strong lamp oil.'],
  ['desk','Scribe’s desk','Stations','letters',1.4,.7,1.28,2,8,{wood:2,cloth:1,peg:1},'Grind ink and write valuable commissions for the guild.'],
  ['stool','Carver’s stool','Living','roots',.5,.5,.5,1,2,{wood:1},'A compass rose inlaid in a thick, worn seat.'],
@@ -40,8 +47,8 @@ const catalog=[
  ['supper','Harvest table','Living','salt',1.7,.8,.93,2,5,{wood:2,food:1},'An oak board set with earthenware and fresh bread.'],
  ['settee','Lakewood settle','Living','fibre',1.6,.7,1.04,3,6,{wood:2,cloth:1},'Deep cushions in the blue of the Narrows.'],
  ['throne','Regent’s throne','Living','master',.9,.9,1.8,5,16,{bar:1,cloth:2,gold:2},'Gilded walnut upholstered in court crimson.'],
- ['cot','Wool cot','Rest','roots',1,2,.83,1,4,{wood:2,food:1},'Rest to recover health and run farther.'],
- ['bed','Canopy bed','Rest','fibre',1.4,2,2.15,4,10,{wood:3,cloth:2},'Rest beneath a linen tester to recover health and run farther.'],
+ ['cot','Wool cot','Rest','roots',1,2,.83,1,4,{wood:2,food:1},'Rest to recover health.'],
+ ['bed','Canopy bed','Rest','fibre',1.4,2,2.15,4,10,{wood:3,cloth:2},'Rest beneath a linen tester to recover health.'],
  ['bath','Cedar soaking tub','Rest','tonic',1.7,.9,.78,3,7,{wood:2,spirit:1},'Take a restorative bath with juniper and lake salts.'],
  ['chest','Bound coffer','Storage','roots',1,.6,.62,1,3,{wood:2},'Open the crew’s stores to furnish another property.'],
  ['cabinet','Glass cupboard','Storage','join',1.1,.5,1.86,2,6,{wood:2,peg:2},'A painted dresser lined with cups and glazes. Opens stores.'],
@@ -74,7 +81,6 @@ export const recipes={
  edge:['bench','Hone weapons','forge',{stone:1},'edge',240,'Increase bow and sword damage by 20%.'],
  bow:['bench','Yew bow','forge',{wood:2,peg:2},'bow',1,'Permanent long-range weapon.'],
  sword:['bench','Steel blade','arms',{bar:3,peg:1},'steel',1,'Upgrade your sword to 46 base damage.'],
- mail:['bench','Riveted coat','arms',{bar:3,cloth:1},'coat',1,'Permanent armour halves incoming damage.'],
  arsenal:['bench','Master temper','master',{bar:1},'both',720,'Hone both tools and weapons together.'],
  parts:['gunsmith','Gun parts','locks',{bar:1,peg:1},'gunparts',3,'Trade them or use them here to make a gun.'],
  powder:['gunsmith','Powder','locks',{gold:2},'powder',10,'Prepare ten charges from imported powder.'],
@@ -91,22 +97,30 @@ export const recipes={
  wraps:['loom','Linen wraps','fibre',{cloth:1},'dressing',4,'Cut four dressings for the road.'],
  extract:['still','Distil herbs','herb',{food:1,stone:1},'spirit',2,'Concentrate herbs into a fragrant extract.'],
  fuel:['still','Beacon oil','herb',{spirit:1},'oil',3,'Pack three oils to brighten your lantern.'],
- elixir:['still','Endurance tonic','tonic',{spirit:1},'fed',420,'Drink to sprint without tiring.'],
+ elixir:['still','Endurance tonic','tonic',{spirit:1},'fed',420,'For seven minutes you heal faster and get your breath back sooner in a fight.'],
  ink:['desk','Grind ink','letters',{spirit:1,wood:1},'ink',2,'Blend charcoal and extract for commissions.'],
  maps:['desk','Sell lake charts','letters',{ink:1,cloth:1},'gold',3,'Trade a set of hand-drawn charts for crowns.'],
  treaty:['desk','Royal commission','master',{ink:1,bar:1,cloth:1},'gold',7,'Sell an illuminated charter with a steel seal.'],
- rest:['cot','Take a rest','roots',{},'rest',90,'Heal 30 health plus 5 per comfort. Sprint without tiring. Rest again in 60s.'],
- oilstone:['rack','Hone weapons','arms',{stone:1},'edge',240,'Increase bow and sword damage by 20%.']
+ tan:['tanner','Tan leather','hides',{furs:1,wood:1},'leather',2,'Bark, water and patience. Two hides’ worth of leather for armour.'],
+ rest:['cot','Take a rest','roots',{},'rest',90,'Heal 30 health plus 5 per comfort. Heal faster for a while afterwards. Rest again in 60s.'],
+ oilstone:['rack','Hone weapons','arms',{stone:1},'edge',240,'Increase bow and sword damage by 20%.'],
+ ...armourRecipes,...mealRecipes,...weaponRecipes
 }
+// What the next one costs this player, and what they must have learned for it.
+export const costOf=(p,id)=>{const [,,,cost,k]=recipes[id];return isArmour(k)?nextCost(p,k):isWeapon(k)?weaponCost(p,k,cost):cost}
+// How far along somebody's own one of these is, for whatever can be bettered.
+export const gradeIn=(p,id)=>{const k=recipes[id][4];return isArmour(k)?gradeOf(p,k):isWeapon(k)?weaponGrade(p,k):0}
+export const needOf=(p,id)=>gradeIn(p,id)===BEST-1?'master':recipes[id][2]
 export const stationKind=k=>['bath','bed'].includes(k)?'cot':k
 export const atStation=k=>Object.keys(recipes).filter(id=>recipes[id][0]===stationKind(k))
 export const comfort=b=>Math.min(12,[...new Set(b?.furniture?.map(f=>f.kind))].reduce((n,k)=>n+furniture[k].comfort,0))
 export const timed=k=>['rest','edge','both','tools','fed'].includes(k)
 export const duration=(b,seconds)=>seconds+comfort(b)*15
 export function useError(w,p,b,id){
- const [,,need,cost,key,n]=recipes[id]
+ const [,,,,key,n]=recipes[id],need=needOf(p,id),cost=costOf(p,id)
+ if(gradeIn(p,id)>=BEST)return 'This is as good as it gets'
  if(!learned(w.workshop,need))return 'Study '+tech[need].name
- if(['steel','axe','coat','bow','drill','pistol','musket','scatter','rifle','bayonet'].includes(key)&&p.gear[key])return 'Already equipped'
+ if(['axe','drill','pistol','musket','scatter','rifle','bayonet'].includes(key)&&p.gear[key])return 'Already equipped'
  if(key==='rest'&&p.workshop?.rest>w.time)return 'Rest again in '+Math.ceil(p.workshop.rest-w.time)+'s'
  if(key==='meal'&&p.hp>=100&&p.food>=100)return 'Already full'
  const until=w.time+duration(b,n)-5

@@ -1,7 +1,9 @@
 import {gunGoods} from '../shared/arms.js'
 import {materials as resources,pay as debit,reward,canBuild} from './goods.js'
 import {newItem,supplies} from '../shared/kit.js'
-import {atStation,comfort,duration,furniture,learned,materials,placementError,prerequisites,
+import {armour,isArmour,gradeOf,titleOf} from '../shared/armour.js'
+import {isWeapon,isAmmo,weaponGrade} from '../shared/weapons.js'
+import {atStation,comfort,costOf,duration,furniture,learned,materials,placementError,prerequisites,
  reach,recipes,snap,tech,usable,useError} from '../shared/workshop.js'
 
 export function initWorkshop(world){
@@ -23,13 +25,13 @@ function pay(w,p,cost){
 }
 
 function produce(world,p,b,id){
- const {w}=world,[,,,cost,key,n]=recipes[id],ws=w.workshop
+ const {w}=world,[,,,,key,n]=recipes[id],cost=costOf(p,id),ws=w.workshop
  if(!pay(w,p,cost))return false
  const kit=p.workshop??={}
  const end=w.time+duration(b,n)
  if(key==='cloth'||key==='gold'||has(gunGoods,key))reward(world,p,{[key]:n})
  else if(has(materials,key))p.parts[key]=(p.parts[key]||0)+n
- else if(has(supplies,key)){
+ else if(has(supplies,key)||isAmmo(key)){
   reward(world,p,{[key]:n})
   newItem(p,key)
  }else if(key==='meal'){
@@ -44,8 +46,11 @@ function produce(world,p,b,id){
  }else if(['both','tools','edge'].includes(key)){
   if(key!=='tools')kit.edge=Math.max(kit.edge||0,end)
   if(key!=='edge')kit.tools=Math.max(kit.tools||0,end)
+ }else if(isArmour(key)){
+  // Straight on, if there was nothing there before.
+  const {at}=armour[key];p.gear[key]=gradeOf(p,key)+1;p.worn??={};if(!p.worn[at])p.worn[at]=key
  }else{
-  p.gear[key]=true
+  p.gear[key]=isWeapon(key)?weaponGrade(p,key)+1:true
   newItem(p,key)
  }
  if(!ws.made[id])p.skills.building++
@@ -75,7 +80,7 @@ export function workshopAction(world,p,a){
   const error=useError(w,p,b,k)
   if(error)return fail(error)
   if(!produce(world,p,b,k))return fail('More materials needed')
-  return world.msg(recipes[k][1]+'  ·  Complete','build',p.id)
+  return world.msg((isArmour(recipes[k][4])?titleOf(p,recipes[k][4]):recipes[k][1])+'  ·  Complete','build',p.id)
  }
 
  if(!canBuild(w,p,b))return fail('You cannot change this building.')
