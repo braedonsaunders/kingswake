@@ -21,7 +21,7 @@ try{
  await page.evaluate(async({w,p,quality})=>{
   document.querySelector('#front').hidden=true
   const at=x=>import(x),{viewport}=await at('/src/viewport.js'),{warmStone}=await at('/src/wildStone.js');await warmStone()
-  const g=window.g={w,p,players:[p],options:{fov:72,quality},mode:'play',clock:0,pace:0,steps:0,swings:{},swing:0,homeEdits:[],earth:[],heard:[],sound:{play(){},near(n){g.heard.push(n)},say(){},bark(){}},scope:{k:0,lens:(dt,f)=>f,turn:()=>1,aloft(){},draw(){}},report(){},clean:true}
+  const g=window.g={safe:(k,f)=>f(),w,p,players:[p],options:{fov:72,quality},mode:'play',clock:0,pace:0,steps:0,swings:{},swing:0,earth:[],heard:[],sound:{play(){},near(n){g.heard.push(n)},say(){},bark(){}},scope:{k:0,lens:(dt,f)=>f,turn:()=>1,aloft(){},draw(){}},report(){},clean:true}
   const [{province},{loadAtlas},{realmLand},wild]=await Promise.all([at('/src/province.js'),at('/src/atlas.js'),at('/shared/lakeside.js'),at('/shared/wildlife.js')])
   const view=viewport(g),chart=realmLand(await loadAtlas(),[]),env=await province(view.renderer,chart,g);view.mount();g.hold=view.hold;p.tool='hands'
   let s,at_

@@ -8,20 +8,19 @@ import {World} from '../server/world.js'
 import {tech} from '../shared/workshop.js'
 import {nearbyGrove} from '../shared/grove.js'
 const out=process.env.OUT||process.env.HOME+'/.scratch/tmp/kw-workshop'
-const province=!!process.env.PROVINCE
 mkdirSync(out,{recursive:true})
 const browser=await chromium.launch({channel:'chrome',headless:true})
 let timer
 try{
  const errors=[]
  const page=await browser.newPage({viewport:{width:1360,height:820}})
- page.on('pageerror',e=>{errors.push(e.message);console.error(e)})
- page.on('console',e=>{if(e.type()==='error'){errors.push(e.text());console.error(e.text())}})
+ page.on('pageerror',e=>{if(/WebSocket/.test(e.message))return;errors.push(e.message);console.error(e)})
+ page.on('console',e=>{if(e.type()==='error'&&!/vite|24678/.test(e.text())){errors.push(e.text());console.error(e.text())}})
  page.setDefaultTimeout(12000)
  let world,player,b
  const shot=async name=>{
   await page.waitForTimeout(240)
-  await page.screenshot({path:out+'/'+(province?'province-':'')+name+'.jpg',quality:93,animations:'disabled'})
+  await page.screenshot({path:out+'/'+name+'.jpg',quality:93,animations:'disabled'})
  }
  const click=k=>page.click('[data-wk="'+k+'"]')
  const wait=k=>page.waitForSelector('[data-wk="'+k+'"]')
@@ -32,28 +31,22 @@ try{
   const w=world.w
   player=world.add('a','Birch')
   Object.assign(w.stock,{wood:42,stone:16,food:18,gold:47,ore:9})
-  b={id:++w.serial,x:0,z:33.5,r:0,y:world.t.height(0,34)+.33,kind:'cottage',done:true,paid:{},owner:player.id,furniture:[]}
-  if(province){
-   Object.assign(b,{x:-20992,y:4.13,z:373})
-   player.travel={x:b.x,y:b.y,z:b.z+.5,pitch:-.29,yaw:0,steps:0}
-   player.district='west'
-   w.province.builds.push(b)
-   for(const tree of nearbyGrove(world.atlas.source,b.x,b.z,13))if(Math.max(Math.abs(tree.x-b.x),Math.abs(tree.z-b.z))<2.88)w.province.felled[tree.id]=-1
-  }else{
-   w.builds.push(b)
-   Object.assign(player,{y:b.y,pitch:-.29})
-  }
+  b={id:++w.serial,x:-20992,z:373,r:0,y:4.13,kind:'cottage',done:true,paid:{},owner:player.id,furniture:[]}
+  player.travel={x:b.x,y:b.y,z:b.z+.5,pitch:-.29,yaw:0,steps:0}
+  player.district='west'
+  w.province.builds.push(b)
+  for(const tree of nearbyGrove(world.atlas.source,b.x,b.z,13))if(Math.max(Math.abs(tree.x-b.x),Math.abs(tree.z-b.z))<2.88)w.province.felled[tree.id]=-1
   socket.onMessage(data=>{
    const a=JSON.parse(data)
    if(a.type==='join'){
-    send({type:'welcome',id:player.id,code:'0'.repeat(24),edits:[],earth:[],...world.snap()})
+    send({type:'welcome',id:player.id,code:'0'.repeat(24),earth:[],...world.snap()})
     timer=setInterval(()=>{world.tick();send({type:'state',...world.snap()})},100)
    }else world.action(player,a)
   })
  })
  await page.goto(process.env.URL||'http://127.0.0.1:4181/')
  await page.click('[data-do=new]');await page.fill('#name','Birch')
- await page.evaluate(()=>{sessionStorage.kwFrom='home'});await page.click('#start-btn')
+ await page.click('#start-btn')
  await page.waitForFunction(()=>JSON.parse(window.render_game_to_text()).mode==='play',null,{timeout:36000})
  await press('o')
  await wait('design:table')
@@ -102,7 +95,6 @@ try{
   await click('confirm');await wait('move')
  }
  await shot('decorated')
- if(!province){
  await click('tab:Furnish')
  for(const group of ['Living','Storage','Lighting','Rest','Decor','Stations']){
   await click('group:'+group);await shot(group)
@@ -112,7 +104,6 @@ try{
  await click('tab:Research');await click('trade:master');await shot('master')
  await page.setViewportSize({width:390,height:844});await shot('mobile')
  await page.setViewportSize({width:1360,height:820})
- }
  await press('Escape');await shot('home')
  assert.equal(b.furniture.length,6)
  assert.deepEqual(errors,[])

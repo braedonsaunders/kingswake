@@ -138,7 +138,7 @@ const runs={
    for(let i=0;i<12;i++){const s=await v.state();if(s.plan?.valid||s.survey&&!s.survey.error)break;await push('R',(i%4-1.5)*.5,(i%3-1)*.5,250);await wait(160)}
    await v.snap('survey');await press('X');await wait(200);await press('A');await wait(900);await v.snap('planned')
    await press('View');await wait(200);await reach('house');await press('A');await wait(700);await v.snap('house');await press('View');await wait(200);await press('RB');await wait(400);await v.snap('house-wall')
-   await press('B');await v.until(s=>s.mode==='play');const s=await v.state();console.log('plans',JSON.stringify(s.plans||s.builds||'').slice(0,200));assert.deepEqual(v.errors,[])
+   await press('B');await v.until(s=>s.mode==='play');const s=await v.state();console.log('plans',JSON.stringify(s.outposts).slice(0,200));assert.deepEqual(v.errors,[])
   }catch(e){await v.snap('failed');throw e}finally{await v.close()}
  }
 }

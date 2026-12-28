@@ -13,7 +13,7 @@ try{
   document.querySelector('#front').hidden=true
   const at=x=>import(x),{viewport}=await at('/src/viewport.js'),{warmStone}=await at('/src/wildStone.js'),{World}=await at('/server/world.js').catch(()=>({}));await warmStone()
   const {vessel}=await at('/shared/navy.js'),{loadAtlas}=await at('/src/atlas.js'),{realmLand}=await at('/shared/lakeside.js'),chart=realmLand(await loadAtlas(),[])
-  const p={id:1,name:'A',tool:'hands',gear:{},perks:{},skills:{},ship:vessel(1,chart.ports[0]),travel:{}},g=window.g={w:{time:700,province:{builds:[],logs:{},felled:{},damage:{},enemies:[]},felled:{},fleet:{enemies:[],wrecks:[],shots:[]},stock:{}},p,players:[p],options:{fov:72,quality},mode:'play',clock:0,pace:0,steps:0,swings:{},swing:0,homeEdits:[],earth:[],sound:{play(){},near(){},say(){},bark(){},emit(){}},scope:{k:0,lens:(dt,f)=>f,turn:()=>1,aloft(){},draw(){}},report(){},clean:true}
+  const p={id:1,name:'A',tool:'hands',gear:{},perks:{},skills:{},ship:vessel(1,chart.ports[0]),travel:{}},g=window.g={safe:(k,f)=>f(),w:{time:700,province:{builds:[],logs:{},felled:{},damage:{},enemies:[]},felled:{},fleet:{enemies:[],wrecks:[],shots:[]},stock:{}},p,players:[p],options:{fov:72,quality},mode:'play',clock:0,pace:0,steps:0,swings:{},swing:0,homeEdits:[],earth:[],sound:{play(){},near(){},say(){},bark(){},emit(){}},scope:{k:0,lens:(dt,f)=>f,turn:()=>1,aloft(){},draw(){}},report(){},clean:true}
   const {province,engine:T}=await at('/src/province.js'),{district}=await at('/shared/streets.js'),view=viewport(g),env=await province(view.renderer,chart,g);view.mount();g.hold=view.hold
   window.flips=async(id,x,z,a,b)=>{
    const port=chart.ports.find(q=>q.id===id),d=district(chart,port),yaw=port.yaw+a,W=900,H=560

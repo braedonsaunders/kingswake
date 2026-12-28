@@ -1,5 +1,5 @@
 // Two people on one lake: names over heads, marks on the chart, and the way
-// back to each other on foot, at sea and at home. URL=… node tests/crew.mjs
+// back to each other on foot and at sea. URL=… node tests/crew.mjs
 import {chromium} from 'playwright'
 import assert from 'node:assert/strict'
 import {mkdirSync} from 'node:fs'

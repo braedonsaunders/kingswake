@@ -122,7 +122,7 @@ try{
   async sea(){
    const {page,until,tape,report,key}=await visit('','sea')
    await tape('menu',.2).catch(()=>{})
-   await page.click('[data-do="new"]');await page.fill('#name','Ross');await page.selectOption('#arrival','yard').catch(()=>{})
+   await page.click('[data-do="new"]');await page.fill('#name','Ross');await page.evaluate(()=>{sessionStorage.kwFrom='yard'})
    await page.click('#start-btn');await until(o=>o.nav?.page==='yard');await tape('yard',6)
    await page.click('[data-nav="depart"]');await until(o=>o.nav?.page==='helm')
    for(const k of ['w','w','w'])await key(k),await page.waitForTimeout(600)

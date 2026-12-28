@@ -1,4 +1,4 @@
-// Up from the street, from the helm and from the homestead, round the lake, and down again.
+// Up from the street and from the yard, round the lake, and down again.
 // OUT=dir node tests/soar.mjs
 import assert from 'node:assert/strict'
 import {mkdirSync} from 'node:fs'
@@ -6,7 +6,7 @@ import {chromium} from 'playwright'
 const url=process.env.URL||'http://127.0.0.1:4181/',out=process.env.OUT||'output/soar';mkdirSync(out,{recursive:true})
 const browser=await chromium.launch({channel:'chrome',args:['--use-angle=metal','--ignore-gpu-blocklist']}),errors=[]
 const wait=ms=>new Promise(r=>setTimeout(r,ms))
-const only=(process.env.ONLY||'land,yard,home').split(',')
+const only=(process.env.ONLY||'land,yard').split(',')
 try{
  for(const from of only){
   const context=await browser.newContext({viewport:{width:1440,height:860}}),page=await context.newPage()
