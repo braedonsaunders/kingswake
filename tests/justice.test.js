@@ -352,3 +352,24 @@ test('swimming under a pier does not brandish equipment, fire a weapon or discha
  assert.equal(p.justice.level,2)
  assert.equal(p.justice.pursuit,false)
 })
+
+test('a friend standing beside the accused can cover the quoted fine or lift the bar once',()=>{
+ const c=crew(),{w,p,d}=c
+ assault(c)
+ const friend=w.add('two','Rob');shore(w,friend,'land')
+ const fine=p.justice.fine,before=p.gold
+ const pay=()=>law(w,friend,'cover',{id:p.id,fine})
+ friend.travel={...p.travel,x:p.travel.x+5};friend.gold=50;pay();assert.equal(friend.gold,50)
+ friend.travel={...p.travel};friend.gold=0;pay();assert.equal(p.justice.fine,fine)
+ friend.gold=50;law(w,friend,'cover',{id:p.id,fine:1});assert.equal(friend.gold,50)
+ pay();pay();assert.equal(p.justice.level,0);assert.equal(friend.gold,50-fine);assert.equal(p.gold,before)
+ p.justice={level:2,fine:14}
+ law(w,p,'surrender');assert.ok(p.justice.boards)
+ const free=()=>law(w,friend,'free',{id:p.id,until:p.justice.until})
+ friend.travel={...d.spawn};free();assert.ok(p.justice.boards)
+ friend.travel={...p.travel};friend.justice={until:w.w.time+1}
+ free();assert.ok(p.justice.boards)
+ friend.justice=null;free();assert.ok(!p.justice.boards)
+ assert.equal(p.walkAt,w.w.time);assert.equal(p.justice.duration,0)
+ assert.equal(friend.gold,50-fine)
+})

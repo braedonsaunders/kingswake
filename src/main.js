@@ -10,6 +10,7 @@ import {makePenBook} from './penBook.js'
 import {makeInventory} from './inventory.js'
 import {waterHUD} from './swimming.js'
 import {diveFind} from '../shared/dives.js'
+import {quests as rumours} from '../shared/quests.js'
 import {createQuests} from './quests.js'
 import {makeYoungsters} from './youngsters.js'
 import {makeMagpies} from './magpies.js'
@@ -362,14 +363,20 @@ function watchStatus(){
 const escaped=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))
 function crewList(){
  const me=whereabouts(g.p),list=mates(g)
- if(!list.length)return ''
- return '<div class="crewmates">'+list.map(o=>{
+ const offer=g.p.rumour,track=g.p.quests?.track
+ if(!list.length&&!offer)return ''
+ const accept=offer?btn('Track '+escaped(rumours[offer.id].title)+'<span class="desc">Shared by '+escaped(offer.name)+'</span>','rumour-'+offer.id):''
+ return '<div class="crewmates">'+accept+list.map(o=>{
   const at=whereabouts(o),d=me&&at?Math.hypot(at.x-me.x,at.z-me.z):Infinity
   const same=o.ship?.id===g.p.ship?.id,by=same&&aboard(o)&&aboard(g.p),lead=o.mate?g.players.find(q=>q.id===o.mate):o
   const here=by?escaped(o.name)+' is aboard with you':d<30&&escaped(o.name)+' is right here with you'
   // One ship for the two of you, if they are anywhere near the water.
   const sign=!same&&lead&&lead.id!==g.p.id&&whereabouts(lead)?btn('Sail with '+escaped(o.name)+`<span class="desc">one ship, two pairs of hands · ${escaped(lead.ship.name)}</span>`,'mate-'+lead.id):''
-  return (here?'<p class="with">'+here+'</p>':btn('Join '+escaped(o.name)+`<span class="desc">${o.flight?'up in a balloon':!at?'on the way':(at.foot?'ashore':at.yard?'in the shipyard':'at sea')+(d<Infinity?' · '+apart(d)+' away':'')}</span>`,'rejoin-'+o.id))+sign
+  const share=track?btn('Share '+escaped(rumours[track].title)+' with '+escaped(o.name),'lead-'+o.id+'-'+track):''
+  const j=o.justice,help=me?.foot&&at?.foot&&d<=4&&j?j.boards&&j.until>g.w.time?
+   btn('Free '+escaped(o.name)+' from the stocks','free-'+o.id+'-'+j.until):
+   j.level?btn('Pay the fine for '+escaped(o.name)+' · '+j.fine+' crowns','cover-'+o.id+'-'+j.fine):'':''
+  return (here?'<p class="with">'+here+'</p>':btn('Join '+escaped(o.name)+`<span class="desc">${o.flight?'up in a balloon':!at?'on the way':(at.foot?'ashore':at.yard?'in the shipyard':'at sea')+(d<Infinity?' · '+apart(d)+' away':'')}</span>`,'rejoin-'+o.id))+help+sign+share
  }).join('')+(g.p.mate?btn('Take your own ship<span class="desc">it is laid alongside</span>','mate-leave'):'')+'</div>'
 }
 async function rejoined(m){
@@ -716,7 +723,19 @@ function trigger(k){
  else if(k==='reset-bind')pads.reset()
  else if(k.startsWith('bind-'))pads.bind(k.slice(5))
  else if(k==='free'){resume();send('expedition',{op:'free'})}else if(k==='mirror'){if(!g.mirror.open()){resume();note('Stand somewhere dry first')}}
- else if(k.startsWith('rejoin-')){send('rejoin',{id:+k.slice(7)});resume()
+ else if(k.startsWith('cover-')||k.startsWith('free-')){
+  const [op,id,n]=k.split('-')
+  send('justice',{op,id:+id,[op==='cover'?'fine':'until']:+n});resume()
+ }else if(k.startsWith('lead-')){
+  const [,to,id]=k.split('-')
+  send('quest',{op:'share',id,with:+to,rev:g.p.quests?.rev||0});resume()
+ }else if(k.startsWith('rumour-')){
+  const id=k.slice(7)
+  if(id===g.p.rumour?.id&&id!==g.p.quests?.track){
+   send('quest',{op:'track',id,rev:g.p.quests?.rev||0});g.lakePin=null;g.hunt='';g.shorePin=null
+  }
+  resume()
+ }else if(k.startsWith('rejoin-')){send('rejoin',{id:+k.slice(7)});resume()
  }else if(k.startsWith('mate-')){const to=k.slice(5);send('mate',to==='leave'?{op:'leave'}:{op:'join',id:+to});resume()
  }else if(k==='back-now')comeBack()
  else if(k==='chip'){sessionStorage.kwChip=1;$('chip')?.remove()

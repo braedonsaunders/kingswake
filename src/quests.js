@@ -55,7 +55,7 @@ export function createQuests(g,api){
    if(entry.spot.here||entry.spot.port===port||entry.spot.range<180)local.push(entry)
    if(entry.record)active.push(entry)
    // A town's stories are told in that town.
-   else if(entry.spot.port==='field'||entry.spot.port==='site'&&entry.spot.range<2500||port===entry.spot.port||g.p.ship?.known?.includes(entry.spot.port))rumours.push(entry)
+   else if(id===b.track||entry.spot.port==='field'||entry.spot.port==='site'&&entry.spot.range<2500||port===entry.spot.port||g.p.ship?.known?.includes(entry.spot.port))rumours.push(entry)
    else unheard++
   }
   const rank=e=>(e.spot.here?0:1)*100+(e.id===b.track?0:e.record?20:40)+(e.spot.port==='field'?5:Math.min(19,e.spot.range*.05))

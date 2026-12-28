@@ -39,9 +39,15 @@ test('a fire there brings people, and his crowns with them',()=>{
  assert.equal(done.length,1);assert.ok(done[0].who.length>0);assert.equal(done[0].gold,thanks);assert.equal(s.p.first.s,3);assert.ok(s.p.gold>=gold+thanks)
 })
 test('a fire lit without ever speaking to him counts just the same',()=>{const s=newcomer();s.p.goods.wood=6;s.stand(shore.x+4,shore.z);s.world.action(s.p,{type:'expedition',op:'plan',kind:'camp',x:shore.x,z:shore.z,r:0});assert.equal(s.p.first.s,2)})
-test('whoever has a town, or miles behind them, is left alone',()=>{
+test('a second newcomer gets the boat and camp even with a town here, a veteran is left alone',()=>{
  const s=newcomer();s.p.goods.wood=6;s.stand(shore.x+4,shore.z);s.world.action(s.p,{type:'expedition',op:'plan',kind:'camp',x:shore.x,z:shore.z,r:0})
- const q=s.world.add('j','Second');s.world.action(q,{type:'expedition',op:'land',port:'west'});assert.equal(q.first,undefined)
+ const q=s.world.add('j','Second');s.world.action(q,{type:'expedition',op:'land',port:'west'});assert.equal(q.first.s,0)
+ const wood=q.goods.wood;s.world.action(q,{type:'first',op:'lot'})
+ assert.equal(q.goods.wood,wood+gift.wood);assert.equal(q.first.s,1)
+ const g={p:q,w:s.w,clock:0,lakePin:{...shore}},guide=makeFirst(g,{chart:()=>s.world.atlas})
+ const pin=guide.sea(q.ship)
+ assert.ok(distance(pin,shore)>100);assert.ok(!outpostError(s.v,s.world.atlas,{kind:'camp',x:pin.x,z:pin.z,r:0}))
+ assert.equal(s.p.first.s,2)
  const o=new World(undefined,()=>{}),r=o.add('k','Old hand');delete r.first;r.travel=null;r.ship.total=900;o.action(r,{type:'expedition',op:'land',port:'west'});assert.equal(r.first,undefined)
 })
 test('whoever takes the skiff instead finds an empty shore within a short row, and a fire there counts',()=>{

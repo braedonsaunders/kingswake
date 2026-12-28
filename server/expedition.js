@@ -49,7 +49,7 @@ export function expedition(world,p,a){
    if(!port||a.port&&a.port!==s.port)return notify('First sail to that port')
    point=port.own?planks(port):district(chart.source,port).spawn
   }
-  if(!p.first&&!s.active&&s.port==='west'&&!(s.total>40)&&!world.w.province.holds?.length)p.first={s:0}
+  if(!p.first&&!s.active&&s.port==='west'&&!(s.total>40))p.first={s:0}
   p.travel={...point,pitch:0,steps:0}
   p.atYard=false
   p.district=townAt(chart,point.x,point.z)?.port.id||''

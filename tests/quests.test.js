@@ -244,3 +244,17 @@ test('Dive notes count the crew’s distinct finds and never consume them. Camp 
  stand(game,p,'west.road')
  visit(game,p,'charcoal')
 })
+
+test('only a tracked rumour can be offered, and the partner chooses to follow their own path',()=>{
+ const {game,p,b,messages}=fixture(),share=()=>game.action(p,{...packet(p,'bowls','share'),with:b.id})
+ share();assert.ok(!b.rumour)
+ visit(game,p,'bowls')
+ const gold=b.gold,from=structuredClone(p.quests)
+ share();share();assert.equal(b.rumour.id,'bowls')
+ assert.equal(messages.filter(m=>m.only===b.id&&m.text?.includes('shared')).length,1)
+ assert.ok(!b.quests?.track)
+ game.action(b,packet(b,'bowls','track'))
+ assert.equal(b.quests.track,'bowls');assert.ok(!b.rumour)
+ assert.deepEqual(b.quests.open,{});assert.deepEqual(p.quests,from);assert.equal(b.gold,gold)
+ assert.equal(readQuest('bowls',b.quests).page.at,'west.market')
+})

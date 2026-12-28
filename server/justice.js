@@ -33,7 +33,28 @@ export function justiceBlocked(w,p,a){
  return false
 }
 
+// A second pair of hands can lift the bar or settle the exact fine quoted.
+// Never debit a stale offer after the charge or the sentence has changed.
+function help(w,p,a){
+ const other=w.active.get(a.id),no=text=>w.msg(text,'',p.id)
+ if(!active(w,p)||held(w,p)||other===p||!active(w,other))return
+ const d=jurisdiction(w,other.travel),j=other.justice
+ if(!d||jurisdiction(w,p.travel)!==d||distance(p.travel,other.travel)>4||abs(p.travel.y-other.travel.y)>2)return no('Stand beside '+other.name+' in town.')
+ if(a.op==='free'){
+  if(!held(w,other)||!j.boards||a.until!==j.until)return no('That sentence has ended.')
+  j.until=w.w.time;j.duration=0;other.walkAt=w.w.time
+  release(w,other)
+  w.msg(p.name+' freed you from the stocks.','success',other.id)
+  return w.msg('You freed '+other.name+'.','success',p.id)
+ }
+ if(!j?.level||!j.fine||held(w,other)||a.fine!==j.fine)return no('The fine has changed. Check it again.')
+ if(!(p.gold>=j.fine))return no('You need '+j.fine+' crowns to pay this fine.')
+ debit(p,{gold:j.fine});settle(w,other,d,'pay')
+ w.msg('You paid '+j.fine+' crowns for '+other.name+'.','coin',p.id)
+ w.msg(p.name+' paid your fine.','',other.id)
+}
 export function justiceAction(w,p,a){
+ if(a?.op==='free'||a?.op==='cover')return help(w,p,a)
  if(!active(w,p)||!p.justice?.level||held(w,p)||!['pay','surrender'].includes(a?.op))return
  const town=jurisdiction(w,p.travel)
  if(!town)return w.msg('Return to a town to answer the warrant.','',p.id)

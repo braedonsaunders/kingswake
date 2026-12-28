@@ -26,6 +26,19 @@ export function questAction(game,p,a){
  if(book.done[id])return
  const entry=readQuest(id,book)
  if(!entry.record&&!unlocked(entry.story,book,p,w))return
+ if(op==='share'){
+  if(book.track!==id||a.with===p.id)return
+  const other=game.active.get(a.with)
+  if(!other)return fail('That player has left.')
+  const journal=other.quests||emptyJournal(),theirs=readQuest(id,journal)
+  if(journal.done[id]||journal.track===id)return fail(other.name+' already has this rumour.')
+  if(!theirs.record&&(theirs.page.at==='field'||!unlocked(theirs.story,journal,other,w)))return fail(other.name+' cannot start this quest yet.')
+  // Offer a lead, never a copy of a path, reward or quest counter.
+  if(other.rumour?.from===p.id&&other.rumour.id===id)return
+  other.rumour={id,from:p.id,name:p.name}
+  game.msg(p.name+' shared '+entry.story.title+'. Open the pause menu to track it.','',other.id)
+  return game.msg('Shared with '+other.name+'.','',p.id)
+ }
  if(op==='track'){
   if(!entry.record&&entry.page.at==='field')return
   book.track=book.track===id?'':id
@@ -56,6 +69,7 @@ export function questAction(game,p,a){
    game.msg(choice.ending,'success',p.id)
   }
  }else return
+ if(p.rumour?.id===id)delete p.rumour
  book.rev++
  p.quests=book
 }
