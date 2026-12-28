@@ -348,10 +348,12 @@ export async function crossing(g,view,api){
   let prompt=''
   if(node){
    const tree=node.type==='tree',need=tree?'axe':'pick',hits=tree?treeStrikes(node):rockStrikes(node)
-   prompt=node.name+' &nbsp; · &nbsp; '+(p.tool===need?(tree?'Hold to chop':'Hold to mine'):reach(p,need))
+   const ready=p.tool===need,dx=node.x-q.x,dz=node.z-q.z,s=Math.sin(q.yaw),c=Math.cos(q.yaw)
+   // With something else in hand it is only worth a word when you have walked right up to it.
+   if(ready||v.damage[node.id]||dx*s-dz*c<node.radius+1.25&&Math.abs(dx*c+dz*s)<node.radius+.15)prompt=ready?node.name+' &nbsp; · &nbsp; '+(tree?'Hold to chop':'Hold to mine'):'<span class="aside">'+node.name+' &nbsp; · &nbsp; '+reach(p,need)+'</span>'
    if(v.damage[node.id])prompt+=' <span class="hint">'+v.damage[node.id]+' / '+hits+'</span>'
   }
-  if(log)prompt=w.time-log.at<settleTime?'Stand clear':p.tool==='axe'?'Fallen trunk · Hold to split':'Fallen trunk · '+reach(p,'axe')
+  if(log)prompt=w.time-log.at<settleTime?'Stand clear':p.tool==='axe'?'Fallen trunk · Hold to split':'<span class="aside">Fallen trunk · '+reach(p,'axe')+'</span>'
   if(p.tool==='shovel')prompt='<kbd>R</kbd> '+strokes[g.stroke].name+' &nbsp; <kbd>[</kbd> '+(brushAt(g.stroke,g.width).r*2).toFixed(2)+' m <kbd>]</kbd> &nbsp; '+(pad.on?cap('RT')+' Dig &nbsp; '+cap('LT')+' Fill':'Left dig &nbsp; Right fill')
   const b=boating?null:underMallet(v.builds,q)
   if(b)prompt=plans[b.kind].name+' · '+b.count+'/'+b.total+(b.short?' · Needs '+b.short:' · Use mallet')

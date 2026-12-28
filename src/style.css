@@ -251,6 +251,7 @@ body.titled #notices{top:36%}
 @media(max-width:820px){.sunk-bill{grid-template-columns:auto}.sunk-bill>div{grid-template-columns:auto 90px auto}}
 #beaten .tip{font-size:17px;opacity:.8;margin-top:14px}
 #prompt:has(.warn){top:66%}
+#prompt:has(.aside){top:68%;font-size:15px;opacity:.82}
 
 /* A page that goes on says so. */
 #dialog ::-webkit-scrollbar{width:9px;height:9px}

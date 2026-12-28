@@ -168,7 +168,7 @@ export function makeHoldBook(g,{modal,resume,note,send,mode,btn,stock,chart,dial
   pageIs('christen');const input=$('hold-name'),form=$('christen');let done=false
   input.focus();input.select()
   // Whatever was being pressed a moment ago was not meant for the name.
-  const since=performance.now();input.onkeydown=e=>{e.stopPropagation();if(performance.now()-since<600&&e.key.length===1)e.preventDefault()}
+  const since=performance.now(),mine=new Set;input.onkeydown=e=>{e.stopPropagation();const early=performance.now()-since<600;if(!e.repeat&&!early)mine.add(e.code);if(e.key.length===1&&(early||e.repeat&&!mine.has(e.code)))e.preventDefault()}
   input.onpointerdown=e=>{if(document.activeElement!==input){e.preventDefault();input.focus();input.select()}}
   form.querySelectorAll('[data-idea]').forEach(b=>b.onclick=()=>{input.value=b.dataset.idea;g.sound?.play('page',.5)})
   const end=()=>{if(done)return;done=true;tell(hold(h.id)?.name||was)}
