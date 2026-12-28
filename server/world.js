@@ -17,7 +17,7 @@ import {mateAction} from './mates.js'
 import {doingAction,tickDoing} from './doing.js'
 import {tidyLook} from '../shared/looks.js'
 import {fallenAction,tickFallen,helpless} from './fallen.js'
-import {expedition,workOutposts,shelterCrew,meetCrew,ashore} from './expedition.js'
+import {expedition,workOutposts,shelterCrew,ashore} from './expedition.js'
 import {resetCombat} from './combat.js'
 import {kitAction} from './kit.js'
 import {diveAction} from './dives.js'
@@ -78,7 +78,7 @@ export class World{
  // is given a guard instead.
  safe(name,fn){return fn()}
  save(){return {w:this.w,people:this.people,earth:this.earth,ghosts:this.ghosts}}
- add(key,name,meet=false){
+ add(key,name){
   const fresh=!Object.hasOwn(this.people,key)
   if(fresh){
    Object.defineProperty(this.people,key,{value:initPlayer(++this.w.serial,name),writable:true,enumerable:true,configurable:true})
@@ -90,7 +90,6 @@ export class World{
   joinPlaces(p);joinManitou(p)
   p.race=null;p.soar=false;delete p.resting;delete p.down;delete p.lifting;delete p.doing;if(p.ship)p.ship.racing=false
   p.realm??=traveler()
-  if(fresh&&meet)meetCrew(this,p)
   this.active.set(p.id,p);this.still.delete(p.id)
   resetCombat(this.marches,p);p.name=name
   if(p.hp<=0)carry(this,p)

@@ -79,15 +79,14 @@ const lakeAt=(location.protocol==='https:'?'wss://':'ws://')+location.host+'/lak
 let hear=null
 // Which version this page is. A menu can stay open for days while the lake is
 // mended behind it, and an old page cannot read a new lake.
-// Whether there is a lake here that everybody shares, and how many are on it.
-let common=null
-const born=fetch('/health',{cache:'no-store'}).then(r=>{
- const n=r.headers.get('x-kingswake-shared');if(n!==null){common=+n;if(!view&&g.mode==='menu'&&!menuPage)home()}
- return r.headers.get('x-kingswake')
-},()=>null)
-let ws,view,activeCode='',lastCode=localStorage.kwLake,serverError='',mouseDown=false,nextHit=0,guard=false,tab='Crafting',lastHUD=0,menuPage='',modalKey='',grab=false,ignoreLoss=0
-let invite=location.hash.slice(1).toLowerCase()
-const valid=s=>/^[0-9a-f]{24}$/.test(s||'')
+// Everybody who lives on this lake. They are kept there, not in this browser:
+// all this remembers is which of them was the last.
+let crew=null
+const meet=()=>fetch('/crew',{cache:'no-store'}).then(r=>r.ok?r.json():null,()=>null).then(l=>{crew=l;if(!view&&g.mode==='menu'&&!menuPage)home();return l})
+meet();for(const k of ['kwLake','kwLakes','kwToken','kwShared'])localStorage.removeItem(k)
+const born=fetch('/health',{cache:'no-store'}).then(r=>r.headers.get('x-kingswake'),()=>null)
+const isMe=c=>c.name.toLowerCase()===(localStorage.kwName||'').toLowerCase()
+let ws,view,serverError='',mouseDown=false,nextHit=0,guard=false,tab='Crafting',lastHUD=0,menuPage='',modalKey='',grab=false,ignoreLoss=0
 const save=()=>localStorage.kwOptions=JSON.stringify(settings)
 const send=(type,extra={})=>{if(ws?.readyState===1)ws.send(JSON.stringify({type,...extra}))}
 const shelf=Object.keys(goods)
@@ -283,20 +282,26 @@ function letter(title,html,over){
 g.print=html=>{
  menuPage='letter';modal('',html,'');const d=$('dialog');d.classList.add('gazette');d.querySelector('.label')?.remove();d.querySelector('h2:empty')?.remove()
 }
-window.addEventListener('hashchange',()=>{
- invite=location.hash.slice(1).toLowerCase()
- if(!view&&g.mode==='menu')home()
-})
-function voyages(){
- menuPage='voyages'
- const saves=Object.entries(JSON.parse(localStorage.kwLakes||'{}')).filter(([code])=>valid(code)&&code!==localStorage.kwShared).sort((a,b)=>b[1]-a[1])
- modal(common===null?'Saved voyages':'Private voyages',(common===null?'':'<p>A lake of your own, that only the people you invite can sail on. It stops when nobody is on it.</p>'+btn('New voyage','new','action')+btn('Join a friend','join'))+saves.map(([code,date])=>btn('West Reach · '+code.slice(0,5).toUpperCase()+'<span class="desc">Last sailed '+new Date(date).toLocaleString()+'</span>','load-'+code,'card')).join('')+'<hr>'+btn('Back','back'),'On this browser')
+const ago=t=>{const m=(Date.now()-t)/6e4;return m<2?'just now':m<60?Math.round(m)+' minutes ago':m<120?'an hour ago':m<2160?Math.round(m/60)+' hours ago':Math.round(m/1440)+' days ago'}
+// Who lives here. Any of them can be taken up from any computer.
+async function people(){
+ menuPage='people';await meet();if(menuPage!=='people'||view)return
+ if(!crew?.length)return startPrompt()
+ modal('Who are you?',crew.map((c,i)=>btn(c.name+`<span class="desc">${c.on?'On the lake now':c.at?'Last here '+ago(c.at):'Has been here'}</span>`,'as-'+i,'card')).join('')+'<hr>'+btn('Somebody new','new','action')+btn('Back','back'),'On this lake')
+}
+function be(i,sure){
+ const c=crew?.[i];if(!c)return
+ if(c.on&&!sure){menuPage='twice';return modal(c.name+' is on the lake',`<p>If that is you on another computer, you can carry on from here. If it is a friend, this would put them off the lake.</p>${btn('Carry on from here','sure-'+i,'action')}${btn('Back','who')}`,'On this lake')}
+ localStorage.kwName=c.name;start()
 }
 function home(){
  menuPage=''
  mode('menu')
- $('menu').innerHTML=common!==null&&!valid(invite)?btn(localStorage.kwShared?'Continue':'Play','lake','action')+(common?`<span class="hint" style="align-self:center">${common===1?'Somebody is':common+' people are'} on the lake now</span>`:'')+btn('Private voyages','saves','')+btn('Settings','settings',''):(valid(invite)?btn('Join voyage','enter','action'):valid(lastCode)?btn('Continue','continue','action'):btn('New voyage','new','action'))+
- (valid(invite)||valid(lastCode)?btn('New voyage','new',''):'')+(Object.keys(JSON.parse(localStorage.kwLakes||'{}')).length>1?btn('Saved voyages','saves',''):'')+btn('Join a friend','join','')+btn('Settings','settings','')
+ // Before the lake has answered, whoever was here last is taken at their word.
+ const me=crew?crew.find(isMe):localStorage.kwName&&{name:localStorage.kwName},out=(crew||[]).filter(c=>c.on&&c!==me).map(c=>c.name)
+ const hint=text=>`<span class="hint" style="align-self:center">${text}</span>`
+ $('menu').innerHTML=btn(me?'Continue':'Play',me?'continue':crew?.length===0?'new':'who','action')+(me?hint('as '+me.name):'')+(out.length?hint(out.join(', ')+(out.length>1?' are':' is')+' on the lake now'):'')+
+ (me?btn('Another character','who',''):'')+btn('Settings','settings','')
  $('sound').innerHTML=icon(settings.mute?'mute':'sound')
  slowChip()
 }
@@ -322,32 +327,26 @@ const ahead=[
 // Fetched before anybody asks, so that no card is ever shown half drawn.
 const cards=ahead.map(([,n])=>{const i=new Image();i.src=`/art/${n}.webp`;return i})
 const lookAhead=()=>`<section id="landfalls">${ahead.map(([name,image,story])=>`<figure><img alt="" src="/art/${image}.webp" onload="this.classList.add('in')"><figcaption><strong>${name}</strong><small>${story}</small></figcaption></figure>`).join('')}</section>`
-function startPrompt(code){
+function startPrompt(){
  menuPage='start'
- const together=code==='shared',joining=code!==null&&!together
- modal(joining?'Join a friend':'The lake is waiting',`<p>${joining?'Use the invitation from your fellow settler. Each of you can return on your own.':'The king left no heir. As rival lords close the roads, the last guilds take to the water.'}</p>
+ modal('The lake is waiting',`<p>The king left no heir. As rival lords close the roads, the last guilds take to the water.</p>
  <form id="start-form">
  <label class="column"><span class="label">Your name</span><input id="name" maxlength="20" autocomplete="off" spellcheck="false" placeholder="Wayfarer"></label>
- ${joining?'<label class="column"><span class="label">Invitation link or code</span><input id="code" autocomplete="off" required></label>':''}
- ${joining?'<label>First visit · Start near my crew<input id="meet" type="checkbox" checked></label>':lookAhead()}
- <button class="action" id="start-btn">${joining?'Join voyage':'Step ashore'}</button></form>
- <div class="hint">${joining?'Your character is remembered on this browser.':'You begin on the pier at West Reach, on the real Lake Nipissing, with a button in your pocket. '+(together?'Everybody here shares this lake. It goes on while you are away, and trouble waits until somebody is back.':'Friends can join from the menu at any time.')}</div>`,joining?'The West Reach':'Lake Nipissing'+(together?'':' · New voyage'),!joining)
- if(!joining){
-  $('dialog').firstChild.classList.add('first-port')
- }
- const named=$('name');named.value=localStorage.kwName==='Wayfarer'?'':localStorage.kwName||''
+ ${lookAhead()}
+ <button class="action" id="start-btn">Step ashore</button></form>
+ <div class="hint">You begin on the pier at West Reach, on the real Lake Nipissing, with a button in your pocket. Everybody here shares this lake. It goes on while you are away, and trouble waits until somebody is back.</div>`,'Lake Nipissing',true)
+ $('dialog').firstChild.classList.add('first-port')
+ const named=$('name')
  // Typing replaces what is there; it never lands in the middle of it.
  named.onfocus=()=>named.select()
  named.onpointerdown=e=>{if(document.activeElement!==named){e.preventDefault();named.focus()}}
- if(joining)$('code').value=code||''
  $('start-form').onsubmit=e=>{
   e.preventDefault()
-  const value=$('code')?.value.trim().split('#').pop().toLowerCase()
-  if(joining&&!valid(value))return note('Paste the invitation or its 24-character code')
-  localStorage.kwName=$('name').value.trim().replace(/[^\p{L}\d _-]/gu,'').slice(0,20)||'Wayfarer'
+  const name=named.value.trim().replace(/[^\p{L}\d _-]/gu,'').slice(0,20)
+  if(name&&crew?.some(c=>c.name.toLowerCase()===name.toLowerCase()))return note('There is already somebody called '+name+' here. Go back to choose them, or take another name')
   // The tests know the back doors.
   arrival=sessionStorage.kwFrom||'land'
-  start(together?'shared':value||'',$('meet')?.checked)
+  start(true,name)
  }
 }
 async function charted(){
@@ -423,8 +422,8 @@ function pause(){
  modal(sea?'Lake Nipissing':whereAt(g.walker,g.p.district),`<p id="watch-status">${sea?watchStatus():g.players.length+' on the lake'+'  ·  Autosaving'}</p>${crewList()}
  ${btn(sea?'Return to helm':'Continue','resume','action')+btn('Map, quests & gear','ledger')}
  ${sea?two(fly,btn('God mode  ·  '+(g.p.god?'On':'Off'),'god')):two(btn('Go aboard  ·  N','ship'),btn('Workshop  ·  O','workshop'))+two(fly,btn('God mode  ·  '+(g.p.god?'On':'Off'),'god'))}
- ${(!sea&&!g.walker.deck?two(btn('Invite a friend','invite'),btn('Stuck? Step clear','free')):btn('Invite a friend','invite'))+(sea?btn('Settings','settings'):two(btn('How you look','mirror'),btn('Settings','settings')))+two(btn('Controls & guide','guide'),btn('Title screen','exit'))}
- <div class="hint">${sea&&g.players.length<2?'Solo voyages pause here. If a friend joins, the crew drops anchor and the lake comes to life.':g.players.length>1?'The lake waits once everybody has a page open.':'The lake waits while you read.'}</div>`,'Kingswake'+(sea?'  ·  At sea':''))
+ ${(!sea&&!g.walker.deck?btn('Stuck? Step clear','free'):'')+(sea?btn('Settings','settings'):two(btn('How you look','mirror'),btn('Settings','settings')))+two(btn('Controls & guide','guide'),btn('Title screen','exit'))}
+ <div class="hint">${sea&&g.players.length<2?'You are alone on the lake, so it waits here. If a friend joins, the crew drops anchor and it comes to life.':g.players.length>1?'The lake waits once everybody has a page open.':'The lake waits while you read.'}</div>`,'Kingswake'+(sea?'  ·  At sea':''))
  $('dialog').firstChild.classList.add('start')
 }
 // The same pages for somebody with a controller in their hands.
@@ -628,12 +627,6 @@ function plan(){
  if(s.error)return note(s.error)
  ocean.move('plan',s.ghost)
 }
-function sharing(){
- menuPage='share'
- const all=activeCode===localStorage.kwShared,link=location.origin+location.pathname+(all?'':'#'+activeCode)
- modal('Invite a friend',`<p>${all?'This is the lake everybody here shares. Send them this address, and the password if there is one. Come together or in turns: it goes on either way.':'Anyone with this private link can play and change the same saved world. Both of you can return independently.'}</p><input style="width:100%" id="link" readonly><hr>${btn('Copy invitation','copy','action')}${btn('Back','back')}`,'West Reach')
- $('link').value=link
-}
 function select(k){
  if(g.skiffs?.mine())return k==='hands'?0:note('Both your hands are on the oars')
  if(!k||k==='hands')return stow(false)
@@ -722,17 +715,15 @@ function trigger(k){
  if(k==='back')back()
  else if(k==='resume')resume()
  else if(k==='captain')returnToHelm(true)
- else if(k==='continue')start(lastCode)
- else if(k==='lake')localStorage.kwShared&&localStorage.kwName?start('shared'):startPrompt('shared')
+ else if(k==='continue')crew?.some(c=>isMe(c)&&c.on)?be(crew.findIndex(isMe)):start()
+ else if(k==='who')people()
+ else if(k.startsWith('as-'))be(+k.slice(3))
+ else if(k.startsWith('sure-'))be(+k.slice(5),true)
  else if(k==='embark')embark()
  else if(k==='ship')toShip()
  else if(k==='ledger')ledger.open()
  else if(k==='realm')ocean.realm()
- else if(k==='saves')voyages()
- else if(k.startsWith('load-'))start(k.slice(5))
- else if(k==='new')startPrompt(null)
- else if(k==='enter')startPrompt(invite)
- else if(k==='join')startPrompt('')
+ else if(k==='new')startPrompt()
  else if(k==='settings')options()
  else if(k==='guide'||k.startsWith('guide-'))guide(k.slice(6))
  else if(k==='sources'){
@@ -748,12 +739,8 @@ function trigger(k){
  else if(k==='bindshore'||k==='bindsea')pads.shore(k==='bindshore')
  else if(k==='reset-bind')pads.reset()
  else if(k.startsWith('bind-'))pads.bind(k.slice(5))
- else if(k==='invite')sharing()
  else if(k==='free'){resume();send('expedition',{op:'free'})}else if(k==='mirror'){if(!g.mirror.open()){resume();note('Stand somewhere dry first')}}
- else if(k==='copy'){
-  $('link').select()
-  navigator.clipboard?.writeText($('link').value).then(()=>note('Invitation copied')).catch(()=>note('Copy the selected link'))
- }else if(k.startsWith('rejoin-')){send('rejoin',{id:+k.slice(7)});resume()
+ else if(k.startsWith('rejoin-')){send('rejoin',{id:+k.slice(7)});resume()
  }else if(k.startsWith('mate-')){const to=k.slice(5);send('mate',to==='leave'?{op:'leave'}:{op:'join',id:+to});resume()
  }else if(k==='back-now')comeBack()
  else if(k==='chip'){sessionStorage.kwChip=1;$('chip')?.remove()
@@ -992,7 +979,7 @@ window.addEventListener('keydown',e=>{
 window.addEventListener('keyup',e=>{keys.delete(e.code);if(e.code==='KeyT')g.scope.key(false)})
 window.addEventListener('blur',()=>{g.scope.set(false);keys.clear();guard=mouseDown=false})
 home()
-if(sessionStorage.kwBack){delete sessionStorage.kwBack;if(valid(lastCode))start(lastCode)}
+if(sessionStorage.kwBack){delete sessionStorage.kwBack;if(localStorage.kwName)start()}
 warmStone()
 if(location.protocol==='https:')navigator.serviceWorker?.register('/sw.js').catch(()=>{})
 let muted=0
@@ -1159,13 +1146,11 @@ window.render_game_to_text=()=>{
  const {p,w}=g
  return JSON.stringify({mode:g.mode,time:+(w.time||0).toFixed(2),soar:soar.on?{...soar.body,god:!!p.god}:undefined,swim:g.swimmer,salvage:w.salvage,quests:g.quests.state(),workshop:g.workshop.state(),cards:g.cards.state(),steam:g.steam.state(),boarding:g.boarders.state(),odd:g.odd.state(),fans:g.fans?.state(),thief:g.thief?.state(),skies:g.skies?.state(),steamer:g.steamer?.state(),hall:g.halls?.state()||undefined,great:g.great?.state()||undefined,race:g.races?.state(),butts:g.sight||g.butts?.busy()?g.butts.state():undefined,nav:g.mode==='nav'||g.navPaused?ocean?.state():undefined,travel:g.walker,flight:g.balloons?.ends()||undefined,district:g.p.district,watch:g.walker&&w.province?.justice?.guards?.map(b=>({x:b.x,z:b.z,kind:'guard',walk:b.walk,target:b.target||undefined})),crowd:g.towns?.count?{people:g.towns.count(),drawn:g.towns.throng.update.shown}:undefined,folk:g.folk?.map(b=>({x:b.x,z:b.z,kind:b.who.kind,act:b.who.act||undefined,fear:b.who.fear||undefined,as:b.who.as,down:b.who.down,felt:b.who.hurt,chat:b.who.chat?.turn})),heard:g.sound.lastSaid,outposts:w.province?.builds,earth:g.earth?.length,page:g.mode==='dialog'?menuPage:null,coordinates:'metres, y up, north -z, yaw 0 north increases clockwise',player:p,players:g.players.map(a=>a.name),stock:w.stock,logs:w.province?.logs,damage:w.province?.damage,enemies:w.province?.enemies,stroke:strokes[g.stroke].name,diameter:brushAt(g.stroke,g.width).r*2,prompt:$('prompt').textContent,survey:g.mode==='survey'?g.survey:null})
 }
-async function start(code,meet=false){
+async function start(newcomer=false,name=localStorage.kwName||''){
  if(g.mode==='loading')return
  mode('loading');serverError='';sound.unlock()
- const newcomer=!code||code==='shared'&&!localStorage.kwShared
- const token=localStorage.kwToken??=crypto.randomUUID()
  const socket=ws=new WebSocket(lakeAt)
- socket.onopen=()=>send('join',{name:localStorage.kwName||'Wayfarer',code,token,meet,v:2})
+ socket.onopen=()=>send('join',{name,fresh:newcomer,v:3})
  const progress=text=>$('loadtext').textContent=text
  progress('Crossing the lake')
  const pending=[]
@@ -1175,12 +1160,10 @@ async function start(code,meet=false){
   if(m.type==='welcome'){
    // This is going to take a while, and a busy page does not answer. Say so.
    g.reading=g.waiting=true;send('still',{value:true,loading:true});g.release=m.release
-   activeCode=lastCode=localStorage.kwLake=m.code;if(code==='shared')localStorage.kwShared=m.code
-   localStorage.kwLakes=JSON.stringify({...JSON.parse(localStorage.kwLakes||'{}'),[m.code]:Date.now()})
    history.replaceState(null,'',location.pathname)
    const mine=await born;if(mine&&mine!==m.release)return comeBack()
    g.earth=m.earth||[]
-   g.w=m.w;g.players=m.players;g.p={...m.players.find(p=>p.id===m.id),...m.lore};initKit(g.p)
+   g.w=m.w;g.players=m.players;g.p={...m.players.find(p=>p.id===m.id),...m.lore};initKit(g.p);localStorage.kwName=g.p.name
    g.hearths=m.hearths||{}
    await warmStone()
    view=viewport(g);view.drawn=settings.quality
@@ -1292,7 +1275,7 @@ async function pickUp(){
   line.onclose=()=>{clearTimeout(late);done(false)}
   line.onopen=()=>{
    clearTimeout(late);ws=line;hear(line);g.reading=g.waiting=null
-   send('join',{name:localStorage.kwName||'Wayfarer',code:activeCode,token:localStorage.kwToken,v:2});done(true)
+   send('join',{name:g.p.name,v:3});done(true)
   }
  })
 }

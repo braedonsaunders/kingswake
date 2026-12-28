@@ -12,7 +12,6 @@ import {reserveAt} from '../shared/reserves.js'
 import {holdAt} from '../shared/holds.js'
 import {swath,malletReach} from '../shared/works.js'
 import * as fleet from './navy.js'
-import {beside} from './rejoin.js'
 import {roadThreat} from '../shared/marches.js'
 import {deckMove} from './steamers.js'
 import {boardersMove} from './boarders.js'
@@ -20,41 +19,7 @@ import {leaveSkiff,rideSkiff} from './skiffs.js'
 import {harbour,planks} from '../shared/harbours.js'
 import {clearSpot,wedged} from '../shared/unstuck.js'
 
-// Only new characters can join at a partner's berth. Existing characters
-// always keep their own route, position, freight and equipment.
 const hinted=new WeakMap()
-export function meetCrew(world,p){
- settle(world,p)
- // Somebody asked along sails in the ship of whoever asked them. Their own is
- // at the pier for the day they want it.
- const guide=world.active.values().next().value,lead=guide?.mate?world.active.get(guide.mate)||guide:guide
- if(lead&&(p.travel||p.atYard))Object.assign(p,{own:p.ship,ship:lead.ship,mate:lead.id})
-}
-function settle(world,p){
- const guide=world.active.values().next().value
- if(!guide||!guide.travel&&!guide.atYard&&!guide.ship.active)return
- const near=q=>world.atlas.ports.reduce((b,o)=>distance(o,q)<distance(b,q)?o:b)
- const port=world.atlas.ports.find(o=>o.id===guide.district)||(guide.travel?near(guide.travel):world.atlas.ports.find(o=>o.id===guide.ship.port)||near(guide.ship))
- if(!port)return
- Object.assign(p.ship,{port:port.id,x:port.x,z:port.z,yaw:port.yaw})
- if(!p.ship.known.includes(port.id))p.ship.known.push(port.id)
- if(!guide.travel){p.atYard=true;return}
- // Out in the country, the place to begin is next to whoever sent the letter.
- if(!guide.district&&!guide.flight&&!roadThreat(world.w,guide.travel)){p.travel=beside(world,guide.travel);p.district='';return}
- const districtAt=district(world.atlas.source,port),origin=districtAt.spawn
- p.travel={...origin,pitch:0,steps:0}
- p.district=port.id
- const valid=q=>![...world.active.values()].some(a=>a.travel&&distance(q,a.travel)<.86)
- if(valid(p.travel))return
- for(const d of [1,-1,2,-2,3,-3]){
-  const x=origin.x+d*Math.cos(origin.yaw),z=origin.z+d*Math.sin(origin.yaw)
-  const spot={...p.travel}
-  if(valid({x,z})&&walkable(world.atlas,spot,x,z,world.w.province)&&!spot.swim){
-   p.travel=spot;return
-  }
- }
-}
-
 // There is one map, and it is the lake. Somebody who is neither at sea, in a
 // yard nor on their feet is put ashore where their ship lies.
 export function ashore(world,p){

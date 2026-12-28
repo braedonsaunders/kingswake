@@ -35,17 +35,3 @@ test('nobody can run from a fight this way, or carry freight',()=>{
  world.action(b,{type:'rejoin',id:a.id});assert.ok(!b.dead)
  world.action(b,{type:'rejoin',id:999});world.action(b,{type:'rejoin',id:b.id});world.action(b,{type:'rejoin'})
 })
-test('whoever comes by invitation starts beside the one who sent it, and in the same crew',()=>{
- const {world,a,b,land}=pair();land(a,'west');world.remove(b)
- Object.assign(a,{district:'',travel:{x:-18390,z:2271,y:world.atlas.height(-18390,2271),yaw:.4,pitch:0,steps:0}})
- const c=world.add('c'.repeat(64),'Ash',true)
- assert.ok(gap(a,c)<3.5&&gap(a,c)>.8,gap(a,c));assert.equal(c.mate,a.id);assert.equal(c.ship,a.ship);assert.equal(c.own.id,c.id)
- world.remove(c);assert.equal(c.ship.id,c.id);assert.ok(!c.mate)
- // The second time they come back to wherever they were.
- const at={...c.travel},d=world.add('c'.repeat(64),'Ash',true);assert.equal(d,c);assert.equal(d.travel.x,at.x);assert.ok(!d.mate)
-})
-test('and on her deck, if she is out on the water',()=>{
- const {world,a,b,land,sail}=pair();land(a,'west');world.remove(b);sail(a,-9000,-3000);a.atYard=true
- const c=world.add('c'.repeat(64),'Ash',true);assert.equal(c.ship,a.ship);assert.equal(whereabouts(c).x,a.ship.x);assert.equal(whereabouts(c).ship,true)
- for(let i=0;i<20;i++)world.tick();assert.ok(a.ship.active)
-})

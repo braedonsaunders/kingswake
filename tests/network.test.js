@@ -12,7 +12,6 @@ import {loadAtlas} from '../server/atlas.js'
 import {WebSocket} from 'ws'
 
 const entry=fileURLToPath(new URL('../server/index.js',import.meta.url))
-const pine='a'.repeat(32),ash='b'.repeat(32)
 const deadline=()=>({signal:AbortSignal.timeout(20000)})
 
 // Each test owns its directory, ephemeral loopback listener and client sockets.
@@ -70,21 +69,24 @@ async function lake(t,env={}){
     }
     return {ws,send,wait,close,messages}
   }
-  async function enter(token,name,code){
-    const client=await connect()
-    client.send('join',{token,name,code})
+  // The first time as somebody new, and after that as the same person.
+  const met=new Set()
+  async function enter(name){
+    const client=await connect(),who=typeof name==='string'?name.replace(/[<>!]/g,''):'Wayfarer'
+    client.send('join',{name,fresh:!met.has(who)});met.add(who)
     return {...client,welcome:await client.wait('welcome')}
   }
   await start()
   return {
-    connect,enter,file:code=>join(dir,code+'.json'),
+    connect,enter,file:join(dir,'lake.json'),
     health:async()=> (await fetch('http://127.0.0.1:'+port+'/health',deadline())).text(),
     playing:async()=>+(await fetch('http://127.0.0.1:'+port+'/health',deadline())).headers.get('x-kingswake-playing'),
+    get at(){return 'http://127.0.0.1:'+port},quit:()=>stop(),open:()=>start(),
     restart:async()=>{await stop();await start()},
     // Everybody leaves, their places in the save are changed, and the lake opens again.
-    async settle(code,places){
+    async settle(places){
       await stop()
-      const file=join(dir,code+'.json'),saved=JSON.parse(readFileSync(file,'utf8'))
+      const file=join(dir,'lake.json'),saved=JSON.parse(readFileSync(file,'utf8'))
       for(const p of Object.values(saved.people))Object.assign(p,places[p.name])
       writeFileSync(file,JSON.stringify(saved))
       await start()
@@ -102,21 +104,19 @@ const mine=m=>m.players.find(p=>p.id===m.id)
 test('two peers share harvests, plans and cuts, then reconnect independently after a restart',async t=>{
   const server=await lake(t)
   assert.equal(await server.health(),'Kingswake')
-  let a=await server.enter(pine,'<Pine!>')
-  const {code,id}=a.welcome
-  assert.match(code,/^[a-f0-9]{24}$/)
+  let a=await server.enter('<Pine!>')
+  const {id}=a.welcome
   assert.equal(a.welcome.players[0].name,'Pine')
-  let b=await server.enter(ash,'Ash',code)
+  let b=await server.enter('Ash')
   assert.notEqual(b.welcome.id,id)
   assert.equal(b.welcome.players.length,2)
   assert.ok(!('people' in b.welcome))
-  assert.ok(!JSON.stringify(b.welcome).includes(pine))
   await a.wait('state',m=>m.players.length===2)
 
   const [tree]=wild('tree'),[rock]=wild('rock')
-  await server.settle(code,{Pine:at(tree.x,tree.z+2),Ash:at(rock.x,rock.z+2)})
-  a=await server.enter(pine,'Pine',code)
-  b=await server.enter(ash,'Ash',code)
+  await server.settle({Pine:at(tree.x,tree.z+2),Ash:at(rock.x,rock.z+2)})
+  a=await server.enter('Pine')
+  b=await server.enter('Ash')
   a.send('expedition',move(mine(a.welcome),'axe'))
   a.send('expedition',{op:'attack'})
   b.send('expedition',move(mine(b.welcome),'pick'))
@@ -143,9 +143,9 @@ test('two peers share harvests, plans and cuts, then reconnect independently aft
     assert.equal(players.find(p=>p.id!==id).skills.mining,1)
   }
 
-  await server.settle(code,{Pine:at(X,Z),Ash:at(X+3,Z)})
-  a=await server.enter(pine,'Pine',code)
-  b=await server.enter(ash,'Ash',code)
+  await server.settle({Pine:at(X,Z),Ash:at(X+3,Z)})
+  a=await server.enter('Pine')
+  b=await server.enter('Ash')
   a.send('expedition',{op:'plan',kind:'cottage',x:X-15,z:Z,r:0})
   const planned=await b.wait('state',m=>m.w.province.builds.length===1)
   assert.equal(planned.w.province.builds[0].owner,id)
@@ -163,7 +163,7 @@ test('two peers share harvests, plans and cuts, then reconnect independently aft
   const cancel={op:'cancel',id:planned.w.province.builds[0].id}
   b.send('expedition',cancel)
   assert.match((await b.wait('notice',m=>!!m.only)).text,/Only the builder/)
-  a=await server.enter(pine,'Pine',code)
+  a=await server.enter('Pine')
   a.send('expedition',cancel)
   await b.wait('state',m=>!m.w.province.builds.length)
   b.send('craft',{kind:'bow'})
@@ -174,38 +174,35 @@ test('two peers share harvests, plans and cuts, then reconnect independently aft
   await b.close()
   await server.restart()
 
-  const file=readFileSync(server.file(code),'utf8')
-  assert.ok(!file.includes(pine)&&!file.includes(ash))
+  const file=readFileSync(server.file,'utf8')
   assert.equal(Object.keys(JSON.parse(file).people).length,2)
-  const returned=await server.enter(pine,'Birch',code)
+  const returned=await server.enter('Pine')
   const welcome=returned.welcome
   assert.equal(welcome.id,id)
   assert.equal(welcome.players.length,1)
-  assert.equal(welcome.players[0].name,'Birch')
+  assert.equal(welcome.players[0].name,'Pine')
   assert.equal(welcome.players[0].guard,false)
   assert.equal(welcome.players[0].skills.logging,1)
   assert.equal(welcome.players[0].skills.mining,1)
   assert.ok(!welcome.players[0].gear.bow)
   assert.deepEqual(welcome.w.stock,changed.w.stock)
   assert.deepEqual(welcome.earth,[cut.e])
-  const other=await server.enter(ash,'Ash',code)
+  const other=await server.enter('Ash')
   assert.equal(other.welcome.id,b.welcome.id)
   assert.equal(other.welcome.players.find(p=>p.id===b.welcome.id).gear.bow,true)
 })
 
-test('rooms isolate identical tokens, hand over duplicate joins, reject excess ones and route private corrections',async t=>{
+test('one lake hands over duplicate joins, reject excess ones and route private corrections',async t=>{
   const server=await lake(t)
-  const {code}=(await server.enter(pine,'Pine')).welcome
-  await server.settle(code,{Pine:at(X,Z)})
-  const first=await server.enter(pine,'Pine',code)
-  const other=await server.enter(pine,'Pine')
-  assert.notEqual(other.welcome.code,code)
+  await server.enter('Pine')
+  await server.settle({Pine:at(X,Z)})
+  const first=await server.enter('Pine')
   // The same person from a second tab, or after a dropped line, takes over.
-  const a=await server.enter(pine,'Pine',code)
+  const a=await server.enter('Pine')
   await first.wait('moved')
   assert.equal(a.welcome.id,first.welcome.id)
   assert.equal(a.welcome.players.length,1)
-  const b=await server.enter(ash,'Ash',code)
+  const b=await server.enter('Ash')
   a.send('expedition',{...move(mine(a.welcome),'axe'),x:X+60})
   const back=await a.wait('expedition')
   assert.equal(back.only,a.welcome.id)
@@ -215,30 +212,30 @@ test('rooms isolate identical tokens, hand over duplicate joins, reject excess o
   a.send('expedition',{op:'plan',kind:'cottage',x:X-15,z:Z,r:0})
   await b.wait('state',m=>m.w.province.builds.length===1)
   assert.ok(!b.messages.some(m=>m.type==='expedition'||m.only))
-  const isolated=await other.wait('state')
-  assert.equal(isolated.w.province.builds.length,0)
-  assert.equal(isolated.players.length,1)
-  for(let i=1;i<=4;i++)await server.enter(String(i).repeat(32),'Visitor',code)
+  for(let i=1;i<=4;i++)await server.enter('Visitor '+i)
   const full=await server.connect()
-  full.send('join',{code,token:'e'.repeat(32)})
-  assert.match((await full.wait('error')).text,/six players/)
+  full.send('join',{name:'Late',fresh:true})
+  assert.match((await full.wait('error')).text,/six people/)
   assert.equal((await a.wait('state',m=>m.players.length===6)).w.province.builds.length,1)
 })
 
-test('invalid invitations, malformed and oversized frames cannot damage a live room',async t=>{
+test('names nobody has, malformed and oversized frames cannot damage a live room',async t=>{
   const server=await lake(t)
-  const {welcome}=await server.enter(pine,{toString:null})
+  const {welcome}=await server.enter({toString:null})
   assert.equal(welcome.players[0].name,'Wayfarer')
-  await server.settle(welcome.code,{Wayfarer:at(X,Z)})
-  const a=await server.enter(pine,{toString:null},welcome.code)
-  for(const code of ['bad','0'.repeat(24),false,{}]){
+  await server.settle({Wayfarer:at(X,Z)})
+  const a=await server.enter('Wayfarer')
+  for(const name of ['Nobody','',false,{}]){
     const c=await server.connect()
-    c.send('join',{token:ash,code})
-    assert.match((await c.wait('error')).text,/invitation/)
+    c.send('join',{name})
+    assert.match((await c.wait('error')).text,/nobody of that name/)
   }
+  const twin=await server.connect()
+  twin.send('join',{name:'WAYFARER',fresh:true})
+  assert.match((await twin.wait('error')).text,/already somebody called Wayfarer/)
   const invalid=await server.connect()
   const rejected=once(invalid.ws,'close',deadline())
-  invalid.send('join',{token:'short'})
+  invalid.send('hello',{name:'Pine'})
   assert.equal((await rejected)[0],1008)
   const large=await server.connect()
   const limited=once(large.ws,'close',deadline())
@@ -257,10 +254,10 @@ test('invalid invitations, malformed and oversized frames cannot damage a live r
 
 test('failed saves retain the last good file and the latest in-memory world until recovery',async t=>{
   const server=await lake(t)
-  const {code}=(await server.enter(pine,'Pine')).welcome
-  await server.settle(code,{Pine:at(X,Z)})
-  const a=await server.enter(pine,'Pine',code)
-  const file=server.file(code),before=readFileSync(file,'utf8')
+  await server.enter('Pine')
+  await server.settle({Pine:at(X,Z)})
+  const a=await server.enter('Pine')
+  const file=server.file,before=readFileSync(file,'utf8')
   // Force an ordinary write failure even when running as root, in the background
   // and otherwise.
   mkdirSync(file+'.new');mkdirSync(file+'.tmp')
@@ -269,10 +266,10 @@ test('failed saves retain the last good file and the latest in-memory world unti
   assert.equal(readFileSync(file,'utf8'),before)
   await a.close()
   const refused=await server.connect()
-  refused.send('join',{code,token:ash})
+  refused.send('join',{name:'Ash',fresh:true})
   assert.match((await refused.wait('error')).text,/Unable to save/)
   rmdirSync(file+'.new');rmdirSync(file+'.tmp')
-  const back=await server.enter(pine,'Pine',code)
+  const back=await server.enter('Pine')
   assert.equal(back.welcome.w.province.builds.length,1)
   assert.equal(back.welcome.players.length,1)
   const onDisk=JSON.parse(readFileSync(file,'utf8'))
@@ -282,49 +279,28 @@ test('failed saves retain the last good file and the latest in-memory world unti
 
 test('shutdown saves active lakes and bad save files remain untouched',async t=>{
   const server=await lake(t)
-  const {code}=(await server.enter(pine,'Pine')).welcome
-  await server.settle(code,{Pine:at(X,Z)})
-  const a=await server.enter(pine,'Pine',code)
+  await server.enter('Pine')
+  await server.settle({Pine:at(X,Z)})
+  const a=await server.enter('Pine')
   a.send('expedition',{op:'plan',kind:'cottage',x:X-15,z:Z,r:0})
   await a.wait('state',m=>m.w.province.builds.length===1)
   await server.restart()
-  const back=await server.enter(pine,'Pine',code)
+  const back=await server.enter('Pine')
   assert.equal(back.welcome.w.province.builds[0].kind,'cottage')
-  const broken='c'.repeat(24)
+  await back.close(true)
   for(const contents of ['{','null','{}','{"w":{},"people":{},"earth":[]}']){
-    writeFileSync(server.file(broken),contents)
+    await server.quit();writeFileSync(server.file,contents);await server.open(/did not open/)
     const c=await server.connect()
-    c.send('join',{token:ash,code:broken})
+    c.send('join',{name:'Ash',fresh:true})
     assert.match((await c.wait('error')).text,/could not load/i)
-    assert.equal(readFileSync(server.file(broken),'utf8'),contents)
+    assert.equal(readFileSync(server.file,'utf8'),contents)
   }
   assert.equal(await server.health(),'Kingswake')
 })
 
-test('a first invitation can meet a crew at the pier without relocating a returning settler',async t=>{
- const lakeServer=await lake(t)
- const lead=await lakeServer.enter(pine,'Pine'),{code}=lead.welcome,host=mine(lead.welcome)
- async function invited(){
-  const crew=await lakeServer.connect()
-  crew.send('join',{token:ash,name:'Ash',code,meet:true})
-  const msg=await crew.wait('welcome')
-  return {crew,me:msg.players.find(p=>p.id===msg.id)}
- }
- const {crew,me}=await invited()
- assert.equal(me.district,host.district)
- const apart=Math.hypot(me.travel.x-host.travel.x,me.travel.z-host.travel.z)
- assert.ok(apart>.8&&apart<3.1)
- crew.send('expedition',{op:'yard'})
- await crew.wait('expedition',m=>!m.travel)
- await crew.close()
- const again=await invited()
- assert.ok(!again.me.travel)
- assert.equal(again.me.id,me.id)
-})
-
 // There is one map. Nobody is ever anywhere else.
-test('A new voyage begins ashore, and whoever is nowhere is brought there',async t=>{
-  const server=await lake(t),a=await server.enter(pine,'Rowan'),{id,code}=a.welcome,me=m=>m.players.find(p=>p.id===id)
+test('somebody new begins ashore, and whoever is nowhere is brought there',async t=>{
+  const server=await lake(t),a=await server.enter('Rowan'),{id}=a.welcome,me=m=>m.players.find(p=>p.id===id)
   assert.ok(me(a.welcome).travel)
   assert.equal(me(a.welcome).district,'west')
   assert.equal(a.welcome.release,'local')
@@ -332,24 +308,27 @@ test('A new voyage begins ashore, and whoever is nowhere is brought there',async
   await a.wait('state',m=>me(m).atYard&&!me(m).travel)
   assert.equal(await server.playing(),1)
   await a.close()
-  await server.settle(code,{Rowan:{travel:null,atYard:false,district:''}})
-  const back=mine((await server.enter(pine,'Rowan',code)).welcome)
+  await server.settle({Rowan:{travel:null,atYard:false,district:''}})
+  const back=mine((await server.enter('Rowan')).welcome)
   assert.ok(back.travel)
   assert.equal(back.district,'west')
 })
 
 test('the shared lake is there for everybody, goes on without them, and is the same one after a restart',async t=>{
-  const server=await lake(t,{KINGSWAKE_SHARED:'1'})
-  const a=await server.enter(pine,'Pine','shared'),code=a.welcome.code,b=await server.enter(ash,'Ash','shared')
-  assert.equal(b.welcome.code,code);assert.notEqual(a.welcome.id,b.welcome.id)
+  const server=await lake(t)
+  const a=await server.enter('Pine'),b=await server.enter('Ash')
+  assert.notEqual(a.welcome.id,b.welcome.id)
   await a.close(true);await b.close(true)
   await new Promise(done=>setTimeout(done,1500))
-  const again=await server.enter(pine,'Pine','shared');assert.equal(again.welcome.id,a.welcome.id)
+  const again=await server.enter('Pine');assert.equal(again.welcome.id,a.welcome.id)
   assert.ok(again.welcome.w.time>b.welcome.w.time+1,again.welcome.w.time+' after '+b.welcome.w.time)
   await again.close(true);await server.restart()
-  const later=await server.enter(ash,'Ash',code);assert.equal(later.welcome.id,b.welcome.id);assert.ok(later.welcome.w.time>=again.welcome.w.time)
+  const later=await server.enter('Ash');assert.equal(later.welcome.id,b.welcome.id);assert.ok(later.welcome.w.time>=again.welcome.w.time)
 })
-test('without the setting there is no shared lake to join',async t=>{
-  const server=await lake(t)
-  const ws=await server.connect();ws.send('join',{token:pine,name:'Pine',code:'shared'});assert.match((await ws.wait('error')).text,/no longer available/)
+test('characters are on the server: anybody can see who there is, and take one up by name whatever it was filed under',async t=>{
+  const server=await lake(t),a=await server.enter('Pine'),crew=()=>fetch(server.at+'/crew',deadline()).then(r=>r.json())
+  assert.deepEqual((await crew()).map(c=>[c.name,c.on]),[['Pine',true]])
+  await a.close(true);const saved=JSON.parse(readFileSync(server.file,'utf8'));await server.quit()
+  saved.people={f00d:{...saved.people.pine,name:'Pine'},beef:{...saved.people.pine,id:900,name:'pine'}};writeFileSync(server.file,JSON.stringify(saved));await server.open()
+  assert.deepEqual((await crew()).map(c=>c.name).sort(),['Pine','pine 2']);const again=await server.connect();again.send('join',{name:'  PINE '});const w=await again.wait('welcome');assert.equal(w.id,a.welcome.id)
 })

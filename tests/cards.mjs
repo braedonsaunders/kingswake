@@ -66,9 +66,8 @@ const runs={
   u.snap=n=>other.screenshot({path:v.out+'/'+n+'.jpg',quality:92})
   u.key=async(k,ms=60)=>{await other.keyboard.down(k);await wait(ms);await other.keyboard.up(k)}
   try{
-   const code=await page.evaluate(()=>localStorage.kwLake)
-   await other.addInitScript(code=>{localStorage.kwLake=code;localStorage.kwToken='b'.repeat(32);localStorage.kwName='Jory';localStorage.kwOptions=JSON.stringify({quality:'balanced',mute:true})},code)
-   await other.goto(new URL('/',page.url()).href);await other.click('[data-do="continue"]')
+   await other.addInitScript(()=>{localStorage.kwName??='';localStorage.kwOptions=JSON.stringify({quality:'balanced',mute:true})})
+   await other.goto(new URL('/',page.url()).href);await other.click('[data-do="who"]');await other.click('[data-do="new"]');await other.fill('#name','Jory');await other.click('#start-btn')
    for(let i=0;i<300;i++){const s=await u.state();if(s.mode==='play'||s.mode==='nav')break;await wait(200)}
    await wait(2500)
    await page.bringToFront();await v.key('KeyJ');await page.click('[data-lb="tab/cards"]');await wait(500);await v.snap('1-ask')

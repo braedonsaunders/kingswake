@@ -2,7 +2,6 @@
 import {chromium} from 'playwright'
 import {spawn} from 'node:child_process'
 import {once} from 'node:events'
-import {createHash} from 'node:crypto'
 import {mkdirSync,writeFileSync,mkdtempSync,rmSync} from 'node:fs'
 import {resolve} from 'node:path'
 import {World} from '../server/world.js'
@@ -20,8 +19,8 @@ export const wait=ms=>new Promise(done=>setTimeout(done,ms))
 export async function voyage(name,setup,{width=1440,height=860,quality='balanced',options={},dpr=1,init}={}){
  const out=resolve(process.env.OUT||'output/'+name)
  mkdirSync(out,{recursive:true})
- const data=mkdtempSync(out+'/saves-'),code='ab'.repeat(12),token='a'.repeat(32)
- const world=new World(),p=world.add(createHash('sha256').update(token+code).digest('hex'),'Rowan')
+ const data=mkdtempSync(out+'/saves-')
+ const world=new World(),p=world.add('rowan','Rowan')
  const ashore=(x,z,y=world.atlas.height(x,z),yaw=0)=>{p.travel={x,z,y,yaw,pitch:-.05,steps:0};p.district='west'}
  // Stand at a spot written in a landmark's own measure.
  const at=(id,x,z,y,yaw=0)=>{
@@ -29,7 +28,7 @@ export async function voyage(name,setup,{width=1440,height=860,quality='balanced
   ashore(q.x,q.z,y===undefined?Math.max(world.atlas.height(q.x,q.z),siteFloor(q.x,q.z,s.y+6)):s.y+y,yaw)
  }
  await setup({world,p,w:world.w,ashore,at})
- writeFileSync(data+'/'+code+'.json',JSON.stringify(world.save()))
+ writeFileSync(data+'/lake.json',JSON.stringify(world.save()))
  const server=spawn(process.execPath,process.env.BUILT?[process.env.BUILT+'/server/index.js']:['server/index.js','--dev'],{env:{...process.env,...(process.env.BUILT?{KINGSWAKE_BUILD:process.env.BUILT+'/dist'}:{}),PORT:'0',KINGSWAKE_DATA:data},stdio:['ignore','pipe','inherit']})
  // A run that is cut short must not leave its server behind.
  for(const sig of ['SIGTERM','SIGINT'])process.once(sig,()=>{server.kill();setTimeout(()=>process.exit(143),1500).unref()})
@@ -45,10 +44,10 @@ export async function voyage(name,setup,{width=1440,height=860,quality='balanced
  page.on('response',r=>{if(r.status()===404)console.log('404',r.url())})
  await page.addInitScript(pulse)
  if(init)await page.addInitScript(init)
- await page.addInitScript(({code,token,quality,options})=>{
-  localStorage.kwLake=code;localStorage.kwToken=token
+ await page.addInitScript(({quality,options})=>{
+  localStorage.kwName='Rowan'
   localStorage.kwOptions=JSON.stringify({quality,mute:true,...options})
- },{code,token,quality,options})
+ },{quality,options})
  await page.goto('http://127.0.0.1:'+line.match(/listening on (\d+)/)[1]+'/')
  await page.click('[data-do="continue"]')
  // However many of these run at once, nothing begins behind the loading screen.

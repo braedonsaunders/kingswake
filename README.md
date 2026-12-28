@@ -94,9 +94,11 @@ Open the workshop with O. Make a crafting table for two wood and one stone or bu
 
 ## Play together
 
-Press Escape on foot or at the helm and choose **Invite a friend**. Anyone with the invitation and access to the server can change that world. The link uses the address you opened. Loopback links only work on the same computer.
+There is one lake on a server, and everybody who can open the game is on it. Give a friend the address, and the password if there is one. Up to six people can be on it at once, together or in turns.
 
-A new settler can meet the first connected crew member ashore, aboard or in the shipyard. Existing characters resume independently. Character identity is stored in the browser profile for that address. Use the same profile and address when returning. Each character has personal gear, training, a ship and a fishing ledger. Crews share terrain, stores, construction and political decisions. Simulation continues with any player connected and pauses when the last leaves.
+Characters live on the server with the lake. Choose yours by name from any computer, or start a new one. There is no password on a character, so anybody who can open the game can take up any of them. Each has their own gear, training, ship and fishing ledger. Terrain, stores, buildings and politics are shared.
+
+The lake goes on while nobody is there. The towns work, build and trade, and everything that could go wrong waits until somebody is back: no raids, no hunger, no quarrels, nobody leaves, and the food and firewood are what they were.
 
 ## Check the game
 
@@ -138,4 +140,4 @@ Most ground and wall textures start from [Poly Haven](https://polyhaven.com) (CC
 
 ## Running your own server
 
-`docker run -p 8080:8080 -v kingswake:/data ghcr.io/braedonsaunders/kingswake` is all of it: one process, one port, and one folder of saved lakes. Run a single copy, since the lakes live in its memory. `KINGSWAKE_PUBLIC=1` (set in the image) limits how many lakes and connections one address may open. `KINGSWAKE_PASSWORD=…` puts the whole game behind a password; leave it out and anybody with the address may play. `KINGSWAKE_SHARED=1` puts one lake on the front page that everybody shares, together or in turns: it goes on while nobody is there, and raids, hunger and quarrels wait until somebody is back. Give it the code of a voyage instead of 1 and that voyage becomes the shared one. Every push to `main` is tested, built, played once and released by `.github/workflows/release.yml`; the Kubernetes files are in `deploy/k8s`.
+`docker run -p 8080:8080 -v kingswake:/data ghcr.io/braedonsaunders/kingswake` is all of it: one process, one port, and one folder with the lake in it (`lake.json`). Run a single copy, since the lake lives in its memory. `KINGSWAKE_PUBLIC=1` (set in the image) limits how many connections one address may open. `KINGSWAKE_PASSWORD=…` puts the whole game behind a password; leave it out and anybody with the address may play. Every push to `main` is tested, built, played once and released by `.github/workflows/release.yml`; the Kubernetes files are in `deploy/k8s`.

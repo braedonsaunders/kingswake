@@ -32,9 +32,9 @@ try{
  await page.waitForFunction(()=>JSON.parse(window.render_game_to_text()).mode==='play')
  if(process.env.CREW){
   friend=await open()
-  const invite=await page.evaluate(()=>location.origin+'/#'+localStorage.kwLake)
-  await friend.goto(invite)
-  await friend.click('[data-do=enter]')
+  await friend.goto(page.url())
+  await friend.click('[data-do=who]')
+  await friend.click('[data-do=new]')
   await friend.fill('#name','Larkin')
   await friend.click('#start-btn')
   await friend.waitForFunction(()=>JSON.parse(window.render_game_to_text()).mode==='play')

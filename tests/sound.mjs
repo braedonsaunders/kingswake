@@ -4,7 +4,6 @@
 import {chromium} from 'playwright'
 import {spawn} from 'node:child_process'
 import {once} from 'node:events'
-import {createHash} from 'node:crypto'
 import {mkdirSync,writeFileSync,mkdtempSync,rmSync} from 'node:fs'
 import {resolve} from 'node:path'
 import assert from 'node:assert/strict'
@@ -14,20 +13,20 @@ import {district} from '../shared/streets.js'
 
 const out=resolve(process.env.OUT||'output/sound'),wanted=process.argv.slice(2)
 mkdirSync(out,{recursive:true})
-const data=mkdtempSync(out+'/saves-'),code='cd'.repeat(12),world=new World(),{atlas}=world
+const data=mkdtempSync(out+'/saves-'),world=new World(),{atlas}=world
 const west=atlas.ports.find(p=>p.id==='west'),town=district(atlas.source||atlas,west),face=town.npc.find(n=>n.role==='market')
-function visitor(key,name,x,y,z,yaw=0){
- const p=world.add(createHash('sha256').update(key.repeat(32)+code).digest('hex'),name)
+function visitor(name,x,y,z,yaw=0){
+ const p=world.add(name.toLowerCase(),name)
  p.travel={x,z,y,yaw,pitch:-.05,steps:0};p.district='west'
  return p
 }
 const by={x:face.x+Math.sin(face.yaw)*2.6,z:face.z-Math.cos(face.yaw)*2.6}
-visitor('a','Iris',by.x,face.y,by.z,face.yaw+Math.PI)
+visitor('Iris',by.x,face.y,by.z,face.yaw+Math.PI)
 const inn=town.lots.find(q=>q.room),room=town.world(inn.x,inn.z+inn.d*.2)
-visitor('c','Mab',room.x,inn.y,room.z,town.yaw)
-const camp=marches[0],hunter=visitor('b','Alba',camp.x,atlas.height(camp.x,camp.z+9),camp.z+9)
+visitor('Mab',room.x,inn.y,room.z,town.yaw)
+const camp=marches[0],hunter=visitor('Alba',camp.x,atlas.height(camp.x,camp.z+9),camp.z+9)
 Object.assign(hunter,{tool:'sword'});Object.assign(hunter.gear,{steel:true,coat:true});hunter.skills.fighting=6
-writeFileSync(data+'/'+code+'.json',JSON.stringify(world.save()))
+writeFileSync(data+'/lake.json',JSON.stringify(world.save()))
 const server=spawn(process.execPath,['server/index.js','--dev'],{env:{...process.env,PORT:process.env.PORT||'4191',KINGSWAKE_DATA:data},stdio:['ignore','pipe','inherit']})
 const closed=once(server,'close'),errors=[]
 let browser
@@ -35,7 +34,7 @@ try{
  const line=String((await once(server.stdout,'data',{signal:AbortSignal.timeout(20000)}))[0])
  const url='http://127.0.0.1:'+(line.match(/(\d{4,5})/)?.[1]||4191)+'/'
  browser=await chromium.launch({channel:'chrome',headless:true,args:['--autoplay-policy=no-user-gesture-required']})
- async function visit(token,scene){
+ async function visit(name,scene){
   const page=await browser.newPage({viewport:{width:1100,height:680}})
   page.setDefaultTimeout(60000)
   // Another dev server may hold the port that Vite reloads pages through.
@@ -43,8 +42,8 @@ try{
   page.on('pageerror',e=>{if(noise.test(e.message))return;console.log(e.stack.slice(0,700));errors.push(e.message)})
   page.on('console',m=>{if(m.type()==='error'&&!noise.test(m.text())){console.log(m.text().slice(0,400));errors.push(m.text().slice(0,120))}})
   page.on('response',r=>{if(r.url().includes('/sound/')&&r.status()>=400)errors.push(r.status()+' '+r.url())})
-  await page.addInitScript(({code,token})=>{
-   if(token){localStorage.kwLake=code;localStorage.kwToken=token.repeat(32)}
+  await page.addInitScript(name=>{
+   if(name)localStorage.kwName=name
    localStorage.kwOptions=JSON.stringify({quality:'low',volume:75,music:48,voice:100})
    const heard=window.heard={starts:0,files:[],tracks:[],seconds:0,subtitles:[]},Real=window.AudioContext,link=AudioNode.prototype.connect
    window.AudioContext=class extends Real{constructor(o){super(o);window.ears=this}}
@@ -64,7 +63,7 @@ try{
     rec.start();setTimeout(()=>rec.stop(),seconds*1000)
    })
    setInterval(()=>{const s=document.getElementById('subtitle');if(s&&!s.hidden&&heard.subtitles.at(-1)!==s.textContent)heard.subtitles.push(s.textContent)},60)
-  },{code,token})
+  },name)
   await page.goto(url)
   const state=()=>page.evaluate(()=>JSON.parse(window.render_game_to_text()))
   const until=async(fn,t=60000)=>{
@@ -84,7 +83,7 @@ try{
  }
  const scenes={
   async town(){
-   const {page,state,until,tape,report,key}=await visit('a','town')
+   const {page,state,until,tape,report,key}=await visit('Iris','town')
    await page.click('[data-do="continue"]');await until(o=>o.mode==='play'&&o.travel)
    await page.mouse.click(550,340);await tape('street',12)
    await page.keyboard.down('w');await tape('walk',4);await page.keyboard.up('w')
@@ -101,7 +100,7 @@ try{
    await page.close()
   },
   async inn(){
-   const {page,until,tape,report}=await visit('c','inn')
+   const {page,until,tape,report}=await visit('Mab','inn')
    await page.click('[data-do="continue"]');await until(o=>o.mode==='play'&&o.travel)
    await page.mouse.click(550,340);await tape('room',14)
    await page.screenshot({path:out+'/inn.jpg',quality:80})
@@ -110,7 +109,7 @@ try{
    await page.close()
   },
   async camp(){
-   const {page,until,tape,report}=await visit('b','camp')
+   const {page,until,tape,report}=await visit('Alba','camp')
    await page.click('[data-do="continue"]');await until(o=>o.mode==='play'&&o.travel)
    await page.mouse.click(550,340);await page.keyboard.down('x')
    await tape('fight',22);await page.keyboard.up('x')

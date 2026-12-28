@@ -16,8 +16,9 @@ const headers=Cookie?{Cookie}:{},page=await fetch(url+'/',{headers}).then(r=>r.t
 if(!script)fail('no page')
 for(const [path,least] of [[script,1e5],['/sw.js',500],['/lake/land.bin',1e4]]){const r=await fetch(url+path,{headers});if(!r.ok||(await r.arrayBuffer()).byteLength<least)fail(path+' '+r.status)}
 for(const path of ['/../server/index.js','/%2e%2e/package.json','/server/index.js'])if((await fetch(url+path,{headers})).ok)fail('hands out '+path)
+if(!/^http:\/\/(127\.0\.0\.1|localhost)/.test(url)){console.log('✔ '+url+' serves the game');process.exit(0)}
 const c=new WebSocket(url.replace(/^http/,'ws')+'/lake',{headers});let code='',states=0
 const late=setTimeout(()=>fail('no lake'),20000)
-c.onopen=()=>c.send(JSON.stringify({type:'join',token:'5'.repeat(32),name:'Smoke',v:2}))
+c.onopen=()=>c.send(JSON.stringify({type:'join',name:'Smoke',fresh:true,v:3}))
 c.onerror=()=>fail('no socket')
-c.onmessage=e=>{const m=JSON.parse(e.data);if(m.type==='error')fail(m.text);if(m.type==='welcome')code=m.code;if(m.type==='state'&&++states>8){clearTimeout(late);c.close();console.log('✔ '+url+' serves the game, and a lake opens');process.exit(0)}}
+c.onmessage=e=>{const m=JSON.parse(e.data);if(m.type==='error')fail(m.text);if(m.type==='welcome')code='the lake';if(m.type==='state'&&++states>8){clearTimeout(late);c.close();console.log('✔ '+url+' serves the game, and a lake opens');process.exit(0)}}

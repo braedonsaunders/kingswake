@@ -31,7 +31,7 @@ try{
  })
  await page.goto('http://127.0.0.1:4181/')
  for(const where of (process.env.AREA||'land,yard').split(',')){
-  await page.evaluate(quality=>{localStorage.kwOptions=JSON.stringify({quality,mute:true});delete localStorage.kwLake},process.env.QUALITY||'balanced')
+  await page.evaluate(quality=>{localStorage.kwOptions=JSON.stringify({quality,mute:true})},process.env.QUALITY||'balanced')
   await page.reload();await page.waitForSelector('#front')
   await page.click('[data-do="new"]')
   await page.evaluate(from=>{sessionStorage.kwFrom=from},where==='sail'?'yard':where)

@@ -3,7 +3,6 @@
 import {chromium} from 'playwright'
 import {spawn} from 'node:child_process'
 import {once} from 'node:events'
-import {createHash} from 'node:crypto'
 import {mkdirSync,writeFileSync,mkdtempSync,rmSync} from 'node:fs'
 import {resolve} from 'node:path'
 import assert from 'node:assert/strict'
@@ -15,22 +14,21 @@ import {distance} from '../shared/rules.js'
 const out=resolve(process.env.OUT||'output/coast')
 mkdirSync(out,{recursive:true})
 const data=mkdtempSync(out+'/saves-')
-const code='ab'.repeat(12)
 const world=new World(),{atlas}=world
 const tree=nearbyGrove(atlas.source,-21000,383,35).find(n=>n.type==='tree'&&n.y>1)
 const camp=marches[0]
-function visitor(key,name,x,z){
- const p=world.add(createHash('sha256').update(key.repeat(32)+code).digest('hex'),name)
+function visitor(name,x,z){
+ const p=world.add(name.toLowerCase(),name)
  p.travel={x,z,y:atlas.height(x,z),yaw:0,pitch:-.05,steps:0}
  p.district='west'
  return p
 }
-visitor('a','Iris',tree.x,tree.z+2)
-const hunter=visitor('b','Alba',camp.x,camp.z+6)
+visitor('Iris',tree.x,tree.z+2)
+const hunter=visitor('Alba',camp.x,camp.z+6)
 hunter.tool='sword';hunter.gear.steel=true;hunter.gear.coat=true
 hunter.skills.fighting=4
 world.w.stock.stone=6
-writeFileSync(data+'/'+code+'.json',JSON.stringify(world.save()))
+writeFileSync(data+'/lake.json',JSON.stringify(world.save()))
 const server=spawn(process.execPath,['server/index.js'],{env:{...process.env,PORT:'0',KINGSWAKE_DATA:data},stdio:['ignore','pipe','inherit']})
 const closed=once(server,'close')
 let browser,page
@@ -55,15 +53,15 @@ try{
   await p.waitForTimeout(330)
   await p.screenshot({path:out+'/'+name+'.jpg',quality:92})
  }
- async function join(token){
+ async function join(name){
   const p=await browser.newPage({viewport:{width:1440,height:860}})
   p.setDefaultTimeout(22000)
   p.on('pageerror',e=>{console.log(e.stack.slice(0,660));errors.push(e.message)})
   p.on('console',m=>{if(m.type()==='error'){console.log(m.text().slice(0,550));errors.push(m.text().slice(0,90))}})
-  await p.addInitScript(({code,token})=>{
-   localStorage.kwLake=code;localStorage.kwToken=token.repeat(32)
+  await p.addInitScript(name=>{
+   localStorage.kwName=name
    localStorage.kwOptions=JSON.stringify({quality:'balanced',mute:true})
-  },{code,token})
+  },name)
   await p.goto(url)
   await p.click('[data-do="continue"]')
   await until(o=>o.mode==='play'&&o.travel,30000,p)
@@ -77,7 +75,7 @@ try{
    document.dispatchEvent(new PointerEvent('pointermove',{movementX:Math.round((a-q.yaw)/.0021),movementY:Math.round((q.pitch-b)/.0021)}))
   },[yaw,pitch])
  }
- page=await join('a')
+ page=await join('Iris')
  const key=k=>page.keyboard.press(k)
  await snap('forest')
  await key('F3')
@@ -111,7 +109,7 @@ try{
  await snap('bounties')
  await page.click('[data-do="road/road-west"]')
  await until(o=>o.mode==='play')
- const rival=await join('b')
+ const rival=await join('Alba')
  await until(o=>o.enemies?.length>=2,10000,rival)
  await snap('ambush',rival)
  await rival.keyboard.down('x')
