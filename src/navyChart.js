@@ -65,7 +65,7 @@ export function mapTools(chart){
  const {minX,maxX,minZ,maxZ}=chart.bounds
  const land_=(chart.source||chart).country
  const tiles=chartTiles(chart),memo=new Map(),berths=new Map()
- let paths,ponds=[],brooks=[],names=[],cache,labels=[],sites=[],piers=[],clock=0,ease=1,beat=0
+ let paths,ponds=[],brooks=[],names=[],cache,labels=[],sites=[],piers=[],clock=0,ease=1,beat=0,flock=0
  function survey(){
   if(paths)return
   paths=chart.coast.map(ring=>{
@@ -378,6 +378,9 @@ export function mapTools(chart){
    rects.push({x,y:y+5,w:8,port})
    tags.push({port,x,y,col,current})
   }
+  // Names keep off whoever is sailing about: one's own ship, the Magpies, and the roofs of one's own towns.
+  const pies=game.magpies?.now(),thieves=pies&&!(game.p.first?.s<2)?pies:null
+  if(!mini)for(const [q,r] of [[s,9],[thieves,12],...(game.w.province?.holds||[]).map(h=>[h,11])])if(q)rects.push({x:sx(q.x),y:sz(q.z)+5,w:r,mark:true})
   for(const {port,x,y,col,current}of tags){
    const font=current?'600 18px "Barlow Condensed"':'600 16px "Barlow Condensed"'
    c.font=font;const w=c.measureText(port.name).width/2+2
@@ -450,7 +453,7 @@ export function mapTools(chart){
    dot(x,y-15,2.3,'#ffe8c4')
   }
   if(!mini){
-   labels=rects
+   labels=rects.filter(r=>!r.mark)
    if(chosen){
     const x=sx(chosen.x),y=sz(chosen.z),r=13+Math.cos(game.clock*4)
     c.strokeStyle=gold;c.lineWidth=1.5;c.beginPath();c.arc(x,y,r,0,tau);c.stroke()
@@ -466,14 +469,17 @@ export function mapTools(chart){
     text((d?d.toFixed(1)+' m':'Land')+'   ·   '+distanceLabel(range(s,q)),x,y,d?teal:cream)
    }
   }
-  const pies=game.magpies?.now()
-  if(pies&&!(game.p.first?.s<2)){
-   const x=sx(pies.x),y=sz(pies.z),k=mini?.8:1.15
+  if(thieves){
+   const x=sx(thieves.x),y=sz(thieves.z),k=mini?.8:1.15
    if(x>-20&&y>-20&&x<width+20&&y<height+20){
     dot(x,y,mini?8:12,'#0b0d10e6');dot(x,y,mini?6.8:10.4,'#e9e3d2')
     c.save();c.translate(x,y);c.scale(k,k);c.fillStyle='#14171c'
     c.beginPath();c.moveTo(6.5,-1.5);c.quadraticCurveTo(3,-4,1,-1.5);c.quadraticCurveTo(-1,-7,-6,-6.5);c.quadraticCurveTo(-4,-3,-2.6,.2);c.lineTo(-7.5,4.6);c.lineTo(-5.6,5.4);c.lineTo(-1,2.4);c.quadraticCurveTo(3,3,4.4,-.4);c.closePath();c.fill();c.restore()
-    if(!mini)text('The Magpies',x,y+27,'#efe7d2')
+    if(!mini){
+     c.font='600 16px "Barlow Condensed"';const w=c.measureText('The Magpies').width/2+2,spots=[[0,27],[0,-18],[w+16,5],[-w-16,5],[0,42]],free=([dx,dy])=>!rects.some(r=>Math.abs(r.y-y-dy)<16&&Math.abs(r.x-x-dx)<r.w+w)
+     if(!free(spots[flock]))flock=Math.max(0,spots.findIndex(free))
+     text('The Magpies',x+spots[flock][0],y+spots[flock][1],'#efe7d2','600 16px "Barlow Condensed"')
+    }
    }
   }
   for(const enemy of game.w.fleet.enemies)dot(sx(enemy.x),sz(enemy.z),4,red)
