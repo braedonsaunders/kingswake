@@ -280,6 +280,7 @@ body:has(#navy:not([hidden]) .nv-map) #notices{top:17%!important}
 #purse .up{color:#ffe3a1}#purse .down{color:#ffab86}
 #purse em{font:italic 500 15px Lora,serif;color:#efe6cf}
 body:has(#navy:not([hidden])) #purse{top:64px}
+body:not(.flying) :is([data-nav=fly],[data-lb=fly]){display:none!important}
 .clean-view #purse,body.echoing #purse{visibility:hidden}
 #heading b.person{color:#9be6d0;font-size:13px;top:15px;text-shadow:0 0 8px #37b79a}
 #marker.person{color:#bff3e4;font-size:15px}

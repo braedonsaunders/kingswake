@@ -790,7 +790,8 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
   const old=(!foe||range(s,foe)>=300)&&g.echoes?.at();if(old)return ['echo',g.echoes.verb(old)]
   if((!foe||range(s,foe)>=300)&&!s.fire&&!s.board&&(beach(chart,s)||shoreBy(chart,s,s.speed>5?1.1:3.2)))return ['land',putting?'Going ashore':'Go ashore']
   if(foe&&range(s,foe)<300&&beach(chart,s))return ['chased','Shake off '+foe.name.replace(/^The /,'the ')+' to go ashore']
- const boat=(!foe||range(s,foe)>=200)&&g.hail?.near();if(boat)return ['hail',g.hail.verb(boat)]
+ // Whoever is coming in to dock means the dock. O still calls out to a boat.
+  const boat=(!foe||range(s,foe)>=200)&&!(range(s,port)<=maxDock*2.2&&mine())&&g.hail?.near();if(boat)return ['hail',g.hail.verb(boat)]
   return []
  }
  // One key for the lot: anchor down, way off her, and over the side.

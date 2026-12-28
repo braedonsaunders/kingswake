@@ -131,7 +131,8 @@ test('all 18 piers have open grips, unusable underwater or from beyond reach, an
    const top=pierLanding(t,w)
    assert.ok(top&&!t.blocked(top.x,top.z)&&top.y===1.29,t.port.name)
    assert.equal(pierLanding(t,{...w,depth:.6}),null)
-   assert.equal(pierLanding(t,{...w,...t.world(4.35*side,t.tip-1.5)}),null)
+   // Beside a mooring post there is a place for two hands a little further along.
+   assert.ok(pierLanding(t,{...w,...t.world(4.35*side,t.tip-1.5)}),t.port.name+' leaves a swimmer at the post')
    assert.equal(pierLanding(t,{...w,yaw:w.yaw+Math.PI}),null)
    assert.equal(pierLanding(t,{...w,...t.world(6*side,t.tip-2.5)}),null)
   }

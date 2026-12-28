@@ -1,9 +1,10 @@
+import {pad} from './pad.js'
 import {shore,lotTalk,hail,done,free,emptyShore} from '../shared/firstLight.js'
 // Walks somebody through the first quarter of an hour without ever stopping them
 // from doing something else: one line in the corner, one marker, one voice.
 const {hypot,round}=Math,span=d=>d<950?round(d/10)*10+' m':(d/1000).toFixed(1)+' km'
 export function makeFirst(g,{converse,send,note,chart}){
- let called=0,marked=false,since=null,near=null,sought=-9,here=false,felt=-9
+ let aboard=false,called=0,marked=false,since=null,near=null,sought=-9,here=false,felt=-9
  // The compass, map and journal follow the same landing. Keep a player's own
  // waypoint, and don't put a pin back once they've reached it.
  function mark(to){
@@ -26,11 +27,15 @@ export function makeFirst(g,{converse,send,note,chart}){
   }
   return near
  }
+ // Somebody who has just been sold a boat has enough to think about. The lake
+ // and the gossips wait until they have walked a few steps with it.
+ let sold=null
  const step=()=>g.p?.first?.s,west=()=>g.p.district==='west'
  const person=()=>{const i=g.townAt?.()?.npc.findIndex(n=>n.role==='market')??-1;return i<0?null:g.towns?.person('west',i)}
  const spot=()=>g.townAt?.()?.npc.find(n=>n.role==='market')
  return {
   get step(){return step()},
+  get hush(){const q=g.walker;if(sold&&(!q||q.row||g.clock-sold.at>25||hypot(q.x-sold.x,q.z-sold.z)>14))sold=null;return !!sold},
   destination,
   // He is not selling cedar bailers today.
   meets:who=>step()===0&&west()&&who?.role==='market',
@@ -59,9 +64,10 @@ export function makeFirst(g,{converse,send,note,chart}){
    }
    if(west()&&!q.swim){sought=-9;near=null}
    mark(near||shore)
+   if(q.swim)return {title:'First light',text:west()?'Swim to the side of the pier and pull yourself up':'Swim for the shore'}
    if(west()){
     const s=g.p.ship,side=s.active?null:g.shipSide()
-    if(!side)return {title:'First light',text:s.name+(s.active?' is out on the water':' is lying at another town  ·  N')+'. The skiff at the pier will do'}
+    if(!side)return {title:'First light',text:s.name+(s.active?' is out on the water':s.port==='west'?' lies off the end of the pier':' is lying at another town  ·  N')+'. The skiff at the pier will do'}
     return {title:'First light',text:s.name+(g.moored()?' is waiting. So is the skiff, if you would rather row':' lies at the end of the pier'),target:side}
    }
    if(g.clock-felt>.6){felt=g.clock;here=!q.swim&&!g.townAt?.()&&free(chart(),g.w.province,q.x,q.z)}
@@ -73,13 +79,14 @@ export function makeFirst(g,{converse,send,note,chart}){
   // And at the helm, where the log line says how far it still is.
   sea(s){
    if(step()!==1)return null
+   if(!aboard){aboard=true;g.places?.say(s.name,'They have rowed her out past the end of the pier. '+(['','One sailor was','Two sailors were','Three sailors were','Four sailors were','Five sailors were','Six sailors were','Seven sailors were','Eight sailors were'][s.crew]||s.crew+' sailors were')+' asleep below, and '+(s.crew===1?'seems':'seem')+' to come with the boat.',{kind:'Aboard',time:8})}
    sought=-9;near=null;mark(shore)
    if(g.lakePin?.name!==shore.name)return null
    const d=hypot(shore.x-s.x,shore.z-s.z)
-   return {...shore,tip:d<520?'Bring her in close and step ashore':d<1500?'Land on any empty shore and press B':'Any empty shore will do. This one is his favourite'}
+   return {...shore,tip:!s.sail&&(s.speed||0)<1?(pad.on?'D-pad up sets the sails. The left stick steers':'W sets the sails. A and D steer'):d<520?'Bring her in close and step ashore':d<1500?'Land on any empty shore and press B':'Any empty shore will do. This one is his favourite'}
   },
   event(m){
-   if(m.op==='lot'){g.sound?.play?.('coin',.7);g.lakePin={...shore};marked=true;note('Received 10 timber and 4 rations')}
+   if(m.op==='lot'){const q=g.walker;sold=q&&{x:q.x,z:q.z,at:g.clock};g.sound?.play?.('coin',.7);g.lakePin={...shore};marked=true;note('Received 10 timber, 4 rations and a boat called '+(g.p.ship?.name||'Daybreak'))}
    if(m.op==='done'){
     if(g.lakePin?.name===shore.name)g.lakePin=null
     setTimeout(()=>g.places?.say('First light',done,{kind:m.name,big:true,time:10,note:m.gold+' crowns from Osric Grey'}),2600)

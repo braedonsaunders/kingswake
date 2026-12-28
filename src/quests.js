@@ -258,13 +258,13 @@ export function createQuests(g,api){
    paint(list,reset)
   }else if(g.mode==='play'&&g.clock-lastCheck>.65){
    lastCheck=g.clock
-   if(g.opening?.quiet||g.clean||g.angling?.active||g.clock-lastHint<9||g.walker&&(g.p.justice?.level||roadThreat(g.w,g.walker)))return
+   if(g.opening?.quiet||g.first?.hush||g.clean||g.angling?.active||g.clock-lastHint<9||g.walker&&(g.p.justice?.level||roadThreat(g.w,g.walker)))return
    const b=state()
    const about=ids.filter(id=>{const s=quests[id];return s.kind==='Encounter'&&s.requires&&!b.done[id]&&!b.open[id]&&unlocked(s,b,g.p,g.w)})
    const fresh=word&&about.find(id=>!word.has(id));word??=new Set(about)
    if(fresh){word.add(fresh);lastHint=g.clock;api.note('A new rumour  ·  '+quests[fresh].title+'  ·  L');return}
    const near=pages().Nearby.find(e=>e.spot.here&&!heard.has(e.id)&&!e.record&&!impediment(g.w,player(),e.spot))
-   if(near&&(near.spot.port==='field'||!b.track)){
+   if(near&&g.first?.step!==1&&(near.spot.port==='field'||!b.track)){
     heard.add(near.id);lastHint=g.clock
     const one=g.questFolk?.of(near)
     api.note(near.spot.who||one?(one?.thing?near.page.task:(one?.name||near.spot.name)+' has something on their mind'):near.spot.port==='field'?'L  ·  On the trail  ·  '+near.story.title:near.page.task)
@@ -306,7 +306,7 @@ export function createQuests(g,api){
  function ready(role=null){
   if(g.clock-seen.at>.3){
    const b=state()
-   seen={at:g.clock,list:g.p?.justice?.level||g.p?.hp<=0?[]:pages().Nearby.filter(e=>e.spot.here&&(e.spot.port!=='field'||e.record&&b.track===e.id&&e.page.choices.some(c=>!requirement(g.w,player(),e,c)))&&(e.spot.role!=='road'||!impediment(g.w,player(),e.spot)))}
+   seen={at:g.clock,list:g.p?.justice?.level||g.p?.hp<=0?[]:pages().Nearby.filter(e=>e.spot.here&&!(g.first?.step===1&&!e.record)&&(e.spot.port!=='field'||e.record&&b.track===e.id&&e.page.choices.some(c=>!requirement(g.w,player(),e,c)))&&(e.spot.role!=='road'||!impediment(g.w,player(),e.spot)))}
   }
   return seen.list.find(e=>(e.spot.who?e.spot.role:null)===role&&(e.record||!later.has(e.id))&&(!g.questFolk||g.questFolk.near(e)))
  }

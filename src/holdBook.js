@@ -156,7 +156,7 @@ export function makeHoldBook(g,{modal,resume,note,send,mode,btn,stock,chart,dial
   <section><h3>Where she sails</h3>${ports.map(p=>`<div class="hb-goal port ${l?.to===p.id?'ok':''}"><i>${l?.to===p.id?'✓':''}</i><span>${p.name}<small>${(far(p)/1000).toFixed(1)} km  ·  ${good(p)}</small></span>${l?.to===p.id?'<b></b>':`<button class="secondary small" data-hb="to/${p.id}" ${l?.at?'disabled title="When she is home"':''}>Sail here</button>`}</div>`).join('')}</section></div>`
  }
  function arrivals(h,d,t){
-  if(d.boat&&!d.boat.ok&&d.boat.k==='settlers')return 'A boat is on its way in.'
+  if(d.boat?.k==='settlers'&&!d.boat.ok&&g.w.time<d.boat.in)return 'A boat is on its way in.'
   const n=d.folk.length;if(n>=grades[h.grade].most)return 'Full, for a '+grades[h.grade].name.toLowerCase()+'. Grow, and more will come.'
   if(!n)return ''
   if(t.beds<=n)return '<b>Nobody else will come until there is a bed for them.</b> A cabin sleeps two.'
@@ -187,7 +187,7 @@ export function makeHoldBook(g,{modal,resume,note,send,mode,btn,stock,chart,dial
   if(m.op==='found'){
    if(g.mode==='survey')resume();if(close)g.echoes?.face(m.hold.x,m.hold.z)
    const tell=name=>say(name,'A fire on the shore, and a name for it. Somebody out there has seen the smoke.',{big:true,kind:'You have founded a camp',time:8,note:'G · Town book'})
-   if(m.hold.owner===g.p.id&&close)setTimeout(()=>g.mode==='play'?christen(m.hold,tell):tell(hold(m.hold.id)?.name||m.hold.name),1900);else tell(m.hold.name)
+   if(m.hold.owner===g.p.id&&close)setTimeout(()=>g.mode==='play'?christen(m.hold,tell):tell(hold(m.hold.id)?.name||m.hold.name),60);else tell(m.hold.name)
 g.sound?.play('founded',1)??0;g.sound?.play('bell-ship',.7)}
   if(m.op==='line'){
    const l=m.line,n=l?.name

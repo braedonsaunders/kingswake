@@ -73,7 +73,7 @@ const $=id=>document.getElementById(id)
 const write=(id,html)=>{if(pad.on)html=id==='prompt'?prompted(html):id==='quest'||id==='plan-msg'?words(html):html;const el=$(id);if(el.kw!==html){el.kw=html;el.innerHTML=html;g.hush?.touch(id)}}
 const show=(id,v)=>$(id).hidden=!v
 const clamp=(n,min,max)=>Math.max(min,Math.min(max,n))
-const settings={quality:suits(graphics()),volume:75,music:48,voice:100,subtitles:true,mute:false,fov:72,crowd:100,sensitivity:100,invert:false,blood:true,vibration:true,padSpeed:100,buttons:{},...JSON.parse(localStorage.kwOptions||'{}')}
+const settings={quality:suits(graphics()),volume:75,music:48,voice:100,subtitles:true,mute:false,fov:72,crowd:100,sensitivity:100,invert:false,blood:true,vibration:true,padSpeed:100,flying:false,buttons:{},...JSON.parse(localStorage.kwOptions||'{}')}
 const sound=new Sound(settings)
 const g={safe:sentry(),line:makeLine(),stroke:2,options:settings,sound,mode:'menu',clock:0,swings:{},swing:0,pace:0,steps:0}
 const keys=new Set()
@@ -88,6 +88,11 @@ for(const k of ['kwLake','kwLakes','kwToken','kwShared'])localStorage.removeItem
 const born=fetch('/health',{cache:'no-store'}).then(r=>r.headers.get('x-kingswake'),()=>null)
 let ws,view,serverError='',mouseDown=false,nextHit=0,guard=false,tab='Crafting',lastHUD=0,menuPage='',modalKey='',grab=false,ignoreLoss=0
 const save=()=>localStorage.kwOptions=JSON.stringify(settings)
+// Flying is for looking round and for building. It is not part of the voyage, so
+// nobody meets it who has not asked for it.
+const wings=()=>document.body.classList.toggle('flying',!!settings.flying)
+wings()
+const grounded=()=>{if(settings.flying||g.p?.god)return false;note('Flying is off. Turn it on under Settings.');return true}
 const send=(type,extra={})=>{if(ws?.readyState===1)ws.send(JSON.stringify({type,...extra}))}
 const shelf=Object.keys(goods)
 const stock=(cost,s={},check=false,named='')=>`<div class="stock ${named}">${Object.entries(cost).filter(([k])=>shelf.includes(k)).sort(([a],[b])=>shelf.indexOf(a)-shelf.indexOf(b)).map(([k,n])=>`<span title="${goods[k]}" class="${check&&s[k]<n?'short':''}">${icon(k)}${n}</span>`).join('')}</div>`
@@ -376,10 +381,10 @@ function pause(){
  menuPage='pause'
  const sea=g.mode==='nav'||g.navPaused,two=(a,b)=>`<div class="pair">${a+b}</div>`
  if(sea)g.navPaused=true
- const fly=btn('Fly over the lake  ·  F4','soar')
+ const tools=settings.flying||g.p.god?two(btn('Fly over the lake  ·  F4','soar'),btn('God mode  ·  '+(g.p.god?'On':'Off'),'god')):''
  modal(sea?'Lake Nipissing':whereAt(g.walker,g.p.district),`<p id="watch-status">${sea?watchStatus():g.players.length+' on the lake'+'  ·  Autosaving'}</p>${crewList()}
  ${btn(sea?'Return to helm':'Continue','resume','action')+btn('Map, quests & gear','ledger')}
- ${sea?two(fly,btn('God mode  ·  '+(g.p.god?'On':'Off'),'god')):two(btn('Go aboard  ·  N','ship'),btn('Workshop  ·  O','workshop'))+two(fly,btn('God mode  ·  '+(g.p.god?'On':'Off'),'god'))}
+ ${(sea?'':two(btn('Go aboard  ·  N','ship'),btn('Workshop  ·  O','workshop')))+tools}
  ${(!sea&&!g.walker.deck?btn('Stuck? Step clear','free'):'')+(sea?btn('Settings','settings'):two(btn('How you look','mirror'),btn('Settings','settings')))+two(btn('Controls & guide','guide'),btn('Title screen','exit'))}
  <div class="hint">${sea&&g.players.length<2?'You are alone on the lake, so it waits here. If a friend joins, the crew drops anchor and it comes to life.':g.players.length>1?'The lake waits once everybody has a page open.':'The lake waits while you read.'}</div>`,'Kingswake'+(sea?'  ·  At sea':''))
  $('dialog').firstChild.classList.add('start')
@@ -432,6 +437,7 @@ function options(){
  <div class="hint" id="quality-hint"></div>${bar(['fov','Field of view',55,95])+bar(['crowd','People in the towns',0,100])+tick('hudFull','Always show gear, stores and keys')+tick('blood','Blood')+btn(fullLabel(),'fullscreen')}
  <h3>Sound</h3>${[['volume','Everything',0,100],['music','Music',0,100],['voice','Voices',0,100]].map(bar).join('')+tick('subtitles','Subtitles')}<label class="pick"><span>Describe sounds</span><select id="captions"><option value="muted">When muted</option><option value="on">Always</option><option value="off">Never</option></select></label></div>
  <div><h3>Mouse &amp; controller</h3>${[['sensitivity','Mouse speed',20,220],['padSpeed','Stick speed',20,220]].map(bar).join('')+tick('invert','Invert look')+tick('vibration','Controller vibration')}
+ <h3>For looking round</h3>${tick('flying','Flying and god mode')}
  <h3>Buttons &amp; keys</h3>${btn('Controller buttons','bind')+btn('Controls & guide','guide')}</div></div>${btn('Done','back','action')}`,'Kingswake',true)
  $('quality').value=settings.quality;$('captions').value=settings.captions||'muted'
  const chip=graphics(),hint=()=>{$('quality-hint').innerHTML=(view&&settings.quality!==view.drawn?btn('Restart with this setting','redraw','small'):'')+`Drawn by ${chip.name||'an unknown chip'}. ${chip.rank?'High needs a strong card; Performance is the fastest.':switchOver(chip)}`}
@@ -441,7 +447,7 @@ function options(){
   if($('val'+el.id))$('val'+el.id).value=el.value
   if(el.id==='volume')settings.mute=false
   if(el.id==='quality')hint()
-  save();sound.volume()
+  save();sound.volume();if(el.id==='flying')wings()
   if(el.id==='vibration')pad.rumble(.5,.6,200)
  })
 }
@@ -824,7 +830,7 @@ function press(k){
  if(k==='KeyY'&&['play','nav'].includes(g.mode)&&g.cards.yes())return
  if(g.mode==='loading'||g.mode==='nav')return
  if(g.mode==='fly')return soar.press(k)
- if(k==='F4'||k==='Backquote')return void((g.mode==='play'||g.mode==='dialog'&&!g.talking&&!g.parley.busy)&&soar.start())
+ if(k==='F4'||k==='Backquote')return grounded()||void((g.mode==='play'||g.mode==='dialog'&&!g.talking&&!g.parley.busy)&&soar.start())
  if(g.mode==='survey'){
   const s=g.survey
   if(k==='KeyV')return trigger('build-view')
@@ -924,7 +930,7 @@ window.addEventListener('keydown',e=>{
  }
  if(e.code==='F3'&&view){e.preventDefault();if(!e.repeat)meter.toggle();return}
  if(g.mode==='nav'&&e.code==='KeyY'&&!e.repeat&&g.cards.yes())e.stopImmediatePropagation()
- if(g.mode==='nav'&&['F4','Backquote'].includes(e.code)&&!e.repeat){e.preventDefault();e.stopImmediatePropagation();return void soar.start()}
+ if(g.mode==='nav'&&['F4','Backquote'].includes(e.code)&&!e.repeat){e.preventDefault();e.stopImmediatePropagation();return grounded()||void soar.start()}
  if(g.mode==='nav'||g.mode==='workshop')return
  if(e.target.matches('input,select')&&e.code!=='Escape')return
  if(!e.repeat){keys.add(e.code);press(e.code)}

@@ -41,7 +41,7 @@ export function makePad(g,h){
  const key=(name,icon,code,note='')=>({name,note,icon:signs[icon],code})
  const ashore=()=>[
   key('Ship','ship','KeyN','Back aboard'),key('Quests','quests','KeyL'),key('Map','map','KeyM','And everything else to read'),key('Fish','fish','KeyK','Cast from here'),
-  key('Fly','stern','F4','Over the whole lake'),key('Build','build','KeyB'),key('Workshop','workshop','KeyO'),key('Journal','journal','KeyC','Crafting and skills'),key('Gear','gear','KeyI'),
+  ...(h.settings.flying?[key('Fly','stern','F4','Over the whole lake')]:[]),key('Build','build','KeyB'),key('Workshop','workshop','KeyO'),key('Journal','journal','KeyC','Crafting and skills'),key('Gear','gear','KeyI'),
   ...(g.p.keeps?.includes('lute')?[key('Lute','lute','KeyU','Play something')]:[])]
  const aboard=()=>[
   key('Pilot','pilot','KeyP',g.p.ship.pilot?'Take the helm back':'Follow the course'),key('Fast passage','passage','KeyN',g.p.ship.passage?'Slow down':'Make time'),key('Chart','map','KeyM'),key('Ordnance','orders','Tab','Shot and stations'),

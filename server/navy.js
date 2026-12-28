@@ -161,6 +161,8 @@ function yard(world,p,a){
   }
   Object.assign(s,{port:port.id,active:true,x:berth.x,z:berth.z,yaw:from.yaw,anchor:false,sail:2,canvas:.25,
    speed:1.75,ambush:s.total+peace(s),grace:world.w.time+10,route:[],hitAt:0})
+  // The very first time she lies still, so that it is their own hand that sets the sail.
+  if(p.first?.s<2)Object.assign(s,{sail:0,canvas:0,speed:0})
   supply(s)
   allAboard(world,s,port)
   msg(world,s,'Cast off  ·  '+s.name,'canvas')
