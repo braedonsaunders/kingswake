@@ -1,3 +1,4 @@
+import {makeLivestock} from './livestock.js'
 // The people of a town of one's own, on the ground and in their boats, and
 // everything there that is not a building: what is in store, what is growing,
 // the smoke, and the board with the name on it.
@@ -232,9 +233,11 @@ export function makeHolds(scene,chart,g,throng,quality='balanced'){
  }
 
  // ---- Every frame -----------------------------------------------------------
+ const stockyards=g.stockyards=makeLivestock(scene,chart,g,throng)
  let slow=0,tick=0,wornKey='',wornAt=-99
  function update(dt,camera,t){
   const holds=g.w.province.holds||[],time=g.w.time,eye=camera.position
+  stockyards.update(dt,camera)
   indoors.start();holdTime(t);slow-=dt;const due=slow<0;if(due)slow=.4
   let best=15,light=null,home=null,nigh=reach+90
   for(const h of holds){

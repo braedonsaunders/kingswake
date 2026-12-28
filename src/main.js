@@ -6,6 +6,7 @@ import './style.css'
 import './opening.css'
 import {makeOpening} from './opening.js'
 import {goods,plans,crafts,talents,tools,distance,strokes,brushAt} from '../shared/rules.js'
+import {makePenBook} from './penBook.js'
 import {makeInventory} from './inventory.js'
 import {waterHUD} from './swimming.js'
 import {diveFind} from '../shared/dives.js'
@@ -159,6 +160,7 @@ function converse(site,mark,node){
 }
 g.converse=converse
 g.opening=makeOpening(g)
+g.pens=makePenBook(g,{send,modal,resume,began(){menuPage='pen'}})
 g.inventory=makeInventory(g,{modal,send,select,resume,note,stock,began(){menuPage='pack'}})
 g.first=makeFirst(g,{converse,send,note,chart:()=>ocean.chart})
 g.keeper=makeKeeper(g,{converse,send,note,resume,names:innNames})

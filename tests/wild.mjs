@@ -5,11 +5,11 @@ import {chromium} from 'playwright'
 import {mkdirSync} from 'node:fs'
 import {World} from '../server/world.js'
 import {herds} from '../shared/wildlife.js'
-const sheet=process.env.SHEET,budget=process.env.BUDGET
+const sheet=process.env.SHEET,budget=process.env.BUDGET,farm=process.env.FARM
 const url=process.env.URL||'http://127.0.0.1:4181/',out=process.env.OUT||'output/wild',quality=process.env.QUALITY||'balanced';mkdirSync(out,{recursive:true})
 const [,W,H,R]=(process.env.SIZE||'1200x750@1').match(/(\d+)x(\d+)@?([\d.]+)?/)
 const world=new World(),{w}=world,p=world.add('wayfarer','Sable'),c=world.atlas,all=[],ids=new Set()
-if(!budget)for(let x=-42000;x<44000;x+=1500)for(let z=-16000;z<14000;z+=1500)for(const h of herds(c,x,z,1100))if(!ids.has(h.id)){ids.add(h.id);all.push(h)}
+if(!budget&&!farm)for(let x=-42000;x<44000;x+=1500)for(let z=-16000;z<14000;z+=1500)for(const h of herds(c,x,z,1100))if(!ids.has(h.id)){ids.add(h.id);all.push(h)}
 const book=sheet&&await import('./wildBook.mjs'),shots=sheet&&book.frames(c,all)
 const seen=(process.env.WATCH||'heron:0,20@400>0').split(';').map(line=>{const [kind,rest]=line.split(':'),[a,b]=rest.split('@'),[which,far=20,eye=1.67,walk=0]=a.split(',').map(Number),[clock,times]=b.split('>');return {kind,h:all.filter(h=>h.kind===kind)[which||0],far,eye,walk,clock:+clock,times:times.split(',').map(Number),name:kind+(which||0)}})
 if(process.env.LIST){for(const h of all.filter(h=>h.kind===process.env.LIST).slice(0,12))console.log(h.kind,h.id,Math.round(h.x),Math.round(h.z),'n',h.n,'seed',h.seed.toFixed(3));process.exit()}
@@ -43,10 +43,11 @@ try{
    return t&&{x:+(t.x-q.x).toFixed(1),y:+t.y.toFixed(2),z:+(t.z-q.z).toFixed(1),d:+t.d.toFixed(1),time:+w.time.toFixed(1),n:g.wild.live.size}
   }
  },{w:{...w,players:undefined,time:w.time,province:{...w.province}},p:JSON.parse(JSON.stringify(p)),quality})
+ if(farm)await (await import('./farmBook.mjs')).shoot(page,out,c)
  if(budget)await (await import("./wildPerf.mjs")).measure(page,out)
  if(sheet){await book.shoot(page,shots,out);if(!process.env.ONLY||process.env.STITCH)await book.sheet(page,out)}
  const files=[]
- for(const [n,q] of (sheet||budget?[]:seen).entries()){
+ for(const [n,q] of (sheet||budget||farm?[]:seen).entries()){
   if(!q.h){console.log('no',q.kind);continue}
   await page.evaluate(q=>place(q),q)
   await page.evaluate(async()=>{for(let i=0;i<150;i++){step(i<100?.001:.016);if(i%5===0)await new Promise(r=>setTimeout(r,12))}g.heard.length=0})

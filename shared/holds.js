@@ -88,6 +88,7 @@ export const wants={
  harbour:{needs:'harbour',ask:'I want to see a ship come in here on purpose. Not lost. Not sinking. Coming here.',hint:'A ship pier',thanks:'She came straight in and threw us a rope. I caught it. Me.',test:t=>t.count('harbour')>0}
 }
 export const jobs={
+ herder:{name:'Animal keeper',verb:'feeds the animals'},
  woodcutter:{name:'Woodcutter',verb:'fells timber'},mason:{name:'Mason',verb:'breaks stone'},fisher:{name:'Fisher',verb:'fishes the bay'},grower:{name:'Gardener',verb:'keeps the garden'},
  cook:{name:'Cook',verb:'keeps the oven going'},trader:{name:'Trader',verb:'keeps the stall'},keeper:{name:'Tavern keeper',verb:'keeps the tavern'},smith:{name:'Smith',verb:'works the forge'},bargeman:{name:'Bargeman',verb:'loads the barge and sails her'},harbourmaster:{name:'Harbourmaster',verb:'keeps the pier and collects the dues'},carpenter:{name:'Carpenter',verb:'builds what is planned, twice as fast'},guard:{name:'Watch',verb:'keeps the watch'}
 }

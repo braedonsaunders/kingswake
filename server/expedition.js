@@ -84,7 +84,9 @@ export function expedition(world,p,a){
   if(b.furniture?.length)return notify('Pack up your furnishings before dismantling')
   const seat=b.kind==='camp'&&land.holds?.find(h=>h.id===b.id)
   if(b.done&&Object.values(world.people).some(u=>u.travel&&inside(b,u.travel,.25)))return notify('Clear the building before dismantling')
+  if(b.herd)return notify('Empty the pen before taking it down.')
   if(seat){
+   if(land.builds.some(o=>o.herd&&holdAt(land,o.x,o.z)===seat))return notify('Empty the pens first.')
    if(seat.owner!==p.id)return notify('Only the owner can remove the fire.')
    if(land.hearths[b.id].waiting?.length||Object.values(land.hearths[b.id].stock).some(n=>n>0))return notify('Empty the town store first.')
    if(land.hearths?.[b.id]?.folk.length)return notify('People live here. Their fire stays lit.')

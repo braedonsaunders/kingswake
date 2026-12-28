@@ -1,3 +1,4 @@
+import {livestockAction} from './livestock.js'
 import {marketAction} from './market.js'
 import {newPockets,goodsVersion,goodsAction,quay,syncStorage,materials,have,pay,store,canBuild} from './goods.js'
 import {hallAction} from './quayRooms.js'
@@ -163,6 +164,7 @@ export class World{
   if(a.type==='hold')return holdAction(this,p,a)
   if(a.type==='tune')return tuneAction(this,p)
   if(a.type==='market')return marketAction(this,p,a)
+  if(a.type==='livestock')return livestockAction(this,p,a)
   if(a.type==='goods')return goodsAction(this,p,a)
   if(a.type==='first')return firstAction(this,p,a)
   if(a.type==='workshop')return workshopAction(this,p,a)

@@ -1,0 +1,163 @@
+"""Sculpt the farm quadrupeds for build.py. The contours are in metres.
+Each section gives distance along the back, centre height and two radii.
+Keep the dense surface for the normal bake. The game uses three decimations."""
+import numpy as np
+from scipy.interpolate import PchipInterpolator
+from scipy.ndimage import map_coordinates, gaussian_filter
+from skimage.measure import marching_cubes
+
+class Hide:
+ def __init__(self,step):
+  self.step=step
+  self.axes=[np.arange(a,b,step,dtype='f') for a,b in [(-.71,.71),(-.05,2.36),(-1.47,1.81)]]
+  self.field=np.full(tuple(map(len,self.axes)),1.,dtype='f')
+ def stamp(self,lo,hi,field,k):
+  slices=tuple(slice(*np.searchsorted(a,[l-abs(k)-.025,h+abs(k)+.025])) for a,l,h in zip(self.axes,lo,hi))
+  old=self.field[slices]
+  b=field(*np.ix_(*[a[s] for a,s in zip(self.axes,slices)]))
+  if k<0:np.maximum(old,-b,out=old)
+  else:old[:]=np.minimum(old,b)-.25/k*np.maximum(0,k-np.abs(old-b))**2
+ def oval(self,x,y,z,w,h,d,k=.025,tilt=0):
+  a,b=np.cos(tilt),np.sin(tilt)
+  r=np.array([w,h*abs(a)+d*abs(b),h*abs(b)+d*abs(a)])
+  self.stamp([x,y,z]-r,[x,y,z]+r,lambda X,Y,Z:(np.sqrt(((X-x)/w)**2+((a*(Y-y)-b*(Z-z))/h)**2+((b*(Y-y)+a*(Z-z))/d)**2)-1)*min(w,h,d),k)
+ def sections(self,data,k):
+  z,y,w,h=np.array(data).T
+  fun=PchipInterpolator(z,[y,w,h],axis=1)
+  def distance(X,Y,Z):
+   m,a,b=fun(Z.clip(z[0],z[-1]))
+   return np.maximum.reduce([np.maximum(z[0]-Z,Z-z[-1])+0*X+0*Y,(np.sqrt((X/a)**2+((Y-m)/b)**2)-1)*np.minimum(a,b)])
+  self.stamp([-w.max(),min(y-h),z[0]],[w.max(),max(y+h),z[-1]],distance,k)
+ def stem(self,path,k=.013):
+  for start,end in zip(path,path[1:]):
+   a,b=np.array(start[:3]),np.array(end[:3]);v=b-a;r,s=start[-1],end[-1]
+   def distance(x,y,z):
+    p=(x-a[0],y-a[1],z-a[2]);t=np.clip(sum(u*q for u,q in zip(v,p))/np.dot(v,v),0,1)
+    return np.sqrt(sum((q-u*t)**2 for u,q in zip(v,p)))-r-(s-r)*t
+   self.stamp(np.minimum(a-r,b-s),np.maximum(a+r,b+s),distance,k)
+ def surface(self):
+  v,f,n,_=marching_cubes(self.field,0,gradient_direction='ascent',allow_degenerate=False)
+  v=v*self.step+[a[0] for a in self.axes]
+  if np.mean(np.cross(v[f[:,1]]-v[f[:,0]],v[f[:,2]]-v[f[:,0]])*n[f[:,0]])>0:f=f[:,::-1]
+  return v,-n,f.copy()
+
+def sculpt(name):
+ pig=name=='pig';goat=name=='goat';ox=name=='ox';horse=name=='horse';cow=name=='cow'
+ h=Hide(.006 if pig or goat else .009)
+ oval,stem=h.oval,h.stem
+ # Coordinates of the eyes, muzzle, pelvis, shoulders and feet.
+ if pig:
+  h.sections([(-.71,.48,.02,.06),(-.63,.48,.16,.22),(-.43,.49,.237,.294),(-.12,.51,.26,.31),(.16,.5,.25,.31),(.39,.49,.205,.271),(.5,.5,.17,.2),(.63,.47,.14,.15),(.76,.417,.082,.08),(.819,.42,.074,.07)],.02)
+  eyes=(.132,.52,.63);nose=(.42,.817,.082,.075);hip,front,top,low,w,r=-.439,.335,.52,.22,.143,.045
+  for s in (-1,1):
+   oval(.124*s,.651,.548,.06,.105,.055,.012,.25)
+   stem([(.104*s,.659,.53,.058),(.144*s,.746,.58,.039),(.19*s,.767,.64,.009)],.01)
+   oval(.132*s,.548,.614,.036,.022,.058,.01,-.07)
+   oval(.107*s,.407,.543,.054,.082,.12)
+  stem([(0,.614,-.62,.018),(0,.675,-.74,.014),(.028,.75,-.746,.013),(.074,.746,-.718,.012),(.075,.703,-.728,.01),(.046,.706,-.75,.007)],.005)
+  tail=[(.62,-.62),(.706,-.75)]
+ elif goat:
+  h.sections([(-.553,.63,.02,.05),(-.474,.63,.128,.152),(-.31,.618,.161,.206),(-.1,.605,.173,.214),(.19,.621,.157,.206),(.35,.62,.134,.163),(.43,.66,.054,.091)],.02)
+  stem([(0,.645,.276,.145),(0,.829,.398,.095),(0,.942,.48,.081)],.05)
+  oval(0,.962,.507,.102,.105,.137,.034,-.3)
+  oval(0,.898,.601,.067,.069,.147,.03,-.55)
+  stem([(0,.861,.59,.044),(0,.772,.535,.028),(0,.727,.534,.006)])
+  eyes=(.093,.973,.55);nose=(.835,.715,.048,.045);hip,front,top,low,w,r=-.36,.272,.596,.392,.107,.022
+  for s in (-1,1):
+   stem([(.05*s,1.025,.487,.035),(.071*s,1.121,.45,.027),(.105*s,1.188,.384,.018),(.148*s,1.21,.304,.006)],.008)
+   stem([(.063*s,.988,.456,.027),(.163*s,.998,.421,.035),(.228*s,1.013,.434,.007)],.01)
+  stem([(0,.72,-.45,.038),(0,.78,-.548,.032),(0,.83,-.555,.012)])
+  tail=[(.72,-.45),(.83,-.555)]
+ elif horse:
+  h.sections([(-1.02,1.28,.02,.065),(-.934,1.263,.208,.221),(-.72,1.245,.308,.31),(-.51,1.19,.294,.331),(-.21,1.157,.328,.354),(.105,1.187,.318,.395),(.33,1.239,.287,.39),(.58,1.2,.241,.309),(.73,1.22,.071,.108)],.045)
+  stem([(0,1.318,.455,.27),(0,1.591,.68,.18),(0,1.897,.885,.113)],.064)
+  oval(0,1.626,.619,.149,.169,.411,.043,.85)
+  oval(0,1.859,.958,.141,.157,.204,.046,-.62)
+  oval(0,1.69,1.111,.105,.114,.277,.042,-.87)
+  eyes=(.132,1.866,1.039);nose=(1.502,1.266,.114,.09);hip,front,top,low,w,r=-.716,.475,1.127,.82,.166,.048
+  for s in (-1,1):stem([(.083*s,1.963,.888,.045),(.106*s,2.084,.86,.036),(.124*s,2.149,.894,.009)],.012)
+  stem([(0,1.54,.255,.095),(.017,1.762,.491,.097),(.031,1.942,.728,.087),(.015,2.013,.881,.071)],.018)
+  stem([(0,1.424,-.918,.069),(0,1.186,-1.07,.086),(.021,.81,-1.165,.112),(.061,.545,-1.164,.076),(.048,.333,-1.22,.017)])
+  tail=[(1.424,-.918),(1.186,-1.07),(.81,-1.165),(.333,-1.22)]
+ else:
+  h.sections([(-1.04,1.07,.03,.14),(-.961,1.042,.218,.317),(-.728,1.08,.34,.388),(-.532,1.049,.317,.381),(-.21,1.013,.366,.427),(.1,1.018,.354,.422),(.35,1.034,.314,.43),(.59,1.061,.279,.359),(.722,1.08,.087,.199)],.05)
+  stem([(0,1.151,.452,.286),(0,1.216,.744,.218),(0,1.297,.929,.148)],.075)
+  oval(0,1.31,1.006,.174,.211,.195,.034,-.42)
+  oval(0,1.195,1.173,.131,.139,.273,.043,-.64)
+  oval(0,1.046,.774,.107,.114,.338,.04,.41)
+  eyes=(.155,1.356,1.093);nose=(1.055,1.361,.147,.11);hip,front,top,low,w,r=-.727,.461,1.042,.65,.186,.049
+  for s in (-1,1):
+   stem([(.089*s,1.418,.936,.059),(.241*s,1.437,.9,.061),(.363*s,1.487,.929,.012)],.012)
+   oval(.241*s,1.445,.959,.086,.032,.034,-.008)
+   L=1 if ox else .42
+   stem([(.103*s,1.441,1.023,.051),((.163+.1*L)*s,1.53,1.036,.038),((.15+.245*L)*s,1.54+.048*L,1.06,.029),((.132+.33*L)*s,1.571+.134*L,1.121,.006)],.012)
+   oval(.141*s,1.397,1.101,.057,.027,.081,.017,-.12)
+   if cow:
+    oval(.092*s,.645,-.601,.131,.193,.212,.048)
+    for z in (-.68,-.521):oval(.101*s,.45,z,.023,.062,.022,.01)
+  stem([(0,1.36,-.936,.048),(0,1.168,-1.066,.025),(.05,.662,-1.074,.019),(.063,.51,-1.093,.044),(.05,.349,-1.083,.013)],.012)
+  tail=[(1.36,-.936),(1.168,-1.066),(.662,-1.074),(.349,-1.083)]
+ # Thigh, stifle, hock, cannon, fetlock and toe.
+ for s in (-1,1):
+  for back,z in enumerate([front,hip]):
+   u=w*s;d=-1 if back else 1
+   oval(u*.79,top+.018,z,(.084 if goat else .127 if pig else .186),top*.332,(.123 if goat else .172 if pig else .257),r*1.29,.15*d)
+   leg=[(u,top,z,r*2.4),(u,low*1.04,z-d*low*.19,r*1.78),(u,low*.65,z+d*low*(.14 if back else .02),r*1.23),(u,low*.34,z+d*low*(.116 if back else -.01),r*.85),(u,r*2.65,z+d*low*.091,r*1.04),(u,r*1.42,z+d*low*.09+r*.52,r)]
+   stem(leg,r*.52)
+   x,_,v,_=leg[-1]
+   oval(x,r*.89,v+.37*r,r*1.24,r,r*1.62,r*.22,-.25)
+   if not horse:oval(x,r*.28,v+r*1.88,r*.14,r*.96,r*.94,-.004)
+ y,z,a,b=nose
+ oval(0,y,z,a,b,a*.65,.009)
+ for s in (-1,1):
+  oval(s*a*.48,y+b*.27,z+a*.537,a*.191,b*.248,.029,-.005)
+  x,Y,Z=eyes
+  oval(x*s,Y,Z,a*.204,a*.19,a*.213,.003)
+ v,n,f=h.surface()
+ centre=(v[:,2].min()+v[:,2].max())/2;bottom=v[:,1].min();size=np.ptp(v[:,1])
+ shift=[0,bottom,centre];v=(v-shift)/size
+ point=lambda y,z:((y-bottom)/size,(z-centre)/size)
+ root=top+.06
+ e=dict(tall=size,hips=point(root,hip),chest=point(root,front*.7),neck=point(root*1.05,front*1.08),head=point(eyes[1],eyes[2]-.092),nose=point(y,z),tail=[point(*p) for p in tail],
+  shoulder=point(top,front),hip=point(top,hip),knee=point(low,hip+low*.19),elbow=point(low,front-low*.19),hock=(low*.63/size,-.04),wrist=(low*.54/size,-.045),belly=low/size,girth=.215 if pig else .153,low=.165,soft=3,tris=10700,keep=.0002)
+ def paint(p,n,c):
+  x,y,z=(p*size+shift).T
+  rng=np.random.default_rng(519)
+  def noise(rate):
+   return map_coordinates(rng.normal(size=(40,40,40)),p.T*rate,order=1,mode='grid-wrap')
+  fleck=noise(23);mottle=noise(5)+.31*noise(11)+.13*fleck+.058*noise(53)
+  color=np.zeros_like(c)
+  def dye(mask,rgb):color[mask]=rgb
+  X=np.abs(x)
+  if cow:
+   dye(True,[230,216,192])
+   dye((mottle>.02)&(y>.404),[52,42,33])
+   dye(z>.92,[49,40,35]);dye((z>1)&(X<.045+.021*fleck),[232,217,192])
+   dye((y<.759)&(y>.35)&(z<-.404)&(z>-.8)&(X<.171),[218,157,130])
+  elif pig:
+   dye(True,[217,155,128]);dye((mottle>.73)&(z<.54),[83,54,43])
+   dye((y>.69)&(z>.48),[165,96,79])
+  elif goat:
+   dye(True,[162,98,51]);dye((X<.038)&(y>.73)|(y<.28)|(z>.45),[60,39,26])
+   dye((z>.5)&(np.abs(y-.97+(z-.58)*.73)<.021),[223,197,150])
+   dye((y>1.061),[104,85,61]);dye((y<.842)&(z>.46),[49,35,26])
+  elif horse:
+   dye(True,[126,62,31]);dye((z<-1.024)|(y<.49)|((y>1.55)&(z<.43+(y-1.55)*.78)),[42,30,24])
+   dye((X<.025+.01*fleck)&(z>1.08),[236,218,196]);dye((y<.33)&(x*z>0),[214,202,173])
+  else:
+   dye(True,[155,78,39]);dye((y>1.27)&(z>1.05)&(X<.15),[174,101,57])
+  if ox or cow:
+   dye(y>1.511,[221,203,156]);dye(y>(1.654 if ox else 1.606),[57,42,32])
+   dye((y<.64)&(z<-1),[62,44,32])
+  dye(y<r*1.94,[60,49,40])
+  y0,z0,a,b=nose
+  dye((z>z0-.4*a)&(y<y0+1.04*b),[204,125,109] if pig or cow else [64,47,40])
+  dye((np.abs(X-a*.48)**2/(.206*a)**2+(y-y0-b*.27)**2/(.28*b)**2<1)&(z>z0),[30,20,19])
+  dye((z>z0-.82*a)&(np.abs(y-y0+b*.51)<.005),[60,36,28])
+  u,Y,Z=eyes
+  D=((z-Z)/(.24*a))**2+((y-Y)/(.198*a))**2
+  dye((X>u*.55)&(D<2.6),[64,39,26]);dye((X>u*.65)&(D<1.18),[19,12,10])
+  dye((X>u*.7)&((z-Z-.04*a)**2+(y-Y-.07*a)**2<(.047*a)**2),[217,209,183])
+  shade=1+mottle*.056+fleck*.044+noise(107)*.049+rng.normal(0,.043,len(x))+.106*n[:,1]-.19*np.clip((low-y)/low,0,1)
+  return color*shade[:,None]
+ return v,n,f,e,paint

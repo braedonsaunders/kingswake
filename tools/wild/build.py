@@ -109,10 +109,15 @@ def whole(name,e,rigid):
  if 'lay' in e:p,n=lay(p,n,e)
  return p,n,uv,k,maps
 def build(name,e,rigid):
- if 'of' in e:p,n,uv,k,maps=pieces(name,e)
+ painter=None
+ if e.get('sculpt'):
+  from herd import sculpt
+  p,n,k,e,painter=sculpt(name)
+  uv=None;maps=dict(colour=None,orm=None)
+ elif 'of' in e:p,n,uv,k,maps=pieces(name,e)
  else:p,n,uv,k,maps=whole(name,e,rigid)
  tris,px=e.get('tris',9000),e.get('px',1024)
- (P,N,T,K),c,b,o=remake(p,n,uv,k,maps['colour'],maps['orm'],tris,px,crease=e.get('crease',100),keep=e.get('keep',.003),cache=work,tag=name)
+ (P,N,T,K),c,b,o=remake(p,n,uv,k,maps['colour'],maps['orm'],tris,px,crease=e.get('crease',100),keep=e.get('keep',.003),cache=work,tag=name,painter=painter)
  if rigid:w=np.ones((len(P),1));names=['root'];J={'root':np.zeros(3)};up={'root':None}
  else:
   J,up,ends=skeleton(p,e);w,names=weights(P,J,up,ends,e)
@@ -144,8 +149,10 @@ def build(name,e,rigid):
  print(f'{name:11}',*[l[1]//3 for l in lods],'tris',(hi-lo).round(2),'m',(out/(name+'.bin')).stat().st_size>>10,'KB',flush=True)
  r=lambda x:[round(float(a),4) for a in x]
  return dict(low=r(lo),high=r(hi),lods=lods,joints={k:[up[k],*r(J[k]*F)] for k in names})
+livestock=['cow','ox','goat','pig','horse']
+BEASTS.update({name:dict(sculpt=True) for name in livestock})
 book_=root/'src/wildCast.js';book=json.loads(book_.read_text().split('export default ',1)[1]) if book_.exists() else {}
 for name in (sys.argv[4].split(',') if len(sys.argv)>4 else [*BEASTS,*STATUES]):
- if 'of' not in {**BEASTS,**STATUES}[name] and not (models/(name+'.glb')).exists():print('missing',name);continue
+ if name not in livestock and 'of' not in {**BEASTS,**STATUES}[name] and not (models/(name+'.glb')).exists():print('missing',name);continue
  book[name]=build(name,{**BEASTS,**STATUES}[name],name in STATUES)
  book_.write_text('// Written by tools/wild/build.py\nexport default '+json.dumps(book,separators=(',',':'))+'\n')

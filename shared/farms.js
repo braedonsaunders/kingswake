@@ -47,15 +47,31 @@ function settle(chart,i,j){
   if(high-low>(id==='house'?1:.75))return null
   parts[id]={id,x:q.x,z:q.z,y:high+(id==='house'?.32:id==='barn'?.12:.02),w:p.w,d:p.d}
  }
- return {id:'farm'+i+'.'+j,i,j,x,z,y:chart.height(x,z),a,c,s,m,f,road,look:floor(roll(i,j,4)*4),seed:seedAt(i,j)>>>4,parts,at}
+ const id='farm'+i+'.'+j,pens=[]
+ // Behind the windbreak, on the same concession. Check the whole field
+ // before placing it. The farmer and children use the front of the barn.
+ for(const [k,kind] of ['byre','pigsty','sheepfold'].entries()){
+  for(const [dx,dz] of [[(k-1)*15,-41],[0,-41],[-15,-41],[15,-41],[-31*m,-10],[-31*m,7],[31*m,10],[31*m,-13],[-31*m,-30],[31*m,-30]]){
+   const p=at(dx,dz)
+   if(pens.some(o=>abs(o.x-p.x)<14&&abs(o.z-p.z)<16)||siteCleared(p.x,p.z,12))continue
+   let dry=true
+   for(let u=-6;u<=6;u+=2)for(let v=-6;v<=6;v+=2)
+    if(chart.height(p.x+u,p.z+v)<.7||chart.country.still(p.x+u,p.z+v)!==null)dry=false
+   if(!dry)continue
+   pens.push({kind,...p,y:chart.height(p.x,p.z+c*5.72),id:id+'.'+kind,a})
+   break
+  }
+ }
+ return {id,pens,i,j,x,z,y:chart.height(x,z),a,c,s,m,f,road,look:floor(roll(i,j,4)*4),seed:seedAt(i,j)>>>4,parts,at}
 }
 export const homeNear=(chart,x,z)=>{const l=lotAt(x,z);return homeAt(chart,l.i,l.j)}
 // The farm whose yard this is. Nothing is sown there and no tree comes up.
 export function yardAt(chart,x,z,pad=0){
  if(!chart.country)return null
- const gap=roadGap(z);if(gap>62+pad||gap<3)return null
+ const gap=roadGap(z);if(gap>82+pad||gap<3)return null
  const h=homeNear(chart,x,z);if(!h)return null
  const u=h.c*(x-h.x)-h.s*(z-h.z),v=h.s*(x-h.x)+h.c*(z-h.z)
+ if(v<-30||abs(u)>23)return h.pens.some(p=>abs(x-p.x)<6.4+pad&&abs(z-p.z)<6.5+pad)?h:null
  return abs(u)<23+pad&&v>-20-pad&&v<27+pad?h:null
 }
 // Elms by the house, and spruces where the wind comes from.
@@ -136,6 +152,7 @@ export function farmBlocked(chart,x,z,y,w){
  if(!chart.country||y<.4)return false
  const l=lotAt(x,z),R=.2
  const h=homeAt(chart,l.i,l.j)
+ if(h&&h.pens.some(b=>abs(x-b.x)<6.21&&abs(z-b.z)<5.2))return true
  if(h&&abs(x-h.x)<32&&abs(z-h.z)<32){
   for(const p of Object.values(h.parts)){
    const dx=x-p.x,dz=z-p.z,u=h.c*dx-h.s*dz,v=h.s*dx+h.c*dz

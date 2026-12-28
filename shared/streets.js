@@ -1,6 +1,7 @@
 // Harbour plans, in metres. The same survey drives the meshes, the server's
 // footsteps, forest clearance and the three people a visitor can speak to.
 // The origin is the landing rock. +Z looks out to the lake, +X along the quay.
+import yards from './stockyards.js'
 import {waterfront} from './fronts.js'
 import {plan as hallPlan} from './quayRooms.js'
 import {greatHall} from './greatHalls.js'
@@ -57,7 +58,7 @@ export function district(chart,port){
  return plan
 }
 
-function survey(chart,port){
+export function survey(chart,port,bare=false){
  const {id,kind,landX,landZ}=port
  let seed=1709
  for(const c of id)seed=Math.imul(seed^c.charCodeAt(0),16777619)
@@ -584,7 +585,24 @@ function survey(chart,port){
  if(slip)boats.splice(boats.indexOf(slip),1)
  // And the whole of its other side for ships. See pierside in shared/harbours.js.
  for(let i=boats.length;i--;){const b=boats[i];if(!b.front&&b.side===1&&abs(b.x-5.13)<.3)boats.splice(i,1)}
- return {slip,yard,port,great,seed,yaw,world,local,level,height,spawn,npc,emissary,ground,boards,finger,front,walks,paved,
+ // Add the fences last so neither the survey seed nor existing addresses move.
+ const pens=[]
+ if(!bare)for(const [kind,x,z,platform] of yards[id]||[]){
+  if(platform!==undefined){
+   // The crib now extends back under the yard. No breakwater between it
+   // and the old paving, including the invisible part of a boulder.
+   for(const l of decks)if(l.type==='dais'&&l.breakwater)l.breakwater=l.breakwater.filter(({rock:r})=>{
+    if(abs(r.x-x)>9.7||r.z<z+4||r.z>z+9.1)return true
+    for(const list of cells.values()){const k=list.indexOf(r);if(k>=0)list.splice(k,1)}
+    return false
+   })
+   const deck={front:z+9,d:15,y:platform,end:platform}
+   plot(x,z+1.5,15,15,false,deck)
+  }
+  plot(x,z,11.9,9.8,true)
+  pens.push({kind,id:id+'.'+kind,...world(x,z),y:level(x,z+5.72),a:-yaw,platform})
+ }
+ return {pens,slip,yard,port,great,seed,yaw,world,local,level,height,spawn,npc,emissary,ground,boards,finger,front,walks,paved,
   blocked:(x,z)=>test(x,z,true),reserved:(x,z)=>test(x,z,false),
   lots,decks,piers,boats,paths,lanes,side,q,r,street,back,high,tip,quay,court,top,landmark}
 }

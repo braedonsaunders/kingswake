@@ -1,3 +1,4 @@
+import {isPen} from './pens.js'
 import {inside,plans,size,structureCollision,distance} from './rules.js'
 import {supportsStilts,footing,floorAt,approachFloor,doorway} from './foundation.js'
 import {jettyBox,airOf,gapOf,hasDoor,isPier,climb} from './works.js'
@@ -142,9 +143,11 @@ export function outpostError(w,chart,b){
  const held=holdError(w,chart,b)
  if(held)return held
  const [sx,sz]=size(b)
+ if(isPen(b)&&chart.country)for(let i=-6;i<=6;i+=2)for(let j=-6;j<=6;j+=2)
+  if(chart.country.still(b.x+i,b.z+j)!==null||chart.height(b.x+i,b.z+j)<.2)return 'The whole pen needs dry ground.'
  if(siteCleared(b.x,b.z,3)||siteAt(b.x,b.z)&&b.kind!=='deck'&&siteCleared(b.x,b.z,9))return 'This ground is spoken for'
  const farm=(chart.source||chart).country?homeNear(chart.source||chart,b.x,b.z):null
- if(farm&&distance(b,farm)<48)return 'Somebody farms here. Ask them for the next lot.'
+ if(farm&&(distance(b,farm)<48||farm.pens.some(o=>distance(o,b)<11+Math.hypot(sx,sz)/2)))return 'Somebody farms here. Ask them for the next lot.'
  const town=townAt(chart,b.x,b.z)
  if(town){
   for(let x=-sx/2;x<=sx/2;x++)for(let z=-sz/2;z<=sz/2;z++){

@@ -1,3 +1,4 @@
+import {collect,feed} from './livestock.js'
 import {manages} from '../shared/goods.js'
 import {newStore,store,give,pay,exchange,unload} from './goods.js'
 // The life of a town somebody founded. Nobody in it is a number: whoever works
@@ -194,6 +195,16 @@ function open(world,h){
   carpenter:(q,s)=>[[s[0],any(['saw','hammer']),17],[s[0],'tally',5]],fisher:(q,s)=>[[any(s),'mend',12]]
  }
  const trades={
+  *herder(q,b){
+   if(!b.herd){yield* helping(q);return}
+   const s=spotsOf(b)[0]
+   if(!(yield* c.go(q,s,{as:'hay'}))){yield* c.rest(q,8);return}
+   yield* c.act(q,'tend',12,s.a)
+   feed(w,h,b)
+   yield* c.act(q,'sweep',16,s.a)
+   yield* c.go(q,c.depot('food'),{as:'fish'})
+   yield* c.rest(q,24)
+  },
   // Whoever has a proper bench builds first and makes chairs afterwards.
   *carpenter(q,b){
    const plain=c.near().find(b=>b.up&&!c.refused.has('b'+b.id));if(plain){yield* finish(q,plain);return}
@@ -497,6 +508,7 @@ export function tickHolds(world){
    }
    if(world.earth.length!==c.earth){const e=world.earth.at(-1);if(c.earth!==undefined&&e&&hypot(e.x-h.x,e.z-h.z)<reach+20)c.feet.forget(e.x,e.z,4);c.earth=world.earth.length}
   }
+  if(slow)for(const b of c.last||[])if(b.done&&b.herd)collect(w,h,b)
   if(second)greet(world,c)
   if(d.boat){
    if(!d.boat.ok&&now>=d.boat.in){d.boat.ok=1;ashore(world,c)}

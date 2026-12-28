@@ -52,11 +52,15 @@ export function statue(kind,h,{near=130,far=420,tint}={}){
 
 // How each of them carries itself. run and walk in metres a second.
 export const manners={
+ cow:{walk:.92,run:4,swing:.39,roll:.042,heavy:.9},ox:{walk:.84,run:4,swing:.37,roll:.051,heavy:1},
+ pig:{walk:.68,run:3.6,swing:.46,roll:.069,heavy:.67},goat:{walk:.94,run:5,swing:.49,roll:.025,heavy:.34},
+ horse:{walk:1.4,run:8,swing:.43,roll:.028,heavy:.87},
  bear:{walk:1.0,run:7,swing:.42,roll:.05,heavy:1},wolf:{walk:1.5,run:8,swing:.5,roll:.02,heavy:.4},fox:{walk:1.1,run:7,swing:.52,roll:.015,heavy:.2},
  moose:{walk:1.4,run:8,swing:.42,roll:.03,heavy:.9},buck:{walk:1.2,run:9,swing:.46,roll:.015,heavy:.3},doe:{walk:1.2,run:9,swing:.46,roll:.015,heavy:.3},sheep:{walk:.8,run:4,swing:.4,roll:.03,heavy:.5},turtle:{walk:.1,run:.5,swing:.5,roll:.03,heavy:.2},skunk:{walk:.5,run:2,swing:.5,roll:.07,heavy:.3},
  beaver:{walk:.45,run:1.6,swing:.55,roll:.08,heavy:.6},otter:{walk:.8,run:4,swing:.55,roll:.06,heavy:.3,arch:1},raccoon:{walk:.6,run:4,swing:.48,roll:.06,heavy:.4},
  hare:{walk:1.1,run:9,swing:.62,roll:0,heavy:.1,hop:1},porcupine:{walk:.35,run:1.1,swing:.42,roll:.09,heavy:.6}
 }
+const bow={horse:1.55,goat:1.55,cow:1.37,ox:1.37,pig:1.03,moose:1.05,buck:1.4,doe:1.4,sheep:1.4}
 const mix=(a,b,t)=>a+(b-a)*t,soft=t=>t<=0?0:t>=1?1:t*t*(3-2*t)
 export function makeBeast(kind,{scale=1,seed=0}={}){
  const p=beast(kind),{joints}=book[kind],way=manners[kind]||manners.fox
@@ -70,6 +74,7 @@ export function makeBeast(kind,{scale=1,seed=0}={}){
  mesh.bind(new T.Skeleton(Object.values(bones)))
  mesh.boundingSphere=new T.Sphere(new T.Vector3(0,.5*(joints.hips[2]),0),4)
  group.add(mesh);group.scale.setScalar(scale);carry(group,.6,joints.hips[2]*1.5,1)
+ const articulation=Object.values(bones)
  const base=bones.hips.position.clone(),legs=[['b',1,0],['f',1,.25],['b',-1,.5],['f',-1,.75]].map(([f,s,at])=>({f,s,at,u:bones[f+'u'+s],l:bones[f+'l'+s],e:bones[f+'f'+s]}))
  const reach=joints.hips[2],tails=Object.keys(bones).filter(k=>k.startsWith('tail')).map(k=>bones[k])
  // In the stance half of a walk the sole travels back at exactly
@@ -112,7 +117,7 @@ export function makeBeast(kind,{scale=1,seed=0}={}){
    const stride=mix(stepLength,4*reach*sin(way.swing*1.55)*1.9,run)
    phase=(phase+dt*speed/max(.05,stride*scale))%1
    const breath=sin(t*(1.7+run*4)+seed*9),w=phase*tau
-   for(const b of Object.values(bones))b.rotation.set(0,0,0)
+   for(const b of articulation)b.rotation.set(0,0,0)
    for(const q of legs){
     // A walk is four beats. A run gathers the pairs together.
     const at=mix(q.at,q.f==='b'?(q.s>0?0:.1):(q.s>0?.5:.6),run),a=w+at*tau,s=sin(a),lift=max(0,cos(a))*go
@@ -128,7 +133,7 @@ export function makeBeast(kind,{scale=1,seed=0}={}){
    bones.hips.rotation.x=.009*breath-run*(way.hop?.3:way.arch?.34:.15)*cos(w)*go
    bones.hips.rotation.z=way.roll*sin(w)*go;bones.hips.rotation.y=.05*sin(w)*go
    bones.chest.rotation.x=run*(way.hop?.36:way.arch?.6:.24)*cos(w)*go+.012*breath;bones.chest.rotation.y=-.08*sin(w)*go;bones.chest.rotation.z=-way.roll*sin(w)*go*.6
-   bones.neck.rotation.x=-.03*breath-.05*sin(2*w)*go-run*.18-mood.graze*(kind==='moose'?1.05:kind==='buck'||kind==='doe'||kind==='sheep'?1.4:.62)
+   bones.neck.rotation.x=-.03*breath-.05*sin(2*w)*go-run*.18-mood.graze*(bow[kind]??.62)
    bones.head.rotation.x=.04*sin(2*w+.8)*go+.02*breath-mood.graze*.28+mood.graze*.05*sin(t*5+seed)+(want.up||0)*.4
    bones.neck.rotation.y=mood.look*.45+.06*sin(t*.4+seed*5)*(1-go);bones.head.rotation.y=mood.look*.5+.05*sin(t*.63+seed*3)*(1-go)
    tails.forEach((b,i)=>{b.rotation.y=(.16+.1*i)*sin(t*(1.4+run*2)+seed*4-i*.8);b.rotation.x=.1*sin(t*.9+i)+run*.25})
@@ -139,7 +144,17 @@ export function makeBeast(kind,{scale=1,seed=0}={}){
     for(const q of legs)if(q.f==='b'){q.u.rotation.x-=k*.84;q.l.rotation.x-=.12*r}else{q.u.rotation.x-=.42*r+.06*r*sin(t*2+q.s);q.l.rotation.x+=.72*r;q.e.rotation.x-=.4*r}
     bones.neck.rotation.x-=.62*r;bones.head.rotation.x-=.42*r;bones.head.rotation.y+=.3*r*sin(t*.8)
    }
-   if(d<56&&run<1&&mood.rear<.1&&!want.swim){
+   if(mood.sit>.001){
+    const rest=soft(mood.sit)
+    bones.hips.position.y-=rest*reach*(kind==='pig'?.42:kind==='sheep'?.45:.55)
+    for(const q of legs){
+     const sign=q.f==='b'?1:-1
+     q.u.rotation.x+=sign*1.01*rest
+     q.l.rotation.x-=sign*2.15*rest
+     q.e.rotation.x+=sign*.76*rest
+    }
+   }
+   if(mood.sit<.01&&d<56&&run<1&&mood.rear<.1&&!want.swim){
     for(const q of legs)if(q.contact>0)plant(q,q.contact*(1-run)*(1-mood.rear*10))
    }
    if(mood.swim>.01){

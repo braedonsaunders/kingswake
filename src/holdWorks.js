@@ -151,7 +151,91 @@ function carpentry(m,g,rnd,b){
 
 // ---- The yards -------------------------------------------------------------
 const flags=[0x9e2b25,0x24527a,0x2f6b4f,0xc07a22,0x5c3568,0x1f6f78,0x7c3a22,0x3f4a5e]
+// An open-fronted shed, rack, trough and hinged five-bar gate. Build all
+// the rails and shingle courses into the same batches as the rest of the yard.
+function rails(m,g,rnd,b){
+ const {kind}=b,hen=kind==='henHouse',mud=kind==='pigsty',pond=kind==='goose'
+ if(b.platform!==undefined){
+  m.box('oak',dark,0,-.23,1.5,15,.3,15)
+  for(let i=0;i<50;i++)m.box('oak',pick(shake,rnd),0,-.045,-5.85+i*.3,15,.09,.297)
+  for(const x of [-7,0,7])for(const z of [-5,1,8])m.round('bark',old,x,-b.platform-2,z,.21,b.platform+1.9)
+ }
+ const tall=hen||mud||pond?.95:1.23
+ function line(x,z,u,v,n){
+  for(let i=0;i<n;i++){
+   const a=x+(u-x)*i/n,c=z+(v-z)*i/n,X=a+(u-x)/n,Z=c+(v-z)/n,y=g(a,c),Y=g(X,Z)
+   post(m,g,a,c,y+tall+.06,.082,{square:true})
+   for(let j=0;j<3;j++){
+    const h=tall*(.24+j*.34)
+    m.beam('oak',j===2?raw:ash,[a,y+h,c],[X,Y+h,Z],.082,.12)
+   }
+   if(hen||pond)for(let j=1;j<7;j++)m.box('oak',old,a+(X-a)*j/7,y+(Y-y)*j/7+.48,c+(Z-c)*j/7,.054,.84,.054)
+  }
+ }
+ line(-5.87,-4.8,5.87,-4.8,6)
+ for(const s of sides){
+  line(5.87*s,4.8,s*5.87,-4.8,5);line(s*1.18,4.8,s*5.87,4.8,2)
+  post(m,g,5.87*s,-4.8,g(5.87*s,-4.8)+tall+.05,.09,{square:true})
+  const y=g(s*1.18,4.8)
+  post(m,g,s*1.18,4.8,y+1.36,.116,{square:true})
+  for(const H of [.23,.91])m.box('plain',iron,1.095*s,y+H,4.89,.34,.076,.034)
+ }
+ const A=g(-1.06,4.8),B=g(1.06,4.8)
+ for(let i=0;i<5;i++)brace(m,[-1.06,A+.17+.206*i,4.8],[1.06,B+.17+.206*i,4.8],.103)
+ brace(m,[-1,A+.14,4.87],[1,B+1.02,4.87],.096)
+ for(const s of sides)m.box('oak',old,1.01*s,(s<0?A:B)+.58,4.82,.11,1,.12)
+ m.box('brass',brass,.92,B+.94,4.96,.09,.145,.055)
+ const z=-3.37,x=-2.63,w=hen?2.7:4.8,eave=g(x,z)+(hen?1.64:kind==='horse'||kind==='byre'?2.68:2.1)
+ for(const f of sides)for(const s of sides)post(m,g,x+s*w/2,z+f*1.12,eave,.107,{square:true})
+ for(let i=0;i<13;i++){
+  const u=x-w/2+w*(i+.5)/13,h=g(u,z-1.14)-.1
+  m.box('oak',pick(shake,rnd),u,(eave+h)/2,z-1.14,w/13-.01,eave-h,.108)
+ }
+ gable(m,x,z,w+.65,2.92,eave,.66,rnd,{course:.36})
+ if(hen){
+  m.box('oak',old,x,eave-.88,z,w,.16,2.3)
+  for(const side of sides)m.box('oak',ash,x+side*.91,eave-.48,z+1.08,.94,.89,.11)
+  for(const s of sides)m.box('oak',ash,x+s*w/2,eave-.48,z,.085,.89,2.2)
+  for(let i=0;i<5;i++)m.box('oak',ash,x,eave-.94-i*.14,z+1.34+.21*i,.74,.12,.24)
+ }
+ // Two oak troughs. The tall slatted end is the manger.
+ for(const side of sides){
+  const x=side*3.67,z=4.06,y=g(x,z)+.37
+  m.box('oak',dark,x,y-.22,z,2.4,.15,.64)
+  for(const s of sides){
+   m.box('oak',ash,x+1.16*s,y-.1,z,.11,.42,.78)
+   m.box('oak',ash,x,y-.1,z+s*.34,2.31,.42,.082)
+   for(const f of sides)post(m,g,x+s*.96,z+f*.24,y-.23,.074,{square:true})
+  }
+  m.box('plain',side<0?0x447277:0xb48e46,x,y+.012,z,2.23,.03,.612)
+  if(side>0){
+   for(let i=0;i<9;i++)brace(m,[x-1.07+.264*i,y,z+.21],[x-1.07+.264*i,y+.67,z+.43],.048)
+   m.box('oak',old,x,y+.69,z+.43,2.41,.07,.09)
+   for(const u of [-.64,.03,.69])m.put('hay',x+u,y,z,.1+rnd()*.21,.72)
+  }
+ }
+ // Irregular trampled ground follows the terrain. A shallow stone-lined
+ // pool sits at the back of a goose run.
+ const patch=(x,z,w,d,tone)=>{
+  const tip=a=>{const u=x+w*sin(a),v=z+d*cos(a);return [u,g(u,v)+.024,v]}
+  for(let i=0;i<20;i++)m.face('plain',tone,[x,g(x,z)+.024,z],tip(i*tau/20),tip((i+1)*tau/20))
+ }
+ if(mud){patch(1,.4,3.05,2.23,0x654232);patch(3,-.51,1.92,1.29,0x76503a)}
+ if(pond){
+  const h=g(3,-2.34)
+  m.round('stone',0x908374,3,h-.38,-2.34,2,.57,2,26)
+  m.round('spring',0x6a8c91,3,h+.19,-2.34,1.91,.015,1.91,26)
+ }
+ patch(x,z,1.56,1.24,0xbb904e)
+ for(let i=0;i<133;i++){
+  const u=x+(rnd()-.5)*3.7,v=z+(rnd()-.5)*2.44
+  m.at(u,g(u,v)+.046,v,rnd()*PI).box('oak',pick([raw,0xe1b969,0xc0a04f],rnd),0,0,0,.27+rnd()*.26,.025,.039)
+ }
+ m.put('bucket',-1.64,g(-1.64,4.16),4.16,.58,.96)
+}
+
 const make={
+ henHouse:rails,pigsty:rails,sheepfold:rails,byre:rails,goat:rails,horse:rails,goose:rails,
  camp(m,g,rnd,b){
   const y=g(0,0)
   for(let i=0;i<11;i++){const a=i/11*tau+rnd()*.2,x=.72*sin(a),z=.72*cos(a);m.put(pick(['boulder3','stone2','boulder1'],rnd),x,g(x,z)-.05,z,rnd()*tau,.2+rnd()*.06)}

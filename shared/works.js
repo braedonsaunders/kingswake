@@ -4,8 +4,10 @@
 //
 // floor: a boarded floor on footings. Otherwise it stands on the bare ground.
 // solids: x, z, width, depth, height. spots: x, z, yaw, what is done there.
+import {pens} from './pens.js'
 const {abs,min,max,sin,cos}=Math
 export const works={
+ ...pens,
  smallChest:{name:'Small chest',group:'work',w:1.2,d:.76,cost:{wood:8},capacity:400,
   desc:'A plank chest. Holds 400 weight. Lock it to keep the contents private.',
   solids:[[0,0,1.18,.74,.84]]},
@@ -95,7 +97,7 @@ export const clearing=b=>roleOf(b)?(b.kind==='lamp'?.5:1.5):.38
 export const swath=(b,n)=>clearing(b)+(n.type==='rock'?min(1.6,n.radius*.8):0)
 // The air a building wants round it: eaves, log ends, and room for somebody to
 // walk past with a plank. What has none may stand against anything.
-const air={camp:.5,cabin:.5,cottage:.5,store:.5,woodyard:.25,masonry:.25,fishery:.5,garden:.25,kitchen:.5,well:.5,table:.25,market:.5,tavern:.75,smithy:.5,watchtower:.5,beacon:.5,keep:1}
+const air={henHouse:.5,pigsty:.5,sheepfold:.5,byre:.5,camp:.5,cabin:.5,cottage:.5,store:.5,woodyard:.25,masonry:.25,fishery:.5,garden:.25,kitchen:.5,well:.5,table:.25,market:.5,tavern:.75,smithy:.5,watchtower:.5,beacon:.5,keep:1}
 export const airOf=k=>air[k]||0
 export const gapOf=(a,b)=>air[a.kind]&&air[b.kind]?airOf(a.kind)+airOf(b.kind):0
 export const hasDoor=k=>['cabin','cottage','tavern','smithy','keep'].includes(k)

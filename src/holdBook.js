@@ -50,7 +50,7 @@ export function makeHoldBook(g,{modal,resume,note,send,mode,btn,stock,chart,dial
   if(key==='hello'){
    const t=state(h),fresh=said.get(q.id)||{},once=k=>{if(fresh[k]&&g.clock-fresh[k]<400)return false;fresh[k]=g.clock;said.set(q.id,fresh);return true}
    if(new_){spoken=traits[q.t].line;text=`${helloOf(q)} ${spoken}`}
-   else text=spoken=h.stock.food<1&&once('hungry')?news.hungry:q.m<34&&once('leaving')?news.leaving:!q.h&&once('bedless')?news.bedless:g.weather?.rain>.25&&once('rain')?news.rain:h.grade>0&&grown.get(h.id)>g.clock-500&&once('grown'+h.grade)?news.grown:d_(h).folk.some(o=>o!==q&&o.c>g.w.time-150)&&d_(h).folk.length>3&&once('fresh')?news.fresh:part==='night'?pick(times.night):part==='evening'?pick(times.evening):part==='morning'?pick(times.morning):pick(work[job])
+   else text=spoken=h.stock.food<1&&once('hungry')?news.hungry:q.m<34&&once('leaving')?news.leaving:!q.h&&once('bedless')?news.bedless:g.weather?.rain>.25&&once('rain')?news.rain:h.grade>0&&grown.get(h.id)>g.clock-500&&once('grown'+h.grade)?news.grown:d_(h).folk.some(o=>o!==q&&o.c>g.w.time-150)&&d_(h).folk.length>3&&once('fresh')?news.fresh:part==='night'?pick(times.night):part==='evening'?pick(times.evening):part==='morning'?pick(times.morning):pick(work[job]||work.helper)
    met.add(q.id)
   }else if(key==='wish')text=q.g?wish.thanks:wish.ask
   else if(key==='work')text=slots(h).some(s=>s.has.length<s.most||s.has.includes(q))?replies.which[0]:slots(h).length?replies.which[0]:replies.none[0]
@@ -285,7 +285,7 @@ g.sound?.play('founded',1)??0;g.sound?.play('bell-ship',.7)}
  }
 
  // ---- The survey ------------------------------------------------------------
- const order=['camp','cabin','cottage','smallChest','largeChest','store','woodyard','fishery','masonry','garden','wharf','harbour','kitchen','smithy','market','lamp','table','well','tavern','wall','watchtower','beacon','keep']
+ const order=['camp','cabin','cottage','smallChest','largeChest','store','woodyard','fishery','masonry','garden','henHouse','pigsty','sheepfold','byre','wharf','harbour','kitchen','smithy','market','lamp','table','well','tavern','wall','watchtower','beacon','keep']
  const groupOf=k=>roleOf(k)?.group||'home'
  const at=()=>{const s=g.survey,q=g.walker;return q&&(holdAt(g.w.province,s?.ghost?.x??q.x,s?.ghost?.z??q.z)||near())}
  function first(){const h=near();if(!h)return 'camp';const t=state(h),need=goalsOf(t,h.grade).find(o=>!o.ok&&o.kind&&!t.builds.some(b=>b.kind===o.kind&&!b.done));return need?need.kind:'cabin'}

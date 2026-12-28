@@ -169,6 +169,7 @@ export async function crossing(g,view,api){
   }
   const dry=!q.swim,town=townAt(chart,q.x,q.z)
   if(dry&&!q.deck){
+   g.pens?.near(q,add)
    const list=nearby(g.w,{...g.p,travel:q})
    for(const c of list){
     const open=()=>g.inventory.open(c)
