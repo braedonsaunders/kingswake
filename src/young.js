@@ -5,32 +5,38 @@
 const {min,max,abs,hypot,sqrt}=Math
 const smooth=(x,a,b)=>{const t=max(0,min(1,(x-a)/(b-a)));return t*t*(3-2*t)}
 // cap: a hat, cut from the cloth of the breeches. peak: with a tail to it.
-export const kin={lad:{of:'clerk',head:1.235,freckles:.85,iris:'.05,.075,.03'},cub:{of:'clerk',head:1.25,cap:2,peak:1,freckles:.45,iris:'.05,.1,.15'},lass:{of:'clerk',head:1.22,dress:true,cap:2,iris:'.09,.042,.016'}}
+export const kin={lad:{of:'clerk',head:1.235,eye:1.225,shorten:.295,freckles:.85,iris:'.05,.075,.03'},cub:{of:'clerk',head:1.25,eye:1.27,shorten:.312,cap:2,peak:1,freckles:.45,iris:'.05,.1,.15'},lass:{of:'clerk',head:1.22,eye:1.246,shorten:.30,dress:true,cap:2,iris:'.09,.042,.016'}}
 const neck=1.565
 // One point of the head, put where a child has it. w: how much it belongs to the head.
 function point(f,k,x,y,z,w){
  const [a,b]=f.eyes,ey=(a.at[1]+b.at[1])/2,[mx,my,mz]=f.mouth,front=1-smooth(z,mz+.05,mz+.12)
  // Eyes first: everything round them opens.
- for(const e of [a,b]){const d=hypot(x-e.at[0],(y-e.at[1])*1.25),g=.16*(1-smooth(d,.012,.036))*front;x=e.at[0]+(x-e.at[0])*(1+g);y=e.at[1]+(y-e.at[1])*(1+g)}
+ for(const e of [a,b]){const d=hypot(x-e.at[0],(y-e.at[1])*1.25),g=(k.eye-1)*(1-smooth(d,.012,.036))*front;x=e.at[0]+(x-e.at[0])*(1+g);y=e.at[1]+(y-e.at[1])*(1+g)}
  // Brows that go up in the middle, and a mouth that is about to laugh.
  const off=abs(x-mx),brow=smooth(y,ey+.012,ey+.026)*(1-smooth(y,ey+.05,ey+.085))*front
  y+=brow*.0022*(1-smooth(off,.008,.05))
- y+=.0095*smooth(off,.01,.024)*(1-smooth(off,.03,.046))*(1-smooth(abs(y-my),.007,.02))*front
+ y+=.006*smooth(off,.01,.024)*(1-smooth(off,.03,.046))*(1-smooth(abs(y-my),.007,.02))*front
  // A nose that has not made up its mind yet.
- const nose=(1-smooth(abs(x-mx),.012,.03))*smooth(y,my+.008,my+.024)*(1-smooth(y,ey-.012,ey+.012)),flat=mz+.002
- if(nose>0&&z<flat)z+=(flat-z)*.43*nose
+ const nose=(1-smooth(abs(x-mx),.012,.03))*smooth(y,my+.008,my+.024)*(1-smooth(y,ey-.012,ey+.012)),flat=mz+.006
+ if(nose>0&&z<flat)z+=(flat-z)*.55*nose
  // Round cheeks over a small chin.
- const cheek=smooth(abs(x-mx),.022,.045)*(1-smooth(abs(x-mx),.062,.082))*smooth(y,my-.03,my)*(1-smooth(y,ey-.02,ey))*front
- z-=.0045*cheek;x+=(x-mx)*.05*cheek
+ const cheek=smooth(off,.012,.042)*(1-smooth(off,.062,.098))*smooth(y,my-.05,my+.01)*(1-smooth(y,ey-.04,ey+.018))*front
+ z-=.005*cheek;x+=(x-mx)*.077*cheek
  const low=max(0,ey-y),short=f.chin[1]-.02
- if(low>0){const u=min(low,ey-short);y+=u*.228;x-=(x-mx)*.14*smooth(low,.07,.14)*front;if(y<my)z+=.006*front}
- else y+=(y-ey)*.05
+ // Lower the sockets under a taller forehead. Taper the jaw towards
+ // the neck without putting a step in the profile below the mouth.
+ const jaw=smooth(low,.072,.143)*front
+ if(low>0)y+=min(low,ey-short)*k.shorten
+ else y+=(y-ey)*.09
+ y-=.008*(1-smooth(abs(y-ey),.017,.060))*front
+ x-=(x-mx)*.205*jaw
+ z+=.008*jaw+.002*front*(1-smooth(abs(low-.08),.015,.052))
  const s=1+(k.head-1)*w
  return [x*s,neck+(y-neck)*s,-.02+(z+.02)*s]
 }
 export function youngFace(f,k){
  const at=p=>point(f,k,...p,1)
- const eye=e=>({...e,at:at(e.at),w:e.w*1.11*k.head,h:e.h*1.11*k.head})
+ const eye=e=>({...e,at:at(e.at),w:e.w*k.eye*k.head,h:e.h*k.eye*k.head})
  return {...f,eyes:f.eyes.map(eye),mouth:at(f.mouth),lips:f.lips*k.head*.94,chin:at(f.chin),jaw:at(f.jaw)}
 }
 // Goes over a whole figure before it is cut into its levels. garment(i) says

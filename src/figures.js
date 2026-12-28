@@ -61,7 +61,7 @@ function fabric(kind,colour,normal,cuts,look,many){
  material.normalScale.set(1,-1)
  material.defines={...material.defines,KW_PACKED:1,KW_FIGURE:1}
  // A child's face is painted on in the crowd too; a grown one is good as it is.
- const features=faces[kind],fresh=!!features&&!!cast[kind].young;if(fresh){material.normalScale.set(.5,-.5);Object.assign(material.defines,{FRECKLES:(cast[kind].young.freckles||0).toFixed(2),IRIS:`vec3(${cast[kind].young.iris})`})}
+ const features=faces[kind],fresh=!!features&&!!cast[kind].young;if(fresh){material.normalScale.set(.22,-.22);Object.assign(material.defines,{FRECKLES:(cast[kind].young.freckles||0).toFixed(2),IRIS:`vec3(${cast[kind].young.iris})`})}
  const f=!many&&faces[kind],lid=f&&new T.Color().setRGB(...f.lid,T.SRGBColorSpace),bones=Object.keys(cast[kind].joints)
  if(f)Object.assign(material.defines,{KW_FACE:1,KW_HEAD:bones.indexOf('head')+'.',KW_LIDS:bones.length+1+'.'})
  if(cast[kind].young?.cap)material.defines.KW_WOOL=1
@@ -115,13 +115,13 @@ function fabric(kind,colour,normal,cuts,look,many){
      // Stray locks painted on the forehead come off.
      float bare=1.-smoothstep(.75,1.1,length((vFace.xy-mid-vec2(0.,.05))/vec2(.036,.02)));kwSkin=max(kwSkin,bare);
      float skin=max(max(max(kwSkin,ring),brow),bare)*open*(1.-smoothstep(mouthAt.w+.05,mouthAt.w+.1,vFace.z));
-     vec3 clear=mix(diffuseColor.rgb,plain,.39);clear=max(clear,plain*.67);clear=mix(clear,plain,.86*ring);
+     vec3 clear=mix(diffuseColor.rgb,plain,.56);clear=max(clear,plain*.8);clear=mix(clear,plain,.97*ring);
      clear=mix(clear,plain,.85*bare);
-     diffuseColor.rgb=mix(diffuseColor.rgb,clear,skin*max(mix(.8,.62,brow),.95*ring));
+     diffuseColor.rgb=mix(diffuseColor.rgb,clear,skin*max(.92,.98*ring));
      // What a painter would put in: soft shade beside the nose, under it, under the lip and round the edge of the face.
      {float H=mid.y-mouthAt.y;vec2 f=vec2(abs(vFace.x-mid.x),vFace.y-mid.y)/H;
       float dim=.235*exp(-dot((f-vec2(.2,.06))/vec2(.13,.24),(f-vec2(.2,.06))/vec2(.13,.24)))+.24*exp(-dot((f-vec2(.0,-.74))/vec2(.24,.09),(f-vec2(.0,-.74))/vec2(.24,.09)))
-       +.26*exp(-dot((f-vec2(0.,-1.2))/vec2(.26,.08),(f-vec2(0.,-1.2))/vec2(.26,.08)))+.34*smoothstep(.62,1.02,length(f-vec2(0.,-.35))*.72)+.12*exp(-dot((f-vec2(.3,-.72))/vec2(.09,.2),(f-vec2(.3,-.72))/vec2(.09,.2)));
+       +.26*exp(-dot((f-vec2(0.,-1.2))/vec2(.26,.08),(f-vec2(0.,-1.2))/vec2(.26,.08)))+.22*smoothstep(.62,1.02,length(f-vec2(0.,-.35))*.72)+.12*exp(-dot((f-vec2(.3,-.72))/vec2(.09,.2),(f-vec2(.3,-.72))/vec2(.09,.2)));
       diffuseColor.rgb*=1.-dim*skin*vec3(.72,1.,1.08);}
      vec2 c=vec2(abs(vFace.x-mid.x)-.047,vFace.y-mix(mouthAt.y,mid.y,.5));
      diffuseColor.rgb*=1.-vec3(-.065,.20,.15)*skin*exp(-dot(c,c)/.00072);
@@ -130,16 +130,16 @@ function fabric(kind,colour,normal,cuts,look,many){
      diffuseColor.rgb*=1.-vec3(.2,.34,.4)*FRECKLES*skin*step(.62,h)*(1.-smoothstep(.12,.3,length(f+vec2(h2-.5,h-.8)*.5)))*(1.-smoothstep(.02,.055,abs(q.x)))*(1.-smoothstep(.006,.017,abs(q.y)));
      // Keep the edge of the chin as soft as the cheeks. The source
      // has a dark patch of stubble under the lower lip.
-     vec2 jaw=(vFace.xy-mouthAt.xy)/vec2(.08,.063);
+     vec2 jaw=(vFace.xy-mouthAt.xy)/vec2(.094,.086);
      float beard=(1.-smoothstep(.015,.034,jaw.y))*smoothstep(-1.19,-.85,jaw.y)*(1.-smoothstep(.67,1.12,abs(jaw.x)));
-     diffuseColor.rgb=mix(diffuseColor.rgb,plain*(.90+.09*jaw.y),beard*.80*smoothstep(-.19,.35,-jaw.y));
-     vec2 nose=vec2(abs(vFace.x-mid.x)-.009,vFace.y-mouthAt.y-.026)/vec2(.006,.0033);
+     diffuseColor.rgb=mix(diffuseColor.rgb,plain*(.90+.09*jaw.y),beard*.98*smoothstep(-.19,.35,-jaw.y));
+     vec2 nose=vec2(abs(vFace.x-mid.x)-.009,vFace.y-mouthAt.y-.019)/vec2(.006,.0033);
      diffuseColor.rgb*=1.-.43*exp(-dot(nose,nose))*skin;
-     vec2 lip=(vFace.xy-mouthAt.xy)/vec2(mouthAt.z*1.19,.0096);
+     vec2 lip=(vFace.xy-mouthAt.xy)/vec2(mouthAt.z*1.10,.0082);
      // A slight smile, with the old shadow over the upper lip removed.
      float around=1.-smoothstep(.95,1.65,length(lip*vec2(.9,.42)));
      diffuseColor.rgb=mix(diffuseColor.rgb,plain*vec3(1.02,.97,.96),around*.63);
-     lip.y-=.48*lip.x*lip.x;
+     lip.y-=.58*lip.x*lip.x;
      float lips=1.-smoothstep(.65,1.12,length(lip));
      diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.32,.087,.074)*(.94-.24*lip.y),lips*.85);
      diffuseColor.rgb*=1.-.60*exp(-pow2(lip.y/.179))*(1.-smoothstep(.70,1.01,abs(lip.x)));
@@ -147,23 +147,23 @@ function fabric(kind,colour,normal,cuts,look,many){
      for(int i=0;i<2;i++){
       vec2 e=vFace.xy-eyeAt[i].xy;
       float u=e.x*sign(eyeAt[i].x-mid.x)/.034;
-      float t=e.y-.028-.005*(1.-pow2(u-.08))+.003*u;
+      float t=e.y-.026-.004*(1.-pow2(u-.08))+.003*u;
       float fibre=.5+.5*sin(u*83.+t*1280.+1.6*sin(u*16.));
       float edge=1.-smoothstep(.69,1.05,abs(u));
-      float band=exp(-pow2(t/(.0042-.0015*clamp(u,-1.,1.))));
+      float band=exp(-pow2(t/(.0035-.0012*clamp(u,-1.,1.))));
       diffuseColor.rgb*=1.-edge*(.51+.21*fibre)*band*vec3(.81,.93,1.);
       diffuseColor.rgb*=1.-.23*edge*exp(-pow2((t+.008)/.009));
      }
      // A narrow upper lid shades the iris.
      for(int i=0;i<2;i++){
-      vec2 d=(vFace.xy-eyeAt[i].xy)/(eyeAt[i].z/1.32);float top=.455*(1.-d.x*d.x*.92),low=-.359*(1.-d.x*d.x),px=fwidth(d.x)*1.2+.02;
+      vec2 d=(vFace.xy-eyeAt[i].xy)/(eyeAt[i].z/1.32);float top=.485*(1.-d.x*d.x*.92),low=-.395*(1.-d.x*d.x),px=min(.35,fwidth(d.x)*.66+.012);
       if(abs(d.x)>1.25)continue;
       float in1=smoothstep(low-px,low+px,d.y)*(1.-smoothstep(top-px,top+px,d.y))*step(abs(d.x),1.04),ir=length(d-vec2(0.,.07));
-      vec3 ball=vec3(.36,.31,.27)*(1.-.42*smoothstep(top-.42,top,d.y))*(1.-.3*smoothstep(.55,1.,abs(d.x)));
+      vec3 ball=vec3(.435,.375,.335)*(1.-.42*smoothstep(top-.42,top,d.y))*(1.-.3*smoothstep(.55,1.,abs(d.x)));
       vec3 iris=IRIS*(.75+.9*(1.-smoothstep(-.45,.2,d.y-.07)))*(1.-.6*smoothstep(.4,.52,ir));
       iris=mix(iris,vec3(.008),1.-smoothstep(.225-px,.225+px,ir));ball=mix(ball,iris*(1.-.35*smoothstep(top-.3,top,d.y)),1.-smoothstep(.48-px,.48+px,ir));
       // Far off, the glint is spread over more of the eye and is so much the fainter.
-      ball+=.7*min(1.,.0046/pow2(.05+px*.75))*(1.-smoothstep(.05,.05+px*1.5,length(d-vec2(-.17,.27))));
+      ball+=1.2*min(1.,.009/pow2(.05+px*.75))*(1.-smoothstep(.062,.09+px*1.5,length(d-vec2(-.17,.27))));
       diffuseColor.rgb=mix(diffuseColor.rgb,ball,in1);
       diffuseColor.rgb*=1.-.78*exp(-pow2((d.y-top-.03)/.085))*(1.-smoothstep(1.,1.2,abs(d.x)));
       diffuseColor.rgb*=1.-.16*exp(-pow2((d.y-top-.24)/.07))*(1.-smoothstep(.7,1.,abs(d.x)));
@@ -171,7 +171,7 @@ function fabric(kind,colour,normal,cuts,look,many){
      }
     }
     #ifdef KW_WOOL
-     float rim=vFace.y-eyeAt[0].y-.057+.19*(vFace.z-mouthAt.w);
+     float rim=vFace.y-eyeAt[0].y-.070+.19*(vFace.z-mouthAt.w);
      float wool=smoothstep(-.002,.002,rim);
      vec3 yarn=vWorn.y>.5?vBottom/max(.01,cutLight.y):vec3(.105,.041,.029);
      float rib=.045*cos(1240.*vFace.x+650.*vFace.z)+.02*sin(rim*800.);
@@ -255,6 +255,9 @@ function fabric(kind,colour,normal,cuts,look,many){
     // Skin is not one colour: blood shows through in patches, and there are pores.
     float fine=1.-smoothstep(.0008,.0026,pixel),blush=kwMottle(vFace*95.)*.6+kwMottle(vFace*260.)*.4-.5,pore=0.;
     if(fine>.01){pore=kwMottle(vFace*vec3(720.,900.,720.))-.5;pore=(pore+.6*(kwMottle(vFace*1500.)-.5))*fine;}
+    #ifdef FRECKLES
+     pore*=.19;
+    #endif
     kwPore=pore*kwSkin;
     diffuseColor.rgb*=mix(vec3(1.),1.+blush*vec3(.1,.2,.2)+pore*vec3(.1,.13,.13),kwSkin);`:'')+'\ndiffuseColor.rgb*=mix(vec3(1.),vTone,kwSkin);')
    .replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\n'+(f?`roughnessFactor=mix(roughnessFactor,clamp(max(roughnessFactor,.58)+blush*.12-pore*.25,.46,.85),kwSkin);
