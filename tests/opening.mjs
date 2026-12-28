@@ -1,5 +1,6 @@
 // New arrivals and returns on an isolated lake. Test with a controller that
 // first connects mid-shot as well as the mouse and keyboard.
+import {looked} from './skipOpening.mjs'
 import assert from 'node:assert/strict'
 import {spawn} from 'node:child_process'
 import {once} from 'node:events'
@@ -20,7 +21,7 @@ try{
  while(!/listening on \d+/.test(log))log+=String((await once(server.stdout,'data',{signal:AbortSignal.timeout(20000)}))[0])
  const url='http://127.0.0.1:'+log.match(/listening on (\d+)/)[1]+'/'
  browser=await chromium.launch({channel:'chrome',args:['--ignore-gpu-blocklist',...steady]})
- for(const test of ['Key','Click','Pad','Reduced','Watch']){
+ for(const test of (process.env.ONLY||'Key,Click,Pad,Reduced,Watch').split(',')){
   const page=await browser.newPage({viewport:{width:1280,height:720},reducedMotion:test==='Reduced'?'reduce':'no-preference'})
   page.setDefaultTimeout(60000)
   page.on('pageerror',e=>{if(!/WebSocket closed/.test(e.message))errors.push(e.message)})
@@ -29,7 +30,7 @@ try{
   const pad=thumbs(page,()=>{})
   const snap=name=>page.screenshot({path:out+'/'+name+'.jpg',quality:92})
   const state=()=>page.evaluate(()=>JSON.parse(window.render_game_to_text()))
-  const arrive=()=>page.waitForFunction(()=>document.getElementById('loading').hidden&&JSON.parse(window.render_game_to_text()).mode==='play')
+  const arrive=()=>page.waitForFunction(()=>document.getElementById('loading').hidden&&['play','dialog'].includes(JSON.parse(window.render_game_to_text()).mode))
   const visible=id=>page.evaluate(id=>{
    const el=document.getElementById(id),s=getComputedStyle(el)
    return !!el.getClientRects().length&&s.visibility==='visible'&&+s.opacity>.5
@@ -54,6 +55,7 @@ try{
   }
   await page.waitForSelector('#opening',{state:'detached',timeout:test==='Watch'?18000:1500})
   if(test==='Watch')assert.ok(Date.now()-then>=11700&&Date.now()-then<=18500)
+  await looked(page,test==='Pad'?async()=>{await page.waitForTimeout(500);await snap('look-pad');await page.locator('#dialog [data-mr="done/"]').focus();await pad.press('A')}:undefined)
   const now=await state()
   assert.equal(now.mode,'play')
   assert.equal(now.player.tool,before.player.tool)
