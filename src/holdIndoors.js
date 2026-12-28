@@ -56,9 +56,17 @@ export function makeIndoors(){
   }
  }
  // Wool, thrown over somebody: high where they are, flat where they are not.
- function blanket(q){
-  const m=new Mason(),dye=wool[(q.s||q.id)%wool.length],W=1,L=1.3,nx=28,nz=34,at=(i,j)=>{
+ function blanket(q,cut){
+  const m=new Mason(),dye=wool[(q.s||q.id)%wool.length],W=cut>1?1.39:cut?.98:1,L=cut?1.41:1.3,nx=28,nz=34,at=(i,j)=>{
    const u=i/nx-.5,v=j/nz,x=u*W,body=exp(-((x/.29)**4)),leg=.74+.26*(1-v)**.7,toe=.1*exp(-(((v-.9)/.06)**2))*exp(-((x/.17)**4)),side=max(0,abs(u)-.42)*1.3,fold=.014*sin(u*23+v*6)*(1-body*.5)+.01*sin(v*17+u*5)
+   if(cut){
+    // One quilt over both pillows. The outer folds fall clear of their
+    // elbows and the foot is tucked down behind their boots.
+    const r=cut===1?abs(x):cut===2?abs(x-.27):cut===3?abs(x+.27):abs(abs(x)-.27)
+    const spread=exp(-((r/(.375-.075*v))**6))
+    const edge=max(0,abs(u)-.42)*1.35+max(0,v-.95)*2.8
+    return [x+.006*sin(v*21+u*7),.076+spread*(.27*leg+.07*exp(-(((v-.87)/.08)**2)))+fold-edge,v*L]
+   }
    return [x+.012*sin(v*21+u*7),.04+body*.29*leg*(1-max(0,v-.95)*9)+toe+fold-side,v*L]
   },tone=(i,j)=>{const a=[0,0,0,1,1,0,2,0][i%8],b=[0,0,0,0,1,1,0,2,0,0][j%10];return dye[a||b]}
   const id=[];for(let j=0;j<=nz;j++)for(let i=0;i<=nx;i++){
@@ -74,11 +82,23 @@ export function makeIndoors(){
   if(custom)b=custom
   if(!spot||!custom&&i>1&&!(b.level>=i-1)||hypot(b.x-eye.x,b.z-eye.z)>30)return false
   w.tall??=w.who.size;w.who.size=w.tall*.94
-  const long=1.7,a=(b.r&3)*PI/2,[x,z]=out(b,spot[0]+.2,spot[1]),[fx,fz]=out(b,spot[0]+.2+long,spot[1]),y=b.y+spot[2]
+  const long=custom?1.55:1.7,a=(b.r&3)*PI/2,[x,z]=out(b,spot[0]+.2,spot[1]),[fx,fz]=out(b,spot[0]+.2+long,spot[1]),y=b.y+spot[2]
   // Heads to the pillow: feet are where a body is drawn from.
+  if(custom){w.who.size=min(.89,w.tall*.92);w.who.ox=w.who.oz=0}
   w.who.flat=true;w.who.put(fx,y+.12,fz,Math.atan2(x-fx,z-fz),'idle',time,null);w.seen=true;w.x=fx;w.y=y;w.z=fz
-  let c=covers.get(q.id);if(!c){c=blanket(q);covers.set(q.id,c);scene.add(c)}
-  const [cx,cz]=out(b,spot[0]+.54,spot[1]);c.position.set(cx,y+.03,cz);c.rotation.y=a+PI/2;c.scale.x=custom?.width||1;c.scale.y=1+.05*sin(time*1.15+q.id);busy.add(q.id);return true
+  let cut=0
+  if(custom){
+   if(b.kind==='cot')cut=1
+   else{
+    const other=spot[1]<0?mates[i+1]:mates[i-1],both=other?.a==='sleep'&&other.in===q.in
+    if(both&&spot[1]>0)return true
+    cut=both?4:spot[1]<0?2:3
+   }
+  }
+  let c=covers.get(q.id)
+  if(c&&c.cut!==cut){c.removeFromParent();c.traverse(o=>o.geometry?.dispose());c=null}
+  if(!c){c=blanket(q,cut);c.cut=cut;covers.set(q.id,c);scene.add(c)}
+  const [cx,cz]=out(b,spot[0]+(custom?.49:.54),custom?0:spot[1]);c.position.set(cx,y+.03,cz);c.rotation.y=a+PI/2;c.scale.y=1+.05*sin(time*1.15+q.id);busy.add(q.id);return true
  }
  function drink(w,q,b,folk,time,eye){
   if(hypot(b.x-eye.x,b.z-eye.z)>34)return false

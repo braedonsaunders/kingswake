@@ -177,6 +177,8 @@ function fabric(kind,colour,normal,cuts,look,many){
      float rib=.045*cos(1240.*vFace.x+650.*vFace.z)+.02*sin(rim*800.);
      float piping=exp(-pow2((rim-.022)/.0014));
      diffuseColor.rgb=mix(diffuseColor.rgb,yarn*(1.+rib-.32*piping+.24*exp(-pow2((rim-.016)/.003))),wool);
+     // The packed alpha still belongs to the scanned hair and forehead.
+     kwRough=mix(kwRough,.83,wool);
      kwSkin*=1.-wool;
     #endif`:'')+(f?`
     #ifdef KW_NAPE
