@@ -17,12 +17,14 @@ import {stewpot,kindled} from './stewpot.js'
 const {PI,sin,cos,hypot,floor,min,max,abs,atan2,round}=Math
 const cell=.75,DAY=2400
 const men=['docker','sailor','rover','smith','cook','elder','clerk','merchant'],wives=['goodwife','maid','crone','deckhand']
+// The barrow is not square in its own file.
+const askew=.625
 // One roadside scene: how much room it needs, the hours it keeps, what stands
 // there and who. Everybody faces a point; `at` is x, z from the middle, and the
 // open side is +z. who: [figure, x, z, faces x, faces z, doing, holding].
 const scenes={
  fish:{r:1.9,hours:[330,1500],goods:[['table',0,0,0,1],['fishbasket',-.55,.02,.3,.7,.55],['trout',.2,.05,.4,1,.6],['pike',.45,-.08,-.3,1,.6],['trout',.32,.16,1.9,1,.6],['barrel',-1.35,-.35,0,.8],['bucket',1.2,-.1,0,.9]],who:[['crone',0,-.85,0,1,'chat'],['w',-.45,.95,-.3,0,'browse','handbasket'],['m',.55,1.0,.4,0,'hear'],['w',1.45,1.2,.2,0,'idle','handbasket'],['k',-1.35,.7,-.3,0,'gaze']]},
- fruit:{r:1.8,hours:[330,1450],goods:[['wheelbarrow',0,0,PI/2,1],['apples',-.2,-.02,.3,.9,.62],['apples',.32,.05,1.3,.8,.62],['pumpkin',1.15,.3,.4,1],['cabbage',1.3,-.05,0,1.2],['pumpkin',1.42,.4,2,.8],['basket',-1.2,.35,.3,1.3],['cabbage',-1.2,.35,1,.9,.1]],who:[['goodwife',.1,-.95,0,1,'wave'],['m',-.5,1.0,-.2,0,'browse'],['maid',.5,1.1,.2,0,'browse','handbasket'],['k',1.0,.95,.3,0,'browse']]},
+ fruit:{r:1.8,hours:[330,1450],goods:[['wheelbarrow',0,0,PI/2+askew,1],['apples',-.2,-.02,.3,.9,.62],['apples',.32,.05,1.3,.8,.62],['pumpkin',1.15,.3,.4,1],['cabbage',1.3,-.05,0,1.2],['pumpkin',1.42,.4,2,.8],['basket',-1.2,.35,.3,1.3],['cabbage',-1.2,.35,1,.9,.1]],who:[['goodwife',.1,-.95,0,1,'wave'],['m',-.5,1.0,-.2,0,'browse'],['maid',.5,1.1,.2,0,'browse','handbasket'],['k',1.0,.95,.3,0,'browse']]},
  lute:{r:2.6,hours:[900,1780],goods:[['crate',-.95,-1.35,.4,.8],['bowl',.35,-.35,0,1.2]],who:[['rover',0,-1.1,0,1,'lute','lute'],['w',-1.2,.7,0,-1.1,'clap'],['m',-.35,1.15,0,-1.1,'hear'],['w',.55,1.1,0,-1.1,'dance'],['m',1.4,.6,0,-1.1,'clap'],['crone',1.75,-.4,0,-1.1,'idle'],['m',-1.9,-.2,0,-1.1,'cheer','tankard'],['k',.1,.35,0,-1.1,'dance'],['k',.95,.2,0,-1.1,'dance'],['k',-.75,.1,0,-1.1,'clap']]},
  cooper:{r:1.9,hours:[330,1400],goods:[['barrel',0,0,0,1],['barrel',-1.25,-.7,1,.95],['keg',-1.15,.3,0,.8],['barrel',-.55,-1.3,2,1],['bucket',1.05,-.75,0,1],['tub',1.2,.5,0,1]],who:[['smith',.75,.2,0,0,'hammer','hammer'],['docker',-.1,-.95,0,0,'mend'],['m',-.2,1.25,0,0,'tally','books']]},
  joiners:{r:2.3,hours:[330,1400],goods:[['trestle',0,0,PI/2,1],['deadwood',.1,-1.6,.12,.62],['crate',-1.6,.3,.2,.7],['hatchet',-1.6,.3,.6,1,.33]],who:[['docker',.05,.72,0,0,'saw','saw'],['m',1.35,-.65,1.3,-1.6,'chop','axe'],['sailor',-1.15,-.75,-.5,-1.5,'hammer','hammer']]},

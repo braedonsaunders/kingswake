@@ -13,6 +13,29 @@ import {women} from './throng.js'
 const {sin,cos,hypot,atan2,floor,min,max,abs,PI}=Math
 const guests=['goodwife','docker','elder','maid','clerk','crone','sailor','priest','smith'],swap=3,gapZ=.82,on=1.12,shore=1.28
 export const seats=[[-.7,-2.12],[.72,-2.1],[-.8,.12],[.1,.12],[.85,.14],[-.6,1.5],[.65,1.52],[-.2,2.9]]
+// The way from the door of the inn to the head of the pier, round whatever is
+// standing about on the quay and never over the water: the lake bed has a height too.
+export function wayDown(head){
+ const {D,inn,front}=head,c=.5,x0=min(-6,(inn?.x??0)-3),x1=max(6,(inn?.x??0)+3),edge=[[0,0],[.35,0],[-.35,0],[0,.35],[0,-.35]],z0=(inn?inn.z:0),W=floor((x1-x0)/c)+1,H=floor((front-z0)/c)+1
+ const shut=(x,z)=>D.blocked(x,z)||D.blocked(x-.3,z)||D.blocked(x+.3,z)||D.blocked(x,z-.3)||D.blocked(x,z+.3)||edge.some(([a,b])=>D.level(x+a,z+b)<.5),at=(x,z)=>[floor((x-x0)/c+.5),floor((z-z0)/c+.5)]
+ const door=inn?[inn.x,inn.z+inn.d/2+.9]:[0,3],[sx,sz]=at(...door),[ex,ez]=at(-1,front-2.2),from=new Int32Array(W*H).fill(-1),cost=new Float32Array(W*H).fill(1e9),open=[[0,sz*W+sx]]
+ cost[open[0][1]]=0
+ while(open.length){
+  let b=0;for(let i=1;i<open.length;i++)if(open[i][0]<open[b][0])b=i
+  const [,i]=open.splice(b,1)[0],x=i%W,z=floor(i/W);if(x===ex&&z===ez)break
+  for(const [dx,dz] of [[1,0],[-1,0],[0,1],[0,-1],[1,1],[-1,1],[1,-1],[-1,-1]]){
+   const X=x+dx,Z=z+dz;if(X<0||Z<0||X>=W||Z>=H)continue;const j=Z*W+X,wx=x0+X*c,wz=z0+Z*c;if(wz>8&&abs(wx)>head.pier.w/2-.7||shut(wx,wz))continue
+   const n=cost[i]+hypot(dx,dz)*(abs(wx)<.4&&wz>8?1.25:1);if(n<cost[j]-1e-4){cost[j]=n;from[j]=i;open.push([n+hypot(X-ex,Z-ez),j])}
+  }
+ }
+ let p=[];for(let i=ez*W+ex;i>=0&&p.length<400;i=from[i])p.push([x0+(i%W)*c,z0+floor(i/W)*c]);p.reverse()
+ if(p.length<4||from[ez*W+ex]<0)p=[door,[-1,8],[-1,front-2.2]]
+ // Pull the string tight.
+ const free=(a,b)=>{const n=max(1,floor(hypot(b[0]-a[0],b[1]-a[1])/.3));for(let i=1;i<n;i++)if(shut(a[0]+(b[0]-a[0])*i/n,a[1]+(b[1]-a[1])*i/n))return false;return true}
+ const tight=[p[0]];for(let i=0;i<p.length-1;){let j=p.length-1;while(j>i+1&&!free(p[i],p[j]))j--;tight.push(p[j]);i=j}
+ if(inn)tight.unshift([inn.x+.9,inn.z+.5],[inn.x,inn.z+inn.d/2-.3])
+ return tight.map(([x,z])=>{const w=D.world(x,z);return {x:w.x,y:D.level(x,z),z:w.z,lx:x,lz:z}})
+}
 export function makeFerries(g,chart,throng){
  const list=()=>laneBoats(chart),routes=new Map()
  // Which half turn of her round a moment belongs to, and when it began at the pier.
@@ -26,30 +49,7 @@ export function makeFerries(g,chart,throng){
   const r=seeded(abs(o.seed*31+k*7+v*1013)%99991+1);r();const as=guests[floor(r()*guests.length)]
   return {as,look:outfit(as,r),size:women.has(as)?.95+r()*.04:.98+r()*.05,load:as==='docker'||as==='smith'?(r()<.5?'sack':'crate'):as==='sailor'?'sack':r()<.62?'handbasket':null}
  }
- // The way from the door of the inn to the head of the pier, round whatever is
- // standing about on the quay.
- function route(head){
-  let q=routes.get(head.id);if(q)return q
-  const {D,inn,front}=head,c=.5,x0=min(-6,(inn?.x??0)-3),x1=max(6,(inn?.x??0)+3),z0=(inn?inn.z:0),W=floor((x1-x0)/c)+1,H=floor((front-z0)/c)+1
-  const shut=(x,z)=>D.blocked(x,z)||D.blocked(x-.3,z)||D.blocked(x+.3,z)||D.blocked(x,z-.3)||D.blocked(x,z+.3)||!isFinite(D.level(x,z)),at=(x,z)=>[floor((x-x0)/c+.5),floor((z-z0)/c+.5)]
-  const door=inn?[inn.x,inn.z+inn.d/2+.9]:[0,3],[sx,sz]=at(...door),[ex,ez]=at(-1,front-2.2),from=new Int32Array(W*H).fill(-1),cost=new Float32Array(W*H).fill(1e9),open=[[0,sz*W+sx]]
-  cost[open[0][1]]=0
-  while(open.length){
-   let b=0;for(let i=1;i<open.length;i++)if(open[i][0]<open[b][0])b=i
-   const [,i]=open.splice(b,1)[0],x=i%W,z=floor(i/W);if(x===ex&&z===ez)break
-   for(const [dx,dz] of [[1,0],[-1,0],[0,1],[0,-1],[1,1],[-1,1],[1,-1],[-1,-1]]){
-    const X=x+dx,Z=z+dz;if(X<0||Z<0||X>=W||Z>=H)continue;const j=Z*W+X,wx=x0+X*c,wz=z0+Z*c;if(wz>8&&abs(wx)>head.pier.w/2-.7||shut(wx,wz))continue
-    const n=cost[i]+hypot(dx,dz)*(abs(wx)<.4&&wz>8?1.25:1);if(n<cost[j]-1e-4){cost[j]=n;from[j]=i;open.push([n+hypot(X-ex,Z-ez),j])}
-   }
-  }
-  let p=[];for(let i=ez*W+ex;i>=0&&p.length<400;i=from[i])p.push([x0+(i%W)*c,z0+floor(i/W)*c]);p.reverse()
-  if(p.length<4||from[ez*W+ex]<0)p=[door,[-1,8],[-1,front-2.2]]
-  // Pull the string tight.
-  const free=(a,b)=>{const n=max(1,floor(hypot(b[0]-a[0],b[1]-a[1])/.3));for(let i=1;i<n;i++)if(shut(a[0]+(b[0]-a[0])*i/n,a[1]+(b[1]-a[1])*i/n))return false;return true}
-  const tight=[p[0]];for(let i=0;i<p.length-1;){let j=p.length-1;while(j>i+1&&!free(p[i],p[j]))j--;tight.push(p[j]);i=j}
-  if(inn)tight.unshift([inn.x+.9,inn.z+.5],[inn.x,inn.z+inn.d/2-.3])
-  q=tight.map(([x,z])=>{const w=D.world(x,z);return {x:w.x,y:D.level(x,z),z:w.z,lx:x,lz:z}});routes.set(head.id,q);return q
- }
+ const route=head=>{let q=routes.get(head.id);if(!q)routes.set(head.id,q=wayDown(head));return q}
  const along=(p,s)=>{let i=0;while(i<p.length-2&&s>p[i].l){s-=p[i].l;i++}const a=p[i],b=p[i+1],k=min(1,s/(a.l||1));return {x:a.x+(b.x-a.x)*k,y:a.y+(b.y-a.y)*k,z:a.z+(b.z-a.z)*k,a:atan2(a.x-b.x,a.z-b.z),end:i===p.length-2&&k>=1}}
  const measure=p=>{let L=0;for(let i=0;i<p.length-1;i++)L+=p[i].l=hypot(p[i+1].x-p[i].x,p[i+1].z-p[i].z);p.L=L;return p}
  // --- The plank, and a coil of warp round a post at either end of her.

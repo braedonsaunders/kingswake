@@ -8,6 +8,7 @@ import {again,sayAgain} from '../shared/smallTalk.js'
 import {towns} from '../shared/realm.js'
 import {culprits,inBoards} from '../shared/pillory.js'
 import {district} from '../shared/streets.js'
+import {wayDown} from '../src/ferries.js'
 const PI=Math.PI,atlas=new World().atlas,lanes=laneBoats(atlas)
 function pier(id='west',late=visit.in+10){
  const world=new World(),p=world.add('a'.repeat(64),'Rowan'),n=nextIn(world.atlas,laneBoats(world.atlas),id,500),h=headOf(world.atlas,id),q=h.D.world(0,h.front-3),said=[]
@@ -59,3 +60,16 @@ test('there is somebody in every pillory by day, and one crown in one boot',()=>
  world.w.time=1500;p.noses=[];world.action(p,nose);assert.deepEqual(p.noses,[])
 })
 test('every town tells you where the inn is',()=>{for(const port of ports)assert.ok(district(atlas,port).finger,port.id)})
+
+test('nobody walks over the water to catch the packet',()=>{
+ for(const {id} of ports){
+  const h=headOf(atlas,id),way=wayDown(h),wet=[],hit=[]
+  assert.ok(Math.hypot(way.at(-1).lx+1,way.at(-1).lz-h.front+2.2)<.6,id+' ends at the head of the pier')
+  // Out of the inn door they come through the wall of the lot. After that it is the street.
+  for(let i=h.inn?2:0;i<way.length-1;i++){
+   const a=way[i],b=way[i+1],n=Math.ceil(Math.hypot(b.lx-a.lx,b.lz-a.lz)/.2)
+   for(let k=0;k<=n;k++){const x=a.lx+(b.lx-a.lx)*k/n,z=a.lz+(b.lz-a.lz)*k/n;if(h.D.level(x,z)<.5)wet.push([x.toFixed(1),z.toFixed(1)].join());if(h.D.blocked(x,z))hit.push([x.toFixed(1),z.toFixed(1)].join())}
+  }
+  assert.deepEqual(wet,[],id+' walks on water');assert.ok(hit.length<3,id+' walks through '+hit.join(' '))
+ }
+})
