@@ -250,6 +250,8 @@ function resume(){
  if(g.navPaused)return returnToHelm()
  if(!view){mode('menu');return}
  if(soar.on){mode('fly');lock();return}
+ // Nobody has their feet on anything while they are at the wheel.
+ if(!g.walker&&ocean?.state())return returnToHelm()
  mode('play');lock()
 }
 function modal(title,body,eyebrow='Kingswake',wide=false){

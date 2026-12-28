@@ -464,9 +464,21 @@ function combatHUD(game) {
       const bearing=atan2(from.x-p.x,p.z-from.z)-p.yaw-PI/2
       const timed=remaining<=parryWindow
       const color=timed?safe:move==='crush'?hazard:accent
+      const off=bearing+PI/2-Math.round((bearing+PI/2)/(2*PI))*2*PI
       arc(r,bearing-.61,bearing+.61,'#180f09aa',5)
       arc(r,bearing-.61,bearing-.61+progress*1.22,color,3)
       arc(r,bearing-.014,bearing+.014,ivory,6)
+      // Somebody who cannot be seen is said again, further out and larger, where
+      // the eye is not busy.
+      if(Math.abs(off)>.8){
+        const R=min(cx,cy)*.62,k=.3+.7*progress
+        arc(R,bearing-.3,bearing+.3,'#180f09cc',13)
+        arc(R,bearing-.3*k,bearing+.3*k,color,8)
+        const x=cx+(R+22)*cos(bearing),y=cy+(R+22)*sin(bearing)
+        ctx.save();ctx.translate(x,y);ctx.rotate(bearing);ctx.fillStyle=color
+        ctx.beginPath();ctx.moveTo(-9,-13);ctx.lineTo(10,0);ctx.lineTo(-9,13);ctx.closePath();ctx.fill();ctx.restore()
+        if(move!=='arrow')text(off>2.3||off<-2.3?'BEHIND YOU':off>0?'ON YOUR RIGHT':'ON YOUR LEFT',cx,cy+min(cx,cy)*.36,color,17)
+      }
       if(remaining>=deadline||p.tool!=='sword')return
       deadline=remaining
       const label=move==='arrow'?'ARROW':move==='crush'?'HEAVY':move==='knife'?'KNIFE':''
@@ -603,8 +615,9 @@ function combatHUD(game) {
       }
       if(feedback.direction!=null){
         const angle=feedback.direction-p.yaw-PI/2
-        arc(97,angle-.36,angle+.36,color,3)
-        arc(102,angle-.18,angle+.18,color,1)
+        const bad=kind==='hurt'||kind==='crack'
+        arc(97,angle-.36,angle+.36,color,bad?6:3)
+        arc(bad?106:102,angle-.18,angle+.18,color,bad?4:1)
       }
       const label=cues[kind]||''
       if(label||kind==='hurt'&&n)text(label||'-'+n,

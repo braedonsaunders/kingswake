@@ -531,7 +531,8 @@ export function duel(game,e,p,{gap,same,chase,shift}){
   if(clear)e.angle=bearing(e,p)
   const heavy=captain&&e.beat%2===0||shield&&e.beat%3===1,stab=e.kind==='outrider'&&e.beat%2===0
   const occupied=w.enemies.some(a=>a!==e&&a.target===p.id&&a.wind>now)
-  if(clear&&gap<stats.reach+(stab?.42:0)&&e.next<=now&&!occupied){
+  // They take turns, and leave a beat between one and the next.
+  if(clear&&gap<stats.reach+(stab?.42:0)&&e.next<=now&&!occupied&&!(game.combat.rest.get(p.id)>now)){
     e.beat++;e.move=heavy?'crush':stab?'thrust':'cut'
     e.duration=stats.wind+(heavy?.35:0);e.wind=now+e.duration
     aimAt(e,p);return

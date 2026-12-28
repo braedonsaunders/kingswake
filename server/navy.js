@@ -6,7 +6,7 @@ import {
 import {distanceKm,isPort} from '../shared/realm.js'
 import {harbours,harbour,mooring,isOwn} from '../shared/harbours.js'
 import {tickMagpies,minded,keepStation,run,spill,wing} from './magpies.js'
-import {shotAt,struckSteamer} from './steamers.js'
+import {shotAt,struckSteamer,brush} from './steamers.js'
 import {struckRaid} from './raids.js'
 import {open as openChest} from './boarders.js'
 import {hands,aboard,helmsman,give,wheel,signOff,allAboard,mayTake,takeOut} from './mates.js'
@@ -832,6 +832,8 @@ export function tickNavy(world){
   }else{s.burst=false;s.breath=Math.min(1,(s.breath??1)+dt/burst.rest)}
   const old=s.total
   step(world,s,specs(s),c.helm)
+  const by=brush(world,s,specs(s))
+  if(by){hit(world,s,null,Math.min(16,by.hard*1.6),'rock');msg(world,s,'The '+by.name+' has moved you out of the way  \u00b7  She has a timetable','hull')}
   const far=Math.floor(s.total/500)-Math.floor(old/500)
   if(far)for(const q of hands(world,s))if(q.skills&&aboard(q))q.skills.sailing+=far
   if(p?.first?.s<2)s.ambush=Math.max(s.ambush,s.total+900)

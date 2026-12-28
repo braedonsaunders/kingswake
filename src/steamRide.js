@@ -12,6 +12,9 @@ const {sin,cos,abs,min,max,hypot,atan2,floor,ceil,PI}=Math,wrap=a=>atan2(sin(a),
 const clockFace=t=>{const m=((t%2400/100+6.2)%24)*60,h=floor(m/60),q=floor(m%60/5)*5;return (h%12||12)+':'+String(q).padStart(2,'0')+(h<12?' in the morning':h<17?' in the afternoon':h<21?' in the evening':' at night')}
 const soon=s=>s<50?'less than a minute':s<100?'a minute':ceil(s/60)+' minutes'
 export function makeSteamRide(g,{send,note,converse,modal,resume,dialog}){
+ // Whether the strongbox is what is on the screen. Escape puts any page away
+ // without asking whose it was.
+ const atBox=()=>boxed&&g.mode==='dialog'&&!!document.querySelector('.sb')
  const heard=new Map(),dials=[1,1,1];let last=null,at=0,off=0,blown=-99,told='',yarn=0,chat=0,welcome=null,boxed=false,since=0,lid=0
  const line_=()=>g.steamers,find=id=>line_()?.list.find(l=>l.s.id===id),mine=()=>g.walker?.deck||null
  const state=id=>g.w.province?.steam?.[id],now=()=>line_()?.now()??g.w.time,alarmed=id=>state(id)?.alarm?.until>g.w.time
@@ -42,11 +45,11 @@ export function makeSteamRide(g,{send,note,converse,modal,resume,dialog}){
  const near=(d,x,z,y,r)=>abs(d.y-y)<1.2&&hypot(d.x-x,d.z-z)<r
  function offer(q){
   const d=q.deck,l=find(d.id);if(!l)return null
-  const s=l.at,loud=alarmed(d.id),b=state(d.id),folk=line_().folk,o=folk.of(d.id),armed=['sword','bow'].includes(g.p.tool);let best=null
+  const s=l.at,loud=alarmed(d.id),b=state(d.id),folk=line_().folk,o=folk.of(d.id),armed=['sword','bow'].includes(g.p.tool),clear=(x,z)=>unwalled(d,{x,z,y:d.y});let best=null
   const add=(v,x,z,o)=>{const dx=x-d.x,dz=z-d.z,r=hypot(dx,dz),aim=r<.35?1:(dx*sin(d.yaw)-dz*cos(d.yaw))/r;v+=aim*2-r*.35;if(aim<.1&&r>.8)return;if(!best||v>best.v)best={...o,v}}
-  if(s.port&&s.at>4&&s.left>2&&near(d,5.75,plank.z,Y0,2.6))add(1,6.4,plank.z,{text:'Go ashore at '+town(s.port),go:()=>send('steam',{op:'leave',how:'plank'})})
-  if(g.p.ship?.tow===d.id&&near(d,-5.75,plank.z,Y0,3))add(1,-6.4,plank.z,{text:'Back aboard '+g.p.ship.name,go:()=>send('steam',{op:'leave',how:'ship'})})
-  if(near(d,spots.box.x,spots.box.z,Y0,2.1)){
+  if(s.port&&s.at>4&&s.left>2&&near(d,5.75,plank.z,Y0,2.6)&&clear(6,plank.z))add(1,6.4,plank.z,{text:'Go ashore at '+town(s.port),go:()=>send('steam',{op:'leave',how:'plank'})})
+  if(g.p.ship?.tow===d.id&&near(d,-5.75,plank.z,Y0,3)&&clear(-6,plank.z))add(1,-6.4,plank.z,{text:'Back aboard '+g.p.ship.name,go:()=>send('steam',{op:'leave',how:'ship'})})
+  if(near(d,spots.box.x,spots.box.z,Y0,2.1)&&clear(spots.box.x,spots.box.z)){
    const open=b?.box===today(g.w.time)
    if(open)add(.4,spots.box.x,spots.box.z,{soft:true,still:true,text:'Empty, and the door is open',go(){}})
    else if(b?.white>g.w.time)add(1.2,spots.box.x,spots.box.z,{focus:true,text:'Empty the strongbox  \u00b7  the purser is holding the door',go:()=>send('steam',{op:'box',force:true})})
@@ -123,13 +126,13 @@ export function makeSteamRide(g,{send,note,converse,modal,resume,dialog}){
  }
  function cabin(l,to){g.ferry.paint?.(town(to),'A door that shuts, a bunk that hums, and the paddles counting to four all night long.',()=>send('steam',{op:'cabin',to}),'Aboard the '+l.s.name)}
  // --- The strongbox -------------------------------------------------------------------
- const hints=id=>{const n=noted(id),t=g.w.time,w=(k,f)=>n[k]?f:'<i>\u2026</i>',bit=(k,re)=>{const m=clue(k,id,t).match(re);return m?m[0]:''}
-  return `<span>${w('fiddler','“'+bit('fiddler',/‘[^’]+’/).replace(/[‘’]/g,'')+'”, to get started')}</span><span>${w('aunt',bit('aunt',/\w+ lumps?/)+' of sugar, in the middle of the afternoon')}</span><span>${w('gambler','the last crown on the '+bit('gambler',/(?<=on the )\w+/))}</span>`}
+ const hints=id=>{const n=noted(id),t=g.w.time,w=(k,f,who)=>n[k]?f:'<i>'+who+'</i>',bit=(k,re)=>{const m=clue(k,id,t).match(re);return m?m[0]:''}
+  return `<span>${w('fiddler','“'+bit('fiddler',/‘[^’]+’/).replace(/[‘’]/g,'')+'”, to get started','The first: a tune he likes. The band is aft, upstairs, on the veranda')}</span><span>${w('aunt',bit('aunt',/\w+ lumps?/)+' of sugar, in the middle of the afternoon','The middle one: how he takes his tea. Somebody in the saloon has counted')}</span><span>${w('gambler','the last crown on the '+bit('gambler',/(?<=on the )\w+/),'The last: he plays cards, and not well. Ask whoever wins')}</span>`}
  function tryBox(){
   const d=mine();if(!d)return;boxed=true;at=0;dialog('box');g.talking='steam-box'
   const n=noted(d.id),any=n.fiddler||n.aunt||n.gambler
   modal('The strongbox',`<div class="sb"><div class="sb-clock" id="sb-clock"></div><div class="sb-dials">${dials.map((v,i)=>`<div class="sb-dial" data-i="${i}"><button data-turn="1" aria-label="Up">\u25b2</button><b>${v}</b><button data-turn="-1" aria-label="Down">\u25bc</button></div>`).join('')}</div>
-   <div class="sb-notes">${any?hints(d.id):'<span>Three dials, one to nine. Somebody aboard must know something about the purser.</span>'}</div><button class="action" id="sb-try">Try the handle</button></div>`,'Property of the Line')
+   <div class="sb-notes">${any?'':'<span>Three dials, one to nine, and the purser cannot help thinking about them all day.</span>'}${hints(d.id)}</div><button class="action" id="sb-try">Try the handle</button></div>`,'Property of the Line')
   const e=document.querySelector('.sb');e.onclick=ev=>{const b=ev.target.closest('button');if(!b)return;if(b.id==='sb-try')return tryIt();const i=+b.closest('.sb-dial').dataset.i;at=i;turn(i,+b.dataset.turn)}
   mark();tick()
  }
@@ -137,7 +140,7 @@ export function makeSteamRide(g,{send,note,converse,modal,resume,dialog}){
  function turn(i,k,to){dials[i]=to||((dials[i]-1+k+9)%9)+1;const e=document.querySelectorAll('.sb-dial')[i];if(!e)return;e.querySelector('b').textContent=dials[i];e.classList.remove('up','down');void e.offsetWidth;e.classList.add(k>0?'up':'down');setTimeout(()=>e.classList.remove('up','down'),170);g.sound?.play?.('pick',.5);mark()}
  const tryIt=()=>{send('steam',{op:'box',code:[...dials]});g.sound?.play?.('gate',.35)}
  function key(k){
-  if(!boxed||!document.querySelector('.sb'))return false
+  if(!atBox())return false
   if(/^(Digit|Numpad)[1-9]$/.test(k)){turn(at,1,+k.at(-1));at=min(2,at+1);mark();return true}
   if(k==='ArrowLeft'||k==='KeyA'){at=max(0,at-1);mark();return true}
   if(k==='ArrowRight'||k==='KeyD'||k==='Tab'){at=(at+1)%3;mark();return true}
@@ -184,14 +187,14 @@ export function makeSteamRide(g,{send,note,converse,modal,resume,dialog}){
   if(m.op==='steel'){if(here)sayAs('Put that away! There are aunts aboard!','A deckhand','hand',3);return}
   if(m.op==='alarm'){
    if(close){g.sound?.emit?.('bell-alarm',{at:pos});blast(1,.5);blast(1,1.4);blast(1,2.3)}
-   if(here&&me)g.places.say({box:'The purser has looked in the box',known:'They know your face',shot:'They were expecting you',white:'Nobody is going to stop you',purse:'“Robbery!”',steel:'The guards turn out'}[m.why]||'The guards turn out',m.why==='white'?'The guards have laid their clubs in a row, tidily. The purser is holding the office door open and looking at you like a schoolteacher.':'Every guard on the '+name+' is on the way. Fight, hide in the coal, or go over the rail.',{kind:'Alarm',time:7})
+   if(here&&me)g.places.say({box:'The purser has looked in the box',caught:'Caught with a hand on the dial',known:'They know your face',shot:'They were expecting you',white:'Nobody is going to stop you',purse:'“Robbery!”',steel:'The guards turn out'}[m.why]||'The guards turn out',m.why==='white'?'The guards have laid their clubs in a row, tidily. The purser is holding the office door open and looking at you like a schoolteacher.':'Every guard on the '+name+' is on the way. Fight, hide in the coal, or go over the rail.',{kind:'Alarm',time:7})
    return
   }
   if(m.op==='wheel'){if(close){g.sound?.emit?.('mast-crack',{at:pos});blast(.9,.6)}return}
   if(m.op==='white'){if(close){blast(.7);blast(.5,.8)}if(l?.d<260)setTimeout(()=>sayAs('All right! All right! There are aunts aboard!','A deckhand','hand',3.4),1500);return}
   if(m.op==='calm'){if(here)note('The guards stand down');return}
   if(m.op==='missed'){if(me)note('Far behind you, a purser opens an empty box');return}
-  if(m.op==='seen')return sayAs('Can I help you with something?',purserOf(m.id),'purser',3)
+  if(m.op==='seen'){shutBox();return sayAs(m.again?'That is twice. Guards!':'Can I help you with something?',purserOf(m.id),'purser',3)}
   if(m.op==='empty')return note('There is a receipt in it. That is all')
   if(m.op==='shut'){const e=document.querySelector('.sb');g.sound?.play?.('thump',.7);if(e){e.classList.remove('no');void e.offsetWidth;e.classList.add('no');const c=document.querySelector('.sb-notes');if(c){let p=c.querySelector('.r');if(!p){p=document.createElement('span');p.className='r';c.append(p)}p.textContent=(m.right?spelled[m.right][0].toUpperCase()+spelled[m.right].slice(1)+' of them clicked. ':'Nothing clicked. ')+(m.last?'':m.left===1?'One more wrong guess and the bell rings.':'')}}if(m.last)shutBox();return}
   if(m.op==='open'){if(l)l.lift=true;if(close)g.sound?.emit?.('gate',{at:pos});if(me){shutBox();g.sound?.play?.('treasure',1);if(m.first)setTimeout(()=>g.places.say('The spare whistle','Brass, as long as your hand, in the corner behind the money. The label says SPARE. Steamers will stop for you now, whether they like it or not.',{kind:'A keepsake',note:'J · Lake book',time:9}),1600);if(m.quiet)setTimeout(()=>note('The purser will be back at the desk before long'),4200)}return}
@@ -199,7 +202,7 @@ export function makeSteamRide(g,{send,note,converse,modal,resume,dialog}){
   if(m.op==='dry')return g.sound?.words?.(dry.replace(/[“”]/g,''),{by:'A passenger',secs:3})
   if(m.op==='supper'){g.sound?.play?.('munch',.9);note('The whitefish was the right choice');return}
  }
- function shutBox(){if(document.querySelector('.sb')){boxed=false;resume()}}
+ function shutBox(){const up=atBox();boxed=false;if(up)resume()}
  // The server has put us somewhere, or taken us off.
  function moved(m){
   const o=m.steam;if(!o)return;const l=find(o.id),name=l?.s.name||'steamer'
@@ -212,7 +215,7 @@ export function makeSteamRide(g,{send,note,converse,modal,resume,dialog}){
  let called='',bell=-99
  function update(dt){
   const list=line_()?.list;if(!list)return
-  if(boxed){if(!document.querySelector('.sb'))boxed=false;else if(g.clock-since>.25){since=g.clock;tick();const d=mine();if(!d||alarmed(d.id))shutBox()}}
+  if(boxed){if(!atBox())boxed=false;else if(g.clock-since>.25){since=g.clock;tick();const d=mine();if(!d||alarmed(d.id))shutBox()}}
   const d=mine()
   if(welcome&&g.clock>welcome.at){const l=find(welcome.id);welcome=null;if(l&&!alarmed(l.s.id))g.places.say('The '+l.s.name,next(l)+' '+({arm:'Four towns and an hour of the West Arm.',north:'The north shore, the sugar bush and the light at Lamplighters’ Rest.',long:'The long way round, with six of her sisters.',middle:'Up the middle and through the islands.',east:'The big water, and Bellsound at the end of it.'}[l.s.round.id]||''),{kind:line.name,time:7})}
   // She blows for the pier, and somebody calls out the town.
@@ -240,7 +243,9 @@ export function makeSteamRide(g,{send,note,converse,modal,resume,dialog}){
  const rail=q=>q.deck&&overside(q.deck,sin(q.deck.yaw),-cos(q.deck.yaw))
  // Whether the ship in question is mine and on a line.
  const berthOf=s=>{const l=s?.tow&&find(s.tow);if(!l)return null;const h=specs(s);const p=toWorld(l.at,-(8.1+h.B/2),6);return {x:p.x,z:p.z,yaw:l.at.yaw}}
- const api={step:{x:0,z:0},carry,pace,offer,pier,verb,board,sea,times,event,moved,update,key,noises,band,where,rail,berthOf,poseOf,town,get deck(){return mine()},get alarm(){const d=mine();return !!d&&alarmed(d.id)},near:(...a)=>line_()?.folk.near(...a)||[],
+ // Whether a wall stands between two places on this deck, both given in the world.
+ const sight=(a,b)=>{const d=mine();if(!d)return true;const s=poseOf(d.id),p=toShip(s,a.x,a.z),q=toShip(s,b.x,b.z);return unwalled({...p,y:d.y},{...q,y:d.y})}
+ const api={sight,step:{x:0,z:0},carry,pace,offer,pier,verb,board,sea,times,event,moved,update,key,noises,band,where,rail,berthOf,poseOf,town,get deck(){return mine()},get alarm(){const d=mine();return !!d&&alarmed(d.id)},near:(...a)=>line_()?.folk.near(...a)||[],
   state(){const d=mine(),l=d&&find(d.id);return d?{ship:d.id,x:+d.x.toFixed(2),z:+d.z.toFixed(2),y:+d.y.toFixed(2),yaw:+d.yaw.toFixed(2),speed:+(l?.at.speed||0).toFixed(1),port:l?.at.port,to:l?.at.to,eta:l?.at.eta,left:l?.at.left,alarm:alarmed(d.id),box:boxed?[...dials]:null,notes:Object.keys(noted(d.id))}:null}}
  return api
 }

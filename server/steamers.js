@@ -15,6 +15,7 @@ import {pullUp,chase} from './navy.js'
 import {hands,aboard} from './mates.js'
 import {roadThreat} from '../shared/marches.js'
 import {wanted} from './justice.js'
+import {tell as lore} from './places.js'
 // The Thripp Line, as far as anybody can lay a hand on it. Where the ships are
 // is nobody's business here; the clock sees to that. What is kept is who is
 // aboard, who has paid, which box has been opened and who has been told to stop.
@@ -167,6 +168,35 @@ export function struckSteamer(world,firer,b){
  for(const s of berths.list){if(abs(s.x-b.x)+abs(s.z-b.z)>40)continue;const l=toShip(s,b.x,b.z);if(abs(l.x)<(abs(l.z)<9?7.3:4.6)&&abs(l.z)<22.5){shotAt(world,firer,b.x,b.z);wound(world,firer,s,b);return true}}
  return false
 }
+// She weighs four hundred tons and she has a timetable. Anything smaller that is
+// in the way goes to one side of her, and comes to no great harm.
+const waist=z=>abs(z)<9.4?7.5:4.9*Math.sqrt(max(0,1-(abs(z)/23.4)**4))
+let nearby={at:-9,world:null,list:[]}
+export function brush(world,s,h){
+ if(!world.w.province||!world.atlas||s.tow||s.passage)return false
+ const {w}=world,now=w.time
+ if(nearby.world!==world||now-nearby.at>2||now<nearby.at)nearby={at:now,world,list:ships.map(o=>poseOf(world,o.id)).filter(a=>[...world.active.values()].some(p=>p.ship?.active&&hypot(a.x-p.ship.x,a.z-p.ship.z)<400)).map(a=>a.ship.id)}
+ for(const id of nearby.list){
+  const a=poseOf(world,id);if(hypot(a.x-s.x,a.z-s.z)>24+h.L)continue
+  // Three places along the keel; whichever is furthest into her decides.
+  let deep=0,best=null
+  for(const k of [-.4,-.2,0,.2,.4]){
+   const fx=s.x+sin(s.yaw)*h.L*k,fz=s.z-cos(s.yaw)*h.L*k,l=toShip(a,fx,fz),r=h.B*(abs(k)>.3?.3:.5)+.25
+   if(abs(l.z)>23.4+r)continue
+   const side=waist(l.z)+r-abs(l.x),end=23.4+r-abs(l.z);if(side<=0)continue
+   const out=min(side,end);if(out>deep){deep=out;best={k,x:end<side?0:l.x<0?-1:1,z:end<side?(l.z<0?-1:1):0}}
+  }
+  if(!best)continue
+  const step=min(1.1,deep),nx=best.x*cos(a.yaw)-best.z*sin(a.yaw),nz=best.x*sin(a.yaw)+best.z*cos(a.yaw)
+  const q={x:s.x+nx*step,z:s.z+nz*step};if(world.atlas.height(q.x,q.z)<-1.2){s.x=q.x;s.z=q.z}
+  // How fast the two of them were coming together, and which end was pushed.
+  const v=(sin(s.yaw)*s.speed-sin(a.yaw)*a.speed)*nx+(-cos(s.yaw)*s.speed+cos(a.yaw)*a.speed)*nz,across=nx*cos(s.yaw)+nz*sin(s.yaw)
+  s.yaw+=max(-.03,min(.03,across*best.k*step*.09));if(v<0){s.speed*=.9;s.sway*=.5}
+  if(v<-1.5&&!(s.bump>now)){s.bump=now+5;return {id,hard:-v,name:a.ship.name}}
+  return true
+ }
+ return false
+}
 // Every ball that goes home is written down. She gives in long before she sinks.
 function wound(world,firer,s,ball){
  const {w}=world,p=[...world.active.values()].find(q=>q.ship===firer);if(!p)return
@@ -192,12 +222,12 @@ export function alarm(world,p,id,why){
  }
  (p.line??={}).barred=w.time+DAY;say(world,id,'alarm',{by:p.id,why:many?why:'white'})
 }
-const inOffice=d=>d.y<Y0+1&&abs(d.x)<3.4&&d.z>office.z0-.3&&d.z<office.z1+.3
 function box(world,p,a){
- const d=deckOf(p),{w}=world,now=w.time;if(!d||d.y>Y0+1||hypot(d.x-spots.box.x,d.z-spots.box.z)>2.3)return
+ const d=deckOf(p),{w}=world,now=w.time;if(!d||d.y>Y0+1||hypot(d.x-spots.box.x,d.z-spots.box.z)>2.3||!unwalled(d,{...spots.box,y:d.y}))return
  const id=d.id,b=page(w,id),given=b.white>now,loud=given||b.alarm&&b.alarm.until>now,day=today(now),reply=(op,o)=>world.emit({type:'steam',id,op,only:p.id,...o})
  if(b.box===day)return reply('empty')
- const he=purser(id,now);if(!loud&&(he.in||he.near))return reply('seen')
+ // Once is a mistake. Twice, with him looking, is a robbery.
+ const he=purser(id,now);if(!loud&&(he.in||he.near)){const again=b.seen>now-300;b.seen=now;reply('seen',{again});if(again){b.seen=0;alarm(world,p,id,'caught');wanted(world,p,1,'steamer')}return}
  if(a.force===true){if(!loud)return;if(w.province.enemies.some(e=>e.group==='steam:'+id&&e.hp>0))return tell(world,p,'Not while the guards are up')}
  else{
   const c=a.code;if(!Array.isArray(c)||c.length!==3||!c.every(Number.isInteger))return
@@ -209,7 +239,7 @@ function box(world,p,a){
  }
  const n=inBox(id,now);b.box=day;b.wrong=0;w.stock.gold+=n
  const L=p.line??={};L.jobs=(L.jobs||0)+1;L.took=(L.took||0)+n;L.last=n
- p.keeps??=[];const first=!p.keeps.includes('whistle');if(first)p.keeps.push('whistle')
+ p.keeps??=[];const first=!p.keeps.includes('whistle');if(first){p.keeps.push('whistle');lore(world,p)}
  // He will not notice until he sits down again. After that there is not long.
  if(!loud)b.found={at:now+he.left+14,by:p.id}
  say(world,id,'open',{by:p.id,n,quiet:!loud,first,given});tell(world,p,'+'+n+' crowns'+(first?'  ·  and a brass whistle':''),'coin')
@@ -300,7 +330,7 @@ export function tickSteamers(world){
    else if(o?.active&&!p.travel&&!o.board&&!p.mate&&chase(world,o))delete b.sent
   }
   if(b.at&&lagOf(b,now)===0&&now>b.until){delete b.at;delete b.until;delete b.lag}
-  if(!b.at&&!b.alarm&&!b.found&&!b.sent&&!(b.mend>now)&&!(b.angry>now)&&!(b.hailed>now)&&!(b.fell>now)&&b.box!==today(now)&&b.day!==today(now))delete all[id]
+  if(!b.at&&!b.alarm&&!b.found&&!b.sent&&!(b.mend>now)&&!(b.angry>now)&&!(b.hailed>now)&&!(b.seen>now-300)&&!(b.fell>now)&&b.box!==today(now)&&b.day!==today(now))delete all[id]
  }
  // Nobody stands on a deck that has gone.
  const lost=e=>e.deck&&!e.deck.hull&&!all[e.deck.id]?.alarm;if(land.enemies.some(lost))land.enemies=land.enemies.filter(e=>!lost(e))

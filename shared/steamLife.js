@@ -90,7 +90,7 @@ export const cries={hove:name=>`The ${name} has stopped her engines`,off:'All as
 // Places to be. The first few of each are always taken; the rest fill up by day.
 const out=[];const add=(x,z,l,a,clip,kind='any')=>out.push({x,z,l,a,clip,kind})
 for(const f of [-1,1]){
- for(let i=0;i<8;i++){const z=3.1+(i+.5)*.8;if((i*7+f)%5)add(f*1.85+f*.6,z+.03*sin(i*5),1,f>0?Math.PI/2:-Math.PI/2,'sit','table');if((i*7-f)%5&&i%3)add(f*1.85-f*.62,z,1,f>0?-Math.PI/2:Math.PI/2,'sit','table')}
+ for(let i=0;i<8;i++){const z=3.1+(i+.5)*.8;if((i*7+f)%5)add(f*1.85+f*.6,z+.03*sin(i*5),1,f>0?Math.PI/2:-Math.PI/2,'dine','table');if((i*7-f)%5&&i%3)add(f*1.85-f*.62,z,1,f>0?-Math.PI/2:Math.PI/2,'dine','table')}
  for(const z of [-6.6,-2.8,4.6,8.2])for(const e of [-.28,.28])add(f*3.52,z+e,1,-f*Math.PI/2,'sit','bench')
  for(const z of [-9.6,-4.6,2.9,6.4,10.6,14.4])add(f*4.32,z,1,-f*Math.PI/2+.2*f*sin(z),'lean','rail')
  add(f*4.18,-8.6,2,-f*Math.PI/2,'gaze','rail');add(f*4.18,10.4,2,-f*Math.PI/2,'gaze','rail');add(f*3.6,11.6,2,-f*Math.PI/2,'gaze','rail');add(f*2.2,-18.0,0,.3*f,'gaze','rail');add(f*3.2,20.2,0,Math.PI-f*.5,'gaze','rail')
@@ -98,10 +98,10 @@ for(const f of [-1,1]){
 add(-.7,-11.0,1,.5,'idle','talk');add(.35,-10.9,1,-1.1,'idle','talk')
 export const places=out
 export const dancers=[[-1.0,13.9],[.7,14.0],[-2.5,13.2],[-.3,15.6]]
-export const band=[{x:1.75,z:15.6,a:2.7,as:'bard',clip:'lute'},{x:2.95,z:15.9,a:2.9,as:'fiddler',clip:'lute'}]
+export const band=[{x:1.75,z:15.6,a:2.7,as:'bard',clip:'lute'},{x:2.95,z:15.9,a:2.9,as:'fiddler',clip:'fiddle'}]
 export const crew={
- captain:{x:0,z:-8.4,l:2,a:0,as:'captain'},steward:{x:-2.78,z:-2.5,l:1,a:-Math.PI/2,as:'innkeep'},
- aunt:{x:2.62,z:-3.1,l:1,a:Math.PI/2,as:'noble',clip:'sit'},gambler:{x:-2.5,z:-7.75,l:1,a:-Math.PI/2+.3,as:'merchant',clip:'sit'},fiddler:{x:1.75,z:15.6,l:1,a:2.7,as:'bard',clip:'lute'}
+ captain:{x:0,z:-8.5,l:2,a:0,as:'captain'},steward:{x:-2.78,z:-2.5,l:1,a:-Math.PI/2,as:'innkeep'},
+ aunt:{x:2.62,z:-3.1,l:1,a:Math.PI/2,as:'noble',clip:'sit'},gambler:{x:-2.5,z:-7.75,l:1,a:-Math.PI/2+.3,as:'merchant',clip:'dine'},fiddler:{x:1.75,z:15.6,l:1,a:2.7,as:'bard',clip:'lute'}
 }
 export const floorY=[Y0,Y1,Y2]
 export {line}

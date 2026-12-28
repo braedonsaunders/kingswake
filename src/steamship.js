@@ -326,10 +326,10 @@ function inside(b){
  {const z=-2.45,L=2.9,x=-2.3;b.box('oak',WALNUT,x,Y1,z,.5,1.02,L);const v=b.at(x+.25,Y1,z,PI/2);for(let i=0;i<4;i++)fielded(v,0x97663c,(i+.5)*L/4-L/2-.3,(i+.5)*L/4-L/2+.3,.16,.86,.004,.06);b.box('oak',0xb8854f,x,Y1+1.02,z,.66,.06,L+.12);b.tube('brass',GOLD,[[x+.42,Y1+.2,z-L/2],[x+.42,Y1+.2,z+L/2]],.025,8)
   for(let i=0;i<9;i++)b.put(['bottle','goblet','bottle','pitcher','bottle','mug','bottle','goblet','vase'][i],x-.05+.1*(i%2),Y1+1.08,z-L/2+.25+i*.3,i,1);b.put('keg',x,Y1+1.08,z+L/2-.25,PI/2,.42)}
  // A round table for people who have finished with the scenery.
- b.put('roundtable',-1.72,Y1,-7.4,.3,.84);for(const [x,z,a] of [[-2.55,-7.75,PI/2+.3],[-1.35,-8.2,-.3],[-1.15,-6.55,PI+.3]])bentwood(b,x,Y1,z,a);for(let i=0;i<5;i++)b.box('canvas',0xf6efdc,-1.9+i*.09,Y1+.845,-7.2+.05*(i%2),.065,.003,.1);b.put('gold',-1.45,Y1+.84,-7.5,1,.6)
+ b.put('roundtable',-1.72,Y1,-7.4,.3,.76);for(const [x,z,a] of [[-2.55,-7.75,PI/2+.3],[-1.35,-8.2,-.3],[-1.15,-6.55,PI+.3]])bentwood(b,x,Y1,z,a);for(let i=0;i<5;i++)b.box('canvas',0xf6efdc,-1.9+i*.09,Y1+.765,-7.2+.05*(i%2),.065,.003,.1);b.put('gold',-1.45,Y1+.76,-7.5,1,.6)
  // The Line's organ, and the chair it has always been.
  {const v=b.at(2.68,Y1,-7.6,-PI/2);v.box('oak',WALNUT,0,0,-.1,1.35,.85,.5);v.box('oak',HONEY,0,.72,.22,1.25,.06,.3);v.box('lime',0xf6f0e0,0,.782,.24,1.1,.015,.2);for(let i=0;i<16;i++)if(i%7!==2&&i%7!==6)v.box('plain',0x16130f,-.5+i*.066,.797,.2,.03,.012,.12);v.box('oak',WALNUT,0,.85,-.2,1.35,.95,.28);for(let i=0;i<13;i++){const h=.75+.5*abs(i-6)/6;v.round('gilt',GOLD,-.54+i*.09,.95,.0,.036,h,.036,10)}v.put('stool',0,0,.68,0,1.1);for(const f of sides){v.put('candlestick',f*.56,1.8,-.2,0,1);v.effect('wick',f*.56,2.0,-.2,.03,.06)}}
- b.put('chair',2.66,Y1,-3.1,-PI/2,.72);b.put('sidetable',2.62,Y1,-2.25,0,.62);b.put('pitcher',2.62,Y1+.45,-2.25,1,.8);picture(b.at(S.x-.06,Y1,-3.1,-PI/2),'chart',0,1.95,.02,.62,.5)
+ b.put('chair',2.66,Y1,-3.1,-PI/2,.72);b.put('sidetable',2.62,Y1,-2.25,0,.62);b.put('pitcher',2.62,Y1+.45,-2.25,1,.8);picture(b.at(S.x-.17,Y1,-3.1,-PI/2),'chart',0,1.95,.02,.62,.5)
  b.put('clock',-.0-1.3,Y1,S.z0+.28,0,1)
 }
 function officeRoom(b){
@@ -370,7 +370,11 @@ lamps.push([0,Y1-.3,-11.6,.9],[0,Y1-.3,16.5,.9],[0,Y2-.32,-10,.9])
 // What throws light on her decks, for whoever adds it up: x y z, how much, and the room it is shut in.
 export const glows=[...lamps.map(([x,y,z,s])=>[x,y-.1,z,13*s,'']),...[-7.45,-3.3,3.6,6.3,9.1].map(z=>[0,Y1+2.1,z,17,'saloon']),[.2,Y0+2.3,-7.6,19,'office'],[-1.35,Y0+1.3,-8,5,'office'],[0,Y2+2.3,(house.z0+house.z1)/2,9,'house']]
 function festoon(b){
- const dyes=[0xffb54a,0xff6a3a,0xffd98a,0x9fd08a],line=(a,c,n,sag)=>{const P=t=>[a[0]+(c[0]-a[0])*t,a[1]+(c[1]-a[1])*t-sag*4*t*(1-t),a[2]+(c[2]-a[2])*t];b.cord(Array.from({length:9},(_,i)=>P(i/8)),.01,0x3a332a,4);for(let i=0;i<n;i++){const p=P((i+.5)/n);lathe(b,'fire',dyes[i%4],p[0],p[1]-.3,p[2],[[.03,0],[.075,.02],[.115,.06],[.135,.115],[.13,.165],[.1,.215],[.06,.245],[.03,.25]],16,.42);if(i%2)b.effect('halo',p[0],p[1]-.18,p[2],1.7)}}
+ const dyes=[0xffb54a,0xff6a3a,0xffd98a,0x9fd08a]
+ // Paper, pleated on hoops: brightest where the candle is, dark at every hoop.
+ const paper=(c,x,y,z)=>{const n=9,R=h=>.05+.092*sqrt(max(0,1-pow((h-.5)/.52,2))),Y=h=>.02+.25*h;for(let j=0;j<n;j++){const h=j/n,m=(j+.5)/n,e=(j+1)/n,w=.2+.3*Math.exp(-pow((m-.42)/.3,2));lathe(b,'fire',c,x,y,z,[[R(h)*.955,Y(h)],[R(m),Y(m)]],18,w);lathe(b,'fire',c,x,y,z,[[R(m),Y(m)],[R(e)*.955,Y(e)]],18,w*.62)}
+  for(const [r,q] of [[.056,0],[.056,.262]])b.round('sash',0x1b1512,x,y+q,z,r,.024,r,12);b.cord([[x,y+.28,z],[x,y+.34,z]],.005,0x1b1512,4)}
+ const line=(a,c,n,sag)=>{const P=t=>[a[0]+(c[0]-a[0])*t,a[1]+(c[1]-a[1])*t-sag*4*t*(1-t),a[2]+(c[2]-a[2])*t];b.cord(Array.from({length:9},(_,i)=>P(i/8)),.01,0x3a332a,4);for(let i=0;i<n;i++){const p=P((i+.5)/n);paper(dyes[i%4],p[0],p[1]-.31,p[2]);if(i%2)b.effect('halo',p[0],p[1]-.17,p[2],1.7)}}
  for(const f of sides)b.tube('white',WHITE,[[f*4.55,Y1,16.8],[f*4.55,Y1+3.3,16.8]],.05,8)
  for(const [a,c] of [[[-4.5,Y2-.1,12.7],[4.55,Y1+3.25,16.8]],[[4.5,Y2-.1,12.7],[-4.55,Y1+3.25,16.8]],[[-4.55,Y1+3.25,16.8],[4.55,Y1+3.25,16.8]],[[-4.5,Y2-.1,12.7],[-4.55,Y1+3.25,16.8]],[[4.5,Y2-.1,12.7],[4.55,Y1+3.25,16.8]]])line(a,c,7,.35)
  // Where the band sits.

@@ -1,4 +1,5 @@
 // What people do when they have got to where they were going.
+import {Matrix4,Quaternion,Vector3} from 'three'
 const {sin,cos,PI,max,min,floor}=Math
 const ease=(x,a,b)=>{x=min(1,max(0,(x-a)/(b-a)));return x*x*(3-2*x)}
 const bend=(b,y)=>{b.hips.position.y-=y;const k=Math.acos(max(.2,1-y/.86));for(const [thigh,calf]of b.legs){thigh.rotation.x+=k;calf.rotation.x-=2*k}}
@@ -10,6 +11,55 @@ const arms=(b,x,e,n=0,X=x,E=e,N=n)=>{b.L.a.rotation.set(x,n,.1);b.L.e.rotation.s
 // palm to whoever it is for.
 export const beckon=(b,t,x,y,flex,k=1)=>{const s=.34*k*sin(t*9.6);b.L.a.rotation.set(x+.04*s,y,.05,'YZX');b.L.e.rotation.set(flex-.7*s,0,.64*s);b.L.h.rotation.set(-.1*k,-.55*k,.2*k*sin(t*9.6-.8))}
 // Down on a thwart, with the feet out in front.
+// An arm sent to a place: the shoulder and the elbow are worked out from where
+// the palm has to be. on: 'chest', or null for the ground they stand on. way:
+// where the fingers point; palm: what the palm looks at, or thumb: where that is.
+const vec=(x=0,y=0,z=0)=>new Vector3(x,y,z),C=new Matrix4(),qC=new Quaternion(),S=vec(),W=vec(),F=vec(),U=vec(),X=vec(),axis=vec(),pole=vec(),up=vec(),low=vec(),M=new Matrix4(),q1=new Quaternion(),q2=new Quaternion(),aim=new Quaternion(),half=new Quaternion(),flat=vec(),one=vec(1,1,1),down=.085
+const frame=(bone,m)=>{m.identity();for(let b=bone;b?.isBone;b=b.parent){b.updateMatrix();m.premultiply(b.matrix)}return m}
+export function put(limb,s,at,{on='chest',way,palm,thumb,elbow}={}){
+ frame(limb.a.parent,C);C.decompose(flat,qC,X);const chest=on==='chest'
+ W.set(...at);F.set(...way).normalize();if(chest){W.applyMatrix4(C);F.applyQuaternion(qC)}
+ if(thumb){U.set(...thumb);if(chest)U.applyQuaternion(qC)}else{U.set(...palm);if(chest)U.applyQuaternion(qC);U.crossVectors(F,U).multiplyScalar(s)}
+ U.addScaledVector(F,-U.dot(F)).normalize()
+ // Fingers are -y of the hand, the thumb is -z of it.
+ up.copy(F).negate();low.copy(U).negate();X.crossVectors(up,low);aim.setFromRotationMatrix(M.makeBasis(X,up,low))
+ W.addScaledVector(F,-down);S.copy(limb.a.position).applyMatrix4(C)
+ const a=limb.e.position.length(),f=limb.h.position.length(),d=Math.max(.12,Math.min(W.distanceTo(S),(a+f)*.997));axis.subVectors(W,S).normalize()
+ const along=(d*d+a*a-f*f)/(2*d),out=Math.sqrt(Math.max(1e-6,a*a-along*along))
+ pole.set(...(elbow||[s*.55,-.85,.3])).applyQuaternion(qC);pole.addScaledVector(axis,-pole.dot(axis)).normalize()
+ // The upper arm, with the hinge of the elbow square to the bend.
+ up.copy(axis).multiplyScalar(along).addScaledVector(pole,out).normalize();low.copy(axis).multiplyScalar(d).addScaledVector(up,-a).normalize()
+ const bent=Math.acos(max(-1,min(1,up.dot(low))));flat.copy(low).addScaledVector(up,-low.dot(up));if(flat.lengthSq()<1e-6)flat.copy(pole).negate().addScaledVector(up,pole.dot(up));flat.normalize()
+ const y=up.clone().negate(),z=flat.clone().negate();X.crossVectors(y,z);q1.setFromRotationMatrix(M.makeBasis(X,y,z))
+ limb.a.quaternion.copy(q2.copy(qC).invert().multiply(q1))
+ limb.e.quaternion.setFromAxisAngle(vec(1,0,0),bent);q1.multiply(limb.e.quaternion)
+ // Half of the turn of the wrist is done by the forearm.
+ q2.copy(q1).invert().multiply(aim);const twist=2*Math.atan2(q2.y,q2.w),t=Math.atan2(sin(twist),cos(twist))*.55
+ half.setFromAxisAngle(vec(0,1,0),t);limb.e.quaternion.multiply(half);q1.multiply(half);limb.h.quaternion.copy(q1.invert().multiply(aim))
+}
+const both=(b,f)=>{for(const s of [1,-1])f(s>0?b.L:b.R,s)}
+// Round something wide, and under something that is not.
+const wide=b=>both(b,(l,s)=>put(l,s,[s*.352,-.03,-.37],{way:[-s*.08,-.42,-.9],palm:[-s,0,0]}))
+const cradle=b=>both(b,(l,s)=>put(l,s,[s*.185,-.118,-.36],{way:[-s*.62,.02,-.78],palm:[0,1,0]}))
+// A hand on the outside of what lies along the shoulder.
+const steady=b=>put(b.L,1,[.335,.41,-.27],{way:[-.1,.92,-.3],palm:[-1,0,0],elbow:[.5,-.8,-.35]})
+// The other hand on the same handle: tilt is how the tool lies in the first one,
+// and by how much further along it the second takes hold.
+const H=new Matrix4(),qH=new Quaternion(),grip=vec(),shaft=vec()
+const second=(b,tilt,by,way=[.55,-.35,-.75],aside=0)=>{
+ frame(b.L.h,H);H.decompose(grip,qH,X);shaft.set(0,cos(tilt),sin(tilt)).applyQuaternion(qH);grip.set(0,-down,0).applyMatrix4(H).addScaledVector(shaft,by)
+ if(aside)grip.addScaledVector(up.set(0,-sin(tilt),cos(tilt)).applyQuaternion(qH),aside)
+ put(b.R,-1,grip.toArray(),{on:null,way,thumb:shaft.toArray(),elbow:[-.6,-.8,.15]})
+}
+// A hand on a handle that points from it towards along, in the frame of the
+// ground. tilt is how the crowd carries that tool.
+const wield=(l,s,at,along,palm,tilt,elbow)=>{
+ const D=vec(...along).normalize(),x=vec(...palm);x.addScaledVector(D,-x.dot(D)).normalize().multiplyScalar(-s);const e=vec().crossVectors(x,D),y=D.clone().multiplyScalar(cos(tilt)).addScaledVector(e,-sin(tilt)),z=D.multiplyScalar(sin(tilt)).addScaledVector(e,cos(tilt))
+ put(l,s,at,{on:null,way:y.negate().toArray(),thumb:z.negate().toArray(),elbow})
+}
+const mid3=(a,b,c,u)=>a.map((v,i)=>v*(1-u)*(1-u)+(4*b[i]-v-c[i])*u*(1-u)+c[i]*u*u)
+// Where a fiddle goes, in the frame of the chest, and what crosses it.
+export const violin=(()=>{const y=vec(-.44,-.04,-.9).normalize(),z=vec(.3,.95,-.1);z.addScaledVector(y,-z.dot(y)).normalize();const x=vec().crossVectors(y,z),o=vec(-.075,.42,-.115).addScaledVector(y,.17);return {x,y,z,o,at:(u,v,w=0)=>o.clone().addScaledVector(x,u).addScaledVector(y,v).addScaledVector(z,w)}})()
 const aboard=(b,calf)=>{b.hips.position.y-=.42;for(const [thigh,low,foot]of b.legs){thigh.rotation.x=1.42;low.rotation.x=calf;foot.rotation.x=.1}}
 const dip=(b,t,f)=>{
  const c=t/1.68%1,pull=ease(c,.04,.5)*(1-ease(c,.6,.98)),out=1-pull,lift=ease(c,.5,.64)*(1-ease(c,.86,1)),low=f>0?b.L:b.R,top=f>0?b.R:b.L
@@ -37,9 +87,11 @@ export const acts={
   b.R.a.rotation.set(.74+.06*r,.18*rub,-.16+.12*rub);b.R.e.rotation.set(.86+.12*r,-.5*rub,0);b.R.h.rotation.set(.62-.5*rub,1.2*rub,0)
   if(!o.loaded){b.L.a.rotation.set(.74-.06*r,-.18*rub,.16-.12*rub);b.L.e.rotation.set(.86-.12*r,.5*rub,0);b.L.h.rotation.set(.62-.5*rub,-1.2*rub,0)}
  },
+ // Held up to the light, and now and then a page.
  read(b,t){
-  const n=sin(t*.5);b.head.rotation.x=.05-.1*ease(sin(t*.21),.1,.6);b.head.rotation.y=.16*n
-  b.R.a.rotation.set(.62,.42,.1);b.R.e.rotation.set(2.02+.04*sin(t*2),.3,0);b.R.h.rotation.set(.2,.3,0);b.chest.rotation.x+=.02;b.hips.rotation.z=.03*n
+  const n=sin(t*.5),turn=ease(sin(t*.7),.93,1),s=.012*sin(t*.9);b.head.rotation.x=-.24-.08*ease(sin(t*.21),.1,.6);b.head.rotation.y=.1*n;b.chest.rotation.x+=.02;b.hips.rotation.z=.03*n
+  put(b.L,1,[.1,.13+s,-.33],{way:[-.62,.62,-.46],thumb:[.42,.7,.3]})
+  put(b.R,-1,[-.075+.12*turn,.1+s+.07*turn,-.33-.03*turn],{way:[.7,.5,-.5],palm:[.1,.5,-.8]})
  },
  // A tally: point, count, start again.
  tally(b,t){
@@ -48,12 +100,9 @@ export const acts={
   b.R.a.rotation.set(1.12+.1*jab,at,-.06);b.R.e.rotation.set(.36-.16*jab,0,0);b.R.h.rotation.set(-.12+.2*jab,.4,0)
  },
  // Knees, not the back. Up with it, a moment to feel the weight, and down.
- lift(b,t,o){
+ lift(b,t){
   const c=t*.19%1,low=1-ease(c,.12,.3)*(1-ease(c,.62,.8)),hold=1-low
-  bend(b,.26*low);b.chest.rotation.x-=.62*low+.02-.1*hold;b.head.rotation.x=.18*low-.02
-  const x=.86*low+.62*hold,e=.22*low+1.12*hold
-  b.R.a.rotation.set(x,0,-.12);b.R.e.rotation.set(e,-.18,0);b.R.h.rotation.set(.1,.5,0)
-  if(!o.loaded){b.L.a.rotation.set(x,0,.12);b.L.e.rotation.set(e,.18,0);b.L.h.rotation.set(.1,-.5,0)}
+  bend(b,.26*low);b.chest.rotation.x-=.62*low+.02-.1*hold;b.head.rotation.x=.18*low-.02;wide(b)
  },
  // Both hands up at the line, along it a little, and down for the next one.
  peg(b,t){
@@ -100,10 +149,11 @@ export const acts={
  // --- Work. The tool is in the right hand, which is limb 1. ---
  // The axe goes back over the shoulder, comes round, bites, and is pulled out.
  chop(b,t){
-  const c=t/1.55%1,back=ease(c,.05,.42)*(1-ease(c,.46,.58)),hit=ease(c,.46,.58)*(1-ease(c,.76,1)),jar=hit*max(0,1-(c-.58)*14)*(c>.58)
-  bend(b,.008+.02*hit);b.chest.rotation.y+=-.62*back+.5*hit;b.chest.rotation.x-=.1+.2*hit-.12*back;b.head.rotation.y=.5*back-.4*hit;b.head.rotation.x-=.06
-  arms(b,.75+1.15*back+.35*hit-.05*jar,.75+.95*back-.5*hit,.28+.1*back,.95+.75*back+.2*hit-.05*jar,.95+.75*back-.55*hit,.62)
-  b.L.h.rotation.x=-.5+.9*back-.65*hit;b.hips.rotation.y=-.2*back+.16*hit
+  const c=t/1.55%1,back=ease(c,.05,.42)*(1-ease(c,.46,.58)),hit=ease(c,.46,.58)*(1-ease(c,.76,1)),jar=hit*max(0,1-(c-.58)*14)*(c>.58),low=1-back
+  bend(b,.02+.05*hit);b.chest.rotation.y+=-.3*back+.12*hit;b.chest.rotation.x-=.12*low+.2*hit-.08*back;b.head.rotation.y=.24*back-.1*hit;b.head.rotation.x-=.06
+  const at=mid3([.09,.93-.09*hit+.03*jar,-.5-.1*hit],[.17,1.62,-.42],[.29,1.6,-.04],back),D=mid3([-.06,.12-.45*hit,-.99],[.02,.93,-.36],[.1,.28,.95],back),l=Math.hypot(...D),by=.36+.0*back
+  wield(b.L,1,at,D,[-1,0,.1],-2.3,[.8,-.5,.3]);const two=at.map((v,i)=>v-D[i]/l*by)
+  wield(b.R,-1,two,D,[1,.1,0],-2.3,[-.7,-.6,.2]);b.hips.rotation.y=-.12*back+.08*hit
  },
  hammer(b,t){
   const c=t/.92%1,up=ease(c,.05,.5)*(1-ease(c,.54,.68)),rest=ease(sin(t*.41),.86,.95),k=up*(1-rest)
@@ -114,12 +164,12 @@ export const acts={
  dig(b,t){
   const c=t/2.3%1,down=ease(c,0,.16)*(1-ease(c,.36,.52)),toss=ease(c,.5,.64)*(1-ease(c,.72,.95))
   bend(b,.012+.04*down);b.chest.rotation.x-=.34+.28*down-.24*toss;b.chest.rotation.y+=.1*down-.62*toss;b.head.rotation.x-=.12-.1*toss;b.head.rotation.y=.4*toss
-  arms(b,.62-.12*down+.5*toss,.55-.1*down+.3*toss,.2,.9-.25*down+.35*toss,.42+.2*toss,.5);b.L.h.rotation.x=-.2-.3*down+.5*toss
+  arms(b,.62-.12*down+.5*toss,.55-.1*down+.3*toss,.2,.9-.25*down+.35*toss,.42+.2*toss,.5);b.L.h.rotation.x=-.2-.3*down+.5*toss;second(b,-.95,.24,[.7,-.5,-.4])
  },
  // Out, down, and draw it home.
  hoe(b,t){
   const c=t/1.6%1,out=ease(c,.05,.3)*(1-ease(c,.42,.82)),drop=ease(c,.3,.42)*(1-ease(c,.85,1)),r=ease(sin(t*.31),.9,.97),k=1-r
-  b.chest.rotation.x-=(.26+.14*out+.08*drop)*k;b.head.rotation.x-=.14*k;b.chest.rotation.y+=.1;arms(b,.72+.34*out-.1*drop,.75-.5*out,.3,.52+.34*out-.1*drop,.5-.3*out,.42)
+  b.chest.rotation.x-=(.26+.14*out+.08*drop)*k;b.head.rotation.x-=.14*k;b.chest.rotation.y+=.1;arms(b,.72+.34*out-.1*drop,.75-.5*out,.3,.52+.34*out-.1*drop,.5-.3*out,.42);second(b,-1.12,.31)
  },
  saw(b,t){
   const s=sin(t*5.2),r=ease(sin(t*.33),.88,.96),k=1-r
@@ -134,7 +184,7 @@ export const acts={
  reap(b,t){
   const c=t/2.1%1,k=ease(c,.08,.5)-ease(c,.56,.96),s=k*2-1
  bend(b,.02);b.chest.rotation.x-=.4;b.chest.rotation.y+=.55*s;b.head.rotation.y=-.3*s;b.head.rotation.x-=.1;b.hips.rotation.y=.18*s
-  arms(b,.62,.42,.1,.66,.5,.32)
+  arms(b,.62,.42,.1,.66,.5,.32);second(b,-1.1,.34,[.8,-.3,-.4],-.085)
  },
  stir(b,t){
   const a=t*2.5,taste=ease(sin(t*.29),.93,.97);b.chest.rotation.x-=.26-.2*taste;b.head.rotation.x-=.2-.24*taste;b.chest.rotation.y+=.05*sin(a)
@@ -149,7 +199,7 @@ export const acts={
  },
  sweep(b,t){
   const s=sin(t*2.9),r=ease(sin(t*.27),.9,.97),k=1-r;b.chest.rotation.x-=.2*k;b.chest.rotation.y+=.3*s*k;b.head.rotation.x-=.18*k
-  arms(b,.9+.05*s,1.15,.36,.5+.12*s*k,.42,.42);b.hips.rotation.y=.08*s*k
+  arms(b,.9+.05*s,1.15,.36,.5+.12*s*k,.42,.42);b.hips.rotation.y=.08*s*k;second(b,-1.12,.2)
  },
  // On the back of a rope with everybody else on it.
  heave(b,t){
@@ -165,9 +215,35 @@ export const acts={
   arms(b,.5+.9*ease(sin(w*.25),-.3,.3),1.2,.1,.5+.9*ease(-sin(w*.25),-.3,.3),1.2,.1)
  },
  lute(b,t){
-  const s=sin(t*11),n=sin(t*1.9);b.chest.rotation.z+=.05*n;b.head.rotation.x-=.12;b.head.rotation.z=.08*n;b.hips.rotation.y=.12*sin(t*.8)
-  b.L.a.rotation.set(.62,.5,.2);b.L.e.rotation.set(1.35+.06*s,.55,0);b.L.h.rotation.set(.1+.16*s,.2,0)
-  b.R.a.rotation.set(.8+.06*n,.35,-.36);b.R.e.rotation.set(1.45,.25,0);b.R.h.rotation.set(.1,.5+.1*n,0)
+  const s=sin(t*2*PI/.567),n=sin(t*2*PI/3.4),m=sin(t*2*PI/1.7);b.chest.rotation.z+=.05*n;b.head.rotation.x-=.12;b.head.rotation.z=.08*n;b.hips.rotation.y=.12*sin(t*2*PI/3.4+1)
+  put(b.R,-1,[-.27+.035*m,.165-.02*m,-.215],{way:[.12,.62,-.72],palm:[.35,.75,.5],elbow:[-.5,-.9,0]})
+  put(b.L,1,[.11,.03+.05*s,-.355],{way:[-.86,-.3-.12*s,-.22],palm:[0,.12,1],elbow:[.9,-.35,.25]})
+ },
+ // The other sort: under the chin, and a stroke of the bow to every beat.
+ fiddle(b,t){
+  const v=violin,w=t*2*PI/.8,u=.5-.5*cos(w),n=sin(t*2*PI/3.2);b.hips.rotation.y=.1*n;b.chest.rotation.z+=.05*n;b.chest.rotation.y-=.08;b.hips.position.y-=.012*Math.abs(sin(w*.5))
+  b.head.rotation.set(-.16,.42,.2)
+  const neck=v.at(-.028,.3+.03*sin(t*2*PI/1.6),-.012),hand=v.at(.17+.29*u,-.012,.062)
+  put(b.R,-1,neck.toArray(),{way:v.z.clone().multiplyScalar(.9).addScaledVector(v.x,.2).addScaledVector(v.y,-.25).toArray(),palm:v.x.toArray(),elbow:[.15,-.95,-.1]})
+  put(b.L,1,hand.toArray(),{way:[-.25,-.62,-.74],thumb:v.x.clone().negate().toArray(),elbow:[.7,-.6,.35]})
+ },
+ // At a ship's wheel, a hand on the spoke either side of the top one.
+ wheel(b,t){
+  const s=sin(t*1.5);b.chest.rotation.x-=.03;b.chest.rotation.y+=.06*s;b.head.rotation.y=.24*sin(t*.4);b.hips.rotation.z=.025*s
+  both(b,(l,f)=>put(l,f,[f*.42,1.4+f*.02*s,-.45],{on:null,way:[f*.25,.72,-.64],palm:[0,-.1,-1],elbow:[f*.7,-.7,.1]}))
+ },
+ // Down at a table, with the arms on it.
+ dine(b,t){
+  const s=sin(t*.43),c=t/6%1,up=ease(c,.55,.66)*(1-ease(c,.8,.92));b.hips.position.y-=.42
+  for(const [thigh,calf,foot]of b.legs){thigh.rotation.x=1.45;calf.rotation.x=-1.5;foot.rotation.x=.05}
+  b.chest.rotation.x-=.16-.08*up;b.head.rotation.x=.02-.1*up;b.head.rotation.y=.34*s*(1-up)
+  put(b.R,-1,[-.17,.815,-.4],{on:null,way:[.55,-.05,-.83],palm:[0,-1,0],elbow:[-.8,-.6,.2]})
+  put(b.L,1,[.17-.13*up,.83+.37*up,-.41+.19*up],{on:null,way:[-.5,.05+.35*up,-.8+.5*up],palm:[-.6*up,-1+.9*up,.4*up],elbow:[.8,-.6,.2]})
+ },
+ // On their feet with a mug: upright, and now and then up and over.
+ sup(b,t){
+  const c=t/7.2%1,up=ease(c,.5,.62)*(1-ease(c,.76,.88)),tip=ease(c,.58,.66)*(1-ease(c,.72,.78));b.hips.rotation.z=.03*sin(t*.87);b.chest.rotation.x+=.03+.05*up;b.head.rotation.x+=.13*tip;b.head.rotation.y=.36*sin(t*.43)*(1-up)
+  put(b.L,1,[.2-.11*up,.1+.4*up,-.31+.07*up],{way:[-.72-.1*up,-.12+.1*up,-.68],thumb:[0,1-.45*tip,.12+.75*tip],elbow:[.75,-.65,.1]})
  },
  wave(b,t){beckon(b,t,.57,-.86,2.12);b.head.rotation.x+=.04;b.head.rotation.z-=.07;b.chest.rotation.z-=.035},
  // Elbows on a rail, looking at the water.
@@ -190,27 +266,32 @@ export const acts={
  dangle(b,t){aboard(b,-1.35);const j=ease(sin(t*.61),.9,.97);b.chest.rotation.x-=.12-.12*j;b.head.rotation.x-=.05;b.head.rotation.y=.14*sin(t*.4);arms(b,.66+.3*j,.98,.1,.58+.3*j,1.12,.42)},
  ahoy(b,t){aboard(b,-1.5);b.head.rotation.x+=.08;b.R.a.rotation.set(.5,-.1,-.12);b.R.e.rotation.set(.9,0,0);beckon(b,t,.66,-.88,2.08)},
  // --- On the way, with something. These go on top of a walk. ---
- crate(b,t){b.chest.rotation.x+=.1;b.head.rotation.x-=.05;arms(b,.72,.98,.1)},
+ crate(b,t){b.chest.rotation.x+=.1;b.head.rotation.x-=.05;wide(b)},
+ cradle(b,t){b.chest.rotation.x+=.07;b.head.rotation.x-=.05;cradle(b)},
+ // The same, stood still with it.
+ bear(b,t){b.chest.rotation.x+=.1;b.head.rotation.y=.4*sin(t*.42);b.hips.rotation.z=.03*sin(t*.6);wide(b)},
+ bring(b,t){b.chest.rotation.x+=.06;b.head.rotation.y=.4*sin(t*.42);b.hips.rotation.z=.03*sin(t*.6);cradle(b)},
+ lug(b,t){b.chest.rotation.z-=.05;b.head.rotation.y=.12+.3*sin(t*.42);b.hips.rotation.z=.04*sin(t*.6);steady(b)},
  // An elbow at the ribs and a hand on what lies across the shoulder.
  sling(b,t){b.chest.rotation.z-=.06;b.chest.rotation.x-=.05;b.L.a.rotation.set(-.04,.6,1.06);b.L.e.rotation.set(1.66,-.4,0);b.L.h.rotation.set(.55,0,0)},
- shoulder(b,t){b.chest.rotation.z-=.05;b.L.a.rotation.set(1.5,-.35,.5);b.L.e.rotation.set(1.95,-.2,0);b.L.h.rotation.set(.1,0,0)},
+ shoulder(b,t){b.chest.rotation.z-=.05;steady(b)},
  pail(b,t){b.chest.rotation.z-=.07;b.L.a.rotation.set(.02,0,.16);b.L.e.rotation.set(.1,0,0);b.L.h.rotation.set(0,0,0)},
- barrow(b,t){b.chest.rotation.x-=.2;b.head.rotation.x+=.12;arms(b,.3,.32,0)},
+ barrow(b,t){b.chest.rotation.x-=.2;b.head.rotation.x+=.12;both(b,(l,s)=>put(l,s,[s*.325,.8,-.3],{on:null,way:[0,-.8,-.6],palm:[-s*.8,.5,0],elbow:[s*.5,-.3,.8]}))},
  haul(b,t){b.chest.rotation.x-=.34;b.head.rotation.x+=.16;b.L.a.rotation.set(-.55,0,.12);b.L.e.rotation.set(.3,0,0);b.R.a.rotation.set(-.55,0,-.12);b.R.e.rotation.set(.3,0,0)}
 }
 export function errand(group){
  const bone=n=>group.getObjectByName(n),limb=f=>({a:bone('arm'+f),e:bone('elbow'+f),h:bone('hand'+f)})
  const b={hips:bone('hips'),chest:bone('chest'),head:bone('head'),R:limb(-1),L:limb(1),legs:[-1,1].map(f=>['thigh','calf','foot'].map(n=>bone(n+f)))}
- const all=[b.hips,b.chest,b.head,...Object.values(b.R),...Object.values(b.L),...b.legs.flat()],was=new Float32Array(all.length*3)
+ const all=[b.hips,b.chest,b.head,...Object.values(b.R),...Object.values(b.L),...b.legs.flat()],was=all.map(()=>new Quaternion())
  const api={last:null,do(act,w,t,o){
   const pose=acts[act];if(!pose)return
   const y=b.hips.position.y
-  for(const [i,q] of all.entries()){was[i*3]=q.rotation.x;was[i*3+1]=q.rotation.y;was[i*3+2]=q.rotation.z}
+  if(w<=.995)for(const [i,q] of all.entries())was[i].copy(q.quaternion)
   pose(b,t,o)
   if(act==='chat'){const n=floor((o.since+(o.first?0:.4))/3.4);api.last={turn:o.turn?.turn,n,mine:(n%2===0)===!!o.first,mate:o.turn?.mate}}
   if(w>.995)return
   b.hips.position.y=y+(b.hips.position.y-y)*w
-  for(const [i,q] of all.entries())q.rotation.set(was[i*3]+(q.rotation.x-was[i*3])*w,was[i*3+1]+(q.rotation.y-was[i*3+1])*w,was[i*3+2]+(q.rotation.z-was[i*3+2])*w)
+  for(const [i,q] of all.entries())q.quaternion.copy(was[i].slerp(q.quaternion,w))
  }}
  return api
 }

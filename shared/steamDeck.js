@@ -86,7 +86,8 @@ export function pacing(q,dx,dz){
 // the paddle box there is a paddle box.
 export function overside(q,dx,dz){
  const l=hypot(dx,dz)||1;if(abs(q.z-wheel.z)<4.9&&abs(dx/l)>.35)return false
- for(let d=.3;d<=1.3;d+=.2){const x=q.x+dx/l*d,z=q.z+dz/l*d;if(!floors(x,z,0).length&&(abs(x)>half(z)||abs(z)>21.5))return true}
+ const f=standing(q.x,q.z,q.y+.1,0),level=f&&f[1]%1===0?walls[f[1]]:[]
+ for(let d=.3;d<=1.3;d+=.2){const x=q.x+dx/l*d,z=q.z+dz/l*d;if(level.some(([a,b,c,e])=>x>a&&x<b&&z>c&&z<e))return false;if(!floors(x,z,0).length&&(abs(x)>half(z)||abs(z)>21.5))return true}
  return false
 }
 export const toWorld=(s,x,z)=>({x:s.x+x*cos(s.yaw)-z*sin(s.yaw),z:s.z+x*sin(s.yaw)+z*cos(s.yaw)})

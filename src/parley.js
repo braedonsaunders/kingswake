@@ -29,6 +29,8 @@ export function makeParley(g){
   })
   return open
  }
+ // Aboard a steamer the walls are hers. The whole face has to be clear of them.
+ const seen=(a,far)=>{const d=g.walker?.deck;if(!d||d.hull||!g.steam?.sight)return true;const X=sin(a),Z=cos(a),p={x:H.x+X*(far+.2),z:H.z+Z*(far+.2)};return [0,.3,-.3].every(w=>g.steam.sight({x:H.x+Z*w,z:H.z-X*w},p))}
  const self={
   lens,eyes,
   get on(){return !!who&&!going},get busy(){return k>0||!!who},get k(){return ease(k)},
@@ -96,13 +98,13 @@ export function makeParley(g){
    // Work from where the player stands, unless that is behind somebody who will not turn round.
    if(!seat||cut){
     let a=atan2(E.x-H.x,E.z-H.z);if(who.still){const f=facing();a=f+max(-.75,min(.75,turnTo(a-f)))}
-    const [swing,far,up,fov]=shots[shot],free=s=>{const x=H.x+sin(a+s)*far,z=H.z+cos(a+s)*far;return !g.solid?.(x,z)&&clear(x,H.y+up,z)}
+    const [swing,far,up,fov]=shots[shot],free=s=>{const x=H.x+sin(a+s)*far,z=H.z+cos(a+s)*far;return !g.solid?.(x,z)&&seen(a+s,far)&&clear(x,H.y+up,z)}
     // Nothing that stands on the ground between the two of them, or fills the
     // edge of the picture: a brazier has nothing to add.
     const open=s=>{const X=sin(a+s),Z=cos(a+s);for(let r=.75;r<=far+.1;r+=.3)for(const w of [0,.34,-.34]){const q=w*max(0,(far-r)/far)+(w?w*.5:0);if(g.solid?.(H.x+X*r+Z*q,H.z+Z*r-X*q))return false}return free(s)}
     const turns=[swing*side,-swing*side,.15*side,0,.9*side,-.9*side]
     let s=turns.find(open)??turns.find(free)??0
-    seat={a:a+s,far,up,fov,x:H.x,y:H.y,z:H.z};if(!free(s))seat.far=min(far,max(.85,E.distanceTo(H)*.9));cut=0
+    seat={a:a+s,far,up,fov,x:H.x,y:H.y,z:H.z};if(!free(s))seat.far=min(far,max(.85,E.distanceTo(H)*.9));for(let r=far;r>.8&&!seen(a+s,r);r-=.1)seat.far=min(seat.far,r-.1);cut=0
    }
    if(g.walker?.deck&&g.steam?.step){seat.x+=g.steam.step.x;seat.z+=g.steam.step.z}
    const f=1-Math.exp(-dt*3.2);seat.x+=(H.x-seat.x)*f;seat.y+=(H.y-seat.y)*f;seat.z+=(H.z-seat.z)*f

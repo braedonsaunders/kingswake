@@ -54,6 +54,14 @@ await run('back',afloat(560),async v=>{
  say(await v.tell());await v.snap('2-gate');await v.key('KeyE',90);if(process.env.TWICE)await v.key('KeyE',90);await wait(2500);await v.snap('3-home')
  say(await v.page.evaluate(()=>({mode:window.kw.mode,walker:!!window.kw.walker,travel:window.kw.p.travel,active:window.kw.p.ship.active,speed:window.kw.p.ship.speed,open:document.body.className})));await v.key('KeyW',400);await wait(2500);await v.snap('4-sailing')
 })
+// The same, after a look at the dials. Escape has to give the feet back, and not twice.
+await run('dial',aboard(out(540)-3,-1.4,-6.6,1.9,-1.1,({p,s})=>{const q=toWorld(s,-9.6,6);Object.assign(p.ship,{active:true,x:q.x,z:q.z,yaw:s.yaw,speed:0,sail:0,canvas:0,anchor:true,tow:'augusta'})}),async v=>{
+ const state=()=>v.page.evaluate(()=>({mode:window.kw.mode,walker:!!window.kw.walker,active:window.kw.p.ship.active,tow:window.kw.p.ship.tow,speed:window.kw.p.ship.speed,dialog:!!document.querySelector('.sb')?.offsetParent}))
+ await wait(2600);say(await v.tell());await v.key('KeyE',90);await wait(900);await v.snap('1-dials');say(await state());await v.key('Escape');await wait(700);say(await state())
+ for(const [x,z] of [[.2,-6.2],[2.6,-8.4],[5.6,-8.4],[5.0,-11.4],[-5.0,-11.4],[-5.6,-8.4],[-6.4,plank.z]])for(let i=0;i<60;i++){const d=await v.page.evaluate(()=>window.kw.walker?.deck&&{x:window.kw.walker.deck.x,z:window.kw.walker.deck.z});if(!d||Math.hypot(d.x-x,d.z-z)<.35)break;await v.page.evaluate(([x,z])=>{const g=window.kw,d=g.walker.deck,a=Math.atan2(x-d.x,-(z-d.z));g.walker.yaw+=Math.atan2(Math.sin(a-d.yaw),Math.cos(a-d.yaw))},[x,z]);await v.key('KeyW',130)}
+ await wait(400);say(await v.tell());await v.snap('2-gate');await v.key('KeyE',90);await wait(2600);say(await state());await v.key('KeyW',400);await wait(3500);const a=await state();say(a);await v.snap('3-sailing')
+ if(a.mode!=='nav'||a.walker||!(a.speed>0))process.exitCode=1
+})
 await run('hail',afloat(560,({p,s})=>{const q=toWorld(s,-150,-30);Object.assign(p.ship,{x:q.x,z:q.z})}),async v=>{
  await wait(3500);say(await v.tell());await v.snap('1-far');await v.key('KeyF',90);await wait(16000);say(await v.tell());await v.snap('2-stopped')
 })

@@ -10,6 +10,7 @@ const {hypot,sin,cos,abs,min,max,PI,atan2,floor}=Math
 const sorts=['goodwife','merchant','elder','maid','clerk','crone','sailor','lord','abbess','goodwife','rover','maid','smith']
 const mix=(a,b,c)=>{let h=Math.imul(a*73856093^b*19349663^c*83492791,2654435761)>>>0;h^=h>>>15;return (h>>>0)/4294967296}
 const code=t=>{let n=7;for(const c of t||'')n=(n*31+c.charCodeAt(0))%9973;return n}
+const seated=new Set(['sit','dine'])
 export function makeSteamFolk(g,throng,quality){
  const most=quality==='low'?12:quality==='high'?46:30,sets=new Map()
  const make=(as,seed,prop=null,hat)=>{const r=seeded(seed%99991+1);r();const o=throng.add({as,look:outfit(as,r),size:women.has(as)?.95+r()*.04:.98+r()*.05,thing:prop,hat});o.voice=women.has(as)?3+floor(r()*3):floor(r()*3);return o}
@@ -18,8 +19,8 @@ export function makeSteamFolk(g,throng,quality){
  function crewOf(l){
   const n=l.s.n*61+11,o={id:l.s.id,all:[],seats:new Map()};let i=0
   const add=(role,as,at,clip,prop)=>{const e={role,at,clip,who:make(as,n+i++*17,prop,hats[role]),as};o.all.push(e);return e}
-  add('captain','captain',crew.captain,'steer');add('steward','cook',crew.steward,'browse');add('aunt','crone',crew.aunt,'sit');add('gambler','merchant',crew.gambler,'sit')
-  add('fiddler','rover',crew.fiddler,'lute','lute');add('player','sailor',{...band[1],l:1},'clap')
+  add('captain','captain',crew.captain,'wheel');add('steward','cook',crew.steward,'browse');add('aunt','crone',crew.aunt,'sit');add('gambler','merchant',crew.gambler,'dine')
+  add('fiddler','rover',crew.fiddler,'lute','lute');add('player','sailor',{...band[1],l:1},'fiddle','fiddle')
   add('purser',lady(l.s.id)?'maid':'clerk',null,'tally');add('hand','sailor',{x:4.5,z:-5.3,l:0,a:-PI/2},'idle');add('hand','deckhand',{x:-1.9,z:-15.6,l:0,a:2.4},'mend')
   return o
  }
@@ -46,8 +47,8 @@ export function makeSteamFolk(g,throng,quality){
     if(e.role==='captain'&&abs(s.speed)<.2)clip='gaze'
     if((e.role==='fiddler'||e.role==='player')&&(hour<430||hour>1560||loud)){if(hour<430||hour>1560){e.who.hide();e.gone=true;continue}clip='gaze'}
     e.gone=false
-    if(D&&(o.talk===e.role||loud&&hypot(D.x-at.x,D.z-at.z)<9&&clip!=='sit')){e.lx=at.x;e.lz=at.z;a=facing(e);if(clip!=='lute'||loud)clip='idle'}
-    put(e,at.x,at.z,y,a,clip)
+    if(D&&(o.talk===e.role||loud&&hypot(D.x-at.x,D.z-at.z)<9&&!seated.has(clip))){e.lx=at.x;e.lz=at.z;a=facing(e);if(clip!=='lute'||loud)clip='idle'}
+    put(e,at.x,at.z,y,a,clip,t,clip!=='fiddle'&&e.role==='player'?null:undefined)
    }
    // Passengers. A good half are here for the day; the others change at every town.
    const day=today(time),to=code(s.port||s.to),want=full(hour),seen=new Set();let n=0
@@ -58,7 +59,7 @@ export function makeSteamFolk(g,throng,quality){
     let e=o.seats.get(i);if(!e||e.key!==key){e?.who.leave();const as=d>=0?(d%2?'sailor':'maid'):sorts[floor(mix(l.s.n+9,i,key)*sorts.length)];e={i,key,as,who:make(as,floor(luck*9e4)+i)};o.seats.set(i,e)}
     if(d>=0){const [x,z]=dancers[d],u=t*.55+d*1.6;put(e,x+.35*sin(u),z+.3*cos(u*1.3),floorY[1],u*.8,'dance');continue}
     const p=places[i],y=p.l===0?max(Y0,sheer(p.z)):floorY[p.l];let clip=p.clip,a=p.a;e.lx=p.x;e.lz=p.z
-    if(D&&(armed||loud)){const r=hypot(D.x-p.x,D.z-p.z)+abs(D.y-y)*2.5;if(r<11){a=clip==='sit'?a:facing(e);clip=armed&&r<6.5&&clip!=='sit'?'cheer':clip==='sit'?'sit':'idle'}}
+    if(D&&(armed||loud)){const r=hypot(D.x-p.x,D.z-p.z)+abs(D.y-y)*2.5;if(r<11){const down=seated.has(clip);a=down?a:facing(e);clip=down?'sit':armed&&r<6.5?'cheer':'idle'}}
     else if(p.clip==='idle'||p.clip==='gaze')clip=(floor(time/11+i*3.7))%4?p.clip:'chat'
     put(e,p.x,p.z,y,a,clip)
    }
