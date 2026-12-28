@@ -1,6 +1,6 @@
 import {prize as splitPrize} from './goods.js'
 import {hullPlan,deckId} from '../shared/hullDeck.js'
-import {hulls,specs,offset,range} from '../shared/navy.js'
+import {hulls,specs,beamOf,offset,range} from '../shared/navy.js'
 import {fighters} from '../shared/combat.js'
 import {toShip,toWorld} from '../shared/steamDeck.js'
 import {walkable} from '../shared/lakeside.js'
@@ -23,7 +23,7 @@ const crewOf=(world,e)=>world.w.province.enemies.filter(o=>o.group===group(e)&&o
 const across=(world,s)=>hands(world,s).filter(q=>over(q))
 const say=(world,s,op,o={})=>{for(const q of hands(world,s))world.emit({type:'boarders',op,only:q.id,...o})}
 const tell=(world,p,text,sound='')=>world.msg(text,sound,p.id)
-const abreast=(s,e)=>offset(s,s.board.side*((specs(s).B+specs(e).B)*.5+1.6),0)
+const abreast=(s,e)=>offset(s,s.board.side*((beamOf(specs(s))+beamOf(specs(e)))*.5+1.6),0)
 export const alongside=(s,e)=>range(e,abreast(s,e))<1.4
 const send=(world,p,o={})=>world.emit({type:'expedition',only:p.id,travel:p.travel,district:p.district,atYard:false,...o})
 // Which of her rails is ours.

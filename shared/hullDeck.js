@@ -5,11 +5,11 @@ import {hulls,muzzle} from './navy.js'
 const {min,max,abs,hypot,ceil,round}=Math
 const ease=(t,a,b)=>{const k=min(1,max(0,(t-a)/(b-a)));return k*k*(3-2*k)}
 export function form(hull){
- const h=hulls[hull],{L,B,H}=h,tall=hull==='trader'||hull==='crown'
- const half=L/2,beam=B/2,castle=tall?1.75:.84
- const width=t=>beam*(t<0?max(.0005,1-(-t)**2.12)**.71:1-(tall?.27:.38)*t**2.3)
- const sheer=t=>H*(1+.12*t*t+.2*t**6)
- const waist=.94+.05*(H-1.3)
+ const h=hulls[hull],{L,B,H}=h,tall=!!h.tall,c=h.cut||{}
+ const half=L/2,beam=B/2,castle=c.castle??(tall?1.75:.84)
+ const width=t=>beam*(t<0?max(.0005,1-(-t)**(c.bow??2.12))**(c.bluff??.71):1-(c.tail??(tall?.27:.38))*t**2.3)
+ const sheer=t=>H*(1+(c.sheer??1)*(.12*t*t+.2*t**6))
+ const waist=c.waist??.94+.05*(H-1.3)
  // How far the bulwark stands above the deck edge: low amidships, up over the
  // quarterdeck in one sweep, and a little again at the bow.
  const wall=t=>waist+castle*ease(t,.5,.63)+.34*ease(-t,.52,.82)
@@ -18,11 +18,13 @@ export function form(hull){
  // One flight up the middle to the quarterdeck, or two where a mast is in the way.
  const z=half*quarter,barred=h.masts.some(([m])=>m*L>z-run-.4&&m*L<z+.4)
  const stairs=barred?[{x:-1.08,w:.5},{x:1.08,w:.5}]:[{x:0,w:.56}]
- return {tall,half,beam,castle,width,sheer,waist,wall,inward,floorY,quarter,rise,steps,run,stairs,flank:stairs.at(-1).x+stairs.at(-1).w}
+ return {tall,plain:!!c.plain,keel:c.keel??1,flat:c.flat??.57,half,beam,castle,width,sheer,waist,wall,inward,floorY,quarter,rise,steps,run,stairs,flank:stairs.at(-1).x+stairs.at(-1).w}
 }
 // Where the hatch and the capstan are, out of the way of the masts.
 export function stowage(hull){
- const {L,B,masts}=hulls[hull],taken=masts.map(m=>m[0]),w=min(1.15,B*.17),d=min(1.6,L*.07)
+ const {L,B,masts,open:hold,house}=hulls[hull];if(hold)return {w:B*hold.w,d:L*hold.d,hole:hold.at,open:true}
+ if(house)return {w:min(.8,B*.15),d:.6,hole:house.at+house.d+1.5/L}
+ const taken=masts.map(m=>m[0]),w=min(1.15,B*.17),d=min(1.6,L*.07)
  const open=(taken,gap)=>[.03,-.03,.08,-.08,.12,-.12,.16,.19,-.16].reduce((a,z)=>{const near=min(...taken.map(m=>abs(m-z)));return near*L>gap&&a==null?z:a},null)??.12
  const hole=open(taken,d+.5);return {w,d,hole,drum:open([...taken,hole],d+1.6)*L}
 }
@@ -34,11 +36,13 @@ export function hullPlan(hull){
  const cw=min(1,width(-.54)*.8),post=(x,z,r)=>[x-r,x+r,z-r,z+r],solid=[[],[]]
  for(const [m] of h.masts)solid[m*L>brk?1:0].push(post(0,m*L,.2))
  for(const bank of ['left','right'])for(let i=0;i<h.guns;i++){const [x,,z]=muzzle({...h},bank,i),s=Math.sign(x);solid[0].push([min(s*(abs(x)-1.75),s*(abs(x)-.6)),max(s*(abs(x)-1.75),s*(abs(x)-.6)),z-.34,z+.34])}
- solid[0].push([-cw,cw,-L*.27-.26,-L*.27+.26]);if(L>20)solid[0].push(post(0,drum,.4))
+ solid[0].push([-cw,cw,-L*.27-.26,-L*.27+.26]);if(drum!=null&&L>20)solid[0].push(post(0,drum,.4))
+ // An open hold is not for walking over, and neither is a boiler.
+ for(const q of [h.open,h.house])if(q)solid[0].push([-B*q.w,B*q.w,L*(q.at-q.d),L*(q.at+q.d)])
  {const [,,z]=muzzle({...h},'deck');solid[0].push(post(0,z+.85,.42))}
  const wz=L*.38+.18;solid[1].push([-.2,.2,wz-.24,wz+.3],post(.74,wz-.02,.2))
  // Nobody walks through the high end of a flight from the side.
- for(const s of stairs)solid[0].push([s.x-s.w+.1,s.x+s.w-.1,brk-run*.68,brk])
+ for(const s of stairs)solid[0].push([s.x-s.w+.1,s.x+s.w-.1,brk-min(run*.68,run-R-.06),brk])
  const floors=(x,z,pad)=>{
   const out=[],t=z/half
   if(z>-half*.93+pad&&z<brk-.04-pad&&abs(x)<width(t)-.36-pad)out.push([sheer(t)+.05,0])

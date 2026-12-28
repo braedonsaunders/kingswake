@@ -1,0 +1,21 @@
+// The yard: the list of everything it builds, and three of them bought and taken out.
+// node tests/shipyard.mjs
+process.env.VITE_DIAG='1'
+import assert from 'node:assert/strict'
+import {voyage,wait} from './harness.mjs'
+const v=await voyage('shipyard',({p,w})=>{w.time=700;p.first={s:9};p.gold=1000;p.travel=null;p.atYard=true;Object.assign(p.ship,{active:false,total:9000})},{width:1366,height:768})
+const {page}=v,ship=()=>page.evaluate(()=>{const {hull,active,speed}=window.kw.p.ship;return {hull,active,speed,gold:window.kw.p.gold}})
+const until=async(f,t=9000)=>{const end=Date.now()+t;while(Date.now()<end){const s=await ship();if(f(s))return s;await wait(80)}throw Error('waited for '+f+' '+JSON.stringify(await ship()))}
+try{
+ await v.until(s=>s.mode==='nav',60000);await wait(2000);await v.snap('1-list')
+ const rows=await page.$$eval('.nv-yard aside section .nv-part',l=>l.map(e=>e.innerText.replace(/\s+/g,' ')));console.log(rows.join('\n'));assert.equal(rows.length,14)
+ for(const k of ['barge','alligator','longbarge','frigate']){await page.click(`[data-nav="fit/hull/${k}"]`);await wait(1700);await v.snap('2-'+k)}
+ await page.click('[data-nav="fit/hull/alligator"]');await wait(500);assert.equal(await page.$('[data-nav="tab/rig"]'),null,'no sails to choose for a steamer')
+ await page.click('[data-nav="apply"]');let s=await until(s=>s.hull==='alligator');assert.equal(s.gold,680)
+ await page.click('[data-nav="fit/hull/barge"]');await wait(400);await page.click('[data-nav="apply"]');s=await until(s=>s.hull==='barge');assert.equal(s.gold,510)
+ // What has been paid for stays paid for.
+ await page.click('[data-nav="fit/hull/alligator"]');await wait(400);await page.click('[data-nav="apply"]');s=await until(s=>s.hull==='alligator');assert.equal(s.gold,510)
+ await page.click('[data-nav="depart"]');await until(s=>s.active);await wait(1200);await v.key('KeyW');await v.key('KeyW');s=await until(s=>s.speed>10,20000);await v.snap('3-steaming');console.log(JSON.stringify(s))
+ assert.deepEqual(v.errors,[]);console.log('ok shipyard')
+}catch(e){console.log(e.stack.slice(0,700));await v.snap('fail');process.exitCode=1}
+await v.close()

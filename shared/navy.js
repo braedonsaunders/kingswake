@@ -9,18 +9,48 @@ export const range=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z)
 export const bearing=(a,b)=>Math.atan2(b.x-a.x,a.z-b.z)
 export const offset=(a,x,z)=>({x:a.x+x*Math.cos(a.yaw)-z*Math.sin(a.yaw),z:a.z+x*Math.sin(a.yaw)+z*Math.cos(a.yaw)})
 export const nearest=(a,list)=>list.reduce((b,c)=>!b||range(a,b)>range(a,c)?c:b,null)
+// kind: where she stands in the yard. draft: how much water she wants before she
+// drags. cut: how her lines differ from a plain ship's. open: a hold with the lid
+// off, as shares of her length and beam. steam: goes the same in any wind.
 export const hulls={
- swift:{name:'Tern',type:'Lake cutter',cost:0,L:14,B:4.2,H:1.3,turn:39,mass:19,hp:155,speed:17,guns:2,hands:8,cargo:2,masts:[[-.08,13.6]],
+ swift:{name:'Tern',type:'Lake cutter',kind:'small',cost:0,L:14,B:4.2,H:1.3,turn:39,mass:19,hp:155,speed:17,guns:2,hands:8,cargo:2,masts:[[-.08,13.6]],
   desc:'A nimble pilot boat. Quick on the oars and sure through island channels.'},
- heron:{name:'Heron',type:'Dispatch runner',cost:50,L:19,B:4.35,H:1.45,turn:34,mass:24,hp:165,speed:22,guns:2,hands:10,cargo:3,masts:[[-.23,12.9],[.07,16.8]],
+ mackinaw:{name:'Plover',type:'Mackinaw boat',kind:'small',cost:35,L:12,B:3.7,H:1.05,turn:50,mass:11,hp:105,speed:19.5,guns:1,hands:4,cargo:2,draft:.8,masts:[[-.2,10.4],[.12,9.6]],cut:{castle:.5,sheer:1.3,plain:true},
+  desc:'The boat every fishing family on the upper lakes learned in. Turns on a plate and floats in a puddle.'},
+ heron:{name:'Heron',type:'Dispatch runner',kind:'fast',cost:90,L:19,B:4.35,H:1.45,turn:34,mass:24,hp:165,speed:22,guns:2,hands:10,cargo:3,masts:[[-.23,12.9],[.07,16.8]],
   desc:'A long cedar waterline for high-speed dispatches. Light scantlings need careful handling.'},
- trader:{name:'Osprey',type:'Trading ketch',cost:70,L:21,B:6.9,H:2.1,turn:27,mass:49,hp:265,speed:15.6,guns:3,hands:14,cargo:8,masts:[[-.11,18],[.27,12]],
-  desc:'Deep hold, high quarters and a steady gun platform. The richest freight runs on the lake.'},
- brig:{name:'Merlin',type:'Patrol brig',cost:115,L:25,B:6.35,H:2.05,turn:30,mass:62,hp:305,speed:19,guns:5,hands:20,cargo:4,masts:[[-.22,18],[.1,21]],
+ schooner:{name:'Loon',type:'Racing schooner',kind:'fast',cost:280,L:25,B:5.2,H:1.5,turn:35,mass:31,hp:205,speed:25,guns:3,hands:14,cargo:4,masts:[[-.17,19.5],[.11,21]],cut:{castle:.6,bow:1.8,tail:.46},
+  desc:'All waterline and canvas. Nothing under sail on this lake will catch her, and she knows it.'},
+ scow:{name:'Grebe',type:'Scow schooner',kind:'cargo',cost:95,L:20,B:6.2,H:1.35,turn:27,mass:40,hp:195,speed:15,guns:1,hands:8,cargo:13,draft:.9,fore:-.29,masts:[[-.2,15],[.17,15.6]],
+  cut:{castle:.5,bow:4.6,bluff:.55,tail:.16,sheer:.5,keel:.66,flat:.42,waist:.6,plain:true},open:{at:-.02,w:.23,d:.115},
+  desc:'Flat underneath and square at both ends, built by farmers in a week. Carries hay, brick and pigs into places with no pier.'},
+ trader:{name:'Osprey',type:'Trading ketch',kind:'cargo',cost:130,L:21,B:6.9,H:2.1,turn:27,mass:49,hp:265,speed:15.6,guns:3,hands:14,cargo:8,tall:true,masts:[[-.11,18],[.27,12]],
+  desc:'Deep hold, high quarters and a steady gun platform. A merchant that can look after herself.'},
+ barge:{name:'Muskrat',type:'Lake barge',kind:'cargo',cost:170,L:24,B:7.4,H:1.5,turn:21,mass:68,hp:250,speed:12.8,guns:1,hands:8,cargo:24,draft:1,fore:-.17,masts:[[-.25,17.5]],
+  cut:{castle:.5,bow:5.5,bluff:.5,tail:.14,sheer:.42,keel:.62,flat:.38,waist:.62,plain:true},open:{at:.035,w:.25,d:.15},
+  desc:'One mast, one great sail and a hold you could dance in. Slow to start, slower to stop, and she pays for herself.'},
+ longbarge:{name:'Moose',type:'Timber barge',kind:'cargo',cost:380,L:34,B:9.8,H:1.9,turn:16,mass:128,hp:380,speed:11.8,guns:2,hands:14,cargo:44,draft:1.25,fore:-.22,masts:[[-.31,20],[.24,15]],
+  cut:{castle:.6,bow:6.5,bluff:.46,tail:.12,sheer:.36,keel:.6,flat:.34,waist:.66,plain:true},open:{at:-.015,w:.27,d:.16},
+  desc:'The biggest hold on the lake. Half a town goes in the front and the other half behind it. Give her room.'},
+ gunscow:{name:'Snapper',type:'Gun scow',kind:'war',cost:210,L:19,B:6.7,H:1.4,turn:30,mass:54,hp:345,speed:13.6,guns:4,hands:18,cargo:3,draft:.95,masts:[[-.07,14.5]],
+  cut:{castle:.5,bow:4.2,bluff:.55,tail:.2,sheer:.45,keel:.68,flat:.42,plain:true},
+  desc:'A floating wall with four guns a side. Sits in the shallows where nobody can follow and dares them to come.'},
+ brig:{name:'Merlin',type:'Patrol brig',kind:'war',cost:260,L:25,B:6.35,H:2.05,turn:30,mass:62,hp:305,speed:19,guns:5,hands:20,cargo:4,masts:[[-.22,18],[.1,21]],
   desc:'A pursuit hull with two banks of five guns. Enough marines to take a ship intact.'},
- crown:{name:'Gyrfalcon',type:'Grand carrack',cost:205,L:32,B:8.7,H:2.8,turn:22,mass:114,hp:460,speed:16.4,guns:7,hands:28,cargo:6,masts:[[-.25,21],[0,26],[.28,17]],
-  desc:'Three masts and a towering stern gallery. Her weight carries a devastating broadside.'}
+ crown:{name:'Gyrfalcon',type:'Grand carrack',kind:'war',cost:480,L:32,B:8.7,H:2.8,turn:22,mass:114,hp:460,speed:16.4,guns:7,hands:28,cargo:6,tall:true,masts:[[-.25,21],[0,26],[.28,17]],
+  desc:'Three masts and a towering stern gallery. Her weight carries a devastating broadside.'},
+ frigate:{name:'Goshawk',type:'Lake frigate',kind:'war',cost:880,L:37,B:8.9,H:2.7,turn:22,mass:122,hp:600,speed:18.8,guns:9,hands:36,cargo:8,tall:true,masts:[[-.27,23],[.01,28],[.27,20]],cut:{castle:1.5,bow:1.95,tail:.32},
+  desc:'Nine guns a side and three masts to bring them there. Nobody has ordered a second one, because nobody argues with the first.'},
+ alligator:{name:'Alligator',type:'Steam warping tug',kind:'steam',cost:320,L:16,B:5.1,H:1.3,turn:40,mass:36,hp:240,speed:14.6,guns:1,hands:6,cargo:9,draft:.7,fore:-.24,steam:true,guard:1.1,masts:[[-.33,7.4]],
+  cut:{castle:.45,bow:5.5,bluff:.5,tail:.12,sheer:.4,keel:.6,flat:.36,waist:.58,plain:true},house:{at:.02,w:.24,d:.15},
+  desc:'Paddles, a boiler and no manners. The lumber camps haul her across dry land on her own winch. The wind is somebody else’s business.'},
+ packet:{name:'Kingfisher',type:'Side-wheel packet',kind:'steam',cost:680,L:31,B:6.9,H:1.8,turn:25,mass:84,hp:340,speed:19.6,guns:2,hands:16,cargo:18,draft:1.2,fore:-.2,steam:true,guard:1.75,masts:[[-.33,13]],
+  cut:{castle:.7,bow:2.6,tail:.24,sheer:.7,keel:.75},house:{at:.02,w:.23,d:.17},
+  desc:'Two great wheels and a whistle they can hear in the next bay. Arrives when the timetable says, whatever the weather thinks.'}
 }
+// How much room she takes up beside something, paddle boxes and all.
+export const beamOf=h=>h.B+2*(h.guard||0)
+export const kinds={small:'Small boats',cargo:'Cargo and barges',fast:'Fast',war:'Fighting ships',steam:'Steam'}
 export const fittings={
  rig:{
   lug:{name:'Split lugs',cost:0,desc:'Balanced sail plan. The short yards answer quickly to the helm.'},
@@ -98,12 +128,13 @@ export function estimate(s,d){
 export function specs(s){
  const h=hulls[s.hull],f=s.fit,heavy=f.frame==='iron',square=f.rig==='square',late=f.rig==='lateen'
  const mass=h.mass*(heavy?1.26:1)+(f.battery==='basilisk'?1.1:.32)*h.guns+(f.deck==='pot'?1.3:.25)
- return {...h,mass,hp:Math.round(h.hp*(heavy?1.35:1)),speed:h.speed*(f.cloth==='silk'?1.11:f.cloth==='hemp'?.96:1)*(h.mass/mass)**.3,
-  turn:h.turn*(square?.87:late?1.14:1)*(h.mass/mass)**.42,hands:h.hands+(f.hold==='hammocks'?4:0),
+ return {...h,mass,hp:Math.round(h.hp*(heavy?1.35:1)),speed:h.speed*(h.steam?1:f.cloth==='silk'?1.11:f.cloth==='hemp'?.96:1)*(h.mass/mass)**.3,
+  turn:h.turn*(h.steam?1:square?.87:late?1.14:1)*(h.mass/mass)**.42,hands:h.hands+(f.hold==='hammocks'?4:0),
   cargo:h.cargo+(f.hold==='racks'?3:0),kits:f.hold==='shop'?3:f.hold==='locker'?1:2,
   stern:fittings.stern[f.stern||'fog'],shot:fittings.battery[f.battery],gun:fittings.deck[f.deck]}
 }
-export const travelCredit=(h,d)=>Math.round((8+Math.sqrt(d/1000)*7)*(1+h.cargo*.21))
+// A bigger hold is worth more, but not as many times more as it is bigger.
+export const travelCredit=(h,d)=>Math.round((6+Math.sqrt(d/1000)*5)*(1+h.cargo**.8*.13))
 // Close enough to throw lines across. The hands haul the two together after that.
 // How long there is to give the hands on her deck an order, and how long it
 // takes them to get there. What the others are doing is the clue: it answers to
@@ -146,7 +177,7 @@ export function tiedToPort(w,p){
  }
  return ''
 }
-export const gearNames=['Bare poles','Reefed','Cruising','Full sail']
+export const gearNames=['Bare poles','Reefed','Cruising','Full sail'],steamNames=['Stopped','Slow ahead','Half ahead','Full ahead']
 export const warpMax=32
 export const windAt=t=>({yaw:wrap(.14+Math.sin(t/97)*1.14+Math.sin(t/29)*.25+Math.sin(t/5.8)*.045-.43*Math.cos(t/151)),speed:10+1.4*Math.sin(t/12)+.8*Math.cos(t/4)})
 // windAt points downwind. Subtract the deck's velocity, including
@@ -162,14 +193,14 @@ export const burst={push:1.46,spend:6.5,rest:10,again:.3}
 export function sailing(s,t,h=specs(s)){
  const w=windAt(t),rel=wrap(w.yaw-s.yaw),run=(1+Math.cos(rel))*.5,reach=Math.abs(Math.sin(rel))
  const wanted=Math.sign(rel)*Math.min(75,Math.abs(rel)*31),trim=s.trim??wanted
- const efficiency=s.trim==null?.93:clamp(1.09-Math.abs(trim-wanted)*.009,.23,1.09)
+ const efficiency=h.steam?1:s.trim==null?.93:clamp(1.09-Math.abs(trim-wanted)*.009,.23,1.09)
  const polar=s.fit.rig==='square'?.15+1.08*run+.25*reach:s.fit.rig==='lateen'?.34+.46*run+.53*reach:.21+.79*run+.42*reach
  const crew=.66+.34*s.crew/h.hands
  // Between racing buoys it blows the same for everybody, from wherever is kindest.
  // The wind helps those who use it. It never leaves anybody standing.
- const pull=s.racing?1.06:.76+.32*Math.min(1.3,polar*(.42+.58*w.speed/10))
+ const pull=h.steam?1.12:s.racing?1.06:.76+.32*Math.min(1.3,polar*(.42+.58*w.speed/10))
  const top=h.speed*pull*efficiency*(.36+.64*s.rig/100)*crew*(s.order==='sheet'?1.1:1)*(s.gust>t?1.3:1)*(s.burst?burst.push:1)
- return {wind:w,rel,trim,wanted,efficiency,top,crew}
+ return {wind:w,rel,trim,wanted,efficiency,top,crew,steam:!!h.steam}
 }
 export const damp=(a,b,r,dt)=>b+(a-b)*Math.exp(-dt*r)
 // The helmsman gets leverage from sculling at low speed. Through-water
@@ -179,7 +210,7 @@ export function drive(s,h,flow,helm,dt){
  const rudder=anchor?0:helm
  s.rudder=damp(s.rudder,rudder,6.4*k+2,dt)
  s.canvas=damp(s.canvas,anchor||row<0?0:s.sail/3,2.2*k+.9,dt)
- const side=Math.sin(flow.rel)*s.canvas,v=s.speed
+ const side=flow.steam?0:Math.sin(flow.rel)*s.canvas,v=s.speed
  // She turns tightest at a jog, and widest with everything set.
  const rate=h.turn*pi/180*s.rudder*(.5+.5*clamp(Math.abs(v)/4.5,0,1))*(1-.3*clamp((v/h.speed-.55)/.95,0,1))*(v<-.45?-1:1)
  s.turn=damp(s.turn,anchor?0:rate,(rudder?5.4:6.6)*k+.5,dt)
@@ -194,7 +225,9 @@ export function drive(s,h,flow,helm,dt){
  return offset(s,s.sway*dt,-s.speed*dt)
 }
 export const loadTime=(s,bank,h=specs(s))=>(bank==='deck'?h.gun:h.shot).load*(s.order==='gun'?.75:1)*(s.fit.hold==='locker'?.88:1)*(1+.65*(1-s.crew/h.hands))
-export const muzzle=(h,bank,i=0)=>bank==='deck'?[0,h.H+1.45,-h.L*.395-.85]:[(bank==='left'?-1:1)*(h.B*.48+.65),h.H+.68,((i+.5)/h.guns-.5)*h.L*.53]
+// Where along her a gun stands. A cargo boat keeps hers forward, clear of the hold.
+export const gunAt=(h,i)=>(((i+.5)/h.guns-.5)*(h.fore?.2:.53)+(h.fore||0))*h.L
+export const muzzle=(h,bank,i=0)=>bank==='deck'?[0,h.H+1.45,-h.L*.395-.85]:[(bank==='left'?-1:1)*(h.B*.48+.65),h.H+.68,gunAt(h,i)]
 export const direction=(s,bank)=>s.yaw+(bank==='left'?-pi/2:bank==='right'?pi/2:0)
 export const traverse=bank=>bank==='deck'?pi:.62
 export function solution(s,bank,point){

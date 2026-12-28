@@ -4,7 +4,7 @@ import {emptyGoods} from './goods.js'
 import {crowns} from '../shared/purse.js'
 import {
  ammo,boardable,grapple,clashTime,crossing,beach,bearing,clamp,damp,defaults,design,direction,drive,estimate,fittings,knownKey,loadTime,maxDock,muzzle,nearest,offset,orders,
- burst,loft,volley,pi,range,sailing,solution,specs,supply,tiedToPort,travelCredit,traverse,vessel,warpMax,wrap
+ burst,loft,volley,pi,range,sailing,solution,specs,supply,tiedToPort,travelCredit,traverse,vessel,warpMax,wrap,beamOf
 } from '../shared/navy.js'
 import {distanceKm,isPort} from '../shared/realm.js'
 import {harbours,harbour,mooring,isOwn} from '../shared/harbours.js'
@@ -539,7 +539,7 @@ function spawn(w,s,force=false,who){
   const q=offset({...s,yaw},0,force?-210:-340)
   if(w.atlas.height(q.x,q.z)>-3||combatants(w).some(p=>range(p,q)<100)||!roomy(w.atlas,q,s))continue
   const classIndex=Math.min(3,Math.floor(s.victories/2)+(specs(s).guns>=5?1:0))
-  const e=vessel(-serial,q,['swift','heron','trader','brig'][classIndex])
+  const e=vessel(-serial,q,[['swift','mackinaw'],['heron','scow'],['trader','gunscow'],['brig','schooner']][classIndex][serial%4===3?1:0])
   // Never the one that was sunk a minute ago.
   e.company=who??serial%rogues;if(who===undefined&&companies[e.company].name===f.last)e.company=(e.company+1)%rogues
   const captain=companies[e.company]
@@ -556,7 +556,7 @@ function spawn(w,s,force=false,who){
 }
 // Lines across: the prize is hauled in until the two lie side by side.
 function haulIn(w,s,e){
- const a=specs(s),b=specs(e),to=offset(s,s.board.side*((a.B+b.B)*.5+1.6),0),d=range(e,to),k=Math.min(1,dt*Math.min(16,3+d*.45)/Math.max(d,.01))
+ const a=specs(s),b=specs(e),to=offset(s,s.board.side*((beamOf(a)+beamOf(b))*.5+1.6),0),d=range(e,to),k=Math.min(1,dt*Math.min(16,3+d*.45)/Math.max(d,.01))
  if(w.atlas.height(e.x+(to.x-e.x)*k,e.z+(to.z-e.z)*k)<-.6){e.x+=(to.x-e.x)*k;e.z+=(to.z-e.z)*k}
  const turn=wrap(s.yaw-e.yaw),near=Math.abs(turn)>pi/2?wrap(turn+pi):turn
  e.yaw=wrap(e.yaw+clamp(near,-.7*dt,.7*dt));e.speed=e.sway=e.turn=0
@@ -653,7 +653,7 @@ function grounded(chart,q,h,yaw){
 // Little water under her and reeds along her sides: she drags long before she
 // sticks, and the bigger the hull the sooner it is felt.
 export function shallows(chart,s,h){
- const deep=-chart.height(s.x,s.z),need=.7+h.L*.055
+ const deep=-chart.height(s.x,s.z),need=h.draft??.7+h.L*.055
  return deep>=need?1e9:2.6+7*clamp((deep-.34)/(need-.34),0,1)
 }
 // Nobody is left sitting on a rock. As long as there is sail up or an oar out,

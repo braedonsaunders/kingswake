@@ -16,7 +16,7 @@ import {load,barrow,spare,madeAt,makeError,passing,priceOf,setPrice} from '../sh
 import {wareKeys} from '../shared/market.js'
 import {berthOf,jettyEnd,jetty,isPier,stageFor,stagingSpot} from '../shared/works.js'
 import {ownId,traders,duesOf} from '../shared/harbours.js'
-import {specs} from '../shared/navy.js'
+import {specs,beamOf} from '../shared/navy.js'
 import {maple,layOfLand,buildsOf,DAY,reach,hours,span,partOf,grades,traits,wants,newcomer,census,goalsOf,slotsOf,placeName,shoreFrom,soilAt,wornBy,lengthOf,whereIs,jobs} from '../shared/holds.js'
 import {thanks} from '../shared/firstLight.js'
 import {along,play,tagAction} from './kids.js'
@@ -395,7 +395,7 @@ function open(world,h){
 // ---- Boats -----------------------------------------------------------------
 // A way in from open water to the shore by the fire.
 // Whether anybody's ship is tied up here, and how broad she is.
-const lying=(world,b)=>{let B=0;for(const p of world.active.values())if(p.ship&&!p.ship.active&&p.ship.port===ownId(b))B=max(B,specs(p.ship).B);return B}
+const lying=(world,b)=>{let B=0;for(const p of world.active.values())if(p.ship&&!p.ship.active&&p.ship.port===ownId(b))B=max(B,beamOf(specs(p.ship)));return B}
 // To the planks of a ship pier: alongside, or outside whatever lies there.
 function quayside(world,h,b){
  const chart=world.atlas,B=lying(world,b),q=berthOf(b,B?2*(B+2.5):2.7),ux=sin(q.yaw),uz=-cos(q.yaw),wet=(x,z)=>chart.water(x,z)&&chart.height(x,z)<-1

@@ -1,6 +1,6 @@
 import {berthOf,jettyEnd} from './works.js'
 import {holdAt} from './holds.js'
-import {specs} from './navy.js'
+import {specs,beamOf} from './navy.js'
 import {district} from './streets.js'
 // A town of one's own with a ship pier is a port like any other: somewhere to tie
 // up, to be refitted and to sail from. It is not in the atlas, because the atlas
@@ -25,7 +25,7 @@ export const harbour=(v,id)=>{if(!isOwn(id))return null;const b=v?.builds?.find(
 // broad for the water beside it, stays out in the roads.
 const {abs}=Math
 export function pierside(chart,port,ship){
- const D=district(chart.source||chart,port),h=specs(ship),rim=3.8,x=rim+.7+h.B/2,z=D.tip-2-h.L/2,bow=z-h.L/2,wide=x+h.B/2+.5
+ const D=district(chart.source||chart,port),h=specs(ship),rim=3.8,x=rim+.7+beamOf(h)/2,z=D.tip-2-h.L/2,bow=z-h.L/2,wide=x+beamOf(h)/2+.5
  if(bow<10.6)return null
  for(const b of D.boats)if(!b.front&&b.x>rim&&b.x-1.1<wide&&b.z+4>bow)return null
  for(const p of D.piers)if(p.x>rim&&p.x-p.w/2<wide&&p.front>bow)return null
@@ -37,7 +37,7 @@ export function pierside(chart,port,ship){
  return {x:at.x,z:at.z,yaw:D.yaw,D,h,lx:x,lz:z,foot:foot??z,gate:{x:g.x,z:g.z,y:D.level(rim-.9,foot??z)},clear:foot!==null}
 }
 // Alongside, with her fenders against the planks however broad she is.
-export const mooring=(port,ship,chart)=>{if(!port.own)return chart?.source&&pierside(chart,port,ship)||port;const q=berthOf(port.own,specs(ship).B+.9);return {x:q.x,z:q.z,yaw:q.yaw}}
+export const mooring=(port,ship,chart)=>{if(!port.own)return chart?.source&&pierside(chart,port,ship)||port;const q=berthOf(port.own,beamOf(specs(ship))+.9);return {x:q.x,z:q.z,yaw:q.yaw}}
 // Where whoever comes down the gangplank is standing.
 export function planks(port){const b=port.own,e=jettyEnd(b,1.2,1.7);return {x:e.x,z:e.z,y:b.y,yaw:Math.atan2(b.x-e.x,e.z-b.z)}}
 // Who ties up, and what it costs them.
