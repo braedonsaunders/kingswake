@@ -7,6 +7,7 @@ import {single,has} from './props.js'
 import {hang,turns,lay} from './cordage.js'
 import {burning,blaze} from './flames.js'
 import {makePerson} from './people.js'
+import {dressed,same,eldest} from './dress.js'
 import {away,present,wear} from './figures.js'
 import {heraldry,visualTrim} from './navyLoft.js'
 import {mix,add,dot,cross,norm,hash,band,moulding,lathe,slab,glaze,ringed,rail,wale,bead,scale} from './timbers.js'
@@ -959,10 +960,30 @@ function company(root,s,k,deck,detail,wheel){
   root.add(p.group);folk.push({...a,...p,i})
  }
  const hold=(p,side,x,y,z,dx,dy,dz,w=1)=>p.hold(side,palm.set(x,y,z),along.set(dx,dy,dz),w)
- return {update(s,t,dt,roll,first,far){
+ // Real people: whoever has the wheel, and friends standing by it.
+ const friends=new Map()
+ function person(p,all,was){
+  const first=eldest(all,p);if(was&&same(was,p,first))return was
+  if(was){was.group.removeFromParent();was.group.children[0]?.skeleton?.dispose()}
+  const o=dressed(p,first);root.add(o.group);return o
+ }
+ function party(list,t,roll,first,far){
+  const keep=new Set()
+  if(list&&!far)list.others.forEach((p,i)=>{
+   keep.add(p.id);const o=person(p,list.all,friends.get(p.id));friends.set(p.id,o)
+   const [x,z]=berth(i,half,width);o.group.position.set(x,floorY+.02,wheel[2]+z);o.group.rotation.set(0,0,-roll*.35);o.group.visible=!(first&&p.id===list.me)
+   o.update(t,0,0,false,{id:p.id,tool:'hands',gear:p.gear,skills:p.skills},t);const h=smoothstep(sin(t*.31+p.id),.3,.7);if(h)o.hold(1,palm.set(.05,1.66,-.2),along.set(-.5,.3,-.6),h)
+  })
+  for(const [id,o] of friends)if(!keep.has(id)){o.group.removeFromParent();o.group.children[0]?.skeleton?.dispose();friends.delete(id)}
+ }
+ const spot=id=>id===helmsman?.who?helmsman.group:friends.get(id)?.group||null
+ return {spot,stand:id=>friends.get(id)?.group.position||null,update(s,t,dt,roll,first,far,list){
   if(!far&&s.crew>0&&folk.length<count)muster()
   if(!helmsman)return
-  helmsman.group.visible=!first&&!far
+  const who=list?.steer;party(list,t,roll,first,far)
+  if(who&&!far&&!same(helmsman,who,eldest(list.all,who))){helmsman=person(who,list.all,helmsman);helmsman.group.position.set(wheel[0],floorY+.02,wheel[2]+.62)}
+  helmsman.who=who?.id
+  helmsman.group.visible=!far&&!(first&&(!who||who.id===list.me));first&&=!helmsman.group.visible
   if(!far&&!first){
    helmsman.group.rotation.z=-roll*.35
    helmsman.update(t,0,0,false,{tool:'hands'},t)
@@ -1003,6 +1024,8 @@ function company(root,s,k,deck,detail,wheel){
   })
  }}
 }
+// Where a friend stands who is not steering: to one side of the wheel, and then the other.
+export const berth=(i,half,width)=>[(i%2?-1:1)*min(1.45,width(.72)-.55),.95-(i>>1)*1.1]
 // Where the captain's eye is, standing behind the wheel.
 export const lookout=(h,hull)=>[0,h.H*1.32+(hull==='crown'||hull==='trader'?1.75:.84)+1.78,h.L*.38+1.42]
 // The player's own gloves on the rim, for the view from behind the wheel, and
@@ -1011,7 +1034,7 @@ export const lookout=(h,hull)=>[0,h.H*1.32+(hull==='crown'||hull==='trader'?1.75
 function gauntlets(root,wheel,eye){
  const long=.66,cut=.3
  const pair=sides.map(e=>{
-  const g=new T.Group(),hand=single('glove',{close:true}),fore=single('sleeve',{close:true}),upper=single('sleeve',{close:true,above:cut})
+  const g=new T.Group(),hand=single('glove',{close:true}),fore=single('sleeve',{close:true,own:true}),upper=single('sleeve',{close:true,above:cut,own:true})
   g.add(hand);if(e<0)g.scale.x=-1
   root.add(g,fore,upper);g.visible=fore.visible=upper.visible=false
   return {g,fore,upper}
@@ -1086,7 +1109,8 @@ export function model(s,detail=true){
    thin=k
    for(const m of sheets)m.userData.veil.value=k>.985?2:k
   },
-  update(s,t,dt,wave,aim=null,helm=false,day=1,worldTime=t){
+  spot:id=>crew.spot(id),stand:id=>crew.stand(id),
+  update(s,t,dt,wave,aim=null,helm=false,day=1,worldTime=t,list=null){
    const {yaw,x,z}=s,far=away(x,root.position.y+3,z)
    plate.name(s.name)
    const stage=clamp(floor((100-s.rig)/24),0,4)
@@ -1119,8 +1143,8 @@ export function model(s,detail=true){
     g.obj.position.copy(g.base);g.obj.translateZ(g.kick*.44)
     g.kick=max(0,g.kick-dt*1.7)
    }
-   crew.update(s,t,dt,roll,helm,far>240)
-   gloves?.(s,helm)
+   crew.update(s,t,dt,roll,helm,far>240,list)
+   gloves?.(s,helm&&(!list||list.steer?.id===list.me))
   },
   dispose(){
    root.traverse(o=>{

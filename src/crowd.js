@@ -73,6 +73,12 @@ export function makeCrowd(g){
    for(const b of gather())if(b.who.strike&&b.who.o){const x=b.x-q.x,z=b.z-q.z,d=hypot(x,z);if(d<2.1&&(x*sin(q.yaw)-z*cos(q.yaw))/d>.6){
     b.who.strike(g.clock);const at={x:b.x,y:b.y+1.3,z:b.z};g.sound.emit('thump',{at,v:1.1});g.sound.bark('folk','hurt',{id:b.voice,at,rank:2,rest:.6});return}}
   },
+  // How far it is to the nearest of them, in front.
+  face(){
+   const q=g.walker;if(!q)return 9
+   let r=9;for(const b of q.deck?g.steam.near(q.x,q.z,3):gather()){const x=b.x-q.x,z=b.z-q.z,d=hypot(x,z);if(d<r&&(d<.5||(x*sin(q.yaw)-z*cos(q.yaw))/d>.2))r=d}
+   return r
+  },
   // The voices of whoever is about, for the street to talk with.
   listen(){
    if(!g.walker)return

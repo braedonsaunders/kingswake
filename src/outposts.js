@@ -6,7 +6,7 @@ import {plans,inside,distance,size} from '../shared/rules.js'
 import {footing,tieFloor} from '../shared/foundation.js'
 import {outpostError} from '../shared/lakeside.js'
 import {nearbyGrove} from '../shared/grove.js'
-import {moorage,gapOf,swath} from '../shared/works.js'
+import {moorage,gapOf,swath,isPier} from '../shared/works.js'
 
 export function makeOutposts(scene,chart){
  const entries=new Map(),measure=gauge(scene,chart)
@@ -22,19 +22,21 @@ export function makeOutposts(scene,chart){
  function clears(b,town){
   const k=[b.kind,b.x,b.z,b.r,Object.keys(town.felled).length].join();if(k===mown)return mark;mown=k
   let n=0,trees=0,rocks=0
-  if(b.kind!=='wharf')for(const o of nearbyGrove(chart.source||chart,b.x,b.z,13)){if(town.felled[o.id]||!inside(b,o,swath(b,o)))continue;if(o.type==='tree')trees++;else rocks++;if(n<40){size_.setScalar(Math.max(.45,o.radius*1.25+.25));mat.compose(spot.set(o.x,chart.height(o.x,o.z)+.3,o.z),flat,size_);doomed.setMatrixAt(n++,mat)}}
+  if(!isPier(b.kind))for(const o of nearbyGrove(chart.source||chart,b.x,b.z,13)){if(town.felled[o.id]||!inside(b,o,swath(b,o)))continue;if(o.type==='tree')trees++;else rocks++;if(n<40){size_.setScalar(Math.max(.45,o.radius*1.25+.25));mat.compose(spot.set(o.x,chart.height(o.x,o.z)+.3,o.z),flat,size_);doomed.setMatrixAt(n++,mat)}}
   doomed.count=n;doomed.instanceMatrix.needsUpdate=true
   return mark=[trees&&trees+(trees===1?' tree':' trees'),rocks&&rocks+(rocks===1?' rock':' rocks')].filter(Boolean).join(' and ')
  }
- // Where a barge could lie: looked for a little at a time, and shown on the bank.
+ // Where a barge or a ship could lie: looked for a little at a time, and shown on the bank.
  const shoals=new T.InstancedMesh(new T.RingGeometry(.34,.62,20).rotateX(-Math.PI/2),new T.MeshBasicMaterial({color:0x7be9d5,transparent:true,opacity:.75,depthTest:false}),160),found=new Map(),mat=new T.Matrix4()
  shoals.count=0;shoals.frustumCulled=false;shoals.renderOrder=89;shoals.visible=false;scene.add(shoals)
+ let sounding=''
  function sound_(b){
+  if(sounding!==b.kind){sounding=b.kind;found.clear()}
   const start=performance.now(),i0=Math.round(b.x/3),j0=Math.round(b.z/3)
   for(let R=0;R<15&&performance.now()-start<4;R++)for(let i=-R;i<=R;i++)for(let j=-R;j<=R;j++){
    if(Math.max(Math.abs(i),Math.abs(j))!==R)continue
    const k=(i0+i)+','+(j0+j);if(found.has(k))continue
-   const x=(i0+i)*3,z=(j0+j)*3,h=chart.height(x,z);let ok=null;if(h>.05&&h<1.7)for(let r=0;r<4&&!ok;r++)if(!moorage({x,z,r},chart).error)ok=[x,h,z];found.set(k,ok)
+   const x=(i0+i)*3,z=(j0+j)*3,h=chart.height(x,z);let ok=null;if(h>.05&&h<(b.kind==='wharf'?1.7:2.2))for(let r=0;r<4&&!ok;r++)if(!moorage({kind:b.kind,x,z,r},chart).error)ok=[x,h,z];found.set(k,ok)
   }
   let n=0;for(const [k,p] of found){if(!p||n>=160||Math.hypot(p[0]-b.x,p[2]-b.z)>46)continue;mat.makeTranslation(p[0],p[1]+.25,p[2]);shoals.setMatrixAt(n++,mat)}
   shoals.count=n;shoals.instanceMatrix.needsUpdate=true
@@ -68,7 +70,7 @@ export function makeOutposts(scene,chart){
    if(snap){Object.assign(b,snap);tieFloor(b,town.builds,anchor)}
   }
   // A jetty points at the lake by itself, until somebody turns it.
-  if(b.kind==='wharf'){
+  if(isPier(b.kind)){
    if(s.auto===undefined||s.auto===s.r){let best=null;for(let r=0;r<4;r++){const m=moorage({...b,r},chart);if(!m.error&&(!best||m.jetty<best.L))best={r,L:m.jetty}}if(best)s.r=s.auto=b.r=best.r;else s.auto=s.r}
    sound_(b)
   }else shoals.count=0
@@ -94,7 +96,7 @@ export function makeOutposts(scene,chart){
  function inspect(g,camera){
   const q=g.walker
   cursor.visible=!!q&&g.mode==='survey'
-  shoals.visible=cursor.visible&&g.survey.kind==='wharf';doomed.visible=cursor.visible
+  shoals.visible=cursor.visible&&isPier(g.survey.kind);doomed.visible=cursor.visible
   if(!shoals.visible&&found.size)found.clear()
   if(cursor.visible)survey(g.survey,camera,q,g)
   measure({clean:g.clean,mode:q?g.mode:'none',p:q?{...q,tool:g.p.tool}:g.p,stroke:g.stroke,width:g.width,swim:q?.swim})

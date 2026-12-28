@@ -44,7 +44,7 @@ export function makeNight(g,{send,after}){
    const m=d.world(0,-14),o=d.world(0,40);return {x:m.x,z:m.z,y:max(0,g.shore.height(m.x,m.z)),a:Math.atan2(o.x-m.x,o.z-m.z),r:62,h:{name:d.port.name}}
   }
   const h=g.w.province.holds?.find(h=>h.id===(on?.hold));if(!h)return null
-  const c=g.shore,all=buildsOf(g.w.province,h,c).filter(b=>b.done&&!['wharf','fishery','beacon'].includes(b.kind)),n=max(1,all.length)
+  const c=g.shore,all=buildsOf(g.w.province,h,c).filter(b=>b.done&&!['wharf','harbour','fishery','beacon'].includes(b.kind)),n=max(1,all.length)
   const x=all.reduce((a,b)=>a+b.x,0)/n||h.x,z=all.reduce((a,b)=>a+b.z,0)/n||h.z,far=all.map(b=>hypot(b.x-x,b.z-z)).sort((a,b)=>a-b),wide=M.clamp((far[floor(far.length*.8)]||8)+17,25,58)
   let best=0,most=-1
   for(let i=0;i<24;i++){const a=i*PI/12;let wet=0;for(const r of [.8,1,1.25,1.6])for(const d of [-.2,0,.2])wet+=c.height(x+sin(a+d)*wide*r,z+cos(a+d)*wide*r)<0;if(wet>most){most=wet;best=a}}

@@ -6,6 +6,7 @@ import {roleOf,betterment,gains,finer} from '../shared/works.js'
 import {matterById,fill,asks,gifts,feelings,tableOf,meals,fuelOf,edgeOf,hone,keepOf,keepers,roomFor,storesOf,party,invite,appetite,bakes,dayOf} from '../shared/townLife.js'
 import {plans,goods,distance} from '../shared/rules.js'
 import {placeById} from '../shared/gazetteer.js'
+import {ownId} from '../shared/harbours.js'
 import {icon} from './icons.js'
 const {max,min,round,floor,ceil}=Math
 export const safe=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))
@@ -48,10 +49,16 @@ export function makeTownBook({g,send,slots,called,jobName,arrivals,barge,seek}){
    row('ore','Tools: '+edge.toLowerCase(),(d.edge??100)<66?t.count('smithy')?'The forge sees to them, if there is iron':`They blunt with use. ${b_('hone','Sharpen them '+cost({ore:hone.ore,wood:hone.wood}),'in',can({ore:hone.ore,wood:hone.wood})?'':'disabled')}`:'Work goes at full speed',(d.edge??100)<14?'bad':'')+
    row('compass','On the table: '+(on.length?list(on.map(k=>meals[k].toLowerCase())):'whatever there is'),on.length<2?'A second kind of food would cheer everybody up':on.length<4?'Something different would still be welcome':'Nobody can think of anything to complain about')
  }
+ // A ship pier: who lies there, and what it has brought in.
+ function pier(h,d,t){
+  const b=t.done.find(b=>b.kind==='harbour');if(!b)return ''
+  const id=ownId(b),in_=[g.p,...g.players.filter(o=>o.id!==g.p.id)].filter(o=>o.ship&&!o.ship.active&&o.ship.port===id).map(o=>safe(o.ship.name)),who=d.folk.find(q=>q.j===b.id)
+  return `<h3>The pier</h3><p>${in_.length?list(in_)+(in_.length>1?' lie':' lies')+' alongside.':'Nobody of ours is in.'} ${d.dues?`${d.dues.n===1?'One boat has':d.dues.n+' boats have'} tied up and paid ${d.dues.gold} crowns between them.`:who?safe(firstOf(who))+' keeps the book. The first page is still empty.':'With a harbourmaster, passing traders will tie up here and pay for it.'}</p>`
+ }
  function town(h,d,t){
   const goals=goalsOf(t,h.grade),next=grades[h.grade+1],n=d.folk.length,feast=d.feast>g.w.time,gift=gifts.find(x=>!(d.gifts||[]).includes(x.id))
   return `${matter(h,d)}<div class="hb-two"><section>${n?wishes(h,d):''}<h3>${next?'To become a '+next.name.toLowerCase():'There is nothing above this'}</h3>${goals.map(o=>`<div class="hb-goal ${o.ok?'ok':''}"><i>${o.ok?'✓':''}</i><span>${o.text}</span><b>${o.of>1||!o.ok?o.n+' / '+o.of:''}</b></div>`).join('')||'<p>The nineteenth harbour of the lake. You can stop now. You will not, of course.</p>'}</section>
-  <section><h3>How it is</h3>${how(h,d,t)}<p>${arrivals(h,d,t)}</p>${n>2?`<h3>For everybody</h3><div class="hb-row">${feast?'<p class="hb-note">There is a feast tonight.</p>':b_('feast','Call a feast '+cost({food:party.food,gold:party.gold}),'',can(party)&&d.feastDay!==d.day?'':'disabled')}${d.invite?`<p class="hb-note">Word is out for somebody: ${traits[d.invite].name.toLowerCase()}.</p>`:b_('wanted','Send word for somebody '+cost({gold:invite}),wanted?'on':'')}</div>${wanted&&!d.invite?`<div class="hb-chips">${Object.entries(traits).map(([k,o])=>b_('invite/'+k,o.name,'chip',can({gold:invite})?'':'disabled')).join('')}</div><p class="hb-note">Whoever is on the next boat will be like that.</p>`:''}`:''}${d.favours?`<p class="hb-note">${d.favours} ${d.favours===1?'thing':'things'} done for people here.${gift?' They are up to something.':''}</p>`:''}</section></div>`
+  <section><h3>How it is</h3>${how(h,d,t)}<p>${arrivals(h,d,t)}</p>${pier(h,d,t)}${n>2?`<h3>For everybody</h3><div class="hb-row">${feast?'<p class="hb-note">There is a feast tonight.</p>':b_('feast','Call a feast '+cost({food:party.food,gold:party.gold}),'',can(party)&&d.feastDay!==d.day?'':'disabled')}${d.invite?`<p class="hb-note">Word is out for somebody: ${traits[d.invite].name.toLowerCase()}.</p>`:b_('wanted','Send word for somebody '+cost({gold:invite}),wanted?'on':'')}</div>${wanted&&!d.invite?`<div class="hb-chips">${Object.entries(traits).map(([k,o])=>b_('invite/'+k,o.name,'chip',can({gold:invite})?'':'disabled')).join('')}</div><p class="hb-note">Whoever is on the next boat will be like that.</p>`:''}`:''}${d.favours?`<p class="hb-note">${d.favours} ${d.favours===1?'thing':'things'} done for people here.${gift?' They are up to something.':''}</p>`:''}</section></div>`
  }
 
  // ---- People ----------------------------------------------------------------

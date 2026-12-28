@@ -5,6 +5,7 @@ import {around,boatById,craft,day,laneBoats,whereAt} from '../shared/traffic.js'
 import {boatCalls,boatPrices,barge,lines,lots,townPrices} from '../shared/afloat.js'
 import {towns} from '../shared/realm.js'
 import {World} from '../server/world.js'
+import {harbourWalls} from '../tools/lib/harbour-walls.mjs'
 const {hypot,sin,cos,abs,PI}=Math,chart=loadAtlas()
 const local=time=>around(chart,time,-21800,900,3600)
 
@@ -61,4 +62,16 @@ test('hailing: near enough, one gift a day, news of somewhere new, and trade',()
 })
 test('every call has its own name, so it can have its own recording',()=>{
  const all=boatCalls();assert.equal(new Set(all.map(c=>c.who+c.event)).size,all.length)
+})
+test('nothing afloat goes through a pier, a landing stage or a boat that is tied up',()=>{
+ const walls=harbourWalls(chart),pos={},bad=[]
+ for(const o of laneBoats(chart))for(const [id,half] of [[o.b,0],[o.a,o.P/2]]){
+  const w=walls(id),c=craft[o.k]
+  for(let day=0;day<(o.k==='packet'?6:1);day++)for(let T=o.run-60;T<o.run+o.stay+60;T+=1.5){
+   whereAt(o,half+T-o.start+day*o.P,pos)
+   // Alongside, she is meant to touch.
+   if(w.hits(pos,c,pos.head?0:.3,!!pos.head)){const l=w.d.local(pos.x,pos.z);bad.push([id,o.k,o.a+'>'+o.b,pos.head?'calling':'',l.x.toFixed(0),l.z.toFixed(0),(T-o.run).toFixed(0)].join(' '));break}
+  }
+ }
+ assert.deepEqual([...new Set(bad)].slice(0,12),[])
 })

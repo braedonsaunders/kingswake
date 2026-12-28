@@ -410,11 +410,11 @@ const fragment=shared+weatherGLSL+harbourGLSL+rigGLSL+echoGLSL+foamGLSL+chuteGLS
   float cap=suds(uv*1.63+slope*.7,time*vec2(-.0039,.0059),max(spill,veil));
   cap*=mix(.34,.96,smoothstep(.12,.42,spill))*(.8+.36*fine.b);
   foam=max(foam,cap);
-  colour=mix(colour,vec3(.04,.118,.118)*(.16+.84*day)+colour*.45,.58*smoothstep(.05,.75,breaker+.22*worn)*(1.-smoothstep(90.,420.,range)));
+  colour=mix(colour,vec3(.04,.118,.118)*(.16+.84*day)*(1.-.74*storm)+colour*.45,.58*smoothstep(.05,.75,breaker+.22*worn)*(1.-smoothstep(90.,420.,range)));
   // Broken bubbles keep the water behind a hull milky for a while.
   foam=max(foam,.2*trail.r*(.56+.8*fine.r));
-  vec3 bubbles=vec3(.47,.55,.56)*(.135+.865*day)+radiance*sunlit*.196;
-  colour=mix(colour,vec3(.06,.15,.14)*(.21+.79*day),trail.r*.45);
+  vec3 bubbles=vec3(.47,.55,.56)*(.135+.865*day)*(1.-.42*storm)+radiance*sunlit*.196;
+  colour=mix(colour,vec3(.06,.15,.14)*(.21+.79*day)*(1.-.6*storm),trail.r*.45);
   // Thin froth lets the water through and is greyer than a heap of it.
   bubbles*=.62+.46*smoothstep(.12,.82,foam)*(.72+.42*fine.g);
   colour=mix(colour,bubbles,saturate(foam));

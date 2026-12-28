@@ -159,7 +159,10 @@ export function shape(form,level){
   const from=spine(y+(r()-.5)*.65)
   const spread=own?own.spread(f,r):pine?4.21-2.88*f**2:fir?3.64-3.02*f:spruce?2.71-2.14*f:birch?3.1-1.91*f*f:4.01-2.19*f*f
   const exposure=large&&pine?.89+.39*cos(a):1
-  const radius=spread*exposure*(.58+.56*r())
+  // Nothing at the very top is old enough to be long. One flat bough up there
+  // sits on the tree like a hat.
+  const crest=hardwood||dead?0:max(0,(f-.72)/.28)
+  const radius=spread*exposure*(.58+.56*r())*(1-.5*crest)
   const rise=own?own.rise(f,r):hardwood?(2.47+r()*2.4)*(1-.48*f):pine?-.23+f+.81*(r()-.5):fir?.07+.75*f+.63*(r()-.5):-.98+1.79*f+.6*(r()-.5)
   const curve=(r()-.5)*radius*.49,bow=own?own.bow*(1-f*.6):hardwood?.42:(fir?-.27:-.49)*(1-f)
   const at=vase?t=>from.clone().addScaledVector(out,radius*t**1.75).addScaledVector(side,curve*t*t).addScaledVector(up,rise*(t-.18*t*t*t)):
@@ -181,7 +184,7 @@ export function shape(form,level){
     if(close||(away?k%4===(j%2?1:2):k%3===0))branchCard(leaves,start,end,side,out,roll,size*(close?1.17:away?1.72:1.46),.22,form,light,close?2:1)
    }
   }else{
-   const size=(.74+.47*radius)*(own?.size??1)
+   const size=(.74+.47*radius)*(own?.size??1)*(1-.34*crest)
    if(!away||j%2===0||own||fir)branchCard(leaves,from,at(1.12),side,out,tilt,size*(close?1:away?own||fir?1.42:1.95:1.24),bow,form,light,close?3:1)
    if(!dead)for(const dir of [-1,1]){
     const end=at(.83+r()*.23).addScaledVector(side,dir*size*.45)
@@ -190,6 +193,11 @@ export function shape(form,level){
     if(close||!away&&j%3===0&&dir===1)branchCard(leaves,at(.21),end,side,out,tilt+dir*1.19,size*.86,bow*.65,form,light*(fir?1.33:1.13),close?2:1)
    }
   }
+ }
+ // The leader: this year's growth, straight up out of the middle.
+ if(!hardwood&&!dead&&!vase)for(let k=0;k<(away?2:3);k++){
+  const a=k*1.05+form,side=V(cos(a),0,sin(a)),h=(own?own.high:pine?14.6:14.7)-1.5
+  branchCard(leaves,spine(h),spine(h+2.2).add(V(.12*sin(a*3),0,.12*cos(a*3))),side,V(-sin(a),0,cos(a)),0,pine&&!own?1.25:.86,0,form,1.12,1)
  }
  const body=wood.finish()
  if(close){

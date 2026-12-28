@@ -16,16 +16,21 @@ export function makeWounds(g){
  const red=document.createElement('div'),dark=document.createElement('div')
  red.id='wounds';dark.id='beaten';dark.setAttribute('role','status');dark.hidden=true
  document.body.append(red,dark)
+ let lying=null,rise=0,stoop=0
  let t=-1,land=null,from=0,shown=-1,beat=0,last=0,felt
  function begin(m,done){
-  t=0;land=done;from=random()<.5?-1:1
+  // Already on the ground, with a friend who did not get there.
+  t=lying?.95:0;land=done;from=lying?.from||(random()<.5?-1:1);lying=null
   const [a,b]=m.steam?['Put ashore','You wake on a mail sack at {port}, with a label tied to your button. It says NOT WANTED ON VOYAGE.'+(m.steam.back?' The Line has taken its '+m.steam.back+' crowns back.':'')]:waking[last=(last+1+(random()*3|0))%waking.length]
   dark.innerHTML='<div><h2>'+a+'</h2><p>'+b.replace('{port}',m.fell||'the landing')+'</p></div>'
   dark.hidden=false;document.body.classList.add('down')
   g.feedback=undefined
  }
  // Seconds in which nothing can be done about it.
- const busy=()=>t>=0&&t<5.1
+ const busy=()=>t>=0&&t<5.1||!!lying
+ // Down, but not gone: sat in the dirt, watching for somebody.
+ function fall(){lying={at:g.clock,from:random()<.5?-1:1};g.feedback=undefined;g.sound?.play?.('collapse',.8);pad.rumble(.9,.8,340)}
+ function up(){if(!lying)return;rise=1;stoop=0;from=lying.from;lying=null;g.sound?.play?.('cloth',.7)}
  function tick(dt){
   if(t<0)return
   t+=dt
@@ -37,6 +42,11 @@ export function makeWounds(g){
  }
  // Knees, then the shoulder, then the ground; and later the other way about.
  function pose(camera,floor){
+  if(lying||rise>0){
+   const s=lying?step(g.clock-lying.at,0,.75):step(rise,0,1),helped=lying&&g.p.down?.by?.18+.3*(g.p.down.k||0):0,sway=sin(g.clock*1.1)*.018,side=lying?.from||from
+   camera.position.y+=(floor+.66+helped+.012*sin(g.clock*2.1)-camera.position.y)*s;camera.rotation.z-=side*(.2-helped*.3+sway)*s;camera.rotation.x+=(.06+.05*sin(PI*step(g.clock-(lying?.at??-9),.5,1.1)))*s;return
+  }
+  if(stoop>.002&&t<0){camera.position.y-=.62*step(stoop,0,1);return}
   if(t<0)return
   if(t<1.7){
    const k=step(t,0,.3),fall=step(t,.24,.86)
@@ -50,16 +60,18 @@ export function makeWounds(g){
  }
  function update(dt){
   const p=g.p;if(!p)return
+  if(rise>0)rise=max(0,rise-dt/.95)
+  stoop+=((g.party?.helping?1:0)-stoop)*(1-Math.exp(-dt*9))
   // What the hands feel when the blade arrives.
   if(g.feedback!==felt){felt=g.feedback;if(felt?.stop&&felt.kind!=='hurt')pad.rumble(Math.min(.9,felt.stop*6),.35+felt.stop*3,60+felt.stop*900)}
   const hit=g.feedback,age=hit&&(hit.kind==='hurt'||hit.kind==='crack')?g.clock-hit.time:9
-  const low=p.hp>0&&p.hp<34?1-p.hp/34:0,playing=g.mode==='play'&&t<0
+  const low=lying?1:p.hp>0&&p.hp<34?1-p.hp/34:0,playing=g.mode==='play'&&t<0
   if(playing&&low>0){
    beat+=dt*(.95+low*.75)
-   if(beat>=1){beat-=1;if(g.fight)g.sound?.emit?.('heartbeat',{v:.45+.55*low})}
+   if(beat>=1){beat-=1;if(g.fight||lying)g.sound?.emit?.('heartbeat',{v:.45+.55*low})}
   }
   const k=playing?min(1,.72*(1-step(age,.03,.55))*min(1,.4+(hit?.n||8)/28)+low*(.24+.2*max(0,sin(PI*min(1,beat*2.6))))):0
   if(Math.abs(k-shown)>.004){red.style.opacity=k;shown=k}
  }
- return {begin,tick,pose,update,get on(){return t>=0},busy,skip(){if(t>2.4&&t<4.4)t=4.4}}
+ return {begin,tick,pose,update,fall,up,get down(){return !!lying},get on(){return t>=0||!!lying||rise>0||stoop>.002},busy,skip(){if(t>2.4&&t<4.4)t=4.4}}
 }

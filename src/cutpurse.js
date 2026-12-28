@@ -252,6 +252,8 @@ export function makeThieves(scene,chart,g,palette,{send=()=>{},modal=()=>{},resu
    talk({...e,kind:'gone'},to);return true
   }})
  }
- const api={update,event,near,use,prompt,pose,pinned,running:null,state:()=>({jobs:(g.w.province?.rogues||[]).map(r=>({...r})),near:near(),running:api.running,boards:town?{...town.boards,who:prisoner?.who}:null,coins:drops.length,page})}
+ // A friend who has earned it stands in the same boards.
+ const lock=(e,t)=>{const w=town?.boards;if(!w)return false;e.group.position.set(w.x+.5*sin(w.yaw),w.y,w.z-.5*cos(w.yaw));e.group.rotation.y=PI-w.yaw;locked(e,t,w);return true}
+ const api={lock,update,event,near,use,prompt,pose,pinned,running:null,state:()=>({jobs:(g.w.province?.rogues||[]).map(r=>({...r})),near:near(),running:api.running,boards:town?{...town.boards,who:prisoner?.who}:null,coins:drops.length,page})}
  return api
 }

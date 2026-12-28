@@ -12,13 +12,12 @@ const known=new WeakMap()
 
 const flat=(i,j)=>(i+128)*1024+j+640
 function ground(d){
- const {decks}=d,free=new Uint8Array(1<<18),room=new Uint8Array(1<<18)
- const deck=(x,z)=>decks.some(p=>abs(x-p.x)<=p.w/2&&abs(z-p.z)<=p.d/2)
+ const deck=d.paved,free=new Uint8Array(1<<18),room=new Uint8Array(1<<18)
  // Everybody who never leaves their spot is walked around, not through.
  const fixed=d.npc.map(n=>d.local(n.x,n.z))
  function open(x,z){
   if(!deck(x,z))return false
-  const y=d.level(x,z);if(y<1)return false
+  const y=d.level(x,z);if(y<.6||y<1&&abs(x)<4)return false
   for(const n of fixed)if(hypot(n.x-x,n.z-z)<1.15)return false
   for(const [u,v] of [[0,0],[.42,0],[-.42,0],[0,.42],[0,-.42]]){
    const p=d.world(x+u,z+v)
@@ -94,6 +93,7 @@ function reasons(d,map){
  // Enough of them to be embarrassing, and room in the middle for a pear.
  if(d.boards)for(const [u,v] of [[-1.75,1.7],[1.9,1.45]])add('gaze',d.boards.u+u,d.boards.v+v,d.boards.u,d.boards.v,1.5)
  for(const p of d.piers){const z=p.front-1.7;if(p.y===p.end){add('gaze',p.x-p.w*.25,z,p.x-p.w*.25,z+20,1.8);add('gaze',p.x+p.w*.24,z-9,p.x+30*Math.sign(p.x||1),z-9,1)}}
+ for(const s of d.front?.spots||[])add(s.act,s.x,s.z,s.lx,s.lz,s.weight,{work:s.work,trade:s.trade})
  // A few open places where two people who have met can stop and talk.
  const mid=[],z0=d.street-2,z1=d.back+2
  for(const [x,z] of [[-2.2,z0-3],[2.4,(z0+z1)/2],[-3.1,(z0+z1)/2-6],[2.1,z1+3],[-2.3,d.quay?2.6:0],[2.9,1.2],[0,d.high-4],[1.6,d.tip-15],[-1.5,z0-15],[2.5,z1+12]]){

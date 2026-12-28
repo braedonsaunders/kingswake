@@ -34,9 +34,10 @@ const vertex=/* glsl */`
   float shift=portrait.z;
   #ifdef GROVE
    bool islet=portrait.x>=8.;
-   float outer=1.-smoothstep(limits.z*.78,limits.z,range),mid=mix(limits.y,aloft.y,aloft.x);
-   float inner=islet?smoothstep(mix(.48,.8,aloft.x)*mid,mix(.68,.96,aloft.x)*mid,range):
-    smoothstep(mix(.54,.8,aloft.x)*mid,mix(.88,.99,aloft.x)*mid,range+shift*67.);
+   // Every tree and every grove hands over at a distance of its own, quickly.
+   // All of them fading together leaves a shore of loose dots against the sky.
+   float outer=1.-smoothstep(-70.,0.,range-limits.z*mix(.78,1.,seed)),mid=mix(limits.y,aloft.y,aloft.x);
+   float inner=smoothstep(-16.,0.,range-mid*(islet?mix(mix(.5,.8,aloft.x),mix(.68,.96,aloft.x),seed):mix(mix(.54,.8,aloft.x),mix(.84,.99,aloft.x),seed)));
    float life=outer*inner;
    leafUV=islet?single(portrait.x-8.,sx,y):
     vec2((mod(portrait.x,4.)+.5+sx)*.25,(1.-step(3.5,portrait.x)+y)/6.);
@@ -44,7 +45,7 @@ const vertex=/* glsl */`
   #else
    shift=sin(2.*portrait.z)*3.;
    float inner=smoothstep(limits.x-8.,limits.x-3.,range+shift);
-   float outer=1.-smoothstep(limits.y*.69,limits.y,range+shift*22.);
+   float outer=1.-smoothstep(-16.,0.,range-limits.y*mix(.7,1.,seed));
    float life=inner*outer*(1.-aloft.x);
    leafUV=single(portrait.x,sx,y);
    float foot=.034;

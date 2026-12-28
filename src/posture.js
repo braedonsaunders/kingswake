@@ -1,0 +1,59 @@
+import {Vector3} from 'three'
+import {poses} from './folk.js'
+import {single,has} from './props.js'
+// What a friend is doing when they are not walking about: sitting on a bench,
+// kneeling over somebody, lying where they fell. Laid over the walking figure
+// after it has moved, and measured from the ground they stand on.
+const {sin,cos,PI,min,max,exp}=Math
+const step=(t,a,b)=>{const u=min(1,max(0,(t-a)/(b-a)));return u*u*(3-2*u)}
+const handles=o=>o.b??={hips:o.bones.hips,chest:o.bones.chest,head:o.bones.head,armR:o.bones['arm-1'],elbR:o.bones['elbow-1'],handR:o.bones['hand-1'],armL:o.bones.arm1,elbL:o.bones.elbow1,handL:o.bones.hand1,
+ legs:[-1,1].map(f=>['thigh','calf','foot'].map(n=>o.bones[n+f]))}
+// Sat on the ground with their back to nothing, one hand to their ribs.
+function down(o,b,t,k,help){
+ const s=sin(t*1.5),fall=step(k,0,.55),lie=1-fall,lift=help*.16
+ b.hips.position.y+=(.13+lift-b.hips.position.y)*fall;b.hips.position.z=.06*fall;b.hips.rotation.set(.34*fall-.1*help,0,.05*fall)
+ b.chest.rotation.set((.2+.05*s-.35*help)*fall,.1*fall,-.09*fall);b.head.rotation.set((-.52+.09*s+.4*help)*fall,.2*sin(t*.4)*fall,.16*fall)
+ const [[tr,cr,fr],[tl,cl,fl]]=b.legs
+ tr.rotation.x=1.2*fall;cr.rotation.x=-.12*fall;fr.rotation.set(-.2,-.25,0);tr.rotation.z=-.16*fall
+ tl.rotation.x=(1.78+.03*s)*fall;cl.rotation.x=-1.32*fall;fl.rotation.set(.1,0,0);tl.rotation.z=.12*fall
+ b.armR.rotation.set(-.5*fall,0,-.3-.1*lie);b.elbR.rotation.set(.06,0,0);b.handR.rotation.set(1.25*fall,0,0)
+ b.armL.rotation.set((.58+.04*s)*fall+help*.8,-.1,.2);b.elbL.rotation.set((1.62-help*.9)*fall,.95*(1-help),0);b.handL.rotation.set(-.2,0,0)
+ o.grasp(-1,.1);o.grasp(1,.35-.2*help)
+}
+// On one knee, with both arms under somebody.
+function kneel(o,b,t,k){
+ const s=sin(t*2.4)*.03
+ b.hips.position.y+=(.47-b.hips.position.y)*k;b.hips.position.z=.05*k
+ const [[tr,cr,fr],[tl,cl,fl]]=b.legs
+ tr.rotation.x=.12*k;cr.rotation.x=-1.62*k;fr.rotation.x=-.35*k;tl.rotation.x=1.5*k;cl.rotation.x=-1.52*k;fl.rotation.x=.04
+ b.chest.rotation.set((-.5+s)*k,0,0);b.head.rotation.set(-.12*k,.1*sin(t*.9),0)
+ b.armR.rotation.set((1.0+s*2)*k,0,-.12);b.elbR.rotation.set(.3,0,0);b.armL.rotation.set((1.08-s*2)*k,0,.12);b.elbL.rotation.set(.34,0,0);o.grasp(-1,.5);o.grasp(1,.5)
+}
+function asleep(o,b,t){
+ const s=sin(t*1.1)
+ b.hips.position.set(0,.13,.1);b.hips.rotation.set(PI/2-.02,0,0);b.chest.rotation.set(.02+.012*s,0,0);b.head.rotation.set(.12,.5,0)
+ for(const [i,[a,c,f]] of b.legs.entries()){a.rotation.set(.1+.16*i,0,(i?1:-1)*.05);c.rotation.x=-.2-.2*i;f.rotation.x=-.5}
+ b.armR.rotation.set(.25,0,-.12);b.elbR.rotation.set(1.35,-.9,0);b.armL.rotation.set(.1,0,.14);b.elbL.rotation.set(.3,0,0);o.grasp(-1,.3);o.grasp(1,.3)
+}
+const at=new Vector3(),way=new Vector3()
+// Where the figure should be put, before it is posed: a seat is not where the
+// feet were, and the boards hold a person by the neck.
+export const placed=(p,q)=>{const d=p.doing;return d&&!p.down&&['sit','sleep'].includes(d.k)?{...q,x:d.x,z:d.z,yaw:d.yaw}:q}
+export function posture(o,p,t,q,thief){
+ const b=handles(o),d=p.doing
+ o.tale??={k:'',at:t}
+ const k=p.down?'down':p.lifting?'help':p.justice?.boards?'boards':d?.k||(p.tuneEnd>(o.time??0)?'lute':'')
+ if(k!==o.tale.k){o.tale={k,at:t};if(o.lute)o.lute.visible=false}
+ const since=t-o.tale.at
+ if(k==='down')down(o,b,t,since*1.4,o.help=(o.help||0)+((p.down.by?.35+.65*p.down.k:0)-(o.help||0))*.12)
+ else if(k==='help')kneel(o,b,t,step(since,0,.35))
+ else if(k==='boards')thief?.lock({group:o.group,b,grasp:o.grasp,get bend(){return o.bend},set bend(v){o.bend=v},hit:-9},t)
+ else if(k==='sit'){poses.sit(b,t+p.id*3);b.hips.position.y=max(.2,d.y-q.y+.09);if(d.table){b.chest.rotation.x=-.16;b.armL.rotation.x=.85;b.armR.rotation.x=.8;b.elbL.rotation.x=.75;b.elbR.rotation.x=.8}}
+ else if(k==='sleep'){asleep(o,b,t);b.hips.position.y+=max(0,d.y-q.y)}
+ else if(k==='lute'){
+  if(!o.lute&&has('lute')){const m=o.lute=single('lute');m.position.set(-.02,.09,-.225);m.rotation.set(0,PI,-1.2,'YXZ');b.chest.add(m)}
+  if(o.lute)o.lute.visible=true;poses.lute(b,t,o,{sits:false});o.mirror();o.grasp(1,.35);o.grasp(-1,.75)
+  o.hold(-1,at.set(-.35+.03*sin(t*1.7),1.29-.01*sin(t*1.7),-.3),way.set(.3,.9,-.4))
+ }
+ return k
+}

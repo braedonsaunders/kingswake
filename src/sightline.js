@@ -26,3 +26,10 @@ export function walled(town,a,b){
  }
  return false
 }
+// Something solid close in front, on the way to a thing: a pillar, a cart, a gate.
+export function behind(town,a,b,far=3,spare=.9){
+ if(!town?.blocked)return false
+ const dx=b.x-a.x,dz=b.z-a.z,d=Math.hypot(dx,dz),end=min(far,d-spare)
+ for(let s=.35;s<end;s+=.2)if(town.blocked(a.x+dx/d*s,a.z+dz/d*s))return true
+ return false
+}

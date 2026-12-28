@@ -10,7 +10,9 @@ import {treeStrikes,rockStrikes} from '../shared/woods.js'
 import {doorway} from '../shared/foundation.js'
 import {names,wanted,crate,hold as room_,bestLoad,spareOf,offer,asks,runs,whereBarge,charted,farthest,vesselOf} from '../shared/barges.js'
 import {enlist} from '../shared/traffic.js'
-import {berthOf,jettyEnd,jetty,stageFor,stagingSpot} from '../shared/works.js'
+import {berthOf,jettyEnd,jetty,isPier,stageFor,stagingSpot} from '../shared/works.js'
+import {ownId,traders,duesOf} from '../shared/harbours.js'
+import {specs} from '../shared/navy.js'
 import {buildsOf,DAY,reach,hours,span,partOf,grades,traits,wants,newcomer,census,goalsOf,slotsOf,placeName,shoreFrom,soilAt,wornBy,lengthOf,whereIs,jobs} from '../shared/holds.js'
 import {thanks} from '../shared/firstLight.js'
 import {along,play,tagAction} from './kids.js'
@@ -290,6 +292,14 @@ function open(world,h){
    if(d.line!==l){q.x=r1(h.x+2);q.z=r1(h.z+2);return}
    const at=jettyEnd(b,.4,.9);q.x=r1(at.x);q.z=r1(at.z);yield* c.act(q,'lift',2,at.a);yield* c.go(q,c.depot('stone'),{as:'stone'})
   },
+  // Walks the planks, looks at the weather, and writes down whoever ties up.
+  *harbourmaster(q,b){
+   const s=spotsOf(b),e=(u,back)=>jettyEnd(b,u,back),t=random(),in_=d.boat?.ok&&d.boat.quay&&now()<d.boat.in+d.boat.stay-6
+   if(in_){const p=e(2.4,1);if(yield* c.go(q,p,{v:1.6}))yield* c.act(q,'tally',min(16,d.boat.in+d.boat.stay-now()),p.a);return}
+   if(lying(world,b)&&t<.4){const p=e(-8+random()*13,.8);if(yield* c.go(q,p))yield* c.act(q,any(['mend','hammer','lean','gaze']),14,p.a);return}
+   if(t<.66){const p=e(any([-9.6,-5,4,10.8]),.9);if(yield* c.go(q,p))yield* c.act(q,any(['gaze','gaze','lean']),14,p.a);return}
+   const k=any(s);if(yield* c.go(q,k))yield* c.act(q,k.act,15,k.a);else yield* c.rest(q,8)
+  },
   *trader(q,b){const s=spotsOf(b)[0];yield* c.go(q,s);yield* c.act(q,'tally',24,s.a);if(random()<.35){const at=c.depot('stone');yield* c.go(q,at);yield* c.act(q,'tally',7,at.a);yield* c.go(q,s,{as:'stone'})}},
   *keeper(q,b){(d.table??={}).ale=round(now());if(b.kind==='room')yield* c.indoors(q,b,inside_.keeper(q,stationsOf(b)));const s=door(b,1);yield* c.go(q,s);yield* c.act(q,'sweep',14,atan2(b.x-s.x,b.z-s.z));yield* c.rest(q,8)},
   *smith(q,b){if(b.kind==='room')yield* c.indoors(q,b,inside_.smith(q,stationsOf(b)));else{const s=doorway(b,.9);yield* c.go(q,s);yield* c.act(q,'hammer',18,b)}
@@ -380,9 +390,17 @@ function open(world,h){
 
 // ---- Boats -----------------------------------------------------------------
 // A way in from open water to the shore by the fire.
-function seaway(chart,h){
+// Whether anybody's ship is tied up here, and how broad she is.
+const lying=(world,b)=>{let B=0;for(const p of world.active.values())if(p.ship&&!p.ship.active&&p.ship.port===ownId(b))B=max(B,specs(p.ship).B);return B}
+// To the planks of a ship pier: alongside, or outside whatever lies there.
+function quayside(world,h,b){
+ const chart=world.atlas,B=lying(world,b),q=berthOf(b,B?2*(B+2.5):2.7),ux=sin(q.yaw),uz=-cos(q.yaw),wet=(x,z)=>chart.water(x,z)&&chart.height(x,z)<-1
+ const f=[1,-1].find(f=>wet(q.x+ux*f*16+q.sx*4,q.z+uz*f*16+q.sz*4))||1,at=(a,o)=>[q.x+ux*f*a+q.sx*o,q.z+uz*f*a+q.sz*o],[x,z]=at(17,4.5),way=seaway(chart,h,{x,z}),e=jettyEnd(b,1.4,2.1)
+ return way&&{p:[...way.p,...at(9,1.2),...at(0,0)].map(r1),shore:{x:r1(e.x),z:r1(e.z)},quay:1}
+}
+function seaway(chart,h,to){
  const step=9,n=38,wet=(x,z,d=.75)=>chart.water(x,z)&&chart.height(x,z)<-d
- let land=null
+ let land=to||null
  for(let r=4;r<100&&!land;r+=2)for(let i=0;i<24;i++){const a=i*PI/12,x=h.x+r*sin(a),z=h.z+r*cos(a);if(wet(x,z,.42)){land={x,z,a};break}}
  if(!land)return null
  const key=(i,j)=>i+j*200,at=(i,j)=>[land.x+i*step,land.z+j*step],from=new Map([[key(0,0),null]]),queue=[[0,0]];let end=null,best=-1
@@ -400,14 +418,14 @@ function seaway(chart,h){
  return {p:p.flat().map(r1),shore:shore||{x:h.x,z:h.z}}
 }
 function sail(world,c,kind,extra={}){
- const {h,d}=c,way=c.way??=seaway(world.atlas,h),L=way?lengthOf(way.p):0
- d.boat={k:kind,p:way?.p||[],at:r1(world.w.time),v:4.4,in:r1(world.w.time+L/4.4),stay:kind==='trade'?45:14,...extra}
+ const {h,d}=c,b=kind!=='thief'&&c.near().find(b=>b.done&&b.kind==='harbour'),way=b&&quayside(world,h,b)||(c.way??=seaway(world.atlas,h)),L=way?lengthOf(way.p):0
+ d.boat={k:kind,p:way?.p||[],at:r1(world.w.time),v:4.4,in:r1(world.w.time+L/4.4),stay:kind==='trade'?45:14,...way?.quay?{quay:way.shore}:{},...extra}
  world.emit({type:'hold',op:'boat',id:h.id,boat:d.boat})
 }
 // Nobody asks for what is standing there already.
 const wish=(world,c)=>{const t=c.census();return k=>!wants[k].test?.(t,{},null)}
 function ashore(world,c){
- const {h,d}=c,{w}=world,b=d.boat,at=c.way?.shore||h
+ const {h,d}=c,{w}=world,b=d.boat,at=b.quay||c.way?.shore||h
  if(b.k==='thief')return landed(world,c)
  if(b.k==='settlers'){
   const names=arrive(world,c,b.n,at);c.cry(d.folk.at(-1),'ashore')
@@ -415,8 +433,14 @@ function ashore(world,c){
   for(const p of world.active.values())if(p.first?.s===2&&p.first.h===h.id){p.first={s:3};w.stock.gold+=thanks;world.emit({type:'first',only:p.id,op:'done',name:h.name,gold:thanks,who:names})}
   d.next=w.time+70+random()*50
  }else if(b.k==='trade'){
+  const market=c.near().some(b=>b.done&&(b.kind==='market'||b.as==='market')&&d.folk.some(q=>q.j===b.id)),pier=b.quay&&c.near().find(b=>b.done&&b.kind==='harbour'&&d.folk.some(q=>q.j===b.id))
+  if(pier){
+   const gold=duesOf(h.grade,d.folk.length),n=(d.dues?.n||0)+1,name=traders[(h.id*7+n)%traders.length];w.stock.gold+=gold;d.dues={n,gold:(d.dues?.gold||0)+gold}
+   if(n===1)log(world,c,'The '+name+' tied up at our own pier, and paid for it. The first of them.','barge')
+   world.emit({type:'hold',op:'due',id:h.id,name:h.name,boat:name,gold,dues:d.dues})
+  }
   const keep={wood:keepOf(d,'wood'),stone:keepOf(d,'stone'),food:max(keepOf(d,'food'),d.folk.length*2),ore:keepOf(d,'ore')},price={wood:.34,stone:.4,food:.7,ore:.9},sold=[];let gold=0
-  for(const k in keep){const n=min(24,floor(w.stock[k]-keep[k]));if(n>2){w.stock[k]-=n;gold+=n*price[k];sold.push([k,n])}}
+  if(market)for(const k in keep){const n=min(24,floor(w.stock[k]-keep[k]));if(n>2){w.stock[k]-=n;gold+=n*price[k];sold.push([k,n])}}
   gold=floor(gold*1.15);if(gold){w.stock.gold+=gold;world.emit({type:'hold',op:'sold',id:h.id,name:h.name,sold,gold})}
   d.trade=w.time+300+random()*200
  }
@@ -456,7 +480,8 @@ export function tickHolds(world){
   if(second){
    const mark=b=>b.id+(b.done?'.':'')+(b.level||'')+(b.joinRev||'')+(b.kind==='room'?b.as+b.beds:''),stamp=c.near().map(mark).join()
    if(stamp!==c.builds){
-    const was=new Set(c.builds.split(',')),is=new Set(stamp.split(','));for(const b of [...c.near(),...c.last||[]])if(!was.has(mark(b))||!is.has(mark(b)))c.feet.forget(b.x,b.z,max(...b.kind==='room'?[b.w,b.d]:size(b))/2+2)
+    const was=new Set(c.builds.split(',')),is=new Set(stamp.split(','));for(const b of [...c.near(),...c.last||[]])if(!was.has(mark(b))||!is.has(mark(b))){c.feet.forget(b.x,b.z,max(...b.kind==='room'?[b.w,b.d]:size(b))/2+2);if(isPier(b.kind))for(let k=0;k<=(b.jetty||0)+8;k+=6){const e=jettyEnd(b,0,k);c.feet.forget(e.x,e.z,b.kind==='harbour'?16:9)}}
+    if(c.builds)for(const b of c.near())if(b.kind==='harbour'&&b.done&&!was.has(mark(b))){log(world,c,'The pier is finished. A real ship can lie here now.','barge');world.emit({type:'hold',op:'pier',id:h.id,name:h.name})}
     c.builds=stamp;c.last=c.near();c.shoreAt.clear();c.refused.clear();c.way=null;settle(world,c)
     // A house that has just become one. Whoever drew it should hear about it.
     for(const b of c.last)if(b.kind==='room'){const sign=b.done?b.as+b.beds:'';if(c.houses.has(b.id)&&sign&&c.houses.get(b.id)!==sign)world.emit({type:'hold',op:'room',id:h.id,name:b.name,as:b.as,beds:b.beds,jobs:b.role.jobs,x:r1(b.x),z:r1(b.z)});c.houses.set(b.id,sign)}
@@ -464,6 +489,7 @@ export function tickHolds(world){
    }
    if(world.earth.length!==c.earth){const e=world.earth.at(-1);if(c.earth!==undefined&&e&&hypot(e.x-h.x,e.z-h.z)<reach+20)c.feet.forget(e.x,e.z,4);c.earth=world.earth.length}
   }
+  if(second)greet(world,c)
   if(d.boat){
    if(!d.boat.ok&&now>=d.boat.in){d.boat.ok=1;ashore(world,c)}
    if(now>d.boat.in+d.boat.stay+(d.boat.in-d.boat.at)+2){d.boat=null;world.emit({type:'hold',op:'boat',id:h.id,boat:null})}
@@ -485,6 +511,15 @@ export function tickHolds(world){
   if(c.dirty.size){world.emit({type:'hold',op:'folk',id:h.id,list:[...c.dirty]});c.dirty.clear()}
  }
 }
+// A ship of ours has come in. Whoever has a moment goes down to the pier to say so.
+function greet(world,c){
+ const {h,d}=c,b=c.near().find(b=>b.done&&b.kind==='harbour');if(!b){c.lies=null;return}
+ const id=ownId(b),lies=new Set();for(const p of world.active.values())if(p.ship&&!p.ship.active&&p.ship.port===id)lies.add(p.ship.id)
+ const was=c.lies;c.lies=lies;if(!was||![...lies].some(k=>!was.has(k)))return
+ const now=world.w.time,part=partOf(now);if(part==='night')return
+ const e=k=>jettyEnd(b,[2.6,-2.2,4.4][k],[2.5,2.2,1.9][k]),free=d.folk.filter(q=>!q.held&&!['sleep','aboard'].includes(q.a)).map(q=>({q,far:distance(whereIs(q,now),b)})).filter(o=>o.far<90).sort((a,b)=>a.far-b.far).slice(0,3)
+ free.forEach(({q},k)=>c.rouse(q,(function*(){const s=e(k);if(!(yield* c.go(q,s,{v:2.1})))return;if(!k)c.cry(q,'moored');yield* c.act(q,'wave',6,s.a);yield* c.act(q,any(['gaze','lean']),9,s.a)})()))
+}
 function think(world,c){
  const {w}=world,{h,d}=c,now=w.time,t=c.census(),n=d.folk.length
  needs(world,c,t)
@@ -502,7 +537,8 @@ function think(world,c){
  if(d.boat||now<d.next||c.call)return
  const room=min(grades[h.grade].most-n,n?t.beds-n:2)
  if(room>0&&(!n||w.stock.food>=n&&d.folk.reduce((s,q)=>s+q.m,0)/n>40)){sail(world,c,'settlers',{n:min(n?h.grade>2?3:2:2,room)});return}
- if(t.count('market')&&d.folk.some(q=>q.j&&t.done.find(b=>b.id===q.j)?.kind==='market')&&now>(d.trade||0)&&partOf(now)==='work'){d.trade=now+240;sail(world,c,'trade')}
+ const kept=k=>d.folk.some(q=>q.j&&t.done.find(b=>b.id===q.j)?.kind===k)
+ if((kept('market')||kept('harbour'))&&now>(d.trade||0)&&partOf(now)==='work'){d.trade=now+240;sail(world,c,'trade')}
 }
 
 // ---- What a player asks for ------------------------------------------------

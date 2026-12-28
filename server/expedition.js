@@ -16,6 +16,8 @@ import {signOff} from './mates.js'
 import {beside} from './rejoin.js'
 import {roadThreat} from '../shared/marches.js'
 import {deckMove} from './steamers.js'
+import {harbour,planks} from '../shared/harbours.js'
+import {clearSpot,wedged} from '../shared/unstuck.js'
 
 // Only new characters can join at a partner's berth. Existing characters
 // always keep their own route, position, freight and equipment.
@@ -31,7 +33,7 @@ function settle(world,p){
  const guide=world.active.values().next().value
  if(!guide||!guide.travel&&!guide.atYard&&!guide.ship.active)return
  const near=q=>world.atlas.ports.reduce((b,o)=>distance(o,q)<distance(b,q)?o:b)
- const port=world.atlas.ports.find(o=>o.id===guide.district)||(guide.travel?near(guide.travel):world.atlas.ports.find(o=>o.id===guide.ship.port))
+ const port=world.atlas.ports.find(o=>o.id===guide.district)||(guide.travel?near(guide.travel):world.atlas.ports.find(o=>o.id===guide.ship.port)||near(guide.ship))
  if(!port)return
  Object.assign(p.ship,{port:port.id,x:port.x,z:port.z,yaw:port.yaw})
  if(!p.ship.known.includes(port.id))p.ship.known.push(port.id)
@@ -76,9 +78,9 @@ export function expedition(world,p,a){
    point=findBeach(chart,s)
    if(!point)return notify('No sheltered landing here. Move within 60 m of shore.')
   }else{
-   const port=chart.ports.find(k=>k.id===s.port)
+   const port=fleet.portOf(world,s.port)
    if(!port||a.port&&a.port!==s.port)return notify('First sail to that port')
-   point=district(chart.source,port).spawn
+   point=port.own?planks(port):district(chart.source,port).spawn
   }
   if(!p.first&&!s.active&&s.port==='west'&&!(s.total>40)&&!world.w.province.holds?.length)p.first={s:0}
   p.travel={...point,pitch:0,steps:0}
@@ -110,6 +112,7 @@ export function expedition(world,p,a){
    if(land.hearths?.[b.id]?.folk.length)return notify('People live here. Their fire stays lit.')
    land.holds.splice(land.holds.indexOf(seat),1);delete land.hearths?.[b.id];world.emit({type:'hold',op:'gone',id:b.id})
   }
+  if(b.kind==='harbour'&&b.done){const id=harbour(land,'own.'+b.id)?.id,lies=id&&Object.values(world.people).find(u=>[u.ship,u.own].some(s=>s&&!s.active&&s.port===id));if(lies)return notify((lies.id===p.id?'Your ship lies':lies.name+'’s ship lies')+' at this pier. Sail her out first.')}
   if(b.done&&Object.values(world.people).some(u=>u.travel&&inside(b,u.travel,.25)))return notify('Clear the building before dismantling')
   land.builds.splice(index,1)
   for(const [key,n] of Object.entries(b.paid))world.w.stock[key]+=b.done?Math.ceil(n*.7):n
@@ -145,11 +148,12 @@ export function expedition(world,p,a){
   return world.msg(p.name+' planned a '+plans[b.kind].name.toLowerCase()+''+(holdAt(land,b.x,b.z)?' in '+holdAt(land,b.x,b.z).name:' near '+chart.nearest(q.x,q.z).name),'build')
  }
  if(a.op==='haul'){
-  const target=pierLanding(townAt(chart,q.x,q.z),q)
+  const target=pierLanding(townAt(chart,q.x,q.z),q,land)
   if(!target||p.hp<=0)return send()
   Object.assign(q,target,{depth:0,swim:false})
   return send(true)
  }
+ if(a.op==='free')return stepClear(world,p,a,notify,send)
  if(a.op==='climb'){
   const stair=nearestLadder(land,q)
   if(stair){Object.assign(q,doorway(stair,.42),{y:stair.y});send()}
@@ -177,6 +181,25 @@ export function expedition(world,p,a){
  if(next.swim)p.guard=p.aim=false
  Object.assign(q,next,{yaw,pitch:Math.max(-1.45,Math.min(1.45,pitch)),steps:q.steps+d})
  p.district=townAt(chart,x,z)?.port.id||''
+}
+
+// Out of a corner. By itself only for somebody who truly cannot move. When asked
+// for, a few steps, and further every time they ask again.
+function stepClear(world,p,a,notify,send){
+ const q=p.travel,land=world.w.province,now=world.w.time,chart=world.atlas
+ if(p.hp<=0||p.down||p.flight||p.justice?.until>now||now<(p.freeAt??-1e9)+(a.auto===true?1:2.5))return
+ p.freeAt=now
+ const auto=a.auto===true
+ if(auto&&!wedged(chart,q,land))return
+ if(!auto&&roadThreat(world.w,q))return notify('Not with somebody after you')
+ const asked=p.freed?.at>now-90?p.freed.n+1:0
+ if(!auto)p.freed={at:now,n:asked}
+ const town=townAt(chart,q.x,q.z)
+ const to=asked<3&&clearSpot(chart,q,land,auto?{}:{from:1.2+asked*4,far:10+asked*8})||town&&{...town.spawn}||beside(world,q)
+ if(!to)return notify('There is nowhere better to stand')
+ Object.assign(q,{x:to.x,z:to.z,y:to.y,swim:false,depth:0});p.guard=p.aim=false;p.walkAt=now;p.walkCredit=3
+ p.district=townAt(chart,q.x,q.z)?.port.id||''
+ send()
 }
 
 function workShore(world,p,a,notify){

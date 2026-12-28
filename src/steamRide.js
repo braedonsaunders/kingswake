@@ -1,6 +1,6 @@
 import './steamRide.css'
 import {ships,shipOf,callsAt,stopped,fare,line} from '../shared/steamers.js'
-import {pacing,overside,toWorld,toShip,alongside,plank,office,prom,aboard as spots,Y0,Y1,Y2} from '../shared/steamDeck.js'
+import {pacing,overside,toWorld,toShip,alongside,plank,office,prom,unwalled,aboard as spots,Y0,Y1,Y2} from '../shared/steamDeck.js'
 import {captainOf,purserOf,yarns,aunts,auntOf,clue,thinks,small,purses,dry,cries,crew,places,supper,today,words as spelled} from '../shared/steamLife.js'
 import {shores} from '../shared/realm.js'
 import {hourOf} from '../shared/attend.js'
@@ -58,7 +58,7 @@ export function makeSteamRide(g,{send,note,converse,modal,resume,dialog}){
   }
   if(!o)return best
   for(const e of folk.everyone(o)){
-   if(e.lx===undefined||hypot(e.lx-d.x,e.lz-d.z)>(e.role?2.9:2.3)||abs(e.ly-d.y)>1)continue
+   if(e.lx===undefined||hypot(e.lx-d.x,e.lz-d.z)>(e.role?2.9:2.3)||abs(e.ly-d.y)>1||!unwalled(d,{x:e.lx,z:e.lz,y:e.ly}))continue
    if(armed&&!e.role){add(.6,e.lx,e.lz,{focus:true,text:'“Your purse, please”',go:()=>send('steam',{op:'purse',i:e.i})});continue}
    const v=e.role&&e.role!=='player'&&e.role!=='hand'?1:.2
    if(!e.role&&e.i>=places.length)continue
@@ -159,9 +159,9 @@ export function makeSteamRide(g,{send,note,converse,modal,resume,dialog}){
  const board=l=>{if(g.clock-off<1)return;off=g.clock;g.purse?.why?.('Fare');send('steam',{op:'board',id:l.s.id})}
  function sea(s){
   if(!line_()||g.p.mate)return null
-  let l=null;for(const o of line_().list)if(!o.at.port&&(!l||alongside(o.at,s)<alongside(l.at,s)))l=o
+  let l=null;for(const o of line_().list)if((!o.at.port||alongside(o.at,s)<34)&&(!l||alongside(o.at,s)<alongside(l.at,s)))l=o
   if(!l)return null;const r=alongside(l.at,s),own=g.p.keeps?.includes('whistle'),b=state(l.s.id)
-  if(r<34){if(abs((s.speed||0)-(l.at.speed||0))>7&&r>14)return {l,text:'Match her speed to board the '+l.s.name,go(){}};return {l,text:`Board the ${l.s.name}  \u00b7  ${fare} crowns`,go:()=>board(l)}}
+  if(r<34){if(abs((s.speed||0)-(l.at.speed||0))>7&&r>14)return {l,text:'Match her speed to board the '+l.s.name,go(){}};return {l,by:true,text:`Board the ${l.s.name}  \u00b7  ${fare} crowns`,go:()=>board(l)}}
   if(r<(own?620:320)&&!(b?.until>g.w.time)&&!(b?.hailed>g.w.time))return {l,text:own?'Whistle for the '+l.s.name+' to stop':'Hail the '+l.s.name,go:()=>{if(g.clock-off<1.2)return;off=g.clock;g.sound?.play?.(own?'whistle':'horn',.8);send('steam',{op:'hail',id:l.s.id})}}
   if(r<240&&b?.until>g.w.time)return {l,text:'Come alongside the '+l.s.name+' to board her',go(){}}
   return null

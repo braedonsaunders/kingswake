@@ -70,6 +70,7 @@ export function lead(s,enemy,bank){
  }
  return p
 }
+let crewLine,crewAt=0
 export function sight(canvas,camera,s,game,mouse,focus,view,labels){
  const c=canvas.getContext('2d'),w=innerWidth,h=innerHeight,pixel=Math.min(1.5,devicePixelRatio)
  if(canvas.width!==Math.floor(w*pixel)||canvas.height!==Math.floor(h*pixel)){canvas.width=w*pixel;canvas.height=h*pixel}
@@ -107,14 +108,16 @@ export function sight(canvas,camera,s,game,mouse,focus,view,labels){
  label(degrees(view),mid,top+19,gold)
  // A nameplate stands clear of the ship it belongs to, and of the other plates.
  const plates=[]
+ if(crewLine===undefined||game.clock-crewAt>.5){crewAt=game.clock;const r=document.getElementById('nv-crew')?.getBoundingClientRect();crewLine=r?.width?{x:r.x+r.width/2,y:r.y+r.height/2+10,w:r.width/2}:null}
+ if(crewLine)plates.push(crewLine)
  const marker=(q,y,col,text,extra)=>{
   const dx=wrap(bearing(s,q)-view)
   const p=xy(q,y,camera)
   if(Math.abs(dx)>1.42||!p.visible||p.x<12||p.x>w-12||p.y>h-12){
    const side=Math.sign(dx),x=side<0?22:w-22
-   const y=h*(col===red?.39:col===gold?.5:.61)
+   const y=h*(col===red?.36:col===gold?.44:.52)
    for(const j of [-1,1])line(x,y,x-side*10,y+j*7,col,3)
-   label(distanceLabel(range(q,s)),x+side*-16,y+25,col)
+   label(distanceLabel(range(q,s)),x+side*-20,y+25,col)
    return
   }
   const inset=Math.min(w*.38,text.length*3.9+8)

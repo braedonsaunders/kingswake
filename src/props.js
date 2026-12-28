@@ -64,6 +64,19 @@ const inHand=()=>{
  return carried
 }
 
+// The wool of one's own sleeve, in the dye one has chosen for the coat. The
+// leather and the cord on it stay as they are.
+const vat={value:new T.Vector4(0,0,0,0)},tint=new T.Color()
+export function dyeSleeve(v){if(v==null)vat.value.w=0;else{tint.setHex(v);vat.value.set(tint.r,tint.g,tint.b,1)}}
+let worn
+const sleeved=()=>{
+ if(worn)return worn
+ worn=new T.MeshStandardMaterial({name:'Own sleeve',metalness:1})
+ worn.onBeforeCompile=shader=>{material.onBeforeCompile(shader);shader.uniforms.vat=vat;shader.fragmentShader='uniform vec4 vat;\n'+shader.fragmentShader.replace('diffuseColor.rgb*=goods.rgb;','diffuseColor.rgb*=goods.rgb;{float l=dot(goods.rgb,vec3(.24,.68,.08)),k=vat.w*smoothstep(.004,.03,goods.b-goods.r);diffuseColor.rgb=mix(diffuseColor.rgb,min(vat.rgb*l*13.,vec3(.8)),k);}')}
+ worn.customProgramCacheKey=()=>'own sleeve'
+ return worn
+}
+
 // Read by every batch, written by whichever camera drew the picture last.
 const eye=new T.Vector3(),local=new T.Vector3(),inverse=new T.Matrix4(),clip=new T.Matrix4()
 const frustum=new T.Frustum(),sphere=new T.Sphere(),corner=new T.Vector3(),half=new T.Vector3()
@@ -182,7 +195,7 @@ export function piece(name,x,y,z,a=0,s=1,tint=null,pitch=0,roll=0){
 // draws is made once and kept, since its buffers belong to every street.
 // close: the finest cut, for what the player holds up to their own eyes.
 const cuts=new Map()
-export function single(name,{close=false,lit=false,above=null}={}){
+export function single(name,{close=false,lit=false,above=null,own=false}={}){
  const root=new T.Group()
  root.name=name
  name=called(name)
@@ -205,7 +218,7 @@ export function single(name,{close=false,lit=false,above=null}={}){
    g.userData.shared=true
    cuts.set(key,g)
   }
-  const m=new T.Mesh(g,lit?inHand():material)
+  const m=new T.Mesh(g,lit?inHand():own?sleeved():material)
   m.castShadow=m.receiveShadow=true
   root.add(m)
  }

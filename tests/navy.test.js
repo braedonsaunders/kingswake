@@ -425,7 +425,12 @@ test('a lost boarding fight returns a defeated player safely to the harbor',()=>
  act('fight',{choice:(s.board.stance+1)%3})
  // She goes down first, for as long as it takes to watch.
  assert.equal(s.board,null);assert.ok(s.hp<=0&&s.active);advance(w,20);assert.ok(s.active);assert.ok(s.lost)
- advance(w,40);assert.ok(!s.active);assert.equal(s.hp,specs(s).hp);assert.ok(!s.lost)
+ advance(w,80);assert.ok(!s.active);assert.equal(s.hp,specs(s).hp);assert.ok(!s.lost)
+})
+test('whoever has seen enough of it may leave out the rest',()=>{
+ const t=fixture(),{w,s,act}=t
+ launch(t);s.hp=0;advance(w,3);assert.ok(s.lost);act('under');advance(w,2);assert.ok(s.active,'not in the first moment')
+ advance(w,20);act('under');advance(w,2);assert.ok(!s.active);assert.equal(s.hp,specs(s).hp)
 })
 test('a ship that is beaten strikes, stops, waits, and is hauled alongside',()=>{
  const t=fixture(),{w,s,act,f}=t

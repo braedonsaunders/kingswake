@@ -47,8 +47,8 @@ test('she is one ship: moved once a tick, and moored for both',()=>{
  const {a,b,nav,port,said}=two;Object.assign(a.ship,{x:port('elm').x+20,z:port('elm').z,speed:1});said.length=0
  nav(b,'dock');assert.ok(a.ship.active);nav(a,'dock');assert.ok(!a.ship.active&&b.atYard&&b.ship===a.ship)
  for(const p of [a,b])assert.ok(said.some(m=>m.only===p.id&&/Moored|New port/.test(m.text||'')))
- // The shipyard belongs to her owner.
- nav(b,'depart',{port:'elm'});assert.ok(!a.ship.active)
+ // What is done to her in port is up to her owner.
+ nav(b,'refit',{design:{}});assert.ok(!a.ship.active)
 })
 test('back to a ship of one’s own, at sea, ashore, at home and when the owner leaves',()=>{
  const {world,a,b,land,join,out,ticks,said}=crew();land(a,'west');out(a,'west');land(b,'west');const own=b.ship
@@ -80,4 +80,12 @@ test('nonsense is ignored',()=>{
  for(const id of [a.id+99,b.id,'x',null,undefined])world.action(b,{type:'mate',op:'join',id})
  world.action(b,{type:'mate'});world.action(b,{type:'mate',op:'leave'});assert.ok(!b.mate)
  a.ship.bill={from:'west',to:'elm',cargo:2,pay:9};join(b,a);assert.ok(b.mate);join(a,b);assert.ok(!a.mate)
+})
+test('anybody of the crew may take her out, but not behind her owner’s back',()=>{
+ const {world,a,b,land,join,nav,ticks,said}=crew();land(a,'west');land(b,'west');join(b,a);ticks(2)
+ world.action(b,{type:'expedition',op:'yard'});assert.ok(b.atYard)
+ const was={...a.travel};Object.assign(a.travel,{x:was.x-900});said.length=0;nav(b,'depart',{port:'west'})
+ assert.ok(!a.ship.active);assert.ok(said.some(m=>/out of earshot/.test(m.text||'')))
+ Object.assign(a.travel,was);nav(b,'refit',{design:{}});nav(b,'depart',{port:'oak'})
+ assert.ok(a.ship.active);assert.equal(a.ship.port,'west');assert.ok(!a.travel);assert.equal(helmsman(world,a.ship),b.id)
 })

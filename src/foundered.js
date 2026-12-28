@@ -14,7 +14,7 @@ export function makeFoundered(g){
   on:()=>t>=0,
   event(m){
    const cost=crowns(m.cost),where=at&&at!==m.port?' off '+at:''
-   const pay=m.free?'The salvage men would not take your money. They have heard about you and the ferryman.':m.cost?'The salvage men of '+m.port+' had her up again overnight. They took '+cost+' for it.':'The salvage men of '+m.port+' had her up again overnight. They looked in your purse, and said that it could wait.'
+   const pay=m.free?'The salvage men would not take your money. They have heard about you and the ferryman.':m.cost?'The salvage men of '+m.port+' had her up again before your boots were dry. They took '+cost+' for it.':'The salvage men of '+m.port+' had her up again before your boots were dry. They looked in your purse, and said that it could wait.'
    el.innerHTML='<div><small></small><h2></h2><p></p><p></p><b></b><i>Any key</i></div>'
    const [small,h2,a,b,c]=el.firstChild.children
    small.textContent='All hands accounted for';h2.textContent=m.ship+' went down'+where;a.textContent=fished[n++%fished.length];b.textContent=pay+(m.freight?' The freight is still down there.':'')
@@ -23,7 +23,7 @@ export function makeFoundered(g){
   },
   update(dt){
    const s=g.p?.ship,now=g.w?.time||0,going=g.mode==='nav'&&s?.active&&s.lost?now-s.lost:0
-   if(going){if(seen!==s.lost){seen=s.lost;at=near(s.x,s.z)}el.hidden=false;el.style.setProperty('--k',step(going,3.1,4.4));return}
+   if(going){if(seen!==s.lost){seen=s.lost;at=near(s.x,s.z)}el.hidden=false;el.style.setProperty('--k',step(going,8.5,9.5));return}
    if(t<0){if(!el.hidden&&!hold){el.hidden=true;el.style.setProperty('--k',0)}return}
    t+=dt;hold=wish&&t>1.6?min(hold,0)-dt:hold-dt;el.classList.toggle('may',t>2.6)
    const out=step(-hold,0,1.1);el.style.setProperty('--k',1-out);if(el.firstChild)el.firstChild.style.opacity=step(t,.35,1.1)*(1-step(-hold,0,.5))

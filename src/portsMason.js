@@ -146,7 +146,7 @@ class Batch{
   return g
  }
 }
-const tile={stone:4.7,marble:4.7,oak:2.8,bark:1,slate:3.7,pave:4.3,canvas:2.5,lime:4,pane:1,lit:1}
+const tile={brick:2.6,stone:4.7,marble:4.7,oak:2.8,bark:1,slate:3.7,pave:4.3,canvas:2.5,lime:4,pane:1,lit:1}
 export class Mason{
  constructor(batches={},fx={},x=0,y=0,z=0,a=0,goods=[]){
   Object.assign(this,{batches,fx,x,y,z,a,goods,c:cos(a),s:sin(a)})

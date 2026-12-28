@@ -1,0 +1,40 @@
+import {craft} from '../shared/traffic.js'
+import {specs} from '../shared/navy.js'
+import {hull as steam} from '../shared/steamers.js'
+// Ships are solid from the outside too. Somebody swimming comes up against the
+// planks, and if she is their own ship there is a ladder down her side.
+const {sin,cos,abs,hypot,min,max}=Math
+// Along her and across her, from amidships.
+const inside=(s,q)=>{const dx=q.x-s.x,dz=q.z-s.z,a=sin(s.yaw),b=-cos(s.yaw);return [dx*a+dz*b,dz*a-dx*b]}
+const waist=(s,u)=>{const t=min(1,abs(u)/(s.L/2));return s.B/2*Math.sqrt(max(0,1-t**(u>0?2.4:5)))}
+export function makeHulls(g){
+ let list=[],at=-9
+ function gather(q){
+  if(g.clock-at<.4&&g.clock>=at)return list
+  at=g.clock;list=[];const seen=new Set(),add=(id,s,L,B,own)=>{if(seen.has(id)||hypot(s.x-q.x,s.z-q.z)>L/2+30)return;seen.add(id);list.push({at:s,L,B,own})}
+  for(const p of g.players||[]){const s=p.ship;if(s?.active&&s.hp>0){const h=specs(s);add(s.id,s,h.L,h.B,s.id===g.p.ship?.id?s:null)}}
+  for(const e of g.w.fleet?.enemies||[])if(e.hp>0){const h=specs(e);add(e.id,e,h.L,h.B)}
+  for(const l of g.traffic?.near||[])if(l.x!=null&&craft[l.o.k])add('t'+l.o.id,l,craft[l.o.k].L,craft[l.o.k].B)
+  for(const l of g.steamers?.list||[])if(l.d<200)add('s'+l.s.id,l.at,steam.L,steam.B)
+  return list
+ }
+ // Under her keel is a way through, for whoever has the breath.
+ function fend(q){
+  if(!q.swim||q.depth>1.7)return false
+  let hit=false
+  for(const h of gather(q)){
+   const s=h.at,[u,v]=inside(s,q);if(abs(u)>h.L/2+.5)continue
+   const need=waist(h,u)+.55;if(abs(v)>=need)continue
+   const f=v<0?-1:1,ends=h.L/2+.5-abs(u),out=need-abs(v)
+   const a=sin(s.yaw),b=-cos(s.yaw),step=min(.5,min(ends,out)),along=ends<out?(u<0?-1:1)*step:0,over=ends<out?0:f*step
+   q.x+=a*along-b*over;q.z+=b*along+a*over;hit=true
+  }
+  return hit
+ }
+ function ladder(q){
+  if(!q.swim||q.depth>1.2||g.p.hp<=0)return null
+  for(const h of gather(q)){if(!h.own)continue;const [u,v]=inside(h.at,q);if(abs(u)<h.L/2+1.5&&abs(v)<h.B/2+2.6&&abs(h.at.speed||0)<5)return h.own}
+  return null
+ }
+ return {fend,ladder}
+}

@@ -1,10 +1,12 @@
 import {shore as empty} from '../shared/firstLight.js'
-import {walled} from './sightline.js'
+import {behind as hidden,walled} from './sightline.js'
 import {silenced,hushed} from '../shared/manitou.js'
 import {malletReach} from '../shared/works.js'
 import {pad,cap} from './pad.js'
+import {harbour,planks} from '../shared/harbours.js'
 import {swimSpeed,swimDepth,leaveWater,swimPrompt} from './swimming.js'
 import {nearbyGround,pierLanding,stride} from '../shared/lakeside.js'
+import {wedged} from '../shared/unstuck.js'
 import {roadThreat,byRoad,marches} from '../shared/marches.js'
 import {Vector3} from 'three'
 import {province} from './province.js'
@@ -24,6 +26,7 @@ const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a))
 
 import {crewBearings} from './crewTags.js'
 import {makeCrowd} from './crowd.js'
+import {makeHulls} from './hulls.js'
 const floating=new Vector3()
 export async function crossing(g,view,api){
  const {mode,send,note,resume,dialog,write,stock}=api
@@ -36,9 +39,10 @@ export async function crossing(g,view,api){
  g.townAt=()=>g.walker&&townAt(chart,g.walker.x,g.walker.z)
  // Out at the end of the pier, with a ship of one's own lying off it.
  g.pierEnd=()=>{const t=g.townAt();if(!t)return null;const e=t.world(0,t.tip);return {x:e.x,z:e.z,y:1.4}}
- g.moored=()=>{const s=g.p.ship,q=g.walker,e=q&&!q.swim&&s&&!s.active&&s.hp>0&&g.townAt()?.port.id===s.port&&g.pierEnd();return !!e&&distance(q,e)<9.5}
+ const berth=()=>{const s=g.p.ship,q=g.walker;if(!q||q.swim||!s||s.active||s.hp<=0)return null;const own=harbour(g.w.province,s.port);return own?{...planks(own),own}:g.townAt()?.port.id===s.port?g.pierEnd():null}
+ g.moored=()=>{const e=berth();return !!e&&distance(g.walker,e)<(e.own?12.5:9.5)&&(!e.own||Math.abs(g.walker.y-e.y)<.5)}
  g.solid=(x,z)=>townAt(chart,x,z)?.blocked(x,z)
- const move=(op,data={})=>send('expedition',{op,...data}),crowd=g.crowd=makeCrowd(g)
+ const move=(op,data={})=>send('expedition',{op,...data}),crowd=g.crowd=makeCrowd(g),hulls=makeHulls(g)
  let navy,navPending=false,book,vx=0,vz=0,last=-1,nextStep=0,jump=0,wasJump=false
  async function exit(){
   leaveWater(g);navy?.close();g.walker=null;g.helm=null
@@ -61,7 +65,7 @@ export async function crossing(g,view,api){
  }
  function haul(){
   const q=g.walker
-  if(pierLanding(townAt(chart,q.x,q.z),q))move('haul')
+  if(pierLanding(townAt(chart,q.x,q.z),q,g.w.province))move('haul');else interact()
  }
  function position(m){
   g.haul=m.haul&&g.walker?{x:g.walker.x,z:g.walker.z,at:g.clock,t:0}:null
@@ -130,6 +134,7 @@ export async function crossing(g,view,api){
  function offer(danger){
   const q=g.walker
   if(!q||g.odd.busy)return null
+  const hurt=g.party?.near();if(hurt)return {text:g.party.label(hurt)+g.party.meter(),go:()=>g.party.help()}
   if(q.deck)return g.steam.offer(q)
   const beast=g.callers.at()
   if(beast)return {text:g.callers.label(beast),go:()=>g.callers.use()}
@@ -140,6 +145,7 @@ export async function crossing(g,view,api){
   if(errand)return {errand,go:()=>g.town.point()}
   let best=null
   const add=(v,at,o)=>{
+   if(at?.x!==undefined&&at.x!==null&&Math.hypot(at.x-q.x,at.z-q.z)>.9&&walled(town,q,at))return
    if(at){const dx=at.x-q.x,dz=at.z-q.z,d=Math.hypot(dx,dz);v+=(d<.35?1:(dx*Math.sin(q.yaw)-dz*Math.cos(q.yaw))/d)*2-d*.35}
    if(!best||v>best.v)best={...o,v}
   }
@@ -158,9 +164,11 @@ export async function crossing(g,view,api){
   // The way out stays open whatever is coming down the street.
   // Only for somebody who has walked out to her, and never over the person
   // they are looking at.
-  if(dry&&g.moored()&&g.first.step!==0)add(g.first.step===1?1.9:1.2,g.pierEnd(),{text:'Row out to '+g.p.ship.name,go:()=>api.board()})
+  if(dry&&g.moored()&&g.first.step!==0)add(g.first.step===1?1.9:1.2,berth(),{text:(berth().own?'Go aboard ':'Row out to ')+g.p.ship.name,go:()=>api.board()})
   const steamer=g.steam.pier()
   if(steamer)add(dry?1.5:3,null,{text:g.steam.verb(steamer),go:()=>g.steam.board(steamer)})
+  const rungs=dry?null:hulls.ladder(q)
+  if(rungs)add(2.6,null,{text:'Climb aboard '+rungs.name,go:()=>api.board()})
   if(danger||!dry)return best
   const board=g.steamers?.times.near(q)
   if(board)add(.2,board,{text:'Read the steamer times',go:()=>g.steam.times(board.port)})
@@ -184,7 +192,7 @@ export async function crossing(g,view,api){
   const some=g.strangers.near()
   if(some)add(.1,some,{focus:true,text:g.strangers.verb(some),go:()=>g.strangers.use(some)})
   const seat=g.seats.near()
-  if(seat)add(-.25,seat,{soft:true,text:g.seats.verb(seat),go:()=>g.seats.use(seat)})
+  if(seat&&!hidden(town,q,seat))add(-.25,seat,{soft:true,text:g.seats.verb(seat),go:()=>g.seats.use(seat)})
   if(best)return best
   const boat=g.hail?.near()
   if(boat)return {soft:true,text:g.hail.verb(boat),go:()=>g.hail.hail(boat)}
@@ -216,6 +224,16 @@ export async function crossing(g,view,api){
   const {x,z,yaw,pitch,depth}=g.walker
   move('move',{x,z,yaw,pitch,depth,deck:g.walker.deck?{id:g.walker.deck.id,x:g.walker.deck.x,z:g.walker.deck.z,yaw:g.walker.deck.yaw}:undefined,tool:g.p.tool,guard:g.p.guard,aim:!!g.aim})
   last=g.clock
+ }
+ // Pushing and getting nowhere. Against a wall that is only fair. In a corner
+ // with no way out of it, somebody gives them a hand.
+ let shove=0,gone=0
+ function budge(input,step,dt){
+  if(Math.hypot(input.fwd,input.right)<.3||g.walker.swim){shove=gone=0;return}
+  shove+=dt;gone+=step
+  if(shove<1.1)return
+  if(gone<.16&&wedged(chart,g.walker,g.w.province))send('expedition',{op:'free',auto:true})
+  shove=gone=0
  }
  function walk(input,dt){
   const q=g.walker
@@ -253,12 +271,14 @@ export async function crossing(g,view,api){
   const [dx,dz]=crowd.step(...env.battle.step(vx,vz))
   stride(chart,q,dx,dz,dt,v,{leap:q.lift>0||input.jump,settle:q.bed!==chart.version})
   if(q.swim){
+   hulls.fend(q)
    if(!g.swimmer?.active)swimSpeed(g,q,input,dt)
    swimDepth(g,q,input,dt,nearbyGround(chart,q,q.x,q.z,v))
    q.lift=jump=0;g.swim=true
   }else leaveWater(g,q)
   q.bed=chart.version
   const step=Math.hypot(x-q.x,z-q.z)
+  budge(input,step,dt)
   q.steps+=step
   g.steps+=step*.21
   g.pace=Math.min(1,step/(dt*5))
@@ -288,7 +308,7 @@ export async function crossing(g,view,api){
   const begin=!danger&&!seek&&!chosen&&g.first.guide(),pin=!begin&&!seek&&(site||v.builds.find(b=>b.id===g.shorePin)||(g.hunt&&hunt)||g.lakePin)
   const clue=!pin&&!danger&&g.quests.guide(),home=seek||!pin&&!danger&&!g.quests.pinned?.()&&g.town.guide(),story=begin||home||clue,person=!!seek
   const steps=q.swim&&town&&{...town.world(0,town.tip+4.3),y:0}
-  const grip=q.swim&&pierLanding(town,q)
+  const grip=q.swim&&pierLanding(town,q,g.w.province)
   const target=q.swim?(grip?null:steps):g.youngsters.goal()||(pin?pin.here?null:pin:story?story.target:goal[2])
   const coords=chart.lonlat(q.x,q.z)
   write('quest',!story&&pin?.here?'<strong>'+pin.name+'</strong>Within a hundred metres of here. Watch the compass':story?'<strong>'+story.title+'</strong>'+story.text:pin?`<strong>${pin.name||plans[pin.kind].name} · ${distance(q,pin)<2000?Math.round(distance(q,pin))+' m':(distance(q,pin)/1000).toFixed(1)+' km'}</strong>${pin===g.lakePin?'Pinned in your lake book · J':pin.port?(v.encounters?.[pin.id]?.cleared?'Search the chest by the fire':'Approach with a sword or bow'):point.name+' · C to change waypoint'}`:`<strong>${name}</strong>${goal[1]}`)
@@ -323,7 +343,7 @@ export async function crossing(g,view,api){
   if(!document.pointerLockElement&&!g.pace&&!pad.on)prompt='Click to look around &nbsp; · &nbsp; WASD move'
   const up=g.balloons.ends()
   if(up)prompt=g.clock-sleepy<4&&up.left>34?'<kbd>E</kbd> Again, to sleep until '+up.name:up.t<30&&up.t>9?'WASD lean out &nbsp; · &nbsp; <kbd>T</kbd> Spyglass':''
-  write('prompt',g.odd.seat?.free?g.seats.line():g.haul||g.odd.busy||g.youngsters.racing()?'':grip?'<kbd>E</kbd> Pull up onto pier':q.swim?now?'<kbd>E</kbd> '+now.text:swimPrompt(g):prompt)
+  write('prompt',g.odd.seat?.free?g.seats.line():g.haul||g.odd.busy||g.youngsters.racing()?'':q.swim&&g.diveFind?.()?swimPrompt(g):grip?'<kbd>E</kbd> Pull up onto pier':q.swim?now?'<kbd>E</kbd> '+now.text:swimPrompt(g):prompt)
   const mark=document.getElementById('marker')
   mark.hidden=true
   const range=target?distance(q,target):Infinity

@@ -336,9 +336,9 @@ function officeRoom(b){
  const x=main.x,{z0,z1}=office,h=Y1-.16-Y0,o={near:true,both:false}
  // Four walls, seen from in here.
  const paper=0xb9b08a,v=(X,Z,a)=>b.at(X,Y0,Z,a),dm=(office.door[0]+office.door[1])/2-(z0+z1)/2,dw=office.door[1]-office.door[0],D=z1-z0
- const lined=(m,w)=>{sheet(m,'white',paper,0,.95,.0,w,h-.95,.95);const n=round(w/.8);m.panel('oak',WALNUT,0,0,0,w,.95);for(let i=0;i<n;i++)fielded(m,0x8a5c38,(i+.5)*w/n-w/2-.32,(i+.5)*w/n-w/2+.32,.14,.8,.004,.06);m.box('oak',HONEY,0,.93,.02,w,.05,.06)}
+ const lined=(m,w)=>{sheet(m,'white',paper,0,.95,.0,w,h-.95,.95);for(let i=0,n=round(w/.21);i<n;i+=2)m.panel('white',0xa99c70,(i+.5)*w/n-w/2,.97,.004,w/n,h-1.0);m.box('oak',HONEY,0,h-.1,.03,w,.1,.08);const n=round(w/.8);m.panel('oak',WALNUT,0,0,0,w,.95);for(let i=0;i<n;i++)fielded(m,0x8a5c38,(i+.5)*w/n-w/2-.32,(i+.5)*w/n-w/2+.32,.14,.8,.004,.06);m.box('oak',HONEY,0,.93,.02,w,.05,.06)}
  lined(v(0,z0+.06,0),2*x-.1);lined(v(0,z1,PI),2*x-.1);lined(v(-x+.07,(z0+z1)/2,PI/2),D)
- {const m=v(x-.07,(z0+z1)/2,-PI/2),a=-dm;for(const [l,r] of [[-D/2,a-dw/2],[a+dw/2,D/2]]){const s=m.at((l+r)/2,0,0);lined(s,r-l)}sheet(m,'white',paper,a,2.12,0,dw,h-2.12,.95)}
+ {const m=v(x-.07,(z0+z1)/2,-PI/2),a=dm;for(const [l,r] of [[-D/2,a-dw/2],[a+dw/2,D/2]]){const s=m.at((l+r)/2,0,0);lined(s,r-l)}sheet(m,'white',paper,a,2.12,0,dw,h-2.12,.95)}
  for(const e of [office.door[0],office.door[1]])b.box('oak',WALNUT,x,Y0,e,.24,2.14,.08);b.box('oak',WALNUT,x,Y0+2.12,(office.door[0]+office.door[1])/2,.24,.09,dw+.1)
  rug(b,'kilim',.4,Y0+.006,-7.6,2.0,3.0)
  // His desk, his ledgers and the box nobody is supposed to look at.

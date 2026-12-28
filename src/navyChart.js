@@ -8,6 +8,7 @@ import {mates,whereabouts} from '../shared/crewmates.js'
 import {chartTiles,bands,ink} from './chartTiles.js'
 import {whereBarge} from '../shared/barges.js'
 import {reach} from '../shared/holds.js'
+import {harbours} from '../shared/harbours.js'
 
 // A place with a wonder of the same name standing on it is written once.
 const bare=s=>s.replace(/^The /,''),twins=new Map(places.flatMap(p=>{const s=wonders.find(s=>!s.small&&bare(s.name)===bare(p.name));return s?[[p.id,s.id]]:[]}))
@@ -64,7 +65,7 @@ export function mapTools(chart){
  const {minX,maxX,minZ,maxZ}=chart.bounds
  const land_=(chart.source||chart).country
  const tiles=chartTiles(chart),memo=new Map(),berths=new Map()
- let paths,ponds=[],brooks=[],names=[],cache,labels=[],sites=[],clock=0,ease=1,beat=0
+ let paths,ponds=[],brooks=[],names=[],cache,labels=[],sites=[],piers=[],clock=0,ease=1,beat=0
  function survey(){
   if(paths)return
   paths=chart.coast.map(ring=>{
@@ -401,7 +402,7 @@ export function mapTools(chart){
    if(!mini&&view.zoom>1.9&&!q.port)text(l.s.name,x,y+23,'#f6e8d0','500 14px "Barlow Condensed"')
   }
   // Towns of one's own, by name, with the way their barge goes and where she is on it.
-  const homes=game.w.province?.holds||[]
+  const homes=game.w.province?.holds||[];piers=harbours(game.w.province)
   for(const h of homes){
    const l=game.hearths?.[h.id]?.line,x=sx(h.x),y=sz(h.z)
    if(l?.go){
@@ -528,7 +529,8 @@ export function mapTools(chart){
   map.x=clamp(map.x-dx/map.scale,minX,maxX);map.z=clamp(map.z-dz/map.scale,minZ,maxZ)
  }
  function select(x,y){
-  const p=point(map,x,y),port=nearest(p,chart.ports)
+  const p=point(map,x,y),port=nearest(p,chart.ports),pier=piers.find(q=>Math.hypot(q.landX-p.x,q.landZ-p.z)*map.scale<13||range(q,p)*map.scale<13)
+  if(pier)return pier
   const label=labels.find(r=>Math.abs(x-r.x)<r.w&&Math.abs(y-r.y+6)<10)
   if(label?.place||label?.wonder){
    const q=label.place||label.wonder

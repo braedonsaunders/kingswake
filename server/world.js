@@ -11,6 +11,9 @@ import {attend} from '../shared/attend.js'
 import {soarAction,tickSoar} from './soar.js'
 import {rejoin} from './rejoin.js'
 import {mateAction} from './mates.js'
+import {doingAction,tickDoing} from './doing.js'
+import {tidyLook} from '../shared/looks.js'
+import {goDown,fallenAction,tickFallen,helpless} from './fallen.js'
 import {expedition,workOutposts,shelterCrew,meetCrew} from './expedition.js'
 import {away,localCrew} from '../shared/expedition.js'
 import {initCombat,tickCombat,combatAction,resetCombat,raidDefend} from './combat.js'
@@ -131,7 +134,7 @@ export class World{
   joinNavy(this,p)
   joinAngling(this,p)
   joinPlaces(p);joinManitou(p)
-  p.race=null;p.soar=false;delete p.resting;if(p.ship)p.ship.racing=false
+  p.race=null;p.soar=false;delete p.resting;delete p.down;delete p.lifting;delete p.doing;if(p.ship)p.ship.racing=false
   p.realm??=traveler()
   if(fresh&&meet)meetCrew(this,p)
   this.active.set(p.id,p);this.still.delete(p.id)
@@ -205,6 +208,7 @@ export class World{
   }
   this.rescue(p)
  }
+ fallen(p){return goDown(this,p)}
  // Ashore again, well away from whoever did it, with nobody in the way.
  haven(){
   const {w,t}=this,foes=w.enemies.filter(e=>e.hp>0);let best=null
@@ -233,6 +237,11 @@ export class World{
   if(flightAction(this,p,a))return
   if(a.type==='justice')return justiceAction(this,p,a)
   if(justiceBlocked(this,p,a))return
+  if(a.type==='fallen')return fallenAction(this,p,a)
+  if(p.down&&(a.type==='pose'||a.type==='expedition'&&a.op==='move')){for(const k of ['yaw','pitch'])if(Number.isFinite(a[k]))(p.travel||p)[k]=a[k];return}
+  if(helpless(p,a))return
+  if(a.type==='doing')return doingAction(this,p,a)
+  if(a.type==='look'){const l=tidyLook(a);if(l)p.look=l;return}
   if(a.type==='dive')return diveAction(this,p,a)
   if(a.type==='quest')return questAction(this,p,a)
   if(a.type==='site')return siteAction(this,p,a)
@@ -546,7 +555,7 @@ export class World{
   const prev=w.time
   w.time=Math.round((w.time+stepTime)*10)/10
   const now=w.time
-  for(const part of [tickSoar,tickNavy,tickRealm,workOutposts,tickHolds,tickSteamers,tickMarches,tickAngling,tickFlights,tickCards,tickPlaces,tickManitou,tickDrift,tickRaces,tickArchery,tickThieves,tickSkies,tickTunes])this.safe(part.name,()=>part(this))
+  for(const part of [tickSoar,tickNavy,tickRealm,workOutposts,tickHolds,tickSteamers,tickMarches,tickAngling,tickFlights,tickCards,tickPlaces,tickManitou,tickDrift,tickRaces,tickArchery,tickThieves,tickSkies,tickTunes,tickFallen,tickDoing])this.safe(part.name,()=>part(this))
   if(Math.floor(prev*1.5)!==Math.floor(now*1.5)){
    let crews=1+w.builds.filter(b=>b.done&&b.kind==='cottage').length
    for(const b of w.builds)if(!b.done&&crews&&this.work(b)){
@@ -563,7 +572,7 @@ export class World{
     }else this.buried.delete(p.id)
     p.food=Math.max(0,p.food-.14)
     if(p.food<=0&&p.hp>10)p.hp=Math.max(10,p.hp-1)
-    if(p.food>65&&!w.raid)p.hp=Math.min(100,p.hp+1)
+    if(p.food>65&&!w.raid&&!p.down)p.hp=Math.min(100,p.hp+1)
    }
    for(const id in w.felled)if(!this.nodes[id]||!w.logs[id]&&w.felled[id]>0&&w.felled[id]<=now&&!w.builds.some(b=>inside(b,this.nodes[id],.3)))delete w.felled[id]
   }
@@ -581,7 +590,8 @@ export class World{
    if(home&&(t.height(e.x,e.z)<-.5||w.builds.some(b=>b.done&&structureCollision(b,e)))){
     Object.assign(e,this.raidSpot(home,e.x<home.x?-1:1),{wind:0,next:now+3})
    }
-   const p=players.sort((a,b)=>distance(a,e)-distance(b,e))[0],d=distance(p,e)
+   const p=players.sort((a,b)=>!!a.down-!!b.down||distance(a,e)-distance(b,e))[0],d=distance(p,e)
+   if(p.down)continue
    if(now>=e.next&&d<2.6&&Math.abs(p.y-e.y)<3){
     if(!e.wind||this.targets.get(e.id)!==p.id){
      this.targets.set(e.id,p.id)

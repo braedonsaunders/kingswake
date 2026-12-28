@@ -2,7 +2,7 @@ import {roadThreat} from '../shared/marches.js'
 import {resetCombat} from './combat.js'
 import {leaveAngling} from './angling.js'
 import {stopRace} from './races.js'
-import {pullUp,layBy} from './navy.js'
+import {pullUp,layBy,haven,portOf} from './navy.js'
 import {beside} from './rejoin.js'
 import {aboard} from '../shared/crewmates.js'
 
@@ -12,7 +12,7 @@ import {aboard} from '../shared/crewmates.js'
 const {hypot}=Math
 export const hands=(world,s)=>[...world.active.values()].filter(p=>p.ship===s)
 export {aboard}
-const nearest=(world,q)=>world.atlas.ports.reduce((b,o)=>hypot(o.x-q.x,o.z-q.z)<hypot(b.x-q.x,b.z-q.z)?o:b)
+const nearest=(world,q)=>haven(world,q)
 export const tell=(world,s,text,sound='')=>{for(const p of hands(world,s))world.msg(text,sound,p.id)}
 export function helmsman(world,s){
  const q=s.wheel&&world.active.get(s.wheel)
@@ -75,7 +75,7 @@ export function signOff(world,p){
  if(s.asked===p.id)s.asked=0
  p.ship=own;delete p.own;delete p.mate
  if(p.travel)pullUp(own,nearest(world,p.travel))
- else if(!s.active||!layBy(world,own,s))pullUp(own,s.active?nearest(world,s):world.atlas.ports.find(o=>o.id===s.port)||nearest(world,s))
+ else if(!s.active||!layBy(world,own,s))pullUp(own,s.active?nearest(world,s):portOf(world,s.port)||nearest(world,s))
 }
 export function mateAction(world,p,a){
  if(a.op==='join')return signOn(world,p,a)
@@ -85,6 +85,18 @@ export function mateAction(world,p,a){
  signOff(world,p)
  world.msg('You have your own ship again  ·  '+p.ship.name,'canvas',p.id)
  if(lead)world.msg(p.name+' has gone back to their own ship','',lead.id)
+}
+// Anybody of her crew may take her out, as long as whoever owns her is near
+// enough to come running. Whoever casts off has the helm.
+export function mayTake(world,p){
+ const s=p.ship,lead=world.active.get(p.mate),at=portOf(world,s.port);if(!lead)return false
+ const q=lead.travel;if(!q)return lead
+ if(!at||q.deck||lead.flight||lead.soar||lead.hp<=0||hypot(q.x-at.x,q.z-at.z)>420||roadThreat(world.w,q)){world.msg('Not without '+lead.name+'. '+(lead.name)+' is out of earshot','',p.id);return false}
+ return lead
+}
+export function takeOut(world,p,lead){
+ if(lead.travel)carry(world,lead)
+ give(world,p.ship,p)
 }
 // Casting off waits for nobody who is still a shout away on the quay.
 export function allAboard(world,s,port){

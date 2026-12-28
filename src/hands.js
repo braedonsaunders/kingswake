@@ -158,7 +158,7 @@ function glove(pose) {
   return g;
 }
 function sleeve() {
-  const g = new THREE.Group(), m = single('sleeve', { close: true });
+  const g = new THREE.Group(), m = single('sleeve', { close: true, own: true });
   m.scale.setScalar(10);
   g.add(m);
   return g;

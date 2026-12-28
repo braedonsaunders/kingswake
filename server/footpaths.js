@@ -2,7 +2,7 @@
 // decks somebody laid, and rather along a path that others have worn already.
 import {nearbyGrove} from '../shared/grove.js'
 import {siteBlocked} from '../shared/sites.js'
-import {works,isWork,workCollision,onWharf,onStaging} from '../shared/works.js'
+import {works,isWork,workCollision,onWharf,onStaging,isPier,wharfFloor} from '../shared/works.js'
 import {inside,size} from '../shared/rules.js'
 import {feet} from '../shared/holds.js'
 const {hypot,abs,round,max,min}=Math
@@ -28,7 +28,7 @@ export function footpaths(chart,v,home){
     if(b.joinery&&(b.joinery.roof||[0,1,2,3].some(r=>['wall','window','door'].includes(b.joinery['e0'+r]?.kind)))&&inside(b,{x,z},-.05))ok=false
     y=b.y;deck=true;continue
    }
-   if(b.kind==='wharf'){if(b.done?onWharf(b,x,z,-.12):inside(b,{x,z},.2)){if(!b.done||workCollision(b,x,b.y+.2,z,.34))ok=false;else{y=b.y;deck=true}}continue}
+   if(isPier(b.kind)){if(b.done?onWharf(b,x,z,-.12):inside(b,{x,z},.2)){if(!b.done||workCollision(b,x,b.y+.2,z,.34))ok=false;else{y=b.y;deck=true}}else if(b.done)y=max(y,wharfFloor(b,x,z));continue}
    if(b.stage&&onStaging(b.stage,x,z,.12)){y=b.stage[4];deck=true;continue}
    if(abs(b.x-x)>10||abs(b.z-z)>10)continue
    if(isWork(b.kind)&&!works[b.kind].floor){if(b.kind==='garden'){if(inside(b,{x,z},0))extra+=2}else if(workCollision(b,x,b.y+.2,z,.36)||!b.done&&inside(b,{x,z},.2))ok=false}

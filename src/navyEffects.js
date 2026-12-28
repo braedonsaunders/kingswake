@@ -150,6 +150,22 @@ export function battleEffects(scene,g,marks){
    fountain(x,z,.95+random()*.35)
   }else if(kind==='grapple')play('grapple')
  }
+ // A ship going under: water down her sides and up through her hatches, the
+ // fire put out with a hiss, and at the end of it a boil and some casks.
+ const under=new Map()
+ function going(m,t){
+  const h=specs(m),u=under.get(m.id)||{};if(!under.has(m.id)||t<u.t)under.set(m.id,u);const first=k=>(u.t||0)<k&&t>=k
+  if(t<7.4){
+   const k=clamp(t/3,.25,1)
+   for(const e of sides){const q=offset(m,e*h.B*(.5+.1*random()),rnd()*h.L*.5);puff(WATER,q.x,-.05,q.z,rnd()*1.4,1.1*k,rnd()*1.4,spray,.5*k+.3*random(),.8+.4*random(),{grow:2.2,tall:.8,alpha:.7*k,fall:2,drag:1.5})}
+   if(t>1.3&&t<6.6){const a=offset(m,0,h.L*(t%1<.5?.2:-.14));puff(WATER,a.x,h.H*(1-t/7),a.z,rnd()*.8,4.2,rnd()*.8,spray,.42,1,{grow:1.7,tall:2.7,alpha:.9,fall:7,drag:.7})}
+   if(t>1.1&&t<5.4&&random()<.55){const a=offset(m,rnd()*h.B*.4,rnd()*h.L*.4);puff(SMOKE,a.x,h.H*(1.1-t/8),a.z,rnd(),2.6,rnd(),white,.7+random()*.6,2+random()*1.2,{alpha:.27,grow:2.6,lift:1.6,drag:1})}
+  }
+  for(const k of [1,2.6,4.8])if(first(k)){const a=offset(m,rnd()*h.B*.3,rnd()*h.L*.3);debris(a.x,h.H*.8,a.z,7,.55);fountain(a.x+rnd()*3,a.z+rnd()*3,.8)}
+  if(first(6.2)){shake=max(shake,.08);for(let i=0;i<8;i++){const a=offset(m,rnd()*h.B*.8,rnd()*h.L*.5);fountain(a.x,a.z,.9+random()*.7)}debris(m.x,.4,m.z,16,.8)}
+  if(t>5.8){for(let i=0;i<3;i++){const a=random()*tau,r=h.B*(.3+1.1*random());puff(WATER,m.x+cos(a)*r,-.05,m.z+sin(a)*r,cos(a)*1.3,.9+random(),sin(a)*1.3,spray,.7+.6*random(),1.3,{grow:2.4,tall:.6,alpha:.85,fall:1.6,drag:1.6})}}
+  u.t=t
+ }
  function update(dt,camera,s,time,ships){
   const f=g.w.fleet
   if(snapshot!==g.w.time){snapshot=g.w.time;lag=0}
@@ -178,7 +194,8 @@ export function battleEffects(scene,g,marks){
   }
   if(time-last>.065){
    for(const m of ships){
-    const h=specs(m)
+    const h=specs(m),lost=m.hp<=0&&m.lost&&marks.get(m.id)?.gone
+    if(lost){going(m,lost);if(lost>3)continue}
     // She smokes from the first bad wound, and the worse it is the more.
     const ill=1-m.hp/h.hp;if(m.fire>0||m.hp>0&&ill>.58&&random()<(ill-.5)*2.1){
      // Your own smoke goes up from the waist and off to leeward: you still have to see to steer.
@@ -267,12 +284,14 @@ export function battleEffects(scene,g,marks){
   for(;n<kegs.length;n++)kegs[n].visible=false
   air.end()
   const live=new Set()
-  for(const p of f.wrecks){
+  // Casks and planks come up round her before she is quite gone.
+  const own=s.hp<=0&&s.lost&&(marks.get(s.id)?.gone||0)>3.6?[{id:s.id,x:s.x,z:s.z,rise:clamp((marks.get(s.id).gone-3.6)/2.6,0,1)}]:[]
+  for(const p of [...own,...f.wrecks]){
    if(range(s,p)>420)continue
    const id=p.id+':'+Math.round(p.x);live.add(id)
    let w=wrecks.get(id)
    if(!w){w=wreckage(abs(p.id)+p.x*.01);group.add(w);wrecks.set(id,w)}
-   w.position.set(p.x,0,p.z)
+   w.position.set(p.x,p.rise===undefined?0:-1.6*(1-p.rise),p.z)
    w.children.forEach((c,i)=>{c.position.y=.05*sin(time*1.5+i*2.1);c.rotation.x=.05*sin(time*1.2+i);c.rotation.z=.06*sin(time*1.6+i*3)})
   }
   for(const [id,w] of wrecks)if(!live.has(id)){dispose(w);wrecks.delete(id)}

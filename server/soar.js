@@ -3,7 +3,7 @@ import {townAt} from '../shared/lakeside.js'
 import {leaveAngling} from './angling.js'
 import {stopRace} from './races.js'
 import {resetCombat} from './combat.js'
-import {pullUp} from './navy.js'
+import {pullUp,haven} from './navy.js'
 import {hands,aboard,helmsman} from './mates.js'
 
 // Looking the whole lake over from the air, and not being hurt while doing it.
@@ -30,16 +30,19 @@ export function soarAction(world,p,a){
  if(s?.bill&&!p.mate)return no('Deliver or release your cargo first')
  // The nearest dry footing to the spot that was pointed at.
  let spot
- for(let i=0;i<90&&!spot;i++){
-  const r=.55*Math.sqrt(i)*2,b=i*2.39996,x=a.x+r*Math.sin(b),z=a.z+r*Math.cos(b),town=townAt(chart,x,z),y=town?.reserved(x,z)?town.ground(x,z):chart.height(x,z)
-  if(y<.12||town?.blocked(x,z)||chart.solid(x,y+.8,z)||chart.solid(x,y+1.6,z))continue
-  spot={x,y,z}
+ const dry=(x,z)=>{
+  const town=townAt(chart,x,z),y=town?.reserved(x,z)?town.ground(x,z):chart.height(x,z)
+  return y<.12||town?.blocked(x,z)||chart.solid(x,y+.8,z)||chart.solid(x,y+1.6,z)?undefined:{x,y,z}
  }
- if(!spot)return no('There is only water down there')
+ for(let i=0;i<90&&!spot;i++){const r=1.1*Math.sqrt(i),b=i*2.39996;spot=dry(a.x+r*Math.sin(b),a.z+r*Math.cos(b))}
+ // Over the water, it is the nearest shore, if there is one anywhere near.
+ for(let r=12;r<600&&!spot;r*=1.09)for(let k=0,n=Math.min(72,Math.ceil(r));k<n&&!spot;k++)spot=dry(a.x+r*Math.sin(k/n*2*Math.PI),a.z+r*Math.cos(k/n*2*Math.PI))
+ if(!spot)return no('There is only water for a long way round. Fly closer to a shore')
+ const off=hypot(spot.x-a.x,spot.z-a.z);if(off>25)no('Set down on the nearest shore  ·  '+Math.round(off/10)*10+' m away')
  p.soar=false;resetCombat(world,p)
  // The ship is brought round to whichever pier is nearest.
  // With friends still aboard she stays where they are.
- if(s&&!p.mate&&!hands(world,s).some(q=>q!==p&&aboard(q)))pullUp(s,chart.ports.reduce((b,q)=>hypot(q.x-spot.x,q.z-spot.z)<hypot(b.x-spot.x,b.z-spot.z)?q:b))
+ if(s&&!p.mate&&!hands(world,s).some(q=>q!==p&&aboard(q)))pullUp(s,haven(world,spot))
  p.atYard=false;p.travel={...spot,yaw:a.yaw,pitch:0,steps:0,swim:false,depth:0}
  p.district=townAt(chart,spot.x,spot.z)?.port.id||'';p.walkAt=world.w.time;p.walkCredit=1
  world.emit({type:'expedition',only:p.id,travel:p.travel,district:p.district,atYard:false,soared:true})

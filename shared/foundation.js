@@ -1,7 +1,7 @@
 import {homes, homeFloor} from './homes.js'
 import {pieces,pieceHeight,pieceFloor} from './carpentry.js'
 import {frameCoords,houseCollision} from './joinery.js'
-import {works,isWork,lie,moorage,jettyCost,wharfFloor,onStaging} from './works.js'
+import {works,isWork,lie,moorage,jettyCost,wharfFloor,onStaging,isPier} from './works.js'
 
 // Coordinates in a plan's local frame. Front is positive Z. Matching quarter
 // turn math here and in Three keeps the steps flush at the edges of plots.
@@ -21,7 +21,7 @@ export function doorway(b,gap=.68){
 export const supportsStilts=kind=>['cottage','smithy','watchtower','beacon','canopy','deck','window','rail','arch','trophy','cabin','tavern'].includes(kind)
 export function floorAt(b,x,z,feet){
  if(b.stage&&onStaging(b.stage,x,z))return b.stage[4]
- return pieces[b.kind]?pieceFloor(b,x,z,feet):b.kind==='wharf'?wharfFloor(b,x,z):homeFloor(b,x,z)
+ return pieces[b.kind]?pieceFloor(b,x,z,feet):isPier(b.kind)?wharfFloor(b,x,z):homeFloor(b,x,z)
 }
 function groundTop(b,t,w,d){
  let high=-Infinity
@@ -37,7 +37,7 @@ export function footing(b,t,plan){
  const {w,d,cost}=plan
  if(b.kind==='wall')return {y:t.height(b.x,b.z),cost}
  if(!b.trestle&&pieces[b.kind])return {y:pieceHeight(t,b),cost}
- if(b.kind==='wharf'){const m=moorage(b,t);return {...m,cost:jettyCost(b,m.jetty||0)}}
+ if(isPier(b.kind)){const m=moorage(b,t);return {...m,cost:jettyCost(b,m.jetty||0)}}
  if(isWork(b.kind)&&!works[b.kind].floor){
   const {low,high,y}=lie(b,t),rough=high-low
   return {y,cost,error:rough>(b.kind==='garden'?2.6:b.kind==='lamp'?1.4:1.7)?'Too uneven. Level it with the spade, or try close by.':''}

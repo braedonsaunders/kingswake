@@ -4,19 +4,23 @@ import {
  burst,loft,volley,pi,range,sailing,solution,specs,supply,tiedToPort,travelCredit,traverse,vessel,warpMax,wrap
 } from '../shared/navy.js'
 import {distanceKm,isPort} from '../shared/realm.js'
+import {harbours,harbour,mooring,isOwn} from '../shared/harbours.js'
 import {tickMagpies,minded,keepStation,run,spill,wing} from './magpies.js'
 import {shotAt,struckSteamer} from './steamers.js'
-import {hands,aboard,helmsman,give,wheel,signOff,allAboard} from './mates.js'
+import {hands,aboard,helmsman,give,wheel,signOff,allAboard,mayTake,takeOut} from './mates.js'
 
 const dt=.1
-const portOf=(world,id)=>world.atlas.ports.find(p=>p.id===id)
+export const portOf=(world,id)=>world.atlas.ports.find(p=>p.id===id)||harbour(world.w.province,id)
+// Every place a ship can be tied up: the towns on the chart, and those of one's own.
+export const havens=world=>[...world.atlas.ports,...harbours(world.w.province)]
+export const haven=(world,q)=>nearest(q,havens(world))
 // What happens to a ship is news to everybody who sails in her.
 const msg=(w,s,text,sound='')=>{w.msg(text,sound,s.id);if(s.id>0)for(const p of w.active.values())if(p.mate===s.id)w.msg(text,sound,p.id)}
 const point=p=>Number.isFinite(p?.x)&&Number.isFinite(p.z)&&Math.abs(p.x)<100000&&Math.abs(p.z)<100000
 // A ship whose people have all gone up to look at the lake is left alone.
 const combatants=w=>[...new Set([...w.active.values()].filter(p=>!p.travel&&!p.soar).map(p=>p.ship))].filter(s=>s?.active&&s.hp>0)
 const danger=(w,s,r=300)=>w.w.fleet.enemies.some(e=>e.hp>0&&!e.struck&&(e.pie===undefined||e.roused)&&range(e,s)<r)
-const closePort=(w,s)=>nearest(s,w.atlas.ports)
+const closePort=(w,s)=>haven(w,s)
 function fx(world,s,kind,data={}){
  const f=world.w.fleet
  f.events.push({n:++f.seq,t:world.w.time,id:s.id,kind,x:s.x,z:s.z,...data})
@@ -43,7 +47,11 @@ export function joinNavy(world,p){
  const s=p.ship
  s.fit={...defaults,...s.fit}
  s.ready.stern??=0;s.shroud??=0;s.fouled??=0
- if(!portOf(world,s.port)){s.port=home.id;s.known=[home.id]}
+ if(!portOf(world,s.port)){
+  // The pier she lay at may have been taken up in the meantime.
+  if(isOwn(s.port)&&!s.active)pullUp(s,haven(world,s));else{const own=isOwn(s.port);s.port=home.id;if(!own)s.known=[home.id]}
+ }
+ if(s.known.some(isOwn))s.known=s.known.filter(k=>!isOwn(k)||portOf(world,k))
  s.breath??=1;s.burst=false;s.wheel=s.asked=0
  // Nobody is shot at while the page is still opening.
  world.helms.set(s.id,{helm:0,until:0,calm:world.w.time+20})
@@ -59,10 +67,11 @@ export function leaveNavy(world,p){
  still(p.ship)
 }
 
+const lie=(port,s)=>{const {x,z,yaw}=mooring(port,s);return {x,z,yaw}}
 // Bring a ship to a pier without a voyage, a reward or a delivery.
 export function pullUp(s,port){
  still(s)
- Object.assign(s,{x:port.x,z:port.z,yaw:port.yaw,port:port.id,active:false,board:null,route:[],rev:(s.rev||0)+1})
+ Object.assign(s,{...lie(port,s),port:port.id,active:false,board:null,route:[],rev:(s.rev||0)+1})
  if(!s.known.includes(port.id))s.known.push(port.id)
  supply(s)
 }
@@ -82,19 +91,19 @@ export function layBy(world,s,o){
 function berth(world,s,port){
  const fresh=!s.known.includes(port.id)
  still(s)
- Object.assign(s,{x:port.x,z:port.z,yaw:port.yaw,port:port.id,active:false,route:[],rev:s.rev+1})
+ Object.assign(s,{...lie(port,s),port:port.id,active:false,route:[],rev:s.rev+1})
  supply(s)
  let reward=0
- if(fresh){s.known.push(port.id);reward=18}
+ if(fresh){s.known.push(port.id);if(!port.own)reward=18}
  if(s.bill?.to===port.id){
   reward+=s.bill.pay
   s.bill=null
  }
  s.marks+=reward
- msg(world,s,(fresh?'New port  ·  ':'Moored  ·  ')+port.name+(reward?'  ·  +'+crowns(reward):'  ·  Ship restored'),reward?'coin':'haul')
+ msg(world,s,(port.own?'Home  ·  ':fresh?'New port  ·  ':'Moored  ·  ')+port.name+(reward?'  ·  +'+crowns(reward):'  ·  Ship restored'),reward?'coin':'haul')
 }
 function rescue(world,s,lost){
- const port=portOf(world,s.port)
+ const port=portOf(world,s.port)||closePort(world,s)
  // Whoever has paid the ferryman once is never asked again.
  const paid=[...world.active.values()].some(p=>p.ship===s&&p.keeps?.includes('fare'))
  const cost=paid?0:Math.min(s.marks,lost?8:4),freight=!!s.bill
@@ -118,6 +127,8 @@ function yard(world,p,a){
   s.marks-=d.cost;s.owned.push(...d.items)
   ;(s.plans??={})[s.hull]=design(s)
   Object.assign(s,{name,hull,fit});supply(s)
+  // A broader ship lies a little further off her own pier.
+  const at=portOf(world,s.port);if(at?.own)Object.assign(s,lie(at,s))
   msg(world,s,name+' ready for sea','build')
  }else if(a.op==='exchange'){
   const stock=world.w.stock
@@ -135,12 +146,12 @@ function yard(world,p,a){
   if(lock&&s.port!==port.id)return fail(lock+'  ·  Depart from your current port')
   still(s)
   const peers=combatants(world)
-  let berth=port
+  const from=lie(port,s);let berth=from
   for(let i=1;i<=10&&peers.some(p=>range(p,berth)<22);i++){
-   const next=offset(port,Math.ceil(i/2)*(i%2?-24:24),0)
-   if(world.atlas.height(next.x,next.z)<-3)berth=next
+   const next=port.own?{x:from.x+port.sx*24*i,z:from.z+port.sz*24*i}:offset(port,Math.ceil(i/2)*(i%2?-24:24),0)
+   if(world.atlas.height(next.x,next.z)<(port.own?-1.8:-3))berth=next
   }
-  Object.assign(s,{port:port.id,active:true,x:berth.x,z:berth.z,yaw:port.yaw,anchor:false,sail:2,canvas:.25,
+  Object.assign(s,{port:port.id,active:true,x:berth.x,z:berth.z,yaw:from.yaw,anchor:false,sail:2,canvas:.25,
    speed:1.75,ambush:s.total+peace(s),grace:world.w.time+10,route:[],hitAt:0})
   supply(s)
   allAboard(world,s,port)
@@ -214,8 +225,15 @@ export function navyAction(world,p,a){
   return
  }
  // The one who owns her decides what is done to her in port.
- if(!s.active)return p.mate?undefined:yard(world,p,a)
+ if(!s.active){
+  if(!p.mate)return yard(world,p,a)
+  const lead=a.op==='depart'&&mayTake(world,p);if(!lead)return
+  yard(world,p,{op:'depart',port:s.port,rev:a.rev});if(s.active)takeOut(world,p,lead)
+  return
+ }
  if(c.paused)return
+ // Not everybody wants to watch the whole of it.
+ if(a.op==='under'&&s.lost&&now-s.lost>1.8&&helmsman(world,s)===p.id&&hands(world,s).length===1)return void(s.lost=now-goingDown-.1)
  if(s.hp<=0)return
  if(a.op==='wheel')return wheel(world,p)
  if(s.board){
@@ -708,7 +726,7 @@ function contact(w,s,v){
  s.sway-=2*Math.sin(r-s.yaw);v.sway+=2*Math.sin(r-v.yaw)
 }
 // She does not vanish. She rolls, and goes, and they are all in the water.
-const goingDown=4.6
+export const goingDown=9.6
 function founder(world,now){
  let going=false
  for(const s of new Set([...world.active.values()].map(p=>p.ship))){

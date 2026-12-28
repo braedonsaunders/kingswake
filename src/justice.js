@@ -43,7 +43,7 @@ function officer(e){
   ease=T.MathUtils.damp(ease,ready?0:1,ready?9:2,dt)
   head.rotation.y+=ease*(.3*sin(clock*.61+e.id)+.16*sin(clock*1.37+e.id*2))
  }
- mesh.material=dyed('captain',new T.Color(watches[e.port].colour).getHex())
+ mesh.material=dyed('captain',new T.Color(watches[e.port].colour).offsetHSL(0,-.22,-.08).getHex())
  a.group.name=watches[e.port].name
  a.group.position.set(e.x,e.y,e.z)
  a.group.rotation.y=e.angle

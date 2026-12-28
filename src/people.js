@@ -1033,7 +1033,7 @@ function fitting(name) {
   return mesh;
 }
 
-function archeryRig(group,left,right) {
+function archeryRig(group,left,right,side=1) {
   const root=new THREE.Group(), bow=fitting('bow'),shaft=fitting('arrow');
   const strings=[fitting('string'),fitting('string')];
   root.add(bow,shaft,...strings);
@@ -1045,12 +1045,12 @@ function archeryRig(group,left,right) {
     bow.morphTargetInfluences[0]=t;
     left.getWorldQuaternion(q);
     root.quaternion.copy(q).invert().multiply(group.quaternion)
-      .multiply(q.setFromEuler(angles.set(angle,0,-.98*(1-t))));
+      .multiply(q.setFromEuler(angles.set(angle,0,-.98*side*(1-t))));
     right.localToWorld(hand.set(0,-.07,0));root.worldToLocal(hand);
-    if(t<1)hand.lerp(dir.set(-.026,.068,.143),1-t);
+    if(t<1)hand.lerp(dir.set(-.026*side,.068,.143),1-t);
     shaft.visible=!reload;
     shaft.position.copy(hand);
-    shaft.quaternion.setFromUnitVectors(along,dir.set(hand.x+.025,hand.y-.068,hand.z).normalize());
+    shaft.quaternion.setFromUnitVectors(along,dir.set(hand.x+.025*side,hand.y-.068,hand.z).normalize());
     for(let i=0;i<2;i++){
       const string=strings[i];
       string.position.set(0,(i?1:-1)*(.62-.064*t),.13+.138*t);
@@ -1139,7 +1139,7 @@ export function makePerson(kind, as, aboard, carries) {
   const {rig,geometry,o} = figure ? {rig:frame(looks),geometry:figure.levels[0],o:role(kind)} : pattern(kind);
   // The pose is worked out with the sword on one side and then turned over, so
   // that everybody who fights for a living is right-handed.
-  const flip=!!figure&&!!armed[kind], pole=carries==='halberd';
+  const flip=!!figure&&(!!armed[kind]||!!o.player), pole=carries==='halberd';
   const swordHand=flip?'hand1':'hand-1', offHand=flip?'hand-1':'hand1';
   if(figure&&o.guard&&!o.captain&&!pole)rig.shield=[offHand,rig[offHand][1],rig[offHand][2]-7,0];
   const group = new THREE.Group();
@@ -1173,8 +1173,9 @@ export function makePerson(kind, as, aboard, carries) {
 
   const reachHand=reachSolver(), palm=V(), direction=V(), key=V();
   const toolRotation=new THREE.Quaternion(), forwardAxis=V(0,0,-1);
-  const right=bones['hand-1'], left=bones.hand1;
-  const bow=o.archer||o.player ? archeryRig(group,left,right) : null;
+  const over=o.player&&flip?-1:1;
+  const right=bones['hand'+-over], left=bones['hand'+over];
+  const bow=o.archer||o.player ? archeryRig(group,left,right,over) : null;
   const plate=o.player ? fitting('coat') : null;
   const buckler=o.player ? fitting('buckler') : null;
   const knife=o.archer||o.bandit ? fitting('knife') : null;
@@ -1204,6 +1205,8 @@ export function makePerson(kind, as, aboard, carries) {
     }
     for(const b of middle){const q=b.quaternion;q.set(q.x,-q.y,-q.z,q.w);}
     hips.position.x*=-1;
+    // The crank of a drill goes round the other way, on the other side.
+    if(o.player&&held?.name==='drill'){held.rotation.z*=-1;held.scale.x=-Math.abs(held.scale.x);}
   }
   // Close a hand by k, from a loose open palm to a grip. Sewn hands are
   // drawn around a haft and unroll; photographed ones are open and close.
@@ -1276,8 +1279,11 @@ export function makePerson(kind, as, aboard, carries) {
     bones.jaw.rotation.x=-.115*wide;
   }
   let actorId=0;
+  // The string runs from hand to hand, so it waits until both are in place.
+  let string=null;
   function update(...a){
-    if(pose(...a)!==true&&flip)turnOver();
+    string=null;if(pose(...a)!==true&&flip)turnOver();
+    if(string){if(over<0)group.updateMatrixWorld(true);bow(...string);}
   }
   function pose(time=0, walk=0, attack=0, guard=false, actor={}, now=time, terrain) {
     const dt=min(.12,max(0,time-lastTime));
@@ -1317,7 +1323,7 @@ export function makePerson(kind, as, aboard, carries) {
       for(const s of sides){
         const open=unarmed||(s>0&&!buckler.visible&&!hasBow&&!twoHands);
         grip[s]=open?THREE.MathUtils.damp(grip[s],0,27,dt):1;
-        grasp(s,grip[s]);
+        grasp(s*over,grip[s]);
       }
       plate.visible=!!actor.gear?.coat;
       if(unarmed&&held){right.remove(held);held=null;}
@@ -1372,7 +1378,7 @@ export function makePerson(kind, as, aboard, carries) {
     }
     if(actor.fall!=null){
       collapse(bones,limbs,actor.fall);
-      if(hasBow)bow(true,0,0,true);
+      if(hasBow)string=[true,0,0,true];
       return;
     }
     if(swimmer){
@@ -1502,7 +1508,7 @@ export function makePerson(kind, as, aboard, carries) {
         direction.set(0,.06,-1);
         reachHand(limb,hips,chest,palm,direction,draw);
       }
-      bow(true,draw,aim,since<.52||released);
+      string=[true,draw,aim,since<.52||released];
     }else if(hostile||sword){
       // Author the attack in character space. The final few frames carry
       // the edge across eye level and down past the opposite knee.
@@ -1651,5 +1657,5 @@ export function makePerson(kind, as, aboard, carries) {
     return true;
   };
   const armament=()=>o.player?held:weapon;
-  return {group,update,grasp,hold,figure,struck,edge,bones,beat:v=>{cycle=v;},get weapon(){return armament()},speak:bones.lids?speak:null};
+  return {group,update,grasp,mirror:turnOver,hold,figure,struck,edge,bones,beat:v=>{cycle=v;},get weapon(){return armament()},speak:bones.lids?speak:null};
 }

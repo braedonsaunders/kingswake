@@ -27,6 +27,8 @@ import {structure,construction,disposeBuild} from './foundation.js'
 import {footing,doorway,at,tieFloor} from '../shared/foundation.js'
 import {pieces,pieceHeight} from '../shared/carpentry.js'
 import {sites} from '../shared/discover.js'
+import {posture} from './posture.js'
+import {dressed,same,eldest} from './dress.js'
 import {distance,inside,built,placeError,plans,townSites,size} from '../shared/rules.js'
 
 const vec=(x,y,z)=>new T.Vector3(x,y,z)
@@ -198,9 +200,9 @@ export async function createView(game,progress,screen=viewport(game)){
   function draw(id,kind,x,y,z,angle,motion=0,attack=0,guard=false,name,actor){
    ids.add(id)
    let o=figures.get(id)
-   if(o&&o.kind!==kind){scene.remove(o.group);if(o.label){scene.remove(o.label);o.label.material.map.dispose();o.label.material.dispose()}o=undefined}
+   const first=kind==='player'&&eldest(game.players,actor);if(o&&(o.kind!==kind||kind==='player'&&!same(o,actor,first))){scene.remove(o.group);if(o.label){scene.remove(o.label);o.label.material.map.dispose();o.label.material.dispose()}o=undefined}
    if(!o){
-    o=makePerson(kind);o.kind=kind;figures.set(id,o);if(kind==='settler'||kind==='raider')wear(o,id)
+    o=kind==='player'?dressed(actor,first):makePerson(kind);o.kind=kind;figures.set(id,o);if(kind==='settler'||kind==='raider')wear(o,id)
     place(scene,o.group,x,y,z,angle)
     if(name)o.label=place(scene,shadowLabel(name),x,y+2.27,z)
    }
@@ -227,6 +229,7 @@ export async function createView(game,progress,screen=viewport(game)){
    const old=figures.get('p'+a.id)
    const walk=old&&distance(old.group.position,a)>.1?1:0
    const other=draw('p'+a.id,'player',a.x,a.y,a.z,-a.yaw,walk,Math.max(0,1-(time-(game.swings[a.id]??-99))*2),a.guard,a.name,a)
+   if(!a.boat){other.time=w.time;posture(other,a,time,a);if(a.resting)other.group.visible=false}
    if(a.boat&&!other.boat){other.boat=makeSkiff();scene.add(other.boat)}
    if(other.boat){other.boat.visible=a.boat;other.boat.position.copy(other.group.position);other.boat.rotation.y=-a.yaw;other.boat.row(dt,walk*.6,1-(game.day??1))}
   }
@@ -341,6 +344,8 @@ export async function createView(game,progress,screen=viewport(game)){
    camera.fov=options.fov+(p.guard?-4:0)
    camera.position.set(p.x,eye,p.z)
    camera.rotation.set(p.pitch,-p.yaw,swim?.active?swim.roll:p.boat?rocking*.55:0,'YXZ')
+   if(game.wounds?.on)game.wounds.pose(camera,p.y)
+   if(game.mirror?.on)game.mirror.pose(camera,scene,dt,p)
    camera.updateProjectionMatrix()
   }
   skiff.position.set(p.boat?p.x:.85,p.boat?rocking:rocking*.65,p.boat?p.z:11.8)

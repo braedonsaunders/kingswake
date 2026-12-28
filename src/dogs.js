@@ -106,6 +106,7 @@ export function makeDogs(g,{send,note}){
  }
  // Along a path already found. Null when it is walked out.
  function trail(dt,speed){
+  if(!on.path)return null
   const o=on,{points}=o.path;let i=o.leg??0;if(o.trail!==o.path){o.trail=o.path;i=0}
   while(i<points.length-1&&hypot(points[i][0]-o.x,points[i][1]-o.z)<.55)i++
   o.leg=i;const [x,z]=points[i];if(i>=points.length-1&&hypot(x-o.x,z-o.z)<.5)return null

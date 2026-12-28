@@ -6,6 +6,7 @@ import {yawl,ferry,lading} from './boatwright.js'
 import {away} from './figures.js'
 import {lay} from './cordage.js'
 import {moorings} from '../shared/streets.js'
+import {rings} from '../shared/fronts.js'
 const {PI,sin,cos}=Math
 
 // The fishing yawls and ferries of a town, riding on their warps. Hulls are
@@ -16,18 +17,19 @@ export function moor(site,palette,l){
  site.root.add(master)
  // Take each warp to the nearest actual piling on this side of its
  // berth. Both ends of the yawl move with the same transform as the hull.
- const posts=[]
+ const posts=[],piles=[]
  for(const pier of site.d.piers){
   for(const t of moorings(pier))for(const f of sides)posts.push(new T.Vector3(
    pier.x+f*(pier.w/2-.23),pier.y+.4+(pier.end-pier.y)*(t-.26)/pier.d,pier.front-t))
  }
+ for(const q of rings(site.d.walks))piles.push(new T.Vector3(q.x,q.y,q.z))
  const ends=new Map()
  for(const boat of site.d.boats){
   const length=boat.rig?3.83:2.42
   const pair=[]
   for(const f of sides){
    const v=new T.Vector3(boat.x,1,boat.z+length*f)
-   const post=posts.reduce((a,b)=>v.distanceToSquared(a)<v.distanceToSquared(b)?a:b)
+   const post=(boat.front?piles:posts).reduce((a,b)=>v.distanceToSquared(a)<v.distanceToSquared(b)?a:b)
    pair.push({post,end:new T.Vector3(0,boat.rig?1.16:.8,f*length*(boat.side===1?-1:1))})
   }
   ends.set(boat,pair)

@@ -4,6 +4,7 @@ import {objectiveFor,stories,shores,traveler,openRealmState} from '../shared/rea
 import {grades} from '../shared/holds.js'
 import {shore as empty} from '../shared/firstLight.js'
 import {townAt} from '../shared/lakeside.js'
+import {harbour} from '../shared/harbours.js'
 import {roadThreat} from '../shared/marches.js'
 import {bayFinds,portFinds,diveBed} from '../shared/dives.js'
 import {distance} from '../shared/rules.js'
@@ -29,7 +30,7 @@ function direction(spot){
 
 export function createQuests(g,api){
  const blank=emptyJournal(),heard=new Set()
- boat=()=>{const q=g.walker,s=g.p?.ship;if(!q||!s)return '';const at=s.active?s:shores[s.port]&&{x:shores[s.port].landX,z:shores[s.port].landZ};return at&&distance(at,q)<700?'N · ':''}
+ boat=()=>{const q=g.walker,s=g.p?.ship;if(!q||!s)return '';const at=s.active?s:shores[s.port]?{x:shores[s.port].landX,z:shores[s.port].landZ}:harbour(g.w.province,s.port);return at&&distance(at,q)<700?'N · ':''}
  let root,selected,tab,confirm=false,stamp='',pending=null,lastCheck=-1,lastHint=-10,unheard=0,word=null
  const state=()=>g.p?.quests||blank
  const player=()=>g.walker?{...g.p,travel:g.walker}:g.p

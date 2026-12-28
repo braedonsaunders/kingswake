@@ -251,7 +251,7 @@ function advance(game,shot){
   shot.t=min(life,shot.t+.1)
   const b=arc(pos,v,shot.t)
   let hit=null,victim
-  for(const t of source.wild?localCrew(game):w.enemies){
+  for(const t of source.wild?standing(game):w.enemies){
     if(t.hp<=0||source.wild&&shelter(w,t))continue
     const q=intercept(a,b,t)
     if(q&&(!hit||q.u<hit.u)){hit=q;victim=t}
@@ -304,7 +304,7 @@ function defend(game,p,e,damage,move,from=e){
   const n=Math.ceil(damage*(block?.4:1)*(p.gear.coat?.5:1))
   p.hp-=n
   emit(game,block?'crack':'hurt',{id:p.id,enemy:e.id,at,from:point(from),n,move})
-  if(p.hp<=0)game.rescue(p)
+  if(p.hp<=0&&!game.fallen?.(p))game.rescue(p)
 }
 
 function ground(game,x,z,raid=false){
@@ -559,7 +559,7 @@ export function duel(game,e,p,{gap,same,chase,shift}){
   shift((cos(e.angle)*across+sin(e.angle)*back)*.1,(-sin(e.angle)*across+cos(e.angle)*back)*.1)
 }
 export function tickCombat(game){
-  const {w,combat}=game,players=localCrew(game)
+  const {w,combat}=game,players=standing(game)
   if(!players.length)return
   for(const id of combat.stances.keys())if(!game.active.has(id))combat.stances.delete(id)
   for(const p of players){
@@ -614,4 +614,6 @@ export function resetCombat(game,p){
   game.combat.shots=game.combat.shots.filter(s=>s.source.id!==p.id)
 }
 import {localCrew} from '../shared/expedition.js'
+// Nobody strikes at somebody who is already lying down.
+const standing=game=>localCrew(game).filter(p=>!p.down)
 import {unwalled} from '../shared/steamDeck.js'

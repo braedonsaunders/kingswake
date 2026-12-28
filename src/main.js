@@ -38,6 +38,8 @@ import {createAngling} from './angling.js'
 import {frameMeter} from './performance.js'
 import {graphics,suits} from './gpu.js'
 import {crewTags} from './crewTags.js'
+import {makeParty} from './party.js'
+import {makeMirror} from './mirror.js'
 import {guard as sentry} from '../shared/guard.js'
 import {mates,whereabouts,apart,shipmates,aboard} from '../shared/crewmates.js'
 import {watchLoading} from './loading.js'
@@ -65,6 +67,7 @@ import {affords,choices,isNight,opening} from '../shared/talk.js'
 import {makeSpyglass} from './spyglass.js'
 import {pad,words,prompted,cap,watchPrompts} from './pad.js'
 import {makePad} from './padPlay.js'
+import {harbour} from '../shared/harbours.js'
 const meter=frameMeter()
 
 const $=id=>document.getElementById(id)
@@ -154,7 +157,7 @@ g.dogs=makeDogs(g,{send,note})
 g.magpies=makeMagpies(g,{note})
 g.youngsters=makeYoungsters(g,{send,note,converse,resume})
 g.stowTool=()=>stow(false)
-g.hush=quiet(g,settings);g.purse=makePurse(g);g.wounds=makeWounds(g);g.sunk=makeFoundered(g)
+g.hush=quiet(g,settings);g.purse=makePurse(g);g.wounds=makeWounds(g);g.party=makeParty(g,{send,note,held:k=>keys.has(k)||k==='Space'&&!!pads.out?.jump,place:whereAt});g.mirror=makeMirror(g,{send,modal,resume,page:k=>menuPage=k});g.sunk=makeFoundered(g)
 g.parley=makeParley(g)
 g.workshop=createWorkshop(g,{send,note,pose,mode,resume})
 g.door=()=>houseDoor(g,send)
@@ -252,7 +255,7 @@ function resume(){
  mode('play');lock()
 }
 function modal(title,body,eyebrow='Kingswake',wide=false){
- mode('dialog');$('dialog').classList.remove('parley')
+ mode('dialog');$('dialog').classList.remove('parley','mirror')
  $('dialog').innerHTML=`<div class="panel ${wide?'wide':''}">${btn('×','back','close')}<div class="label">${eyebrow}</div><h2>${title}</h2>${words(body)}</div>`
  $('dialog').querySelector('.close').setAttribute('aria-label','Close')
 }
@@ -364,7 +367,7 @@ async function charted(){
 // The name over the crossing is where it ends.
 function bound(destination){
  const p=g.p
- $('loading').querySelector('h2').textContent=destination==='restore'&&p.travel?whereAt(p.travel,p.district):ports.find(o=>o.id===p.ship?.port)?.name||'Lake Nipissing'
+ $('loading').querySelector('h2').textContent=destination==='restore'&&p.travel?whereAt(p.travel,p.district):(ports.find(o=>o.id===p.ship?.port)||harbour(g.w.province,p.ship?.port))?.name||'Lake Nipissing'
 }
 // What somebody standing there would call the place.
 function whereAt(q,town){
@@ -373,7 +376,7 @@ function whereAt(q,town){
 }
 // She may be lying a long way off. Nobody is taken there without being asked.
 function toShip(){
- const s=g.p.ship,q=g.walker,at=s?.active?s:ports.find(o=>o.id===s?.port),d=q&&at?distance(at,q):0
+ const s=g.p.ship,q=g.walker,at=s?.active?s:ports.find(o=>o.id===s?.port)||harbour(g.w.province,s?.port),d=q&&at?distance(at,q):0
  if(d<700)return embark('yard',g.first.step===1&&g.p.district==='west')
  const near=s.active?placeAt(s.x,s.z)?.name||'open water':at.name
  modal(escaped(s.name)+' is not here','<p>She lies at '+near+', '+apart(d)+' from where you are standing.</p>'+btn('Go to her','embark','action')+btn('Stay here','back'),'Your ship')
@@ -433,7 +436,7 @@ function pause(){
  modal(sea?'Lake Nipissing':foot?whereAt(g.walker,g.p.district):'West Reach',`<p id="watch-status">${sea?watchStatus():g.players.length+(foot?' on the lake':' ashore')+'  ·  Autosaving'}</p>${crewList()}
  ${btn(sea?'Return to helm':'Continue','resume','action')+btn('Map, quests & gear','ledger')}
  ${sea?two(fly,btn('God mode  ·  '+(g.p.god?'On':'Off'),'god')):two(btn(foot?'Go aboard  ·  N':'Shipyard  ·  N','ship'),foot&&!g.p.ship.active?btn('Homestead','homestead'):btn(foot?'Workshop  ·  O':'Back to landing',foot?'workshop':'rescue'))+two(fly,btn('God mode  ·  '+(g.p.god?'On':'Off'),'god'))}
- ${btn('Invite a friend','invite')+btn('Settings','settings')+two(btn('Controls & guide','guide'),btn('Title screen','exit'))}
+ ${(foot&&!g.walker.deck?two(btn('Invite a friend','invite'),btn('Stuck? Step clear','free')):btn('Invite a friend','invite'))+(sea?btn('Settings','settings'):two(btn('How you look','mirror'),btn('Settings','settings')))+two(btn('Controls & guide','guide'),btn('Title screen','exit'))}
  <div class="hint">${sea&&g.players.length<2?'Solo voyages pause here. If a friend joins, the crew drops anchor and the lake comes to life.':g.players.length>1?'The lake waits once everybody has a page open.':'The lake waits while you read.'}</div>`,'Kingswake'+(sea?'  ·  At sea':''))
  $('dialog').firstChild.classList.add('start')
 }
@@ -786,6 +789,7 @@ function trigger(k){
  else if(k==='reset-bind')pads.reset()
  else if(k.startsWith('bind-'))pads.bind(k.slice(5))
  else if(k==='invite')sharing()
+ else if(k==='free'){resume();send('expedition',{op:'free'})}else if(k==='mirror'){if(!g.mirror.open()){resume();note('Stand somewhere dry first')}}
  else if(k==='copy'){
   $('link').select()
   navigator.clipboard?.writeText($('link').value).then(()=>note('Invitation copied')).catch(()=>note('Copy the selected link'))
@@ -926,12 +930,14 @@ function press(k){
   return
  }
  if(!view)return
- if(g.mode==='play'&&g.walker&&justiceKey(g,k,send))return
+ if(g.mode==='play'&&g.walker&&!g.p.down&&justiceKey(g,k,send))return
  if(detained()&&['KeyN','KeyB','KeyO','KeyE','KeyV','AltLeft'].includes(k))return
  if(g.mode==='play'&&k==='KeyL')return g.quests.open()
  if((g.mode==='play'||g.mode==='survey')&&k==='KeyO')return trigger('workshop')
  if(g.balloons?.riding&&g.mode==='play'&&['KeyB','KeyO','KeyN','KeyV','AltLeft','KeyK','KeyG','KeyM'].includes(k))return note('Not from up here')
  if(g.walker?.deck&&g.mode==='play'&&['KeyB','KeyO','KeyN','KeyK','KeyG','AltLeft'].includes(k))return note('Not from the deck of a steamer')
+ if(g.p.down)return
+ if(k==='KeyE'&&g.mode==='play'&&g.party.help())return
  if(k==='KeyJ')return openBook()
  if(k==='KeyU'&&g.mode==='play'&&g.walker&&g.p.keeps?.includes('lute'))return send('tune')
  if(k==='KeyT'&&g.mode==='play')return g.scope.set(true)
@@ -966,7 +972,7 @@ function press(k){
    const site=g.diveFind()
    if(site)send('dive',{id:site.id})
    else if(!g.walker&&g.swimmer.depth<.08)send('boat')
-   else if(g.walker&&g.swimmer.depth<.08)ocean.haul()
+   else if(g.walker&&g.swimmer.depth<.6)ocean.haul()
    return
   }
   const marked=g.scope.on&&g.scope.mark()
@@ -1112,6 +1118,7 @@ function hud(){
  g.ready=!!node||!!log||fighting
  $('reticle').classList.toggle('focus',!!node||!!log)
  if(g.swim)prompt=swimPrompt(g)
+ {const hurt=g.party.near();if(hurt)prompt='<kbd>E</kbd> '+g.party.label(hurt)+g.party.meter()}
  write('prompt',prompt)
  const yaw=p.yaw*180/Math.PI
  const rel=a=>(((a-yaw+180)%360+360)%360-180)
@@ -1226,7 +1233,7 @@ function frame(ms){
  const reading=!!view&&(g.mode==='dialog'&&!g.parley.busy&&!g.talking&&menuPage!=='cards'&&menuPage!=='lost'||g.mode==='nav'&&!!g.desk)
  if(reading!==g.reading&&ws?.readyState===1){g.reading=reading;send('still',{value:reading})}
  if(view&&ms-foes>200){foes=ms;const q=g.walker||g.p;g.fight=g.mode==='play'&&rivals().some(e=>e.hp>0&&distance(e,q)<(e.target===g.p.id?22:11)&&Math.abs(e.y-q.y)<8)}
- safe('wounds',()=>g.wounds.update(dt));safe('sunk',()=>g.sunk.update(dt))
+ safe('wounds',()=>g.wounds.update(dt));safe('party',()=>g.party.update(dt));safe('mirror',()=>g.mirror.update(dt,k=>keys.has(k)));safe('sunk',()=>g.sunk.update(dt))
  if(ms-lastFold>240&&(g.mode==='dialog'||g.mode==='nav')){lastFold=ms;fold()}
  safe('ledger',()=>ledger.update());safe('hush',()=>g.hush.update());safe('purse',()=>view&&g.purse.look())
  safe('mouths',()=>{g.mouths=sound.mouths();g.parley.tick(g.mouths)})
@@ -1296,6 +1303,7 @@ async function start(code,meet=false){
   if(m.type==='rejoin')await rejoined(m)
   if(m.type==='lore')Object.assign(g.p,m.lore)
   if(m.type==='marble')g.youngsters.event(m)
+  if(m.type==='fallen')g.party.event(m)
   if(m.type==='isle')g.isle?.event(m)
   if(m.type==='foundered')g.sunk.event(m)
   if(m.type==='magpie')g.magpies.event(m)
@@ -1323,6 +1331,7 @@ async function start(code,meet=false){
    g.earth.push(m.e);ocean?.chart.apply(m.e)
    if(g.walker&&m.id!==g.p.id)sound.near(m.e.fill?'bank':'dig',m.e,g.walker)
   }
+  if(m.type==='shoreHit'&&m.id&&m.id!==g.p.id&&!(g.clock-g.swings[m.id]<.3))g.swings[m.id]=g.clock
   if(m.type==='shoreHit'&&g.walker)sound.near(m.sound,m.at,g.walker)
   if(m.type==='move'){
    if(g.p.boat!==m.boat)g.vx=g.vy=g.vz=0
@@ -1360,7 +1369,7 @@ async function start(code,meet=false){
    if(p.hp<g.p.hp)pad.rumble(.9,.6,230)
    const {x,y,z,yaw,pitch,tool,guard,depth,swim}=g.p
    const lead=p.mate&&m.players.find(o=>o.id===p.mate)
-   Object.assign(g.p,p,{x,y,z,yaw,pitch,tool,guard,depth,swim,mate:p.mate,race:lead?lead.race:p.race});g.night.hear(p,m.w)
+   Object.assign(g.p,p,{x,y,z,yaw,pitch,tool,guard,depth,swim,mate:p.mate,race:lead?lead.race:p.race,down:p.down,lifting:p.lifting,doing:p.doing});g.night.hear(p,m.w)
   }
  }
  socket.onmessage=event=>onmessage(JSON.parse(event.data)).catch(e=>{

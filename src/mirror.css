@@ -1,0 +1,16 @@
+#dialog.mirror{display:block;background:none;backdrop-filter:none;animation:none}
+#dialog.mirror:before{content:'';position:absolute;inset:0;pointer-events:none;background:linear-gradient(90deg,transparent 46%,#050b0eb0 74%,#050b0ee0)}
+#dialog.mirror>.panel{position:absolute;right:4%;top:50%;transform:translateY(-50%);width:min(452px,45vw);max-height:92vh;overflow:auto;background:none;border:0;box-shadow:none;animation:none;padding:10px 8px}
+#dialog.mirror h2{font-size:29px;margin:0 0 10px}
+.mr-who{display:grid;grid-template-columns:44px 1fr 44px;align-items:center;text-align:center;margin-bottom:14px;border-block:1px solid #d8b06a40;padding:6px 0}
+.mr-who strong{font:500 24px var(--title);color:var(--lit);letter-spacing:.04em}
+.mr-who button{font:400 30px/1 var(--title);background:none;border:0;color:var(--gold);padding:4px 0 8px;margin:0;min-width:0}
+.mr-row{display:grid;grid-template-columns:104px 1fr;gap:10px;align-items:start;margin:0 0 12px}
+.mr-row>span{font-size:14px;color:#d9d0b8;padding-top:4px}
+.mr-dyes{display:grid;grid-template-columns:repeat(10,22px);gap:6px 7px}
+.mr-dyes button{width:22px;height:22px;min-width:0;padding:0;margin:0;border-radius:50%;background:var(--c);border:1px solid #0009;box-shadow:inset 0 2px 5px #ffffff30,0 1px 3px #000a}
+.mr-dyes button:hover,.mr-dyes button:focus-visible{outline:2px solid #e9d7a4a0;outline-offset:2px}
+.mr-dyes button.on{outline:2px solid var(--gold);outline-offset:2px}
+.mr-dyes .none{background:linear-gradient(135deg,#2c302d 46%,#c9b793 47% 53%,#2c302d 54%)}
+.mr-foot{display:flex;gap:12px;margin-top:18px}.mr-foot button{flex:1;margin:0}
+.mr .hint{margin-top:12px;font-size:13px}

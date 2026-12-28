@@ -384,6 +384,7 @@ function patrol(w,post,g,now,engaged){
  if(g.stun>now)return
  let offender,score=-Infinity
  for(const p of post.people){
+  if(p.down)continue
   const j=p.justice,r=distance(g,p.travel)
   if(!j?.pursuit&&!j?.warning||r>(j.level?64:18))continue
   const count=engaged.get(p.id)||0

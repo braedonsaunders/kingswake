@@ -153,6 +153,8 @@ export function understory(chart,quality,clock){
  const map=plate('herbs')
  const sides=country&&!low?3:2
  const {base,depth}=fieldMaterial(map,clock,reach,sides,0,!low)
+ // Nothing but moss takes root in the face of a cliff.
+ const wall=(x,z,y)=>abs(native.height(x+.6,z)-y)>.72||abs(native.height(x,z+.6)-y)>.72
  const band=high?171:low?96:135
  const shrubs=fieldMaterial(map,clock,band,sides,0,!low)
  // Between the two: fewer and broader tufts of just the same plants, so that a
@@ -166,7 +168,7 @@ export function understory(chart,quality,clock){
    if(i%32===0)yield
    const x=tile.i*wide+(i%rare+rnd())*step,z=tile.j*wide+(floor(i/rare)+rnd())*step,a=rnd()*6.28318,pick=rnd(),size=rnd(),roll=rnd()
    if(native.fast(x,z)<-2||reserved(native,x,z,0,true))continue
-   const y=native.height(x,z);if(y<-1.2||!undergrowth(country,x,z,y,false,pick,size,roll))continue
+   const y=native.height(x,z);if(y<-1.2||!undergrowth(country,x,z,y,false,pick,size,roll)||wall(x,z,y))continue
    stems.push(x,y,z,plant.high*1.12);sprays.push(plant.wide*1.62*cos(a),plant.wide*1.62*sin(a),plant.kind,plant.light);lo=min(lo,y);hi=max(hi,y+plant.high)
   }
   if(!stems.length)return
@@ -186,7 +188,7 @@ export function understory(chart,quality,clock){
    if(native.fast(x,z)<-3.4)continue
    if(country){
     const y=native.height(x,z),a=rnd()*6.28318,pick=rnd(),size=rnd(),roll=rnd()
-    if(y<-1.4||!undergrowth(country,x,z,y,true,pick,size,roll)||reserved(native,x,z,0,true))continue
+    if(y<-1.4||!undergrowth(country,x,z,y,true,pick,size,roll)||reserved(native,x,z,0,true)||wall(x,z,y))continue
     const crop=plant.kind===26||plant.kind===27||plant.kind===2&&field_
     if(field_&&!crop&&rnd()>.36)continue
     stems.push(x,y,z,plant.high)
@@ -258,7 +260,7 @@ export function understory(chart,quality,clock){
     const grown=undergrowth(country,x,z,y,false,pick,rnd(),roll)
     if(plant.pad)pads.push(x,pool??0,z,a,plant.pad)
     if(dry>.1&&pick>.45&&m[0]+m[2]+m[7]*.5>roll)leaves.push(x,y,z,a)
-    if(!grown)continue
+    if(!grown||wall(x,z,y))continue
     stems.push(x,y,z,plant.high);sprays.push(plant.wide*cos(a),plant.wide*sin(a),plant.kind,plant.light)
     lo=min(lo,y);hi=max(hi,y+plant.high)
     continue

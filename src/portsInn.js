@@ -4,7 +4,8 @@ import {banner} from './portsStreet.js'
 import {fielded} from './portsTrades.js'
 import {wrought,worn} from './portsIronwork.js'
 import {moulding,lathe,scale} from './timbers.js'
-import {picture,rug} from './prints.js'
+import {rug} from './prints.js'
+import {lookOf,facing,ground,hanging,between} from './portsInnLooks.js'
 import {has,high,size} from './props.js'
 
 const {cos,sin,PI,floor,max,min,abs,round}=Math,walnut=0x5b3a26
@@ -14,7 +15,7 @@ const {cos,sin,PI,floor,max,min,abs,round}=Math,walnut=0x5b3a26
 export function taproom(b,p,l,stage){
  const ceiling=p.room.ceiling,base=-.12
  const {w,d,room}=p,X=w/2,Z=d/2
- const {door,bar,table,hearth}=room
+ const {door,bar,table,hearth}=room,look=lookOf(l.port.id),cap_=look.cap||oak
  if(stage===0){
   const wing=X-door*.5
   b.box('stone',l.rock,0,base,-Z+.173,w,ceiling-base,.346,.51)
@@ -36,11 +37,11 @@ export function taproom(b,p,l,stage){
   b.box('oak',soot,0,2.53,Z-.068,door+.53,.279,.551)
   b.box('oak',honey,0,2.575,Z+.22,door+.29,.16,.063)
   b.box('stone',lime,0,0,Z-.051,door,.023,.679)
-  b.box('oak',oak,0,ceiling-.084,0,w-.591,.114,d-.614)
+  b.box('oak',look.sky,0,ceiling-.084,0,w-.591,.114,d-.614)
   const n=max(3,floor(w/2.21))
   for(let j=0;j<=n;j++){
    const x=(w-.86)*(j/n-.5)
-   b.box('oak',0x4a2f20,x,ceiling-.31,0,.196,.246,d-.52)
+   b.box('oak',look.beam,x,ceiling-.31,0,.196,.246,d-.52)
    for(const f of sides){
     b.beam('oak',honey,[x,ceiling-.826,f*(Z-.36)],[x,ceiling-.274,f*(Z-1.062)],.121)
     if(f===-1||Math.abs(x)>door*.5+.11)b.box('oak',oak,x,.03,f*(Z-.374),.168,ceiling-.22,.124)
@@ -49,26 +50,27 @@ export function taproom(b,p,l,stage){
   // Boards underfoot, worn pale down the middle, and limewash over oak panelling.
   const lay=[],inside=d-.66
   for(let i=0,x=-X+.34;x<X-.36;i++){const k=.2+.07*sin(i*2.7)**2;lay.push([x+k/2,min(k,X-.34-x)]);x+=k}
-  for(const [i,[x,k]]of lay.entries()){
+  if(!ground(b,look,w,d))for(const [i,[x,k]]of lay.entries()){
    const cut=(i*.618%1-.5)*inside*.7,walked=1.05-.3*min(1,abs(x)/2.6)
-   for(const [from,to]of[[-inside/2,cut],[cut,inside/2]])b.face('oak',i%3?0x9a7048:0x8a6240,[x-k/2+.003,.012,to],[x+k/2-.003,.012,to],[x+k/2-.003,.012,from+.004],[x-k/2+.003,.012,from+.004],walked*(.9+.12*sin(i*5+from)))
+   for(const [from,to]of[[-inside/2,cut],[cut,inside/2]])b.face('oak',look.boards[i%3?0:1],[x-k/2+.003,.012,to],[x+k/2-.003,.012,to],[x+k/2-.003,.012,from+.004],[x-k/2+.003,.012,from+.004],walked*(.9+.12*sin(i*5+from)))
   }
   b.box('plain',0x17100c,0,.0,0,w-.7,.006,inside)
-  const chalk=0xe9dcc2,cap=[[-.03,-.045],[.045,-.045],[.06,-.03],[.06,-.005],[.085,.012],[.085,.04],[-.03,.04]],foot=[[-.02,-.08],[.035,-.08],[.035,.05],[.015,.08],[-.02,.08]]
-  const panelling=(m,wide,z,skip=()=>false)=>{
+  const chalk=look.chalk,cap=[[-.03,-.045],[.045,-.045],[.06,-.03],[.06,-.005],[.085,.012],[.085,.04],[-.03,.04]],foot=[[-.02,-.08],[.035,-.08],[.035,.05],[.015,.08],[-.02,.08]]
+  const panelling=(m,wide,z,skip=()=>false,windows=false)=>{
+   if(facing(m,look,wide,z,ceiling,l,{windows}))return
    m.panel('lime',chalk,0,.86,z-.022,wide,ceiling-.95)
-   m.panel('oak',walnut,0,0,z,wide,.88)
+   m.panel('oak',look.cap?look.wain:walnut,0,0,z,wide,.88)
    const n=max(2,round(wide/.82)),step=wide/n
-   for(let i=0;i<n;i++){const x=(i+.5)*step-wide/2;if(!skip(x))fielded(m,0x8a5c38,x-step*.42,x+step*.42,.2,.77,z+.004,.06)}
-   moulding(m,'oak',oak,[[-wide/2,.85,z],[wide/2,.85,z]],[0,0,1],cap)
-   moulding(m,'oak',oak,[[-wide/2,.09,z],[wide/2,.09,z]],[0,0,1],foot)
+   for(let i=0;i<n;i++){const x=(i+.5)*step-wide/2;if(!skip(x))fielded(m,look.wain,x-step*.42,x+step*.42,.2,.77,z+.004,.06)}
+   moulding(m,'oak',cap_,[[-wide/2,.85,z],[wide/2,.85,z]],[0,0,1],cap)
+   moulding(m,'oak',cap_,[[-wide/2,.09,z],[wide/2,.09,z]],[0,0,1],foot)
   }
   panelling(b.at(0,0,0),w-.7,-Z+.372)
   for(const f of sides){
    const wing=X-door*.5-.36
    panelling(b.at(f*(door/2+wing/2+.06),0,0,PI),wing-.1,-Z+.372)
    const side=b.at(f*(X-.356),0,0,-f*PI/2)
-   panelling(side,inside,.012)
+   panelling(side,inside,.012,undefined,true)
    for(const s of sides){
     const x=1.33*s
     side.panel('oak',soot,x,.94,.02,1.3,1.62)
@@ -86,19 +88,19 @@ export function taproom(b,p,l,stage){
   // The long oak counter and service shelves.
   b.box('oak',walnut,bar.x,.02,bar.z,bar.w,1,.64)
   const front=b.at(bar.x,0,bar.z+.322),bays=max(3,round(bar.w/.8)),bay=bar.w/bays
-  for(let i=0;i<bays;i++)fielded(front,0x97663c,(i+.5)*bay-bar.w/2-bay*.4,(i+.5)*bay-bar.w/2+bay*.4,.2,.86,.004,.07)
+  for(let i=0;i<bays;i++)fielded(front,look.bar,(i+.5)*bay-bar.w/2-bay*.4,(i+.5)*bay-bar.w/2+bay*.4,.2,.86,.004,.07)
   for(let i=0;i<=bays;i++){
    const x=i*bay-bar.w/2
    moulding(front,'oak',oak,[[x,.08,.01],[x,.95,.01]],[0,0,1],[[-.02,-.055],[.03,-.055],[.05,-.035],[.05,.035],[.03,.055],[-.02,.055]],{up:[1,0,0]})
    lathe(front,'oak',honey,x,.88,.045,[[.03,0],[.05,.03],[.035,.06],[.06,.11],[.06,.14]],8)
   }
   moulding(front,'oak',oak,[[-bar.w/2,.09,0],[bar.w/2,.09,0]],[0,0,1],foot)
-  for(const f of sides){const end=b.at(bar.x+f*bar.w/2,0,bar.z,f*PI/2);fielded(end,0x97663c,-.26,.26,.2,.86,.004,.07);moulding(end,'oak',oak,[[-.34,.09,0],[.34,.09,0]],[0,0,1],foot)}
+  for(const f of sides){const end=b.at(bar.x+f*bar.w/2,0,bar.z,f*PI/2);fielded(end,look.bar,-.26,.26,.2,.86,.004,.07);moulding(end,'oak',oak,[[-.34,.09,0],[.34,.09,0]],[0,0,1],foot)}
   // A slab of elm for the top, its edge rubbed round by sleeves.
   moulding(b,'oak',0xb8854f,[[bar.x-bar.w/2-.06,1.076,bar.z],[bar.x,1.073,bar.z],[bar.x+bar.w/2+.06,1.076,bar.z]],[0,0,1],[[-.4,-.05],[.36,-.05],[.4,-.03],[.425,0],[.415,.03],[.38,.055],[-.4,.055]])
   // Dresser behind it.
   b.box('oak',walnut,bar.x,.48,-2.72,bar.w,2.38,.12,.9)
-  for(let i=0;i<round(bar.w/.2);i++)b.panel('oak',i%3?0x6b4630:0x5c3b28,bar.x-bar.w/2+(i+.5)*bar.w/round(bar.w/.2),.5,-2.655,bar.w/round(bar.w/.2)-.008,2.34)
+  for(let i=0;i<round(bar.w/.2);i++)b.panel('oak',look.shelf,bar.x-bar.w/2+(i+.5)*bar.w/round(bar.w/.2),.5,-2.655,bar.w/round(bar.w/.2)-.008,2.34)
   for(const y of [1.045,1.565,2.125])moulding(b,'oak',honey,[[bar.x-bar.w/2,y,-2.535],[bar.x+bar.w/2,y,-2.535]],[0,0,1],[[-.13,-.035],[.15,-.035],[.165,-.02],[.165,.01],[.18,.02],[.18,.036],[-.13,.036]])
   moulding(b,'oak',oak,[[bar.x-bar.w/2-.1,2.82,-2.54],[bar.x+bar.w/2+.1,2.82,-2.54]],[0,0,1],[[-.14,-.1],[.15,-.1],[.17,-.06],[.17,-.02],[.24,.05],[.24,.09],[-.14,.09]])
   for(let i=0;i<=2;i++)b.box('oak',oak,bar.x+(i-1)*(bar.w/2-.04),.5,-2.56,.075,2.24,.33)
@@ -113,7 +115,7 @@ export function taproom(b,p,l,stage){
  grate(b.at(hearth.x,0,hearth.z),near,l)
  if(!near)return
  rug(b,['rug','kilim','faded'][p.seed%3],0,.014,.32,1.72,3.3)
- chandelier(b.at(.04,0,.17),ceiling)
+ hanging(b.at(.04,0,.17),look,ceiling,w*.5)
  for(const y of [1.08,1.61,2.168]){
   const n=floor((bar.w-.5)/.24)
   for(let i=0;i<n;i++){
@@ -133,8 +135,7 @@ export function taproom(b,p,l,stage){
  // Two charts and a hanging for the long wall.
  for(const f of sides){
   const side=b.at(f*(X-.35),0,0,-f*PI/2),z=.03
-  if(f>0||p.seed%2){picture(side,f>0?'chart':'pilot',0,1.72,z+.01,.92,.92);for(const [q,r]of[[-.47,0],[.47,0],[0,-.47],[0,.47]])side.box('oak',walnut,q,1.72+r-(q?.49:.02),z+.005,q?.045:.98,q?.98:.045,.035)}
-  else{picture(side,'hanging',0,1.66,z+.02,1.12,1.2);side.tube('oak',honey,[[-.66,2.28,z+.05],[.66,2.28,z+.05]],.02,8);for(const q of sides)lathe(side,'brass',brass,q*.68,2.25,z+.05,[[.0001,0],[.03,.02],[.03,.05],[.0001,.07]],8)}
+  between(side,look,f,l,p.seed,z)
  }
  bottle(b,bar.x+bar.w*.3,1.131,bar.z-.146,rng)
  bottle(b,bar.x-bar.w*.3,1.131,bar.z-.069,rng)
@@ -212,9 +213,4 @@ function grate(b,near,l){
   b.tube('brass',worn,[[.02,1.17,.03],[.02,1.1,.03],[.02,.98,.03]],.008,5)
   b.put('candlestick',-.86,1.872,.12,.3,1.1);b.put('candlestick',.86,1.872,.12,2,1.1);b.put('plates',.5,1.872,.05,.4,.8);b.put('jug',-.5,1.872,.05,2,.8)
  }
-}
-function chandelier(b,h){
- b.box('plain',iron,0,2.98,0,.026,h-2.98,.026)
- b.put('chandelier',0,1.96,0,.3,.92)
- b.effect('glow',0,2.45,0,1.77)
 }

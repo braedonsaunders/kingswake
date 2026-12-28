@@ -34,6 +34,9 @@ export const works={
  wharf:{name:'Barge landing',group:'work',w:6,d:5,cost:{wood:10,stone:3},jobs:2,job:'bargeman',grade:1,most:1,
   desc:'A jetty out to where a barge can float, and a barge. Say which harbour she sails to and what she is to bring back. Two bargemen load her by hand. Rings on the bank show where one could go.',
   solids:[],spots:[[-1.6,-.6,3.142,'mend'],[1.7,.6,0,'tally']]},
+ harbour:{name:'Ship pier',group:'work',w:8,d:6,cost:{wood:26,stone:12,ore:4,gold:15},jobs:1,job:'harbourmaster',grade:2,most:1,comfort:4,
+  desc:'Deep water at your own front door. Dock here, refit here, step ashore onto your own planks and sail again. If she is ever lost, this is where they tow her. Passing traders pay to tie up.',
+  solids:[],spots:[[-2.6,.4,0,'tally'],[2.4,.5,3.142,'gaze']]},
  kitchen:{name:'Cookhouse',group:'work',w:5,d:4,cost:{wood:6,stone:8},jobs:1,job:'cook',grade:2,
   desc:'A bread oven and a long table under a roof. Half the food goes twice as far, and the evenings get longer.',
   solids:[[-1.55,-1.05,1.7,1.6,2.4],[1.05,-.2,2.2,.85,.85],[1.05,-1.55,2.2,.4,1.6]],
@@ -90,7 +93,7 @@ export const isWork=kind=>Object.hasOwn(works,kind)
 
 const turn=(b,p)=>{const x=p.x-b.x,z=p.z-b.z;return [[x,z],[-z,x],[-x,-z],[z,-x]][b.r&3]}
 export function workCollision(b,x,y,z,pad=0){
- if(b.kind==='wharf')return wharfCollision(b,x,y,z,pad)
+ if(isPier(b.kind))return wharfCollision(b,x,y,z,pad)
  const {solids,w,d}=works[b.kind],foot=y-b.y
  if(foot<-2.5||!solids)return false
  const [u,v]=turn(b,{x,z})
@@ -113,17 +116,23 @@ export function lie(b,t){
 // ---- A jetty ---------------------------------------------------------------
 // A platform on the bank, a walk out over the shallows and a head for a barge to
 // lie against. How long the walk is depends on the lake, not on the builder.
-export const jetty={w:2.2,head:12,deep:3,beam:4.9,draught:1.05,longest:40}
+export const jetty={w:2.2,head:12,deep:3,beam:4.9,draught:1.05,longest:40,half:3,back:2.5,swing:20,bank:1.75,low:.78}
+// The same thing for a ship: broader, further out, and into water that is really deep.
+export const pier={w:3.2,head:26,deep:4.4,beam:9.6,draught:2.1,least:7,longest:72,half:4,back:3,swing:20,bank:2.3,low:1.05}
+export const isPier=kind=>kind==='wharf'||kind==='harbour'
+export const sizeOf=b=>b.kind==='harbour'?pier:jetty
 const world=(b,u,v)=>{const c=[1,0,-1,0][b.r&3],s=[0,1,0,-1][b.r&3];return [b.x+c*u+s*v,b.z-s*u+c*v]}
-const parts=b=>{const e=2.5+(b.jetty||0);return [[-3,3,-2.5,2.5],[-jetty.w/2,jetty.w/2,2.5,e],[-jetty.head/2,jetty.head/2,e,e+jetty.deep]]}
+const parts=b=>{const J=sizeOf(b),e=J.back+(b.jetty||0);return [[-J.half,J.half,-J.back,J.back],[-J.w/2,J.w/2,J.back,e],[-J.head/2,J.head/2,e,e+J.deep]]}
 export function onWharf(b,x,z,pad=0){const [u,v]=turn(b,{x,z});return parts(b).some(([a,c,d,e])=>u>=a-pad&&u<=c+pad&&v>=d-pad&&v<=e+pad)}
-export const wharfFloor=(b,x,z)=>onWharf(b,x,z)?b.y:-Infinity
-// Where a barge lies, and which way she is pointing.
-export function berthOf(b){
- const v=2.5+(b.jetty||0)+jetty.deep+jetty.beam/2+.42,[x,z]=world(b,0,v),[sx,sz]=world({x:0,z:0,r:b.r},0,1)
- return {x,z,yaw:Math.PI/2-(b.r&3)*Math.PI/2,sx,sz}
+// Down to the ground behind, for as far as the steps go.
+const slope=(b,u,v)=>{const J=sizeOf(b),k=-J.back-v;return b.fall>.4&&k>=0&&k<b.fall*1.4&&abs(u)<1.15?b.y-k/1.4:-Infinity}
+export const wharfFloor=(b,x,z)=>onWharf(b,x,z)?b.y:slope(b,...turn(b,{x,z}))
+// Where a barge or a ship lies, and which way she is pointing.
+export function berthOf(b,beam){
+ const J=sizeOf(b),v=J.back+(b.jetty||0)+J.deep+(beam||J.beam)/2+.42,[x,z]=world(b,0,v),[sx,sz]=world({x:0,z:0,r:b.r},0,1)
+ return {x,z,yaw:Math.PI/2-(b.r&3)*Math.PI/2+(b.way<0?Math.PI:0),sx,sz}
 }
-export const jettyEnd=(b,u=0,back=1.3)=>{const [x,z]=world(b,u,2.5+(b.jetty||0)+jetty.deep-back);return {x,z,a:Math.PI+(b.r&3)*Math.PI/2}}
+export const jettyEnd=(b,u=0,back=1.3)=>{const J=sizeOf(b),[x,z]=world(b,u,J.back+(b.jetty||0)+J.deep-back);return {x,z,a:Math.PI+(b.r&3)*Math.PI/2}}
 // ---- A place to fish from ---------------------------------------------------
 // Two boards on poles from dry ground out over the shallows, wherever the lake
 // is nearest to a fishing stage. [x, z, angle, length, height of the boards]
@@ -149,18 +158,22 @@ export const onStaging=(s,x,z,pad=0)=>{const [l,w]=along(s,x,z);return l>=-.35-p
 // Two can stand at the end without getting their lines crossed.
 export const stagingSpot=(s,k)=>{const f=k%2?1:-1,u=sin(s[2]),v=cos(s[2]),l=s[3]-.42,a=s[2]+f*.42;return {x:s[0]+l*u+f*.36*v,z:s[1]+l*v-f*.36*u,a:Math.atan2(-sin(a),-cos(a))}}
 // What grows where boards lie, or where a line is to go.
-export const overBoards=(b,x,z)=>b.stage?onStaging(b.stage,x,z,.4)||Math.hypot(x-b.stage[0]-sin(b.stage[2])*(b.stage[3]+1),z-b.stage[1]-cos(b.stage[2])*(b.stage[3]+1))<2.6:b.kind==='wharf'&&b.done&&onWharf(b,x,z,.35)
+export const overBoards=(b,x,z)=>b.stage?onStaging(b.stage,x,z,.4)||Math.hypot(x-b.stage[0]-sin(b.stage[2])*(b.stage[3]+1),z-b.stage[1]-cos(b.stage[2])*(b.stage[3]+1))<2.6:isPier(b.kind)&&b.done&&onWharf(b,x,z,.35)
 // The posts, the crane and what is always standing about on the head.
-export function wharfSolids(b){const e=2.5+(b.jetty||0);return [[-4.6,e+.75,1.1,1.1,3.4],[4.7,e+.55,1.6,.8,1],[-2.5,-1.7,.9,1.2,1.2],[-jetty.w/2-.02,e-.3,.24,.24,2.4]]}
+export function wharfSolids(b){
+ const J=sizeOf(b),e=J.back+(b.jetty||0)
+ return J===jetty?[[-4.6,e+.75,1.1,1.1,3.4],[4.7,e+.55,1.6,.8,1],[-2.5,-1.7,.9,1.2,1.2],[-J.w/2-.02,e-.3,.24,.24,2.4]]:
+  [[-7.4,e+1.15,1.5,1.5,5],[8.6,e+1.15,3,1.9,1.3],[-11.6,e+1.05,1.3,1.6,1],[1.95,2.75,.2,.2,3],[-1.95,2.75,.2,.2,3],[2.4,1.75,1.3,.4,.5],[-J.w/2-.02,e-.3,.26,.26,2.6],[-2.6,-1.35,2.2,1.9,2.7],[3.1,-2.1,1.4,1,1.1]]
+}
 function wharfCollision(b,x,y,z,pad){
  const foot=y-b.y;if(foot<-.5)return false
- const [u,v]=turn(b,{x,z});if(v>8+(b.jetty||0)||abs(u)>8||v<-4)return false
+ const J=sizeOf(b),[u,v]=turn(b,{x,z});if(v>J.back+J.deep+2.5+(b.jetty||0)||abs(u)>J.head/2+2||v<-J.back-1.5)return false
  return wharfSolids(b).some(([a,c,w,d,h])=>foot<h&&abs(u-a)<w/2+pad&&abs(v-c)<d/2+pad)
 }
 // Whether a barge could get from here to the rest of the lake, or only round and
 // round in a hole somebody has mistaken for a harbour.
-function seaward(t,x,z){
- const step=16,seen=new Set([0]),queue=[[0,0]],wet=(i,j)=>{const X=x+i*step,Z=z+j*step;return (t.water?.(X,Z)??true)&&t.height(X,Z)<-1.15}
+function seaward(t,x,z,deep=1.15){
+ const step=16,seen=new Set([0]),queue=[[0,0]],wet=(i,j)=>{const X=x+i*step,Z=z+j*step;return (t.water?.(X,Z)??true)&&t.height(X,Z)<-deep}
  for(let n=0;n<queue.length&&n<1500;n++){
   const [i,j]=queue[n];if(i*i+j*j>22*22)return true
   for(const [u,v] of [[1,0],[-1,0],[0,1],[0,-1]]){const k=(i+u)*1000+j+v;if(!seen.has(k)){seen.add(k);if(wet(i+u,j+v))queue.push([i+u,j+v])}}
@@ -169,21 +182,37 @@ function seaward(t,x,z){
 }
 // How high it has to stand and how far it has to go, or why it cannot.
 export function moorage(b,t){
- const h=(u,v)=>t.height(...world(b,u,v)),wet=(u,v)=>{const [x,z]=world(b,u,v);return (t.water?.(x,z)??true)&&t.height(x,z)<-jetty.draught}
- let high=-Infinity;for(const u of [-2.8,0,2.8])for(const v of [-2.5,-1.2,0,1.2,2.5])high=max(high,h(u,v))
- const y=max(.78,Math.ceil((high+.1)*20)/20),back=h(0,-2.5)
- if(back<.05)return {y,error:'Begin on dry land and point the jetty at the lake  ·  R turns it'}
- if(high>1.75)return {y,error:'The bank is too high here for a barge landing'}
- for(let L=1;L<=jetty.longest;L++){
-  const v=2.5+L+jetty.deep+jetty.beam/2+.42;let ok=true
-  for(let u=-20;u<=20&&ok;u+=4)ok=wet(u,v)&&wet(u,v+jetty.beam/2)&&(abs(u)>10||wet(u,v-jetty.beam/2+.3))
-  if(!ok||!seaward(t,...world(b,0,v)))continue
+ const J=sizeOf(b),ship=J===pier,who=ship?'ship':'barge',what=ship?'pier':'jetty'
+ const h=(u,v)=>t.height(...world(b,u,v)),wet=(u,v,deep=J.draught)=>{const [x,z]=world(b,u,v);return (t.water?.(x,z)??true)&&t.height(x,z)<-deep}
+ let high=-Infinity;for(const u of [-J.half+.2,0,J.half-.2])for(const v of [-J.back,-J.back/2,0,J.back/2,J.back])high=max(high,h(u,v))
+ const y=max(J.low,Math.ceil((high+.1)*20)/20),back=h(0,-J.back)
+ if(back<.05)return {y,error:'Begin on dry land and point the '+what+' at the lake  ·  R turns it'}
+ if(high>J.bank)return {y,error:'The bank is too high here for a '+(ship?'ship pier':'barge landing')}
+ for(let L=J.least||1;L<=J.longest;L++){
+  const v=J.back+L+J.deep+J.beam/2+.42;let ok=wet(0,v)
+  for(let u=-J.swing;u<=J.swing&&ok;u+=4)ok=wet(u,v)&&wet(u,v+J.beam/2)&&(abs(u)>10||wet(u,v-J.beam/2+.3,ship?1.3:J.draught))
+  if(!ok||!seaward(t,...world(b,0,v),ship?1.9:1.15))continue
   // Nothing dry may stick up through the planks.
-  for(let q=2.5;q<v;q+=1)if(h(0,q)>y-.12)return {y,error:'There is a rock in the way of the jetty'}
-  return {y,jetty:L}
+  for(let q=J.back;q<v;q+=1)if(h(0,q)>y-.12)return {y,error:'There is a rock in the way of the '+what}
+  if(!ship)return {y,jetty:L}
+  // She lies with her head towards the longer reach of open water.
+  const clear=f=>{let n=0;while(n<360&&wet(f*(n+16),v+n*.12,1.6))n+=12;return n}
+  return {y,jetty:L,fall:Math.round((y-back)*100)/100,way:clear(-1)>clear(1)?-1:1}
  }
- return {y,error:'A barge cannot get in here. She wants a metre of water within '+jetty.longest+' m, and a way out'}
+ return {y,error:'A '+who+' cannot get in here. She wants '+(ship?'two metres':'a metre')+' of water within '+J.longest+' m, and a way out'}
 }
-export const jettyCost=(b,L)=>({...works.wharf.cost,wood:works.wharf.cost.wood+Math.ceil(L/3)})
+export const jettyCost=(b,L)=>{const {cost}=works[b.kind]||works.wharf;return {...cost,wood:cost.wood+Math.ceil(L/(b.kind==='harbour'?2.5:3))}}
 // The ground it takes up, as a box.
-export function jettyBox(b){const e=2.5+(b.jetty||0)+jetty.deep,p=[[-6,-2.5],[6,-2.5],[-6,e],[6,e]].map(([u,v])=>world(b,u,v));return {x0:min(...p.map(q=>q[0])),x1:max(...p.map(q=>q[0])),z0:min(...p.map(q=>q[1])),z1:max(...p.map(q=>q[1]))}}
+export function jettyBox(b){const J=sizeOf(b),e=J.back+(b.jetty||0)+J.deep,H=J.head/2,p=[[-H,-J.back],[H,-J.back],[-H,e],[H,e]].map(([u,v])=>world(b,u,v));return {x0:min(...p.map(q=>q[0])),x1:max(...p.map(q=>q[0])),z0:min(...p.map(q=>q[1])),z1:max(...p.map(q=>q[1]))}}
+// Whoever is swimming beside the planks can pull themselves up, if they are looking that way.
+export function climb(b,q){
+ if(!isPier(b.kind)||!b.done||b.y>2.1)return null
+ const [u,v]=turn(b,q);let best=null
+ for(const [a,c,d,e] of parts(b)){
+  const x=min(max(u,a),c),y=min(max(v,d),e),gap=Math.hypot(u-x,v-y);if(gap<.002||gap>1.25||best&&gap>=best.gap)continue
+  const [tx,tz]=world(b,min(max(x,a+.7),c-.7),min(max(y,d+.7),e-.7)),dx=tx-q.x,dz=tz-q.z
+  if(dx*sin(q.yaw)-dz*cos(q.yaw)<.42*Math.hypot(dx,dz)||wharfCollision(b,tx,b.y+.2,tz,.34))continue
+  best={gap,x:tx,z:tz,y:b.y}
+ }
+ return best&&{x:best.x,z:best.z,y:best.y}
+}

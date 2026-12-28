@@ -98,7 +98,8 @@ export function trunkMaterial(map,clock,reach,leaves=false){
    if(m===base&&leaves)shader.fragmentShader=shader.fragmentShader
     .replace('#include <map_fragment>',`#include <map_fragment>
      float d2=dot(vViewPosition,vViewPosition);
-     if(d2<.65)discard;
+     // A bough against your nose is a blade the size of a door. Let it part.
+     if(d2<4.&&stipple(gl_FragCoord.xy,seed+.61)<1.-smoothstep(1.3,4.,d2))discard;
      // Close by, a bough seen along its edge is a loose green dash in the sky.
      if(d2<784.){
       vec3 flat_=cross(dFdx(vViewPosition),dFdy(vViewPosition));

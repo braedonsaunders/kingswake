@@ -31,7 +31,6 @@ import {loadProps,detail} from './props.js'
 import {dressFigures,watchFrom} from './figures.js'
 import {loadPlants} from './foliage.js'
 import {model} from './shipwright.js'
-import {makePerson} from './people.js'
 import {fitKey,windAt} from '../shared/navy.js'
 import {woodland} from './woodland.js'
 import {stillWater} from './stillwater.js'
@@ -41,6 +40,8 @@ import {makeHolds} from './holdFolk.js'
 import {dimPlans} from './foundation.js'
 import {makeTraffic} from './traffic.js'
 import {makeEchoes} from './echoes.js'
+import {posture,placed} from './posture.js'
+import {dressed,same,eldest,ship as shipCompany} from './dress.js'
 
 export async function province(renderer,chart,g,api){
  const scene=new T.Scene()
@@ -70,7 +71,7 @@ export async function province(renderer,chart,g,api){
  const fans=g.fans=makeAdmirers(scene,chart,g,sites.palette,api)
  const thieves=g.thief=makeThieves(scene,chart,g,sites.palette,api)
  const isle=g.isle=makeManitou(scene,chart,g,sites.palette)
- const lamp=new T.PointLight(0xffbb65,0,16);scene.add(lamp)
+ const lamp=new T.PointLight(0xffbb65,0,16);scene.add(lamp);let shade=1
  const forests=woodland(scene,chart,quality),towns=makePorts(scene,chart,quality);g.towns=towns
  const holds=g.holds=makeHolds(scene,chart,g,towns.throng,quality);g.seaWave=sea.wave;g.shore=chart
  const traffic=g.traffic=makeTraffic(scene,chart,g,towns.throng,quality,sea.uniforms)
@@ -109,14 +110,15 @@ export async function province(renderer,chart,g,api){
      const m=model(s,false)
      scene.add(m.root);models.set(id,m)
     }
-    if(!drawn)models.get(id).update(glide(models.get(id),s,dt),g.clock,dt,sea.wave,null,false,g.day,g.w.time)
+    if(!drawn)models.get(id).update(glide(models.get(id),s,dt),g.clock,dt,sea.wave,null,false,g.day,g.w.time,shipCompany(g,s))
    }
    if(p.id===g.p.id||!p.travel||p.flight||Math.hypot(helm.x-p.travel.x,helm.z-p.travel.z)>150)continue
    visible.add(p.id)
    const deck=p.travel.deck,ship=deck&&g.steam.poseOf(deck.id),spot=deck&&crew.get(p.id)?.spot;if(deck&&spot){const k=1-Math.exp(-16*dt);spot.x+=(deck.x-spot.x)*k;spot.z+=(deck.z-spot.z)*k}
-   const q=deck?{...p.travel,...toWorld(ship,(spot||deck).x,(spot||deck).z),y:deck.y,yaw:ship.yaw+deck.yaw}:p.travel
+   const q=placed(p,deck?{...p.travel,...toWorld(ship,(spot||deck).x,(spot||deck).z),y:deck.y,yaw:ship.yaw+deck.yaw}:p.travel)
+   const first=eldest(g.players,p);if(crew.has(p.id)&&!same(crew.get(p.id),p,first)){scene.remove(crew.get(p.id).group);crew.delete(p.id)}
    if(!crew.has(p.id)){
-    const other=makePerson('player')
+    const other=dressed(p,first)
     other.group.position.set(q.x,q.y,q.z)
     scene.add(other.group);crew.set(p.id,other)
    }
@@ -125,9 +127,10 @@ export async function province(renderer,chart,g,api){
    other.group.position.lerp(new T.Vector3(q.x,q.y,q.z),deck?1:1-Math.exp(-16*dt))
    other.spot=deck?other.spot||{x:deck.x,z:deck.z}:null
    other.group.rotation.y=-q.yaw
-   other.group.visible=g.mode==='survey'||!g.walker||Math.abs(q.y-g.walker.y)>1.75||
-    Math.hypot(g.walker.x-other.group.position.x,g.walker.z-other.group.position.z)>.51
-   other.update(g.clock,stride,0,false,p,g.w.time)
+   other.group.visible=!p.resting&&(g.mode==='survey'||!g.walker||Math.abs(q.y-g.walker.y)>1.75||
+    Math.hypot(g.walker.x-other.group.position.x,g.walker.z-other.group.position.z)>.51)
+   const swing=g.swings?.[p.id]!=null?Math.max(0,1-(g.clock-g.swings[p.id])*2):0
+   other.time=g.w.time;other.update(g.clock,p.doing||p.down||p.lifting?0:stride,swing,!!p.guard,p,g.w.time);posture(other,p,g.clock,p.travel,g.thief)
   }
   for(const [key,m] of models)if(!active.has(key)){m.dispose();models.delete(key)}
   for(const [key,m] of crew)if(!visible.has(key)){scene.remove(m.group);crew.delete(key)}
@@ -153,7 +156,9 @@ export async function province(renderer,chart,g,api){
    // Held out to the right and a little low, so that things have a dark side.
    lamp.position.set(.42,-.3,-.55).applyQuaternion(camera.quaternion).add(camera.position);lamp.color.setHex(0xffb35a)
    const f=1+.05*Math.sin((g.w?.time||0)*11)+.03*Math.sin((g.w?.time||0)*27.3)
-   lamp.intensity=held?(star?190:full?130:82)*f*isle.flame:0;lamp.distance=star?52:full?42:32
+   // Nobody holds a lantern right up to somebody's face.
+   const d=held?g.crowd?.face?.()??9:9;shade+=(Math.min(1,Math.max(.1,(d/2.7)**1.6))-shade)*(1-Math.exp(-.1))
+   lamp.intensity=held?(star?190:full?130:82)*f*isle.flame*shade:0;lamp.distance=star?52:full?42:32
   }
   camera.updateMatrixWorld(true)
   g.safe('tags',()=>g.tags?.update(dt,camera));g.soar?.draw(camera)
@@ -203,7 +208,7 @@ export async function province(renderer,chart,g,api){
   g.safe('lamps',()=>lamps.update(camera.position,g.day,indoors(camera.position).length>0))
   daylight(sea.uniforms,dt,g.clock,{albedo:0x6b6a4e,indoor:indoors(camera.position)})
   compose.lens=g.parley?.lens
-  compose(scene,g.renderScale,dt,helm.ashore&&g.mode==='play'&&!g.night?.aloft&&!g.parley?.busy&&!g.wounds?.busy()&&g.scope.k<.3&&!balloons.riding&&!g.odd?.busy&&!g.thief?.pinned()&&dusk.value<.4?g.hold?.(dt,camera,sea.uniforms):null)
+  compose(scene,g.renderScale,dt,helm.ashore&&g.mode==='play'&&!g.night?.aloft&&!g.parley?.busy&&!g.wounds?.busy()&&!g.party?.helping&&!g.mirror?.on&&g.scope.k<.3&&!balloons.riding&&!g.odd?.busy&&!g.thief?.pinned()&&dusk.value<.4?g.hold?.(dt,camera,sea.uniforms):null)
   g.scope.draw(camera)
  }
  let eye=-1000
@@ -230,6 +235,7 @@ export async function province(renderer,chart,g,api){
   if(g.wounds?.on)g.wounds.pose(camera,floor)
   camera.fov=g.scope.lens(dt,g.options.fov)-7*(g.odd?.seat?.k||0)
   if(g.parley?.busy)g.parley.pose(camera,dt,q)
+  if(g.mirror?.on)g.mirror.pose(camera,scene,dt,q)
   isle.pose(camera,dt)
   if(g.night?.pose(camera))eye=-1000
   camera.updateProjectionMatrix()

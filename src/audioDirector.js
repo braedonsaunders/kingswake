@@ -48,7 +48,8 @@ export class Director{
   const tunnel=!ship&&!roofed&&(walker?walker.underground:g.t?.height(p.x,p.z)>p.y+2.1)
   const outdoors=!roofed&&!tunnel&&!submerged,open=tunnel?.1:roofed?.2:1
   const land=lake&&chart?(chart.source||chart).country:null,pond=land&&!ship&&p.y>1?land.nearWater(p.x,p.z):99
-  const wet=ship?1:Math.max(clamp(1-(p.y||0)/4.5),clamp(1-pond/40)*.8)
+  // Out on the water there is nobody in the trees, because there are none.
+  const afloat=!!(ship||walker?.deck),wet=afloat?1:Math.max(clamp(1-(p.y||0)/4.5),clamp(1-pond/40)*.8)
   const put=(k,v,at,sure)=>{if(sure||v>(plan[k]||0)){plan[k]=v;if(at)spots[k]=at}}
   this.surface={walker,ship,town,local,inInn,home,chart,tunnel}
 
@@ -115,7 +116,7 @@ export class Director{
    else if(b.kind==='cottage')put('fire',home===b?.3:.16,{x:b.x,y:(b.y??p.y)+.6,z:b.z,r:9})
    else if(b.kind==='smithy')put('forge',.42,{x:b.x,y:(b.y??p.y)+1,z:b.z,r:20})
   }
-  if(outdoors)this.wild(p,now,{ship,town,day,night,rain,storm,wet,lake,walker})
+  if(outdoors)this.wild(p,now,{ship:afloat,town,day,night,rain,storm,wet,lake,walker})
   if(!ship&&g.pace>.3&&!g.swim&&this.due('cloth',now,2.4,6))s.emit('cloth',{v:.6})
   if(submerged&&this.due('breath',now,3,8))s.emit('bubbles',{v:.7})
   const drawn=!ship&&g.aim&&own.tool==='bow'

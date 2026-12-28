@@ -280,13 +280,13 @@ export class Sound{
  relic(page,archive){if(!archive){this.emit('chest');this.score.sting('st-discovery')}this.read(page,'p')}
  // A short cry from the street, the deck or the other ship.
  // kind: a person of cast.json, or bandit, captain, folk, watch, bosun, topman, gunner
- bark(kind,event,{at,id=0,rank=1,wait=rank>1?1.6:0,delay=0,chance=1,subtitle,r,v=1,rest}={}){
+ bark(kind,event,{at,id=0,rank=1,wait=rank>1?1.6:0,delay=0,chance=1,subtitle,r,v=1,rest,take}={}){
   if(!this.master||!this.voiceList){this.master&&this.index('voice');return false}
   const who=speakerOf(kind,id),set=this.voiceList.barks[who]?.[event],now=performance.now()/1000
   if(!set||Math.random()>chance)return false
   const every=kind+'/'+event,own=who+'#'+id
   if(now<(this.rests[every]||0)||now<(this.rests[own]||0)||this.talking&&rank<3)return false
-  const [file,seconds,text]=set[this.turns.next(who+event,set.length)]
+  const [file,seconds,text]=set[take===undefined?this.turns.next(who+event,set.length):take%set.length]
   // Nobody asks after a fight you have not had.
   if(/real fight/.test(text)&&!this.game?.p?.ship?.victories)return false
   const item={clips:[{file:file,seconds,who,text,first:true}],at,rank,wait,delay,r:r||(kind==='captain'?320:kind==='bandit'||kind==='watch'?60:kind==='folk'?34:70),v,

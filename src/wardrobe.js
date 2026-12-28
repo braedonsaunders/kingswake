@@ -21,6 +21,8 @@ for(const k of ['lad','cub','lass'])cuts[k]=cuts.clerk
 export const skinsOf=kind=>deep.has(kind)?dark:skins
 export const lightOf=kind=>(cuts[kind]||[0,0,0,0]).map(v=>v?1/Math.max(.006,v):0)
 export const wears=(kind,i)=>!!cuts[kind]?.[i]
+// What there is to choose from, for somebody who would rather choose.
+export const chest={wool:Object.values(wool).map(mute),hair:[...hair,...old],scarf:Object.values(wool).map(mute),covered,tone:k=>skinsOf(k)}
 // A whole outfit, dealt from any source of chance between 0 and 1.
 export function outfit(kind,rnd){
  const pick=list=>list[Math.floor(rnd()*list.length)],mine=v=>rnd()<.16?null:v

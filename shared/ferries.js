@@ -25,7 +25,8 @@ export function headOf(chart,id){
 const calls=new WeakMap()
 function callers(list,id){
  let m=calls.get(list);if(!m)calls.set(list,m=new Map());let l=m.get(id)
- if(!l){l=[];for(const o of list)if(o.k==='packet'){if(o.b===id)l.push({o,at:o.run});if(o.a===id)l.push({o,at:o.P/2+o.run})}m.set(id,l)}
+ if(!l){l=[];// At some piers there is no way in from where her lane ends.
+  for(const o of list)if(o.k==='packet'){if(o.b===id&&!(o.calls?.[1]<0))l.push({o,at:o.run});if(o.a===id&&!(o.calls?.[0]<0))l.push({o,at:o.P/2+o.run})}m.set(id,l)}
  return l
 }
 const mod=(a,n)=>((a%n)+n)%n
@@ -38,9 +39,9 @@ function free(l,k,began,id){
 }
 const asked=new WeakMap()
 export function alongside(chart,list,o,id,began){
- const key=Math.round(began/5)+id;let a=asked.get(o);if(a?.key===key)return a.head
+ let m=asked.get(o);if(!m)asked.set(o,m={});const key=Math.round(began/5);let a=m[id];if(a?.key===key)return a.head
  const l=callers(list,id),k=l.findIndex(q=>q.o===o&&(o.a!==o.b))
- const head=headOf(chart,id);a={key,head:head&&free(l,k,began,id)?head:null};asked.set(o,a);return a.head
+ const head=headOf(chart,id);a={key,head:head&&k>=0&&free(l,k,began,id)?head:null};m[id]=a;return a.head
 }
 // The next boat in, or the one that is here: {o, began}.
 export function nextIn(chart,list,id,time){

@@ -40,14 +40,14 @@ export function makeOddments(g,{send,note,modal,resume,page}){
  function sit({x,z,top,yaw,table,done}){
   if(o.busy||!g.walker)return false
   o.seat={at:g.clock,k:0,x,z,yaw,top,y:top-.42,free:table?1.75:2.5,table,done,hp:g.p.hp,from:{x:g.walker.x,z:g.walker.z}}
-  g.walker.yaw=yaw;g.walker.pitch=table?-.12:-.03;sound('step-wood',.45);return true
+  g.walker.yaw=yaw;g.walker.pitch=table?-.12:-.03;sound('step-wood',.45);send('doing',{k:'sit',x,y:top,z,yaw,table});return true
  }
  // --- hands
  function use(site,mark){
   if(o.busy)return true
   if(mark.sit){
    const p=toWorld(site,0,.02),far=toWorld(site,0,40);o.seat={site,mark,at:g.clock,k:0,x:p.x,z:p.z,yaw:atan2(far.x-p.x,p.z-far.z),y:g.walker.y,said:0,from:{x:g.walker.x,z:g.walker.z}}
-   g.walker.yaw=o.seat.yaw;g.walker.pitch=-.03;sound('step-wood',.5);send('site',{site:site.id,mark:mark.id});return true
+   g.walker.yaw=o.seat.yaw;g.walker.pitch=-.03;sound('step-wood',.5);send('doing',{k:'sit',x:p.x,y:g.walker.y+.42,z:p.z,yaw:o.seat.yaw});send('site',{site:site.id,mark:mark.id});return true
   }
   if(mark.roll){send('site',{site:site.id,mark:mark.id});roll(site);return true}
   if(mark.board){board(site);return true}
@@ -138,11 +138,11 @@ export function makeOddments(g,{send,note,modal,resume,page}){
    const lim=(a,b)=>max(-b,min(b,atan2(sin(a),cos(a))));q.yaw=s.yaw+lim(q.yaw-s.yaw,s.free||1.7)
    const breath=.012*sin(t*1.15)*s.k
    camera.position.x+=(s.x-camera.position.x)*s.k;camera.position.z+=(s.z-camera.position.z)*s.k;camera.position.y+=(s.y+1.13+breath-camera.position.y)*s.k;camera.rotation.set(q.pitch,-q.yaw,0,'YXZ')
-   if(s.free){document.body.classList.toggle('resting',!s.up&&t>(s.table?7:3.4));g.resting=!s.up&&t>1.2;if(s.up&&s.k<.03){o.seat=null;g.resting=false;s.done?.()}return}
+   if(s.free){document.body.classList.toggle('resting',!s.up&&t>(s.table?7:3.4));g.resting=!s.up&&t>1.2;if(s.up&&s.k<.03){o.seat=null;g.resting=false;send('doing');s.done?.()}return}
    if(!s.said&&t>2.6){s.said=1;say(s.mark.sit[0],'',{kind:'Cut into the wood',time:5})}
    if(s.said===1&&t>17){s.said=2;say(s.site.name,s.mark.sit[1],{time:7})}
    document.body.classList.toggle('resting',!s.up&&t>1.6);g.resting=!s.up&&t>1.2
-   if(s.up&&s.k<.03){o.seat=null;g.resting=false}
+   if(s.up&&s.k<.03){o.seat=null;g.resting=false;send('doing')}
    return
   }
   if(r){
@@ -164,7 +164,7 @@ export function makeOddments(g,{send,note,modal,resume,page}){
   const r=o.birl;slate.classList.toggle('on',!!r&&!r.off)
   if(r){pin.setAttribute('transform',`rotate(${(max(-1,min(1,r.a/.62))*43).toFixed(1)} 110 142)`);const s=(r.off||g.clock)-r.at;clockface.textContent=s.toFixed(1)}
   if(!o.seat)document.body.classList.remove('resting')
-  if((o.fling||o.birl||o.seat)&&(!g.walker||g.p.hp<=0)){o.fling=o.birl=o.seat=null;g.resting=false}
+  if((o.fling||o.birl||o.seat)&&(!g.walker||g.p.hp<=0)){if(o.seat)send('doing');o.fling=o.birl=o.seat=null;g.resting=false}
  }
  return Object.assign(o,{use,sit,event,step,interact,pose,update,state:()=>({seat:!!o.seat,fling:!!o.fling,birl:o.birl&&{a:o.birl.a,v:o.birl.v,t:g.clock-o.birl.at,off:!!o.birl.off},hot:o.heat>0,found:g.p.odd?.length||0})})
 }

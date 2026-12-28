@@ -19,6 +19,7 @@ import {actor} from './portsCitizens.js'
 import {makeThrong} from './throng.js'
 import {makeBustle} from './bustle.js'
 import {yard} from './portsYards.js'
+import {front,walkway} from './portsFronts.js'
 import {wearTown} from './trodden.js'
 
 const {hypot,cos,sin}=Math
@@ -36,6 +37,7 @@ function draw(b,p,l,k,d){
   case 'tower':tower(m,p.rad,p.h,p.cap,l,k);break
   case 'monument':monument(m,p,l,k);frontage(m,p,l,k);break
   case 'well':if(k===1){if(d.port.id==='saint')prop(m,p,l,k);centrepiece(m,p,d.port.id)}break
+  case 'front':front(m,p,l,k,d);break
   default:prop(m,p,l,k)
  }
 }
@@ -43,9 +45,9 @@ function* bake(group,d,parts,stage,materials,fx){
  const b=new Mason({},fx),l=livery(d)
  for(const p of parts){
   if(p.front!=null){
-   const m=b.at(p.x,p.y,p.z)
-   deck(m,p,stage,d)
-   square(m,p,l,stage)
+   const m=b.at(p.x,p.y,p.z,p.a||0)
+   if(p.type==='walk')walkway(m,p,stage,d,l)
+   else{deck(m,p,stage,d);square(m,p,l,stage)}
   }
   else draw(b,p,l,stage,d)
   yield
@@ -107,7 +109,7 @@ function settlement(scene,chart,port,quality){
     z:inn.z+table.z+side*.904,y:inn.y,a:side<0?Math.PI:0})
   }
  }
- const parts=[...d.decks,...d.lots,...(d.finger?[d.finger]:[])]
+ const parts=[...d.decks,...d.lots,...(d.front?.list||[]),...(d.finger?[d.finger]:[])]
  ward(site,parts,0,4800)
  const capital=port.kind==='capital',low=quality==='low'
  const street=parts.filter(p=>p.use!=='outskirts')

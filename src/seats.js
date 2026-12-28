@@ -30,7 +30,7 @@ export function makeSeats(g,{send,note}){
   for(const f of sources)for(const s of f(q))if(abs(s.x-q.x)<4&&abs(s.z-q.z)<4&&abs(s.y-q.y-.4)<1.2)out.push(s)
   return out
  }
- const taken=(x,z)=>[...(g.towns?.near(x,z,.7)||[]),...(g.holds?.near(x,z,.7)||[])].some(b=>!b.still&&hypot(b.x-x,b.z-z)<.5)
+ const taken=(x,z)=>(g.players||[]).some(p=>p.id!==g.p.id&&p.doing&&hypot(p.doing.x-x,p.doing.z-z)<.55)||[...(g.towns?.near(x,z,.7)||[]),...(g.holds?.near(x,z,.7)||[])].some(b=>!b.still&&hypot(b.x-x,b.z-z)<.5)
  // The nearest free place in front of you.
  function near(){
   const q=g.walker;if(!q||q.swim||q.lift||g.p.flight||g.p.soar||g.odd.busy)return null

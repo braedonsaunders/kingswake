@@ -87,7 +87,7 @@ const flinch=({b,hit},t)=>{
  b.chest.rotation.x+=.32*j-.28*h;b.chest.rotation.y+=.45*j;b.head.rotation.x+=.25*j-.2*h;b.head.rotation.z+=.25*j
  b.armR.rotation.x+=(2-b.armR.rotation.x)*h;b.elbR.rotation.x+=(2.1-b.elbR.rotation.x)*h
 }
-const seat=(b,h=.5)=>{
+export const seat=(b,h=.5)=>{
  b.hips.position.y=h+.1
  for(const [thigh,calf,foot] of b.legs){thigh.rotation.x=1.42;calf.rotation.x=-1.42;foot.rotation.x=.03}
 }
@@ -99,7 +99,7 @@ const strum=(b,q,t,speed=7.4)=>{
  q.grasp(-1,.35);q.grasp(1,.72)
  b.head.rotation.x=.1+.07*sin(t*speed/4);b.head.rotation.z=.08*sin(t*1.1);b.chest.rotation.y=.12*sin(t*.9);b.chest.rotation.z=.04*sin(t*speed/4)
 }
-const poses={
+export const poses={
  sit(b,t){seat(b);b.armL.rotation.x=.42;b.armR.rotation.x=.4;b.elbL.rotation.x=.85;b.elbR.rotation.x=.9;b.head.rotation.y=.3*sin(t*.31);b.chest.rotation.x=-.06},
  lute(b,t,q,o){if(o.sits)seat(b);strum(b,q,t)},
  fiddle(b,t,q){

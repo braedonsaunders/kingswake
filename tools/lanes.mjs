@@ -14,6 +14,8 @@ function berth(id){
  throw Error('no berth at '+id)
 }
 const berths={},out=[]
+// Whoever comes in from the land side of a pier goes round the head of it.
+const about={'west oak':{oak:[[60,48]]},'oak veil':{oak:[[130,82],[20,66]]},'cairn lamp':{lamp:[[-30,74]]},'salt ash':{ash:[[-30,74]]},'elm lamp':{elm:[[-20,74]],lamp:[[-30,74]]},'drift ash':{ash:[[-30,74]]}}
 for(const pair of pairs){
  const [a,b]=pair.split(' '),A=berths[a]??=berth(a),B=berths[b]??=berth(b),way=plot(atlas,A,B)
  if(!way.length){process.stderr.write('no way '+pair+'\n');continue}
@@ -31,6 +33,7 @@ for(const pair of pairs){
   }
   n.push(p.at(-1));p=n
  }
+ for(const [id,l] of Object.entries(about[pair]||{})){const d=district(atlas,ports[id]),q=l.map(([x,z])=>d.world(x,z));if(id===b)p.splice(-1,0,...q);else p.splice(1,0,...q.reverse())}
  let L=0,worst=-99
  for(let i=1;i<p.length;i++){const D=hypot(p[i].x-p[i-1].x,p[i].z-p[i-1].z);L+=D;for(let t=0;t<D;t+=9){const x=p[i-1].x+(p[i].x-p[i-1].x)*t/D,z=p[i-1].z+(p[i].z-p[i-1].z)*t/D;worst=Math.max(worst,low(x,z,14))}}
  process.stderr.write(`${pair}  ${(L/1000).toFixed(1)} km  ${p.length} points  shoalest ${worst.toFixed(1)}\n`)

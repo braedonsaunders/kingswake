@@ -90,6 +90,16 @@ export function harbour(scene,chart,u,quality){
   for(const lamp of lamps)lamp.set(0,0,0,0)
   let next=0
   for(const p of town.decks){
+   if(p.type==='walk'){
+    // Stone goes down to the bottom, boards stand on legs. What lies askew is
+    // stamped as a row of rounds.
+    const wall=!/plank|ramp|trestle|steps|boom|slip/.test(p.kind),c=Math.cos(p.a||0),s=Math.sin(p.a||0)
+    // Steps are a wall only as far as they are out of the water.
+    if(p.end>0&&p.y<0){const d=p.d*p.end/(p.end-p.y);stamp(p.x,p.back+d/2,p.w/2,d/2,p.end*.5,wall)}
+    else if(p.round||!p.a)stamp(p.x,p.z,p.w/2,p.d/2,p.y,wall,0,p.round)
+    else for(let u=-p.w/2+p.d/2;u<=p.w/2-p.d/2+.1;u+=1)stamp(p.x+c*u,p.z-s*u,p.d/2,p.d/2,p.y,wall,0,true)
+    continue
+   }
    const pier=p.type==='pier'||p.type==='knee'
    stamp(p.x,p.z,p.w/2,p.d/2,p.y,!pier)
    if(!pier)continue

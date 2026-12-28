@@ -1,6 +1,7 @@
 import {lanes} from './lanes.js'
+import {ends,aground} from './laneEnds.js'
 import {whereBarge} from './barges.js'
-import {alongside,call,visit} from './ferries.js'
+import {alongside,call,headOf,visit} from './ferries.js'
 // Everybody else on the lake. Who is out, and where, follows from the clock and
 // the chart alone, so two people looking at the same water see the same boats
 // and nobody has to send them. Packets and traders keep to the lanes between the
@@ -75,6 +76,7 @@ export function boatsOf(chart,i,j){
   const stops=[],m=floor(c.stops[0]+r()*(c.stops[1]-c.stops[0]+1));for(let s=0;s<m;s++)stops.push({u:(s+.2+.6*r())/m*loop.L,stay:c.stay[0]+r()*(c.stay[1]-c.stay[0])})
   const mates=k==='canoe'?1+floor(r()*3):k==='racer'?4:1,o={cell:key,k,loop,v:c.v*(.88+.24*r()),stops,sails:r()<c.night,wake:-75+r()*90,bed:1375+r()*95,start:r()*9000}
   o.table=timetable(loop.L,stops,o.v)
+  if(aground.has(key*100+q*8))return
   for(let s=0;s<mates;s++)list.push({...o,id:key*100+q*8+s,seed:round(abs(key)*31+q*97+s*13)%9973,lag:k==='canoe'?s*17:k==='racer'?s*15:0,side:k==='canoe'?(s%2?5:0):k==='racer'?(s-1.5)*5.5:0,mate:s})
  }
  return list
@@ -130,7 +132,7 @@ export function laneBoats(chart){
   const loop=path(q),many=max(2,round(loop.L*2/apart))
   for(let i=0;i<many;i++){
    const k=i%3===2?'trader':i%3===1&&n%2?'barge':'packet',c=craft[k],v=c.v,run=loop.L/v+gather,stay=k==='packet'?visit.all:wait,P=2*(run+stay)
-   list.push({id:-(1e8+n*100+i),k,lane:true,chart,a,b,loop,v,run,stay,P,start:i/many*P+(k==='packet'?0:260*(i%2?1:-1)),seed:n*131+i*17+5,side:room(chart,loop,k==='packet'?15:k==='trader'?30:42,c),sails:true})
+   list.push({id:-(1e8+n*100+i),k,lane:true,chart,a,b,loop,v,run,stay,P,start:i/many*P+(k==='packet'?0:260*(i%2?1:-1)),seed:n*131+i*17+5,side:room(chart,loop,k==='packet'?15:k==='trader'?30:42,c),cut:ends[a+'>'+b]?.[k]||[0,0],calls:ends[a+'>'+b]?.call||[0,0],sails:true})
   }
  })
  return list
@@ -146,17 +148,20 @@ function room(chart,loop,want,c){
  const q={};for(;want>4;want-=5){let ok=true;for(let u=0;u<=loop.L&&ok;u+=24){on(loop,u,q,false);for(const f of [-1,1])if(chart.height(q.x+cos(q.yaw)*want*f,q.z+sin(q.yaw)*want*f)>-c.deep)ok=false}if(ok)return want}
  return 0
 }
+const berth=(o,id,began)=>o.force?o.force==='call'?headOf(o.chart,id):null:alongside(o.chart,laneBoats(o.chart),o,id,began)
 function onLane(o,time,out){
- const q=((time+o.start)%o.P+o.P)%o.P,back=q>=o.P/2,t=back?q-o.P/2:q,going=t<o.run,D=o.loop.L,u=going?along(D,o.run,o.v,t):D
- on(o.loop,back?D-u:u,out,false)
+ const q=((time+o.start)%o.P+o.P)%o.P,back=q>=o.P/2,t=back?q-o.P/2:q,going=t<o.run,T=t-o.run,to=back?o.a:o.b,from=back?o.b:o.a
+ // A packet knows before she gets there whether she will have the pier.
+ const head=o.k==='packet'?berth(o,to,time-T):null,left=o.k==='packet'?berth(o,from,time-t-o.stay):null
+ // She turns short of the piers, by as much as her size asks for.
+ const ha=back?head:left,hb=back?left:head,ca=(ha?o.calls:o.cut)[0],D=o.loop.L-ca-(hb?o.calls:o.cut)[1],u=going?along(D,o.run,o.v,t):D
+ on(o.loop,ca+(back?D-u:u),out,false)
  // She keeps to the right, and comes round on her heel at the end of it.
- let yaw=out.yaw+(back?PI:0),T=t-o.run
- if(!going&&o.k==='packet'){
-  const id=back?o.a:o.b,head=alongside(o.chart,laneBoats(o.chart),o,id,time-T)
-  if(head){
-   const a={x:out.x+cos(yaw)*o.side,z:out.z+sin(yaw)*o.side,yaw},b={x:out.x-cos(yaw)*o.side,z:out.z-sin(yaw)*o.side,yaw:yaw+PI}
-   call(head,T,a,b,out);out.to=id;return out
-  }
+ let yaw=out.yaw+(back?PI:0)
+ out.head=null
+ if(!going&&head){
+  const a={x:out.x+cos(yaw)*o.side,z:out.z+sin(yaw)*o.side,yaw},b={x:out.x-cos(yaw)*o.side,z:out.z-sin(yaw)*o.side,yaw:yaw+PI}
+  call(head,T,a,b,out);out.to=to;return out
  }
  const k=going?0:ease(T,o.stay*.62,o.stay*.96);yaw+=PI*k
  out.x+=cos(yaw)*o.side;out.z+=sin(yaw)*o.side

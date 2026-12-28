@@ -12,25 +12,25 @@ export function crewTags(g){
   box.hidden=!show
   if(show)for(const o of mates(g)){
    const at=place(o);if(!at)continue
-   // Nobody needs a sign over somebody they are sharing a deck with.
-   if(at.ship&&o.ship.id===g.p.ship?.id&&aboard(g.p))continue
+   // On the same deck the name hangs over their head, close to.
+   let deck=null;if(at.ship&&o.ship.id===g.p.ship?.id&&aboard(g.p)){deck=g.deckSpot?.(o.id);if(!deck)continue}
    keep.add(o.id)
    let t=tags.get(o.id)
    if(!t){const el=document.createElement('div');el.innerHTML='<b></b><small></small>';box.append(el);tags.set(o.id,t={el,name:el.firstChild,far:el.lastChild,x:at.x,y:at.y,z:at.z,said:''})}
-   const jump=hypot(at.x-t.x,at.z-t.z)>60,k=jump?1:1-exp(-dt*14);t.x+=(at.x-t.x)*k;t.y+=(at.y-t.y)*k;t.z+=(at.z-t.z)*k
+   const to=deck||at,jump=deck||hypot(at.x-t.x,at.z-t.z)>60,k=jump?1:1-exp(-dt*14);t.x+=(to.x-t.x)*k;t.y+=(to.y-t.y)*k;t.z+=(to.z-t.z)*k
    const d=hypot(t.x-camera.position.x,t.z-camera.position.z)
-   v.set(t.x,t.y+(at.ship?min(20,9+d*.01):2.12+min(1.2,d*.006)),t.z).project(camera)
+   v.set(t.x,t.y+(deck?2.02:at.ship?min(20,9+d*.01):2.12+min(1.2,d*.006)),t.z).project(camera)
    // Out of the picture, the name waits at the edge they are beyond.
    const seen=v.z<1&&Math.abs(v.x)<.97&&Math.abs(v.y)<1.02
    if(!seen){
     camera.getWorldDirection(look);const cross=look.x*(t.z-camera.position.z)-look.z*(t.x-camera.position.x)
     v.x=cross>0?1:-1;v.y=.12
    }
-   t.el.className=seen?'':v.x>0?'right':'left'
+   t.el.className=(seen?'':v.x>0?'right':'left')+(o.down?' down':'')
    t.el.style.transform=`translate(${((v.x+1)*50).toFixed(3)}vw,${((1-max(-.7,min(.86,v.y)))*50).toFixed(3)}vh) translate(${seen?-50:v.x>0?-100:0}%,-100%)`
-   t.el.style.opacity=seen&&d<2||!seen&&d<4?0:d<400?1:.82
-   const said=o.name+'|'+(d<14?'':apart(d))
-   if(said!==t.said){t.said=said;t.name.textContent=o.name;t.far.textContent=d<14?'':apart(d)}
+   t.el.style.opacity=deck?(seen&&d>1.1?.9:0):seen&&d<2||!seen&&d<4?0:d<400?1:.82
+   const far=o.down?(d<14?'Down':'Down · '+apart(d))+' · '+Math.max(0,Math.ceil(o.down.until-g.w.time))+' s':d<14||deck?'':apart(d),said=o.name+'|'+far
+   if(said!==t.said){t.said=said;t.name.textContent=o.name;t.far.textContent=far}
   }
   for(const [id,t] of tags)if(!keep.has(id)&&show){t.el.remove();tags.delete(id)}
  }

@@ -165,7 +165,9 @@ export function makeHoldBook(g,{modal,resume,note,send,mode,btn,stock,chart,dial
   const was=h.name,base=was.replace(/ (Landing|Harbour|Hearth|Cross)$/,''),ends=['Harbour','Hearth','Cross','Landing'].filter(e=>!was.endsWith(e)),ideas=[was,(base+' '+ends[0]).slice(0,26),(g.p.name&&g.p.name!=='Wayfarer'?g.p.name+'’s '+any(['Rest','Landing','Folly','Reach']):fancies[2]).slice(0,26),fancies[0],fancies[1]]
   modal('What will you call it?',`<p>There is a fire burning where there was only shore. People will ask what the place is called.</p><form id="christen"><input id="hold-name" maxlength="26" spellcheck="false" autocomplete="off" aria-label="Name of the place" value="${safe(was)}"><div class="hold-ideas">${ideas.map(n=>`<button type="button" class="secondary small" data-idea="${safe(n)}">${safe(n)}</button>`).join('')}</div><button class="action">Call it that</button></form>`,'A new place on the lake')
   pageIs('christen');const input=$('hold-name'),form=$('christen');let done=false
-  input.focus();input.select();input.onkeydown=e=>e.stopPropagation()
+  input.focus();input.select()
+  // Whatever was being pressed a moment ago was not meant for the name.
+  const since=performance.now();input.onkeydown=e=>{e.stopPropagation();if(performance.now()-since<600&&e.key.length===1)e.preventDefault()}
   input.onpointerdown=e=>{if(document.activeElement!==input){e.preventDefault();input.focus();input.select()}}
   form.querySelectorAll('[data-idea]').forEach(b=>b.onclick=()=>{input.value=b.dataset.idea;g.sound?.play('page',.5)})
   const end=()=>{if(done)return;done=true;tell(hold(h.id)?.name||was)}
@@ -210,6 +212,8 @@ g.sound?.play('founded',1)??0;g.sound?.play('bell-ship',.7)}
   if(m.op==='came'){const who=m.who.map(n=>n.split(' ')[0]);say(list(m.who),m.first?'The first two. They have brought an axe, a pot and very little else.':'Come to live in '+m.name+'.',{kind:'Come ashore',time:6});g.sound?.play('success',.8)}
   if(m.op==='wish'){say('“'+m.text+'”','',{kind:m.name+' is staying for good',note:'+5 crowns',time:7});g.sound?.play('success',.7)}
   if(m.op==='grade'){grown.set(m.id,g.clock);say(m.name+' is a '+grades[m.grade].name.toLowerCase(),grades[m.grade].line,{big:true,kind:'The place has grown',note:'+'+m.gold+' crowns · room for '+grades[m.grade].most+' people · new plans in the survey',time:9});g.sound?.play('victory',.8)}
+  if(m.op==='pier'){say(m.name+' has a harbour','There is a pier, and there is deep water at the end of it. Bring your ship in, whenever you like. She will be expected.',{big:true,kind:'A port of your own',note:'Dock, refit and set sail from here',time:9});g.sound?.play('bell-ship',.8)}
+  if(m.op==='due'){const d=data(m.id);if(d)d.dues=m.dues;note('The '+m.boat+' ties up at the pier  ·  +'+m.gold+' crowns');g.sound?.play('coin',.6)}
   if(m.op==='sold'){note('Sold '+list(m.sold.map(([k,n])=>n+' '+goods[k].toLowerCase()))+'  ·  +'+m.gold+' crowns');g.sound?.play('coin',.8)}
   if(m.op==='room'){const at={x:m.x,z:m.z};if(g.walker&&distance(g.walker,at)<60){say('A '+m.name.toLowerCase().replace(/^joiner/,'joiner'),[m.beds?m.beds+(m.beds===1?' bed':' beds')+'. Somebody will sleep here tonight.':'',m.jobs?'There is work for '+m.jobs+' in it.':''].filter(Boolean).join(' '),{kind:'Drawn by your own hand',time:6.5,note:'It belongs to the town now'});g.sound?.play('success',.8)}}
   if(m.op==='named')note('The board says '+m.name+' now')
@@ -271,7 +275,7 @@ g.sound?.play('founded',1)??0;g.sound?.play('bell-ship',.7)}
  }
 
  // ---- The survey ------------------------------------------------------------
- const order=['camp','cabin','cottage','store','woodyard','fishery','masonry','garden','wharf','kitchen','smithy','market','lamp','table','well','tavern','wall','watchtower','beacon','keep']
+ const order=['camp','cabin','cottage','store','woodyard','fishery','masonry','garden','wharf','harbour','kitchen','smithy','market','lamp','table','well','tavern','wall','watchtower','beacon','keep']
  const groupOf=k=>roleOf(k)?.group||'home'
  const at=()=>{const s=g.survey,q=g.walker;return q&&(holdAt(g.w.province,s?.ghost?.x??q.x,s?.ghost?.z??q.z)||near())}
  function first(){const h=near();if(!h)return 'camp';const t=state(h),need=goalsOf(t,h.grade).find(o=>!o.ok&&o.kind&&!t.builds.some(b=>b.kind===o.kind&&!b.done));return need?need.kind:'cabin'}

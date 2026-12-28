@@ -19,11 +19,22 @@ export function makeDoors(g,{send,note}){
   return best
  }
  const turn=(key,wait)=>{const was=tried.get(key),n=was&&g.clock-was.at<wait?was.n+1:0;tried.set(key,{n,at:g.clock});return n}
+ // The brass itself, for as long as one stands in front of it. What was added
+ // later, or by somebody else, is found by looking twice.
+ let plate,shown=null
+ function hold(d,n){
+  plate||=document.body.appendChild(Object.assign(document.createElement('div'),{id:'plate'}))
+  plate.innerHTML='<i></i><i></i><i></i><i></i><p></p>'+(n?'<em></em>':'');plate.children[4].textContent=d.sign.lines[0];if(n)plate.children[5].textContent=d.sign.lines[n]
+  void plate.offsetWidth;plate.classList.add('on');clearInterval(shown?.watch)
+  const until=g.clock+5+d.sign.lines.slice(0,n+1).join('').length*.055
+  shown={watch:setInterval(()=>{const q=g.walker;if(q&&g.clock<until&&(g.mode==='play')&&hypot(q.x-d.x,q.z-d.z)<d.reach+1.6)return;clearInterval(shown.watch);plate.classList.remove('on')},200)}
+ }
  async function read(d){
-  const {lines,sound=[]}=d.sign,n=turn(g.townAt().port.id,90)%lines.length,k=sound[n]
+  const {lines,sound=[],verb}=d.sign,n=turn(g.townAt().port.id,90)%lines.length,k=sound[n],brass=verb==='Read the plaque'
+  if(brass)hold(d,n)
   if(k)g.sound?.emit(k,{v:.8,at:{x:d.x,y:d.y+1.4,z:d.z}})
   else g.sound?.play('page',.35)
-  if(!(await g.sound?.say(lines[n],{rank:2,wait:1})))note(plain(lines[n]))
+  if(!(await g.sound?.say(lines[n],{rank:2,wait:1,subtitle:!brass}))&&!brass)note(plain(lines[n]))
  }
  function knock(d=near()){
   if(!d||g.clock-last<2.6)return !!d

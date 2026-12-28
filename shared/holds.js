@@ -1,7 +1,7 @@
 // A town of one's own: who comes to live in it, what they want, and what makes
 // it grow. Both sides read this; only the server decides anything.
 import {rooms} from './rooms.js'
-import {works,roleOf,spotsOf} from './works.js'
+import {works,roleOf,spotsOf,isPier} from './works.js'
 import {plans,distance,seeded} from './rules.js'
 import {places} from './gazetteer.js'
 import {reserveAt} from './reserves.js'
@@ -82,11 +82,12 @@ export const wants={
  pike:{ask:'I have not had pike since I was nine. I dream about it. I am not joking.',hint:'Land a northern pike anywhere on the lake',thanks:'It was exactly as bony as I remembered. Thank you. I mean it.',fish:'pike'},
  fence:{ask:'A bit of wall on the land side. Just so that I can stop listening for things.',hint:'A rampart',thanks:'I slept through the night. My husband says I snored. I have no husband.',test:t=>t.count('wall')>0},
  trophy:{ask:'Something on a wall. A place without anything on its walls is only waiting to leave.',hint:'A stag trophy, from the carpentry',thanks:'It looks surprised. So would you be.',test:t=>t.count('trophy')>0},
- company:{ask:'There are not enough of us to have a proper argument.',hint:'Nine people in the town',thanks:'We argued till midnight about whether a pike is clever. It was wonderful.',test:t=>t.folk>=9}
+ company:{ask:'There are not enough of us to have a proper argument.',hint:'Nine people in the town',thanks:'We argued till midnight about whether a pike is clever. It was wonderful.',test:t=>t.folk>=9},
+ harbour:{ask:'I want to see a ship come in here on purpose. Not lost. Not sinking. Coming here.',hint:'A ship pier',thanks:'She came straight in and threw us a rope. I caught it. Me.',test:t=>t.count('harbour')>0}
 }
 export const jobs={
  woodcutter:{name:'Woodcutter',verb:'fells timber'},mason:{name:'Mason',verb:'breaks stone'},fisher:{name:'Fisher',verb:'fishes the bay'},grower:{name:'Gardener',verb:'keeps the garden'},
- cook:{name:'Cook',verb:'keeps the oven going'},trader:{name:'Trader',verb:'keeps the stall'},keeper:{name:'Tavern keeper',verb:'keeps the tavern'},smith:{name:'Smith',verb:'works the forge'},bargeman:{name:'Bargeman',verb:'loads the barge and sails her'},carpenter:{name:'Carpenter',verb:'builds what is planned, twice as fast'},guard:{name:'Watch',verb:'keeps the watch'}
+ cook:{name:'Cook',verb:'keeps the oven going'},trader:{name:'Trader',verb:'keeps the stall'},keeper:{name:'Tavern keeper',verb:'keeps the tavern'},smith:{name:'Smith',verb:'works the forge'},bargeman:{name:'Bargeman',verb:'loads the barge and sails her'},harbourmaster:{name:'Harbourmaster',verb:'keeps the pier and collects the dues'},carpenter:{name:'Carpenter',verb:'builds what is planned, twice as fast'},guard:{name:'Watch',verb:'keeps the watch'}
 }
 export const helper={name:'Helping hand',verb:'does whatever needs doing'}
 
@@ -145,7 +146,7 @@ export function holdError(w,chart,b){
  const h=holdAt(w,b.x,b.z)
  if(!h)return 'Light a founding fire first'
  if((role.grade||0)>h.grade)return plans[b.kind].name+' · when '+h.name+' is a '+grades[role.grade].name.toLowerCase()
- if(b.kind==='wharf'&&w.builds.some(q=>q.kind==='wharf'&&distance(q,h)<reach))return 'One barge is enough to look after'
+ if(isPier(b.kind)&&w.builds.some(q=>q.kind===b.kind&&distance(q,h)<reach))return b.kind==='wharf'?'One barge is enough to look after':'One ship pier is enough for '+h.name
  if(role.needs==='shore'&&shoreFrom(chart,b.x,b.z,18)>16)return 'Closer to the water'
  return ''
 }

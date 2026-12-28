@@ -372,7 +372,7 @@ test('attack poses raise and extend the weapon, with real contact on the long gr
 })
 test('a companion keeps both grips through the crank turn and the sliding spade stroke',()=>{
   const {group,update}=makePerson('player')
-  const glove=group.getObjectByName('hand1')
+  const glove=group.getObjectByName('hand-1')
   let time=0
   for(const tool of ['drill','shovel'])for(const pitch of [-1.1,-.5,0,.6]){
     for(let i=0;i<12;i++){

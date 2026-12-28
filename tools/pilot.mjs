@@ -1,6 +1,7 @@
 // Play the game from a command line, one short order at a time. Every pilot has
 // its own server, its own empty save and its own browser. Nothing is shared.
 //   node tools/pilot.mjs start ann            a new game (GAME=<release folder> plays a built one)
+//   WITH=ann node tools/pilot.mjs start bob   a second player at ann's game
 //   node tools/pilot.mjs ann "hold W 1500" "look 40 0" "press E" shot
 //   node tools/pilot.mjs stop ann
 import {spawn} from 'node:child_process'
@@ -52,8 +53,9 @@ else{
 }
 async function serve(){
  const {chromium}=await import('playwright'),dir=join(root,name),data=mkdtempSync(join(dir,'saves-')),home=process.env.GAME?resolve(process.env.GAME):repo
- const game=spawn(process.execPath,['server/index.js',...process.env.GAME?[]:['--dev']],{cwd:home,env:{...process.env,PORT:'0',KINGSWAKE_DATA:data},stdio:['ignore','pipe','inherit']})
- const port=String((await once(game.stdout,'data',{signal:AbortSignal.timeout(20000)}))[0]).match(/listening on (\d+)/)[1]
+ // WITH=ann shares the game that ann has open. Her lake, her server.
+ const host=process.env.WITH&&JSON.parse(readFileSync(card(process.env.WITH),'utf8')),game=host?{kill(){}}:spawn(process.execPath,['server/index.js',...process.env.GAME?[]:['--dev']],{cwd:home,env:{...process.env,PORT:'0',KINGSWAKE_DATA:data},stdio:['ignore','pipe','inherit']})
+ const port=host?host.game:String((await once(game.stdout,'data',{signal:AbortSignal.timeout(20000)}))[0]).match(/listening on (\d+)/)[1]
  const browser=await chromium.launch({channel:'chrome',headless:true,args:['--ignore-gpu-blocklist','--disable-gpu-vsync','--disable-frame-rate-limit']})
  const page=await browser.newPage({viewport:{width:1280,height:720}}),errors=[];page.setDefaultTimeout(8000)
  const {pulse}=await import('../tests/harness.mjs')
@@ -118,5 +120,5 @@ async function serve(){
    if(!/^state|^fps/.test(list.at(-1)))r.write(await brief().catch(e=>e.message)+'\n')
    last=Date.now();r.end()
   })
- }).listen(0,'127.0.0.1',()=>writeFileSync(card(name),JSON.stringify({port:door.address().port,pid:process.pid})))
+ }).listen(0,'127.0.0.1',()=>writeFileSync(card(name),JSON.stringify({port:door.address().port,pid:process.pid,game:port})))
 }

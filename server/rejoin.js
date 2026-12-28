@@ -1,7 +1,7 @@
 import {whereabouts} from '../shared/crewmates.js'
 import {walkable} from '../shared/lakeside.js'
 import {roadThreat} from '../shared/marches.js'
-import {pullUp,layBy} from './navy.js'
+import {pullUp,layBy,haven,portOf} from './navy.js'
 import {stopRace} from './races.js'
 import {hands,aboard,signOff} from './mates.js'
 
@@ -37,9 +37,9 @@ export function rejoin(world,p,a){
   Object.assign(p,{travel:null,district:'',atYard:false})
  }else{
   // The ship waits at the pier nearest to wherever this is.
-  const near=o.travel||o.ship,port=chart.ports.reduce((b,q)=>hypot(q.x-near.x,q.z-near.z)<hypot(b.x-near.x,b.z-near.z)?q:b)
+  const near=o.travel||o.ship,port=haven(world,near)
   // With friends still aboard, or this close by, she stays where she lies.
-  if(!s.bill&&!p.mate&&!hands(world,s).some(q=>q!==p&&aboard(q))&&!(s.active&&at?.foot&&hypot(s.x-near.x,s.z-near.z)<600))pullUp(s,at?port:chart.ports.find(q=>q.id===s.port)||port)
+  if(!s.bill&&!p.mate&&!hands(world,s).some(q=>q!==p&&aboard(q))&&!(s.active&&at?.foot&&hypot(s.x-near.x,s.z-near.z)<600))pullUp(s,at?port:portOf(world,s.port)||port)
   p.atYard=!!at?.yard;p.district=o.district||'';p.travel=null
   if(at?.foot)p.travel=beside(world,o.travel)
   else if(!at){world.clearSite(p);if(p.boat&&!world.t.canBoat(p.x,p.z))world.rescue(p)}

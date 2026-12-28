@@ -1,6 +1,6 @@
 import {inside,plans,size,structureCollision,distance} from './rules.js'
 import {supportsStilts,footing,floorAt,approachFloor,doorway} from './foundation.js'
-import {jettyBox,airOf,gapOf,hasDoor} from './works.js'
+import {jettyBox,airOf,gapOf,hasDoor,isPier,climb} from './works.js'
 import {pieces,pieceError} from './carpentry.js'
 import {nearbyGrove} from './grove.js'
 import {district} from './streets.js'
@@ -151,18 +151,19 @@ export function outpostError(w,chart,b){
  if(b.trestle&&!supportsStilts(b.kind))return 'Select a smaller plan'
  const site=footing(b,chart,plans[b.kind])
  if(site.error)return site.error
- if(b.kind==='wharf'){
-  const o=jettyBox({...b,jetty:site.jetty});if(w.builds.some(q=>q.x+size(q)[0]/2>o.x0&&q.x-size(q)[0]/2<o.x1&&q.z+size(q)[1]/2>o.z0&&q.z-size(q)[1]/2<o.z1))return 'Something of yours is in the way of the jetty'
+ if(isPier(b.kind)){
+  const o=jettyBox({...b,jetty:site.jetty});if(w.builds.some(q=>q.x+size(q)[0]/2>o.x0&&q.x-size(q)[0]/2<o.x1&&q.z+size(q)[1]/2>o.z0&&q.z-size(q)[1]/2<o.z1))return 'Something of yours is in the way of the '+(b.kind==='wharf'?'jetty':'pier')
+  if(w.builds.some(q=>{if(!q.jetty)return false;const e=jettyBox(q);return e.x0-6<o.x1&&e.x1+6>o.x0&&e.z0-6<o.z1&&e.z1+6>o.z0}))return 'Two landings side by side would be in each other’s way'
  }
- for(const q of w.builds)if(q.jetty){const o=jettyBox(q);if(b.x+sx/2>o.x0&&b.x-sx/2<o.x1&&b.z+sz/2>o.z0&&b.z-sz/2<o.z1)return 'The barge needs that water'}
+ for(const q of w.builds)if(q.jetty){const o=jettyBox(q);if(b.x+sx/2>o.x0&&b.x-sx/2<o.x1&&b.z+sz/2>o.z0&&b.z-sz/2<o.z1)return q.kind==='wharf'?'The barge needs that water':'The ship needs that water'}
  if(!b.trestle){
   if(pieces[b.kind]){
    const reason=pieceError(chart,b)
    if(reason)return reason+' · Press T for trestles'
   }
   const y=chart.height(b.x,b.z)
-  if(y<.15&&b.kind!=='deck'&&b.kind!=='wharf')return supportsStilts(b.kind)?'Choose dry ground or press T for trestles':'Too wet here  ·  Choose higher ground'
-  if(b.kind!=='deck'&&b.kind!=='wharf'&&site.y-y>2.4)return 'Too steep. Try trestles.'
+  if(y<.15&&b.kind!=='deck'&&!isPier(b.kind))return supportsStilts(b.kind)?'Choose dry ground or press T for trestles':'Too wet here  ·  Choose higher ground'
+  if(b.kind!=='deck'&&!isPier(b.kind)&&site.y-y>2.4)return 'Too steep. Try trestles.'
  }
  if(chart.camps?.some(c=>inside(b,c,3.7)&&!w.encounters?.[c.id]?.looted))return 'Clear the bandit camp and recover its chest first'
  for(const q of w.builds){
@@ -274,8 +275,13 @@ export function walkable(chart,p,x,z,w){
 
 // A swimmer can pull up on the open side of a low pier. Test the same
 // landing on both peers. Cargo, posts and rails require a clear approach.
-export function pierLanding(town,q){
- if(!town||!q.swim||q.depth>.08||q.y<-.69)return null
+export function pierLanding(town,q,w){
+ if(!town){
+  if(!w||!q.swim||q.depth>.08||q.y<-.69)return null
+  for(const b of w.builds)if(b.jetty&&Math.abs(b.x-q.x)<16+b.jetty&&Math.abs(b.z-q.z)<16+b.jetty){const to=climb(b,q);if(to)return to}
+  return null
+ }
+ if(!q.swim||q.depth>.08||q.y<-.69)return null
  const {x,z}=town.local(q.x,q.z)
  for(const p of town.piers){
   if(p.end!==p.y||p.y>1.35||z<p.back+.73||z>p.front-.73)continue
@@ -291,6 +297,20 @@ export function pierLanding(town,q){
    if(town.blocked(q.x+dx*i/8,q.z+dz*i/8))return null
   }
   return {...to,y:p.y}
+ }
+ // Boardwalks and rafts have four sides, and may lie at any angle, or be round.
+ for(const p of town.walks||[]){
+  if(p.end!==p.y||p.y>1.35)continue
+  const a=p.a||0,c=Math.cos(a),s=Math.sin(a),dx=x-p.x,dz=z-p.z,u=c*dx-s*dz,v=s*dx+c*dz,X=p.w/2,Z=p.d/2;let U=u,V=v
+  if(p.round){const l=Math.hypot(u,v);if(l<X-.002||l>X+1.12)continue;U=u/l*(X-1.1);V=v/l*(X-1.1)}
+  else{
+   const gu=Math.abs(u)-X,gv=Math.abs(v)-Z;if(Math.max(gu,gv)<-.002||gu>1.12||gv>1.12||gu>0&&gv>0)continue
+   if(gu>gv)U=Math.sign(u)*(X-Math.min(1.35,X-.05));else V=Math.sign(v)*(Z-Math.min(1.35,Z-.05))
+  }
+  const to=town.world(p.x+c*U+s*V,p.z-s*U+c*V),ex=to.x-q.x,ez=to.z-q.z
+  if(ex*Math.sin(q.yaw)-ez*Math.cos(q.yaw)<.46*Math.hypot(ex,ez)||town.blocked(to.x,to.z)||Math.abs(town.ground(to.x,to.z)-p.y)>.04)continue
+  let clear=true;for(let i=1;i<=7;i++)if(town.blocked(q.x+ex*i/8,q.z+ez*i/8))clear=false
+  if(clear)return {...to,y:p.y}
  }
  return null
 }

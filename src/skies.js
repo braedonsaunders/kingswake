@@ -37,9 +37,9 @@ export function makeSkies(g,u,{send=()=>{}}={}){
     const mins=max(1,Math.round(west/10.5/60*2)/2)
     if(!g.p.skies.includes('wall')||ship)g.places?.say('Fog','It is coming down the lake from the west, all in one piece. '+(mins>1?'You have a minute and a half, perhaps.':'You have about a minute.'),{kind:'On the lake',time:6})
     g.sound?.emit('foghorn',{at:{x:x-900,y:8,z:z+300},r:4000,delay:1.5})
-    if(ship)g.sound?.bark('topman','fog',{at:{x:p.x,z:p.z,y:13},rank:2})
+    if(ship)g.sound?.bark('topman','fog',{at:{x:p.x,z:p.z,y:13},rank:2,take:0})
    }
-   if(fog.inside>.8&&inside!==fog.id){inside=fog.id;if(ship)g.sound?.bark('topman','fog',{at:{x:p.x,z:p.z,y:13},rank:1,delay:5})}
+   if(fog.inside>.8&&inside!==fog.id){inside=fog.id;if(ship)g.sound?.bark('topman','fog',{at:{x:p.x,z:p.z,y:13},rank:1,delay:5,take:1})}
   }
   const night=Math.floor(time/2400)
   if(lights!==night&&clear&&auroraPower(time)>.55){lights=night;if(ship)g.sound?.bark('topman','lights',{at:{x:p.x,z:p.z,y:13},rank:2})}

@@ -8,7 +8,7 @@ import {awning} from './portsIronwork.js'
 import {burning} from './flames.js'
 import {has,high} from './props.js'
 import {seeded} from '../shared/rules.js'
-import {works,logs,logRing,jetty,staging} from '../shared/works.js'
+import {works,logs,logRing,jetty,pier,staging} from '../shared/works.js'
 const {PI,sin,cos,min,max,hypot,floor,round}=Math
 const bark=0xb49a80,ash=0xc7a67c,raw=0xe0b98a,old=0x8d7a66,dark=0x5b4536,clay=0xc79a72,sod=0x6f6a3c,rock=[0xa7a096,0x928b80,0xb6ab9b,0x857f78,0x9f988f]
 const shake=[0x8f7f6d,0x9a8973,0x847463,0xa08c74,0x7b6d5f,0x957b61]
@@ -135,6 +135,18 @@ function tent(m,g,x,z,w,d,h,tint,rnd,turn=0){
    last=[A,B]
   }}
  }
+}
+
+// Piles and planks, for anything that stands in the water.
+function carpentry(m,g,rnd,b){
+ const tar=0x4a3c31,bed=(x,z)=>g(x,z)-.6
+ // Piles in pairs, each a trunk with its bark off, darker where the water has been.
+ const pile=(x,z,top=-.16,r=.125)=>{const y=bed(x,z),line=-b.y+.28;trunk(m,[x+(rnd()-.5)*.05,y,z+(rnd()-.5)*.05],[x,top,z],r,rnd,{peeled:true,end:ash});if(y<line-.2)m.tube('oak',tar,[[x,max(y,line-1.6),z],[x,line-.7,z],[x,line,z]],r*1.09,9,()=>.7)}
+ const planks=(x0,x1,z0,z1,across)=>{
+  // Every board is its own width, a finger off its neighbour, and not quite straight.
+  for(let p=across?z0:x0;p<(across?z1:x1)-.03;){const w=min(.16+rnd()*.07,(across?z1:x1)-p),tint=pick([old,ash,shake[1],shake[3],old],rnd),l=(across?x1-x0:z1-z0)+(rnd()-.5)*.09,k=.8+rnd()*.28;m.at(across?(x0+x1)/2+(rnd()-.5)*.03:p+w/2,-.055,across?p+w/2:(z0+z1)/2+(rnd()-.5)*.03,(rnd()-.5)*.006).box('oak',tint,0,0,0,across?l:w-.012,.055,across?w-.012:l,k);p+=w}
+ }
+ return {pile,planks,bed}
 }
 
 // ---- The yards -------------------------------------------------------------
@@ -265,15 +277,82 @@ const make={
   m.put('crow',sx-.55,sy+1.36,sz,2.2,.8)
   m.put('bucket',-.95,g(-.95,2.3),2.35,.4,.9);m.put('spade',.98,g(.98,2.5)+.1,2.62,.3,1,null,-.14);m.put('basket',1.5,g(1.5,2.35),2.4,.3,1.4)
  },
+ // Deep water. The head stands on cribs, the way every dock on this lake does
+ // that has lived through a winter: logs laid crosswise like a hearth fire and
+ // filled with stones, which the ice may lean on as long as it likes.
+ harbour(m,g,rnd,b){
+  const J=pier,L=b.jetty||9,e=J.back+L,E=e+J.deep,W=J.w/2,H=J.head/2,X=J.half,Z=J.back,tar=0x4a3c31,wet=0x5b4b3b,line=-b.y
+  const {pile,planks}=carpentry(m,g,rnd,b)
+  // The yard on the bank, and the steps down behind it.
+  for(const x of [-X+.25,-1.3,1.3,X-.25])for(const z of [-Z+.3,0,Z-.3])pile(x,z,-.2,.12)
+  for(const z of [-Z+.3,0,Z-.3])m.beam('oak',dark,[-X,-.18,z],[X,-.18,z],.18,.22);for(const x of [-X+.25,-1.3,1.3,X-.25])m.beam('oak',dark,[x,-.1,-Z],[x,-.1,Z],.11,.11)
+  planks(-X,X,-Z,Z,true)
+  const drop=-g(0,-Z-.25),n=max(1,Math.ceil(drop/.2));for(let i=1;i<n;i++)m.at(0,-i*drop/n,-Z-i*drop*1.4/n+.12).box('oak',i%2?ash:old,0,-.06,0,2.2,.07,.34,.86);if(n>1)for(const f of sides)m.beam('oak',dark,[f*1.06,-.1,-Z],[f*1.06,-drop-.05,-Z-drop*1.4],.09,.24)
+  // The walk, on bents with a cross between their legs.
+  const bays=max(2,round(L/3));for(let i=1;i<=bays;i++){const z=Z+i*L/bays;for(const f of sides){pile(f*(W-.14),z,-.18,.15);if(-g(f*W,z)-b.y>.7)m.beam('oak',tar,[f*(W-.14),-.42,z],[-f*(W-.14),max(line-1.1,g(-f*W,z)+.2),z],.08,.12)}m.beam('oak',dark,[-W-.2,-.2,z],[W+.2,-.2,z],.2,.22)}
+  for(const x of [-W+.14,0,W-.14])m.beam('oak',dark,[x,-.1,Z-.1],[x,-.1,e+.1],.14,.14);planks(-W,W,Z,e,true)
+  for(const f of sides)for(let z=Z+.2;z<e-.9;z+=3.2){const l=min(2.9,e-.5-z);m.at(f*(W-.09),0,z+l/2).box('oak',old,0,.07,0,.13,.11,l,.8);for(const q of [-l/2+.3,l/2-.3])m.at(f*(W-.09),0,z+l/2+q).box('oak',dark,0,0,0,.12,.07,.2)}
+  // The cribs.
+  for(const cx of [-10.4,-3.5,3.5,10.4]){
+   const cz=(e+E)/2,w=2.9,d=J.deep-.7,low=min(g(cx-w/2,cz-d/2),g(cx+w/2,cz-d/2),g(cx-w/2,cz+d/2),g(cx+w/2,cz+d/2))-.3,from=max(low,line-2.6),r=.17,step=.31
+   let i=0;for(let y=-.38;y>from;y-=step,i++){const c=y<line+.1?tar:y<line+.4?wet:ash,k=y<line?.62:.92,out=.24+rnd()*.16
+    if(i%2)for(const f of sides)m.tube('oak',c,[[cx-w/2-out,y,cz+f*d/2],[cx,y+.01,cz+f*d/2],[cx+w/2+out,y,cz+f*d/2]],t=>r*(1.05-.12*t),8,()=>k)
+    else for(const f of sides)m.tube('oak',c,[[cx+f*w/2,y,cz-d/2-out],[cx+f*w/2,y+.01,cz],[cx+f*w/2,y,cz+d/2+out]],t=>r*(1.05-.12*t),8,()=>k)
+   }
+   for(let q=0;q<13;q++){const u=cx+(rnd()-.5)*(w-.7),v=cz+(rnd()-.5)*(d-.7);m.put(pick(['boulder1','stone1','boulder3','stone2'],rnd),u,line-.05+rnd()*.3,v,rnd()*tau,.42+rnd()*.2)}
+  }
+  // The head: three long bearers, planks across them, and a rubbing strake.
+  for(const z of [e+.3,(e+E)/2,E-.3])m.beam('oak',dark,[-H,-.19,z],[H,-.19,z],.22,.24);planks(-H,H,e,E,false)
+  m.at(0,0,E-.09).box('oak',old,0,.0,0,H*2,.16,.18,.78);for(const y of [-.32,-.72])m.beam('oak',tar,[-H-.05,y,E+.08],[H+.05,y,E+.08],.14,.16)
+  for(const f of sides){m.at(f*(H-.08),0,(e+E)/2).box('oak',old,0,0,0,.16,.14,J.deep-.4,.78);m.beam('oak',tar,[f*(H+.02),-.4,e+.1],[f*(H+.02),-.4,E],.14,.16)}
+  // Posts as thick as a man, with iron round their heads and rope round their necks.
+  for(const x of [-12,-7.2,-2.5,2.5,7.2,12]){const big=Math.abs(x)>7,top=big?1.05:.86;trunk(m,[x,max(g(x,E),line-1.6),E+.02],[x,top,E+.02],.2,rnd,{peeled:true});m.round('plain',iron,x,top-.13,E+.02,.215,.08,.215,14);m.round('plain',iron,x,top-.34,E+.02,.21,.03,.21,14)
+   m.cord(Array.from({length:32},(_,i)=>{const a=i/31*tau*5;return [x+.235*sin(a),.24+i*.0085,E+.02+.235*cos(a)]}),.024,0xc2ab80)
+   if(big)m.put('gull',x,top+.01,E+.02,1+x,.9)}
+  for(let x=-10.8;x<11;x+=2.4)for(let j=0;j<4;j++)m.cord([[x-.17,-.08-j*.21,E+.12],[x-.06,-.25-j*.21,E+.26],[x+.06,-.25-j*.21,E+.26],[x+.17,-.08-j*.21,E+.12]],.045,0xa58d62)
+  // A brow with cleats across it, for whoever comes down out of a ship.
+  m.at(.3,.05,E-.25,0).box('oak',ash,0,0,0,.95,.06,1.9,.95);for(let i=0;i<5;i++)m.at(.3,.11,E-1+i*.36).box('oak',dark,0,0,0,.86,.035,.06)
+  // The derrick: a mast stepped in a frame, a boom laid along the pier, a net of goods.
+  const cx=-7.4,cz=e+1.15;m.at(cx,0,cz).box('oak',dark,0,0,0,1.5,.2,1.5,.8);trunk(m,[cx,-.1,cz],[cx,5.3,cz],.2,rnd,{peeled:true});m.round('plain',iron,cx,5.0,cz,.2,.1,.2,14)
+  for(const [a,c] of [[1,0],[-1,0],[0,1],[0,-1]])m.beam('oak',old,[cx+a*.66,.18,cz+c*.66],[cx+a*.14,1.5,cz+c*.14],.11,.11)
+  const jx=cx-3.5,jz=cz+.7,jy=4.5;trunk(m,[cx-.2,1.15,cz+.04],[jx,jy,jz],.115,rnd,{peeled:true,end:ash});m.tube('plain',iron,[[cx,5.1,cz],[(cx+jx)/2,5.0,(cz+jz)/2],[jx,jy+.06,jz]],.016,5)
+  m.put('block',jx+.02,jy-.62,jz,.4,1.15);m.cord([[jx,jy,jz],[jx,jy-.5,jz]],.016);m.cord([[jx,jy-.6,jz],[jx,jy-1.5,jz]],.016);m.cord([[jx+.03,jy-.45,jz],[cx-.1,2.6,cz+.1],[cx+.1,1.0,cz+.52]],.015)
+  const ny=jy-2.55;for(let a=0;a<6;a++)m.cord([[jx,jy-1.5,jz],[jx+.44*sin(a*tau/6),ny+.62,jz+.44*cos(a*tau/6)],[jx+.5*sin(a*tau/6),ny+.24,jz+.5*cos(a*tau/6)],[jx+.16*sin(a*tau/6),ny-.05,jz+.16*cos(a*tau/6)]],.012,0xa58d62);for(const [r,h] of [[.45,.6],[.52,.3],[.3,.02]])m.cord(Array.from({length:17},(_,i)=>[jx+r*sin(i/16*tau),ny+h,jz+r*cos(i/16*tau)]),.01,0xa58d62)
+  m.put('sack',jx-.12,ny,jz,.2,.75);m.put('crate',jx+.14,ny+.02,jz+.1,.5,.55);m.put('sack',jx+.05,ny+.36,jz-.08,1.7,.7)
+  m.at(cx+.1,1.0,cz+.52).tube('oak',old,[[-.42,0,0],[0,0,0],[.42,0,0]],.11,12);for(const f of sides){m.beam('oak',dark,[cx+.1+f*.44,.18,cz+.52],[cx+.1+f*.44,1.1,cz+.52],.09,.13);m.tube('plain',iron,[[cx+.1+f*.5,1.0,cz+.52],[cx+.1+f*.62,1.0,cz+.52],[cx+.1+f*.62,1.25,cz+.62],[cx+.1+f*.8,1.25,cz+.62]],.02,6)}
+  // What is waiting to go, and what nobody has come for.
+  const cargo=[['crate',7.8,.7,.1,1.05],['crate',8.8,.72,-.14,1.05],['case',9.7,.7,.3,1],['barrel',7.7,1.5,.3,1],['barrel',8.4,1.55,1.4,1],['barrel',9.15,1.5,2.1,1],['coil',10.9,1.0,.3,1.15],['coil',-11.9,.75,.9,1.2],['barrel',-11.4,1.5,.4,.95],['basket',-10.7,.6,.4,1],['anchor',12.0,2.1,.5,1],['netheap',5.3,.9,.7,1.1],['trap',-3.9,.75,.3,1],['trap',-4.5,.8,1.2,1],['bucket',2.6,.5,1,.9],['wheelbarrow',4.0,2.2,2.2,1]]
+  for(const [k,x,z,a,s] of cargo)m.put(k,x,.005,e+z,a,s);m.put('crate',8.3,.8,e+.72,.42,.9);m.put('sack',9.6,.72,e+.72,.8,.8);m.put('trap',-4.15,.42,e+.78,.8,1);m.put('buoy',-12.4,.01,E-.8,.4,.9);m.put('buoy',-12.05,.01,E-1.3,1.4,.8)
+  // A ladder at each end, for people who came in by the other way.
+  for(const x of [-5.4,5.4]){for(const f of sides)m.beam('oak',tar,[x+f*.26,line-1.1,E+.2],[x+f*.26,.28,E+.2],.07,.07);for(let y=.05;y>line-1;y-=.29)m.at(x,y,E+.2).box('oak',old,0,0,0,.5,.045,.06)}
+  // Lights at the corners, and one where the walk begins.
+  for(const f of sides){const x=f*(H-.45),z=e+.35;trunk(m,[x,-.1,z],[x,3.3,z],.08,rnd,{peeled:true});m.tube('plain',iron,[[x,3.05,z],[x-f*.08,3.3,z],[x-f*.34,3.36,z],[x-f*.44,3.24,z]],.018,6);m.lamp(x-f*.44,3.16,z,1.15,{glow:7})}
+  trunk(m,[-W-.02,-.1,e-.3],[-W-.02,2.9,e-.3],.08,rnd,{peeled:true});m.tube('plain',iron,[[-W,2.62,e-.3],[-W,2.88,e-.2],[-W,2.94,e+.02],[-W,2.84,e+.12]],.018,6);m.lamp(-W,2.74,e+.12,1.05,{glow:5.5})
+  // The way in, with a loon over it.
+  for(const f of sides){trunk(m,[f*1.95,-.1,Z-.25],[f*1.95,3.35,Z-.25],.13,rnd,{peeled:true});brace(m,[f*1.95,2.62,Z-.25],[f*1.32,3.2,Z-.25],.09)}
+  trunk(m,[-2.5,3.35,Z-.25],[2.5,3.42,Z-.25],.13,rnd,{peeled:true});for(const f of sides)m.cord([[f*.34,3.3,Z-.25],[f*.34,2.96,Z-.25]],.012);for(const f of [0,1])m.put('loonsign',0,2.98-high('loonsign')*.6,Z-.25+(f?-.14:.14),-PI/4+f*PI,.6)
+  // The harbourmaster's hut: a hatch, a lamp, a slate and somewhere dry for the book.
+  const hx=-2.6,hz=-1.35,hw=2.1,hd=1.75,y0=0,y1=2.05,red=0x7d3b2c
+  for(const sx of sides)for(const sz of sides)m.beam('oak',dark,[hx+sx*hw/2,y0,hz+sz*hd/2],[hx+sx*hw/2,y1+(sz<0?.0:.0),hz+sz*hd/2],.12,.12)
+  const clad=(x0,x1,z0,z1,lo,hi)=>{const along=x1-x0>z1-z0,l=along?x1-x0:z1-z0,k=round(l/.17);for(let i=0;i<k;i++){const u=(i+.5)*l/k,t=pick([red,0x86422f,0x74372a,0x8a4a37],rnd);m.at(along?x0+u:x0,lo,along?z0:z0+u).box('oak',t,0,0,0,along?l/k-.012:.035,hi-lo+(rnd()-.5)*.02,along?.035:l/k-.012,.78+rnd()*.22)}}
+  clad(hx-hw/2,hx+hw/2,hz-hd/2,hz-hd/2,y0,y1);for(const f of sides)clad(hx+f*hw/2,hx+f*hw/2,hz-hd/2,hz+hd/2,y0,y1)
+  clad(hx-hw/2,hx-.68,hz+hd/2,hz+hd/2,y0,y1);clad(hx+.68,hx+hw/2,hz+hd/2,hz+hd/2,y0,y1);clad(hx-.68,hx+.68,hz+hd/2,hz+hd/2,y0,.98);clad(hx-.68,hx+.68,hz+hd/2,hz+hd/2,1.86,y1)
+  m.at(hx,1.0,hz+hd/2+.12).box('oak',ash,0,0,0,1.6,.055,.46,.95);for(const f of sides){m.box('oak',old,hx+f*.72,.98,hz+hd/2+.02,.09,.9,.1);brace(m,[hx+f*.6,.62,hz+hd/2+.02],[hx+f*.6,.97,hz+hd/2+.3],.05)}m.box('oak',old,hx,1.84,hz+hd/2+.02,1.54,.1,.1)
+  // The hatch is propped up with a stick, and it is dark inside but for one lamp.
+  m.face('oak',red,[hx-.68,1.86,hz+hd/2+.05],[hx+.68,1.86,hz+hd/2+.05],[hx+.68,2.16,hz+hd/2+.76],[hx-.68,2.16,hz+hd/2+.76],.8);m.face('oak',red,[hx-.68,2.155,hz+hd/2+.76],[hx+.68,2.155,hz+hd/2+.76],[hx+.68,1.855,hz+hd/2+.05],[hx-.68,1.855,hz+hd/2+.05],.5);pole(m,[hx+.55,1.03,hz+hd/2+.28],[hx+.55,2.1,hz+hd/2+.66],.016,old)
+  m.box('plain',0x14100d,hx,y0+.02,hz-.1,hw-.1,.02,hd-.3);m.box('oak',old,hx,1.42,hz-hd/2+.16,1.7,.04,.22,.8);m.put('books',hx-.4,1.46,hz-hd/2+.16,0,1);m.put('scrolls',hx+.3,1.46,hz-hd/2+.16,.4,.9);m.put('tomes',hx+.68,1.46,hz-hd/2+.16,1,.8);m.put('ledger',hx,1.03,hz+hd/2+.1,0,1);m.put('books',hx-.42,1.03,hz+hd/2+.08,.3,.8);m.put('pewter',hx+.36,1.03,hz+hd/2+.14,.3,1);m.put('bell',hx-.62,1.03,hz+hd/2+.16,.2,.32);m.lamp(hx+.1,1.95,hz+.1,.8,{glow:3})
+  gable(m,hx,hz,hw+.5,hd+.75,y1+.05,.72,rnd);m.put('gull',hx+.5,y1+.82,hz,2,.9)
+  // The slate: who is in, and what they owe.
+  m.beam('oak',old,[-1.05,0,-.15],[-1.05,1.75,-.15],.08,.08);m.at(-1.05,1.0,-.09,0).box('plain',0x23282b,0,0,0,.62,.72,.04);m.at(-1.05,1.0,-.09).box('oak',old,0,-.05,0,.7,.06,.07);m.at(-1.05,1.0,-.09).box('oak',old,0,.71,0,.7,.06,.07);for(let i=0;i<8;i++)m.at(-1.05,1.13,-.066).box('plain',0xc9ccc4,-.17+(i%2)*.3,floor(i/2)*.135,0,(i%2?.09:.24)-.03*(i%3),.011,.004,.8)
+  // The colours.
+  m.fx.flag=1;trunk(m,[3.45,-.1,-2.55],[3.45,6.4,-2.55],.085,rnd,{peeled:true});flag(m,3.45,5.6,-2.55,1.35,1.7,flags[(b.id*3+1)%flags.length])
+  m.put('crate',3.1,.005,-2.1,.1,1);m.put('barrel',2.5,.005,-2.25,.4,.95);m.put('bench',2.4,.005,1.75,0,.95);m.put('coil',3.4,.005,.6,.4,1)
+  if(has('anchor'))m.put('anchor',-3.45,.02,1.9,.5,1)
+ },
  // Planks on piles, out to where a barge floats. y=0 is the deck.
  wharf(m,g,rnd,b){
   const L=b.jetty||6,e=2.5+L,E=e+jetty.deep,W=jetty.w/2,H=jetty.head/2,tar=0x4a3c31,wet=0x5b4b3b,bed=(x,z)=>g(x,z)-.6
-  // Piles in pairs, each a trunk with its bark off, darker where the water has been.
-  const pile=(x,z,top=-.16,r=.125)=>{const y=bed(x,z),line=-b.y+.28;trunk(m,[x+(rnd()-.5)*.05,y,z+(rnd()-.5)*.05],[x,top,z],r,rnd,{peeled:true,end:ash});if(y<line-.2)m.tube('oak',tar,[[x,max(y,line-1.6),z],[x,line-.7,z],[x,line,z]],r*1.09,9,()=>.7)}
-  const planks=(x0,x1,z0,z1,across)=>{
-   // Every board is its own width, a finger off its neighbour, and not quite straight.
-   for(let p=across?z0:x0;p<(across?z1:x1)-.03;){const w=min(.16+rnd()*.07,(across?z1:x1)-p),tint=pick([old,ash,shake[1],shake[3],old],rnd),l=(across?x1-x0:z1-z0)+(rnd()-.5)*.09,k=.8+rnd()*.28;m.at(across?(x0+x1)/2+(rnd()-.5)*.03:p+w/2,-.055,across?p+w/2:(z0+z1)/2+(rnd()-.5)*.03,(rnd()-.5)*.006).box('oak',tint,0,0,0,across?l:w-.012,.055,across?w-.012:l,k);p+=w}
-  }
+  const {pile,planks}=carpentry(m,g,rnd,b)
   // The yard on the bank.
   for(const x of [-2.75,-.9,.9,2.75])for(const z of [-2.2,0,2.2])pile(x,z,-.2,.11)
   for(const z of [-2.2,0,2.2])m.beam('oak',dark,[-3,-.17,z],[3,-.17,z],.16,.2);for(const x of [-2.75,-.9,.9,2.75])m.beam('oak',dark,[x,-.1,-2.5],[x,-.1,2.5],.1,.1)

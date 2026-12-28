@@ -5,14 +5,17 @@ import {nearbyGrove} from '../shared/grove.js'
 import {distance} from '../shared/rules.js'
 import {initCombat,combatAction,resetCombat,tickCombat} from './combat.js'
 import {district} from '../shared/streets.js'
+import {portOf} from './navy.js'
+import {planks} from '../shared/harbours.js'
 import {findBeach} from '../shared/expedition.js'
 import {townAt} from '../shared/lakeside.js'
 import {loose} from './archery.js'
 import {guardTick,putOff} from './steamers.js'
+import {goDown} from './fallen.js'
 
 // The two areas share gear, injuries, timing and progression. Pose data
 // stays local to the area so distant players cannot collide or take hits.
-const linked=['id','name','hp','guard','aim','tool','gear','skills','perks','stamina','keeps','bashAt','cutAt','dodgeAt','chain','workshop']
+const linked=['id','name','hp','guard','aim','tool','gear','skills','perks','stamina','keeps','bashAt','cutAt','dodgeAt','chain','workshop','down']
 function avatar(p){
  const q=p.travel
  if(!Object.hasOwn(q,'skills')){
@@ -52,12 +55,13 @@ export function initMarches(world){
    if(p?.ship)p.ship.marks+=marks
    for(const q of world.active.values())if(q===p||q.travel&&distance(q.travel,c)<60)world.emit({type:'spoils',only:q.id,camp:c.id,marks:q===p?marks:0})
   },
+  fallen:q=>goDown(world,world.active.get(q.id)),
   rescue(q){
    const p=world.active.get(q.id)
    if(!p?.travel)return
    if(p.travel.deck)return putOff(world,p)
-   const port=atlas.ports.find(o=>o.id===p.ship.port)||atlas.nearest(q.x,q.z)
-   const point=p.ship.active&&findBeach(atlas,p.ship)||district(atlas.source,port).spawn
+   const port=portOf(world,p.ship.port)||atlas.nearest(q.x,q.z)
+   const point=p.ship.active&&findBeach(atlas,p.ship)||(port.own?planks(port):district(atlas.source,port).spawn)
    resetCombat(area,p)
    Object.assign(q,point,{pitch:0,swim:false,depth:0,steps:0})
    p.hp=75;p.food=70;holdTool(p,'hands')
