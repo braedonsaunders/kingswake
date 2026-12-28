@@ -3,6 +3,7 @@ import {behind as hidden,walled} from './sightline.js'
 import {silenced,hushed} from '../shared/manitou.js'
 import {pad,cap} from './pad.js'
 import {harbour,pierside,planks} from '../shared/harbours.js'
+import {plank,toWorld} from '../shared/steamDeck.js'
 import {swimSpeed,swimDepth,leaveWater,swimPrompt} from './swimming.js'
 import {nearbyGround,pierLanding,stride} from '../shared/lakeside.js'
 import {wedged} from '../shared/unstuck.js'
@@ -155,7 +156,12 @@ export async function crossing(g,view,api){
   let best=null
   const add=(v,at,o)=>{
    if(at?.x!==undefined&&at.x!==null&&Math.hypot(at.x-q.x,at.z-q.z)>.9&&walled(town,q,at))return
-   if(at){const dx=at.x-q.x,dz=at.z-q.z,d=Math.hypot(dx,dz);v+=(d<.35?1:(dx*Math.sin(q.yaw)-dz*Math.cos(q.yaw))/d)*2-d*.35}
+   if(at){
+    const dx=at.x-q.x,dz=at.z-q.z,d=Math.hypot(dx,dz),facing=d<.35?1:(dx*Math.sin(q.yaw)-dz*Math.cos(q.yaw))/d
+    // A ship is a big thing to do by mistake with one's back to it.
+    if(o.ahead&&d>1.2&&facing<.15)return
+    v+=facing*2-d*.35
+   }
    if(!best||v>best.v)best={...o,v}
   }
   const dry=!q.swim,town=townAt(chart,q.x,q.z)
@@ -173,9 +179,9 @@ export async function crossing(g,view,api){
   // The way out stays open whatever is coming down the street.
   // Only for somebody who has walked out to her, and never over the person
   // they are looking at.
-  if(dry&&g.moored()&&g.first.step!==0)add(g.first.step===1?1.9:1.2,berth().side||berth(),{text:(berth().own||berth().near?'Go aboard ':'Row out to ')+g.p.ship.name,go:()=>api.board()})
+  if(dry&&g.moored()&&g.first.step!==0)add(g.first.step===1?1.9:1.2,berth().side||berth(),{ahead:true,text:(berth().own||berth().near?'Go aboard ':'Row out to ')+g.p.ship.name,go:()=>api.board()})
   const steamer=g.steam.pier()
-  if(steamer)add(dry?1.5:3,null,{text:g.steam.verb(steamer),go:()=>g.steam.board(steamer)})
+  if(steamer)add(dry?1.5:3,dry?toWorld(steamer.at,plank.x,plank.z):null,{ahead:true,text:g.steam.verb(steamer),go:()=>g.steam.board(steamer)})
   const hooks=dry?null:g.boarders.climb(q);if(hooks)return hooks
   const rungs=dry?null:hulls.ladder(q)
   if(rungs)add(2.6,null,{text:'Climb aboard '+rungs.name,go:()=>api.board()})

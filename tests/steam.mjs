@@ -97,3 +97,8 @@ await run('behind',aboard(560,0,-11,1.95,0),async v=>{
 await run('down',aboard(16,4.1,3,4.72,Math.PI/2),async v=>{
  await wait(2500);const s=await v.tell();say(s.prompt);await v.snap('1-upstairs');if(!/ashore/.test(s.prompt||''))throw Error('no way ashore: '+s.prompt);await v.key('KeyE',90);await wait(2200);const t=await v.tell();await v.snap('2-pier');if(t.ship)throw Error('still aboard');say('ashore')
 })
+// With one's back to her, E is for something else.
+await run('away',({p,...o})=>{pier(16)({p,...o});p.travel.yaw+=Math.PI},async v=>{
+ await wait(2500);const s=await v.tell();say('back turned:',s.prompt);if(/Board the/.test(s.prompt||''))throw Error('offered behind the back: '+s.prompt)
+ await v.page.evaluate(()=>{window.kw.walker.yaw+=Math.PI});await wait(500);const t=await v.tell();say('facing her:',t.prompt);if(!/Board the/.test(t.prompt||''))throw Error('not offered in front: '+t.prompt)
+})
