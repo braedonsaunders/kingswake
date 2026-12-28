@@ -52,7 +52,7 @@ test('every bed and key the game asks for is known',()=>{
  const director=text('src/audioDirector.js')
  for(const [,k] of director.matchAll(/put\('([a-z-]+)',(?!\d*\.?\d+\)?;?\)?$)/g))assert.ok(fx[k]?.loop||bank[k],k)
  for(const [,k] of director.matchAll(/emit\('([a-z-]+)'/g))if(!k.endsWith('-'))assert.ok(bank[k],k)
- for(const f of [...readdirSync(new URL('../server/',import.meta.url)).map(f=>'server/'+f),'src/main.js','src/navy.js','src/swimming.js','src/crossing.js','src/motion.js','src/realm.js','src/quests.js','src/guilds.js','src/workshop.js'].filter(f=>f.endsWith('.js')))
+ for(const f of [...readdirSync(new URL('../server/',import.meta.url)).map(f=>'server/'+f),'src/main.js','src/navy.js','src/swimming.js','src/crossing.js','src/realm.js','src/quests.js','src/workshop.js'].filter(f=>f.endsWith('.js')))
   for(const [,k] of text(f).matchAll(/(?:\bsound(?:\?\.|\.)(?:play|near)(?:\?\.)?\(|\bsound\(|\bsound:)'([a-z]+)'/g))assert.ok(bank[k]||story[k],f+' asks for '+k)
 })
 test('everybody who can be asked to speak has something to say',()=>{
@@ -158,7 +158,7 @@ test('bandits notice, fight and fall, and the watch speaks with its own voice',(
  g.w.province.enemies=[{...foe,target:1}];d.look(g);assert.ok(sound.heard('bark','bandit','spot'))
  assert.ok(d.blow({kind:'heavy',id:1,enemy:'cinder-1',at:{x:4,y:4,z:0},n:20}));assert.ok(sound.heard('emit','flesh')&&sound.heard('emit','clash'))
  assert.ok(d.blow({kind:'parry',id:1,enemy:'cinder-1',at:{x:0,y:4,z:0}}));assert.ok(sound.heard('emit','parry'))
- d.blow({kind:'finish',id:1,enemy:'cinder-1',at:{x:4,y:4,z:0},fatal:true});assert.ok(sound.heard('emit','last-blow'),'the last of a band goes down to a sound of its own')
+ d.blow({kind:'counter',id:1,enemy:'cinder-1',at:{x:4,y:4,z:0},fatal:true});assert.ok(sound.heard('emit','last-blow'),'the last of a band goes down to a sound of its own')
  g.players=[{id:1,justice:{line:'Ease the string. There’s no hunting here.',silence:20,port:'thorn',level:0},district:'thorn'}]
  d.look(g);d.look(g)
  const said=sound.log.filter(e=>e[0]==='say');assert.equal(said.length,1);assert.equal(said[0][2].voice,'watch-fort')

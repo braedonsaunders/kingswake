@@ -6,7 +6,7 @@ import {district} from '../shared/streets.js'
 import {hulls,offset} from '../shared/navy.js'
 import {yardBerth} from '../src/boatwright.js'
 import {canopyLimits,canopyBuffer,trimTree} from '../src/canopy.js'
-import {bayFinds,portFinds} from '../shared/dives.js'
+import {portFinds} from '../shared/dives.js'
 import {fishClearance} from '../src/atmosphereFish.js'
 
 test('foliage retracts only on sides facing a structure and resets on batch reuse',()=>{
@@ -29,7 +29,7 @@ test('foliage retracts only on sides facing a structure and resets on batch reus
 })
 
 test('fish pass above the tallest point of each dive site and return to cruising depth',()=>{
- for(const s of [...portFinds,...bayFinds]){
+ for(const s of portFinds){
   const h=s.bed+.38
   const y=fishClearance([s],s.x,s.z,h)
   assert.ok(y<-.35)

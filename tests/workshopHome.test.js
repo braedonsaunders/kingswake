@@ -4,20 +4,19 @@ import {World} from '../server/world.js'
 import {at} from '../shared/foundation.js'
 import {comfort,firstSpace,furniture,furnitureCollision,learned,placementError,recipes,tech} from '../shared/workshop.js'
 
-function start(province=false){
+function start(kind='cottage'){
  const g=new World(),p=g.add('one','Pine'),peer=g.add('two','Alder')
- const b={x:2,z:32,y:2,kind:province?'deck':'cottage',id:++g.w.serial,owner:p.id,done:true,r:1}
+ const b={x:-21000,z:383,y:4,kind,id:++g.w.serial,owner:p.id,done:true,r:1}
  const pos={x:b.x,y:b.y,z:b.z}
- if(province){p.travel={...pos};peer.travel={...pos}}
- else{Object.assign(p,pos);Object.assign(peer,pos)}
+ p.travel={...pos};peer.travel={...pos}
  const w=g.w,ws=w.workshop
- ;(province?w.province:w).builds.push(b)
+ w.province.builds.push(b)
  const act=(op,kind,props={},user=p)=>g.action(user,{type:'workshop',op,base:b.id,kind,...props})
- const place=(kind,source='make')=>act('place',kind,{source,...firstSpace(b,kind,[p.travel||p,peer.travel||peer])})
+ const place=(kind,source='make')=>act('place',kind,{source,...firstSpace(b,kind,[p.travel,peer.travel])})
  return {g,w,ws,p,b,act,place,peer}
 }
-for(const province of [false,true])test('Crew placement, crafting, moving and storage persist on '+(province?'province deck':'hearth hall'),()=>{
- const {g,w,p,b,act,place,peer,ws}=start(province)
+for(const kind of ['cottage','deck'])test('Crew placement, crafting, moving and storage persist on a '+kind,()=>{
+ const {g,w,p,b,act,place,peer,ws}=start(kind)
  Object.assign(w.stock,{wood:5,stone:1})
  place('table')
  assert.equal(w.stock.wood,3)
@@ -46,21 +45,22 @@ for(const province of [false,true])test('Crew placement, crafting, moving and st
  const loaded=new World(JSON.parse(JSON.stringify(g.save())))
  assert.deepEqual(loaded.w.workshop,ws)
  assert.equal(loaded.add('two','Alder').gear.axe,true)
- assert.deepEqual((province?loaded.w.province:loaded.w).builds[0].furniture,b.furniture)
+ assert.deepEqual(loaded.w.province.builds[0].furniture,b.furniture)
 })
 test('Authoritative bounds, region, reach, purchase totals and recipe access',()=>{
  const {w,p,act,b,ws,place}=start()
  Object.assign(w.stock,{gold:4,wood:2,stone:2})
- const safe={...firstSpace(b,'table',[p]),source:'buy'}
+ const safe={...firstSpace(b,'table',[p.travel]),source:'buy'}
  for(const invalid of [{x:b.x,z:b.z},{x:NaN},{x:'1'},{z:Infinity},{r:-1},{r:0.4},{r:4},{source:'free'},{kind:'bench'},{kind:'__proto__'},{kind:['table']},{base:null},{x:b.x+3}])act('place','table',{...safe,...invalid})
  assert.ok(!b.furniture)
- for(const change of [{travel:{...p}},{y:6},{boat:true},{z:88},{hp:0}]){
-  const old={...p}
-  act('place','table',safe,{...p,...change})
-  Object.assign(p,change)
+ for(const change of [{y:9},{z:440},{x:-20950}]){
+  const old={...p.travel}
+  Object.assign(p.travel,change)
   act('place','table',safe)
-  Object.assign(p,old,{travel:null})
+  Object.assign(p.travel,old)
  }
+ p.hp=0;act('place','table',safe);p.hp=100
+ const q=p.travel;p.travel=null;act('place','table',safe);p.travel=q
  assert.ok(!b.furniture)
  act('place','table',{...safe,price:0,cost:{}})
  assert.equal(w.stock.gold,0)
@@ -75,12 +75,12 @@ test('Authoritative bounds, region, reach, purchase totals and recipe access',()
  assert.deepEqual(ws.parts,{})
  assert.deepEqual(ws.known,{})
  assert.ok(!p.gear.axe)
- p.x+=3
+ p.travel.x+=3
  act('craft','pins',{id})
  assert.equal(w.stock.wood,2)
 })
 test('Every trade reachable from raw goods on one small deck, including master temper',()=>{
- const {g,w,p,act,b,ws,place,peer}=start(true)
+ const {g,w,p,act,b,ws,place,peer}=start('deck')
  for(const k in w.stock)w.stock[k]=100
  Object.assign(p.travel,at(b,0,.83));Object.assign(peer.travel,p.travel)
  let station
@@ -115,11 +115,11 @@ test('Every trade reachable from raw goods on one small deck, including master t
  assert.equal(loaded.add('one','Pine').workshop.edge,735)
 })
 test('All designs fit on rotated floors, hearth, stairs and entrance stay clear, carpets layer',()=>{
- for(const venue of [false,true]){
-  const {b}=start(venue)
+ for(const kind of ['cottage','deck']){
+  const {b}=start(kind)
   for(b.r=0;b.r<4;b.r++){
    for(const k of Object.keys(furniture))assert.equal(placementError(b,firstSpace(b,k,[])),'',k)
-   if(!venue){
+   if(kind==='cottage'){
     for(const [x,z] of [[0,1.7],[1.6,-1]])assert.ok(placementError(b,{kind:'stool',r:0,...at(b,x,z)}))
    }else{
     b.joinery={loft:{kind:'stairs',r:0}}
@@ -162,9 +162,10 @@ test('Stored furniture crosses shores once and protected foundations survive sal
  peer.travel={x:deck.x,z:deck.z+.8,y:deck.y}
  act('craft','pins',{id:f.id},peer)
  assert.equal(ws.parts.peg,undefined)
- p.x+=4
- g.action(p,{type:'salvage',id:b.id})
- assert.equal(w.builds[0],b)
+ const q={...p.travel};p.travel.x+=4
+ g.action(p,{type:'expedition',op:'salvage',id:b.id})
+ assert.equal(w.province.builds[0],b)
+ Object.assign(p.travel,q)
  act('store',null,{id:f.id,rev:0})
  const props={base:deck.id,source:'stores',...firstSpace(deck,'table',[peer.travel])}
  act('place','table',props,peer)
@@ -196,7 +197,7 @@ test('Materials and pack limits stay atomic for repeated requests',()=>{
  assert.equal(w.stock.food,before.food-1)
 })
 test('A shut modular door blocks station use from the other side',()=>{
- const {p,peer,w,b,place,act,ws}=start(true)
+ const {p,peer,w,b,place,act,ws}=start('deck')
  Object.assign(w.stock,{wood:3,stone:2})
  Object.assign(p.travel,at(b,0,1.68))
  Object.assign(peer.travel,p.travel)

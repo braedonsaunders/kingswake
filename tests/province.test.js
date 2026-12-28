@@ -2,6 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {Raycaster,Vector3,MeshBasicMaterial,DoubleSide} from 'three'
 import {World} from '../server/world.js'
+import {ashore} from '../server/expedition.js'
 import {loadAtlas} from '../server/atlas.js'
 import {outpostError,realmLand,square,walkable} from '../shared/lakeside.js'
 import {marches} from '../shared/marches.js'
@@ -12,7 +13,6 @@ import {treeStrikes,rockStrikes} from '../shared/woods.js'
 import {bankTile} from '../src/bank.js'
 import {district} from '../shared/streets.js'
 import {sitesNear} from '../shared/sites.js'
-import {localCrew} from '../shared/expedition.js'
 
 const atlas=loadAtlas()
 const act=(w,p,op,opt={})=>w.action(p,{type:'expedition',op,...opt})
@@ -56,16 +56,16 @@ test('survey preserves the shoreline, 1,686 island rings and all 18 landings',()
  }
 })
 
-test('landfall is authorized by the vessel and separates local and remote play through saved sessions',()=>{
+test('landfall is authorized by the vessel, and where everybody stands survives a reload',()=>{
  const {w,p,friend,v}=party()
  assert.equal(p.district,'west')
- assert.deepEqual(localCrew(w),[friend])
  const original={...p.travel}
  act(w,p,'move',{...original,x:original.x+1000})
  assert.deepEqual(p.travel,original)
  act(w,p,'plan',{kind:'deck',r:0,x:original.x,z:original.z})
  act(w,p,'plan',{kind:'wall',r:0,x:original.x+65,z:original.z})
  assert.equal(v.builds.length,0)
+ act(w,friend,'yard')
  act(w,friend,'land',{port:'crown'})
  assert.ok(!friend.travel)
  const reload=new World(JSON.parse(JSON.stringify(w.save())))
@@ -73,11 +73,22 @@ test('landfall is authorized by the vessel and separates local and remote play t
  assert.deepEqual(a.travel,original)
  act(reload,a,'yard')
  assert.ok(a.atYard&&!a.travel)
- act(reload,a,'home')
- assert.deepEqual(localCrew(reload),[a])
+ assert.ok(reload.add('hill','Gareth').atYard)
+})
+test('whoever comes to the lake stands on it: on a pier, in the yard or at sea, never nowhere',()=>{
+ const w=new World(),p=w.add('sea','Iris')
+ assert.ok(p.travel&&p.district==='west')
+ act(w,p,'yard')
+ assert.ok(!p.travel&&!w.add('sea','Iris').travel,'the yard is somewhere')
+ p.atYard=false
+ assert.ok(ashore(w,p)&&p.travel&&p.district==='west')
+ assert.equal(ashore(w,p),false)
+ p.hp=0;w.remove(p)
+ const back=new World(JSON.parse(JSON.stringify(w.save()))).add('sea','Iris')
+ assert.ok(back.hp>0&&back.travel,'the ferryman has been')
 })
 
-test('shore trees settle, split once and share timber with a partner at home, granite breaks in stages',()=>{
+test('shore trees settle, split once and share timber with a partner in town, granite breaks in stages',()=>{
  const {w,p,v}=party()
  for(const type of ['tree','rock']){
   const n=nearbyGrove(atlas,-21000,383,35).find(o=>o.type===type&&o.y>1)
@@ -240,7 +251,7 @@ test('centimetre settings apply to server cuts and reject invalid widths without
  assert.ok(Math.abs(atlas.sounding(10000,0)-9.1)<.2)
 })
 
-test('all eighteen road parties spawn in their own clearing, apart from home and one another',()=>{
+test('all eighteen road parties spawn in their own clearing, apart from the towns and one another',()=>{
  const {w,p,v,friend}=party()
  for(const c of marches){
   setup(p,c.x,c.z+7)
@@ -252,11 +263,10 @@ test('all eighteen road parties spawn in their own clearing, apart from home and
   assert.ok(enemies.every(e=>e.y>0&&distance(c,e)<8))
  }
  assert.equal(marches.length,18)
- assert.ok(!w.w.enemies.some(e=>e.group?.startsWith('road-')))
  assert.equal(friend.hp,100)
- assert.equal(w.marches.active.size,1)
+ assert.equal(w.marches.active.size,2)
  w.remove(p)
- assert.equal(w.marches.active.size,0)
+ assert.equal(w.marches.active.size,1)
 })
 
 test('road combat uses the shared kit, pays one chest to two arrivals, persists on rejoin',()=>{
