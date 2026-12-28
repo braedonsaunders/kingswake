@@ -36,7 +36,140 @@ export const gossip=[
  ['Why is there a ladder against your house?','There’s a cat up there.','You haven’t got a cat.','No. It’s very awkward.'],
  ['I found a button on the beach.','Is it yours?','It is now. I’m looking for the coat.'],
  ['You’re up early.','I’m up late.','Then goodnight.','Good morning.'],
- ['She beat me at cards again.','How much?','I’m not to say. She’s standing behind you.']
+ ['She beat me at cards again.','How much?','I’m not to say. She’s standing behind you.'],
+ ['There’s a hole in my net.','There’s meant to be holes in it.','Not one I can climb through.'],
+ ['I’ve a cousin in Oakmere.','What’s she like?','Like me, but in Oakmere.'],
+ ['They’ve put a clock up.','What for?','So we know how late we are.','I knew that already.'],
+ ['I lent him my ladder.','When was that?','He’s still up there.'],
+ ['How’s your back?','Behind me.','And your front?','Getting there first, lately.'],
+ ['You’ve a bit of straw in your hair.','It’s a hat.','It was a hat.'],
+ ['I saw the northern lights last night.','What were they like?','Green. Then I had to go in, the soup was boiling.'],
+ ['Somebody’s been reading my letters.','How do you know?','They’ve corrected the spelling.'],
+ ['My hen’s laying again.','That’s good news.','In my boot. Every morning.'],
+ ['I’m going to build my own boat.','Do you know how?','I know how it should look.'],
+ ['We had words, me and the heron.','Who won?','He’s still standing there. I went home.'],
+ ['That pie of yours was wonderful.','It was a hat box.','Well. The lid was very good.'],
+ ['What do you call a calm day on this lake?','What?','Tuesday. There was one.'],
+ ['I heard a wolf last night.','Far off?','It had stopped by the time I’d got under the bed.'],
+ ['They’re saying it’ll be a hard winter.','Who’s saying?','Everybody with firewood to sell.'],
+ ['My boy wants to be a pirate.','What did you tell him?','Wash your hands first.'],
+ ['I haven’t slept.','The baby?','No, the baby sleeps. That’s what keeps me up.'],
+ ['He proposed to her on the ferry.','What did she say?','She said this was her stop.'],
+ ['You’re limping.','New boots.','They look old.','They’re new to me.'],
+ ['Did the doctor help?','He said rest, and fresh air.','And?','So I’m resting. This is the air.'],
+ ['There’s a beaver in the mill race again.','Did you chase him off?','I tried. He’s better at it than the miller was.'],
+ ['I’ve counted the stairs in the tower.','How many?','All of them. Twice. I’d forgotten my hat.'],
+ ['What’s in the barrel?','Herring.','And in that one?','The rest of the herring.'],
+ ['I’ve given up shouting at the gulls.','Does it work?','They’ve started shouting at me.'],
+ ['That’s a fine coat.','It was my father’s.','And the buttons?','They were everybody’s.'],
+ ['I thought I saw a light out on the marsh.','Did you follow it?','Do I look wet to you?'],
+ ['My wife says I never listen.','What did you say to her?','I said “Herring, please.”'],
+ ['The bread’s gone up again.','It’s the flour.','The flour’s the same price.','Then it’s the baker.'],
+ ['How was the wedding?','Short.','And the fight?','That was longer. And better attended.'],
+ ['I’ve bought a map of the lake.','Is it any good?','It’s lovely. We’re not on it.'],
+ ['My uncle swam across once.','All the way?','He got halfway, felt tired, and swam back.'],
+ ['Somebody left a lute on the wall.','Can you play it?','No. But I’ve been standing next to it all day.'],
+ ['They’ve caught the silver thief.','Who was it?','A crow. He’s asked for a lawyer.'],
+ ['I can smell snow.','In this sun?','I didn’t say when.'],
+ ['You shut the gate?','I shut the gate.','Then whose goat is that?','That’s a very good question.'],
+ ['I had a dream I was a fish.','Was it nice?','Until the hook.'],
+ ['They say you can hear singing under the ice.','Have you?','I’ve heard my brother. He fell in.','What was he singing?'],
+ ['I’ve a stone in my shoe.','Take it out, then.','It’s company.'],
+ ['That new family, up the lane.','What are they like?','They wave. With the whole arm.'],
+ ['Is that clock right?','Twice a day.','Which twice?','Ah. Nobody’s ever stayed to see.']
 ]
+// And what they only say at home, where everybody knows who is meant.
+export const local={
+ west:[
+  ['Osric sold me a boat yesterday.','Where is it?','That’s what I’m on my way to ask him.'],
+  ['What’s Nell got in the pot today?','She said soup.','What sort of soup?','She said not to ask twice.'],
+  ['Who sits in the empty chair at the Ninth Oar?','Nobody knows. He’s paid until spring.']
+ ],
+ oak:[
+  ['Moss is out talking to the oaks again.','Do they answer?','You mustn’t interrupt them, that’s all I know.'],
+  ['How long is that raft?','Hester measured it twice.','And?','It’s grown.'],
+  ['I shook hands with Dory Pell this morning.','Oh dear. The glue.','We had to have lunch together.']
+ ],
+ veil:[
+  ['Dar Willet gave me six leeches.','Did they help?','I’m fond of two of them.'],
+  ['Don’t talk so loud. The bitterns are sitting.','They’re the ones who boom.','They live here.'],
+  ['Bess Flint delivered half this street.','Which half?','The half that washes its hands.']
+ ],
+ thorn:[
+  ['Why is he still drumming?','Nobody’s told him to stop.','Who’s meant to tell him?','He can’t hear us. He’s drumming.'],
+  ['Two crowns to go through that gate.','And to come back?','Two crowns. I live here now.'],
+  ['The turnips are as big as your head this year.','Don’t say it.','I wasn’t going to say it.','You looked at my head.']
+ ],
+ cairn:[
+  ['I bought a pound of nails.','On whose scales?','Bram’s.','Then it’s a pound.'],
+  ['Lark Cotton’s put you in a ballad.','Is it flattering?','You die in the second verse.'],
+  ['They weighed the baker.','Whatever for?','There was a space between the sheep.']
+ ],
+ elm:[
+  ['The road’s shut again.','By whose order?','Lord Alder’s.','Does he know it only goes to his house?'],
+  ['Giles Fir made me a coat.','Lovely work, usually.','It’s covered in arrows. That’s habit, he says.'],
+  ['Nan Plumb sold me army boots.','Are they any good?','They keep wanting to go left.']
+ ],
+ lamp:[
+  ['It’s very bright for midnight.','It’s the lamps.','I know it’s the lamps. I’m trying to sleep.','Nobody sleeps here. It’s only called that.'],
+  ['Tom’s blown a green chimney.','Is it meant to be green?','It is now.'],
+  ['Sola’s been up all night again.','That’s the job.','I know. I was up all night watching.']
+ ],
+ saint:[
+  ['Rufus waved at me this morning.','He’s a friendly man.','He was holding a tape measure.'],
+  ['I only came in for a cough.','When was that?','March. They gave me a garden.'],
+  ['What’s for supper up at the abbey?','Soup, and then quiet.','What’s the quiet like?','Better than the soup.']
+ ],
+ salt:[
+  ['Everything tastes of salt here.','You get used to it.','I had a plum. It tasted of salt.','That was an egg.'],
+  ['What’s Adel put in the jar this time?','Eggs.','Then what’s the one that’s looking at me?'],
+  ['I leaned on the salt.','Did Vanna see?','There’s a form for it.']
+ ],
+ kiln:[
+  ['Good morning, Pip.','Don’t! That was nine hundred and twelve.','Sorry. Good morning. Nine hundred and twelve.'],
+  ['Arthur’s been treading clay again.','How can you tell?','Look at the doorstep.'],
+  ['Is it always this warm?','That’s the kilns.','And in winter?','In winter we’ve a great many friends.']
+ ],
+ rook:[
+  ['A raven’s taken my hat.','Which one?','The brown one, with the feather.','Which raven.'],
+  ['What am I worth, do you think? In ransom.','Ames has a list.','And?','Don’t look at the list.'],
+  ['Lady Vey smiled at the guard today.','What did he do?','He’s asked to be moved.']
+ ],
+ white:[
+  ['How many steps is it to the top?','Ask me at the top.'],
+  ['I’ve lived here forty years.','You must know those stairs well.','I’ve never been up. I’m waiting for them to finish.'],
+  ['May’s carved my face on a saint.','Which saint?','The one at the back, holding the fish.']
+ ],
+ crown:[
+  ['Iris is still washing the king’s shirts.','There isn’t a king.','They’re very clean.'],
+  ['Odo sold me a spoon from the palace.','Is it silver?','It has been near silver, I’m told.'],
+  ['They’re polishing the throne again.','For whom?','For Thursdays.']
+ ],
+ bell:[
+  ['What time is it?','Wait for the bell.','Which bell?','All of them. Cover your ears.'],
+  ['Joy says I walk in B flat.','Is that bad?','I’ve been asked to change my shoes.'],
+  ['Somebody dropped a spoon in the square.','I know. We’re all very upset.','It was a lovely note, though.']
+ ],
+ pine:[
+  ['Where’s Will?','Up.','When’s he coming down?','When he’s out of sandwiches.'],
+  ['I sat on Dot’s bench.','The one with the rosin?','I’m still on it. I brought it with me.'],
+  ['Hart says that tree is four hundred years old.','How would anybody know?','You ask it how its knees are.']
+ ],
+ tarn:[
+  ['The street’s moved.','Where to?','About four feet. Mind the gap.'],
+  ['I shot a duck this morning.','One of Win’s?','It floated very well, for a dead duck.'],
+  ['There’s a teal asleep by your foot.','That’s one of Win’s. It’s wood.','Then who’s been eating my bread?']
+ ],
+ drift:[
+  ['Whose chimney is that?','It came in on Tuesday.','And the house?','We’re hoping for Friday.'],
+  ['I’ve bought half a ship.','Which half?','The half that was left.'],
+  ['They’re dancing on the pier again.','Who’s minding the pier?','The pier’s dancing.']
+ ],
+ ash:[
+  ['Old Kitto sold me a straight nail.','Only the one?','I’m told I’ll have to earn the others.'],
+  ['Ren’s burnt off the other eyebrow.','That’s good.','Good?','It was the odd one that people stared at.'],
+  ['Is that thunder?','That’s Edra.','What’s on the anvil?','Thunder, by the sound of it.']
+ ]
+}
 // Who has recorded each part: a man or a woman.
 export const parts=[['folk-1','folk-5'],['folk-3','folk-6']]

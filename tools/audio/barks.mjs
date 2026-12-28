@@ -272,7 +272,7 @@ export const barks={
   crew:['[shouting] Man down! Clear the gun!'],
   chain:['[calling out] Chain shot! Aim for the canvas!'],grape:['[calling out] Grape! Sweep the deck!'],
   hot:['[calling out] Hot shot! Careful with those tongs!'],round:['[calling out] Round shot! Hull it is!'],
-  idle:['Seven guns, and every one of them sulks in the damp.','Powder’s dry. I checked it twice. I’ll check it again.']},
+  idle:['Every one of these guns sulks in the damp. I’ve known donkeys with better manners.','Powder’s dry. I checked it twice. I’ll check it again.']},
  'captain-1':{
   deck:['[shouting] Get off my deck! I’ve just had it scrubbed!'],
   hail:['[shouting across water] Heave to! Or don’t. I like a chase!','[shouting across water] That’s a pretty boat! I’ll have it!'],
@@ -350,4 +350,87 @@ const more={
  'watch-pine':{patrol:['Keep to the track after dark. The track’s the bit without wolves.','I’ve a good dog and a bad knee. Between us we manage.']},
  'watch-abbey':{patrol:['The bees are out by the wall. They’re kind, if you are.','We leave a lamp lit on the water side. Somebody always needs it.']}
 }
-for(const [who,events] of Object.entries(more))for(const [k,l] of Object.entries(events))(barks[who][k]??=[]).push(...l)
+// Months of it. A crew that sails with you every day needs more than three jokes.
+const daily={
+ bosun:{
+  idle:['Shallow as a soup plate, this lake. That’s why she’s so quick to spill.','Flat as a table out there. I don’t trust it. I don’t trust tables.','I could tie that one in my sleep. I have done. It took two men to get me out.','[grumbling] Who coiled this? No, don’t tell me. I’ll know by their face.','Shadflies tomorrow. I can feel it. Keep your mouth shut when you laugh.','There’s a rock out here with my name on it. I put it there. With the last boat.','I’ve been on the big water, where there’s nothing to see. Give me a lake. You can always swim home and complain.','[sniffs] That’s not tar. That’s dinner.','She likes you, this boat. She’s never leaned like that for me.','Never whistle on deck, captain. It isn’t bad luck. You’re just not very good.','Three things you never lend. Your knife, your boots and your brother-in-law. No, you can lend him.','If the gulls sit down, we sit down. They’ve better sense than the lot of us.','[contented] Hear that? Every plank talking, and not one of them complaining.','The cook says it’s stew. The cook said that about the paint.','I knew a man who could smell a sandbar. He sold fish. That’s all he could smell.','[quietly] I like it like this. Nobody’s broken anything yet.'],
+  sail3:['[shouting] Every stitch! If it’s cloth, hang it up!','[shouting] Let’s see what she’s got! All sail!'],
+  sail2:['[calling out] Half of it! That’s plenty!','[calling out] Steady canvas! Nice and easy!'],
+  sail1:['[shouting] Take some in! Handsomely, now!','[shouting] Shorten her! Before the wind does it for us!'],
+  sail0:['[calling out] Take it all in! Let her drift!','[calling out] Sails down! And fold it! It’s not a blanket!'],
+  anchor:['[shouting] Down she goes! Mind your toes!'],weigh:['[shouting] Up, up, up! It’s only heavy because it’s iron!'],
+  burst:['[shouting] Pull! Like your supper’s on the other end!','[shouting] Backs into it! And again!'],
+  blown:['[out of breath] That’s all they’ve got, captain. Some of them haven’t got that.'],
+  brace:['[shouting] Hold on to something! Not me!'],repair:['[shouting] Planks and hammers! Move!'],
+  mended:['[pleased] Good as new. Newer, in places.','[breathes out] Dry as a biscuit. Drier than ours.'],
+  oars:['[calling out] Oars! All on the same lake, please!','[calling out] Dip, and pull! Dip, and pull!'],back:['[calling out] The other way! Backwards! Good!'],
+  port:['[calling out] Easy alongside! Kiss it, don’t marry it!','[calling out] That’s us! Fenders out!'],
+  cast:['[calling out] Let go the lines! Somebody wave to somebody!'],
+  hit:['[shouting] That’s one through the side! Get a plank on it!','[shouting] They’ve hit the biscuits! They’ve hit the biscuits!'],
+  aground:['[shouting] That’s the bottom! We’ve found the bottom!','[shouting] Soft ground! Push off, push off!'],
+  fire:['[shouting] She’s alight! Water! There’s a whole lake of it!'],
+  won:['[cheering] That’s ours now! Wipe your feet!']},
+ topman:{
+  idle:['[calling from above] Eagle! On the dead pine! No, he’s gone! You’d have liked him!','[calling from above] There’s a canoe in the reeds! Two of them in it! They’re arguing!','[calling from above] I can see the bottom from up here! Just so everybody knows!','[calling from above] Loons! Two! No, one! He’s gone under! Two!','[calling from above] Smoke on the shore! Somebody’s burning their supper!','[calling from above] That island’s moved! No! No, that’s us!','[calling from above] Moose! Swimming! Give way to the moose!','[calling from above] Weather looks kind! I’d not put it in writing!','[calling from above] I’ve dropped my sandwich! Nobody look up!','[calling from above] What’s for supper? It smells like socks from up here!','[calling from above] There’s somebody waving on the shore! I’ve waved! We’ve got to keep going now!','[contentedly, from above] You ought to come up here, captain. Nobody asks you for anything.','[calling from above] Beaver lodge! Big one! He’s got a better house than I have!','[calling from above] Geese! Hundreds! Hats on, everybody!'],
+  land:['[calling from above] Harbour ahead! I can see washing!','[calling from above] There’s the pier! And there’s somebody on it pretending not to look!','[calling from above] Chimneys! Dead ahead!'],
+  shoal:['[shouting from above] Rocks! Rocks under the water!','[shouting from above] She’s going pale ahead! Shallow! Shallow!'],
+  enemy:['[shouting from above] Sail! And she’s not friendly!','[shouting from above] There’s one turning for us! Guns out!'],
+  storm:['[shouting from above] That’s a black one, coming over the west! Can I come down?'],
+  night:['[calling from above] That’s the sun gone! Mind the rocks, they don’t carry lamps!','[calling from above] First star! It’s mine, I saw it!'],
+  course:['[calling from above] She’s steering herself! Don’t tell her!','[calling from above] Straight on! Nothing there but lake!'],
+  fled:['[calling from above] They’ve turned! They’re going home!'],
+  sunk:['[shouting, amazed] She’s going under! Somebody get their hats!']},
+ gunner:{
+  idle:['I’ve named them all. Don’t ask me which is which while they’re listening.','[muttering] Seven, eight, nine... Who’s had a cannonball?','The cook’s been drying his socks on my gun. It’s the cleanest thing that’s been near it.','A gun’s like a goat. Feed it, keep it dry, and don’t stand behind it.','I used to be able to hear out of this ear. What?','It’s too quiet. I don’t mean that as a complaint. I mean it as a gunner.','If anybody wants a nail knocked in from two hundred yards off, I’m free.','[wistful] My mother wanted me to play the flute.','Round shot makes a grand doorstop. I’ve sold four.','Nobody’s to sit on the powder. I shouldn’t have to say that. I’ve had to say it twice.'],
+  good:['[pleased] Right in the pantry!','[shouting] That’s through! That went right through!','[laughing] Ooh, they’ll feel that!'],
+  miss:['[annoyed] In the water! Down a touch!','[grumbling] I’ve killed a wave. Again.','[calling out] Wide! Wait for the roll!'],
+  left:['[shouting] Port guns! Give it to them!'],right:['[shouting] Starboard guns! Let them have it!'],
+  readyleft:['[calling out] Port’s loaded! Say when!'],readyright:['[calling out] Starboard’s loaded! Say when!'],
+  crew:['[shouting] One hurt! Get them below! Somebody take that rammer!']},
+ 'captain-1':{hail:['[shouting across water] Good day for it! Hand over the boat!'],fire:['[shouting] Fire! And don’t hit the good sails!'],hurt:['[shouting] That was my best cabin!'],flee:['[shouting across water] I left something on the stove!'],sunk:['[shouting] Save the hats! Save the hats!']},
+ 'captain-2':{hail:['[coldly, across water] You are in my way. It is quite a large lake.'],fire:['[commanding] Wake them up, please.'],hurt:['[icily] That was an heirloom.'],flee:['[coldly, across water] We were leaving in any case.'],sunk:['[bitterly] I had only just finished paying for it.']},
+ 'captain-3':{hail:['[shouting across water] This is our bit of lake! There’s a fee!'],fire:['[roaring] Now! Now! Now!'],hurt:['[roaring] Who said they couldn’t shoot?'],flee:['[shouting] That’s enough of that! Go, go, go!'],sunk:['[shouting] If anybody asks, it was a storm!']},
+ 'bandit-1':{
+  idle:['I’d a cousin went honest. Three meals a day. We don’t speak of him.','[muttering] Who puts a fire out with soup?','[grumbling] It’s not a hideout if the postman knows where it is.'],
+  spot:['[shouting] Oi! This is a private wood!','[shouting] Visitors! And me with no shoes on!'],win:['[breathing hard, pleased] That’s how it’s done. Roughly.']},
+ 'bandit-2':{
+  idle:['[yawns] Is it my watch? It can’t be my watch.','[wistful] I’d like a cow. Just the one. You’d know where you were, with a cow.','[grumbling] The captain says share and share alike. The captain’s got the tent.'],
+  spot:['[shouting] Somebody’s there! It’s not one of ours, it’s clean!','[shouting] Stop! Or, you know, run!'],win:['[panting] Right. Who wants to carry the heavy bits?']},
+ 'bandit-3':{
+  idle:['[muttering] One for you, one for me. One for me, because I’m counting.','[sighs] We used to rob the mail. Now nobody writes.','If that owl says it one more time, I’m going to tell it who.'],
+  spot:['[shouting] There! By the trees! With the nice coat!','[calling out, amused] Lost, are we?'],win:['[smug] And they say crime’s a lot of work.']},
+ 'bandit-4':{
+  idle:['[whispering] Did you hear that? No? Good. Me neither.','[grumbling] I said I’d be rich by thirty. I didn’t say thirty what.','You’re standing on the treasure map. No, the other foot.'],
+  spot:['[shouting] Here’s one! Here’s one!','[shouting] Wait! Everybody wait! Right. Now!'],win:['[laughing, breathless] Did you see me? Did anybody see me?']},
+ 'watch-fort':{patrol:['All quiet. I’ve written it down. That’s the job, mostly.','Keep your blade in its belt and we’ll be the best of friends.','I’ve a cannon up there that’s never been fired. I dust it.','If it’s the cell you’re after, it’s full. It’s turnips.','Somebody’s moving the flag at night. I’ve no suspects. I’ve a feeling.']},
+ 'watch-north':{patrol:['Snow by the end of the month, I’d say. I say it every month.','I’ve walked this wall so long that I’ve worn it down a step.','You’ll see a light out on the ice, some winters. Don’t wave at it.','Cold hands, warm gloves. That’s the whole secret.','Nothing to report. I do like it when there’s nothing to report.']},
+ 'watch-quay':{patrol:['That rope’s been stolen twice. It’s not even a good rope.','Boats on the left, people on the right, and gulls wherever they please.','Watch your pockets by the fish stall. Watch your nose as well.','If you’ve paid your mooring, I’ve never seen you before in my life.','Somebody rowed off in the harbourmaster’s boat last night. The harbourmaster, I hope.']},
+ 'watch-pine':{patrol:['There’s a bear comes by on Thursdays. We’ve an understanding.','I’ve counted every tree you can see from here. It’s a long shift.','If you’re going in there, leave your name. And a sandwich.','The wood’s quiet. It’s when it’s very quiet that I whistle.','You get used to the smell of pitch. Your hat doesn’t.']},
+ 'watch-gate':{patrol:['State your business. Or don’t. You’ve a nice face.','I’ve opened that gate more times than I’ve had hot dinners. I’ve counted both.','Nobody’s stormed us since I came. I take some of the credit.','If a goose comes through, I never saw it. We’re not doing that again.','Halt! ... No, carry on. I just like to keep my hand in.']},
+ 'watch-abbey':{patrol:['We don’t lock the door here. We lost the key, and then we found that we liked it.','Soup at six. Quiet at seven. I’m told that’s the best part.','There’s somebody up on the roof. They’re meant to be there. I did ask.','I used to guard a bank. Nobody there ever wished me good night.','If you’ve come about a cough, it’s up the steps. If you’ve come for the view, it’s the same steps.']},
+ 'folk-1':{
+  greet:['[cheerful] Now then! What’s it like out on the water?','That’s a new face! It’s a good one. Keep it.','[warm] Hello there! Mind the goat.'],
+  talk:['I’ve grown a carrot shaped like my brother. He’s very proud.','I went to market for a hinge and I came home with a duck.','They’re saying the shadflies are on their way. I’ve put a hat on the baby.','I won a ham in the raffle. I’ve been invited everywhere since.','I told him, you can’t keep a beaver. He said, it’s not me that’s keeping him.','The ice took our pier one spring. It brought somebody else’s back.','If you ever need a wheelbarrow, don’t ask me. I’ve only just got it back.'],
+  rain:['[cheerful] Good for the leeks! Terrible for everybody else.'],night:['[yawns] I told the wife I’d be ten minutes. That was yesterday.'],morning:['[cheerful] Up with the hens! They looked surprised.'],boat:['That one goes out every day and comes back with one fish. I think it’s the same fish.']},
+ 'folk-2':{
+  greet:['[gruff] Mind your back.','Aye. Well. Here we all are.','[grunts] You’ll be wanting the pier. It’s the long thing.'],
+  talk:['There’s a right way up for a crate. It’s written on it. Nobody reads.','I’ve dropped better anchors than that on my own foot.','They asked me, was it heavy. I said, it’s a stove.','Payday’s always Friday. It’s never Friday.','That crane’s older than me, and it complains less.','I had a day off once. I carried it home.','Somebody’s chalked “this way up” on the cat.'],
+  rain:['[flatly] It’s raining. In case nobody’s told you.'],night:['[low] That’s the last crate. If I see another crate, I’ll be ill.'],morning:['[grunts] Don’t talk to me yet. I’m still loading.'],boat:['Who tied that? That’s not a knot. That’s an apology.']},
+ 'folk-3':{
+  greet:['[warm] Hello, hello. Is it as cold out there as it looks?','Oh, it’s yourself. Good.','[amused] You’ve a bit of lake on you. There. No. There.'],
+  talk:['My grandmother paddled this whole shore with a stove in the canoe. A lit one.','The water’s the colour of tea, down by the river. I’ve tried it. It’s not tea.','There’s a wee island for sale. You can have it when the lake goes down.','I asked the miller how he was. I’ve only just got away.','They say fish is good for the brain. I’ve met the fishermen.','If you hear a drum in the woods, that’s a grouse. If it’s got a tune, it’s my nephew.','I’ve a theory about the geese. Nobody’s ever let me finish it.'],
+  rain:['There’s a bit of blue over there, look. No. No, it’s a door.'],night:['[softly] Would you look at all those stars. And not one of them’s asking for rent.'],morning:['[softly] Quiet, now. The lake’s not awake yet.'],boat:['A boat’s only a house that won’t stay where you put it.']},
+ 'folk-4':{
+  greet:['[bright] You’re back! Did you see any pirates?','Do you need a crew? I can start now.','[bright] Hello! I’m practising saying hello!'],
+  talk:['I’ve got a loose tooth. Do you want to see it? It’s in my pocket.','If you put your ear on the rail, you can hear the boats thinking.','I found a map! It’s of here. But still.','I can hold my breath for ages. I’m doing it now. No, I’m not.','I drew every boat in the harbour. That one’s not very good. I mean the boat.','There’s a turtle by the reeds who’s a hundred. I asked him, and he didn’t say no.','I’ve decided that I’m going to be taller.'],
+  rain:['[delighted] If you look straight up, it looks like you’re flying!'],night:['[whispers] If anybody asks, I’m asleep.'],morning:['[excited] There was a deer on the quay! A real one! It ate a rope!'],boat:['[wistful] I’m going to have a red one. With a dog.']},
+ 'folk-5':{
+  greet:['[warm] Come here till I see you. You’re skin and bone.','Ah, there you are. How’s the boat?','[warm] Is it yourself? Mind the step, love.'],
+  talk:['I told the priest that I’d think about it. That was two weddings ago.','There’s a heron stands outside my window like a man who’s owed money.','I’d six spoons. Now I’ve five, and a whisky jack with notions.','They’ve put the doctor next door to the butcher. It’s handy, I suppose.','I can’t stop, I’ve a pot on. Well, I’ll stop for a minute.','That child’s eaten nothing but blueberries since Sunday. You should see the doorframe.','My mother always said there’s no such thing as bad weather. My mother never went out.'],
+  rain:['[sighs, amused] And the washing out. Of course the washing’s out.'],night:['[softly] That’s the kettle off and the cat in. We’re done for the day.'],morning:['[warm] Good morning to you! There’s nothing wrong with it so far.'],boat:['I always say a wee word when they go out. And a longer one if they’re late.']},
+ 'folk-6':{
+  greet:['[dry] You’ve caught the sun. You can keep it.','Shut the gate behind you. There’s no gate, but shut it.','[friendly] Oh, it’s you. I’ll stop frowning.'],
+  talk:['She’s had that hat since the old king. It’s had more outings than he did.','Nineteen pies I made for that fair, and they gave it to a marrow.','He says he’s an explorer. He can’t find the pump.','There’s two kinds of people in this town, and I’m tired of both.','My sister’s moved to the city. She writes to say it’s big.','I’m not one to complain. Ask anybody I’ve complained to.','They put a bench there, and now people sit on it. I don’t know what they expected.'],
+  rain:['Lovely. That’s the step washed.'],night:['[low] Some of us have beds to go to. Some of us have other people’s to watch.'],morning:['I’ve swept this step, and I’d like it to stay swept until at least the bell.'],boat:['There’s a man asleep in that one. I’ve been watching since breakfast. He’s very good at it.']}
+}
+for(const set of [more,daily])for(const [who,events] of Object.entries(set))for(const [k,l] of Object.entries(events))(barks[who][k]??=[]).push(...l)

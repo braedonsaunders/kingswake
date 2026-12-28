@@ -110,26 +110,26 @@ export const sets={
 // rest: silence between two tracks (none: it goes on without a gap)
 export const moods={
  menu:{tracks:['wake','farwater'],level:.8,ease:4,rest:[2,4]},
- calm:{tracks:['reeds','longshore','meadow','bench','relieved','whitecity','goldleaf','firstlight','clay','wake'],level:.6,ease:6,rest:[6,18],soft:true},
- rain:{tracks:['raindrops','relieved','reeds','bench'],level:.58,ease:7,rest:[8,20],soft:true},
- night:{tracks:['embers','stars','marshlight','whitecity','lanterns','northwater','hearth'],level:.6,ease:7,rest:[8,22],soft:true},
- sail:{tracks:['leeward','farwater','wing','shoals','slowfreight','wake'],level:.62,ease:6,rest:[5,14]},
+ calm:{tracks:['reeds','longshore','meadow','bench','relieved','whitecity','goldleaf','firstlight','clay','wake','heronry','greatpines'],level:.6,ease:6,rest:[6,18],soft:true},
+ rain:{tracks:['raindrops','relieved','reeds','bench','heronry'],level:.58,ease:7,rest:[8,20],soft:true},
+ night:{tracks:['embers','stars','marshlight','whitecity','lanterns','northwater','hearth','moonpath'],level:.6,ease:7,rest:[8,22],soft:true},
+ sail:{tracks:['leeward','farwater','wing','shoals','slowfreight','wake','whitecaps'],level:.62,ease:6,rest:[5,14]},
  steam:{tracks:['paddlewheel','slowfreight','farwater'],level:.6,ease:6,rest:[5,14]},
- haven:{tracks:['haven','fair','cards','quayside','lanes','meadow','longshore'],level:.54,ease:6,rest:[6,16]},
- evening:{tracks:['lanterns','haven','cards','lanes','nipissing'],level:.54,ease:6,rest:[6,16]},
+ haven:{tracks:['haven','fair','cards','quayside','lanes','meadow','longshore','scales'],level:.54,ease:6,rest:[6,16]},
+ evening:{tracks:['lanterns','haven','cards','lanes','nipissing','hearth'],level:.54,ease:6,rest:[6,16]},
  build:{tracks:['raise','clay','meadow'],level:.56,ease:6,rest:[5,12],soft:true},
- court:{tracks:['crownless'],level:.58,ease:5,rest:[8,18]},
- storm:{tracks:['gale'],level:.58,ease:5,rest:[3,8]},
- tension:{tracks:['watchfire'],level:.54,ease:3},
- skirmish:{tracks:['bramble','iron'],level:.6,ease:1.1,hit:'st-battle'},
- sea:{tracks:['powder','iron'],level:.62,ease:1.1,hit:'st-battle'},
- boss:{tracks:['broadside'],level:.66,ease:1.1,hit:'st-battle'},
+ court:{tracks:['crownless','audience'],level:.58,ease:5,rest:[8,18]},
+ storm:{tracks:['gale','squall'],level:.58,ease:5,rest:[3,8]},
+ tension:{tracks:['watchfire','greywater','footprints'],level:.54,ease:3},
+ skirmish:{tracks:['bramble','iron','thicket'],level:.6,ease:1.1,hit:'st-battle'},
+ sea:{tracks:['powder','iron','grapeshot','crosswake'],level:.62,ease:1.1,hit:'st-battle'},
+ boss:{tracks:['broadside','leviathan'],level:.66,ease:1.1,hit:'st-battle'},
  fly:{tracks:['wing','farwater'],level:.66,ease:5,rest:[4,10]},
- chase:{tracks:['chase'],level:.58,ease:.7},
+ chase:{tracks:['chase','washing'],level:.58,ease:.7},
  bench:{tracks:['bench','reeds'],level:.6,ease:5,rest:[4,10],soft:true},
  none:{tracks:[],level:0,ease:3}
 }
-export const tavern={evening:['alehouse','lastcup'],late:['lastcup']}
+export const tavern={evening:['alehouse','longtable','lastcup'],late:['lastcup']}
 export const fierce=mood=>mood==='skirmish'||mood==='sea'||mood==='boss'
 // A quiet mood may let the last quiet track finish. Everything else takes over.
 export const takesOver=(from,to,playing)=>from!==to&&!(moods[from]?.soft&&moods[to]?.soft)&&!moods[to].tracks.includes(playing)

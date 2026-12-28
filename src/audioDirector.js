@@ -221,7 +221,7 @@ export class Director{
    this.landfall=town.port.id
    crew('topman','land',{delay:.8})
   }
-  if(!this.sighted&&n.active&&random()<.5&&this.due('chatter',now,55,150))crew(random()<.6?'bosun':'topman','idle',{rank:1})
+  if(!this.sighted&&n.active&&random()<.5&&this.due('chatter',now,55,150)){const r=random();crew(r<.45?'bosun':r<.8||steam?'topman':'gunner','idle',{rank:1})}
   if(this.due('watchbell',now,150,300))s.emit('bell-ship',{at:part(0,L*.5,2)})
  }
  full(q){return this.best=max(this.best||0,q.hp)}

@@ -1,6 +1,7 @@
 // People are solid. Whoever you walk into, you walk into: you slide round them,
 // they give a little, and some of them have something to say about it.
-import {gossip,parts} from '../shared/gossip.js'
+import {gossip,local,parts} from '../shared/gossip.js'
+import {ports} from '../shared/harbors.js'
 const {hypot,abs,min,max,sin,cos}=Math
 const folk=new Set()
 // Those who live at the landmarks sign on here when they are made.
@@ -26,16 +27,22 @@ export function makeCrowd(g){
   return list
  }
  // A conversation in the street, line by line, as each of them raises a hand.
- let talk=null;const told=new Set(),turns=new Map()
+ let talk=null;const told=new Set(),turns=new Map(),aired={}
+ // Every other time it is about somebody who lives here.
+ function topic(turn){
+  const town=ports.reduce((b,o)=>hypot(o.x-g.walker.x,o.z-g.walker.z)<hypot(b.x-g.walker.x,b.z-g.walker.z)?o:b),own=local[town.id],n=aired[town.id]=(aired[town.id]??turn%2)+1
+  if(own&&n%2&&hypot(town.x-g.walker.x,town.z-g.walker.z)<700){const i=(turn+(n>>1))%own.length;return {list:town.id+i,lines:own[i]}}
+  const i=turn%gossip.length;return {list:i,lines:gossip[i]}
+ }
  function overhear(){
   if(talk&&!(g.clock-talk.at<9))talk=null
   for(const b of g.folk){
    const c=b.who.chat;if(!c){turns.delete(b.who);continue}
    const fresh=turns.has(b.who)&&turns.get(b.who)!==c.n;turns.set(b.who,c.n)
    if(!fresh||!c.mine||hypot(b.x-g.walker.x,b.z-g.walker.z)>12)continue
-   if(!talk&&c.turn!=null&&!told.has(c.turn)&&c.n%2===0&&g.clock>(g.nextGossip||0)){told.add(c.turn);talk={turn:c.turn,line:0,list:c.turn%gossip.length}}
+   if(!talk&&c.turn!=null&&!told.has(c.turn)&&c.n%2===0&&g.clock>(g.nextGossip||0)){told.add(c.turn);talk={turn:c.turn,line:0,...topic(c.turn)}}
    if(!talk||talk.turn!==c.turn)continue
-   const n=talk.line++,lines=gossip[talk.list];talk.at=g.clock
+   const n=talk.line++,{lines}=talk;talk.at=g.clock
    if(n<lines.length)g.sound.bark(parts[n%2][b.who.women?1:0],'g'+talk.list+'.'+n,{at:{x:b.x,y:b.y+1.5,z:b.z},rank:2,r:22,wait:.5,rest:1})
    else{talk=null;g.nextGossip=g.clock+20}
   }
