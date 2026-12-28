@@ -11,6 +11,7 @@ import {racers} from '../shared/youngsters.js'
 import {outfit} from './wardrobe.js'
 import {piece,stock,size,high} from './props.js'
 import {step,women,young} from './throng.js'
+import {streetSpace} from './streetSpace.js'
 import {makeShelter} from './shelter.js'
 import {neighbours} from './lanes.js'
 import {ends as pierOf,wayDown} from '../shared/ferries.js'
@@ -283,11 +284,11 @@ function dash(q,time){
 }
 // The crowd of one town, for as long as somebody is there to see it.
 export function makeBustle(site,throng,share=1){
- const {d}=site,here=[],bodies=[];const pots=[];let shelter=null,plan=known.get(d),job=plan?null:survey(d),goods=null,ready=false
+ const space=streetSpace(site,throng),{d}=site,here=[],bodies=[];const pots=[];let shelter=null,plan=known.get(d),job=plan?null:survey(d),goods=null,ready=false
  const lots=()=>{
   goods=stock(plan.goods.map(([n,x,y,z,a,s,p])=>piece(n,x,y,z,a,s,null,p)));site.root.add(goods)
   for(const [x,y,z,a] of plan.pots||[]){const pot=stewpot(),fire=kindled(x,y,z);pot.position.set(x,y,z);pot.rotation.y=a;fire.visible=false;site.root.add(pot,fire);pots.push({pot,fire,x,y,z})}
-  plan.list.forEach((q,i)=>{if((i*.618)%1<share||q.kind==='champ'||q.kind==='call'){here.push({q,who:throng.add({as:q.as,look:q.look,size:q.size}),x:0,y:0,z:0,a:0,seen:false,dodge:0,lag:0,px:0,pz:0,ox:0,oz:0,voice:i%3+(women.has(q.as)?3:0)});const h=here.at(-1);h.group={visible:true,position:h};h.hail=(secs,at)=>{h.held={secs,left:secs}};h.nudge=()=>{}}});ready=true
+  plan.list.forEach((q,i)=>{if((i*.618)%1<share||q.kind==='champ'||q.kind==='call'){here.push({q,who:throng.add({as:q.as,look:q.look,size:q.size}),x:0,y:0,z:0,a:0,seen:false,dodge:0,lag:0,px:0,pz:0,ox:0,oz:0,voice:i%3+(women.has(q.as)?3:0)});const h=here.at(-1);h.who.street=true;h.group={visible:true,position:h};h.hail=(secs,at)=>{h.held={secs,left:secs}};h.nudge=()=>{}}});ready=true
  }
  function update(dt,time,eye,busy,g){
   if(!ready){
@@ -295,6 +296,7 @@ export function makeBustle(site,throng,share=1){
    if(!plan)return
    lots()
   }
+  space.begin()
   bodies.length=0;shelter??=makeShelter(d);shelter.look(time)
   const hour=hourOf(time),dark=hour>1390||hour<-60
   for(const p of pots){p.fire.visible=hour>940&&hour<1790;if(p.fire.visible&&hour>1130){const w=d.world(p.x,p.z);throng.shine?.({x:w.x,y:p.y,z:w.z,a:0,size:.01,offset:p.x,since:9,k:1.5})}}
@@ -320,13 +322,16 @@ export function makeBustle(site,throng,share=1){
    else if(h.seen){const X=h.px-x,Z=h.pz-z,j=hypot(X,Z);if(j>.05+dt*6&&j<2.6){h.ox+=X;h.oz+=Z}const k=Math.exp(-dt*3.4);h.ox*=k;h.oz*=k}else h.ox=h.oz=0
    h.px=x;h.pz=z;x+=h.ox;z+=h.oz
    const far=hypot(x-eye.x,z-eye.z);if(far>130){h.who.hide();h.seen=false;continue}
+   const neighbours=space.neighbours(x,d.level(x,z),z)
    if(p.walking&&far<26){
     // Round whoever is standing in the way, a player first of all.
-    let push=0;const c=cos(a),s=sin(a),pass=(X,Z,r)=>{const u=x-X,v=z-Z,ahead=u*s+v*c,side=u*c-v*s;if(ahead<-.4||ahead>2.3||abs(side)>r)return;const k=(1-max(0,ahead-.8)/1.5);push+=(side<0?-1:1)*(r-abs(side))*max(0,k)}
-    pass(eye.x,eye.z,1.05);for(const o of here)if(o!==h&&o.seen&&abs(o.x-x)<2.4&&abs(o.z-z)<2.4)pass(o.x,o.z,.62)
+    let push=0;const c=cos(a),s=sin(a),pass=(X,Z,r)=>{const u=x-X,v=z-Z,ahead=u*s+v*c,side=u*c-v*s;if(ahead<-.4||ahead>2.3||abs(side)>r)return;const k=(1-max(0,ahead-.8)/1.5);push+=(side+h.dodge*.6<0?-1:1)*(r-abs(side))*max(0,k)}
+    pass(eye.x,eye.z,1.05);for(const o of neighbours)pass(o.x,o.z,.62)
     h.dodge+=(max(-1.1,min(1.1,push))-h.dodge)*(1-Math.exp(-dt*5));const X=x+c*h.dodge,Z=z-s*h.dodge,w=d.world(X,Z);if(!d.blocked(w.x,w.z)&&abs(d.level(X,Z)-d.level(x,z))<.3){x=X;z=Z}
    }else h.dodge=0
-   const y=d.level(x,z)+(p.rise||0);h.a+=h.seen?wrap(a-h.a)*(1-Math.exp(-dt*7)):wrap(a-h.a);h.x=x;h.z=z;h.y=y;h.seen=true
+   space.place(h,x,z,a,dt,p.rise);x+=h.dx;z+=h.dz
+   h.vx=h.seen?x-h.x:0;h.vz=h.seen?z-h.z:0
+   const y=d.level(x,z)+(p.rise||0);space.add(x,y,z);h.a+=h.seen?wrap(a-h.a)*(1-Math.exp(-dt*7)):wrap(a-h.a);h.x=x;h.z=z;h.y=y;h.seen=true
    const w=d.world(x,z);h.who.put(w.x,y,w.z,h.a-d.yaw,p.clip,p.walking?p.run/h.q.size:p.run,p.thing??null)
    if(far<6)bodies.push({x:w.x,z:w.z,y,r:.3,who:h})
   }

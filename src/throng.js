@@ -287,7 +287,9 @@ export function makeThrong(scene,{quality='balanced',room=160,close=quality==='l
   for(const q of people)if(q.shown&&!q.flat&&hypot(q.bx-ex,q.bz-ez)<48)close2.push(q)
   const n=close2.length,ease=min(1,dt*4.5)
   for(let i=0;i<n;i++){
-   const q=close2[i],go=clips[q.clip].walk;let x=0,z=0
+   const q=close2[i]
+   if(q.street)continue // streetSpace already resolved these before the feet and shadows were placed.
+   const go=clips[q.clip].walk;let x=0,z=0
    if(go||still.has(q.clip))for(let j=0;j<n;j++){
     const o=close2[j];if(o===q||Math.abs(o.y-q.y)>.9)continue
     const reach=go?1.25:.62,dx=q.bx-o.bx,dz=q.bz-o.bz;if(Math.abs(dx)>reach||Math.abs(dz)>reach)continue

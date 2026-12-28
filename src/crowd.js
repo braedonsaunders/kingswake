@@ -5,6 +5,9 @@ const {hypot,abs,min,max,sin,cos}=Math
 const folk=new Set()
 // Those who live at the landmarks sign on here when they are made.
 export const enrol=q=>(folk.add(q),()=>folk.delete(q))
+export function visitors(visit){
+ for(const q of folk)if(q.group.visible&&!q.ghost)visit(q.at())
+}
 export const dweller=key=>{for(const q of folk)if(q.key===key&&q.group.visible)return q}
 const bulk={moose:1.05,bear:.85,deer:.6,sheep:.45}
 export function makeCrowd(g){

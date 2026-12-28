@@ -27,7 +27,7 @@ for(const id of (process.env.TOWNS||'west,cairn,bell').split(',')){
   people.push(q)
  }
  const counts={},pairs=new Set(),last=[],eye={x:0,z:vendors.find(v=>v.type==='stall').z}
- let near=0,seen=0,flip=0,jumps=0
+ let near=0,seen=0,flip=0,jumps=0,crowdFlip=0
  const extra=!process.env.CROWD?null:makeBustle(site,{add:()=>({put(){},hide(){},leave(){}})})
  const others={},game={w:{}}
  if(extra)site.shelter=makeShelter(d)
@@ -67,6 +67,11 @@ for(const id of (process.env.TOWNS||'west,cairn,bell').split(',')){
    do{extra.update(step,t,eye,true)}while(!extra.ready)
    const visible=extra.here.filter(h=>h.seen)
    for(const [i,h] of visible.entries()){
+    if(step<.1){
+     const prev=h.sample,dx=h.x-prev?.x,dz=h.z-prev?.z,reverse=prev&&dx*prev.dx+dz*prev.dz<-(.04**2)
+     if(reverse&&prev.reverse){crowdFlip++;if(process.env.VERBOSE&&crowdFlip<6)console.log("crowdFlip",t,h.q.kind,h.q.job,h.q.clip,h.dx,h.dz,h.x,h.z,dx,dz,prev.dx,prev.dz)}
+     h.sample={x:h.x,z:h.z,dx,dz,reverse}
+    }
     const check=(p,type)=>{
      if(Math.abs(h.y-p.y)<1.2&&(h.x-p.x)**2+(h.z-p.z)**2<.45**2){
       const k=type+'-crowd'
@@ -79,7 +84,7 @@ for(const id of (process.env.TOWNS||'west,cairn,bell').split(',')){
    }
   }
  }
- console.log(id,{near,seen,counts,pairs:pairs.size,...step<.1?{flip,jumps}:{},...extra?{others}:{}})
+ console.log(id,{near,seen,counts,pairs:pairs.size,...step<.1?{flip,jumps,crowdFlip}:{},...extra?{others}:{}})
  extra?.dispose()
  for(const q of people)q.dispose()
 }
