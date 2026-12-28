@@ -186,6 +186,42 @@ function* survey(d){
  for(const q of list){if(q.kind!=='walk'){q.home=yield* path(q.door,{x:map.near(q.x,q.z,3)?q.x:q.door.x,z:map.near(q.x,q.z,3)?q.z:q.door.z});yield}}
  // And then the people who live behind all this.
  const back=yield* neighbours(d,{men,wives,young,scenes,deal,dress});list.push(...back.list);goods.push(...back.goods);bodies.push(...back.bodies)
+ // The last trip goes to a doorway. Leave a few lanterns in the
+ // street through the night, regardless of the size of the town.
+ let out=0
+ for(const [i,q] of list.entries()){
+  if(q.kind==='walk'){
+   const first=list[i-1]
+   if(q.job==='pair'&&first?.legs===q.legs){
+    Object.assign(q,{on:first.on,off:first.off,home:first.home,shift:first.shift})
+    continue
+   }
+   if(q.job!=='porter'&&q.off>DAY&&out<9){out+=q.job==='pair'?2:1;continue}
+   q.on=max(q.on,-56+i%100)
+   const close=1250+i*31%100,stop=q.legs[0].at
+   // Finish a circuit at the same stop every day. In the lanes this
+   // stop is already the resident's front door.
+   q.shift=(q.shift%q.span+q.span)%q.span
+   q.off=close-(close+q.shift)%q.span
+   if(q.off<1150){q.off=close;q.shift=(q.span-close%q.span)%q.span}
+   if(!q.lane&&doors.length){
+    const gap=p=>hypot(p.x-stop.x,p.z-stop.z)
+    const door=doors.reduce((a,b)=>gap(a)<gap(b)?a:b)
+    q.home=yield* path(door,stop)
+   }
+   continue
+  }
+  const child=young.includes(q.as),walk=(q.home?.length||0)/1.15
+  q.off=min(q.off,(child?1350:q.kind==='angler'?1390:1500)-walk-i%43)
+  if(child)q.off=min(q.off,1225+i%14)
+ }
+ // At the door a parent waves the children in from the square.
+ const children=pack||list.find(q=>q.kind==='tag')
+ if(children){
+  const gap=p=>hypot(p.x-children.x,p.z-children.z)
+  const {x,z}=doors.length?doors.reduce((a,b)=>gap(a)<gap(b)?a:b):children.door||home
+  list.push({as:'goodwife',look:dress('goodwife'),size:1,kind:'call',x,z,a:atan2(x-children.x,z-children.z),clip:'wave',on:children.off-5,off:children.off+6})
+ }
  return {list,goods,bodies,pots}
 }
 const along=(r,run)=>{
@@ -199,9 +235,9 @@ const wrap=a=>atan2(sin(a),cos(a))
 export function whereabouts(q,time){
  // First light comes a little before the turn of the day, and so do they.
  let hour=((time%DAY)+DAY)%DAY;if(hour>2245)hour-=DAY
- if(q.kind==='walk'){
-  if(hour<q.on||hour>q.off)return null
-  const t=((time+q.shift)%q.span+q.span)%q.span;let i=q.legs.length-1;while(i&&q.legs[i].from>t)i--
+ if(q.kind==='walk'&&hour<=q.off){
+  if(hour<q.on)return null
+  const t=(((q.off>DAY?time:hour)+q.shift)%q.span+q.span)%q.span;let i=q.legs.length-1;while(i&&q.legs[i].from>t)i--
   const l=q.legs[i],s=t-l.from,out=i%2===0,cart=q.load==='barrow',[gait,thing]=q.job==='porter'&&(out||cart)?loads[q.load]:['walk',q.thing]
   const prev=q.legs[(i+q.legs.length-1)%q.legs.length]
   if(s<l.stay){
@@ -231,6 +267,7 @@ export function whereabouts(q,time){
   if(s<17.02&&s>.02)return {x,z,a:atan2(sin(at)*way,-cos(at)*way),clip:'run',run:full*u*q.r/q.size,thing:null,walking:false,quick:true}
   return {x,z,a:atan2(x-q.x,z-q.z),clip:['cheer','clap','hear','wave','chat'][(k+q.i)%5],run:s-17,thing:null}
  }
+ if(q.kind==='walk'&&!q.home)return null
  const walk=q.home?q.home.length/1.15:0
  if(hour<q.on-walk||hour>q.off+walk)return null
  if(hour<q.on&&q.home){const run=(hour-q.on+walk)*1.15,p=along(q.home,run);return {...p,clip:'walk',run,thing:null,walking:true}}
@@ -250,9 +287,9 @@ export function makeBustle(site,throng,share=1){
  const lots=()=>{
   goods=stock(plan.goods.map(([n,x,y,z,a,s,p])=>piece(n,x,y,z,a,s,null,p)));site.root.add(goods)
   for(const [x,y,z,a] of plan.pots||[]){const pot=stewpot(),fire=kindled(x,y,z);pot.position.set(x,y,z);pot.rotation.y=a;fire.visible=false;site.root.add(pot,fire);pots.push({pot,fire,x,y,z})}
-  plan.list.forEach((q,i)=>{if((i*.618)%1<share||q.kind==='champ'){here.push({q,who:throng.add({as:q.as,look:q.look,size:q.size}),x:0,y:0,z:0,a:0,seen:false,dodge:0,lag:0,px:0,pz:0,ox:0,oz:0,voice:i%3+(women.has(q.as)?3:0)});const h=here.at(-1);h.group={visible:true,position:h};h.hail=(secs,at)=>{h.held={secs,left:secs}};h.nudge=()=>{}}});ready=true
+  plan.list.forEach((q,i)=>{if((i*.618)%1<share||q.kind==='champ'||q.kind==='call'){here.push({q,who:throng.add({as:q.as,look:q.look,size:q.size}),x:0,y:0,z:0,a:0,seen:false,dodge:0,lag:0,px:0,pz:0,ox:0,oz:0,voice:i%3+(women.has(q.as)?3:0)});const h=here.at(-1);h.group={visible:true,position:h};h.hail=(secs,at)=>{h.held={secs,left:secs}};h.nudge=()=>{}}});ready=true
  }
- function update(dt,time,eye,busy){
+ function update(dt,time,eye,busy,g){
   if(!ready){
    if(job){const start=performance.now();do{const r=job.next();if(r.done){plan=r.value||{list:[],goods:[],bodies:[]};known.set(d,plan);job=null}}while(job&&performance.now()-start<(busy?30:2))}
    if(!plan)return
@@ -264,7 +301,10 @@ export function makeBustle(site,throng,share=1){
   for(const [n,h] of here.entries()){
    const {q}=h;h.lag=h.held?h.lag+dt:max(0,h.lag-dt*.35)
    let p=q.go?dash(q,time):whereabouts(q,time-h.lag)
-   if(!q.go&&(shelter.wet||h.cover))p=shelter.seek(h,p,time,t=>whereabouts(q,t-h.lag),{key:n+q.x*3||n,slow:q.as==='crone'||q.as==='elder',own:q.lane&&q.home||null,brave:q.lane&&q.kind==='walk'?1:q.kind==='angler'?.6:q.kind==='champ'?1:q.job==='porter'?.4:q.kind==='scene'?.1:.16,seen:h.seen})
+   if(!q.go&&p&&q.kind!=='call'&&(shelter.wet||h.cover))p=shelter.seek(h,p,time,t=>whereabouts(q,t-h.lag),{key:n+q.x*3||n,slow:q.as==='crone'||q.as==='elder',own:q.lane&&q.home||null,brave:q.lane&&q.kind==='walk'?1:q.kind==='angler'?.6:q.kind==='champ'?1:q.job==='porter'?.4:q.kind==='scene'?.1:.16,seen:h.seen})
+   if(p&&q.kind==='call'&&g?.mode==='play'&&h.called!==floor(time/DAY)&&hypot(q.x-eye.x,q.z-eye.z)<26){
+    h.called=floor(time/DAY);g.sound?.words?.('Children! Come in for supper!',{by:'A mother',at:{...d.world(q.x,q.z),y:d.level(q.x,q.z)+1.5},rank:1})
+   }
    // Out this late you bring your own light.
    if(p&&dark&&q.kind==='walk'&&p.clip==='walk'&&(q.job!=='pair'||q.side<0))p.thing='lantern'
    if(!p){h.who.hide();h.seen=false;continue}

@@ -156,9 +156,7 @@ export function rounds(d){
   w.legs.set(n,l);for(const k of w.legs.keys())if(abs(k-n)>1)w.legs.delete(k)
   return l
  }
- r={who,ok,talk,map,slot,lap:slot*(errands+1),
-  // Town coordinates, and a facing for the figure. walk is 0 once arrived.
-  at(k,now){
+ function errand(k,now){
    const w=who[k];if(!w?.home)return null
    const t=now-w.shift,n=floor(t/slot),s=t-n*slot,l=leg(w,n)
    if(!l.route||s>=l.walk)return {x:l.to.x,z:l.to.z,a:l.to.a,walk:0,act:l.to.act,errand:l.to,since:s-l.walk,left:slot-s,n}
@@ -167,6 +165,32 @@ export function rounds(d){
    const {points,run:at}=l.route;let i=1;while(i<at.length-1&&at[i]<run)i++
    const f=(run-at[i-1])/max(.001,at[i]-at[i-1]),[ax,az]=points[i-1],[bx,bz]=points[i]
    return {x:ax+(bx-ax)*f,z:az+(bz-az)*f,a:atan2(ax-bx,az-bz),nx:(bx-ax)/max(.001,at[i]-at[i-1]),nz:(bz-az)/max(.001,at[i]-at[i-1]),walk:min(1,.25+s),act:'',errand:l.to,left:slot-s,n}
+ }
+ const doors=ok.filter(p=>p.act==='knock')
+ r={who,ok,talk,map,slot,lap:slot*(errands+1),
+  at(k,now){
+   const w=who[k];if(!w?.home)return null
+   const hour=((now+155)%2400+2400)%2400-155,off=1240+k*47%145
+   if(w.kind==='guard'){
+    const p=errand(k,now)
+    if(hour>1300&&!p.walk)p.act=p.act==='warm'?'warm':'gaze'
+    return p
+   }
+   if(hour<=off)return errand(k,now)
+   if(hour>1550)return null
+   // Walk from the actual end of the shift, even when it ends halfway
+   // along a leg. Reuse the path on every subsequent frame that night.
+   const evening=floor((now+155)/2400)
+   if(w.evening!==evening){
+    const a=errand(k,evening*2400+off),gap=b=>hypot(b.x-a.x,b.z-a.z)
+    const door=doors.reduce((p,q)=>!p||gap(q)<gap(p)?q:p,null)
+    w.back=door&&way(map,a,door);w.evening=evening
+   }
+   const run=(hour-off)*1.32,r=w.back
+   if(!r||run>=r.length)return null
+   let i=1;while(i<r.run.length-1&&r.run[i]<run)i++
+   const [x,z]=r.points[i-1],[X,Z]=r.points[i],span=max(.001,r.run[i]-r.run[i-1]),nx=(X-x)/span,nz=(Z-z)/span
+   return {x:x+nx*(run-r.run[i-1]),z:z+nz*(run-r.run[i-1]),nx,nz,a:atan2(-nx,-nz),walk:1,act:'',n:0,left:r.length-run}
   }}
  known.set(d,r);return r
 }

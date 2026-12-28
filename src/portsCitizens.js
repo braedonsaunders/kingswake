@@ -298,6 +298,10 @@ export function actor(site,i,palette){
   }
   let walk=0,turning=9
   const now=g?.w?.time??t
+  const hour=hourOf(now)
+  if(fishing&&(hour>1320||hour<-40)||stall?.supper&&(hour<1210+stall.supper*40||hour>1850+stall.supper*60)){
+   group.visible=false;return
+  }
   const beat=max(0,min(.1,t-seenAt));seenAt=t
   if(held&&((held.left-=beat)<0||hypot(eye.x-group.position.x,eye.z-group.position.z)>4.6))held=null
   lag=held?lag+beat:max(0,lag-beat*.35)
@@ -389,7 +393,7 @@ export function actor(site,i,palette){
    group.rotation.y=stall.a
   }else if(stall){
    // A stall is shut at night. An inn is not.
-   if(!stall.host&&g?.w){const h=hourOf(g.w.time);if(h>1530+i*7%60||h<-40){group.visible=false;return}}
+   if(!stall.host&&g?.w){const h=hourOf(g.w.time);if(h>1320+i*7%60||h<-40){group.visible=false;return}}
    // Whoever is spoken to over the bar leaves the glasses alone for a minute.
    group.rotation.y=stall.a+PI+(rag?0:.32*sin(t*.7+i))
   }else{

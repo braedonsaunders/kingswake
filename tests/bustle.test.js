@@ -42,3 +42,19 @@ test('nobody walks through a wall, over the water or in jumps',()=>{
 test('the goods stand on the ground and off the middle of the street',()=>{
  for(const {p,d,goods} of towns){assert.ok(goods.length>40,p.id);for(const [n,x,y,z] of goods){assert.ok(y>.9,`${p.id}: ${n} at ${x.toFixed(1)},${z.toFixed(1)} is under water`);assert.ok(y-d.level(x,z)<1.6,`${p.id}: ${n} floats`)}}
 })
+
+test('children are called in before dusk, porters and anglers go home, the watch stays out',()=>{
+ for(const {p,d,list} of towns){
+  const day=rounds(d),calls=list.filter(q=>q.kind==='call')
+  assert.ok(calls.length||!list.some(q=>q.kind==='tag'),p.id+' needs a supper call')
+  for(const q of calls)assert.equal(whereabouts(q,q.on+1).clip,'wave')
+  for(const q of list){
+   if(['lad','cub','lass'].includes(q.as))assert.equal(whereabouts(q,1380),null,p.id+' child at 20:00')
+   if(q.job==='porter'||q.kind==='angler')assert.equal(whereabouts(q,1450),null,p.id+' after work')
+   if(whereabouts(q,1580))assert.ok(q.kind==='walk'&&q.job!=='porter',p.id+' '+q.kind)
+  }
+  const outside=day.who.filter(w=>day.at(w.k,1580))
+  assert.ok(outside.length&&outside.every(w=>w.kind==='guard'),p.id)
+  assert.ok(list.filter(q=>whereabouts(q,1580)).length<=10,p.id)
+ }
+})

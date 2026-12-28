@@ -118,6 +118,12 @@ function settlement(scene,chart,port,quality){
    site.vendors.push({guest:true,rival:side<0&&rivalAt(port.id),x:inn.x+table.x+side*table.w*.16,
     z:inn.z+table.z+side*.904,y:inn.y,a:side<0?Math.PI:0})
   }
+  // The far ends of the benches fill for supper. Leave the middle
+  // open so the player and a friend can still sit down.
+  for(const side of [-1,1]){
+   site.vendors.push({guest:true,supper:side,x:inn.x+table.x-side*(table.w/2-.38),
+    z:inn.z+table.z+side*.904,y:inn.y,a:side<0?Math.PI:0})
+  }
  }
  const inner=d.lots.filter(p=>p.great)
  const parts=[...d.decks,...d.lots.filter(p=>!p.great),...(d.front?.list||[]),...(d.finger?[d.finger]:[])]
@@ -254,7 +260,7 @@ export function makePorts(scene,chart,quality='balanced'){
      const want=share*(g.options?.crowd??100)/100
      if(site.bustle&&site.bustle.share!==want){site.bustle.dispose();site.bustle=null}
      site.bustle??=makeBustle(site,throng,want)
-     site.bustle.update(dt,g.w?.time??t,seen,first)
+     site.bustle.update(dt,g.w?.time??t,seen,first,g)
     }
     site.shadow??=softShadows(site.root,d,count+100)
     site.shadow.update(site.bustle?[...people,...site.bustle.feet(eye)]:people)
