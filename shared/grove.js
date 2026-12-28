@@ -4,6 +4,8 @@ import {district} from './streets.js'
 import {clearings} from './clearings.js'
 import {siteCleared,sitesNear} from './sites.js'
 import {hoards} from './treasure.js'
+import {yardAt,planted} from './farms.js'
+import {roadGap} from './farmland.js'
 
 export const spacing=4.5
 const heightScale=[1.53,.97,1.1,1.2]
@@ -123,6 +125,14 @@ export function groveCell(chart,i,j,within){
    return null
   }
   const m=c.mix(x,z),kind=c.kind(x,z),w=c.forest(x,z),shut=w.shut
+  if(kind===5&&roadGap(z)<4.4)return null
+  const grows=planted(chart,x,z)
+  if(grows){
+   if(chance>(grows===3?.8:.2)||kind!==5)return null
+   const s=(grows===3?.62+.3*v:.98+.34*v)
+   return {id,type:'tree',name:treeNames[grows],x,y,z,s,angle,height:15*s,radius:stout[grows]*s,form:grows}
+  }
+  if(yardAt(chart,x,z,3))return null
   // Cedar and black ash stand with their feet in the water.
   bank=max(bank,m[2]*min(1,max(0,(y-.04)*6)))
   const woods=.34+.5*shut+(cover-.5)*.9,edge=4*m[0]*(m[5]+m[6])

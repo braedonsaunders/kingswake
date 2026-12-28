@@ -47,6 +47,13 @@ await run('sea',afloat(560),async v=>{
  await wait(9000);await v.snap('1-alongside');await v.key('KeyF',90);await wait(2200);say(await v.tell());await v.snap('2-aboard');await wait(5000)
  say(await v.page.evaluate(()=>({tow:window.kw.p.ship.tow,ship:[window.kw.p.ship.x,window.kw.p.ship.z]})));await v.page.evaluate(()=>{const g=window.kw;g.night.pose=c=>{const s=g.steamers.list.find(l=>l.s.id==='augusta').at,w=(x,z)=>[s.x+x*Math.cos(s.yaw)-z*Math.sin(s.yaw),s.z+x*Math.sin(s.yaw)+z*Math.cos(s.yaw)],a=w(-34,-40),b=w(-7,0);c.position.set(a[0],13,a[1]);c.lookAt(b[0],4,b[1]);return true}});await wait(1500);await v.snap('3-tow');await v.page.evaluate(()=>{window.kw.night.pose=()=>false});await wait(300);await v.key('KeyE',90);await wait(3500);say(await v.tell());await v.snap('4-back');await v.key('KeyW',400);await wait(6000);say(await v.page.evaluate(()=>({mode:window.kw.mode,yard:window.kw.p.atYard,ship:[window.kw.p.ship.x,window.kw.p.ship.z,window.kw.p.ship.speed,window.kw.p.ship.active]})));await v.snap('5-sailing')
 })
+// Aboard from one's own ship, a walk, and home again.
+await run('back',afloat(560),async v=>{
+ await wait(9000);await v.key('KeyF',90);await wait(3000);say(await v.tell());await v.snap('1-aboard')
+ for(let i=0;i<30;i++){const d=await v.page.evaluate(()=>window.kw.walker.deck&&{x:window.kw.walker.deck.x,z:window.kw.walker.deck.z,yaw:window.kw.walker.deck.yaw});if(!d)break;if(/Back aboard/.test((await v.tell()).prompt||''))break;await v.page.evaluate(([x,z])=>{const g=window.kw,d=g.walker.deck,a=Math.atan2(x-d.x,-(z-d.z));g.walker.yaw+=Math.atan2(Math.sin(a-d.yaw),Math.cos(a-d.yaw))},[-6.4,plank.z]);await v.key('KeyW',160)}
+ say(await v.tell());await v.snap('2-gate');await v.key('KeyE',90);if(process.env.TWICE)await v.key('KeyE',90);await wait(2500);await v.snap('3-home')
+ say(await v.page.evaluate(()=>({mode:window.kw.mode,walker:!!window.kw.walker,travel:window.kw.p.travel,active:window.kw.p.ship.active,speed:window.kw.p.ship.speed,open:document.body.className})));await v.key('KeyW',400);await wait(2500);await v.snap('4-sailing')
+})
 await run('hail',afloat(560,({p,s})=>{const q=toWorld(s,-150,-30);Object.assign(p.ship,{x:q.x,z:q.z})}),async v=>{
  await wait(3500);say(await v.tell());await v.snap('1-far');await v.key('KeyF',90);await wait(16000);say(await v.tell());await v.snap('2-stopped')
 })

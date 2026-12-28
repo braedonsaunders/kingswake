@@ -117,6 +117,11 @@ SOUNDS = {
     'eagle': one('A bald eagle calls once: a weak high piping whistling chatter of quick descending chirps, over a wide lake' + FAR, 4, 3, most=4),
     'heron': one('A great blue heron gives one or two harsh deep croaks, fraaank, as it takes off' + DRY, 3, 3, most=2.6),
     'baa': one('One sheep bleats once in a field, short and natural' + DRY, 2, 4, most=1.8),
+    # The clay plain
+    'cluck': one('One brown hen clucks softly to herself two or three times, close, farmyard' + DRY, 1.5, 4, most=1.4),
+    'squawk': one('One hen startled by somebody, short indignant squawk and a flurry of wings' + DRY, 1.4, 3, most=1.4),
+    'cockcrow': one('One farmyard rooster crows once at sunrise, outdoors, a little way off' + FAR, 3, 2, most=3),
+    'moo': one('One dairy cow lows once, long and calm, across a field' + FAR, 3, 2, most=3),
     'blow': one('A startled white-tailed deer blows one short sharp breathy snort alarm' + DRY, 2, 2, most=1.4),
     'otter': one('A river otter chirps and chuckles playfully, short bright squeaks' + DRY, 3, 3, most=2.4),
     'chitter': one('A raccoon chitters and purrs quietly to itself, short' + DRY, 3, 2, most=2.4),

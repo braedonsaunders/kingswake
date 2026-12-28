@@ -8,6 +8,7 @@ import {road} from './road.js'
 import {makeOutposts} from './outposts.js'
 import {makeSites} from './sites.js'
 import {makeArchery} from './archery.js'
+import {makeFarms} from './farms.js'
 import {makeWildlife,dressBeasts} from './wildlife.js'
 import {makeSkiffs} from './skiffs.js'
 import {makeSplashes} from './splashes.js'
@@ -79,11 +80,11 @@ export async function province(renderer,chart,g,api){
  const isle=g.isle=makeManitou(scene,chart,g,sites.palette)
  const lamp=new T.PointLight(0xffbb65,0,16);scene.add(lamp);let shade=1
  const forests=woodland(scene,chart,quality),towns=makePorts(scene,chart,quality);g.towns=towns
- const holds=g.holds=makeHolds(scene,chart,g,towns.throng,quality);g.seaWave=sea.wave;g.shore=chart
+ const holds=g.holds=makeHolds(scene,chart,g,towns.throng,quality),farms=g.farms=makeFarms(scene,chart,g,sites.palette,quality,towns.throng);g.seaWave=sea.wave;g.shore=chart
  const traffic=g.traffic=makeTraffic(scene,chart,g,towns.throng,quality,sea.uniforms)
  traffic.ferries.call=(...a)=>g.ferry?.call(...a)
  const line=g.steamers=makeSteamships(scene,chart,g,towns.throng,quality,sea.uniforms)
- const indoors=eye=>[...(towns.rooms?.(eye)||[]),...sites.rooms(eye),...line.rooms(eye)]
+ const indoors=eye=>[...(towns.rooms?.(eye)||[]),...sites.rooms(eye),...farms.rooms(eye),...line.rooms(eye)]
  const dusk=sea.uniforms.dusk={value:0},echoes=g.echoes=makeEchoes(scene,chart,g,sites.palette,quality,{...api,wave:sea.wave,dusk,hush:forests.hush})
  const adapt=frameScale(quality)
  const compose=optics(renderer,camera,sea.uniforms,quality)
@@ -153,7 +154,7 @@ export async function province(renderer,chart,g,api){
   g.safe('outposts',()=>outposts.inspect(g,camera))
   g.safe('battle',()=>battle.update(dt,camera))
   g.safe('outposts',()=>outposts.update(g,camera))
-  g.safe('sites',()=>sites.update(dt,camera));g.safe('drift',()=>drift.update(dt,camera));g.safe('islands',()=>isle.update(dt,camera));g.safe('quay rooms',()=>rooms.update(dt,camera,g.night?.dark||0));g.safe('great halls',()=>civic.update(dt,camera,g.night?.dark||0));g.safe('toll bell',()=>bell.update(dt,camera,g.night?.dark||0));g.safe('quest folk',()=>asking.update(dt,camera,g.night?.dark||0));g.safe('balloons',()=>balloons.update(dt,camera));g.safe('fan',()=>fans.update(dt,camera));g.safe('thieves',()=>thieves.update(dt,camera));g.safe('buoys',()=>buoys.update(dt,camera,sea.wave));g.safe('archery',()=>archery.update(dt,camera));g.safe('steamer',()=>steamer.update(dt,camera,sea.wave))
+  g.safe('sites',()=>sites.update(dt,camera));g.safe('farms',()=>farms.update(dt,camera));g.safe('drift',()=>drift.update(dt,camera));g.safe('islands',()=>isle.update(dt,camera));g.safe('quay rooms',()=>rooms.update(dt,camera,g.night?.dark||0));g.safe('great halls',()=>civic.update(dt,camera,g.night?.dark||0));g.safe('toll bell',()=>bell.update(dt,camera,g.night?.dark||0));g.safe('quest folk',()=>asking.update(dt,camera,g.night?.dark||0));g.safe('balloons',()=>balloons.update(dt,camera));g.safe('fan',()=>fans.update(dt,camera));g.safe('thieves',()=>thieves.update(dt,camera));g.safe('buoys',()=>buoys.update(dt,camera,sea.wave));g.safe('archery',()=>archery.update(dt,camera));g.safe('steamer',()=>steamer.update(dt,camera,sea.wave))
   if(!g.stilled)g.safe('wildlife',()=>wildlife.update(dt,camera))
   g.safe('splashes',()=>splashes.update(dt));g.safe('dragonflies',()=>flies.update(dt,camera,sea.uniforms.day.value>.55&&sea.uniforms.rain.value<.05&&!sea.uniforms.submerged.value))
   // One lamp for the lantern in the hand, or for the light that got out of the jar.

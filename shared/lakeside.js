@@ -8,6 +8,7 @@ import {marches} from './marches.js'
 import {campObstacle} from './combat.js'
 import {siteAt,siteFloor,siteOver,siteBlocked,siteCleared} from './sites.js'
 import {holdError} from './holds.js'
+import {farmBlocked,farmFloor,homeNear} from './farms.js'
 
 export const square=(x,z)=>Math.floor(x/16)+Math.floor(z/16)*16384
 const neighbours=[[-1,0],[0,-1],[1,0],[0,1]]
@@ -142,6 +143,8 @@ export function outpostError(w,chart,b){
  if(held)return held
  const [sx,sz]=size(b)
  if(siteCleared(b.x,b.z,3)||siteAt(b.x,b.z)&&b.kind!=='deck'&&siteCleared(b.x,b.z,9))return 'This ground is spoken for'
+ const farm=(chart.source||chart).country?homeNear(chart.source||chart,b.x,b.z):null
+ if(farm&&distance(b,farm)<48)return 'Somebody farms here. Ask them for the next lot.'
  const town=townAt(chart,b.x,b.z)
  if(town){
   for(let x=-sx/2;x<=sx/2;x++)for(let z=-sz/2;z<=sz/2;z++){
@@ -180,7 +183,7 @@ export function outpostError(w,chart,b){
 export function nearbyGround(chart,p,x,z,w){
  const town=townAt(chart,x,z)
  let y=town?.reserved(x,z)?town.ground(x,z):chart.floor(x,p.y,z)
- y=Math.max(y,siteFloor(x,z,p.y,p.y<0?1.1:.62))
+ y=Math.max(y,siteFloor(x,z,p.y,p.y<0?1.1:.62),farmFloor(chart.source||chart,x,z,p.y))
  if(w)for(const b of w.builds){const span=13+(b.jetty||(b.stage?30:0));if(!b.done||Math.abs(b.x-x)>span||Math.abs(b.z-z)>span)continue
   const deck=Math.max(floorAt(b,x,z,p.y),approachFloor(b,x,z))
   if(deck<=p.y+(p.y<0?1.1:.6))y=Math.max(y,deck)
@@ -271,6 +274,7 @@ export function walkable(chart,p,x,z,w){
   }
  }
  if(siteBlocked(x,y,z,w?.sites)&&!siteBlocked(p.x,p.y,p.z,w?.sites))return false
+ if(farmBlocked(chart.source||chart,x,z,y,w)&&!farmBlocked(chart.source||chart,p.x,p.z,p.y,w))return false
  // A pond, or a river above the lake, has a level of its own.
  const lake=y<-.01&&chart.water(x,z),pool=lake?null:chart.still?.(x,z)??null
  const level=pool??0,wet=lake||pool!==null&&y<pool-.01

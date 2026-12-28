@@ -1,5 +1,5 @@
 import {field} from '../shared/grove.js'
-import {lotAt,lotEdge} from '../shared/farmland.js'
+import {lotAt,lotEdge,roadGap,mown} from '../shared/farmland.js'
 
 // Which plant grows on which ground, by what really grows there: cattail and
 // wild rice in the river mouths, leatherleaf and cottongrass on the bogs,
@@ -47,10 +47,14 @@ export function undergrowth(c,x,z,y,bush,pick,scale,roll){
   return pick<.17?say(joepye,1+.6*scale,1+.5*scale,.9):pick<.32?say(sedge,.5+.3*scale,.8+.4*scale,.85+.3*patch):say(ferns,.5+.35*scale,.8+.4*scale,.8+.35*patch)
  }
  if(kind===5){
-  const lot=lotAt(x,z),edge=lotEdge(x,z),k=lot.crop
+  const lot=lotAt(x,z),edge=lotEdge(x,z),k=lot.crop,road=roadGap(z)
+  // Two ruts with a strip of grass between them, and a verge nobody mows.
+  if(road<3)return !bush&&(road<.42||road>1.35)&&pick<(road<.42?.6:.5+.14*road)&&say(pick<.2?fescue:grass,(.09+.1*scale)*(road>1.9?1.7:1),.5+.3*scale,.9+.2*patch)
+  if(c.yard?.(x,z))return !bush&&pick<.5&&say(pick<.3?grass:fescue,.08+.11*scale,.5+.3*scale,.9+.25*patch)
   // Hedges of weeds and wild plums along the lot lines.
   if(edge<2.6)return bush?pick<.42&&(pick<.2?say(choke,1.2+scale,1.4+scale,.8):say(goldenrod,1+.3*scale,1.1+.3*scale,.95)):pick<.72&&(pick<.12?say(goldenrod,.8+.4*scale,.7,1):pick<.22?say(aster,.6+.3*scale,.6,.95):say(pick<.45?bluejoint:grass,.5+.5*scale,1,.95))
   if(edge<4||k===4)return false
+  if(mown(lot))return !bush&&pick<.8&&say(pick<.5?grass:timothy,.09+.08*scale,.5+.3*scale,1.06+.25*patch)
   if(k===1)return pick<.96&&say(wheat,(.84+.16*scale)*(.92+.16*patch),bush?1.9:.92+.2*scale,(.92+.24*patch)*.95)
   if(k===2)return pick<.8&&say(buckwheat,.5+.2*scale,bush?1.7:.78+.2*scale,.82+.24*patch)
   if(k===3)return bush?pick<.6&&say(bluejoint,.6+.2*scale,1.8,.8+.25*tint):pick<.86&&say(pick<.32?timothy:pick<.4?bluejoint:grass,(pick<.4?.66:.42)+.24*scale,1+.3*scale,.88+.3*patch)

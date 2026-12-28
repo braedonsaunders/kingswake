@@ -194,6 +194,8 @@ export async function crossing(g,view,api){
   const fan=g.fans.near()
   if(fan)add(1,fan,{focus:true,text:g.fans.prompt(fan),go:()=>g.fans.talk(fan)})
   if(hall)add(hall.v+(hall.x===undefined?1.5:0),hall.x===undefined?null:hall,{focus:!hall.still,text:hall.text+(hall.hint?' <span class="hint">'+hall.hint+'</span>':''),still:hall.still,go:hall.go||(()=>{})})
+  const rural=g.farms.near()
+  if(rural)add(rural.v,rural.v>2?null:rural,{focus:rural.v<1.2,text:rural.text,go:rural.go})
   const civic=g.great.near()
   if(civic)add(civic.v,civic,{focus:true,text:civic.text+(civic.hint?' <span class="hint">'+civic.hint+'</span>':''),go:civic.go})
   if(peal)add(.7,peal,{focus:true,text:g.toll.verb(peal),go:()=>g.toll.use(peal)})
@@ -319,7 +321,7 @@ export async function crossing(g,view,api){
   // Somebody you have asked after comes before anywhere you meant to go.
   const seek=!danger&&g.town.seeking(),chosen=g.first.step>0&&(g.hunt||g.shorePin||g.picked||g.quests.pinned()||g.lakePin&&g.lakePin.name!==empty.name)
   if(chosen&&g.lakePin?.name===empty.name)g.lakePin=null
-  const begin=g.boarders.guide()||g.raids.guide()||!danger&&!seek&&!chosen&&g.first.guide(),pin=!begin&&!seek&&(site||v.builds.find(b=>b.id===g.shorePin)||(g.hunt&&hunt)||g.lakePin)
+  const begin=g.boarders.guide()||g.raids.guide()||!danger&&g.farms.guide()||!danger&&!seek&&!chosen&&g.first.guide(),pin=!begin&&!seek&&(site||v.builds.find(b=>b.id===g.shorePin)||(g.hunt&&hunt)||g.lakePin)
   const clue=!pin&&!danger&&g.quests.guide(),home=seek||!pin&&!danger&&!g.quests.pinned?.()&&g.town.guide(),story=begin||home||clue,person=!!seek
   const steps=q.swim&&town&&{...town.world(0,town.tip+4.3),y:0}
   const grip=q.swim&&pierLanding(town,q,g.w.province)

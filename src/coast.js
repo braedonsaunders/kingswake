@@ -123,6 +123,21 @@ function shoreMaterial(chart,firepit){
     float rows=mix(.5+.5*sin((fract(crops*7.)<.5?p.x:p.z)*8.2),.5,smoothstep(35.,110.,range));
     float ploughed=step(.82,crops),stubble=step(crops,.32),wheaten=step(crops,.56)-stubble,blooming=step(crops,.66)*step(.56,crops);
     float line=1.-smoothstep(.006,.016,abs(fract(p.x/182.+.13*sin(p.z*.004)+.5)-.5));
+    // Every second line across is a road: two ruts, and grass where the horse walks.
+    float road=abs(p.z-820.*floor(p.z/820.+.5))+.35*(broad.r-.5)+.3*(needles.r-.5)*step(range,60.);
+    float rut=crop*(1.-smoothstep(.24,.44,abs(road-.84)))*left*(1.-smoothstep(60.,240.,range)*.35);
+    float lane_=crop*(1.-smoothstep(1.9,3.1,road))*left;
+    ploughed*=1.-smoothstep(3.6,2.6,road);
+    // Turned earth: a crest and a trench every two feet, and the light on one side of each.
+    float turn=fract(crops*7.)<.5?p.x:p.z,fade_=1.-smoothstep(.12,.42,fwidth(turn));
+    vec2 sunside=vec2(.6);
+    #if NUM_DIR_LIGHTS > 0
+    {vec3 sunF=directionalLights[0].direction*mat3(viewMatrix);sunside=vec2((fract(crops*7.)<.5?sunF.x:sunF.z)/max(.25,sunF.y),sunF.y);}
+    #endif
+    vec4 lumps=texture2D(minerals,p.xz*1.9+.31);
+    float clod=(needles.r-.5)*.8+(mid.g-.5)*.5+(needles.a-.5)*.6+(lumps.r-.5)*.9*fade_;
+    float w0=turn*8.2+clod*1.6,crest=.5+.5*sin(w0)+clod*.55,crest1=.5+.5*sin(w0+.9*sign(sunside.x))+clod*.4;
+    float turned=ploughed*crop;
     soil(L_MUD,grid.xz,left*crop*mix(.3,.95,ploughed),mix(vec3(1.05,.86,.66),vec3(1.22,.98,.76),rows)*mix(1.,.72+.4*rows,ploughed));
     soil(L_GRASS,grid.xz,left*crop*(1.-ploughed*(1.-line))*mix(.62+.38*rows,.3+.7*rows,stubble),mix(mix(vec3(.86,.98,.46),vec3(1.72,1.45,.86),max(stubble,wheaten*.8)),vec3(.8,.95,.5),line));
     left*=1.-crop*.96;
@@ -143,6 +158,13 @@ function shoreMaterial(chart,firepit){
     soil(L_MOSS,grid.xz,left*cushion*(1.-.6*leafy)*1.1,vec3(.62,.86,.3));
     soil(L_GRASS,grid.xz,left*(1.-litter*forest)*(1.-forest)*.9,vec3(.74,.84,.5));
     soilEnd();
+    if(turned>.01){
+     float relief=clamp(1.+(crest-crest1)*clamp(abs(sunside.x),.35,1.6)*1.1,.35,1.7)*mix(.5,1.15,smoothstep(.05,.75,crest));
+     vec3 loam=mix(vec3(.062,.04,.026),vec3(.15,.105,.068),smoothstep(.2,.95,crest+.25*(mid.b-.5)))*(.55+.5*needles.g+.45*mix(.5,smoothstep(.3,.7,lumps.g),fade_));
+     soilC=mix(soilC,loam*mix(1.,relief,fade_),turned*.93*(1.-steep));
+    }
+    soilC=mix(soilC,mix(vec3(.1,.115,.038),vec3(.17,.15,.065),mid.g)*(.6+.8*needles.g),lane_*.8);
+    soilC=mix(soilC,mix(vec3(.21,.16,.108),vec3(.14,.1,.066),smoothstep(.45,.6,mid.b))*(.62+.76*needles.b),rut*.94);
     // Between the leaves it is dark. A floor all of one brown is a carpet.
     float woods=(1.-steep)*(1.-beach)*(1.-bare)*uncut*(1.-min(1.,crop+dune+mire))*(1.-bald);
     soilC*=mix(1.,clamp(.28+7.4*dot(soilC,vec3(.3,.6,.1)),.34,1.5),woods*(1.-.75*soilFar)*.85)*mix(1.,.82,woods);
@@ -172,6 +194,7 @@ function shoreMaterial(chart,firepit){
     field_=mix(mix(field_,vec3(.4,.27,.075),wheaten),mix(vec3(.21,.2,.09),vec3(.36,.34,.22),mid.r),blooming);
     field_=mix(mix(field_,vec3(.15,.1,.062),ploughed),vec3(.075,.11,.035),line*.8);
     distant=mix(distant,field_*(.8+.35*mid.g),crop);
+    {float wide_=max(1.7,fwidth(p.z)*.8);distant=mix(distant,vec3(.235,.185,.125),crop*(1.-smoothstep(wide_*.8,wide_*1.7,road))*min(1.,2.6/wide_));}
     distant=mix(distant,mix(vec3(.17,.185,.055),vec3(.25,.215,.085),mid.b),lea*.9);
     distant=mix(distant,mix(vec3(.155,.135,.055),vec3(.095,.115,.04),smoothstep(.4,.6,mid.b))*(.7+.6*mid.r),mire);
     distant=mix(distant,mix(shield_,vec3(.085,.09,.05),crack*.6)*(.8+.4*mid.a),dome*.9);

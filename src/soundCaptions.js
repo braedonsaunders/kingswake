@@ -3,14 +3,14 @@
 const {sin,cos,hypot,atan2}=Math
 const once={
  gull:'Gulls',songbird:'A bird sings',raven:'A raven',woodpecker:'A woodpecker at work',owl:'An owl',loon:'A loon calls',wolf:'Wolves, a long way off',heron:'A heron croaks',eagle:'An eagle',bear:'A bear',huff:'Something breathes out',moose:'A moose bellows',blow:'Something blows in the water',
- 'dog-bark':'A dog barks','dog-whine':'A dog whines',baa:'Sheep','thunder-near':'Thunder, close','thunder-far':'Distant thunder',foghorn:'A horn in the fog','steam-whistle':'A steam whistle',iceboom:'The ice booms',
+ cockcrow:'A cock crows',moo:'A cow',squawk:'A hen objects','dog-bark':'A dog barks','dog-whine':'A dog whines',baa:'Sheep','thunder-near':'Thunder, close','thunder-far':'Distant thunder',foghorn:'A horn in the fog','steam-whistle':'A steam whistle',iceboom:'The ice booms',
  'bell-town':'The town bell','bell-ship':'A ship’s bell','bell-alarm':'Alarm bell',bellwatch:'The bell of the watch',bell:'A bell','guard-whistle':'A guard’s whistle',horn:'A war horn',
  'cannon-near':'Cannon fire','cannon-far':'Guns, far off','hull-hit':'The hull is hit','ball-by':'A ball goes past','ball-splash':'A ball hits the water','mast-crack':'A mast cracks','run-aground':'The keel grinds on rock',groan:'The hull groans',luff:'A sail flaps empty',quarters:'All hands to quarters',
  'arrow-by':'An arrow goes past',heartbeat:'Your own heart',door:'A door opens','door-shut':'A door shuts',knock:'Knocking',treefall:'A tree comes down',creak:'Wood creaks',rockfall:'Rock falls',cheer:'Cheering',applause:'Applause',aww:'A crowd says “aww”',splash:'A splash',fish:'A fish jumps',growl:'A growl',
  'isle-kettle':'Something gurgles, under the rock','isle-oldman':'A long groan','isle-fiddler':'Three bars of a waltz','isle-miner':'A knock. Then two more','isle-caller':'Somebody calls','isle-howl':'Howling, out of the ground','isle-breath':'The rock breathes out','isle-squelch':'Your boot squelches','isle-name':'Your name'
 }
 const beds={'isle-organ':'A waltz, over the water',rain:'Rain','rain-roof':'Rain on the roof','rain-canvas':'Rain on the sails',squall:'Wind and driving rain',gale:'The wind gets up',market:'Voices in the market',tavern:'Voices and tankards',fire:'A fire crackles',bonfire:'A bonfire',forge:'A smith at work',harbour:'The noise of a harbour',birds:'Birdsong',pines:'Wind in the pines',crickets:'Crickets',frogs:'Frogs',falls:'Falling water',brook:'Running water',wash:'Water breaking on stones',lap:'Water against the shore',dockyard:'Saws and mallets',deep:'The deep, and nothing else'}
-const often={'cannon-near':5,'cannon-far':8,'arrow-by':3,'dog-bark':9,heartbeat:20,groan:40,luff:12,gull:26,songbird:40,fish:30,creak:25,splash:9,door:6,'door-shut':6}
+const often={cockcrow:50,moo:45,squawk:9,'cannon-near':5,'cannon-far':8,'arrow-by':3,'dog-bark':9,heartbeat:20,groan:40,luff:12,gull:26,songbird:40,fish:30,creak:25,splash:9,door:6,'door-shut':6}
 export function makeSoundCaptions(sound){
  const last=new Map(),was=new Map(),up=[];let box=null
  const on=()=>{const o=sound.options;return o.captions==='on'||(o.captions??'muted')==='muted'&&(o.mute||o.volume===0)}

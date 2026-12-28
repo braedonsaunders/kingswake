@@ -4,6 +4,7 @@ import {makeSwimHands} from './swimHands.js'
 import {makePetHand} from './petHand.js'
 import {makeEating} from './eating.js'
 import {makeOarHands} from './oarHands.js'
+import {makeArmful} from './armful.js'
 import {holdStage} from './hold.js'
 import {lend} from './easel.js'
 import {patience} from './late.js'
@@ -29,7 +30,7 @@ export function viewport(game){
  }
  addEventListener('resize',resize)
  resize()
- let hands,swimming,petting,eating,rowing
+ let hands,swimming,petting,eating,rowing,carrying
  const stage=holdStage()
  // What the player is holding this frame, ready to draw into the world's
  // own picture. It stands in front of the eye, turned with it.
@@ -49,6 +50,9 @@ export function viewport(game){
    }else if(game.bite){
     own=eating??=makeEating(hands.swimArm)
     eating.update(game,innerWidth/innerHeight)
+   }else if(game.farms?.arms?.()){
+    own=carrying??=makeArmful(hands.arm,game.sites.palette)
+    carrying.update(game,innerWidth/innerHeight,game.farms.arms())
    }else if(game.dogs?.hand()){
     own=petting??=makePetHand(hands.swimArm)
     petting.update(game,innerWidth/innerHeight)

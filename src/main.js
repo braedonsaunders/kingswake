@@ -575,6 +575,7 @@ function sharing(){
 function select(k){
  if(g.skiffs?.mine())return k==='hands'?0:note('Both your hands are on the oars')
  if(!k||k==='hands')return stow(false)
+ if(g.p.farm?.carry&&!g.fight)return note('Your arms are full')
  if(!owns(g.p,k))return note('Make this item first')
  if(supplies[k]){send('use',{kind:k});return}
  if(g.p.tool!==k)sound.play(k==='sword'?'sheathe':'tools',.56)
@@ -1117,6 +1118,7 @@ async function start(code,meet=false){
   if(m.type==='inn')m.op==='dog'?g.dogs.event(m):g.keeper.event(m)
   if(m.type==='hall')g.halls?.event(m)
   if(m.type==='great')g.great?.event(m)
+  if(m.type==='farm')g.farms?.event(m)
   if(m.type==='phantom')g.steamer?.event(m)
   if(m.type==='steam')g.steam.event(m)
   if(m.type==='boarders')g.boarders.event(m)
@@ -1143,7 +1145,7 @@ async function start(code,meet=false){
    if(p.hp<g.p.hp)pad.rumble(.9,.6,230)
    const {tool,guard}=g.p
    const lead=p.mate&&m.players.find(o=>o.id===p.mate)
-   Object.assign(g.p,p,{tool,guard,mate:p.mate,race:lead?lead.race:p.race,down:p.down,lifting:p.lifting,doing:p.doing});g.night.hear(p,m.w)
+   Object.assign(g.p,p,{tool,guard,mate:p.mate,race:lead?lead.race:p.race,down:p.down,lifting:p.lifting,doing:p.doing,farm:p.farm});g.night.hear(p,m.w)
   }
  }
  hear=line=>{

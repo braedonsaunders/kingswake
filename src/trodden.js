@@ -43,7 +43,7 @@ export function overgrow(){if(!home)return;home=null;owner='';trodden.treadAt.va
 export function wearTown(d){
  const key=d?.lanes.length?'town:'+d.port.id:''
  if(owner==='hold'||owner===key)return
- if(!key){overgrow();return}
+ if(!key){if(!owner.startsWith('farm'))overgrow();return}
  const homes=d.lots.filter(l=>l.use==='outskirts'),x=homes.map(l=>l.x),z=homes.map(l=>l.z),low=[min(...x),min(...z)],high=[max(...x),max(...z)]
  const c=d.world((low[0]+high[0])/2,(low[1]+high[1])/2),s=max(1,(max(high[0]-low[0],high[1]-low[1])*1.12+44)/W)
  home={x:Math.round(c.x),z:Math.round(c.z),s};owner=key;data.fill(0)
@@ -63,6 +63,22 @@ export function wearTown(d){
  }
  trodden.treadAt.value.set(home.x,home.z,1/(W*s),1);map.needsUpdate=true;index()
 }
+// A farmyard: in from the road, round the doors, and out to the well and back.
+export function wearFarm(h){
+ if(owner==='hold'||owner.startsWith('town')||owner===h.id)return
+ owner=h.id;home={x:Math.round(h.x),z:Math.round(h.z),s:1};data.fill(0)
+ const spot=(u,v,r,s,fade=1.5)=>{
+  const p=h.at(h.m*u,v),X=p.x-home.x+R,Z=p.z-home.z+R,n=Math.ceil(r+fade)+1
+  for(let j=floor(Z)-n;j<=floor(Z)+n;j++)for(let i=floor(X)-n;i<=floor(X)+n;i++){if(i<1||j<1||i>=W-1||j>=W-1)continue;const q=floor(smooth(1-(hypot(i-X,j-Z)-r)/fade)*s*255),k=i+j*W;if(data[k]<q)data[k]=q}
+ }
+ const walk=(list,r,s)=>{for(let i=1;i<list.length;i++){const [a,b]=list[i-1],[c,d]=list[i],l=hypot(c-a,d-b),n=Math.ceil(l/.7);for(let k=0;k<=n;k++){const t=k/n,o=.3*Math.sin(t*l*.4+a);spot(a+(c-a)*t+(d-b)/l*o,b+(d-b)*t-(c-a)/l*o,r,s)}}}
+ // Two wheels up the lane, and the turn in front of the barn.
+ walk([[-.78,33],[-.78,14],[4.5,5],[10.6,.5],[10.6,-3]],.34,.95);walk([[.78,33],[.78,15],[6.2,6],[12.4,.5],[12.4,-3]],.34,.95)
+ for(const [u,v,r,s] of [[11.5,-2.2,3.4,.95],[-11.5,13.6,1.5,.95],[.6,3.6,1.9,.94],[-14.5,-7.4,2.2,.95],[-4.5,-10.8,1.6,.93],[4,7,2.6,.62]])spot(u,v,r,s,2.2)
+ walk([[-11.5,13.6],[-6,12.5],[.6,5.2]],.55,.92);walk([[-6,12.5],[-2.6,3],[-4.5,-10.6]],.5,.88);walk([[-3.4,0],[-14.5,-7.2]],.45,.86);walk([[.6,5],[9,-1]],.55,.9)
+ trodden.treadAt.value.set(home.x,home.z,1/W,1);map.needsUpdate=true;index()
+}
+export function overgrowFarm(){if(owner.startsWith('farm'))overgrow()}
 // How bare it is at a point, from 0 to 1.
 export function bareAt(x,z){
  if(!home)return 0

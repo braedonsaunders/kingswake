@@ -1,5 +1,6 @@
 import {hallAction} from './quayRooms.js'
 import {greatAction} from './greatHalls.js'
+import {farmAction,tidyFarms} from './farms.js'
 import {firstAction} from './firstLight.js'
 import {admirerAction} from './admirer.js'
 import {initRealm,tickRealm,realmAction} from './realm.js'
@@ -61,7 +62,7 @@ export class World{
   this.w=saved?.w||fresh()
   this.people=saved?.people||{}
   this.emit=emit
-  this.active=new Map();this.still=new Set();this.cool=new Map()
+  this.active=new Map();this.still=new Set();this.cool=new Map();this.beats=0
   this.w.province??={builds:[],logs:{},felled:{},damage:{}}
   initWorkshop(this)
   initRealm(this)
@@ -99,7 +100,7 @@ export class World{
  // What a person has seen and carries home is theirs. It travels on its own.
  tell(p){tell(this,p)}
  // Who lives in a town and what they are at is told once, when it changes.
- snap(){return {w:this.w.province.hearths?{...this.w,province:{...this.w.province,hearths:undefined}}:this.w,players:[...this.active.values()].map(({places,sights,keeps,heard,tales,maps,beasts,cards,deck,beat,odd,skies,echoes,echoed,omen,hailed,own,...p})=>p)}}
+ snap(){return {w:this.w.province.hearths?{...this.w,province:{...this.w.province,hearths:undefined}}:this.w,players:[...this.active.values()].map(({farms,places,sights,keeps,heard,tales,maps,beasts,cards,deck,beat,odd,skies,echoes,echoed,omen,hailed,own,...p})=>p)}}
  msg(text,sound='',only=0){this.emit({type:'notice',text,sound,only})}
  action(p,a){
   if(!p||this.active.get(p.id)!==p||typeof a?.type!=='string')return
@@ -139,6 +140,7 @@ export class World{
   if(a.type==='inn')return innAction(this,p,a)
   if(a.type==='hall')return hallAction(this,p,a)
   if(a.type==='great')return greatAction(this,p,a)
+  if(a.type==='farm')return farmAction(this,p,a)
   if(a.type==='swap')return tradeAction(this,p,a)
   if(a.type==='hold')return holdAction(this,p,a)
   if(a.type==='tune')return tuneAction(this,p)
@@ -208,6 +210,7 @@ export class World{
    if(p.ship?.active&&!p.travel&&this.helms.get(p.id)?.paused)return
   }
   w.time=Math.round((w.time+stepTime)*10)/10
+  if(!(++this.beats%10))this.safe('farms',()=>tidyFarms(this))
   for(const part of [tickSoar,tickNavy,tickRealm,workOutposts,tickHolds,tickSteamers,tickBoarders,tickMarches,tickAngling,tickFlights,tickCards,tickPlaces,tickManitou,tickDrift,tickRaces,tickArchery,tickThieves,tickSkies,tickTunes,tickFallen,tickDoing,tickSkiffs,tickBody])this.safe(part.name,()=>part(this))
  }
 }

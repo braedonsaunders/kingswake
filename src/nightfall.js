@@ -3,6 +3,7 @@
 // the sky turning over, somebody up early to light the stove.
 import {MathUtils as M,Vector3} from 'three'
 import {buildsOf} from '../shared/holds.js'
+import {homeById,family} from '../shared/farmFolk.js'
 import {keeperOf} from '../shared/keepers.js'
 const {min,max,sin,cos,hypot,floor,exp,PI}=Math
 const shut=.95,open=1.1
@@ -35,13 +36,18 @@ export function makeNight(g,{send,after}){
   const now=secs();heard={a:shown||heard.b,b:w.time,at:now,gap:min(.3,max(.05,now-heard.at))}
  }
  function rise(){phase='';on=null;shot=null;shown=0;root.hidden=true;document.body.classList.remove('asleep')}
- function up(){if(phase==='wait'||phase==='aloft'){{const id=g.p.resting||on?.hold;send(...(/^inn:/.test(id)?['inn',{op:'up'}]:['hold',{hold:id,op:'up'}]))};if(phase==='wait'){delete g.p.resting;rise()}}}
+ function up(){if(phase==='wait'||phase==='aloft'){{const id=g.p.resting||on?.hold;send(...(/^(inn|farm):/.test(id)?['inn',{op:'up'}]:['hold',{hold:id,op:'up'}]))};if(phase==='wait'){delete g.p.resting;rise()}}}
  // Over the water, with the houses in front of it.
  function frame(){
   // From an inn, the whole harbour front, and the lights out on the piers.
   if(/^inn:/.test(on?.hold)){
    const d=g.townAt?.();if(!d)return null
    const m=d.world(0,-14),o=d.world(0,40);return {x:m.x,z:m.z,y:max(0,g.shore.height(m.x,m.z)),a:Math.atan2(o.x-m.x,o.z-m.z),r:62,h:{name:d.port.name}}
+  }
+  // From a barn, the yard, and the lamp in the kitchen window.
+  if(/^farm:/.test(on?.hold)){
+   const f=homeById(g.shore.source||g.shore,on.hold.slice(5));if(!f)return null
+   return {x:f.x,z:f.z,y:g.shore.height(f.x,f.z),a:f.a+.5,r:27,h:{name:family(f).name}}
   }
   const h=g.w.province.holds?.find(h=>h.id===(on?.hold));if(!h)return null
   const c=g.shore,all=buildsOf(g.w.province,h,c).filter(b=>b.done&&!['wharf','harbour','fishery','beacon'].includes(b.kind)),n=max(1,all.length)

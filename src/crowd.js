@@ -8,12 +8,13 @@ export const enrol=q=>(folk.add(q),()=>folk.delete(q))
 export const dweller=key=>{for(const q of folk)if(q.key===key&&q.group.visible)return q}
 const bulk={moose:1.05,bear:.85,deer:.6,sheep:.45}
 export function makeCrowd(g){
- const list=[],met=new Map(),jam={x:0,z:0,at:0,t:0,free:0};let looked=-1
+ const list=[],near_=[],met=new Map(),jam={x:0,z:0,at:0,t:0,free:0};let looked=-1
  const add=(x,y,z,r,who,voice)=>{const q=g.walker;if(abs(x-q.x)<2.6&&abs(z-q.z)<2.6&&abs(y-q.y)<1.5)list.push({x,y,z,r,who,voice})}
  function gather(){
   list.length=0;const v=g.w.province
   for(const b of g.towns?.near(g.walker.x,g.walker.z)||[])add(b.x,b.y,b.z,b.r,b.who,b.who.voice)
   for(const b of g.holds?.near(g.walker.x,g.walker.z)||[])add(b.x,b.y,b.z,b.r,b.who,b.who.voice)
+  near_.length=0;g.farms?.bodies?.(g.walker.x,g.walker.z,3,near_);for(const b of near_)add(b.x,b.y,b.z,b.r,b.who,b.who.voice)
   for(const q of folk)if(q.group.visible&&!q.ghost){const p=q.at();add(p.x,p.y,p.z,.3,q,q.voice)}
   for(const e of v.justice?.guards||[])if(e.hp>0)add(e.x,e.y,e.z,.33,'g'+e.id)
   for(const e of v.enemies||[])if(e.hp>0)add(e.x,e.y,e.z,.33,'e'+e.id)
