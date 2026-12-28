@@ -79,7 +79,6 @@ export function hitsPost(b,x,y,z,pad=.16){
  return Math.abs(Math.abs(u)-w/2+.25)<.13+pad&&Math.abs(Math.abs(v)-d/2+.25)<.13+pad
 }
 export function nearestLadder(w,p){
- if(p.boat)return null
  for(const b of w.builds){
   if(!b.done)continue
   if(b.kind==='deck'&&b.joinery&&p.y<b.y-.4&&Math.max(Math.abs(p.x-b.x),Math.abs(p.z-b.z))<3){

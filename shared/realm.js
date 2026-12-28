@@ -2,7 +2,8 @@
 // A port owns its court, its export and one resident's unfinished business.
 import {ports} from './harbors.js'
 import {supplies} from './kit.js'
-import {goods,crafts} from './rules.js'
+import {marches} from './marches.js'
+import {goods,crafts,built} from './rules.js'
 
 export const shores=Object.fromEntries(ports.map(p=>[p.id,p]))
 export const ids=Object.keys(shores)
@@ -43,7 +44,7 @@ export const towns={
   ['Hester Wick','Raft measurer','crop silver 1 cap'],
   ['Dory Pell','Maul maker','braid black 2 bare'],
   'An oak takes a man’s whole life. When we vote on cutting one, a child gets the last word. Mine said yes before I’d finished speaking.',
-  'Fence the seed grove',{stone:5,wood:2},'tally','Sprouts are up through the old axe handles.',
+  'Fence the seed grove',{stone:5,wood:2},'oak','Sprouts are up through the old axe handles.',
   ['Bent knees',{wood:4},'wood','thorn','drift','Look for the crook where root meets trunk. Cut a knee out of straight plank and it splits on the first hard beaching.'],'axe'),
  veil:town('light','The Floating Chapter',
   ['Ulla Greyfen','Reed mother','veil dark 3 hood'],
@@ -64,21 +65,21 @@ export const towns={
   ['Bram Tilt','Small weights','beard copper 0 cap'],
   ['Lark Cotton','Ballad printer','crop silver 3 scarf'],
   'All our weights are stones off the bottom, with a cut through the middle. I keep one half. The other half goes to a woman who hates me.',
-  'Reset the public scales',{ore:2,stone:3},'charter','A fishwife weighs the weigher’s dinner and sends a boy running for the difference.',
+  'Reset the public scales',{ore:2,stone:3},'cairn','A fishwife weighs the weigher’s dinner and sends a boy running for the difference.',
   ['Stamped weights',{stone:4},'stone','west','salt','Throw a weight overboard? Bring me up a stone from the same bed and we’ll bargain.'],'wedge'),
  elm:town('march','The Elm Assize',
   ['Lord Alder','Master of road warrants','crop dark 1 mail'],
   ['Nan Plumb','Army sutler','veil chestnut 1 cap'],
   ['Giles Fir','Prison tailor','fork black 3 bare'],
   'I keep the road shut. I have seen what an army eats in a single mile. Think hard about whose army you’ll let through first.',
-  'Fit a ferry for prisoners',{wood:5,ore:2},'alder','A guard has to count the returning shackles. He keeps losing his place.',
+  'Fit a ferry for prisoners',{wood:5,ore:2},'elm','A guard has to count the returning shackles. He keeps losing his place.',
   ['Waxed capes',{food:2},'food','west','ash','Red side out for the forts. Brown side for slipping past them. Keep the ties under your chin.'],'bow'),
  lamp:town('light','The Long Wick',
   ['Els Catlow','Mistress of lights','braid copper 0 diadem'],
   ['Tom Little','Chimney blower','beard silver 2 bare'],
   ['Sola Vir','Night tender','crop black 2 scarf'],
   'The first light we ever sold is still burning. We send a new glass up every spring. There are a hundred years of broken ones at the foot of that rock.',
-  'Glaze the low light',{stone:5,wood:3},'mirror','Boats can pick out the lower channel by the green bubble in the glass.',
+  'Glaze the low light',{stone:5,wood:3},'lamp','Boats can pick out the lower channel by the green bubble in the glass.',
   ['Green chimneys',{stone:4},'stone','saint','rook','A chimney should ring high when you tap it. Hear that? That’s a whole winter indoors.'],'oil'),
  saint:town('light','Hospice of the Wake',
   ['Mother Linnet','Abbess of Saint Orra','veil silver 2 hood'],
@@ -99,7 +100,7 @@ export const towns={
   ['Arthur Loam','Clay treader','beard black 2 scarf'],
   ['Pip Cole','Brick counter','coil copper 1 bare'],
   'Four men tried to buy my vote with a house in Corvenne. I asked them who made the house. Lovely silence.',
-  'Line the communal oven',{stone:7,wood:2},'forge','A loaf the size of a bolster is going round on a plank.',
+  'Line the communal oven',{stone:7,wood:2},'kiln','A loaf the size of a bolster is going round on a plank.',
   ['Firebrick',{stone:5},'stone','ash','pine','We mark each course on the end. Any fool can put the oven back together. Have you met our sergeant?'],'drill'),
  rook:town('march','The Black Perch',
   ['Lady Vey','Marshal of the north','braid black 2 mail'],
@@ -120,42 +121,42 @@ export const towns={
   ['Odo Penn','Palace purveyor','fork black 2 hat'],
   ['Iris Quill','Royal laundress','coil black 0 scarf'],
   'On the morning he died I laid out two spoons. For twenty years we set a place for an heir. Now I have a drawer full of silver and nobody to feed.',
-  'Open the palace kitchens',{food:4,wood:4},'guild','The first apprentice back in the city makes a pan of buns in the shape of little boats.',
+  'Open the palace kitchens',{food:4,wood:4},'crown','The first apprentice back in the city makes a pan of buns in the shape of little boats.',
   ['Cutlery rolls',{ore:2},'food','white','saint','One fork missing. Always the little one for fruit. I suspect there’s a chest of them under the palace floor.'],'glass'),
  bell:town('keel','The Echo Chamber',
   ['Fara Nine','Voice of the blowers','coil copper 2 hat'],
   ['Colm Rust','Scrap buyer','beard dark 3 cap'],
   ['Joy Bell','Chime tuner','braid silver 1 bare'],
   'A vote here is a note struck on a glass. A good quarrel can last all evening. We had a beautiful one in the spring over a privy.',
-  'Hang a fog bell',{ore:3,wood:3},'glass','When the wind is east the sound reaches past the palace gardens.',
+  'Hang a fog bell',{ore:3,wood:3},'bell','When the wind is east the sound reaches past the palace gardens.',
   ['Singing bowls',{stone:4},'ore','pine','rook','Pack a sock inside each one. Otherwise the boat will hum all the way along the eastern shore.'],'oil'),
  pine:town('march','The Mast Yard',
   ['Hart Oxley','Surveyor of pines','beard copper 0 hat'],
   ['Dot Kett','Rosin grader','veil black 2 scarf'],
   ['Will Tern','Tree climber','crop chestnut 1 bare'],
   'My predecessor marked every straight pine for the king. I kept the crooked ones. When the snow came down it was my trees that held it.',
-  'Buy out the timber marks',{gold:5,wood:4},'grove','Little squares of bark sail out into the bay. The royal cuts are gone.',
+  'Buy out the timber marks',{gold:5,wood:4},'pine','Little squares of bark sail out into the bay. The royal cuts are gone.',
   ['Spar blanks',{wood:5},'wood','tarn','bell','The south wind here puts a bow in a growing tree. Turn the bow forward when you step the mast.'],'axe'),
  tarn:town('keel','The Rush Parliament',
   ['Tamsin Gill','Elected eel wife','braid black 3 scarf'],
   ['Bay Red','Trap mender','fork copper 0 cap'],
   ['Win Reed','Decoy painter','coil dark 2 hood'],
   'Our lane markers float. When a tax boat comes we pull up the whole street and tow it three bends south.',
-  'Weave a nursery for fry',{wood:4,food:2},'ship','A pike as long as my arm noses the netting and goes away hungry.',
+  'Weave a nursery for fry',{wood:4,food:2},'tarn','A pike as long as my arm noses the netting and goes away hungry.',
   ['Rush mattresses',{wood:4},'food','kiln','bell','Keep one aboard. Even wet through, it’ll hold a head above water.'],'dressing'),
  drift:town('keel','The House of Strays',
   ['Pike Summer','Salvage judge','fork chestnut 1 hat'],
   ['Lew Hart','Wreck bidder','crop silver 3 bare'],
   ['Rue Moss','Ship’s fiddler','veil dark 0 scarf'],
   'Anything washed up belongs to the finder. People own themselves. That last part took us a small war with the forts.',
-  'Mark a shelter for castaways',{stone:5,food:2},'route','An upturned red hull shelters six men, two dogs and a large, affronted goose.',
+  'Mark a shelter for castaways',{stone:5,food:2},'drift','An upturned red hull shelters six men, two dogs and a large, affronted goose.',
   ['Salvaged blocks',{wood:4},'wood','elm','kiln','Each pulley off a different wreck. Rig them together and you’ve got the beginnings of a navy.'],'stew'),
  ash:town('march','The Cinder Table',
   ['Edra Flint','Provost of iron','crop copper 2 diadem'],
   ['Old Kitto','Nail seller','beard silver 1 hood'],
   ['Ren Ash','Apprentice founder','braid chestnut 3 cap'],
   'Count the sparks on my sleeves. Each is a little burn where a man of rank has leaned across my anvil and told me how to do my work.',
-  'Cast fire buckets',{ore:2,wood:5},'cinder','A bucket passes hand to hand. By sundown everyone on the spit knows the drill.',
+  'Cast fire buckets',{ore:2,wood:5},'ash','A bucket passes hand to hand. By sundown everyone on the spit knows the drill.',
   ['Clench nails',{ore:2},'ore','rook','drift','Drive a bent nail twice. Bend a cold nail once. Ask to see my thumb if you want the rest of the lesson.'],'steel')
 }
 export function realmNPC(id,role){
@@ -192,27 +193,16 @@ export function missing(w,cost){
  for(const [k,n] of Object.entries(cost))if(!(w.stock[k]>=n))lack[k]=n-(w.stock[k]||0)
  return Object.keys(lack).length?'Need '+bundle(lack):''
 }
+const cleared=(w,id)=>w.province.encounters?.['road-'+id]?.cleared
 export const deedBook={
  hall:['Raise a hearth hall',w=>built(w,'cottage')],
- tally:['Search Old Watch',w=>w.found?.oak],
  deck:['Raise a pile deck',w=>built(w,'deck')],
- thorn:['Defeat Lord Thorn’s patrol',w=>w.encounters?.thorn?.cleared],
- charter:['Search Crown Hill',w=>w.found?.charter],
- alder:['Defeat Lord Alder’s patrol',w=>w.encounters?.alder?.cleared],
- mirror:['Search Wick Isle',w=>w.found?.light],
- beacon:['Light the beacon',w=>w.lit],
+ beacon:['Raise a harbour light',w=>built(w,'beacon')],
  smithy:['Build a forge',w=>built(w,'smithy')],
- forge:['Search Ember Cairn',w=>w.found?.forge],
- rook:['Clear Rook Ridge',w=>w.encounters?.rook?.cleared],
  keep:['Raise a citadel',w=>built(w,'keep')],
- guild:['Welcome a founding guild',w=>w.guild],
- glass:['Settle the glassmakers',w=>w.guild==='glass'||w.council?.members?.glass],
- grove:['Settle the foresters',w=>w.council?.members?.forester],
- ship:['Search Bell Rock',w=>w.found?.ship],
- route:['Open the Narrows',w=>w.route],
- cinder:['Clear Cinder Hollow',w=>w.encounters?.cinder?.cleared]
+ garden:['Plant a kitchen garden',w=>built(w,'garden')],
+ ...Object.fromEntries(marches.map(c=>[c.port.id,['Clear the bandit camp near '+c.port.name,w=>cleared(w,c.port.id)]]))
 }
-const built=(w,kind)=>[w.builds,w.province?.builds].some(list=>list?.some(b=>b.done&&b.kind===kind))
 export const chapter=id=>towns[id].house
 export const sealCount=(r,h)=>Object.keys(r.seals).filter(k=>!h||chapter(k)===h).length
 export const influence=(r,h)=>(r.voice[h]||0)+sealCount(r,h)
@@ -600,22 +590,22 @@ export const bridges={
  thorn:['thorn','Show her the patrol’s broken colours',
   'You took them off the road? Good. Let the boy play what he likes then. I’ll send a basket of dry clothes to the gate.',
   'I took the drum apart and put it back together again. All the sand out of it. Listen. Hasn’t sounded like this since I was small.'],
- cairn:['charter','Print the old right of passage beside the names',
+ cairn:['cairn','Print the old right of passage beside the names',
   'No road, gate or crown. I remember learning it before I knew what a crown was. Petition the assize under that line.',
   'The judge read the verse twice and let them go. I’ve been asked to do the rest of the law in couplets. Can you think of a rhyme for trespass?'],
  elm:['sailing','Offer to teach him on your boat',
   'Take him out where the water turns dark. He needs to see how deep it is before he believes us about the mast.',
   'He came back for a second coat for wet days. First customer ever to pay me with a fish he caught.'],
- lamp:['mirror','Angle a silvered mirror over the sill',
+ lamp:['glass','Angle a silvered mirror over the sill',
   'I see. Let the boatmen see a reflection of the lamp in the hall. I’ll paint the window behind it black for him.',
   'There’s a little wobble in the light when anyone walks the hall. I can tell when the breakfast trolley goes by.'],
- saint:['grove','Plant a plum on either shore from the same stock',
+ saint:['garden','Plant a plum on either shore from the same stock',
   'Are you sure you can graft them? He tried every spring. I thought it was some joke about us being twins.',
   'His sister asked me to watch which tree blossoms first. She’d like to know who gets the dishes.'],
  salt:['glass','Cut a maker’s notch into clean glass',
   'I know that wheel cut. One of the last blowers out of the city taught you. You’ll have to teach me twice, my hands aren’t steady.',
   'I felt the first notch with my thumbnail. Now I can pick a good egg out of a barrel in the dark. I sent the recipe to Tom’s boys.'],
- kiln:['forge','Match the stamp to the broken die',
+ kiln:['smithy','Match the stamp to the broken die',
   'There. The old guild cut, hidden in the palm. With that on a summons, every founder on the spit has to come.',
   'We voted with our hands up. I couldn’t see the sky. I’d never been in a room that full of people who do what I do.'],
  rook:['beacon','Answer him in signal flashes',
@@ -630,13 +620,13 @@ export const bridges={
  bell:['mining','Dress the grinding wheel with softer stone',
   'Go ahead. I’ll stand at the other end and catch the filings. I can use them on the path when it freezes.',
   'Quiet all day. I had to ring a bowl just to be sure I still could. Then I sat down and made a lovely racket.'],
- pine:['tally','Cut a notch for each safe winter to come',
+ pine:['oak','Cut a notch for each safe winter to come',
   'Leave a notch half made and the knife in the tree. He’ll know where to look when he comes back to finish it.',
   'There’ll be a year when the last one comes. I think after that I’ll make a bird of my own and leave it for the next fellow up.'],
  tarn:['bow','Teach the pilots a fletcher’s mark',
   'Two lines for wind and one for distance. From a gun boat it’ll look like three birds abreast. I’ll show the cutters.',
   'The boy drew the marks with his good hand. We gave each turn in the channel a different little flight of birds.'],
- drift:['alder','Bring word that the patrol has fallen',
+ drift:['elm','Bring word that the patrol has fallen',
   'Then he can walk out on his own two feet, counting the wooden one. I’ll see to it the men hear his tune before he leaves.',
   'An old man knocked on the cabin with the turn of the tune I’d forgotten. I opened the door and there was my father with my nose and my laugh.'],
  ash:['smithy','Split the casting. One half for each sister.',
@@ -762,8 +752,8 @@ const responses={
 export function audienceLine(w,id){
  const r=w.realm
  if(r.rule)return responses[id][['keel','march','light'].indexOf(r.rule)]
- if(id==='thorn'&&w.encounters?.thorn?.cleared)return 'I know who took my patrol off the road. You can keep your weapon. Anyone who got past those three is dangerous with a spoon.'
- if(id==='elm'&&w.encounters?.alder?.cleared)return 'My men came home on foot. You can cross for free. You can also explain to me what you propose to do about the next army down that road.'
- if(id==='rook'&&w.encounters?.rook?.cleared)return 'I’ve read the report from the ridge. You took out that nest for a handful of crowns? I could find a place for you here.'
+ if(id==='thorn'&&cleared(w,id))return 'I know who took my patrol off the road. You can keep your weapon. Anyone who got past those three is dangerous with a spoon.'
+ if(id==='elm'&&cleared(w,id))return 'My men came home on foot. You can cross for free. You can also explain to me what you propose to do about the next army down that road.'
+ if(id==='rook'&&cleared(w,id))return 'I’ve read the report from the ridge. You took out that nest for a handful of crowns? I could find a place for you here.'
  return towns[id].petition
 }

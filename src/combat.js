@@ -128,7 +128,7 @@ function fallen(scene,game,fx){
     if(!e)return
     let who=game.uncast?.(e.id)
     if(!who){
-      who=wear(makePerson(e.kind||'raider'),e.id)
+      who=wear(makePerson(e.kind),e.id)
       scene.add(who.group)
       who.group.position.set(e.x,e.y,e.z)
       who.group.rotation.y=e.angle??atan2(e.x-game.p.x,e.z-game.p.z)
@@ -476,7 +476,7 @@ function combatHUD(game) {
     for(const e of near){
       const d=distance(e,p)
       coord.set(e.x,e.y+2.11,e.z).project(camera)
-      const active=e.target===p.id||e.raid&&!e.target&&d<3
+      const active=e.target===p.id
       const remain=e.wind-t,progress=clamp(1-remain/(e.duration||.8),0,1)
       const color=remain<=parryWindow?safe:e.move==='crush'?hazard:accent
       const aimed=active&&e.wind&&remain>-.04
@@ -491,7 +491,7 @@ function combatHUD(game) {
       for(let i=0;i<3&&boxes.some(q=>Math.abs(q.x-x)<111&&Math.abs(q.y-y)<44);i++)y-=46
       if(y<61||y>cy*1.76)continue
       boxes.push({x,y})
-      text(e.name||'Raider',x,y-7,ivory,15)
+      text(e.name,x,y-7,ivory,15)
       const width=clamp(cy*.26,58,102)*min(1,11/d)
       const tail=damp(lag.get(e.id)??e.hp,e.hp,4.4,dt)
       lag.set(e.id,tail)
@@ -499,11 +499,11 @@ function combatHUD(game) {
       ctx.fillStyle=ivory;ctx.fillRect(x-width/2,y,width*tail/maxHP,4)
       ctx.fillStyle=e.open>t?safe:e.guard?'#96b4be':'#d05239'
       ctx.fillRect(x-width/2,y,width*e.hp/maxHP,4)
-      if(e.wind||e.guard||e.open>t||e.mark>t){
+      if(e.wind||e.guard||e.open>t){
         if(e.wind){
           ctx.fillStyle=color;ctx.fillRect(x-width/2,y+6,width*progress,2)
         }
-        if(d<9)text(e.open>t?'OPEN':e.mark>t?'MARKED':'',x,y+22,e.open>t?safe:accent,13)
+        if(d<9)text(e.open>t?'OPEN':'',x,y+22,safe,13)
       }
     }
     if(warning)text(warning.label,cx,cy+88,warning.color,14)
@@ -617,7 +617,7 @@ function combatHUD(game) {
 
 // Create once per world. Forward combat packets to event(), then call
 // update(dt,camera) after setting the base view and before rendering. The
-// regular actor pass owns every live enemy and selects e.kind || 'raider'.
+// regular actor pass owns every live enemy and selects e.kind.
 // Pass the same game to makeHands().update for draw, bash and impact poses.
 export function makeCombat(scene,game) {
   const fx=effects(scene,game),draw=combatHUD(game)
@@ -668,7 +668,7 @@ export function makeCombat(scene,game) {
       if(distance(game.p,m.at)<7)play('swing',.75)
     }else{
       if(distance(game.p,m.at)<12){
-        if(cues[m.kind]&&!['head','evade','finish'].includes(m.kind))play('metal',m.kind==='parry'?1.2:.68)
+        if(cues[m.kind]&&!['head','evade'].includes(m.kind))play('metal',m.kind==='parry'?1.2:.68)
         if(m.kind==='hurt'||m.kind==='crack')play('hit',.87)
       }
       if(local){

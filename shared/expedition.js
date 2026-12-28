@@ -13,7 +13,3 @@ export function findBeach(chart,ship){
   }
  }
 }
-export const away=p=>!!(p?.ship?.active||p?.travel||p?.atYard)
-export function localCrew(game){
- return [...game.active.values()].filter(p=>!away(p))
-}

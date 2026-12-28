@@ -3,16 +3,6 @@
 export const treeStrikes=n=>Math.max(4,Math.round(n.s*5))
 export const rockStrikes=n=>Math.max(3,Math.round(n.s*4))
 export const settleTime=2.1
-export function fell(n,p,w,t){
- const dx=Math.sin(p.yaw),dz=-Math.cos(p.yaw)
- let len=2.35
- let x=n.x+dx*len,z=n.z+dz*len
- while(len>.35&&(Math.abs(x)>67||Math.abs(z)>67||t.height(x,z)>n.y+1.3)){
-  len-=.25;x=n.x+dx*len;z=n.z+dz*len
- }
- const y=t.water(x,z)?0:t.height(x,z)
- return {id:n.id,at:w.time,dx,dz,x,y,z,hits:0,wood:6+(w.found?.oak?3:0)}
-}
 // The near end of the log can be split from the stump. A player on the
 // other side can work the crown end. Aim at one of four points on the bole.
 export function aimLog(w,p,t){

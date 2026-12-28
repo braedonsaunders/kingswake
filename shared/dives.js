@@ -1,10 +1,5 @@
 // Soundings in metres. The relics belong to the original lake bed. A fill
 // can bury one and a cut can undermine it, without altering the earthworks.
-export const bayFinds=[
- {id:'ferry',x:4.5,z:9.2,bed:-2.87,yaw:-.52,kind:'coffer',label:'Open the ferryman’s chest',find:'the last ferry toll',gold:3},
- {id:'moon',x:-8.3,z:8.3,bed:-5.03,yaw:.62,kind:'shell',label:'Gather the moon pearl',find:'a moon pearl',gold:2},
- {id:'vespers',x:8,z:-15,bed:-6.16,yaw:-2.55,kind:'chapel',label:'Lift the bell seal',find:'the seal of the drowned chapel',gold:5}
-]
 // Set to either side of the main piers, beyond the moored boats.
 export const portFinds=[
  {id:'west',x:-21167.8,z:374.7,bed:-4.7,yaw:0,kind:'coffer',label:'Open the pilot’s chest',find:'the West Reach pilot’s purse',gold:3},
@@ -21,11 +16,11 @@ export function diveBed(t,site){
 }
 
 export function diveFind(w,p,t){
- const q=p.travel||p
- if(p.hp<=0||p.atYard||(!p.travel&&p.ship?.active)||q.boat||!q.swim||
+ const q=p.travel
+ if(p.hp<=0||!q?.swim||
     !(q.depth>.44&&q.depth<=10)||!Number.isFinite(q.x+q.y+q.z)||
     Math.abs(q.y+.59+q.depth)>.2)return null
- for(const site of p.travel?portFinds:bayFinds){
+ for(const site of portFinds){
   const dx=site.x-q.x,dz=site.z-q.z,r2=dx*dx+dz*dz
   if(r2>4||w.salvage?.[site.id])continue
   const bed=diveBed(t,site)

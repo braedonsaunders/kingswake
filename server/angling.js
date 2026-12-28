@@ -15,12 +15,10 @@ export function leaveAngling(world,p){
  world.lines.delete(p.id)
  p.fishing=null
 }
-const terrain=(world,p)=>p.travel?world.atlas:world.t
-const eligible=p=>p.hp>0&&!p.atYard&&(!p.ship?.active||p.travel)&&canStand(p.travel||p)
+const eligible=p=>p.hp>0&&canStand(p.travel)
 function inPlace(p,line){
- const q=p.travel||p
- return eligible(p)&&!!p.travel===line.province&&!!q.boat===line.boat&&
-  Math.hypot(q.x-line.x,q.z-line.z,q.y-line.y)<.8
+ const q=p.travel
+ return eligible(p)&&Math.hypot(q.x-line.x,q.z-line.z,q.y-line.y)<.8
 }
 function lose(world,p,reason){
  leaveAngling(world,p)
@@ -78,14 +76,14 @@ function harvest(world,p,choice){
  book.catch=null
 }
 function wind(world,p,a){
- const q=p.travel||p,lure=a.lure
+ const q=p.travel,lure=a.lure
  if(!eligible(p)||!Number.isInteger(lure)||!lures[lure]||lures[lure].xp>p.angling.xp)return
  const now=world.w.time
- world.lines.set(p.id,{x:q.x,y:q.y,z:q.z,province:!!p.travel,boat:!!q.boat,at:now,lure})
+ world.lines.set(p.id,{x:q.x,y:q.y,z:q.z,at:now,lure})
  p.fishing={phase:'wind',at:now,lure}
 }
 function cast(world,p,a,line){
- const time=world.w.time,q=p.travel||p,t=terrain(world,p)
+ const time=world.w.time,q=p.travel,t=world.atlas
  const lane=castLane(t,q,rank(p.angling.xp)),held=time-line.at
  if(!lane||held>10)return lose(world,p,'shore')
  // Subtick release precision is supplied by the client within a small
@@ -154,8 +152,8 @@ export function anglingAction(world,p,a){
 }
 function partner(world,p,line){
  for(const other of world.active.values()){
-  if(other===p||!!other.travel!==line.province||!world.lines.has(other.id)||other.fishing?.phase==='wind')continue
-  const q=other.travel||other
+  if(other===p||!other.travel||!world.lines.has(other.id)||other.fishing?.phase==='wind')continue
+  const q=other.travel
   if(Math.hypot(q.x-line.x,q.z-line.z)<14)return other.name
  }
  return ''
@@ -202,7 +200,7 @@ function play(world,p,line,now){
  }
  // Follow the original lane towards the water's edge. The sideways sweep
  // narrows against rock and pier edges instead of swimming across dry land.
- const {dx,dz}=line.lane,q=p.travel||p,t=terrain(world,p)
+ const {dx,dz}=line.lane,q=p.travel,t=world.atlas
  const lateral=f.side*Math.min(2.3,f.range*.26)*(f.run?.92:.29)+Math.sin(age*3)*.17
  const off=(line.off||0)+(lateral-(line.off||0))*.19
  const x=q.x+dx*f.range,z=q.z+dz*f.range
@@ -232,7 +230,7 @@ export function tickAngling(world){
   const f=p.fishing
   if(f.phase==='wind'){
    if(now-line.at>10)lose(world,p,'shore')
-  }else if(!openWater(terrain(world,p),f.x,f.z))lose(world,p,'shore')
+  }else if(!openWater(world.atlas,f.x,f.z))lose(world,p,'shore')
   else if(f.phase==='fight')play(world,p,line,now)
   else if(f.phase==='net'){
    if(now>f.until)lose(world,p,'late')

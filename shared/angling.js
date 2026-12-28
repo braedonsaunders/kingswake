@@ -1,6 +1,5 @@
 // Metres, seconds, centimetres and whole grams. The player sees the same
 // soundings and casting lane the server will use to settle a cast.
-import {landingHeight} from './rules.js'
 import {townAt} from './lakeside.js'
 
 export const clamp=(n,lo=0,hi=1)=>Math.max(lo,Math.min(hi,n))
@@ -37,24 +36,21 @@ export function sunlight(time){
 }
 export const cupLength=300
 export function canStand(q){
- return !!q&&!q.swim&&(q.boat||q.y>=-.45)&&!(q.lift>.02)
+ return !!q&&!q.swim&&q.y>=-.45&&!(q.lift>.02)
 }
 // Don't cast through a headland or into a dry hole. At harbour piers
 // consult the walking surface too. A bare atlas only covers the lake bed.
 // The level of the water to fish in here: the lake is nought, a pond its own.
 export const waterLevel=(t,x,z)=>t.water(x,z)?0:t.still?.(x,z)??null
 export function openWater(t,x,z){
- if(!t.sounding&&(Math.abs(x)>71||Math.abs(z)>71||landingHeight(x,z)>0))return false
  if(!t.water(x,z)){
   const pool=t.still?.(x,z)??null
   return pool!==null&&t.floor(x,pool,z)<pool-.22
  }
- if(t.sounding&&t.source&&t.nearest){
-  const town=townAt(t,x,z)
-  if(town?.reserved(x,z)&&(town.blocked(x,z)||town.ground(x,z)>0))return false
- }
+ const town=townAt(t,x,z)
+ if(town?.reserved(x,z)&&(town.blocked(x,z)||town.ground(x,z)>0))return false
  // Off a wild shore the first of it is stones with a little water between.
- return t.floor(x,0,z)<(t.sounding?-.45:-.22)
+ return t.floor(x,0,z)<-.45
 }
 export function castLane(t,q,level,yaw=q.yaw){
  const dx=Math.sin(yaw),dz=-Math.cos(yaw),max=ranks[level].reach
@@ -62,8 +58,8 @@ export function castLane(t,q,level,yaw=q.yaw){
  for(let i=1;i<=max*2;i++){
   const d=i*.5,x=q.x+dx*d,z=q.z+dz*d
   // Over the reeds and the shallows is still fishing.
-  if(!min&&d>15&&!q.boat)break
-  if(d>=(q.boat?3.5:2)&&openWater(t,x,z)&&q.y-waterLevel(t,x,z)<7){
+  if(!min&&d>15)break
+  if(d>=2&&openWater(t,x,z)&&q.y-waterLevel(t,x,z)<7){
    if(!min)min=d
    end=d
   }else if(min)break
@@ -97,9 +93,9 @@ export function spot(t,q,lane,power,time){
  const distance=lane.min+(lane.end-lane.min)*power
  const x=q.x+lane.dx*distance,z=q.z+lane.dz*distance
  const level=waterLevel(t,x,z)||0,pond=level?t.country?.waterAt(x,z):null
- const sounding=level?0:t.sounding?.(x,z)
+ const sounding=level?0:t.sounding(x,z)
  const depth=sounding>.25?sounding:level-t.floor(x,level,z)
- const place=pond?pond.name||(pond.half?'A nameless creek':'A nameless '+(pond.kind||'water').toLowerCase()):t.sounding?t.nearest(x,z).name:z<0?'North Passage':Math.abs(x)>24?'Outer Reach':'Landing Cove'
+ const place=pond?pond.name||(pond.half?'A nameless creek':'A nameless '+(pond.kind||'water').toLowerCase()):t.nearest(x,z).name
  const zone=depth<1.6?'Shallows':depth<3.1?'Shelf':depth<4.7?'Drop-off':'Deep water'
  return {x,z,depth,distance,place,zone,light:sunlight(time),...level?{level,fish:pond?.fish||''}:{}}
 }

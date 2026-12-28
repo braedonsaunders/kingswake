@@ -142,17 +142,14 @@ function readSave(file){
  if(!existsSync(file))return null
  try{
   const saved=JSON.parse(readFileSync(file,'utf8'))
-  const {w,people,edits,earth=[]}=saved
+  const {w,people,earth=[]}=saved
   const record=o=>o&&typeof o==='object'&&!Array.isArray(o)
   if(!record(w)||!Number.isFinite(w.time)||!Number.isSafeInteger(w.serial)||
      !record(w.stock)||!Object.keys(goods).every(k=>Number.isFinite(w.stock[k]))||
-     !record(w.felled)||!record(w.damage)||!Array.isArray(w.enemies)||!w.enemies.every(record)||
-     !Array.isArray(w.builds)||!w.builds.every(b=>record(b?.paid)&&typeof b.kind==='string'&&Object.hasOwn(plans,b.kind))||
      !record(people)||!Object.values(people).every(p=>record(p?.skills)&&record(p.gear)&&record(p.perks))||
      !Array.isArray(earth)||!earth.every(e=>[e?.x,e?.y,e?.z,e?.r].every(Number.isFinite)&&e.r>0&&e.r<=2.16)||
      (w.province&&(!Array.isArray(w.province.builds)||!w.province.builds.every(b=>record(b?.paid)&&typeof b.kind==='string'&&Object.hasOwn(plans,b.kind))||
-      !record(w.province.logs)||!record(w.province.damage)||!record(w.province.felled)))||
-     !Array.isArray(edits)||!edits.every(e=>[e?.x,e?.y,e?.z,e?.r].every(Number.isFinite)))
+      !record(w.province.logs)||!record(w.province.damage)||!record(w.province.felled))))
    throw Error('Invalid lake data')
   return saved
  }catch{
@@ -171,7 +168,6 @@ function load(code){
  }
  const world=new World(readSave(file),broadcast)
  world.safe=guard((name,e)=>console.error('Part of a lake failed',name,e?.stack||e))
- world.cove=process.env.KINGSWAKE_COVE==='1'
  const room={code,world,clients,broadcast,file,saves:0}
  rooms.set(code,room)
  return room
@@ -209,7 +205,6 @@ ws.on('connection',c=>{
     const {world}=room
     const previous=world.people[key]&&{...world.people[key]}
     const player=world.add(key,name,a.meet===true)
-    ashore(world,player)
     if(!save(room)){
      world.remove(player)
      if(previous)world.people[key]=previous
@@ -222,7 +217,7 @@ ws.on('connection',c=>{
     c.lake=createHash('sha256').update(code).digest('hex').slice(0,6)
     if(open)console.log(`${new Date().toISOString()} came lake ${c.lake} person ${player.id}, ${room.clients.size+1} aboard, ${c.agent||'unknown'}`)
     room.clients.add(c)
-    send(c,{type:'welcome',id:c.p.id,code,release,edits:room.world.edits,earth:room.world.earth,lore:lore(c.p),hearths:hearths(room.world),...room.world.snap()})
+    send(c,{type:'welcome',id:c.p.id,code,release,earth:room.world.earth,lore:lore(c.p),hearths:hearths(room.world),...room.world.snap()})
     room.broadcast({type:'notice',text:name+' came ashore'})
    }else c.room.world.action(c.p,a)
   }catch(err){
