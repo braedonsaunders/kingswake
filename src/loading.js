@@ -1,3 +1,4 @@
+import first from './ahead.json'
 // What to look at while the lake comes down the wire. The bar is honest: it
 // counts what has arrived against what it took the last time.
 const words=[
@@ -8,14 +9,15 @@ const words=[
  'If a boat is going round in circles, there is probably a story.','Put the plug in.','Anything floating is worth turning round for.',
  'Three skunks. Single file. Let them finish.','You can hear the lake booming in winter from up on the cliffs.','The best place in the camp is not on the sign.'
 ]
-const usual=89e6
-// Somebody is reading the title and thinking of a name. The heavy things may as
-// well be on their way. What came last time is remembered; this is for the first.
-const heavy=['/lake/shore.bin','/lake/land.bin','/props/props.bin','/forest/crowns.c.ktx2','/forest/sprays.ktx2','/forest/portraits.ktx2',...Array.from({length:24},(_,i)=>`/props/${i}.c.ktx2`)]
+const usual=143e6
+// Somebody is reading the title and thinking of a name, which takes a quarter of
+// a minute. The town may as well be on its way. What came last time is
+// remembered; for the first time there is the list tools/ahead.mjs wrote down.
+let under=false
 function ahead(){
- let list=heavy;try{list=JSON.parse(localStorage.kwAhead||'null')||heavy}catch{}
- list=[...list];const one=()=>{const u=list.shift();if(u)fetch(u,{priority:'low'}).then(r=>r.ok&&r.arrayBuffer()).catch(()=>{}).then(one)}
- for(let i=0;i<4;i++)one()
+ let list=first;try{list=JSON.parse(localStorage.kwAhead||'null')||first}catch{}
+ list=[...list];const one=()=>{const u=!under&&list.shift();if(u)fetch(u,{priority:'low'}).then(r=>r.ok&&r.arrayBuffer()).catch(()=>{}).then(one)}
+ for(let i=0;i<6;i++)one()
 }
 export function watchLoading(el){
  const p=el.querySelector('p'),bar=el.querySelector('.line'),tip=document.createElement('em');el.append(tip)
@@ -34,8 +36,8 @@ export function watchLoading(el){
   timer=requestAnimationFrame(tick)
  }
  new MutationObserver(()=>{
-  if(!el.hidden&&!timer){on=true;since=performance.now()-5200;timer=requestAnimationFrame(tick)}
-  else if(el.hidden&&on&&got>4e7)try{localStorage.kwWeight=Math.round(got);localStorage.kwAhead=JSON.stringify([...files].filter(([u,n])=>n>2e5&&!/^\/(assets|sound|art)/.test(u)).sort((a,b)=>b[1]-a[1]).map(a=>a[0]).slice(0,90))}catch{}
+  if(!el.hidden&&!timer){on=under=true;since=performance.now()-5200;timer=requestAnimationFrame(tick)}
+  else if(el.hidden&&on&&got>4e7)try{localStorage.kwWeight=Math.round(got);localStorage.kwAhead=JSON.stringify([...files].filter(([u,n])=>n>4e4&&!/^\/(assets|sound|art)/.test(u)).sort((a,b)=>b[1]-a[1]).map(a=>a[0]).slice(0,200))}catch{}
  }).observe(el,{attributes:true,attributeFilter:['hidden']})
  if(el.hidden)setTimeout(ahead,1200)
  return {say:t=>p.textContent=t}
