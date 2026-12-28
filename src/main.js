@@ -1171,7 +1171,7 @@ async function start(){
   if(p.hp<g.p.hp)pad.rumble(.9,.6,230)
   const {tool,guard}=g.p
   const lead=p.mate&&g.players.find(o=>o.id===p.mate)
-  Object.assign(g.p,p,{tool,guard,mate:p.mate,race:lead?lead.race:p.race,down:p.down,lifting:p.lifting,doing:p.doing,farm:p.farm});g.night.hear(p,g.w)
+  Object.assign(g.p,p,{tool,guard,mate:p.mate,deckhand:p.deckhand,rumour:p.rumour,race:lead?lead.race:p.race,down:p.down,lifting:p.lifting,doing:p.doing,farm:p.farm});g.night.hear(p,g.w)
  }
  async function onmessage(m){
   if(m.type==='error'){serverError=m.text;note(m.text);return}
