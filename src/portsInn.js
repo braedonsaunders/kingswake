@@ -7,6 +7,7 @@ import {moulding,lathe,scale} from './timbers.js'
 import {rug} from './prints.js'
 import {lookOf,facing,ground,hanging,between} from './portsInnLooks.js'
 import {has,high,size} from './props.js'
+import {keepsakes,taken,kept,clear} from './portsInnKeepsakes.js'
 
 const {cos,sin,PI,floor,max,min,abs,round}=Math,walnut=0x5b3a26
 
@@ -123,6 +124,7 @@ export function taproom(b,p,l,stage){
  bench(b.at(table.x,0,table.z),table.w,near,l,rng)
  grate(b.at(hearth.x,0,hearth.z),near,l)
  if(!near)return
+ keepsakes(b,p,l)
  rug(b,['rug','kilim','faded'][p.seed%3],0,.014,.32,1.72,3.3)
  hanging(b.at(.04,0,.17),look,ceiling,w*.5)
  for(const y of [1.08,1.61,2.168]){
@@ -132,7 +134,7 @@ export function taproom(b,p,l,stage){
    bottle(b,bar.x+(i-(n-1)*.5)*.24,y,-2.514,rng)
   }
  }
- for(let i=0;i<5;i++)cup(b,bar.x+(i-2)*.31,1.131,bar.z+.145,i)
+ for(let i=0;i<5;i++)if(!clear[l.port.id]?.(i))cup(b,bar.x+(i-2)*.31,1.131,bar.z+.145,i)
  b.put('keg',bar.x-bar.w*.42,1.131,bar.z-.02,PI/2,.5)
  // A smoking rail over the counter with the week's meat and herbs on hooks.
  const rail=ceiling-.42,at=bar.z-.32
@@ -144,10 +146,10 @@ export function taproom(b,p,l,stage){
  // Two charts and a hanging for the long wall.
  for(const f of sides){
   const side=b.at(f*(X-.35),0,0,-f*PI/2),z=.03
-  between(side,look,f,l,p.seed,z)
+  const c=kept[l.port.id];between(side,look,f,l,p.seed,z,c?.[0]===f?c[1]:0)
  }
  bottle(b,bar.x+bar.w*.3,1.131,bar.z-.146,rng)
- bottle(b,bar.x-bar.w*.3,1.131,bar.z-.069,rng)
+ if(!clear[l.port.id])bottle(b,bar.x-bar.w*.3,1.131,bar.z-.069,rng)
  for(const f of sides){b.round('brass',0xb48a4c,bar.x+bar.w*.381*f,.27,bar.z+.53,.036,.06,.036);b.beam('brass',0xb48a4c,[bar.x+bar.w*.381*f,.3,bar.z+.53],[bar.x+bar.w*.381*f,.12,bar.z+.352],.03)}
  b.tube('brass',0xb48a4c,[[bar.x-bar.w*.425,.3,bar.z+.53],[bar.x,.3,bar.z+.53],[bar.x+bar.w*.425,.3,bar.z+.53]],.026,10)
  if(w>11){
@@ -208,7 +210,7 @@ function grate(b,near,l){
   b.put('embers',0,.181,.03,0,[1.12,1.1,1.15])
   b.fire(0,.24,.02,1.05,.82,{n:6,depth:.3,halo:2.4})
  }else{
-  banner(b,0,2.969,.126,.918,.701,l.dye,l.port.id)
+  if(!taken.has(l.port.id))banner(b,0,2.969,.126,.918,.701,l.dye,l.port.id)
   // Firedogs, and a pot hung from the crane over the flames.
   for(const f of sides){
    lathe(b,'brass',brass,f*.42,.18,.3,[[.055,0],[.06,.015],[.03,.05],[.024,.12],[.04,.17],[.024,.22],[.02,.3],[.045,.34],[.05,.38],[.03,.42],[.0001,.44]],12)

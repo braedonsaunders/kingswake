@@ -85,6 +85,8 @@ export function pigments(){
   }
   palette[key]=m
  }
+ // A dome over a cup, a lamp's chimney, a scrap of coloured window.
+ palette.glass=new T.MeshStandardMaterial({name:'Port · glass',vertexColors:true,transparent:true,opacity:.3,roughness:.04,metalness:.1,envMapIntensity:1.6,depthWrite:false,side:T.DoubleSide})
  palette.print=prints()
  palette.pane=glazing({name:'Port · pane'})
  palette.lit=glazing({name:'Port · lit',color:0x6a675c})
@@ -185,7 +187,7 @@ export class Mason{
   for(const [name,b] of Object.entries(this.batches)){
    const m=new T.Mesh(b.geometry(),palette[name])
    m.name=palette[name].name
-   m.castShadow=!['flag','lit','fire','pane','spring'].includes(name)
+   m.castShadow=!['flag','lit','fire','pane','spring','glass'].includes(name)
    m.receiveShadow=true
    root.add(m)
   }

@@ -8,6 +8,7 @@ import { Mason } from './portsMason.js';
 import { band, moulding, lathe } from './timbers.js';
 import { on, prints } from './prints.js';
 import { litGlass } from './glazing.js';
+import { lamplit } from './lamplit.js';
 import { homes, council, turret, fittings } from '../shared/homes.js';
 import { holdHomes } from './holdHomes.js';
 
@@ -123,6 +124,7 @@ function finishMaterial(type) {
   m.onBeforeCompile = shader => {
     baseCompile.call(m,shader);
     shader.uniforms.emberTime = clock;
+    if (emissive) shader.uniforms.lamplit = lamplit;
     const pennant = type === 'cloth';
     shader.vertexShader = (pennant ? 'attribute float wind;' : '') +
       'attribute float warmth; uniform float emberTime; varying float vFire;\n' +
@@ -138,8 +140,8 @@ function finishMaterial(type) {
         transformed.x += warmth*.104*sin(phase*.68);
         transformed.z += warmth*.073*cos(phase*.91);` : ''}
       `);
-    shader.fragmentShader = 'varying float vFire;\n' + shader.fragmentShader.replace('#include <opaque_fragment>', `
-      ${emissive ? 'outgoingLight *= 2.1 + vFire;' :
+    shader.fragmentShader = (emissive ? 'uniform float lamplit;' : '') + 'varying float vFire;\n' + shader.fragmentShader.replace('#include <opaque_fragment>', `
+      ${emissive ? 'outgoingLight *= (2.1 + vFire) * (.12 + .88*lamplit);' :
         'outgoingLight += diffuseColor.rgb * vec3(1., .363, .089) * vFire;'}
       #include <opaque_fragment>
     `);

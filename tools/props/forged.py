@@ -23,9 +23,59 @@ STUFF={
  'glow':((255,150,58),(255,196,110),.9,.9,0,'rock_face_03',.4,.8),
  'char':((34,29,26),(96,84,74),.92,.8,0,'pine_bark',.28,1.1),'ash':((150,144,136),(176,170,160),.98,.95,0,'white_rough_plaster',.5,.7),
  'soot':((30,27,25),(60,54,48),.86,.7,.3,'metal_plate_02',.4,.8),
+ 'pewter':((146,146,142),(206,206,200),.36,.24,.85,'metal_plate_02',.45,.7),'gold':((226,168,58),(255,222,132),.32,.2,.9,'metal_plate_02',.3,.35),
+ 'glaze':((98,34,25),(146,78,54),.24,.34,0,'white_rough_plaster',.5,.22),'clay':((160,100,72),(194,140,110),.84,.74,0,'white_rough_plaster',.4,.34),
+ 'slip':((196,172,138),(150,98,68),.4,.6,0,'white_rough_plaster',.4,.3),'grit':((150,146,136),(184,180,168),.92,.86,0,'rock_face_03',.6,.7),
+ 'froth':((240,232,210),(250,246,232),.55,.5,0,'white_rough_plaster',.12,.5),'linen':((158,140,108),(186,170,138),.95,.9,0,'rough_linen',.3,.9),
+ 'ale':((92,48,16),(120,70,28),.12,.1,0,'white_rough_plaster',.5,.1),
+ 'rope':((176,146,98),(196,170,124),.92,.88,0,'~rope',.1458,1.),'cord':((150,124,84),(186,160,116),.92,.88,0,'~rope',.0365,1.),
+ 'net':((92,74,52),(126,104,76),.95,.9,0,'~net',.17,1.),'cork':((140,98,64),(176,136,96),.92,.88,0,'rock_face_03',.22,.55),
+ 'wicker':((168,122,72),(202,160,106),.74,.6,0,'~weave',.144,1.),'heap':((214,158,56),(255,222,132),.34,.22,.9,'~coins',.13,1.),'leaf':((70,104,44),(112,142,72),.62,.6,0,'~leaf',.05,1.),'sage':((108,124,92),(142,154,122),.78,.7,0,'~leaf',.04,.8),'stem':((86,110,54),(120,138,84),.7,.7,0,'white_rough_plaster',.3,.2),'earth':((52,38,27),(76,58,42),.96,.95,0,'rock_face_03',.12,1.1),
+ 'crimson':((176,30,34),(206,70,62),.6,.6,0,'~petals',.045,1.),'rose':((206,112,120),(230,160,160),.6,.6,0,'~petals',.045,1.),'violet':((104,78,158),(146,122,190),.62,.6,0,'~petals',.04,1.),'mossy':((132,130,112),(166,162,144),.92,.86,0,'mossy_rock',.7,.9),'hide':((92,50,34),(150,98,66),.58,.42,0,'brown_leather',.32,.8),'page':((206,190,156),(224,210,180),.95,.9,0,'~page',.03,1.),'withy':((156,110,62),(196,152,98),.7,.56,0,'rough_wood',.5,.7),'grey':((132,116,94),(170,154,130),.78,.66,0,'rough_wood',.5,.8),
 }
+# Patterns nobody has scanned, drawn as heights over a square that wraps. Rows
+# run along the part and columns round it: a rope of three strands laid once to
+# a turn, two thicknesses of net, and willow over and under its stakes.
+def field(n=1024):
+ a=(np.arange(n)+.5)/n;return np.meshgrid(a,a,indexing='ij')
+def rope():
+ s,t=field();u=(3*(t+s))%1;h=np.sqrt(np.clip(1-(2*u-1)**2,0,1));yarn=np.cos(tau*(12*t-9*s+1.5*h));fuzz=nd.gaussian_filter(np.random.default_rng(1).standard_normal(s.shape),(3,1),mode='wrap')*2
+ return h*.0105+yarn*.0006*h+fuzz*.0004,.42+.62*h**.7+.1*yarn*h+.05*fuzz
+def net():
+ s,t=field();k=4;rng=np.random.default_rng(2);h=np.zeros_like(s);lum=np.full_like(s,.26)
+ for lift,shift,slack in ((.0,.37,.55),(.004,0,1.)):
+  wob=lambda a,b:.018*np.sin(tau*(a+shift))+.014*np.sin(tau*(2*b+shift*3))
+  for d in (s*k+t*k+shift+wob(s,t),s*k-t*k+shift*1.7+wob(t,s)):
+   e=np.abs((d+.5)%1-.5)/k/math.sqrt(2)*.17;r=.0021;up=np.sqrt(np.clip(1-(e/r)**2,0,1));on=up>0;h=np.where(on,np.maximum(h,lift+up*r*1.6),h);lum=np.where(on&(h<=lift+up*r*1.6+1e-9),slack*(.55+.75*up),lum)
+  a,b=(s*k+t*k+shift+wob(s,t)+.5)%1-.5,(s*k-t*k+shift*1.7+wob(t,s)+.5)%1-.5;q=np.hypot(a,b)/k*.17/math.sqrt(2);knot=np.sqrt(np.clip(1-(q/.0042)**2,0,1));h=np.where(knot>0,np.maximum(h,lift+knot*.0062),h);lum=np.where(knot>0,np.maximum(lum,slack*(.6+.8*knot)),lum)
+ return h,lum
+def weave():
+ s,t=field();rows=18;stakes=6;j=np.floor(s*rows);v=s*rows-j;side=np.where(j%2==0,1.,-1.)*np.cos(math.pi*t*stakes);rod=np.sqrt(np.clip(1-(2*v-1)**2,0,1));tone=np.random.default_rng(3).uniform(.8,1.16,rows)[j.astype(int)%rows]
+ h=rod*.0034+(side*.5+.5)*.0036*rod;stake=np.abs((t*stakes+.5)%1-.5);up=np.sqrt(np.clip(1-(stake/.13)**2,0,1))*.0052;lum=(.3+.72*rod**.8)*(.62+.42*(side*.5+.5))*tone*(1+.07*np.sin(tau*(t*31+j*.37)));lum=np.where(up>h,.7+.3*up/.0052,lum)
+ return np.maximum(h,up),lum
+def coins():
+ n=1024;y,x=np.mgrid[0:n,0:n].astype(np.float32);h=np.zeros((n,n),np.float32);lum=np.full((n,n),.5,np.float32);rng=np.random.default_rng(6);r=.0145/.13*n
+ for i in range(210):
+  cx,cy=rng.uniform(0,n,2);dx=(x-cx+n/2)%n-n/2;dy=(y-cy+n/2)%n-n/2;d=np.hypot(dx,dy)/r;on=d<1
+  if not on.any():continue
+  a=rng.uniform(0,tau);tilt=rng.uniform(0,.0035);top=.0012+rng.uniform(0,.001)+h[on].mean()+(dx*math.cos(a)+dy*math.sin(a))/r*tilt+np.where(d>.84,.0007,0);up=on&(top>h);h=np.where(up,top,h);lum=np.where(up,1+.1*rng.normal()-.45*np.exp(-((d-.82)/.035)**2)+.3*(d>.88),lum)
+ return h,lum
+def leaf():
+ s,t=field();v=np.abs((t*2+.25)%1-.5);side=np.abs(((s*5+v*1.6)%1)-.5);h=.0009*np.exp(-(v/.035)**2)*-1-.00045*np.exp(-(side/.07)**2);return h+.0003*np.cos(tau*t*2),1+.28*np.exp(-(v/.03)**2)+.12*np.exp(-(side/.06)**2)+.12*nd.gaussian_filter(np.random.default_rng(4).standard_normal(s.shape),9,mode='wrap')*9
+def petals():
+ n=1024;y,x=np.mgrid[0:n,0:n].astype(np.float32);h=np.zeros((n,n),np.float32);lum=np.full((n,n),.45,np.float32);rng=np.random.default_rng(7);r=n*.13
+ for i in range(70):
+  cx,cy=rng.uniform(0,n,2);dx=(x-cx+n/2)%n-n/2;dy=(y-cy+n/2)%n-n/2;a=np.arctan2(dy,dx)+rng.uniform(0,tau);d=np.hypot(dx,dy)/r;edge=.62+.38*np.abs(np.cos(a*2.5));on=d<edge;top=.001*i/70*3+.0022*(1-(d/edge)**2)+.0006*np.abs(np.cos(a*2.5));up=on;h=np.where(up,top,h);lum=np.where(up,(.62+.55*(d/edge)**1.2)*(.9+.2*rng.random())+.5*np.exp(-(d/.13)**2),lum)
+ return h,lum
+def page():
+ s,t=field();rng=np.random.default_rng(9);a=np.repeat(rng.uniform(.72,1.12,128),8);a=nd.gaussian_filter1d(a,1.4,mode='wrap');return .00008*(a[:,None]-1)*8*np.ones_like(t),a[:,None]*np.ones_like(t)
+DRAWN={'~page':(page,.03),'~leaf':(leaf,.05),'~petals':(petals,.045),'~coins':(coins,.13),'~rope':(rope,.1458),'~net':(net,.17),'~weave':(weave,.144)}
 scans={}
 def scan(folder,name):
+ if name in DRAWN and name not in scans:
+  make,unit_=DRAWN[name];h,lum=make();n=len(h);step=unit_/n;h=nd.gaussian_filter(h,1.2,mode='wrap')
+  dt=(np.roll(h,-1,1)-np.roll(h,1,1))/(2*step);ds=(np.roll(h,-1,0)-np.roll(h,1,0))/(2*step);g=nd.gaussian_filter(lum,.8,mode='wrap').astype(np.float32)
+  scans[name]=(g/g.mean(),np.ones((n,n,3),np.float32),unit(np.dstack([-dt,ds,np.ones_like(h)])).astype(np.float32))
  if name not in scans:
   d=Path(folder)/name
   c=np.asarray(Image.open(d/'Diffuse.jpg').convert('RGB').resize((1024,1024),Image.LANCZOS)).astype(np.float32)/255
@@ -34,14 +84,18 @@ def scan(folder,name):
  return scans[name]
 def noise(shape,cell,rng):
  """Smooth noise of unit spread with features about cell pixels wide."""
- a=nd.gaussian_filter(rng.standard_normal(shape).astype(np.float32),cell,mode='wrap');return a/max(1e-6,a.std())
+ a=nd.gaussian_filter(rng.standard_normal(shape).astype(np.float32),cell,mode='wrap');a=a-a.mean();return a/max(1e-6,a.std())
 
+def even(path,length):
+ """The same path in equal steps, and how many of them make up a length"""
+ at=np.r_[0,np.cumsum(np.linalg.norm(np.diff(path,axis=0),axis=1))];per=max(2,round(length/(at[-1]/(len(path)-1))));step=length/per;n=max(1,round(at[-1]/step))
+ return np.stack([np.interp(np.linspace(0,at[-1],n+1),at,path[:,z]) for z in range(3)],1),per
 class Forge:
  def __init__(self,folder,seed=3):self.folder=folder;self.charts=[];self.rng=np.random.default_rng(seed);self.m=np.eye(4)
  def at(self,m):
   """Everything after this is placed by a 4 x 4 matrix."""
   self.m=np.asarray(m,float);return self
- def loft(self,rings,stuff,caps=(True,True),crease=38,grain=0,density=1.,shut=True,fix=True,ribs=True):
+ def loft(self,rings,stuff,caps=(True,True),crease=38,grain=0,density=1.,shut=True,fix=True,ribs=True,tile=0,unit=0):
   """rings: M loops of S points, counter-clockwise seen from their far end"""
   P=np.asarray(rings,float)
   if fix:
@@ -51,7 +105,7 @@ class Forge:
    if vol<0:P=P[:,::-1]
   if shut:P=np.concatenate([P,P[:,:1]],1)
   P=P@self.m[:3,:3].T+self.m[:3,3]
-  self.charts.append(dict(p=P,stuff=stuff,crease=crease,grain=grain,density=density,shut=shut,ribs=ribs))
+  self.charts.append(dict(p=P[:tile+1] if tile else P,whole=P,tile=tile,unit=unit,stuff=stuff,crease=crease,grain=grain,density=density,shut=shut,ribs=ribs))
   for end,(ring,on) in enumerate(zip((P[0],P[-1]),caps)):
    if not on:continue
    loop=ring[:-1] if shut else ring;c=loop.mean(0)
@@ -63,9 +117,15 @@ class Forge:
   o,d=np.array(axis[0],float),unit(np.array(axis[1],float));x=unit(np.cross(d,[0,0,1] if abs(d[2])<.9 else [1,0,0]));y=np.cross(d,x)
   a=np.arange(n)*tau/n;ring=np.cos(a)[:,None]*x+np.sin(a)[:,None]*y
   self.loft([o+d*h+ring*max(r,1e-4) for r,h in profile],stuff,(caps[0] and profile[0][0]>.001,caps[1] and profile[-1][0]>.001),fix=False,ribs=False,**k)
- def sweep(self,path,size,stuff,n=10,square=0,up=(0,1,0),caps=(True,True),closed=False,**k):
-  """size: radius, (width, height) or a function of 0 to 1 giving either"""
-  path=np.asarray(path,float);m=len(path);res=[];c=np.array(up,float)
+ def sweep(self,path,size,stuff,n=10,square=0,up=(0,1,0),caps=(True,True),closed=False,lay=0,**k):
+  """size: radius, (width, height) or a function of 0 to 1 giving either.
+  lay: a rope whose strands go round to match its girth, painted once for so
+  many girths of its length and repeated from there on."""
+  path=np.asarray(path,float)
+  if lay:
+   if closed:path=np.vstack([path,path[:1]]);closed=False;caps=(False,False)
+   girth=2*n*size*math.sin(math.pi/n);path,k['tile']=even(path,lay*girth);k['unit']=girth
+  m=len(path);res=[];c=np.array(up,float)
   for i in range(m):
    t=path[(i+1)%m if closed else min(m-1,i+1)]-path[i-1 if closed or i else 0];t=unit(t);c=unit(c-t*(c@t));s=np.cross(t,c)
    q=size(i/(m-1)) if callable(size) else size;w,h=(q if hasattr(q,'__len__') else (q*2,q*2))
@@ -88,7 +148,7 @@ class Forge:
   in split get a sheet of their own, for parts that shine."""
   res=[];mats=[];cloud=[]
   for c in self.charts:
-   p=c['p'];s=max(2,int(max(np.ptp(p.reshape(-1,3),0).max()/.012,2)));m=nd.zoom(p,(min(40,max(2,s))/p.shape[0],min(40,max(8,s))/p.shape[1],1),order=1);cloud.append(m.reshape(-1,3))
+   p=c.get('whole',c['p']);s=max(2,int(max(np.ptp(p.reshape(-1,3),0).max()/.012,2)));m=nd.zoom(p,(min(40,max(2,s))/p.shape[0],min(40,max(8,s))/p.shape[1],1),order=1);cloud.append(m.reshape(-1,3))
   cloud=np.vstack(cloud);cloud=cloud[np.unique(np.round(cloud/.004).astype(int),axis=0,return_index=True)[1]];tree=cKDTree(cloud);reach=.35*np.ptp(cloud,0).max()**.5*.3
   for shiny in ((False,True) if split else (False,)):
    charts=[c for c in self.charts if (c['stuff'] in split)==shiny]
@@ -115,22 +175,23 @@ class Forge:
   C=np.zeros((px,px,3),np.float32);R=np.full((px,px),.7,np.float32);M=np.zeros((px,px),np.float32);O=np.ones((px,px),np.float32);N=np.zeros((px,px,3),np.float32);N[...,2]=1;done=np.zeros((px,px),bool)
   V,NN,UV,K=[],[],[],[];base=0
   for c in charts:
-   p=c['p'];m,s=p.shape[:2];x,y,w,h=c['box'];ids=np.arange(m*s).reshape(m,s);weld=ids.copy()
+   p=c.get('whole',c['p']);m,s=p.shape[:2];x,y,w,h=c['box'];ids=np.arange(m*s).reshape(m,s);weld=ids.copy()
    if c['shut']:weld[:,-1]=weld[:,0]
-   q=np.stack([ids[:-1,:-1],ids[:-1,1:],ids[1:,1:],ids[1:,:-1]],-1).reshape(-1,4);k=np.vstack([q[:,[0,1,2]],q[:,[0,2,3]]]);v=p.reshape(-1,3)
-   area=np.linalg.norm(np.cross(v[k[:,1]]-v[k[:,0]],v[k[:,2]]-v[k[:,0]]),axis=1);k=k[area>1e-12]
+   q=np.stack([ids[:-1,:-1],ids[:-1,1:],ids[1:,1:],ids[1:,:-1]],-1).reshape(-1,4);k=np.vstack([q[:,[0,1,2]],q[:,[0,2,3]]]);v=p.reshape(-1,3);row=np.tile(np.repeat(np.arange(m-1),s-1),2)
+   area=np.linalg.norm(np.cross(v[k[:,1]]-v[k[:,0]],v[k[:,2]]-v[k[:,0]]),axis=1);k,row=k[area>1e-12],row[area>1e-12]
    n=normals(v,weld.ravel()[k],c['crease'])
-   ss=c['s']/max(c['s'][-1],1e-9);tt=c['t']/max(c['t'][-1],1e-9);S,T=np.meshgrid(ss,tt,indexing='ij')
-   uv=np.stack([x+S*(w-1)+.5,y+T*(h-1)+.5],-1) if c['turn'] else np.stack([x+T*(w-1)+.5,y+S*(h-1)+.5],-1);uv=uv.reshape(-1,2)/px
-   key=np.concatenate([k.reshape(-1,1),np.round(n.reshape(-1,3)*400).astype(int)],1);_,first,back=np.unique(key,axis=0,return_index=True,return_inverse=True)
-   V.append(v[k.ravel()[first]]);NN.append(n.reshape(-1,3)[first]);UV.append(uv[k.ravel()[first]]);K.append(back.reshape(-1,3)+base);base+=len(first)
-   self.paint(c,p,(C,R,M,O,N,done),tree,cloud,reach)
+   ss=c['s']/max(c['s'][-1],1e-9);tt=c['t']/max(c['t'][-1],1e-9);T=tt[k%s];ring=k//s
+   if c.get('tile'):per=c['tile'];ring=ring-(row//per*per)[:,None]
+   S=ss[ring];uv=(np.stack([x+S*(w-1)+.5,y+T*(h-1)+.5],-1) if c['turn'] else np.stack([x+T*(w-1)+.5,y+S*(h-1)+.5],-1)).reshape(-1,2)/px
+   key=np.concatenate([k.reshape(-1,1),np.round(n.reshape(-1,3)*400).astype(int),np.round(uv*px*8).astype(int)],1);_,first,back=np.unique(key,axis=0,return_index=True,return_inverse=True)
+   V.append(v[k.ravel()[first]]);NN.append(n.reshape(-1,3)[first]);UV.append(uv[first]);K.append(back.reshape(-1,3)+base);base+=len(first)
+   self.paint(c,c['p'],(C,R,M,O,N,done),tree,cloud,reach)
   # Bleed past the edge of each chart.
   near=nd.distance_transform_edt(~done,return_distances=False,return_indices=True);C,R,M,O,N=(a[near[0],near[1]] for a in (C,R,M,O,N))
   im=lambda a:Image.fromarray((a.clip(0,1)*255+.5).astype(np.uint8))
   return (np.vstack(V),np.vstack(NN),np.vstack(UV),np.vstack(K)),dict(colour=im(C),normal=im(unit(N)*.5+.5),orm=im(np.dstack([O,R,M])),factor=(1,1,1),rough=1,metal=1,occluded=True)
  def paint(self,c,p,sheets,tree,cloud,reach):
-  C,R,M,O,N,done=sheets;x,y,w,h=c['box'];tone,worn,rough,shine,metal,name,unit_,show=STUFF[c['stuff']];rng=self.rng
+  C,R,M,O,N,done=sheets;x,y,w,h=c['box'];tone,worn,rough,shine,metal,name,unit_,show=STUFF[c['stuff']];unit_=c.get('unit') or unit_;rng=self.rng
   A,B=(w,h) if c['turn'] else (h,w);s=np.linspace(0,c['s'][-1],A);t=np.linspace(0,c['t'][-1],B);m,n=p.shape[:2]
   def lerp(vals,at,x):
    i=np.clip(np.searchsorted(at,x,side='right')-1,0,len(at)-2);f=((x-at[i])/np.maximum(at[i+1]-at[i],1e-9)).clip(0,1);return i,f
@@ -165,7 +226,7 @@ class Forge:
   # Neither end of a scan may show, so it wraps.
   pick=lambda im:nd.map_coordinates(im,at,order=1,mode='grid-wrap')
   L=1+(pick(lum)-1)*show;Tn=np.stack([pick(tint[...,z]) for z in range(3)],-1);Tn=1+(Tn/np.maximum(Tn.mean((0,1)),.01)-1)*.5
-  wear=np.clip(edge*1.25*(.35+.65*np.clip(ragged,0,1.6)),0,1);grime=np.clip(dirt*(.7+.4*ragged)+(1-ao)*.55,0,.9)*(.22 if c['stuff']=='wax' else 1)
+  wear=np.clip(edge*1.25*(.35+.65*np.clip(ragged,0,1.6)),0,1);grime=np.clip(dirt*(.7+.4*ragged)+(1-ao)*.55,0,.9)*(.22 if c['stuff'] in ('wax','froth') else 1)
   col=np.array(tone,np.float32)/255*L[...,None]*Tn*(1+.07*noise((A,B),23,rng)[...,None])
   col=col*(1-wear[...,None])+np.array(worn,np.float32)/255*(.86+.14*L[...,None])*wear[...,None]
   if c['stuff']=='glow':
@@ -173,7 +234,7 @@ class Forge:
    heat=(.5+.3*noise((A,B),5,rng)+.22*noise((A,B),1.6,rng)).clip(0,1)[...,None];col=np.where(heat<.5,np.array((.09,.012,.004))*(1-heat*2)+np.array((.95,.2,.03))*heat*2,np.array((.95,.2,.03))*(2-heat*2)+np.array((1.,.66,.24))*(heat*2-1))
   else:col=col*(1-.72*grime[...,None])+np.array((26,20,14),np.float32)/255*.3*grime[...,None]
   ro=np.clip(rough+(1-L)*.18-wear*(rough-shine)+grime*.3+.03*noise((A,B),6,rng),.12,1);nm=np.stack([pick(bump[...,z]) for z in range(3)],-1)*np.array([.7*show,.7*show,1])
-  if c['turn']:put=lambda a:np.swapaxes(a,0,1);nm=nm[...,[1,0,2]] if name=='rough_wood' else nm
+  if c['turn']:put=lambda a:np.swapaxes(a,0,1);nm=nm[...,[1,0,2]]*((-1,-1,1) if name in DRAWN else (1,1,1)) if name=='rough_wood' or name in DRAWN else nm
   else:put=lambda a:a
   sl=(slice(y,y+h),slice(x,x+w));C[sl]=put(col);R[sl]=put(ro);M[sl]=put(np.full((A,B),metal,np.float32)*(1-.5*grime));O[sl]=put(.35+.65*ao);N[sl]=put(nm);done[sl]=True
 
@@ -284,6 +345,190 @@ def embers(f):
    thick=w*(1-.3*math.exp(-(t/.22)**2))*(1+.06*math.sin(t*19+i));c=np.array([x,y,z])+d*t*l+v*.012*math.sin(t*7+i);rings.append([c+(u*math.cos(q)+v*math.sin(q))*thick*(1+.07*math.sin(5*q+t*6+i)+.04*math.sin(9*q-t*11)) for q in np.arange(14)*tau/14])
   f.loft(rings,'char',crease=50,density=.8)
  f.at(np.eye(4))
-FORGED={'embers':(embers,1<<30,1024,('glow',)),'helm':(helm,2600,1024,()),'bell':(bell,1500,512,()),'anchor':(anchor,1500,1024,()),'block':(tackle,1400,512,()),'brazier':(brazier,3600,1024,('glow',)),'anvil':(anvil,1300,1024,()),'candle':(candle,1100,256,())}
+#--- What stands about on every quay and table.
+def smooth(points,n,closed=False):
+ """n points along a curve through the ones given"""
+ p=np.asarray(points,float);m=len(p);t=np.linspace(0,m if closed else m-1,n,endpoint=not closed);i=np.floor(t).astype(int);f=(t-i)[:,None]
+ at=(lambda k:p[k%m]) if closed else (lambda k:p[np.clip(k,0,m-1)]);a,b,c,d=at(i-1),at(i),at(i+1),at(i+2)
+ return .5*(2*b+(c-a)*f+(2*a-5*b+4*c-d)*f*f+(3*b-a-3*c+d)*f**3)
+def around(r,y,n,squash=1.,wob=0,seed=0):
+ a=-np.arange(n)*tau/n;q=r*(1+wob*np.sin(3*a+seed));return np.stack([q*np.cos(a),np.full(n,y),q*np.sin(a)*squash],1)
+def coil(f):
+ """Ship's cable flaked down in three tiers, its end led over the top, .69 m"""
+ r=.0265;pts=[];rng=np.random.default_rng(5)
+ for tier,(y,radii) in enumerate(((r,(.31,.259,.208)),(r*2.75,(.205,.255,.304)),(r*4.5,(.298,.248)))):
+  for k,R in enumerate(radii):
+   for a in np.linspace(0,tau,30,endpoint=False):
+    # Climbing to the next turn takes the last eighth of this one.
+    e=max(0,(a/tau-.86)/.14);nxt=radii[k+1] if k+1<len(radii) else R;up=0 if k+1<len(radii) else e*r*1.75;q=R+(nxt-R)*e+.004*math.sin(a*3+k*2+tier);pts.append((q*math.cos(a),y+up+.0025*math.sin(a*2+k),q*math.sin(a)*.95))
+ x,y,z=pts[-1];pts+=[tuple(q) for q in smooth([(.248,y,.0),(.19,y+.022,.05),(.09,y+.026,.1),(-.03,y+.012,.125),(-.15,y+.002,.14),(-.25,y+.018,.165),(-.315,y-.02,.19),(-.345,y-.08,.21),(-.36,r+.002,.235),(-.33,r+.001,.29)],30)]
+ pts=np.array(pts);pts[:,1]=nd.gaussian_filter1d(pts[:,1],1.);f.sweep(pts,r,'rope',8,lay=3);d=unit(pts[-1]-pts[-3]);f.sweep([pts[-1]-d*.045,pts[-1]+d*.004],r*1.13,'linen',8)
+def netheap(f):
+ """A gill net flaked down wet: gathered twine in loops, its corks on top, 1.1 m"""
+ rng=np.random.default_rng(8);path=[]
+ for turns,r0,r1,y,ox,oz in ((1.05,.42,.39,.07,0,0),(.95,.25,.17,.075,.02,-.02),(1.02,.33,.3,.185,-.05,.04),(.8,.17,.12,.2,.03,.02),(1.05,.24,.2,.285,.06,-.05),(.7,.09,.06,.31,.05,-.03)):
+  for a in np.linspace(0,tau*turns,int(17*turns)):
+   k=a/(tau*turns);R=(r0+(r1-r0)*k)*(1+.11*math.sin(2*a+y*20)+.07*math.sin(3*a+y*9));s=a+y*9;path.append((R*math.cos(s)+ox,y+(.03*math.sin(2*s+y*30) if y>.1 else 0),R*math.sin(s)*.94+oz))
+ path,per=even(smooth(path,len(path)*2),.85);n=10;rings=[];c=np.array([0,1.,0]);M=len(path)
+ for i in range(M):
+  t=unit(path[min(M-1,i+1)]-path[max(0,i-1)]);c=unit(c-t*(c@t));u=np.cross(t,c);b=.088*(1+.17*math.sin(i*.31)+.1*math.sin(i*.83+1))*(.35 if i in (0,M-1) else 1);R=[]
+  for j in range(n):
+   a=j*tau/n;q=b*(1+.24*math.sin(2*a+i*.17)+.16*math.sin(3*a-i*.29)+.06*rng.normal());p=path[i]+u*math.cos(a)*q*1.2+c*math.sin(a)*q*.8;p[1]=max(p[1],.004);R.append(p)
+  rings.append(R)
+ f.loft(rings,'net',crease=75,tile=per)
+ # What did not make it onto the heap lies round the foot of it.
+ skirt=lambda r,y,k:[(math.cos(q)*r*(1+k*(.1*math.sin(3*q+1)+.07*math.sin(7*q+2)+.04*math.sin(13*q))),y+.012*k*(r<.52)*(1+math.sin(9*q+r*9)),math.sin(q)*r*.96*(1+k*(.09*math.cos(4*q)+.05*math.sin(9*q)))) for q in -np.arange(26)*tau/26]
+ f.loft([skirt(.545,.001,1),skirt(.47,.014,1),skirt(.38,.05,.5),skirt(.24,.2,.2),skirt(.05,.27,0)],'net',(False,False),crease=80,density=.55)
+ top=np.vstack([np.array(r) for r in rings])
+ def roof(x,z):
+  d=np.hypot(top[:,0]-x,top[:,2]-z);near=d<.055;return top[near,1].max() if near.any() else .012
+ line=[]
+ for a in np.linspace(.4,tau*2.35,74):
+  R=.5-.155*a/tau+.045*math.sin(3.3*a);x,z=R*math.cos(a+.6),R*math.sin(a+.6)*.95;line.append([x,roof(x,z)+.012,z])
+ line=np.array(line);line[:,1]=nd.maximum_filter1d(line[:,1],3);line[:,1]=nd.gaussian_filter1d(line[:,1],1.);f.sweep(line,.0058,'cord',5,lay=4)
+ for i in range(3,len(line)-2,5):
+  p=line[i]+(0,.013,0);d=unit(line[i+1]-line[i-1]);f.lathe([(.007,-.062),(.026,-.055),(.038,-.03),(.041,0),(.038,.03),(.026,.055),(.007,.062)],'cork' if i%3 else 'grey',12,(p,d),caps=(False,False),crease=55,density=.6)
+ f.sweep(smooth([(.46,.1,.1),(.53,.05,.17),(.545,.012,.26),(.5,.01,.36),(.42,.009,.42),(.36,.008,.5)],20),.0078,'cord',6,lay=4)
+def trap(f):
+ """A willow fish pot: stakes and woven bands on a hooped belly, .56 x .7 m"""
+ belly=[(.17,.012),(.226,.07),(.262,.16),(.27,.25),(.254,.35),(.212,.45),(.16,.525),(.142,.56)];at=lambda y:np.interp(y,[b[1] for b in belly],[b[0] for b in belly])
+ for i in range(20):
+  a=i*tau/20;f.sweep([(math.cos(a+.05*math.sin(h*9+i))*r,h,math.sin(a+.05*math.sin(h*9+i))*r) for r,h in belly],lambda t:.0078-.002*t,'withy',5,up=(math.cos(a),0,math.sin(a)),caps=(False,False),density=.6)
+ for lo,hi in ((.012,.085),(.225,.29),(.49,.565)):
+  m=(lo+hi)/2;f.lathe([(at(lo)+.006,lo),(at(m)+.013,m),(at(hi)+.006,hi)],'wicker',30,caps=(False,False),crease=80);f.lathe([(at(hi)-.006,hi),(at(m)-.005,m),(at(lo)-.006,lo)],'wicker',20,caps=(False,False),crease=80,density=.4)
+ for y in (.15,.37,.43):f.sweep(around(at(y)+.007,y,24,wob=.012,seed=y*40),.0052,'withy',5,closed=True,density=.6)
+ # The way in, and not out: a funnel hanging down from the neck.
+ f.lathe([(.142,.56),(.12,.5),(.08,.42),(.05,.35)],'wicker',18,caps=(False,False),crease=80,density=.7);f.lathe([(.046,.35),(.076,.42),(.116,.5),(.137,.56)],'wicker',18,caps=(False,False),crease=80,density=.5)
+ f.sweep(around(.146,.566,24),.0115,'withy',6,closed=True);f.lathe([(.17,.012),(.004,.016)],'wicker',20,caps=(False,False),density=.6)
+ f.sweep(smooth([(.142,.55,0),(.135,.63,.012),(.07,.695,.016),(-.05,.7,-.004),(-.128,.64,-.016),(-.142,.55,0)],26),.0095,'rope',7,lay=3)
+def handbasket(f):
+ """A market basket: willow body, plaited rim and a bow of two withies, .42 m"""
+ q=np.diag([1.,1.,.86,1.]);f.at(q)
+ f.lathe([(.098,.004),(.112,.016),(.126,.06),(.139,.12),(.148,.172)],'wicker',30,caps=(True,False),crease=75);f.lathe([(.143,.172),(.133,.12),(.12,.06),(.106,.018),(.004,.014)],'wicker',30,caps=(False,False),crease=75,density=.8)
+ for k in range(2):
+  a=np.arange(60)*tau/60;f.sweep(np.stack([(.147+.0055*np.cos(a*15+k*math.pi))*np.cos(a),.175+.0055*np.sin(a*15+k*math.pi),(.147+.0055*np.cos(a*15+k*math.pi))*np.sin(a)],1),.0062,'withy',5,closed=True,density=.6)
+ f.sweep(around(.105,.007,30),.0075,'withy',6,closed=True,density=.6);f.at(np.eye(4))
+ for k in range(2):
+  a=np.linspace(-.1,math.pi+.1,34);w=.0066;b=a*9+k*math.pi;f.sweep(np.stack([(.142+w*np.cos(b))*np.cos(a),.165+(.244+w*np.cos(b))*np.sin(a),w*np.sin(b)],1),.0072,'withy',6,density=.7)
+def gold(f):
+ """Two hundred crowns, or so it looks: a heap of coin .29 m across"""
+ rng=np.random.default_rng(12);rise=lambda r:.084*max(0,1-(r/.142)**1.35)
+ hump=lambda r,y:[(math.cos(q)*r*(1+.05*math.sin(3*q+1)+.03*math.sin(7*q)),y*(1+.05*math.sin(2*q)),math.sin(q)*r*(1+.05*math.cos(4*q))) for q in -np.arange(26)*tau/26]
+ f.loft([hump(r,rise(r)-.001) for r in (.14,.12,.096,.07,.043,.02,.002)],'heap',(False,False),crease=80,density=1.6)
+ for i in range(54):
+  r=.148*math.sqrt((i+.5)/54);a=i*2.39996+rng.uniform(-.2,.2);e=np.eye(4);e[:3,3]=(math.cos(a)*r,rise(r)+.0025+rng.uniform(0,.004),math.sin(a)*r)
+  f.at(e@spin(-a)@spin(-.55*(r<.135)*min(1,r/.04)+rng.normal()*.16,'z')@spin(rng.normal()*.2,'x'));s=.0148*rng.uniform(.94,1.05);f.lathe([(s,-.0014),(s,.0012),(s*.86,.0013),(s*.82,.0006)],'gold',10,caps=(False,True),crease=32,density=1.2)
+ f.at(np.eye(4))
+def plates(f):
+ """Four pewter plates, not quite square to one another"""
+ for i,(x,z) in enumerate(((0,0),(.004,-.003),(-.003,.004),(.002,.002))):
+  y=.0205*i;f.at(spin(i*1.3,'y',(x,y,z))@spin(.012*(i%2*2-1)*(i>0),'z'))
+  f.lathe([(.07,0),(.083,.002),(.094,.014),(.128,.0195),(.1325,.0215),(.131,.0238),(.127,.0232),(.093,.0178),(.083,.0072),(.004,.006)],'pewter',36,caps=(i==0,False),crease=38,density=1 if i==3 else .5)
+ f.at(np.eye(4))
+def ear(f,x,top,foot,out,stuff,w=.02,t=.0085,n=17,square=0,up=(0,0,1)):
+ """A handle standing off +x between two heights"""
+ h=top-foot;f.sweep(smooth([(x-.006,top,0),(x+out*.45,top+h*.045,0),(x+out*.94,top-h*.2,0),(x+out,top-h*.48,0),(x+out*.72,foot+h*.2,0),(x+out*.2,foot+h*.02,0),(x-.004,foot,0)],n),(t,w),stuff,9,square=square,up=(1,0,0))
+def pitcher(f):
+ """A tall lidded flagon with a swan's spout, .27 m"""
+ f.lathe([(.05,0),(.064,.002),(.067,.008),(.062,.014),(.056,.02),(.06,.034),(.062,.06),(.0585,.1),(.0515,.15),(.0455,.195),(.045,.212),(.0485,.216),(.0485,.221),(.045,.224)],'pewter',32,crease=36)
+ for y in (.105,.112):f.sweep(around(.0585-.0012*(y>.11),y,30),.0016,'pewter',6,closed=True,density=.5)
+ f.lathe([(.0495,.222),(.05,.226),(.044,.232),(.034,.245),(.018,.253),(.007,.255),(.0055,.259),(.0095,.264),(.0088,.27),(.003,.273)],'pewter',28,crease=40,caps=(False,True))
+ f.sweep(smooth([(-.05,.085,0),(-.068,.1,0),(-.076,.14,0),(-.082,.18,0),(-.095,.205,0)],15),lambda t:.0145-.0075*t,'pewter',12,up=(0,0,1));ear(f,.05,.204,.06,.047,'pewter',.017,.0065);f.sweep([(.044,.226,0),(.058,.231,0),(.064,.243,0),(.06,.252,0)],(.004,.014),'pewter',square=.3,up=(1,0,0))
+def pewter(f):
+ """A baluster measure with a lid and a thumb-piece, .3 m"""
+ f.lathe([(.07,0),(.087,.003),(.09,.012),(.084,.022),(.072,.034),(.079,.06),(.088,.1),(.089,.13),(.08,.17),(.068,.205),(.066,.225),(.073,.25),(.08,.262),(.0815,.268),(.078,.27)],'pewter',36,crease=36)
+ for y,r in ((.12,.0895),(.215,.0665)):f.lathe([(r-.001,y-.006),(r+.0022,y-.004),(r+.0022,y+.004),(r-.001,y+.006)],'pewter',34,caps=(False,False),crease=30,density=.6)
+ f.lathe([(.083,.268),(.084,.273),(.08,.277),(.06,.283),(.03,.288),(.012,.29),(.008,.294),(.011,.2985),(.004,.3015)],'pewter',32,crease=40,caps=(False,True));ear(f,.072,.246,.075,.05,'pewter',.02,.0085)
+ for s in (-1,1):f.sweep([(.074,.276,s*.003),(.09,.288,s*.009),(.094,.303,s*.012)],(.006,.012),'pewter',square=.35,up=(1,0,0))
+def jug(f):
+ """A red-glazed jug with a pulled lip, .25 m"""
+ prof=[(.046,0),(.051,.004),(.05,.012),(.064,.045),(.0785,.085),(.081,.11),(.074,.145),(.056,.18),(.0465,.2),(.047,.215),(.054,.238),(.0565,.246)];n=36;a=-np.arange(n)*tau/n
+ def ring(r,y,k=1.):lip=max(0,(y-.19)/.056)**1.5;e=np.exp(-((np.abs(a+math.pi))/.36)**2)*lip;q=r*k+.026*e;return np.stack([q*np.cos(a),y+.012*e,q*np.sin(a)*(1-.1*lip)],1)
+ f.loft([ring(r,y) for r,y in prof]+[ring(.0548,.2485),ring(.0515,.2465),ring(.0418,.2),ring(.044,.185),ring(.066,.13),ring(.003,.125)],'glaze',(True,False),crease=50)
+ f.sweep(around(.0815,.107,34),.0018,'glaze',5,closed=True,density=.5);ear(f,.05,.232,.09,.052,'glaze',.021,.011,n=19)
+def tankard(f):
+ """Twelve oak staves, two iron hoops, and somebody's ale, .17 m"""
+ n=12;out=lambda y:.0605-.075*y*.13
+ for i in range(n):
+  a0,a1=(i+.03)*tau/n,(i+.97)*tau/n;R=[]
+  for y in (.0,.003,.166,.169):
+   k=.0015 if y in (.0,.169) else 0;ro,ri=out(y)-k,out(y)-.0075+k;p=lambda r,a:(math.cos(a)*r,y,math.sin(a)*r);R.append([p(ri,a0),p(ri,a1),p(ro,a1),p(ro,(a0+a1)/2),p(ro,a0)])
+  f.loft(R,'oak' if i%3 else 'dark',crease=30,density=1.1,grain=1)
+ for y,h in ((.02,.013),(.126,.013)):r=out(y);f.lathe([(r-.001,y),(r+.0024,y+.001),(r+.0022,y+h-.001),(r-.001,y+h)],'iron',30,caps=(False,False),crease=30)
+ f.lathe([(.054,.006),(.004,.006)],'dark',14,caps=(False,False));f.lathe([(.0508,.158),(.047,.1665),(.032,.171),(.014,.1695),(.003,.1705)],'froth',18,caps=(False,False),crease=80)
+ f.sweep(smooth([(.05,.148,0),(.082,.15,0),(.1,.142,0),(.104,.112,0),(.1,.07,0),(.086,.048,0),(.05,.044,0)],17),(.013,.018),'dark',square=.28,up=(1,0,0))
+def mug(f):
+ """A slip-glazed mug, bare clay at the foot, .13 m"""
+ f.lathe([(.034,0),(.0385,.002),(.04,.009),(.0395,.02)],'clay',30,crease=40);f.lathe([(.0398,.0195),(.0445,.032),(.047,.055),(.0458,.085),(.0425,.108),(.043,.122),(.0445,.1285),(.0425,.1305),(.0405,.128),(.0395,.108),(.0425,.085),(.0435,.055),(.04,.03)],'slip',32,caps=(False,False),crease=50)
+ f.lathe([(.0425,.092),(.004,.0925)],'ale',22,caps=(False,False));f.sweep(around(.0474,.058,30),.0014,'clay',5,closed=True,density=.4);ear(f,.043,.106,.034,.03,'slip',.014,.0078)
+def bowl(f):
+ """A turned maple bowl, .26 m across"""
+ f.lathe([(.05,0),(.056,.001),(.057,.006),(.052,.01),(.075,.022),(.1,.044),(.118,.07),(.1255,.088),(.1245,.0915),(.119,.0905),(.109,.07),(.089,.046),(.06,.028),(.03,.02),(.004,.0185)],'oak',40,crease=42,caps=(True,False))
+def amphora(f):
+ """An oil jar thrown in three pieces, with two strap handles, .92 m"""
+ f.lathe([(.13,0),(.148,.006),(.15,.02),(.142,.034),(.17,.12),(.225,.27),(.262,.42),(.274,.52),(.262,.61),(.22,.69),(.165,.745),(.14,.775),(.136,.82),(.15,.862),(.182,.884),(.19,.898),(.184,.914),(.168,.919),(.15,.905)],'clay',38,caps=(True,False),crease=48,density=.9);f.lathe([(.15,.905),(.126,.84),(.128,.77),(.2,.69),(.004,.66)],'soot',26,caps=(False,False),crease=70,density=.3)
+ for y,r in ((.42,.263),(.532,.2745),(.62,.2595)):f.sweep(around(r,y,36),(.008,.012),'clay',6,closed=True,density=.4)
+ for s in (1,-1):f.sweep(smooth([(s*.135,.84,0),(s*.2,.86,0),(s*.268,.82,0),(s*.29,.74,0),(s*.262,.655,0),(s*.225,.64,0)],17),(.02,.052),'clay',10,up=(s,0,0))
+def frond(f,at,yaw,tip,l,w,stuff,droop=.5):
+ """One leaf: a lens of an edge and a rib, bending under its own weight"""
+ c,q=math.cos(yaw),math.sin(yaw);p=np.asarray(at,float);path=[]
+ for t in np.linspace(0,1,5):
+  a=tip-droop*2*t;path.append(p.copy());p=p+np.array([c*math.cos(a),math.sin(a),q*math.cos(a)])*l/4
+ f.sweep(path,lambda t:(max(.003,w*math.sin(math.pi*min(1,.1+t*.9))**.7),.0022),stuff,4,up=(-c*math.sin(tip),math.cos(tip),-q*math.sin(tip)),caps=(False,False),crease=70,density=.8)
+def head(f,at,r,stuff,rng,n=12,flat=.8):
+ c=np.asarray(at,float);k=rng.uniform(0,tau);f.loft([[c+(math.cos(a)*r*s*(1+.1*math.sin(3*a+k+h*3)+.13*math.sin(6*a+h*5)),h*r*flat,math.sin(a)*r*s*(1+.09*math.cos(2*a+k)+.13*math.sin(6*a+h*5))) for a in -np.arange(n)*tau/n] for h,s in ((-.8,.34),(-.35,.92),(.2,1.),(.68,.72),(.96,.2))],stuff,crease=80,density=1.1)
+def flowers(f):
+ """Geraniums in a clay pot, .42 m"""
+ f.lathe([(.078,0),(.082,.003),(.108,.135),(.11,.14),(.122,.142),(.126,.148),(.126,.178),(.122,.182),(.113,.181),(.109,.165)],'clay',30,crease=38,caps=(True,False));f.lathe([(.111,.168),(.06,.176),(.004,.178)],'earth',18,caps=(False,False),crease=80)
+ rng=np.random.default_rng(21)
+ for i in range(38):
+  a=i*2.399;r=.02+.085*math.sqrt((i+.5)/38);h=.19+.1*(1-r/.12)+rng.uniform(0,.04);frond(f,(math.cos(a)*r,h,math.sin(a)*r),a+rng.normal()*.3,rng.uniform(-.1,.7),rng.uniform(.075,.1),rng.uniform(.062,.082),'leaf',rng.uniform(.3,.6))
+ for i in range(11):
+  a=i*2.399+.4;r=.115*math.sqrt((i+.3)/11);x,z,h=math.cos(a)*r*1.12,math.sin(a)*r*1.12,.4-.55*r+rng.uniform(-.02,.015);f.sweep([(x*.4,.18,z*.4),(x*.75,.27,z*.75),(x,h,z)],.0026,'stem',4,caps=(False,False),density=.4);head(f,(x,h,z),rng.uniform(.03,.04),'crimson' if i%4 else 'rose',rng)
+def urnflowers(f):
+ """A stone urn on its plinth, spilling lavender and leaf, 1 m"""
+ f.block((-.21,0,-.21),(.21,.07,.21),'mossy',edge=.008);f.block((-.18,.07,-.18),(.18,.16,.18),'mossy',edge=.008)
+ f.lathe([(.12,.16),(.125,.175),(.1,.195),(.062,.225),(.055,.26),(.075,.285),(.08,.3),(.072,.31),(.13,.35),(.19,.42),(.215,.5),(.21,.56),(.2,.59),(.225,.61),(.262,.628),(.268,.642),(.262,.656),(.235,.656),(.2,.62)],'mossy',32,caps=(False,False),crease=40)
+ for i in range(16):f.at(spin(i*tau/16));f.sweep([(.1,.335,0),(.15,.365,0),(.196,.42,0),(.217,.49,0)],lambda t:(.026+.036*t,.015),'mossy',7,up=(0,1,0),density=.5)
+ f.at(np.eye(4));f.lathe([(.215,.63),(.12,.665),(.004,.675)],'earth',18,caps=(False,False),crease=80);rng=np.random.default_rng(22)
+ for i in range(54):
+  a=i*2.399;r=.02+.19*math.sqrt((i+.5)/54);h=.66+.12*(1-r/.21)+rng.uniform(0,.04);frond(f,(math.cos(a)*r,h,math.sin(a)*r),a+rng.normal()*.3,rng.uniform(-.1,.8),rng.uniform(.1,.15),rng.uniform(.05,.07),'leaf' if i%3 else 'sage',rng.uniform(.4,.8))
+ for i in range(30):
+  a=i*2.399+1;r=.2*math.sqrt((i+.5)/30);x,z,h=math.cos(a)*r*1.2,math.sin(a)*r*1.2,1.-.8*r+rng.uniform(-.06,.0);f.sweep([(x*.5,.67,z*.5),(x*.8,.8,z*.8),(x,h-.05,z)],.0028,'stem',3,caps=(False,False),density=.4)
+  if i%5==0:head(f,(x,h-.04,z),.036,'rose',rng)
+  else:d=unit(np.array([x*.35,.3,z*.35]));f.lathe([(.004,-.055),(.013,-.045),(.0165,-.02),(.014,.01),(.009,.032),(.002,.046)],'violet',7,((x,h-.012,z),d),caps=(False,False),crease=80)
+def herbs(f):
+ """Lavender and sage tied and hung up to dry, heads down, .5 m"""
+ rng=np.random.default_rng(23);f.at(spin(0,'y',(0,-.25,0)));f.sweep(smooth([(-.004,.42,0),(-.02,.455,0),(0,.49,.002),(.02,.455,0),(.004,.42,0)],12),.0035,'cord',5,lay=4);f.lathe([(.017,.375),(.0215,.38),(.022,.405),(.017,.41)],'cord',12,crease=50)
+ for i in range(25):
+  a=i*2.399;k=math.sqrt((i+.5)/25);x,z=math.cos(a)*k,math.sin(a)*k;l=rng.uniform(.02,.11);path=smooth([(x*.022,.44+.02*rng.random(),z*.022),(x*.014,.39,z*.014),(x*.045,.27,z*.045),(x*.085,.15+l*.5,z*.085),(x*.1,l+.05,z*.1)],7);f.sweep(path,.0022,'stem',3,caps=(False,False),density=.4)
+  if i%3:d=unit(path[-1]-path[-3]);f.lathe([(.003,-.05),(.0085,-.04),(.0112,-.02),(.0098,.004),(.007,.024),(.002,.04)],'violet',6,(path[-1],d),caps=(False,False),crease=80,density=.9)
+  for j in range(2 if i%3 else 7):p=path[rng.integers(2,6)];b=a+rng.normal();frond(f,p,b,rng.uniform(-1.1,-.3),rng.uniform(.045,.07),rng.uniform(.012,.02),'sage',.25)
+def ledger(f):
+ """A harbour book: calf boards, brass corners and a strap, upright, .31 m"""
+ h,w,t=.31,.225,.021
+ for e in (-1,1):
+  f.block((e*(t-.0045)-.0022,0,-w/2),(e*(t-.0045)+.0022,h,w/2),'hide',edge=.0014)
+  for y in (0,h):
+   for z in (w/2,):f.block((e*(t-.0045)-.0034,max(0,y-.034)-(.0012 if y==0 else -.0012),z-.03),(e*(t-.0045)+.0034,(y if y else .034)+(.0012 if y else 0),z+.0014),'brass',edge=.0009)
+ f.block((-(t-.0065),.006,-w/2+.006),(t-.0065,h-.006,w/2-.006),'page',edge=.0006)
+ # The back, rounded, with its cords showing through.
+ f.sweep([(0,.0,-w/2+.004),(0,h,-w/2+.004)],(t*2-.004,.02),'hide',12,up=(0,0,-1),density=1.)
+ for y in (.05,.12,.19,.26):f.sweep([(0,y-.005,-w/2+.004),(0,y,-w/2+.0035),(0,y+.005,-w/2+.004)],(t*2-.0005,.0235),'hide',12,up=(0,0,-1),density=.8)
+ f.sweep(smooth([(-t-.0012,h*.5,.02),(-t-.0014,h*.5,.09),(-t+.004,h*.5,w/2+.004),(t-.004,h*.5,w/2+.004),(t+.0014,h*.5,.09),(t+.0012,h*.5,.05)],22),(.0022,.024),'hide',square=.2,up=(0,1,0));f.lathe([(.009,0),(.0105,.001),(.0095,.003),(.003,.004)],'brass',14,((t+.0014,h*.5,.055),(1,0,0)))
+def grindstone(f):
+ """A sandstone wheel on an oak horse, with its crank and its trough, 1.15 m"""
+ y=.46;f.lathe([(.035,-.05),(.255,-.05),(.268,-.044),(.271,-.036),(.271,.036),(.268,.044),(.255,.05),(.035,.05)],'grit',40,((0,y,0),(0,0,1)),crease=34);f.lathe([(.014,-.21),(.014,.2)],'iron',14,((0,y,0),(0,0,1)))
+ for s in (-1,1):
+  f.lathe([(.05,s*.05),(.046,s*.062),(.02,s*.066)] if s>0 else [(.02,-.066),(.046,-.062),(.05,-.05)],'iron',20,((0,y,0),(0,0,1)),caps=(False,False))
+  f.block((-.56,.33,s*.13-.032),(.56,.415,s*.13+.032),'oak',edge=.007);f.block((-.06,.415,s*.13-.03),(.06,.442,s*.13+.03),'iron',edge=.004);f.sweep([(-.03,.44,s*.13),(-.024,y+.018,s*.13),(0,y+.026,s*.13),(.024,y+.018,s*.13),(.03,.44,s*.13)],(.007,.034),'iron',square=.3)
+  for e in (-1,1):f.sweep([(e*.5,.4,s*.125),(e*.545,.0,s*.21)],(.062,.056),'oak',square=.12,up=(1,0,0))
+ for e in (-1,1):f.block((e*.44-.03,.35,-.13),(e*.44+.03,.4,.13),'oak',edge=.006);f.sweep([(e*.533,.11,-.19),(e*.533,.11,.19)],(.032,.05),'oak',square=.12)
+ # Water stands in the trough the wheel runs through.
+ f.loft([[(x*k,h,z*k) for x,z in ((.25,-.085),(.25,.085),(-.25,.085),(-.25,-.085))] for k,h in ((.8,.15),(1,.17),(1.1,.29),(1.06,.29),(.96,.262),(.02,.262))],'dark',(True,False),crease=30)
+ f.sweep(smooth([(0,y,.2),(0,y,.215),(.02,y-.04,.22),(.075,y-.15,.22),(.085,y-.165,.225),(.085,y-.165,.245)],14),.0125,'iron',9);f.lathe([(.012,.24),(.018,.246),(.0205,.28),(.018,.33),(.02,.35),(.012,.357)],'oak',14,((.085,y-.165,0),(0,0,1)),crease=50)
+FORGED={'embers':(embers,1<<30,1024,('glow',)),'helm':(helm,2600,1024,()),'bell':(bell,1500,512,()),'anchor':(anchor,1500,1024,()),'block':(tackle,1400,512,()),'brazier':(brazier,3600,1024,('glow',)),'anvil':(anvil,1300,1024,()),'candle':(candle,1100,256,()),
+ 'coil':(coil,0,512,()),'netheap':(netheap,0,1024,()),'trap':(trap,0,512,()),'handbasket':(handbasket,0,512,()),'gold':(gold,0,512,()),'plates':(plates,0,256,()),'pitcher':(pitcher,0,512,()),'pewter':(pewter,0,512,()),
+ 'jug':(jug,0,512,()),'tankard':(tankard,0,512,()),'mug':(mug,0,256,()),'bowl':(bowl,0,256,()),'amphora':(amphora,0,512,()),'grindstone':(grindstone,0,512,()),'flowers':(flowers,0,512,()),'urnflowers':(urnflowers,0,512,()),'herbs':(herbs,0,512,()),'ledger':(ledger,0,256,())}
 def forge(name,folder):
  make,tris,px,split=FORGED[name];f=Forge(folder,seed=sum(map(ord,name)));make(f);groups,mats=f.finish(px,split);return groups,mats,px

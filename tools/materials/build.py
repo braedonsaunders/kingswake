@@ -16,20 +16,20 @@ sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
 from ktx import encode
 
 SETS={
- 'rubble':'castle_wall_slates','ashlar':'medieval_blocks_03','sandstone':'large_sandstone_blocks_01',
+ 'rubble':'castle_wall_slates','ashlar':'medieval_blocks_03',
  'cottage':'rustic_stone_wall_02','brick':'castle_brick_02_red','plaster':'grey_plaster_03',
  'timber':'rough_wood','planks':'weathered_brown_planks','boards':'old_planks_02',
- 'slate':'roof_slates_02','tiles':'clay_roof_tiles_03','thatch':'thatch_roof_angled',
+ 'slate':'roof_slates_02',
  'cobble':'cobblestone_floor_08','flags':'rock_tile_floor',
  'linen':'rough_linen','hessian':'hessian_230','leather':'brown_leather',
- 'iron':'metal_plate_02','rust':'rusty_metal_04',
+ 'iron':'metal_plate_02',
  'leaves':'forest_leaves_03','forest':'forrest_ground_01','grass':'leafy_grass','mud':'brown_mud_leaves_01',
  'trail':'rocky_trail','sand':'coast_sand_04','pebbles':'ganges_river_pebbles','gravel':'rocks_ground_02',
- 'cliff':'rock_face_03','moss':'mossy_rock','lichen':'lichen_rock',
+ 'cliff':'rock_face_03','moss':'mossy_rock',
  'pine':'pine_bark','bark':'bark_brown_02',
 }
 # These repeat every few decimetres, so half the width holds the same detail.
-SMALL={'timber','linen','hessian','leather','iron','rust','thatch'}
+SMALL={'timber','linen','hessian','leather','iron'}
 # Saw-cut timber runs along u, the way the carpentry lays its boards.
 TURN={'timber'}
 work,packer=Path(sys.argv[1]),sys.argv[2]

@@ -198,7 +198,7 @@ function render(g,s,navigated){
  if(!navigated&&oldHeading===root.querySelector('article h3')?.textContent)(root.querySelector('article')||{}).scrollTop=offset
  if(navigated&&s.lastPage!==page)root.parentElement.scrollTop=0
  s.lastPage=page
- g.sound?.read?.(root,near?'.pl-line blockquote,.pl-answers p':'article blockquote,article p',land&&towns[id][page]?.name)
+ g.sound?.read?.(root,near?'.pl-line :is(.did,blockquote),.pl-answers p':'article blockquote,article p',land&&towns[id][page]?.name)
  if(prev){
   const b=[...root.querySelectorAll('[data-realm]:enabled')].find(b=>b.dataset.realm===prev)
   ;(b||root.querySelector('nav .lr-sel'))?.focus({preventScroll:true})
@@ -479,7 +479,7 @@ function wake(w,p,s,g){
  }
  if(g&&rites.includes(k)&&k===id&&r.shrines[k]&&g.talking==='court'&&g.parley?.on){
   const q=witnesses[k]
-  return audience(w,k,'court',tag('Heard · '+q.name)+speech(q.reading)+aside((q.choices[a.did?.[k]]?copy(q.choices[a.did[k]][1]):'')+row(tag('Yours to carry'),positive('◆ '+rites.filter(key=>r.shrines[key]).length+' / '+rites.length))+title(q.relic)+note('One of the accounts that must be heard before Corvenne can vote. The others can wait until your sails take you there.')))
+  return audience(w,k,'court',tag('Heard · '+q.name)+(q.choices[a.did?.[k]]?'<p class="did">'+q.choices[a.did[k]][1]+'</p>':'')+speech(q.reading)+aside(row(tag('Yours to carry'),positive('◆ '+rites.filter(key=>r.shrines[key]).length+' / '+rites.length))+title(q.relic)+note('One of the accounts that must be heard before Corvenne can vote. The others can wait until your sails take you there.')))
  }
  const left=row(tag('Pilgrimage'),r.rule?'':pin(a,'wake'))+rites.map(key=>
   listItem((r.shrines[key]?positive('◆ '):'')+name(key),r.shrines[key]?witnesses[key].relic:road(id,key)||witnesses[key].name,'wake '+key,key===k)).join('')+

@@ -110,7 +110,7 @@ export function* duchesnay(kit){
   yield
  }
  pool(kit,0,1.55,1.2,10,{edge:a=>9.6*(1+.1*sin(a*3+1)+.07*sin(a*5)),colour:0x12241b,shallow:0x575a35});boil(kit,0,1.63,-2.9,11.6,6.4);falls(kit,[[0,11.86,-30,3],[0,11.86,-26,4],[0,11.82,-24,5.6]]);falls(kit,[[0,7.06,-18,3],[0,7.06,-13,5],[0,7.05,-11,6]])
- const spray=mist(kit,[[-2,1.6,-3,3,2.6],[2,1.6,-3,3,2.6],[0,1.6,-2.4,3.4,3],[0,7.2,-20.6,2.2,1.8],[1.4,7.2,-20.6,2,1.6],[0,12,-35.4,2,1.6]],{power:.13})
+ const spray=mist(kit,[[-2,1.6,-3,3,2.6],[2,1.6,-3,3,2.6],[0,1.6,-2.4,3.4,3],[0,7.2,-20.6,2.2,1.8],[1.4,7.2,-20.6,2,1.6],[0,12,-35.4,2,1.6]],{power:.085})
  // --- the brook, to the lake
  {
   const path=[[0,8],...brook].map(([x,z],i,a)=>{const w=i<a.length-1?1:0;return [x,z]}),pts=[]
@@ -119,9 +119,10 @@ export function* duchesnay(kit){
   const fine=[];for(let i=0;i<pts.length-1;i++){const n=5;for(let k=0;k<n;k++){const t=k/n,q=mix(pts[i],pts[i+1],t),wob=i>0?1.6*sin((i-1+t)*4.1):0,x=q[0]+wob*(i>0?1:0);fine.push([x,q[1],q[2],q[3]])}}fine.push(pts.at(-1))
   let low=9;for(const p of fine){p[1]=Math.min(low,Math.max(.06,G(p[0],p[2])+.45));low=p[1]}
   // The lake comes up this far. It drowns the brook, and all that is left is foam.
+  for(let i=0;i<9;i++)fine[i][3]*=.12+.88*sin(i/9*PI/2)
   {const end=fine.findIndex((p,i)=>i>8&&p[1]<=.07);if(end>0){fine.length=Math.min(fine.length,end+4);for(let i=0;i<4&&i<fine.length;i++)fine.at(-1-i)[3]*=1.9-.3*i}}
   falls(kit,fine,{fine:2,cross:6,bulge:.05})
-  for(let i=0;i<fine.length;i++)for(const f of [-1,1]){if(hash(i,f+3)<.35)continue;const [x,,z]=fine[i],o=x+f*(2.2+1.4*hash(i,f)),w=.6+1.5*hash(i,f+7);boulder(b,o,G(o,z)+w*.1,z+hash(i,9)*2,w,w*.62,w*.9,{seed:i+f,a:i,moss:.6,tint:0x9a978c})}
+  for(let i=0;i<fine.length;i++)for(const f of [-1,1]){if(hash(i,f+3)<.35)continue;const [x,,z]=fine[i],o=x+f*(2.2+1.4*hash(i,f)),w=.6+1.5*hash(i,f+7);if(G(o,z)>fine[i][1]+1)continue;boulder(b,o,G(o,z)+w*.1,z+hash(i,9)*2,w,w*.62,w*.9,{seed:i+f,a:i,moss:.6,tint:0x9a978c})}
   // Stepping stones where the path crosses.
   for(let i=0;i<5;i++)boulder(b,18.2+i*.5,1.2-.0,33.4+i*.95-2,.95,.5,.8,{seed:i+30,fine:2,moss:.2})
  }
@@ -129,10 +130,14 @@ export function* duchesnay(kit){
  // --- rock: the lips, the sides and the overhang
  for(const [i,s] of steps.entries()){
   const w=[5.2,6.4,8.6][i]
-  for(const f of [-1,1])for(let k=0;k<5;k++){const x=f*(w*.62+k*2.35),h=(s.y-s.to)*(1.02+.1*hash(k,i)),W=2.6+1.3*hash(k,i+3);if(i===2&&k>3)continue;boulder(b,x,s.to+h*.42+k*.25,s.lip-.2+(i===2?1.2:0)-.7*hash(k,f+4),W,h*1.12,3.2,{seed:k+i*7+(f>0?3:0),a:k+f,moss:.65,tint:0x8f8b80,fine:4})}
-  for(let k=0;k<4;k++)boulder(b,(k-1.5)*w*.27+.4*hash(k,i),s.to+.1,s.lip+(i===2?6.2:2.6)+hash(k,8),1.2+hash(k,i),.9,1.1,{seed:k*3+i,moss:.1,tint:0x77746b})
+  for(const f of [-1,1])for(let k=0;k<5;k++){const x=f*(w*.62+k*2.35),h=(s.y-s.to)*(1.02+.1*hash(k,i)),W=2.6+1.3*hash(k,i+3);if(i===2&&k>3)continue;boulder(b,x,s.to+h*(i===2?.42:.33)+k*.25,s.lip-(i===2?-1:1.15)-.7*hash(k,f+4),W*(i===2?1:1.35),h*(i===2?1.12:1.34),i===2?3.2:4.6,{seed:k+i*7+(f>0?3:0),a:k+f,moss:.65,tint:0x8f8b80,fine:4})
+   // What has come off it over the years lies at its foot.
+   if(i<2)for(let j=0;j<3;j++){const q=hash(k*3+j,i+f+4),r=.7+1.5*q*q;boulder(b,x+(j-1)*.95+.5*q,s.to+r*.16,s.lip+1.5+.7*hash(j,k+f)+(1.4-r)*.5,r*1.5,r,r*1.3,{seed:k*5+j+i*31+f,a:q*6,moss:.55,tint:0x8a867b,fine:3})}}
+  for(let k=0;k<4;k++)boulder(b,(k-1.5)*w*.27+.4*hash(k,i),i===2?1.5:s.to-.05,s.lip+(i===2?6.2:2.6)+hash(k,8),1.2+hash(k,i),.9,1.1,{seed:k*3+i,moss:.1,tint:0x77746b})
  }
  for(let k=0;k<7;k++)boulder(b,-7.8+k*2.6,6.55+.12*sin(k*3),-8.4+.5*sin(k*5),4,1.15,6.4,{seed:k+2,a:.1*sin(k),moss:.75,tint:0x8b877c,fine:4,planes:12})
+ // Where the slab goes back into the hill, so that nobody sees or falls through.
+ for(let k=0;k<8;k++)boulder(b,-9.4+k*2.7,6.42+.1*sin(k*2.3),-12-.4*hash(k,5),4.2,1.3,4.4,{seed:k+90,a:.2*sin(k*3),moss:.7,tint:0x8b877c,fine:4,planes:12})
  for(const f of [-1,1])for(let k=0;k<4;k++)boulder(b,f*(8.4+k*.8),2.2+k*1.3,-6.6+.5*k-hash(k,f)*1.2,3.8,3,4.8,{seed:k+50+f,a:k*f,moss:.7,tint:0x8b877c,fine:4})
  for(let i=0;i<30;i++){const a=i*tau/30,r=10.6+2.4*hash(i,4),x=r*sin(a),z=1+r*cos(a),w=.8+1.9*hash(i,6);if(z<-5||z>9&&abs(x-3)<4)continue;boulder(b,x,G(x,z)+w*.12,z,w,w*.6,w*.9,{seed:i,a:i,moss:.6,tint:0x969186})}
  yield
@@ -144,16 +149,30 @@ export function* duchesnay(kit){
  // --- the painter
  {
   const m=b.at(11.6,G(11.6,10.4),10.8,PI-.2);for(const f of [-1,1])log(m,[f*.42,0,.12],[f*.05,1.75,-.12],.02,{sides:6});log(m,[0,0,-.75],[0,1.7,-.12],.02,{sides:6});m.box('oak',0x8a6a47,0,.82,.03,.95,.035,.07)
-  painting(m.at(0,.86,.05),.86,.98,7);m.put('stool',1.2,0,-.6,1);m.put('jar',.95,size(),-.55,1,.6);for(let i=0;i<9;i++)painting(b.at(14.2+.34*i*.4,G(14.5,13)+.02,13.2+i*.22,PI*.86+.06*i),.7,.86,i,true);m.put('case',1.6,0,.5,.6)
+  picture(kit,m,.86,.98);m.put('stool',1.2,0,-.6,1);m.put('jar',1.2,size(),-.6,1,.5)
+  // Thirty-one canvases against the tree, and all of them turned to the wall.
+  const X=12.35,Z=13.5,y=G(X,Z);log(b,[X,y-.3,Z],[X+.12,y+4.1,Z+.1],.27,{tint:0x6d5f50,m:'bark',sides:11,top:.21});log(b,[X+.12,y+4,Z+.1],[X-.1,y+8.6,Z+.35],.21,{tint:0x776a5a,m:'bark',sides:9,top:.05})
+  for(let i=0;i<9;i++){const h=2.6+i*.62,t=i*2.4,L=.9-.07*i+.4*hash(i,2);log(b,[X+.1,y+h,Z+.1],[X+.1+L*sin(t),y+h+.18*L-.1*hash(i,3),Z+.1+L*cos(t)],.045,{tint:0x776a5a,m:'bark',sides:5,top:.012})}
+  let n=0;for(const [dx,dz,a,k] of [[0,-.36,PI-.05,13],[-.38,.02,-PI/2+.06,12],[.05,.4,.1,6]]){const o=b.at(X+dx,0,Z+dz,a);for(let i=0;i<k;i++,n++)leaning(o,.05*(hash(n,1)-.5),G(X+dx,Z+dz)+.01,i*.047,.58+.24*hash(n,2),.7+.24*hash(n,3),.2+.012*i)}
+  m.put('case',1.6,0,.5,.6)
  }
  bench(b,-12,G(-12,9),9,PI*.72,2.2)
  const folk=makeFolk(kit,[{id:'painter',x:10.9,z:10.0,y:G(10.9,10),a:PI+.25,as:'maid',dye:0x4d6b3a}])
  return {update(o){flow(o.t);spray.day(o.day);folk.update({t:o.t,g:o.g,camera:o.camera,night:o.night})},dispose(){folk.dispose()}}
 }
-function painting(m,w,h,i,back=false){
- m.box('oak',0xb08a5c,0,0,0,w,h,.03);if(back){m.box('oak',0x8a6a47,0,h*.45,.02,w,.05,.02);return}
- const f=(c,x0,y0,x1,y1)=>m.face('plain',c,[x0*w-w/2,y0*h,.018],[x1*w-w/2,y0*h,.018],[x1*w-w/2,y1*h,.018],[x0*w-w/2,y1*h,.018])
- f(0x7ba0b3,.03,.6,.97,.97);f(0x2f5238,.03,.03,.97,.62);for(let k=0;k<12;k++)f([0x4d6b3a,0x8a5a2f,0x35563c][k%3],.03+k*.075,.5+.1*hash(k,1),.12+k*.075,.72+.2*hash(k,2));f(0xe9eef0,.42,.52,.58,.86);f(0xdfe8ea,.38,.3,.62,.52);f(0xf2f5f4,.33,.12,.67,.3);f(0x3f6a6a,.2,.04,.8,.13)
+// The front of the one on the easel, which is the only one she lets you see.
+function picture(kit,m,w,h){
+ m.box('oak',0xb08a5c,0,.86,.035,w,h,.03)
+ const map=new T.TextureLoader().load('/art/juniper.webp');map.colorSpace=T.SRGBColorSpace;map.anisotropy=8
+ const o=new T.Mesh(new T.PlaneGeometry(w-.03,h-.03),new T.MeshStandardMaterial({name:'Juniper',map,roughness:.55})),p=m.point(0,.86+h/2,.0545)
+ o.position.set(...p);o.rotation.y=PI-.2;o.receiveShadow=true;o.release=()=>{map.dispose();o.material.dispose();o.geometry.dispose()};kit.root.add(o)
+}
+// A stretched canvas from behind: pale linen, four bars of a frame and a brace.
+function leaning(m,x,y,z,w,h,tip){
+ const C=cos(tip),S=sin(tip),q=(u,v,d)=>[x+u,y+v*C+d*S,z+v*-S+d*C+h*S*.0]
+ const slab=(c,u0,u1,v0,v1,d0,d1,mat='oak')=>{const f=(...p)=>m.face(mat,c,...p.map(r=>q(...r)),1);f([u0,v0,d1],[u1,v0,d1],[u1,v1,d1],[u0,v1,d1]);f([u1,v0,d0],[u0,v0,d0],[u0,v1,d0],[u1,v1,d0]);f([u0,v1,d1],[u1,v1,d1],[u1,v1,d0],[u0,v1,d0]);f([u0,v0,d0],[u0,v0,d1],[u0,v1,d1],[u0,v1,d0]);f([u1,v0,d1],[u1,v0,d0],[u1,v1,d0],[u1,v1,d1])}
+ slab(0xd9cbab,-w/2,w/2,0,h,-.012,.004,'canvas');const e=.042
+ for(const [a,b,c,d] of [[-w/2,w/2,0,e],[-w/2,w/2,h-e,h],[-w/2,-w/2+e,e,h-e],[w/2-e,w/2,e,h-e],[-w/2+e,w/2-e,h*.48,h*.48+.034]])slab(0xb58e5f,a,b,c,d,.004,.024)
 }
 
 export function* wasi(kit){

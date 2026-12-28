@@ -97,9 +97,9 @@ function framed(m,name,x,y,z,s){
  for(const [q,r]of[[-s/2,0],[s/2,0],[0,-s/2],[0,s/2]])m.box('oak',walnut,x+q,y+r-(q?s*.53:.02),z+.005,q?.045:s*1.06,q?s*1.06:.045,.035)
 }
 // The space between the windows, .94 across, on both long walls.
-export function between(m,look,f,l,seed,z){
+export function between(m,look,f,l,seed,z,dark=0){
  // Thick walls drink the light. A lamp on an iron arm either side of the picture.
- if(look.wall==='stone'||look.wall==='brick')for(const k of sides){
+ if(look.wall==='stone'||look.wall==='brick')for(const k of sides)if(k!==dark){
   const x=k*2.32;m.tube('brass',wrought,[[x,1.9,z-.03],[x,2.06,z+.05],[x,2.1,z+.2],[x,2.06,z+.26]],.011,6);m.lamp(x,2.06,z+.26,.6,{a:k,glow:1.35})
  }
  if(look.art==='charts'){

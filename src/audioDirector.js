@@ -427,9 +427,6 @@ export class Director{
   const dark=night>.55
   if(this.dark!==undefined&&dark!==this.dark&&town)for(let i=0;i<3;i++)s.emit('bell-town',{delay:i*2.6,v:.8,at:{...town.world(8,town.street),y:20}})
   this.dark=dark
-  const inside=inInn
-  if(this.inside!==undefined&&inside!==this.inside&&this.started)s.emit(inside?'door':'door-shut',{v:.8})
-  this.inside=inside
   const seals=Object.keys(g.w.realm?.seals||{}).length,known=q.ship?.known?.length||0,down=q.hp<=0||q.dead
   if(this.started){
    if(seals>this.seals)s.score.sting('st-seal')

@@ -26,19 +26,6 @@ export default {
   "rough": 0.938,
   "source": "medieval_blocks_03"
  },
- "sandstone": {
-  "size": [
-   3.0,
-   3.0
-  ],
-  "mean": [
-   0.1993,
-   0.1626,
-   0.0981
-  ],
-  "rough": 0.878,
-  "source": "large_sandstone_blocks_01"
- },
  "cottage": {
   "size": [
    1.5,
@@ -130,32 +117,6 @@ export default {
   "rough": 0.845,
   "source": "roof_slates_02"
  },
- "tiles": {
-  "size": [
-   2.6,
-   2.6
-  ],
-  "mean": [
-   0.2572,
-   0.0858,
-   0.034
-  ],
-  "rough": 0.85,
-  "source": "clay_roof_tiles_03"
- },
- "thatch": {
-  "size": [
-   0.54,
-   0.54
-  ],
-  "mean": [
-   0.0769,
-   0.069,
-   0.058
-  ],
-  "rough": 0.894,
-  "source": "thatch_roof_angled"
- },
  "cobble": {
   "size": [
    2.0,
@@ -233,19 +194,6 @@ export default {
   ],
   "rough": 0.659,
   "source": "metal_plate_02"
- },
- "rust": {
-  "size": [
-   2.0,
-   2.0
-  ],
-  "mean": [
-   0.1039,
-   0.0708,
-   0.0534
-  ],
-  "rough": 0.703,
-  "source": "rusty_metal_04"
  },
  "leaves": {
   "size": [
@@ -376,19 +324,6 @@ export default {
   ],
   "rough": 0.806,
   "source": "mossy_rock"
- },
- "lichen": {
-  "size": [
-   2.0,
-   2.0
-  ],
-  "mean": [
-   0.0634,
-   0.049,
-   0.0343
-  ],
-  "rough": 0.801,
-  "source": "lichen_rock"
  },
  "pine": {
   "size": [

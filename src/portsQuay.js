@@ -488,7 +488,11 @@ function cargo(b,p,l,stage){
   else barrel(b,.052,0,.13,1.11)
   if(large||j===2)crate(left.at(0,cloth||j===3?.888:.927,0,.21),0,0,0,.714)
  }else if(stage===2){
-  if(!large&&j!==2)coil(left,cloth||j===3?.896:.927)
+  if(!large&&j!==2){
+   // What is waiting to go aboard says what sort of a town it is.
+   const h=cloth||j===3?.896:.927,[name,s,x=0]={haven:['coil',.94],wood:['woodpile',.62],marsh:['trap',.8],fort:['bolts',.8],market:['apples',1.1],glass:['handbasket',1.15],abbey:['tomes',1.3],forge:['coil',.8],capital:['flowers',.95]}[k]||['coil',.94]
+   if(j===4||!called(name))coil(left,h);else left.put(name,x,h,0,h*9+j,s)
+  }
   if(large){
    const q=left.at(0,(cloth||j===3?.888:.927)+.714,0,.21)
    q.put(j%2?'scrolls':'tomes',-.08,0,.05,j,.9)

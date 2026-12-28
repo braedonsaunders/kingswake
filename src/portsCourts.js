@@ -62,7 +62,9 @@ export function square(b,p,l,stage){
   for(let i=1;i<n;i++){
    const t=i/n
    for(const f of sides){
-    b.face('pave',l.dye,point(f*.62,t),point(0,t+f*1.08/d),point(-f*.62,t))
+    // The bands along the sides, met again in a brass-edged lozenge.
+    const set=(k,c,up)=>b.face('pave',c,...[[f*.62*k,0],[0,f*1.08*k],[-f*.62*k,0]].map(([x,z])=>{const q=point(x,t+z/d);q[1]+=up;return q}))
+    set(1,brass,.001);set(.87,l.trim,.005);set(.4,granite,.009)
     b.face('pave',granite,point(f*.64,t),point(f*1.41,t-f*.13/d),point(f*2.93,t),point(f*1.41,t+f*.13/d))
    }
   }

@@ -16,7 +16,10 @@ export function makeFirst(g,{converse,send,note,chart}){
   },
   // What the corner of the screen says on foot, or nothing at all.
   guide(){
-   const s=step(),q=g.walker;if(!q||s===undefined||s>1)return null
+   const s=step(),q=g.walker
+   // Lit. It is a shore with somebody on it now.
+   if(s>1&&g.lakePin?.name===shore.name)g.lakePin=null
+   if(!q||s===undefined||s>1)return null
    if(s===0){
     if(!west())return null
     const o=spot();if(!o)return null

@@ -16,7 +16,7 @@ const wrap=a=>atan2(sin(a),cos(a)),ease=t=>t<=0?0:t>=1?1:t*t*(3-2*t)
 // Walks where you walked, a little way behind, and stands where told. Everybody
 // can see everybody else's.
 export function makeAdmirers(scene,chart,g,palette,{send=()=>{},modal=()=>{},resume=()=>{}}={}){
- const all=new Map(),v=new T.Vector3(),q0=new T.Quaternion()
+ const all=new Map(),v=new T.Vector3(),slid=new T.Vector3(),q0=new T.Quaternion()
  const cry=(e,k,o={})=>{const line=typeof k==='string'?cries[k]:k;e.voice.copy(e.group.position).y+=1.6;return g.sound?.say(line[0],{voice:admirer.name,at:e.voice,rank:3,wait:3,...o})}
  function make(p){
   const as=present('clerk'),{group,update,grasp}=makePerson('settler',as),bone=n=>group.getObjectByName(n),body=group.children[0]
@@ -116,7 +116,10 @@ export function makeAdmirers(scene,chart,g,palette,{send=()=>{},modal=()=>{},res
   b.armR.rotation.set((.75+.85*high)*(1-.8*flat)+.1*high*sin(t*4.6),0,-.12-.14*flat);b.elbR.rotation.set((1.35-.45*high)*(1-.75*flat),0,0);b.handR.rotation.set(0,0,0);e.grasp(-1,.95)
   e.group.updateMatrixWorld(true)
   b.handR.getWorldPosition(v);e.group.worldToLocal(v)
-  e.placard.position.copy(v).y-=.02;e.placard.rotation.set(-.12-.5*run*(1-high)+.06*sin(t*(3+7*run)),.0,.07*s*still+.09*run*sin(t*11)-1.95*flat*Math.sign(v.x),'YXZ')
+  // Under a roof it hangs head down at arm's length, held close to the board,
+  // with the end of the stick going up past the elbow.
+  const d=Math.sign(v.x);e.placard.rotation.set(-.12-.5*run*(1-high)+.06*sin(t*(3+7*run))*(1-.6*flat)-.08*flat,.0,.07*s*still*(1-flat)+.09*run*sin(t*11)-3.04*flat*d,'YXZ')
+  e.placard.position.copy(v).y-=.02;e.placard.position.sub(slid.set(0,.36*flat,0).applyEuler(e.placard.rotation))
   if(e.lamp.visible){b.handL.getWorldPosition(v);e.group.worldToLocal(v);e.lamp.position.copy(v);e.lamp.position.y-=.06;e.lamp.rotation.set(.1*sin(t*3),0,.1*sin(t*2.3))}
  }
  function update(dt,camera){
@@ -140,7 +143,7 @@ export function makeAdmirers(scene,chart,g,palette,{send=()=>{},modal=()=>{},res
    else if(!at||mine&&g.p.flight){here=false;e.placed=false;e.trail.length=0}
    else here=follow(e,p,at,dt)
    if(e.float){const k=t-e.flat;e.float.position.y=.03+.03*sin(t*1.7);e.float.rotation.x=-PI/2+.07*sin(t*1.3);if(k>admirer.wet+4){e.float.removeFromParent();e.float=null}}
-   const d=hypot(e.x-eye.x,e.z-eye.z);e.group.visible=here&&d<130&&!(g.parley?.on&&g.parley.apart(e.x,e.z))
+   const d=hypot(e.x-eye.x,e.z-eye.z);e.group.visible=here&&d>.36&&d<130&&!(g.parley?.on&&g.parley.apart(e.x,e.z))
    if(!e.group.visible){e.near=false;continue}
    // Whoever is closest gets looked at.
    const who=g.walker&&hypot(g.walker.x-e.x,g.walker.z-e.z)<9?g.walker:at,gaze=e.face??(e.moved>.6?e.go:who?atan2(who.x-e.x,e.z-who.z):f.yaw||0)

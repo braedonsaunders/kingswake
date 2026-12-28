@@ -77,7 +77,9 @@ const names={
  gold:['crown','crowns'],dressing:['linen dressing','linen dressings'],stew:['hunter’s stew'],
  wedge:['splitting wedge','splitting wedges'],oil:['beacon oil']
 }
-export const rewardText=items=>Object.entries(items||{}).map(([k,n])=>
+// Coin is coin, whichever purse it came out of.
+const purse=items=>{const {marks=0,gold=0,...rest}=items||{};return marks+gold?{gold:marks+gold,...rest}:rest}
+export const rewardText=items=>Object.entries(purse(items)).map(([k,n])=>
  n+' '+(names[k][+(n!==1)]||names[k][0])).join(' · ')
 
 // A completed local tale earns one night on the house in its home port.

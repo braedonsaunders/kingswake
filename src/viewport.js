@@ -76,6 +76,7 @@ export function frameScale(quality){
  }
  let top=start(),scale=top,slow=0,samples=0,frameTime=0,dwell=1.6,width=0
  return (dt,mode)=>{
+  if(import.meta.env?.VITE_DIAG&&globalThis.kwScale)return globalThis.kwScale
   if(width!==innerWidth*innerHeight){width=innerWidth*innerHeight;scale=top=start()}
   if(mode!=='play'&&mode!=='nav'||dt>.15||dt<.002||document.hidden)return scale
   if(dwell>0){dwell-=dt;return scale}

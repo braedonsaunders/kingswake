@@ -17,6 +17,7 @@
 .pl-line.long{font-size:clamp(17px,1.25vw,21px)}
 .pl-line :is(p,blockquote){margin:0 0 .5em;padding:0;border:0;background:none;font:inherit;color:inherit}
 .pl-line :is(p,blockquote):last-child{margin:0}
+.pl-line p.did{font-style:italic;color:#c9bfae;margin-bottom:.6em}
 .pl-line s{text-decoration:none;transition:opacity .35s}
 .pl-line.telling s{opacity:.74}
 .pl-line.telling s.on{opacity:1}

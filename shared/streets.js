@@ -165,7 +165,11 @@ function survey(chart,port){
    plot(x,z,w,d);plot(x,z-Z+.173,w,.346,true)
    for(const f of [-1,1]){plot(x+f*(X-.17),z,.34,d,true);plot(x+f*(X-wing/2),z+Z-.173,wing+.14,.46,true)}
    for(const q of hall.solid)plot(x+q.x,z+q.z,q.w,q.d,true,null,0,!!q.round)
-  }else if(collision)plot(x,z,w,d,true,null,a,type==='tower'||type==='well'||type==='fire')
+  }else if(collision){
+   // A round tower stands on a wider foot than its walls.
+   const foot=type==='tower'?1.15:1
+   plot(x,z,w*foot,d*foot,true,null,a,type==='tower'||type==='well'||type==='fire'||type==='elder')
+  }
   item.inside=item.room||item.hall||null
   lots.push(item)
   return item
@@ -241,8 +245,9 @@ function survey(chart,port){
   fire(f*3.1,tip-1.5,pierY)
   fire(f*3.7,6.3,quay)
  }
- cargo(side*2.29,tip-7.7,pierY)
- cargo(-side*2.45,tip-13,pierY)
+ // Stacked along the edge, so that two people with a barrow can pass.
+ cargo(side*2.86,tip-7.7,pierY,PI/2)
+ cargo(-side*2.86,tip-13,pierY,PI/2)
  lot('nets',side*2.56,tip-15.4,pierY,3.84,1.55,-side*PI/2)
  lot('rack',side*(q-4.33),5.93,quay,5.3,2,0,{goods:kind})
  lot('charter',-side*10.45,6.16,quay,4.48,1.66,0,{id})
@@ -463,6 +468,8 @@ function survey(chart,port){
   house(x,z,min(land.hi+.04,max(sill+.17,land.hi-.95)),w,d,a,max(1,min(3,stories)+floor(random()*2)-floor((far+6)/13)),'outskirts',{base:land.lo-1,sill})
   count++
  }
+ // Oakmere is named after somebody, and it was not a person.
+ if(id==='oak')lot('elder',25,-54.5,height(25,-54.5)-.04,3.9,3.9)
  const lanes=footpaths()
  // Where people walk from those doors: each to the nearest neighbour's that
  // can be seen from it, and so in the end to the paving.
@@ -558,6 +565,7 @@ function survey(chart,port){
     const y=plot(l),r=hypot(max(-y.X0,y.X1),max(-y.z1,l.d/2+3))+2
     mark(l.x-r,l.x+r,l.z-r,l.z+r,(x,z)=>{const dx=x-l.x,dz=z-l.z,u=dx*cos(l.a)-dz*sin(l.a),v=dx*sin(l.a)+dz*cos(l.a);return u>y.X0-1.6&&u<y.X1+1.6&&v>y.z1-1.6&&v<l.d/2+3.4})
    }
+   for(const l of lots)if(l.type==='elder')mark(l.x-7,l.x+7,l.z-7,l.z+7,(x,z)=>hypot(x-l.x,z-l.z)<6.4)
    for(const [ax,az,bx,bz] of lanes){const u=bx-ax,v=bz-az,q=u*u+v*v||1
     mark(min(ax,bx)-2,max(ax,bx)+2,min(az,bz)-2,max(az,bz)+2,(x,z)=>{const t=max(0,min(1,((x-ax)*u+(z-az)*v)/q));return hypot(ax+u*t-x,az+v*t-z)<1.9})}
   }

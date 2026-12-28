@@ -202,9 +202,9 @@ const make={
  },
  settee(b){
   const [w,,d]=has('bench')?size('bench'):[1.17,.89,.5]
-  goods(b,['bench',0,0,0,0,[1.58/w,1.17,.68/d],0xb98d6a])
-  cushion(b,0,.665,.03,1.38,.13,.48,0x2f5b78,{n:14,seed:2})
-  for(const f of sides){const m=b.at(f*.47,.79,-.13);const n=10;for(const s of sides)for(let k=0;k<n;k++)band(m,'canvas',n,(i,e)=>{const u=i/n*2-1,v=(k+e)/n*2-1,q=(1-abs(u)**4)*(1-abs(v)**4),p=.085*q**.5;return [[u*.19,.19+v*.19-.02*(1-v*v)*0+.0,s*p+.09*(-v)*.6],norm([u*.5,v*.5,s]),u*.2,v*.2,f>0?0xd8c08a:0xa84a34,s>0?1:.7]})}
+  goods(b,['bench',0,0,0,0,[1.58/w,.94,.68/d],0xb98d6a])
+  cushion(b,0,.42,.03,1.38,.13,.48,0x2f5b78,{n:14,seed:2})
+  for(const f of sides){const m=b.at(f*.47,.545,-.13);const n=10;for(const s of sides)for(let k=0;k<n;k++)band(m,'canvas',n,(i,e)=>{const u=i/n*2-1,v=(k+e)/n*2-1,q=(1-abs(u)**4)*(1-abs(v)**4),p=.085*q**.5;return [[u*.19,.19+v*.19-.02*(1-v*v)*0+.0,s*p+.09*(-v)*.6],norm([u*.5,v*.5,s]),u*.2,v*.2,f>0?0xd8c08a:0xa84a34,s>0?1:.7]})}
  },
  throne(b){
   const [w,h,d]=has('chair')?size('chair'):[.7,2.27,.66]

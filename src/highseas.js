@@ -511,6 +511,9 @@ export function highSeas(scene,chart,quality='balanced',renderer){
   // The softer filter costs two more textures than a card has room for here.
   defines:{LAKE_PCF:1,...quality==='low'?{ECONOMY:1}:{ECHO_STEPS:quality==='high'?22:14}},
   vertexShader:vertex,fragmentShader:fragment,transparent:true,
+  // Water leaves the alpha of the picture empty, so that whoever puts the
+  // frames together knows which part of it never holds still.
+  blending:T.CustomBlending,blendSrc:T.SrcAlphaFactor,blendDst:T.OneMinusSrcAlphaFactor,blendSrcAlpha:T.ZeroFactor,blendDstAlpha:T.ZeroFactor,
   side:T.DoubleSide,forceSinglePass:true
  })
  const surface=new T.Mesh(surfaceGrid(quality),material)

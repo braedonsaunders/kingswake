@@ -22,6 +22,7 @@ import {makeBustle} from './bustle.js'
 import {yard} from './portsYards.js'
 import {front,walkway} from './portsFronts.js'
 import {wearTown} from './trodden.js'
+import {elder} from './portsElder.js'
 
 const {hypot,cos,sin}=Math
 
@@ -40,6 +41,7 @@ function draw(b,p,l,k,d){
   case 'monument':monument(m,p,l,k);frontage(m,p,l,k);break
   case 'well':if(k===1){if(d.port.id==='saint')prop(m,p,l,k);centrepiece(m,p,d.port.id)}break
   case 'front':front(m,p,l,k,d);break
+  case 'elder':elder(m,k);break
   default:prop(m,p,l,k)
  }
 }

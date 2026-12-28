@@ -97,7 +97,11 @@ export function makeParley(g){
    if(!seat||cut){
     let a=atan2(E.x-H.x,E.z-H.z);if(who.still){const f=facing();a=f+max(-.75,min(.75,turnTo(a-f)))}
     const [swing,far,up,fov]=shots[shot],free=s=>{const x=H.x+sin(a+s)*far,z=H.z+cos(a+s)*far;return !g.solid?.(x,z)&&clear(x,H.y+up,z)}
-    let s=[swing*side,-swing*side,.15*side,0,.9*side,-.9*side].find(free)??0
+    // Nothing that stands on the ground between the two of them, or fills the
+    // edge of the picture: a brazier has nothing to add.
+    const open=s=>{const X=sin(a+s),Z=cos(a+s);for(let r=.75;r<=far+.1;r+=.3)for(const w of [0,.34,-.34]){const q=w*max(0,(far-r)/far)+(w?w*.5:0);if(g.solid?.(H.x+X*r+Z*q,H.z+Z*r-X*q))return false}return free(s)}
+    const turns=[swing*side,-swing*side,.15*side,0,.9*side,-.9*side]
+    let s=turns.find(open)??turns.find(free)??0
     seat={a:a+s,far,up,fov,x:H.x,y:H.y,z:H.z};if(!free(s))seat.far=min(far,max(.85,E.distanceTo(H)*.9));cut=0
    }
    if(g.walker?.deck&&g.steam?.step){seat.x+=g.steam.step.x;seat.z+=g.steam.step.z}
@@ -124,7 +128,7 @@ export function stage(root,g,{leave,extra=''}){
  const cap=card.querySelector('figcaption'),art=card.querySelector('article'),pl=document.createElement('div'),said=document.createElement('section'),name=document.createElement('div'),line=document.createElement('div'),answers=document.createElement('aside')
  pl.className='pl';said.className='pl-said';name.className='pl-who';line.className='pl-line';answers.className='pl-answers'
  name.append(...cap.childNodes)
- for(const q of art.querySelectorAll('blockquote'))line.append(q)
+ for(const q of art.querySelectorAll('.did,blockquote'))line.append(q)
  // First what there is to know, then what there is to say: answers before errands.
  for(const n of art.querySelectorAll('button:disabled+.lr-note')){const b=n.previousElementSibling;(b.querySelector('span')||b).append(n)}
  const buttons=[...art.querySelectorAll('button')].filter(b=>!b.closest('.wares'));for(const b of buttons)b.remove()

@@ -4,7 +4,7 @@ import {existsSync,readdirSync,readFileSync,statSync} from 'node:fs'
 import {script,shouts,cast} from '../tools/audio/script.mjs'
 import {bank,captions,fade,lineKey,Lru,moods,patience,plain,sets,speakerOf,Stage,story,takesOver,tavern,troupe,Turns,watchVoice} from '../src/soundbank.js'
 import {Director} from '../src/audioDirector.js'
-import {Sound} from '../src/audio.js'
+import {inSeason,Sound} from '../src/audio.js'
 import {watches} from '../shared/justice.js'
 
 const home=new URL('../public/sound/',import.meta.url),file=k=>new URL(k+'.mp3',home)
@@ -177,4 +177,12 @@ test('a shot is a crack nearby and a rumble far away',()=>{
  d.shot('cannon',{x:20,z:0});assert.deepEqual(log(sound,'emit'),['cannon-near'])
  sound.log.length=0;d.shot('cannon',{x:400,z:0});assert.deepEqual(log(sound,'emit'),['cannon-far'])
  sound.log.length=0;d.shot('cannon',{x:140,z:0});assert.deepEqual(log(sound,'emit'),['cannon-near','cannon-far'])
+})
+
+test('a line that names the time of day is only said at that time',()=>{
+ const at=h=>((h-6.2+24)%24)*100+2400
+ for(const [text,yes,no] of [['Afternoon. Fresh off the boat, are you?',[13,16],[21,8,2]],['Morning! Or near enough.',[7,11],[15,23]],['[cheerful] Good evening to you.',[18,23],[9]],['You’ll want to double that mooring before tonight.',[9,18],[22,3]],['Mind the rope there.',[1,9,20],[]]]){
+  for(const h of yes)assert.ok(inSeason(text,at(h)),text+' at '+h)
+  for(const h of no)assert.ok(!inSeason(text,at(h)),text+' at '+h)
+ }
 })

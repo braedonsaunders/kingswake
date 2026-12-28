@@ -2,12 +2,18 @@ import {seated} from './seats.js'
 import * as T from 'three'
 import library from './library.js'
 import {transcoder,sheaf,bind} from './surfaces.js'
+import {lamplit} from './lamplit.js'
 
 // Every barrel, mug and fish on the lake comes out of one packed library.
 // All of them share a vertex buffer, a pair of texture sheets and a material,
 // so whatever stands in a street is one draw call, and each piece still picks
 // its own level of detail and is culled on its own.
 const {props}=library
+// The bench was modelled as somewhere to stand buckets. Its board comes down to
+// where a knee bends, and its back keeps its height: [board, seat, back × ].
+const sawn={bench:[.65,.46,1.4]},grown={}
+const cutDown=([from,to,k],y)=>y<from?y*to/from:to+(y-from)*k
+for(const k in sawn){grown[k]=props[k].high;props[k].high=[...grown[k]];props[k].high[1]=cutDown(sawn[k],grown[k][1])}
 const names=Object.keys(props)
 // Names for things that share a model with something else, or stand in for one
 // that has yet to be made.
@@ -31,9 +37,10 @@ const material=new T.MeshStandardMaterial({name:'Goods',metalness:1})
 material.onBeforeCompile=shader=>{
  shader.uniforms.goodsC={value:colour}
  shader.uniforms.goodsN={value:normal}
+ shader.uniforms.lamplit=lamplit
  shader.vertexShader='attribute vec4 trait; varying vec3 vGoods; varying vec2 vTrait;\n'+shader.vertexShader
   .replace('#include <begin_vertex>','#include <begin_vertex>\nvGoods=vec3(uv,trait.x);vTrait=trait.yz/255.;')
- shader.fragmentShader='precision mediump sampler2DArray; uniform sampler2DArray goodsC,goodsN; varying vec3 vGoods; varying vec2 vTrait;\n'+shader.fragmentShader
+ shader.fragmentShader='precision mediump sampler2DArray; uniform float lamplit; uniform sampler2DArray goodsC,goodsN; varying vec3 vGoods; varying vec2 vTrait;\n'+shader.fragmentShader
   .replace('#include <map_fragment>',`
    vec3 page=vec3(vGoods.xy,floor(vGoods.z+.5));
    vec4 goods=texture(goodsC,page,-.4);
@@ -50,7 +57,7 @@ material.onBeforeCompile=shader=>{
     // Sheets run down the page, so v grows downwards.
     if(m>0.)normal=normalize(normal*sqrt(max(.05,1.-dot(xy,xy)))+(u*xy.x-v*xy.y)*inversesqrt(m));
    }`)
-  .replace('#include <emissivemap_fragment>','totalEmissiveRadiance+=vTrait.y*vec3(2.6,1.25,.42)*(.25+goods.rgb);')
+  .replace('#include <emissivemap_fragment>','totalEmissiveRadiance+=vTrait.y*vec3(2.6,1.25,.42)*(.25+goods.rgb)*lamplit;')
 }
 
 // The one lamp that can go out by itself is the one being carried.
@@ -157,8 +164,8 @@ export function loadProps(renderer){
   const [count,total]=new Uint32Array(raw,0,2),view=new DataView(raw,8,count*20)
   const position=new Float32Array(count*3),normals=new Int8Array(count*4),trait=new Uint8Array(count*4),uv=new Uint16Array(count*2)
   const index=new Uint32Array(raw.slice(8+count*20,8+count*20+total*4))
-  for(const {low,high,lods} of Object.values(props)){
-   let a=Infinity,b=-1
+  for(const [name,{low,high:now,lods}] of Object.entries(props)){
+   const high=grown[name]||now,saw=sawn[name];let a=Infinity,b=-1
    for(const [start,n] of lods)for(let i=start;i<start+n;i++){const v=index[i];if(v<a)a=v;if(v>b)b=v}
    for(let v=a;v<=b;v++){
     const o=v*20
@@ -166,6 +173,7 @@ export function loadProps(renderer){
      position[v*3+k]=low[k]+(high[k]-low[k])*(view.getInt16(o+k*2,true)+32768)/65535
      normals[v*4+k]=view.getInt8(o+8+k)
     }
+    if(saw)position[v*3+1]=cutDown(saw,position[v*3+1])
     trait[v*4]=view.getUint16(o+6,true)
     trait[v*4+1]=view.getInt8(o+11)*2
     trait[v*4+2]=view.getUint16(o+16,true)>>8
@@ -187,6 +195,8 @@ export const whenReady=f=>loaded?f():waiting.push(f)
 const spin=new T.Euler(),turn=new T.Quaternion(),at=new T.Vector3(),grow=new T.Vector3()
 // One piece: where it stands, which way it faces, how big, and its dye.
 export function piece(name,x,y,z,a=0,s=1,tint=null,pitch=0,roll=0){
+ // A bigger bench is a longer one. Nobody's legs get longer with it.
+ if(name==='bench'&&!Array.isArray(s))s=[s,1,1+(s-1)*.3]
  turn.setFromEuler(spin.set(pitch,a,roll,'YXZ'))
  return {name:called(name)||name,matrix:new T.Matrix4().compose(at.set(x,y,z),turn,Array.isArray(s)?grow.fromArray(s):grow.setScalar(s)),
   tint:tint==null?null:tint.isColor?tint:new T.Color(tint)}
@@ -232,6 +242,6 @@ export function stock(list){
  let dead=false
  root.release=()=>{dead=true;for(const m of root.children)m.release();root.clear()}
  if(list.length&&page)whenReady(()=>{if(!dead)root.add(new Goods(list))})
- seated(root,list.filter(p=>p.name==='bench'||p.name==='stool').map(p=>{const m=p.matrix.elements,s=Math.hypot(m[0],m[1],m[2]),b=p.name==='bench';return Math.abs(m[5])<s*.98?null:[m[12]+m[8]*(b?.04:0),m[13]+s*(b?.47:.44),m[14]+m[10]*(b?.04:0),Math.atan2(m[8],m[10]),b?1.1*s:0,p.name]}).filter(Boolean))
+ seated(root,list.filter(p=>p.name==='bench'||p.name==='stool').map(p=>{const m=p.matrix.elements,wide=Math.hypot(m[0],m[1],m[2]),s=Math.hypot(m[4],m[5],m[6]),b=p.name==='bench',f=b?.05:0;return Math.abs(m[5])<s*.98?null:[m[12]+m[8]*f,m[13]+s*(b?.46:.44),m[14]+m[10]*f,Math.atan2(m[8],m[10]),b?1.1*wide:0,p.name]}).filter(Boolean))
  return root
 }

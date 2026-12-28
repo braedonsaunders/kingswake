@@ -180,7 +180,7 @@ export function makeCards(g,{send,resume,enter,note}){
   d.innerHTML=`<div><small>Three Waters</small><h2>${t.over.who===2?'Nobody’s lake':won?(t.over.left?'They have left the table':'The lake is yours'):t.over.left?'You leave the table':'Not tonight'}</h2>${r&&t.say?`<p>${t.say.text}</p>`:''}
    ${e.prize?.length?`<div class="prize">${[...new Set(e.prize)].map(k=>cardHTML(k,'prize'))+''}</div><p class="rule">${e.prize.map(k=>cards[k].n).filter((n,i,l)=>l.indexOf(n)===i).join(', ')}${e.prize.length>1&&new Set(e.prize).size===1?' × '+e.prize.length:''} — yours to keep</p>`:''}
    ${e.gold?`<p class="gold">+${e.gold} gold</p>`:''}${e.rank?`<p class="gold">${e.rank}</p>`:''}
-   <div class="ways">${r?'<button class="action" data-c="again">Another</button>':'<button class="action" data-c="rematch" data-to="'+t.seats[1-me].id+'">Ask for another</button>'}${r?'<button class="secondary" data-c="deck">Look through your cards</button>':''}<button class="secondary" data-c="close">Get up from the table</button></div></div>`
+   <div class="ways">${r?'<button class="action" data-c="again">Another</button>':'<button class="action" data-c="rematch" data-to="'+t.seats[1-t.me].id+'">Ask for another</button>'}${r?'<button class="secondary" data-c="deck">Look through your cards</button>':''}<button class="secondary" data-c="close">Get up from the table</button></div></div>`
   stage.append(d);if(r)id=r.id
  }
  async function run(){if(busy)return;busy=true;try{while(queue.length&&(page==='table'||!cur||queue[0].serial===0))await step(queue.shift())}finally{busy=false}pending=false}

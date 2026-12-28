@@ -40,7 +40,7 @@ export async function crossing(g,view,api){
  // Out at the end of the pier, with a ship of one's own lying off it.
  g.pierEnd=()=>{const t=g.townAt();if(!t)return null;const e=t.world(0,t.tip);return {x:e.x,z:e.z,y:1.4}}
  const berth=()=>{const s=g.p.ship,q=g.walker;if(!q||q.swim||!s||s.active||s.hp<=0)return null;const own=harbour(g.w.province,s.port);return own?{...planks(own),own}:g.townAt()?.port.id===s.port?g.pierEnd():null}
- g.moored=()=>{const e=berth();return !!e&&distance(g.walker,e)<(e.own?12.5:9.5)&&(!e.own||Math.abs(g.walker.y-e.y)<.5)}
+ g.moored=()=>{const e=berth();return !!e&&distance(g.walker,e)<(e.own?12.5:7)&&(!e.own||Math.abs(g.walker.y-e.y)<.5)}
  g.solid=(x,z)=>townAt(chart,x,z)?.blocked(x,z)
  const move=(op,data={})=>send('expedition',{op,...data}),crowd=g.crowd=makeCrowd(g),hulls=makeHulls(g);g.shoves=hulls.shove
  let navy,navPending=false,book,vx=0,vz=0,last=-1,nextStep=0,jump=0,wasJump=false
@@ -226,7 +226,7 @@ export async function crossing(g,view,api){
  const asker=()=>{const t=g.quests.ready();return t&&g.questFolk?.faced(t)?t:null}
  // A mystery somebody has begun comes before the day's business. One they have
  // never heard of waits until the parcels are handed over.
- function told(role){const t=g.quests.ready(role);return t&&(t.record||g.first.step!==0&&!realmBook.business(g,role))?t:null}
+ function told(role){const t=g.quests.ready(role);return t&&(t.record||g.quests.state().track===t.id||g.first.step!==0&&!realmBook.business(g,role))?t:null}
  function pose(){
   const {x,z,yaw,pitch,depth}=g.walker
   move('move',{x,z,yaw,pitch,depth,deck:g.walker.deck?{id:g.walker.deck.id,x:g.walker.deck.x,z:g.walker.deck.z,yaw:g.walker.deck.yaw}:undefined,tool:g.p.tool,guard:g.p.guard,aim:!!g.aim})

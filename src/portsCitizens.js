@@ -5,6 +5,7 @@ import {realmNPC} from '../shared/realm.js'
 import {Mason,sides,tau,brass,gilt,honey,oak,lime} from './portsMason.js'
 import {has,size,single} from './props.js'
 import {band,lathe,norm} from './timbers.js'
+import {plumb} from './plumb.js'
 import {dyed,present} from './figures.js'
 import {streetRandom as seeded} from '../shared/streets.js'
 import {outfit as clothes} from './wardrobe.js'
@@ -22,7 +23,7 @@ const folk={
  thorn:'lord maid docker',cairn:'captain cook deckhand',elm:'lord goodwife merchant',
  lamp:'abbess sailor maid',saint:'abbess clerk smith',salt:'captain cook goodwife',
  kiln:'crone docker maid',rook:'captain clerk elder',white:'elder deckhand goodwife',
- crown:'abbess merchant maid',bell:'captain smith crone',pine:'rover goodwife docker',
+ crown:'abbess lord maid',bell:'captain smith crone',pine:'rover goodwife docker',
  tarn:'deckhand sailor maid',drift:'merchant sailor deckhand',ash:'captain elder deckhand'
 }
 const women=new Set(['captain','goodwife','crone','deckhand','maid','abbess'])
@@ -65,15 +66,20 @@ const trades={
 // What each trade carries, by the handle. The palm is 8 cm below the wrist.
 const burdens={
  basket:['handbasket','basket'],light:['shiplamp'],hammer:['hammer'],ladle:['pan'],line:['coil'],
- linen:['bolts'],sheets:['scrolls'],falcon:['crow'],decoy:['goose'],sack:['sack'],fish:['fishbasket'],bucket:['bucket']
+ linen:['bolts'],sheets:['scrolls'],falcon:['crow'],decoy:['goose'],sack:['sack'],fish:['handbasket','fishbasket'],bucket:['bucket']
 }
 function tradeTool(group,tool,dye,palette){
  const name=burdens[tool]?.find(has)
  if(name){
   const [w,h,d]=size(name),hang=['light','basket','fish','bucket','sack','line'].includes(tool)
   if(hang){
-   const s=min(1,.46/Math.max(w,h,d))
-   carry(group,1,name,tool==='sack'?.06:0,-.095-h*s*(tool==='sack'?.92:tool==='line'?.9:.97),0,{a:PI/2,s})
+   const s=min(1,.46/Math.max(w,h,d)),m=single(name),hung=new T.Group()
+   m.scale.setScalar(s);m.rotation.set(0,PI/2,0);m.position.set(tool==='sack'?.06:0,-h*s*(tool==='sack'?.92:.97),0)
+   // A coil goes over the hand, like a ring over a peg.
+   if(tool==='line'){m.rotation.set(PI/2,0,PI/2,'YXZ');m.position.set(h*s*.5,-.2*s,0)}
+   hung.add(m)
+   if(tool==='fish')for(let k=0;k<4;k++){const f=single('herring');f.scale.setScalar(.72);f.position.set(.035*(k%2-.5)*2,-h*s+.105+.016*k,.012*k-.02);f.rotation.set(0,PI/2+.5*(k-1.5),1.2*(k%2),'YXZ');hung.add(f)}
+   group.getObjectByName('hand1').add(plumb(hung,[0,-.09,0],group))
   }else if(tool==='hammer')carry(group,1,name,0,-.085,.09,{pitch:-PI/2})
   else if(tool==='ladle')carry(group,1,name,0,-.09,-.14,{a:PI})
   else{
@@ -137,7 +143,7 @@ function outfit(site,group,i,look,npc,palette,stall){
  if(stall?.rival)holdCards(group)
  else if(stall?.guest)carry(group,1,['tankard','mug'].find(has),0,-.15,-.06,{a:PI/2})
  if(work)tradeTool(group,work,dye??site.l.dye,palette)
- if(npc?.role==='market')carry(group,1,'books',-.03,-.13,-.06,{a:PI/2,s:.7})
+ if(npc?.role==='market')carry(group,1,'ledger',-.036,-.165,-.012,{pitch:.1})
  return {freeHand:look.kind!=='guard',dispose(){
   body.skeleton.dispose()
   group.traverse(m=>{if(m.isMesh&&m!==body&&!m.geometry.userData.shared)m.geometry.dispose()})
@@ -358,7 +364,8 @@ export function actor(site,i,palette){
    if(npc.walk)turning=6
   }
   const dist=hypot(eye.x-group.position.x,eye.z-group.position.z)
-  group.visible=dist<(npc?91:guest?16:stall?42:51)&&!(g?.parley?.on&&g.parley.apart(group.position.x,group.position.z))
+  // Squeezing past somebody is not a look at their insides.
+  group.visible=dist>.36&&dist<(npc?91:guest?16:stall?42:51)&&!(g?.parley?.on&&g.parley.apart(group.position.x,group.position.z))
   if(!group.visible){fear=0;return}
   const threat=dist<36?danger(d,group.position,g):null
   const dt=t-last

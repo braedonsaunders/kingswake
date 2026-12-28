@@ -236,6 +236,8 @@ export function understory(chart,quality,clock){
   m.customDepthMaterial=shadow
   return m
  }
+ // Nothing loose stays on a rock face.
+ const sheer=(x,y,z)=>abs(native.height(x+.45,z)-y)+abs(native.height(x,z+.45)-y)>.5
  const rows=(x,z)=>country&&country.mix(x,z)[5]>.5
  function* seed(tile){
   const stems=[],sprays=[],stones=[],leaves=[],pads=[]
@@ -259,10 +261,10 @@ export function understory(chart,quality,clock){
     if(y<-1.4)continue
     const a=rnd()*6.28318,pick=rnd(),scale=rnd(),roll=rnd(),m=country.mix(x,z),pool=country.still(x,z),dry=y-(pool??0)
     const stony=m[0]*.08+m[8]*.16+m[9]*.05+m[2]*.03+m[7]*.05+(dry<.5&&dry>-.4?.34*(1-m[1]-m[3]-m[4]-m[9]*.8):0)
-    if(scale<stony&&(pool===null||dry>-.25))stones.push(x,y,z,a,.028+.28*pick**3)
+    if(scale<stony&&(pool===null||dry>-.25)&&!sheer(x,y,z))stones.push(x,y,z,a,.028+.28*pick**3)
     const grown=undergrowth(country,x,z,y,false,pick,rnd(),roll)
     if(plant.pad)pads.push(x,pool??0,z,a,plant.pad)
-    if(dry>.1&&pick>.45&&m[0]+m[2]+m[7]*.5>roll)leaves.push(x,y,z,a)
+    if(dry>.1&&pick>.45&&m[0]+m[2]+m[7]*.5>roll&&!sheer(x,y,z))leaves.push(x,y,z,a)
     if(!grown||wall(x,z,y))continue
     stems.push(x,y,z,plant.high);sprays.push(plant.wide*cos(a),plant.wide*sin(a),plant.kind,plant.light)
     lo=min(lo,y);hi=max(hi,y+plant.high)

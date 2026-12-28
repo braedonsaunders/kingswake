@@ -59,15 +59,18 @@ function lanterns(u){
  const g=new T.InstancedBufferGeometry(),q=new T.PlaneGeometry(1,1);g.index=q.index;g.attributes={...q.attributes};const site=new T.InstancedBufferAttribute(new Float32Array(cap*2*4),4).setUsage(T.DynamicDrawUsage),kind=new T.InstancedBufferAttribute(new Float32Array(cap*2),1);for(let i=0;i<cap*2;i++)kind.setX(i,i%2)
  g.setAttribute('site',site);g.setAttribute('kind',kind);g.instanceCount=0
  const m=new T.ShaderMaterial({name:'Boat lanterns',transparent:true,depthWrite:false,blending:T.AdditiveBlending,uniforms:{time:u.time,power:{value:0},density:{value:0}},
-  vertexShader:`attribute vec4 site;attribute float kind;varying vec2 q;varying vec2 k;varying float far;uniform float time;
-   void main(){q=uv*2.-1.;k=vec2(kind,site.w);vec3 p=site.xyz;float D=distance(p,cameraPosition);far=D;
+  vertexShader:`attribute vec4 site;attribute float kind;varying vec2 q;varying vec2 k;varying float far,by;uniform float time;
+   void main(){q=uv*2.-1.;k=vec2(kind,site.w);by=1.;vec3 p=site.xyz;float D=distance(p,cameraPosition);far=D;
     if(kind<.5){vec4 e=viewMatrix*vec4(p,1.);float s=(.34+D*.0062)*(.92+.1*sin(time*9.+site.w*40.));e.xy+=position.xy*s*2.;e.z+=.4;gl_Position=projectionMatrix*e;}
     else{vec2 to=cameraPosition.xz-p.xz;float L=length(to);to/=max(L,.01);float c=max(.5,cameraPosition.y),at=L*p.y/(p.y+c),len=min(L*.8,3.+p.y*3.+L*.22),w=.22+L*.0042;
-     vec3 o=vec3(p.x,.09,p.z)+vec3(to.x,0.,to.y)*(at+position.y*len+len*.2)+vec3(-to.y,0.,to.x)*position.x*w*2.;vec4 e=viewMatrix*vec4(o,1.);e.xyz*=1.-min(.5,1.8/max(1.,length(e.xyz)));gl_Position=projectionMatrix*e;}}`,
-  fragmentShader:`uniform float time,power,density;varying vec2 q;varying vec2 k;varying float far;
+     vec3 o=vec3(p.x,.09,p.z)+vec3(to.x,0.,to.y)*(at+position.y*len+len*.2)+vec3(-to.y,0.,to.x)*position.x*w*2.;
+     // Somebody in the water has it at eye level, and it would fill the lake.
+     by=smoothstep(.35,1.3,cameraPosition.y)*smoothstep(1.,7.,distance(o,cameraPosition));
+     vec4 e=viewMatrix*vec4(o,1.);e.xyz*=1.-min(.5,1.8/max(1.,length(e.xyz)));gl_Position=projectionMatrix*e;}}`,
+  fragmentShader:`uniform float time,power,density;varying vec2 q;varying vec2 k;varying float far,by;
    void main(){float a;if(k.x<.5){float r=dot(q,q);a=max(0.,.05/(r+.05)-.048)*1.25;}
     else{float b=sin(q.y*21.+time*2.1+k.y*30.)*.5+sin(q.y*47.-time*3.3)*.3+.35;a=exp(-q.x*q.x*3.5)*(1.-q.y*q.y)*clamp(b,0.,1.)*.42;}
-    a*=power*exp(-pow(density*far*.62,2.));if(a<.003)discard;gl_FragColor=vec4(vec3(1.,.56,.2)*a*1.9,1.);
+    a*=by*power*exp(-pow(density*far*.62,2.));if(a<.003)discard;gl_FragColor=vec4(vec3(1.,.56,.2)*a*1.9,1.);
     #include <tonemapping_fragment>
     #include <colorspace_fragment>
    }`})

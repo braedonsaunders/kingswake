@@ -332,7 +332,7 @@ export function optics(renderer,camera,weather,quality){
   }
   void main(){
    float raw=texture2D(zbuffer,st).r,z=viewZ(raw);
-   vec3 p=eye(st,z),c=texture2D(image,st).rgb;
+   vec4 seen=texture2D(image,st);vec3 p=eye(st,z),c=seen.rgb;
    #ifdef CONTACT
     if(raw<1.&&z<110.){
      // Take the four nearest shade samples from this pixel's own surface.
@@ -384,7 +384,7 @@ export function optics(renderer,camera,weather,quality){
     c+=beam.rgb;
     if(wall.w>.004&&z>0.)c=throughWall(c,p);
    }
-   gl_FragColor=vec4(max(c,vec3(0.)),1.);
+   gl_FragColor=vec4(max(c,vec3(0.)),seen.a);
   }`,low?{FOG:8}:{CONTACT:1,FOG:high?20:14})
 
  // Reproject, clip to what this frame can see, then blend. Each low-res
@@ -411,17 +411,18 @@ export function optics(renderer,camera,weather,quality){
   }
   void main(){
    vec2 at=st/texel+jitter,base=floor(at);
-   vec3 mean=vec3(0.),square=vec3(0.),low1=vec3(9.),high1=vec3(-9.),sum=vec3(0.);
-   float votes=0.,best=0.,near=1.,melted=0.,crisp=1.,loose=0.;
+   vec3 mean=vec3(0.),square=vec3(0.),low1=vec3(9.),high1=vec3(-9.),sum=vec3(0.),wash=vec3(0.);
+   float votes=0.,wide=0.,lake=0.,best=0.,near=1.,melted=0.,crisp=1.,loose=0.;
    vec2 pick=st;
    for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){
     vec2 q=base+vec2(x,y)+.5,uv=q*texel;
-    vec3 c=pack(texture2D(image,uv).rgb);
+    vec4 raw=texture2D(image,uv);vec3 c=pack(raw.rgb);lake+=step(raw.a,.3);
     float z=texture2D(zbuffer,uv).r;
     if(z<near){near=z;pick=uv;}
     vec2 d=q-at;
     float w=exp(-2.4*dot(d,d));
     sum+=c*w;votes+=w;best=max(best,w);
+    float s=exp(-.95*dot(d,d));wash+=c*s;wide+=s;
     // How far out of focus, kept beside the colour so that its edges are as fine.
     if(lens.w>0.){float o=z<HAND?0.:smoothstep(lens.x,lens.y,viewZ(z));melted+=o*w;crisp=min(crisp,o);loose=max(loose,o);}
     mean+=c;square+=c*c;low1=min(low1,c);high1=max(high1,c);
@@ -437,7 +438,8 @@ export function optics(renderer,camera,weather,quality){
    }else{
     vec4 q=reproject*vec4(st*2.-1.,near*2.-1.,1.);
     uv=q.xy/q.w*.5+.5;
-    if(carriers>0){
+    // The water inside a hull’s box does not travel with the hull.
+    if(carriers>0&&lake<4.5){
      vec4 at=unproject*vec4(st*2.-1.,near*2.-1.,1.);
      at/=at.w;
      for(int i=0;i<carriers;i++){
@@ -472,8 +474,17 @@ export function optics(renderer,camera,weather,quality){
    float blend=mix(.055,.13,smoothstep(0.,14.,speed))*mix(.45,1.3,best);
    if(trodden)blend=max(blend,strider?.12:.16);
    blend=clamp(blend+.12*smoothstep(1.,4.,over),.03,1.);
+   // A lake never holds still for a second picture. Where the frame is drawn
+   // small, laying the last one over it shows the coarse grid of the box it
+   // had to fit: take the new one, and round it off instead.
+   float small=smoothstep(1.04,1.45,texel.x*screen.x),wash1=near<HAND?0.:small*smoothstep(.5,.9,lake/9.);
+   now=mix(now,wash/wide,.85*wash1);blend=mix(blend,max(blend,.55),wash1);
    float a=blend/(1.+now.x),b=(1.-blend)/(1.+old.x);
-   gl_FragColor=vec4(unpack((now*a+old*b)/(a+b)),lens.w>0.?mix(clamp(texture2D(history,uv).a,crisp,loose),melted/votes,blend):0.);
+   vec3 out1=(now*a+old*b)/(a+b);
+   // Where the past is no help, a moving edge would show the bare grid of the
+   // small picture: the rim of a sail’s shadow, a line of foam. Round it off.
+   if(near>=HAND)out1=mix(out1,wash/wide,.85*small*smoothstep(1.15,2.6,over));
+   gl_FragColor=vec4(unpack(out1),lens.w>0.?mix(clamp(texture2D(history,uv).a,crisp,loose),melted/votes,blend):0.);
   }`)
 
  const shrink=pass(`
