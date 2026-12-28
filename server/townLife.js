@@ -24,7 +24,7 @@ export function log(world,c,text,k=''){
  const {d,h}=c,line=[round(world.w.time),text,k];(d.log??=[]).push(line);if(d.log.length>140)d.log.splice(1,d.log.length-140)
  world.emit({type:'hold',op:'log',id:h.id,line})
 }
-const slimState=d=>({hungry:d.hungry||0,cold:d.cold||0,edge:round(d.edge??100),table:d.table||{},keep:d.keep||{},asks:d.asks||[],matter:d.matter||null,favours:d.favours||0,gifts:d.gifts||[],feast:d.feast||0,court:d.court||null,day:d.day||1,invite:d.invite||'',feastDay:d.feastDay||0,stood:Object.fromEntries(Object.entries(d.stood||{}).map(([k,n])=>[k,round(n)]))})
+const slimState=d=>({hungry:d.hungry||0,cold:d.cold||0,edge:round(d.edge??100),table:d.table||{},keep:d.keep||{},asks:d.asks||[],matter:d.matter||null,favours:d.favours||0,gifts:d.gifts||[],feast:d.feast||0,flags:d.flags||0,court:d.court||null,day:d.day||1,invite:d.invite||'',feastDay:d.feastDay||0,stood:Object.fromEntries(Object.entries(d.stood||{}).map(([k,n])=>[k,round(n)]))})
 export function tellState(world,c){const s=slimState(c.d),k=JSON.stringify(s);if(k===c.stateKey)return;c.stateKey=k;world.emit({type:'hold',op:'state',id:c.h.id,state:s})}
 export const lift=(c,q,n,why,time,days=1)=>{(q.ups=(q.ups||[]).filter(u=>u.till>time&&u.why!==why)).push({n,why,till:round(time+DAY*days)});c.dirty.add(q)}
 

@@ -17,6 +17,7 @@ import {buildsOf,DAY,reach,hours,span,partOf,grades,traits,wants,newcomer,census
 import {thanks} from '../shared/firstLight.js'
 import {along,play,tagAction} from './kids.js'
 import {consider,tickCallers,landed,shoo,callOf} from './callers.js'
+import {raidAction,sweep} from './raids.js'
 import {needs,dress,blunt,turnOf,lifeAction,townEvent,log} from './townLife.js'
 import {edgeOf,keepOf,roomFor,storesOf} from '../shared/townLife.js'
 const {min,max,hypot,sin,cos,floor,round,atan2,PI,random,abs}=Math
@@ -385,6 +386,7 @@ function open(world,h){
  c.rouse=(q,what)=>{c.minds.get(q)?.run.return?.();delete q.held;c.minds.set(q,{run:(function*(){yield* what;yield* c.life(q)})(),e:now()})}
  c.row=()=>c.way??=seaway(chart,h)
  c.start=q=>{q.x??=h.x+2;q.z??=h.z+2;c.minds.set(q,{run:q.kid?play(world,c,q):c.life(q),e:0})}
+ c.arrive=(n,at)=>arrive(world,c,n,at);sweep(world,h);if(d.boat?.k==='raid')d.boat=null
  mind.set(h.id,c);if(d.line){d.line.busy=0;muster(world)}return c
 }
 
@@ -426,7 +428,7 @@ function sail(world,c,kind,extra={}){
 const wish=(world,c)=>{const t=c.census();return k=>!wants[k].test?.(t,{},null)}
 function ashore(world,c){
  const {h,d}=c,{w}=world,b=d.boat,at=b.quay||c.way?.shore||h
- if(b.k==='thief')return landed(world,c)
+ if(b.k==='thief'||b.k==='raid')return landed(world,c)
  if(b.k==='settlers'){
   const names=arrive(world,c,b.n,at);c.cry(d.folk.at(-1),'ashore')
   world.emit({type:'hold',op:'came',id:h.id,name:h.name,who:names,first:d.folk.length===b.n})
@@ -555,6 +557,7 @@ export function holdAction(world,p,a){
  }
  if(a.op==='tag')return tagAction(world,p,a,c)
  if(a.op==='shoo')return shoo(world,p,c,!!a.hit)
+ if(a.op==='raid')return raidAction(world,p,c,a)
  if(lifeAction(world,p,a,c))return
  if(!q)return
  if(a.op==='assign'){

@@ -244,6 +244,7 @@ export class Director{
    if(e.kind==='gun'){
     if(e.id===own&&!e.i)s.bark('gunner',e.bank==='deck'?'deck':e.bank,{at:deck,rank:2,wait:0})
     else if(e.id<0&&!e.i&&foe&&away(e,ship)<260)s.bark('captain','fire',{id:foe.company??abs(e.id),at:foe,wait:0})
+   }else if(e.kind==='hit'&&e.by){if(e.by===own&&random()<.4)s.bark('gunner','good',{at:deck,delay:.7})
    }else if(e.kind==='hit'){
     if(e.id===own){if(random()<.6)s.bark('bosun','hit',{at:deck,rank:2,delay:.5});if(random()<.12)s.emit('mast-crack',{v:.6,delay:.2,at:deck})}
     else if(e.id<0&&foe){
@@ -276,7 +277,7 @@ export class Director{
 
  // ---- On land ------------------------------------------------------------
  land(g,p,province,now,shore){
-  const s=this.sound,own=g.p.id,foes=(province?.enemies||[]).filter(e=>away(e,p)<70)
+  const s=this.sound,own=g.p.id,foes=(province?.enemies||[]).filter(e=>!e.calm&&away(e,p)<70)
   let near=1e9,hunted=false
   for(const e of foes){
    const d=away(e,p),at=e,id=number(e.id),kind='bandit'
@@ -345,6 +346,7 @@ export class Director{
    const id=number(e.id)
    s.bark(foe?'bandit':watchVoice[guard.port]||'watch-fort',event,{id:number(e.id),at:e,wait:0,...o})
   }
+  if(m.pan){put('pan',.8);if(m.fatal)put('thump');return true}
   if(k==='dodge'){if(own)s.emit('cloth',{v:1.6}),s.emit('step-'+this.ground(),{v:1.2,delay:.12});return true}
   if(k==='bash'){if(own)s.emit('swing-heavy');return true}
   if(k==='arrow'){put('bow-loose',own?1:.9);if(!own&&m.hostile&&at&&away(at,me)<40)s.emit('arrow-by',{v:.7,delay:away(at,me)/46,at:someone(me,.8,1.6,1.5)});return true}

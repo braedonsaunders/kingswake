@@ -45,6 +45,7 @@ export const calls={
  supper:['[calling] Supper! It’s hot and there’s enough!'],
  goodnight:['[yawning] Goodnight, all.'],
  bear:['[shouting, alarmed] Bear! It’s at the food again!','[shouting] There’s a bear! Bring a pan! Bring two!'],
+ boat:['[shouting, alarmed] Grey boat! Grey boat, coming in!','[shouting] A boat! Everybody up!'],
  robbed:['[shouting] Thieves! At the store!','[shouting] Hoy! You put that down!'],
  gone:['[calling out, triumphant] And don’t come back!','[laughing] Did you see it go?']
 }

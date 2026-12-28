@@ -62,7 +62,7 @@ export const works={
 export const logs=[.52,1.6,2.62,4.0,5.1],logRing=2.55
 export const groups={found:'Found',home:'Homes',work:'Work',comfort:'Comfort',guard:'Safety'}
 // The older buildings take their place among these.
-export const roles={cottage:{group:'home',beds:4},smithy:{group:'work',jobs:1,job:'smith',grade:2},watchtower:{group:'guard',jobs:2,job:'guard',grade:2},
+export const roles={cottage:{group:'home',beds:4},smithy:{group:'work',jobs:1,job:'smith',grade:2},watchtower:{group:'guard',jobs:2,job:'guard',grade:1},
  wall:{group:'guard'},beacon:{group:'guard',grade:3,comfort:6},keep:{group:'guard',grade:4,comfort:15}}
 // By kind, or by the building itself: a house somebody drew brings its own.
 const better=new Map()

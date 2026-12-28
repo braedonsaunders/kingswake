@@ -5,7 +5,7 @@ import {ports} from '../shared/harbors.js'
 import {ships,rounds,routeOf,steamAt,callsAt,berthOf,lagOf,stopped,claimed,stay,every,hull} from '../shared/steamers.js'
 import {plank,standing,free,toWorld,toShip} from '../shared/steamDeck.js'
 import {numbers,inBox,purser,places} from '../shared/steamLife.js'
-import {shotAt} from '../server/steamers.js'
+import {shotAt,struckSteamer} from '../server/steamers.js'
 const PI=Math.PI,atlas=new World().atlas,turn=(a,b)=>Math.abs(((a-b)%(2*PI)+3*PI)%(2*PI)-PI)
 test('every town has a steamer, and nobody waits longer than a round of the clock',()=>{
  for(const p of ports){
@@ -133,3 +133,19 @@ test('a shot across the bow stops her, and a hit is a crime',()=>{
  g.close();g.board();assert.ok(g.ops().includes('alarm'));const h=deck({t:640,sea:true}),r=h.pose();shotAt(h.world,h.p.ship,r.x,r.z);assert.equal(h.p.justice.level,1)
  shotAt(h.world,{id:-4},r.x,r.z);shotAt(h.world,null,r.x,r.z)
 })
+test('enough of a broadside and her wheel is gone, a good deal more and she gives in',()=>{
+ const g=deck({t:640,sea:true}),ball=(n,dmg=22)=>{for(let i=0;i<n;i++){const s=g.pose(),q=toWorld(s,-6,0);assert.ok(struckSteamer(g.world,g.p.ship,{...q,alt:3,dmg,id:g.p.id}));g.run(.2)}}
+ const page=()=>g.world.w.province.steam.augusta
+ ball(5);assert.ok(!page().wheel);ball(1);assert.ok(page().wheel>g.world.w.time);assert.ok(!page().white);assert.ok(g.ops().includes('wheel'))
+ g.run(30);assert.ok(Math.abs(g.pose().speed)<.01);ball(9);assert.ok(page().white>g.world.w.time);assert.equal(g.p.justice.level,2)
+ // Nobody left to fight: the box can be forced straight away.
+ g.close();g.board();assert.ok(g.p.travel?.deck);assert.ok(!g.world.w.province.enemies.some(e=>e.group==='steam:augusta'));assert.ok(page().alarm)
+ // Still lying there long after an ordinary stop would have been over.
+ g.run(200);assert.ok(Math.abs(g.pose().speed)<.01);assert.ok(g.world.w.province.steam.augusta.sent)
+})
+test('the Line sends somebody after whoever did it, once they are back at their own helm',()=>{
+ const g=deck({t:640,sea:true});Object.assign(g.p.ship,{ambush:1e9});const s=g.pose(),q=toWorld(s,-6,0);struckSteamer(g.world,g.p.ship,{...q,alt:3,dmg:22,id:g.p.id})
+ const cutter=()=>g.world.w.fleet.enemies.find(e=>e.name==='The Long Account');g.run(60);assert.ok(!cutter());g.run(40);assert.ok(cutter(),'the cutter comes')
+ assert.ok(!g.world.w.province.steam.augusta?.sent)
+})
+

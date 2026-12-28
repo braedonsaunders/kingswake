@@ -169,7 +169,11 @@ kbd{display:inline-block;background:#091313ce;border:1px solid #f1dcad87;border-
 
 /* Keep dialogue and timed notices clear of the equipment and chart. */
 #dialog:not([hidden])~#subtitle{top:auto;bottom:5px;font-size:15px;max-width:90vw;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
-#dialog:not([hidden])~#notices{top:9px;max-height:36px;overflow:hidden}
+/* With a page open they go to the one corner that no page uses. */
+#dialog:not([hidden])~#notices,body:has(#navy .nv-overlay) #notices{top:7px;left:10px;right:auto;max-width:min(17.5vw,330px);max-height:44px;overflow:hidden;text-align:left}
+#dialog:not([hidden])~#notices div,body:has(#navy .nv-overlay) #notices div{border:0;border-left:2px solid var(--gold);background:#0a1619e6;padding:4px 10px 5px;margin:0;font-size:13.5px;line-height:1.25}
+#dialog:not([hidden])~#notices div:not(:last-child),body:has(#navy .nv-overlay) #notices div:not(:last-child){display:none}
+body:has(#dialog:not([hidden]),#workshop:not([hidden]),#navy .nv-overlay,#navy .nv-yard) #heard{visibility:hidden}
 
 .first-port{width:min(990px,95vw);padding:clamp(24px,4.6vh,50px) clamp(22px,3.6vw,50px);background:radial-gradient(115% 100% at 42% -14%,#30474b,#101f22 72%,#091519)}
 .first-port>h2{margin:.13em 0}

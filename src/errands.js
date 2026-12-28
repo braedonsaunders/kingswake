@@ -191,6 +191,8 @@ export const acts={
  ahoy(b,t){aboard(b,-1.5);b.head.rotation.x+=.08;b.R.a.rotation.set(.5,-.1,-.12);b.R.e.rotation.set(.9,0,0);beckon(b,t,.66,-.88,2.08)},
  // --- On the way, with something. These go on top of a walk. ---
  crate(b,t){b.chest.rotation.x+=.1;b.head.rotation.x-=.05;arms(b,.72,.98,.1)},
+ // An elbow at the ribs and a hand on what lies across the shoulder.
+ sling(b,t){b.chest.rotation.z-=.06;b.chest.rotation.x-=.05;b.L.a.rotation.set(-.04,.6,1.06);b.L.e.rotation.set(1.66,-.4,0);b.L.h.rotation.set(.55,0,0)},
  shoulder(b,t){b.chest.rotation.z-=.05;b.L.a.rotation.set(1.5,-.35,.5);b.L.e.rotation.set(1.95,-.2,0);b.L.h.rotation.set(.1,0,0)},
  pail(b,t){b.chest.rotation.z-=.07;b.L.a.rotation.set(.02,0,.16);b.L.e.rotation.set(.1,0,0);b.L.h.rotation.set(0,0,0)},
  barrow(b,t){b.chest.rotation.x-=.2;b.head.rotation.x+=.12;arms(b,.3,.32,0)},

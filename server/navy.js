@@ -7,6 +7,7 @@ import {distanceKm,isPort} from '../shared/realm.js'
 import {harbours,harbour,mooring,isOwn} from '../shared/harbours.js'
 import {tickMagpies,minded,keepStation,run,spill,wing} from './magpies.js'
 import {shotAt,struckSteamer} from './steamers.js'
+import {struckRaid} from './raids.js'
 import {open as openChest} from './boarders.js'
 import {hands,aboard,helmsman,give,wheel,signOff,allAboard,mayTake,takeOut} from './mates.js'
 
@@ -482,7 +483,8 @@ function ballistics(w,ships){
   for(let i=0;i<count;i++){
    b.x+=Math.sin(b.yaw)*move/count;b.z-=Math.cos(b.yaw)*move/count
    const age=b.age-(1-(i+1)/count)*move/b.v
-   if(b.id>0&&struckSteamer(w,firer,b)){fx(w,b,'splash');return false}
+   if(b.id>0&&struckSteamer(w,firer,b)){fx(w,b,'hit',{id:0,damage:b.dmg,kindOf:b.kind,by:b.id});return false}
+   if(b.id>0&&struckRaid(w,firer,b)){fx(w,b,'hit',{id:0,damage:b.dmg,kindOf:b.kind,by:b.id});return false}
    if(w.atlas.height(b.x,b.z)>0){fx(w,b,'splash');return false}
    const t=age/(b.life-.06)
    b.alt=b.y*(1-t)+4*b.arc*t*(1-t)
@@ -514,9 +516,12 @@ const companies=[
  {name:'Red Reeve',paint:'crow',rig:'square',deck:'bolt',battery:'saker',shot:'chain',distance:69},
  {name:'Gallows Knot',paint:'crow',rig:'lateen',deck:'bolt',battery:'drake',shot:'grape',distance:47,ram:true},
  {name:'Dust & Iron',paint:'fog',rig:'square',deck:'falcon',battery:'basilisk',shot:'round',distance:134},
- {name:'The Turncoat',paint:'night',rig:'lateen',deck:'falcon',battery:'saker',shot:'chain',distance:85}
-]
-function spawn(w,s,force=false){
+ {name:'The Turncoat',paint:'night',rig:'lateen',deck:'falcon',battery:'saker',shot:'chain',distance:85},
+ // The cutter the Thripp Line sends after whoever has been rude to a steamer.
+ {name:'The Long Account',paint:'ox',rig:'square',deck:'falcon',battery:'saker',shot:'chain',distance:74}
+],rogues=5
+export const chase=(world,s)=>danger(world,s,550)||sheltered(world,s)?false:spawn(world,s,false,rogues)
+function spawn(w,s,force=false,who){
  const f=w.w.fleet
  if(f.enemies.length>=9)return
  const serial=++f.seq
@@ -527,7 +532,7 @@ function spawn(w,s,force=false){
   const classIndex=Math.min(3,Math.floor(s.victories/2)+(specs(s).guns>=5?1:0))
   const e=vessel(-serial,q,['swift','heron','trader','brig'][classIndex])
   // Never the one that was sunk a minute ago.
-  e.company=serial%companies.length;if(companies[e.company].name===f.last)e.company=(e.company+1)%companies.length
+  e.company=who??serial%rogues;if(who===undefined&&companies[e.company].name===f.last)e.company=(e.company+1)%rogues
   const captain=companies[e.company]
   Object.assign(e.fit,{paint:captain.paint,crest:'star',rig:captain.rig,battery:captain.battery,
    deck:classIndex>1&&captain.deck==='bolt'?'falcon':captain.deck,frame:captain.ram?'beak':'cedar'})
@@ -536,7 +541,7 @@ function spawn(w,s,force=false){
   e.ready.left=e.ready.right=e.ready.deck=w.w.time+6
   e.hp=Math.round(e.hp*.85)
   f.enemies.push(e)
-  msg(w,s,'Hostile colours  ·  '+e.name,'toll')
+  msg(w,s,who===undefined?'Hostile colours  ·  '+e.name:'A cutter in the Line’s colours  ·  '+e.name+' would like a word','toll')
   return true
  }
 }

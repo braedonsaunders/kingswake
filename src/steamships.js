@@ -1,5 +1,5 @@
 import * as T from 'three'
-import {ships,steamAt,lagOf,stopped,hull,line} from '../shared/steamers.js'
+import {ships,steamAt,lagOf,stopped,hull,line,wheelGone} from '../shared/steamers.js'
 import {windAt} from '../shared/navy.js'
 import {Y0,Y1,Y2,stacks,saloon,office,main,plank,aboard,toWorld,toShip} from '../shared/steamDeck.js'
 import {steamship,assemble,nameplate,glows,BEAM} from './steamship.js'
@@ -10,11 +10,11 @@ import {timeBoard} from './steamBoard.js'
 
 // The nineteen steamers, wherever the clock has got them to. A few miles off
 // there is a smear of smoke; then a white shape; then paddles, bunting, people.
-const {sin,cos,PI,abs,min,max,hypot,exp,floor}=Math,smooth=T.MathUtils.smoothstep,puffs=132,steamers=5
+const {sin,cos,PI,abs,min,max,hypot,exp,floor}=Math,smooth=T.MathUtils.smoothstep,puffs=132,steamers=5,wounds=70
 // Smoke belongs to the air it was let go in. Every puff is where the funnel was
 // when it came out, and has been with the wind since.
 function reek(u){
- const g=new T.InstancedBufferGeometry(),q=new T.PlaneGeometry(1,1),n=puffs*steamers;g.index=q.index;g.attributes={...q.attributes}
+ const g=new T.InstancedBufferGeometry(),q=new T.PlaneGeometry(1,1),n=puffs*steamers+wounds;g.index=q.index;g.attributes={...q.attributes}
  const site=new T.InstancedBufferAttribute(new Float32Array(n*4),4).setUsage(T.DynamicDrawUsage),habit=new T.InstancedBufferAttribute(new Float32Array(n*3),3).setUsage(T.DynamicDrawUsage)
  g.setAttribute('site',site);g.setAttribute('habit',habit);g.instanceCount=0
  const m=new T.ShaderMaterial({name:'Steamer smoke',transparent:true,depthWrite:false,blending:T.CustomBlending,blendSrc:T.OneFactor,blendDst:T.OneMinusSrcAlphaFactor,uniforms:{day:u.day,density:{value:0},glow:{value:0}},
@@ -60,6 +60,16 @@ function wash(u){
    }`})
  const mesh=new T.Mesh(g,m);mesh.frustumCulled=false;mesh.renderOrder=-7;mesh.name='Steamer wash';g.setDrawRange(0,0);return {mesh,p,w,m}
 }
+// What goes up the pole when a passenger ship has had enough. It was to hand.
+function tablecloth(){
+ const o=new T.Group(),c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d');x.fillStyle='#f3ecdc';x.fillRect(0,0,64,64)
+ x.fillStyle='#b8343455';for(let i=0;i<64;i+=16){x.fillRect(i,0,8,64);x.fillRect(0,i,64,8)}
+ const map=new T.CanvasTexture(c);map.colorSpace=T.SRGBColorSpace;map.wrapS=map.wrapT=T.RepeatWrapping;map.repeat.set(1.5,1);map.anisotropy=4
+ const pole=new T.Mesh(new T.CylinderGeometry(.04,.065,5.4,7).translate(0,2.7,0),new T.MeshStandardMaterial({color:0x7a5634,roughness:.8})),g=new T.PlaneGeometry(3.3,2.1,16,8).translate(1.7,4.25,0)
+ const cloth=new T.Mesh(g,new T.MeshStandardMaterial({map,side:T.DoubleSide,roughness:.9}));cloth.castShadow=pole.castShadow=true;const rest=g.attributes.position.array.slice()
+ o.add(pole,cloth);o.wave=t=>{const p=g.attributes.position;for(let i=0;i<p.count;i++){const X=rest[i*3],Y=rest[i*3+1],k=X/3.35;p.setXYZ(i,X*(1-.06*k),Y-.16*k*k+.05*k*sin(t*5+X*3),k*.24*sin(t*6.4-X*3.4+Y)+k*.1*sin(t*3.1+Y*2))}p.needsUpdate=true;g.computeVertexNormals()}
+ return o
+}
 export function makeSteamships(scene,chart,g,throng,quality,u){
  const low=quality==='low',root=new T.Group();root.name='Steamers';scene.add(root)
  const smoke=reek(u),foam=wash(u);root.add(smoke.mesh,foam.mesh)
@@ -93,7 +103,7 @@ export function makeSteamships(scene,chart,g,throng,quality,u){
   told=false;kit??=steamship()
   foam.m.uniforms.density.value=smoke.m.uniforms.density.value=scene.fog?.density||0;smoke.m.uniforms.glow.value=1-smooth(day,.2,.6)
   for(const l of list){steamAt(chart,l.s,time,state(l.s),l.at);l.d=hypot(l.at.x-ex,l.at.z-ez)}
-  const order=list.slice().sort((a,b)=>a.d-b.d);let ns=0,nw=0
+  const order=list.slice().sort((a,b)=>a.d-b.d),ns_=min(steamers,list.filter(l=>l.d<(low?5000:12000)).length);let ns=0,nw=0,nh=0
   order.forEach((l,i)=>{
    const {at}=l,near=l.d<(l.near?215:190)&&i<2,far=!near&&l.d<reach
    l.turn+=dt*(at.speed||0)/3.35
@@ -105,6 +115,8 @@ export function makeSteamships(scene,chart,g,throng,quality,u){
    const e=(near?l.near:far?l.far:null)?.engine
    if(e){
     const a=l.turn,k=Math.asin(-cos(a)*.95/BEAM.arm);e.wheel.rotation.x=a;e.beam.rotation.x=k
+    // One that has been shot to pieces does not hang straight any more.
+    const hurt=state(l.s),bad=hurt?.wheel>time;e.wheel.rotation.z=bad?.045*(hurt.side||1):0
     e.rods.forEach((r,j)=>{const f=j?1:-1;r.position.set(0,BEAM.y-f*BEAM.arm*sin(k),BEAM.z+f*BEAM.arm*cos(k));r.rotation.x=j?0:.16*sin(a)})
    }
    if(near){
@@ -125,6 +137,18 @@ export function makeSteamships(scene,chart,g,throng,quality,u){
     for(;j<puffs;j++)smoke.habit.array[(ns*puffs+j)*3+2]=0
     ns++
    }
+   // What a broadside leaves: a column of it, out of the paddle box.
+   const b=state(l.s);if(b?.hurt>0&&b.mend>time&&l.d<2600&&!nh){
+    const k0=min(1,b.hurt/wheelGone)*(1-smooth(time,b.mend-90,b.mend)),w=windAt(time),life=17;nh=1
+    for(let j=0;j<wounds;j++){
+     const p=(j+.5)/wounds,turn_=time/life+p,age=(turn_-floor(turn_))*life,n=floor(turn_)*7+j,r=abs(sin(n*12.9898)*43758.5)%1,q=abs(sin(n*78.233)*12543.1)%1,k=age/life,drift=w.speed*.3*age*(.2+.8*k)
+     const at0=toWorld(at,(b.side||1)*(5.7+r*1.3),(q-.5)*4.6),o=(puffs*ns_+j)*4,h=(puffs*ns_+j)*3
+     smoke.site.array[o]=at0.x+sin(w.yaw)*drift+(r-.5)*3*k;smoke.site.array[o+1]=Y0+1.9+age*1.05+(q-.5)*1.5;smoke.site.array[o+2]=at0.z-cos(w.yaw)*drift+(q-.5)*3*k;smoke.site.array[o+3]=1+age*.4
+     smoke.habit.array[h]=.02+.42*k;smoke.habit.array[h+1]=r;smoke.habit.array[h+2]=k0*Math.pow(1-k,1.15)*min(1,age*2.6)
+    }
+   }
+   if(b?.white>time&&(near||far)){l.cloth??=root.add(tablecloth()).children.at(-1);const p=toWorld(at,-2.7,-10);l.cloth.visible=true;l.cloth.position.set(p.x,Y2,p.z);l.cloth.rotation.y=PI/2-windAt(time).yaw;if(near)l.cloth.wave(time)}
+   else if(l.cloth)l.cloth.visible=false
    if(nw<wakes&&l.d<1700&&(abs(at.speed)>.4||l.wet>.02)){
     l.wet=T.MathUtils.damp(l.wet??0,min(1,abs(at.speed)/7),.6,dt);const life=26
     for(let j=0;j<=steps;j++){
@@ -144,7 +168,7 @@ export function makeSteamships(scene,chart,g,throng,quality,u){
    for(const [d,q] of best){const p=toWorld(by.at,q[0],q[2]);g.lamps.move(p.x,q[1],p.z,q[3]*fl,in_?.55:0)}
   }
   folk.update(dt,list,time,camera);times.update(ex,ez,time)
-  smoke.mesh.geometry.instanceCount=ns*puffs;smoke.site.needsUpdate=smoke.habit.needsUpdate=true
+  smoke.mesh.geometry.instanceCount=ns*puffs+(nh?wounds:0);smoke.site.needsUpdate=smoke.habit.needsUpdate=true
   foam.mesh.geometry.setDrawRange(0,nw*steps*6);foam.p.needsUpdate=foam.w.needsUpdate=true
  }
  const rooms=eye=>{

@@ -10,8 +10,8 @@ The king has died without an heir, the roads to the capital are closed, and ever
 - **Real history where it happened.** 103 true stories, [each with its sources](docs/history.md). 70 of them can be found and watched on the spot.
 - **Eighteen towns** with inns, markets, courts, card players, buskers, dogs and children who will race you to the end of the pier.
 - **A trade in every town, with its doors open.** Plane a plank for a boat, weigh a goose with four weights, blow a glass float, print a newspaper about yourself, or lean over a model of the whole lake and put a pin in the place you want to see.
-- **A town of your own.** Land on a shore, light a fire, and settlers arrive by boat. They fell the tree you pointed at and carry the log past you.
-- **Ships.** Five hulls, broadsides, freight, races, and nineteen paddle steamers that can be ridden, hailed in the middle of the lake, or robbed. A beaten ship can be boarded on foot: over the rail, sword in hand, until her deck is clear and somebody hauls down her colours. A friend can come too.
+- **A town of your own.** Land on a shore, light a fire, and settlers arrive by boat. They fell the tree you pointed at and carry the log past you. When the place is worth it, a very polite raider comes to call. Pay him, outstare him, sink his boat on the way in, or stand at the store with your neighbours and their frying pans.
+- **Ships.** Five hulls, broadsides, freight, races, and nineteen paddle steamers that can be ridden, hailed in the middle of the lake, or robbed. They can be stopped with a broadside too, and the Line sends somebody after you for it. A beaten ship can be boarded on foot: over the rail, sword in hand, until her deck is clear and somebody hauls down her colours. A friend can come too.
 - **Islands with a bad name.** The Manitous have a burned hotel, a flooded mine and a rock that talks. Things go wrong for anybody who lands there. Finding out why is up to you, and so is what to do about it.
 - **Weather, wildlife and night.** Fog, squalls, northern lights, and a bear with opinions about your food store.
 

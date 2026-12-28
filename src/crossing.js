@@ -138,6 +138,8 @@ export async function crossing(g,view,api){
   }
   const beast=g.callers.at()
   if(beast)return {text:g.callers.label(beast),go:()=>g.callers.use()}
+  const grubb=g.raids.at()
+  if(grubb)return {text:g.raids.label(grubb),go:()=>g.raids.talk(grubb)}
   const rogue=g.thief.near()
   if(rogue)return {text:g.thief.prompt(rogue),go:()=>g.thief.use(rogue)}
   if(nearestLadder(g.w.province,q))return {text:'Climb ladder',go:()=>move('climb')}
@@ -314,7 +316,7 @@ export async function crossing(g,view,api){
   // Somebody you have asked after comes before anywhere you meant to go.
   const seek=!danger&&g.town.seeking(),chosen=g.first.step>0&&(g.hunt||g.shorePin||g.picked||g.quests.pinned()||g.lakePin&&g.lakePin.name!==empty.name)
   if(chosen&&g.lakePin?.name===empty.name)g.lakePin=null
-  const begin=g.boarders.guide()||!danger&&!seek&&!chosen&&g.first.guide(),pin=!begin&&!seek&&(site||v.builds.find(b=>b.id===g.shorePin)||(g.hunt&&hunt)||g.lakePin)
+  const begin=g.boarders.guide()||g.raids.guide()||!danger&&!seek&&!chosen&&g.first.guide(),pin=!begin&&!seek&&(site||v.builds.find(b=>b.id===g.shorePin)||(g.hunt&&hunt)||g.lakePin)
   const clue=!pin&&!danger&&g.quests.guide(),home=seek||!pin&&!danger&&!g.quests.pinned?.()&&g.town.guide(),story=begin||home||clue,person=!!seek
   const steps=q.swim&&town&&{...town.world(0,town.tip+4.3),y:0}
   const grip=q.swim&&pierLanding(town,q,g.w.province)

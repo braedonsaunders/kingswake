@@ -1,0 +1,74 @@
+// Grubb & Company call by daylight: what he says, what the town does about it,
+// what they get away with, and how to be rid of him.
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {World} from '../server/world.js'
+import {tickHolds,hearths} from '../server/holds.js'
+import {tickMarches} from '../server/marches.js'
+import {boatAt,struckRaid} from '../server/raids.js'
+import {outpostError} from '../shared/lakeside.js'
+import {DAY,span} from '../shared/holds.js'
+import {pages,handsOf,strength,needed,beaten} from '../shared/raids.js'
+const X=-18390,Z=2271,{sin,cos,PI,round,hypot}=Math
+function town(o={}){
+ const heard=[],world=new World(undefined,m=>heard.push(m)),p=world.add('k','Tester'),v=world.w.province
+ p.ship.active=false;p.travel={x:X,z:Z+8,y:world.atlas.height(X,Z+8),yaw:0,pitch:0,steps:0}
+ Object.assign(world.w.stock,{wood:80,stone:60,food:60,ore:6,gold:40})
+ const plan=(kind,x,z,r=0)=>{p.travel.x=x+7;p.travel.z=z;const n=v.builds.length;world.action(p,{type:'expedition',op:'plan',kind,x,z,r});return v.builds.length>n?v.builds.at(-1):null}
+ const place=kind=>{for(let r=6;r<44;r+=2)for(let i=0;i<24;i++)for(let k=0;k<4;k++){const b={kind,x:round(X+r*sin(i*PI/12)),z:round(Z+r*cos(i*PI/12)),r:k};if(!outpostError(v,world.atlas,b)){const q=plan(kind,b.x,b.z,b.r);if(q){q.done=true;q.count=q.total;return q}}}}
+ const run=(s,until)=>{for(let i=0;i<s*10;i++){world.w.time=round((world.w.time+.1)*10)/10;tickHolds(world);tickMarches(world);if(until?.())return true}return false}
+ plan('camp',X,Z);const h=v.holds[0],d=v.hearths[h.id];h.grade=1;for(const k of ['store','cabin','cabin','cabin',...(o.tower?['watchtower']:[])])assert.ok(place(k),k)
+ run(260,()=>d.folk.length>=2);d.next=1e9;const n=o.souls||5;while(d.folk.length<n)d.folk.push({...d.folk[0],id:900+d.folk.length,n:'Extra Hand'+d.folk.length,t:'strong',j:0,h:0})
+ if(o.tower){const b=v.builds.find(b=>b.kind==='watchtower');Object.assign(d.folk[3],{j:b.id,own:0})}
+ d.callAt=1e9;d.next=1e9;d.boat=null;d.matter=null;delete d.court
+ const s=span(world.w.time);world.w.time+=((300-s)+DAY)%DAY+DAY;d.raidAt=world.w.time;d.raid=o.raid;Object.assign(world.w.stock,{wood:80,stone:60,food:60,gold:100})
+ const call=()=>hearths(world)[h.id].call,ev=e=>heard.filter(m=>m.type==='hold'&&m.op==='raid'&&m.ev===e),men=()=>v.enemies.filter(e=>e.group==='raid:'+h.id)
+ const talk=()=>{assert.ok(run(300,()=>call()?.st==='talk'),'he never spoke: '+JSON.stringify(call()));const b=men()[0];Object.assign(p.travel,{x:b.x,z:b.z+1.6,y:world.atlas.height(b.x,b.z+1.6)});return b}
+ const say=s=>world.action(p,{type:'hold',op:'raid',hold:h.id,say:s})
+ return {world,heard,p,v,h,d,run,call,ev,men,talk,say,stock:world.w.stock}
+}
+test('they row in by daylight, line up, and wait to be spoken to',()=>{
+ const t=town();assert.ok(t.run(60,()=>t.call()?.k==='raid'),'nobody came');assert.equal(t.d.boat.k,'raid');assert.equal(t.call().size,handsOf(5))
+ const b=t.talk();assert.equal(b.name,'Captain Grubb');assert.equal(t.men().length,t.call().size);assert.ok(t.men().every(e=>e.calm&&!e.target))
+ assert.ok(hypot(b.x-t.h.x,b.z-t.h.z)>7);assert.equal(t.p.hp,100);assert.ok(t.ev('late').length+t.ev('sight').length===1);assert.ok(t.d.folk.some(q=>q.a==='sleep'||q.a==='run'))
+ assert.match(pages({men:3,souls:5,price:18,settle:60,gold:100,town:'X'}).first.text,/Grubb/)
+})
+test('eighteen crowns and a receipt, and they go home dry',()=>{
+ const t=town();t.talk();const gold=t.stock.gold,price=t.call().price;t.say('pay');assert.equal(t.stock.gold,gold-price);assert.ok(t.run(90,()=>t.ev('paid').length));assert.equal(t.men().length,0)
+ assert.ok(t.run(200,()=>!t.call()&&!t.d.boat));assert.ok(t.d.raidAt>t.world.w.time+DAY);assert.equal(t.stock.gold,gold-price);assert.ok(!t.d.flags)
+})
+test('counted and found too many, he remembers another appointment',()=>{
+ const t=town({souls:12,tower:true});t.talk();const o={souls:12,towers:1,players:1};assert.ok(strength(o)>=needed(t.call().size));t.say('count');assert.ok(t.ev('counted')[0].ok);assert.ok(t.run(90,()=>t.ev('bluff').length));assert.equal(t.d.flags,1);assert.equal(t.d.raid.won,1)
+})
+test('counted and found too few, he puts the pencil behind his ear',()=>{
+ const t=town({souls:4});t.talk();t.say('count');assert.equal(t.ev('counted')[0].ok,false);assert.ok(t.run(30,()=>t.ev('war').length))
+})
+test('left to it, the town fights back, and loses no more than it can bear',()=>{
+ const t=town({souls:8});t.talk();Object.assign(t.p.travel,{x:X-70,z:Z-60});const had={...t.stock};t.say('x');assert.ok(t.run(80,()=>t.call()?.st==='war'));assert.ok(t.ev('war').length)
+ assert.ok(t.run(40,()=>t.d.folk.some(q=>q.a==='whack')),'nobody lifted a pan');assert.ok(t.run(260,()=>!t.call()));assert.equal(t.men().length,0)
+ for(const k of ['wood','stone','food'])assert.ok(t.stock[k]>=had[k]*.8,k+' '+t.stock[k]+' of '+had[k]);assert.ok(t.ev('won').length+t.ev('some').length+t.ev('lost').length===1)
+ t.run(40);assert.ok(t.d.folk.every(q=>Number.isFinite(q.x)&&!q.dazed))
+})
+test('knock the captain down and it is over, and what was in the sacks stays',()=>{
+ const t=town();const b=t.talk();t.say('fight');t.run(1);const had=t.stock.wood+t.stock.stone+t.stock.food
+ t.world.marches.strike(b,{skills:{fighting:0}},400);assert.equal(b.hp,1);assert.ok(b.yield);assert.ok(t.run(120,()=>t.ev('won').length));assert.equal(t.d.flags,1);assert.ok(t.stock.gold>100);assert.ok(t.stock.wood+t.stock.stone+t.stock.food>=had-8);assert.equal(t.ev('yield').length,1)
+})
+test('a guard in the tower gives more warning, and shoots',()=>{
+ const t=town({souls:6,tower:true});t.run(60,()=>t.call()?.k==='raid');assert.ok(t.run(4,()=>t.ev('sight').length));t.talk();t.say('fight');t.heard.length=0;assert.ok(t.run(30,()=>t.heard.some(m=>m.type==='combat'&&m.kind==='arrow'&&!m.hostile)),'no arrow');assert.ok(t.run(60,()=>t.heard.some(m=>m.type==='combat'&&['pierce','head'].includes(m.kind))),'never hit')
+})
+test('a ball through the bottom of the boat saves everybody the trouble',()=>{
+ const t=town();t.run(60,()=>t.call()?.k==='raid');t.run(20);const at=boatAt(t.d.boat,t.world.w.time);assert.equal(struckRaid(t.world,null,{x:at.x+30,z:at.z}),false);assert.ok(struckRaid(t.world,null,{x:at.x+2,z:at.z}))
+ assert.equal(t.ev('sunk').length,1);assert.equal(t.d.flags,1);assert.equal(t.men().length,0);assert.ok(t.run(300,()=>!t.call()&&!t.d.boat))
+})
+test('put in the back of the book, they never come again',()=>{
+ const t=town();t.talk();t.say('settle');assert.ok(t.run(90,()=>t.ev('settle').length));assert.ok(t.run(200,()=>!t.call()));t.d.raidAt=0;t.world.w.time+=DAY-span(t.world.w.time)+300;assert.equal(t.run(60,()=>t.call()?.k==='raid'),false)
+})
+test('seen off three times, he comes back alone and asks for a bed',()=>{
+ const t=town({raid:{n:3,won:beaten}});const b=t.talk();assert.ok(t.call().retire);assert.equal(t.men().length,1);assert.ok(b.calm);const n=t.d.folk.length;t.say('take');assert.equal(t.d.folk.length,n+1);assert.equal(t.d.folk.at(-1).n,'Septimus Grubb');assert.equal(t.men().length,0);assert.ok(t.d.raid.over);assert.ok(t.run(200,()=>!t.call()))
+})
+test('with nobody within hearing he leaves a card, and nothing is taken',()=>{
+ const t=town();Object.assign(t.p.travel,{x:X+9000,z:Z});assert.equal(t.run(60,()=>t.call()),false);t.world.w.time+=DAY-span(t.world.w.time)-160;t.run(200);assert.ok(t.d.log.some(l=>/Grubb/.test(l[1])),'no card')
+})
+test('whoever goes down in a town of their own wakes up in it',()=>{
+ const t=town();t.talk();t.say('fight');t.run(3);t.p.hp=0;t.world.marches.rescue(t.p.travel.id?t.p.travel:t.p);assert.equal(t.p.hp,60);assert.ok(hypot(t.p.travel.x-t.h.x,t.p.travel.z-t.h.z)<60);const e=t.heard.filter(m=>m.type==='expedition'&&m.fell).at(-1);assert.equal(e.fell,t.h.name)
+})

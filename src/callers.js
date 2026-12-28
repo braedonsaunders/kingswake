@@ -47,7 +47,7 @@ export function makeCallers(scene,chart,g){
  }
  // Where to run, for as long as there is a reason to.
  function pin(h){
-  const c=g.hearths[h.id]?.call,q=g.walker;if(!c||!q||c.tame)return null
+  const c=g.hearths[h.id]?.call,q=g.walker;if(!c||!q||c.tame||c.k==='raid')return null
   if(c.k==='bear'){if(!bear||bear.id!==h.id||bear.e.st==='go')return null;const seen=c.bell||hypot(bear.x-q.x,bear.z-q.z)<32||bear.e.st!=='come';return seen?{x:bear.x,z:bear.z,y:(bear.y||0)+2,name:c.n?bearOf(h):'A bear',text:bear.e.st==='up'?'Again, while it is standing up':'Get near, and bang on something'}:null}
   let best=null,r=1e9;for(const e of c.who)if(!['down','free','boat'].includes(e.st)){whereIs(e,g.w.time,out);const d=hypot(out.x-q.x,out.z-q.z);if(d<r){r=d;best={x:out.x,z:out.z,loot:e.load,st:e.st}}}
   if(!best||!c.bell&&best.st==='sneak'&&r>24)return null

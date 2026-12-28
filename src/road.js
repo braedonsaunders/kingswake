@@ -1,10 +1,13 @@
 import * as T from 'three'
 import {tread} from './tread.js'
 import {marches} from '../shared/marches.js'
+import {looksLike} from '../shared/raids.js'
 import {distance} from '../shared/rules.js'
 import {makeCombat,dodgeStep} from './combat.js'
 import {makePerson} from './people.js'
 import {wear} from './figures.js'
+import {shouldered} from './throng.js'
+import {errand} from './errands.js'
 
 export function road(scene,chart,g){
  const actors=new Map()
@@ -25,6 +28,7 @@ export function road(scene,chart,g){
  const live=[]
  lens.fighters=()=>g.watchmen?.length?live.concat(g.watchmen):live
  lens.uncast=id=>{const a=actors.get(id);actors.delete(id);return a}
+ g.actorOf=id=>actors.get(id)
  let combat
  function update(dt,camera){
   // From the helm, a friend over the rail can be watched but not helped.
@@ -47,7 +51,7 @@ export function road(scene,chart,g){
    if(!a){
     // In the middle of a jump, one new face at a time.
     if(g.vault&&fresh++)continue
-    a=wear(makePerson(e.kind),e.id)
+    a=wear(makePerson(e.kind),e.id,e.boss&&looksLike)
     actors.set(e.id,a);scene.add(a.group)
     a.group.position.set(e.x,e.y,e.z)
     a.group.rotation.y=e.angle
@@ -60,8 +64,11 @@ export function road(scene,chart,g){
     const d=tread(a.planks??={},e.deck,g.w)
     g.steam.stand(e.deck,d.x,d.y,d.z,a.group.position)
    }else a.group.position.copy(tread(a,e,g.w))
+   // What somebody is making off with.
+   if(!e.load!==!a.sack){if(e.load){a.sack=shouldered();const b=a.group.getObjectByName('chest');a.sack&&b?.add(a.sack);a.lug??=errand(a.group)}else{a.sack.removeFromParent();a.sack=null}}
    const cut=Math.max(0,1-(g.w.time-(e.swung??-5))/.52)
    a.update(g.clock,e.walk||0,cut?1-cut:0,e.guard,e,g.w.time,chart)
+   if(a.sack&&!e.fall){a.grasp(1,.2);a.lug.do('sling',1,g.clock,{since:g.clock})}
    live.push([e,a])
   }
   for(const [id,a] of actors)if(!seen.has(id)){scene.remove(a.group);actors.delete(id)}

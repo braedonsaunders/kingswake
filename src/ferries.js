@@ -90,7 +90,7 @@ export function makeFerries(g,chart,throng){
    if(k>0){const s=1-k*k*(3-2*k);plank.position.set((foot.x+top.x)/2+(top.x-foot.x)*s*.9,(foot.y+top.y)/2+.3*sin(PI*s)+.03+(top.y-foot.y)*s*.5,(foot.z+top.z)/2+(top.z-foot.z)*s*.9);plank.lookAt(top.x+(top.x-foot.x)*9,plank.position.y+(top.y-foot.y)*(1-s)*9.5,top.z+(top.z-foot.z)*9)}
   }
   for(const e of party.list){
-   const {who,seat,s,i}=e,load=s.load,go=load==='crate'?'crate':load==='sack'?'shoulder':'walk'
+   const {who,seat,s,i}=e,load=s.load,go=load==='crate'?'crate':load==='sack'?'sling':'walk'
    if(e.off){
     const T0=visit.in+4+i*4.2,u=t-T0;if(u<0||!rig&&u<12){who.hide();continue}
     // Up from the thwart, along, over the plank and away to the inn.

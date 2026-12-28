@@ -31,5 +31,5 @@ export const marches=ports.map(port=>{
 })
 export const byRoad=new Map(marches.map(c=>[c.id,c]))
 export function roadThreat(w,p,radius=15){
- return w?.province?.enemies?.some(e=>e.hp>0&&Math.hypot(e.x-p.x,e.z-p.z)<radius)
+ return w?.province?.enemies?.some(e=>e.hp>0&&!e.calm&&Math.hypot(e.x-p.x,e.z-p.z)<radius)
 }

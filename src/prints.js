@@ -2,12 +2,13 @@ import * as T from 'three'
 import {transcoder} from './surfaces.js'
 
 // Rugs, hangings and charts share one sheet. Name, picture, and x, y, w, h.
+// The charts are the lake itself: tools/wallcharts.py.
 const places={
  rug:['rug_2',0,0,512,1024],kilim:['rugb_2',512,0,512,1024],hanging:['tapestry_2',1024,0,640,640],
- faded:['rugb_1',1664,0,384,640],chart:['map_1',1024,640,384,384],pilot:['map_2',1408,640,384,384]
+ faded:['rugb_1',1664,0,384,640],chart:['chart_lake',0,1024,1024,1024],pilot:['chart_manitou',1024,1024,1024,1024]
 }
 // Where a point u, v of a picture lies on the sheet, v running down from the top.
-export const on=(name,u,v)=>{const [,x,y,w,h]=places[name];return [(x+u*w)/2048,(y+v*h)/1024]}
+export const on=(name,u,v)=>{const [,x,y,w,h]=places[name];return [(x+u*w)/2048,(y+v*h)/2048]}
 let sheet,material
 export function prints(){
  if(material)return material

@@ -199,9 +199,9 @@ export function whereIs(q,time,out={}){
 export function lengthOf(p){let d=0;for(let i=2;i<p.length;i+=2)d+=hypot(p[i]-p[i-2],p[i+1]-p[i-1]);return d}
 // What a task looks like: the movement and the thing in the hands.
 export const looks={
- walk:['walk',null],home:['walk',null],log:['shoulder','log'],stone:['crate','crate'],fish:['crate','fishbasket'],crop:['crate','grain'],plank:['shoulder','plank'],sack:['shoulder','sack'],cart:['barrow','wheelbarrow'],basket:['walk','handbasket'],
+ walk:['walk',null],home:['walk',null],log:['shoulder','log'],stone:['crate','crate'],fish:['crate','fishbasket'],crop:['crate','grain'],plank:['shoulder','plank'],sack:['sling','sack'],cart:['barrow','wheelbarrow'],basket:['walk','handbasket'],
  chop:['chop','axe'],split:['chop','axe'],pick:['dig','pick'],hammer:['hammer','hammer'],saw:['saw','saw'],angle:['angle','rod'],hoe:['hoe','hoe'],sow:['sow','seed'],reap:['reap','scythe'],water:['tend',null],mend:['mend',null],
  stir:['stir','pan'],tend:['tend',null],tally:['tally',null],draw:['draw',null],lift:['lift',null],warm:['warm',null],sit:['sit',null],chat:['chat',null],hear:['hear',null],lean:['lean',null],gaze:['gaze',null],idle:['idle',null],
  lute:['lute','lute'],dance:['dance',null],clap:['clap',null],wave:['wave',null],browse:['browse',null],sweep:['sweep','broom'],sleep:[null,null],
- run:['run',null],creep:['walk',null],loot:['run','sack'],pans:['clap','pan'],sorry:['ahoy',null]
+ run:['run',null],creep:['walk',null],loot:['run','sack'],pans:['clap','pan'],whack:['hammer','pan'],charge:['run','pan'],dazed:['idle',null],cheers:['cheer',null],sorry:['ahoy',null]
 }

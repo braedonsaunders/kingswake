@@ -49,6 +49,7 @@ export function makeSteamRide(g,{send,note,converse,modal,resume,dialog}){
   if(near(d,spots.box.x,spots.box.z,Y0,2.1)){
    const open=b?.box===today(g.w.time)
    if(open)add(.4,spots.box.x,spots.box.z,{soft:true,text:'Empty, and the door is open',go(){}})
+   else if(b?.white>g.w.time)add(1.2,spots.box.x,spots.box.z,{focus:true,text:'Empty the strongbox  \u00b7  the purser is holding the door',go:()=>send('steam',{op:'box',force:true})})
    else if(loud)add(1.2,spots.box.x,spots.box.z,{focus:true,text:'Force the strongbox',go:()=>send('steam',{op:'box',force:true})})
    else add(.9,spots.box.x,spots.box.z,{focus:true,text:'The strongbox',go:tryBox})
   }
@@ -155,13 +156,13 @@ export function makeSteamRide(g,{send,note,converse,modal,resume,dialog}){
   }
   return null
  }
- const verb=l=>g.walker?.swim?'Climb aboard the '+l.s.name:`Board the ${l.s.name} for ${town(l.at.to)}  \u00b7  ${fare} crowns`
+ const verb=l=>g.walker?.swim?'Climb aboard the '+l.s.name:state(l.s.id)?.white>g.w.time?'Board the '+l.s.name+'  \u00b7  they have given in':state(l.s.id)?.angry>g.w.time?'Board the '+l.s.name+'  \u00b7  the guards are up':`Board the ${l.s.name} for ${town(l.at.to)}  \u00b7  ${fare} crowns`
  const board=l=>{if(g.clock-off<1)return;off=g.clock;g.purse?.why?.('Fare');send('steam',{op:'board',id:l.s.id})}
  function sea(s){
   if(!line_()||g.p.mate)return null
   let l=null;for(const o of line_().list)if((!o.at.port||alongside(o.at,s)<34)&&(!l||alongside(o.at,s)<alongside(l.at,s)))l=o
   if(!l)return null;const r=alongside(l.at,s),own=g.p.keeps?.includes('whistle'),b=state(l.s.id)
-  if(r<34){if(abs((s.speed||0)-(l.at.speed||0))>7&&r>14)return {l,text:'Match her speed to board the '+l.s.name,go(){}};return {l,by:true,text:`Board the ${l.s.name}  \u00b7  ${fare} crowns`,go:()=>board(l)}}
+  if(r<34){if(abs((s.speed||0)-(l.at.speed||0))>7&&r>14)return {l,text:'Match her speed to board the '+l.s.name,go(){}};return {l,by:true,text:b?.white>g.w.time||b?.angry>g.w.time?verb(l):`Board the ${l.s.name}  \u00b7  ${fare} crowns`,go:()=>board(l)}}
   if(r<(own?620:320)&&!(b?.until>g.w.time)&&!(b?.hailed>g.w.time))return {l,text:own?'Whistle for the '+l.s.name+' to stop':'Hail the '+l.s.name,go:()=>{if(g.clock-off<1.2)return;off=g.clock;g.sound?.play?.(own?'whistle':'horn',.8);send('steam',{op:'hail',id:l.s.id})}}
   if(r<240&&b?.until>g.w.time)return {l,text:'Come alongside the '+l.s.name+' to board her',go(){}}
   return null
@@ -183,9 +184,11 @@ export function makeSteamRide(g,{send,note,converse,modal,resume,dialog}){
   if(m.op==='steel'){if(here)sayAs('Put that away! There are aunts aboard!','A deckhand','hand',3);return}
   if(m.op==='alarm'){
    if(close){g.sound?.emit?.('bell-alarm',{at:pos});blast(1,.5);blast(1,1.4);blast(1,2.3)}
-   if(here&&me)g.places.say({box:'The purser has looked in the box',known:'They know your face',shot:'They were expecting you',purse:'“Robbery!”',steel:'The guards turn out'}[m.why]||'The guards turn out','Every guard on the '+name+' is on the way. Fight, hide in the coal, or go over the rail.',{kind:'Alarm',time:7})
+   if(here&&me)g.places.say({box:'The purser has looked in the box',known:'They know your face',shot:'They were expecting you',white:'Nobody is going to stop you',purse:'“Robbery!”',steel:'The guards turn out'}[m.why]||'The guards turn out',m.why==='white'?'The guards have laid their clubs in a row, tidily. The purser is holding the office door open and looking at you like a schoolteacher.':'Every guard on the '+name+' is on the way. Fight, hide in the coal, or go over the rail.',{kind:'Alarm',time:7})
    return
   }
+  if(m.op==='wheel'){if(close){g.sound?.emit?.('mast-crack',{at:pos});blast(.9,.6)}return}
+  if(m.op==='white'){if(close){blast(.7);blast(.5,.8)}if(l?.d<260)setTimeout(()=>sayAs('All right! All right! There are aunts aboard!','A deckhand','hand',3.4),1500);return}
   if(m.op==='calm'){if(here)note('The guards stand down');return}
   if(m.op==='missed'){if(me)note('Far behind you, a purser opens an empty box');return}
   if(m.op==='seen')return sayAs('Can I help you with something?',purserOf(m.id),'purser',3)

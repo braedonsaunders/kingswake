@@ -1,4 +1,5 @@
 import {adrift} from '../shared/treasure.js'
+import {givesIn} from '../shared/steamers.js'
 import * as T from 'three'
 import {specs,range,clamp,direction,wrap,pi,bearing,solution,boardable,ammo,muzzle,offset} from '../shared/navy.js'
 import {degrees,distanceLabel} from './navyChart.js'
@@ -110,14 +111,20 @@ export function sight(canvas,camera,s,game,mouse,focus,view,labels){
  const plates=[]
  if(crewLine===undefined||game.clock-crewAt>.5){crewAt=game.clock;const r=document.getElementById('nv-crew')?.getBoundingClientRect();crewLine=r?.width?{x:r.x+r.width/2,y:r.y+r.height/2+10,w:r.width/2}:null}
  if(crewLine)plates.push(crewLine)
+ const edges=[]
  const marker=(q,y,col,text,extra)=>{
   const dx=wrap(bearing(s,q)-view)
   const p=xy(q,y,camera)
   if(Math.abs(dx)>1.42||!p.visible||p.x<12||p.x>w-12||p.y>h-12){
    const side=Math.sign(dx),x=side<0?22:w-22
-   const y=h*(col===red?.36:col===gold?.44:.52)
+   let y=h*(col===red?.34:col===gold?.44:.52)
+   // One under another, each with a name to it.
+   while(edges.some(e=>e.side===side&&Math.abs(e.y-y)<46))y+=8
+   edges.push({side,y})
    for(const j of [-1,1])line(x,y,x-side*10,y+j*7,col,3)
-   label(distanceLabel(range(q,s)),x+side*-20,y+25,col)
+   const [who,far=distanceLabel(range(q,s))]=text.split('  ·  ')
+   label(who,x-side*(20+who.length*3.4),y,col,15)
+   label(far,x-side*(20+far.length*3.4),y+16,cream,14)
    return
   }
   const inset=Math.min(w*.38,text.length*3.9+8)
@@ -128,7 +135,7 @@ export function sight(canvas,camera,s,game,mouse,focus,view,labels){
   p.y=Math.max(p.y,(Math.abs(p.x-mid)<scale+inset?96:110)+lift)
   let up=p.y-lift
   if(extra){
-   const half=Math.max(inset,66)
+   const half=Math.max(inset,96)
    for(const r of plates)if(Math.abs(r.x-p.x)<r.w+half&&Math.abs(r.y-up)<54)up=r.y-54<74?r.y+54:r.y-54
    plates.push({x:p.x,y:up,w:half});if(up<p.y-lift-8)line(p.x,up+38,p.x,p.y-8,col,1)
   }
@@ -146,7 +153,8 @@ export function sight(canvas,camera,s,game,mouse,focus,view,labels){
    line(x-48,y,x+48,y,'#081114',7);line(x-48,y,x-48+96*Math.min(1,e.hp/eh.hp),y,red,4)
    const stance=e.fouled?'FOULED  ·  '+Math.ceil(e.fouled)+'s':e.aimAt>game.w.time?(e.aimShot||'Firing')+'  ·  B TO BRACE':boardable(e)?'BOARDABLE':e.tactic
    if(stance)label(stance,x,y+21,boardable(e)?gold:cream)
-   if(target||d<90)label('Rig '+Math.round(e.rig)+'%  ·  '+e.crew+' hands',x,y+(stance?62:48),cream)
+   // What she is, what she carries, and how she is holding up.
+   if(target||d<260)label(eh.name+', '+eh.guns*2+' guns  ·  '+e.crew+' hands  ·  rig '+Math.round(e.rig)+'%',x,y+(stance?40:21),cream,14)
   })
   if(focus.showArc&&focus.pick===e){
    const bank=focus.bank,aim=solution(s,bank,e),p=xy(e,eh.H,camera)
@@ -161,6 +169,14 @@ export function sight(canvas,camera,s,game,mouse,focus,view,labels){
     }
    }
   }
+ }
+ // A steamer somebody has been shooting at.
+ for(const l of game.steamers?.list||[]){
+  const b=game.w.province?.steam?.[l.s.id];if(!(b?.hurt>0)||!(b.mend>game.w.time)||l.d>900||l.at.port)continue
+  marker(l.at,15,gold,l.s.name+'  ·  '+distanceLabel(range(s,l.at)),(x,y)=>{
+   const left=Math.max(0,1-b.hurt/givesIn);line(x-48,y,x+48,y,'#081114',7);if(left>.01)line(x-48,y,x-48+96*left,y,gold,4)
+   label(b.white>game.w.time?'GIVES IN  ·  come alongside':b.wheel>game.w.time?'PADDLE WHEEL SMASHED':'STOPPING',x,y+21,b.white>game.w.time?gold:cream)
+  })
  }
  for(const p of game.players){
   if(p.ship?.active&&p.ship.id===p.id&&p.id!==s.id&&range(s,p.ship)<1500)marker(p.ship,specs(p.ship).masts[0][1]+1,cyan,p.name+'  ·  '+distanceLabel(range(s,p.ship)))

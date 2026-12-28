@@ -29,7 +29,7 @@ export function trunk(m,a,b,r,rnd=()=>.5,{peeled=false,end=raw,sag=0}={}){
   const u=Math.abs(n[1])>.8?[1,0,0]:[n[2],0,-n[0]],lu=hypot(...u);for(let i=0;i<3;i++)u[i]/=lu
   const v=[n[1]*u[2]-n[2]*u[1],n[2]*u[0]-n[0]*u[2],n[0]*u[1]-n[1]*u[0]],c=m.vertex('oak',end,p.map((w,i)=>w+n[i]*.004),n,.5,.5,.8),ring=[]
   for(let i=0;i<=10;i++){const t=i/10*tau,s=sin(t)*r*k,o=cos(t)*r*k;ring.push(m.vertex('oak',end,p.map((w,i)=>w+u[i]*s+v[i]*o),n,.5+s*.7,.5+o*.7,1.08))}
-  for(let i=0;i<10;i++)m.link('oak',c,ring[i],ring[i+1])
+  for(let i=0;i<10;i++)m.link('oak',c,ring[i+1],ring[i])
  }
 }
 const pole=(m,a,b,r=.05,tint=ash)=>m.tube('oak',tint,[a,lerp(a,b,.5),b],t=>r*(1.08-.2*t),7,()=>.96)

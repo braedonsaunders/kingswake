@@ -10,6 +10,9 @@ export const line={name:'The Thripp Line',owner:'Barnaby Thripp'}
 // Her size over all, and over the paddle boxes; what she draws.
 export const hull={L:46,B:9.6,W:15,deep:1.6}
 export const stay=100,every=1600,fare=5
+// What a broadside does to her: so much and a paddle wheel is matchwood, so much
+// more and somebody sends a tablecloth up the pole. Nobody sinks an aunt.
+export const wheelGone=130,givesIn=330,mended=600
 const push=.13 // how hard she gathers way and takes it off, m/s²
 // late: how long after the round begins at its first town, against the others.
 export const rounds=[

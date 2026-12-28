@@ -1,4 +1,4 @@
-import {ships,shipOf,steamAt,stopped,lagOf,fare,stay,callsAt} from '../shared/steamers.js'
+import {ships,shipOf,steamAt,stopped,lagOf,fare,stay,callsAt,wheelGone,givesIn,mended} from '../shared/steamers.js'
 import {headOf} from '../shared/ferries.js'
 import {lay,alongside,plank,office,aboard as spots,standing,unwalled,pacing,overside,toWorld,toShip,free,Y0,Y1,Y2} from '../shared/steamDeck.js'
 import {numbers,inBox,purser,purses,crew,places,supper,today,DAY,whistles} from '../shared/steamLife.js'
@@ -11,7 +11,7 @@ import {stopRace} from './races.js'
 import {resetCombat} from './combat.js'
 import {chartDeck,deckTick,deckStep,standOn} from './decks.js'
 import {holdTool} from '../shared/kit.js'
-import {pullUp} from './navy.js'
+import {pullUp,chase} from './navy.js'
 import {hands,aboard} from './mates.js'
 import {roadThreat} from '../shared/marches.js'
 import {wanted} from './justice.js'
@@ -164,26 +164,38 @@ export function struckSteamer(world,firer,b){
  if(!world.w.province||!world.atlas)return false
  const now=world.w.time;if(berths.at!==now||berths.world!==world){berths.at=now;berths.world=world;berths.list=ships.map(o=>poseOf(world,o.id)).filter(s=>[...world.active.values()].some(p=>p.ship?.active&&hypot(s.x-p.ship.x,s.z-p.ship.z)<900))}
  if(b.alt>9.5)return false
- for(const s of berths.list){if(abs(s.x-b.x)+abs(s.z-b.z)>40)continue;const l=toShip(s,b.x,b.z);if(abs(l.x)<(abs(l.z)<9?7.3:4.6)&&abs(l.z)<22.5){shotAt(world,firer,b.x,b.z);return true}}
+ for(const s of berths.list){if(abs(s.x-b.x)+abs(s.z-b.z)>40)continue;const l=toShip(s,b.x,b.z);if(abs(l.x)<(abs(l.z)<9?7.3:4.6)&&abs(l.z)<22.5){shotAt(world,firer,b.x,b.z);wound(world,firer,s,b);return true}}
  return false
 }
+// Every ball that goes home is written down. She gives in long before she sinks.
+function wound(world,firer,s,ball){
+ const {w}=world,p=[...world.active.values()].find(q=>q.ship===firer);if(!p)return
+ const id=s.ship.id,b=page(w,id);if(!(b.mend>w.time))Object.assign(b,{hurt:0,wheel:0,white:0})
+ b.side=toShip(s,ball.x,ball.z).x>0?1:-1;b.hurt=min(400,(b.hurt||0)+ball.dmg);b.mend=w.time+mended;if(s.port)return
+ if(!b.wheel&&b.hurt>=wheelGone){b.wheel=b.mend;b.until=max(b.until||0,b.wheel);say(world,id,'wheel',{by:p.id});tell(world,p,'Her paddle wheel is matchwood  ·  The '+s.ship.name+' is not going anywhere','success')}
+ if(!b.white&&b.hurt>=givesIn){b.white=b.mend;say(world,id,'white',{by:p.id});tell(world,p,'A tablecloth goes up the pole  ·  The '+s.ship.name+' gives in','success');lower(world,id);wanted(world,p,2,'steamer')}
+ // The Line keeps a cutter for this. It has a long way to come.
+ b.sent??={by:p.id,at:w.time+80}
+}
+// Clubs on the deck, hands where everybody can see them.
+const lower=(world,id)=>{world.w.province.enemies=world.w.province.enemies.filter(e=>e.group!=='steam:'+id)}
 // --- Trouble ----------------------------------------------------------------------
 const posts=[[0,-9.4,Y1],[3.9,12.4,Y1],[-3.9,2.4,Y1],[2.2,13.4,Y1],[-2.1,-16.4,Y0]],watchmen=['outrider','vanguard','outrider','captain']
 export function alarm(world,p,id,why){
  const {w}=world,b=page(w,id);if(b.alarm&&b.alarm.until>w.time){b.alarm.until=max(b.alarm.until,w.time+60);return}
  b.alarm={until:w.time+170,by:p.id,why};b.angry=w.time+420;heave(world,id,120,why,p.id)
- const s=poseOf(world,id),q=p.travel.deck,many=s.ship.round.id==='long'?4:3
+ const s=poseOf(world,id),q=p.travel.deck,many=b.white>w.time?0:(s.ship.round.id==='long'?4:3)-(b.wheel>w.time?1:0)
  const free_=posts.map(([x,z,y])=>[x,z,y,hypot(x-q.x,z-q.z)+abs(y-q.y)*4]).sort((a,b)=>b[3]-a[3]).filter(o=>o[3]>5)
  for(let i=0;i<many;i++){
   const [x,z,y0]=free_[i%free_.length],f=standing(x,z,y0+.2),kind=watchmen[i],at=toWorld(s,x,z)
   w.province.enemies.push({id:++w.serial,wild:true,kind,name:kind==='captain'?'Sergeant of the Line':'Guard of the Line',group:'steam:'+id,index:i,hp:kind==='captain'?110:round(fighters[kind].hp*.8),x:at.x,z:at.z,y:f?.[0]??y0,angle:0,walk:0,wind:0,next:w.time+2.2+i*.5,beat:0,deck:{id,x,z,y:f?.[0]??y0}})
  }
- (p.line??={}).barred=w.time+DAY;say(world,id,'alarm',{by:p.id,why})
+ (p.line??={}).barred=w.time+DAY;say(world,id,'alarm',{by:p.id,why:many?why:'white'})
 }
 const inOffice=d=>d.y<Y0+1&&abs(d.x)<3.4&&d.z>office.z0-.3&&d.z<office.z1+.3
 function box(world,p,a){
  const d=deckOf(p),{w}=world,now=w.time;if(!d||d.y>Y0+1||hypot(d.x-spots.box.x,d.z-spots.box.z)>2.3)return
- const id=d.id,b=page(w,id),loud=b.alarm&&b.alarm.until>now,day=today(now),reply=(op,o)=>world.emit({type:'steam',id,op,only:p.id,...o})
+ const id=d.id,b=page(w,id),given=b.white>now,loud=given||b.alarm&&b.alarm.until>now,day=today(now),reply=(op,o)=>world.emit({type:'steam',id,op,only:p.id,...o})
  if(b.box===day)return reply('empty')
  const he=purser(id,now);if(!loud&&(he.in||he.near))return reply('seen')
  if(a.force===true){if(!loud)return;if(w.province.enemies.some(e=>e.group==='steam:'+id&&e.hp>0))return tell(world,p,'Not while the guards are up')}
@@ -200,7 +212,7 @@ function box(world,p,a){
  p.keeps??=[];const first=!p.keeps.includes('whistle');if(first)p.keeps.push('whistle')
  // He will not notice until he sits down again. After that there is not long.
  if(!loud)b.found={at:now+he.left+14,by:p.id}
- say(world,id,'open',{by:p.id,n,quiet:!loud,first});tell(world,p,'+'+n+' crowns'+(first?'  ·  and a brass whistle':''),'coin')
+ say(world,id,'open',{by:p.id,n,quiet:!loud,first,given});tell(world,p,'+'+n+' crowns'+(first?'  ·  and a brass whistle':''),'coin')
  if(loud)wanted(world,p,2,'steamer')
 }
 function purse(world,p,a){
@@ -279,10 +291,16 @@ export function tickSteamers(world){
    if(riders.length&&b.until-now<12&&b.alarm.until>now)b.until=now+12
    if(!riders.length&&!b.alarm.gone)b.alarm.gone=now
    if(riders.length)delete b.alarm.gone
-   if(now>b.alarm.until||b.alarm.gone&&now-b.alarm.gone>10){land.enemies=land.enemies.filter(e=>e.group!=='steam:'+id);delete b.alarm;b.until=min(b.until||0,now+1);say(world,id,'calm')}
+   if(now>b.alarm.until||b.alarm.gone&&now-b.alarm.gone>10){land.enemies=land.enemies.filter(e=>e.group!=='steam:'+id);delete b.alarm;b.until=b.wheel>now?b.wheel:min(b.until||0,now+1);say(world,id,'calm')}
+  }
+  if(b.sent&&now>=b.sent.at){
+   const p=world.active.get(b.sent.by),o=p?.ship
+   // Not while they are still aboard: it waits for them to cast off.
+   if(!p||p.hp<=0||now>b.sent.at+400)delete b.sent
+   else if(o?.active&&!p.travel&&!o.board&&!p.mate&&chase(world,o))delete b.sent
   }
   if(b.at&&lagOf(b,now)===0&&now>b.until){delete b.at;delete b.until;delete b.lag}
-  if(!b.at&&!b.alarm&&!b.found&&!(b.angry>now)&&!(b.hailed>now)&&!(b.fell>now)&&b.box!==today(now)&&b.day!==today(now))delete all[id]
+  if(!b.at&&!b.alarm&&!b.found&&!b.sent&&!(b.mend>now)&&!(b.angry>now)&&!(b.hailed>now)&&!(b.fell>now)&&b.box!==today(now)&&b.day!==today(now))delete all[id]
  }
  // Nobody stands on a deck that has gone.
  const lost=e=>e.deck&&!e.deck.hull&&!all[e.deck.id]?.alarm;if(land.enemies.some(lost))land.enemies=land.enemies.filter(e=>!lost(e))

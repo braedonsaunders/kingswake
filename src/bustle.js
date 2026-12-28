@@ -173,7 +173,7 @@ const along=(r,run)=>{
  const f=min(1,max(0,(run-at[i-1])/max(.001,at[i]-at[i-1]))),[ax,az]=points[i-1],[bx,bz]=points[i]
  return {x:ax+(bx-ax)*f,z:az+(bz-az)*f,a:atan2(ax-bx,az-bz)}
 }
-const loads={crate:['crate','crate'],sack:['shoulder','sack'],barrow:['barrow','wheelbarrow'],pail:['pail','bucket'],log:['shoulder','log']}
+const loads={crate:['crate','crate'],sack:['sling','sack'],barrow:['barrow','wheelbarrow'],pail:['pail','bucket'],log:['shoulder','log']}
 const wrap=a=>atan2(sin(a),cos(a))
 // Where somebody is at an hour, and what they are doing there.
 export function whereabouts(q,time){

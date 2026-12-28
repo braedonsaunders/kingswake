@@ -69,12 +69,12 @@ function obstacle(game,a,b){
   }
   return ground
 }
-function visible(game,a,b){
+export function visible(game,a,b){
   // A player's own deck is a hand of cards. Only a ship's has a name.
   if(a.deck?.id||b.deck?.id)return a.deck?.id===b.deck?.id&&(a.deck.hull?hullPlan(a.deck.hull).unwalled:unwalled)(a.deck,b.deck)
   return !obstacle(game,point(a,1.41),point(b,1.19))
 }
-function stun(e,now,duration){
+export function stun(e,now,duration){
   e.stun=now+duration
   e.wind=0
   e.guard=false
@@ -165,7 +165,7 @@ function fire(game,source,pos,v,life,damage){
 // giving them trouble.
 export function cover(game,p,from,to,damage){
   const d=hypot(to.x-from.x,to.y-from.y,to.z-from.z),t=max(.12,d/27),lead=arc({x:0,y:0,z:0},{x:0,y:0,z:0},t).y
-  fire(game,{id:p.id,skills:{fighting:0},gear:{}},from,{x:(to.x-from.x)/t,y:(to.y-from.y-lead)/t,z:(to.z-from.z)/t},t+.5,damage)
+  fire(game,{id:p.id,ally:p.ally,skills:{fighting:0},gear:{}},from,{x:(to.x-from.x)/t,y:(to.y-from.y-lead)/t,z:(to.z-from.z)/t},t+.5,damage)
 }
 function expend(p,state,now,cost){
   p.stamina=max(0,p.stamina-cost)
@@ -260,7 +260,7 @@ function intercept(a,b,target){
 }
 function advance(game,shot){
   const {w}=game,{life,source,pos,v,id}=shot
-  if(!source.wild&&!game.active.has(source.id))return false
+  if(!source.wild&&!source.ally&&!game.active.has(source.id))return false
   const a=arc(pos,v,shot.t)
   shot.t=min(life,shot.t+.1)
   const b=arc(pos,v,shot.t)
@@ -320,7 +320,7 @@ function ground(game,x,z){
   const q={x,y:game.t.height(x,z),z}
   return q.y>.08&&!campObstacle(game.w,q,game.t)&&!shelter(game.w,q)&&!bodyBlocked(game,q)?q:null
 }
-function place(game,c,i){
+export function place(game,c,i){
   for(let j=0;j<48;j++){
     const a=i*2.1+j*2.4,r=1.35+j*.12
     const q=ground(game,c.x+r*cos(a),c.z+r*sin(a))
@@ -390,7 +390,7 @@ function move(game,e,dx,dz,avoid=true){
   }
   return false
 }
-function approach(game,e,dest,speed,turn=true){
+export function approach(game,e,dest,speed,turn=true){
   const d=distance(e,dest)
   if(d<.17)return
   const rate=min(d,speed*.1)/d
@@ -436,7 +436,9 @@ function release(game,e,p,stats){
     e.next=now+.46
   }
 }
-function fight(game,e,c,players){
+// The same head for people with an errand of their own: c.still is somebody who
+// goes on with it as soon as there is nobody to fight.
+export function fight(game,e,c,players){
   const {w}=game,now=w.time,stats=fighters[e.kind]
   e.walk=0;e.guard=false
   const y=game.t.height(e.x,e.z)
@@ -467,6 +469,7 @@ function fight(game,e,c,players){
     best=d;p=other
   }
   if(!p){
+    if(c.still)return
     if(distance(c,e)>7||players.some(o=>distance(c,o)<33))patrol(game,e,c)
     return
   }

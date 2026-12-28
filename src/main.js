@@ -103,7 +103,7 @@ g.night=makeNight(g,{send,after:()=>g.town.morning()})
 g.town=makeHoldBook(g,{modal,resume,note,send,mode,btn,stock,chart:()=>ocean?.chart,dialog:key=>menuPage=key})
 g.ferry=makeFerryRide(g,{send});g.steam=makeSteamRide(g,{send,note,converse,modal,resume,dialog:key=>menuPage=key});g.boarders=makeBoarders(g,{send,note});anyDeck(g);g.hail=makeHail(g,{send,note,modal,resume,dialog:key=>menuPage=key})
 g.cards=makeCards(g,{send,note,resume,enter(){if(g.mode==='nav')g.navPaused=true;menuPage='cards';mode('dialog');$('dialog').innerHTML=''}})
-g.report=send
+g.report=send;g.resume=resume
 g.wield=select
 g.odd=makeOddments(g,{send,note,modal,resume,page:letter})
 g.note=note
@@ -617,7 +617,7 @@ function attack(fill=false){
 }
 function rivals(){
  const v=g.w.province
- return [...(v?.enemies||[]),...(v?.justice?.guards||[]).filter(e=>!e.down&&e.target)]
+ return [...(v?.enemies||[]).filter(e=>!e.calm),...(v?.justice?.guards||[]).filter(e=>!e.down&&e.target)]
 }
 // Whoever is nearest in front and a little too far away is stepped up to.
 function lunge(){

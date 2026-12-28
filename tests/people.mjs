@@ -1,13 +1,13 @@
 // The cast in a row of poses. OUT=<png> [WHO=sailor] [LOD=0] node tests/people.mjs
 import {chromium} from 'playwright'
-const url=process.env.URL||'http://127.0.0.1:4181',{WHO='sailor',LOD='0',VIEW='front',KIND='player',ZOOM='1',AT='1.05',ONLY='',CARRY='',ACT='',STEP='.11'}=process.env
+const url=process.env.URL||'http://127.0.0.1:4181',{WHO='sailor',LOD='0',VIEW='front',KIND='player',ZOOM='1',AT='1.05',ONLY='',CARRY='',ACT='',STEP='.11',LOOT=''}=process.env
 const browser=await chromium.launch({channel:'chrome',args:['--use-angle=metal','--enable-gpu']})
 try{
  const page=await browser.newPage({viewport:{width:1920,height:+(process.env.H||620)}})
  page.on('pageerror',e=>console.log(e.message));page.on('console',m=>['error','warning'].includes(m.type())&&!/WebSocket|403/.test(m.text())&&console.log(m.text().slice(0,900)))
  await page.route('**/blank',r=>r.fulfill({contentType:'text/html',body:'<body style="margin:0;background:#444"></body>'}))
  await page.goto(url+'/blank')
- const drawn=await page.evaluate(async({WHO,LOD,VIEW,KIND,ZOOM,AT,ONLY,CARRY,ACT,STEP})=>{
+ const drawn=await page.evaluate(async({WHO,LOD,VIEW,KIND,ZOOM,AT,ONLY,CARRY,ACT,STEP,LOOT})=>{
   await import('/src/light.js')
   const T=await import('/node_modules/.vite/deps/three.js').catch(()=>import('three'))
   const {dressFigures,person}=await import('/src/figures.js'),{makePerson}=await import('/src/people.js')
@@ -49,11 +49,13 @@ try{
    return a
   })
   await Promise.all(who.map(w=>new Promise((yes,no)=>{const p=person(w);if(p.ready)yes();else p.waiting.push(yes);setTimeout(()=>no(Error('nobody')),15000)})))
+  // LOOT=sack: what a raider runs off with.
+  if(LOOT){const {loadProps,whenReady}=await import('/src/props.js'),{shouldered}=await import('/src/throng.js');loadProps(r);await new Promise(f=>whenReady(f));const {errand}=await import('/src/errands.js');for(const a of cast){a.group.getObjectByName('chest').add(shouldered(LOOT));a.grasp(1,.2);errand(a.group).do('sling',1,1,{since:1})}}
   const tris=cast.map(a=>{a.group.getObjectByName('hips').visible=true;const b=a.group.children[0];b.geometry=person(who[cast.indexOf(a)%who.length]).levels[+LOD];return b.geometry.index.count/3})
   const w=poses.length*GAP/2/ZOOM,h=w*innerHeight/innerWidth,c=new T.OrthographicCamera(-w,w,h,-h,.1,40);c.position.set(0,+AT,-12);c.lookAt(0,+AT,0)
   r.render(s,c);r.render(s,c)
   return tris[0]
- },{WHO,LOD,VIEW,KIND,ZOOM,AT,ONLY,CARRY,ACT,STEP})
+ },{WHO,LOD,VIEW,KIND,ZOOM,AT,ONLY,CARRY,ACT,STEP,LOOT})
  console.log(drawn,'triangles')
  await page.waitForTimeout(300)
  await page.screenshot({path:process.env.OUT||'people.png'})

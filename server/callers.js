@@ -6,6 +6,7 @@ import {earshot,arm,catchAt,upright,nerve,most,dusk,dawn,bearOf,thieves,stealth}
 import {distance} from '../shared/rules.js'
 import {doorway} from '../shared/foundation.js'
 import {log,lift} from './townLife.js'
+import {expect,cardLeft,landed as raiders} from './raids.js'
 const {min,max,hypot,sin,cos,floor,round,atan2,PI,random}=Math
 const r1=n=>round(n*10)/10,any=l=>l[floor(random()*l.length)]
 const facing=(a,b)=>atan2(-(b.x-a.x),-(b.z-a.z))
@@ -15,13 +16,15 @@ const later=(c,now,k=1)=>{c.d.callAt=round(now+DAY*(1.5+random()*1.3)*k)}
 // Everybody at home who could do something about it.
 const about=(world,h,r=95)=>[...world.active.values()].filter(p=>p.travel&&!p.travel.swim&&!p.flight&&p.hp>0&&distance(p.travel,h)<r)
 const guards=c=>c.d.folk.filter(q=>q.j&&c.near().some(b=>b.id===q.j&&b.done&&b.kind==='watchtower'))
-const tell=(world,c)=>world.emit({type:'hold',op:'call',id:c.h.id,call:c.call?out(c.call):null})
-const out=({k,n,tame,bell,who})=>({k,n,tame,bell,who:who.map(({x,z,p,at,v,a,f,id,k,s,n,s_,up,load})=>({x:r1(x),z:r1(z),p,at,v,a,f,id,k,s,n,st:s_,up,load}))})
+export const tell=(world,c)=>world.emit({type:'hold',op:'call',id:c.h.id,call:c.call?out(c.call):null})
+const out=o=>o.view?o.view():seen(o)
+const seen=({k,n,tame,bell,who})=>({k,n,tame,bell,who:who.map(({x,z,p,at,v,a,f,id,k,s,n,s_,up,load})=>({x:r1(x),z:r1(z),p,at,v,a,f,id,k,s,n,st:s_,up,load}))})
 export const callOf=c=>c?.call?out(c.call):null
 
 // ---- Whether it is that sort of night --------------------------------------
 export function consider(world,c,t){
  const {w}=world,{h,d}=c,now=w.time
+ if(expect(world,c))return
  if(c.call||h.grade<1||d.folk.length<3)return
  d.callAt??=round(now+DAY*(.3+random()*.5))
  const s=span(now);if(now<d.callAt||s<dusk||s>dawn||d.feast>now||d.boat)return
@@ -34,7 +37,7 @@ export function consider(world,c,t){
 }
 // Nobody was there. It happened all the same.
 export function overnight(world,c){
- const {w}=world,{h,d}=c,now=w.time
+ const {w}=world,{h,d}=c,now=w.time,card=!c.call&&h.grade&&cardLeft(world,c);if(card)return card
  if(c.call||h.grade<1||d.folk.length<3||now<(d.callAt??Infinity)||about(world,h).length)return ''
  later(c,now);const g=guards(c)[0],name=bearOf(h)
  if(g)return any([g.n.split(' ')[0]+' rang the bell at two in the morning, and whoever it was went away again.','A boat came in without a lamp. '+g.n.split(' ')[0]+' said good evening to it from the tower, and it went out again.'])
@@ -114,7 +117,7 @@ function rally(world,c,at){
  })())})
 }
 export function shoo(world,p,c,hit){
- const call=c.call,now=world.w.time,q=p.travel;if(!call||!q)return
+ const call=c.call,now=world.w.time,q=p.travel;if(!call||!q||call.k==='raid')return
  if(call.k==='bear'){
   const e=call.who[0],at=whereIs(e,now),r=hypot(q.x-at.x,q.z-at.z);if(e.s_==='go'||r>earshot+2||now<(p.shoutAt||0))return
   p.shoutAt=now+.8
@@ -145,7 +148,8 @@ function rob(world,c){
 }
 const rich=s=>({food:floor(s.food),wood:floor(s.wood),stone:floor(s.stone),ore:floor(s.ore*2),gold:floor(s.gold*.6)})
 export function landed(world,c){
- const {w}=world,call=c.call,now=w.time;if(call?.k!=='thieves')return
+ const {w}=world,call=c.call,now=w.time;if(call?.k==='raid')return raiders(world,c)
+ if(call?.k!=='thieves')return
  const s=call.shore
  call.who=thieves.map((t,i)=>({...t,x:s.x+(i?.7:-.7),z:s.z+(i?.3:-.3),at:r1(now),e:0,s_:'sneak',want:null}))
  const room=rich(w.stock),kinds=Object.keys(room).sort((a,b)=>room[b]-room[a])

@@ -30,6 +30,7 @@ STUFF={
  'ale':((92,48,16),(120,70,28),.12,.1,0,'white_rough_plaster',.5,.1),
  'rope':((176,146,98),(196,170,124),.92,.88,0,'~rope',.1458,1.),'cord':((150,124,84),(186,160,116),.92,.88,0,'~rope',.0365,1.),
  'net':((92,74,52),(126,104,76),.95,.9,0,'~net',.17,1.),'cork':((140,98,64),(176,136,96),.92,.88,0,'rock_face_03',.22,.55),
+ 'straw':((178,146,82),(222,196,130),.9,.84,0,'~straw',.3,1.),'stalk':((206,178,108),(228,204,142),.8,.76,0,'white_rough_plaster',.4,.2),'corn':((206,170,104),(232,204,146),.86,.8,0,'~corn',.12,1.),
  'wicker':((168,122,72),(202,160,106),.74,.6,0,'~weave',.144,1.),'heap':((214,158,56),(255,222,132),.34,.22,.9,'~coins',.13,1.),'leaf':((70,104,44),(112,142,72),.62,.6,0,'~leaf',.05,1.),'sage':((108,124,92),(142,154,122),.78,.7,0,'~leaf',.04,.8),'stem':((86,110,54),(120,138,84),.7,.7,0,'white_rough_plaster',.3,.2),'earth':((52,38,27),(76,58,42),.96,.95,0,'rock_face_03',.12,1.1),
  'crimson':((176,30,34),(206,70,62),.6,.6,0,'~petals',.045,1.),'rose':((206,112,120),(230,160,160),.6,.6,0,'~petals',.045,1.),'violet':((104,78,158),(146,122,190),.62,.6,0,'~petals',.04,1.),'mossy':((132,130,112),(166,162,144),.92,.86,0,'mossy_rock',.7,.9),'hide':((92,50,34),(150,98,66),.58,.42,0,'brown_leather',.32,.8),'page':((206,190,156),(224,210,180),.95,.9,0,'~page',.03,1.),'withy':((156,110,62),(196,152,98),.7,.56,0,'rough_wood',.5,.7),'grey':((132,116,94),(170,154,130),.78,.66,0,'rough_wood',.5,.8),
 }
@@ -53,6 +54,20 @@ def weave():
  s,t=field();rows=18;stakes=6;j=np.floor(s*rows);v=s*rows-j;side=np.where(j%2==0,1.,-1.)*np.cos(math.pi*t*stakes);rod=np.sqrt(np.clip(1-(2*v-1)**2,0,1));tone=np.random.default_rng(3).uniform(.8,1.16,rows)[j.astype(int)%rows]
  h=rod*.0034+(side*.5+.5)*.0036*rod;stake=np.abs((t*stakes+.5)%1-.5);up=np.sqrt(np.clip(1-(stake/.13)**2,0,1))*.0052;lum=(.3+.72*rod**.8)*(.62+.42*(side*.5+.5))*tone*(1+.07*np.sin(tau*(t*31+j*.37)));lum=np.where(up>h,.7+.3*up/.0052,lum)
  return np.maximum(h,up),lum
+def straw():
+ """Stalks every way but mostly along the bale, one over another"""
+ n=1024;rng=np.random.default_rng(11);h=np.zeros((n,n),np.float32);lum=np.full((n,n),.3,np.float32)
+ for i in range(2600):
+  a=rng.normal(0,.42);L=int(rng.uniform(90,260));t=np.arange(-L//2,L//2);y,x=rng.uniform(0,n,2);bend=rng.uniform(-.0009,.0009);cy=y+math.sin(a)*t+bend*t*t;cx=x+math.cos(a)*t;w=rng.uniform(2.6,5.2);tone=rng.uniform(.62,1.15);top=.0008+i/2600*.0052
+  for o in np.arange(-w,w+.5,.8):
+   u=math.sqrt(max(0,1-(o/w)**2));yy=((cy+o*math.cos(a)).astype(int))%n;xx=((cx-o*math.sin(a)).astype(int))%n;h[yy,xx]=top+u*.0022;lum[yy,xx]=tone*(.52+.5*u)
+ return nd.gaussian_filter(h,.7,mode='wrap'),nd.gaussian_filter(lum,.6,mode='wrap')
+def corn():
+ n=1024;y,x=np.mgrid[0:n,0:n].astype(np.float32);h=np.zeros((n,n),np.float32);lum=np.full((n,n),.42,np.float32);rng=np.random.default_rng(12)
+ for i in range(1900):
+  cx,cy=rng.uniform(0,n,2);a=rng.uniform(0,math.pi);L,W=27,13;i0,j0=int(cy)-L,int(cx)-L;jj,ii=np.meshgrid(np.arange(j0,j0+2*L+1),np.arange(i0,i0+2*L+1));dx=jj-cx;dy=ii-cy;u=(dx*math.cos(a)+dy*math.sin(a))/L;v=(-dx*math.sin(a)+dy*math.cos(a))/W;d=u*u+v*v;on=d<1
+  b=np.sqrt(np.clip(1-d,0,1));I,J=ii%n,jj%n;top=.0004+i/1900*.003;h[I[on],J[on]]=top+b[on]*.0024;lum[I[on],J[on]]=rng.uniform(.8,1.08)*(.5+.5*b[on])*(1-.3*np.exp(-(v[on]/.12)**2))
+ return h,lum
 def coins():
  n=1024;y,x=np.mgrid[0:n,0:n].astype(np.float32);h=np.zeros((n,n),np.float32);lum=np.full((n,n),.5,np.float32);rng=np.random.default_rng(6);r=.0145/.13*n
  for i in range(210):
@@ -69,7 +84,7 @@ def petals():
  return h,lum
 def page():
  s,t=field();rng=np.random.default_rng(9);a=np.repeat(rng.uniform(.72,1.12,128),8);a=nd.gaussian_filter1d(a,1.4,mode='wrap');return .00008*(a[:,None]-1)*8*np.ones_like(t),a[:,None]*np.ones_like(t)
-DRAWN={'~page':(page,.03),'~leaf':(leaf,.05),'~petals':(petals,.045),'~coins':(coins,.13),'~rope':(rope,.1458),'~net':(net,.17),'~weave':(weave,.144)}
+DRAWN={'~page':(page,.03),'~leaf':(leaf,.05),'~petals':(petals,.045),'~coins':(coins,.13),'~rope':(rope,.1458),'~net':(net,.17),'~weave':(weave,.144),'~straw':(straw,.3),'~corn':(corn,.12)}
 scans={}
 def scan(folder,name):
  if name in DRAWN and name not in scans:
@@ -527,7 +542,59 @@ def grindstone(f):
  # Water stands in the trough the wheel runs through.
  f.loft([[(x*k,h,z*k) for x,z in ((.25,-.085),(.25,.085),(-.25,.085),(-.25,-.085))] for k,h in ((.8,.15),(1,.17),(1.1,.29),(1.06,.29),(.96,.262),(.02,.262))],'dark',(True,False),crease=30)
  f.sweep(smooth([(0,y,.2),(0,y,.215),(.02,y-.04,.22),(.075,y-.15,.22),(.085,y-.165,.225),(.085,y-.165,.245)],14),.0125,'iron',9);f.lathe([(.012,.24),(.018,.246),(.0205,.28),(.018,.33),(.02,.35),(.012,.357)],'oak',14,((.085,y-.165,0),(0,0,1)),crease=50)
-FORGED={'embers':(embers,1<<30,1024,('glow',)),'helm':(helm,2600,1024,()),'bell':(bell,1500,512,()),'anchor':(anchor,1500,1024,()),'block':(tackle,1400,512,()),'brazier':(brazier,3600,1024,('glow',)),'anvil':(anvil,1300,1024,()),'candle':(candle,1100,256,()),
+# Cloth full of something: fat in the middle, square at the foot where the seam
+# is, and gathered into folds under whatever ties it.
+def folds(q,deep,seed=0):return 1+deep*(.62*np.cos(9*q+seed)+.38*np.cos(14*q+seed*2.3+.8*np.sin(q)))
+def ruffle(q,seed=0):return .5+.5*np.sin(5*q+seed)*np.sin(3*q+seed*1.7+.6)
+def sack(f):
+ """Filled, tied, and stood in a corner, .84 m"""
+ n=44;q=-np.arange(n)*tau/n;rings=[]
+ for y,r,sq,fold,lean in ((.004,.17,.62,.0,0),(.0,.2,.7,.0,0),(.022,.232,.66,.004,0),(.07,.25,.5,.008,.002),(.15,.262,.36,.01,.004),(.25,.263,.26,.012,.007),(.35,.255,.2,.014,.01),(.44,.24,.14,.022,.013),(.51,.215,.08,.045,.015),(.565,.178,.03,.085,.016),(.605,.137,.0,.13,.017),(.635,.1,0,.15,.018),(.655,.076,0,.13,.018),(.672,.066,0,.1,.018),(.69,.071,0,.12,.018),(.712,.092,0,.18,.02),(.74,.118,0,.23,.023),(.768,.138,0,.27,.028),(.79,.147,0,.29,.033),(.787,.138,0,.29,.033),(.76,.106,0,.25,.028),(.72,.062,0,.16,.022),(.705,.012,0,0,.02)):
+  # A superellipse: rounder further up.
+  e=1/(np.abs(np.cos(q))**(2+3*sq)+np.abs(np.sin(q))**(2+3*sq))**(1/(2+3*sq));k=r*e*folds(q,fold,1.3);up=y+(.03*ruffle(q,.4)*(y>.73)*min(1,(y-.73)/.05) if y>.73 else 0);sag=.012*np.sin(2*q+y*9)*np.sin(min(1,y/.5)*math.pi)
+  rings.append(np.stack([(k+sag)*np.cos(q)*1.08+lean,np.full(n,y)+up-y,(k+sag)*np.sin(q)*.9],1))
+ f.loft(rings,'linen',(True,False),crease=70)
+ tie=[(.018+.071*math.cos(a)*1.08,.672+.0035*math.sin(a*2),.071*math.sin(a)*.9) for a in np.linspace(0,tau*2,40)];tie=[(x,y+(i/39-.5)*.02,z) for i,(x,y,z) in enumerate(tie)];x,y,z=tie[-1];tie+=[(x+.018,y-.004,z+.02),(x+.03,y-.04,z+.032),(x+.034,y-.09,z+.03)];f.sweep(tie,.0062,'cord',7,lay=3)
+ # The seam down one side, sewn by somebody in a hurry.
+ f.sweep(smooth([(.285,.03,.01),(.292,.15,.012),(.294,.28,.014),(.276,.42,.012),(.238,.52,.01),(.17,.6,.006)],18),(.012,.007),'linen',6,up=(1,0,0))
+def swag(f):
+ """The same sack across a shoulder, both ends hanging: x to the side, -z ahead"""
+ n=40;q=np.arange(n)*tau/n;path=smooth([(.0,-.075,-.4),(.0,.045,-.31),(.0,.125,-.16),(.0,.145,.02),(.0,.115,.18),(.0,.02,.32),(0,-.1,.42),(0,-.18,.475),(0,-.245,.515)],30);rings=[]
+ for i,c in enumerate(path):
+  t=i/(len(path)-1);T=unit(path[min(i+1,len(path)-1)]-path[max(i-1,0)]);X=np.array([1.,0,0]);U=unit(np.cross(T,X));U=U if U[1]>0 else -U
+  neck=max(0,(t-.6)/.4);w=np.interp(t,[0,.03,.09,.2,.4,.6,.72,.8,.855,.89,.93,1],[.33,.36,.385,.4,.375,.385,.33,.22,.108,.1,.16,.24]);h=np.interp(t,[0,.03,.09,.2,.4,.6,.72,.8,.855,.89,.93,1],[.014,.11,.215,.3,.28,.32,.29,.2,.1,.094,.135,.18])
+  deep=np.interp(t,[0,.55,.75,.86,1],[.004,.012,.09,.12,.26]);k=folds(q,deep,.7);s=np.sin(q);flat=np.where(s<0,1-.3*math.exp(-((t-.42)/.2)**2),1)
+  e=np.interp(t,[0,.1,.3],[1.35,1.15,1.]);cx=np.sign(np.cos(q))*np.abs(np.cos(q))**(1/e)
+  rings.append(c+X*(w/2*cx*k)[:,None]+U*(h/2*s*flat*k)[:,None]+T*((.03*ruffle(q,.4)*max(0,(t-.93)/.07))[:,None]))
+ # Turned in at the mouth.
+ c=path[-1];T=unit(path[-1]-path[-2]);rings.append(c+(rings[-1]-c)*.72-T*.03);rings.append(c+(rings[-2]-c)*.2-T*.085)
+ f.loft(rings,'linen',(True,False),crease=70)
+ i=int(.872*(len(path)-1));c=path[i];T=unit(path[i+1]-path[i-1]);U=unit(np.cross(T,[1.,0,0]));tie=[c+np.array([1.,0,0])*.053*math.cos(a)+U*.05*math.sin(a)+T*(a/tau/2-.5)*.022 for a in np.linspace(0,tau*2,36)];tie+=[tie[-1]+np.array(o) for o in ((.02,-.01,.012),(.03,-.05,.02),(.03,-.1,.018))];f.sweep(tie,.0062,'cord',7,lay=3)
+def grain(f):
+ """Open, its top rolled down, and full to the brim, .64 m"""
+ n=44;q=-np.arange(n)*tau/n;rings=[]
+ for y,r,sq,fold in ((.004,.17,.62,0),(.0,.2,.7,0),(.022,.228,.66,.004),(.08,.246,.5,.01),(.17,.254,.36,.013),(.28,.25,.26,.016),(.38,.244,.18,.02),(.455,.243,.12,.022),(.47,.262,.1,.03),(.488,.276,.08,.032),(.53,.281,.07,.03),(.575,.277,.06,.026),(.6,.262,.05,.022),(.606,.245,.04,.02),(.594,.232,.04,.018),(.54,.226,.04,.014)):
+  e=1/(np.abs(np.cos(q))**(2+3*sq)+np.abs(np.sin(q))**(2+3*sq))**(1/(2+3*sq));k=r*e*folds(q,fold,2.1);rings.append(np.stack([k*np.cos(q)*1.06,np.full(n,y)+(.012*np.sin(2*q+.6)+.006*np.sin(5*q))*(y>.44),k*np.sin(q)*.94],1))
+ f.loft(rings,'linen',(True,False),crease=66)
+ heap=[np.stack([r*np.cos(q)*1.06*(1+.03*np.sin(3*q)),y+.008*np.sin(3*q+r*30)*(r>.03),r*np.sin(q)*.94*(1+.03*np.sin(3*q))],1) for r,y in ((.228,.55),(.2,.572),(.16,.6),(.11,.627),(.06,.644),(.015,.65))];f.loft(heap,'corn',(False,True),crease=80)
+def hay(f):
+ """Pressed and tied twice, .5 x .46 x .92 m"""
+ n=48;q=np.arange(n)*tau/n;rings=[];ends=np.linspace(-.46,.46,25)
+ for i,x in enumerate(ends):
+  t=(x+.46)/.92;pinch=1-.075*sum(math.exp(-((x-c)/.03)**2) for c in (-.2,.2));edge=min(1,min(t,1-t)/.045);k=(.9+.1*math.sqrt(edge))*pinch;p=7.
+  e=1/(np.abs(np.cos(q))**p+np.abs(np.sin(q))**p)**(1/p);r=e*k*(1+.018*np.sin(7*q+x*23)+.014*np.sin(13*q-x*41)+.01*np.sin(23*q+x*67));rings.append(np.stack([np.full(n,x)+.012*np.sin(5*q+i)*(edge<1),.235+.235*r*np.sin(q),.25*r*np.cos(q)],1))
+ f.loft(rings,'straw',crease=60)
+ for x in (-.2,.2):
+  loop=[]
+  for a in np.linspace(0,tau,41):
+   e=1/(abs(math.cos(a))**7+abs(math.sin(a))**7)**(1/7);loop.append((x+.006*math.sin(a*2),.235+.2235*e*math.sin(a),.238*e*math.cos(a)))
+  f.sweep(loop[:-1],.0062,'cord',7,closed=True,lay=3)
+ # What the press did not get hold of.
+ for i in range(46):
+  a=f.rng.uniform(0,tau);e=1/(abs(math.cos(a))**7+abs(math.sin(a))**7)**(1/7);x=f.rng.uniform(-.44,.44);o=np.array([x,.235+.225*e*math.sin(a),.24*e*math.cos(a)])
+  if o[1]<.03:continue
+  d=unit(np.array([f.rng.uniform(-1,1),math.sin(a)*.5+f.rng.uniform(-.3,.3),math.cos(a)*.5+f.rng.uniform(-.3,.3)]));L=f.rng.uniform(.05,.12);f.sweep([o-d*L*.3,o+d*L*.3+np.array([0,.004,0]),o+d*L*.7+np.array([0,-.008,0])],.0021,'stalk',4,caps=(False,False),density=.6)
+FORGED={'sack':(sack,0,512,()),'swag':(swag,0,512,()),'grain':(grain,0,512,()),'hay':(hay,0,1024,()),'embers':(embers,1<<30,1024,('glow',)),'helm':(helm,2600,1024,()),'bell':(bell,1500,512,()),'anchor':(anchor,1500,1024,()),'block':(tackle,1400,512,()),'brazier':(brazier,3600,1024,('glow',)),'anvil':(anvil,1300,1024,()),'candle':(candle,1100,256,()),
  'coil':(coil,0,512,()),'netheap':(netheap,0,1024,()),'trap':(trap,0,512,()),'handbasket':(handbasket,0,512,()),'gold':(gold,0,512,()),'plates':(plates,0,256,()),'pitcher':(pitcher,0,512,()),'pewter':(pewter,0,512,()),
  'jug':(jug,0,512,()),'tankard':(tankard,0,512,()),'mug':(mug,0,256,()),'bowl':(bowl,0,256,()),'amphora':(amphora,0,512,()),'grindstone':(grindstone,0,512,()),'flowers':(flowers,0,512,()),'urnflowers':(urnflowers,0,512,()),'herbs':(herbs,0,512,()),'ledger':(ledger,0,256,())}
 def forge(name,folder):

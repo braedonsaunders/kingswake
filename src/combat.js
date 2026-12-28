@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {looksLike} from '../shared/raids.js'
 import {makePerson} from './people.js'
 import {wear} from './figures.js'
 import {makeCamp} from './camps.js'
@@ -128,7 +129,7 @@ function fallen(scene,game,fx){
     if(!e)return
     let who=game.uncast?.(e.id)
     if(!who){
-      who=wear(makePerson(e.kind),e.id)
+      who=wear(makePerson(e.kind),e.id,e.boss&&looksLike)
       scene.add(who.group)
       who.group.position.set(e.x,e.y,e.z)
       who.group.rotation.y=e.angle??atan2(e.x-game.p.x,e.z-game.p.z)
@@ -436,7 +437,7 @@ function combatHUD(game) {
     const t=w.time
     const cx=innerWidth/2,cy=innerHeight/2
     const hit=clock-(feedback?.time??-20)
-    const near=w.enemies.filter(e=>distance(e,p)<18&&e.hp>0)
+    const near=w.enemies.filter(e=>distance(e,p)<18&&e.hp>0&&!e.calm)
     const shown=game.mode==='play'&&(tally.length||p.stamina<100||near.length||p.tool==='bow'||hit<.73||incoming)
     canvas.hidden=!shown
     if(!shown)return

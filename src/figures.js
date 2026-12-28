@@ -190,8 +190,9 @@ export function dyed(kind,look){
  return m
 }
 // Dresses somebody who has just walked on. The same seed is the same person.
-export function wear(who,seed){
+export function wear(who,seed,look){
  const body=(who.group||who).children[0],kind=body?.material?.name?.startsWith('Figure · ')&&body.material.name.slice(9);if(!kind)return who
+ if(look){body.material=dyed(kind,look);return who}
  let h=2166136261;for(const c of String(seed))h=Math.imul(h^c.charCodeAt(0),16777619)
  body.material=dyed(kind,outfit(kind,()=>{h=Math.imul(h^h>>>15,2246822519)+0x9e3779b9|0;return ((h^h>>>13)>>>0)/4294967296}));return who
 }

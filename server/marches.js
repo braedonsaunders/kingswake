@@ -12,6 +12,8 @@ import {loose} from './archery.js'
 import {guardTick,putOff} from './steamers.js'
 import {boarderTick,thrownBack} from './boarders.js'
 import {goDown} from './fallen.js'
+import {holdAt} from '../shared/holds.js'
+import {doorway} from '../shared/foundation.js'
 
 // Gear, injuries, timing and progression belong to the person. The pose is
 // where they stand on the lake, and that is what collides and takes hits.
@@ -43,8 +45,11 @@ export function initMarches(world){
    for(const hero of area.active.values())world.msg(text,sound,hero.id)
   },
   strike(e,q,n){
-   if(e.contact||e.hp<=0)return
+   if(e.contact||e.hp<=0||e.yield)return
    e.hp-=n;e.flash=w.time+.18
+   // Some of them know when they have had enough.
+   if(e.boss&&e.hp<=0){e.hp=1;e.yield=true}
+   if(q.ally)return
    if(e.hp<=0){
     w.stock.gold+=3;q.skills.fighting++
    }
@@ -67,6 +72,7 @@ export function carry(world,p){
  const {atlas}=world,q=p.travel
  if(!q){p.hp=75;p.food=70;return}
  if(q.deck)return q.deck.hull?thrownBack(world,p):putOff(world,p)
+ const bed=ownBed(world,q);if(bed)return comeRound(world,p,bed)
  const port=portOf(world,p.ship.port)||atlas.nearest(q.x,q.z)
  const point=p.ship.active&&findBeach(atlas,p.ship)||(port.own?planks(port):district(atlas.source,port).spawn)
  resetCombat(world.marches,p)
@@ -74,6 +80,19 @@ export function carry(world,p){
  p.hp=75;p.food=70;holdTool(p,'hands')
  p.district=townAt(atlas,point.x,point.z)?.port.id||''
  world.emit({type:'expedition',only:p.id,travel:q,district:p.district,atYard:false,fell:port.name})
+}
+// In a town of one's own there are people to do the carrying: in by the door of
+// whichever house is furthest from the trouble.
+function ownBed(world,q){
+ const {w,atlas}=world,v=w.province,h=holdAt(v,q.x,q.z);if(!h||!v.hearths?.[h.id]?.folk.length)return null
+ const foes=v.enemies.filter(e=>e.hp>0&&!e.calm&&distance(e,h)<130),far=b=>foes.reduce((n,e)=>Math.min(n,distance(e,b)),1e3)-distance(b,h)*.2
+ const homes=v.builds.filter(b=>b.done&&['cabin','cottage','tavern'].includes(b.kind)&&distance(b,h)<110).sort((a,b)=>far(b)-far(a)),at=homes[0]?doorway(homes[0],1.1):{x:h.x+2.4,z:h.z+2.4}
+ return {name:h.name,x:at.x,z:at.z,y:atlas.height(at.x,at.z),yaw:Math.atan2(h.x-at.x,at.z-h.z)}
+}
+function comeRound(world,p,at){
+ const q=p.travel;resetCombat(world.marches,p)
+ Object.assign(q,{x:at.x,y:at.y,z:at.z,yaw:at.yaw,pitch:0,swim:false,depth:0,steps:0});p.hp=60;p.food=Math.max(p.food,50);p.safe=q.safe=world.w.time+5;p.district='';holdTool(p,'hands')
+ world.emit({type:'expedition',only:p.id,travel:q,district:'',atYard:false,fell:at.name})
 }
 export function leaveRoad(world,p){
  const area=world.marches
