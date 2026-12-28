@@ -33,7 +33,7 @@ export function makeOpening(g){
  const motion=matchMedia('(prefers-reduced-motion: reduce)')
  const sound=g.sound,pose=[],[voice,text]=story.arrival
  let active=false,quiet=false,playing=false,spoken=false,called=false,loaded=false,skipped=false
- let town,origin,keys,card,started=0,landed=0,pass=0,abort,lastTool
+ let town,origin,keys,card,started=0,landed=0,pass=0,abort,lastTool,night=false
  const wake=()=>{document.body.classList.remove('first-pier','pier-hint','pier-walk');quiet=false}
  function finish(){
   if(!active)return
@@ -61,6 +61,9 @@ export function makeOpening(g){
   const q=g.walker,at=town.local(q.x,q.z)
   origin={x:q.x,z:q.z}
   lastTool=g.p.tool
+  // After sunset the lamps and the northern lights carry the shot. Decided
+  // once, so the sky cannot change its mind on the way in.
+  night=(g.w.time+110)%2400>1580
   quiet=true
   document.body.classList.add('first-pier')
   const end=[duration,at.x,at.z,q.y+1.67,q.yaw-town.yaw,q.pitch,g.options.fov]
@@ -124,6 +127,6 @@ export function makeOpening(g){
   }
   document.body.classList.toggle('pier-hint',called&&!sound.talking)
  }
- return {prepare,camera,skip,update,get active(){return active},get quiet(){return quiet},
+ return {prepare,camera,skip,update,get active(){return active},get quiet(){return quiet},get night(){return night},
   get warming(){return active&&!skipped&&(pass<=duration*2||!loaded)}}
 }
