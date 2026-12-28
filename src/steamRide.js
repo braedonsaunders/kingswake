@@ -1,3 +1,4 @@
+import {armedTool} from '../shared/arms.js'
 import './steamRide.css'
 import {ships,shipOf,callsAt,stopped,fare,line} from '../shared/steamers.js'
 import {pacing,meant,overside,toWorld,toShip,alongside,plank,office,prom,unwalled,aboard as spots,Y0,Y1,Y2} from '../shared/steamDeck.js'
@@ -51,7 +52,7 @@ export function makeSteamRide(g,{send,note,converse,modal,resume,dialog}){
  }
  function about(q){
   const d=q.deck,l=find(d.id);if(!l)return null
-  const s=l.at,loud=alarmed(d.id),b=state(d.id),folk=line_().folk,o=folk.of(d.id),armed=['sword','bow'].includes(g.p.tool),clear=(x,z)=>unwalled(d,{x,z,y:d.y});let best=null
+  const s=l.at,loud=alarmed(d.id),b=state(d.id),folk=line_().folk,o=folk.of(d.id),armed=armedTool(g.p.tool),clear=(x,z)=>unwalled(d,{x,z,y:d.y});let best=null
   const add=(v,x,z,o)=>{const dx=x-d.x,dz=z-d.z,r=hypot(dx,dz),aim=r<.35?1:(dx*sin(d.yaw)-dz*cos(d.yaw))/r;v+=aim*2-r*.35;if(aim<.1&&r>.8)return;if(!best||v>best.v)best={...o,v}}
   if(s.port&&s.at>4&&s.left>2&&near(d,5.75,plank.z,Y0,2.6)&&clear(6,plank.z))add(1,6.4,plank.z,{text:'Go ashore at '+town(s.port),go:()=>send('steam',{op:'leave',how:'plank'})})
   if(g.p.ship?.tow===d.id&&near(d,-5.75,plank.z,Y0,3)&&clear(-6,plank.z))add(1,-6.4,plank.z,{text:'Back aboard '+g.p.ship.name,go:()=>send('steam',{op:'leave',how:'ship'})})
@@ -217,7 +218,7 @@ export function makeSteamRide(g,{send,note,converse,modal,resume,dialog}){
  // The server has put us somewhere, or taken us off.
  function moved(m){
   const o=m.steam;if(!o)return;const l=find(o.id),name=l?.s.name||'steamer'
-  if(o.op==='aboard'&&!['sword','bow'].includes(g.p.tool))g.stowTool?.()
+  if(o.op==='aboard'&&!armedTool(g.p.tool))g.stowTool?.()
   if(o.op==='aboard'){welcome={id:o.id,at:g.clock+.5,wet:o.wet};boarded=g.clock;cot=false;g.sound?.play?.('step-board',.9)}
   if(o.op==='ashore')g.sound?.play?.('step-board',.8)
   if(o.op==='sail')note('Cast off from the '+name)

@@ -1,3 +1,4 @@
+import {armedTool} from '../shared/arms.js'
 import {seeded} from '../shared/rules.js'
 import {hourOf} from '../shared/attend.js'
 import {toWorld,sheer,Y0} from '../shared/steamDeck.js'
@@ -32,7 +33,7 @@ export function makeSteamFolk(g,throng,quality){
   for(const o of [...sets.values()])if(!near.some(l=>l.s.id===o.id))drop(o)
   for(const l of near){
    let o=sets.get(l.s.id);if(!o)sets.set(l.s.id,o=crewOf(l))
-   const s=l.at,st=g.w.province?.steam?.[l.s.id],loud=st?.alarm&&st.alarm.until>time,q=g.walker,D=q?.deck?.id===l.s.id?q.deck:null,armed=D&&['sword','bow'].includes(g.p.tool)
+   const s=l.at,st=g.w.province?.steam?.[l.s.id],loud=st?.alarm&&st.alarm.until>time,q=g.walker,D=q?.deck?.id===l.s.id?q.deck:null,armed=D&&armedTool(g.p.tool)
    o.pose=s
    const put=(e,x,z,y,a,clip,run=t,prop)=>{const p=toWorld(s,x,z);e.lx=x;e.lz=z;e.ly=y;e.who.put(p.x,y,p.z,a-s.yaw,clip,run,prop)}
    const facing=e=>atan2(-(D.x-e.lx),-(D.z-e.lz))

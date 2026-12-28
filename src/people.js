@@ -1,3 +1,6 @@
+import {isGun,bayonet} from '../shared/arms.js'
+import {fighters} from '../shared/combat.js'
+import {firearm} from './firearms.js'
 import * as THREE from 'three';
 import { portrait, coiffure } from './peopleFaces.js';
 import { carry } from './optics.js';
@@ -1144,8 +1147,10 @@ const armed={guard:'broadsword',vanguard:'broadsword',raider:'falchion',bandit:'
 
 /** A figure in its own pose. The caller owns the root transform. */
 export function makePerson(kind, as, aboard, carries) {
+  const dress=fighters[kind]?.dress;
+  kind=fighters[kind]?.body||kind;
   if (!Object.hasOwn(wardrobe,kind)) kind = 'settler';
-  const looks=as??present(casting[kind]), figure=figured(looks)?person(looks):null;
+  const looks=as??dress??present(casting[kind]), figure=figured(looks)?person(looks):null;
   const {rig,geometry,o} = figure ? {rig:frame(looks),geometry:figure.levels[0],o:role(kind)} : pattern(kind);
   // The pose is worked out with the sword on one side and then turned over, so
   // that everybody who fights for a living is right-handed.
@@ -1191,6 +1196,7 @@ export function makePerson(kind, as, aboard, carries) {
   const knife=o.archer||o.bandit ? fitting('knife') : null;
   if(buckler){left.add(buckler);buckler.position.y=-.07;}
   if(knife){(o.bandit?bones[offHand]:right).add(knife);knife.position.y=-.07;}
+  let longarm,level=0,paceX,paceZ,across=0,along=1;
   let lastServer=-1,timeAtSnapshot=0;
   if(plate)chest.add(plate);
   let weapon=null;
@@ -1322,26 +1328,39 @@ export function makePerson(kind, as, aboard, carries) {
     else if(!o.player&&figure)for(const s of sides)grasp(s,1);
     const unarmed=o.player&&tool==='hands';
     if(unarmed){attack=0;guard=false;}
-    const close=o.archer&&actor.move==='cut'&&(actor.wind||now-actor.swung<.76);
+    const close=o.archer&&(actor.close||actor.move!=='arrow'&&(actor.wind||now-actor.swung<.76));
+    const gun=o.player&&isGun(tool)?tool:hostile&&isGun(actor.gun)&&actor.move==='shot'&&(actor.wind||now-actor.swung<.61)?actor.gun:null;
+    if(gun&&longarm?.group.name!==gun){
+      longarm?.group.removeFromParent();
+      longarm=firearm(gun);
+      const m=longarm.group;
+      m.scale.setScalar(.1);m.position.y=-.07;
+      bones[swordHand].add(m);
+    }
+    if(longarm){
+      longarm.group.visible=!!gun;
+      longarm.blade.visible=!!bayonet(actor);
+      longarm.hammer.rotation.x=actor.wind||actor.loaded?.[gun] ? .64:0;
+    }
     const hasBow=o.archer&&!close||o.player&&tool==='bow';
     const sword=o.player&&['steel','sword'].includes(tool);
     const twoHands=o.player&&(tool==='drill'||tool==='shovel');
-    if(knife)knife.visible=!!(o.bandit||close);
+    if(knife)knife.visible=!gun&&!!(o.bandit||close);
     if(buckler)buckler.visible=!!sword&&actor.skills?.fighting>=2;
     if(!hasBow&&bow)bow(false);
     if(o.player){
       for(const s of sides){
-        const open=unarmed||(s>0&&!buckler.visible&&!hasBow&&!twoHands);
+        const open=unarmed||(s>0&&!buckler.visible&&!hasBow&&!gun&&!twoHands);
         grip[s]=open?THREE.MathUtils.damp(grip[s],0,27,dt):1;
         grasp(s*over,grip[s]);
       }
       plate.visible=!!actor.gear?.coat;
       if(unarmed&&held){right.remove(held);held=null;}
-      if(held?.name!==tool&&!hasBow&&!unarmed){
+      if(held?.name!==tool&&!hasBow&&!gun&&!unarmed){
         if(held)right.remove(held);
         held=fitting(tool);right.add(held);held.position.y=-.07;
       }
-      if(held)held.visible=!hasBow;
+      if(held)held.visible=!hasBow&&!gun;
     }
     const released=o.player&&attack>0;
     const drawBow=hasBow&&(o.archer?actor.move==='arrow'&&actor.wind:actor.aim&&!released);
@@ -1350,23 +1369,33 @@ export function makePerson(kind, as, aboard, carries) {
     const since=now-(actor.swung??-5);
     const pain=max(1-smoothstep(now-(actor.flash??-5),-.17,.13),.6*jolt.ache);
     recover(dt);
-    const stagger=smoothstep((actor.stun||0)-now,0,.36);
+    const stagger=smoothstep((actor.stun||actor.stagger||0)-now,0,.36);
+    const fake=actor.move==='feint'&&actor.wind?smoothstep(until,.39,.68)*(1-smoothstep(until,.7,1.08)):0;
+    const shove=actor.move==='shove';
+    const rip=actor.move==='return';
+    const heavy=actor.move==='crush';
     if(hostile){
-      if(actor.wind)attack=.31*smoothstep(1-until/duration,0,.51)+.22*smoothstep(.19-until,0,.19);
-      else attack=since>=0&&since<.52?.53+.47*smoothstep(since,0,.52):0;
+      // Gather, hold the silhouette, commit, and carry the weight through.
+      // A false cut shows the tip and pulls it back before the real one.
+      const load=heavy?.68:rip?.28:.47,slash=heavy?.29:shove?.14:.21;
+      const recovery=heavy?.76:actor.move==='pair'?.42:.54;
+      if(actor.wind)attack=.31*smoothstep(1-until/duration,0,load)+.22*smoothstep(slash-until,0,slash)-.19*fake;
+      else attack=since>=0&&since<recovery?.53+.47*smoothstep(since,0,recovery):0;
       if(arch||stagger)attack=0;
     }else if(o.player&&attack)attack=1-attack;
     draw=THREE.MathUtils.damp(draw,drawBow?1:0,drawBow?5:13,dt);
-    if(hasBow||bash)attack=0;
+    level=THREE.MathUtils.damp(level,gun&&(actor.aim||actor.wind||since<.24)?1:0,9,dt);
+    if(hasBow||bash||gun)attack=0;
     // Nobody stands about with a point at somebody's throat for no reason.
     const roused=o.captain||hostile&&!('target' in actor)?1:actor.target||actor.wind||since<2.4||stagger||guard||attack||bash||pain>.2?1:0;
     alert=dt>.11&&!alert?roused:THREE.MathUtils.damp(alert,roused,roused?7.5:2.1,dt);
     if(abs(alert-roused)<.006)alert=roused;
     if(stowed){
       const out=alert>.46&&actor.fall==null||actor.fall!=null&&alert>.2;
-      weapon.visible=out;stowed.sword.visible=!out;
-      if(shield){shield.visible=out;stowed.hung.visible=!out;}
+      weapon.visible=out&&!gun;stowed.sword.visible=!out||!!gun;
+      if(shield){shield.visible=out&&!gun;stowed.hung.visible=!out||!!gun;}
     }
+    if(!stowed&&weapon)weapon.visible=!gun;
     blendWalk=THREE.MathUtils.damp(blendWalk,actor.wind||stagger?0:walk,swimmer?4:12,dt);
     blendGuard=THREE.MathUtils.damp(blendGuard,guard?1:0,16,dt);
     walk=blendWalk;
@@ -1396,7 +1425,17 @@ export function makePerson(kind, as, aboard, carries) {
       swimPose(swimmer.depth||0,walk);
       return;
     }
-    cycle+=dt*(4.65+5.1*walk);
+    // Match the step to distance travelled, including side and back steps.
+    // Use deck coordinates at sea so the ship cannot make a sentry march.
+    if(hostile&&actor.id){
+      const pos=actor.deck||group.position,dx=pos.x-paceX,dz=pos.z-paceZ;
+      const meters=Math.hypot(dx,dz);
+      if(meters>0&&meters<.64&&walk>.02)cycle+=meters*PI/(.61*max(.41,walk));
+      paceX=pos.x;paceZ=pos.z;
+      const stride=actor.stride||0;
+      across=THREE.MathUtils.damp(across,sin(stride),18,dt);
+      along=THREE.MathUtils.damp(along,cos(stride),18,dt);
+    }else cycle+=dt*(4.65+5.1*walk);
     const step=cycle,stride=cos(step),swing=sin(step);
 
     const breath = sin(time*2.28+phase), look = sin(time*1.12+phase);
@@ -1405,26 +1444,26 @@ export function makePerson(kind, as, aboard, carries) {
     const reach = sin(PI*smoothstep(attack,.3,.59));
     const busy = wind+cut, block = blendGuard*(1-busy);
     const poised=hostile?(1-busy-block)*(1-stagger)*alert:0;
-    const crush=actor.move==='crush'||sword&&actor.chain===3, stab=actor.move==='thrust';
+    const crush=actor.move==='crush'||sword&&actor.chain===3, stab=actor.move==='thrust'||actor.move==='knife';
     const stabLeft=o.bandit&&actor.move==='knife';
-    const reverse=sword&&actor.chain===2||stabLeft;
-    const shotPitch=actor.aimX!=null?Math.atan2(actor.aimY-actor.y-1.5,
+    const reverse=sword&&actor.chain===2||stabLeft||rip;
+    const shotPitch=actor.aimY!=null?Math.atan2(actor.aimY-actor.y-1.5,
       Math.hypot(actor.aimX-actor.x,actor.aimZ-actor.z))+.096:.08;
     const aim=draw*(o.archer?shotPitch:actor.pitch||0);
-    const turn = (reverse?-1:twoHands?.17:crush?.36:1)*(.48*wind-.57*cut)-.23*block+.26*poised+.47*draw+.34*pain;
+    const turn = (reverse?-1:twoHands?.17:crush?.36:1)*(.48*wind-.57*cut)-.23*block+.26*poised+.47*draw+.34*pain*(actor.hitSide<0?-1:1)-.33*fake+.31*level;
     const lean = -.022-.097*walk-.12*block+.072*wind-.27*cut-.071*poised+.18*pain+.31*stagger-.31*dodge-.18*bash;
     const spread = (.16*block+.16*wind+.245*cut+.172*poised+.12*draw)*(1-.65*walk);
     const travel = walk*.306*stride*(1-.18*swing*swing);
     // Track the soles on a slope instead of tilting the whole skeleton.
     // Reject discontinuities across ledges, decks and tunnel ceilings.
     const at=group.position, heading=group.rotation.y, side=flip?-1:1, width=.12+.075*poised+.086*busy+.04*block;
-    const lateral=side*sin(actor.stride||0)*travel;
-    const strideZ=travel*cos(actor.stride||0)+spread;
+    const lateral=side*across*travel;
+    const strideZ=travel*along+spread;
     let low=0;
     for(const leg of limbs){
       const x=at.x+leg.s*(side*(width-lateral)*cos(heading)-strideZ*sin(heading));
       const z=at.z-leg.s*(side*(width-lateral)*sin(heading)+strideZ*cos(heading));
-      const h=terrain&&!actor.boat?terrain.height(x,z):at.y;
+      const h=terrain&&!actor.boat&&!actor.deck?terrain.height(x,z):at.y;
       const valid=terrain&&abs(h-at.y)<.46&&!actor.boat;
       const toe=valid?terrain.height(x-.19*sin(heading),z-.19*cos(heading)):h;
       const edge=valid?terrain.height(x+.16*cos(heading),z-.16*sin(heading)):h;
@@ -1511,7 +1550,22 @@ export function makePerson(kind, as, aboard, carries) {
       elbow.rotation.set(flex,s*.08,0,'YXZ');
       hand.rotation.set(wrist,s*(armed ? .115 : .025),s*.065,'YXZ');
     }
-    if(hasBow){
+    if(gun){
+      // Solve both grips against the same axis, then mirror the finished pose.
+      const high=level,reload=actor.reload,age=now-(hostile?actor.swung:actor.gunAt)
+      const recoil=age>=0?1-smoothstep(age,0,.41):0
+      const lift=reload?sin(PI*THREE.MathUtils.clamp((now-reload.start)/(reload.end-reload.start),0,1)):0
+      const jab=bayonet(actor)?sin(PI*smoothstep(now-(actor.thrustAt??-3),.06,.46)):0
+      const pitch=(actor.pitch||0)*high-.45*(1-high)+.15*recoil+.87*lift
+      palm.set(-.2,lerp(1.11,1.38,high)+.03*recoil-.11*lift,-.29+.08*recoil-.22*jab)
+      direction.set(.25*(1-high),sin(pitch),-cos(pitch)).normalize()
+      key.copy(direction).multiplyScalar(gun==='pistol'?.085:.346)
+      reachHand.limit(limbs[0],hips,chest,palm,direction)
+      reachHand.limit(limbs[1],hips,chest,palm.add(key),direction)
+      reachHand(limbs[0],hips,chest,palm.sub(key),direction,1)
+      palm.add(key);palm.y+=.17*lift
+      reachHand(limbs[1],hips,chest,palm,direction,1)
+    }else if(hasBow){
       for(const limb of limbs){
         const l=limb.s>0;
         palm.set(-.126,l?1.49+.71*sin(aim):1.559,-(l?.694:.081)*cos(aim));
@@ -1540,6 +1594,17 @@ export function makePerson(kind, as, aboard, carries) {
           .lerp(key.set(.064,-.04,-1),pass)
           .lerp(key.set(stab?.1:crush?.015:reverse?-.79:.79,stab?-.11:-.55,-.62),finish)
           .lerp(key.set(-.33,.68,-.74),rest);
+        if(actor.move==='pair'){
+          palm.y-=.26*wind+.17*cut;direction.y-=.51*wind;
+        }
+        if(fake){
+          palm.lerp(key.set(-.16,1.37,-.63),fake);
+          direction.lerp(key.set(.1,.17,-1),fake);
+        }
+        if(shove){
+          palm.set(-.39,1.06+.17*wind,-.39+.26*cut);
+          direction.set(-.76,.47,-.39);
+        }
         if(stabLeft){
           palm.set(-.37,1.1+.22*wind,-.46+.38*cut);
           direction.set(-.54,.48,-.68);
@@ -1585,6 +1650,13 @@ export function makePerson(kind, as, aboard, carries) {
         direction.set(.47-.42*block,0,-1);
         reachHand(limbs[1],hips,chest,palm,direction,braced);
         shield.rotation.set(.04,-.52*(1-block),.09);
+      }
+      // The shield rim or free palm leads a shove. Keep the sword out wide.
+      if((shove&&attack)||(bash&&!buckler?.visible)){
+        const push=shove?pass*(1-rest):bash;
+        palm.set(.23-.15*push,1.23+.12*push,-.29-.47*push);
+        direction.set(.12,.08,-1);
+        reachHand(limbs[1],hips,chest,palm,direction,shove?a*(1-rest):bash);
       }
     }else if(o.player&&held){
       // Companion tools have the same working end and grips as the view
@@ -1661,7 +1733,7 @@ export function makePerson(kind, as, aboard, carries) {
   // Both ends of the edge that is doing the work, for the light it leaves.
   const edge=(a,b)=>{
     const m=armament();
-    if(!m?.parent)return false;
+    if(!m?.parent||!m.visible)return false;
     m.geometry.boundingBox??(m.geometry.computeBoundingBox());
     const end=m.geometry.boundingBox.min.z;
     m.updateWorldMatrix(true,false);

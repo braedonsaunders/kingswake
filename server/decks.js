@@ -38,8 +38,8 @@ export function standOn(p,s){const q=p.travel,d=q.deck,at=toWorld(s,d.x,d.z);q.x
 // One tick of one of them, hunting whoever is nearest on the same ship.
 export function deckTick(world,e,s,nav){
  const now=world.w.time,{pacing,unwalled}=nav;onDeck(e,s)
- const foes=[...world.active.values()].filter(p=>p.travel?.deck?.id===e.deck.id&&p.hp>0)
- e.walk=0;e.guard=false;if(!foes.length)return
+ const foes=[...world.active.values()].filter(p=>p.travel?.deck?.id===e.deck.id&&p.hp>0&&!p.down&&!world.still.has(p.id))
+ e.walk=0;e.guard=false;if(!foes.length){e.target=e.wind=0;return}
  const far=q=>hypot(q.travel.deck.x-e.deck.x,q.travel.deck.z-e.deck.z)+abs(q.travel.deck.y-e.deck.y)*3,p=foes.reduce((a,b)=>far(a)<=far(b)?a:b),d=p.travel.deck
  // Two who want the same gap: the one who is nearer goes first, and does not
  // wait for the one at their heels.

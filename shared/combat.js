@@ -1,13 +1,17 @@
 // Angles on opponents are Three.js rotations (zero faces north). Players'
 // existing yaw convention is clockwise. Distances are metres, times seconds.
 export const fighters = {
+  duelist:  {name:'Duelist',dress:'lord',body:'outrider',hp:69,speed:3.8,damage:13,reach:2.43},
+  mauler:   {name:'Breaker',dress:'smith',body:'captain',hp:129,speed:2.34,damage:21,reach:2.36},
+  musketeer:{name:'Musketeer',dress:'guard',body:'outrider',gun:'musket',hp:56,speed:2.58,damage:12,reach:2.35},
+  corsair:  {name:'Corsair',dress:'deckhand',body:'bandit',gun:'pistol',hp:72,speed:3.35,damage:14,reach:2.12},
   bandit:   {name:'Cutthroat', hp:62, speed:3.15, damage:13, wind:.7, reach:2.25, recovery:1.25},
   captain:  {name:'Bandit captain', hp:148, speed:2.6, damage:20, wind:.85, reach:2.55, recovery:1.1},
   archer:   {name:'Bowman', hp:52, speed:2.8, damage:14, wind:1.35, reach:15, recovery:1.95},
   vanguard: {name:'House knight', hp:120, speed:2.65, damage:17, wind:.8, reach:2.5, recovery:1.25},
   outrider: {name:'Man-at-arms', hp:79, speed:3.25, damage:15, wind:.75, reach:2.35, recovery:1.35}
 }
-export const costs={dodge:28,bash:32,block:18,crush:34}
+export const costs={light:9,heavy:26,dodge:28,bash:32,shove:25,block:18,crush:34}
 export const mastery = [
   {rank:2, name:'Buckler', effect:'Attack while guarding to bash and stagger'},
   {rank:3, name:'Long measure', effect:'The third cut can hit two foes'},
@@ -60,4 +64,37 @@ export function campObstacle(w,p,terrain,projectile=false){
       Math.hypot(u-.45,v-.84)<.84)return true
   }
   return false
+}
+
+// Wind-up, time to recover, last moment to turn, and sound at commitment.
+// The defender can read the final line of the blade before contact.
+export const blows={
+ cut:[.7,1.12,.3,'draw-cut','Cut'],
+ crush:[1.2,1.55,.46,'draw-heavy','Overhead'],
+ thrust:[.75,1.06,.45,'draw-point','Thrust'],
+ feint:[1.16,1.26,.38,'draw-false','Feint'],
+ shove:[.65,1.05,.31,'draw-shove','Shove'],
+ pair:[.77,.54,.31,'draw-pair','Double cut'],
+ return:[.53,1.45,.32,'draw-cut','Return cut'],
+ knife:[.51,1.16,.31,'draw-cut','Knife'],
+ arrow:[1.35,1.95,.55,'','Arrow'],
+ shot:[1.55,1.4,.49,'lock-cock','Shot']
+}
+export const patterns={
+ duelist:['feint','thrust','pair','thrust','cut','feint'],
+ mauler:['shove','crush','crush','cut','shove','pair'],
+ musketeer:['shove','thrust','thrust','cut','feint'],
+ corsair:['pair','knife','shove','feint','pair'],
+ bandit:['cut','thrust','feint','shove','pair'],
+ captain:['crush','shove','cut','feint','crush','pair','thrust'],
+ outrider:['thrust','cut','pair','feint','shove','crush'],
+ vanguard:['cut','crush','shove','thrust','pair','feint'],
+ archer:['knife','thrust','feint','pair','shove'],
+ watch:['cut','thrust','crush','shove','feint','pair']
+}
+export const choice=(e,kind=e.kind)=>patterns[kind][(e.beat||0)%patterns[kind].length]
+export function windUp(e,move,now){
+ e.beat=(e.beat||0)+1;e.move=move
+ e.duration=blows[move][0]+(e.kind==='captain'&&move!=='crush'?.1:0)
+ e.wind=now+e.duration
 }

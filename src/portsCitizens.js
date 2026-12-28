@@ -1,3 +1,4 @@
+import {armedTool} from '../shared/arms.js'
 import {keeperOf} from '../shared/keepers.js'
 import * as T from 'three'
 import {reaction} from '../shared/justice.js'
@@ -193,11 +194,11 @@ function danger(d,at,g){
  let target=reaction(g.w.province,d.port.id,world.x,world.z,g.w.time)
  let strength=target?.state==='panic'?1:target?.state==='afraid'?.79:target?.state==='wary'?.36:0
  function consider(p,q,aim,swing){
-  if(!q||!p||p.hp<=0||p.tool!=='bow'&&p.tool!=='sword')return
+  if(!q||!p||p.hp<=0||!armedTool(p.tool))return
   const dx=world.x-q.x,dz=world.z-q.z,range=hypot(dx,dz)
   if(range>17||Math.abs(q.y-at.y)>4)return
   const facing=dx*sin(q.yaw)-dz*cos(q.yaw)
-  const drawn=aim&&p.tool==='bow'&&facing>.9*range&&Math.abs(q.pitch||0)<.91
+  const drawn=aim&&p.tool!=='sword'&&facing>.9*range&&Math.abs(q.pitch||0)<.91
   const attack=(swing&&range<8)||(drawn&&facing>.975*range)
   const severity=attack?1:(drawn||range<4&&p.guard)?.72:range<2.5?.53:range<6?.31:0
   if(severity>strength){
@@ -283,7 +284,7 @@ export function actor(site,i,palette){
   // Hit by somebody standing at `from`, in town coordinates.
   strike(from,tool,t){
    if(guest||fishing||this.down)return false
-   const heavy=['sword','axe','pick','hammer','bow'].includes(tool),down=heavy&&t-sore<25||tool==='sword'||tool==='bow'
+   const heavy=['sword','axe','pick','hammer','bow'].includes(tool),down=heavy&&t-sore<25||armedTool(tool)
    sore=t
    const a=atan2(from.x-group.position.x,from.z-group.position.z),X=group.position.x-sin(a)*.34,Z=group.position.z-cos(a)*.34,at=d.world(X,Z),ok=path&&!d.blocked(at.x,at.z)&&Math.abs(d.level(X,Z)-group.position.y)<.25
    blow={at:t,down,held:down?7.9:1.5,x:ok?X:group.position.x,z:ok?Z:group.position.z,side:sin(a-group.rotation.y)>0?1:-1}

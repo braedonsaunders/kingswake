@@ -8,10 +8,10 @@ import {owns,title} from '../shared/kit.js'
 import './pack.css'
 
 // How far each is tipped towards whoever is looking.
-const laid={stew:.55,food:.62,sugar:.62,furs:.9,fish:.95,cloth:.4,tools:1.1,wood:.32,stone:.36,ore:.42,grain:.3}
+const laid={gunparts:.76,stew:.55,food:.62,sugar:.62,furs:.9,fish:.95,cloth:.4,tools:1.1,wood:.32,stone:.36,ore:.42,grain:.3}
 // Things put together from the prop library are framed by hand: every prop shares
 // one buffer, so its box says nothing about its size. [scale, x, y]
-const framed={fish:[1.62,0,.02],food:[1.38,0,.3],furs:[1.25,0,.3],grain:[1.38,-.05,.37],tools:[2.6,0,0]}
+const framed={gunparts:[1.39,0,.01],fish:[1.62,0,.02],food:[1.38,0,.3],furs:[1.25,0,.3],grain:[1.38,-.05,.37],tools:[2.6,0,0]}
 export function turntable(){
  const {canvas,scene,paint}=easel(),camera=new T.OrthographicCamera(-1.07,1.07,1.03,-1.03,.05,20)
  camera.position.set(0,0,6)
@@ -37,7 +37,7 @@ export function turntable(){
     return canvas
    }
    self=null
-   const key=kind+(kind==='sword'&&gear.steel?'steel':kind==='axe'&&gear.axe?'oak':'')
+   const key=kind+(kind==='musket'&&gear.bayonet?'bayonet':kind==='sword'&&gear.steel?'steel':kind==='axe'&&gear.axe?'oak':'')
    const isFood=drawn(kind)
    turn.rotation.z=isFood?(kind==='wedge'?-.3:kind==='dressing'?.68:0):-.58
    turn.rotation.x=isFood?(laid[kind]??.18):0

@@ -1,3 +1,4 @@
+import {gunGoods} from '../shared/arms.js'
 import {materials as resources,pay as debit,reward,canBuild} from './goods.js'
 import {newItem,supplies} from '../shared/kit.js'
 import {atStation,comfort,duration,furniture,learned,materials,placementError,prerequisites,
@@ -26,7 +27,7 @@ function produce(world,p,b,id){
  if(!pay(w,p,cost))return false
  const kit=p.workshop??={}
  const end=w.time+duration(b,n)
- if(key==='cloth'||key==='gold')reward(world,p,{[key]:n})
+ if(key==='cloth'||key==='gold'||has(gunGoods,key))reward(world,p,{[key]:n})
  else if(has(materials,key))p.parts[key]=(p.parts[key]||0)+n
  else if(has(supplies,key)){
   reward(world,p,{[key]:n})

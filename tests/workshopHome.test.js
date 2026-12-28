@@ -88,7 +88,7 @@ test('Authoritative bounds, region, reach, purchase totals and recipe access',()
 })
 test('Every trade reachable from raw goods on one small deck, including master temper',()=>{
  const {g,w,p,act,b,ws,place,peer}=start('deck')
- p.gold=100;Object.assign(p.goods,{wood:56,food:50,stone:30,ore:40})
+ p.gold=100;Object.assign(p.goods,{wood:78,food:50,stone:30,ore:40})
  Object.assign(p.travel,at(b,0,.83));Object.assign(peer.travel,p.travel)
  let station
  const put=k=>{
@@ -103,12 +103,12 @@ test('Every trade reachable from raw goods on one small deck, including master t
   for(let i=0;i<n;i++)act('craft',k,{id:station.id})
   assert.ok(ws.made[k]>=n,k)
  }
- make('pins',12)
+ make('pins',18)
  for(const k of ['fire','salt','join','fibre','herb'])act('study',k)
- make('cast',8);make('spin',6);make('extract',6)
+ make('cast',18);make('spin',6);make('extract',6)
  for(const k of ['forge','arms','letters','tonic'])act('study',k)
  make('ink',3);make('maps')
- act('study','master')
+ act('study','master');act('study','locks')
  assert.ok(Object.keys(tech).every(k=>learned(ws,k)))
  make('arsenal')
  assert.equal(p.workshop.edge,735)
@@ -118,6 +118,9 @@ test('Every trade reachable from raw goods on one small deck, including master t
  assert.ok(p.gear.bow&&p.gear.steel&&p.gear.coat&&p.gear.drill)
  assert.equal(p.goods.dressing,4)
  assert.equal(p.gold,110)
+ make('parts',5);make('powder');make('shot')
+ for(const k of ['pistol','musket','scatter','bayonet','rifle']){make(k);assert.ok(p.gear[k])}
+ assert.equal(p.goods.powder,10);assert.equal(p.goods.shot,10);assert.equal(p.goods.gunparts,1)
  const loaded=new World(JSON.parse(JSON.stringify(g.save())))
  assert.equal(loaded.add('one','Pine').workshop.edge,735)
 })

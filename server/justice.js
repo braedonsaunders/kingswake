@@ -1,3 +1,4 @@
+import {isGun} from '../shared/arms.js'
 import {pay as debit} from './goods.js'
 import {rounds} from '../shared/rounds.js'
 import {armed,heft,watches,sentence,charges,recoveryTime,decisionTime} from '../shared/justice.js'
@@ -5,7 +6,7 @@ import {holdTool} from '../shared/kit.js'
 import {townAt} from '../shared/lakeside.js'
 import {byRoad} from '../shared/marches.js'
 import {distance} from '../shared/rules.js'
-import {costs,parryWindow} from '../shared/combat.js'
+import {costs,parryWindow,windUp,choice} from '../shared/combat.js'
 import {resetCombat} from './combat.js'
 import {leaveAngling} from './angling.js'
 
@@ -202,7 +203,7 @@ export function brandish(w,p,bow){
  else{
   j.lastSwing=now;j.shock=now+2.7
   j.heat=max(j.heat||0,watches[j.port].patience*.57)
-  speak(p,now,bow?'Loose another arrow and I’ll have you in irons!':'One more swing and you’ll answer to the watch!')
+  speak(p,now,isGun(p.tool)?'I said stow it. I won’t ask again.':bow?'Loose another arrow and I’ll have you in irons!':'One more swing and you’ll answer to the watch!')
  }
 }
 
@@ -268,13 +269,13 @@ function aiming(d,p,list){
 function checkWeapon(w,p,post,now){
  const {d}=post,j=startWarning(p,d,now)
  const limit=watches[d.port.id].patience
- const aim=p.tool==='bow'&&p.aim
+ const aim=(p.tool==='bow'||isGun(p.tool))&&p.aim
  const direct=aim&&aiming(d,p,post.targets)
  if(direct&&!j.aimed&&!(j.aimCall>now)){
-  speak(p,now,'Get that arrow off them! Lower the bow!')
+  speak(p,now,isGun(p.tool)?'I said stow it. I won’t ask again.':'Get that arrow off them! Lower the bow!')
   j.aimCall=now+5
  }else if(aim&&!j.aimed&&!(j.aimCall>now)){
-  speak(p,now,'Ease the string. There’s no hunting here.')
+  speak(p,now,isGun(p.tool)?'I said stow it. I won’t ask again.':'Ease the string. There’s no hunting here.')
   j.aimCall=now+5
  }
  j.aimed=aim
@@ -301,7 +302,7 @@ function station(w,d){
   const path=route.map(([x,z])=>({...d.world(x,z),y:d.level(x,z)}))
   const maxHp=kind==='fort'||kind==='capital'?124:96
   return {...path[0],port:id,id:-(w.atlas.ports.indexOf(d.port)*100+1+i),
-   angle:Math.PI-d.yaw,hp:maxHp,maxHp,path,leg:1,wait:w.w.time+1+i}
+   angle:Math.PI-d.yaw,gun:i===2?'pistol':undefined,hp:maxHp,maxHp,path,leg:1,wait:w.w.time+1+i}
  })
  post={d,guards,people:[],targets:[]}
  w.watch.posts.set(id,post)
@@ -374,17 +375,23 @@ function duel(w,post,g,p,now){
  const q=p.travel,s=w.marches.combat.stances.get(p.id)
  const event=(kind,n)=>w.emit({type:'combat',shore:true,kind,n,id:p.id,enemy:g.id,at:point(q,1.3),from:point(g),move:g.move})
  g.wind=0;g.swung=now;g.next=now+1.28
- if(distance(g,q)>2.54||abs(q.y-g.y)>1.65||!clear(post.d,g,q)||
+ if(g.move==='pair'){g.next=now+.46;g.follow=now+1;p.justice.nextBlow=now+.46}
+ const shot=g.move==='shot'
+ if(shot){
+  g.gunReady=now+6
+  w.emit({type:'combat',shore:true,kind:'report',id:g.id,at:point(g,1.45),gun:g.gun,yaw:-g.angle,pitch:0})
+ }
+ if((shot?distance(g,q)>20||hypot(q.x-g.aimX,q.z-g.aimZ)>.72:distance(g,q)>2.54)||abs(q.y-g.y)>1.65||!clear(post.d,g,q)||
   cos(g.angle-facing(g,q))<.46)return event('miss')
  if(s?.evadeUntil>now){g.open=now+.7;return event('evade')}
- const block=p.tool==='sword'&&p.guard&&s?.guard&&now-s.last>.32&&
+ const block=!shot&&p.tool==='sword'&&p.guard&&s?.guard&&now-s.last>.32&&
   p.stamina>=costs.block&&cos(q.yaw+facing(q,g))>.12
  if(block&&now-s.guardAt<=parryWindow){
   s.guardAt=-10;p.stamina=min(100,p.stamina+14)
   g.open=g.stun=now+1.25
   return event('parry')
  }
- const hard=g.move==='crush'
+ const hard=g.move==='crush'||g.move==='shove'
  if(block){
   p.stamina=max(0,p.stamina-(hard?costs.crush:costs.block));s.rest=now+.74
   if(!hard)return event('block')
@@ -406,7 +413,7 @@ function patrol(w,post,g,now,engaged){
  if(g.stun>now)return
  let offender,score=-Infinity
  for(const p of post.people){
-  if(p.down)continue
+  if(p.down||w.still.has(p.id))continue
   const j=p.justice,r=distance(g,p.travel)
   if(!j?.pursuit&&!j?.warning||r>(j.level?64:18))continue
   const count=engaged.get(p.id)||0
@@ -444,10 +451,13 @@ function patrol(w,post,g,now,engaged){
   if(now>=j.arrest)settle(w,p,post.d,'caught')
   return
  }
- if(hostile&&close&&!(g.next>now)&&!(j.nextBlow>now)){
-  g.move=(g.beat=(g.beat||0)+1)%3?'cut':'crush'
-  g.duration=g.move==='cut'?.78:1.1
-  g.wind=now+g.duration;j.nextBlow=now+1.05
+ const shot=g.gun&&j.level>=2&&r>5&&r<17&&!(g.gunReady>now)&&clear(post.d,g,q)
+ if(hostile&&(close||shot)&&!(g.next>now)&&!(j.nextBlow>now)){
+  const again=close&&g.follow>now
+  windUp(g,again?'return':shot?'shot':choice(g,'watch'),now)
+  if(again)g.beat--
+  g.follow=0
+  g.aimX=q.x;g.aimZ=q.z;j.nextBlow=g.wind+.36
   return
  }
  if(j.level&&!close||!j.level&&r>3.7)approach(post,g,q,j.level?4.65:2.2,now)
@@ -522,11 +532,11 @@ export function justiceEvent(w,msg){
  const {d,t}=contact,p=w.active.get(msg.id),now=w.w.time
  if(!active(w,p)||held(w,p)||t.hp===0)return
  const ranged=msg.kind==='pierce'||msg.kind==='head'
- const origin=ranged?w.watch.shot?.pos:p.travel
- if(!origin||!clear(d,ranged?point(origin,-1.61):origin,t))return
+ const origin=ranged&&!msg.gun?w.watch.shot?.pos:p.travel
+ if(!origin||!clear(d,ranged&&!msg.gun?point(origin,-1.61):origin,t))return
  charge(w,p,d,t.id?'resist':'assault')
  if(!t.id)return struck(w,p,d,t,p.tool) // No blood, damage numbers or kill messages on residents.
- const breaks=['counter','heavy','smash','head'].includes(msg.kind)
+ const breaks=msg.gun||['counter','heavy','smash','head'].includes(msg.kind)
  if(t.block&&!breaks&&cos(t.angle-facing(t,origin))>0){
   t.braced=now+.18
   return {...msg,kind:'deflect',n:0}
@@ -580,8 +590,8 @@ export function finishJustice(w){
   for(const p of post.people)if(p.justice&&armed(p))p.justice.arrest=0
   for(const g of post.guards)patrol(w,post,g,now,engaged)
   for(const g of post.guards){
-   const {id,x,y,z,angle,walk,target,port,hp,maxHp,wind,duration,move,swung,stun,flash,block,braced,down}=g
-   guards.push({id,x,y,z,angle,walk,target:target||null,port,hp,maxHp,wind,duration,move,swung,stun,flash,block,braced,down})
+   const {id,x,y,z,angle,gun,walk,target,port,hp,maxHp,wind,duration,move,swung,stun,flash,block,braced,down}=g
+   guards.push({id,x,y,z,angle,gun,walk,target:target||null,port,hp,maxHp,wind,duration,move,swung,stun,flash,block,braced,down})
   }
   for(const p of post.people){
    const j=p.justice

@@ -363,3 +363,155 @@ test('all first-person tools, equipment and character rigs articulate with finit
     })
   }
 })
+
+test('the road companies field nine fighting styles and take turns winding up',()=>{
+ const {tick,p,e,w,game}=opponent('duelist')
+ const kinds=new Set([...byRoad.values()].flatMap(c=>c.members))
+ assert.deepEqual(kinds,new Set(Object.keys(fighters)))
+ const other={...e,id:++game.w.serial,index:1,kind:'mauler',x:e.x+.88}
+ w.enemies.push(other)
+ tick(1)
+ assert.equal(e.move,'feint')
+ assert.ok(e.wind>1&&!other.wind)
+ p.guard=true;tick(14)
+ assert.ok(p.hp===100&&p.stamina<100,'guarding at the feint only blocks')
+ let second=false
+ for(let i=0;i<55;i++){
+  tick(1)
+  assert.ok(!e.wind||!other.wind)
+  if(other.wind)second=true
+ }
+ assert.ok(second)
+})
+test('an archer puts away the bow for a knife and a musketeer commits to a line',()=>{
+ const archer=opponent('archer',1.6)
+ archer.tick(1)
+ assert.equal(archer.e.move,'knife')
+ assert.equal(archer.e.close,true)
+ const {e,tick,p,events}=opponent('musketeer',6)
+ e.gun='musket'
+ tick(1);assert.equal(e.move,'shot')
+ tick(12);p.travel.x+=1.4;tick(4)
+ assert.ok(events.some(m=>m.kind==='report'&&m.gun==='musket'))
+ assert.equal(p.hp,100)
+ assert.ok(e.gunReady>5)
+})
+test('a heavy attack has a wind-up, costs stamina and breaks guard. A step cancels it',()=>{
+ const {game,p,tick,move}=party(),q=dummy(game,p,2,{angle:Math.PI,guard:true})
+ move('heavy');tick(4)
+ assert.equal(p.stamina,100-costs.heavy)
+ assert.equal(q.hp,120)
+ tick(2);assert.equal(q.hp,72)
+ tick(5);move('heavy');tick(1);move('dodge',{fwd:-1,right:0});tick(7)
+ assert.equal(q.hp,72)
+})
+test('every firearm pays once on finishing the reload and a shot only hits the first target',()=>{
+ for(const [k,ticks] of Object.entries({pistol:28,musket:46,rifle:58,scatter:41})){
+  const {game,p,tick,move,attack,events}=party()
+  p.tool=k
+  Object.assign(p.goods,{shot:2,powder:2})
+  move('reload');assert.ok(!p.reload)
+  p.gear[k]=true
+  attack();tick(ticks-1)
+  assert.ok(!p.loaded?.[k])
+  assert.equal(p.goods.shot,2)
+  tick(2)
+  assert.ok(p.loaded[k])
+  assert.equal(p.goods.powder,1);assert.equal(p.goods.shot,1)
+  const a=dummy(game,p,1.65),b=dummy(game,p,3.6)
+  attack();attack();tick(1)
+  assert.equal(events.filter(m=>m.kind==='report').length,1)
+  assert.ok(!p.loaded[k]&&a.hp<70,k)
+  assert.equal(b.hp,120)
+ }
+})
+test('switching weapons, losing a charge and leaving during a reload do not spend or create ammunition',()=>{
+ const {game,p,tick,move}=party()
+ p.tool='rifle';p.gear.rifle=true
+ Object.assign(p.goods,{shot:1,powder:1})
+ move('reload');tick(4);p.tool='sword';tick(60)
+ assert.equal(p.goods.shot,1);assert.ok(!p.loaded?.rifle&&!p.reload)
+ p.tool='rifle';move('reload');tick(40);p.goods.shot=0;tick(20)
+ assert.equal(p.goods.powder,1);assert.ok(!p.loaded?.rifle)
+ p.goods.shot=1;move('reload');tick(34);game.remove(p);tick(30)
+ assert.ok(!p.loaded?.rifle&&!p.reload);assert.equal(p.goods.shot,1)
+})
+test('shot cannot pass a finished wall and a fitted bayonet works without ammunition',()=>{
+ const {game,p,tick,move,attack,w}=party()
+ const q=dummy(game,p,2.45)
+ p.gear.musket=true;p.loaded={musket:true};p.tool='musket'
+ w.builds.push(wall(p,1.2))
+ attack();tick(5)
+ assert.equal(q.hp,120);assert.equal(p.loaded.musket,false)
+ w.builds.length=0;move('bayonet');tick(4)
+ assert.equal(q.hp,120)
+ p.gear.bayonet=true;move('bayonet');tick(4)
+ assert.equal(q.hp,93)
+})
+test('sparring needs consent, uses facing, parries and counters, and stops when either friend goes away',()=>{
+ const {game,p,tick,place,move,attack,events}=party()
+ const q=game.add('friend','Gull')
+ place(p.travel.x,p.travel.z-1.87,q);q.tool='sword';q.travel.yaw=Math.PI
+ tick(1);move('spar',{id:q.id})
+ assert.ok(q.challenge&&!q.spar&&!p.spar)
+ attack();tick(5);assert.equal(q.hp,100)
+ game.action(q,{type:'combat',move:'spar',id:p.id})
+ assert.equal(p.spar,q.id)
+ q.guard=true;attack();tick(3)
+ assert.ok(p.stagger>game.w.time&&events.some(m=>m.kind==='parry'&&m.id===q.id))
+ q.guard=false;attack(q);tick(5)
+ assert.ok(events.some(m=>m.kind==='counter'&&m.id===q.id))
+ assert.equal(p.hp,100)
+ p.guard=true;p.travel.yaw=Math.PI
+ attack(q);tick(4)
+ assert.ok(events.some(m=>m.kind==='hurt'&&m.id===p.id))
+ game.action(p,{type:'still',value:true});tick(1)
+ assert.ok(!p.spar&&!q.spar);assert.equal(p.hp,100)
+})
+
+test('a lake saved before guns keeps its people and opens new balances at zero',()=>{
+ const {game,p}=party()
+ p.gold=137
+ const old=JSON.parse(JSON.stringify(game.save()))
+ for(const a of Object.values(old.people))for(const b of [a.goods,a.held,a.ship.goods]){
+  for(const k of ['shot','powder','gunparts'])delete b[k]
+ }
+ const next=new World(old),again=next.add('crew','Kestrel')
+ assert.equal(again.gold,p.gold)
+ assert.equal(again.id,p.id)
+ assert.equal(again.goods.powder,0)
+ assert.equal(again.ship.goods.shot,0)
+ assert.equal(again.held.gunparts,0)
+ again.district='kiln'
+ next.action(again,{type:'market',op:'buy',k:'powder',n:10})
+ assert.equal(again.goods.powder+again.ship.goods.powder,10)
+ assert.ok(again.gold<137)
+})
+test('a person reading while the other plays is not hit by the last frame of an attack',()=>{
+ const {p,e,game,tick,place}=opponent()
+ const peer=game.add('peer','Peer')
+ place(e.x+48,e.z,peer)
+ tick(6);assert.ok(e.wind)
+ game.action(p,{type:'still',value:true});tick(35)
+ assert.equal(p.hp,100)
+ assert.equal(e.wind,0)
+ game.action(p,{type:'still',value:false});tick(1)
+ assert.equal(p.hp,100)
+})
+test('every fighting style can carry its own weapon from preparation through recovery',()=>{
+ for(const [kind,f] of Object.entries(fighters)){
+  const {group,update}=makePerson(kind)
+  const e={kind,gun:f.gun,target:3,angle:0,aimY:1.4,aimX:0,aimZ:-5,x:0,z:0,y:0}
+  for(const move of ['cut','shove','thrust','feint','crush','pair','return','knife',...(f.gun?['shot']:[])]){
+   Object.assign(e,{move,wind:2,duration:1,close:kind==='archer'})
+   for(let i=0;i<35;i++){
+    const t=1+i/20
+    if(i===20){e.wind=0;e.swung=2}
+    update(t,0,0,false,e,t)
+    group.updateMatrixWorld(true)
+    if(f.gun&&move==='shot'&&i===15)assert.ok(group.getObjectByName(f.gun).visible)
+    group.traverseVisible(o=>assert.ok(o.matrixWorld.elements.every(Number.isFinite),kind+' '+move))
+   }
+  }
+ }
+})

@@ -17,6 +17,7 @@ export const tech={
  arms:{name:'Armoury',icon:'bow',col:3,row:0,parents:['forge','fibre'],cost:{bar:2,cloth:1}},
  letters:{name:'Scholarship',icon:'compass',col:3,row:1,parents:['fibre','herb'],cost:{cloth:1,spirit:1}},
  tonic:{name:'Physic',icon:'hp',col:3,row:2,parents:['herb'],cost:{spirit:2,food:2}},
+ locks:{name:'Gunsmithing',icon:'musket',col:4,row:0,parents:['arms'],cost:{bar:2,peg:2}},
  master:{name:'Mastery',icon:'gold',col:4,row:1,parents:['arms','letters','tonic'],cost:{ink:2,bar:2,spirit:1}}
 }
 export const learned=(ws,id)=>id==='roots'||ws?.known[id]===true
@@ -29,6 +30,7 @@ const catalog=[
  ['table','Crafting table','Stations','roots',1.5,.8,1.15,0,4,{wood:2,stone:1},'Pin, bind and shape timber. Start here to learn new trades.'],
  ['kiln','Bellows furnace','Stations','fire',1.1,1,1.72,0,6,{stone:3,wood:1},'Smelt iron into steel billets for the weapons bench.'],
  ['bench','Weapons bench','Stations','forge',1.6,.8,1.53,1,8,{wood:2,bar:1,peg:1},'Hone blades and tune bows. Forge personal arms and armour.'],
+ ['gunsmith','Gunsmith’s bench','Stations','locks',1.65,.8,1.48,1,12,{wood:3,bar:1,peg:1},'Make ammunition, gun parts and firearms. Mastery unlocks the hunting rifle and bayonet.'],
  ['pot','Copper range','Stations','salt',1,.8,1.37,1,5,{stone:2,peg:1},'Cook provisions for the road or serve a hot meal here.'],
  ['loom','Birch loom','Stations','fibre',1.2,.6,1.68,1,5,{wood:2,peg:1},'Weave flax linen for fine furnishings, bandages and armour.'],
  ['still','Apothecary still','Stations','herb',1.3,.7,1.5,1,7,{ore:1,stone:2,peg:1},'Distil extracts for tonics and strong lamp oil.'],
@@ -74,6 +76,14 @@ export const recipes={
  sword:['bench','Steel blade','arms',{bar:3,peg:1},'steel',1,'Upgrade your sword to 46 base damage.'],
  mail:['bench','Riveted coat','arms',{bar:3,cloth:1},'coat',1,'Permanent armour halves incoming damage.'],
  arsenal:['bench','Master temper','master',{bar:1},'both',720,'Hone both tools and weapons together.'],
+ parts:['gunsmith','Gun parts','locks',{bar:1,peg:1},'gunparts',3,'Trade them or use them here to make a gun.'],
+ powder:['gunsmith','Powder','locks',{gold:2},'powder',10,'Prepare ten charges from imported powder.'],
+ shot:['gunsmith','Shot','locks',{ore:1},'shot',10,'Ten rounds for any firearm.'],
+ pistol:['gunsmith','Flintlock pistol','locks',{gunparts:2,wood:1},'pistol',1,'Quick to draw. 25 m range, 2.8 s reload.'],
+ musket:['gunsmith','Infantry musket','locks',{gunparts:3,wood:2},'musket',1,'Strong opening shot. 46 m range, 4.6 s reload.'],
+ scatter:['gunsmith','Blunderbuss','locks',{gunparts:3,bar:1},'scatter',1,'Seven pellets in a wide cone. 14 m range, 4.1 s reload.'],
+ rifle:['gunsmith','Hunting rifle','master',{gunparts:5,bar:2,wood:2},'rifle',1,'Precise up to 78 m. Allow 5.8 seconds to reload.'],
+ bayonet:['gunsmith','Socket bayonet','master',{bar:1,gunparts:1},'bayonet',1,'Adds a thrust to your musket, even when empty.'],
  serve:['pot','Serve chowder','salt',{food:1},'meal',1,'Restore 60 health and fill your hunger.'],
  preserve:['pot','Hunter’s stew','salt',{food:2},'stew',2,'Pack two stews for hunger and endurance.'],
  feast:['pot','Guild banquet','master',{food:3,spirit:1},'stew',6,'Pack six stews for the expedition.'],
@@ -96,7 +106,7 @@ export const duration=(b,seconds)=>seconds+comfort(b)*15
 export function useError(w,p,b,id){
  const [,,need,cost,key,n]=recipes[id]
  if(!learned(w.workshop,need))return 'Study '+tech[need].name
- if(['steel','axe','coat','bow','drill'].includes(key)&&p.gear[key])return 'Already equipped'
+ if(['steel','axe','coat','bow','drill','pistol','musket','scatter','rifle','bayonet'].includes(key)&&p.gear[key])return 'Already equipped'
  if(key==='rest'&&p.workshop?.rest>w.time)return 'Rest again in '+Math.ceil(p.workshop.rest-w.time)+'s'
  if(key==='meal'&&p.hp>=100&&p.food>=100)return 'Already full'
  const until=w.time+duration(b,n)-5

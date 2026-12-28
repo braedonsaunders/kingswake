@@ -1,3 +1,4 @@
+import {armedTool} from '../shared/arms.js'
 import {give as credit,pay as debit} from './goods.js'
 import {ships,shipOf,steamAt,stopped,lagOf,fare,stay,callsAt,wheelGone,givesIn,mended} from '../shared/steamers.js'
 import {headOf} from '../shared/ferries.js'
@@ -220,7 +221,7 @@ export function alarm(world,p,id,why){
  const free_=posts.map(([x,z,y])=>[x,z,y,hypot(x-q.x,z-q.z)+abs(y-q.y)*4]).sort((a,b)=>b[3]-a[3]).filter(o=>o[3]>5)
  for(let i=0;i<many;i++){
   const [x,z,y0]=free_[i%free_.length],f=standing(x,z,y0+.2),kind=watchmen[i],at=toWorld(s,x,z)
-  w.province.enemies.push({id:++w.serial,wild:true,kind,name:kind==='captain'?'Sergeant of the Line':'Guard of the Line',group:'steam:'+id,index:i,hp:kind==='captain'?110:round(fighters[kind].hp*.8),x:at.x,z:at.z,y:f?.[0]??y0,angle:0,walk:0,wind:0,next:w.time+2.2+i*.5,beat:0,deck:{id,x,z,y:f?.[0]??y0}})
+  w.province.enemies.push({id:++w.serial,wild:true,kind,gun:i===2?'musket':undefined,name:kind==='captain'?'Sergeant of the Line':'Guard of the Line',group:'steam:'+id,index:i,hp:kind==='captain'?110:round(fighters[kind].hp*.8),x:at.x,z:at.z,y:f?.[0]??y0,angle:0,walk:0,wind:0,next:w.time+2.2+i*.5,beat:0,deck:{id,x,z,y:f?.[0]??y0}})
  }
  (p.line??={}).barred=w.time+DAY;say(world,id,'alarm',{by:p.id,why:many?why:'white'})
 }
@@ -248,7 +249,7 @@ function box(world,p,a){
  if(loud)wanted(world,p,2,'steamer')
 }
 function purse(world,p,a){
- const d=deckOf(p),{w}=world,i=a.i;if(!d||!Number.isInteger(i)||i<0||i>=places.length||!['sword','bow'].includes(p.tool))return
+ const d=deckOf(p),{w}=world,i=a.i;if(!d||!Number.isInteger(i)||i<0||i>=places.length||!armedTool(p.tool))return
  const s=places[i],b=page(w,d.id),day=today(w.time);if(hypot(s.x-d.x,s.z-d.z)>2.8||abs(d.y-[Y0,Y1,Y2][s.l])>1.2)return
  if(b.day!==day){b.day=day;b.purse=[]}
  if(!(b.alarm?.until>w.time))alarm(world,p,d.id,'purse')
@@ -259,7 +260,7 @@ function purse(world,p,a){
 }
 // A sword out on a passenger deck. There is a moment to think better of it.
 function drawn(world,p,now){
- const d=deckOf(p),L=p.line??={};if(!['sword','bow'].includes(p.tool)){L.drawn=0;return}
+ const d=deckOf(p),L=p.line??={};if(!armedTool(p.tool)){L.drawn=0;return}
  const b=page(world.w,d.id);if(b.alarm?.until>now)return
  if(!L.drawn){L.drawn=now;say(world,d.id,'steel',{by:p.id});return}
  if(now-L.drawn>5.5){L.drawn=0;alarm(world,p,d.id,'steel');wanted(world,p,1,'steamer')}

@@ -1,3 +1,4 @@
+import {armedTool} from '../shared/arms.js'
 import {dogOf,gifts,allDogs} from '../shared/dogs.js'
 import {rounds,way} from '../shared/rounds.js'
 import {hourOf} from '../shared/attend.js'
@@ -60,7 +61,7 @@ export function makeDogs(g,{send,note}){
   if(!on){if(!g.scenery)return;on=arrive(t);if(!on)return}
   const o=on,me=t.local(q.x,q.z),dx=me.x-o.x,dz=me.z-o.z,far=hypot(dx,dz),level=abs(q.y-o.y)<1.6
   if(g.clock-(o.asked||-9)>2){o.asked=g.clock;o.wet=weatherAt(g.w.time,q.x,q.z).rain>.3}
-  const scared=['sword','bow'].includes(g.p.tool)&&far<7,want={},follow=g.clock-o.heel<150&&!q.swim&&!g.p.flight,still=g.pace<.05
+  const scared=armedTool(g.p.tool)&&far<7,want={},follow=g.clock-o.heel<150&&!q.swim&&!g.p.flight,still=g.pace<.05
   let speed=0
   if(petting){
    const k=g.clock-petting.at

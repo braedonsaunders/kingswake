@@ -1,4 +1,4 @@
-import {give,reward} from './goods.js'
+import {pay,give,reward} from './goods.js'
 import {initJustice,leaveJustice,prepareJustice,finishJustice,brandish,justiceEvent} from './justice.js'
 import {holdTool} from '../shared/kit.js'
 import {nearbyGrove} from '../shared/grove.js'
@@ -19,7 +19,7 @@ import {doorway} from '../shared/foundation.js'
 
 // Gear, injuries, timing and progression belong to the person. The pose is
 // where they stand on the lake, and that is what collides and takes hits.
-const linked=['id','name','hp','guard','aim','tool','gear','skills','perks','stamina','keeps','bashAt','cutAt','dodgeAt','chain','workshop','down']
+const linked=['id','name','hp','guard','aim','tool','gear','skills','perks','stamina','keeps','bashAt','cutAt','dodgeAt','chain','workshop','loaded','reload','gunAt','thrustAt','spar','challenge','stagger','exposed','heavyAt','goods','down']
 function avatar(p){
  const q=p.travel
  if(!Object.hasOwn(q,'skills')){
@@ -36,6 +36,8 @@ export function initMarches(world){
  })
  const area=world.marches={
   w:v,t:atlas,nodes:[],active:new Map(),cool:world.cool,
+  load:q=>pay(world.active.get(q.id),{powder:1,shot:1}),
+  away:q=>world.still.has(q.id)||!world.active.has(q.id),
   loose:(q,at)=>!q.deck&&loose(world,q,at),onDeck:e=>e.deck.hull?boarderTick(world,e):guardTick(world,e),
   emit:msg=>{
    const event=justiceEvent(world,msg)
@@ -109,7 +111,7 @@ export function marchAction(world,p,a){
  area.active.set(p.id,q)
  const {combat}=area,cuts=combat.cuts.length,shots=combat.shots.length
  combatAction(area,q,a)
- if(combat.cuts.length>cuts||combat.shots.length>shots)brandish(world,p,combat.shots.length>shots)
+ if(combat.cuts.length>cuts||combat.shots.length>shots)brandish(world,p,combat.shots.length>shots||!!combat.cuts.at(-1)?.gun)
 }
 export function tickMarches(world){
  const area=world.marches,{w}=area

@@ -28,6 +28,7 @@ function pose(w,p,tool,extra={}){
 const face=(q,t)=>Math.atan2(t.x-q.x,q.z-t.z)
 function assault({w,p,d},tool='sword'){
  if(tool==='bow')p.gear.bow=true
+ if(tool==='pistol'){p.gear.pistol=true;p.loaded={pistol:true}}
  Object.assign(p.travel,d.world(1.6,35))
  pose(w,p,tool,{yaw:face(p.travel,d.emissary)})
  shore(w,p,'attack')
@@ -129,7 +130,7 @@ test('only accepted combat starts a disturbance, no client-supplied crime or tar
  assert.equal(v.enemies.length,0)
 })
 
-for(const tool of ['sword','bow'])test(tool+' contacts a resident nonlethally, never pays rewards or leaks proxy actors',()=>{
+for(const tool of ['sword','bow','pistol'])test(tool+' contacts a resident nonlethally, never pays rewards or leaks proxy actors',()=>{
  const group=crew(),{w,p,v,d,events}=group
  const {gold}=p,post=()=>JSON.stringify(d.npc.map(n=>[n.role,n.day||n].map(v=>v.x===undefined?v:[v.x,v.y,v.z]))),npc=post()
  assault(group,tool)

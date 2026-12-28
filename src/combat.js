@@ -1,3 +1,6 @@
+import {pad} from './pad.js'
+import {blows as tells} from '../shared/combat.js'
+import {guns,isGun,loadStages,bayonet} from '../shared/arms.js'
 import * as T from 'three'
 import {looksLike} from '../shared/raids.js'
 import {makePerson} from './people.js'
@@ -137,8 +140,8 @@ function fallen(scene,game,fx){
     }
     const blow=blows[m.kind]||blows.cut,way=course(game,m)
     const last=e.group!=null&&!game.w.enemies.some(o=>o!==e&&o.hp>0&&o.group===e.group)
-    if(last&&m.id===game.p.id)slow=game.clock
-    bodies.push({who,wait:blow.stop+.02,age:0,push:{x:way.x,z:way.z,force:blow.force*(last?1.45:1),high:m.kind==='head'?1.62:m.kind==='pierce'?1.25:1.3,
+    if(!game.reduceCombat&&last&&m.id===game.p.id)slow=game.clock
+    bodies.push({who,wait:game.reduceCombat?0:blow.stop+.02,age:0,push:{x:way.x,z:way.z,force:blow.force*(last?1.45:1),high:m.kind==='head'?1.62:m.kind==='pierce'?1.25:1.3,
       lift:m.kind==='heavy'||m.kind==='smash'?1:.6,twist:way.side,vx:0,vz:0}})
     if(bodies.length>9)bodies.shift().body?.dispose()
   }
@@ -149,7 +152,7 @@ function fallen(scene,game,fx){
     for(let i=bodies.length-1;i>=0;i--){
       const b=bodies[i];b.age+=dt
       if(!b.body){
-        const shake=.012*sin(b.age*230);b.who.group.position.x+=shake
+        const shake=game.reduceCombat?0:.012*sin(b.age*230);b.who.group.position.x+=shake
         if((b.wait-=dt/pace())>0)continue
         b.body=ragdoll(b.who,b.push,height)
       }
@@ -266,6 +269,18 @@ function effects(scene,game) {
   }
   function purse(o,n){for(let i=0;i<n;i++)coins.push({p:V(o.x,o.y,o.z),v:V(rnd()*2.4,2.6+Math.random()*1.4,rnd()*2.4),age:-i*.05,worth:!i,spin:Math.random()*9});if(coins.length>24)coins.splice(0,coins.length-24)}
   function event(m){
+    if(m.kind==='report'){
+      if(game.reduceCombat||distance(game.p,m.at)>48)return
+      const r=m.gun==='pistol'?.74:1.31,h=m.yaw,v=m.pitch
+      const dx=sin(h)*cos(v),dz=-cos(h)*cos(v)
+      const x=m.at.x+dx*r,y=m.at.y+sin(v)*r-.074,z=m.at.z+dz*r
+      flash({x,y,z},r*.75)
+      for(let i=0;i<9;i++){
+        const speed=.7+i*.65
+        puff(SMOKE,x,y,z,[dx*speed+rnd(),.58+sin(v)*speed+Math.random(),dz*speed+rnd()],[.73,.7,.61],r*(.13+.24*Math.random()),1+Math.random(),{alpha:.28,grow:3,drag:2})
+      }
+      return
+    }
     if(m.kind==='arrow'){
       const object=arrow.clone()
       scene.add(object)
@@ -279,7 +294,7 @@ function effects(scene,game) {
       }else{
         scene.remove(shot.object);arrows.delete(m.shot)
       }
-    }else if(m.at&&distance(game.p,m.at)<22&&m.kind!=='miss'){
+    }else if(!game.reduceCombat&&m.at&&distance(game.p,m.at)<22&&m.kind!=='miss'){
       const blow=blows[m.kind],foe=game.w.enemies.find(e=>e.id===m.enemy)||game.w.justice?.guards?.find(e=>e.id===m.enemy)
       const taken=m.kind==='hurt'||m.kind==='crack',way=course(game,m)
       const origin=V().copy(m.at)
@@ -324,10 +339,10 @@ function effects(scene,game) {
       scene.remove(a.object);arrows.delete(id)
     }
     const now=game.w.time,list=game.fighters?.()||[]
-    wake(dt,list,now)
+    if(!game.reduceCombat)wake(dt,list,now)
     for(const [e,who] of list){
       const left=e.wind-now,due=e.wind&&e.target===game.p.id&&e.move!=='arrow'&&left<parryWindow+.03&&left>.05
-      if(due&&warned.get(e.id)!==e.wind&&who.edge?.(hilt,tip)){
+      if(!game.reduceCombat&&due&&e.move!=='shot'&&warned.get(e.id)!==e.wind&&who.edge?.(hilt,tip)){
         warned.set(e.id,e.wind);glint(who,tip,e.move==='crush');game.sound?.emit?.('glint',{v:e.move==='crush'?.75:.5,at:{x:e.x,y:e.y+1.4,z:e.z}})
       }
     }
@@ -438,7 +453,7 @@ function combatHUD(game) {
     const cx=innerWidth/2,cy=innerHeight/2
     const hit=clock-(feedback?.time??-20)
     const near=w.enemies.filter(e=>distance(e,p)<18&&e.hp>0&&!e.calm)
-    const shown=game.mode==='play'&&(tally.length||p.stamina<100||near.length||p.tool==='bow'||hit<.73||incoming)
+    const shown=game.mode==='play'&&(tally.length||p.stamina<100||near.length||isGun(p.tool)||p.tool==='bow'||hit<.73||incoming)
     canvas.hidden=!shown
     if(!shown)return
     const ratio=min(devicePixelRatio,1.5)
@@ -462,7 +477,7 @@ function combatHUD(game) {
     let warning,deadline=Infinity
     const warn=(from,remaining,move,r,progress)=>{
       const bearing=atan2(from.x-p.x,p.z-from.z)-p.yaw-PI/2
-      const timed=remaining<=parryWindow
+      const timed=remaining<=parryWindow+.07
       const color=timed?safe:move==='crush'?hazard:accent
       const off=bearing+PI/2-Math.round((bearing+PI/2)/(2*PI))*2*PI
       arc(r,bearing-.61,bearing+.61,'#180f09aa',5)
@@ -479,10 +494,10 @@ function combatHUD(game) {
         ctx.beginPath();ctx.moveTo(-9,-13);ctx.lineTo(10,0);ctx.lineTo(-9,13);ctx.closePath();ctx.fill();ctx.restore()
         if(move!=='arrow')text(off>2.3||off<-2.3?'BEHIND YOU':off>0?'ON YOUR RIGHT':'ON YOUR LEFT',cx,cy+min(cx,cy)*.36,color,17)
       }
-      if(remaining>=deadline||p.tool!=='sword')return
+      if(remaining>=deadline)return
       deadline=remaining
-      const label=move==='arrow'?'ARROW':move==='crush'?'HEAVY':move==='knife'?'KNIFE':''
-      warning={label:p.stamina<costs.block?'STEP CLEAR':timed?(label?label+' · ':'')+'PARRY':label,color}
+      const label=tells[move]?.[4].toUpperCase()||''
+      warning={label:move==='shot'||p.tool!=='sword'?label+' · DODGE':p.stamina<costs.block?'STEP CLEAR':timed?(label?label+' · ':'')+'PARRY':label,color}
     }
     if(incoming)warn(incoming.pos,incoming.remain,'arrow',69,1-clamp(incoming.remain,0,1))
     near.sort((a,b)=>distance(a,p)-distance(b,p))
@@ -546,6 +561,21 @@ function combatHUD(game) {
           ctx.fill();ctx.lineWidth=1;ctx.strokeStyle=i===2&&p.chain===2?accent:'#edddbcaa';ctx.stroke()
         }
         ctx.globalAlpha=1
+      }
+    }
+    if(isGun(p.tool)&&!game.swim){
+      const k=p.tool,armed=p.loaded?.[k],rounds=min(p.goods?.powder||0,p.goods?.shot||0)
+      const progress=p.reload?.k===k?clamp((t-p.reload.start)/guns[k].reload,0,1):null
+      const trigger=pad.on?'RT':'Left click',thrust=bayonet(p)?(pad.on?'   RS thrust':'   X thrust'):''
+      const label=progress!=null?loadStages.findLast(a=>progress>=a[0])[2]+'  '+Math.ceil((1-progress)*guns[k].reload*10)/10+' s':
+        armed?'Loaded   ·   '+rounds+' spare'+thrust:rounds?trigger+' to load   ·   '+rounds+thrust:'Need powder and shot'+thrust
+      text(label,cx,cy+min(134,cy*.4),armed?ivory:accent,15)
+      if(progress!=null){
+        arc(21,-PI/2,PI*1.5,'#1b1714ad',4)
+        arc(21,-PI/2,PI*(2*progress-.5),accent,2.5)
+      }else if(armed){
+        const radius=6+guns[k].spread*cy*(1-charge*.66)
+        for(let i=0;i<4;i++)arc(radius,i*PI/2-.16,i*PI/2+.16,charge>.95?accent:ivory,2)
       }
     }
     if(p.tool==='bow'&&!game.swim){
@@ -634,6 +664,9 @@ function combatHUD(game) {
 // regular actor pass owns every live enemy and selects e.kind.
 // Pass the same game to makeHands().update for draw, bash and impact poses.
 export function makeCombat(scene,game) {
+  const reduced=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)')
+  const heard=new Map()
+  let lastStage='',lastShot=-10
   const fx=effects(scene,game),draw=combatHUD(game)
   const ring=foley(game),bodies=fallen(scene,game,fx)
   const camps=[],visible=new Set(),tally=draw.tally
@@ -656,7 +689,16 @@ export function makeCombat(scene,game) {
     }
   }
   function event(m){
-    answer(m)
+    if(m.kind==='report'){
+      const local=m.id===game.p.id
+      game.sound?.emit?.(guns[m.gun].sound,{at:local?undefined:m.at})
+      if(local){
+        held=0;lastShot=game.clock
+        if(!game.reduceCombat)pad.rumble(.87,.39,157)
+      }
+      return fx.event(m)
+    }
+    if(!game.reduceCombat)answer(m)
     bodies.event(m)
     const voiced=game.sound?.clash?.(m)
     if(!voiced)ring(m)
@@ -689,7 +731,8 @@ export function makeCombat(scene,game) {
         const strength=m.kind==='hurt'||m.kind==='parry'||m.kind==='heavy'?1:m.kind==='pierce'||m.kind==='head'?.18:.64
         const direction=m.from?atan2(m.from.x-game.p.x,game.p.z-m.from.z):null
         const blow=blows[m.kind]
-        game.feedback={kind:m.kind,n:m.n,fatal:m.fatal,time:game.clock,strength,direction,stop:m.kind==='hurt'?0:blow?.stop||.04,side:blow&&m.kind!=='hurt'?course(game,m).side:0}
+        if(!game.reduceCombat&&blow)pad.rumble(.37*strength,m.kind==='parry'?.96:.48,m.kind==='parry'?180:82)
+        game.feedback={kind:m.kind,n:m.n,fatal:m.fatal,time:game.clock,strength,direction,stop:game.reduceCombat||m.kind==='hurt'?0:blow?.stop||.04,side:blow&&m.kind!=='hurt'?course(game,m).side:0}
         if(m.n&&m.kind!=='hurt'&&m.kind!=='crack'){
           tally.push({n:m.n,at:{x:m.at.x,y:m.at.y+.35,z:m.at.z},big:blow?.power>1.4||m.fatal,fatal:m.fatal,time:game.clock,lean:Math.random()-.5})
           if(tally.length>8)tally.shift()
@@ -703,10 +746,23 @@ export function makeCombat(scene,game) {
   }
   function update(dt,camera){
     const {clock,p,aim,feedback}=game
+    game.reduceCombat=!!reduced?.matches
+    const now=game.w.time
+    for(const [e] of game.fighters?.()||[]){
+      const key=tells[e.move]?.[3]
+      if(key&&e.wind>now&&heard.get(e.id)!==e.wind&&distance(p,e)<24){
+        heard.set(e.id,e.wind)
+        game.sound?.emit?.(key,{at:{x:e.x,y:e.y+1.4,z:e.z}})
+      }
+    }
+    if(heard.size>128)for(const [id,end] of heard)if(now>end)heard.delete(id)
+    const r=p.reload,stage=r&&loadStages.findLast(a=>now>=r.start+(r.end-r.start)*a[0])?.[1]
+    if(stage&&stage!==lastStage)game.sound?.emit?.(stage)
+    lastStage=stage
     if(game.swing&&(!prev||prev>game.swing))held=0
     prev=game.swing
-    const aiming=aim&&p.tool==='bow'&&game.mode==='play'
-    held=aiming?min(1,held+dt/focusTime):0
+    const aiming=aim&&!p.reload&&(p.tool==='bow'||isGun(p.tool))&&game.mode==='play'
+    held=aiming?min(1,held+dt/(isGun(p.tool)?.32:focusTime)):0
     game.drawWeight=damp(game.drawWeight||0,smoothstep(held,0,.87),17,dt)
     zoom=damp(zoom,aiming?1:0,12,dt)
     if(game.mode==='play'){
@@ -714,11 +770,17 @@ export function makeCombat(scene,game) {
       // A good blow draws the eye in; the last one of a fight holds it there.
       const lean=given&&feedback.stop>.08&&age<.5?1-smoothstep(age,.06,.5):0,end=bodies.slow()
       punch=damp(punch,2.6*lean+(end>=0&&end<1.1?6.5*(1-smoothstep(end,.5,1.1)):0),18,dt)
+      if(game.reduceCombat)punch=0
       if(zoom>.001||punch>.01){
-        camera.fov-=zoom*(12+(game.sight||0))+punch
+        camera.fov-=zoom*(p.tool==='rifle'?23:12+(game.sight||0))+punch
         camera.updateProjectionMatrix()
       }
-      if(age<.34){
+      if(!game.reduceCombat&&clock-lastShot<.46){
+        const kick=1-smoothstep(clock-lastShot,.01,.46)
+        camera.rotation.x+=kick*(p.tool==='scatter'?.09:p.tool==='pistol'?.037:.062)
+        camera.rotation.z-=kick*.016
+      }
+      if(!game.reduceCombat&&age<.34){
         const kick=(feedback.strength||0)*(1-smoothstep(age,0,.34))
         if(given){
           // Thrown the way the blade went, and back.
@@ -730,7 +792,7 @@ export function makeCombat(scene,game) {
           camera.rotation.x+=.024*kick*cos(age*43)
         }
       }
-      if(game.dodge){
+      if(!game.reduceCombat&&game.dodge){
         const age=clock-game.dodge.time
         const weight=sin(PI*clamp(age/.41,0,1))
         camera.rotation.z-=.063*weight*game.dodge.r

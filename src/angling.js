@@ -1,3 +1,4 @@
+import {armedTool} from '../shared/arms.js'
 import {pad} from './pad.js'
 import './angling.css'
 import {castLane,findLane,charge,seam,spot,lures,rank,clamp,species} from '../shared/angling.js'
@@ -24,7 +25,7 @@ export function createAngling(g,{send,note,pose,chart,clear}){
  function enter(){
   if(!g.p||g.mode!=='play')return
   const law=g.p.justice
-  if(law?.until>g.w.time||law?.pursuit||law?.warning&&['sword','bow'].includes(g.p.tool))return note('Settle things with the watch before you fish.')
+  if(law?.until>g.w.time||law?.pursuit||law?.warning&&armedTool(g.p.tool))return note('Settle things with the watch before you fish.')
   if(g.swim)return note('Stand on the bank to fish')
   const book=g.p.angling
   if(!book)return

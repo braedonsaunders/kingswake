@@ -1,3 +1,5 @@
+import {isGun} from '../shared/arms.js'
+import {firearm,presentGun} from './firearms.js'
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { chainWindow } from '../shared/combat.js';
@@ -352,6 +354,7 @@ function bladeWake(scene) {
 }
 
 function assemble(kind,mats) {
+  if(isGun(kind))return firearm(kind);
   if(kind==='hands')return {group:new THREE.Group()};
   const p = new Part(mats);
   const parts = tools[kind](p, mats);
@@ -369,6 +372,14 @@ function assemble(kind,mats) {
 // finishes as the view model. The caller owns the group's GPU resources.
 export function makeTool(kind,gear={}) {
   if(kind==='steel') {kind='sword';gear={...gear,steel:true}}
+  if(isGun(kind)){
+    const model=firearm(kind);
+    model.blade.visible=kind==='musket'&&!!gear.bayonet;
+    if(!model.blade.visible)model.blade.removeFromParent();
+    model.charge.removeFromParent();
+    model.group.rotation.y=-Math.PI/2;
+    const root=new THREE.Group();root.add(model.group);return root;
+  }
   if(!Object.hasOwn(tools,kind))return new THREE.Group();
   const model=assemble(kind,surfaces());
   if(model.inlay){model.inlay.visible=!!gear.steel;model.blade.visible=!gear.steel}
@@ -428,7 +439,7 @@ export function makeHands() {
   }
 
   function update(dt, time, kind, swing, speed, aspect, game={}) {
-    if (!Object.hasOwn(tools,kind)) kind = 'axe';
+    if (!Object.hasOwn(tools,kind)&&!isGun(kind)) kind = 'axe';
     if (!equipped) equip(kind);
     if (equipped !== kind && transition >= 1) transition = 0;
     if (transition < 1) {
@@ -477,7 +488,7 @@ export function makeHands() {
     const s=swing>0?max(0,swing-min(max(0,swing-.34),stop*1.8)):0;
     if(hitAge>(feedback.stop??.048))stop=max(0,stop-dt*.8);
     block=damp(block,p.guard&&equipped==='sword'?1:0,22,dt);
-    focus=damp(focus,game.aim&&equipped==='bow'?1:0,10,dt);
+    focus=damp(focus,game.aim&&(isGun(equipped)||equipped==='bow')?1:0,10,dt);
 
     const wind = smooth(s,0,.207) * (1-smooth(s,.209,.425));
     const hit = smooth(s,.213,.479) * (1-smooth(s,.526,1));
@@ -486,7 +497,7 @@ export function makeHands() {
     const isLamp = equipped === 'lantern', isBow = equipped === 'bow';
     const thrust = equipped === 'drill' || equipped === 'shovel';
     const slash = equipped === 'sword';
-    const [dip, turn] = contact[equipped];
+    const [dip, turn] = contact[equipped]||[0,0];
     const a = isLamp || isBow ? 0 : hit, b = isLamp || isBow ? 0 : wind;
     const strike = isLamp || isBow ? 0 : follow;
     const lift = isLamp ? smooth(s,0,.39)*(1-smooth(s,.51,1)) : 0;
@@ -503,7 +514,7 @@ export function makeHands() {
       (isLamp ? .012 : -.197)+.024*sway-.194*b+.168*a
         +.32*strike-.45*lower+.013*sin(time*1.68),
       'YXZ');
-    model.group.rotation.y = facing[equipped]+(equipped==='drill' ? TAU*smooth(s,.085,.864) : 0)
+    model.group.rotation.y = (facing[equipped]||0)+(equipped==='drill' ? TAU*smooth(s,.085,.864) : 0)
       +.032*sin(time*1.933)+.029*sway;
     if (isLamp) {
       model.body.rotation.set(.088+.071*sin(phase)*walk,.13*sin(time*2.2),
@@ -531,7 +542,13 @@ export function makeHands() {
       grip.rotation.z-=.4*k;
     }
     let glow=0;
-    if(free){
+    if(isGun(equipped)){
+      left.visible=support.visible=true;
+      model.group.rotation.y=0;
+      presentGun(model,equipped,grip,left,p,game.w?.time||0,focus,x,lower,.054*sway+.021*breath,game.reduceCombat);
+      heel('grip').applyQuaternion(left.quaternion).add(left.position);
+      reach(support,pivot,-x-1.38,-3.36-6.2*lower,-3.11,left.quaternion,-1);
+    }else if(free){
       // Empty hands hang at your sides, and come into sight when you run.
       const drop=lower*5.5+fall+.31*pitchLag+1.55*(1-Math.min(1,run*1.25));
       const side=min(3.36,1.89*aspect),bob=.12*step+.037*breath;
@@ -564,9 +581,10 @@ export function makeHands() {
       }
     }else if(slash){
       model.inlay.visible=!!p.gear?.steel;model.blade.visible=!p.gear?.steel;
-      const reverse=combo===2, cleave=combo===3;
-      const prepare=smooth(s,0,.174), travel=smooth(s,.15,.496);
-      const through=smooth(s,.356,.61), settle=smooth(s,.545,1);
+      const reverse=combo===2, cleave=combo===3||game.power;
+      const strong=game.power;
+      const prepare=smooth(s,0,strong?.3:.174), travel=smooth(s,strong?.35:.15,strong?.72:.496);
+      const through=smooth(s,.356,.61), settle=smooth(s,strong?.73:.545,1);
       const active=prepare*(1-settle);
       const guard=block*(1-smooth(s,0,.12)*(1-smooth(s,.67,1)));
       const power=sin(PI*travel);
@@ -650,7 +668,7 @@ export function makeHands() {
       .applyQuaternion(grip.quaternion).add(grip.position);
     // Roll the whole view model together. The hands must stay on the bow
     // string, crank and grips even at the deepest point of a sidestep.
-    const slip=game.dodge;
+    const slip=!game.reduceCombat&&game.dodge;
     const duck=slip?sin(PI*smooth(time-slip.time,0,.47)):0;
     // At the butts the whole bow is held lower and further out, clear of the mark.
     calm=damp(calm,isBow&&game.sight?focus:0,8,dt);

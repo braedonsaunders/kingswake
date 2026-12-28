@@ -1,3 +1,4 @@
+import {armedTool} from '../shared/arms.js'
 import {burden,pileDistance,carried,chestSize,nearby} from '../shared/goods.js'
 import {shore as empty} from '../shared/firstLight.js'
 import {behind as hidden,walled} from './sightline.js'
@@ -108,7 +109,7 @@ export async function crossing(g,view,api){
     nextStep=g.walker.steps+1.45
     g.helm=null
     env.onFoot(.016,g.walker,true)
-    if(m.district&&!m.boarders&&['sword','bow'].includes(g.p.tool))g.stowTool?.()
+    if(m.district&&!m.boarders&&armedTool(g.p.tool))g.stowTool?.()
     resume()
    }
   }
@@ -417,7 +418,7 @@ export async function crossing(g,view,api){
   const grip=q.swim&&pierLanding(town,q,g.w.province)
   const target=q.swim?(grip?null:steps):g.youngsters.goal()||(pin?pin.here?null:pin:story?story.target:goal[2])
   const coords=chart.lonlat(q.x,q.z)
-  write('quest',!story&&pin?.here?'<strong>'+pin.name+'</strong>Within a hundred metres of here. Watch the compass':story?'<strong>'+story.title+'</strong>'+story.text:pin?`<strong>${pin.name||plans[pin.kind].name} · ${distance(q,pin)<2000?Math.round(distance(q,pin))+' m':(distance(q,pin)/1000).toFixed(1)+' km'}</strong>${pin===g.lakePin?'Pinned in your lake book · J':pin.port?(v.encounters?.[pin.id]?.cleared?'Search the chest by the fire':'Approach with a sword or bow'):point.name+' · C to change waypoint'}`:`<strong>${name}</strong>${goal[1]}`)
+  write('quest',!story&&pin?.here?'<strong>'+pin.name+'</strong>Within a hundred metres of here. Watch the compass':story?'<strong>'+story.title+'</strong>'+story.text:pin?`<strong>${pin.name||plans[pin.kind].name} · ${distance(q,pin)<2000?Math.round(distance(q,pin))+' m':(distance(q,pin)/1000).toFixed(1)+' km'}</strong>${pin===g.lakePin?'Pinned in your lake book · J':pin.port?(v.encounters?.[pin.id]?.cleared?'Search the chest by the fire':'Approach with a weapon'):point.name+' · C to change waypoint'}`:`<strong>${name}</strong>${goal[1]}`)
   const home_=g.holds.here()
   write('bar',beltSlots(p))
   write('goods',stock(carried(p))+(home_||g.players.length>1?`<span title="${home_?'Townspeople':'On the lake'}">${icon('people')}${home_?g.hearths[home_.id].folk.length:g.players.length}</span>`:''))
@@ -444,7 +445,7 @@ export async function crossing(g,view,api){
   const b=boating?null:underMallet(v.builds,q)
   if(b)prompt=plans[b.kind].name+' · '+b.count+'/'+b.total+(b.short?' · Needs '+b.short:' · Use mallet')
   if(site&&v.encounters?.[site.id]?.cleared)prompt='Recover the chest by the fire'
-  if(danger)prompt=['sword','bow'].includes(p.tool)?'':'<span class="warn">'+(pad.on?cap('RT')+' Draw your sword':'<kbd>Click</kbd> Draw your sword')+'</span>'
+  if(danger)prompt=armedTool(p.tool)?'':'<span class="warn">'+(pad.on?cap('RT')+' Draw your sword':'<kbd>Click</kbd> Draw your sword')+'</span>'
   const now=offer(danger)
   // The ownership message already says where to find Osric.
   document.getElementById('quest').hidden=!grip&&now?.text===g.first.reason

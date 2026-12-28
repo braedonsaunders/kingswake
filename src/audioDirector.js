@@ -1,3 +1,4 @@
+import {armedTool} from '../shared/arms.js'
 import {townAt} from '../shared/lakeside.js'
 import {inside as within} from '../shared/rules.js'
 import {towns} from '../shared/realm.js'
@@ -11,7 +12,7 @@ const wrap=a=>Math.atan2(sin(a),cos(a))
 const angle=(p,q)=>Math.atan2(q.x-p.x,p.z-q.z)
 // The same foe always has the same voice.
 const number=id=>Number.isFinite(+id)?abs(+id):[...String(id)].reduce((a,c)=>a*31+c.charCodeAt(0)|0,7)
-const armed=p=>p.tool==='sword'||p.tool==='bow'
+const armed=p=>armedTool(p.tool)
 const someone=(p,near,far,up=1.6)=>{const a=random()*2*PI,d=between(near,far);return {x:p.x+cos(a)*d,z:p.z+sin(a)*d,y:(p.y||0)+up}}
 
 // Watches the state of the game and decides what is heard: beds, weather,

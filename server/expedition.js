@@ -1,3 +1,4 @@
+import {isGun} from '../shared/arms.js'
 import {welcomeAboard} from './firstLight.js'
 import {unsold,osricLine} from '../shared/firstLight.js'
 import {gangway,dockStep,canBoard,boardPoint,atWheel} from '../shared/gangway.js'
@@ -101,7 +102,7 @@ export function expedition(world,p,a){
  const q=p.travel,land=world.w.province
  if(q.deck){
   if(a.op!=='move')return
-  holdTool(p,a.tool);p.guard=a.guard===true&&p.tool==='sword';p.aim=a.aim===true&&p.tool==='bow'
+  holdTool(p,a.tool);p.guard=a.guard===true&&p.tool==='sword';p.aim=a.aim===true&&(p.tool==='bow'||isGun(p.tool))
   return q.deck.hull?boardersMove(world,p,a):deckMove(world,p,a)
  }
  if(q.row){
@@ -188,7 +189,7 @@ export function expedition(world,p,a){
  if(a.op==='attack')return workShore(world,p,a,notify)
  if(a.op!=='move')return
  holdTool(p,a.tool)
- p.guard=a.guard===true&&p.tool==='sword';p.aim=a.aim===true&&p.tool==='bow'
+ p.guard=a.guard===true&&p.tool==='sword';p.aim=a.aim===true&&(p.tool==='bow'||isGun(p.tool))
  const {x,z,yaw,pitch}=a
  if(![x,z,yaw,pitch].every(Number.isFinite))return send()
  const dx=x-q.x,dz=z-q.z,d=Math.hypot(dx,dz)

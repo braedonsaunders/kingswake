@@ -1,3 +1,4 @@
+import {costs} from '../shared/combat.js'
 import {carried} from '../shared/goods.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
@@ -283,7 +284,7 @@ test('road combat uses the shared kit, pays one chest to two arrivals, persists 
  ticks(w,4)
  assert.ok(e.hp<hp,'shore sword hits an actual guard')
  w.action(p,{type:'combat',move:'dodge',fwd:0,right:-1})
- assert.equal(p.stamina,72)
+ assert.equal(p.stamina,100-costs.light-costs.dodge)
  for(const foe of v.enemies)w.marches.strike(foe,p.travel,foe.hp)
  const before=carried(p),own=p.gold
  setup(friend,c.x,c.z+1)

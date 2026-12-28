@@ -1,3 +1,4 @@
+import {armedTool} from '../shared/arms.js'
 import {racers,pace,tips,rematch} from '../shared/youngsters.js'
 import {nextEcho} from '../shared/echoes.js'
 import './youngsters.css'
@@ -79,7 +80,7 @@ export function makeYoungsters(g,{send,note,converse,resume}){
   if(!q||!g.towns?.crowd){if(race)over('left');return}
   if(g.clock-looked>.35||!list.length&&g.clock-looked>1){
    looked=g.clock;const id=town();list=id?g.towns.crowd(id).filter(k=>voice[k.h.q.as]!==undefined).map(k=>({...k,name:id,world:()=>k.at()})):[]
-   const cross=g.p.gear&&!g.p.gear.sheathed&&['sword','bow'].includes(g.p.tool)
+   const cross=g.p.gear&&!g.p.gear.sheathed&&armedTool(g.p.tool)
    const near=list.map(k=>[hypot(k.x-q.x,k.z-q.z),k]).sort((a,b)=>a[0]-b[0])
    if(near.length&&!race&&g.mode==='play'){
     const [d,k]=near[0]

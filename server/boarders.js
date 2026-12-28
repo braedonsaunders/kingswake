@@ -1,3 +1,4 @@
+import {armedTool} from '../shared/arms.js'
 import {prize as splitPrize} from './goods.js'
 import {hullPlan,deckId} from '../shared/hullDeck.js'
 import {hulls,specs,beamOf,offset,range} from '../shared/navy.js'
@@ -36,8 +37,8 @@ function muster(world,s,e){
  // They stand together, further along the deck, and never on both sides of you.
  const room=[1,-1].map(f=>plan.spots.filter(o=>o.l===0&&(o.z-at.z)*f>3.1&&apart(o,at)<max(7,L*.4))),waist=room[0].length>=room[1].length*.6?room[0]:room[1],stern=plan.spots.filter(o=>o.l===1&&abs(o.x)<1.6)
  const the=/^The /.test(e.name)?'the '+e.name.slice(4):e.name
- const put=(kind,q,i,name)=>{const W=toWorld(e,q.x,q.z);w.province.enemies.push({id:++w.serial,wild:true,kind,name,group:group(e),index:i,sailor:true,captain:e.company,hp:round(fighters[kind].hp*(kind==='captain'?.75:.7)),x:W.x,z:W.z,y:q.y,angle:0,walk:0,wind:0,stun:w.time+(kind==='captain'?2:1.5+i*.75),next:w.time+3+i*.7,...(kind==='captain'?{waits:w.time+16}:{}),beat:i,deck:{id:deckId(e),hull:e.hull,x:q.x,z:q.z,y:q.y}})}
- for(let i=0;i<max(1,n);i++){const q=pick(waist.length?waist:plan.spots);put(['bandit','outrider','bandit','vanguard','outrider'][i%5],q,i,'Hand of '+the)}
+ const put=(kind,q,i,name)=>{const W=toWorld(e,q.x,q.z);w.province.enemies.push({id:++w.serial,wild:true,kind,name,group:group(e),index:i,gun:fighters[kind].gun,sailor:true,captain:e.company,hp:round(fighters[kind].hp*(kind==='captain'?.75:.7)),x:W.x,z:W.z,y:q.y,angle:0,walk:0,wind:0,stun:w.time+(kind==='captain'?2:1.5+i*.75),next:w.time+3+i*.7,...(kind==='captain'?{waits:w.time+16}:{}),beat:i,deck:{id:deckId(e),hull:e.hull,x:q.x,z:q.z,y:q.y}})}
+ for(let i=0;i<max(1,n);i++){const q=pick(waist.length?waist:plan.spots);put(['corsair','outrider','duelist','vanguard','mauler'][i%5],q,i,'Hand of '+the)}
  if(lead){const q=pick(stern.length?stern:plan.spots);put('captain',q,n,'Master of '+the)}
  e.men=max(1,n)
 }
@@ -59,7 +60,7 @@ export function storm(world,p){
  const foe=crewOf(world,e).filter(o=>abs(o.deck.y-q.y)<1).sort((a,c)=>hypot(a.deck.x-q.x,a.deck.z-q.z)-hypot(c.deck.x-q.x,c.deck.z-q.z))[0]
  if(foe)yaw=Math.atan2(foe.deck.x-q.x,-(foe.deck.z-q.z))
  p.travel={x:0,z:0,y:q.y,yaw:0,pitch:0,steps:0,swim:false,depth:0,safe:w.time+1.6,deck:{id:deckId(e),hull:e.hull,x:q.x,z:q.z,y:q.y,yaw}};p.safe=w.time+1.6;p.walkAt=w.time;p.walkCredit=1
- if(!['sword','bow'].includes(p.tool))holdTool(p,'sword')
+ if(!armedTool(p.tool))holdTool(p,'sword')
  standOn(p,e);b.foot=true;b.how=''
  send(world,p,{tool:p.tool,haul:wet,boarders:{op:'over',id:e.id,name:e.name,side:ours(s,e)}});say(world,s,'storm',{by:p.id,name:e.name})
 }

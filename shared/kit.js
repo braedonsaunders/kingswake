@@ -1,3 +1,4 @@
+import {guns,isGun} from './arms.js'
 import {suppliesAt} from './stores.js'
 import {tools,names,built,afford} from './rules.js'
 
@@ -8,6 +9,7 @@ export const supplies={
  oil:{name:'Beacon oil',skill:'Glasswork',icon:'lantern',cost:{wood:2,food:1},batch:2,desc:'Pour into the lantern. Extend its throw for three minutes.'}
 }
 export const toolUse={
+ ...Object.fromEntries(Object.entries(guns).map(([k,g])=>[k,['Fighting',g.desc+' '+g.range+' m range. '+g.reload+' s reload. Uses one powder and one shot.']])),
  axe:['Logging','Set the fall with your final stroke. Wait for the trunk to settle, then split it for timber.'],
  pick:['Mining','Break ironstone to stock your crew with stone and iron. Wedges speed the work.'],
  shovel:['Mining','Cut into a slope. Right click or hold Z to raise the ground or dam a channel for one stone per load.'],
@@ -17,7 +19,7 @@ export const toolUse={
  drill:['Mining','Bore a passage through rock. Advance after each cut.'],
  lantern:['Exploration','Carry a flame into darkness. Beacon oil gives a wider pool of light.']
 }
-export const owns=(p,k)=>!!(tools.includes(k)&&(!['drill','bow'].includes(k)||p.gear[k])||Object.hasOwn(supplies,k)&&p.goods?.[k]>0)
+export const owns=(p,k)=>!!(tools.includes(k)&&(!isGun(k)&&!['drill','bow'].includes(k)||p.gear[k])||Object.hasOwn(supplies,k)&&p.goods?.[k]>0)
 export const title=(p,k)=>k==='hands'?'Empty hands':k==='sword'&&p.gear.steel?'Steel blade':k==='axe'&&p.gear.axe?'Hardwood axe':names[k]||supplies[k]?.name
 // Empty hands are a stance. They never consume a slot or count as equipment.
 export function holdTool(p,k){

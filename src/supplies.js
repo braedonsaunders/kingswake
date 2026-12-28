@@ -94,6 +94,22 @@ const make={
  },
  cloth(b){bolt(b,0,-.24,-.17,.155,1.12,0x2f4f6b,.02);bolt(b,0,-.24,.17,.155,1.12,0x8a2f2a,-.03);bolt(b,0,.03,0,.155,1.12,0xc7a052,.04)},
  furs(b){b.put('pelt',0,-.3,0,.2,1.05);b.put('pelt',.03,-.2,.03,.5,.92)},
+ powder(b){
+  lathe(b,'oak',0x834722,0,-.49,0,[[.001,0],[.34,0],[.41,.45],[.34,.88],[.001,.88]],24)
+  for(const y of [-.4,-.21,.1,.29])lathe(b,'brass',0x514738,0,y,0,[[.35,0],[.41,0],[.41,.064],[.35,.064]],24)
+  lathe(b,'oak',0xe1c387,.13,.38,0,[[.066,0],[.073,.08],[.001,.08]],12)
+ },
+ shot(b){
+  for(let i=0;i<3;i++)for(let x=0;x<3-i;x++)for(let z=0;z<3-i;z++)
+   lathe(b,'brass',0x636568,(x-1+i*.5)*.34,-.25+i*.25,(z-1+i*.5)*.34,Array.from({length:13},(_,j)=>[.001+.174*sin(j*PI/12),-.174*cos(j*PI/12)]),18)
+ },
+ gunparts(b){
+  for(const z of [-.14,.07,.28]){
+   b.tube('brass',0x545860,[[-.55,-.13,z],[.55,-.13,z]],.092,16)
+   for(const x of [-.46,.3])b.tube('brass',brass,[[x,-.13,z],[x+.081,-.13,z]],.1,16)
+  }
+  b.put('hammer',0,.03,0,1.16,1.27,null,PI/2)
+ },
  tools(b){b.put('saw',-.02,-.03,-.06,0,1.5,null,PI/2);b.put('hatchet',-.22,.02,.05,.5,1.4,null,PI/2);b.put('hammer',.24,.05,.08,-.5,1.35,null,PI/2)}
 }
 export const drawn=k=>Object.hasOwn(make,k)

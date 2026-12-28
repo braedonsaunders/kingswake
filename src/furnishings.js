@@ -97,6 +97,19 @@ const make={
   for(let k=0;k<4;k++)band(w,'canvas',24,(i,e)=>{const a=i/24*tau,u=(k+e)/4,h=.05+.045*(1-sin(a))/2,g=1-.09*(k%2?1-e:e);return [[.17*cos(a)*g*(sin(a)>0?.75:1.25),h*(u*2-1),.23*sin(a)*g],norm([cos(a),0,sin(a)]),a*.1,u*.2,0x6b3f2a,.7+.3*u]})
   w.tube('brass',worn,[[0,-.01,.22],[0,0,.36]],t=>.03-.018*t,10)
  },
+ gunsmith(b){
+  frame(b,1.52,.72,.8,{leg:.06,c:walnut});top(b,.85,1.6,.8,.085,0x895538)
+  for(const f of sides)post(b,f*.72,.84,-.33,.6,.04,walnut)
+  for(const y of [1.12,1.39]){
+   rail(b,[-.76,y,-.33],[.76,y,-.33],.026,.055,oak)
+   for(const x of [-.49,.23])b.tube('brass',worn,[[x,y,-.32],[x,y,-.19],[x,y+.06,-.19]],.013,8)
+   b.tube('oak',walnut,[[-.67,y+.034,-.245],[-.3,y+.112,-.245],[.43,y+.112,-.245]],t=>t<.26?.066:.027,12)
+   b.tube('brass',0x4d5357,[[-.3,y+.15,-.245],[.68,y+.15,-.245]],.019,12)
+   for(const x of [-.22,.32])b.tube('brass',worn,[[x,y+.132,-.245],[x+.025,y+.132,-.245]],.044,10)
+  }
+  goods(b,['vice',-.53,.86,.18,0,1],['hammer',.02,.89,.25,1.3,.92,null,PI/2],['anvil',.51,.67,.01,.2,.52])
+  top(b.at(0,-.6,0),.8,1.3,.5,.03,walnut,4)
+ },
  bench(b){
   frame(b,1.52,.72,.8,{leg:.055,c:walnut});top(b,.85,1.6,.8,.085,0x8f6340)
   // The rack behind: swords, an axe, a shield half finished.

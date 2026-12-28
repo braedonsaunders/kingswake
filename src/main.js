@@ -1,3 +1,4 @@
+import {isGun,armedTool,bayonet} from '../shared/arms.js'
 import {carried,suppliesAt} from '../shared/goods.js'
 import {makeLine} from './line.js'
 import {makeSoar} from './soar.js'
@@ -245,7 +246,7 @@ function mode(k){
   $('planner').classList.remove('aiming')
  }
  // Nobody reads a map in the street with a sword out. Reading is not a threat.
- if(k!=='play'&&g.mode==='play'&&g.walker&&!g.walker.deck&&g.p?.district&&['sword','bow'].includes(g.p.tool)&&!g.fight&&!g.p.justice?.level){stow(false);send('expedition',{op:'stow'})}
+ if(k!=='play'&&g.mode==='play'&&g.walker&&!g.walker.deck&&g.p?.district&&armedTool(g.p.tool)&&!g.fight&&!g.p.justice?.level){stow(false);send('expedition',{op:'stow'})}
  if(k!=='dialog')g.parley.leave()
  if(g.clean)cleanView(false)
  if(k==='loading')veiled=0
@@ -374,11 +375,13 @@ function crewList(){
   const here=by?escaped(o.name)+' is aboard with you':d<30&&escaped(o.name)+' is right here with you'
   // One ship for the two of you, if they are anywhere near the water.
   const sign=!same&&lead&&lead.id!==g.p.id&&whereabouts(lead)?btn('Sail with '+escaped(o.name)+`<span class="desc">one ship, two pairs of hands · ${escaped(lead.ship.name)}</span>`,'mate-'+lead.id):''
+  const bout=g.p.spar===o.id?btn('End sparring','spar-'+o.id):!g.p.spar&&me?.foot&&at?.foot&&d<=12?
+   btn((g.p.challenge?.id===o.id?'Accept sparring invitation from ':'Invite to spar · ')+escaped(o.name)+'<span class="desc">No injuries. First to 100 damage wins.</span>','spar-'+o.id):''
   const share=track?btn('Share '+escaped(rumours[track].title)+' with '+escaped(o.name),'lead-'+o.id+'-'+track):''
   const j=o.justice,help=me?.foot&&at?.foot&&d<=4&&j?j.boards&&j.until>g.w.time?
    btn('Free '+escaped(o.name)+' from the stocks','free-'+o.id+'-'+j.until):
    j.level?btn('Pay the fine for '+escaped(o.name)+' · '+j.fine+' crowns','cover-'+o.id+'-'+j.fine):'':''
-  return (here?'<p class="with">'+here+'</p>':btn('Join '+escaped(o.name)+`<span class="desc">${o.flight?'up in a balloon':!at?'on the way':(at.foot?'ashore':at.yard?'in the shipyard':'at sea')+(d<Infinity?' · '+apart(d)+' away':'')}</span>`,'rejoin-'+o.id))+help+sign+share
+  return (here?'<p class="with">'+here+'</p>':btn('Join '+escaped(o.name)+`<span class="desc">${o.flight?'up in a balloon':!at?'on the way':(at.foot?'ashore':at.yard?'in the shipyard':'at sea')+(d<Infinity?' · '+apart(d)+' away':'')}</span>`,'rejoin-'+o.id))+help+bout+sign+share
  }).join('')+(g.p.mate?btn('Take your own ship<span class="desc">it is laid alongside</span>','mate-leave'):'')+'</div>'
 }
 async function rejoined(m){
@@ -414,14 +417,14 @@ const thumbs=[
  ['Water','Walk in at a beach to swim. Press the left stick in for a fast stroke, hold B to dive and A to surface. Look for treasure beneath floating markers. Your last breath is reserved for the swim back up. With the spade, RT digs and LT fills. D-pad up changes the shape, left and right the size.'],
  ['Sailing','D-pad up and down raise and reef the sails. The left stick steers. A drops anchor. Press the left stick in and hold it for a burst of speed. Hold LT to lay the guns, then RT to fire. Look over a rail for a broadside, or use LB and RB. X docks, boards and salvages. Hold Y for the pilot, fast passage and your crew.'],
  ['Fishing','Fish is on the wheel. Hold RT and let go in the gold to cast. A tempts a trophy. RT sets the hook, then reel with it and lean against the fish with the left stick. Ease off before the line snaps. You will feel it.'],
- ['Port life','Read local rumours and answer strangers under Quests. People startle when you draw a sword or bow, so tap Y to stow it. If the watch charges you, pay with D-pad left, or give yourself up with View and stand in the stocks. A warrant follows you across the lake.'],
- ['Combat','With a sword, hold LT to guard and strike with RT. B dodges. Strike while guarding for a bash at rank 2. Time your guard to parry. Chain three strikes against shields. With a bow, hold LT to steady and pull RT to shoot. With anything else in hand LT raises the spyglass.']]
+ ['Port life','Read local rumours and answer strangers under Quests. People startle when you draw a weapon, so tap Y to stow it. If the watch charges you, pay with D-pad left, or give yourself up with View and stand in the stocks. A warrant follows you across the lake.'],
+ ['Combat','With a sword, hold LT to guard and strike with RT. B dodges. Press the right stick for a heavy attack. Strike while guarding to shove, or bash at rank 2. With a gun, use LT to aim and RT to load or fire. Press the right stick to thrust with a fitted bayonet. Time your guard to parry. Chain three strikes against shields. With a bow, hold LT to steady and pull RT to shoot. With anything else in hand LT raises the spyglass.']]
 // Everything there is to know about the hands. One subject at a time.
 const lessons={
  'On foot':{keys:[['W A S D','Walk'],['Shift','Run'],['Space','Jump'],['E','Talk, open, sit, pick up'],['1 – 8','Take out a tool'],['R','Put it away, or draw it again'],['Tab','Map, quests, gear, skills'],['J','Lake Book'],['T','Spyglass, tap or held'],['N','Open the shipyard or return to your ship at sea'],['Z','Wave, cheer, clap or dance'],['Enter','Write to everybody on the lake'],['Middle click or .','Mark a spot for the others'],['F4','Fly over the lake']],
   text:[['On foot','Look with the mouse or the arrow keys. Select a thing in your gear and press 1–8 to give it a slot. Walk under the striped awning beside a port’s gate to enter the inn. G opens the Town Book in a town of your own.'],
    ['Gather','Face a pine or rock and hold left click or X with the axe or pick. Split fallen trunks with the axe. Press K near water to fish. Hold a click or Space and release to cast. Eat with Q. C is crafting, Tab the journal.'],
-   ['Port life','Press L to read local rumours, answer a stranger or track a quest. Visit an inn after helping its port. People startle when you draw a sword or bow. Press R to put it away. If the watch charges you, press P to put it away and pay, or Y to give yourself up and stand in the stocks. A warrant follows you across the lake.']]},
+   ['Port life','Press L to read local rumours, answer a stranger or track a quest. Visit an inn after helping its port. People startle when you draw a weapon. Press R to put it away. If the watch charges you, press P to put it away and pay, or Y to give yourself up and stand in the stocks. A warrant follows you across the lake.']]},
  'Building':{keys:[['B','Survey'],['Shift B','Build on foot'],['V','Switch view'],['R','Turn it'],['T','Trestles'],['[ ]','Floor height'],['Wheel','Zoom'],['O','Workshop']],
   text:[['Build','B opens the survey. Move with W A S D, zoom with the wheel, orbit with Q or E and rotate with R. Click to plan. For a cliff cabin, press T for trestles. [ and ] change floor height. With the rise at zero, snap a trestle to an existing edge to match its floor across a drop. The arrow marks the door.'],
    ['On foot','Shift + B starts with a deck or wall. V switches views with your plan in hand. Right click or Tab for all plans. Aim at the ground for a building, or at a deck edge for a panel. Click to place. F pins a preview. Nudge a pinned plan with the arrows or cycle a wall around the bay with R. Use 1–9 or the wheel to change pieces, Q for materials, E for the storey, X to strip and middle click to copy. Press B to finish.'],
@@ -430,8 +433,8 @@ const lessons={
  'Water':{keys:[['W S','More sail, less sail'],['A D','Steer'],['Space','Anchor'],['V','Change the view'],['F','Dock, land, board, salvage'],['R','Repair'],['M','Chart and course'],['Shift','All hands: a burst of speed'],['Click','Fire the side you look at'],['RMB','Lay the guns'],['N','Fast passage']],
   text:[['Waterways','Walk in at a beach to swim. Shift for a fast stroke, X to dive and Space to surface. Look for treasure beneath floating markers. Press E close to a find. Your last breath is reserved for the swim back up. Use the centre steps or face the side of a low pier and press E to pull up. Train with the spade, then craft a crank borer and cut through rock. Advance between cuts. R cycles spade presets. Grade levels a path at your feet. Shift and scroll or use the bracket keys to change the diameter in 5 cm steps. Right click or hold Z with the spade to build a bank. Each rise costs one stone.'],
    ['Sailing','W and S raise and reef sails. A and D steer. Space drops anchor. Drag with the left button to look. V changes view. Hold right mouse or G to raise the sight, then click to fire. Aim over a rail for a broadside. T tracks a ship without aiming. H opens the captain’s controls. Escape opens the menu.']]},
- 'Fighting':{keys:[['Right click','Guard, or steady the bow'],['Left click','Strike, or shoot'],['V','Dodge'],['P','Pay the watch'],['Y','Give yourself up']],
-  text:[['Combat','Equip a sword. Hold right mouse to guard. Press V to dodge. Attack while guarding for a bash at rank 2. Time your guard to parry. Chain three strikes against shields. Equip a bow, hold right to steady and click to shoot.']]}
+ 'Fighting':{keys:[['Right click','Guard, or steady the bow'],['Left click','Strike, or shoot'],['X','Heavy strike or bayonet'],['V','Dodge'],['P','Pay the watch'],['Y','Give yourself up']],
+  text:[['Combat','Equip a sword. Hold right mouse to guard. Press V to dodge. Press X for a heavy attack. Attack while guarding to shove, or bash at rank 2. With a gun, right click to aim and left click to load or fire. Press X to thrust with a fitted bayonet. Time your guard to parry. Chain three strikes against shields. Equip a bow, hold right to steady and click to shoot.']]}
 }
 let lesson='On foot',guideFrom=''
 function guide(which){
@@ -639,17 +642,26 @@ function cycle(dir){
  const i=available.indexOf(g.p.tool)
  select(available[((i<0&&dir<0?0:i)+dir+available.length)%available.length])
 }
-function attack(fill=false){
+function attack(fill=false,special=false){
  if(g.scope.on||g.mode!=='play'||g.swim||g.haul||detained()||g.clock<nextHit)return
  // Nobody stands there with empty hands while somebody swings at them.
  if(g.p.tool==='hands'){
   if(!g.fight)return
   select(owns(g.p,'sword')?'sword':'bow');nextHit=g.clock+.34;return
  }
- nextHit=g.clock+(g.p.tool==='bow'?.8:.57)
+ const power=special&&g.p.tool==='sword'
+ nextHit=g.clock+(power?.93:isGun(g.p.tool)?.44:g.p.tool==='bow'?.8:.57)
  pose()
- if(g.p.guard&&g.p.skills.fighting>=2){
-  g.swing=0;send('combat',{move:'bash'});return
+ if(isGun(g.p.tool)){
+  send('combat',{move:special&&bayonet(g.p)?'bayonet':special?'reload':'attack'})
+  return
+ }
+ g.power=power
+ if(power){
+  g.swing=.001;send('combat',{move:'heavy'});sound.play('swing-heavy');return
+ }
+ if(g.p.guard){
+  g.swing=0;send('combat',{move:g.p.skills.fighting>=2?'bash':'shove'});return
  }
  g.swing=.001
  if(g.p.tool==='sword')lunge()
@@ -738,6 +750,7 @@ function trigger(k){
   }
   resume()
  }else if(k.startsWith('rejoin-')){send('rejoin',{id:+k.slice(7)});resume()
+ }else if(k.startsWith('spar-')){resume();send('still',{value:false});send('combat',{move:'spar',id:+k.slice(5)})
  }else if(k.startsWith('mate-')){const to=k.slice(5);send('mate',to==='leave'?{op:'leave'}:{op:'join',id:+to});resume()
  }else if(k==='back-now')comeBack()
  else if(k==='chip'){sessionStorage.kwChip=1;$('chip')?.remove()
@@ -827,7 +840,7 @@ function pressed(e){
  // With a rod in hand a click is for the rod, which has heard about it already.
  if(g.angling?.active)return
  if(e.button===0){mouseDown=true;attack()}
- if(e.button===2){guard=true;if(g.p.tool==='shovel')attack(true)}
+ if(e.button===2){guard=true;if(g.p.tool==='sword'&&!g.swim){g.p.guard=true;pose()}if(g.p.tool==='shovel')attack(true)}
 }
 const released=e=>{if(e.button===0){mouseDown=false;grab=false}if(e.button===2)guard=false}
 document.addEventListener('pointerdown',e=>{touch=e.pointerType!=='mouse';if(touch)pressed(e)})
@@ -967,7 +980,7 @@ function press(k){
   const brush=brushAt(g.stroke,g.width)
   note(brush.level?'Grade  ·  Cut or fill to your foot height':brush.name+'  ·  '+(brush.r*2).toFixed(2)+' m wide')
  }
- if(k==='KeyX')attack()
+ if(k==='KeyX')attack(false,true)
  if(k==='KeyZ'&&g.p.tool==='shovel')attack(true)
 }
 window.addEventListener('keydown',e=>{
@@ -1064,15 +1077,16 @@ function tick(dt){
  }
  if(g.mode==='play'){
   turn((held('ArrowRight')-held('ArrowLeft'))*dt*2,(held('ArrowUp')-held('ArrowDown'))*dt*1.45)
-  g.p.guard=!g.swim&&!!(guard||c.guard)&&g.p.tool==='sword'
-  g.aim=!g.swim&&!!(guard||c.guard)&&g.p.tool==='bow'
+  const raised=!g.swim&&!!(guard||c.guard)&&g.p.tool==='sword'
+  if(raised!==g.p.guard){g.p.guard=raised;pose()}
+  g.aim=!g.swim&&!!(guard||c.guard)&&(g.p.tool==='bow'||isGun(g.p.tool))
   if(g.swim)g.dodgeKey=false
   if(g.dodgeKey){
    g.dodgeKey=false
    pose();send('combat',{move:'dodge',fwd:input.fwd,right:input.right})
   }
   // Keep a held dive from swinging the moment the swimmer steps ashore.
-  const use=mouseDown||input.dive||c.attack
+  const use=mouseDown&&!isGun(g.p.tool)||input.dive&&(g.swim||!armedTool(g.p.tool))||c.attack
   if(!use)g.waterHeld=false
   else if(g.swim)g.waterHeld=true
   if(use&&!g.waterHeld)attack()
@@ -1090,7 +1104,7 @@ function tick(dt){
  }
  if(g.walker)ocean.walk(input,dt)
  if(aiming()&&g.swim)resume()
- if(g.swing>0){g.swing+=dt/.55;if(g.swing>=1)g.swing=0}
+ if(g.swing>0){g.swing+=dt/(g.power?.92:.55);if(g.swing>=1)g.swing=0}
 }
 function paintWorld(dt){
  if(g.navPaused&&!veiled)return

@@ -1,3 +1,4 @@
+import {blows as tells} from '../shared/combat.js'
 import {crowns} from '../shared/purse.js'
 import * as T from 'three'
 import {uniform,passBy} from './watchPath.js'
@@ -81,7 +82,7 @@ function panel(g,status,voice,now){
    progress=j.arrest&&!stow?(j.arrest-now)/decisionTime:1
    tone='wanted'
   }else{
-   label=j.aimed?'Lower your bow':'Watch warning'
+   label=j.aimed?'Lower your weapon':'Watch warning'
    hint='<kbd>R</kbd> Put it away'
    progress=j.heat/watches[j.port].patience
    tone='warn'
@@ -173,8 +174,8 @@ export function makeJustice(scene,g){
    }
    tag.style.left=(50+screen.x*50)+'%'
    tag.style.top=(50-screen.y*50)+'%'
-   const parry=striking&&e.wind-time<=parryWindow&&g.p.tool==='sword'
-   const line=parry?'Parry':striking?(e.move==='crush'?'Heavy blow':'Strike'):e.stun>now?'Staggered':e.block?'Braced':''
+   const parry=striking&&e.move!=='shot'&&e.wind-time<=parryWindow+.07&&g.p.tool==='sword'
+   const line=parry?'Parry':striking?(e.move==='shot'?'Shot · Dodge':tells[e.move]?.[4]||'Strike'):e.stun>now?'Staggered':e.block?'Braced':''
    if(line!==tag.last){
     tag.firstChild.textContent=line
     tag.classList.toggle('strike',striking)

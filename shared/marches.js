@@ -24,10 +24,17 @@ const records={
  ash:['Ash and Antler','The charcoal burners watched a line of mail disappear into the trees. The iron is still warm.','Black iron torc',3]
 }
 const parties=[['bandit','outrider'],['archer','bandit','bandit'],['vanguard','archer','outrider'],['captain','vanguard','archer','bandit']]
+const companies={
+ oak:['archer','mauler','bandit'], veil:['vanguard','musketeer','outrider'],
+ elm:['captain','musketeer','duelist','bandit'], cairn:['archer','bandit','duelist'],
+ kiln:['mauler','musketeer','outrider'],rook:['captain','vanguard','musketeer','duelist'],
+ pine:['corsair','bandit','outrider'],drift:['archer','corsair','bandit'],
+ lamp:['duelist','archer','mauler'],crown:['captain','musketeer','mauler','duelist']
+}
 export const marches=ports.map(port=>{
  const [name,story,prize,rank]=records[port.id],[x,z,facing]=clearings[port.id]
  const reward=[{food:6,wood:7,gold:4},{ore:4,wood:12,gold:6},{ore:6,stone:10,gold:10},{ore:9,stone:14,gold:18}][rank]
- return {id:'road-'+port.id,x,z,facing,name,story,prize,port,rank,reward,members:parties[rank],effect:'Road secured at '+port.name}
+ return {id:'road-'+port.id,x,z,facing,name,story,prize,port,rank,reward,members:companies[port.id]||parties[rank],effect:'Road secured at '+port.name}
 })
 export const byRoad=new Map(marches.map(c=>[c.id,c]))
 export function roadThreat(w,p,radius=15){

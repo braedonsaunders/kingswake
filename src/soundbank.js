@@ -57,6 +57,20 @@ export const bank={
  'step-stone':b('step-stone',.17,20),'step-gravel':b('step-gravel',.14,18),'step-sand':b('step-sand',.13,14),'step-shallow':b('step-shallow',.2,20),
  step:b('step-grass',.15,17),wood:b('step-wood',.2,20),gravel:b('step-gravel',.14,18),
  clash:b('clash',.52,46,{air:.3}),parry:b('parry',.56,50,{air:.35}),block:b('block',.5,40,{air:.25}),flesh:b('flesh gore',.5,30),armor:b('armor',.4,34),
+ 'draw-cut':b('draw-cut',.48,18),
+ 'draw-heavy':b('draw-heavy',.48,18),
+ 'draw-point':b('draw-point',.48,18),
+ 'draw-false':b('draw-false',.48,18),
+ 'draw-shove':b('draw-shove',.48,18),
+ 'draw-pair':b('draw-pair',.48,18),
+ 'lock-cock':b('lock-cock',.48,18),
+ 'paper-charge':b('paper-charge',.48,18),
+ 'powder-pour':b('powder-pour',.48,18),
+ 'rod-seat':b('rod-seat',.48,18),
+ 'pistol-fire':b('pistol-fire',.64,78,{air:.2}),
+ 'musket-fire':b('musket-fire',.64,78,{air:.2}),
+ 'scatter-fire':b('scatter-fire',.64,78,{air:.2}),
+ 'rifle-fire':b('rifle-fire',.64,78,{air:.2}),
  swing:b('swing',.3,16),'swing-heavy':b('swing-heavy',.42,22),thump:b('thump',.5,28),'last-blow':b('last-blow',.62,40,{air:.2}),glint:b('glint',.34,14),'sword-drop':b('sword-drop',.42,26),heartbeat:b('heartbeat',.62),collapse:b('collapse',.5,32),
  'bow-draw':b('bow-draw',.2,8),'bow-loose':b('bow-loose',.42,34,{air:.2}),'arrow-wood':b('arrow-wood',.45,34),'arrow-earth':b('arrow-earth',.36,26),
  'arrow-flesh':b('arrow-flesh',.46,30),'arrow-by':b('arrow-by',.5,16),draw:b('draw',.34,20),sheathe:b('sheathe',.3,16),
@@ -101,7 +115,7 @@ export const bank={
 // What should be ready before it is needed.
 export const sets={
  foot:['step-grass','step-forest','step-wood','step-stone','step-gravel','page','swing'],
- fight:['clash','parry','block','flesh','armor','swing-heavy','thump','collapse','bow-loose','arrow-wood','arrow-earth','arrow-flesh','arrow-by','last-blow','glint','sword-drop','heartbeat'],
+ fight:['draw-cut', 'draw-heavy', 'draw-point', 'draw-false', 'draw-shove', 'draw-pair', 'lock-cock', 'paper-charge', 'powder-pour', 'rod-seat', 'pistol-fire', 'musket-fire', 'scatter-fire', 'rifle-fire','clash','parry','block','flesh','armor','swing-heavy','thump','collapse','bow-loose','arrow-wood','arrow-earth','arrow-flesh','arrow-by','last-blow','glint','sword-drop','heartbeat'],
  sea:['cannon-near','cannon-far','ball-splash','ball-by','hull-hit','bolt']
 }
 

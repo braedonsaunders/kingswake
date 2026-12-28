@@ -15,30 +15,33 @@ export const wares={
  sugar:{name:'Maple sugar',base:70,from:'Maples in early spring'},
  cloth:{name:'Cloth',base:80,from:'Looms'},
  furs:{name:'Furs',base:100,from:'The back country'},
- tools:{name:'Tools',base:120,from:'A forge'}
+ tools:{name:'Tools',base:120,from:'A forge'},
+ powder:{name:'Powder',base:95,from:'Gunsmith’s bench'},
+ shot:{name:'Shot',base:75,from:'Gunsmith’s bench'},
+ gunparts:{name:'Gun parts',base:280,from:'Gunsmith’s bench'},
 }
 export const wareKeys=Object.keys(wares)
 // Made here, cheap. Wanted here, dear. Anything else they will take off your
 // hands for less, and never have to sell.
 export const trades={
- west:[['wood','cloth'],['fish','stone','grain']],
- oak:[['wood','furs'],['food','tools','grain']],
- veil:[['food','furs'],['wood','cloth','tools']],
- thorn:[['ore','tools'],['food','cloth','sugar']],
+ west:[['wood','cloth'],['fish','stone','grain','shot']],
+ oak:[['wood','furs'],['food','tools','grain','powder']],
+ veil:[['food','furs'],['wood','cloth','tools','gunparts']],
+ thorn:[['ore','tools','shot'],['food','cloth','sugar']],
  cairn:[['stone','grain'],['furs','fish','sugar']],
- elm:[['food','cloth'],['ore','furs','tools']],
+ elm:[['food','cloth','gunparts'],['ore','furs','tools','powder']],
  lamp:[['stone','sugar'],['wood','food','grain']],
  saint:[['food','sugar'],['cloth','ore','stone']],
- salt:[['food','fish'],['wood','furs','grain']],
- kiln:[['stone','tools'],['wood','fish','food']],
- rook:[['ore','furs'],['food','cloth','sugar']],
+ salt:[['food','fish'],['wood','furs','grain','gunparts']],
+ kiln:[['stone','tools','powder'],['wood','fish','food','gunparts']],
+ rook:[['ore','furs','shot'],['food','cloth','sugar','powder']],
  white:[['stone','cloth'],['wood','fish','sugar']],
  crown:[['food','cloth','tools'],['furs','sugar','fish','ore']],
- bell:[['ore','grain'],['stone','wood','cloth']],
+ bell:[['ore','grain','gunparts'],['stone','wood','cloth']],
  pine:[['wood','sugar'],['tools','cloth','grain']],
- tarn:[['food','fish','grain'],['wood','tools','furs']],
+ tarn:[['food','fish','grain'],['wood','tools','furs','shot']],
  drift:[['wood','fish'],['stone','food','sugar']],
- ash:[['ore','tools'],['wood','fish','food']]
+ ash:[['ore','tools','powder'],['wood','fish','food','shot']]
 }
 export const day=2400
 const settle=day*.45,cheap=.65,dear=1.5,plain=.8,cut=.12

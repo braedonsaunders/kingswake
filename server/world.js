@@ -1,6 +1,7 @@
+import {armedTool} from '../shared/arms.js'
 import {livestockAction} from './livestock.js'
 import {marketAction} from './market.js'
-import {newPockets,goodsVersion,goodsAction,quay,syncStorage,materials,have,pay,store,canBuild} from './goods.js'
+import {newPockets,goodsVersion,fillBalances,goodsAction,quay,syncStorage,materials,have,pay,store,canBuild} from './goods.js'
 import {hallAction} from './quayRooms.js'
 import {greatAction} from './greatHalls.js'
 import {farmAction,tidyFarms} from './farms.js'
@@ -74,6 +75,7 @@ export class World{
   this.openChests=new Map();this.active=new Map();this.still=new Set();this.cool=new Map();this.beats=0
   this.w.province??={builds:[],logs:{},felled:{},damage:{}}
   this.w.province.piles??=[]
+  if(saved)fillBalances(this.people,this.w.province)
   initWorkshop(this)
   initRealm(this)
   this.earth=saved?.earth||[]
@@ -178,7 +180,7 @@ export class World{
   if(a.type==='expedition'||a.type==='navy'&&a.op==='depart'){
    if(a.type==='navy')a={op:'cast',rev:a.rev}
    if(a.op==='attack'&&p.travel?.row&&!p.travel.seat)return
-   if(a.op==='attack'&&p.travel&&['sword','bow'].includes(p.tool))return marchAction(this,p,{type:'attack',at:a.at})
+   if(a.op==='attack'&&p.travel&&armedTool(p.tool))return marchAction(this,p,{type:'attack',at:a.at})
    if(a.op==='attack'&&p.travel&&strikeBody(this,p))return
    const result=expedition(this,p,a)
    if(!p.travel)leaveRoad(this,p)

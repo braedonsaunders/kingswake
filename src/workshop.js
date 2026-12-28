@@ -1,3 +1,4 @@
+import {gunGoods} from '../shared/arms.js'
 import {suppliesAt} from '../shared/goods.js'
 import {pad} from './pad.js'
 import './workshop.css'
@@ -10,7 +11,7 @@ import {studio} from './workshopStudio.js'
 import {drawFurniture} from './workshopArt.js'
 
 const designs=Object.values(furniture),groups=[...new Set(designs.map(f=>f.group)),'Stores']
-const names={...goods,...materials},icons={peg:'hammer',bar:'ore',cloth:'people',spirit:'lantern',ink:'compass'}
+const names={...goods,...materials,...gunGoods},icons={peg:'hammer',bar:'ore',cloth:'people',spirit:'lantern',ink:'compass'}
 const sources={peg:'table',bar:'kiln',cloth:'loom',spirit:'still',ink:'desk'}
 const tabs=['Furnish','Arrange','Craft','Research']
 const stationName=b=>b.kind==='deck'?'Deck':'Hearth hall'
