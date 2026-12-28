@@ -1,6 +1,7 @@
 import {Vector3} from 'three'
 import {poses} from './folk.js'
 import {single,has} from './props.js'
+import {errand} from './errands.js'
 // What a friend is doing when they are not walking about: sitting on a bench,
 // kneeling over somebody, lying where they fell. Laid over the walking figure
 // after it has moved, and measured from the ground they stand on.
@@ -50,7 +51,7 @@ export const placed=(p,q)=>{const d=p.doing;return d&&!p.down&&['sit','sleep'].i
 export function posture(o,p,t,q,thief){
  const b=handles(o),d=p.doing
  o.tale??={k:'',at:t}
- const k=p.down?'down':o.aboard?'row':p.lifting?'help':p.justice?.boards?'boards':d?.k||(p.tuneEnd>(o.time??0)?'lute':'')
+ const k=p.down?'down':o.aboard?'row':p.lifting?'help':p.justice?.boards?'boards':d?.k||(p.tuneEnd>(o.time??0)?'lute':p.sign?'sign'+p.sign.n:'')
  if(k!==o.tale.k){o.tale={k,at:t};if(o.lute)o.lute.visible=false}
  const since=t-o.tale.at
  if(k==='down')down(o,b,t,since*1.4,o.help=(o.help||0)+((p.down.by?.35+.65*p.down.k:0)-(o.help||0))*.12)
@@ -58,6 +59,11 @@ export function posture(o,p,t,q,thief){
  else if(k==='boards')thief?.lock({group:o.group,b,grasp:o.grasp,get bend(){return o.bend},set bend(v){o.bend=v},hit:-9},t)
  else if(k==='sit'){poses.sit(b,t+p.id*3);b.hips.position.y=max(.2,d.y-q.y+.09);if(d.table){b.chest.rotation.x=-.16;b.armL.rotation.x=.85;b.armR.rotation.x=.8;b.elbL.rotation.x=.75;b.elbR.rotation.x=.8}}
  else if(k==='row')afloat(o,b,t,o.aboard)
+ else if(p.sign&&k==='sign'+p.sign.n){
+  // Up out of whatever they stood like, and back down into it.
+  (o.habit??=errand(o.group)).do(p.sign.k,min(step(since,0,.35),step(p.sign.until-(o.time??0),0,.35)),since,{since})
+  o.grasp(1,p.sign.k==='cheer'?1:.05);o.grasp(-1,p.sign.k==='cheer'?.8:.1)
+ }
  else if(k==='sleep'){asleep(o,b,t);b.hips.position.y+=max(0,d.y-q.y)}
  else if(k==='lute'){
   if(!o.lute&&has('lute')){const m=o.lute=single('lute');m.position.set(-.02,.09,-.225);m.rotation.set(0,PI,-1.2,'YXZ');b.chest.add(m)}

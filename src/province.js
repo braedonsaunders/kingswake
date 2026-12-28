@@ -180,7 +180,7 @@ export async function province(renderer,chart,g,api){
   }
   g.safe('skiffs',()=>skiffs.update(dt,camera))
   camera.updateMatrixWorld(true)
-  g.safe('tags',()=>g.tags?.update(dt,camera));g.soar?.draw(camera)
+  g.safe('tags',()=>g.tags?.update(dt,camera));g.safe('company',()=>g.company?.draw(camera));g.soar?.draw(camera)
   watchFrom(camera)
   g.safe('dives',()=>dives(g,camera))
   g.safe('watch',()=>watch(dt,camera,helm))

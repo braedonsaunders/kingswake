@@ -17,6 +17,7 @@ import {soarAction,tickSoar} from './soar.js'
 import {rejoin} from './rejoin.js'
 import {mateAction} from './mates.js'
 import {doingAction,tickDoing} from './doing.js'
+import {sayAction,pointAction,signAction,tickCompany} from './company.js'
 import {tidyLook} from '../shared/looks.js'
 import {fallenAction,tickFallen,helpless} from './fallen.js'
 import {expedition,workOutposts,shelterCrew,ashore} from './expedition.js'
@@ -63,6 +64,8 @@ export class World{
  constructor(saved,emit=()=>{}){
   this.w=saved?.w||fresh()
   this.people=saved?.people||{}
+  // The last of what was said, for whoever comes later.
+  this.said=saved?.said||[]
   this.emit=emit
   this.openChests=new Map();this.active=new Map();this.still=new Set();this.cool=new Map();this.beats=0
   this.w.province??={builds:[],logs:{},felled:{},damage:{}}
@@ -79,7 +82,7 @@ export class World{
  // Tests want to hear about it when something breaks. A lake with people on it
  // is given a guard instead.
  safe(name,fn){return fn()}
- save(){syncStorage(this,true);return {version:goodsVersion,w:this.w,people:this.people,earth:this.earth,ghosts:this.ghosts}}
+ save(){syncStorage(this,true);return {version:goodsVersion,w:this.w,people:this.people,earth:this.earth,ghosts:this.ghosts,said:this.said}}
  add(key,name){
   const fresh=!Object.hasOwn(this.people,key)
   if(fresh){
@@ -93,7 +96,7 @@ export class World{
   joinNavy(this,p)
   joinAngling(this,p)
   joinPlaces(p);joinManitou(p)
-  p.race=null;p.soar=false;delete p.resting;delete p.down;delete p.lifting;delete p.doing;if(p.ship)p.ship.racing=false
+  p.race=null;p.soar=false;delete p.resting;delete p.down;delete p.lifting;delete p.doing;delete p.ping;delete p.sign;if(p.ship)p.ship.racing=false
   p.realm??=traveler()
   this.active.set(p.id,p);this.still.delete(p.id)
   resetCombat(this.marches,p);p.name=name
@@ -117,6 +120,8 @@ export class World{
  action(p,a){
   if(!p||this.active.get(p.id)!==p||typeof a?.type!=='string')return
   const {w}=this,fail=text=>this.msg(text,'',p.id)
+  if(a.type==='say')return sayAction(this,p,a)
+  if(a.type==='point')return pointAction(this,p,a)
   // The people with names are wherever the hour and the weather have sent them.
   const near=p.travel&&townAt(this.atlas,p.travel.x,p.travel.z);if(near)attend(near,w.time,p.first?.s===0&&near.port.id==='west'?'market':'')
   if(a.type==='cards')return cardAction(this,p,a)
@@ -127,6 +132,7 @@ export class World{
   if(p.down&&p.travel&&a.type==='expedition'&&a.op==='move'){for(const k of ['yaw','pitch'])if(Number.isFinite(a[k]))p.travel[k]=a[k];return}
   if(helpless(p,a))return
   if(a.type==='doing')return doingAction(this,p,a)
+  if(a.type==='sign')return signAction(this,p,a)
   if(a.type==='look'){const l=tidyLook(a);if(l)p.look=l;return}
   if(a.type==='dive')return diveAction(this,p,a)
   if(a.type==='quest')return questAction(this,p,a)
@@ -232,7 +238,7 @@ export class World{
   }
   w.time=Math.round((w.time+stepTime)*10)/10
   if(!(++this.beats%10))this.safe('farms',()=>tidyFarms(this))
-  for(const part of [tickSoar,tickNavy,tickRealm,workOutposts,tickHolds,tickSteamers,tickBoarders,tickMarches,tickAngling,tickFlights,tickCards,tickPlaces,tickManitou,tickDrift,tickRaces,tickArchery,tickThieves,tickSkies,tickTunes,tickFallen,tickDoing,tickSkiffs,tickBody])this.safe(part.name,()=>part(this))
+  for(const part of [tickSoar,tickNavy,tickRealm,workOutposts,tickHolds,tickSteamers,tickBoarders,tickMarches,tickAngling,tickFlights,tickCards,tickPlaces,tickManitou,tickDrift,tickRaces,tickArchery,tickThieves,tickSkies,tickTunes,tickFallen,tickDoing,tickCompany,tickSkiffs,tickBody])this.safe(part.name,()=>part(this))
   syncStorage(this)
  }
 }

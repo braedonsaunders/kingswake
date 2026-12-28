@@ -452,6 +452,13 @@ export function mapTools(chart){
    c.beginPath();c.moveTo(x,y);c.lineTo(x-6,y-12);c.arc(x,y-15,6.6,pi*.85,pi*2.15);c.closePath();c.fill();c.stroke()
    dot(x,y-15,2.3,'#ffe8c4')
   }
+  // And what one of us has just pointed at.
+  for(const o of game.players||[]){
+   if(!o.ping)continue
+   const x=sx(o.ping.x),y=sz(o.ping.z),r=(performance.now()/1100)%1
+   c.save();c.strokeStyle='#ffd98a';c.lineWidth=2;c.globalAlpha=1-r;c.beginPath();c.arc(x,y,4+r*(mini?12:20),0,tau);c.stroke();c.restore()
+   dot(x,y,mini?3.4:4.6,'#241509');dot(x,y,mini?2.4:3.4,'#ffd98a');if(!mini)text(o.id===game.p.id?'You':o.name,x,y-12,'#ffd98a','600 16px "Barlow Condensed"')
+  }
   if(!mini){
    labels=rects.filter(r=>!r.mark)
    if(chosen){

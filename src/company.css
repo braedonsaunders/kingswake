@@ -1,0 +1,29 @@
+#company{position:fixed;left:3%;bottom:352px;width:min(420px,34vw);z-index:7;pointer-events:none;font:500 16px/1.35 var(--small);color:#f4efe0;text-shadow:0 1px 3px #000,0 0 8px #000b}
+#company[hidden]{display:none}
+#company .lines{display:flex;flex-direction:column;justify-content:flex-end;max-height:168px;overflow:hidden}
+#company .lines p{margin:0;padding:2px 0;overflow-wrap:anywhere;transition:opacity .8s}
+#company .lines p.old{display:none}
+#company b{font:600 16px var(--title);color:#a9ecd9;letter-spacing:.03em;margin-right:2px}
+#company .mine b{color:#f1d9a0}
+#company .deed{font-size:14px;opacity:.85}
+#company.open{pointer-events:auto}
+#company.open .lines{display:block;max-height:216px;overflow-y:auto;background:#071417d9;padding:8px 12px;border-radius:4px 4px 0 0}
+#company.open .lines:empty{display:none}
+#company.open .lines p.old{display:block}
+#company form{background:#071417f2;padding:9px 12px 8px;border-top:1px solid #a9ecd955;border-radius:0 0 4px 4px}
+#company input{box-sizing:border-box;width:100%;background:none;border:0;outline:0;color:#fff7e2;font:500 17px var(--small);padding:2px 0}
+#company input::placeholder{color:#b9c6c0}
+#company small{color:#b9c6c0;font-size:13px}
+#company .signs{display:flex;gap:16px;margin-top:8px;width:max-content;background:#071417d9;padding:7px 12px;border-radius:4px}
+#company .signs[hidden],#company form[hidden]{display:none}
+#company kbd{display:inline-block;min-width:18px;margin-right:6px;text-align:center;border:1px solid #f1d9a088;border-radius:3px;font:600 13px var(--small);color:#f1d9a0}
+#pointers{position:fixed;inset:0;overflow:hidden;pointer-events:none;z-index:2}
+#pointers>div{position:absolute;left:0;top:0;text-align:center;white-space:nowrap;text-shadow:0 1px 3px #000,0 0 9px #000b;will-change:transform}
+#pointers b{display:block;font:600 15px var(--title);color:#ffd98a}
+#pointers small{display:block;font-size:13px;color:#fff3d6}
+#pointers i{display:block;width:12px;height:12px;margin:4px auto 3px;border:solid #ffd98a;border-width:0 3px 3px 0;transform:rotate(45deg);filter:drop-shadow(0 1px 2px #000)}
+#pointers .off{padding:0 24px}
+#pointers .new i{animation:pointed .5s ease-out 3}
+@keyframes pointed{from{transform:translateY(-16px) rotate(45deg)}to{transform:rotate(45deg)}}
+#heading b.ping{color:#ffd98a}
+body.veiled #company,body.fallen #company .signs,.clean-view #company{visibility:hidden}

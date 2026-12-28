@@ -35,6 +35,7 @@ import {frameMeter} from './performance.js'
 import {graphics,suits} from './gpu.js'
 import {crewTags} from './crewTags.js'
 import {makeParty} from './party.js'
+import {makeCompany} from './company.js'
 import {makeMirror} from './mirror.js'
 import {guard as sentry} from '../shared/guard.js'
 import {mates,whereabouts,apart,shipmates,aboard} from '../shared/crewmates.js'
@@ -168,7 +169,7 @@ g.dogs=makeDogs(g,{send,note})
 g.magpies=makeMagpies(g,{note})
 g.youngsters=makeYoungsters(g,{send,note,converse,resume})
 g.stowTool=()=>stow(false)
-g.hush=quiet(g,settings);g.purse=makePurse(g);g.wounds=makeWounds(g);g.party=makeParty(g,{send,note,held:k=>keys.has(k)||k==='Space'&&!!pads.out?.jump,place:whereAt});g.mirror=makeMirror(g,{send,modal,resume,page:k=>menuPage=k});g.sunk=makeFoundered(g)
+g.hush=quiet(g,settings);g.purse=makePurse(g);g.wounds=makeWounds(g);g.company=makeCompany(g,{send,note,page:()=>ocean?.state()?.page,chart:()=>ocean?.chart});g.party=makeParty(g,{send,note,held:k=>keys.has(k)||k==='Space'&&!!pads.out?.jump,place:whereAt});g.mirror=makeMirror(g,{send,modal,resume,page:k=>menuPage=k});g.sunk=makeFoundered(g)
 g.parley=makeParley(g)
 g.workshop=createWorkshop(g,{send,note,pose,mode,resume})
 g.door=()=>houseDoor(g,send)
@@ -404,7 +405,7 @@ const thumbs=[
  ['Combat','With a sword, hold LT to guard and strike with RT. B dodges. Strike while guarding for a bash at rank 2. Time your guard to parry. Chain three strikes against shields. With a bow, hold LT to steady and pull RT to shoot. With anything else in hand LT raises the spyglass.']]
 // Everything there is to know about the hands. One subject at a time.
 const lessons={
- 'On foot':{keys:[['W A S D','Walk'],['Shift','Run'],['Space','Jump'],['E','Talk, open, sit, pick up'],['1 – 8','Take out a tool'],['R','Put it away, or draw it again'],['Tab','Map, quests, gear, skills'],['T','Spyglass, tap or held'],['N','Aboard your ship'],['F4','Fly over the lake']],
+ 'On foot':{keys:[['W A S D','Walk'],['Shift','Run'],['Space','Jump'],['E','Talk, open, sit, pick up'],['1 – 8','Take out a tool'],['R','Put it away, or draw it again'],['Tab','Map, quests, gear, skills'],['T','Spyglass, tap or held'],['N','Aboard your ship'],['Z','Wave, cheer, clap or dance'],['Enter','Write to everybody on the lake'],['Middle click or .','Mark a spot for the others'],['F4','Fly over the lake']],
   text:[['On foot','Look with the mouse or the arrow keys. Select a thing in your gear and press 1–8 to give it a slot. Walk under the striped awning beside a port’s gate to enter the inn. G opens the Town Book in a town of your own.'],
    ['Gather','Face a pine or rock and hold left click or X with the axe or pick. Split fallen trunks with the axe. Press K near water to fish. Hold a click or Space and release to cast. Eat with Q. C is crafting, Tab the journal.'],
    ['Port life','Press L to read local rumours, answer a stranger or track a quest. Visit an inn after helping its port. People startle when you draw a sword or bow. Press R to put it away. If the watch charges you, press P to put it away and pay, or Y to give yourself up and stand in the stocks. A warrant follows you across the lake.']]},
@@ -749,7 +750,7 @@ document.addEventListener('pointerlockchange',()=>{
   return
  }
  firstMotion=document.pointerLockElement?performance.now()+140:0
- if(g.opening.active)return
+ if(g.opening.active||g.company.just)return
  if(!document.pointerLockElement&&aiming()&&!pad.on&&performance.now()>ignoreLoss)buildView(true,true)
  else if(!document.pointerLockElement&&performance.now()>ignoreLoss&&g.mode==='play')pause()
  else if(!document.pointerLockElement&&performance.now()>ignoreLoss&&g.mode==='fly')soar.press('Escape')
@@ -1149,6 +1150,7 @@ async function start(){
    g.earth=m.earth||[]
    g.w=m.w;g.players=m.players;g.p={...m.players.find(p=>p.id===m.id),...m.lore};initKit(g.p);localStorage.kwName=g.p.name
    g.hearths=m.hearths||{}
+   g.company.recall(m.said)
    await warmStone()
    view=viewport(g);view.drawn=settings.quality
    told()
@@ -1222,6 +1224,7 @@ async function start(){
    if(m.text==='Move closer and face a resource'||m.text==='Aim at earth within reach')g.lastHint=g.clock
    note(m.text);sound.play(m.sound)
   }
+  if(['say','point','sign'].includes(m.type))g.company.hear(m)
   if(m.type==='swing')g.swings[m.id]=g.clock
   if(m.type==='struck')g.crowd?.struck(m)
   if(m.type==='combat'&&g.mode!=='nav'&&g.walker)ocean?.battle.event(m)

@@ -239,7 +239,7 @@ ws.on('connection',c=>{
     if(open)console.log(`${new Date().toISOString()} came person ${player.id}, ${room.clients.size+1} aboard, ${c.agent||'unknown'}`)
     const all=room.world.snap();room.tale.look(all);c.rev=room.tale.rev
     room.clients.add(c)
-    send(c,{type:'welcome',id:c.p.id,release,fresh,rev:c.rev,earth:room.world.earth,lore:lore(c.p),hearths:hearths(room.world),...all,news})
+    send(c,{type:'welcome',id:c.p.id,release,fresh,rev:c.rev,earth:room.world.earth,lore:lore(c.p),hearths:hearths(room.world),...all,news,said:room.world.said.slice(-30).map(({id,name,text})=>({id,name,text}))})
     room.broadcast({type:'notice',text:name+' came ashore'})
    }else c.room.world.action(c.p,a)
   }catch(err){

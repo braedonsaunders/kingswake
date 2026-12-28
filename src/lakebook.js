@@ -141,7 +141,7 @@ export function makeLakebook(g,{modal,resume,note,chart}){
   const at=o.x===undefined?'':`<small>${o.kindName||''} · ${far(o)} ${heading(self(),o)} of you</small>`
   const pin=g.lakePin?.name===o.name
   return `<strong>${say(o.name)}</strong>${at}<em>${o.race?o.note:o.place?been?o.note||'You have been here.':'You have not been here yet.':o.site?been?o.line:o.rumour||o.line:o.text||''}</em>`+
-   (o.html||'')+(o.echo&&!o.echo.kept?'<div class="row"><button class="secondary small" data-lb="hear">Hear it again</button></div>':'')+(o.x===undefined?'':`<div class="row"><button class="secondary small" data-lb="pin">${pin?'Take the pin out':'Pin it'}</button>${o.faint?'':(g.navPaused?'<button class="secondary small" data-lb="sail">Plot a course</button>':'')+'<button class="secondary small" data-lb="fly">'+(g.soar.on?'Fly here':'Fly over it')+'</button>'}</div>`)
+   (o.html||'')+(o.echo&&!o.echo.kept?'<div class="row"><button class="secondary small" data-lb="hear">Hear it again</button></div>':'')+(o.x===undefined?'':`<div class="row"><button class="secondary small" data-lb="pin">${pin?'Take the pin out':'Pin it'}</button>${o.faint?'':(g.navPaused?'<button class="secondary small" data-lb="sail">Plot a course</button>':'')+'<button class="secondary small" data-lb="fly">'+(g.soar.on?'Fly here':'Fly over it')+'</button>'+(g.players.length>1?'<button class="secondary small" data-lb="show">Show the others</button>':'')}</div>`)
  }
  function paint(){
   const side=el('list'),key=stamp()
@@ -215,6 +215,7 @@ export function makeLakebook(g,{modal,resume,note,chart}){
    if(op==='ask'){g.report('cards',{op:'ask',to:+rest[0]});return resume()}
    if(op==='all')tools.center()
    if(op==='pin'){g.lakePin=g.lakePin?.name===chosen.name?null:{x:chosen.x,z:chosen.z,name:chosen.name,vague:chosen.vague};g.sound?.play('page',.8)}
+   if(op==='show'){g.company.mark(chosen);g.sound?.play('page',.8)}
    if(op==='fly'){if(!g.soar.on){await g.soar.start()}resume();return g.soar.go(chosen)}
    if(op==='sail'){g.lakePin={x:chosen.x,z:chosen.z,name:chosen.name,vague:chosen.vague};resume();g.sailTo?.(g.lakePin)}
    last=''

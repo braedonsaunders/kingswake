@@ -428,6 +428,7 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
   if(!drag||drag.button!==e.button)return
   if(drag.plotting&&drag.moved<5&&get('map')){
    const p=get('map').getBoundingClientRect()
+   if(e.button)g.company.mark(map.at(e.clientX-p.left,e.clientY-p.top));else
    {const x=e.clientX-p.left,y=e.clientY-p.top;selectPoint(map.select(x,y)||{...map.at(x,y),name:'Dry land',dry:true})}
   }
   drag=null

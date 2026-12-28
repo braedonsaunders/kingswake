@@ -50,7 +50,7 @@ export function homecoming(world,p,now=Date.now()){
  const built=[...works].sort((a,b)=>b[1]-a[1]).slice(0,5).map(([k,n])=>{const [by,what]=k.split('|');return {by,what,n}})
  const stock={},nowOwned=balance(w,p);for(const k in nowOwned){const n=floor(nowOwned[k])-(l.stock[k]||0);if(n)stock[k]=n}
  const lines=(v.holds||[]).flatMap(h=>(v.hearths?.[h.id]?.log||[]).filter(o=>o[0]>l.t&&told.has(o[2])).map(o=>({t:o[0],at:h.name,text:o[1]}))).sort((a,b)=>b.t-a.t).slice(0,4).reverse().map(({at,text})=>({at,text}))
- const folk=count(world)-l.folk
- if(!others.length&&!built.length&&!lines.length&&!folk&&!Object.keys(stock).length)return null
- return {hours:round((now-l.at)/36e5),days:floor((w.time-l.t)/2400),others:others.slice(0,5),built,stock,folk,lines}
+ const folk=count(world)-l.folk,said=(world.said||[]).filter(m=>m.id!==p.id&&m.at>l.at).slice(-6).map(({name,text})=>({name,text}))
+ if(!others.length&&!built.length&&!lines.length&&!folk&&!said.length&&!Object.keys(stock).length)return null
+ return {hours:round((now-l.at)/36e5),days:floor((w.time-l.t)/2400),others:others.slice(0,5),built,stock,folk,lines,said}
 }

@@ -28,6 +28,7 @@ import * as realmBook from './realm.js'
 const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a))
 
 import {crewBearings} from './crewTags.js'
+import {pointBearings} from './company.js'
 import {makeCrowd} from './crowd.js'
 import {makeHulls} from './hulls.js'
 const floating=new Vector3()
@@ -437,7 +438,7 @@ export async function crossing(g,view,api){
   }
   for(const lean of [g.drift?.pull(q),g.echoes?.pull(q)])
   if(lean){const d=wrap(Math.atan2(lean.x-q.x,q.z-lean.z)-yaw)*180/Math.PI+3*Math.sin(g.clock*.7);html+='<b class="lean" style="left:'+Math.max(5,Math.min(95,50+d*.79))+'%">✦</b>'}
-  write('heading',html+crewBearings(g,q))
+  write('heading',html+crewBearings(g,q)+pointBearings(g,q))
  }
  const bundles=new Map()
  function drawPiles(){
