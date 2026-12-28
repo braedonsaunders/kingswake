@@ -58,6 +58,8 @@ try{
  const state=()=>page.evaluate(()=>JSON.parse(window.render_game_to_text()))
  const choose=k=>page.click('[data-do="'+k+'"]')
  const key=k=>page.keyboard.press(k)
+ // There is nobody on this lake yet.
+ await page.route('**/crew',r=>r.fulfill({json:[]}))
  await page.goto(process.env.URL||'http://127.0.0.1:4181/')
  await choose('new')
  await page.click('#start-btn')

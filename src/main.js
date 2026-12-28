@@ -62,6 +62,7 @@ import {makeSpyglass} from './spyglass.js'
 import {pad,words,prompted,cap,watchPrompts} from './pad.js'
 import {makePad} from './padPlay.js'
 import {harbour} from '../shared/harbours.js'
+import {heed} from '../shared/tidings.js'
 const meter=frameMeter()
 
 const $=id=>document.getElementById(id)
@@ -82,7 +83,7 @@ let hear=null
 // Everybody who lives on this lake. They are kept there, not in this browser:
 // all this remembers is which of them was the last.
 let crew=null
-const meet=()=>fetch('/crew',{cache:'no-store'}).then(r=>r.ok?r.json():null,()=>null).then(l=>{crew=l;if(!view&&g.mode==='menu'&&!menuPage)home();return l})
+const meet=()=>fetch('/crew',{cache:'no-store'}).then(r=>r.ok?r.json():null).catch(()=>null).then(l=>{crew=l;if(!view&&g.mode==='menu'&&!menuPage)home();return l})
 meet();for(const k of ['kwLake','kwLakes','kwToken','kwShared'])localStorage.removeItem(k)
 const born=fetch('/health',{cache:'no-store'}).then(r=>r.headers.get('x-kingswake'),()=>null)
 const isMe=c=>c.name.toLowerCase()===(localStorage.kwName||'').toLowerCase()
@@ -1150,12 +1151,34 @@ async function start(newcomer=false,name=localStorage.kwName||''){
  if(g.mode==='loading')return
  mode('loading');serverError='';sound.unlock()
  const socket=ws=new WebSocket(lakeAt)
- socket.onopen=()=>send('join',{name,fresh:newcomer,v:3})
+ socket.onopen=()=>send('join',{name,fresh:newcomer,v:4})
  const progress=text=>$('loadtext').textContent=text
  progress('Crossing the lake')
  const pending=[]
+ // Everything the lake has said about itself so far. It is only ever added to
+ // from there: what is handed round is a copy of the outside of it.
+ let heard=null
+ function told(){
+  const {w}=heard;g.w={...w,province:{...w.province},stamp:w.time};g.players=heard.players.map(p=>({...p}))
+  g.line.hear(w.time)
+  const p=g.players.find(x=>x.id===g.p.id)
+  if(!p)return
+  if(p.hp<g.p.hp)pad.rumble(.9,.6,230)
+  const {tool,guard}=g.p
+  const lead=p.mate&&g.players.find(o=>o.id===p.mate)
+  Object.assign(g.p,p,{tool,guard,mate:p.mate,race:lead?lead.race:p.race,down:p.down,lifting:p.lifting,doing:p.doing,farm:p.farm});g.night.hear(p,g.w)
+ }
  async function onmessage(m){
   if(m.type==='error'){serverError=m.text;note(m.text);return}
+  if(m.type==='welcome')heard=heed(null,m)
+  if(m.type==='state'){
+   const now=heed(heard,m)
+   // It should not be possible to have missed something. Ask for all of it.
+   if(!now)return ws.close()
+   heard=now;if(import.meta.env?.VITE_SEAL)sealed(heard)
+   if(view)told()
+   return
+  }
   if(m.type==='welcome'&&view)return welcomeBack(m)
   if(m.type==='welcome'){
    // This is going to take a while, and a busy page does not answer. Say so.
@@ -1167,9 +1190,8 @@ async function start(newcomer=false,name=localStorage.kwName||''){
    g.hearths=m.hearths||{}
    await warmStone()
    view=viewport(g);view.drawn=settings.quality
-   // Of all the times the lake said how it was, only the last one still counts.
-   const last=pending.findLast(m=>m.type==='state')
-   for(const update of pending)if(update.type!=='state'||update===last)await onmessage(update)
+   told()
+   for(const update of pending)await onmessage(update)
    // The lake says where they are. Only the tests ask for another door.
    if(arrival==='yard'&&newcomer)await embark('yard')
    else await embark(g.p.travel?'restore':'yard')
@@ -1242,15 +1264,6 @@ async function start(newcomer=false,name=localStorage.kwName||''){
   if(m.type==='swing')g.swings[m.id]=g.clock
   if(m.type==='struck')g.crowd?.struck(m)
   if(m.type==='combat'&&g.mode!=='nav'&&g.walker)ocean?.battle.event(m)
-  if(m.type==='state'){
-   g.line.hear(m.w.time);g.w=m.w;m.w.stamp=m.w.time;g.players=m.players
-   const p=m.players.find(x=>x.id===g.p.id)
-   if(!p)return
-   if(p.hp<g.p.hp)pad.rumble(.9,.6,230)
-   const {tool,guard}=g.p
-   const lead=p.mate&&m.players.find(o=>o.id===p.mate)
-   Object.assign(g.p,p,{tool,guard,mate:p.mate,race:lead?lead.race:p.race,down:p.down,lifting:p.lifting,doing:p.doing,farm:p.farm});g.night.hear(p,m.w)
-  }
  }
  hear=line=>{
   line.onmessage=event=>onmessage(JSON.parse(event.data)).catch(e=>{
@@ -1275,10 +1288,12 @@ async function pickUp(){
   line.onclose=()=>{clearTimeout(late);done(false)}
   line.onopen=()=>{
    clearTimeout(late);ws=line;hear(line);g.reading=g.waiting=null
-   send('join',{name:g.p.name,v:3});done(true)
+   send('join',{name:g.p.name,v:4});done(true)
   }
  })
 }
+// For the tests: whoever writes into what the lake said is found out.
+const sealed=o=>{if(o&&typeof o==='object'&&!Object.isFrozen(o)){Object.freeze(o);Object.values(o).forEach(sealed)}}
 async function welcomeBack(m){
  // Somebody dug while we were away, or this is not who we were: start afresh.
  if(m.id!==g.p.id||m.release!==g.release||(m.earth||[]).length!==g.earth.length)return comeBack()

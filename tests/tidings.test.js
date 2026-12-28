@@ -1,0 +1,74 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {World} from '../server/world.js'
+import {tidings,heed} from '../shared/tidings.js'
+import {seeded} from '../shared/rules.js'
+
+const plain=v=>JSON.parse(JSON.stringify(v))
+const whole=(t,snap)=>{t.look(snap);return heed(null,plain({rev:t.rev,...snap}))}
+const told=(t,q)=>heed(q,JSON.parse(t.since(q.rev)))
+const agree=(q,snap,why)=>assert.deepEqual({w:q.w,players:q.players},plain(snap),why)
+// Nobody may write into what they were given.
+const freeze=o=>{if(o&&typeof o==='object'&&!Object.isFrozen(o)){Object.freeze(o);Object.values(o).forEach(freeze)}return o}
+
+test('whoever hears only what is new knows as much as somebody who is told everything',()=>{
+ for(let seed=1;seed<=12;seed++){
+  const rnd=seeded(seed),pick=a=>a[Math.floor(rnd()*a.length)],t=tidings()
+  let serial=9
+  const person=id=>({id,name:'P'+id,hp:100,gear:{axe:0},travel:{x:rnd(),z:rnd()}})
+  const snap={w:{time:0,serial,stock:{wood:1},race:null,province:{builds:[],logs:{},felled:{},damage:{},holds:[],hearths:undefined}},players:[person(1)]}
+  const land=snap.w.province,crowd=[freeze(whole(t,snap))],away=[person(2),person(3),person(4)]
+  const deeds=[
+   ()=>land.builds.push({id:++serial,kind:'hut',count:0,paid:{wood:1},cost:undefined}),
+   ()=>{const b=pick(land.builds);if(b){b.count++;(b.joinery??={})['e'+Math.floor(rnd()*4)]={mat:pick(['pine','shake']),by:[1,rnd()]}}},
+   ()=>{const b=pick(land.builds);if(b)land.builds.splice(land.builds.indexOf(b),1)},
+   ()=>{const b=pick(land.builds);if(b){land.builds.splice(land.builds.indexOf(b),1);land.builds.unshift(b)}},
+   ()=>{const b=pick(land.builds);if(b?.joinery)delete b.joinery},
+   ()=>{land.felled['t'+Math.floor(rnd()*30)]=rnd()<.3?-1:snap.w.time},
+   ()=>{delete land.felled[pick(Object.keys(land.felled))||'none']},
+   ()=>{const id='t'+Math.floor(rnd()*9);if(land.logs[id])delete land.logs[id];else land.logs[id]={id,hits:0,at:NaN}},
+   ()=>{const l=pick(Object.values(land.logs));if(l)l.hits++},
+   ()=>{if(snap.w.race)delete snap.w.race;else snap.w.race=rnd()<.5?null:{at:rnd()}},
+   ()=>{snap.w.stock.wood+=1;snap.w.serial=serial},
+   ()=>{land.holds=rnd()<.5?[]:[{id:3,folk:[1,undefined,rnd()]}]},
+   ()=>{const p=pick(snap.players);if(p){p.guard=rnd()<.5||undefined;p.travel=rnd()<.2?null:{x:rnd(),z:0};if(rnd()<.2)delete p.gear;else p.gear={axe:Math.floor(rnd()*3)}}},
+   ()=>{if(away.length&&rnd()<.4)snap.players.push(away.shift())},
+   ()=>{if(snap.players.length&&rnd()<.4)away.push(snap.players.splice(Math.floor(rnd()*snap.players.length),1)[0])}
+  ]
+  for(let i=0;i<500;i++){
+   snap.w.time+=rnd()<.9?.1:0
+   for(let n=Math.floor(rnd()*4);n--;)pick(deeds)()
+   t.look(snap)
+   // Some miss a few, and one misses nearly all of it.
+   for(let k=0;k<crowd.length;k++)if(rnd()>(k?k===1?.97:.4:0)){crowd[k]=freeze(told(t,crowd[k]));agree(crowd[k],snap,`seed ${seed}, telling ${i}, person ${k}`)}
+   if(i%90===5&&crowd.length<5)crowd.push(freeze(whole(t,snap)))
+  }
+  for(const q of crowd)agree(told(t,q),snap)
+ }
+})
+
+test('a house nobody touches is told once and stays the same house',()=>{
+ const world=new World(null),{province:land}=world.w,t=tidings()
+ for(let i=0;i<300;i++)land.builds.push({id:++world.w.serial,kind:'cottage',x:i*9,z:0,r:0,y:3,done:true,paid:{wood:9},owner:1,joinery:{e00:{kind:'wall',mat:'limewash',by:1}}})
+ let q=whole(t,world.snap());const first=q.w.province.builds
+ world.w.time+=.1;t.look(world.snap())
+ const quiet=t.since(q.rev);assert.ok(quiet.length<600,quiet)
+ q=told(t,q);assert.equal(q.w.province.builds,first)
+ land.builds[7].joinery.e00.mat='pine';t.look(world.snap())
+ assert.ok(t.since(q.rev).length<900)
+ const next=told(t,q);assert.notEqual(next.w.province.builds,first);assert.equal(next.w.province.builds[6],first[6]);assert.equal(next.w.province.builds[7].joinery.e00.mat,'pine')
+ assert.equal(first[7].joinery.e00.mat,'limewash')
+ assert.equal(t.since(q.rev),t.since(q.rev))
+})
+
+test('somebody who heard nothing for a long while is told everything, and a gap is noticed',()=>{
+ const world=new World(null),p=world.add('ash','Ash'),t=tidings(),land=world.w.province
+ land.felled.old=5
+ let q=whole(t,world.snap());const early=q
+ delete land.felled.old
+ for(let i=0;i<6100;i++){world.w.time+=.1;t.look(world.snap())}
+ const m=JSON.parse(t.since(early.rev));assert.ok(m.w.stock&&!m.p);agree(heed(early,m),world.snap());assert.equal(p.name,'Ash')
+ q=told(t,early);world.w.time+=.1;t.look(world.snap());t.look(world.snap())
+ assert.equal(heed(early,JSON.parse(t.since(q.rev))),null)
+ assert.equal(heed(null,JSON.parse(t.since(q.rev))),null)
+})

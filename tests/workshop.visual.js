@@ -44,6 +44,8 @@ try{
    }else world.action(player,a)
   })
  })
+ // There is nobody on this lake yet.
+ await page.route('**/crew',r=>r.fulfill({json:[]}))
  await page.goto(process.env.URL||'http://127.0.0.1:4181/')
  await page.click('[data-do=new]');await page.fill('#name','Birch')
  await page.click('#start-btn')

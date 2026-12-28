@@ -76,7 +76,7 @@ export async function crossing(g,view,api){
     g.swimmer.depth=m.travel.depth||0
     g.swimmer.vertical=0
    }else leaveWater(g)
-   g.walker={...m.travel,lift:0}
+   g.walker={...structuredClone(m.travel),lift:0}
    vx=vz=jump=0
    if(entering){
     nextStep=g.walker.steps+1.45

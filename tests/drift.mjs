@@ -7,9 +7,11 @@ const v=await voyage('drift',({p,w})=>{
  Object.assign(s,{active:true,anchor:false,sail:3,canvas:1,x:-14000,z:-2200,yaw:1.6,speed:9,grace:1e9,ambush:1e9,total:0})
 },{init:bad?()=>{
  let free=0
+ // Late, but never out of turn: that does not happen on a line.
+ const queue=[]
  Object.defineProperty(WebSocket.prototype,'onmessage',{set(f){this.addEventListener('message',e=>{
   const now=performance.now(),hold=Math.random()<.12?250+Math.random()*650:20+Math.random()*60
-  free=Math.max(free,now+hold);setTimeout(()=>f.call(this,e),free-now)})}})
+  free=Math.max(free,now+hold);queue.push(()=>f.call(this,e));setTimeout(()=>queue.shift()(),free-now)})}})
 }:undefined})
 try{
  await wait(5000)

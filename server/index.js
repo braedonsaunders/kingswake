@@ -14,6 +14,7 @@ import {homecoming,farewell} from './homecoming.js'
 import {byName,enlist,keyOf,roll} from './crew.js'
 import {ashore} from './expedition.js'
 import {lore} from '../shared/talk.js'
+import {tidings} from '../shared/tidings.js'
 import {guard} from '../shared/guard.js'
 import {goods,plans} from '../shared/rules.js'
 
@@ -73,7 +74,8 @@ async function label(){
  await Promise.all([next(),next(),next(),next()])
 }
 const vite=dev?await (await import('vite')).createServer({server:{middlewareMode:true,hmr:false,ws:false},appType:'spa'}):null
-// What the lake says ten times a second is nearly what it said last time.
+// Most of what the lake says ten times a second is a few names and numbers over
+// and over.
 const ws=new WebSocketServer({noServer:true,maxPayload:2048,perMessageDeflate:open&&{threshold:512,clientNoContextTakeover:true,serverMaxWindowBits:15,zlibDeflateOptions:{level:2,memLevel:8}}})
 // Who is calling, as far as the proxy knows. Somebody on this side of it, or a
 // proxy that does not say, is nobody in particular.
@@ -99,13 +101,19 @@ const quiet=c=>Date.now()-c.heard>(c.loading?18e4:c.room?6e4:2e4)
 const playing=()=>[...ws.clients].filter(c=>c.room&&Date.now()-c.stirred<6e5).length
 function cut(c,why){c.why??=why;c.terminate()}
 function send(c,m,state=false){
- if(c.readyState!==1)return
- // The next one says it all again. Do not pile them up in front of somebody
- // who is not listening just now.
- if(state&&c.bufferedAmount>131072)return void(c.skipped=(c.skipped||0)+1)
+ if(c.readyState!==1)return false
+ // The next one says all that they missed. Do not pile them up in front of
+ // somebody who is not listening just now.
+ if(state&&c.bufferedAmount>131072){c.skipped=(c.skipped||0)+1;return false}
  // A missed cut or position correction would desynchronize the client.
- if(c.bufferedAmount>=8388608)return cut(c,'too far behind')
- c.send(typeof m==='string'?m:JSON.stringify(m))
+ if(c.bufferedAmount>=8388608){cut(c,'too far behind');return false}
+ c.send(typeof m==='string'?m:JSON.stringify(m));return true
+}
+// Ten times a second: what is new since each of them last heard.
+function tell(){
+ const {tale,world,clients}=room
+ tale.look(world.snap())
+ for(const c of clients)if(send(c,tale.since(c.rev),true))c.rev=tale.rev
 }
 // In between, without holding anybody up. Whoever saves in the meantime is right.
 async function jot(){
@@ -160,12 +168,12 @@ function load(){
  const clients=new Set()
  const broadcast=m=>{
   const str=JSON.stringify(m)
-  for(const c of clients)if(!m.only||m.only===c.p.id)send(c,str,m.type==='state')
+  for(const c of clients)if(!m.only||m.only===c.p.id)send(c,str)
  }
  const saved=readSave(file);if(saved)saved.people=byName(saved.people)
  const world=new World(saved,broadcast);world.standing=true
  world.safe=guard((name,e)=>console.error('Part of the lake failed',name,e?.stack||e))
- return room={world,clients,broadcast,file,saves:0}
+ return room={world,clients,broadcast,file,saves:0,tale:tidings()}
 }
 ws.on('connection',c=>{
  let bucket=0,stamp=Date.now()
@@ -186,7 +194,7 @@ ws.on('connection',c=>{
    if(!c.room){
     if(a.type!=='join')return c.close(1008)
     // A page that has been open since before the last release cannot read this lake.
-    if(release!=='local'&&!(a.v>=3))throw Error('There is a newer Kingswake. Reload this page to get it.')
+    if(release!=='local'&&!(a.v>=4))throw Error('There is a newer Kingswake. Reload this page to get it.')
     const {world}=room||load(),name=enlist(world.people,a.name,a.fresh===true),key=keyOf(name)
     // The same person again: a second tab, another computer, or a line that
     // dropped before we noticed. The newest one is where they are now.
@@ -203,8 +211,9 @@ ws.on('connection',c=>{
     const news=homecoming(world,player);farewell(world,player)
     c.key=key;c.room=room;c.p=player
     if(open)console.log(`${new Date().toISOString()} came person ${player.id}, ${room.clients.size+1} aboard, ${c.agent||'unknown'}`)
+    const all=room.world.snap();room.tale.look(all);c.rev=room.tale.rev
     room.clients.add(c)
-    send(c,{type:'welcome',id:c.p.id,release,earth:room.world.earth,lore:lore(c.p),hearths:hearths(room.world),...room.world.snap(),news})
+    send(c,{type:'welcome',id:c.p.id,release,rev:c.rev,earth:room.world.earth,lore:lore(c.p),hearths:hearths(room.world),...all,news})
     room.broadcast({type:'notice',text:name+' came ashore'})
    }else c.room.world.action(c.p,a)
   }catch(err){
@@ -234,7 +243,7 @@ setInterval(()=>{
   // A night slept through goes by in a dozen seconds.
   for(let n=hurry(room.world);n--;)room.world.safe('tick',()=>room.world.tick())
   if(ticks%10===0)for(const p of room.world.active.values())room.world.safe('ashore',()=>ashore(room.world,p))
-  room.broadcast({type:'state',...room.world.snap()})
+  room.world.safe('tell',tell)
  }else if(room)room.world.safe('tick',()=>room.world.tick())
  // Written down as it goes along, and less often while nobody is looking.
  if(room&&ticks%(room.clients.size?20:600)===0){if(room.unsaved)save();else jot()}

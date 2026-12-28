@@ -19,6 +19,6 @@ for(const path of ['/../server/index.js','/%2e%2e/package.json','/server/index.j
 if(!/^http:\/\/(127\.0\.0\.1|localhost)/.test(url)){console.log('✔ '+url+' serves the game');process.exit(0)}
 const c=new WebSocket(url.replace(/^http/,'ws')+'/lake',{headers});let code='',states=0
 const late=setTimeout(()=>fail('no lake'),20000)
-c.onopen=()=>c.send(JSON.stringify({type:'join',name:'Smoke',fresh:true,v:3}))
+c.onopen=()=>c.send(JSON.stringify({type:'join',name:'Smoke',fresh:true,v:4}))
 c.onerror=()=>fail('no socket')
 c.onmessage=e=>{const m=JSON.parse(e.data);if(m.type==='error')fail(m.text);if(m.type==='welcome')code='the lake';if(m.type==='state'&&++states>8){clearTimeout(late);c.close();console.log('✔ '+url+' serves the game, and a lake opens');process.exit(0)}}

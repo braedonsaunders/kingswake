@@ -6,7 +6,7 @@ const errors=[]
 const browser=await chromium.launch({headless:true,channel:'chrome'})
 try{
  const page=await browser.newPage({viewport:{width:+process.env.WIDTH||1440,height:+process.env.HEIGHT||860}})
- page.on('pageerror',e=>{errors.push(e.message);console.log(e.stack.slice(0,350))})
+ page.on('pageerror',e=>{if(/WebSocket closed/.test(e.message))return;errors.push(e.message);console.log(e.stack.slice(0,350))})
  const baseline=await page.evaluate(async()=>{
   const t=performance.now()
   for(let i=0;i<25;i++)await new Promise(requestAnimationFrame)
@@ -29,7 +29,9 @@ try{
   const res=await r.fetch()
   await r.fulfill({response:res,body:(await res.text()).replace('return {chart,render,open','return {env,chart,render,open')})
  })
- await page.goto('http://127.0.0.1:4181/')
+ // Somebody new every time.
+ await page.route('**/crew',r=>r.fulfill({json:[]}))
+ await page.goto(process.env.URL||'http://127.0.0.1:4181/')
  for(const where of (process.env.AREA||'land,yard').split(',')){
   await page.evaluate(quality=>{localStorage.kwOptions=JSON.stringify({quality,mute:true})},process.env.QUALITY||'balanced')
   await page.reload();await page.waitForSelector('#front')

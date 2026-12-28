@@ -9,6 +9,7 @@ import {fileURLToPath} from 'node:url'
 import {treeStrikes,rockStrikes} from '../shared/woods.js'
 import {nearbyGrove} from '../shared/grove.js'
 import {loadAtlas} from '../server/atlas.js'
+import {heed} from '../shared/tidings.js'
 import {WebSocket} from 'ws'
 
 const entry=fileURLToPath(new URL('../server/index.js',import.meta.url))
@@ -46,7 +47,13 @@ async function lake(t,env={}){
     const ws=new WebSocket('ws://127.0.0.1:'+port+'/lake',{handshakeTimeout:5000})
     clients.add(ws)
     const messages=[]
-    ws.on('message',data=>messages.push(JSON.parse(data)))
+    // Everything once and then only what is new. A test wants to see all of it.
+    let heard=null
+    ws.on('message',data=>{
+      const m=JSON.parse(data)
+      if(m.type==='welcome'||m.type==='state'){heard=heed(heard,m);assert.ok(heard,'missed something')}
+      messages.push(m.type==='state'?{type:'state',size:data.length,...heard}:m)
+    })
     ws.on('close',()=>clients.delete(ws))
     await once(ws,'open',deadline())
     function send(type,data={}){
@@ -331,4 +338,25 @@ test('characters are on the server: anybody can see who there is, and take one u
   await a.close(true);const saved=JSON.parse(readFileSync(server.file,'utf8'));await server.quit()
   saved.people={f00d:{...saved.people.pine,name:'Pine'},beef:{...saved.people.pine,id:900,name:'pine'}};writeFileSync(server.file,JSON.stringify(saved));await server.open()
   assert.deepEqual((await crew()).map(c=>c.name).sort(),['Pine','pine 2']);const again=await server.connect();again.send('join',{name:'  PINE '});const w=await again.wait('welcome');assert.equal(w.id,a.welcome.id)
+})
+
+test('who was there all along and who comes now see the same lake',async t=>{
+  const server=await lake(t)
+  let a=await server.enter('Ash'),b=await server.enter('Birch')
+  await a.close();await b.close()
+  await server.settle({Ash:at(X,Z),Birch:at(X+3,Z)})
+  a=await server.enter('Ash');b=await server.enter('Birch')
+  const me=mine(a.welcome)
+  for(let i=0;i<12;i++){
+    a.send('expedition',move(me,i%2?'axe':'shovel',{x:me.travel.x+i*.12,guard:i%3===0,pitch:-1.2}));a.send('expedition',{op:'attack'})
+    b.send('expedition',move(mine(b.welcome),'hands',{yaw:i/5}))
+    await a.wait('state')
+  }
+  await b.close();b=await server.enter('Birch')
+  const c=await server.enter('Cedar'),{time}=c.welcome.w
+  const next=await a.wait('state',m=>m.players.length===3&&m.w.time>=time)
+  const other=await c.wait('state',m=>m.w.time===next.w.time)
+  assert.deepEqual({w:other.w,players:other.players},{w:next.w,players:next.players})
+  // Nobody is told the whole lake over again.
+  assert.ok(next.size<3000,String(next.size))
 })
