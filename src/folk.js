@@ -3,8 +3,11 @@ import {makePerson} from './people.js'
 import {dressed,dyed,present} from './figures.js'
 import {single,has} from './props.js'
 import {enrol} from './crowd.js'
+import {likeness} from './visages.js'
 const {sin,cos,PI,atan2,hypot,min,max}=Math,spot=new T.Vector3()
 const women=new Set(['captain','goodwife','crone','deckhand','maid','abbess'])
+
+const young=new Set(['lad','cub','lass'])
 
 let own
 // Somebody who is only partly here. The edges hold longest and the feet not at all.
@@ -37,7 +40,10 @@ export function makeFolk(kit,list){
    body.material=shade(body.material,o.ghost.k&&o.ghost);body.renderOrder=3
    veil=new T.SkinnedMesh(body.geometry,own??=new T.MeshBasicMaterial({name:'Veil',colorWrite:false,transparent:true,polygonOffset:true,polygonOffsetFactor:1,polygonOffsetUnits:1}))
    veil.renderOrder=2;veil.bind(body.skeleton,body.bindMatrix);veil.boundingSphere=body.boundingSphere;group.add(veil)
-  }else hat=dressed(group,as,o.dye??null,o.name||kit.site.id+'.'+o.id)
+  }else {
+   const who=o.name||kit.site.id+'.'+o.id
+   hat=dressed(group,as,young.has(as)?o.dye??null:{...likeness(who,as,o.dye,o.family),singed:o.singed},who)
+  }
   const b={hips:bone('hips'),chest:bone('chest'),head:bone('head'),armR:bone('arm-1'),elbR:bone('elbow-1'),handR:bone('hand-1'),armL:bone('arm1'),elbL:bone('elbow1'),handL:bone('hand1'),legs:[-1,1].map(f=>['thigh','calf','foot'].map(n=>bone(n+f)))}
   for(const [side,name,x=0,y=-.1,z=0,a=0,pitch=0,roll=0,s=1] of o.holds||[]){
    const m=typeof name==='string'?has(name)&&single(name):name

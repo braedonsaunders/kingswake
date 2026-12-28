@@ -66,6 +66,7 @@ function fabric(kind,colour,normal,cuts,look,many){
  if(f)Object.assign(material.defines,{KW_FACE:1,KW_HEAD:bones.indexOf('head')+'.',KW_LIDS:bones.length+1+'.'})
  if(cast[kind].young?.cap)material.defines.KW_WOOL=1
  if(f&&kind==='maid')material.defines.KW_NAPE=1
+ if(f&&look?.singed)material.defines.KW_SINGED=1
  if(f&&kind==='goodwife')material.defines.KW_LINEN=1
  if(f&&kind==='raider')material.defines.KW_SCARF=1
  if(f&&kind==='guard')material.defines.KW_VISOR=1
@@ -254,6 +255,11 @@ function fabric(kind,colour,normal,cuts,look,many){
      #endif
     }
     kwSkin*=1.-min(1.,wet);
+    #ifdef KW_SINGED
+     // One eyebrow, and where the other one was.
+     {vec2 b=(vFace.xy-eyeAt[0].xy-vec2(0.,.024))/vec2(.034,.0135);float gone=(1.-smoothstep(.7,1.1,length(b)))*(1.-smoothstep(mouthAt.w+.05,mouthAt.w+.09,vFace.z));
+      diffuseColor.rgb=mix(diffuseColor.rgb,lidTint,gone*.94);kwSkin=max(kwSkin,gone);}
+    #endif
     // Skin is not one colour: blood shows through in patches, and there are pores.
     float fine=1.-smoothstep(.0008,.0026,pixel),blush=kwMottle(vFace*95.)*.6+kwMottle(vFace*260.)*.4-.5,pore=0.;
     if(fine>.01){pore=kwMottle(vFace*vec3(720.,900.,720.))-.5;pore=(pore+.6*(kwMottle(vFace*1500.)-.5))*fine;}
@@ -299,7 +305,7 @@ const rail=new Map()
 export function dyed(kind,look){
  const p=person(kind)
  if(look==null)return p.material
- const key=kind+packed(kind,look).join()+(look.shape||'')+(look.hat?.name||'');let m=rail.get(key)
+ const key=kind+packed(kind,look).join()+(look.shape||'')+(look.hat?.name||'')+(look.singed?'singed':'');let m=rail.get(key)
  if(m){rail.delete(key);rail.set(key,m);return m}
  rail.set(key,m=fabric(kind,p.material.map,p.material.normalMap,p.cuts,look))
  if(rail.size>220){const [k,o]=rail.entries().next().value;rail.delete(k);o.dispose()}

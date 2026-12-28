@@ -28,7 +28,7 @@ import {makeGreatHalls} from './greatHalls.js'
 import {makeSteamer} from './steamer.js'
 import {makeSteamships} from './steamships.js'
 import {makeSkies} from './skies.js'
-import {fogAt,bank} from '../shared/fog.js'
+import {fogAt,bank,lean} from '../shared/fog.js'
 import {highSeas} from './highseas.js'
 import {coasts} from './coast.js'
 import {frameScale} from './viewport.js'
@@ -184,10 +184,10 @@ export async function province(renderer,chart,g,api){
   watchFrom(camera)
   g.safe('dives',()=>dives(g,camera))
   g.safe('watch',()=>watch(dt,camera,helm))
-  const fog=g.fog=fogAt(g.w?.time||0,camera.position.x)
-  sea.uniforms.wall.value.set(fog.back-camera.position.x,fog.front-camera.position.x,bank.top,fog.k);sea.uniforms.inside.value=Math.max(isle.mist,fog.inside*(1-T.MathUtils.smoothstep(camera.position.y,bank.top*.6,bank.top*1.1)))
+  const fog=g.fog=fogAt(g.w?.time||0,camera.position.x,camera.position.z)
+  sea.uniforms.wall.value.set(fog.back-lean(camera.position.z+3100)-camera.position.x,fog.front-lean(camera.position.z)-camera.position.x,bank.top,fog.k);sea.uniforms.wander.value=1;sea.uniforms.inside.value=Math.max(isle.mist,fog.inside*(1-T.MathUtils.smoothstep(camera.position.y,bank.top*.6,bank.top*1.1)))
   // The islands have some of their own.
-  if(isle.mist>.01&&fog.inside<.3)sea.uniforms.wall.value.set(-300,300,bank.top*.6,isle.mist)
+  if(isle.mist>.01&&fog.inside<.3){sea.uniforms.wall.value.set(-300,300,bank.top*.6,isle.mist);sea.uniforms.wander.value=0}
   sea.update(dt,camera,g,helm)
   g.day=sea.uniforms.day.value
   g.safe('skies',()=>skies.update(dt,camera,chart,helm.ashore&&indoors(camera.position).length>0))

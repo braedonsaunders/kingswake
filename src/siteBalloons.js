@@ -12,9 +12,9 @@ const {sin,cos,PI,abs,min,max,atan2,hypot}=Math
 // Three brothers, one face. They would like it known that they chose the
 // trousers separately.
 export const pilots={
- westair:{name:'Hobb',as:'merchant',dye:0xa8432a},
- roundair:{name:'Lucien',as:'merchant',dye:0x2c4f86},
- eastair:{name:'Ozias',as:'merchant',dye:0x2f6b4f}
+ westair:{name:'Hobb',as:'lord',dye:0x7a3222,family:'Three brothers',singed:true},
+ roundair:{name:'Lucien',as:'lord',dye:0x2a4468,family:'Three brothers'},
+ eastair:{name:'Ozias',as:'lord',dye:0x2c5642,family:'Three brothers'}
 }
 const hex=c=>'#'+c.toString(16).padStart(6,'0')
 

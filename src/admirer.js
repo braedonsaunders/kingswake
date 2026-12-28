@@ -32,7 +32,8 @@ export function makeAdmirers(scene,chart,g,palette,{send=()=>{},modal=()=>{},res
   const f=new Mason(),at=i=>{const t=i/16;return [.03+.12*t*t,.17+.4*t,.046*sin(PI*min(1,.14+t*.86))**.7+.001]}
   for(let i=0;i<16;i++){const [x,y,w]=at(i),[X,Y,W]=at(i+1),c=i%4?0xf0be2e:0xe2a820;f.face('canvas',c,[x,y,.02+w],[x,y,.02-w],[X,Y,.02-W],[X,Y,.02+W]);f.face('canvas',c,[x,y,.02-w],[x,y,.02+w],[X,Y,.02+W],[X,Y,.02-W])}
   f.tube('oak',0xf3e6c0,[[.03,.13,.02],[.06,.37,.02],[.15,.57,.02]],.004,5)
-  const plume=f.finish(palette);plume.position.set(.07,0,.02);plume.rotation.set(.35,0,-.25);b.head.add(plume)
+  // Tucked in behind the ear: it is held by its own quill.
+  const quill=f.finish(palette),plume=new T.Group();quill.position.set(-.03,-.13,-.02);plume.add(quill);plume.scale.setScalar(.72);plume.position.set(.083,.232,-.02);plume.rotation.set(.75,0,-.12);b.head.add(plume)
   const lamp=new T.Group(),l=has('lantern')&&single('lantern');if(l){l.scale.setScalar(.62);l.position.y=-.34;lamp.add(l)}
   const glow=glowball(0xffb55f,.9);glow.position.y=-.2;glow.material.uniforms.power.value=.9;lamp.add(glow);lamp.visible=false;group.add(lamp)
   const e={id:p.id,name:p.name,group,update,grasp,body,b,placard,plume,lamp,voice:new T.Vector3(),trail:[],x:0,y:0,z:0,yaw:0,speed:0,placed:false,seen:null,chat:g.clock+40,deck:[],mood:0,wave:0,state:''}

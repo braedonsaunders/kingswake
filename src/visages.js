@@ -1,4 +1,4 @@
-import {outfit} from './wardrobe.js'
+import {outfit,asLook} from './wardrobe.js'
 import {towns} from '../shared/realm.js'
 // What the people with names look like. The roll of the lake says of each of
 // them what hair they have and what the sun has done to them; the rest is dealt
@@ -23,4 +23,8 @@ export function visage(name,kind){
  }
  known.set(key,look);return look
 }
+// The same for whoever is not in the book: innkeepers, pilots, people at the
+// landmarks. The coat stays the colour that the story gives it. Family says
+// whose face it is, for brothers who only ever had the one between them.
+export const likeness=(name,kind,dye,family)=>{const own=visage(family||name,kind);return dye==null?own:typeof dye==='object'?{...own,...dye}:{...own,...asLook(kind,dye)}}
 const first={captain:'Kit Gannet',merchant:'Osric Grey',goodwife:'Nell Hake',rover:'Moss Pellar',crone:'Hester Wick',deckhand:'Dory Pell',clerk:'Dar Willet',lord:'Lord Thorn',maid:'Silke Haw',docker:'Jon Brack',cook:'Bram Tilt',abbess:'Els Catlow',sailor:'Tom Little',smith:'Rufus Clay',elder:'Colm Rust'}

@@ -50,7 +50,7 @@ export function makeCrowd(g){
    jam.t=want>1&&jam.touch&&went<want*dt*.22?jam.t+dt:max(0,jam.t-dt*.4)
    Object.assign(jam,{at:now,x:q.x,z:q.z,touch:false})
    jam.s=jam.soft?jam.s+dt:max(0,jam.s-dt*2);jam.soft=false
-   if(jam.t>.25||jam.s>1.8){jam.t=jam.s=0;jam.free=now+1.5}
+   if(jam.t>.9||jam.s>1.8){jam.t=jam.s=0;jam.free=now+1.5}
    if(jam.free>now)return [vx,vz]
    for(const b of gather()){
     const dx=g.walker.x-b.x,dz=g.walker.z-b.z,d=hypot(dx,dz)||.01,R=b.r+.3
@@ -68,8 +68,9 @@ export function makeCrowd(g){
      continue
     }
     jam.touch=true
-    const nx=dx/d,nz=dz/d,into=-(vx*nx+vz*nz)
-    if(into>0){vx+=nx*into;vz+=nz*into
+    const nx=dx/d,nz=dz/d,into=-(vx*nx+vz*nz),side=dz*vx-dx*vz<0?-1:1
+    // Full tilt into somebody's chest and you come off round one side of them.
+    if(into>0){vx+=nx*into;vz+=nz*into;if(into>.5*want){vx+=nz*side*want*.7;vz-=nx*side*want*.7}
      if(into>2.4&&b.voice!=null&&!(met.get(b.who)>g.clock)){
       met.set(b.who,g.clock+9);if(met.size>60)met.clear()
       g.sound.bark('folk','bump',{id:b.voice,at:{x:b.x,y:b.y+1.5,z:b.z},rank:2,chance:.75});b.who.nudge?.(g.clock)}}

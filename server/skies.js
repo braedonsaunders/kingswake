@@ -7,8 +7,8 @@ import {tell} from './places.js'
 // The clock is the same for everybody, so what somebody says they saw can be
 // held up against it. The rest is a matter of having been out of doors.
 const could={
- wall:(w,q)=>{const f=fogAt(w.time,q.x);return f.k>.5&&Math.min(Math.abs(q.x-f.front),Math.abs(q.x-f.back))<2600},
- inside:(w,q)=>fogAt(w.time,q.x).inside>.5,
+ wall:(w,q)=>{const f=fogAt(w.time,q.x,q.z);return f.k>.5&&Math.min(Math.abs(q.x-f.front),Math.abs(q.x-f.back))<2600},
+ inside:(w,q)=>fogAt(w.time,q.x,q.z).inside>.5,
  lantern:(w,q,p)=>p.omen>w.time-100,
  burning:(w,q)=>{const s=steamerAt(w.time,false);return !w.province.sites.open['fraser.lit']&&!!s&&Math.hypot(s.x-q.x,s.z-q.z)<1700},
  november:(w,q)=>{const s=steamerAt(w.time,true);return !!w.province.sites.open['fraser.lit']&&!!s&&Math.hypot(s.x-q.x,s.z-q.z)<800},
@@ -36,7 +36,7 @@ export function tickSkies(world){
  if(Math.floor(w.time)===Math.floor(w.time-.1))return
  world.fogged??=new Map()
  for(const p of world.active.values()){
-  const s=p.ship,f=s?.active&&!p.mate&&!p.travel&&!s.passage&&!p.race?fogAt(w.time,s.x):null
+  const s=p.ship,f=s?.active&&!p.mate&&!p.travel&&!s.passage&&!p.race?fogAt(w.time,s.x,s.z):null
   const been=world.fogged.get(p.id)
   if(!f||f.inside<.95){if(been&&been.id!==f?.id)world.fogged.delete(p.id);continue}
   if(been?.id!==f.id){world.fogged.set(p.id,{id:f.id,at:w.time,done:false});continue}

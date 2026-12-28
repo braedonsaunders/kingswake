@@ -305,6 +305,60 @@ def seams(name,P,Z,kind):
   region(body&(y>1.36+.67*u)&(y<1.56),0)
  return kind
 
+# Where the bones say arm and the cloth says waistcoat, believe the cloth. From and
+# to in metres up, how far out it starts, behind only, which labels may change and
+# which two or three garments they are to be told apart into.
+FIT={
+ 'cook':[(1.13,1.622,.085,0,(1,2),(1,2)),(1.46,1.625,0,1,(0,1,2),(1,2))],
+ 'goodwife':[(1.17,1.60,.10,0,(1,2),(1,2)),(1.46,1.60,0,1,(0,1,2),(1,2))],
+ 'sailor':[(1.04,1.62,.09,0,(1,3),(1,3)),(1.46,1.60,0,1,(0,1,3),(1,3))],
+ 'smith':[(1.30,1.55,0,0,(0,1,3),(1,3)),(1.55,1.70,.045,0,(0,1,3,5),(1,3,5)),(1.55,1.70,0,1,(0,1,3,5),(1,3,5))],
+ 'merchant':[(1.16,1.66,.075,0,(0,1),(0,1)),(1.44,1.60,0,1,(0,1),(0,1))]}
+def fitting(name,P,N,Z,L,kind):
+ x,y,z=P.T;u=abs(x);F=np.c_[L[:,0]*.7,L[:,1]*1.3,L[:,2]*1.3];was=kind.copy()
+ for low,high,out,behind,may,cloth in FIT.get(name,()):
+  m=(y>low)&(y<high)&(u>out)&np.isin(was,may)&((z>.0)|(not behind))
+  # What each is like where nobody can mistake it.
+  def like(c):
+   sure=(was==c)&(y>low-.08)&(y<high)
+   if c==1 and name!='merchant':sure&=(Z==2)&(u>.235)
+   elif c in (2,3):sure&=(Z==1)&(u<.12)
+   elif c==1:sure&=u>.2
+   elif c==5:sure=(was==5)&(y>1.7)&(y<1.86)
+   elif c==0:sure&=(u<.15)&(y>1.5)
+   return np.median(F[sure],0) if sure.sum()>60 else None
+  mid=[(c,q) for c in cloth if (q:=like(c)) is not None]
+  if len(mid)<2 or m.sum()<50:continue
+  d=np.stack([((F[m]-q)**2).sum(1) for _,q in mid],1);codes=np.array([c for c,_ in mid]);now=codes[d.argmin(1)]
+  X=np.c_[P[m]*100,N[m]*1.2];_,j=cKDTree(X).query(X,k=36,workers=4)
+  for _ in range(4):v=np.stack([(now[j]==c).sum(1) for c in codes],1);now=codes[v.argmax(1)]
+  # An apron stops at the shoulder. The back of a coat is all coat.
+  if name=='smith':now[(now==3)&(u[m]>.19)]=1
+  if name=='merchant':now[(z[m]>.02)&(y[m]<1.545)]=1
+  kind[m]=now
+ if name=='lord':
+  # The fur along the edges is brown and stays brown. Only the velvet is dyed.
+  m=(kind==1);fur=(L[m,0]>np.median(L[m&(Z==2),0])+6.5).astype(float);_,j=cKDTree(np.c_[P[m]*100,N[m]*1.2]).query(np.c_[P[m]*100,N[m]*1.2],k=30,workers=4)
+  for _ in range(3):fur=(fur[j].mean(1)>.5).astype(float)
+  kind[m]=np.where(fur>0,0,1)
+ if name=='smith':
+  # His shirt is a good deal redder than he is.
+  m=(y>1.55)&(y<1.70)&((u>.045)|(z>0));red=(L[m,1]>18).astype(float);_,j=cKDTree(np.c_[P[m]*100,N[m]*1.2]).query(np.c_[P[m]*100,N[m]*1.2],k=24,workers=4)
+  for _ in range(3):red=(red[j].mean(1)>.5).astype(float)
+  kind[m]=np.where(red>0,1,np.where(np.isin(kind[m],(3,4)),kind[m],5))
+ if name in ('sailor','smith'):
+  # White whiskers run up in front of the ear, and a cheek is a cheek.
+  f=faces[name];mx,my,mz=f['mouth'];eye=np.mean([e['at'][1] for e in f['eyes']]);U=abs(x-mx);G=np.c_[L[:,0]*(1. if name=='smith' else .35),L[:,1]*2,L[:,2]*2]
+  m=(U<.112)&(z<mz+.17)&(y>my-.075)&(y<eye+.01)&np.isin(was,(4,5))&np.isin(kind,(4,5))&(z<.02)
+  hair=np.median(G[(was==4)&(U<.035)&(y<my-.022)&(z<mz+.05)],0);skin=np.median(G[(was==5)&(U>.02)&(U<.06)&(y>my+.022)&(y<eye-.016)&(z<mz+.07)],0)
+  now=np.where(((G[m]-hair)**2).sum(1)<((G[m]-skin)**2).sum(1),4,5);now[(y[m]>my+.02)&(U[m]<.058)]=5
+  _,j=cKDTree(np.c_[P[m]*100,N[m]*1.2]).query(np.c_[P[m]*100,N[m]*1.2],k=40,workers=4)
+  for _ in range(4):now=np.where((now[j]==4).mean(1)>.5,4,5)
+  kind[m]=now
+ if name=='goodwife':
+  kind[(y>1.6)&(z>-.02)&(kind==0)]=4
+ return kind
+
 def feather(name,P,labels):
  # The seam is defined on the figure, not on the UV chart. Fade dye
  # into the photographed fur, stubble or cloth at a cut, even if it
@@ -357,7 +411,7 @@ def sort(name,art):
  # Starched linen stays white: the band, the edge of the veil, and the collar right
  # down to its hem, though its shadow is as grey as the habit.
  if name=='abbess':kind[(kind==1)&(Z==1)&(N[:,2]<-.1)&(abs(P[:,0])<BIB[0])&(P[:,1]>BIB[1])]=3;kind[(kind==3)&(((Z!=0)&(P[:,1]<BIB[1]))|((Z==0)&(abs(N[:,0])>.72)&(abs(P[:,0])>.095)))]=1;kind[kind==3]=0
- kind=seams(name,P,Z,tailor(P,Z,kind,name))
+ kind=fitting(name,P,N,Z,L,seams(name,P,Z,tailor(P,Z,kind,name)))
  light=linear(C)@[.24,.68,.08];mean=[round(float(np.median(light[kind==c])),4) if (kind==c).sum()>400 else 0 for c in (1,2,3,4)]
  sheet=np.zeros(OUT,np.uint8)
  for level,box in enumerate(((0,0,1,W/H,512),(0,W/H,.25,.25*W/H,128),(.25,W/H,.25,.25*W/H,128))):

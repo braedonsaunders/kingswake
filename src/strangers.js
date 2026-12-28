@@ -45,7 +45,7 @@ export function makeStrangers(g,{send,note}){
   const food=sells(b);if(food){seller=b;send('inn',{op:'bite',k:food});return true}
   const hour=hourOf(g.w.time),sky=weatherAt(g.w.time,q.x,q.z),was=met.get(b.who),luck=Math.random(),D=deeds(t)
   const c={...o,town:t.port.id,deeds:D.deeds,wet:g.clock-wet<40,steel:['sword','bow'].includes(g.p.tool),wanted:g.p.justice?.level>0,
-   sky:sky.storm>.35?'storm':sky.rain>.3?'rain':fogAt(g.w.time,q.x).inside>.5?'fog':'',part:hour>1430||hour<-120?'night':hour<140?'dawn':hour>1190?'dusk':'day'}
+   sky:sky.storm>.35?'storm':sky.rain>.3?'rain':fogAt(g.w.time,q.x,q.z).inside>.5?'fog':'',part:hour>1430||hour<-120?'night':hour<140?'dawn':hour>1190?'dusk':'day'}
   let line
   if(was&&g.clock-was.at<90&&!c.steel){line=greet({...c,town:'again',scene:'again',job:'',sky:'',part:'day',deeds:[],old:false,wet:false},.4,told)}
   else line=greet(c,luck,told)

@@ -13,7 +13,7 @@ import {makePerson} from './people.js'
 import {rounds} from '../shared/rounds.js'
 import {hourOf} from '../shared/attend.js'
 import {errand,put} from './errands.js'
-import {visage} from './visages.js'
+import {visage,likeness} from './visages.js'
 
 const {hypot,sin,cos,min,max,atan2,PI}=Math
 
@@ -139,7 +139,7 @@ function outfit(site,group,i,look,npc,palette,stall){
  const dye=npc?.role==='market'&&site.d.port.id==='crown'?0x203a68:
   look.kind==='guard'?site.l.dye:npc&&i<1?null:[null,site.l.dye,site.l.trim,0xd59241,0x5a788c,0xa4422a,0x77873e][(i*3+Math.abs(site.d.seed))%7]
  // Whoever has a name keeps the clothes they are known by.
- const hat=dressed(group,look.as,npc?visage(look.name,look.as):stall?.rival||stall?.host?look.dye??null:look.kind==='guard'?dye:clothes(look.as,seeded((Math.abs(site.d.seed)*31+i*977+13)>>>0)),npc||stall?.host||stall?.rival?look.name:'')
+ const hat=dressed(group,look.as,npc?visage(look.name,look.as):stall?.rival||stall?.host?likeness(look.name,look.as,look.dye):look.kind==='guard'?dye:clothes(look.as,seeded((Math.abs(site.d.seed)*31+i*977+13)>>>0)),npc||stall?.host||stall?.rival?look.name:'')
  if(stall?.rival)holdCards(group)
  else if(stall?.guest)carry(group,1,['tankard','mug'].find(has),0,-.15,-.06,{a:PI/2})
  if(work)tradeTool(group,work,dye??site.l.dye,palette)

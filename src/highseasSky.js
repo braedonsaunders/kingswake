@@ -321,7 +321,7 @@ export function weather(scene,quality,renderer){
   radiance:{value:new T.Color()},air:{value:new T.Color()},horizon:{value:new T.Color()},zenith:{value:new T.Color()},
   vapourOffset:{value:new T.Vector2()},bankDrift:{value:new T.Vector2()},clouds:{value:new T.Vector2()},shear:{value:new T.Vector2()},frontAxis:{value:new T.Vector2()},
   aurora:{value:0},meteors:{value:0},bow:{value:0},aloft:{value:0},storm:{value:0},rain:{value:0},flash:{value:0},strike:{value:new T.Vector3()},
-  visibility:{value:0},wall:{value:new T.Vector4(0,0,88,0)},inside:{value:0},front:{value:0},lightLeak:{value:1},...echoUniforms()
+  visibility:{value:0},wall:{value:new T.Vector4(0,0,88,0)},wander:{value:1},inside:{value:0},front:{value:0},lightLeak:{value:1},...echoUniforms()
  }
  const dome=new T.Mesh(new T.SphereGeometry(1,32,16),new T.ShaderMaterial({
   name:'Nipissing • lake effect sky',uniforms:u,defines:{AURORA:quality==='low'?7:quality==='high'?22:15,STEPS:quality==='low'?4:quality==='high'?8:6},

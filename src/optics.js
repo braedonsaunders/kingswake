@@ -1,5 +1,6 @@
 import * as T from 'three'
 import {echoUniforms,lightUniforms} from './light.js'
+import {sway,swayed} from '../shared/fog.js'
 
 // Depth values below this belong to the player's own hands. They are drawn
 // into the same image through a sliver of the depth range, so they take the
@@ -59,7 +60,7 @@ export function optics(renderer,camera,weather,quality){
  const u={
   ...lightUniforms(),
   submerged:weather.submerged,turbulence:weather.turbulence,drift:weather.drift,lightDir:weather.lightDir,
-  day:weather.day,gold:weather.gold,radiance:weather.radiance,wall:weather.wall||{value:new T.Vector4()},dusk:weather.dusk||{value:0},wallTint:{value:new T.Color()},
+  day:weather.day,gold:weather.gold,radiance:weather.radiance,wall:weather.wall||{value:new T.Vector4()},wander:weather.wander||{value:0},dusk:weather.dusk||{value:0},wallTint:{value:new T.Color()},
   waterFrame:{value:new T.Matrix3()},waterEye:{value:new T.Vector3()},eyeAt:{value:new T.Vector3()},
   image:tex(),zbuffer:tex(),lin:tex(),source:tex(),shade:tex(),air:tex(),history:tex(),bloom:tex(),meter:tex(),
   clip:v2(),inverse:v2(),handInverse:v2(),handClip:v2(),texel:v2(),screen:v2(),jitter:v2(),
@@ -265,6 +266,7 @@ export function optics(renderer,camera,weather,quality){
   uniform sampler2D image,shade,air;
   uniform vec4 wall;
   uniform vec3 wallTint,eyeAt;
+  uniform float wander;
   uniform mat3 viewTo;
   // A bank of fog with two faces, standing on the lake. Its edges are given
   // from the eye, so that it keeps its shape at any distance from the origin.
@@ -276,8 +278,9 @@ export function optics(renderer,camera,weather,quality){
    float mid=textureLod(turbulence,p.yx*.0047+a.g*.06+.37,lod).r;
    return (1.-abs(2.*a.r-1.))*42.+(1.-abs(2.*mid-1.))*24.-41.;
   }
+  float lean(float z){return wander*(${sway.map(([a,b,c])=>`${a.toFixed(1)}*sin(z*${b}+${c})`).join('+')});}
   float inWall(vec3 q,float lod){
-   float along=q.x-wall.y,face=min(q.x-wall.x,wall.y-q.x),roof=wall.z*.82-q.y;
+   float front=wall.y+lean(q.z),back=wall.x+lean(q.z+3100.),along=q.x-front,face=min(q.x-back,front-q.x),roof=wall.z*.82-q.y;
    float deep=min(face,roof);heap=0.;
    if(face<roof+60.){heap=heads(vec2(q.z,q.y*1.3-drift*1.4),lod);face+=heap;}
    if(roof<deep+60.){float k=heads(vec2(q.z,along-drift*.6)*.8,lod);heap=face<roof+k?heap:k;roof+=k*.8+58.*(textureLod(turbulence,vec2(q.z,along*.3)*.00031,0.).r-.52)+34.*(textureLod(turbulence,vec2(q.z,along*.4)*.00097+.3,0.).g-.5);}
@@ -288,7 +291,7 @@ export function optics(renderer,camera,weather,quality){
    float len=length(p);vec3 d=viewTo*(p/len);
    len=min(len,16000.);
    float X=abs(d.x)<1e-5?1e-5:d.x,Y=abs(d.y)<1e-5?1e-5:d.y;
-   float a=(wall.x-34.)/X,b=(wall.y+34.)/X,lo=max(0.,min(a,b)),hi=min(len,max(a,b));
+   float room=34.+wander*${swayed.toFixed(1)},a=(wall.x-room)/X,b=(wall.y+room)/X,lo=max(0.,min(a,b)),hi=min(len,max(a,b));
    a=(-3.-eyeAt.y)/Y;b=(wall.z*1.5-eyeAt.y)/Y;lo=max(lo,min(a,b));hi=min(hi,max(a,b));
    if(hi<=lo)return c;
    vec3 up=normalize(kwSunDir*vec3(1.1,.5,1.1)+vec3(0.,.5,0.));
