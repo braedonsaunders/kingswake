@@ -3,7 +3,7 @@ import {placeAt,ranks} from '../shared/places.js'
 import {siteById,siteAt,reachMark,markAt,sites} from '../shared/sites.js'
 import {newItem,initKit} from '../shared/kit.js'
 import {roadThreat} from '../shared/marches.js'
-import {herdById} from '../shared/wildlife.js'
+import {herdById,roam,awake,habitat,roomForAnimal} from '../shared/wildlife.js'
 import {grantMap} from './drift.js'
 import {takeOff} from './flight.js'
 import {enterShoot} from './archery.js'
@@ -182,8 +182,16 @@ export function siteAction(world,p,a){
 // A creature goes in the book when somebody has really been near enough to see it.
 export function spotBeast(world,p,a){
  const q=p.travel||(p.ship?.active?p.ship:null),h=q&&typeof a.herd==='string'&&herdById(world.atlas,a.herd)
- if(!h||p.beasts.includes(h.kind))return
- if(Math.hypot(h.x-q.x,h.z-q.z)>1100)return
+ if(!h||p.beasts.includes(h.kind)||!awake(h.kind,isNight(world.w.time)))return
+ // Reconstruct the walk from the survey. The glass sees 700 m.
+ // Allow for a dash away from the player or the arc of a bird in flight.
+ const reach=h.kind==='eagle'?1100:h.kind==='heron'?930:765
+ let found=false
+ for(let k=0;k<h.n;k++){
+  const {x,z}=roam(world.atlas,h,k,world.w.time)
+  if(Math.hypot(x-q.x,z-q.z)<=reach&&habitat(world.atlas,h,x,z)&&roomForAnimal(world.w.province.builds,x,z)){found=true;break}
+ }
+ if(!found)return
  p.beasts.push(h.kind)
  if(p.ship)credit(p,{gold:3})
  tell(world,p)

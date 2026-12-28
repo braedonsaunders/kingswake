@@ -5,10 +5,12 @@ import {chromium} from 'playwright'
 import {mkdirSync} from 'node:fs'
 import {World} from '../server/world.js'
 import {herds} from '../shared/wildlife.js'
+const sheet=process.env.SHEET,budget=process.env.BUDGET
 const url=process.env.URL||'http://127.0.0.1:4181/',out=process.env.OUT||'output/wild',quality=process.env.QUALITY||'balanced';mkdirSync(out,{recursive:true})
 const [,W,H,R]=(process.env.SIZE||'1200x750@1').match(/(\d+)x(\d+)@?([\d.]+)?/)
-const world=new World(),{w}=world,p=world.add('wayfarer','Sable'),c=world.atlas,all=[]
-for(let x=-42000;x<44000;x+=1500)for(let z=-16000;z<14000;z+=1500)for(const h of herds(c,x,z,1100))if(!all.some(o=>o.id===h.id))all.push({id:h.id,kind:h.kind,x:h.x,z:h.z,n:h.n,seed:h.seed})
+const world=new World(),{w}=world,p=world.add('wayfarer','Sable'),c=world.atlas,all=[],ids=new Set()
+if(!budget)for(let x=-42000;x<44000;x+=1500)for(let z=-16000;z<14000;z+=1500)for(const h of herds(c,x,z,1100))if(!ids.has(h.id)){ids.add(h.id);all.push(h)}
+const book=sheet&&await import('./wildBook.mjs'),shots=sheet&&book.frames(c,all)
 const seen=(process.env.WATCH||'heron:0,20@400>0').split(';').map(line=>{const [kind,rest]=line.split(':'),[a,b]=rest.split('@'),[which,far=20,eye=1.67,walk=0]=a.split(',').map(Number),[clock,times]=b.split('>');return {kind,h:all.filter(h=>h.kind===kind)[which||0],far,eye,walk,clock:+clock,times:times.split(',').map(Number),name:kind+(which||0)}})
 if(process.env.LIST){for(const h of all.filter(h=>h.kind===process.env.LIST).slice(0,12))console.log(h.kind,h.id,Math.round(h.x),Math.round(h.z),'n',h.n,'seed',h.seed.toFixed(3));process.exit()}
 const browser=await chromium.launch({channel:'chrome',args:['--use-angle=metal','--ignore-gpu-blocklist','--disable-gpu-vsync','--disable-frame-rate-limit']})
@@ -21,9 +23,9 @@ try{
  await page.evaluate(async({w,p,quality})=>{
   document.querySelector('#front').hidden=true
   const at=x=>import(x),{viewport}=await at('/src/viewport.js'),{warmStone}=await at('/src/wildStone.js');await warmStone()
-  const g=window.g={safe:(k,f)=>f(),w,p,players:[p],options:{fov:72,quality},mode:'play',clock:0,pace:0,steps:0,swings:{},swing:0,earth:[],heard:[],sound:{play(){},near(n){g.heard.push(n)},say(){},bark(){}},scope:{k:0,lens:(dt,f)=>f,turn:()=>1,aloft(){},draw(){}},report(){},clean:true}
+  const g=window.g={safe:(k,f)=>f(),quests:{current(){return null}},w,p,players:[p],options:{fov:72,quality},mode:'play',clock:0,pace:0,steps:0,swings:{},swing:0,earth:[],heard:[],sound:{play(){},near(n){g.heard.push(n)},say(){},bark(){}},scope:{k:0,lens:(dt,f)=>f,turn:()=>1,aloft(){},draw(){}},report(){},clean:true}
   const [{province},{loadAtlas},{realmLand},wild]=await Promise.all([at('/src/province.js'),at('/src/atlas.js'),at('/shared/lakeside.js'),at('/shared/wildlife.js')])
-  const view=viewport(g),chart=realmLand(await loadAtlas(),[]),env=await province(view.renderer,chart,g);view.mount();g.hold=view.hold;p.tool='hands'
+  const view=viewport(g),chart=realmLand(await loadAtlas(),[]),env=await province(view.renderer,chart,g,{send(){}});Object.assign(window,{w,chart,env,view});view.mount();g.hold=view.hold;p.tool='hands'
   let s,at_
   window.place=q=>{
    s=q;window.going=0;w.time=q.clock;const h=q.h
@@ -41,8 +43,10 @@ try{
    return t&&{x:+(t.x-q.x).toFixed(1),y:+t.y.toFixed(2),z:+(t.z-q.z).toFixed(1),d:+t.d.toFixed(1),time:+w.time.toFixed(1),n:g.wild.live.size}
   }
  },{w:{...w,players:undefined,time:w.time,province:{...w.province}},p:JSON.parse(JSON.stringify(p)),quality})
+ if(budget)await (await import("./wildPerf.mjs")).measure(page,out)
+ if(sheet){await book.shoot(page,shots,out);if(!process.env.ONLY||process.env.STITCH)await book.sheet(page,out)}
  const files=[]
- for(const [n,q] of seen.entries()){
+ for(const [n,q] of (sheet||budget?[]:seen).entries()){
   if(!q.h){console.log('no',q.kind);continue}
   await page.evaluate(q=>place(q),q)
   await page.evaluate(async()=>{for(let i=0;i<150;i++){step(i<100?.001:.016);if(i%5===0)await new Promise(r=>setTimeout(r,12))}g.heard.length=0})

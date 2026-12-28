@@ -1,3 +1,4 @@
+import {quayDucks} from './quayDucks.js'
 import * as T from 'three'
 import {burning} from './flames.js'
 import {flock} from './gulls.js'
@@ -78,9 +79,10 @@ export function gulls(site,clock,day){
  const {cos,sin}=Math,n=site.d.port.kind==='capital'?15:10,birds=flock(n,clock)
  birds.mesh.boundingSphere=new T.Sphere(new T.Vector3(0,18,45),85)
  site.root.add(birds.mesh)
- const shift=site.d.seed%127
+ const shift=site.d.seed%127,ducks=quayDucks(site)
  return {
   update(t,eye){
+   ducks?.update(t,eye)
    birds.mesh.visible=day.value>.12&&Math.hypot(eye.x,eye.z-45)<440
    if(!birds.mesh.visible)return
    for(let i=0;i<n;i++){
@@ -91,6 +93,6 @@ export function gulls(site,clock,day){
    }
    birds.done()
   },
-  dispose(){birds.dispose()}
+  dispose(){ducks?.dispose();birds.dispose()}
  }
 }

@@ -89,6 +89,7 @@ export function woodland(scene,chart,quality='balanced'){
  const map=plate('portraits')
  const reach=quality==='low'?66:quality==='high'?165:128
  const clock={time:{value:0},contact:{value:new T.Vector3()},grassRange:{value:new T.Vector3(0,0,quality==='low'?0:quality==='high'?15:12.5)}}
+ clock.paws={value:Array.from({length:4},()=>new T.Vector3())}
  clock.heading={value:new T.Vector2(1,0)}
  clock.survey={value:new T.Vector3()};clock.hush={value:new T.Vector4()}
  const forest=horizon(source,map,reach,quality,clock)
@@ -277,6 +278,15 @@ export function woodland(scene,chart,quality='balanced'){
   const {x,z}=camera.position,province=g.w?.province
   clock.time.value=g.clock%3600
   clock.contact.value.copy(camera.position)
+  // A few nearby bodies lay the grass over as they pass.
+  let count=0
+  if(g.wild)for(const a of g.wild.live.values()){
+   const p=a.at
+   if(!p||p.d>12||p.hidden||a.body.loon||a.h.kind==='eagle')continue
+   clock.paws.value[count++].set(p.x,p.z,1-T.MathUtils.smoothstep(p.d,9,12))
+   if(count===4)break
+  }
+  while(count<4)clock.paws.value[count++].z=0
   const direction=helm?.wind??1.87
   clock.heading.value.set(Math.sin(direction),-Math.cos(direction))
   const site=g.mode==='survey'&&g.survey?.ghost

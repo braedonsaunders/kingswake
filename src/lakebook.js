@@ -19,7 +19,7 @@ import {mapTools,distanceLabel} from './navyChart.js'
 const tracks={
  moose:['Big tracks in a wet bay','Water lilies'],bear:['A log turned over','Berry shores'],deer:['A white tail, going','Wood’s edge'],fox:['Something watching','Open shore'],wolf:['Singing, a long way off','High woods, night'],
  skunk:['Three in a row','Shore paths'],beaver:['Chips round a stump','Shallow bays'],loon:['A voice at dusk','Open water'],heron:['A post that was not there before','Reeds'],eagle:['White head, dead pine','Tall shore pines'],
- otter:['A slide in the mud','Shallow bays'],turtle:['Rings by a log','Warm shallows'],hare:['Small, brown and very still','Woods'],raccoon:['Wet little handprints','Shore, night'],porcupine:['Bark gone from a hemlock','Woods']
+ otter:['A slide in the mud','Shallow bays'],turtle:['Rings by a log','Warm shallows'],hare:['Small, brown and very still','Woods'],raccoon:['Wet little handprints','Shore, night'],porcupine:['Bark gone from a hemlock','Woods'],sheep:['Wool caught on a rail','Pastures and farm edges, by day']
 }
 
 const regions=[
@@ -87,7 +87,7 @@ export function makeLakebook(g,{modal,resume,note,chart}){
   }
   if(tab==='beasts'){
    const met=p.beasts||[],all=Object.entries(creatures)
-   return `<h3>Creatures · ${met.length} / ${all.length}</h3>`+all.map(([k,c])=>met.includes(k)?row({name:c.name,key:'b.'+k},true,'Seen'):row({name:tracks[k]?.[0]||'Something',key:'b.'+k},false,tracks[k]?.[1]||'')).join('')
+   return `<h3>Creatures · ${met.length} of ${all.length}</h3>`+all.map(([k,c])=>met.includes(k)?row({name:c.name,key:'b.'+k},true,'Seen'):row({name:tracks[k]?.[0]||'Something',key:'b.'+k},false,tracks[k]?.[1]||'')).join('')
   }
   if(tab==='skies'){
    const met=p.skies||[]

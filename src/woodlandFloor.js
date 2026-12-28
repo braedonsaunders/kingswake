@@ -23,6 +23,7 @@ const vertex=/* glsl */`
  uniform vec2 heading;
  uniform vec3 reach;
  uniform vec4 hush;
+ uniform vec3 paws[4];
 `
 const growth=/* glsl */`
  vec3 transformed=stem.xyz;
@@ -33,6 +34,13 @@ const growth=/* glsl */`
  // Where another year is coming through, this one lies down.
  vec2 lay=stem.xz-hush.xy;
  float laid=hush.w>0.?hush.w*(1.-smoothstep(hush.z*.7,hush.z,length(lay))):0.;
+ if(distance(eye.xz,stem.xz)<14.){
+  for(int i=0;i<4;i++){
+   vec2 foot=stem.xz-paws[i].xy;
+   float trail=paws[i].z*(1.-smoothstep(.22,1.44,dot(foot,foot)));
+   if(trail>laid){laid=trail;lay=foot;}
+  }
+ }
  float stood=h;h*=1.-.8*laid;
  vec2 away=stem.xz-eye.xz;
  float range=length(vec3(away,max(0.,eye.y-stem.y-2.5)));
@@ -85,7 +93,7 @@ function fieldMaterial(map,clock,reach,sides,from=0,hashed=true){
   if(hashed&&m===base)m.defines.HASHED=1
   m.customProgramCacheKey=()=> 'Woodland • herbs'
   m.onBeforeCompile=shader=>{
-   Object.assign(shader.uniforms,{breeze:clock.time,eye:clock.contact,heading:clock.heading,hush:clock.hush,reach:{value:new T.Vector3(reach,clock.grassRange.value.z,from)},sides:{value:sides}})
+   Object.assign(shader.uniforms,{breeze:clock.time,eye:clock.contact,heading:clock.heading,paws:clock.paws,hush:clock.hush,reach:{value:new T.Vector3(reach,clock.grassRange.value.z,from)},sides:{value:sides}})
    shader.vertexShader=vertex+shader.vertexShader
     .replace('#include <uv_vertex>',`#include <uv_vertex>
      // Stubble is the foot of the straw, and nothing above it.

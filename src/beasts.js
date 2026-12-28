@@ -17,6 +17,12 @@ export function beast(kind){
  const colour=blank(true),normal=blank(false),material=new T.MeshStandardMaterial({name:'Beast · '+kind,map:colour,normalMap:normal,metalness:0,roughness:1})
  material.normalScale.set(1,-1)
  material.defines={...material.defines,KW_PACKED:1}
+ if(manners[kind]&&!['beaver','otter','turtle'].includes(kind)){
+  material.onBeforeCompile=shader=>{
+   shader.fragmentShader=shader.fragmentShader.replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nroughnessFactor=max(.75,roughnessFactor);')
+  }
+  material.customProgramCacheKey=()=>'fur'
+ }
  p={material,ready:false,waiting:[],levels:book[kind].lods.map(()=>{const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(new Float32Array(9),3));g.boundingSphere=new T.Sphere(new T.Vector3(0,1,0),2);return g})}
  kinds.set(kind,p)
  if(gpu)load(kind,p,colour,normal).catch(e=>console.warn('No '+kind,e.message))
@@ -66,7 +72,31 @@ export function makeBeast(kind,{scale=1,seed=0}={}){
  group.add(mesh);group.scale.setScalar(scale);carry(group,.6,joints.hips[2]*1.5,1)
  const base=bones.hips.position.clone(),legs=[['b',1,0],['f',1,.25],['b',-1,.5],['f',-1,.75]].map(([f,s,at])=>({f,s,at,u:bones[f+'u'+s],l:bones[f+'l'+s],e:bones[f+'f'+s]}))
  const reach=joints.hips[2],tails=Object.keys(bones).filter(k=>k.startsWith('tail')).map(k=>bones[k])
- let phase=seed%1,gait=0,flat=0,mood={graze:0,rear:0,sit:0,swim:0,look:0}
+ // In the stance half of a walk the sole travels back at exactly
+ // ground speed. Correct the last few cm for haunch height, roll and
+ // the individual lengths of the four scanned legs.
+ const point=new T.Vector3(),delta=new T.Vector3(),inv=new T.Quaternion()
+ const stepLength=4*Math.min(...legs.map(l=>joints[l.u.name][2]))*sin(way.swing)
+ for(const l of legs){
+  const [,x,y,z]=joints[l.e.name]
+  l.sole=new T.Vector3(0,-y,0);l.rest=new T.Vector3(x,0,z)
+  l.shin=l.l.position.clone();l.toe=l.e.position.clone()
+ }
+ function plant(l,weight){
+  const {u,l:k,e}=l
+  point.copy(l.sole)
+  for(let b=e;b!==mesh;b=b.parent)point.applyQuaternion(b.quaternion).add(b.position)
+  delta.copy(l.rest).sub(point)
+  delta.z+=l.travel
+  delta.multiplyScalar(weight).clampLength(0,reach*.24)
+  for(const b of [bones.hips,bones.chest,u]){
+   if(b===bones.chest&&l.f!=='f')continue
+   delta.applyQuaternion(inv.copy(b.quaternion).invert())
+  }
+  k.position.addScaledVector(delta,.56)
+  e.position.addScaledVector(delta.applyQuaternion(inv.copy(k.quaternion).invert()),.44)
+ }
+ let phase=seed%1,gait=0,mood={graze:0,rear:0,sit:0,swim:0,look:0}
  return {group,mesh,bones,kind,way,
   dispose(){mesh.skeleton.dispose()},
   // speed in m/s over the ground. want: graze, rear, swim, look (-1..1), up (head).
@@ -74,12 +104,13 @@ export function makeBeast(kind,{scale=1,seed=0}={}){
    mesh.geometry=p.levels[d<14?0:d<55?1:2]
    mesh.visible=p.ready
    const ease=k=>1-Math.exp(-dt*k)
+   if(want.swim)mood.swim=1
    for(const k in mood)mood[k]+=((want[k]||0)-mood[k])*ease(k==='look'?3:2.4)
    gait+=(speed-gait)*ease(6)
    // A hare has no walk. It sits, or it hops.
    const run=way.hop?soft(gait/.5):soft((gait-way.walk*1.25)/(way.run*.55-way.walk)),go=soft(gait/(way.walk*.5)),A=way.swing*(1+.55*run)*go
-   const stride=4*reach*sin(way.swing*(1+.55*run))*(1+.9*run)
-   phase=(phase+dt*gait/max(.05,stride*scale))%1
+   const stride=mix(stepLength,4*reach*sin(way.swing*1.55)*1.9,run)
+   phase=(phase+dt*speed/max(.05,stride*scale))%1
    const breath=sin(t*(1.7+run*4)+seed*9),w=phase*tau
    for(const b of Object.values(bones))b.rotation.set(0,0,0)
    for(const q of legs){
@@ -87,7 +118,10 @@ export function makeBeast(kind,{scale=1,seed=0}={}){
     const at=mix(q.at,q.f==='b'?(q.s>0?0:.1):(q.s>0?.5:.6),run),a=w+at*tau,s=sin(a),lift=max(0,cos(a))*go
     if(q.f==='f'){q.u.rotation.x=A*s+.1*lift;q.l.rotation.x=-(.75+.7*run)*lift*way.swing*2;q.e.rotation.x=-.45*lift-.25*A*min(0,s)}
     else{q.u.rotation.x=A*s*.95+.22*lift;q.l.rotation.x=-(.8+.5*run)*lift*way.swing*2;q.e.rotation.x=.75*lift*way.swing*2-.2*A*s}
-    q.u.rotation.z=q.s*.0
+    q.l.position.copy(q.shin);q.e.position.copy(q.toe)
+    const f=((phase+at+.75)%1)
+    q.travel=go*stepLength*(f<.5?f-.25:.25-.5*soft((f-.5)*2))
+    q.contact=1-soft((f-.5)*12)*soft((1-f)*12)*go
    }
    const bob=go*(1-run)*.018*cos(2*w)+run*(way.hop?.16*max(-.2,sin(w+.6)):.055*sin(w+.6))
    bones.hips.position.set(base.x,base.y*(1+bob),base.z)
@@ -105,10 +139,16 @@ export function makeBeast(kind,{scale=1,seed=0}={}){
     for(const q of legs)if(q.f==='b'){q.u.rotation.x-=k*.84;q.l.rotation.x-=.12*r}else{q.u.rotation.x-=.42*r+.06*r*sin(t*2+q.s);q.l.rotation.x+=.72*r;q.e.rotation.x-=.4*r}
     bones.neck.rotation.x-=.62*r;bones.head.rotation.x-=.42*r;bones.head.rotation.y+=.3*r*sin(t*.8)
    }
+   if(d<56&&run<1&&mood.rear<.1&&!want.swim){
+    for(const q of legs)if(q.contact>0)plant(q,q.contact*(1-run)*(1-mood.rear*10))
+   }
    if(mood.swim>.01){
     const r=mood.swim,kick=t*5+seed
     for(const q of legs){q.u.rotation.x=mix(q.u.rotation.x,(q.f==='b'?-.9:.35)+.35*sin(kick+q.at*tau),r);q.l.rotation.x=mix(q.l.rotation.x,-.5,r)}
-    bones.neck.rotation.x=mix(bones.neck.rotation.x,.3,r);bones.hips.rotation.x+=.1*r+.03*sin(t*1.7)*r
+    const otter=kind==='otter'
+    bones.neck.rotation.x=mix(bones.neck.rotation.x,otter?-.32:.3,r)
+    bones.hips.rotation.x=mix(bones.hips.rotation.x,(otter?.025:.1)+.03*sin(t*1.7),r)
+    bones.chest.rotation.x*=1-r
     tails.forEach((b,i)=>{b.rotation.y=.35*sin(t*2.4-i)*r})
    }
   }
