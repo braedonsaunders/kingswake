@@ -105,6 +105,15 @@ export function specs(s){
 }
 export const travelCredit=(h,d)=>Math.round((8+Math.sqrt(d/1000)*7)*(1+h.cargo*.21))
 // Close enough to throw lines across. The hands haul the two together after that.
+// How long there is to give the hands on her deck an order, and how long it
+// takes them to get there. What the others are doing is the clue: it answers to
+// one order of the three, in the same place in the list.
+export const clashTime=6.4,crossing=2.6
+export const commands=[['Volley','into a crowd'],['Shields up','against bows, or a rush'],['Rush them','while they dither']]
+export const tells=[
+ ['They are bunching up by the mast, all in one piece','Shoulder to shoulder across the deck, like washing on a line','They have made a wall of themselves amidships'],
+ ['Bows are coming up on the quarterdeck','Here they come, all at once, and shouting','Somebody has found the crossbows'],
+ ['Two of them are arguing about who is in charge','They keep looking over their shoulders at the boat','They have stopped to look for their other shoe']]
 export const grapple=70
 export const boardable=s=>s.hp>0&&(s.hp<=specs(s).hp*.38||s.crew<=specs(s).hands*.4||s.rig<=22)
 export const supply=s=>{

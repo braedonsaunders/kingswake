@@ -309,7 +309,7 @@ const hand=new T.Vector3(),grip=new T.Vector3()
 // main wharf between the steps and the outer pile. Only the ship on show moves
 // when hulls are compared; the wharf stays put.
 const landing=33,shoulder=19,outer=-24
-const axis=h=>h.B*.5+2.85
+const axis=h=>h.B*.5+3.7
 export const yardBerth=(town,h)=>({...town.world(axis(h)-2.5,town.tip+landing),yaw:town.yaw+PI})
 export function slip(h){
  const b=new Mason(),x=axis(h),y=1,k=h.L*.44,lamps=[]

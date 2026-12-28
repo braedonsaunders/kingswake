@@ -107,7 +107,7 @@ export class World{
   this.t.restore(this.edits)
   if(this.edits.length)this.w.route=passage(this.t)
   this.emit=emit
-  this.active=new Map();this.still=new Set();this.buried=new Map()
+  this.cove=true;this.active=new Map();this.still=new Set();this.buried=new Map()
   this.cool=new Map()
   this.targets=new Map()
   initCombat(this)

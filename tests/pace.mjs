@@ -34,7 +34,7 @@ try{
   await page.evaluate(quality=>{localStorage.kwOptions=JSON.stringify({quality,mute:true});delete localStorage.kwLake},process.env.QUALITY||'balanced')
   await page.reload();await page.waitForSelector('#front')
   await page.click('[data-do="new"]')
-  await page.click('[data-arrival="'+(where==='sail'?'yard':where)+'"]')
+  await page.evaluate(from=>{sessionStorage.kwFrom=from},where==='sail'?'yard':where)
   const loading=Date.now()
   await page.click('#start-btn')
   await page.waitForFunction(()=>['nav','play'].includes(JSON.parse(window.render_game_to_text()).mode),null,{timeout:40000})

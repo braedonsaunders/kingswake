@@ -44,18 +44,12 @@ export async function crossing(g,view,api){
  g.solid=(x,z)=>townAt(chart,x,z)?.blocked(x,z)
  const move=(op,data={})=>send('expedition',{op,...data}),crowd=g.crowd=makeCrowd(g),hulls=makeHulls(g)
  let navy,navPending=false,book,vx=0,vz=0,last=-1,nextStep=0,jump=0,wasJump=false
- async function exit(){
-  leaveWater(g);navy?.close();g.walker=null;g.helm=null
-  move('home')
-  await api.prepareHome()
-  resume()
- }
  async function open(){
   if(navPending)return
   navPending=true
   try{
    if(!navy){
-    navy=makeNavy(env.scene,g,chart,{send,note,exit,pause:api.pause,ashore:port=>move('land',{port}),wave:env.sea.wave})
+    navy=makeNavy(env.scene,g,chart,{send,note,pause:api.pause,ashore:port=>move('land',{port}),wave:env.sea.wave})
    }
    leaveWater(g);g.walker=null;move('yard')
    mode('nav')
@@ -83,6 +77,7 @@ export async function crossing(g,view,api){
     nextStep=g.walker.steps+1.45
     g.helm=null
     env.onFoot(.016,g.walker,true)
+    if(m.district&&!m.boarders&&['sword','bow'].includes(g.p.tool))g.stowTool?.()
     resume()
    }
   }else if(!m.atYard&&g.walker){g.walker=null;resume()}
@@ -344,7 +339,7 @@ export async function crossing(g,view,api){
   const now=offer(danger)
   if(now?.errand)prompt=node?'<kbd>E</kbd> '+(node.type==='tree'?'Have '+now.errand.name+' take this one down':'Have '+now.errand.name+' break this up'):'Look at a tree or a rock for '+now.errand.name
   else if(now&&!(now.soft&&prompt))prompt=(now.still?'':'<kbd>E</kbd> ')+now.text
-  if(deck&&!now&&g.steam.rail(q))prompt='<kbd>Space</kbd> Over the rail'
+  const over=deck&&!now&&g.steam.rail(q);if(over)prompt='<kbd>Space</kbd> '+(over===true?'Over the rail':over)
   if(!document.pointerLockElement&&!g.pace&&!pad.on)prompt='Click to look around &nbsp; · &nbsp; WASD move'
   const up=g.balloons.ends()
   if(up)prompt=g.clock-sleepy<4&&up.left>34?'<kbd>E</kbd> Again, to sleep until '+up.name:up.t<30&&up.t>9?'WASD lean out &nbsp; · &nbsp; <kbd>T</kbd> Spyglass':''
@@ -395,6 +390,6 @@ export async function crossing(g,view,api){
    if(helm&&(behind>.15||navy.page()!=='map')){env.render(Math.min(.1,behind),helm);behind=0;g.safe('hail',g.hail.watch)}
   }
  }
- return {chart,render,prepare:()=>view.renderer.late.prepare(env.scene,env.camera),open,exit,haul,battle:env.battle,walk,pose,interact,hud,position,realm,move,
+ return {chart,render,prepare:()=>view.renderer.late.prepare(env.scene,env.camera),open,haul,battle:env.battle,walk,pose,interact,hud,position,realm,move,
   unpause:guide=>navy?.unpause(guide),disconnect:()=>navy?.close(),state:()=>navy?.state(),refresh:()=>book?.refreshRealm(g)}
 }

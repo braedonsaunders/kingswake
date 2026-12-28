@@ -17,7 +17,7 @@ const packet=(p,id,op='choose',choice=0)=>({type:'quest',rev:p.quests?.rev||0,id
 function stand(game,p,at){
  const {port}=place(at),shore=shores[port]
  if(port==='field')return
- p.travel=shore?{x:shore.landX,z:shore.landZ,steps:125}:null
+ p.travel=shore?{x:shore.landX,z:shore.landZ,steps:125}:{x:0,z:0,steps:125}
  // They are where the hour has sent them.
  if(shore)attend(district(game.atlas,shore),game.w.time)
  const {target}=locate(at,p,game.atlas)
@@ -216,7 +216,7 @@ test('Survival checks measure personal progress after accepting, even across a r
  a.angling.released++
  visit(restore,a,'veil')
  visit(game,b,'coals')
- stand(game,b,'home.forge')
+ stand(game,b,'site.swing1')
  reject(game,b,packet(b,'coals'))
  b.skills.logging++
  visit(game,b,'coals')

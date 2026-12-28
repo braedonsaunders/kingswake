@@ -125,7 +125,7 @@ export function makePad(g,h){
   if(g.mode==='loading')return
   const deck=g.mode==='nav'&&g.deck?.()
   if(deck==='board'&&(g.p.ship?.board?.how!=='marines'||g.p.ship.board.clear)){for(const [b,k] of [[0,'KeyE'],[2,'KeyQ'],[1,'Escape']])if(pad.hit(b))return strike(k);return}
-  if(deck==='board')for(const [i,b]of [[1,2],[2,3],[3,1]])if(pad.hit(b))return strike('Digit'+i)
+  if(deck==='board')for(const [k,b]of [['Digit1',2],['Digit2',3],['Digit3',1],['KeyE',0]])if(pad.hit(b))return strike(k)
   if(panel&&pad.hit(8)){panel=false;leaveMenu();return}
   const root=g.mode==='menu'?$('front'):g.mode==='survey'?$('planner'):g.mode==='nav'?$('navy'):g.cards.shown?$('ct-end')||g.cards.root:$('dialog')
   if(!root)return
@@ -145,7 +145,7 @@ export function makePad(g,h){
   }else if(at==='survey')a=hint([['A','Place'],['X','Turn'],g.survey.house||!g.survey.house&&g.survey.trestle!==undefined?['Y','Trestles']:0,g.survey.trestle&&['Up Down','Height'],['LB RB','Plan'],['LT RT','Zoom'],['Left Right','Orbit'],['View','Panel'],['B','Done']])
   else if(at==='cards')b=hint([['Left Right','Card'],['X',waters[0]],['Y',waters[1]],['B',waters[2]],['View','Enough'],['Menu','Leave']])
   else if(at==='workshop'&&g.workshop.state()?.ghost)b=hint([['Pad','Move'],['X','Turn'],['A','Place'],['B','Cancel']])
-  else if(at==='menu'&&g.mode==='nav'&&g.deck?.()==='board')b=g.p.ship?.board?.how!=='marines'?hint([['A','Over the rail'],['X','Marines'],['B','Cut loose']]):hint([['X','Catch'],['Y','Shield'],['B','Rush']])
+  else if(at==='menu'&&g.mode==='nav'&&g.deck?.()==='board')b=g.p.ship?.board?.how!=='marines'?hint([['A','Over the rail'],['X','Marines'],['B','Cut loose']]):hint([['X','Volley'],['Y','Shields'],['B','Rush'],['A','Go over yourself']])
   else if((at==='menu'||at==='workshop')&&g.mode!=='loading'){const m=menuHas();b=m.keys?'':hint([['A','Choose'],g.mode!=='menu'&&['B','Back'],m.tabs&&['LB RB','Pages'],m.cursor&&['RS','Point'],m.cursor&&['LT RT','Zoom']])}
   if(a!==shown){shown=a;line.innerHTML=a}
   if(b!==told){told=b;help.innerHTML=b;help.hidden=!b}

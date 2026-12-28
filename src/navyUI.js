@@ -1,9 +1,10 @@
 import {crowns} from '../shared/purse.js'
 import {distanceKm} from '../shared/realm.js'
 import {pad,cap,words} from './pad.js'
-import {spoils,hulls,fitKey,liveries,emblems,ammo,orders,orderInfo,fittings,estimate,specs,range,travelCredit,gearNames,loadTime,clamp} from '../shared/navy.js'
+import {spoils,hulls,fitKey,liveries,emblems,ammo,orders,orderInfo,clashTime,commands,tells,fittings,estimate,specs,range,travelCredit,gearNames,loadTime,clamp} from '../shared/navy.js'
 import {degrees,depthAt,distanceLabel} from './navyChart.js'
 const icons={
+ hp:'M16 27L5 16C-3 6 10 0 16 10 22 0 35 6 27 16Z',
  anchor:'M16 4a3 3 0 1 0 .1 0M16 10v18M10 13h12M4 18c2 6 6 9 12 10 6-1 10-4 12-10M4 23v-5l5 2M23 20l5-2v5',
  hull:'M2 20h28l-6 7H8zM13 19V4L5 17h8M17 4v12h11zM6 30h18',
  rig:'M5 27L17 4l10 22M5 27c6-3 15-3 22-1M17 4v25M8 9l18-2M8 9C5 15 6 17 3 22l24-2-1-13',
@@ -64,7 +65,7 @@ export function invoice(s,d,stock){
  return (changed(s,d)?(hint?'<span class="nv-short">'+hint+'</span>':'')+
  button('apply',cost?'Commission &nbsp; '+coin(cost):'Fit changes','nv-out',cost==null||short)+button('reset','Discard changes','nv-link'):
  button('exchange','Supply 8 timber & 2 ore &nbsp; +'+coin(10),'nv-link',stock.wood<8||stock.ore<2))+
- '<div class="nv-row">'+button('ashore',key('N')+' Go ashore')+button('exit','Homestead ↗','nv-link')+'</div>'
+ '<div class="nv-row">'+button('ashore',key('N')+' Go ashore')+'</div>'
 }
 export function launch(s,d,port,ports,lock){
  const edit=changed(s,d),bill=edit?estimate(s,d)?.cost:0
@@ -108,10 +109,9 @@ export function guide(s,confirm){
  ['Helm','A D','Turn the rudder'],['Sail','W S','Raise or reef one stage'],['Oars','↑ ↓','Row forward or back'],['Trim','[ ]  /  U','Brace yards, U restores auto'],['Anchor','Space','Stop and furl sails'],['Look','Mouse','All round, wheel zooms, Y resets'],['All hands','Shift','Hold for a burst of speed'],['View','V','Chase, helm or overhead'],['Chart','M','Mark a point and plot a route'],['Fly','F4','Over the whole lake, and back again'],['Pilot','P','Follow course, steer to cancel'],['Passage','N','Up to 32× in open water'],['Interact','F','Dock, land, board or salvage'],['Hunt','I','Call a hostile challenger'],['Glass','T','Spyglass, held. E pins a place. With a hostile near it keeps her in view'],['Lake book','J','Names, wonders, maps and keepsakes'],['Quests','L','What you have promised, and to whom'],['Stern','Z','Use '+specs(s).stern.name.toLowerCase()],['Aim','RMB / G','Hold to lay the guns, click to fire'],['Fire','Click','The guns on the side you are looking at'],['Foredeck','X','Quick shot at nearest target'],['Broadside','Q E','Port or starboard volley'],['Ordnance','1 – 4','Round, chain, grape or fire'],['Orders','Tab','Station crew and load shot'],['Brace','B','Reduce damage for 2 seconds'],['Repair','R','Quench fire, mend hull and rig']]
  const held=[['Helm','LS','Turn the rudder. Push up or down to row'],['Look','RS','All the way round'],['Sail','Up Down','Raise or reef one stage'],['Anchor','A','Stop and furl sails'],['Interact','X','Dock, land, board or salvage'],['Brace','B','Reduce damage for 2 seconds'],['Aim','LT','Hold and look with the right stick'],['Fire','RT','Quick shot at the nearest when not aiming'],['Broadside','LB RB','Port or starboard volley'],['Shot','Left Right','While aiming. Round, chain, grape or fire'],['Chart','Left','Mark a point and plot a route'],['Repair','Right','Quench fire, mend hull and rig'],['All hands','L3','Hold for a burst of speed'],['Glass','R3','Spyglass. X pins, bumpers zoom. With a hostile near it keeps her in view'],['Lake book','View','Names, wonders, maps and keepsakes'],['Wheel','Wheel','Pilot, passage, view, crew, hunt and stern'],['Centre','Y','Tap to look ahead again']]
  const rows=pad.on?held.map(([k,b,t])=>'<div><b>'+k+'</b><i class="nv-pads">'+b.split(' ').map(cap).join('')+'</i><span>'+t+'</span></div>'):lines.map(([k,b,t])=>'<div><b>'+k+'</b>'+key(b)+'<span>'+t+'</span></div>')
- return '<div class="nv-overlay"><div class="nv-guide"><small>'+esc(s.name)+' &nbsp; / &nbsp; '+distanceLabel(s.total)+' sailed &nbsp; / &nbsp; '+s.victories+' victories</small><h2>Captain’s orders</h2><div>'+rows.join('')+'</div><p>Disable a ship with chain shot or grape. A beaten ship strikes and stops. Come within 70 m and press '+(pad.on?'X':'F')+' to throw the hooks. Then go over the rail yourself, clear her deck and haul down her colours, or send the marines and match the defenders’ moves from here.</p>'+
+ return '<div class="nv-overlay"><div class="nv-guide"><small>'+esc(s.name)+' &nbsp; / &nbsp; '+distanceLabel(s.total)+' sailed &nbsp; / &nbsp; '+s.victories+' victories</small><h2>Captain’s orders</h2><div>'+rows.join('')+'</div><p>Disable a ship with chain shot or grape. A beaten ship strikes and stops. Come within 70 m and press '+(pad.on?'X':'F')+' to throw the hooks. Then go over the rail yourself, clear her deck and haul down her colours, or send the marines, watch what the others are up to, and shout the order that answers it.</p>'+
  '<p>Look over either rail and that broadside bears. Hold aim to see where every shot will fall: gold is ready, orange is a hit, red is out of reach. The teal arrow on the chart shows the wind over your deck.</p><footer>'+button(confirm?'tow':'rescue',confirm?'Confirm tow · lose freight & up to 4 crowns':'Tow to last port',confirm?'nv-warn':'')+button('back','Return to helm','nv-gold')+'</footer></div></div>'
 }
-export const counters=['Catch lines','Raise shields','Rush deck']
 // The lines are across. Go yourself, or send somebody.
 const storming=(s,e,tight,over)=>{
  const done=s.board.clear,who=over.length>1?'Your crew are':over[0]+' is'
@@ -121,8 +121,13 @@ const storming=(s,e,tight,over)=>{
 export function boarding(s,e,now,tight,over=[]){
  const b=s.board
  if(b.how!=='marines'||b.clear)return storming(s,e,tight,over)
- return '<div class="nv-clash"><small>Boarding '+esc(e?.name||'')+' &nbsp; · &nbsp; '+s.crew+' vs '+(e?.crew??0)+' hands &nbsp; · &nbsp; '+b.stage+' / 3</small><h2>'+['Grapnels!','Arrows!','They falter!'][b.stance]+'</h2>'+gauge(b.until-now,3.6)+
- '<div>'+counters.map((v,i)=>button('fight/'+i,key(i+1)+' '+v,i===b.stance?'on':'')).join('')+'</div>'+button('cut','Cut loose','nv-link')+'</div>'
+ // What the last order did, what they are up to now, and three things to shout.
+ const going=b.until-now>clashTime+1.2&&!b.round,pips=(n,of,cls)=>'<span class="nv-pips '+cls+'">'+Array.from({length:Math.min(14,of)},(_,i)=>'<i class="'+(i<Math.ceil(n/of*Math.min(14,of))?'on':'')+'"></i>').join('')+'</span>',q=b.last
+ const heads=n=>n===1?'one':['none','one','two','three','four','five','six'][n]||n
+ const how=q&&(q.right?['The volley goes home','They break on the shields','They were not ready for that'][q.choice]:q.choice<0?'Nobody gave an order':['They were too spread out for a volley','There was nothing to shield against','They were ready for that'][q.choice])+'  ·  '+(q.took?heads(q.took)+' of them down':'nobody down')+(q.lost?', '+heads(q.lost)+' of yours':'')
+ return '<div class="nv-clash nv-fray"><div class="nv-sides"><span><b>'+b.men+'</b> yours'+pips(b.men,b.sent,'ours')+'</span><small>'+esc(e?.name||'')+'</small><span>'+pips(e?.crew??0,b.foes,'theirs')+'theirs <b>'+(e?.crew??0)+'</b></span></div>'+
+ '<h2>'+(going?'Over they go':tells[b.stance][(b.round+Math.abs(s.board.enemy))%3])+'</h2><p>'+(going?'Watch what the others are doing, and shout':how||'What is the order, captain?')+'</p>'+gauge(Math.min(clashTime,b.until-now),clashTime)+
+ '<div>'+commands.map(([v,why],i)=>button('fight/'+i,key(pad.on?['X','Y','B'][i]:i+1)+' '+v+'<em>'+why+'</em>',going?'nv-idle':'')).join('')+button('storm',key(pad.on?'A':'E')+' Go over<em>yourself</em>')+button('cut',key('Esc')+' Call them<em>back</em>')+'</div></div>'
 }
 // One line under the ship's name when there are two of you in her.
 export const helmLine=({me,at,ask,asked,hand,away})=>(ask?'<button data-nav="wheel" class="ask">'+(pad.on?'':key('K')+' ')+esc(ask)+' asks for the helm'+(pad.on?' &nbsp; · &nbsp; Hand it over on the wheel':' &nbsp; · &nbsp; Hand it over')+'</button>':
@@ -137,11 +142,11 @@ export function guestUI(s,lead,at){
  '<div class="nv-launch">'+button('depart',key('Enter')+' Cast off with '+who,'nv-gold')+button('ashore','Go ashore')+button('leave','Take your own ship')+'</div></div></div></div>'
 }
 export const helmUI=()=>'<div id="nv-crew"></div><canvas id="nv-bearings"></canvas><div class="nv-nav"><button data-nav="pause">'+key('Esc')+' Menu</button><button data-nav="guide">'+key('H')+' Controls</button><button data-nav="book">'+key('J')+' Lake book</button><button data-nav="hunt">'+key('I')+' Hunt</button><button data-nav="fly">'+key('F4')+' Fly</button></div><div id="nv-log"></div><div id="nv-vitals"></div><div id="nv-weapons"></div><div id="nv-mapbox"><button data-nav="map"><canvas id="nv-dial"></canvas><span>'+key('M')+' Chart</span></button></div><div id="nv-sail"></div><div id="nv-use"></div><div id="nv-tips"></div>'
-export function hudUI(set,s,depth,t,flow,port,interact,alert,aim,tip,combat,bound){
+export function hudUI(set,s,depth,t,flow,port,interact,alert,aim,tip,combat,bound,you=100){
  const h=specs(s),route=s.route.at(-1)
  set('log','<small>'+esc(s.name)+' &nbsp; / &nbsp; '+h.name+'</small><div>'+(route?(s.pilot?'Pilot':'Course')+' &nbsp; · &nbsp; '+distanceLabel(range(s,route)):bound?bound.name+' &nbsp; · &nbsp; '+distanceLabel(range(s,bound)):port.name+' &nbsp; · &nbsp; '+distanceLabel(range(s,port)))+'</div>'+
  (s.fire?'<strong>Fire aboard &nbsp; · &nbsp; '+(pad.on?'D-pad right':'R')+' to repair</strong>':alert?'<strong>'+words(alert)+'</strong>':bound?.tip?'<em>'+words(bound.tip)+'</em>':''))
- set('vitals','<div>'+icon('hull')+gauge(s.hp,h.hp)+'<b>'+Math.ceil(s.hp)+'</b></div><div>'+icon('rig')+gauge(s.rig,100)+'<b>'+Math.ceil(s.rig)+'%</b></div><div>'+button('orders',key('Tab')+' '+s.crew+' '+(s.crew===1?orders[s.order].slice(0,-1):orders[s.order]))+button('repair',key('R')+' '+(s.repair?'Mending '+Math.ceil(s.repair)+'s':(s.hp<h.hp||s.rig<100||s.fire?'Repair':'Sound')+' · '+s.kits+(s.kits===1?' kit':' kits')),s.repair?'on':!s.fire&&s.hp>=h.hp&&s.rig>=100||!s.kits?'nv-idle':'')+'</div>')
+ set('vitals',(you<100?'<div class="nv-you">'+icon('hp')+gauge(you,100)+'<b>'+Math.ceil(you)+'</b></div>':'')+'<div class="nv-hull">'+icon('hull')+gauge(s.hp,h.hp)+'<b>'+Math.ceil(s.hp)+'</b></div><div>'+icon('rig')+gauge(s.rig,100)+'<b>'+Math.ceil(s.rig)+'%</b></div><div>'+button('orders',key('Tab')+' '+s.crew+' '+(s.crew===1?orders[s.order].slice(0,-1):orders[s.order]))+button('repair',key('R')+' '+(s.repair?'Mending '+Math.ceil(s.repair)+'s':(s.hp<h.hp||s.rig<100||s.fire?'Repair':'Sound')+' · '+s.kits+(s.kits===1?' kit':' kits')),s.repair?'on':!s.fire&&s.hp>=h.hp&&s.rig>=100||!s.kits?'nv-idle':'')+'</div>')
  const turn=Math.round(s.turn*180/Math.PI)
  set('weapons',!combat?'<div class="nv-rudder"><span>Port</span><i style="--helm:'+Math.round(s.rudder*48)+'%"></i><span>Stbd</span></div><small>'+(s.anchor?'At anchor':s.pilot?'Pilot steering':Math.abs(turn)>0?(turn<0?'Port ':'Starboard ')+Math.abs(turn)+'°/s':'Steady')+'</small>':'<div>'+button('orders',icon(s.ammo)+' '+ammo[s.ammo].name+' &nbsp; '+(s.mag[s.ammo]??'∞'))+' · '+button('stern',key('Z')+' '+(s.shroud?'Smoke '+Math.ceil(s.shroud)+'s':s.ready.stern>t?Math.ceil(s.ready.stern-t)+'s':h.stern.name))+' · '+button('brace',key('B')+' '+(s.brace>7?'Braced':s.brace>0?Math.ceil(s.brace)+'s':'Brace'))+'</div><div>'+
  ['left','deck','right'].map((bank,i)=>{

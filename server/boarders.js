@@ -32,7 +32,8 @@ function muster(world,s,e){
  const {w}=world,plan=hullPlan(e.hull),L=hulls[e.hull].L,n=e.men??max(2,min(L>30?5:L>20?4:3,round(e.crew*.2)+1,s.prizes>1?9:s.prizes+2))-(s.order==='steel'?1:0),lead=L>=19&&!e.headless
  const at=plan.way(ours(s,e)),apart=(a,b)=>hypot(a.x-b.x,a.z-b.z)+abs(a.y-b.y)*2,taken=[{...at,far:1}]
  const pick=list=>{const q=list.reduce((a,o)=>{const d=min(...taken.map(t=>apart(o,t)));return !a||d>a.d?{...o,d}:a},null);if(q)taken.push(q);return q}
- const waist=plan.spots.filter(o=>o.l===0&&apart(o,at)>3.6&&apart(o,at)<L*.36),stern=plan.spots.filter(o=>o.l===1&&abs(o.x)<1.6)
+ // They stand together, further along the deck, and never on both sides of you.
+ const room=[1,-1].map(f=>plan.spots.filter(o=>o.l===0&&(o.z-at.z)*f>3.1&&apart(o,at)<max(7,L*.4))),waist=room[0].length>=room[1].length*.6?room[0]:room[1],stern=plan.spots.filter(o=>o.l===1&&abs(o.x)<1.6)
  const the=/^The /.test(e.name)?'the '+e.name.slice(4):e.name
  const put=(kind,q,i,name)=>{const W=toWorld(e,q.x,q.z);w.province.enemies.push({id:++w.serial,wild:true,kind,name,group:group(e),index:i,sailor:true,captain:e.company,hp:round(fighters[kind].hp*(kind==='captain'?.75:.7)),x:W.x,z:W.z,y:q.y,angle:0,walk:0,wind:0,stun:w.time+(kind==='captain'?2:1.5+i*.75),next:w.time+3+i*.7,...(kind==='captain'?{waits:w.time+16}:{}),beat:i,deck:{id:deckId(e),hull:e.hull,x:q.x,z:q.z,y:q.y}})}
  for(let i=0;i<max(1,n);i++){const q=pick(waist.length?waist:plan.spots);put(['bandit','outrider','bandit','vanguard','outrider'][i%5],q,i,'Hand of '+the)}
@@ -50,17 +51,20 @@ export function storm(world,p){
  const free=plan.spots.filter(o=>o.l===0&&hypot(o.x-at.x,o.z-at.z)<2.2&&!mates_.some(q=>hypot(q.travel.deck.x-o.x,q.travel.deck.z-o.z)<.9)&&!crewOf(world,e).some(q=>hypot(q.deck.x-o.x,q.deck.z-o.z)<1)),q=free.sort((a,c)=>hypot(a.x-at.x,a.z-at.z)-hypot(c.x-at.x,c.z-at.z))[0]||at
  leaveAngling(world,p);resetCombat(world.marches,p)
  p.guard=p.aim=p.atYard=false;p.district='';e.fire=s.fire=0
- const yaw=q.x>0?-Math.PI/2:Math.PI/2
- p.travel={x:0,z:0,y:q.y,yaw:0,pitch:0,steps:0,swim:false,depth:0,safe:w.time+1.6,deck:{id:deckId(e),hull:e.hull,x:q.x,z:q.z,y:q.y,yaw}};p.safe=w.time+1.6;p.walkAt=w.time;p.walkCredit=1
- if(!['sword','bow'].includes(p.tool))holdTool(p,'sword')
- standOn(p,e);b.foot=true
+ let yaw=q.x>0?-Math.PI/2:Math.PI/2
  if(fresh)muster(world,s,e)
  else if(!b.clear&&mates_.length)e.men=crewOf(world,e).filter(o=>o.kind!=='captain').length
+ // You land looking at whoever is nearest.
+ const foe=crewOf(world,e).filter(o=>abs(o.deck.y-q.y)<1).sort((a,c)=>hypot(a.deck.x-q.x,a.deck.z-q.z)-hypot(c.deck.x-q.x,c.deck.z-q.z))[0]
+ if(foe)yaw=Math.atan2(foe.deck.x-q.x,-(foe.deck.z-q.z))
+ p.travel={x:0,z:0,y:q.y,yaw:0,pitch:0,steps:0,swim:false,depth:0,safe:w.time+1.6,deck:{id:deckId(e),hull:e.hull,x:q.x,z:q.z,y:q.y,yaw}};p.safe=w.time+1.6;p.walkAt=w.time;p.walkCredit=1
+ if(!['sword','bow'].includes(p.tool))holdTool(p,'sword')
+ standOn(p,e);b.foot=true;b.how=''
  send(world,p,{tool:p.tool,haul:wet,boarders:{op:'over',id:e.id,name:e.name,side:ours(s,e)}});say(world,s,'storm',{by:p.id,name:e.name})
 }
 // Back where they came from: their own ship is lying right there.
 function home(world,p,op,o={}){
- resetCombat(world.marches,p);p.travel=null;p.district='';p.guard=p.aim=false;delete p.down
+ resetCombat(world.marches,p);p.travel=null;p.district='';p.guard=p.aim=false;delete p.down;holdTool(p,'hands')
  world.emit({type:'expedition',only:p.id,travel:null,district:'',atYard:false,boarders:{op,...o}})
 }
 function letGo(world,s,e,wait=0){
@@ -75,13 +79,17 @@ export function thrownBack(world,p){
  const s=p.ship,e=preyOf(world,s);p.hp=55;p.safe=world.w.time+3
  if(s)s.crew=max(1,s.crew-2)
  if(e){const left=crewOf(world,e);e.men=max(1,left.filter(o=>o.kind!=='captain').length);e.headless=!left.some(o=>o.kind==='captain')}
- home(world,p,'thrown',{name:e?.name})
+ home(world,p,'thrown',{name:e?.name,left:e?e.men+(e.headless?0:1):0})
  if(e&&!across(world,s).length){letGo(world,s,e,9);tell(world,p,'They throw you back over the rail  ·  '+(e.men+(e.headless?0:1))+' of them left','toll')}
+}
+// What was in the captain's chest, for whoever has her.
+export function open(world,s,e,p,brought=false){
+ e.chest=true;const n=inChest(e);world.w.stock.gold+=n;say(world,s,'chest',{by:p?.id||0,n,log:sureOf(e),brought})
 }
 export function boardersAction(world,p,a){
  if(a.op==='storm')return storm(world,p)
  const d=over(p),s=p.ship,e=preyOf(world,s),{w}=world;if(!d||!e||p.hp<=0||deckId(e)!==d.id)return
- const plan=hullPlan(e.hull),near=(q,r)=>hypot(q.x-d.x,q.z-d.z)<r&&abs(q.y-d.y)<1.2
+ const plan=hullPlan(e.hull),near=(q,r)=>hypot(q.x-d.x,q.z-d.z)<r&&abs(q.y-d.y)<.8
  if(a.op==='back'){
   if(!near(plan.way(ours(s,e)),3.4))return
   return home(world,p,'back')
@@ -96,13 +104,16 @@ export function boardersAction(world,p,a){
  }
  if(a.op==='chest'){
   if(!s.board.clear)return tell(world,p,'Not while they are still at it')
-  if(e.chest||!near(plan.chest,2.2))return
-  e.chest=true;const n=inChest(e);w.stock.gold+=n;return say(world,s,'chest',{by:p.id,n,log:sureOf(e)})
+  if(e.chest||!near(plan.chest,2.4))return
+  return open(world,s,e,p)
  }
  if(a.op==='colours'){
   if(!s.board.clear)return tell(world,p,'Not while they are still at it')
   if(!near(plan.colours,2.4))return
-  const crew=across(world,s);dismiss(world,e);s.board=null
+  const crew=across(world,s)
+  // Nobody forgets a chest. If you did, the hands did not.
+  if(!e.chest)open(world,s,e,p,true)
+  dismiss(world,e);s.board=null
   // Somebody has a look at the worst of it.
   for(const q of crew){q.hp=max(q.hp,min(100,q.hp+35));home(world,q,'prize',{name:e.name})}
   return defeat(world,e,s,true)

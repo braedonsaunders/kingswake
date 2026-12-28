@@ -21,7 +21,7 @@ const metres=n=>n>999?(n/1000).toFixed(1)+' km':Math.ceil(n)+' m'
 const pin=()=>'<i class="q-diamond" aria-hidden="true"></i>'
 // N is only worth saying where it does something: beside one's own ship.
 let boat=()=>''
-const travelHint=spot=>spot.port==='field'?'Find safe ground':spot.port==='home'?boat()+'Return to the homestead':boat()+'Sail to '+spot.area
+const travelHint=spot=>spot.port==='field'?'Find safe ground':spot.port==='site'?boat()+'Sail to '+spot.name:boat()+'Sail to '+spot.area
 function direction(spot){
  if(spot.here)return 'Here'
  if(!Number.isFinite(spot.range)||spot.range>1500)return travelHint(spot)
@@ -35,7 +35,7 @@ export function createQuests(g,api){
  const state=()=>g.p?.quests||blank
  const player=()=>g.walker?{...g.p,travel:g.walker}:g.p
  const position=at=>locate(at,player(),api.chart())
- const current=()=>g.walker?townAt(api.chart(),g.walker.x,g.walker.z)?.port.id:'home'
+ const current=()=>g.walker?townAt(api.chart(),g.walker.x,g.walker.z)?.port.id:''
  function bedHere(){
   const port=current(),id=hospitality(state(),port)
   if(id&&position(port+'.inn').here)return id
@@ -56,7 +56,7 @@ export function createQuests(g,api){
    if(entry.spot.here||entry.spot.port===port||entry.spot.range<180)local.push(entry)
    if(entry.record)active.push(entry)
    // A town's stories are told in that town.
-   else if(['home','field'].includes(entry.spot.port)||port===entry.spot.port||g.p.ship?.known?.includes(entry.spot.port))rumours.push(entry)
+   else if(entry.spot.port==='field'||entry.spot.port==='site'&&entry.spot.range<2500||port===entry.spot.port||g.p.ship?.known?.includes(entry.spot.port))rumours.push(entry)
    else unheard++
   }
   const rank=e=>(e.spot.here?0:1)*100+(e.id===b.track?0:e.record?20:40)+(e.spot.port==='field'?5:Math.min(19,e.spot.range*.05))
@@ -178,7 +178,7 @@ export function createQuests(g,api){
   if(last)content+='<p class="q-memory">'+last.note+'</p>'
   if(!here||block){
    if(!last)content+='<p>'+story.rumor+'</p>'
-   const how=spot.role==='inn'?'Enter the striped inn beside the quay gate.':spot.role==='road'?'Clear the camp, then approach its fire.':spot.who?'Meet '+spot.name+', '+spot.who.title.toLowerCase()+'.':spot.port==='home'&&(g.walker||g.p.ship?.active)?'It is at the homestead, by the first landing. N takes you home from any port.':'Go to '+spot.name+'.'
+   const how=spot.role==='inn'?'Enter the striped inn beside the quay gate.':spot.role==='road'?'Clear the camp, then approach its fire.':spot.who?'Meet '+spot.name+', '+spot.who.title.toLowerCase()+'.':spot.port==='site'?spot.name+' is '+(spot.area.length?'on the shore near '+spot.area+'.':'marked on the chart.'):'Go to '+spot.name+'.'
    content+='<div class="q-call">'+icon('compass')+'<div>'+ (here?block:how)+'</div></div>'
   }else if(g.walker&&(spot.who||g.questFolk?.of(entry))){
    // Said to somebody's face, or with the thing in hand. Not from in here.

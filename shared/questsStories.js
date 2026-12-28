@@ -23,12 +23,12 @@ export const quests={
    end('Leave the back door on the latch.','A quiet table','Nell sets a row of little bowls behind the flour bin. A whistle comes from the wall. She answers very badly and has to start again.',{marks:3,stew:2}),
    end('Make the breakfast run a paying job.','A breakfast crew','Nell sews nine stars on nine aprons. The rope house sends a man to count them. She charges him for a seat.',{marks:9},null,{food:2}))
  }),
- coals:story('A Fire in the Rain','Survival','A tin matchbox is pegged to the landing. The name on the lid has been struck through twice.',{
-  start:page('home.spawn','Open the matchbox at the landing','One dry match, a curl of birch bark and a dare in a child’s hand. “Bet you can’t get a fire going as quick as Grandad. No taking wood from his pile. Cinders count.”',
-   go('Take the dare.','coal','I need to split a fresh trunk or strike the cairn with my pick.')),
-  coal:page('home.forge','Look for live coals at Ember Cairn','A little hand has raked the ash into a nest. Beside it lies a stack of very small boots, all dripping. Someone downwind is doing their best to hold in a sneeze.',
+ coals:story('A Fire in the Rain','Survival','A tin matchbox is tied to the Bottle Post, along the shore from West Reach. The name on the lid has been struck through twice.',{
+  start:page('site.post2','Open the matchbox at the Bottle Post','One dry match, a curl of birch bark and a dare in a child’s hand. “Bet you can’t get a fire going as quick as Grandad. No taking wood from his pile. Cinders count.”',
+   go('Take the dare.','coal','The children play by the Town Swing. I need to split a fresh trunk or strike a stone with my pick.')),
+  coal:page('site.swing1','Look for live coals by the Town Swing','A little hand has raked the ash into a nest. Beside it lies a stack of very small boots, all dripping. Someone downwind is doing their best to hold in a sneeze.',
    end('Build a high fire for the wet boots.','A tent of socks','You stack fresh splits in a square. Three children emerge to claim four pairs of boots. The fourth pair belongs to a patient old dog.',{stew:2,dressing:1},'logging'),
-   end('Strike a spark into the birch curl.','One match to spare','A chip of ironstone flares on your pick. You tuck the dry match back in its box. By the landing, the word “Grandad” has been scratched out to make room for your name.',{wedge:2,marks:2},'pick'))
+   end('Strike a spark into the birch curl.','One match to spare','A chip of ironstone flares on your pick. You tuck the dry match back in its box. On the lid, the word “Grandad” has been scratched out to make room for your name.',{wedge:2,marks:2},'pick'))
  }),
  toll:story('A Bell Without a Tongue','Expedition','The toll thieves left a boy tied up in a sack. According to the boy they also stole his voice.',{
   start:page('west.inn','Meet Fen at the inn','A boy holds out a slate. “I can have my voice back if I steal the bell again.” He wipes out “again” with his cuff. His wrists are raw.',
@@ -43,15 +43,15 @@ export const quests={
    end('Leave the signal in his hands.','Lookout','Two, then three. Even the merchants know the code now. Fen gets his first boots from a man he once sold for a penny.',{marks:8,dressing:2}),
    end('Cut the wire. Give him work at the oars.','An honest ache','He complains loudly of blisters all the way to the far bank. His sister can hear him from the inn.',{marks:11}))
  }),
- map:story('Where the Blue Thread Ends','Expedition','A thread caught on the Old Watch runs straight into the lake. In places it has been spliced with human hair.',{
-  start:page('home.oak','Take up the thread at Old Watch','The knots are a boat’s length apart. A needle of bone lies in a cleft, still threaded. The last knot points west.',
-   go('Wind it round the needle.','line','The thread leads west to Bell Rock.')),
-  line:page('home.ship','Trace the line at Bell Rock','Wound about the sounding stone is a braid of grey hair. There’s a message in knots. You can feel where the old pilot stopped to warm her fingers. “Turn east at the white water. Look into the light.”',
-   go('Follow her last bearing.','glass','I should bring a lantern to Wick Isle, east across the cut.'),
-   end('Leave the line here for the next boat.','A handrail in fog','Your needle fits a hole in the stone. Under tension the hair sings low enough to feel through a hull.',{oil:2,marks:4})),
-  glass:page('home.light','Shine a lantern on Wick Isle','A pattern of needle holes throws a map onto your sleeve. A woman in a little boat has sewn a path between every house on the shore. One window in the north is still dark.',
-   go('Copy the map onto my cuff.','last','Only Crown Hill is dark on the pilot’s map.','lantern')),
-  last:page('home.charter','Light the last window on Crown Hill','Behind a shutter you find the pilot’s unfinished embroidery. She has stitched herself in the boat, standing up. There’s room on the seat for one more.',
+ map:story('Where the Blue Thread Ends','Expedition','A blue thread caught on the Loon Bell runs straight into the lake. In places it has been spliced with human hair.',{
+  start:page('site.bell2','Take up the thread at the Loon Bell','The knots are a boat’s length apart. A needle of bone is stuck in the bell post, still threaded. The last knot points east.',
+   go('Wind it round the needle.','line','The thread leads east, to the bench where the pilots sit near Driftwood.')),
+  line:page('site.bench6','Trace the line at the Pilots’ Bench','Wound about the arm of the bench is a braid of grey hair. There’s a message in knots. You can feel where the old pilot stopped to warm her fingers. “Keep on to the east. Look into the light.”',
+   go('Follow her last bearing.','glass','I should bring a lantern to Gull Rock Light, far out to the east.'),
+   end('Leave the line here for the next boat.','A handrail in fog','Your needle fits a hole in the back of the bench. Under tension the hair sings low enough to feel through a hull.',{oil:2,marks:4})),
+  glass:page('site.gullrock','Hold a lantern up at Gull Rock Light','A pattern of needle holes throws a map onto your sleeve. A woman in a little boat has sewn a path between every house on the shore. One window in the north is still dark.',
+   go('Copy the map onto my cuff.','last','Only one window is dark on the pilot’s map. It looks down on the Bench at the End, by Corvenne.','lantern')),
+  last:page('site.bench2','Light the last window at the Bench at the End','Folded under the seat, in oilcloth, you find the pilot’s unfinished embroidery. She has stitched herself in the boat, standing up. There’s room on the seat for one more.',
    end('Sew in the needle as a silver oar.','The last crossing','A breeze catches the cloth. For the length of a breath her boat sets off, the bright oar dipping into the blue.',{marks:16,oil:2}),
    end('Unpick the boat and sew a house around her.','Home by water','You put her chair where she can see the lake. In the seams of the old sail you find a winter’s worth of provisions.',{food:7,stew:3,dressing:2}))
  }),
@@ -193,7 +193,7 @@ export const quests={
  }),
  pine:story('A Ladder for the Wind','Survival','Pinefast will pay a finder’s fee for the first person to hear the next storm.',{
   start:page('pine.local','Listen with Will Tern','“A storm sounds like a hundred little doors opening. You feel it in your knees before you hear a thing. Stand under a roof you put up yourself and put your hand to the beams.”',
-   go('I’ll test a building on the lake.','roof','Stand by a completed building at a homestead or outpost. Your crew’s work counts.')),
+   go('I’ll test a building on the lake.','roof','Stand by a completed building of your own, in your town or at an outpost. Your crew’s work counts.')),
   roof:page('field','Test a completed building with a mallet','Your mallet strikes once. Twice. A third knock comes back from the other side of the timber, soft as a moth.',
    go('Record the echo.','report','The wood answered. Dot Kett can grade the pitch that came out of the join.','roof')),
   report:page('pine.market','Let Dot smell the pitch','“That’s the sound of a beam settling. You’ve found a roof that can stand a gale. Put its name on this list?” The heading reads “Places to sleep in a storm”.',
@@ -247,8 +247,8 @@ export const quests={
  snow:story('What the Wolf Left','Encounter','On an empty stomach you smell it from a long way off. A little cache of smoked meat hangs just out of reach.',{
   start:page('field','Search for the source of the smoke','There’s a leather tag on the string. “Emergency stores. Take one. Replace it when you can.” The last two words have been gnawed nearly away.',
    end('Take only what I need.','A fair share','You hang the rest a little higher. A damp nose under your elbow registers a strong objection.',{stew:1}),
-   go('Cut the string and follow the tracks.','wolf','A grey dog has been guarding the cache. Look for its owner at the homestead.')),
-  wolf:page('home.spawn','Lead the dog home','Four boots lie in a row. The dog sniffs each one in turn before sitting on the smallest.',
+   go('Cut the string and follow the tracks.','wolf','A grey dog has been guarding the cache. It keeps looking towards Driftwood, where somebody hangs boots on a fence.')),
+  wolf:page('site.boots1','Lead the dog home to the Fence of Boots','Four boots lie in a row. The dog sniffs each one in turn before sitting on the smallest.',
    end('Fold a new tag around the string.','Property of Grey','You write the dog’s name on the tag. Someone adds a bowl to the row of boots.',{stew:2,marks:4}))
  },(_,p)=>p.food<45),
  charcoal:story('The Fifth Hearth','Encounter','In the ash of a cleared camp you find a chalk diagram of five fires. Someone has put a cross through the first four.',{

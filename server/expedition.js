@@ -55,10 +55,20 @@ function settle(world,p){
  }
 }
 
+// There is one map, and it is the lake. Somebody who is neither at sea, in a
+// yard nor on their feet is put ashore where their ship lies. (The cove is the
+// first small map. Only its own tests still go there.)
+export function ashore(world,p){
+ if(world.cove||p.travel||p.atYard||p.ship?.active||p.flight)return false
+ if(!fleet.portOf(world,p.ship.port))fleet.pullUp(p.ship,fleet.portOf(world,'west'))
+ p.boat=p.swim=false;p.depth=0
+ expedition(world,p,{op:'land'});return !!p.travel
+}
 export function expedition(world,p,a){
  const chart=world.atlas,s=p.ship
  const notify=text=>world.msg(text,'',p.id)
  const send=(haul=false)=>world.emit({type:'expedition',haul,only:p.id,travel:p.travel,district:p.district,atYard:p.atYard})
+ if(a.op==='home'&&!world.cove)return void ashore(world,p)
  if(a.op==='home'){
   if(p.mate)signOff(world,p)
   if(p.ship.active)return notify('Moor the ship before returning to your homestead')
@@ -87,9 +97,12 @@ export function expedition(world,p,a){
   p.travel={...point,pitch:0,steps:0}
   p.atYard=false
   p.district=townAt(chart,point.x,point.z)?.port.id||''
+  // Nobody comes up a pier with a drawn sword, unless he means it.
+  if(p.district){holdTool(p,'hands');p.guard=p.aim=false}
   send();return
  }
  if(!p.travel)return
+ if(a.op==='stow'){holdTool(p,'hands');p.guard=p.aim=false;return}
  const q=p.travel,land=world.w.province
  if(q.deck){
   if(a.op!=='move')return

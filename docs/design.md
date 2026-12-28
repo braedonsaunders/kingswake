@@ -14,7 +14,7 @@ The guilds that find shelter elsewhere become neighbors. A glassworks across the
 
 ## The world
 
-Use the real extent, shores, islands and land elevations of Lake Nipissing in Ontario for the province. Build original fantasy settlements, keeps, religious houses, guilds and politics there. Keep a detailed excavatable homestead in the west. Give ships a sense of mass and wind, with visible changes to rigs, armament and construction. Make voyages rewarding through trade, naval combat, political choices and the experience of navigating a familiar place.
+Use the real extent, shores, islands and land elevations of Lake Nipissing in Ontario for the province. Build original fantasy settlements, keeps, religious houses, guilds and politics there. Give ships a sense of mass and wind, with visible changes to rigs, armament and construction. Make voyages rewarding through trade, naval combat, political choices and the experience of navigating a familiar place.
 
 Real topography upload and pre-game map editing belong to a **later, separate sandbox**. The main world's craft and character take priority. The main way to customize it is to go out with a tool and move the earth.
 
@@ -40,14 +40,11 @@ The working art direction is grounded realism with warm, painterly light. Wet gr
 
 Make movement, hand animation and material response convincing at arm’s length. Aim for a complete, remappable controller experience alongside mouse and keyboard. Keep the view responsive on a laptop. Favor strong silhouettes, atmosphere and interaction over costly effects that interfere with play.
 
-## A first voyage from the homestead
+## A first voyage
 
-Choose Homestead to begin on the cliffs. West Reach and Shipyard lead into the same saved world through the port and the outfitting slip.
+There is one map and one way in: the pier at West Reach, on Lake Nipissing.
 
-1. Leave a sheltered landing and scout two potential sites around a granite spur. Refugees are crossing the lake behind you.
-2. Gather timber and stone. Shape a building site, plan a shelter and help a crew finish it. Decide which craft to welcome. See the other guild establish itself across the bay.
-3. A hostile lord controls the long route to your new neighbors. You can risk the road or dig through a narrow ridge to bypass it.
-4. Open the passage to the lake. Bring a boat through and complete a trade run. Spend the proceeds on a workshop or the first section of a fort.
-5. A second player can join, contribute and leave. After both players disconnect, either can return to the altered terrain, finished work, neighbors and personal progress.
-
-If a friend can recognize their own handiwork from the water, explain why they built it there and show how it changed life around the lake, the voyage has served its purpose.
+1. Osric Grey sells a boat for a button. Take her out past the breakwater.
+2. Land on any shore with nobody on it and light a fire. See who rows in.
+3. Raise a roof, then a town. People arrive with trades, quarrels and wishes of their own.
+4. Sail, trade, hunt, board, fish, ride the steamers and find out what the eighteen towns are not telling you.

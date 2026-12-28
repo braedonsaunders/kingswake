@@ -47,7 +47,7 @@ try{
  await page.evaluate(()=>document.fonts.ready);await wait(300);await snap('title')
  await page.click('[data-do="new"]')
  await page.fill('#name','Rowan')
- await page.click('[data-arrival="home"]')
+ await page.evaluate(()=>{sessionStorage.kwFrom='home'})
  await snap('arrival')
  await page.click('#start-btn')
  await page.waitForSelector('#game canvas')

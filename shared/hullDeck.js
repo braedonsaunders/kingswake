@@ -49,12 +49,24 @@ export function hullPlan(hull){
  const standing=(x,z,y,pad=R)=>{let best=null;for(const f of floors(x,z,pad))if(f[0]<=y+.62&&f[0]>=y-.7&&(!best||f[0]>best[0]))best=f;return best}
  const blocked=(x,z,l)=>l%1===0&&solid[l].some(([a,b,c,d])=>x>a-R&&x<b+R&&z>c-R&&z<d+R)
  const free=(x,z,y)=>{const f=standing(x,z,y);return f&&!blocked(x,z,f[1])?f:null}
+ // Whoever walks at a flight of stairs a little to one side of it means the
+ // stairs, not the banister.
+ const banister=(q,b)=>{
+  if(b>0?q.z<brk-run-.5||q.z>brk:q.z<brk||q.z>brk+.62)return 0
+  const s=stairs.find(s=>abs(q.x-s.x)<s.w+.42);return s?s.x-q.x:0
+ }
  function pacing(q,dx,dz){
   const n=max(1,ceil(hypot(dx,dz)/.16));let moved=false
-  for(let i=0;i<n;i++)for(const [a,b] of [[dx/n,dz/n],[dx/n,0],[0,dz/n]]){
-   if(!a&&!b)continue
-   const f=free(q.x+a,q.z+b,q.y);if(!f)continue
-   q.x+=a;q.z+=b;q.y=f[0];q.level=f[1];moved=true;break
+  for(let i=0;i<n;i++){
+   let went=false
+   for(const [a,b] of [[dx/n,dz/n],[dx/n,0],[0,dz/n]]){
+    if(!a&&!b)continue
+    const f=free(q.x+a,q.z+b,q.y);if(!f)continue
+    q.x+=a;q.z+=b;q.y=f[0];q.level=f[1];moved=went=true;if(!b&&abs(dz)>abs(dx)*1.5)went=false;break
+   }
+   if(went||!dz||abs(dz)<abs(dx)*1.5)continue
+   const u=banister(q,dz);if(abs(u)<.02)continue
+   const a=Math.sign(u)*min(abs(u),abs(dz/n)),f=free(q.x+a,q.z,q.y);if(f){q.x+=a;q.y=f[0];q.level=f[1];moved=true}
   }
   return moved
  }

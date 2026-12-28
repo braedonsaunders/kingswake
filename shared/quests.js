@@ -1,7 +1,7 @@
 import {quests} from './questsStories.js'
 import {realmNPC,shores} from './realm.js'
-import {landmark} from './discover.js'
-import {spawn,distance,inside} from './rules.js'
+import {siteById} from './sites.js'
+import {distance,inside} from './rules.js'
 import {district} from './streets.js'
 import {byRoad,roadThreat} from './marches.js'
 import {armed,reaction} from './justice.js'
@@ -30,9 +30,11 @@ export const counts=p=>({
  logging:p.skills.logging,mining:p.skills.mining,
  landed:p.angling.landed,released:p.angling.released
 })
+// The town somebody would name to say where a thing is.
+const near=s=>Object.values(shores).reduce((b,o)=>Math.hypot(o.landX-s.x,o.landZ-s.z)<Math.hypot(b.landX-s.x,b.landZ-s.z)?o:b)
 export function place(at){
  const [port,role]=at.split('.')
- if(port==='home')return {port,role,area:'Homestead',name:role==='spawn'?'South landing':landmark(role).name}
+ if(port==='site'){const s=siteById.get(role);return {port,role,area:near(s).name,name:s.name}}
  if(port==='field')return {port,area:'On the trail',name:'Any safe shore'}
  const who=realmNPC(port,role)
  const name=who?.name||({inn:'Quayside inn',pier:'End of the pier',road:byRoad.get('road-'+port).name})[role]
@@ -45,11 +47,11 @@ export function locate(at,p,chart){
  const result={...info,here:false,range:Infinity}
  if(p.atYard||!p.travel&&p.ship?.active)return result
  if(port==='field')return {...result,here:!q.swim&&!q.boat,range:0}
- if((port==='home')===!!p.travel)return result
+ if(!p.travel&&port!=='site')return result
  let target,radius=5
- if(port==='home'){
-  target=role==='spawn'?spawn:landmark(role)
-  radius=6
+ if(port==='site'){
+  const s=siteById.get(role);target={x:s.x,z:s.z};radius=11
+  if(!p.travel)return {...result,target,range:distance(q,target)}
  }else if(role==='road'){
   target=byRoad.get('road-'+port)
   radius=12
@@ -90,7 +92,7 @@ export function impediment(w,p,spot){
  if(p.travel&&p.justice?.level)return 'Settle your warrant with the watch first.'
  if(p.travel?roadThreat(w,p.travel):w.enemies?.some(e=>e.hp>0&&distance(p,e)<10))return 'Get clear of the fighting.'
  if(spot.role==='road'&&!w.province.encounters?.['road-'+spot.port]?.cleared)return 'Clear the camp before searching it.'
- if(p.travel&&spot.role!=='road'&&spot.port!=='field'){
+ if(p.travel&&spot.role!=='road'&&!['field','site'].includes(spot.port)){
   if(armed(p))return 'Press R to put your weapon away.'
   const alert=reaction(w.province,spot.port,spot.target.x,spot.target.z,w.time)
   if(alert&&alert.state!=='relief')return 'Give the street time to settle.'

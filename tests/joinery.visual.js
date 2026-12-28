@@ -67,7 +67,7 @@ try{
  const key=k=>page.keyboard.press(k)
  await page.goto('http://127.0.0.1:4181/')
  await choose('new')
- await page.click('[data-arrival="home"]')
+ await page.evaluate(()=>{sessionStorage.kwFrom='home'})
  await page.click('#start-btn')
  await page.waitForFunction(()=>JSON.parse(window.render_game_to_text()).mode==='play')
  await key('b');await choose('house')

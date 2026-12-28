@@ -12,7 +12,7 @@ try{
   const context=await browser.newContext({viewport:{width:1440,height:860}}),page=await context.newPage()
   page.on('pageerror',e=>/WebSocket/.test(e.message)||errors.push(from+' '+e.message));page.on('console',m=>{if(m.type()==='error'&&!/WebSocket|websocket/.test(m.text()))errors.push(from+' '+m.text().slice(0,300))})
   const state=()=>page.evaluate(()=>JSON.parse(window.render_game_to_text())),snap=n=>page.screenshot({path:`${out}/${from}_${n}.jpg`,type:'jpeg',quality:88}),mode=k=>page.waitForFunction(k=>JSON.parse(window.render_game_to_text()).mode===k,k,{timeout:60000})
-  await page.goto(url);await wait(900);await page.click('[data-do="new"]');await wait(400);await page.click(`[data-arrival="${from}"]`);await page.click('#start-btn')
+  await page.goto(url);await wait(900);await page.click('[data-do="new"]');await wait(400);await page.evaluate(from=>{sessionStorage.kwFrom=from},from);await page.click('#start-btn')
   await mode(from==='yard'?'nav':'play');await wait(1500)
   await page.keyboard.press('F4');await mode('fly');await wait(2500);await snap('up')
   await page.keyboard.down('KeyW');await page.keyboard.down('Space');await wait(3500);await page.keyboard.up('Space');await page.keyboard.up('KeyW');await wait(900);await snap('high')

@@ -10,6 +10,7 @@ import {hurry} from './townLife.js'
 import {World} from './world.js'
 import {makeGate} from './gate.js'
 import {hearths} from './holds.js'
+import {ashore} from './expedition.js'
 import {lore} from '../shared/talk.js'
 import {guard} from '../shared/guard.js'
 import {goods,plans} from '../shared/rules.js'
@@ -24,7 +25,8 @@ const release=process.env.KINGSWAKE_RELEASE||'local'
 const dev=process.argv.includes('--dev')
 const types={'.ktx2':'image/ktx2','.json':'application/json','.bin':'application/octet-stream','.m':'application/octet-stream','.html':'text/html','.js':'text/javascript','.css':'text/css','.woff2':'font/woff2','.webp':'image/webp','.jpg':'image/jpeg','.mp3':'audio/mpeg','.png':'image/png','.wasm':'application/wasm','.glb':'model/gltf-binary','.svg':'image/svg+xml','.ico':'image/x-icon'}
 const httpServer=http.createServer((req,res)=>{
- if(req.url==='/health'){res.setHeader('Cache-Control','no-store');res.setHeader('X-Kingswake',release);return res.end('Kingswake')}
+ // A new release waits until nobody is out on the water.
+ if(req.url==='/health'){res.setHeader('Cache-Control','no-store');res.setHeader('X-Kingswake',release);res.setHeader('X-Kingswake-Playing',playing());return res.end('Kingswake')}
  // An invitation is in the address. It is nobody else's business.
  res.setHeader('Referrer-Policy','no-referrer');res.setHeader('X-Content-Type-Options','nosniff')
  if(open){res.setHeader('X-Frame-Options','SAMEORIGIN');res.setHeader('Permissions-Policy','camera=(), microphone=(), geolocation=()')}
@@ -89,13 +91,24 @@ function mayStart(ip){
 httpServer.on('upgrade',(req,sock,head)=>{
  if(req.url!=='/lake'||ws.clients.size>=64||origin&&req.headers.origin!==origin||gate&&!gate.knows(req))return sock.destroy()
  const ip=open?caller(req):'';if(ip&&[...ws.clients].filter(c=>c.ip===ip).length>=16)return sock.destroy()
- ws.handleUpgrade(req,sock,head,c=>{c.ip=ip;ws.emit('connection',c)})
+ ws.handleUpgrade(req,sock,head,c=>{c.ip=ip;c.agent=String(req.headers['user-agent']||'').match(/(Edg|OPR|Firefox|Chrome|Version)\/\d+/)?.[0]||'';ws.emit('connection',c)})
 })
 const rooms=new Map()
-function send(c,m){
+// A browser that is building a town or waking its graphics card hears nothing
+// for a while, and does not answer either. It is not gone. Only somebody who
+// says nothing for a minute is, or for three while the world is still loading.
+const quiet=c=>Date.now()-c.heard>(c.loading?18e4:c.room?6e4:2e4)
+// Whoever has moved or done something lately. An open page nobody sits at may
+// be given a new version.
+const playing=()=>[...ws.clients].filter(c=>c.room&&Date.now()-c.stirred<6e5).length
+function cut(c,why){c.why??=why;c.terminate()}
+function send(c,m,state=false){
  if(c.readyState!==1)return
+ // The next one says it all again. Do not pile them up in front of somebody
+ // who is not listening just now.
+ if(state&&c.bufferedAmount>131072)return void(c.skipped=(c.skipped||0)+1)
  // A missed cut or position correction would desynchronize the client.
- if(c.bufferedAmount>=1048576)return c.terminate()
+ if(c.bufferedAmount>=8388608)return cut(c,'too far behind')
  c.send(typeof m==='string'?m:JSON.stringify(m))
 }
 // In between, without holding anybody up. Whoever saves in the meantime is right.
@@ -154,25 +167,30 @@ function load(code){
  const clients=new Set()
  const broadcast=m=>{
   const str=JSON.stringify(m)
-  for(const c of clients)if(!m.only||m.only===c.p.id)send(c,str)
+  for(const c of clients)if(!m.only||m.only===c.p.id)send(c,str,m.type==='state')
  }
  const world=new World(readSave(file),broadcast)
  world.safe=guard((name,e)=>console.error('Part of a lake failed',name,e?.stack||e))
+ world.cove=process.env.KINGSWAKE_COVE==='1'
  const room={code,world,clients,broadcast,file,saves:0}
  rooms.set(code,room)
  return room
 }
 ws.on('connection',c=>{
  let bucket=0,stamp=Date.now()
- c.alive=true
- c.on('pong',()=>c.alive=true)
- c.on('error',()=>c.terminate())
+ c.born=c.heard=c.stirred=Date.now();c.said={}
+ c.on('pong',()=>c.heard=Date.now())
+ c.on('error',err=>cut(c,err.code||err.message))
  c.on('message',data=>{
+  c.heard=Date.now()
   if(Date.now()-stamp>1000){stamp=Date.now();bucket=0}
   if(++bucket>85)return
   let a
   try{a=JSON.parse(data)}catch{return}
   if(c.readyState!==1||!a||typeof a.type!=='string')return
+  if(a.type==='still')c.loading=a.loading===true
+  // The same thing over and over is a page left open, not somebody playing.
+  else{const text=String(data);if(c.said[a.type]!==text){if(Object.keys(c.said).length>40)c.said={};c.said[a.type]=text;c.stirred=c.heard}}
   try{
    if(!c.room){
     if(a.type!=='join'||typeof a.token!=='string'||!/^[-0-9a-f]{32,64}$/.test(a.token))return c.close(1008)
@@ -186,11 +204,12 @@ ws.on('connection',c=>{
     const name=(typeof a.name==='string'?a.name:'').replace(/[^\p{L}\d _-]/gu,'').slice(0,20).trim()||'Wayfarer'
     // The same person again: a second tab, or a line that dropped before we
     // noticed. The newest one is where they are now.
-    for(const x of [...room.clients])if(x.key===key){send(x,{type:'moved'});leave(x,true);x.close(1000)}
+    for(const x of [...room.clients])if(x.key===key){send(x,{type:'moved'});x.why='opened again';leave(x,true);x.close(1000)}
     if(room.clients.size>=6)throw Error('This shore has six players already.')
     const {world}=room
     const previous=world.people[key]&&{...world.people[key]}
     const player=world.add(key,name,a.meet===true)
+    ashore(world,player)
     if(!save(room)){
      world.remove(player)
      if(previous)world.people[key]=previous
@@ -199,8 +218,11 @@ ws.on('connection',c=>{
      throw Error('Unable to save this lake. Try again shortly.')
     }
     c.key=key;c.room=room;c.p=player
+    // Enough to tell two lakes apart. The whole of it would be an invitation.
+    c.lake=createHash('sha256').update(code).digest('hex').slice(0,6)
+    if(open)console.log(`${new Date().toISOString()} came lake ${c.lake} person ${player.id}, ${room.clients.size+1} aboard, ${c.agent||'unknown'}`)
     room.clients.add(c)
-    send(c,{type:'welcome',id:c.p.id,code,edits:room.world.edits,earth:room.world.earth,lore:lore(c.p),hearths:hearths(room.world),...room.world.snap()})
+    send(c,{type:'welcome',id:c.p.id,code,release,edits:room.world.edits,earth:room.world.earth,lore:lore(c.p),hearths:hearths(room.world),...room.world.snap()})
     room.broadcast({type:'notice',text:name+' came ashore'})
    }else c.room.world.action(c.p,a)
   }catch(err){
@@ -209,7 +231,11 @@ ws.on('connection',c=>{
    if(!c.room)c.close()
   }
  })
- c.on('close',()=>leave(c))
+ c.on('close',(code,reason)=>{
+  const s=t=>((Date.now()-t)/1000).toFixed(1)+' s',at=c.lake?` lake ${c.lake} person ${c.p.id}`:' before joining'
+  if(open)console.log(`${new Date().toISOString()} gone${at}: ${c.why||String(reason)||'closed'} (${code}), after ${s(c.born)}, last heard ${s(c.heard)} ago${c.loading?', while loading':''}${c.skipped?`, ${c.skipped} skipped`:''}, ${c.agent||'unknown'}`)
+  leave(c)
+ })
 })
 function leave(c,back=false){
  if(!c.room)return
@@ -227,20 +253,27 @@ setInterval(()=>{
   if(room.clients.size){
    // A night slept through goes by in a dozen seconds.
    for(let n=hurry(room.world);n--;)room.world.safe('tick',()=>room.world.tick())
+   if(ticks%10===0)for(const p of room.world.active.values())room.world.safe('ashore',()=>ashore(room.world,p))
    room.broadcast({type:'state',...room.world.snap()})
   }
   // Empty ones are put away. The rest are written down as they go along.
   if(ticks%20===0){if(room.clients.size&&!room.unsaved)jot(room);else if(save(room)&&!room.clients.size)rooms.delete(room.code)}
  }
  if(ticks%150===0)for(const c of ws.clients){
-  if(!c.alive||!c.room)c.terminate()
-  else{c.alive=false;c.ping()}
+  if(quiet(c))cut(c,'no answer')
+  else c.ping()
  }
 },100)
+// Everything is written down first, and again at the very end. Whoever is out
+// there is told, and has a moment to stop what they are doing.
+let mending=false
 for(const sig of ['SIGINT','SIGTERM'])process.on(sig,()=>{
- let failed=false
- for(const room of rooms.values())if(!save(room))failed=true
- process.exit(failed?1:0)
+ const put=()=>{let ok=true;for(const room of rooms.values())if(!save(room))ok=false;return ok}
+ const end=()=>process.exit(put()?0:1)
+ if(mending||!open||!playing())return end()
+ mending=true;put()
+ for(const room of rooms.values())room.broadcast({type:'mending',in:10})
+ setTimeout(end,1e4)
 })
 if(!dev&&existsSync(root))await label()
 httpServer.listen(port,host,()=>console.log('Kingswake listening on '+httpServer.address().port+(gate?', behind a password':open?', open to anybody with the address':'')))

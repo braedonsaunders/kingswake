@@ -58,7 +58,7 @@ The server listens on loopback. `PORT` defaults to 4179. `KINGSWAKE_DATA` is the
 | Adjust spade diameter | [ and ] or Shift and scroll. Each step changes the brush by 5 cm |
 | Fishing | K near water. Hold and release Space to cast. Strike when the float sinks |
 | Chart or realm, shipyard, field guide | M, N, H |
-| Swim | Shift for a fast stroke, X to dive, Space to surface. E claims a find, pulls you onto an open pier edge, or boards a skiff on the homestead surface |
+| Swim | Shift for a fast stroke, X to dive, Space to surface. E claims a find, or pulls you onto an open pier edge |
 | Fullscreen | Alt/Option + Enter anywhere, F on foot, or the title, pause and settings buttons |
 | Clean view, frame monitor | F2, F3 |
 
@@ -87,7 +87,7 @@ Open the workshop with O. Make a crafting table for two wood and one stone or bu
 
 Press Escape on foot or at the helm and choose **Invite a friend**. Anyone with the invitation and access to the server can change that world. The link uses the address you opened. Loopback links only work on the same computer.
 
-A new settler can meet the first connected crew member at their homestead, landing or shipyard. Existing characters resume independently. Character identity is stored in the browser profile for that address. Use the same profile and address when returning. Each character has personal gear, training, a ship and a fishing ledger. Crews share terrain, stores, construction and political decisions. Simulation continues with any player connected and pauses when the last leaves.
+A new settler can meet the first connected crew member ashore, aboard or in the shipyard. Existing characters resume independently. Character identity is stored in the browser profile for that address. Use the same profile and address when returning. Each character has personal gear, training, a ship and a fishing ledger. Crews share terrain, stores, construction and political decisions. Simulation continues with any player connected and pauses when the last leaves.
 
 ## Check the game
 

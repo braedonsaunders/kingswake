@@ -281,11 +281,15 @@ test('boarding needs a disabled enemy, excludes a second boarding crew and relea
  say('board');assert.equal(s.board.enemy,e.id)
  act(w,other,'board');assert.equal(other.ship.board,null)
  const marks=s.marks
- say('fight',{choice:s.board.stance});assert.equal(s.board.stage,0)
- for(let i=0;i<4&&s.board;i++){
-  advance(w,9)
+ const e0=e.crew;say('marines');say('fight',{choice:s.board.stance});assert.equal(e.crew,e0,'nobody is across yet')
+ advance(w,27)
+ // The wrong order costs you people, and never the ship.
+ {const hp=s.hp,crew=s.crew;say('fight',{choice:(s.board.stance+1)%3});assert.ok(s.crew<crew&&s.hp===hp&&!s.board.last.right)}
+ for(let i=0;i<6&&s.board;i++){
+  advance(w,11)
   say('fight',{choice:s.board.stance})
  }
+ assert.ok(e.chest,'they bring the chest')
  assert.equal(s.prizes,1);assert.ok(s.marks>marks);assert.equal(s.board,null)
  assert.equal(f.wrecks.length,0)
 })
@@ -319,7 +323,7 @@ test('the five raiding companies bring distinct armaments and capturable fitting
   }
   assert.ok(warned&&fired,e.name)
   Object.assign(e,offset(s,-18,0),{rig:0,crew:1,speed:0,turn:0})
-  act('board');advance(w,9)
+  act('board');act('marines');advance(w,27)
   act('fight',{choice:s.board.stance})
   assert.equal(s.prizePart.from,e.name)
   assert.equal(s.owned.filter(q=>q===s.prizePart.id).length,1)
@@ -421,8 +425,10 @@ test('quarterdeck mounts have independent reload and cannot be invoked as a forg
 test('a lost boarding fight returns a defeated player safely to the harbor',()=>{
  const t=fixture(),{w,s,act,f}=t
  launch(t);const e=enemy(f,22);e.lock=0;e.rig=5
- act('board');advance(w,10);s.hp=1
- act('fight',{choice:(s.board.stance+1)%3})
+ // Nobody gives an order, and they come home over the lines.
+ const crew=s.crew;act('board');act('marines');e.crew=60;for(let i=0;i<9&&s.board;i++)advance(w,75)
+ assert.equal(s.board,null);assert.ok(s.crew<crew&&s.crew>1&&s.hp>0&&s.hooks>w.w.time);assert.ok(!e.lock)
+ s.hp=0;advance(w,1)
  // She goes down first, for as long as it takes to watch.
  assert.equal(s.board,null);assert.ok(s.hp<=0&&s.active);advance(w,20);assert.ok(s.active);assert.ok(s.lost)
  advance(w,80);assert.ok(!s.active);assert.equal(s.hp,specs(s).hp);assert.ok(!s.lost)

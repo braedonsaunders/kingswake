@@ -116,6 +116,9 @@ export function makeBoarders(g,{send,note}){
   const op=m.boarders?.op;if(!op)return
   if(op==='over'){off=g.clock+1.6;holdTool(g.p,m.tool||'sword');return}
   g.vault=null;last=null
+  if(op!=='wet'){holdTool(g.p,'hands');g.aim=false}
+  // From where you stood, across, and up to where a captain sees the whole of it.
+  if(op!=='thrown'&&op!=='wet'&&eye)g.homeward={at:g.clock,secs:op==='back'?1.25:1.7,from:eye.position.clone(),turn:eye.quaternion.clone()}
   if(op==='back')g.sound?.play?.('wood',.8)
   if(op==='lost')note('She has gone out from under you')
  }
@@ -126,7 +129,7 @@ export function makeBoarders(g,{send,note}){
    const d=deck();g.sound?.emit?.('cheer',{v:.9,delay:.4})
    if(d)g.places?.say?.('The deck is yours','What is left of her crew have sat down in a row and put their hands on their hats. Haul down her colours at the stern, and she is a prize. There may be something in the captain’s chest.',{kind:m.name,time:7})
   }
-  if(m.op==='chest'){g.sound?.play?.('coin',.9);g.places?.say?.('The captain’s chest',logs[m.log],{kind:(who?who+' found ':'')+m.n+' crowns, and this',time:9})}
+  if(m.op==='chest'){g.sound?.play?.('coin',.9);g.places?.say?.('The captain’s chest',logs[m.log],{kind:m.brought?'One of the hands brought it along  ·  '+m.n+' crowns, and this':(who?who+' found ':'')+m.n+' crowns, and this',time:9})}
  }
  // --- Riding her ----------------------------------------------------------------------
  function carry(dt,q){
@@ -151,10 +154,11 @@ export function makeBoarders(g,{send,note}){
  const side=()=>{const e=held?.at,s=g.p.ship;return e?sign(toShip(e,s.x,s.z).x)||1:1}
  function offer(q){
   const d=q.deck,e=preyOf(d.id);if(!e||lowering||g.vault)return null
-  const plan=hullPlan(d.hull),near=(o,r)=>hypot(o.x-d.x,o.z-d.z)<r&&abs(o.y-d.y)<1.2,faces=(x,z)=>{const u=x-d.x,v=z-d.z,r=hypot(u,v);return r<.5||(u*sin(d.yaw)-v*cos(d.yaw))/r>.2},f=side(),way=plan.way(f)
+  const plan=hullPlan(d.hull),near=(o,r)=>hypot(o.x-d.x,o.z-d.z)<r&&abs(o.y-d.y)<.8,faces=(x,z)=>{const u=x-d.x,v=z-d.z,r=hypot(u,v);return r<.5||(u*sin(d.yaw)-v*cos(d.yaw))/r>.2},f=side(),way=plan.way(f)
   if(clear()){
+   // The chest first. Once the colours are down, it is time to go.
+   if(!e.chest&&near(plan.chest,2.1)&&(faces(plan.chest.x,plan.chest.z)||near(plan.chest,1.2)))return {focus:true,text:'Open the captain’s chest',go:()=>ask('chest')}
    if(near(plan.colours,2.2)&&faces(plan.colours.x,plan.colours.z+.6))return {focus:true,text:'Haul down her colours',go:strike}
-   if(!e.chest&&near(plan.chest,1.9)&&faces(plan.chest.x,plan.chest.z))return {focus:true,text:'Open the captain’s chest',go:()=>ask('chest')}
   }
   if(near(way,2.6)&&sin(d.yaw)*f>.45)return {text:'Back aboard '+g.p.ship.name,go:()=>ask('back')}
   return null
@@ -167,7 +171,11 @@ export function makeBoarders(g,{send,note}){
   return {text:'Climb back up the hooks',go:()=>ask('storm')}
  }
  function strike(){lowering=g.clock;g.sound?.play?.('haul',1);setTimeout(()=>g.sound?.play?.('haul',.8),620)}
- const rail=q=>q.deck&&g.clock>off&&hullPlan(q.deck.hull).overside(q.deck,sin(q.deck.yaw),-cos(q.deck.yaw))
+ const rail=q=>{
+  const d=q.deck;if(!d||g.clock<off||lowering||g.vault)return false
+  const plan=hullPlan(d.hull);if(!plan.overside(d,sin(d.yaw),-cos(d.yaw)))return false
+  return sign(d.x||1)===side()&&abs(d.z)<plan.half*.72?'Back aboard '+g.p.ship.name:'Into the lake'
+ }
  const where=q=>{const e=preyOf(q.deck.id),n=men(q.deck.id).length;return (e?.name||'Aboard')+'  ·  '+(clear()?'yours':n===1?'one left':many[n]+' left')}
  // What there is to do, for the corner of the screen and the mark over it.
  function guide(){

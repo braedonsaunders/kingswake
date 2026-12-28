@@ -47,7 +47,7 @@ test('every displayed hull floats offshore and its gangway meets the surveyed to
    const origin=yardBerth(town,ship)
    // Leave 31 cm shoulder clearance on either side of the handrails.
    for(const x of [-.49,0,.49]){
-    const p=offset(origin,ship.B/2+2.85+x,33.01)
+    const p=offset(origin,ship.B/2+3.7+x,33.01)
     const q=town.local(p.x,p.z)
     assert.ok(Math.abs(q.z-town.tip+.01)<.001)
     assert.ok(Math.abs(q.x+2.5+x)<.001)

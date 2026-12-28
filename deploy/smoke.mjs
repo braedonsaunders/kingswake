@@ -14,7 +14,7 @@ if(front.status===401){
 }else if(word)fail('no password in front of it')
 const headers=Cookie?{Cookie}:{},page=await fetch(url+'/',{headers}).then(r=>r.text()),script=page.match(/src="(\/assets\/[^"]+\.js)"/)?.[1]
 if(!script)fail('no page')
-for(const [path,least] of [[script,1e5],['/lake/land.bin',1e4]]){const r=await fetch(url+path,{headers});if(!r.ok||(await r.arrayBuffer()).byteLength<least)fail(path+' '+r.status)}
+for(const [path,least] of [[script,1e5],['/sw.js',500],['/lake/land.bin',1e4]]){const r=await fetch(url+path,{headers});if(!r.ok||(await r.arrayBuffer()).byteLength<least)fail(path+' '+r.status)}
 for(const path of ['/../server/index.js','/%2e%2e/package.json','/server/index.js'])if((await fetch(url+path,{headers})).ok)fail('hands out '+path)
 const c=new WebSocket(url.replace(/^http/,'ws')+'/lake',{headers});let code='',states=0
 const late=setTimeout(()=>fail('no lake'),20000)

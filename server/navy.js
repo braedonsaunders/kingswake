@@ -1,12 +1,13 @@
 import {crowns} from '../shared/purse.js'
 import {
- ammo,boardable,grapple,beach,bearing,clamp,damp,defaults,design,direction,drive,estimate,fittings,knownKey,loadTime,maxDock,muzzle,nearest,offset,orders,
+ ammo,boardable,grapple,clashTime,crossing,beach,bearing,clamp,damp,defaults,design,direction,drive,estimate,fittings,knownKey,loadTime,maxDock,muzzle,nearest,offset,orders,
  burst,loft,volley,pi,range,sailing,solution,specs,supply,tiedToPort,travelCredit,traverse,vessel,warpMax,wrap
 } from '../shared/navy.js'
 import {distanceKm,isPort} from '../shared/realm.js'
 import {harbours,harbour,mooring,isOwn} from '../shared/harbours.js'
 import {tickMagpies,minded,keepStation,run,spill,wing} from './magpies.js'
 import {shotAt,struckSteamer} from './steamers.js'
+import {open as openChest} from './boarders.js'
 import {hands,aboard,helmsman,give,wheel,signOff,allAboard,mayTake,takeOut} from './mates.js'
 
 const dt=.1
@@ -111,8 +112,10 @@ function rescue(world,s,lost){
  const cost=paid?0:Math.min(s.marks,lost?8:4),freight=!!s.bill
  s.bill=null
  s.marks-=cost
+ const q=tallies.get(s),h=specs(s);tallies.delete(s)
+ const bill=q&&{hull:Object.fromEntries(Object.entries(q.hull).map(([k,n])=>[k,Math.round(n)])),crew:q.crew,by:q.by,dealt:q.dealt,shots:q.shots,braced:q.braced,secs:Math.round(world.w.time-q.from),mine:{type:h.type,guns:h.guns,hp:h.hp,hands:h.hands}}
  berth(world,s,port)
- if(lost)for(const p of world.active.values())if(p.ship===s&&!p.travel)world.emit({type:'foundered',only:p.id,ship:s.name,port:port.name,cost,free:paid,freight})
+ if(lost)for(const p of world.active.values())if(p.ship===s&&!p.travel)world.emit({type:'foundered',only:p.id,ship:s.name,port:port.name,cost,free:paid,freight,bill})
  msg(world,s,(lost?'Salvaged to '+port.name:'Tow to '+port.name)+(freight?'  ·  Freight lost':'')+(cost?'  ·  −'+crowns(cost):paid?'  ·  The ferryman was paid long ago':''),'toll')
 }
 function yard(world,p,a){
@@ -176,27 +179,37 @@ function board(world,s){
 }
 // God mode covers whatever is under your feet as well.
 const charmed=(world,s)=>[...world.active.values()].some(p=>p.god&&p.ship===s)
+// The hands go over, and the captain stays by the wheel and shouts. A third of
+// them mind the ship.
+function sendOver(world,s){
+ const b=s.board,e=world.w.fleet.enemies.find(q=>q.id===b.enemy);if(!e)return
+ Object.assign(b,{how:'marines',until:world.w.time+crossing+clashTime,sent:Math.max(1,Math.min(s.crew-1,Math.ceil(s.crew*.7))),foes:Math.max(1,e.crew),round:0,last:null})
+ b.men=b.sent
+}
 function clash(world,s,choice){
  const b=s.board,e=world.w.fleet.enemies.find(q=>q.id===b.enemy)
  if(!e||e.hp<=0){s.board=null;return}
- const counter=choice===b.stance
- const strength=s.order==='steel'?2:1
- e.crew=Math.max(0,e.crew-Math.ceil((counter?.5:.12)*s.crew*strength))
- if(!counter&&!charmed(world,s)){
-  s.crew=Math.max(1,s.crew-Math.ceil(e.crew*.26/strength))
-  s.hp-=8
- }
- fx(world,s,counter?'grapple':'hit',{damage:counter?0:8})
- if(s.hp<=0){s.board=null;e.lock=0;e.anchor=false;return}
- if(!e.crew||counter&&++b.stage===3){
+ const right=choice===b.stance,steel=s.order==='steel'?1.35:1,odds=clamp(b.men/Math.max(1,e.crew),.75,1.4)
+ const took=Math.min(e.crew,Math.max(right?1:0,Math.round(b.foes*(right?.37:choice<0?.15:.09)*steel*odds)))
+ let lost=charmed(world,s)?0:right?Number(e.crew-took>b.men):Math.max(1,Math.round(Math.min(b.men,e.crew)*(choice<0?.17:.27)/steel))
+ lost=Math.min(lost,b.men,s.crew-1)
+ if(lost)note(slate(world,s),'deck','crew',lost)
+ e.crew-=took;if(e.men)e.men=Math.max(1,Math.ceil(e.men*e.crew/(e.crew+took||1)));b.men-=lost;s.crew-=lost;b.round++
+ b.last={choice,right,took,lost}
+ fx(world,s,right?'grapple':'hit',{damage:0})
+ if(!e.crew){
+  b.clear=true
+  // They bring the chest along with the ship.
+  if(!e.chest)openChest(world,s,e,null,true)
   s.board=null
   defeat(world,e,s,true)
- }else if(s.crew===1||s.hp<=0){
-  s.board=null;e.lock=0;e.anchor=false
-  msg(world,s,'Repelled  ·  No marines left','toll')
+ }else if(b.men<=Math.floor(b.sent*.25)){
+  // Enough. Whoever is left comes home over the lines, and the lines go.
+  s.board=null;e.lock=0;e.anchor=false;s.hooks=world.w.time+9
+  msg(world,s,'Your hands are thrown back  ·  '+e.crew+' of them left aboard, and '+s.crew+' of you','toll')
  }else{
-  b.until=world.w.time+3.6
-  b.stance=(b.stance+1+Math.floor(world.w.time)%2)%3
+  b.until=world.w.time+clashTime+1
+  b.stance=(b.stance+1+Math.floor(world.w.time*3)%2)%3
  }
 }
 function loot(world,s){
@@ -241,8 +254,11 @@ export function navyAction(world,p,a){
  if(s.board){
   // While somebody is over there with a sword, nothing else happens.
   if(s.board.foot)return
-  if(a.op==='marines'&&!s.board.clear&&!s.board.how){s.board.how='marines';s.board.until=now+4;return}
-  if(a.op==='fight'&&[0,1,2].includes(a.choice)&&s.board.until-now<3.28&&!s.board.clear){s.board.how='marines';clash(world,s,a.choice)}
+  if(a.op==='marines'&&!s.board.clear&&!s.board.how){
+   if(s.crew<2)return msg(world,s,'There is nobody to send  ·  You will have to go yourself')
+   return sendOver(world,s)
+  }
+  if(a.op==='fight'&&s.board.how==='marines'&&[0,1,2].includes(a.choice)&&s.board.until-now<=clashTime&&!s.board.clear)clash(world,s,a.choice)
   else if(a.op==='cut'){const e=world.w.fleet.enemies.find(e=>e.id===s.board.enemy);if(e){e.lock=0;e.anchor=false}s.board=null;s.hooks=now+9;msg(world,s,'Cut loose  ·  The hooks want clearing before they are thrown again','anchor')}
   return
  }
@@ -417,15 +433,26 @@ export function defeat(w,e,killer,prize=false){
   msg(w,killer,(prize?'Prize taken':'Ship sunk  ·  Close to salvage')+'  ·  +'+crowns(reward)+trophy,'success')
  }
 }
+// Who did what to her, for the reckoning afterwards. A quarter of an hour of
+// quiet, or a new berth, and the slate is clean.
+const tallies=new WeakMap()
+function slate(w,s){
+ const now=w.w.time;let q=tallies.get(s);if(!q||now-q.at>300)tallies.set(s,q={hull:{},crew:{},by:null,dealt:0,from:now,braced:0,shots:0});q.at=now;return q
+}
+const note=(q,k,part,n)=>{if(n>0)q[part][k]=(q[part][k]||0)+n}
 function hit(w,v,attacker,damage,kind,x=v.x,z=v.z){
  const brace=v.brace>7?.38:1
- const n=Math.max(1,Math.round(damage*brace))
+ const n=Math.max(1,Math.round(damage*brace)),hands=v.crew
  v.hp-=n;v.hitAt=w.w.time;v.passage=false
  if(attacker)v.last=attacker.id
  const rig=v.fit.cloth==='silk'?1.5:v.fit.cloth==='hemp'?.5:1
  if(kind==='chain')v.rig=Math.max(0,v.rig-33*rig*brace)
  if(kind==='bolt'||kind==='grape')v.crew=Math.max(1,v.crew-(kind==='grape'?Math.ceil(3*brace):1))
  if(kind==='hot'||kind==='pot')v.fire=Math.max(v.fire,9*brace)
+ if(v.id>0){
+  const q=slate(w,v);note(q,kind==='rock'||kind==='ram'?kind:ammo[kind]?'guns':'bow','hull',n);note(q,kind==='grape'?'grape':'shot','crew',hands-v.crew)
+  if(attacker?.id<0){q.shots++;if(brace<1)q.braced++;q.by={name:attacker.name,type:specs(attacker).type,guns:specs(attacker).guns,crew:attacker.crew}}
+ }else if(attacker?.id>0)slate(w,attacker).dealt+=n
  fx(w,v,'hit',{x,z,damage:n,kindOf:kind})
  if(v.hp<=0&&v.id<0)defeat(w,v,attacker)
 }
@@ -698,7 +725,7 @@ function upkeep(w,s,ships){
  if(s.fouled)s.fouled=Math.max(0,s.fouled-dt)
  if(s.fire>0){
   s.fire=Math.max(0,s.fire-(s.order==='pump'?3:1)*dt)
-  s.hp-=dt*1.8
+  s.hp-=dt*1.8;if(s.id>0)note(slate(w,s),'fire','hull',dt*1.8)
  }
  if(s.repair>0){
   s.repair=Math.max(0,s.repair-dt)
@@ -757,6 +784,8 @@ export function tickNavy(world){
  }
  f.events=f.events.filter(q=>q.t>now-.85)
  f.wrecks=f.wrecks.filter(q=>q.until>now)
+ // Between one thing and the next, somebody aboard can always find a bandage.
+ if(Math.floor(now*2)!==Math.floor((now-dt)*2))for(const s of players)if(s.active&&now-(s.hitAt||-9)>5&&!s.fire)for(const p of hands(world,s))if(aboard(p)&&!p.travel&&p.hp>0&&p.hp<100)p.hp=Math.min(100,p.hp+2)
  for(const s of players){
   const c=world.helms.get(helmsman(world,s))||{helm:0,until:0},p=world.active.get(s.id)
   // A second player can join a paused voyage. Secure the unattended

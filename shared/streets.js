@@ -226,7 +226,7 @@ function survey(chart,port){
   for(const a of [-1,1])for(let j=0;j<2;j++){
    const bx=x+a*(w/2+1.33),bz=reach-4.6-8.2*j
    if(bz<16||height(bx,bz)>-.8||height(bx,bz-3)>-.5||random()<(x===0?.08:.26))continue
-   boats.push({x:bx,z:bz,side:a,rig:j===0&&a!==side,phase:random()*6.28})
+   boats.push({x:bx,z:bz,side:a,rig:j===1&&a!==side,phase:random()*6.28})
   }
  }
  pier(0,7.6,tip)

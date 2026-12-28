@@ -12,6 +12,10 @@ const waking=[
  ['Not today','Somebody at {port} knows how to stitch. Nothing was lost but the argument.'],
  ['A long way down','You remember the sky, and then the quay at {port}. Your purse is still on your belt.']
 ]
+// However many of them are left, it is enough.
+let turn=0
+const tossed=n=>(n>3?'Four of them pick you up by the corners and count to three.':n===3?'Three of them pick you up by the corners. There is a corner over, and they use it to wave.':n===2?'Two of them take an end each and swing you, one, two, three.':'The last of them picks you up all alone, to everybody’s surprise, and throws you.')+
+ ' You land on your own deck, more or less, and somebody hands you your hat. '+(n>1?many[n]||n:'One')+' of them '+(n>1?'are':'is')+' still standing.</p><p class="tip">'+tips[turn++%tips.length],tips=['Hold your guard just as the blade comes and it glances off, and then they are open.','They take it in turns if you keep one of them in front of the other.','The stairs are narrow. One at a time is a much better number.','A pace back when they lift the blade, and a cut when it has gone by.','Your own hands shoot from the rail. Stay alive a little longer and they will help.'],many=[0,0,'Two','Three','Four','Five','Six']
 export function makeWounds(g){
  const red=document.createElement('div'),dark=document.createElement('div')
  red.id='wounds';dark.id='beaten';dark.setAttribute('role','status');dark.hidden=true
@@ -21,7 +25,7 @@ export function makeWounds(g){
  function begin(m,done){
   // Already on the ground, with a friend who did not get there.
   t=lying?.95:0;land=done;from=lying?.from||(random()<.5?-1:1);lying=null
-  const [a,b]=m.boarders?['Thrown back','Four of them pick you up by the corners and count to three. You land on your own deck, more or less, and somebody hands you your hat.']:m.steam?['Put ashore','You wake on a mail sack at {port}, with a label tied to your button. It says NOT WANTED ON VOYAGE.'+(m.steam.back?' The Line has taken its '+m.steam.back+' crowns back.':'')]:waking[last=(last+1+(random()*3|0))%waking.length]
+  const [a,b]=m.boarders?['Thrown back',tossed(m.boarders.left)]:m.steam?['Put ashore','You wake on a mail sack at {port}, with a label tied to your button. It says NOT WANTED ON VOYAGE.'+(m.steam.back?' The Line has taken its '+m.steam.back+' crowns back.':'')]:waking[last=(last+1+(random()*3|0))%waking.length]
   dark.innerHTML='<div><h2>'+a+'</h2><p>'+b.replace('{port}',m.fell||'the landing')+'</p></div>'
   dark.hidden=false;document.body.classList.add('down')
   g.feedback=undefined

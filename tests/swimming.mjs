@@ -31,7 +31,7 @@ try{
  await page.goto(process.env.URL||'http://127.0.0.1:4181/')
  await page.click('[data-do="new"]')
  await page.fill('#name','Maren')
- await page.click('[data-arrival="home"]')
+ await page.evaluate(()=>{sessionStorage.kwFrom='home'})
  await page.click('#start-btn')
  await wait(o=>o.mode==='play')
  await page.mouse.click(720,405)

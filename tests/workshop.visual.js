@@ -53,7 +53,7 @@ try{
  })
  await page.goto(process.env.URL||'http://127.0.0.1:4181/')
  await page.click('[data-do=new]');await page.fill('#name','Birch')
- await page.click('[data-arrival=home]');await page.click('#start-btn')
+ await page.evaluate(()=>{sessionStorage.kwFrom='home'});await page.click('#start-btn')
  await page.waitForFunction(()=>JSON.parse(window.render_game_to_text()).mode==='play',null,{timeout:36000})
  await press('o')
  await wait('design:table')

@@ -16,7 +16,7 @@ const pine='a'.repeat(32),ash='b'.repeat(32)
 const deadline=()=>({signal:AbortSignal.timeout(20000)})
 
 // Each test owns its directory, ephemeral loopback listener and client sockets.
-async function lake(t){
+async function lake(t,more={}){
   const dir=mkdtempSync(join(tmpdir(),'kingswake-'))
   const clients=new Set()
   let port,child,closed,stderr
@@ -24,7 +24,7 @@ async function lake(t){
     stderr=''
     child=spawn(process.execPath,[entry],{
       stdio:['ignore','pipe','pipe'],
-      env:{...process.env,PORT:'0',KINGSWAKE_DATA:dir}
+      env:{KINGSWAKE_COVE:'1',...process.env,PORT:'0',KINGSWAKE_DATA:dir,...more}
     })
     closed=once(child,'close')
     child.stderr.on('data',chunk=>{stderr+=chunk})
@@ -79,6 +79,7 @@ async function lake(t){
   return {
     connect,enter,file:code=>join(dir,code+'.json'),
     health:async()=> (await fetch('http://127.0.0.1:'+port+'/health',deadline())).text(),
+    playing:async()=>+(await fetch('http://127.0.0.1:'+port+'/health',deadline())).headers.get('x-kingswake-playing'),
     restart:async()=>{await stop();await start()}
   }
 }
@@ -295,3 +296,26 @@ test('a first invitation can meet a crew at the pier without relocating a return
  assert.equal(again.me.id,me.id)
 })
 
+// There is one map. Nobody is ever anywhere else.
+test('A new voyage begins ashore on the lake, nothing leads off it, and an old one is brought there',async t=>{
+  const server=await lake(t,{KINGSWAKE_COVE:''}),a=await server.enter(pine,'Rowan'),{id,code}=a.welcome,me=m=>m.players.find(p=>p.id===id)
+  assert.ok(me(a.welcome).travel)
+  assert.equal(me(a.welcome).district,'west')
+  assert.equal(a.welcome.release,'local')
+  a.send('expedition',{op:'home'})
+  a.send('expedition',{op:'yard'})
+  await a.wait('state',m=>me(m).atYard&&!me(m).travel)
+  a.send('expedition',{op:'home'})
+  a.messages.length=0
+  assert.ok(me(await a.wait('state')).atYard)
+  assert.equal(await server.playing(),1)
+  await a.close()
+  // A save from the days of the first small map.
+  await server.restart()
+  const file=server.file(code),old=JSON.parse(readFileSync(file,'utf8'))
+  for(const p of Object.values(old.people))Object.assign(p,{travel:null,atYard:false,district:''})
+  writeFileSync(file,JSON.stringify(old))
+  const back=(await server.enter(pine,'Rowan',code)).welcome.players[0]
+  assert.ok(back.travel)
+  assert.equal(back.district,'west')
+})

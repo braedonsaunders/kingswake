@@ -33,7 +33,8 @@ test('close to, they fight; taken whole, there is something in the hold that som
  s.hp=5000;assert.equal(estimate(s,{hull:'swift',fit:{...s.fit,paint:'pie'},name:'A'}),null)
  const e=fat();for(const o of pies())if(o!==e)o.hp=0;e.hp=specs(e).hp*.2;Object.assign(s,offset(e,30,0));run(.3);assert.ok(e.struck)
  w.action(p,{type:'navy',op:'board',rev:s.rev})
- for(let i=0;i<8&&s.board;i++){s.crew=8;w.action(p,{type:'navy',op:'fight',rev:s.rev,choice:s.board.stance});run(.6)}
+ w.action(p,{type:'navy',op:'marines',rev:s.rev});run(2.7)
+ for(let i=0;i<8&&s.board;i++){s.crew=8;w.action(p,{type:'navy',op:'fight',rev:s.rev,choice:s.board.stance});run(1.1)}
  if(s.board){e.crew=0;run(5)}
  assert.equal(news()[0]?.op,'took');assert.deepEqual(p.hauled,['scales']);assert.equal(cargo(p).id,'cake')
  assert.ok(estimate(s,{hull:'swift',fit:{...s.fit,paint:'pie'},name:'A'}))

@@ -23,7 +23,7 @@ spec:
           env:
             - {name: KINGSWAKE_PASSWORD, valueFrom: {secretKeyRef: {name: kingswake-gate, key: password, optional: true}}}
           startupProbe: {httpGet: {path: /health, port: http}, periodSeconds: 1, timeoutSeconds: 3, failureThreshold: 90}
-          readinessProbe: {httpGet: {path: /health, port: http}, periodSeconds: 5, timeoutSeconds: 5, failureThreshold: 3}
+          readinessProbe: {httpGet: {path: /health, port: http}, periodSeconds: 1, timeoutSeconds: 5, failureThreshold: 10}
           livenessProbe: {httpGet: {path: /health, port: http}, periodSeconds: 20, timeoutSeconds: 10, failureThreshold: 6}
           resources: {requests: {cpu: 500m, memory: 512Mi}, limits: {memory: 2Gi}}
           securityContext: {allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: {drop: [ALL]}}

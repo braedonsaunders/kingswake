@@ -82,6 +82,8 @@ const keys=new Set()
 g.tags=crewTags(g)
 if(import.meta.env?.VITE_DIAG){window.kw=g;Object.defineProperty(window,'KWR',{get:()=>view?.renderer,configurable:true});window.kwSend=(type,o)=>send(type,o)}
 let ocean,arrival='home'
+const lakeAt=(location.protocol==='https:'?'wss://':'ws://')+location.host+'/lake'
+let hear=null
 let ws,view,activeCode='',lastCode=localStorage.kwLake,serverError='',mouseDown=false,nextHit=0,guard=false,lastPose=0,tab='Crafting',lastHUD=0,menuPage='',modalKey='',grab=false,ignoreLoss=0,cutIndex=0
 let invite=location.hash.slice(1).toLowerCase()
 const valid=s=>/^[0-9a-f]{24}$/.test(s||'')
@@ -224,6 +226,8 @@ function unveil(ms){
  },420)
 }
 function mode(k){
+ // Nobody reads a map in the street with a sword out. Reading is not a threat.
+ if(k!=='play'&&g.mode==='play'&&g.walker&&!g.walker.deck&&g.p?.district&&['sword','bow'].includes(g.p.tool)&&!g.fight&&!g.p.justice?.level){stow(false);send('expedition',{op:'stow'})}
  if(k!=='dialog')g.parley.leave()
  if(g.clean)cleanView(false)
  if(k==='loading')veiled=0
@@ -298,39 +302,27 @@ function slowChip(){
  el.innerHTML=`<strong>${chip.software?'No graphics card is being used':'Running on the built-in graphics chip'}</strong><small>${chip.name}</small><p>${switchOver(chip)}</p><button class="secondary small" data-do="chip">Got it</button>`
  $('front').append(el)
 }
-const landfalls=[
- ['home','Homestead','card-home','Raise a hall on the cliffs. Dig a channel through the ridge and give the guilds a home.'],
- ['land','West Reach','card-land','Buy a boat for a button. Light a fire on an empty shore, and decide who deserves the throne.'],
- ['yard','Shipyard','card-yard','Fit out your cutter, hunt privateers and trade across eighteen ports.']
+// There is one way in. These are what is on the other side of it.
+const ahead=[
+ ['A boat for a button','card-yard','Trade, hunt, board and be boarded, or only look at the water.'],
+ ['A shore of your own','card-fire','Light a fire on any empty beach, and see who rows in.'],
+ ['Eighteen towns','card-land','Each has an inn, a quarrel, and somebody you will remember.']
 ]
 // Fetched before anybody asks, so that no card is ever shown half drawn.
-const cards=landfalls.map(([,,n])=>{const i=new Image();i.src=`/art/${n}.webp`;return i})
-function landfallPicker(){
- return `<section id="landfalls" aria-label="Starting location">${landfalls.map(([id,name,image,story])=>`<button type="button" data-arrival="${id}" aria-pressed="${id==='land'}"><img alt="" src="/art/${image}.webp" onload="this.classList.add('in')"><span><strong>${name}</strong><small>${story}</small></span></button>`).join('')}</section>
- <label class="native-arrival">Starting location<select id="arrival">${landfalls.map(([id,name])=>`<option value="${id}" ${id==='land'?'selected':''}>${name}</option>`).join('')}</select></label>`
-}
+const cards=ahead.map(([,n])=>{const i=new Image();i.src=`/art/${n}.webp`;return i})
+const lookAhead=()=>`<section id="landfalls">${ahead.map(([name,image,story])=>`<figure><img alt="" src="/art/${image}.webp" onload="this.classList.add('in')"><figcaption><strong>${name}</strong><small>${story}</small></figcaption></figure>`).join('')}</section>`
 function startPrompt(code){
  menuPage='start'
  const joining=code!==null
- modal(joining?'Join a friend':'Choose your landfall',`<p>${joining?'Use the invitation from your fellow settler. Each of you can return on your own.':'The king left no heir. As rival lords close the roads, the last guilds take to the water.'}</p>
+ modal(joining?'Join a friend':'The lake is waiting',`<p>${joining?'Use the invitation from your fellow settler. Each of you can return on your own.':'The king left no heir. As rival lords close the roads, the last guilds take to the water.'}</p>
  <form id="start-form">
  <label class="column"><span class="label">Your name</span><input id="name" maxlength="20" autocomplete="off" spellcheck="false" placeholder="Wayfarer"></label>
  ${joining?'<label class="column"><span class="label">Invitation link or code</span><input id="code" autocomplete="off" required></label>':''}
- ${joining?'<label>First visit · Start near my crew<input id="meet" type="checkbox" checked></label>':landfallPicker()}
- <button class="action" id="start-btn">${joining?'Join voyage':'Set sail'}</button></form>
- <div class="hint">${joining?'Your character is remembered on this browser.':'All three paths share one saved world. Switch between them in play or invite a friend from the menu.'}</div>`,joining?'The West Reach':'Lake Nipissing · New voyage',!joining)
+ ${joining?'<label>First visit · Start near my crew<input id="meet" type="checkbox" checked></label>':lookAhead()}
+ <button class="action" id="start-btn">${joining?'Join voyage':'Step ashore'}</button></form>
+ <div class="hint">${joining?'Your character is remembered on this browser.':'You begin on the pier at West Reach, on the real Lake Nipissing, with a button in your pocket. Friends can join from the menu at any time.'}</div>`,joining?'The West Reach':'Lake Nipissing · New voyage',!joining)
  if(!joining){
   $('dialog').firstChild.classList.add('first-port')
-  const select=$('arrival'),choices=[...document.querySelectorAll('[data-arrival]')]
-  select.onchange=()=>{
-   for(const el of choices)el.setAttribute('aria-pressed',el.dataset.arrival===select.value)
-   $('start-btn').textContent=({home:'Settle the cliffs',land:'Step ashore',yard:'Visit the shipyard'})[select.value]
-  }
-  for(const el of choices)el.onclick=()=>{
-   sound.unlock();sound.play('page',.8)
-   select.value=el.dataset.arrival;select.onchange()
-  }
-  select.onchange()
  }
  const named=$('name');named.value=localStorage.kwName==='Wayfarer'?'':localStorage.kwName||''
  // Typing replaces what is there; it never lands in the middle of it.
@@ -342,7 +334,8 @@ function startPrompt(code){
   const value=$('code')?.value.trim().split('#').pop().toLowerCase()
   if(joining&&!valid(value))return note('Paste the invitation or its 24-character code')
   localStorage.kwName=$('name').value.trim().replace(/[^\p{L}\d _-]/gu,'').slice(0,20)||'Wayfarer'
-  arrival=$('arrival')?.value||'home'
+  // The tests know the back doors.
+  arrival=sessionStorage.kwFrom||'land'
   start(value||'',$('meet')?.checked)
  }
 }
@@ -400,9 +393,7 @@ async function embark(destination='yard',sail=false){
   }else{await ocean.open();if(sail&&!g.p.ship.active)send('navy',{op:'depart',rev:g.p.ship.rev,port:g.p.ship.port})}
  }catch(e){
   console.error(e)
-  note('The crossing could not load. Press N to retry.')
-  await prepareHome()
-  resume()
+  comeBack()
  }
 }
 function watchStatus(){
@@ -419,13 +410,12 @@ function crewList(){
   const here=by?escaped(o.name)+' is aboard with you':d<30&&escaped(o.name)+' is right here with you'
   // One ship for the two of you, if they are anywhere near the water.
   const sign=!same&&lead&&lead.id!==g.p.id&&whereabouts(lead)?btn('Sail with '+escaped(o.name)+`<span class="desc">one ship, two pairs of hands · ${escaped(lead.ship.name)}</span>`,'mate-'+lead.id):''
-  return (here?'<p class="with">'+here+'</p>':btn('Join '+escaped(o.name)+`<span class="desc">${o.flight?'up in a balloon':!at?'at the homestead':(at.foot?'ashore':at.yard?'in the shipyard':'at sea')+(d<Infinity?' · '+apart(d)+' away':'')}</span>`,'rejoin-'+o.id))+sign
+  return (here?'<p class="with">'+here+'</p>':btn('Join '+escaped(o.name)+`<span class="desc">${o.flight?'up in a balloon':!at?'on the way':(at.foot?'ashore':at.yard?'in the shipyard':'at sea')+(d<Infinity?' · '+apart(d)+' away':'')}</span>`,'rejoin-'+o.id))+sign
  }).join('')+(g.p.mate?btn('Take your own ship<span class="desc">it is laid alongside</span>','mate-leave'):'')+'</div>'
 }
 async function rejoined(m){
  // The next state says where the ship and its owner now are.
  Object.assign(g.p,{travel:m.travel,district:m.district,atYard:m.atYard})
- if(m.where==='home'){if(!ocean)return resume();sessionStorage.kwBack=1;return location.reload()}
  if(m.where==='foot')return ocean?ocean.position(m):embark('restore')
  // Already out on the water: it is only a different deck underfoot.
  if(g.mode==='nav'&&ocean&&!g.walker)return
@@ -440,7 +430,7 @@ function pause(){
  const fly=btn('Fly over the lake  ·  F4','soar')
  modal(sea?'Lake Nipissing':foot?whereAt(g.walker,g.p.district):'West Reach',`<p id="watch-status">${sea?watchStatus():g.players.length+(foot?' on the lake':' ashore')+'  ·  Autosaving'}</p>${crewList()}
  ${btn(sea?'Return to helm':'Continue','resume','action')+btn('Map, quests & gear','ledger')}
- ${sea?two(fly,btn('God mode  ·  '+(g.p.god?'On':'Off'),'god')):two(btn(foot?'Go aboard  ·  N':'Shipyard  ·  N','ship'),foot&&!g.p.ship.active?btn('Homestead','homestead'):btn(foot?'Workshop  ·  O':'Back to landing',foot?'workshop':'rescue'))+two(fly,btn('God mode  ·  '+(g.p.god?'On':'Off'),'god'))}
+ ${sea?two(fly,btn('God mode  ·  '+(g.p.god?'On':'Off'),'god')):two(btn(foot?'Go aboard  ·  N':'Shipyard  ·  N','ship'),btn(foot?'Workshop  ·  O':'Back to landing',foot?'workshop':'rescue'))+two(fly,btn('God mode  ·  '+(g.p.god?'On':'Off'),'god'))}
  ${(foot&&!g.walker.deck?two(btn('Invite a friend','invite'),btn('Stuck? Step clear','free')):btn('Invite a friend','invite'))+(sea?btn('Settings','settings'):two(btn('How you look','mirror'),btn('Settings','settings')))+two(btn('Controls & guide','guide'),btn('Title screen','exit'))}
  <div class="hint">${sea&&g.players.length<2?'Solo voyages pause here. If a friend joins, the crew drops anchor and the lake comes to life.':g.players.length>1?'The lake waits once everybody has a page open.':'The lake waits while you read.'}</div>`,'Kingswake'+(sea?'  ·  At sea':''))
  $('dialog').firstChild.classList.add('start')
@@ -452,7 +442,7 @@ const thumbs=[
  ['Build','D-pad down opens the survey. Left stick moves the view and the right stick moves the mark. A places, X turns, LB and RB change the plan, the triggers zoom. For a cliff cabin press Y for trestles, then D-pad up and down for the height. View jumps to the panel. The arrow marks the door.'],
  ['House','Survey, View, House. Lay a deck, then point at a brass edge to fit a wall, window, sliding door or ladder. Leave a shared edge empty for an open room. Switch to Upper for the loft. Use Cutaway to work inside and Strip to reclaim a panel. X opens a door or climbs a ladder.'],
  ['Workshop','Open it from the wheel beside a completed deck or hearth hall. Make or buy a crafting table. Push it into place, X to turn, A to set. Press X at the table to carve pins. Research Joinery and Smelting to work toward a weapons bench. Beds and lighting make a room more comfortable.'],
- ['Water','X at the water launches your skiff at the homestead. X again to swim. Press the left stick in for a fast stroke, hold B to dive and A to surface. Look for treasure beneath floating markers. Your last breath is reserved for the swim back up. With the spade, RT digs and LT fills. D-pad up changes the shape, left and right the size.'],
+ ['Water','Walk in at a beach to swim. Press the left stick in for a fast stroke, hold B to dive and A to surface. Look for treasure beneath floating markers. Your last breath is reserved for the swim back up. With the spade, RT digs and LT fills. D-pad up changes the shape, left and right the size.'],
  ['Sailing','D-pad up and down raise and reef the sails. The left stick steers. A drops anchor. Press the left stick in and hold it for a burst of speed. Hold LT to lay the guns, then RT to fire. Look over a rail for a broadside, or use LB and RB. X docks, boards and salvages. Hold Y for the pilot, fast passage and your crew.'],
  ['Fishing','Fish is on the wheel. Hold RT and let go in the gold to cast. A tempts a trophy. RT sets the hook, then reel with it and lean against the fish with the left stick. Ease off before the line snaps. You will feel it.'],
  ['Port life','Read local rumours and answer strangers under Quests. People startle when you draw a sword or bow, so tap Y to stow it. If the watch charges you, pay with D-pad left, or give yourself up with View and stand in the stocks. A warrant follows you across the lake.'],
@@ -460,7 +450,7 @@ const thumbs=[
 // Everything there is to know about the hands. One subject at a time.
 const lessons={
  'On foot':{keys:[['W A S D','Walk'],['Shift','Run'],['Space','Jump'],['E','Talk, open, sit, pick up'],['1 – 8','Take out a tool'],['R','Put it away, or draw it again'],['Tab','Map, quests, gear, skills'],['T','Spyglass, held'],['N','Aboard your ship'],['F4','Fly over the lake']],
-  text:[['On foot','Look with the mouse or the arrow keys. Select a thing in your gear and press 1–8 to give it a slot. Walk under the striped awning beside a port’s gate to enter the inn. At the homestead G opens the harbour council.'],
+  text:[['On foot','Look with the mouse or the arrow keys. Select a thing in your gear and press 1–8 to give it a slot. Walk under the striped awning beside a port’s gate to enter the inn. G opens the Town Book in a town of your own.'],
    ['Gather','Face a pine or rock and hold left click or X with the axe or pick. Split fallen trunks with the axe. Pick berries with E. Press K near water to fish. Hold a click or Space and release to cast. Eat with Q. C is crafting, Tab the journal.'],
    ['Port life','Press L to read local rumours, answer a stranger or track a quest. Visit an inn after helping its port. People startle when you draw a sword or bow. Press R to put it away. If the watch charges you, press P to put it away and pay, or Y to give yourself up and stand in the stocks. A warrant follows you across the lake.']]},
  'Building':{keys:[['B','Survey'],['R','Turn it'],['T','Trestles'],['[ ]','Floor height'],['Wheel','Zoom'],['O','Workshop']],
@@ -468,7 +458,7 @@ const lessons={
    ['House','B → House. Lay a deck, then point at a brass edge to fit a wall, window, sliding door or ladder. Leave a shared edge empty for an open room. Switch to Upper for the loft. Rotate stairs or a roof with R. Use Cutaway to work inside and Strip to reclaim a panel. Press E at a door or ladder.'],
    ['Workshop','Press O beside a completed deck or hearth hall. Make or buy a crafting table. Drag it into place, R to turn, Enter to set. Press E at the table to carve pins. Research Joinery and Smelting to work toward a weapons bench. Beds and lighting make a room more comfortable.']]},
  'Water':{keys:[['W S','More sail, less sail'],['A D','Steer'],['Space','Anchor'],['V','Change the view'],['F','Dock, land, board, salvage'],['R','Repair'],['M','Chart and course'],['Shift','All hands: a burst of speed'],['Click','Fire the side you look at'],['RMB','Lay the guns'],['N','Fast passage']],
-  text:[['Waterways','At the homestead, E at the water launches your skiff. E again to swim. Shift for a fast stroke, X to dive and Space to surface. Look for treasure beneath floating markers. Press E close to a find. Your last breath is reserved for the swim back up. Use the centre steps or face the side of a low pier and press E to pull up. Train with the spade, craft a crank borer and drill from the boat. Advance between cuts. R cycles spade presets. Grade levels a path at your feet. Shift and scroll or use the bracket keys to change the diameter in 5 cm steps. Right click or hold Z with the spade to build a bank. Each rise costs one stone.'],
+  text:[['Waterways','Walk in at a beach to swim. Shift for a fast stroke, X to dive and Space to surface. Look for treasure beneath floating markers. Press E close to a find. Your last breath is reserved for the swim back up. Use the centre steps or face the side of a low pier and press E to pull up. Train with the spade, craft a crank borer and drill from the boat. Advance between cuts. R cycles spade presets. Grade levels a path at your feet. Shift and scroll or use the bracket keys to change the diameter in 5 cm steps. Right click or hold Z with the spade to build a bank. Each rise costs one stone.'],
    ['Sailing','W and S raise and reef sails. A and D steer. Space drops anchor. Drag with the left button to look. V changes view. Hold right mouse or G to raise the sight, then click to fire. Aim over a rail for a broadside. T tracks a ship without aiming. H opens the captain’s controls. Escape opens the menu.']]},
  'Fighting':{keys:[['Right click','Guard, or steady the bow'],['Left click','Strike, or shoot'],['V','Dodge'],['P','Pay the watch'],['J','Give yourself up']],
   text:[['Combat','Equip a sword. Hold right mouse to guard. Press V to dodge. Attack while guarding for a bash at rank 2. Time your guard to parry. Chain three strikes against shields. Equip a bow, hold right to steady and click to shoot.']]}
@@ -755,7 +745,7 @@ function pose(){
 function trigger(k){
  if(g.mode==='survey'&&houseCommand(g,k,renderPlans))return
  if(k==='god'||k.startsWith('soar'))return soar.trigger(k)
- if(detained()&&['embark','ship','workshop','homestead'].includes(k))return
+ if(detained()&&['embark','ship','workshop'].includes(k))return
  if(k==='quests')return g.quests.open()
  if(k==='book')return openBook()
  if(k==='workshop'){
@@ -769,7 +759,6 @@ function trigger(k){
  else if(k==='continue')start(lastCode)
  else if(k==='embark')embark()
  else if(k==='ship')toShip()
- else if(k==='homestead')ocean.exit()
  else if(k==='ledger')ledger.open()
  else if(k==='realm')ocean.realm()
  else if(k==='saves')voyages()
@@ -1017,6 +1006,7 @@ window.addEventListener('blur',()=>{g.scope.set(false);keys.clear();guard=mouseD
 home()
 if(sessionStorage.kwBack){delete sessionStorage.kwBack;if(valid(lastCode))start(lastCode)}
 warmStone()
+if(location.protocol==='https:')navigator.serviceWorker?.register('/sw.js').catch(()=>{})
 let muted=0
 const pads=makePad(g,{settings,save,note,btn,modal,press,turn,cycle,plan,choose,trigger,resume,page:k=>menuPage=k,
  // A browser may want a real click before it will play anything at all.
@@ -1235,8 +1225,8 @@ function frame(ms){
  if(view&&!curtain){safe('places',()=>g.places.update());safe('oddments',()=>g.odd.update(dt));safe('ferry',()=>g.ferry.update());safe('steam',()=>g.steam.update(dt));safe('youngsters',()=>g.youngsters.update(dt));safe('dogs',()=>g.dogs.update(dt));safe('magpies',()=>g.magpies.update())}
  // Nobody is robbed or sunk while they read. With friends aboard the lake only
  // waits once everybody has a page open.
- const reading=!!view&&(g.mode==='dialog'&&!g.parley.busy&&!g.talking&&menuPage!=='cards'&&menuPage!=='lost'||g.mode==='nav'&&!!g.desk)
- if(reading!==g.reading&&ws?.readyState===1){g.reading=reading;send('still',{value:reading})}
+ const loading=g.mode==='loading'||curtain,reading=loading||!!view&&(g.mode==='dialog'&&!g.parley.busy&&!g.talking&&menuPage!=='cards'&&menuPage!=='lost'||g.mode==='nav'&&!!g.desk)
+ if(view&&(reading!==g.reading||loading!==g.waiting)&&ws?.readyState===1){g.reading=reading;g.waiting=loading;send('still',{value:reading,loading})}
  if(view&&ms-foes>200){foes=ms;const q=g.walker||g.p;g.fight=g.mode==='play'&&rivals().some(e=>e.hp>0&&distance(e,q)<(e.target===g.p.id?22:11)&&Math.abs(e.y-q.y)<8)}
  safe('wounds',()=>g.wounds.update(dt));safe('party',()=>g.party.update(dt));safe('mirror',()=>g.mirror.update(dt,k=>keys.has(k)));safe('sunk',()=>g.sunk.update(dt))
  if(ms-lastFold>240&&(g.mode==='dialog'||g.mode==='nav')){lastFold=ms;fold()}
@@ -1262,14 +1252,17 @@ async function start(code,meet=false){
  if(g.mode==='loading')return
  mode('loading');serverError='';sound.unlock()
  const token=localStorage.kwToken??=crypto.randomUUID()
- const socket=ws=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host+'/lake')
+ const socket=ws=new WebSocket(lakeAt)
  socket.onopen=()=>send('join',{name:localStorage.kwName||'Wayfarer',code,token,meet})
  const progress=text=>$('loadtext').textContent=text
  progress('Crossing the lake')
  const pending=[]
  async function onmessage(m){
   if(m.type==='error'){serverError=m.text;note(m.text);return}
-  if(m.type==='welcome'){g.reading=false;
+  if(m.type==='welcome'&&view)return welcomeBack(m)
+  if(m.type==='welcome'){
+   // This is going to take a while, and a busy page does not answer. Say so.
+   g.reading=g.waiting=true;send('still',{value:true,loading:true});g.release=m.release
    activeCode=lastCode=localStorage.kwLake=m.code
    localStorage.kwLakes=JSON.stringify({...JSON.parse(localStorage.kwLakes||'{}'),[m.code]:Date.now()})
    history.replaceState(null,'',location.pathname)
@@ -1282,19 +1275,24 @@ async function start(code,meet=false){
    g.hearths=m.hearths||{}
    await warmStone()
    view=viewport(g);view.drawn=settings.quality
-   for(const update of pending)await onmessage(update)
-   if(g.p.travel)await embark('restore')
+   // Of all the times the lake said how it was, only the last one still counts.
+   const last=pending.findLast(m=>m.type==='state')
+   for(const update of pending)if(update.type!=='state'||update===last)await onmessage(update)
+   // The lake says where they are. Only the tests ask for another door.
+   if(arrival==='yard'&&!code)await embark('yard')
+   else if(g.p.travel)await embark('restore')
    else if(g.p.ship?.active||g.p.atYard)await embark()
-   else if(arrival!=='home'&&!code)await embark(arrival)
    else{await prepareHome();mode('play')}
    // Nobody steps off a boat with an axe in the air.
    if(!code){if(arrival==='land'&&g.p.tool!=='hands')stow();landed=()=>sound.play('arrival')}
    if(!curtain){landed?.();landed=null}
-   if(socket.readyState!==1)offline()
+   g.settled=true
+   if(ws.readyState!==1)offline()
    return
   }
   if(!view){pending.push(m);return}
   if(m.type==='moved')g.moved=true
+  if(m.type==='mending'){g.mending=true;note('A new version is on its way in. The lake stops for a few seconds, and nothing is lost.')}
   if(m.type==='expedition'){
    // Whoever is carried back to town wakes up with empty hands.
    if(m.fell){holdTool(g.p,'hands');g.aim=mouseDown=guard=false;g.swing=0}
@@ -1381,11 +1379,43 @@ async function start(code,meet=false){
    Object.assign(g.p,p,{x,y,z,yaw,pitch,tool,guard,depth,swim,mate:p.mate,race:lead?lead.race:p.race,down:p.down,lifting:p.lifting,doing:p.doing});g.night.hear(p,m.w)
   }
  }
- socket.onmessage=event=>onmessage(JSON.parse(event.data)).catch(e=>{
-  console.error(e);serverError='Could not prepare the world. '+e.message
-  socket.close();note(serverError)
+ hear=line=>{
+  line.onmessage=event=>onmessage(JSON.parse(event.data)).catch(e=>{
+   console.error(e);serverError='Could not prepare the world. '+e.message
+   line.close();note(serverError)
+  })
+  // While the world is still going up there is nothing to interrupt. Whoever
+  // builds it looks at the line when they have finished.
+  line.onclose=()=>{if(line!==ws)return;if(g.settled)offline();else if(!view){home();note(serverError||'Connection lost. Try again.')}}
+ }
+ hear(socket)
+}
+// The line dropped and the page did not. Pick it up again and go on from where
+// the lake says everybody is. Only a new version needs a new page.
+async function pickUp(){
+ const r=await fetch('/health',{cache:'no-store'}).catch(()=>null)
+ if(!r?.ok)return false
+ if(!g.settled||g.release!==r.headers.get('x-kingswake')){comeBack();return true}
+ const line=new WebSocket(lakeAt)
+ return new Promise(done=>{
+  const late=setTimeout(()=>{line.close();done(false)},8000)
+  line.onclose=()=>{clearTimeout(late);done(false)}
+  line.onopen=()=>{
+   clearTimeout(late);ws=line;hear(line);g.reading=g.waiting=null
+   send('join',{name:localStorage.kwName||'Wayfarer',code:activeCode,token:localStorage.kwToken});done(true)
+  }
  })
- socket.onclose=()=>{if(view)offline();else{home();note(serverError||'Connection lost. Try again.')}}
+}
+async function welcomeBack(m){
+ // Somebody dug while we were away, or this is not who we were: start afresh.
+ if(m.id!==g.p.id||m.release!==g.release||m.edits.length!==cutIndex||(m.earth||[]).length!==g.earth.length)return comeBack()
+ if(soar.on)soar.leave()
+ const q={...m.players.find(p=>p.id===m.id),...m.lore}
+ for(const k in g.p)if(!(k in q))delete g.p[k]
+ Object.assign(g.p,q);initKit(g.p);g.w=m.w;g.players=m.players;g.hearths=m.hearths||{}
+ menuPage='';mode('loading')
+ if(q.travel){g.walker=null;ocean.position(g.p)}else await embark()
+ note('Back on the lake')
 }
 // Straight back into the same lake. Not for ever: three goes, then the menu.
 function comeBack(){
@@ -1400,12 +1430,12 @@ function offline(){
  ocean?.disconnect()
  menuPage='lost'
  if(g.moved)return modal('Open in another tab',`<p>This voyage has been opened somewhere else in the same browser.</p>${btn('Play here instead','back-now','action')}`)
- modal('Signal lost',`<p>Your voyage is saved. Waiting for the lake to answer, and then you will be put back where you were.</p>${btn('Try now','back-now','action')+btn('Leave','exit')}`)
+ const mending=g.mending;g.mending=false
+ modal(mending?'A new version is going in':'The line dropped',`<p>Your voyage is saved. ${mending?'This takes about ten seconds, and':'As soon as the lake answers'} you will be back where you were.</p>${btn('Try now','back-now','action')+btn('Leave','exit')}`)
  const listen=async()=>{
-  if(menuPage!=='lost')return
-  if(await fetch('/health',{cache:'no-store'}).then(r=>r.ok,()=>false))return comeBack()
-  setTimeout(listen,2500)
+  if(menuPage!=='lost'||await pickUp())return
+  setTimeout(listen,2000)
  }
- setTimeout(listen,1500)
+ setTimeout(listen,mending?3000:700)
 }
 
