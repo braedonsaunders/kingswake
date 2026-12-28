@@ -1,3 +1,4 @@
+import {castOff} from './castOff.mjs'
 // The first minutes with a new name: Osric, the boat, the first sail.
 //  URL=http://… OUT=dir node tests/firstwalk.mjs     a throwaway server and a build with VITE_DIAG=1
 import {chromium} from 'playwright'
@@ -13,7 +14,7 @@ try{
  for(let i=0;i<6&&(await st()).mode!=='play';i++){await page.keyboard.press('Escape');await wait(600)}
  await wait(1200);await snap('1-after');console.log('first',(await st()).player.first);console.log('after:',await text());await wait(5000);await snap('2-later');console.log('6 s later:',await text())
  await page.keyboard.press('F4');await wait(700);console.log('F4:',(await st()).mode,await text().then(t=>/Flying is off/.test(t)))
- await page.evaluate(()=>window.kwSend('noop',{}));await page.keyboard.press('KeyN');await wait(5500);let s=await st();if(s.mode==='dialog'){await snap('3-dialog');console.log(await text())}
- for(let i=0;i<20&&!(await st()).player?.ship?.active;i++){await wait(400);if(i===6)await page.keyboard.press('Enter')}
+ await page.keyboard.press('KeyN');await page.click('[data-nav="depart"]');await castOff(page)
+ let s
  await wait(2500);await snap('3-aboard');s=await st();console.log('aboard:',s.player.ship.active,'sail',s.player.ship.sail,'speed',s.player.ship.speed,'|',await text())
 }catch(e){await snap('failed');console.log(e.message)}finally{await b.close()}

@@ -1,6 +1,6 @@
+import {sale,castOff} from './castOff.mjs'
 // Two people on one lake: names over heads, marks on the chart, and the way
 // back to each other on foot and at sea. URL=… node tests/crew.mjs
-import {skipOpening} from './skipOpening.mjs'
 import {fakePad,thumbs} from './gamepad.mjs'
 import {chromium} from 'playwright'
 import assert from 'node:assert/strict'
@@ -18,7 +18,7 @@ const until=async(p,f,t=90000)=>{const end=Date.now()+t;let s;while(Date.now()<e
 const join=async(p,name)=>{await p.keyboard.press('Escape');await wait(500);await snap(p,'pause-'+name);await p.click('.crewmates [data-do^="mate-"]')}
 const start=async name=>{
  const p=await open();await p.goto(url);await p.fill('#name',name);await p.fill('#pass','red canoe');await p.click('#start-btn')
- await until(p,s=>s.mode==='play');await skipOpening(p);console.log('ashore',name);return p
+ await until(p,s=>s.mode==='play');await sale(p);console.log('ashore',name);return p
 }
 try{
  const a=await start('Rowan'),b=await start('Iris');await wait(1500)
@@ -37,7 +37,7 @@ try{
  assert.equal(await b.locator('[data-do="rumour-bowls"]').count(),0)
  await b.keyboard.press('Escape');await wait(400);console.log('ok shared rumour')
  // Rowan sails. Iris follows from the quay.
- await a.keyboard.press('KeyN');await wait(1800);await snap(a,'ship');await until(a,s=>s.mode==='nav');console.log('ship', (await st(a)).nav.page);if((await st(a)).nav.page!=='helm')await a.click('[data-nav="depart"]');await until(a,s=>s.nav?.page==='helm');await a.keyboard.press('KeyW');await a.keyboard.press('KeyW');await wait(9000);await snap(b,'2-from-shore')
+ await a.keyboard.press('KeyN');await wait(1800);await snap(a,'ship');await until(a,s=>s.mode==='nav');console.log('ship', (await st(a)).nav.page);if((await st(a)).nav.page!=='helm')await a.click('[data-nav="depart"]');await castOff(a);await until(a,s=>s.nav?.page==='helm');await a.keyboard.press('KeyW');await a.keyboard.press('KeyW');await wait(9000);await snap(b,'2-from-shore')
  console.log('from shore',await b.textContent('#crew-tags'))
  await join(b,'sea');await until(b,s=>s.mode==='nav'&&s.nav?.page==='helm',60000).catch(async e=>{await snap(b,'stuck');throw e});await wait(3000);await snap(b,'3-at-sea');await snap(a,'3-at-sea-other')
  const [A,B]=[(await st(a)).nav.ship,(await st(b)).nav.ship],gap=Math.hypot(A.x-B.x,A.z-B.z);console.log('ships apart',gap.toFixed(0));assert.equal(A.id,B.id);assert.ok(gap<10)

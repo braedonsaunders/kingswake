@@ -4,6 +4,7 @@ import {newPockets,goodsVersion,goodsAction,quay,syncStorage,materials,have,pay,
 import {hallAction} from './quayRooms.js'
 import {greatAction} from './greatHalls.js'
 import {farmAction,tidyFarms} from './farms.js'
+import {waiting} from '../shared/firstLight.js'
 import {firstAction} from './firstLight.js'
 import {admirerAction} from './admirer.js'
 import {initRealm,tickRealm,realmAction} from './realm.js'
@@ -126,7 +127,7 @@ export class World{
   if(a.type==='say')return sayAction(this,p,a)
   if(a.type==='point')return pointAction(this,p,a)
   // The people with names are wherever the hour and the weather have sent them.
-  const near=p.travel&&townAt(this.atlas,p.travel.x,p.travel.z);if(near)attend(near,w.time,p.first?.s===0&&near.port.id==='west'?'market':'')
+  const near=p.travel&&townAt(this.atlas,p.travel.x,p.travel.z);if(near)attend(near,w.time,waiting(p)&&near.port.id==='west'?'market':'')
   if(a.type==='cards')return cardAction(this,p,a)
   if(flightAction(this,p,a))return
   if(a.type==='justice')return justiceAction(this,p,a)
@@ -174,7 +175,8 @@ export class World{
   if(a.type==='angling')return anglingAction(this,p,a)
   if(a.type==='realm')return realmAction(this,p,a)
   if(a.type==='combat'&&p.travel)return marchAction(this,p,a)
-  if(a.type==='expedition'){
+  if(a.type==='expedition'||a.type==='navy'&&a.op==='depart'){
+   if(a.type==='navy')a={op:'cast',rev:a.rev}
    if(a.op==='attack'&&p.travel?.row&&!p.travel.seat)return
    if(a.op==='attack'&&p.travel&&['sword','bow'].includes(p.tool))return marchAction(this,p,{type:'attack',at:a.at})
    if(a.op==='attack'&&p.travel&&strikeBody(this,p))return

@@ -1,3 +1,4 @@
+import {sale,castOff} from './castOff.mjs'
 import {skipOpening} from './skipOpening.mjs'
 import {chromium} from 'playwright'
 import {mkdirSync} from 'node:fs'
@@ -31,8 +32,8 @@ try{
  }
  await page.fill('#pass','red canoe')
  await page.fill('#name','Ross')
- await page.evaluate(()=>{sessionStorage.kwFrom='yard'})
- await page.click('#start-btn')
+
+ await page.click('#start-btn');await sale(page,true)
  await until(o=>o.nav?.page==='yard')
  await snap('yard')
  await page.click('[data-nav="ashore"]')
@@ -86,7 +87,7 @@ try{
  await key('Escape')
  await key('n')
  await until(o=>o.nav?.page==='yard')
- await page.click('[data-nav="depart"]')
+ await page.click('[data-nav="depart"]');await castOff(page)
  await until(o=>o.nav?.page==='helm'&&o.player.ship.active)
  await key('w')
  await until(o=>o.player.ship.speed>.6)

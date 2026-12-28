@@ -1,3 +1,4 @@
+import {sale,castOff} from './castOff.mjs'
 // Chrome against a disposable lake only. Covers real multi-button chords,
 // camera inputs, fullscreen, pausing and stow on a round trip through town.
 import {chromium} from 'playwright'
@@ -32,9 +33,9 @@ try{
  await key('Alt+Enter')
  await page.waitForFunction(()=>!document.fullscreenElement)
  await page.fill('#pass','red canoe')
- await page.evaluate(()=>{sessionStorage.kwFrom='yard'})
+
  await page.fill('#name','Marin')
- await page.click('#start-btn')
+ await page.click('#start-btn');await sale(page,true)
  await wait(o=>o.nav?.page==='yard')
  await page.waitForTimeout(850)
  await snap('yard')
@@ -64,7 +65,7 @@ try{
  await key('0')
  await key('n')
  await wait(o=>o.nav?.page==='yard')
- await page.click('[data-nav="depart"]')
+ await page.click('[data-nav="depart"]');await castOff(page)
  await wait(o=>o.nav?.page==='helm')
  // The mouse is the captain's eye: it looks without a button and a click fires that side.
  await page.waitForFunction(()=>!!document.pointerLockElement)

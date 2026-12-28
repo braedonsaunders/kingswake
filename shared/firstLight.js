@@ -2,6 +2,10 @@
 // one thing for it: light a fire on a shore with nobody on it, and see who comes.
 // p.first.s: 0 not spoken to him yet, 1 owns the boat, 2 the fire is lit, 3 done.
 import {outpostError} from './lakeside.js'
+// Lighting a fire on one's own settles the errand, not the sale.
+export const waiting=p=>p?.first?.s===0||!!p?.first?.owed
+export const unsold=p=>!p?.mate&&waiting(p)
+export const osricLine='Daybreak belongs to Osric Grey. Talk to him on the West Reach pier.'
 export const shore={x:-19704,z:-751,name:'A shore with nobody on it'}
 export const gift={wood:10,food:4},thanks=12
 export const lotTalk={name:'Osric Grey, beach auctioneer',nodes:{

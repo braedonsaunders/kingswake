@@ -1,0 +1,79 @@
+// A moored deck is part of the walk ashore. Both ends of the plank, including
+// the short steps inside the rail, are in the ship's frame.
+import {offset,specs} from './navy.js'
+import {hullPlan,form} from './hullDeck.js'
+import {crewDeck,inReach} from './crewDeck.js'
+import {pierside,harbour} from './harbours.js'
+import {district} from './streets.js'
+import {jettyEnd} from './works.js'
+const {cos,sin,hypot,abs,min,max,atan2}=Math
+const plans=new WeakMap()
+const local=(s,q)=>{
+ const a=cos(s.yaw),b=sin(s.yaw),x=q.x-s.x,z=q.z-s.z
+ return {x:x*a+z*b,z:z*a-x*b,y:q.y}
+}
+export function gangway(chart,v,s){
+ if(!s||s.active||s.hp<=0)return null
+ let cache=plans.get(chart)
+ if(!cache)plans.set(chart,cache=new Map())
+ const key=s.port+' '+s.hull,old=cache.get(key)
+ if(old&&old.x===s.x&&old.z===s.z&&old.yaw===s.yaw)return old
+ const port=chart.ports.find(o=>o.id===s.port)||harbour(v,s.port)
+ if(!port)return null
+ const at=!port.own&&pierside(chart,port,s),plan=hullPlan(s.hull),f=form(s.hull)
+ const own=port.own,foot=own?{...jettyEnd(own,0,1.5),y:own.y}:at?{...at.D.world(2.25,at.foot),y:at.gate.y}:null
+ const o=foot&&local(s,foot),side=o?Math.sign(o.x):-1,z=o?.z||0,t=z/f.half
+ const rail=f.width(t)-.12,high=f.sheer(t)+f.wall(t)+.05
+ // The nearest reachable patch inside this particular opening, clear of guns.
+ const cost=q=>hypot(q.x-side*rail,q.z-z)
+ const inside=plan.spots.filter(q=>q.l===0&&q.x*side>0).reduce((a,b)=>cost(a)<cost(b)?a:b)
+ const deck={...offset(s,inside.x,inside.z),y:inside.y}
+ const wheel=crewDeck(s.hull).posts.find(o=>o.job==='wheel')
+ const helm={...offset(s,wheel.x,wheel.z),y:wheel.at.y+1}
+ const d=!foot&&district(chart.source||chart,port),end=d&&d.world(0,d.tip)
+ const g={x:s.x,z:s.z,yaw:s.yaw,at,foot,side,along:z,rail,high,low:foot?.y+.07,outer:abs(o?.x||0),plan,inside,deck,helm,wheel,
+  distant:end&&{...end,y:d.level(0,d.tip),yaw:d.yaw}}
+ cache.set(key,g);return g
+}
+export const atWheel=(g,q)=>!!(g&&q?.aboard&&inReach(local(g,q),g.wheel))
+export function canBoard(g,q,s){
+ if(!g||!q||q.deck||q.aboard)return false
+ if(q.gang)return true
+ const o=local(g,q),{L,B}=specs(s)
+ if(q.swim||q.row)return !(q.depth>1.2)&&abs(o.x)<B/2+3.4&&abs(o.z)<L/2+1.6
+ if(g.foot)return abs(q.y-g.foot.y)<.9&&hypot(g.foot.x-q.x,g.foot.z-q.z)<(g.at?L/2+3:12.6)
+ return !!g.distant&&hypot(g.distant.x-q.x,g.distant.z-q.z)<7
+}
+export function boardPoint(g){
+ return {...g.deck,aboard:true,yaw:atan2(g.helm.x-g.deck.x,g.deck.z-g.helm.z),pitch:-.05,steps:0}
+}
+// True if we handled the stride (even if a rail stopped it). False leaves
+// ordinary walking, jumping and swimming to the shore.
+export function dockStep(g,q,x,z,locked){
+ if(!g||q.swim||q.row||q.deck)return false
+ const near=q.gang||q.aboard
+ if(!near&&(!g.foot||abs(q.y-g.foot.y)>.7||hypot(x-g.foot.x,z-g.foot.z)>1.65))return false
+ const a=local(g,q),b=local(g,{x,z}),{side,outer,rail,inside,high,low}=g
+ const u=b.x*side,last=a.x*side,lip=inside.x*side
+ const centre=r=>g.along+(inside.z-g.along)*max(0,min(1,(rail-r)/(rail-lip)))
+ const put=(u,v,y,aboard)=>{Object.assign(q,offset(g,side*u,v),{y,swim:false,depth:0,gang:!aboard,aboard});return true}
+ if(g.foot&&u>lip+1e-6&&(!q.aboard||u>last&&last<=lip+.1&&abs(a.z-inside.z)<.68)){
+  if(u>outer){
+   if(q.gang){delete q.gang;delete q.aboard}
+   return false
+  }
+  if(!q.gang&&abs(b.z-centre(u))>.68)return false
+  if(!near&&last<outer-1.45)return false
+  const r=locked?max(u,rail+.2):u
+  const v=centre(r)+max(-.57,min(.57,b.z-centre(r)))
+  return put(r,v,r>=rail?high+(low-high)*(r-rail)/(outer-rail):inside.y+(high-inside.y)*(r-lip)/(rail-lip),false)
+ }
+ if(q.gang){
+  if(locked)return true
+  // A network move can cover the last tread AND a step on the deck.
+  // Keep the part past the lip, subject to the same guns and railings.
+  Object.assign(a,inside)
+ }else if(!q.aboard)return false
+ g.plan.pacing(a,b.x-a.x,b.z-a.z)
+ return put(a.x*side,a.z,a.y,true)
+}

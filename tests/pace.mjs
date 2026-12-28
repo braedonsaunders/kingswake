@@ -1,3 +1,4 @@
+import {sale,castOff} from './castOff.mjs'
 // Measure actual completed WebGL work separately from the browser's
 // presentation rate. Compare the same page before and after joining.
 import {skipOpening} from './skipOpening.mjs'
@@ -35,13 +36,12 @@ try{
   await page.evaluate(quality=>{localStorage.kwOptions=JSON.stringify({quality,mute:true})},process.env.QUALITY||'balanced')
   await page.context().clearCookies();await page.evaluate(()=>delete localStorage.kwName);await page.reload();await page.waitForSelector('#who')
   await page.fill('#name','Pace'+Date.now()%1e6);await page.fill('#pass','red canoe')
-  await page.evaluate(from=>{sessionStorage.kwFrom=from},where==='sail'?'yard':where)
   const loading=Date.now()
   await page.click('#start-btn')
   await page.waitForFunction(()=>['nav','play'].includes(JSON.parse(window.render_game_to_text()).mode),null,{timeout:40000})
-  if(where==='land')await skipOpening(page)
+  if(where==='land')await skipOpening(page);else await sale(page,true)
   if(where==='sail'){
-   await page.click('[data-nav="depart"]')
+   await page.click('[data-nav="depart"]');await castOff(page)
    await page.keyboard.press('w')
    await page.waitForFunction(()=>JSON.parse(window.render_game_to_text()).player.ship.speed>2)
   }

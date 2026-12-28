@@ -1,3 +1,4 @@
+import {unsold,osricLine} from '../shared/firstLight.js'
 import {release,takeStation,stations,pace} from './stations.js'
 import {holdLimit,loadOf} from '../shared/goods.js'
 import {give as credit,pay as debit,reward as award,exchange,captain,prize as splitPrize} from './goods.js'
@@ -58,6 +59,12 @@ export function joinNavy(world,p){
  s.breath??=1;s.burst=false;s.wheel=s.asked=0
  // Nobody is shot at while the page is still opening.
  world.helms.set(s.id,{helm:0,until:0,calm:world.w.time+20})
+ // Earlier builds could launch the unsold boat from the water. Put that
+ // crew back on the pier with their inventory and unfinished errand intact.
+ if(unsold(p)&&(s.active||s.port!=='west'||!p.travel&&p.atYard)){
+  pullUp(world,s,home)
+  if(!p.travel||p.travel.aboard||p.travel.gang){p.travel=null;p.atYard=false}
+ }
  if(!s.active){const at=portOf(world,s.port);if(at)Object.assign(s,lie(world,at,s))}
 }
 function still(s){
@@ -128,6 +135,7 @@ function rescue(world,s,lost){
 function yard(world,p,a){
  const s=p.ship
  const fail=text=>msg(world,s,text)
+ if(unsold(world.active.get(s.id)||p))return fail(osricLine)
  if(a.rev!==s.rev)return
  const port=portOf(world,a.port)
  if(a.op==='refit'){

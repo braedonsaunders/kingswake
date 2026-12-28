@@ -35,7 +35,9 @@ const cycle=(list,id)=>list[(list.indexOf(id)+1)%list.length]
 export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
  const ui=document.createElement('div')
  ui.id='navy';ui.hidden=true;document.body.append(ui)
- const marks=new Map(),marines=makeMarines(g,scene),fx=battleEffects(scene,g,marks),map=mapTools(chart)
+ const marks=new Map(),marines=makeMarines(g,scene),fx=battleEffects(scene,g,marks)
+ fx.group.visible=false
+ const map=mapTools(chart)
  const convoy=flotilla(scene,chart,wave),guns=gunsight(scene,chart,wave)
  const head=new T.Vector3(),deckAt=new T.Vector3(),from3=new T.Vector3(),turn3=new T.Quaternion()
  const keys=new Set()
@@ -119,6 +121,7 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
   angle=wantedAngle;tilt=wantedTilt;zoom=wantedZoom
   show(active?'helm':'yard')
  }
+ const board=port=>send('expedition',{op:'board',rev:ship().rev,port})
  function handle(command){
   const [op,k,v]=command.split('/'),s=ship()
   if(notMine(op)||s.active&&s.lost&&op!=='pause')return
@@ -155,12 +158,12 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
    case 'release':act('release');return
    case 'camera':frameYard(+k);if(pins){pins=false;paint()}return
    case 'depart':
-    if(g.p.mate){act('depart',{port:s.port});return}
+    if(g.p.mate)return board(s.port)
     if(changed(s,draft)){
-     // One button: she is fitted out, and the moment that is done she sails.
+     // One button: she is fitted out, and then we go aboard.
      act('refit',{design:draft});leaving=clock+3;return
     }
-    act('depart',{port:departure})
+    board(departure)
     return
    case 'jobs':show('jobs');return
    case 'work':deck.use();return
@@ -639,14 +642,35 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
   }
   return out
  }
+ // The fine helm model uses different materials than a ship seen from shore.
+ // Prepare it behind the initial curtain, keeping the same instance for sea.
+ function preload(renderer,camera){
+  const s=ship()
+  if(marks.has(s.id))return
+  const start=performance.now(),m=model(s,true,g.lamps)
+  m.root.visible=false
+  scene.add(m.root)
+  marks.set(s.id,{model:m,key:fitKey(s)+(s.mascot||'')+'*',x:s.x,z:s.z,yaw:s.yaw})
+  performance.measure('ship.model',{start})
+  const before=performance.now()
+  // Match the half-float scene pass. Compiling against the default
+  // framebuffer would prepare a different set of materials.
+  const was=renderer.getRenderTarget(),target=new T.WebGLRenderTarget(1,1,{type:T.HalfFloatType})
+  renderer.setRenderTarget(target)
+  try{
+   renderer.compileAsync(m.root,camera,scene).then(()=>performance.measure('ship.shaders',{start:before})).catch(e=>console.warn('Ship shaders',e))
+  }finally{renderer.setRenderTarget(was);target.dispose()}
+  map.survey()
+ }
  function position(q,dt,main=false){
   let mark=marks.get(q.id),key=fitKey(q)+(q.mascot||'')+(main?'*':'')
   if(mark?.key!==key){
    mark?.model.dispose()
-   const m=g.boarders?.give(q.id)||model(q,main)
+   const m=g.boarders?.give(q.id)||model(q,main,g.lamps)
    scene.add(m.root);mark={model:m,key,x:q.x,z:q.z,yaw:q.yaw}
    marks.set(q.id,mark)
   }
+  mark.model.root.visible=true
   const jump=q.yard||snap||range(mark,q)>Math.max(q.warp*6,40)
   const alpha=jump?1:1-Math.exp(-dt*(main?14:11))
   // A hull keeps her way. She runs on at the speed last reported for as long as
@@ -944,7 +968,7 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
   if(!s.active&&(s.rev!==version||lock!==tiedToPort(g.w,g.p)||offered!==friends().map(q=>q.id+q.ship).join())){
    if(s.rev!==version&&(tab!=='contract'||s.hull!==draft.hull))draft=design(s)
    version=s.rev;paint()
-   if(leaving>clock&&!changed(s,draft)){leaving=0;act('depart',{port:departure})}
+   if(leaving>clock&&!changed(s,draft)){leaving=0;board(departure)}
   }
   if(s.active){
    if(s.board){
@@ -1053,5 +1077,5 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
   if(route?.length){act('route',{route});note('Course laid for '+q.name+'  ·  P for the pilot')}
   else note('No open channel to '+q.name)
  }
- return {open,update,close,state,page:()=>page,unpause,dispose(){close();ui.remove();fx.dispose();guns.dispose()}}
+ return {open,preload,update,close,state,page:()=>page,unpause,dispose(){close();ui.remove();fx.dispose();guns.dispose()}}
 }

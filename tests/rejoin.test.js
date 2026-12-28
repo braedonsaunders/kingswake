@@ -4,6 +4,7 @@ import {World} from '../server/world.js'
 import {whereabouts} from '../shared/crewmates.js'
 const pair=()=>{
  const said=[],world=new World(null,m=>said.push(m)),a=world.add('a'.repeat(64),'Rowan'),b=world.add('b'.repeat(64),'Iris'),port=id=>world.atlas.ports.find(p=>p.id===id)
+ a.first={s:3};b.first={s:3}
  const sail=(p,x,z)=>{p.travel=null;p.atYard=false;Object.assign(p.ship,{active:true,anchor:false,sail:2,canvas:.5,x,z,yaw:.4,speed:5,hitAt:0})}
  const land=(p,id)=>{p.travel=null;p.ship.port=id;Object.assign(p.ship,{x:port(id).x,z:port(id).z});world.action(p,{type:'expedition',op:'land',port:id})}
  return {world,a,b,said,sail,land,port,join:(p,o)=>{world.rejoined?.clear();said.length=0;world.action(p,{type:'rejoin',id:o.id});return said.find(m=>m.type==='rejoin')}}

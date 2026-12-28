@@ -1,3 +1,6 @@
+import {gangway,dockStep} from '../shared/gangway.js'
+import {offset} from '../shared/navy.js'
+import {helm} from './helm.js'
 // A ship pier in a town of one's own: where it can stand, and that it is a port
 // in every way that matters to somebody with a ship.
 import test from 'node:test'
@@ -11,7 +14,7 @@ import {specs,range} from '../shared/navy.js'
 const X=-16217,Z=-2207,{round,hypot,abs}=Math
 function setting(){
  const heard=[],world=new World(undefined,m=>heard.push(m)),p=world.add('k','Tester')
- p.ship.active=false;p.travel={x:X,z:Z+8,y:world.atlas.height(X,Z+8),yaw:0,pitch:0,steps:0}
+ p.first={s:3};p.ship.active=false;p.travel={x:X,z:Z+8,y:world.atlas.height(X,Z+8),yaw:0,pitch:0,steps:0}
  const plan=(kind,x,z,r=0)=>{p.travel.x=x+4;p.travel.z=z+5;const v=world.w.province,n=v.builds.length;world.action(p,{type:'expedition',op:'plan',kind,x,z,r});return v.builds.length>n?v.builds.at(-1):null}
  const finish=b=>{b.done=true;b.count=b.total;b.paid={...b.cost};return b}
  const run=(s,until)=>{for(let i=0;i<s*10;i++){world.w.time=round((world.w.time+.1)*10)/10;tickHolds(world);if(until?.())return true}return false}
@@ -46,11 +49,24 @@ test('a ship docks there, and her captain steps out onto the planks',()=>{
  const m=mooring(home,S);assert.ok(range(S,m)<.01)
  land('land',{port:S.port});assert.ok(p.travel);const e=planks(home);assert.ok(hypot(p.travel.x-e.x,p.travel.z-e.z)<.01);assert.equal(p.travel.y,b.y);assert.ok(onWharf(b,p.travel.x,p.travel.z))
 })
+test('the player pier and the side of a moored ship meet in both directions',()=>{
+ const g=gangway(A,v,p.ship),q={...g.foot}
+ assert.ok(onWharf(b,q.x,q.z))
+ const walk=u=>{
+  const to=offset(p.ship,g.side*u,g.along)
+  if(!dockStep(g,q,to.x,to.z,false))assert.ok(onWharf(b,to.x,to.z))
+  assert.ok(!q.swim)
+ }
+ for(let u=g.outer-.1;u>Math.abs(g.inside.x)-.15;u-=.1)walk(u)
+ assert.ok(q.aboard)
+ for(let u=Math.abs(g.inside.x)+.1;u<g.outer+.2;u+=.1)walk(u)
+ assert.ok(!q.gang&&!q.aboard)
+})
 test('and she sails from there again, with the lake in front of her',()=>{
  land('yard');assert.equal(p.atYard,true)
  // Fitted out here like anywhere else, and moved over for her new sides.
  const before={x:p.ship.x,z:p.ship.z};navy('refit',{design:{hull:'crown',fit:{...p.ship.fit},name:p.ship.name}});if(p.ship.hull==='crown')assert.ok(range(p.ship,before)>1)
- navy('depart',{port:home.id});assert.equal(p.ship.active,true);assert.ok(range(p.ship,home)<12)
+ helm(p);navy('depart',{port:home.id});assert.equal(p.ship.active,true);assert.ok(range(p.ship,home)<12)
  const a=p.ship;for(const far of [20,40,60])assert.ok(A.height(a.x+Math.sin(a.yaw)*far,a.z-Math.cos(a.yaw)*far)<-.6,'aground after '+far)
 })
 test('a lost ship is towed home to it',()=>{

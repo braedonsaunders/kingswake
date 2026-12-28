@@ -65,7 +65,7 @@ export function createQuests(g,api){
 // Everything else that somebody is waiting for: the crown, letters, parcels,
  // supper, and what a town of one's own is short of. One list for the lot.
  function errands(){
-  const out=[],w=g.w,p=g.p,r=w.realm||openRealmState(),a=p.realm||traveler(),b=state(),me=g.walker||p.ship,s=p.first?.s
+  const out=[],w=g.w,p=g.p,r=w.realm||openRealmState(),a=p.realm||traveler(),b=state(),me=g.walker||p.ship,s=g.first?.step??p.first?.s
   const far=o=>o&&Number.isFinite(o.x)?Math.hypot(o.x-me.x,o.z-me.z):Infinity
   if(s===0)out.push({id:'~lot',kind:'Encounter',tag:'West Reach',title:'A boat for a button',text:'Osric Grey is selling something on the pier. There are no other bidders.',on:!b.track})
   if(s===1){

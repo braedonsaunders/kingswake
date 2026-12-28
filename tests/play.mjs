@@ -1,7 +1,7 @@
+import {sale,castOff} from './castOff.mjs'
 // A new voyage from the front page, the way everybody meets the game: the pier
 // at West Reach, the pages, a flight, the survey on an empty shore, the yard.
 // OUT=dir node tests/play.mjs
-import {skipOpening} from './skipOpening.mjs'
 import assert from 'node:assert/strict'
 import {spawn} from 'node:child_process'
 import {once} from 'node:events'
@@ -30,7 +30,7 @@ try{
  await page.goto('http://127.0.0.1:'+port+'/');await wait(700)
  await step('landfall',async()=>{
   await page.fill('#pass','red canoe');await page.fill('#name','Rowan');await page.click('#start-btn')
-  const s=await until(s=>s.mode==='play');assert.ok(s.travel,'on foot');assert.equal(s.district,'west');assert.equal(s.player.tool,'hands');await skipOpening(page)
+  const s=await until(s=>s.mode==='play');assert.ok(s.travel,'on foot');assert.equal(s.district,'west');assert.equal(s.player.tool,'hands');await sale(page)
  })
  await step('walked',async()=>{
   await wait(1500);await page.mouse.click(640,380);await wait(600)
@@ -55,7 +55,7 @@ try{
   await until(s=>s.nav?.page==='yard');await wait(1500)
  })
  await step('sail',async()=>{
-  await page.click('[data-nav="depart"]');await until(s=>s.player.ship.active);await key('KeyW',200);await wait(4000);const s=await state();assert.ok(s.player.ship.sail>0);return Math.hypot(s.player.ship.vx||0,s.player.ship.vz||s.player.ship.speed||0).toFixed(1)+' m/s'
+  await page.click('[data-nav="depart"]');await castOff(page);await until(s=>s.player.ship.active);await key('KeyW',200);await wait(4000);const s=await state();assert.ok(s.player.ship.sail>0);return Math.hypot(s.player.ship.vx||0,s.player.ship.vz||s.player.ship.speed||0).toFixed(1)+' m/s'
  })
  console.log('ok play')
 }catch(e){await snap('failed').catch(()=>{});console.log(errors.slice(0,5));throw e}finally{

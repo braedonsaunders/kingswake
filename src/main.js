@@ -83,7 +83,7 @@ const g={safe:sentry(),line:makeLine(),stroke:2,options:settings,sound,mode:'men
 const keys=new Set()
 g.tags=crewTags(g)
 if(import.meta.env?.VITE_DIAG){window.kw=g;Object.defineProperty(window,'KWR',{get:()=>view?.renderer,configurable:true});window.kwSend=(type,o)=>send(type,o)}
-let ocean,arrival=''
+let ocean
 const lakeAt=(location.protocol==='https:'?'wss://':'ws://')+location.host+'/lake'
 let hear=null
 // Which version this page is. A menu can stay open for days while the lake is
@@ -320,7 +320,7 @@ function slowChip(){
 }
 async function charted(){
  const {crossing}=await import('./crossing.js')
- return crossing(g,view,{board:()=>embark('yard',true),letter,converse,mode,pause,modal,btn,send,note,resume,dialog:key=>menuPage=key,write,stock})
+ return crossing(g,view,{board:()=>embark(),letter,converse,mode,pause,modal,btn,send,note,resume,dialog:key=>menuPage=key,write,stock})
 }
 // The name over the crossing is where it ends.
 function bound(destination){
@@ -334,12 +334,14 @@ function whereAt(q,town){
 }
 // She may be lying a long way off. Nobody is taken there without being asked.
 function toShip(){
+ if(g.first.locked)return note(g.first.reason)
  const s=g.p.ship,q=g.walker,at=s?.active?s:ports.find(o=>o.id===s?.port)||harbour(g.w.province,s?.port),d=q&&at?distance(at,q):0
- if(d<700)return embark('yard',g.first.step===1&&g.p.district==='west')
+ if(d<700)return embark()
  const near=s.active?placeAt(s.x,s.z)?.name||'open water':at.name
  modal(escaped(s.name)+' is not here','<p>She lies at '+near+', '+apart(d)+' from where you are standing.</p>'+btn('Go to her','embark','action')+btn('Stay here','back'),'Your ship')
 }
-async function embark(destination='yard',sail=false){
+async function embark(destination='yard'){
+ if(ocean&&destination==='yard')return ocean.open()
  mode('loading');bound(destination)
  $('loadtext').textContent='Charting Lake Nipissing'
  try{
@@ -350,7 +352,7 @@ async function embark(destination='yard',sail=false){
    ocean.position(g.p)
   }else if(destination==='land'){
    ocean.move('land',{port:g.p.ship.port})
-  }else{await ocean.open();if(sail&&!g.p.ship.active)send('navy',{op:'depart',rev:g.p.ship.rev,port:g.p.ship.port})}
+  }else await ocean.open()
  }catch(e){
   console.error(e)
   comeBack()
@@ -416,7 +418,7 @@ const thumbs=[
  ['Combat','With a sword, hold LT to guard and strike with RT. B dodges. Strike while guarding for a bash at rank 2. Time your guard to parry. Chain three strikes against shields. With a bow, hold LT to steady and pull RT to shoot. With anything else in hand LT raises the spyglass.']]
 // Everything there is to know about the hands. One subject at a time.
 const lessons={
- 'On foot':{keys:[['W A S D','Walk'],['Shift','Run'],['Space','Jump'],['E','Talk, open, sit, pick up'],['1 – 8','Take out a tool'],['R','Put it away, or draw it again'],['Tab','Map, quests, gear, skills'],['J','Lake Book'],['T','Spyglass, tap or held'],['N','Aboard your ship'],['Z','Wave, cheer, clap or dance'],['Enter','Write to everybody on the lake'],['Middle click or .','Mark a spot for the others'],['F4','Fly over the lake']],
+ 'On foot':{keys:[['W A S D','Walk'],['Shift','Run'],['Space','Jump'],['E','Talk, open, sit, pick up'],['1 – 8','Take out a tool'],['R','Put it away, or draw it again'],['Tab','Map, quests, gear, skills'],['J','Lake Book'],['T','Spyglass, tap or held'],['N','Open the shipyard or return to your ship at sea'],['Z','Wave, cheer, clap or dance'],['Enter','Write to everybody on the lake'],['Middle click or .','Mark a spot for the others'],['F4','Fly over the lake']],
   text:[['On foot','Look with the mouse or the arrow keys. Select a thing in your gear and press 1–8 to give it a slot. Walk under the striped awning beside a port’s gate to enter the inn. G opens the Town Book in a town of your own.'],
    ['Gather','Face a pine or rock and hold left click or X with the axe or pick. Split fallen trunks with the axe. Press K near water to fish. Hold a click or Space and release to cast. Eat with Q. C is crafting, Tab the journal.'],
    ['Port life','Press L to read local rumours, answer a stranger or track a quest. Visit an inn after helping its port. People startle when you draw a sword or bow. Press R to put it away. If the watch charges you, press P to put it away and pay, or Y to give yourself up and stand in the stocks. A warrant follows you across the lake.']]},
@@ -1188,8 +1190,7 @@ async function start(){
   if(m.type==='welcome'){
    // This is going to take a while, and a busy page does not answer. Say so.
    g.reading=g.waiting=true;send('still',{value:true,loading:true});g.release=m.release
-   // The tests know the back doors.
-   newcomer=m.fresh===true;if(newcomer)arrival=sessionStorage.kwFrom||'land'
+   newcomer=m.fresh===true
    history.replaceState(null,'',location.pathname)
    const mine=await born;if(mine&&mine!==m.release)return comeBack()
    g.earth=m.earth||[]
@@ -1200,11 +1201,10 @@ async function start(){
    view=viewport(g);view.drawn=settings.quality
    told()
    for(const update of pending)await onmessage(update)
-   // The lake says where they are. Only the tests ask for another door.
-   if(arrival==='yard'&&newcomer)await embark('yard')
-   else await embark(g.p.travel?'restore':'yard')
+   // The lake says where they are.
+   await embark(g.p.travel?'restore':'yard')
    // Nobody steps off a boat with an axe in the air.
-   if(newcomer){if(arrival==='land'&&g.p.tool!=='hands')stow();landed=arrival==='land'&&g.opening?g.opening.prepare():()=>sound.play('arrival')}
+   if(newcomer){if(g.p.travel&&g.p.tool!=='hands')stow();landed=g.p.travel&&g.opening?g.opening.prepare():()=>sound.play('arrival')}
    if(m.news){const before=landed;landed=()=>{before?.();if(!['play','nav'].includes(g.mode))return;g.navPaused=g.mode==='nav';letter('While you were away',whileAway(m.news),'Lake Nipissing')}}
    if(!curtain){landed?.();landed=null}
    g.settled=true
@@ -1219,7 +1219,8 @@ async function start(){
    if(m.fell){holdTool(g.p,'hands');g.aim=mouseDown=guard=false;g.swing=0}
    if(m.soared)soar.leave();if(m.ferried)g.ferry.arrived(m)
    // Off a steamer and back to one's own helm, without a yard in between.
-   if(m.boarders&&!m.travel){const home=async()=>{g.boarders.moved(m);Object.assign(g.p,{travel:null,district:'',atYard:false});if(ocean)await ocean.open()};if(m.boarders.op==='thrown'&&g.walker&&g.mode==='play')g.wounds.begin(m,home);else await home()}
+   if(m.sailed){Object.assign(g.p,{travel:null,district:'',atYard:false,ship:m.sailed});ocean?.open(false)}
+   else if(m.boarders&&!m.travel){const home=async()=>{g.boarders.moved(m);Object.assign(g.p,{travel:null,district:'',atYard:false});if(ocean)await ocean.open()};if(m.boarders.op==='thrown'&&g.walker&&g.mode==='play')g.wounds.begin(m,home);else await home()}
    else if(m.steam?.op==='sail'){Object.assign(g.p,{travel:null,district:'',atYard:false});if(ocean)await ocean.open()}
    else if(m.fell&&g.walker&&g.mode==='play')g.wounds.begin(m,()=>ocean?.position(m))
    else ocean?.position(m)

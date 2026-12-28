@@ -1,12 +1,14 @@
+import {helm} from './helm.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {World} from '../server/world.js'
 import {helmsman,aboard} from '../server/mates.js'
 const crew=()=>{
  const said=[],world=new World(null,m=>said.push(m)),a=world.add('a'.repeat(64),'Rowan'),b=world.add('b'.repeat(64),'Iris'),port=id=>world.atlas.ports.find(p=>p.id===id)
+ a.first={s:3};b.first={s:3}
  const land=(p,id)=>{Object.assign(p.ship,{port:id,active:false,x:port(id).x,z:port(id).z});p.travel=null;world.action(p,{type:'expedition',op:'land',port:id})}
  const nav=(p,op,more={})=>world.action(p,{type:'navy',op,rev:p.ship.rev,...more})
- const out=(p,id)=>{world.action(p,{type:'expedition',op:'yard'});nav(p,'depart',{port:id});p.ship.grace=1e9;p.ship.ambush=1e9}
+ const out=(p,id)=>{helm(p);nav(p,'depart',{port:id});p.ship.grace=1e9;p.ship.ambush=1e9}
  const ticks=n=>{for(let i=0;i<n;i++)world.tick()}
  const join=(p,o)=>{said.length=0;world.action(p,{type:'mate',op:'join',id:o.id});return said.find(m=>m.type==='rejoin'&&m.only===p.id)}
  return {world,a,b,said,port,land,nav,out,ticks,join}
@@ -83,7 +85,7 @@ test('nonsense is ignored',()=>{
 })
 test('anybody of the crew may take her out, but not behind her owner’s back',()=>{
  const {world,a,b,land,join,nav,ticks,said}=crew();land(a,'west');land(b,'west');join(b,a);ticks(2)
- world.action(b,{type:'expedition',op:'yard'});assert.ok(b.atYard)
+ world.action(b,{type:'expedition',op:'yard'});assert.ok(b.atYard);helm(b)
  const was={...a.travel};Object.assign(a.travel,{x:was.x-900});said.length=0;nav(b,'depart',{port:'west'})
  assert.ok(!a.ship.active);assert.ok(said.some(m=>/out of earshot/.test(m.text||'')))
  Object.assign(a.travel,was);nav(b,'refit',{design:{}});nav(b,'depart',{port:'oak'})

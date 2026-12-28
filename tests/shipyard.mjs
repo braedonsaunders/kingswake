@@ -1,3 +1,4 @@
+import {castOff} from './castOff.mjs'
 // The yard: the list of everything it builds, and three of them bought and taken out.
 // node tests/shipyard.mjs
 process.env.VITE_DIAG='1'
@@ -15,7 +16,7 @@ try{
  await page.click('[data-nav="fit/hull/barge"]');await wait(400);await page.click('[data-nav="apply"]');s=await until(s=>s.hull==='barge');assert.equal(s.gold,510)
  // What has been paid for stays paid for.
  await page.click('[data-nav="fit/hull/alligator"]');await wait(400);await page.click('[data-nav="apply"]');s=await until(s=>s.hull==='alligator');assert.equal(s.gold,510)
- await page.click('[data-nav="depart"]');await until(s=>s.active);await wait(1200);await v.key('KeyW');await v.key('KeyW');s=await until(s=>s.speed>10,20000);await v.snap('3-steaming');console.log(JSON.stringify(s))
+ await page.click('[data-nav="depart"]');await castOff(page,v);await until(s=>s.active);await wait(1200);await v.key('KeyW');await v.key('KeyW');s=await until(s=>s.speed>10,20000);await v.snap('3-steaming');console.log(JSON.stringify(s))
  assert.deepEqual(v.errors,[]);console.log('ok shipyard')
 }catch(e){console.log(e.stack.slice(0,700));await v.snap('fail');process.exitCode=1}
 await v.close()

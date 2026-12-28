@@ -33,7 +33,10 @@ const detail=(v,h)=>(v.hearths??={})[h.id]??={stock:newStore(),lines:{},board:{}
 
 // ---- Founding --------------------------------------------------------------
 export function found(world,p,b){
- if(p.first&&p.first.s<2)p.first={s:2,h:b.id}
+ if(p.first&&p.first.s<2){
+  if(p.first.s===0)p.first.owed=true
+  Object.assign(p.first,{s:2,h:b.id})
+ }
  const v=world.w.province,list=v.holds??=[],{name}=placeName(b.x,b.z,list.map(h=>h.name))
  const h={id:b.id,name,x:b.x,z:b.z,grade:0,owner:p.id,with:[],born:round(world.w.time)};list.push(h)
  const d=detail(v,h);d.next=world.w.time+4;d.provisions=true
@@ -454,7 +457,7 @@ function ashore(world,c){
  if(b.k==='settlers'){
   const names=arrive(world,c,b.n,at);c.cry(d.folk.at(-1),'ashore')
   world.emit({type:'hold',op:'came',id:h.id,name:h.name,who:names,first:d.folk.length===b.n})
-  for(const p of world.active.values())if(p.first?.s===2&&p.first.h===h.id){p.first={s:3};give(p,{gold:thanks});world.emit({type:'first',only:p.id,op:'done',name:h.name,gold:thanks,who:names})}
+  for(const p of world.active.values())if(p.first?.s===2&&p.first.h===h.id){p.first.s=3;delete p.first.h;give(p,{gold:thanks});world.emit({type:'first',only:p.id,op:'done',name:h.name,gold:thanks,who:names})}
   d.next=w.time+70+random()*50
  }else if(b.k==='trade'){
   const market=c.near().some(b=>b.done&&(b.kind==='market'||b.as==='market')&&d.folk.some(q=>q.j===b.id)),pier=b.quay&&c.near().find(b=>b.done&&b.kind==='harbour'&&d.folk.some(q=>q.j===b.id))

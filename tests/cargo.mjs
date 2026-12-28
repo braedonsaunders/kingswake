@@ -1,3 +1,4 @@
+import {castOff} from './castOff.mjs'
 // Access the same hold at the pier, at sea and on the Xbox wheel.
 import assert from 'node:assert/strict'
 import {voyage,wait} from './harness.mjs'
@@ -25,7 +26,7 @@ try{
  await until(s=>s.player.ship.goods.oil===7)
  await key('KeyI');await until(s=>s.mode==='play')
  await key('KeyN');await until(s=>s.nav?.page==='yard')
- await page.click('[data-nav="depart"]')
+ await page.click('[data-nav="depart"]');await castOff(page)
  const active=s=>s.mode==='nav'&&s.nav?.page==='helm'&&s.player.ship.active
  await until(active);await wait(1300)
  await key('KeyE');await check('aboard')

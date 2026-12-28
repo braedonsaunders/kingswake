@@ -20,7 +20,7 @@ export const wait=ms=>new Promise(done=>setTimeout(done,ms))
 export async function known(page,url,name){
  const r=await page.request.post(new URL('/me/new',url).href,{data:{name,password:'red canoe'}});if(!r.ok())throw Error(name+' was not let in: '+await r.text())
 }
-export async function voyage(name,setup,{width=1440,height=860,quality='balanced',options={},dpr=1,init}={}){
+export async function voyage(name,setup,{width=1440,height=860,quality='balanced',options={},dpr=1,init,network}={}){
  const out=resolve(process.env.OUT||'output/'+name)
  mkdirSync(out,{recursive:true})
  const data=mkdtempSync(out+'/saves-')
@@ -53,10 +53,27 @@ export async function voyage(name,setup,{width=1440,height=860,quality='balanced
   localStorage.kwOptions=JSON.stringify({quality,mute:true,flying:true,...options})
  },{quality,options})
  const url='http://127.0.0.1:'+line.match(/listening on (\d+)/)[1]+'/'
- await known(page,url,'Rowan');await page.goto(url)
+ await known(page,url,'Rowan')
+ if(network){
+  const cdp=await page.context().newCDPSession(page)
+  await cdp.send('Network.enable')
+  await cdp.send('Network.setCacheDisabled',{cacheDisabled:true})
+  await cdp.send('Network.emulateNetworkConditions',{offline:false,...network})
+  // Chromium throttles the handshake but skips WebSocket frames. Keep
+  // packets ordered and add one round trip to each command as well.
+  await page.addInitScript(ms=>{
+   const send=WebSocket.prototype.send
+   WebSocket.prototype.send=function(data){
+    setTimeout(()=>{if(this.readyState===1)send.call(this,data)},ms)
+   }
+   performance.setResourceTimingBufferSize(5000)
+  },network.latency)
+  page.setDefaultTimeout(180000)
+ }
+ await page.goto(url)
  await page.click('[data-do="continue"]')
  // However many of these run at once, nothing begins behind the loading screen.
- await page.waitForFunction(()=>document.getElementById('loading')?.hidden&&JSON.parse(window.render_game_to_text()).mode!=='loading',null,{timeout:60000,polling:150})
+ await page.waitForFunction(()=>document.getElementById('loading')?.hidden&&JSON.parse(window.render_game_to_text()).mode!=='loading',null,{timeout:network?180000:60000,polling:150})
  const state=()=>page.evaluate(()=>JSON.parse(window.render_game_to_text()))
  async function until(test,t=20000){
   const end=Date.now()+t

@@ -253,7 +253,7 @@ export function makePorts(scene,chart,quality='balanced'){
      while(people.length<target)people.push(actor(site,people.length,palette))
     }
     site.shelter??=makeShelter(d);site.shelter.look(g.w?.time??t)
-    if(g.w)attend(d,g.w.time,g.p?.first?.s===0&&port.id==='west'?'market':'')
+    if(g.w)attend(d,g.w.time,g.first?.step===0&&port.id==='west'?'market':'')
     const seen=g.parley?.busy?d.local(g.parley.eyes.x,g.parley.eyes.z):eye
     for(const person of people)person.animate(t,seen,g.mode==='dialog'?g.talking:null,g)
     if(people.length===count){

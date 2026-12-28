@@ -1081,7 +1081,7 @@ function crewman(root,b,s,k){
 }
 
 // --- The ship -------------------------------------------------------------------
-export function model(s,detail=true){
+export function model(s,detail=true,lamps){
  const root=new T.Group(),k=lines(s),palette={...yard()},hurt={value:0},own=[]
  for(const name of ['hull','deck','oak'])own.push(palette[name]=scarred(palette[name],hurt,name==='hull'))
  // Candles behind the cabin glass once the light goes.
@@ -1101,8 +1101,11 @@ export function model(s,detail=true){
  const small=fine.finish(palette);root.add(small)
  const fire=burning(lights);root.add(fire)
  const crew=company(root,s,k,deck,detail,gear.wheel),gloves=detail?gauntlets(root,gear.wheel,lookout(k,s.hull)):null
+ // The number of Three lights is part of every shader's program key.
+ // The lake already has slots for lights that move with a ship.
  let lamp
- if(detail){lamp=new T.PointLight(0xffac5f,0,12+k.L*.26);lamp.position.set(...gear.lampAt);lamp.position.y-=.2;root.add(lamp)}
+ const glow=detail&&lamps&&new T.Vector3()
+ if(detail){lamp=glow?new T.Object3D():new T.PointLight(0xffac5f,0,12+k.L*.26);lamp.position.set(...gear.lampAt);lamp.position.y-=.2;root.add(lamp)}
  // Everything aboard moves with the hull, masts and all.
  const tallest=max(...k.masts.map(m=>m[1]))
  carry(root,max(k.B*1.3,tallest*.42)+.6,tallest+.8,k.L*.76+.8,-1)
@@ -1144,6 +1147,7 @@ export function model(s,detail=true){
    root.position.set(x,damp(root.position.y,(bow+stern+left+right)*.25+sin(t*1.87)*.031,5,dt),z)
    root.rotation.set(pitch,-yaw,roll,'YXZ')
    if(lamp)lamp.intensity=(.94+.035*sin(t*12)+.027*cos(t*7))*(1-day*.96)*(22+k.L*1.5)
+   if(glow){lamp.getWorldPosition(glow);lamps.move(glow.x,glow.y,glow.z,lamp.intensity,1)}
    sail(t,s,s.yard,helm,dt,worldTime);gear.update(s,t,dt);works?.update(s,t,dt,far);stow?.(s)
    for(const g of guns){
     const a=g.kick>0?g.aim:g.bank==='deck'?(aim??0):g.bank==='left'?-pi/2:pi/2

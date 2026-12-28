@@ -1,3 +1,4 @@
+import {helm} from './helm.js'
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {World} from '../server/world.js'
@@ -19,7 +20,7 @@ test('pennants and dial agree with true wind at anchor and apparent wind under s
 test('solo pause preserves momentum, ends for a partner and never persists across reconnects',()=>{
  const game=new World(),p=game.add('lee','Lee')
  const command=(op,fields)=>game.action(p,{type:'navy',op,rev:p.ship.rev,...fields})
- game.action(p,{type:'expedition',op:'yard'})
+ p.first={s:3};helm(p)
  command('depart',{port:'west'})
  game.tick()
  assert.ok(p.ship.speed>0)

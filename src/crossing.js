@@ -3,7 +3,7 @@ import {shore as empty} from '../shared/firstLight.js'
 import {behind as hidden,walled} from './sightline.js'
 import {silenced,hushed} from '../shared/manitou.js'
 import {pad,cap} from './pad.js'
-import {harbour,pierside,planks} from '../shared/harbours.js'
+import {gangway,dockStep,atWheel,canBoard} from '../shared/gangway.js'
 import {plank,toWorld} from '../shared/steamDeck.js'
 import {swimSpeed,swimDepth,leaveWater,swimPrompt} from './swimming.js'
 import {nearbyGround,pierLanding,stride} from '../shared/lakeside.js'
@@ -35,7 +35,8 @@ const floating=new Vector3()
 export async function crossing(g,view,api){
  const {mode,send,note,resume,dialog,write,stock}=api
  const targetPoint=new Vector3()
- const chart=realmLand(await loadAtlas(),g.earth)
+ const start=performance.now(),chart=realmLand(await loadAtlas(),g.earth)
+ performance.measure('ship.atlas',{start})
  g.hold=view.hold
  const env=await province(view.renderer,chart,g,api)
  view.mount()
@@ -45,31 +46,53 @@ export async function crossing(g,view,api){
  g.pierEnd=()=>{const t=g.townAt();if(!t)return null;const e=t.world(0,t.tip);return {x:e.x,z:e.z,y:1.4}}
  // Where she can be got at: down the plank if she lies alongside, or from the end
  // of the pier if she is too long for it.
- const berth=()=>{const s=g.p.ship,q=g.walker;if(!q||q.swim||!s||s.active||s.hp<=0)return null;const own=harbour(g.w.province,s.port);if(own)return {...planks(own),own};const t=g.townAt();if(t?.port.id!==s.port)return null;const at=pierside(chart,t.port,s);if(!at)return g.pierEnd();const {D,lz,h}=at,o=D.local(q.x,q.z);return {...at.gate,near:at,side:D.world(4.4,Math.max(lz-h.L/2+1,Math.min(lz+h.L/2-1,o.z)))}}
- g.moored=()=>{const e=berth();if(!e)return false;const q=g.walker;if(!e.near)return distance(q,e)<(e.own?12.5:7)&&(!e.own||Math.abs(q.y-e.y)<.5);const {D,lz,h}=e.near,o=D.local(q.x,q.z);return Math.abs(o.x)<4.2&&Math.abs(o.z-lz)<h.L/2+2&&q.y>.8}
- // The end of the pier is a direction; a ship is a place.
- g.shipSide=()=>{const e=berth(),n=e?.near;return n?{x:n.x+(e.x-n.x)*.45,z:n.z+(e.z-n.z)*.45,y:3.1}:e}
+ g.dock=()=>gangway(chart,g.w.province,g.p.ship)
+ g.canBoard=()=>canBoard(g.dock(),g.walker,g.p.ship)
+ const berth=()=>{const d=g.dock();return d?.foot||d?.distant}
+ g.moored=()=>{const q=g.walker;return q&&!q.swim&&!q.row&&g.canBoard()}
+ g.shipSide=()=>{const dock=g.dock();return dock?.foot?{...dock.foot,y:dock.low+1}:dock?.distant}
  g.solid=(x,z)=>townAt(chart,x,z)?.blocked(x,z)
  const move=(op,data={})=>send('expedition',{op,...data}),crowd=g.crowd=makeCrowd(g),hulls=makeHulls(g);g.shoves=hulls.shove
  let navy,navPending=false,book,vx=0,vz=0,last=-1,nextStep=0,jump=0,wasJump=false
- async function open(){
+ function prepareNavy(){
+  if(navy)return
+  const start=performance.now()
+  navy=makeNavy(env.scene,g,chart,{send,note,pause:api.pause,ashore:port=>move('land',{port}),wave:env.sea.wave})
+  performance.measure('ship.navigation',{start})
+ }
+ // Foot positions sent after taking the ladder would put the player
+ // straight back in the water when the round trip takes more than a frame.
+ let boarding=0
+ function transfer(op){
+  if(boarding>g.clock)return
+  boarding=g.clock+3
+  move(op,{rev:g.p.ship.rev})
+ }
+ const board=()=>{
+  if(g.first.locked)return note(g.first.reason)
+  if(g.p.ship.active)return api.board()
+  if(g.canBoard())transfer('board')
+ }
+ const boardingOffer=text=>g.first.locked?{still:true,text:g.first.reason,go:()=>{}}:{text,go:board}
+ async function open(yard=true){
   if(navPending)return
   navPending=true
   try{
-   if(!navy){
-    navy=makeNavy(env.scene,g,chart,{send,note,pause:api.pause,ashore:port=>move('land',{port}),wave:env.sea.wave})
-   }
-   leaveWater(g);g.walker=null;move('yard')
+   prepareNavy()
+   leaveWater(g);g.walker=null
+   if(yard)move('yard')
    mode('nav')
+   // The next regular frame draws her. Rendering here, in a socket
+   // callback outside paintWorld(), would block on every new shader.
    navy.open()
-   render(.016)
   }finally{navPending=false}
  }
  function haul(){
   const q=g.walker
-  if(pierLanding(townAt(chart,q.x,q.z),q,g.w.province))move('haul');else interact()
+  if(pierLanding(townAt(chart,q.x,q.z),q,g.w.province))transfer('haul');else interact()
  }
  function position(m){
+  boarding=0
   g.haul=m.haul&&g.walker?{x:g.walker.x,z:g.walker.z,at:g.clock,t:0}:null
   Object.assign(g.p,{travel:m.travel,district:m.district,atYard:m.atYard,flight:m.flight||null})
   if(m.travel){
@@ -139,9 +162,19 @@ export async function crossing(g,view,api){
   if(!q||g.odd.busy)return null
   const hurt=g.party?.near();if(hurt)return {text:g.party.label(hurt)+g.party.meter(),go:()=>g.party.help()}
   if(q.deck)return g.steam.offer(q)
+  if(q.aboard){
+   const dock=g.dock()
+   if(atWheel(dock,q))return {text:'Cast off '+g.p.ship.name,go:()=>send('navy',{op:'depart',rev:g.p.ship.rev,port:g.p.ship.port})}
+   if(dock?.distant&&distance(q,dock.deck)<1.8)return {text:'Row back to the pier',go:()=>transfer('returnPier')}
+   return null
+  }
+  if(boarding>g.clock)return {still:true,text:boarding-g.clock>2.65?'':'Waiting for the server to confirm your position…',go:()=>{}}
+  if(q.gang)return boardingOffer('Go aboard '+g.p.ship.name)
   if(q.row){
-   const aboard=hulls.beside(q);if(aboard)return {text:'Climb aboard '+aboard.name,go:()=>api.board()}
+   const aboard=hulls.beside(q)
+   if(aboard&&!g.first.locked)return boardingOffer('Climb aboard '+aboard.name)
    const out=g.skiffs.offer(q);if(out&&!out.soft)return out
+   if(aboard)return boardingOffer('')
    const packet=g.hail?.near();return packet?{soft:true,text:g.hail.verb(packet),go:()=>g.hail.hail(packet)}:out
   }
   const beast=g.callers.at()
@@ -207,14 +240,17 @@ export async function crossing(g,view,api){
   // The way out stays open whatever is coming down the street.
   // Only for somebody who has walked out to her, and never over the person
   // they are looking at.
-  if(dry&&g.moored()&&g.first.step!==0)add(g.first.step===1?1.9:1.2,berth().side||berth(),{ahead:true,text:(berth().own||berth().near?'Go aboard ':'Row out to ')+g.p.ship.name,go:()=>api.board()})
+  if(dry&&g.moored()){
+   const dock=g.dock()
+   add(g.first.step===1?1.9:1.2,dock.foot?dock.deck:dock.distant,{ahead:true,...boardingOffer((dock.foot?'Go aboard ':'Row out to ')+g.p.ship.name)})
+  }
   const steamer=g.steam.pier()
   if(steamer)add(dry?1.5:3,dry?toWorld(steamer.at,plank.x,plank.z):null,{ahead:true,text:g.steam.verb(steamer),go:()=>g.steam.board(steamer)})
   const hooks=dry?null:g.boarders.climb(q);if(hooks)return hooks
   const lying=dry&&g.p.ship?.active&&g.p.ship.anchor&&g.p.ship.hp>0&&q.y<.9&&distance(q,g.p.ship)<75?g.p.ship:null
   if(lying)add(2.4,null,{soft:true,text:'Row out to '+lying.name,go:()=>api.board()})
   const rungs=dry?null:hulls.ladder(q)
-  if(rungs)add(2.6,null,{text:'Climb aboard '+rungs.name,go:()=>api.board()})
+  if(rungs)add(2.6,null,boardingOffer('Climb aboard '+rungs.name))
   const skiff=g.skiffs.entry(q);if(skiff)add(dry?.55:3.2,dry?skiff:null,skiff)
   if(danger||!dry)return best
   const board=g.steamers?.times.near(q)
@@ -274,7 +310,7 @@ export async function crossing(g,view,api){
    if(g.clock-sleepy<4)return send('flight',{op:'sleep'})
    sleepy=g.clock;return
   }
-  offer(roadThreat(g.w,g.walker))?.go()
+  offer(roadThreat(g.w,g.walker))?.go?.()
  }
  // Two people on the same stretch of floor: the one looked at is the one meant.
  const barkeep=one=>{const k=g.keeper.near(),q=g.walker,f=k&&one&&g.questFolk?.of(one)?.at;if(!f)return k;const dx=f.x-q.x,dz=f.z-q.z;return k.aim>(dx*Math.sin(q.yaw)-dz*Math.cos(q.yaw))/Math.hypot(dx,dz)?k:null}
@@ -283,6 +319,7 @@ export async function crossing(g,view,api){
  // never heard of waits until the parcels are handed over.
  function told(role){const t=g.quests.ready(role);return t&&(t.record||g.quests.state().track===t.id||g.first.step!==0&&!realmBook.business(g,role))?t:null}
  function pose(){
+  if(boarding>g.clock)return
   const {x,z,yaw,pitch,depth}=g.walker
   move('move',{x,z,yaw,pitch,depth,deck:g.walker.deck?{id:g.walker.deck.id,x:g.walker.deck.x,z:g.walker.deck.z,yaw:g.walker.deck.yaw}:undefined,tool:g.p.tool,guard:g.p.guard,aim:!!g.aim})
   last=g.clock
@@ -309,6 +346,7 @@ export async function crossing(g,view,api){
    g.haul=null
    g.sound.play('wood',.65)
   }
+  if(boarding>g.clock){vx=vz=0;g.pace=0;return}
   if(q.row&&g.mode!=='play'){g.skiffs.step(input,dt);return}
   const building=g.mode==='survey'&&g.survey.first&&!g.survey.palette
   if(g.mode!=='play'&&!building||g.ferry.on||g.youngsters.held()||g.p.justice?.until>g.w.time){
@@ -335,8 +373,9 @@ export async function crossing(g,view,api){
    if(g.clock-last>.074)pose()
    return
   }
-  const [dx,dz]=crowd.step(...env.battle.step(vx,vz))
-  stride(chart,q,dx,dz,dt,v,{leap:q.lift>0||input.jump,settle:q.bed!==chart.version})
+  const motion=env.battle.step(vx,vz)
+  const [dx,dz]=q.aboard||q.gang?motion:crowd.step(...motion)
+  if(!dockStep(g.dock(),q,x+dx*dt,z+dz*dt,g.first.locked))stride(chart,q,dx,dz,dt,v,{leap:q.lift>0||input.jump,settle:q.bed!==chart.version})
   if(q.swim){
    hulls.fend(q)
    if(!g.swimmer?.active)swimSpeed(g,q,input,dt)
@@ -345,14 +384,14 @@ export async function crossing(g,view,api){
   }else leaveWater(g,q)
   q.bed=chart.version
   const step=Math.hypot(x-q.x,z-q.z)
-  budge(input,step,dt)
+  if(!q.gang&&!q.aboard)budge(input,step,dt)
   q.steps+=step
   g.steps+=step*.21
   g.pace=Math.min(1,step/(dt*5))
   if(q.steps>nextStep&&q.lift===0&&!q.swim){
    const town=townAt(chart,x,z)
    const pool=chart.still(q.x,q.z)
-   g.sound.play(q.y<-.09&&chart.water(q.x,q.z)||pool!==null&&q.y<pool-.04?'splash':town?.reserved(x,z)?'wood':q.y<.6?'gravel':'step',.87);g.isle?.step()
+   g.sound.play(q.y<-.09&&chart.water(q.x,q.z)||pool!==null&&q.y<pool-.04?'splash':q.gang||q.aboard||town?.reserved(x,z)?'wood':q.y<.6?'gravel':'step',.87);g.isle?.step()
    nextStep=q.steps+1.85
   }
   if(g.clock-last>.074)pose()
@@ -372,7 +411,7 @@ export async function crossing(g,view,api){
   // Somebody you have asked after comes before anywhere you meant to go.
   const seek=!danger&&g.town.seeking(),chosen=g.first.step>0&&(g.hunt||g.shorePin||g.picked||g.quests.pinned()||g.lakePin&&g.lakePin.name!==empty.name)
   if(chosen&&g.lakePin?.name===empty.name)g.lakePin=null
-  const begin=g.boarders.guide()||g.raids.guide()||!danger&&g.farms.guide()||!danger&&!seek&&!chosen&&g.first.guide(),pin=!begin&&!seek&&(site||v.builds.find(b=>b.id===g.shorePin)||(g.hunt&&hunt)||g.lakePin)
+  const begin=(q.aboard||q.gang)&&g.first.guide()||g.boarders.guide()||g.raids.guide()||!danger&&g.farms.guide()||!danger&&!seek&&!chosen&&g.first.guide(),pin=!begin&&!seek&&(site||v.builds.find(b=>b.id===g.shorePin)||(g.hunt&&hunt)||g.lakePin)
   const clue=!pin&&!danger&&g.quests.guide(),home=seek||!pin&&!danger&&!g.quests.pinned?.()&&g.town.guide(),story=begin||home||clue,person=!!seek
   const steps=q.swim&&town&&{...town.world(0,town.tip+4.3),y:0}
   const grip=q.swim&&pierLanding(town,q,g.w.province)
@@ -384,7 +423,7 @@ export async function crossing(g,view,api){
   write('goods',stock(carried(p))+(home_||g.players.length>1?`<span title="${home_?'Townspeople':'On the lake'}">${icon('people')}${home_?g.hearths[home_.id].folk.length:g.players.length}</span>`:''))
   write('vitals',`<div class="stat">${icon('hp')}<div class="track"><i style="width:${p.hp}%"></i></div>${Math.floor(p.hp)}</div><div class="stat fare ${p.fed>w.time?'fed':p.food<25?'low':''}">${icon('food')}<div class="track"><i style="width:${p.food}%"></i></div>${p.fed>w.time?'Well fed':p.food<25?'Hungry':Math.ceil(p.food)}</div>`)
   const where=document.getElementById('coords'),fix=coords.lat.toFixed(4)+'° N &nbsp; '+(-coords.lon).toFixed(4)+'° W';if(where.kw!==fix)where.innerHTML=where.kw=fix
-  write('keys',[['Tab','Journal'],['M','Map'],['J','Lake Book'],['N','Ship'],['B','Build'],...(home_?[['G',home_.name]]:[]),['K','Fish'],['T','Spyglass'],...(p.keeps?.includes('lute')?[['U','Lute']]:[])].filter(([k])=>home_&&(k==='B'||k==='G')||g.hush.fresh(k)).map(([k,t])=>'<span><kbd>'+k+'</kbd> '+t+'</span>').join(''))
+  write('keys',[['Tab','Journal'],['M','Map'],['J','Lake Book'],...(g.first.locked?[]:[['N',p.ship.active?'Ship':'Shipyard']]),['B','Build'],...(home_?[['G',home_.name]]:[]),['K','Fish'],['T','Spyglass'],...(p.keeps?.includes('lute')?[['U','Lute']]:[])].filter(([k])=>home_&&(k==='B'||k==='G')||g.hush.fresh(k)).map(([k,t])=>'<span><kbd>'+k+'</kbd> '+t+'</span>').join(''))
   const aloft=g.balloons.ends()
   if(q.deck)write('keys',[['Tab','Journal'],['M','Map'],['T','Spyglass']].map(([k,t])=>'<span><kbd>'+k+'</kbd> '+t+'</span>').join(''))
   if(aloft)write('keys',(aloft.t>6&&aloft.left>40?`<span><kbd>E</kbd> Sleep · ${Math.ceil(aloft.left/60)} min to ${aloft.name}</span>`:'')+'<span><kbd>T</kbd> Spyglass</span><span><kbd>J</kbd> Lake book</span>')
@@ -407,13 +446,15 @@ export async function crossing(g,view,api){
   if(site&&v.encounters?.[site.id]?.cleared)prompt='Recover the chest by the fire'
   if(danger)prompt=['sword','bow'].includes(p.tool)?'':'<span class="warn">'+(pad.on?cap('RT')+' Draw your sword':'<kbd>Click</kbd> Draw your sword')+'</span>'
   const now=offer(danger)
+  // The ownership message already says where to find Osric.
+  document.getElementById('quest').hidden=!grip&&now?.text===g.first.reason
   if(now?.errand)prompt=node?'<kbd>E</kbd> '+(node.type==='tree'?'Have '+now.errand.name+' take this one down':'Have '+now.errand.name+' break this up'):'Look at a tree or a rock for '+now.errand.name
   else if(now&&!(now.soft&&prompt))prompt=(now.still?'':'<kbd>E</kbd> ')+now.text
   const over=deck&&!now&&g.steam.rail(q);if(over)prompt='<kbd>Space</kbd> '+(over===true?'Over the rail':over)
   if(!document.pointerLockElement&&!g.pace&&!pad.on)prompt='Click to look around &nbsp; · &nbsp; WASD move'
   const up=g.balloons.ends()
   if(up)prompt=g.clock-sleepy<4&&up.left>34?'<kbd>E</kbd> Again, to sleep until '+up.name:up.t<30&&up.t>9?'WASD lean out &nbsp; · &nbsp; <kbd>T</kbd> Spyglass':''
-  write('prompt',g.odd.seat?.free?g.seats.line():g.haul||g.odd.busy||g.youngsters.racing()?'':q.swim&&g.diveFind?.()?swimPrompt(g):grip?'<kbd>E</kbd> Pull up onto pier':q.swim?now?'<kbd>E</kbd> '+now.text:swimPrompt(g):prompt)
+  write('prompt',g.odd.seat?.free?g.seats.line():g.haul||g.odd.busy||g.youngsters.racing()?'':q.swim&&g.diveFind?.()?swimPrompt(g):grip?'<kbd>E</kbd> Pull up onto pier':q.swim?now?(now.still?'':'<kbd>E</kbd> ')+now.text:swimPrompt(g):prompt)
   const mark=document.getElementById('marker')
   mark.hidden=true
   const range=target?distance(q,target):Infinity
@@ -473,6 +514,12 @@ export async function crossing(g,view,api){
    if(helm&&(behind>.15||navy.page()!=='map')){env.render(Math.min(.1,behind),helm);behind=0;g.safe('hail',g.hail.watch)}
   }
  }
- return {chart,render,prepare:()=>view.renderer.late.prepare(env.scene,env.camera),open,haul,battle:env.battle,walk,pose,interact,hud,position,realm,move,
+ return {chart,render,prepare:()=>{
+  view.renderer.late.prepare(env.scene,env.camera)
+  if(g.p?.ship&&!g.p.ship.active&&g.walker){
+   prepareNavy()
+   navy.preload(view.renderer,env.camera)
+  }
+ },open,haul,battle:env.battle,walk,pose,interact,hud,position,realm,move,
   unpause:guide=>navy?.unpause(guide),disconnect:()=>navy?.close(),state:()=>navy?.state(),refresh:()=>book?.refreshRealm(g)}
 }

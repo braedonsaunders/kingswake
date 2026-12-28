@@ -35,7 +35,7 @@ test('The world starts a realm of its own, honors real landfall and restores a p
  delete p.realm
  delete world.w.realm
  const g=new World(structuredClone(world.save())),player=g.add('one','Dove')
- g.action(player,{type:'expedition',op:'yard'})
+ player.first={s:3};g.action(player,{type:'expedition',op:'yard'})
  const act=(op,data={})=>g.action(player,{type:'realm',at:player.district,rev:g.w.realm.rev,op,...data})
  act('favor',{at:'west'})
  assert.equal(g.w.realm.rev,0)

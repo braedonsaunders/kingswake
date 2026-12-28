@@ -1,3 +1,4 @@
+import {unsold,osricLine} from '../shared/firstLight.js'
 import {roadThreat} from '../shared/marches.js'
 import {resetCombat} from './combat.js'
 import {leaveAngling} from './angling.js'
@@ -50,13 +51,14 @@ export function signOn(world,p,a){
  const no=text=>world.msg(text,'',p.id)
  if(!o||!lead||lead===p||o===p||p.hp<=0||p.mate===lead.id)return
  const s=lead.ship
+ if(unsold(lead))return no(osricLine)
  if(p.flight||p.soar)return no('Come down first')
  if(own.board||p.ship.board||own.hitAt&&now-own.hitAt<20||p.travel&&roadThreat(world.w,p.travel))return no('Not in the middle of a fight')
  if(own.bill)return no('Deliver or release your cargo first')
  if(p.race)stopRace(world,p,'left')
  if(p.mate)signOff(world,p)
  for(const q of hands(world,own))if(q!==p)signOff(world,q)
- pullUp(world,own,nearest(world,lead.travel||s))
+ if(!unsold(p))pullUp(world,own,nearest(world,lead.travel||s))
  Object.assign(p,{own,ship:s,mate:lead.id})
  tell(world,s,p.name+' sails with '+lead.name+' aboard '+s.name,'success')
  if(!lead.travel)return carry(world,p)
@@ -73,6 +75,14 @@ export function signOff(world,p){
  if(s.wheel===p.id)s.wheel=0
  if(s.asked===p.id)s.asked=0
  p.ship=own;delete p.own;delete p.mate
+ if(unsold(p)){
+  pullUp(world,own,portOf(world,'west'))
+  if(!p.travel||p.travel.aboard||p.travel.gang){
+   p.travel=null;p.atYard=false
+   world.action(p,{type:'expedition',op:'land'})
+  }
+  return
+ }
  if(p.travel)pullUp(world,own,nearest(world,p.travel))
  else if(!s.active||!layBy(world,own,s))pullUp(world,own,s.active?nearest(world,s):portOf(world,s.port)||nearest(world,s))
 }

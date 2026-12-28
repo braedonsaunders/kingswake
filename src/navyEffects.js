@@ -56,7 +56,7 @@ export function battleEffects(scene,g,marks){
  const cable=new T.InstancedMesh(strand,palette.hemp,132)
  chipsMesh.castShadow=cable.castShadow=true;chipsMesh.receiveShadow=cable.receiveShadow=true
  for(const m of [chipsMesh,shot,streaks,cable]){m.frustumCulled=false;m.count=0;m.instanceMatrix.setUsage(T.DynamicDrawUsage);group.add(m)}
- const light=new T.PointLight(0xff923b,0,22);group.add(light)
+ const light={position:new T.Vector3(),intensity:0}
  // Wind made visible: long pale threads that only show when she is really moving.
  const threads=44,gust=new T.InstancedMesh(new T.PlaneGeometry(1,1,6,1).translate(0,0,0),new T.ShaderMaterial({name:'Speed',transparent:true,depthWrite:false,blending:T.AdditiveBlending,side:T.DoubleSide,uniforms:{k:{value:0},day:{value:1}},
   vertexShader:'varying vec2 q;varying float f;void main(){q=uv;vec4 p=viewMatrix*modelMatrix*instanceMatrix*vec4(position,1.);f=smoothstep(3.,9.,-p.z)*(1.-smoothstep(52.,80.,-p.z));gl_Position=projectionMatrix*p;}',
@@ -226,6 +226,7 @@ export function battleEffects(scene,g,marks){
   }
   rush(dt,s,camera)
   shake*=exp(-dt*9);light.intensity*=exp(-dt*13)
+  if(light.intensity>.1){const {x,y,z}=light.position;g.lamps?.move(x,y,z,light.intensity,1)}
   labels=labels.filter(l=>(l.age+=dt)<1.36)
   dust=dust.filter(p=>(p.age+=dt)<p.time).slice(-most)
   const eye=camera.position

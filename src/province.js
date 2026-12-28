@@ -72,7 +72,7 @@ export async function province(renderer,chart,g,api){
  const splashes=makeSplashes(scene,sea.wave,quality),flies=makeDragonflies(scene,chart,g,quality)
  g.ripple=(x,z,size,o)=>splashes.at(x,z,size,o)
  const skiffs=g.skiffs=makeSkiffs(scene,chart,g,{wave:sea.wave,send:api.send})
- const fast=makeAlongside(scene,chart),self=makeOwnBody(scene,g)
+ const fast=makeAlongside(scene,chart,g),self=makeOwnBody(scene,g)
  const wildlife=g.wild=makeWildlife(scene,chart,g,quality,sites.palette)
  const drift=g.drift=makeDrift(scene,chart,g,sites.palette)
  const balloons=g.balloons=makeBalloons(scene,chart,g,sites.palette)
@@ -102,7 +102,7 @@ export async function province(renderer,chart,g,api){
   if(line){Object.assign(at,line);return {...s,...at}}
   if(Math.hypot(x-at.x,z-at.z)>Math.max(50,way*3)||!way&&!s.active)Object.assign(at,{x,z,yaw:s.yaw})
   else{const k=1-Math.exp(-dt*5.5),turn=s.yaw-at.yaw;at.x+=u*way*dt;at.z+=v*way*dt;at.x+=(x-at.x)*k;at.z+=(z-at.z)*k;at.yaw+=Math.atan2(Math.sin(turn),Math.cos(turn))*k}
-  return {...s,...at}
+  return {...s,...at,steady:!s.active}
  }
  function moorings(dt,helm){
   const active=new Set(),visible=new Set(),moored=new Set()

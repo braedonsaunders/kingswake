@@ -69,6 +69,7 @@ export function mapTools(chart){
  let paths,ponds=[],brooks=[],names=[],cache,labels=[],sites=[],piers=[],clock=0,ease=1,beat=0,flock=0
  function survey(){
   if(paths)return
+  const start=performance.now()
   paths=chart.coast.map(ring=>{
    const path=new Path2D()
    let x0=Infinity,x1=-Infinity,z0=Infinity,z1=-Infinity
@@ -96,6 +97,7 @@ export function mapTools(chart){
   for(const q of ponds)if(q.name){const k=q.name+Math.round(q.x0/9000);if(!(best.get(k)?.size>q.size))best.set(k,{name:q.name,size:q.size,...middle(q.w)})}
   for(const q of brooks)if(q.name){const k=q.name,l=Math.hypot(q.x1-q.x0,q.z1-q.z0),n=q.points.length>>2;if(!(best.get(k)?.size>l*.3))best.set(k,{name:q.name,size:l*.3,x:q.points[2*n],z:q.points[2*n+1],creek:true})}
   names=[...best.values()].filter(q=>!places.some(p=>p.name===q.name&&Math.hypot(p.x-q.x,p.z-q.z)<Math.max(4000,q.size*1.5))).sort((a,b)=>b.size-a.size)
+  performance.measure('ship.chart',{start})
  }
  // A point well inside the water, to hang its name on.
  function middle(w){
@@ -558,5 +560,5 @@ export function mapTools(chart){
   return path.length&&path.length<=48?path:[]
  }
  const named=(x,y)=>labels.find(r=>Math.abs(x-r.x)<r.w&&Math.abs(y-r.y+6)<11)
- return {draw,pan,zoom,select,route,center,map,named,at:(x,y)=>point(map,x,y)}
+ return {draw,survey,pan,zoom,select,route,center,map,named,at:(x,y)=>point(map,x,y)}
 }

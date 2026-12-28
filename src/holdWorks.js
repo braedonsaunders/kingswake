@@ -454,8 +454,7 @@ const make={
   for(const x of [-H+.55,-1.9,1.9,H-.55]){const top=x<-5||x>5?1.15:.72;trunk(m,[x,bed(x,E+.12),E+.13],[x,top,E+.13],.15,rnd,{peeled:true});m.round('plain',iron,x,top-.1,E+.13,.165,.06,.165,12)
    m.cord(Array.from({length:26},(_,i)=>{const a=i/25*tau*4;return [x+.175*sin(a),.3+i*.009,E+.13+.175*cos(a)]}),.022,0xc2ab80)}
   for(const x of [-3.6,0,3.6])for(let j=0;j<3;j++)m.cord([[x-.13,-.06-j*.2,E+.03],[x-.05,-.2-j*.2,E+.13],[x+.05,-.2-j*.2,E+.13],[x+.13,-.06-j*.2,E+.03]],.035,0xa58d62)
-  // The gangplank waits where her side will be.
-  m.at(.1,.02,E+.12,0).box('oak',ash,0,0,.1,.72,.05,1.35,.95);for(let i=0;i<4;i++)m.box('oak',dark,.1,.07,E-.22+i*.3,.66,.03,.05)
+  // The plank and its steps belong to the ship alongside.
   // A crane that turns: a post, a jib, a wheel to walk up, and a load on the hook.
   const cx=-4.6,cz=e+.75;m.at(cx,0,cz).box('oak',dark,0,0,0,1.1,.16,1.1,.8);trunk(m,[cx,-.1,cz],[cx,3.35,cz],.16,rnd,{peeled:true});for(const [a,c] of [[1,0],[-1,0],[0,1],[0,-1]])m.beam('oak',old,[cx+a*.52,.14,cz+c*.52],[cx+a*.1,1.05,cz+c*.1],.09,.09)
   const jx=cx+1.35,jz=E+1.35;m.beam('oak',old,[cx,1.45,cz],[jx,3.62,jz],.13,.16);m.beam('oak',old,[cx,3.18,cz],[jx,3.6,jz],.09,.1);m.tube('plain',iron,[[cx,3.25,cz],[(cx+jx)/2,3.5,(cz+jz)/2],[jx,3.68,jz]],.014,5)

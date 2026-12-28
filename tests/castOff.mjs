@@ -1,0 +1,36 @@
+// The way into the sailing tests is the same as the way into the game.
+import {skipOpening} from './skipOpening.mjs'
+import {offset} from '../shared/navy.js'
+const state=page=>page.evaluate(()=>JSON.parse(window.render_game_to_text()))
+const onFoot=page=>page.waitForFunction(()=>JSON.parse(window.render_game_to_text()).mode==='play',null,{timeout:90000})
+export async function sale(page,yard=false){
+ await onFoot(page);await skipOpening(page);await onFoot(page)
+ const p=(await state(page)).player
+ if(p.first?.s===0){
+  if(!await page.evaluate(()=>!!document.pointerLockElement))await page.mouse.click(500,360)
+  await page.waitForFunction(()=>/Talk to Osric/.test(document.getElementById('prompt').textContent))
+  await page.keyboard.press('KeyE')
+  for(const re of [/a button for it/,/do with a boat/,/will light it/,/Goodbye, Osric/])await page.locator('.replies button').filter({hasText:re}).click()
+  await onFoot(page)
+  await page.waitForFunction(()=>JSON.parse(window.render_game_to_text()).player.first.s===1)
+ }
+ if(yard)await page.keyboard.press('KeyN')
+}
+export async function castOff(page,v){
+ await page.waitForFunction(()=>JSON.parse(window.render_game_to_text()).travel?.aboard,null,{timeout:8000})
+ if(!await page.evaluate(()=>!!document.pointerLockElement))await page.mouse.click(500,360)
+ const s=(await state(page)).player.ship
+ // Around the engine house and then up the stairs.
+ if(s.hull==='alligator')for(const [x,z] of [[-1.8,3.5],[0,3.5],[0,5.5]]){
+  const at=offset(s,x,z)
+  await v.walk(at.x,at.z,{near:.29,t:4500})
+ }
+ else{
+  // The ladder faces the wheel on the starter ship.
+  await page.keyboard.down('KeyW')
+  try{await page.waitForFunction(()=>/Cast off/.test(document.getElementById('prompt').textContent),null,{timeout:4500})}
+  finally{await page.keyboard.up('KeyW')}
+ }
+ await page.keyboard.press('KeyE')
+ await page.waitForFunction(()=>JSON.parse(window.render_game_to_text()).nav?.page==='helm')
+}

@@ -1,3 +1,4 @@
+import {castOff} from './castOff.mjs'
 // Two people on a quay: a message, a wave, a place pointed at, and all three
 // again from the helm. node tests/company.mjs
 import assert from 'node:assert/strict'
@@ -29,7 +30,7 @@ try{
  await v.look(1.2,-.1);await a.keyboard.press('Period');assert.ok(await until(()=>b.$eval('#pointers',e=>e.textContent.includes('Rowan'))),'pointer');await wait(700);await snap(a,'6-point');await snap(b,'6-pointed')
  assert.ok(await b.$('#heading .ping'));await a.keyboard.press('Period');assert.ok(await until(()=>b.$eval('#pointers',e=>!e.children.length),4000),'taken away')
  // The same from the helm.
- await b.keyboard.press('KeyN');await until(async()=>(await st(b)).mode==='nav');await wait(1200);await b.click('#depart, [data-nav="depart"]');assert.ok(await until(async()=>(await st(b)).nav?.page==='helm',15000));await wait(2500)
+ await b.keyboard.press('KeyN');await until(async()=>(await st(b)).mode==='nav');await wait(1200);await b.click('#depart, [data-nav="depart"]');await castOff(b);assert.ok(await until(async()=>(await st(b)).nav?.page==='helm',15000));await wait(2500)
  await b.mouse.click(640,300,{button:'middle'});await wait(500);await snap(b,'7-helm-point')
  await b.keyboard.press('Enter');await wait(100);await b.keyboard.type('sailing now',{delay:10});await snap(b,'8-helm-typing');await b.keyboard.press('Enter');assert.ok(await until(async()=>(await lines(a)).some(t=>t==='Iris sailing now')))
  await b.keyboard.press('KeyM');await wait(1500);await b.mouse.click(500,330,{button:'right'});await wait(500);await snap(b,'9-chart');assert.ok(await until(()=>a.$eval('#pointers',e=>e.textContent.includes('Iris'))),'from the chart')

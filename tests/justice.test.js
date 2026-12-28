@@ -166,7 +166,7 @@ test('a warrant follows only its owner through saves, leaving town, and arrival 
  assert.equal(friend.hp,100)
  assert.ok(!friend.justice)
  assert.equal(p.justice.level,2)
- shore(w,p,'yard')
+ p.first={s:3};shore(w,p,'yard')
  tick(w)
  assert.ok(!p.travel)
  law(w,p,'surrender')

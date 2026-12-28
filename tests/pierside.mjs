@@ -1,5 +1,6 @@
+import {castOff} from './castOff.mjs'
 // The opening, as far as the boats: one's own ship lies at the pier with a plank
-// down, going aboard casts off, and rowing the skiff counts just as well.
+// down, casting off is at the wheel, and rowing the skiff counts just as well.
 //  OUT=dir node tests/pierside.mjs     PART=ship|skiff for half of it
 import assert from 'node:assert/strict'
 import {voyage,wait} from './harness.mjs'
@@ -38,7 +39,7 @@ try{
  }
  if(part!=='skiff'){
   if((await v.state()).travel?.row){await v.key('KeyE');await wait(1500)}
-  await stand(1,31.6,6,31.6,-.12);await v.key('KeyE');const s=await v.until(s=>s.mode==='nav'&&s.nav?.ship?.active,20000);await wait(1200);await v.snap('away');console.log('away',s.nav.ship.port,hypot(s.nav.ship.x-at.x,s.nav.ship.z-at.z).toFixed(0)+' m off')
+  await stand(1,31.6,6,31.6,-.12);await v.key('KeyE');await castOff(page);const s=await v.until(s=>s.mode==='nav'&&s.nav?.ship?.active,20000);await wait(1200);await v.snap('away');console.log('away',s.nav.ship.port,hypot(s.nav.ship.x-at.x,s.nav.ship.z-at.z).toFixed(0)+' m off')
  }
  assert.deepEqual(v.errors,[]);console.log('pierside ok')
 }finally{await v.close()}
