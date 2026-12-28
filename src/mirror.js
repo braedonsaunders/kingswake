@@ -50,7 +50,7 @@ export function makeMirror(g,{send,modal,resume,page,renderer}){
   clothes(){
    const on=look.wear.find(n=>slotOf(n)===slot),w=wardrobe[on],vat={top:'top',bottom:'bottom',second:'second'},names={top:'Jacket',bottom:'Trousers',second:'Waistcoat'},rows=[]
    if(w){if(w.slot==='fixed')rows.push(dyes('fixed','Leather',leather,look.fixed));else{const many=(w.also||[]).filter(k=>vat[k]);rows.push(dyes(w.slot,many.length?names[w.slot]:'Colour',chest.wool,look[w.slot]));for(const k of many)rows.push(dyes(k,names[k],chest.wool,look[k]))}}
-   return `<div class="mr-chips">${Object.entries(slots).map(([k,t])=>`<button class="${slot===k?'on':''}" data-mr="slot/${k}">${look.sex==='w'&&t[1]||t[0]}</button>`).join('')}</div><div class="mr-cards">${slot==='over'||slot==='whole'?card('off/'+slot,'None',!on,'','nothing'):''}${wears.filter(n=>slotOf(n)===slot&&wardrobe[n].sex.includes(look.sex)).map(n=>card('wear/'+n,wardrobe[n].label,look.wear.includes(n),cell('wear',wears.indexOf(n),sheets.wear))).join('')}</div>${rows.join('')}`
+   return `<div class="mr-chips">${Object.entries(slots).map(([k,t])=>`<button class="${slot===k?'on':''}" data-mr="slot/${k}">${look.sex==='w'&&t[1]||t[0]}</button>`).join('')}</div><div class="mr-cards">${slot==='over'||slot==='whole'?card('off/'+slot,'None',!on,'','nothing'):''}${wears.filter(n=>slotOf(n)===slot&&!wardrobe[n].arms&&wardrobe[n].sex.includes(look.sex)).map(n=>card('wear/'+n,wardrobe[n].label,look.wear.includes(n),cell('wear',wears.indexOf(n),sheets.wear))).join('')}</div>${rows.join('')}`
   }
  }
  function fill(top=false){

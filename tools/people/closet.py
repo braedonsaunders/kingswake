@@ -41,5 +41,5 @@ CLOSET=dict(
  # Not to be had at the mirror: armour, which is made and worn for what it stops (shared/armour.js).
  mail=dict(src='rehmanpolanski_viking_tunic',kind='over',slot='second',weave='mail',contrast=.35,label='Riveted coat',lift=.007,arms=1),
  jack=dict(src='mindfront_lusekofta',kind='coat',slot='second',weave='quilt',flat=1,label='Quilted jack',lift=.009,arms=1),
- furcoat=dict(src='mindfront_cardigan_long_open_front',kind='coat',slot='second',weave='fur',contrast=.5,label='Fur coat',lift=.012,arms=1),
+ furcoat=dict(src='mindfront_cardigan_long_open_front',kind='coat',slot='second',weave='fur',flat=1,label='Fur coat',lift=.02,arms=1),
 )

@@ -6,7 +6,7 @@
 One body from MakeHuman (CC0), its shapes, garments bound to it, and the
 photographed heads of Microsoft Rocketbox (MIT) welded to a ring of its neck.
 Writes public/folk/*.bin, *.ktx2 and src/folkBook.js."""
-import json,os,struct,sys,zlib
+import json,os,struct,subprocess,sys,zlib
 from pathlib import Path
 from multiprocessing import Pool
 from concurrent.futures import ThreadPoolExecutor
@@ -43,6 +43,16 @@ def i16(a,span=None):
  span=span or float(np.abs(a).max()) or 1.;return (np.asarray(a)/span*32767).round().clip(-32767,32767).astype(np.int16),span
 u8=lambda a:(np.clip(a,0,1)*255).round().astype(np.uint8);u16=lambda a:(np.clip(a,0,1)*65535).round().astype(np.uint16)
 def fewer(P,N,U,T,count,packer,work,tag):return RB.fewer(dict(p=P,n=N,t=U),T,count,packer,work,tag)
+def thin(P,N,U,T,want,most,work,tag,picture=.05,round_=.004,open_=None):
+ """The same surface with about want triangles, no point of it more than most metres
+ off, and the picture still where it was: no eye may slide down a cheek. open_ says
+ which of the points at an open edge have to stay where they are."""
+ if len(T)<=want:return T
+ use,q=np.unique(T,return_inverse=True);q=q.reshape(-1,3);P,N,U=P[use],N[use],U[use];lock=np.zeros(len(use),np.uint8)
+ if open_ is not None:
+  _,w=np.unique((P*2e5).round().astype(int),axis=0,return_inverse=True);w=w.ravel();e=np.stack([q,np.roll(q,-1,1)],2).reshape(-1,2);_,back,cnt=np.unique(np.sort(w[e],1),axis=0,return_inverse=True,return_counts=True);rim=np.zeros(len(use),bool);rim[e[cnt[back.ravel()]==1]]=True;lock[rim&open_(P)]=1
+ src,dst=work/(tag+'.in'),work/(tag+'.out');src.write_bytes(struct.pack('<4if',len(P),q.size,5,int(want)*3,most)+P.astype('<f4').tobytes()+np.c_[U,N].astype('<f4').tobytes()+np.array([picture,picture,round_,round_,round_],'<f4').tobytes()+q.astype('<u4').tobytes()+lock.tobytes())
+ subprocess.run(['node',str(root/'tools/people/fewer.mjs'),str(src),str(dst)],check=True,stdout=subprocess.DEVNULL,env={'KW_MESHOPT':str(work.parents[1]/'simp'),**os.environ});o=np.frombuffer(dst.read_bytes(),'<u4').reshape(-1,3).astype(int);src.unlink();dst.unlink();return use[o]
 class Body:
  def __init__(s,ws):
   s.ws=Path(ws);s.data=s.ws/'mh/mhsrc/makehuman/data';s.H=H=Human(s.data);s.base={k:metres(H.shape(**W.BASE[k])) for k in SEXES};s.is_body=[g=='body' for g in H.obj.groups];s.at,s.uv,s.T,s.of=H.obj.corners(s.is_body);s.F=[[a for a,_ in f] for f,b in zip(H.obj.faces,s.is_body) if b];s.uv=np.c_[s.uv[:,0],1-s.uv[:,1]]
@@ -110,7 +120,7 @@ def body(ws,out,packer,work):
  for n,q in dict(neck='neck01____head',eyeL='eye.L____head',eyeR='eye.R____head',crown='head____tail',**{a+b:c+e for a,c in dict(arm='upperarm01.#____head',elbow='lowerarm01.#____head',hand='wrist.#____head',curl='finger3-1.#____head',tip='finger3-2.#____head',thigh='upperleg01.#____head',calf='lowerleg01.#____head',foot='foot.#____head',palm='finger2-1.#____head',little='finger5-1.#____head',toe='foot.#____tail').items() for b,s in(('-1','L'),('1','R')) for e in ['']} ).items():
   side='L' if n.endswith('-1') else 'R';meta['marks'][n]=[int(x) for x in H.joints[q.replace('#',side)]]
  arr['at']=B.at.astype(np.uint16);arr['uv']=u16(B.uv);arr['full']=B.Tall.astype(np.uint16);P=B.base['m'][B.at];N=normals(B.base['m'],B.Tall)[B.at]
- for k,c in enumerate((None,3400,1100)):arr['t%d'%k]=(B.Tt if c is None else fewer(P,N,B.uv,B.Tt,c,packer,work,'body%d'%k)).astype(np.uint16)
+ for k,c in enumerate((None,3400,1100)):arr['t%d'%k]=(B.Tt if c is None else thin(P,N,B.uv,B.Tt,c,.004*k,work,'body%d'%k)).astype(np.uint16)
  bundle(out/'body.bin',meta,arr);print('body',len(B.at),[arr['t%d'%k].size//3 for k in range(3)],(out/'body.bin').stat().st_size)
 # --- heads -----------------------------------------------------------------
 def around(a,A,V):
@@ -189,19 +199,22 @@ def head(job):
  parts=[(H,T,on,w,lean)]
  if 'hair' in R:
   q=R['hair'];V=dict(p=q['P'],n=q['N'],t=q['U'],blink=q['mv']['blink'],open=q['mv']['open'],wet=np.zeros(len(q['P'])));on_,w_,_q=hold(V['p']);parts.append((V,q['T'],on_,w_,np.zeros(len(V['p']))))
- inset=lambda t,k:np.stack([(k+(t[:,0]*.996+.002))*.5,t[:,1]],1);cat={k:[] for k in('p','n','t','blink','open','wet','on','w','lean','hair')};lod=[[],[],[]];at=0;full_=sum(len(p[1]) for p in parts)
+ inset=lambda t,k:np.stack([(k+(t[:,0]*.996+.002))*.5,t[:,1]],1);cat={k:[] for k in('p','n','t','blink','open','wet','on','w','lean','hair')};lod=[[],[],[]];at=0;
  for k,(V,T,on,w,lean) in enumerate(parts):
   V=dict(V,t=inset(V['t'].clip(0,1),k),on=on,w=w,lean=lean,hair=np.full(len(V['p']),k));use,inv=np.unique(T,return_inverse=True);T=inv.reshape(-1,3)
   for key in cat:cat[key].append(V[key][use])
-  share=len(T)/full_
-  for l,cnt in enumerate((None,1300,420)):
-   n=None if cnt is None else int(cnt*min(.36,share*.9)) if k else cnt-(int(cnt*min(.36,len(parts[1][1])/full_*.9)) if len(parts)>1 else 0);lod[l].append((T if n is None else fewer(V['p'][use],V['n'][use],V['t'][use],T,n,packer,work,f'{name}{k}{l}'))+at)
+  for l in range(3):
+   lod[l].append(T+at)
   at+=len(use)
  C={k:np.concatenate(v) for k,v in cat.items()};C['n']/=np.maximum(np.linalg.norm(C['n'],axis=1,keepdims=True),1e-9);arr={};span={}
  arr['p'],span['p']=i16(C['p']);arr['n']=(C['n']*127).round().astype(np.int8);arr['uv']=u16(C['t']);arr['on']=C['on'].astype(np.uint16);arr['w']=(C['w']*32767).round().astype(np.int16);arr['blink']=(C['blink']/.05*127).round().clip(-127,127).astype(np.int8);arr['open']=(C['open']/.05*127).round().clip(-127,127).astype(np.int8);arr['kind']=np.where(C['wet']>.5,2,C['hair']).astype(np.uint8);arr['lean']=u8(C['lean'])
  # Inside the mouth it is dark, and the darker the further in: 100 and more, by how much light there is.
  uv=C['t']*[2,1];box=C['p']-mouth;lip=box[(abs(box[:,0])<.012)&(abs(box[:,1])<.012)&(C['wet']<.5)][:,2].min();inner=(C['wet']<.5)&(C['hair']<.5)&(uv[:,0]<.215)&(uv[:,1]>.6)&(abs(box[:,0])<.045)&(box[:,1]>-.05)&(box[:,1]<.05)&(box[:,2]<lip+.075);arr['kind'][inner]=(100+100*np.exp(-np.clip(box[inner,2]-lip-.004,0,None)/.011)).round().astype(np.uint8)
- for l in range(3):arr['t%d'%l]=np.vstack(lod[l]).astype(np.uint16)
+ # Further off there are fewer corners; skin, eyes and hair are each thinned by themselves, so that none pays for another.
+ T0=np.vstack(lod[0]);kk=arr['kind'][T0].max(1);chin=mid[1]-.045
+ for l,plan in enumerate(((),((2100,.0022),(120,.001),(420,.006)),((760,.006),(40,.003),(170,.014)))):
+  if plan:lod[l]=[thin(C['p'],C['n'],C['t']*[2,1],T0[m],n,e,work,f'{name}{k}{l}',*((.05,.004) if k!=2 else (.02,.003)),open_=None if k else (lambda P:P[:,1]<chin)) for k,((n,e),m) in enumerate(zip(plan,((kk==0)|(kk>=100),kk==2,kk==1))) if m.any()]
+  arr['t%d'%l]=np.vstack(lod[l]).astype(np.uint16)
  # What the throat below the ring has to do to meet this head.
  nk=np.flatnonzero((np.linalg.norm(D,axis=1)>5e-5)&(B.base[s][:,1]<mid[1]-.045));arr['ni']=nk.astype(np.uint16);arr['nd'],span['nd']=i16(D[nk])
  P=C['p'];eye=[P[(C['wet']>.5)&(P[:,0]*g>0)] for g in(-1,1)];brow=(abs(P[:,1]-mid[1]-.045)<.012)&(C['hair']<.5);marks=dict(eyes=[[*q.mean(0).round(5).tolist(),round(float(np.ptp(q[:,0])/2),5)] for q in eye],wide=round(float(np.percentile(P[brow][:,0],99)-np.percentile(P[brow][:,0],1)),4),crown=round(float(P[C['hair']<.5][:,1].max()),4),back=round(float(np.percentile(P[(abs(P[:,1]-mid[1]-.045)<.02)&(C['hair']<.5)][:,2],99)),4),front=round(float(P[brow][:,2].min()),4),mid=mid.round(5).tolist(),mouth=[round(float(v),5) for v in (h['bones']['LMouthCorner']+h['bones']['RMouthCorner'])/2*sc+Z['shift']+mid])
@@ -315,7 +328,7 @@ def garment(job):
  helpers=np.setdiff1d(np.arange(len(V)),bodyv);tree=cKDTree(V[bodyv]);hid[helpers]=hid[bodyv[tree.query(V[helpers])[1]]]
  gn=cN[at];sf=np.vstack([O,dense(V,B.Tall[~hid[B.Tall].all(1)],160000)]);ao=looks(C[at]+gn*.004,gn,sf,48);area3=np.linalg.norm(np.cross(C[at[T[:,1]]]-C[at[T[:,0]]],C[at[T[:,2]]]-C[at[T[:,0]]]),axis=1).sum();e1,e2=uv[T[:,1]]-uv[T[:,0]],uv[T[:,2]]-uv[T[:,0]];area2=abs(e1[:,0]*e2[:,1]-e1[:,1]*e2[:,0]).sum();span={}
  arr=dict(on=con[at].astype(np.uint16));arr['w'],span['w']=i16(cw[at]);arr['off'],span['off']=i16(coff[at]);arr['uv']=((uv%1 if g.get('wrap') else uv).clip(-3.99,3.99)/4*32767).round().astype(np.int16);arr['weld']=weld.astype(np.uint16);arr['slot']=sl.astype(np.uint8);arr['ao']=u8(ao);arr['hide']=np.packbits(hid,bitorder='little');arr['dim']=u8(np.where(hid,1,seen)[:13380]);arr['room']=room8;arr['by']=bodyv[tree.query(C[at])[1]].astype(np.uint16)
- for l,q in enumerate((None,.30,.10)):arr['t%d'%l]=(T if q is None else fewer(C[at],cN[at],uv,T,max(70,int(len(T)*q)),packer,work,f'{name}{l}')).astype(np.uint16)
+ for l,q in enumerate((None,.30,.10)):arr['t%d'%l]=(T if q is None else thin(C[at],cN[at],uv,T,max(90,int(len(T)*q)),.007*l,work,f'{name}{l}')).astype(np.uint16)
  sc=[[*map(int,c.scale[a][:2]),c.scale[a][2]*.1] if a in c.scale else None for a in 'xyz'];dens=float(np.sqrt(area3/max(area2,1e-9)));bundle(out/(name+'.bin'),dict(id=name,layer=layer,span=span,scale=sc,density=dens,lift=g.get('lift',0)),arr)
  # KW_SHAPES=1: the pictures are as they were, only the cut has changed.
  if layer is not None and not (os.environ.get('KW_SHAPES') and (out/f'{name}.n.ktx2').exists()):
@@ -338,7 +351,19 @@ def crowd(ws,out,book,packer,work):
  # Everybody's two coarser faces in one parcel, and all of their pictures on one sheet.
  _,b=read(out/'body.bin');J,Wt=b['joint'].reshape(-1,4),b['weight'].reshape(-1,4).astype(float);chest=(Wt*(J==1)).sum(1);head_=(Wt*(J==2)).sum(1);cells=8;W=256;sheet=np.zeros((cells*W,cells*W,4),np.uint8);cat={k:[] for k in('p','n','uv','kind','chest','t1','t2')};far=[];nv=0;ni=[0,0]
  for i,h in enumerate(book['heads']):
-  m,a=read(out/'heads'/(h['id']+'.bin'));t=[a['t1'].reshape(-1,3),a['t2'].reshape(-1,3)];use,inv=np.unique(np.concatenate([t[0],t[1]]),return_inverse=True);inv=inv.reshape(-1,3);k=len(t[0]);t=[inv[:k],inv[k:]];g=lambda n,w:a[n].reshape(-1,w)[use]
+  m,a=read(out/'heads'/(h['id']+'.bin'));t=[]
+  # Everybody in a crowd gets the same number of corners, and fewer than somebody who is by themselves.
+  k_=a['kind'];T0=a['t0'].reshape(-1,3).astype(int);kk=k_[T0].max(1);P_=a['p'].reshape(-1,3)*m['span']['p']/32767.;hairy=(kk==1).any()
+  for l,(most,eye,lock) in enumerate(((1300,70,300),(420,24,110))):
+   # Hair in loose strands will not go below a certain number, and then the skin makes room for it.
+   less=0
+   for _ in range(6):
+    q=np.vstack([thin(P_,a['n'].reshape(-1,3)/127.,a['uv'].reshape(-1,2)/65535.*[2,1],T0[c],w,.05,work,f'crowd{l}{j}',*((.05,.004) if j!=2 else (.02,.003))) for j,(c,w) in enumerate((((kk==0)|(kk>=100),most-eye-less-(lock if hairy else 0)),(kk==2,eye),(kk==1,lock))) if c.any()])
+    if len(q)<=most:break
+    less+=len(q)-most+4
+   assert len(q)<=most,(h['id'],len(q))
+   t.append(q)
+  use,inv=np.unique(np.concatenate([t[0],t[1]]),return_inverse=True);inv=inv.reshape(-1,3);k=len(t[0]);t=[inv[:k],inv[k:]];g=lambda n,w:a[n].reshape(-1,w)[use]
   on=g('on',3).astype(int);w=g('w',3)/32767.;c=(chest[on]*w).sum(1);d=(head_[on]*w).sum(1);cat['p'].append((g('p',3)*m['span']['p']/32767.));cat['n'].append(g('n',3));cat['uv'].append(g('uv',2));cat['kind'].append(np.where(g('kind',1)[:,0]>99,0,g('kind',1)[:,0]));cat['chest'].append(np.where(g('kind',1)[:,0]>0,0,c/np.maximum(c+d,1e-6)*g('lean',1)[:,0]/255.))
   row=[nv,len(use)]
   for l in range(2):cat['t%d'%(l+1)].append(t[l]);row+=[ni[l],t[l].size];ni[l]+=t[l].size

@@ -112,6 +112,32 @@ for(const kind of Object.keys(kinds))test(kind+' is whole and decently covered i
   sound({...await make(together(kind,style))},kind+' in a crowd')
  }
 })
+// A face with fewer corners is still that face. Taken from the middle of each of its triangles,
+// the picture there has to be the picture that the whole head has at that place: a mouth that was
+// closed over with a piece of eyelid is the same shape and nobody at all.
+function astray(whole,less,scale){
+ const {p,uv,kind,t0}=whole,C=.006,grid=new Map(),key=(x,y,z)=>x+','+y+','+z,at=v=>[p[v*3]*scale,p[v*3+1]*scale,p[v*3+2]*scale]
+ const put=(x,y,z,u,v)=>{const k=key(Math.floor(x/C),Math.floor(y/C),Math.floor(z/C));let l=grid.get(k);if(!l)grid.set(k,l=[]);l.push([x,y,z,u,v])}
+ for(let i=0;i<t0.length;i+=3){const [a,b,c]=[t0[i],t0[i+1],t0[i+2]];if([a,b,c].some(v=>kind[v]===1||kind[v]===2))continue
+  const [A,B,D]=[at(a),at(b),at(c)];for(const [f,g] of [[1/3,1/3],[.6,.2],[.2,.6],[.2,.2]]){const h=1-f-g,m=k=>A[k]*f+B[k]*g+D[k]*h,w=k=>(uv[a*2+k]*f+uv[b*2+k]*g+uv[c*2+k]*h)/65535;put(m(0),m(1),m(2),w(0)*2,w(1))}}
+ let all=0,bad=0
+ for(const [A,B,D,q] of less){const [x,y,z]=[0,1,2].map(k=>(A[k]+B[k]+D[k])/3);let near=1e9,off=9
+  for(let i=-2;i<3;i++)for(let j=-2;j<3;j++)for(let l=-2;l<3;l++)for(const o of grid.get(key(Math.floor(x/C)+i,Math.floor(y/C)+j,Math.floor(z/C)+l))||[]){const d=Math.hypot(o[0]-x,o[1]-y,o[2]-z);if(d<near){near=d;off=Math.hypot(o[3]-q[0],o[4]-q[1])}}
+  all++;if(off>.05)bad++}
+ return bad/all
+}
+// Four of them have a fringe lying close on the forehead, which counts as either.
+const layered=new Set(['w06','w09','w15','w17'])
+test('from further off everybody still has their own face',async()=>{
+ const crowd=await load('heads/all.bin'),wrong=[]
+ for(const [n,h] of heads.entries()){
+  const o=await load('heads/'+h.id+'.bin'),a=o.a,s=o.span.p/32767,kind=a.kind
+  const take=(p,uv,k,t,v0,from,n,s)=>{const l=[];for(let i=from;i<from+n;i+=3){const v=[t[i]+v0,t[i+1]+v0,t[i+2]+v0];if(v.some(j=>k[j]===1||k[j]===2))continue;l.push([...v.map(j=>[p[j*3]*s,p[j*3+1]*s,p[j*3+2]*s]),[0,1].map(c=>v.reduce((m,j)=>m+uv[j*2+c],0)/3/65535*(c?1:2))])}return l}
+  const row=crowd.far[n],sets={near:take(a.p,a.uv,kind,a.t1,0,0,a.t1.length,s),far:take(a.p,a.uv,kind,a.t2,0,0,a.t2.length,s),crowd:take(crowd.a.p,crowd.a.uv,crowd.a.kind,crowd.a.t1,row[0],row[2],row[3],crowd.span.p/32767)}
+  for(const [k,l] of Object.entries(sets)){const b=astray(a,l,s);if(b>(k==='near'?.02:.06)*(layered.has(h.id)?5:1))wrong.push(h.id+' '+k+' '+(b*100).toFixed(1)+'%')}
+ }
+ assert.deepEqual(wrong,[])
+})
 test('whatever a player picks together out of the wardrobe covers them',async()=>{
  const t=await tailor,list=Object.keys(wardrobe)
  for(const sex of ['m','w'])for(let n=0;n<40;n++){
