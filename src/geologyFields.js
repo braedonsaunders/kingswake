@@ -114,40 +114,7 @@ function minerals({noise}) {
   return data
 }
 
-// A small periodic field of rolled pebbles and broken shale. Profiles
-// include a buried edge and a cast shadow. Red is coverage, green is
-// mineral reflectance, blue local height, alpha shadow transmission.
-function gravel(){
- const rng=seeded(744125),n=512,row=n-1
- const data=new Uint8ClampedArray(n*n*4)
- for(let i=3;i<data.length;i+=4)data[i]=255
- for(let i=0;i<5800;i++){
-  const x=rng()*n,y=rng()*n,r=1.2+Math.pow(rng(),6)*8
-  const a=rng()*Math.PI,c=Math.cos(a),s=Math.sin(a)
-  const f=.38+.58*rng(),k=rng()*.68
-  const value=65+rng()*111
-  const b=Math.ceil(1.4*r)
-  for(let j=-b;j<=b;j++)for(let h=-b;h<=b;h++){
-   const dx=Math.floor(x)+h+.5-x,dy=Math.floor(y)+j+.5-y
-   const u=(c*dx-s*dy)/r,v=(s*dx+c*dy)/(r*f)
-   const d=Math.max(.89*Math.hypot(u,v),Math.abs(u)+k*Math.abs(v),Math.abs(v)+.19*Math.abs(u))
-   if(d>1.32)continue
-   const offset=4*((Math.floor(x)+h&row)+n*(Math.floor(y)+j&row))
-   const shade=1-Math.max(0,Math.min(1,1.4-1.21*d+.17*dx/r))*.63
-   data[offset+3]=Math.min(data[offset+3],255*shade)
-   if(d>=1)continue
-   const height=Math.sqrt(1-d*d)
-   const edge=Math.min(1,(1-d)*4)
-   data[offset]=edge*255
-   data[offset+1]=value*(.5+.54*height-(dx+dy)*.23/r)
-   data[offset+2]=Math.min(r*28,255)*height
-   data[offset+3]=255
-  }
- }
- return data
-}
-
 export function geologyFields(){
  const fields=sampler()
- return [outcrops(fields),minerals(fields),gravel()]
+ return [outcrops(fields),minerals(fields)]
 }

@@ -2,11 +2,9 @@ import {makeLine} from './line.js'
 import {makeSoar} from './soar.js'
 import {makeLedger} from './ledger.js'
 import './style.css'
-import {Terrain} from '../shared/terrain.js'
-import {names,goods,plans,crafts,talents,tools,built,distance,inside,objective,aimNode,digTarget,fillTarget,strokes,brushAt,resources,destination,afford,skiffLanding,slip,reach} from '../shared/rules.js'
-import {council,refreshCouncil} from './guilds.js'
-import {equipment,drawInspection,beltSlots,toolLine} from './pack.js'
-import {waterHUD,swimPrompt} from './swimming.js'
+import {goods,plans,crafts,talents,tools,distance,strokes,brushAt} from '../shared/rules.js'
+import {equipment,drawInspection} from './pack.js'
+import {waterHUD} from './swimming.js'
 import {diveFind} from '../shared/dives.js'
 import {createQuests} from './quests.js'
 import {makeYoungsters} from './youngsters.js'
@@ -16,19 +14,12 @@ import {tunes} from '../shared/keeps.js'
 import {createWorkshop} from './workshop.js'
 import {housePanel,houseHUD,houseClick,houseCommand,houseDoor} from './joinery.js'
 import {initKit,owns,supplies,title,holdTool} from '../shared/kit.js'
-import {aimLog,treeStrikes,rockStrikes,settleTime} from '../shared/woods.js'
-import {councilObjective} from '../shared/guilds.js'
-import {drawChart,chartPoint} from './chart.js'
-import {sites,landmark} from '../shared/discover.js'
-import {nearestLadder,supportsStilts} from '../shared/foundation.js'
-import {pieces} from '../shared/carpentry.js'
-import {isWork} from '../shared/works.js'
+import {supportsStilts} from '../shared/foundation.js'
 import {holdAt} from '../shared/holds.js'
 import {ports} from '../shared/harbors.js'
 import {placeAt} from '../shared/gazetteer.js'
 import {icon} from './icons.js'
 import {Sound} from './audio.js'
-import {walk} from './motion.js'
 import {warmStone} from './wildStone.js'
 import {viewport} from './viewport.js'
 import {makeWounds} from './wounds.js'
@@ -77,14 +68,14 @@ const show=(id,v)=>$(id).hidden=!v
 const clamp=(n,min,max)=>Math.max(min,Math.min(max,n))
 const settings={quality:suits(graphics()),volume:75,music:48,voice:100,subtitles:true,mute:false,fov:72,crowd:100,sensitivity:100,invert:false,blood:true,vibration:true,padSpeed:100,buttons:{},...JSON.parse(localStorage.kwOptions||'{}')}
 const sound=new Sound(settings)
-const g={safe:sentry(),line:makeLine(),stroke:2,options:settings,sound,mode:'menu',clock:0,swings:{},swing:0,pace:0,steps:0,lastStep:0,grounded:false,vy:0,vx:0,vz:0,breath:100}
+const g={safe:sentry(),line:makeLine(),stroke:2,options:settings,sound,mode:'menu',clock:0,swings:{},swing:0,pace:0,steps:0}
 const keys=new Set()
 g.tags=crewTags(g)
 if(import.meta.env?.VITE_DIAG){window.kw=g;Object.defineProperty(window,'KWR',{get:()=>view?.renderer,configurable:true});window.kwSend=(type,o)=>send(type,o)}
-let ocean,arrival='home'
+let ocean,arrival=''
 const lakeAt=(location.protocol==='https:'?'wss://':'ws://')+location.host+'/lake'
 let hear=null
-let ws,view,activeCode='',lastCode=localStorage.kwLake,serverError='',mouseDown=false,nextHit=0,guard=false,lastPose=0,tab='Crafting',lastHUD=0,menuPage='',modalKey='',grab=false,ignoreLoss=0,cutIndex=0
+let ws,view,activeCode='',lastCode=localStorage.kwLake,serverError='',mouseDown=false,nextHit=0,guard=false,tab='Crafting',lastHUD=0,menuPage='',modalKey='',grab=false,ignoreLoss=0
 let invite=location.hash.slice(1).toLowerCase()
 const valid=s=>/^[0-9a-f]{24}$/.test(s||'')
 const save=()=>localStorage.kwOptions=JSON.stringify(settings)
@@ -98,7 +89,6 @@ watchLoading($('loading'))
 g.scope=makeSpyglass(g)
 g.book=makeLakebook(g,{modal,resume,note,chart:()=>ocean?.chart})
 function openBook(which){
- if(!ocean)return note('Sail out once and the lake book will have pages')
  g.scope.set(false)
  if(g.mode==='nav')g.navPaused=true
  menuPage='lakebook'
@@ -164,7 +154,7 @@ g.hush=quiet(g,settings);g.purse=makePurse(g);g.wounds=makeWounds(g);g.party=mak
 g.parley=makeParley(g)
 g.workshop=createWorkshop(g,{send,note,pose,mode,resume})
 g.door=()=>houseDoor(g,send)
-g.diveFind=()=>g.swimmer?.submerged&&diveFind(g.w,g.walker?{...g.p,travel:g.walker}:g.p,g.walker?ocean.chart:g.t)
+g.diveFind=()=>g.swimmer?.submerged&&diveFind(g.w,{...g.p,travel:g.walker},ocean.chart)
 const detained=()=>g.walker&&g.p.justice?.until>g.w.time
 g.angling=createAngling(g,{send,note,pose,chart:()=>ocean?.chart,clear:()=>{
  keys.clear();guard=mouseDown=false;g.aim=false;g.dodgeKey=false
@@ -211,7 +201,7 @@ let veiled=0,calm=0,asked=false,landed=null,curtain=false
 function unveil(ms){
  const late=view.renderer?.late
  if(late){
-  if(!asked&&ms-veiled>60){asked=true;(ocean&&(g.walker||g.mode==='nav')?ocean:view).prepare?.()}
+  if(!asked&&ms-veiled>60){asked=true;ocean.prepare()}
   calm=late.sweep()?0:calm+1
   if((calm<4||!asked)&&ms-veiled<12000)return
   window.kwLate=Math.round(ms-veiled);late.all=false
@@ -339,28 +329,9 @@ function startPrompt(code){
   start(value||'',$('meet')?.checked)
  }
 }
-let homeReady
-async function prepareHome(){
- if(view.render)return
- if(!homeReady){
-  const progress=text=>$('loadtext').textContent=text
-  mode('loading');progress('Carving the coastline')
-  homeReady=(async()=>{
-   await new Promise(r=>requestAnimationFrame(r))
-   const {createView}=await import('./view.js')
-   const at=cutIndex
-   const bay=await createView(g,progress,view)
-   Object.assign(view,bay)
-   for(let i=at;i<cutIndex;i++)view.cut(g.homeEdits[i])
-   progress('Lighting the harbour')
-   view.render(.016)
-  })()
- }
- await homeReady
-}
 async function charted(){
  const {crossing}=await import('./crossing.js')
- return crossing(g,view,{board:()=>embark('yard',true),letter,converse,prepareHome,mode,pause,modal,btn,send,note,resume,dialog:key=>menuPage=key,write,stock})
+ return crossing(g,view,{board:()=>embark('yard',true),letter,converse,mode,pause,modal,btn,send,note,resume,dialog:key=>menuPage=key,write,stock})
 }
 // The name over the crossing is where it ends.
 function bound(destination){
@@ -425,20 +396,20 @@ async function rejoined(m){
 // What stops the game, and nothing else. Whatever can be read is in the ledger.
 function pause(){
  menuPage='pause'
- const sea=g.mode==='nav'||g.navPaused,foot=!!g.walker,two=(a,b)=>`<div class="pair">${a+b}</div>`
+ const sea=g.mode==='nav'||g.navPaused,two=(a,b)=>`<div class="pair">${a+b}</div>`
  if(sea)g.navPaused=true
  const fly=btn('Fly over the lake  ·  F4','soar')
- modal(sea?'Lake Nipissing':foot?whereAt(g.walker,g.p.district):'West Reach',`<p id="watch-status">${sea?watchStatus():g.players.length+(foot?' on the lake':' ashore')+'  ·  Autosaving'}</p>${crewList()}
+ modal(sea?'Lake Nipissing':whereAt(g.walker,g.p.district),`<p id="watch-status">${sea?watchStatus():g.players.length+' on the lake'+'  ·  Autosaving'}</p>${crewList()}
  ${btn(sea?'Return to helm':'Continue','resume','action')+btn('Map, quests & gear','ledger')}
- ${sea?two(fly,btn('God mode  ·  '+(g.p.god?'On':'Off'),'god')):two(btn(foot?'Go aboard  ·  N':'Shipyard  ·  N','ship'),btn(foot?'Workshop  ·  O':'Back to landing',foot?'workshop':'rescue'))+two(fly,btn('God mode  ·  '+(g.p.god?'On':'Off'),'god'))}
- ${(foot&&!g.walker.deck?two(btn('Invite a friend','invite'),btn('Stuck? Step clear','free')):btn('Invite a friend','invite'))+(sea?btn('Settings','settings'):two(btn('How you look','mirror'),btn('Settings','settings')))+two(btn('Controls & guide','guide'),btn('Title screen','exit'))}
+ ${sea?two(fly,btn('God mode  ·  '+(g.p.god?'On':'Off'),'god')):two(btn('Go aboard  ·  N','ship'),btn('Workshop  ·  O','workshop'))+two(fly,btn('God mode  ·  '+(g.p.god?'On':'Off'),'god'))}
+ ${(!sea&&!g.walker.deck?two(btn('Invite a friend','invite'),btn('Stuck? Step clear','free')):btn('Invite a friend','invite'))+(sea?btn('Settings','settings'):two(btn('How you look','mirror'),btn('Settings','settings')))+two(btn('Controls & guide','guide'),btn('Title screen','exit'))}
  <div class="hint">${sea&&g.players.length<2?'Solo voyages pause here. If a friend joins, the crew drops anchor and the lake comes to life.':g.players.length>1?'The lake waits once everybody has a page open.':'The lake waits while you read.'}</div>`,'Kingswake'+(sea?'  ·  At sea':''))
  $('dialog').firstChild.classList.add('start')
 }
 // The same pages for somebody with a controller in their hands.
 const thumbs=[
  ['On foot','Left stick walks and the right looks. Press the left stick in to run. A jumps. X talks, opens and picks up. LB and RB change what you are holding. Tap Y to free your hands. Hold Y for the wheel, which has your ship, your quests, fishing, the workshop and the journal.'],
- ['Gather','Face a pine or rock and hold RT with the axe or pick. Split fallen trunks with the axe. Pick berries with X. Eat with the D-pad. The journal on the wheel has crafting and skills.'],
+ ['Gather','Face a pine or rock and hold RT with the axe or pick. Split fallen trunks with the axe. Eat with the D-pad. The journal on the wheel has crafting and skills.'],
  ['Build','D-pad down opens the survey. Left stick moves the view and the right stick moves the mark. A places, X turns, LB and RB change the plan, the triggers zoom. For a cliff cabin press Y for trestles, then D-pad up and down for the height. View jumps to the panel. The arrow marks the door.'],
  ['House','Survey, View, House. Lay a deck, then point at a brass edge to fit a wall, window, sliding door or ladder. Leave a shared edge empty for an open room. Switch to Upper for the loft. Use Cutaway to work inside and Strip to reclaim a panel. X opens a door or climbs a ladder.'],
  ['Workshop','Open it from the wheel beside a completed deck or hearth hall. Make or buy a crafting table. Push it into place, X to turn, A to set. Press X at the table to carve pins. Research Joinery and Smelting to work toward a weapons bench. Beds and lighting make a room more comfortable.'],
@@ -451,14 +422,14 @@ const thumbs=[
 const lessons={
  'On foot':{keys:[['W A S D','Walk'],['Shift','Run'],['Space','Jump'],['E','Talk, open, sit, pick up'],['1 – 8','Take out a tool'],['R','Put it away, or draw it again'],['Tab','Map, quests, gear, skills'],['T','Spyglass, held'],['N','Aboard your ship'],['F4','Fly over the lake']],
   text:[['On foot','Look with the mouse or the arrow keys. Select a thing in your gear and press 1–8 to give it a slot. Walk under the striped awning beside a port’s gate to enter the inn. G opens the Town Book in a town of your own.'],
-   ['Gather','Face a pine or rock and hold left click or X with the axe or pick. Split fallen trunks with the axe. Pick berries with E. Press K near water to fish. Hold a click or Space and release to cast. Eat with Q. C is crafting, Tab the journal.'],
+   ['Gather','Face a pine or rock and hold left click or X with the axe or pick. Split fallen trunks with the axe. Press K near water to fish. Hold a click or Space and release to cast. Eat with Q. C is crafting, Tab the journal.'],
    ['Port life','Press L to read local rumours, answer a stranger or track a quest. Visit an inn after helping its port. People startle when you draw a sword or bow. Press R to put it away. If the watch charges you, press P to put it away and pay, or Y to give yourself up and stand in the stocks. A warrant follows you across the lake.']]},
  'Building':{keys:[['B','Survey'],['R','Turn it'],['T','Trestles'],['[ ]','Floor height'],['Wheel','Zoom'],['O','Workshop']],
   text:[['Build','B opens the survey. Move with W A S D, zoom with the wheel, orbit with Q or E and rotate with R. Click to plan. For a cliff cabin, press T for trestles. [ and ] change floor height. With the rise at zero, snap a trestle to an existing edge to match its floor across a drop. The arrow marks the door.'],
    ['House','B → House. Lay a deck, then point at a brass edge to fit a wall, window, sliding door or ladder. Leave a shared edge empty for an open room. Switch to Upper for the loft. Rotate stairs or a roof with R. Use Cutaway to work inside and Strip to reclaim a panel. Press E at a door or ladder.'],
    ['Workshop','Press O beside a completed deck or hearth hall. Make or buy a crafting table. Drag it into place, R to turn, Enter to set. Press E at the table to carve pins. Research Joinery and Smelting to work toward a weapons bench. Beds and lighting make a room more comfortable.']]},
  'Water':{keys:[['W S','More sail, less sail'],['A D','Steer'],['Space','Anchor'],['V','Change the view'],['F','Dock, land, board, salvage'],['R','Repair'],['M','Chart and course'],['Shift','All hands: a burst of speed'],['Click','Fire the side you look at'],['RMB','Lay the guns'],['N','Fast passage']],
-  text:[['Waterways','Walk in at a beach to swim. Shift for a fast stroke, X to dive and Space to surface. Look for treasure beneath floating markers. Press E close to a find. Your last breath is reserved for the swim back up. Use the centre steps or face the side of a low pier and press E to pull up. Train with the spade, craft a crank borer and drill from the boat. Advance between cuts. R cycles spade presets. Grade levels a path at your feet. Shift and scroll or use the bracket keys to change the diameter in 5 cm steps. Right click or hold Z with the spade to build a bank. Each rise costs one stone.'],
+  text:[['Waterways','Walk in at a beach to swim. Shift for a fast stroke, X to dive and Space to surface. Look for treasure beneath floating markers. Press E close to a find. Your last breath is reserved for the swim back up. Use the centre steps or face the side of a low pier and press E to pull up. Train with the spade, then craft a crank borer and cut through rock. Advance between cuts. R cycles spade presets. Grade levels a path at your feet. Shift and scroll or use the bracket keys to change the diameter in 5 cm steps. Right click or hold Z with the spade to build a bank. Each rise costs one stone.'],
    ['Sailing','W and S raise and reef sails. A and D steer. Space drops anchor. Drag with the left button to look. V changes view. Hold right mouse or G to raise the sight, then click to fire. Aim over a rail for a broadside. T tracks a ship without aiming. H opens the captain’s controls. Escape opens the menu.']]},
  'Fighting':{keys:[['Right click','Guard, or steady the bow'],['Left click','Strike, or shoot'],['V','Dodge'],['P','Pay the watch'],['J','Give yourself up']],
   text:[['Combat','Equip a sword. Hold right mouse to guard. Press V to dodge. Attack while guarding for a bash at rank 2. Time your guard to parry. Chain three strikes against shields. Equip a bow, hold right to steady and click to shoot.']]}
@@ -502,32 +473,9 @@ function back(){
  else if(menuPage==='lost')location.reload()
  else resume()
 }
-function showRelic(site,archive=false){
- menuPage='relic'
- modal(site.relic,`<p>${site.story}</p><hr><p class="reward">${site.reward}</p><p>${site.effect}</p>${btn(archive?'Return to chart':'Continue',archive?'tab-Chart':'resume','action')}`,site.name+'   ·   Lake records')
- sound.relic($('dialog'),archive)
-}
-function refreshChart(){
- const canvas=$('chart')
- if(!canvas)return
- const found=g.w.found||{}
- drawChart(canvas,g)
- const count=Object.keys(found).length
- write('finds',`<h3>Lake records · ${count} / ${sites.length}</h3><p class="desc">Select a site to mark it on your compass. Search for the gold diamond and press E to open the chest.</p>${sites.map(site=>`<button class="card" data-do="mark-${site.id}"><strong>${found[site.id]?'✓ ':''}${site.name}</strong><span class="desc">${found[site.id]?site.relic:Math.round(distance(site,g.p))+' m  ·  Mark on chart'}</span></button>`).join('')}${g.pin?btn('Clear waypoint','unpin','small'):'<p class="hint">Select any point on the chart to set a course.</p>'}`)
-}
-function openChart(){
- menuPage='journal'
- modal('West Reach',`<div class="atlas"><canvas id="chart" aria-label="Chart of the West Reach"></canvas><aside id="finds"></aside></div>`,'The lake chart   ·   M',true)
- $('dialog').firstChild.classList.add('chart-panel')
- $('chart').onclick=e=>{
-  const point=chartPoint($('chart'),e)
-  if(point){g.pin={...point,name:'Chart waypoint'};refreshChart()}
- }
- refreshChart()
-}
 function registerKey(){
  const {w,p}=g
- return JSON.stringify([w.stock,p.gear,p.perks,p.skills,g.walker?w.province.builds:w.builds,g.walker&&w.province.encounters])
+ return JSON.stringify([w.stock,p.gear,p.perks,p.skills,w.province.builds,w.province.encounters])
 }
 function warrants(){
  const v=g.w.province,hero=g.walker
@@ -567,25 +515,15 @@ function shoreLedger(){
  const overview=`<div class="card"><strong>Lake outposts</strong><p class="desc">${jobs.filter(b=>b.done).length} complete · ${many(g.earth.length,'earthwork')}</p><span class="hint">${many(1+Math.min(4,halls),'crew')} at work · Build a hall to settle another crew</span></div>`
  return overview+own.map(([h,rows])=>group(h.name,`${many(rows.length,'building')} · ${far(h)}`,rows)).join('')+[...loose].map(([name,rows])=>group('Near '+name,many(rows.length,'building'),rows)).join('')
 }
-function jobAction(op,id){
- if(g.walker)ocean.move(op,{id})
- else send(op,{id})
-}
 function journal(which=tab){
- if(g.walker&&which==='Chart')return ocean.realm()
- if(!g.walker&&which==='Bounties')which='Settlement'
- if(which==='Chart')return openChart()
  menuPage='journal';tab=which
- const {p,w}=g,goal=objective(w,p)
+ const {p,w}=g
  const list=which==='Crafting'?Object.entries(crafts).map(([k,c])=>{
   const done=p.gear[k==='order'?'steel':k]
-  return `<button class="card" data-do="craft-${k}" ${done?'disabled':''}><strong>${c.name} ${done?'✓':''}</strong><span class="desc">${k==='steel'&&w.found?.forge?c.desc.replace('46','62'):c.desc}</span>${stock(c.cost,w.stock,true)}</button>`
+  return `<button class="card" data-do="craft-${k}" ${done?'disabled':''}><strong>${c.name} ${done?'✓':''}</strong><span class="desc">${c.desc}</span>${stock(c.cost,w.stock,true)}</button>`
  }).join(''):which==='Skills'?Object.entries(talents).map(([k,[name,desc,s,r]])=>`<button class="card" data-do="talent-${k}" ${p.perks[k]?'disabled':''}><strong>${name} ${p.perks[k]?'✓':''}</strong><div class="hint">${s.toUpperCase()}   ${p.skills[s]} / ${r}</div><span class="desc">${desc}</span></button>`).join(''):
- which==='Bounties'?warrants():g.walker?shoreLedger():
- `<div class="card"><strong>${goal[0]}</strong><p class="desc">${goal[1]}</p><p class="hint">${w.guild?'Allies · '+(w.guild==='glass'?'Glassmakers':'Boatwrights'):'Two guilds seek a home'}</p></div><div class="card"><strong>Logbook</strong><p class="desc">${many(w.builds.filter(b=>b.done).length,'building')} · ${many(w.trades,'trade')} · ${many(cutIndex,'earthwork')}</p><p class="hint">${w.lit?'The free harbor stands':w.route?'The Narrows are open':'The lords hold the road'}</p></div>
- ${w.builds.filter(b=>!b.done).map(b=>`<div class="card"><strong>${plans[b.kind].name} · ${b.count} / ${b.total}</strong><div class="row">${btn('Prioritize','priority-'+b.id,'small')+btn('Withdraw','cancel-'+b.id,'small')}</div></div>`).join('')}
- ${w.builds.filter(b=>b.done&&b.owner===p.id).map(b=>`<div class="card"><strong>${plans[b.kind].name}</strong><span class="desc">${b.posts?'Trestles  ·  ':''}${Math.round(distance(b,p))} m away</span><div class="row">${btn('Locate','locate-'+b.id,'small')+btn('Dismantle','salvage-'+b.id,'small')}</div></div>`).join('')}`
- modal({Settlement:g.walker?'Outposts':'Settlement'}[which]||which,`${stock(w.stock)}<div class="grid">${list}</div><div class="hint">${which==='Bounties'?'Walk to the chest after clearing the camp. The crew shares everything it brings home.':which==='Skills'?'Practice each skill to unlock its perk. Select a perk to learn it.':which==='Crafting'?'Select a recipe to craft from shared stores. Gear and skills are personal.':'Your crew spends materials one piece at a time. Plans can wait for supplies.'}</div>`,g.walker?'Lake Nipissing':'West Reach',true)
+ which==='Bounties'?warrants():shoreLedger()
+ modal(which==='Settlement'?'Outposts':which,`${stock(w.stock)}<div class="grid">${list}</div><div class="hint">${which==='Bounties'?'Walk to the chest after clearing the camp. The crew shares everything it brings home.':which==='Skills'?'Practice each skill to unlock its perk. Select a perk to learn it.':which==='Crafting'?'Select a recipe to craft from shared stores. Gear and skills are personal.':'Your crew spends materials one piece at a time. Plans can wait for supplies.'}</div>`,'Lake Nipissing',true)
  modalKey=registerKey()
 }
 const packKey=()=>JSON.stringify([g.p.belt,g.p.pack,g.p.gear,g.w.stock])
@@ -593,33 +531,18 @@ function pack(){
  menuPage='pack';modalKey=packKey()
  equipment(g,{modal,btn,stock,send,select,resume,note})
 }
-function councilMenu(){
- menuPage='council'
- council(g,{modal,btn,stock,send,note,resume})
-}
-function guild(){
- menuPage='guild'
- modal('Who stays?',`<p>Your hall has room for one founding guild. The other guild sails north. Build trust through trade to bring them home later. G opens your council.</p><div class="grid">
- <button class="card" data-do="guild-boatwright"><strong>Boatwrights</strong><span class="desc">Torren and his crew fit your skiffs with longer oars. Row faster across the lake.</span></button>
- <button class="card" data-do="guild-glass"><strong>Glassmakers</strong><span class="desc">Elin brings six stone and the knowledge to grind a beacon lens before you trade.</span></button></div>`,'The first hearth')
-}
 function survey(){
  mode('survey')
- const q=g.walker||g.p
- g.survey={x:q.x-6,z:q.z-3,zoom:33,kind:g.walker?g.town.first():'cottage',r:0,trestle:false,rise:0,snap:true,bearing:0,mx:innerWidth*.62,my:innerHeight*.5}
+ const q=g.walker
+ g.survey={x:q.x-6,z:q.z-3,zoom:33,kind:g.town.first(),r:0,trestle:false,rise:0,snap:true,bearing:0,mx:innerWidth*.62,my:innerHeight*.5}
  renderPlans()
 }
 function renderPlans(){
  const s=g.survey
  if(s.house)return housePanel(g,{btn,stock})
- if(g.walker){
-  const scroll=$('planner').querySelector('.hold-cards')?.scrollTop||0
-  $('planner').innerHTML=g.town.planner(s);s.cards=g.town.planKey()
-  $('planner').querySelector('.hold-cards').scrollTop=scroll;return
- }
- const wood=!!pieces[s.kind]
- $('planner').innerHTML=`<div class="paper">${btn('×','resume','close')}<div class="label">Survey</div><div class="tabs">${btn('Town','choose-cottage',wood?'':'active')+btn('Carpentry','choose-deck',wood?'active':'')+btn('House','house')}</div><div id="planstock">${stock(g.w.stock)}</div>${Object.entries(plans).filter(([k])=>!!pieces[k]===wood&&!isWork(k)).map(([k,b])=>`<button class="card ${k===s.kind?'active':''}" data-do="choose-${k}"><strong>${b.name}</strong>${stock(b.cost)}</button>`).join('')}<div class="hint" id="plandesc">${plans[s.kind].desc}</div><div class="row">${btn('Rotate  R','rotate','small')+btn('Snap  '+(s.snap?'✓':'–'),'snap','small')+btn('Queue','queue','small')}</div>
- <div id="support-options"></div></div><div id="plan-msg"></div>`
+ const scroll=$('planner').querySelector('.hold-cards')?.scrollTop||0
+ $('planner').innerHTML=g.town.planner(s);s.cards=g.town.planKey()
+ $('planner').querySelector('.hold-cards').scrollTop=scroll
 }
 function engineering(s){
   const possible=supportsStilts(s.kind)
@@ -628,50 +551,17 @@ function engineering(s){
    ${s.trestle&&s.site?.posts?`<div class="hint">${s.site.tied?'Matched floor '+s.site.y.toFixed(2)+' m · ':''}Longest pile ${Math.max(...s.site.posts).toFixed(1)} m · ${s.site.ladder?'Ladder':s.site.steps?'Stairs':'Level entry'}</div><div class="row">Full cost ${stock(price,g.w.stock,true)}</div>`:''}`:'')
 }
 function choose(k){
- const changed=!!pieces[g.survey.kind]!==!!pieces[k]
  g.survey.kind=k
  g.survey.ghost=null
  if(!supportsStilts(k))g.survey.trestle=false
- if(changed||g.walker)return renderPlans()
- document.querySelectorAll('#planner .card').forEach(el=>el.classList.toggle('active',el.dataset.do==='choose-'+k))
- $('plandesc').textContent=plans[k].desc
+ renderPlans()
 }
 function plan(){
  const s=g.survey
  if(s.house&&!s.house.base)return houseClick(g,send,note)
  if(!s.ghost)return
  if(s.error)return note(s.error)
- if(g.walker)ocean.move('plan',s.ghost)
- else send('plan',s.ghost)
-}
-// Where the skiff would go in. Looked for again after every step, not every frame.
-let slipAt='',slipped=false
-function afloat(p){
- if(p.y>2.4)return false
- const k=Math.round(p.x*2)+' '+Math.round(p.z*2)
- if(k!==slipAt){slipAt=k;slipped=!!slip(g.w,g.t,p)}
- return slipped
-}
-function interact(){
- const near=landing()
- if(near)return near
- const tale=!g.p.boat&&g.quests.ready();return tale?[tale.page.task,()=>g.quests.talk(tale)]:null
-}
-function landing(){
- const fixture=g.door()||g.workshop.interact()
- if(fixture)return fixture
- const {p,w}=g
- const home=built(w,'cottage'),light=built(w,'beacon')
- const site=sites.find(s=>!w.found?.[s.id]&&distance(p,s)<3.2&&Math.abs(g.t.height(s.x,s.z)-p.y)<2.8)
- if(site)return ['Search '+site.name,()=>send('discover',{id:site.id})]
- if(nearestLadder(w,p))return ['Climb ladder',()=>send('climb')]
- if(home&&inside(home,p,5)&&!w.guild)return ['Welcome the guilds',guild]
- if(light&&!w.lit&&inside(light,p,4))return ['Fit the lens',()=>send('light')]
- if(distance(p,destination)<6.8&&w.guild&&!p.boat&&(!w.trades||w.time>w.marketAt&&p.y>.4))return [w.marketAt>w.time?'Market opens in '+Math.ceil(w.marketAt-w.time)+'s':w.trades?'Trade 4 timber':'Accept the trade charter',()=>send('trade')]
- if(p.boat)return [skiffLanding(p)?'Step onto the jetty':'Leave the skiff',()=>send('boat')]
- if(aimNode(p,g.nodes,w,g.t)?.type==='berry')return ['Pick berries',()=>send('pluck')]
- if(afloat(p))return ['Launch skiff',()=>send('boat')]
- return null
+ ocean.move('plan',s.ghost)
 }
 function sharing(){
  menuPage='share'
@@ -717,18 +607,17 @@ function attack(fill=false){
  }
  g.swing=.001
  if(g.p.tool==='sword')lunge()
- if(g.walker&&g.p.tool!=='bow')g.crowd?.swing(),g.callers?.swing()
- if(g.walker)ocean.move('attack',{fill,stroke:g.stroke,width:g.width,at:g.sight?g.butts.now:undefined})
- else send('attack',{fill,stroke:g.stroke,width:g.width})
+ if(g.p.tool!=='bow')g.crowd?.swing(),g.callers?.swing()
+ ocean.move('attack',{fill,stroke:g.stroke,width:g.width,at:g.sight?g.butts.now:undefined})
  sound.play(({shovel:fill?'bank':'dig',drill:'rotary',hammer:'build',lantern:'page'})[g.p.tool]||'swing')
 }
 function rivals(){
  const v=g.w.province
- return g.walker?[...(v?.enemies||[]),...(v?.justice?.guards||[]).filter(e=>!e.down&&e.target)]:g.w.enemies
+ return [...(v?.enemies||[]),...(v?.justice?.guards||[]).filter(e=>!e.down&&e.target)]
 }
 // Whoever is nearest in front and a little too far away is stepped up to.
 function lunge(){
- const q=g.walker||g.p,x=Math.sin(q.yaw),z=-Math.cos(q.yaw)
+ const q=g.walker,x=Math.sin(q.yaw),z=-Math.cos(q.yaw)
  let best,near=4.4
  for(const e of rivals()){
   const d=distance(e,q);if(!(e.hp>0)||d>=near||Math.abs(e.y-q.y)>1.5||((e.x-q.x)*x+(e.z-q.z)*z)/d<.86)continue
@@ -738,9 +627,7 @@ function lunge(){
  g.lunge={x:(best.x-q.x)/near,z:(best.z-q.z)/near,speed:near>1.85?Math.min(8.4,(near-1.7)/.135):0,time:g.clock,at:best}
 }
 function pose(){
- if(g.walker)return ocean.pose()
- const {x,y,z,yaw,pitch,tool,guard}=g.p
- send('pose',{x,y,z,yaw,pitch,tool,guard,aim:!!g.aim})
+ if(g.walker)ocean.pose()
 }
 function trigger(k){
  if(g.mode==='survey'&&houseCommand(g,k,renderPlans))return
@@ -749,7 +636,6 @@ function trigger(k){
  if(k==='quests')return g.quests.open()
  if(k==='book')return openBook()
  if(k==='workshop'){
-  if(g.p.boat&&!g.walker)return note('Step ashore to furnish a home')
   mode('play');return g.workshop.open()
  }
  if(k==='fullscreen')return fullscreen()
@@ -776,7 +662,6 @@ function trigger(k){
   <p>MRDEM includes Copernicus WorldDEM-30, © DLR e.V. 2010–2014 and © Airbus Defence and Space GmbH 2014–2018, supplied by the European Union and ESA. All rights reserved.</p>
   ${btn('Back','guide')}`,'Kingswake · Geography')
  }
- else if(k==='council')councilMenu()
  else if(k==='equipment')pack()
  else if(k==='bind')pads.page()
  else if(k==='bindshore'||k==='bindsea')pads.shore(k==='bindshore')
@@ -793,22 +678,20 @@ function trigger(k){
  else if(k==='chip'){sessionStorage.kwChip=1;$('chip')?.remove()
  }else if(k==='redraw'){save();sessionStorage.kwBack=1;location.reload()
  }else if(k==='exit'){location.hash='';location.reload()}
- else if(k==='rescue'){send('rescue');resume()}
  else if(k==='rotate')g.survey.r=(g.survey.r+1)%4
  else if(k==='trestles'&&supportsStilts(g.survey.kind)){g.survey.trestle=!g.survey.trestle;g.survey.rise=0}
  else if(k==='snap'){g.survey.snap=!g.survey.snap;renderPlans()}
  else if(k==='raise'||k==='lower'){if(supportsStilts(g.survey.kind)){g.survey.trestle=true;g.survey.rise=clamp(g.survey.rise+(k==='raise'?1:-1),0,16)}}
  else if(k.startsWith('locate-')||k.startsWith('salvage-')){
-  const b=(g.walker?g.w.province:g.w).builds.find(b=>b.id===+k.split('-')[1]);if(!b)return
-  if(g.walker&&k.startsWith('locate-')){g.hunt='';g.shorePin=g.shorePin===b.id?null:b.id;resume();return}
-  if(k.startsWith('locate-')){g.pin={x:b.x,z:b.z,name:plans[b.kind].name};resume()}
+  const b=g.w.province.builds.find(b=>b.id===+k.split('-')[1]);if(!b)return
+  if(k.startsWith('locate-')){g.hunt='';g.shorePin=g.shorePin===b.id?null:b.id;resume()}
   else{
    menuPage='salvage'
    const refund=Object.fromEntries(Object.entries(b.paid).map(([key,n])=>[key,Math.ceil(n*.7)]))
    modal('Dismantle '+plans[b.kind].name+'?',`<p>You will recover the following supplies. This removes the building for the whole crew.</p>${stock(refund)}<hr>${btn('Dismantle','confirm-'+b.id,'action')+btn('Keep building','tab-Settlement')}`,'Town plan')
   }
  }
- else if(k.startsWith('confirm-')){jobAction('salvage',+k.slice(8));journal('Settlement')}
+ else if(k.startsWith('confirm-')){ocean.move('salvage',{id:+k.slice(8)});journal('Settlement')}
  else if(k==='queue')journal('Settlement')
  else if(k.startsWith('road/')){
   const c=byRoad.get(k.slice(5))
@@ -817,18 +700,11 @@ function trigger(k){
   g.shorePin=null
   resume()
  }
- else if(k==='unpin'){g.pin=null;refreshChart()}
- else if(k.startsWith('mark-')){
-  const site=landmark(k.slice(5))
-  if(g.w.found?.[site.id])showRelic(site,true)
-  else{g.pin={x:site.x,z:site.z,name:site.name};resume()}
- }
  else if(k.startsWith('tab-'))journal(k.slice(4))
  else if(k.startsWith('choose-'))choose(k.slice(7))
  else if(k.startsWith('craft-'))send('craft',{kind:k.slice(6)})
  else if(k.startsWith('talent-'))send('talent',{key:k.slice(7)})
- else if(k.startsWith('guild-')){send('guild',{guild:k.slice(6)});resume()}
- else if(k.startsWith('priority-')||k.startsWith('cancel-'))jobAction(k.split('-')[0],+k.split('-')[1])
+ else if(k.startsWith('priority-')||k.startsWith('cancel-'))ocean.move(k.split('-')[0],{id:+k.split('-')[1]})
 }
 $('sound').onclick=()=>{settings.mute=!settings.mute;sound.unlock();sound.volume();save();$('sound').innerHTML=icon(settings.mute?'mute':'sound')}
 document.addEventListener('click',e=>{
@@ -868,7 +744,7 @@ document.addEventListener('pointerup',e=>{if(e.pointerType!=='mouse')released(e)
 document.addEventListener('mousedown',e=>{if(!touch)pressed(e)})
 document.addEventListener('mouseup',e=>{if(!touch)released(e)})
 function turn(dx,dy){
- const q=g.walker||g.p,ease=g.walker?g.scope.turn()*(g.sight&&g.aim&&g.p.tool==='bow'?.42:1):1
+ const q=g.walker,ease=g.scope.turn()*(g.sight&&g.aim&&g.p.tool==='bow'?.42:1)
  dx*=ease;dy*=ease
  q.yaw+=dx
  q.pitch=clamp(q.pitch+dy*(settings.invert?-1:1),-1.38,1.38)
@@ -918,13 +794,13 @@ function press(k){
   }
   if(k==='KeyJ'&&menuPage==='lakebook')return resume()
   if((k==='KeyM'||k==='KeyG')&&menuPage==='realm'){resume();return}
-  if(k==='KeyG'&&['council','hold'].includes(menuPage)){resume();return}
-  if(k==='KeyC'&&menuPage==='journal'){if($('chart'))journal();else resume()}
-  if(k==='KeyM'&&menuPage==='journal'){if(g.walker)ocean.realm();else if($('chart'))resume();else openChart()}
+  if(k==='KeyG'&&menuPage==='hold'){resume();return}
+  if(k==='KeyC'&&menuPage==='journal')resume()
+  if(k==='KeyM'&&menuPage==='journal')ocean.realm()
   return
  }
  if(!view)return
- if(g.mode==='play'&&g.walker&&!g.p.down&&justiceKey(g,k,send))return
+ if(g.mode==='play'&&!g.p.down&&justiceKey(g,k,send))return
  if(detained()&&['KeyN','KeyB','KeyO','KeyE','KeyV','AltLeft'].includes(k))return
  if(g.mode==='play'&&k==='KeyL')return g.quests.open()
  if((g.mode==='play'||g.mode==='survey')&&k==='KeyO')return trigger('workshop')
@@ -933,16 +809,14 @@ function press(k){
  if(g.p.down)return
  if(k==='KeyE'&&g.mode==='play'&&g.party.help())return
  if(k==='KeyJ')return openBook()
- if(k==='KeyU'&&g.mode==='play'&&g.walker&&g.p.keeps?.includes('lute'))return send('tune')
+ if(k==='KeyU'&&g.mode==='play'&&g.p.keeps?.includes('lute'))return send('tune')
  if(k==='KeyT'&&g.mode==='play')return g.scope.set(true)
  if(k==='KeyF')return fullscreen()
  if(k==='KeyB'){if(g.mode==='survey')resume();else if(g.swim)note('Swim ashore first');else survey();return}
  if(k==='KeyC'){journal();return}
  if(k==='KeyN'){toShip();return}
- if(g.walker&&k==='KeyM')return openBook('places')
- if(g.walker&&k==='KeyG'){if(!g.town.book())ocean.realm();return}
- if(k==='KeyM'){openChart();return}
- if(k==='KeyG'){councilMenu();return}
+ if(k==='KeyM')return openBook('places')
+ if(k==='KeyG'){if(!g.town.book())ocean.realm();return}
  if(k==='Tab'&&g.mode==='play')return ledger.open()
  if(k==='KeyI'||k==='Tab'){g.inspect=g.p.tool;pack();return}
  if(g.mode==='survey'){
@@ -954,7 +828,7 @@ function press(k){
  // Nought always puts it away. R puts it away or takes it up again, but never
  // draws on a watchman who has just asked.
  if(k==='Digit0'||k==='Numpad0')return stow(false)
- if(k==='KeyY'||k==='KeyR'&&g.p.tool!=='shovel')return stow(!(g.walker&&g.p.justice&&(g.p.justice.heat>.2||g.p.justice.level)))
+ if(k==='KeyY'||k==='KeyR'&&g.p.tool!=='shovel')return stow(!(g.p.justice&&(g.p.justice.heat>.2||g.p.justice.level)))
  if(/^Digit[1-8]$/.test(k)){
   const at=g.p.belt[+k.at(-1)-1]
   // The same number again puts it away.
@@ -965,14 +839,12 @@ function press(k){
   if(g.swimmer?.active){
    const site=g.diveFind()
    if(site)send('dive',{id:site.id})
-   else if(!g.walker&&g.swimmer.depth<.08)send('boat')
-   else if(g.walker&&g.swimmer.depth<.6)ocean.haul()
+   else if(g.swimmer.depth<.6)ocean.haul()
    return
   }
   const marked=g.scope.on&&g.scope.mark()
   if(marked)return note('Pinned  ·  '+marked)
-  if(g.walker)ocean.interact()
-  else interact()?.[1]()
+  ocean.interact()
  }
  if(k==='KeyQ'&&!g.seats.supper()){if(g.odd.seat?.table&&g.w.stock.food>0)g.seats.serve();send('craft',{kind:'meal'})}
  if(k==='KeyH')guide()
@@ -1011,12 +883,9 @@ let muted=0
 const pads=makePad(g,{settings,save,note,btn,modal,press,turn,cycle,plan,choose,trigger,resume,page:k=>menuPage=k,
  // A browser may want a real click before it will play anything at all.
  wake(){sound.unlock();if(muted||!view)return;muted=setTimeout(()=>{if(sound.ctx&&sound.ctx.state!=='running')note('Click the mouse once and the browser will let the sound in')},2500)}})
-const ledger=makeLedger(g,{page:()=>menuPage,tab:()=>tab,resume,pack,journal,council:councilMenu,realm:()=>ocean.realm(),sailed:()=>!!ocean,book:()=>openBook(),
- map(){if(g.walker||g.navPaused||soar.on)openBook('places');else openChart()}})
-const soar=g.soar=makeSoar(g,{send,note,modal,btn,mode,lock,pause,resume,fullscreen,page:k=>menuPage=k,book:()=>openBook(),ocean:()=>ocean,home:prepareHome,sound:k=>sound.play(k,.6),
- release(){keys.clear();mouseDown=guard=false;g.aim=false},
- // From the homestead nobody may have unrolled the chart yet.
- async chart(){mode('loading');$('loadtext').textContent='Charting Lake Nipissing';ocean=await charted()}})
+const ledger=makeLedger(g,{page:()=>menuPage,tab:()=>tab,resume,pack,journal,realm:()=>ocean.realm(),map:()=>openBook('places')})
+const soar=g.soar=makeSoar(g,{send,note,modal,btn,mode,lock,pause,resume,fullscreen,page:k=>menuPage=k,book:()=>openBook(),ocean:()=>ocean,sound:k=>sound.play(k,.6),
+ release(){keys.clear();mouseDown=guard=false;g.aim=false}})
 watchPrompts()
 function hud(){
  if(g.mode==='fly')return
@@ -1025,14 +894,13 @@ function hud(){
   if(menuPage==='hail')g.hail.update(true)
   return
  }
- const {p,w,t}=g
  if(g.mode==='nav'||g.mode==='loading'||g.mode==='workshop')return
  waterHUD(g)
  g.quests.refresh()
  if(g.mode==='dialog'&&menuPage==='realm'){ocean.refresh();return}
  if(g.mode==='dialog'&&menuPage==='hold')return g.town.draw()
  if(g.mode==='dialog'&&menuPage==='hail')return g.hail.update(true)
- if(g.walker&&g.mode==='play')return ocean.hud()
+ if(g.mode==='play')return ocean.hud()
  if(g.mode==='dialog'&&menuPage==='pack'){
   if(packKey()!==modalKey){
    const scroll=$('dialog').firstChild.scrollTop
@@ -1041,12 +909,7 @@ function hud(){
   }
   return
  }
- if(g.mode==='dialog'&&menuPage==='council'){
-  if(g.clock-(g.councilAt||0)>.2){refreshCouncil(g);g.councilAt=g.clock}
-  return
- }
  if(g.mode==='dialog'&&menuPage==='journal'){
-  if($('chart')){if(g.clock-(g.chartAt||0)>.25){refreshChart();g.chartAt=g.clock}return}
   if(modalKey!==registerKey()){
    const panel=$('dialog').firstChild,scroll=panel.scrollTop,focused=document.activeElement.dataset.do
    journal();$('dialog').firstChild.scrollTop=scroll
@@ -1057,86 +920,12 @@ function hud(){
  if(g.mode==='survey'){
   const s=g.survey
   if(s.house)return houseHUD(g,stock)
-  if(g.walker&&s.cards!==g.town.planKey())renderPlans()
+  if(s.cards!==g.town.planKey())renderPlans()
   engineering(s)
-  if(g.walker)g.town.land(s,write)
-  write('planstock',stock(w.stock,{},false,'named'))
+  g.town.land(s,write)
+  write('planstock',stock(g.w.stock,{},false,'named'))
   write('plan-msg',(s.error?'<b class="warn">'+s.error+'</b>':(pad.on?cap('A'):'<kbd>Click</kbd>')+' '+(s.kind==='camp'&&!g.hearths?.length?'Light the fire':'Place '+plans[s.kind].name.toLowerCase())+(s.clears?' &nbsp; · &nbsp; Clears '+s.clears:''))+(pad.on?'':' &nbsp; · &nbsp; WASD pan &nbsp; · &nbsp; Q E orbit &nbsp; · &nbsp; Scroll zoom &nbsp; · &nbsp; B exit'))
-  return
  }
- if(g.mode!=='play')return
- write('keys',[['Tab','Journal'],['M','Map'],['N','Shipyard'],['B','Build'],['G','Council'],['O','Workshop']].filter(([k])=>g.hush.fresh(k)).map(([k,t])=>'<span><kbd>'+k+'</kbd> '+t+'</span>').join(''))
- const cargo=w.council&&(w.council.race||Object.values(w.council.ports).some(port=>port.cargo&&!port.cargo.ferry))
- let [name,desc,target,resource]=(w.lit||cargo)&&!w.raid?councilObjective(w,p):objective(w,p)
- if(resource)target=g.nodes.filter(n=>n.type===resource&&!w.felled[n.id]&&t.height(n.x,n.z)>n.y-1.1).sort((a,b)=>distance(p,a)-distance(p,b))[0]
- if(g.pin&&distance(p,g.pin)<3){note('Arrived  ·  '+g.pin.name);g.pin=null}
- if(g.pin&&!w.raid){name=g.pin.name;desc='Follow the diamond  ·  M to change course';target=g.pin}
- if(!g.pin&&!w.raid){
-  const q=g.quests.guide()
-  if(q){name=q.title;desc=q.text;target=q.target}
- }
- write('quest','<strong>'+name+'</strong>'+desc)
- {const e=$('coords');if(e.kw)e.innerHTML=e.kw=''}
- write('goods',stock(w.stock)+`<span title="Settlers online">${icon('people')}${g.players.length}</span>`)
- write('vitals',[['hp',p.hp],['food',p.food],...(g.breath<98?[['compass',g.breath]]:[])].map(([k,n])=>`<div class="stat">${icon(k)}<div class="track"><i style="width:${n}%"></i></div>${Math.ceil(n)}</div>`).join(''))
- write('bar',beltSlots(p))
- write('tool',p.guard?'Guard':toolLine(p))
- const fighting=['sword','bow'].includes(p.tool)&&w.enemies.some(e=>e.hp>0&&distance(e,p)<13)
- const node=!fighting&&aimNode(p,g.nodes,w,t)
- const log=!fighting&&aimLog(w,p,t)
- const ix=interact()
- let prompt=''
- if(ix)prompt='<kbd>E</kbd> '+ix[0]
- if(node&&!p.boat){
-  const [text,key,total]=({pine:['Timber','axe',treeStrikes(node)],rock:['Ironstone','pick',rockStrikes(node)],berry:['Wild berries',p.tool,3]})[node.type]
-  const progress=w.damage[node.id]||0
-  prompt=text+' &nbsp; · &nbsp; '+(node.type==='berry'?'<kbd>E</kbd> Pick berries':p.tool===key?(node.type==='pine'?'Hold to chop':'Hold to mine'):reach(p,key))
-  if(progress)prompt+='<div class="cutmeter"><i style="width:'+100*progress/total+'%"></i></div>'
- }
- if(!p.boat&&p.tool==='hammer'&&w.builds.some(b=>!b.done&&inside(b,p,3)))prompt='Hold to build'
- if(p.tool==='shovel'||p.tool==='drill'){
-  const hit=digTarget(t,p,p.tool,g.stroke,g.width)
-  if(hit)prompt='Hold to excavate'
-  if(p.tool==='shovel'){
-   const brush=brushAt(g.stroke,g.width)
-   prompt='<kbd>R</kbd> '+brush.name+(brush.level?' to foot height':'')+' &nbsp; <kbd>[</kbd> '+(brush.r*2).toFixed(2)+' m <kbd>]</kbd>'
-   if(hit||fillTarget(t,p,g.stroke,g.width))prompt+=pad.on?` &nbsp; ${cap('RT')} Dig &nbsp; ${cap('LT')} Fill (1 stone)`:' &nbsp; · &nbsp; Left dig &nbsp; · &nbsp; Right fill (1 stone)'
-  }
- }
- if(log){
-  prompt=w.time-log.at<settleTime?'Stand clear':p.tool==='axe'?('Fallen trunk  ·  Hold to split'+(log.hits?'  ·  1 / 2':'')):'Fallen trunk  ·  '+reach(p,'axe')
- }
- if(fighting)prompt=''
- if(p.boat&&skiffLanding(p))prompt='<kbd>E</kbd> '+(p.z<0&&w.guild&&w.time>=w.marketAt?'Step ashore to trade':'Step onto the jetty')
- if(ix&&!p.boat&&!fighting&&!['Launch skiff','Pick berries'].includes(ix[0]))prompt='<kbd>E</kbd> '+ix[0]
- if(!document.pointerLockElement&&!pad.on&&!grab)prompt='Click to look around &nbsp; · &nbsp; WASD move'
- g.ready=!!node||!!log||fighting
- $('reticle').classList.toggle('focus',!!node||!!log)
- if(g.swim)prompt=swimPrompt(g)
- {const hurt=g.party.near();if(hurt)prompt='<kbd>E</kbd> '+g.party.label(hurt)+g.party.meter()}
- write('prompt',prompt)
- const yaw=p.yaw*180/Math.PI
- const rel=a=>(((a-yaw+180)%360+360)%360-180)
- let marks=''
- for(let i=0;i<24;i++){
-  const d=rel(i*15)
-  if(Math.abs(d)>68)continue
-  const value=i%3===0?['N','NE','E','SE','S','SW','W','NW'][i/3]:'·'
-  marks+=`<span style="left:${50+d*.79}%">${value}</span>`
- }
- if(target){
-  const d=distance(target,p),angle=rel(Math.atan2(target.x-p.x,p.z-target.z)*180/Math.PI)
-  marks+=`<b style="left:${clamp(50+angle*.79,10,90)}%">◆</b>`
-  const pt=view.project(target.x,(target.y??t.height(target.x,target.z))+(target.type==='pine'?2.6:1.8),target.z)
-  const near=d<3.8
-  // Not over the words that say where it leads.
-  const hidden=near||pt.visible&&pt.x<innerWidth*.31&&pt.y<innerHeight*.2
-  show('marker',!hidden)
-  $('marker').style.left=(pt.visible?clamp(pt.x,30,innerWidth-30):angle<0?30:innerWidth-30)+'px'
-  $('marker').style.top=(pt.visible?clamp(pt.y,70,innerHeight-135):innerHeight*.4)+'px'
-  write('marker',Math.ceil(d)+' m')
- }else show('marker',false)
- write('heading',marks)
 }
 function tick(dt){
  if(g.navPaused)return
@@ -1181,13 +970,11 @@ function tick(dt){
   const dx=Math.cos(s.bearing)*input.right-Math.sin(s.bearing)*input.fwd
   const dz=-Math.cos(s.bearing)*input.fwd-Math.sin(s.bearing)*input.right
   const q=g.walker
-  s.x=clamp(s.x+dx*s.zoom*dt*.68,q?q.x-45:-65,q?q.x+45:65)
-  s.z=clamp(s.z+dz*s.zoom*dt*.68,q?q.z-45:-65,q?q.z+45:65)
+  s.x=clamp(s.x+dx*s.zoom*dt*.68,q.x-45,q.x+45)
+  s.z=clamp(s.z+dz*s.zoom*dt*.68,q.z-45,q.z+45)
  }
  if(g.walker)ocean.walk(input,dt)
- else walk(g,input,dt)
  if(g.swing>0){g.swing+=dt/.55;if(g.swing>=1)g.swing=0}
- if(!g.walker&&g.clock-lastPose>.065){pose();lastPose=g.clock}
 }
 function paintWorld(dt){
  if(g.navPaused&&!veiled)return
@@ -1198,7 +985,6 @@ function paintWorld(dt){
 function paintIt(dt){
  if(g.clean&&(g.angling.active||g.mode==='nav'&&ocean?.state()?.page!=='helm'))cleanView(false)
  if(ocean&&(g.walker||g.mode==='nav'))ocean.render(dt)
- else if(g.mode!=='loading')view.render?.(dt)
 }
 // A page that goes on below its frame says so by fading at the foot.
 let lastFold=0
@@ -1227,7 +1013,7 @@ function frame(ms){
  // waits once everybody has a page open.
  const loading=g.mode==='loading'||curtain,reading=loading||!!view&&(g.mode==='dialog'&&!g.parley.busy&&!g.talking&&menuPage!=='cards'&&menuPage!=='lost'||g.mode==='nav'&&!!g.desk)
  if(view&&(reading!==g.reading||loading!==g.waiting)&&ws?.readyState===1){g.reading=reading;g.waiting=loading;send('still',{value:reading,loading})}
- if(view&&ms-foes>200){foes=ms;const q=g.walker||g.p;g.fight=g.mode==='play'&&rivals().some(e=>e.hp>0&&distance(e,q)<(e.target===g.p.id?22:11)&&Math.abs(e.y-q.y)<8)}
+ if(view&&ms-foes>200){foes=ms;const q=g.walker;g.fight=g.mode==='play'&&rivals().some(e=>e.hp>0&&distance(e,q)<(e.target===g.p.id?22:11)&&Math.abs(e.y-q.y)<8)}
  safe('wounds',()=>g.wounds.update(dt));safe('party',()=>g.party.update(dt));safe('mirror',()=>g.mirror.update(dt,k=>keys.has(k)));safe('sunk',()=>g.sunk.update(dt))
  if(ms-lastFold>240&&(g.mode==='dialog'||g.mode==='nav')){lastFold=ms;fold()}
  safe('ledger',()=>ledger.update());safe('hush',()=>g.hush.update());safe('purse',()=>view&&g.purse.look())
@@ -1246,7 +1032,7 @@ window.advanceTime=ms=>{
 window.render_game_to_text=()=>{
  if(!view)return JSON.stringify({mode:g.mode,page:menuPage,error:serverError})
  const {p,w}=g
- return JSON.stringify({mode:g.mode,time:+(w.time||0).toFixed(2),soar:soar.on?{...soar.body,god:!!p.god}:undefined,swim:g.swimmer,salvage:w.salvage,quests:g.quests.state(),workshop:g.workshop.state(),cards:g.cards.state(),steam:g.steam.state(),boarding:g.boarders.state(),odd:g.odd.state(),fans:g.fans?.state(),thief:g.thief?.state(),skies:g.skies?.state(),steamer:g.steamer?.state(),hall:g.halls?.state()||undefined,race:g.races?.state(),butts:g.sight||g.butts?.busy()?g.butts.state():undefined,nav:g.mode==='nav'||g.navPaused?ocean?.state():undefined,travel:g.walker,flight:g.balloons?.ends()||undefined,district:g.p.district,watch:g.walker&&w.province?.justice?.guards?.map(b=>({x:b.x,z:b.z,kind:'guard',walk:b.walk,target:b.target||undefined})),crowd:g.towns?.count?{people:g.towns.count(),drawn:g.towns.throng.update.shown}:undefined,folk:g.folk?.map(b=>({x:b.x,z:b.z,kind:b.who.kind,act:b.who.act||undefined,fear:b.who.fear||undefined,as:b.who.as,down:b.who.down,felt:b.who.hurt,chat:b.who.chat?.turn})),heard:g.sound.lastSaid,outposts:w.province?.builds,earth:g.earth?.length,page:g.mode==='dialog'?menuPage:null,coordinates:'metres, y up, north -z, yaw 0 north increases clockwise',player:p,players:g.players.map(a=>a.name),stock:w.stock,objective:objective(w,p),found:w.found,waypoint:g.pin,logs:w.logs,damage:w.damage,guild:w.guild,waterway:w.route,trades:w.trades,raid:w.raid,enemies:g.walker?w.province.enemies:w.enemies,lit:w.lit,plans:w.builds,edits:cutIndex,stroke:strokes[g.stroke].name,diameter:brushAt(g.stroke,g.width).r*2,nearby:g.nodes.filter(n=>!w.felled[n.id]&&distance(n,p)<9),prompt:$('prompt').textContent,survey:g.mode==='survey'?g.survey:null})
+ return JSON.stringify({mode:g.mode,time:+(w.time||0).toFixed(2),soar:soar.on?{...soar.body,god:!!p.god}:undefined,swim:g.swimmer,salvage:w.salvage,quests:g.quests.state(),workshop:g.workshop.state(),cards:g.cards.state(),steam:g.steam.state(),boarding:g.boarders.state(),odd:g.odd.state(),fans:g.fans?.state(),thief:g.thief?.state(),skies:g.skies?.state(),steamer:g.steamer?.state(),hall:g.halls?.state()||undefined,race:g.races?.state(),butts:g.sight||g.butts?.busy()?g.butts.state():undefined,nav:g.mode==='nav'||g.navPaused?ocean?.state():undefined,travel:g.walker,flight:g.balloons?.ends()||undefined,district:g.p.district,watch:g.walker&&w.province?.justice?.guards?.map(b=>({x:b.x,z:b.z,kind:'guard',walk:b.walk,target:b.target||undefined})),crowd:g.towns?.count?{people:g.towns.count(),drawn:g.towns.throng.update.shown}:undefined,folk:g.folk?.map(b=>({x:b.x,z:b.z,kind:b.who.kind,act:b.who.act||undefined,fear:b.who.fear||undefined,as:b.who.as,down:b.who.down,felt:b.who.hurt,chat:b.who.chat?.turn})),heard:g.sound.lastSaid,outposts:w.province?.builds,earth:g.earth?.length,page:g.mode==='dialog'?menuPage:null,coordinates:'metres, y up, north -z, yaw 0 north increases clockwise',player:p,players:g.players.map(a=>a.name),stock:w.stock,logs:w.province?.logs,damage:w.province?.damage,enemies:w.province?.enemies,stroke:strokes[g.stroke].name,diameter:brushAt(g.stroke,g.width).r*2,prompt:$('prompt').textContent,survey:g.mode==='survey'?g.survey:null})
 }
 async function start(code,meet=false){
  if(g.mode==='loading')return
@@ -1267,11 +1053,7 @@ async function start(code,meet=false){
    localStorage.kwLakes=JSON.stringify({...JSON.parse(localStorage.kwLakes||'{}'),[m.code]:Date.now()})
    history.replaceState(null,'',location.pathname)
    g.earth=m.earth||[]
-   g.t=new Terrain();g.nodes=resources(g.t)
    g.w=m.w;g.players=m.players;g.p={...m.players.find(p=>p.id===m.id),...m.lore};initKit(g.p)
-   g.t.restore(m.edits)
-   cutIndex=m.edits.length
-   g.homeEdits=m.edits
    g.hearths=m.hearths||{}
    await warmStone()
    view=viewport(g);view.drawn=settings.quality
@@ -1280,9 +1062,7 @@ async function start(code,meet=false){
    for(const update of pending)if(update.type!=='state'||update===last)await onmessage(update)
    // The lake says where they are. Only the tests ask for another door.
    if(arrival==='yard'&&!code)await embark('yard')
-   else if(g.p.travel)await embark('restore')
-   else if(g.p.ship?.active||g.p.atYard)await embark()
-   else{await prepareHome();mode('play')}
+   else await embark(g.p.travel?'restore':'yard')
    // Nobody steps off a boat with an axe in the air.
    if(!code){if(arrival==='land'&&g.p.tool!=='hands')stow();landed=()=>sound.play('arrival')}
    if(!curtain){landed?.();landed=null}
@@ -1340,43 +1120,22 @@ async function start(code,meet=false){
   }
   if(m.type==='shoreHit'&&m.id&&m.id!==g.p.id&&!(g.clock-g.swings[m.id]<.3))g.swings[m.id]=g.clock
   if(m.type==='shoreHit'&&g.walker)sound.near(m.sound,m.at,g.walker)
-  if(m.type==='move'){
-   if(g.p.boat!==m.boat)g.vx=g.vy=g.vz=0
-   Object.assign(g.p,{x:m.x,y:m.y,z:m.z,boat:m.boat})
-  }
   if(m.type==='notice'){g.ferry.refused();
    if((m.text==='Move closer and face a resource'||m.text==='Aim at earth within reach')&&(mouseDown||keys.has('KeyX'))&&g.clock-(g.lastHint||0)<3)return
    if(m.text==='Move closer and face a resource'||m.text==='Aim at earth within reach')g.lastHint=g.clock
    note(m.text);sound.play(m.sound)
-   if(m.sound==='victory'&&!g.navPaused&&!g.walker&&g.mode!=='nav'){
-    menuPage='ending'
-    modal('A free harbour',`<p>At twilight a light rises above the Narrows. The first ship answers with a bell. Then another.</p><p>The lords still hold the roads, but the guilds have a passage of their own. Open the council with G to found a fleet, earn allies and compete on the lake.</p><p>${g.w.builds.length} buildings &nbsp; · &nbsp; ${g.w.trades} trades &nbsp; · &nbsp; ${cutIndex} excavations</p>${btn('Keep building','resume','action')}`,'The West Reach   ·   Charter fulfilled')
-   }
   }
-  if(m.type==='relic'){g.pin=null;showRelic(landmark(m.id))}
   if(m.type==='swing')g.swings[m.id]=g.clock
   if(m.type==='struck')g.crowd?.struck(m)
-  if(m.type==='cut'&&m.index===cutIndex+1){
-   g.homeEdits.push(m.e);g.t.edit(m.e);view.cut?.(m.e);cutIndex=m.index
-   if(!g.walker&&g.mode!=='nav')view.impact?.(m.e,m.e.fill?'clay':'metal')
-   if(!g.walker&&g.mode!=='nav'&&m.id!==g.p.id)sound.near(m.e.fill?'bank':m.e.r>2?'rotary':'dig',m.e,g.p)
-  }
-  if(m.type==='combat'&&g.mode!=='nav'){
-   if(m.shore&&g.walker)ocean?.battle.event(m)
-   if(!m.shore&&!g.walker)view.combat?.event(m)
-  }
-  if(m.type==='impact'&&!g.walker&&g.mode!=='nav'&&distance(g.p,m.pos)<20){
-   if(m.pos.hp==null)view.impact?.(m.pos,m.sound)
-   sound.near(m.sound,m.pos,g.p)
-  }
+  if(m.type==='combat'&&g.mode!=='nav'&&g.walker)ocean?.battle.event(m)
   if(m.type==='state'){
    g.line.hear(m.w.time);g.w=m.w;g.players=m.players
    const p=m.players.find(x=>x.id===g.p.id)
    if(!p)return
    if(p.hp<g.p.hp)pad.rumble(.9,.6,230)
-   const {x,y,z,yaw,pitch,tool,guard,depth,swim}=g.p
+   const {tool,guard}=g.p
    const lead=p.mate&&m.players.find(o=>o.id===p.mate)
-   Object.assign(g.p,p,{x,y,z,yaw,pitch,tool,guard,depth,swim,mate:p.mate,race:lead?lead.race:p.race,down:p.down,lifting:p.lifting,doing:p.doing});g.night.hear(p,m.w)
+   Object.assign(g.p,p,{tool,guard,mate:p.mate,race:lead?lead.race:p.race,down:p.down,lifting:p.lifting,doing:p.doing});g.night.hear(p,m.w)
   }
  }
  hear=line=>{
@@ -1408,7 +1167,7 @@ async function pickUp(){
 }
 async function welcomeBack(m){
  // Somebody dug while we were away, or this is not who we were: start afresh.
- if(m.id!==g.p.id||m.release!==g.release||m.edits.length!==cutIndex||(m.earth||[]).length!==g.earth.length)return comeBack()
+ if(m.id!==g.p.id||m.release!==g.release||(m.earth||[]).length!==g.earth.length)return comeBack()
  if(soar.on)soar.leave()
  const q={...m.players.find(p=>p.id===m.id),...m.lore}
  for(const k in g.p)if(!(k in q))delete g.p[k]

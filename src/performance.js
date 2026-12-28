@@ -15,7 +15,7 @@ export function frameMeter(){
   world=''
  }
  function sample(g,view,ms,start){
-  const name=(g.walker?'Coast ':g.helm?'Lake ':'Hearth ')+g.mode
+  const name=(g.walker?'Coast ':'Lake ')+g.mode
   if(name!==world||document.hidden||ms-time>500){
    time=from=since=ms
    world=name;intervals=[];draw=[]
@@ -28,7 +28,7 @@ export function frameMeter(){
   since=ms
   const frames=intervals.length
   const p95=a=>[...a].sort((a,b)=>a-b)[Math.max(0,Math.ceil(frames*.95)-1)]
-  const scale=g.walker||g.helm?g.renderScale:view.stats?.().scale
+  const scale=g.renderScale
   const {triangles,calls}=view.renderer.info.render
   const w=Math.round(view.canvas.width*(scale||1)),h=Math.round(view.canvas.height*(scale||1))
   panel.textContent=`${Math.round(1000*frames/(ms-from))} fps   ${p95(intervals).toFixed(1)} ms p95    CPU ${p95(draw).toFixed(1)} ms p95\n${w} × ${h}   ${calls} draws    ${Math.round(triangles/1000)}k triangles`

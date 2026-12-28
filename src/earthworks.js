@@ -22,12 +22,12 @@ export function gauge(scene,t){
   group.visible=false
   if(game.clean||game.mode!=='play'||p.tool!=='shovel'&&p.tool!=='drill'||game.swim)return
   const brush=brushAt(game.stroke,game.width)
-  const drill=p.tool==='drill',boat=p.boat&&(drill||game.stroke===2)
-  const hit=t.ray({x:p.x,y:p.boat?1.18:p.y+1.4,z:p.z},heading(p.yaw,boat?0:p.pitch),5.7)
+  const drill=p.tool==='drill'
+  const hit=t.ray({x:p.x,y:p.y+1.4,z:p.z},heading(p.yaw,p.pitch),5.7)
   if(!hit)return
   const {x,y,z}=hit,d=.18
   normal.set(t.density(x+d,y,z)-t.density(x-d,y,z),t.density(x,y+d,z)-t.density(x,y-d,z),t.density(x,y,z+d)-t.density(x,y,z-d)).normalize()
-  group.position.set(x,boat?.35:y,z)
+  group.position.set(x,y,z)
   if(brush.level&&!drill){
    normal.set(0,1,0);group.position.y=p.y
   }

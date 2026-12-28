@@ -110,9 +110,9 @@ export class Sound{
   requestAnimationFrame(()=>this.watch())
   const g=this.game
   if(!g||this.ctx.state!=='running')return
-  const p=g.walker||g.helm||g.p,l=this.ctx.listener
+  const p=g.walker||g.helm,l=this.ctx.listener
   if(!p||!Number.isFinite(p.x+p.z))return
-  const yaw=g.walker||!g.helm?p.yaw||0:this.ocean?.state?.()?.viewYaw??p.yaw??0
+  const yaw=g.walker?p.yaw||0:this.ocean?.state?.()?.viewYaw??p.yaw??0
   const ear=this.ear={x:p.x,y:(p.y||0)+1.65,z:p.z,yaw}
   const set=(k,v)=>{l[k].value=v}
   if(l.positionX){
@@ -277,7 +277,6 @@ export class Sound{
   this.page.item=item
   this.offer(this.main,item)
  }
- relic(page,archive){if(!archive){this.emit('chest');this.score.sting('st-discovery')}this.read(page,'p')}
  // A short cry from the street, the deck or the other ship.
  // kind: a person of cast.json, or bandit, captain, folk, watch, bosun, topman, gunner
  bark(kind,event,{at,id=0,rank=1,wait=rank>1?1.6:0,delay=0,chance=1,subtitle,r,v=1,rest,take}={}){

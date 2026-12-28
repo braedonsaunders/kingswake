@@ -1,11 +1,7 @@
-// Small perch cruise along the contour of the bank, rise for insects,
-// then scatter when a swimmer or a skiff comes through. One instanced
-// draw near the eye. Underwater visibility uses the lake's own fog and
-// surface transmission, so deep schools disappear from above.
+// Small perch, in one instanced draw near the eye. Underwater visibility uses
+// the lake's own fog and surface transmission, so deep schools disappear from
+// above.
 import * as T from 'three'
-import {bayFinds} from '../shared/dives.js'
-import {seeded} from '../shared/rules.js'
-import {CELL,LIMIT,SIZE} from '../shared/terrain.js'
 
 const {cos,sin,PI}=Math
 const turn=2*PI
@@ -81,74 +77,4 @@ export function fishClearance(sites,x,z,y){
   y+=Math.max(0,cap-y)*(1-T.MathUtils.smoothstep(d2,chapel?5.72:1.18,chapel?14:5))
  }
  return y
-}
-
-export function shoals(scene,terrain,quality,wake){
- const rng=seeded(541),groups=[]
- function pool(x,z){
-  if(groups.some(g=>(g.x-x)**2+(g.z-z)**2<8**2))return
-  const dx=terrain.height(x+.4,z)-terrain.height(x-.4,z)
-  const dz=terrain.height(x,z+.4)-terrain.height(x,z-.4)
-  const a=Math.atan2(dz,dx)
-  const ux=sin(a),uz=-cos(a)
-  for(const step of [-1.32,-.66,0,.66,1.32]){
-   if(terrain.height(x+step*ux,z+step*uz)>-.61)return
-  }
-  groups.push({x,z,ux,uz,seed:rng()*turn,startled:0,age:0})
- }
- pool(3.18,12.7)
- pool(-5.5,-23.7)
- for(let i=0;i<18000;i++){
-  const k=Math.floor(rng()*terrain.base.length)
-  if(terrain.base[k]<-1.6||terrain.base[k]>-.74||terrain.scale[k]<.69)continue
-  const x=(k%SIZE)*CELL-LIMIT,z=Math.floor(k/SIZE)*CELL-LIMIT
-  if(Math.abs(x)<64&&Math.abs(z)<64)pool(x,z)
- }
- const clock={value:0}
- const count=quality==='low'?3:5
- const school=perchSchool(scene,clock,count*groups.length)
- const pose=new T.Object3D()
- let last=-1
- return function update(time,eye,game,day){
-  const dt=Math.max(0,Math.min(.12,time-last))
-  last=time
-  clock.value=time
-  school.visible=false
-  if(eye.y>5||day<.14)return
-  school.count=0
-  for(const g of groups){
-   const {x,z,ux,uz,seed}=g
-   if((eye.x-x)**2+(eye.z-z)**2>13**2)continue
-   const near=p=>p&&p.y<.25&&(p.x-x)**2+(p.z-z)**2<(p.boat?7:3)
-   const scatter=near(game?.p)||game?.players?.some(near)
-   g.startled=T.MathUtils.damp(g.startled,scatter?1:0,scatter?9:.82,dt)
-   g.age+=g.startled*dt*2.9
-   for(let i=0;i<count;i++){
-    const phase=time*.51+seed+g.age+i*.45+.15*sin(time*.94+i*2.34)
-    const stride=1.22-.125*i
-    const radius=.23+.07*i
-    const u=cos(phase)*stride,v=sin(phase)*radius-.66*g.startled-(i%2)*.25
-    const px=x+u*ux-v*uz,pz=z+u*uz+v*ux
-    const cycle=15+seed+i
-    const age=(time+seed*3.8+i*2.4)%cycle
-    const rise=Math.exp(-14*Math.min(age,cycle-age)**2)*(1-g.startled)
-    const bottom=terrain.height(px,pz)
-    if(bottom>-.19||!terrain.water(px,pz))continue
-    const cruise=Math.max(bottom+.107,-.27-i*.054-.056*sin(phase*1.82)-.46*g.startled)
-    const y=fishClearance(bayFinds,px,pz,T.MathUtils.lerp(cruise,-.064,rise))
-    if(age<dt&&g.startled<.15)wake.rise(px,pz,eye)
-    pose.position.set(px,y,pz)
-    pose.rotation.set(0,-Math.atan2(uz,ux)-Math.atan2(radius*cos(phase),-stride*sin(phase)),.04*cos(phase),'YXZ')
-    pose.scale.setScalar((1.1-i*.09)*T.MathUtils.smoothstep(day,.14,.45)*T.MathUtils.smoothstep(-bottom,.19,.34))
-    pose.updateMatrix()
-    school.setMatrixAt(school.count++,pose.matrix)
-   }
-  }
-  school.visible=school.count>0
-  if(school.visible){
-   school.instanceMatrix.clearUpdateRanges()
-   school.instanceMatrix.addUpdateRange(0,school.count*16)
-   school.instanceMatrix.needsUpdate=true
-  }
- }
 }

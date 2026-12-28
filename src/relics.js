@@ -1,27 +1,13 @@
-import * as T from 'three'
-import {Mason,sides,brass,gilt,granite,lime,oak,tau} from './portsMason.js'
+import {sides,brass,gilt,oak,tau} from './portsMason.js'
 import {band,lathe,moulding,norm} from './timbers.js'
 import {wrought,worn,stud} from './portsIronwork.js'
-import {burning} from './flames.js'
-import {yard} from './shipwright.js'
 import {has} from './props.js'
-import {sites} from '../shared/discover.js'
 
-// The five lost pieces of the harbours' charter. Each lies in an iron-bound
-// coffer on an old waystone, under a light that goes out once it is claimed.
-const {sin,cos,PI,atan2,abs}=Math
+// An iron-bound coffer: the box, its lid and what is heaped in it.
+const {sin,cos,PI}=Math
 export const chest={W:.54,D:.36,H:.4}
 const {W,D,H}=chest,walnut=0x5d3a24
 
-function waystone(b,i,ground){
- // Three weathered steps, a moulded slab, and a rune cut into the front.
- lathe(b,'stone',granite,0,-1.5,0,[[1.02,0],[1.0,.98],[.95,1.02]],8)
- lathe(b,'stone',0x9c907c,0,-.5,0,[[.9,0],[.88,.3],[.83,.34]],8)
- lathe(b,'stone',lime,0,-.18,0,[[.8,0],[.86,.05],[.86,.12],[.8,.17],[.76,.18],[.0001,.18]],8)
- const m=b.at(0,0,0,0)
- for(let k=0;k<3;k++){const a=k/3*tau+i;m.tube('brass',gilt,[[.1*cos(a),-.31+.1*sin(a),.835],[.1*cos(a+1.6),-.31+.1*sin(a+1.6),.835]],.007,4)}
- for(let k=0;k<7;k++){const a=k*2.4+i,r=.95+.4*((k*7+i)%5)/5;b.put('boulder'+(1+(k+i)%4),r*cos(a),ground(r*cos(a),r*sin(a))-.08,r*sin(a),a*3,.14+.07*(k%3))}
-}
 // Boards and straps of the box, open at the top so that the hoard can be seen.
 export function box(b){
  const edge=[[-.02,-.03],[.02,-.03],[.026,-.022],[.026,.022],[.02,.03],[-.02,.03]]
@@ -83,45 +69,4 @@ export function hoard(b){
  if(has('chalice'))b.put('chalice',.29,.3,.02,2,.8,null,.5,-.4)
  b.tube('lime',0xeadbb5,[[-.13,.45,-.12],[.02,.465,-.08],[.17,.45,-.03]],.028,10)
  b.tube('plain',0x9a1f18,[[.01,.465,-.084],[.035,.465,-.076]],.0305,10)
-}
-function gem(){
- // An old brilliant, table up, turning slowly in its own light.
- const g=new T.BufferGeometry(),p=[],rows=[[.0001,-.2],[.13,.02],[.135,.04],[.085,.1],[.0001,.1]],n=8
- for(let j=1;j<rows.length;j++)for(let i=0;i<n;i++){
-  const pt=(r,i,o)=>[rows[r][0]*cos((i+o)/n*tau),rows[r][1],rows[r][0]*sin((i+o)/n*tau)]
-  const o=j%2*.5,q=(j-1)%2*.5
-  p.push(...pt(j-1,i,q),...pt(j,i,o),...pt(j-1,i+1,q),...pt(j,i,o),...pt(j,i+1,o),...pt(j-1,i+1,q))
- }
- g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.computeVertexNormals()
- return g
-}
-export function relics(scene,t){
- const cut=gem(),light=new T.MeshStandardMaterial({name:'Relic light',color:0xffc65c,emissive:0xff9a2c,emissiveIntensity:1.6,roughness:.06,metalness:.1,side:T.DoubleSide})
- light.onBeforeCompile=s=>{s.fragmentShader=s.fragmentShader.replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\n float rim=1.-abs(dot(normal,normalize(vViewPosition)));\n totalEmissiveRadiance*=.45+2.4*rim*rim;')}
- const all=sites.map((site,i)=>{
-  const {x,z}=site,base=new T.Group()
-  base.position.set(x,t.height(x,z)+.35,z);base.rotation.y=atan2(-x,-z)
-  const still=new Mason(),top=new Mason(),inside=new Mason()
-  const a=base.rotation.y,floor=(u,v)=>t.height(x+u*cos(a)+v*sin(a),z-u*sin(a)+v*cos(a))-base.position.y
-  waystone(still,i,floor);box(still);lid(top);hoard(inside)
-  const palette=yard(),hinge=top.finish(palette),gold=inside.finish(palette)
-  hinge.position.set(0,.04+H,-D)
-  const stone=new T.Mesh(cut,light);stone.scale.setScalar(1.25)
-  const glow=burning([['halo',0,1.45,0,1.7],['spark',0,1.1,0,.25,.9]])
-  base.add(still.finish(palette),hinge,gold,stone,glow)
-  scene.add(base)
-  return {site,base,hinge,gold,stone,glow,open:0}
- })
- return (w,clock,dt,eye)=>{
-  for(const o of all){
-   const claimed=!!w.found?.[o.site.id],y=t.height(o.site.x,o.site.z)+.35
-   if(abs(o.base.position.y-y)>.001)o.base.position.y=y
-   o.open=T.MathUtils.damp(o.open,claimed?1:0,5,dt)
-   o.hinge.rotation.x=-1.85*o.open
-   o.gold.visible=o.open>.02
-   o.stone.visible=o.glow.visible=!claimed
-   o.stone.position.y=1.42+sin(clock*1.7+o.site.x)*.06;o.stone.rotation.y=clock*.8
-   o.base.visible=!eye||(eye.x-o.site.x)**2+(eye.z-o.site.z)**2<130**2
-  }
- }
 }

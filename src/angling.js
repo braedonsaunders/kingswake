@@ -13,7 +13,7 @@ const strokes=new Set(['Space','KeyX','Mouse','Trigger'])
 
 export function createAngling(g,{send,note,pose,chart,clear}){
  const keys=new Set(),ui=makeFisheryUI()
- const q=()=>g.walker||g.p,ground=()=>g.walker?chart():g.t
+ const q=()=>g.walker
  const play=(key,vol=1)=>g.sound?.play(key,vol)
  const act=(op,params)=>send('angling',{op,...params})
  const model={active:false,lure:0,book:false,page:0,selected:0,pad:false}
@@ -24,19 +24,19 @@ export function createAngling(g,{send,note,pose,chart,clear}){
  function enter(){
   if(!g.p||g.mode!=='play')return
   const law=g.p.justice
-  if(g.walker&&(law?.until>g.w.time||law?.pursuit||law?.warning&&['sword','bow'].includes(g.p.tool)))return note('Settle things with the watch before you fish.')
-  if(g.swim||!g.walker&&!g.p.boat&&(g.vy>.4||g.vy< -3.2))return note('Stand on the bank or board a skiff to fish')
+  if(law?.until>g.w.time||law?.pursuit||law?.warning&&['sword','bow'].includes(g.p.tool))return note('Settle things with the watch before you fish.')
+  if(g.swim)return note('Stand on the bank to fish')
   const book=g.p.angling
   if(!book)return
-  const a=q(),town=g.walker&&townAt(ground(),a.x,a.z)
+  const a=q(),town=townAt(chart(),a.x,a.z)
   const atPier=town&&Math.hypot(a.x-town.spawn.x,a.z-town.spawn.z)<4
-  const near=findLane(ground(),atPier?{...a,yaw:town.yaw+Math.PI}:a,rank(book.xp))
-  if(!near)return note('Fish from the bank, a jetty or a skiff · move closer to water')
+  const near=findLane(chart(),atPier?{...a,yaw:town.yaw+Math.PI}:a,rank(book.xp))
+  if(!near)return note('Fish from the bank or a jetty · move closer to water')
   heading=a.yaw+wrap(near.yaw-a.yaw)
-  origin={x:a.x,z:a.z,province:!!g.walker}
+  origin={x:a.x,z:a.z}
   oldHP=g.p.hp
   keys.clear();clear()
-  g.vx=g.vz=g.pace=0
+  g.pace=0
   g.p.guard=false
   prior=lastPlay=aimKey=''
   lastPose=-1
@@ -207,7 +207,7 @@ export function createAngling(g,{send,note,pose,chart,clear}){
   if(g.p?.angling)sticks()
   if(!model.active)return false
   const a=q(),p=g.p,book=p.angling,level=rank(book.xp),now=performance.now()
-  if(origin.province!==!!g.walker||Math.hypot(a.x-origin.x,a.z-origin.z)>.9||p.hp<oldHP-1){
+  if(!a||Math.hypot(a.x-origin.x,a.z-origin.z)>.9||p.hp<oldHP-1){
    exit();return false
   }
   const wire=p.fishing
@@ -238,17 +238,17 @@ export function createAngling(g,{send,note,pose,chart,clear}){
   const targetYaw=ready||!Number.isFinite(f?.x)?heading:Math.atan2(f.x-a.x,a.z-f.z)
   a.yaw+=wrap(targetYaw-a.yaw)*(1-Math.exp(-dt*(ready?17:3.4)))
   if(ready){
-   const key=[a.yaw.toFixed(4),level,ground().version,g.homeEdits?.length].join(',')
-   if(aimKey!==key){lane=castLane(ground(),a,level);aimKey=key}
+   const key=[a.yaw.toFixed(4),level,chart().version].join(',')
+   if(aimKey!==key){lane=castLane(chart(),a,level);aimKey=key}
    model.mark=lane?seam(a,lane,f?.phase==='wind'?f.at:g.w.time):.5
    model.power=windAt?charge((now-windAt)*.001):model.mark
-   model.target=lane?spot(ground(),a,lane,model.power,g.w.time):null
-   model.hotspot=lane?spot(ground(),a,lane,model.mark,g.w.time):null
+   model.target=lane?spot(chart(),a,lane,model.power,g.w.time):null
+   model.hotspot=lane?spot(chart(),a,lane,model.mark,g.w.time):null
   }
   const point=ready||pending?model.target:f||model.target
   const range=point?.range||point?.distance||9
   const focusRange=phase==='wind'&&model.hotspot?.distance?range*.26+model.hotspot.distance*.74:range
-  const angle=-Math.atan2(a.boat?1.26:a.y+1.62,focusRange)
+  const angle=-Math.atan2(a.y+1.62,focusRange)
   a.pitch+=(clamp(angle+.075,-1.22,-.105)-a.pitch)*(1-Math.exp(-dt*5))
   if(g.clock-lastPose>.095){pose();lastPose=g.clock}
   if(phase!==prior){

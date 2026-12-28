@@ -2,7 +2,7 @@ import * as T from 'three'
 import {makePerson} from './people.js'
 import {wear} from './figures.js'
 import {makeCamp} from './camps.js'
-import {arc as trajectory,arrowSpeed,bowRange,bowVelocity,chainWindow,costs,encounters,fighters,focusTime,gravity,parryWindow} from '../shared/combat.js'
+import {arc as trajectory,arrowSpeed,bowRange,bowVelocity,chainWindow,costs,fighters,focusTime,gravity,parryWindow} from '../shared/combat.js'
 import {distance,inside,seeded} from '../shared/rules.js'
 import {ragdoll} from './ragdoll.js'
 import {FLASH,GLOW,SMOKE,vapour} from './vapour.js'
@@ -488,11 +488,6 @@ function combatHUD(game) {
       const maxHP=fighters[e.kind]?.hp||80
       if(d>10&&!e.target&&e.hp>=maxHP)continue
       if(game.t.ray(camera.position,coord.set(e.x,e.y+1.44,e.z).sub(camera.position),coord.length()-.36))continue
-      if(game.nodes?.some(n=>{
-        if(n.type!=='pine'||w.felled[n.id]||Math.abs(n.x-p.x)>d)return false
-        const t=((n.x-p.x)*coord.x+(n.z-p.z)*coord.z)/(d*d)
-        return t>0&&t<1&&Math.hypot(n.x-p.x-t*coord.x,n.z-p.z-t*coord.z)<.22*n.s
-      }))continue
       for(let i=0;i<3&&boxes.some(q=>Math.abs(q.x-x)<111&&Math.abs(q.y-y)<44);i++)y-=46
       if(y<61||y>cy*1.76)continue
       boxes.push({x,y})
@@ -627,8 +622,7 @@ function combatHUD(game) {
 export function makeCombat(scene,game) {
   const fx=effects(scene,game),draw=combatHUD(game)
   const ring=foley(game),bodies=fallen(scene,game,fx)
-  const camps=game.camps?[]:encounters.filter(c=>c.reward).map(c=>makeCamp(scene,game,c))
-  const visible=new Set(),tally=draw.tally
+  const camps=[],visible=new Set(),tally=draw.tally
   // Money is counted at the belt it goes into.
   game.tally=n=>tally.push({n,purse:true,time:game.clock,lean:0})
   let zoom=0,held=0,prev=0,punch=0
@@ -730,7 +724,7 @@ export function makeCombat(scene,game) {
       }
       camera.updateMatrixWorld(true)
     }
-    if(game.camps)for(const site of game.camps){
+    for(const site of game.camps){
       if(!visible.has(site.id)&&distance(site,p)<112){
         visible.add(site.id)
         camps.push(makeCamp(scene,game,site))
@@ -745,7 +739,7 @@ export function makeCombat(scene,game) {
 // Feed the burst through normal step, wall, slope and water collision.
 export function dodgeStep(game,dx,dz){
   const dodge=game.dodge
-  if(game.mode!=='play'||game.swim||game.p.boat)return [dx,dz]
+  if(game.mode!=='play'||game.swim)return [dx,dz]
   if(game.recoil){
     const elapsed=game.clock-game.recoil.time
     if(elapsed<.24){

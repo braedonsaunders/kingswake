@@ -11,16 +11,14 @@ function texture(bytes) {
   return map
 }
 
-// Both sides of the crossing use the same three immutable fields. Bake
+// Two immutable fields, for the banks and for every loose stone. Bake
 // during the title screen, outside the draw loop, and transfer ownership
 // of the pixel buffers without copying. Headless mesh tests use the same
 // generator synchronously if no Worker is available.
 let maps,ready
-function install([rock,grain,shale]){
+function install([rock,grain]){
  if(maps)return
- const shingle=texture(shale)
- shingle.anisotropy=2
- maps={joints:{value:texture(rock)},minerals:{value:texture(grain)},shingle:{value:shingle}}
+ maps={joints:{value:texture(rock)},minerals:{value:texture(grain)}}
 }
 export function warmStone(){
  if(maps||typeof Worker==='undefined')return

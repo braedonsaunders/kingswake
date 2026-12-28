@@ -1,5 +1,5 @@
 import * as T from 'three'
-import {bayFinds,portFinds,diveBed} from '../shared/dives.js'
+import {portFinds,diveBed} from '../shared/dives.js'
 import {seeded} from '../shared/rules.js'
 import {has,single} from './props.js'
 import {Mason,sides,brass,gilt,granite,lime,oak,tau} from './portsMason.js'
@@ -173,8 +173,8 @@ function create(scene,site){
  return {root,bed,loot,hinge,cork,plume}
 }
 
-export function diveSites(scene,terrain,province){
- const sites=(province?portFinds:bayFinds).map(site=>({site,art:null}))
+export function diveSites(scene,terrain){
+ const sites=portFinds.map(site=>({site,art:null}))
  return (g,camera)=>{
   const {x,z}=camera.position
   for(const entry of sites){

@@ -5,7 +5,7 @@ import {panelModel,fitPanels} from './carpentry.js'
 import {furniture,extents} from '../shared/workshop.js'
 import {rooms,roomNews,nearHouse} from '../shared/rooms.js'
 export function houseDoor(g,send){
-  const target=nearestDoor((g.walker?g.w.province:g.w).builds,g.walker||g.p)
+  const target=nearestDoor(g.w.province.builds,g.walker)
   if(!target)return null
   const {b,slot}=target
   return [b.joinery[slot].open?'Close door':'Open door',()=>send('joinery',{id:b.id,rev:b.joinRev,slot,kind:'toggle'})]
@@ -13,8 +13,8 @@ export function houseDoor(g,send){
 
 
 const bases={deck:'Pile deck',piles:'Trestle'}
-const all=g=>(g.walker?g.w.province:g.w).builds
-const decks=g=>all(g).filter(b=>b.kind==='deck'&&(!g.walker||Math.hypot(g.walker.x-b.x,g.walker.z-b.z)<=43))
+const all=g=>g.w.province.builds
+const decks=g=>all(g).filter(b=>b.kind==='deck'&&Math.hypot(g.walker.x-b.x,g.walker.z-b.z)<=43)
 const $=id=>document.getElementById(id)
 const groupOf=h=>h.base?'base':panels[h.kind][1]
 const choices=['deck','piles','pine','parquet','flag','wall','window','arch','door','rail','stairs','loft','gable','hip','shed','paint']
@@ -58,7 +58,7 @@ export function houseCommand(g,k,render){
   const s=g.survey
   if(k==='house'){
     if(s.house)return true
-    const q=g.walker||g.p
+    const q=g.walker
     s.house={kind:'deck',base:true,level:0,wall:'timber',roof:'shake',paint:'sound',cut:true}
     s.kind='deck';s.trestle=false;s.rise=0;s.ghost=s.site=null;s.error=''
     const nearby=decks(g).sort((a,b)=>Math.hypot(a.x-q.x,a.z-q.z)-Math.hypot(b.x-q.x,b.z-q.z))[0]
@@ -124,9 +124,9 @@ export function housePanel(g,{btn,stock}){
   const swatches=h.kind==='ladder'?'':group==='edge'?select('wall','Wall',['timber','lime','stone']):
     group==='roof'?select('roof','Roof',['shake','slate','copper']):
     group==='trim'?select('paint','',['sound','ember','moss','ink']):''
-  el.innerHTML=`<div class="paper kw-house${g.walker?' in-town':''}">${btn('×','resume','close')}
+  el.innerHTML=`<div class="paper kw-house in-town">${btn('×','resume','close')}
    <div class="label">Survey &nbsp; / &nbsp; 3 m grid</div>
-   ${g.walker?g.town.tabs('house'):`<div class="tabs">${btn('Town','choose-cottage')+btn('Carpentry','choose-deck')+btn('House','house','active')}</div>`}
+   ${g.town.tabs('house')}
    <div id="jh-stock">${stock(g.w.stock)}</div>
    <div class="jh-parts">${choices.map(key=>`<button data-do="join-tool-${key}" aria-pressed="${key===h.kind}"><svg viewBox="0 0 33 24" aria-hidden="true"><path d="${icons[key]}"/></svg>${bases[key]||panels[key][0]}</button>`).join('')}</div>
    <div class="jh-options">${button('Access ladder','join-tool-ladder',h.kind==='ladder')+button('Locate deck','join-focus')}</div>
@@ -155,7 +155,7 @@ export function houseHUD(g,stock){
   update('jh-stock',stock(g.w.stock))
   update('jh-quote','<strong>'+text+'</strong>'+(Object.keys(cost).length?stock(cost,g.w.stock,true):!showCredit?'No cost':'')+(showCredit?' + '+stock(t.credit):''))
   // What the house under the pointer has become, or what it still lacks.
-  const chart=g.t&&!g.walker?g.t:g.shore,at=decks(g).find(b=>b.id===(t?.action.id??h.focus))||s,o=g.walker&&nearHouse(rooms(all(g),{ground:chart&&((x,z)=>chart.height(x,z)),wet:chart&&((x,z)=>chart.height(x,z)<-.45)}),at,4)
+  const chart=g.shore,at=decks(g).find(b=>b.id===(t?.action.id??h.focus))||s,o=nearHouse(rooms(all(g),{ground:chart&&((x,z)=>chart.height(x,z)),wet:chart&&((x,z)=>chart.height(x,z)<-.45)}),at,4)
   update('jh-room',o?'<strong>'+o.name+'</strong>'+roomNews(o):'')
   const action=h.base?'Plan foundation'+(s.site?.tied?' · Level matched':''):!t?'Point at a finished deck':
     (h.strip?'Strip':t.old?'Replace':'Fit')+' · '+t.label
@@ -229,11 +229,10 @@ function preview(g,h,target){
   s.error=change.error||''
   if(joinery){
     const next={...b,joinery}
-    if(!g.walker&&g.w.raid)s.error='Defend your home before rebuilding'
-    else if(old&&old.owner!==g.p.id&&b.owner!==g.p.id)s.error='Only its builder can refit this piece'
+    if(old&&old.owner!==g.p.id&&b.owner!==g.p.id)s.error='Only its builder can refit this piece'
     else if(part?.kind==='stairs'&&b.furniture?.some(f=>furniture[f.kind].h>0&&!furnishingClear(next,f.x,f.z,...extents(f))))s.error='Move furniture clear of the stairs'
     else if(Object.entries(cost).some(([k,n])=>g.w.stock[k]<n))s.error='More materials needed'
-    else if([g.walker||g.p,...g.players.filter(o=>o.id!==g.p.id).map(o=>g.walker?o.travel:o)].some(p=>{
+    else if([g.walker,...g.players.filter(o=>o.id!==g.p.id).map(o=>o.travel)].some(p=>{
       if(!p)return false
       if(old&&slot==='loft'&&p.y>b.y+.14&&Math.max(Math.abs(p.x-b.x),Math.abs(p.z-b.z))<=1.5)return true
       return houseCollision(next,p.x,p.y,p.z)&&!houseCollision(b,p.x,p.y,p.z)
