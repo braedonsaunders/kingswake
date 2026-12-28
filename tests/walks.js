@@ -1,0 +1,40 @@
+// Walks every landmark of the lake half a metre at a time. There are a good many
+// of them, so they are dealt out like cards: walks.1.test.js to walks.8.test.js
+// each take their share, and all of them run at once.
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {World} from '../server/world.js'
+import {loadAtlas} from '../server/atlas.js'
+import {sites,siteById,markAt,reachMark,siteBlocked} from '../shared/sites.js'
+import {walkable} from '../shared/lakeside.js'
+export const parts=8
+export const share=k=>sites.filter((_,i)=>i%parts===k-1)
+export function walks(k){
+ const atlas=loadAtlas(),w=new World(null,()=>{}),v=w.w.province,D=.5
+ function flood(s,open){
+  v.sites.open=open
+  const seen=new Set(),q=[],got=new Set()
+  const add=p=>{const k=Math.round(p.x/D)+','+Math.round(p.z/D)+','+Math.round(p.y/.9);if(!seen.has(k)){seen.add(k);q.push(p)}}
+  for(let a=0;a<24;a++){const x=s.x+Math.sin(a*Math.PI/12)*(s.r+6),z=s.z+Math.cos(a*Math.PI/12)*(s.r+6),y=atlas.height(x,z);add({x,z,y:Math.max(y,-.59),swim:y<-.59,depth:0})}
+  const wanted=s.marks.filter(m=>!m.deep)
+  for(let i=0;i<q.length&&got.size<wanted.length;i++){
+   const p=q[i]
+   for(const m of wanted)if(!got.has(m)&&reachMark(p,s,m)){
+    got.add(m)
+    for(const to of [m.go,...Object.values(m.talk?.nodes||{}).flatMap(n=>(n.choices||[]).map(c=>c.go))])if(to){const t=markAt(s,to);assert.ok(!siteBlocked(t.x,t.y,t.z,v.sites),s.id+'.'+m.id+' leads into a wall');add({...t,swim:false,depth:0})}
+   }
+   for(let a=0;a<8;a++){
+    const n={...p},x=(Math.round(p.x/D)+Math.round(Math.sin(a*Math.PI/4)))*D,z=(Math.round(p.z/D)+Math.round(Math.cos(a*Math.PI/4)))*D
+    if(Math.hypot(x-s.x,z-s.z)<=s.r+9&&walkable(w.atlas,n,x,z,v))add(n)
+   }
+  }
+  return wanted.filter(m=>!got.has(m)).map(m=>m.id)
+ }
+ for(const s of share(k))test(s.id+' can be walked to and through',()=>{
+  const gates=[...new Set([...s.solids.map(o=>o.gate),s.solved?.gate].filter(Boolean))]
+  assert.deepEqual(flood(s,Object.fromEntries(gates.map(k=>[s.id+'.'+k,'x']))),[],s.id+' cannot be reached')
+  // And with the gates shut, nobody gets any further than they should.
+  const shut={mine:['heart'],haven:['steward','archive','gardener','window']}[s.id]
+  if(shut)assert.deepEqual(flood(siteById.get(s.id),{}),shut)
+ })
+}

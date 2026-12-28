@@ -18,7 +18,7 @@ const where=p=>p.travel||p.ship
 const reachable=(world,h,r=earshotOf)=>[...world.active.values()].filter(p=>!p.flight&&p.hp>0&&!p.travel?.deck&&!p.resting&&distance(where(p),h)<r)
 const manned=c=>c.near().filter(b=>b.done&&b.kind==='watchtower'&&c.d.folk.some(q=>q.j===b.id))
 const event=(world,c,ev,o={})=>world.emit({type:'hold',op:'raid',id:c.h.id,name:c.h.name,ev,...o})
-const later=(d,now,k=1)=>{d.raidAt=round(now+DAY*(2.3+random()*1.5)*k)}
+const later=(d,now,k=1)=>{d.raidAt=round(now+DAY*(1.7+random())*k)}
 // Under way at the moment, for whoever is firing at things on the water.
 const afloat=new WeakMap(),fleet=world=>{let s=afloat.get(world);if(!s)afloat.set(world,s=new Set());return s}
 export function boatAt(b,time){
@@ -32,20 +32,25 @@ export function boatAt(b,time){
 export function expect(world,c){
  const {w}=world,{h,d}=c,now=w.time
  if(c.call||h.grade<1||d.folk.length<worth||d.raid?.over)return false
- d.raidAt??=round(now+DAY*(.8+random()*.6))
- const s=span(now);if(now<d.raidAt||s<from||s>until||d.feast>now||d.boat)return false
+ d.raidAt??=round(now+DAY*(.2+random()*.16))
+ const s=span(now);if(s<from||s>until||d.feast>now||d.boat)return false
  const near=reachable(world,h);if(!near.length)return false
- return raid(world,c,min(...near.map(p=>distance(where(p),h))))
+ const far=min(...near.map(p=>distance(where(p),h)))
+ // He left a card. Once somebody is back to read it, he does not take long.
+ if(d.card===1){if(far>within*2)return false;d.card=2;d.raidAt=round(now+60+random()*80)}
+ if(now<d.raidAt){if(!d.soon&&d.raidAt-now<150&&far<within*1.6){d.soon=1;event(world,c,'soon')}return false}
+ return raid(world,c,far)
 }
 // Nobody at home and nobody to hear the horn: then he does not call at all. He
 // is a professional, and it would not be fair.
 export function cardLeft(world,c){
- const {d}=c,now=world.w.time;if(d.raid?.over||now<(d.raidAt??Infinity)||reachable(world,c.h).length)return ''
- d.raidAt=round(now+DAY*.6);return 'A person called Grubb came by about raiding us, and was told that you were out. He has left his card, and will try again.'
+ const {d}=c,now=world.w.time;if(d.raid?.over||d.card||now<(d.raidAt??Infinity)||reachable(world,c.h).length)return ''
+ d.card=1;d.raidAt=round(now);return 'A person called Grubb came by about raiding us, and was told that you were out. He has left his card, and will try again.'
 }
 export function raid(world,c,far=0){
  const {w}=world,{h,d}=c,now=w.time;c.now=()=>w.time
  const way=c.row(),L=way&&lengthOf(way.p);if(!way||L<40){d.raidAt=now+DAY;return false}
+ delete d.card;delete d.soon
  const r=d.raid??={n:0,won:0},souls=d.folk.length,retire=r.won>=beaten,size=retire?1:handsOf(souls,r.n,reachable(world,h).length)
  // Whoever is a long way off is given the time to come home.
  const wait=far>within?max(0,far/8.5-L/rowing):0,warned=manned(c).length||c.near().some(b=>b.done&&b.kind==='arch')

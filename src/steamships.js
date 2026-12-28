@@ -1,8 +1,8 @@
 import * as T from 'three'
 import {ships,steamAt,lagOf,stopped,hull,line,wheelGone} from '../shared/steamers.js'
-import {windAt} from '../shared/navy.js'
+import {windAt,apparentWind} from '../shared/navy.js'
 import {Y0,Y1,Y2,stacks,saloon,office,main,plank,aboard,toWorld,toShip} from '../shared/steamDeck.js'
-import {steamship,assemble,nameplate,glows,BEAM} from './steamship.js'
+import {steamship,assemble,nameplate,glows,BEAM,ensign,truck} from './steamship.js'
 import {wheel} from '../shared/steamDeck.js'
 import {carry} from './optics.js'
 import {makeSteamFolk} from './steamFolk.js'
@@ -70,6 +70,40 @@ function tablecloth(){
  o.add(pole,cloth);o.wave=t=>{const p=g.attributes.position;for(let i=0;i<p.count;i++){const X=rest[i*3],Y=rest[i*3+1],k=X/3.35;p.setXYZ(i,X*(1-.06*k),Y-.16*k*k+.05*k*sin(t*5+X*3),k*.24*sin(t*6.4-X*3.4+Y)+k*.1*sin(t*3.1+Y*2))}p.needsUpdate=true;g.computeVertexNormals()}
  return o
 }
+// Her colours: the ensign on its staff and a long pennant at the masthead. One
+// piece of painted cloth to each house on the lake: a paddle wheel, on white.
+const bolts=new Map()
+function bolt(colour){
+ let m=bolts.get(colour);if(m)return m
+ const W=384,H=208,c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d'),tint='#'+new T.Color(colour).getHexString(),gold='#d9a441',cream='#f1e8d4'
+ x.fillStyle=tint;x.fillRect(0,0,W,H);x.fillStyle=cream;x.fillRect(0,H*.13,W,H*.075);x.fillRect(0,H*.795,W,H*.075)
+ x.beginPath();x.arc(W*.36,H/2,H*.27,0,7);x.fill();x.strokeStyle=tint;x.lineWidth=7;x.beginPath();x.arc(W*.36,H/2,H*.205,0,7);x.stroke();x.lineWidth=5
+ for(let i=0;i<10;i++){const a=i*PI/5;x.beginPath();x.moveTo(W*.36,H/2);x.lineTo(W*.36+H*.235*cos(a),H/2+H*.235*sin(a));x.stroke()}
+ x.fillStyle=gold;x.beginPath();x.arc(W*.36,H/2,H*.055,0,7);x.fill()
+ // The weave, the hem at the staff, and what a season of soot does to the fly.
+ for(let i=0;i<W;i+=3){x.fillStyle='rgba(20,14,8,'+(.02+.05*((i*7919)%97)/97)+')';x.fillRect(i,0,1,H)}
+ x.fillStyle='rgba(60,42,24,.4)';x.fillRect(0,0,7,H);const soot=x.createLinearGradient(W*.45,0,W,0);soot.addColorStop(0,'rgba(45,38,32,0)');soot.addColorStop(1,'rgba(45,38,32,.3)');x.fillStyle=soot;x.fillRect(0,0,W,H)
+ // Cut to a swallow's tail.
+ x.globalCompositeOperation='destination-out';x.beginPath();x.moveTo(W+2,-2);x.lineTo(W+2,H+2);x.lineTo(W*.77,H/2);x.closePath();x.fill()
+ const map=new T.CanvasTexture(c);map.colorSpace=T.SRGBColorSpace;map.anisotropy=8
+ bolts.set(colour,m=new T.MeshStandardMaterial({name:'Steamer · colours',map,alphaTest:.5,side:T.DoubleSide,roughness:.86}));return m
+}
+function colours(colour){
+ const o=new T.Group(),list=[];o.name='Colours'
+ for(const [at,L,H,n] of [[ensign,3.3,1.8,18],[truck,2.9,.62,14]]){
+  const g=new T.PlaneGeometry(L,H,n,5).translate(L/2,-H/2,0),m=new T.Mesh(g,bolt(colour));m.name='Cloth';m.position.set(0,at.y,at.z);o.add(m);list.push({m,g,L,rest:g.attributes.position.array.slice()})
+ }
+ // Lying down the wind she feels, which is mostly her own.
+ o.fly=(t,at)=>{
+  const w=apparentWind(at,windAt(t)),k=min(1,w.speed/14),lee=max(-1.95,min(1.95,Math.atan2(sin(w.rel-PI),cos(w.rel-PI))))
+  list.forEach(({m,g,L,rest},j)=>{
+   m.rotation.y=-PI/2-lee;const p=g.attributes.position,a=t*(4.6+1.5*j)+j*2
+   for(let i=0;i<p.count;i++){const X=rest[i*3],Y=rest[i*3+1],e=X/L,limp=(1-k)*.62+.06;p.setXYZ(i,X*(1-.3*limp*e),Y-L*limp*e*e*.75+.045*e*sin(a+X*2.4),max(0,e)**.7*(.2*sin(a*1.1-X*2.7+Y*.8)+.07*sin(a*1.9-X*5+Y*2)))}
+   p.needsUpdate=true;g.computeVertexNormals()
+  })
+ }
+ return o
+}
 export function makeSteamships(scene,chart,g,throng,quality,u){
  const low=quality==='low',root=new T.Group();root.name='Steamers';scene.add(root)
  const smoke=reek(u),foam=wash(u);root.add(smoke.mesh,foam.mesh)
@@ -91,13 +125,14 @@ export function makeSteamships(scene,chart,g,throng,quality,u){
   if(k==='far'){o.add(assemble(kit.far,c,{shadow:false}));o.engine=engine(l,false);o.add(o.engine)}
   else if(k==='near'){
    o.add(assemble(kit.near,c,{shadow:!low}));o.engine=engine(l,true);o.add(o.engine)
-   o.planks=[-1,1].map(f=>{const p=assemble(kit.plank,c,{shadow:!low});p.position.set(f*(plank.x-.35),Y0+.03,plank.z);p.rotation.set(0,f*PI/2,0,'YXZ');o.add(p);return p})
+   o.planks=[-1,1].map(f=>{const p=assemble(kit.plank,c,{shadow:!low});p.position.set(f*(plank.x-.35),Y0+.03,plank.z);p.rotation.set(0,f*PI/2,0,'YXZ');p.rails=assemble(kit.rails,c,{shadow:!low});p.add(p.rails);o.add(p);return p});o.blinds=assemble(kit.blinds,c,{shadow:false});o.add(o.blinds)
    carry(o,8.2,Y2+9,24.5,-1)
   }else{o.add(assemble(kit.rooms,c));o.box=assemble(kit.box,c);o.box.position.set(aboard.box.x-.1,Y0,aboard.box.z);o.box.rotation.y=PI/2;o.lid=assemble(kit.lid,c);o.lid.position.set(-.4,.1,.38);o.box.add(o.lid,assemble(kit.loot,c));o.add(o.box)}
   const name=new T.Mesh(kit.letters,lead(l));if(k!=='rooms')o.add(name)
+  if(k!=='rooms')o.add(o.colours=colours(c))
   root.add(o);return o
  }
- function drop(l,k){const o=l[k];if(!o)return;o.traverse(q=>{if(q.isBatchedMesh)q.dispose?.();if(q.name==='Fire')q.geometry.dispose()});o.removeFromParent();l[k]=null}
+ function drop(l,k){const o=l[k];if(!o)return;o.traverse(q=>{if(q.isBatchedMesh)q.dispose?.();if(q.name==='Fire'||q.name==='Cloth')q.geometry.dispose()});o.removeFromParent();l[k]=null}
  function draw(dt,camera){
   const time=told?clock:now(dt),{x:ex,y:ey,z:ez}=camera.position,reach=low?1700:ey>120?5200:3200,day=g.day??1
   told=false;kit??=steamship()
@@ -112,6 +147,8 @@ export function makeSteamships(scene,chart,g,throng,quality,u){
    const inside=near&&l.d<62;if(inside&&!l.rooms)l.rooms=build(l,'rooms');if(l.rooms&&!inside)l.d>120?drop(l,'rooms'):l.rooms.visible=false
    if(l.near)l.near.visible=near;if(l.far)l.far.visible=far;if(l.rooms&&inside)l.rooms.visible=true
    for(const o of [l.near,l.far,l.rooms])if(o?.visible){o.position.set(at.x,0,at.z);o.rotation.y=-at.yaw}
+   // Past a kilometre a flag is four dots, and four dots do not flap.
+   const cloth=(near?l.near:far?l.far:null)?.colours;if(cloth&&(l.d<900||!cloth.set)){cloth.fly(time,at);cloth.set=true}
    const e=(near?l.near:far?l.far:null)?.engine
    if(e){
     const a=l.turn,k=Math.asin(-cos(a)*.95/BEAM.arm);e.wheel.rotation.x=a;e.beam.rotation.x=k
@@ -121,7 +158,9 @@ export function makeSteamships(scene,chart,g,throng,quality,u){
    }
    if(near){
     const out=at.port&&at.at>4&&at.left>9;l.gang=T.MathUtils.damp(l.gang??(out?1:0),out?1:0,2.2,dt)
-    l.near.planks.forEach((p,j)=>{const k=j?l.gang:0;p.rotation.x=(1-k)*-1.42+k*.2;p.visible=true})
+    l.near.planks.forEach((p,j)=>{const k=j?l.gang:0;p.rotation.x=(1-k)*-1.42+k*.2;p.rails.visible=k>.6})
+    // Beyond a stone's throw nobody has furnished the office.
+    l.near.blinds.visible=!(l.rooms&&inside)
    }
    // Smoke.
    if(ns<steamers&&l.d<(low?5000:12000)){

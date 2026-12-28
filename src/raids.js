@@ -62,6 +62,7 @@ export function makeRaids(g){
   const k=m.down===1?'One of them is having a lie-down in the ferns. ':m.down?inWords(m.down)+' of them are having a lie-down in the ferns. ':''
   const o={t:h.name,m:inWords(m.men||0),n:m.took&&upper(m.took),l:m.took?' '+upper(m.took)+' went along with them, in the confusion.':'',k:m.ev==='some'?m.down===1?'is one of them':'are '+inWords(m.down).toLowerCase()+' of them':k,f:upper(far(d))+' '+winds[round(atan2(q.x-h.x,h.z-q.z)/(Math.PI/4)+8)%8]}
   const say=(key,x={})=>g.places.say(word(cards[key][0],o),word(cards[key][1],o),{kind:h.name,time:7,now:true,...x})
+  if(m.ev==='soon')return say('soon',{kind:'On the water'})
   if(['sight','late','far'].includes(m.ev)){
    if(m.retire){if(m.ev!=='far')say('retire',{kind:'On the water'});return}
    g.sound?.play(m.ev==='sight'?'bell-alarm':'horn',.9);if(m.ev==='far')setTimeout(()=>g.sound?.play('horn',.6),1900)

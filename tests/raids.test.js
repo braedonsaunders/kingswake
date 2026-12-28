@@ -8,6 +8,7 @@ import {tickMarches} from '../server/marches.js'
 import {boatAt,struckRaid} from '../server/raids.js'
 import {outpostError} from '../shared/lakeside.js'
 import {DAY,span} from '../shared/holds.js'
+import {stageFor} from '../shared/works.js'
 import {pages,handsOf,strength,needed,beaten} from '../shared/raids.js'
 const X=-18390,Z=2271,{sin,cos,PI,round,hypot}=Math
 function town(o={}){
@@ -71,4 +72,27 @@ test('with nobody within hearing he leaves a card, and nothing is taken',()=>{
 })
 test('whoever goes down in a town of their own wakes up in it',()=>{
  const t=town();t.talk();t.say('fight');t.run(3);t.p.hp=0;t.world.marches.rescue(t.p.travel.id?t.p.travel:t.p);assert.equal(t.p.hp,60);assert.ok(hypot(t.p.travel.x-t.h.x,t.p.travel.z-t.h.z)<60);const e=t.heard.filter(m=>m.type==='expedition'&&m.fell).at(-1);assert.equal(e.fell,t.h.name)
+})
+test('the first call comes within a quarter of an hour of play, and the glass shows him before the horn',()=>{
+ const t=town();delete t.d.raidAt;delete t.d.raid;const now=t.world.w.time;t.run(6);assert.ok(t.d.raidAt>now+DAY*.19&&t.d.raidAt<now+DAY*.37,'due in '+(t.d.raidAt-now)+' s')
+ assert.equal(t.ev('soon').length,0);t.d.raidAt=t.world.w.time+140;assert.ok(t.run(8,()=>t.ev('soon').length));assert.ok(!t.call());t.run(60);assert.equal(t.ev('soon').length,1)
+ assert.ok(t.run(120,()=>t.call()?.k==='raid'),'nobody came');assert.equal(t.ev('soon').length,1);assert.ok(!t.d.soon)
+})
+test('nobody at home: one card, and he comes when there is somebody to read it',()=>{
+ const t=town(),q=t.p.travel,home={...q},cards=()=>t.d.log.filter(l=>/left his card/.test(l[1])).length;Object.assign(q,{x:X+9000,z:Z});t.d.raidAt=t.world.w.time;const before=cards()
+ // Mornings are when the card is found. Two of them pass, and there is still only one.
+ for(let i=0;i<2;i++){const w=t.world.w;w.time+=1700-span(w.time);t.run(6);w.time+=2300-span(w.time);t.run(8);w.time+=400;t.run(6)}
+ assert.equal(cards()-before,1);assert.equal(t.d.card,1);assert.ok(!t.call(),'he called on an empty town')
+ Object.assign(q,home);const w=t.world.w;w.time+=((400-span(w.time))+DAY)%DAY;const back=w.time;t.run(6);assert.equal(t.d.card,2);assert.ok(t.d.raidAt-back<150&&t.d.raidAt>back+50)
+ assert.ok(t.run(170,()=>t.call()?.k==='raid'),'he forgot');assert.ok(!t.d.card)
+})
+test('a fisher called away in the middle of building a stage goes back and builds it',()=>{
+ const t=town(),b=t.v.builds.find(b=>b.kind==='store');b.kind='fishery';delete b.stage
+ let spot=null;for(let r=8;r<44&&!spot;r+=2)for(let i=0;i<24&&!spot;i++)for(let k=0;k<4&&!spot;k++){const o={...b,x:round(X+r*sin(i*PI/12)),z:round(Z+r*cos(i*PI/12)),r:k};if(!outpostError({...t.v,builds:t.v.builds.filter(a=>a!==b)},t.world.atlas,o)&&stageFor(o,t.world.atlas))spot=o}
+ assert.ok(spot);Object.assign(b,{x:spot.x,z:spot.z,r:spot.r});t.d.raidAt=1e9;for(const q of t.d.folk)q.j=0;const q=t.d.folk[1];Object.assign(q,{j:b.id,own:0})
+ assert.ok(t.run(400,()=>q.a==='hammer'&&q.j===b.id),'nobody began');assert.ok(!b.stage)
+ // The lake is put away at that very moment, and taken out again.
+ const world=new World(JSON.parse(JSON.stringify(t.world.save())),()=>{}),w=world.w,o=w.province.builds.find(o=>o.id===b.id);world.add('k','Tester');assert.ok(!o.stage)
+ for(let i=0;i<6000&&!o.stage;i++){w.time=round((w.time+.1)*10)/10;tickHolds(world)}
+ assert.ok(o.stage,'they never went back to it')
 })

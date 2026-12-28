@@ -16,6 +16,8 @@ const someone=(p,near,far,up=1.6)=>{const a=random()*2*PI,d=between(near,far);re
 // Watches the state of the game and decides what is heard: beds, weather,
 // wildlife, the mood of the score and who has something to say. It only
 // reads. Everything it needs is in the shared game object.
+// Frogs live in the reeds, not in the middle of eleven miles of water.
+const reeds=(chart,p)=>{if(!chart)return 0;let n=0;for(let i=0;i<8;i++)if(chart.height(p.x+90*Math.sin(i*Math.PI/4),p.z+90*Math.cos(i*Math.PI/4))>-.4)n++;return n?Math.min(.5,.15+n*.1):0}
 export class Director{
  constructor(sound){this.sound=sound;this.at={};this.reset()}
  reset(){this.was=null;this.foes=new Map();this.fleet=new Map();this.guards=new Map();this.doors=new Map();this.seen=null;this.hold={};this.town=null}
@@ -60,7 +62,7 @@ export class Director{
   const trees=afloat?.12:1;put('pines',(.09+.15*day)*(1-wet*.8)*open*trees);put('canopy',(.05+.4*storm+.12*rain)*(1-wet*.7)*open*trees)
   put('birds',(town?.09:.26)*clamp((day-.25)*1.6)*(1-wet*.6)*(1-rain)*open*(afloat?.25:1))
   put('crickets',.15*clamp(night*1.5-.4)*(1-rain)*(1-storm)*open*(afloat?0:1))
-  put('night',.17*clamp(night*1.4-.3)*open);put('frogs',.17*clamp(night*1.5-.5)*wet*(1-storm)*open*(ship?.35:1))
+  put('night',.17*clamp(night*1.4-.3)*open);put('frogs',.17*clamp(night*1.5-.5)*wet*(1-storm)*open*(afloat?reeds(chart,p):1))
   if(tunnel){put('hollow',.2);put('drip',.24)}
   if(submerged){for(const k in plan)plan[k]*=.12;put('deep',.5)}
   if(rain>.02||storm>.1){

@@ -3,7 +3,7 @@
 // happened since the first fire.
 import {grades,traits,wants,jobs,goalsOf,DAY,span,partOf} from '../shared/holds.js'
 import {roleOf,betterment,gains,finer} from '../shared/works.js'
-import {matterById,fill,asks,gifts,feelings,tableOf,meals,fuelOf,edgeOf,hone,keepOf,keepers,roomFor,storesOf,party,invite,appetite,bakes,dayOf} from '../shared/townLife.js'
+import {matterById,fill,asks,gifts,feelings,tableOf,meals,fuelOf,edgeOf,hone,keepOf,keepers,roomFor,storesOf,party,invite,dietOf,dayOf} from '../shared/townLife.js'
 import {plans,goods,distance} from '../shared/rules.js'
 import {placeById} from '../shared/gazetteer.js'
 import {ownId} from '../shared/harbours.js'
@@ -41,10 +41,10 @@ export function makeTownBook({g,send,slots,called,jobName,arrivals,barge,seek}){
  }
  function how(h,d,t){
   const n=d.folk.length,s=g.w.stock,row=(k,name,v,tone='')=>`<div class="hb-how ${tone}"><i>${icon(k)}</i><span>${name}<small>${v}</small></span></div>`;if(!n)return ''
-  const eat=n*DAY/appetite(h.grade)*(t.count('kitchen')&&d.table?.bread>g.w.time-DAY?bakes:1),days=s.food/eat,fuel=fuelOf(t.done,d.folk),burn=fuel.reduce((a,f)=>a+f.n,0),nights=s.wood/max(1,burn),[,edge]=edgeOf(d.edge??100),on=tableOf(d,g.w.time),mean=round(d.folk.reduce((a,q)=>a+q.m,0)/n)
+  const eat=dietOf(n+(d.kids?.length||0)*.5,h.grade,t.count('kitchen')&&d.table?.bread>g.w.time-DAY),fare=d.fare,days=s.food/eat,fuel=fuelOf(t.done,d.folk),burn=fuel.reduce((a,f)=>a+f.n,0),nights=s.wood/max(1,burn),[,edge]=edgeOf(d.edge??100),on=tableOf(d,g.w.time),mean=round(d.folk.reduce((a,q)=>a+q.m,0)/n)
   const span_=(x,one,many)=>x<.75?'less than a '+one:x<1.5?'about a '+one:x>30?'a long time':'about '+round(x)+' '+many
   return row('people',mean>81?'They would not live anywhere else':mean>63?'People are content':mean>45?'Getting by':mean>25?'People are restless':'They are thinking of leaving',t.beds<n?`${n} people and ${t.beds} ${t.beds===1?'bed':'beds'}`:`${n} ${n===1?'person':'people'}, a bed for everybody`,mean<46?'bad':'')+
-   row('food',d.hungry?'Nothing to eat':'Food for '+span_(days,'day','days'),`They eat ${round(eat)} rations a day, and a day is forty minutes`,d.hungry||days<.75?'bad':'')+
+   row('food',d.hungry?'Nothing to eat':'Food for '+span_(days,'day','days'),`They eat about ${round(eat)} a day.${fare?.was?` Yesterday ${round(fare.was[0])} came in and ${round(fare.was[1])} were eaten.`:''}${fare?` Today so far: ${round(fare.in)} in, ${round(fare.out)} eaten.`:' A day is forty minutes.'}`,d.hungry||days<.75?'bad':'')+
    row('wood',d.cold?'The fires went out last night':'Wood for '+span_(nights,'day','days'),fuel.length?`The fires take ${round(burn)} timber a day`:'',d.cold||nights<.75?'bad':'')+
    row('ore','Tools: '+edge.toLowerCase(),(d.edge??100)<66?t.count('smithy')?'The forge sees to them, if there is iron':`They blunt with use. ${b_('hone','Sharpen them '+cost({ore:hone.ore,wood:hone.wood}),'in',can({ore:hone.ore,wood:hone.wood})?'':'disabled')}`:'Work goes at full speed',(d.edge??100)<14?'bad':'')+
    row('compass','On the table: '+(on.length?list(on.map(k=>meals[k].toLowerCase())):'whatever there is'),on.length<2?'A second kind of food would cheer everybody up':on.length<4?'Something different would still be welcome':'Nobody can think of anything to complain about')

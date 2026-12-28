@@ -59,6 +59,7 @@ export const counted=(o,ok)=>ok?'“'+s(o.souls,'soul','souls')+(o.towers?', a t
  :'“'+s(o.souls,'soul','souls')+(o.towers?' and a tower':'')+'. One of them is holding a ladle.” He puts the pencil behind his ear. “No, I think we shall manage.”'
 // ---- What goes up on the screen --------------------------------------------
 export const cards={
+ soon:['A grey boat, a long way out','It has gone past the point twice, slowly. Somebody aboard is counting the roofs with a pencil.'],
  sight:['A grey boat, straight for {t}','Somebody has blown the horn. {m} of them, and one is standing up in the bow, waving in a friendly way.'],
  late:['A grey boat, almost at {t}','Nobody was watching the water. A guard tower would have seen them half a lake off.'],
  far:['The horn at {t}','{f} from here. A grey boat is rowing in, and the people at home would rather not be alone.'],

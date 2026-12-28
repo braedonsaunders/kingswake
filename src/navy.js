@@ -325,7 +325,7 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
   if(code==='KeyL')return g.aside(()=>{g.navPaused=true;g.quests.open()})
   if(code==='KeyJ')return g.aside(()=>{g.navPaused=true;g.openBook()})
   if(code==='KeyO'){if(!g.hail?.hail())note('Nobody near enough to call to');return}
-  if(code==='KeyT'&&!enemies().some(e=>range(s,e)<900)){g.helm.view=viewYaw;return g.scope.set(true)}
+  if(code==='KeyT'&&!enemies().some(e=>range(s,e)<900)){g.helm.view=viewYaw;return g.scope.key(true)}
   if(g.scope.on&&code==='KeyE'){const n=g.scope.mark();if(n){note('Pinned  ·  '+n);return}}
   if(code==='KeyG')return raise('keyboard')
   if(code==='KeyY'||code==='Home')return recenter()
@@ -481,7 +481,7 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
    if(mine&&performance.now()>calm)handle('pause')
   })
   if(page!=='helm')release()
-  on(window,'keydown',down);on(window,'keyup',e=>{keys.delete(e.code);if(e.code==='KeyT')g.scope.set(false);if(e.code==='KeyG'&&aim?.source==='keyboard')lower()});on(window,'blur',blur)
+  on(window,'keydown',down);on(window,'keyup',e=>{keys.delete(e.code);if(e.code==='KeyT')g.scope.key(false);if(e.code==='KeyG'&&aim?.source==='keyboard')lower()});on(window,'blur',blur)
   // Pointer events only report the first press and last release of a
   // mouse chord. Individual button events keep aim and trigger independent.
   on(window,'mousedown',startDrag);on(window,'mousemove',move);on(window,'mouseup',endDrag)

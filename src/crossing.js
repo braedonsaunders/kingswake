@@ -15,6 +15,7 @@ import {distance,inside,plans,strokes,brushAt,reach} from '../shared/rules.js'
 import {realmLand,townAt,walkable} from '../shared/lakeside.js'
 import {realmNPC,realmObjective} from '../shared/realm.js'
 import {nearestLadder} from '../shared/foundation.js'
+import {partOf} from '../shared/holds.js'
 import {aimLog,settleTime,treeStrikes,rockStrikes} from '../shared/woods.js'
 import {aimGrove} from '../shared/grove.js'
 import {beltSlots,toolLine} from './pack.js'
@@ -185,7 +186,9 @@ export async function crossing(g,view,api){
   const kid=g.youngsters.at()
   if(kid)add(.85,kid,{focus:true,text:g.youngsters.label(kid),go:()=>g.youngsters.talk(kid)})
   const bed=g.town.bunk()
-  if(bed)add(1.3,null,{text:bed,go:()=>g.town.turnIn()})
+  // Whoever is being looked in the face is spoken to first, however late it is.
+  const met=[settler?.f,kid].some(o=>{const dx=o?.x-q.x,dz=o?.z-q.z,d=Math.hypot(dx,dz);return d<2.3&&(dx*Math.sin(q.yaw)-dz*Math.cos(q.yaw))/d>.97})
+  if(bed)add(met?1.7:partOf(g.w.time)==='night'?3.1:2.3,null,{text:bed,go:()=>g.town.turnIn()})
   const one=asker(),host=barkeep(one)
   if(one)add(1.3,g.questFolk.of(one).at,{focus:true,text:g.questFolk.of(one).thing?'<em class="tale">'+one.page.task+'</em>':g.questFolk.of(one).name+'  ·  <em class="tale">'+one.story.title+'</em>',go:()=>g.quests.talk(one)})
   if(host)add(1.25,host.bar,{focus:true,text:g.keeper.prompt(host),go:()=>g.keeper.talk(host)})

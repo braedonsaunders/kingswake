@@ -51,6 +51,8 @@ export async function voyage(name,setup,{width=1440,height=860,quality='balanced
  },{code,token,quality,options})
  await page.goto('http://127.0.0.1:'+line.match(/listening on (\d+)/)[1]+'/')
  await page.click('[data-do="continue"]')
+ // However many of these run at once, nothing begins behind the loading screen.
+ await page.waitForFunction(()=>document.getElementById('loading')?.hidden&&JSON.parse(window.render_game_to_text()).mode!=='loading',null,{timeout:60000,polling:150})
  const state=()=>page.evaluate(()=>JSON.parse(window.render_game_to_text()))
  async function until(test,t=20000){
   const end=Date.now()+t

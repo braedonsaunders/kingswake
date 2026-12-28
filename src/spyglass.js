@@ -24,6 +24,12 @@ export function makeSpyglass(g){
   g.sound?.play(on?'glass-open':'glass-shut',.7)
  }
  q.set=set
+ // Held, it comes down when it is let go. A tap leaves it up until the next one.
+ let since=0,tapped=false
+ q.key=down=>{
+  if(down){tapped=q.on;since=performance.now();set(!q.on)}
+  else if(!tapped&&performance.now()-since>280)set(false)
+ }
  q.reach=()=>(strong()?9:4.5)*q.power
  // Called by whichever camera is live, after it has chosen its own view.
  q.lens=(dt,fov)=>{

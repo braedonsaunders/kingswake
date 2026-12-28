@@ -201,7 +201,7 @@ export function makeEagle(h,{chart,g,palette,splash}){
  let was=-1,yaw=h.seed*tau,bank=0,vyaw=0
  return {group:root,bird,dispose(){bird.dispose()},
   tend(home,foe,gap,shy,clock,dt,q){
-   const t=outingTime(h,clock),on=o&&onWing(o,t),heard=(name,p)=>g.sound?.near(name,p,q);let at
+   const t=outingTime(h,clock),on=o&&onWing(o,t),heard=(name,p)=>{if(name!=='eagle'||(g.day??1)>.3)g.sound?.near(name,p,q)};let at
    const passed=x=>was>=0&&was<x&&t>=x&&t-was<2
    if(on){
     const [x,y,z]=on.p,[vx,vy,vz]=on.v,flat=hypot(vx,vz),to=atan2(vx,-vz),turn=wrap(to-yaw);yaw+=turn*min(1,dt*7);vyaw=mix(vyaw,turn*7,min(1,dt*3));bank+=(max(-.95,min(.95,vyaw*flat/14))-bank)*min(1,dt*3)

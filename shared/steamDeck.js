@@ -82,6 +82,24 @@ export function pacing(q,dx,dz){
  }
  return moved
 }
+// Whoever is walking at the foot of a stair, or at a door, and is half a pace to
+// one side of it, meant the stair. Returns the step they meant.
+const doors=[[main.x,(office.door[0]+office.door[1])/2,'x',Y0],...[saloon.z0,saloon.z1].map(z=>[0,z,'z',Y1]),[0,house.z1,'z',Y2]]
+export function meant(q,dx,dz){
+ const l=hypot(dx,dz);if(l<1e-5)return [dx,dz]
+ const pull=off=>abs(off)<.03||abs(off)>1.05?0:max(-.6*l,min(.6*l,off))
+ for(const s of stairs){
+  const up=s.head>s.foot?1:-1,c=(s.x0+s.x1)/2
+  if(dz*up>.6*l&&abs(q.y-s.y0)<.5){const d=(s.foot-q.z)*up;if(d>-.4&&d<1.5)return [dx+pull(c-q.x),dz]}
+  if(dz*up<-.6*l&&abs(q.y-s.y1)<.5){const d=(q.z-s.head)*up;if(d>-.4&&d<1.5)return [dx+pull(c-q.x),dz]}
+ }
+ for(const [x,z,way,y] of doors){
+  if(abs(q.y-y)>.5)continue
+  const f=way==='x'?dx:dz,d=way==='x'?x-q.x:z-q.z;if(abs(f)<.6*l||d*f<0&&abs(d)>.3||abs(d)>1.2)continue
+  const e=pull(way==='x'?z-q.z:x-q.x);if(e)return way==='x'?[dx,dz+e]:[dx+e,dz]
+ }
+ return [dx,dz]
+}
 // Whether there is nothing but water past the rail in this direction. Beside
 // the paddle box there is a paddle box.
 export function overside(q,dx,dz){

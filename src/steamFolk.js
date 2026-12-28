@@ -20,7 +20,7 @@ export function makeSteamFolk(g,throng,quality){
   const n=l.s.n*61+11,o={id:l.s.id,all:[],seats:new Map()};let i=0
   const add=(role,as,at,clip,prop)=>{const e={role,at,clip,who:make(as,n+i++*17,prop,hats[role]),as};o.all.push(e);return e}
   add('captain','captain',crew.captain,'wheel');add('steward','cook',crew.steward,'browse');add('aunt','crone',crew.aunt,'sit');add('gambler','merchant',crew.gambler,'dine')
-  add('fiddler','rover',crew.fiddler,'lute','lute');add('player','sailor',{...band[1],l:1},'fiddle','fiddle')
+  add('fiddler','rover',crew.fiddler,'fiddle','fiddle');add('player','sailor',{...band[1],l:1},'lute','lute')
   add('purser',lady(l.s.id)?'maid':'clerk',null,'tally');add('hand','sailor',{x:4.5,z:-5.3,l:0,a:-PI/2},'idle');add('hand','deckhand',{x:-1.9,z:-15.6,l:0,a:2.4},'mend')
   return o
  }
@@ -47,8 +47,8 @@ export function makeSteamFolk(g,throng,quality){
     if(e.role==='captain'&&abs(s.speed)<.2)clip='gaze'
     if((e.role==='fiddler'||e.role==='player')&&(hour<430||hour>1560||loud)){if(hour<430||hour>1560){e.who.hide();e.gone=true;continue}clip='gaze'}
     e.gone=false
-    if(D&&(o.talk===e.role||loud&&hypot(D.x-at.x,D.z-at.z)<9&&!seated.has(clip))){e.lx=at.x;e.lz=at.z;a=facing(e);if(clip!=='lute'||loud)clip='idle'}
-    put(e,at.x,at.z,y,a,clip,t,clip!=='fiddle'&&e.role==='player'?null:undefined)
+    if(D&&(o.talk===e.role||loud&&hypot(D.x-at.x,D.z-at.z)<9&&!seated.has(clip))){e.lx=at.x;e.lz=at.z;a=facing(e);if(clip!==e.clip||clip!=='lute'&&clip!=='fiddle'||loud)clip='idle'}
+    put(e,at.x,at.z,y,a,clip,t,e.clip==='fiddle'&&clip!=='fiddle'?null:undefined)
    }
    // Passengers. A good half are here for the day; the others change at every town.
    const day=today(time),to=code(s.port||s.to),want=full(hour),seen=new Set();let n=0

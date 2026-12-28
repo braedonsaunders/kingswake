@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {readFileSync} from 'node:fs'
+import {readFileSync,readdirSync} from 'node:fs'
+import {parts,share} from './walks.js'
 import {echoById} from '../shared/echoes.js'
 import {World} from '../server/world.js'
 import {loadAtlas} from '../server/atlas.js'
@@ -73,33 +74,9 @@ test('every place is complete: its pages, gifts, rumours, maps and sounds all ex
  for(const n of [0,1,2,3])assert.ok(fx['note'+n]?.at.length)
 })
 
-test('every place can be walked to and through, and gates keep people out until they open',()=>{
- const {w,v}=party(),D=.5
- function flood(s,open){
-  v.sites.open=open
-  const seen=new Set(),q=[],got=new Set()
-  const add=p=>{const k=Math.round(p.x/D)+','+Math.round(p.z/D)+','+Math.round(p.y/.9);if(!seen.has(k)){seen.add(k);q.push(p)}}
-  for(let a=0;a<24;a++){const x=s.x+Math.sin(a*Math.PI/12)*(s.r+6),z=s.z+Math.cos(a*Math.PI/12)*(s.r+6),y=atlas.height(x,z);add({x,z,y:Math.max(y,-.59),swim:y<-.59,depth:0})}
-  const wanted=s.marks.filter(m=>!m.deep)
-  for(let i=0;i<q.length&&got.size<wanted.length;i++){
-   const p=q[i]
-   for(const m of wanted)if(!got.has(m)&&reachMark(p,s,m)){
-    got.add(m)
-    for(const to of [m.go,...Object.values(m.talk?.nodes||{}).flatMap(n=>(n.choices||[]).map(c=>c.go))])if(to){const t=markAt(s,to);assert.ok(!siteBlocked(t.x,t.y,t.z,v.sites),s.id+'.'+m.id+' leads into a wall');add({...t,swim:false,depth:0})}
-   }
-   for(let a=0;a<8;a++){
-    const n={...p},x=(Math.round(p.x/D)+Math.round(Math.sin(a*Math.PI/4)))*D,z=(Math.round(p.z/D)+Math.round(Math.cos(a*Math.PI/4)))*D
-    if(Math.hypot(x-s.x,z-s.z)<=s.r+9&&walkable(w.atlas,n,x,z,v))add(n)
-   }
-  }
-  return wanted.filter(m=>!got.has(m)).map(m=>m.id)
- }
- for(const s of sites){
-  const gates=[...new Set([...s.solids.map(o=>o.gate),s.solved?.gate].filter(Boolean))]
-  assert.deepEqual(flood(s,Object.fromEntries(gates.map(k=>[s.id+'.'+k,'x']))),[],s.id+' cannot be reached')
- }
- assert.deepEqual(flood(siteById.get('mine'),{}),['heart'])
- assert.deepEqual(flood(siteById.get('haven'),{}),['steward','archive','gardener','window'])
+test('every place is on somebody’s round, so that all of them are walked',()=>{
+ const files=readdirSync(new URL('.',import.meta.url)).filter(f=>/^walks\.\d+\.test\.js$/.test(f)).map(f=>+f.split('.')[1]).sort((a,b)=>a-b)
+ assert.deepEqual(files,Array.from({length:parts},(_,i)=>i+1));assert.deepEqual(files.flatMap(share).map(s=>s.id).sort(),sites.map(s=>s.id).sort());assert.ok(siteById.has('mine')&&siteById.has('haven'))
 })
 
 test('the four locks of the lake open only when they are read correctly',()=>{

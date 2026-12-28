@@ -8,7 +8,7 @@ const {abs,min,max,sin,cos}=Math
 export const works={
  camp:{name:'Founding fire',group:'found',w:6,d:6,cost:{wood:2},beds:0,
   desc:'Light a fire and give the place a name. A boat with two settlers will see the smoke.',
-  solids:[[0,0,1.2,1.2,.6],[-2.45,-2.3,.4,.4,4],[1.9,-2.05,1.9,1.5,1.5]],
+  solids:[[0,0,1.2,1.2,.6],[-2.45,-2.3,.4,.4,4],[1.9,-2.05,2.05,1.8,1.5]],
   spots:[[0,1.75,0,'warm'],[1.75,0,1.571,'warm'],[-1.75,0,-1.571,'warm'],[1.3,1.3,.785,'warm'],[-1.3,1.3,-.785,'warm'],[0,-1.9,3.142,'warm'],[-1.35,-1.3,-2.356,'warm']]},
  cabin:{name:'Settlers’ cabin',group:'home',w:5,d:4,floor:true,cost:{wood:8,stone:2},beds:2,
   desc:'A dry log cabin for two. Settlers sail in when a bed is waiting and there is food in store.'},
@@ -27,7 +27,7 @@ export const works={
  fishery:{name:'Fishing stage',group:'work',w:5,d:4,cost:{wood:6},jobs:2,job:'fisher',needs:'shore',
   desc:'Drying racks, a net loft and somewhere to split the catch. Two fishers feed ten people.',
   solids:[[-1.35,-1,2.1,1.6,2.4],[1.55,-.9,1.7,.5,1.9],[1.55,.6,1.7,.5,1.9],[-1.3,1.05,1.3,.6,.85]],
-  spots:[[-1.3,.35,0,'mend'],[1.55,-.15,3.142,'tend']]},
+  spots:[[-1.3,.35,0,'mend'],[1.55,1.38,3.142,'tend']]},
  garden:{name:'Kitchen garden',group:'work',w:8,d:6,cost:{wood:3},jobs:1,job:'grower',needs:'soil',grade:1,
   desc:'Hoed, sown and cut by hand. Slow to start and then hard to stop. Good soil gives more.',
   solids:[],spots:[]},
@@ -59,7 +59,11 @@ export const works={
   desc:'Beer, a fire and a fiddle. The evenings move indoors when it rains, and news comes in with every boat.'}
 }
 // The logs round a founding fire, by the angle they lie at.
-export const logs=[.52,1.6,2.62,4.0,5.1],logRing=2.55
+export const logs=[.52,1.6,3.4,4.25,5.1],logRing=2.55
+// Which way the logs lie from the fire: they turn with the camp they were laid for.
+export const logsOf=b=>logs.map(a=>a+((b?.r||0)&3)*Math.PI/2)
+// The tent of a founding camp, out in the world.
+export function tentOf(b){const c=[1,0,-1,0][b.r&3],s=[0,1,0,-1][b.r&3];return {x:b.x+c*1.9-s*2.1,z:b.z-s*1.9-c*2.1}}
 export const groups={found:'Found',home:'Homes',work:'Work',comfort:'Comfort',guard:'Safety'}
 // The older buildings take their place among these.
 export const roles={cottage:{group:'home',beds:4},smithy:{group:'work',jobs:1,job:'smith',grade:2},watchtower:{group:'guard',jobs:2,job:'guard',grade:1},

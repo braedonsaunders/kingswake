@@ -24,7 +24,7 @@ await run('pier',pier(16),async v=>{
  await v.page.evaluate(()=>{window.kw.walker.yaw-=1.2});await wait(400);await v.snap('3-aft');await v.key('KeyW',900);await wait(400);say(await v.tell());await v.snap('4-walk')
  await wait(6000);say(await v.tell());await v.snap('5-later')
 })
-const views=[['bow',0.9,-16.2,1.9,0,-.05],['rail',4.4,-2,4.72,.9,-.12],['saloon',0,-7.4,4.72,Math.PI,-.06],['aft',0,12.6,4.72,Math.PI,-.05],['roof',3.6,1,7.5,.5,-.1],['office',-.5,-9.3,1.9,Math.PI+.35,-.12]]
+const views=[['bow',0.9,-16.2,1.9,0,-.05],['rail',4.4,-2,4.72,.9,-.12],['saloon',0,-7.4,4.72,Math.PI,-.06],['aft',0,12.6,4.72,Math.PI,-.05],['roof',3.6,1,7.5,.5,-.1],['office',-.5,-9.3,1.9,Math.PI+.35,-.12],['windows',1.6,-6.2,1.9,-.62,-.04],['gangway',-6.2,-3.4,1.9,.12,-.02],['fore',-1.4,-14.6,1.9,Math.PI-.12,.02]]
 for(const [n,x,z,y,yaw,pitch] of views)if(part('ride')||part('ride-'+n))await run(part('ride')?'ride':'ride-'+n,aboard(+(process.env.T||560),x,z,y,yaw,({p})=>{p.travel.pitch=pitch}),async v=>{await wait(3500);say(n,await v.tell());await v.snap(n)})
 // The three who know something, the box while he is out, and what comes after.
 await run('talk',aboard(900,1.4,-3.1,4.72,Math.PI/2),async v=>{
@@ -61,6 +61,11 @@ await run('dial',aboard(out(540)-3,-1.4,-6.6,1.9,-1.1,({p,s})=>{const q=toWorld(
  for(const [x,z] of [[.2,-6.2],[2.6,-8.4],[5.6,-8.4],[5.0,-11.4],[-5.0,-11.4],[-5.6,-8.4],[-6.4,plank.z]])for(let i=0;i<60;i++){const d=await v.page.evaluate(()=>window.kw.walker?.deck&&{x:window.kw.walker.deck.x,z:window.kw.walker.deck.z});if(!d||Math.hypot(d.x-x,d.z-z)<.35)break;await v.page.evaluate(([x,z])=>{const g=window.kw,d=g.walker.deck,a=Math.atan2(x-d.x,-(z-d.z));g.walker.yaw+=Math.atan2(Math.sin(a-d.yaw),Math.cos(a-d.yaw))},[x,z]);await v.key('KeyW',130)}
  await wait(400);say(await v.tell());await v.snap('2-gate');await v.key('KeyE',90);await wait(2600);say(await state());await v.key('KeyW',400);await wait(3500);const a=await state();say(a);await v.snap('3-sailing')
  if(a.mode!=='nav'||a.walker||!(a.speed>0))process.exitCode=1
+})
+// From off her side, where the rooms are not drawn and the windows are only panes.
+await run('off',afloat(560,({p,s})=>{const q=toWorld(s,-(+(process.env.R||85)),12);Object.assign(p.ship,{x:q.x,z:q.z})}),async v=>{
+ const look=(R,h,x,y,z)=>v.page.evaluate(([R,h,x,y,z])=>{const g=window.kw;g.night.pose=c=>{const s=g.steamers.list.find(l=>l.s.id==='augusta').at,w=(x,z)=>[s.x+x*Math.cos(s.yaw)-z*Math.sin(s.yaw),s.z+x*Math.sin(s.yaw)+z*Math.cos(s.yaw)],a=w(-R,z-4),b=w(x,z);c.position.set(a[0],h,a[1]);c.lookAt(b[0],y,b[1])}},[R,h,x,y,z])
+ await look(76,7,0,3,-8);await wait(1500);await v.snap('1-off');await look(42,5,0,8,-14);await wait(900);await v.snap('2-bow');await look(20,3.4,-5,2.4,-7);await wait(900);await v.snap('3-near');await look(13,8.5,0,6,23);await wait(900);await v.snap('4-ensign')
 })
 await run('hail',afloat(560,({p,s})=>{const q=toWorld(s,-150,-30);Object.assign(p.ship,{x:q.x,z:q.z})}),async v=>{
  await wait(3500);say(await v.tell());await v.snap('1-far');await v.key('KeyF',90);await wait(16000);say(await v.tell());await v.snap('2-stopped')

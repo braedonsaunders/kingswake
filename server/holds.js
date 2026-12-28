@@ -2,7 +2,7 @@
 // walks there, does it with their hands, and carries the result home. A task is
 // told to everybody once, when it begins; the clock does the rest.
 import {footpaths} from './footpaths.js'
-import {roleOf,spotsOf,logs,logRing} from '../shared/works.js'
+import {roleOf,spotsOf,logsOf,logRing} from '../shared/works.js'
 import {stationsOf,stepOf} from '../shared/rooms.js'
 import {plans,distance,inside,size} from '../shared/rules.js'
 import {nearbyGrove} from '../shared/grove.js'
@@ -18,7 +18,7 @@ import {thanks} from '../shared/firstLight.js'
 import {along,play,tagAction} from './kids.js'
 import {consider,tickCallers,landed,shoo,callOf} from './callers.js'
 import {raidAction,sweep} from './raids.js'
-import {needs,dress,blunt,turnOf,lifeAction,townEvent,log} from './townLife.js'
+import {needs,dress,blunt,turnOf,lifeAction,townEvent,log,fareOf} from './townLife.js'
 import {edgeOf,keepOf,roomFor,storesOf} from '../shared/townLife.js'
 const {min,max,hypot,sin,cos,floor,round,atan2,PI,random,abs}=Math
 const r1=n=>round(n*10)/10,any=l=>l[floor(random()*l.length)]
@@ -132,7 +132,7 @@ function open(world,h){
   // What there is no room for stays on the ground, and they say so.
   const stores=storesOf(v);let full='';for(const [g,n] of Object.entries(goods)){const room=roomFor(g,stores)-w.stock[g];if(room<n)full=g;const got=goods[g]=max(0,min(n,floor(room)));w.stock[g]+=got}
   if(full!==(d.full||'')){d.full=full;world.emit({type:'hold',op:'full',id:h.id,k:full})}
-  if(goods.food)(d.table??={})[as==='crop'?'crop':'fish']=round(now())
+  if(goods.food){(d.table??={})[as==='crop'?'crop':'fish']=round(now());fareOf(d).in+=goods.food}
   c.dirty.add(q);world.emit({type:'hold',op:'brought',id:h.id,q:q.id,goods,x:r1(q.x),z:r1(q.z)})
  }
  // In by the door of a house somebody drew, along what there is to do, and out.
@@ -232,15 +232,17 @@ function open(world,h){
   *fisher(q,b,k){
    // The first thing they do in a new place is lay two boards out over the reeds.
    if(b.kind==='fishery'&&b.stage===undefined){
-    const s=stageFor(b,chart,(x,z)=>c.feet.open(x,z)&&!c.near().some(o=>o!==b&&inside(o,{x,z},1)));b.stage=null
-    if(s){yield* c.go(q,{x:s[0]-.9*sin(s[2]),z:s[1]-.9*cos(s[2])});yield* c.act(q,'hammer',9,atan2(-sin(s[2]),-cos(s[2])));b.stage=s;c.feet.forget(s[0]+sin(s[2])*s[3]/2,s[1]+cos(s[2])*s[3]/2,s[3]/2+3)}
+    const s=stageFor(b,chart,(x,z)=>c.feet.open(x,z)&&!c.near().some(o=>o!==b&&inside(o,{x,z},1)))
+    // Not written down until it is built: whoever is called away begins again.
+    if(!s)b.stage=null
+    else{yield* c.go(q,{x:s[0]-.9*sin(s[2]),z:s[1]-.9*cos(s[2])});yield* c.act(q,'hammer',9,atan2(-sin(s[2]),-cos(s[2])));b.stage||=s;c.feet.forget(s[0]+sin(s[2])*s[3]/2,s[1]+cos(s[2])*s[3]/2,s[3]/2+3)}
    }
    const s=b.stage?stagingSpot(b.stage,k):c.bank(b,k);if(!s){yield* c.rest(q,14);return}
    if(!(yield* c.go(q,s))){yield* c.rest(q,8);return}
    yield* c.act(q,'angle',(20+random()*12)/c.craft(q),s.a);yield* c.act(q,'lift',1.4,s.a)
    if(b.kind==='room'){if(random()<.5)yield* c.indoors(q,b,inside_.fisher(q,stationsOf(b)))}
    else{
-    const rack=spotsOf(b)[1];yield* c.go(q,jitter(rack,.4),{as:'fish'});yield* c.act(q,'tend',4,rack.a)
+    const rack=spotsOf(b)[1];yield* c.go(q,jitter(rack,.16),{as:'fish'});yield* c.act(q,'tend',4,rack.a)
     if(random()<.45){const m=spotsOf(b)[0];yield* c.go(q,m);yield* c.act(q,'mend',9,m.a)}
    }
    yield* c.bring(q,'fish','food',{food:round(3*(traits[q.t].fish||1))})
@@ -338,7 +340,7 @@ function open(world,h){
  }
  const circle=(q,r)=>{const i=max(0,d.folk.indexOf(q)),a=i*2.399+.5,R=r+floor(i/9)*1.15;return {x:h.x+R*sin(a),z:h.z+R*cos(a),a}}
  // A place on one of the logs, for a tired pair of legs.
- const seat=q=>{const i=max(0,d.folk.indexOf(q)),a=logs[i%5]+(floor(i/5)%3-1)*.17,R=logRing-.06;return {x:h.x+R*sin(a),z:h.z+R*cos(a),a:logs[i%5]}}
+ const seat=q=>{const i=max(0,d.folk.indexOf(q)),log=logsOf(c.near().find(b=>b.id===h.id))[i%5],a=log+(floor(i/5)%3-1)*.17,R=logRing-.06;return {x:h.x+R*sin(a),z:h.z+R*cos(a),a:log}}
  function* sit(q,secs){const s=seat(q);if(!(yield* c.go(q,s,{short:.9})))return;q.x=r1(s.x);q.z=r1(s.z);yield* c.act(q,'sit',secs,s.a)}
  function* leisure(q){
   const t=random(),well=c.near().find(b=>b.done&&b.kind==='well')
@@ -424,8 +426,9 @@ function sail(world,c,kind,extra={}){
  d.boat={k:kind,p:way?.p||[],at:r1(world.w.time),v:4.4,in:r1(world.w.time+L/4.4),stay:kind==='trade'?45:14,...way?.quay?{quay:way.shore}:{},...extra}
  world.emit({type:'hold',op:'boat',id:h.id,boat:d.boat})
 }
-// Nobody asks for what is standing there already.
-const wish=(world,c)=>{const t=c.census();return k=>!wants[k].test?.(t,{},null)}
+// Nobody asks for what is standing there already, or for what the place is too
+// small to be allowed.
+const wish=(world,c)=>{const t=c.census(),{grade}=c.h;return k=>!wants[k].test?.(t,{},null)&&(roleOf({kind:wants[k].needs})?.grade||0)<=grade}
 function ashore(world,c){
  const {h,d}=c,{w}=world,b=d.boat,at=b.quay||c.way?.shore||h
  if(b.k==='thief'||b.k==='raid')return landed(world,c)

@@ -7,12 +7,12 @@ import {tickHolds} from '../server/holds.js'
 import {hurry} from '../server/townLife.js'
 import {outpostError} from '../shared/lakeside.js'
 import {distance,plans} from '../shared/rules.js'
-import {DAY,hours,partOf,span,newcomer} from '../shared/holds.js'
-import {roomFor,storesOf,feelings,goalOf,matters,matterById,fill,asks,gifts,burning,fuelOf,edgeOf,hone,helloOf,keepOf} from '../shared/townLife.js'
-import {betterment,canImprove,gapOf,roleOf,stageFor,stagingSpot,onStaging} from '../shared/works.js'
-import {floorAt} from '../shared/foundation.js'
+import {DAY,hours,partOf,span,newcomer,wants} from '../shared/holds.js'
+import {roomFor,storesOf,feelings,goalOf,matters,matterById,fill,asks,gifts,burning,fuelOf,edgeOf,hone,helloOf,keepOf,dietOf,eats} from '../shared/townLife.js'
+import {betterment,canImprove,gapOf,roleOf,stageFor,stagingSpot,onStaging,tentOf,logsOf,logRing} from '../shared/works.js'
+import {floorAt,doorway} from '../shared/foundation.js'
 import {nearbyGround} from '../shared/lakeside.js'
-const X=-18390,Z=2271,{sin,cos,PI,round,hypot}=Math
+const X=-18390,Z=2271,{sin,cos,PI,round,hypot,floor}=Math
 function town(saved){
  const heard=[],world=new World(saved,m=>heard.push(m)),p=world.add('k','Tester'),v=world.w.province
  p.ship.active=false;p.travel={x:X,z:Z+3,y:world.atlas.height(X,Z+3),yaw:0,pitch:0,steps:0}
@@ -116,4 +116,28 @@ test('it is all still there tomorrow',()=>{
  const again=town(JSON.parse(JSON.stringify(s.world.save?.()||{w:s.w,people:s.world.people}))),e=again.v.hearths[h.id],b=again.v.builds.find(b=>b.level)
  assert.equal(e.folk.length,d.folk.length);assert.deepEqual(e.gifts,d.gifts);assert.equal(e.favours,d.favours);assert.equal(b.level,1);assert.ok(again.v.builds.find(b=>b.kind==='fishery').stage);assert.ok(e.log.length>5);again.run(30);assert.equal(e.folk.length,d.folk.length)
  for(const q of e.folk)assert.ok(helloOf(q).includes(q.n.split(' ')[0]))
+})
+test('what comes in and what is eaten is counted, and the book says what they need',()=>{
+ const t=town();Object.assign(t.w.stock,{wood:90,stone:80,food:60,ore:30,gold:80});Object.assign(t.p.travel,{x:X+7,z:Z});t.world.action(t.p,{type:'expedition',op:'plan',kind:'camp',x:X,z:Z,r:0});const h=t.v.holds[0],e=t.v.hearths[h.id];t.v.builds.forEach(t.finish);h.grade=1;for(let i=0;i<3;i++)t.finish(t.place('cabin'))
+ t.at(60);assert.ok(t.run(400,()=>{e.next=0;if(e.boat)e.boat.stay=0;return e.folk.length>=4}));e.next=1e9;e.callAt=e.raidAt=1e9
+ // A whole day: what the book promises is what is eaten, near enough.
+ t.at(hours.rise,20);t.w.stock.food=400;for(const q of e.folk)q.j=0;const n=e.folk.length,need=dietOf(n,h.grade);delete e.fare;const from=t.w.stock.food;t.run(DAY-60);const f=e.fare;assert.ok(f.out>0);assert.ok(Math.abs(f.out-need)<=Math.max(2,need*.2),'ate '+f.out+', the book said '+need);assert.equal(t.w.stock.food,from+floor(f.in)-f.out)
+ t.run(90);assert.deepEqual(e.fare.was,[floor(f.in),f.out]);assert.ok(t.of('state').at(-1).state.fare)
+ assert.ok(eats(hours.bed+60)<eats(700))
+})
+test('nobody asks for what the town cannot build yet',()=>{
+ const built=(grade,k)=>(roleOf({kind:wants[k].needs})?.grade||0)<=grade
+ for(const [k,o] of Object.entries(wants))if(o.needs)assert.ok(roleOf({kind:o.needs}),k+' needs '+o.needs+', which nobody makes')
+ for(const grade of [0,1,2,3]){const some=Object.keys(wants).filter(k=>built(grade,k));assert.ok(some.length>=4,'grade '+grade+' leaves '+some)}
+ for(let i=1;i<300;i++){const q=newcomer(i,[],k=>built(0,k));assert.ok(built(0,q.w),q.w)}
+})
+test('sleep is to be had on the step, and the logs and the tent keep out of each other’s way',()=>{
+ const t=town();Object.assign(t.w.stock,{wood:90,stone:80,food:60});Object.assign(t.p.travel,{x:X+7,z:Z})
+ for(let r=0;r<4;r++){const b={x:X,z:Z,r,kind:'camp'},o=tentOf(b);assert.equal(logsOf(b).length,5);for(const a of logsOf(b))assert.ok(hypot(X+logRing*sin(a)-o.x,Z+logRing*cos(a)-o.z)>1.2,'a log at '+a+' lies in the tent')}
+ t.world.action(t.p,{type:'expedition',op:'plan',kind:'camp',x:X,z:Z,r:0});t.v.builds.forEach(t.finish);const b=t.finish(t.place('cabin')),d=doorway(b,.5);t.at(1700);Object.assign(t.p.travel,{x:d.x,z:d.z,swim:0});t.act({op:'rest'});assert.ok(t.world.rest||t.p.resting,'turned away from their own door: '+t.said())
+})
+test('people sit on the logs, whichever way the camp was turned',()=>{
+ const t=town();Object.assign(t.w.stock,{wood:90,stone:80,food:60});Object.assign(t.p.travel,{x:X+7,z:Z});t.world.action(t.p,{type:'expedition',op:'plan',kind:'camp',x:X,z:Z,r:1});const h=t.v.holds[0],e=t.v.hearths[h.id],b=t.v.builds.find(b=>b.id===h.id);t.v.builds.forEach(t.finish);assert.equal(b.r,1);t.finish(t.place('cabin'));e.raidAt=e.callAt=1e9
+ t.at(60);assert.ok(t.run(300,()=>{e.next=0;return e.folk.length>=2}));t.at(hours.rest+30);const sat=()=>e.folk.find(q=>q.a==='sit'&&hypot(q.x-X,q.z-Z)<3.2);assert.ok(t.run(180,sat),'nobody sat down');const q=sat()
+ assert.ok(logsOf(b).some(a=>hypot(X+logRing*sin(a)-q.x,Z+logRing*cos(a)-q.z)<.75),'sitting on nothing at '+[q.x-X,q.z-Z])
 })

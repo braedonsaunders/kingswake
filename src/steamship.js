@@ -251,15 +251,15 @@ function wheelhouse(b,near){
  rug(b,'faded',0,Y2+.01,mid+.35,1.5,1.7);b.put('stool',-1.05,Y2,z1-.5,.4,1.15);b.put('scrolls',1.15,Y2+.96,mid+.2,.3,.6);b.box('oak',WALNUT,1.2,Y2,mid+.2,.5,.95,1.0)
  b.lamp(0,Y2+2.42,mid+.2,.8,{glow:2.4})
 }
+// Where the head of each flag is made fast.
+export const ensign={y:sheer(22.6)+5.1,z:23.9},truck={y:13.05,z:-16.86}
 function masts(b,near){
  const z=-16.6,y=sheer(z);b.tube('oak',0xb98a52,[[0,y,z],[0,13.2,z-.25]],t=>.2-.11*t,12);for(const h of [y+.02,8.6])b.round('brass',GOLD,0,h,z-(h-y)*.024,.23,.14,.21,14)
  b.lamp(0,11.2,z-.35,1.2,{glow:3.6})
  for(const f of sides)for(const e of [0,1])b.cord([[f*(half(z+1+e*1.2)-.1),sheer(z)+.65,z+1+e*1.2],[f*.06,12.4,z-.2]],.02,0x54493a,5)
  b.cord([[0,sheer(-23)+.95,-23.8],[0,12.7,z-.25]],.022,0x54493a,5);b.cord([[0,12.7,z-.25],[0,Y2+6.4,stacks[0][1]-.4]],.022,0x54493a,5)
- // Ensign staff aft and a jack forward.
- b.tube('oak',WHITE,[[0,sheer(22.6)+.6,22.6],[0,sheer(22.6)+5.2,23.9]],t=>.07-.025*t,10);b.round('gilt',GOLD,0,sheer(22.6)+5.2,23.9,.09,.14,.03,10)
- const q=(x,y0,z0,w,h,c,m='flag',drop=.25)=>{const k=8;for(let i=0;i<k;i++){const a=i/k,d=(i+1)/k,p=(t,v)=>[x+.0,y0-v*h-t*t*drop,z0+t*w];for(const s of sides){const r=[p(a,1),p(d,1),p(d,0),p(a,0)],uv=[a,1,d,1,d,0,a,0];s>0?b.face(m,c,r[3],r[2],r[1],r[0],1,[a,0,d,0,d,1,a,1]):b.face(m,c,r[0],r[1],r[2],r[3],1,uv)}}}
- q(0,sheer(22.6)+5.0,23.95,3.2,1.75,WHITE,'pennon');q(0,13.0,z-.2,2.1,.62,WHITE,'pennon',.1)
+ // The staff for her ensign. What flies from it and from the masthead is cloth, and hung in steamships.js.
+ b.tube('oak',0x8f5c33,[[0,sheer(22.6)+.5,22.6],[0,ensign.y+.12,ensign.z]],t=>.1-.04*t,10);b.round('gilt',GOLD,0,ensign.y+.12,ensign.z,.11,.18,.03,10)
  if(!near)return
  // Bunting, from the stem to the mast to the funnels, and home.
  const line=(a,c,n,sag)=>{const P=t=>[a[0]+(c[0]-a[0])*t,a[1]+(c[1]-a[1])*t-sag*4*t*(1-t),a[2]+(c[2]-a[2])*t];b.cord(Array.from({length:13},(_,i)=>P(i/12)),.011,0xcab98f,4);for(let i=0;i<n;i++){const t=(i+.5)/n,p=P(t),e=P(t+.36/n),d=P(t-.36/n),m=[p[0],p[1]-.42,p[2]],c2=[WHITE,0xd98a2c,WHITE,0x7e2f28,WHITE,0x2f5d6a][i%6];b.face('canvas',c2,d,m,e);b.face('canvas',c2,e,m,d)}}
@@ -295,8 +295,10 @@ function houses(b,near){
  const door=(office.door[0]+office.door[1])/2-mid,dw=office.door[1]-office.door[0]
  // Seen from outside, starboard runs aft to forward and port forward to aft.
  wall(b.at(x,Y0,mid,PI/2),D,h,[[-door,dw,0,2.12,near?'gap':'lit'],...lit(-D/2+.6,-door-dw/2-.5,8)],o)
- wall(b.at(-x,Y0,mid,-PI/2),D,h,[...lit(-D/2+.6,D/2-.6,11)],o)
- wall(b.at(0,Y0,z0,PI),2*x,h,lit(-x+.3,x-.3,3),o);wall(b.at(0,Y0,z1,0),2*x,h,[[0,1.7,0,2.2,'lit'],[-2.2,.8,.85,2.2,'lit'],[2.2,.8,.85,2.2,'lit']],o)
+ const clear=(l,...n)=>near?l.map((q,i)=>n.includes(i)?[...q.slice(0,4),'open']:q):l
+ wall(b.at(-x,Y0,mid,-PI/2),D,h,clear(lit(-D/2+.6,D/2-.6,11),0),o)
+ wall(b.at(0,Y0,z0,PI),2*x,h,clear(lit(-x+.3,x-.3,3),1,2),o);wall(b.at(0,Y0,z1,0),2*x,h,[[0,1.7,0,2.2,'lit'],[-2.2,.8,.85,2.2,'lit'],[2.2,.8,.85,2.2,'lit']],o)
+ for(const f of sides)for(const z of [z0,z1])b.box('white',WHITE,f*(x+.01),Y0,z+(z<mid?-.01:.01),.17,h,.17)
  // The saloon, one long room with the lake on both sides.
  const H=Y2-.16-Y1,S=saloon,E=S.z1-S.z0,m=(S.z0+S.z1)/2,n=11,open=Array.from({length:n},(_,i)=>[-E/2+E*(i+.5)/n,1.12,.72,2.2,near?'open':'lit'])
  for(const f of sides)wall(b.at(f*S.x,Y1,m,f*PI/2),E,H,open,{near,both:near,inside:0xe6e0c8})
@@ -332,18 +334,36 @@ function inside(b){
  b.put('chair',2.66,Y1,-3.1,-PI/2,.72);b.put('sidetable',2.62,Y1,-2.25,0,.62);b.put('pitcher',2.62,Y1+.45,-2.25,1,.8);picture(b.at(S.x-.17,Y1,-3.1,-PI/2),'chart',0,1.95,.02,.62,.5)
  b.put('clock',-.0-1.3,Y1,S.z0+.28,0,1)
 }
+// Three of the purser's windows are real ones: [the middle, along the wall].
+const views={fore:[0,2*(main.x-.3)/3],port:[-(main.z1-main.z0)/2+.6+(main.z1-main.z0-1.2)*.5/11+(main.z0+main.z1)/2]}
+// What is in them, and in his door, until there is a room behind.
+function blinds(){
+ const b=new Mason();for(const m of views.fore)b.at(0,Y0,main.z0,PI).panel('lit',0xffd9a0,m,.85,-.03,.8,1.35)
+ for(const z of views.port)b.at(-main.x,Y0,z,-PI/2).panel('lit',0xffd9a0,0,.85,-.03,.8,1.35)
+ b.at(main.x,Y0,(office.door[0]+office.door[1])/2,PI/2).panel('lit',0xffd9a0,0,0,-.03,office.door[1]-office.door[0],2.12);return b
+}
 function officeRoom(b){
  const x=main.x,{z0,z1}=office,h=Y1-.16-Y0,o={near:true,both:false}
  // Four walls, seen from in here.
  const paper=0xb9b08a,v=(X,Z,a)=>b.at(X,Y0,Z,a),dm=(office.door[0]+office.door[1])/2-(z0+z1)/2,dw=office.door[1]-office.door[0],D=z1-z0
  const lined=(m,w)=>{sheet(m,'white',paper,0,.95,.0,w,h-.95,.95);for(let i=0,n=round(w/.21);i<n;i+=2)m.panel('white',0xa99c70,(i+.5)*w/n-w/2,.97,.004,w/n,h-1.0);m.box('oak',HONEY,0,h-.1,.03,w,.1,.08);const n=round(w/.8);m.panel('oak',WALNUT,0,0,0,w,.95);for(let i=0;i<n;i++)fielded(m,0x8a5c38,(i+.5)*w/n-w/2-.32,(i+.5)*w/n-w/2+.32,.14,.8,.004,.06);m.box('oak',HONEY,0,.93,.02,w,.05,.06)}
- lined(v(0,z0+.06,0),2*x-.1);lined(v(0,z1,PI),2*x-.1);lined(v(-x+.07,(z0+z1)/2,PI/2),D)
+ // The same paper round a window: a low panel, the frame, and paper over it.
+ const pierced=(m,w,holes)=>{
+  let a=-w/2;const o=.8,fill=(p,q)=>{if(q-p>.02)lined(m.at((p+q)/2,0,0),q-p)}
+  for(const u of [...holes].sort((p,q)=>p-q)){
+   fill(a,u-o/2);a=u+o/2;const k=m.at(u,0,0)
+   k.panel('oak',WALNUT,0,0,0,o,.8);fielded(k,0x8a5c38,-.32,.32,.12,.68,.004,.06);sheet(k,'white',paper,0,2.2,0,o,h-2.2,.95);k.box('oak',HONEY,0,h-.1,.03,o,.1,.08)
+   for(const f of sides)k.box('oak',WALNUT,f*(o/2+.03),.8,0,.09,1.46,.1);k.box('oak',WALNUT,0,2.2,0,o+.2,.09,.12);k.box('oak',HONEY,0,.79,.04,o+.22,.05,.2)
+  }
+  fill(a,w/2)
+ }
+ pierced(v(0,z0+.06,0),2*x-.1,views.fore.map(m=>-m));lined(v(0,z1,PI),2*x-.1);pierced(v(-x+.07,(z0+z1)/2,PI/2),D,views.port.map(z=>(z0+z1)/2-z))
  {const m=v(x-.07,(z0+z1)/2,-PI/2),a=dm;for(const [l,r] of [[-D/2,a-dw/2],[a+dw/2,D/2]]){const s=m.at((l+r)/2,0,0);lined(s,r-l)}sheet(m,'white',paper,a,2.12,0,dw,h-2.12,.95)}
  for(const e of [office.door[0],office.door[1]])b.box('oak',WALNUT,x,Y0,e,.24,2.14,.08);b.box('oak',WALNUT,x,Y0+2.12,(office.door[0]+office.door[1])/2,.24,.09,dw+.1)
  rug(b,'kilim',.4,Y0+.006,-7.6,2.0,3.0)
  // His desk, his ledgers and the box nobody is supposed to look at.
  b.put('desk',-1.2,Y0,-7.65,PI/2,1.12);b.put('books',-1.2,Y0+.9,-7.25,.4,.9);b.put('candelabra',-1.35,Y0+.9,-8.0,0,.7);b.effect('wick',-1.35,Y0+1.2,-8.0,.03,.07);b.put('scrolls',2.4,Y0,-5.75,.5,1);b.put('bookshelf',2.0,Y0,-9.7,0,.92);b.put('chair',-2.15,Y0,-7.65,PI/2,.62);b.put('chest',.4,Y0,-5.75,PI,.9)
- picture(b.at(0,Y0,z1-.01,PI),'pilot',.2,1.75,.02,.95,.7);picture(b.at(-x+.08,Y0,-8.6,PI/2),'chart',0,1.75,.01,.9,.8)
+ picture(b.at(0,Y0,z1-.01,PI),'pilot',.2,1.75,.02,.95,.7);picture(b.at(0,Y0,z1-.01,PI),'chart',2.4,1.85,.02,.9,.8)
  b.lamp(.2,Y0+2.42,-7.6,.85,{glow:2.8})
 }
 // The strongbox. Its door is a thing of its own, since it may be opened.
@@ -382,8 +402,9 @@ function festoon(b){
 }
 export function gangplank(){
  const b=new Mason(),L=3.2;b.box('deck',DECK,0,-.06,L/2,1.35,.07,L);for(let i=1;i<8;i++)b.box('oak',HONEY,0,.01,i*L/8,1.25,.025,.05)
- for(const f of sides){b.beam('sash',WHITE,[f*.7,-.02,0],[f*.7,-.02,L],.07,.16);for(const z of [.15,L/2,L-.15])b.beam('white',WHITE,[f*.68,0,z],[f*.68,.95,z],.06);b.cord([[f*.68,.92,.15],[f*.68,.8,L*.32],[f*.68,.92,L/2],[f*.68,.8,L*.7],[f*.68,.92,L-.15]],.018,0xd9c79c,5)}
- return b
+ // The posts and the rope are only put up once she is down on the pier.
+ const r=new Mason();for(const f of sides){b.beam('sash',WHITE,[f*.7,-.02,0],[f*.7,-.02,L],.07,.16);for(const z of [.15,L/2,L-.15])r.beam('white',WHITE,[f*.68,0,z],[f*.68,.95,z],.06);r.cord([[f*.68,.92,.15],[f*.68,.8,L*.32],[f*.68,.92,L/2],[f*.68,.8,L*.7],[f*.68,.92,L-.15]],.018,0xd9c79c,5)}
+ return {b,r}
 }
 // The same ship at three distances: a shape on the lake, a ship, and a place.
 let kit=null
@@ -394,14 +415,14 @@ export function steamship(){
  for(const [x,y,z,s] of lamps)near.lamp(x,y,z,s,{glow:2.6})
  lading(near);festoon(near);officeRoom(rooms);inside(rooms)
  const geometry=b=>Object.fromEntries(Object.entries(b.batches).map(([k,v])=>[k,v.geometry()])),pack=b=>({parts:geometry(b),goods:b.goods,fires:Object.entries(b.fx).flatMap(([k,l])=>l.map(q=>[k,...q]))})
- const box_=strongbox()
- return kit={near:pack(near),far:pack(far),rooms:pack(rooms),wheel:pack(paddle()),wheelFar:pack(paddle(false)),beam:pack(walkingBeam()),rod:pack(rods()),plank:pack(gangplank()),box:pack(box_.b),lid:pack(box_.d),loot:pack(box_.loot),letters:lettering()}
+ const box_=strongbox(),way=gangplank()
+ return kit={near:pack(near),far:pack(far),rooms:pack(rooms),wheel:pack(paddle()),wheelFar:pack(paddle(false)),beam:pack(walkingBeam()),rod:pack(rods()),plank:pack(way.b),rails:pack(way.r),blinds:pack(blinds()),box:pack(box_.b),lid:pack(box_.d),loot:pack(box_.loot),letters:lettering()}
 }
-const quiet=new Set(['flag','pennon','lit','fire','pane'])
+const quiet=new Set(['flag','lit','fire','pane'])
 // One of the pieces above as something to put in a scene.
 export function assemble(p,colour,{shadow=true,goods=true}={}){
  const root=new T.Group(),own=palette()
- for(const [k,g] of Object.entries(p.parts)){const m=new T.Mesh(g,k==='sash'?dyed('sash',colour):k==='pennon'?dyed('flag',colour,1.7):own[k]);m.name=m.material.name;m.castShadow=shadow&&!quiet.has(k);m.receiveShadow=true;root.add(m)}
+ for(const [k,g] of Object.entries(p.parts)){const m=new T.Mesh(g,k==='sash'?dyed('sash',colour):own[k]);m.name=m.material.name;m.castShadow=shadow&&!quiet.has(k);m.receiveShadow=true;root.add(m)}
  if(goods&&p.goods.length){const s=stock(p.goods);s.castShadow=shadow;root.add(s)}
  if(p.fires.length)root.add(burning(p.fires))
  return root

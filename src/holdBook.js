@@ -2,7 +2,8 @@
 // the survey that shows what can be built there and what the ground is like.
 import './holds.css'
 import {DAY,buildsOf,grades,traits,wants,jobs,helper,goalsOf,census,partOf,holdAt,holdError,layOfLand,slotsOf,reach} from '../shared/holds.js'
-import {works,groups,roleOf} from '../shared/works.js'
+import {works,groups,roleOf,tentOf,hasDoor} from '../shared/works.js'
+import {doorway} from '../shared/foundation.js'
 import {wanted,offer,asks,runs,whereBarge,bestLoad,spare,hold as full,farthest} from '../shared/barges.js'
 import {wareNames} from '../shared/afloat.js'
 import {plans,distance,goods} from '../shared/rules.js'
@@ -256,8 +257,12 @@ g.sound?.play('founded',1)??0;g.sound?.play('bell-ship',.7)}
  function bunk(){
   const q=g.walker,h=near();if(!q||q.swim||!h||!data(h.id)||partOf(g.w.time)==='work'||g.p.resting)return ''
   if(g.w.province.builds.some(b=>roofs(b)&&distance(b,q)<9&&inside(b,q,-.1)))return 'Sleep until dawn'
-  if(distance(h,q)>3.6)return ''
-  const s=sin(q.yaw),c=-cos(q.yaw);return ((h.x-q.x)*s+(h.z-q.z)*c)/max(.4,distance(h,q))>.7?'Lie down by the fire until dawn':''
+  const s=sin(q.yaw),c=-cos(q.yaw),facing=(p,k)=>((p.x-q.x)*s+(p.z-q.z)*c)/max(.4,distance(p,q))>k
+  // Their own door, from the step.
+  if(!g.door())for(const b of g.w.province.builds)if(roofs(b)&&hasDoor(b.kind)&&distance(b,q)<9){const d=doorway(b,.5);if(distance(d,q)<1.9&&facing(b,.5))return 'Sleep until dawn'}
+  const camp=g.w.province.builds.find(b=>b.kind==='camp'&&b.done&&distance(b,h)<2),tent=camp&&tentOf(camp)
+  if(tent&&distance(tent,q)<3.3&&facing(tent,.72))return 'Lie down in the tent until dawn'
+  return distance(h,q)<4.2&&facing(h,.62)?'Lie down by the fire until dawn':''
  }
  const turnIn=()=>{const h=near();if(h&&bunk()){send('hold',{hold:h.id,op:'rest'});g.sound?.play('page',.4)}}
  // The page somebody wakes up to.

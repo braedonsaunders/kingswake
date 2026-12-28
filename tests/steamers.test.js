@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import {World} from '../server/world.js'
 import {ports} from '../shared/harbors.js'
 import {ships,rounds,routeOf,steamAt,callsAt,berthOf,lagOf,stopped,claimed,stay,every,hull} from '../shared/steamers.js'
-import {plank,standing,free,toWorld,toShip} from '../shared/steamDeck.js'
+import {plank,standing,free,toWorld,toShip,meant,pacing,stairs,office,main,Y0,Y1} from '../shared/steamDeck.js'
 import {numbers,inBox,purser,places} from '../shared/steamLife.js'
 import {shotAt,struckSteamer} from '../server/steamers.js'
 const PI=Math.PI,atlas=new World().atlas,turn=(a,b)=>Math.abs(((a-b)%(2*PI)+3*PI)%(2*PI)-PI)
@@ -149,3 +149,19 @@ test('the Line sends somebody after whoever did it, once they are back at their 
  assert.ok(!g.world.w.province.steam.augusta?.sent)
 })
 
+test('half a pace to one side of a stair or a door is near enough',()=>{
+ const walk=(q,dx,dz,n,help)=>{for(let i=0;i<n;i++)pacing(q,...(help?meant(q,dx,dz):[dx,dz]));return q}
+ for(const [k,s] of stairs.entries()){
+  const up=s.head>s.foot?1:-1,c=(s.x0+s.x1)/2;let alone=0
+  for(const off of [-.85,-.6,-.3,0,.3,.6,.85]){
+   const from=()=>({x:c+off,z:s.foot-up*1.1,y:s.y0});if(!free(from().x,from().z,s.y0))continue
+   const q=walk(from(),0,up*.05,110,true);assert.ok(Math.abs(q.y-s.y1)<.3,'stair '+k+' from '+off+' ends at '+[q.x,q.y,q.z]);if(Math.abs(walk(from(),0,up*.05,110,false).y-s.y1)<.3)alone++
+   const back=walk({x:c+off*.6,z:s.head+up*.9,y:s.y1},0,-up*.05,110,true);assert.ok(Math.abs(back.y-s.y0)<.6,'down stair '+k+' from '+off+' ends at '+[back.x,back.y,back.z])
+  }
+  assert.ok(alone<7,'nobody needed the help')
+ }
+ const mid=(office.door[0]+office.door[1])/2
+ for(const off of [-.9,-.5,0,.5,.9]){const q=walk({x:main.x+1,z:mid+off,y:Y0},-.05,0,60,true);assert.ok(q.x<main.x-.6,'stuck at the office door from '+off+': '+q.x)}
+ // Somebody walking past a door is walking past it.
+ const q=walk({x:main.x+.8,z:mid+2,y:Y0},0,-.05,60,true);assert.ok(Math.abs(q.x-main.x-.8)<.05)
+})

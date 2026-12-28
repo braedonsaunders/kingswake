@@ -67,23 +67,23 @@ export const traits={
 // test: t is the state of the town, q the settler, home their cabin or null.
 const close=(t,q,home,kind,r)=>home&&t.builds.some(b=>b.done&&b.kind===kind&&b.id!==home.id&&distance(b,home)<r)
 export const wants={
- lamp:{ask:'A light by my own door. I have fallen over the same root three nights running.',hint:'A lamp post within 9 m of the cabin where they sleep',thanks:'I saw my own door from the shore last night. I stood there like a fool, looking at it.',test:(t,q,h)=>close(t,q,h,'lamp',9)},
+ lamp:{needs:'lamp',ask:'A light by my own door. I have fallen over the same root three nights running.',hint:'A lamp post within 9 m of the cabin where they sleep',thanks:'I saw my own door from the shore last night. I stood there like a fool, looking at it.',test:(t,q,h)=>close(t,q,h,'lamp',9)},
  view:{ask:'I would like to wake up and see water. That is all. I grew up behind a wall.',hint:'A bed in a cabin within 30 m of the lake',thanks:'There was mist on it this morning. I was late for work and nobody said a word.',test:(t,q,h)=>h&&t.shore(h.x,h.z)<30},
- garden:{ask:'It does not have to be big. Four rows of something green that nobody caught or shot.',hint:'A kitchen garden',thanks:'I put a bean in when nobody was looking. Do not tell them which one it is.',test:t=>t.count('garden')>0},
- well:{ask:'Water that has not had a boat in it.',hint:'A well',thanks:'Cold, clear and tastes of nothing whatever. I had three cups.',test:t=>t.count('well')>0},
+ garden:{needs:'garden',ask:'It does not have to be big. Four rows of something green that nobody caught or shot.',hint:'A kitchen garden',thanks:'I put a bean in when nobody was looking. Do not tell them which one it is.',test:t=>t.count('garden')>0},
+ well:{needs:'well',ask:'Water that has not had a boat in it.',hint:'A well',thanks:'Cold, clear and tastes of nothing whatever. I had three cups.',test:t=>t.count('well')>0},
  supper:{ask:'Come and sit at the fire one evening. You are always off somewhere.',hint:'Stand at the founding fire with them in the evening',thanks:'You came. I had a whole story ready and then I forgot it.',evening:true},
- table:{ask:'A proper table. You find out who people are when they have to pass the salt.',hint:'A long table',thanks:'Somebody has carved a name in it already. It was me.',test:t=>t.count('table')>0},
+ table:{needs:'table',ask:'A proper table. You find out who people are when they have to pass the salt.',hint:'A long table',thanks:'Somebody has carved a name in it already. It was me.',test:t=>t.count('table')>0},
  neighbour:{ask:'Somebody next door. Not too near. Near enough to borrow a pan.',hint:'Another cabin within 14 m of theirs',thanks:'They lent me a pan. I have not given it back. That is how you make a friend.',test:(t,q,h)=>t.builds.some(b=>b.done&&roleOf(b)?.beds&&h&&b.id!==h.id&&distance(b,h)<14)},
  quiet:{ask:'Put me somewhere I cannot hear an axe.',hint:'A bed at least 28 m from any yard',thanks:'You know what I heard last night? Nothing. Then an owl. Then nothing.',test:(t,q,h)=>h&&!t.builds.some(b=>b.done&&['woodyard','masonry','smithy'].includes(b.kind)&&distance(b,h)<28)},
  tree:{ask:'When you build me a roof, leave a tree by it. A big one. I like something to lean my thoughts on.',hint:'A standing tree within 7 m of their cabin',thanks:'I have named it. No, I am not going to say what.',test:(t,q,h)=>h&&t.tree(h.x,h.z,7)},
  pier:{ask:'Somewhere to sit with my feet over the edge.',hint:'A pile deck over the water',thanks:'I sat there till my feet went numb. Best evening I have had since I came.',test:t=>t.pier()},
- bread:{ask:'Bread. Real bread, that you can hear when you break it.',hint:'A cookhouse',thanks:'I ate the crust first. My mother would be furious.',test:t=>t.count('kitchen')>0},
+ bread:{needs:'kitchen',ask:'Bread. Real bread, that you can hear when you break it.',hint:'A cookhouse',thanks:'I ate the crust first. My mother would be furious.',test:t=>t.count('kitchen')>0},
  bell:{ask:'Every place I ever lived had a bell. You do not notice it until there is not one.',hint:'A bell arch, from the carpentry',thanks:'It is a bit flat. I would not change it for the world.',test:t=>t.count('arch')>0},
  pike:{ask:'I have not had pike since I was nine. I dream about it. I am not joking.',hint:'Land a northern pike anywhere on the lake',thanks:'It was exactly as bony as I remembered. Thank you. I mean it.',fish:'pike'},
- fence:{ask:'A bit of wall on the land side. Just so that I can stop listening for things.',hint:'A rampart',thanks:'I slept through the night. My husband says I snored. I have no husband.',test:t=>t.count('wall')>0},
+ fence:{needs:'wall',ask:'A bit of wall on the land side. Just so that I can stop listening for things.',hint:'A rampart',thanks:'I slept through the night. My husband says I snored. I have no husband.',test:t=>t.count('wall')>0},
  trophy:{ask:'Something on a wall. A place without anything on its walls is only waiting to leave.',hint:'A stag trophy, from the carpentry',thanks:'It looks surprised. So would you be.',test:t=>t.count('trophy')>0},
  company:{ask:'There are not enough of us to have a proper argument.',hint:'Nine people in the town',thanks:'We argued till midnight about whether a pike is clever. It was wonderful.',test:t=>t.folk>=9},
- harbour:{ask:'I want to see a ship come in here on purpose. Not lost. Not sinking. Coming here.',hint:'A ship pier',thanks:'She came straight in and threw us a rope. I caught it. Me.',test:t=>t.count('harbour')>0}
+ harbour:{needs:'harbour',ask:'I want to see a ship come in here on purpose. Not lost. Not sinking. Coming here.',hint:'A ship pier',thanks:'She came straight in and threw us a rope. I caught it. Me.',test:t=>t.count('harbour')>0}
 }
 export const jobs={
  woodcutter:{name:'Woodcutter',verb:'fells timber'},mason:{name:'Mason',verb:'breaks stone'},fisher:{name:'Fisher',verb:'fishes the bay'},grower:{name:'Gardener',verb:'keeps the garden'},

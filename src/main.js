@@ -227,6 +227,8 @@ function mode(k){
  else if(g.mode==='loading'&&view?.renderer){curtain=true;document.body.classList.add('veiled');veiled=performance.now();calm=0;asked=false;view.renderer.late.all=true}
  g.mode=k
  show('hud',k==='play');show('planner',k==='survey');show('dialog',k==='dialog');show('front',!view&&k!=='loading');show('loading',k==='loading'||!!veiled)
+ // What could be done where they were standing cannot be done from here.
+ if(k!=='play')write('prompt','')
  if(k!=='play'&&k!=='fly'){
   if(document.pointerLockElement&&k!=='nav'){ignoreLoss=performance.now()+500;document.exitPointerLock()}
   keys.clear();mouseDown=false;guard=false;g.aim=false;if(g.p)g.p.guard=false
@@ -425,7 +427,7 @@ const thumbs=[
  ['Combat','With a sword, hold LT to guard and strike with RT. B dodges. Strike while guarding for a bash at rank 2. Time your guard to parry. Chain three strikes against shields. With a bow, hold LT to steady and pull RT to shoot. With anything else in hand LT raises the spyglass.']]
 // Everything there is to know about the hands. One subject at a time.
 const lessons={
- 'On foot':{keys:[['W A S D','Walk'],['Shift','Run'],['Space','Jump'],['E','Talk, open, sit, pick up'],['1 – 8','Take out a tool'],['R','Put it away, or draw it again'],['Tab','Map, quests, gear, skills'],['T','Spyglass, held'],['N','Aboard your ship'],['F4','Fly over the lake']],
+ 'On foot':{keys:[['W A S D','Walk'],['Shift','Run'],['Space','Jump'],['E','Talk, open, sit, pick up'],['1 – 8','Take out a tool'],['R','Put it away, or draw it again'],['Tab','Map, quests, gear, skills'],['T','Spyglass, tap or held'],['N','Aboard your ship'],['F4','Fly over the lake']],
   text:[['On foot','Look with the mouse or the arrow keys. Select a thing in your gear and press 1–8 to give it a slot. Walk under the striped awning beside a port’s gate to enter the inn. G opens the Town Book in a town of your own.'],
    ['Gather','Face a pine or rock and hold left click or X with the axe or pick. Split fallen trunks with the axe. Press K near water to fish. Hold a click or Space and release to cast. Eat with Q. C is crafting, Tab the journal.'],
    ['Port life','Press L to read local rumours, answer a stranger or track a quest. Visit an inn after helping its port. People startle when you draw a sword or bow. Press R to put it away. If the watch charges you, press P to put it away and pay, or Y to give yourself up and stand in the stocks. A warrant follows you across the lake.']]},
@@ -817,7 +819,7 @@ function press(k){
  if(k==='KeyE'&&g.mode==='play'&&g.party.help())return
  if(k==='KeyJ')return openBook()
  if(k==='KeyU'&&g.mode==='play'&&g.p.keeps?.includes('lute'))return send('tune')
- if(k==='KeyT'&&g.mode==='play')return g.scope.set(true)
+ if(k==='KeyT'&&g.mode==='play')return g.scope.key(true)
  if(k==='KeyF')return fullscreen()
  if(k==='KeyB'){if(g.mode==='survey')resume();else if(g.swim)note('Swim ashore first');else survey();return}
  if(k==='KeyC'){journal();return}
@@ -880,7 +882,7 @@ window.addEventListener('keydown',e=>{
  if(!e.repeat){keys.add(e.code);press(e.code)}
  if(g.mode==='play'||g.mode==='fly'||g.mode==='survey'||ledger.on&&e.code==='Tab')e.preventDefault()
 })
-window.addEventListener('keyup',e=>{keys.delete(e.code);if(e.code==='KeyT')g.scope.set(false)})
+window.addEventListener('keyup',e=>{keys.delete(e.code);if(e.code==='KeyT')g.scope.key(false)})
 window.addEventListener('blur',()=>{g.scope.set(false);keys.clear();guard=mouseDown=false})
 home()
 if(sessionStorage.kwBack){delete sessionStorage.kwBack;if(valid(lastCode))start(lastCode)}

@@ -4,7 +4,7 @@
 import * as T from 'three'
 import {buildsOf,reach,whereIs,looks,grades,partOf,holdAt,jobs,helper,lengthOf} from '../shared/holds.js'
 import {voiceNumber,holdVoice} from '../shared/holdTalk.js'
-import {roleOf,spotsOf,works,logs,logRing} from '../shared/works.js'
+import {roleOf,spotsOf,works,logsOf,logRing} from '../shared/works.js'
 import {seatsFrom} from './seats.js'
 import {homes} from '../shared/homes.js'
 import {distance,seeded,inside} from '../shared/rules.js'
@@ -271,19 +271,21 @@ export function makeHolds(scene,chart,g,throng,quality='balanced'){
  seatsFrom(q=>{
   const out=[];for(const l of live.values()){
    const {h}=l;if(!h||hypot(h.x-q.x,h.z-q.z)>170)continue
-   if(hypot(h.x-q.x,h.z-q.z)<6)for(const a of logs){const x=h.x+logRing*sin(a),z=h.z+logRing*cos(a);out.push({x,y:chart.height(x,z)+.37,z,a:a+PI,w:1.4,kind:'stool',fixed:true})}
+   if(hypot(h.x-q.x,h.z-q.z)<6)for(const a of logsOf(g.w.province.builds.find(b=>b.id===h.id))){const x=h.x+logRing*sin(a),z=h.z+logRing*cos(a);out.push({x,y:chart.height(x,z)+.37,z,a:a+PI,w:1.4,kind:'stool',fixed:true})}
   }
   return out
  })
  // Somebody in front of you, near enough to be spoken to.
  function at(){
   const q=g.walker;if(!q||q.swim)return null
-  let best=null,range=3.1
+  // The one looked at is the one meant, though somebody else sits nearer.
+  let best=null,least=1e9
   for(const [id,l] of live)for(const f of l.folk.values()){
    if(!f.seen||f.who.flat||f.q.st||abs(f.y-q.y)>1.6)continue
-   const dx=f.x-q.x,dz=f.z-q.z,r=hypot(dx,dz);if(r>range)continue
-   if(r>1&&(dx*sin(q.yaw)-dz*cos(q.yaw))/r<.72)continue
-   range=r;best={hold:id,q:f.q,f}
+   const dx=f.x-q.x,dz=f.z-q.z,r=hypot(dx,dz);if(r>3.1)continue
+   const aim=r>.05?(dx*sin(q.yaw)-dz*cos(q.yaw))/r:1;if(r>1&&aim<.72)continue
+   const v=r+(1-aim)*7;if(v>least)continue
+   least=v;best={hold:id,q:f.q,f}
   }
   return best
  }

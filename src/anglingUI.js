@@ -97,7 +97,7 @@ export function makeFisheryUI(){
    if(art&&!art.firstChild)art.append(plate(art.dataset.fish))
    return
   }
-  const name=point?.place||'Lake Nipissing',zone=point?.zone
+  const name=point&&g.w.province?.holds?.find(h=>Math.hypot(h.x-point.x,h.z-point.z)<150)?.name||point?.place||'Lake Nipissing',zone=point?.zone
   const ready=['ready','wind','lost'].includes(phase)
   const hint=point&&ready?species[feeding(point,m.lure)[0].id].name:null
   set(header,'<div class="fish-label">'+sunlight(now)+' · '+(zone||'Shore')+'</div><h3>'+name+'</h3><span>'+(point?point.depth.toFixed(1)+' m deep':'Face open water')+(hint?' · '+hint:'')+'</span>')

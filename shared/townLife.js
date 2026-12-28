@@ -34,6 +34,10 @@ export const storesOf=v=>v.builds.reduce((n,b)=>n+(b.done&&b.kind==='store'?1+(b
 // The bigger a place gets, the better it expects to eat. Seconds to a ration.
 export const appetite=grade=>[300,290,225,185,165,155][grade]||155
 export const bakes=.7
+// Nobody gets up in the night to eat, or not very often.
+export const eats=time=>partOf(time)==='night'?.4:1
+const asleep=(hours.rise-hours.bed)/DAY
+export const dietOf=(souls,grade,bread=false)=>souls*DAY/appetite(grade)*(bread?bakes:1)*(1-.6*asleep)
 
 // ---- At the table ----------------------------------------------------------
 export const meals={fish:'Fish',crop:'Greens',bread:'Fresh bread',ale:'Something to drink',away:'Food from away'}

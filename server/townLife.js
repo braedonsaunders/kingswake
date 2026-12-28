@@ -1,6 +1,6 @@
 // The days of a town: wood burnt, tools blunted, mornings with something asked
 // for, evenings with something to settle, and now and then a wedding.
-import {appetite,bakes,party,invite,burning,fuelOf,edgeOf,hone,tableOf,feelings,goalOf,asks,thanks,gifts,matters,matterById,fill,dayOf,keepers} from '../shared/townLife.js'
+import {appetite,bakes,eats,party,invite,burning,fuelOf,edgeOf,hone,tableOf,feelings,goalOf,asks,thanks,gifts,matters,matterById,fill,dayOf,keepers} from '../shared/townLife.js'
 import {DAY,partOf,span,hours,grades,traits,wants,whereIs,reach} from '../shared/holds.js'
 import {roleOf,betterment,finer} from '../shared/works.js'
 import {distance,inside,plans} from '../shared/rules.js'
@@ -24,16 +24,18 @@ export function log(world,c,text,k=''){
  const {d,h}=c,line=[round(world.w.time),text,k];(d.log??=[]).push(line);if(d.log.length>140)d.log.splice(1,d.log.length-140)
  world.emit({type:'hold',op:'log',id:h.id,line})
 }
-const slimState=d=>({hungry:d.hungry||0,cold:d.cold||0,edge:round(d.edge??100),table:d.table||{},keep:d.keep||{},asks:d.asks||[],matter:d.matter||null,favours:d.favours||0,gifts:d.gifts||[],feast:d.feast||0,flags:d.flags||0,court:d.court||null,day:d.day||1,invite:d.invite||'',feastDay:d.feastDay||0,stood:Object.fromEntries(Object.entries(d.stood||{}).map(([k,n])=>[k,round(n)]))})
+const slimState=d=>({fare:d.fare||null,hungry:d.hungry||0,cold:d.cold||0,edge:round(d.edge??100),table:d.table||{},keep:d.keep||{},asks:d.asks||[],matter:d.matter||null,favours:d.favours||0,gifts:d.gifts||[],feast:d.feast||0,flags:d.flags||0,court:d.court||null,day:d.day||1,invite:d.invite||'',feastDay:d.feastDay||0,stood:Object.fromEntries(Object.entries(d.stood||{}).map(([k,n])=>[k,round(n)]))})
 export function tellState(world,c){const s=slimState(c.d),k=JSON.stringify(s);if(k===c.stateKey)return;c.stateKey=k;world.emit({type:'hold',op:'state',id:c.h.id,state:s})}
 export const lift=(c,q,n,why,time,days=1)=>{(q.ups=(q.ups||[]).filter(u=>u.till>time&&u.why!==why)).push({n,why,till:round(time+DAY*days)});c.dirty.add(q)}
 
+// What has come in to be eaten since the morning, and what has gone.
+export const fareOf=d=>d.fare??={in:0,out:0}
 // ---- Every five seconds ----------------------------------------------------
 export function needs(world,c,t){
  const {w}=world,{d}=c,now=w.time,n=d.folk.length
  // Bread from an oven goes further.
- d.ate+=5*(n+(d.kids?.length||0)*.5)/appetite(c.h.grade)*(t.count('kitchen')&&d.table?.bread>now-DAY?bakes:1);let hungry=false
- while(d.ate>=1){d.ate--;if(w.stock.food>0)w.stock.food--;else hungry=true}
+ d.ate+=5*(n+(d.kids?.length||0)*.5)/appetite(c.h.grade)*(t.count('kitchen')&&d.table?.bread>now-DAY?bakes:1)*eats(now);let hungry=false
+ while(d.ate>=1){d.ate--;if(w.stock.food>0){w.stock.food--;fareOf(d).out++}else hungry=true}
  if(w.stock.food<=0&&n)hungry=true
  d.hungry=hungry?1:0
  // The fires want feeding whether anybody has been out for wood or not.
@@ -128,6 +130,7 @@ function morning(world,c){
  const {w}=world,{h,d}=c,now=w.time,t=c.census(),news=[]
  if(d.dawn&&now-d.dawn<DAY*.5)return
  d.day=dayOf(h,now);const was=d.stood||{},diff={};for(const k of Object.keys(w.stock)){const n=floor(w.stock[k]-(was[k]??w.stock[k]));if(n)diff[k]=n}d.stood={...w.stock}
+ if(d.fare)d.fare={in:0,out:0,was:[floor(d.fare.in),d.fare.out]}
  // What came of last night.
  if(d.later){
   const {m,n,a,b,x,i}=d.later,o=matterById.get(m),answer=o?.answers[n],A=d.folk.find(q=>q.id===a),B=d.folk.find(q=>q.id===b);delete d.later
@@ -243,7 +246,7 @@ export function rest(world,p,c,fail){
  const {w}=world,{h}=c,q=p.travel,part=partOf(w.time)
  if(!q||q.swim||p.hp<=0)return true
  if(part==='work')return fail('It is the middle of the day')
- if(!atFire(p,h,8)&&!c.near().some(b=>b.done&&(roleOf(b)?.beds||b.kind==='tavern')&&inside(b,q,.6)))return fail('Find a bed, or lie down by the fire')
+ if(!atFire(p,h,8)&&!c.near().some(b=>b.done&&(roleOf(b)?.beds||b.kind==='tavern')&&inside(b,q,2)))return fail('Find a bed, or lie down by the fire')
  if(roadThreat(w,q))return fail('Not with steel drawn on you')
  p.resting=h.id;const up=crew(world).filter(o=>o.resting!==h.id&&!world.still?.has(o.id))
  if(up.length){world.msg(p.name+' has turned in. The night will pass when '+up.map(o=>o.name).join(' and ')+' does the same.','');return true}

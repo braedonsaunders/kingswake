@@ -1,7 +1,7 @@
 import './steamRide.css'
 import {ships,shipOf,callsAt,stopped,fare,line} from '../shared/steamers.js'
-import {pacing,overside,toWorld,toShip,alongside,plank,office,prom,unwalled,aboard as spots,Y0,Y1,Y2} from '../shared/steamDeck.js'
-import {captainOf,purserOf,yarns,aunts,auntOf,clue,thinks,small,purses,dry,cries,crew,places,supper,today,words as spelled} from '../shared/steamLife.js'
+import {pacing,meant,overside,toWorld,toShip,alongside,plank,office,prom,unwalled,aboard as spots,Y0,Y1,Y2} from '../shared/steamDeck.js'
+import {captainOf,purserOf,lady,yarns,aunts,auntOf,clue,thinks,small,purses,dry,cries,crew,places,supper,today,words as spelled} from '../shared/steamLife.js'
 import {shores} from '../shared/realm.js'
 import {hourOf} from '../shared/attend.js'
 import {specs} from '../shared/navy.js'
@@ -33,7 +33,7 @@ export function makeSteamRide(g,{send,note,converse,modal,resume,dialog}){
  function pace(q,dx,dz,jumped){
   const d=q.deck,y=last?.yaw||0,u=dx*cos(y)+dz*sin(y),v=dz*cos(y)-dx*sin(y),x=d.x,z=d.z
   if(jumped&&overside(d,sin(d.yaw),-cos(d.yaw))){over();return 0}
-  if(u||v)pacing(d,u,v)
+  if(u||v)pacing(d,...meant(d,u,v))
   const c=line_()?.folk.crowding(d.id,d);if(c){const k=(.52-c.d)*.35/c.d;pacing(d,(d.x-c.x)*k,(d.z-c.z)*k)}
   const p=toWorld(last||poseOf(d.id),d.x,d.z);q.x=p.x;q.z=p.z
   return hypot(d.x-x,d.z-z)
@@ -127,7 +127,7 @@ export function makeSteamRide(g,{send,note,converse,modal,resume,dialog}){
  function cabin(l,to){g.ferry.paint?.(town(to),'A door that shuts, a bunk that hums, and the paddles counting to four all night long.',()=>send('steam',{op:'cabin',to}),'Aboard the '+l.s.name)}
  // --- The strongbox -------------------------------------------------------------------
  const hints=id=>{const n=noted(id),t=g.w.time,w=(k,f,who)=>n[k]?f:'<i>'+who+'</i>',bit=(k,re)=>{const m=clue(k,id,t).match(re);return m?m[0]:''}
-  return `<span>${w('fiddler','“'+bit('fiddler',/‘[^’]+’/).replace(/[‘’]/g,'')+'”, to get started','The first: a tune he likes. The band is aft, upstairs, on the veranda')}</span><span>${w('aunt',bit('aunt',/\w+ lumps?/)+' of sugar, in the middle of the afternoon','The middle one: how he takes his tea. Somebody in the saloon has counted')}</span><span>${w('gambler','the last crown on the '+bit('gambler',/(?<=on the )\w+/),'The last: he plays cards, and not well. Ask whoever wins')}</span>`}
+  return `<span>${w('fiddler','“'+bit('fiddler',/‘[^’]+’/).replace(/[‘’]/g,'')+'”, to get started','The first: a favourite tune. Ask the fiddler, aft and up the stairs, on the veranda')}</span><span>${w('aunt',bit('aunt',/\w+ lumps?/)+' of sugar, in the middle of the afternoon','The middle one: how '+(lady(id)?'she takes her':'he takes his')+' tea. Somebody in the saloon has counted')}</span><span>${w('gambler','the last crown on the '+bit('gambler',/(?<=on the )\w+/),'The last: '+(lady(id)?'she':'he')+' plays cards, and not well. Ask whoever wins')}</span>`}
  function tryBox(){
   const d=mine();if(!d)return;boxed=true;at=0;dialog('box');g.talking='steam-box'
   const n=noted(d.id),any=n.fiddler||n.aunt||n.gambler
@@ -161,12 +161,15 @@ export function makeSteamRide(g,{send,note,converse,modal,resume,dialog}){
  }
  const verb=l=>g.walker?.swim?'Climb aboard the '+l.s.name:state(l.s.id)?.white>g.w.time?'Board the '+l.s.name+'  \u00b7  they have given in':state(l.s.id)?.angry>g.w.time?'Board the '+l.s.name+'  \u00b7  the guards are up':`Board the ${l.s.name} for ${town(l.at.to)}  \u00b7  ${fare} crowns`
  const board=l=>{if(g.clock-off<1)return;off=g.clock;g.purse?.why?.('Fare');send('steam',{op:'board',id:l.s.id})}
+ let asked=null
  function sea(s){
   if(!line_()||g.p.mate)return null
   let l=null;for(const o of line_().list)if((!o.at.port||alongside(o.at,s)<34)&&(!l||alongside(o.at,s)<alongside(l.at,s)))l=o
+  // Two of them at one pier: the one that was hailed is the one that was meant.
+  const o=asked&&g.clock-asked.at<150&&find(asked.id);if(l&&o&&alongside(o.at,s)<34)l=o
   if(!l)return null;const r=alongside(l.at,s),own=g.p.keeps?.includes('whistle'),b=state(l.s.id)
   if(r<34){if(abs((s.speed||0)-(l.at.speed||0))>7&&r>14)return {l,text:'Match her speed to board the '+l.s.name,go(){}};return {l,by:true,text:b?.white>g.w.time||b?.angry>g.w.time?verb(l):`Board the ${l.s.name}  \u00b7  ${fare} crowns`,go:()=>board(l)}}
-  if(r<(own?620:320)&&!(b?.until>g.w.time)&&!(b?.hailed>g.w.time))return {l,text:own?'Whistle for the '+l.s.name+' to stop':'Hail the '+l.s.name,go:()=>{if(g.clock-off<1.2)return;off=g.clock;g.sound?.play?.(own?'whistle':'horn',.8);send('steam',{op:'hail',id:l.s.id})}}
+  if(r<(own?620:320)&&!(b?.until>g.w.time)&&!(b?.hailed>g.w.time))return {l,text:own?'Whistle for the '+l.s.name+' to stop':'Hail the '+l.s.name,go:()=>{if(g.clock-off<1.2)return;off=g.clock;asked={id:l.s.id,at:g.clock};g.sound?.play?.(own?'whistle':'horn',.8);send('steam',{op:'hail',id:l.s.id})}}
   if(r<240&&b?.until>g.w.time)return {l,text:'Come alongside the '+l.s.name+' to board her',go(){}}
   return null
  }
