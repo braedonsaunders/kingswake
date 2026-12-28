@@ -6,7 +6,7 @@ import {World} from '../server/world.js'
 import {tickHolds} from '../server/holds.js'
 import {hurry} from '../server/townLife.js'
 import {outpostError} from '../shared/lakeside.js'
-import {distance,plans} from '../shared/rules.js'
+import {distance,plans,underMallet} from '../shared/rules.js'
 import {DAY,hours,partOf,span,newcomer,wants} from '../shared/holds.js'
 import {roomFor,storesOf,feelings,goalOf,matters,matterById,fill,asks,gifts,burning,fuelOf,edgeOf,hone,helloOf,keepOf,dietOf,eats} from '../shared/townLife.js'
 import {betterment,canImprove,gapOf,roleOf,stageFor,stagingSpot,onStaging,tentOf,logsOf,logRing} from '../shared/works.js'
@@ -140,4 +140,12 @@ test('people sit on the logs, whichever way the camp was turned',()=>{
  const t=town();Object.assign(t.w.stock,{wood:90,stone:80,food:60});Object.assign(t.p.travel,{x:X+7,z:Z});t.world.action(t.p,{type:'expedition',op:'plan',kind:'camp',x:X,z:Z,r:1});const h=t.v.holds[0],e=t.v.hearths[h.id],b=t.v.builds.find(b=>b.id===h.id);t.v.builds.forEach(t.finish);assert.equal(b.r,1);t.finish(t.place('cabin'));e.raidAt=e.callAt=1e9
  t.at(60);assert.ok(t.run(300,()=>{e.next=0;return e.folk.length>=2}));t.at(hours.rest+30);const sat=()=>e.folk.find(q=>q.a==='sit'&&hypot(q.x-X,q.z-Z)<3.2);assert.ok(t.run(180,sat),'nobody sat down');const q=sat()
  assert.ok(logsOf(b).some(a=>hypot(X+logRing*sin(a)-q.x,Z+logRing*cos(a)-q.z)<.75),'sitting on nothing at '+[q.x-X,q.z-Z])
+})
+test('a mallet does not reach through the wall of a finished house',()=>{
+ const at=(kind,x,z,done)=>({id:x*100+z,kind,x,z,r:0,done}),house=at('cabin',0,0,true),plan=at('cabin',0,-6,false),far=at('store',9,0,false),l=[house,plan,far]
+ assert.equal(underMallet(l,{x:0,z:0}),undefined,'from indoors');assert.equal(underMallet(l,{x:0,z:2.4}),undefined,'round the corner of a house')
+ assert.equal(underMallet(l,{x:3.4,z:-3.4}),plan);assert.equal(underMallet(l,{x:0,z:-2.6}),plan);assert.equal(underMallet(l,{x:5,z:0}),far)
+ assert.equal(underMallet([{...house,up:{}}],{x:0,z:3},b=>b.up)?.kind,'cabin','a house is done up from outside it');assert.equal(underMallet([{...house,up:{}}],{x:0,z:0},b=>b.up)?.kind,'cabin','and from inside it')
+ // One that is only planned, or a shed on posts, is not in anybody's way.
+ assert.equal(underMallet([{...house,done:false,id:7,x:0,z:-6.1},at('store',0,0,true)],{x:0,z:0})?.id,7)
 })

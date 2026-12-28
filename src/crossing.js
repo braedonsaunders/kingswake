@@ -1,7 +1,6 @@
 import {shore as empty} from '../shared/firstLight.js'
 import {behind as hidden,walled} from './sightline.js'
 import {silenced,hushed} from '../shared/manitou.js'
-import {malletReach} from '../shared/works.js'
 import {pad,cap} from './pad.js'
 import {harbour,planks} from '../shared/harbours.js'
 import {swimSpeed,swimDepth,leaveWater,swimPrompt} from './swimming.js'
@@ -11,7 +10,7 @@ import {roadThreat,byRoad,marches} from '../shared/marches.js'
 import {Vector3} from 'three'
 import {province} from './province.js'
 import {loadAtlas} from './atlas.js'
-import {distance,inside,plans,strokes,brushAt,reach} from '../shared/rules.js'
+import {distance,inside,plans,strokes,brushAt,reach,underMallet} from '../shared/rules.js'
 import {realmLand,townAt,walkable} from '../shared/lakeside.js'
 import {realmNPC,realmObjective} from '../shared/realm.js'
 import {nearestLadder} from '../shared/foundation.js'
@@ -352,7 +351,7 @@ export async function crossing(g,view,api){
   }
   if(log)prompt=w.time-log.at<settleTime?'Stand clear':p.tool==='axe'?'Fallen trunk · Hold to split':'Fallen trunk · '+reach(p,'axe')
   if(p.tool==='shovel')prompt='<kbd>R</kbd> '+strokes[g.stroke].name+' &nbsp; <kbd>[</kbd> '+(brushAt(g.stroke,g.width).r*2).toFixed(2)+' m <kbd>]</kbd> &nbsp; '+(pad.on?cap('RT')+' Dig &nbsp; '+cap('LT')+' Fill':'Left dig &nbsp; Right fill')
-  const b=boating?null:v.builds.filter(b=>!b.done&&inside(b,q,malletReach)).sort((a,b)=>distance(a,q)-distance(b,q))[0]
+  const b=boating?null:underMallet(v.builds,q)
   if(b)prompt=plans[b.kind].name+' · '+b.count+'/'+b.total+(b.short?' · Needs '+b.short:' · Use mallet')
   if(site&&v.encounters?.[site.id]?.cleared)prompt='Recover the chest by the fire'
   if(danger)prompt=['sword','bow'].includes(p.tool)?'':'<span class="warn">'+(pad.on?cap('RT')+' Draw your sword':'<kbd>Click</kbd> Draw your sword')+'</span>'

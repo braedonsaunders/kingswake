@@ -6,7 +6,7 @@ import {holdTool} from '../shared/kit.js'
 import {nearbyGrove,aimGrove} from '../shared/grove.js'
 import {aimLog,treeStrikes,rockStrikes,settleTime} from '../shared/woods.js'
 import {digHoard} from './drift.js'
-import {inside,distance,plans,reach,digTarget,fillTarget,spoilFor,structureCollision} from '../shared/rules.js'
+import {inside,distance,plans,reach,digTarget,fillTarget,spoilFor,structureCollision,underMallet} from '../shared/rules.js'
 import {found,tended,finishing} from './holds.js'
 import {reserveAt} from '../shared/reserves.js'
 import {holdAt} from '../shared/holds.js'
@@ -216,12 +216,12 @@ function workShore(world,p,a,notify){
  world.cool.set(p.id,time+.36)
  const impact=(at,sound)=>world.emit({type:'shoreHit',at:{x:at.x,y:at.y,z:at.z},sound,id:p.id})
  if(k==='hammer'){
-  const job=v.builds.filter(b=>!b.done&&inside(b,q,malletReach)).sort((a,b)=>distance(a,q)-distance(b,q))[0]
+  const job=underMallet(v.builds,q)
   if(job)world.work(job,p)
   else{
-   const plain=v.builds.filter(b=>b.up&&inside(b,q,malletReach)).sort((a,b)=>distance(a,q)-distance(b,q))[0]
+   const plain=underMallet(v.builds,q,b=>b.up)
    if(plain){finishing(world,plain,p);impact({x:plain.x,y:plain.y+1,z:plain.z},'wood');p.skills.building++}
-   else notify('Place a plan nearby with B')
+   else notify(v.builds.some(b=>!b.done&&inside(b,q,malletReach))?'There is a wall in the way':'Place a plan nearby with B')
   }
   return
  }

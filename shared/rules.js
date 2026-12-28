@@ -2,7 +2,7 @@ import {pieces,pieceCollision} from './carpentry.js'
 import {furnitureCollision} from './workshop.js'
 import {homeCollision} from './homes.js'
 import {hitsPost} from './foundation.js'
-import {works,isWork,workCollision} from './works.js'
+import {works,isWork,workCollision,malletReach} from './works.js'
 export const goods = {wood:'Timber',stone:'Stone',ore:'Iron',food:'Rations',gold:'Crowns'}
 export const plans = {
   cottage: {name:'Hearth hall', w:5, d:5, cost:{wood:6,stone:4}, desc:'A fire under a good roof. Each new hall adds another worker.'},
@@ -48,6 +48,17 @@ export function size(b){
 export function inside(b,p,pad=0){
  const [x,z]=size(b)
  return Math.abs(p.x-b.x)<x/2+pad&&Math.abs(p.z-b.z)<z/2+pad
+}
+// The plan a mallet would land on: the nearest in reach with no finished house
+// in between. want: which of the buildings will do.
+const shut=new Set(['cabin','cottage','tavern','smithy','watchtower','beacon']),closed=k=>shut.has(k)
+export function underMallet(builds,q,want=b=>!b.done){
+ const clear=b=>{
+  const [w,d]=size(b),x=Math.max(b.x-w/2,Math.min(b.x+w/2,q.x)),z=Math.max(b.z-d/2,Math.min(b.z+d/2,q.z)),n=Math.max(1,Math.ceil(Math.hypot(x-q.x,z-q.z)/.25))
+  for(const o of builds)if(o!==b&&o.done&&closed(o.kind)&&Math.abs(o.x-q.x)<14&&Math.abs(o.z-q.z)<14)for(let i=0;i<=n;i++)if(inside(o,{x:q.x+(x-q.x)*i/n,z:q.z+(z-q.z)*i/n},-.3))return false
+  return true
+ }
+ return builds.filter(b=>want(b)&&inside(b,q,malletReach)).sort((a,b)=>distance(a,q)-distance(b,q)).find(clear)
 }
 export function structureCollision(b,p,pad=0){
  if(b.furniture?.length&&furnitureCollision(b,p.x,p.y,p.z,pad))return true
