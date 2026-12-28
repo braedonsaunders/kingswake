@@ -20,8 +20,9 @@ h3{font-size:20px}
 #front{isolation:isolate;background:#08151a}
 .painting,.shade{position:absolute;inset:0;z-index:-1}
 .painting{background:url(/art/kingswake.webp) 60% center/cover}
-.painting video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:60% center;opacity:0;transition:opacity .9s}
-.painting video.on{opacity:1}
+.painting video{position:absolute;width:1px;height:1px;visibility:hidden}
+.painting canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:60% center;opacity:0;transition:opacity .9s}
+.painting canvas.on{opacity:1}
 .shade{background:linear-gradient(90deg,rgba(3,13,16,.73),rgba(5,16,18,.38) 30%,transparent 66%),linear-gradient(0deg,#030e14b0,transparent 20%,transparent 93%,#06131844)}
 .front-inner{position:absolute;left:5%;top:47%;transform:translateY(-50%);width:max-content;min-width:34vw;display:grid;justify-items:center;gap:clamp(40px,9vh,110px)}
 .wordmark{text-align:center;filter:drop-shadow(0 3px 12px #071112)}
@@ -147,7 +148,7 @@ kbd{display:inline-block;background:#091313ce;border:1px solid #f1dcad87;border-
 #plan-msg{position:absolute;bottom:5%;left:61%;transform:translateX(-50%);background:#081514bf;padding:8px 17px;text-align:center;font-size:18px}
 #planner .close{pointer-events:auto}
 @media(max-width:980px){#keys{display:none}#quest{top:10%;font-size:15px;max-width:38%}#goods{top:10%;font-size:15px}#heading{top:8px}#vitals{bottom:3%}.front-inner{left:4%}}
-@media(max-width:650px){.front-inner{width:100%;left:0;gap:6vh}.painting{background-position:72% center}.painting video{object-position:72% center}.shade{background:#03101469}h1{font-size:12vw}.grid{grid-template-columns:1fr}#vitals{bottom:18%;font-size:12px}#bar .slot{width:10vw}#quest{max-width:55%}.panel{padding:24px}#keys{display:none}.tabs{gap:12px}}
+@media(max-width:650px){.front-inner{width:100%;left:0;gap:6vh}.painting{background-position:72% center}.painting canvas{object-position:72% center}.shade{background:#03101469}h1{font-size:12vw}.grid{grid-template-columns:1fr}#vitals{bottom:18%;font-size:12px}#bar .slot{width:10vw}#quest{max-width:55%}.panel{padding:24px}#keys{display:none}.tabs{gap:12px}}
 @media(max-height:570px){#menu button{padding:5px 18px}.front-inner{gap:5vh}.filigree img{width:42px}#bar{bottom:2%}#quest{top:2%}}
 #goods{max-width:34%;gap:12px;padding:6px 11px}
 #goods>.stock{gap:11px}
