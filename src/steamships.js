@@ -17,17 +17,19 @@ function reek(u){
  const g=new T.InstancedBufferGeometry(),q=new T.PlaneGeometry(1,1),n=puffs*steamers+wounds;g.index=q.index;g.attributes={...q.attributes}
  const site=new T.InstancedBufferAttribute(new Float32Array(n*4),4).setUsage(T.DynamicDrawUsage),habit=new T.InstancedBufferAttribute(new Float32Array(n*3),3).setUsage(T.DynamicDrawUsage)
  g.setAttribute('site',site);g.setAttribute('habit',habit);g.instanceCount=0
- const m=new T.ShaderMaterial({name:'Steamer smoke',transparent:true,depthWrite:false,blending:T.CustomBlending,blendSrc:T.OneFactor,blendDst:T.OneMinusSrcAlphaFactor,uniforms:{day:u.day,density:{value:0},glow:{value:0}},
+ const m=new T.ShaderMaterial({name:'Steamer smoke',transparent:true,depthWrite:false,uniforms:{day:u.day,density:{value:0}},
   vertexShader:`attribute vec4 site;attribute vec3 habit;varying vec2 q;varying vec3 k;varying float far;
    void main(){k=habit;float a=habit.y*6.283+habit.x*1.3;q=mat2(cos(a),sin(a),-sin(a),cos(a))*(uv*2.-1.);vec4 e=viewMatrix*vec4(site.xyz,1.);far=length(e.xyz);e.xy+=position.xy*site.w*2.;gl_Position=projectionMatrix*e;}`,
-  fragmentShader:`uniform float day,density,glow;varying vec2 q;varying vec3 k;varying float far;
+  fragmentShader:`uniform float day,density;varying vec2 q;varying vec3 k;varying float far;
    float h(vec2 p){p=fract(p*vec2(.1031,.1130));p+=dot(p,p.yx+33.33);return fract((p.x+p.y)*p.x);}
    float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+1.),f.x),f.y);}
    void main(){float r=dot(q,q);if(r>1.)discard;vec2 p=q*2.1+k.y*37.;float b=n(p)*.55+n(p*2.3+k.x)*.3+n(p*5.1)*.15;
-    float a=smoothstep(1.,.08,r+.55*(b-.5))*k.z*smoothstep(2.,14.,far);
-    float shade=mix(.2,.62,k.x)+.22*(b-.5)+.12*q.y;
-    vec3 c=vec3(1.,.985,.96)*shade*(.035+.75*day)+vec3(1.,.36,.08)*glow*exp(-k.x*16.)*.7;
-    a*=exp(-pow(density*far*.55,2.));if(a<.004)discard;gl_FragColor=vec4(c*a,a);
+    float a=(1.-smoothstep(.0,1.,r+.72*(b-.5)))*(1.-smoothstep(.56,1.,r))*k.z*smoothstep(2.,14.,far);
+    float shade=max(.06,mix(.18,.57,k.x)+.24*(b-.5)+.07*q.y);
+    // Let the blend stage apply opacity after tone mapping. Even the most
+    // tenuous wisps used to add light to the night sky.
+    vec3 c=shade*mix(vec3(.012,.018,.028),vec3(.67,.65,.62),day);
+    a*=exp(-pow(density*far*.55,2.));if(a<.004)discard;gl_FragColor=vec4(c,a);
     #include <tonemapping_fragment>
     #include <colorspace_fragment>
    }`})
@@ -134,9 +136,9 @@ export function makeSteamships(scene,chart,g,throng,quality,u){
  }
  function drop(l,k){const o=l[k];if(!o)return;o.traverse(q=>{if(q.isBatchedMesh)q.dispose?.();if(q.name==='Fire'||q.name==='Cloth')q.geometry.dispose()});o.removeFromParent();l[k]=null}
  function draw(dt,camera){
-  const time=told?clock:now(dt),{x:ex,y:ey,z:ez}=camera.position,reach=low?1700:ey>120?5200:3200,day=g.day??1
+  const time=told?clock:now(dt),{x:ex,y:ey,z:ez}=camera.position,reach=low?1700:ey>120?5200:3200
   told=false;kit??=steamship()
-  foam.m.uniforms.density.value=smoke.m.uniforms.density.value=scene.fog?.density||0;smoke.m.uniforms.glow.value=1-smooth(day,.2,.6)
+  foam.m.uniforms.density.value=smoke.m.uniforms.density.value=scene.fog?.density||0
   for(const l of list){steamAt(chart,l.s,time,state(l.s),l.at);l.d=hypot(l.at.x-ex,l.at.z-ez)}
   const order=list.slice().sort((a,b)=>a.d-b.d),ns_=min(steamers,list.filter(l=>l.d<(low?5000:12000)).length);let ns=0,nw=0,nh=0
   order.forEach((l,i)=>{
@@ -164,14 +166,15 @@ export function makeSteamships(scene,chart,g,throng,quality,u){
    }
    // Smoke.
    if(ns<steamers&&l.d<(low?5000:12000)){
-    // A puff for every half second she runs; only one in three gets old.
-    const w=windAt(time),life=105,gap=.5,first=floor(time/gap);let j=0
+    // Close overlapping puffs at the funnels. Once they have spread, keep
+    // every other puff, alternating funnels down the length of the plume.
+    const w=windAt(time),life=44,gap=.2,first=floor(time/gap);let j=0
     for(let n=first;j<puffs&&n>first-life/gap;n--){
-     const t0=n*gap,age=time-t0,old=((n%2)+2)%2===0;if(age>15&&!old)continue
+     const t0=n*gap,age=time-t0,old=n%2===0;if(age>8&&!old)continue
      steamAt(chart,l.s,t0,state(l.s),past);const f=((n>>1)%2+2)%2,p=toWorld(past,stacks[f][0],stacks[f][1]),k=age/life,r=abs(sin(n*12.9898)*43758.5)%1,drift=w.speed*.33*age*(1-.25*k)
      const x=p.x+sin(w.yaw)*drift+(r-.5)*14*k,z=p.z-cos(w.yaw)*drift+sin(n*7.7)*7*k,y=Y2+7.6+(1-exp(-age*.2))*11+age*.12
-     const o=(ns*puffs+j)*4;smoke.site.array[o]=x;smoke.site.array[o+1]=y;smoke.site.array[o+2]=z;smoke.site.array[o+3]=.8+2.6*(1-exp(-age*.55))+age*.26
-     const h=(ns*puffs+j)*3;smoke.habit.array[h]=k;smoke.habit.array[h+1]=r;smoke.habit.array[h+2]=(past.port?.4:.95)*(.6+.4*sin(n*.21)**2)*Math.pow(1-k,1.5)*min(1,age*3)*(old?1:1-smooth(age,7,15));j++
+     const o=(ns*puffs+j)*4;smoke.site.array[o]=x;smoke.site.array[o+1]=y;smoke.site.array[o+2]=z;smoke.site.array[o+3]=1.3+3.2*(1-exp(-age*.55))+age*.34
+     const h=(ns*puffs+j)*3;smoke.habit.array[h]=k;smoke.habit.array[h+1]=r;smoke.habit.array[h+2]=(past.port?.22:.67)*(.6+.4*sin(n*.21)**2)*Math.pow(1-k,1.5)*min(1,age*4)*(old?1:1-smooth(age,4,8));j++
     }
     for(;j<puffs;j++)smoke.habit.array[(ns*puffs+j)*3+2]=0
     ns++
