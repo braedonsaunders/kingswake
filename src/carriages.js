@@ -183,6 +183,46 @@ export function exhaust(root,x,y,z){
   }
  },dispose(){for(const puff of puffs)puff.material.dispose()}}
 }
+const leather=new T.CylinderGeometry(.016,.016,1,6)
+const reinMat=new T.MeshStandardMaterial({color:hide})
+const start=vector(),end=vector(),a=vector(),b=vector(),up=vector(0,1,0),joint=new T.Object3D()
+function rein(root,lines,s,head,hand){
+ root.worldToLocal(head.localToWorld(start.set(s*.126,-.315,-.272)))
+ root.worldToLocal(hand.localToWorld(end.set(0,-.044,0)))
+ a.copy(start)
+ for(let j=0;j<5;j++){
+  const t=(j+1)/5
+  b.lerpVectors(start,end,t)
+  b.y-=.063*sin(t*PI)
+  b.x+=s*(end.z-start.z>2?.313:.154)*sin(t*PI)
+  joint.position.lerpVectors(a,b,.5)
+  joint.scale.y=b.distanceTo(a)
+  joint.quaternion.setFromUnitVectors(up,a.subVectors(b,a).normalize())
+  joint.updateMatrix()
+  lines.setMatrixAt((s===1?5:0)+j,joint.matrix)
+  a.copy(b)
+ }
+ lines.instanceMatrix.needsUpdate=true
+}
+// One draw for both rows of dust. Particles expand from the rear wheels
+// and the heels, with a shorter drift for a horse at a trot.
+function trail(root,kind,hitch){
+ const material=new T.MeshBasicMaterial({color:0xc6a16c,transparent:true,opacity:.19,depthWrite:false})
+ const dust=new T.InstancedMesh(steamBall,material,18)
+ root.add(dust);dust.frustumCulled=false
+ return {update(t,speed,dry){
+  dust.visible=dry&&speed>2.8
+  if(!dust.visible)return
+  for(let i=0;i<18;i++){
+   const hooves=kind==='horse'||kind!=='car'&&i%3===0
+   const age=(t*1.81+i*.618)%1,r=.32*sin(age*PI)
+   joint.position.set((i%2?1:-1)*((hooves?.15:.84)+age*.31),r*.72+.19*age,(hooves?hitch+.67:machines[kind].back-.25)+age*speed*.5)
+   joint.scale.set(r,r*.74,r*1.86)
+   joint.quaternion.identity();joint.updateMatrix();dust.setMatrixAt(i,joint.matrix)
+  }
+  dust.instanceMatrix.needsUpdate=true
+ },dispose(){dust.dispose();material.dispose()}}
+}
 export function coach(kind){
  const horse=kind==='horse',car=kind==='car',coach=kind==='carriage',m=machines[kind]
  const root=new T.Group(),animal=car?null:makeBeast('horse')
@@ -195,27 +235,30 @@ export function coach(kind){
  if(animal){
   tack=get(horse?'saddle':'harness',()=>saddle(horse));root.add(tack)
   animal.group.position.z=hitch;root.add(animal.group)
-  const geom=new T.BufferGeometry().setAttribute('position',new T.BufferAttribute(new Float32Array(3*6*2),3))
-  lines=new T.LineSegments(geom,new T.LineBasicMaterial({color:0x30170d}));lines.frustumCulled=false;root.add(lines)
+  const bridle=get('bridle',()=>{
+   const root=new T.Group(),{ring,rod,finish}=shop(root)
+   rod(iron,[-.126,-.315,-.272],[.126,-.315,-.272],.014)
+   for(const side of [-1,1]){
+    ring(brass,side*.126,-.315,-.272,.042,.009,1)
+    rod(hide,[side*.126,-.315,-.272],[side*.148,.046,.025],.016)
+   }
+   finish();return root
+  })
+  animal.bones.head.add(bridle)
+  lines=new T.InstancedMesh(leather,reinMat,10);lines.frustumCulled=false;root.add(lines)
  }
  const steam=car?exhaust(root,.31,2.13,.94):null
+ const dust=trail(root,kind,hitch)
  let person
- function update(p,t,dt,v,d){
+ function update(p,t,dt,v,d,dry){
   const speed=abs(v.v),stride=sin(t*10)*Math.min(1,speed*.16)
   steam?.update(t,speed)
+  dust.update(t,speed,dry&&d<45&&v.v>0)
   if(animal){
    animal.update(t,dt,speed,{look:speed<.1?sin(t*.53)*.47:0},d)
    tack.position.set(0,animal.bones.hips.position.y-1.1945,hitch)
    tack.rotation.z=animal.bones.hips.rotation.z
-   const pts=lines.geometry.attributes.position
-   let i=0
-   for(const s of [-1,1]){
-    let prev=[s*.16,1.78,hitch-1.16]
-    for(const next of [[s*.22,1.62,hitch-.75],[s*.26,1.56,hitch-.43],[s*.16,m.seat+.29,horse?-.29:coach?-1.07:-.43]]){
-     pts.setXYZ(i++,...prev);pts.setXYZ(i++,...next);prev=next
-    }
-   }
-   pts.needsUpdate=true;lines.visible=!!p
+   lines.visible=!!p
   }
   for(const w of wheels){w.rotation.x-=v.v*dt/w.userData.r;if(w.userData.front)w.rotation.y=-.27*v.turn}
   if(person&&!p){person.group.removeFromParent();person=null}
@@ -230,7 +273,8 @@ export function coach(kind){
    b['calf'+s].rotation.x=horse?-.87:-1.31
    b['foot'+s].rotation.x=.03
    person.hold(s,vector(s*(car?.18:.127),1.23,horse?-.384:-.43),vector(0,0,-1))
+   if(animal)rein(root,lines,s,animal.bones.head,b['hand'+s])
   }
  }
- return {root,update,dispose(){steam?.dispose();animal?.dispose();lines?.geometry.dispose();lines?.material.dispose();root.removeFromParent()}}
+ return {root,update,dispose(){steam?.dispose();animal?.dispose();lines?.dispose();dust.dispose();root.removeFromParent()}}
 }

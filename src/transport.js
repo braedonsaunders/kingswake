@@ -118,7 +118,7 @@ export function transport(g,{note,send}){
    const grade=Math.atan2(chart.height(a.x+u,a.z+w)-chart.height(a.x-u,a.z-w),1.4)
    m.grade=(m.grade||0)+(clamp(grade,-.38,.38)-(m.grade||0))*t
    m.root.rotation.set(m.grade,-m.yaw,clamp(-v.turn*v.v*.008,-.1,.1),'YXZ')
-   m.update(player,g.clock,dt,v,mine?0:d)
+   m.update(player,g.clock,dt,v,mine?0:d,moving&&track(a.x,a.z)&&!(g.weather?.rain>.1))
    if(mine){
     ride=m
     Object.assign(g.walker,{x:a.x,y:a.y,z:a.z,yaw:m.yaw})
