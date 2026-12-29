@@ -27,7 +27,7 @@ export function safeThaw(world,p,joining=false,why='The ice melted. You are safe
  const chart=world.atlas,q=p.travel
  // Whoever is looking round from the air has left a body standing there.
  if(p.soar)return
- if(!q||p.flight||q.ride||q.swim||q.row||q.deck||q.aboard||q.rung||q.y>.19){delete p.onIce;return}
+ if(!q||p.flight||q.ride||q.swim||q.row||q.deck||q.aboard||q.rung||q.cave||q.y>.19){delete p.onIce;return}
  if(bearingIce(chart,q.x,q.z)){p.onIce=true;return}
  if(!p.onIce)return
  delete p.onIce

@@ -1,3 +1,4 @@
+import {caveById} from '../shared/caves/index.js'
 import {placeKinds,badgeSign} from './placeIcons.js'
 import {frenchDams} from './frenchDams.js'
 import {resources,survey} from './resourceChart.js'
@@ -260,6 +261,7 @@ export function makeLakebook(g,{modal,resume,note,chart}){
   if(q.track)return {...q,kindName:{steamer:'Steamer',barge:'Barge',enemy:'Hostile ship',mate:'Player'}[q.track]||'Ship'}
   if(hit?.place)return read('p.'+hit.place.id)
   if(hit?.wonder)return read('s.'+hit.wonder.id)
+  if(hit?.cave)return read('c.'+hit.cave.id)
   if(hit?.echo)return read('e.'+hit.echo.id)
   if(port||hit?.port)return read('h.'+(port||hit.port).id)
   if(hit?.home)return {...q,kindName:'A town players built'}
@@ -273,6 +275,7 @@ export function makeLakebook(g,{modal,resume,note,chart}){
   if(kind==='u')chosen={...survey.find(q=>q.key===key),resource:true}
   if(kind==='h'){const q=chart().ports.find(q=>q.id===id);chosen={id,name:q.name,x:q.x,z:q.z,quay:true,kindName:'Town'}}
   if(kind==='p'){const q=places.find(q=>q.id===id);chosen={...q,place:true,kindName:kinds[q.kind]}}
+  if(kind==='c'){const q=caveById.get(id);if(q)chosen={id,name:q.name,x:q.x,z:q.z,kindName:q.kind,text:q.text}}
   if(kind==='s'){
    const s=sites.find(s=>s.id===id),been=g.reveal||visited(g.p,s)||s.land&&g.p.heard?.includes(s.id)
    // Where it stands is on the chart. What it is called you learn by going there.

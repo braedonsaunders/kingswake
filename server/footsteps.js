@@ -1,3 +1,4 @@
+import {hollow} from '../shared/caves/ground.js'
 import {shopAt,openShop} from '../shared/shops.js'
 import {walkingFactor} from '../shared/medicine.js'
 import {landOnDeck} from './decks.js'
@@ -127,6 +128,7 @@ export function walkTo(world,p,a,locked){
   const up=arc&&now-arc.start<1.6?.16:0
   const to=tread(dock,chart,land,next,X,Z,depth,locked,pace)||tread(dock,chart,land,next,X,Z,depth,locked,closer,up)||round(dock,chart,land,next,X,Z,depth,locked,up)
   if(to&&Math.hypot(to.x-X,to.z-Z)<=.08){next=to;continue}
+  if(next.cave||hollow(X,next.y,Z))return correct(world,p,'rock')
   const town=townAt(chart,x,z),shop=shopAt(town,{x,z,y:q.y})
   if(shop&&!openShop(world.w,shop.s)&&shopAt(town,q)?.l!==shop.l)return correct(world,p,'door')
   next=stand(chart,land,next,x,z,a.y,depth,on)
@@ -136,7 +138,7 @@ export function walkTo(world,p,a,locked){
  if(typeof a.on==='string'&&(next.aboard?'aboard':next.gang?'gang':'')!==on)next=stand(chart,land,next,x,z,a.y,next.depth,on)
  if(arc&&arc.t>.38&&arc.t<.8&&!next.aboard&&!next.gang&&!next.swim&&
   landOnDeck(world,p,{...next,y:arc.y+rise(arc.speed,arc.t),yaw,pitch}))return
- footing(chart,land,next,a.y)
+ if(!next.cave&&!hollow(x,a.y,z))footing(chart,land,next,a.y)
  // Whose ship she is, is for the lake to say.
  if(ship!==p.ship&&(next.aboard||next.gang)&&(locked||!takeShip(world,p,ship)))return correct(world,p,'gangway')
  if(arc&&now-arc.start<3)jumps.set(q,arc);else jumps.delete(q)
@@ -145,6 +147,7 @@ export function walkTo(world,p,a,locked){
  if(!next.gang&&!next.aboard){delete q.gang;delete q.aboard}
  if(next.aboard)welcomeAboard(world,p)
  if(next.swim){p.guard=p.aim=false;next.posture=0}
+ if(next.wade===undefined)delete q.wade
  Object.assign(q,next,{yaw,pitch:Math.max(-1.45,Math.min(1.45,pitch)),steps:q.steps+d})
  p.district=townAt(chart,x,z)?.port.id||''
 }

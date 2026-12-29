@@ -1,3 +1,4 @@
+import {caveClear} from './caves/index.js'
 import {track,posts} from './roads.js'
 // One jittered trial per survey cell. This is also the renderer's source
 // of stems, so an axe finds the same trunk at every graphics setting.
@@ -55,7 +56,7 @@ export function field(x,z){
 
 const reservations=new WeakMap()
 export function reserved(chart,x,z,pad=0,low=false){
- if(track(x,z,low?.1:Math.min(4,pad+1))||siteCleared(x,z,pad,low))return true
+ if(caveClear(x,z,pad,low)||track(x,z,low?.1:Math.min(4,pad+1))||siteCleared(x,z,pad,low))return true
  let index=reservations.get(chart)
  if(!index){
   index=new Map()

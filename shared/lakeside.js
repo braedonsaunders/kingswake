@@ -1,3 +1,5 @@
+import {air,hollow,caveStep} from './caves/ground.js'
+import {caveNear,caveCutAt} from './caves/index.js'
 import {easternLimit} from './mattawa.js'
 import {inReach,shelfHeight} from './chaudiere.js'
 import {iceHeight,bearingIce} from './ice.js'
@@ -41,6 +43,8 @@ export function realmLand(chart,history=[]){
  // Boolean operations on vertical rock intervals keep exact floor and
  // ceiling heights even when several independent tunnels cross one column.
  function floor(x,y,z){
+  const below=Number.isFinite(y)&&hollow(x,y,z)
+  if(below)return below.lo
   const base=chart.height(x,z)
   const edits=editsAt(map,x,z)
   if(!edits)return base
@@ -79,7 +83,7 @@ export function realmLand(chart,history=[]){
   return top===-Infinity?bottom:top
  }
  function density(x,y,z,base=chart.height(x,z)){
-  let phi=y-base
+  let phi=Math.max(y-base,air(x,y,z))
   const edits=editsAt(map,x,z)
   if(edits)for(const e of edits){
    let d=e.r-Math.sqrt((x-e.x)**2+(y-e.y)**2+(z-e.z)**2)
@@ -212,6 +216,8 @@ export function ropeWalk(chart,w,x,z,y){
  return ridge&&!w?.encounters?.[ridge.id]?.retired?bridgeFloor(chart,ridge,x,z,y):-Infinity
 }
 export function nearbyGround(chart,p,x,z,w){
+ const s=hollow(x,p.y,z)
+ if(s)return s.lo
  const town=townAt(chart,x,z)
  let y=town?.reserved(x,z)?town.ground(x,z):chart.floor(x,p.y,z)
  y=Math.max(y,ropeWalk(chart,w,x,z,p.y))
@@ -298,6 +304,11 @@ export function stride(chart,q,dx,dz,dt,w,{leap=false,settle=false}={}){
 const round=[0,1,2,3,4,5,6,7].map(i=>[.42*Math.sin(i*Math.PI/4),.42*Math.cos(i*Math.PI/4)])
 const shy=(town,x,z,y)=>{for(const [a,b] of round)if(town.reserved(x+a,z+b)&&town.ground(x+a,z+b)>y)return true;return false}
 export function walkable(chart,p,x,z,w,checkGrove=true){
+ if(caveNear(x,z)){
+  const s=hollow(x,p.y,z)
+  if(s)return caveStep(p,x,z,s,w)
+  if(caveCutAt(x,z)||p.cave&&p.y<chart.height(x,z)-.65)return false
+ }
  if(x< -50000||x>50000&&x>easternLimit(z,50000)||Math.abs(z)>22000)return false
  const town=townAt(chart,x,z)
  if(town&&(town.blocked(x,z)||locked(town,p,x,z,w)))return false
@@ -351,6 +362,7 @@ export function walkable(chart,p,x,z,w,checkGrove=true){
  if(roadBlocked(x,z,lift?Math.max(y,p.y+lift):y)&&!roadBlocked(p.x,p.z,p.y))return false
  if(w&&bodyBlocked(w,x,z,lift?Math.max(y,p.y+lift):y,p,p.ride?{ride:p.ride,over:true,pad:.12}:undefined))return false
  if(farmBlocked(chart.source||chart,x,z,lift?Math.max(y,p.y+lift):y,w)&&!farmBlocked(chart.source||chart,p.x,p.z,p.y,w))return false
+ if(p.cave)p.cave=''
  p.swim=swims
  p.pool=p.swim&&pool!==null?pool:0
  p.depth=p.swim&&!p.pool?Math.max(0,Math.min(10,p.depth||0,-.59-y)):0

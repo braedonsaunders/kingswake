@@ -1,3 +1,4 @@
+import {caveById,caveMouthSpot} from '../shared/caves/index.js'
 import {leaveLoot,tickLoot} from './loot.js'
 import {tickField} from './field.js'
 import {bolt,initHunt,leaveHunt,survey,tickHunt} from './hunt.js'
@@ -92,6 +93,7 @@ export function carry(world,p){
  p.ills={};delete p.heal
  if(!q){p.hp=75;p.food=70;return}
  if(q.deck)return q.deck.hull?thrownBack(world,p):putOff(world,p)
+ if(q.cave){const c=caveById.get(q.cave);if(c){const at=caveMouthSpot(c,atlas);resetCombat(world.marches,p);Object.assign(q,at,{pitch:0,swim:false,pool:0,depth:0,steps:0,cave:""});delete q.wade;p.hp=75;p.food=70;holdTool(p,"hands");p.safe=world.w.time+8;const cause=p.fellBy||"fight";p.fellBy=null;world.emit({type:"expedition",only:p.id,travel:q,district:p.district,atYard:false,fell:c.name,cause});return}}
  const bed=ownBed(world,q);if(bed)return comeRound(world,p,bed)
  const port=portOf(world,p.ship.port)||atlas.nearest(q.x,q.z)
  const point=p.ship.active&&findBeach(atlas,p.ship)||(port.own?planks(port):district(atlas.source,port).spawn)

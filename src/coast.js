@@ -1,3 +1,4 @@
+import {cuts,cutDirs} from './caves/cut.js'
 import {weatherAt} from '../shared/skies.js'
 import {vaultGLSL} from './highseasSky.js'
 import {exposure,meadow} from './seasonView.js'
@@ -48,6 +49,8 @@ function shoreMaterial(chart,firepit,roads,sky){
  const frost=exposure(mat)
  mat.onBeforeCompile=shader=>{
   for(const key of ['sunDir','moonDir','horizon','zenith','gold','storm','day'])shader.uniforms[key]=sky[key]
+  shader.uniforms.caveCuts={value:cuts}
+  shader.uniforms.caveCutDir={value:cutDirs}
   shader.uniforms.frost=frost
   shader.uniforms.dryGrass=meadow
   Object.assign(shader.uniforms,stoneMaps(chart),earthUniforms(),trodden,roads.uniforms,{firepit:{value:firepit}})
@@ -59,9 +62,10 @@ function shoreMaterial(chart,firepit,roads,sky){
    bankNormal=normal;
    strata=surface;landA=groundA;landB=groundB;`)
   // A submerged lake or river bed cannot catch a second reflection of the sun.
-  shader.fragmentShader='#define KW_BANK\n'+varying+geology+earthGLSL+jointGLSL+treadGLSL+roadGLSL+'uniform vec3 sunDir,moonDir,horizon,zenith; uniform float gold,storm,day,rutWet;\n'+vaultGLSL+'uniform float dryGrass; uniform vec4 frost; uniform vec4 firepit;\n'+shader.fragmentShader
+  shader.fragmentShader='uniform vec4 caveCuts[4]; uniform vec2 caveCutDir[4];\n#define KW_BANK\n'+varying+geology+earthGLSL+jointGLSL+treadGLSL+roadGLSL+'uniform vec3 sunDir,moonDir,horizon,zenith; uniform float gold,storm,day,rutWet;\n'+vaultGLSL+'uniform float dryGrass; uniform vec4 frost; uniform vec4 firepit;\n'+shader.fragmentShader
    .replace('#include <color_fragment>',`
     vec3 landN=normalize(bankNormal),p=bank;
+    if(caveCuts[0].z>0.)for(int i=0;i<4;i++){if(caveCuts[i].z<=0.)break;vec2 cd=p.xz-caveCuts[i].xy,dir=caveCutDir[i];if(dot(dir,dir)<.5){if(length(cd)<caveCuts[i].z)discard;}else{vec2 cq=vec2(-cd.x*dir.y+cd.y*dir.x,dot(cd,dir));if(all(lessThan(abs(cq),caveCuts[i].zw)))discard;}}
     // The bed is only known by its distance from shore, which leaves a crease
     // down the middle of every creek. Water has worn those away.
     landN=normalize(mix(landN,vec3(0.,1.,0.),.88*smoothstep(-.1,-.7,p.y)*(1.-smoothstep(.05,.34,abs(strata.x)))*smoothstep(.75,.9,landN.y)));

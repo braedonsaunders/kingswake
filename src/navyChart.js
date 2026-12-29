@@ -1,3 +1,4 @@
+import {caves} from '../shared/caves/index.js'
 import {badge,iconOf,tints} from './placeIcons.js'
 import {ours} from '../shared/clans.js'
 import {hideouts} from '../shared/marches.js'
@@ -266,6 +267,17 @@ export function mapTools(chart){
     const font='600 19px "Barlow Condensed"';c.font=font;const w=c.measureText(s.name).width/2
     const at=hang('s.'+s.id,{x:s.x,z:s.z,X:x,Y:y,spots:[17*grow+17,-17*grow-5],at:d=>[x,y+d],write:(x,y,k)=>{c.globalAlpha=k;text(s.name,x,y,'#ffe0a3',font)}},(x,y)=>!rects.some(r=>r.wonder!==s&&Math.abs(r.y-y)<18+(r.h||0)&&Math.abs(r.x-x)<r.w+w+5))
     if(at)rects.push({x,y:at.y,w,wonder:s})
+   }
+  }
+  for(const q of caves){
+   const x=sx(q.x),y=sz(q.z);if(x<10||x>width-10||y<24||y>height-10)continue
+   const kind=q.kind==='Old mine'?'mine':'cave'
+   const r=badge(c,kind,x,y,true,Math.round((view.zoom<2.4?.85:view.zoom<5?1.05:1.25)*grow*20)/20)
+   rects.push({x,y:y+5,w:r,h:r-9,cave:q})
+   if(view.zoom>1.6){
+    const font='600 18px "Barlow Condensed"';c.font=font;const w=c.measureText(q.name).width/2
+    const dy=[r+15,-r-7,r+32].find(d=>room(x,y+d,w))
+    if(dy!=null){text(q.name,x,y+dy,'#d8edf5',font);rects.push({x,y:y+dy,w,cave:q})}
    }
   }
   // A split stone, in the colour of its time, for everything that has been heard.
@@ -759,8 +771,8 @@ export function mapTools(chart){
   const p=point(map,x,y),port=nearest(p,chart.ports),pier=piers.find(q=>Math.hypot(q.landX-p.x,q.landZ-p.z)*map.scale<hand()||range(q,p)*map.scale<hand())
   if(pier)return pier
   const label=labels.find(r=>Math.abs(x-r.x)<r.w&&Math.abs(y-r.y+6)<12+(r.h||0))
-  if(label?.place||label?.wonder){
-   const q=label.place||label.wonder
+  if(label?.place||label?.wonder||label?.cave){
+   const q=label.place||label.wonder||label.cave
    return chart.water(q.x,q.z)?{x:q.x,z:q.z,name:q.name}:{x:p.x,z:p.z,name:q.name,land:q}
   }
   const site=sites.find(q=>Math.hypot(x-q.x,y-q.y)<hand())?.site||label?.site
@@ -788,7 +800,7 @@ export function mapTools(chart){
   const foundSite=sites.find(o=>Math.hypot(o.x-x,o.y-y)<hand()),site=hit?.site||foundSite?.site
   if(site)return {x:site.x,z:site.z,name:hit?.siteName||foundSite?.name||plans[site.kind]?.name||'Outpost',site}
   if(hit?.echo)return {x:hit.echo.sx,z:hit.echo.sz,name:hit.echo.name}
-  const q=hit?.place||hit?.wonder||hit?.port||hit?.home
+  const q=hit?.place||hit?.wonder||hit?.cave||hit?.port||hit?.home
   if(q)return {name:q.name,x:q.x,z:q.z}
   return {name:'Waypoint',x:clamp(raw.x,minX,easternLimit(raw.z,maxX)),z:clamp(raw.z,minZ,maxZ)}
  }

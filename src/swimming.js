@@ -32,7 +32,7 @@ export function swimDepth(g,q,input,dt,floor){
  const s=g.swimmer
  if(!s?.active)return
  // Pond water is brown and shallow. Nobody dives in it.
- const level=q.pool||0,max=level?0:Math.max(0,Math.min(10,-.59-floor))
+ const level=q.pool||0,max=level&&!q.cave?0:Math.max(0,Math.min(10,level-.59-floor))
  s.floor=max
  const reserve=1+s.depth/2.65
  if(s.submerged&&s.air<reserve)s.recover=true
@@ -42,7 +42,7 @@ export function swimDepth(g,q,input,dt,floor){
  const speed=s.rising?-3.55:s.diving?2.48:s.depth<.61?-.91:-.09
  s.vertical=approach(s.vertical,speed,6.5,dt)
  s.depth=q.depth=clamp(s.depth+s.vertical*dt,0,max)
- q.y=level-.59-s.depth;s.pond=!!level
+ q.y=level-.59-s.depth;s.pond=!!level&&!q.cave
  if(s.depth===0||s.depth===max)s.vertical=0
  sink(g,s,q,dt,level,max)
  const was=s.submerged

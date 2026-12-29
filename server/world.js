@@ -1,3 +1,4 @@
+import {caveSafeSpot} from '../shared/caves/ground.js'
 import {tickTraffic,traffic,saveTraffic,wayAction} from './wayfarers.js'
 import {shopClock} from '../shared/shops.js'
 import {checkIce,safeThaw} from './ice.js'
@@ -138,6 +139,7 @@ export class World{
   this.active.set(p.id,p);this.still.delete(p.id)
   resetCombat(this.marches,p);p.name=name
   if(p.hp<=0)carry(this,p)
+  if(p.travel?.cave){const safe=caveSafeSpot(this.atlas,p.travel,this.w.province);if(safe)p.travel=safe}
   ashore(this,p)
   seenBy(this,p,()=>safeThaw(this,p,true))
   return p

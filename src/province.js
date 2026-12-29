@@ -1,3 +1,4 @@
+import {underground} from './caves/view.js'
 import {harbourWatch} from './harbourBattery.js'
 import {privateIce} from './iceHulls.js'
 import {horizon} from '../shared/mattawa.js'
@@ -70,7 +71,7 @@ import {makeOwnBody} from './ownBody.js'
 import {dressed,same,eldest,ship as shipCompany} from './dress.js'
 
 export async function province(renderer,chart,g,api){
- const scene=new T.Scene()
+ const scene=new T.Scene(),cavern=underground(scene,chart,g)
  const camera=new T.PerspectiveCamera(68,innerWidth/innerHeight,.18,18000)
  if(import.meta.env?.VITE_DIAG)window.kwCam=()=>camera
  const quality=g.options.quality
@@ -201,6 +202,7 @@ export async function province(renderer,chart,g,api){
  function render(dt,helm){
   seasonView(g.w)
   renderer.info.reset()
+  cavern(camera)
   if(camera.aspect!==innerWidth/innerHeight){
    camera.aspect=innerWidth/innerHeight
    camera.updateProjectionMatrix()
@@ -316,7 +318,7 @@ export async function province(renderer,chart,g,api){
   if(eye>-900&&h<eye-.3&&eye-h<12&&g.mode!=='fly'&&!g.soar?.on&&!g.haul&&!g.climb){falling+=18*dt;eye=Math.max(h,eye-falling*dt)}
   else{falling=0;eye=swim?.active&&eye>-900&&Math.abs(h-eye)<12?h:Math.abs(h-eye)>2||g.mode==='fly'||g.soar?.on?h:T.MathUtils.damp(eye,h,g.clock-(g.wetAt??-9)<.7?6.5:24,dt)}
   g.viewEye=eye
-  camera.near=swim?.04:q.posture?.08:q.row?.07:g.soar?.on?T.MathUtils.clamp((h-chart.height(q.x,q.z))*.02,.18,14):.18
+  camera.near=swim?.04:q.posture?.08:q.row?.07:q.cave?.1:g.soar?.on?T.MathUtils.clamp((h-chart.height(q.x,q.z))*.02,.18,14):.18
   camera.position.set(q.x,swim?eye:eye+.029*Math.sin(q.steps*2.02),q.z)
   camera.rotation.set(q.pitch,-q.yaw,swim?.roll||0,'YXZ')
   if(g.haul){
