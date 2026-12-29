@@ -64,7 +64,7 @@ function colours(colour){
 export function makeSteamships(scene,chart,g,throng,quality,u){
  const low=quality==='low',root=new T.Group();root.name='Steamers';scene.add(root)
  const smoke=reek(u,puffs*steamers+wounds);root.add(smoke.mesh)
- const list=ships.map(s=>({s,at:{},turn:0,d:1e9,far:null,near:null,rooms:null,shown:false})),past={},v=new T.Vector3()
+ const list=ships.map(s=>({s,at:{},turn:0,d:1e9,far:null,near:null,rooms:null,shown:false,hist:null,histRef:null})),past={},v=new T.Vector3()
  const folk=makeSteamFolk(g,throng,quality),times=timeBoard(root,chart,g)
  let kit=null,clock=null,told=false
  const names=new Map(),lead=l=>{let m=names.get(l.s.id);if(!m)names.set(l.s.id,m=nameplate(l.s.name,l.s.round.sash));return m}
@@ -115,7 +115,7 @@ export function makeSteamships(scene,chart,g,throng,quality,u){
    if(l.near)l.near.visible=near;if(l.far)l.far.visible=far;if(l.rooms&&inside)l.rooms.visible=true
    for(const o of [l.near,l.far,l.rooms])if(o?.visible){const a=founder(l.damage,time,10);o.position.set(at.x,-a.drop,at.z);o.rotation.set(0,-at.yaw,a.roll,'YXZ')}
    // Past a kilometre a flag is four dots, and four dots do not flap.
-   const cloth=(near?l.near:far?l.far:null)?.colours;if(cloth&&(l.d<900||!cloth.set)){cloth.fly(time,at);cloth.set=true}
+   const cloth=(near?l.near:far?l.far:null)?.colours;const step=l.d<220?0:l.d<500?.06:.14;if(cloth&&(l.d<900||!cloth.set)&&(!cloth.set||abs(time-(cloth.last||0))>=step)){cloth.fly(time,at);cloth.set=true;cloth.last=time}
    const e=(near?l.near:far?l.far:null)?.engine
    if(e){
     const a=l.turn,k=Math.asin(-cos(a)*.95/BEAM.arm);e.wheel.rotation.x=a;e.beam.rotation.x=k
@@ -133,13 +133,25 @@ export function makeSteamships(scene,chart,g,throng,quality,u){
    if(ns<steamers&&l.d<(low?5000:12000)){
     // Close overlapping puffs at the funnels. Once they have spread, keep
     // every other puff, alternating funnels down the length of the plume.
-    const w=windAt(time),life=44,gap=.2,first=floor(time/gap);let j=0
+    const w=windAt(time),wx=sin(w.yaw),wz=cos(w.yaw),st=state(l.s),life=44,gap=.2,first=floor(time/gap);let j=0
+    // Historical steamAt(n*0.2) positions are fixed once elapsed unless state changed or driven.
+    const canCache=!st?.drive
+    if(canCache&&(!l.hist||l.histRef!==st)){l.hist=Array.from({length:256},()=>({n:-1,x:0,z:0,c:1,s:0,port:0}));l.histRef=st}
+    const hist=canCache?l.hist:null
     for(let n=first;j<puffs&&n>first-life/gap;n--){
      const t0=n*gap,age=time-t0,old=n%2===0;if(age>8&&!old)continue
-     steamAt(chart,l.s,t0,state(l.s),past);const f=((n>>1)%2+2)%2,p=toWorld(past,stacks[f][0],stacks[f][1]),k=age/life,r=abs(sin(n*12.9898)*43758.5)%1,drift=w.speed*.33*age*(1-.25*k)
-     const x=p.x+sin(w.yaw)*drift+(r-.5)*14*k,z=p.z-cos(w.yaw)*drift+sin(n*7.7)*7*k,y=Y2+7.6+(1-exp(-age*.2))*11+age*.12
+     let px,pz,pc,ps,inPort
+     if(hist){
+      const slot=hist[n&255]
+      if(slot.n!==n){steamAt(chart,l.s,t0,st,past);slot.n=n;slot.x=past.x;slot.z=past.z;slot.c=cos(past.yaw);slot.s=sin(past.yaw);slot.port=past.port?1:0}
+      px=slot.x;pz=slot.z;pc=slot.c;ps=slot.s;inPort=slot.port
+     }else{
+      steamAt(chart,l.s,t0,st,past);px=past.x;pz=past.z;pc=cos(past.yaw);ps=sin(past.yaw);inPort=past.port?1:0
+     }
+     const f=((n>>1)%2+2)%2,fx=stacks[f][0],fz=stacks[f][1],k=age/life,r=abs(sin(n*12.9898)*43758.5)%1,drift=w.speed*.33*age*(1-.25*k)
+     const x=px+fx*pc-fz*ps+wx*drift+(r-.5)*14*k,z=pz+fx*ps+fz*pc-wz*drift+sin(n*7.7)*7*k,y=Y2+7.6+(1-exp(-age*.2))*11+age*.12
      const o=(ns*puffs+j)*4;smoke.site.array[o]=x;smoke.site.array[o+1]=y;smoke.site.array[o+2]=z;smoke.site.array[o+3]=1.3+3.2*(1-exp(-age*.55))+age*.34
-     const h=(ns*puffs+j)*3;smoke.habit.array[h]=k;smoke.habit.array[h+1]=r;smoke.habit.array[h+2]=(past.port?.22:.67)*(.6+.4*sin(n*.21)**2)*Math.pow(1-k,1.5)*min(1,age*4)*(old?1:1-smooth(age,4,8));j++
+     const h=(ns*puffs+j)*3;smoke.habit.array[h]=k;smoke.habit.array[h+1]=r;smoke.habit.array[h+2]=(inPort?.22:.67)*(.6+.4*sin(n*.21)**2)*Math.pow(1-k,1.5)*min(1,age*4)*(old?1:1-smooth(age,4,8));j++
     }
     for(;j<puffs;j++)smoke.habit.array[(ns*puffs+j)*3+2]=0
     ns++
