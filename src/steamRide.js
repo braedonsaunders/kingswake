@@ -1,6 +1,6 @@
 import {steamerInView} from './helmUse.js'
 import {atHelm} from '../shared/paddle.js'
-import {pad} from './pad.js'
+import {pad,cap} from './pad.js'
 import {armedTool} from '../shared/arms.js'
 import './steamRide.css'
 import {ships,shipOf,callsAt,stopped,fare,line} from '../shared/steamers.js'
@@ -114,7 +114,7 @@ export function makeSteamRide(g,{send,note,converse,modal,resume,dialog}){
   if(steering()){
    const h=b.drive,heading=(Math.round(h.yaw*180/PI)%360+360)%360
    const speed=Math.abs(h.v*1.944).toFixed(1)+' kn'+(h.v<-.1?' astern':'')
-   const help=pad.on?'Left stick to steer and set speed · Hold Space to stop · E to leave · RT whistle':'W / S ahead and reverse · A / D steer · Space to stop · E to leave · Click to whistle'
+   const help=pad.on?'Left stick to steer and set speed · Hold '+cap('A')+' to stop · '+cap('X')+' to leave · '+cap('RT')+' whistle':'W / S ahead and reverse · A / D steer · Space to stop · E to leave · Click to whistle'
    return {title:l.s.name+' · '+speed+' · '+heading+'°',text:h.shallow?'Shallow water. Reverse or turn away.':help}
   }
   if(!alarmed(d.id)&&!white){
@@ -258,7 +258,7 @@ export function makeSteamRide(g,{send,note,converse,modal,resume,dialog}){
  // --- The times -----------------------------------------------------------------------
  function times(port){
   const list=callsAt(port,g.w.time,g.w.province?.steam||{},6)
-  dialog('letter');modal(town(port)+' Pier',`<div class="letter st-page"><table class="st-times">${list.map(c=>{const d=c.at-g.w.time;return `<tr><td>${d<=0?'At the pier now':clockFace(c.at)}</td><td><i style="background:#${c.ship.round.sash.toString(16).padStart(6,'0')}"></i>${c.ship.name}, for ${town(c.to)}</td><td>${d<=0?'leaving soon':'in '+soon(d)}</td></tr>`}).join('')}</table><p>Tickets aboard, ${fare} crowns, as far as you like. Out on the lake, bring your boat alongside a steamer and press F to go aboard. Nineteen steamers, one for every aunt.</p></div><button class="action" data-do="resume">Continue</button>`,line.name)
+  dialog('letter');modal(town(port)+' Pier',`<div class="letter st-page"><table class="st-times">${list.map(c=>{const d=c.at-g.w.time;return `<tr><td>${d<=0?'At the pier now':clockFace(c.at)}</td><td><i style="background:#${c.ship.round.sash.toString(16).padStart(6,'0')}"></i>${c.ship.name}, for ${town(c.to)}</td><td>${d<=0?'leaving soon':'in '+soon(d)}</td></tr>`}).join('')}</table><p>Tickets aboard, ${fare} crowns, as far as you like. Out on the lake, bring your boat alongside a steamer and press ${pad.on?cap('X'):'F'} to go aboard. Nineteen steamers, one for every aunt.</p></div><button class="action" data-do="resume">Continue</button>`,line.name)
  }
  // --- What she tells us ------------------------------------------------------------------
  function event(m){
@@ -296,7 +296,7 @@ export function makeSteamRide(g,{send,note,converse,modal,resume,dialog}){
   if(m.op==='seen'){shutBox();return sayAs(m.again?'That is twice. Guards!':'Can I help you with something?',purserOf(m.id),'purser',3)}
   if(m.op==='empty')return note('There is a receipt in it. That is all')
   if(m.op==='shut'){const e=document.querySelector('.sb');g.sound?.play?.('thump',.7);if(e){e.classList.remove('no');void e.offsetWidth;e.classList.add('no');const c=document.querySelector('.sb-notes');if(c){let p=c.querySelector('.r');if(!p){p=document.createElement('span');p.className='r';c.append(p)}p.textContent=(m.right?spelled[m.right][0].toUpperCase()+spelled[m.right].slice(1)+' of them clicked. ':'Nothing clicked. ')+(m.last?'':m.left===1?'One more wrong guess and the bell rings.':'')}}if(m.last)shutBox();return}
-  if(m.op==='open'){if(l)l.lift=true;if(close)g.sound?.emit?.('gate',{at:pos});if(me){shutBox();g.sound?.play?.('treasure',1);if(m.first)setTimeout(()=>g.places.say('The spare whistle','Brass, as long as your hand, in the corner behind the money. The label says SPARE. Steamers will stop for you now, whether they like it or not.',{kind:'A keepsake',note:'J · Lake book',time:9}),1600);if(m.quiet)setTimeout(()=>note('The purser will be back at the desk before long'),4200)}return}
+  if(m.op==='open'){if(l)l.lift=true;if(close)g.sound?.emit?.('gate',{at:pos});if(me){shutBox();g.sound?.play?.('treasure',1);if(m.first)setTimeout(()=>g.places.say('The spare whistle','Brass, as long as your hand, in the corner behind the money. The label says SPARE. Steamers will stop for you now, whether they like it or not.',{kind:'A keepsake',note:pad.on?'D-pad left · Lake book':'J · Lake book',time:9}),1600);if(m.quiet)setTimeout(()=>note('The purser will be back at the desk before long'),4200)}return}
   if(m.op==='purse'){const e=line_()?.folk.of(m.id)?.seats.get(m.i),text=purses[m.line],p=e&&{x:e.who.x,y:e.who.y+1.5,z:e.who.z};g.sound?.play?.('coin',.8);Promise.resolve(g.sound?.say?.(text,{voice:e?talker(e):'folk-2',at:p,rank:2,wait:1,by:'A passenger'})).then(ok=>{if(!ok)g.sound?.words?.(text.replace(/[“”]/g,''),{by:'A passenger',secs:3.4})});return}
   if(m.op==='dry')return g.sound?.words?.(dry,{by:'A passenger',secs:3})
   if(m.op==='supper'){g.sound?.play?.('munch',.9);note('The whitefish was the right choice');return}

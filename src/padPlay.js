@@ -21,7 +21,7 @@ export function makePad(g,h){
  if(settings.padLayout!==2){settings.padLayout=2;settings.buttons={}}
  pad.setup(settings)
  const line=document.createElement('div');line.id='padline'
- const help=document.createElement('div');help.id='padhelp'
+ const help=document.createElement('div');help.id='padhelp';help.hidden=true
  document.body.append(line,help)
  function place(){
   if(g.mode==='dialog')return g.cards.shown&&g.cards.table?'cards':'menu'
@@ -195,12 +195,20 @@ export function makePad(g,h){
   if(g.mode==='loading')return
   const deck=g.mode==='nav'&&g.deck?.()
   if(deck==='board'&&(g.p.ship?.board?.how!=='marines'||g.p.ship.board.clear)){for(const [b,k] of [[0,'KeyE'],[2,'KeyQ'],[1,'Escape']])if(pad.hit(b))return strike(k);return}
-  if(deck==='board')for(const [k,b]of [['Digit1',2],['Digit2',3],['Digit3',1],['KeyE',0]])if(pad.hit(b))return strike(k)
+  if(deck==='board')for(const [k,b]of [['Digit1',2],['Digit2',3],['Digit3',1],['KeyE',0],['Escape',9]])if(pad.hit(b))return strike(k)
   if(g.mode==='survey'&&pad.hit(11)){panel=g.survey.menu=false;leaveMenu();h.trigger('build-view');return}
   if(g.mode==='survey'&&g.survey.palette&&(pad.hit(8)||pad.hit(1)||pad.hit(9))){leaveMenu();h.trigger('build-menu');return}
   if(panel&&pad.hit(8)){panel=false;if(g.survey)g.survey.menu=false;leaveMenu();return}
   const root=g.mode==='menu'?$('front'):g.mode==='survey'?$('planner'):g.mode==='nav'?$('navy'):g.cards.shown?$('ct-end')||g.cards.root:$('dialog')
   if(!root)return
+  if(root.querySelector('.sb')&&!menuHas().keys){
+   leaveMenu()
+   const x=across(),y=x?0:along()
+   if(again(x?'sbx'+x:y?'sby'+y:'',260,110)){g.steam.key(x?(x<0?'ArrowLeft':'ArrowRight'):(y<0?'ArrowUp':'ArrowDown'));pad.rumble(0,.14,26)}
+   if(pad.hit(0)){g.steam.key('Enter');pad.rumble(.12,.25,45);return}
+   if(pad.hit(1)||pad.hit(9)){h.press('Escape');return}
+   return
+  }
   if(root.querySelector('.iv')&&!menuHas().keys){
    const at=document.activeElement
    if(!document.querySelector('#ledger:not([hidden])')&&pad.hit('book')){leaveMenu();h.press('Escape');return}
@@ -253,7 +261,8 @@ export function makePad(g,h){
   }
   else if(at==='cards')b=hint([['Left Right','Card'],['X',waters[0]],['Y',waters[1]],['B',waters[2]],['View','Enough'],['Menu','Leave']])
   else if(at==='workshop'&&g.workshop.state()?.ghost)b=hint([['LS','Move'],['Pad','Nudge'],['X','Turn'],['A','Place'],['B','Cancel']])
-  else if(at==='menu'&&g.mode==='nav'&&g.deck?.()==='board')b=g.p.ship?.board?.how!=='marines'?hint([['A','Over the rail'],['X','Marines'],['B','Cut loose']]):hint([['X','Volley'],['Y','Shields'],['B','Rush'],['A','Go over yourself']])
+  else if(at==='menu'&&g.mode==='nav'&&g.deck?.()==='board')b=''
+  else if(at==='menu'&&document.querySelector('#dialog:not([hidden]) .sb'))b=hint([['Left Right','Dial'],['Up Down','Turn'],['A','Try handle'],['B','Close']])
   else if(at==='menu'&&document.querySelector('#lb-map,#nv-map'))b=''
   else if(at==='menu'&&document.querySelector('#dialog:not([hidden]) #q-book')&&!menuHas().keys){const tr=document.querySelector('#q-book .q-track'),ab=document.querySelector('#q-book .q-abandon');b=hint([['A','Choose'],tr&&['X',tr.getAttribute('aria-pressed')==='true'?'Untrack':'Track'],ab&&['B','Keep']])}
   else if(at==='menu'&&document.querySelector('#dialog:not([hidden]) .shop-list')&&!menuHas().keys){

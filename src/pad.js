@@ -96,7 +96,7 @@ const W='Wheel'
 export const holdFor=250
 const keys={
  foot:{E:'X',Space:'A',Shift:'L3',V:'B',T:'R3',J:'View',M:'Left',B:'Down',I:'View',Q:'Up',0:'Y',P:'Left',X:'RT',A:'LS',D:'LS',Y:'Y',Esc:'Menu',N:W,L:'Right',C:W,K:W,O:W,U:W,G:W,H:W,R:'Up','[':'Left',']':'Right'},
- helm:{Space:'A',B:'B',F:'X',E:'RB',Q:'LB',X:'RT',G:'LT',RMB:'LT',Click:'RT',L:'View',V:W,T:'R3',W:'LS',S:'LS',M:'Left',R:'Right',P:W,Shift:'L3',Tab:W,C:W,J:'View',Z:W,H:W,N:W,Y:'Y',U:W,Esc:'Menu',A:'LS',D:'LS'},
+ helm:{Space:'A',B:'B',F:'X',E:'RB','Shift E':'RB',Q:'LB',X:'RT',G:'LT',RMB:'LT',Click:'RT',L:'View',V:W,T:'R3',W:'LS',S:'LS',M:'Left',R:'Right',P:W,Shift:'L3',Tab:W,C:W,J:'View',Z:W,H:W,N:W,Y:'Y',U:W,Esc:'Menu',A:'LS',D:'LS'},
  menu:{E:'A',Enter:'A',Space:'A',Esc:'B',L:'B',M:'B',N:'B',Tab:'B',H:'B',J:'B',X:'X',1:'X',2:'Y',3:'B'},
  cards:{1:'X',2:'Y',3:'B',X:'View',Enter:'A',Esc:'B'},
  survey:{R:'X',B:'B',T:'Y','[':'Down',']':'Up',Enter:'A',Esc:'B'},

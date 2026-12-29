@@ -1041,17 +1041,17 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
   const flow=sailing(s,g.w.time,h),aground=s.aground
   const heading=offset(s,0,-Math.max(48,s.speed*5))
   prudence(s,chart)
-  const alert=s.pilotage?'':aground?s.poled?'Crew poling off':'Aground · '+(pad.on?'Pull LS back':'Hold ↓')+' to reverse':s.speed>2&&chart.height(heading.x,heading.z)>-.8?'Shoals ahead  ·  Space to anchor':close?(tracked?'Tracking '+tracked.name+'  ·  T to release':foe.name+'  ·  T to track'):s.pilot?'Pilot steering  ·  P to cancel':''
+  const alert=s.pilotage?'':aground?s.poled?'Crew poling off':'Aground · '+(pad.on?'Pull LS back':'Hold ↓')+' to reverse':s.speed>2&&chart.height(heading.x,heading.z)>-.8?'Shoals ahead  ·  Space to anchor':close?(tracked?'Tracking '+tracked.name+'  ·  '+(pad.on?'Press RS':'T')+' to release':foe.name+'  ·  '+(pad.on?'Press RS':'T')+' to track'):s.pilot?'Pilot steering  ·  P to cancel':''
   const escortPort=portByConvoy()
   const context=aim?'aim':deck.pos?inRoom(s,deck.pos)?'cabin':'walking':close?'combat':railReady(g.p)?'fish':s.route.length&&!s.pilot?'pilot':'helm'
   const rows={
-   aim:[['Click','Fire','RT'],['Shift','Zoom','L3']],
+   aim:[['Click','Fire','RT'],['Shift','Nearer','L3']],
    combat:[['RMB','Aim','LT'],['Tab','Orders','Wheel']],
    cabin:[['B','Furnish cabin','B']],
    walking:[['WASD','Move','LS'],['Shift','Run','L3']],
    fish:[['K','Fish at the rail','Wheel'],['Space','Raise anchor','A']],
    pilot:[['P','Follow course','Wheel']],
-   helm:[['A D','Steer','LS'],['E','Leave helm',op?'Wheel':'X']]
+   helm:op?[['A D','Steer','LS']]:[['A D','Steer','LS'],['E','Leave helm','X']]
   }[context]
   const tip=escortPort?'Escort to '+escortPort.name:hints(g,'nav/'+context+'/'+pad.on,rows).map(([key,label,b])=>
    (pad.on?(b==='Wheel'?'Hold ':'')+cap(b):'<kbd>'+key+'</kbd>')+' '+label).join(' &nbsp; · &nbsp; ')
