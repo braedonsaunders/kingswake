@@ -715,7 +715,7 @@ function rigging(root,s,k,made,badge,plain,detail,sprit,tie){
   const g=new T.Group();g.position.set(...at);root.add(g)
   flags.push({flag:g,cloth:sailcloth(g,material,'flag',w,h,detail)})
  }
- const v=new T.Vector3(),q=new T.Vector3(),w=new T.Vector3()
+ const v=new T.Vector3(),q=new T.Vector3(),corner=new T.Vector3()
  made.forEach(({z,height,r,top},index)=>{
   const wide=min(height*.75,B*2.2)
   flag([0,height-.02,z-r*1.4],plain,wide*.38,height*.066)
@@ -779,8 +779,8 @@ function rigging(root,s,k,made,badge,plain,detail,sprit,tie){
     const clew=(p,on)=>v.copy(loose?on:p).setZ((loose?on:p).z+(late?0:-thick*.7)).applyMatrix4(group.matrix)
     if(late){ropes[0](clew(sail.left(),ends[1]),pin[0]);return}
     for(let i=0;i<2;i++){
-     w.copy(clew(i?sail.right():sail.left(),ends[i]))
-     ropes[i*2](w,pin[i*2]);ropes[i*2+1](w,pin[i*2+1])
+     corner.copy(clew(i?sail.right():sail.left(),ends[i]))
+     ropes[i*2](corner,pin[i*2]);ropes[i*2+1](corner,pin[i*2+1])
      ropes[4+i](q.copy(ends[i]).applyMatrix4(group.matrix),pin[4+i])
     }
    })
@@ -792,7 +792,7 @@ function rigging(root,s,k,made,badge,plain,detail,sprit,tie){
    parts.push((t,o,g,a,side)=>{
     jib.draw(t,o,g,side)
     const p=v.copy(jib.right()).add(jib.mesh.position)
-    sheets.forEach(([rope,at])=>{rope(p,at)})
+    sheets.forEach(([rope,at])=>{rope(p,jib.mesh.visible?at:p)})
    })
   }
  })
