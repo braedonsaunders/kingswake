@@ -241,7 +241,12 @@ export function makePad(g,h){
   // Asleep, every button means the same thing.
   if(g.night.on){if(pad.live&&pad.pressed){pad.clear();g.night.up()}return}
   if(g.quick.tick())return
-  if(!pad.on){if(g.mode==='survey')g.survey.menu=false;return}
+  if(!pad.on){
+   // A belt key changes the prompts, but the trigger is still held.
+   if(g.mode==='play'&&isGun(g.p?.tool)&&!g.scope.on&&!g.walker?.ride)out.guard=pad.holding('guard')
+   if(g.mode==='survey')g.survey.menu=false
+   return
+  }
   if(pad.pressed)h.wake()
   const at=place()
   if(g.mode==='survey')g.survey.menu=panel||wheel.open
