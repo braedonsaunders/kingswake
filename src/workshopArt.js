@@ -83,10 +83,14 @@ export function drawFurniture(g,aim){
     }
    }
   }
+  let built=0
+  const start=performance.now()
   for(const [ck,gr] of groups){
    if(!gr.list.length)continue
    let cell=cells.get(ck)
    if(!same(cell?.sig,gr.sig)){
+    if(built&&performance.now()-start>=1.5)continue
+    built++
     if(cell){scene.remove(cell.root);release(cell.root)}
     const m=new Mason()
     for(const b of gr.list){
