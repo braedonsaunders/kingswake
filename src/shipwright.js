@@ -677,21 +677,45 @@ const tied=new T.BufferGeometry()
 const from=new T.Vector3(),to=new T.Vector3()
 export function tether(parent,r){
  const m=new T.Mesh(tied,yard().hemp)
- m.castShadow=true;m.name='Sheet';parent.add(m)
+ m.castShadow=false;m.name='Sheet';parent.add(m)
  return (a,b)=>{
   to.subVectors(b,a);const l=to.length()
   m.position.copy(a);m.scale.set(r,l,r);m.quaternion.setFromUnitVectors(from.set(0,1,0),to.divideScalar(l||1))
  }
 }
+const ropeMat=new T.Matrix4(),ropeQuat=new T.Quaternion(),ropeScale=new T.Vector3(),upY=new T.Vector3(0,1,0)
+function tetherPool(parent){
+ const list=[]
+ let mesh=null
+ const add=r=>{
+  const i=list.length;list.push(r)
+  return (a,b)=>{
+   if(!mesh)return
+   to.subVectors(b,a);const l=to.length()
+   ropeQuat.setFromUnitVectors(upY,to.divideScalar(l||1))
+   ropeMat.compose(a,ropeQuat,ropeScale.set(r,l,r))
+   mesh.setMatrixAt(i,ropeMat)
+  }
+ }
+ const finish=()=>{
+  if(!list.length)return
+  mesh=new T.InstancedMesh(tied,yard().hemp,list.length)
+  // Running rigging is 1-3 cm thick: sub-texel in shadow maps.
+  mesh.castShadow=false;mesh.receiveShadow=false;mesh.name='Sheet';mesh.matrixAutoUpdate=false;mesh.frustumCulled=false
+  parent.add(mesh)
+ }
+ const commit=()=>{if(mesh)mesh.instanceMatrix.needsUpdate=true}
+ return {add,finish,commit}
+}
 
-function rigging(root,s,k,made,badge,plain,detail,sprit){
+function rigging(root,s,k,made,badge,plain,detail,sprit,tie){
  const {L,H,B,half,width,sheer,wall}=k,rig=s.fit.rig,[,paint,trim]=liveries[s.fit.paint],parts=[],flags=[],palette=yard()
  const tallest=max(...k.masts.map(m=>m[1]))
  const flag=(at,material,w,h)=>{
   const g=new T.Group();g.position.set(...at);root.add(g)
   flags.push({flag:g,cloth:sailcloth(g,material,'flag',w,h,detail)})
  }
- const v=new T.Vector3(),q=new T.Vector3()
+ const v=new T.Vector3(),q=new T.Vector3(),w=new T.Vector3()
  made.forEach(({z,height,r,top},index)=>{
   const wide=min(height*.75,B*2.2)
   flag([0,height-.02,z-r*1.4],plain,wide*.38,height*.066)
@@ -718,26 +742,27 @@ function rigging(root,s,k,made,badge,plain,detail,sprit){
    if(!late)for(const end of [l,e])b.cord([mix(end,[0,0,0],.03),[0,min(height-Y,S*.42+.6),r*.6]],.014,tarred,5)
    else b.cord([mix(l,e,.45),[0,height-Y,0]],.018,tarred,5)
    if(!late)b.cord(turns(0,-.04,r*1.7,r*1.05,.022,2),.022,cream,6)
-   group.add(b.finish(palette))
+   const spar=b.finish(palette);spar.matrixAutoUpdate=false;group.add(spar)
    const bundle=roll.finish(palette);bundle.name='Furled';group.add(bundle)
    bundle.quaternion.setFromUnitVectors(new T.Vector3(1,0,0),new T.Vector3(...d))
    const middle=mix(l,e,.5)
    const sail=sailcloth(group,tier===0&&height===tallest?badge:plain,rig,W,S,detail)
    if(!late)sail.mesh.position.z=-thick*.7
+   sail.mesh.matrixAutoUpdate=false;sail.mesh.updateMatrix()
    // Sheets from both clews to the rail, or to the yard below.
    const ropes=[],anchor=[]
    if(tier===0){
-    if(late)ropes.push(tether(root,.016)),anchor.push([0,H+wall(0)*.9,clamp(z+W*.45,-half*.8,half*.93)])
+    if(late)ropes.push(tie(.016)),anchor.push([0,H+wall(0)*.9,clamp(z+W*.45,-half*.8,half*.93)])
     else for(const side of sides){
      const t=clamp((z+W*.34)/half,-.8,.95)
-     ropes.push(tether(root,.017));anchor.push([side*(width(t)-.1),sheer(t)+wall(t)+.03,half*t])
+     ropes.push(tie(.017));anchor.push([side*(width(t)-.1),sheer(t)+wall(t)+.03,half*t])
      const f=clamp((z-W*.3)/half,-.86,.9)
-     ropes.push(tether(root,.013));anchor.push([side*(width(f)-.1),sheer(f)+wall(f)+.03,half*f])
+     ropes.push(tie(.013));anchor.push([side*(width(f)-.1),sheer(f)+wall(f)+.03,half*f])
     }
     // Braces from the yardarms aft.
     if(!late)for(const side of sides){
      const t=clamp((z+W*.75)/half,-.6,.95)
-     ropes.push(tether(root,.012));anchor.push([side*(width(t)-.12),sheer(t)+wall(t)+.02,half*t])
+     ropes.push(tie(.012));anchor.push([side*(width(t)-.12),sheer(t)+wall(t)+.02,half*t])
     }
    }
    const ends=[l,e].map(p=>new T.Vector3(...p)),pin=anchor.map(p=>new T.Vector3(...p))
@@ -754,21 +779,20 @@ function rigging(root,s,k,made,badge,plain,detail,sprit){
     const clew=(p,on)=>v.copy(loose?on:p).setZ((loose?on:p).z+(late?0:-thick*.7)).applyMatrix4(group.matrix)
     if(late){ropes[0](clew(sail.left(),ends[1]),pin[0]);return}
     for(let i=0;i<2;i++){
-     const p=clew(i?sail.right():sail.left(),ends[i]).clone()
-     ropes[i*2](p,pin[i*2]);ropes[i*2+1](p,pin[i*2+1])
+     w.copy(clew(i?sail.right():sail.left(),ends[i]))
+     ropes[i*2](w,pin[i*2]);ropes[i*2+1](w,pin[i*2+1])
      ropes[4+i](q.copy(ends[i]).applyMatrix4(group.matrix),pin[4+i])
     }
    })
   })
   if(!index&&rig!=='lateen'){
    const front=[0,H+2.68,-L*.727],jib=sailcloth(root,plain,'jib',z-front[2],height-front[1],detail)
-   jib.mesh.position.set(...top)
-   const sheets=sides.map(e=>[tether(root,.012),new T.Vector3(e*(width(-.35)-.1),sheer(-.35)+wall(-.35),-half*.35)])
+   jib.mesh.position.set(...top);jib.mesh.matrixAutoUpdate=false;jib.mesh.updateMatrix()
+   const sheets=sides.map(e=>[tie(.012),new T.Vector3(e*(width(-.35)-.1),sheer(-.35)+wall(-.35),-half*.35)])
    parts.push((t,o,g,a,side)=>{
     jib.draw(t,o,g,side)
     const p=v.copy(jib.right()).add(jib.mesh.position)
-    sheets.forEach(([rope,at],i)=>{rope(p,at)})
-    for(const e of root.children)if(e.name==='Sheet'&&e.userData.jib)e.visible=jib.mesh.visible
+    sheets.forEach(([rope,at])=>{rope(p,at)})
    })
   }
  })
@@ -847,7 +871,7 @@ function armament(root,b,s,k){
  return parts
 }
 
-function fitout(root,b,fine,s,k,deck,lights){
+function fitout(root,b,fine,s,k,deck,lights,tie){
  const {L,B,H,half,width,sheer,wall,floorY,tall}=k,[,paint,trim]=liveries[s.fit.paint],f=sqrt(L/14)
  const y=(x,z)=>deck.deck(x,z/half)
  // Wheel, on a stand with its barrel, and the binnacle beside it.
@@ -904,7 +928,7 @@ function fitout(root,b,fine,s,k,deck,lights){
  }
  const hook=new T.Group(),iron1=single('anchor');iron1.scale.setScalar(.82*f);iron1.rotation.y=pi/2;iron1.matrixAutoUpdate=false;iron1.updateMatrix();hook.add(iron1);root.add(hook)
  const spare=single('anchor');spare.scale.setScalar(.82*f);spare.position.set(-ax+.02,ay-.32-1.7*.82*f,az);spare.rotation.y=pi/2;spare.matrixAutoUpdate=false;spare.updateMatrix();root.add(spare)
- const cable=tether(root,.032),stowed=ay-.32-1.7*.82*f
+ const cable=tie(.032),stowed=ay-.32-1.7*.82*f
  hook.position.set(ax-.02,stowed,az)
  // Cordage, buckets and stores wherever they are out of the way.
  const place=(name,x,z,a=0,q=1,up=0)=>b.put(name,x,y(x,z)+up,z,a,q)
@@ -1198,11 +1222,13 @@ export function model(s,detail=true,lamps){
  const room=shipCabin(root,b,s,palette)
  const {made}=standing(b,fine,s,k)
  const works=k.h.steam?steamworks(root,b,k,liveries[s.fit.paint],deck,lights):null,stow=deck.hold&&openHold(root,b,k,deck.hold)
- const guns=armament(root,b,s,k),gear=fitout(root,b,fine,s,k,deck,lights),plate=nameboard(root,b,s,k,back)
+ const linesPool=tetherPool(root)
+ const guns=armament(root,b,s,k),gear=fitout(root,b,fine,s,k,deck,lights,linesPool.add),plate=nameboard(root,b,s,k,back)
  own.push(plate.material)
  const size=detail?1024:512,sheets=[true,false].map(v=>canvasFor(s,v,size))
  let thin=0
- const sail=rigging(root,s,k,made,...sheets,detail,sprit)
+ const sail=rigging(root,s,k,made,...sheets,detail,sprit,linesPool.add)
+ linesPool.finish()
  crewman(root,b,s,k)
  const hull=b.finish(palette);hull.matrixAutoUpdate=false;root.add(hull)
  const small=fine.finish(palette);small.matrixAutoUpdate=false;root.add(small)
@@ -1268,7 +1294,7 @@ export function model(s,detail=true,lamps){
    if(!whole&&s.hp>=k.hp){whole=true;for(const q of shots.value)q.w=0}
    if(lamp)lamp.intensity=s.unlit?0:(.94+.035*sin(t*12)+.027*cos(t*7))*(1-day*.96)*(22+k.L*1.5)
    if(glow){lamp.getWorldPosition(glow);lamps.move(glow.x,glow.y,glow.z,lamp.intensity,1)}
-   sail(t,s,s.yard,helm,dt,worldTime);gear.update(s,t,dt,far);works?.update(s,t,dt,far);stow?.(s)
+   sail(t,s,s.yard,helm,dt,worldTime);gear.update(s,t,dt,far);linesPool.commit();works?.update(s,t,dt,far);stow?.(s)
    let broadDirty=false
    for(const g of guns){
     if(g.idx!=null){
