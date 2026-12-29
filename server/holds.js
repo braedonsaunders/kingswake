@@ -674,10 +674,26 @@ export function granted(world,p,event){
 export const finishing=(world,b,p)=>dress(world,holdOf(world,b)&&open(world,holdOf(world,b)),b,p)
 
 // ---- The clock -------------------------------------------------------------
+// Something was finished, dug or taken down. The first inventory of
+// an existing town belongs to load, before anyone starts walking.
+function refresh(world,c){
+ const {h}=c
+ const mark=b=>b.id+(b.done?'.':'')+(b.level||'')+(b.joinRev||'')+(b.kind==='room'?b.as+b.beds:''),stamp=c.near().map(mark).join()
+ if(stamp!==c.builds){
+  const was=new Set(c.builds.split(',')),is=new Set(stamp.split(','));for(const b of [...c.near(),...c.last||[]])if(!was.has(mark(b))||!is.has(mark(b))){c.feet.forget(b.x,b.z,max(...b.kind==='room'?[b.w,b.d]:size(b))/2+2);if(isPier(b.kind))for(let k=0;k<=(b.jetty||0)+8;k+=6){const e=jettyEnd(b,0,k);c.feet.forget(e.x,e.z,b.kind==='harbour'?16:9)}}
+  if(c.builds)for(const b of c.near())if(b.kind==='harbour'&&b.done&&!was.has(mark(b))){world.emit({type:'hold',op:'pier',id:h.id,name:h.name})}
+  const old=new Set((c.last||[]).map(mark)),fresh=c.near().filter(b=>!old.has(mark(b)));if(c.builds&&fresh.length)c.reroute(fresh)
+  c.builds=stamp;c.last=c.near();c.shoreAt.clear();c.refused.clear();c.way=null;settle(world,c);landings(world,c)
+  // A house that has just become one. Whoever drew it should hear about it.
+  for(const b of c.last)if(b.kind==='room'){const sign=b.done?b.as+b.beds:'';if(c.houses.has(b.id)&&sign&&c.houses.get(b.id)!==sign)world.emit({type:'hold',op:'room',id:h.id,name:b.name,as:b.as,beds:b.beds,jobs:b.role.jobs,x:r1(b.x),z:r1(b.z)});c.houses.set(b.id,sign)}
+  c.kept.clear();for(const b of c.last)if(roleOf(b)?.beds)for(const n of nearbyGrove(world.atlas.source,b.x,b.z,7))if(n.type==='tree'&&n.radius>.16)c.kept.add(n.id)
+ }
+ if(world.earth.length!==c.earth){const e=world.earth.at(-1);if(c.earth!==undefined&&e&&hypot(e.x-h.x,e.z-h.z)<reach+20)c.feet.forget(e.x,e.z,4);c.earth=world.earth.length}
+}
 export function prepareHolds(world){
  for(const h of world.w.province.holds||[]){
   const c=open(world,h)
-  c.near()
+  refresh(world,c)
   c.trees=nearbyGrove(world.atlas.source,h.x,h.z,reach-8).filter(n=>n.radius>.09)
  }
 }
@@ -686,20 +702,7 @@ export function tickHolds(world){
  const second=floor(now)!==floor(now-.1),slow=second&&floor(now)%5===0
  for(const h of v.holds){
   const c=open(world,h),{d}=c;c.searches=0;c.alone=!!world.alone
-  // Something was finished, dug or taken down: the ground has changed.
-  if(second){
-   const mark=b=>b.id+(b.done?'.':'')+(b.level||'')+(b.joinRev||'')+(b.kind==='room'?b.as+b.beds:''),stamp=c.near().map(mark).join()
-   if(stamp!==c.builds){
-    const was=new Set(c.builds.split(',')),is=new Set(stamp.split(','));for(const b of [...c.near(),...c.last||[]])if(!was.has(mark(b))||!is.has(mark(b))){c.feet.forget(b.x,b.z,max(...b.kind==='room'?[b.w,b.d]:size(b))/2+2);if(isPier(b.kind))for(let k=0;k<=(b.jetty||0)+8;k+=6){const e=jettyEnd(b,0,k);c.feet.forget(e.x,e.z,b.kind==='harbour'?16:9)}}
-    if(c.builds)for(const b of c.near())if(b.kind==='harbour'&&b.done&&!was.has(mark(b))){world.emit({type:'hold',op:'pier',id:h.id,name:h.name})}
-    const old=new Set((c.last||[]).map(mark)),fresh=c.near().filter(b=>!old.has(mark(b)));if(c.builds&&fresh.length)c.reroute(fresh)
-    c.builds=stamp;c.last=c.near();c.shoreAt.clear();c.refused.clear();c.way=null;settle(world,c);landings(world,c)
-    // A house that has just become one. Whoever drew it should hear about it.
-    for(const b of c.last)if(b.kind==='room'){const sign=b.done?b.as+b.beds:'';if(c.houses.has(b.id)&&sign&&c.houses.get(b.id)!==sign)world.emit({type:'hold',op:'room',id:h.id,name:b.name,as:b.as,beds:b.beds,jobs:b.role.jobs,x:r1(b.x),z:r1(b.z)});c.houses.set(b.id,sign)}
-    c.kept.clear();for(const b of c.last)if(roleOf(b)?.beds)for(const n of nearbyGrove(world.atlas.source,b.x,b.z,7))if(n.type==='tree'&&n.radius>.16)c.kept.add(n.id)
-   }
-   if(world.earth.length!==c.earth){const e=world.earth.at(-1);if(c.earth!==undefined&&e&&hypot(e.x-h.x,e.z-h.z)<reach+20)c.feet.forget(e.x,e.z,4);c.earth=world.earth.length}
-  }
+  if(second)refresh(world,c)
   if(slow)for(const b of c.last||[])if(b.done&&b.herd)collect(w,h,b)
   if(second){greet(world,c);fireBattery(world,c)}
   if(d.boat){
