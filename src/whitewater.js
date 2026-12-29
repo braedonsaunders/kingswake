@@ -1,3 +1,4 @@
+import {cascade} from './chaudiere.js'
 import * as T from 'three'
 import {rapids} from '../shared/rapids.js'
 import {streetRandom} from '../shared/streets.js'
@@ -19,11 +20,12 @@ export const chuteGLSL=/* glsl */`
  }
 `
 export const chuteUniforms={chutes:{value:Array.from({length:8},()=>new T.Vector4())}}
-const marks=rapids.flatMap(r=>r.points.map(([x,z])=>({x,z,r:r.fall?15:20,force:r.fall?1:.82})))
+const marks=rapids.filter(r=>!r.section).flatMap(r=>r.points.map(([x,z])=>({x,z,r:r.fall?15:20,force:r.fall?1:.82})))
 
-export function whitewater(scene,chart,quality='balanced'){
+export function whitewater(scene,chart,quality='balanced',uniforms){
  const land=(chart.source||chart).country,list=chuteUniforms.chutes.value
  if(!land)return ()=>{}
+ const kettles=cascade(scene,chart,quality,uniforms)
  const stones=new T.InstancedMesh(weathered(377,false,5),rockMaterial(),220)
  stones.name='Rocks in the rapids';stones.frustumCulled=false;stones.receiveShadow=true;stones.castShadow=quality!=='low'
  stones.count=0;stones.visible=false;scene.add(stones)
@@ -51,6 +53,7 @@ export function whitewater(scene,chart,quality='balanced'){
   if(stones.instanceColor)stones.instanceColor.needsUpdate=true
  }
  return camera=>{
+  kettles(camera)
   const {x,z}=camera.position
   if((x-px)**2+(z-pz)**2>1600)gather(x,z)
   for(let i=0;i<8;i++){const m=near[i];m?list[i].set(m.x-x,m.z-z,m.r,m.force):list[i].set(0,0,1,0)}

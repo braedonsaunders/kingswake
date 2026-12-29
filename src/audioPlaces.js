@@ -1,3 +1,4 @@
+import {bearingIce} from '../shared/ice.js'
 import {sites,toWorld,toLocal} from '../shared/sites.js'
 import {rapids} from '../shared/rapids.js'
 
@@ -20,7 +21,7 @@ const extra={
  grand:{sounds:[{key:'isle-organ',x:0,z:63,y:4,r:460,when:'night',v:(gap,open)=>open('told')||open('organ')&&!open('kept')?0:.8*(open('kept')?1:clamp((gap-105)/95))}]},
  mine:{sounds:[{key:'ironheart',x:0,z:-22,y:3,r:46,v:1}],song:{tracks:['ironheart'],gate:'heart',r:34,v:.95,z:-18}}
 }
-const white=rapids.flatMap(r=>r.points.map(([x,z])=>({x,z,force:r.fall?1:.8})))
+const white=rapids.flatMap(r=>r.points.map(([x,z])=>({x,z,force:r.section?1.48:r.fall?1:.8,rapid:!!r.section})))
 const bed={frogs:'marsh','night-wind':'hollow',flies:'gnats'}
 const beds=sites.map(s=>({s,sounds:[...s.sounds||[],...extra[s.id]?.sounds||[]].map(q=>({...q,key:bed[q.key]||q.key})),song:extra[s.id]?.song})).filter(e=>e.sounds.length||e.song||e.s.band)
 export const placeBeds=[...new Set(beds.flatMap(e=>e.sounds.map(q=>q.key)))]
@@ -54,7 +55,9 @@ export function hearPlaces(p,g,{put,night,storm,open,land}){
  // Rapids are heard from far off, a brook only from among its own alders.
  let torn=null,gap=150
  for(const m of white){const d=hypot(m.x-p.x,m.z-p.z);if(d<gap){gap=d;torn=m}}
- if(torn&&!loudest.falls)put('falls',.62*torn.force*open,{x:torn.x,z:torn.z,y:(p.y||0)-1,r:150},true)
+ if(torn&&!loudest.falls&&!(torn.rapid&&g.shore&&bearingIce(g.shore,torn.x,torn.z))){
+  put('falls',.62*torn.force*open,{x:torn.x,z:torn.z,y:torn.rapid?.35:(p.y||0)-1,r:150},true)
+ }
  const brook=land&&!loudest.brook?land.brookNear(p.x,p.z):null
  if(brook&&brook.d<22)put('brook',(.2+min(.3,brook.steep*4))*min(1,.4+brook.half)*open,{x:brook.x,z:brook.z,y:(p.y||0)-1,r:24},true)
  // Whoever is playing an instrument is heard by everyone standing near.

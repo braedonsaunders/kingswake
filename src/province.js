@@ -71,7 +71,7 @@ export async function province(renderer,chart,g,api){
  await loadPlants(renderer)
  g.scene=scene
  const sea=highSeas(scene,chart,quality,renderer),coast=coasts(scene,chart,quality)
- const inland=stillWater(scene,chart,sea.uniforms,quality),rapids=whitewater(scene,chart,quality)
+ const inland=stillWater(scene,chart,sea.uniforms,quality),rapids=whitewater(scene,chart,quality,sea.uniforms)
  const outposts=makeOutposts(scene,chart),battle=road(scene,chart,g),watch=makeJustice(scene,g)
  const dives=diveSites(scene,chart)
  g.ports=chart.ports

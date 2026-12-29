@@ -1,3 +1,4 @@
+import {current} from './chaudiere.js'
 import {bearingIce} from './ice.js'
 // A rowing skiff. She has weight: each stroke shoves her along, she carries her
 // way between them, and she turns because one oar pulls harder than the other.
@@ -79,13 +80,18 @@ export function pull(b,input,dt,{chart,land,strong=1,fend=null}){
  const twist=(b.l-b.r)*(1.02+.1*min(6,abs(fore)))*(.5+1.6*bite)*(hard?1.12:1)
  b.w+=(twist-b.w*1.75)*dt
  b.hit=max(0,b.hit-dt*3)
- glide(b,dt,chart,land,fend)
+ glide(b,dt,chart,land,fend,!b.y&&current(b.x,b.z))
  return b
 }
 // Carries her on, along whatever she comes up against.
-export function glide(b,dt,chart,land,fend){
+export function glide(b,dt,chart,land,fend,flow=null){
  if(!b.y&&bearingIce(chart,b.x,b.z)){b.vx=b.vz=b.v=b.w=0;return}
- const was=aground(chart,land,b),q={x:b.x+b.vx*dt,z:b.z+b.vz*dt,yaw:b.yaw+b.w*dt,y:b.y}
+ let vx=b.vx,vz=b.vz
+ if(flow){
+  vx+=flow.x;vz+=flow.z
+  const share=top/max(top,hypot(vx,vz));vx*=share;vz*=share
+ }
+ const was=aground(chart,land,b),q={x:b.x+vx*dt,z:b.z+vz*dt,yaw:b.yaw+b.w*dt,y:b.y}
  const at=aground(chart,land,q)
  if(at.n<=was.n&&(!at.n||at.n<was.n||hypot(b.vx,b.vz)>.01))Object.assign(b,q)
  if(at.n&&at.n>=was.n){
