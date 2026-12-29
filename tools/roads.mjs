@@ -70,7 +70,8 @@ function lay(from,to,w){
  const f=P.find(A,B);if(!f)return console.log('NO WAY',from,to)
  let way=even(f.path,8)
  // Two roads that leave a town together are one road until they part.
- const near=way.map(([x,z])=>roads.length?onto(x,z).d<15:false),n=way.length
+ // Allow a full sample beyond the 25 m verge before smoothing the fork.
+ const near=way.map(([x,z])=>roads.length?onto(x,z).d<25+8:false),n=way.length
  let i0=0,i1=n-1,start=null,end=null
  if(roads.length){while(i0<n-1&&near[i0])i0++;while(i1>i0&&near[i1])i1--}
  if(i0>=i1)return console.log('all of it is there already',from,to)
