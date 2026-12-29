@@ -90,7 +90,7 @@ import {makeSteamRide} from './steamRide.js'
 import {makeBoarders,anyDeck} from './boarders.js'
 import {titleFilm} from './titleFilm.js'
 import {makeOddments} from './oddments.js'
-import {affords,choices,isNight,opening} from '../shared/talk.js'
+import {affords,choices,followUp,isNight,opening} from '../shared/talk.js'
 import {makeSpyglass} from './spyglass.js'
 import {pad,words,prompted,cap,watchPrompts} from './pad.js'
 import {makePad} from './padPlay.js'
@@ -181,7 +181,7 @@ async function converse(site,mark,node){
  // An answer with nothing to say to it is not the end of the conversation. The
  // rest of what one might ask is still there to be asked.
  if(!list.length&&!page.end&&!mark.pick&&hub!==at&&t.nodes[hub]&&!t.nodes[hub].end){
-  const more=choices(site,mark,hub,g.p,g.w,night).filter(c=>c.to&&c.to!==at&&!c.leave&&!gone.has(c.i))
+  const more=followUp(site,mark,hub,at,gone,g.p,g.w,night)
   if(more.length){list=more;from=hub}
  }
  menuPage='talk'
@@ -203,7 +203,7 @@ async function converse(site,mark,node){
   if(!b)return
   if(b.dataset.say==='x'){resume();mark.leave?.();return}
   const c=t.nodes[from].choices[+b.dataset.say]
-  if(from===hub)gone.add(+b.dataset.say)
+  if(from===hub&&!c.act)gone.add(+b.dataset.say)
   sound.play('page',.5);if(mark.pick?.(c))return
   if(['cost','give','keep','take','flag','once','open','heard','marks','gear','mascot','heal','tells','go','bed','maps','fly','card','shoot'].some(k=>c[k]!==undefined))send('site',{site:site.id,mark:mark.id,node:from,choice:+b.dataset.say})
   // What was asked for may be a page of its own.

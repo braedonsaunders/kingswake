@@ -27,5 +27,9 @@ export function opening(talk,p,w,site,night){
 export function choices(site,mark,node,p,w,night){
  return (mark.talk.nodes[node]?.choices||[]).map((c,i)=>({...c,i})).filter(c=>allowed(c,p,w,site,night)&&!(c.once&&p.tales?.includes(spent(site,mark,node,c.i))))
 }
+// Choices still open from the opening page after an answer with no replies of its own.
+export function followUp(site,mark,hub,at,gone,p,w,night){
+ return choices(site,mark,hub,p,w,night).filter(c=>(c.to||c.act)&&c.to!==at&&!c.leave&&!gone.has(c.i))
+}
 // Night by the same clock the sky is drawn with. 40 minutes make a day.
 export const isNight=time=>{const t=((time%2400)+2400)%2400;return t>1440&&t<2280}

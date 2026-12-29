@@ -19,7 +19,7 @@ export function makeDealers(g,{send,note}){
  function stock(site,mark){
   const d=dealerById.get(site.id),list=bays(d)
   const text=!list.length?'“You have cleaned me out. Come back in half an hour. Something always turns up.”':
-   d.kind==='livery'?(list.length===1?'“This is the last one.”':'“These are the ones that will let you.”')+' You walk down the row together, and are looked at.':
+   d.kind==='livery'?(list.length===1?'“This is the last one.”':'“These are the ones that will let you.”'):
    d.kind==='motor'?'“They all go. They all stop. It is a question of <i>where</i>.”':'“It is the only one there is, so you will not need long to choose.”'
   page(site,mark,text,[...list.map(o=>({say:'<b>'+o.name+'</b>'+(o.title?'  ·  '+o.title:o.kind==='horse'?'':'  ·  '+machines[o.kind].name.toLowerCase()),extra:o.cost+' crowns · '+o.say,buy:o})),{say:'Something else.',other:true}],c=>{
    if(c.other)return back(site,mark)
@@ -28,13 +28,13 @@ export function makeDealers(g,{send,note}){
  }
  function fetch(site,mark){
   const d=dealerById.get(site.id),list=mine(true).filter(v=>(v.kind==='plane')===(d.kind==='hangar')&&hypot(v.x-d.x,v.z-d.z)>d.r+8).sort((a,b)=>hypot(b.x-d.x,b.z-d.z)-hypot(a.x-d.x,a.z-d.z))
-  if(!list.length)return page(site,mark,'“It is <i>here</i>,” you are told, kindly. “You are looking at it.”',[{say:'So it is.',other:true}],()=>back(site,mark),'Take your leave',say.here)
+  if(!list.length)return page(site,mark,'“It is <i>here</i>. You are looking at it.”',[{say:'So it is.',other:true}],()=>back(site,mark),'Take your leave',say.here)
   page(site,mark,'“Somebody can have it at the '+(d.kind==='hangar'?'jetty':'gate')+' before you have finished your sentence. Three crowns, and I do not ask how it got there.”',[...list.map(v=>({say:'<b>'+called(v)+'</b>',extra:far(v)+' · 3 crowns',v:v.id})),{say:'Leave it where it is.',other:true}],c=>c.other?back(site,mark):send('dealer',{op:'fetch',at:d.id,id:c.v}),undefined,say[d.kind==='hangar'?'jetty':'gate'])
  }
  function sell(site,mark){
   const d=dealerById.get(site.id),kinds=takes[d.kind],list=mine().filter(v=>kinds.includes(v.kind)&&hypot(v.x-d.x,v.z-d.z)<d.r+14)
-  if(!list.length)return page(site,mark,'“I would have to see it. Bring it into the yard, and I will tell you what is wrong with it.”'+(d.kind==='motor'?' She means a roadster. Nobody here will take a horse.'.replace('She means',d.who.startsWith('Nan')?'She means':'He means'):''),[{say:'I will bring it.',other:true}],()=>back(site,mark),'Take your leave',say.bring)
-  page(site,mark,'It is walked round, twice, and sighed at.',[...list.map(v=>({say:'<b>'+called(v)+'</b>  ·  for '+worth[v.kind]+' crowns',extra:'You will not get it back for that.',v:v.id})),{say:'I will keep it.',other:true}],c=>c.other?back(site,mark):send('dealer',{op:'sell',at:d.id,id:c.v}))
+  if(!list.length)return page(site,mark,'“I would have to see it. Bring it into the yard, and I will tell you what is wrong with it.'+(d.kind==='motor'?' A roadster, mind. Nobody here will take a horse.':'')+'”',[{say:'I will bring it.',other:true}],()=>back(site,mark),'Take your leave',say.bring)
+  page(site,mark,'“Here is what I will give you for it.”',[...list.map(v=>({say:'<b>'+called(v)+'</b>  ·  for '+worth[v.kind]+' crowns',extra:'You will not get it back for that.',v:v.id})),{say:'I will keep it.',other:true}],c=>c.other?back(site,mark):send('dealer',{op:'sell',at:d.id,id:c.v}))
  }
  for(const [k,f] of Object.entries({stock,fetch,sell}))(g.acts??={})[k]=(site,mark)=>{f(site,mark);return true}
  return {
@@ -69,7 +69,7 @@ export function makeDealers(g,{send,note}){
    g.sound?.play(m.op==='bought'?'coin':'page',.8)
    if(m.op==='bought'){
     const plane=m.kind==='plane',horse=m.kind==='horse'
-    page(site,mark,'“'+line+'” '+(plane?'The money goes into the tool box, under the letter. “She is tied with <b>one</b> rope,” says Cordelia. “Take it off <i>before</i>.”':horse?'“That is that, then.” A rope is put into your hand, and taken back, because there is a way of doing it. “<b>'+m.name+' will be at the gate.</b> Talk to them. It is only manners.”':'You shake hands on it. “<b>It will be at the gate.</b> Do look at the road now and then.”'),[],()=>{},'Thank you',say[plane?'rope':horse?'horse':'car'],line)
+    page(site,mark,'“'+line+'” '+(plane?'“She is tied with <b>one</b> rope. Take it off <i>before</i>.”':horse?'“That is that, then. <b>'+m.name+' will be at the gate.</b> Talk to them. It is only manners.”':'“<b>It will be at the gate.</b> Do look at the road now and then.”'),[],()=>{},'Thank you',say[plane?'rope':horse?'horse':'car'],line)
     note(m.name+(plane?' is at the end of the jetty':' is waiting by the yard gate')+'  ·  −'+m.cost+' crowns')
    }else{g.resume();note(called(m)+(m.kind==='plane'?' is at the end of the jetty':' is waiting by the yard gate')+'  ·  −'+m.cost+' crowns')}
   }
