@@ -237,7 +237,7 @@ export async function province(renderer,chart,g,api){
   sea.uniforms.wall.value.set(fog.back-lean(camera.position.z+3100)-camera.position.x,fog.front-lean(camera.position.z)-camera.position.x,bank.top,fog.k);sea.uniforms.wander.value=1;sea.uniforms.inside.value=Math.max(isle.mist,fog.inside*(1-T.MathUtils.smoothstep(camera.position.y,bank.top*.6,bank.top*1.1)))
   // The islands have some of their own.
   if(isle.mist>.01&&fog.inside<.3){sea.uniforms.wall.value.set(-300,300,bank.top*.6,isle.mist);sea.uniforms.wander.value=0}
-  sea.update(dt,camera,g,helm)
+  g.safe('sea',()=>sea.update(dt,camera,g,helm))
   g.day=sea.uniforms.day.value
   g.safe('skies',()=>skies.update(dt,camera,chart,helm.ashore&&indoors(camera.position).length>0))
   g.safe('echoes',()=>echoes.update(dt,camera))
@@ -256,7 +256,7 @@ export async function province(renderer,chart,g,api){
   const high=T.MathUtils.smoothstep(camera.position.y,150,600)
   if(high)scene.fog.density=visibility.value=Math.max(visibility.value,high*1.95/Math.max(4000,Math.min(horizon(camera.position.x,camera.position.z),23040-Math.abs(camera.position.z))))
   g.weather={rain:rain.value,storm:storm.value,flash:flash.value}
-  coast(camera.position.x,camera.position.z,false,camera.position.y)
+  g.safe('coast',()=>coast(camera.position.x,camera.position.z,false,camera.position.y))
   g.safe('inland',()=>inland(camera))
   g.safe('rapids',()=>rapids(camera))
   g.safe('forests',()=>forests(dt,camera,g,helm,sea.uniforms))
@@ -289,9 +289,9 @@ export async function province(renderer,chart,g,api){
   g.workshop?.draw(scene,camera)
   g.angling?.draw(scene,camera,sea.wave)
   g.safe('lamps',()=>{const under=indoors(camera.position).length>0||(g.fog?.inside||0)>.25;burnLamps(g.day,under);lamps.update(camera.position,g.day,under)})
-  daylight(sea.uniforms,dt,g.clock,{albedo:0x6b6a4e,indoor:indoors(camera.position)})
+  g.safe('daylight',()=>daylight(sea.uniforms,dt,g.clock,{albedo:0x6b6a4e,indoor:indoors(camera.position)}))
   compose.lens=g.parley?.lens
-  compose(scene,g.renderScale,dt,g.angling?.rail||helm.ashore&&!helm.arrival&&!helm.tender&&g.mode==='play'&&!g.night?.aloft&&!g.parley?.busy&&!g.wounds?.busy()&&!g.party?.helping&&g.scope.k<.3&&!balloons.riding&&!g.odd?.busy&&!g.walker?.rung&&!g.thief?.pinned()&&!(g.vault?.t<.5)&&dusk.value<.4?g.hold?.(dt,camera,sea.uniforms):null)
+  g.safe('compose',()=>compose(scene,g.renderScale,dt,g.angling?.rail||helm.ashore&&!helm.arrival&&!helm.tender&&g.mode==='play'&&!g.night?.aloft&&!g.parley?.busy&&!g.wounds?.busy()&&!g.party?.helping&&g.scope.k<.3&&!balloons.riding&&!g.odd?.busy&&!g.walker?.rung&&!g.thief?.pinned()&&!(g.vault?.t<.5)&&dusk.value<.4?g.hold?.(dt,camera,sea.uniforms):null))
   g.scope.draw(camera)
  }
  let eye=-1000
