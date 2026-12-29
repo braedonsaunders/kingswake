@@ -576,7 +576,9 @@ const chanterReach={
   {id:'covebench',type:'bench',x:6,z:8,a:-.3},
   {id:'boatwork',type:'sawhorse',x:7,z:1,a:.4},
   {id:'wash',type:'washing',x:-11,z:-11,a:.7},
-  {type:'sign',x:4,z:15,a:0},
+  {type:'barrels',x:-4,z:10,a:.2},
+  {type:'table',x:4,z:11,a:-.15},
+  {type:'sign',x:5,z:13,a:-.1},
   {type:'lantern',x:-2,z:16,a:0},
   {type:'lantern',x:-4,z:-3,a:0},
   {type:'lantern',x:6,z:6,a:0},
@@ -802,22 +804,25 @@ const kestrelFerry={
  name:'Kestrel Cable Ferry',x:-31700,z:2260,yaw:0,r:30,
  text:'A hand-cranked wire-rope scow crosses the West Arm narrows here whenever the wind drops enough for Hector to turn the drum.',
  buildings:[
-  {id:'house',type:'cabin',x:-10,z:-8,a:.15,name:'Roy Cabin',paint:0x6b513c,seed:41,open:true},
-  {id:'shed',type:'hut',x:8,z:-4,a:-.2,name:'Waiting Shed',paint:0x76624d,seed:42,open:true},
-  {id:'winch',type:'boathouse',x:12,z:8,a:-.3,name:'Cable House',paint:0x57483a,seed:43}
+  {id:'house',type:'cabin',x:-7,z:-6,a:.2,name:'Roy Cabin',paint:0x6b513c,seed:41,open:true},
+  {id:'shed',type:'hut',x:7,z:-5,a:-.25,name:'Waiting Shed',paint:0x76624d,seed:42,open:true},
+  {id:'winch',type:'boathouse',x:10,z:7,a:-.85,name:'Cable House',paint:0x57483a,seed:43}
  ],
  props:[
   {id:'jetty',type:'jetty',x:0,z:18,to:[0,36]},
   {id:'cable',type:'stump',x:4,z:14,a:0},
   {type:'raft',x:-6,z:16,a:.1},
-  {id:'ferrybench',type:'bench',x:6,z:2,a:0},
-  {id:'soupkettle',type:'kettle',x:-4,z:4,a:0},
-  {type:'woodpile',x:-14,z:-2,a:.8},
-  {type:'sign',x:-3,z:15,a:0},
+  {id:'ferrybench',type:'bench',x:4,z:2,a:-.1},
+  {id:'soupkettle',type:'kettle',x:-4,z:3,a:0},
+  {type:'sawhorse',x:-2,z:7,a:.25},
+  {type:'crates',x:3,z:6,a:-.2},
+  {type:'cart',x:-8,z:5,a:.4},
+  {type:'woodpile',x:-11,z:-1,a:.8},
+  {type:'sign',x:-5,z:12,a:.15},
   {type:'lantern',x:2,z:16,a:0},
-  {type:'barrels',x:12,z:2,a:.3}
+  {type:'barrels',x:5,z:1,a:.3}
  ],
- paths:[[0,-10,0,20,1.5],[-10,-8,0,4,1.2],[8,-4,0,4,1.2],[12,8,4,14,1.1]],
+ paths:[[0,-8,0,20,2.6],[-7,-6,7,-5,2.2],[0,4,10,7,2.0],[-8,5,0,6,1.8]],
  beasts:[{kind:'dog',x:-6,z:0,n:1},{kind:'hen',x:-12,z:-12,n:3}],
  finds:[
   {id:'toll-jar',x:8,z:-1,y:.7,label:'Peek behind the waiting bench',text:'A chipped stoneware jar holds ferry change and a dry stick of maple sugar.',give:{gold:3,sugar:1}}
@@ -895,21 +900,22 @@ const stRochsFolly={
  text:'A clapboard church built for three hundred loggers the winter before the timber camp moved twenty miles north. Six people sit in the front row on Sundays while dry hay fills the back pews.',
  buildings:[
   {id:'chapel',type:'chapel',x:0,z:-8,a:0,name:'St. Roch-des-Pins',paint:0xe0d8c7,seed:44,open:true},
-  {id:'presbytery',type:'cabin',x:-14,z:2,a:.35,name:'Sexton’s Cabin',paint:0x6b5642,seed:45,open:true},
-  {id:'stable',type:'stable',x:14,z:-2,a:-.4,name:'Horse Shed',paint:0x764332,seed:46}
+  {id:'presbytery',type:'cabin',x:-11,z:2,a:.4,name:'Sexton’s Cabin',paint:0x6b5642,seed:45,open:true},
+  {id:'stable',type:'stable',x:11,z:-2,a:-.45,name:'Horse Shed',paint:0x764332,seed:46}
  ],
  props:[
   {id:'porch',type:'bench',x:0,z:2,a:0},
-  {type:'sign',x:4,z:16,a:0},
-  {type:'hitch',x:10,z:10,a:.2},
-  {type:'woodpile',x:-16,z:-6,a:.4},
-  {id:'follybarrels',type:'barrels',x:-8,z:6,a:0},
-  {id:'follycart',type:'cart',x:16,z:8,a:-.5},
-  {id:'follywell',type:'well',x:-6,z:10,a:0},
+  {type:'sign',x:5,z:13,a:-.1},
+  {type:'hitch',x:8,z:10,a:.2},
+  {type:'woodpile',x:-9,z:8,a:.4},
+  {type:'sawhorse',x:5,z:6,a:-.2},
+  {id:'follybarrels',type:'barrels',x:-6,z:6,a:0},
+  {id:'follycart',type:'cart',x:9,z:7,a:-.5},
+  {id:'follywell',type:'well',x:-5,z:10,a:0},
   {type:'lantern',x:2,z:4,a:0},
   {type:'fence',x:-10,z:16,a:0}
  ],
- paths:[[0,-6,0,38,1.8],[-14,2,0,4,1.2],[14,-2,0,8,1.2]],
+ paths:[[0,-6,0,38,2.2],[-11,2,0,4,1.5],[11,-2,0,8,1.5]],
  beasts:[{kind:'horse',x:16,z:12,n:1},{kind:'hen',x:-10,z:-2,n:4}],
  finds:[
   {id:'hymnal-box',x:-12,z:6,y:.6,label:'Check the choir crate',text:'Inside a cedar choir crate sits an unused bottle of iron-gall ink and a clean linen altar cloth.',give:{ink:1,cloth:1}}
@@ -995,22 +1001,25 @@ const vermilionSawmill={
  text:'A dammed granite creek north of Veilwater turns a singing upright saw here, throwing sweet white-pine sawdust high over the cedar swamp.',
  buildings:[
   {id:'mill',type:'mill',x:0,z:-8,a:0,name:'Vermilion Saw',paint:0x66503b,seed:47,open:true},
-  {id:'cookhouse',type:'cookhouse',x:-14,z:4,a:.4,name:'Mill Kitchen',paint:0x78593f,seed:48,open:true},
-  {id:'bunkhouse',type:'bunkhouse',x:14,z:4,a:-.4,name:'Sawyer’s Bunk',paint:0x5d4b3a,seed:49}
+  {id:'cookhouse',type:'cookhouse',x:-11,z:2,a:.35,name:'Mill Kitchen',paint:0x78593f,seed:48,open:true},
+  {id:'bunkhouse',type:'bunkhouse',x:11,z:2,a:-.35,name:'Sawyer’s Bunk',paint:0x5d4b3a,seed:49}
  ],
  props:[
   {id:'yard',type:'sawhorse',x:0,z:6,a:.2},
-  {type:'woodpile',x:10,z:-10,a:.1},
-  {type:'woodpile',x:-10,z:-10,a:1.2},
-  {id:'millsledge',type:'sledge',x:6,z:12,a:-.3},
-  {id:'millgrind',type:'grindstone',x:-6,z:10,a:.2},
-  {type:'barrels',x:-14,z:11,a:0},
-  {id:'millfire',type:'fire',x:-6,z:2,a:0},
-  {id:'millbench',type:'bench',x:-10,z:8,a:.3},
+  {type:'woodpile',x:9,z:-9,a:.1},
+  {type:'woodpile',x:-9,z:-9,a:1.2},
+  {type:'woodpile',x:8,z:8,a:.35},
+  {type:'crates',x:4,z:5,a:-.2},
+  {type:'table',x:-3,z:7,a:.15},
+  {id:'millsledge',type:'sledge',x:5,z:11,a:-.3},
+  {id:'millgrind',type:'grindstone',x:-4,z:11,a:.2},
+  {type:'barrels',x:-10,z:10,a:0},
+  {id:'millfire',type:'fire',x:-5,z:2,a:0},
+  {id:'millbench',type:'bench',x:-7,z:9,a:.3},
   {type:'lantern',x:2,z:2,a:0},
-  {type:'stump',x:12,z:12,a:0}
+  {type:'stump',x:11,z:11,a:0}
  ],
- paths:[[0,-8,0,22,1.6],[-14,4,14,4,1.3],[0,6,-14,4,1.2]],
+ paths:[[0,-8,0,22,3.8],[-11,2,11,2,3.2],[0,6,11,11,3.2],[-11,11,0,6,3.0]],
  beasts:[{kind:'ox',x:14,z:-8,n:2},{kind:'dog',x:-8,z:8,n:1}],
  finds:[
   {id:'slab-pile',x:12,z:-6,y:.6,label:'Sort the clear pine slabs',text:'Under the bark slabs lie three straight heart-pine boards and an iron splitting wedge.',give:{wood:3,wedge:1}}
@@ -1102,25 +1111,27 @@ const bouchardHomestead={
  text:'Three generations of Bouchards cleared this stubborn granite lot on the Thornweir road: the grandparents’ original log cabin, the parents’ clapboard house, a timber barn, and stone piles taller than an ox.',
  buildings:[
   {id:'house',type:'house',x:0,z:-6,a:0,name:'Bouchard House',paint:0x8a4835,seed:50,open:true},
-  {id:'oldcab',type:'cabin',x:-16,z:-4,a:.25,name:'Old Log Cabin',paint:0x5e4a37,seed:51,open:true},
-  {id:'barn',type:'barn',x:16,z:-8,a:-.3,name:'Stone-Foot Barn',paint:0x7b3b2c,seed:52},
-  {id:'henhouse',type:'henhouse',x:-14,z:10,a:.4,paint:0x6d5843,seed:53}
+  {id:'oldcab',type:'cabin',x:-13,z:-3,a:.3,name:'Old Log Cabin',paint:0x5e4a37,seed:51,open:true},
+  {id:'barn',type:'barn',x:13,z:-7,a:-.35,name:'Stone-Foot Barn',paint:0x7b3b2c,seed:52},
+  {id:'henhouse',type:'henhouse',x:-12,z:9,a:.45,paint:0x6d5843,seed:53}
  ],
  props:[
   {id:'yard',type:'well',x:-4,z:6,a:0},
-  {id:'farmgarden',type:'garden',x:-12,z:4,a:0},
+  {id:'farmgarden',type:'garden',x:-10,z:4,a:0},
   {type:'fence',x:10,z:12,a:0},
-  {id:'farmcart',type:'cart',x:14,z:8,a:-.4},
-  {type:'trough',x:10,z:4,a:.2},
-  {type:'woodpile',x:-20,z:2,a:.8},
+  {id:'farmcart',type:'cart',x:9,z:7,a:-.45},
+  {type:'trough',x:9,z:3,a:.2},
+  {type:'woodpile',x:-17,z:2,a:.8},
   {id:'farmwash',type:'washing',x:-6,z:-14,a:.2},
   {id:'farmtable',type:'table',x:4,z:6,a:0},
-  {id:'farmbench',type:'bench',x:-14,z:2,a:.2},
-  {type:'scarecrow',x:-10,z:14,a:.1},
+  {id:'farmbench',type:'bench',x:-8,z:1,a:.2},
+  {type:'barrels',x:-5,z:10,a:.2},
+  {type:'sawhorse',x:6,z:10,a:-.2},
+  {type:'scarecrow',x:-9,z:14,a:.1},
   {type:'lantern',x:2,z:4,a:0},
-  {type:'stones',x:20,z:6,a:0}
+  {type:'stones',x:18,z:6,a:0}
  ],
- paths:[[0,-6,0,39,1.8],[-16,-4,0,6,1.2],[16,-8,0,6,1.3],[-14,10,-4,6,1.1]],
+ paths:[[0,-6,0,39,2.2],[-13,-3,0,6,1.5],[13,-7,0,6,1.5],[-12,9,-4,6,1.3]],
  beasts:[{kind:'ox',x:18,z:2,n:2},{kind:'cow',x:12,z:14,n:2},{kind:'hen',x:-12,z:12,n:6},{kind:'dog',x:2,z:10,n:1}],
  finds:[
   {id:'churn-crock',x:-13,z:-1,y:.7,label:'Lift the cool cellar cloth',text:'Grand-mère Marguerite tucked two fresh bannock rounds and a crock of wild berries in the porch shade.',give:{bannock:2,berries:3}}
@@ -1210,26 +1221,26 @@ const bouchardHomestead={
 }
 
 const meridianCamp={
- id:'meridian-camp',size:'cluster',kind:'Crown survey depot',on:'bush',
+ id:'baseline-survey-depot',size:'cluster',kind:'Crown survey depot',on:'bush',
  name:'Base-Line Survey Depot',x:-38600,z:-7000,yaw:-2.7,r:28,
  text:'A provincial Crown-land and railway reconnaissance party camped by a cold beaver tarn in the northwest burn, with a brass transit tripod aimed down a freshly blazed meridian line.',
  buildings:[
   {id:'draft',type:'bigtent',x:0,z:-6,a:0,name:'Drafting Tent',paint:0xd8cfb8,seed:54,open:true},
-  {id:'supply',type:'cabin',x:-13,z:2,a:.35,name:'Instrument Cabin',paint:0x66523e,seed:55,open:true},
-  {id:'cook',type:'leanto',x:12,z:2,a:-.4,name:'Camp Kitchen',paint:0x5f4e3c,seed:56}
+  {id:'supply',type:'cabin',x:-11,z:2,a:.35,name:'Instrument Cabin',paint:0x66523e,seed:55,open:true},
+  {id:'cook',type:'leanto',x:10,z:2,a:-.4,name:'Camp Kitchen',paint:0x5f4e3c,seed:56}
  ],
  props:[
   {id:'transit',type:'telescope',x:2,z:10,a:.2},
-  {id:'campkettle',type:'kettle',x:6,z:4,a:0},
+  {id:'campkettle',type:'kettle',x:5,z:4,a:0},
   {id:'maptable',type:'table',x:-4,z:6,a:0},
-  {id:'gearbox',type:'crates',x:-10,z:8,a:.3},
-  {type:'barrels',x:10,z:8,a:.1},
-  {type:'woodpile',x:14,z:-4,a:.9},
+  {id:'gearbox',type:'crates',x:-8,z:8,a:.3},
+  {type:'barrels',x:8,z:8,a:.1},
+  {type:'woodpile',x:12,z:-4,a:.9},
   {type:'flag',x:-6,z:12,a:0},
   {type:'lantern',x:0,z:4,a:0},
   {id:'campbench',type:'bench',x:0,z:6,a:0}
  ],
- paths:[[0,-6,0,18,1.4],[-13,2,12,2,1.2],[0,6,2,10,1.1]],
+ paths:[[0,-8,0,18,2.8],[-11,2,10,2,2.4],[0,6,2,12,2.0]],
  beasts:[{kind:'dog',x:-4,z:10,n:1}],
  finds:[
   {id:'brass-plumb',x:-8,z:9,y:.6,label:'Check the surveyor’s crate',text:'Packed in dry cedar shavings sit a bottle of waterproof drawing ink and a spare brass rule.',give:{ink:2,gold:4}}
@@ -1310,26 +1321,28 @@ const amateewakeaDepot={
  name:'Amateewakea Boom-Head',x:-42250,z:-2220,yaw:1.18,r:32,
  text:'The farthest west supply depot on Lake Nipissing, where the drowned Amateewakea river feeds booms of white pine into the narrow head of the West Arm.',
  buildings:[
-  {id:'depot',type:'depot',x:-4,z:-8,a:0,name:'Amateewakea Supply',paint:0x684b36,seed:57,open:true},
-  {id:'bunkhouse',type:'bunkhouse',x:14,z:-6,a:-.35,name:'Boom-Head Bunk',paint:0x5b4a3a,seed:58,open:true},
-  {id:'stable',type:'stable',x:-16,z:2,a:.45,name:'Haul Barn',paint:0x724331,seed:59},
-  {id:'boathouse',type:'boathouse',x:12,z:10,a:-.25,name:'Boom Shed',paint:0x554739,seed:60}
+  {id:'depot',type:'depot',x:-3,z:-6,a:.05,name:'Amateewakea Supply',paint:0x684b36,seed:57,open:true},
+  {id:'bunkhouse',type:'bunkhouse',x:11,z:-5,a:-.4,name:'Boom-Head Bunk',paint:0x5b4a3a,seed:58,open:true},
+  {id:'stable',type:'stable',x:-14,z:2,a:.45,name:'Haul Barn',paint:0x724331,seed:59},
+  {id:'boathouse',type:'boathouse',x:11,z:9,a:-.75,name:'Boom Shed',paint:0x554739,seed:60}
  ],
  props:[
   {id:'jetty',type:'jetty',x:0,z:16,to:[0,32]},
   {type:'canoe',x:-8,z:16,a:.3},
   {type:'rowboat',x:8,z:16,a:-.2},
-  {id:'depotcrates',type:'crates',x:-8,z:-2,a:.1},
-  {id:'depotcasks',type:'barrels',x:4,z:-2,a:.4},
-  {id:'depotsledge',type:'sledge',x:-12,z:8,a:.6},
-  {type:'woodpile',x:16,z:2,a:.2},
+  {id:'depotcrates',type:'crates',x:-7,z:-1,a:.1},
+  {id:'depotcasks',type:'barrels',x:4,z:-1,a:.4},
+  {id:'depotsledge',type:'sledge',x:-10,z:7,a:.6},
+  {type:'sawhorse',x:-5,z:9,a:.25},
+  {type:'crates',x:5,z:10,a:-.2},
+  {type:'woodpile',x:14,z:2,a:.2},
   {id:'depotfire',type:'fire',x:4,z:6,a:0},
   {type:'bench',x:-2,z:4,a:0},
-  {type:'sign',x:3,z:14,a:0},
+  {type:'sign',x:4,z:13,a:-.1},
   {type:'lantern',x:-2,z:15,a:0},
   {type:'hitch',x:-12,z:12,a:.4}
  ],
- paths:[[0,-8,0,20,1.6],[-16,2,14,-6,1.3],[12,10,0,14,1.2]],
+ paths:[[0,-6,0,20,2.2],[-14,2,11,-5,1.8],[11,9,0,14,1.6]],
  beasts:[{kind:'horse',x:-16,z:10,n:2},{kind:'dog',x:4,z:10,n:1}],
  finds:[
   {id:'manifest-box',x:-6,z:2,y:.7,label:'Check the broken freight crate',text:'Packed in dry straw sit a coil of tools, two tins of rations, and a company chits stub.',give:{tools:1,food:2}}
@@ -1411,25 +1424,28 @@ const copperNarrows={
  text:'Rust-stained granite ledges on a broad West Bay island where a Finnish assayer and Cornish miner test nickel-and-iron seams chasing the Sudbury belt across Lake Nipissing.',
  buildings:[
   {id:'assay',type:'smithy',x:0,z:-6,a:0,name:'Salonen Assay Shack',paint:0x59493f,seed:61,open:true},
-  {id:'cabin',type:'cabin',x:-13,z:2,a:.35,name:'Miners’ Cabin',paint:0x6e5540,seed:62,open:true},
-  {id:'boathouse',type:'boathouse',x:13,z:4,a:-.4,name:'Ore Slip',paint:0x52453b,seed:63}
+  {id:'cabin',type:'cabin',x:-10,z:1,a:.4,name:'Miners’ Cabin',paint:0x6e5540,seed:62,open:true},
+  {id:'boathouse',type:'boathouse',x:10,z:3,a:-.65,name:'Ore Slip',paint:0x52453b,seed:63}
  ],
  props:[
   {id:'jetty',type:'jetty',x:0,z:16,to:[0,30]},
-  {id:'cores',type:'crates',x:6,z:4,a:.2},
-  {type:'barrels',x:-6,z:6,a:.1},
+  {id:'cores',type:'crates',x:4,z:4,a:.2},
+  {type:'barrels',x:-5,z:5,a:.1},
+  {type:'table',x:-3,z:7,a:.15},
+  {type:'sawhorse',x:4,z:8,a:-.25},
+  {type:'stones',x:-4,z:10,a:0},
   {type:'rowboat',x:-8,z:16,a:.3},
   {type:'canoe',x:8,z:15,a:-.4},
-  {type:'woodpile',x:-12,z:-8,a:.5},
-  {id:'assayfire',type:'fire',x:6,z:-4,a:0},
-  {id:'assaybench',type:'bench',x:-6,z:2,a:0},
+  {type:'woodpile',x:-10,z:-8,a:.5},
+  {id:'assayfire',type:'fire',x:4,z:-1,a:0},
+  {id:'assaybench',type:'bench',x:-5,z:1,a:0},
   {type:'lantern',x:2,z:14,a:0},
-  {id:'outcrop',type:'stones',x:10,z:-6,a:0}
+  {id:'outcrop',type:'stones',x:8,z:-5,a:0}
  ],
- paths:[[0,-6,0,18,1.5],[-13,2,13,4,1.2]],
+ paths:[[0,-6,0,18,2.2],[-10,1,10,3,2.0]],
  beasts:[{kind:'dog',x:-4,z:8,n:1}],
  finds:[
-  {id:'ore-tray',x:8,z:4,y:.6,label:'Inspect the core-sample tray',text:'Wrapped in numbered canvas tags lie two chunks of rust-red nickel ore and a steel billet.',give:{nickel:2,bar:1}}
+  {id:'ore-tray',x:5,z:4,y:.6,label:'Inspect the core-sample tray',text:'Wrapped in numbered canvas tags lie two chunks of rust-red nickel ore and a steel billet.',give:{nickel:2,bar:1}}
  ],
  people:[
   {id:'pekka',name:'Pekka Salonen',sex:'m',age:44,craft:'assayer',looks:'acid-stained wool apron, brass balance case, calm sharp blue eyes',temper:'focused',
@@ -1688,10 +1704,12 @@ const ochreLedgePainters = {
   {id:'canoe',type:'canoe',x:5,z:12,a:.4},
   {id:'fire',type:'fire',x:-4,z:3,a:0},
   {type:'crates',x:-5,z:-1,a:.2},
+  {type:'table',x:3,z:5,a:-.2},
+  {type:'woodpile',x:-5,z:6,a:.3},
   {id:'paintbench',type:'bench',x:1,z:4,a:0},
   {type:'lantern',x:2,z:-1,a:0}
  ],
- paths:[[0,-4,0,12,1.2]],
+ paths:[[0,-4,0,12,1.6],[-4,3,4,2,1.4]],
  finds:[
   {id:'linseed-box',x:-5,z:0,y:.5,label:'Peek inside the varnished paintbox',text:'Between squeezed tubes of yellow ochre and Prussian blue lie a fresh bottle of lamp oil and fine ink.',give:{oil:2,ink:1}}
  ],
@@ -1829,6 +1847,8 @@ const ballastNavvies = {
   {id:'oven',type:'stones',x:0,z:4,a:0},
   {id:'fire',type:'fire',x:1,z:3,a:0},
   {id:'cart',type:'cart',x:-7,z:4,a:.5},
+  {type:'sawhorse',x:-5,z:7,a:.3},
+  {type:'barrels',x:-8,z:1,a:.2},
   {id:'navvycrates',type:'crates',x:6,z:3,a:-.2},
   {id:'woodpile',type:'woodpile',x:8,z:-1,a:.3},
   {id:'navvybench',type:'bench',x:-2,z:1,a:0},
@@ -1904,12 +1924,14 @@ const pickerelShoalCamp = {
   {id:'tent',type:'tent',x:5,z:-4,a:-.25,name:'Fishers’ Tent',paint:0x8c816d,seed:81}
  ],
  props:[
-  {id:'nets',type:'nets',x:-6,z:4,a:.3},
+  {id:'nets',type:'nets',x:-6,z:4,a:.65},
   {id:'rack',type:'fishrack',x:5,z:3,a:-.2},
   {id:'boat',type:'rowboat',x:0,z:11,a:.15},
   {id:'fire',type:'fire',x:0,z:2,a:0},
   {type:'barrels',x:-4,z:1,a:0},
   {type:'crates',x:4,z:0,a:.2},
+  {type:'bench',x:-4,z:7,a:.2},
+  {type:'crates',x:4,z:7,a:-.25},
   {type:'lantern',x:1,z:0,a:0}
  ],
  paths:[[0,-4,0,12,1.2]],
@@ -2057,7 +2079,7 @@ const hollowRockFugitive = {
   {id:'fire',type:'fire',x:0,z:2,a:0},
   {type:'woodpile',x:8,z:-4,a:.5},
   {type:'trap',x:-2,z:-5,a:.1},
-  {type:'crates',x:5,z:-1,a:.3},
+  {id:'stash',type:'crates',x:5,z:-1,a:.3},
   {type:'lantern',x:1,z:0,a:0}
  ],
  paths:[[0,-4,0,12,1.2]],
@@ -2066,7 +2088,7 @@ const hollowRockFugitive = {
  ],
  people:[
   {id:'benoit',name:'Benoît Vachon',sex:'m',age:31,trade:'runaway camp-hand',looks:'torn mackinaw jacket, three-week beard, darting watchful eyes',temper:'wary',
-   day:[[6,'fire','boils bark tea'],[10,'boat','checks trail'],[13,'fire','roasts hare'],[15,'leanto','mends boots'],[19,'fire','banks coals'],[22,'leanto']],
+   day:[[6,'fire','boils bark tea'],[10,'boat','checks trail'],[13,'fire','roasts hare'],[15,'stash','mends boots'],[19,'fire','banks coals'],[22,'leanto']],
    home:'leanto',
    lines:{
     hello:['Hold it! Hands where I can see them! Tell the company bailiff his crooked ledger can burn in hell!','They promised twelve dollars a month and billed me fourteen for mouldy beans. So I walked out in my own boots.','Keep your voice down; sound carries clear across that dark pond behind my ridge.'],
@@ -2561,8 +2583,8 @@ const cedarRailHorse = {
 }
 
 const charcoalPitRing = {
- id:'charcoal-pit-ring',size:'stop',kind:'Collier’s pit',on:'road',
- name:'Charcoal Pit Ring',x:-24547,z:-8452,yaw:-1.5,r:15,
+ id:'birch-kiln-ring',size:'stop',kind:'Collier’s pit',on:'road',
+ name:'Birch Kiln Ring',x:-24547,z:-8452,yaw:-1.5,r:15,
  text:'A wide blackened ring of raked turf where a bush collier burned white birch under sod last autumn, leaving a tidy stack of dry billets and black ringing coals.',
  props:[
   {type:'stones',x:0,z:0,a:0},
@@ -2612,9 +2634,10 @@ const spyglassTripod = {
  props:[
   {type:'telescope',x:0,z:0,a:0},
   {type:'bench',x:-2,z:-1,a:.2},
-  {type:'crates',x:2,z:-1,a:-.3}
+  {type:'crates',x:2,z:-1,a:-.3},
+  {type:'lantern',x:1,z:-2,a:0}
  ],
- paths:[[0,-2,0,10,1.0]],
+ paths:[[0,-3,0,10,1.8],[-3,-1,3,-1,2.0]],
  finds:[
   {id:'watchman-slate',x:2,z:0,y:.5,label:'Check the watchman’s tally box beside the tripod',text:'Next to a pencilled log of rival boom rafts sit a pocket bottle of ink and a warm flask of cordial.',give:{cordial:1,ink:1}}
  ]
@@ -2887,7 +2910,7 @@ const finnishChoirStage = {
   {type:'fire',x:0,z:3,a:0},
   {type:'lantern',x:3,z:0,a:0}
  ],
- paths:[[0,-2,0,10,1.0]],
+ paths:[[0,-3,0,10,2.0],[-4,2,4,2,2.4]],
  finds:[
   {id:'choir-songbook-tin',x:0,z:0,y:.5,label:'Open the choir-master’s tin on the stone ledge',text:'Wrapped carefully beside hand-copied Kalevala hymn sheets sit a bottle of ink and a celebratory flask of berry cordial.',give:{cordial:1,ink:1}}
  ]
