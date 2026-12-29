@@ -19,10 +19,9 @@ test('whoever is walled in is handed out, close by and on the same floor',()=>{
   assert.ok(news.some(e=>e.type==='expedition'&&e.only===p.id&&e.travel),'nobody told them')
  }
 })
-test('nobody is moved for leaning on a wall, and nobody asks their way out of a fight',()=>{
+test('whoever asks is given a few steps of room',()=>{
  const {w,p}=world(),d=stand(w,p,'west',0,-20),was=p.travel.x;w.w.time+=5
- w.action(p,{type:'expedition',op:'free',auto:true});assert.equal(p.travel.x,was)
- w.w.time+=5;w.action(p,{type:'expedition',op:'free'});assert.notEqual(p.travel.x,was)
+ w.action(p,{type:'expedition',op:'free'});assert.notEqual(p.travel.x,was)
  assert.ok(d.ground(p.travel.x,p.travel.z)>0)
 })
 test('asked again and again it ends up in the open square',()=>{

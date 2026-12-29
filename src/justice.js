@@ -59,7 +59,7 @@ function officer(e){
  }
  return a
 }
-function panel(g,status,voice,now){
+function panel(g,status,voice,now,sea){
  const {p}=g,j=p.justice
  const inCustody=j?.until>g.w.time
  const wanted=j?.level>0
@@ -68,7 +68,7 @@ function panel(g,status,voice,now){
  status.classList.toggle('confronted',!!(inCustody||warning||j?.pursuit))
  // Said once, properly. After that it is a mark in the corner until somebody in a town takes it up.
  const news=wanted?[j.charge,j.level,j.offenseAt].join():'';if(status.news!==news){status.news=news;status.told=g.clock}
- const small=wanted&&!inCustody&&!warning&&!j.pursuit&&(g.clock-status.told>8||!!g.walker?.deck)
+ const small=!sea&&wanted&&!inCustody&&!warning&&!j.pursuit&&(g.clock-status.told>8||!!g.walker?.deck)
  status.classList.toggle('small',small)
  if(!status.hidden){
   let label,hint,progress,tone
@@ -82,7 +82,7 @@ function panel(g,status,voice,now){
    label='Wanted  ·  '+charges[j.charge]
    const stow=armed(p)
    const pay=p.gold>=j.fine?'<kbd>P</kbd> '+(stow?'Put it away and pay ':'Pay ')+crowns(j.fine):'You are '+(j.fine-p.gold)+' short of the fine'
-   hint=j.pursuit&&j.searching?'The watch is searching your last position':j.pursuit&&j.afield?'The watch is following you':!j.pursuit?'Return to a town to settle  ·  '+crowns(j.fine):pay+' 　<kbd>Y</kbd> Give yourself up'
+    hint=sea?'Fine  ·  '+crowns(j.fine):j.pursuit&&j.searching?'The watch is searching your last position':j.pursuit&&j.afield?'The watch is following you':!j.pursuit?'Return to a town to settle  ·  '+crowns(j.fine):pay+' 　<kbd>Y</kbd> Give yourself up'
    progress=j.arrest&&!stow?(j.arrest-now)/decisionTime:1
    tone='wanted'
   }else{
@@ -101,6 +101,7 @@ function panel(g,status,voice,now){
 
  // Nearby crewmates can hear a challenge, without being shown someone
  // else's warrant, controls or sentence. Prioritise one's own warning.
+ if(sea){voice.hidden=true;return}
  let speaker=j?.silence>now?p:null
  if(!speaker)for(const other of g.players){
   if(other.id===p.id||!other.travel||!(other.justice?.silence>now))continue
@@ -137,7 +138,13 @@ export function makeJustice(scene,g){
   if(last!==now){last=now;at=g.clock}
   const time=now+min(.1,g.clock-at)
   const foot=helm.ashore&&g.walker&&g.mode==='play'
-  if(foot)panel(g,status,voice,time)
+  const sea=g.mode==='nav'&&!helm.yard||foot&&!!g.walker.deck
+  if(sea||foot){
+   const box=sea?document.body:hud
+   if(status.parentNode!==box)box.append(status)
+   status.classList.toggle('afloat',!!sea)
+   panel(g,status,voice,time,sea)
+  }
   else status.hidden=voice.hidden=true
   const shot=g.parley?.passage,town=shot&&g.townAt?.()
   visible.clear();standing.length=0

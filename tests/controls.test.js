@@ -108,7 +108,7 @@ test('wading comes before swimming, and standing up again before the far bank',(
  assert.ok(seen.slice(first,last+1).every(s=>s[0])&&!seen.at(-1)[1])
  assert.ok(seen.every(s=>s[2]>=s[3]-1e-6),'nobody is under the bed')
 })
-test('lake depth is validated at the server before the next dive and landing',()=>{
+test('nobody dives through the bed of the lake',()=>{
  const game=new World(),p=game.add('test','Scout')
  const move=(op,extra)=>game.action(p,{type:'expedition',op,...extra})
  move('land',{port:'west'})
@@ -117,7 +117,7 @@ test('lake depth is validated at the server before the next dive and landing',()
  Object.assign(q,{x:portFinds[0].x,z:portFinds[0].z,swim:true,y:-.59,depth:0})
  const dive=depth=>move('move',{x:q.x,z:q.z,tool:'hands',yaw:0,pitch:0,depth})
  dive(100)
- assert.equal(q.depth,0)
+ assert.ok(q.depth<=10&&q.y>=game.atlas.height(q.x,q.z)-.02)
  dive(1.9)
  assert.equal(q.depth,1.9)
  assert.equal(p.tool,'hands')

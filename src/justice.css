@@ -87,3 +87,15 @@
 @media(max-width:760px),(max-height:560px){
  body:has(#hud:not([hidden]) .watch-status.confronted:not([hidden])) #notices {top:max(24%,108px)}
 }
+.watch-status.afloat {
+ position:fixed;
+ z-index:4;
+ top:calc(4% + 58px);
+ left:auto;
+ right:2.5%;
+ transform:none;
+ max-width:40vw;
+ font-size:14px;
+ padding:5px 10px 8px;
+}
+.watch-status.afloat strong {font-size:14px}

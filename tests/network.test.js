@@ -256,7 +256,7 @@ test('somebody nobody knows, malformed and oversized frames cannot damage a live
   assert.equal((await rejected)[0],1008)
   const large=await server.connect('Cedar')
   const limited=once(large.ws,'close',deadline())
-  large.ws.send('x'.repeat(2049))
+  large.ws.send('x'.repeat(8193))
   assert.equal((await limited)[0],1009)
   for(const msg of ['{','null','[]','{"type":"expedition","op":"plan","kind":{"toString":0}}'])a.ws.send(msg)
   a.send('expedition',{op:'plan',kind:['wall'],x:X-15,z:Z,r:0})

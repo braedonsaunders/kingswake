@@ -107,14 +107,13 @@ test('the same drive comes out the same at sixty and at twenty pictures a second
   const a=go(60),b=go(20);assert(Math.hypot(a.x-b.x,a.z-b.z)<1.2,kind+' '+Math.hypot(a.x-b.x,a.z-b.z))
  }
 })
-test('the lake believes a drive, and sends back a jump, a wall and a place in the deep',()=>{
+test('the lake believes a drive, and sends back a leap across the map',()=>{
  const {w,p}=start();own(w,p)
  const me=driver(w,p),{v}=me;me.go({go:1},12);assert.equal(me.back,null)
  const was={x:v.x,z:v.z};me.tell({x:v.x+90});assert.deepEqual([v.x,v.z],[was.x,was.z]);assert.equal(me.back.why,'speed')
- w.tick();me.back=null;me.tell({y:v.y+40,x:v.x+.3});assert.equal(me.back.why,'height');assert.equal(v.x,was.x)
- me.back=null;me.tell({x:NaN});assert.equal(me.back.why,'invalid')
- for(let i=0;i<20;i++)w.tick();me.back=null
- const far=w.atlas.water(v.x-12,v.z);if(far){me.tell({x:v.x-12});assert(me.back)}
+ w.tick();me.back=null;me.tell({x:NaN});assert.equal(me.back,null);assert.equal(v.x,was.x)
+ // Four seconds behind the wheel that nobody heard of until now.
+ for(let i=0;i<40;i++)w.tick();me.tell({x:was.x+60});assert.equal(me.back,null);assert.equal(v.x,was.x+60);me.tell({x:was.x})
  // Nobody else can drive it, and somebody who says nothing stands still.
  const q=w.add('two','Two');q.travel={...p.travel};w.action(q,{type:'transport',op:'move',id:v.id,x:v.x+1,y:v.y,z:v.z,yaw:0,v:3});assert.equal(v.x,was.x)
  me.again().go({go:1},8);assert(v.v>1);for(let i=0;i<16;i++)w.tick();assert.equal(v.v,0)

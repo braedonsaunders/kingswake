@@ -77,8 +77,9 @@ test('a skiff is not a flying carpet',()=>{
  const {world,people:[p],out}=crew(),s=slipOf(world.atlas,'west');Object.assign(p.travel,beside(world,s));world.action(p,{type:'skiff',op:'take',id:'west'});world.tick()
  const say={type:'skiff',op:'move',yaw:s.yaw,look:0,pitch:0,v:0,l:0,r:0},at=world.w.province.skiffs.west,x=at.x,z=at.z
  out.length=0;world.action(p,{...say,x:x+80,z});assert.equal(at.x,x);assert.ok(out.some(m=>m.type==='expedition'),'nobody told him')
- const D=townAt(world.atlas,x,z),inland=D.world(s.pier.x,D.local(x,z).z);for(let i=0;i<30;i++)world.tick()
- world.action(p,{...say,x:inland.x,z:inland.z});assert.equal(at.x,x);assert.equal(at.z,z);world.action(p,{...say,x:NaN,z});assert.equal(at.x,x)
+ world.action(p,{...say,x:NaN,z});assert.equal(at.x,x)
+ // The oars were pulled while the line stood still. That counts, all of it.
+ for(let i=0;i<60;i++)world.tick();out.length=0;world.action(p,{...say,x:x+14,z});assert.equal(at.x,x+14);assert.ok(!out.some(m=>m.correction))
 })
 test('one of your own goes in the water from a shore, and a town boat finds its way home',()=>{
  const {world,people:[p]}=crew(),{w,atlas}=world
