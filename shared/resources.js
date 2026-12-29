@@ -1,0 +1,68 @@
+// Survey of the game atlas, in metres. The individual lodes and their richness
+// are invented. The west faces the Sudbury nickel district. Garnet-bearing
+// granite is described south of Callander, and the French River cuts through
+// exposed Shield rock. The forest entries point at existing stands in the raster.
+// https://www.ontario.ca/page/fortifying-ontarios-economy-critical-minerals
+// https://prd-0420-geoontario-0000-blob-cge0eud7azhvfsf7.z01.azurefd.net/lrc-geology-documents/assessment/41I09SE0002/41I09SE0002.Pdf#page=4
+// https://files.ontario.ca/ecosystems-ontario-part2-03262019.pdf#page=265
+import {reserveAt} from './reserves.js'
+
+const vein=(id,name,k,x,z,degrees,length,width)=>{
+ const angle=degrees*Math.PI/180
+ return {id,name,k,x,z,dx:Math.cos(angle),dz:Math.sin(angle),length,width}
+}
+export const veins=[
+ vein('westarm','West Arm Ridge','nickel',-39535,-257,-17,840,138),
+ vein('warren','Warren Bay','nickel',-33963,3029,31,450,78),
+ vein('bear','Bear Bay','nickel',-20546,-947,-57,218,46),
+ vein('northwest','Northwest Bay','garnet',-21453,-7791,28,790,132),
+ vein('corvenne','Corvenne Heights','garnet',31479,-9547,-35,320,68),
+ vein('callander','Callander Ridge','garnet',41930,4114,-48,524,102),
+ vein('french','French River Ledges','soapstone',-12200,10650,26,880,146),
+ vein('meadow','Meadow Bay','soapstone',18380,6455,9,390,84),
+ vein('durrell','Durrell’s Bay','soapstone',21017,7978,48,270,62)
+]
+// The basic iron and stone yield is unchanged. Here the exposed rock
+// itself is abundant, including the outcrops within a short walk of West Reach.
+export const outcrops=[
+ {id:'southbay',name:'South Bay Bluffs',k:'ore',x:25620,z:12860},
+ {id:'west',name:'West Reach Hills',k:'ore',x:-23802,z:-145}
+]
+export const stands=[
+ {id:'south',name:'South River',k:'maple',x:28020,z:14510},
+ {id:'hunters',name:'Hunters Bay',k:'maple',x:-1028,z:4942},
+ {id:'oak',name:'Oakmere',k:'maple',x:-27478,z:1371},
+ {id:'wasi',name:'Wasi Lowlands',k:'gum',x:40261,z:5019},
+ {id:'east',name:'Meadow Bay Hollow',k:'gum',x:19130,z:6905},
+ {id:'pines',name:'West Arm Pines',k:'wood',x:-38635,z:643},
+ {id:'kiln',name:'Red Kilns',k:'wood',x:4184,z:2858}
+]
+// The trace on the map and the ore in the ground follow the same fold.
+export const bend=t=>16*Math.sin(t/75)+5*Math.sin(t/29)
+const nearby=new Map(),tile=(x,z)=>Math.floor(x/512)+256*Math.floor(z/512)
+for(const v of veins){
+ const r=v.length/2+v.width+24
+ for(let i=Math.floor((v.x-r)/512);i<=Math.floor((v.x+r)/512);i++)
+  for(let j=Math.floor((v.z-r)/512);j<=Math.floor((v.z+r)/512);j++){
+   const key=i+256*j
+   if(!nearby.has(key))nearby.set(key,[])
+   nearby.get(key).push(v)
+  }
+}
+// Dense in the middle, thinning at the ends, with intermittent parallel
+// stringers. No extra rock meshes or new ids. Roll once for each existing rock.
+export function mineralAt(x,z,roll){
+ const list=nearby.get(tile(x,z))
+ if(!list)return null
+ for(const v of list){
+  const a=x-v.x,b=z-v.z,t=a*v.dx+b*v.dz
+  const end=Math.min(1,(1-2*Math.abs(t)/v.length)*3)
+  if(end<=0)continue
+  const d=Math.abs(b*v.dx-a*v.dz-bend(t))/v.width
+  if(d>=1)continue
+  const core=Math.min(.9,1.34-2.35*d)
+  const strand=Math.max(0,1-6*Math.abs(d-.76))*(.16+.12*Math.sin(t/24))
+  if(roll<end*Math.max(core,strand)&&!reserveAt(x,z))return v.k
+ }
+ return null
+}

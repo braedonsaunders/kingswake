@@ -1,3 +1,4 @@
+import {trace} from './resourceChart.js'
 import {aerodromes} from '../shared/floatplane.js'
 import {townAt} from '../shared/lakeside.js'
 import {district} from '../shared/streets.js'
@@ -259,7 +260,10 @@ export function mapTools(chart){
  // seen, an open one has not, and a broken ring is only a place to start looking.
  function marks(c,canvas,scale,width,height,sx,sz,text){
   for(const m of canvas.marks||[]){
-   const x=sx(m.x),y=sz(m.z);if(x<-20||x>width+20||y<-20||y>height+20)continue
+   const x=sx(m.x),y=sz(m.z)
+   const pad=m.resource?Math.max(20,(m.length||124)*scale*.6):20
+   if(x<-pad||x>width+pad||y<-pad||y>height+pad)continue
+   if(m.resource)trace(c,m,x,y,scale)
    c.lineWidth=2
    if(m.vague){c.save();c.setLineDash([5,5]);c.lineWidth=2.4;c.strokeStyle=m.tint||'#ffcf86';c.fillStyle='#ffcf8622';c.beginPath();c.arc(x,y,Math.max(17*grow,110*scale),0,tau);c.fill();c.stroke();c.restore();text('?',x,y+7,m.tint||'#ffdf9f','600 21px "Barlow Condensed"');continue}
    c.beginPath();c.arc(x,y,(m.been?9:7.8)*grow,0,tau);c.fillStyle=m.been?m.tint||'#ffd18a':'#0c2226d0';c.fill();c.strokeStyle=m.been?'#1a1208':'#ecd9b0';c.stroke()
@@ -634,14 +638,17 @@ export function mapTools(chart){
   c.beginPath();c.moveTo(0,-11);c.lineTo(7,8);c.lineTo(0,5);c.lineTo(-7,8);c.closePath();c.stroke();c.fill();c.restore()
   if(!mini&&canvas.chartPress)chartAim(c,canvas,width,height)
  }
+ // Leave the whole survey visible beside the open resource list.
+ const fit=()=>map.inset&&map.width?Math.max(.25,1-map.inset/map.width):1
  function zoom(x,y,d){
   const p=point(map,x,y),z=map.zoom
-  map.zoom=clamp(map.zoom*d,1,100)
+  map.zoom=clamp(map.zoom*d,fit(),100)
   map.x=p.x-(p.x-map.x)*z/map.zoom;map.z=p.z-(p.z-map.z)*z/map.zoom
-  if(map.zoom===1)center()
+  if(map.zoom===fit())center()
  }
  function center(s,race){
-  map.x=s?.x??(minX+maxX)/2;map.z=s?.z??(minZ+maxZ)/2;map.zoom=s?8:1
+  map.x=s?.x??(minX+maxX)/2;map.z=s?.z??(minZ+maxZ)/2;map.zoom=s?8:fit()
+  if(!s&&map.inset&&map.width)map.x-=map.inset/2*(maxX-minX)/(.94*map.width*map.zoom)
   // In a race the chart opens on the course.
   const c=race&&raceById.get(race.id)
   if(c){const xs=c.gates.map(q=>q[0]),zs=c.gates.map(q=>q[1]),w=Math.max(...xs)-Math.min(...xs),h=Math.max(...zs)-Math.min(...zs)

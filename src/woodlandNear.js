@@ -325,7 +325,9 @@ export function nearTrees(root,chart,map,clock,quality,reach){
      temp.scale.set(n.s,n.height,n.s*.82)
      temp.updateMatrix()
      const light=.79+.17*cos(n.angle),kind=n.form+(sin(n.angle*97)>0?3:0),seam=seamAt(g.w.province,n,g.w.time),[tr,tg,tb]=seamTint[seam]||[1,1,1]
-     if(seam&&distance<70**2)ores[seam][kind](temp.matrix)
+     // The rock keeps its mineral colour at range. Only draw individual
+     // crystals up close, even where a whole hillside carries ore.
+     if(seam&&distance<(low?16:high?32:24)**2)ores[seam][kind](temp.matrix)
      if(hits){
       const frac=hits/rockStrikes(n)
       cracked[min(2,Math.floor(3*frac))][kind](temp.matrix,light*(1-.27*frac)*tr,light*(1-.27*frac)*tg,light*(1-.27*frac)*tb)

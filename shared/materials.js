@@ -1,3 +1,4 @@
+import {mineralAt} from './resources.js'
 import {lakeDay} from './season.js'
 // The better stuff. Anybody can make a plain thing out of what lies about. To
 // have it fine, or as good as it gets, somebody has to go and find one of these.
@@ -21,11 +22,14 @@ export const seams={
 }
 const {imul,min,max}=Math,rise=t=>{t=min(1,max(0,t));return t*t*(3-2*t)}
 const roll=(n,k)=>{let h=imul(Math.round(n.x*50)+911,0x9e3779b1)^imul(Math.round(n.z*50)-337,0x85ebca6b)^imul(k,0xc2b2ae35);h=imul(h^h>>>15,0x2c1b3c6d);h=imul(h^h>>>12,0x297a2d39);return ((h^h>>>15)>>>0)/4294967296}
-// One good-sized rock in a dozen has something in it. What, depends on where.
+// Away from a mapped vein, one good-sized rock in a dozen has something in it. What, depends on where.
 export const share=1/12,again=3*lakeDay
 export function seamOf(n){
  if(n.seam!==undefined)return n.seam
- if(n.type!=='rock'||n.s<.7||roll(n,1)>share)return n.seam=null
+ if(n.type!=='rock'||n.s<.7)return n.seam=null
+ const ore=mineralAt(n.x,n.z,roll(n,3))
+ if(ore)return n.seam=ore
+ if(roll(n,1)>share)return n.seam=null
  const w=[['nickel',.15+.85*rise((-6000-n.x)/14000)],['garnet',.15+.85*rise((1000-n.z)/7000)],['soapstone',.15+.85*rise((n.z-300)/5000)]]
  let r=roll(n,2)*w.reduce((s,[,v])=>s+v,0);for(const [k,v] of w)if((r-=v)<=0)return n.seam=k
  return n.seam='soapstone'
