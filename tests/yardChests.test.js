@@ -7,6 +7,7 @@ import {cargoKeys,nearby} from '../shared/goods.js'
 import {arms} from '../shared/weapons.js'
 import {guns} from '../shared/arms.js'
 import {armourKeys,armour} from '../shared/armour.js'
+import {placementError,furniture} from '../shared/workshop.js'
 import {works} from '../shared/works.js'
 
 test('the yard has one of everything, once, and takes nothing back',()=>{
@@ -15,10 +16,11 @@ test('the yard has one of everything, once, and takes nothing back',()=>{
  v.builds.push(fire);p.travel={...at,y:2.2,yaw:0,pitch:0,steps:0};delete p.district;found(world,p,fire).name='Bear Landing'
  v.builds.push({id:++w.serial,kind:'cottage',x:-19645,z:-785,y:4.13,r:0,owner:p.id,done:true})
  p.gear.maul=2;p.gold=9000
- const {row}=stock(world,p),rack=Object.assign({},...row.map(b=>b.rack||{}))
+ const {row,bays}=stock(world,p),rack=Object.assign({},...row.map(b=>b.rack||{}))
  assert.equal(row.length,4);for(const k of cargoKeys)assert.ok(row.some(b=>b.goods[k]>0),k)
  for(const k of [...Object.keys(arms),...Object.keys(guns),...armourKeys.filter(k=>!armour[k].free)])assert.equal(!!rack[k],k!=='maul',k)
- assert.equal(p.gold,9000);assert.equal(v.builds.find(b=>b.kind==='cottage').furniture.length,9)
+ assert.equal(p.gold,9000);assert.deepEqual(bays.flatMap(b=>b.furniture.map(f=>f.kind)).sort(),Object.keys(furniture).filter(k=>furniture[k].group==='Stations').sort());assert.ok(!v.builds.find(b=>b.kind==='cottage').furniture,'their house is left alone')
+ for(const b of bays)for(const f of b.furniture)assert.equal(placementError(b,f),'')
  p.travel={x:row[0].x,z:row[0].z+2,y:row[0].y,yaw:0,pitch:0,steps:0};delete p.district
  assert.equal(nearby(w,p).find(o=>o.id===row[0].id).name,kit[0].label);assert.ok(works.largeChest)
  world.action(p,{type:'goods',op:'draw',id:row[0].id,key:'musket'});assert.equal(p.gear.musket,1)

@@ -166,6 +166,27 @@ const make={
   top(b.at(0,-.62,.1),.8,1,.26,.025,ash,2)
   b.tube('oak',honey,[[-.09,1.06,.09],[0,1.063,.1],[.09,1.06,.09]],t=>.006+.018*sin(PI*t),8)
  },
+ tanner(b){
+  // A hide laced into a square of poles, a beam to scrape it on, and the tub it
+  // has just come out of.
+  const Z=-.3
+  for(const f of sides){post(b,f*.68,0,Z,1.66,.036,oak);rail(b,[f*.68,.04,-.38],[f*.68,.04,.1],.034,.04,walnut);b.tube('oak',oak,[[f*.68,.62,Z+.03],[f*.68,.08,.05]],.02,8)}
+  for(const y of [.2,1.6])b.tube('oak',honey,[[-.74,y,Z+.045],[0,y+.006,Z+.05],[.74,y,Z+.045]],.03,10)
+  const n=36,edge=i=>{const a=i/n*tau,k=1+.07*cos(4*a+.6)+.05*sin(3*a+1)+.03*sin(9*a),leg=.12*max(0,cos(4*(a-PI/4)))**3;return [.5*sin(a)*(k+leg),.9+.55*cos(a)*(k+leg)]}
+  const ring=(z,way,c)=>{for(let q=0;q<4;q++)band(b,'canvas',n,(i,e)=>{const [x,y]=edge(way>0?i%n:n-i%n),t=(q+e)/4,X=x*t,Y=.9+(y-.9)*t,back=.5-abs(x*t);return [[X,Y,z+.018*(1-t*t)*way],norm([X*.12*way,(Y-.9)*.1*way,way]),X*1.3,Y*1.3,c,(.86+.14*sin(X*13+Y*7)*(1-t))*(t>.93?.72:1)*(back<.03?.9:1)]})}
+  ring(Z+.05,1,0xb98a5a);ring(Z+.044,-1,0x7d5334)
+  // Sinew over the poles, from every point of the edge that will bear it.
+  for(let i=0;i<n;i+=1.5){const j=round(i)%n,[x,y]=edge(j),dx=x,dy=y-.9,t=min(abs(.655/(dx||.001)),abs((dy>0?.69:.69)/(dy||.001)));b.tube('plain',0xd8c7a0,[[x*.97,.9+dy*.97,Z+.055],[dx*t,.9+dy*t,Z+.06]],.0035,4)}
+  // The beam: half a log on two legs, worn pale along the top.
+  const from=[-.42,.8,.02],to=[.2,.34,.3],m=t=>[from[0]+(to[0]-from[0])*t,from[1]+(to[1]-from[1])*t,from[2]+(to[2]-from[2])*t]
+  moulding(b,'oak',pale,[from,m(.5),to],[.3,.75,.2],[[-.1,-.02],[-.09,.03],[-.05,.062],[0,.072],[.05,.062],[.09,.03],[.1,-.02],[0,-.035]],{up:[0,0,1]})
+  for(const f of sides)b.tube('oak',oak,[[-.36,.74,.04+f*.04],[-.44,0,.03+f*.17]],.021,8)
+  b.tube('brass',worn,[[-.27,.735,-.08],[-.2,.75,.1],[-.2,.7,.27]],t=>.004+.009*sin(PI*t),7);for(const q of [[-.28,.735,-.12],[-.205,.695,.31]])b.tube('oak',walnut,[[q[0]-.004,q[1],q[2]-.04],[q[0]+.004,q[1],q[2]+.04]],.013,8)
+  goods(b,['tub',.44,0,.13,.4,.86],['bucket',-.62,0,.2,1.2,.6])
+  lathe(b,'plain',0x3a2113,.44,.25,.13,[[.205,0],[.0001,.002]],20)
+  // Finished sides, rolled, and tied with their own laces.
+  for(const [x,y,z,c] of [[-.16,.055,.0,0x7a4b2c],[-.02,.055,.02,0x5e3820],[-.09,.15,.01,0x93623a]]){b.tube('canvas',c,[[x-.02,y,z-.17],[x,y+.002,z],[x+.02,y,z+.17]],.05,12);for(const f of sides)b.tube('plain',0xd8c7a0,[[x+f*.01,y,z+f*.09-.006],[x+f*.01,y,z+f*.09+.006]],.053,12)}
+ },
  still(b){
   frame(b,1.24,.62,.8);top(b,.84,1.3,.7,.055,0xa97f52);top(b.at(0,-.6,0),.8,1.06,.46,.03,ash,3)
   // A copper pot over a brazier, its swan neck, and the worm in its tub.

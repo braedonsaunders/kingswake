@@ -1,18 +1,23 @@
 import {gunGoods} from '../shared/arms.js'
-import {suppliesAt} from '../shared/goods.js'
+import {suppliesAt,cargoKeys} from '../shared/goods.js'
+import {picture} from './pocket.js'
 import {pad} from './pad.js'
 import './workshop.css'
 import {icon} from './icons.js'
 import {goods} from '../shared/rules.js'
 import {at} from '../shared/foundation.js'
 import {atStation,comfort,count,duration,firstSpace,furniture,learned,materials,missing,placementError,
- prerequisites,reach,recipes,snap,tech,timed,usable,useError} from '../shared/workshop.js'
+ costOf,needOf,gradeIn,prerequisites,reach,recipes,snap,tech,timed,usable,useError} from '../shared/workshop.js'
+import {BEST,grades} from '../shared/armour.js'
 import {studio} from './workshopStudio.js'
 import {drawFurniture} from './workshopArt.js'
 
 const designs=Object.values(furniture),groups=[...new Set(designs.map(f=>f.group)),'Stores']
-const names={...goods,...materials,...gunGoods},icons={peg:'hammer',bar:'ore',cloth:'people',spirit:'lantern',ink:'compass'}
-const sources={peg:'table',bar:'kiln',cloth:'loom',spirit:'still',ink:'desk'}
+const names={...goods,...materials,...gunGoods},sources={peg:'table',bar:'kiln',cloth:'loom',leather:'tanner',spirit:'still',ink:'desk'}
+// What it looks like, where it has a picture, and otherwise a sign for it.
+const sign=k=>k==='gold'?icon('gold'):cargoKeys.includes(k)||materials[k]?picture(k):icon(k)
+// Every row of the tree on the page, however many there are.
+const rows=1+Math.max(...Object.values(tech).map(t=>t.row)),high=t=>(t.row+.5)/rows*100
 const tabs=['Furnish','Arrange','Craft','Research']
 const stationName=b=>b.kind==='deck'?'Deck':'Hearth hall'
 const button=(action,title,cls='',disabled=false)=>`<button data-wk="${action}" class="${cls}" ${disabled?'disabled':''}>${title}</button>`
@@ -48,7 +53,7 @@ export function createWorkshop(g,{send,note,pose,mode,resume}){
  const available=k=>learned(ws(),k)
  const costs=cost=>`<div class="wk-cost">${list(Object.entries(cost),([k,n])=>{
   const have=count(g.w,g.p,k)
-  const text=icon(icons[k]||k)+names[k]+' <b>'+have+' / '+n+'</b>'
+  const text=sign(k)+names[k]+' <b>'+have+' / '+n+'</b>'
   const cls=have<n?'wk-short':''
   return sources[k]?button('source:'+k,text,cls):`<span class="${cls}">${text}</span>`
  })}</div>`
@@ -105,31 +110,31 @@ export function createWorkshop(g,{send,note,pose,mode,resume}){
   current=f.id
   const opts=atStation(f.kind)
   if(!opts.includes(recipe))recipe=opts[0]
-  const [,,need,cost,key,n,desc]=recipes[recipe]
+  const [,,,,key,n,desc]=recipes[recipe],need=needOf(g.p,recipe),cost=costOf(g.p,recipe),has=gradeIn(g.p,recipe),best=has>=BEST
   const countMade=ws().made[recipe]||0
   const issue=!usable(b,f,q())?'Move within 2.45 m of this station':useError(g.w,g.p,b,recipe)
   const output=timed(key)?clock(duration(b,n)):n>1?'× '+n:''
   const choices=list(stations,o=>button('station:'+o.id,image(o.kind)+furniture[o.kind].name,'wk-piece '+(o.id===f.id?'wk-on':'')))
   const patterns=list(opts,k=>{
    const [,name,need,,key,n]=recipes[k]
-   return button('recipe:'+k,'<strong>'+name+'</strong><span>'+(!available(need)?icon('lock')+' '+tech[need].name:timed(key)?clock(duration(b,n)):n>1?'× '+n:ws().made[k]?'✓':'')+'</span>','wk-line '+(k===recipe?'wk-on':''))
+   return button('recipe:'+k,'<strong>'+name+'</strong><span>'+(!available(need)?icon('lock')+' '+tech[need].name:gradeIn(g.p,k)?(grades[gradeIn(g.p,k)]||'You have it').trim():timed(key)?clock(duration(b,n)):n>1?'× '+n:ws().made[k]?'✓':'')+'</span>','wk-line '+(k===recipe?'wk-on':''))
   })
   return `<div class="wk-craft"><div class="wk-benches">${choices}</div><div class="wk-patterns">${tag('Recipes')}${patterns}</div></div>
-   <aside>${preview}${tag(furniture[f.kind].name)}<h3>${recipes[recipe][1]} ${output}</h3>${copy(desc)}
+   <aside>${preview}${tag(furniture[f.kind].name)}<h3>${recipes[recipe][1]} ${output}</h3>${has?tag('Yours: '+((grades[has]||'As made').trim()+(best?'':'  ›  '+grades[has+1].trim()))):''}${copy(desc)}
    ${costs(cost)}${short(cost)}
-   ${!available(need)?button('trade:'+need,'Study '+tech[need].name+' ›','wk-primary'):button('craft',key==='rest'?'Rest':timed(key)||key==='meal'?'Use':'Craft','wk-primary',!!issue)}
+   ${!available(need)?button('trade:'+need,'Study '+tech[need].name+' ›','wk-primary'):button('craft',key==='rest'?'Rest':timed(key)||key==='meal'?'Use':has&&!best?'Make it better':'Craft','wk-primary',!!issue)}
    ${message(issue||(countMade?'Crew completions  ·  '+countMade:'First craft grants one building skill point.'),!!issue)}</aside>`
  }
  function research(b){
   const selectedTech=tech[trade],known=available(trade),requires=prerequisites(ws(),trade)
   const edges=list(Object.entries(tech),([id,t])=>list(t.parents,k=>{
-   const parent=tech[k],x=parent.col*20+10,y=parent.row*30+20,end=t.row*30+20
+   const parent=tech[k],x=parent.col*20+10,y=high(parent),end=high(t)
    const c=available(k)?available(id)?'#e3c384':'#8eada3':'#506465'
    return `<path d="M${x} ${y} H${x+6} C${x+11} ${y},${x+9} ${end},${x+14} ${end} H${x+20}" stroke="${c}" stroke-width="${trade===id||trade===k?2:1}" vector-effect="non-scaling-stroke"/>`
   }))
   const nodes=list(Object.entries(tech),([id,t])=>{
    const cls=available(id)?'known':prerequisites(ws(),id).length?'locked':'ready'
-   return `<button data-wk="trade:${id}" class="${cls} ${id===trade?'wk-on':''}" style="left:${t.col*20+10}%;top:${t.row*30+20}%"><i>${icon(t.icon)}</i><strong>${t.name}</strong><small>${available(id)?'✓':cls==='locked'?icon('lock'):'◆'}</small></button>`
+   return `<button data-wk="trade:${id}" class="${cls} ${id===trade?'wk-on':''}" style="left:${t.col*20+10}%;top:${high(t)}%"><i>${icon(t.icon)}</i><strong>${t.name}</strong><small>${available(id)?'✓':cls==='locked'?icon('lock'):'◆'}</small></button>`
   })
   const need=list(requires,k=>button('trade:'+k,tech[k].name+' ›','wk-link'))
   const cards=list(tradeList(trade),f=>button('design:'+f.id,image(f.id)+f.name,'wk-piece'))+
@@ -171,8 +176,8 @@ export function createWorkshop(g,{send,note,pose,mode,resume}){
   if(!b)ghost=null
   if(!ghost&&tab==='Arrange'&&!fixture(b))current=b?.furniture?.[0]?.id
   if(tab==='Furnish'&&!items().some(f=>f.id===kind))kind=items()[0]?.id
-  const summary=Object.entries(names).filter(([id])=>!sources[id]||count(g.w,g.p,id)).map(([id,name])=>
-   `<span title="${name}">${icon(icons[id]||id)} ${count(g.w,g.p,id)}</span>`).join('')
+  const summary=Object.entries(names).filter(([id])=>!materials[id]&&(!gunGoods[id]||count(g.w,g.p,id))).map(([id,name])=>
+   `<span title="${name}">${sign(id)} ${count(g.w,g.p,id)}</span>`).join('')
   const stock=Object.entries(materials).map(([id,name])=>button('source:'+id,name+' <b>'+count(g.w,g.p,id)+'</b>')).join('')
   const select=b?`<select aria-label="Floor">${list(bases,j=>`<option value="${j.id}" ${j===b?'selected':''}>${stationName(j)} #${j.id} · ${distance(j,q()).toFixed(1)} m</option>`)}</select> <span>◆ &nbsp; Comfort ${comfort(b)} / 12</span>`:'No floor nearby'
   root.innerHTML=`<div class="wk-shell">
