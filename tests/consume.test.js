@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {World} from '../server/world.js'
 import {emptyGoods} from '../server/goods.js'
-import {consumeLabel,portions} from '../shared/consume.js'
+import {consumeLabel,consumeEffects,portions} from '../shared/consume.js'
 import {medicines} from '../shared/medicine.js'
 import {dishes} from '../shared/meals.js'
 import {hints,footHints} from '../src/controlHints.js'
@@ -62,4 +62,19 @@ test('brief controls expire per tool, duplicate prompts collapse, off stays off'
  assert.equal(footHints(g).length,2)
  assert.deepEqual(hints(g,'walk',[['Y','Pack'],['X','Pack'],['Y','Door'],['A','Leap'],['B','Run']]),[['Y','Pack'],['A','Leap']])
  g.options.controlHints='off';assert.deepEqual(footHints(g),[])
+})
+
+test('every consumable reports both health and hunger effects before use',()=>{
+ for(const k of items){
+  const line=consumeEffects(k)
+  assert.match(line,/Health/i,k+' missing health effect')
+  assert.match(line,/Hunger/i,k+' missing hunger effect')
+ }
+ assert.match(consumeEffects('dressing'),/Health \+35.*Hunger \+0/)
+ assert.match(consumeEffects('trailbread'),/Health \+32.*Hunger \+46/)
+ assert.match(consumeEffects('food'),/Health \+0.*Hunger \+32/)
+ assert.match(consumeEffects('stew'),/Health \+0.*Hunger \+65/)
+ assert.match(consumeEffects('roast'),/Health \+1\/2 s.*Hunger \+35/)
+ assert.match(consumeEffects('poultice'),/Health \+60 over 20 s.*Hunger \+0/)
+ assert.equal(consumeEffects('wood'),'')
 })

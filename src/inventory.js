@@ -1,6 +1,6 @@
 import {guided,materialGuide} from './materialGuide.js'
 import './inventory.css'
-import {consumeLabel,portions} from '../shared/consume.js'
+import {consumeLabel,consumeEffects} from '../shared/consume.js'
 import {pad,cap} from './pad.js'
 import {icon} from './icons.js'
 import {turntable,beltSlots} from './pack.js'
@@ -202,7 +202,7 @@ ${c.at==='loot'?'<button class="iv-act loot-all" data-iv="all/side">'+(pad.on?'Y
   const p=g.p,key=t=>pad.on?'':`<kbd>${t}</kbd>`
   if(sel?.kit){
    const k=sel.kit,r=supplies[k]
-   if(r){const why=needs(g.w,p,k);return `<div class="iv-what"><b>${r.name}</b><p>${r.desc}</p></div><div class="iv-do"><div class="iv-cost">${costs(r.cost)}</div><button class="iv-act" data-iv="make/${k}" ${why?'disabled':''}>Make ${r.batch}</button>${why?`<small>${why}</small>`:''}</div>`}
+   if(r){const why=needs(g.w,p,k),fx=consumeEffects(k);return `<div class="iv-what"><b>${r.name}</b><p>${fx?fx+' ':''}${r.desc}</p></div><div class="iv-do"><div class="iv-cost">${costs(r.cost)}</div><button class="iv-act" data-iv="make/${k}" ${why?'disabled':''}>Make ${r.batch}</button>${why?`<small>${why}</small>`:''}</div>`}
    return `<div class="iv-what"><b>${title(p,k)}</b><p>${p.condition?.[k]?'Condition '+p.condition[k]+'% · ':''}${toolUse[k]?.[1]||''}</p></div><div class="iv-do"><button class="iv-act" data-iv="wear/${k}">${p.tool===k?'Put away':'Take in hand'}</button></div>`
   }
   if(sel?.place)return `<div class="iv-what"><b>${bodyParts[sel.place]}</b><p>${armourKeys.some(k=>armour[k].at===sel.place&&hasArmour(p,k)&&!armour[k].free)?'Choose a piece in your inventory to put it on.':'Nothing to put on yet. Make some at a loom, a tanner’s frame or a weapons bench.'}</p></div>`
@@ -212,8 +212,9 @@ ${c.at==='loot'?'<button class="iv-act loot-all" data-iv="all/side">'+(pad.on?'Y
   const mine=sel.at==='pack',blocked=mine?c?.at==='loot':c?.mayTake===false
   const a=isArmour(k)&&armour[k],{grade,used}=piece(mine,k,c),q=a&&piecePower(k,grade),hand=k==='steel'?'sword':k
   const verb=consumeLabel(k),action=a?(wornOf(p,a.at)===k?'Take off':'Put on'):tools.includes(hand)?(p.tool===hand?'Put away':'Take in hand'):supplies[k]?'Use':''
-  const facts=a?(a.at==='shield'?`Blocking uses ${round(q.breath*100)}% stamina.`:`Stops ${round(q.guard)}% of a blow and ${round(q.shot)}% of a shot. Warmth ${round(q.warm)}.`):used!=null?'Condition '+used+'%. ':''
-  const desc=portions[k]?'Restore '+portions[k]+' food.':k==='gold'?'Goes into your purse.':!mine&&c?.weapon?.key===k?'Spare weapons give tools or gun parts.':a?a.desc:about(k)||toolUse[hand]?.[1]||wares[k]?.from||''
+  const fx=consumeEffects(k)
+  const facts=a?(a.at==='shield'?`Blocking uses ${round(q.breath*100)}% stamina.`:`Stops ${round(q.guard)}% of a blow and ${round(q.shot)}% of a shot. Warmth ${round(q.warm)}.`):(used!=null?'Condition '+used+'%. ':'')+(fx?fx+' ':'')
+  const desc=k==='gold'?'Goes into your purse.':!mine&&c?.weapon?.key===k?'Spare weapons give tools or gun parts.':a?a.desc:about(k)||toolUse[hand]?.[1]||wares[k]?.from||''
   return `<div class="iv-what"><b>${grade>1?grade===3?'Masterwork ':'Fine ':''}${nameOf(k)}</b><p>${facts} ${desc}</p></div>
 <div class="iv-do">${n>1?`<label class="iv-amount"><button data-iv="less" aria-label="Fewer">−</button><input type="range" min="1" max="${n}" value="${amount}" aria-label="How many"><button data-iv="more" aria-label="More">+</button><output>${amount} of ${n}</output></label>`:''}
 <span>${verb?`<button class="iv-act" data-iv="use" ${!mine&&blocked?'disabled':''}>${verb}${pad.on?cap('X'):key('R')}</button>`:''}${guided(k)?`<button class="iv-act" data-iv="guide/${k}">Uses${key('U')}</button>`:''}${c?`<button class="iv-act" data-iv="go" ${blocked?'disabled':''}>${mine?'Put in':'Take'}${key('F')}</button>`:!verb&&action&&mine?`<button class="iv-act" data-iv="use">${action}${key('F')}</button>`:''}${n>1?`<button class="iv-act" data-iv="split" ${blocked?'disabled':''}>Split${key('X')}</button>`:''}${mine?`<button class="iv-act" data-iv="drop">Drop${key('G')}</button>`:''}</span></div>`
