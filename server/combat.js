@@ -22,7 +22,8 @@ import {quarry,bodyHeight} from '../shared/hunt.js'
 import {guns,isGun,bayonet,rounds,spare,loadTime,pellets} from '../shared/arms.js'
 import {blows,choice,windUp,replyTime} from '../shared/combat.js'
 import {arc,bowVelocity,bowRange,campObstacle,chainWindow,costs,fighters,focusTime,gravity,mastery,shelter} from '../shared/combat.js'
-import {outlawTick,ignite,waypoint} from './outlaws.js'
+import {waypoint} from '../shared/bell.js'
+import {outlawTick,ignite,cutRope} from './outlaws.js'
 import {camps,marches,byRoad} from '../shared/marches.js'
 import {distance,inside,structureCollision} from '../shared/rules.js'
 import {unwalled} from '../shared/steamDeck.js'
@@ -174,6 +175,7 @@ function strike(game,cut){
   const arm=arms[weapon]
   const {w}=game
   if(game.active.get(p.id)!==p||game.away?.(p)||p.down||p.stagger>w.time||(pointed?!bayonet(p):!melee(p.tool))||p.hp<=0||!p.deck?.id&&distance(p,origin)>2.3)return
+  if(!bash&&game.world&&weapon!=='maul'&&weapon!=='hands'&&cutRope(game,p,edgeOf(weapon,p),visible))return
   // Swing a short fan out from the blade. There is some forgiveness beside
   // the hilt, but no locking onto foes behind the player or on another floor.
   const targets=[]

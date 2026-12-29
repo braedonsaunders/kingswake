@@ -85,7 +85,8 @@ function* pitch(scene,game,c){
  root.name=c.name;root.position.set(c.x,base,c.z);root.rotation.y=c.facing
  const ground=(x,z)=>{const q=campPoint(c,x,z);return t.height(q.x,q.z)-base}
  const b=new Mason(),kind=c.radius?c.seed%6:c.rank
- if(c.radius)yield* furnish(b,c,ground)
+ const line=c.radius&&new Mason()
+ if(line)yield* furnish(b,c,ground,line)
  const cloth=[0xd4a27c,0xb9b08c,0xc79a8b,0xa4acb8,0xc98d72,0xd8c39c][kind]
  if(!c.open){
  // --- the tent: two sloping sheets, sagging between ridge, poles and pegs
@@ -215,6 +216,8 @@ function* pitch(scene,game,c){
  cover.position.set(0,.04+chest.H,-chest.D);coffer.add(small.finish(palette),cover,loot)
  coffer.position.set(hx,hy+.01,hz);coffer.scale.setScalar(s);root.add(coffer);coffer.visible=!c.fort
  yield
+ const cord=c.reserve&&line.finish(palette)
+ if(cord)root.add(cord)
  let kegs
  const powder=c.objects?.find(o=>o[0]==='powder')
  if(powder){
@@ -244,6 +247,7 @@ function* pitch(scene,game,c){
   seen=true;loot.visible=opened!=null&&clock-opened<5
   banner.position.y=damp(banner.position.y,py+(state.cleared?1.24:3.13),3,dt)
   wind.clock.value=clock%3600
+  if(cord)cord.visible=!state.cut
   if(kegs)kegs.visible=!state.blown
   flames.visible=!state.cleared
  }

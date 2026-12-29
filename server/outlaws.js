@@ -1,5 +1,6 @@
 import {campPoint,fighters,shelter} from '../shared/combat.js'
-import {blockedBy,duty,leader,sizes,takings} from '../shared/outlaws.js'
+import {rope} from '../shared/bell.js'
+import {duty,leader,sizes,takings} from '../shared/outlaws.js'
 import {hideouts} from '../shared/marches.js'
 import {distance,inside} from '../shared/rules.js'
 import {weatherAt,DAY} from '../shared/skies.js'
@@ -42,30 +43,44 @@ function add(game,c,state,i,point){
 }
 // An alarm can fail for good. The runner has to get to the rope, stand
 // up and pull. A survivor cannot ring on behalf of a dead runner.
+export function cutRope(game,p,reach,clear,camps=hideouts){
+ for(const c of camps){
+  const s=game.w.encounters?.[c.id]
+  if(!c.reserve||!s?.spawned||s.retired||s.silent||s.rang||s.cleared||distance(p,c)>10)continue
+  const q=rope(c),d=distance(p,q)
+  if(d>reach||d>.45&&((q.x-p.x)*sin(p.yaw)-(q.z-p.z)*cos(p.yaw))<d*.76)continue
+  q.y=game.t.height(q.x,q.z)
+  if(Math.abs(p.y-q.y)>1.55||!clear(game,p,q))continue
+  s.silent=s.cut=true;s.pull=0;s.changed=game.w.time
+  game.msg('Bell rope cut · No reserves','cloth',p.id)
+  return true
+ }
+}
 function alarm(game,c,state,crew,p,ops){
- const now=game.w.time,bell=campPoint(c,...c.bell)
+ if(state.silent)return
+ const now=game.w.time,bell=rope(c)
  bell.y=game.t.height(bell.x,bell.z)
  if(!state.runner&&c.reserve){
   const e=crew.filter(e=>!e.beast&&!e.leader&&(!e.squad||e.target)&&!e.wind&&e.task!=='coward').sort((a,b)=>distance(b,bell)-distance(a,bell))[0]
   if(!e)return
-  state.runner=e.id;call(game,c,'run',e)
+  state.runner=e.id;state.ringer=e.name;call(game,c,'run',e)
  }
  if(!state.runner)return
  if(!state.rang){
   const e=crew.find(e=>e.id===state.runner)
-  if(!e){if(!state.silent)call(game,c,'quiet',c);state.silent=true;return}
+  if(!e){call(game,c,'quiet',c);state.silent=true;state.changed=now;state.pull=0;return}
   if(e.stun>now){state.pull=0;return}
   if(distance(e,bell)>1.1){state.pull=0;ops.approach(game,e,bell,3.1);return}
   state.pull||=now+1.15
   if(now<state.pull)return
-  state.rang=now;state.due=now+3.5
+  state.rang=state.changed=now;state.ringer=e.name;state.due=now+3.5
   call(game,c,'bell',e)
   game.emit({type:'combat',kind:'alarm',at:{...bell,y:e.y+2},bell:true})
  }
  if(!state.due||now<state.due)return
  // Try different paths out of the woods. The last observer may have
  // turned since the bell. If all paths are watched, wait.
- if(now>state.rang+28){state.due=0;return}
+ if(now>state.rang+28){state.due=0;state.changed=now;return}
  state.due=now+1
  for(let k=0;k<24;k++){
   const a=c.facing+state.round+2.4*k,r=55+k%4*5
@@ -73,6 +88,9 @@ function alarm(game,c,state,crew,p,ops){
   if(!q||!unseen(game,q)||reserveAt(q.x,q.z)||game.w.enemies.some(o=>distance(q,o)<2))continue
   const e=add(game,c,state,c.members.length-c.reserve+state.sent++,q)
   e.alert=e.sore=now+42;e.target=p.id;e.relief=now+45
+  const side=Math.round(Math.atan2(q.x-c.x,c.z-q.z)*4/Math.PI)&7
+  ;(state.entries??=[]).push(['N','NE','E','SE','S','SW','W','NW'][side])
+  state.changed=now
   if(state.sent>=c.reserve)state.due=0
   break
  }
@@ -99,7 +117,7 @@ function watch(game,c,state,crew,players,ops){
  if(state.due||target&&state.hunt>now)alarm(game,c,state,crew,target||players[0],ops)
  for(const e of crew){
   if(e.beast)e.yaw=-e.angle
-  if(e.stun>now||e.id===state.runner&&!state.rang&&target&&state.hunt>now)continue
+  if(e.stun>now||e.id===state.runner&&!state.silent&&!state.rang&&target&&state.hunt>now)continue
   const p=players.find(p=>p.id===e.target)
   if(e.relief&&distance(e,c)>c.radius+10&&e.relief>now){
    ops.approach(game,e,c,4.3);continue
@@ -247,67 +265,4 @@ export function ignite(game,p,stop,impact,defend){
   impact(game,e,p,force(e),'smash',{x:e.x,y:e.y+1,z:e.z},.8)
  }
  for(const q of game.active.values())if(!q.down&&q.hp>0&&force(q)>0)defend(game,q,at,force(q),'shot')
-}
-
-// The gates matter to the alarm runner as much as to a player. Share
-// paths between everybody heading for the same opening or bell.
-const routes=new WeakMap()
-function lanes(c){
- const cells=new Map(),limit=c.radius+3
- const key=(i,j)=>i*100+j
- for(let z=-limit;z<=limit;z++)for(let x=-limit;x<=limit;x++){
-  if(blockedBy(c,x,z,0,false)||Math.hypot(x-.45,z-.84)<.88||!c.chest&&Math.abs(x+.94)<.7&&Math.abs(z-.28)<.56)continue
-  cells.set(key(x,z),{x,z,at:campPoint(c,x,z),near:[]})
- }
- for(const node of cells.values())for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++){
-  if(!i&&!j)continue
-  const to=cells.get(key(node.x+i,node.z+j))
-  if(to&&!blockedBy(c,node.x+i*.5,node.z+j*.5,0,false))node.near.push(to)
- }
- const nearest=q=>{
-  const x=q.x-c.x,z=q.z-c.z,a=cos(c.facing),b=sin(c.facing)
-  const u=Math.round(x*a-z*b),v=Math.round(x*b+z*a)
-  let best,gap=Infinity
-  for(let i=-2;i<=2;i++)for(let j=-2;j<=2;j++){
-   const o=cells.get(key(u+i,v+j))
-   if(o&&distance(q,o.at)<gap){gap=distance(q,o.at);best=o}
-  }
-  return best
- }
- const maps=new Map()
- function route(from,to){
-  if(!to||!from||from===to)return
-  let m=maps.get(to)
-  if(!m){
-   if(maps.size>12)maps.delete(maps.keys().next().value)
-   m=new Map([[to,to]]);maps.set(to,m)
-   const q=[to]
-   for(let j=0;j<q.length;j++)for(const n of q[j].near)if(!m.has(n)){m.set(n,q[j]);q.push(n)}
-  }
-  return m.get(from)
- }
- return (e,dest)=>{
-  const to=nearest(dest),next=route(nearest(e),to)
-  return next&&next!==to?next.at:dest
- }
-}
-export function waypoint(e,c,dest){
- if(!c?.size||distance(e,c)>c.radius+4)return dest
- if(c.kind==='crag'&&Math.abs(e.y-dest.y)>1.25){
-  const high=e.y>dest.y?e:dest,low=high===e?dest:e
-  const t=q=>(q.x-c.x)*sin(c.facing)+(q.z-c.z)*cos(c.facing)
-  const side=t(high)+t(low)<0?-1:1
-  if(high===e)return campPoint(c,6,11.5*side)
-  if(Math.abs(t(low))<10&&distance(low,campPoint(c,6,t(low)))>1)return campPoint(c,6,11.5*side)
- }
- if(distance(e,dest)<1.45)return dest
- const a=cos(c.facing),b=sin(c.facing),x=e.x-c.x,z=e.z-c.z
- const dx=dest.x-e.x,dz=dest.z-e.z,n=Math.ceil(distance(e,dest)*2)
- for(let j=1;j<n;j++){
-  const u=x+dx*j/n,v=z+dz*j/n
-  if(!blockedBy(c,a*u-b*v,u*b+v*a,0,false))continue
-  if(!routes.has(c))routes.set(c,lanes(c))
-  return routes.get(c)(e,dest)
- }
- return dest
 }

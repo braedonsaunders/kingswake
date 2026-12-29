@@ -2,7 +2,7 @@ import {bridgeRise} from '../shared/outlaws.js'
 import {oak} from './portsMason.js'
 const {sin,cos}=Math
 // A pollarded tree marks the alarm. The rope and the runner meet here.
-export function* furnish(b,c,ground){
+export function* furnish(b,c,ground,line){
  const [x,z]=c.bell,h=ground(x,z)
  const wood=(a,d,r)=>b.tube('bark',0x72543b,[a,d],r,8)
  wood([x,h-.18,z],[x+.21,h+3.8,z],t=>.22-.14*t)
@@ -12,8 +12,8 @@ export function* furnish(b,c,ground){
  wood([x+.12,h+2.43,z],[x+.46,h+2.96,z-.59],.053)
  for(let n=0;n<6;n++)wood([x,h+.31,z],[x+.66*sin(n),h-.05,z+.66*cos(n)],.088)
  b.put('bell',x-.85,h+1.93,z-.09,0,1.55)
- b.cord([[x-.85,h+2,z-.09],[x-.76,h+1.55,z-.07],[x-.78,h+.74,z]],.019,0xe5c996)
- b.box('oak',oak,x-.78,h+.72,z,.17,.063,.063)
+ line.cord([[x-.85,h+2,z-.09],[x-.76,h+1.55,z-.07],[x-.78,h+.74,z]],.019,0xe5c996)
+ line.box('oak',oak,x-.78,h+.72,z,.17,.063,.063)
  for(let n=0;n<7;n++)b.cord([[x-.07,h+2.18+n*.04,z-.22],[x+.26,h+2.19+n*.04,z-.19],[x+.33,h+2.18+n*.04,z+.09],[x+.11,h+2.16+n*.04,z+.19],[x-.07,h+2.18+n*.04,z-.22]],.021,0xad8b5b)
  yield
  for(const [kind,u,v,w,d,height] of c.objects){

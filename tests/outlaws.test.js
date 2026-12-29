@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import {World} from '../server/world.js'
-import {notice,occupy,ignite} from '../server/outlaws.js'
+import {notice,occupy,ignite,cutRope} from '../server/outlaws.js'
 import {outlawOps} from '../server/combat.js'
 import {campSite,takings,leader} from '../shared/outlaws.js'
 import {ports} from '../shared/harbors.js'
@@ -62,6 +62,8 @@ test('a living runner pulls the rope before any reserve can start',()=>{
  for(let i=0;i<36;i++)step()
  const relief=a.w.enemies.find(e=>e.relief)
  assert.ok(relief&&distance(q,relief)>45)
+ assert.equal(s.ringer,runner.name)
+ assert.equal(s.entries.length,s.sent)
  const spot={...relief}
  occupy(a,c,[],outlawOps);assert.equal(distance(spot,relief),0)
 })
@@ -171,4 +173,17 @@ test('each company has a different first leader, ammunition and something its ha
   assert.ok(Object.entries(goods).some(([k,n])=>k!=='shot'&&k!=='powder'&&pays({time:700},c.port.id,k,n)>0),c.id)
   for(let j=0;j<5;j++)for(const k of Object.keys(takings(c,j).goods))assert.ok(cargoNames[k],k)
  }
+})
+
+test('a cut before the pull ends the alarm even if the runner survives',()=>{
+ const {a,c,s,q,step}=field(),at=campPoint(c,c.bell[0]-.78,c.bell[1])
+ Object.assign(q,{x:at.x,z:at.z+1,y:a.t.height(at.x,at.z),yaw:Math.PI})
+ assert.ok(!cutRope(a,q,2,()=>true,[c]))
+ q.yaw=0
+ assert.ok(!cutRope(a,q,2,()=>false,[c]))
+ assert.ok(cutRope(a,q,2,()=>true,[c]))
+ const runner=a.w.enemies.find(e=>e.id===s.runner)
+ Object.assign(runner,at)
+ for(let i=0;i<65;i++)step()
+ assert.ok(s.cut&&s.silent&&!s.rang&&!s.sent&&runner.hp)
 })

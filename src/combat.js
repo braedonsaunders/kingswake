@@ -1,3 +1,4 @@
+import {activeBell,drawBell} from './bell.js'
 import {nearbyGrove} from '../shared/grove.js'
 import {barrel,shotResult} from '../shared/cover.js'
 import {sight} from './shotView.js'
@@ -442,7 +443,8 @@ function combatHUD(game) {
     const cx=innerWidth/2,cy=innerHeight/2
     const hit=clock-(feedback?.time??-20)
     const near=w.enemies.concat(threats(w),Object.values(w.tracks||{}).filter(e=>!e.target&&e.hp>0&&e.hp<quarry[e.kind].hp)).filter(e=>distance(e,p)<(e.danger?45:18)&&e.hp>0&&!e.calm)
-    const shown=game.mode==='play'&&(tally.length||p.stamina<100||near.length||isGun(p.tool)||isThrown(p.tool)||p.tool==='bow'||hit<.73||incoming)
+    const bell=activeBell(game)
+    const shown=game.mode==='play'&&(bell||tally.length||p.stamina<100||near.length||isGun(p.tool)||isThrown(p.tool)||p.tool==='bow'||hit<.73||incoming)
     canvas.hidden=!shown
     // The sights are the mark then, and the dot would only lie on top of them.
     const sighted=game.mode==='play'&&!!game.aim&&isGun(p.tool)&&(guns[p.tool].scope||!game.gun?.load);if(sighted!==dotless){dotless=sighted;document.getElementById('reticle')?.style.setProperty('visibility',sighted?'hidden':'')}
@@ -457,7 +459,7 @@ function combatHUD(game) {
     // A steady reticle and an unchanged round count can stay on the glass.
     const gun=game.gun
     if(gun&&isGun(p.tool)&&!game.swim&&!game.aim&&!p.guard&&!gun.load&&!game.lean?.run&&shy<.001&&!gun.gun.x&&clock-gun.dry>2&&
-      !near.length&&!tally.length&&p.stamina>=100&&hit>=.73&&!incoming){
+      !bell&&!near.length&&!tally.length&&p.stamina>=100&&hit>=.73&&!incoming){
       const n=gun.left(p.tool),more=spare(p)
       if(still&&still.k===p.tool&&still.n===n&&still.more===more&&still.fov===camera.fov&&clock>=measured&&clock-measured<=.5)return
       still={k:p.tool,n,more,fov:camera.fov}
@@ -516,13 +518,13 @@ function combatHUD(game) {
       const x=(1+coord.x)*cx
       let y=(1-coord.y)*cy
       const maxHP=e.full||quarry[e.kind]?.hp||fighters[e.kind]?.hp||80
-      if(d>(e.danger?45:10)&&!e.target&&e.hp>=maxHP)continue
+      if(d>(e.danger||w.encounters?.[e.group]?.runner===e.id?45:10)&&!e.target&&e.hp>=maxHP)continue
       if(game.t.ray(camera.position,coord.set(e.x,e.y+(e.beast?bodyHeight(e)*.8:1.44),e.z).sub(camera.position),coord.length()-.36))continue
       for(let i=0;i<3&&boxes.some(q=>Math.abs(q.x-x)<111&&Math.abs(q.y-y)<44);i++)y-=46
       if(y<61||y>cy*1.76)continue
       boxes.push({x,y})
       const alarm=w.encounters?.[e.group]
-      const runner=alarm?.runner===e.id&&!alarm.rang
+      const runner=alarm?.runner===e.id&&!alarm.rang&&!alarm.silent&&alarm.hunt>t
       text(runner?'BELL RUNNER':e.danger?'Dangerous · '+e.name:e.name,x,y-7,runner?hazard:ivory,15)
       const width=clamp(cy*.26,58,102)*min(1,11/d)
       const tail=damp(lag.get(e.id)??e.hp,e.hp,4.4,dt)
@@ -672,6 +674,7 @@ function combatHUD(game) {
         text(result,cx,y,result==='HIT'?safe:result==='MISS'?ivory:hazard,16)
       }
     }
+    if(bell)drawBell(ctx,game,bell,camera,cx,cy,text)
     if(warning){
       ctx.fillStyle='#140e09ed';ctx.fillRect(cx-128,cy+69,256,27)
       text(warning.side+warning.label,cx,cy+88,warning.color,16)
