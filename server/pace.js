@@ -3,7 +3,10 @@ import {BlockList,isIPv4} from 'node:net'
 
 // Proxies are on the same network as the game. Never serve a forwarded request.
 const cluster=new BlockList()
-const [net,bits]=process.env.KINGSWAKE_CLUSTER?.split('/')||['10.42.0.0','16']
+// Use the k3s pod range only inside Kubernetes. A standalone game
+// listens for metrics on loopback unless given an explicit IPv4 CIDR.
+const subnet=process.env.KINGSWAKE_CLUSTER??(process.env.KUBERNETES_SERVICE_HOST?'10.42.0.0/16':'')
+const [net,bits]=subnet.split('/')
 if(isIPv4(net)&&Number.isInteger(+bits)&&+bits>0&&+bits<=32)cluster.addSubnet(net,+bits)
 export function local(req){
  const ip=req.socket.remoteAddress?.replace(/^::ffff:/,'')
