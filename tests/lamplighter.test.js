@@ -76,3 +76,10 @@ test('weather changes never start a return trip from a building still ahead',()=
   }
  }
 })
+test('the grinder has a wheel and no upright sword above the paving',()=>{
+ const d=towns.find(t=>t.port.id==='west'),plan=streetPlan(d)
+ let row;do row=plan.next();while(!row.done)
+ const goods=row.value.goods.map(g=>g[0])
+ assert.ok(goods.includes('grindstone'))
+ assert.ok(!goods.includes('sword'))
+})

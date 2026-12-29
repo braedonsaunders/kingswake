@@ -1,80 +1,244 @@
 import * as T from 'three'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
-// A long back between two independently moving pairs of legs. Sitting,
-// the weight goes right down onto the hocks and the forepaws stay put.
-const {sin,cos,PI,abs,max,min}=Math
-const skin=new T.MeshStandardMaterial({vertexColors:true,roughness:.83,side:T.DoubleSide})
-const coats=[[0xbb6227,0x713412],[0x807469,0x372c25],[0x303039,0x151417],[0xe3c199,0x9f784d]]
-const cream=0xf8edda,ink=0x1f1715,pink=0xd2786b
-const models=new Map()
-function model(key){
- if(models.has(key))return models.get(key)
- const [fur,stripe]=coats[key],parts=[],geos={}
- function add(g,c){
-  const a=g.attributes.position,v=new Float32Array(a.count*3),col=new T.Color()
-  for(let i=0;i<a.count;i++){
-   const x=a.getX(i),y=a.getY(i),z=a.getZ(i)
-   col.setHex(typeof c==='function'?c(x,y,z):c).multiplyScalar(.95+.07*sin(674*x+419*y+174*z)).toArray(v,3*i)
+import book from './wildCast.js'
+import {beast,another,makeBeast} from './beasts.js'
+const {sin,cos,abs,min,max,PI,exp}=Math,soft=T.MathUtils.smoothstep
+const coats=[
+ [0x948574,0x483a2e,0x9da542], // mackerel
+ [0x282326,0x201d1d,0xcb9139],
+ [0x362821,0xac6731,0xc3ab54],
+ [0xf0e8da,0x64646a,0x8aa963],
+ [0xdf964d,0xac5421,0xc48a3b]
+]
+const J=book.wolf.joints,tail=Object.keys(J).indexOf('tail0')
+const skins=new Map()
+// Keep the scan, weights and paws. Pull in the ruff, narrow the chest and
+// tuck the belly. The muzzle and brush end inside the new skull and tail.
+function shape(src){
+ const g=src.clone(),{position:p,skinIndex:b,skinWeight:weights}=g.attributes
+ // At the hock the scan weights some of the brush to the rear foot.
+ // Follow its rear outline below the rump, clear of the other leg.
+ for(let i=0;i<p.count;i++){
+  let x=p.getX(i),y=p.getY(i),z=p.getZ(i)
+  const head=soft(-z,.24,.43)*soft(y,.52,.7),f=head*.4636,Z=z+.36
+  ;[x,z]=[x*cos(f)-Z*sin(f)-head*.0246,x*sin(f)+Z*cos(f)-.36]
+  const face=soft(-z,.28,.45)*soft(y,.55,.7)
+  x*=.87-.08*soft(-z,.03,.24)*soft(y,.4,.6)
+  y+=.028*soft(y,.26,.43)*(1-soft(y,.45,.6))*(1-soft(abs(z-.09),.05,.24))
+  x*=1-.58*face;y+=(.785-y)*.87*face;z+=(-.432-z)*.87*face
+  if((x<.012&&y<.49&&z>.508-.06*soft(y,.18,.36))||b.getX(i)===tail||b.getX(i)===tail+1){
+   b.setXYZW(i,0,0,0,0);weights.setXYZW(i,1,0,0,0)
+   const w=1-soft(y,.49,.6)
+   x*=1-.96*w;z+=(.434-z)*w;y+=(.592-y)*w
   }
-  g.setAttribute('color',new T.BufferAttribute(v,3));g.deleteAttribute('uv')
+  p.setXYZ(i,x,y,z)
+ }
+ const arch=p.clone()
+ for(let i=0;i<p.count;i++){
+  const z=p.getZ(i),y=p.getY(i)
+  arch.setY(i,y+.172*soft(y,.33,.65)*exp(-(((z-.11)/.24)**2)))
+ }
+ g.morphAttributes.position=[arch]
+ return g
+}
+let levels
+function fur(id){
+ const source=beast('wolf'),m=another(source),[base,mark]=coats[id]
+ m.map=source.material.map;m.normalMap=source.material.normalMap
+ m.onBeforeCompile=s=>{
+  Object.assign(s.uniforms,{baseFur:{value:new T.Color(base)},points:{value:new T.Color(mark)},coatNo:{value:id}})
+  s.vertexShader='varying vec3 vCat;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvCat=position;')
+  s.fragmentShader='varying vec3 vCat;uniform vec3 baseFur,points;uniform float coatNo;\n'+s.fragmentShader.replace('#include <map_fragment>',`#include <map_fragment>
+  {
+   vec3 p=vCat;
+   float lum=dot(diffuseColor.rgb,vec3(.3,.55,.15));
+   float hair=sin(430.*p.x+260.*p.y+3.*sin(88.*p.z))+sin(855.*p.y+580.*p.x+sin(p.z*170.));
+   float x=abs(p.x),y=p.y,z=p.z,face=smoothstep(.35,.47,-z)*smoothstep(.59,.68,y);
+   float fleck=.5*sin(48.*z+sin(y*28.))+.35*sin(79.*y+sin(p.x*47.))+.16*hair;
+   float flank=sin(z*73.+sin(y*19.+z*11.)*1.9+fleck*1.3),brow=cos(x*157.+(y-.8)*17.+fleck);
+   float stripes=mix(mix(cos(y*85.+fleck),flank,smoothstep(.28,.53,y)),mix(sin(148.*y+x*53.+fleck),brow,smoothstep(.79,.84,y)),face);
+   float mask=smoothstep(.15,.95,stripes)*.74;
+   if(coatNo==2.)mask=smoothstep(.52,.8,sin(z*33.+x*34.)*cos(y*23.+p.x*28.)+fleck*.6+p.x);
+   if(coatNo==3.)mask=smoothstep(.48,.6,y+.05*fleck+.12*sin(23.*z+p.x*15.))*(1.-.22*mask);
+   float bib=max(1.-smoothstep(.025,.067,y+.009*fleck),smoothstep(.22,.32,-z)*(1.-smoothstep(.70,.764,y+.008*fleck))*(1.-smoothstep(.055,.115,x)));
+   vec3 tone=mix(baseFur,points,mask);
+   if(coatNo!=1.&&coatNo!=2.)tone=mix(tone,vec3(.83,.74,.61),bib);
+   diffuseColor.rgb=tone*(.71+.38*smoothstep(.018,.36,lum)+.056*hair);
+  }`)
+ }
+ m.customProgramCacheKey=()=>'cat'
+ return m
+}
+// Section through the chin, whisker pads, cheekbones and crown. The ears
+// have a folded outer rim and a recessed, downy inside.
+const nap=new T.MeshStandardMaterial({vertexColors:true,roughness:.87,side:T.DoubleSide})
+nap.onBeforeCompile=s=>{
+ s.vertexShader='varying vec3 hairAt;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nhairAt=position;')
+ s.fragmentShader='varying vec3 hairAt;\n'+s.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
+  vec3 q=hairAt;
+  float h=sin(614.*q.y+430.*abs(q.x)+300.*q.z+2.*sin(q.x*302.+q.y*527.));
+  float f=sin(773.*q.y+623.*abs(q.x)+211.*q.z+sin(q.z*808.));
+  diffuseColor.rgb*=.90+.088*h+.094*f;`)
+}
+const glass=new T.MeshStandardMaterial({vertexColors:true,roughness:.24})
+function features(id){
+ const [base,mark,iris]=coats[id],light=id===1?0x494345:id===2?0xb5804d:0xf3e5ce
+ const parts=[],col=new T.Color()
+ function add(g,paint){
+  g.deleteAttribute('uv')
+  const p=g.attributes.position,colour=new Float32Array(p.count*3)
+  for(let i=0;i<p.count;i++){
+   const x=p.getX(i),y=p.getY(i),z=p.getZ(i)
+   col.setHex(typeof paint==='function'?paint(x,y,z):paint).multiplyScalar(1+.1*sin(893*x+781*y+168*z)).toArray(colour,i*3)
+  }
+  g.setAttribute('color',new T.BufferAttribute(colour,3))
   parts.push(g)
  }
- const oval=(x,y,z,w,h,d,c,pitch=0,roll=0,n=16)=>add(new T.SphereGeometry(1,n,12).scale(w,h,d).rotateX(pitch).rotateZ(roll).translate(x,y,z),c)
- const finish=name=>{geos[name]=mergeGeometries(parts);parts.length=0}
- const back=(x,y,z)=>y<-.044&&z<-.03?cream:sin(103*z+6*sin(24*x)-9*y)> .52&&y>-.026?stripe:fur
- oval(0,0,0,.084,.092,.203,back,0,0,32)
- oval(0,.018,-.134,.079,.108,.098,back,.34)
- oval(0,.059,-.169,.067,.102,.067,(x,y,z)=>z<-.19?cream:fur,-.48)
- finish('body')
- oval(0,0,0,.076,.067,.069,(x,y,z)=>y<-.023?cream:y>.021&&cos(212*x-y*26)>.19||z<-.031&&abs(x)>.05&&sin(y*300)>0?stripe:fur,0,0,30)
- for(const f of [-1,1]){
-  // Curved ears with a dark rim and a smaller, warm inner surface.
-  const ear=(n,c,z)=>add(new T.ConeGeometry(.038*n,.084*n,10).scale(1,1,.57).rotateZ(-f*.28).translate(f*.052,.067,z),c)
-  ear(1,stripe,.004);ear(.78,key===2?0x985459:0xc88172,-.005)
-  oval(f*.031,.002,-.057,.017,.014,.009,ink,0,f*.28)
-  oval(f*.031,.002,-.06,.014,.011,.008,key%2?0xe9b653:0x99bd65,0,f*.28)
-  oval(f*.03,.002,-.068,.0036,.011,.0026,0x111312)
-  oval(f*.028,.007,-.07,.0025,.0025,.002,0xffffff)
-  oval(f*.016,-.023,-.065,.023,.018,.02,cream)
-  for(let i=0;i<4;i++){
-   const y=-.016-i*.004
-   add(new T.TubeGeometry(new T.QuadraticBezierCurve3(new T.Vector3(f*.023,y,-.083),new T.Vector3(f*.065,y+.009,-.096),new T.Vector3(f*(.102+i*.004),y+.011-i*.009,-.092)),5,.00072,4),0xe1d6c4)
+ const finish=()=>mergeGeometries(parts.splice(0))
+ function oval(x,y,z,w,h,d,c,roll=0,turn=0){
+  add(new T.SphereGeometry(1,20,12).scale(w,h,d).rotateZ(roll).rotateY(turn).translate(x,y,z),c)
+ }
+ function loft(rows,n,at,paint){
+  const v=[],ix=[]
+  const sections=[]
+  for(let j=1;j<rows.length;j++)for(let k=0;k<5;k++)sections.push(rows[j].map((v,h)=>rows[j-1][h]+(v-rows[j-1][h])*k/5))
+  sections.push(rows.at(-1))
+  for(let j=0;j<sections.length;j++)for(let i=0;i<n;i++){
+   const t=i*2*PI/n,p=j*n+i,q=j*n+(i+1)%n
+   v.push(...at(...sections[j],sin(t),cos(t)))
+   if(j)ix.push(p-n,q-n,p,p,q-n,q)
   }
+  const g=new T.BufferGeometry()
+  g.setAttribute('position',new T.Float32BufferAttribute(v,3));g.setIndex(ix);g.computeVertexNormals()
+  add(g,paint)
  }
- oval(0,-.015,-.083,.011,.006,.006,pink)
- finish('head')
- for(const fore of [true,false]){
-  oval(0,-.05,fore?0:-.013,fore?.027:.043,fore?.073:.082,fore?.033:.062,(x,y)=>sin(130*y)>.52?stripe:fur,fore?.15:.41)
-  oval(0,-.144,0,.019,.076,.021,(x,y)=>y<-.165?cream:fur,fore?-.1:.16)
-  oval(0,-.207,-.014,.024,.018,.037,cream)
-  for(let i=-1;i<=1;i++)oval(i*.012,-.211,-.039,.01,.012,.014,cream)
-  finish(fore?'front':'hind')
+ const line=(points,r,c)=>add(new T.TubeGeometry(new T.CatmullRomCurve3(points.map(p=>new T.Vector3(...p))),8,r,5),c)
+ loft([[-.114,.008,-.119,.012],[-.104,.043,-.103,.071],[-.085,.071,-.069,.125],[-.061,.107,-.043,.157],[-.036,.124,-.034,.166],[-.009,.126,-.029,.16],[.016,.121,-.03,.152],[.045,.117,-.029,.14],[.077,.103,-.028,.119],[.096,.077,-.022,.094],[.109,.043,-.023,.056],[.112,.001,-.03,.001]],80,
+  (y,w,z,d,s,c)=>[w*s,y,z+d*c+.013*max(0,-c)*exp(-(((abs(w*s)-.057)/.036)**2+(y/.031)**2))],
+  (x,y,z)=>{
+   if(id===2)return sin(37*x+sin(42*y))+sin(33*z+64*y)>.69?mark:base
+   if(id===3)return y>-.037&&abs(x)>.017+.13*y?mark:base
+   if(y<-.073||y<-.032&&abs(x)<.065&&z<-.17)return light
+   if(abs(x)>.04&&abs(y-(abs(x)-.055)*.28)<.019&&z<-.109)return mark
+   const stray=.22*sin(702*y+313*x)+.3*sin(438*x-279*z)
+   return y>.025+.012*stray&&cos(abs(x)*154+3*sin(14*y)+z*24+stray)>.52||abs(x)>.077&&y<.016&&cos(168*y-abs(x)*54+z*33+stray)>.54?mark:base
+  })
+ const ink=0x161215
+ for(const s of [-1,1]){
+  loft([[.047,.086,.054,.055],[.076,.094,.057,.046],[.104,.104,.048,.033],[.14,.119,.031,.022],[.171,.132,.014,.011],[.184,.136,.003,.004]],32,
+   (y,x,w,d,u,v)=>[s*(x+w*u),y,-.04+.32*w*u+d*v+(v<0?.032*v*v*(1-(y-.047)/.137):0)],
+   (x,y,z)=>y>.162||abs(x)>.146?mark:z<-.041+.3*(abs(x)-.1)&&y>.08?(abs(x)<.087?light:0xb57c70):id===3?mark:base)
+  for(let i=0;i<7;i++)line([[s*(.064+.005*i),.075,-.092],[s*(.077+.005*i),.096,-.079],[s*(.102+.004*i),.12+i*.004,-.059]],.0013,light)
+  oval(s*.023,-.053,-.186,.038,.025,.024,light,s*.14)
+  for(let j=0;j<5;j++){
+   const y=-.036-j*.006
+   line([[s*.039,y,-.204],[s*.095,y+.016-j*.002,-.226],[s*(.187+j*.01),y+.018-j*.011,-.218+j*.012]],.00086,0xe2d4b8)
+   oval(s*(.031+.013*(j%2)),y,-.209+.002*(j%2),.0016,.0013,.0016,mark)
+  }
+  line([[0,-.069,-.203],[s*.022,-.076,-.2],[s*.046,-.071,-.193]],.002,ink)
  }
- const curve=new T.CatmullRomCurve3([[0,0,0],[0,.04,.093],[0,.16,.147],[0,.267,.135],[0,.32,.085],[0,.31,.041]].map(p=>new T.Vector3(...p)))
- add(new T.TubeGeometry(curve,42,.019,10),(x,y,z)=>y>.29||sin(y*90+z*30)>.34?stripe:fur)
- oval(0,.31,.041,.019,.019,.019,stripe)
- finish('tail')
- models.set(key,geos);return geos
+ oval(0,-.083,-.172,.04,.017,.027,light)
+ loft([[-.044,.003],[-.036,.012],[-.029,.017],[-.026,.012],[-.025,.001]],14,(y,w,u,v)=>[w*u,y,-.206+.009*v],id===1?ink:0x8d5149)
+ line([[0,-.04,-.212],[0,-.053,-.209],[0,-.069,-.203]],.002,ink)
+ const head=finish()
+ for(const s of [-1,1]){
+  oval(.054*s,0,-.16,.034,.023,.014,ink,s*.32,-s*.48)
+  oval(.054*s,0,-.164,.026,.019,.014,iris,s*.3,-s*.48)
+  oval(.054*s,0,-.177,.008,.018,.004,0x080707,0,-s*.48)
+  oval(.055*s-.006,.009,-.178,.004,.003,.003,0xffffef)
+ }
+ return {head,eyes:finish()}
 }
-export function makeCat(key){
- const group=new T.Group(),geo=model(key)
- const part=name=>{const m=new T.Mesh(geo[name],skin);m.castShadow=m.receiveShadow=true;group.add(m);return m}
- const body=part('body'),head=part('head'),tail=part('tail'),legs=[part('front'),part('front'),part('hind'),part('hind')]
- group.name='Town cat'
- function pose(t,sit,walk,stroke,wash,turn){
-  const stride=t*12,lick=.5+.5*sin(t*5.2),bob=.006*cos(stride*2)*walk+.002*sin(t*3)
-  body.position.set(0,.225-.052*sit+bob,.008*sit);body.rotation.x=.64*sit
-  head.position.set(.027*wash,.335+.011*sit+bob-(.058+.026*lick)*wash+.018*stroke,-.216+.098*sit)
-  head.rotation.set(-.12+stroke*.56-wash*(.54+.31*lick),turn,.07*sin(2*t)+stroke*.19+wash*.16)
-  tail.position.set(0,.232-.146*sit,.16-.035*sit)
-  tail.rotation.set(.18*walk,.3*sin(t*1.57)+sit*.89,.17*cos(2*t)+.31*stroke-1.61*sit,'YXZ')
-  for(let i=0;i<4;i++){
-   const m=legs[i],f=i%2?1:-1,fore=i<2,step=(i===0||i===3?1:-1)*walk
-   const paw=i===1?wash:0
-   m.position.set(f*(fore?.043:.057),.225-(fore?0:.106*sit)+.028*max(0,sin(stride)*step)+.012*paw,fore?-.132+.067*sit:.135-.047*sit)
-   m.rotation.x=cos(stride)*step*.42+(fore?0:.68*sit)+1.67*paw
-   m.scale.y=fore?1-.46*paw:1-.43*sit
+// One continuous taper, parallel rings following the bend from the rump
+// to the twitch at the end. Only the centre line changes with the pose.
+function brush(id){
+ const [base,mark]=coats[id],rows=32,sides=10,g=new T.BufferGeometry(),idx=[],rgb=[]
+ const a=new T.Color(base),b=new T.Color(mark),colour=new T.Color()
+ for(let i=0;i<=rows;i++){
+  colour.copy(a).lerp(b,i>28?1:.88*soft(cos(i*1.37),-.24,.7))
+  for(let j=0;j<sides;j++){
+   const u=i*sides+j,v=i*sides+(j+1)%sides
+   rgb.push(...colour.toArray())
+   if(i)idx.push(u-sides,v-sides,u,u,v-sides,v)
   }
  }
- return {group,pose}
+ const pos=new T.BufferAttribute(new Float32Array(rgb.length),3),normal=new T.BufferAttribute(new Float32Array(rgb.length),3)
+ g.setAttribute('position',pos);g.setAttribute('normal',normal);g.setAttribute('color',new T.Float32BufferAttribute(rgb,3));g.setIndex(idx)
+ const m=new T.Mesh(g,nap),points=Array.from({length:6},()=>new T.Vector3()),line=new T.CatmullRomCurve3(points,false,'catmullrom'),p=new T.Vector3(),along=p.clone(),up=p.clone(),side=p.clone(),n=p.clone()
+ m.frustumCulled=false;m.castShadow=true
+ function curl(hips,t,sit,lie,arch,walk){
+  const [root,hock,bend,mid,toe,tip]=points
+  root.set(-.014,-.036,.076).applyQuaternion(hips.quaternion).add(hips.position)
+  const rest=min(1,sit+lie),free=1-rest,upward=1+.08*sin(t*2)-.45*walk+.09*arch
+  hock.set(-.074,max(.07,root.y+.09*free-.1*rest),root.z+.134)
+  bend.set(-.206+.16*free,.085+free*(.79-.28*walk),.49+.24*free)
+  mid.set(-.224,.045+free*upward,.19+.68*free)
+  toe.set(-.208,.039+free*(upward+.13),-.23+1.16*free)
+  tip.set(.097+.06*sin(t*2.1),.039+free*(upward+.19)+.025*max(0,sin(t*3)),-.36+1.23*free)
+  for(let i=1;i<6;i++){
+   const v=points[i]
+   v.x+=free*(.15+.27*sin(t*2.3-i*.38))*i/5
+   v.z+=lie*(.05*i)+sit*.005*i
+  }
+  up.set(1,0,0)
+  for(let i=0;i<=rows;i++){
+   const k=i===rows?1:i===rows-1?.989:i===rows-2?.972:i/(rows-1),r=(.045-.016*k+.012*arch)*Math.sqrt(1-soft(k,.975,1)**2)
+   line.getPoint(k,p);line.getTangent(k,along)
+   side.crossVectors(along,up).normalize();up.crossVectors(side,along).normalize()
+   for(let j=0;j<sides;j++){
+    const angle=j*2*PI/sides,h=i*sides+j
+    n.copy(up).multiplyScalar(cos(angle)).addScaledVector(side,sin(angle))
+    normal.setXYZ(h,n.x,n.y,n.z);pos.setXYZ(h,p.x+n.x*r,p.y+n.y*r,p.z+n.z*r)
+   }
+  }
+  pos.needsUpdate=normal.needsUpdate=true
+ }
+ return {m,curl}
+}
+export function makeCat(id){
+ const b=makeBeast('wolf',{scale:.41,seed:id*.17}),{mesh,group,bones:B}=b
+ if(!skins.has(id))skins.set(id,{...features(id),coat:fur(id)})
+ const skin=skins.get(id),head=new T.Mesh(skin.head,nap),eyes=new T.Mesh(skin.eyes,glass),tailHair=brush(id)
+ group.name='Cat';mesh.material=skin.coat
+ B.head.add(head,eyes);mesh.add(tailHair.m)
+ head.castShadow=true
+ const mood={}
+ function pose(t,dt,speed,want,d){
+  for(const s of [-1,1]){const u=B['bu'+s];u.position.y=J[u.name][2]-J.hips[2];u.position.z=J[u.name][3]-J.hips[3]}
+  b.update(t,dt,speed,{look:want.look},d)
+  if(!mesh.visible)return
+  levels??=beast('wolf').levels.map(shape)
+  mesh.geometry=levels[d<8?0:d<21?1:2]
+  const approach=(k,v)=>mood[k]=(mood[k]??v)+(v-(mood[k]??v))*(1-exp(-dt*9))
+  const sit=approach('sit',+!!(want.sit||want.wash)),wash=approach('wash',+!!want.wash),side=approach('side',+!!want.side)
+  const lie=approach('lie',+!!want.loaf)+side,arch=approach('arch',+!!want.arch),stretch=approach('stretch',+!!want.stretch)
+  const lick=wash*(.5+.5*sin(7*t)),jump=want.jump||0,lean=want.lean||0
+  if(!mesh.morphTargetInfluences)mesh.updateMorphTargets()
+  mesh.morphTargetInfluences[0]=arch
+  eyes.scale.y=1-.85*max(lean,lie,lick,t%4.2<.12?1:0)
+  B.hips.position.y+=-.43*sit-.381*lie-.111*side-.028*arch
+  B.hips.rotation.x+=.75*sit-.48*stretch-.35*jump+.04*arch
+  B.hips.rotation.z+=1.48*side
+  B.chest.rotation.x+=.07*sit-.16*arch-.25*stretch
+  B.neck.rotation.x+=-.51*sit-.29*lie+.54*stretch-.26*arch-.2*wash+.19*lean
+  B.head.rotation.x+=-.29*sit+.4*lie+.25*stretch+.29*arch-.31*lick+.1*lean+.21*jump
+  B.head.rotation.y+=.28*wash+.37*side
+  B.head.rotation.z+=lean*(.2+.1*sin(4*t))+.13*wash
+  for(const s of [-1,1]){
+   const paw=s===1?wash:0
+   B['fu'+s].rotation.z+=.09*paw
+   const thigh=B['bu'+s],lift=(s===1?.089:.096)*sit
+   thigh.position.y+=.73*lift
+   thigh.position.z-=.68*lift
+   B['bu'+s].rotation.x+=1.26*sit+1.17*lie+.35*stretch-.2*arch-.7*jump
+   B['bu'+s].rotation.z+=s*(.2*sit+.28*lie)
+   B['bl'+s].rotation.x-=1.03*sit+1.84*lie-(s===1?.1:.2)*stretch
+   B['bf'+s].rotation.x+=.05*sit+1.94*lie-.4*stretch
+   B['fu'+s].rotation.x+=-.8*sit+1.1*side-.88*(lie-side)+1.5*stretch+.19*arch+.67*paw+.91*jump
+   B['fl'+s].rotation.x+=.27*side+2.22*(lie-side)+.45*stretch+1.92*paw
+   B['ff'+s].rotation.x+=-.94*paw-.65*side+.97*(lie-side)-.48*stretch
+  }
+  tailHair.curl(B.hips,t,sit,lie,arch,min(speed,1))
+ }
+ return {group,mesh,bones:B,pose,dispose(){tailHair.m.geometry.dispose();b.dispose()}}
 }

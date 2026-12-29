@@ -40,13 +40,13 @@ export function viewport(game){
  }
  addEventListener('resize',resize)
  resize()
- let hands,swimming,petting,eating,carrying
+ let hands,swimming,petting,eating,carrying,prepared=false
  const stage=holdStage(),aim=new T.Vector3()
  // What the player is holding this frame, ready to draw into the world's
  // own picture. It stands in front of the eye, turned with it.
  function hold(dt,eye,u){
   if(game.clean)return null
-  let own
+  let own,stroke
   if(game.angling?.active)own=game.angling.hands(dt,(hands??=makeHands()).arm)
   else{
    hands??=makeHands()
@@ -61,9 +61,9 @@ export function viewport(game){
    }else if(game.farms?.arms?.()){
     own=carrying??=makeArmful(hands.arm,game.sites.palette)
     carrying.update(game,innerWidth/innerHeight,game.farms.arms())
-   }else if(game.dogs?.hand()){
+   }else if((stroke=game.dogs?.hand())){
     own=petting??=makePetHand(hands.swimArm)
-    petting.update(game,innerWidth/innerHeight)
+    petting.update(game,innerWidth/innerHeight,eye,stroke)
    }else{
     own=hands
     game.strike=inHand(aim,game,game.walker,eye,hands.camera)
@@ -78,7 +78,10 @@ export function viewport(game){
   if(!swimming&&game.walker){
    swimming=makeSwimHands(hands.swimArm)
    held.prepare=swimming.scene
-  }
+  }else if(game.dogs?.petting||game.cats?.petting){
+   // Ask for the glove and cloth shaders while the player is kneeling.
+   if(!prepared){petting??=makePetHand(hands.swimArm);held.prepare=petting.prepare(game.p);prepared=true}
+  }else prepared=false
   return held
  }
  const canvas=renderer.domElement

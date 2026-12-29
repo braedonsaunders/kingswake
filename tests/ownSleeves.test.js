@@ -2,7 +2,7 @@ import {makeEating} from '../src/eating.js'
 import {makeArmful} from '../src/armful.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {Vector3} from 'three'
+import {Vector3,PerspectiveCamera} from 'three'
 import {makeHands} from '../src/hands.js'
 import {makePetHand} from '../src/petHand.js'
 import {makeSwimHands} from '../src/swimHands.js'
@@ -30,8 +30,10 @@ test('short and long strokes never expose a shoulder or stretch the sleeve',()=>
  const hands=makeHands(),pet=makePetHand(hands.swimArm),swim=makeSwimHands(hands.swimArm)
  for(const aspect of [16/9,21/9])for(const size of [.8,1.16])for(let frame=0;frame<90;frame++){
   const t=frame/24,k=Math.min(1,t*3,(90-frame)/10)
-  const game={p:{},clock:t,dogs:{hand:()=>({k,far:frame<30?.56:1.9,t,size})},swimmer:{phase:frame/90,pace:1,depth:0,forward:1,sprint:size>1}}
-  pet.update(game,aspect);check(pet,'pet')
+  const game={p:{},clock:t,swimmer:{phase:frame/90,pace:1,depth:0,forward:1,sprint:size>1}}
+  const eye=new PerspectiveCamera(70,aspect,.18,100),back=.5-.5*Math.cos(t*4.6)
+  const point=new Vector3(.02,.064*size,-(frame<30?.56:1.9)-.08*back)
+  pet.update(game,aspect,eye,{k,back,point,lift:Math.max(0,-Math.sin(t*4.6))});check(pet,'pet')
   swim.update(1/24,game,aspect);check(swim,'swim')
  }
 })

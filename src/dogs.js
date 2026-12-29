@@ -1,3 +1,4 @@
+import {petView,stroke} from './petHand.js'
 import {armedTool} from '../shared/arms.js'
 import {dogOf,gifts,allDogs} from '../shared/dogs.js'
 import {rounds,way} from '../shared/rounds.js'
@@ -70,7 +71,7 @@ export function makeDogs(g,{send,note}){
    const p=petting,off=hypot(p.x-o.x,p.z-o.z)
    if(off>.05&&k<1.4){const n=min(off,dt*1.7),X=o.x+(p.x-o.x)/off*n,Z=o.z+(p.z-o.z)/off*n;if(free(X,Z)){o.x=X;o.z=Z;speed=.8}}
    o.a+=wrap(atan2(-dx,-dz)-o.a)*(1-exp(-dt*8));want.sit=off<.25||k>.8?1:0;want.joy=1;want.lean=k>.9&&k<p.for-.5?1:0
-   if(k>petting.for||far>2.6)petting=null
+   if(k>petting.for||far>2.6||q.swim||g.mode!=='play')petting=null
   }else if(scared){
    // Something bright has come out. Best seen from further off.
    const s=step(o.x-dx/max(far,.001)*2,o.z-dz/max(far,.001)*2,4,dt);speed=max(0,s);want.graze=.15;o.mode='stand';o.until=g.clock+3;o.path=null
@@ -117,13 +118,13 @@ export function makeDogs(g,{send,note}){
  }
  // ---- A hand -----------------------------------------------------------------
  function near(){
-  const q=g.walker;if(!on||!q||q.swim||q.lift||g.p.flight||petting||on.d>2.3||abs(q.y-on.y)>1.2)return null
+  const q=g.walker;if(!on||!q||q.swim||q.lift||g.p.flight||petting||g.cats?.petting||on.d>2.3||abs(q.y-on.y)>1.2)return null
   const w=at(),dx=w.x-q.x,dz=w.z-q.z,d=hypot(dx,dz);if(d>.45&&(dx*sin(q.yaw)-dz*cos(q.yaw))/d<.72)return null
   return {...w,y:on.y}
  }
  const known=()=>g.p.dogs?.[on?.c.id]
  function use(){
-  if(!on||petting)return false
+  if(!on||petting||g.cats?.petting)return false
   g.stowTool?.();{const q=g.walker,me=on.t.local(q.x,q.z),dx=on.x-me.x,dz=on.z-me.z,d=hypot(dx,dz)||1,gap=.72+.19*(on.c.size||1),x=on.c&&d>.25?dx/d:-sin(0),z=d>.25?dz/d:-1;petting={at:g.clock,for:4.2,x:me.x+x*gap,z:me.z+z*gap}};on.heel=g.clock;on.mode='sit';on.path=null;on.idle=g.clock
   g.sound?.play('cloth',.5);if(on.rnd()<.7)setTimeout(()=>on&&sound('dog-whine',.5),500);setTimeout(()=>on&&sound('dog-pant',.55),1500)
   send('inn',{op:'pet'});return true
@@ -134,31 +135,11 @@ export function makeDogs(g,{send,note}){
   else if(m.gift)g.places.say(c.name+' has brought you something',gifts[m.gift],{kind:'Dropped at your feet',time:6})
   if(m.all)setTimeout(()=>g.places.say('Every dog on the lake','All eighteen of them. They have talked, and they are in agreement about you.',{kind:'A good reputation',note:'+60 crowns, from several people who would rather not be named',time:9}),m.gift||m.n===1?9500:300)
  }
- // The eyes go down to where the dog is, for as long as the hand does.
- function lean(camera,dt){
-  const k=petting?min(1,(g.clock-petting.at)*2.2)*min(1,max(0,(petting.for-(g.clock-petting.at))*2)):0
-  bent+=(k-bent)*(1-exp(-dt*7));if(bent<.004)return
-  const w=on&&at();if(!w)return
-  camera.position.y-=(1.02-.24*(on.c.size||1))*bent
-  // Kneel over the near shoulder. If the dog cannot come through a fence,
-  // leave the hand down until it is actually close enough.
-  const d=hypot(w.x-camera.position.x,w.z-camera.position.z)
-  const lean=bent*min(.24,max(0,d-.7))
-  if(d>.01){
-   camera.position.x+=(w.x-camera.position.x)*lean/d
-   camera.position.z+=(w.z-camera.position.z)*lean/d
-  }
-  if(petting){const q=g.walker,dx=w.x-camera.position.x,dz=w.z-camera.position.z,to=atan2(dx,-dz),p=atan2(on.y+.56*(on.c.size||1)-camera.position.y,hypot(dx,dz));q.yaw+=wrap(to-q.yaw)*(1-exp(-dt*6));q.pitch+=(p-q.pitch)*(1-exp(-dt*6))}
+ function lean(camera){
+  if(petting)petView(camera,on.dog,g.clock-petting.at,petting.for)
  }
- let bent=0
- // For the hand: how far it has come, how long it has been there, and how far off the head is.
- const hand=()=>{
-  if(!petting)return g.cats?.hand()||null
-  const t=g.clock-petting.at,k=min(1,max(0,(t-.75)*2.6))*min(1,max(0,(petting.for-.25-t)*3))
-  const reach=k*min(1,max(0,(1.18-on.d)/.18))
-  return reach>0?{k:reach*reach*(3-2*reach),t,far:min(.76,max(.58,on.d-.21)),size:on.c.size||1}:null
- }
- return {update,near,use,hand,event,lean,leave,startle(ray,range){
+ const hand=()=>petting?stroke(on.dog,g.clock-petting.at,petting.for):g.cats?.hand()
+ return {update,near,use,hand,event,lean,leave,get petting(){return !!petting},startle(ray,range){
    if(!on||!on.dog.group.visible)return false
    const p=at(),v=ray.origin.clone().set(p.x,on.y+.46,p.z)
    if(ray.distanceToPoint(v)>.62||v.distanceTo(ray.origin)>range+.36)return false

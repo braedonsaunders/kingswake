@@ -12,6 +12,7 @@ import {women,glow} from './throng.js'
 import {gestures,backOff,ROOM} from './greetings.js'
 import {streetSpace,bulk} from './streetSpace.js'
 import {makeShelter} from './shelter.js'
+import {burning} from './flames.js'
 import {stewpot,kindled} from './stewpot.js'
 const {PI,sin,cos,hypot,floor,min,max,abs,atan2,round}=Math
 const known=new WeakMap()
@@ -19,10 +20,11 @@ const rooted=new Set(['sit','dangle','angle','lute','fiddle','row','paddle','pad
 // The crowd of one town, for as long as somebody is there to see it.
 export function makeBustle(site,throng,share=1){
  const doors=refuge(site),space=streetSpace(site,throng),{d}=site,here=[],bodies=[];const pots=[],c=cos(d.yaw),s=sin(d.yaw);let shelter=null,plan=known.get(d),job=plan?null:survey(d),goods=null,ready=false
+ const citizen=(q,look)=>q.kind==='lamps'?throng.add({as:q.as,look:{...look,style:3,top:0xd5bc8f,second:0x285066,bottom:0x483627},hat:{name:'tuque',tint:0x983625,lean:0}}):throng.add({as:q.as,look,size:q.size})
  const lots=()=>{
   goods=stock(plan.goods.map(([n,x,y,z,a,s,p])=>piece(n,x,y,z,a,s,null,p)));site.root.add(goods)
   for(const [x,y,z,a] of plan.pots||[]){const pot=stewpot(),fire=kindled(x,y,z);pot.position.set(x,y,z);pot.rotation.y=a;fire.visible=false;site.root.add(pot,fire);pots.push({pot,fire,x,y,z})}
-  plan.list.forEach((q,i)=>{if((i*.618)%1<share||q.kind==='water'||q.kind==='lamps'||q.kind==='wright'||q.kind==='edge'||q.kind==='champ'||q.kind==='call'){here.push({q,flight:{},key:streetKey(d.port.id,i),who:throng.add({as:q.as,look:q.look,size:q.size}),x:0,y:0,z:0,a:0,seen:false,dodge:0,lag:0,px:0,pz:0,ox:0,oz:0,voice:i%3+(women.has(q.as)?3:0)});const h=here.at(-1);h.who.street=true;throng.prepareFlight?.(h.who);h.group={visible:true,position:h};h.hail=(secs,at,o={})=>{const did=h.who.greet({secs,...o});h.held={secs,left:secs,busy:o.hears?secs:gestures[did]?.[0]+.2||0,far:o.far||4.6}};h.nudge=()=>{}}});ready=true
+  plan.list.forEach((q,i)=>{if((i*.618)%1<share||q.kind==='water'||q.kind==='lamps'||q.kind==='wright'||q.kind==='edge'||q.kind==='champ'||q.kind==='call'){here.push({q,flight:{},key:streetKey(d.port.id,i),who:citizen(q,q.look),x:0,y:0,z:0,a:0,seen:false,dodge:0,lag:0,px:0,pz:0,ox:0,oz:0,voice:i%3+(women.has(q.as)?3:0)});const h=here.at(-1);h.who.street=true;throng.prepareFlight?.(h.who);h.group={visible:true,position:h};h.hail=(secs,at,o={})=>{const did=h.who.greet({secs,...o});h.held={secs,left:secs,busy:o.hears?secs:gestures[did]?.[0]+.2||0,far:o.far||4.6}};h.nudge=()=>{}}});ready=true
  }
  function update(dt,time,eye,busy,g){
   if(!ready){
@@ -40,7 +42,7 @@ export function makeBustle(site,throng,share=1){
    const {q,key}=h,duty=q.kind==='lamps'||q.kind==='wright',stamp=g?.w?.province?.successors?.[key]
    if(g?.w&&absent(g.w,key)){h.who.hide();h.held=null;h.seen=false;continue}
    if(stamp&&stamp!==h.stamp){
-    h.who.leave();h.stamp=stamp;h.who=throng.add({as:q.as,look:outfit(q.as,seeded(stamp)),size:q.size});h.who.street=true
+    h.who.leave();h.stamp=stamp;h.who=citizen(q,outfit(q.as,seeded(stamp)));h.who.street=true
    }
    const gone=min(3,max(0,time-(h.told??time)));h.told=time
    // By the clock they walk by. Counting pictures loses time on a slow one, and then they jump ahead.
@@ -122,13 +124,13 @@ export function makeBustle(site,throng,share=1){
    if(still&&h.aside&&bulk(p.clip).length===1)p={...p,clip:'walk',walking:true,run:h.steps}
    const y=d.level(x,z)+(p.rise||0);space.add(x,y,z,a,shape);h.a+=h.seen?wrap(a-h.a)*(1-Math.exp(-dt*7)):wrap(a-h.a);h.x=x;h.z=z;h.y=y;h.seen=true
    const w=d.world(x,z);h.who.put(w.x,y,w.z,h.a-d.yaw,p.clip,p.walking?p.run/h.q.size:p.run,p.thing??null)
-   // The little flame at the end of the pole.
    if(p.clip==='caulk'){
     const tap=floor((p.run-.35)/.8)
     if(far<32&&tap!==h.tap&&tap%5!==4)g.sound?.emit?.('hammer',{at:{...w,y:y+1.16},rate:.91+.04*(tap%4),v:.54})
     h.tap=tap
    }
-   if(p.thing==='lamppole'&&hour>900&&hour<1930&&far<90){const up=p.clip==='kindle'?.72*max(0,min(1,(p.run-.1)/.9,(4.4-p.run)/.9)):0,A=h.a-d.yaw;glow.add?.(w.x-cos(A)*.2-sin(A)*.33,y+2.3+up,w.z+sin(A)*.2-cos(A)*.33,5)}
+   if(p.thing==='lamppole'&&hour>900&&hour<1930&&far<90){h.who.taper??=burning([['flame',0,1.37,0,.17,.29],['halo',0,1.44,0,3.2]]);h.who.lit=true;const up=p.clip==='kindle'?.72*max(0,min(1,(p.run-.1)/.9,(4.4-p.run)/.9)):0,A=h.a-d.yaw;glow.add?.(w.x-cos(A)*.2-sin(A)*.33,y+2.3+up,w.z+sin(A)*.2-cos(A)*.33,5)}
+   else if(h.who.taper)h.who.lit=false
    if(far<6)bodies.push({x:w.x,z:w.z,y,r:.3,who:h})
   }
  }

@@ -318,7 +318,7 @@ export function makeThrong(scene,{quality='balanced',room=160,close=quality==='l
    const both=broad.has(q.prop)||snug.has(q.prop)||long.has(q.prop)||full.has(q.clip),hands=both?0:q.prop||firm.has(q.clip)?1:2
    q.regard={secs,smile,k:q.regard?.k||0,side:hands<2||Math.random()<.6?-1:1,gesture:q.waved=gesture||chooseGesture(manner,hands,q.waved,undefined,off)};return q.waved
   }
-  q.leave=()=>{people.delete(q);q.cloth=null;drop(q)}
+  q.leave=()=>{people.delete(q);q.cloth=null;drop(q);if(q.taper){q.taper.removeFromParent();q.taper.geometry.dispose()}}
   people.add(q);placeOf(kind);cutOf(kind,q.style);return q
  }
  function drop(q){const d=doubles.get(q);if(!d)return;doubles.delete(q);d.man.group.visible=false;if(d.hand)d.hand.removeFromParent();d.hand=null;d.other?.removeFromParent();d.other=null;bare(d);spare.push(d);if(spare.length>9){const o=spare.shift();o.man.group.removeFromParent();o.man.group.children[0].skeleton.dispose()}}
@@ -350,7 +350,8 @@ export function makeThrong(scene,{quality='balanced',room=160,close=quality==='l
   }
   // A log on a shoulder does not go in at one eye and out at the other.
   if(d.hand&&(q.prop==='log'||q.prop==='plank')){const dx=spot.x-q.x,dz=spot.z-q.z,u=dx*Math.sin(q.a)+dz*Math.cos(q.a),v=dx*Math.cos(q.a)-dz*Math.sin(q.a);d.hand.visible=Math.abs(u)>1.9||hypot(v,spot.y-q.y-1.5*q.size)>.5}
-  group.traverse(m=>{if(m.isMesh)m.castShadow=shadow>0})
+  if(q.lit&&q.prop==='lamppole'&&d.hand){if(q.taper.parent!==d.hand)d.hand.add(q.taper);q.taper.position.set(0,0,0);q.taper.visible=true}
+  group.traverse(m=>{if(m.isMesh)m.castShadow=shadow>0&&!m.userData.burning})
   // Somebody has said good day to them.
   if(q.regard&&!attend(d.parts??=partsOf(group),q.regard,dt,spot.x-q.x,spot.y-q.y-1.56*q.size,spot.z-q.z,q.a))q.regard=null
   if(q.sayAt>performance.now()-240)man.speak?.(q.say)
@@ -404,6 +405,7 @@ export function makeThrong(scene,{quality='balanced',room=160,close=quality==='l
   near.length=0;carried.start();for(const q of shining)carried.add(q,t);shining.length=0
   jostle(dt,ex,ez)
   for(const q of people){
+   if(q.taper)q.taper.visible=false
    q.far=q.shown&&!aside.test?.(q.x,q.z,q)?hypot(q.x-ex,(q.y+1.2-ey)*1.2,q.z-ez):1e9
    if(q.far>reach){if(doubles.has(q))drop(q);continue}
    const knows=placeOf(q.kind).knows,at=doing(q),name=knows.has(at)?at:clips[at].walk?'walk':'idle',c=q.seen=clips[name];q.since+=dt;q.left=max(0,q.left-dt*3.6)
@@ -432,6 +434,10 @@ export function makeThrong(scene,{quality='balanced',room=160,close=quality==='l
    if(q.prop&&q.far<reach*(broad.has(q.prop)||snug.has(q.prop)||long.has(q.prop)||full.has(q.clip)?1:.55)){
     const p=thing(q.prop);if(p&&p.mesh.count<64){if(p.g.ground){clash.copy(here).multiply(grasped(q.prop));p.mesh.setMatrixAt(p.mesh.count++,clash)}else write(p.mesh,p.mesh.count++,q,place)}
     const o=p?.g.also&&thing(p.g.also);if(o&&o.mesh.count<64)write(o.mesh,o.mesh.count++,q,place)
+    if(p&&q.lit&&q.prop==='lamppole'&&palm(q,-1,q.taper.position,true)){
+     if(q.taper.parent!==root)root.add(q.taper)
+     q.taper.position.applyMatrix4(here);q.taper.visible=true
+    }
    }
   }
   carried.done()
@@ -449,9 +455,10 @@ export function makeThrong(scene,{quality='balanced',room=160,close=quality==='l
  }
  // Where one of somebody's hands is, in their own frame, as it was written down.
  const wide=T.DataUtils.fromHalfFloat
- function palm(q,hand,v){
+ function palm(q,hand,v,hanging=false){
   const place=placed.get(q.kind);if(!place?.palm||!place.knows.has(q.clip))return null
-  const c=clips[q.clip],f=(((q.run+(apart.has(q.clip)?0:q.offset))/c.secs)%1+1)%1*c.frames,a=floor(f),k=f-a,b=(a+1)%c.frames,row=place.row+c.row,at=n=>((row+n)*WIDE+place.lane*LANE+(place.palm+(hand>0?0:1))*3)*4,i=at(a),j=at(b),g=n=>{const p=wide(store[i+n]),w=wide(store[j+n]);return p+(w-p)*k}
+  const c=hanging?q.seen:clips[q.clip],f=hanging?q.phase*c.frames:(((q.run+(apart.has(q.clip)?0:q.offset))/c.secs)%1+1)%1*c.frames,a=floor(f),k=f-a,b=(a+1)%c.frames,row=place.row+c.row,at=n=>((row+n)*WIDE+place.lane*LANE+(place.palm+(hand>0?0:1))*3)*4,i=at(a),j=at(b),g=n=>{const p=wide(store[i+n]),w=wide(store[j+n]);return p+(w-p)*k}
+  if(hanging)return v.set(g(3)-.023*g(0)-.077*g(1),g(7)-.023*g(4)-.077*g(5),g(11)-.023*g(8)-.077*g(9))
   const s=q.size;return v.set((g(1)*-.085+g(3))*s,(g(5)*-.085+g(7))*s,(g(9)*-.085+g(11))*s)
  }
  // The real thing, for whoever wants to look them in the face.

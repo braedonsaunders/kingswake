@@ -1,3 +1,4 @@
+import {petView,stroke} from './petHand.js'
 import {makeCat} from './cat.js'
 import {rounds,way} from '../shared/rounds.js'
 const {sin,cos,atan2,hypot,min,max,abs,exp,PI}=Math
@@ -9,7 +10,7 @@ export function perches(d){
   const a=p.a||0,x=p.x+cos(a)*u+sin(a)*v,z=p.z-sin(a)*u+cos(a)*v
   const n=map.near(x+1.1*sin(a),z+1.1*cos(a),3)
   if(!n)return
-  const land={x:n.i*.75,z:n.j*.75}
+  const land=kind==='market'?{x,z}:{x:n.i*.75,z:n.j*.75}
   if(hypot(land.x-x,land.z-z)>2.7||abs(d.level(land.x,land.z)-p.y)>.5)return
   spots.push({x,z,y:p.y+h,a:a+PI,kind,land})
   return true
@@ -29,17 +30,17 @@ export function perches(d){
  return spots
 }
 export function makeCats(g){
- let town,all=[],pet,bent=0
+ let town,all=[],pet
  function leave(){
-  for(const c of all)c.group.removeFromParent()
-  town=pet=null;all=[];bent=0
+  for(const c of all){c.group.removeFromParent();c.dispose()}
+  town=pet=null;all=[]
  }
  function arrive(d){
   town=d
   all=perches(d).map((home,i)=>{
-   const cat=makeCat((i+abs(d.seed))%4)
+   const cat=makeCat((i+abs(d.seed))%5)
    g.scenery.add(cat.group)
-   return {...cat,...home,home,phase:6.1*i,sit:1,time:0,rest:g.clock+18+i*11}
+   return {...cat,...home,home,phase:6.1*i,sit:1,time:0,rest:g.clock+(home.kind==='sill'?155:32+i*13)}
   })
  }
  function escape(c,me){
@@ -56,15 +57,17 @@ export function makeCats(g){
   c.path=path;c.time=0;c.back=false
  }
  function move(c,dt){
-  const {home:h,path:r,back}=c,t=c.time+=dt,duration=r.length/1.7
-  const s=back?duration+.55-t:t,dx=c.x,dz=c.z
-  if(s<.55){
-   const f=ease(s/.55),p=h.land
+  const {home:h,path:r,back}=c,t=c.time+=dt,speed=back?.68:1.78,duration=r.length/speed,leap=h.kind==='market'?0:.55
+  const s=back?duration+leap-t:t,dx=c.x,dz=c.z
+  c.jump=0
+  if(back&&s<=0){c.path=null;c.rest=g.clock+(h.kind==='sill'?155:34);c.x=h.x;c.y=h.y;c.z=h.z;return}
+  if(s<leap){
+   const f=ease(s/leap),p=h.land
+   c.jump=sin(f*PI)*(back?-1:1)
    c.x=h.x+(p.x-h.x)*f;c.z=h.z+(p.z-h.z)*f
    c.y=h.y+(town.level(p.x,p.z)-h.y)*f+.4*sin(f*PI)
-   if(back&&s<=0){c.path=null;c.rest=g.clock+34;return}
   }else{
-   const d=min(r.length,(s-.55)*1.7)
+   const d=min(r.length,(s-leap)*speed)
    let j=1;while(j<r.run.length-1&&r.run[j]<d)j++
    const [x,z]=r.points[j-1],[u,v]=r.points[j],f=(d-r.run[j-1])/max(.001,r.run[j]-r.run[j-1])
    c.x=x+(u-x)*f;c.z=z+(v-z)*f;c.y=town.level(c.x,c.z)
@@ -72,31 +75,45 @@ export function makeCats(g){
   }
   if(hypot(dx-c.x,dz-c.z)<.0001)return
   c.a+=wrap(atan2(dx-c.x,dz-c.z)-c.a)*(1-exp(-dt*17))
-  return true
+  return speed
  }
  function update(dt){
   const q=g.walker,d=q&&!g.p.soar&&g.townAt?.()
   if(d!==town){if(town)leave();if(d)arrive(d)}
   if(!d)return
-  const me=d.local(q.x,q.z),t=g.clock
+  const me=d.local(q.x,q.z),t=g.clock,dog=g.dogs?.state?.()
   for(const c of all){
    const x=c.x-me.x,z=c.z-me.z,last=c.far,far=c.far=hypot(x,z)
    c.group.visible=far<50
    if(pet===c&&(far>1.8||t-c.at>3.6||q.swim||g.mode!=='play'))pet=null
    if(!c.group.visible)continue
-   const stroke=pet===c?ease((t-c.at)*3)*ease((3.6-t+c.at)*3):0
-   if(!c.path&&!stroke&&(far<3.4&&far<last&&g.pace>.65||t>c.rest&&far>4))escape(c,me)
-   const walk=c.path&&move(c,dt)
-   if(!walk&&(!c.path||stroke))c.a+=wrap((far<2.4?atan2(x,z):c.home.a)-c.a)*(1-exp(-dt*4))
-   c.sit+=((walk?0:1)-c.sit)*(1-exp(-dt*11))
-   const w=d.world(c.x,c.z),u=t+c.phase
+   if(far>12&&(c.lag=(c.lag||0)+dt)<.08)continue
+   const step=far>12?c.lag:dt;c.lag=0
+   const lean=pet===c?ease((t-c.at-.58)*3)*ease((3.3-t+c.at)*3):0
+   const arch=dog&&!pet&&hypot(c.x-dog.x,c.z-dog.z)<2.3
+   if(!c.path&&pet!==c&&!arch&&(far<3.4&&far<last&&g.pace>.65||t>c.rest&&far>4))escape(c,me)
+   const speed=c.path&&pet!==c?move(c,step)||0:0
+   const w=d.world(c.x,c.z),u=t+c.phase,rest=u%41,sill=c.kind==='sill'&&!c.path
+   const sleep=!arch&&pet!==c&&!speed&&far>1.05&&(sill||rest<17)
+   const face=arch?atan2(c.x-dog.x,c.z-dog.z):far<2.4&&!sleep?atan2(x,z):c.home.a+(sill?1.31:0)
+   if(!speed&&(!c.path||pet===c))c.a+=wrap(face-c.a)*(1-exp(-step*4))
+   const want={look:!sleep&&far<4?max(-.6,min(.6,wrap(face-c.a))):.16*sin(u*.8),lean,jump:c.jump}
+   if(!speed){
+    if(arch)want.arch=true
+    else if(sleep)want[c.kind==='market'||sill&&rest<17?'side':'loaf']=true
+    else if(pet===c)want.sit=true
+    else if(rest>17&&rest<20)want.stretch=true
+    else if(rest>27&&rest<33)want.wash=true
+    else want.sit=true
+   }
+   c.sit+=((speed?0:1)-c.sit)*(1-exp(-step*11))
    c.group.position.set(w.x,c.y,w.z);c.group.rotation.y=c.a-d.yaw
-   c.pose(u,c.sit,walk?1:0,stroke,far<1.8||walk?0:ease(1.9+3*sin(u*.43)),far<4?max(-.6,min(.6,wrap(atan2(x,z)-c.a))):.26*sin(u*.8))
+   c.pose(u,step,speed,want,far)
   }
  }
  function near(){
   const q=g.walker
-  if(!q||q.swim||q.lift||g.p.flight||pet)return
+  if(!q||q.swim||q.lift||g.p.flight||pet||g.dogs?.petting)return
   for(const c of all)if(c.far<1.62&&abs(q.y-c.y)<1.3&&c.sit>.9){
    const {x,y,z}=c.group.position
    if((x-q.x)*sin(q.yaw)-(z-q.z)*cos(q.yaw)>.64*c.far)return {x,y,z,c}
@@ -105,19 +122,9 @@ export function makeCats(g){
  function use(o){
   g.stowTool?.();pet=o.c;pet.at=g.clock;pet.rest=g.clock+25;g.sound?.play('cloth',.46)
  }
- function lean(camera,dt){
-  const q=g.walker,k=pet?ease((g.clock-pet.at)*2)*ease((3.6-g.clock+pet.at)*2):0
-  bent+=(k-bent)*(1-exp(-dt*8))
-  if(!pet||!q)return
-  const w=pet.group.position,dx=w.x-camera.position.x,dz=w.z-camera.position.z
-  camera.position.y-=max(0,camera.position.y-w.y-.86)*bent
-  q.yaw+=wrap(atan2(dx,-dz)-q.yaw)*bent*(1-exp(-dt*14))
-  q.pitch+=(atan2(w.y+.34-camera.position.y,hypot(dx,dz))-q.pitch)*bent*(1-exp(-dt*14))
+ function lean(camera){
+  if(pet)petView(camera,pet,g.clock-pet.at,3.6,true)
  }
- function hand(){
-  if(!pet)return null
-  const t=g.clock-pet.at,k=ease((t-.46)*3)*ease((3.4-t)*3)
-  return k?{t,k,far:max(.57,min(.76,pet.far-.16)),size:.62}:null
- }
- return {update,leave,hand,lean,near,use,get all(){return all}}
+ const hand=()=>pet&&stroke(pet,g.clock-pet.at,3.6,true)
+ return {update,leave,hand,lean,near,use,get petting(){return !!pet},get all(){return all}}
 }
