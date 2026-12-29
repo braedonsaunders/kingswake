@@ -108,7 +108,7 @@ function clear(group){
  group.clear()
 }
 function ward(site,parts,stage,range){
- const group=new T.Group()
+ const group=new T.Group();group.matrixAutoUpdate=false
  const center=new T.Box2()
  for(const p of parts){
   const r=Math.abs(cos(p.a||0)),s=Math.abs(sin(p.a||0))
@@ -138,7 +138,7 @@ function disposeWharf(site){
 function settlement(scene,chart,port,quality){
  const d=district(chart.source||chart,port)
  const root=new T.Group()
- root.name=port.name;root.position.set(port.landX,0,port.landZ);root.rotation.y=-d.yaw
+ root.name=port.name;root.position.set(port.landX,0,port.landZ);root.rotation.y=-d.yaw;root.updateMatrix();root.matrixAutoUpdate=false
  scene.add(root)
  const site={d,root,quality,wards:[],people:[],l:livery(d),
   lamps:d.lots.filter(p=>p.type==='fire'||p.type==='lamp'),
@@ -295,7 +295,7 @@ export function makePorts(scene,chart,quality='balanced'){
      }
      attend(d,now,'',g.w.province?.justice)
     }
-    const seen=g.parley?.busy?d.local(g.parley.eyes.x,g.parley.eyes.z):eye
+    const seen=g.parley?.busy?d.local(g.parley.eyes.x,g.parley.eyes.z):eye,talking=spoken(g,port)
     for(let i=0;i<people.length;i++){
      const key=townKey(port.id,i),c=g.w?.province?.casualties?.[key],next=g.w?.province?.successors?.[key]||0
      let person=people[i]
@@ -304,7 +304,7 @@ export function makePorts(scene,chart,quality='balanced'){
       person.group.removeFromParent();person.dispose()
       person=people[i]=actor(site,i,palette,next)
      }
-     person.animate(t,seen,spoken(g,port),g)
+     person.animate(t,seen,talking,g)
     }
     if(g.w&&distance<165){
      site.shops??=d.shops.map(l=>storefront(site,l,palette))

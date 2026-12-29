@@ -93,17 +93,38 @@ function tradeTool(group,tool,dye,palette){
 }
 
 // Five in the hand, and a few on the table where the evening has got to.
-let deckShape,deckBack,deckFace
+let deckBack,deckFace,fanGeo,tableBackGeo,tableFaceGeo
+function mergeCards(specs){
+ const base=new T.PlaneGeometry(.062,.088),bp=base.attributes.position,bn=base.attributes.normal,bu=base.attributes.uv,bi=base.index
+ const vc=bp.count,ic=bi.count,n=specs.length
+ const P=new Float32Array(vc*n*3),N=new Float32Array(vc*n*3),U=new Float32Array(vc*n*2),I=new Uint16Array(ic*n)
+ const m=new T.Matrix4(),q=new T.Quaternion(),e=new T.Euler(),v=new T.Vector3(),o=new T.Vector3(),one=new T.Vector3(1,1,1)
+ for(let k=0;k<n;k++){
+  const [x,y,z,rx,ry,rz]=specs[k]
+  m.compose(o.set(x,y,z),q.setFromEuler(e.set(rx,ry,rz,'YXZ')),one)
+  for(let i=0;i<vc;i++){
+   v.fromBufferAttribute(bp,i).applyMatrix4(m);P.set([v.x,v.y,v.z],(k*vc+i)*3)
+   v.fromBufferAttribute(bn,i).transformDirection(m);N.set([v.x,v.y,v.z],(k*vc+i)*3)
+   U[(k*vc+i)*2]=bu.getX(i);U[(k*vc+i)*2+1]=bu.getY(i)
+  }
+  for(let i=0;i<ic;i++)I[k*ic+i]=k*vc+bi.getX(i)
+ }
+ base.dispose()
+ const g=new T.BufferGeometry()
+ g.setAttribute('position',new T.BufferAttribute(P,3));g.setAttribute('normal',new T.BufferAttribute(N,3));g.setAttribute('uv',new T.BufferAttribute(U,2));g.setIndex(new T.BufferAttribute(I,1))
+ g.computeBoundingSphere();g.userData.shared=true;return g
+}
 function holdCards(group){
- if(!deckShape){
-  deckShape=new T.PlaneGeometry(.062,.088);deckShape.userData.shared=true
+ if(!fanGeo){
   const paint=(edge,fill,mark)=>{const c=document.createElement('canvas');c.width=62;c.height=88;const x=c.getContext('2d');x.fillStyle=edge;x.fillRect(0,0,62,88);x.fillStyle=fill;x.fillRect(4,4,54,80);x.strokeStyle=x.fillStyle=mark;x.lineWidth=2;for(let i=0;i<3;i++){x.beginPath();x.arc(31,44,8+i*8,0,7);x.stroke()}x.fillRect(29,8,4,72);const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.anisotropy=8;return new T.MeshLambertMaterial({map:t,side:T.DoubleSide})}
   deckBack=paint('#e7d9b8','#12343a','#c69a4c');deckFace=paint('#efe3c8','#7b6630','#24433f')
+  fanGeo=mergeCards(Array.from({length:5},(_,k)=>{const a=(k-2)*.24;return [.05*sin(a),.05*cos(a),-.0012*k,0,0,-a]}))
+  const spread=k=>[-.24+k*.085,.892+.0008*k,-.62-.1*(k%2)+(k<3?-.13:0),-PI/2,0,.2*sin(k*9)]
+  tableBackGeo=mergeCards([0,1,2].map(spread));tableFaceGeo=mergeCards([3,4,5,6].map(spread))
  }
- const fan=new T.Group(),card=(at,m,x,y,z,rx,ry,rz)=>{const q=new T.Mesh(deckShape,m);q.position.set(x,y,z);q.rotation.set(rx,ry,rz,'YXZ');at.add(q)}
- for(let k=0;k<5;k++){const a=(k-2)*.24;card(fan,deckBack,.05*sin(a),.05*cos(a),-.0012*k,0,0,-a)}
- fan.position.set(0,-.09,-.05);fan.rotation.set(-1.15,PI,0);group.getObjectByName('hand1').add(fan)
- for(let k=0;k<7;k++)card(group,k<3?deckBack:deckFace,-.24+k*.085,.892+.0008*k,-.62-.1*(k%2)+(k<3?-.13:0),-PI/2,0,.2*sin(k*9))
+ const fan=new T.Mesh(fanGeo,deckBack);fan.position.set(0,-.09,-.05);fan.rotation.set(-1.15,PI,0);fan.updateMatrix();fan.matrixAutoUpdate=false;group.getObjectByName('hand1').add(fan)
+ const tb=new T.Mesh(tableBackGeo,deckBack),tf=new T.Mesh(tableFaceGeo,deckFace)
+ tb.matrixAutoUpdate=tf.matrixAutoUpdate=false;group.add(tb,tf)
 }
 function outfit(site,group,i,look,npc,palette,stall,successor){
  const work=stall?'':npc?.role==='local'?trades[site.d.port.id]:
@@ -224,7 +245,7 @@ export function actor(site,i,palette,successor=0){
  const chest=group.getObjectByName('chest'),head=group.getObjectByName('head')
  const carry=group.getObjectByName('arm1'),wrist=group.getObjectByName('hand1'),forearm=group.getObjectByName('elbow1')
  const hand=group.getObjectByName('arm-1'),elbow=group.getObjectByName('elbow-1')
- let stride=0,last=-1,angle=group.rotation.y
+ let stride=0,last=-1,nextAt=0,angle=group.rotation.y
  group.shotId=townKey(d.port.id,i)
  group.name=profile.name||kind
  const guest=!!stall?.guest
@@ -278,20 +299,26 @@ export function actor(site,i,palette,successor=0){
    return down?'down':'hurt'
   },
   animate(t,eye,talking,g){
-   const before=seenAt;this.move(t,eye,talking,g)
+   const before=seenAt
+   if(!this.move(t,eye,talking,g))return
    if(regard&&group.visible&&!blow){const q=group.position;if(!attend(parts??=partsOf(group),regard,max(0,min(.1,t-before)),eye.x-q.x,(eye.y??q.y)-q.y,eye.z-q.z,group.rotation.y))regard=null}
   },
   move(t,eye,talking,g){
+  if(last>=0&&t>=last&&t<nextAt&&group.visible&&!blow&&!regard&&!talking&&!g?.w?.province?.justice?.flights?.[key]&&hypot(eye.x-group.position.x,eye.z-group.position.z)>36){
+   group.matrixWorldAutoUpdate=false
+   return false
+  }
+  group.matrixWorldAutoUpdate=true
   const guard=kind==='guard'
   if(guard&&g?.w?.province?.justice?.guards?.some(a=>a.port===d.port.id)){
-   group.visible=false
-   return
+   group.visible=false;last=-1;nextAt=0
+   return false
   }
   let walk=0
   const now=g?.w?.time??t
   const shop=stall?.shop&&g.w.shops?.[stall.shop],robbery=shop?.alarm,heldUp=robbery&&now-robbery.at<3.6
   if(stall&&(!atPost(stall,now)||stall.shop&&(!site.open?.has(stall.shop)||shop?.until>now&&!heldUp))){
-   group.visible=false;return
+   group.visible=false;last=-1;nextAt=0;return false
   }
   const beat=max(0,min(.1,t-seenAt));seenAt=t
   held=stopped(g?.w?.province?.justice,key,now)
@@ -303,7 +330,7 @@ export function actor(site,i,palette,successor=0){
    walk=escape.clip==='run'?1.5:escape.clip==='walk'?.74:0
   }else if(stall)group.position.copy(home)
   const p=path&&!escape?errandPose(d,g.w,key,day,k,i,profile.as,guard):null
-  if(path&&!p&&!escape){group.visible=false;return}
+  if(path&&!p&&!escape){group.visible=false;last=-1;nextAt=0;return false}
   if(p){
    group.position.set(p.x,d.level(p.x,p.z),p.z)
    walk=p.walk
@@ -327,7 +354,7 @@ export function actor(site,i,palette,successor=0){
   }
   const dist=hypot(eye.x-group.position.x,eye.z-group.position.z)
   group.visible=dist<130
-  if(!group.visible){fear=0;return}
+  if(!group.visible){fear=0;last=-1;nextAt=0;return false}
   const dt=t-last
   if(escape&&dist<15){
    const pos=group.position,c=cos(d.yaw),s=sin(d.yaw)
@@ -347,14 +374,15 @@ export function actor(site,i,palette,successor=0){
   }
   if(walk&&!guard&&cos(group.rotation.y-bearing)<0)walk=min(1,walk+.25*cover)
   body.castShadow=dist<33
+  nextAt=dist>36?t+(dist>65?.08:.045)+(last<0?(i%5)*.016:0):0
   angle=group.rotation.y
   const hurt=blow&&felt(t)
   update(t+i*.33,walk,0,guard&&fear>.43,data,t,terrain)
   last=t
-  if(hurt===2)return
+  if(hurt===2)return true
   if(escape&&!hurt){
    if(!walk&&escape.clip!=='gaze')habit.do(escape.clip,1,t+i,{since:escape.run})
-   return
+   return true
   }
   if(p){
    const want=p.act&&p.act===doing&&!walk&&!fear&&!hurt?1:0
@@ -375,7 +403,7 @@ export function actor(site,i,palette,successor=0){
    carry.rotation.x+=up*(loaded?1.26:2.22)
    elbow.rotation.x+=up*(loaded?.76:.51)
    forearm.rotation.x+=up*.51
-   return
+   return true
   }
   activity(t,dist,talking)
   if(hurt)reel(t)
@@ -386,13 +414,13 @@ export function actor(site,i,palette,successor=0){
   }
   if(freeHand)grasp(-1,fishing?1:rag?lifted>.3?1:0:.12)
   grasp(1,loaded||fishing||guard?1:rag?0:.1)
-  if(!fear)return
+  if(!fear)return true
   const turn=bearing-angle
   const yaw=T.MathUtils.clamp(atan2(sin(turn),cos(turn)),-1.19,1.19)
   const jolt=sin(PI*T.MathUtils.smoothstep(t-startled,0,.45))*alarm
   head.rotation.y=T.MathUtils.lerp(head.rotation.y,yaw-chest.rotation.y,min(1,2.8*fear))
   head.rotation.x+=.1*jolt-.11*alarm
-  if(guard)return
+  if(guard)return true
   const brace=path&&cos(turn)<0?.24:1
   const duck=cover*(.61+.113*temperament)*brace
   chest.rotation.x+=.21*jolt-.36*duck
@@ -408,7 +436,7 @@ export function actor(site,i,palette,successor=0){
    }
    hips.position.y-=.86*(1-cos(knee))
   }
-  if(fishing){fish(t,0);return}
+  if(fishing){fish(t,0);return true}
   const shield=alarm*brace*(freeHand?1:.14)
   const wave=.07*sin(t*13+i)
   hand.rotation.x=T.MathUtils.lerp(hand.rotation.x,.89+wave+.19*cover+.082*temperament,shield)
@@ -422,6 +450,7 @@ export function actor(site,i,palette,successor=0){
    forearm.rotation.x+=alarm*1.73
    wrist.rotation.y-=1.21*alarm
   }else carry.rotation.z+=.16*shield
+  return true
  }}
  // What a blow does. 1 is a stagger, 2 is flat on the boards.
  function felt(t){

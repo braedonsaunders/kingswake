@@ -40,7 +40,7 @@ export function moor(site,palette,l){
  for(let i=0;i<uv.count;i++)uv.setY(i,uv.getY(i)*Math.round(.5/(lay*.021)))
  strand.setAttribute('color',new T.Float32BufferAttribute(new Float32Array(uv.count*3).fill(.86),3))
  const rope=new T.InstancedMesh(strand,wood.hemp,ends.size*2*bends)
- rope.castShadow=true;rope.frustumCulled=false
+ rope.castShadow=false;rope.frustumCulled=false
  rope.instanceMatrix.setUsage(T.DynamicDrawUsage)
  rope.name='Hemp lines'
  master.add(rope)
@@ -77,25 +77,30 @@ export function moor(site,palette,l){
    mesh.instanceMatrix.setUsage(T.DynamicDrawUsage)
    meshes.push(mesh);master.add(mesh)
   }
-  list.push({meshes,boats,goods:b.goods,loads:[]})
+  list.push({meshes,boats,keys:boats.map(q=>'p'+site.d.port.id+'.'+site.d.boats.indexOf(q)),goods:b.goods,loads:[]})
  }
  // The flag material is already a separate instance batch. Rotate just
  // the cloth about the mast at z = -.78, retaining the yawl's pitch and roll.
  const p=new T.Object3D(),stream=new T.Matrix4(),pivot=new T.Matrix4().makeTranslation(0,0,.78)
+ let last=-1
  return {
   update(t,eye,w){
-   master.visible=Math.hypot(eye.x,eye.z)<580
-   if(!master.visible)return
+   const dist=Math.hypot(eye.x,eye.z)
+   master.visible=dist<580
+   if(!master.visible){last=-1;return}
+   if(last>=0&&dist>90&&t>=last&&t-last<.05)return
+   last=t
+   const cast=dist<190
    rope.visible=Math.hypot(eye.x,eye.z-31)<128&&ends.size>0
    warp=0
-   for(const {meshes,boats,goods,loads} of list){
+   for(const {meshes,boats,keys,goods,loads} of list){
     for(let i=0;i<boats.length;i++){
      const {x,z,phase,side,rig}=boats[i]
      const wave=t*1.88+phase
      p.position.set(x+side*(.12+.07*cos(wave*.69)),.06+.073*sin(wave),z+.094*sin(wave*.44))
      p.rotation.set(.021*sin(wave*.93),.024*cos(wave*.46)+(side===1?PI:0),.043*sin(wave*1.24),'YXZ')
      p.scale.setScalar((rig?.98:.91)+.055*sin(phase))
-     const key='p'+site.d.port.id+'.'+site.d.boats.indexOf(boats[i])
+     const key=keys[i]
      const d=w?.province.damageAtSea?.[key]
      if(d){
       const a=founder(d,w.time,5)
@@ -118,7 +123,7 @@ export function moor(site,palette,l){
      if(loads[i]){loads[i].visible=near;loads[i].matrix.copy(p.matrix);loads[i].matrixWorldNeedsUpdate=true}
      for(const mesh of meshes)mesh.setMatrixAt(i,mesh.material===palette.flag?stream:p.matrix)
     }
-    for(const mesh of meshes)mesh.instanceMatrix.needsUpdate=true
+    for(const mesh of meshes){mesh.castShadow=cast;mesh.instanceMatrix.needsUpdate=true}
    }
    rope.count=warp;if(rope.visible)rope.instanceMatrix.needsUpdate=true
   },
