@@ -170,6 +170,7 @@ function sleeve() {
   const g = new THREE.Group(), m = single('sleeve', { close: true, own: true });
   m.scale.setScalar(10);
   g.add(m);
+  g.userData.quilt = m;
   return g;
 }
 // A tool from the library, gripped at 'at' (metres up its own haft), turned

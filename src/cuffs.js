@@ -3,6 +3,7 @@ import * as T from 'three'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 import {armour,wornOf} from '../shared/armour.js'
 import {armourDye} from './props.js'
+import {cutSleeve} from './ownSleeves.js'
 
 const fitted=new Map()
 function make(k){
@@ -54,6 +55,7 @@ function make(k){
 export function dressArm(sleeve,plates,p){
  const body=armour[wornOf(p,'body')],hands=armour[wornOf(p,'hands')]?.make
  armourDye(body?.show.dye)
+ if(sleeve.userData.quilt)cutSleeve(sleeve,sleeve.userData.quilt,p)
  plates.visible=hands==='mail'
  const cuff=plates.visible?null:hands,rings=body?.make==='mail'
  for(const [name,key] of [['cuff',cuff],['rings',rings?'mail':null]]){
