@@ -147,6 +147,14 @@ function* yard(kit){
  houseInside(m,s)
  m.lamp(-1.26,2.35,Z+.38,.85)
  lights.push({x:H.x,y:2,z:H.z-.8,power:15},{x:H.x-1.26,y:2.1,z:H.z+Z+.48,power:9})
+ if(s.land.id==='south-shore-fiddle'){
+  for(const f of sides)for(let i=0;i<4;i++){
+   const u=f*(1.2+i*.51)
+   m.cord([[u,h-.1,0],[u,1.81,0]],.011)
+   m.box('oak',peeled[i],u,1.72,0,.22,.64,.054)
+   m.tube('oak',peeled[i],[[u,1.71,0],[u,1.93,0]],.19,9)
+  }
+ }
  if(k==='dairy'){
   const wheel=m.at(0,2.99,Z+.31)
   wheel.tube('plain',0xe7af51,[[0,0,-.09],[0,0,.09]],.42,16)
@@ -203,7 +211,15 @@ function* yard(kit){
   for(const f of sides)n.put('sack',f*2.4,0,1.2,.4,1.7)
   n.round('rock',0xbba992,0,0,1,.53,.52,.53,14)
  }else if(k==='tannery')drying(n,seed)
- else if(k==='shed'){
+ else if(s.land.id==='the-second-number-one'){
+  table(n,0,0,3.1)
+  for(const f of sides){
+   n.box('oak',peeled[1],f*.75,.39,.12,1.38,.36,.71)
+   n.box('brass',brass,f*.75,.53,.54,.21,.052,.06)
+   n.put('hammer',f*.76,.85,0,.12,1)
+   sign(kit,'1',{x:5.3+f*.75,y:.63,z:-3,w:.16,h:.15,double:false,px:64})
+  }
+ }else if(k==='shed'){
   each(6,i=>n.put('barrel',-2.38+i*.96,0,0,i,1.34-i*.15))
   n.put('tub',1.41,0,1,.14,1.22)
   wheelOff(n,-1.2,0,.85,.48,{lie:1.58})
@@ -371,7 +387,17 @@ function sled(b,s){
 
 function roadside(kit){
  const {b,ground,site:s}=kit,{seed,dye,land:t}=s,k=t.kind
- if(k==='steps'){
+ if(t.id==='the-little-switch'){
+  for(const f of sides){
+   b.beam('plain',iron,[-2,.14,f*.23],[2,.14,f*.23],.057)
+   b.beam('plain',iron,[0,.14,f*.23],[1.67,.14,1.12+f*.23],.057)
+  }
+  each(10,i=>b.box('oak',grey[i%4],(i-4.5)*.41,.01,0,.16,.119,.88))
+  b.box('oak',dye,.1,.27,0,1.14,.46,.46)
+  for(const f of sides)for(const q of sides)wheelOff(b,q*.33,.11,f*.32,.19,{spokes:6})
+  b.beam('plain',iron,[-.82,.17,.44],[-1.16,1.22,.48],.062)
+  b.round('brass',brass,-1.16,1.18,.48,.09,.16,.09,8)
+ }else if(k==='steps'){
   each(6,i=>b.box('oak',grey[i%4],0,-.08,.91-i*.34,2.25,.29+i*.2,.33))
   for(const f of sides){
    for(const q of sides)b.box('oak',oak,1.1*f,0,.91*q,.1,q>0?1.16:2.2,.11)
@@ -391,11 +417,11 @@ function roadside(kit){
   for(const f of sides){
    b.box('oak',grey[1],f*1.31,0,0,.12,2.16,1.62)
    b.box('oak',grey[3],0,f>0?0:1.71,-.78,2.68,f>0?1.35:.46,.12)
-   b.box('oak',grey[2],f*.9,0,.78,.83,1.34,.12)
+   b.box('oak',grey[2],f*1.01,0,.78,.62,1.34,.12)
   }
   lean(b,[-1.61,2.43,-1.1],[1.61,2.09,1.1],{seed})
-  bench(b,0,0,.15,Math.PI,1.85)
-  b.put('mug',.91,1.34,.78,.1,.73)
+  bench(b,0,0,-.46,Math.PI,1.85)
+  b.put('mug',1.05,1.34,.78,.1,.73)
  }else if(k==='frame'){
   frame(b,0,0,3.74,2.58,dye)
   each(7,i=>b.box('oak',grey[i%4],(i-3)*.61,0,0,.09,2.46,.13))
