@@ -60,7 +60,7 @@ const boomNarrows={
  ],
  people:[
   {id:'angus',name:'Angus MacRae',sex:'m',age:54,trade:'tug engineer',looks:'soot on his cheekbone, brass pressure gauge on his belt, one sleeve rolled short',temper:'wry',
-   day:[[6,'slip','greases skids'],[9,'slip','tends boiler'],[12,'mess','eats stew'],[14,'grind','files brass'],[17,'slip','banks fire'],[21,'cab2']],
+   day:[[6,'slip','greases skids'],[10,'slip','tends boiler'],[12,'slip','oils winch'],[14,'grind','files brass'],[17,'mess','eats stew'],[21,'cab2']],
    home:'cab2',
    lines:{
     hello:['Mind the cable. She crawls overland when the winch takes hold, and she does not brake for boots.','You hear that hiss? That is forty pounds of steam arguing with a cracked band.','Stand clear of the skids. Grease goes on the timber, not on company guests.'],
@@ -73,7 +73,7 @@ const boomNarrows={
     about:['An alligator tug hauls herself out of one lake and into the next on her own wire rope. Best ugly thing ever bolted together.','Mikko shapes clean steel at the forge, and Simone keeps the books straighter than the head office likes.']
    }},
   {id:'simone',name:'Simone Ouellet',sex:'f',age:47,craft:'storekeeper',looks:'neat dark bun, spectacles on a black cord, red ledger under her left elbow',temper:'sharp',
-   day:[[6,'jetty','checks barge'],[8,'storeyard','sorts crates'],[12,'mess','drinks tea'],[14,'dockbarrels','tallies freight'],[18,'storeyard','locks bins'],[21,'store']],
+   day:[[6,'jetty','checks barge'],[8,'storeyard','sorts crates'],[12,'storeyard','weighs flour'],[15,'dockbarrels','tallies freight'],[18,'storeyard','locks bins'],[21,'store']],
    home:'store',
    trade:{sells:{food:3,grain:4,cloth:2,oil:2,peg:6,sugar:2,bannock:3,sprucebeer:2},buys:{furs:5,whitefish:4,maple:4,wood:6}},
    lines:{
@@ -87,7 +87,7 @@ const boomNarrows={
     about:['Hector at Kestrel Ferry hears every boat that passes the narrows after dark. Ask him if you want the truth.','My niece Céleste spends more time sketching Angus’s gears than weighing beans.']
    }},
   {id:'remi',name:'Rémi Tanguay',sex:'m',age:23,trade:'mail boatman',looks:'red wool sash, crooked grin, calloused palms from a cedar paddle',temper:'cocky',
-   day:[[6,'jetty','walks booms'],[9,'logs','sorts pine'],[12,'mess','eats'],[14,'jetty','clears jam'],[17,'gantry','checks chain'],[21,'bunk1']],
+   day:[[6,'jetty','walks booms'],[9,'logs','sorts pine'],[12,'jetty','clears jam'],[15,'logs','peels spruce'],[17,'gantry','checks chain'],[21,'bunk1']],
    home:'bunk1',
    lines:{
     hello:['That cedar skiff? Built by Aldéric down at Chanter Reach. She turns inside her own shadow.','You look like somebody who thinks a big sail beats a narrow hull in a granite channel.','Keep your wake low past the pier. Fresh varnish does not like lake slop.'],
@@ -100,7 +100,7 @@ const boomNarrows={
     about:['Chanter Reach is south through the narrow water. Once you clear the rock pinch you smell alder smoke half a mile off.','Aldéric Pilon built my boat when I was nineteen. Still has not asked for the last three dollars.']
    }},
   {id:'mikko',name:'Mikko Koskinen',sex:'m',age:31,craft:'blacksmith',looks:'wide shoulders, scorched leather apron, quiet grey eyes',temper:'quiet',
-   day:[[6,'grind','sets bellows'],[8,'grind','sharpens pikes'],[12,'mess','eats'],[14,'sawyard','fits handles'],[17,'grind','tempers iron'],[21,'cab1']],
+   day:[[6,'grind','sets bellows'],[9,'grind','sharpens pikes'],[12,'grind','tempers hooks'],[15,'sawyard','fits handles'],[18,'grind','banks forge'],[21,'cab1']],
    home:'cab1',
    trade:{sells:{bar:3,wedge:3,tools:2,peg:4},buys:{ore:6,nickel:2,wood:5}},
    lines:{
@@ -114,7 +114,7 @@ const boomNarrows={
     about:['My cousin Pekka assays rock out on Red-Rock Island. Claims there is nickel west of the bay if the claim jumpers let him breathe.','Eetu files the saws by ear. Better ear than half the fiddlers on the lake.']
    }},
   {id:'brigid',name:'Brigid Kerr',sex:'f',age:51,craft:'camp cook',looks:'flour on her forearms, iron ladle held like a sceptre, red kerchief',temper:'brisk',
-   day:[[5,'cookfire','lights coals'],[8,'cookfire','stirs stew'],[12,'mess','dishes bowls'],[14,'pump','hauls water'],[17,'cookfire','bakes bannock'],[21,'cookhouse']],
+   day:[[5,'cookfire','lights coals'],[8,'cookfire','stirs stew'],[11,'mess','dishes bowls'],[13,'cookfire','bakes bannock'],[16,'pump','hauls water'],[21,'cookhouse']],
    home:'cookhouse',
    trade:{sells:{peasoup:4,bannock:5,stew:3,whitefish:3,sprucebeer:2},buys:{meat:5,fish:6,berries:5,grain:4}},
    lines:{
@@ -128,7 +128,7 @@ const boomNarrows={
     about:['Martha Doyle cooks up at Vermilion Creek Mill. She puts clove in her stew; I told her that is putting on airs.','Simone runs a fair counter, even if she weighs a dried plum twice.']
    }},
   {id:'hormidas',name:'Hormidas Gagnon',sex:'m',age:42,trade:'log scaler',looks:'waxed moustache, pencil tucked behind his ear, boots spiked with steel calks',temper:'fussy',
-   day:[[6,'jetty','scales logs'],[9,'gantry','measures'],[12,'mess','eats'],[14,'dockbarrels','tallies'],[17,'storeyard','checks ledger'],[21,'bunk2']],
+   day:[[6,'gantry','scales logs'],[10,'gantry','measures'],[12,'dockbarrels','tallies casks'],[15,'jetty','scales pine'],[18,'storeyard','checks ledger'],[21,'bunk2']],
    home:'bunk2',
    lines:{
     hello:['Stand off that butt-end. I am measuring sixteen-foot white pine, not your boots.','Three knots in four feet and they still want full board measure. The nerve of bush cutters.','Every stick gets stamped on both ends. If it floats without my mark, it is somebody else’s headache.'],
@@ -141,7 +141,7 @@ const boomNarrows={
     about:['The Stump-Road cutters north of West Reach cut straight timber when they are sober, which is mostly Tuesdays.','Paddy sits out on the pier all night. Nothing floats past without Paddy knowing its mother’s name.']
    }},
   {id:'callum',name:'Callum Reid',sex:'m',age:28,trade:'river driver',looks:'rolled woollen trousers, sharp calked boots, bright grin missing one tooth',temper:'cheerful',
-   day:[[6,'jetty','coils line'],[9,'slip','greases skid'],[12,'mess','eats'],[14,'jetty','pikes logs'],[17,'yardbench','plays cards'],[21,'bunk1']],
+   day:[[6,'jetty','coils line'],[9,'slip','greases skid'],[11,'mess','eats'],[13,'gantry','pikes logs'],[17,'yardbench','plays cards'],[21,'bunk1']],
    home:'bunk1',
    lines:{
     hello:['Step light on wet pine! She spins faster than a fiddle reel if you put your heel down.','Lost a tooth to a flying peavey handle at French River in ninety-two. Made whistling easier.','Cold water wakes a man faster than Brigid’s coffee, and hurts less going down.'],
@@ -154,7 +154,7 @@ const boomNarrows={
     about:['My brother works stone over at Granite Bench. Says rock never floats away on you. I told him rock never takes you anywhere either.','Angus looks sour, but he fished me out of the millrace two springs back without losing his pipe.']
    }},
   {id:'henri',name:'Henriette Bélanger',sex:'f',age:36,trade:'timekeeper',looks:'oilcloth satchel strapped across her chest, ink-stained thumb, brisk stride',temper:'dry',
-   day:[[7,'storeyard','sorts mail'],[10,'tote','checks freight'],[12,'mess','eats'],[14,'gantry','counts sticks'],[17,'yardbench','balances books'],[21,'cab1']],
+   day:[[7,'storeyard','sorts mail'],[10,'tote','checks freight'],[12,'tote','loads wagon'],[15,'gantry','counts sticks'],[18,'yardbench','balances books'],[21,'cab1']],
    home:'cab1',
    lines:{
     hello:['Name, trade, and whether you own your own axe. No? Then you are not on my sheet.','Three men signed pay vouchers with an X today, and two drew it differently than last Friday.','I count days, not excuses. Excuses do not balance at Ottawa.'],
@@ -167,7 +167,7 @@ const boomNarrows={
     about:['Half this crew owes money to Ouellet and Sons before the snow melts.','Down at Amateewakea Boom-Head they have a clerk who files everything alphabetically by the men’s nicknames.']
    }},
   {id:'eetu',name:'Eetu Virtanen',sex:'m',age:39,trade:'saw-filer',looks:'magnifying loupe around his neck, neat blond beard, sawdust in his eyebrows',temper:'steady',
-   day:[[7,'sawyard','saws planks'],[10,'logs','splits birch'],[12,'mess','eats'],[14,'grind','turns iron'],[17,'sawyard','whittles pegs'],[21,'bunk2']],
+   day:[[7,'sawyard','saws planks'],[10,'logs','splits birch'],[12,'sawyard','shapes ribs'],[15,'grind','turns iron'],[18,'sawyard','whittles pegs'],[21,'bunk2']],
    home:'bunk2',
    lines:{
     hello:['Listen to the blade. A dull raker tooth sings flat, like a crow with a cold.','Do not lay a crosscut on gravel. One grain of granite undoes an hour of my wrist.','A good saw drops through white pine by its own weight. If you have to push, you are doing it wrong.'],
@@ -180,7 +180,7 @@ const boomNarrows={
     about:['My cousins built a stone choir stage out in the northwest bush so they could sing hymns without bothering the camp boss.','Paavo Laine over at Granite Bench knows every joint in Finnish timber framing.']
    }},
   {id:'paddy',name:'Paddy Nolan',sex:'m',age:61,trade:'boom watchman',looks:'heavy grey frieze coat, tin lantern hooked to his wrist, silver stubble',temper:'gruff',
-   day:[[6,'jetty','checks rings'],[9,'dockbarrels','coils chain'],[12,'yardbench','eats'],[15,'logs','cuts splints'],[18,'jetty','lights lamps'],[22,'jetty','keeps watch']],
+   day:[[6,'dockbarrels','checks rings'],[9,'dockbarrels','coils chain'],[12,'yardbench','eats'],[15,'logs','cuts splints'],[18,'jetty','lights lamps'],[22,'jetty','keeps watch']],
    home:'cab2',
    lines:{
     hello:['Keep your lantern low near the water or you will blind every boat coming through the pinch.','Forty years on the rivers and my left knee tells the weather better than the glass in Simone’s shop.','Who goes there? Speak plain; my ears are full of cataract water from seventy-nine.'],
@@ -193,7 +193,7 @@ const boomNarrows={
     about:['Hector Roy at Kestrel Ferry keeps his cable oiled so quiet you could float a ghost past him.','In ninety-one we caught a forty-pound pike right off this pier. Hormidas still insists it was thirty-nine.']
    }},
   {id:'celeste',name:'Céleste Ouellet',sex:'f',age:19,trade:'store clerk',looks:'charcoal smudge on her nose, apron pockets full of pencils, quick dark eyes',temper:'curious',
-   day:[[7,'storeyard','sweeps porch'],[9,'slip','sketches tug'],[12,'yardbench','eats'],[14,'jetty','watches boats'],[17,'yardbench','draws map'],[21,'store']],
+   day:[[7,'yardbench','sweeps porch'],[10,'slip','sketches tug'],[12,'pump','draws water'],[15,'jetty','watches boats'],[18,'yardbench','draws map'],[21,'store']],
    home:'store',
    lines:{
     hello:['Aunt Simone says I am supposed to be weighing salt, so if she looks out, pretend you are buying ten pounds.','Look at that alligator winch gear. Whoever cast it put the pawls backward and somehow it works better.','Have you come from the east? Do the big steamers really have brass railings on the upper deck?'],
@@ -206,7 +206,7 @@ const boomNarrows={
     about:['There is a real painter camped out on Ochre Ledge island! Rémi says his guide is losing his mind waiting for the clouds to match.','My cousin went to North Bay and wrote back that they have electric lamps on Main Street. I do not believe half of it.']
    }},
   {id:'tobias',name:'Tobias Marsh',sex:'m',age:45,trade:'ice-man',looks:'sawdust in his cuffs, canvas vest, unhurried blink',temper:'slow',
-   day:[[7,'sawyard','packs sawdust'],[10,'jetty','loads fish'],[12,'mess','eats'],[14,'logs','chops blocks'],[17,'cookfire','warms hands'],[21,'bunk2']],
+   day:[[7,'logs','packs sawdust'],[10,'jetty','loads fish'],[12,'logs','chops blocks'],[15,'mess','eats'],[18,'cookfire','warms hands'],[21,'bunk2']],
    home:'bunk2',
    lines:{
     hello:['Shut the icehouse door quick. Summer air costs me two inches of good February lake.','Sawdust is a fine blanket if you keep it dry. Wet sawdust rots the block in a week.','Take your time. Ice melts slower when nobody hurries around it.'],
@@ -219,7 +219,7 @@ const boomNarrows={
     about:['The two fellows over at Ice-Cutters’ Shanty on West Bay make the straightest ice-saws on Nipissing.','Most folks forget winter by July. I spend July inside February.']
    }},
   {id:'baptiste',name:'Baptiste Leduc',sex:'m',age:34,trade:'teamster',looks:'braided leather whip coiled at his waist, dusty felt hat, calm brown eyes',temper:'dry',
-   day:[[6,'wash','airs coat'],[9,'gantry','checks cables'],[12,'mess','eats'],[14,'tote','greases axle'],[17,'yardbench','tells yarns'],[21,'bunk1']],
+   day:[[6,'wash','airs coat'],[9,'gantry','checks cables'],[12,'mess','eats stew'],[14,'tote','greases axle'],[17,'wash','mends wool'],[21,'bunk1']],
    home:'bunk1',
    lines:{
     hello:['My mare does not bite unless you smell of peppermint or company clerks.','Mud up to the hubs on the north trail. You are better off in a boat till the granite dries.','Load heavy low, load light high, and tie the flour where the branches cannot tear the sack.'],
@@ -334,7 +334,7 @@ const graniteBench={
  ],
  people:[
   {id:'gordon',name:'Gordon Fraser',sex:'m',age:58,trade:'quarrymaster',looks:'stone dust in his grey brows, brass calipers in his breast pocket, stout boots',temper:'stubborn',
-   day:[[6,'derrick','checks hoist'],[9,'blocks','dresses stone'],[12,'squaretable','eats'],[14,'derrick','tests bell'],[17,'innbenches','drinks'],[21,'cab2']],
+   day:[[6,'derrick','checks hoist'],[9,'derrick','dresses stone'],[12,'derrick','tests bell'],[15,'blocks','trues arch'],[18,'innbenches','drinks'],[21,'cab2']],
    home:'cab2',
    lines:{
     hello:['Mind where you stand under that arch. Four tons of Nipissing granite does not forgive daydreaming.','We cut the keystone before the parish checked its purse. Best bell-tower on the road, walls or no walls.','Granite splits where the grain says, not where a Toronto contractor draws a pencil line.'],
@@ -347,7 +347,7 @@ const graniteBench={
     about:['Lorenzo Conti came off the railway tunnels and stayed for the quiet. Best stone-dresser north of Parry Sound.','Paavo has been framing the chapel roof since April. Good man, takes his time like cedar takes rain.']
    }},
   {id:'delphine',name:'Delphine Caron',sex:'f',age:44,craft:'innkeeper',looks:'starched white apron over dark wool, quick warm smile, keys jingling at her hip',temper:'warm',
-   day:[[6,'yardfire','bakes bread'],[9,'squaretable','serves tea'],[12,'innbenches','clears plates'],[14,'well','draws water'],[17,'squaretable','sets supper'],[21,'inn']],
+   day:[[6,'yardfire','bakes bread'],[9,'squaretable','serves tea'],[12,'innbenches','clears plates'],[15,'well','draws water'],[18,'squaretable','sets supper'],[21,'inn']],
    home:'inn',
    trade:{sells:{tourtiere:3,venison:3,bannock:4,sprucebeer:3,grunt:2},buys:{meat:5,berries:5,grain:4,sugar:3}},
    lines:{
@@ -361,7 +361,7 @@ const graniteBench={
     about:['Old Jean-Louis Bouchard down on the Thornweir road has been arguing with Aristide about a fiddle tune since Confederation.','Maeve across the yard sells everything from lamp glass to horse liniment, and remembers what you owed her grandfather.']
    }},
   {id:'aristide',name:'Aristide Caron',sex:'m',age:74,trade:'retired fiddler',looks:'silver hair under a woollen cap, green baize fiddle bag, cane he refuses to lean on',temper:'cranky',
-   day:[[7,'innbenches','tunes fiddle'],[10,'derrick','critiques work'],[12,'squaretable','eats'],[14,'well','gossips'],[17,'innbenches','plays reel'],[21,'inn']],
+   day:[[7,'innbenches','tunes fiddle'],[10,'well','critiques work'],[12,'well','gossips'],[15,'innbenches','plays reel'],[18,'yardfire','warms hands'],[21,'inn']],
    home:'inn',
    lines:{
     hello:['Keep your arm! I carried pork barrels up the French River when your father was still in short pants.','Delphine hides my walking boots every Tuesday. Jokes on her, I keep a second pair behind the flour chest.','You know the old tune for La Bastringue? Jean-Louis Bouchard plays the third bar sharp just to ruin my summer.'],
@@ -374,7 +374,7 @@ const graniteBench={
     about:['Jean-Louis Bouchard built his first cabin when there were no roads at all, only blazes and mud.','Lucie is a good girl, even if she sides with her mother about my boots.']
    }},
   {id:'eino',name:'Eino Mäkinen',sex:'m',age:37,trade:'freight teamster',looks:'heavy canvas jacket, knitted mittens tucked in his belt, windburned jaw',temper:'blunt',
-   day:[[6,'wagon','harnesses'],[9,'derrick','loads blocks'],[12,'squaretable','eats'],[14,'freight','lashes load'],[17,'wagon','greases hubs'],[21,'cab1']],
+   day:[[6,'wagon','harnesses'],[9,'wagon','loads blocks'],[12,'wagon','greases hubs'],[15,'freight','lashes load'],[18,'wagon','unhitches'],[21,'cab1']],
    home:'cab1',
    lines:{
     hello:['Stand clear of the bay mare’s heels. She only kicks men who walk up behind her whistling.','Two tons of curbstone on iron tyres, and the east road still has culverts tied with alder poles.','Talk fast. Horses hate standing in harness while men chew the fat.'],
@@ -387,7 +387,7 @@ const graniteBench={
     about:['Red Shaw at the forge shoes a draft horse faster than any smith between here and Sturgeon Falls.','Baptiste over at Boom Narrows knows how to balance a sledge load, I will give him that.']
    }},
   {id:'lorenzo',name:'Lorenzo Conti',sex:'m',age:35,trade:'stone-dresser',looks:'chalked apron, wooden mallet tucked under one arm, steady brown eyes',temper:'precise',
-   day:[[7,'blocks','drills wedge'],[10,'derrick','splits granite'],[12,'squaretable','eats'],[14,'blocks','chisel work'],[17,'grind','sharpens bits'],[21,'cab2']],
+   day:[[7,'blocks','drills wedge'],[10,'blocks','splits granite'],[12,'blocks','chisel work'],[15,'derrick','sets slings'],[18,'grind','sharpens bits'],[21,'cab2']],
    home:'cab2',
    lines:{
     hello:['A wooden mallet on a chisel, never an iron hammer. Iron mushrooms the head and sends splinters into your eye.','Look at the mica flecks in this block. Pink feldspar, black hornblende, hard as a landlord’s heart.','Granite remembers every bad blow. Take three light taps instead of one proud swing.'],
@@ -400,7 +400,7 @@ const graniteBench={
     about:['My cousin Matteo is laying branch-line ballast up in the northwest bush with the navvies. Sends me news on tobacco paper.','Gordon Fraser is hard as the rock he quarries, but his word weighs exact.']
    }},
   {id:'maeve',name:'Maeve Dunn',sex:'f',age:49,craft:'storekeeper',looks:'plaid shawl pinned with brass, sharp green eyes, tidy shelves behind her',temper:'shrewd',
-   day:[[7,'storecrates','opens shutters'],[9,'storebench','weighs flour'],[12,'storecrates','sorts stock'],[14,'freight','trades goods'],[18,'storebench','tallies'],[21,'store']],
+   day:[[7,'storecrates','opens shutters'],[9,'storebench','weighs flour'],[12,'storecrates','sorts stock'],[15,'storebench','trades goods'],[18,'storecrates','tallies'],[21,'store']],
    home:'store',
    trade:{sells:{cloth:3,oil:3,tools:2,peg:6,powder:4,shot:8,food:4,sugar:3,grain:3},buys:{stone:6,wood:5,furs:4,berries:4,maple:3}},
    lines:{
@@ -414,7 +414,7 @@ const graniteBench={
     about:['Delphine’s stew keeps half the road drivers sane. I supply her flour and she supplies my gossip.','Vi Sands down at Thornweir Exchange mixes up half the mail sacks between us and Elmwatch.']
    }},
   {id:'clara',name:'Clara MacLeod',sex:'f',age:26,trade:'schoolmistress',looks:'neat navy skirt, chalk dust on her cuffs, bundle of slates',temper:'brisk',
-   day:[[7,'well','rings bell'],[9,'squaretable','checks slates'],[12,'well','walks'],[14,'herbs','gathers leaves'],[17,'innbenches','reads aloud'],[21,'cab3']],
+   day:[[7,'well','rings bell'],[9,'squaretable','checks slates'],[12,'squaretable','teaches'],[15,'herbs','gathers leaves'],[18,'innbenches','reads aloud'],[21,'cab3']],
    home:'cab3',
    lines:{
     hello:['Fourteen scholars, four readers, and one chimney that smokes whenever the wind blows west.','Mind the step by the school porch. The boys tried to jump five at once and took the riser with them.','If you know long division better than Émile’s saw knows how to keep quiet, step inside.'],
@@ -427,7 +427,7 @@ const graniteBench={
     about:['Have you seen St. Roch’s church on the West Reach road? Big enough for a cathedral, and six people sit in the front pew while hay sits in the back.','Mabel Vance taught me which bog plants cure a winter cough when the doctor cannot reach us.']
    }},
   {id:'emile',name:'Émile Tremblay',sex:'m',age:41,trade:'shingle sawyer',looks:'cedar shavings clinging to his woollen vest, missing the tip of one little finger',temper:'cheerful',
-   day:[[6,'shingles','oils saw'],[9,'cedar','splits bolts'],[12,'squaretable','eats'],[14,'shingles','bundles shakes'],[17,'sledge','stacks cedar'],[21,'cab1']],
+   day:[[6,'shingles','oils saw'],[9,'cedar','splits bolts'],[12,'shingles','bundles shakes'],[15,'sledge','stacks cedar'],[18,'cedar','sweeps chips'],[21,'cab1']],
    home:'cab1',
    lines:{
     hello:['Smell that cedar? Keeps moths out of blankets and keeps a roof dry for thirty years.','Keep your fingers clear of the carriage. I left half an inch of my pinky in a bolt back in eighty-nine.','Two hundred and fifty shingles to a bundle, tapered true. No spoons leaving my mill.'],
@@ -440,7 +440,7 @@ const graniteBench={
     about:['Ernie Sawtell down at The Little Saw makes decent shingles, though he talks twice as fast as his blade turns.','Paavo uses my clear-heart bundles for the chapel eaves.']
    }},
   {id:'hector-s',name:'Hector Shaw',sex:'m',age:52,craft:'blacksmith',looks:'reddish beard streaked white, soot-blackened arms, leather apron',temper:'booming',
-   day:[[6,'grind','stokes'],[9,'grind','points drills'],[12,'squaretable','eats'],[14,'wagon','checks tyres'],[17,'grind','tempers steel'],[21,'cab3']],
+   day:[[6,'grind','stokes'],[9,'grind','points drills'],[12,'grind','tempers steel'],[15,'wagon','checks tyres'],[18,'grind','banks coals'],[21,'cab3']],
    home:'cab3',
    trade:{sells:{bar:3,wedge:3,tools:2,ore:2},buys:{ore:6,wood:4}},
    lines:{
@@ -454,7 +454,7 @@ const graniteBench={
     about:['Mikko over at Boom Narrows does tidy chain work. Quiet fellow; we got along grand for three hours without saying twelve words.','Eino takes better care of his team’s hooves than half the men take of their own boots.']
    }},
   {id:'lucie',name:'Lucie Caron',sex:'f',age:20,trade:'inn helper',looks:'braided brown hair, sleeves rolled high, bright teasing eyes',temper:'lively',
-   day:[[6,'yardfire','heats kettles'],[9,'well','hauls buckets'],[12,'squaretable','serves soup'],[15,'wash','hangs linen'],[18,'innbenches','serves'],[21,'inn']],
+   day:[[6,'yardfire','heats kettles'],[9,'wash','hangs linen'],[12,'yardfire','serves soup'],[15,'wash','folds sheets'],[18,'innbenches','serves'],[21,'inn']],
    home:'inn',
    lines:{
     hello:['If Uncle Aristide asks you where his walking boots went, you never saw me carry them to the woodshed.','Tell me something from the lake! All I hear all week is granite prices and how crooked the culverts are.','Watch the grey cat by the hearth. She trips anyone carrying a full tray.'],
@@ -467,7 +467,7 @@ const graniteBench={
     about:['Céleste at Boom Narrows sent me a pencil sketch of the alligator tug. Looks like a stove on a raft.','Tomasz tries to whistle Polish dances while carrying water buckets. Spills half of every pail on the beat.']
    }},
   {id:'paavo',name:'Paavo Laine',sex:'m',age:46,trade:'carpenter',looks:'broad-axe over his shoulder, clean pine shavings on his boots, calm eyes',temper:'calm',
-   day:[[7,'cedar','hefts rafters'],[10,'blocks','measures sill'],[12,'squaretable','eats'],[14,'shingles','fits roof'],[17,'yardfire','whittles'],[21,'cab1']],
+   day:[[7,'cedar','hefts rafters'],[10,'sledge','measures sill'],[12,'cedar','fits joints'],[15,'shingles','cuts pegs'],[18,'yardfire','whittles'],[21,'cab1']],
    home:'cab1',
    lines:{
     hello:['Square timber, tight mortise, oak peg. No iron nail holds like dry wood pinned into dry wood.','They bought the granite bell arch first and rafters second. Backwards, yes, but the roof will outlast us.','Step over the chalk line. I have three tenons cut to the hair.'],
@@ -480,7 +480,7 @@ const graniteBench={
     about:['My countrymen up at Branch-Line Navvies are cutting rock for a spur line that may never see an engine. Good bread oven there, though.','St. Roch’s down the road built twice the chapel they needed; here we built half and stopped for breath.']
    }},
   {id:'mabel',name:'Mabel Vance',sex:'f',age:63,craft:'herbalist',looks:'grey hair in a wool net, woven willow basket on her arm, sharp observant eyes',temper:'dry',
-   day:[[7,'herbs','cuts yarrow'],[10,'well','washes roots'],[12,'squaretable','eats'],[14,'herbs','ties bundles'],[17,'yardfire','brews salve'],[21,'cab3']],
+   day:[[7,'herbs','cuts yarrow'],[10,'herbs','washes roots'],[12,'herbs','ties bundles'],[15,'yardfire','brews salve'],[18,'herbs','waters rows'],[21,'cab3']],
    home:'cab3',
    trade:{sells:{poultice:3,salve:3,willowtea:3,cordial:2,yarrow:4,willow:4},buys:{yarrow:5,willow:5,juniper:5,gum:4,berries:4}},
    lines:{
@@ -494,7 +494,7 @@ const graniteBench={
     about:['Up on the sunny ledges north of Veilwater there are flat drying stones where yarrow grows thick as clover.','Miss MacLeod keeps a clean schoolhouse, which saves me half my winter calls.']
    }},
   {id:'tomas',name:'Tomasz Kowalski',sex:'m',age:29,trade:'apprentice driller',looks:'thick wrists, bandaged knuckles, wool cap pushed back, eager grin',temper:'eager',
-   day:[[6,'derrick','turns drill'],[9,'blocks','drills holes'],[12,'squaretable','eats'],[14,'derrick','sets feathers'],[17,'grind','hauls bits'],[21,'cab2']],
+   day:[[6,'freight','turns drill'],[9,'freight','packs wedges'],[12,'freight','sorts iron'],[15,'blocks','sets feathers'],[18,'grind','hauls bits'],[21,'cab2']],
    home:'cab2',
    lines:{
     hello:['Quarter turn every blow! Miss the twist and Lorenzo’s sledge bounces straight into my thumbs.','Two feet into solid granite since breakfast. My arms feel like boiled turnips, but the seam is opening clean.','Think I can buy a cedar skiff by next summer? I want to see the far end of the West Arm.'],
@@ -588,7 +588,7 @@ const chanterReach={
   {type:'flag',x:-4,z:12,a:0}
  ],
  paths:[
-  [0,-16,0,19,2.0],[-12,8,12,8,1.7],[-10,-3,12,-7,1.5],[-10,-3,0,8,1.5],
+  [0,-16,0,19,3.2],[-12,8,12,8,2.2],[-10,-3,12,-7,1.5],[-10,-3,0,8,1.5],
   [12,8,0,16,1.4],[-19,0,-10,-3,1.2],[12,-7,17,-16,1.2],[-17,-13,-3,-15,1.2]
  ],
  beasts:[
@@ -604,7 +604,7 @@ const chanterReach={
  ],
  people:[
   {id:'ovide',name:'Ovide Lavoie',sex:'m',age:53,trade:'freighter',looks:'weathered canvas slicker, broad river-boat hands, grey sideburns',temper:'steady',
-   day:[[6,'jetty','checks lines'],[9,'freight','loads freight'],[12,'greentable','eats'],[14,'scow','checks manifests'],[18,'jetty','watches water'],[21,'cab2']],
+   day:[[6,'jetty','checks lines'],[9,'jetty','loads freight'],[12,'jetty','watches water'],[15,'scow','checks manifests'],[18,'jetty','moors barge'],[21,'cab2']],
    home:'cab2',
    lines:{
     hello:['Tie off on the south cleat. The north piling moves two inches when a swell rolls down from the Cut.','Freight goes south to Monetville and east across Nipissing. Been that way since before my knees creaked.','Watch the dark rock thirty yards off the point. She hides when the water is up and bites when it drops.'],
@@ -617,7 +617,7 @@ const chanterReach={
     about:['Aldéric hauled La Marie-Jeanne up onto cedar cribs after she sprang three planks in eighty-seven. Turned her into the best hall on the West Arm.','Rémi Tanguay comes roaring down from Boom Narrows in his cedar skiff like he owns both banks.']
    }},
   {id:'solange',name:'Solange Pelletier',sex:'f',age:48,craft:'postmistress',looks:'ink-dark apron, spectacles perched on her nose, brass post stamp on a chain',temper:'brisk',
-   day:[[7,'postbarrels','sorts mail'],[9,'greentable','weighs parcels'],[12,'scow','airs hall'],[15,'postbarrels','hands out post'],[18,'scow','sets lamps'],[21,'store']],
+   day:[[7,'postbarrels','sorts mail'],[9,'postbarrels','weighs parcels'],[12,'postbarrels','hands out post'],[15,'scow','airs hall'],[18,'scow','sets lamps'],[21,'store']],
    home:'store',
    trade:{sells:{food:3,grain:3,sugar:3,cloth:2,oil:3,ink:2,oatcakes:3,grunt:2},buys:{fish:5,furs:5,berries:4,maple:3,whitefish:4}},
    lines:{
@@ -631,7 +631,7 @@ const chanterReach={
     about:['My husband used to haul mail to Sturgeon Falls before the Big Cut was blasted. Now boats come right to our wharf.','Rosalie Lavoie grows better turnips on carried marsh dirt than half the valley farms grow on clay.']
    }},
   {id:'mathieu',name:'Mathieu Desjardins',sex:'m',age:40,craft:'fisherman',looks:'tarred canvas bibs, scarred knuckles, dark curly hair under a knit toque',temper:'fiery',
-   day:[[5,'jetty','lifts nets'],[8,'netrack','cleans catch'],[12,'greentable','eats'],[14,'netrack','tars twine'],[18,'scow','argues'],[21,'cab1']],
+   day:[[5,'jetty','lifts nets'],[8,'netrack','cleans catch'],[12,'netrack','tars twine'],[15,'netrack','mends floats'],[18,'scow','argues'],[21,'cab1']],
    home:'cab1',
    trade:{sells:{fish:5,whitefish:4,chowder:2,mapletrout:2},buys:{wood:4,cloth:3,oil:2}},
    lines:{
@@ -645,7 +645,7 @@ const chanterReach={
     about:['My sister Noémie smokes fish over green alder till the whole cove smells like Sunday morning.','Jeanne Mercier can knot a net faster in the dark than I can in noon sun.']
    }},
   {id:'alderic',name:'Aldéric Pilon',sex:'m',age:62,craft:'boatwright',looks:'wood-shavings in his beard, brass dividers in his pocket, cedar-stained hands',temper:'proud',
-   day:[[7,'boatwork','planes cedar'],[10,'boatwork','steams ribs'],[12,'greentable','eats'],[14,'covebench','caulks seams'],[18,'scow','inspects cribs'],[21,'cab3']],
+   day:[[7,'boatwork','planes cedar'],[10,'boatwork','steams ribs'],[12,'boatwork','caulks seams'],[15,'covebench','shapes thwarts'],[18,'scow','inspects cribs'],[21,'cab3']],
    home:'cab3',
    trade:{sells:{wood:4,peg:6,gum:3,tools:2},buys:{maple:4,wood:5,gum:4}},
    lines:{
@@ -659,7 +659,7 @@ const chanterReach={
     about:['Ovide has sailed forty thousand miles of narrow rock without sinking a cargo. Well, except La Marie-Jeanne, and she sank polite, right beside my rollers.','Henri Dagenais still knows how to stitch birchbark tight enough to hold tea.']
    }},
   {id:'jeanne',name:'Jeanne Mercier',sex:'f',age:56,trade:'net-mender',looks:'wooden netting shuttle dancing in her fingers, grey shawl, dry smile',temper:'dry',
-   day:[[7,'netrack','mends mesh'],[10,'jetty','checks reels'],[12,'greentable','eats'],[14,'netrack','knots twine'],[18,'scow','knits'],[21,'cab1']],
+   day:[[7,'wash','airs nets'],[10,'wash','mends mesh'],[12,'wash','knots twine'],[15,'jetty','checks reels'],[18,'scow','knits'],[21,'cab1']],
    home:'cab1',
    lines:{
     hello:['Keep your boots off the lead-line. A tangled net takes three hours of patience and I only brought two today.','Loons dive right through my mesh after suckers and look insulted when I shout at them.','Cotton twine rots if you leave it bunched wet. Hang it high in the breeze or buy new mesh every month.'],
@@ -672,7 +672,7 @@ const chanterReach={
     about:['My cousins live near the Douglas and Purcell lots up toward North Monetville. Fine granite country if you like moving rocks before you plant oats.','Fiona buys clean furs, and never cheats a widow on the grade.']
    }},
   {id:'fiona',name:'Fiona Campbell',sex:'f',age:33,craft:'fur-buyer',looks:'tartan wool jacket, brass spring-scale in her coat, keen blue eyes',temper:'sharp',
-   day:[[7,'postbarrels','checks scales'],[10,'jetty','meets canoes'],[12,'greentable','grades pelts'],[15,'freight','packs bales'],[18,'covebench','writes'],[21,'cab2']],
+   day:[[7,'freight','checks scales'],[10,'freight','meets canoes'],[12,'freight','packs bales'],[15,'postbarrels','grades pelts'],[18,'covebench','writes'],[21,'cab2']],
    home:'cab2',
    trade:{sells:{furs:3,leather:3,moosehide:2,hide:3},buys:{furs:6,pelt:5,hide:5,moosehide:3,bearskin:2}},
    lines:{
@@ -686,7 +686,7 @@ const chanterReach={
     about:['The two fellows out at Cedar Point know every mink run on the West Arm, even if they bicker like magpies.','Shanty Bay Portage Guides run my heavy bales south to Monetville without dropping one in the mud.']
    }},
   {id:'leopold',name:'Léopold Fortin',sex:'m',age:46,craft:'sugar-maker & fiddler',looks:'maple-syrup stain on his cuff, fiddle case slung over his back, merry eyes',temper:'cheerful',
-   day:[[7,'maplewood','stacks maple'],[10,'hives','checks hives'],[12,'greentable','eats'],[14,'scow','tunes fiddle'],[18,'scow','plays reels'],[21,'cab3']],
+   day:[[7,'maplewood','stacks maple'],[10,'hives','checks hives'],[12,'hives','smokes bees'],[15,'scow','tunes fiddle'],[18,'scow','plays reels'],[21,'cab3']],
    home:'cab3',
    trade:{sells:{sugar:4,maple:3,sprucebeer:3},buys:{wood:5,berries:4}},
    lines:{
@@ -700,7 +700,7 @@ const chanterReach={
     about:['Aristide up at Granite Bench plays a fine reel when his joints warm up, though he still argues over the third bar of La Bastringue.','Sam Fraser soldered my evaporator pan so clean it has not leaked a drop in three springs.']
    }},
   {id:'noemie',name:'Noémie Desjardins',sex:'f',age:22,trade:'smoke-house keeper',looks:'alder smoke in her braids, rolled wool sleeves, quick practical hands',temper:'practical',
-   day:[[6,'smoke','lights alder'],[9,'smoke','hangs whitefish'],[12,'greentable','eats'],[14,'greenfire','tends embers'],[18,'jetty','washes trays'],[21,'cab1']],
+   day:[[6,'smoke','lights alder'],[9,'smoke','hangs whitefish'],[12,'smoke','checks racks'],[15,'greenfire','tends embers'],[18,'jetty','washes trays'],[21,'cab1']],
    home:'cab1',
    lines:{
     hello:['Green alder and a slow coal. Pine wood turns good whitefish bitter as quinine.','Hook the smokehouse latch behind you. Local raccoons learned to lift a wooden bar last autumn.','Want fish that keeps two weeks in a saddlebag? Dry-salted and smoked twelve hours right here.'],
@@ -713,7 +713,7 @@ const chanterReach={
     about:['My brother Mathieu shouts loud, but he has the softest heart on the cove. He still feeds three stray ducks off his transom.','Rosalie taught me how to cure trout brine so it tastes of the lake, not the salt mine.']
    }},
   {id:'henri-d',name:'Henri Dagenais',sex:'m',age:67,trade:'retired voyageur guide',looks:'silver braid tucked into his collar, scarred canoe paddle used as a staff, quiet eyes',temper:'reflective',
-   day:[[7,'jetty','watches mist'],[10,'boatwork','talks canoes'],[12,'greentable','eats'],[14,'scow','mends paddles'],[18,'jetty','sits'],[21,'cab2']],
+   day:[[7,'covebench','watches mist'],[10,'covebench','mends paddles'],[12,'covebench','carves ash'],[15,'boatwork','talks canoes'],[18,'jetty','sits'],[21,'cab2']],
    home:'cab2',
    lines:{
     hello:['Sit a bit. The Big Cut helped steamboats, but old portages taught a man where every granite ledge hides.','Two ninety-pound packs on a tumpline over wet rock. That was a morning’s work before breakfast.','Keep your paddle blade vertical and your mouth shut in fast water.'],
@@ -726,7 +726,7 @@ const chanterReach={
     about:['In eighty-nine two Montreal clerks bet twenty silver crowns on a four-portage canoe race from Amateewakea to Shanty Bay. Left copper message tubes wired to cedars all along the route.','Keep well clear of Dokis land to the southeast and French River reserve down south. Those waters belong to their people.']
    }},
   {id:'marcel',name:'Marcel Aubin',sex:'m',age:27,trade:'portage runner',looks:'canvas tump-pack by his heel, mud on his gaiters, restless energy',temper:'restless',
-   day:[[6,'postbarrels','packs mail'],[9,'jetty','loads canoe'],[12,'scow','eats'],[14,'freight','sorts parcels'],[18,'scow','plays cards'],[21,'cab3']],
+   day:[[6,'scow','packs mail'],[9,'scow','sorts letters'],[12,'scow','seals pouch'],[15,'freight','loads canoe'],[18,'scow','plays cards'],[21,'cab3']],
    home:'cab3',
    lines:{
     hello:['Going south toward Noëlville? Carry high boots; the alder swale after Monetville is shin-deep in black mud.','Sixty pounds of flour, twelve letters, and a box of corset stays for a storekeeper’s wife. All in one pack.','Do not slow down in the spruce hollows or the mosquitoes carry you off by the ears.'],
@@ -739,7 +739,7 @@ const chanterReach={
     about:['The McBride family up near West Reach bought a lot near Noëlville sight unseen. Hope they brought a stout crowbar for the boulders.','Shanty Bay Portage Guides down the shore know every dry rock between here and the river.']
    }},
   {id:'rosalie',name:'Rosalie Lavoie',sex:'f',age:44,craft:'gardener & baker',looks:'earth on her apron hem, woven market basket, bright warm eyes',temper:'warm',
-   day:[[6,'greenfire','bakes loaves'],[9,'peas','weeds garden'],[12,'greentable','serves dinner'],[15,'wash','hangs linen'],[18,'scow','chats'],[21,'cab2']],
+   day:[[6,'greenfire','bakes loaves'],[9,'peas','weeds garden'],[12,'peas','picks pods'],[15,'greentable','sets loaves'],[18,'greenfire','stirs stew'],[21,'cab2']],
    home:'cab2',
    trade:{sells:{bannock:4,tourtiere:2,berries:4,pemmican:2},buys:{grain:4,meat:4,sugar:3}},
    lines:{
@@ -753,7 +753,7 @@ const chanterReach={
     about:['Solange keeps the whole village organised from behind one counter. Without her we would forget what Tuesday it is.','Noémie is the best fish-smoker on Nipissing, even if she chases raccoons with a broom at two in the morning.']
    }},
   {id:'sam',name:'Sam Fraser',sex:'m',age:31,trade:'tinsmith',looks:'tin snips stuck in his pocket, bright solder drops on his boots, wry grin',temper:'witty',
-   day:[[7,'boatwork','solders tin'],[10,'scow','checks stove'],[12,'greentable','eats'],[14,'boatwork','shapes pails'],[18,'scow','jokes'],[21,'cab3']],
+   day:[[7,'greentable','solders tin'],[10,'greentable','shapes pails'],[12,'greentable','checks stove'],[15,'maplewood','cuts tin'],[18,'scow','jokes'],[21,'cab3']],
    home:'cab3',
    lines:{
     hello:['Leaky kettle, busted lantern, crooked stovepipe? Hand it over; tin forgives faster than granite.','I soldered the chimney hood on La Marie-Jeanne out of six biscuit tins and a prayer. Still draws in a gale.','Uncle Gordon at Granite Bench thinks tin is soft work. Wait till he tries lifting a granite teapot.'],
@@ -1524,7 +1524,7 @@ const cedarPointTrappers = {
   {id:'fire',type:'fire',x:0,z:2,a:0},
   {type:'trap',x:-7,z:4,a:.2},
   {type:'woodpile',x:7,z:-4,a:.5},
-  {type:'crates',x:4,z:-2,a:.1},
+  {id:'trapcrates',type:'crates',x:4,z:-2,a:.1},
   {type:'lantern',x:-2,z:0,a:0}
  ],
  paths:[[0,-4,0,12,1.2]],
@@ -1547,7 +1547,7 @@ const cedarPointTrappers = {
     about:['Gerard at Amateewakea Depot weighs furs honest, though he bargains like every penny comes out of his own teeth.','Do not go poking into the bush east of Shanty Bay; saw a nervous fellow hiding under a rowboat there last week.']
    }},
   {id:'emile',name:'Émile Beaudoin',sex:'m',age:21,trade:'apprentice trapper',looks:'oversized wool cap, quick smile, birchbark whistle on a cord',temper:'eager',
-   day:[[6,'fire','stokes kettle'],[9,'canoe','paddles line'],[13,'fire','eats'],[15,'stretchers','cuts stakes'],[19,'canoe','fishes'],[22,'leanto']],
+   day:[[6,'canoe','checks sets'],[10,'trapcrates','oils traps'],[12,'trapcrates','eats bannock'],[15,'stretchers','scrapes hides'],[18,'fire','tells yarns'],[21,'leanto']],
    home:'leanto',
    lines:{
     hello:['Uncle says a noisy trapper comes home to thin soup. I am still learning the quiet part.','That cedar canoe weighs forty-two pounds dry! I carried her across three portages without stopping once.','We saw a lynx track big as my palm on the frozen creek behind Boom Narrows in March.'],
@@ -1576,7 +1576,7 @@ const rustSeamProspectors = {
   {id:'samples',type:'crates',x:-5,z:4,a:.4},
   {type:'stones',x:6,z:4,a:0},
   {type:'woodpile',x:8,z:-1,a:.2},
-  {type:'bench',x:-2,z:5,a:.1},
+  {id:'prospbench',type:'bench',x:-2,z:5,a:.1},
   {type:'lantern',x:0,z:-1,a:0}
  ],
  paths:[[0,-4,0,12,1.2]],
@@ -1612,7 +1612,7 @@ const rustSeamProspectors = {
     about:['Our countrymen clearing the railway test grade northwest of here built a real stone bread-oven in the middle of the bush.','Arthur McKinnon’s survey crew south of us keeps yelling that our iron seams pull their compasses five degrees off north.']
    }},
   {id:'graham',name:'Graham Reid',sex:'m',age:48,trade:'camp cook & packer',looks:'greasy canvas apron, crooked pipe, thick forearms',temper:'practical',
-   day:[[6,'kettle','makes coffee'],[10,'fire','splits birch'],[13,'kettle','serves beans'],[16,'samples','packs sacks'],[19,'fire','bakes bannock'],[22,'tent2']],
+   day:[[6,'samples','crushes quartz'],[10,'samples','pans dust'],[12,'prospbench','logs assays'],[15,'samples','labels bags'],[18,'fire','smokes'],[21,'tent2']],
    home:'tent2',
    lines:{
     hello:['Beans at dawn, beans at noon, salt pork when we shoot a grouse. Still beats hauling ore underground.','A prospector’s boots wear out before his pick. I always carry leather patches and copper rivets.','Keep your pack off the damp moss unless you enjoy sleeping in a cold puddle.'],
@@ -1637,7 +1637,7 @@ const chainmenFlycamp = {
  props:[
   {id:'fire',type:'fire',x:0,z:3,a:0},
   {id:'gear',type:'crates',x:-5,z:0,a:.3},
-  {type:'bench',x:4,z:2,a:-.2},
+  {id:'chainbench',type:'bench',x:4,z:2,a:-.2},
   {type:'woodpile',x:6,z:-3,a:.4},
   {type:'lantern',x:-2,z:2,a:0},
   {type:'stones',x:-6,z:-5,a:0}
@@ -1661,7 +1661,7 @@ const chainmenFlycamp = {
     about:['Arthur McKinnon runs Base-Line Survey Depot way up northwest of the lake. Brilliant engineer, terrifying temper.','Alec swears he heard an ox-bell ringing in the granite hollow east of here last night, though there is not a farm for two miles.']
    }},
   {id:'alec',name:'Alec MacPherson',sex:'m',age:27,trade:'rear chainman',looks:'rolled shirt-sleeves, bush hat full of spruce needles, dry grin',temper:'dry',
-   day:[[6,'fire','boils tea'],[10,'gear','sharpen stakes'],[13,'fire','eats'],[16,'gear','patches boots'],[19,'fire','whittles'],[22,'tent']],
+   day:[[6,'gear','checks tape'],[10,'gear','drives pickets'],[12,'chainbench','eats pork'],[15,'gear','coils chain'],[18,'fire','rests'],[21,'tent']],
    home:'tent',
    lines:{
     hello:['Percy says we are not lost, just misplaced from the meridian. Same thing when the bacon runs dry.','Told him circling a beaver pond clockwise is not due south. He had the compass, so I swung the axe.','Sit down if you want bitter tea. At least the moss here is dry enough to sit on.'],
@@ -1688,7 +1688,7 @@ const ochreLedgePainters = {
   {id:'canoe',type:'canoe',x:5,z:12,a:.4},
   {id:'fire',type:'fire',x:-4,z:3,a:0},
   {type:'crates',x:-5,z:-1,a:.2},
-  {type:'bench',x:1,z:4,a:0},
+  {id:'paintbench',type:'bench',x:1,z:4,a:0},
   {type:'lantern',x:2,z:-1,a:0}
  ],
  paths:[[0,-4,0,12,1.2]],
@@ -1697,7 +1697,7 @@ const ochreLedgePainters = {
  ],
  people:[
   {id:'arthur-v',name:'Arthur Vance',sex:'m',age:39,trade:'landscape painter',looks:'paint-daubed linen smock, round wire spectacles, ochre on his thumb',temper:'absorptive',
-   day:[[6,'easel','paints dawn'],[10,'easel','mixes ochre'],[13,'fire','eats fish'],[15,'easel','sketches pines'],[19,'easel','catches sunset'],[22,'leanto']],
+   day:[[6,'easel','mixes ochre'],[9,'easel','paints pines'],[12,'easel','glazes sky'],[15,'paintbench','sketches shore'],[18,'fire','boils tea'],[21,'leanto']],
    home:'leanto',
    lines:{
     hello:['Step clear of that jackpine! Ten minutes left before the cloud shadow kills the cobalt on the water.','Toronto critics call shield rock grey. Look at this ledge at dawn: ochre, umber, violet in every crack!','My canvas boards smell of pine smoke and fried whitefish now, which frankly improves the varnish.'],
@@ -1710,7 +1710,7 @@ const ochreLedgePainters = {
     about:['Young Nigel over at Red-Rock Assay Landing waved at us from his rowboat wearing a stiff collar in ninety percent humidity. Brave soul.','The timber-tug steam winch up at Boom Narrows would make a magnificent industrial study if the smoke ever cleared.']
    }},
   {id:'felix',name:'Félix Desrosiers',sex:'m',age:34,trade:'canoe guide',looks:'red sash, sun-darkened forearms, amused half-smile',temper:'impatient',
-   day:[[6,'fire','boils coffee'],[9,'canoe','fishes cove'],[13,'fire','fries pickerel'],[16,'canoe','checks painter line'],[19,'fire','smokes pipe'],[22,'leanto']],
+   day:[[6,'fire','stokes kettle'],[9,'canoe','checks light'],[12,'paintbench','eats cheese'],[15,'easel','studies rock'],[18,'paintbench','cleans brushes'],[21,'leanto']],
    home:'leanto',
    lines:{
     hello:['Four dollars a day to paddle a man between crooked pines! Easy pay, if my legs did not fall asleep.','Watch your footing stepping off the water onto this ochre rock; wet lichen is slicker than tallow.','Mr. Vance pays fair, though once he leaned out sketching a loon and dunked all his blue paint.'],
@@ -1737,8 +1737,8 @@ const stumpRoadLoggers = {
   {id:'sledge',type:'sledge',x:0,z:5,a:.2},
   {id:'fire',type:'fire',x:5,z:3,a:0},
   {id:'woodpile',type:'woodpile',x:-8,z:2,a:.4},
-  {type:'sawhorse',x:-6,z:-9,a:.1},
-  {type:'barrels',x:8,z:1,a:0},
+  {id:'logsaw',type:'sawhorse',x:-6,z:-9,a:.1},
+  {id:'logbarrels',type:'barrels',x:8,z:1,a:0},
   {type:'trough',x:-5,z:8,a:.1},
   {type:'lantern',x:2,z:1,a:0}
  ],
@@ -1749,7 +1749,7 @@ const stumpRoadLoggers = {
  ],
  people:[
   {id:'big-dan',name:'“Big Dan” MacIntyre',sex:'m',age:46,trade:'camp boss',looks:'broad wool suspenders, red beard, thick calloused fists',temper:'commanding',
-   day:[[6,'sledge','checks yoke'],[9,'woodpile','scales timber'],[13,'leanto','eats'],[15,'woodpile','marks bolts'],[19,'fire','tallies board-feet'],[22,'bigtent']],
+   day:[[6,'sledge','checks runners'],[10,'sledge','yokes team'],[12,'sledge','loads pine'],[15,'woodpile','scales logs'],[18,'fire','smokes'],[21,'leanto']],
    home:'bigtent',
    lines:{
     hello:['Watch the brindle ox’s hind legs if you like your knees. He kicks first and asks names second.','Finished the winter haul a week early; stopped here to grease runners before the spring drive.','Four hundred white-pine logs skidded out without one snapped chain. Not bad for five men.'],
@@ -1762,7 +1762,7 @@ const stumpRoadLoggers = {
     about:['Just south down this tote-road sits the painted Three-Way Mile-Rock. Somebody wrote “Nowhere 0 mi” at the bottom and nobody ever painted it out.','Oskari here swings an axe faster than two ordinary men, and he does not waste six words a day doing it.']
    }},
   {id:'eugene',name:'Eugène Lépine',sex:'m',age:32,trade:'ox teamster',looks:'braided leather goad, sheepskin vest, easy whistling grin',temper:'easygoing',
-   day:[[6,'sledge','waters oxen'],[9,'sledge','greases runners'],[13,'leanto','eats'],[15,'sledge','mends harness'],[19,'fire','sings shanty'],[22,'bigtent']],
+   day:[[6,'logsaw','files crosscut'],[10,'logsaw','sets teeth'],[12,'logsaw','sharpens axe'],[15,'sledge','chains load'],[18,'fire','plays cards'],[21,'leanto']],
    home:'bigtent',
    lines:{
     hello:['These red oxen pull truer than steam, long as you speak French and feed them turnip peels Sunday.','Horses panic when logs jam on a hill; an ox just leans into the yoke and waits for the chain.','Step up if you want a mug of spruce tea. Sammy boiled it strong enough to tan cowhide.'],
@@ -1775,7 +1775,7 @@ const stumpRoadLoggers = {
     about:['Down the Veilwater-Thornweir road some poor farmer’s ox bolted last month and left a trail of chewed wood and spilled cider all the way into the bush.','If you need dry split birch charcoal, there is an old burner’s ring a mile north up this tote-road.']
    }},
   {id:'oskari',name:'Oskari Virtanen',sex:'m',age:38,trade:'feller',looks:'double-bit axe gleaming like silver, shaved chin, calm stare',temper:'taciturn',
-   day:[[6,'woodpile','hones axe'],[9,'woodpile','splits pine'],[13,'leanto','eats'],[15,'woodpile','notches bolts'],[19,'fire','whittles wedge'],[22,'bigtent']],
+   day:[[6,'woodpile','bucks birch'],[10,'woodpile','splits stovewood'],[12,'woodpile','stacks cords'],[15,'logsaw','cuts skids'],[18,'fire','whittles'],[21,'leanto']],
    home:'bigtent',
    lines:{
     hello:['Sharp axe saves the back. Dull axe makes a loud man.','Pine on this ridge grew straight and tight-ringed. Good mast timber.','Sit. Warm yourself.'],
@@ -1788,7 +1788,7 @@ const stumpRoadLoggers = {
     about:['My cousin Mikko works the smithy at Boom Narrows. Fine ironwork.','Old hemlock-bark peelers camp west of here in the timber; smell the tannin on a west breeze.']
    }},
   {id:'pat',name:'Pat Corrigan',sex:'m',age:29,trade:'swamper',looks:'patched corduroy trousers, grin missing one side tooth, battered cap',temper:'jovial',
-   day:[[6,'fire','chops kindling'],[9,'woodpile','clears brush'],[13,'leanto','eats'],[16,'sledge','packs chains'],[19,'fire','tells yarns'],[22,'bigtent']],
+   day:[[6,'logbarrels','checks pork'],[10,'logbarrels','sorts tack'],[12,'logbarrels','mends traces'],[15,'woodpile','piles brush'],[18,'fire','sings'],[21,'leanto']],
    home:'bigtent',
    lines:{
     hello:['Swampers clear every stub and boulder off the skidway so the teamster takes all the glory!','Watch your step by the cook-fly; kick dirt in Sammy’s buried bean pot and he turns murderous.','Raced a birch log down the north slope in February and beat it by three yards. Only lost one boot-heel.'],
@@ -1801,7 +1801,7 @@ const stumpRoadLoggers = {
     about:['There is a fine cedar shaving-horse left standing half a mile up the tote-road where old fence-makers used to split rails.','Down south past Veilwater sits Granite Bench; those quarrymen swing heavier hammers than we do, God bless them.']
    }},
   {id:'sammy',name:'Sammy Tremblay',sex:'m',age:17,craft:'cookee',looks:'flour-dusted apron, horn bugle at hip, bright energetic eyes',temper:'lively',
-   day:[[5,'leanto','lights cookfire'],[8,'fire','bakes bannock'],[12,'leanto','dishes stew'],[15,'fire','hauls water'],[18,'leanto','serves supper'],[22,'leanto']],
+   day:[[5,'fire','boils beans'],[9,'fire','bakes biscuits'],[12,'fire','dishes stew'],[15,'logbarrels','slices salt pork'],[18,'fire','brews tea'],[21,'leanto']],
    home:'leanto',
    trade:{sells:{bannock:4,peasoup:3,sprucebeer:2},buys:{meat:4,berries:4,wood:4}},
    lines:{
@@ -1829,9 +1829,9 @@ const ballastNavvies = {
   {id:'oven',type:'stones',x:0,z:4,a:0},
   {id:'fire',type:'fire',x:1,z:3,a:0},
   {id:'cart',type:'cart',x:-7,z:4,a:.5},
-  {type:'crates',x:6,z:3,a:-.2},
+  {id:'navvycrates',type:'crates',x:6,z:3,a:-.2},
   {id:'woodpile',type:'woodpile',x:8,z:-1,a:.3},
-  {type:'bench',x:-2,z:1,a:0},
+  {id:'navvybench',type:'bench',x:-2,z:1,a:0},
   {type:'lantern',x:0,z:-2,a:0}
  ],
  paths:[[0,-4,0,12,1.2]],
@@ -1840,7 +1840,7 @@ const ballastNavvies = {
  ],
  people:[
   {id:'pietro',name:'Pietro Bellini',sex:'m',age:36,craft:'stone-oven baker & navvy',looks:'flour on dark moustache, corduroy cap, warm lively hands',temper:'warm',
-   day:[[5,'oven','fires stone dome'],[9,'oven','bakes loaves'],[13,'fire','shares lunch'],[15,'cart','splits ballast'],[19,'oven','tends dough'],[22,'tent1']],
+   day:[[5,'oven','fires stone dome'],[9,'oven','bakes loaves'],[12,'oven','pulls crusty bread'],[15,'navvycrates','checks flour'],[18,'fire','shares wine'],[21,'tent1']],
    home:'tent1',
    trade:{sells:{bannock:5,stew:3,oil:2},buys:{grain:5,meat:4,berries:3}},
    lines:{
@@ -1854,7 +1854,7 @@ const ballastNavvies = {
     about:['Seppo’s Finnish prospectors camp two miles southeast of here; they smell our bread on a northwest wind and come running with nickel ore to trade.','Way down south at Finnish Choir Stage our friends stacked fieldstones so their singing carries across the spruce hollow.']
    }},
   {id:'enzo',name:'Enzo Conti',sex:'m',age:25,trade:'drill runner',looks:'dusty wool scarf, sledgehammer over shoulder, bright dark eyes',temper:'boisterous',
-   day:[[6,'fire','drinks coffee'],[9,'cart','swings sledge'],[13,'fire','eats bread'],[15,'cart','loads barrow'],[19,'fire','plays cards'],[22,'tent1']],
+   day:[[6,'cart','loads ballast'],[9,'cart','shovels stone'],[12,'cart','oils axle'],[15,'oven','stacks wood'],[18,'navvybench','sings'],[21,'tent1']],
    home:'tent1',
    lines:{
     hello:['Boom goes the powder, clink goes the bar, and one more foot of granite yields to the railway!','Pietro says my singing scares the moose away. Good! More blueberries for us!','You ever swing an eight-pound hammer all morning on hard pink gneiss? Builds arms like oak stumps.'],
@@ -1867,7 +1867,7 @@ const ballastNavvies = {
     about:['Mikkel hardly talks while working, yet he spots a natural rock seam ten seconds before anyone else lifts a sledge.','If you head south toward the lake, Amateewakea Depot has dry boats and strong rope.']
    }},
   {id:'mikkel',name:'Mikkel Laine',sex:'m',age:42,trade:'rock blaster',looks:'heavy canvas mittens, neat iron-grey hair, steady squinting eyes',temper:'measured',
-   day:[[6,'cart','checks powder'],[9,'cart','sets charges'],[13,'fire','eats'],[15,'cart','clears cut'],[19,'fire','mends boots'],[22,'tent2']],
+   day:[[6,'navvycrates','sorts drills'],[9,'navvycrates','checks powder'],[12,'navvycrates','sharpens picks'],[15,'cart','levels grade'],[18,'fire','smokes'],[21,'tent2']],
    home:'tent2',
    lines:{
     hello:['Keep open flames clear of the green crate by the cart; that holds dry fuse and blasting caps.','Granite has grain like wood, if you take two minutes to read it instead of beating it blind.','Pietro feeds us better than any railway contractor in Ontario. That is why we stay out here in the flies.'],
@@ -1880,7 +1880,7 @@ const ballastNavvies = {
     about:['Down southwest on the ridge lies the stone stage our countrymen built for Sunday choir practice. Fine echo off the rock wall.','The prospectors at Rust-Seam Camp are good neighbours; we trade bread for dry kindling and gossip.']
    }},
   {id:'jussi',name:'Jussi Koskinen',sex:'m',age:28,trade:'grade clearer',looks:'broad shoulders, rolled flannel sleeves, quick friendly grin',temper:'cheerful',
-   day:[[6,'woodpile','splits birch'],[9,'cart','grubs stumps'],[13,'fire','eats'],[15,'woodpile','cuts ties'],[19,'fire','sings tenor'],[22,'tent2']],
+   day:[[6,'fire','boils coffee'],[9,'navvybench','fits handles'],[12,'navvybench','eats bread'],[15,'navvybench','hones wedges'],[18,'fire','whittles'],[21,'tent2']],
    home:'tent2',
    lines:{
     hello:['Stumps out, boulders rolled, ties stacked neat! By the time surveyors finish, we will have a highway!','I taught Pietro three Finnish words; he taught me to knead dough without gluing my elbows. Fair trade!','Watch the burnt jackpine snags north of camp; wind brings them down without warning.'],
@@ -1918,7 +1918,7 @@ const pickerelShoalCamp = {
  ],
  people:[
   {id:'angus',name:'Angus MacLeod',sex:'m',age:52,craft:'net captain',looks:'tarred oilskin trousers, silver beard, weathered salt-squint',temper:'crusty',
-   day:[[5,'boat','lifts gill-nets'],[9,'rack','cleans whitefish'],[13,'fire','eats chowder'],[15,'nets','mends twine'],[19,'boat','sets night line'],[22,'tent']],
+   day:[[5,'boat','lifts gillnets'],[9,'nets','picks pickerel'],[12,'nets','mends corks'],[15,'boat','bails skiff'],[18,'fire','fries fish'],[21,'leanto']],
    home:'tent',
    trade:{sells:{whitefish:4,fish:6,spitfish:3,chowder:2},buys:{wood:4,bannock:3,oil:3,cloth:2}},
    lines:{
@@ -1932,7 +1932,7 @@ const pickerelShoalCamp = {
     about:['Rory MacDougall over on Red-Rock Island trades us salt pork for smoked sturgeon every Friday.','The ice-cutters over on the inner shore north of here store winter blocks we buy in July to keep our fish firm.']
    }},
   {id:'rejean',name:'Réjean Gagné',sex:'m',age:30,trade:'boatman & salter',looks:'rolled wool sleeves, broad wooden salting scoop, lively eyes',temper:'brisk',
-   day:[[5,'boat','rows nets'],[10,'leanto','packs barrels'],[13,'fire','eats'],[15,'rack','smokes sturgeon'],[19,'fire','plays fiddle'],[22,'tent']],
+   day:[[6,'rack','fillets catch'],[9,'rack','salts fish'],[12,'rack','tends smoke'],[15,'nets','knots twine'],[18,'rack','packs crates'],[21,'leanto']],
    home:'tent',
    lines:{
     hello:['Salt first, split flat, pack tight, head the cask before noon! Keeps whitefish sweet all summer.','Never buy fish from a man who hides his barrels in the sun. Ours stay under cedar shade and wet burlap.','We pulled a forty-pound sturgeon off the south drop-off Tuesday; took both of us and an oar to boat him!'],
@@ -1945,7 +1945,7 @@ const pickerelShoalCamp = {
     about:['Look north across the water toward Submerged Crib Isle; old boom-men built a timber pier there twenty years ago and the ice pushed half of it under.','You can hear the quarry bells from Granite Bench carrying right across the water on a still foggy morning.']
    }},
   {id:'boyd',name:'Boyd Henderson',sex:'m',age:22,trade:'net mender',looks:'bone netting shuttle behind ear, freckles, torn straw hat',temper:'chatty',
-   day:[[6,'nets','knots twine'],[10,'boat','bails skiff'],[13,'fire','eats'],[15,'nets','tars floats'],[19,'fire','stokes embers'],[22,'leanto']],
+   day:[[6,'fire','brews tea'],[9,'boat','scales boat'],[12,'fire','cooks chowder'],[15,'rack','turns fillets'],[18,'boat','checks mooring'],[21,'tent']],
    home:'leanto',
    lines:{
     hello:['Watch a bone shuttle fly once your fingers learn the knot! Half a mile of net mended by supper.','Angus says if I drop one more cork float overboard he is tying me to the anchor stone as a channel buoy.','See that osprey nest across the channel? That bird fishes better than all three of us combined.'],
@@ -1971,8 +1971,8 @@ const wagonFamilyCamp = {
  props:[
   {id:'wagon',type:'cart',x:0,z:3,a:.25},
   {id:'fire',type:'fire',x:-5,z:3,a:0},
-  {type:'crates',x:5,z:2,a:-.1},
-  {type:'barrels',x:6,z:-1,a:0},
+  {id:'campcrates',type:'crates',x:5,z:2,a:-.1},
+  {id:'campbarrels',type:'barrels',x:6,z:-1,a:0},
   {type:'trough',x:-9,z:8,a:.2},
   {type:'woodpile',x:-7,z:-1,a:.4},
   {type:'lantern',x:1,z:0,a:0}
@@ -1981,7 +1981,7 @@ const wagonFamilyCamp = {
  beasts:[{kind:'horse',x:-9,z:7,n:2},{kind:'dog',x:2,z:4,n:1}],
  people:[
   {id:'thomas',name:'Thomas McBride',sex:'m',age:38,trade:'homesteader',looks:'rolled gingham shirt, spoke-shave in hand, tired determined eyes',temper:'steadfast',
-   day:[[6,'wagon','checks wheel'],[9,'wagon','shapes oak'],[13,'fire','eats lunch'],[15,'wagon','jacks axle'],[19,'fire','tends horses'],[22,'tent']],
+   day:[[6,'wagon','checks spokes'],[9,'wagon','jacks axle'],[12,'wagon','fits iron tire'],[15,'campbarrels','greases hub'],[18,'fire','rests'],[21,'leanto']],
    home:'tent',
    lines:{
     hello:['Mind the propped axle. Hit a frost-heaved rock east of here and split our rear wheel felloe clean through.','Packed our whole farm from Renfrew bound for Noelville clay. Not quitting four days short of home.','Our two mares are calm as sheep, long as Toby keeps them out of the wild clover.'],
@@ -1994,7 +1994,7 @@ const wagonFamilyCamp = {
     about:['Folks coming up from Veilwater say there is a half-finished church down the road called St. Roch’s Folly with walls twice as wide as its congregation.','Just west of us sits a big boulder somebody painted like a pocket watch stuck at quarter past four. Made the children laugh all morning.']
    }},
   {id:'marta',name:'Marta McBride',sex:'f',age:35,craft:'homesteader',looks:'blue calico apron, braided brown hair, calm resourceful gaze',temper:'warm',
-   day:[[6,'fire','bakes griddlecakes'],[9,'tent','airs quilts'],[13,'fire','serves soup'],[15,'wagon','packs jars'],[19,'fire','mends coats'],[22,'tent']],
+   day:[[6,'fire','boils oats'],[9,'fire','mends linen'],[12,'fire','stirs stew'],[15,'campcrates','packs jars'],[18,'fire','serves supper'],[21,'tent']],
    home:'tent',
    trade:{sells:{bannock:3,salve:2,oatcakes:3},buys:{wood:4,peg:3,berries:4}},
    lines:{
@@ -2008,7 +2008,7 @@ const wagonFamilyCamp = {
     about:['If you pass Veilwater, tell the storekeeper Mrs. McBride will be back in autumn to trade butter for coal oil.','A kind peddler stopped by yesterday morning and gave Clara a shiny tin whistle just to stop her fretting over the wagon.']
    }},
   {id:'clara',name:'Clara McBride',sex:'f',age:11,trade:'homesteader’s daughter',looks:'straw bonnet, tin whistle on a ribbon, curious bright eyes',temper:'bright',
-   day:[[7,'fire','helps mother'],[10,'wagon','hands pegs'],[13,'fire','eats'],[15,'tent','presses leaves'],[19,'fire','reads primer'],[22,'tent']],
+   day:[[7,'campcrates','sorts books'],[10,'campcrates','sketches pines'],[12,'campcrates','studies map'],[15,'campbarrels','waters team'],[18,'fire','reads aloud'],[21,'tent']],
    home:'tent',
    lines:{
     hello:['A tin-peddler gave me a real whistle! Blow it twice and our dog Shep sits right up and begs!','See that boulder painted like a pocket watch? Papa says loggers painted it so nobody works past 4:15.','Pressing wild bunchberry leaves in my schoolbook to remember every camp from Renfrew to Noelville.'],
@@ -2021,7 +2021,7 @@ const wagonFamilyCamp = {
     about:['Down at St. Roch’s Folly a nice lady named Eugénie let me peek through the big stone doorway while her husband argued about bells.','There is a cold spring piped into a hollow cedar trough further west where our horses drank three buckets dry.']
    }},
   {id:'toby',name:'Toby McBride',sex:'m',age:8,trade:'homesteader’s son',looks:'knickerbockers patched at both knees, slingshot in pocket, huge grin',temper:'mischievous',
-   day:[[7,'wagon','watches horses'],[10,'fire','carves sticks'],[13,'fire','eats'],[15,'wagon','plays with dog'],[19,'fire','roasts apples'],[22,'tent']],
+   day:[[7,'campbarrels','feeds mares'],[10,'campbarrels','gathers kindling'],[12,'campbarrels','plays with pup'],[15,'wagon','hands wedges'],[18,'fire','roasts apples'],[21,'leanto']],
    home:'tent',
    lines:{
     hello:['Bet I can skip a stone six times! Well, once we hit water. Right now I am pelting that stump.','Our hound Shep chased a fat woodchuck under the wagon axle and got mud all over Papa’s good saw!','Have you ever seen a bear? Papa says if I wander off into the cedar bush a bear will trade me for two turnips.'],
@@ -2095,7 +2095,7 @@ const portageGuideCamp = {
   {id:'packs',type:'crates',x:-5,z:-1,a:.3},
   {type:'woodpile',x:6,z:-3,a:.4},
   {type:'lantern',x:2,z:0,a:0},
-  {type:'bench',x:4,z:2,a:-.2}
+  {id:'guidebench',type:'bench',x:4,z:2,a:-.2}
  ],
  paths:[[0,-4,0,12,1.2]],
  finds:[
@@ -2117,7 +2117,7 @@ const portageGuideCamp = {
     about:['My brother Félix is up on Ochre Ledge baby-sitting a Toronto painter who stares at sunsets like they owe him money.','East along the Big Cut shore stands the old deadman timber where the first hand-ferry tied its cable thirty years back.']
    }},
   {id:'gaston',name:'Gaston Desrosiers',sex:'m',age:37,trade:'bowman & packer',looks:'beaded moccasins, bright yellow kerchief, quick nimble stance',temper:'spirited',
-   day:[[6,'fire','boils tea'],[9,'canoe2','seals ribs'],[13,'fire','eats'],[15,'packs','sorts mail'],[19,'canoe2','fishes bay'],[22,'leanto']],
+   day:[[6,'canoe2','patches bark'],[10,'packs','cinches tumplines'],[12,'guidebench','eats pemmican'],[15,'canoe2','seals seams'],[18,'fire','tells stories'],[21,'leanto']],
    home:'leanto',
    lines:{
     hello:['Bowman reads the white water and picks the slot between boulders; sternman takes all the credit at the tavern!','Beat a steam launch to Chanter Reach in a headwind last month by cutting inside the reefs.','Keep your pack balanced low in the belly of the canoe, never perched on the thwarts.'],
@@ -2144,8 +2144,8 @@ const hemlockPeelers = {
   {id:'bark',type:'woodpile',x:-6,z:3,a:.3},
   {id:'horse',type:'sawhorse',x:5,z:3,a:-.1},
   {id:'fire',type:'fire',x:0,z:2,a:0},
-  {type:'crates',x:3,z:-1,a:.2},
-  {type:'bench',x:-2,z:4,a:0},
+  {id:'peelcrates',type:'crates',x:3,z:-1,a:.2},
+  {id:'peelbench',type:'bench',x:-2,z:4,a:0},
   {type:'lantern',x:1,z:0,a:0}
  ],
  paths:[[0,-4,0,12,1.2]],
@@ -2168,7 +2168,7 @@ const hemlockPeelers = {
     about:['There is a quiet canoe-building bed west of here beside a small beaver pond where old-timers bent white cedar ribs.','East of us along the north bush road sits Big Dan’s logging crew; they take our peeled trunks for pulpwood come winter.']
    }},
   {id:'delbert',name:'Delbert Squires',sex:'m',age:29,trade:'bark spudder',looks:'pitch-blackened canvas trousers, broad grin, red bandanna',temper:'upbeat',
-   day:[[6,'fire','makes mush'],[9,'bark','rings trunks'],[13,'fire','eats'],[15,'horse','pries slabs'],[19,'fire','plays jaw-harp'],[22,'tent']],
+   day:[[6,'bark','spuds bark'],[10,'peelbench','hones spud'],[12,'peelbench','eats'],[15,'bark','stacks slabs'],[18,'fire','rests'],[21,'leanto']],
    home:'tent',
    lines:{
     hello:['Ring the hemlock every four feet, slit the side, slide the spud in, and peel the jacket in one sheet!','Once you get sticky hemlock pitch on your sleeves you can pick up an apple without closing your fingers.','Watch the wet peeled trunks in the woods behind us; a bare wet hemlock log is slicker than greased ice.'],
@@ -2181,7 +2181,7 @@ const hemlockPeelers = {
     about:['Head east past the ridges and you will find warm sun-baked granite ledges where an old herbalist used to dry yarrow and juniper.','Way north up on the high rock bluff somebody drove forged iron climbing rungs straight into the cliff for fire-spotting.']
    }},
   {id:'raymond',name:'Raymond Côté',sex:'m',age:35,trade:'cord stacker',looks:'thick leather gauntlets, quiet smile, cedar twig behind ear',temper:'steady',
-   day:[[6,'bark','turns slabs'],[9,'bark','builds ricks'],[13,'fire','eats'],[15,'bark','covers stacks'],[19,'fire','mends gloves'],[22,'leanto']],
+   day:[[6,'horse','curries mare'],[10,'peelcrates','bundles bark'],[12,'peelcrates','loads packs'],[15,'horse','waters team'],[18,'fire','plays jawharp'],[21,'leanto']],
    home:'leanto',
    lines:{
     hello:['Any fool can peel bark; stacking four-foot ricks so wind dries them without rot takes real eye.','We peel clean and leave good brush piles for snowshoe hares. Come winter the trappers thank us.','Sit by the fire if your boots are damp; there is plenty of dry tamarack split beside the tent.'],
@@ -2208,7 +2208,7 @@ const beaverMeadowBees = {
   {id:'sledge',type:'sledge',x:5,z:4,a:.1},
   {id:'fire',type:'fire',x:-2,z:3,a:0},
   {type:'crates',x:-6,z:1,a:.3},
-  {type:'bench',x:1,z:4,a:0},
+  {id:'beebench',type:'bench',x:1,z:4,a:0},
   {type:'lantern',x:-1,z:0,a:0}
  ],
  paths:[[0,-4,0,12,1.2]],
@@ -2231,7 +2231,7 @@ const beaverMeadowBees = {
     about:['If you walk north-northeast toward the creek, there is an old beaver dam somebody topped with flat cedar poles so travelers cross dry.','Bouchard’s homestead north of here buys two stone jugs of my fireweed honey every autumn for Marguerite’s cider cakes.']
    }},
   {id:'gord',name:'Gord Pettigrew',sex:'m',age:19,trade:'beekeeper’s nephew',looks:'swollen ear lobe, broad straw hat, cheerful grin',temper:'good-natured',
-   day:[[6,'fire','boils oats'],[9,'sledge','paints supers'],[13,'fire','eats'],[15,'hives','carries frames'],[19,'fire','splits wood'],[22,'tent']],
+   day:[[6,'sledge','checks crates'],[10,'hives','smokes frames'],[12,'beebench','eats bread'],[15,'sledge','packs honey'],[18,'fire','rests'],[21,'tent']],
    home:'tent',
    lines:{
     hello:['Only two stings this week, my personal best! Uncle says once you stop flinching, bees ignore you.','I painted every hive a bright colour so bees spot their own porch flying home loaded with pollen!','Grab a seat by the fire, just stay clear of the flight lane right in front of the painted hives.'],
@@ -2260,7 +2260,7 @@ const iceCuttersShanty = {
   {id:'fire',type:'fire',x:0,z:3,a:0},
   {type:'woodpile',x:-7,z:-3,a:.4},
   {type:'lantern',x:2,z:0,a:0},
-  {type:'crates',x:5,z:-4,a:.1}
+  {id:'icecrates',type:'crates',x:5,z:-4,a:.1}
  ],
  paths:[[0,-4,0,12,1.2]],
  finds:[
@@ -2281,7 +2281,7 @@ const iceCuttersShanty = {
     about:['Just south across the channel sits Pickerel Shoal Island; those fishermen buy half our summer ice.','Down at Range-Boards Point west of here the painted white-and-red channel marks are leaning ten degrees off true since the spring ice-shove.']
    }},
   {id:'herve',name:'Hervé Thibodeau',sex:'m',age:26,trade:'ice-sawyer',looks:'rolled wool sleeves, broad shoulders, mischievous laugh',temper:'playful',
-   day:[[6,'fire','boils coffee'],[9,'boat','checks shore'],[13,'fire','eats'],[15,'sledge','greases iron'],[19,'boat','fishes pier'],[22,'leanto']],
+   day:[[6,'sledge','checks tongs'],[10,'boat','checks shore'],[12,'icecrates','packs sawdust'],[15,'sledge','oils runners'],[18,'fire','drinks tea'],[21,'leanto']],
    home:'leanto',
    lines:{
     hello:['Ever cut ice in July? Dig three feet into Papa’s sawdust mound and your fingers numb in ten seconds!','Winters we race the frost; summers we file saws and sell cold ice blocks to every West Bay fisher.','Step over the iron tongs on the ground; grab them wrong and they pinch like a snapping turtle.'],
@@ -2309,7 +2309,7 @@ const tinPeddlerTurnout = {
   {id:'fire',type:'fire',x:-2,z:2,a:0},
   {id:'wares',type:'crates',x:6,z:-1,a:.2},
   {type:'lantern',x:2,z:0,a:0},
-  {type:'bench',x:-5,z:2,a:.1}
+  {id:'tinbench',type:'bench',x:-5,z:2,a:.1}
  ],
  paths:[[0,-4,0,12,1.2]],
  beasts:[{kind:'horse',x:-6,z:0,n:1}],
@@ -2332,7 +2332,7 @@ const tinPeddlerTurnout = {
     about:['I passed poor Thomas McBride’s family camped east of Veilwater with a split wagon wheel; gave his little girl a bright tin whistle to cheer her up.','Just down the road from us stands Haircut Stump, where bush teamsters nailed a cracked mirror to a pine so they can shave before hitting Thornweir.']
    }},
   {id:'davey',name:'Davey Bercovitch',sex:'m',age:17,trade:'peddler’s helper',looks:'oversized cloth cap, brass bell on belt, quick cheerful energy',temper:'eager',
-   day:[[7,'fire','waters mare'],[10,'cart','hangs kettles'],[13,'fire','eats'],[15,'wares','ties bundles'],[19,'fire','plays whistle'],[22,'tent']],
+   day:[[6,'wares','polishes tin'],[10,'cart','checks springs'],[12,'tinbench','eats stew'],[15,'wares','solders spouts'],[18,'fire','whistles'],[21,'tent']],
    home:'tent',
    lines:{
     hello:['Uncle says a real peddler knows every pothole, barking dog, and good pie-maker on the road!','Look at how the kettles swing on leather loops instead of iron wire so they clink polite instead of denting!','My job is brushing Bella, shining tin, and never trading good copper for bent wire horseshoes again.'],
