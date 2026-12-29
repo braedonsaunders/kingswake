@@ -34,6 +34,7 @@ import {waterHUD} from './swimming.js'
 import {diveFind} from '../shared/dives.js'
 import {quests as rumours} from '../shared/quests.js'
 import {createQuests} from './quests.js'
+import {createJobs} from './jobs.js'
 import {makeYoungsters} from './youngsters.js'
 import {makeMagpies} from './magpies.js'
 import {whileAway} from './homecoming.js'
@@ -132,6 +133,7 @@ const shelf=Object.keys(goods)
 const stock=(cost,s={},check=false,named='')=>`<div class="stock ${named}">${Object.entries(cost).filter(([k])=>shelf.includes(k)).sort(([a],[b])=>shelf.indexOf(a)-shelf.indexOf(b)).map(([k,n])=>`<span title="${goods[k]}" class="${check&&s[k]<n?'short':''}">${icon(k)}${n}</span>`).join('')}</div>`
 const btn=(name,action,cls='secondary')=>`<button class="${cls}" data-do="${action}">${typeof name==='string'?name.replace(/\s+·\s+[A-Z]$/,'<span class="hk">$&</span>'):name}</button>`
 g.quests=createQuests(g,{send,note,pose,modal,resume,converse,stow:()=>stow(false),dialog:key=>menuPage=key,chart:()=>ocean?.chart})
+g.jobs=createJobs(g,{send,note,pose,modal,resume,converse,stow:()=>stow(false),dialog:key=>menuPage=key,chart:()=>ocean?.chart})
 g.places=makeAnnouncer(g)
 watchLoading($('loading'))
 g.scope=makeSpyglass(g)
@@ -1425,6 +1427,7 @@ async function start(){
   if(m.type==='rejoin')await rejoined(m)
   if(m.type==='lore')Object.assign(g.p,m.lore)
   if(m.type==='marble')g.youngsters.event(m)
+  if(m.type==='job')g.jobs?.event(m)
   if(m.type==='fallen')g.party.event(m)
   if(m.type==='isle')g.isle?.event(m)
   if(m.type==='foundered')g.sunk.event(m)

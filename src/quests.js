@@ -60,17 +60,22 @@ export function createQuests(g,api){
   }
   const rank=e=>(e.spot.here?0:1)*100+(e.id===b.track?0:e.record?20:40)+(e.spot.port==='field'?5:Math.min(19,e.spot.range*.05))
   const sort=(a,b)=>rank(a)-rank(b)
-  return {Nearby:local.sort(sort),Active:active.sort(sort),Rumours:rumours.sort(sort),Resolved:resolved.reverse()}
+  const jl=g.jobs?.list?.()||{Nearby:[],Active:[],Resolved:[]},jt=g.jobs?.state?.().track||''
+  const wrapJob=e=>({id:'job:'+e.id,jobId:e.id,isJob:true,entry:e,spot:e.spot,record:e.record})
+  const jNear=jl.Nearby.map(wrapJob),jAct=jl.Active.map(wrapJob),jRes=jl.Resolved.map(wrapJob)
+  const nearAll=[...local.sort(sort),...jNear]
+  const actAll=[...jAct.filter(e=>e.jobId===jt),...active.sort(sort),...jAct.filter(e=>e.jobId!==jt)]
+  return {Nearby:nearAll,Active:actAll,Rumours:rumours.sort(sort),Resolved:[...jRes,...resolved.reverse()]}
  }
 // Everything else that somebody is waiting for: the crown, letters, parcels,
  // supper, and what a town of one's own is short of. One list for the lot.
  function errands(){
-  const out=[],w=g.w,p=g.p,r=w.realm||openRealmState(),a=p.realm||traveler(),b=state(),me=g.walker||p.ship,s=g.first?.step??p.first?.s
+  const out=[],w=g.w,p=g.p,r=w.realm||openRealmState(),a=p.realm||traveler(),b=state(),jt=g.jobs?.state?.().track||"",me=g.walker||p.ship,s=g.first?.step??p.first?.s
   const far=o=>o&&Number.isFinite(o.x)?Math.hypot(o.x-me.x,o.z-me.z):Infinity
-  if(s===0)out.push({id:'~lot',kind:'Encounter',tag:'West Reach',title:'A boat for a button',text:'Osric Grey is selling something on the pier. There are no other bidders.',on:!b.track})
+  if(s===0)out.push({id:'~lot',kind:'Encounter',tag:'West Reach',title:'A boat for a button',text:'Osric Grey is selling something on the pier. There are no other bidders.',on:!b.track&&!jt})
   if(s===1){
    const to=g.first.destination()
-   out.push({id:'~light',kind:'Survival',tag:to===empty?'Across Keith’s Bay':'By skiff',title:'First light',text:'Take the boat to a shore with nobody on it, light a fire, and see who comes. Any empty shore will do.',range:far(to),on:!b.track,pin:to&&{...to}})
+   out.push({id:'~light',kind:'Survival',tag:to===empty?'Across Keith’s Bay':'By skiff',title:'First light',text:'Take the boat to a shore with nobody on it, light a fire, and see who comes. Any empty shore will do.',range:far(to),on:!b.track&&!jt,pin:to&&{...to}})
   }
   const full={...w,realm:r},one={...p,realm:a}
   for(const k of new Set(['wake','bale',...(r.moths?['moths']:[]),...Object.keys(r.tales),a.track])){
@@ -78,7 +83,7 @@ export function createQuests(g,api){
    // The one it is about, where they are standing now, for whoever is in their town.
    const port=shores[q[2]],near=g.walker&&port&&townAt(api.chart(),g.walker.x,g.walker.z),who=near?.port.id===q[2]&&near.npc.find(n=>n.role===(q[3]==='wake'?'court':q[3])),t=who||{x:port?.landX,z:port?.landZ}
    out.push({id:'~'+k,realm:k,kind:k==='wake'?'Intrigue':k==='bale'?'Expedition':'Encounter',tag:k==='wake'?'The crown':k==='bale'?'A parcel':k==='moths'?'The moth boats':stories[k]?'A favour':'An invitation',
-    title:q[0],text:q[1],more:stories[k]?.opening&&r.tales[k]?'“'+stories[k].opening+'”':k==='wake'?'The king left no heir. Four people on this lake each have a piece of what he meant to happen next.':'',range:far(t),on:!b.track&&!(s<2)&&a.track===k})
+    title:q[0],text:q[1],more:stories[k]?.opening&&r.tales[k]?'“'+stories[k].opening+'”':k==='wake'?'The king left no heir. Four people on this lake each have a piece of what he meant to happen next.':'',range:far(t),on:!b.track&&!jt&&!(s<2)&&a.track===k})
   }
   const pies=g.magpies?.errand();if(pies)out.push(pies)
   for(const h of w.province?.holds||[]){
@@ -94,6 +99,30 @@ export function createQuests(g,api){
   const near=Number.isFinite(o.range)?o.range<60?'Here':metres(o.range)+' away':''
   const track=o.realm?btn('follow '+o.realm,pin()+(o.on?'Tracking':'Track'),'q-track',false,'aria-pressed="'+!!o.on+'"'):o.pin&&o.range>80?btn('pin',pin()+(g.lakePin?.name===o.pin.name?'Marked':'Mark on the chart'),'q-track',false,'aria-pressed="'+(g.lakePin?.name===o.pin.name)+'"'):''
   return `<div class="q-hero q-plain">${icon(glyph[o.kind])}<div>${tag(o.tag)}<h3>${o.title}</h3></div></div><div class="q-body"><div class="q-goal"><div>${tag(near)}<h4>${o.text}</h4></div>${track}</div>${o.more?'<p>'+o.more+'</p>':''}</div>`
+ }
+ function jobPage(row){
+  const e=row.entry,J=g.jobs,jb=J.state(),k=J.kindInfo(e.job.kind),pay=J.bundleText(e.reward)
+  const head='<div class="q-hero q-plain">'+icon(k.icon)+'<div>'+tag(k.label+(e.spot?.area?' &nbsp; / &nbsp; '+e.spot.area:''))+'<h3>'+e.job.title+'</h3></div></div>'
+  const logHtml=e.logs?.length?'<details open><summary>Notes · '+e.logs.length+'</summary><ul class="q-job-log">'+e.logs.map(l=>'<li>'+l+'</li>').join('')+'</ul></details>':''
+  if(e.done){
+   return head+'<div class="q-body">'+tag('Resolved')+(e.after?'<p>'+e.after+'</p>':'')+(pay?'<p class="q-gain">Received &nbsp; '+pay+'</p>':'')+logHtml+'</div>'
+  }
+  const tracked=jb.track===e.id,spot=e.spot||{},dist=spot.here?'Here':Number.isFinite(spot.range)?J.metres(spot.range)+' away':''
+  const loc=[spot.area,dist].filter(Boolean).join(' &nbsp; · &nbsp; ')
+  const trackBtn=btn('jtrack '+e.id,pin()+(tracked?'Tracking':'Track'),'q-track',false,'aria-pressed="'+tracked+'"')
+  let body='<div class="q-goal"><div>'+tag(loc)+'<h4>'+e.task+'</h4></div>'+trackBtn+'</div>'
+  if(pay)body+='<p class="q-job-reward">For '+pay+'</p>'
+  if(e.step?.do==='choose'&&spot.here){
+   body+='<section class="q-speech"><p>'+(e.step.text||'Make your choice.')+'</p></section><div class="q-choices">'+(e.step.options||[]).map((o,i)=>btn('jchoose '+e.id+' '+i,'<span>'+o.say+'</span><i>›</i>','q-reply')).join('')+'</div>'
+  }else if(e.step?.do==='bring'||e.step?.do==='mend'){
+   const need=J.missingText(player(),J.stepCost(e.step))
+   if(need)body+='<div class="q-call">'+icon('compass')+'<div>'+need+'</div></div>'
+  }else if(e.step?.do==='carry'&&g.walker&&!g.walker.swim){
+   if(spot.target?.kind!=='parcel')body+=btn('jdrop '+e.id,'Put parcel down','q-alt')
+  }
+  body+=logHtml
+  body+=confirm?'<div class="q-abandon">Abandon this job? '+btn('jabandon '+e.id,'Abandon','q-risk')+btn('keep','Keep')+'</div>':btn('confirm','Abandon job','q-drop')
+  return head+'<div class="q-body">'+body+'</div>'
  }
  function open(){
   if(!g.p||!g.w)return
@@ -113,7 +142,7 @@ export function createQuests(g,api){
   })
   const list=pages(),b=state()
   const near=list.Nearby.find(e=>e.spot.here)
-  selected=near?.id||bedHere()||b.track||errands().find(o=>o.on)?.id||!g.p.ship?.active&&list.Nearby[0]?.id||list.Active[0]?.id||list.Nearby[0]?.id||list.Rumours[0]?.id||list.Resolved[0]?.id
+  const jt=g.jobs?.state?.().track;selected=near?.id||bedHere()||b.track||(jt?'job:'+jt:'')||errands().find(o=>o.on)?.id||!g.p.ship?.active&&list.Nearby[0]?.id||list.Active[0]?.id||list.Nearby[0]?.id||list.Rumours[0]?.id||list.Resolved[0]?.id
   tab=selected?.[0]==='~'?'Active':tabs.find(t=>list[t].some(e=>e.id===selected))||'Nearby'
   pending=null;confirm=false
   paint(list,true)
@@ -131,8 +160,26 @@ export function createQuests(g,api){
   if(cmd==='lead'){tab='Rumours';selected=arg}
   if(cmd==='confirm')confirm=true
   // Following an errand lets go of the mystery, and the other way about.
-  if(cmd==='follow'){
-   const b=state();if(b.track)api.send('quest',{id:b.track,op:'track',rev:b.rev})
+  if(cmd==='jtrack'){
+    const jid=arg,jb=g.jobs.state();if(jb.track!==jid){g.lakePin=null;g.hunt='';g.shorePin=null}
+    pending={jrev:jb.rev,cmd,expires:performance.now()+2400};root.setAttribute('aria-busy','true')
+    g.jobs.track(jid);return
+   }
+   if(cmd==='jabandon'){
+    const jb=g.jobs.state();pending={jrev:jb.rev,cmd,expires:performance.now()+2400};root.setAttribute('aria-busy','true')
+    g.jobs.abandon(arg);return
+   }
+   if(cmd==='jchoose'){
+    const [jid,ci]=button.dataset.q.split(' ').slice(1),jb=g.jobs.state()
+    pending={jrev:jb.rev,cmd,expires:performance.now()+2400};root.setAttribute('aria-busy','true')
+    g.jobs.choose(jid,Number(ci));return
+   }
+   if(cmd==='jdrop'){
+    const jb=g.jobs.state();pending={jrev:jb.rev,cmd,expires:performance.now()+2400};root.setAttribute('aria-busy','true')
+    g.jobs.dropParcel(arg);return
+   }
+   if(cmd==='follow'){
+   const b=state();if(b.track)api.send('quest',{id:b.track,op:'track',rev:b.rev});const jt=g.jobs?.state?.().track;if(jt)g.jobs.track(jt)
    api.send('realm',{op:'track',at:g.p.district,rev:g.w.realm?.rev,key:arg});g.lakePin=null;g.hunt='';g.shorePin=null;g.picked=true;api.note('Following  ·  '+(errands().find(o=>o.realm===arg)?.title||'the crown'));return
   }
   // What is put on the chart is what the corner of the screen is about from then on.
@@ -209,10 +256,12 @@ export function createQuests(g,api){
   return head+'<div class="q-body">'+content+'</div>'
  }
  function paint(list,reset=false){
-  const b=state(),others=errands(),entries=tab==='Active'?[...list.Active.filter(e=>e.id===b.track),...others,...list.Active.filter(e=>e.id!==b.track)]:list[tab],row=entries.find(e=>e.id===selected)||entries[0]
+  const b=state(),jRev=g.jobs?.state?.().rev||0,jTrack=g.jobs?.state?.().track||''
+  const others=errands(),entries=tab==='Active'?[...list.Active.filter(e=>e.id===b.track||e.jobId&&e.jobId===jTrack),...others,...list.Active.filter(e=>e.id!==b.track&&!(e.jobId&&e.jobId===jTrack))]:list[tab],row=entries.find(e=>e.id===selected)||entries[0]
   selected=row?.id
-  const key=JSON.stringify([b.rev,tab,selected,confirm,others.map(o=>[o.id,o.text,o.on]),g.lakePin?.name,list.Nearby.map(e=>e.id),list.Rumours.length,
-   row?.spot&&[direction(row.spot),impediment(g.w,player(),row.spot),row.spot.here&&row.page.choices.map(c=>requirement(g.w,player(),row,c))],
+  const key=JSON.stringify([b.rev,jRev,jTrack,tab,selected,confirm,others.map(o=>[o.id,o.text,o.on]),g.lakePin?.name,list.Nearby.map(e=>e.id),list.Rumours.length,
+   row?.story&&row?.spot&&[direction(row.spot),impediment(g.w,player(),row.spot),row.spot.here&&row.page.choices.map(c=>requirement(g.w,player(),row,c))],
+   row?.isJob&&[row.entry.task,row.spot?.here,Math.round(row.spot?.range||0)],
    !row?.spot&&row?.story&&bedHere()&&impediment(g.w,player(),position(current()+'.inn')),
    g.p.food>=90&&g.p.hp>=100])
   if(!reset&&key===stamp)return
@@ -222,7 +271,11 @@ export function createQuests(g,api){
   const reading=root.querySelector('article')?.scrollTop||0,trail=root.querySelector('details[open]')
   root.dataset.rev=b.rev
   const links=tabs.map(t=>btn('tab '+t,t+' <span>'+(list[t].length+(t==='Active'?others.length:0))+'</span>','',false,'aria-pressed="'+(tab===t)+'"')).join('')
-  const rows=entries.map(({id,story,spot,record,...o})=>{
+  const rows=entries.map(({id,story,spot,record,isJob,entry,...o})=>{
+   if(isJob){
+    const k=g.jobs.kindInfo(entry.job.kind),label=spot?.here?'Here':spot?.area||k.label
+    return btn('read '+id,icon(k.icon)+'<span>'+tag(label+(record?' · Job':''))+'<b>'+entry.job.title+'</b></span>'+(jTrack===entry.id?pin():''),'q-row',false,'aria-pressed="'+(id===selected)+'"')
+   }
    if(!story)return btn('read '+id,icon(glyph[o.kind])+'<span>'+tag(o.tag)+'<b>'+o.title+'</b></span>'+(o.on?pin():''),'q-row',false,'aria-pressed="'+(id===selected)+'"')
    const start=place(story.pages.start.at)
    const label=spot?.here?'Here':spot?.area||start.area
@@ -231,7 +284,7 @@ export function createQuests(g,api){
   const empty={Nearby:'Follow a rumour to its source or keep exploring the shoreline.',Active:'Nobody is waiting for you. That will not last.',Rumours:'The lake is quiet. New leads may surface as you travel.',Resolved:'Your decisions and their consequences will be kept here.'}
   root.innerHTML=`<header>${icon('compass')}<h2>Quest journal</h2><nav aria-label="Quest lists">${links}</nav></header>
    <div class="q-pages"><aside aria-label="${tab} quests">${rows||tag('No entries')}${tab==='Rumours'&&unheard?'<p class="q-unheard">'+(unheard===1?'One more is':unheard+' more are')+' being told in towns you have not set foot in.</p>':''}</aside>
-   <article aria-live="polite">${row?row.story?detail(row):errandPage(row):'<div class="q-empty">'+icon('lantern')+'<h3>'+tab+'</h3><p>'+empty[tab]+'</p>'+btn('tab Rumours','Browse rumours','q-alt')+'</div>'}</article></div>
+   <article aria-live="polite">${row?row.isJob?jobPage(row):row.story?detail(row):errandPage(row):'<div class="q-empty">'+icon('lantern')+'<h3>'+tab+'</h3><p>'+empty[tab]+'</p>'+btn('tab Rumours','Browse rumours','q-alt')+'</div>'}</article></div>
    <footer><span>Choices are yours &nbsp; · &nbsp; Crew stores are shared</span>${btn('close','<kbd>Tab</kbd> Back to the world')}</footer>`
   root.querySelector('aside').scrollTop=scroll
   if(reset&&focus&&root.querySelector('[data-q="'+focus+'"]')&&!focus.startsWith('choose ')){
@@ -250,6 +303,15 @@ export function createQuests(g,api){
    const list=pages(),b=state()
    let reset=false
    if(pending){
+    const jRev=g.jobs?.state?.().rev||0
+    if(pending.jrev!=null){
+     if(jRev===pending.jrev&&performance.now()<pending.expires)return
+     if(jRev!==pending.jrev){
+      if(pending.cmd==='jabandon'){tab='Active';selected=null;reset=true}
+      if(pending.cmd==='jchoose'){const jid=selected?.startsWith('job:')?selected.slice(4):'';tab=g.jobs?.state?.().done?.[jid]?'Resolved':'Active';reset=true}
+     }
+     pending=null;root.removeAttribute('aria-busy');paint(list,reset);return
+    }
     if(b.rev===pending.rev&&performance.now()<pending.expires)return
     if(b.rev!==pending.rev){
      if(pending.cmd==='choose'){tab=b.done[selected]?'Resolved':'Active';reset=true}
@@ -268,7 +330,7 @@ export function createQuests(g,api){
    const fresh=word&&about.find(id=>!word.has(id));word??=new Set(about)
    if(fresh){word.add(fresh);lastHint=g.clock;api.note('A new rumour  ·  '+quests[fresh].title+'  ·  L');return}
    const near=pages().Nearby.find(e=>e.spot.here&&!heard.has(e.id)&&!e.record&&!impediment(g.w,player(),e.spot))
-   if(near&&g.first?.step!==1&&(near.spot.port==='field'||!b.track)){
+   if(near&&g.first?.step!==1&&(near.spot.port==='field'||!b.track&&!jt)){
     heard.add(near.id);lastHint=g.clock
     const one=g.questFolk?.of(near)
     api.note(near.spot.who||one?(one?.thing?near.page.task:(one?.name||near.spot.name)+' has something on their mind'):near.spot.port==='field'?'L  ·  On the trail  ·  '+near.story.title:near.page.task)
@@ -283,7 +345,7 @@ export function createQuests(g,api){
  }
  function guide(){
   const b=state()
-  if(!b.track)return null
+  if(!b.track&&!jt)return null
   const entry=readQuest(b.track,b),{story,page}=entry
   const spot=position(page.at)
   // A crew recovery immediately retargets the next unclaimed buoy. Never

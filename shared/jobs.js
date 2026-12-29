@@ -1,0 +1,369 @@
+import {cargoNames,carried} from './goods.js'
+import {distance} from './rules.js'
+
+// Side quests written in the region files. Both sides read the same plan;
+// only compact progress (job id, step index, branch choices) goes in the save.
+const {sin,cos,hypot,floor,ceil,max,min}=Math
+const DAY=2400
+
+export const emptyJobs=()=>({rev:0,track:'',open:{},done:{}})
+
+export const jobKinds={
+ delivery:{label:'Delivery',icon:'compass'},
+ hunt:{label:'Hunt',icon:'wood'},
+ mystery:{label:'Mystery',icon:'lantern'},
+ rescue:{label:'Rescue',icon:'people'},
+ race:{label:'Race',icon:'compass'},
+ build:{label:'Build',icon:'wood'},
+ bandits:{label:'Bandits',icon:'people'},
+ escort:{label:'Escort',icon:'people'},
+ collection:{label:'Collection',icon:'food'},
+ wager:{label:'Wager',icon:'food'}
+}
+
+// Registry of places from shared/settle/* (or test fixtures).
+let list=[],byPlace=new Map(),byJob=new Map()
+
+export function setPlaces(places=[]){
+ list=[];byPlace=new Map();byJob=new Map()
+ addPlaces(places)
+}
+export function addPlaces(places=[]){
+ for(const p of places){
+  if(!p?.id)continue
+  if(byPlace.has(p.id))list=list.filter(o=>o.id!==p.id)
+  list.push(p);byPlace.set(p.id,p)
+  for(const j of p.jobs||[]){
+   if(!j?.id)continue
+   const [gp,gi]=String(j.giver||'').includes('.')?j.giver.split('.'):[p.id,j.giver||'']
+   byJob.set(j.id,{...j,_place:p.id,_giver:{place:gp,id:gi}})
+  }
+ }
+}
+export const getPlaces=()=>list
+export const placeById=id=>byPlace.get(id)||null
+export const jobById=id=>byJob.get(id)||null
+export const allJobs=()=>[...byJob.values()]
+export const jobsAt=placeId=>allJobs().filter(j=>j._place===placeId)
+export const jobsForPerson=(placeId,personId)=>allJobs().filter(j=>j._giver.place===placeId&&j._giver.id===personId)
+
+// Lake clock reads 06:12 at world time 0, 2400 s per day.
+export const clockHour=time=>(((time||0)/100+6.2)%24+24)%24
+export function placeWorld(p,lx=0,lz=0){
+ const c=cos(p.yaw||0),n=sin(p.yaw||0)
+ return {x:p.x+c*lx+n*lz,z:p.z-n*lx+c*lz}
+}
+export function spotInPlace(p,target){
+ if(Array.isArray(target))return placeWorld(p,target[0],target[1])
+ const b=(p.buildings||[]).find(o=>o.id===target)
+ if(b){
+  const a=b.a||0
+  return placeWorld(p,(b.x||0)+sin(a)*3.4,(b.z||0)+cos(a)*3.4)
+ }
+ const prop=(p.props||[]).find(o=>o.id===target||o.type===target)
+ if(prop)return placeWorld(p,prop.x||0,prop.z||0)
+ return placeWorld(p,0,0)
+}
+export function personSpot(p,person,time=0){
+ if(!p||!person)return null
+ const h=clockHour(time),day=person.day||[]
+ let pick=day[day.length-1]||null
+ for(const row of day)if(row[0]<=h)pick=row
+ const dest=pick?pick[1]==='home'?person.home:pick[1]:person.home
+ const at=dest?spotInPlace(p,dest):placeWorld(p,0,0)
+ return {...at,act:pick?.[2]||'',placeId:p.id,placeName:p.name,personId:person.id,name:person.name,key:p.id+'.'+person.id,person,place:p}
+}
+export function resolvePerson(ref,homePlace='',time=0){
+ if(!ref||typeof ref!=='string')return null
+ const [pid,id]=ref.includes('.')?ref.split('.'):[homePlace,ref]
+ const p=byPlace.get(pid)
+ const person=p?.people?.find(o=>o.id===id)
+ return person?personSpot(p,person,time):null
+}
+export function stepWorldPos(job,step){
+ const p=step.at?byPlace.get(step.at):job?byPlace.get(job._place):null
+ if(step.at&&p){
+  if(step.x==null&&step.z==null)return {x:p.x,z:p.z,area:p.name}
+  const local=hypot(step.x,step.z)<=max((p.r||60)*2.5,400)
+  const at=local?placeWorld(p,step.x,step.z):{x:step.x,z:step.z}
+  return {...at,area:p.name}
+ }
+ if(step.x!=null&&step.z!=null)return {x:step.x,z:step.z,area:p?.name||'The wilds'}
+ if(p)return {x:p.x,z:p.z,area:p.name}
+ return null
+}
+
+// Goods formatting and cost helpers shared by client and server.
+export const normalizeBundle=bundle=>{
+ if(!bundle||typeof bundle!=='object')return {}
+ const out={}
+ for(const [k,v] of Object.entries(bundle)){
+  const key=k==='marks'?'gold':k
+  if(Number.isFinite(v)&&v>0)out[key]=(out[key]||0)+Math.floor(v)
+ }
+ return out
+}
+export function stepCost(step){
+ if(!step)return {}
+ if(step.do==='bring'){
+  if(typeof step.good==='string')return normalizeBundle({[step.good]:step.n??1})
+  return normalizeBundle(step.good||step.goods)
+ }
+ if(step.do==='mend')return normalizeBundle(step.good||step.goods)
+ return {}
+}
+export function goodName(k,n=1){
+ if(k==='gold'||k==='marks')return n===1?'crown':'crowns'
+ const base=cargoNames[k]||k
+ if(n===1)return base
+ if(base.endsWith('s')||base==='timber'||base==='stone'||base==='iron'||base==='cloth'||base==='grain'||base==='fish'||base==='furs'||base==='maple sugar'||base==='stew'||base==='beacon oil'||base==='leather'||base==='charcoal'||base==='gum'||base==='soapstone'||base==='powder'||base==='shot'||base==='grease'||base==='ink'||base==='laudanum'||base==='spirit'||base==='yarrow'||base==='juniper'||base==='hemlock'||base==='willow'||base==='game meat'||base==='blueberries')return base
+ return base+'s'
+}
+export const bundleText=bundle=>{
+ const clean=normalizeBundle(bundle)
+ return Object.entries(clean).map(([k,n])=>n+' '+goodName(k,n)).join(' · ')
+}
+export const hasCost=(p,cost)=>{
+ const held=carried(p)
+ return Object.entries(normalizeBundle(cost)).every(([k,n])=>(k==='gold'?p.gold||0:held[k]||0)>=n)
+}
+export const missingText=(p,cost)=>{
+ const held=carried(p),need={}
+ for(const [k,n] of Object.entries(normalizeBundle(cost))){
+  const have=k==='gold'?p.gold||0:held[k]||0
+  if(have<n)need[k]=n-have
+ }
+ return Object.keys(need).length?'Need '+bundleText(need):''
+}
+
+// Flatten a job's step tree along saved branch choices. Stops right after any
+// undecided choose step so future branches stay hidden until picked.
+export function flattenSteps(steps,branches=[]){
+ const list=[],history=[]
+ let bi=0,end='',reward=null,after='',changes=null,blocked=false
+ function walk(arr){
+  for(const st of arr||[]){
+   if(blocked)return
+   list.push(st)
+   if(st.do==='choose'){
+    if(bi<branches.length){
+     const idx=branches[bi++],opts=st.options||[]
+     const opt=opts[idx]||opts[0]
+     if(opt){
+      history.push({step:st,choice:idx,opt})
+      if(opt.end)end=opt.end
+      if(opt.reward)reward=opt.reward
+      if(opt.after)after=opt.after
+      if(opt.changes)changes=opt.changes
+      if(opt.then?.length)walk(opt.then)
+     }
+    }else blocked=true
+   }
+  }
+ }
+ walk(steps)
+ return {list,used:bi,end,reward,after,changes,history}
+}
+
+export function readJob(id,book){
+ const job=byJob.get(id)
+ if(!job)return null
+ const done=book?.done?.[id]||null,record=done?null:book?.open?.[id]||null
+ const branches=done?(Array.isArray(done)?done:done.b||[]):record?.b||[]
+ const flat=flattenSteps(job.steps,branches)
+ const reward=normalizeBundle(flat.reward||job.reward)
+ const after=flat.after||job.after||''
+ const changes=flat.changes||job.changes||null
+ const end=(typeof done==='string'?done:done?.e)||flat.end||''
+ if(done){
+  const logs=buildLogs(flat.list,flat.list.length,branches)
+  return {id,job,done,record:null,step:null,index:flat.list.length,total:flat.list.length,end,reward,after,changes,logs}
+ }
+ if(!record)return {id,job,done:null,record:null,step:null,offer:true,index:0,total:flat.list.length,end:'',reward,after,changes,logs:[]}
+ const index=min(max(0,record.s||0),flat.list.length)
+ const step=flat.list[index]||null
+ const logs=buildLogs(flat.list,index,branches)
+ return {id,job,done:null,record,step,index,total:flat.list.length,end,reward,after,changes,logs}
+}
+function buildLogs(list,upto,branches){
+ const out=[];let bi=0
+ for(let i=0;i<min(upto,list.length);i++){
+  const st=list[i]
+  if(st.do==='choose'){
+   const opt=(st.options||[])[branches[bi++]]
+   if(opt)out.push(opt.log||opt.say)
+  }else if(st.log)out.push(st.log)
+ }
+ return out
+}
+
+// Enumerate every branch path through a job (used by tests and validators).
+export function allBranches(job){
+ const paths=[]
+ function walk(steps,b,depth){
+  if(depth>12)throw Error('Cyclic job '+job.id)
+  for(let i=0;i<(steps||[]).length;i++){
+   const st=steps[i]
+   if(st.do==='choose'){
+    const rest=steps.slice(i+1)
+    for(let k=0;k<(st.options||[]).length;k++){
+     walk([...(st.options[k].then||[]),...rest],[...b,k],depth+1)
+    }
+    return
+   }
+  }
+  paths.push(b)
+ }
+ walk(job.steps||[],[],0)
+ return paths.length?paths:[[]]
+}
+
+export function parcelOf(w,playerId,jobId){
+ const all=w?.province?.jobs?.parcels||{}
+ return Object.values(all).find(o=>o.owner===playerId&&o.jobId===jobId)||null
+}
+export function escortOf(w,playerId,jobId){
+ const all=w?.province?.jobs?.escorts||{}
+ return Object.values(all).find(o=>o.owner===playerId&&o.jobId===jobId)||null
+}
+
+export function stepTarget(entry,time=0,w=null,playerId=0){
+ const {job,step}=entry
+ if(!step){
+  const g=resolvePerson(job.giver,job._place,time)
+  return g?{x:g.x,z:g.z,r:5.5,name:g.name,area:g.placeName,who:g.person,personKey:g.key,kind:'giver'}:null
+ }
+ if(step.do==='find'||step.do==='mend'){
+  const at=stepWorldPos(job,step)
+  return at?{...at,r:step.r||4.5,name:step.label||(step.do==='mend'?'Mend':'Inspect'),kind:step.do}:null
+ }
+ if(step.do==='ask'){
+  const g=resolvePerson(step.who,job._place,time)
+  return g?{x:g.x,z:g.z,r:5.5,name:g.name,area:g.placeName,who:g.person,personKey:g.key,kind:'ask'}:null
+ }
+ if(step.do==='bring'){
+  const g=resolvePerson(step.to,job._place,time)
+  return g?{x:g.x,z:g.z,r:5.5,name:g.name,area:g.placeName,who:g.person,personKey:g.key,kind:'bring'}:null
+ }
+ if(step.do==='carry'){
+  const bag=playerId&&parcelOf(w,playerId,job.id)
+  if(bag?.dropped)return {x:bag.x,z:bag.z,r:3.5,name:step.parcel||'Parcel',area:byPlace.get(job._place)?.name||'Ground',kind:'parcel',parcel:bag}
+  const g=resolvePerson(step.to,job._place,time)
+  return g?{x:g.x,z:g.z,r:5.5,name:g.name,area:g.placeName,who:g.person,personKey:g.key,kind:'carry'}:null
+ }
+ if(step.do==='choose'){
+  if(step.who){
+   const g=resolvePerson(step.who,job._place,time)
+   return g?{x:g.x,z:g.z,r:5.5,name:g.name,area:g.placeName,who:g.person,personKey:g.key,kind:'choose'}:null
+  }
+  if(step.at||step.x!=null){
+   const at=stepWorldPos(job,step)
+   return at?{...at,r:step.r||5.5,name:step.label||'Decide',kind:'choose'}:null
+  }
+  const home=byPlace.get(job._place)
+  return {anywhere:true,name:'Decide',area:home?.name||'',kind:'choose'}
+ }
+ if(step.do==='hunt'){
+  const at=stepWorldPos(job,step)
+  return at?{...at,r:step.r||120,name:step.animal||'Quarry',kind:'hunt'}:null
+ }
+ if(step.do==='clear'){
+  const at=stepWorldPos(job,step)
+  return at?{...at,r:step.r||36,name:step.who||'Armed camp',kind:'clear'}:null
+ }
+ if(step.do==='reach'){
+  const at=stepWorldPos(job,step)
+  return at?{...at,r:step.r||12,name:step.label||'Finish',kind:'reach'}:null
+ }
+ if(step.do==='escort'){
+  const esc=playerId&&escortOf(w,playerId,job.id)
+  if(!esc){
+   const g=resolvePerson(step.who,job._place,time)
+   return g?{x:g.x,z:g.z,r:5.5,name:g.name,area:g.placeName,who:g.person,personKey:g.key,kind:'escortStart'}:null
+  }
+  const destPlace=byPlace.get(step.to)
+  if(destPlace)return {x:destPlace.x,z:destPlace.z,r:step.r||max(16,(destPlace.r||40)*.5),name:destPlace.name,area:destPlace.name,kind:'escort'}
+  const g=resolvePerson(step.to,job._place,time)
+  if(g)return {x:g.x,z:g.z,r:step.r||8,name:g.name,area:g.placeName,who:g.person,personKey:g.key,kind:'escort'}
+  if(step.x!=null&&step.z!=null)return {x:step.x,z:step.z,r:step.r||12,name:step.label||'Destination',area:'The wilds',kind:'escort'}
+ }
+ return null
+}
+
+export function locateJob(entry,p,time=0,w=null){
+ const target=stepTarget(entry,time,w,p?.id||0)
+ if(!target)return {target:null,range:Infinity,here:false,area:'',name:''}
+ if(target.anywhere)return {target,range:0,here:true,area:target.area,name:target.name}
+ const q=p?.travel||p?.ship||p
+ if(!q||!Number.isFinite(q.x))return {target,range:Infinity,here:false,area:target.area||'',name:target.name||''}
+ const range=distance(q,target)
+ const here=!!p?.travel&&!p.travel.swim&&range<=target.r
+ return {target,range,here,area:target.area||'',name:target.name||'',who:target.who,personKey:target.personKey}
+}
+
+export const metres=n=>!Number.isFinite(n)?'':n>999?(n/1000).toFixed(1)+' km':ceil(n)+' m'
+
+// Plain words: what to do, how far, what for.
+export function stepTask(entry,p,w){
+ const {step,record,job}=entry
+ if(!step)return 'Talk to '+(resolvePerson(job.giver,job._place,w?.time)?.name||'the giver')
+ switch(step.do){
+  case 'find':return step.label||'Look around'
+  case 'ask':{
+   const g=resolvePerson(step.who,job._place,w?.time)
+   return 'Talk to '+(g?.name||step.who)
+  }
+  case 'bring':{
+   const g=resolvePerson(step.to,job._place,w?.time),cost=stepCost(step)
+   return 'Bring '+bundleText(cost)+' to '+(g?.name||step.to)
+  }
+  case 'carry':{
+   const bag=p?.id&&parcelOf(w,p.id,job.id)
+   if(bag?.dropped)return 'Pick up '+(step.parcel||'the parcel')
+   const g=resolvePerson(step.to,job._place,w?.time)
+   return 'Carry '+(step.parcel||'the parcel')+' to '+(g?.name||step.to)
+  }
+  case 'hunt':{
+   const n=step.n||1,got=record?.n||0
+   return 'Hunt '+n+' '+(step.animal||'quarry')+' ('+got+'/'+n+')'
+  }
+  case 'clear':{
+   const n=step.n||1,got=record?.n||0
+   return 'Drive off '+(step.who||'armed men')+' ('+got+'/'+n+')'
+  }
+  case 'escort':{
+   const g=resolvePerson(step.who,job._place,w?.time)
+   const to=byPlace.get(step.to)?.name||resolvePerson(step.to,job._place,w?.time)?.name||step.label||'destination'
+   return 'Escort '+(g?.name||step.who)+' to '+to
+  }
+  case 'reach':{
+   const left=record?.t?max(0,ceil(step.within-(w.time-record.t))):step.within
+   return (step.label||'Reach the mark')+(step.within?' · '+left+' s left':'')
+  }
+  case 'mend':return (step.label||'Mend')+' ('+bundleText(stepCost(step))+')'
+  case 'choose':return step.label||'Make a choice'
+  default:return job.title
+ }
+}
+export function guideLine(entry,p,w){
+ const spot=locateJob(entry,p,w?.time,w)
+ const task=stepTask(entry,p,w)
+ const dist=spot.here?'Here':Number.isFinite(spot.range)?metres(spot.range):''
+ const pay=bundleText(entry.reward)
+ const parts=[task,dist,pay?'For '+pay:''].filter(Boolean)
+ return {title:entry.job.title,text:parts.join(' · '),target:spot.target&&!spot.target.anywhere?{x:spot.target.x,z:spot.target.z,name:spot.name}:null,person:!!spot.who,spot}
+}
+
+// What mark sits over a person's head: active step target ('step') beats a new offer ('offer').
+export function personMark(placeId,personId,book,w,playerId=0){
+ const key=placeId+'.'+personId
+ for(const id of Object.keys(book?.open||{})){
+  const e=readJob(id,book);if(!e?.step)continue
+  const t=stepTarget(e,w?.time,w,playerId)
+  if(t?.personKey===key)return 'step'
+ }
+ for(const j of jobsForPerson(placeId,personId)){
+  if(!book?.open?.[j.id]&&!book?.done?.[j.id])return 'offer'
+ }
+ return ''
+}

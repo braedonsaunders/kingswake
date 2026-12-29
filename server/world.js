@@ -43,6 +43,7 @@ import {resetCombat} from './combat.js'
 import {kitAction} from './kit.js'
 import {diveAction} from './dives.js'
 import {questAction} from './quests.js'
+import {initJobs,joinJobs,leaveJobs,jobAction,tickJobs} from './jobs.js'
 import {fallOff} from './curios.js'
 import {marbleAction} from './youngsters.js'
 import {joinManitou,tickManitou} from './manitou.js'
@@ -112,7 +113,7 @@ export class World{
   resettle(this,saved)
   this.checkThaw=true;checkIce(this)
   initAngling(this)
-  initPlaces(this);initDealers(this,saved)
+  initPlaces(this);initJobs(this);initDealers(this,saved)
   initRaces(this,saved?.ghosts);initArchery(this);initThieves(this)
  }
  // Tests want to hear about it when something breaks. A lake with people on it
@@ -131,7 +132,7 @@ export class World{
   initKit(p)
   joinNavy(this,p)
   joinAngling(this,p)
-  joinPlaces(p);joinManitou(p)
+  joinPlaces(p);joinJobs(this,p);joinManitou(p)
   p.race=null;p.soar=false;delete p.resting;delete p.down;delete p.lifting;delete p.doing;delete p.ping;delete p.sign;if(p.ship)p.ship.racing=false
   p.realm??=traveler()
   this.active.set(p.id,p);this.still.delete(p.id)
@@ -141,7 +142,7 @@ export class World{
   seenBy(this,p,()=>safeThaw(this,p,true))
   return p
  }
- remove(p){parkRide(this,p);seenBy(this,p,()=>safeThaw(this,p));pauseWarrant(p);this.openChests.delete(p.id);farewell(this,p);leaveAngling(this,p);leaveRoad(this,p);leaveNavy(this,p);this.active.delete(p.id);this.still.delete(p.id);this.cool.delete(p.id)}
+ remove(p){parkRide(this,p);seenBy(this,p,()=>safeThaw(this,p));pauseWarrant(p);this.openChests.delete(p.id);farewell(this,p);leaveJobs(this,p);leaveAngling(this,p);leaveRoad(this,p);leaveNavy(this,p);this.active.delete(p.id);this.still.delete(p.id);this.cool.delete(p.id)}
  // What a person has seen and carries home is theirs. It travels on its own.
  tell(p){tell(this,p)}
  // Who lives in a town and what they are at is told once, when it changes.
@@ -185,6 +186,7 @@ export class World{
   if(a.type==='bottle')return takeBottle(this,p,a.id)
   if(a.type==='dive')return diveAction(this,p,a)
   if(a.type==='quest')return questAction(this,p,a)
+  if(a.type==='job')return jobAction(this,p,a)
   if(a.type==='site')return siteAction(this,p,a)
   if(a.type==='marble')return marbleAction(this,p,a)
   if(a.type==='off')return fallOff(this,p)
@@ -298,7 +300,7 @@ export class World{
   checkIce(this)
   this.safe('shops',()=>tickShops(this))
   if(!(++this.beats%10))this.safe('farms',()=>tidyFarms(this))
-  for(const part of [tickSoar,tickTransport,tickTraffic,underway,tickNavy,tickRealm,workOutposts,tickHolds,tickSteamers,tickBoarders,tickMarches,tickAngling,tickFlights,tickCards,tickPlaces,tickManitou,tickDrift,tickRaces,tickArchery,tickThieves,tickSkies,tickTunes,tickFallen,tickDoing,tickCompany,tickSkiffs,tickBody,tickMeals,tickWaypoints])this.safe(part.name,()=>part(this))
+  for(const part of [tickSoar,tickTransport,tickTraffic,underway,tickNavy,tickRealm,workOutposts,tickHolds,tickSteamers,tickBoarders,tickMarches,tickAngling,tickFlights,tickCards,tickPlaces,tickJobs,tickManitou,tickDrift,tickRaces,tickArchery,tickThieves,tickSkies,tickTunes,tickFallen,tickDoing,tickCompany,tickSkiffs,tickBody,tickMeals,tickWaypoints])this.safe(part.name,()=>part(this))
   syncStorage(this)
  }
 }

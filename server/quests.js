@@ -46,6 +46,7 @@ export function questAction(game,p,a){
  if(op==='track'){
   if(!entry.record&&entry.page.at==='field')return
   book.track=book.track===id?'':id
+  if(book.track&&p.jobs?.track){p.jobs.track='';p.jobs.rev=(p.jobs.rev||0)+1}
  }else if(op==='abandon'&&entry.record){
   delete book.open[id]
   if(book.track===id)book.track=''
@@ -59,7 +60,7 @@ export function questAction(game,p,a){
   if(reason)return fail(reason)
   const record=book.open[id]??={path:[],base:counts(p)}
   record.path.push(a.choice)
-  if(choice.to)book.track=id
+  if(choice.to){book.track=id;if(p.jobs?.track){p.jobs.track='';p.jobs.rev=(p.jobs.rev||0)+1}}
   else{
    debit(p,choice.cost||{})
    for(const [k,v] of Object.entries(choice.give)){

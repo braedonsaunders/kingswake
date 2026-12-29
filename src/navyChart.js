@@ -591,7 +591,7 @@ export function mapTools(chart){
    }
   }
   // A place someone has marked in the lake book shows on every chart.
-  const pin=game.p?.waypoint||game.lakePin
+  const pin=game.p?.waypoint||game.lakePin||game.jobs?.pin?.()
   if(pin&&!game.p?.waypoint){
    const x=sx(pin.x),y=sz(pin.z)
    c.strokeStyle='#241509';c.fillStyle=red;c.lineWidth=1.5

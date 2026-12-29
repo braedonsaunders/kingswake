@@ -1,0 +1,4 @@
+#q-book .q-job-badge{display:inline-block;padding:2px 7px;margin-left:8px;border:1px solid #e1bf8566;font:500 12px/1.2 var(--small);letter-spacing:.1em;text-transform:uppercase;color:#f1d396;background:#d2a25918}
+#q-book .q-job-reward{font:500 15px/1.4 var(--small);letter-spacing:.06em;color:var(--q-glow);margin:10px 0 4px}
+#q-book .q-job-log{margin:16px 0 0;padding:0;list-style:none}
+#q-book .q-job-log li{padding:7px 0 7px 14px;border-left:2px solid var(--q-line);color:#cad5ce;font-size:15px;margin:6px 0}

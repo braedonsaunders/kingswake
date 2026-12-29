@@ -308,6 +308,8 @@ export async function crossing(g,view,api){
   }
   const fixture=g.door()||g.workshop.interact()
   if(fixture)add(1.9,null,{text:fixture[0],go:fixture[1]})
+  const sideJob=g.jobs?.offer?.()
+  if(sideJob)add(.88,sideJob.at,{focus:sideJob.focus,text:sideJob.text,go:sideJob.go})
   const spot=g.sites.at()
   if(spot)add(.95,spot.at,{focus:true,text:(typeof spot.mark.label==='function'?spot.mark.label(g):spot.mark.label)+(spot.mark.steps&&spot.site.winds?` <span class="hint">facing ${spot.site.winds[g.w.province.sites?.state[spot.site.id+'.'+spot.mark.id]||0]}</span>`:''),go:()=>handle(spot)})
   const shopOffer=g.shops.offer()
@@ -544,10 +546,10 @@ export async function crossing(g,view,api){
   const danger=roadThreat(w,q)
   const site=marches.find(c=>distance(c,q)<19&&!v.encounters?.[c.id]?.looted)
   // Somebody you have asked after comes before anywhere you meant to go.
-  const seek=!danger&&g.town.seeking(),chosen=g.first.step>0&&(g.hunt||g.shorePin||g.picked||g.quests.pinned()||g.lakePin&&g.lakePin.name!==empty.name)
+  const seek=!danger&&g.town.seeking(),chosen=g.first.step>0&&(g.hunt||g.shorePin||g.picked||g.quests.pinned()||g.jobs?.pinned?.()||g.lakePin&&g.lakePin.name!==empty.name)
   if(chosen&&g.lakePin?.name===empty.name)g.lakePin=null
   const begin=(q.aboard||q.gang)&&g.first.guide()||g.boarders.guide()||g.steam.guide()||g.raids.guide()||!danger&&g.farms.guide()||!danger&&!seek&&!chosen&&g.first.guide(),pin=!begin&&!seek&&(site||v.builds.find(b=>b.id===g.shorePin)||(g.hunt&&hunt)||g.lakePin)
-  const clue=!pin&&!danger&&g.quests.guide(),home=seek||!pin&&!danger&&!g.quests.pinned?.()&&g.town.guide(),story=begin||home||clue,person=!!seek
+  const clue=!pin&&!danger&&(g.jobs?.guide?.()||g.quests.guide()),home=seek||!pin&&!danger&&!g.quests.pinned?.()&&!g.jobs?.pinned?.()&&g.town.guide(),story=begin||home||clue,person=!!seek||!!clue?.person
   const steps=q.swim&&town&&{...town.world(0,town.tip+4.3),y:0}
   const grip=(q.swim||q.wade>.55)&&pierLanding(town,q,g.w.province,chart)
   const target=q.swim?(grip?null:steps):g.youngsters.goal()||(pin?pin.here?null:pin:story?story.target:goal[2])

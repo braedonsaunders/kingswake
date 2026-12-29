@@ -1,0 +1,341 @@
+import {test} from 'node:test'
+import assert from 'node:assert/strict'
+import {World} from '../server/world.js'
+import {carried} from '../shared/goods.js'
+import {
+ setPlaces,getPlaces,jobById,readJob,allBranches,locateJob,stepTarget,
+ guideLine,personMark,emptyJobs,bundleText,stepCost,parcelOf
+} from '../shared/jobs.js'
+
+// Three invented test jobs covering find, ask, bring, carry, choose + branches,
+// and persistent world changes, in the exact shape shared/settle/* uses.
+const samplePlaces=[
+ {
+  id:'alder',name:'Alder Cove',kind:'village',x:400,z:300,r:65,yaw:0,
+  buildings:[
+   {id:'pier',kind:'wharf',x:0,z:-24,a:0},
+   {id:'hall',kind:'cottage',x:12,z:8,a:0},
+   {id:'shed',kind:'storehouse',x:-14,z:6,a:0}
+  ],
+  props:[{id:'well',type:'well',x:2,z:2}],
+  people:[
+   {id:'maren',name:'Maren',trade:'wharf clerk',home:'pier',day:[[6,'pier','tallies crates'],[19,'home','rests']]},
+   {id:'bram',name:'Bram',trade:'cooper',home:'shed',day:[[6,'shed','binds staves'],[19,'home','rests']]},
+   {id:'nora',name:'Nora',trade:'elder',home:'hall',day:[[6,'hall','keeps accounts'],[19,'home','rests']]}
+  ],
+  jobs:[
+   {
+    id:'test_ledger',giver:'maren',kind:'mystery',title:'The Missing Ledger',
+    offer:'Someone lifted my tally book off the wharf before dawn. Check the well and ask Bram if he saw a stranger.',
+    ask:'I will look into it.',
+    steps:[
+     {do:'find',at:'alder',x:2,z:2,r:4.5,label:'Check the well',text:'Wet ink stains the stone rim beside the bucket.',log:'Found fresh ink on the well stones.'},
+     {do:'ask',who:'bram',text:'Bram admits he took the ledger by mistake with his hoop tally, and begs you to keep it quiet.',log:'Bram admitted he had the ledger.'},
+     {do:'choose',who:'maren',label:'Report to Maren',text:'Maren holds out her hand for the ledger and asks who took it.',options:[
+      {
+       say:'Hand it back and name Bram.',
+       log:'You told Maren that Bram took it.',
+       end:'named',
+       reward:{marks:18,cloth:2},
+       after:'Maren nods stiffly and docks Bram a crate of staves.',
+       changes:{docked:'bram'}
+      },
+      {
+       say:'Say you found it beside the well.',
+       log:'You covered for Bram.',
+       end:'covered',
+       then:[
+        {do:'ask',who:'bram',text:'Bram slips you a bundle of seasoned wood in gratitude.',log:'Bram thanked you quietly.'}
+       ],
+       reward:{marks:12,wood:3},
+       after:'Maren is relieved to have her ledger back; Bram owes you a favour.',
+       changes:{owed:'bram'}
+      }
+     ]}
+    ],
+    reward:{marks:10},
+    after:'The wharf tallies are back in order.'
+   },
+   {
+    id:'test_cask',giver:'bram',kind:'delivery',title:'Salt for the Shed',
+    offer:'Bring me three timber and two cloth, then carry this sealed cask over to Nora at the hall.',
+    ask:'I can haul it.',
+    steps:[
+     {do:'bring',to:'bram',good:{wood:3,cloth:2},text:'Bram checks the planks and folds the canvas.',log:'Delivered timber and cloth to Bram.'},
+     {do:'carry',to:'nora',parcel:'sealed cask',text:'Nora signs for the cask and taps the lid.',log:'Carried the sealed cask to Nora.'}
+    ],
+    reward:{marks:22,stew:2},
+    after:'Nora has the provisions stowed before the squall.'
+   },
+   {
+    id:'test_pegs',giver:'nora',kind:'collection',title:'Pegs for the Hall',
+    offer:'I need four wood pegs for the shutters before the wind rises.',
+    ask:'I will bring them.',
+    steps:[
+     {do:'bring',to:'nora',good:'peg',n:4,text:'Nora pockets the pegs and nods.',log:'Brought four wood pegs to Nora.'}
+    ],
+    reward:{marks:14,whitefish:2},
+    after:'The shutters will hold through the night.'
+   }
+  ]
+ }
+]
+
+function fixture(){
+ setPlaces(samplePlaces)
+ const messages=[],game=new World(undefined,m=>messages.push(m))
+ const p=game.add('birch','Birch'),b=game.add('poppy','Poppy')
+ p.travel={x:400,y:2,z:300,yaw:0,steps:0}
+ b.travel={x:400,y:2,z:300,yaw:0,steps:0}
+ return {game,p,b,messages,w:game.w}
+}
+const pkt=(p,id,op,extra={})=>({type:'job',rev:p.jobs?.rev||0,id,op,...extra})
+function standAt(p,at){
+ p.travel={x:at.x,y:2,z:at.z,yaw:0,swim:false,steps:10}
+}
+function moveToJob(game,p,id){
+ const e=readJob(id,p.jobs||emptyJobs())
+ const t=stepTarget(e,game.w.time,game.w,p.id)
+ assert(t&&!t.anywhere,'expected world target for '+id)
+ standAt(p,t)
+ return t
+}
+function reject(game,p,a){
+ const before=JSON.stringify({jobs:p.jobs,gold:p.gold,goods:p.goods,parcels:game.w.province.jobs.parcels,changes:game.w.province.jobs.changes})
+ game.action(p,a)
+ const after=JSON.stringify({jobs:p.jobs,gold:p.gold,goods:p.goods,parcels:game.w.province.jobs.parcels,changes:game.w.province.jobs.changes})
+ assert.equal(after,before,'expected rejection for '+JSON.stringify(a))
+}
+
+test('Play find, ask, and choose on every branch with world changes and goods accounting',()=>{
+ const {game,p,w}=fixture()
+ const job=jobById('test_ledger')
+ const branches=allBranches(job)
+ assert.deepEqual(branches,[[0],[1]])
+
+ for(const path of branches){
+  p.jobs=emptyJobs()
+  w.province.jobs.changes={}
+  const beforeGold=p.gold,beforeGoods={...carried(p)}
+
+  // Overhead mark shows offer on Maren before accept.
+  assert.equal(personMark('alder','maren',p.jobs,w,p.id),'offer')
+  assert.equal(personMark('alder','bram',p.jobs,w,p.id),'offer')
+
+  // Decline does not mutate state and allows returning later.
+  moveToJob(game,p,'test_ledger')
+  game.action(p,pkt(p,'test_ledger','decline'))
+  assert.equal(p.jobs.rev,0)
+  assert(!p.jobs.open.test_ledger)
+
+  // Accept at Maren.
+  game.action(p,pkt(p,'test_ledger','accept'))
+  assert.equal(p.jobs.rev,1)
+  assert.equal(p.jobs.track,'test_ledger')
+  assert.equal(personMark('alder','maren',p.jobs,w,p.id),'')
+
+  // Guide line reads in plain words: what to do, how far, what for.
+  const guide=guideLine(readJob('test_ledger',p.jobs),p,w)
+  assert.match(guide.text,/Check the well/)
+  assert.match(guide.text,/For 10 crowns/)
+
+  // Step 0: find at the well.
+  moveToJob(game,p,'test_ledger')
+  game.action(p,pkt(p,'test_ledger','step'))
+  assert.equal(p.jobs.open.test_ledger.s,1)
+  assert.equal(personMark('alder','bram',p.jobs,w,p.id),'step')
+
+  // Step 1: ask Bram.
+  moveToJob(game,p,'test_ledger')
+  game.action(p,pkt(p,'test_ledger','step'))
+  assert.equal(p.jobs.open.test_ledger.s,2)
+  assert.equal(personMark('alder','maren',p.jobs,w,p.id),'step')
+
+  // Step 2: choose at Maren.
+  moveToJob(game,p,'test_ledger')
+  game.action(p,pkt(p,'test_ledger','step',{choice:path[0]}))
+
+  if(path[0]===0){
+   assert(!p.jobs.open.test_ledger)
+   assert.deepEqual(p.jobs.done.test_ledger,{b:[0],e:'named'})
+   assert.equal(p.gold,beforeGold+18)
+   assert.equal(carried(p).cloth,(beforeGoods.cloth||0)+2)
+   assert.equal(w.province.jobs.changes.test_ledger.docked,'bram')
+  }else{
+   // Branch 1 adds an extra ask step before finishing.
+   assert.equal(p.jobs.open.test_ledger.s,3)
+   moveToJob(game,p,'test_ledger')
+   game.action(p,pkt(p,'test_ledger','step'))
+   assert(!p.jobs.open.test_ledger)
+   assert.deepEqual(p.jobs.done.test_ledger,{b:[1],e:'covered'})
+   assert.equal(p.gold,beforeGold+12)
+   assert.equal(carried(p).wood,(beforeGoods.wood||0)+3)
+   assert.equal(w.province.jobs.changes.test_ledger.owed,'bram')
+  }
+  assert.equal(p.jobs.track,'')
+  assert.equal(personMark('alder','maren',p.jobs,w,p.id),'')
+ }
+})
+
+test('Bring deducts real goods, carry creates droppable/pickable parcel, and rewards use goods.js',()=>{
+ const {game,p,w}=fixture()
+ p.goods.wood=5;p.goods.cloth=4
+ const startGold=p.gold,startStew=carried(p).stew||0
+
+ // Accept Bram's job.
+ moveToJob(game,p,'test_cask')
+ game.action(p,pkt(p,'test_cask','accept'))
+ assert.equal(p.jobs.open.test_cask.s,0)
+
+ // Step 0: bring 3 wood + 2 cloth to Bram.
+ moveToJob(game,p,'test_cask')
+ game.action(p,pkt(p,'test_cask','step'))
+ assert.equal(p.goods.wood,2)
+ assert.equal(p.goods.cloth,2)
+ assert.equal(p.jobs.open.test_cask.s,1)
+
+ // Parcel should now be live and carried by player.
+ const bag=parcelOf(w,p.id,'test_cask')
+ assert(bag&&!bag.dropped&&bag.carrier===p.id)
+
+ // Drop the parcel mid-way and verify delivery fails without it.
+ standAt(p,{x:405,z:305})
+ game.action(p,pkt(p,'test_cask','dropParcel'))
+ assert.equal(bag.dropped,true)
+ assert.equal(bag.carrier,0)
+ assert.deepEqual(p.jobs.open.test_cask.d,[405,305])
+
+ // Target now points back to the dropped parcel.
+ const dropTarget=stepTarget(readJob('test_cask',p.jobs),w.time,w,p.id)
+ assert.equal(dropTarget.kind,'parcel')
+
+ // Standing at Nora without the parcel must fail.
+ const noraSpot=stepTarget({job:jobById('test_cask'),step:{do:'ask',who:'nora'}},w.time,w,p.id)
+ standAt(p,noraSpot)
+ reject(game,p,pkt(p,'test_cask','step'))
+
+ // Picking up from too far fails, moving back to the parcel succeeds.
+ reject(game,p,pkt(p,'test_cask','pickupParcel'))
+ standAt(p,{x:405,z:305})
+ game.action(p,pkt(p,'test_cask','pickupParcel'))
+ assert.equal(bag.dropped,false)
+ assert.equal(bag.carrier,p.id)
+ assert.equal(p.jobs.open.test_cask.d,undefined)
+
+ // Deliver to Nora.
+ moveToJob(game,p,'test_cask')
+ game.action(p,pkt(p,'test_cask','step'))
+ assert(!p.jobs.open.test_cask)
+ assert.equal(p.jobs.done.test_cask,1)
+ assert.equal(parcelOf(w,p.id,'test_cask'),null)
+ assert.equal(p.gold,startGold+22)
+ assert.equal(carried(p).stew,startStew+2)
+})
+
+test('Abandon cleans up parcel and allows restart; tracking is mutually exclusive with story quests',()=>{
+ const {game,p,w}=fixture()
+ p.goods.wood=3;p.goods.cloth=2
+ p.quests={rev:2,track:'lamp',open:{lamp:{p:'start'}},done:{}}
+
+ moveToJob(game,p,'test_cask')
+ game.action(p,pkt(p,'test_cask','accept'))
+ assert.equal(p.jobs.track,'test_cask')
+ assert.equal(p.quests.track,'')
+
+ // Advance to carry so a parcel is spawned, then abandon.
+ moveToJob(game,p,'test_cask')
+ game.action(p,pkt(p,'test_cask','step'))
+ assert(parcelOf(w,p.id,'test_cask'))
+ game.action(p,pkt(p,'test_cask','abandon'))
+ assert(!p.jobs.open.test_cask)
+ assert(!p.jobs.done.test_cask)
+ assert.equal(p.jobs.track,'')
+ assert.equal(parcelOf(w,p.id,'test_cask'),null)
+
+ // Can accept again cleanly after abandoning.
+ moveToJob(game,p,'test_cask')
+ game.action(p,pkt(p,'test_cask','accept'))
+ assert.equal(p.jobs.open.test_cask.s,0)
+
+ // Tracking a story quest clears p.jobs.track.
+ game.action(p,{type:'quest',id:'lamp',op:'track',rev:p.quests.rev})
+ assert.equal(p.quests.track,'lamp')
+ assert.equal(p.jobs.track,'')
+})
+
+test('Anti-cheat validation rejects stale rev, remote interaction, missing goods, bad choice, absent NPC, and swimming',()=>{
+ const {game,p,w}=fixture()
+
+ // Remote accept rejected.
+ standAt(p,{x:0,z:0})
+ reject(game,p,pkt(p,'test_pegs','accept'))
+
+ // Absent NPC rejected.
+ moveToJob(game,p,'test_pegs')
+ w.province.casualties??={};w.province.casualties['alder.nora']={back:w.time+500}
+ reject(game,p,pkt(p,'test_pegs','accept'))
+ delete w.province.casualties['alder.nora']
+
+ // Swimming rejected.
+ p.travel.swim=true
+ reject(game,p,pkt(p,'test_pegs','accept'))
+ p.travel.swim=false
+
+ // Accept at Nora.
+ const acceptPkt=pkt(p,'test_pegs','accept')
+ game.action(p,acceptPkt)
+ // Stale rev replay rejected.
+ reject(game,p,acceptPkt)
+
+ // Missing goods (need 4 peg, have 0) rejected.
+ reject(game,p,pkt(p,'test_pegs','step'))
+
+ // Give 4 pegs and complete.
+ p.goods.peg=4
+ game.action(p,pkt(p,'test_pegs','step'))
+ assert.equal(p.goods.peg,0)
+ assert.equal(p.jobs.done.test_pegs,1)
+ assert.equal(carried(p).whitefish,2)
+
+ // Out-of-range choice index rejected on choose step.
+ moveToJob(game,p,'test_ledger')
+ game.action(p,pkt(p,'test_ledger','accept'))
+ moveToJob(game,p,'test_ledger');game.action(p,pkt(p,'test_ledger','step'))
+ moveToJob(game,p,'test_ledger');game.action(p,pkt(p,'test_ledger','step'))
+ moveToJob(game,p,'test_ledger')
+ reject(game,p,pkt(p,'test_ledger','step',{choice:9}))
+ reject(game,p,pkt(p,'test_ledger','step',{choice:-1}))
+})
+
+test('Save and reload preserves jobs, restores dropped parcels, and tolerates old saves and edited or removed jobs',()=>{
+ const {game,p,w}=fixture()
+ p.goods.wood=3;p.goods.cloth=2
+ moveToJob(game,p,'test_cask')
+ game.action(p,pkt(p,'test_cask','accept'))
+ moveToJob(game,p,'test_cask')
+ game.action(p,pkt(p,'test_cask','step'))
+ standAt(p,{x:408,z:302})
+ game.action(p,pkt(p,'test_cask','dropParcel'))
+
+ // Inject a removed job id into open/done/track and an old-style save without p.jobs.
+ p.jobs.open.deleted_job={s:5,b:[2]}
+ p.jobs.done.deleted_done=1
+ const snap=game.save()
+ delete snap.people.poppy.jobs
+
+ const game2=new World(snap)
+ const p2=game2.add('birch','Birch')
+ const b2=game2.add('poppy','Poppy')
+
+ // Rejoined player gets their dropped parcel restored cleanly.
+ const bag2=parcelOf(game2.w,p2.id,'test_cask')
+ assert(bag2&&bag2.dropped&&bag2.x===408&&bag2.z===302)
+ // Removed jobs return null without throwing.
+ assert.equal(readJob('deleted_job',p2.jobs),null)
+ assert.equal(readJob('deleted_done',p2.jobs),null)
+ // Player from old save without p.jobs can accept jobs normally.
+ assert.equal(b2.jobs,undefined)
+ moveToJob(game2,b2,'test_pegs')
+ game2.action(b2,pkt(b2,'test_pegs','accept'))
+ assert.equal(b2.jobs.open.test_pegs.s,0)
+})
