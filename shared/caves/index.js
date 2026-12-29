@@ -44,9 +44,9 @@ export function caveClear(x,z,pad=0,low=false){
    if(m.kind==='sink'){if(hypot(lx-m.x,lz-m.z)<m.w+(low?.9:pad+2.8))return true;continue}
    const [dx,dz]=mouthBasis(m),px=lx-m.x,pz=lz-m.z
    const s=px*dx+pz*dz,u=-px*dz+pz*dx
-   // Keep undergrowth right up to the mossy boulders; keep tree trunks clear of the rock arch.
+   // Keep undergrowth right up to the mossy boulders; keep tree trunks & boulders clear of the mouth apron.
    const wu=m.w+(low?1.5:pad+3.6),ds=m.d+(low?1.2:pad+3.4)
-   if(abs(u)<wu&&s> -m.d-(low?.8:pad+2.2)&&s<ds)return true
+   if(abs(u)<wu&&s> -m.d-(low?.8:pad+4.8)&&s<ds)return true
   }
   for(const sh of c.shafts||[])if(sh.sky&&hypot(lx-sh.x,lz-sh.z)<sh.r+(low?1:pad+3))return true
   const path=c.approach?.path

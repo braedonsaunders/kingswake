@@ -11,7 +11,7 @@ export function makeOwnBody(scene,g){
  function update(seat){
   const p=g.p;if(!seat||!p||p.down||g.clean&&!g.showBody){if(me)me.group.visible=false;return null}
   const first=eldest(g.players,p);if(me&&!same(me,p,first))drop()
-  if(!me){me=dressed(p,first);me.lengthen(1.42);me.group.traverse(o=>{if(o.isMesh)o.frustumCulled=false});scene.add(me.group)}
+  if(!me){me=dressed(p,first);me.lengthen(1.42);me.group.traverse(o=>{if(o.isMesh)o.frustumCulled=false});me.group.userData.caveKeep=true;scene.add(me.group)}
   me.group.visible=true;me.group.position.set(seat.x,seat.y,seat.z);me.group.quaternion.copy(seat.q)
   me.aboard=seat.strum||seat.sit?null:seat;me.time=g.w.time;me.update(g.clock,0,0,false,p,g.w.time)
   // Hung from the eye by the neck, and then the arms again, because the oars

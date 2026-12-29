@@ -60,6 +60,7 @@ import {ferryAction} from './ferries.js'
 import {steamAction,tickSteamers} from './steamers.js'
 import {boardersAction,tickBoarders} from './boarders.js'
 import {skiffAction,tickSkiffs} from './skiffs.js'
+import {caveAction,tickCaves} from './caves.js'
 import {tickBody} from './body.js'
 import {clanAction,kinfolk,roll} from './clans.js'
 import {shopAction,tickShops} from './shops.js'
@@ -215,6 +216,7 @@ export class World{
   if(a.type==='fleet')return fleetAction(this,p,a,()=>expedition(this,p,{op:'board',rev:p.ship.rev}))
   if(a.type==='boarders')return boardersAction(this,p,a)
   if(a.type==='skiff')return skiffAction(this,p,a)
+  if(a.type==='cave')return caveAction(this,p,a)
   if(a.type==='shop')return shopAction(this,p,a)
   if(a.type==='inn')return innAction(this,p,a)
   if(a.type==='hall')return hallAction(this,p,a)
@@ -311,7 +313,7 @@ export class World{
   checkIce(this)
   this.safe('shops',()=>tickShops(this))
   if(!(++this.beats%10))this.safe('farms',()=>tidyFarms(this))
-  for(const part of [tickSoar,tickTransport,tickTraffic,underway,tickNavy,tickRealm,workOutposts,tickHolds,tickSteamers,tickBoarders,tickMarches,tickAngling,tickFlights,tickCards,tickPlaces,tickJobs,tickManitou,tickDrift,tickRaces,tickArchery,tickThieves,tickSkies,tickTunes,tickFallen,tickDoing,tickCompany,tickSkiffs,tickBody,tickMeals,tickWaypoints])this.safe(part.name,()=>part(this))
+  for(const part of [tickSoar,tickTransport,tickTraffic,underway,tickNavy,tickRealm,workOutposts,tickHolds,tickSteamers,tickBoarders,tickMarches,tickAngling,tickFlights,tickCards,tickPlaces,tickJobs,tickManitou,tickDrift,tickRaces,tickArchery,tickThieves,tickSkies,tickTunes,tickFallen,tickDoing,tickCompany,tickSkiffs,tickCaves,tickBody,tickMeals,tickWaypoints])this.safe(part.name,()=>part(this))
   syncStorage(this)
  }
 }

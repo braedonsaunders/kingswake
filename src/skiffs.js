@@ -1,3 +1,4 @@
+import {caveNear} from '../shared/caves/index.js'
 import {flood} from './foundering.js'
 import * as T from 'three'
 import {makeSkiff} from './boats.js'
@@ -17,7 +18,7 @@ export function makeSkiffs(scene,chart,g,{wave,send}){
  // --- Afloat ------------------------------------------------------------------
  function settle(m,at,dt){
   // Four points of the swell give her trim. She is light, and lies to all of it.
-  const s=sin(at.yaw),c=cos(at.yaw),h=(u,v)=>wave(at.x+s*u+c*v,at.z-c*u+s*v),bow=h(1.5,0),aft=h(-1.5,0),r=h(0,.7),l=h(0,-.7),k=1-exp(-dt*7)
+  const s=sin(at.yaw),c=cos(at.yaw),h=(u,v)=>at.cave?.012*sin((at.x+s*u)*.8+(at.z-c*u)*.7+(g.clock||0)*1.3):wave(at.x+s*u+c*v,at.z-c*u+s*v),bow=h(1.5,0),aft=h(-1.5,0),r=h(0,.7),l=h(0,-.7),k=1-exp(-dt*7)
   const lift=(bow+aft+r+l)/4,load=m.load||0
   m.lift=m.lift===undefined?lift:m.lift+(lift-m.lift)*k
   m.pitch+=(atan2(bow-aft,3)*.8+(at.surge||0)*.011-m.pitch)*k
@@ -27,7 +28,7 @@ export function makeSkiffs(scene,chart,g,{wave,send}){
  }
  function show(id,s,dt){
   let m=drawn.get(id)
-  if(!m){const root=makeSkiff();m={root,at:{x:s.x,z:s.z,yaw:s.yaw,y:s.y||0},pitch:0,roll:0,beat:0,rate:0,l:0,r:0};scene.add(root);drawn.set(id,m)}
+  if(!m){const root=makeSkiff();if(s.cave)root.userData.caveKeep=true;m={root,at:{x:s.x,z:s.z,yaw:s.yaw,y:s.y||0,cave:s.cave||''},pitch:0,roll:0,beat:0,rate:0,l:0,r:0};scene.add(root);drawn.set(id,m)}
   const mine=boat&&rowing()?.row===id&&!g.walker.seat
   if(mine){Object.assign(m.at,{x:boat.x,z:boat.z,yaw:boat.yaw,y:boat.y,surge:boat.surge,lean:boat.lean});Object.assign(m,{beat:boat.beat,rate:boat.rate,l:boat.l,r:boat.r})}
   else{
@@ -61,6 +62,7 @@ export function makeSkiffs(scene,chart,g,{wave,send}){
   if(!rowing())boat=null
   for(const id in book)want(id,book[id])
   for(const o of chart.ports)if(!live.has(o.id)&&!book[o.id]&&hypot(o.x-eye.x,o.z-eye.z)<far+260)want(o.id,slipOf(chart,o.id))
+  const cc=caveNear(eye.x,eye.z);if(cc)for(const b of cc.boats||[]){const cid='cave:'+cc.id+':'+b.id;if(!live.has(cid)&&!book[cid])want(cid,slipOf(chart,cid))}
   for(const [id,m] of drawn)if(!live.has(id)){scene.remove(m.root);drawn.delete(id)}
  }
  // --- At the oars ----------------------------------------------------------------
@@ -80,7 +82,7 @@ export function makeSkiffs(scene,chart,g,{wave,send}){
    if(m){if(q.under!==undefined)q.yaw+=wrap(m.at.yaw-q.under);q.under=m.at.yaw;place(q,m.at,q.seat)}
    return tell(q)
   }
-  if(!boat||boat.id!==id){if(!s)return;boat={...launch(s.x,s.z,s.yaw,s.y||0),id}}
+  if(!boat||boat.id!==id){if(!s)return;boat={...launch(s.x,s.z,s.yaw,s.y||0),id,cave:s.cave||(id.startsWith('cave:')?id.split(':')[1]:'')}}
   const open=g.mode==='play',b=boat,yaw=b.yaw,v0=b.vx*sin(yaw)-b.vz*cos(yaw)
   const drive=open&&!g.angling?.active?{fwd:input.fwd,turn:input.right,rush:input.run}:{fwd:0,turn:0}
   if(g.angling?.active){b.vx*=exp(-dt*4);b.vz*=exp(-dt*4)}

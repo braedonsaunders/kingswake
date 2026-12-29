@@ -15,7 +15,8 @@ export const skiffs=world=>world.w.province.skiffs??={}
 const tidy=n=>Math.round(n*1000)/1000
 function sit(world,p,id,s,seat){
  const at=spotOn(s,seats[seat].u,seats[seat].v)
- Object.assign(p.travel,{x:at.x,z:at.z,y:(s.y||0)-.5,row:id,seat,swim:false,depth:0,pool:0})
+ const cave=s.cave||(id.startsWith('cave:')?id.split(':')[1]:'')
+ Object.assign(p.travel,{x:at.x,z:at.z,y:(s.y||0)-.5,row:id,seat,swim:false,depth:0,pool:0,...(cave?{cave}:{})})
  p.guard=p.aim=false
 }
 export function leaveSkiff(p){if(p.travel?.row){delete p.travel.row;delete p.travel.seat}}
@@ -35,7 +36,7 @@ export function skiffAction(world,p,a){
   const crew=others(world,a.id,p);if(crew.length>=seats.length)return notify('She is full')
   if(roadThreat(world.w,q)&&!q.swim&&distance(s,q)>2.6)return
   const seat=crew.some(o=>!o.travel.seat)?1:0
-  all[a.id]={x:s.x,z:s.z,yaw:s.yaw,y:s.y||0,v:0,l:0,r:0,at:now,...(s.of?{of:s.of}:{})}
+  all[a.id]={x:s.x,z:s.z,yaw:s.yaw,y:s.y||0,v:0,l:0,r:0,at:now,...(s.of?{of:s.of}:{}),...(s.cave?{cave:s.cave}:{})}
   sit(world,p,a.id,all[a.id],seat);q.yaw=s.yaw;q.pitch=-.12;holdTool(p,'hands')
   p.walkAt=now;p.rowCredit=2;p.district=townAt(chart,q.x,q.z)?.port.id||''
   if(!seat&&!p.rowed){p.rowed=1}
@@ -44,10 +45,11 @@ export function skiffAction(world,p,a){
  if(a.op==='leave'){
   if(!q.row)return
   const s=all[q.row],yaw=Number.isFinite(a.yaw)?a.yaw:q.yaw,to=s&&landing(chart,land,s,yaw)
-  if(to){Object.assign(q,{x:to.x,z:to.z,y:to.y,swim:false,depth:0})}
+  const cave=s?.cave||(q.row?.startsWith?.('cave:')?q.row.split(':')[1]:'')
+  if(to){Object.assign(q,{x:to.x,z:to.z,y:to.y,swim:false,depth:0,...(cave?{cave}:{})})}
   else if(s){
    const f=Math.sin(yaw-s.yaw)<0?-1:1,over=spotOn(s,seats[q.seat||0].u,f*(hull.B/2+.85))
-   Object.assign(q,{x:over.x,z:over.z,y:(s.y||0)-.59,swim:true,depth:0,...(s.y?{pool:s.y}:{})})
+   Object.assign(q,{x:over.x,z:over.z,y:(s.y||0)-.59,swim:true,depth:0,...(s.y?{pool:s.y}:{}),...(cave?{cave}:{})})
   }
   const id=q.row;leaveSkiff(p);if(s){s.at=now;s.v=s.l=s.r=0}
   p.walkAt=now;p.walkCredit=3;p.district=townAt(chart,q.x,q.z)?.port.id||''

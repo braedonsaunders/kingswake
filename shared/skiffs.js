@@ -1,3 +1,5 @@
+import {caveNear,caveById} from './caves/index.js'
+import {hollow,air,cavePoolAt} from './caves/ground.js'
 import {current} from './chaudiere.js'
 import {bearingIce} from './ice.js'
 // A rowing skiff. She has weight: each stroke shoves her along, she carries her
@@ -22,8 +24,20 @@ export const spotOn=(b,u,v)=>{const s=sin(b.yaw),c=cos(b.yaw);return {x:b.x+s*u+
 const rim=[[2.2,0],[1.3,.62],[1.3,-.62],[-.1,.84],[-.1,-.84],[-1.9,.6],[-1.9,-.6]]
 export const levelAt=(chart,x,z)=>chart.water(x,z)?0:chart.still?.(x,z)??null
 const probe={x:0,y:0,z:0}
+function caveBoatSlip(id){
+ if(!id?.startsWith?.('cave:'))return null
+ const [,cid,bid]=id.split(':'),c=caveById.get(cid),b=c?.boats?.find(o=>o.id===bid)
+ return b?{id,x:c.x+b.at[0],z:c.z+b.at[2],y:c.y+b.at[1],yaw:b.yaw||0,cave:c.id}:null
+}
 function wetAt(chart,land,x,z,level){
  if(abs(x)>49900||abs(z)>21900)return false
+ const cc=caveNear(x,z)
+ if(cc&&level<cc.y+cc.bounds[4]-.5){
+  const h=hollow(x,level,z)
+  if(!h)return false
+  const pl=cavePoolAt(cc,x,h.lo,z,land)
+  return abs(pl-level)<.08&&h.lo<level-hull.draft&&air(x,level+.45,z)>.26
+ }
  const town=townAt(chart,x,z)
  if(town){
   if(town.blocked(x,z))return false
@@ -148,6 +162,7 @@ function laneClear(chart,lake,berth,b,far=38){
 // lane out past the paddle steamer's berth and everybody else's boat.
 const slips=new WeakMap()
 export function slipOf(chart,id){
+ if(id?.startsWith?.('cave:'))return caveBoatSlip(id)
  const base=chart.source||chart;let m=slips.get(base);if(!m)slips.set(base,m=new Map());if(m.has(id))return m.get(id)
  const port=chart.ports.find(p=>p.id===id);let slip=null
  if(port){
@@ -195,6 +210,7 @@ export function near(chart,land,q,range){
  const out=[],seen=new Set(),add=(id,s)=>{if(!s||seen.has(id)||land.damageAtSea?.['r'+id]?.sunk!=null)return;seen.add(id);const d=distance(s,q);if(d<range)out.push({id,s,d})}
  for(const id in land.skiffs||{})add(id,land.skiffs[id])
  const port=chart.nearest(q.x,q.z);if(port&&!seen.has(port.id))add(port.id,slipOf(chart,port.id))
+ const cc=caveNear(q.x,q.z);if(cc)for(const b of cc.boats||[]){const id='cave:'+cc.id+':'+b.id;if(!seen.has(id))add(id,caveBoatSlip(id))}
  return out.sort((a,b)=>a.d-b.d)
 }
 // Within a step of her side, from a pier, a beach or the water.
@@ -204,7 +220,7 @@ export function reachable(s,q){
 }
 // Somewhere to put a foot: the way they are looking first, planks before mud.
 export function landing(chart,land,b,yaw){
- const q={x:b.x,z:b.z,y:(b.y||0)+.75,swim:false,depth:0};let best=null
+ const q={x:b.x,z:b.z,y:(b.y||0)+.75,swim:false,depth:0,...(b.cave?{cave:b.cave}:{})};let best=null
  for(let r=1.1;r<=3.9;r+=.4)for(let k=0;k<24;k++){
   const a=k*PI/12,at=spotOn(b,0,0),x=at.x+r*sin(a),z=at.z-r*cos(a),v=abs((x-b.x)*cos(b.yaw)+(z-b.z)*sin(b.yaw)),u=abs((x-b.x)*sin(b.yaw)-(z-b.z)*cos(b.yaw))
   if(v<hull.B/2+.15&&u<hull.L/2+.1)continue

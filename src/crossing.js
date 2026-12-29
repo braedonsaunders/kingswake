@@ -1,3 +1,4 @@
+import {caveOffer} from './caves/play.js'
 import {walkingFactor} from '../shared/medicine.js'
 import {ours} from '../shared/clans.js'
 import {fallStep,headroom} from '../shared/deckJump.js'
@@ -346,6 +347,8 @@ export async function crossing(g,view,api){
   }
   const fixture=g.door()||g.workshop.interact()
   if(fixture)add(1.9,null,{text:fixture[0],go:fixture[1]})
+  const caveItem=caveOffer(g,send)
+  if(caveItem)add(1.5,caveItem,{focus:true,text:caveItem.text,go:caveItem.go})
   const sideJob=g.jobs?.offer?.()
   if(sideJob)add(.98,sideJob.at,{focus:sideJob.focus,text:sideJob.text,go:sideJob.go})
   const spot=g.sites.at()

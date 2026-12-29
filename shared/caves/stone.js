@@ -60,16 +60,21 @@ export function survey(c){
    const t=hypot((x-r.x)/r.rx,(z-r.z)/r.rz)
    if(t>1.45)continue
    const rad=min(r.rx,r.rz),scale=min(2.6,rad*.22)*r.rough
-   const arch=r.shape==='stope'?1-.14*min(1,t)**2:1-.36*min(1,t)**2
+   const arch=r.shape==='stope'?1-.14*min(1,t)**2:r.shape==='vault'?1-.26*min(1,t)**2:1-.36*min(1,t)**2
    cut((1-t)*rad,r.y,r.h*arch,scale,r.shape==='stope'?'mine':'natural')
   }
   for(const p of passages){
    if(x<p.bx0||x>p.bx1||z<p.bz0||z>p.bz1)continue
    let bestD=Infinity,bestY=0
-   for(const a of p.segs){
-    const t=a.k?min(1,max(0,((x-a.x)*a.dx+(z-a.z)*a.dz)*a.k)):0
-    const dist=hypot(x-a.x-t*a.dx,z-a.z-t*a.dz)
-    if(dist<bestD){bestD=dist;bestY=a.y+a.dy*t}
+   for(let si=0;si<p.segs.length;si++){
+    const a=p.segs[si],raw=a.k?((x-a.x)*a.dx+(z-a.z)*a.dz)*a.k:0
+    const t=min(1,max(0,raw)),dist=hypot(x-a.x-t*a.dx,z-a.z-t*a.dz)
+    if(dist<bestD){
+     bestD=dist
+     // Follow uphill slope across open end-caps so a sloped passage meets a mouth ramp without a step.
+     const endSlope=(si===0&&raw<0)||(si===p.segs.length-1&&raw>1)
+     bestY=endSlope?max(a.y+a.dy*t,a.y+a.dy*raw):a.y+a.dy*t
+    }
    }
    if(bestD<p.r+2.2)cut(p.r-bestD,bestY,p.h,.58*p.rough,p.shape)
   }
@@ -77,11 +82,13 @@ export function survey(c){
    const edge=sh.r-hypot(x-sh.x,z-sh.z)
    if(edge< -2.2)continue
    out??=new Int16Array(H).fill(-2048)
-   const first=max(0,floor((sh.y0-y0-1)*2)),end=min(H,floor((sh.y1-y0+1.5)*2)+1)
+   const capY=sh.y1??y1
+   const first=max(0,floor((sh.y0-y0-1)*2)),end=min(H,floor((capY-y0+1.5)*2)+1)
    for(let k=first;k<end;k++){
     const Y=y0+.5*k
     const side=edge+.45*(strata+.24*sin(Y*.85+x*.5)+.14*cos(Y*2.2-z))
-    const f=sh.sky?min(side,Y-sh.y0):min(side,Y-sh.y0,sh.y1-Y)
+    // Cap sky shafts at sh.y1 (terrain rim) so they never poke above hillsides when bounds.y1 is higher.
+    const f=min(side,Y-sh.y0,capY-Y)
     out[k]=max(out[k],pack(f))
    }
   }
@@ -90,11 +97,12 @@ export function survey(c){
     const edge=m.w-hypot(x-m.x,z-m.z)
     if(edge< -1.5)continue
     out??=new Int16Array(H).fill(-2048)
-    const fl=m.floor[0]
-    for(let k=0;k<H;k++){
+    const fl=m.floor[0],top=m.top??y1
+    const first=max(0,floor((fl-y0-1)*2)),end=min(H,floor((top-y0+1.5)*2)+1)
+    for(let k=first;k<end;k++){
      const Y=y0+k*.5
      const side=edge+.35*(strata+.2*sin(Y*1.3+x*.7))
-     out[k]=max(out[k],pack(min(side,Y-fl)))
+     out[k]=max(out[k],pack(min(side,Y-fl,top-Y)))
     }
     continue
    }
@@ -108,7 +116,8 @@ export function survey(c){
    const under=min(1,max(0,(s-browAt)/.75))
    const uNorm=min(1.1,abs(u)/(m.w+.15))
    const vault=fl+m.h*(1-.36*uNorm*uNorm)+.20*strata
-   for(let k=0;k<H;k++){
+   const first=max(0,floor((fl-y0-1.5)*2)),end=min(H,floor((vault-y0+1.5)*2)+1)
+   for(let k=first;k<end;k++){
     const Y=y0+k*.5
     const wallNoise=.24*(strata+.22*sin(Y*1.5+s*.8))
     const side=m.w-abs(u)+wallNoise*(.35+.65*under)
@@ -124,9 +133,9 @@ export function survey(c){
    const gap=hypot(x-p.x,z-p.z)-p.r
    if(gap>3.5)continue
    const mid=(p.y+p.top)*.5,spanH=max(1,p.top-p.y)
-   for(let k=0;k<H;k++){
+   const first=max(0,floor((p.y-y0-1)*2)),end=min(H,floor((p.top-y0+1)*2)+1)
+   for(let k=first;k<end;k++){
     const Y=y0+k*.5
-    if(Y<p.y-1||Y>p.top+1)continue
     // Slight hourglass flare at floor and ceiling like a real cave column.
     const flare=.16*p.r*((Y-mid)/(spanH*.5))**2
     const side=gap-flare+.34*strata+.22*sin(Y*.76+z*.9)+.14*cos(Y*1.9-x*.8)
@@ -134,17 +143,16 @@ export function survey(c){
    }
   }
   if(out)for(const l of ledges){
-   const dx=abs(x-l.x)-l.w*.5,dz=abs(z-l.z)-l.d*.5
-   const edge=max(dx,dz)
-   if(edge>2)continue
-   const thick=l.thick||1.2,bot=l.y-thick
-   for(let k=0;k<H;k++){
+   const edge=l.r?hypot(x-l.x,z-l.z)-l.r:max(abs(x-l.x)-l.w*.5,abs(z-l.z)-l.d*.5)
+   if(edge>2.2)continue
+   const thick=l.thick||1.6,bot=l.y-thick
+   const first=max(0,floor((bot-y0-1)*2)),end=min(H,floor((l.y-y0+1)*2)+1)
+   for(let k=first;k<end;k++){
     const Y=y0+k*.5
-    if(Y<bot-1||Y>l.y+1)continue
     const top=l.y+.04*grit+.06*strata
     const under=bot-.22*strata-.14*sin(x*1.1+z*.9)
-    // Negative inside the solid rock ledge.
-    const solidDist=max(edge+.2*strata,Y-top,under-Y)
+    // Negative inside the solid rock ledge or islet.
+    const solidDist=max(edge+.22*strata,Y-top,under-Y)
     out[k]=min(out[k],pack(solidDist))
    }
   }
@@ -168,7 +176,7 @@ export function survey(c){
   if(k<0||k>=H-1)return -2
   return (line(x,z)?.value(floor(k),k-floor(k))??-2048)/1024
  }
- function span(x,y,z){
+ function span(x,y,z,step=.65){
   const ray=line(x,z)
   if(!ray)return null
   const {l,h,value}=ray
@@ -180,12 +188,12 @@ export function survey(c){
     if((prev>0)!==(f>0)){
      const cross=at+(b-at)*prev/(prev-f)
      if(f>0)lo=cross
-     else if(cross>y+.07)return lo!==undefined&&lo<=y+.65?{lo,hi:cross}:null
+     else if(cross>y+.07)return lo!==undefined&&lo<=y+step?{lo,hi:cross}:null
     }
     prev=f;at=b
    }
   }
-  if(prev>0&&lo!==undefined&&lo<=y+.65)return {lo,hi:Infinity}
+  if(prev>0&&lo!==undefined&&lo<=y+step)return {lo,hi:Infinity}
   return null
  }
  const s={W,H,D,column,solid,phi,span}

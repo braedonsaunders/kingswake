@@ -9,6 +9,9 @@ export function mesh(c){
   const [dx,dz]=mouthBasis(m),fl=Array.isArray(m.floor)?m.floor[0]:(m.y??0)
   return {...m,dx,dz,fl}
  })
+ const skies=(c.shafts||[]).filter(sh=>sh.sky).map(sh=>({x:sh.x,z:sh.z,r:sh.r+1.1,top:(sh.y1??y1)-.42}))
+ const sinks=(c.mouths||[]).filter(m=>m.kind==='sink').map(m=>({x:m.x,z:m.z,r:m.w+1.1,top:(m.top??y1)-.42}))
+ const lids=[...skies,...sinks]
  const pts=[],faces=[],edges=new Map(),f=new Int32Array(8)
  let i,j,k
  function vertex(a,b){
@@ -25,13 +28,15 @@ export function mesh(c){
   const A=a*3,B=b*3,C=d*3
   const my=(pts[A+1]+pts[B+1]+pts[C+1])/3
   if(my>=y1-.22)return true
-  if(!mouths.length)return false
   const mx=(pts[A]+pts[B]+pts[C])/3,mz=(pts[A+2]+pts[B+2]+pts[C+2])/3
+  for(const lid of lids){
+   if(my>=lid.top&&Math.hypot(mx-lid.x,mz-lid.z)<lid.r)return true
+  }
   for(const m of mouths){
    const px=mx-m.x,pz=mz-m.z
    const s=px*m.dx+pz*m.dz,u=-px*m.dz+pz*m.dx
    // Omit the artificial front aperture cap so the SDF ends cleanly tucked under the sculpted granite arch.
-   if(Math.abs(u)<m.w+.8&&s< -m.d+1.35&&my>m.fl+.12)return true
+   if(Math.abs(u)<m.w+.8&&s< -m.d+1.35&&my>m.fl+.12&&my<m.fl+(m.h??3.2)+1.5)return true
   }
   return false
  }

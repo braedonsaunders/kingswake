@@ -1,3 +1,4 @@
+import {caveDeep} from '../shared/caves/ground.js'
 import {underground} from './caves/view.js'
 import {harbourWatch} from './harbourBattery.js'
 import {privateIce} from './iceHulls.js'
@@ -71,7 +72,8 @@ import {makeOwnBody} from './ownBody.js'
 import {dressed,same,eldest,ship as shipCompany} from './dress.js'
 
 export async function province(renderer,chart,g,api){
- const scene=new T.Scene(),cavern=underground(scene,chart,g)
+ const scene=new T.Scene(),cavern=underground(scene,chart,g),culled=new Map()
+ let deepNow=false
  const camera=new T.PerspectiveCamera(68,innerWidth/innerHeight,.18,18000)
  if(import.meta.env?.VITE_DIAG)window.kwCam=()=>camera
  const quality=g.options.quality
@@ -202,21 +204,26 @@ export async function province(renderer,chart,g,api){
  function render(dt,helm){
   seasonView(g.w)
   renderer.info.reset()
-  cavern(camera)
+  const under=caveDeep(g.walker),isDeep=!!under?.deep
+  cavern(camera,sea.uniforms)
   if(camera.aspect!==innerWidth/innerHeight){
    camera.aspect=innerWidth/innerHeight
    camera.updateProjectionMatrix()
   }
-  if(!helm.ashore)g.transport.draw(scene,chart,dt,camera.position)
-  g.safe('outposts',()=>outposts.inspect(g,camera))
-  g.safe('lookouts',()=>beacons(dt,camera))
-  g.safe('battery',()=>batteries(camera))
   g.safe('battle',()=>battle.update(dt,camera))
-  g.safe('outposts',()=>outposts.update(g,camera))
-  g.safe('sites',()=>sites.update(dt,camera));g.safe('way marks',()=>marks.update(camera.position));g.safe('farms',()=>farms.update(dt,camera));g.safe('drift',()=>drift.update(dt,camera));g.safe('islands',()=>isle.update(dt,camera));g.safe('quay rooms',()=>rooms.update(dt,camera,g.night?.dark||0));g.safe('great halls',()=>civic.update(dt,camera,g.night?.dark||0));g.safe('toll bell',()=>bell.update(dt,camera,g.night?.dark||0));g.safe('quest folk',()=>asking.update(dt,camera,g.night?.dark||0));g.safe('job marks',()=>jobMarks.update(dt,camera));g.safe('handiwork',()=>handiwork.update(dt));g.safe('balloons',()=>balloons.update(dt,camera));g.safe('fan',()=>fans.update(dt,camera));g.safe('thieves',()=>thieves.update(dt,camera));g.safe('buoys',()=>buoys.update(dt,camera,sea.wave));g.safe('archery',()=>archery.update(dt,camera));g.safe('steamer',()=>steamer.update(dt,camera,sea.wave))
-  if(!g.stilled)g.safe('wildlife',()=>wildlife.update(dt,camera))
-  g.safe('herbs',()=>herbs.update(camera));owl.value=T.MathUtils.damp(owl.value,guarded(g.p,'night')?1:0,1.6,dt)
-  g.safe('splashes',()=>splashes.update(dt));g.safe('dragonflies',()=>flies.update(dt,camera,sea.uniforms.day.value>.55&&sea.uniforms.rain.value<.05&&!sea.uniforms.submerged.value))
+  owl.value=T.MathUtils.damp(owl.value,guarded(g.p,'night')?1:0,1.6,dt)
+  g.safe('splashes',()=>splashes.update(dt))
+  if(!isDeep){
+   if(!helm.ashore)g.transport.draw(scene,chart,dt,camera.position)
+   g.safe('outposts',()=>outposts.inspect(g,camera))
+   g.safe('lookouts',()=>beacons(dt,camera))
+   g.safe('battery',()=>batteries(camera))
+   g.safe('outposts',()=>outposts.update(g,camera))
+   g.safe('sites',()=>sites.update(dt,camera));g.safe('way marks',()=>marks.update(camera.position));g.safe('farms',()=>farms.update(dt,camera));g.safe('drift',()=>drift.update(dt,camera));g.safe('islands',()=>isle.update(dt,camera));g.safe('quay rooms',()=>rooms.update(dt,camera,g.night?.dark||0));g.safe('great halls',()=>civic.update(dt,camera,g.night?.dark||0));g.safe('toll bell',()=>bell.update(dt,camera,g.night?.dark||0));g.safe('quest folk',()=>asking.update(dt,camera,g.night?.dark||0));g.safe('job marks',()=>jobMarks.update(dt,camera));g.safe('handiwork',()=>handiwork.update(dt));g.safe('balloons',()=>balloons.update(dt,camera));g.safe('fan',()=>fans.update(dt,camera));g.safe('thieves',()=>thieves.update(dt,camera));g.safe('buoys',()=>buoys.update(dt,camera,sea.wave));g.safe('archery',()=>archery.update(dt,camera));g.safe('steamer',()=>steamer.update(dt,camera,sea.wave))
+   if(!g.stilled)g.safe('wildlife',()=>wildlife.update(dt,camera))
+   g.safe('herbs',()=>herbs.update(camera))
+   g.safe('dragonflies',()=>flies.update(dt,camera,sea.uniforms.day.value>.55&&sea.uniforms.rain.value<.05&&!sea.uniforms.submerged.value))
+  }
   // One lamp for the lantern in the hand, or for the light that got out of the jar.
   const star=g.p?.keeps?.includes('star'),held=helm.ashore&&g.p?.tool==='lantern'&&!g.swim,full=star||g.p.lamp>g.w.time
   const key=g.parley?.k>.01&&g.keyLight
@@ -263,17 +270,31 @@ export async function province(renderer,chart,g,api){
   const high=T.MathUtils.smoothstep(camera.position.y,150,600)
   if(high)scene.fog.density=visibility.value=Math.max(visibility.value,high*1.95/Math.max(4000,Math.min(horizon(camera.position.x,camera.position.z),23040-Math.abs(camera.position.z))))
   g.weather={rain:rain.value,storm:storm.value,flash:flash.value}
-  g.safe('coast',()=>coast(camera.position.x,camera.position.z,false,camera.position.y))
-  g.safe('inland',()=>inland(camera))
-  g.safe('rapids',()=>rapids(camera))
-  g.safe('forests',()=>forests(dt,camera,g,helm,sea.uniforms))
-  // Before the towns: the crowd they share is drawn at the end of theirs.
-  dimPlans(g.day??1);g.safe('holds',()=>holds.update(dt,camera,g.clock))
-  g.safe('traffic',()=>traffic.update(dt,camera,g.clock,g.w.time,helm))
-  g.safe('steamers',()=>line.update(dt,camera,helm))
-  g.safe('towns',()=>towns(dt,camera,g,helm))
-  g.safe('boarders',()=>g.boarders?.update(dt,camera))
-  g.safe('moorings',()=>moorings(dt,helm))
+  if(!isDeep){
+   g.safe('coast',()=>coast(camera.position.x,camera.position.z,false,camera.position.y))
+   g.safe('inland',()=>inland(camera))
+   g.safe('rapids',()=>rapids(camera))
+   g.safe('forests',()=>forests(dt,camera,g,helm,sea.uniforms))
+   // Before the towns: the crowd they share is drawn at the end of theirs.
+   dimPlans(g.day??1);g.safe('holds',()=>holds.update(dt,camera,g.clock))
+   g.safe('traffic',()=>traffic.update(dt,camera,g.clock,g.w.time,helm))
+   g.safe('steamers',()=>line.update(dt,camera,helm))
+   g.safe('towns',()=>towns(dt,camera,g,helm))
+   g.safe('boarders',()=>g.boarders?.update(dt,camera))
+   g.safe('moorings',()=>moorings(dt,helm))
+  }
+  // When deep underground, hide outside scene roots so a cave is cheaper than the surface.
+  if(isDeep){
+   deepNow=true
+   for(const o of scene.children){
+    const keep=o.isLight||o.userData?.caveKeep||o.shotId||(o.name==='Open sky'&&under.hasSky)||o===sea.uniforms.keyLight?.target
+    if(!keep&&o.visible){culled.set(o,true);o.visible=false}
+   }
+  }else if(deepNow){
+   deepNow=false
+   for(const [o] of culled)o.visible=true
+   culled.clear()
+  }
   const walker=g.walker,d=walker?.deck
   if(d&&helm.ashore&&!g.vault&&!g.climb&&!g.parley?.busy){
    g.steam.stand(d,d.x,d.y+eyes(walker)+(walker.lift||0)+.029*Math.sin(walker.steps*2.02),d.z,camera.position)

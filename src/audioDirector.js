@@ -1,3 +1,5 @@
+import {caveById,caveNear} from '../shared/caves/index.js'
+import {caveDeep} from '../shared/caves/ground.js'
 import {doorTime} from '../shared/swing.js'
 import {armedTool} from '../shared/arms.js'
 import {townAt} from '../shared/lakeside.js'
@@ -81,9 +83,11 @@ export class Director{
   const hall=inInn?null:town?.lots.find(q=>q.hall),inHall=!!(walker&&hall&&abs(local.x-hall.x)<hall.w/2&&abs(local.z-hall.z)<hall.d/2&&abs(p.y-hall.y)<3)
   const home=!ship&&province?.builds?.find(b=>b.done&&b.kind==='cottage'&&within(b,p,-.3)&&abs(p.y-(b.y??p.y))<3.4)
   const civic=inInn||inHall?null:town?.lots.find(q=>q.great),inGreat=walker&&civic&&abs(local.x-civic.x)<civic.great.X+.3&&abs(local.z-civic.z)<civic.d/2-.4&&p.y>civic.y-1&&p.y<civic.y+4?civic.great:null
-  const roofed=inInn||inHall||!!inGreat||!!home||!!(walker&&!walker.underground&&g.roofed)
-  const tunnel=!ship&&!roofed&&walker.underground
-  const outdoors=!roofed&&!tunnel&&!submerged,open=tunnel?.1:roofed?.2:1
+  const roofed=inInn||inHall||!!inGreat||!!home||!!(walker&&!walker.underground&&!walker.cave&&g.roofed)
+  const caveObj=!ship&&walker?.cave?caveById.get(walker.cave):null
+  const deepInfo=caveObj?caveDeep(walker):null
+  const tunnel=!ship&&!roofed&&(walker.underground||!!caveObj)
+  const outdoors=!roofed&&!tunnel&&!submerged,open=deepInfo?.deep?0:tunnel?.12:roofed?.2:1
   const land=chart?(chart.source||chart).country:null,pond=land&&!ship&&p.y>1?land.nearWater(p.x,p.z):99
   // Out on the water there is nobody in the trees, because there are none.
   const afloat=!!(ship||walker?.deck||walker?.row||walker?.aboard)
@@ -101,7 +105,17 @@ export class Director{
   put('birds',(town?.09:.26)*clamp((day-.25)*1.6)*(1-wet*.6)*(1-rain)*open*(afloat?.25:1))
   put('crickets',.15*clamp(night*1.5-.4)*(1-rain)*(1-storm)*open*(afloat?0:1))
   put('night',.17*clamp(night*1.4-.3)*open);put('frogs',.17*clamp(night*1.5-.5)*wet*(1-storm)*open*(afloat?reeds(chart,p):1))
-  if(tunnel){put('hollow',.2);put('drip',.24)}
+  if(tunnel){
+   put('hollow',caveObj?.approach?.echo?.size?.32:.2)
+   put('drip',.22)
+   if(caveObj){
+    for(const f of caveObj.falls||[])put('falls',.58,{x:caveObj.x+f.to[0],y:caveObj.y+(f.at[1]+f.to[1])*.5,z:caveObj.z+f.to[2],r:64})
+    if(this.due('cavedrip',now,2.4,6.2))s.emit('cave-drip',{v:between(.35,.75),rate:between(.84,1.22),at:someone(p,4,18,between(2,10))})
+   }
+  }else if(outdoors&&day<.48){
+   const nearC=caveNear(p.x,p.z)
+   if(nearC?.approach?.bats&&this.due('cavebats',now,7,18))s.emit('echo-wings',{v:.55,at:{x:nearC.x,y:nearC.y+2.5,z:nearC.z}})
+  }
   if(submerged){for(const k in plan)plan[k]*=.12;put('deep',.5)}
   if(rain>.02||storm>.1){
    if(ship){put('rain-canvas',rain*.3);put('rain-water',rain*.26)}
@@ -179,7 +193,7 @@ export class Director{
   else if(this.hold.until>now)mood=this.hold.mood
   if(mood==='tension')this.wary={until:now+8}
   else if(!fighting&&this.wary?.until>now&&!(this.hold.until>now))mood='tension'
-  return {plan,spots,mood,level:tunnel?.7:submerged?.5:1,cave:tunnel?.34:inGreat&&!inGreat.open?inGreat.kind==='capital'?.2:.13:0,room:roofed?.08:0,outdoors,submerged,band}
+  return {plan,spots,mood,level:tunnel?.7:submerged?.5:1,cave:caveObj?(caveObj.approach?.echo?.wet??.45):tunnel?.34:inGreat&&!inGreat.open?inGreat.kind==='capital'?.2:.13:0,room:roofed?.08:0,outdoors,submerged,band}
  }
 
  // ---- Living things ------------------------------------------------------

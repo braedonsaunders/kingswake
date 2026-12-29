@@ -216,7 +216,7 @@ export function ropeWalk(chart,w,x,z,y){
  return ridge&&!w?.encounters?.[ridge.id]?.retired?bridgeFloor(chart,ridge,x,z,y):-Infinity
 }
 export function nearbyGround(chart,p,x,z,w){
- const s=hollow(x,p.y,z)
+ const s=hollow(x,p.y,z,p.swim?1.24:.65)
  if(s)return s.lo
  const town=townAt(chart,x,z)
  let y=town?.reserved(x,z)?town.ground(x,z):chart.floor(x,p.y,z)
@@ -305,7 +305,7 @@ const round=[0,1,2,3,4,5,6,7].map(i=>[.42*Math.sin(i*Math.PI/4),.42*Math.cos(i*M
 const shy=(town,x,z,y)=>{for(const [a,b] of round)if(town.reserved(x+a,z+b)&&town.ground(x+a,z+b)>y)return true;return false}
 export function walkable(chart,p,x,z,w,checkGrove=true){
  if(caveNear(x,z)){
-  const s=hollow(x,p.y,z)
+  const s=hollow(x,p.y,z,p.swim?1.24:.65)
   if(s)return caveStep(p,x,z,s,w)
   if(caveCutAt(x,z)||p.cave&&p.y<chart.height(x,z)-.65)return false
  }

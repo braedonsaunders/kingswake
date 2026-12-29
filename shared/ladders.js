@@ -1,3 +1,4 @@
+import {caveById} from './caves/index.js'
 // Ladders are climbed, rung by rung, by whoever holds the stick forward. Both
 // ends of the wire ask this where one stands, how high it goes and what is at
 // the top of it, so that nobody is ever simply somewhere else.
@@ -29,7 +30,14 @@ function foot(l,chart,w,y){
  }
  return l
 }
+function caveLadders(c){
+ return (c?.ladders||[]).map(l=>({b:{id:'cave:'+c.id},e:l.id,x:c.x+l.at[0],z:c.z+l.at[2],top:{x:c.x+l.top[0],z:c.z+l.top[2]},yaw:l.yaw||0,y0:c.y+l.at[1],y1:c.y+l.top[1],cave:c.id}))
+}
 export function rungOf(w,chart,q){
+ if(q?.rung?.id?.startsWith?.('cave:')){
+  const l=caveLadders(caveById.get(q.rung.id.slice(5))).find(o=>o.e===q.rung.e)
+  return l&&hypot(l.x-q.x,l.z-q.z)<.15?Object.assign(l,{y0:q.rung.y0}):null
+ }
  const b=q?.rung&&w.builds.find(b=>b.id===q.rung.id),l=b&&rungs(b).find(l=>l.e===q.rung.e)
  return l&&hypot(l.x-q.x,l.z-q.z)<.1?Object.assign(l,{y0:q.rung.y0}):null
 }
@@ -49,6 +57,14 @@ export function nearestLadder(w,chart,q){
    }else if(q.y<l.y1-.5&&low<1.3&&low<least&&(q.swim||faced(q,l.x+.45*sin(l.yaw),l.z-.45*cos(l.yaw)))&&foot(l,chart,w,q.y)&&q.y>l.y0-.9&&q.y<l.y0+.9&&!structureCollision(b,{...l.top,y:l.y1},.12)){least=low;best={...l,down:false}}
   }
  }
+ if(q.cave)for(const l of caveLadders(caveById.get(q.cave))){
+  const low=hypot(l.x-q.x,l.z-q.z),high=hypot(l.top.x-q.x,l.top.z-q.z)
+  if(abs(q.y-l.y1)<.65&&(high<1.35||low<1.35)){
+   if(faced(q,l.x,l.z)&&high<least){least=high;best={...l,down:true}}
+  }else if(q.y<l.y1-.5&&low<1.55&&low<least&&q.y>l.y0-1&&q.y<l.y0+1.1){
+   least=low;best={...l,down:false}
+  }
+ }
  return best
 }
 export function mount(q,l){
@@ -62,7 +78,7 @@ export function climb(q,dy){
 }
 export function dismount(chart,w,q,l,end){
  delete q.rung
- if(end==='top'){Object.assign(q,{x:l.top.x,z:l.top.z,y:l.y1});return q}
+ if(end==='top'){Object.assign(q,{x:l.top.x,z:l.top.z,y:l.y1,...(l.cave?{cave:l.cave}:{})});return q}
  q.y=l.y0;const p={...q};if(walkable(chart,p,q.x,q.z,w))Object.assign(q,p)
  return q
 }
