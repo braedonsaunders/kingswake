@@ -14,7 +14,7 @@ import {stats} from '../server/pace.js'
 import {found} from '../server/holds.js'
 import {heed} from '../shared/tidings.js'
 import {vessel} from '../shared/navy.js'
-import {yearStartFor} from '../shared/season.js'
+import {seasonAt,yearStartFor} from '../shared/season.js'
 import {marches} from '../shared/marches.js'
 import {vehicle,travelSeat} from '../shared/transport.js'
 import {district} from '../shared/streets.js'
@@ -52,7 +52,7 @@ function seed(dir,roles,file,cross,large){
     assert.ok(at)
    }
    const ride=vehicle(++w.serial,role,p.id,at)
-   if(role==='plane')Object.assign(ride,{air:true,y:at.y,v:60})
+   if(role==='plane')Object.assign(ride,{air:true,y:at.y,v:60,...(cross?{fuel:1500}:{})})
    v.vehicles[ride.id]=ride;p.travel=travelSeat(ride)
   }else if(role==='build'){
    const x=-19704,z=-751
@@ -78,7 +78,7 @@ function seed(dir,roles,file,cross,large){
 const sets={1:['west'],2:['crown','west'],4:['car','horse','crown','west'],6:['sea','camp','car','horse','plane','build']}
 export async function load(n,seconds,{file,cross=false,large=false,roles=sets[n]}={}){
  const dir=mkdtempSync(join(tmpdir(),'kw-load-')),peers=[],actions=[],joins=[],errors=[],checks=new Set()
- let child,closed,port
+ let child,closed,port,flight=0
  try{
   const {roads,players,size}=seed(dir,roles,file,cross,large)
   child=spawn(process.execPath,['server/index.js'],{cwd:new URL('../',import.meta.url),env:{...process.env,PORT:'0',HOST:'127.0.0.1',KINGSWAKE_PUBLIC:'1',KINGSWAKE_PROFILE:'1',KINGSWAKE_PASSWORD:'',KINGSWAKE_ORIGIN:'',KINGSWAKE_BUILD:join(dir,'none'),KINGSWAKE_DATA:dir}})
@@ -100,7 +100,14 @@ export async function load(n,seconds,{file,cross=false,large=false,roles=sets[n]
     if(!peer.state){errors.push('Missing revision');return}
     const {w,players}=peer.state,me=players.find(p=>p.id===peer.p.id)
     peer.me=me
-    if(m.type==='welcome'){peer.base=ws._socket.bytesRead;joins.push(performance.now()-start);return}
+    if(m.type==='welcome'){
+     peer.base=ws._socket.bytesRead;peer.arrivals+=peer.base
+     joins.push(performance.now()-start)
+     if(seasonAt(w).ice>.9)checks.add('ice')
+     return
+    }
+    if(peer.role==='camp'&&me.cutAt)checks.add('attack')
+    if(peer.role==='plane'&&me.travel)flight=Math.max(flight,me.travel.x-peer.p.travel.x)
     if(w.fleet.shots.length)checks.add('shots')
     if(w.province.enemies.some(e=>e.group==='road-thorn'))checks.add('camp')
     if(w.traffic.length)checks.add('traffic')
@@ -108,7 +115,11 @@ export async function load(n,seconds,{file,cross=false,large=false,roles=sets[n]
     if(me.travel&&Math.hypot(me.travel.x-peer.p.travel.x,me.travel.z-peer.p.travel.z)>.4)checks.add(peer.role)
    })
    await once(ws,'open',deadline());peer.send=a=>ws.send(JSON.stringify(a));peer.send({type:'join',v:5})
-   while(!peer.me)await once(ws,'message',deadline())
+   const limit=deadline()
+   while(!peer.me){
+    if(errors.length)throw Error(errors.join('\n'))
+    await once(ws,'message',limit)
+   }
   }
   function drive(peer,t,i){
    const {p,role,send,me}=peer,q=p.travel
@@ -130,7 +141,7 @@ export async function load(n,seconds,{file,cross=false,large=false,roles=sets[n]
   await Promise.all(players.map(async(p,i)=>{
    const response=await fetch(url+'/me/new',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:p.name,password:'red canoe'}),...deadline()})
    assert.equal(response.status,200)
-   peers[i]={p,role:roles[i],cookie:response.headers.get('set-cookie').split(';')[0],bytes:0}
+   peers[i]={p,role:roles[i],cookie:response.headers.get('set-cookie').split(';')[0],bytes:0,arrivals:0}
   }))
   await Promise.all(peers.map(enter))
   const begin=performance.now()
@@ -147,11 +158,13 @@ export async function load(n,seconds,{file,cross=false,large=false,roles=sets[n]
   }
   const elapsed=(performance.now()-begin)/1000
   const bytes=peers.map(o=>Math.round((o.bytes+o.ws._socket.bytesRead-o.base)/elapsed))
+  const totalBytes=peers.map((o,i)=>Math.round(bytes[i]+o.arrivals/elapsed))
+  if(cross)assert.ok(flight>87940,'plane reached '+flight+' m')
   const m=await (await fetch(url+'/metrics',deadline())).json()
   const denied=await fetch(url+'/metrics',{...deadline(),headers:{'X-Forwarded-For':'127.0.0.1'}})
   assert.equal(denied.status,404)
   assert.equal(m.people,n);assert.deepEqual(errors,[])
-  return {...m,size,roles,bytes,joins:stats(joins),actions:stats(actions),checks:[...checks]}
+  return {...m,size,roles,bytes,totalBytes,flight,joins:stats(joins),actions:stats(actions),checks:[...checks]}
  }finally{
   for(const peer of peers)peer?.ws?.terminate()
   if(child){child.kill('SIGTERM');if(child.exitCode===null){await wait(60);if(child.exitCode===null)child.kill('SIGTERM')}await closed}
@@ -162,7 +175,7 @@ if(process.argv[1]&&import.meta.url===pathToFileURL(resolve(process.argv[1])).hr
  const cross=process.argv.includes('--cross')
  for(const n of cross?[6]:+process.argv[3]?[+process.argv[3]]:[1,2,4,6]){
   const m=await load(n,cross?88000/60:+process.argv[2]||10,{cross,file:process.argv[4],large:process.env.LARGE==='1'})
-  console.log(n,'people',m.roles,'bytes/s each after welcome',m.bytes,'checks',m.checks,'save',m.size,'ticks over 50 ms',m.over50,'memory',m.memory)
+  console.log(n,'people',m.roles,'bytes/s each after welcome',m.bytes,'including joins',m.totalBytes,'flight m',m.flight,'checks',m.checks,'save',m.size,'ticks over 50 ms',m.over50,'memory',m.memory)
   console.table({...Object.fromEntries(['tick','late','loop','gc','joins','actions','bytesPerSecond'].map(k=>[k,m[k]])),...Object.fromEntries(Object.entries(m.parts).filter(([k,v])=>k!=='tick'&&v.worst>.5))})
  }
 }
