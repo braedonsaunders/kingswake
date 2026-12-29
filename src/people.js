@@ -1233,10 +1233,10 @@ export function makePerson(kind, as, aboard, carries) {
     for(const k in cuffs)bolt('cuff '+k,wornOf(actor,'hands')===cuffs[k][4],[[k,'elbow']]);
     const name=wornOf(actor,'shield');
     if(buckler.name!==name){left.remove(buckler);buckler=fitting(name);buckler.position.y=-.07;left.add(buckler);if(slung)chest.remove(slung);slung=null;}
-    buckler.visible=armed&&shieldOut(actor);
+    buckler.visible=armed&&shieldOut(actor)||!!actor.shown&&!['bow','spear','maul','drill','shovel'].includes(actor.tool)&&!isGun(actor.tool);
     // A shield worth making is carried on the back in between.
     if(name!=='buckler'&&!slung){slung=fitting(name);slung.position.set(-.02,.2,.13);slung.rotation.set(.1,PI,.16);chest.add(slung);}
-    if(slung)slung.visible=!armed;
+    if(slung)slung.visible=!armed&&!actor.shown;
   }
   let weapon=null;
   if(figure&&armed[kind]){const m=weapon=fitting(pole?'halberd':armed[kind]);bones[swordHand].add(m);m.position.y=-.07;}
@@ -1727,7 +1727,8 @@ export function makePerson(kind, as, aboard, carries) {
         direction.set(.08,sin(angle),-cos(angle));
         held.rotation.z=crank?tau*smoothstep(attack,.085,.864):0;
       }else{
-        held.rotation.z=PI;
+        // On the page of what one carries it is held broadside, to be looked at.
+        held.rotation.z=PI+(actor.shown?1.3:0);
         palm.set(-.33+.09*cut,1.03+.52*wind+.26*reach+.21*sin(pitch)*cut,-.28-.42*cut+.15*wind);
         direction.set(-.14,.46, -.65);
         direction.lerp(key.set(-.3,1,.39),wind);
@@ -1755,6 +1756,10 @@ export function makePerson(kind, as, aboard, carries) {
       palm.set(.2,1.035+drop-.853+.006*breath,-.2-.02*walk*stride);direction.set(-.22,-.42,-.88);
       reachHand(limbs[1],hips,chest,palm,direction,off*.94);
       if(draw>.01){palm.set(.13,1.06+drop-.853,-.25);direction.set(.5,-.35,-.8);reachHand(limbs[0],hips,chest,palm,direction,draw*draw);}
+    }
+    if(actor.shown&&buckler?.visible){
+      palm.set(.25,1.08+.006*breath,-.33);direction.set(.16,0,-1);
+      reachHand(limbs[1],hips,chest,palm,direction,1);
     }
     if(pole){
       // Butt on the stones while standing, on the shoulder while walking, and

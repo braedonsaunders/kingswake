@@ -69,8 +69,8 @@ export function turntable(){
   render(time){
    if(!canvas.isConnected)return
    if(self){
-    who.update(time,0,0,false,self,0);who.group.position.y=-.97
-    pivot.rotation.y=Math.PI+angle+Math.sin(time*.4)*.16;turn.position.y=0;paint(full,400,572);return
+    who.update(time,0,0,false,{...self,shown:true},0);who.group.position.y=-.97
+    pivot.rotation.y=Math.PI+angle+Math.sin(time*.4)*.16;turn.position.y=0;const fine=Math.min(2,Math.max(1,innerHeight*devicePixelRatio/1000));paint(full,Math.round(400*fine),Math.round(572*fine));return
    }
    pivot.rotation.y=angle+Math.sin(time*.86)*.28
    turn.position.y=Math.sin(time*1.47)*.022
