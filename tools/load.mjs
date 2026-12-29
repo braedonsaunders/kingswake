@@ -86,7 +86,7 @@ export async function load(n,seconds,{file,cross=false,large=false,roles=sets[n]
   child.stderr.on('data',b=>errors.push(String(b)))
   const deadline=()=>({signal:AbortSignal.timeout(30000)})
   child.stdout.on('data',b=>{port||=Number(/listening on (\d+)/.exec(b)?.[1])})
-  while(!port)await once(child.stdout,'data',deadline())
+  while(!port){await Promise.race([once(child.stdout,'data',deadline()),closed]);if(!port&&(child.exitCode!==null||child.signalCode))throw Error(errors.join('\n')||'Server exited before listening')}
   const url='http://127.0.0.1:'+port
   async function enter(peer){
    const start=performance.now(),ws=peer.ws=new WebSocket('ws://127.0.0.1:'+port+'/lake',{headers:{Cookie:peer.cookie}})
@@ -148,6 +148,8 @@ export async function load(n,seconds,{file,cross=false,large=false,roles=sets[n]
   const elapsed=(performance.now()-begin)/1000
   const bytes=peers.map(o=>Math.round((o.bytes+o.ws._socket.bytesRead-o.base)/elapsed))
   const m=await (await fetch(url+'/metrics',deadline())).json()
+  const denied=await fetch(url+'/metrics',{...deadline(),headers:{'X-Forwarded-For':'127.0.0.1'}})
+  assert.equal(denied.status,404)
   assert.equal(m.people,n);assert.deepEqual(errors,[])
   return {...m,size,roles,bytes,joins:stats(joins),actions:stats(actions),checks:[...checks]}
  }finally{
@@ -160,7 +162,7 @@ if(process.argv[1]&&import.meta.url===pathToFileURL(resolve(process.argv[1])).hr
  const cross=process.argv.includes('--cross')
  for(const n of cross?[6]:+process.argv[3]?[+process.argv[3]]:[1,2,4,6]){
   const m=await load(n,cross?88000/60:+process.argv[2]||10,{cross,file:process.argv[4],large:process.env.LARGE==='1'})
-  console.log(n,'people',m.roles,'bytes/s each after welcome',m.bytes,'checks',m.checks,'save',m.size,'memory',m.memory)
+  console.log(n,'people',m.roles,'bytes/s each after welcome',m.bytes,'checks',m.checks,'save',m.size,'ticks over 50 ms',m.over50,'memory',m.memory)
   console.table({...Object.fromEntries(['tick','late','loop','gc','joins','actions','bytesPerSecond'].map(k=>[k,m[k]])),...Object.fromEntries(Object.entries(m.parts).filter(([k,v])=>k!=='tick'&&v.worst>.5))})
  }
 }

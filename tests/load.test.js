@@ -1,0 +1,31 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {load} from '../tools/load.mjs'
+import {local} from '../server/pace.js'
+
+test('metrics accepts direct local connections only',()=>{
+ const allowed=(remoteAddress,headers={})=>local({socket:{remoteAddress},headers})
+ for(const host of ['127.0.0.1','::1','::ffff:127.0.0.1']){
+  assert.ok(allowed(host))
+  for(const k of ['forwarded','x-forwarded-for','x-real-ip','x-forwarded-proto'])assert.ok(!allowed(host,{[k]:'127.0.0.1'}))
+ }
+ assert.ok(!allowed('203.0.113.18'))
+ assert.ok(!allowed('::ffff:203.0.113.18'))
+})
+
+test('six separate regions including cold start, action replies and repeated joins',async t=>{
+ const m=await load(6,11)
+ const {tick,late,actions,bytes,checks}=m
+ t.diagnostic(JSON.stringify({tick,late,actions,bytes,checks}))
+ assert.doesNotMatch(JSON.stringify(m),/Load [0-9]/i)
+ for(const key of ['camp','shots','build','car','horse','plane','traffic'])assert.ok(checks.includes(key),key)
+ assert.ok(m.joins.n>=12&&actions.n>=30)
+ assert.ok(tick.n>=101&&m.loop.n&&m.memory.rss&&m.bytesPerSecond.n)
+ assert.ok(bytes.every(n=>n>0&&n<16000))
+ // CI also runs on shared machines and small container cores.
+ const scale=process.env.KINGSWAKE_STRICT==='1'?1:4
+ assert.ok(tick.p99<4*scale,'tick p99 '+tick.p99)
+ assert.ok(tick.worst<Math.min(50,20*scale),'worst tick '+tick.worst)
+ assert.ok(late.p99<25*scale,'clock lateness '+late.p99)
+ assert.ok(actions.p95<50*scale,'reply time '+actions.p95)
+})
