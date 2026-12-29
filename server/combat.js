@@ -744,6 +744,7 @@ export function duel(game,e,p,{gap,same,chase,shift}){
 export const outlawOps={ground,approach,fight,defend,sight:(game,a,b,h)=>!obscured(game,a,b)&&!obstacle(game,point(a,1.55),{x:b.x,y:b.y+h,z:b.z})}
 export function tickCombat(game){
   const {w,combat}=game,players=standing(game)
+  for(const p of game.active.values())if(p.reload&&(p.down||game.away?.(p)))p.reload=null
   if(!players.length){
     combat.cuts.length=combat.shots.length=0
     if(game.hunt)for(const p of game.active.values())leaveHunt(game,p.id)
@@ -864,8 +865,16 @@ function maintain(game,p){
  const now=game.w.time,r=p.reload
  if(p.spar&&!partner(game,p))endSpar(game,p)
  if(p.challenge?.until<now)p.challenge=null
- if(!r)return
- if(r.k!==p.tool||p.swim||p.down||p.stagger>now||!p.gear[r.k]){p.reload=null;return}
+ // Loading is a consequence of holding the gun. No single packet has to survive.
+ const k=p.tool
+ if(!isGun(k)||!p.gear?.[k]||p.swim||p.row||p.rung||p.stagger>now||p.sprintUntil>now||!spare(p)||rounds(p,k)>=guns[k].holds){
+  if(r)p.reload=null
+  return
+ }
+ if(!r||r.k!==k||!(r.start<=now&&r.end>r.start&&r.end-r.start<=loadTime(k)+.001)){
+  startLoading(game,p,k,now)
+  return
+ }
  // A tick can be longer than one round takes. None of them is lost for it.
  while(p.reload&&p.reload.end<=now)seat(game,p)
 }

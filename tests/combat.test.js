@@ -444,10 +444,10 @@ test('no gun takes longer than two and a half seconds, and the lever rifle fires
  move('reload');tick(ticksOf(loadTime('repeater')+guns.repeater.reload*2)+1)
  const had=rounds(p);assert.ok(had>=2&&had<10&&p.reload,'it goes on by itself')
  attack();tick(1)
- assert.equal(rounds(p),had-1);assert.ok(!p.reload);assert.equal(p.goods.shot,9-had)
+ assert.equal(rounds(p),had-1);assert.equal(p.reload.k,p.tool);assert.equal(p.goods.shot,9-had)
  assert.equal(events.filter(m=>m.kind==='report').length,1)
- tick(20);assert.equal(rounds(p),had-1,'and stays interrupted')
- move('reload');tick(120)
+ tick(20);assert.ok(rounds(p)>had-1,'and resumes by itself')
+ tick(120)
  assert.equal(rounds(p),had-1+9-had);assert.equal(p.goods.shot,0);assert.ok(!p.reload)
 })
 test('walking, running, jumping and dodging go on while a gun is loaded',()=>{
@@ -637,4 +637,41 @@ test('a spent guard cracks and cannot parry, a clean parry answers in one tick',
   b.move('attack');b.tick(1)
   assert.equal(b.e.hp,73)
   assert.equal(b.p.replyAt,b.p.cutAt)
+})
+
+test('after interruptions and lost input or replies every equipped gun becomes ready again',async()=>{
+ const {gunPlay}=await import('../src/gunPlay.js')
+ let seed=17
+ const roll=n=>((seed=Math.imul(seed,1664525)+1013904223>>>0)%n)
+ for(const k in guns){
+  const {p,tick,game}=party(),g={clock:10,mode:'play',p:{},w:{time:0}},queue=[]
+  p.gear[k]=true;p.tool=k;p.loaded={[k]:0};Object.assign(p.goods,{shot:100,powder:100})
+  let frame=0
+  const wire=fn=>{if(roll(8))queue.push([frame+roll(3),fn])}
+  const gun=gunPlay(g,{aim(){},send:(type,m)=>wire(()=>game.action(p,{type,...m}))})
+  function step(noisy){
+   frame++
+   for(const [at,fn] of queue.splice(0))if(at<=frame)fn();else queue.push([at,fn])
+   tick(1)
+   const state=structuredClone({loaded:p.loaded,tool:p.tool,shot:p.shot,goods:p.goods,reload:p.reload,stagger:p.stagger})
+   const receive=()=>Object.assign(g.p,state)
+   if(noisy)wire(receive);else receive()
+   g.w.time=game.w.time;g.clock+=.1;gun.update(.1)
+  }
+  for(let i=0;i<140;i++){
+   const r=roll(17)
+   p.tool=r===0?'hands':k
+   if(r===1){p.stagger=game.w.time+.3;p.reload=null}
+   g.mode=r===2?'dialog':'play';game.action(p,{type:'still',value:r===2})
+   g.sprinting=r===3;p.travel.sprintUntil=g.sprinting?game.w.time+.3:0
+   if(r===4&&g.p.tool===k)gun.trigger()
+   step(true)
+  }
+  game.remove(p);game.add('crew','Kestrel')
+  p.tool=k;g.mode='play';g.sprinting=false;g.aim=true
+  p.stagger=p.travel.sprintUntil=0
+  for(let i=0;i<Math.ceil(loadTime(k)*10)+5;i++)step(false)
+  assert.ok(gun.left(),k)
+  assert.ok(gun.trigger(),k)
+ }
 })

@@ -186,7 +186,7 @@ export class World{
   if(a.type==='mate')return mateAction(this,p,a)
   if(a.type==='soar')return soarAction(this,p,a)
   // Somebody has opened a book. The lake holds its breath once everybody has.
-  if(a.type==='still'){a.value===true?this.still.add(p.id):this.still.delete(p.id);return}
+  if(a.type==='still'){if(a.value===true)p.reload=null;a.value===true?this.still.add(p.id):this.still.delete(p.id);return}
   if(p.soar)return
   if(a.type==='spot')return spotBeast(this,p,a)
   if(a.type==='sky')return skyAction(this,p,a)

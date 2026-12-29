@@ -72,7 +72,7 @@ export function makePad(g,h){
   if(R.d)h.turn(R.x*dt*2.8*speed,-R.y*dt*1.9*speed)
   if(pad.hit('run'))running=!running
   if(L.d<.2)running=false
-  Object.assign(out,{fwd:-L.y,right:L.x,run:running,jump:pad.down('jump'),guard:!glass&&(armed||spade)&&pad.down('guard'),dive:swim&&(pad.down('dodge')||pad.down('attack'))})
+  Object.assign(out,{fwd:-L.y,right:L.x,run:running,jump:pad.down('jump'),guard:!glass&&(isGun(tool)?pad.holding('guard'):(armed||spade)&&pad.down('guard')),dive:swim&&(pad.down('dodge')||pad.down('attack'))})
   out.attack=!swim&&(tool==='bow'||isGun(tool)||isThrown(tool)?pad.hit('attack'):pad.down('attack'))
   if(pad.hit('book')){g.scope.set(false);return h.press('KeyI')}
   if(g.walker?.ride){

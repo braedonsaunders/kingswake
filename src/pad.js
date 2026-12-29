@@ -53,6 +53,7 @@ export const pad={
  get live(){return !!device},
  // Held at the moment, and by how much. A button that was already down when the
  // page changed belongs to the last page until it comes up.
+ holding:k=>b[id(k)],
  down:k=>b[id(k)]&&!stale[id(k)],value:k=>stale[id(k)]?0:value[id(k)],
  // Gone down just now, and nobody has answered it yet.
  hit(k){const i=id(k);if(stale[i]||spent[i]||now-since[i]>260)return false;spent[i]=true;return true},

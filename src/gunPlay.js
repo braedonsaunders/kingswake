@@ -62,7 +62,7 @@ export function gunPlay(g,{send,aim}){
  // Our own shot comes back as news. It has been seen and heard already.
  function answered(){const i=sent.findIndex(q=>!q.heard&&g.clock-q.at<3);if(i<0)return false;sent[i].heard=true;return true}
  function follow(p,k,dt){
-  const r=p.reload?.k===k?p.reload:null,l=s.load
+  const r=p.reload?.k===k&&p.reload.end>g.w.time-.25?p.reload:null,l=s.load
   if(!r){
    if(!l)return
    l.t+=dt
@@ -87,6 +87,7 @@ export function gunPlay(g,{send,aim}){
   const o=kicks[k]
   s.gun.step(dt,o?.slow||12);s.view.step(dt,(o?.slow||12)+2)
   if(!k)return
+  if(g.mode!=='play'||g.sprinting||g.swim||p.stagger>g.w.time||p.down){s.load=null;wanted=-9;return}
   follow(p,k,dt)
   if(wanted>0&&g.clock>=next&&g.clock-wanted<.34&&(left(k)||!s.load)){wanted=-9;if(g.mode==='play'&&!g.swim)trigger()}
  }

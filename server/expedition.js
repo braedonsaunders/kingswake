@@ -232,6 +232,8 @@ export function expedition(world,p,a){
  }
  if(a.op==='attack')return workShore(world,p,a,notify)
  if(a.op!=='move')return
+ if(a.sprint===true)q.sprintUntil=world.w.time+.3
+ else if(q.sprintUntil)delete q.sprintUntil
  holdTool(p,a.tool)
  p.guard=a.guard===true&&melee(p.tool);p.aim=a.aim===true&&(p.tool==='bow'||isGun(p.tool)||isThrown(p.tool))
  return walkTo(world,p,a,locked)

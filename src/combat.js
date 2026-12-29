@@ -763,7 +763,7 @@ export function makeCombat(scene,game) {
     gun?.update(dt)
     if(game.swing&&(!prev||prev>game.swing))held=0
     prev=game.swing
-    const aiming=aim&&!(gun?.load||p.reload)&&(p.tool==='bow'||armed)&&game.mode==='play'
+    const aiming=aim&&(p.tool==='bow'||armed)&&game.mode==='play'
     held=aiming?min(1,held+dt/(isGun(p.tool)?.32:focusTime)):0
     game.drawWeight=damp(game.drawWeight||0,smoothstep(held,0,.87),17,dt)
     zoom=damp(zoom,aiming?1:0,armed?guns[p.tool].scope?11:16:12,dt)
