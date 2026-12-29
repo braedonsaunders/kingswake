@@ -1,3 +1,4 @@
+import {dateLine} from '../shared/season.js'
 import {adrift} from '../shared/treasure.js'
 import {givesIn} from '../shared/steamers.js'
 import * as T from 'three'
@@ -109,6 +110,7 @@ export function sight(canvas,camera,s,game,mouse,focus,view,labels){
  if(Math.abs(bow-mid)>34)label('Bow',bow,top+23,cyan,14)
  diamond(mid,top,gold)
  label(degrees(view),mid,top+19,gold)
+ label(dateLine(game.w),mid,top+38,cream,15)
  // A nameplate stands clear of the ship it belongs to, and of the other plates.
  const plates=[]
  if(crewLine===undefined||game.clock-crewAt>.5){crewAt=game.clock;const r=document.getElementById('nv-crew')?.getBoundingClientRect();crewLine=r?.width?{x:r.x+r.width/2,y:r.y+r.height/2+10,w:r.width/2}:null}

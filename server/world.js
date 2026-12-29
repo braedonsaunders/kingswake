@@ -1,3 +1,4 @@
+import {yearStartFor} from '../shared/season.js'
 import {tickTransport,transportAction,parkRide} from './transport.js'
 import {resettle} from './resettle.js'
 import {register,berths,fleetAction,underway} from './flotilla.js'
@@ -77,6 +78,7 @@ export const stepTime=.1
 export class World{
  constructor(saved,emit=()=>{}){
   this.w=saved?.w||fresh()
+  this.w.yearStart??=yearStartFor(this.w.time)
   this.people=saved?.people||{}
   // The last of what was said, for whoever comes later.
   this.said=saved?.said||[]

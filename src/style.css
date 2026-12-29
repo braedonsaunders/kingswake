@@ -97,6 +97,7 @@ hr{border:none;border-top:1px solid var(--line);margin:20px 0}
 #hud>div{position:absolute}
 #heading,#tool,#prompt,#bar,#subtitle{left:50%;transform:translateX(-50%);text-align:center}
 #heading{top:18px;width:286px;letter-spacing:.12em;height:32px;white-space:nowrap;border-bottom:1px solid #ffdfa19e;background:linear-gradient(90deg,transparent,#1016114d,transparent);mask-image:linear-gradient(90deg,transparent,black 12%,black 88%,transparent)}
+#lake-clock{top:54px;white-space:nowrap;left:50%;transform:translateX(-50%);font-size:15px;letter-spacing:.055em;color:#ffe5b1;font-variant-numeric:tabular-nums}
 #heading span{position:absolute;transform:translateX(-50%);font-size:16px}
 #heading b{position:absolute;left:50%;top:20px;font-size:10px;transform:translateX(-50%);color:#ffe3a2}
 #heading b.lean{color:#8fdcff;font-size:13px;top:16px;text-shadow:0 0 8px #4bb8ff}

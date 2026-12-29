@@ -1,3 +1,4 @@
+import {dateLine} from '../shared/season.js'
 import {footPace,posture} from '../shared/posture.js'
 import {townKey,absent} from '../shared/citizens.js'
 import {footMark} from './waypoint.js'
@@ -544,6 +545,7 @@ export async function crossing(g,view,api){
   }
   for(const lean of [g.drift?.pull(q),g.echoes?.pull(q)])
   if(lean){const d=wrap(Math.atan2(lean.x-q.x,q.z-lean.z)-yaw)*180/Math.PI+3*Math.sin(g.clock*.7);html+='<b class="lean" style="left:'+Math.max(5,Math.min(95,50+d*.79))+'%">✦</b>'}
+  write('lake-clock',dateLine(w))
   write('heading',html+crewBearings(g,q)+pointBearings(g,q)+footMark(g,env.camera,chart,targetPoint))
  }
  const drawLoot=lootModels(g,env.scene)
