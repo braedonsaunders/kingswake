@@ -851,7 +851,7 @@ export default [
     trade:{sells:{furs:5,hide:4,meat:3},buys:{snare:3,shot:2,food:2}},
     lines:{
      hello:['Watch your step by the barn corner, I’ve got two wolf snares oiled and drying on the rail.','Need furs, deer hide or fresh game meat? Saves me hauling them to Eliza Pym.','Seen any big wolf tracks north of the cedar maze? Old grey male’s been shadowing our bush trail.'],
-     again:['Father says trapping’s laziness compared to pulling stumps. Funny how my mink skins paid for his new harness.','Tell Jules over at Hemlock Trapline his wolverine hasn’t wandered this far east yet.'],
+     again:['Father says trapping’s laziness compared to pulling stumps. Funny how my mink skins paid for his new harness.','Tell Florent over at Hemlock Trapline his wolverine hasn’t wandered this far east yet.'],
      evening:['Stretching pelts on cedar boards while Grandfather tells stories about wolves in ’79.'],
      rain:['Best weather to walk a trapline. Rain washes your scent right off the brush.'],
      winter:['Soon as the swamps freeze I’m running a twelve-mile loop out past the survey pyramid.'],
@@ -886,7 +886,7 @@ export default [
   ]
  },
 
- {id:'meridian-line',size:'cluster',kind:'Crown survey camp',on:'road',
+ {id:'concession-six-camp',size:'cluster',kind:'Crown survey camp',on:'road',
   name:'Concession Six Camp',x:5240,z:-13640,yaw:-2.82,r:36,
   text:'A crisp canvas drafting tent and instrument hut pitched just off the north road above Nipissing’s boundary, bristling with red-and-white sighting poles.',
   buildings:[
@@ -916,9 +916,9 @@ export default [
      rain:['Water on a brass vernier makes every six look like an eight. Infuriating.'],
      winter:['Frozen swamps are a surveyor’s paradise. Straight lines across muskeg that would drown a horse in July.'],
      known:['Good, you walked around the tripod legs. You’d make a better rodman than half my crew.'],
-     trouble:['Toronto won’t sign my book till I prove Iron Island bent my needle. Check the dig, test the rock, bring ore.','Henri claims the error came from a beaver chewing his range pole. Nonsense.'],
+     trouble:['Toronto won’t sign my book till I prove Iron Island bent my needle. Check the dig, test the rock, bring ore.','Lucian claims the error came from a beaver chewing his range pole. Nonsense.'],
      about:['Surveyed twelve townships between Ottawa and Sudbury. Every farmer thinks his fence is straight until my transit says otherwise.','A map is a promise made in ink. Four inches of lie is four inches too many.']}},
-   {id:'henri',name:'Henri Bouchard',sex:'m',age:31,trade:'head chainman',looks:'sixty-six-foot steel chain coiled over his shoulder, torn flannel sleeves, wry grin',temper:'wry',
+   {id:'lucian',name:'Lucian Vachon',sex:'m',age:31,trade:'head chainman',looks:'sixty-six-foot steel chain coiled over his shoulder, torn flannel sleeves, wry grin',temper:'wry',
     day:[[6,'hut','oils chain'],[10,'table','logs'],[15,'draft','reports'],[20,'hut']],home:'hut',
     lines:{
      hello:['Sixty-six feet, one hundred links, and I’ve dragged every single link through alder tangles and hornet nests.','Chief Sterling’s pacing holes in the tent canvas over four inches. That’s half the width of my boot!','Keep clear of the reserve line south of here. We stopped our stakes a hundred yards short and left it plain.'],
@@ -961,17 +961,17 @@ export default [
      rain:['Damp linen stretches a sixteenth of an inch. Arthur blames the paper; I blame August.'],
      winter:['I prefer drafting indoors in Ottawa come January, though I’d miss Martha’s bannock.'],
      known:['Back from the bush? Tell me one good landmark I haven’t inked yet!'],
-     trouble:['Dropped my best brass divider into the brush beside the road and Henri’s afraid to tell Arthur.','India ink thickens whenever the night wind drops below fifty.'],
+     trouble:['Dropped my best brass divider into the brush beside the road and Lucian’s afraid to tell Arthur.','India ink thickens whenever the night wind drops below fifty.'],
      about:['Trained in an architect’s office in Kingston, then signed up with Crown Lands to see the real trees instead of drawing chimneys.','Every empty white space on a map is just somewhere nobody’s sat down for lunch yet.']}}
   ],
   jobs:[
-   {id:'meridian-line.four-inch-error',giver:'arthur',title:'The Four-Inch Drift',kind:'mystery',
+   {id:'concession-six-camp.four-inch-error',giver:'arthur',title:'The Four-Inch Drift',kind:'mystery',
     offer:'My Concession Six survey line missed closing by four inches, and Toronto will roast me unless I prove why. I suspect magnetic rock on Iron Island pulled my compass needle. Talk to the prospectors at Iron Flank Dig, inspect their compass boulder, and bring me two iron ore samples.',
     ask:'Investigate the Iron Island compass drift',
     steps:[
      {do:'ask',who:'iron-flank-dig.garrett',text:'Garrett chuckles and holds out his pocket compass; the needle swings wildly toward the east ridge. "Tell your surveyor to walk down to the red hematite boulder on our east shore. Pulls a needle thirty degrees clean off north!"',log:'Garrett confirmed strong magnetic pull from the east-shore hematite boulder on Iron Island.'},
      {do:'find',at:'compass-boulder',x:0,z:0,label:'Test your bearing against the magnetic boulder',text:'Your compass needle snaps straight toward the dark red ironstone seam and sticks fast. Arthur’s four-inch drift is no arithmetic mistake.',log:'Verified fierce magnetic deflection at the Compass Boulder on Iron Island.'},
-     {do:'bring',good:'ore',n:2,to:'meridian-line.arthur',text:'Arthur waves his pocket compass over the ore chips and watches the needle leap sideways. "Magnificent! Magnetic declination from Iron Island carbonatite! Toronto can eat their red pencil!"',log:'Delivered two iron ore proof samples to Chief Surveyor Sterling.'}
+     {do:'bring',good:'ore',n:2,to:'concession-six-camp.arthur',text:'Arthur waves his pocket compass over the ore chips and watches the needle leap sideways. "Magnificent! Magnetic declination from Iron Island carbonatite! Toronto can eat their red pencil!"',log:'Delivered two iron ore proof samples to Chief Surveyor Sterling.'}
     ],
     reward:{gold:20,ink:2,cordial:1},after:'Filed a twelve-page appendix on Iron Island’s magnetic pull. Even let Edwin draw a tiny compass rose in the corner.',changes:{prop:'compass-note'}}
   ]
@@ -1002,7 +1002,7 @@ export default [
     day:[[7,'rectory','writes'],[11,'bench','greets'],[14,'chapel','prays'],[17,'bench','greets'],[21,'rectory']],home:'rectory',
     lines:{
      hello:['Step inside! Take any of the forty pews, though the third row on the left doesn’t creak during long sermons.','They promised the railway by our gate in ’89. Built for three hundred; got fourteen families and grand echoes.','If Flora MacRae walks from Harrow Cove, don’t let her climb the belfry ladder to dust the louvers.'],
-     again:['Twelve souls last Sunday, plus one red hound who joined in on the third hymn. Better turnout than April.','Lorenzo’s been tuning the reed organ for eight months now. I suspect he never intends to leave.'],
+     again:['Twelve souls last Sunday, plus one red hound who joined in on the third hymn. Better turnout than April.','Silvio’s been tuning the reed organ for eight months now. I suspect he never intends to leave.'],
      evening:['I still ring the bell at seven every evening. Carries four miles down the road so lonely clearings know the hour.'],
      rain:['Rain on a roof this big sounds like the Jordan in flood. Makes a short sermon very popular.'],
      winter:['We huddle all fourteen parishioners round the single box-stove at the front and pretend the back thirty pews are for angels.'],
@@ -1020,7 +1020,7 @@ export default [
      known:['Ha! You’ve a clear voice, heard every second word!'],
      trouble:['Lost my tin of pew-wax behind the organ bench. Mind you, with only three rows sat in, nobody’s noticed!','The stray cat sleeps right on the collection plate whenever it’s sunny.'],
      about:['Worked a quarry near Kingston till a blast dulled my ears, then came north for quiet. Found the quietest church in the province!','A big empty room keeps a man honest, nowhere to hide a broom.']}},
-   {id:'lorenzo',name:'Lorenzo Conti',sex:'m',age:43,trade:'organ-tuner',looks:'velvet collar frayed at the edge, tuning fork hanging from his lapel, long pale fingers',temper:'rapt',
+   {id:'silvio',name:'Silvio Moretti',sex:'m',age:43,trade:'organ-tuner',looks:'velvet collar frayed at the edge, tuning fork hanging from his lapel, long pale fingers',temper:'rapt',
     day:[[8,'chapel','tunes'],[13,'rectory','eats'],[14,'chapel','plays'],[21,'rectory']],home:'rectory',
     lines:{
      hello:['Shh! Hear that F-sharp hang four seconds in the rafters! You can’t buy acoustics like this in Montreal!','Came two days in October to mend three reeds. Heard the nave answer back, and forgot my train ticket.','Empty pews absorb nothing. Every chord rings like a cathedral in Milan!'],
@@ -1035,7 +1035,7 @@ export default [
     day:[[7,'rectory','sews'],[11,'chapel','airs cushions'],[16,'bench','knits'],[20,'rectory']],home:'rectory',
     trade:{sells:{cloth:4,dressing:3},buys:{berries:2,yarrow:2,sugar:3}},
     lines:{
-     hello:['Sewed forty crimson pew cushions in ’90 and thirty-six of them have never met a pair of trousers.','Need clean linen or cloth dressing? I’ve bolts left over from the parish bazaar that drew six people.','Don’t let Lorenzo catch you wearing a heavy coat inside; he claims wool spoils his echoes.'],
+     hello:['Sewed forty crimson pew cushions in ’90 and thirty-six of them have never met a pair of trousers.','Need clean linen or cloth dressing? I’ve bolts left over from the parish bazaar that drew six people.','Don’t let Silvio catch you wearing a heavy coat inside; he claims wool spoils his echoes.'],
      again:['Flora MacRae and I argue hymn tempos every Thursday, then share tea and gossip about Harrow Cove.','Bring me fresh yarrow or blueberries and I’ll trade clean bandages.'],
      evening:['Folding the altar cloth before dusk. Moth-balls are my biggest parish expense.'],
      rain:['Damp brings out the smell of fresh white pine in the rafters. Still smells like a brand-new barn.'],
@@ -1198,7 +1198,7 @@ export default [
   beasts:[{kind:'dog',x:-4,z:4,n:1}],
   finds:[{id:'bait-tin',x:5,z:2,y:.6,label:'Check the oiled trap box',text:'Two clean snares and a silver coin left behind when the wolverine tipped the lid.',give:{snare:2,gold:1}}],
   people:[
-   {id:'jules',name:'Jules Mercier',sex:'m',age:46,craft:'trapper',looks:'greasy buckskin vest, scarred left cheek, fur cap pulled low',temper:'fiery',
+   {id:'florent',name:'Florent Brisson',sex:'m',age:46,craft:'trapper',looks:'greasy buckskin vest, scarred left cheek, fur cap pulled low',temper:'fiery',
     day:[[6,'trap','sets'],[12,'fire','cooks'],[15,'hides','scrapes'],[21,'lean']],home:'lean',
     trade:{sells:{furs:5,pelt:6,snare:3},buys:{food:2,shot:2,powder:2}},
     lines:{
@@ -1213,14 +1213,14 @@ export default [
    {id:'ewan',name:'Ewan MacBride',sex:'m',age:53,trade:'trapper',looks:'weathered wool plaid, whittled pipe, calm crinkled eyes',temper:'dry',
     day:[[6,'hides','stretches'],[12,'fire','brews'],[15,'trap','oils'],[21,'lean']],home:'lean',
     lines:{
-     hello:['Don’t laugh when Jules starts swearing about the wolverine. He’s already lost six pounds chasing it.','Good mink along the dark creeks this year, though the beavers are cleverer than both of us.','Mind the stretched hides by the fire; ash spots cut a dollar off the grade.'],
+     hello:['Don’t laugh when Florent starts swearing about the wolverine. He’s already lost six pounds chasing it.','Good mink along the dark creeks this year, though the beavers are cleverer than both of us.','Mind the stretched hides by the fire; ash spots cut a dollar off the grade.'],
      again:['Gavin McLennan out east runs a tidy line. Told him to watch his bacon if our brown neighbour wanders his way.','A hemlock bough bed smells better than any feather mattress in North Bay.'],
      evening:['Nothing quieter than deep hemlock bush once the owls wake up.'],
      rain:['Bark roof stays dry so long as nobody pokes the spruce poles with a dry stick.'],
      winter:['Cold snaps freeze the grease in the pan before you reach your plate. You learn to eat fast.'],
      known:['Still got both bootlaces? Our furry visitor hasn’t spotted you yet.'],
-     trouble:['Jules set a bell-wire around the pork sack last night. All it caught was our own dog at three am.','Salt’s nearly gone and hides spoil quick in warm damp.'],
-     about:['Partnered with Jules twelve winters because he finds the fur and I remember where we buried the salt.','Bush pays honest wages to anyone who listens more than they talk.']}}
+     trouble:['Florent set a bell-wire around the pork sack last night. All it caught was our own dog at three am.','Salt’s nearly gone and hides spoil quick in warm damp.'],
+     about:['Partnered with Florent twelve winters because he finds the fur and I remember where we buried the salt.','Bush pays honest wages to anyone who listens more than they talk.']}}
   ]
  },
 
@@ -1317,7 +1317,7 @@ export default [
    {id:'pietro',name:'Pietro Conti',sex:'m',age:44,trade:'stonemason',looks:'stone-chisel pouch at his waist, grey dust in his eyebrows, quiet pride',temper:'exacting',
     day:[[6,'cart','dresses stone'],[12,'fire','eats'],[13,'cart','lays arch'],[21,'sleep']],home:'sleep',
     lines:{
-     hello:['Look at that culvert arch. Dry-fitted Shield granite, no mortar needed to hold a locomotive!','Seamus throws stone like potatoes. I make it sit like a church wall.','My cousin Lorenzo’s down south of the lake tuning an organ in an empty chapel. Crazy family.'],
+     hello:['Look at that culvert arch. Dry-fitted Shield granite, no mortar needed to hold a locomotive!','Seamus throws stone like potatoes. I make it sit like a church wall.','My cousin Silvio’s down south of the lake tuning an organ in an empty chapel. Crazy family.'],
      again:['Every rock has a natural bed. Find it and the frost won’t move it in fifty winters.','Luigi’s the only boss on the north shore who knows what garlic is for.'],
      evening:['Chisels wrapped in oiled cloth. My knuckles remember every granite corner.'],
      rain:['Wet stone shows its hair-cracks plain as ink. Saves me laying a bad block.'],
@@ -1561,7 +1561,7 @@ export default [
   paths:[[0,38,0,-2,1.2]],
   finds:[{id:'salt-cask',x:-7,z:-2,y:.8,label:'Check the spare float basket',text:'Two fresh fillets of smoked whitefish and a bright silver coin wrapped in oiled rag.',give:{whitefish:2,gold:1}}],
   people:[
-   {id:'alec',name:'Alec MacPherson',sex:'m',age:44,craft:'net-boss',looks:'sun-bleached canvas hat, brine-whitened knuckles, squint from open-water glare',temper:'steady',
+   {id:'murdo',name:'Murdo MacCallum',sex:'m',age:44,craft:'net-boss',looks:'sun-bleached canvas hat, brine-whitened knuckles, squint from open-water glare',temper:'steady',
     day:[[5,'canoe','lifts nets'],[11,'fishrack','cleans'],[16,'nets','mends'],[21,'tent']],home:'tent',
     trade:{sells:{fish:2,whitefish:4},buys:{food:2,sugar:3,oil:3}},
     lines:{
@@ -1587,7 +1587,7 @@ export default [
    {id:'mags',name:'Mags Delaney',sex:'f',age:31,trade:'boat-handler',looks:'cropped brown hair under a wool cap, calloused oar-palms, quick laugh',temper:'brisk',
     day:[[5,'canoe','rows'],[11,'nets','clears'],[15,'canoe','patches'],[20,'tent']],home:'tent',
     lines:{
-     hello:['Two inches of water over sand fifty yards out, then suddenly twelve feet cold. Read the colour, not the chart.','Alec sets the nets, Rory salts the casks, and I keep the skiff upright when the west wind picks a fight.','Seen any red-painted skiffs lurking south of the island? Callum warned us about net-poachers.'],
+     hello:['Two inches of water over sand fifty yards out, then suddenly twelve feet cold. Read the colour, not the chart.','Murdo sets the nets, Rory salts the casks, and I keep the skiff upright when the west wind picks a fight.','Seen any red-painted skiffs lurking south of the island? Callum warned us about net-poachers.'],
      again:['Beat Rory round the west point by six boat lengths before breakfast. He blamed a weed on his rudder.','The sand here squeaks under dry boots when you walk fast along the waterline.'],
      evening:['Caulking a small seam near the bow stem with warm spruce pitch before dew settles.'],
      rain:['Put on oilskins and pull steady. Rain makes the lake look like hammered pewter.'],
@@ -2144,7 +2144,7 @@ export default [
    {id:'brassspile',x:-2,z:1,y:.7,label:'Search the upturned sap cask',text:'Dry under the stave bottom sit three cakes of dark maple sugar, a bright brass spile worth a dollar at any hardware counter, and a folded cedar tapping mallet.',give:{maple:3,gold:2,tools:1}}
   ]
  },
- {id:'collier-hearth',size:'stop',kind:'Collier’s hearth ring',on:'bush',name:'Charcoal-Pit Ring',x:3280,z:7520,yaw:0,r:15,
+ {id:'birch-hearth-ring',size:'stop',kind:'Collier’s hearth ring',on:'bush',name:'Charcoal-Pit Ring',x:3280,z:7520,yaw:0,r:15,
   text:'A wide black circle of packed turf and birch-ash where a bush collier slow-burned forty cords of maple for the lake smithies.',
   props:[
    {type:'fire',x:0,z:0,a:0},{type:'woodpile',x:-3,z:-2,a:.4},{type:'barrels',x:3,z:1,a:-.3},{type:'stones',x:-2,z:2,a:.1}
