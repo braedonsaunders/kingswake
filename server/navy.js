@@ -1,3 +1,4 @@
+import {hitsPier} from '../shared/pierStrike.js'
 import {bearingIce} from '../shared/ice.js'
 import {fitsPier} from '../shared/flotilla.js'
 import {register,commissionError,commission,prizeHull,vacant,westSlip} from './flotilla.js'
@@ -902,6 +903,21 @@ function step(w,s,h,helm){
    hold(s);s.yaw=priorYaw;s.speed=s.turn=s.sway=0
    return
   }
+  if(hitsPier(chart,s,q,h,s.yaw,priorYaw,w.w.province?.builds)){
+   const impact=Math.hypot(s.speed,s.sway)
+   if(impact>1.5&&now>=(s.bump||0)){
+    const bow=offset(s,0,-Math.sign(s.speed)*h.L*.44)
+    hit(w,s,null,Math.min(32,.23*impact*impact),'rock',bow.x,bow.z)
+    s.bump=now+2
+   }
+   if(!ai){
+    if(impact>1||s.pilot)msg(w,s,'Pier ahead. Back away with the oars.')
+    hold(s)
+   }else s.yaw=wrap(priorYaw+pi)
+   if(!ai)s.yaw=priorYaw
+   s.speed=s.sway=s.turn=s.rudder=0
+   break
+  }
   // Recheck the actual track too, including old courses, bearings,
   // drift, and a ship that moved while the chart was open.
   if(s.pilot&&(chart.height(q.x,q.z)>-draught(h)||grounded(chart,q,h,s.yaw))){
@@ -921,7 +937,7 @@ function step(w,s,h,helm){
     const turn=wrap(Math.atan2(gx,-gz)+(way<0?pi:0)-s.yaw),off=2.6
     s.yaw=wrap(s.yaw+clamp(turn,-.11,.11));s.speed*=.86
     const q2={x:s.x+gx/l*off,z:s.z+gz/l*off}
-    if(!grounded(chart,q2,h,s.yaw)){s.x=q2.x;s.z=q2.z}
+    if(!grounded(chart,q2,h,s.yaw)&&!hitsPier(chart,s,q2,h,s.yaw,priorYaw,w.w.province?.builds)){s.x=q2.x;s.z=q2.z}
     else if(grounded(chart,s,h,s.yaw)&&!grounded(chart,s,h,priorYaw))s.yaw=priorYaw
     s.sway=0;s.scrape=now;break
    }

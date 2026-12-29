@@ -1,3 +1,4 @@
+import {hitsPier} from '../shared/pierStrike.js'
 import {ownsRail,railReady} from '../shared/railFishing.js'
 import {bearingIce} from '../shared/ice.js'
 import {helmPrompt,looking} from './helmUse.js'
@@ -758,7 +759,7 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
    own??={yaw:mark.yaw,speed:q.speed,sway:q.sway,turn:q.turn,rudder:q.rudder,canvas:q.canvas,heel:q.heel}
    const h=specs(q),sim={...q,...own,x:mark.x,z:mark.z,sail:stagedUntil>clock?staged:q.sail,oars:turning.oars,burst:q.burst||burst&&q.breath>.3&&q.sail>0&&!q.anchor}
    const to=drive(sim,h,sailing(sim,g.w.time,h),turning.helm,Math.min(dt,.1))
-   if(bearingIce(chart,to.x,to.z)||bearingIce(chart,q.x,q.z)){
+   if(hitsPier(chart,mark,to,h,sim.yaw,mark.yaw,g.w.province.builds)||bearingIce(chart,to.x,to.z)||bearingIce(chart,q.x,q.z)){
     to.x=mark.x;to.z=mark.z;sim.speed=sim.sway=sim.turn=0;sim.yaw=q.yaw
    }
    for(const k in own)own[k]=sim[k]

@@ -22,3 +22,37 @@ test('Oakmere accepts all five approaches even at anchor and facing away',()=>{
   settle(w,s);assert.equal(s.port,'oak')
  }
 })
+
+import {castOff,comeIn,pose,end,lasts} from '../shared/pilotage.js'
+import {pierDepth} from '../shared/pierStrike.js'
+import {district} from '../shared/streets.js'
+test('the timber at every port stops a ship but leaves berths and their exits clear',()=>{
+ for(const port of chart.ports){
+  const d=district(chart,port)
+  for(const b of [...d.piers,...d.walks.filter(b=>b.kind==='boom'),d.decks[0]]){
+   assert.ok(pierDepth(chart,{...d.world(b.x,b.z),yaw:d.yaw},specs(s))>0,port.id)
+  }
+  for(const hull in hulls){
+   const boat={hull,fit:{}},h=specs(boat),plan=castOff(chart,port,boat,1)
+   const clear=q=>assert.equal(pierDepth(chart,q,h),0,hull+' '+port.id)
+   clear(mooring(port,boat,chart))
+   for(let i=0;i<=lasts(plan);i+=.25)clear(pose(plan,1+i))
+   clear(end(plan))
+   clear(end(comeIn(chart,port,{...boat,...end(plan)},1)))
+  }
+ }
+})
+test('Oakmere mill stops Cole on the way in and a harder strike costs more',()=>{
+ const damage=speed=>{
+  const lake=new World(),a=lake.add('b'.repeat(64),'Arlo'),ship=a.ship
+  a.travel=null;a.atYard=false;a.first={s:5}
+  Object.assign(ship,{x:-26854,z:981,yaw:.17,active:true,speed,anchor:false,canvas:speed/18,sail:speed>10?3:1,grace:1e7})
+  const before=ship.hp
+  for(let i=0;i<135&&!ship.anchor;i++)lake.tick()
+  assert.ok(ship.anchor&&ship.speed===0&&ship.z>924)
+  assert.equal(pierDepth(chart,ship,specs(ship)),0)
+  return before-ship.hp
+ }
+ const slow=damage(6.4)
+ assert.ok(slow>0&&damage(16)>slow)
+})
