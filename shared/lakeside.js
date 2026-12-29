@@ -10,6 +10,7 @@ import {pieces,pieceError} from './carpentry.js'
 import {nearbyGrove,bulk} from './grove.js'
 import {district} from './streets.js'
 import {camps} from './marches.js'
+import {coves} from './anchorages.js'
 import {campObstacle} from './combat.js'
 import {siteAt,siteFloor,siteOver,siteBlocked,siteCleared} from './sites.js'
 import {holdError} from './holds.js'
@@ -136,7 +137,7 @@ export function realmLand(chart,history=[]){
   for(const id of open)flooded.set(id,wet)
   return wet
  }
- return {...chart,camps,source:chart,apply,density,solid,floor,height:(x,z)=>floor(x,Infinity,z),water,ray,map,get version(){return version}}
+ return {...chart,camps:camps.concat(coves),source:chart,apply,density,solid,floor,height:(x,z)=>floor(x,Infinity,z),water,ray,map,get version(){return version}}
 }
 export function townAt(chart,x,z){
  const port=chart.nearest(x,z)

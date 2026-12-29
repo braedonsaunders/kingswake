@@ -219,7 +219,7 @@ function* pitch(scene,game,c){
  let opened,seen=false
  return (dt,camera)=>{
   const {w,p,clock}=game,state=w.encounters?.[c.id]||{},gap=distance(p,c)
-  root.visible=!state.retired&&(gap<(c.radius?192:90)||game.mode==='survey'&&gap<96)&&!w.builds.some(o=>o.done&&inside(o,c,2.5))&&t.height(c.x,c.z)>.15
+  root.visible=!state.retired&&(gap<(c.berths?360:c.radius?192:90)||game.mode==='survey'&&gap<96)&&!w.builds.some(o=>o.done&&inside(o,c,2.5))&&t.height(c.x,c.z)>.15
   if(!root.visible)return
   root.position.y=t.height(c.x,c.z)
   cover.rotation.x=damp(cover.rotation.x,state.looted?-1.85:0,6,dt)

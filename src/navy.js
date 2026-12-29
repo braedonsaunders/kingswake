@@ -1001,7 +1001,7 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
  function interaction(s,port){
   if(s.pilotage)return {op:'piloted',text:(s.pilotage.kind==='off'?'Casting off':'Coming in to '+port.name)+(mine()&&free(s.pilotage,piloted(s.pilotage,g.w.time+g.line.lag()))?'  ·  Take the wheel':'')}
   if(aim||deck.pos||s.board)return
-  return helmPrompt({g,s,chart,camera,yaw:viewYaw,port,dock:dockTarget(chart,s,havens()),foe:nearby(),captain:mine(),putting,leaving:clock-opened<4&&s.speed>1,
+  return helmPrompt({g,s,chart,camera,yaw:viewYaw,port,dock:dockTarget(chart,s,havens()),foe:nearest(s,enemies().filter(e=>!e.quiet)),captain:mine(),putting,leaving:clock-opened<4&&s.speed>1,
    wreck:nearest(s,g.w.fleet.wrecks),beaten:nearest(s,enemies().filter(boardable))})
  }
  // One key for the lot: anchor down, way off her, and over the side.
@@ -1159,7 +1159,11 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
   const winter=privateIce(g)
   if(!yard&&!winter){
    const others=[...g.players.filter(p=>p.ship?.id===p.id&&p.id!==s.id&&!p.travel&&p.ship.active).map(p=>p.ship),...enemies()]
-   for(const o of others)if(range(s,o)<1650)ships.push(position(o,dt))
+   let built=false
+   for(const o of others)if(range(s,o)<1650){
+    if(o.haven&&!marks.has(o.id)){if(built)continue;built=true}
+    ships.push(position(o,dt))
+   }
   }
   for(const q of ships){
    const mark=marks.get(q.id)

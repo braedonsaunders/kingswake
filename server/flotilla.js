@@ -240,3 +240,16 @@ export function underway(world){
   if(world.active.has(p.id))world.msg(s.name+(r.port?' is at the pier.':' is waiting with a ladder down.'),'canvas',p.id)
  }
 }
+
+// Trade places alongside an undefended prize. The old ship stays where she lay.
+export function sailPrize(world,p,e){
+ if(!p||p.mate||busy(world,p)||unsold(p)||tiedToPort(world.w,p))return false
+ const s=p.ship,other=build(p,design(e),portOf(world,s.port)||world.atlas.ports[0])
+ settled(s,s,s.port);s.waiting=true
+ Object.assign(other,{x:e.x,z:e.z,yaw:e.yaw,hp:e.hp,rig:e.rig,active:true,anchor:true,crew:Math.min(s.crew,specs(e).hands),
+  victories:s.victories,prizes:s.prizes,total:s.total,ambush:s.total+11000,grace:world.w.time+10})
+ p.ships.push(other)
+ changeShip(world,p,other)
+ if(!s.owned.includes(e.hull))s.owned.push(e.hull)
+ return true
+}

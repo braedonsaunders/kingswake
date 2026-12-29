@@ -2,6 +2,7 @@ import {track} from './roads.js'
 // One jittered trial per survey cell. This is also the renderer's source
 // of stems, so an axe finds the same trunk at every graphics setting.
 import {district} from './streets.js'
+import {coves} from './anchorages.js'
 import {clearings} from './clearings.js'
 import {siteCleared,sitesNear} from './sites.js'
 import {hoards} from './treasure.js'
@@ -73,6 +74,7 @@ export function reserved(chart,x,z,pad=0,low=false){
   // Camps are independent of district boundaries. Index a halo for
   // distant stands, whose painted silhouettes cover several cells.
   for(const [cx,cz,,r] of Object.values(chart.clearings||clearings))mark(cx,cz,64,null,r)
+  for(const c of coves)mark(c.x,c.z,64,null,8)
   // Room to swing a spade. The grass has long since grown back.
   for(const h of Object.values(hoards))mark(h.x,h.z,64,null,2.7)
  }

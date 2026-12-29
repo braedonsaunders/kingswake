@@ -34,7 +34,7 @@ export function road(scene,chart,g){
  function update(dt,camera){
   debris.update(dt)
   // From the helm, a friend over the rail can be watched but not helped.
-  const p=g.walker||g.p.ship?.board?.foot&&g.mode==='nav'&&g.helm
+  const p=g.walker||g.mode==='nav'&&(g.p.ship?.board?.foot||g.w.province.enemies?.some(e=>e.group?.startsWith?.('haven-')&&distance(e,camera.position)<90))&&camera.position
   if(!p){
    light.intensity=0
    if(actors.size){

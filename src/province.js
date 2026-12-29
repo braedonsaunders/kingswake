@@ -11,6 +11,7 @@ import {makeLampfield} from './lampfield.js'
 import {burnLamps} from './lamplit.js'
 import {diveSites} from './dives.js'
 import {makeJustice} from './justice.js'
+import {signals} from './anchorages.js'
 import {road} from './road.js'
 import {makeOutposts} from './outposts.js'
 import {shelters} from './houseRooms.js'
@@ -106,6 +107,7 @@ export async function province(renderer,chart,g,api){
  const traffic=g.traffic=makeTraffic(scene,chart,g,towns.throng,quality,sea.uniforms)
  traffic.ferries.call=(...a)=>g.ferry?.call(...a)
  g.trails=sea.trails
+ const beacons=signals(scene,chart,g)
  const line=g.steamers=makeSteamships(scene,chart,g,towns.throng,quality,sea.uniforms)
  const indoors=eye=>[...(towns.rooms?.(eye)||[]),...sites.rooms(eye),...farms.rooms(eye),...line.rooms(eye),...shelters(g,eye)]
  const dusk=sea.uniforms.dusk={value:0},echoes=g.echoes=makeEchoes(scene,chart,g,sites.palette,quality,{...api,wave:sea.wave,dusk,hush:forests.hush})
@@ -134,6 +136,7 @@ export async function province(renderer,chart,g,api){
   // another ship casts off, avoiding two hulls flickering in place.
   fast.begin()
   const crewAtPier=helm.ashore?[g.p,...g.players.filter(p=>p.id!==g.p.id)]:[...g.players]
+  if(helm.ashore)for(const ship of g.w.fleet.enemies)if(ship.haven&&ship.hp>0)crewAtPier.push({ship,berthed:true})
   for(const ship of g.w.province.berths||[])if(Math.hypot(ship.x-helm.x,ship.z-helm.z)<900)crewAtPier.push({ship,berthed:true})
   for(const p of crewAtPier){
    const s=p.ship
@@ -198,6 +201,7 @@ export async function province(renderer,chart,g,api){
   }
   if(!helm.ashore)g.transport.draw(scene,chart,dt,camera.position)
   g.safe('outposts',()=>outposts.inspect(g,camera))
+  g.safe('lookouts',()=>beacons(dt,camera))
   g.safe('battle',()=>battle.update(dt,camera))
   g.safe('outposts',()=>outposts.update(g,camera))
   g.safe('sites',()=>sites.update(dt,camera));g.safe('way marks',()=>marks.update(camera.position));g.safe('farms',()=>farms.update(dt,camera));g.safe('drift',()=>drift.update(dt,camera));g.safe('islands',()=>isle.update(dt,camera));g.safe('quay rooms',()=>rooms.update(dt,camera,g.night?.dark||0));g.safe('great halls',()=>civic.update(dt,camera,g.night?.dark||0));g.safe('toll bell',()=>bell.update(dt,camera,g.night?.dark||0));g.safe('quest folk',()=>asking.update(dt,camera,g.night?.dark||0));g.safe('handiwork',()=>handiwork.update(dt));g.safe('balloons',()=>balloons.update(dt,camera));g.safe('fan',()=>fans.update(dt,camera));g.safe('thieves',()=>thieves.update(dt,camera));g.safe('buoys',()=>buoys.update(dt,camera,sea.wave));g.safe('archery',()=>archery.update(dt,camera));g.safe('steamer',()=>steamer.update(dt,camera,sea.wave))

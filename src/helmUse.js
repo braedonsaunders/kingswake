@@ -52,7 +52,7 @@ export function helmPrompt({g,s,chart,camera,yaw,port,foe,wreck,beaten,captain,p
  const danger=foe?range(s,foe):Infinity
  if(beaten){
   const off=range(s,beaten),name=beaten.name.replace(/^The /,'the ')
-  if(off<=grapple)offer('board','Board '+name,beaten,look(beaten,grapple,3,42)-.38,beaten.id)
+  if(off<=grapple)offer('board',(beaten.watch&&beaten.quiet&&beaten.crew===1&&off<36&&abs(s.speed)<4?'Take the wheel of ':'Board ')+name,beaten,look(beaten,grapple,3,42)-.38,beaten.id)
   else if(!leaving)offer('near',(s.approach===beaten.id?'Slowing to board · ':'')+'Come within '+grapple+' m to board '+name,beaten,look(beaten,helmRange.approach,3,23)+.48,beaten.id)
  }
  if(wreck)offer('loot','Recover salvage',wreck,look(wreck,helmRange.salvage,.45,34)-.16,wreck.id??wreck.x)

@@ -12,7 +12,8 @@ import {bearingIce,iceState} from '../shared/ice.js'
 import {throughIce,slowed} from '../shared/iceHull.js'
 import {seenBy} from './season.js'
 import {fitsPier} from '../shared/flotilla.js'
-import {register,commissionError,commission,prizeHull,vacant,westSlip,slipFor,untangle,moored} from './flotilla.js'
+import {tickCoves,watchOrders,ring,taken} from './anchorages.js'
+import {sailPrize,register,commissionError,commission,prizeHull,vacant,westSlip,slipFor,untangle,moored} from './flotilla.js'
 import {steerTraffic} from './rightOfWay.js'
 import {swept} from '../shared/ram.js'
 import {seaShot,tickWrecks,trafficNear,damageBoat} from './marine.js'
@@ -49,7 +50,7 @@ const point=p=>Number.isFinite(p?.x)&&Number.isFinite(p.z)&&Math.abs(p.x)<100000
 // A ship whose people have all gone up to look at the lake is left alone.
 // A ship whose captain has gone over the enemy's rail is still in the fight.
 const combatants=w=>[...new Set([...w.active.values()].filter(p=>(!p.travel||p.travel.deck?.hull||(p.travel.swim||p.travel.fall)&&p.ship?.board&&range(p.travel,p.ship)<90)&&!p.soar).map(p=>p.ship))].filter(s=>s?.active&&s.hp>0)
-const danger=(w,s,r=300)=>w.w.fleet.enemies.some(e=>e.hp>0&&!e.struck&&(e.pie===undefined||e.roused)&&range(e,s)<r)
+const danger=(w,s,r=300)=>w.w.fleet.enemies.some(e=>e.hp>0&&!e.quiet&&!e.struck&&(e.pie===undefined||e.roused)&&range(e,s)<r)
 const closePort=(w,s)=>haven(w,s)
 function fx(world,s,kind,data={}){
  const f=world.w.fleet
@@ -311,6 +312,16 @@ function board(world,s,chosen){
  if(!e||range(e,s)>grapple)return msg(world,s,'Come within '+grapple+' m of a ship that is dead in the water')
  if(s.hooks>world.w.time)return msg(world,s,'Still clearing the hooks  ·  '+Math.ceil(s.hooks-world.w.time)+' s')
  if(e.lock)return msg(world,s,'Another crew has the lines')
+ if(e.haven&&e.watch&&e.quiet&&e.crew===1&&range(e,s)<36&&Math.abs(s.speed)<4){
+  const p=world.active.get(s.id)
+  if(p&&!p.deckhand&&!s.bill&&hands(world,s).length===1){
+   if(sailPrize(world,p,e)){
+    defeat(world,e,s,true,true)
+    return msg(world,s,'You have the wheel. Your old ship is at anchor.','success')
+   }
+  }
+ }
+ if(e.haven)ring(world,e.haven)
  hold(s);hold(e)
  e.lock=s.id
  s.board={enemy:e.id,stage:0,side:Math.sin(bearing(s,e)-s.yaw)<0?-1:1,until:world.w.time+4,stance:Math.abs(e.id)%3,how:''}
@@ -595,11 +606,11 @@ function fire(world,s,bank,target,gunner){
  s.sway-=side*(deck?.16:.92);s.heel+=side*(deck?.025:.085)
  s.speed-=Math.cos(aim.yaw-s.yaw)*(deck?.18:.5)
 }
-export function defeat(w,e,killer,prize=false){
+export function defeat(w,e,killer,prize=false,sailed=false){
  if(e.dead)return
  e.dead=true;e.hp=0
  const f=w.w.fleet,pay=7+specs(e).guns*3
- fx(w,e,prize?'prize':'sink')
+ if(!sailed)fx(w,e,prize?'prize':'sink')
  if(e.merchant){
   const d=w.w.province.damageAtSea?.[e.merchant]
   if(d){d.plundered=true;d.returns=w.w.time+seaDay}
@@ -613,6 +624,7 @@ export function defeat(w,e,killer,prize=false){
   }
   return
  }
+ if(e.haven)taken(w,e,killer)
  if(e.fat)spill(w,e,killer,prize)
  if(!prize)f.wrecks.push({x:e.x,z:e.z,id:e.id,until:w.w.time+210,pay,shot:special[Math.abs(e.id)%special.length]})
  if(killer?.id>0){
@@ -633,7 +645,7 @@ export function defeat(w,e,killer,prize=false){
     trophy='  ·  '+item.name+trophy
     break
    }
-   trophy+=prizeHull(w,w.active.get(killer.id),e)
+   if(!sailed)trophy+=prizeHull(w,w.active.get(killer.id),e)
   }
   msg(w,killer,(prize?'Prize taken':'Ship sunk  ·  Close to salvage')+'  ·  +'+crowns(reward)+trophy,'success')
  }
@@ -651,6 +663,20 @@ function hit(w,v,attacker,damage,kind,x=v.x,z=v.z,ball){
  if(v.id<0&&boarded(w,v))return
  const brace=v.brace>7?.38:1
  const n=Math.max(1,Math.round(damage*brace)),hands=v.crew
+ if(v.haven){
+  if(n>=12&&v.crew>1){
+   const lost=Math.min(v.crew-1,Math.ceil(n/35))
+   v.crew-=lost;v.missing=(v.missing||0)+lost
+   fx(w,v,'splash',{x,z})
+   if(!v.overboard){
+    const side=(x-v.x)*Math.cos(v.yaw)+(z-v.z)*Math.sin(v.yaw)>0?-1:1
+    const lostAt=w.w.province.damageAtSea??={}
+    lostAt['hand'+v.id]={type:'hand',crew:1,x:v.x,z:v.z,yaw:v.yaw,B:specs(v).B,side,sunk:w.w.time,returns:w.w.time+90}
+    v.overboard=true
+   }
+  }
+  ring(w,v.haven)
+ }
  v.hp-=n;v.hitAt=w.w.time;v.passage=false
  // Part of a hull hit can be recovered by bailing. No extra damage
  // for sailing alone and no unattended ship sinks from a leak.
@@ -742,7 +768,7 @@ export const chase=(world,s)=>danger(world,s,550)||sheltered(world,s)?false:spaw
 function spawn(w,s,force=false,who){
  const f=w.w.fleet
  // Nobody goes hunting on a frozen lake.
- if(f.enemies.length>=9||seenBy(w,w.active.get(helmsman(w,s)),()=>iceState(w.atlas)?.level>.3))return
+ if(f.enemies.filter(e=>!e.haven).length>=9||seenBy(w,w.active.get(helmsman(w,s)),()=>iceState(w.atlas)?.level>.3))return
  const serial=++f.seq
  for(let i=0;i<24;i++){
   const yaw=s.yaw+(i%2?-1:1)*(.65+i*.23)
@@ -810,6 +836,11 @@ function harbourGuns(w,players){
 function skipper(w,e,targets){
  const held=e.lock&&targets.find(p=>p.board?.enemy===e.id);if(held)return haulIn(w,held,e)
  if(e.merchant){e.hp=0;return}
+ if(e.haven){
+  if(e.lock)e.lock=0
+  targets=watchOrders(w,e,targets,step)
+  if(!targets.length)return
+ }
  const s=nearest(e,targets.filter(p=>p.active&&!p.shroud&&!p.racing&&!(w.helms.get(p.id)?.calm>w.w.time))),now=w.w.time
  if(!s&&e.pie!==undefined&&!e.lock&&!boardable(e))return step(w,e,specs(e),keepStation(w,e))
  if(!s){
@@ -1187,12 +1218,13 @@ export function tickNavy(world){
  const going=founder(world,now),players=combatants(world)
  const before=new Map()
  for(const s of [...players,...f.enemies])before.set(s,poseBefore(s))
+ tickCoves(world)
  tickMagpies(world,players)
  if(!players.length){
   if(world.w.province?.yielding||world.active.size)steerTraffic(world,[],dt)
   if(going)return
   if(f.enemies.length||f.events.length||f.shots.length){
-   f.enemies=[];f.shots=f.shots.filter(b=>b.battery)
+   f.enemies=f.enemies.filter(e=>e.haven&&e.hp>0);f.shots=f.shots.filter(b=>b.battery)
    f.events=f.events.filter(q=>q.t>now-.85&&q.id>1e9)
    if(f.shots.length)ballistics(world,[])
   }
@@ -1231,7 +1263,7 @@ export function tickNavy(world){
    s.ambush=s.total+(spawn(world,s)?(s.passage?46000:11000):500)
   }
  }
- f.enemies=f.enemies.filter(e=>e.hp>0&&players.some(p=>range(p,e)<(e.struck||e.pie!==undefined?1800:720)))
+ f.enemies=f.enemies.filter(e=>e.hp>0&&(e.haven||players.some(p=>range(p,e)<(e.struck||e.pie!==undefined?1800:720))))
  harbourGuns(world,players)
  for(const e of f.enemies)skipper(world,e,players)
  const ships=[...players.filter(q=>q.active),...f.enemies]
