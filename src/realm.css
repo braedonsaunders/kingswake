@@ -28,7 +28,8 @@
 #lr .lr-audience,#lr .lr-split{display:grid;grid-template-columns:38% minmax(0,1fr);height:clamp(404px,96dvh - 198px,510px)}
 #lr .lr-split{grid-template-columns:34% minmax(0,1fr)}
 #lr figure{position:relative;isolation:isolate;overflow:hidden;margin:0;background:#0e1e22}
-#lr figure>svg{position:absolute;inset:0;width:100%;height:100%}
+#lr figure>:is(svg,img){position:absolute;inset:0;width:100%;height:100%}
+#lr figure>img{object-fit:cover;object-position:50% 12%}
 #lr figure:after{position:absolute;inset:12px;content:'';pointer-events:none;border:1px solid #ffd38a5e;
  background:linear-gradient(90deg,#fdcd7d 36px,transparent 36px) top left/100% 1px no-repeat,
  linear-gradient(#fdcd7d 36px,transparent 36px) top left/1px 100% no-repeat,
@@ -112,14 +113,13 @@
  #lr nav button{font-size:15px;letter-spacing:.06em}
  #lr .lr-stock{gap:9px}
  #lr .lr-audience{grid-template-columns:37% minmax(0,1fr)}
- #lr .lr-audience figure>svg{width:126%;left:-15%}
  #lr figcaption .lr-row{gap:5px;font-size:14px}
  #lr aside{padding:16px 8px}
 }
 @media(max-width:690px),(max-height:598px){
  #lr .lr-audience,#lr .lr-split{height:auto;display:block}
  #lr figure{height:clamp(135px,20dvh,180px)}
- #lr .lr-audience figure>svg{width:min(55%,248px);left:0;mask-image:linear-gradient(90deg,#000 74%,transparent)}
+ #lr .lr-audience figure>img{width:min(44%,248px);left:0;mask-image:linear-gradient(90deg,#000 74%,transparent)}
  #lr figcaption{left:42%;top:0;padding:14px 18px 14px 0;align-content:center;background:none}
  #lr figcaption .lr-row{display:grid}
  #lr figcaption .lr-row:after{display:none}

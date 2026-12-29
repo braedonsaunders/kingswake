@@ -25,7 +25,7 @@ CLOSET=dict(
  dress=dict(src='punkduck_medieval_dress',fit='w',kind='gown',slot='bottom',weave='wool',pic=_sewn,label='Festival dress',sex='w'),
  gown=dict(src='mindfront_f_dress_09',fit='w',kind='gown',slot='bottom',weave='wool',label='Gown',most=6500,sex='w'),
  frockdress=dict(loose=.008,src='mindfront_f_dress_03',fit='w',kind='gown',slot='bottom',weave='linen',pic='grey',single=.012,fall=(.12,1.72),label='Day dress',most=6500,sex='w'),
- wintercoat=dict(src='punkduck_winter_coat',fit='w',kind='coat',slot='second',weave='wool',flat=1,label='Belted coat',lift=.008,sex='w'),
+ wintercoat=dict(src='punkduck_winter_coat',fit='w',kind='coat',slot='second',weave='wool',flat=1,label='Belted coat',lift=.008,even=.014,single=.02,sex='w'),
  skirt=dict(src='toigo_long_full_skirt',fit='w',kind='legs',slot='bottom',weave='wool',pic='none',label='Full skirt',lift=.004,sex='w'),
  # Sewn double and with a frill. One layer of it does, and nobody at an anvil has a frill.
  apron=dict(src='elvs_ladies_apron',fit='w',kind='over',slot='second',weave='linen',pic='none',most=5200,drop=[0,2,3,4,6,9,11,12,14,15],smooth=9,iron=(.6,-.42),hug=(.40,.0075),fall=(.17,2.1),label='Apron',lift=.010),

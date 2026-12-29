@@ -16,6 +16,8 @@ const roll=[{name:'Three brothers',kind:'lord'},
 const faceOf=new Map(),about=new Map()
 // A few were cast by hand, because somebody would miss them.
 const cast={'Three brothers':'m28','Kit Gannet':'w17','Osric Grey':'m29','Nell Hake':'w12','Jan Sedge':'w14','Lark Cotton':'w03','Harl Tully':'m22','Bram Tilt':'m17','Bertil Winnow':'m18','Ansgar':'m09','Ludo Pym':'m05','Zotique':'m10','Ephraim Cobb':'m26','Télesphore Cobb':'m27'}
+// And one is the marshal of the north, who does not go about in what the draw gave her.
+const worn={'Lady Vey':{style:0,top:0xcbc3b2,bottom:0x2f2c2e,second:0x5c2226}}
 function face(name,kind,hue,tone,h,town){
  const used=n=>[...faceOf.values()].filter(v=>v===n).length,by=new Map(heads.map(b=>[b.id,b]))
  const cost=id=>{const b=by.get(id);return (hue&&b.hair!==hue&&!(b.hair==='bald'&&hue==='silver')?/black|dark/.test(b.hair)&&/black|dark/.test(hue)?.3:2:0)+(tone==null?0:Math.abs(b.tone-tone)*1.1)+used(id)*1.3+(about.get(id)?.has(town)?3:0)+((hash(id)^h)>>>0)/4294967296*.4}
@@ -31,7 +33,7 @@ export function visage(name,kind){
  if(faceOf.has(key))look.face=faceOf.get(key)
  // Some are stout and some are thin, and whoever is talked to is one or the other.
  look.girth=Math.round((rnd()*2-1)*45)/100
- known.set(key,look);return look
+ Object.assign(look,worn[name]);known.set(key,look);return look
 }
 // The same for whoever is not in the book: innkeepers, pilots, people at the
 // landmarks. The coat stays the colour that the story gives it. Family says

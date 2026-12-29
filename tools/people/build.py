@@ -330,7 +330,11 @@ def garment(job):
  cov=np.flatnonzero(first);rest_=np.flatnonzero(~first);room_=clear.copy();ct=cKDTree(V[bodyv[cov]]);d_,i_=ct.query(V[bodyv[rest_]],k=10,distance_upper_bound=.10);val=np.where(np.isfinite(d_),clear[cov][np.minimum(i_,len(cov)-1)]+.003+.42*np.where(np.isfinite(d_),d_,0),9.).min(1);room_[rest_]=val
  room8=np.full(13380,127,np.int8);inb=bodyv<13380;room8[bodyv[inb]]=np.clip(np.round(room_[inb]*2000),-44,127).astype(np.int8)
  helpers=np.setdiff1d(np.arange(len(V)),bodyv);tree=cKDTree(V[bodyv]);hid[helpers]=hid[bodyv[tree.query(V[helpers])[1]]]
- gn=cN[at];sf=np.vstack([O,dense(V,B.Tall[~hid[B.Tall].all(1)],160000)]);ao=looks(C[at]+gn*.004,gn,sf,48);area3=np.linalg.norm(np.cross(C[at[T[:,1]]]-C[at[T[:,0]]],C[at[T[:,2]]]-C[at[T[:,0]]]),axis=1).sum();e1,e2=uv[T[:,1]]-uv[T[:,0]],uv[T[:,2]]-uv[T[:,0]];area2=abs(e1[:,0]*e2[:,1]-e1[:,1]*e2[:,0]).sum();span={}
+ gn=cN[at];sf=np.vstack([O,dense(V,B.Tall[~hid[B.Tall].all(1)],160000)]);ao=looks(C[at]+gn*.004,gn,sf,48)
+ # A lapel lies on its collar with next to nothing between them; where the lower one comes through it is lit like the upper.
+ if 'even' in g:
+  d_,i_=cKDTree(C[at]).query(C[at],k=32,distance_upper_bound=g['even']);i_=np.minimum(i_,len(at)-1);ao=np.maximum(ao,np.where(np.isfinite(d_)&((gn[i_]*gn[:,None]).sum(2)>.35),ao[i_],0).max(1))
+ area3=np.linalg.norm(np.cross(C[at[T[:,1]]]-C[at[T[:,0]]],C[at[T[:,2]]]-C[at[T[:,0]]]),axis=1).sum();e1,e2=uv[T[:,1]]-uv[T[:,0]],uv[T[:,2]]-uv[T[:,0]];area2=abs(e1[:,0]*e2[:,1]-e1[:,1]*e2[:,0]).sum();span={}
  arr=dict(on=con[at].astype(np.uint16));arr['w'],span['w']=i16(cw[at]);arr['off'],span['off']=i16(coff[at]);arr['uv']=((uv%1 if g.get('wrap') else uv).clip(-3.99,3.99)/4*32767).round().astype(np.int16);arr['weld']=weld.astype(np.uint16);arr['slot']=sl.astype(np.uint8);arr['ao']=u8(ao);arr['hide']=np.packbits(hid,bitorder='little');arr['dim']=u8(np.where(hid,1,seen)[:13380]);arr['room']=room8;arr['by']=bodyv[tree.query(C[at])[1]].astype(np.uint16)
  # Two layers of cloth are a few millimetres apart: close by nothing may move further than that, and a hem keeps every stitch.
  # The lining, which looks inwards with cloth just outside it, would come through all the same. From there nobody can see that it is gone.
