@@ -6,12 +6,16 @@ import {fighters} from '../shared/combat.js'
 import {quarry,beastScale} from '../shared/hunt.js'
 import {creatures} from '../shared/wildlife.js'
 import {floats} from '../shared/flush.js'
+import {machines,seats,travelSeat,ahead} from '../shared/transport.js'
 import {have,pay,reward as award} from './goods.js'
-import {emptyJobs,jobById,readJob,flattenSteps,stepCost,stepTarget,locateJob,bundleText,parcelOf,missingText} from '../shared/jobs.js'
+import {
+ emptyJobs,jobById,readJob,flattenSteps,stepCost,stepTarget,locateJob,
+ bundleText,parcelOf,escortOf,resolvePerson,missingText,sameCompany
+} from '../shared/jobs.js'
 
 // Authoritative side-quest engine. Saves only compact progress per player
 // (job id, step index, branch choices) and persistent world changes.
-const {sin,cos,hypot,max,min,PI}=Math
+const {sin,cos,atan2,hypot,max,min,PI}=Math
 const storeOf=w=>{
  const v=w.province??={}
  const j=v.jobs??={changes:{},parcels:{},escorts:{}}
@@ -38,6 +42,18 @@ function clearRoster(grade=1){
  if(grade===3)return ['duelist','corsair','musketeer','outrider']
  if(grade===2)return ['outrider','bandit','archer','corsair']
  return ['bandit','bandit','archer']
+}
+function figureFor(person){
+ const t=String(person?.trade||'').toLowerCase()
+ if(t.includes('smith')||t.includes('cooper')||t.includes('carpenter'))return 'smith'
+ if(t.includes('guard')||t.includes('watch'))return 'guard'
+ if(t.includes('merchant')||t.includes('trader')||t.includes('store'))return 'merchant'
+ if(t.includes('elder')||t.includes('mayor')||t.includes('reeve'))return 'elder'
+ if(t.includes('cook')||t.includes('baker')||t.includes('inn'))return 'cook'
+ if(t.includes('sailor')||t.includes('ferry')||t.includes('fisher'))return 'sailor'
+ if(t.includes('abbess')||t.includes('priest')||t.includes('healer'))return 'abbess'
+ if(t.includes('dock')||t.includes('wharf'))return 'docker'
+ return 'clerk'
 }
 function findSpawnSpot(world,cx,cz,rMin,rMax,seed,water=false){
  const {atlas}=world
@@ -72,6 +88,10 @@ export function leaveJobs(world,p){
  const store=storeOf(world.w)
  for(const [pid,bag] of Object.entries(store.parcels)){
   if(bag.owner===p.id)delete store.parcels[pid]
+  else if(bag.carrier===p.id){
+   // A clanmate carrying someone else's parcel drops it cleanly on disconnect.
+   bag.dropped=true;bag.carrier=0;bag.vehicle=0
+  }
  }
  for(const [eid,esc] of Object.entries(store.escorts)){
   if(esc.owner===p.id)delete store.escorts[eid]
@@ -89,7 +109,11 @@ function spawnParcel(world,p,jobId,step,droppedAt){
  const dropped=Array.isArray(droppedAt)&&droppedAt.length>=2
  const x=dropped?droppedAt[0]:q.x,z=dropped?droppedAt[1]:q.z
  const y=dropped?(world.atlas?.height?.(x,z)??0):(q.y||0)
- store.parcels[id]={id,jobId,owner:p.id,label:step.parcel||'parcel',x:r1(x),y:r1(y),z:r1(z),carrier:dropped?0:p.id,vehicle:0,dropped}
+ store.parcels[id]={
+  id,jobId,owner:p.id,label:step.parcel||'parcel',
+  x:r1(x),y:r1(y),z:r1(z),yaw:q.yaw||0,lastX:r1(x),lastZ:r1(z),
+  carrier:dropped?0:p.id,vehicle:0,dropped
+ }
  return store.parcels[id]
 }
 function clearParcel(world,p,jobId){
@@ -97,6 +121,58 @@ function clearParcel(world,p,jobId){
  for(const [pid,bag] of Object.entries(store.parcels)){
   if(bag.owner===p.id&&bag.jobId===jobId)delete store.parcels[pid]
  }
+}
+function spawnEscort(world,p,jobId,job,step){
+ const store=storeOf(world.w)
+ const id='e.'+p.id+'.'+jobId
+ const g=resolvePerson(step.who,job._place,world.w.time)
+ const base=g||p.travel||{x:0,z:0}
+ const y=world.atlas?.height?.(base.x,base.z)??(p.travel?.y||0)
+ const esc={
+  id,jobId,owner:p.id,
+  name:g?.name||step.who||'Traveller',
+  as:figureFor(g?.person),
+  x:r1(base.x),y:r1(y),z:r1(base.z),yaw:p.travel?.yaw||0,
+  homeX:r1(base.x),homeZ:r1(base.z),
+  hp:60,maxHp:60,state:'follow',ride:0,seat:0,boat:0,walk:0,hurtAt:-10
+ }
+ store.escorts[id]=esc
+ return esc
+}
+function clearEscort(world,playerId,jobId=''){
+ const store=storeOf(world.w)
+ for(const [eid,esc] of Object.entries(store.escorts)){
+  if(esc.owner===playerId&&(!jobId||esc.jobId===jobId))delete store.escorts[eid]
+ }
+}
+function spareSeatForEscort(v,world,ignoreEscortId){
+ if(!seats[v.kind]||v.air)return 0
+ const used=new Set()
+ for(const pl of world.active.values())if(pl.travel?.ride===v.id&&pl.travel.passenger)used.add(pl.travel.passenger)
+ for(const o of Object.values(storeOf(world.w).escorts))if(o.id!==ignoreEscortId&&o.ride===v.id&&o.seat)used.add(o.seat)
+ const idx=seats[v.kind].findIndex((_,i)=>!used.has(i+1))
+ return idx>=0?idx+1:0
+}
+export function hurtEscort(world,esc,dmg=12){
+ if(!esc||dmg<=0)return false
+ const p=world.active.get(esc.owner)
+ esc.hp=max(0,esc.hp-dmg)
+ esc.hurtAt=world.w.time
+ esc.state='scared'
+ if(esc.hp<=0){
+  clearEscort(world,esc.owner,esc.jobId)
+  if(p?.jobs?.open?.[esc.jobId]){
+   p.jobs.rev++
+   world.msg(esc.name+' had to turn back. Meet them again to try once more.','',p.id)
+   world.emit({type:'job',op:'escortReset',only:p.id,id:esc.jobId,name:esc.name})
+  }
+  return true
+ }
+ if(p){
+  world.msg(esc.name+' is hurt ('+esc.hp+'/'+esc.maxHp+'). Protect them!','',p.id)
+  world.emit({type:'job',op:'escortHurt',only:p.id,id:esc.jobId,hp:esc.hp,maxHp:esc.maxHp})
+ }
+ return false
 }
 function clearHunt(world,playerId,jobId=''){
  const hunt=world.marches?.hunt,tracks=world.w.province?.tracks
@@ -181,6 +257,47 @@ function enterStep(world,p,id,rec,step){
   rec.t=world.w.time
   rec.sx=r1(q.x);rec.sz=r1(q.z)
  }
+ if(step.do==='escort'){
+  const job=jobById(id)
+  const g=resolvePerson(step.who,job._place,world.w.time)
+  const q=p.travel||p.ship
+  if(!g||q&&distance(q,g)<=12)spawnEscort(world,p,id,job,step)
+ }
+}
+
+function payBundle(world,p,bundle){
+ if(!Object.keys(bundle).length)return
+ award(world,p,bundle)
+ for(const k of Object.keys(bundle))if(Object.hasOwn(supplies,k))newItem(p,k)
+}
+
+function shareResult(world,leader,id,bundle,flat,job){
+ const q=leader.travel||leader.ship
+ if(!q)return
+ const text=bundleText(bundle)
+ for(const ally of world.active.values()){
+  if(ally===leader||!sameCompany(world.w,leader,ally))continue
+  const aq=ally.travel||ally.ship
+  if(!aq||distance(q,aq)>85)continue
+  const ab=ally.jobs??=emptyJobs()
+  if(ab.done[id]){
+   world.msg('Helped '+leader.name+' finish '+job.title+'.','',ally.id)
+   continue
+  }
+  clearParcel(world,ally,id)
+  clearEscort(world,ally.id,id)
+  clearHunt(world,ally.id,id)
+  clearEnemies(world,ally.id,id)
+  payBundle(world,ally,bundle)
+  const compact={}
+  if(flat.end)compact.e=flat.end
+  ab.done[id]=Object.keys(compact).length?compact:1
+  delete ab.open[id]
+  if(ab.track===id)ab.track=''
+  ab.rev++
+  world.msg(job.title+' (shared with '+leader.name+')'+(text?' · Received '+text:''),'success',ally.id)
+  world.emit({type:'job',op:'done',only:ally.id,id,title:job.title,reward:bundle,after:flat.after||job.after||'',end:flat.end||'',sharedWith:leader.name})
+ }
 }
 
 function completeJob(world,p,id,book,rec,flat,job){
@@ -189,11 +306,9 @@ function completeJob(world,p,id,book,rec,flat,job){
  for(const [k,v] of Object.entries(prize)){
   if(v>0)bundle[k]=v
  }
- if(Object.keys(bundle).length){
-  award(world,p,bundle)
-  for(const k of Object.keys(bundle))if(Object.hasOwn(supplies,k))newItem(p,k)
- }
+ payBundle(world,p,bundle)
  clearParcel(world,p,id)
+ clearEscort(world,p.id,id)
  clearHunt(world,p.id,id)
  clearEnemies(world,p.id,id)
  const changes=flat.changes||job.changes
@@ -209,12 +324,14 @@ function completeJob(world,p,id,book,rec,flat,job){
  const text=bundleText(bundle)
  world.msg(job.title+(text?' · Received '+text:''),'success',p.id)
  world.emit({type:'job',op:'done',only:p.id,id,title:job.title,reward:bundle,after,end:flat.end||'',changes:changes||null})
+ shareResult(world,p,id,bundle,flat,job)
 }
 
 function advance(world,p,id,book,rec,step){
  const job=jobById(id)
  clearHunt(world,p.id,id)
  clearEnemies(world,p.id,id)
+ clearEscort(world,p.id,id)
  rec.s=(rec.s||0)+1
  const flat=flattenSteps(job.steps,rec.b||[])
  if(rec.s>=flat.list.length){
@@ -233,12 +350,13 @@ export function onJobHuntKill(world,killer,animal){
  for(const p of world.active.values()){
   const book=p.jobs
   if(!book?.open)continue
+  const allied=actor&&sameCompany(world.w,p,actor)&&p.travel&&distance(p.travel,animal)<=100
   for(const [id,rec] of Object.entries(book.open)){
    const e=readJob(id,book)
    if(!e?.step||e.step.do!=='hunt')continue
    const ownSpawn=animal.jobSpawn?.owner===p.id&&animal.jobSpawn.jobId===id
-   let match=ownSpawn
-   if(!match&&p===actor&&normalizeAnimal(e.step.animal)===animal.kind){
+   let match=ownSpawn&&(p===actor||allied||!actor)
+   if(!match&&(p===actor||allied)&&normalizeAnimal(e.step.animal)===animal.kind){
     const tgt=stepTarget(e,world.w.time,world.w,p.id)
     if(tgt&&distance(animal,tgt)<=max(e.step.r||80,120)+40)match=true
    }
@@ -258,20 +376,27 @@ export function onJobHuntKill(world,killer,animal){
 
 export function onJobClearKill(world,killer,enemy){
  if(!world||!enemy?.jobSpawn)return
+ const actor=killer?.id?world.active.get(killer.id):null
  const {owner,jobId}=enemy.jobSpawn
  const p=world.active.get(owner)
- const book=p?.jobs,rec=book?.open?.[jobId]
- if(!rec)return
- const e=readJob(jobId,book)
- if(!e?.step||e.step.do!=='clear')return
- const goal=e.step.n||1
- rec.n=(rec.n||0)+1
- if(rec.n>=goal){
-  advance(world,p,jobId,book,rec,e.step)
- }else{
-  book.rev++
-  world.msg(e.job.title+' · '+rec.n+'/'+goal,'',p.id)
-  world.emit({type:'job',op:'progress',only:p.id,id:jobId,n:rec.n,goal})
+ if(!p)return
+ // Owner or nearby company/clan friend can clear the camp.
+ if(actor&&actor!==p&&!sameCompany(world.w,p,actor))return
+ for(const pl of world.active.values()){
+  if(pl!==p&&(!sameCompany(world.w,p,pl)||!pl.travel||distance(pl.travel,enemy)>90))continue
+  const book=pl.jobs,rec=book?.open?.[jobId]
+  if(!rec)continue
+  const e=readJob(jobId,book)
+  if(!e?.step||e.step.do!=='clear')continue
+  const goal=e.step.n||1
+  rec.n=(rec.n||0)+1
+  if(rec.n>=goal){
+   advance(world,pl,jobId,book,rec,e.step)
+  }else{
+   book.rev++
+   world.msg(e.job.title+' · '+rec.n+'/'+goal,'',pl.id)
+   world.emit({type:'job',op:'progress',only:pl.id,id:jobId,n:rec.n,goal})
+  }
  }
 }
 
@@ -298,6 +423,7 @@ export function jobAction(world,p,a){
  if(op==='abandon'){
   if(!book.open[id])return
   clearParcel(world,p,id)
+  clearEscort(world,p.id,id)
   clearHunt(world,p.id,id)
   clearEnemies(world,p.id,id)
   delete book.open[id]
@@ -326,6 +452,37 @@ export function jobAction(world,p,a){
   return
  }
 
+ // Allow a clanmate to pick up or drop a friend's parcel even without the job open.
+ if(op==='pickupParcel'){
+  if(!p.travel||p.travel.swim)return fail('Stand on land first.')
+  const store=storeOf(w)
+  const bag=parcelOf(w,p.id,id)||Object.values(store.parcels).find(o=>o.jobId===id&&o.dropped&&sameCompany(w,p,world.active.get(o.owner)))
+  if(!bag||!bag.dropped)return
+  if(distance(p.travel,bag)>4.5)return fail('Move closer to pick it up.')
+  bag.dropped=false;bag.carrier=p.id;bag.vehicle=0
+  const owner=world.active.get(bag.owner)
+  if(owner?.jobs?.open?.[id])delete owner.jobs.open[id].d
+  if(p.jobs)p.jobs.rev++
+  if(owner&&owner!==p&&owner.jobs)owner.jobs.rev++
+  world.emit({type:'job',op:'parcel',only:p.id,id,dropped:false})
+  return
+ }
+
+ if(op==='dropParcel'){
+  if(!p.travel||p.travel.swim)return fail('Stand on land first.')
+  const store=storeOf(w)
+  const bag=Object.values(store.parcels).find(o=>o.jobId===id&&!o.dropped&&o.carrier===p.id)
+  if(!bag)return
+  bag.dropped=true;bag.carrier=0;bag.vehicle=0
+  bag.x=r1(p.travel.x);bag.y=r1(p.travel.y);bag.z=r1(p.travel.z)
+  const owner=world.active.get(bag.owner)
+  if(owner?.jobs?.open?.[id])owner.jobs.open[id].d=[bag.x,bag.z]
+  if(p.jobs)p.jobs.rev++
+  if(owner&&owner!==p&&owner.jobs)owner.jobs.rev++
+  world.emit({type:'job',op:'parcel',only:p.id,id,dropped:true})
+  return
+ }
+
  const rec=book.open[id]
  if(!rec)return
  const entry=readJob(id,book)
@@ -345,29 +502,12 @@ export function jobAction(world,p,a){
   return
  }
 
- if(op==='dropParcel'){
-  if(step.do!=='carry')return
-  if(!p.travel||p.travel.swim)return fail('Stand on land first.')
-  const bag=parcelOf(w,p.id,id)
-  if(!bag||bag.dropped||bag.carrier!==p.id)return
-  bag.dropped=true;bag.carrier=0;bag.vehicle=0
-  bag.x=r1(p.travel.x);bag.y=r1(p.travel.y);bag.z=r1(p.travel.z)
-  rec.d=[bag.x,bag.z]
+ if(op==='restartEscort'){
+  if(step.do!=='escort')return
+  clearEscort(world,p.id,id)
   book.rev++
-  world.emit({type:'job',op:'parcel',only:p.id,id,dropped:true})
-  return
- }
-
- if(op==='pickupParcel'){
-  if(step.do!=='carry')return
-  if(!p.travel||p.travel.swim)return fail('Stand on land first.')
-  const bag=parcelOf(w,p.id,id)
-  if(!bag||!bag.dropped)return
-  if(distance(p.travel,bag)>4.5)return fail('Move closer to pick it up.')
-  bag.dropped=false;bag.carrier=p.id;bag.vehicle=0
-  delete rec.d
-  book.rev++
-  world.emit({type:'job',op:'parcel',only:p.id,id,dropped:false})
+  world.msg('Escort reset. Meet them at the start to try again.','',p.id)
+  world.emit({type:'job',op:'escortReset',only:p.id,id})
   return
  }
 
@@ -390,6 +530,18 @@ export function jobAction(world,p,a){
   pay(p,cost)
   if(step.changes)recordChange(world,step.changeKey||(id+':mend:'+rec.s),step.changes,step.at||job._place,p.name)
   return advance(world,p,id,book,rec,step)
+ }
+
+ if(step.do==='escort'){
+  if(!p.travel||p.travel.swim)return fail('Stand on land first.')
+  if(escortOf(w,p.id,id))return
+  const spot=locateJob(entry,p,w.time,w)
+  if(!spot.here)return fail('Go to '+(spot.name||'them')+'.')
+  if(spot.personKey&&absent(w,spot.personKey))return fail('They are recovering. Come back tomorrow.')
+  spawnEscort(world,p,id,job,step)
+  book.rev++
+  world.emit({type:'job',op:'escortStart',only:p.id,id})
+  return
  }
 
  if(step.do==='ask'){
@@ -415,6 +567,10 @@ export function jobAction(world,p,a){
   if(!p.travel||p.travel.swim)return fail('Stand on land first.')
   const bag=parcelOf(w,p.id,id)
   if(!bag||bag.dropped)return fail('Pick up '+(step.parcel||'the parcel')+' first.')
+  const carrier=world.active.get(bag.carrier)
+  if(carrier&&carrier!==p&&(!sameCompany(w,p,carrier)||!carrier.travel||distance(p.travel,carrier.travel)>8)){
+   return fail('Your friend carrying '+(step.parcel||'the parcel')+' needs to be nearby.')
+  }
   const spot=locateJob(entry,p,w.time,w)
   if(!spot.here)return fail('Go to '+(spot.name||'them')+'.')
   if(spot.personKey&&absent(w,spot.personKey))return fail('They are recovering. Come back tomorrow.')
@@ -436,17 +592,141 @@ export function jobAction(world,p,a){
  }
 }
 
+function tickParcels(world,store){
+ const {w}=world,vehicles=w.province?.vehicles||{}
+ for(const bag of Object.values(store.parcels)){
+  if(bag.dropped||!bag.carrier)continue
+  const carrier=world.active.get(bag.carrier)
+  if(!carrier){bag.dropped=true;bag.carrier=0;bag.vehicle=0;continue}
+  const q=carrier.travel||carrier.ship
+  // Knocked down, dead, or swimming drops the parcel on the last dry ground.
+  if(carrier.hp<=0||carrier.down||carrier.travel?.swim){
+   bag.dropped=true;bag.carrier=0;bag.vehicle=0
+   bag.x=r1(bag.lastX??q?.x??bag.x);bag.z=r1(bag.lastZ??q?.z??bag.z)
+   bag.y=r1(world.atlas?.height?.(bag.x,bag.z)??bag.y??0)
+   const owner=world.active.get(bag.owner)
+   if(owner?.jobs?.open?.[bag.jobId]){
+    owner.jobs.open[bag.jobId].d=[bag.x,bag.z]
+    owner.jobs.rev++
+   }
+   world.msg('You dropped '+bag.label+'. Pick it up to continue.','',carrier.id)
+   world.emit({type:'job',op:'parcel',only:carrier.id,id:bag.jobId,dropped:true})
+   continue
+  }
+  if(!q)continue
+  if(carrier.travel?.ride&&vehicles[carrier.travel.ride]){
+   const v=vehicles[carrier.travel.ride]
+   const back=-(machines[v.kind]?.back||1.1)*.72
+   const at=ahead(v,back,0)
+   bag.vehicle=v.id
+   bag.x=r1(at.x);bag.y=r1((v.y||0)+.9);bag.z=r1(at.z);bag.yaw=v.yaw||0
+   bag.lastX=bag.x;bag.lastZ=bag.z
+  }else{
+   bag.vehicle=0
+   bag.x=r1(q.x);bag.y=r1(q.y||0);bag.z=r1(q.z);bag.yaw=q.yaw||0
+   if(carrier.travel&&!carrier.travel.swim){bag.lastX=bag.x;bag.lastZ=bag.z}
+  }
+ }
+}
+
+function tickEscorts(world,store){
+ const {w,atlas}=world,vehicles=w.province?.vehicles||{}
+ const enemies=w.province?.enemies||[]
+ const beasts=Object.values(world.marches?.hunt?.animals||{})
+ for(const [eid,esc] of Object.entries(store.escorts)){
+  const p=world.active.get(esc.owner)
+  const book=p?.jobs,rec=book?.open?.[esc.jobId]
+  const entry=rec&&readJob(esc.jobId,book)
+  if(!p||!entry?.step||entry.step.do!=='escort'){delete store.escorts[eid];continue}
+  const step=entry.step
+  const q=p.travel||(p.ship?.active?p.ship:null)
+
+  // Check for nearby threats (armed enemies or aggressive beasts).
+  let threat=null,threatDist=14
+  for(const e of enemies){
+   if(e.hp<=0||e.calm)continue
+   const d=distance(esc,e)
+   if(d<threatDist){threatDist=d;threat=e}
+  }
+  for(const e of beasts){
+   if(e.hp<=0||!e.target)continue
+   const d=distance(esc,e)
+   if(d<threatDist){threatDist=d;threat=e}
+  }
+  if(threat){
+   esc.state='scared';esc.walk=0
+   if(threatDist<2.8&&w.time>=(esc.hurtAt??-10)+1.4){
+    if(hurtEscort(world,esc,12))continue
+   }
+   if(!esc.ride&&!esc.boat){
+    const away=atan2(esc.x-threat.x,esc.z-threat.z)
+    const nx=esc.x+sin(away)*.16,nz=esc.z+cos(away)*.16
+    const ny=atlas?.height?.(nx,nz)??esc.y
+    if(ny>.15){esc.x=r1(nx);esc.z=r1(nz);esc.y=r1(ny);esc.yaw=away;esc.walk=.45}
+   }
+  }
+
+  // Ride in a spare seat in the player's vehicle, or aboard their boat/skiff.
+  if(p.travel?.ride&&vehicles[p.travel.ride]){
+   const v=vehicles[p.travel.ride]
+   if(esc.ride!==v.id&&distance(esc,v)<9){
+    const seat=spareSeatForEscort(v,world,eid)
+    if(seat){esc.ride=v.id;esc.seat=seat;esc.boat=0}
+   }
+   if(esc.ride===v.id&&esc.seat){
+    const s=travelSeat(v,esc.seat)
+    esc.x=r1(s.x);esc.y=r1(s.y);esc.z=r1(s.z);esc.yaw=s.yaw;esc.walk=0
+    if(!threat)esc.state='ride'
+   }
+  }else if(esc.ride){
+   esc.ride=0;esc.seat=0
+   if(p.travel&&!p.travel.swim){
+    esc.x=r1(p.travel.x+1.4);esc.z=r1(p.travel.z);esc.y=r1(p.travel.y);esc.state='follow'
+   }
+  }
+
+  const onBoat=(!p.travel&&p.ship?.active)||p.travel?.row
+  if(!esc.ride&&onBoat){
+   const b=p.travel?.row?p.travel:p.ship
+   if(esc.boat===p.id||distance(esc,b)<16){
+    const aft=ahead({x:b.x,z:b.z,yaw:b.yaw||0},-1.5,.45)
+    esc.boat=p.id;esc.x=r1(aft.x);esc.y=r1((b.y||0)+.5);esc.z=r1(aft.z);esc.yaw=b.yaw||0;esc.walk=0
+    if(!threat)esc.state='boat'
+   }
+  }else if(esc.boat&&p.travel&&!p.travel.row&&!p.travel.swim){
+   esc.boat=0;esc.x=r1(p.travel.x+1.4);esc.z=r1(p.travel.z);esc.y=r1(p.travel.y);esc.state='follow'
+  }
+
+  // Walking / waiting behavior when on foot and not scared.
+  if(!esc.ride&&!esc.boat&&!threat&&p.travel&&!p.travel.swim){
+   const d=distance(esc,p.travel)
+   if(d>28){
+    esc.state='wait';esc.walk=0
+   }else if(d>2.4){
+    const speed=d>8?.52:.38,stepDist=min(speed,d-2)
+    const dir=atan2(p.travel.x-esc.x,p.travel.z-esc.z)
+    const nx=esc.x+sin(dir)*stepDist,nz=esc.z+cos(dir)*stepDist
+    const ny=atlas?.height?.(nx,nz)??esc.y
+    if(ny>.12||p.travel.y>.12){esc.x=r1(nx);esc.z=r1(nz);esc.y=r1(ny>.12?ny:p.travel.y);esc.yaw=dir;esc.walk=d>8?1.2:.85;esc.state='follow'}
+   }else{
+    esc.walk=0;esc.state='follow'
+   }
+  }
+
+  // Check arrival at destination.
+  const dest=stepTarget(entry,w.time,w,p.id)
+  if(dest&&dest.kind==='escort'&&distance(esc,dest)<=max(dest.r||10,12)&&(!q||distance(q,dest)<=max(dest.r||10,18))){
+   advance(world,p,esc.jobId,book,rec,step)
+  }
+ }
+}
+
 export function tickJobs(world){
  const store=world.w.province?.jobs
  if(!store)return
  const {w}=world
- // Keep carried parcel positions in sync with their carrier.
- for(const bag of Object.values(store.parcels)){
-  if(bag.dropped||!bag.carrier)continue
-  const owner=world.active.get(bag.carrier)
-  const q=owner?.travel||owner?.ship
-  if(q){bag.x=r1(q.x);bag.y=r1(q.y||0);bag.z=r1(q.z)}
- }
+ tickParcels(world,store)
+ tickEscorts(world,store)
  // Active hunt/clear spawns and timed reach steps.
  for(const p of world.active.values()){
   const book=p.jobs

@@ -1,5 +1,6 @@
 import {cargoNames,carried} from './goods.js'
 import {distance} from './rules.js'
+import {ours,clanOf} from './clans.js'
 
 // Side quests written in the region files. Both sides read the same plan;
 // only compact progress (job id, step index, branch choices) goes in the save.
@@ -228,6 +229,13 @@ export function escortOf(w,playerId,jobId){
 }
 export const jobChanges=w=>w?.province?.jobs?.changes||{}
 export const hasChange=(w,key)=>jobChanges(w)[key]||null
+export function sameCompany(w,a,b){
+ if(!a||!b)return false
+ if(a.id===b.id)return true
+ if(ours(b.id,a)||ours(a.id,b))return true
+ const ca=clanOf(w,a)
+ return !!ca&&ca===clanOf(w,b)
+}
 export function placeChanges(w,placeId){
  return Object.entries(jobChanges(w)).filter(([,v])=>v&&v.place===placeId).map(([id,v])=>({id,...v}))
 }
@@ -342,9 +350,13 @@ export function stepTask(entry,p,w){
    return 'Drive off '+(step.who||'armed men')+' ('+got+'/'+n+')'
   }
   case 'escort':{
+   const esc=p?.id&&escortOf(w,p.id,job.id)
    const g=resolvePerson(step.who,job._place,w?.time)
+   const who=esc?.name||g?.name||step.who
    const to=byPlace.get(step.to)?.name||resolvePerson(step.to,job._place,w?.time)?.name||step.label||'destination'
-   return 'Escort '+(g?.name||step.who)+' to '+to
+   if(!esc)return 'Meet '+who+' to start the escort'
+   const note=esc.state==='scared'?' (scared)':esc.state==='wait'?' (waiting)':esc.state==='ride'?' (riding)':esc.state==='boat'?' (aboard)':''
+   return 'Escort '+who+' to '+to+note
   }
   case 'reach':{
    if(record?.expired)return 'Time ran out · Return to start to retry'

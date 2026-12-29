@@ -3,7 +3,13 @@ import * as T from 'three'
 import {distance} from '../shared/rules.js'
 import {absent} from '../shared/citizens.js'
 import {roadThreat} from '../shared/marches.js'
-import {emptyJobs,getPlaces,allJobs,jobsForPerson,readJob,stepCost,stepTarget,locateJob,stepTask,guideLine,personMark,personSpot,resolvePerson,bundleText,hasCost,missingText,parcelOf,metres,jobKinds} from '../shared/jobs.js'
+import {machines,ahead} from '../shared/transport.js'
+import {makePerson} from './people.js'
+import {
+ emptyJobs,getPlaces,allJobs,jobsForPerson,readJob,stepCost,stepTarget,
+ locateJob,stepTask,guideLine,personMark,personSpot,resolvePerson,
+ bundleText,hasCost,missingText,parcelOf,escortOf,metres,jobKinds,sameCompany
+} from '../shared/jobs.js'
 
 const {sin,cos,atan2,hypot,abs,max}=Math
 
@@ -146,6 +152,8 @@ export function createJobs(g,api){
    cost=stepCost(step)
    say=(step.label||'Mend')+(cost&&Object.keys(cost).length?' ('+bundleText(cost)+')':'')
    why=missingText(p,cost)
+  }else if(step.do==='escort'){
+   say='Come along with me'
   }else if(step.do==='carry'){
    const bag=parcelOf(w,p.id,id)
    if(bag?.dropped)why='Pick up '+(step.parcel||'the parcel')+' first'
@@ -187,7 +195,7 @@ export function createJobs(g,api){
   return false
  }
 
- // Nearest interactive job prompt in the world (dropped parcel, find spot, giver, active step NPC).
+ // Nearest interactive job prompt in the world (dropped parcel, find/mend spot, giver, active step NPC).
  function offer(){
   const q=g.walker,w=g.w,p=player()
   if(!q||q.swim||q.ride||q.deck||p.hp<=0||roadThreat(w,q))return null
@@ -200,19 +208,25 @@ export function createJobs(g,api){
    if(d>1&&turn>1.35||s>=score)return
    score=s;best={at,...item}
   }
+  // Dropped parcels belonging to the player or a nearby company/clan friend.
+  for(const bag of Object.values(w.province?.jobs?.parcels||{})){
+   if(!bag.dropped||hypot(bag.x-q.x,bag.z-q.z)>4)continue
+   const owner=bag.owner===p.id?p:(g.players||[]).find(o=>o.id===bag.owner)
+   if(bag.owner===p.id||sameCompany(w,p,owner)){
+    consider(.4,bag,{focus:true,text:'Pick up '+(bag.label||'parcel'),go:()=>sendOp(bag.jobId,'pickupParcel')})
+   }
+  }
   for(const id of Object.keys(b.open||{})){
    const e=readJob(id,b);if(!e?.step)continue
    const t=stepTarget(e,w?.time,w,p.id)
    if(!t||t.anywhere)continue
    const d=hypot(t.x-q.x,t.z-q.z)
    if(d>max(t.r||4.5,3.5))continue
-   if(t.kind==='parcel'){
-    consider(.4,t,{focus:true,text:'Pick up '+(e.step.parcel||'parcel'),go:()=>sendOp(id,'pickupParcel')})
-   }else if(t.kind==='find'||t.kind==='mend'){
+   if(t.kind==='find'||t.kind==='mend'){
     consider(.8,t,{focus:true,text:'<em class="tale">'+(e.step.label||(t.kind==='mend'?'Mend':'Look closely'))+'</em>',go:()=>showStep(e,null,null)})
    }else if(t.kind==='reachRetry'){
     consider(.7,t,{focus:true,text:'<em class="tale">Try again  ·  '+e.job.title+'</em>',go:()=>sendOp(id,'retry')})
-   }else if(['ask','bring','carry','choose'].includes(t.kind)&&t.personKey&&!absent(w,t.personKey)){
+   }else if(['ask','bring','carry','choose','escortStart'].includes(t.kind)&&t.personKey&&!absent(w,t.personKey)){
     consider(.9,t,{focus:true,text:t.name+'  ·  <em class="tale">'+e.job.title+'</em>',go:()=>showStep(e,null,null)})
    }
   }
@@ -245,6 +259,8 @@ export function createJobs(g,api){
   dropParcel:id=>sendOp(id,'dropParcel'),
   pickupParcel:id=>sendOp(id,'pickupParcel'),
   retry:id=>sendOp(id,'retry'),
+  restartEscort:id=>sendOp(id,'restartEscort'),
+  escortOf:id=>escortOf(g.w,g.p?.id||0,id),
   changes:()=>g.w?.province?.jobs?.changes||{},
   markOf:(placeId,personId)=>personMark(placeId,personId,state(),g.w,g.p?.id||0),
   kindInfo:k=>jobKinds[k]||{label:'Job',icon:'compass'},
@@ -253,20 +269,34 @@ export function createJobs(g,api){
  }
 }
 
-// 3D overhead marks over givers and active step spots. Built lazily when near
-// and disposed on leave. Shared geometries and materials; no new shadow lights.
+// 3D overhead marks, visible carried/vehicle/dropped parcels, and live escorted NPCs.
+// Built lazily when near and disposed on leave. Shared geometries and materials; no new shadow lights.
 export function makeJobMarks(scene,chart,g){
  const root=new T.Group();root.name='Job marks';scene.add(root)
- const items=new Map()
+ const items=new Map(),escorts=new Map()
  const geoDiamond=new T.OctahedronGeometry(.18,0)
  const geoBar=new T.BoxGeometry(.09,.36,.09)
  const geoDot=new T.BoxGeometry(.1,.1,.1)
  const geoSpot=new T.OctahedronGeometry(.22,0)
+ const geoParcel=new T.BoxGeometry(.44,.32,.34)
+ const geoStrap=new T.BoxGeometry(.46,.07,.36)
  const matOffer=new T.MeshBasicMaterial({color:0xffd36b})
  const matStep=new T.MeshBasicMaterial({color:0x8be6c8})
  const matSpot=new T.MeshBasicMaterial({color:0xffe49e,transparent:true,opacity:.85})
  const matParcel=new T.MeshStandardMaterial({color:0x8c643b,roughness:.9})
- const geoParcel=new T.BoxGeometry(.46,.34,.36)
+ const matStrap=new T.MeshStandardMaterial({color:0x473322,roughness:.85})
+
+ function buildParcelMesh(withGlint){
+  const grp=new T.Group()
+  const box=new T.Mesh(geoParcel,matParcel);box.position.y=.16
+  const strap=new T.Mesh(geoStrap,matStrap);strap.position.y=.16
+  grp.add(box,strap)
+  if(withGlint){
+   const glint=new T.Mesh(geoDiamond,matOffer);glint.position.y=.68
+   grp.add(glint)
+  }
+  return grp
+ }
 
  function build(kind){
   const grp=new T.Group()
@@ -276,10 +306,8 @@ export function makeJobMarks(scene,chart,g){
    grp.add(bar,dot)
   }else if(kind==='step'){
    grp.add(new T.Mesh(geoDiamond,matStep))
-  }else if(kind==='parcel'){
-   const box=new T.Mesh(geoParcel,matParcel);box.position.y=.17
-   const glint=new T.Mesh(geoDiamond,matOffer);glint.position.y=.65
-   grp.add(box,glint)
+  }else if(kind==='parcel'||kind==='pack'){
+   grp.add(buildParcelMesh(kind==='parcel'))
   }else{
    grp.add(new T.Mesh(geoSpot,matSpot))
   }
@@ -288,20 +316,55 @@ export function makeJobMarks(scene,chart,g){
   return grp
  }
 
+ function findCarrierPose(id){
+  if(g.p?.id===id)return g.walker||g.p.ship
+  const other=(g.players||[]).find(o=>o.id===id)
+  return other?.travel||other?.ship||null
+ }
+
  function update(dt,camera){
   const q=g.walker||camera.position,b=g.p?.jobs,w=g.w
-  if(!q||!w){for(const m of items.values())m.visible=false;return}
-  const want=new Map(),t=g.clock||0
-  // Active step spots (find, mend, dropped parcel)
+  if(!q||!w){
+   for(const m of items.values())m.visible=false
+   for(const a of escorts.values())a.group.visible=false
+   return
+  }
+  const want=new Map(),t=g.clock||0,vehicles=w.province?.vehicles||{}
+
+  // Active step spots (find, mend, reach)
   for(const id of Object.keys(b?.open||{})){
    const e=readJob(id,b);if(!e?.step)continue
    const tgt=stepTarget(e,w.time,w,g.p?.id||0)
    if(!tgt||tgt.anywhere||hypot(tgt.x-q.x,tgt.z-q.z)>120)continue
-   if(tgt.kind==='find'||tgt.kind==='mend'||tgt.kind==='parcel'||tgt.kind==='reach'||tgt.kind==='reachRetry'){
-    const y=chart.height(tgt.x,tgt.z)+(tgt.kind==='parcel'?0:tgt.kind==='reach'||tgt.kind==='reachRetry'?1.8:.9)
-    want.set('s:'+id,{kind:tgt.kind==='parcel'?'parcel':tgt.kind==='reach'||tgt.kind==='reachRetry'?'step':'spot',x:tgt.x,y,z:tgt.z})
+   if(tgt.kind==='find'||tgt.kind==='mend'||tgt.kind==='reach'||tgt.kind==='reachRetry'){
+    const y=chart.height(tgt.x,tgt.z)+(tgt.kind==='reach'||tgt.kind==='reachRetry'?1.8:.9)
+    want.set('s:'+id,{kind:tgt.kind==='reach'||tgt.kind==='reachRetry'?'step':'spot',x:tgt.x,y,z:tgt.z})
    }
   }
+
+  // Visible carried parcels (dropped on ground, stowed in a vehicle, or carried on a player's back)
+  for(const [pid,bag] of Object.entries(w.province?.jobs?.parcels||{})){
+   if(bag.dropped){
+    if(hypot(bag.x-q.x,bag.z-q.z)>120)continue
+    const y=chart.height(bag.x,bag.z)
+    want.set('bag:'+pid,{kind:'parcel',x:bag.x,y,z:bag.z,yaw:bag.yaw||0})
+   }else if(bag.vehicle&&vehicles[bag.vehicle]){
+    const v=vehicles[bag.vehicle]
+    if(hypot(v.x-q.x,v.z-q.z)>120)continue
+    const at=ahead(v,-(machines[v.kind]?.back||1.1)*.72,0)
+    want.set('bag:'+pid,{kind:'pack',x:at.x,y:(v.y||chart.height(at.x,at.z))+.86,z:at.z,yaw:v.yaw||0})
+   }else if(bag.carrier){
+    const cp=findCarrierPose(bag.carrier)
+    if(!cp||hypot(cp.x-q.x,cp.z-q.z)>110)continue
+    // Hide directly inside the local player's first-person eye camera; visible in 3rd-person or on friends.
+    const selfFirst=bag.carrier===g.p?.id&&hypot(camera.position.x-cp.x,camera.position.z-cp.z)<.75
+    if(selfFirst)continue
+    const yaw=cp.yaw||0
+    const back=ahead({x:cp.x,z:cp.z,yaw},-.28,0)
+    want.set('bag:'+pid,{kind:'pack',x:back.x,y:(cp.y??chart.height(cp.x,cp.z))+1.12,z:back.z,yaw})
+   }
+  }
+
   // Overhead marks over nearby settlement people
   for(const place of getPlaces()){
    if(hypot(place.x-q.x,place.z-q.z)>(place.r||60)+120)continue
@@ -314,6 +377,35 @@ export function makeJobMarks(scene,chart,g){
     want.set('p:'+spot.key,{kind,x:spot.x,y,z:spot.z})
    }
   }
+
+  // Live escorted NPCs (lazily created when near, disposed on leave)
+  const seenEsc=new Set()
+  for(const [eid,esc] of Object.entries(w.province?.jobs?.escorts||{})){
+   if(hypot(esc.x-q.x,esc.z-q.z)>115)continue
+   seenEsc.add(eid)
+   let a=escorts.get(eid)
+   if(!a){
+    a=makePerson('settler',esc.as||'clerk')
+    a.group.position.set(esc.x,esc.y,esc.z)
+    a.group.rotation.y=esc.yaw||0
+    root.add(a.group)
+    escorts.set(eid,a)
+   }
+   a.group.visible=true
+   const lag=1-Math.exp(-dt*12)
+   const ty=esc.ride||esc.boat?esc.y:chart.height(esc.x,esc.z)
+   a.group.position.x+=(esc.x-a.group.position.x)*lag
+   a.group.position.y+=(ty-(esc.state==='scared'?.22:0)-a.group.position.y)*lag
+   a.group.position.z+=(esc.z-a.group.position.z)*lag
+   const turn=(esc.yaw||0)-a.group.rotation.y
+   a.group.rotation.y+=atan2(sin(turn),cos(turn))*lag
+   a.update(t,esc.walk||0,0,false,{},w.time,chart)
+   want.set('e:'+eid,{kind:'step',x:a.group.position.x,y:a.group.position.y+2.35,z:a.group.position.z})
+  }
+  for(const [eid,a] of escorts){
+   if(!seenEsc.has(eid)){a.group.removeFromParent();a.dispose?.();escorts.delete(eid)}
+  }
+
   for(const [k,m] of items){
    if(!want.has(k)||m.userData.kind!==want.get(k).kind){m.removeFromParent();items.delete(k)}
   }
@@ -321,18 +413,20 @@ export function makeJobMarks(scene,chart,g){
    let m=items.get(k)
    if(!m){m=build(info.kind);items.set(k,m)}
    m.visible=true
-   const bob=info.kind==='parcel'?0:sin(t*2.8)*.08
+   const staticMesh=info.kind==='parcel'||info.kind==='pack'
+   const bob=staticMesh?0:sin(t*2.8)*.08
    m.position.set(info.x,info.y+bob,info.z)
-   if(info.kind!=='parcel')m.rotation.y=t*1.6
+   m.rotation.y=staticMesh?(info.yaw||0):t*1.6
   }
  }
 
  function dispose(){
   for(const m of items.values())m.removeFromParent()
-  items.clear();root.removeFromParent()
-  for(const g of [geoDiamond,geoBar,geoDot,geoSpot,geoParcel])g.dispose()
-  for(const m of [matOffer,matStep,matSpot,matParcel])m.dispose()
+  for(const a of escorts.values()){a.group.removeFromParent();a.dispose?.()}
+  items.clear();escorts.clear();root.removeFromParent()
+  for(const g of [geoDiamond,geoBar,geoDot,geoSpot,geoParcel,geoStrap])g.dispose()
+  for(const m of [matOffer,matStep,matSpot,matParcel,matStrap])m.dispose()
  }
 
- return {update,dispose,get count(){return items.size}}
+ return {update,dispose,get count(){return items.size+escorts.size}}
 }

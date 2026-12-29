@@ -2,11 +2,11 @@ import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {World} from '../server/world.js'
 import {hitAnimal} from '../server/hunt.js'
-import {tickJobs} from '../server/jobs.js'
+import {tickJobs,hurtEscort} from '../server/jobs.js'
 import {carried} from '../shared/goods.js'
 import {
  setPlaces,getPlaces,jobById,readJob,allBranches,locateJob,stepTarget,
- guideLine,personMark,emptyJobs,bundleText,stepCost,parcelOf,placeChanges,hasChange
+ guideLine,personMark,emptyJobs,bundleText,stepCost,parcelOf,escortOf,placeChanges,hasChange,sameCompany
 } from '../shared/jobs.js'
 
 // Three invented test jobs covering find, ask, bring, carry, choose + branches,
@@ -121,6 +121,16 @@ const samplePlaces=[
     reward:{marks:20},
     after:'The footbridge holds a laden cart now.',
     changes:{bridgeDone:true}
+   }
+   ,{
+    id:'test_escort',giver:'tomas',kind:'escort',title:'Safe Passage to the Point',
+    offer:'Walk me safely up to the headland camp.',
+    ask:'Stay close.',
+    steps:[
+     {do:'escort',who:'tomas',x:-22110,z:-445,r:10,label:'Headland camp',log:'Brought Maren safely to the headland.'}
+    ],
+    reward:{marks:30,cloth:1},
+    after:'Made it in one piece.'
    }
   ]
  }
@@ -525,4 +535,176 @@ test('Mend deducts real goods, records persistent world changes, and survives sa
  const game2=new World(snap)
  assert(placeChanges(game2.w,'alder').some(c=>c.bridge==='mended'))
  assert.equal(hasChange(game2.w,'test_mend')?.bridgeDone,true)
+})
+
+
+test('Escort walks along, rides in spare vehicle/boat seat, gets scared/hurt, waits, restarts cleanly, and arrives',()=>{
+ const {game,p,w}=fixture()
+ const startGold=p.gold
+ // Place Alder Cove right on real West Reach dry land for realistic escort movement.
+ const landPlaces=[{...samplePlaces[0],x:-22150,z:-445}]
+ setPlaces(landPlaces)
+ moveToJob(game,p,'test_escort')
+ game.action(p,pkt(p,'test_escort','accept'))
+
+ // Accepting right beside Maren starts the escort immediately.
+ let esc=escortOf(w,p.id,'test_escort')
+ assert(esc&&esc.name==='Tomas'&&esc.state==='follow')
+
+ // Move 10 m ahead: Maren walks toward the player.
+ const beforeX=esc.x
+ standAt(p,{x:esc.x+10,z:esc.z})
+ tickJobs(game)
+ assert(esc.x>beforeX&&esc.walk>0&&esc.state==='follow')
+
+ // Player moves > 28 m away: Maren waits patiently where she is.
+ standAt(p,{x:esc.x+40,z:esc.z})
+ tickJobs(game)
+ assert.equal(esc.state,'wait')
+ assert.equal(esc.walk,0)
+
+ // Player drives a buggy up beside Maren: she climbs into spare seat 1.
+ const buggy={id:901,kind:'buggy',owner:p.id,x:esc.x+2,y:esc.y,z:esc.z,yaw:0,v:0}
+ w.province.vehicles={901:buggy}
+ p.travel={x:buggy.x,y:buggy.y,z:buggy.z,yaw:0,ride:901,steps:0}
+ tickJobs(game)
+ assert.equal(esc.state,'ride')
+ assert.equal(esc.ride,901)
+ assert.equal(esc.seat,1)
+
+ // Dismount buggy: Maren steps down beside player.
+ p.travel={x:buggy.x+2,y:buggy.y,z:buggy.z,yaw:0,steps:0}
+ tickJobs(game)
+ assert.equal(esc.ride,0)
+ assert.equal(esc.state,'follow')
+
+ // Board player ship near Maren: she comes aboard.
+ p.travel=null
+ p.ship={active:true,x:esc.x+3,y:0,z:esc.z,yaw:0}
+ tickJobs(game)
+ assert.equal(esc.state,'boat')
+ assert.equal(esc.boat,p.id)
+
+ // Step ashore: Maren disembarks.
+ p.ship.active=false
+ standAt(p,{x:esc.x,z:esc.z})
+ tickJobs(game)
+ assert.equal(esc.boat,0)
+
+ // Threat appears close to Maren: she becomes scared and takes damage.
+ w.province.enemies=[{id:777,hp:50,wild:true,x:esc.x+1.5,y:esc.y,z:esc.z}]
+ tickJobs(game)
+ assert.equal(esc.state,'scared')
+ assert(esc.hp<esc.maxHp)
+
+ // Fatal damage resets escort cleanly without punishing player, ready to restart.
+ const hpBefore=p.hp,goldBefore=p.gold
+ hurtEscort(game,esc,999)
+ assert.equal(escortOf(w,p.id,'test_escort'),null)
+ assert.equal(p.hp,hpBefore)
+ assert.equal(p.gold,goldBefore)
+ assert(p.jobs.open.test_escort)
+ w.province.enemies=[]
+
+ // Meet Maren again at start to restart escort, then walk to headland destination.
+ moveToJob(game,p,'test_escort')
+ game.action(p,pkt(p,'test_escort','step'))
+ esc=escortOf(w,p.id,'test_escort')
+ assert(esc&&esc.hp===esc.maxHp)
+ esc.x=-22110;esc.z=-445
+ standAt(p,{x:-22112,z:-445})
+ tickJobs(game)
+ assert(!p.jobs.open.test_escort)
+ assert.equal(p.jobs.done.test_escort,1)
+ assert.equal(escortOf(w,p.id,'test_escort'),null)
+ assert.equal(p.gold,startGold+30)
+})
+
+test('Carried parcel rides in vehicle, drops automatically on swim or knockdown, and clanmate can carry it',()=>{
+ const {game,p,b,w}=fixture()
+ p.kin=[b.id];b.kin=[p.id]
+ p.goods.wood=3;p.goods.cloth=2
+ moveToJob(game,p,'test_cask')
+ game.action(p,pkt(p,'test_cask','accept'))
+ moveToJob(game,p,'test_cask')
+ game.action(p,pkt(p,'test_cask','step'))
+
+ const bag=parcelOf(w,p.id,'test_cask')
+ assert(bag&&bag.carrier===p.id&&bag.vehicle===0)
+
+ // Mount a carriage: parcel stows in vehicle cargo bed.
+ const carriage={id:902,kind:'carriage',owner:p.id,x:405,y:2,z:305,yaw:0,v:0}
+ w.province.vehicles={902:carriage}
+ p.travel={x:405,y:2,z:305,yaw:0,ride:902,steps:0}
+ tickJobs(game)
+ assert.equal(bag.vehicle,902)
+
+ // Dismount, then enter water (swim): parcel automatically drops at last dry spot.
+ p.travel={x:406,y:2,z:306,yaw:0,swim:false,steps:0}
+ tickJobs(game)
+ assert.equal(bag.vehicle,0)
+ p.travel.swim=true
+ tickJobs(game)
+ assert.equal(bag.dropped,true)
+ assert.equal(bag.carrier,0)
+ p.travel.swim=false
+
+ // Clanmate b picks up p's dropped parcel and carries it beside p to Nora.
+ standAt(b,{x:bag.x,z:bag.z})
+ game.action(b,pkt(b,'test_cask','pickupParcel'))
+ assert.equal(bag.dropped,false)
+ assert.equal(bag.carrier,b.id)
+
+ // Deliver at Nora while b stands nearby carrying the parcel.
+ const noraSpot=moveToJob(game,p,'test_cask')
+ standAt(b,noraSpot)
+ game.action(p,pkt(p,'test_cask','step'))
+ assert(!p.jobs.open.test_cask)
+ assert.equal(p.jobs.done.test_cask,1)
+ // Nearby clanmate b also shares the completion reward!
+ assert.equal(b.jobs.done.test_cask,1)
+ assert.equal(b.gold,22)
+ assert.equal(carried(b).stew,2)
+})
+
+test('Company/clan friends help clear camps and hunt quarry, share results once, while strangers do not',()=>{
+ const {game,p,b,w}=fixture()
+ const stranger=game.add('reed','Reed')
+ stranger.travel={x:-22160,y:2,z:-455,yaw:0,steps:0}
+ p.kin=[b.id];b.kin=[p.id]
+ assert.equal(sameCompany(w,p,b),true)
+ assert.equal(sameCompany(w,p,stranger),false)
+
+ moveToJob(game,p,'test_clear')
+ game.action(p,pkt(p,'test_clear','accept'))
+ standAt(p,{x:-22160,z:-455})
+ standAt(b,{x:-22158,z:-455})
+ tickJobs(game)
+ const raiders=w.province.enemies.filter(e=>e.jobSpawn?.jobId==='test_clear')
+ assert.equal(raiders.length,3)
+
+ // Clanmate b defeats all 3 raiders for p: advances p's job and shares reward with b (but NOT stranger).
+ for(const r of raiders)game.marches.strike(r,b,999)
+ assert(!p.jobs.open.test_clear)
+ assert.equal(p.jobs.done.test_clear,1)
+ assert.equal(p.gold,35)
+ assert.equal(b.jobs.done.test_clear,1)
+ assert.equal(b.gold,35)
+ assert.equal(stranger.gold,0)
+ assert(!stranger.jobs?.done?.test_clear)
+
+ // If a third clanmate later finishes test_clear next to b, b does NOT double-dip rewards.
+ const third=game.add('fern','Fern')
+ third.travel={x:400,y:2,z:300,yaw:0,steps:0}
+ third.kin=[b.id];b.kin.push(third.id)
+ moveToJob(game,third,'test_clear')
+ game.action(third,pkt(third,'test_clear','accept'))
+ standAt(third,{x:-22160,z:-455})
+ standAt(b,{x:-22158,z:-455})
+ tickJobs(game)
+ const raiders2=w.province.enemies.filter(e=>e.jobSpawn?.owner===third.id)
+ for(const r of raiders2)game.marches.strike(r,b,999)
+ assert.equal(third.jobs.done.test_clear,1)
+ assert.equal(third.gold,35)
+ assert.equal(b.gold,35) // unchanged: no double-dipping!
 })
