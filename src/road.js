@@ -15,21 +15,78 @@ import {wear,master} from './figures.js'
 import {shouldered} from './throng.js'
 import {errand} from './errands.js'
 
+const {sin,PI}=Math
 const colours={
  gate:{hair:0x655142,top:0x9d2f24,bottom:0x372d2a,second:0xc69140,skin:1},
  keep:{hair:0xcfbd9d,top:0x214a52,bottom:0x202534,second:0xc7b58c,skin:2}
 }
-let pitchTorch
-function torch(a){
- if(!pitchTorch){
-  pitchTorch=new T.Mesh(new T.CylinderGeometry(.056,.02,.78,7),new T.MeshStandardMaterial({color:0x593623}))
-  pitchTorch.add(burning(blaze(0,.36,0,.26,.49,{n:3,halo:1.8})))
-  pitchTorch.position.y=.18
+// Warm handheld brass camp lantern for night sentries only (never a daytime torch).
+let lanternModel
+function attachLantern(a){
+ if(!lanternModel){
+  lanternModel=new T.Group()
+  const brass=new T.MeshStandardMaterial({color:0x6e5530,metalness:.55,roughness:.45})
+  const glass=new T.MeshStandardMaterial({color:0xffe4a0,emissive:0xff9a36,emissiveIntensity:1.8,roughness:.25})
+  const cap=new T.Mesh(new T.CylinderGeometry(.06,.095,.05,8),brass);cap.position.y=-.08
+  const base=new T.Mesh(new T.CylinderGeometry(.085,.09,.04,8),brass);base.position.y=-.27
+  const globe=new T.Mesh(new T.CylinderGeometry(.062,.058,.16,8),glass);globe.position.y=-.175
+  const bail=new T.Mesh(new T.TorusGeometry(.055,.01,6,12,PI),brass);bail.position.y=-.04
+  lanternModel.add(cap,base,globe,bail,burning(blaze(0,-.19,0,.14,.22,{n:2,halo:1.35})))
  }
  const hand=a.group.getObjectByName('hand1')
  if(hand){
-  a.torch=new T.Group();a.torch.add(pitchTorch.clone());hand.add(a.torch)
+  a.lamp=new T.Group();a.lamp.add(lanternModel.clone());a.lamp.visible=false;hand.add(a.lamp)
  }
+}
+// Lay a sleeping outlaw flat on their straw tick (zero head/weapon clipping through tent canvas).
+function poseSleep(a,t){
+ const b=a.bones
+ if(!b?.hips)return
+ const s=sin(t*1.1+a.group.shotId)
+ b.hips.position.set(0,.28,.08)
+ b.hips.rotation.set(PI/2-.02,0,0)
+ b.chest.rotation.set(.02+.014*s,0,0)
+ b.head.rotation.set(.12,.45,0)
+ for(const [i,f] of [-1,1].entries()){
+  b['thigh'+f].rotation.set(.1+.14*i,0,(i?1:-1)*.05)
+  b['calf'+f].rotation.x=-.2-.18*i
+  b['foot'+f].rotation.x=-.5
+ }
+ b['arm-1'].rotation.set(.25,0,-.12);b['elbow-1'].rotation.set(1.35,-.9,0)
+ b.arm1.rotation.set(.1,0,.14);b.elbow1.rotation.set(.3,0,0)
+ a.grasp(-1,.25);a.grasp(1,.25)
+}
+// Seated pose with upper-body work (cleaning a gun/blade on a crate/log).
+function poseClean(a,lug,t){
+ lug.do('mend',1,t,{since:t})
+ const b=a.bones
+ if(!b?.hips)return
+ b.hips.position.y-=.42
+ for(const f of [-1,1]){
+  b['thigh'+f].rotation.x=1.45
+  b['calf'+f].rotation.x=-1.5
+  b['foot'+f].rotation.x=.05
+ }
+}
+function applyCampAct(a,e,t){
+ if(e.beast||e.fall!=null||e.target||e.wind||!e.act||e.act==='walk'||e.act==='wake')return
+ if(e.act==='sleep'){poseSleep(a,t);return}
+ a.lug??=errand(a.group)
+ const o={since:t,first:e.index%2===0}
+ if(e.act==='cook'){a.lug.do('stir',1,t,o);return}
+ if(e.act==='eat'||e.act==='cards'){a.lug.do('dine',1,t,o);return}
+ if(e.act==='clean'){poseClean(a,a.lug,t);return}
+ if(e.act==='chop'){a.lug.do('chop',1,t,o);return}
+ if(e.act==='quarrel'){
+  const myTurn=(Math.floor(t/3.4)+e.index)%2===0
+  a.lug.do(myTurn?'shout':'chat',1,t,{...o,first:myTurn})
+  return
+ }
+ if(e.act==='water'){a.lug.do(e.walk>.05?'pail':'draw',1,t,o);return}
+ if(e.act==='warm'){a.lug.do('warm',1,t,o);return}
+ if(e.act==='sentry'&&!(e.walk>.05)){a.lug.do('watch',1,t,o);return}
+ if(e.act==='surrender'){a.lug.do('surrender',1,t,o);return}
+ if(e.act==='bound'){a.lug.do('crouch',1,t,o);return}
 }
 
 export function road(scene,chart,g){
@@ -77,7 +134,6 @@ export function road(scene,chart,g){
     if(g.vault&&fresh++)continue
     a=e.beast?makeDog({...dogOf('thorn'),name:e.name,size:1.08}):e.sailor&&e.as&&!e.danger?master(makePerson(e.kind,e.as),e.id):wear(makePerson(e.kind,e.danger?heavy[e.danger].as:undefined,false,e.danger||e.leader?signature(e.kind,e.danger):undefined),e.id,colours[e.command]||e.boss&&looksLike)
     if(e.danger)outfitCaptain(a,e)
-    if(e.task==='torch')torch(a)
     a.group.shotId=e.id;actors.set(e.id,a);scene.add(a.group)
     a.group.position.set(e.x,e.y,e.z)
     a.group.rotation.y=e.angle
@@ -94,11 +150,16 @@ export function road(scene,chart,g){
    }
    // What somebody is making off with.
    if(!e.load!==!a.sack){if(e.load){a.sack=shouldered();const b=a.group.getObjectByName('chest');a.sack&&b?.add(a.sack);a.lug??=errand(a.group)}else{a.sack.removeFromParent();a.sack=null}}
+   // Night-only handheld sentry lantern (hidden by day and in combat).
+   const showLamp=!!e.lamp&&!e.target&&!e.wind&&!e.beast&&e.fall==null
+   if(showLamp&&!a.lamp)attachLantern(a)
+   if(a.lamp)a.lamp.visible=showLamp
    const cut=Math.max(0,1-(g.w.time-(e.swung??-5))/.52)
    if(e.beast)a.update(g.w.time,dt,e.walk*4,{bow:e.wind?1:0,lie:e.stun>g.w.time?.6:0},distance(e,p))
-   else a.update(g.w.time,e.walk||0,cut?1-cut:0,e.guard,a.startleUntil>g.clock&&!e.wind?{...e,startled:true}:e,g.w.time,chart)
+   else a.update(g.w.time,e.act==='sleep'?0:e.walk||0,cut?1-cut:0,e.guard,a.startleUntil>g.clock&&!e.wind?{...e,startled:true}:e,g.w.time,chart)
+   applyCampAct(a,e,g.clock)
    if(a.sack&&!e.fall){a.grasp(1,.2);a.lug.do('sling',1,g.clock,{since:g.clock})}
-   if(a.torch)a.torch.parent.getWorldQuaternion(a.torch.quaternion).invert()
+   if(a.lamp?.visible)a.lamp.parent.getWorldQuaternion(a.lamp.quaternion).invert()
    live.push([e,a])
   }
   for(const [id,a] of actors)if(!seen.has(id)){scene.remove(a.group);a.dispose?.();actors.delete(id)}

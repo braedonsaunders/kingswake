@@ -1376,8 +1376,9 @@ export function makePerson(kind, as, aboard, carries) {
     else if(!o.player&&figure)for(const s of sides)grasp(s,1);
     const unarmed=o.player&&tool==='hands';
     if(unarmed){attack=0;guard=false;}
+    const sleeping=actor.act==='sleep',quietAct=!actor.target&&!actor.wind&&['sleep','eat','cook','cards','clean','chop','water','quarrel','warm','surrender','bound'].includes(actor.act);
     const close=o.archer&&(actor.close||actor.move!=='arrow'&&(actor.wind||now-actor.swung<.76));
-    const gun=o.player&&isGun(tool)?tool:hostile&&isGun(actor.gun)&&((actor.danger==='marksman'||actor.leader&&actor.kind==='musketeer')&&!actor.target||actor.move==='shot'&&(actor.wind||now-actor.swung<.61))?actor.gun:null;
+    const gun=sleeping||quietAct?null:o.player&&isGun(tool)?tool:hostile&&isGun(actor.gun)&&((actor.danger==='marksman'||actor.leader&&actor.kind==='musketeer')&&!actor.target||actor.move==='shot'&&(actor.wind||now-actor.swung<.61))?actor.gun:null;
     if(gun&&longarm?.group.name!==gun){
       longarm?.group.removeFromParent();
       longarm=firearm(gun,{far:true});
@@ -1388,11 +1389,11 @@ export function makePerson(kind, as, aboard, carries) {
       longarm.group.visible=!!gun;
       longarm.blade.visible=!!bayonet(actor);
     }
-    const hasBow=o.archer&&!close||o.player&&tool==='bow';
+    const hasBow=!sleeping&&!quietAct&&(o.archer&&!close||o.player&&tool==='bow');
     const sword=o.player&&['steel','sword'].includes(tool);
     const long=o.player&&(tool==='spear'||tool==='maul'),field=o.player&&(Object.hasOwn(fieldArms,tool)||isThrown(tool));
     const twoHands=long||o.player&&(tool==='drill'||tool==='shovel');
-    if(knife)knife.visible=!gun&&!!(o.bandit||close);
+    if(knife)knife.visible=!sleeping&&!quietAct&&!gun&&!!(o.bandit||close);
     if(close)grasp(-1,1);
     if(o.player)harnessed(actor,!!sword||!long&&Object.hasOwn(fieldArms,tool));
     if(!hasBow&&bow)bow(false);
@@ -1445,15 +1446,15 @@ export function makePerson(kind, as, aboard, carries) {
     level=THREE.MathUtils.damp(level,gun&&(actor.aim||actor.wind||since<.24)?1:0,9,dt);
     if(hasBow||bash||gun||stagger)attack=0;
     // Nobody stands about with a point at somebody's throat for no reason.
-    const roused=o.captain||hostile&&!('target' in actor)?1:actor.target||actor.wind||since<2.4||stagger||guard||attack||bash||pain>.2?1:0;
+    const roused=sleeping||quietAct?0:o.captain||hostile&&!('target' in actor)?1:actor.target||actor.wind||since<2.4||stagger||guard||attack||bash||pain>.2?1:0;
     alert=dt>.11&&!alert?roused:THREE.MathUtils.damp(alert,roused,roused?7.5:2.1,dt);
     if(abs(alert-roused)<.006)alert=roused;
     if(stowed){
-      const out=alert>.46&&actor.fall==null||actor.fall!=null&&alert>.2;
-      weapon.visible=out&&!gun;stowed.sword.visible=!out||!!gun;
-      if(shield){shield.visible=out&&!gun;stowed.hung.visible=!out||!!gun;}
+      const out=!sleeping&&(alert>.46&&actor.fall==null||actor.fall!=null&&alert>.2);
+      weapon.visible=out&&!gun;stowed.sword.visible=!sleeping&&(!out||!!gun);
+      if(shield){shield.visible=out&&!gun;stowed.hung.visible=!sleeping&&(!out||!!gun);}
     }
-    if(!stowed&&weapon)weapon.visible=!gun;
+    if(!stowed&&weapon)weapon.visible=!sleeping&&!gun;
     blendWalk=THREE.MathUtils.damp(blendWalk,actor.wind||stagger?0:walk,swimmer?4:12,dt);
     blendGuard=THREE.MathUtils.damp(blendGuard,guard?1:0,16,dt);
     walk=blendWalk;
@@ -1466,7 +1467,7 @@ export function makePerson(kind, as, aboard, carries) {
     if(bones.blink){
       const t=(time+phase+((Number(actor.id)||0)*1.317)%4.61)%4.61;
       const shut=smoothstep(t,3.82,3.89)*(1-smoothstep(t,3.9,4.01));
-      bones.blink.scale.y=actor.fall!=null?.011:1-.989*max(shut,.63*pain);
+      bones.blink.scale.y=actor.fall!=null||sleeping?.011:1-.989*max(shut,.63*pain);
     }
     actorId=actor.id;
     if(bones.lids){
@@ -1530,7 +1531,7 @@ export function makePerson(kind, as, aboard, carries) {
       leg.tilt=THREE.MathUtils.damp(leg.tilt,THREE.MathUtils.clamp((edge-h)*4,-.28,.28),18,dt);
       low=min(low,leg.ground);
     }
-    const lowPose=actor.startled?1:posture(actor.travel||actor)
+    const lowPose=actor.startled||actor.act==='wake'?1:posture(actor.travel||actor)
     const settle=1-Math.exp(-dt*15)
     duck+=((lowPose?1:0)-duck)*settle
     crawl+=((lowPose===2?1:0)-crawl)*settle

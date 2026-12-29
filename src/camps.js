@@ -66,31 +66,12 @@ function device(kind){
  return t
 }
 
-export function makeCamp(scene,game,c){
- let job=pitch(scene,game,c),animate
- return (dt,camera)=>{
-  if(job){
-   const until=performance.now()+.78
-   do{
-    const part=job.next()
-    if(part.done){animate=part.value;job=null;break}
-   }while(performance.now()<until)
-  }
-  animate?.(dt,camera)
- }
-}
-
-function* pitch(scene,game,c){
- const {t}=game,rng=seeded(c.x*486),root=new T.Group(),base=t.height(c.x,c.z)
- root.name=c.name;root.position.set(c.x,base,c.z);root.rotation.y=c.facing
- const ground=(x,z)=>{const q=campPoint(c,x,z);return t.height(q.x,q.z)-base}
- const b=new Mason(),kind=c.radius?c.seed%6:c.rank
- const line=c.radius&&new Mason()
- if(line)yield* furnish(b,c,ground,line)
- const cloth=[0xd4a27c,0xb9b08c,0xc79a8b,0xa4acb8,0xc98d72,0xd8c39c][kind]
- if(!c.open){
- // --- the tent: two sloping sheets, sagging between ridge, poles and pegs
- const far=-2.64,near=-.48,ridge=2.18+max(0,ground(0,far)),foot=[-1,1].map(s=>Array.from({length:9},(_,k)=>ground(1.44*s,far+(near-far)*k/8)))
+// Reusable sagging ridge tent pitched to the local terrain with twin straw ticks inside.
+export function* ridgeTent(baseMason,ground,cloth,u0=0,v0=0,rot=0){
+ const c0=cos(rot),s0=sin(rot),y0=ground(u0,v0)
+ const b=u0||v0||rot?baseMason.at(u0,y0,v0,rot):baseMason
+ const gLocal=(x,z)=>ground(u0+c0*x+s0*z,v0-s0*x+c0*z)-(u0||v0||rot?y0:0)
+ const far=-2.64,near=-.48,ridge=2.18+max(0,gLocal(0,far)),foot=[-1,1].map(s=>Array.from({length:9},(_,k)=>gLocal(1.44*s,far+(near-far)*k/8)))
  const sheet=(s,u,v)=>{
   const row=foot[s<0?0:1],k=min(7.999,max(0,v*8)),i=down(k),low=row[i]+(row[i+1]-row[i])*(k-i)+.07
   const belly=sin(PI*u),slack=sin(PI*v),ply=.02*sin(23*v+3*u)*belly+.012*sin(41*v-5*u)*u
@@ -107,17 +88,15 @@ function* pitch(scene,game,c){
    band(b,'canvas',12,at(1));band(b,'canvas',12,at(-1))
   }
   yield
-  // Seams, a bolt-rope along the foot, and guys to split pegs.
   for(const v of[1/3,2/3])b.tube('canvas',cloth,Array.from({length:11},(_,i)=>{const p=sheet(s,i/10,v),n=leaf(s,i/10,v);return p.map((w,j)=>w+n[j]*.002)}),.011,5,()=>.8)
   b.cord(Array.from({length:17},(_,i)=>sheet(s,1,i/16)),.013,0xd9c08c)
   for(const v of[0,1])b.cord(Array.from({length:11},(_,i)=>sheet(s,i/10,v)),.013,0xd9c08c)
   for(const v of[.02,.33,.67,.98]){
-   const z=far+(near-far)*v,x=s*(v>.1&&v<.9?1.76:1.88),h=ground(x,z),q=sheet(s,.84,v),k=[x+s*.02,h+.15,z]
+   const z=far+(near-far)*v,x=s*(v>.1&&v<.9?1.76:1.88),h=gLocal(x,z),q=sheet(s,.84,v),k=[x+s*.02,h+.15,z]
    b.tube('oak',pole,[[x-s*.07,h-.14,z],[x+s*.05,h+.2,z]],w=>.024-.009*(1-w),7)
    b.cord([q,q.map((w,i)=>w+(k[i]-w)*.5-(i===1)*.02),k],.008,0xe0c793)
    b.cord(Array.from({length:10},(_,i)=>[k[0]+.028*cos(i*1.4),k[1]-.012+.003*i,k[2]+.028*sin(i*1.4)]),.007,0xe0c793)
   }
-  // Front flap, tied back in a gather.
   band(b,'canvas',10,(i,e)=>{
    const v=i/10,q=sheet(s,.13+v*.84,1),g=sin(PI*v)**.7,w=e*(.34-.2*g),fold=.05*sin(e*9+v*4)*g
    return [[q[0]-s*(w*.8),q[1]-e*.05,q[2]+.03+.05*e+fold],norm([-s*.3,.1,1]),e*.3,v*.7,cloth,.86-.1*e]
@@ -125,40 +104,67 @@ function* pitch(scene,game,c){
   const tie=sheet(s,.56,1);b.cord(Array.from({length:9},(_,i)=>{const a=i/8*tau;return [tie[0]-s*.07+.1*cos(a),tie[1],tie[2]+.06+.06*sin(a)]}),.011,0xe0c793)
   yield
  }
- // Forked poles front and back, the ridge pole lashed across them.
  b.tube('bark',0x9a8069,[[.02,ridge-.03,far-.28],[-.012,ridge+.012,(far+near)/2],[0,ridge-.01,near+.3]],w=>.045-.009*w,9)
  for(const z of[far+.04,near-.03]){
-  const h=ground(0,z)
+  const h=gLocal(0,z)
   b.tube('bark',0x9a8069,[[.03,h-.25,z],[-.02,h+(ridge-h)*.5,z],[0,ridge-.05,z]],w=>.05-.012*w,9)
   for(const f of sides)b.tube('bark',0x9a8069,[[0,ridge-.12,z],[f*.055,ridge-.02,z],[f*.09,ridge+.13,z]],w=>.03-.01*w,7)
   b.cord(Array.from({length:32},(_,i)=>[.062*cos(i*.8),ridge-.05+.06*sin(i*.8),z-.035+i*.0022]),.009,0xdcc08a)
  }
- // The closed end.
  for(const f of[-1,1])band(b,'canvas',12,(i,e)=>{
-  const u=i/6-1,q=sheet(u<0?-1:1,abs(u),0),low=ground(q[0],far)+.02,y=e?q[1]:low,wave=.03*sin(u*13)*(1-e)
+  const u=i/6-1,q=sheet(u<0?-1:1,abs(u),0),low=gLocal(q[0],far)+.02,y=e?q[1]:low,wave=.03*sin(u*13)*(1-e)
   return [[q[0],y,far+wave+f*.007],[0,0,-f],u*.6,e*.7,cloth,f>0?.45:.72]
  })
  yield
- // --- inside: a groundsheet, straw tick with a hide thrown over, a pack
- const floor=(x,z,h=.02)=>[x,ground(x,z)+h,z]
+ const floor=(x,z,h=.02)=>[x,gLocal(x,z)+h,z]
  for(let k=0;k<7;k++)band(b,'canvas',8,(i,e)=>[floor(-.95+i*.24,-2.45+(k+e)*.26,.03),[0,1,0],i*.1,(k+e)*.1,0x7a6448,.8])
  for(const [x,tone]of[[-.52,0xa98d63],[.52,0x8d7a5c]]){
   band(b,'canvas',12,(i,e)=>[[0,0,0],[0,1,0],0,0,tone])
   for(let k=0;k<6;k++)band(b,'canvas',12,(i,e)=>{
-   const a=-PI*.05+i/12*PI*1.1,z=-2.35+(k+e)*.25,l=.13+.015*sin(k*3+e*3+x*5),p=[x-.34*cos(a),ground(x,z)+.02+max(0,sin(a))**.6*l,z]
+   const a=-PI*.05+i/12*PI*1.1,z=-2.35+(k+e)*.25,l=.13+.015*sin(k*3+e*3+x*5),p=[x-.34*cos(a),gLocal(x,z)+.02+max(0,sin(a))**.6*l,z]
    return [p,norm([-cos(a),1.4*sin(a)+.2,0]),i*.08,(k+e)*.1,tone,.92]
   })
   for(let k=0;k<7;k++)band(b,'canvas',12,(i,e)=>{
    const a=i/12*PI,j=(k+e)/7,z=-1.98+j*1.12,g=.012*sin(i*2.1+j*8)
-   return [[x-(.385+g)*cos(a),ground(x,z)+.03+sin(a)**.55*(.185+g),z],norm([-cos(a),1.3*sin(a)+.1,0]),i*.05,j*.4,x<0?0x5a3a2a:0x46525c,.95]
+   return [[x-(.385+g)*cos(a),gLocal(x,z)+.03+sin(a)**.55*(.185+g),z],norm([-cos(a),1.3*sin(a)+.1,0]),i*.05,j*.4,x<0?0x5a3a2a:0x46525c,.95]
   })
-  b.tube('canvas',0xb7a27c,[[x-.25,ground(x,-2.3)+.19,-2.29],[x,ground(x,-2.3)+.22,-2.29],[x+.25,ground(x,-2.3)+.19,-2.29]],w=>.03+.075*sin(PI*min(1,max(0,w)))**.35,10)
+  b.tube('canvas',0xb7a27c,[[x-.25,gLocal(x,-2.3)+.19,-2.29],[x,gLocal(x,-2.3)+.22,-2.29],[x+.25,gLocal(x,-2.3)+.19,-2.29]],w=>.03+.075*sin(PI*min(1,max(0,w)))**.35,10)
  }
  b.lamp(0,ridge-.12,-1.3,.7,{glow:0})
+}
+
+export function makeCamp(scene,game,c){
+ let job=pitch(scene,game,c),animate,disposed=false
+ const step=(dt,camera)=>{
+  if(disposed)return
+  if(job){
+   const until=performance.now()+.78
+   do{
+    const part=job.next()
+    if(part.done){animate=part.value;job=null;break}
+   }while(performance.now()<until)
+  }
+  animate?.(dt,camera)
  }
+ step.dispose=()=>{
+  disposed=true;job=null
+  animate?.dispose?.();animate=null
+ }
+ return step
+}
+
+function* pitch(scene,game,c){
+ const {t}=game,rng=seeded(c.x*486),root=new T.Group(),base=t.height(c.x,c.z)
+ root.name=c.name;root.position.set(c.x,base,c.z);root.rotation.y=c.facing
+ const ground=(x,z)=>{const q=campPoint(c,x,z);return t.height(q.x,q.z)-base}
+ const b=new Mason(),kind=c.seed!=null?c.seed%6:c.rank%6
+ const cloth=[0xd4a27c,0xb9b08c,0xc79a8b,0xa4acb8,0xc98d72,0xd8c39c][kind]
+ const line=c.bell&&new Mason()
+ if(c.bell||c.objects?.length)yield* furnish(b,c,ground,line,cloth,ridgeTent)
+ if(!c.open&&!c.fort)yield* ridgeTent(b,ground,cloth,0,0,0)
  yield
  // --- the fire, and a kettle on its crane of three poles
- const fx=.45,fz=.84,fy=ground(fx,fz)
+ const fx=c.fort?2.4:.45,fz=c.fort?1.2:.84,fy=ground(fx,fz)
  for(let i=0;i<11;i++){
   const a=i/11*tau+.12*sin(i*5),r=.5+.03*sin(i*3),x=fx+r*cos(a),z=fz+r*sin(a)
   b.put('boulder'+(1+i%4),x,ground(x,z)-.04,z,a*2.3,.105+.03*((i*7)%5)/5,0x8d8379)
@@ -168,7 +174,7 @@ function* pitch(scene,game,c){
  if(has('embers'))b.put('embers',fx,fy+.02,fz,.4,.62)
  for(let i=0;i<3;i++){
   const a=i*tau/3+.5,x=fx+.74*cos(a),z=fz+.74*sin(a)
-  b.tube('bark',0x7b6350,[[x,ground(x,z)-.12,z],[fx+.36*cos(a+.05),fy+.82,fz+.36*sin(a+.05)],[fx-.07*cos(a),fy+1.68,fz-.07*sin(a)]],w=>.03-.008*w,8)
+  b.tube('bark',0x7b6350,[[x,ground(x,z)-.12,z],[fx+.36*cos(a+.05),fy+.82,fz+.36*cos(a+.05)],[fx-.07*cos(a),fy+1.68,fz-.07*sin(a)]],w=>.03-.008*w,8)
  }
  b.cord(Array.from({length:44},(_,i)=>[fx+.055*cos(i*.8),fy+1.5+.0025*i,fz+.055*sin(i*.8)]),.01,0xdcc08a)
  for(let i=0;i<9;i++){const y=fy+1.5-i*.062;b.tube('brass',worn,Array.from({length:9},(_,k)=>{const a=k/8*tau,u=.013*cos(a);return [fx+(i%2?u:0),y+.036*sin(a)-.03,fz+(i%2?0:u)]}),.0045,5)}
@@ -177,33 +183,37 @@ function* pitch(scene,game,c){
  else lathe(b,'brass',wrought,fx,fy+.52,fz,[[.0001,0],[.12,.02],[.18,.1],[.19,.18],[.165,.24],[.185,.27]],18)
  lathe(b,'plain',0x6b3d1a,fx,fy+.735,fz,[[.15,0],[.0001,.006]],14)
  yield
- // --- camp clutter: a log to sit on, a rack of arms, stores and a dead hare's pot
- const seat=[1.52,1.12],sa=.7,sy=ground(...seat)
+ // --- camp clutter: a log to sit on, chopping block, rack of arms, stores
+ const seat=c.fort?[3.55,1.6]:[1.52,1.12],sa=c.fort?.3:.7,sy=ground(...seat)
  b.at(seat[0],sy,seat[1],sa).tube('bark',0xa38a73,[[-.02,.15,-.72],[.02,.16,0],[-.01,.15,.72]],.17,12)
  for(const f of sides){const m=b.at(seat[0],sy,seat[1],sa),q=m.vertex('oak',0xd0a671,[-.01,.15,f*.722],[0,0,f],.5,.5);let last;for(let i=0;i<=14;i++){const a=i/14*tau,v=m.vertex('oak',0xb58a58,[-.01+.17*cos(a),.15+.17*sin(a),f*.722],[0,0,f],.5+.12*cos(a),.5+.12*sin(a));if(i)f>0?m.link('oak',q,last,v):m.link('oak',q,v,last);last=v}}
  b.put('mug',seat[0]-.05,sy+.325,seat[1]-.3,1,1);if(has('loaf'))b.put('loaf',seat[0]+.12,sy+.33,seat[1]+.2,2,.8)
- {
+ // Chopping stump and split firewood pile for wood-chopping camp life.
+ const [cx,cz]=c.fort?[5.9,3.4]:[3.1,2.35],cy=ground(cx,cz)
+ b.round('bark',0x6e523a,cx,cy-.05,cz,.28,.56,.28,10)
+ b.round('oak',0xcfa872,cx,cy+.5,cz,.25,.03,.25,10)
+ if(has('woodpile'))b.put('woodpile',cx+.55,ground(cx+.55,cz-.35)-.02,cz-.35,.6,.85)
+ if(!c.fort){
   const [x,z]=[1.98,-.12],h=ground(x,z),m=b.at(x,h,z,-1.25)
   for(const f of sides)for(const g of sides)m.tube('bark',0x8b725c,[[f*.52+g*.03,-.15,g*.26],[f*.52,.62,g*.02],[f*.52-g*.02,.92,-g*.07]],w=>.027-.006*w,7)
   m.tube('bark',0x8b725c,[[-.66,.8,0],[.66,.8,.01]],.026,8)
   for(const f of sides)m.cord(Array.from({length:26},(_,i)=>[f*.52+.04*cos(i*.8),.8+.045*sin(i*.8),-.02+i*.0016]),.008,0xdcc08a)
-  // Weapons lean on the bar, point in the turf.
   for(const [n,px,s,a]of[['sword',-.36,1,.03],['axe',-.1,1,-.05],['sword',.14,.94,-.02],['mace',.36,1,.05]])if(has(n))m.put(n,px,.03,.22,PI/2*(n==='sword'?0:1),s,null,-.24,a)
   if(has('shield'))m.put('shield',.3,.02,.36,.12,.9,[0xb06a4a,0x8b8a5c,0x9a5650,0x5f7396,0xa35a42,0xa58a60][kind],-.32)
+  for(const [n,x,z,a,s]of[['barrel',-1.95,.95,.4,.72],['crate',-2.35,.42,.9,.62],['sack',-2.02,1.48,2,.85],['sack',-2.38,1.12,.4,.75],['bucket',1.02,1.72,1,.8],['netheap',2.1,-1.5,.6,.5]])if(has(n)){const y=ground(x,z);b.put(n,x,y-.02,z,a,s)}
+  if(has('ham'))b.put('ham',-1.95,ground(-1.95,.95)+.66,.95,1.3,.8)
+  if(has('bottle'))b.put('bottle',-2.35,ground(-2.35,.42)+.5,.42,1,1)
  }
- for(const [n,x,z,a,s]of[['barrel',-1.95,.95,.4,.72],['crate',-2.35,.42,.9,.62],['sack',-2.02,1.48,2,.85],['sack',-2.38,1.12,.4,.75],['bucket',1.02,1.72,1,.8],['netheap',2.1,-1.5,.6,.5]])if(has(n)){const y=ground(x,z);b.put(n,x,y-.02,z,a,s)}
- if(has('ham'))b.put('ham',-1.95,ground(-1.95,.95)+.66,.95,1.3,.8)
- if(has('bottle'))b.put('bottle',-2.35,ground(-2.35,.42)+.5,.42,1,1)
  yield
  // --- the pole for their colours
- const px=-1.83,pz=-.32,py=ground(px,pz)
+ const px=c.fort?4.2:-1.83,pz=c.fort?-2.8:-.32,py=ground(px,pz)
  b.tube('bark',0x957c66,[[px,py-.3,pz],[px+.02,py+1.6,pz],[px-.01,py+3.2,pz],[px,py+4.5,pz]],w=>.056-.022*w,10)
  b.tube('bark',0x957c66,[[px-.6,py+3.95,pz+.06],[px,py+3.97,pz+.065],[px+.58,py+3.93,pz+.06]],.022,8)
  b.cord(Array.from({length:34},(_,i)=>[px+.05*cos(i*.8),py+3.95+.05*sin(i*.8),pz-.03+i*.0024]),.009,0xdcc08a)
  for(const [k,a]of[[0,.4],[1,2.5],[2,4.4]]){const x=px+.26*cos(a),z=pz+.26*sin(a);b.put('boulder'+(1+k),x,ground(x,z)-.05,z,a,.13,0x8d8379)}
  if(has('horns'))b.put('horns',px,py+4.45,pz,0,1)
  else for(const f of sides)b.tube('lime',0xe8dcc0,[[px,py+4.44,pz],[px+f*.12,py+4.5,pz],[px+f*.2,py+4.62,pz],[px+f*.19,py+4.76,pz]],w=>.026*(1-w)+.003,8)
- const wind=windcloth(device(kind)),geo=new T.PlaneGeometry(.94,1.56,12,16),q=geo.attributes.position
+ const bannerTex=device(kind),wind=windcloth(bannerTex),geo=new T.PlaneGeometry(.94,1.56,12,16),q=geo.attributes.position
  // The foot is torn to ribbons.
  for(let i=0;i<q.count;i++){const u=q.getX(i)/.47,v=.5-q.getY(i)/1.56;q.setY(i,q.getY(i)+max(0,v-.82)/.18*(.1+.17*abs(sin(u*7.3+1))))}
  const banner=new T.Mesh(geo,wind.material);banner.position.set(px,py+3.13,pz+.09);banner.castShadow=banner.receiveShadow=true;root.add(banner)
@@ -216,7 +226,7 @@ function* pitch(scene,game,c){
  cover.position.set(0,.04+chest.H,-chest.D);coffer.add(small.finish(palette),cover,loot)
  coffer.position.set(hx,hy+.01,hz);coffer.scale.setScalar(s);root.add(coffer);coffer.visible=!c.fort
  yield
- const cord=c.reserve&&line.finish(palette)
+ const cord=c.reserve&&line?.finish(palette)
  if(cord)root.add(cord)
  let kegs
  const powder=c.objects?.find(o=>o[0]==='powder')
@@ -232,13 +242,13 @@ function* pitch(scene,game,c){
  }
  root.add(b.finish(palette))
  const lights=blaze(fx,fy+.1,fz,.92,.95,{n:7,smoke:c.radius?1.38:.42,halo:c.radius?5.2:3.4})
- if(c.radius)for(const [type,spots] of Object.entries(b.fx))for(const spot of spots)lights.push([type,...spot])
+ for(const [type,spots] of Object.entries(b.fx))for(const spot of spots)lights.push([type,...spot])
  const flames=burning(lights)
  root.add(flames);scene.add(root)
  let opened,seen=false
- return (dt,camera)=>{
+ const run=(dt,camera)=>{
   const {w,p,clock}=game,state=w.encounters?.[c.id]||{},gap=distance(p,c)
-  root.visible=!state.retired&&(gap<(c.berths?360:c.radius?192:90)||game.mode==='survey'&&gap<96)&&!w.builds.some(o=>o.done&&inside(o,c,2.5))&&t.height(c.x,c.z)>.15
+  root.visible=!state.retired&&(gap<(c.berths?360:c.radius?192:110)||game.mode==='survey'&&gap<110)&&!w.builds.some(o=>o.done&&inside(o,c,2.5))&&t.height(c.x,c.z)>.15
   if(!root.visible)return
   root.position.y=t.height(c.x,c.z)
   cover.rotation.x=damp(cover.rotation.x,state.looted?-1.85:0,6,dt)
@@ -251,4 +261,10 @@ function* pitch(scene,game,c){
   if(kegs)kegs.visible=!state.blown
   flames.visible=!state.cleared
  }
+ run.dispose=()=>{
+  scene.remove(root)
+  root.traverse(o=>{if(o.geometry)o.geometry.dispose()})
+  bannerTex.dispose();wind.material.dispose()
+ }
+ return run
 }

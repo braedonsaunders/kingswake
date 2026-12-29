@@ -4,7 +4,8 @@ import {range,nearest,specs,vessel,wrap,bearing,clamp,boardable} from '../shared
 import {day} from '../shared/traffic.js'
 import {isNight} from '../shared/talk.js'
 import {byRoad} from '../shared/marches.js'
-import {fighters} from '../shared/combat.js'
+import {campPoint,fighters} from '../shared/combat.js'
+import {campTask} from '../shared/campLife.js'
 import {place} from './combat.js'
 import {reward,prize} from './goods.js'
 import {bearingIce} from '../shared/ice.js'
@@ -31,10 +32,18 @@ function muster(world,c,state){
  if(!mark.spawned){
   const start=v.enemies.length
   for(const [index,kind]of c.members.entries()){
-   const at=place(area,c,index)
+   const plan=campTask(c,index,c.members.length,w.time,null,state.round)
+   let at
+   if(plan.act==='sleep'&&plan.bunk){
+    const b=campPoint(c,plan.bunk.u,plan.bunk.v)
+    at={x:b.x,y:area.t.height(b.x,b.z),z:b.z}
+   }else at=place(area,c,index)
    if(!at){v.enemies.splice(start);return}
    const {name,hp,gun}=fighters[kind]
-   v.enemies.push({...at,id:++w.serial,wild:true,kind,group:c.id,index,name:index?name:'Lookout',hp,gun,angle:c.yaw,walk:0,wind:0,next:w.time+2,beat:0})
+   const e={...at,id:++w.serial,wild:true,kind,group:c.id,index,name:index?name:'Lookout',hp,gun,
+    angle:plan.act==='sleep'?plan.angle:c.yaw,walk:0,wind:0,next:w.time+2,beat:0}
+   if(plan.act==='sleep'){e.act='sleep';e.bunk=plan.bunk}
+   v.enemies.push(e)
   }
   mark.spawned=true
  }

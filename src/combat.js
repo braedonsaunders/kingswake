@@ -730,7 +730,7 @@ export function makeCombat(scene,game) {
   let shots=game.gun?.shots||0
   const fx=effects(scene,game),draw=combatHUD(game,scene),shooting=gunEffects(scene,game,{puff:fx.puff,bits:fx.shower,drops:fx.drops}),tip=V(),way=V()
   const ring=foley(game),bodies=fallen(game)
-  const camps=[],visible=new Set(),tally=draw.tally
+  const built=new Map(),tally=draw.tally
   // Money is counted at the belt it goes into.
   game.tally=n=>tally.push({n,purse:true,time:game.clock,lean:0})
   let zoom=0,held=0,prev=0,punch=0
@@ -897,12 +897,11 @@ export function makeCombat(scene,game) {
     }
     shooting.update(dt)
     for(const site of game.camps){
-      if(!visible.has(site.id)&&distance(site,p)<(site.radius?214:112)){
-        visible.add(site.id)
-        camps.push(makeCamp(scene,game,site))
-      }
+      const d=distance(site,p),keep=site.radius?310:185
+      if(!built.has(site.id)&&d<(site.radius?214:112))built.set(site.id,makeCamp(scene,game,site))
+      else if(built.has(site.id)&&d>keep){built.get(site.id).dispose?.();built.delete(site.id)}
     }
-    for(const update of camps)update(dt,camera)
+    for(const update of built.values())update(dt,camera)
     fx.update(dt);draw(dt,camera,held,fx.incoming(p))
   }
   return {event,update}

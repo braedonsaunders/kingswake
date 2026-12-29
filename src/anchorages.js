@@ -18,7 +18,13 @@ export function signals(scene,chart,g){
   for(const c of coves){
    const d=range(c,camera.position)
    let post=posts.get(c)
-   if(d>1500){if(post){post.root.visible=false;post.camp?.(dt,camera)}continue}
+   if(d>1500){
+    if(post){
+     post.root.visible=false
+     if(post.camp){post.camp.dispose?.();post.camp=null}
+    }
+    continue
+   }
    if(!post){
     const root=new T.Group(),b=new Mason(),timber=0x71432b,h=8+c.rank*1.5
     root.position.set(c.x,chart.height(c.x,c.z),c.z);root.rotation.y=c.facing
@@ -45,6 +51,7 @@ export function signals(scene,chart,g){
    post.lit.visible=!state?.cleared&&g.day<.7
    post.smoke.visible=!state?.cleared
    if(d<380)post.camp??=makeCamp(scene,lens,c)
+   else if(d>620&&post.camp){post.camp.dispose?.();post.camp=null}
    post.camp?.(dt,camera)
    if(d<80&&post.root.visible&&!state?.cleared){
     light.position.copy(post.root.position);light.position.y+=1.7

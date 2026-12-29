@@ -26,7 +26,8 @@ import {hitAnimal,scatter,survey,tickHunt,leaveHunt} from './hunt.js'
 import {quarry,bodyHeight} from '../shared/hunt.js'
 import {guns,isGun,bayonet,rounds,spare,loadTime,pellets} from '../shared/arms.js'
 import {blows,choice,windUp,replyTime} from '../shared/combat.js'
-import {arc,bowVelocity,bowRange,campObstacle,chainWindow,costs,fighters,focusTime,gravity,mastery,shelter} from '../shared/combat.js'
+import {arc,bowVelocity,bowRange,campObstacle,campPoint,chainWindow,costs,fighters,focusTime,gravity,mastery,shelter} from '../shared/combat.js'
+import {campTask} from '../shared/campLife.js'
 import {waypoint} from '../shared/bell.js'
 import {outlawTick,ignite,cutRope} from './outlaws.js'
 import {camps,marches,byRoad} from '../shared/marches.js'
@@ -101,10 +102,20 @@ export function stun(e,now,duration){
   e.next=e.stun+.22
   e.walk=0
 }
+// Wake a sleeping outlaw so they crouch out of the tent instead of snapping upright.
+export function wake(e,now){
+  if(e.act==='sleep'){
+    e.wakeUntil=now+1.15
+    e.act='wake'
+    e.next=max(e.next||0,now+1.25)
+  }else if(e.act&&e.act!=='wake')e.act=''
+  e.lamp=false;e.load=false
+}
 // Whoever is hit wants to know by whom, and so does everybody at the fire.
 function rouse(game,e,p){
   const now=game.w.time
   for(const o of game.w.enemies)if(o.group===e.group&&o.hp>0&&(o===e||distance(o,e)<17)){
+    wake(o,now)
     o.sore=now+11;o.alert=now+11
     if(!o.target){o.target=p.id;o.next=max(o.next||0,now+(o===e?.5:.9))}
   }
@@ -143,6 +154,7 @@ function impact(game,e,p,n,kind,at,force=0,gun){
   }
   if(e.wild&&!e.deck&&p?.id&&!e.post)rouse(game,e,p)
   const {time}=game.w
+  if(e.wild)wake(e,time)
   e.hitSide=sin(bearing(e,p)-e.angle)+(p.cutSide===-1?-.42:.42)
   if(e.wild){
     if(!e.wind)e.target=p.id
@@ -160,6 +172,7 @@ function impact(game,e,p,n,kind,at,force=0,gun){
     let help=false
     for(const o of game.w.enemies)if(o.group===e.group&&o!==e&&o.hp>0&&!o.fled){
       help=true
+      wake(o,time)
       o.target=p.id;o.alert=o.sore=time+12
     }
     game.msg(e.name+(help?' calls for help. Watch for a rush.':' is rushing you.'),'toll',p.id)
@@ -521,10 +534,62 @@ function ground(game,x,z,level=Infinity){
   return q.y>.08&&!campObstacle(game.w,q,game.t)&&!shelter(game.w,q)&&!bodyBlocked(game,q)?q:null
 }
 export function place(game,c,i){
+  // Spread out around the yard/beach instead of clumping inside the fire/tent ring.
+  const fortSpots=[[2.2,3.4],[4.8,-2.8],[-2.2,-4.6],[5.2,1.6],[1.4,-5.4],[3.6,4.8]]
+  if(c.fort&&fortSpots[i]){
+    const at=campPoint(c,...fortSpots[i]),q=ground(game,at.x,at.z)
+    if(q&&game.w.enemies.every(e=>distance(q,e)>.96)&&crew(game).every(p=>distance(q,p)>1.45))return q
+  }
   for(let j=0;j<48;j++){
-    const a=i*2.1+j*2.4,r=1.35+j*.12
+    const a=i*1.95+j*2.35+.6,r=(c.fort?3.4:2.55)+(i%3)*.85+j*.16
     const q=ground(game,c.x+r*cos(a),c.z+r*sin(a))
     if(q&&game.w.enemies.every(e=>distance(q,e)>.96)&&crew(game).every(p=>distance(q,p)>1.45))return q
+  }
+}
+// Shared deterministic daily camp routine for marches, hideouts, coves, and Fort Mortice.
+export function campRoutine(game,e,c,count,round=0){
+  const now=game.w.time
+  const plan=campTask(c,e.index,count,now,e.task,round,e.squad)
+  if(plan.act==='sleep'&&plan.bunk){
+    const bed=campPoint(c,plan.bunk.u,plan.bunk.v)
+    bed.y=game.t.height(bed.x,bed.z)
+    const dBed=distance(e,bed)
+    if(dBed<.65){
+      e.x=bed.x;e.z=bed.z;e.y=bed.y;e.angle=plan.angle
+      e.act='sleep';e.walk=0;e.lamp=false;e.load=false;e.bunk=plan.bunk
+      return
+    }
+    const entry=campPoint(c,plan.bunk.eu,plan.bunk.ev)
+    const dest=dBed<2.1||distance(e,entry)<.75?bed:entry
+    e.act='walk';e.lamp=false;e.load=false
+    approach(game,e,dest,plan.speed)
+    return
+  }
+  // If coming out of a tent after sleeping, step out through the doorway crouched.
+  if(e.act==='sleep'&&e.bunk){
+    const entry=campPoint(c,e.bunk.eu,e.bunk.ev)
+    e.act='wake';e.wakeUntil=now+1.1
+    approach(game,e,entry,1.4)
+    return
+  }
+  if(e.wakeUntil>now){
+    if(e.bunk){
+      const entry=campPoint(c,e.bunk.eu,e.bunk.ev)
+      if(distance(e,entry)>.5)approach(game,e,entry,1.45)
+    }
+    return
+  }
+  e.bunk=null
+  const dest=campPoint(c,plan.u,plan.v)
+  e.lamp=plan.lamp
+  e.load=plan.load
+  if(distance(e,dest)>.48){
+    e.act=plan.act==='carry'||plan.act==='water'||plan.act==='sentry'?plan.act:'walk'
+    approach(game,e,dest,plan.speed)
+  }else{
+    e.act=plan.act
+    e.walk=0
+    e.angle=plan.angle+(plan.act==='sentry'?.45*sin(now*.7+e.index):0)
   }
 }
 function roadsAtNight(game,players){
@@ -554,12 +619,17 @@ function roadsAtNight(game,players){
   }
 }
 function encountersTick(game,players){
-  const {w}=game
+  const {w}=game,now=w.time
   for(const c of marches){
-    const state=w.encounters[c.id]
+    const state=w.encounters[c.id]??={}
     // A settlement built over an outpost takes precedence over its scenery
     // and cannot leave invulnerable fighters trapped inside a hearth hall.
     if(state.retired)continue
+    if(state.cleared&&state.back<=now&&!players.some(p=>distance(p,c)<195)){
+      w.enemies=w.enemies.filter(e=>e.group!==c.id)
+      w.encounters[c.id]={discovered:true,round:(state.round||0)+1}
+      continue
+    }
     if((game.buildsAt?.(c.x,c.z)||w.builds).some(b=>b.done&&abs(c.x-b.x)<20&&abs(c.z-b.z)<20&&inside(b,c,2.5))){
       state.retired=true
       w.enemies=w.enemies.filter(e=>e.group!==c.id)
@@ -571,28 +641,35 @@ function encountersTick(game,players){
       state.discovered=true
       game.msg(c.name+'  ·  Bandit camp','toll')
     }
-    if(!state.spawned&&!(state.retry>w.time)&&range<102){
+    if(!state.spawned&&!(state.retry>now)&&range<102){
       // Put the camp in place before the canvas comes into view. A crew
       // arriving in the middle of a fight waits for a hidden entrance.
       const joining=inFight(game,c)
-      if(joining&&range<53){state.retry=w.time+3;continue}
-      const start=w.enemies.length
+      if(joining&&range<53){state.retry=now+3;continue}
+      const start=w.enemies.length,round=state.round||0
       for(const [i,kind] of c.members.entries()){
-        const q=place(game,c,i)
+        const plan=campTask(c,i,c.members.length,now,null,round)
+        let q
+        if(plan.act==='sleep'&&plan.bunk){
+          const b=campPoint(c,plan.bunk.u,plan.bunk.v)
+          q={x:b.x,y:game.t.height(b.x,b.z),z:b.z}
+        }else q=place(game,c,i)
         if(!q||joining&&!unseen(game,q))break
         const {name,hp}=fighters[kind]
-        w.enemies.push({...q,id:++w.serial,wild:true,kind,group:c.id,index:i,name,hp,
-          gun:fighters[kind].gun,angle:c.facing+Math.PI,walk:0,wind:0,next:w.time+1+i*.32,beat:0})
+        const e={...q,id:++w.serial,wild:true,kind,group:c.id,index:i,name,hp,
+          gun:fighters[kind].gun,angle:plan.act==='sleep'?plan.angle:c.facing+Math.PI,walk:0,wind:0,next:now+1+i*.32,beat:0}
+        if(plan.act==='sleep'){e.act='sleep';e.bunk=plan.bunk}
+        w.enemies.push(e)
       }
       if(w.enemies.length===start+c.members.length)state.spawned=true
-      else{w.serial-=w.enemies.length-start;w.enemies.splice(start);state.retry=w.time+5}
+      else{w.serial-=w.enemies.length-start;w.enemies.splice(start);state.retry=now+5}
     }
     if(!state.spawned)continue
     if(!state.cleared&&!w.enemies.some(e=>e.group===c.id&&e.hp>0)){
-      state.cleared=true;state.still=w.time+2.6
+      state.cleared=true;state.still=now+2.6;state.back=now+3*DAY
       game.msg(c.name+' cleared  ·  Recover supplies by the fire','success')
     }
-    const taker=state.cleared&&!state.looted&&!(state.still>w.time)&&range<2.3&&players.find(p=>
+    const taker=state.cleared&&!state.looted&&!(state.still>now)&&range<2.3&&players.find(p=>
       distance(p,c)<2.3&&abs(p.y-game.t.height(c.x,c.z))<2.4)
     if(taker){
       state.looted=true
@@ -674,13 +751,6 @@ function planAttack(game,e,p,d,clear){
   if(now<e.swung+.42)return null
   e.guard=(e.flint||e.kind==='vanguard'||e.kind==='duelist'||e.kind==='captain'&&e.beat%2||e.kind==='outrider'&&e.beat%3===2)&&clear&&d<6&&(e.flint||now>=e.next-.48)&&!(e.open>now)
   return {reach,occupied,ranged:archer||e.kind==='musketeer'}
-}
-function patrol(game,e,c){
-  const a=e.index*2.08+Math.floor((game.w.time+e.index*1.7)/7)*.84
-  const r=e.kind==='bandit'?4.3:1.83
-  const q={x:c.x+cos(a)*r,z:c.z+sin(a)*r}
-  if(distance(e,q)>.64)approach(game,e,q,1.05)
-  else e.angle=-a-Math.PI/2
 }
 function aimAt(e,p){
   e.angle=bearing(e,p)
@@ -772,20 +842,33 @@ export function fight(game,e,c,players){
   let best=p?distance(e,p)-2:Infinity
   for(const other of players){
     const d=distance(e,other)
-    if(e.post||other===p||d>=best||!allowed(other)||d>(e.danger==='marksman'?24:9.3))continue
+    const reach=e.danger==='marksman'?24:e.act==='sleep'?3.2:9.3
+    if(e.post||other===p||d>=best||!allowed(other)||d>reach)continue
     if(d>5&&dot(e,other,e.angle)<-.23)continue
     if(!visible(game,e,other))continue
     best=d;p=other
   }
   if(!p){
     if(e.post||c.still||c.role)return
-    if(distance(c,e)>7||players.some(o=>distance(c,o)<33))patrol(game,e,c)
+    const count=c.members?.length||1,round=w.encounters?.[c.id]?.round||0
+    if(distance(c,e)>7||players.some(o=>distance(c,o)<65))campRoutine(game,e,c,count,round)
     return
   }
+  if(e.act==='sleep'){wake(e,now)}
+  if(e.wakeUntil>now){
+    if(e.bunk){
+      const entry=campPoint(c,e.bunk.eu,e.bunk.ev)
+      if(distance(e,entry)>.4)approach(game,e,entry,1.6)
+    }
+    return
+  }
+  if(e.act){e.act='';e.bunk=null}
+  e.lamp=false;e.load=false
   if(e.target!==p.id){
     e.target=p.id;e.next=max(e.next,now+.46)
     for(const ally of w.enemies){
-      if(ally.group===e.group&&!ally.target&&distance(ally,e)<10){
+      if(ally.group===e.group&&!ally.target&&distance(ally,e)<12){
+        wake(ally,now)
         ally.alert=now+4;ally.target=p.id;ally.next=max(ally.next,now+1.14)
       }
     }
@@ -837,7 +920,7 @@ export function duel(game,e,p,{gap,same,chase,shift}){
   const across=(occupied?1.3:.6)*(e.index%2?1:-1),back=gap<(occupied?2.4:1.3)?1.1:0
   shift((cos(e.angle)*across+sin(e.angle)*back)*.1,(-sin(e.angle)*across+cos(e.angle)*back)*.1)
 }
-export const outlawOps={ground,approach,fight,defend,sight:(game,a,b,h)=>!obscured(game,a,b)&&!obstacle(game,point(a,1.55),{x:b.x,y:b.y+h,z:b.z})}
+export const outlawOps={ground,approach,fight,defend,place,campRoutine,wake,sight:(game,a,b,h)=>!obscured(game,a,b)&&!obstacle(game,point(a,1.55),{x:b.x,y:b.y+h,z:b.z})}
 export function tickCombat(game){
   const {w,combat}=game,players=standing(game)
   for(const p of game.active.values())if(p.reload&&(p.down||game.away?.(p)))p.reload=null

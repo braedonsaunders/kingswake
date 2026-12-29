@@ -51,7 +51,7 @@ export function shelter(w,p) {
 // Props use the same coordinates as the authored tent, cache and fire.
 // Standing actors have a shoulder radius. Arrows can skim over a chest
 // or the fire, but not through the pitched canvas or its closed back.
-export const campReach=c=>c.kind==='toll'?24:c.radius?c.radius*1.45:4
+export const campReach=c=>c.kind==='toll'?24:c.radius?c.radius*1.45:c.objects?.length?14:4
 export function campObstacle(w,p,terrain,projectile=false,camps=terrain.camps){
   if(blockedFort(p.x,p.z,w)&&(!projectile||p.y<5))return true
   for(const c of camps){
@@ -60,18 +60,20 @@ export function campObstacle(w,p,terrain,projectile=false,camps=terrain.camps){
     const dx=p.x-c.x,dz=p.z-c.z
     const u=dx*Math.cos(c.facing)-dz*Math.sin(c.facing)
     const v=dx*Math.sin(c.facing)+dz*Math.cos(c.facing)
-    if(c.radius&&blockedBy(c,u,v,p.y-terrain.height(p.x,p.z),projectile,w.encounters?.[c.id]))return true
+    if(c.objects?.length&&blockedBy(c,u,v,p.y-terrain.height(p.x,p.z),projectile,w.encounters?.[c.id]))return true
     if(Math.abs(u)>4||Math.abs(v)>4)continue
     const base=terrain.height(c.x,c.z)
     if(base<=.15||p.y<base-1.8||p.y>base+3)continue
     if(projectile){
-      if(!c.open&&Math.abs(u)<1.44&&v<-.48&&v> -2.64&&p.y<base+2.18*(1-Math.abs(u)/1.44))return true
-      if(!c.chest&&Math.abs(u+.94)<.52&&Math.abs(v-.28)<.33&&p.y<base+.73)return true
+      if(!c.open&&!c.fort&&Math.abs(u)<1.44&&v<-.48&&v> -2.64&&p.y<base+2.18*(1-Math.abs(u)/1.44))return true
+      if(!c.chest&&!c.fort&&Math.abs(u+.94)<.52&&Math.abs(v-.28)<.33&&p.y<base+.73)return true
       continue
     }
-    if(!c.open&&Math.abs(u)<1.65&&v<-.24&&v> -2.88||
-      !c.chest&&Math.abs(u+.94)<.69&&Math.abs(v-.28)<.53||
-      Math.hypot(u-.45,v-.84)<.84)return true
+    // Tent side walls and closed back block walking; the open doorway and floor ticks stay walkable for sleepers.
+    const inTent=!c.open&&!c.fort&&Math.abs(u)<1.65&&v<-.34&&v>-2.88&&(Math.abs(u)>1.05||v<-2.42)
+    if(inTent||
+      !c.chest&&!c.fort&&Math.abs(u+.94)<.69&&Math.abs(v-.28)<.53||
+      Math.hypot(u-(c.fort?2.4:.45),v-(c.fort?1.2:.84))<.84)return true
   }
   return false
 }

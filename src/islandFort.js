@@ -54,12 +54,36 @@ export function mortice(root,chart){
    if(f>0)b.box('oak',tar,-9,y,7.12,7,.27,.35)
   }
   for(const x of [1.13,3.32])b.box('oak',oak,-9+x*f,-.45,.56,.24,3.7,.3)
+  b.box('oak',oak,-9+3.46*f,-.45,7.24,.26,3.7,.28)
   for(const z of [.18,7.76])b.beam('oak',oak,[-9+f*3.91,2.89,z],[-9,4.68,z],.24,.32)
   b.beam('oak',tar,[-9+f*3.94,2.95,4],[-9,4.74,4],.22,7.66)
   for(let i=0;i<4;i++)b.box('stone',rock,-9+2.36*f,-.5+i*.24,.61,2.32,.23,.58)
   b.put('barrel',-9+f*2.3,ground(-9+f*2.3,5)+.07,5,f,1.4)
   fires.push(...blaze(-9+f*1.18,1.98,.24,.18,.44,{halo:4}))
   b.box('plain',iron,-9+f*1.18,1.52,.32,.16,.49,.18)
+ }
+ // Yard lanterns, shuttered window trim, and supply crates along the east and south gable walls.
+ for(const z of [2.4,5.6]){
+  b.box('oak',oak,-5.48,1.55,z,.14,.85,.88)
+  b.box('fire',0xffa64a,-5.42,1.62,z,.06,.56,.62)
+  b.box('oak',tar,-5.39,1.62,z,.05,.62,.08)
+  b.box('oak',tar,-5.39,1.62,z,.05,.08,.68)
+ }
+ for(const x of [-10.5,-7.5]){
+  b.box('oak',oak,x,1.55,7.32,.92,.88,.14)
+  b.box('fire',0xffa64a,x,1.62,7.38,.66,.58,.06)
+  b.box('oak',tar,x,1.62,7.41,.08,.62,.05)
+  b.box('oak',tar,x,1.62,7.41,.7,.08,.05)
+  b.box('oak',red,x,1.55,7.36,.16,.92,.08)
+ }
+ b.box('oak',oak,-9,3.4,7.3,.74,.58,.14)
+ b.box('oak',red,-9,2.85,7.32,6.4,.14,.1)
+ fires.push(...blaze(-9,2.25,7.55,.16,.38,{halo:3.5}))
+ b.box('plain',iron,-9,1.85,7.42,.14,.42,.14)
+ fires.push(...blaze(-5.25,2.2,4,.16,.38,{halo:3.5}))
+ b.box('plain',iron,-5.38,1.8,4,.14,.42,.14)
+ for(const [n,x,z,a,s]of[['crate',-4.8,2.1,.2,1.1],['barrel',-4.7,3.3,.8,1.15],['barrel',-4.9,4.6,.1,1.0],['sack',-4.6,5.7,1.2,1.1],['crate',-3.8,2.8,.6,.85],['barrel',-10.8,7.9,.4,1.15],['crate',-9.2,8.1,.15,1.1],['sack',-7.6,7.9,1.0,1.05]]){
+  b.put(n,x,ground(x,z)-.02,z,a,s)
  }
  for(let j=0;j<6;j++)for(const z of [.81,7.1])b.box('oak',tar,-9,3.1+j*.26,z,6.58-j*1.13,.26,.34)
  b.box('oak',oak,-9,2.41,.54,2.56,.28,.33)

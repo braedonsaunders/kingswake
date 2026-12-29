@@ -2,21 +2,29 @@ import {bridgeRise} from '../shared/outlaws.js'
 import {oak} from './portsMason.js'
 const {sin,cos}=Math
 // A pollarded tree marks the alarm. The rope and the runner meet here.
-export function* furnish(b,c,ground,line){
- const [x,z]=c.bell,h=ground(x,z)
+export function* furnish(b,c,ground,line,cloth=0xc79a8b,ridgeTent){
  const wood=(a,d,r)=>b.tube('bark',0x72543b,[a,d],r,8)
- wood([x,h-.18,z],[x+.21,h+3.8,z],t=>.22-.14*t)
- wood([x+.16,h+2.28,z],[x-1.34,h+2.66,z-.12],t=>.11-.065*t)
- wood([x+.2,h+2.9,z],[x+.74,h+3.52,z+.26],.068)
- wood([x-1.16,h+2.6,z-.11],[x-1.62,h+3.15,z],.042)
- wood([x+.12,h+2.43,z],[x+.46,h+2.96,z-.59],.053)
- for(let n=0;n<6;n++)wood([x,h+.31,z],[x+.66*sin(n),h-.05,z+.66*cos(n)],.088)
- b.put('bell',x-.85,h+1.93,z-.09,0,1.55)
- line.cord([[x-.85,h+2,z-.09],[x-.76,h+1.55,z-.07],[x-.78,h+.74,z]],.019,0xe5c996)
- line.box('oak',oak,x-.78,h+.72,z,.17,.063,.063)
- for(let n=0;n<7;n++)b.cord([[x-.07,h+2.18+n*.04,z-.22],[x+.26,h+2.19+n*.04,z-.19],[x+.33,h+2.18+n*.04,z+.09],[x+.11,h+2.16+n*.04,z+.19],[x-.07,h+2.18+n*.04,z-.22]],.021,0xad8b5b)
- yield
- for(const [kind,u,v,w,d,height] of c.objects){
+ if(c.bell){
+  const [x,z]=c.bell,h=ground(x,z)
+  wood([x,h-.18,z],[x+.21,h+3.8,z],t=>.22-.14*t)
+  wood([x+.16,h+2.28,z],[x-1.34,h+2.66,z-.12],t=>.11-.065*t)
+  wood([x+.2,h+2.9,z],[x+.74,h+3.52,z+.26],.068)
+  wood([x-1.16,h+2.6,z-.11],[x-1.62,h+3.15,z],.042)
+  wood([x+.12,h+2.43,z],[x+.46,h+2.96,z-.59],.053)
+  for(let n=0;n<6;n++)wood([x,h+.31,z],[x+.66*sin(n),h-.05,z+.66*cos(n)],.088)
+  b.put('bell',x-.85,h+1.93,z-.09,0,1.55)
+  if(line){
+   line.cord([[x-.85,h+2,z-.09],[x-.76,h+1.55,z-.07],[x-.78,h+.74,z]],.019,0xe5c996)
+   line.box('oak',oak,x-.78,h+.72,z,.17,.063,.063)
+  }
+  for(let n=0;n<7;n++)b.cord([[x-.07,h+2.18+n*.04,z-.22],[x+.26,h+2.19+n*.04,z-.19],[x+.33,h+2.18+n*.04,z+.09],[x+.11,h+2.16+n*.04,z+.19],[x-.07,h+2.18+n*.04,z-.22]],.021,0xad8b5b)
+  yield
+ }
+ for(const [kind,u,v,w,d,height] of c.objects||[]){
+  if(kind==='tent'&&ridgeTent){
+   yield* ridgeTent(b,ground,cloth,u,v,height||0)
+   continue
+  }
   const y=ground(u,v),a=b.at(u,y,v)
   if(kind==='cover'){
    a.put('crate',0,0,0,Math.PI/2,1.45)

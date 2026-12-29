@@ -32,10 +32,35 @@ const companies={
  pine:['corsair','bandit','outrider'],drift:['archer','corsair','bandit'],
  lamp:['duelist','archer','mauler'],crown:['captain','musketeer','mauler','duelist']
 }
+// Distinct roadside camp furnishings so no two marches camps look alike.
+const campGear={
+ west:[['cover',-3.6,2.4,1.8,1,1.1],['ale',-3.2,-1.6,2,1,1.1]],
+ oak:[['logs',3.6,-1.6,3,.66,.78],['cart',-3.8,2.2,2,1,1]],
+ veil:[['lamps',3.6,2.4],['cover',-3.4,2.8,1.8,1,1.1]],
+ thorn:[['cover',3.6,2.8,1.8,1,1.1],['cover',-3.6,2.8,1.8,1,1.1],['tent',3.8,-2.2,0,0,-.9]],
+ cairn:[['cart',3.6,2.6,2,1,1],['ale',-3.6,-1.4,2,1,1.1]],
+ elm:[['awning',-4.2,-1.4,3.4,2,1.2],['cover',3.6,2.6,1.8,1,1.1],['tent',4,-2.2,0,0,-1.0]],
+ lamp:[['lamps',-3.4,2.6],['lamps',3.6,-1.4],['cover',3.4,2.8,1.8,1,1.1]],
+ saint:[['cart',-3.8,2.2,2,1,1],['cover',3.6,2.4,1.8,1,1.1]],
+ salt:[['cover',-3.2,2.6,1.8,1,1.1],['logs',3.8,-1.8,3,.66,.78]],
+ kiln:[['logs',-3.8,-1.6,3,.66,.78],['cover',3.6,2.8,1.8,1,1.1]],
+ rook:[['rack',3.8,-2.2,3,.7,2],['cover',-3.6,2.6,1.8,1,1.1],['tent',-4.2,-1.8,0,0,1.1]],
+ white:[['ale',3.4,-1.8,2,1,1.1],['cover',-3.4,2.4,1.8,1,1.1]],
+ crown:[['awning',3.8,-1.8,3.4,2,1.2],['cover',-3.6,2.6,1.8,1,1.1],['tent',-4.2,-1.8,0,0,1.1]],
+ bell:[['rack',-3.8,-1.8,3,.7,2],['cover',3.6,2.4,1.8,1,1.1]],
+ pine:[['skiff',3.6,-2.2],['cover',-3.4,2.6,1.8,1,1.1]],
+ tarn:[['skiff',-3.6,-2.2],['ale',3.4,2.2,2,1,1.1]],
+ drift:[['skiff',3.8,-1.8],['logs',-3.6,2.6,3,.66,.78]],
+ ash:[['rack',-3.8,-1.8,3,.7,2],['logs',3.8,2.6,3,.66,.78],['tent',4.2,-2,0,0,-1.0]]
+}
 export const marches=ports.map(port=>{
  const [name,story,prize,rank]=records[port.id],[x,z,facing]=clearings[port.id]
  const reward=[{food:6,wood:7,gold:4},{ore:4,wood:12,gold:6},{ore:6,stone:10,gold:10},{ore:9,stone:14,gold:18}][rank]
- return {id:'road-'+port.id,x,z,facing,name,story,prize,port,rank,reward,members:companies[port.id]||parties[rank],effect:'Road secured at '+port.name}
+ const members=companies[port.id]||parties[rank],objects=campGear[port.id]||[]
+ const seed=[...port.id].reduce((s,k)=>s*31%10007+k.charCodeAt(0),11)
+ return {id:'road-'+port.id,x,z,facing,name,story,prize,port,rank,seed,reward,members,objects,
+  bell:rank>=2||port.id==='saint'?[-4.2,2.4]:null,
+  effect:'Road secured at '+port.name}
 })
 export const byRoad=new Map(marches.map(c=>[c.id,c]))
 export function roadThreat(w,p,radius=15){
