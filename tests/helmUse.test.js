@@ -34,6 +34,7 @@ test('only a visible wreck, struck ship, echo or shore can take the use key',()=
  const echo=z=>({echoes:{at:()=>({sx:0,sz:z,id:3}),verb:()=> 'Listen'}})
  assert.equal(prompt({g:echo(-35)}).op,'echo')
  assert.equal(prompt({g:echo(10)}),undefined)
+ assert.equal(prompt({s:{...s,speed:17},chart:{...chart,water:(x,z)=>z>-30}}),undefined)
  assert.equal(prompt({chart:{...chart,water:(x,z)=>z>-30}}).text,'Go ashore · 43 m')
  assert.equal(prompt({chart:{...chart,water:(x,z)=>z<1}}),undefined)
 })

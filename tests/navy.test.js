@@ -356,13 +356,18 @@ test('the bow cannot swing through a bank and prevent a retreat on the oars',()=
  assert.ok(s.z>3&&!s.aground)
 })
 
-test('a ship that runs aground is worked off again without a word being said',()=>{
+test('the crew poles off a spit on command before the helm turns towards the bay opening',()=>{
  // A bay with a spit across it: every heading from the middle meets land.
  const chart={...blue,height:(x,z)=>Math.hypot(x,z)<46?-6:z>0&&Math.abs(x)<34?-6:2}
  for(let k=0;k<12;k++){
   const t=fixture(chart),{s,w,act}=t
   launch(t);Object.assign(s,{x:0,z:0,yaw:k*Math.PI/6,sail:3,canvas:.8,speed:7,ambush:1e9})
-  let far=0;for(let i=0;i<700;i++){act('canvas',{sail:3});advance(w,2);far=Math.max(far,Math.hypot(s.x,s.z));if(far>140)break}
+  let far=0;for(let i=0;i<700;i++){if(s.aground)act('pole')
+   else{
+    const way=Math.atan2(-s.x,s.z-160)-s.yaw,error=Math.atan2(Math.sin(way),Math.cos(way))
+    act('helm',{helm:Math.max(-1,Math.min(1,error*2)),oars:0});act('canvas',{sail:Math.abs(error)<.45?3:0})
+   }
+   advance(w,2);far=Math.max(far,Math.hypot(s.x,s.z));if(far>140)break}
   assert.ok(far>140,`heading ${k}: only ${far.toFixed(0)} m away after more than two minutes`)
  }
 })
@@ -480,12 +485,15 @@ test('the guide and the guns agree on where every shot of a broadside comes down
   for(const e of down)assert.ok(Math.min(...plan.guns.map(q=>range(q.to,e)))<5,hull)
  }
 })
-test('a shore taken at a slant turns the bow away and lets her sail on',()=>{
+test('a shore taken at a slant holds her fast with the original heading until ordered off',()=>{
  const slope={...blue,height:(x,z)=>x>300?3:x>240?-5+(x-240)*.13:-15,water:x=>x<280}
  const t=fixture(slope),{act,s,w}=t
  launch(t);Object.assign(s,{x:225,z:0,yaw:.6,sail:3,canvas:1,speed:14,hp:155})
  let least=9;for(let i=0;i<120;i++){advance(w,1);least=Math.min(least,s.speed)}
- assert.equal(s.anchor,false);assert.ok(s.speed>4,'still under way '+s.speed);assert.ok(s.z<-60&&s.x<276);assert.ok(s.hp>125)
+ assert.ok(s.anchor&&s.aground&&least===0);assert.equal(s.sail,0);assert.ok(s.hp>125)
+ assert.ok(Math.abs(s.yaw-.6)<.001&&Math.abs(s.heel)>.07)
+ const q={...s};advance(w,120);assert.equal(range(q,s),0)
+ act('pole');advance(w,60);assert.ok(!s.aground&&s.anchor&&range(q,s)>4&&s.speed===0)
 })
 
 test('A harbour looks after whoever is coming in: its guns turn a hunter away and she can always dock',()=>{

@@ -47,6 +47,7 @@ export function helmPrompt({g,s,chart,camera,yaw,port,foe,wreck,beaten,captain,p
  function offer(op,text,at,score,id,go){
   if(Number.isFinite(score))options.push({op,text:labelled(text,range(s,at)),score,id,go})
  }
+ if(captain&&s.aground&&!s.poled)return {op:'pole',text:'Pole off the shoal'}
  if(captain&&dock?.near)return {op:'dock',text:'Dock at '+dock.port.name+' · '+Math.round(dock.distance)+' m',id:dock.port.id}
  const danger=foe?range(s,foe):Infinity
  if(beaten){
@@ -67,7 +68,7 @@ export function helmPrompt({g,s,chart,camera,yaw,port,foe,wreck,beaten,captain,p
    const point={x:old.sx,z:old.sz}
    offer('echo',g.echoes.verb(old),point,look(point,helmRange.echo,old.sy||1),old.id,()=>g.echoes.use(old))
   }
-  if(!options.length&&!s.fire&&!s.board){
+  if(!options.length&&!s.fire&&!s.board&&abs(s.speed)<=1.4){
    if(danger>=300&&iceLanding(chart,s))return {op:'land',text:putting?'Stopping to lower the ladder':'Step onto the ice'}
    const d=shoreAhead(s,chart,yaw,look)
    if(d&&danger>=300)return {op:'land',text:labelled(putting?'Going ashore':'Go ashore',d)}

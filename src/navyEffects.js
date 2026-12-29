@@ -141,6 +141,15 @@ export function battleEffects(scene,g,marks){
   shake=max(shake,(home?.3:.12)*weight*near**4)
   const holes=kind==='grape'||kind==='bolt'||kind==='chain'?0:kind==='ram'||kind==='rock'?.24:.13+.06*random()
   mark?.model.struck?.(side,y,along,weight,holes)
+  if(kind==='rock'){
+   // Water shears away low along the planks, without powder flash or smoke.
+   shatter(x,.52,z,ox,oz,10,.54,tint)
+   for(let i=0;i<33;i++){
+    const k=random(),v=1.6+random()*3
+    puff(WATER,x+rnd()*.7,.14,z+rnd()*.7,ox*v+rnd()*2,1+4*k,oz*v+rnd()*2,spray,.035+.11*k,.38+.37*k,{fall:10,grow:.52,tall:2.6,alpha:.68})
+   }
+   return kind
+  }
   if(kind==='chain'){
    tatters(x,y,z,ox,oz,17);tatters(x,y-2,z,ox,oz,7,.6);shatter(x,y,z,ox,oz,11,.7,null,1)
    for(let i=0;i<6;i++)puff(SMOKE,x+rnd()*2,y+rnd()*2,z+rnd()*2,rnd()*4,rnd()*2,rnd()*4,[.86,.8,.68],.6+random()*.5,1.4+random()*.6,{alpha:.45,grow:2.6});return kind

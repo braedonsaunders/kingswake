@@ -11,7 +11,7 @@ const ease=(a,b,x)=>T.MathUtils.smoothstep(x,a,b)
 // or a passenger midway through a camera move.
 export function tender(g,env,chart){
  let trip,boat,hint,wait
- const look=new T.Vector3(),end=new T.Vector3(),turn=new T.Quaternion()
+ const neck=new T.Vector3(),look=new T.Vector3(),end=new T.Vector3(),turn=new T.Quaternion()
  const reduce=matchMedia('(prefers-reduced-motion: reduce)')
  function finish(cancel=false){
   if(!trip)return
@@ -60,9 +60,11 @@ export function tender(g,env,chart){
   }
   if(!trip.wet&&!drop){trip.wet=true;g.sound.play('splash',.4);g.ripple?.(x,z,1.2)}
   end.copy(camera.position);turn.copy(camera.quaternion)
-  const back=1.22+.19*k*sin(beat)
+  const back=.55-.11*k*sin(beat)
   camera.position.set(x-sin(a)*back,h+1.19+drop*.86+.035*k*cos(beat),z+cos(a)*back)
-  look.set(x+sin(a)*3,h+.42-drop,z-cos(a)*3)
+  neck.set(x-sin(a)*(back+.14),h+1,z+cos(a)*(back+.14))
+  const seat=!drop&&!step?{x,y:h-.09,z,yaw:a,neck,q:boat.quaternion,oars:{root:boat,beat,l:k,r:k}}:null
+  look.set(x+sin(a)*3,h+.32-drop-.52*k,z-cos(a)*3)
   camera.lookAt(look)
   if(!done){
    camera.position.lerp(trip.from,drop).lerp(end,step)
@@ -71,7 +73,7 @@ export function tender(g,env,chart){
    camera.position.lerp(end,step);camera.quaternion.slerp(turn,step)
   }
   // The water only opens for her once she is in it.
-  return {x,z,yaw:a,length:4.28,beam:1.72,speed:k*5,floats:path.height*drop>.16}
+  return {x,z,seat,yaw:a,length:4.28,beam:1.72,speed:k*5,floats:path.height*drop>.16}
  }
  return {start,pose,update,get active(){return !!trip},skip:()=>finish(),cancel:()=>finish(true)}
 }

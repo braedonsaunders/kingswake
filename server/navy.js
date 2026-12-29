@@ -80,7 +80,7 @@ export function joinNavy(world,p){
 function still(s){
  if(s.stations)for(const id of Object.values(s.stations))release(s,id)
  delete s.approach;delete s.pilotage
- Object.assign(s,{passage:false,warp:1,burst:false,breath:1,anchor:true,oars:0,sail:0,turn:0,heel:0,speed:0,sway:0,rudder:0,canvas:0,pilot:false,board:null})
+ Object.assign(s,{aground:false,poled:0,passage:false,warp:1,burst:false,breath:1,anchor:true,oars:0,sail:0,turn:0,heel:0,speed:0,sway:0,rudder:0,canvas:0,pilot:false,board:null})
 }
 export function leaveNavy(world,p){
  if(!p.ship)return
@@ -334,7 +334,7 @@ export function canLand(world,p){
 }
 // The first time out belongs to the lake. After that a captain is somebody.
 const peace=s=>(s.total||0)<4000?9000-(s.total||0):5000
-const steering=new Set(['helm','canvas','trim','anchor','passage','pilot','dock','tow','challenge'])
+const steering=new Set(['helm','canvas','trim','anchor','passage','pilot','pole','dock','tow','challenge'])
 export function navyAction(world,p,a){
  const s=p.ship,now=world.w.time,c=world.helms.get(p.id)
  if(p.travel||!s||world.active.get(p.id)!==p||!c)return
@@ -373,6 +373,10 @@ export function navyAction(world,p,a){
  }
  if(steering.has(a.op)&&helmsman(world,s)!==p.id&&!(a.op==='trim'&&s.stations?.trim===p.id))return
  if(s.pilotage&&(helmsman(world,s)!==p.id||!takeWheel(world,s,a)))return
+ if(s.aground){
+  if(a.op==='pole'){if(!s.poled)s.poled=dt;return}
+  if(['anchor','canvas','passage','pilot'].includes(a.op))return msg(world,s,'Aground. Back away or order the crew to pole off.')
+ }
  switch(a.op){
   case 'pace':return pace(world,p,a)
   case 'station':return takeStation(world,p,a.job,a.post)
@@ -799,28 +803,33 @@ export function shallows(chart,s,h){
  const deep=-chart.height(s.x,s.z),need=draught(h)
  return deep>=need?1e9:2.6+7*clamp((deep-.34)/(need-.34),0,1)
 }
-// Nobody is left sitting on a rock. As long as there is sail up or an oar out,
-// the hands set their poles and walk her round to where the water is deepest.
-function poleOff(chart,s,h){
- if(!s.sail&&!s.oars||s.anchor)return s.poled=0
- s.poled+=dt
- let best=null
- for(let i=0;i<16;i++){
-  const a=i*pi/8,u=Math.sin(a),v=-Math.cos(a);let deep=0
-  for(const r of [.45,.9,1.6,2.8]){const y=-chart.height(s.x+u*r*h.L,s.z+v*r*h.L);if(y<.6&&r>.5){deep-=3;break}deep+=Math.min(5,y)}
-  // Of two ways out, take the one that asks for the smaller turn.
-  const n=deep-Math.abs(wrap(a-s.yaw))*.7
-  if(!best||n>best.n)best={a,u,v,n}
+// Poles translate the hull into deeper water without turning or setting sail.
+function poleOff(w,s,h){
+ const a=w.atlas
+ let best=-Infinity,to=null
+ for(let i=0;i<24;i++){
+  const yaw=i*pi/12,u=Math.sin(yaw),v=-Math.cos(yaw),q={x:s.x+.24*u,z:s.z+.24*v}
+  if(grounded(a,q,h,s.yaw)||hitsPier(a,s,q,h,s.yaw,s.yaw,w.w.province?.builds))continue
+  let score=0
+  for(const d of [1,3,7,12])for(const k of [-.45,0,.42]){
+   const p=offset(s,0,k*h.L)
+   score+=Math.min(5,-a.height(p.x+u*d,p.z+v*d))/Math.sqrt(d)
+  }
+  if(score>best){best=score;to=q}
  }
- const k=Math.min(1,.25+s.poled*.7),pace=2.6*k*dt,off=wrap(best.a-s.yaw),turn=clamp(off,-.75*dt*k,.75*dt*k),stuck=grounded(chart,s,h,s.yaw),q={x:s.x+best.u*pace,z:s.z+best.v*pace}
- if(stuck||!grounded(chart,q,h,s.yaw)){s.x=q.x;s.z=q.z}
- if(stuck||!grounded(chart,s,h,s.yaw+turn))s.yaw=wrap(s.yaw+turn)
- s.speed=s.sway=s.turn=s.rudder=0
- if(!stuck&&Math.abs(off)<.3||s.poled>14){s.poled=0;s.aground=false;s.speed=1.6}
- return s.poled
+ if(to){s.x=to.x;s.z=to.z;s.poled+=dt}
+ if(!to||s.poled>=4){s.poled=0;s.aground=false;hold(s);msg(w,s,'At anchor. Set sail when ready.')}
 }
 function step(w,s,h,helm){
  const ai=s.id<0,now=w.w.time,chart=w.atlas
+ if(!ai&&s.aground){
+  if(!s.oars){
+   s.heel=damp(s.heel,s.poled?0:Math.sign(s.heel||1)*.12,3,dt)
+   if(s.poled)poleOff(w,s,h)
+   return
+  }
+  s.poled=0;s.aground=false
+ }
  const flow=sailing(s,now,h)
  let error=0
  if(s.pilot&&s.route.length){
@@ -879,7 +888,6 @@ function step(w,s,h,helm){
   }
  }
  s.warp=Math.min(limit,damp(s.warp,warp,1.3,dt))
- if(!ai&&s.poled&&s.aground&&!s.oars&&poleOff(chart,s,h))return
  const priorYaw=s.yaw
  const next=drive(s,h,flow,helm,dt),most=shallows(chart,s,h)
  if(Math.abs(s.speed)>most)s.speed=Math.sign(s.speed)*damp(Math.abs(s.speed),most,1.6,dt)
@@ -926,33 +934,16 @@ function step(w,s,h,helm){
    break
   }
   if(grounded(chart,q,h,s.yaw)){
-   // Which way the water deepens decides whether she glances off or stops.
-   const deep=(x,z)=>-chart.height(s.x+x,s.z+z),gx=deep(9,0)-deep(-9,0),gz=deep(0,9)-deep(0,-9),l=Math.hypot(gx,gz)||1
-   const way=Math.sign(s.speed)||1,ahead=way*(Math.sin(s.yaw)*gx-Math.cos(s.yaw)*gz)/l,graze=!ai&&!s.pilot&&!s.passage&&ahead>-.8&&Math.abs(s.speed)>3
-   if(Math.abs(s.speed)>6&&now>(s.bump||0)){
-    hit(w,s,null,Math.min(20,Math.abs(s.speed)*(graze?.5:1.05)),'rock');s.bump=now+3
+   const speed=Math.abs(s.speed)
+   if(speed>3&&now>=(s.bump||0)){
+    const bow=offset(s,0,-Math.sign(s.speed)*h.L*.44)
+    hit(w,s,null,Math.min(20,speed*1.05),'rock',bow.x,bow.z);s.bump=now+3
    }
-   if(graze){
-    // Along the shore and out: a shove off the rock, and the bow comes round with it.
-    const turn=wrap(Math.atan2(gx,-gz)+(way<0?pi:0)-s.yaw),off=2.6
-    s.yaw=wrap(s.yaw+clamp(turn,-.11,.11));s.speed*=.86
-    const q2={x:s.x+gx/l*off,z:s.z+gz/l*off}
-    if(!grounded(chart,q2,h,s.yaw)&&!hitsPier(chart,s,q2,h,s.yaw,priorYaw,w.w.province?.builds)){s.x=q2.x;s.z=q2.z}
-    else if(grounded(chart,s,h,s.yaw)&&!grounded(chart,s,h,priorYaw))s.yaw=priorYaw
-    s.sway=0;s.scrape=now;break
-   }
-   if(s.pilot||s.passage)msg(w,s,'Shoals ahead  ·  Pilot stopped','anchor')
-   if(ai)s.yaw=wrap(s.yaw+1.8)
-   else{
-    // A turn can sweep the bow onto rock while the keel is stationary.
-    // Keep the last navigable attitude so backing away is always possible.
-    if(grounded(chart,s,h,s.yaw)&&!grounded(chart,s,h,priorYaw)){
-     s.yaw=priorYaw;s.turn=0;s.rudder=0
-    }
-    if(!s.aground||s.pilot||s.passage){if(s.pilot||s.passage||!s.sail&&!s.oars)hold(s);s.poled=dt}
-   }
-   s.speed*=-.15;s.sway=0;s.aground=true
-   break
+   if(ai){s.yaw=wrap(priorYaw+1.8);s.speed*=.1;return}
+   if(s.pilot||s.passage)msg(w,s,'Shoals ahead · Pilot stopped')
+   hold(s)
+   Object.assign(s,{yaw:priorYaw,heel:Math.sign(s.turn||s.heel||1)*.21,speed:0,sway:0,turn:0,rudder:0,canvas:0,aground:true,poled:0,warp:1})
+   return
   }
   s.aground=false
   s.x=q.x;s.z=q.z

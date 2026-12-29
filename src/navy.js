@@ -969,7 +969,7 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
  }
  // One key for the lot: anchor down, way off her, and over the side.
  let putting=0
- function putIn(){const s=ship();if(beach(chart,s)){putting=0;return ashore?.(null)}if(putting)return;if(!s.anchor&&!mine()){told=0;return notMine('anchor')}putting=clock+5;if(!s.anchor){staged=0;act('anchor')}}
+ function putIn(){const s=ship();if(beach(chart,s)){putting=0;return ashore?.(null)}if(putting)return;if(!s.anchor&&!mine()){told=0;return notMine('anchor')}putting=clock+6;if(!s.anchor){staged=0;act('anchor')}}
  function hud(s,h,ships,labels){
   const port=nearest(s,havens()),foe=nearby()
   const tracked=locked&&enemies().find(e=>e.id===locked)
@@ -997,7 +997,7 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
   const flow=sailing(s,g.w.time,h),aground=s.aground
   const heading=offset(s,0,-Math.max(48,s.speed*5))
   prudence(s,chart)
-  const alert=s.pilotage?'':aground?s.sail||s.oars?'Aground  ·  The hands are poling her off':'Aground  ·  Hold W to pole her off':s.speed>2&&chart.height(heading.x,heading.z)>-.8?'Shoals ahead  ·  Space to anchor':close?(tracked?'Tracking '+tracked.name+'  ·  T to release':foe.name+'  ·  T to track'):s.pilot?'Pilot steering  ·  P to cancel':''
+  const alert=s.pilotage?'':aground?s.poled?'Crew poling off':'Aground · '+(pad.on?'Pull LS back':'Hold ↓')+' to reverse':s.speed>2&&chart.height(heading.x,heading.z)>-.8?'Shoals ahead  ·  Space to anchor':close?(tracked?'Tracking '+tracked.name+'  ·  T to release':foe.name+'  ·  T to track'):s.pilot?'Pilot steering  ·  P to cancel':''
   const escortPort=portByConvoy()
   // The pilot is offered when a course is laid and whenever he is sent away. Then he waits to be asked.
   const laid=(s.pilot?'p':'')+s.route.length+'/'+(s.route.at(-1)?.x|0);if(laid!==course){course=laid;pilotTip=clock+14}
@@ -1009,7 +1009,7 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
    if(post)set('use','<button data-nav="work">'+post+'</button>')
    set('tips',pad.on?cap('LS')+' Move · '+cap('L3')+' Run · '+cap('X')+' Use station':'WASD Move · Shift Run · E Use station · C Jobs')
   }
-  if(!aim&&!close&&railReady(g.p)&&!pad.on)set('tips',deck.pos?'K  Fish at the rail   ·   Shift K  Ask for the helm':'K  Fish over the rail   ·   Space  Raise anchor')
+  if(!aground&&!aim&&!close&&railReady(g.p)&&!pad.on)set('tips',deck.pos?'K  Fish at the rail   ·   Shift K  Ask for the helm':'K  Fish over the rail   ·   Space  Raise anchor')
   ui.classList.toggle('nv-walking',!!deck.pos)
   map.draw(get('dial'),s,g,true)
   if(s.hitAt&&s.hitAt!==felt){if(felt!==undefined)pad.rumble(1,.8,300);felt=s.hitAt}
