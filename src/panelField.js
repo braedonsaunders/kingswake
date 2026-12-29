@@ -2,10 +2,10 @@ import {angle,swing} from '../shared/swing.js'
 import * as T from 'three'
 
 // A house laid bay by bay is hundreds of small models, and a pier is no better.
-// Whatever has stood untouched for a moment is laid together, twenty-four metres
+// Whatever has stood untouched for a moment is laid together, sixty-four metres
 // at a time, with one mesh for each material and one for the shadow of them all.
 // A bay that is being worked on steps out of it and is drawn by itself again.
-const size=24,near=54,rest=1500
+const size=64,near=96,rest=1500
 const hidden=new T.MeshBasicMaterial({colorWrite:false,depthWrite:false,depthTest:false,name:'Shadow of a house'})
 const solid=m=>m.isMesh&&!m.isInstancedMesh&&!m.isBatchedMesh&&!m.isSkinnedMesh&&!Array.isArray(m.material)&&!m.userData.burning&&m.geometry?.attributes.color?.itemSize===3&&m.geometry.attributes.uv&&!m.geometry.attributes.wind&&!m.geometry.attributes.warmth&&!m.geometry.attributes.snowCoord
 export function panelField(scene){
@@ -19,9 +19,19 @@ export function panelField(scene){
   const parts=[],live=new T.Group(),pins=[]
   obj.traverse(m=>{if(m.userData.hinge)pins.push(m)})
   for(const pin of pins){
-   const frame=new T.Group()
-   frame.matrix.copy(pin.parent.matrixWorld);frame.matrixAutoUpdate=false
+   const frame=new T.Group(),h=pin.userData.hinge
+   frame.matrix.copy(pin.parent.matrixWorld);frame.matrixWorld.copy(frame.matrix)
+   frame.matrixAutoUpdate=false;frame.matrixWorldAutoUpdate=false
    frame.add(pin);live.add(frame)
+   const pp=[];let ok=true
+   pin.traverse(m=>{if(m.isMesh){if(solid(m))pp.push(m);else ok=false}})
+   const yaw=pin.rotation.y
+   if(ok&&pp.length){
+    pin.rotation.y=h.base;pin.updateMatrix();pin.updateMatrixWorld(true)
+    h.parts=pp.map(m=>({m,band:h.band,closed:m.matrixWorld.clone()}));h.live=true
+   }
+   pin.rotation.y=yaw;pin.updateMatrix();pin.updateMatrixWorld(true);h.yaw=yaw
+   pin.traverse(m=>{m.matrixAutoUpdate=false})
   }
   obj.traverse(m=>{
    if(m===obj||!m.isMesh)return
@@ -33,7 +43,7 @@ export function panelField(scene){
   if(live.userData.any){
    const list=[];obj.traverse(m=>{if(m!==obj&&m.isMesh&&!solid(m)&&!list.some(q=>q.has(m)))list.push(new Set([m]))})
    for(const [m] of list){const at=m.matrixWorld.clone();m.removeFromParent();at.decompose(m.position,m.quaternion,m.scale);live.add(m)}
-  }
+  }else if(live.children.length){live.matrixAutoUpdate=false;live.matrixWorldAutoUpdate=false;live.updateMatrixWorld(true)}
   if(live.children.length)scene.add(live)
   c.bays.set(id,{obj,parts,pins,live:live.children.length?live:null,baked:false});home.set(id,c)
   scene.add(obj);c.dirty=true;c.due=now+rest
@@ -49,14 +59,22 @@ export function panelField(scene){
  }
  function remove(id,now){
   const c=home.get(id);if(!c)return
-  const o=c.bays.get(id);if(o.baked&&!o.out)strike(c,id)
+  const o=c.bays.get(id)
+  if(o.baked){
+   if(!o.out)strike(c,id)
+   for(const pin of o.pins)if(pin.userData.hinge.parts&&!pin.userData.hinge.live)strike(c,pin)
+  }
   o.obj.removeFromParent();if(o.live){o.live.traverse(m=>{if(m.release&&m.name==='Goods'&&!m.isGoods)m.release();if(m.userData.localGeometry)m.geometry.dispose()});o.live.removeFromParent()}
   c.bays.delete(id);home.delete(id);c.dirty=true;c.due=now+rest
  }
  function clear(c){for(const q of c.meshes)q.mesh.geometry.dispose();c.group?.removeFromParent();c.meshes=[];c.group=null}
  function bake(c){
   const lots=new Map()
-  for(const [id,o] of c.bays)for(const {m,band} of o.parts){if(!lots.has(m.material))lots.set(m.material,[]);lots.get(m.material).push({m,band,id})}
+  const put=(m,band,id,closed)=>{if(!lots.has(m.material))lots.set(m.material,[]);lots.get(m.material).push({m,band,id,closed})}
+  for(const [id,o] of c.bays){
+   for(const {m,band} of o.parts)put(m,band,id,null)
+   for(const pin of o.pins)for(const {m,band,closed} of pin.userData.hinge.parts||[])put(m,band,pin,closed)
+  }
   clear(c);c.dirty=false
   if(!c.bays.size){for(const [k,v] of cells)if(v===c)cells.delete(k);return}
   c.group=new T.Group();c.group.position.set(c.x,0,c.z);c.group.name='House cell'
@@ -77,9 +95,22 @@ export function panelField(scene){
    mesh.onBeforeShadow=()=>mesh.geometry.setDrawRange(0,q.seen??q.total);mesh.onAfterShadow=()=>mesh.geometry.setDrawRange(0,0)
    c.meshes.push(q);c.group.add(mesh)
   }
-  for(const o of c.bays.values()){o.baked=true;o.out=false;o.obj.removeFromParent()}
+  for(const o of c.bays.values()){
+   o.baked=true;o.out=false;o.obj.removeFromParent()
+   let anyLive=false
+   for(const pin of o.pins){
+    const h=pin.userData.hinge
+    if(!h.parts){if(pin.visible)anyLive=true;continue}
+    const open=swing(h.part.open,h.part.motion)!==0
+    h.live=open
+    if(open)strike(c,pin,false)
+    pin.visible=open&&h.band<=limit
+    if(pin.visible)anyLive=true
+   }
+   if(o.live&&!o.live.userData.any)o.live.visible=anyLive
+  }
   // Materials are laid at the same place for good.
-  c.group.updateMatrixWorld(true);c.group.traverse(m=>{m.matrixAutoUpdate=false});scene.add(c.group)
+  c.group.updateMatrixWorld(true);c.group.traverse(m=>{m.matrixAutoUpdate=false;m.matrixWorldAutoUpdate=false});scene.add(c.group)
   show(c)
  }
  function merge(list,c,bare){
@@ -88,8 +119,8 @@ export function panelField(scene){
   const P=new Float32Array(verts*3),N=bare?null:new Int8Array(verts*4),U=bare?null:new Float32Array(verts*2),C=bare?null:new Uint16Array(verts*4),I=new Uint32Array(total)
   const spans=new Map(),bands=[]
   let v=0,n=0
-  for(const {m,band,id} of list){
-   const g=m.geometry,{position:p,normal,uv,color}=g.attributes,e=m.matrixWorld.elements,count=p.count,x0=e[12]-c.x,z0=e[14]-c.z
+  for(const {m,band,id,closed} of list){
+   const g=m.geometry,{position:p,normal,uv,color}=g.attributes,e=(closed||m.matrixWorld).elements,count=p.count,x0=e[12]-c.x,z0=e[14]-c.z
    for(let i=0;i<count;i++){
     const x=p.getX(i),y=p.getY(i),z=p.getZ(i),k=(v+i)*3
     P[k]=e[0]*x+e[4]*y+e[8]*z+x0;P[k+1]=e[1]*x+e[5]*y+e[9]*z+e[13];P[k+2]=e[2]*x+e[6]*y+e[10]*z+z0
@@ -135,16 +166,29 @@ export function panelField(scene){
   let next=null,best=Infinity
   for(const c of cells.values()){
    const d=Math.hypot(c.x-eye.x,c.z-eye.z)
-   for(const bay of c.bays.values())for(const pin of bay.pins){
-    const {part,side,base,band}=pin.userData.hinge
-    pin.visible=band<=limit
-    if(pin.visible)pin.rotation.y=base-side*angle*swing(part.open,part.motion)
+   for(const bay of c.bays.values()){
+    if(!bay.pins.length)continue
+    let anyLive=false
+    for(const pin of bay.pins){
+     const h=pin.userData.hinge,s=swing(h.part.open,h.part.motion)
+     if(bay.baked&&h.parts){
+      const want=s!==0
+      if(want!==h.live){h.live=want;strike(c,pin,!want)}
+      pin.visible=want&&h.band<=limit
+     }else pin.visible=h.band<=limit
+     if(pin.visible){
+      anyLive=true
+      const yaw=h.base-h.side*angle*s
+      if(yaw!==h.yaw){h.yaw=yaw;pin.rotation.y=yaw;pin.updateMatrix();pin.updateMatrixWorld(true)}
+     }
+    }
+    if(bay.live&&!bay.live.userData.any)bay.live.visible=anyLive
    }
    for(const q of c.meshes){
     if(q.fine)q.mesh.visible=d<near
-    else if(q.shade)q.mesh.castShadow=d<210
+    else if(q.shade)q.mesh.castShadow=d<240
    }
-   if(c.dirty&&now>c.due&&d<best&&![...c.bays.keys()].includes(out)){best=d;next=c}
+   if(c.dirty&&now>c.due&&d<best&&!c.bays.has(out)){best=d;next=c}
   }
   // One stretch at a time, so that nobody sees the work.
   if(next)bake(next)
