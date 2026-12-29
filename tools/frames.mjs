@@ -441,7 +441,7 @@ const trips={
    const d=district(world.atlas.source,world.atlas.ports.find(o=>o.id==='west'))
    const p0=d.world(0,d.tip+30),p1=d.world(0,d.tip+120)
    const yaw=Math.atan2(p1.x-p0.x,p0.z-p1.z)
-   Object.assign(p.ship,{active:true,anchor:false,x:p0.x,z:p0.z,yaw,sail:.7,speed:4.5,canvas:.7,port:'west',grace:1e8,ambush:1e8})
+   Object.assign(p.ship,{active:true,anchor:false,x:p0.x,z:p0.z,yaw,sail:3,speed:4.5,canvas:.7,port:'west',grace:1e8,ambush:1e8})
   },
   async run(v,secs){
    const {page}=v
