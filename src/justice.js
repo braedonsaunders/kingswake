@@ -82,7 +82,7 @@ function panel(g,status,voice,now){
    label='Wanted  ·  '+charges[j.charge]
    const stow=armed(p)
    const pay=p.gold>=j.fine?'<kbd>P</kbd> '+(stow?'Put it away and pay ':'Pay ')+crowns(j.fine):'You are '+(j.fine-p.gold)+' short of the fine'
-   hint=!j.pursuit?'Return to a town to settle  ·  '+crowns(j.fine):pay+' 　<kbd>Y</kbd> Give yourself up'
+   hint=j.pursuit&&j.searching?'The watch is searching your last position':j.pursuit&&j.afield?'The watch is following you':!j.pursuit?'Return to a town to settle  ·  '+crowns(j.fine):pay+' 　<kbd>Y</kbd> Give yourself up'
    progress=j.arrest&&!stow?(j.arrest-now)/decisionTime:1
    tone='wanted'
   }else{
@@ -120,7 +120,7 @@ function panel(g,status,voice,now){
 export function makeJustice(scene,g){
  // On their feet, and so able to be hit.
  const standing=g.watchmen=[]
- const actors=new Map(),screen=new T.Vector3()
+ const visible=new Set(),actors=new Map(),screen=new T.Vector3()
  const hud=document.getElementById('hud')||document.createDocumentFragment()
  function element(name,tag='div'){
   const el=document.createElement(tag)
@@ -140,10 +140,10 @@ export function makeJustice(scene,g){
   if(foot)panel(g,status,voice,time)
   else status.hidden=voice.hidden=true
   const shot=g.parley?.passage,town=shot&&g.townAt?.()
-  const visible=new Set();standing.length=0
+  visible.clear();standing.length=0
   for(const e of v?.guards||[]){
    const r=hypot(helm.x-e.x,helm.z-e.z)
-   if(e.down||r>(g.p.tool==='rifle'?205:e.arrival?145:76))continue
+   if(e.down||r>(g.p.tool==='rifle'?205:145))continue
    visible.add(e.id)
    let a=actors.get(e.id)
    if(!a){

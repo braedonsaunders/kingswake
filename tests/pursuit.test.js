@@ -1,0 +1,117 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {World} from '../server/world.js'
+import {district} from '../shared/streets.js'
+import {walkable} from '../shared/lakeside.js'
+import {distance} from '../shared/rules.js'
+import {prepareJustice,finishJustice,jurisdiction} from '../server/justice.js'
+
+function step(w){
+ w.w.time+=.1
+ prepareJustice(w);finishJustice(w)
+}
+test('the inland patrol follows beyond the surveyed streets of all eighteen towns',()=>{
+ const w=new World(),p=w.add('one','Marin')
+ const roads={
+  west:[4,0,0],oak:[18,2,0],veil:[4,0,0],thorn:[-14,0,0],cairn:[18,2,0],elm:[24,-2,0],
+  lamp:[14,0,0],saint:[24,-8,0],salt:[18,8,0],kiln:[4,-6,0],rook:[14,0,0],white:[4,0,0],
+  crown:[24,-12,0],bell:[4,0,0],pine:[18,-2,0],tarn:[18,8,0],drift:[4,0,0],ash:[4,-2,-0.6],
+ }
+ for(const port of w.atlas.ports){
+  const d=district(w.atlas.source,port),[x,h,slope]=roads[port.id],z=d.high+h-.4
+  p.justice={level:3,port:port.id,grace:Infinity,offenseAt:w.w.time,pursuit:true}
+  p.tool='sword'
+  const q=p.travel={...d.world(x,z),y:d.level(x,z),yaw:0}
+  const start={...q}
+  assert.ok(jurisdiction(w,q))
+  step(w)
+  const post=w.watch.posts.get(port.id),g=post.guards[2]
+  Object.assign(g,q,{target:p.id,trail:[]})
+  for(let i=1;i<=60;i++){
+   const to=d.world(x+Math.sign(x)*i*.44,z+slope*i*.44)
+   assert.ok(walkable(w.atlas,q,to.x,to.z,w.w.province)&&!q.swim,port.id)
+   step(w)
+  }
+  assert.ok(!jurisdiction(w,q)&&p.justice.pursuit,port.id)
+  for(let i=0;i<35&&distance(g,p.travel)>3;i++)step(w)
+  assert.equal(g.target,p.id,port.id)
+  assert.ok(distance(g,start)>18,port.id+' '+distance(g,start))
+  const hp=p.hp
+  w.still.add(p.id)
+  step(w)
+  assert.ok(!g.wind&&!g.target&&p.hp===hp)
+  if(port.id==='west'){
+   for(let i=0;i<420&&g.trail.length;i++)step(w)
+   assert.ok(!g.trail.length&&distance(g,start)<1)
+  }
+  w.still.clear()
+  w.watch.posts.clear()
+ }
+})
+
+test('a submerged fugitive leaves a stationary last sighting and the search winds down',()=>{
+ const w=new World(),p=w.add('one','Marin')
+ w.action(p,{type:'expedition',op:'land'})
+ p.justice={level:2,port:'west',offenseAt:w.w.time}
+ step(w)
+ const post=w.watch.posts.get('west'),h=post.hunts.get(p.id),last=h.x
+ Object.assign(p.travel,{swim:true,depth:1,x:last+8})
+ for(let i=0;i<470;i++)step(w)
+ assert.equal(h.x,last)
+ assert.ok(h.cold&&!p.justice.pursuit&&post.guards.every(g=>!g.target))
+})
+
+test('a new coat after breaking sight fools the watch at a distance, never nose to nose',()=>{
+ const w=new World(),p=w.add('one','Marin')
+ w.action(p,{type:'expedition',op:'land'})
+ p.justice={level:2,port:'west',offenseAt:w.w.time}
+ step(w)
+ const post=w.watch.posts.get('west'),h=post.hunts.get(p.id),g=post.guards[0],d=post.d
+ Object.assign(p.travel,{swim:true,depth:1})
+ for(let i=0;i<15;i++)step(w)
+ p.look={...p.look,top:123456}
+ Object.assign(p.travel,d.spawn,{swim:false,depth:0})
+ Object.assign(g,d.world(0,d.tip-11))
+ step(w)
+ assert.ok(h.lost)
+ Object.assign(g,d.world(0,d.tip-4))
+ step(w)
+ assert.ok(!h.lost)
+})
+test('a higher warrant carries farther and no chase lasts beyond its limit',()=>{
+ for(const level of [1,2,3]){
+  const w=new World(),p=w.add('one','Marin')
+  w.action(p,{type:'expedition',op:'land'})
+  p.justice={level,port:'west',offenseAt:w.w.time}
+  step(w)
+  const post=w.watch.posts.get('west'),q=p.travel
+  q.x=post.gate.x+319+level*120;q.z=post.gate.z
+  step(w)
+  assert.ok(p.justice.pursuit)
+  q.x+=2;step(w)
+  assert.ok(!p.justice.pursuit&&post.guards.every(g=>!g.target))
+ }
+})
+test('a badly hurt pursuer takes one companion back to the post',()=>{
+ const w=new World(),p=w.add('one','Marin')
+ w.action(p,{type:'expedition',op:'land'})
+ p.justice={level:3,port:'west',offenseAt:w.w.time}
+ step(w)
+ const post=w.watch.posts.get('west'),[a,b]=post.guards
+ a.hp=12;a.trail=Array.from({length:12},()=>({...a.path[1]}))
+ Object.assign(b,{x:a.x+1,y:a.y,z:a.z,target:p.id})
+ step(w)
+ assert.equal(a.escort,a);assert.equal(b.escort,a)
+ assert.ok(!a.wind&&!b.wind&&!a.target&&!b.target)
+})
+
+test('surface swimmers are covered by a pistol while guards keep dry feet',()=>{
+ const w=new World(),p=w.add('one','Marin')
+ w.action(p,{type:'expedition',op:'land'})
+ p.justice={level:3,port:'west',offenseAt:w.w.time,grace:0,pursuit:true}
+ step(w)
+ const post=w.watch.posts.get('west'),g=post.guards[0],d=post.d
+ Object.assign(p.travel,d.world(0,d.tip+6),{y:-.59,swim:true,depth:0})
+ step(w)
+ assert.ok(g.gun&&g.move==='shot'&&g.wind&&g.y>0)
+})

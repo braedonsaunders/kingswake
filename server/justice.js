@@ -10,11 +10,13 @@ import {pay as debit} from './goods.js'
 import {harm,streetPeople,neighbours,tickCitizens,survey} from './citizens.js'
 import {armed,heft,watches,sentence,charges,decisionTime} from '../shared/justice.js'
 import {holdTool} from '../shared/kit.js'
-import {townAt} from '../shared/lakeside.js'
+import {inBoughs} from '../shared/grove.js'
+import {posture} from '../shared/posture.js'
+import {townAt,walkable} from '../shared/lakeside.js'
 import {byRoad} from '../shared/marches.js'
 import {distance} from '../shared/rules.js'
 import {windUp,choice,blows} from '../shared/combat.js'
-import {resetCombat} from './combat.js'
+import {resetCombat,visible} from './combat.js'
 import {leaveAngling} from './angling.js'
 
 const {abs,min,max,hypot,sin,cos,atan2}=Math
@@ -64,7 +66,7 @@ function help(w,p,a){
 export function justiceAction(w,p,a){
  if(a?.op==='free'||a?.op==='cover')return help(w,p,a)
  if(!active(w,p)||!p.justice?.level||held(w,p)||!['pay','surrender'].includes(a?.op))return
- const town=jurisdiction(w,p.travel)
+ const town=jurisdiction(w,p.travel)||!p.travel.swim&&[...w.watch.posts.values()].find(post=>post.hunts.has(p.id)&&post.guards.some(g=>g.hp&&g.target===p.id&&distance(g,p.travel)<16))?.d
  if(!town)return w.msg('Return to a town to answer the warrant.','',p.id)
  if(a.op==='pay'){
   // Holding out a purse is putting the sword away. settle sees to the hands.
@@ -282,7 +284,8 @@ function station(w,d){
   return {...path[0],port:id,id:-(w.atlas.ports.indexOf(d.port)*100+1+i),
    angle:Math.PI-d.yaw,gun:i===2?'pistol':undefined,hp:maxHp,maxHp,path,leg:1,wait:w.w.time+1+i}
  })
- post={d,guards,people:[],targets:[]}
+ const gate=d.lots.find(l=>l.type==='gate')
+ post={d,w,step:{},gate:d.world(gate?.x||0,gate?.z||0),hunts:new Map(),guards,people:[],targets:[]}
  w.watch.posts.set(id,post)
  return post
 }
@@ -328,26 +331,113 @@ export function detour(d,a,b){
  }
  return []
 }
+// Keep one account of the chase for the whole watch. Nobody gets a
+// position update from a fugitive behind a wall.
+function track(w,post,p,inside,now){
+ const {d,hunts}=post,j=p.justice,q=p.travel
+ let h=hunts.get(p.id)
+ const fresh=!q.swim&&j.offenseAt>now-.21&&j.port===d.port.id
+ if(!h&&!inside&&!fresh){j.pursuit=false;j.arrest=0;return}
+ if(!active(w,p)||p.down||w.still.has(p.id)||q.deck||distance(post.gate,q)>320+120*j.level){
+  hunts.delete(p.id);j.pursuit=false;j.arrest=0;return
+ }
+ if(!h){
+  h={x:q.x,y:q.y,z:q.z,seen:now,look:p.look,started:now}
+  hunts.set(p.id,h)
+  if(!j.pursuit)recognize(p,now)
+ }
+ const disguise=h.look!==p.look&&now-h.seen>1&&
+  (h.look?.top!==p.look?.top||String(h.look?.wear)!==String(p.look?.wear)||h.look?.hat?.name!==p.look?.hat?.name)
+ const low=posture(q),range=q.depth>.4?0:disguise?4:low&&inBoughs(w.atlas.source,q,w.w.province.felled)>.1?3:low===2?7:low?16:82
+ const seen=fresh||post.guards.some(g=>g.hp&&!g.escort&&distance(g,q)<range&&sight(post,g,q))
+ j.afield=!inside
+ if(seen){
+  if(h.lost)h.found=now
+  const r=distance(q,h)
+  if(r>.05&&r<1.6){h.dx=(q.x-h.x)/r;h.dz=(q.z-h.z)/r}
+  h.x=q.x;h.y=q.y;h.z=q.z;h.seen=now;h.look=p.look;h.lost=false;h.search=0
+ }else{
+  h.lost=true
+  if(!h.search&&post.guards.some(g=>g.hp&&distance(g,h)<4&&clear(d,g,h)))h.search=now
+  if(now-h.seen>17+4*j.level&&(h.search&&now-h.search>9||now-h.seen>46)){
+   h.cold=true;j.pursuit=false;j.arrest=0;return
+  }
+  if(h.cold)return
+ }
+ j.searching=h.lost
+ h.cold=false
+ if(seen)recognize(p,now)
+ else j.pursuit=true
+ if(q.depth>.4)j.pursuit=false
+}
+function sight(post,g,q){
+ const {d,w}=post
+ return clear(d,g,q)&&(d.reserved(g.x,g.z)&&d.reserved(q.x,q.z)||visible(w.marches,g,q))
+}
+function stepOut(post,g,x,z){
+ const q=post.step
+ q.x=g.x;q.z=g.z;q.y=g.y;q.swim=false
+ return walkable(post.w.atlas,q,x,z,post.w.w.province)&&!q.swim
+}
+const offsets=[0,.56,-.56,1.1,-1.1,1.53,-1.53,1.91,-1.91]
 function approach(post,g,b,speed,now){
  const {d}=post
- if(!g.dest||distance(g.dest,b)>2.4||now>=g.routeAt){
+ const wild=!d.reserved(g.x,g.z)||!d.reserved(b.x,b.z)||abs(g.y-b.y)>.58&&distance(g,b)<5||abs(g.y-d.ground(g.x,g.z))>.45
+ if(wild){g.route=null;g.dest=null}
+ else if(!g.dest||distance(g.dest,b)>2.4||now>=g.routeAt){
   g.dest=point(b);g.routeAt=now+1.35
   g.route=straight(d,g,b)?[]:detour(d,g,b)
  }
- while(g.route.length&&distance(g,g.route.at(-1))<.16)g.route.pop()
- const target=g.route.at(-1)||b
+ while(g.route?.length&&distance(g,g.route.at(-1))<.16)g.route.pop()
+ const target=g.route?.at(-1)||b
  const angle=facing(g,target),step=min(speed*.1,distance(g,target))
- for(const off of [0,.56,-.56,1.1,-1.1]){
+ for(const off of offsets){
   const x=g.x-sin(angle+off)*step,z=g.z-cos(angle+off)*step
-  if(!passable(d,g,x,z))continue
+  const field=wild||g.target&&d.ground(x,z)<g.y-.58
+  if(field?!stepOut(post,g,x,z):!passable(d,g,x,z))continue
   if(post.guards.some(o=>o!==g&&o.hp>0&&hypot(x-o.x,z-o.z)<min(.91,distance(g,o))))continue
-  g.x=x;g.z=z;g.y=d.ground(x,z)
+  if(g.target){
+   const trail=g.trail??=[]
+   if(!trail.length||distance(g,trail.at(-1))>.85){
+    if(trail.length>2&&distance(g,trail.at(-2))<.85)trail.pop()
+    else if(trail.length<1600)trail.push(point(g))
+   }
+  }
+  g.x=x;g.z=z;g.y=field?post.step.y:d.ground(x,z)
   g.angle=angle+off;g.walk=min(1,speed*.31)
   return
  }
 }
+// A drop off a raised street can be one-way. Walk round the retaining
+// wall to a lower step instead of pressing against it forever.
+function* climbBack(post,g){
+ const {d}=post,goal=g.trail[max(0,g.trail.length-14)]
+ const open=[{...point(g),u:0,v:0,cost:0,score:0}],seen=new Set([0])
+ const start=d.local(g.x,g.z)
+ for(let count=0;count<1100&&open.length;count++){
+  if(count%30===29)yield
+  let k=0
+  for(let i=1;i<open.length;i++)if(open[i].score<open[k].score)k=i
+  const cur=open[k]
+  open[k]=open.at(-1);open.pop()
+  if(distance(cur,goal)<1&&abs(cur.y-goal.y)<.55){
+   g.trail.length=max(1,g.trail.length-13)
+   for(let n=cur;n.prev;n=n.prev)g.trail.push(point(n))
+   return
+  }
+  for(let du=-1;du<=1;du++)for(let dv=-1;dv<=1;dv++){
+   const u=cur.u+du,v=cur.v+dv,key=u+v*4096
+   if(seen.has(key))continue
+   const t=d.world(start.x+u*.84,start.z+v*.84)
+   if(!stepOut(post,cur,(cur.x+t.x)/2,(cur.z+t.z)/2)||!stepOut(post,post.step,t.x,t.z))continue
+   seen.add(key)
+   const cost=cur.cost+(du&&dv?1.19:.84)
+   open.push({...t,y:post.step.y,u,v,cost,score:cost+1.22*distance(t,goal),prev:cur})
+  }
+ }
+}
 function standDown(g){
- g.target=0;g.wind=0;g.block=false;g.walk=0;g.dest=null
+ g.search=null;g.target=0;g.wind=0;g.block=false;g.walk=0;g.dest=null
 }
 function duel(w,post,g,p,now){
  const q=p.travel,s=w.marches.combat.stances.get(p.id)
@@ -360,7 +450,7 @@ function duel(w,post,g,p,now){
   g.gunReady=now+6
   w.emit({type:'combat',shore:true,kind:'report',id:g.id,at:point(g,1.45),gun:g.gun,yaw:-g.angle,pitch:0})
  }
- if((shot?distance(g,q)>20||hypot(q.x-g.aimX,q.z-g.aimZ)>(g.limp>now?.26:.72):distance(g,q)>2.54)||abs(q.y-g.y)>1.65||!clear(post.d,g,q)||
+ if((shot?distance(g,q)>20||hypot(q.x-g.aimX,q.z-g.aimZ)>(g.limp>now?.26:.72):distance(g,q)>2.54)||abs(q.y-g.y)>(shot?5:1.65)||!sight(post,g,q)||
   (shot?cos(g.angle-facing(g,q))<.46:!inArc(g,q))){
   g.follow=0;g.open=now+.72
   return event('miss')
@@ -399,11 +489,16 @@ function patrol(w,post,g,now,engaged){
   approach(post,g,{x:g.x+2*x,z:g.z+2*z,y:g.y},2.1,now)
   return
  }
+ if(g.hp<g.maxHp*.28&&g.target&&g.trail?.length>10&&!g.escort){
+  const friend=post.guards.find(o=>o!==g&&o.hp>o.maxHp*.5&&o.target===g.target&&distance(o,g)<10)
+  if(friend){friend.escort=g;g.escort=g;standDown(friend);standDown(g)}
+ }
  let offender,score=-Infinity
  for(const p of post.people){
-  if(p.down||w.still.has(p.id))continue
+  if(g.escort||!active(w,p)||p.down||w.still.has(p.id))continue
   const j=p.justice,r=distance(g,p.travel)
-  if(!j?.pursuit&&!j?.warning||r>(j.level?g.arrival?145:64:18))continue
+  const h=post.hunts.get(p.id)
+  if(j?.level?!h||h.cold||g.target!==p.id&&distance(g,h)>(g.arrival?145:75):!j?.warning||r>18)continue
   const count=engaged.get(p.id)||0
   if(count>=(j.level>1?3:j.level?2:1))continue
   const s=j.level*15-r+(p.id===g.target?5:0)-count*20
@@ -411,6 +506,19 @@ function patrol(w,post,g,now,engaged){
  }
  if(g.target&&g.target!==offender?.id)standDown(g)
  if(!offender){
+  if(g.escort&&(!g.escort.hp||!g.escort.trail?.length))g.escort=null
+  if(g.escort&&g.escort!==g&&distance(g,g.escort)>3){approach(post,g,g.escort,2.7,now);return}
+  while(g.trail?.length&&distance(g,g.trail.at(-1))<.42&&abs(g.y-g.trail.at(-1).y)<.6)g.trail.pop()
+  if(g.trail?.length){
+   const to=g.trail.at(-1)
+   if(g.back!==to){g.back=to;g.check=now+3;g.climb=null}
+   if(now>=g.check){
+    g.climb??=climbBack(post,g)
+    if(!g.climb.next().done)return
+    g.climb=null;g.check=now+15
+   }
+   approach(post,g,g.trail.at(-1),g.escort?1.65:2.25,now);return
+  }
   if(g.hp<g.maxHp&&now>g.flash+6)g.hp=min(g.maxHp,g.hp+1)
   if(g.wait>now)return
   const b=g.path[g.leg]
@@ -424,8 +532,21 @@ function patrol(w,post,g,now,engaged){
  const p=offender,j=p.justice,q=p.travel,r=distance(q,g)
  engaged.set(p.id,(engaged.get(p.id)||0)+1)
  g.target=p.id
+ const h=post.hunts.get(p.id)
+ if(h?.lost){
+  g.wind=0
+  if(!h.search)approach(post,g,h,4.35,now)
+  else{
+   if(!g.search||now>g.search.until){
+    const a=h.dx!=null&&now-h.search<3?atan2(h.dx,h.dz):g.id*2.4+now
+    g.search={x:h.x+sin(a)*7,z:h.z+cos(a)*7,y:h.y,until:now+4}
+   }
+   approach(post,g,g.search,now-h.search<3?4.2:1.95,now)
+  }
+  return
+ }
  if(!g.wind)g.angle=facing(g,q)
- const hostile=j.pursuit&&j.grace<=now&&armed(p)
+ const hostile=j.pursuit&&j.grace<=now&&(armed(p)||q.swim&&j.level>=2)
  if(!hostile)g.wind=0
  if(g.wind){
   if(g.wind-now>blows[g.move][2]){
@@ -436,14 +557,15 @@ function patrol(w,post,g,now,engaged){
   return
  }
  if(now<g.swung+.37)return
- const close=r<2.23&&abs(q.y-g.y)<1.55&&clear(post.d,g,q)
- if(j.pursuit&&!armed(p)&&close){
+ const close=r<2.23&&abs(q.y-g.y)<1.55&&sight(post,g,q)
+ if(j.pursuit&&!q.swim&&!armed(p)&&close){
   if(!j.arrest)j.arrest=now+decisionTime
   j.withWatch=now
   if(now>=j.arrest)settle(w,p,post.d,'caught')
   return
  }
- const shot=g.gun&&j.level>=2&&r>5&&r<17&&!(g.gunReady>now)&&clear(post.d,g,q)
+ if(q.swim&&j.level>=2)g.gun='pistol'
+ const shot=g.gun&&j.level>=2&&r>5&&r<17&&!(g.gunReady>now)&&sight(post,g,q)
  if(hostile&&(close||shot)&&!(g.next>now)&&!(j.nextBlow>now)){
   const again=close&&g.follow>now
   const clever=g.officer||g.maxHp>100
@@ -458,6 +580,11 @@ function patrol(w,post,g,now,engaged){
  }
  if(j.level&&!close||!j.level&&r>3.7){
   let goal=q
+  const wing=(engaged.get(p.id)-1)
+  if(wing&&r>11&&h&&!post.d.reserved(q.x,q.z)){
+   const side=wing===1?1:-1
+   goal={x:q.x+side*3*cos(g.angle),z:q.z-side*3*sin(g.angle),y:q.y}
+  }
   if(g.flank&&hostile&&r<11&&r>3){
    const side=g.flank,c=cos(g.angle),s=sin(g.angle)
    const t={x:q.x+side*1.45*c,z:q.z-side*1.45*s,y:q.y}
@@ -475,7 +602,7 @@ function patrol(w,post,g,now,engaged){
    }
    goal=g.cover.at||g
   }
-  approach(post,g,goal,g.limp>now?2.3:j.level?4.65:2.2,now)
+  approach(post,g,goal,g.limp>now?2.3:j.level?4.95-min(1.4,max(0,now-h.started-35)*.025):2.2,now)
  }
  if(hostile&&close&&!(now<g.stun)&&!g.wind){
   const side=g.flank||(g.id%2?1:-1),a=g.angle
@@ -507,7 +634,13 @@ export function prepareJustice(w){
  tickCitizens(w,clear,jurisdiction)
  const now=w.w.time,{posts,contacts}=w.watch,v=w.w.province
  contacts.clear()
- for(const post of posts.values())post.people=[]
+ for(const post of posts.values()){
+  post.people.length=0
+  for(const id of post.hunts.keys()){
+   const p=w.active.get(id)
+   if(!active(w,p)||!p.justice?.level)post.hunts.delete(id)
+  }
+ }
  for(const p of w.active.values()){
   if(!p.travel)continue
   const d=jurisdiction(w,p.travel,33)
@@ -516,7 +649,13 @@ export function prepareJustice(w){
    p.justice.duration=0;if(p.justice.boards)release(w,p)
    w.msg('Time served  ·  Warrant cleared','success',p.id)
   }
-  if(!d&&p.justice){
+  let followed=false
+  for(const post of posts.values())if(post.d!==d){
+   if(post.hunts.has(p.id)||post.guards.some(g=>distance(g,p.travel)<155)){
+    post.people.push(p);followed||=post.hunts.has(p.id)
+   }
+  }
+  if(!d&&!followed&&p.justice){
    relax(p,now);p.justice.pursuit=false;p.justice.arrest=0
   }
  }
@@ -543,10 +682,12 @@ export function prepareJustice(w){
   for(const p of people){
    const j=p.justice
    if(held(w,p))continue
-   if(!jurisdiction(w,p.travel)){
+   const inside=jurisdiction(w,p.travel)
+   if(inside&&inside!==d){post.hunts.delete(p.id);continue}
+   if(j?.level)track(w,post,p,inside,now)
+   else if(!inside){
     if(j){j.pursuit=false;j.arrest=0;relax(p,now)}
-   }else if(j?.level)recognize(p,now)
-   else if(armed(p))checkWeapon(w,p,post,now)
+   }else if(armed(p))checkWeapon(w,p,post,now)
    else relax(p,now)
   }
   if(contact)register(d,list)
@@ -618,7 +759,7 @@ export function justiceEvent(w,msg){
 export function strikeBody(w,p){
  const q=p.travel,now=w.w.time
  if(!(p.tool in heft)||q.swim||p.hp<=0||held(w,p)||w.cool.get(p.id)>now)return false
- const d=jurisdiction(w,q)
+ const d=jurisdiction(w,q)||[...w.watch.posts.values()].find(post=>post.guards.some(g=>g.hp&&distance(g,q)<4))?.d
  const list=d?[...station(w,d).guards.filter(g=>g.hp>0),...streetPeople(d,w.w,[p])]:neighbours(w,q)
  let best,score=0
  for(const t of list){
@@ -645,8 +786,8 @@ export function finishJustice(w){
  guards.length=alerts.length=0
  w.watch.contacts.clear();w.watch.shot=null
  for(const post of w.watch.posts.values()){
-  if(!post.people.length)continue
-  muster(w,post,now,(d,a,b)=>{
+  if(!post.people.length&&!post.guards.some(g=>g.hp&&(g.target||g.trail?.length)))continue
+  if(post.people.some(p=>jurisdiction(w,p.travel,33)===post.d))muster(w,post,now,(d,a,b)=>{
    if(straight(d,a,b))return []
    const path=detour(d,a,b)
    return path.length?path:null
@@ -656,6 +797,7 @@ export function finishJustice(w){
   for(const g of post.guards)if(g.arrival!==now)patrol(w,post,g,now,engaged)
   for(const g of post.guards){
    const {id,x,y,z,angle,gun,walk,target,port,hp,maxHp,wind,duration,move,swung,stun,flash,block,braced,down}=g
+   if(!post.people.some(p=>distance(g,p.travel)<155)&&![...w.active.values()].some(p=>p.ship&&distance(g,p.ship)<155))continue
    guards.push({id,x,y,z,open:g.open,stride:g.stride,arrival:g.arrival,officer:g.officer,wound:g.wound,angle,gun,walk,target:target||null,port,hp,maxHp,wind,duration,move,swung,stun,flash,block,braced,down})
   }
   for(const p of post.people){
