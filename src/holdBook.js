@@ -13,6 +13,7 @@ import {nearbyGrove} from '../shared/grove.js'
 import {icon} from './icons.js'
 import {makeTownBook,safe,firstOf} from './townBook.js'
 import {makeRouteBook} from './routeBook.js'
+import {townSteps,stepsHTML} from './townSteps.js'
 import {wares} from '../shared/market.js'
 import {helloOf,dayOf,gifts,asks as favours} from '../shared/townLife.js'
 import {forecast} from '../shared/skies.js'
@@ -237,7 +238,7 @@ g.sound?.play('founded',1)??0;g.sound?.play('bell-ship',.7)}
    V.set(f.x,f.y+t*.35,f.z).project(camera);f.e.hidden=V.z>1||V.z<0;f.e.style.transform=`translate(${(V.x+1)*50}vw,${(1-V.y)*50}vh) translate(-50%,-50%)`;f.e.style.opacity=min(1,t*5,(2.6-t)*1.4)}
  }
  // What the corner of the screen says while you are at home.
- let told=null,toldAt=-9
+ let told=null,toldAt=-9,ticks={}
  function seeking(){const who=sought(),h=who&&near()||{};return who&&{name:h.name,target:who,title:'Looking for '+who.name,text:who.indoors?who.name+' is indoors':round(who.far)+' m  ·  Follow the round mark'}}
  function guide(){
   if(g.clock-toldAt<.4&&g.clock>=toldAt)return told
@@ -248,14 +249,18 @@ g.sound?.play('founded',1)??0;g.sound?.play('bell-ship',.7)}
   const h=near();if(!h||!data(h.id))return null
   const caller=g.callers.pin(h);if(caller)return {name:h.name,target:caller,title:caller.name,text:caller.text}
   const it=data(h.id).kids?.find(q=>q.tag?.by===g.p.id);if(it){const f=g.holds.live.get(h.id)?.folk.get(it.id);return {name:h.name,target:f?.seen?{x:f.x,z:f.z,y:f.y+1.5}:null,title:'Tag',text:'Catch '+firstOf(it)}}
-  const t=state(h),d=data(h.id),todo=goalsOf(t,h.grade).filter(o=>!o.ok)
-  let text=todo.length?'To become a '+grades[h.grade+1].name.toLowerCase()+': '+todo.slice(0,2).map(o=>o.text.replace(/^A /,'a ')+(o.of>1?' ('+o.n+' now)':'')).join('  ·  '):grades[h.grade].line
-  if(!d.folk.length)text=d.boat?'A boat is coming in to the fire. Follow the diamond.':'The smoke is up. Build a storeyard while you wait.'
-  else if(h.stock.food<1)text='Nobody has anything to eat'
-  else if(d.matter)text='Something to settle  ·  G'
+  const t=state(h),d=data(h.id),s=townSteps(h,d,t)
+  let text=''
+  if(d.folk.length&&h.stock.food<1)text='Nobody has anything to eat'
+  else if(d.matter)text='Something to settle  ·  <kbd>G</kbd>'
   else{const o=(d.asks||[]).find(o=>o.seen)||(floor(g.clock/14)%2?d.asks?.[floor(g.clock/28)%d.asks.length]:null),q=o&&d.folk.find(q=>q.id===o.q);if(q)text=firstOf(q)+': '+(o.seen?o.k==='tale'?'tell it at the fire tonight':'they are waiting to hear':o.hint)}
   const ship=d.boat&&!d.boat.ok&&g.holds.live.get(h.id)?.boat
-  return {name:h.name,target:ship&&ship.x!==undefined?{x:ship.x,z:ship.z,y:7.6}:null,title:h.name+' · '+grades[h.grade].name,text}
+  const boat=ship&&ship.x!==undefined?{x:ship.x,z:ship.z,y:7.6}:null
+  if(!s)return {name:h.name,target:boat,title:h.name+' · '+grades[h.grade].name,text:text||grades[h.grade].line}
+  // One more thing ticked off is worth a small sound.
+  const key=h.id+'/'+h.grade+'/';if(ticks.key===key&&s.left<ticks.left)g.sound?.play('page',.55);ticks={key,left:s.left}
+  const f=s.at&&(s.at.kind?s.at:g.holds.live.get(h.id)?.folk.get(s.at.id)),at=f&&f.x!==undefined?{x:f.x,z:f.z,y:(f.y||0)+(s.at.kind?1.4:1.9)}:null
+  return {name:h.name,target:boat||at,title:s.title,text:stepsHTML(s,text)}
  }
 
  // ---- Turning in -----------------------------------------------------------

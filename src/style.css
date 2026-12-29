@@ -108,6 +108,7 @@ hr{border:none;border-top:1px solid var(--line);margin:20px 0}
 #quest .steps li.now:before{background:var(--gold);transform:rotate(45deg)}
 #quest .steps li.done{opacity:.6}
 #quest .steps li.done:before{border-width:0 2px 2px 0;border-color:#9fd6a8;border-radius:0;width:6px;height:11px;left:5px;top:.3em;transform:rotate(42deg)}
+#quest .steps li small{margin:1px 0 3px;font-size:13px;line-height:1.35;color:#e7dcc0}#quest .steps kbd{margin:0 2px}
 #quest small{display:block;margin-top:5px;font:400 13px var(--small);color:#d9cfb6}
 #quest small:empty{display:none}
 #quest strong{display:block;font:700 17px var(--title);color:var(--lit)}
