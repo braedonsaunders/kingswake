@@ -234,6 +234,7 @@ export class Director{
   if(ship.yard){this.sighted=0;this.fleet.clear();return null}
   let near=1e9,boss=false
   for(const e of foes){
+   if(e.merchant)continue
    const d=away(e,ship),id=abs(e.id),at=e
    near=min(near,d)
    if(d<340&&(e.hull==='crown'||e.hull==='brig'||foes.length>2))boss=true
@@ -306,6 +307,15 @@ export class Director{
    if(e.target===own)hunted=true
    if(!old)continue
    // A crew on its own deck has other things on its mind than the road.
+   if(e.merchant){
+    const by=e.kind==='captain'?'Master':'Sailor'
+    if(!this.boarded||now>this.boarded+40){
+     this.boarded=now
+     s.bark('bandit-1','deck',{by,at,rank:3,wait:2,take:0})
+    }else if(e.target===own&&old.target!==own)s.bark('bandit-4','deck',{by,at,rank:2,wait:.8,chance:.5})
+    else if(e.hp<old.hp&&e.hp<34)s.bark('bandit-4','deckflee',{by,at,delay:.5,chance:.8})
+    continue
+   }
    if(e.sailor){
     if(e.kind==='captain'){if(old.waits&&!e.waits)s.bark('captain','deck',{id:e.captain??id,at,rank:3,wait:2});continue}
     if(!this.boarded||now>this.boarded+40){this.boarded=now;s.bark(kind,'deck',{id,at,rank:3,wait:2})}

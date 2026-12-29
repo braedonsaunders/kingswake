@@ -28,6 +28,7 @@ for(const k of ['trader','barge'])test(k+' can be boarded once and raises the lo
   w.action(p,{type:'boarders',op:'storm'})
   assert.equal(p.travel.deck.hull,'trader')
   assert(v.enemies.some(b=>b.deck))
+  assert(v.enemies.filter(b=>b.deck).every(b=>b.merchant))
   return
  }
  const cargo=p.goods.grain
@@ -40,4 +41,16 @@ for(const k of ['trader','barge'])test(k+' can be boarded once and raises the lo
  w.tick();action(r,'seize');assert(!r.ship.board)
  const old=j.towns[town].standing;mendName(p,town,5);assert(j.towns[town].standing>old)
  w.w.time+=day+2;w.tick();assert(!v.damageAtSea['t'+o.id])
+})
+
+import {Director} from '../src/audioDirector.js'
+import {createRequire} from 'node:module'
+test('merchant hands call out boarders with an existing recording and their own caption',()=>{
+ const calls=[],director=new Director({bark:(...a)=>calls.push(a),warm(){}})
+ const enemy={id:3,x:0,z:0,hp:50,merchant:true,sailor:true,target:1}
+ for(const now of [1,2])director.land({p:{id:1},w:{time:now}},enemy,{enemies:[enemy]},now,false)
+ const [[who,event,options]]=calls
+ assert.equal(options.by,'Sailor')
+ const index=createRequire(import.meta.url)('../public/sound/voice/index.json')
+ assert.equal(index.barks[who][event][options.take][2],'Boarders! On the deck!')
 })

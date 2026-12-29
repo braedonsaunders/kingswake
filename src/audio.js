@@ -293,7 +293,7 @@ export class Sound{
  }
  // A short cry from the street, the deck or the other ship.
  // kind: a person of cast.json, or bandit, captain, folk, watch, bosun, topman, gunner
- bark(kind,event,{at,id=0,rank=1,wait=rank>1?1.6:0,delay=0,chance=1,subtitle,r,v=1,rest,take}={}){
+ bark(kind,event,{by,at,id=0,rank=1,wait=rank>1?1.6:0,delay=0,chance=1,subtitle,r,v=1,rest,take}={}){
   if(this.game?.opening?.quiet&&rank<3)return false
   if(!this.master||!this.voiceList){this.master&&this.index('voice');return false}
   const who=speakerOf(kind,id),set=this.voiceList.barks[who]?.[event],now=performance.now()/1000
@@ -306,7 +306,7 @@ export class Sound{
   const [file,seconds,text]=line
   // Nobody asks after a fight you have not had.
   if(/real fight/.test(text)&&!this.game?.p?.ship?.victories)return false
-  const item={clips:[{file:file,seconds,who,text,first:true}],at,rank,wait,delay,r:r||(kind==='captain'?320:kind==='bandit'||kind==='watch'?60:kind==='folk'?34:70),v,
+  const item={by,clips:[{file:file,seconds,who,text,first:true}],at,rank,wait,delay,r:r||(kind==='captain'?320:kind==='bandit'||kind==='watch'?60:kind==='folk'?34:70),v,
    subtitle:subtitle??(rank>1||!at||Math.hypot(at.x-(this.ear?.x??at.x),at.z-(this.ear?.z??at.z))<9),cry:true,keep:true}
   if(!this.offer(this.street,item))return false
   this.rests[every]=now+(rest??patience[event]??9)*pick(.8,1.35);this.rests[own]=now+seconds+1.2
