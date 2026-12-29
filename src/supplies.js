@@ -165,7 +165,79 @@ function bunch(b,n,stem,head,{r=.018,low=-.5,high=.2,open=.3}={}){
 }
 const leaves=(b,x,y,z,n,l,w,c,rise=.5)=>{for(let i=0;i<n;i++){const a=i/n*tau+x*9,m=b.at(x,y,z,a);for(const f of sides)m.face('plain',c,[0,0,0],[f*w,l*rise*.5,l*.5],[0,l*rise,l],[0,l*rise*.46,l*.5],f>0?1:.8),m.face('plain',c,[0,l*rise*.46,l*.5],[0,l*rise,l],[f*w,l*rise*.5,l*.5],[0,0,0],f>0?.7:.6)}}
 const ball=(b,m,c,x,y,z,r,n=12)=>lathe(b,m,c,x,y,z,Array.from({length:8},(_,j)=>[max(.0001,r*sin(j*PI/7)),-r*cos(j*PI/7)]),n)
+// ---- What has to be found ------------------------------------------------------------
+// A garnet as it comes out of the rock: twenty-four faces, all the same.
+function garnet(b,x,y,z,r,turn,c=0x8c1226){
+ const m=b.at(x,y,z,turn),tip=.5*sin(turn*3),C=cos(tip),S=sin(tip)
+ for(let i=0;i<3;i++)for(let g=0;g<8;g++){
+  const f=[g&1?1:-1,g&2?1:-1,g&4?1:-1],at=p=>{const v=[0,0,0];p.forEach((q,k)=>v[(i+k)%3]=q*r*f[(i+k)%3]);return [v[0],v[1]*C-v[2]*S,v[1]*S+v[2]*C]},q=[at([1,0,0]),at([.667,.667,0]),at([.5,.5,.5]),at([.667,0,.667])]
+  m.face('brass',c,...(f[0]*f[1]*f[2]>0?q:[q[0],q[3],q[2],q[1]]),.7+.42*((i*3+g*5)%7)/6)
+ }
+}
+// A broken lump of rock, a face at a time. shade: what colour each one is.
+function lump(b,x,y,z,s,seed,shade,squat=1,mat='plain'){
+ const m=b.at(x,y,z,seed),n=8,ring=(h,r,o)=>Array.from({length:n},(_,i)=>{const a=(i+o)/n*tau,q=r*(1+.13*sin(i*2.7+seed*5));return [s*q*cos(a),s*squat*(h+.06*sin(i*4.1+seed)),s*q*sin(a)]})
+ const rows=[ring(-.62,.55,0),ring(-.2,.95,.5),ring(.32,.84,0),ring(.66,.42,.5)]
+ for(let k=1;k<4;k++)for(let i=0;i<n;i++){const j=(i+1)%n,[c,t]=[].concat(shade(i+k*n,k));m.face(t||mat,c,rows[k-1][j],rows[k-1][i],rows[k][i],rows[k][j],.7+.12*k+.07*sin(i*3+seed))}
+ for(let i=0;i<n;i++)m.face(mat,[].concat(shade(i,4))[0],rows[3][(i+1)%n],rows[3][i],[0,s*squat*.74,0],[0,s*squat*.74,0],1.1)
+}
+// A hide thrown down in a heap: folded in three, the hair outward and the edge pale.
+function pelt(b,c,edge,{long=0,claws=false}={}){
+ const n=34
+ for(let k=0;k<3;k++){
+  const y=-.4+k*.19,w=.6-.05*k,d=.44-.03*k,rim=(a,o)=>{const p=3.4,q=1/((Math.abs(cos(a))**p+Math.abs(sin(a))**p)**(1/p));return [w*o*q*cos(a)*(1+.03*sin(a*5+k)),d*o*q*sin(a)*(1+.05*sin(a*3+k*2))]}
+  for(const [o0,y0,o1,y1,col,s] of [[.94,0,1,.05,edge,.8],[1,.05,1,.11,c[k%c.length],.8],[1,.11,.93,.175,c[k%c.length],.95],[.0001,.21,.93,.175,c[(k+1)%c.length],1.05]])band(b,'plain',n,(i,e)=>{const a=i/n*tau,[X,Z]=rim(a,e?o1:o0);return [[X,y+(e?y1:y0)+.012*sin(a*4+k*2),Z],o0<.5?[0,1,0]:norm([cos(a),(e?y1:y0)*4-.2,sin(a)]),0,0,col,s*(.94+.09*sin(i*2.3+k))]})
+ }
+ // Hair, a lock at a time, lying one way.
+ for(let i=0;i<210;i++){const a=i*2.39996,r=sqrt((i+.5)/210),x=.5*r*cos(a),z=.36*r*sin(a),l=.09+long*(.6+.4*sin(i*7)),y=.185+.015*sin(x*9),t=.5*sin(i*3.1);b.face('plain',c[i%c.length],[x-.017,y,z],[x+.017,y,z],[x+.01+t*.06,y+.035+long*.3,z+l],[x-.01+t*.06,y+.035+long*.3,z+l],.8+.35*((i*5%9)/9));b.face('plain',c[(i+1)%c.length],[x-.01+t*.06,y+.034+long*.3,z+l],[x+.01+t*.06,y+.034+long*.3,z+l],[x+.017,y-.002,z],[x-.017,y-.002,z],.55)}
+ if(claws)for(const f of sides){lathe(b,'plain',c[0],f*.36,-.3,.46,[[.0001,-.1],[.1,-.07],[.125,.0],[.1,.07],[.0001,.09]],14);for(let i=0;i<5;i++)b.tube('plain',0xe8dcc0,[[f*.36+(i-2)*.042,-.3,.56],[f*.36+(i-2)*.05,-.31,.64],[f*.36+(i-2)*.052,-.37,.69]],t=>.017*(1-t*.85),6)}
+ for(const x of[-.3,.3])b.cord(Array.from({length:33},(_,i)=>{const a=i/32*tau;return [x,-.115+.33*sin(a),.44*cos(a)]}),.016,0xcfa968)
+}
 Object.assign(make,{
+ maple(b){
+  // Three billets split out of the heart, close-grained and nearly white.
+  const billet=(x,y,z,a,r,c)=>{const m=b.at(x,y,z,a),n=10,arc=Array.from({length:n+1},(_,i)=>{const q=PI*.18+i/n*PI*.64;return [r*cos(q)*1.15,r*sin(q)]}),L=.58
+   for(let i=0;i<n;i++){const [u,v]=arc[i],[s,t]=arc[i+1];m.face('bark',0x8d8478,[-L,v,u],[L,v,u],[L,t,s],[-L,t,s],.9+.12*sin(i*2))}
+   for(const [u,v,f] of [[...arc[0],1],[...arc[n],-1]])m.face('oak',c,...(f>0?[[-L,0,0],[L,0,0],[L,v,u],[-L,v,u]]:[[L,0,0],[-L,0,0],[-L,v,u],[L,v,u]]),1.05)
+   for(const f of sides)for(let i=0;i<n;i++){const p=[f*L,0,0],q=[f*L,arc[i][1],arc[i][0]],w=[f*L,arc[i+1][1],arc[i+1][0]];m.face('oak',c,...(f>0?[p,w,q,q]:[p,q,w,w]),1.12)}
+   // The rings, on the ends.
+   for(const f of sides)for(let k=2;k<6;k++)m.tube('oak',0xb98a55,arc.map(([u,v])=>[f*(L+.003),v*k/6,u*k/6]),()=>.006,4)}
+  billet(0,-.45,-.24,.04,.36,0xf3dcae);billet(.02,-.45,.27,-.05,.35,0xecd09c);billet(-.02,-.1,.02,.03,.36,0xf7e4bd)
+  for(const x of[-.32,.3])b.cord(Array.from({length:37},(_,i)=>{const a=i/36*tau;return [x,-.13+.42*sin(a)*(1-.18*max(0,-sin(a))),.6*cos(a)*(1-.42*max(0,sin(a)))]}),.0175,0xcfa968)
+ },
+ garnet(b){
+  lump(b,-.1,-.12,-.08,.5,1.4,(i,k)=>[0x8b8a86,0x77767a,0x9b9790,0x6b6a6d][(i*3+k)%4],.86)
+  for(const [x,y,z,r,a,c] of [[-.3,.1,.27,.17,.4,0x8c1226],[-.02,.2,.25,.21,1.7,0x9d1a2f],[.2,.02,.27,.14,2.6,0x7a0f20],[-.16,-.14,.38,.15,.9,0xa3203a],[.08,-.2,.38,.12,2.1,0x8c1226],[-.1,.28,-.02,.13,.3,0x7a0f20],[.3,.16,.02,.12,1.1,0x9d1a2f]])garnet(b,x,y,z,r,a,c)
+  garnet(b,.42,-.36,.3,.26,.7,0xa81e35);garnet(b,.18,-.41,.5,.17,2.2,0x8c1226);garnet(b,-.45,-.41,.42,.17,1.2,0x951528)
+ },
+ soapstone(b){
+  // Two blocks sawn square, and soft enough to have a bowl cut into the top one.
+  const V=[0x9db8a2,0x8dab95,0xaac4ad]
+  const block=(x,y,z,w,h,d,a,c)=>{const m=b.at(x,y,z,a),g=.035,P=(f,e,s,i)=>[f*(w/2-(i===0?0:g)),e*(h/2-(i===1?0:g)),s*(d/2-(i===2?0:g))]
+   const quad=(i,p,s,col=c)=>m.face('plain',col,...p,s)
+   for(const f of sides){quad(0,f>0?[P(1,-1,1,0),P(1,-1,-1,0),P(1,1,-1,0),P(1,1,1,0)]:[P(-1,-1,-1,0),P(-1,-1,1,0),P(-1,1,1,0),P(-1,1,-1,0)],.85);quad(2,f>0?[P(-1,-1,1,2),P(1,-1,1,2),P(1,1,1,2),P(-1,1,1,2)]:[P(1,-1,-1,2),P(-1,-1,-1,2),P(-1,1,-1,2),P(1,1,-1,2)],.97)}
+   quad(1,[P(-1,1,1,1),P(1,1,1,1),P(1,1,-1,1),P(-1,1,-1,1)],1.12)
+   // Bevels round the top, and up the corners.
+   for(const f of sides){quad(3,f>0?[P(-1,1,1,2),P(1,1,1,2),P(1,1,1,1),P(-1,1,1,1)]:[P(1,1,-1,2),P(-1,1,-1,2),P(-1,1,-1,1),P(1,1,-1,1)],1.2);quad(3,f>0?[P(1,1,1,0),P(1,1,-1,0),P(1,1,-1,1),P(1,1,1,1)]:[P(-1,1,-1,0),P(-1,1,1,0),P(-1,1,1,1),P(-1,1,-1,1)],1.15);for(const e of sides){const t=[P(f,1,e,2),P(f,1,e,0),P(f,1,e,1)];quad(3,f*e>0?[...t,t[2]]:[t[1],t[0],t[2],t[2]],1.16);quad(3,f*e>0?[P(f,-1,e,2),P(f,-1,e,0),P(f,1,e,0),P(f,1,e,2)]:[P(f,-1,e,0),P(f,-1,e,2),P(f,1,e,2),P(f,1,e,0)],1.08)}}
+   // Pale veins across the front.
+   for(let k=0;k<4;k++){const u=(k*.37+x+.2)%1,l=.16+.12*((k*3)%4)/3;m.tube('plain',0xe4eee0,Array.from({length:8},(_,i)=>{const t=i/7;return [((u+(t-.3)*l*3)%1-.5)*0+(u-.5)*(w-.3)+(t-.5)*l*w,(k/3-.5)*h*.62+.07*h*sin(t*4+k*2)+(t-.5)*.09,d/2+.001]}),t=>.002+.011*sin(t*PI)*(.6+.4*sin(t*11+k)),4)}}
+  block(-.05,-.3,0,1.05,.36,.66,.05,V[0]);block(.03,.04,-.02,.74,.32,.52,-.12,V[2])
+  lathe(b,'plain',V[1],.03,.2,-.02,[[.21,.004],[.225,.012],[.2,.0],[.16,-.05],[.08,-.09],[.0001,-.1]],30)
+ },
+ nickel(b){
+  const rust=(i,k)=>(i*5+k)%7<2?[0xd9b060,'brass']:[0x8a4a26,0x6d3a20,0x9c5a2e,0x5a4038][(i*3+k)%4]
+  lump(b,-.24,-.18,-.02,.4,1.1,rust);lump(b,.3,-.24,.05,.33,3.3,rust);lump(b,.02,.17,-.04,.31,5.2,rust);lump(b,.05,-.36,.42,.2,2.4,rust)
+  for(let i=0;i<22;i++){const a=i*2.39996,x=-.24+.33*cos(a)*(.5+.5*sin(i)),z=.3+.06*cos(i*3),y=-.2+.24*sin(a),s=.028+.014*(i%3),m=b.at(x,y,z,a);for(const f of sides){m.face('brass',0xf0cf7a,...(f>0?[[-s,-s,s],[s,-s,s],[s,s,s],[-s,s,s]]:[[s,-s,-s],[-s,-s,-s],[-s,s,-s],[s,s,-s]]),1.1);m.face('brass',0xd9b060,...(f>0?[[s,-s,s],[s,-s,-s],[s,s,-s],[s,s,s]]:[[-s,-s,-s],[-s,-s,s],[-s,s,s],[-s,s,-s]]),.9)}m.face('brass',0xf7dd96,[-s,s,s],[s,s,s],[s,s,-s],[-s,s,-s],1.2)}
+ },
+ nsteel(b){
+  // Two bright bars and a third across them, with the maker's mark.
+  const bar=(x,y,z,a,c)=>{const m=b.at(x,y,z,a),v=[];for(const f of[-1,1])for(const g of[-1,1])for(const e of[-1,1])v.push([f*(g<0?.54:.49),g*.095,e*(g<0?.165:.125)])
+   const q=(i,l,o,p,s)=>m.face('brass',c,v[i],v[l],v[o],v[p],s);q(1,5,7,3,1);q(4,0,2,6,.8);q(5,4,6,7,.92);q(0,1,3,2,.88);q(3,7,6,2,1.16);q(0,4,5,1,.5)
+   m.tube('brass',0x4b5a70,Array.from({length:17},(_,i)=>{const t=i/16*tau;return [.07*cos(t),.097,.07*sin(t)]}),()=>.007,4);for(const f of sides)m.tube('brass',0x4b5a70,[[f*.03,.097,-.05],[-f*.03,.097,.05]],()=>.006,4)}
+  bar(0,-.28,-.2,.04,0xb4cdf0);bar(.02,-.28,.2,-.05,0xa6c1e6);bar(0,-.08,0,1.3,0xc4dcfb)
+ },
+ moosehide(b){pelt(b,[0x5a4030,0x4a3427,0x6d5140],0xd8c09a)},
+ bearskin(b){pelt(b,[0x1d1a1b,0x2a2423,0x151314],0x6b4a34,{long:.09,claws:true})},
  yarrow(b){bunch(b,9,0x6f8449,(x,y,z,i)=>{umbel(b,[x,y,z],.15,34,{size:.034,dome:.22,rays:5});leaves(b,x*.75,y*.2-.02,z*.75,5,.17,.022,0x6d8a4a)})},
  hemlock(b){bunch(b,4,0x6b4358,(x,y,z,i)=>{for(let j=0;j<7;j++){const a=j*2.39996,d=j?.16*sqrt(j/7):0,X=x+d*sin(a),Z=z+d*cos(a),Y=y+.12-d*.3;b.tube('plain',0x7d8a58,[[x,y,z],[X,Y,Z]],()=>.009,4);umbel(b,[X,Y,Z],.062,12,{dome:.6,size:.026,heart:0xe6ecd2})}},{r:.034,high:.16,open:.36});for(let i=0;i<4;i++)lathe(b,'plain',0xd8c79a,.07*cos(i*1.6),-.56,.07*sin(i*1.6),[[.0001,0],[.05,.05],[.055,.12],[.03,.18]],10)},
  juniper(b){

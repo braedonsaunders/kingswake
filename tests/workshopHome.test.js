@@ -118,7 +118,8 @@ test('Every trade reachable from raw goods on one small deck, including master t
  assert.equal(peer.workshop,undefined)
  for(const id of ['bow','sword','borer','wraps','preserve','fuel','treaty'])make(id)
  for(const id in armoury){make(id);assert.equal(p.gear[id],1,id)}
- make('coat');assert.equal(p.gear.coat,2)
+ make('coat');assert.equal(p.gear.coat,1,'a fine one takes garnet')
+ p.goods.garnet=2;make('coat');assert.equal(p.gear.coat,2);assert.equal(p.goods.garnet,0)
  // The first thing made for a place is put on, and nothing after it is.
  assert.deepEqual(p.worn,Object.fromEntries(bodyPlaces.concat('shield').map(at=>[at,Object.keys(armoury).find(k=>armour[k].at===at)])))
  assert.ok(p.gear.bow&&p.gear.steel&&p.gear.drill)

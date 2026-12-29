@@ -27,6 +27,7 @@ import {realmLand,townAt,walkable} from '../shared/lakeside.js'
 import {realmNPC,realmObjective} from '../shared/realm.js'
 import {nearestLadder,rungOf,climb,dismount,pace as climbing} from '../shared/ladders.js'
 import {partOf} from '../shared/holds.js'
+import {seams,seamAt} from '../shared/materials.js'
 import {aimLog,settleTime,treeStrikes,rockStrikes} from '../shared/woods.js'
 import {aimGrove,inBoughs} from '../shared/grove.js'
 import {beltSlots,toolLine} from './pack.js'
@@ -498,12 +499,13 @@ export async function crossing(g,view,api){
   const boating=q.row&&g.skiffs.keys(),log=boating?null:aimLog(v,q,chart)
   if(boating)write('keys',boating.map(l=>'<span>'+l.slice(0,-1).map(k=>k[0]==='<'?k:'<kbd>'+k+'</kbd>').join(' ')+' '+l.at(-1)+'</span>').join(''))
   const node=boating?null:aimGrove(chart.source,q,v.felled)
+  const called=n=>{const k=n.type==='rock'&&seamAt(v,n,w.time);return k?seams[k].name:n.name}
   let prompt=''
   if(node){
    const tree=node.type==='tree',need=tree?'axe':'pick',hits=tree?treeStrikes(node):rockStrikes(node)
    const ready=p.tool===need,dx=node.x-q.x,dz=node.z-q.z,s=Math.sin(q.yaw),c=Math.cos(q.yaw)
    // With something else in hand it is only worth a word when you have walked right up to it.
-   if(ready||v.damage[node.id]||dx*s-dz*c<node.radius+1.25&&Math.abs(dx*c+dz*s)<node.radius+.15)prompt=ready?node.name+' &nbsp; · &nbsp; '+(tree?'Hold to chop':'Hold to mine'):'<span class="aside">'+node.name+' &nbsp; · &nbsp; '+reach(p,need)+'</span>'
+   if(ready||v.damage[node.id]||dx*s-dz*c<node.radius+1.25&&Math.abs(dx*c+dz*s)<node.radius+.15)prompt=ready?called(node)+' &nbsp; · &nbsp; '+(tree?'Hold to chop':'Hold to mine'):'<span class="aside">'+called(node)+' &nbsp; · &nbsp; '+reach(p,need)+'</span>'
    if(v.damage[node.id])prompt+=' <span class="hint">'+v.damage[node.id]+' / '+hits+'</span>'
   }
   if(log)prompt=w.time-log.at<settleTime?'Stand clear':p.tool==='axe'?'Fallen trunk · Hold to split':'<span class="aside">Fallen trunk · '+reach(p,'axe')+'</span>'

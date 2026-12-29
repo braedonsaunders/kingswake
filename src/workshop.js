@@ -9,12 +9,13 @@ import {at} from '../shared/foundation.js'
 import {atStation,comfort,count,duration,firstSpace,furniture,learned,materials,missing,placementError,
  costOf,needOf,gradeIn,prerequisites,reach,recipes,snap,tech,timed,usable,useError} from '../shared/workshop.js'
 import {BEST,grades} from '../shared/armour.js'
+import {wares} from '../shared/market.js'
 import {studio} from './workshopStudio.js'
 import {drawFurniture} from './workshopArt.js'
 
 const designs=Object.values(furniture),groups=[...new Set(designs.map(f=>f.group)),'Stores']
 const cap=o=>Object.fromEntries(Object.entries(o).map(([k,n])=>[k,n[0].toUpperCase()+n.slice(1)]))
-const names={...goods,...materials,...gunGoods},called={...cap(cargoNames),...names},sources={peg:'table',bar:'kiln',cloth:'loom',leather:'tanner',spirit:'still',ink:'desk'}
+const names={...goods,...materials,...gunGoods},called={...cap(cargoNames),...names},sources={peg:'table',bar:'kiln',nsteel:'kiln',cloth:'loom',leather:'tanner',spirit:'still',ink:'desk'}
 // What it looks like, where it has a picture, and otherwise a sign for it.
 const sign=k=>k==='gold'?icon('gold'):cargoKeys.includes(k)||materials[k]?picture(k):icon(k)
 // Every row of the tree on the page, however many there are.
@@ -64,7 +65,8 @@ export function createWorkshop(g,{send,note,pose,mode,resume}){
  const details=(title,html)=>`<aside><h3>${title}</h3>${html}</aside>`
  const short=cost=>{
   const keys=missing(g.w,g.p,cost)
-  return list(keys.filter(k=>sources[k]),k=>button('source:'+k,'Make '+names[k]+' at '+partSource(k)+' ›','wk-link'))
+  // What no bench makes has to be gone and got, so it says where.
+  return list(keys.filter(k=>sources[k]),k=>button('source:'+k,'Make '+names[k]+' at '+partSource(k)+' ›','wk-link'))+list(keys.filter(k=>!sources[k]&&wares[k]?.from),k=>`<p class="wk-from"><b>${called[k]}</b> ${wares[k].from}</p>`)
  }
  function catalog(b){
   const options=items()

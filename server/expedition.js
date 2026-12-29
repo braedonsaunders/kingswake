@@ -18,6 +18,7 @@ import {footing,doorway,tieFloor} from '../shared/foundation.js'
 import {nearestLadder,mount} from '../shared/ladders.js'
 import {holdTool} from '../shared/kit.js'
 import {nearbyGrove,aimGrove,bulk} from '../shared/grove.js'
+import {seamAt,seams,again,finds,findNames,lessons} from '../shared/materials.js'
 import {aimLog,treeStrikes,rockStrikes,settleTime} from '../shared/woods.js'
 import {digHoard} from './drift.js'
 import {inside,distance,plans,reach,digTarget,fillTarget,spoilFor,structureCollision,underMallet} from '../shared/rules.js'
@@ -293,8 +294,9 @@ function workShore(world,p,a,notify){
    if(log.hits>=2){
     p.skills.logging++
     delete v.logs[log.id]
-    const gum=log.gum&&gather(world,p,{gum:log.gum})
-    notify('+'+amount+' timber'+(gum?'  ·  +'+log.gum+' spruce gum':'')+'  ·  Split log')
+    const gum=log.gum&&gather(world,p,{gum:log.gum}),maple=log.maple&&gather(world,p,{maple:log.maple})
+    if(maple)learn(world,p,'maple')
+    notify('+'+amount+' timber'+(gum?'  ·  +'+log.gum+' spruce gum':'')+(maple?'  ·  +'+log.maple+' hard maple':'')+'  ·  Split log')
    }
    return
   }
@@ -309,7 +311,8 @@ function workShore(world,p,a,notify){
  const hits=(v.damage[n.id]||0)+((tree?p.gear.axe:p.wedge)?2:1)+(p.workshop?.tools>time?1:0)
  const done=hits>=(tree?treeStrikes(n):rockStrikes(n))
  const factor=p.perks.mason?2:1,ore=2*factor+(benefit(p,'mine')?1:0)
- if(!tree&&done&&!gather(world,p,{stone:5*factor,ore}))return
+ const seam=!tree&&done?seamAt(v,n,time):null,found=seam?{[seam]:seams[seam].gives+(benefit(p,'mine')?1:0)}:{}
+ if(!tree&&done&&!gather(world,p,{stone:5*factor,ore,...found}))return
  if(!tree&&p.wedge)p.wedge--
  v.damage[n.id]=hits
  impact(n,tree?(done?'fall':'chop'):(done?'shatter':'metal'))
@@ -319,12 +322,18 @@ function workShore(world,p,a,notify){
  if(tree){
   const dx=Math.sin(q.yaw),dz=-Math.cos(q.yaw)
   const x=n.x+2.35*dx,z=n.z+2.35*dz
-  v.logs[n.id]={id:n.id,at:time,dx,dz,x,y:Math.max(0,atlas.height(x,z)),z,hits:0,wood:6,...(n.form===3||n.form===7?{gum:1+(Math.abs(n.x*7)|0)%2}:{})}
+  v.logs[n.id]={id:n.id,at:time,dx,dz,x,y:Math.max(0,atlas.height(x,z)),z,hits:0,wood:6,...(n.form===3||n.form===7?{gum:1+(Math.abs(n.x*7)|0)%2}:n.form===2?{maple:1}:{})}
   notify('Timber down  ·  Split the trunk')
  }else{
   p.skills.mining++
-  notify('+'+5*factor+' stone  ·  +'+ore+' iron')
+  if(seam){(v.picked??={})['r'+n.id]=Math.round(time+again);learn(world,p,seam)}
+  notify('+'+5*factor+' stone  ·  +'+ore+' iron'+(seam?'  ·  +'+found[seam]+' '+findNames[seam]:''))
  }
+}
+// What it is good for, once, the first time somebody has one in their hands.
+export function learn(world,p,k){
+ if(p.seen?.[k])return
+ (p.seen??={})[k]=1;world.msg(finds[k].name+' · '+lessons[k],'page',p.id)
 }
 export function workOutposts(world){
  const v=world.w.province

@@ -164,3 +164,5 @@ body:has(#workshop:not([hidden])) #notices>div:not(:last-child){display:none}
 }
 
 .wk-cost img,.wk-shell header img,.wk-stock img{width:26px;height:26px;object-fit:contain;vertical-align:middle;filter:drop-shadow(0 2px 3px #0008)}
+/* Where the thing comes from that is still missing. */
+.wk-from{margin:6px 0 0;font-size:14px;line-height:1.35;color:#c9c2ae}.wk-from b{color:#ecdfbb;font-weight:600;margin-right:6px}

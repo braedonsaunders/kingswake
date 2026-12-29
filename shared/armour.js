@@ -1,5 +1,6 @@
 import {seasonAt} from './season.js'
 import {weatherAt} from './skies.js'
+import {betterOf} from './materials.js'
 // What stands between a person and the world: four places to wear something,
 // and a shield. Every piece is made of one of four things. Steel keeps a blade
 // out and lets the cold in, fur does it the other way about, and nothing is
@@ -46,8 +47,8 @@ export const hasArmour=(p,k)=>isArmour(k)&&(armour[k].free||!!p.gear?.[k])
 export const BEST=3,grades=['','','Fine ','Masterwork ']
 export const gradeOf=(p,k)=>hasArmour(p,k)?Math.min(BEST,+p.gear?.[k]||1):0
 export const titleOf=(p,k)=>{const n=armour[k].name,g=grades[gradeOf(p,k)]||'';return g?g+n[0].toLowerCase()+n.slice(1):n}
-// A better one takes the same stuff again, and half as much more every time.
-export const betterCost=(k,grade)=>Object.fromEntries(Object.entries(armour[k].cost||{}).map(([m,n])=>[m,Math.ceil(n*(.5+.5*grade))]))
+// A better one takes something that is harder to come by, and some of the same stuff again.
+export const betterCost=(k,grade)=>betterOf(armour[k].cost,grade,armour[k].make||k,armour[k].at==='body')
 export const wornOf=(p,at)=>{const k=p.worn?.[at];return isArmour(k)&&armour[k].at===at&&hasArmour(p,k)?k:at==='shield'?'buckler':null}
 const share=(p,k)=>1+.12*(gradeOf(p,k)-1)
 // One piece by itself, as its label has it.

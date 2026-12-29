@@ -4,7 +4,8 @@ import {canopyBuffer,trimTree} from './canopy.js'
 import {bedding,leafFall} from './woodlandLitter.js'
 import {treeModels,saplings} from './woodlandTrees.js'
 import {paint,tau,stroke} from './wildPlants.js'
-import {block,weathered,rockMaterial} from './wildRocks.js'
+import {block,weathered,rockMaterial,studs,studStuff,seamTint} from './wildRocks.js'
+import {seams,seamAt} from '../shared/materials.js'
 import {treeStrikes,rockStrikes,settleTime} from '../shared/woods.js'
 import {streetRandom} from '../shared/streets.js'
 
@@ -241,6 +242,7 @@ export function nearTrees(root,chart,map,clock,quality,reach){
   return slabs.map(g=>group('Fractured granite',g,broken,24,true))
  })
  const bank=low?63:high?114:97
+ const ores={};for(const k in seams){const m=new T.MeshStandardMaterial({name:'Seam · '+k,vertexColors:true,...studStuff[k]});ores[k]=[0,1,2,3,4,5].map(i=>{let put;return (...a)=>(put??=group('Seam · '+k,studs(k,112+i,i%3===2),m,24,true))(...a)})}
  const distant=stones(1).map(g=>group('Erratics',g,stone,400))
  const temp=new T.Object3D()
  let cx=Infinity,cz=Infinity,last='',previous='',moving=false
@@ -322,12 +324,13 @@ export function nearTrees(root,chart,map,clock,quality,reach){
      temp.rotation.set(.09*sin(n.angle),n.angle,.14*cos(n.angle))
      temp.scale.set(n.s,n.height,n.s*.82)
      temp.updateMatrix()
-     const light=.79+.17*cos(n.angle),kind=n.form+(sin(n.angle*97)>0?3:0)
+     const light=.79+.17*cos(n.angle),kind=n.form+(sin(n.angle*97)>0?3:0),seam=seamAt(g.w.province,n,g.w.time),[tr,tg,tb]=seamTint[seam]||[1,1,1]
+     if(seam&&distance<70**2)ores[seam][kind](temp.matrix)
      if(hits){
       const frac=hits/rockStrikes(n)
-      cracked[min(2,Math.floor(3*frac))][kind](temp.matrix,light*(1-.27*frac))
+      cracked[min(2,Math.floor(3*frac))][kind](temp.matrix,light*(1-.27*frac)*tr,light*(1-.27*frac)*tg,light*(1-.27*frac)*tb)
      }
-     else (distance>39**2?distant:distance>13**2?middling:rock)[kind](temp.matrix,light*1.12,light*1.05,light)
+     else (distance>39**2?distant:distance>13**2?middling:rock)[kind](temp.matrix,light*1.12*tr,light*1.05*tg,light*tb)
      continue
     }
     if(removed){

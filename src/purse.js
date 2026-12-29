@@ -9,7 +9,7 @@ import {inUse,picture} from './pocket.js'
 // how many that makes. Nothing is put in a pocket or taken out without a word.
 const MOST=6,STAY=3600
 const title=k=>k==='gold'?'Crowns':materials[k]||(isArmour(k)?armour[k].name:nameOf(k))
-const sign=k=>k==='gold'?icon('gold'):materials[k]&&k!=='cloth'?icon({peg:'hammer',bar:'ore',leather:'furs',spirit:'lantern',ink:'compass'}[k]):picture(k)
+const sign=k=>k==='gold'?icon('gold'):picture(k)
 export function makePurse(g){
  let last=null,box=null,sum={},since=0,reason='',until=0
  const lines=new Map()

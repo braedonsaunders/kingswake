@@ -1,5 +1,5 @@
 import * as T from 'three'
-import {mergeVertices} from 'three/addons/utils/BufferGeometryUtils.js'
+import {mergeVertices,mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 import {seeded} from '../shared/rules.js'
 import {geology, granite, bump, stoneMaps} from './wildStone.js'
 import {earthGLSL,earthUniforms} from './earth.js'
@@ -109,6 +109,29 @@ function shape(seed,large){
  }
  shapes.set(key,R);return R
 }
+// What shows on the outside of a rock with something in it: garnets standing out of
+// the gneiss, plates of brassy ore, or the pale flat lenses of talc.
+export function studs(kind,seed,large=false){
+ const R=shape(seed,large),rand=seeded(seed*17+kind.length),span=(a,b)=>a+(b-a)*rand(),out=[],m=new T.Matrix4(),q=new T.Quaternion(),Z=vec(0,0,1),c=new T.Color()
+ const o={garnet:{n:10,each:9,wide:.24,r:[.035,.095],flat:.9,sink:.3,tones:[0x8c1226,0x6a0d1d,0xa61c2e]},nickel:{n:11,each:16,wide:.2,r:[.018,.05],flat:.9,sink:.35,tones:[0xe0b45c,0xc79842,0xf0d083]},soapstone:{n:7,each:46,vein:1.5,wide:.035,r:[.02,.062],flat:.3,sink:.5,tones:[0xd3e6cf,0xbcd6ba,0xe6f0e0]}}[kind]
+ for(let i=0;i<o.n;i++){
+  const a=i*2.39996+rand()*.7,up=span(.05,.95),flat=Math.sqrt(1-up*up),X=[Math.cos(a)*flat,up,Math.sin(a)*flat]
+  // A vein runs on across the face of it and wanders as it goes.
+  const lean=span(-1.2,1.2),bend=span(2,5)
+  for(let k=0;k<o.each;k++){
+   const t=o.vein?(k/o.each-.5)*o.vein:0,w=.09*Math.sin(t*bend+i),d=vec(X[0]-Math.sin(a+lean)*t+span(-1,1)*o.wide,X[1]+Math.sin(lean)*t*.7+w+span(-1,1)*o.wide,X[2]+Math.cos(a+lean)*t+span(-1,1)*o.wide).normalize(),r=span(...o.r)*(o.vein?1-1.2*Math.abs(k/o.each-.5):1-.5*k/o.each),l=R(d.x,d.y,d.z)
+   const g=kind==='nickel'?new T.BoxGeometry(1.3,1.1,1.3).toNonIndexed():new T.DodecahedronGeometry(1,0)
+   g.deleteAttribute('uv');m.compose(d.clone().multiplyScalar(l-r*o.flat*o.sink),q.setFromUnitVectors(Z,d).multiply(new T.Quaternion().setFromAxisAngle(Z,rand()*6)),vec(r,r*span(.75,1.1),r*o.flat));g.applyMatrix4(m)
+   g.computeVertexNormals();const n=g.attributes.position.count,C=new Float32Array(n*3);c.set(o.tones[(i+k)%3])
+   for(let j=0;j<n;j+=3){const f=span(.82,1.18);for(let e=0;e<3;e++)C.set([c.r*f,c.g*f,c.b*f],(j+e)*3)}
+   g.setAttribute('color',new T.BufferAttribute(C,3));out.push(g)
+  }
+ }
+ const all=mergeGeometries(out);for(const g of out)g.dispose();return all
+}
+export const studStuff={garnet:{roughness:.16,metalness:.1},nickel:{roughness:.38,metalness:.55},soapstone:{roughness:.42,metalness:0}}
+// How the rock itself is coloured by it.
+export const seamTint={garnet:[1.1,1.02,1.02],nickel:[1.62,.88,.5],soapstone:[.92,1.42,1.12]}
 export function weathered(seed,large=false,detail=6){
  const base=new T.IcosahedronGeometry(1,detail);base.deleteAttribute('normal');base.deleteAttribute('uv')
  const g=mergeVertices(base,1e-4),p=g.attributes.position,R=shape(seed,large),N=new Float32Array(p.count*3),C=new Float32Array(p.count*3),e=.034

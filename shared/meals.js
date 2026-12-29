@@ -2,7 +2,7 @@
 export const ingredients={
  meat:{name:'Game meat',base:65,weight:1,from:'Hunting and traps'},
  hide:{name:'Deer hide',base:155,weight:2,from:'Hunting deer'},
- pelt:{name:'Heavy pelt',base:235,weight:3,from:'Bear, wolf or moose'},
+ pelt:{name:'Wolf pelt',base:235,weight:3,from:'Hunting wolves'},
  berries:{name:'Blueberries',base:38,weight:.25,from:'Blueberry patches'}
 }
 export const benefits={
@@ -34,7 +34,7 @@ export const dishes={
 }
 export const supplies={},recipes={
  tanhide:['tanner','Tan a deer hide','hides',{hide:1},'leather',2,'Makes two pieces of leather.'],
- tanpelt:['tanner','Tan a heavy pelt','hides',{pelt:1},'leather',3,'Makes three pieces of leather.']
+ tanpelt:['tanner','Tan a wolf pelt','hides',{pelt:1},'leather',3,'Makes three pieces of leather.']
 }
 for(const [key,d] of Object.entries(dishes)){
  const fire=d.tech==='fire',station=fire?'Roast at a fire.':'Cook at a copper range.'

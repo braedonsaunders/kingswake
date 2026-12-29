@@ -382,7 +382,8 @@ export function makeThrong(scene,{quality='balanced',room=160,close=quality==='l
    here.makeRotationY(q.a);if(q.flat)here.multiply(lying);here.scale(grow.setScalar(q.size));here.setPosition(q.x,q.y,q.z)
    write(m,m.count++,q,place);write(h,h.count++,q,place);shown++;q.drawn=true
    if(q.hat&&!q.flat&&q.far<reach*.7){const p=thing('hat_'+q.hat.name);if(p&&p.mesh.count<110){p.mesh.setColorAt(p.mesh.count,wool.copy(q.tint));write(p.mesh,p.mesh.count++,q,place)}}
-   if(q.prop&&q.far<reach*.55){
+   // What fills both arms is there for as long as the arms are.
+   if(q.prop&&q.far<reach*(broad.has(q.prop)||snug.has(q.prop)||long.has(q.prop)||full.has(q.clip)?1:.55)){
     const p=thing(q.prop);if(p&&p.mesh.count<64){if(p.g.ground){clash.copy(here).multiply(grasped(q.prop));p.mesh.setMatrixAt(p.mesh.count++,clash)}else write(p.mesh,p.mesh.count++,q,place)}
     const o=p?.g.also&&thing(p.g.also);if(o&&o.mesh.count<64)write(o.mesh,o.mesh.count++,q,place)
    }

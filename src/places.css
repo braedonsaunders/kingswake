@@ -13,7 +13,7 @@
 #landfall p .gap{display:block;height:.55em}
 #landfall>b{display:block;margin-top:7px;font:500 15px var(--small);letter-spacing:.09em;color:#e9c684}
 /* Something picked up from the next table. It does not stand in front of anybody. */
-#landfall.aside{left:26px;top:auto;bottom:clamp(120px,19vh,190px);transform:none;text-align:left;width:min(400px,34vw)}
+#landfall.aside{left:26px;top:auto;bottom:calc(clamp(190px,26vh,250px) + var(--ills,0)*28px);transform:none;text-align:left;width:min(400px,34vw)}
 #landfall.aside::before{inset:-26px -30px -26px -60px;background:radial-gradient(closest-side,rgb(5 12 16/.74),rgb(5 12 16/.5) 55%,transparent)}
 #landfall.aside small{font-size:13px;letter-spacing:.2em;margin-left:0}
 #landfall.aside h2{font-size:23px;letter-spacing:.04em}

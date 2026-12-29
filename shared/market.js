@@ -1,6 +1,7 @@
 import {ingredients} from './meals.js'
 import {expendables} from './weapons.js'
 import {herbs} from './medicine.js'
+import {finds} from './materials.js'
 // What the eighteen harbours make, what they want, and what they pay. Prices are
 // crowns for a hundred, which is one crate. A load moves the price a little and it
 // settles again within a day or so, so a second route is worth having.
@@ -11,19 +12,19 @@ export const lot=100
 export const wares={
  wood:{name:'Timber',base:20,from:'Felled trees'},
  stone:{name:'Stone',base:20,from:'Outcrops and boulders'},
- ore:{name:'Iron',base:50,from:'Red rock'},
+ ore:{name:'Iron',base:50,from:'Outcrops and boulders'},
  food:{name:'Rations',base:30,from:'Gardens, game and kitchens'},
  grain:{name:'Grain',base:30,from:'Good soil'},
  fish:{name:'Fish',base:40,from:'The lake'},
  sugar:{name:'Maple sugar',base:70,from:'Maples in early spring'},
  cloth:{name:'Cloth',base:80,from:'Looms'},
- furs:{name:'Furs',base:100,from:'The back country'},
+ furs:{name:'Furs',base:100,from:'Hunting foxes, hares and raccoons'},
  tools:{name:'Tools',base:120,from:'A forge'},
  powder:{name:'Powder',base:95,from:'Gunsmith’s bench'},
  shot:{name:'Shot',base:75,from:'Gunsmith’s bench'},
  gunparts:{name:'Gun parts',base:280,from:'Gunsmith’s bench'},
  ...Object.fromEntries(Object.entries(expendables).map(([k,{name,base,station}])=>[k,{name,base,from:({table:'Crafting table',kiln:'Bellows furnace',bench:'Weapons bench',gunsmith:'Gunsmith’s bench'})[station]}])),
- ...ingredients,...herbs
+ ...ingredients,...herbs,...finds
 }
 export const wareKeys=Object.keys(wares)
 // Made here, cheap. Wanted here, dear. Anything else they will take off your
@@ -56,7 +57,7 @@ const depth=id=>give[shores[id]?.kind]||.02
 // Small specialist trades alongside the staple cargoes. Two suppliers
 // and three distinct buyers, distributed along the lake.
 const specialist={}
-for(const [i,k] of Object.keys({...expendables,...ingredients,...herbs}).entries()){
+for(const [i,k] of Object.keys({...expendables,...ingredients,...herbs,...finds}).entries()){
  const ports=Object.keys(trades)
  specialist[k]=[0,5,9,12,15].map(n=>ports[(i*7+n)%ports.length])
 }

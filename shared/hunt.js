@@ -2,8 +2,8 @@
 // Body dimensions in metres (half width, half length and back height).
 // Antlers, tails and the gap under a belly don't take a shot.
 export const quarry={
- bear:   {hp:166,body:[.35,.66,1.04],head:[.61,.9,.23],warn:12,stand:6,run:6.7,meat:10,pelt:3},
- moose:  {hp:135,body:[.43,.98,1.88],head:[1.08,1.83,.32],warn:10,stand:5,run:7.3,meat:14,pelt:2},
+ bear:   {hp:166,body:[.35,.66,1.04],head:[.61,.9,.23],warn:12,stand:6,run:6.7,meat:10,skin:['bearskin',2]},
+ moose:  {hp:135,body:[.43,.98,1.88],head:[1.08,1.83,.32],warn:10,stand:5,run:7.3,meat:14,skin:['moosehide',2]},
  wolf:   {hp:52,body:[.23,.46,.78],head:[.45,.77,.19],warn:18,stand:15,run:7.6,meat:1,pelt:2},
  deer:   {hp:40,body:[.28,.59,1.14],head:[.53,1.32,.21],run:8.2,meat:7,hide:1},
  fox:    {hp:22,body:[.15,.3,.43],head:[.29,.42,.13],run:6.2,furs:2},
@@ -22,9 +22,9 @@ export const bodyHeight=e=>e.beast?quarry[e.kind].body[2]*e.scale:1.9
 export const threats=v=>Object.values(v?.tracks||{}).filter(e=>e.hp>0&&e.target)
 
 export function butcher(kind,knife=false){
- const {meat,hide,pelt,furs}=quarry[kind],goods={}
+ const {meat,hide,pelt,furs,skin:own}=quarry[kind],goods={}
  if(meat)goods.meat=meat
- const skin=hide?'hide':pelt?'pelt':'furs'
- goods[skin]=(hide||pelt||furs)+(knife?1:0)
+ const [skin,n]=own||(hide?['hide',hide]:pelt?['pelt',pelt]:['furs',furs])
+ goods[skin]=n+(knife?1:0)
  return goods
 }

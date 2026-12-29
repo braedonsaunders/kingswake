@@ -1,3 +1,4 @@
+import {betterOf} from './materials.js'
 // Times are seconds to recover and seconds to contact. Reach is measured
 // from the player. Gear lives with its owner. Missiles travel as cargo.
 const arm=(name,brief,desc,reach,delay,contact,power,heavy,damage,cost,sound)=>({
@@ -41,7 +42,7 @@ export const isAmmo=k=>Object.hasOwn(expendables,k)
 export const isThrown=k=>Object.hasOwn(thrown,k)
 export const trap=k=>isThrown(k)&&thrown[k].tech==='traps'
 export const weaponGrade=(p,k)=>Math.min(3,+p.gear?.[k]||0)
-export const weaponCost=(p,k,cost)=>{const g=weaponGrade(p,k);return g?Object.fromEntries(Object.entries(cost).map(([m,n])=>[m,Math.ceil(n*(.5+.5*g))])):cost}
+export const weaponCost=(p,k,cost)=>{const g=weaponGrade(p,k);return g?betterOf(cost,g,k):cost}
 export const conditionFactor=(p,k)=>.65+.0035*(p.condition?.[k]??100)
 export function edgeFactor(p,k){
  if(k==='sword'&&p.gear?.steel)k='steel'

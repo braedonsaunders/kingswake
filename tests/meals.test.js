@@ -77,7 +77,7 @@ test('two effects, renewals, expiry, real healing and warmth, and no time lost w
 })
 test('butchery by animal, markets, weights and one model for each serving or ingredient',()=>{
  assert.deepEqual(butcher('deer',true),{meat:7,hide:2})
- for(const k of ['bear','wolf','moose'])assert.ok(butcher(k).pelt)
+ for(const [k,skin] of [['bear','bearskin'],['wolf','pelt'],['moose','moosehide']])assert.equal(butcher(k)[skin],2,k)
  assert.ok(butcher('hare').meat<butcher('deer').meat)
  for(const k in ingredients){
   assert.ok(wares[k].base)
