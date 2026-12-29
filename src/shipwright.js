@@ -1074,10 +1074,17 @@ function company(root,s,k,deck,detail,wheel){
 // Where a friend stands who is not steering: to one side of the wheel, and then the other.
 export const berth=(i,half,width)=>[(i%2?-1:1)*min(1.45,width(.72)-.55),.95-(i>>1)*1.1]
 // Where the captain's eye is, standing behind the wheel.
-export const lookout=(h,hull)=>[0,h.H*1.32+form(hull).castle+1.78,h.L*.38+1.42]
+export const lookout=(h,hull)=>[0,form(hull).floorY+1.66,h.L*.38+.56]
 // The player's own gloves on the rim, for the view from behind the wheel, and
 // the arms that belong to them: a cuff, an elbow that hangs, and a shoulder
 // just out of sight.
+export function wheelGrip(g,heel,shoulder,e,rudder,wheel,eye){
+ const a=clamp(-rudder*.85,-.75,.75)+(e>0?.86:pi-.86),R=.365,q=e>0?a:a-pi
+ g.position.set(wheel[0]+cos(a)*R,wheel[1]+sin(a)*R,wheel[2]+.01)
+ g.rotation.set(0,0,q)
+ heel.set(.002*e*cos(q)+.08*sin(q),.002*e*sin(q)-.08*cos(q),.027).add(g.position)
+ shoulder.set(eye[0]+e*.23,eye[1]-.3,eye[2]+.04)
+}
 function gauntlets(root,wheel,eye){
  const long=.66,cut=.3
  const pair=sides.map(e=>{
@@ -1095,13 +1102,10 @@ function gauntlets(root,wheel,eye){
  return (s,on)=>pair.forEach(({g,fore,upper},i)=>{
   g.visible=fore.visible=upper.visible=on
   if(!on)return
-  const e=i?1:-1,a=clamp(-s.rudder*.85,-.75,.75)+(e>0?.86:pi-.86),R=.365,q=e>0?a:a-pi
-  g.position.set(wheel[0]+cos(a)*R,wheel[1]+sin(a)*R,wheel[2]+.01)
-  g.rotation.set(0,0,q)
-  heel.set(.002*e*cos(q)+.08*sin(q),.002*e*sin(q)-.08*cos(q),.027).add(g.position)
-  shoulder.set(eye[0]+e*.23,eye[1]-.3,eye[2]+.04)
-  // Both bones the same length, as long as the deck between them asks for.
-  way.subVectors(shoulder,heel);const d=way.length(),bone=max(.36,d*.54),h=Math.sqrt(max(0,bone*bone-d*d/4))
+  const e=i?1:-1
+  wheelGrip(g,heel,shoulder,e,s.rudder,wheel,eye)
+  // Stand close enough to grip even the lowest spoke with a bent elbow.
+  way.subVectors(shoulder,heel);const d=way.length(),bone=.33,h=Math.sqrt(max(0,bone*bone-d*d/4))
   way.divideScalar(d);sag.set(e*.55,-1,0);sag.addScaledVector(way,-sag.dot(way)).normalize()
   elbow.copy(heel).addScaledVector(way,d/2).addScaledVector(sag,h)
   fore.position.copy(heel);lay(fore,heel,elbow,1,bone*1.05/long)
