@@ -65,18 +65,17 @@ test('brief controls expire per tool, duplicate prompts collapse, off stays off'
  g.options.controlHints='off';assert.deepEqual(footHints(g),[])
 })
 
-test('every consumable reports both health and hunger effects before use',()=>{
+test('every food and medicine says what it does before it is used, and nothing it does not do',()=>{
  for(const k of items){
-  const line=consumeEffects(k)
-  assert.match(line,/Health/i,k+' missing health effect')
-  assert.match(line,/Hunger/i,k+' missing hunger effect')
+  const line=consumeEffects(k);assert.doesNotMatch(line,/\+0/,k)
+  if(k==='food'||k==='stew')assert.match(line,/Hunger \+\d/,k)
  }
- assert.match(consumeEffects('dressing'),/Health \+35.*Hunger \+0/)
- assert.match(consumeEffects('trailbread'),/Health \+32.*Hunger \+46/)
- assert.match(consumeEffects('food'),/Health \+0.*Hunger \+32/)
- assert.match(consumeEffects('stew'),/Health \+0.*Hunger \+65/)
- assert.match(consumeEffects('roast'),/Health \+1\/2 s.*Hunger \+35/)
- assert.match(consumeEffects('poultice'),/Health \+60 over 20 s.*Hunger \+0/)
+ assert.equal(consumeEffects('dressing'),'Health +35.')
+ assert.equal(consumeEffects('trailbread'),'Health +32 over 5 s · Hunger +46.')
+ assert.equal(consumeEffects('food'),'Hunger +32.')
+ assert.equal(consumeEffects('stew'),'Hunger +65.')
+ assert.match(consumeEffects('roast'),/Health \+1 every 2 s.*Hunger \+35/)
+ assert.equal(consumeEffects('poultice'),'Health +60 over 20 s.')
  assert.equal(consumeEffects('wood'),'')
 })
 
