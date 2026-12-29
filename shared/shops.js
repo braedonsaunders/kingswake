@@ -1,3 +1,5 @@
+import {lookOf,tidyLook,wardrobe,hats,kindOf,slotOf} from './looks.js'
+import {armour,isArmour,piecePower} from './armour.js'
 import {medicines,herbs} from './medicine.js'
 import {dishes,benefits} from './meals.js'
 import {finds} from './materials.js'
@@ -83,6 +85,51 @@ function groceries(s){
  for(const [k,sell] of Object.entries(bought))list.push({k,sell,qty:k==='fish'||k==='berries'?3:k==='meat'?2:1,role:1,onlySell:true,desc:'The store buys these from travellers.'})
  return list
 }
+const hatNames=['Felt hat','Straw hat','Tricorne','Top hat','Tuque','Flat cap','Peaked cap','Sou’wester','Fur hat','Iron hat']
+const dyes=[0x385668,0x516038,0x286759,0x893934,0x4a4e69,0x37483c,0x9d642e,0x485268,0x416379,0x974931,0x323237,0xaba08e,0x682e49,0x365659,0x2f5348,0x725442,0x764636,0x54454b]
+function clothes(s,port){
+ const list=[{k:'lined.'+port.id,name:port.name+' pilot coat',wear:'jacket',tint:dyes[s.n],base:14,desc:'A wool lining adds 24 warmth in the cold.'}]
+ for(const [wear,w] of Object.entries(wardrobe)){
+  if(w.arms)continue
+  const at=slotOf(wear)
+  if(!s.large&&['gown','suit','frockdress','waistcoat','robe','bodice','dress'].includes(wear)&&(s.n+wear.length)%3)continue
+  const desc=at==='feet'?'Wear these in place of your boots.':at==='whole'?'Wear this instead of a shirt and trousers.':at==='over'?'Wear this over your clothes.':'Change your '+(at==='legs'?'trousers.':'shirt.')
+  list.push({k:'wear.'+wear,wear,name:w.label,base:({feet:6,over:8,whole:10})[at]||4,desc})
+ }
+ for(const [i,hat] of hats.entries())list.push({k:'hat.'+hat,hat,name:hatNames[i],base:3+(i%4),desc:'Wear it in place of your hat.'})
+ for(const [k,a] of Object.entries(armour)){
+  if(a.free||!s.large&&(a.make==='mail'||k==='heater'))continue
+  const {guard,shot,warm,breath}=piecePower(k)
+  const desc=a.at==='shield'?'Spend '+Math.round(100-100*breath)+'% less stamina to block.':'Stop '+guard+'% of cuts and '+shot+'% of shots and add '+warm+' warmth.'
+  list.push({k,base:({quilt:7,hide:10,fur:13,mail:19})[a.make]*(a.at==='body'?2:1)|| (k==='targe'?14:25),desc})
+ }
+ return list
+}
+export const clothesOf=p=>lookOf(p,true)
+export function ownsClothes(p,o){
+ const l=clothesOf(p)
+ return !!p.closet?.[o.k]||(!o.tint&&(o.hat?l.hat?.name===o.hat:l.wear.includes(o.wear)))
+}
+// Tailoring and the glass use the same fit. Nothing underneath is thrown away.
+export function tryOn(p,o){
+ const l=clothesOf(p),worn={...p.worn}
+ if(isArmour(o.k)){
+  worn[armour[o.k].at]=o.k
+  return {look:l,worn}
+ }
+ if(o.hat){
+  const look=tidyLook({...l,hat:l.hat?.name===o.hat?l.hat:{name:o.hat}})
+  if(!look?.hat)return
+  delete worn.head
+  return {look,worn}
+ }
+ const slot=slotOf(o.wear),wear=l.wear.filter(k=>slotOf(k)!==slot&&(slotOf(k)!=='whole'||slot==='feet'||slot==='over'&&kindOf(k)!=='suit'&&k!=='frockdress'))
+ const look=tidyLook({...l,wear:[o.wear,...wear],...(o.tint?{second:o.tint}:{})})
+ if(!look?.wear.includes(o.wear))return
+ if(slot==='feet')delete worn.feet
+ else if(slot!=='legs')delete worn.body
+ return {look,worn}
+}
 export function cost(s,item){
  return max(1,Math.round(item.base*(1+((s.n*5+item.k.length)%9-4)*.02)))
 }
@@ -99,7 +146,7 @@ export function shopPlan(port,l,row){
  }
  const name=counters[0].keeper.name.split(' ')[1]+[' Arms',' & Co.',' Clothiers'][i]
  const s={id:port.id+'.'+kind,kind,name,n,large,door,ceiling:3.22,solid,counters,f,displays:[]}
- s.list=i===0?armoury(s):grocery?groceries(s):[]
+ s.list=i===0?armoury(s):grocery?groceries(s):clothes(s,port)
  // A rail across each end keeps the space behind the till private.
  solid.push({x:0,z:(z+.43-Z)/2,w:l.w,d:z+.43+Z})
  const side=s.side={x:f*(X-.72),z:(z+Z)/2+.14,w:.6,d:min(3.2,Z-z-1.18)}
@@ -111,6 +158,16 @@ export function shopPlan(port,l,row){
    s.displays.push({k:drug?'tonic':'bannock',x:c.x+Math.sign(c.x)*c.w*.26,y:1.18,z:c.z})
   }
   for(const [i,k] of ['rope','bannock','oil','cordial'].entries())for(const j of [-1,0,1])s.displays.push({k,x:side.x,y:.7+i*.5,z:side.z+f*j*side.d*.23,side:true})
+ }
+ if(i===2){
+  for(const [j,k] of [s.list[0].k,'wear.gansey','furCoat'].entries()){
+   const x=(j-1)*min(1.55,X*.58)
+   s.displays.push({x,y:1.29,z:-Z+.95,k,stand:true})
+  }
+  for(const [j,k] of ['felt','tuque','topper','straw'].entries())for(const h of [-1,0,1]){
+   s.displays.push({x:side.x,y:[.56,1.04,1.54,2.04][j]+.09,z:side.z+f*h*side.d*.28,k:'hat.'+k,side:true})
+  }
+  s.displays.push({x:counters[0].x+f*1.15,y:1.14,z,k:'hat.fur'})
  }
  if(!i){
   const long=s.list.filter(o=>['musket','scatter','rifle','repeater'].includes(o.k))

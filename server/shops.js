@@ -5,7 +5,8 @@ import {fits} from '../shared/goods.js'
 import {stowable,hasGear} from '../shared/equipment.js'
 import {newItem} from '../shared/kit.js'
 import {vendorsOf,absent,townKey} from '../shared/citizens.js'
-import {shopHours,shopAt,openShop,cost,buyingPrice,shopDay,remaining,counterAt} from '../shared/shops.js'
+import {isArmour} from '../shared/armour.js'
+import {clothesOf,ownsClothes,tryOn,shopHours,shopAt,openShop,cost,buyingPrice,shopDay,remaining,counterAt} from '../shared/shops.js'
 
 // Only the count sold has to travel with the lake. A delivery at seven
 // replenishes the shelves. The till carries over, even when it is empty.
@@ -51,6 +52,26 @@ export function shopAction(world,p,a){
   return reply(7+n%2,'Received '+gold+' crowns')
  }
  if(a.op!=='buy'||o.onlySell)return
+ if(o.wear||o.hat){
+  const fit=tryOn(p,o),owned=ownsClothes(p,o)
+  if(!fit)return world.msg('This style does not fit.','',p.id)
+  if(!owned){
+   if(remaining(w,s,o)<=0)return world.msg('Sold out until tomorrow.','',p.id)
+   if(!move(p,till,{gold:price}))return reply(9)
+   book.sold[k]=(book.sold[k]||0)+1
+  }
+  const old=clothesOf(p),closet=p.closet??={}
+  for(const n of old.wear)closet['wear.'+n]=true
+  if(old.hat)closet['hat.'+old.hat.name]=true
+  closet[k]=true
+  Object.assign(p,fit)
+  if(o.tint)p.lining=true
+  return reply(5,owned?'Worn':'Paid '+price+' crowns')
+ }
+ if(isArmour(k)&&hasGear(p,k)){
+  p.worn=tryOn(p,o).worn
+  return reply(5,'Worn')
+ }
  if(remaining(w,s,o)<=0)return world.msg('Sold out until tomorrow.','',p.id)
  if(equipment&&hasGear(p,k)&&!(k==='axe'&&!p.gear.axe))return world.msg('You have one already.','',p.id)
  if(p.gold<price)return reply(9)
@@ -65,6 +86,7 @@ export function shopAction(world,p,a){
  if(equipment){
   if(!move(p,till,{gold:price}))return
   p.gear[k]=1
+  if(isArmour(k))p.worn=tryOn(p,o).worn
  }else{
   if(!good(k))return
   till.goods[k]=qty

@@ -64,6 +64,7 @@ export function wearing(p){
   const a=armour[k],m=makes[a.make],f=part[at];seen.add(a.make)
   o.guard+=m.guard*f*share(p,k);o.shot+=m.shot*f*share(p,k);o.warm+=m.warm*f;o.weight+=m.weight*f
  }
+ if(p.lining&&p.look?.wear?.includes('jacket')&&!wornOf(p,'body'))o.warm+=24
  if(seen.size===1&&!seen.has(''))o.set=[...seen][0]
  o.weight+=armour[wornOf(p,'shield')].weight
  for(const k of ['guard','shot','warm','weight'])o[k]=Math.round(o[k]*10)/10

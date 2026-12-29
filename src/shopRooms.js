@@ -4,6 +4,7 @@ import {shell} from './portsInn.js'
 import {lookOf} from './portsInnLooks.js'
 import {fielded} from './portsTrades.js'
 import {atmosphere} from './portsAir.js'
+import {garment} from './garment.js'
 import {firearm} from './firearms.js'
 import cast from './gunCast.js'
 import {size} from './props.js'
@@ -127,6 +128,35 @@ function general(b,s){
   b.put(c.role===1?'scale':'herbs',c.x-f*c.w*.32,1.044,c.z,0,.72)
  }
 }
+function cloth(root,b,l){
+ const s=l.shop,z0=-l.d/2+.84,span=min(4.8,l.w-1)
+ b.box('oak',oak,0,.032,z0,span,.16,.89)
+ b.box('oak',honey,0,2.15,z0,span,.071,.75)
+ for(const f of sides)b.box('oak',oak,f*(span/2-.05),.19,z0,.093,2,.69)
+ for(const j of [-2,-1,0,1,2])b.put('bolts',span*j*.188,2.225,z0,0,.58)
+ for(const d of s.displays){
+  const {x,y,z,k}=d
+  if(!d.stand){
+   const name='hat_'+k.slice(4)
+   b.put(name,x,y-.09,z,d.side?-s.f*PI/2:0,min(1,.41/size(name)[0]))
+   continue
+  }
+  b.round('oak',oak,x,.192,z,.31,.09,.25)
+  b.round('brass',brass,x,.28,z,.035,1.36)
+  b.round('oak',honey,x,1.55,z,.091,.13,.073)
+  b.round('oak',honey,x,1.68,z,.042,.058)
+  const o=s.list.find(o=>o.k===k)
+  const cut=garment(k,'m',o.wear&&{wear:o.wear,tint:o.tint||0x9a4737})
+  cut.ready.then(()=>{
+   const shown=cut.userData.shown
+   if(root.userData.gone){shown.geometry.dispose();return}
+   shown.castShadow=false
+   cut.position.set(x,.085,z)
+   cut.rotation.y=PI
+   root.add(cut)
+  })
+ }
+}
 function furnish(l,site,palette){
  const b=new Mason(),{shop:s,w,d}=l,{counters,side,f}=s,Z=d/2,look=lookOf(site.d.port.id)
  shell(b,site.l,{w,d,...s},look,1)
@@ -144,6 +174,7 @@ function furnish(l,site,palette){
  b.lamp(0,2.6,z,1.16,{glow:2})
  const root=new T.Group()
  if(s.kind==='gun')guns(root,b,l)
+ else if(s.kind==='cloth')cloth(root,b,l)
  else{
   for(const c of counters){
    const m=b.at(c.x,0,-Z+.68)
@@ -159,8 +190,11 @@ function furnish(l,site,palette){
  return root
 }
 function release(root){
+ root.userData.gone=true
+ const room=root.getObjectByName('Shop interior')
+ if(room)room.userData.gone=true
  root.traverse(m=>{
-  if(!m.isGoods&&!m.geometry?.userData.shared)m.geometry?.dispose()
+  if(!m.isGoods&&m.layers.mask&&m.visible&&!m.geometry?.userData.shared)m.geometry?.dispose()
   if(m.release)m.release()
  })
  root.removeFromParent()

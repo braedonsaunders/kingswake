@@ -1,7 +1,11 @@
 import './shopBook.css'
 import {gearName,hasGear,stowable} from '../shared/equipment.js'
 import {cargoNames} from '../shared/goods.js'
-import {shopAt,openShop,sign,cost,remaining,buyingPrice,counterAt,hours} from '../shared/shops.js'
+import {paintCards} from './wearCards.js'
+import {turntable} from './pack.js'
+import {hats} from '../shared/looks.js'
+import {isArmour} from '../shared/armour.js'
+import {clothesOf,ownsClothes,tryOn,shopAt,openShop,sign,cost,remaining,buyingPrice,counterAt,hours} from '../shared/shops.js'
 import {tackle} from './anglingUI.js'
 import {icon} from './icons.js'
 
@@ -10,15 +14,39 @@ const picture=k=>k==='spoon'?tackle[2]:k==='rope'?'<svg viewBox="0 0 64 64">'+[0
 const ownedTackle=(p,k)=>p.angling?.[k]||k==='spoon'&&p.angling?.xp>=12
 const title=k=>k==='axe'?'Hardwood axe':cargoNames[k]?cargoNames[k][0].toUpperCase()+cargoNames[k].slice(1):gearName(k)
 export function makeShops(g,{send,modal,note,page,active}){
- let shop,clerk,latest=''
+ let shop,clerk,latest='',glass
+ function mirror(o){
+  const host=document.querySelector('.shop-glass')
+  if(!host)return
+  const p=g.p,fit=o&&tryOn(p,o)
+  if(o&&!fit)return
+  const model={...p,...fit,gear:{...p.gear},tool:'hands',aim:false,guard:false}
+  if(o&&isArmour(o.k))model.gear[o.k]||=1
+  const shield=o&&['targe','heater'].includes(o.k)
+  glass??=turntable()
+  glass.attach(host,shield?o.k:'me',model.gear,model,true)
+  host.querySelector('b').textContent=o?o.name||title(o.k):'Mirror'
+  glass.render(g.clock)
+ }
  const tell=(op,k,role=clerk.role)=>send('shop',{op,k,role,id:shop.id})
  const button=(op,k,label,gold,disabled)=>`<button data-counter="${op}" data-key="${k}" ${disabled?'disabled':''}>${label}${gold?' <b>'+gold+'</b>'+icon('gold'):''}</button>`
  function draw(){
   const s=shop,p=g.p,root=document.querySelector('.shop-list')
   if(!root)return
+  const stamp=JSON.stringify([g.w.shops?.[s.id],p.gold,p.gear,p.issued,p.goods,p.condition,p.angling,p.look,p.closet,Math.floor((g.w.time-80)/2400)])
+  if(stamp===latest)return
   const list=clerk.role===2?[...s.list].sort((a,b)=>b.role-a.role):s.list
   const html=list.map(o=>{
-   const {k,qty=1}=o,gear=stowable(k)||o.tackle,have=o.tackle?ownedTackle(p,k):gear?hasGear(p,k)&&!(k==='axe'&&!p.gear.axe):p.goods[k]||0
+   const {k,qty=1}=o
+   if(s.kind==='cloth'){
+    const suit=o.wear||o.hat
+    if(suit&&!tryOn(p,o))return ''
+    const mine=suit?ownsClothes(p,o):hasGear(p,k),left=remaining(g.w,s,o)
+    const pic=o.wear?`<canvas data-w="${o.wear}"></canvas>`:o.hat?`<canvas data-h="${hats.indexOf(o.hat)}"></canvas>`:picture(k)
+    const act=button('buy',k,mine?'Wear':left?'Buy':'Sold out',mine||!left?0:cost(s,o),!mine&&!left)
+    return `<div class="shop-row" data-shelf="${k}">${pic}<div><b>${o.name||title(k)}</b><small>${o.desc}</small></div>${button('try',k,'Try on')}${act}</div>`
+   }
+   const gear=stowable(k)||o.tackle,have=o.tackle?ownedTackle(p,k):gear?hasGear(p,k)&&!(k==='axe'&&!p.gear.axe):p.goods[k]||0
    const left=remaining(g.w,s,o),owned=gear&&have
    if(o.onlySell&&have<qty)return ''
    const buy=owned&&p.condition?.[k]<100?button('repair',k,'Repair',3):owned?button('buy',k,'Owned',0,true):o.onlySell?'':button('buy',k,left?'Buy':'Sold out',left?cost(s,o):0,!left)
@@ -27,10 +55,14 @@ export function makeShops(g,{send,modal,note,page,active}){
   }).join('')
   const purse=document.querySelector('.shop-money')
   purse.textContent=p.gold+' crowns'
-  if(html===latest)return
-  latest=html
+  latest=stamp
   const scroll=root.scrollTop,focus=document.activeElement?.dataset
   root.innerHTML=html
+  if(s.kind==='cloth'){
+   paintCards(root,clothesOf(p))
+   const pilot=root.querySelector('[data-shelf^="lined."]')
+   if(pilot)paintCards(pilot,{...clothesOf(p),second:s.list[0].tint})
+  }
   root.scrollTop=scroll
   if(focus?.counter)root.querySelector(`[data-counter="${focus.counter}"][data-key="${focus.key}"]`)?.focus({preventScroll:true})
  }
@@ -39,9 +71,12 @@ export function makeShops(g,{send,modal,note,page,active}){
   clerk=c
   page()
   latest=''
-  modal(s.name,`<div class="shop-head"><span class="shop-said">${c.keeper.name}</span><b class="shop-money"></b></div><div class="shop-list"></div>`,sign[s.kind]+'   ·   '+hours,true)
+  const goods='<div class="shop-list"></div>'
+  const shelves=s.kind==='cloth'?'<div class="shop-fitting"><div class="shop-glass"><b>Mirror</b></div>'+goods+'</div>':goods
+  modal(s.name,`<div class="shop-head"><span class="shop-said">${c.keeper.name}</span><b class="shop-money"></b></div>${shelves}`,sign[s.kind]+'   ·   '+hours,true)
   draw()
   const root=document.querySelector('.shop-list')
+  if(s.kind==='cloth')mirror()
   if(s.kind==='general'){
    const tabs=document.createElement('nav')
    tabs.className='shop-tabs'
@@ -55,7 +90,10 @@ export function makeShops(g,{send,modal,note,page,active}){
   }
   root.onclick=e=>{
    const b=e.target.closest('[data-counter]')
-   if(b)tell(b.dataset.counter,b.dataset.key)
+   if(!b)return
+   if(b.dataset.counter==='try')return mirror(s.list.find(o=>o.k===b.dataset.key))
+   if(s.kind==='cloth')mirror(s.list.find(o=>o.k===b.dataset.key))
+   tell(b.dataset.counter,b.dataset.key)
   }
   tell('hello')
  }
@@ -67,7 +105,11 @@ export function makeShops(g,{send,modal,note,page,active}){
    if(label)label.textContent=said
    else note(said)
   },
-  update(){if(active()&&shop)draw()},
+  update(){
+   if(!active()||!shop)return
+   draw()
+   if(shop.kind==='cloth')glass?.render(g.clock)
+  },
   offer(){
    const town=g.townAt(),q=g.walker,here=shopAt(town,q,1.8)
    if(!here)return
@@ -90,6 +132,10 @@ export function makeShops(g,{send,modal,note,page,active}){
    if(hit){
     const o=s.list.find(o=>o.k===hit.k)
     if(o){
+     if(s.kind==='cloth'&&(o.wear||o.hat)){
+      if(!tryOn(g.p,o))return
+      if(ownsClothes(g.p,o))return {text:'Wear '+o.name,go:()=>send('shop',{op:'buy',k:o.k,id:s.id})}
+     }
      const have=o.tackle?ownedTackle(g.p,o.k):stowable(o.k)&&hasGear(g.p,o.k),left=remaining(g.w,s,o),name=(o.name||title(o.k))+(o.qty>1?' × '+o.qty:'')
      const price=cost(s,o)+' crowns'
      if(have||!left)return {text:name+'  ·  '+price+'  ·  '+(have?'Owned':'Sold out'),go:()=>c&&enter(s,c)}

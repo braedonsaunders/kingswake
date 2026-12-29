@@ -126,3 +126,39 @@ test('supplies, tackle and the druggist share one till',async()=>{
  assert.ok(saved.people.store.angling.rope)
  assert.equal(saved.people.store.guards.drowsy,45)
 })
+test('every garment fits somebody, and the mirror keeps their original belongings',async()=>{
+ const {wardrobe,hats,lookOf}=await import('../shared/looks.js'),{armour,wearing}=await import('../shared/armour.js')
+ const {tryOn}=await import('../shared/shops.js'),stock=new Set()
+ const p=world.add('cloth','Kit'),other={look:{...lookOf(p),sex:'w',face:'w04'}}
+ for(const town of towns){
+  const s=town.shops.find(l=>l.shop.kind==='cloth').shop
+  for(const o of s.list){
+   assert.ok(tryOn(p,o)||tryOn(other,o),o.k)
+   stock.add(o.k)
+  }
+ }
+ for(const [k,w] of Object.entries(wardrobe))if(!w.arms)assert.ok(stock.has('wear.'+k),k)
+ for(const hat of hats)assert.ok(stock.has('hat.'+hat),hat)
+ for(const [k,a] of Object.entries(armour))if(!a.free)assert.ok(stock.has(k),k)
+ const lot=d.shops.find(l=>l.shop.kind==='cloth'),store=lot.shop,b=books(world.w,store)
+ const buy=k=>world.action(p,{type:'shop',op:'buy',id:store.id,k})
+ p.travel=point(d,lot,0,store.counters[0].z+1.4)
+ give(p,{gold:90})
+ const total=p.gold+b.gold,old=JSON.stringify(p)
+ assert.ok(tryOn(p,store.list[0]).look.wear.includes('jacket'))
+ assert.equal(JSON.stringify(p),old)
+ buy(store.list[0].k)
+ assert.equal(wearing(p).warm,24)
+ buy('furCoat')
+ assert.equal(p.worn.body,'furCoat')
+ assert.equal(wearing(p).warm,45)
+ buy('wear.gansey')
+ assert.ok(p.look.wear.includes('gansey'))
+ const balance=p.gold
+ buy('wear.shirt')
+ assert.equal(p.gold,balance)
+ assert.ok(p.look.wear.includes('shirt')&&p.gear.furCoat)
+ assert.equal(total,p.gold+b.gold)
+ const saved=new World(JSON.parse(JSON.stringify(world.save())))
+ assert.ok(saved.people.cloth.closet['wear.gansey'])
+})

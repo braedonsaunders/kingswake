@@ -14,3 +14,13 @@
 @media(max-width:680px){.shop-row{flex-wrap:wrap}.shop-row>div{min-width:55%}.shop-row>img{width:45px;height:45px}.shop-row small{font-size:14px}}
 canvas.drowsy{filter:blur(2.5px)}
 .shop-tabs{display:flex;gap:12px;margin-bottom:8px}.shop-tabs button{flex:1}.shop-tabs+.shop-list{max-height:47vh}
+.shop-fitting{display:grid;grid-template-columns:28% 1fr;gap:18px}
+.shop-fitting .shop-list{max-height:57vh}
+.shop-row>canvas{width:58px;height:58px}
+.shop-glass{background:radial-gradient(ellipse at center,#7a7867,#263336 74%);border:5px double #c69355;border-radius:50% 50% 10px 10px / 24% 24% 10px 10px;display:flex;align-items:center;justify-content:center;flex-direction:column-reverse;overflow:hidden}
+.shop-glass b{color:#fce6b5;font-size:17px;padding:6px}
+.shop-glass canvas{width:100%;max-height:49vh;object-fit:contain;cursor:grab;touch-action:none}
+#dialog .shop-fitting button{min-width:70px}
+@media(max-width:830px){.shop-fitting{gap:7px}.shop-fitting .shop-row{flex-wrap:wrap}.shop-fitting .shop-row>div{min-width:60%}}
+#dialog .shop-fitting canvas{position:static;inset:auto;display:block;flex-shrink:0}
+#dialog .shop-glass canvas{height:auto}
