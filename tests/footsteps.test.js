@@ -29,7 +29,7 @@ test('under a stalled server clock a runner spends real elapsed time once, witho
  w.w.time+=.3
  assert.ok(allowance(w,p,10).limit<0)
  now+=12
- assert.equal(allowance(w,p,10).limit,6)
+ assert.equal(allowance(w,p,10).limit,14)
 })
 test('a short movement towards the same side of a post does not authorise crossing it or exceeding the budget',()=>{
  const {D,p,send,events}=pier()
@@ -135,4 +135,40 @@ test('whoever walks at the edge of a dock goes over it, whoever walks along it s
   for(let i=0;i<50;i++)stride(w.atlas,q,4.8*(fx*Math.sin(turn)+lx*Math.cos(turn)),4.8*(fz*Math.sin(turn)+lz*Math.cos(turn)),1/60,v)
   assert.equal(!!q.swim,wet,'at '+turn)
  }
+})
+test('running jumps over open country are never put back, on any screen or connection',()=>{
+ for(const [fps,late] of [[60,0],[144,.4],[30,1.1]]){
+  const events=[],w=new World(null,e=>events.push(structuredClone(e))),p=w.add('w','Walker'),v=w.w.province,chart=w.atlas
+  w.action(p,{type:'expedition',op:'land',port:'west'});p.first={s:1}
+  let seed=7;const roll=()=>(seed=(seed*1664525+1013904223)>>>0)/4294967296
+  let hops=0
+  for(let n=0;n<8;n++){
+   let q=null
+   while(!q){const c=chart.ports[n%chart.ports.length],x=c.x+(roll()-.5)*300,z=c.z+(roll()-.5)*300,at={x,z,y:chart.height(x,z),yaw:0,pitch:0,steps:0};if(at.y>.8&&walkable(chart,at,x+.1,z,v)&&!at.swim)q=at}
+   for(const k of ['gang','aboard','posture'])delete p.travel[k]
+   Object.assign(p.travel,{x:q.x,z:q.z,y:q.y,swim:false,depth:0,wade:0});events.length=0
+   const g={walker:q,clock:0,p,first:{},dock:()=>null},f=footsteps(g),post=[],dt=1/fps;let yaw=roll()*6.28,last=0
+   for(let i=0;i<fps*5&&!q.swim;i++){
+    g.clock+=dt;w.w.time+=dt
+    if(roll()<dt)yaw+=roll()*2-1
+    if(!q.airTime)hops++
+    jump(q,dt,!q.airTime)
+    const x=q.x,z=q.z;stride(chart,q,8.1*Math.sin(yaw),-8.1*Math.cos(yaw),dt,v,{leap:q.lift>0})
+    if(Math.hypot(q.x-x,q.z-z)<dt)yaw+=1.3
+    f.mark(q)
+    if(g.clock-last>.074){last=g.clock;post.push([g.clock+(roll()<.15?late*roll():0),{x:q.x,z:q.z,y:q.y,yaw:0,pitch:0,...f.packet(q)}])}
+    while(post.length&&post[0][0]<=g.clock)walkTo(w,p,JSON.parse(JSON.stringify(post.shift()[1])),false)
+   }
+   assert.deepEqual(events.filter(e=>e.correction),[],fps+' frames, late '+late)
+  }
+  assert.ok(hops>30)
+ }
+})
+test('a claimed floor counts only where there is one, and a wall stops every try',()=>{
+ const {p,send,events,w}=pier(),q=p.travel,y=q.y
+ send(q.x,q.z,{y:y+1.2,seq:1});assert.equal(p.travel.y,y)
+ const at={...p.travel};w.w.province.builds.push({x:at.x,z:at.z-1.2,y:at.y,kind:'wall',r:0,done:true})
+ p.walkCredit=6;const n=events.length
+ send(at.x,at.z-2.4,{seq:2,air:.3,y:at.y})
+ assert.equal(events.length,n+1);assert.equal(p.travel.z,at.z)
 })

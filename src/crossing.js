@@ -398,8 +398,8 @@ export async function crossing(g,view,api){
  function told(role){const t=g.quests.ready(role);return t&&(t.record||g.quests.state().track===t.id||g.first.step!==0&&!realmBook.business(g,role))?t:null}
  function pose(off){
   if(boarding>g.clock)return
-  const {x,z,yaw,pitch,depth}=g.walker
-  move('move',{x,z,yaw,pitch,depth,posture:posture(g.walker),...g.footsteps.packet(g.walker),...g.walker.rung?{rung:g.walker.y,...typeof off==='string'?{off}:{}}:{},deck:g.walker.deck?{id:g.walker.deck.id,x:g.walker.deck.x,z:g.walker.deck.z,yaw:g.walker.deck.yaw}:undefined,tool:g.p.tool,guard:g.p.guard,aim:!!g.aim})
+  const {x,y,z,yaw,pitch,depth}=g.walker
+  move('move',{x,z,y,yaw,pitch,depth,posture:posture(g.walker),...g.footsteps.packet(g.walker),...g.walker.rung?{rung:g.walker.y,...typeof off==='string'?{off}:{}}:{},deck:g.walker.deck?{id:g.walker.deck.id,x:g.walker.deck.x,z:g.walker.deck.z,yaw:g.walker.deck.yaw}:undefined,tool:g.p.tool,guard:g.p.guard,aim:!!g.aim})
   last=g.clock
  }
  // Pushing and getting nowhere. Against a wall that is only fair. In a corner

@@ -7,8 +7,10 @@ export function footsteps(g){
  let last=null,path=[],seq=0,ack=0,offset,wasX,wasZ,wasY
  function mark(q){
   if(q!==last){path=[];last=q}
-  const end=path.at(-1)
-  if(path.length<10&&(!end||end[0]!==q.x||end[1]!==q.z||end[2]!== (q.depth||0)))path.push(q.airTime?[q.x,q.z,q.depth||0,q.airTime]:[q.x,q.z,q.depth||0])
+  const end=path.at(-1),at=q.airTime?[q.x,q.z,q.depth||0,q.airTime]:[q.x,q.z,q.depth||0]
+  if(end&&end[0]===q.x&&end[1]===q.z&&end[2]===at[2])return
+  // A quick screen draws many frames to a message. The last place always counts.
+  if(path.length<20)path.push(at);else path[19]=at
  }
  function advance(chart,q,dx,dz,dt,v,options){
   const ship=besidePier(chart,v,g.p,q,v.berths),dock=ship===g.p.ship?g.dock():gangway(chart,v,ship),n=Math.max(1,Math.ceil(Math.hypot(dx,dz)*dt/.18))
