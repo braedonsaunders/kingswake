@@ -9,6 +9,7 @@ import {hitsPier} from '../shared/pierStrike.js'
 import {bearingIce} from '../shared/ice.js'
 import {fitsPier} from '../shared/flotilla.js'
 import {register,commissionError,commission,prizeHull,vacant,westSlip} from './flotilla.js'
+import {steerTraffic} from './rightOfWay.js'
 import {seaShot,tickWrecks} from './marine.js'
 import {unsold,osricLine} from '../shared/firstLight.js'
 import {release,takeStation,stations,pace} from './stations.js'
@@ -284,7 +285,7 @@ function seize(world,p,s,id){
  if(!merchant(o)||s.aground||s.pilotage||s.hooks>now||p.hp<=0)return msg(world,s,'Cannot board this boat now.')
  const all=w.province.damageAtSea??={},key='t'+id,d=all[key]
  if(d?.seized||d?.plundered||d?.sunk!=null||d?.burn>now)return msg(world,s,'That ship is unavailable.')
- const q=whereAt(o,escapeTime(d,now))
+ const q=Object.assign(whereAt(o,escapeTime(d,now)),w.province.yielding?.[id])
  if(range(q,s)>grapple)return msg(world,s,'Come within '+grapple+' m to board.')
  if(q.pier||Math.abs(s.speed)>4.7)return msg(world,s,q.pier?'Wait until the ship leaves the pier.':'Slow to 9 knots to board.')
  const c=craft[o.k],e=vessel(-++w.fleet.seq,q,o.k==='trader'?'trader':'scow')
@@ -1082,6 +1083,7 @@ export function tickNavy(world){
  const going=founder(world,now),players=combatants(world)
  tickMagpies(world,players)
  if(!players.length){
+  if(world.w.province?.yielding||world.active.size)steerTraffic(world,[],dt)
   if(going)return
   if(f.enemies.length||f.events.length||f.shots.length){
    f.enemies=[];f.shots=f.shots.filter(b=>b.battery)
@@ -1129,6 +1131,7 @@ export function tickNavy(world){
  harbourGuns(world,players)
  for(const e of f.enemies)skipper(world,e,players)
  const ships=[...players.filter(q=>q.active),...f.enemies]
+ steerTraffic(world,ships,dt)
  mines(world,ships)
  for(const s of ships)upkeep(world,s,ships)
  for(const s of players)for(const e of f.enemies)if(e.hp>0)contact(world,s,e)

@@ -3,7 +3,7 @@ import {absent} from '../shared/citizens.js'
 import {founder,escapeTime} from '../shared/marine.js'
 import {rescue} from './foundering.js'
 import * as T from 'three'
-import {craft,around,whereAt} from '../shared/traffic.js'
+import {craft,around,whereAt,boatById} from '../shared/traffic.js'
 import {makeFerries} from './ferries.js'
 import {model,silhouette,variants} from './craft.js'
 import {oar,dispose} from './boatwright.js'
@@ -144,9 +144,17 @@ export function makeTraffic(scene,chart,g,throng,quality,u){
   frustum.setFromProjectionMatrix(M.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse))
   wait-=dt
   if(wait<0||list.more||hypot(ex-cx,ez-cz)>150){around(chart,time,ex,ez,R,list,hypot(ex-cx,ez-cz)>1500?24:2.5);wait=.7;cx=ex;cz=ez}
+  // A boat waiting by an obstruction can be outside the cell she
+  // would otherwise have reached according to the timetable.
+  for(const id in g.w?.province?.yielding){
+   const at=g.w.province.yielding[id]
+   if(hypot(at.x-ex,at.z-ez)<R&&!list.some(o=>o.id===+id)){
+    const o=boatById(chart,+id);if(o)list.push(o)
+   }
+  }
   hulls.length=0
-  if(helm?.vessel&&!helm.yard)for(const s of helm.ships||[])if(s.id>-1000&&!s.boat)hulls.push(s)
-  if(helm?.ashore&&g.p?.ship&&!g.p.ship.yard){const s=g.p.ship;hulls.push({x:s.x,z:s.z,yaw:s.yaw,speed:0,length:24,beam:7})}
+  // The server owns detours round ships, including during a boarding
+  // when the helm no longer supplies a list of enemies.
   for(const q of g.steamers?.list||[])if(q.d<2600)hulls.push({x:q.at.x,z:q.at.z,yaw:q.at.yaw+(q.at.way<0?Math.PI:0),speed:abs(q.at.speed||0),length:47,beam:15})
   if(hulls.length>1)knot();else knots.length=0
   for(const m of far.values())m.count=0
@@ -156,7 +164,14 @@ export function makeTraffic(scene,chart,g,throng,quality,u){
    if(d0?.seized||d0?.plundered||d0?.sunk!=null&&time>d0.sunk+9){const l=live.get(o.id);if(l){strip(l);live.delete(o.id)}continue}
    const l=of(o);l.seen=t;l.damage=d0
    whereAt(o,escapeTime(d0,time),l.s)
-   const s=l.s,c=craft[o.k]
+   const s=l.s,c=craft[o.k],giveWay=g.w?.province?.yielding?.[o.id]
+   if(giveWay){
+    const a=1-exp(-dt*12)
+    l.gx=(l.gx??giveWay.x)+(giveWay.x-(l.gx??giveWay.x))*a
+    l.gz=(l.gz??giveWay.z)+(giveWay.z-(l.gz??giveWay.z))*a
+    l.ga=(l.ga??s.yaw)+wrap(giveWay.yaw-(l.ga??s.yaw))*a
+    Object.assign(s,{x:l.gx,z:l.gz,yaw:l.ga,speed:giveWay.speed,way:giveWay.speed/c.v})
+   }else l.gx=l.gz=l.ga=null
    if(d0?.sunk!=null)Object.assign(s,{x:d0.x,z:d0.z,yaw:d0.yaw,speed:0,way:0})
    if(o.line){const v=laden(o);if(v!==l.variant){l.variant=v;if(l.rig)strip(l)}}
    let d=hypot(s.x+l.ox-ex,s.z+l.oz-ez);if(d>R+80){if(l.rig)strip(l);continue}
@@ -173,7 +188,7 @@ export function makeTraffic(scene,chart,g,throng,quality,u){
     if(l.d<R){ball.center.set(l.x,3,l.z);ball.radius=c.L*.9;if(frustum.intersectsSphere(ball)){
      const m=crowdOf(o.k);if(m.count<64){E.set(0,-l.yaw,.03*sin(t*.9+l.lift)+(o.v>3?.05*s.way:0),'YXZ');M.makeRotationFromEuler(E);const k=1+.55*smooth(l.d,350,1700);M.scale(Q.set(k,k,k));M.setPosition(l.x,.04*sin(t*1.3+l.lift),l.z);m.setMatrixAt(m.count,M);m.geometry.attributes.dye.setXYZ(m.count++,l.dye.r,l.dye.g,l.dye.b)}}}
    }
-   if(l.v>.3&&l.d<980){l.now=time;g.trails?.pass('t'+o.id,l.x,l.z,l.yaw,l.v,c.L,c.B,{past:l.past??=(age,out)=>{whereAt(o,l.now-age,out);out.x+=l.ox;out.z+=l.oz}})}
+   if(l.v>.3&&l.d<980){l.now=time;g.trails?.pass('t'+o.id,l.x,l.z,l.yaw,l.v,c.L,c.B,{past:l.past??=(age,out)=>{if(l.gx!=null){out.x=l.x-sin(l.yaw)*age*l.v;out.z=l.z+cos(l.yaw)*age*l.v}else{whereAt(o,l.now-age,out);out.x+=l.ox;out.z+=l.oz}}})}
    if(d0?.sunk==null&&dark>.01&&nl<cap&&(o.seed%5||s.stop||!o.sails)){const h=l.rig?.proto.lamp||[0,o.k==='trader'?4.2:o.k==='canoe'?1.1:1.9,c.L*.4],q=cos(l.yaw),e=sin(l.yaw);for(let i=0;i<2;i++)lamps.site.setXYZW(nl*2+i,l.x+q*h[0]-e*h[2],h[1]+.05,l.z+e*h[0]+q*h[2],(o.seed%97)/97);nl++}
   }
   lamps.mesh.geometry.instanceCount=nl*2;lamps.mesh.visible=nl>0;if(nl)lamps.site.needsUpdate=true;lamps.material.uniforms.power.value=dark;lamps.material.uniforms.density.value=fogged
