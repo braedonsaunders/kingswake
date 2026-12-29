@@ -529,7 +529,7 @@ test('sparring needs consent, uses facing, parries and counters, and stops when 
  place(p.travel.x,p.travel.z-1.87,q);q.tool='sword';q.travel.yaw=Math.PI
  tick(1);move('spar',{id:q.id})
  assert.ok(q.challenge&&!q.spar&&!p.spar)
- attack();tick(5);assert.equal(q.hp,100)
+ attack();tick(7);assert.equal(q.hp,100)
  game.action(q,{type:'combat',move:'spar',id:p.id})
  assert.equal(p.spar,q.id)
  q.guard=true;attack();tick(3)
@@ -602,4 +602,39 @@ test('experienced opponents read a held guard before committing, never during a 
   tick(2)
   assert.equal(e.move,move,kind)
  }
+})
+
+test('a feint costs breath, draws a guard and cannot land a second hit later',()=>{
+  const {move,game,p,tick,e}=opponent('vanguard')
+  e.next=game.w.time+5
+  move('heavy');tick(2);move('feint')
+  assert.ok(e.open>game.w.time)
+  assert.equal(p.stamina,100-costs.heavy)
+  assert.equal(p.chain,0)
+  tick(2);move('attack',{side:-1});tick(3)
+  assert.equal(p.cutSide,-1)
+  assert.equal(e.hp,73)
+  assert.equal(e.wound.part,'arm')
+})
+test('the same cut can lead with either edge in a crowd and follows a last turn',()=>{
+  for(const side of [-1,1]){
+    const {game,p,move,tick}=party()
+    const foes=[-1,1].map(k=>dummy(game,p,1.74,{x:p.travel.x+k*.61}))
+    p.travel.yaw=Math.PI
+    move('attack',{side});p.travel.yaw=0;tick(2)
+    assert.equal(foes[side>0?1:0].hp,91)
+    assert.equal(foes[side>0?0:1].hp,120)
+  }
+})
+test('a spent guard cracks and cannot parry, a clean parry answers in one tick',()=>{
+  const a=opponent()
+  a.tick(6);a.p.guard=true;a.p.stamina=3;a.tick(2)
+  assert.ok(a.p.stagger>a.game.w.time&&!a.p.guard)
+  assert.equal(a.p.stamina,0)
+  assert.ok(a.events.some(m=>m.kind==='crack'))
+  const b=opponent()
+  b.tick(6);b.p.guard=true;b.tick(2)
+  b.move('attack');b.tick(1)
+  assert.equal(b.e.hp,73)
+  assert.equal(b.p.replyAt,b.p.cutAt)
 })

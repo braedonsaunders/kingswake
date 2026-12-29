@@ -17,7 +17,7 @@ export function road(scene,chart,g){
  // Strike timing, ballistic effects and camera work, in the travel frame.
  const lens=Object.create(g)
  lens.t=chart;lens.camps=marches;lens.debris=debris.strike
- for(const k of ['dodge','recoil','bash','feedback','drawWeight','reduceCombat']){
+ for(const k of ['dodge','recoil','bash','replyUntil','feedback','drawWeight','reduceCombat']){
   Object.defineProperty(lens,k,{get:()=>g[k],set:value=>{g[k]=value}})
  }
  function sync(){
@@ -82,7 +82,12 @@ export function road(scene,chart,g){
   }
   if(g.walker)combat.update(dt,camera)
  }
- return {update,event(m){if(m.kind==='surface')return debris.strike(m)
+ return {update,event(m){
+  if(m.kind==='surface'){
+   if(m.id===g.p.id&&g.p.tool==='sword'&&g.swing&&g.cut)g.cut.missed=g.clock
+   return debris.strike(m)
+  }
+  if(m.kind==='dodge'&&m.id===g.p.id&&g.p.tool==='sword'){g.swing=0;g.lunge=null;g.cut=null}
   if(g.walker&&combat){sync();combat.event(m)}},step(x,z){
   if(!combat)return [x,z]
   return dodgeStep(lens,x,z)

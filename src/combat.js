@@ -8,7 +8,7 @@ import {guns,isGun,rounds,spare} from '../shared/arms.js'
 import {gunEffects} from './gunEffects.js'
 import * as T from 'three'
 import {makeCamp} from './camps.js'
-import {arc as trajectory,arrowSpeed,bowRange,bowVelocity,chainWindow,costs,fighters,focusTime,gravity,parryWindow} from '../shared/combat.js'
+import {arc as trajectory,arrowSpeed,bowRange,bowVelocity,chainWindow,costs,fighters,focusTime,gravity,parryWindow,replyWindow} from '../shared/combat.js'
 import {distance,inside,seeded} from '../shared/rules.js'
 import {FLASH,GLOW,SMOKE,vapour} from './vapour.js'
 
@@ -261,7 +261,9 @@ function effects(scene,game) {
       }
       if(taken&&m.kind==='hurt'&&m.id===game.p.id)return
       const heavy=m.wound?.hard||blow?.power>1.4
-      if(blow?.clash){
+      if(m.wood){
+        puff(SMOKE,origin.x,origin.y,origin.z,[way.x,.4,way.z],[.67,.42,.2],.2,.28,{alpha:.45,grow:1.6})
+      }else if(blow?.clash){
         shower(origin,way,heavy?38:24,heavy?7:5.4);flash(origin,heavy?1.25:.8)
       }else{
         if(!blow?.blunt)bleed(origin,way,m.fatal?20:heavy?15:9,heavy?3.4:2.6)
@@ -528,7 +530,9 @@ function combatHUD(game) {
       for(let i=1;i<=3;i++){
         ctx.fillStyle='#101813';ctx.fillRect(cx-width/2+i*width*.25,y,2,4)
       }
-      if(melee(p.tool)&&p.guard&&p.skills?.fighting>=2){
+      if(p.tool==='sword'&&game.replyUntil>clock){
+        text('RIPOSTE',cx,y-6,safe,13)
+      }else if(melee(p.tool)&&p.guard&&p.skills?.fighting>=2){
         const delay=(p.bashAt??-5)+2.3-t
         text(delay>0?'BASH  '+delay.toFixed(1):stamina>=costs.bash?'BASH READY':'RECOVER',cx,y-6,ivory,13)
       }else if(melee(p.tool)&&p.chain&&p.cutAt+chainWindow>t){
@@ -722,6 +726,13 @@ export function makeCombat(scene,game) {
         const direction=m.from?atan2(m.from.x-game.p.x,game.p.z-m.from.z):null
         const blow=blows[m.kind]
         if(!game.reduceCombat&&blow)pad.rumble(.37*strength,m.kind==='parry'?.96:.48,m.kind==='parry'?180:82)
+        if(m.kind==='parry'&&m.move!=='arrow')game.replyUntil=game.clock+replyWindow
+        if(m.kind==='crack')game.replyUntil=0
+        const c=game.cut
+        if(c&&!c.hit&&!c.cancel&&game.p.tool==='sword'&&game.swing&&['cut','heavy','counter','break','deflect'].includes(m.kind)){
+          c.hit=game.clock;c.stop=game.reduceCombat?0:blow?.stop||.04;c.turned=m.kind==='deflect'
+          if(!c.turned&&m.n&&m.kind!=='break')c.blood=true
+        }
         game.feedback={kind:m.kind,head:m.head,n:m.n,fatal:m.fatal,time:game.clock,strength,direction,stop:game.reduceCombat||m.kind==='hurt'?0:blow?.stop||.04,side:blow&&m.kind!=='hurt'?course(game,m).side:0}
         if(m.n&&m.kind!=='hurt'&&m.kind!=='crack'){
           tally.push({n:m.n,at:{x:m.at.x,y:m.at.y+.35,z:m.at.z},big:blow?.power>1.4||m.fatal||m.head,fatal:m.fatal,time:game.clock,lean:Math.random()-.5})

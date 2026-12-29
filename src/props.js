@@ -244,6 +244,26 @@ export function piece(name,x,y,z,a=0,s=1,tint=null,pitch=0,roll=0){
 // draws is made once and kept, since its buffers belong to every street.
 // close: the finest cut, for what the player holds up to their own eyes.
 const cuts=new Map()
+// Only the blade in the player's own hand takes the stain.
+export const stain={value:0}
+let wet
+function stained(){
+ if(wet)return wet
+ wet=new T.MeshStandardMaterial({name:'Blade',metalness:1})
+ wet.onBeforeCompile=shader=>{
+  material.onBeforeCompile(shader)
+  shader.uniforms.stain=stain
+  shader.vertexShader='varying vec3 edgePos;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nedgePos=position;')
+  shader.fragmentShader='uniform float stain; varying vec3 edgePos;\n'+shader.fragmentShader.replace('diffuseColor.rgb*=goods.rgb;',`
+   diffuseColor.rgb*=goods.rgb;
+   float s=edgePos.x+edgePos.z, h=edgePos.y;
+   float smear=smoothstep(.27,.63,h+.11*sin(430.*s+21.*h)+.05*sin(780.*s-51.*h));
+   diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.135,.006,.003),smear*stain);
+   goods.a=mix(goods.a,.23,smear*stain);`)
+ }
+ wet.customProgramCacheKey=()=>'wet blade'
+ return wet
+}
 export function single(name,{close=false,lit=false,above=null,own=false}={}){
  const root=new T.Group()
  root.name=name
@@ -267,7 +287,7 @@ export function single(name,{close=false,lit=false,above=null,own=false}={}){
    g.userData.shared=true
    cuts.set(key,g)
   }
-  const m=new T.Mesh(g,lit?inHand():own==='hide'?buckskin():own?sleeved():material)
+  const m=new T.Mesh(g,lit?inHand():own==='blade'?stained():own==='hide'?buckskin():own?sleeved():material)
   m.castShadow=m.receiveShadow=true
   root.add(m)
  }

@@ -1,10 +1,10 @@
-import {Vector3,Quaternion,Matrix4} from 'three'
+import {Vector3,Quaternion,Matrix4,MathUtils} from 'three'
 import {edgeOf,swingTime} from '../shared/reach.js'
 import {landing,stretch} from './strikePoint.js'
 
 // Cache the working end in the grip's frame. Different blades share a hilt.
 // Nothing is rescaled during a blow. Both gloves turn with the implement.
-function tip(model,variant){
+export function tip(model,variant){
  const group=model.group,cache=model.edges??={}
  if(cache[variant])return cache[variant]
  group.updateWorldMatrix(true,true)
@@ -28,7 +28,7 @@ export function followThrough(model,key,grip,left,game,s){
  const p=game.p,stab=key==='musket'&&p?.gear?.bayonet
  if(!p||game.toss||!edgeOf(key,p)||key==='hands'||key==='musket'&&!stab)return
  const heavy=!stab&&game.power,t=stab?game.w.time-p.thrustAt:s*swingTime(key,heavy)
- const f=landing(key,heavy,t/swingTime(key,heavy))
+ const f=key==='sword'&&game.cut?(s?MathUtils.smoothstep(game.edgePhase,.22,.5)*(1-MathUtils.smoothstep(game.edgePhase,.5,.82)):0):landing(key,heavy,t/swingTime(key,heavy))
  if(!f)return
  v.copy(tip(model,key==='sword'&&p.gear?.steel?'steel':key)).applyQuaternion(model.group.quaternion).applyQuaternion(grip.quaternion)
  const length=v.length()

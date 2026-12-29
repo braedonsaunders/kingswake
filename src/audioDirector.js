@@ -429,6 +429,7 @@ export class Director{
   if(k==='stick'){put(m.ground?'arrow-earth':'arrow-wood',m.ground?.9:1);return true}
   if(k==='miss'){put(heavy?'swing-heavy':'swing',1.2);return true}
   if(k==='evade'){s.emit('arrow-by',{v:.4});return true}
+  if(m.wood){put('arrow-wood',1.2);put('thump',.86,{delay:.018});return true}
   if(k==='deflect'||k==='parry'){put('parry',k==='parry'?1.15:.85);return true}
   if(k==='block'){put('block');return true}
   if(k==='crack'){put('block',1.2);put('armor',.8,{delay:.03});return true}

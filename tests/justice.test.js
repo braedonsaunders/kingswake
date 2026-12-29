@@ -125,7 +125,9 @@ test('only accepted combat starts a disturbance, no client-supplied crime or tar
  tick(w,4)
  assert.equal(p.justice.level,0)
  assert.ok(v.justice.guards.every(g=>g.hp===g.maxHp))
- shore(w,p,'attack')
+ shore(w,p,'attack') // Still recovering from the miss.
+ assert.equal(p.justice.level,0)
+ tick(w,3);shore(w,p,'attack')
  assert.equal(p.justice.charge,'threat')
  assert.equal(v.enemies.length,0)
 })

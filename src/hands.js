@@ -1,4 +1,4 @@
-import {followThrough} from './followThrough.js'
+import {followThrough,tip as workingEnd} from './followThrough.js'
 import {arms,melee,trap,isThrown,isAmmo} from '../shared/weapons.js'
 import {shieldOut,wornOf} from '../shared/armour.js'
 import {weaponHand,poseWeapon} from './armsHands.js'
@@ -11,7 +11,7 @@ import {makeGunView} from './gunView.js'
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { chainWindow } from '../shared/combat.js';
-import { single, flame } from './props.js';
+import { single, flame, stain } from './props.js';
 import { skin } from './surfaces.js';
 
 // View space in decimetres. Every implement shares the same palm centre and
@@ -177,7 +177,7 @@ function sleeve() {
 // A tool from the library, gripped at 'at' (metres up its own haft), turned
 // so that its working edge faces -x.
 function held(name, at, turn = [0, 0, 0], scale = 10) {
-  const g = new THREE.Group(), m = single(name, { close: true, lit: name === 'shiplamp' });
+  const g = new THREE.Group(), m = single(name, { close: true, own:name==='sabre'||name==='sword'?'blade':false, lit: name === 'shiplamp' });
   m.scale.setScalar(scale);
   m.rotation.set(...turn, 'YXZ');
   m.position.set(-at[0], -at[1], -at[2]).multiplyScalar(scale).applyEuler(m.rotation);
@@ -348,12 +348,13 @@ function bladeWake(scene) {
   const mesh=new THREE.Mesh(g,mat),tip=V();
   mesh.frustumCulled=false;scene.add(mesh);
   let length=0;
-  return (grip,alpha)=>{
+  return (grip,alpha,model)=>{
     mesh.visible=alpha>.001;
     if(!mesh.visible){length=0;return}
     a.array.copyWithin(6,0,30);
     for(let i=0;i<2;i++){
-      tip.set(0,i?6.3:1.5,0).applyQuaternion(grip.quaternion).add(grip.position);
+      tip.copy(workingEnd(model,model.inlay.visible?'steel':'sword')).multiplyScalar(i?1:.2)
+        .applyQuaternion(model.group.quaternion).applyQuaternion(grip.quaternion).add(grip.position);
       a.setXYZ(i,tip.x,tip.y,tip.z);
     }
     length=min(6,length+1);
@@ -418,6 +419,8 @@ export function makeHands() {
   const open=glove('open'),other=glove('open');
   other.scale.x=-1;scene.add(other);grip.add(hand,open);
   const plates=armor(mats),support=sleeve(),left=glove('grip'),pluck=glove('hook');
+  let stainedAt=-20,carrying;
+  const past=V(),angle=new THREE.Quaternion();
   const otherPlates=plates.clone(),trace=bladeWake(scene),pivot=V();
   arm.add(plates);support.add(otherPlates);
   left.scale.x=-1;left.rotation.y=-cock;
@@ -636,18 +639,34 @@ export function makeHands() {
       }
     }else if(slash){
       model.inlay.visible=!!p.gear?.steel;model.blade.visible=!p.gear?.steel;
-      const reverse=combo===2, cleave=combo===3||game.power;
-      const strong=game.power;
-      const prepare=smooth(s,0,strong?.3:.174), travel=smooth(s,strong?.35:.15,strong?.72:.496);
-      const through=smooth(s,.356,.61), settle=smooth(s,strong?.73:.545,1);
-      const active=prepare*(1-settle);
-      const guard=block*(1-smooth(s,0,.12)*(1-smooth(s,.67,1)));
+      const c=game.cut, strong=!!game.power, cleave=strong||(c?.step??combo)===3;
+      if(c?.carry&&carrying!==c){
+        carrying=c;past.copy(grip.position);angle.copy(grip.quaternion);
+      }
+      const age=c?time-c.start:s*(strong?.92:.55), reply=c?.reply;
+      const draw=strong?.32:reply?.027:.081, land=strong?.55:reply?.065:.155;
+      // The ten Hz simulation can land a light cut between 100 and
+      // 200 ms. Reach the middle of that interval and wait at the mark.
+      if(c?.hit&&!c.planted)c.planted=min(time,c.start+land+.13);
+      const at=c?.planted??c?.missed??((c?.start??0)+land+.13);
+      const after=(c?time:age)-at-(c?.stop||0);
+      // The edge gathers speed up to the line, then plants on the first
+      // frame of contact. A shield turns it back toward the sword hand.
+      const travel=game.edgePhase=!swing||c?.cancel?0:after<0&&!c?.hit&&!c?.missed?
+        .5*smooth(age,draw,land):
+        .5+(c?.turned?-.42:.5)*smooth(after,0,strong?.192:.147);
+      const through=smooth(travel,.46,.89), prepare=swing?.1+.9*smooth(c?.cancel?c.cancel-c.start:age,0,draw):0;
+      const settle=c?.cancel?smooth(time-c.cancel,0,.135):smooth(after,.125,strong?.305:.28);
+      const carry=c?.held&&!c.turned&&!c.cancel&&!c.missed&&!cleave;
+      const active=prepare*(1-settle*(carry?.085:1)), guard=block*(1-active);
+      if(c?.blood)stainedAt=c.hit;
+      stain.value=game.options?.blood===false?0:.88*(1-smooth(time-stainedAt,4,11));
       const power=sin(PI*travel);
       // Sweep in an arc through the centre of the view, then let the
       // wrist trail the leading edge. A return cut starts on the left.
-      const sign=reverse?-1:1;
-      const px=cleave?.34:sign*(2.85-4.51*travel);
-      const py=cleave?1.78-4.05*travel:-.68+.61*prepare-2*travel;
+      const sign=c?.side??(combo===2?-1:1);
+      const px=cleave?.34:sign*(2.9-5.24*travel);
+      const py=cleave?1.88-4.13*travel:-.08-2.28*travel+1.48*settle*through;
       const guardX=min(1.86,aspect*1.22);
       const held=1-active;
       const pose=(idle,raised,cut)=>mix(mix(idle,raised,guard),cut,active);
@@ -656,15 +675,21 @@ export function makeHands() {
         pose(-1.52+.063*step,-1.22+.145*impact,py)-6.2*lower+held*(.036*breath-pitchLag*1.6-fall-.5*moving),
         pose(-5.87,-5.16,-5.29-1.83*power-.62*through)+impact*.36);
       grip.rotation.set(
-        pose(-.52-.26*moving,-.23,cleave?.24-2.22*travel:-.52-.66*power-.52*through)
+        pose(-.52-.26*moving,-.23,cleave?.24-2.22*travel:-.26-1.01*power-.76*through)
           -.72*lower+pitchLag*.42+.11*impact,
-        pose(.068,-.18,sign*(-.63+1.12*travel)-.08)-.076*impact,
-        pose(-.056+.038*sway+.45*moving,1.25,cleave?-.24+.59*travel:sign*(-.84+2.04*travel))
+        pose(.068,-.18,sign*(-.86+1.72*travel)-.03)-.076*impact,
+        pose(-.056+.038*sway+.45*moving,1.25,cleave?-.24+.59*travel:sign*(-1.03+2.14*travel))
           +.035*breath+.11*impact+yawLag*.44,'YXZ');
+      if(c?.carry&&age<draw){
+        grip.position.lerp(past,1-prepare);grip.quaternion.slerp(angle,1-prepare);
+      }
       model.group.rotation.y=pose(-.54,-.23,-.6-.51*power);
-      glow=.24*power;
+      glow=game.reduceCombat?0:.14*power*active;
       const bash=sin(PI*smooth(time-(game.bash??-10),0,.45));
       const brace=max(guard,cleave?active:0);
+      if(!shieldOut(p)&&bash>0){
+        grip.position.z-=2.9*bash;grip.position.x-=1.16*bash;grip.rotation.z+=.31*bash;
+      }
       if(shieldOut(p)){raiseShield(bash);}else if(brace>.018){
         support.visible=left.visible=true;
         left.position.set(0,-.944,0).applyQuaternion(grip.quaternion).add(grip.position);
@@ -733,14 +758,14 @@ export function makeHands() {
     calm=damp(calm,isBow&&game.sight?focus:0,8,dt);
     scene.position.set(-(slip?.r||0)*.64*duck-.35*calm,-.65*duck-1.15*calm,-1.5*calm);
     scene.rotation.z=(slip?.r||0)*duck*.18;
-    trace(grip,glow);
+    trace(grip,glow,model);
     // Reaching out, more of the sleeve comes into sight.
     support.scale.x=support.scale.z=arm.scale.x=arm.scale.z=isGun(equipped)?.8:1;
     support.scale.y=isGun(equipped)?1.15:1+clamp((-left.position.z-7.6)*.13,0,.7);
     arm.scale.y=isBow?1:isGun(equipped)?1.15:1+clamp((-grip.position.z-7.6)*.13,0,.7);
     if(!isBow&&!isGun(equipped)){
       pivot.copy(free?heels.open:wrist).applyQuaternion(grip.quaternion).add(grip.position);
-      reach(arm,pivot,x+1.53,-3.28-6.2*lower,-2.89,free?null:grip.quaternion);
+      reach(arm,pivot,x+1.53,-3.28-6.2*lower,-2.89,free?null:grip.quaternion,1,slash?1.56:.95);
     }
   }
   // Swimming hands are open, and lie flat on the water.

@@ -10,7 +10,7 @@ const {sin,cos,hypot,abs,max}=Math
 export function reaction(e,from,at,n,move,now,shot=false){
  const yaw=e.angle??-(e.yaw||0),s=sin(yaw),c=cos(yaw)
  const dx=e.x-from.x,dz=e.z-from.z,reach=hypot(dx,dz)||1
- const cut=['cut','counter','pair','return'].includes(move)?(move==='return'||from.chain===2?-.63:.63):0
+ const cut=['cut','counter','pair','return'].includes(move)?(move==='return'?-.63:.63*(from.cutSide||(from.chain===2?-1:1))):0
  const x=(dx+cut*dz)/reach,z=(dz-cut*dx)/reach
  const across=(at.x-e.x)*c-(at.z-e.z)*s
  const high=(at.y-e.y)/(e.beast?bodyHeight(e):stature(e))

@@ -3,7 +3,8 @@ import {arms as fieldArms,isThrown,trap} from '../shared/weapons.js'
 import {weaponHand} from './armsHands.js'
 import {isGun,bayonet} from '../shared/arms.js'
 import {wornOf,shieldOut} from '../shared/armour.js'
-import {fighters} from '../shared/combat.js'
+import {fighters,replyTime} from '../shared/combat.js'
+import {impactTime} from '../shared/reach.js'
 import {firearm} from './firearms.js'
 import * as THREE from 'three';
 import { portrait, coiffure } from './peopleFaces.js';
@@ -1431,6 +1432,12 @@ export function makePerson(kind, as, aboard, carries) {
       if(actor.wind)attack=.31*smoothstep(1-until/duration,0,load)+.22*smoothstep(slash-until,0,slash)-.19*fake;
       else attack=since>=0&&since<recovery?.53+.47*smoothstep(since,0,recovery):0;
       if(arch||stagger)attack=0;
+    }else if(sword&&actor.cutAt!=null){
+      const age=now-actor.cutAt, at=actor.replyAt===actor.cutAt?replyTime:impactTime('sword',actor.heavyAt===actor.cutAt);
+      const gather=at*.55;
+      attack=age<at?.31*smoothstep(age,0,gather)+.22*smoothstep(age,gather,at):.53+.47*smoothstep(age-at,0,.36);
+      if(actor.fakeAt>=actor.cutAt)attack=.28*(1-smoothstep(now-actor.fakeAt,0,.13));
+      if(attack>=1)attack=0;
     }else if(o.player&&attack)attack=1-attack;
     draw=THREE.MathUtils.damp(draw,drawBow?1:0,drawBow?5:13,dt);
     level=THREE.MathUtils.damp(level,gun&&(actor.aim||actor.wind||since<.24)?1:0,9,dt);
@@ -1495,7 +1502,7 @@ export function makePerson(kind, as, aboard, carries) {
     const poised=hostile?(1-busy-block)*(1-stagger)*alert:0;
     const crush=actor.move==='crush'||sword&&actor.chain===3, stab=actor.move==='thrust'||actor.move==='knife';
     const stabLeft=o.bandit&&actor.move==='knife';
-    const reverse=sword&&actor.chain===2||stabLeft||rip;
+    const reverse=sword&&actor.cutSide===-1||stabLeft||rip;
     const shotPitch=actor.aimY!=null?Math.atan2(actor.aimY-actor.y-1.5,
       Math.hypot(actor.aimX-actor.x,actor.aimZ-actor.z))+.096:.08;
     const aim=draw*(o.archer?shotPitch:actor.pitch||0);

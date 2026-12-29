@@ -19,6 +19,8 @@ export const mastery = [
   {rank:10, name:'Swordmaster', effect:'Parry counters strike twice as hard'}
 ]
 export const parryWindow = .32
+export const replyWindow=.84
+export const replyTime=.095
 export const chainWindow = .97
 export const focusTime = .62
 export const gravity = 9.81

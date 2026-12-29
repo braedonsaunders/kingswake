@@ -1,3 +1,4 @@
+import {chainWindow,costs} from '../shared/combat.js'
 import {months} from '../shared/season.js'
 import {bottleAt} from '../shared/treasure.js'
 import {transport} from './transport.js'
@@ -448,7 +449,7 @@ const thumbs=[
  ['Sailing','D-pad up and down raise and reef the sails. The left stick steers. A drops anchor. Press the left stick in and hold it for a burst of speed. Hold LT to lay the guns, then RT to fire. Look over a rail for a broadside, or use LB and RB. X docks, boards and salvages. Hold Y for the pilot, fast passage and your crew.'],
  ['Fishing','Fish is on the wheel. Hold RT and let go in the gold to cast. A tempts a trophy. RT sets the hook, then reel with it and lean against the fish with the left stick. Ease off before the line snaps. You will feel it.'],
  ['Port life','Read local rumours and answer strangers under Quests. People startle when you draw a weapon, so tap Y to stow it. If the watch charges you, pay with D-pad left, or give yourself up with View and stand in the stocks. A warrant follows you across the lake.'],
- ['Combat','With a sword, hold LT to guard and strike with RT. Tap B to dodge. Hold to crouch, hold longer to lie down. Tap again to stand. Press the right stick for a heavy attack. Strike while guarding to shove, or bash at rank 2. With a gun, hold LT to look down the sights and pull RT to fire. X reloads, and so does pulling the trigger when it is empty. Firing stops a reload. Press the right stick to thrust with a fitted bayonet. Time your guard to parry. Chain three strikes against shields. With a bow, hold LT to steady and pull RT to shoot. With anything else in hand LT raises the spyglass.']]
+ ['Combat','With a sword, hold LT to guard and strike with RT. Tap B to dodge. Hold to crouch, hold longer to lie down. Tap again to stand. Press the right stick for a heavy attack. Turn as you strike to choose a side. Raise LT early in a swing to feint. Strike while guarding to shove, or just after a parry to riposte. With a gun, hold LT to look down the sights and pull RT to fire. X reloads, and so does pulling the trigger when it is empty. Firing stops a reload. Press the right stick to thrust with a fitted bayonet. Time your guard to parry. Overheads break a held guard. With a bow, hold LT to steady and pull RT to shoot. With anything else in hand LT raises the spyglass.']]
 // Everything there is to know about the hands. One subject at a time.
 const lessons={
  'On foot':{keys:[['W A S D','Walk'],['Shift','Run'],['Space','Jump'],['E','Talk, open, sit, pick up'],['1 – 8','Take out a tool'],['R','Put it away, or draw it again. Reloads a gun'],['0','Put a gun away'],['Tab','Map, quests, gear, skills'],['J','Lake Book'],['T','Spyglass, tap or held'],['N','Open the shipyard or return to your ship at sea'],['Z','Wave, cheer, clap or dance'],['Enter','Write to everybody on the lake'],['Middle click or .','Mark a spot for the others'],['F4','Fly over the lake']],
@@ -464,7 +465,7 @@ const lessons={
   text:[['Waterways','Walk in at a beach to swim. Shift for a fast stroke, X to dive and Space to surface. Look for treasure beneath floating markers. Press E close to a find. Your last breath is reserved for the swim back up. Use the centre steps or face the side of a low pier and press E to pull up. Train with the spade, then craft a crank borer and cut through rock. Advance between cuts. R cycles spade presets. Grade levels a path at your feet. Shift and scroll or use the bracket keys to change the diameter in 5 cm steps. Right click or hold Z with the spade to build a bank. Each rise costs one stone.'],
    ['Sailing','W and S raise and reef sails. A and D steer. Space drops anchor. Drag with the left button to look. V changes view. Hold right mouse or G to raise the sight, then click to fire. Aim over a rail for a broadside. T tracks a ship without aiming. H opens the captain’s controls. Escape opens the menu.']]},
  'Fighting':{keys:[['Right click','Guard, or steady the bow'],['Left click','Strike, or shoot'],['X','Heavy strike or bayonet'],['R','Reload'],['V','Dodge'],['P','Pay the watch'],['Y','Give yourself up']],
-  text:[['Combat','Equip a sword. Hold right mouse to guard. Tap V to dodge. Hold to crouch, hold longer to lie down. Tap again to stand. Press X for a heavy attack. Attack while guarding to shove, or bash at rank 2. With a gun, hold right click to look down the sights and click to fire. R reloads, and so does clicking when it is empty. Firing stops a reload. Press X to thrust with a fitted bayonet. Time your guard to parry. Chain three strikes against shields. Equip a bow, hold right to steady and click to shoot.'],
+  text:[['Combat','Equip a sword. Hold right mouse to guard. Tap V to dodge. Hold to crouch, hold longer to lie down. Tap again to stand. Press X for a heavy attack. Turn as you strike to choose a side. Guard early in a swing to feint. Attack while guarding to shove, or just after a parry to riposte. With a gun, hold right click to look down the sights and click to fire. R reloads, and so does clicking when it is empty. Firing stops a reload. Press X to thrust with a fitted bayonet. Time your guard to parry. Overheads break a held guard. Equip a bow, hold right to steady and click to shoot.'],
    ['Weapons','Hold R or LB for the equipment wheel. Use the mouse or stick and release to equip. With a bow, press X or click the right stick to change arrows. With a spear, hold guard and use heavy attack to throw it.'],
    ['Wildlife','Back away from a warning bear or moose. Step sideways once it commits to a charge. Wolves hunt together at night. Parry a pounce, then counter. Move slowly to approach deer. A fully drawn bow does extra damage before an animal reacts. The hunter receives rations or furs.']]}
 }
@@ -688,7 +689,7 @@ function stow(toggle=true){
   sound.play(p.tool==='sword'?'sheathe':'tools',.45)
   holdTool(p,'hands')
  }
- g.aim=mouseDown=guard=false;g.swing=0
+ g.aim=mouseDown=guard=false;g.swing=0;g.cut=null
  pose()
 }
 function cycle(dir){
@@ -699,6 +700,27 @@ function cycle(dir){
 }
 // The watch wants to see it put away: then that is what R does.
 const putAway=()=>!!(g.p.justice&&(g.p.justice.heat>.2||g.p.justice.level))
+function raiseGuard(){
+ const c=g.cut
+ if(g.p.tool==='sword'&&g.swing&&c&&!c.hit&&!c.cancel&&!c.reply&&g.clock-c.start<(c.power?.34:.1)&&!(g.feintUntil>g.clock)){
+  c.cancel=g.clock;g.feintUntil=g.clock+.85;g.lunge=null;nextHit=g.clock+.2
+  g.waterHeld=true
+  send('combat',{move:'feint'})
+ }
+ g.p.guard=true;pose()
+}
+function cutlass(power,reply){
+ const last=g.cut,chain=last&&!last.turned&&!last.cancel&&!last.missed&&g.clock-last.start<chainWindow
+ const step=power?3:reply||!chain?1:last.step%3+1
+ const steer=g.clock-g.leanAt<.18?g.leanSide:keys.has('KeyA')?-1:keys.has('KeyD')?1:Math.abs(pads.out.right)>.42?Math.sign(pads.out.right):0
+ const side=steer||(chain?-last.side:1)
+ g.replyUntil=0
+ g.cut={start:g.clock,side,step,power,reply,carry:chain&&last.held&&g.clock-last.start<.66}
+ g.swing=.001
+ if(!power)g.crowd?.swing(),g.callers?.swing()
+ send('combat',{move:power?'heavy':'attack',side})
+ sound.play(power?'swing-heavy':'swing')
+}
 function attack(fill=false,special=false,load=false){
  if(g.p.stagger>g.w.time)return
  if(g.steam?.steering())return g.steam.whistle()
@@ -713,6 +735,8 @@ function attack(fill=false,special=false,load=false){
  // A gun keeps its own time, so that a shot never waits for the clock of a sword.
  if(isGun(k)&&(load||!(special&&bayonet(g.p))))return special?g.gun.reload():g.gun.trigger()
  if(k==='bow'&&special)return g.quick.cycle()
+ const reply=k==='sword'&&!power&&g.replyUntil>g.clock
+ if(k==='sword'&&(g.p.stamina??100)<(power?costs.heavy:g.p.guard&&!reply?(g.p.skills.fighting>=2?costs.bash:costs.shove):costs.light))return
  nextHit=g.clock+(isGun(k)?.6:k==='bow'?.8:weaponDelay(k,power))
  pose()
  if(isThrown(k)||k==='spear'&&power&&g.p.guard){
@@ -728,6 +752,7 @@ function attack(fill=false,special=false,load=false){
   return
  }
  g.power=power
+ if(k==='sword'&&(power||reply||!g.p.guard))return cutlass(power,reply)
  if(power){
   g.swing=.001;send('combat',{move:'heavy'});sound.play('swing-heavy');return
  }
@@ -919,7 +944,7 @@ function pressed(e){
  // With a rod in hand a click is for the rod, which has heard about it already.
  if(g.angling?.active)return
  if(e.button===0){mouseDown=true;attack()}
- if(e.button===2){guard=true;if(melee(g.p.tool)&&!g.swim){g.p.guard=true;pose()}if(g.p.tool==='shovel'&&!g.cook.choice)attack(true)}
+ if(e.button===2){guard=true;if(melee(g.p.tool)&&!g.swim&&!(g.p.stagger>g.w.time))raiseGuard();if(g.p.tool==='shovel'&&!g.cook.choice)attack(true)}
 }
 const released=e=>{if(e.button===0){mouseDown=laying=false;grab=false}if(e.button===2)guard=false}
 document.addEventListener('pointerdown',e=>{touch=e.pointerType!=='mouse';if(touch)pressed(e)})
@@ -930,6 +955,7 @@ function turn(dx,dy){
  if(g.opening.active)return
  const q=g.walker,ease=g.scope.turn()*(g.sight&&g.aim&&g.p.tool==='bow'?.42:1)*(1-.72*g.gun.scoped)
  dx*=ease;dy*=ease
+ if(Math.abs(dx)>.007){g.leanSide=Math.sign(dx);g.leanAt=g.clock}
  if(q.ride)return g.transport.turn(dx,dy*(settings.invert?-1:1))
  q.yaw+=dx
  q.pitch=clamp(q.pitch+dy*(settings.invert?-1:1),-1.38,1.38)
@@ -1176,9 +1202,10 @@ function tick(dt){
   turn((held('ArrowRight')-held('ArrowLeft'))*dt*2,(held('ArrowUp')-held('ArrowDown'))*dt*1.45)
   if(g.walker?.ride){g.transport.drive(input,dt,held);return}
   g.transport.hold()
-  if(g.p.stagger>g.w.time){g.swing=0;if(g.gun)g.gun.load=null}
+  if(g.p.stagger>g.w.time){g.swing=0;g.lunge=null;g.cut=null;if(g.gun)g.gun.load=null}
   const raised=!(g.p.stagger>g.w.time)&&!g.swim&&!g.walker?.rung&&!!(guard||c.guard)&&melee(g.p.tool)
-  if(raised!==g.p.guard){g.p.guard=raised;pose()}
+  if(raised&&!g.p.guard)raiseGuard()
+  else if(!raised&&g.p.guard){g.p.guard=false;pose()}
   g.aim=!(g.p.stagger>g.w.time)&&!g.swim&&!g.walker?.rung&&!!(guard||c.guard)&&(g.p.tool==='bow'||isGun(g.p.tool)||isThrown(g.p.tool))
   const q=g.walker
   if(g.swim||q?.swim||q?.rung||q?.row||g.p.flight){
@@ -1199,8 +1226,10 @@ function tick(dt){
   }
   // Keep a held dive from swinging the moment the swimmer steps ashore.
   const use=mouseDown&&!isGun(g.p.tool)&&!isThrown(g.p.tool)||input.dive&&(g.swim||!armedTool(g.p.tool))||c.attack
+  if(g.cut)g.cut.held=use&&!g.p.guard&&g.p.stamina>=costs.light
   if(!use)g.waterHeld=false
   else if(g.swim)g.waterHeld=true
+  if(g.cut?.missed&&g.p.tool==='sword')nextHit=Math.max(nextHit,g.cut.missed+(g.cut.power?.68:.48))
   if(use&&!g.waterHeld)attack()
   else if((guard||c.guard||held('KeyZ'))&&g.p.tool==='shovel')attack(true)
  }
@@ -1216,7 +1245,10 @@ function tick(dt){
  }
  if(g.walker)ocean.walk(input,dt)
  if(aiming()&&g.swim)buildView(false)
- if(g.swing>0){g.swing+=dt/(isThrown(g.p.tool)?weaponDelay(g.p.tool,g.power):swingTime(g.p.tool,g.power));if(g.swing>=1)g.swing=0}
+ if(g.swing>0){
+  g.swing+=dt/(isThrown(g.p.tool)?weaponDelay(g.p.tool,g.power):swingTime(g.p.tool,g.power))
+  if(g.swing>=1)g.swing=g.p.tool==='sword'&&g.cut?.held&&g.clock-g.cut.start<.61?.999:0
+ }
 }
 function paintWorld(dt){
  if(g.navPaused&&!veiled)return
