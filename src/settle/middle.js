@@ -4,6 +4,7 @@
 import {tau,brass,iron} from '../portsMason.js'
 import {boulder,log,shingles,grey} from '../backwoods.js'
 import {hash} from '../timbers.js'
+import {registerProp} from './index.js'
 const {sin,cos,PI}=Math
 
 // Tilted cast-iron locomotive boiler half-buried in cinders with cabbages in its smokebox.
@@ -151,4 +152,13 @@ export const models={
  'harrow-stump-bandstand':harrowStumpBandstand,
  'pinebar-schooner-hull':pinebarSchoonerHull
 }
+
+// Register one-off landmarks with Kit's custom prop table.
+for(const [name,fn] of Object.entries(models)){
+ registerProp(name,(kit,pr)=>{
+  const y=pr.y??kit.ground(pr.x,pr.z)
+  fn(kit.b,pr.x,y,pr.z,pr.a||0)
+ })
+}
+
 export default models
