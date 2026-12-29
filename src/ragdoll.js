@@ -3,7 +3,7 @@ import * as T from 'three'
 // A body with nobody left in it. Fourteen joints on sticks, thrown by the blow
 // that did it, folded over whatever ground there is, and put back on the bones
 // each frame. What was in the hand comes loose and lands by itself.
-const {max,min,hypot,sqrt,random}=Math
+const {max,min,hypot,sqrt}=Math
 const V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z)
 const down=V(0,-1,0),ahead=V(0,0,-1),up=V(0,1,0)
 const names=['thigh-1','thigh1','arm-1','arm1','head','crown','elbow-1','elbow1','hand-1','hand1','calf-1','calf1','foot-1','foot1']
@@ -20,7 +20,7 @@ const every=names.flatMap((_,i)=>names.slice(0,i).map((_,j)=>[i,j]))
 const apart=[['calf-1','calf1',.15],['foot-1','foot1',.14],...['-1','1'].flatMap(s=>[['foot'+s,'thigh'+s,.4],['calf'+s,'arm'+s,.44],['hand'+s,'arm'+s,.2],['elbow'+s,'thigh'+s,.16],['hand'+s,'head',.17]])].map(([a,b,d])=>[id[a],id[b],d])
 const STEP=1/120
 
-export function ragdoll({group,bones,weapon,grasp},{x=0,z=0,force=2.4,high=1.3,lift=.7,twist=0,vx=0,vz=0}={},height){
+export function ragdoll({group,bones,weapon,grasp},{x=0,z=0,force=2.4,high=1.3,lift=.7,twist=0,vx=0,vz=0,random=Math.random}={},height){
  group.updateMatrixWorld(true)
  const pts=names.map(n=>n==='crown'?bones.head.localToWorld(V(0,.2,0)):bones[n].getWorldPosition(V()))
  const old=pts.map(p=>p.clone()),rest=sticks.map(([a,b])=>pts[a].distanceTo(pts[b])),shape=every.map(([a,b])=>pts[a].distanceTo(pts[b]))

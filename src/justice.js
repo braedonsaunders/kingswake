@@ -139,7 +139,7 @@ export function makeJustice(scene,g){
   const visible=new Set();standing.length=0
   for(const e of v?.guards||[]){
    const r=hypot(helm.x-e.x,helm.z-e.z)
-   if(r>60)continue
+   if(r>60||e.down&&g.w.province.bodies?.some(o=>o.actor===e.id))continue
    visible.add(e.id)
    let a=actors.get(e.id)
    if(!a){

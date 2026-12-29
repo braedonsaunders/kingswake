@@ -61,7 +61,7 @@ export function lootNear(w,q){
   if(b.deck?.id!==q.deck?.id)continue
   const d=pileDistance(q.deck||q,b.deck||b)
   if(d>2.65||q.deck&&!q.deck.hull&&!unwalled(q.deck,b.deck))continue
-  here.push({at:'loot',id:b.id,name:'Loot · '+b.by,d,goods:b.goods,weapon:b.weapon,lay:b.lay,room:()=>0,mayTake:true,bag:b})
+  here.push({at:'loot',id:b.id,name:(b.beast?'Dress · ':b.body?'Search · ':'Loot · ')+b.by,d,goods:b.goods,weapon:b.weapon,lay:b.lay,room:()=>0,mayTake:true,bag:b})
  }
  return here.sort((a,b)=>a.d-b.d)
 }

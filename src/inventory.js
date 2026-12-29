@@ -119,7 +119,7 @@ export function makeInventory(g,{modal,send,select,resume,note,stock,began}){
  }
  const fill=c=>{
   const A=side('side'),n=cargoKeys.reduce((t,k)=>t+(A.goods[k]||0),0);let w=0;for(const k in A.goods)w+=(A.goods[k]||0)*weightOf(k)
-  if(c.at==='loot')return {text:'Loot bag',part:null}
+  if(c.at==='loot')return {text:c.bag?.beast?'Carcass':c.bag?.body?'Body':'Loot bag',part:null}
   if(c.weight)return {text:num(w)+' of '+c.weight+' weight',part:w/c.weight}
   if(Number.isFinite(c.limit))return {text:n+' of '+c.limit+' pieces',part:c.limit?n/c.limit:1}
   if(c.at==='store')return {text:'Room for '+(c.room?round((A.goods.wood||0)+c.room('wood')):'plenty')+' of each',part:null}

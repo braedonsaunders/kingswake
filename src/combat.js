@@ -6,17 +6,13 @@ import {pad} from './pad.js'
 import {blows as tells} from '../shared/combat.js'
 import {guns,isGun,loadStages,bayonet} from '../shared/arms.js'
 import * as T from 'three'
-import {looksLike} from '../shared/raids.js'
-import {makePerson} from './people.js'
-import {wear} from './figures.js'
 import {makeCamp} from './camps.js'
 import {arc as trajectory,arrowSpeed,bowRange,bowVelocity,chainWindow,costs,fighters,focusTime,gravity,parryWindow} from '../shared/combat.js'
 import {distance,inside,seeded} from '../shared/rules.js'
-import {ragdoll} from './ragdoll.js'
 import {FLASH,GLOW,SMOKE,vapour} from './vapour.js'
 
 const {sin,cos,PI,max,min,atan2}=Math
-const {smoothstep,damp,clamp,lerp}=T.MathUtils
+const {smoothstep,damp,clamp}=T.MathUtils
 const V=(x,y,z)=>new T.Vector3(x,y,z)
 const up=V(0,1,0)
 const iron=0x333133,cedar=0x774125
@@ -125,56 +121,14 @@ function course(game,m){
   return {x:x/l,z:z/l,side,p}
 }
 
-// The authoritative enemy is removed on a lethal hit. Whoever was standing there
-// is handed over to gravity, and lies where he falls for a while.
-function fallen(scene,game,fx){
-  const bodies=[],height=(x,z)=>game.t.height(x,z)
-  let slow=-9
-  function event(m){
-    if(!m.fatal||distance(m.at,game.p)>40)return
-    const e=game.w.enemies.find(o=>o.id===m.enemy)
-    if(!e)return
-    let who=game.uncast?.(e.id)
-    if(!who){
-      who=wear(makePerson(e.kind),e.id,e.boss&&looksLike)
-      scene.add(who.group)
-      who.group.position.set(e.x,e.y,e.z)
-      who.group.rotation.y=e.angle??atan2(e.x-game.p.x,e.z-game.p.z)
-      who.update(game.clock,0,0,false,e,game.w.time)
-    }
-    const blow=blows[m.kind]||blows.cut,way=course(game,m)
-    const last=e.group!=null&&!game.w.enemies.some(o=>o!==e&&o.hp>0&&o.group===e.group)
-    if(!game.reduceCombat&&last&&m.id===game.p.id)slow=game.clock
-    bodies.push({who,wait:game.reduceCombat?0:blow.stop+.02,age:0,push:{x:way.x,z:way.z,force:blow.force*(last?1.45:1),high:m.kind==='head'?1.62:m.kind==='pierce'?1.25:1.3,
-      lift:m.kind==='heavy'||m.kind==='smash'?1:.6,twist:way.side,vx:0,vz:0}})
-    if(bodies.length>9)bodies.shift().body?.dispose()
-  }
-  // The last of them goes down slowly enough to be seen.
-  const pace=()=>{const t=game.clock-slow;return t<0||t>.55?1:lerp(.62,1,smoothstep(t,.2,.55))}
-  function update(dt){
-    dt*=pace()
-    for(let i=bodies.length-1;i>=0;i--){
-      const b=bodies[i];b.age+=dt
-      if(!b.body){
-        const shake=game.reduceCombat?0:.012*sin(b.age*230);b.who.group.position.x+=shake
-        if((b.wait-=dt/pace())>0)continue
-        b.body=ragdoll(b.who,b.push,height)
-      }
-      const {body}=b
-      body.update(dt)
-      if(body.thud){
-        const p=body.points[2];fx.dirt(p.x,height(p.x,p.z),p.z,min(1.6,body.thud*120));body.thud=0
-        game.sound?.emit?.('collapse',{at:{x:p.x,y:p.y,z:p.z},v:.9})
-      }
-      if(body.clang){body.clang=false;const p=b.who.weapon?.position;if(p)game.sound?.emit?.('sword-drop',{at:{x:p.x,y:p.y,z:p.z},v:.8})}
-      const far=distance(body.group.position,game.p)
-      if(b.age>45||far>75){
-        body.sink(dt*.4);b.gone=(b.gone||0)+dt
-        if(b.gone>2||far>75){body.dispose();bodies.splice(i,1)}
-      }
-    }
-  }
-  return {event,update,pace,slow:()=>game.clock-slow}
+// Camera emphasis for the last blow. Shared bodies are drawn in remains.js.
+function fallen(game){
+ let slow=-9
+ return {event(m){
+  if(!m.fatal||game.reduceCombat||m.id!==game.p.id)return
+  const e=game.w.enemies.find(o=>o.id===m.enemy)
+  if(e?.group&&!game.w.enemies.some(o=>o!==e&&o.hp>0&&o.group===e.group))slow=game.clock
+ },slow:()=>game.clock-slow}
 }
 
 // A streak of light behind an edge that is not ours to swing.
@@ -673,7 +627,7 @@ export function makeCombat(scene,game) {
   const heard=new Map()
   let lastStage='',lastShot=-10
   const fx=effects(scene,game),draw=combatHUD(game)
-  const ring=foley(game),bodies=fallen(scene,game,fx)
+  const ring=foley(game),bodies=fallen(game)
   const camps=[],visible=new Set(),tally=draw.tally
   // Money is counted at the belt it goes into.
   game.tally=n=>tally.push({n,purse:true,time:game.clock,lean:0})
@@ -813,7 +767,7 @@ export function makeCombat(scene,game) {
       }
     }
     for(const update of camps)update(dt,camera)
-    fx.update(dt);bodies.update(dt);draw(dt,camera,held,fx.incoming(p))
+    fx.update(dt);draw(dt,camera,held,fx.incoming(p))
   }
   return {event,update}
 }

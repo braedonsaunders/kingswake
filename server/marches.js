@@ -41,7 +41,6 @@ export function initMarches(world){
  const area=world.marches={
   world,w:v,t:atlas,nodes:[],active:new Map(),cool:world.cool,
   frighten:(e,f)=>bolt(e,f,w.time),
-  harvest:(q,bundle)=>reward(world,world.active.get(q.id),bundle),
   load:q=>pay(world.active.get(q.id),{powder:1,shot:1}),
   away:q=>world.still.has(q.id)||!world.active.has(q.id),
   loose:(q,at)=>!q.deck&&loose(world,q,at),onDeck:e=>e.deck.hull?boarderTick(world,e):guardTick(world,e),

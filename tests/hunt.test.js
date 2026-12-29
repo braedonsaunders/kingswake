@@ -107,13 +107,17 @@ test('still, absent, sheltered and swimming players cannot be struck',()=>{
   tick(28);assert.equal(p.hp,100,why);assert.ok(!e.wind,why)
  }
 })
-test('one quiet arrow earns rations and fur once, even across a restart',()=>{
+test('one quiet arrow leaves meat and hide at the carcass, even across a restart',()=>{
  const {p,w,v,e,world,aim,tick,move,log}=hunt('deer',19)
  const {meat,hide}=p.goods,gold=p.gold
  p.gear.bow=true;p.tool='bow';p.aim=true;aim()
  tick(9);move('attack');tick(8)
  assert.ok(log.some(m=>m.fatal&&m.beast))
- assert.equal(p.goods.meat,meat+7);assert.equal(p.goods.hide,hide+1)
+ assert.equal(p.goods.meat,meat);assert.equal(p.goods.hide,hide)
+ const [bag]=v.loot
+ assert.equal(bag.goods.meat,7);assert.equal(bag.goods.hide,1)
+ const take={type:'goods',op:'all',from:'loot',to:'pack',id:bag.id}
+ world.action(p,take);assert.equal(p.goods.meat,meat,'no dressing from across a field')
  assert.equal(p.gold,gold);assert.equal(p.skills.fighting,0)
  assert.ok(v.taken[e.id]>w.time)
  world.action(p,{type:'spot',herd:e.group})
@@ -122,7 +126,12 @@ test('one quiet arrow earns rations and fur once, even across a restart',()=>{
  hunter.travel={...p.travel}
  again.tick()
  assert.ok(!again.marches.hunt.animals[e.id])
- assert.equal(hunter.goods.meat,meat+7)
+ const here=again.w.province.bodies[0]
+ Object.assign(hunter.travel,{x:here.x,y:here.y,z:here.z})
+ again.action(hunter,take);again.action(hunter,take)
+ assert.equal(hunter.goods.meat,meat+7);assert.equal(hunter.goods.hide,hide+1)
+ assert.equal(again.w.province.bodies.length,1)
+ Object.assign(hunter.travel,p.travel)
  again.w.time+=DAY
  for(let i=0;i<8;i++)again.tick()
  assert.ok(again.marches.hunt.animals[e.id])
@@ -156,6 +165,12 @@ test('two hunters can see the same kill but the goods are awarded once',()=>{
  move('attack')
  world.action(friend,{type:'combat',move:'attack'})
  tick(2)
+ assert.equal(p.goods.furs+friend.goods.furs,start)
+ const [bag]=v.loot
+ for(const h of [friend,p]){
+  Object.assign(h.travel,{x:bag.x,y:bag.y,z:bag.z})
+  world.action(h,{type:'goods',op:'all',from:'loot',to:'pack',id:bag.id})
+ }
  assert.equal(p.goods.furs+friend.goods.furs,start+1)
  assert.ok(v.taken[e.id]>w.time)
  stream.look(world.snap())

@@ -41,7 +41,9 @@ test('bags follow their deck through a restart, reject grabs through the floor a
  const until=moved.until
  game.alone=true;tickLoot(game);assert.ok(moved.until>until)
  game.alone=false;game.w.time=moved.until;tickLoot(game)
- assert.equal(game.w.province.loot.length,0)
+ assert.equal(game.w.province.loot.length,1,'unsearched bodies keep their inventory')
+ assert.equal(game.w.province.bodies[0].deck.id,id)
+ assert.notEqual(game.w.province.bodies[0].x,q.x)
 })
 test('a full pack still accepts money and a recovered weapon at its existing condition',()=>{
  const {g,w,a,q,take}=lake()
@@ -56,4 +58,22 @@ test('a full pack still accepts money and a recovered weapon at its existing con
  assert.ok(Object.keys(bag.goods).length)
  a.goods.wood=0;take(a,bag.id)
  assert.equal(w.province.loot.length,0)
+})
+
+test('a searched body remains for four minutes and until everybody has left',()=>{
+ const {g,a,b,w,q,take}=lake(),v=w.province
+ const bag=leaveLoot(g,{...q,kind:'archer'})
+ take(a,bag.id);assert.equal(v.loot.length,0)
+ const away={...q,x:q.x+150}
+ a.travel={...away};b.travel={...away}
+ w.time+=235;tickLoot(g);assert.equal(v.bodies.length,1)
+ b.travel={...q};w.time+=10;tickLoot(g);assert.equal(v.bodies.length,1)
+ b.travel=away;tickLoot(g);assert.equal(v.bodies.length,0)
+})
+test('a crowded lake keeps the loot of retired distant bodies, with a soft cap of 96',()=>{
+ const {g,w,q}=lake(),v=w.province
+ for(let i=0;i<102;i++)leaveLoot(g,{...q,x:q.x+120+i,kind:'bear',beast:true,scale:1,yaw:0},{meat:10,pelt:3})
+ w.time+=250;tickLoot(g)
+ assert.equal(v.bodies.length,96)
+ assert.equal(v.loot.reduce((n,b)=>n+b.goods.meat,0),1020)
 })

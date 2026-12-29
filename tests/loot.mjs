@@ -26,16 +26,18 @@ for(const mode of process.argv.length>2?process.argv.slice(2):['shore','deck']){
  },{width:1440,height:860,init:fakePad})
  const {page,snap}=v,{press}=thumbs(page,snap)
  try{
-  await wait(700)
+  if(deck)await v.face(await page.evaluate(()=>window.kw.walker.yaw),-.8)
+  await wait(1550)
   if(!deck){
    await v.face(0,-.21)
    for(let i=0;i<4;i++){
     await press('RT',140);await wait(550)
     if(await page.evaluate(()=>!!window.kw.w.province.loot?.length))break
    }
-   await v.face(0,-.61)
+   await v.face(0,-.95)
   }
-  await wait(700)
+  if(deck)await v.face(await page.evaluate(()=>window.kw.walker.yaw),-.8)
+  await wait(1550)
   const read=()=>page.evaluate(()=>({bag:window.kw.w.province.loot?.[0],coins:window.kw.p.gold,prompt:document.querySelector('#prompt').textContent}))
   const before=await read();console.log(mode,before)
   await snap(mode+'-bag')

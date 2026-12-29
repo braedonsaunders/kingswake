@@ -1,3 +1,4 @@
+import {remains} from './remains.js'
 import * as T from 'three'
 import {toWorld} from '../shared/steamDeck.js'
 import {lootNear} from '../shared/goods.js'
@@ -39,16 +40,18 @@ export function lootOffer(g,chart,q){
   return (o.d<1.1||dx*Math.sin(q.yaw)-dz*Math.cos(q.yaw)>0)&&
    (q.deck||!walled(townAt(chart,q.x,q.z),q,o.bag))
  })
- return c&&{focus:true,text:'Open loot bag',go:()=>g.inventory.open(c)}
+ return c&&{focus:true,text:c.bag.beast?'Dress carcass · '+c.bag.by:c.bag.body?'Search '+c.bag.by:'Open loot bag',go:()=>g.inventory.open(c)}
 }
 export function lootModels(g,scene){
- const models=new Map()
+ const models=new Map(),bodies=remains(scene,g)
  return ()=>{
+  bodies()
   const bags=g.w.province.loot
   if(!bags?.length&&!models.size)return
   for(const [id,m] of models)if(!bags?.some(b=>id===b.id)){m.removeFromParent();models.delete(id)}
   const q=g.walker||g.p.ship
   for(const b of bags||[]){
+   if(b.beast)continue
    let m=models.get(b.id)
    if(Math.hypot(q.x-b.x,q.z-b.z)>66){if(m)m.visible=false;continue}
    if(!m){m=pouch();models.set(b.id,m);scene.add(m);m.rotation.y=b.id*2.4}

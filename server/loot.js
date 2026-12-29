@@ -55,23 +55,61 @@ function place(world,e,bags){
  }
  return fallback||{x:e.x,y:e.y,z:e.z}
 }
-export function leaveLoot(world,e){
- const {w}=world,bags=w.province.loot??=[],id=++w.serial
- const bag={id,by:e.name||fighters[e.kind]?.name||'Watchman',until:w.time+DAY,...place(world,e,bags),...spoils(e,id)}
+// One id names the body and its inventory. The inventory closes immediately
+// when emptied. The body has its own lifetime and remains visible afterwards.
+export function leaveLoot(world,e,goods){
+ const {w}=world,v=w.province,bags=v.loot??=[],id=++w.serial
+ const by=e.name||fighters[e.kind]?.name||'Watchman',d=e.deck
+ const wet=!d&&e.y<0
+ const position={x:e.x,y:wet?0:e.y,z:e.z,wet}
+ if(d)position.deck={id:d.id,x:d.x,y:d.y,z:d.z,hull:d.hull}
+ const kind=e.beast?(e.kind==='deer'?e.index?'doe':'buck':e.kind):e.civilian?'settler':e.maxHp?'vanguard':e.kind||'bandit'
+ const deck=d&&deckPose(world,d)
+ const b={id,by,kind,actor:e.id,at:w.time,scale:e.scale,as:e.as,port:e.maxHp?e.port:undefined,
+  beast:e.beast,angle:e.beast?-e.yaw:(e.angle||0)+(deck?.yaw||0),...position}
+ const surface=wet||e.beast?position:place(world,e,bags)
+ const bag={id,by,body:true,beast:e.beast,until:w.time+DAY,...surface,...(goods?{goods}:spoils(e,id))}
  bags.push(bag)
+ const bodies=v.bodies??=[]
+ bodies.push(b)
  return bag
 }
+function carryBody(world,b){
+ const d=b.deck
+ if(!d)return
+ const s=world.w.province.damageAtSea?.['s'+d.id]?.sunk!=null?null:deckPose(world,d)
+ if(s)Object.assign(b,toWorld(s,d.x,d.z))
+ else{delete b.deck;b.y=0;b.wet=true}
+}
+const nearby=(world,b)=>{
+ for(const p of world.active.values()){
+  const q=p.travel||p.ship
+  if(q&&hypot(q.x-b.x,q.z-b.z)<90)return true
+ }
+ return false
+}
 export function tickLoot(world){
- const {w}=world,bags=w.province.loot
- if(!bags?.length)return
- for(let i=bags.length-1;i>=0;i--){
-  const b=bags[i],d=b.deck
+ const {w}=world,{loot:bags,bodies}=w.province
+ if(!bags?.length&&!bodies?.length)return
+ for(let i=(bags?.length||0)-1;i>=0;i--){
+  const b=bags[i]
   if(world.alone)b.until+=.1
-  if(b.until<=w.time){bags.splice(i,1);continue}
-  if(!d)continue
-  const s=w.province.damageAtSea?.['s'+d.id]?.sunk!=null?null:deckPose(world,d)
-  if(s)Object.assign(b,toWorld(s,d.x,d.z))
-  else{delete b.deck;b.y=0;b.wet=true}
+  if(!b.body&&b.until<=w.time){bags.splice(i,1);continue}
+  carryBody(world,b)
+ }
+ if(!bodies?.length)return
+ const unsearched=new Map(bags.map(b=>[b.id,b]))
+ for(let i=0;i<bodies.length;){
+  const b=bodies[i]
+  carryBody(world,b)
+  if(world.alone)b.at+=.1
+  const bag=unsearched.get(b.id)
+  // Keep all unsearched bodies in ordinary play. In a very crowded lake,
+  // retire the oldest distant ones to a bag. Never remove someone's loot.
+  if(w.time-b.at>=240&&(!bag||bodies.length>96)&&!nearby(world,b)){
+   if(bag){delete bag.body;delete bag.beast;bag.until=w.time+DAY}
+   bodies.splice(i,1)
+  }else i++
  }
 }
 

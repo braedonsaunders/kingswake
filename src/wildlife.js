@@ -55,7 +55,7 @@ export function makeWildlife(scene,chart,g,quality,palette){
   const swing=e.swung?fraction(1-(clock-e.swung)/.48):0
   const flinch=fraction(((e.flash||0)-clock)/.26),fall=e.fell?fraction((clock-e.fell)/.64):0
   G.visible=roomForAnimal(builds,x,z)
-  G.position.set(x,y-max(0,clock-(e.fell||Infinity)-.84)*bodyHeight(e)*1.6,z)
+  G.position.set(x,y,z)
   G.rotation.set(a.pitch,-a.yaw,0,'YXZ')
   const bear=e.kind==='bear',rear=bear?(warning?1:e.move==='maul'?wind:0):0
   body.update(clock+k*3,dt,e.speed,{
@@ -119,6 +119,7 @@ export function makeWildlife(scene,chart,g,quality,palette){
     for(const [id,a] of live)if(!keep.has(id)&&a.scare<=0)drop(id,a)
    }
    for(const [id,a] of live){
+    if(tracks[id]?.fell!=null){drop(id,a);continue}
     if(tracks[id]){tracked(a,tracks[id],clock,dt,q,camera);continue}
     if(taken[id]>w){drop(id,a);continue}
     const {h,k,body}=a,p=roam(chart,h,k,clock),kind=creatures[h.kind]

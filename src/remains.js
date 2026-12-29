@@ -1,0 +1,85 @@
+import * as T from 'three'
+import {seeded} from '../shared/rules.js'
+import {watches} from '../shared/justice.js'
+import {uniform} from './watchPath.js'
+import {makeBeast,known} from './beasts.js'
+import {makePerson} from './people.js'
+import {wear,nearness,ready} from './figures.js'
+import {ragdoll} from './ragdoll.js'
+
+const {sin,cos,min,max,hypot}=Math
+function rest(b,age){
+ const root=new T.Group()
+ root.name='Body · '+b.by
+ if(b.beast){
+  if(!known(b.kind))return
+  const animal=makeBeast(b.kind,{scale:b.scale,seed:b.id%17})
+  root.add(animal.group)
+  animal.group.rotation.y=b.angle
+  return {root,dispose:()=>animal.dispose(),advance(t,dt,d){
+   animal.update(min(t,.74),dt,0,{fall:min(1,t/.74),side:b.id%2?1:-1},d)
+  }}
+ }
+ const u=watches[b.port]&&uniform(b.actor,new T.Color(watches[b.port].colour).offsetHSL(0,-.22,-.08).getHex())
+ const who=wear(makePerson(b.kind,u?.kind||b.as),b.actor??b.id,u?.look)
+ const floor=new T.Group()
+ root.add(floor);floor.add(who.group)
+ who.group.rotation.y=b.angle
+ if(u)who.group.scale.setScalar(u.height)
+ who.update(0,0,0,false,{id:typeof b.actor==='number'?b.actor:b.id},0)
+ // Work in the deck's local frame, with a seeded impulse. Even a player
+ // arriving several minutes later sees the same resting pose.
+ const weapon=who.weapon?.geometry?who.weapon:null
+ const doll=ragdoll({...who,weapon},{x:-sin(b.angle),z:-cos(b.angle),twist:b.id%2?.35:-.35,force:1.32,random:seeded(b.id)},()=>0)
+ for(let i=0;i<min(7,age)*10&&!doll.asleep;i++)doll.update(.1)
+ return {root,dispose:()=>doll.dispose(),advance(t,dt,d,g){
+  if(who.figure){
+   const mesh=who.group.children[0]
+   mesh.geometry=nearness(who.figure.kind,mesh)
+   who.bones.hips.visible=ready(mesh)
+  }
+  if(!doll.asleep)doll.update(dt)
+  // Anchor the hips near the searched patch as the knees buckle. This also
+  // keeps a body in the aisle when the ship turns under it.
+  const {x,z}=doll.group.position,r=hypot(x,z)
+  if(r>.18)floor.position.set(-x*(1-.18/r),0,-z*(1-.18/r))
+  if(doll.thud&&d<24&&t<2){g.sound?.emit?.('collapse',{at:b,v:.8});doll.thud=0}
+  if(doll.clang&&d<24&&t<2){g.sound?.emit?.('sword-drop',{at:b,v:.65});doll.clang=false}
+ }}
+}
+export function remains(scene,g){
+ const visible=new Map(),along=new T.Vector3()
+ let last=0
+ return ()=>{
+  const all=g.w.province.bodies
+  if(!all?.length&&!visible.size)return
+  const q=g.walker||g.p.ship,dt=min(.1,max(0,g.clock-last))
+  last=g.clock
+  const keep=new Set()
+  let built=false
+  for(const b of all||[]){
+   const d=hypot(q.x-b.x,q.z-b.z)
+   if(d>75)continue
+   const age=max(0,g.w.time-b.at)
+   let a=visible.get(b.id)
+   if(!a){
+    if(built&&age>2)continue
+    a=rest(b,age);if(!a)continue
+    built=true;visible.set(b.id,a);scene.add(a.root)
+   }
+   keep.add(b.id)
+   const k=b.deck,o=a.root
+   if(k&&g.steam?.stand){
+    g.steam.stand(k,k.x,k.y,k.z,o.position)
+    g.steam.stand(k,k.x,k.y,k.z+1,along)
+    o.rotation.y=Math.atan2(along.x-o.position.x,along.z-o.position.z)
+   }else{
+    o.position.set(b.x,b.y+(b.wet?.03*sin(g.clock*2+b.id):0),b.z)
+   }
+   a.advance(age,dt,d,g)
+  }
+  for(const [id,a] of visible)if(!keep.has(id)){
+   a.root.removeFromParent();a.dispose();visible.delete(id)
+  }
+ }
+}

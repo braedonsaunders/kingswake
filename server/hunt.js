@@ -1,3 +1,4 @@
+import {leaveLoot} from './loot.js'
 import {quiet as quietClothes} from '../shared/armour.js'
 import {creatures,herds,awake,habitat,roam,roomForAnimal} from '../shared/wildlife.js'
 import {attacks,quarry,beastScale,butcher} from '../shared/hunt.js'
@@ -45,8 +46,8 @@ export function hitAnimal(game,e,p,n,knife=false){
   calm(e);e.fell=now
   w.taken[e.id]=now+DAY
   const bundle=butcher(e.kind,knife)
-  game.harvest(p,bundle)
-  game.msg(e.name+' · '+Object.entries(bundle).map(([k,n])=>n+' '+k).join(' + '),'success',p.id)
+  leaveLoot(game.world,e,bundle)
+  game.msg(e.name+' · Search the body to collect the goods.','success',p.id)
  }
  for(const o of Object.values(game.hunt.animals)){
   if(o.hp<=0||o.group!==e.group)continue
