@@ -585,9 +585,10 @@ function planYards(place,clear,dirt,solids){
   const yard={
    x0:-sp.w/2-left,x1:sp.w/2+right,z0:-sp.d/2-back,z1:sp.d/2+front,
    left,right,back,front,style,
-   sides:{back:back>=1.8,left:left>=1.6&&(rng(7)<.82||!civic),right:right>=1.6&&(rng(8)<.82||!civic),front:front>=sp.porch+2.4&&!farm&&rng(9)<(civic?.45:.65)},
+   sides:{back:back>=1.8,left:left>=1.6&&(rng(7)<.82||!civic),right:right>=1.6&&(rng(8)<.82||!civic),front:front>=sp.porch+2.0&&!farm&&rng(9)<(civic?.56:.78)},
    gateW:max(2.4,sp.door+1.2),
-   woodpile:null,privy:null,garden:null,washing:null,tools:[]
+   walkFrom:sp.d/2+sp.porch+.75,
+   woodpile:null,privy:null,garden:null,washing:null,shrubs:[],tools:[]
   }
   const hasWood=props.some(pr=>pr.type==='woodpile'&&hypot(pr.x-b.x,pr.z-b.z)<10)
   if(!hasWood&&!farm&&b.type!=='chapel'){
@@ -653,6 +654,21 @@ function planYards(place,clear,dirt,solids){
    tryTool('hay',-f*(sp.w/2+1.3),-sp.d*.2,rng(18)*3,.9)
   }
   if(domestic&&rng(19)<.5)tryTool('basket',-f*(sp.w*.45),sp.d/2+sp.porch+.65,0,.4)
+  if(domestic||civic){
+   const sz=yard.sides.front?yard.z1-.55:sp.d/2+sp.porch+1.25
+   const sxBase=yard.sides.front?yard.gateW/2+.78:sp.w/2+.55
+   for(const side of rng(20)<.5?[-1,1]:[1,-1]){
+    const sx=side*min(sxBase,(side<0?-yard.x0:yard.x1)-.55)
+    if(spotFree(sx,sz,.72)){yard.shrubs.push({x:sx,z:sz,r:.68+rng(21+side)*.22});claim(sx,sz,.72)}
+    if(yard.shrubs.length>=2)break
+   }
+   if(!yard.shrubs.length){
+    for(const side of [-1,1]){
+     const sx=side*(sp.w/2+.75),sz2=sp.d*.32
+     if(spotFree(sx,sz2,.7)){yard.shrubs.push({x:sx,z:sz2,r:.72});claim(sx,sz2,.7);break}
+    }
+   }
+  }
   b._yard=yard
  }
 }

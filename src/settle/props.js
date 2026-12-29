@@ -42,7 +42,7 @@ export function drawProp(kit,pr,boats){
    const ang=atan2(x1-pr.x,z1-pr.z),end=b.at(x1,jy,z1,ang)
    end.put('coil',-w*.32,.02,-.5,.4,1)
    end.box('oak',0x5a4633,w*.42,0,-.4,.12,2.15,.12,.85)
-   end.lamp(w*.42,2.05,-.2,.58,{glow:.9})
+   end.lamp(w*.42,2.05,-.2,.58,{glow:3.8})
    const lp=end.point(w*.42,1.8,-.2)
    kit.lights.push({x:lp[0],y:lp[1],z:lp[2],colour:0xffb066,power:8.5,on:g=>(g.day??1)<.75})
    // Moor a bobbing skiff alongside the outer jetty if over water
@@ -61,7 +61,9 @@ export function drawProp(kit,pr,boats){
    break
   }
   case 'fire':{
-   campfire(b,pr.x,y,pr.z,pr.scale||1,{lit:true,smoke:.35})
+   const sc=pr.scale||1
+   campfire(b,pr.x,y,pr.z,sc,{lit:true,smoke:.35})
+   for(let i=0;i<8;i++){const ang=i*PI/4+seed*.3;m.box('rock',i%2?0x8a8275:0x787065,.76*sc*sin(ang),-.02,.76*sc*cos(ang),.26,.2,.22,.82)}
    kit.lights.push({x:pr.x,y:y+.65,z:pr.z,colour:0xff9c4a,power:11,on:()=>true})
    // Cooking tripod & pot beside campfire
    for(const f of [-1,0,1]){
@@ -248,11 +250,14 @@ export function drawProp(kit,pr,boats){
    break
   }
   case 'lantern':{
-   log(m,[0,-.18,0],[0,2.65,0],.07,{tint:grey[1],sides:7})
-   m.beam('plain',iron,[0,2.52,0],[0,2.52,.45],.035)
-   m.lamp(0,2.45,.42,.72,{glow:.95})
-   const lp=m.point(0,2.2,.42)
-   kit.lights.push({x:lp[0],y:lp[1],z:lp[2],colour:0xffb066,power:10,on:g=>(g.day??1)<.75})
+   m.box('rock',0x8d8578,0,-.22,0,.38,.36,.38,.82)
+   log(m,[0,.05,0],[0,2.75,0],.085,{tint:grey[1],top:.058,sides:7})
+   m.box('oak',0x5c4734,0,2.74,0,.22,.08,.22,.9)
+   m.beam('plain',iron,[0,2.62,0],[0,2.62,.5],.038)
+   m.beam('plain',iron,[0,2.24,0],[0,2.62,.36],.024)
+   m.lamp(0,2.56,.46,.76,{glow:4.2})
+   const lp=m.point(0,2.28,.46)
+   kit.lights.push({x:lp[0],y:lp[1],z:lp[2],colour:0xffb066,power:12,on:g=>(g.day??1)<.75})
    break
   }
   case 'grindstone':{
@@ -339,6 +344,7 @@ export function drawProp(kit,pr,boats){
   }
   case 'kettle':{
    campfire(b,pr.x,y,pr.z,.72,{lit:true,smoke:.25})
+   for(let i=0;i<7;i++){const ang=i*tau/7+seed*.2;m.box('rock',i%2?0x8a8275:0x787065,.58*sin(ang),-.02,.58*cos(ang),.22,.16,.2,.8)}
    for(const f of [-1,0,1]){const ang=f*2.1;log(m,[.68*sin(ang),-.03,.68*cos(ang)],[0,1.25,0],.028,{tint:peeled[1],sides:6})}
    m.put('cauldron',0,.36,0,0,.72)
    break

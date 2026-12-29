@@ -1,17 +1,18 @@
 // Automatic house yards: terrain-hugging rail/paling fences or clipped hedges,
 // stacked woodpile with chopping block, board-and-batten privy, raised kitchen
-// garden bed, fluttering laundry line, and yard tools. Everything batches into
-// kit.b (zero per-yard draw calls).
+// garden bed, fluttering laundry line, flowering yard shrubs, stepping stones,
+// and yard tools. Everything batches into kit.b (zero per-yard draw calls).
 import {from} from '../../shared/plan.js'
 import {sides} from '../portsMason.js'
 import {hash} from '../timbers.js'
 import {log,peeled,grey} from '../backwoods.js'
 import {has} from '../props.js'
 
-const {PI,min,max,abs,hypot,atan2,round,floor}=Math
+const {PI,min,max,abs,hypot,atan2,round,floor,sin,cos}=Math
 const PALE_COLS=[0xe8e0cf,0xdfd5c0,0xece5d5,0xd7ccb6]
 const WOOD_PALES=[0x9c8c76,0x8f806c,0xa5957f,0x847663]
 const HEDGE_COLS=[0x3b582c,0x476734,0x314a24,0x41602f]
+const BLOOM_COLS=[0xd65a6e,0xe5b842,0x8e72b5,0xf2e8d4,0xc9523e]
 const WASH_COLS=[0xf0e8d6,0x7c97a6,0xd9bfa0,0xb35d4c,0xebe3d0]
 
 const yardSeed=b=>Array.from(String(b.id||b.type)).reduce((n,c)=>(n*31+c.charCodeAt(0))%65521,b.seed||13)
@@ -137,33 +138,71 @@ function drawGarden(kit,o,gd,seed,baseY){
  const m=b.at(p.x,gy,p.z,o.a)
  const W=gd.w,D=gd.d
  // Raised timber edging + dark tilled soil bed ('rock' avoids extra 'plain' draw)
- for(const [x,z,w,d] of [[0,D/2,W,.12],[0,-D/2,W,.12],[W/2,0,.12,D],[-W/2,0,.12,D]]){
-  m.box('oak',grey[(seed+1)%4],x,-.22,z,w,.44,d,.84)
+ for(const [x,z,w,d] of [[0,D/2,W,.14],[0,-D/2,W,.14],[W/2,0,.14,D],[-W/2,0,.14,D]]){
+  m.box('oak',grey[(seed+1)%4],x,-.22,z,w,.48,d,.86)
  }
- m.box('rock',0x443528,0,-.12,0,W-.14,.3,D-.14,.74)
- // Leafy crop rows
- const rows=D>2.1?3:2,cols=max(2,min(5,floor(W/.62)))
+ m.box('rock',0x443528,0,-.12,0,W-.14,.32,D-.14,.74)
+ // Fuller leafy crop rows + bright marigold border tufts along front edge
+ const rows=D>2.1?3:2,cols=max(2,min(5,floor(W/.58)))
  for(let r=0;r<rows;r++){
   const rz=-D*.32+(rows>1?r/(rows-1)*D*.64:0)
   for(let c=0;c<cols;c++){
    const gx=-W*.34+(cols>1?c/(cols-1)*W*.68:0)
-   const h=.42+hash(seed+r*7+c,5)*.18
-   const col=(r+c)%2?0x557736:0x49682e
-   m.face('green',col,[gx-.24,.16,rz],[gx+.24,.16,rz],[gx+.2,.16+h,rz],[gx-.2,.16+h,rz],.9)
-   m.face('green',col,[gx,.16,rz-.22],[gx,.16,rz+.22],[gx,.16+h,rz+.18],[gx,.16+h,rz-.18],.84)
+   const h=.52+hash(seed+r*7+c,5)*.22
+   const col=(r+c)%2?0x587c38:0x4a6b2f
+   m.face('green',col,[gx-.28,.16,rz],[gx+.28,.16,rz],[gx+.24,.16+h,rz],[gx-.24,.16+h,rz],.92)
+   m.face('green',col,[gx,.16,rz-.26],[gx,.16,rz+.26],[gx,.16+h,rz+.22],[gx,.16+h,rz-.22],.86)
   }
  }
- // Bean poles along back edge
+ // Flowering marigold / herb border along front rim of bed
+ for(let i=0;i<cols;i++){
+  const fx=-W*.34+(cols>1?i/(cols-1)*W*.68:0)
+  m.box('oak',BLOOM_COLS[(seed+i)%2===0?1:0],fx,.22,D*.38,.14,.14,.14,.96)
+ }
+ // Bean poles along back edge with climbing vines
  for(let i=0;i<2;i++){
   const bx=-W*.24+i*W*.48,bz=-D*.3
-  log(m,[bx-.18,.1,bz-.12],[bx,1.38,bz],.025,{tint:peeled[1],sides:5})
-  log(m,[bx+.18,.1,bz-.12],[bx,1.38,bz],.025,{tint:peeled[2],sides:5})
-  log(m,[bx,.1,bz+.16],[bx,1.38,bz],.025,{tint:peeled[0],sides:5})
+  log(m,[bx-.2,.1,bz-.14],[bx,1.58,bz],.028,{tint:peeled[1],sides:5})
+  log(m,[bx+.2,.1,bz-.14],[bx,1.58,bz],.028,{tint:peeled[2],sides:5})
+  log(m,[bx,.1,bz+.18],[bx,1.58,bz],.028,{tint:peeled[0],sides:5})
+  m.box('green',0x4b6e30,bx,.72,bz,.34,.68,.34,.9)
  }
- if(has('cabbage'))m.put('cabbage',-W*.28,.18,D*.26,.3,.95)
- if(has('pumpkin')&&seed%2===0)m.put('pumpkin',W*.28,.18,D*.24,.7,.85)
- else if(has('herbs'))m.put('herbs',W*.26,.18,D*.26,.5,1)
+ if(has('cabbage'))m.put('cabbage',-W*.28,.2,D*.26,.3,1.05)
+ if(has('pumpkin')&&seed%2===0)m.put('pumpkin',W*.28,.2,D*.24,.7,.95)
+ else if(has('herbs'))m.put('herbs',W*.26,.2,D*.26,.5,1.05)
  if(has('spade'))m.put('spade',W/2+.22,0,D*.2,.4,.95,null,.18)
+}
+
+function drawShrub(kit,o,sh,seed,baseY){
+ const {b,ground,site}=kit
+ const p=from(o,sh.x,sh.z),gy=ground(p.x,p.z)
+ if(gy+site.y<.35||abs(gy-baseY)>3.2)return
+ const m=b.at(p.x,gy,p.z,o.a+(seed%7)*.45)
+ const r=sh.r||.78,h=.82+hash(seed,3)*.34
+ const c1=HEDGE_COLS[seed%HEDGE_COLS.length],c2=HEDGE_COLS[(seed+1)%HEDGE_COLS.length]
+ const bloom=BLOOM_COLS[seed%BLOOM_COLS.length]
+ m.box('oak',0x54402e,0,-.15,0,.22,.42,.22,.74)
+ m.box('green',c1,0,.1,0,r*1.45,h*.75,r*1.35,.88)
+ m.box('green',c2,.14*r,.45*h,-.1*r,r*1.05,h*.55,r*1.05,.94)
+ m.box('green',c1,-.18*r,.38*h,.14*r,r*.92,h*.48,r*.88,.9)
+ // Flowering lilac / wild-rose blossom clusters on crown
+ for(let i=0;i<5;i++){
+  const a=i*1.26+seed*.5,rad=r*(.32+.28*(i%2))
+  m.box('oak',bloom,sin(a)*rad,h*(.58+.22*(i%3)),cos(a)*rad,.17,.14,.17,.98)
+ }
+}
+
+function drawSteppingWalk(kit,o,zStart,zEnd,seed,baseY){
+ const {b,ground,site}=kit
+ const L=zEnd-zStart
+ if(L<.9)return
+ const count=min(6,max(2,round(L/.78)))
+ for(let i=0;i<count;i++){
+  const lz=zStart+(i+.5)*L/count,lx=(hash(seed+i,9)-.5)*.18
+  const p=from(o,lx,lz),gy=ground(p.x,p.z)
+  if(gy+site.y<.35||abs(gy-baseY)>3.0)continue
+  b.at(p.x,gy,p.z,o.a+(hash(seed+i,11)-.5)*.35).box('rock',i%2?0x9c9486:0x8e8679,0,-.04,0,.78+hash(seed+i,3)*.18,.08,.48+hash(seed+i,5)*.1,.88)
+ }
 }
 
 function drawWashing(kit,o,w,seed,baseY){
@@ -206,11 +245,13 @@ export function drawYard(kit,bldg,y){
   const gHalf=gateW/2
   if(-gHalf-x0>1.05)drawFenceRun(kit,o,x0,z1,-gHalf,z1,style,paleCols,seed+4,y,'end')
   if(x1-gHalf>1.05)drawFenceRun(kit,o,gHalf,z1,x1,z1,style,paleCols,seed+5,y,'start')
+  if(yard.walkFrom!=null)drawSteppingWalk(kit,o,yard.walkFrom,z1+.25,seed+7,y)
  }
  if(yard.woodpile)drawWoodpile(kit,o,yard.woodpile,seed+11,y)
  if(yard.privy)drawPrivy(kit,o,yard.privy,seed+17,y)
  if(yard.garden)drawGarden(kit,o,yard.garden,seed+23,y)
  if(yard.washing)drawWashing(kit,o,yard.washing,seed+29,y)
+ for(const [i,sh] of (yard.shrubs||[]).entries())drawShrub(kit,o,sh,seed+37+i*13,y)
  for(const t of yard.tools||[]){
   if(!has(t.kind))continue
   const p=from(o,t.x,t.z),gy=ground(p.x,p.z)

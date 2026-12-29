@@ -42,14 +42,16 @@ const PLASTER_SCHEMES={
  putty:{group:'silver',wall:0xd1d1c8,trim:0x334a3d,door:0x86402e}
 }
 const ROOF_PALETTES={
- cedar:{key:'cedar',style:'shingle',mat:'boardwood',col:0x8c6e50,tones:[0x8c6e50,0x7d6145,0x997a5a,0x71573d,0x84674a]},
- silverShingle:{key:'silverShingle',style:'shingle',mat:'boardwood',col:0x8a8780,tones:[0x8a8780,0x7d7a73,0x96938b,0x706d67,0x838079]},
- slateShingle:{key:'slateShingle',style:'shingle',mat:'boardwood',col:0x54595e,tones:[0x54595e,0x494e53,0x5f646a,0x41464b,0x4f5459]},
- galvTin:{key:'galvTin',style:'tin',mat:'slate',col:0x859096,tones:[0x859096,0x788389,0x929da3,0x6d787e]},
- redTin:{key:'redTin',style:'tin',mat:'slate',col:0x873b30,tones:[0x873b30,0x7a342a,0x944337,0x6e2e25]},
- greenTin:{key:'greenTin',style:'tin',mat:'slate',col:0x42614f,tones:[0x42614f,0x395545,0x4c6e5a,0x334c3d]},
- bark:{key:'bark',style:'bark',mat:'boardwood',col:0x5e4b3c,tones:[0x5e4b3c,0x524134,0x695544,0x493a2e]},
- sod:{key:'sod',style:'sod',mat:'rock',col:0x5f7146,tones:[0x5f7146,0x54653e]}
+ cedar:{key:'cedar',style:'shingle',mat:'boardwood',col:0x9c7b58,tones:[0x9c7b58,0x8d6e4e,0xa98762,0x806345,0x947452]},
+ russetShingle:{key:'russetShingle',style:'shingle',mat:'boardwood',col:0x8e5642,tones:[0x8e5642,0x7f4c3a,0x9b614c,0x734433,0x87513e]},
+ silverShingle:{key:'silverShingle',style:'shingle',mat:'boardwood',col:0x8f8c84,tones:[0x8f8c84,0x827f78,0x9b9890,0x76736c,0x88857d]},
+ slateShingle:{key:'slateShingle',style:'shingle',mat:'boardwood',col:0x636c74,tones:[0x636c74,0x576068,0x6f7880,0x4e565e,0x5d666e]},
+ galvTin:{key:'galvTin',style:'tin',mat:'slate',col:0x8b979e,tones:[0x8b979e,0x7e8a90,0x98a4ab,0x737e84]},
+ redTin:{key:'redTin',style:'tin',mat:'slate',col:0x8f4034,tones:[0x8f4034,0x81382e,0x9c483b,0x743228]},
+ greenTin:{key:'greenTin',style:'tin',mat:'slate',col:0x466955,tones:[0x466955,0x3d5c4a,0x507660,0x365242]},
+ verdigrisTin:{key:'verdigrisTin',style:'tin',mat:'slate',col:0x587c73,tones:[0x587c73,0x4e6f67,0x648a80,0x46635c]},
+ bark:{key:'bark',style:'bark',mat:'boardwood',col:0x6e5946,tones:[0x6e5946,0x614e3d,0x7a634f,0x564536]},
+ sod:{key:'sod',style:'sod',mat:'rock',col:0x64774a,tones:[0x64774a,0x586a41]}
 }
 const SHINGLE_TONES=ROOF_PALETTES.cedar.tones
 const TIN_TONES=ROOF_PALETTES.galvTin.tones
@@ -111,32 +113,32 @@ function typeCandidates(type){
  const C=CLAP_SCHEMES,P=PLASTER_SCHEMES,B=BATTEN_SCHEMES,L=LOG_SCHEMES
  switch(type){
   case 'house':return [
-   ['clapboard',C.cream,'slateShingle'],['plaster',P.whitewash,'cedar'],['clapboard',C.ochre,'greenTin'],
+   ['clapboard',C.cream,'slateShingle'],['plaster',P.whitewash,'russetShingle'],['clapboard',C.ochre,'greenTin'],
    ['clapboard',C.blue,'silverShingle'],['plaster',P.biscuit,'redTin'],['batten',B.red,'silverShingle'],
-   ['clapboard',C.sage,'cedar'],['squared',L.honey,'greenTin'],['clapboard',C.terracotta,'slateShingle'],
-   ['batten',B.green,'galvTin'],['plaster',P.putty,'redTin'],['clapboard',C.dove,'cedar']
+   ['clapboard',C.sage,'cedar'],['squared',L.honey,'verdigrisTin'],['clapboard',C.terracotta,'slateShingle'],
+   ['batten',B.green,'galvTin'],['plaster',P.putty,'redTin'],['clapboard',C.dove,'russetShingle']
   ]
   case 'cabin':return [
-   ['log',L.honey,'cedar'],['plaster',P.whitewash,'bark'],['log',L.silverLog,'sod'],
-   ['squared',L.honey,'greenTin'],['batten',B.red,'silverShingle'],['plaster',P.biscuit,'cedar'],
+   ['log',L.honey,'cedar'],['plaster',P.whitewash,'russetShingle'],['log',L.silverLog,'sod'],
+   ['squared',L.honey,'greenTin'],['batten',B.red,'silverShingle'],['plaster',P.biscuit,'verdigrisTin'],
    ['batten',B.green,'bark'],['log',L.chestnut,'silverShingle'],['clapboard',C.ochre,'slateShingle']
   ]
   case 'store':return [
-   ['clapboard',C.cream,'redTin'],['clapboard',C.ochre,'slateShingle'],['batten',B.red,'galvTin'],
-   ['plaster',P.whitewash,'greenTin'],['clapboard',C.blue,'silverShingle'],['batten',B.green,'cedar'],
+   ['clapboard',C.cream,'redTin'],['clapboard',C.ochre,'verdigrisTin'],['batten',B.red,'galvTin'],
+   ['plaster',P.whitewash,'greenTin'],['clapboard',C.blue,'silverShingle'],['batten',B.green,'russetShingle'],
    ['clapboard',C.terracotta,'galvTin'],['plaster',P.sandstone,'slateShingle']
   ]
   case 'inn':return [
-   ['plaster',P.biscuit,'slateShingle'],['clapboard',C.cream,'greenTin'],['clapboard',C.terracotta,'cedar'],
+   ['plaster',P.biscuit,'slateShingle'],['clapboard',C.cream,'verdigrisTin'],['clapboard',C.terracotta,'cedar'],
    ['squared',L.honey,'redTin'],['batten',B.green,'silverShingle'],['plaster',P.whitewash,'redTin'],
    ['clapboard',C.ochre,'galvTin']
   ]
   case 'chapel':return [
-   ['plaster',P.whitewash,'slateShingle'],['clapboard',C.cream,'greenTin'],
-   ['plaster',P.biscuit,'redTin'],['log',L.honey,'cedar']
+   ['plaster',P.whitewash,'slateShingle'],['clapboard',C.cream,'verdigrisTin'],
+   ['plaster',P.biscuit,'redTin'],['log',L.honey,'russetShingle']
   ]
   case 'school':return [
-   ['batten',B.red,'silverShingle'],['clapboard',C.cream,'greenTin'],['plaster',P.whitewash,'slateShingle'],
+   ['batten',B.red,'silverShingle'],['clapboard',C.cream,'verdigrisTin'],['plaster',P.whitewash,'slateShingle'],
    ['clapboard',C.ochre,'redTin'],['log',L.honey,'cedar']
   ]
   case 'cookhouse':return [
@@ -309,7 +311,8 @@ function foundation(m,w,d,mode='stone',seed=1){
 }
 
 // Multi-pane framed window with sill, lintel, mullions, optional shutters and night glow.
-function windowAt(at,x,y,z,w,h,{trim=0x523b29,shutter=null,lit=true,open=false,lancet=false}={}){
+const BOX_BLOOMS=[0xd65358,0xe6b944,0x8b6eb8,0xf2e6d0,0xc9553e]
+function windowAt(at,x,y,z,w,h,{trim=0x523b29,shutter=null,lit=true,open=false,lancet=false,flowerBox=false,seed=0}={}){
  const pane=open?'clearPane':(lit?'lit':'pane')
  const col=pane==='lit'?0xf0c988:0x6d848d
  // Deep recessed window reveal: projecting sill, drip hood, deep side casings & shadowed jambs.
@@ -318,9 +321,18 @@ function windowAt(at,x,y,z,w,h,{trim=0x523b29,shutter=null,lit=true,open=false,l
  at.box('oak',trim,x,y+h+.09,z+.09,w+.34,.055,.12,.78)
  for(const f of sides)at.box('oak',trim,x+f*(w/2+.055),y,z+.02,.105,h,.2,.86)
  if(!open)at.box('oak',0x2a241e,x,y,z-.075,w+.02,h+.02,.05,.4)
- // Recessed glazing (front and back if open so visible from inside)
+ // Recessed glazing (front and back if open so visible from inside); warm top valance on open windows
  at.panel(pane,col,x,y,z-.045,w,h)
- if(open)at.at(0,0,0,PI).panel(pane,col,-x,y,-z+.045,w,h)
+ if(open){
+  at.at(0,0,0,PI).panel(pane,col,-x,y,-z+.045,w,h)
+  if(lit)at.panel('lit',0xf2c982,x,y+h*.78,z-.038,w-.04,h*.22)
+ }
+ if(flowerBox){
+  at.box('oak',trim,x,y-.26,z+.14,w+.12,.17,.2,.86)
+  at.box('green',0x466830,x,y-.11,z+.14,w+.06,.12,.16,.92)
+  const bc=BOX_BLOOMS[abs(seed)%BOX_BLOOMS.length],bc2=BOX_BLOOMS[(abs(seed)+2)%BOX_BLOOMS.length]
+  for(let i=-1;i<=1;i++)at.box('oak',i===0?bc2:bc,x+i*w*.28,y-.03,z+.16,.13,.11,.12,.98)
+ }
  // Crisp mullions sitting in front of the recessed pane
  at.box('oak',trim,x,y,z-.025,.04,h,.045,.86)
  at.box('oak',trim,x,y+h*.5-.02,z-.025,w,.04,.045,.86)
@@ -657,22 +669,24 @@ function addPorch(kit,m,b,sp,{trim=0x523b29,roofStyle='shingle',roof=null,rail=t
  const w=sp.w,X=w/2,Z=sp.d/2,P=porchD??sp.porch
  if(P<=0)return
  const deckY=.08,eaveY=min(sp.h-.18,2.45)
- // Planked porch deck on stone piers
- m.box('rock',0x999082,0,-1.15,Z+P-.18,w+.06,1.15,.26,.76)
+ // Planked porch deck on stone perimeter skirting down -1.15m so porches never float on slopes
+ m.box('rock',0x999082,0,-1.15,Z+P-.18,w+.06,1.18,.26,.76)
+ for(const f of sides)m.box('rock',0x91887a,f*(X-.06),-1.15,Z+P/2,.24,1.18,P+.06,.78)
  const planks=max(8,round(w/.26))
  for(let i=0;i<planks;i++){
   m.box('boardwood',LOG_TINTS[1][(i+seed)%4],-X+(i+.5)*w/planks,deckY-.06,Z+P/2,w/planks-.012,.06,P,.84)
  }
- // Front steps aligned with doorway
+ // Front steps aligned with doorway on solid stone step plinth
  const sw=max(1.5,sp.door+.25)
+ m.box('rock',0x8d8578,0,-1.15,Z+P+.48,sw+.12,1.06,.74,.78)
  m.box('boardwood',0x8d8376,0,deckY-.08,Z+P+.32,sw,.07,.38,.86)
  m.box('boardwood',0x80776b,0,-.12,Z+P+.64,sw,.07,.36,.82)
- for(const f of sides)m.beam('oak',trim,[f*(sw/2-.06),deckY-.05,Z+P],[f*(sw/2-.06),-.22,Z+P+.8],.07,.16)
- // Porch posts & diagonal knee braces
+ for(const f of sides)m.beam('oak',trim,[f*(sw/2-.06),deckY-.05,Z+P],[f*(sw/2-.06),-.32,Z+P+.82],.07,.16)
+ // Porch posts grounded down into stone footing & diagonal knee braces
  const gap=max(.85,sp.door/2+.2)
  const xs=w>6.8?[-X+.16,-gap,gap,X-.16]:[-X+.16,X-.16]
  for(const px of xs){
-  m.box('oak',trim,px,-.2,Z+P-.12,.13,eaveY+.2,.13,.88)
+  m.box('oak',trim,px,-1.15,Z+P-.12,.13,eaveY+1.15,.13,.88)
   for(const f of sides)if(abs(px+f*.32)<X)m.beam('oak',trim,[px,eaveY-.35,Z+P-.12],[px+f*.32,eaveY-.02,Z+P-.12],.065)
  }
  m.box('oak',trim,0,eaveY-.06,Z+P-.12,w+.24,.14,.14,.9)
@@ -692,11 +706,21 @@ function addPorch(kit,m,b,sp,{trim=0x523b29,roofStyle='shingle',roof=null,rail=t
  const a=[-X-.32,eaveY+.02,Z+P+.32],c=[X+.32,eaveY+.02,Z+P+.32],e=[-X-.32,min(sp.h+.06,eaveY+.62),Z-.02],g=[X+.32,min(sp.h+.06,eaveY+.62),Z-.02]
  m.face(rMat,rCol,a,c,g,e,.88)
  m.face('oak',0x5c4734,e,g,c,a,.62)
- // Porch lantern + warm night point light (lights the porch without glaring from afar)
+ // Porch lantern + warm night point light (glow >= 3.2 writes into the night lampfield)
  const lx=min(X-.5,sp.door/2+.55)
- m.lamp(lx,eaveY-.12,Z+P-.22,.65,{glow:.85})
+ m.lamp(lx,eaveY-.12,Z+P-.22,.65,{glow:3.6})
  const lp=m.point(lx,eaveY-.35,Z+P-.22)
- kit.lights.push({x:lp[0],y:lp[1],z:lp[2],colour:0xffb066,power:9,on:g=>(g.day??1)<.75})
+ kit.lights.push({x:lp[0],y:lp[1],z:lp[2],colour:0xffb066,power:10,on:g=>(g.day??1)<.75})
+}
+
+// Exterior wrought-iron bracket lantern beside the front doorway of porchless inhabited buildings.
+function addDoorLantern(kit,m,sp){
+ const lx=min(sp.w/2-.42,sp.door/2+.44),ly=min(sp.h-.34,2.16),lz=sp.d/2
+ m.beam('plain',iron,[lx,ly,lz],[lx,ly,lz+.36],.032)
+ m.beam('plain',iron,[lx,ly-.26,lz],[lx,ly,lz+.26],.022)
+ m.lamp(lx,ly-.04,lz+.33,.62,{glow:3.5})
+ const lp=m.point(lx,ly-.32,lz+.33)
+ kit.lights.push({x:lp[0],y:lp[1],z:lp[2],colour:0xffb066,power:9.5,on:g=>(g.day??1)<.75})
 }
 
 // Side firewood lean-to shed (attached to side wall of cabins/sugarshacks/smithies).
@@ -723,11 +747,11 @@ function furnishInterior(kit,m,b,sp,seed){
  const nBeams=max(2,round(w/2.2))
  for(let i=1;i<nBeams;i++)m.box('oak',0x5c4430,-w/2+i*w/nBeams,h-.16,0,.14,.16,d-.3,.65)
 
- // Warm overhead interior lantern + registered light
- m.lamp(0,h-.22,-Z*.1,.78,{glow:.85})
+ // Warm overhead interior lantern + registered light (lower power than street/porch lamps)
+ m.lamp(0,h-.22,-Z*.1,.78,{glow:3.5})
  if(sp.h>2.65&&!sp.pavilion&&!sp.canvas&&!sp.openFront)m.panel('lit',0xf2c982,0,min(2.38,sp.h-.28),sp.d/2+.05,sp.door*.84,.24)
  const lp=m.point(0,h-.6,-Z*.1)
- kit.lights.push({x:lp[0],y:lp[1],z:lp[2],colour:0xffb86b,power:9.5,on:()=>true})
+ kit.lights.push({x:lp[0],y:lp[1],z:lp[2],colour:0xffb86b,power:5.5,on:()=>true})
 
  const stove=(sx,sz)=>{
   m.round('plain',0x252321,sx,fy,sz,.36,.72,.32,10)
@@ -763,7 +787,7 @@ function furnishInterior(kit,m,b,sp,seed){
    // Hearth fireplace
    m.box('rock',0x8d8578,X*.5,fy,-Z+.35,1.8,2.1,.75,.8)
    m.box('plain',0x18120e,X*.5,fy,-Z+.68,1.0,.95,.15,.5)
-   m.fire(X*.5,fy+.15,-Z+.58,.5,.55,{smoke:.1,halo:1.4})
+   m.fire(X*.5,fy+.15,-Z+.58,.5,.55,{smoke:.1,halo:3.4})
    // Dining tables & benches on left and right
    for(const f of sides){
     m.put('table',f*(X-.95),fy,Z*.15,PI/2,1)
@@ -816,7 +840,7 @@ function furnishInterior(kit,m,b,sp,seed){
    // Stone forge hearth with glowing embers, heavy anvil on block, water tub, tool rack
    m.box('rock',0x7f7970,-X+.9,fy,-Z+.9,1.7,.92,1.3,.78)
    m.box('rock',0x6e6961,-X+.9,fy+.92,-Z+.55,1.2,h-fy,.75,.74)
-   m.fire(-X+.9,fy+.94,-Z+.95,.55,.5,{smoke:.15,halo:1.4})
+   m.fire(-X+.9,fy+.94,-Z+.95,.55,.5,{smoke:.15,halo:3.6})
    m.put('anvil',.3,fy,-Z+1.3,.4,1.1)
    m.put('tub',-X+.8,fy,Z*.2,0,1.0)
    m.put('hammer',.3,fy+.78,-Z+1.3,.2,1);m.put('axe',X-.4,fy,-Z+.4,.3,1);m.put('grindstone',X-.7,fy,Z*.1,-1.1,1)
@@ -1032,7 +1056,7 @@ function drawLookout(kit,m,b,sp,v,seed){
  m.face(rMat,rCol,[eX,ry,-eZ],[-eX,ry,-eZ],pk,undefined,.88)
  m.face(rMat,rCol,[eX,ry,eZ],[eX,ry,-eZ],pk,undefined,.9)
  m.face(rMat,rCol,[-eX,ry,-eZ],[-eX,ry,eZ],pk,undefined,.88)
- m.lamp(0,ry-.15,0,.65,{glow:.85})
+ m.lamp(0,ry-.15,0,.65,{glow:3.6})
 }
 
 function drawBandstand(kit,m,b,sp,v,seed){
@@ -1063,9 +1087,9 @@ function drawBandstand(kit,m,b,sp,v,seed){
  m.face(rMat,rCol,[eX,h-.05,eZ],[eX,h-.05,-eZ],pk,undefined,.9)
  m.face(rMat,rCol,[-eX,h-.05,-eZ],[-eX,h-.05,eZ],pk,undefined,.9)
  m.round('plain',brass,0,h+ridge,0,.04,.65,.02,8)
- m.lamp(0,h-.15,0,.7,{glow:.9})
+ m.lamp(0,h-.15,0,.7,{glow:3.8})
  const lp=m.point(0,h-.4,0)
- kit.lights.push({x:lp[0],y:lp[1],z:lp[2],colour:0xffb86b,power:8,on:g=>(g.day??1)<.75})
+ kit.lights.push({x:lp[0],y:lp[1],z:lp[2],colour:0xffb86b,power:10,on:g=>(g.day??1)<.75})
  furnishInterior(kit,m,b,sp,seed)
 }
 
@@ -1172,12 +1196,13 @@ export function* drawBuilding(kit,b,y=0){
  buildWall(m.at(0,0,0,-PI/2),d,h,X,wallStyle,{...wOpts,holes:leftHoles})
  buildWall(m.at(0,0,0,PI/2),d,h,X,wallStyle,{...wOpts,holes:rightHoles})
 
- const drawWindows=(at,holes,dep)=>{
+ const hasFlowerBox=['house','inn','cabin','school','cookhouse'].includes(b.type)
+ const drawWindows=(at,holes,dep,front=false)=>{
   for(const o of holes)if(o.kind==='window'){
-   windowAt(at,o.at,o.y0,dep+.08,o.w,o.y1-o.y0,{trim,shutter,lit:litWin,open,lancet:b.type==='chapel'})
+   windowAt(at,o.at,o.y0,dep+.08,o.w,o.y1-o.y0,{trim,shutter,lit:litWin,open,lancet:b.type==='chapel',flowerBox:front&&hasFlowerBox,seed:seed+round(o.at*7)})
   }
  }
- drawWindows(m,frontHoles,Z)
+ drawWindows(m,frontHoles,Z,true)
  drawWindows(m.at(0,0,0,PI),backHoles,Z)
  drawWindows(m.at(0,0,0,-PI/2),leftHoles,X)
  drawWindows(m.at(0,0,0,PI/2),rightHoles,X)
@@ -1217,13 +1242,13 @@ export function* drawBuilding(kit,b,y=0){
   }
  }
  if(cupola){
-  // Ridge ventilator / sugarshack steam cupola
-  const cw=b.type==='sugarshack'?w*.65:1.3,cd=1.1,cy=h+ridge-.15,ch=.85
-  m.box('oak',trim,0,cy,0,cw,ch,cd,.84)
+  // Ridge ventilator / sugarshack steam cupola seated along the true ridge axis
+  const cw=b.type==='sugarshack'?rw*.62:1.3,cd=1.1,cy=h+ridge-.48,ch=1.18
+  rm.box('oak',trim,0,cy,0,cw,ch,cd,.84)
   for(const f of sides){
    const a=[-cw/2-.18,cy+ch,f*(cd/2+.2)],c=[cw/2+.18,cy+ch,f*(cd/2+.2)],e=[-cw/2-.18,cy+ch+.48,0],g=[cw/2+.18,cy+ch+.48,0]
-   if(f>0)m.face(roof.mat,roof.col,a,c,g,e,.9)
-   else m.face(roof.mat,roof.col,c,a,e,g,.9)
+   if(f>0)rm.face(roof.mat,roof.col,a,c,g,e,.9)
+   else rm.face(roof.mat,roof.col,c,a,e,g,.9)
   }
  }
  if(waterwheel){
@@ -1243,11 +1268,19 @@ export function* drawBuilding(kit,b,y=0){
   m.face('boardwood',SHINGLE_TONES[1],[bx-bw/2-.2,h-.22,Z+bd+.25],[bx+bw/2+.2,h-.22,Z+bd+.25],[bx+bw/2+.2,h+.2,Z],[bx-bw/2-.2,h+.2,Z],.88)
  }
  if(b.type==='barn'){
-  // Loft door + projecting hay-hoist beam + weathervane
-  m.box('oak',0x241a12,0,h+.5,Z+.05,1.25,1.25,.05,.7)
-  m.box('oak',0x6b4d33,0,h+ridge-.45,Z+.45,.15,.15,1.1,.85)
-  m.cord([[0,h+ridge-.45,Z+.92],[0,h+.4,Z+.92]],.018,0x7a684e,4)
-  m.round('plain',iron,0,h+ridge+.1,0,.025,.85,.015,6)
+  // Loft door & projecting hay-hoist beam mounted on the true gable end + ridge weathervane
+  const bm=frontGable?m:m.at(0,0,0,PI/2),bZ=frontGable?Z:X
+  const ly=h+.25,lh=min(1.25,ridge*.52),lw=min(1.25,rd*.28)
+  bm.box('oak',trim,0,ly-.05,bZ+.13,lw+.18,lh+.14,.08,.85)
+  bm.box('oak',0x2a1e15,0,ly,bZ+.16,lw,lh,.05,.72)
+  bm.beam('oak',trim,[-lw/2,ly,bZ+.19],[lw/2,ly+lh,bZ+.19],.045)
+  bm.beam('oak',trim,[lw/2,ly,bZ+.19],[-lw/2,ly+lh,bZ+.19],.045)
+  const hy=h+ridge-.48
+  bm.box('oak',0x6b4d33,0,hy,bZ+.48,.14,.14,1.08,.86)
+  bm.cord([[0,hy,bZ+.94],[0,h+.35,bZ+.94]],.018,0x7a684e,4)
+  m.round('plain',iron,0,h+ridge+.1,0,.028,.95,.016,6)
+  m.box('plain',iron,0,h+ridge+.86,0,.78,.045,.035,.85)
+  m.box('plain',iron,.34,h+ridge+.88,0,.18,.12,.025,.85)
  }
  if(b.type==='henhouse'){
   // Slatted chicken ramp ladder & pop-hole
@@ -1265,13 +1298,15 @@ export function* drawBuilding(kit,b,y=0){
  }
 
  yield
- // 8. Porch, side lean-to, painted signboard
+ // 8. Porch (or doorway bracket lantern on porchless inhabited buildings), side lean-to, painted signboard
  if(sp.porch>0){
   addPorch(kit,m,b,sp,{trim,roofStyle,roof,rail:!['depot','station','store'].includes(b.type),seed})
+ }else if(['house','cabin','chapel','school','smithy','cookhouse','station','depot','inn','store','bunkhouse','boathouse','mill'].includes(b.type)){
+  addDoorLantern(kit,m,sp)
  }
  if(sideLeanto)addSideLeanto(m,sp,{side:seed%2?1:-1,seed,trim})
 
- // Exterior building-specific clutter (barrels on store porch, oars on boathouse, anvil/wheels on smithy)
+ // Exterior street-front detail (porch benches, rain barrels, store/smithy/sugarshack goods)
  if(b.type==='store'){
   m.put('barrel',-X+.6,sp.porch?.08:0,Z+(sp.porch?sp.porch*.55:.65),.3,.95)
   m.put('crate',X-.6,sp.porch?.08:0,Z+(sp.porch?sp.porch*.55:.65),-.2,.9)
@@ -1280,6 +1315,10 @@ export function* drawBuilding(kit,b,y=0){
   wheel(m,X-.4,.5,Z+.22,.48,PI/2)
  }else if(b.type==='sugarshack'){
   m.put('woodpile',-X-.8,0,0,PI/2,1.1)
+ }else if(sp.porch>=1.2&&w>=5.8&&['house','inn','cookhouse','station','cabin'].includes(b.type)){
+  m.put('bench',(seed%2?1:-1)*min(X-.95,sp.door/2+1.25),.08,Z+sp.porch*.48,0,.92)
+ }else if(sp.porch<=0&&['house','cabin','cookhouse','school'].includes(b.type)){
+  m.put('barrel',(seed%2?1:-1)*(X-.32),0,Z+.46,.2,.88)
  }
 
  // Painted wooden signboard if building has a name (mounted clear of porch roof eave)
