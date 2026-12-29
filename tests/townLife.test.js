@@ -181,3 +181,23 @@ test('the first boat provisions an empty camp for two full days without fishing'
  assert.equal(hungry,false);assert.ok(d.stock.food>0)
  assert.equal(d.folk.length,2)
 })
+
+test('the night waits for both players, even at different fires, and stops on waking or joining',()=>{
+ const {world,p,v}=town(),q=world.add('visitor','Visitor')
+ const fire=(p,x,z)=>{
+  p.travel={x:x+1,z:z+2,y:world.atlas.height(x+1,z+2),yaw:0,pitch:0,steps:0}
+  const id=++world.w.serial
+  v.holds.push({id,x,z,owner:p.id,with:[],grade:0})
+  return op=>world.action(p,{type:'hold',hold:id,op})
+ }
+ v.holds??=[]
+ const first=fire(p,X,Z),second=fire(q,X+2000,Z)
+ world.w.time=1700
+ first('rest');assert.ok(p.resting);assert.equal(hurry(world),1)
+ world.w.time+=3
+ second('rest');assert.notEqual(q.resting,p.resting);assert.ok(hurry(world)>1)
+ second('up');assert.equal(hurry(world),1);assert.ok(!p.resting&&!q.resting)
+ second('rest');first('rest');assert.ok(hurry(world)>1)
+ world.add('third','Third')
+ assert.equal(hurry(world),1);assert.ok(!world.rest)
+})

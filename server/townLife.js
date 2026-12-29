@@ -268,7 +268,7 @@ export function rest(world,p,c,fail){
  if(part==='work')return fail('It is the middle of the day')
  if(!atFire(p,h,8)&&!c.near().some(b=>underRoof(b,q,2)))return fail('Find a bed, or lie down by the fire')
  if(roadThreat(w,q))return fail('Not with steel drawn on you')
- p.resting=h.id;const up=crew(world).filter(o=>o.resting!==h.id&&!world.still?.has(o.id))
+ p.resting=h.id;const up=crew(world).filter(o=>!o.resting&&!world.still?.has(o.id))
  if(up.length){world.msg(p.name+' has turned in. The night will pass when '+up.map(o=>o.name).join(' and ')+' does the same.','');return true}
  const left=hours.rise+14-span(w.time);world.rest={till:w.time+(left<0?left+DAY:left),hold:h.id};world.emit({type:'rest',on:true,till:world.rest.till,from:w.time,hold:h.id});return true
 }
