@@ -1,3 +1,4 @@
+import {buildingReturn} from '../shared/reclaimBuild.js'
 import {benefit} from '../shared/meals.js'
 import {melee,isThrown} from '../shared/weapons.js'
 import {isGun} from '../shared/arms.js'
@@ -118,6 +119,7 @@ export function expedition(world,p,a){
   if(index<0)return
   const b=land.builds[index]
   if(b.done!==(a.op==='salvage'))return
+  if(a.rev!=null&&a.rev!==(b.joinRev||0))return notify('This building changed. Try again.')
   if(!canBuild(world.w,p,b))return notify('You cannot change this building.')
   if(a.op==='priority'){
    land.builds.splice(index,1)
@@ -135,7 +137,7 @@ export function expedition(world,p,a){
    if(land.hearths?.[b.id]?.folk.length)return notify('People live here. Their fire stays lit.')
   }
   if(b.kind==='harbour'&&b.done){const id=harbour(land,'own.'+b.id)?.id,lies=id&&Object.values(world.people).find(u=>[u.ship,u.own].some(s=>s&&!s.active&&s.port===id));if(lies)return notify((lies.id===p.id?'Your ship lies':lies.name+'’s ship lies')+' at this pier. Sail her out first.')}
-  const refund=Object.fromEntries(Object.entries(b.paid).map(([k,n])=>[k,b.done?Math.ceil(n*.7):n]))
+  const refund=buildingReturn(b)
   const to=seat?p:materials(world.w,p,b)
   if(chestSize(b)){
    if(b.locked&&b.owner!==p.id)return notify('Locked by '+b.by+'.')

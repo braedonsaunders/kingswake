@@ -50,7 +50,6 @@ export function buildKey(g,k,trigger){
   const part=finish(h),list=choices[part]
   trigger('join-'+part+'-'+list[(list.indexOf(h[part])+1)%list.length])
  }else if(k==='KeyE'&&type(h)==='edge'&&h.kind!=='ladder')trigger('join-level-'+(1-h.level))
- else if(k==='KeyX'&&type(h))trigger('join-strip')
  else return false
  return true
 }
@@ -93,11 +92,11 @@ export function buildHUD(g,write,stock,pad){
  const s=g.survey,h=s.house,t=h?.target,group=type(h),style=finish(h)
  const el=document.getElementById('planner')
  const name=h?panelName(h.kind):plans[s.kind].name
- const cost=group?t?.cost||(h.strip?{}:costOf({kind:h.kind,mat:style&&style!=='paint'?h[style]:null})):s.site?.cost||plans[s.kind].cost
+ const cost=group?t?.cost||costOf({kind:h.kind,mat:style&&style!=='paint'?h[style]:null}):s.site?.cost||plans[s.kind].cost
  const tone=style&&(style==='paint'?paints:materials)[h[style]][0]
  const turn=!group||['stairs','parquet','pine','gable','shed'].includes(h.kind)
  const supports=!group&&supportsStilts(s.kind)
- const status=s.error==='Already fitted'?'fitted':s.error?'blocked':h?.strip?'strip':'ready'
+ const status=s.error==='Already fitted'?'fitted':s.error?'blocked':'ready'
  if(el.dataset.status!==status)el.dataset.status=status
  const detail=[tone,group==='edge'&&(h.level?'Upper':'Ground'),turn&&s.r*90+'°',
   !group&&(s.site?.tied?'Level matched':s.snapped?'Snapped':!s.snap?'Free placement':''),
@@ -110,9 +109,9 @@ export function buildHUD(g,write,stock,pad){
   el.dataset.selected=active
   for(const a of el.querySelectorAll('[data-part]'))a.classList.toggle('chosen',a.dataset.part===active)
  }
- const label=h?.strip?'Strip '+(t?.old?panelName(t.old):name):name
+ const label=name
  write('build-piece',badge+'<strong>'+label+'</strong>'+(detail?'<span>'+detail+'</span>':'')+fee+refund)
- const action=group?(h.strip?'Strip':t?.old?'Replace '+panelName(t.old).toLowerCase():'Fit'):'Place'
+ const action=group?(t?.old?'Replace '+panelName(t.old).toLowerCase():'Fit'):'Place'
  const extra=t?.label||(s.clears?'Clears '+s.clears:'')
  const prompt=(s.pin?'<b>Pinned</b> &nbsp;·&nbsp; ':'')+(s.error||(pad?cap('RT')+' '+action:key('Click',action))+(extra?' &nbsp;·&nbsp; '+extra:''))
  write('build-action',prompt)
@@ -121,13 +120,13 @@ export function buildHUD(g,write,stock,pad){
   write('build-keys',[
    guide('Y','Pieces'),guide('LB RB','Cycle'),guide('LT','Fine aim'),guide('L3',s.pin?'Unpin':'Pin'),
    turn&&guide('X','Turn'),group==='edge'&&guide('X','Edge'),style&&guide('Left',style==='paint'?'Paint':'Material'),
-   group==='edge'&&h.kind!=='ladder'&&guide('Right','Storey'),group&&guide('Up',h.strip?'Fit':'Strip'),
+   group==='edge'&&h.kind!=='ladder'&&guide('Right','Storey'),
    t?.old&&guide('Down','Copy'),!group&&(s.pin?guide('Pad','Nudge'):guide('Left','Snap')),
    supports&&!s.pin&&guide('Right','Trestles'),supports&&s.trestle&&!s.pin&&guide('Up Down','Height')
   ].filter(Boolean).join(''))
  }else write('build-keys',[
   key('Wheel',h?'Piece':'Plan'),key('F',s.pin?'Unpin':'Pin'),!group&&s.pin&&key('Arrows','Nudge'),turn&&key('R','Rotate'),group==='edge'&&key('R','Edge'),style&&key('Q',style==='paint'?'Paint':'Material'),
-  group==='edge'&&h.kind!=='ladder'&&key('E','Storey'),group&&key('X',h.strip?'Fit':'Strip'),
+  group==='edge'&&h.kind!=='ladder'&&key('E','Storey'),
   t?.old&&key('MMB','Copy'),!group&&key('Z',s.snap?'Snap on':'Snap off'),supports&&key('T','Trestles'),
   supports&&s.trestle&&key('[ ]','Height')
  ].filter(Boolean).join(''))

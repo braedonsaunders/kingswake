@@ -1,3 +1,4 @@
+import {removeTarget} from './buildRemove.js'
 import {startingSite} from './buildStart.js'
 import {groundAim,extension} from './buildAim.js'
 import {buildGhost} from './buildGhost.js'
@@ -128,7 +129,7 @@ export function makeOutposts(scene,chart){
   cursor.visible=!!q&&g.mode==='survey'
   shoals.visible=cursor.visible&&isPier(g.survey.kind);doomed.visible=cursor.visible
   if(!shoals.visible&&found.size)found.clear()
-  if(cursor.visible)survey(g.survey,camera,q,g)
+  if(cursor.visible){survey(g.survey,camera,q,g);removeTarget(g,camera,entries)}
   measure({clean:g.clean,mode:q?g.mode:'none',p:q?{...q,tool:g.p.tool}:g.p,stroke:g.stroke,width:g.width,swim:q?.swim})
  }
  function update(g,camera){

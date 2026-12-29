@@ -1,6 +1,6 @@
 import {cookFire} from '../shared/cookFire.js'
 import {benefits,dishes,browned,roastTime} from '../shared/meals.js'
-import {pad,buttonNames} from './pad.js'
+import {pad,buttonNames,stickName} from './pad.js'
 import {pan} from './meals.js'
 import './cook.css'
 
@@ -58,7 +58,7 @@ export function cook(g,send){
   if(job&&g.w.time>job.at+roastTime+1)job=null
   watch.hidden=!job||!show
   if(!watch.hidden){
-   const hint='Press '+(pad.on?buttonNames[pad.map.interact]:'E')+' in the gold zone for a second serving.'
+   const hint='Press '+(pad.on?stickName(buttonNames[pad.map.interact]):'E')+' in the gold zone for a second serving.'
    if(watch.lastElementChild.textContent!==hint)watch.lastElementChild.textContent=hint
    const t=Math.max(0,g.line.now()-job.at)
    marker.style.left=Math.min(100,t/roastTime*100)+'%'
@@ -72,7 +72,7 @@ export function cook(g,send){
   if(!fire)return
   if(meat&&fish)near=g.clock
   const key=meat&&(!fish||!other)?'meat':'fish'
-  const alt=meat&&fish&&!other?' · Hold '+(pad.on?buttonNames[pad.map.guard]:'right mouse')+' for fish':''
+  const alt=meat&&fish&&!other?' · Hold '+(pad.on?stickName(buttonNames[pad.map.guard]):'right mouse')+' for fish':''
   add(fire.kind==='pot'?.6:2.4,fire,{ahead:true,text:'Roast '+key+alt,go:()=>send('roast',{op:'start',key})})
  }
  const finish=()=>job?{still:true,text:'',go:()=>send('roast',{op:'finish',at:job.at})}:null

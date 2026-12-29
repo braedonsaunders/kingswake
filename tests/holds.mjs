@@ -101,10 +101,10 @@ try{
    await v.page.click('[data-hold="work"]').catch(e=>console.log(e.message.slice(0,200)));await wait(900);await v.snap('ui-give')
    await v.page.click('[data-hold="job/0"],[data-hold="hello"]').catch(()=>{});await wait(900);await v.snap('ui-given');await v.page.click('.replies .leave').catch(()=>{});await wait(500)
   }
-  await v.page.keyboard.press('KeyB');await wait(1200);await v.snap('ui-build');await v.page.click('[data-do="choose-store"]').catch(()=>{});await wait(900);await v.snap('ui-build-work')
+  await v.page.keyboard.press('KeyB');if((await v.state()).survey?.first)await v.page.keyboard.press('KeyV');await wait(1200);await v.snap('ui-build');await v.page.click('[data-do="choose-store"]').catch(()=>{});await wait(900);await v.snap('ui-build-work')
  }
  if(mode==='start'){
-  await v.page.keyboard.press('KeyB');await wait(1500);await v.snap('start-0');await v.page.mouse.move(width*.6,height*.45);await wait(700);await v.snap('start-1')
+  await v.page.keyboard.press('KeyB');if((await v.state()).survey?.first)await v.page.keyboard.press('KeyV');await wait(1500);await v.snap('start-0');await v.page.mouse.move(width*.6,height*.45);await wait(700);await v.snap('start-1')
   for(const [x,y] of [[.6,.45],[.7,.5],[.55,.35],[.65,.6],[.75,.4]]){await v.page.mouse.move(width*x,height*y);await wait(400);if(await v.page.evaluate(()=>!window.kw.survey?.error&&window.kw.survey?.ghost)){await v.page.mouse.click(width*x,height*y);break}}
   await wait(900);await v.snap('start-2');await v.page.keyboard.press('KeyB');await wait(1500);await v.snap('start-3')
   if(process.env.BOAT){
@@ -123,7 +123,7 @@ try{
   const go=async(x,z,lx,lz,pitch,n)=>{await v.page.evaluate(([x,z])=>{window.kwSend('soar',{op:'up'});setTimeout(()=>window.kwSend('soar',{op:'land',x,z,yaw:0}),140)},[x,z]);await wait(700);const q=(await v.state()).travel;await v.face(Math.atan2(lx-q.x,q.z-lz),pitch);await wait(500);await v.snap(n)}
   await go(c.x-4,c.z+8,c.x,c.z,.05,'house-front');await go(c.x+9,c.z+4,c.x,c.z,.05,'house-side');await go(c.x,c.z+3.6,c.x-3,c.z-2,-.08,'house-door')
   for(let i=0;i<4;i++){await wait(2600);await v.snap('house-in-'+i)}
-  await v.page.keyboard.press('KeyB');await wait(900);await v.page.click('[data-do="house"]').catch(()=>{});await wait(1300);await v.snap('house-plan');await v.page.keyboard.press('KeyB')
+  await v.page.keyboard.press('KeyB');if((await v.state()).survey?.first)await v.page.keyboard.press('KeyV');await wait(900);await v.page.click('[data-do="house"]').catch(()=>{});await wait(1300);await v.snap('house-plan');await v.page.keyboard.press('KeyB')
  }
  if(mode==='life'&&process.env.CLOSE){
   // Walk up to each of them in turn.

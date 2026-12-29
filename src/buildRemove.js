@@ -1,0 +1,103 @@
+import * as T from 'three'
+import {panels,quote} from '../shared/joinery.js'
+import {plans} from '../shared/rules.js'
+import {cargoNames} from '../shared/goods.js'
+import {buildingReturn,removePress} from '../shared/reclaimBuild.js'
+import {cap,pad} from './pad.js'
+
+const ray=new T.Raycaster(),hits=[],bounds=new WeakMap()
+// Cast against the built meshes only. A transparent preview or the next
+// empty socket can never stand in for what the player is looking at.
+export function removeTarget(g,camera,entries){
+ const s=g.survey
+ s.remove=null
+ if(s.palette)return
+ const q=g.walker,builds=g.w.province.builds
+ ray.setFromCamera(s.first?{x:0,y:0}:{x:s.mx*2/innerWidth-1,y:1-s.my*2/innerHeight},camera)
+ ray.far=s.first?12:180
+ const a=s.house?.target?.action
+ let pick=null,selected=null
+ for(const b of builds){
+  const model=entries.get(b.id)
+  if(!model||!model.visible)continue
+  const dx=b.x-q.x,dz=b.z-q.z
+  if(dx*dx+dz*dz>(s.first?52:75)**2)continue
+  // A window opening can have no mesh beneath the reticle. Replacing
+  // a panel also hides the old mesh until this frame has been painted.
+  if(a?.id===b.id&&b.joinery?.[a.slot]){
+   selected={b,slot:a.slot}
+   if(s.pin?.id===b.id){pick=selected;break}
+  }
+  let box=bounds.get(model)
+  if(!box){
+   box=new T.Box3().setFromObject(model).expandByScalar(1)
+   bounds.set(model,box)
+  }
+  if(!ray.ray.intersectsBox(box))continue
+  hits.length=0
+  ray.intersectObject(model,true,hits)
+  for(const hit of hits){
+   if(!hit.object.isMesh||hit.distance<.12)continue
+   let node=hit.object,slot,visible=true
+   while(node&&node!==model){
+    if(!node.visible){visible=false;break}
+    slot??=node.userData.socket
+    node=node.parent
+   }
+   if(!visible)continue
+   pick={b,slot:b.done&&slot||undefined}
+   ray.far=hit.distance
+   break
+  }
+ }
+ if(selected&&(!pick||!pick.slot&&pick.b===selected.b))pick=selected
+ if(!pick)return
+ const {b,slot}=pick,rev=b.joinRev||0
+ const item={id:b.id,done:!!b.done,first:s.first,rev,slot}
+ if(slot){
+  const part=b.joinery?.[slot]
+  if(!part)return
+  const {credit,error}=quote(builds,b,{slot,kind:'strip'})
+  item.error=error;item.name=panels[part.kind][0];item.refund=credit
+ }else{
+  const count=Object.keys(b.joinery||{}).length
+  item.name=plans[b.kind].name+(!b.done?' blueprint':count?' and '+count+' fitted piece'+(count===1?'':'s'):'')
+  item.refund=buildingReturn(b)
+ }
+ s.remove=item
+}
+
+export function demolition(g,send,keys){
+ const press=removePress()
+ let watch,old=null
+ return ()=>{
+  const s=g.survey
+  const show=g.mode==='survey'&&!s.palette&&!s.menu&&!g.clean
+  const target=show?s.remove:null
+  const down=!!(keys.has('KeyX')||keys.has('Delete')||pad.down(12))
+  const f=press(target,down,performance.now()/1000)
+  if(!target){
+   if(watch)watch.hidden=true
+   return
+  }
+  if(!watch||!watch.isConnected){
+   watch=document.createElement('div');watch.id='remove-build'
+   document.getElementById('planner').append(watch);old=null
+  }
+  const {id,done,slot,rev,error}=target
+  const next=[id,slot,rev,done,pad.on,s.first,target.name,target.error,JSON.stringify(target.refund)].join('/')
+  if(next!==old){
+   old=next
+   const key=pad.on?cap('Up'):'<kbd>X</kbd>'
+   const gains=Object.entries(target.refund||{}).map(([k,n])=>n+' '+(cargoNames[k]||k)).join(', ')
+   watch.innerHTML=(done?'Hold ':'')+key+' Remove '+target.name+'<small>'+(error||(gains?'Returns '+gains:'No materials returned'))+'</small>'
+  }
+  watch.hidden=false
+  watch.style.setProperty('--amount',100*f+'%')
+  if(f!==1||error)return
+  if(slot)send('joinery',{id,slot,kind:'strip',rev})
+  else send('expedition',{op:done?'salvage':'cancel',id,rev})
+  if(pad.on)pad.rumble(.24,.14,90)
+  s.pin=null;s.due=0
+ }
+}

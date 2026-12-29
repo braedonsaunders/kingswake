@@ -601,7 +601,7 @@ function combatHUD(game) {
     }
     if(p.tool==='bow'&&!game.swim){
       const k=p.arrowKind||'plain'
-      if(!game.quick?.active&&(!charge||k!=='plain'))text((pad.live?'R3':'X')+' · '+arrowName(k)+' arrows  '+(k==='plain'?'∞':p.goods[k]),cx,cy+98,ivory)
+      if(!game.quick?.active&&(!charge||k!=='plain'))text((pad.live?'Press RS':'X')+' · '+arrowName(k)+' arrows  '+(k==='plain'?'∞':p.goods[k]),cx,cy+98,ivory)
       const settled=charge>=1
       const radius=8+9*(1-charge)
       for(let i=0;i<4;i++){

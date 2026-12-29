@@ -94,7 +94,7 @@ export function makePad(g,h){
  function lay(dt){
   const s=g.survey,{L,R}=pad,part=s.house&&!s.house.base
   if(pad.hit(11)){point(0,0,false);panel=false;h.trigger('build-view');return}
-  if(pad.hit(8)){if(s.first)h.trigger('build-menu');else panel=true;return}
+  if(pad.hit(8)){if(s.first)h.trigger('build-menu');else s.menu=panel=true;return}
   if(pad.hit(1)||pad.hit(9)){point(0,0,false);return h.resume()}
   if(centring){
    if(L.d>.24||R.d>.24)return
@@ -109,24 +109,31 @@ export function makePad(g,h){
    if(part){
     if(pad.hit(14))h.press('KeyQ')
     if(pad.hit(15))h.press('KeyE')
-    if(pad.hit(12))h.press('KeyX')
     if(pad.hit(13))h.trigger('build-copy')
    }else if(s.pin){
-    const dir=[12,15,13,14].findIndex(D)
+    const dir=[12,15,13,14].findIndex(k=>!(s.remove&&k===12)&&D(k))
     if(again(dir<0?'':'pin'+dir,290,140))h.press(['ArrowUp','ArrowRight','ArrowDown','ArrowLeft'][dir])
    }else{
     if(pad.hit(14))h.trigger('snap')
     if(pad.hit(15))h.trigger('trestles')
    }
   }else{
-   s.mx=clamp(s.mx+R.x*dt*680,12,innerWidth-12);s.my=clamp(s.my+R.y*dt*680,12,innerHeight-12)
+   if(pad.down(10))s.bearing+=R.x*dt*1.65
+   else{s.mx=clamp(s.mx+R.x*dt*680,12,innerWidth-12);s.my=clamp(s.my+R.y*dt*680,12,innerHeight-12)}
    point(s.mx,s.my)
    const z=pad.value(6)-pad.value(7);if(abs(z)>.08)s.zoom=clamp(s.zoom+z*dt*42,12,94)
-   s.bearing+=((pad.down(15)?1:0)-(pad.down(14)?1:0))*dt*1.65
    out.right=L.x;out.fwd=-L.y
-   if(pad.hit(3))h.trigger(part?'join-strip':'trestles')
+   if(pad.hit(3))h.trigger(part?'join-cut':'trestles')
   }
-  const turn=(pad.hit(5)?1:0)-(pad.hit(4)?1:0)
+  const bump=(pad.hit(5)?1:0)-(pad.hit(4)?1:0)
+  if(!s.first&&bump){
+   const tabs=[...document.querySelectorAll('#planner .hold-tabs button')]
+   const i=tabs.findIndex(t=>t.classList.contains('active'))
+   if(tabs.length)h.trigger(tabs[(i+tabs.length+bump)%tabs.length].dataset.do)
+   pad.rumble(0,.15,30)
+   return
+  }
+  const turn=s.first?bump:(pad.hit(15)?1:0)-(pad.hit(14)?1:0)
   if(turn){
    if(s.house)h.trigger(turn>0?'join-next':'join-prev')
    else{
@@ -143,7 +150,7 @@ export function makePad(g,h){
   }
   if(pad.hit(2))h.trigger('rotate')
   if(!part&&!s.pin){
-   if(pad.hit(12))h.trigger('raise')
+   if(!s.remove&&pad.hit(12))h.trigger('raise')
    if(pad.hit(13))h.trigger('lower')
   }
  }
@@ -190,7 +197,7 @@ export function makePad(g,h){
     [name('prev'),'Hold for gear'],[name('book'),'Lake Book'],['Wheel','More']])
   }else if(at==='survey'&&!g.survey.first){
    const part=g.survey.house&&!g.survey.house.base
-   a=hint([['A','Place'],['R3','On foot'],['X','Turn'],['Y',part?'Strip':'Trestles'],g.survey.trestle&&['Up Down','Height'],['LB RB','Plan'],['LT RT','Zoom'],['Left Right','Orbit'],['View','Plans'],['B','Done']])
+   a=hint([['A','Place'],['R3','On foot'],['X','Turn'],['Y',part?'Cutaway':'Trestles'],g.survey.trestle&&['Up Down','Height'],['LB RB','Category'],['Left Right','Plan'],['LT RT','Zoom'],['View','Plans'],['B','Done']])
   }
   else if(at==='cards')b=hint([['Left Right','Card'],['X',waters[0]],['Y',waters[1]],['B',waters[2]],['View','Enough'],['Menu','Leave']])
   else if(at==='workshop'&&g.workshop.state()?.ghost)b=hint([['Pad','Move'],['X','Turn'],['A','Place'],['B','Cancel']])
@@ -208,9 +215,10 @@ export function makePad(g,h){
    return
   }
   if(g.quick.tick())return
-  if(!pad.on)return
+  if(!pad.on){if(g.mode==='survey')g.survey.menu=false;return}
   if(pad.pressed)h.wake()
   const at=place()
+  if(g.mode==='survey')g.survey.menu=panel||wheel.open
   if(capture){
    const i=pad.any()
    if(i>=0){
@@ -245,7 +253,7 @@ export function makePad(g,h){
   if(t-written>90){written=t;hints(place())}
  }
  // --- the page where it is all written down
- const rows=()=>Object.keys(layout).map(k=>h.btn(actions[k].split('  ·')[0]+'<span class="desc">'+(capture===k?'Press a button':buttonNames[pad.map[k]])+'</span>','bind-'+k,'card'+(capture===k?' on':''))).join('')
+ const rows=()=>Object.keys(layout).map(k=>h.btn(actions[k].split('  ·')[0]+'<span class="desc">'+(capture===k?'Press a button':cap(buttonNames[pad.map[k]]))+'</span>','bind-'+k,'card'+(capture===k?' on':''))).join('')
  function page(){
   h.page('bind')
   h.modal('Controller',`<div class="tabs">${h.btn('Ashore','bindshore',afloat?'':'active')+h.btn('At sea','bindsea',afloat?'active':'')}</div>${diagram(pad.map,afloat)}<p class="desc">Plug in or pair a controller and press any button. Hold ${cap('Y')} and lean the stick for everything else.</p>

@@ -3,6 +3,7 @@
 const {min,max,abs,hypot}=Math
 export const layout={jump:0,dodge:1,interact:2,wheel:3,prev:4,next:5,guard:6,attack:7,book:8,menu:9,run:10,scope:11,food:12,survey:13,map:14,pack:15}
 export const actions={jump:'Jump',dodge:'Dodge',interact:'Use, talk',wheel:'Wheel  ·  tap for hands',prev:'Previous tool',next:'Next tool',guard:'Aim, guard, look closer',attack:'Strike, shoot, work',book:'Lake Book',menu:'Pause',run:'Run',scope:'Spyglass',food:'Eat',survey:'Build',map:'Map',pack:'Gear'}
+export const stickName=n=>n==='L3'?'LS':n==='R3'?'RS':n
 export const buttonNames=['A','B','X','Y','LB','RB','LT','RT','View','Menu','L3','R3','Up','Down','Left','Right']
 let settings={},now=0,index=-1,device=null,moved=0,travel=0,travelAt=0
 const b=Array(17).fill(false),stale=Array(17).fill(false),lastHeld=Array(17).fill(0),value=Array(17).fill(0),since=Array(17).fill(0),spent=Array(17).fill(true),tapped=Array(17).fill(-1e9),axes=[0,0,0,0]
@@ -134,7 +135,7 @@ function tidy(root){
 // The same thing for a line of plain words.
 export function words(s){
  if(!pad.on||typeof s!=='string')return s
- return s.replace(/^([A-Z])(?=\s+·)/,(m,k)=>{const n=lookup(k);return n?({Wheel:'Hold Y'}[n]||n):m}).replace(/((?:^|·)\s*|\b[Pp]ress |\b[Hh]old |\bwith )(Space|Shift|Tab|[A-Z0-9])(?=$|<|[.,]| +(?:to|for|and|or|there|anywhere|at|beside|near|close|again|there|in)\b)/g,(m,a,k)=>{const n=lookup(k);return n?a+({Up:'D-pad up',Down:'D-pad down',Left:'D-pad left',Right:'D-pad right',Wheel:'Y wheel',LS:'left stick',L3:'left stick',R3:'right stick'}[n]||n):m})
+ return s.replace(/^([A-Z])(?=\s+·)/,(m,k)=>{const n=lookup(k);return n?({Wheel:'Hold Y',L3:'Press LS',R3:'Press RS'}[n]||n):m}).replace(/((?:^|·)\s*|\b[Pp]ress |\b[Hh]old |\bwith )(Space|Shift|Tab|[A-Z0-9])(?=$|<|[.,]| +(?:to|for|and|or|there|anywhere|at|beside|near|close|again|there|in)\b)/g,(m,a,k)=>{const n=lookup(k);return n?a+({Up:'D-pad up',Down:'D-pad down',Left:'D-pad left',Right:'D-pad right',Wheel:'Y wheel',LS:'left stick',L3:'left stick',R3:'right stick'}[n]||n):m})
 }
 export const prompted=s=>words(s).replace(/\bHold to /,'Hold '+cap(buttonNames[pad.map.attack])+' to ').replace('WASD lean out','Lean out')
 export function watchPrompts(){

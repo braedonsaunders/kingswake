@@ -1,3 +1,4 @@
+import {demolition} from './buildRemove.js'
 import {cook} from './cook.js'
 import {footsteps} from './footsteps.js'
 import {makeQuickArms} from './quickArms.js'
@@ -419,9 +420,9 @@ function pause(){
 const thumbs=[
  ['On foot','Left stick walks and the right looks. Press the left stick in to run. A jumps. X talks, opens and picks up. LB and RB change what you are holding. Tap Y to free your hands. Hold Y for the wheel, which has your ship, your quests, fishing, the workshop and the journal.'],
  ['Gather','Face a pine or rock and hold RT with the axe or pick. Split fallen trunks with the axe. Eat with the D-pad. The journal on the wheel has crafting and skills.'],
- ['Build','D-pad down opens the survey. Left stick moves the view and the right stick moves the mark. A places, X turns, LB and RB change the plan, the triggers zoom. For a cliff cabin press Y for trestles, then D-pad up and down for the height. View jumps to the panel. The arrow marks the door.'],
- ['Build on foot','Press the right stick to switch views. Hold Y and lean a stick for house pieces. View opens all plans. A jumps, LT slows your hand, RT places. Press the left stick to pin the preview. Use X to turn or move to the next edge. Nudge a pinned foundation with the D-pad. For panels, D-pad left changes material, right switches storeys, up toggles stripping and down copies the piece. B finishes.'],
- ['House','Survey, View, House. Lay a deck, then point at a brass edge to fit a wall, window, sliding door or ladder. Leave a shared edge empty for an open room. Switch to Upper for the loft. Use Cutaway to work inside and Strip to reclaim a panel. X opens a door or climbs a ladder.'],
+ ['Build','D-pad down opens the builder on foot. Press RS for aerial view. Left stick moves the view and the right stick moves the mark. A places, X turns, LB and RB change category, D-pad left and right change plan, the triggers zoom. For a cliff cabin press Y for trestles, then D-pad up and down for the height. View jumps to the panel. The arrow marks the door.'],
+ ['Build on foot','Press the right stick to switch views. Hold Y and lean a stick for house pieces. View opens all plans. A jumps, LT slows your hand, RT places. Press the left stick to pin the preview. Use X to turn or move to the next edge. Nudge a pinned foundation with the D-pad. For panels, D-pad left changes material, right switches storeys, and down copies the piece. In either view, press D-pad up to remove a blueprint. Hold it to remove a building or panel. B finishes.'],
+ ['House','Survey, View, House. Lay a deck, then point at a brass edge to fit a wall, window, sliding door or ladder. Leave a shared edge empty for an open room. Switch to Upper for the loft. Use Cutaway to work inside. X opens a door or climbs a ladder.'],
  ['Workshop','Open it from the wheel beside a completed deck or hearth hall. Make or buy a crafting table. Push it into place, X to turn, A to set. Press X at the table to carve pins. Research Joinery and Smelting to work toward a weapons bench. Beds and lighting make a room more comfortable.'],
  ['Water','Walk in at a beach to swim. Press the left stick in for a fast stroke, hold B to dive and A to surface. Look for treasure beneath floating markers. Your last breath is reserved for the swim back up. With the spade, RT digs and LT fills. D-pad up changes the shape, left and right the size.'],
  ['Sailing','D-pad up and down raise and reef the sails. The left stick steers. A drops anchor. Press the left stick in and hold it for a burst of speed. Hold LT to lay the guns, then RT to fire. Look over a rail for a broadside, or use LB and RB. X docks, boards and salvages. Hold Y for the pilot, fast passage and your crew.'],
@@ -436,8 +437,8 @@ const lessons={
    ['Port life','Press L to read local rumours, answer a stranger or track a quest. Visit an inn after helping its port. People startle when you draw a weapon. Press R to put it away. If the watch charges you, press P to put it away and pay, or Y to give yourself up and stand in the stocks. A warrant follows you across the lake.']]},
  'Building':{keys:[['B','Survey'],['Shift B','Build on foot'],['V','Switch view'],['R','Turn it'],['T','Trestles'],['[ ]','Floor height'],['Wheel','Zoom'],['O','Workshop']],
   text:[['Build','B opens the survey. Move with W A S D, zoom with the wheel, orbit with Q or E and rotate with R. Click to plan. For a cliff cabin, press T for trestles. [ and ] change floor height. With the rise at zero, snap a trestle to an existing edge to match its floor across a drop. The arrow marks the door.'],
-   ['On foot','Shift + B starts with a deck or wall. V switches views with your plan in hand. Right click or Tab for all plans. Aim at the ground for a building, or at a deck edge for a panel. Click to place. F pins a preview. Nudge a pinned plan with the arrows or cycle a wall around the bay with R. Use 1–9 or the wheel to change pieces, Q for materials, E for the storey, X to strip and middle click to copy. Press B to finish.'],
-   ['House','B → House. Lay a deck, then point at a brass edge to fit a wall, window, sliding door or ladder. Leave a shared edge empty for an open room. Switch to Upper for the loft. Rotate stairs or a roof with R. Use Cutaway to work inside and Strip to reclaim a panel. Press E at a door or ladder.'],
+   ['On foot','B starts with a deck or wall. V switches views with your plan in hand. Right click or Tab for all plans. Aim at the ground for a building, or at a deck edge for a panel. Click to place. F pins a preview. Nudge a pinned plan with the arrows or cycle a wall around the bay with R. Use 1–9 or the wheel to change pieces, Q for materials, E for the storey, and middle click to copy. In either view, press X to remove a blueprint. Hold X to remove a building or panel. Press B to finish.'],
+   ['House','B → House. Lay a deck, then point at a brass edge to fit a wall, window, sliding door or ladder. Leave a shared edge empty for an open room. Switch to Upper for the loft. Rotate stairs or a roof with R. Use Cutaway to work inside. Press E at a door or ladder.'],
    ['Workshop','Press O beside a completed deck or hearth hall. Make or buy a crafting table. Drag it into place, R to turn, Enter to set. Press E at the table to carve pins. Research Joinery and Smelting to work toward a weapons bench. Beds and lighting make a room more comfortable.']]},
  'Water':{keys:[['W S','More sail, less sail'],['A D','Steer'],['Space','Anchor'],['V','Change the view'],['F','Dock, land, board, salvage'],['R','Repair'],['M','Chart and course'],['Shift','All hands: a burst of speed'],['Click','Fire the side you look at'],['RMB','Lay the guns'],['N','Fast passage']],
   text:[['Waterways','Walk in at a beach to swim. Shift for a fast stroke, X to dive and Space to surface. Look for treasure beneath floating markers. Press E close to a find. Your last breath is reserved for the swim back up. Use the centre steps or face the side of a low pier and press E to pull up. Train with the spade, then craft a crank borer and cut through rock. Advance between cuts. R cycles spade presets. Grade levels a path at your feet. Shift and scroll or use the bracket keys to change the diameter in 5 cm steps. Right click or hold Z with the spade to build a bank. Each rise costs one stone.'],
@@ -541,9 +542,9 @@ function journal(which=tab){
  modalKey=registerKey()
 }
 const pack=()=>g.inventory.open()
-function survey(first=false){
+function survey(first=true){
  const q=g.walker
- if(first&&q.row)return note('Step ashore to build on foot')
+ first=first&&!q.row&&!q.swim&&!g.swim
  g.survey={first,palette:false,x:q.x,z:q.z,zoom:33,kind:g.town.first(),r:0,trestle:false,rise:0,snap:true,bearing:-q.yaw,mx:innerWidth*.62,my:innerHeight*.5}
  // Harbours reserve the land around them. A freestanding deck can
  // still be laid where a founding fire is forbidden.
@@ -557,14 +558,14 @@ function survey(first=false){
 }
 function buildView(first,palette=false){
  const s=g.survey,q=g.walker
- if(first&&q.row)return note('Step ashore to build on foot')
+ first=first&&!q.row&&!q.swim&&!g.swim
  if(!first){
   s.pin=null;s.selectedPiece=null
   const at=s.ghost||q
   s.x=at.x;s.z=at.z;s.mx=innerWidth*.58;s.my=innerHeight*.5
   if(s.house&&!s.house.base)s.house.height=g.w.province.builds.find(b=>b.id===s.house.target?.action.id)?.y??q.y
  }
- s.first=first;s.palette=palette;s.due=0;s.ghost=s.site=null;s.error=''
+ s.first=first;s.palette=first&&palette;s.remove=null;s.due=0;s.ghost=s.site=null;s.error=''
  if(s.house)s.house.target=null
  keys.clear();grab=false
  if(aiming())lock()
@@ -607,7 +608,7 @@ function choose(k){
 }
 function plan(){
  const s=g.survey
- if(s.palette)return
+ if(s.palette||s.remove&&(keys.has('KeyX')||keys.has('Delete')||pad.down(12)))return
  if(s.first){
   if(!s.ghost)return
   if(!s.error){
@@ -617,7 +618,6 @@ function plan(){
  }
  if(s.house&&!s.house.base){
   houseClick(g,send,note)
-  if(s.first&&!s.error&&s.house.strip)trigger('join-strip')
   return
  }
  if(!s.ghost)return
@@ -917,6 +917,7 @@ function press(k){
  if(k==='F4'||k==='Backquote')return grounded()||void((g.mode==='play'||g.mode==='dialog'&&!g.talking&&!g.parley.busy)&&soar.start())
  if(g.mode==='survey'){
   const s=g.survey
+  if(k==='KeyX'||k==='Delete')return removeAimed()
   if(k==='KeyV')return trigger('build-view')
   if(s.first){
    if(k==='Tab'||s.palette&&(k==='Escape'||k==='Enter'))return trigger('build-menu')
@@ -959,7 +960,7 @@ function press(k){
  if(k==='KeyU'&&g.mode==='play'&&g.p.keeps?.includes('lute'))return send('tune')
  if(k==='KeyT'&&g.mode==='play')return g.scope.key(true)
  if(k==='KeyF')return fullscreen()
- if(k==='KeyB'){if(g.mode==='survey')resume();else if(g.swim)note('Swim ashore first');else survey(keys.has('ShiftLeft')||keys.has('ShiftRight'));return}
+ if(k==='KeyB'){if(g.mode==='survey')resume();else survey();return}
  if(k==='KeyC'){journal();return}
  if(k==='KeyN'){toShip();return}
  if(k==='KeyM')return openBook('places')
@@ -1028,6 +1029,7 @@ if(sessionStorage.kwBack){delete sessionStorage.kwBack;account.known().then(me=>
 warmStone()
 if(location.protocol==='https:')navigator.serviceWorker?.register('/sw.js').catch(()=>{})
 let muted=0
+const removeAimed=demolition(g,send,keys)
 const pads=makePad(g,{settings,save,note,btn,modal,press,turn,cycle,plan,choose,trigger,resume,page:k=>menuPage=k,
  // A browser may want a real click before it will play anything at all.
  wake(){sound.unlock();if(muted||!view)return;muted=setTimeout(()=>{if(sound.ctx&&sound.ctx.state!=='running')note('Click the mouse once to turn the sound on')},2500)}})
@@ -1129,7 +1131,7 @@ function tick(dt){
   s.z=clamp(s.z+dz*s.zoom*dt*.68,q.z-45,q.z+45)
  }
  if(g.walker)ocean.walk(input,dt)
- if(aiming()&&g.swim)resume()
+ if(aiming()&&g.swim)buildView(false)
  if(g.swing>0){g.swing+=dt/(arms[g.p.tool]||isThrown(g.p.tool)?weaponDelay(g.p.tool,g.power):g.power?.92:.55);if(g.swing>=1)g.swing=0}
 }
 function paintWorld(dt){
@@ -1162,6 +1164,7 @@ function frame(ms){
  if(view){
   if(g.mirror.on)safe('looks',()=>g.mirror.draw(dt))
   else if(!g.cards.shown&&(g.mode!=='dialog'||g.parley.busy||ms-lastWorld>85)){safe('world',()=>paintWorld(dt));lastWorld=ms}
+  removeAimed()
   if(veiled)unveil(ms)
   if(g.survey?.due&&g.mode==='survey'&&!--g.survey.due)safe('plan',plan)
   if(g.mode==='dialog'&&menuPage==='pack')safe('pack',()=>g.inventory.render(g.clock))

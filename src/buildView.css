@@ -1,7 +1,7 @@
 #planner.aiming{background:linear-gradient(transparent 68%,#020e1255);--aim:#a5ffe0}
 #planner.aiming[data-status=blocked]{--aim:#ffb09a}
 #planner.aiming[data-status=fitted]{--aim:#eae2c5}
-#planner.aiming[data-status=strip]{--aim:#ffcc78}
+#planner.aiming #remove-build{left:50%;top:18%}
 .build-switch{position:absolute;right:2.3%;top:4%;display:flex;gap:10px;align-items:center}
 .build-switch button,.aiming .build-switch:not(:empty){background:#061419da;border-block:1px solid #e5bf7b87;padding:10px 16px}
 .build-switch button{pointer-events:auto}
@@ -54,3 +54,6 @@ body.pad[data-pad=survey] #padline{background:#071519dc;max-width:64vw;padding:8
  #planner .with-pad #build-keys{gap:7px}
 }
 body:has(#planner.aiming:not([hidden])) #subtitle{bottom:auto;top:12%;max-width:55vw}
+#remove-build{position:absolute;pointer-events:none;top:12%;left:64%;transform:translateX(-50%);max-width:42vw;font:600 17px/1.35 var(--small);padding:.6em 1em .7em;color:#ffe5ad;background:#091a20ea;border:1px solid #e8b26a99;box-shadow:0 3px 10px #0004;text-align:center}
+#remove-build:after{content:'';position:absolute;left:0;bottom:0;width:var(--amount);height:4px;background:#ffd17c}
+#remove-build small{display:block;margin-top:3px;color:#efeadd;font-size:15px;font-weight:400}

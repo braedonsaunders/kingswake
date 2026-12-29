@@ -100,16 +100,16 @@ export function houseCommand(g,k,render){
         const near=decks(g).sort((a,b)=>dist(a)-dist(b))[0]
         if(near&&dist(near)<s.zoom*.6)focus(g,near)
       }
-      h.kind=value;h.strip=false
+      h.kind=value
       if(h.kind==='ladder')h.level=0
       h.base=!!bases[value]
       s.trestle=value==='piles';s.rise=0
     }else if(what==='focus'){
       const list=decks(g),i=list.findIndex(b=>b.id===h.focus)
       if(list.length)focus(g,list[(i+1)%list.length])
-    }else if(what==='cut'||what==='strip')h[what]=!h[what]
+    }else if(what==='cut')h[what]=!h[what]
     else if(what==='level')h.level=Number(value)
-    else if(['paint','wall','roof'].includes(what)){h[what]=value;h.strip=false}
+    else if(['paint','wall','roof'].includes(what)){h[what]=value}
   }else return false
   h.target=null;s.ghost=s.site=null;s.error=''
   render()
@@ -137,10 +137,10 @@ export function housePanel(g,{btn,stock}){
    ${swatches}
    ${group==='edge'&&h.kind!=='ladder'?'<div class="jh-options"><span>Storey</span>'+[0,1].map(i=>button(i?'Upper':'Ground','join-level-'+i,h.level===i)).join('')+'</div>':''}
    <div class="jh-options">${h.base?button('Snap '+(s.snap?'on':'off'),'snap',s.snap)+(s.trestle?button('−','lower')+'<b>+'+(s.rise*.5).toFixed(1)+' m</b>'+button('+','raise'):''):
-     (s.first||['roof','trim'].includes(group)?'':button('Cutaway','join-cut',h.cut))+button('Strip','join-strip',h.strip)}
+     (s.first||['roof','trim'].includes(group)?'':button('Cutaway','join-cut',h.cut))}
     ${h.base||['gable','shed','pine','parquet','stairs'].includes(h.kind)?button('R · '+s.r*90+'°','rotate'):''}</div>
    <div id="jh-quote"></div><div id="jh-room"></div>
-   <div class="jh-hint">${h.strip?'Point at the matching piece to remove it. Recover half the materials, rounded down.':directions[h.kind]||directions[group]}</div>
+   <div class="jh-hint">${directions[h.kind]||directions[group]}</div>
    <div class="jh-foot">${btn('Workshop · O','workshop','small')+btn('Queue','queue','small')}</div>
    </div><div id="plan-msg" class="jh-msg"></div>`
   el.firstChild.scrollTop=scroll
@@ -153,8 +153,8 @@ function update(id,value){
 export function houseHUD(g,stock){
   const s=g.survey,h=s.house,t=h.target
   const mat=h.kind==='ladder'?null:groupOf(h)==='edge'?h.wall:groupOf(h)==='roof'?h.roof:null
-  const cost=h.base?s.site?.cost||{wood:3}:t?.cost||(h.strip?{}:costOf({kind:h.kind,mat}))
-  const text=h.base?bases[h.kind]:h.strip?'Strip '+(t?.old?panels[t.old][0]:'piece'):panels[h.kind][0]
+  const cost=h.base?s.site?.cost||{wood:3}:t?.cost||costOf({kind:h.kind,mat})
+  const text=h.base?bases[h.kind]:panels[h.kind][0]
   const showCredit=t?.credit&&Object.keys(t.credit).length
   update('jh-stock',stock(suppliesAt(g.w,g.p,g.survey.ghost),{},false,'named'))
   update('jh-quote','<strong>'+text+'</strong>'+(Object.keys(cost).length?stock(cost,suppliesAt(g.w,g.p,g.survey.ghost),true):!showCredit?'No cost':'')+(showCredit?' + '+stock(t.credit):''))
@@ -162,7 +162,7 @@ export function houseHUD(g,stock){
   const chart=g.shore,at=decks(g).find(b=>b.id===(t?.action.id??h.focus))||s,o=nearHouse(rooms(all(g),{ground:chart&&((x,z)=>chart.height(x,z)),wet:chart&&((x,z)=>chart.height(x,z)<-.45)}),at,4)
   update('jh-room',o?'<strong>'+o.name+'</strong>'+roomNews(o):'')
   const action=h.base?'Plan foundation'+(s.site?.tied?' · Level matched':''):!t?'Point at a finished deck':
-    (h.strip?'Strip':t.old?'Replace':'Fit')+' · '+t.label
+    (t.old?'Replace':'Fit')+' · '+t.label
   if(!s.first)update('plan-msg','<span class="'+(s.error?'jh-error':'')+'">'+(s.error||action)+'</span><small class="by-hand">WASD pan &nbsp; · &nbsp; Q E orbit &nbsp; · &nbsp; Scroll zoom &nbsp; · &nbsp; B exit</small>')
 }
 export function houseClick(g,send,note){
@@ -231,7 +231,7 @@ function findTarget(g,h,camera){
 }
 function preview(g,h,target){
   const s=g.survey,{b,slot,r}=target,group=groupOf(h),edge=group==='edge'
-  const action={id:b.id,rev:b.joinRev||0,slot,kind:h.strip?'strip':h.kind,r:(s.r-b.r+4)%4,
+  const action={id:b.id,rev:b.joinRev||0,slot,kind:h.kind,r:(s.r-b.r+4)%4,
     mat:edge?h.wall:h.roof,paint:h.paint}
   const change=quote(all(g),b,action)
   const {joinery,old,part,cost,credit}=change
@@ -262,11 +262,11 @@ function preview(g,h,target){
     }
     plane.traverse(m=>{m.castShadow=false})
   }
-  ghost.set(b,s.error,h.strip)
+  ghost.set(b,s.error)
   plane.visible=!!joinery
   plane.rotation.y=b.r*Math.PI/2;plane.position.set(b.x,b.y,b.z)
   mark.visible=true
-  mark.material.color.setHex(s.error?0xff6e56:h.strip?0xffc070:0x67ffe1)
+  mark.material.color.setHex(s.error?0xff6e56:0x67ffe1)
   mark.material.opacity=edge?.81:.13
   mark.rotation.y=(b.r+r)*Math.PI/2
   mark.position.set(b.x,b.y+.084+(edge?h.level*lift:0),b.z)
