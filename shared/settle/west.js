@@ -2826,7 +2826,7 @@ export default [
   ]},
 
  {id:'stop-lighthouse-lens',size:'stop',kind:'Shoal beacon post',on:'island',
-  name:'Lantern-Glass Shoal',x:-16266,z:-2020,yaw:.26,r:15,
+  name:'Lantern-Glass Shoal',x:-16649,z:-2364,yaw:.79,r:15,
   text:'A heavy timber tripod crowns a bare granite dome in mid-bay, sheltering a spare copper oil fount and a cracked glass prism lens that throws rainbow bars across the lichen.',
   buildings:[],
   props:[
