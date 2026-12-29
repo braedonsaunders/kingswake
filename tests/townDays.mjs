@@ -30,6 +30,10 @@ const v=await voyage('townDays',({w,p,world,ashore})=>{
   const {x,z,y}=d.spring,t=120+list.find(q=>q.kind==='water').route.length/1.15
   for(const [name,at] of [['lower',2],['water',6.5],['lift',13.6],['home',18]])shot(name,t+at,x-3.2,y+2.05,z+3,x-.6,y+1,z)
  }
+ if(what==='plaque'){
+  const {x,y,z}=d.lots.find(p=>p.type==='well'),a=x>0?-.95:.95
+  shot('engraved',580,x+2.82*Math.sin(a),y+1.59,z+2.82*Math.cos(a),x,y+.29,z)
+ }
  assert.ok(shots.length)
  p.first={s:5};w.time=shots[0].t;w.yearStart=yearStartFor(w.time,7,5)
  ashore(d.spawn.x,d.spawn.z,d.spawn.y,d.yaw)

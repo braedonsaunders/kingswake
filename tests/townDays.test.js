@@ -42,3 +42,12 @@ test('each town has an accessible well and a complete trip back with a filled pa
   assert.equal(whereabouts(q,1740),null)
  }
 })
+
+import {inscriptions} from '../src/portsSquare.js'
+import {squareOf} from '../shared/squares.js'
+test('every engraved title has a full inscription to read up close',()=>{
+ for(const {port:{id}} of towns){
+  assert.match(inscriptions[id],/^[A-Z ’|]+$/)
+  assert.ok(squareOf(id).lines[0].length)
+ }
+})

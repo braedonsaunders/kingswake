@@ -9,7 +9,7 @@ import {taproom} from './portsInn.js'
 import {hall} from './portsHalls.js'
 import {deck,prop,hoist} from './portsQuay.js'
 import {gate,wall,tower,monument} from './portsLandmarks.js'
-import {centrepiece} from './portsSquare.js'
+import {centrepiece,engrave} from './portsSquare.js'
 import {makeShelter} from './shelter.js'
 import {attend,stallsOpen} from '../shared/attend.js'
 import {atmosphere,softShadows,gulls} from './portsAir.js'
@@ -62,6 +62,7 @@ function* bake(group,d,parts,stage,materials,fx){
   yield
  }
  const made=b.finish(materials);group.add(made)
+ if(b.goods.plaque)made.add(engrave(d.port.id,b.goods.plaque))
  for(const k of ['wares','covers'])if(fx[k]){
   const layer=fx[k].finish(materials)
   layer.name=k;fx[k]=layer;made.add(layer)

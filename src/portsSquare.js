@@ -1,3 +1,4 @@
+import * as T from 'three'
 import {sides,tau,oak,honey,iron,brass,gilt,lime,granite,soot} from './portsMason.js'
 import {band,lathe,moulding,slab,scale,hash} from './timbers.js'
 import {bell} from './portsTrades.js'
@@ -22,10 +23,40 @@ function plinth(b,R,h,c=granite,{m='stone',foot=.36,n=36}={}){
  lathe(b,m,c,0,-.02,0,[[R+foot,0],[R+foot,.15],[R+foot-.05,.2],[R+.05,.2]],n)
  lathe(b,m,c,0,.18,0,[[R+.05,0],[R+.06,.07],[R,.13],[R-.03,h-.4],[R+.03,h-.32],[R+.07,h-.26],[R+.07,h-.19],[R+.03,h-.18],[0,h-.18]],n)
 }
-// A brass plate, with writing on it for as long as nobody comes close enough to read it.
+// Large engraved titles. The doorstep reader has the inscription and the
+// smaller postscript, and remains usable without resolving fine print.
+export const inscriptions={
+ west:'FOUNDER’S|BUTTON',oak:'OAKMERE|ACORN',veil:'REEDS OF|VEILWATER',thorn:'HERON|GUN',
+ cairn:'HONEST|SCALES',elm:'FIRST|MAST',lamp:'FOG|LAMPS',saint:'SAINT|ORRA',salt:'TRUE|NOON',
+ kiln:'FIRST|POTS',rook:'THE|ROOK',white:'FIRST STAIR',crown:'THE|KING',bell:'GREAT|BELL',
+ pine:'WHITE|PINE',tarn:'OLD|BARTHOLOMEW',drift:'WEST WIND',ash:'THE|SWORD'
+}
+export function engrave(id,{at,a,w,h}){
+ const c=document.createElement('canvas')
+ c.width=512;c.height=Math.round(512*h/w)
+ const g=c.getContext('2d'),lines=inscriptions[id].split('|')
+ const gradient=g.createLinearGradient(0,0,0,c.height)
+ for(const [k,v] of [[0,'#ad7543'],[.46,'#ffdf8f'],[1,'#d19a54']])gradient.addColorStop(k,v)
+ g.fillStyle=gradient;g.fillRect(0,0,512,c.height)
+ g.strokeStyle='#724717';g.lineWidth=4;g.strokeRect(8,8,496,c.height-16)
+ g.textAlign='center';g.textBaseline='middle'
+ const step=c.height/(lines.length+.32)
+ g.font='bold '+Math.round(step*.93)+'px Georgia,serif'
+ lines.forEach((s,i)=>{
+  const y=(i+.7)*step
+  g.fillStyle='#fff4b6';g.fillText(s,256,y+2,425)
+  g.fillStyle='#261609';g.fillText(s,256,y,425)
+ })
+ const map=new T.CanvasTexture(c)
+ map.colorSpace=T.SRGBColorSpace;map.anisotropy=4
+ const mesh=new T.Mesh(new T.PlaneGeometry(w,h),new T.MeshStandardMaterial({map,roughness:.63,emissiveMap:map,emissive:0x747474}))
+ mesh.name=lines.join(' ');mesh.rotation.y=a;mesh.position.set(...at)
+ mesh.release=()=>{map.dispose();mesh.geometry.dispose();mesh.material.dispose()}
+ return mesh
+}
 function plate(b,y,z,w=.56,h=.27){
  b.box('brass',dark,0,y-.02,z-.05,w+.05,h+.04,.12);b.box('brass',bronze,0,y,z+.006,w,h,.024)
- for(let j=0;j<4;j++){let x=-w*.42+(j===3?.07:0);const end=w*(j===3?.2:.42);for(let k=0;x<end;k++){const l=.02+.05*hash(j,k);b.box('plain',soot,x+l/2,y+h-.075-j*.052,z+.019,l,.022,.001);x+=l+.014}}
+ b.goods.plaque={at:b.point(0,y+h/2,z+.020),a:b.a,w,h}
  for(const f of sides)for(const g of sides)dial(b,'brass',gilt,f*(w/2-.024),y+h/2+g*(h/2-.024),z+.018,[[.013,0],[.011,.008],[0,.01]],8)
 }
 const works={
@@ -196,7 +227,7 @@ const works={
   ring('oak',0xb98c58,0,-.17,R,-.17,-1)
   for(const [a,l] of [[2.2,.95],[4.4,.6],[5.6,.4]]){const s=sin(a),c=cos(a),w=.016;b.face('plain',0x2a1c10,[.03*s,y+.03*c,.173],[l*R*s+w*c,y+l*R*c-w*s,.173],[l*R*1.02*s,y+l*R*1.02*c,.173],[l*R*s-w*c,y+l*R*c+w*s,.173])}
   for(const [r,a] of [[.36,.7],[.62,.95],[.9,.55],[1.0,1.15],[1.17,.8]]){const x=r*sin(a),Y=y+r*cos(a);dial(b,'brass',gilt,x,Y,.17,[[.018,0],[.018,.03],[.028,.034],[.024,.046],[0,.05]],10);b.cord([[x,Y,.2],[x+.05,Y-.05,.21],[x+.1,Y-.07,.19]],.004);b.box('canvas',0xf3e6c6,x+.15,Y-.11,.182,.13,.075,.006)}
-  plate(b,.62,.09,.6,.24)
+  plate(b,.62,.18,.6,.24)
  },
  tarn(b){
   plinth(b,.82,.98);plate(b,.42,.9)
