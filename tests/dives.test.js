@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import {Scene} from 'three'
 import {World} from '../server/world.js'
 import {townAt,pierLanding,walkable} from '../shared/lakeside.js'
+import {district} from '../shared/streets.js'
 import {portFinds,diveBed,diveFind} from '../shared/dives.js'
 import {diveSites} from '../src/dives.js'
 
@@ -75,19 +76,22 @@ test('a buried site cannot be claimed or rendered, and locating it never edits t
  assert.equal(t.height(q.x,q.z),bed)
 })
 
-test('the West Reach pilot’s chest is a short swim north of the starting pier',()=>{
+test('the West Reach pilot’s chest is a short swim from the starting pier',()=>{
  const game=new World(),p=game.add('one','Gannet')
  const site=portFinds.find(s=>s.id==='west')
- const {x,z}=p.travel
- function move(z,depth){
-  game.action(p,{type:'expedition',op:'move',x,z,yaw:0,pitch:-.7,depth})
+ const town=district(game.atlas,game.atlas.ports[0]),from=town.local(p.travel.x,p.travel.z),to=town.local(site.x,site.z)
+ assert.ok(Math.hypot(to.x-from.x,to.z-from.z)<22)
+ // Back along the pier, past the skiff, and in over the side.
+ function move(u,v,depth){
+  const at=town.world(u,v);game.action(p,{type:'expedition',op:'move',x:at.x,z:at.z,yaw:0,pitch:-.7,depth})
   game.tick()
  }
- for(let i=1;i<=32;i++)move(z-i*.4,0)
+ for(let i=1;i<=30;i++)move(from.x,from.z+(to.z-from.z)*i/30,0)
+ for(let i=1;i<=32;i++)move(from.x+(to.x-from.x)*i/32,to.z,0)
  assert.equal(p.travel.swim,true)
  claim(game,p,site.id)
  assert.equal(p.gold,0)
- for(let i=1;i<=14;i++)move(z-12.8,.25*i)
+ for(let i=1;i<=14;i++)move(to.x,to.z,.25*i)
  assert.equal(diveFind(game.w,p,game.atlas)?.id,site.id)
  claim(game,p,site.id)
  assert.equal(p.gold,site.gold)

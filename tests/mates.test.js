@@ -47,8 +47,12 @@ test('she is one ship: moved once a tick, and moored for both',()=>{
  two.join(two.b,two.a);one.land(one.b,'elm')
  for(const t of [one,two])t.ticks(80)
  assert.ok(Math.abs(one.a.ship.total-two.a.ship.total)<1e-6)
- const {a,b,nav,port,said}=two;Object.assign(a.ship,{x:port('elm').x+20,z:port('elm').z,speed:1});said.length=0
- nav(b,'dock');assert.ok(a.ship.active);nav(a,'dock');assert.ok(!a.ship.active&&b.travel.aboard&&a.travel.aboard&&b.ship===a.ship)
+ const {a,b,nav,port,said,world}=two
+ Object.assign(a.ship,{x:port('elm').x+20,z:port('elm').z,speed:1});said.length=0
+ nav(b,'dock');assert.ok(a.ship.active)
+ // The packet may have the pier for a while yet.
+ for(let i=0;i<40&&a.ship.active;i++){nav(a,'dock');if(a.ship.active)world.w.time+=20}
+ assert.ok(!a.ship.active&&b.travel.aboard&&a.travel.aboard&&b.ship===a.ship)
  for(const p of [a,b])assert.ok(said.some(m=>m.only===p.id&&/Moored|New port/.test(m.text||'')))
  // What is done to her in port is up to her owner.
  nav(b,'refit',{design:{}});assert.ok(!a.ship.active)

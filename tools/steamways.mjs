@@ -37,11 +37,13 @@ function clear(h,o){
  }
  return true
 }
-function swing(chart,p,q,clear){
+// She gathers way as she goes, and the faster she goes the wider she has to turn.
+const push=.13,quick=12.6,brisk=s=>min(quick,sqrt(2*push*max(0,s)))
+function swing(chart,p,q,clear,leaving){
  let best=null
- for(const R of [62,50,42])for(const c of turns(p,q,R)){
+ for(const R of [80,62,50,42])for(const c of turns(p,q,R)){
   if(best&&c.L>=best.L-(R<best.R?60:0))continue
-  let ok=true;const n=ceil(c.L/9);for(let i=0;i<=n&&ok;i++){const o=c.at(c.L*i/n);ok=clear(o)&&wet(chart,o)}
+  let ok=true,was=null;const n=ceil(c.L/9);for(let i=0;i<=n&&ok;i++){const s=c.L*i/n,o=c.at(s);ok=clear(o)&&wet(chart,o)&&(!was||abs(wrap(o.yaw-was.yaw))*n/c.L*2*brisk(slide+(leaving?s:c.L-s))<.385);was=o}
   if(ok)best={...c,R}
  }
  return best
@@ -71,16 +73,17 @@ function leg(chart,a,b){
  for(const far of [230,300,380,480,620]){
   i=mid.findIndex(o=>reach(A,o)>far)
   for(const way of [1,-1])for(const more of way>0?[0]:[0,40,80]){
-   const p=ahead(A,way*(slide+more),off),c=swing(chart,p,mid[i],clearOf(A.head,a));if(!c)continue
+   const p=ahead(A,way*(slide+more),off),c=swing(chart,p,mid[i],clearOf(A.head,a),true);if(!c)continue
    const out=[...sidle(A,way,true),...more?[p]:[]];if(!out.every(o=>chart.height(o.x,o.z)<-hull.deep))continue
    if(!go||c.L<go.c.L-150)go={way,out,c}
    break
   }
   if(go)break
  }
- for(const far of [230,300,380,480,620]){
+ // In a narrow cove she holds on until she is nearly at the pier.
+ for(const far of [230,300,380,480,620,190,160,130]){
   j=mid.length-1;while(j>0&&reach(B,mid[j])<far)j--
-  const c=swing(chart,mid[j],ahead(B,-slide,off),clearOf(B.head,b));if(c){come=c;break}
+  const c=swing(chart,mid[j],ahead(B,-slide,off),clearOf(B.head,b),false);if(c){come=c;break}
  }
  if(!go||!come||j<=i)throw new Error('No way for a steamer from '+a+' to '+b+(go?'':' · leaving')+(come?'':' · arriving'))
  const rest=[...laid(go.c),...mid.slice(i+1,j),...laid(come),...sidle(B,1,false).slice(1)]

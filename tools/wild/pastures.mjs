@@ -25,6 +25,8 @@ for(const p of atlas.ports){
   const choices=[]
   for(const q of picks){
    const {x,z,y,u,v}=q
+   // Not with one foot under a landing stage.
+   if(!room&&[[1.5,0],[-1.5,0],[0,1.5],[0,-1.5]].some(o=>d.reserved(x+o[0],z+o[1])))continue
    if(y<=low||y>=high||side&&u*side<d.q+5||used.some(o=>hypot(x-o.x,z-o.z)<min(margin,o.margin)))continue
    const delta=hypot(u-U,v-V)
    if(delta>240)continue

@@ -15,7 +15,7 @@ const base=o=>({
 const up=(to,say,first)=>[{say:say+' (The first one is free.)',need:{not:'flown'},flag:'flown',fly:to,sound:'burner'},{say:say,need:{flag:'flown',lacks:'wing'},cost:{gold:6},fly:to,sound:'burner'},{say:say,need:{keep:'wing'},fly:to,sound:'burner'}]
 const board=o=>({id:'board',x:1.8,z:20.2,y:.62,reach:1.5,label:'Look into the basket',read:['The basket',o]})
 export const westair=base({
- id:'westair',name:'Hobb’s Balloon',x:-21006,z:414,yaw:315*rad,
+ id:'westair',name:'Hobb’s Balloon',x:-21975,z:-547,yaw:45*rad,
  line:'It is a very large bag of hot air, and it belongs to his brother Hobb, and he will tell you all about it.',
  talk:'A man at West Reach with one eyebrow',
  rumour:'You could sail up the Arm. Or you could go and see Hobb, round the back of West Reach, and go up it in twenty minutes with your eyes shut. Most people do shut them.',
@@ -54,7 +54,7 @@ export const roundair=base({
  ]
 })
 export const eastair=base({
- id:'eastair',name:'Ozias’s Balloon',x:39108,z:3450,yaw:75*rad,
+ id:'eastair',name:'Ozias’s Balloon',x:41441,z:1388,yaw:30*rad,
  line:'Ozias went to the far end of the lake to get away from his brothers, and then he built exactly what they have.',
  talk:'A green balloon at Callander',
  rumour:'I came down the whole lake once in an hour, in a basket. I have the marks of my own fingers in my own hands. I would do it again tomorrow.',

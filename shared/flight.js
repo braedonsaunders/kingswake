@@ -10,8 +10,8 @@ export const stations=['westair','roundair','eastair']
 export const spotOf=(id,at=berth)=>{const s=siteById.get(id),p=toWorld(s,at.x,at.z);return {x:p.x,z:p.z,y:s.y+at.y}}
 // Waypoints: east, south, height over the lake, metres a second.
 const legs={
- 'westair>roundair':[[-21900,1050,95,46],[-24100,1980,130,74],[-26600,2850,135,80],[-28500,3150,125,72],[-30600,2650,130,76],[-32600,2420,125,66],[-33550,1500,120,58],[-34250,250,112,52],[-34120,-560,95,42]],
- 'westair>eastair':[[-20000,900,90,50],[-17000,1150,120,105],[-14300,860,74,62],[-12600,560,74,60],[-8000,-500,150,150],[-1500,-900,150,150],[1500,-300,130,105],[6500,-1500,170,170],[12800,-2100,125,100],[18000,-3700,190,180],[24600,-4900,178,105],[26600,-4300,175,105],[31500,-2500,165,170],[35200,-1250,105,95],[37400,300,120,110],[38300,2100,95,60]]
+ 'westair>roundair':[[-22050,850,95,46],[-24100,1980,130,74],[-26600,2850,135,80],[-28500,3150,125,72],[-30600,2650,130,76],[-32600,2420,125,66],[-33550,1500,120,58],[-34250,250,112,52],[-34120,-560,95,42]],
+ 'westair>eastair':[[-20700,420,90,50],[-17000,1150,120,105],[-14300,860,74,62],[-12600,560,74,60],[-8000,-500,150,150],[-1500,-900,150,150],[1500,-300,130,105],[6500,-1500,170,170],[12800,-2100,125,100],[18000,-3700,190,180],[24600,-4900,178,105],[26600,-4300,175,105],[31500,-2500,165,170],[35200,-1250,105,95],[37500,200,120,110],[39500,950,110,80],[40750,1560,95,50]]
 }
 const flip=k=>k.split('>').reverse().join('>'),reversed=pts=>[...pts].reverse()
 export const routes=[...Object.keys(legs),...Object.keys(legs).map(flip)]
@@ -34,7 +34,7 @@ export const remarks=[
  {id:'glass',x:18000,z:-3700,line:'It can go from glass to six feet in fifteen minutes, this lake. I have seen it do it in ten.'},
  {id:'fire',x:24300,z:-4900,line:'The Manitous. Five of them, all in a ring. It used to be a volcano. I am told that it has stopped.'},
  {id:'three',x:35000,z:-1350,line:'The Three Sisters. Listen. No? Well. Sometimes they are in the mood.'},
- {id:'callander',x:38000,z:1500,line:'And Callander, which is another volcano. We do seem to keep on building on them.'},
+ {id:'callander',x:39500,z:1000,line:'And Callander, which is another volcano. We do seem to keep on building on them.'},
  {id:'land',line:'Bend your knees. No. More than that.'},
  {id:'stay',line:'Out you get. I am not stopping. Do not tell him that I said hello.'}
 ]

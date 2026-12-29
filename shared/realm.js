@@ -168,23 +168,23 @@ export function realmNPC(id,role){
 // the province's pilot routes in both directions. Use the longer track for
 // the market quote. This stays independent of the vessel and navigator.
 const crossings={
- west:{oak:5.8,veil:7.6,thorn:8.1,cairn:17.2,elm:6,lamp:18,saint:23.6,salt:23.1,kiln:27.8,rook:38.3,white:47.6,crown:56.4,bell:61.4,pine:49.2,tarn:39.3,drift:16.4,ash:30.8},
- oak:{veil:2.5,thorn:4.9,cairn:22.8,elm:11.7,lamp:23.8,saint:29.2,salt:28.6,kiln:33.2,rook:43.9,white:53.3,crown:62,bell:67.2,pine:55,tarn:45.1,drift:22,ash:36.1},
- veil:{thorn:7,cairn:25.2,elm:13.5,lamp:26,saint:30.9,salt:30.4,kiln:35.2,rook:46.6,white:54.8,crown:63.8,bell:69.7,pine:56.7,tarn:46.7,drift:23.7,ash:38.1},
- thorn:{cairn:25,elm:13.7,lamp:25.8,saint:31.4,salt:30.6,kiln:35.6,rook:46.2,white:54.9,crown:63.5,bell:69,pine:57.2,tarn:47,drift:24.2,ash:38.4},
- cairn:{elm:11.4,lamp:7.1,saint:19.3,salt:19.2,kiln:26.6,rook:36.7,white:45,crown:53.7,bell:60.8,pine:48.2,tarn:38.1,drift:15.4,ash:29},
- elm:{lamp:12.2,saint:17.5,salt:17.2,kiln:21.8,rook:32.4,white:41.4,crown:50.3,bell:55.6,pine:43.4,tarn:33.4,drift:10.4,ash:24.7},
- lamp:{saint:15.5,salt:15.5,kiln:23.7,rook:32.4,white:41.6,crown:50.4,bell:57.3,pine:45.1,tarn:34.9,drift:14.1,ash:24.7},
- saint:{salt:10.5,kiln:20.8,rook:28.6,white:37.5,crown:45.7,bell:52.9,pine:42.3,tarn:31.6,drift:13.8,ash:20.1},
- salt:{kiln:13.4,rook:18.4,white:28.2,crown:36.4,bell:43.4,pine:33,tarn:23,drift:10.5,ash:10.7},
- kiln:{rook:15.8,white:20.2,crown:29.2,bell:34,pine:21.6,tarn:11.5,drift:11.7,ash:9.5},
- rook:{white:15.9,crown:21.3,bell:32,pine:25.6,tarn:17.6,drift:23.6,ash:7.8},
- white:{crown:9.9,bell:16.2,pine:12.7,tarn:11,drift:31.2,ash:18.1},
- crown:{bell:14.5,pine:19.4,tarn:20.7,drift:39.7,ash:25.6},
- bell:{pine:16.5,tarn:22.5,drift:45.3,ash:34},
- pine:{tarn:10,drift:32.9,ash:24.7},
- tarn:{drift:22.8,ash:15},
- drift:{ash:15.6}
+ west:{oak:5,veil:6.7,thorn:7.6,cairn:18.9,elm:8.4,lamp:20.3,saint:25.8,salt:25.3,kiln:29.5,rook:40.7,white:50.5,crown:58.2,bell:66.2,pine:54.2,tarn:41.9,drift:18.6,ash:33},
+ oak:{veil:2.5,thorn:4.2,cairn:22.3,elm:11.7,lamp:23.8,saint:29.2,salt:28.6,kiln:33.2,rook:43.9,white:53.3,crown:62,bell:69.6,pine:57.6,tarn:45.1,drift:21.9,ash:36.1},
+ veil:{thorn:6.9,cairn:23.8,elm:13.5,lamp:26,saint:30.9,salt:30.4,kiln:35,rook:46.6,white:54.8,crown:63.8,bell:71.9,pine:59.2,tarn:46.7,drift:23.5,ash:38.1},
+ thorn:{cairn:24.2,elm:13.6,lamp:25.6,saint:30.9,salt:30.5,kiln:35.3,rook:47,white:54.8,crown:63.4,bell:71.2,pine:59.4,tarn:46.7,drift:23.7,ash:38.3},
+ cairn:{elm:10.7,lamp:6.6,saint:18.8,salt:18.8,kiln:27.3,rook:35.7,white:44.3,crown:52.9,bell:62.6,pine:50.2,tarn:37.4,drift:14.8,ash:28.1},
+ elm:{lamp:12.2,saint:17.5,salt:17.2,kiln:21.7,rook:32.4,white:41.4,crown:50.4,bell:58.1,pine:45.9,tarn:33.4,drift:10.5,ash:24.7},
+ lamp:{saint:15.5,salt:15.5,kiln:24.5,rook:32.4,white:41.6,crown:50.1,bell:60.9,pine:47.7,tarn:34.9,drift:14.3,ash:24.7},
+ saint:{salt:10.5,kiln:22.6,rook:28.6,white:37.5,crown:45.2,bell:55.2,pine:44.2,tarn:31.6,drift:14.4,ash:20.1},
+ salt:{kiln:14.9,rook:18.4,white:28.2,crown:35.9,bell:45.8,pine:36,tarn:23,drift:11.3,ash:10.7},
+ kiln:{rook:17,white:20.9,crown:30.2,bell:37.2,pine:24.6,tarn:12,drift:11.4,ash:10.8},
+ rook:{white:15.9,crown:21.4,bell:34.5,pine:27.1,tarn:17.6,drift:24.1,ash:7.8},
+ white:{crown:10.2,bell:18.7,pine:12.9,tarn:11,drift:32,ash:18.1},
+ crown:{bell:17,pine:19.2,tarn:20.9,drift:40.6,ash:25.8},
+ bell:{pine:18,tarn:25,drift:48,ash:37.3},
+ pine:{tarn:12.7,drift:35.8,ash:27},
+ tarn:{drift:23.2,ash:15},
+ drift:{ash:16.3}
 }
 export const distanceKm=(a,b)=>a===b?0:crossings[a]?.[b]??crossings[b]?.[a]??directKm(a,b)
 export const directKm=(a,b)=>Math.hypot(shores[a].x-shores[b].x,shores[a].z-shores[b].z)/1000

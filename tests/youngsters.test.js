@@ -6,9 +6,9 @@ import {townAt} from '../shared/lakeside.js'
 // Somebody standing in the middle of West Reach, with two good legs.
 function ready(){
  const events=[],w=new World(undefined,e=>events.push(e)),p=w.add('kid','Rowan')
- p.travel={x:-21112,z:376,y:2.2,yaw:0,pitch:0,steps:0};p.district='west'
- const town=townAt(w.atlas,p.travel.x,p.travel.z),end=town.world(0,town.tip)
- return {w,p,events,end,go:op=>w.action(p,{type:'marble',op}),won:()=>events.filter(e=>e.type==='marble')}
+ const port=w.atlas.ports[0],town=townAt(w.atlas,port.landX,port.landZ),end=town.world(0,town.tip),square=town.world(0,-20)
+ p.travel={...square,y:2.2,yaw:0,pitch:0,steps:0};p.district='west'
+ return {w,p,events,end,square,go:op=>w.action(p,{type:'marble',op}),won:()=>events.filter(e=>e.type==='marble')}
 }
 test('every harbour has a quick child, each with a marble of its own',()=>{
  assert.equal(Object.keys(racers).length,18)
@@ -21,16 +21,16 @@ test('nobody can be beaten by standing still, and everybody can be beaten',()=>{
  assert.ok(pace(17)>=pace(0));assert.equal(marbleRanks.at(-1).n,18)
 })
 test('a marble is won by running the whole way, and only once',()=>{
- const {w,p,end,go,won}=ready(),gold=p.gold
+ const {w,p,end,square,go,won}=ready(),gold=p.gold
  go('won');assert.equal(won().length,0)
  // There in a blink: nobody runs like that.
  go('start');Object.assign(p.travel,{x:end.x,z:end.z});go('won');assert.equal(won().length,0)
- Object.assign(p.travel,{x:-21112,z:376});go('start');w.w.time+=9
+ Object.assign(p.travel,square);go('start');w.w.time+=9
  // Not at the end of the pier yet.
  go('won');assert.equal(won().length,0)
- Object.assign(p.travel,{x:-21112,z:376});go('start');w.w.time+=9;Object.assign(p.travel,{x:end.x,z:end.z});go('won')
+ Object.assign(p.travel,square);go('start');w.w.time+=9;Object.assign(p.travel,{x:end.x,z:end.z});go('won')
  assert.equal(won().length,1);assert.deepEqual(p.marbles,['west']);assert.equal(p.gold,gold+3)
- for(const n of [1,0]){Object.assign(p.travel,{x:-21112,z:376});go('start');w.w.time+=9;Object.assign(p.travel,{x:end.x,z:end.z});go('won');assert.equal(won().at(-1).gold,n);assert.equal(won().at(-1).again,true)}
+ for(const n of [1,0]){Object.assign(p.travel,square);go('start');w.w.time+=9;Object.assign(p.travel,{x:end.x,z:end.z});go('won');assert.equal(won().at(-1).gold,n);assert.equal(won().at(-1).again,true)}
  assert.deepEqual(p.marbles,['west']);assert.equal(p.gold,gold+4)
 })
 test('the last marble makes a name for you, and the marbles are saved',()=>{

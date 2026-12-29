@@ -18,9 +18,9 @@ const push=.13 // how hard she gathers way and takes it off, m/s²
 // late: how long after the round begins at its first town, against the others.
 export const rounds=[
  {id:'arm',name:'The West Arm round',stops:['west','oak','veil','thorn'],ships:['augusta','philomena'],late:0,sash:0xb8322a},
- {id:'north',name:'The North Shore round',stops:['west','cairn','lamp','elm'],ships:['theodora','octavia','millicent'],late:220,sash:0x2c6ea6},
- {id:'long',name:'The Long Lake round',stops:['west','drift','kiln','ash','salt','saint','lamp','elm'],ships:['wilhelmina','hortensia','leopoldine','euphemia','georgiana','araminta'],late:1040,sash:0xd8992a},
- {id:'middle',name:'The Middle Lake round',stops:['ash','rook','white','tarn','kiln'],ships:['cordelia','drusilla','ottilie','thomasina'],late:430,sash:0x2f8757},
+ {id:'north',name:'The North Shore round',stops:['west','cairn','lamp','elm'],ships:['theodora','octavia','millicent'],late:1105,sash:0x2c6ea6},
+ {id:'long',name:'The Long Lake round',stops:['west','drift','kiln','ash','salt','saint','lamp','elm'],ships:['wilhelmina','hortensia','leopoldine','euphemia','georgiana','araminta'],late:490,sash:0xd8992a},
+ {id:'middle',name:'The Middle Lake round',stops:['ash','rook','white','tarn','kiln'],ships:['cordelia','drusilla','ottilie','thomasina'],late:185,sash:0x2f8757},
  {id:'east',name:'The East Bay round',stops:['white','tarn','pine','bell','crown'],ships:['henrietta','seraphina','clementine','perpetua'],late:270,sash:0x7d4d9e}
 ]
 export const ships=rounds.flatMap((r,j)=>r.ships.map((id,i)=>({id,n:j*10+i,name:id[0].toUpperCase()+id.slice(1),round:r,i})))

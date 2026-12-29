@@ -2,12 +2,12 @@
 // can bury one and a cut can undermine it, without altering the earthworks.
 // Set to either side of the main piers, beyond the moored boats.
 export const portFinds=[
- {id:'west',x:-21167.8,z:374.7,bed:-4.7,yaw:0,kind:'coffer',label:'Open the pilot’s chest',find:'the West Reach pilot’s purse',gold:3},
+ {id:'west',x:-22154.1,z:-419.3,bed:-3.8,yaw:0,kind:'coffer',label:'Open the pilot’s chest',find:'the West Reach pilot’s purse',gold:3},
  {id:'oak',x:-26899.8,z:939.7,bed:-3.7,yaw:.98,kind:'shell',label:'Gather the amber pearl',find:'an Oakmere amber pearl',gold:2},
  {id:'saint',x:-7937.4,z:-12349.4,bed:-4.5,yaw:-2.85,kind:'chapel',label:'Lift the pilgrim seal',find:'Saint Orra’s pilgrim seal',gold:4},
- {id:'drift',x:-5591.8,z:1027.7,bed:-4.4,yaw:1.1,kind:'coffer',label:'Open the shipwright’s chest',find:'the shipwrights’ lost dues',gold:3},
- {id:'crown',x:33075.6,z:-8295.9,bed:-8.3,yaw:-1.44,kind:'coffer',label:'Open the royal strongbox',find:'the king’s last tribute',gold:6},
- {id:'bell',x:39128.5,z:3376.8,bed:-5.1,yaw:-1.34,kind:'chapel',label:'Lift the chandler’s seal',find:'the Bellsound chandler’s seal',gold:4}
+ {id:'drift',x:-5925.4,z:1672.2,bed:-3.9,yaw:2.6,kind:'coffer',label:'Open the shipwright’s chest',find:'the shipwrights’ lost dues',gold:3},
+ {id:'crown',x:33071.1,z:-8436.6,bed:-5.3,yaw:-1.44,kind:'coffer',label:'Open the royal strongbox',find:'the king’s last tribute',gold:6},
+ {id:'bell',x:41276.6,z:1404.1,bed:-3.9,yaw:.4,kind:'chapel',label:'Lift the chandler’s seal',find:'the Bellsound chandler’s seal',gold:4}
 ]
 
 export function diveBed(t,site){

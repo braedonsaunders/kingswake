@@ -4,7 +4,7 @@ import {writeFileSync} from 'node:fs'
 import {loadAtlas} from '../server/atlas.js'
 import {district} from '../shared/streets.js'
 import {plot} from '../shared/navy.js'
-const atlas=loadAtlas(),{hypot,round}=Math
+const atlas=loadAtlas(),{hypot,round,max}=Math
 const pairs=['west oak','oak veil','veil thorn','west thorn','west elm','cairn west','cairn lamp','lamp saint','saint salt','salt drift','drift elm','drift kiln','kiln tarn','tarn pine','pine bell','bell crown','crown white','white ash','ash rook','rook white','salt ash','ash kiln','white tarn','elm lamp','drift ash','crown pine','west drift','saint drift']
 const ports=Object.fromEntries(atlas.ports.map(p=>[p.id,p])),low=(x,z,r=0)=>{let h=atlas.height(x,z);if(r)for(let i=0;i<8;i++)h=Math.max(h,atlas.height(x+r*Math.sin(i*.785),z+r*Math.cos(i*.785)));return h}
 // Off the head of a pier, with room to go about.
@@ -15,7 +15,11 @@ function berth(id){
 }
 const berths={},out=[]
 // Whoever comes in from the land side of a pier goes round the head of it.
-const about={'west oak':{oak:[[60,48]]},'oak veil':{oak:[[130,82],[20,66]]},'cairn lamp':{lamp:[[-30,74]]},'salt ash':{ash:[[-30,74]]},'elm lamp':{elm:[[-20,74]],lamp:[[-30,74]]},'drift ash':{ash:[[-30,74]]}}
+const about={'saint salt':{saint:[[260,60]]},'west oak':{oak:[[170,48],[60,52]]},'drift elm':{elm:[[-150,60],[-40,68]]},'oak veil':{oak:[[130,82],[20,66]]},'cairn lamp':{lamp:[[-30,74]]},'salt ash':{ash:[[-30,74]]},'elm lamp':{elm:[[-20,74]],lamp:[[-30,74]]},'drift ash':{ash:[[-30,74]]}}
+// The way out of West Bay, west about round the big island and wide enough for a
+// steamer to take without leaning on it. East and south, from the pier.
+const bay=[[-22330,-130],[-22430,80],[-22456,270],[-22432,440],[-22345,585],[-22170,690]]
+const past={'west elm':bay,'west drift':bay,'cairn west':bay}
 for(const pair of pairs){
  const [a,b]=pair.split(' '),A=berths[a]??=berth(a),B=berths[b]??=berth(b),way=plot(atlas,A,B)
  if(!way.length){process.stderr.write('no way '+pair+'\n');continue}
@@ -33,7 +37,26 @@ for(const pair of pairs){
   }
   n.push(p.at(-1));p=n
  }
+ // Where she would still scrape across a bar, she stands off to one side of it.
+ const bar=(a,b)=>{const D=hypot(b.x-a.x,b.z-a.z);let h=-99,at=0;for(let t=0;t<=D;t+=8){const q=low(a.x+(b.x-a.x)*t/D,a.z+(b.z-a.z)*t/D,15);if(q>h){h=q;at=t/D}}return {h,at,D}}
+ for(let k=0;k<40;k++){
+  let i=1,w;while(i<p.length&&(w=bar(p[i-1],p[i])).h<-1.7)i++
+  if(i>=p.length)break
+  const a=p[i-1],b=p[i],nx=(b.z-a.z)/w.D,nz=-(b.x-a.x)/w.D,x=a.x+(b.x-a.x)*w.at,z=a.z+(b.z-a.z)*w.at;let best=null
+  for(let o=6;o<=260;o+=6)for(const f of [1,-1])for(const from of [i-1,i-2,i-3])for(const to of [i,i+1,i+2]){
+   if(from<0||to>=p.length)continue
+   const q={x:x+nx*o*f,z:z+nz*o*f},h=max(bar(p[from],q).h,bar(q,p[to]).h),score=h+o*.004+(to-from)*.05
+   if(h<-1.7&&(!best||score<best.score))best={q,from,to,score}
+  }
+  if(!best)break
+  p.splice(best.from+1,best.to-best.from-1,best.q)
+ }
  for(const [id,l] of Object.entries(about[pair]||{})){const d=district(atlas,ports[id]),q=l.map(([x,z])=>d.world(x,z));if(id===b)p.splice(-1,0,...q);else p.splice(1,0,...q.reverse())}
+ if(past[pair]){
+  const flip=b==='west',q=past[pair].map(([x,z])=>({x,z}));if(flip)p.reverse()
+  const e=q.at(-1),r=o=>hypot(o.x-p[0].x,o.z-p[0].z);let k=1;while(k<p.length-1&&!(r(p[k])>r(e)+150&&clear(e,p[k])))k++
+  p.splice(1,k-1,...q);if(flip)p.reverse()
+ }
  let L=0,worst=-99
  for(let i=1;i<p.length;i++){const D=hypot(p[i].x-p[i-1].x,p[i].z-p[i-1].z);L+=D;for(let t=0;t<D;t+=9){const x=p[i-1].x+(p[i].x-p[i-1].x)*t/D,z=p[i-1].z+(p[i].z-p[i-1].z)*t/D;worst=Math.max(worst,low(x,z,14))}}
  process.stderr.write(`${pair}  ${(L/1000).toFixed(1)} km  ${p.length} points  shoalest ${worst.toFixed(1)}\n`)

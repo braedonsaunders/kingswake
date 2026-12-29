@@ -94,7 +94,7 @@ test('a passenger without a crown is freight as far as the next town',()=>{
  const g=deck({t:640,sea:true,gold:0});g.board();assert.ok(g.p.line.stow);g.run(g.pose().eta+10);assert.equal(g.p.travel.deck,undefined);assert.ok(g.p.district)
 })
 test('wave and she stops; go over the side and she stops for that too',()=>{
- const g=deck({t:640,sea:true});g.act({type:'steam',op:'hail',id:'augusta'});g.run(20);assert.ok(Math.abs(g.pose().speed)<.01);assert.equal(g.ops()[0],'hove')
+ const g=deck({t:300,sea:true});g.act({type:'steam',op:'hail',id:'augusta'});g.run(20);assert.ok(Math.abs(g.pose().speed)<.01);assert.equal(g.ops()[0],'hove')
  g.close();g.board();g.run(120);assert.ok(g.pose().speed>5,'never got going again')
  const d=g.p.travel.deck;Object.assign(d,{x:6.4,z:-9,yaw:PI/2});g.act({type:'steam',op:'leave',how:'over'});assert.ok(g.p.travel.swim&&!g.p.travel.deck);assert.ok(g.p.ship.active&&g.p.ship.anchor&&!g.p.ship.tow)
  const off=Math.hypot(g.p.ship.x-g.p.travel.x,g.p.ship.z-g.p.travel.z);assert.ok(off>8&&off<40,'her own ship lies '+off.toFixed(0)+' m from her')

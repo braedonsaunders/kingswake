@@ -41,9 +41,9 @@ const slots=Object.entries(kinds).flatMap(([k,o])=>Array.from({length:o.n},(_,i)
 const ports=[...atlas.ports],home=[]
 for(let r=0;r<3;r++)for(const p of ports)home.push(p)
 const taken=[],out={}
-// Whatever stands on good ground already stays there. None of it belongs on a reserve.
+// Whatever stands on good ground already stays there. None of it belongs on a reserve, or in a street.
 for(const [slot,[x,z,y,yaw,d]] of Object.entries(old)){
- if(reserveAt(x,z)){console.error('moving',slot,'off',reserveAt(x,z));continue}
+ if(reserveAt(x,z)||townAt(atlas,x,z)){console.error('moving',slot,'off',reserveAt(x,z)||'the streets of '+townAt(atlas,x,z).port.name);continue}
  out[slot]={slot,kind:slot.replace(/\d+$/,''),x,z,y,yaw,d,port:'',place:placeAt(x,z)?.name};taken.push(out[slot])
 }
 const order=slots.map((s,i)=>[i*7%slots.length,s]).sort((a,b)=>a[0]-b[0]).map(q=>q[1])

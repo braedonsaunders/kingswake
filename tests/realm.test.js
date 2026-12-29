@@ -432,7 +432,7 @@ test('The survey accounts for western headlands. All 153 passages are symmetric 
   assert.equal(distanceKm(a,b),distanceKm(b,a))
   assert.ok(distanceKm(a,b)+.051>=directKm(a,b))
  }
- assert.equal(distanceKm('west','cairn'),17.2)
+ assert.equal(distanceKm('west','cairn'),18.9)
  const {w,p}=start()
  assert.equal(quote(w,p,'west','near').pay,9)
 })

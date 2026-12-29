@@ -258,7 +258,7 @@ test('workers tap living maples, salt fish, reap grain and make tools from spare
  }
  w.time=2340
  const h=found(world,p,build('camp',0,0)),d=v.hearths[h.id]
- h.grade=5;d.next=1e9
+ h.grade=5;d.next=1e9;d.raidAt=1e9 // Nobody comes to steal the iron today.
  Object.assign(d.stock,{wood:100,ore:90,food:75})
  const make=(u,b,k)=>world.action(u,{type:'hold',op:'makes',hold:h.id,b:b.id,k})
  const shops=[['woodyard','sugar',-12,0],['fishery','fish',0,-24],['garden','grain',12,0],['smithy','tools',0,12]]

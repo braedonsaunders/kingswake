@@ -24,7 +24,7 @@ for(const p of a.ports){
  }
  for(const [,x,z] of banks[p.id])wildlife.push(d.local(x,z))
  for(const kind of types[p.id].split(' ')){
-  if(!ends.length||['saint','drift'].includes(p.id)){
+  if(!ends.length||p.id==='saint'){
    const l=d.decks.find(q=>q.type==='dais')
    places.push([kind,places.length?8:-8,l.back-9,l.y]);continue
   }
