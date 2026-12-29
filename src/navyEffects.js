@@ -188,7 +188,7 @@ export function battleEffects(scene,g,marks){
   const {x,z,id,kind,yaw}=e
   if(kind==='impact'){
    const k=clamp(e.hard/16,0,1),own=id===g.p.ship?.id,volume=.4+.8*k
-   const sound={ice:'iceboom',rock:'rockfall',sand:'run-aground',pier:'split',raft:'groan',wreck:'groan',rowboat:'snap',skiff:'snap',canoe:'snap'}[e.material]
+   const sound={ice:'iceboom',rock:'rockfall',sand:'run-aground',pier:'split',boom:'split',raft:'groan',wreck:'groan',rowboat:'snap',skiff:'snap',canoe:'snap'}[e.material]
    if(own)pad.rumble(.12+.8*k,.08+.7*k,65+220*k)
    shake=max(shake,(own?.25:.08)*(.1+k)*near**3)
    play(k<.2?'groan':k<.48?'ride-bump':'hull-smash',volume)

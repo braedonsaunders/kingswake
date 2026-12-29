@@ -632,7 +632,7 @@ export function mapTools(chart){
   }
   for(const site of coves)if(game.p.havens?.[site.id]){
    const state=game.w.fleet.havens?.[site.id],present=site.berths.filter((_,i)=>!state?.lost[i]).length
-   const x=sx(site.x),y=sz(site.z),name=site.name+' · '+(present?(state?.lost[0]?'Captain defeated':captainAt(site,state?.round||0))+' · '+present+' ships':'Empty')
+   const x=sx(site.x),y=sz(site.z),name=site.name+' · '+(present?(state?.lost[0]?'Captain defeated':captainAt(site,state?.round||0))+' · '+present+' ships':'Empty')+(site.fort?(game.w.province.encounters?.[site.id]?.looted?' · Taken':game.w.province.encounters?.[site.id]?.cleared?' · Unlocked':' · Fortified'):'')
    dot(x,y,mini?4:7,present?red:cream)
    if(!mini&&x>0&&y>0&&x<width&&y<height)text(name,x,y-15,cream,'600 16px "Barlow Condensed"')
    contact(site,name)

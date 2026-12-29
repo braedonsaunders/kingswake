@@ -213,7 +213,7 @@ function* pitch(scene,game,c){
  yield
  const palette=yard(),coffer=new T.Group(),cover=top.finish(palette),loot=gold.finish(palette)
  cover.position.set(0,.04+chest.H,-chest.D);coffer.add(small.finish(palette),cover,loot)
- coffer.position.set(hx,hy+.01,hz);coffer.scale.setScalar(s);root.add(coffer)
+ coffer.position.set(hx,hy+.01,hz);coffer.scale.setScalar(s);root.add(coffer);coffer.visible=!c.fort
  yield
  let kegs
  const powder=c.objects?.find(o=>o[0]==='powder')

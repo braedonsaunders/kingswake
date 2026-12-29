@@ -1,3 +1,4 @@
+import {fort,emplacements,across,inland} from '../shared/islandFort.js'
 import {privateIce} from './iceHulls.js'
 import {dateOn} from './seasonView.js'
 import {adrift} from '../shared/treasure.js'
@@ -45,10 +46,10 @@ export function showPins(panel,ship,h,camera){
   })
  }
 }
-export function targetAt(camera,s,mouse,enemies){
+export function targetAt(camera,s,mouse,enemies,game){
  const ray=new T.Raycaster()
  ray.setFromCamera({x:2*mouse.x/innerWidth-1,y:1-2*mouse.y/innerHeight},camera)
- const end=ray.ray.at(clamp(-ray.ray.origin.y/Math.min(-.005,ray.ray.direction.y),4,450),v)
+ const end=ray.ray.at(clamp(-ray.ray.origin.y/Math.min(-.005,ray.ray.direction.y),4,450),new T.Vector3())
  const point={x:end.x,z:end.z}
  let pick=null,best=Infinity
  for(const q of enemies){
@@ -57,6 +58,20 @@ export function targetAt(camera,s,mouse,enemies){
   const d=Math.hypot(mouse.x-p.x,mouse.y-p.y)
   const r=clamp(h.L*innerHeight/(range(q,s)+20)*.5,36,118)
   if(p.visible&&d<r&&d<best){pick=q;best=d}
+ }
+ // A sight on the parapet meets the water well beyond the island.
+ if(game&&range(s,fort)<410&&!game.w.province.encounters?.[fort.id]?.cleared){
+  const state=game.w.fleet.havens?.[fort.id]
+  for(const [i,q]of emplacements.entries()){
+   if(!(state?.guns?.[i]>0))continue
+   const p=xy(q,4.6,camera),d=Math.hypot(mouse.x-p.x,mouse.y-p.y)
+   if(p.visible&&d<Math.max(10,4*innerHeight/range(s,q))&&d<best){pick=null;best=d;point.x=q.x;point.z=q.z}
+  }
+  if(state?.chain>0&&best===Infinity){
+   const a=ray.ray.origin,t=(-49-inland(a.x,a.z))/(inland(end.x,end.z)-inland(a.x,a.z))
+   const x=a.x+(end.x-a.x)*t,z=a.z+(end.z-a.z)*t
+   if(t>0&&Math.abs(a.y*(1-t)-.2)<.9&&Math.abs(across(x,z)+6)<38){point.x=x;point.z=z}
+  }
  }
  return {point,pick}
 }

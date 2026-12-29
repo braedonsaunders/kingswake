@@ -1,3 +1,4 @@
+import {chest} from '../shared/islandFort.js'
 import {coves,havenById,captainAt} from '../shared/anchorages.js'
 import {range,nearest,specs,vessel,wrap,bearing,clamp,boardable} from '../shared/navy.js'
 import {day} from '../shared/traffic.js'
@@ -45,9 +46,9 @@ function muster(world,c,state){
  if(crew.length)return
  if(!mark.cleared){
   mark.cleared=true
-  for(const p of world.active.values())if(range(coast(p),c)<90)world.msg('The camp is clear. Collect the chest beside the fire.','success',p.id)
+  for(const p of world.active.values())if(range(coast(p),c)<90)world.msg(c.fort?'The guns are silent. Take the payroll from the black timber house.':'The camp is clear. Collect the chest beside the fire.','success',p.id)
  }
- for(const p of world.active.values())if(p.travel&&!p.down&&p.hp>0&&range(p.travel,c)<2.5){
+ for(const p of world.active.values())if(p.travel&&!p.down&&p.hp>0&&range(p.travel,c.fort?chest:c)<(c.fort?1.7:2.5)){
   mark.looted=true
   reward(world,p,{gold:c.bounty,tools:2+c.rank,food:4,[(state.round%2?'cloth':'ore')]:4+c.rank})
   world.msg(c.name+' taken. '+c.bounty+' crowns and supplies.','haul',p.id)

@@ -1,5 +1,6 @@
 // The heading points out of each cove, down the clear water between the ships.
 import {offset} from './navy.js'
+import {fort} from './islandFort.js'
 export const coves=[
  ['lampblack','Lampblack Bay',-17956,-2128,.7854,['mackinaw','swift','scow'],['Enoch Pin','Polly Reeve'],'The smugglers go ashore after dark. Take the cutter while they eat.'],
  ['thimble','The Thimble',-25256,-364,4.31969,['swift','heron','mackinaw'],['Kit Ferry','Ruth Hob'],'Two deserters keep watch over the channel. Their pay is in the tent.'],
@@ -14,5 +15,6 @@ export const coves=[
  c.berths=(i<4?[[-20,61],[19,78]]:[[-29,62],[8,86],[36,56]]).map(([u,v])=>({...offset(c,u,-v),yaw}))
  return c
 })
+coves.push(fort)
 export const havenById=new Map(coves.map(c=>[c.id,c]))
 export const captainAt=(c,round)=>c.names[round%c.names.length]

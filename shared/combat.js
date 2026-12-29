@@ -1,3 +1,4 @@
+import {blockedFort} from './islandFort.js'
 import {blockedBy} from './outlaws.js'
 
 // Angles on opponents are Three.js rotations (zero faces north). Players'
@@ -51,6 +52,7 @@ export function shelter(w,p) {
 // Standing actors have a shoulder radius. Arrows can skim over a chest
 // or the fire, but not through the pitched canvas or its closed back.
 export function campObstacle(w,p,terrain,projectile=false){
+  if(blockedFort(p.x,p.z,w)&&(!projectile||p.y<5))return true
   for(const c of terrain.camps){
     const r=c.kind==='toll'?24:c.radius?c.radius*1.45:4
     if(Math.abs(p.x-c.x)>r||Math.abs(p.z-c.z)>r||w.encounters?.[c.id]?.retired)continue

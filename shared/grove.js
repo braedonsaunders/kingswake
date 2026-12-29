@@ -74,7 +74,7 @@ export function reserved(chart,x,z,pad=0,low=false){
   // Camps are independent of district boundaries. Index a halo for
   // distant stands, whose painted silhouettes cover several cells.
   for(const [cx,cz,,r] of Object.values(chart.clearings||clearings))mark(cx,cz,64,null,r)
-  for(const c of coves)mark(c.x,c.z,64,null,8)
+  for(const c of coves)mark(c.x,c.z,64,null,c.fort?20:8)
   // Room to swing a spade. The grass has long since grown back.
   for(const h of Object.values(hoards))mark(h.x,h.z,64,null,2.7)
  }

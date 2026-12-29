@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {mortice} from './islandFort.js'
 import {coves} from '../shared/anchorages.js'
 import {range} from '../shared/navy.js'
 import {makeCamp} from './camps.js'
@@ -39,6 +40,7 @@ export function signals(scene,chart,g){
     posts.set(c,post={root,lit,smoke})
    }
    const state=lens.w.encounters?.[c.id]
+   if(c.fort){post.update??=mortice(post.root,chart);post.update(g.w.fleet.havens?.[c.id],state)}
    post.root.visible=!state?.retired
    post.lit.visible=!state?.cleared&&g.day<.7
    post.smoke.visible=!state?.cleared

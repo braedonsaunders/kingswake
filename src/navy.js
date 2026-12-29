@@ -1016,7 +1016,7 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
   const freight=s.bill&&goal(),destination=freight&&dockTarget(chart,s,[freight])
   focus={port,tracked,showArc:!!aim,freight,berth:destination?.near?destination.at:null}
   if(aim){
-   const {point,pick}=targetAt(camera,s,cross,enemies())
+   const {point,pick}=targetAt(camera,s,cross,enemies(),g)
    const bank=aim.source==='post'?deck.job:bankFor(s,pick?bearing(s,pick):viewYaw),target=pick?lead(s,pick,bank):point
    focus={...focus,bank,point,pick,target:{x:target.x,z:target.z},source:aim.source}
    if(queued||holdFire&&s.ready[bank]<=g.w.time&&clock>(lastFrame||0)){

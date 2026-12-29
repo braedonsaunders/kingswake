@@ -13,6 +13,7 @@ import {throughIce,slowed} from '../shared/iceHull.js'
 import {seenBy} from './season.js'
 import {fitsPier} from '../shared/flotilla.js'
 import {tickPatrols,patrolOrders,pirateShot,huntPrize} from './patrols.js'
+import {guardBoom,ramBoom,fortHit,batteries} from './islandFort.js'
 import {tickCoves,watchOrders,ring,taken} from './anchorages.js'
 import {sailPrize,register,commissionError,commission,prizeHull,vacant,westSlip,slipFor,untangle,moored} from './flotilla.js'
 import {steerTraffic} from './rightOfWay.js'
@@ -731,6 +732,7 @@ function ballistics(w,ships){
    const t=age/(b.life-.06)
    b.alt=b.y*(1-t)+4*b.arc*t*(1-t)
    if(b.prey&&pirateShot(w,b)){fx(w,b,'hit',{id:0,damage:b.dmg,kindOf:b.kind,by:b.id});return false}
+   if(!b.battery&&b.id>0&&fortHit(w,b)){fx(w,b,'impact',{material:'pier',hard:14});return false}
    if(b.id>0&&seaShot(w,b)){fx(w,b,'hit',{id:0,damage:b.dmg,kindOf:b.kind,by:b.id});return false}
    if(!b.battery&&b.id>0&&struckSteamer(w,firer,b)){fx(w,b,'hit',{id:0,damage:b.dmg,kindOf:b.kind,by:b.id});return false}
    if(b.id>0&&struckRaid(w,firer,b)){fx(w,b,'hit',{id:0,damage:b.dmg,kindOf:b.kind,by:b.id});return false}
@@ -950,6 +952,7 @@ function lookout(w,s,h){
  const others=[...new Set([...w.active.values()].map(o=>o.ship).concat(w.w.fleet.enemies))].filter(o=>o&&o!==s&&o.hp>0&&(o.active||o.id<0)).map(o=>({...specs(o),...o}))
  if(chart.source&&w.w.province)others.push(...trafficNear(w,s))
  const shore=barriers(chart,s,reach+h.L,w.w.province?.builds,moored(w,s))
+ guardBoom(w,s,shore)
  const boats=barriers({},s,reach+h.L,null,others)
  const along=v?s.speed/v:1,side=v?s.sway/v:0
  for(let d=1;d<=reach;d++){
@@ -1069,6 +1072,7 @@ function step(w,s,h,helm){
  }
  const dx=(next.x-s.x)*s.warp,dz=(next.z-s.z)*s.warp
  const n=Math.max(1,Math.ceil(Math.hypot(dx,dz)/(ai?1.8:.42))),shore=barriers(chart,s,h.L/2+3+Math.hypot(dx,dz),w.w.province?.builds,moored(w,s))
+ guardBoom(w,s,shore)
  if(!ai&&chart.source?.fast){
   for(const o of nearbyGrove(chart.source,s.x,s.z,h.L/2+4+Math.hypot(dx,dz))){
    if(o.type==='rock'&&!w.w.province?.felled?.[o.id])shore.push({x:o.x,z:o.z,w:o.radius,d:o.radius,a:0,round:true,material:'rock'})
@@ -1097,13 +1101,14 @@ function step(w,s,h,helm){
   // sails stay up and nobody lets go of an anchor.
   const at={x:q.x,z:q.z,yaw:s.yaw,speed:s.speed,sway:s.sway,turn:s.turn},met=shore.length&&fend(shore,at,h)
   if(met){
+   if(met.material==='boom')ramBoom(w,s,met.hard)
    impact(w,s,met.hard,met.material,met.x,met.z)
    const hurt=bruise(met.hard)
    if(met.ship&&hurt&&!ai&&Math.abs(s.speed)>2){
     const boat=trafficNear(w,s).find(b=>b.type==='moored'&&b.id===met.ship)
     if(boat)damageBoat(w,w.active.get(s.id),{s:boat,ram:true,x:met.x,z:met.z},hurt)
    }
-   if(hurt&&now>=(s.bump||0)){hit(w,s,null,hurt,'rock',met.x,met.z);s.bump=now+2;if(!ai)msg(w,s,met.ship?'Struck a moored ship.':met.material==='rock'?'Struck rock.':met.material==='raft'?'Struck timber.':'Struck the pier.','hull')}
+   if(hurt&&now>=(s.bump||0)){hit(w,s,null,hurt,'rock',met.x,met.z);s.bump=now+2;if(!ai)msg(w,s,met.ship?'Struck a moored ship.':met.material==='boom'?'Struck the boom.':met.material==='rock'?'Struck rock.':met.material==='raft'?'Struck timber.':'Struck the pier.','hull')}
    else if(!ai&&(s.pilot||Math.abs(at.speed)<.35&&(s.sail||s.oars>0))&&now>(s.nudge||0)){msg(w,s,'Something is in the way. Back away with the oars.');s.nudge=now+9}
    if(s.pilot)hold(s)
    q.x=at.x;q.z=at.z;s.yaw=at.yaw;s.speed=at.speed;s.sway=at.sway;s.turn=at.turn
@@ -1235,12 +1240,13 @@ export function tickNavy(world){
  for(const s of [...players,...f.enemies])before.set(s,poseBefore(s))
  tickCoves(world)
  tickPatrols(world,players)
+ batteries(world,players)
  tickMagpies(world,players)
  if(!players.length){
   if(world.w.province?.yielding||world.active.size)steerTraffic(world,[],dt)
   if(going)return
   if(f.enemies.length||f.events.length||f.shots.length){
-   f.enemies=f.enemies.filter(e=>(e.haven||e.hunt)&&e.hp>0);f.shots=f.shots.filter(b=>b.battery)
+   f.enemies=f.enemies.filter(e=>(e.haven||e.hunt)&&e.hp>0);f.shots=f.shots.filter(b=>b.battery&&b.id>0)
    f.events=f.events.filter(q=>q.t>now-.85&&q.id>1e9)
    if(f.shots.length)ballistics(world,[])
   }
