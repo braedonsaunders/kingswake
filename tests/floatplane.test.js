@@ -1,3 +1,4 @@
+import {siteById,markAt} from '../shared/sites.js'
 import {tidings,heed} from '../shared/tidings.js'
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
@@ -17,7 +18,8 @@ function hangar(port='bell'){
  let id=plane.id
  if(plane.dealer){
   const d=dealerById.get(plane.dealer)
-  p.travel={x:d.x,z:d.z,y:d.y,yaw:0,steps:0}
+  const site=siteById.get(d.id)
+  p.travel={...markAt(site,site.marks[0]),yaw:0,steps:0}
   world.action(p,{type:'dealer',op:'buy',id,at:d.id});id=world.w.serial
  }
  p.travel={...ahead(plane,0,-2),y:-.59,yaw:0,pitch:0,swim:true,steps:0}

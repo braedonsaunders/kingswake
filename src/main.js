@@ -156,7 +156,7 @@ g.holding=()=>keys.has('KeyE')||pad.down('interact')
 // A person at a landmark. Their page changes with what you have done and seen.
 let gone=new Set(),hub=''
 function converse(site,mark,node){
- const night=isNight(g.w.time),t=mark.talk,at=node||opening(t,g.p,g.w,site,night),page=t.nodes[at]
+ const night=isNight(g.w.time),t=mark.talk,at=node||opening(t,g.p,g.w,site,night),page=!node&&g.dealers?g.dealers.greet(site,mark,t.nodes[at]):t.nodes[at]
  if(!node||g.talking!==site.id+'.'+mark.id){gone=new Set();hub=node||at}
  let list=choices(site,mark,at,g.p,g.w,night),from=at
  // An answer with nothing to say to it is not the end of the conversation. The
@@ -173,7 +173,12 @@ function converse(site,mark,node){
  $('dialog').firstChild.classList.add('talk-panel')
  $('dialog').querySelector('.talk').dataset.line=page.line||page.text
  if(near)g.parley.page($('dialog').querySelector('.pl-line'),$('dialog').querySelector('.pl-line').textContent,!!page.tail)
- sound.read($('dialog'),'.talk',null,null,t.voice)
+ if(page.lead){
+  const lead=document.createElement('span')
+  lead.hidden=true;lead.dataset.line=page.lead;lead.className='lead-voice'
+  $('dialog').querySelector('.talk').before(lead)
+ }
+ sound.read($('dialog'),'.lead-voice,.talk',null,null,page.voice||t.voice)
  $('dialog').querySelector('.replies').onclick=e=>{
   const b=e.target.closest('[data-say]')
   if(!b)return
@@ -1421,6 +1426,7 @@ async function start(){
   if(m.type==='magpie')g.magpies.event(m)
   if(m.type==='place'||m.type==='sight'||m.type==='creature')g.places.event(m)
   if(m.type==='site'){g.sites?.event(m);g.places.event(m)}
+  if(m.type==='stockkeeper')g.pens.event(m)
   if(m.type==='dealer')g.dealers.event(m)
   if(m.type==='way')g.places.event(m)
   if(['site','odd','fell','cooled'].includes(m.type))g.odd.event(m)

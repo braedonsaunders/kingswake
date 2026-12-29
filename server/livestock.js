@@ -1,7 +1,8 @@
 import {DAY} from '../shared/holds.js'
 import {holdAt} from '../shared/stores.js'
 import {isPen,breeds,pairPrice,nearGate} from '../shared/pens.js'
-import {managed,offer} from '../shared/livestock.js'
+import {keeperOf,remember} from '../shared/yardTalk.js'
+import {managed,offer,trading,bid} from '../shared/livestock.js'
 import {pay,give,store} from './goods.js'
 
 const interval=DAY/2
@@ -43,14 +44,33 @@ export function livestockAction(world,p,a){
  const h=holdAt(v,b.x,b.z),kind=b.kind,breed=breeds[kind]
  collect(w,h,b)
  const s=b.herd
- if(a.op==='buy'){
+ const remove=()=>{
+  if(--s.n===0)delete b.herd
+  else if(s.n<breed.max&&s.birth<w.time+interval)s.birth=w.time+season(kind)
+ }
+ if(a.op==='buy'||a.op==='sell'){
   const vendor=offer(world.atlas,p.travel,a.from)
-  if(!vendor||vendor.kind!==kind)return say('Go to a farm or harbour that sells '+breed.many+'.')
-  if(s?.n>=2)return say('There is already a pair in this pen.')
+  if(!vendor||vendor.kind!==kind||p.travel.ride||p.down||p.flight||p.soar)return
+  const person=keeperOf(vendor)
+  if(a.keeper!==person.name)return
+  if(!trading(w.time))return say(person.name+' returns at 6 am.')
+  const reply=(op,text)=>{
+   if(op==='sell'||op==='buy')remember(p,person)
+   world.emit({type:'stockkeeper',only:p.id,from:vendor.id,kind,op,text})
+  }
+  if(a.op==='sell'){
+   if(!s||a.count!==s.n)return say('The number of animals changed. Check the pen again.')
+   const price=bid(vendor)
+   if(!give(p,{gold:price}))return
+   remove()
+   return reply('sell','Sold one '+breed.one+' from '+h.name+' for '+price+' crowns.')
+  }
+  if(s?.n>=2)return reply('room','There is already a pair in this pen.')
   const n=2-(s?.n||0),price=Math.ceil(pairPrice(kind,vendor.id)*n/2)
-  if(!pay(p,{gold:price}))return say('You need '+price+' crowns.')
+  if(a.count!==(s?.n||0))return say('The number of animals changed. Check the pen again.')
+  if(!pay(p,{gold:price}))return reply('money','You need '+price+' crowns.')
   b.herd={n:2,at:w.time,fed:w.time+DAY,birth:w.time+season(kind)}
-  return say('Delivered '+n+' '+(n===1?breed.one:breed.many)+' to '+h.name+'.','hay')
+  return reply('buy','Delivered '+n+' '+(n===1?breed.one:breed.many)+' to '+h.name+' for '+price+' crowns.')
  }
  if(!nearGate(p.travel,b))return say('Stand at the pen gate.')
  if(!s)return say('Buy a pair at a farm or harbour first.')
@@ -61,8 +81,7 @@ export function livestockAction(world,p,a){
  if(a.op==='meat'){
   if(a.count!==s.n)return say('The number of animals changed. Check the pen again.')
   if(!give(store(w,h),{food:breed.meat}))return say('Make room in the town store first.')
-  if(--s.n===0)delete b.herd
-  else if(s.n<breed.max&&s.birth<w.time+interval)s.birth=w.time+season(kind)
+  remove()
   return say(breed.meat+' food added to the town store.')
  }
 }

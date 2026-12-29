@@ -1,6 +1,7 @@
 import * as T from 'three'
 import {breeds,isPen,gate} from '../shared/pens.js'
-import {yardsNear} from '../shared/livestock.js'
+import {keeperOf} from '../shared/yardTalk.js'
+import {yardsNear,trading,counter} from '../shared/livestock.js'
 import {seeded} from '../shared/rules.js'
 import {outfit} from './wardrobe.js'
 import {workModel} from './holdWorks.js'
@@ -13,15 +14,30 @@ const numbers={pigsty:6,byre:3,sheepfold:5,henHouse:8,horse:1,goose:5,goat:4}
 const call={byre:'moo',sheepfold:'baa',henHouse:'cluck',pigsty:'pig',goat:'goat',horse:'horse',goose:'goose'}
 const smooth=x=>x<0?0:x>1?1:x*x*(3-2*x)
 const turn=a=>atan2(sin(a),cos(a))
+function notice(person){
+ const canvas=document.createElement('canvas')
+ canvas.width=512;canvas.height=160
+ const ink=canvas.getContext('2d')
+ ink.fillStyle='#38221a';ink.fillRect(0,0,512,160)
+ ink.strokeStyle=ink.fillStyle='#ffe2a3';ink.lineWidth=4;ink.strokeRect(10,10,492,140)
+ ink.textAlign='center';ink.font='bold 52px Georgia'
+ ink.fillText(person.name,256,68,475);ink.font='46px Georgia'
+ ink.fillText('Back at 6 am',256,126)
+ const map=new T.CanvasTexture(canvas)
+ map.colorSpace=T.SRGBColorSpace
+ const sign=new T.Mesh(new T.BoxGeometry(1.44,.45,.055),new T.MeshBasicMaterial({map}))
+ sign.position.set(1.65,1,4.96)
+ return sign
+}
 function yard(scene,chart,g,throng,b){
  const site=typeof b.id==='string',root=new T.Group(),a=b.a??b.r*PI/2,c=cos(a),s=sin(a),kind=b.kind
  const X=(x,z)=>b.x+c*x+s*z,Z=(x,z)=>b.z-s*x+c*z
  const ground=b.platform!==undefined?()=>0:(x,z)=>chart.height(X(x,z),Z(x,z))-b.y
  root.name='Livestock · '+b.id;root.position.set(b.x,b.y,b.z);root.rotation.y=a;scene.add(root)
  let fixtures,goods,keeper,voice=4,anim=0
- const birds=(kind==='henHouse'||kind==='goose')&&penBirds(root,kind==='henHouse'?'hen':'goose')
+ const birds=!b.run&&(kind==='henHouse'||kind==='goose')&&penBirds(root,kind==='henHouse'?'hen':'goose')
  const animals=[],rnd=seeded(Math.round(b.x*15+b.z*37))
- if(site){
+ if(site&&!b.run){
   const model=workModel({...b,id:Math.floor(rnd()*8901)},ground)
   fixtures=model.root;goods=stock(model.goods);root.add(fixtures,goods)
  }
@@ -42,7 +58,30 @@ function yard(scene,chart,g,throng,b){
    q.body.bones?.head.scale.setScalar(baby?1.23:1)
   }
  }
- function visit(t,d){
+ const seller=site&&isPen(b)&&keeperOf(b),spot=seller&&counter(b)
+ let heading=a,sign
+ function visit(t,d,dt){
+  if(seller){
+   const open=trading(g.w.time)
+   if(sign)sign.visible=!open
+   if(!open||d>78){
+    keeper?.hide()
+    if(!open&&d<32&&!sign){
+     sign=notice(seller);sign.position.y+=ground(1.65,4.96);root.add(sign)
+    }
+    return
+   }
+   if(!keeper){
+    const as=seller.sex==='F'?seller.age<30?'maid':seller.age>=60?'crone':'goodwife':seller.age>=60?'elder':'docker'
+    const draw=seeded(Math.round(b.x*101+b.z*331))
+    keeper=throng.add({as,look:outfit(as,draw),size:.94+draw()*.1})
+   }
+   const {x,z}=spot,q=g.walker,near=q&&hypot(q.x-x,q.z-z)<4.6
+   const goal=near?atan2(x-q.x,z-q.z):a
+   heading+=turn(goal-heading)*(1-Math.exp(-7*dt))
+   keeper.put(x,b.y+ground(1.65,5.8),z,heading,near?'hear':t%14<11?'tend':'idle',t,null)
+   return
+  }
   if(!site)return
   const local=(t%2400+2400)%2400
   const at=local-(local>900?1190:210)
@@ -53,13 +92,13 @@ function yard(scene,chart,g,throng,b){
   keeper.put(X(x,z),ground(x,z)+b.y,Z(x,z),a+(go?at<4?-PI*.5:PI*.5:0),go?'pail':at%12<9?'tend':'idle',t,go?'bucket':null)
  }
  function update(dt,t,eye,d,state){
-  const n=site?numbers[kind]:state?.n||0,young=state?.young&&t-state.young<2400
+  const n=b.run?0:site?numbers[kind]:state?.n||0,young=state?.young&&t-state.young<2400
   if(!root.visible)root.visible=true
   if(n!==animals.length||young!==root.userData.young){populate(n,young);root.userData.young=young}
   anim+=dt
   if(d>34&&anim<(d>65?.22:.083))return
   dt=anim;anim=0
-  frame++;visit(t,d)
+  frame++;visit(t,d,dt)
   if(n&&d<56&&(voice-=dt)<0){
    voice=11+12*rnd()
    g.sound?.near(kind==='henHouse'&&t%2400<180?'cockcrow':call[kind],gate(b,0),eye)
@@ -96,7 +135,7 @@ function yard(scene,chart,g,throng,b){
   if(birds)birds.show(n)
  }
  return {root,animals,update,hide(){if(birds)birds.show(0);keeper?.hide();for(const q of animals)q.body.group.visible=false},show(){for(const q of animals)q.body.group.visible=true},
-  dispose(){if(birds)birds.dispose();while(animals.length)remove();keeper?.leave();goods?.release();fixtures?.traverse(o=>o.geometry?.dispose());root.removeFromParent()}}
+  dispose(){if(birds)birds.dispose();while(animals.length)remove();keeper?.leave();sign?.geometry.dispose();sign?.material.map.dispose();sign?.material.dispose();goods?.release();fixtures?.traverse(o=>o.geometry?.dispose());root.removeFromParent()}}
 }
 const travelSlope=x=>x*(1-x)
 export function makeLivestock(scene,chart,g,throng){
@@ -109,7 +148,7 @@ export function makeLivestock(scene,chart,g,throng){
   if(g.clock>scan){
    scan=g.clock+.45
    const next=new Map()
-   for(const b of yardsNear(chart,q,195))next.set(b.id,b)
+   for(const b of yardsNear(chart,q,195,true))next.set(b.id,b)
    for(const b of v.builds)if(b.done&&isPen(b)&&hypot(b.x-q.x,b.z-q.z)<146)next.set(b.id,b)
    for(const [id,f] of live)if(!next.has(id)){f.yard.dispose();live.delete(id)}
    for(const [id,b] of next){

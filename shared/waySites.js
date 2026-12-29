@@ -1,3 +1,4 @@
+import {ours} from './clans.js'
 import {landSites} from './landSites.js'
 // What stands along the roads, and who is there. The yards that sell come from
 // the dealers' book; the rest is written here. Where each of them stands was
@@ -8,7 +9,8 @@ import {plans} from './wayPlans.js'
 import {toRoad} from './roads.js'
 const own=(p,w)=>Object.values(w?.province?.vehicles||{}).some(v=>v.owner===p.id&&v.kind!=='plane')
 const flying=(p,w)=>Object.values(w?.province?.vehicles||{}).some(v=>v.owner===p.id&&v.kind==='plane')
-const trade=[{say:'What have you got?',act:'stock'}],keep=[{say:'Can somebody bring mine here?',act:'fetch',when:own},{say:'What would you give me for mine?',act:'sell',when:own}]
+const bring=plane=>(p,w)=>Object.values(w?.province?.vehicles||{}).some(v=>ours(v.owner,p)&&(v.kind==='plane')===plane)
+const trade=[{say:'What have you got?',act:'stock'}],keep=[{say:'Can somebody bring mine here?',act:'fetch',when:bring(false)},{say:'What would you give me for mine?',act:'sell',when:own}]
 // What each of them says. first is how they greet a stranger.
 const said={
  'livery.west':['Rudd’s Livery','“You will want something with legs,” says Tamsin Rudd. She has looked at your boots, and at your face, and gone back to the boots. “Everybody who comes off a boat walks as though the ground owes them something. Come and see who is in.”',
@@ -45,7 +47,7 @@ const yards=dealers.map(d=>{
   far:{livery:'A barn with both its doors open',motor:'A brick shed with two wide doors, and a shine inside them',hangar:'A boathouse, with wings beside it'}[d.kind],
   line:{livery:'Horses and carriages, bought, sold and led out to the gate.',motor:'Steam roadsters, built one at a time and explained at length.',hangar:'It is a boat for nearly all of the time.'}[d.kind],
   marks:[{id:'keeper',...mark,y:0,label:'Talk to '+d.who,talk:{name:d.who+', '+d.role,nodes:{
-   first:{text:first,choices:[...trade,...asks.map(([say,to])=>({say,to})),...(d.kind==='hangar'?keep.map(c=>({...c,when:flying})):keep),{say:'Good day to you.',leave:true}]},
+   first:{text:first,choices:[...trade,...asks.map(([say,to])=>({say,to})),...(d.kind==='hangar'?keep.map(c=>({...c,when:c.act==='fetch'?bring(true):flying})):keep),{say:'Good day to you.',leave:true}]},
    ...Object.fromEntries(asks.map(([,k,text])=>[k,{text}]))
   }}}]}
 })

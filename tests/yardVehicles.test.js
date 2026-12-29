@@ -1,3 +1,4 @@
+import {siteById,markAt} from '../shared/sites.js'
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {World} from '../server/world.js'
@@ -13,7 +14,8 @@ test('the Mac test yard parks five usable vehicles once and preserves ordinary p
  land.holds=[camp]
  const rail=offer(land,stock.find(q=>q.kind==='horse'&&q.dealer))
  p.first={s:3};p.gold=priceOf(rail)
- p.travel={...rail,y:world.atlas.height(rail.x,rail.z),pitch:0,steps:0}
+ const site=siteById.get(rail.dealer)
+ p.travel={...markAt(site,site.marks[0]),pitch:0,steps:0}
  world.action(p,{type:'dealer',op:'buy',at:rail.dealer,id:rail.id})
  const own=land.vehicles[w.serial]
  p.travel={...own};world.action(p,{type:'transport',op:'take',id:own.id});assert.equal(p.travel.ride,own.id)

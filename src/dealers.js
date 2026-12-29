@@ -4,16 +4,16 @@ import {Color} from 'three'
 import {dealerById,vacant,offer,coats,paints,bayById,dealerSays as say} from '../shared/dealers.js'
 import {siteById,toLocal} from '../shared/sites.js'
 import {machines,worth} from '../shared/transport.js'
-import {absent} from '../shared/citizens.js'
+import {ours} from '../shared/clans.js'
+import {voices,greeting} from '../shared/yardTalk.js'
 const {hypot,atan2,sin,cos,abs,PI,min,max}=Math
 const takes={livery:['horse','buggy','carriage'],motor:['car'],hangar:['plane']}
-const he=o=>o.kind==='horse'?/mare/.test(o.title)?'She':'He':'It'
 const the=name=>name.replace(/^The /,'the ')
 export const called=v=>v.name||machines[v.kind].name
 export function makeDealers(g,{send,note}){
  const land=()=>g.w.province,bays=d=>d.bays.filter(b=>!vacant(land(),b)).map(b=>offer(land(),b))
- const mine=()=>Object.values(land().vehicles||{}).filter(v=>v.owner===g.p.id&&v.id!==g.walker?.ride&&!g.players.some(p=>p.travel?.ride===v.id))
- const page=(site,mark,text,choices,pick,end='Not today',line)=>g.converse(site,{id:mark.id,face:mark.face,talk:{name:mark.talk.name,voice:dealerById.get(site.id).who,nodes:{page:{text,line,choices,leave:end}}},pick(c){pick(c);return true}},'page')
+ const mine=(clan=false)=>Object.values(land().vehicles||{}).filter(v=>(clan?ours(v.owner,g.p):v.owner===g.p.id)&&v.id!==g.walker?.ride&&!g.players.some(p=>p.travel?.ride===v.id))
+ const page=(site,mark,text,choices,pick,end='Not today',line,lead)=>g.converse(site,{id:mark.id,face:mark.face,talk:{name:mark.talk.name,voice:dealerById.get(site.id).who,nodes:{page:{text,line,lead,choices,leave:end}}},pick(c){pick(c);return true}},'page')
  const back=(site,mark)=>g.converse(site,mark)
  const far=v=>{const d=hypot(v.x-g.walker.x,v.z-g.walker.z);return d<1000?Math.round(d/10)*10+' m away':(d/1000).toFixed(1)+' km away'}
  function stock(site,mark){
@@ -21,15 +21,15 @@ export function makeDealers(g,{send,note}){
   const text=!list.length?'“You have cleaned me out. Come back in half an hour. Something always turns up.”':
    d.kind==='livery'?(list.length===1?'“This is the last one.”':'“These are the ones that will let you.”')+' You walk down the row together, and are looked at.':
    d.kind==='motor'?'“They all go. They all stop. It is a question of <i>where</i>.”':'“It is the only one there is, so you will not need long to choose.”'
-  page(site,mark,text,[...list.map(o=>({say:'<b>'+o.name+'</b>'+(o.title?'  ·  '+o.title:o.kind==='horse'?'':'  ·  '+machines[o.kind].name.toLowerCase()),extra:o.say,cost:{gold:o.cost},buy:o})),{say:'Something else.',other:true}],c=>{
+  page(site,mark,text,[...list.map(o=>({say:'<b>'+o.name+'</b>'+(o.title?'  ·  '+o.title:o.kind==='horse'?'':'  ·  '+machines[o.kind].name.toLowerCase()),extra:o.cost+' crowns · '+o.say,buy:o})),{say:'Something else.',other:true}],c=>{
    if(c.other)return back(site,mark)
    send('dealer',{op:'buy',at:d.id,id:c.buy.id,name:c.buy.name})
   },undefined,say[!list.length?'empty':d.kind==='livery'?list.length===1?'last':'row':d.kind==='motor'?'motors':'plane'])
  }
  function fetch(site,mark){
-  const d=dealerById.get(site.id),list=mine().filter(v=>(v.kind==='plane')===(d.kind==='hangar')&&hypot(v.x-d.x,v.z-d.z)>d.r+8).sort((a,b)=>hypot(b.x-d.x,b.z-d.z)-hypot(a.x-d.x,a.z-d.z)).slice(0,6)
+  const d=dealerById.get(site.id),list=mine(true).filter(v=>(v.kind==='plane')===(d.kind==='hangar')&&hypot(v.x-d.x,v.z-d.z)>d.r+8).sort((a,b)=>hypot(b.x-d.x,b.z-d.z)-hypot(a.x-d.x,a.z-d.z))
   if(!list.length)return page(site,mark,'“It is <i>here</i>,” you are told, kindly. “You are looking at it.”',[{say:'So it is.',other:true}],()=>back(site,mark),'Take your leave',say.here)
-  page(site,mark,'“Somebody can have it at the '+(d.kind==='hangar'?'jetty':'gate')+' before you have finished your sentence. Three crowns, and I do not ask how it got there.”',[...list.map(v=>({say:'<b>'+called(v)+'</b>',extra:far(v),cost:{gold:3},v:v.id})),{say:'Leave it where it is.',other:true}],c=>c.other?back(site,mark):send('dealer',{op:'fetch',at:d.id,id:c.v}),undefined,say[d.kind==='hangar'?'jetty':'gate'])
+  page(site,mark,'“Somebody can have it at the '+(d.kind==='hangar'?'jetty':'gate')+' before you have finished your sentence. Three crowns, and I do not ask how it got there.”',[...list.map(v=>({say:'<b>'+called(v)+'</b>',extra:far(v)+' · 3 crowns',v:v.id})),{say:'Leave it where it is.',other:true}],c=>c.other?back(site,mark):send('dealer',{op:'fetch',at:d.id,id:c.v}),undefined,say[d.kind==='hangar'?'jetty':'gate'])
  }
  function sell(site,mark){
   const d=dealerById.get(site.id),kinds=takes[d.kind],list=mine().filter(v=>kinds.includes(v.kind)&&hypot(v.x-d.x,v.z-d.z)<d.r+14)
@@ -37,15 +37,16 @@ export function makeDealers(g,{send,note}){
   page(site,mark,'It is walked round, twice, and sighed at.',[...list.map(v=>({say:'<b>'+called(v)+'</b>  ·  for '+worth[v.kind]+' crowns',extra:'You will not get it back for that.',v:v.id})),{say:'I will keep it.',other:true}],c=>c.other?back(site,mark):send('dealer',{op:'sell',at:d.id,id:c.v}))
  }
  for(const [k,f] of Object.entries({stock,fetch,sell}))(g.acts??={})[k]=(site,mark)=>{f(site,mark);return true}
- const open=d=>{
-  const site=siteById.get(d.id),mark=site.marks[0]
-  if(absent(g.w,site.id+'.keeper'))return note('Nobody is here to sell it.')
-  stock(site,mark)
- }
  return {
+  greet(site,mark,page){
+   const person=voices.get(site.id)
+   if(!person||mark.id!=='keeper')return page
+   const line=greeting(person,g.p,g.w.time)
+   return line?{...page,voice:person.name,text:'“'+line+'”',line}:page
+  },
   // Whatever is for sale and being looked at.
   at(){
-   const q=g.walker;if(!q||q.swim)return null
+   const q=g.walker;if(!q)return null
    let best,score=1
    for(const d of dealerById.values()){
     if(abs(d.x-q.x)>30||abs(d.z-q.z)>30||siteById.get(d.id)?.gone)continue
@@ -55,17 +56,22 @@ export function makeDealers(g,{send,note}){
      const v=r/reach*.5+turn*.5;if(v<score){score=v;best={o,d}}
     }
    }
-   return best&&{at:best.o,text:'<b>'+best.o.name+'</b>  ·  '+(best.o.title?best.o.title+'  ·  ':'')+best.o.cost+' crowns',go:()=>open(best.d)}
+   return best&&{at:best.o,text:'<b>'+best.o.name+'</b>  ·  '+(best.o.title?best.o.title+'  ·  ':'')+best.o.cost+' crowns · Talk to '+best.d.who,go:()=>note('Talk to '+best.d.who+' at '+best.d.name+'.')}
   },
   event(m){
    const site=siteById.get(m.at),mark=site?.marks[0];if(!mark)return
-   const o={kind:m.kind,title:bayById(m.id)?.title||''}
-   g.sound?.play(m.op==='bought'?'coin':m.op==='sold'?'coin':'page',.8)
+   const person=voices.get(site.id),line=person.lines[m.op==='sold'?'sell':m.op==='bought'?'buy':m.op]
+   if(m.op==='money'||m.op==='room')return page(site,mark,'“'+line+'” '+m.text,[{say:'Something else.',other:true}],()=>back(site,mark),undefined,line)
+   if(m.op==='sold'){
+    g.sound?.play('coin',.8)
+    return page(site,mark,'“'+line+'” Sold '+the(m.name)+' · +'+m.cost+' crowns',[],()=>{},'Thank you',line)
+   }
+   g.sound?.play(m.op==='bought'?'coin':'page',.8)
    if(m.op==='bought'){
     const plane=m.kind==='plane',horse=m.kind==='horse'
-    page(site,mark,plane?'The money goes into the tool box, under the letter. “She is tied with <b>one</b> rope,” says Cordelia. “Take it off <i>before</i>.”':horse?'“That is that, then.” A rope is put into your hand, and taken back, because there is a way of doing it. “<b>'+m.name+' will be at the gate.</b> Talk to them. It is only manners.”':'You shake hands on it. “<b>It will be at the gate.</b> Do look at the road now and then.”',[],()=>{},'Thank you',say[plane?'rope':horse?'horse':'car'])
+    page(site,mark,'“'+line+'” '+(plane?'The money goes into the tool box, under the letter. “She is tied with <b>one</b> rope,” says Cordelia. “Take it off <i>before</i>.”':horse?'“That is that, then.” A rope is put into your hand, and taken back, because there is a way of doing it. “<b>'+m.name+' will be at the gate.</b> Talk to them. It is only manners.”':'You shake hands on it. “<b>It will be at the gate.</b> Do look at the road now and then.”'),[],()=>{},'Thank you',say[plane?'rope':horse?'horse':'car'],line)
     note(m.name+(plane?' is at the end of the jetty':' is waiting by the yard gate')+'  ·  −'+m.cost+' crowns')
-   }else{g.resume();note(m.op==='sold'?'Sold '+the(m.name)+'  ·  +'+m.cost+' crowns':called(m)+(m.kind==='plane'?' is at the end of the jetty':' is waiting by the yard gate')+'  ·  −'+m.cost+' crowns')}
+   }else{g.resume();note(called(m)+(m.kind==='plane'?' is at the end of the jetty':' is waiting by the yard gate')+'  ·  −'+m.cost+' crowns')}
   }
  }
 }

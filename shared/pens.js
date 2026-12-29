@@ -8,7 +8,7 @@ export const breeds={
 }
 export const pens=Object.fromEntries(Object.entries(breeds).map(([kind,b])=>[kind,{
  name:b.name,group:'work',w:12,d:12,cost:b.cost,jobs:1,job:'herder',
- desc:'Holds '+b.max+' '+b.many+'. '+b.produce+'. Buy a pair at a farm or harbour pen.',
+ desc:'Holds '+b.max+' '+b.many+'. '+b.produce+'. Talk to a keeper at a farm or harbour for a pair.',
  solids:[[0,0,11.9,9.8,2.6]],spots:[[0,5.72,Math.PI,'tend']]
 }]))
 export const isPen=b=>b&&Object.hasOwn(breeds,b.kind)

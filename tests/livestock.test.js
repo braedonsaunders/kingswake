@@ -1,3 +1,4 @@
+import {keeperOf,greeting} from '../shared/yardTalk.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {World} from '../server/world.js'
@@ -6,7 +7,7 @@ import {feed,collect} from '../server/livestock.js'
 import {loadAtlas} from '../server/atlas.js'
 import {district,survey} from '../shared/streets.js'
 import {breeds,gate,pairPrice} from '../shared/pens.js'
-import {sellers,offer} from '../shared/livestock.js'
+import {sellers,offer,counter} from '../shared/livestock.js'
 import {siteCleared} from '../shared/sites.js'
 import {homeAt,farmBlocked,yardAt} from '../shared/farms.js'
 import {works,workCollision,spotsOf} from '../shared/works.js'
@@ -64,7 +65,7 @@ function farm(kind='byre'){
  w.time=500
  const h=found(world,p,build('camp',-19100,2354)),d=v.hearths[h.id],b=build(kind,-19076,2354)
  const source=c.ports.flatMap(p=>district(c,p).pens).find(o=>o.kind===kind)
- const act=(op,more={},actor=p)=>world.action(actor,{type:'livestock',op,id:b.id,from:source.id,...more})
+ const act=(op,more={},actor=p)=>world.action(actor,{type:'livestock',op,id:b.id,from:source.id,keeper:keeperOf(source).name,count:b.herd?.n||0,...more})
  d.next=1e12;p.gold=200;p.travel=gate(source)
  return {world,p,b,h,d,source,act,other,events}
 }
@@ -138,4 +139,40 @@ test('all four plans need dry ground, including water above lake level',()=>{
  const x=-18722,z=2769,v={holds:[{...h,x,z}],builds:[],logs:{}}
  assert.ok(world.atlas.country.still(x,z)>world.atlas.height(x,z))
  for(const kind of Object.keys(breeds))assert.match(outpostError(v,world.atlas,{x,z,r:0,kind}),/dry ground/)
+})
+
+test('a keeper signs for each sale during working hours and checks the quoted herd',()=>{
+ for(const kind in breeds){
+  const {world,p,source,b,act}=farm(kind),{w}=world
+  w.time=1590;act('buy');assert.equal(p.gold,200)
+  w.time=2390;act('buy',{keeper:undefined});assert.equal(p.gold,200)
+  act('buy');assert.equal(b.herd.n,2)
+  const left=p.gold
+  act('sell',{count:1});assert.equal(p.gold,left)
+  act('sell');assert.equal(b.herd.n,1)
+  assert.equal(p.gold,left+Math.floor(pairPrice(kind,source.id)/3))
+  act('sell',{count:2});assert.equal(b.herd.n,1)
+  act('sell');assert.equal(b.herd,undefined)
+  assert.ok(p.gold<200)
+  assert.deepEqual(p.customers,[keeperOf(source).name])
+ }
+})
+
+test('all selling pens have distinct keepers on open ground and a full set of lines',()=>{
+ const names=new Set()
+ for(const p of c.ports){
+  const d=district(c,p)
+  for(const b of d.pens)if(breeds[b.kind]){
+   const k=keeperOf(b),q=counter(b)
+   assert.ok(!d.blocked(q.x,q.z),b.id)
+   assert.ok(!names.has(k.name));names.add(k.name)
+   assert.equal(new Set(Object.values(k.lines)).size,8)
+   assert.equal(greeting(k,{},500),k.lines.day)
+   assert.equal(greeting(k,{},1240),k.lines.evening)
+   const customer={customers:[k.name]}
+   assert.equal(greeting(k,customer,1240),k.lines.known)
+   assert.equal(greeting(k,{...customer,justice:{level:1}},500),k.lines.wanted)
+  }
+ }
+ assert.equal(names.size,25)
 })

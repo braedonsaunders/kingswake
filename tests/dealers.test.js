@@ -1,3 +1,4 @@
+import {siteById,markAt} from '../shared/sites.js'
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {World} from '../server/world.js'
@@ -17,7 +18,8 @@ test('only the local dealer can sell each vehicle, once, at the listed price',()
   assert(!track(o.x,o.z),o.id)
   p.travel={x:d.x+50,y:d.y,z:d.z,yaw:0,steps:0};p.gold=500
   buy();assert.equal(p.gold,500)
-  p.travel.x=d.x;p.gold=o.cost-1;buy()
+  const site=siteById.get(d.id)
+  Object.assign(p.travel,markAt(site,site.marks[0]));p.gold=o.cost-1;buy()
   assert.equal(p.gold,o.cost-1);assert.equal(Object.keys(land.vehicles).length,0)
   p.gold=500;buy();buy()
   const v=land.vehicles[w.serial]
@@ -49,4 +51,47 @@ test('an older lake keeps each parked vehicle and its loaded trunk',()=>{
  const old=world.save(),restored=new World(structuredClone(old)).save().w.province
  assert.deepEqual(restored.vehicles,land.vehicles)
  assert.deepEqual(restored.trunks,land.trunks)
+})
+
+test('at every keeper, kin can bring an idle vehicle but only its owner can sell it',()=>{
+ for(const d of dealers){
+  const world=new World(),p=world.add('rowan','Rowan'),owner=world.add('oak','Oak')
+  const {w}=world,land=w.province,site=siteById.get(d.id),m=site.marks[0],bay=d.bays[0]
+  const id=++w.serial,v=vehicle(id,bay.kind,owner.id,{...bay,x:bay.x+300})
+  land.vehicles[id]=v
+  land.sold={[bay.id]:1000}
+  p.first={s:9};p.gold=100;p.travel=markAt(site,m)
+  const act=op=>world.action(p,{type:'dealer',op,id,at:d.id})
+  const choice=k=>m.talk.nodes.first.choices.find(c=>c.act===k).when(p,w)
+  act('fetch');assert.equal(p.gold,100)
+  p.kin=[owner.id]
+  assert.ok(choice('fetch'));assert.ok(!choice('sell'))
+  owner.travel={ride:id,passenger:true}
+  act('fetch');assert.equal(p.gold,100)
+  owner.travel=null
+  land.casualties={[d.id+'.keeper']:{back:w.time+50}}
+  act('fetch');assert.equal(p.gold,100)
+  delete land.casualties
+  p.travel={...bay}
+  act('fetch');assert.equal(p.gold,100)
+  p.travel=markAt(site,m)
+  act('fetch');assert.equal(p.gold,97,d.id)
+  assert.equal(v.owner,owner.id);assert.ok(Math.abs(v.x-d.x)<50)
+  act('sell');assert.equal(land.vehicles[id],v);assert.equal(p.gold,97)
+  assert.ok(p.customers.includes(d.who))
+ }
+})
+
+test('every display names its dealer, and using it only gives directions',async()=>{
+ const {makeDealers}=await import('../src/dealers.js')
+ const g={w:{province:{}},p:{}},notes=[]
+ const ui=makeDealers(g,{note:text=>notes.push(text),send:()=>assert.fail('sent a trade from the display')})
+ for(const d of dealers)for(const b of d.bays){
+  const item=offer(g.w.province,b)
+  g.walker={x:b.x,z:b.z+.8,yaw:0}
+  const hint=ui.at()
+  assert.ok(hint.text.includes(item.name)&&hint.text.includes(item.cost+' crowns')&&hint.text.includes('Talk to '+d.who),b.id)
+  hint.go()
+  assert.ok(notes.pop().includes(d.who))
+ }
 })
