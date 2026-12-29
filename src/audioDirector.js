@@ -398,6 +398,13 @@ export class Director{
    const id=number(e.id)
    s.bark(foe?'bandit':watchVoice[guard.port]||'watch-fort',event,{id:number(e.id),at:e,wait:0,...o})
   }
+  const voice=m.wound?.voice
+  if(voice){
+   const beast={wolf:'dog-whine',fox:'dog-whine',deer:'blow',bear:'huff',moose:'moose',hare:'dog-whine',raccoon:'dog-whine'}[voice]
+   const key=beast||(m.fatal?'dying':m.wound.part==='chest'&&m.wound.hard?'winded':'pain')+'-'+voice
+   put(key,1.16,{rate:beast&&['fox','hare','raccoon'].includes(voice)?1.48:1,r:60})
+   if(m.gun||m.move==='shot'){put('thump',1.25);put('flesh',1.35,{delay:.024})}
+  }
   if(m.pan){put('pan',.8);if(m.fatal)put('thump');return true}
   if(k==='dodge'){if(own)s.emit('cloth',{v:1.6}),s.emit('step-'+this.ground(),{v:1.2,delay:.12});return true}
   if(k==='bash'){if(own)s.emit('swing-heavy');return true}
@@ -409,23 +416,23 @@ export class Director{
   if(k==='block'){put('block');return true}
   if(k==='crack'){put('block',1.2);put('armor',.8,{delay:.03});return true}
   if(k==='hurt'){
-   put(m.move==='arrow'?'arrow-flesh':heavy?'thump':'flesh',own?1.15:.9)
+   if(m.move!=='shot')put(m.move==='arrow'?'arrow-flesh':heavy?'thump':'flesh',own?1.15:.9)
    if(own&&g.p.armor)put('armor',.6)
    return true
   }
   // The rest are the player's own blows.
-  if(k==='pierce'||k==='head')put('arrow-flesh',k==='head'?1.2:1)
+  if(k==='pierce'||k==='head'){if(!m.gun)put('arrow-flesh',k==='head'?1.2:1)}
   else if(k==='break'){put('thump',1.1);put('clash',.6,{delay:.04})}
   else{
    put('flesh',heavy?1.15:.95)
    if(heavy||k==='counter'||k==='riposte'||foe&&/captain|vanguard|outrider/.test(foe.kind))put(heavy?'clash':'armor',.7)
   }
   if(m.fatal){
-   cry('die',{rank:2,chance:.85})
+   if(!voice)cry('die',{rank:2,chance:.85})
    const list=g.w.province.enemies||[]
    if(own&&foe?.group!=null&&!list.some(e=>e!==foe&&e.hp>0&&e.group===foe.group))s.emit('last-blow',{v:1})
    if(foe&&list.filter(e=>e.group===foe.group).length>1&&!list.some(e=>e!==foe&&e.hp>0&&away(e,me)<50))s.score.sting('st-victory',.5)
-  }else cry('hurt',{chance:.5})
+  }else if(!voice)cry('hurt',{chance:.5})
   return true
  }
 

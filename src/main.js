@@ -698,6 +698,7 @@ function cycle(dir){
 // The watch wants to see it put away: then that is what R does.
 const putAway=()=>!!(g.p.justice&&(g.p.justice.heat>.2||g.p.justice.level))
 function attack(fill=false,special=false,load=false){
+ if(g.p.stagger>g.w.time)return
  if(g.steam?.steering())return g.steam.whistle()
  if(g.quick.active)return
  if(g.scope.on||g.mode!=='play'||g.swim||g.haul||g.walker?.rung||detained()||g.clock<nextHit)return
@@ -1172,9 +1173,10 @@ function tick(dt){
   turn((held('ArrowRight')-held('ArrowLeft'))*dt*2,(held('ArrowUp')-held('ArrowDown'))*dt*1.45)
   if(g.walker?.ride){g.transport.drive(input,dt,held);return}
   g.transport.hold()
-  const raised=!g.swim&&!g.walker?.rung&&!!(guard||c.guard)&&melee(g.p.tool)
+  if(g.p.stagger>g.w.time){g.swing=0;if(g.gun)g.gun.load=null}
+  const raised=!(g.p.stagger>g.w.time)&&!g.swim&&!g.walker?.rung&&!!(guard||c.guard)&&melee(g.p.tool)
   if(raised!==g.p.guard){g.p.guard=raised;pose()}
-  g.aim=!g.swim&&!g.walker?.rung&&!!(guard||c.guard)&&(g.p.tool==='bow'||isGun(g.p.tool)||isThrown(g.p.tool))
+  g.aim=!(g.p.stagger>g.w.time)&&!g.swim&&!g.walker?.rung&&!!(guard||c.guard)&&(g.p.tool==='bow'||isGun(g.p.tool)||isThrown(g.p.tool))
   const q=g.walker
   if(g.swim||q?.swim||q?.rung||q?.row||g.p.flight){
    g.dodgeKey=false

@@ -91,17 +91,14 @@ export function makeCrowd(g){
   },
   // Word from the server that somebody who lives here was hit.
   struck(m){
+   if(m.impact)g.sound.clash({...m,kind:'smash',id:m.by,at:{...m.at,y:m.at.y+1.28}})
    const r=m.index!=null&&g.towns?.struck(m)
    if(!r){
     if(!m.key)return
-    const q=dweller(m.key);q?.strike(g.clock)
-    const at={...m.at,y:m.at.y+1.3}
-    g.sound.emit('thump',{at,v:1})
-    g.sound.bark('folk','hurt',{id:q?.voice||0,at,rank:2,rest:.6});return
+    dweller(m.key)?.strike(g.clock,m.wound);return
    }
    const at={x:r.x,y:r.y+1.3,z:r.z},who=r.actor
-   g.sound.emit(m.tool==='sword'||m.tool==='axe'?'flesh':'thump',{at,v:1.1});if(r.done==='down')g.sound.emit('collapse',{at,delay:.5})
-   g.sound.bark('folk',r.done,{id:who.voice,at,rank:2,rest:.6,delay:r.done==='down'?1.1:.05})
+   if(r.done==='down')g.sound.emit('collapse',{at,delay:.5})
    for(const b of (g.folk||[]).filter(b=>b.who!==who).slice(0,1))g.sound.bark('folk','drawn',{id:b.voice,at:{x:b.x,y:b.y+1.5,z:b.z},delay:1.6,rank:1})
   },
   // The people out at the landmarks answer to nobody's watch, but they feel it.

@@ -59,7 +59,7 @@ export function makeFolk(kit,list){
   if(o.tool)given(group,o.tool)
   if(o.slate){b.slate=slate(o.slate);b.slate.rotation.x=.2;b.chest.add(b.slate)}
   const q={o,veil,hat,key:kit.site.id+'.'+o.id,still:!!o.pose,speak,group,update,grasp,body,b,last:0,ghost:o.ghost,hit:-9,voice:(women.has(o.as)?3:0)+i%3,at(){const p=kit.toWorld(group.position.x,group.position.z);group.getWorldPosition(spot);p.y=spot.y;return p},
-   strike(t){q.hit=t},
+   strike(t,wound){q.hit=t;q.wound=wound},
    // Whoever has an instrument, or an oar, or a sleep to finish, only nods.
    free:!o.pose||o.pose==='stand'?2:['sit','lean','clap','sing','dance'].includes(o.pose)&&!o.holds?.length?1:0,
    hail(secs,at,{gesture,smile=.6,manner,off}={}){if(o.ghost)return;if(!gestures[gesture]||gestures[gesture][1]>q.free)gesture=chooseGesture(manner,q.free,undefined,undefined,off);q.regard={secs,smile,k:q.regard?.k||0,side:i%2?1:-1,gesture}}}
@@ -103,10 +103,14 @@ const mind=(q,t,eye)=>{
  const dt=min(.1,max(0,t-(q.minded??t)));q.minded=t;if(!q.regard)return
  const p=q.at(),yaw=q.group.getWorldQuaternion(turned);if(!attend(q.parts??=partsOf(q.group),q.regard,dt,eye.x-p.x,eye.y-p.y-1.56,eye.z-p.z,atan2(2*(yaw.w*yaw.y+yaw.x*yaw.z),1-2*(yaw.y*yaw.y+yaw.x*yaw.x))))q.regard=null
 }
-const flinch=({b,hit},t)=>{
+const flinch=({b,hit,wound},t)=>{
  const s=t-hit;if(s<0||s>1.3)return
  const j=sin(PI*min(1,s/.4)),h=s<.3?s/.3:s>.85?max(0,(1.3-s)/.45):1
- b.chest.rotation.x+=.32*j-.28*h;b.chest.rotation.y+=.45*j;b.head.rotation.x+=.25*j-.2*h;b.head.rotation.z+=.25*j
+ const side=wound?.side||1
+ if(wound?.part==='leg')b.hips.position.y-=.2*j
+ if(wound?.part==='arm')b.armR.rotation.z+=.8*j*side
+ if(wound?.part==='head')b.head.rotation.y+=.64*j*side
+ b.chest.rotation.x+=.32*j-.28*h;b.chest.rotation.y+=.45*j*side;b.head.rotation.x+=.25*j-.2*h;b.head.rotation.z+=.25*j
  b.armR.rotation.x+=(2-b.armR.rotation.x)*h;b.elbR.rotation.x+=(2.1-b.elbR.rotation.x)*h
 }
 export const seat=(b,h=.5)=>{

@@ -33,7 +33,8 @@ function rest(b,age){
  // Work in the deck's local frame, with a seeded impulse. Even a player
  // arriving several minutes later sees the same resting pose.
  const weapon=who.weapon?.geometry?who.weapon:null
- const doll=ragdoll({...who,weapon},{x:-sin(b.angle),z:-cos(b.angle),twist:b.id%2?.35:-.35,force:1.32,random:seeded(b.id)},()=>0)
+ const dir=b.wound,a=b.bearing||0
+ const doll=ragdoll({...who,weapon},{x:dir?dir.x*cos(a)+dir.z*sin(a):-sin(b.angle),z:dir?dir.z*cos(a)-dir.x*sin(a):-cos(b.angle),twist:dir?dir.side*.46:b.id%2?.35:-.35,high:dir?.part==='head'?1.65:dir?.part==='leg'?.48:1.3,force:dir?.hard?2.75:1.32,random:seeded(b.id)},()=>0)
  for(let i=0;i<min(7,age)*10&&!doll.asleep;i++)doll.update(.1)
  return {root,dispose:()=>doll.dispose(),advance(t,dt,d,g){
   if(who.figure){

@@ -57,12 +57,13 @@ export function makeWildlife(scene,chart,g,quality,palette){
   const swing=e.swung?fraction(1-(clock-e.swung)/.48):0
   const flinch=fraction(((e.flash||0)-clock)/.26),fall=e.fell?fraction((clock-e.fell)/.64):0
   G.visible=roomForAnimal(builds,x,z)
-  G.position.set(x,y,z)
-  G.rotation.set(a.pitch,-a.yaw,0,'YXZ')
+  const hit=e.wound,jolt=flinch*(hit?.hard?.26:.13)
+  G.position.set(x+jolt*(hit?.x||0),y,z+jolt*(hit?.z||0))
+  G.rotation.set(a.pitch,-a.yaw,jolt*(hit?.side||0),'YXZ')
   const bear=e.kind==='bear',rear=bear?(warning?1:e.move==='maul'?wind:0):0
   body.update(clock+k*3,dt,e.speed,{
    rear,graze:aim?0:e.rest,up:aim&&!warning?.72:0,wind,swing,move:e.move,side:e.beat%2?1:-1,
-   run:e.running?fraction((clock-e.running+.1)/.28):0,flinch,fall,
+   run:e.running?fraction((clock-e.running+.1)/.28):0,flinch,fall,part:hit?.part,
    tired:e.open>clock?fraction((e.open-clock)*2):0,alert:warning?1:0
   },d)
   const cue=warning?e.warn:e.wind

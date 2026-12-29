@@ -1,3 +1,4 @@
+import {reaction,recoil,interrupt} from './reactions.js'
 import {edgeOf,gap} from '../shared/reach.js'
 import {paidOff,recordOffence,tickReputation,pauseWarrant} from './reputation.js'
 import {leaveLoot} from './loot.js'
@@ -349,15 +350,16 @@ function standDown(g){
 }
 function duel(w,post,g,p,now){
  const q=p.travel,s=w.marches.combat.stances.get(p.id)
- const event=(kind,n)=>w.emit({type:'combat',shore:true,kind,n,id:p.id,enemy:g.id,at:point(q,1.3),from:point(g),move:g.move})
+ const event=(kind,n,wound)=>w.emit({wound,type:'combat',shore:true,kind,n,id:p.id,enemy:g.id,at:point(q,1.3),from:point(g),move:g.move})
  g.wind=0;g.swung=now;g.next=now+1.28
  if(g.move==='pair'){g.next=now+.46;g.follow=now+1;p.justice.nextBlow=now+.46}
  const shot=g.move==='shot'
  if(shot){
+  if(g.limp>now)g.aimX+=sin(g.id*17+g.beat)*.68
   g.gunReady=now+6
   w.emit({type:'combat',shore:true,kind:'report',id:g.id,at:point(g,1.45),gun:g.gun,yaw:-g.angle,pitch:0})
  }
- if((shot?distance(g,q)>20||hypot(q.x-g.aimX,q.z-g.aimZ)>.72:distance(g,q)>2.54)||abs(q.y-g.y)>1.65||!clear(post.d,g,q)||
+ if((shot?distance(g,q)>20||hypot(q.x-g.aimX,q.z-g.aimZ)>(g.limp>now?.26:.72):distance(g,q)>2.54)||abs(q.y-g.y)>1.65||!clear(post.d,g,q)||
   cos(g.angle-facing(g,q))<.46)return event('miss')
  if(s?.evadeUntil>now){g.open=now+.7;return event('evade')}
  const block=!shot&&melee(p.tool)&&p.guard&&s?.guard&&now-s.last>.32&&
@@ -376,8 +378,10 @@ function duel(w,post,g,p,now){
  // A watchman's last hit subdues the offender. It never fires the death
  // or raid rescue path, moves their ship, or awards loot to anyone.
  const n=min(max(0,p.hp-1),damage)
+ const wound=reaction(q,g,point(q,1.3),n,g.move,now,shot)
+ interrupt(w.marches,q,wound)
  p.hp-=n
- event(block?'crack':'hurt',n)
+ event(block?'crack':'hurt',n,wound)
  if(p.hp<=9)settle(w,p,post.d,'caught')
 }
 function patrol(w,post,g,now,engaged){
@@ -387,6 +391,11 @@ function patrol(w,post,g,now,engaged){
   g.hp=g.maxHp;g.down=0;g.next=now+1.6
  }
  if(g.stun>now)return
+ if(g.retreat>now&&g.wound){
+  const {x,z}=g.wound
+  approach(post,g,{x:g.x+2*x,z:g.z+2*z,y:g.y},2.1,now)
+  return
+ }
  let offender,score=-Infinity
  for(const p of post.people){
   if(p.down||w.still.has(p.id))continue
@@ -436,7 +445,7 @@ function patrol(w,post,g,now,engaged){
   g.aimX=q.x;g.aimZ=q.z;j.nextBlow=g.wind+.36
   return
  }
- if(j.level&&!close||!j.level&&r>3.7)approach(post,g,q,j.level?4.65:2.2,now)
+ if(j.level&&!close||!j.level&&r>3.7)approach(post,g,q,g.limp>now?2.3:j.level?4.65:2.2,now)
  g.block=!!(j.level&&armed(p)&&r<7&&!(g.open>now)&&!(g.swung>now-.7))
 }
 
@@ -521,8 +530,8 @@ export function justiceEvent(w,msg){
  const origin=ranged&&!msg.gun?w.watch.shot?.pos:p.travel
  if(!origin||d&&!clear(d,ranged&&!msg.gun?point(origin,-1.61):origin,t))return
  if(!t.id){
-  const c=harm(w,p,t,msg.n,d,contact.list,clear)
-  if(c)return {...msg,n:c.hp==null?0:msg.n,fatal:!!c.back&&!c.saved}
+  const c=harm(w,p,t,msg.n,d,contact.list,clear,msg)
+  if(c)return {...msg,wound:c.wound,n:c.hp==null?0:msg.n,fatal:!!c.back&&!c.saved}
   return
  }
  charge(w,p,d,'resist')
@@ -531,9 +540,12 @@ export function justiceEvent(w,msg){
   t.braced=now+.18
   return {...msg,kind:'deflect',n:0}
  }
+ msg.wound=reaction(t,p.travel,msg.at,msg.n,msg.kind,now,!!msg.gun)
+ recoil(t,msg.wound,now)
  t.hp=max(0,t.hp-msg.n)
+ msg.fatal=!t.hp
  t.flash=now+.17;t.open=0
- if(breaks){t.stun=now+.82;t.wind=0}
+ if(breaks){t.stun=max(t.stun||0,now+.82);t.wind=0}
  if(!t.hp){
   leaveLoot(w,t);t.down=now;standDown(t)
   speak(p,now,'Watchman down! Bring a litter!')
@@ -558,11 +570,12 @@ export function strikeBody(w,p){
  w.emit({type:'swing',id:p.id,tool:p.tool})
  if(!best.id){harm(w,p,best,heft[p.tool],d,list,clear);return true}
  charge(w,p,d,'resist')
- const n=heft[p.tool],at=point(best,1.27),from=point(best)
- const event=kind=>w.emit({type:'combat',shore:true,kind,n:kind==='deflect'?0:n,id:p.id,enemy:best.id,at,from})
+ const n=heft[p.tool],at=point(best,1.27)
+ const event=kind=>w.emit({type:'combat',shore:true,kind,n:kind==='deflect'?0:n,id:p.id,enemy:best.id,at,wound:kind==='deflect'?undefined:best.wound,fatal:!best.hp})
  if(best.block&&!(best.open>now)&&cos(best.angle-facing(best,q))>0){best.braced=now+.18;event('deflect');return true}
+ recoil(best,reaction(best,q,at,n,p.tool,now),now)
  best.hp=max(0,best.hp-n);best.flash=now+.17;best.open=0
- if(p.tool==='hammer'||p.tool==='pick'){best.stun=now+.6;best.wind=0}
+ if(p.tool==='hammer'||p.tool==='pick'){best.stun=max(best.stun||0,now+.6);best.wind=0}
  if(!best.hp){leaveLoot(w,best);best.down=now;standDown(best);speak(p,now,'Watchman down! Bring a litter!')}
  event('heavy');return true
 }
@@ -576,7 +589,7 @@ export function finishJustice(w){
   for(const g of post.guards)patrol(w,post,g,now,engaged)
   for(const g of post.guards){
    const {id,x,y,z,angle,gun,walk,target,port,hp,maxHp,wind,duration,move,swung,stun,flash,block,braced,down}=g
-   guards.push({id,x,y,z,angle,gun,walk,target:target||null,port,hp,maxHp,wind,duration,move,swung,stun,flash,block,braced,down})
+   guards.push({id,x,y,z,wound:g.wound,angle,gun,walk,target:target||null,port,hp,maxHp,wind,duration,move,swung,stun,flash,block,braced,down})
   }
   for(const p of post.people){
    const j=p.justice

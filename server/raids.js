@@ -1,3 +1,4 @@
+import {reaction} from './reactions.js'
 import {store,give,pay,deliver} from './goods.js'
 // Grubb & Company, by appointment. A boat in daylight, a word on the shore, and
 // if nobody can agree on anything, a run at the store. The town does what it can
@@ -122,7 +123,8 @@ function* brawl(world,c,q,call){
 // A frying pan, on a hat.
 function whack(world,c,m,q){
  const e=m.e,{call}=c,area=world.marches;if(e.hp<=0||e.yield)return
- area.strike(e,{ally:true,skills:{fighting:0}},5);world.emit({type:'combat',shore:true,kind:'smash',pan:true,id:0,enemy:e.id,n:5,fatal:e.hp<=0,at:{x:e.x,y:e.y+1.6,z:e.z},from:{x:q.x,y:e.y+1.4,z:q.z}})
+ const at={x:e.x,y:e.y+1.6,z:e.z};e.wound=reaction(e,q,at,5,'pan',world.w.time)
+ area.strike(e,{ally:true,skills:{fighting:0}},5);world.emit({type:'combat',shore:true,kind:'smash',pan:true,id:0,enemy:e.id,n:5,fatal:e.hp<=0,at,wound:e.wound,from:{x:q.x,y:e.y+1.4,z:q.z}})
  if(m.load&&random()<.45)drop(world,c,m)
 }
 // Down they sit, in the grass, and think about it.

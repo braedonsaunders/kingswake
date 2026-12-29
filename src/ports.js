@@ -170,7 +170,7 @@ export function makePorts(scene,chart,quality='balanced'){
  const site=id=>{for(const [port,s] of sites)if(port.id===id)return s}
  const person=(id,index)=>{const s=site(id),q=s?.people[index];if(!q)return null;const {position:p}=q.group;return {...s.d.world(p.x,p.z),y:p.y,visible:q.group.visible,actor:q}}
  let now=0
- const struck=m=>{const s=site(m.port),q=s?.people[m.index];if(!q?.group.visible)return null;const done=q.strike(s.d.local(m.from.x,m.from.z),m.tool,now);return done&&{done,women:q.women,...person(m.port,m.index)}}
+ const struck=m=>{const s=site(m.port),q=s?.people[m.index];if(!q?.group.visible)return null;const done=q.strike(s.d.local(m.from.x,m.from.z),m.tool,now,m.wound);return done&&{done,women:q.women,...person(m.port,m.index)}}
  const update=(dt,camera,g,helm)=>{
   const {x,z}=camera.position,t=g.clock
   clock.value=t%3600;now=t

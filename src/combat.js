@@ -120,7 +120,7 @@ function course(game,m){
   const from=m.pos||p,dx=m.at.x-from.x,dz=m.at.z-from.z,d=Math.hypot(dx,dz)||1
   const side=melee(p.tool)&&!['smash','head','pierce'].includes(m.kind)?p.chain===2?1:p.chain===3?0:-1:0
   const x=dx/d+cos(p.yaw||0)*side*.62,z=dz/d+sin(p.yaw||0)*side*.62,l=Math.hypot(x,z)||1
-  return {x:x/l,z:z/l,side,p}
+  return m.wound?{x:m.wound.x,z:m.wound.z,side,p}:{x:x/l,z:z/l,side,p}
 }
 
 // Camera emphasis for the last blow. Shared bodies are drawn in remains.js.
@@ -249,7 +249,7 @@ function effects(scene,game) {
       }else{
         scene.remove(shot.object);arrows.delete(m.shot)
       }
-    }else if(!game.reduceCombat&&m.at&&distance(game.p,m.at)<22&&m.kind!=='miss'){
+    }else if(!game.reduceCombat&&m.at&&distance(game.p,m.at)<(m.gun?95:35)&&m.kind!=='miss'){
       const blow=blows[m.kind],foe=game.w.enemies.find(e=>e.id===m.enemy)||game.w.justice?.guards?.find(e=>e.id===m.enemy)
       const taken=m.kind==='hurt'||m.kind==='crack',way=course(game,m)
       const origin=V().copy(m.at)
@@ -259,8 +259,8 @@ function effects(scene,game) {
         const to=distance(way.p,m.at)||1
         origin.x+=(way.p.x-m.at.x)/to*.24;origin.z+=(way.p.z-m.at.z)/to*.24;origin.y+=.06+rnd()*.2
       }
-      if(taken&&m.kind==='hurt')return
-      const heavy=blow?.power>1.4
+      if(taken&&m.kind==='hurt'&&m.id===game.p.id)return
+      const heavy=m.wound?.hard||blow?.power>1.4
       if(blow?.clash){
         shower(origin,way,heavy?38:24,heavy?7:5.4);flash(origin,heavy?1.25:.8)
       }else{
@@ -664,7 +664,7 @@ export function makeCombat(scene,game) {
       who.struck(x/l,z/l,blow.power,m.kind==='parry'?.12:.05)
     }else if(m.kind!=='crack'){
       const way=course(game,m)
-      who.struck(way.x,way.z,blow.power,blow.stop)
+      who.struck(way.x,way.z,m.wound?.hard?1.38:blow.power,m.wound?0:blow.stop)
     }
   }
   // Where one's own barrel ends, as it stands on the screen, out in the world.

@@ -52,7 +52,9 @@ export const watchPorts=voice=>Object.keys(watches).filter(id=>watchVoice[id]===
 // of: recordings that take turns   v: level   r: how far it carries (metres)
 // ui: never placed in the world    air: share of open-air echo
 const b=(of,v,r=23,more)=>({of:of.split(' '),v,r,...more})
+const cries=['pain-her','pain-him','winded-her','winded-him','dying-her','dying-him']
 export const bank={
+ ...Object.fromEntries(cries.map(k=>[k,b(k,.84,58,{late:1})])),
  'step-grass':b('step-grass',.15,17),'step-forest':b('step-forest',.17,17),'step-wood':b('step-wood',.2,20),'step-board':b('step-board',.17,14),
  'step-stone':b('step-stone',.17,20),'step-gravel':b('step-gravel',.14,18),'step-sand':b('step-sand',.13,14),'step-shallow':b('step-shallow',.2,20),
  step:b('step-grass',.15,17),wood:b('step-wood',.2,20),gravel:b('step-gravel',.14,18),
@@ -122,7 +124,7 @@ export const bank={
 }
 // What should be ready before it is needed.
 export const sets={
- foot:['step-grass','step-forest','step-wood','step-stone','step-gravel','page','swing'],
+ foot:[...cries,'flesh','thump','step-grass','step-forest','step-wood','step-stone','step-gravel','page','swing'],
  fight:['draw-cut', 'draw-heavy', 'draw-point', 'draw-false', 'draw-shove', 'draw-pair', 'lock-cock', 'paper-charge', 'powder-pour', 'rod-seat', 'pistol-fire', 'musket-fire', 'scatter-fire', 'rifle-fire','gun-lever-open','gun-lever-close','gun-case-out','gun-case-land','gun-break','gun-shut','gun-drum-out','gun-drum-in','gun-spin','gun-block-open','gun-block-close','gun-gate','gun-shell','gun-hammer','gun-dry','gun-slide','repeater-fire','clash','parry','block','flesh','armor','swing-heavy','thump','collapse','bow-loose','arrow-wood','arrow-earth','arrow-flesh','arrow-by','last-blow','glint','sword-drop','heartbeat'],
  sea:['cannon-near','cannon-far','ball-splash','ball-by','hull-hit','hull-smash','grape-hit','sail-tear','chain-fly','hot-quench','bolt']
 }

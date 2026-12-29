@@ -1,3 +1,4 @@
+import {reaction} from './reactions.js'
 import {passengers,struckAboard} from './passengers.js'
 import {unwalled} from '../shared/steamDeck.js'
 import {family} from '../shared/farmFolk.js'
@@ -144,18 +145,21 @@ function witnesses(world,p,t,d,list,clear){
  }
  return seen
 }
-export function harm(world,p,t,n,d,list,clear){
+export function harm(world,p,t,n,d,list,clear,msg){
  const {w}=world,v=w.province,now=w.time,q=p.travel
  if(!q||!t.key||child(t)||absent(w,t.key)||!(n>0))return
  const c=alarm(world,t,q,d,now)
- world.emit({type:'struck',port:d?.port.id,index:t.index,key:t.key,by:p.id,tool:p.tool,at:{x:t.x,y:t.y,z:t.z},from:{x:q.x,z:q.z}})
+ const at=msg?.at||{x:t.x,y:t.y+1.25,z:t.z}
+ t.wound=c.wound=reaction(t,q,at,n,msg?.kind||p.tool,now,!!msg?.gun)
+ const notify=(fatal=false)=>world.emit({type:'struck',wound:t.wound,impact:!msg,fatal,port:d?.port.id,index:t.index,key:t.key,by:p.id,tool:p.tool,at:{x:t.x,y:t.y,z:t.z},from:{x:q.x,z:q.z}})
  if(t.friend&&!(c.warn===p.id&&c.until>now)){
-  c.warn=p.id;c.until=now+20
+  notify();c.warn=p.id;c.until=now+20
   world.msg('You hit a friend. Another hit will hurt them.','',p.id)
   return
  }
  const hp=t.saved?96:57
  c.hp=max(0,(c.heal>now?c.hp:hp)-n);c.heal=now+40
+ notify(!c.hp&&!t.saved)
  const seen=witnesses(world,p,t,d,list,clear)
  if(t.token)struckAboard(world,p,t,!c.hp)
  if(!c.hp){

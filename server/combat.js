@@ -1,3 +1,4 @@
+import {reaction,recoil,interrupt} from './reactions.js'
 import {eyes,posture,stature} from '../shared/posture.js'
 import {edgeOf,gap,impactTime} from '../shared/reach.js'
 import {boatTrace,damageBoat} from './marine.js'
@@ -52,6 +53,7 @@ function stance(game,p){
   p.stamina??=100
   if(!map.has(p.id))map.set(p.id,{last:-10,guardAt:-10,ready:0,step:0,aimAt:null})
   const state=map.get(p.id),now=game.w.time
+  if(p.stagger>now){p.guard=p.aim=false}
   if(p.guard&&melee(p.tool)){
     if(!state.guard&&now>=state.ready){
       state.guardAt=now
@@ -112,12 +114,16 @@ function rouse(game,e,p){
 }
 // One of them at a time, and somebody new to it is given time to breathe.
 const breath=p=>(p.skills?.fighting||0)<3?1.6:(p.skills?.fighting||0)<6?.75:.35
-function impact(game,e,p,n,kind,at,force=0,head){
+function impact(game,e,p,n,kind,at,force=0,gun){
   if(e.hp<=0)return
+  const wound=reaction(e,p,at,n,kind,game.w.time,!!gun)
+  const head=gun&&wound.part==='head'
+  if(head&&distance(e,p)<9&&!e.beast)n=max(154,n)
+  if(!e.contact)recoil(e,wound,game.w.time)
   if(e.beast){
     if(kind==='pierce'&&p.tool==='bow'&&!e.target&&!(e.flee>game.w.time)&&n>=35)n+=14
     hitAnimal(game,e,p,n,p.tool==='knife'&&['cut','counter','heavy'].includes(kind))
-    emit(game,kind,{id:p.id,enemy:e.id,beast:true,at,n,gun:kind==='pierce'&&isGun(p.tool)?p.tool:undefined,fatal:e.hp<=0})
+    emit(game,kind,{id:p.id,enemy:e.id,beast:true,at,n,gun,wound,fatal:e.hp<=0})
     return
   }
   if(e.wild&&!e.deck&&p?.id)rouse(game,e,p)
@@ -133,7 +139,7 @@ function impact(game,e,p,n,kind,at,force=0,head){
     e.pushZ=(e.z-p.z)*force/d
   }
   game.strike(e,p,n)
-  emit(game,kind,{id:p.id,enemy:e.id,at,n,gun:kind==='pierce'&&isGun(p.tool)?p.tool:undefined,head:head||undefined,fatal:e.hp<=0})
+  emit(game,kind,{id:p.id,enemy:e.id,at,n,gun,head:head||undefined,wound,fatal:e.hp<=0})
   if(e.hp<=0){
     const level=mastery.find(m=>m.rank===p.skills.fighting)
     if(level)game.msg(level.name+'  ·  '+level.effect,'success',p.id)
@@ -147,7 +153,7 @@ function impact(game,e,p,n,kind,at,force=0,head){
 }
 function strike(game,cut){
   const {p,origin,step,bash,shove,pointed,power,weapon}=cut
-  if(weapon&&p.tool!==weapon)return
+  if(cut.cancelled||weapon&&p.tool!==weapon)return
   const arm=arms[weapon]
   const {w}=game
   if(game.active.get(p.id)!==p||game.away?.(p)||p.down||p.stagger>w.time||(pointed?!bayonet(p):!melee(p.tool))||p.hp<=0||!p.deck?.id&&distance(p,origin)>2.3)return
@@ -337,7 +343,7 @@ function intercept(a,b,target){
   const ahead=s*(up?.18:f),y=up?1.49:h
   const head=cylinder(a,b,{x:target.x+sin(target.yaw)*ahead,y:target.y,z:target.z-cos(target.yaw)*ahead},
     hr*s,hr*s,(y-hr)*s,(y+hr)*s,0)
-  return !body||head&&head.u<body.u?head:body
+  return head&&(!body||head.u<body.u)?{...head,snout:true}:body
 }
 function cylinder(a,b,target,width,length,low,high,yaw){
   const c0=cos(yaw),s0=sin(yaw),x=b.x-a.x,z=b.z-a.z,dy=b.y-a.y
@@ -428,11 +434,13 @@ function defend(game,p,e,damage,move,from=e){
   if(p.safe>game.w.time)return
   if(move==='shove'&&!steady(p))p.stagger=now+.48
   const n=Math.ceil((move==='shove'?6:damage)*(block?.4:1)*soak(p,e.beast?'bite':damageKind(move))*(guarded(p,'pain')?.85:1))
+  const wound=reaction(p,from,at,n,move,now,move==='shot')
+  interrupt(game,p,wound)
   p.hp-=n
   if(!block&&n>=15&&(e.beast?e.kind==='wolf'||e.kind==='bear':['knife','cut','pair','thrust'].includes(move)))afflict(game,p,'bleeding',1)
   // One bandit archer in five dips the heads in water hemlock.
   if(!block&&move==='arrow'&&e.kind==='archer'&&!e.sailor&&e.id%5===2)afflict(game,p,'poison',34)
-  emit(game,block?'crack':'hurt',{id:p.id,enemy:e.id,at,from:point(from),n,move})
+  emit(game,block?'crack':'hurt',{id:p.id,enemy:e.id,at,from:point(from),n,move,wound,fatal:p.hp<=0})
   if(p.hp<=0&&!game.fallen(p))game.rescue(p)
 }
 
@@ -573,17 +581,18 @@ function release(game,e,p,stats){
   rhythm.previous=e.id
   e.wind=0;e.next=now+blows[e.move][1]*(e.kind==='duelist'?.76:e.kind==='mauler'?1.22:1);e.swung=now
   if(e.move==='shot'){
+    if(e.limp>now)e.aimX+=sin(e.id*17+e.beat)*.68
     e.gunReady=now+guns[e.gun].rest
     emit(game,'report',{id:e.id,at:point(e,1.46),gun:e.gun,yaw:-e.angle,pitch:0})
     rhythm.pause=now+.55
-    if(distance(e,p)<guns[e.gun].range&&distance(p,{x:e.aimX,z:e.aimZ})<.74&&visible(game,e,p))defend(game,p,e,22,'shot')
+    if(distance(e,p)<guns[e.gun].range&&distance(p,{x:e.aimX,z:e.aimZ})<(e.limp>now?.28:.74)&&visible(game,e,p))defend(game,p,e,22,'shot')
     return
   }
   rhythm.pause=now+(e.move==='arrow'?.5:breath(p))
   if(e.move==='arrow'){
     const origin=point(e,1.48),dx=e.aimX-e.x,dz=e.aimZ-e.z
     const t=max(.2,hypot(dx,dz)/17)
-    fire(game,e,origin,{x:dx/t,y:(e.aimY-origin.y)/t+gravity*t*.5,z:dz/t},1.19,stats.damage)
+    fire(game,e,origin,{x:(dx+(e.limp>now?sin(e.beat)*.9:0))/t,y:(e.aimY-origin.y)/t+gravity*t*.5,z:dz/t},1.19,stats.damage)
     return
   }
   const crush=e.move==='crush',stab=e.move==='thrust',knife=e.move==='knife'
@@ -618,6 +627,10 @@ export function fight(game,e,c,players){
   }
   e.y=y
   if(now<e.stun)return
+  if(e.retreat>now&&e.wound){
+    const {x,z}=e.wound;e.angle=atan2(-x,-z)
+    move(game,e,x*.24,z*.24);return
+  }
   const allowed=p=>p&&p.hp>0&&!shelter(w,p)&&distance(p,c)<(e.sore>now?52:14)
   let p=players.find(q=>q.id===e.target)
   if(!allowed(p)||now>e.alert){e.target=0;e.wind=0;p=null}
@@ -661,7 +674,7 @@ export function fight(game,e,c,players){
   if(!action)return
   const {reach,occupied,ranged}=action
   if(!clear||!ranged&&d>reach-.42&&(!occupied||d>3.5)||ranged&&d>reach){
-    approach(game,e,p,stats.speed*(e.guard?.7:1),false)
+    approach(game,e,p,stats.speed*(e.limp>now?.56:1)*(e.guard?.7:1),false)
   }else{
     // Flank the guard, or fall back to shooting distance after a knife cut.
     const orbit=e.index%2?1:-1
@@ -675,6 +688,7 @@ export function fight(game,e,c,players){
 // knows the way round it; this only knows when to strike.
 export function duel(game,e,p,{gap,same,chase,shift}){
   const {w}=game,now=w.time,stats=fighters[e.kind]
+  if(e.retreat>now&&e.wound){shift(.14*e.wound.x,.14*e.wound.z);return}
   if(e.target!==p.id){e.wind=0;e.target=p.id;e.next=max(e.next,now+.5)}
   if(e.wind){
     if(e.wind-now>blows[e.move][2])aimAt(e,p)
@@ -689,7 +703,7 @@ export function duel(game,e,p,{gap,same,chase,shift}){
   const action=planAttack(game,e,p,gap,clear)
   if(!action)return
   const {occupied,reach}=action
-  if(!clear||gap>reach-.42&&(!occupied||gap>3.2))return chase(stats.speed*(e.guard?.7:1))
+  if(!clear||gap>reach-.42&&(!occupied||gap>3.2))return chase(stats.speed*(e.limp>now?.56:1)*(e.guard?.7:1))
   const across=(occupied?1.3:.6)*(e.index%2?1:-1),back=gap<(occupied?2.4:1.3)?1.1:0
   shift((cos(e.angle)*across+sin(e.angle)*back)*.1,(-sin(e.angle)*across+cos(e.angle)*back)*.1)
 }
@@ -790,7 +804,7 @@ function endSpar(game,p,winner){
 function sparHit(game,p,q,n,move){
  if(partner(game,p)!==q)return
  const now=game.w.time,s=stance(game,q),at=point(q,1.3),from=point(p)
- const tell=(kind,n=0)=>emit(game,kind,{id:q.id,enemy:p.id,at,from,n,move})
+ const tell=(kind,n=0,wound)=>emit(game,kind,{id:q.id,enemy:p.id,at,from,n,move,wound})
  if(now<s.evadeUntil)return tell('evade')
  const counter=q.exposed>now
  const guard=move!=='shot'&&!counter&&s.guard&&q.stamina>=costs.block*blockShare(q)&&dot(q,p,-q.yaw)>.12-blockWidth(q)&&now-s.last>.32
@@ -808,7 +822,9 @@ function sparHit(game,p,q,n,move){
  else q.exposed=0
  n=Math.ceil(n*soak(q,damageKind(move))*(guard?.4:1))
  s.score-=n
- tell(guard?'crack':'hurt',n)
+ const wound=reaction(q,p,at,n,move,now,move==='shot')
+ interrupt(game,q,wound)
+ tell(guard?'crack':'hurt',n,wound)
  emit(game,counter?'counter':hard?'heavy':move==='shot'||move==='arrow'?'pierce':'cut',{id:p.id,enemy:q.id,at,n})
  for(const a of [p,q])game.msg(q.name+' · '+max(0,s.score)+' / 100','',a.id)
  if(s.score<=0)endSpar(game,p,p.name)
@@ -894,6 +910,6 @@ function discharge(game,{p,gun,origin,yaw,pitch,steady,seed}){
   const worth=Math.round(n)
   if(e.spar===p.id){sparHit(game,p,e,worth,'shot');continue}
   if(e.wild)stun(e,game.w.time,head?.85:.54)
-  impact(game,e,p,worth,'pierce',hit,.2+.5*min(1,worth/100),head)
+  impact(game,e,p,worth,'pierce',hit,.2+.5*min(1,worth/100),gun)
  }
 }

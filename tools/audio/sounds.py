@@ -29,6 +29,10 @@ def tuned(source, pitch, most=5): return dict(kind='tuned', text='', seconds=0, 
 
 
 SOUNDS = {
+    # A short involuntary sound, separate from any words said afterwards.
+    **{event+'-'+who: each('One adult '+voice+' '+action+'. Single natural human voice, close and dry, no words, no other sounds, no music', seconds, 4, seconds, .045, plain=True)
+       for who, voice in [('her', 'woman'), ('him', 'man')]
+       for event, action, seconds in [('pain', 'yelps sharply in pain once', .72), ('winded', 'grunts as the breath is knocked out of them by a punch to the stomach', .82), ('dying', 'gives a low pained groan that fades into a last rattling breath', 1.55)]},
     # On foot
     'step-grass': each('Footstep walking in dry grass', .7, 20, .5, plain=True, keep=9),
     'step-forest': each('footstep of a boot on dry leaves and pine needles on the forest ground, soft crunch', .7, 14, .5, keep=9, like=('Crunch', 'Walk, footsteps', 'Rustling leaves', 'Rustle', 'Crumpling, crinkling'), never=('Coin (dropping)', 'Scissors', 'Ratchet, pawl')),

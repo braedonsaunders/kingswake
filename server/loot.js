@@ -67,7 +67,7 @@ export function leaveLoot(world,e,goods){
  if(d)position.deck={id:d.id,x:d.x,y:d.y,z:d.z,hull:d.hull}
  const kind=e.beast?(e.kind==='deer'?e.index?'doe':'buck':e.kind):e.civilian?'settler':e.maxHp?'vanguard':e.kind||'bandit'
  const deck=d&&deckPose(world,d)
- const b={id,by,kind,actor:e.id,at:w.time,scale:e.scale,as:e.as,seed:e.seed,port:e.maxHp?e.port:undefined,
+ const b={id,by,kind,actor:e.id,bearing:deck?.yaw,wound:e.wound,at:w.time,scale:e.scale,as:e.as,seed:e.seed,port:e.maxHp?e.port:undefined,
   beast:e.beast,angle:e.beast?-e.yaw:(e.angle||0)+(deck?.yaw||0),...position}
  const surface=wet||e.beast?position:place(world,e,bags)
  const bag={id,by,body:true,beast:e.beast,until:w.time+DAY,...(e.boat?position:surface),...(goods?{goods}:spoils(e,id))}

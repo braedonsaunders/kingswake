@@ -1413,7 +1413,10 @@ export function makePerson(kind, as, aboard, carries) {
     const arch=o.archer&&actor.move==='arrow';
     const until=actor.wind-now,duration=actor.duration||.8;
     const since=now-(actor.swung??-5);
-    const pain=max(1-smoothstep(now-(actor.flash??-5),-.17,.13),.6*jolt.ache);
+    const wound=actor.wound||actor.travel?.wound,ageHit=now-(wound?.time??-10);
+    const j=ageHit<0?0:sin(PI*smoothstep(ageHit,-.045,.34));
+    const knee=wound?.grave?smoothstep(ageHit,.07,.48)*(1-smoothstep(ageHit,1.24,1.84)):0;
+    const pain=max(j,1-smoothstep(now-(actor.flash??-5),-.17,.13),.6*jolt.ache);
     recover(dt);
     const stagger=smoothstep((actor.stun||actor.stagger||0)-now,0,.36);
     const fake=actor.move==='feint'&&actor.wind?smoothstep(until,.39,.68)*(1-smoothstep(until,.7,1.08)):0;
@@ -1431,7 +1434,7 @@ export function makePerson(kind, as, aboard, carries) {
     }else if(o.player&&attack)attack=1-attack;
     draw=THREE.MathUtils.damp(draw,drawBow?1:0,drawBow?5:13,dt);
     level=THREE.MathUtils.damp(level,gun&&(actor.aim||actor.wind||since<.24)?1:0,9,dt);
-    if(hasBow||bash||gun)attack=0;
+    if(hasBow||bash||gun||stagger)attack=0;
     // Nobody stands about with a point at somebody's throat for no reason.
     const roused=o.captain||hostile&&!('target' in actor)?1:actor.target||actor.wind||since<2.4||stagger||guard||attack||bash||pain>.2?1:0;
     alert=dt>.11&&!alert?roused:THREE.MathUtils.damp(alert,roused,roused?7.5:2.1,dt);
@@ -1522,7 +1525,7 @@ export function makePerson(kind, as, aboard, carries) {
     const settle=1-Math.exp(-dt*15)
     duck+=((lowPose?1:0)-duck)*settle
     crawl+=((lowPose===2?1:0)-crawl)*settle
-    const drop = .853-.36*duck - .059*walk*walk*stride*stride - .068*block - .08*busy-.069*poised-.073*stagger-.14*dodge+low*.82;
+    const drop = .853-.39*knee-.135*(wound?.part==='leg'?j:0)-.36*duck - .059*walk*walk*stride*stride - .068*block - .08*busy-.069*poised-.073*stagger-.14*dodge+low*.82;
     hips.position.set(.016*walk*swing-.019*wind+.018*cut,drop+.08,-.13*reach-.06*cut+.062*wind+.07*pain-.14*bash);
     hips.rotation.set(0,.065*walk*stride,0);
     chest.position.y = .14+.0036*breath;
@@ -1792,6 +1795,23 @@ export function makePerson(kind, as, aboard, carries) {
       weapon.position.y=-.07;
       reachHand(limbs[0],hips,chest,palm,direction,1);
       if(block>.01){direction.normalize();palm.addScaledVector(direction,.44);reachHand(limbs[1],hips,chest,palm,direction,block);}
+    }
+    if(wound&&(j||knee)){
+      const {part,x,z,side}=wound,a=group.rotation.y;
+      const roll=(x*cos(a)-z*sin(a))*j,push=(x*sin(a)+z*cos(a))*j;
+      chest.rotation.x+=.34*push-.79*knee;chest.rotation.z-=.34*roll+.12*knee*side;
+      head.rotation.x+=(part==='head'?.71:.14)*push-.36*knee;
+      head.rotation.y+=side*j*(part==='head'?.52:.13);
+      const hurt=limbs[side<0?0:1];
+      if(part==='arm'){hurt.arm.rotation.z+=side*.84*j;hurt.elbow.rotation.x+=.66*j;}
+      if(part==='leg'){hurt.thigh.rotation.x+=.47*j;hurt.calf.rotation.x-=.82*j;}
+      if(knee){
+        hurt.thigh.rotation.x=lerp(hurt.thigh.rotation.x,.14,knee);
+        hurt.calf.rotation.x=lerp(hurt.calf.rotation.x,-1.61,knee);
+        hurt.foot.rotation.x=lerp(hurt.foot.rotation.x,-.98,knee);
+        palm.set(.14*side,drop+(part==='leg'?.11:.41),-.42);
+        reachHand(limbs[1],hips,chest,palm,direction.set(-.7,.1,-.3),knee);
+      }
     }
     if(duck>.001){
       hips.position.z+=.12*duck

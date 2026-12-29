@@ -257,12 +257,12 @@ export function actor(site,i,palette,successor=0){
   get down(){return blow?.down&&data.fall!=null},
   get chat(){return doing==='chat'&&busy>.8?habit.last:null},
   // Hit by somebody standing at `from`, in town coordinates.
-  strike(from,tool,t){
-   if(guest||fishing||this.down)return false
+  strike(from,tool,t,wound){
+   if(this.down)return false
    const heavy=['sword','axe','pick','hammer','bow'].includes(tool),down=heavy&&t-sore<25||armedTool(tool)
    sore=t
    const a=atan2(from.x-group.position.x,from.z-group.position.z),X=group.position.x-sin(a)*.34,Z=group.position.z-cos(a)*.34,at=d.world(X,Z),ok=path&&!d.blocked(at.x,at.z)&&Math.abs(d.level(X,Z)-group.position.y)<.25
-   blow={at:t,down,held:down?7.9:1.5,x:ok?X:group.position.x,z:ok?Z:group.position.z,side:sin(a-group.rotation.y)>0?1:-1}
+   blow={at:t,down,wound,held:down?7.9:1.5,x:ok?X:group.position.x,z:ok?Z:group.position.z,side:sin(a-group.rotation.y)>0?1:-1}
    if(down)angle=group.rotation.y=a+PI
    return down?'down':'hurt'
   },
@@ -476,6 +476,9 @@ export function actor(site,i,palette,successor=0){
  function reel(t){
   if(blow.light){const j=sin(PI*min(1,(t-blow.at)/.42));chest.rotation.y+=blow.side*.3*j;chest.rotation.x-=.07*j;head.rotation.y-=blow.side*.2*j;return}
   const s=t-blow.at,j=sin(PI*T.MathUtils.smoothstep(s,0,.42)),hold=T.MathUtils.smoothstep(s,.05,.3)*(1-T.MathUtils.smoothstep(s,.75,1.15)),f=blow.side
+  if(blow.wound?.part==='head')head.rotation.x+=.5*j
+  if(blow.wound?.part==='leg')hips.position.y-=.19*j
+  if(blow.wound?.part==='arm')hand.rotation.z+=.75*f*j
   chest.rotation.x+=.34*j-.3*hold;chest.rotation.y+=f*.5*j;chest.rotation.z+=f*.22*j
   head.rotation.x+=.3*j-.24*hold;head.rotation.y+=f*.6*j;head.rotation.z+=f*.3*j
   hand.rotation.x=T.MathUtils.lerp(hand.rotation.x,2.05,hold);hand.rotation.z=T.MathUtils.lerp(hand.rotation.z,-.16,hold);elbow.rotation.x=T.MathUtils.lerp(elbow.rotation.x,2.1,hold)
