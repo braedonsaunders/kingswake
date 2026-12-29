@@ -1,3 +1,4 @@
+import {starter} from './equipment.js'
 import {guns,isGun} from './arms.js'
 import {suppliesAt} from './stores.js'
 import {tools,names,built,afford} from './rules.js'
@@ -25,7 +26,7 @@ export const toolUse={
  lantern:['Exploration','Carry a flame into darkness. Beacon oil gives a wider pool of light.']
 }
 // A few tools everybody has. The rest are made or bought, and some are used up.
-export const owns=(p,k)=>!!(tools.includes(k)&&(Object.hasOwn(thrown,k)?p.goods?.[k]>0:!isGun(k)&&!Object.hasOwn(arms,k)&&!['drill','bow'].includes(k)||p.gear[k])||Object.hasOwn(supplies,k)&&p.goods?.[k]>0)
+export const owns=(p,k)=>!!(tools.includes(k)&&(Object.hasOwn(thrown,k)?p.goods?.[k]>0:Object.hasOwn(starter,k)&&(!p.issued||p.issued[k]||k==='sword'&&p.gear.steel)||p.gear[k])||Object.hasOwn(supplies,k)&&p.goods?.[k]>0)
 export const title=(p,k)=>k==='hands'?'Empty hands':k==='sword'&&p.gear.steel?'Steel blade':k==='axe'&&p.gear.axe?'Hardwood axe':names[k]||supplies[k]?.name
 // Empty hands are a stance. They never consume a slot or count as equipment.
 export function holdTool(p,k){
@@ -40,6 +41,7 @@ export function cargo(p){
  return [...tools.filter(k=>owns(p,k)),...Object.keys(supplies).filter(k=>owns(p,k))]
 }
 export function initKit(p){
+ p.issued??=Object.fromEntries(Object.keys(starter).map(k=>[k,1]))
  p.worn??=p.gear.coat?{body:'coat'}:{}
  p.belt??=['axe','pick','shovel','sword','hammer',p.gear.bow?'bow':null,p.gear.drill?'drill':null,'lantern']
 }

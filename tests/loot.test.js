@@ -45,18 +45,18 @@ test('bags follow their deck through a restart, reject grabs through the floor a
  assert.equal(game.w.province.bodies[0].deck.id,id)
  assert.notEqual(game.w.province.bodies[0].x,q.x)
 })
-test('a full pack still accepts money and a recovered weapon at its existing condition',()=>{
+test('a full pack still accepts money, preserving the weapon and condition until it fits',()=>{
  const {g,w,a,q,take}=lake()
  a.goods.wood=200
  let bag
  do{w.province.loot=[];bag=leaveLoot(g,{...q,kind:'archer'})}while(!bag.weapon)
  const {condition}=bag.weapon,coins=a.gold+bag.goods.gold
  take(a,bag.id)
- assert.equal(a.gold,coins);assert.equal(a.condition.bow,condition)
+ assert.equal(a.gold,coins);assert.equal(bag.weapon.condition,condition);assert.ok(bag.goods.bow&&!bag.goods.gold)
+ a.goods.wood=0;take(a,bag.id)
+ assert.equal(a.condition.bow,condition)
  assert(edgeFactor(a,'bow')<1)
  assert(!bag.goods.bow&&!bag.goods.gold)
- assert.ok(Object.keys(bag.goods).length)
- a.goods.wood=0;take(a,bag.id)
  assert.equal(w.province.loot.length,0)
 })
 

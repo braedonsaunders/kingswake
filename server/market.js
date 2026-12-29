@@ -1,7 +1,7 @@
 // Buying and selling over a harbour's counter. The hold of your own ship at the
 // pier and the pack on your back count as one: she is loaded first.
 import {trades,strike,costs,pays,remember,wares} from '../shared/market.js'
-import {holdHere,holdLimit,loadOf,fits} from '../shared/goods.js'
+import {holdHere,holdLimit,shipLoad,fits} from '../shared/goods.js'
 import {forSale,wantedNow,asksFor,givesFor} from '../shared/routes.js'
 import {holdAt} from '../shared/stores.js'
 import {pack,hold,exchange,good,store,barter} from './goods.js'
@@ -36,7 +36,7 @@ export function marketAction(world,p,a){
   if(!crowns)return fail('Nobody here sells '+name+'.')
   if(p.gold<crowns)return fail('That costs '+crowns+' crowns and you have '+p.gold+'.')
   if(!exchange(at,{gold:crowns},{[k]:n})){
-   const room=fits(p,k)+(ship?holdLimit(ship)-loadOf(ship.goods):0)
+   const room=fits(p,k)+(ship?holdLimit(ship)-shipLoad(ship):0)
    return fail('You have room for '+Math.max(0,room)+' more.')
   }
   strike(w,id,k,n,1)

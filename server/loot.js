@@ -6,7 +6,7 @@ import {free,toWorld} from '../shared/steamDeck.js'
 import {hullPlan,shipOfDeck} from '../shared/hullDeck.js'
 import {walkable} from '../shared/lakeside.js'
 import {DAY} from '../shared/holds.js'
-import {settle,sorted,arrange} from '../shared/slots.js'
+import {settle,sorted,arrange,place as placeInPack,lift,square} from '../shared/slots.js'
 import {fits} from '../shared/goods.js'
 
 const {hypot,cos,sin}=Math
@@ -132,6 +132,7 @@ export function takeLoot(world,p,a,list,give,fail){
   return
  }
  if(a.from!=='loot'||a.to!=='pack'||!['move','all'].includes(a.op))return
+ if(a.slot!=null&&!square(a.slot))return
  const all=a.op==='all',keys=all?a.keys:[a.key]
  if(keys!==undefined&&!Array.isArray(keys))return
  const stale='Somebody already took that.'
@@ -142,19 +143,25 @@ export function takeLoot(world,p,a,list,give,fail){
   if(keys&&!keys.includes(k))continue
   const n=all?items[k]:a.n
   if(b.weapon?.key===k){
-   const {grade,condition}=b.weapon,old=+p.gear[k]||(k==='sword'?1:0)
+   const {grade,condition}=b.weapon,old=+p.gear[k]||(k==='sword'&&p.issued?.sword?1:0)
    if(grade>old||grade===old&&condition>(p.condition?.[k]??100)){
+    if(!old&&!fits(p,k)){left=true;continue}
     p.gear[k]=grade;(p.condition??={})[k]=condition;newItem(p,k)
    }else{
     const part=k==='musket'||k==='pistol'?'gunparts':'tools'
     if(!give(p,{[part]:1})){left=true;continue}
     world.msg('You already have a better weapon. You recovered '+(part==='tools'?'tools':'gun parts')+'.','',p.id)
    }
+   if(!all&&p.gear[k]===grade&&p.condition?.[k]===condition&&a.slot!=null)placeInPack(p.lay,k,1,a.slot)
    delete b.weapon
   }else{
    const count=all&&k!=='gold'?Math.min(n,fits(p,k)):n
    if(!count||!give(p,{[k]:count})){left=true;continue}
    if(count<n)left=true
+   if(!all&&k!=='gold'){
+    if(a.cell!=null)lift(lay,a.cell,k,count)
+    if(a.slot!=null)placeInPack(p.lay,k,count,a.slot)
+   }
    items[k]-=count
    if(items[k])continue
   }

@@ -1,10 +1,11 @@
 // Where things lie in a pack, a chest or a hold. How many there are is counted
 // elsewhere; this only says which square each stack is in, so arranging can never
 // make or lose anything. A layout is a list of squares: null, or [what, how many].
+import {gearWeight} from './equipment.js'
 import {weights} from './goods.js'
 // The four supplies are carried like everything else.
 export const lightKit={dressing:1,stew:1,wedge:1,oil:1}
-export const weightOf=k=>weights[k]??0
+export const weightOf=k=>weights[k]??gearWeight(k)
 export const stackOf=k=>Object.hasOwn(lightKit,k)?24:100
 export const across=6
 const most=600,{min,max,floor,ceil}=Math

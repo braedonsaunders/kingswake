@@ -17,6 +17,7 @@ import {armour,armourKeys} from '../shared/armour.js'
 import {herbs} from '../shared/medicine.js'
 import {refined} from '../shared/refining.js'
 import {finds} from '../shared/materials.js'
+import {contents} from '../shared/equipment.js'
 import {settle} from '../shared/slots.js'
 import {tech,furniture,placementError} from '../shared/workshop.js'
 
@@ -61,7 +62,7 @@ export function stock(world,p){
   for(const [k,n] of Object.entries(kit[i].goods))b.goods[k]=Math.max(b.goods[k]||0,n)
   // One of each, unless they already have it on them.
   for(const k of kit[i].rack||[])if(!p.gear[k])(b.rack??={})[k]??=[1]
-  b.lay=settle(b.lay,b.goods);const load=loadOf(b.goods);if(load>chestSize(b))throw Error(b.label+' is too full: '+load)
+  b.lay=settle(b.lay,contents(b));const load=loadOf(b.goods);if(load>chestSize(b))throw Error(b.label+' is too full: '+load)
  })
  const missing=cargoKeys.filter(k=>!row.some(b=>b.goods[k]>0));if(missing.length)throw Error('Not in any chest: '+missing)
  for(const k in tech)if(k!=='roots')w.workshop.known[k]=true

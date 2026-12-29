@@ -8,7 +8,7 @@ import {roomFor,storesOf} from '../shared/townLife.js'
 import {district} from '../shared/streets.js'
 import {aboard} from '../shared/crewmates.js'
 import {cleanName,keyOf} from './crew.js'
-import {stow,draw,racked} from '../shared/gear.js'
+import {stow,draw,racked,contents,stowable,gearOf} from '../shared/gear.js'
 import {newItem} from '../shared/kit.js'
 
 export const goodsVersion=3
@@ -47,13 +47,13 @@ export function fillBalances(people,v){
 }
 export const good=k=>typeof k==='string'&&Object.hasOwn(cargoNames,k)
 const valid=b=>b&&typeof b==='object'&&!Array.isArray(b)&&Object.entries(b).every(([k,n])=>(good(k)||k==='gold')&&Number.isSafeInteger(n)&&n>=0)
-export const hold=s=>({goods:s.goods,limit:holdLimit(s)})
+export const hold=s=>({goods:s.goods,limit:holdLimit(s)-racked(s).length})
 const waiting=p=>({goods:p.held,limit:Infinity})
 export function store(w,h){
  const d=w.province.hearths[h.id]
  return {goods:d.stock,coins:d.stock,kept:d.kept,room:k=>roomFor(k,storesOf(w.province,h))}
 }
-export const pack=p=>({goods:p.goods,coins:p,worn:p.worn,gear:p.gear,weighted:400})
+export const pack=p=>({goods:p.goods,coins:p,worn:p.worn,gear:p.gear,issued:p.issued,weighted:400})
 const accounts=from=>Array.isArray(from)?from:[from.weighted||from.limit!=null||from.room?from:pack(from)]
 const amount=(a,k)=>k==='gold'?a.coins?.gold??0:a.goods[k]||0
 const spare=(a,k)=>Math.max(0,amount(a,k)-(a.kept?.[k]||0))
@@ -164,15 +164,17 @@ export function goodsAction(world,p,a){
 
 // Counts are authoritative. Settle each changed container once before sending
 // or saving it, and before a second user operates on a recently changed stack.
-const dirty=new WeakSet(),seen=new WeakSet()
+const dirty=new WeakSet(),seen=new WeakMap()
 function sync(owner,goods=owner.goods,field='lay'){
  if(!goods)return
- if(dirty.has(goods)||!seen.has(goods)){
-  owner[field]=layoutFor(owner[field],stacks(goods))
+ const equipment=field==='lay'?(owner.gear?gearOf(owner):owner.rack?racked(owner):[]):[]
+ const stamp=equipment.join(',')
+ if(dirty.has(goods)||seen.get(goods)!==stamp){
+  owner[field]=layoutFor(owner[field],field==='lay'&&equipment.length?contents(owner,goods):stacks(goods))
   if(field==='lay'&&owner.belt)for(const [i,k] of owner.belt.entries()){
    if(good(k)&&!goods[k])owner.belt[i]=null
   }
-  dirty.delete(goods);seen.add(goods)
+  dirty.delete(goods);seen.set(goods,stamp)
  }
  return owner[field]
 }
@@ -229,7 +231,7 @@ function endpoint(world,p,a,kind,list){
   if(kind==='hold'){owner=p.ship;account=hold(owner)}
   if(kind==='held'){field='heldLay';account=waiting(p)}
   if(kind==='store'){owner=w.province.hearths[ref.hold];account=store(w,townHere(w,p))}
-  if(kind==='chest'){owner=w.province.builds.find(b=>b.id===ref.id);account={goods:owner.goods,weighted:ref.weight}}
+  if(kind==='chest'){owner=w.province.builds.find(b=>b.id===ref.id);account={goods:owner.goods,weighted:ref.weight,rack:owner.rack}}
   if(kind==='pile'){owner=w.province.piles.find(o=>o.id===ref.id);account={goods:owner.goods,limit:Infinity}}
  }
  const lay=sync(owner,account.goods,field)
@@ -244,26 +246,34 @@ function operate(world,p,a,fail){
  if(!(p.hp>0))return
  if(a.op==='drop'){
   if(!q||q.row||q.deck||q.swim||p.flight)return fail('Stand on land first.')
-  if(!good(a.key)||!validN(a.n))return
+  if(!(good(a.key)||stowable(a.key))||!validN(a.n))return
   if(a.cell!==undefined&&!matches(sync(p),a.cell,a.key,a.n))return fail(stale)
   const pile=ground(w,q)
   if(!pile)return fail(noPile)
+  if(stowable(a.key)){
+   if(a.n!==1)return
+   const error=stow(p,pile,a.key)
+   if(error)return fail(error)
+   leave(w,p,pile)
+   return
+  }
   if(!move(p,{goods:pile.goods,limit:Infinity},{[a.key]:a.n}))return fail(stale)
   if(a.cell!==undefined)lift(p.lay,a.cell,a.key,a.n)
   leave(w,p,pile)
   return
  }
  const list=nearby(w,p)
- if(a.from==='loot'||a.at==='loot')return takeLoot(world,p,a,list,give,fail)
+ if(a.to==='loot')return fail('You can only take items from a body.')
+ if(a.from==='loot'||a.at==='loot'){sync(p);return takeLoot(world,p,a,list,give,fail)}
  const at=kind=>endpoint(world,p,a,kind,list)
  const missing='That container is no longer available. Move closer and try again.'
  const refused='The owner has not shared this town with you.'
- // Weapons and armour are not cargo. They go from one owner to the next as they are.
+ // Older clients still send these two verbs while a server is updating.
  if(a.op==='stow'||a.op==='draw'){
-  const chest=at('chest')?.owner;if(!chest)return fail(missing)
-  const error=(a.op==='stow'?stow:draw)(p,chest,a.key);if(error)return fail(error)
-  if(a.op==='draw')newItem(p,a.key)
-  return
+  const put=a.op==='stow'
+  if(!stowable(a.key))return
+  if(!put&&!at('chest')?.owner.rack?.[a.key])return fail('Somebody already took that.')
+  a={...a,op:'move',from:put?'pack':'chest',to:put?'chest':'pack',n:1}
  }
  if(a.op==='open'||a.op==='lock'){
   const chest=at('chest')?.owner
@@ -277,7 +287,7 @@ function operate(world,p,a,fail){
   const c=at(a.at)
   if(!c)return fail(missing)
   if(!c.mayTake)return fail(refused)
-  if(a.op==='sort')c.owner[c.field]=sorted(stacks(c.account.goods))
+  if(a.op==='sort')c.owner[c.field]=sorted(c.field==='lay'?contents(c.owner,c.account.goods):stacks(c.account.goods))
   else if(a.key!==undefined&&c.lay[a.from]?.[0]!==a.key||!arrange(c.lay,a.from,a.to,a.n))return fail(stale)
   return
  }
@@ -299,12 +309,36 @@ function operate(world,p,a,fail){
  if(!from||!to)return fail(missing)
  if(!from.mayTake)return fail(refused)
  const source=from.account,target=to.account
+ function transfer(k,i,slot){
+  if(a.to!=='pack'&&to.owner.rack?.[k])return 'There is one of those in there already.'
+  if(a.from==='held')return stale
+  if(a.from!=='pack'&&!from.owner.rack?.[k])return stale
+  if(a.to==='pack'&&p.gear[k])return 'You have one of those already.'
+  if(target.weighted&&!fits(to.owner,k,target.weighted))return 'There is not enough carrying capacity.'
+  if(a.to==='hold'&&!room(target,k))return 'There is no room in the hold.'
+  if(a.from==='pack'||a.to==='pack'){
+   const error=a.from==='pack'?stow(p,to.owner,k):draw(p,from.owner,k)
+   if(error)return error
+   if(a.to==='pack')newItem(p,k==='steel'?'sword':k)
+  }else{
+   ;(to.owner.rack??={})[k]=from.owner.rack[k]
+   delete from.owner.rack[k]
+  }
+  if(a.to==='hold')target.limit--
+  if(a.to==='chest')target.rack=to.owner.rack
+  dirty.add(source.goods);dirty.add(target.goods)
+  if(i!=null)lift(from.lay,i,k,1)
+  if(slot!=null)place(to.lay,k,1,slot)
+ }
+
  if(a.op==='all'){
-  if(a.keys!==undefined&&(!Array.isArray(a.keys)||!a.keys.every(good)))return
+  if(a.keys!==undefined&&(!Array.isArray(a.keys)||!a.keys.every(k=>good(k)||stowable(k))))return
   let moved=0,left=0
   for(const [i,s] of from.lay.entries()){
    if(!s||a.keys&&!a.keys.includes(s[0]))continue
-   const [k,n]=s,count=Math.min(n,room(target,k))
+   const [k,n]=s
+   if(stowable(k)){if(transfer(k,i))left++;else moved++;continue}
+   const count=Math.min(n,room(target,k))
    if(count>0&&move(source,target,{[k]:count})){
     lift(from.lay,i,k,count)
     moved+=count;left+=n-count
@@ -315,9 +349,13 @@ function operate(world,p,a,fail){
   if(left)fail('Moved '+moved+'. '+left+' did not fit.')
  }else{
   const {key:k,n,cell,slot}=a,all=a.all===true&&a.from==='pack'&&a.to==='store'
-  if(!all&&(!(good(k)||k==='gold')||!validN(n)))return
+  if(!all&&(!(good(k)||k==='gold'||stowable(k))||!validN(n)))return
   if(cell!==undefined&&!matches(from.lay,cell,k,n))return fail(stale)
   if(slot!==undefined&&(!square(slot)||k==='gold'))return
+  if(!all&&stowable(k)){
+   if(n!==1)return fail(stale)
+   const error=transfer(k,cell,slot);if(error)return fail(error)
+  }else{
   const bundle=all?{...p.goods}:{[k]:n}
   if(!move(source,target,bundle))return fail('Check the quantity and the space available.')
   if(!all){
@@ -325,7 +363,8 @@ function operate(world,p,a,fail){
    if(slot!==undefined)place(to.lay,k,n,slot)
   }
  }
- if(a.from==='pile'&&!loadOf(source.goods))w.province.piles=w.province.piles.filter(o=>o.id!==a.id)
+ }
+ if(a.from==='pile'&&!loadOf(source.goods)&&!racked(from.owner).length)w.province.piles=w.province.piles.filter(o=>o.id!==a.id)
 }
 
 // Cargo already in transit belongs to the town even if its last free bay

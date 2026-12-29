@@ -14,7 +14,7 @@ import {collision} from '../shared/ram.js'
 import {seaShot,tickWrecks,trafficNear,damageBoat} from './marine.js'
 import {unsold,osricLine} from '../shared/firstLight.js'
 import {release,takeStation,stations,pace} from './stations.js'
-import {holdLimit,loadOf} from '../shared/goods.js'
+import {holdLimit,shipLoad} from '../shared/goods.js'
 import {give as credit,pay as debit,reward as award,exchange,captain,prize as splitPrize} from './goods.js'
 import {emptyGoods} from './goods.js'
 import {crowns} from '../shared/purse.js'
@@ -225,7 +225,7 @@ function yard(world,p,a){
   const error=commissionError(world,p,d);if(error)return fail(error)
   const {hull,fit}=d,other=hull!==s.hull
   const load=other?p.ships.find(o=>o.hull===hull):s
-  if(load&&(holdLimit({...d,bill:load.bill})<loadOf(load.goods)||specs(d).cargo<(load.bill?.cargo||0)))return fail('Unload goods or release freight before reducing the hold.')
+  if(load&&(holdLimit({...d,bill:load.bill})<shipLoad(load)||specs(d).cargo<(load.bill?.cargo||0)))return fail('Unload goods or release freight before reducing the hold.')
   debit(p,{gold:d.cost});s.owned.push(...d.items)
   ;(s.plans??={})[s.hull]=design(s)
   if(other)commission(world,p,d)
@@ -249,7 +249,7 @@ function yard(world,p,a){
   s.refill=!s.refill
  }else if(a.op==='charter'&&port&&!s.bill&&port.id!==s.port){
   const h=specs(s)
-  if(loadOf(s.goods))return fail('Unload your goods before taking a freight charter.')
+  if(shipLoad(s))return fail('Unload your goods before taking a freight charter.')
   s.bill={from:s.port,to:port.id,cargo:h.cargo,pay:travelCredit(h,isPort(s.port)&&isPort(port.id)?distanceKm(s.port,port.id)*1000:range(s,port))}
   msg(world,s,'Freight sealed for '+port.name,'cargo')
  }else if(a.op==='release'&&s.bill){

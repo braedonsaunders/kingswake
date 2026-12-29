@@ -53,7 +53,7 @@ test('shields: everyone has the oak one, and a better one spares the arm',()=>{
 test('put on and take off, and only what one owns',()=>{
  const g=new World(),p=g.add('one','Ash');const w=(kind,o)=>kitAction(g,p,{type:'wear',kind,...o})
  w('coat');assert.equal(p.worn.body,undefined)
- p.gear.coat=1;w('coat');assert.equal(p.worn.body,'coat');assert.equal(burden(p).weight,burden({...p,worn:{}}).weight+makes.mail.weight*.45)
+ p.gear.coat=1;w('coat');assert.equal(p.worn.body,'coat');assert.equal(burden(p).weight,burden({...p,worn:{}}).weight);assert.equal(burden(p).weight-burden({...p,gear:{...p.gear,coat:0}}).weight,makes.mail.weight*.45)
  w('coat');assert.equal(p.worn.body,null);w('constructor');w('axe');w(null);assert.deepEqual(Object.keys(p.worn),['body'])
  p.gear.targe=1;w('targe');assert.equal(p.worn.shield,'targe');w('targe');assert.equal(wornOf(p,'shield'),'buckler')
  const again=new World(JSON.parse(JSON.stringify(g.save()))).add('one','Ash');assert.equal(again.gear.coat,1)

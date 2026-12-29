@@ -21,6 +21,8 @@ function lake(){
 
 test('walking, gathering, exchanging and moving mixed cargo use one weight budget',()=>{
  const {a,world,heard}=lake()
+ assert.equal(fits(a,'food'),776)
+ a.issued={} // Check the raw carrying limits without the 10 units of starter tools.
  assert.equal(fits(a,'food'),796)
  assert.ok(pay(a,{food:4}))
  assert.deepEqual(burden(a),{weight:0,free:200,most:400,slow:0})
@@ -48,6 +50,7 @@ test('rewards fit the pack, then the ship at this pier, then wait at any market'
  assert.equal(holdLimit({...a.ship,hull:'trader'}),800)
  a.ship.bill={cargo:1}
  assert.equal(holdLimit(a.ship),100)
+ a.issued={}
  give(a,{wood:198});reward(world,a,{gold:6,wood:107})
  assert.deepEqual([a.gold,a.goods.wood,a.ship.goods.wood,a.held.wood],[6,199,100,6])
  assert.ok(heard.some(m=>m.text==='Your pack is full. 6 timber are waiting for you at any harbour market.'))
@@ -321,4 +324,66 @@ test('weapons and armour go into a chest as good and as worn as they were, and c
  world.action(a,{type:'expedition',op:'salvage',id});assert.ok(w.province.builds.includes(box));assert.match(heard.at(-1).text,/weapons and armour/i)
  act(a,'draw',{id,key:'coat'});assert.equal(a.gear.coat,3);assert.equal(box.rack,undefined)
  world.action(a,{type:'expedition',op:'salvage',id});assert.ok(!w.province.builds.includes(box))
+})
+
+test('every tool, weapon, armour piece and stack uses one move, one slot and one capacity',async()=>{
+ const {contents,gearOf,gearWeight,starter}=await import('../shared/equipment.js')
+ const {armourKeys,armour}=await import('../shared/armour.js')
+ const {arms}=await import('../shared/weapons.js'),{guns}=await import('../shared/arms.js')
+ const {world,w,a,left,stand,act}=lake(),box=chest(w,a,left,'largeChest')
+ const kit=[...Object.keys(starter),'drill','steel','bayonet','glass','bow',...Object.keys(arms),...Object.keys(guns),...armourKeys.filter(k=>!armour[k].free)]
+ for(const k of kit)if(!starter[k])a.gear[k]=2
+ assert.deepEqual(gearOf(a).sort(),kit.sort())
+ for(const k of kit)assert(gearWeight(k)>0,k)
+ a.condition={pistol:63};a.worn={body:'coat'}
+ const pile={id:++w.serial,x:left.x,y:4,z:left.z+2,goods:{...emptyGoods(),wood:1}}
+ w.province.piles.push(pile)
+ for(const [at,owner] of [['hold',a.ship],['chest',box],['pile',pile],['store',w.province.hearths[left.id]]]){
+  stand(a,at==='hold'?null:left)
+  const ref=nearby(w,a).find(c=>c.at===at)
+  assert(ref,at)
+  for(const key of [...kit,...cargoKeys]){
+   const gear=kit.includes(key)
+   if(!gear){assert(give(a,{[key]:1}),key)}
+   world.snap()
+   const qty=o=>contents(o,o.stock||o.goods)[key]||0,have=qty(a),old=qty(owner)
+   const cell=a.lay.findIndex(s=>s?.[0]===key)
+   assert(cell>=0,at+' '+key)
+   const send=(from,to,i,slot)=>act(a,'move',{id:ref.id,hold:ref.hold,from,to,key,n:1,cell:i,slot})
+   send('pack',at,cell,91);world.snap()
+   assert.equal(qty(a),have-1,at+' '+key);assert.equal(qty(owner),old+1)
+   assert.deepEqual(owner.lay[91],[key,1])
+   if(key==='coat')assert(!a.worn.body)
+   send(at,'pack',91,cell);world.snap()
+   assert.equal(qty(a),have,at+' '+key);assert.equal(qty(owner),old)
+   assert.equal(a.lay[cell][0],key)
+   if(!gear)assert(pay(a,{[key]:1}))
+  }
+  assert.equal(a.gear.pistol,2);assert.equal(a.condition.pistol,63)
+ }
+ assert.equal(a.issued.pick,1);assert(!a.gear.pick)
+})
+
+test('drop, take all, sorting, reload, capacity and stale requests also cover equipment',()=>{
+ const {world,w,a,left,stand,act}=lake(),box=chest(w,a,left),id=box.id
+ stand(a,left)
+ a.gear.musket=3;a.condition={musket:53};a.gear.jerkin=2
+ box.goods.wood=199
+ act(a,'move',{from:'pack',to:'chest',key:'musket',id,n:1})
+ assert.equal(box.rack,undefined)
+ act(a,'move',{from:'chest',to:'pack',key:'wood',id,n:3})
+ act(a,'all',{from:'pack',to:'chest',id,keys:['musket','jerkin']})
+ assert.deepEqual(box.rack,{musket:[3,53]})
+ assert.equal(a.gear.jerkin,2)
+ act(a,'sort',{at:'chest',id})
+ const saved=new World(JSON.parse(JSON.stringify(world.save())))
+ const chestAfter=saved.w.province.builds.find(b=>b.id===id)
+ assert.deepEqual(chestAfter.rack,box.rack);assert.equal(tally(chestAfter.lay).musket,1)
+ act(a,'all',{from:'chest',to:'pack',id,keys:['musket']})
+ act(a,'drop',{key:'musket',n:1})
+ const pile=w.province.piles.at(-1)
+ assert.deepEqual(pile.rack,{musket:[3,53]})
+ act(a,'take',{id:pile.id});act(a,'take',{id:pile.id})
+ assert.equal(a.gear.musket,3);assert.equal(a.condition.musket,53)
+ assert.equal(w.province.piles.length,0)
 })

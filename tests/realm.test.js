@@ -252,6 +252,7 @@ test('Houses levy duties, accept relief, honor settlement deeds and supply real 
  }
  assert.equal(sealCount(r),18)
  port(b,'west')
+ b.goods.wood=0 // Leave room after collecting gear in every town.
  b.goods.dressing=23
  act(b,'order')
  assert.equal(b.goods.dressing,25)

@@ -2,7 +2,7 @@
 // the lake the difference lies. One press buys or sells.
 import './marketBook.css'
 import {board,wares,costs,pays,afford,news,word,trades,role,best,dayOf,lot} from '../shared/market.js'
-import {holdLimit,loadOf,holdHere,burden,fits} from '../shared/goods.js'
+import {holdLimit,shipLoad,holdHere,burden,fits} from '../shared/goods.js'
 import {shores,distanceKm} from '../shared/realm.js'
 import {icon} from './icons.js'
 const {min,max,round}=Math
@@ -22,9 +22,9 @@ function hint(w,p,id,r,have){
 }
 export const dealButton=(attr,value,op,k,n,label,crowns,why)=>`<button class="mk-deal" ${attr}="${value}" ${why||!crowns?'disabled':''} ${why?`title="${why}"`:''} aria-label="${op==='buy'?'Buy':'Sell'} ${n} ${wares[k].name}${crowns?' for '+crowns+' crowns':''}"><span>${label}</span><i>${crowns?crown(crowns):'–'}</i></button>`
 const button=(op,k,n,...rest)=>dealButton('data-realm',`trade ${op} ${k} ${n}`,op,k,n,...rest)
-export const spaceFor=(w,p,k,ship=holdHere(w,p))=>fits(p,k)+(ship?max(0,holdLimit(ship)-loadOf(ship.goods)):0)
+export const spaceFor=(w,p,k,ship=holdHere(w,p))=>fits(p,k)+(ship?max(0,holdLimit(ship)-shipLoad(ship)):0)
 export function purseLine(w,p,ship=holdHere(w,p),load=burden(p)){
- return `<div class="mk-purse"><span>${icon('gold')}<b>${p.gold}</b> crowns</span><span${load.weight>load.free?' class="mk-heavy"':''}>Pack <b>${round(load.weight)}</b> of ${load.free}${load.weight>load.free?', overloaded':''}</span>${ship?`<span>Hold of the ${ship.name} <b>${loadOf(ship.goods)}</b> of ${holdLimit(ship)}</span>`:'<span class="mk-dim">Your ship is not at this pier</span>'}</div>`
+ return `<div class="mk-purse"><span>${icon('gold')}<b>${p.gold}</b> crowns</span><span${load.weight>load.free?' class="mk-heavy"':''}>Pack <b>${round(load.weight)}</b> of ${load.free}${load.weight>load.free?', overloaded':''}</span>${ship?`<span>Hold of the ${ship.name} <b>${shipLoad(ship)}</b> of ${holdLimit(ship)}</span>`:'<span class="mk-dim">Your ship is not at this pier</span>'}</div>`
 }
 export function marketPage(w,p,id){
  const ship=holdHere(w,p),space=k=>spaceFor(w,p,k,ship)

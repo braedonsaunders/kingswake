@@ -8,7 +8,7 @@ import {findNames,findWeights} from './materials.js'
 // Read-only views for prices, recipes and the inventory. Only the server moves goods.
 import {townHere,manages,stockOf,roomFor,storesOf} from './stores.js'
 export {manages,townHere,stockOf,purse,carried,suppliesAt} from './stores.js'
-import {wearing} from './armour.js'
+import {carriedWeight,gearWeight,racked} from './equipment.js'
 import {works,jettyEnd} from './works.js'
 import {specs} from './navy.js'
 
@@ -19,16 +19,18 @@ export const loadOf=goods=>cargoKeys.reduce((sum,k)=>sum+(goods?.[k]||0),0)
 export const weights={...refinedWeights,...mealWeights,...medicineWeights,...findWeights,...gearWeights,wood:2,stone:3,ore:3,food:.5,fish:.5,grain:1,sugar:1,cloth:1.5,furs:1.5,tools:2,dressing:1,stew:1,wedge:1,oil:1,powder:.25,shot:.5,gunparts:1.5}
 export function burden(p){
  // Whatever somebody has on their back is carried as well.
- const weight=cargoKeys.reduce((n,k)=>n+weights[k]*(p.goods?.[k]||0),p.worn?wearing(p).weight:0)
+ const weight=cargoKeys.reduce((n,k)=>n+weights[k]*(p.goods?.[k]||0),carriedWeight(p))
  const free=benefit(p,'carry')?250:200,most=400
  return {weight,free,most,slow:Math.min(1,Math.max(0,(weight-free)/(most-free)))}
 }
 export function fits(p,k,limit=400){
- if(!Object.hasOwn(weights,k))return 0
+ const unit=Object.hasOwn(weights,k)?weights[k]:gearWeight(k)
+ if(!(unit>0))return 0
  const {weight}=burden(p)
- return Math.max(0,Math.floor((limit-weight+1e-9)/weights[k]))
+ return Math.max(0,Math.floor((limit-weight+1e-9)/unit))
 }
 export const pileDistance=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z,a.y-b.y)
+export const shipLoad=s=>loadOf(s.goods)+racked(s).length
 export const holdLimit=s=>Math.max(0,specs(s).cargo-(s.bill?.cargo||0))*crateSize
 export function harbourHere(w,p){
  if(!p.travel)return !p.mate&&!p.ship.active?p.ship.port:null
@@ -81,7 +83,7 @@ export function nearby(w,p){
   const distance=!q?0:pier?pileDistance(q,pier):Infinity
   if(!q||holdHere(w,p)&&distance<=12){
    const limit=holdLimit(s)
-   add('hold',s.name+' · Hold',s.goods,distance,{lay:s.lay,limit,room:()=>Math.max(0,limit-loadOf(s.goods))})
+   add('hold',s.name+' · Hold',s.goods,distance,{lay:s.lay,rack:s.rack,limit,room:()=>Math.max(0,limit-shipLoad(s))})
   }
  }
  if(!q)return here
@@ -95,7 +97,7 @@ export function nearby(w,p){
   if(d<=7){
    const {gold,...goods}=stockOf(w,h),capacity=storesOf(v,h)
    const lay=v.hearths?.[h.id]?.lay||h.lay
-   add('store',h.name+' · Store',goods,d,{hold:h.id,lay,mayTake:manages(h,p),room:k=>Math.max(0,roomFor(k,capacity)-goods[k])})
+   add('store',h.name+' · Store',goods,d,{hold:h.id,lay,rack:v.hearths?.[h.id]?.rack||h.rack,mayTake:manages(h,p),room:k=>Math.max(0,roomFor(k,capacity)-(goods[k]||0))})
   }
  }
  for(const b of v.builds){
@@ -106,7 +108,7 @@ export function nearby(w,p){
  }
  for(const o of v.piles){
   const d=pileDistance(q,o)
-  if(d<=3)add('pile','Pile · '+o.by,o.goods,d,{id:o.id,lay:o.lay})
+  if(d<=3)add('pile','Pile · '+o.by,o.goods,d,{id:o.id,lay:o.lay,rack:o.rack})
  }
  return here.sort((a,b)=>a.d-b.d)
 }

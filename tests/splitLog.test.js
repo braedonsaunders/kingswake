@@ -8,7 +8,8 @@ for(const [k,n] of [['maple',1],['gum',2]])test('a pack with space for only the 
  const x=-19640,z=-770,y=lake.atlas.height(x,z)
  p.travel={x,z,y,yaw:0,pitch:-.3,steps:0}
  p.tool='axe';delete p.district;w.time=790
- p.goods.wood=193
+ const start=(388-burden(p).weight)/2
+ p.goods.wood=start
  assert.equal(burden(p).weight,388)
  const logs=w.province.logs
  logs.last={id:'last',x,z:z-2.35,y,dx:0,dz:-1,at:780,hits:1,wood:6,[k]:n}
@@ -20,11 +21,11 @@ for(const [k,n] of [['maple',1],['gum',2]])test('a pack with space for only the 
  take()
  assert.equal(pile.goods.wood,6)
  assert.equal(pile.goods[k],n)
- assert.equal(p.goods.wood,193)
+ assert.equal(p.goods.wood,start)
  assert.equal(p.goods[k],0)
  p.goods.wood--;w.time+=2;take()
  assert.equal(w.province.piles.length,0)
  take()
- assert.equal(p.goods.wood,198)
+ assert.equal(p.goods.wood,start+5)
  assert.equal(p.goods[k],n)
 })

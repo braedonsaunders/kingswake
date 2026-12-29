@@ -102,10 +102,6 @@ body.ledger-on #dialog>.panel.wide.iv-shell:not(.lakebook){padding:clamp(7px,1.6
 body.ledger-on .iv{height:100%;min-height:0;grid-template-rows:minmax(0,1fr) auto;column-gap:clamp(16px,2.6vw,58px)}
 body.ledger-on .iv .iv-side{min-height:0;max-height:none}
 body.ledger-on .iv .iv-grid{height:100%;min-height:0;grid-auto-rows:max(60px,calc((100% - 20px)/5))}
-body.ledger-on .iv.racked .iv-grid{grid-auto-rows:clamp(60px,9.8vh,116px)}
-body.ledger-on .iv.geared .iv-right{grid-template-rows:36px 38px minmax(0,.8fr) minmax(0,1.3fr)}
-body.ledger-on .iv.geared .iv-right .iv-strip{display:flex;min-height:0;flex-direction:column}
-body.ledger-on .iv.geared .iv-right .iv-row{height:auto;flex:1;min-height:0}
 body.ledger-on .iv .iv-dial.me{height:clamp(165px,25vh,300px)}
 body.ledger-on .iv .iv-cell{scroll-margin:4px}
 body.ledger-on .iv .iv-cell.on{border-color:#8de1c7;background-color:#195c51;box-shadow:inset 0 0 0 2px #8de1c7}
