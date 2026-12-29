@@ -94,10 +94,20 @@ export const iceColour=`
    vec2 wind=mat2(.84,.54,-.54,.84)*place;
    vec2 broad=texture2D(turbulence,place/492.).rg-.5;
    float fleck=texture2D(turbulence,place/3.2).g;
-   float row=texture2D(turbulence,wind*vec2(.008,.031)+broad).r;
-   float sift=texture2D(turbulence,wind*vec2(.029,.09)+broad*.83).g;
+   float nearIce=1.-smoothstep(24.,51.,r);
+   vec4 band=texture2D(turbulence,wind*vec2(.008,.031)+broad*(1.-.97*nearIce));
+   float row=band.r;
+   vec4 grain=texture2D(turbulence,wind*vec2(.029,.09)+broad*(.83-.81*nearIce));
+   float sift=grain.g;
    float drift=.47*broad.x+.72*(row-.5)+.41*(sift-.5)+.077*(fleck-.5);
+   // Far drifts describe the lake. Close in, the wind scours a few
+   // flat patches clear between sastrugi lying across its direction.
+   // Reuse those same four samples, with no time or wave displacement.
    float snow=smoothstep(-.22,.13,drift+.12-.22*thaw);
+   float bare=.66*(band.b-.5)+.22*(row-.5)+.37*broad.x+.05*(fleck-.5);
+   snow=mix(snow,smoothstep(-.19,-.097,bare-.155*thaw),nearIce);
+   float ripple=sin(wind.y*8.5+.7*sin(wind.x*1.14)+3.7*band.b+2.2*grain.b);
+   float ridges=(ripple*(.012+.054*grain.b)+.075*(sift-.5))*(1.-smoothstep(8.,30.,r));
    float crust=smoothstep(.0,.092,packIce);
    float facingIce=max(0.,eye.y);
    vec3 china=mix(vec3(.029,.056,.054),vec3(.147,.164,.173),thaw);
@@ -108,8 +118,8 @@ export const iceColour=`
    vec2 crack=abs(fract(plane+sin(plane.yx*.79)*.24)-.5);
    float line=min(crack.x,crack.y);
    float width=.0014+min(.024,fwidth(line));
-   china*=1.-.75*(1.-smoothstep(.0,width,line))*(1.-smoothstep(6.,45.,r));
-   vec3 sheet=mix(china,vec3(.825,.856,.87)*(.935+.14*drift+.066*fleck),snow*(.62+.38*crust));
+   china+=vec3(.43,.52,.55)*(1.-smoothstep(.0,width,line))*(1.-smoothstep(7.,44.,r));
+   vec3 sheet=mix(china,vec3(.825,.856,.87)*(.935+mix(.14*drift,ridges,nearIce)+.066*fleck),snow*(.62+.38*crust));
    sheet*=vec3(.023,.036,.055)+day*vec3(.44,.495,.575)+radiance*max(.0,lightDir.y)*lakeShadow()*.31;
    sheet+=vec3(.105,.13,.15)*(.085+day)*pow(1.-facingIce,4.)*(1.-snow)*(.56+.55*thaw);
    float fog=range*visibility;

@@ -6,9 +6,9 @@ import {vehicle} from '../shared/transport.js'
 import {iceHeight} from '../shared/ice.js'
 
 for(const kind of (process.env.SHOTS||'plane,car,carriage,buggy,horse,hole,July,August').split(',')){
- const meadow=kind==='July'||kind==='August'
+ const meadow=['June','July','August','September','October'].includes(kind)
  const game=await voyage('ice-life',({p,ashore,world,w})=>{
-  p.first={s:5};w.time=680;w.yearStart=yearStartFor(w.time,meadow?(kind==='July'?7:8):1,meadow?11:7)
+  p.first={s:5};w.time=680;w.yearStart=yearStartFor(w.time,meadow?6+['June','July','August','September','October'].indexOf(kind):1,meadow?11:7)
   w.fleet.enemies=[]
   if(meadow){ashore(-19640,-775,world.atlas.height(-19640,-775),-1);return}
   const q={x:-21760,z:kind==='plane'?321:kind==='car'?601:400,y:iceHeight,yaw:Math.PI}
@@ -62,6 +62,8 @@ for(const kind of (process.env.SHOTS||'plane,car,carriage,buggy,horse,hole,July,
    }else{
     const moving=await untilDrive(v=>v.z>(kind==='car'?613:412))
     assert(moving.onIce&&moving.y===iceHeight)
+    assert(await page.evaluate(()=>kw.scenery.getObjectByName('Tracks in snow')?.count>2))
+    if(kind!=='car')await snap(kind+'-tracks')
     await pad.push('R',.9,.08,740)
     await wait(130)
     await snap(kind)

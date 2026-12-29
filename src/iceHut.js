@@ -47,12 +47,30 @@ export function iceHut(){
  // Blue-black water, thin inner wall, and a rough collar of ice chips.
  const water=new T.Mesh(new T.CircleGeometry(.438,48),new T.MeshBasicMaterial({color:0x0e282d}))
  water.rotation.x=-Math.PI/2;water.position.set(0,.011,-1.45);root.add(water)
- ring(0x4b6970,0,.012,-1.45,.438,.028,2)
- ring(0xa7c5ce,0,.027,-1.45,.487,.049,2)
- for(let i=0;i<52;i++){
-  const a=2.4*i,r=.46+.1*Math.sin(i*1.75)**2
-  box(i%5===0?0x8daeb8:snow,r*Math.cos(a),.029,-1.45+r*Math.sin(a),.068,.055+.035*Math.sin(a),.085,a)
+ ring(0x36454b,0,.012,-1.45,.437,.016,2)
+ // A single sloping bank of slush, with a cylindrical wet inner
+ // face. Vary the outer width independently of the height of the lip.
+ const pos=[],rgb=[],index=[]
+ for(let i=0;i<96;i++){
+  const a=i*Math.PI/48,c=Math.cos(a),s=Math.sin(a)
+  const h=.045+.012*Math.sin(5*a)+.009*Math.cos(11*a)+.006*Math.cos(25*a)
+  const w=.12+.042*Math.cos(4*a)+.016*Math.sin(13*a)+.01*Math.cos(21*a)
+  for(const [r,y,t] of [[.428,.005,.17],[.429,h*.7,.39],[.442,h,.79],[.445+w*.36,h*1.13,.93],[.45+w,-.004,.86]]){
+   pos.push(r*c,y,r*s-1.45)
+   rgb.push(.91*t,.95*t,t)
+  }
+  for(let j=0;j<4;j++){
+   const l=i*5+j,r=(i+1)%96*5+j
+   index.push(l,r,l+1,r,r+1,l+1)
+  }
  }
+ const rim=new T.BufferGeometry()
+ rim.setIndex(index)
+ rim.setAttribute('position',new T.Float32BufferAttribute(pos,3))
+ rim.setAttribute('color',new T.Float32BufferAttribute(rgb,3))
+ rim.computeVertexNormals()
+ const lip=new T.Mesh(rim,new T.MeshLambertMaterial({vertexColors:true}))
+ lip.receiveShadow=true;root.add(lip)
  finish()
  return root
 }

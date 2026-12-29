@@ -146,7 +146,7 @@ function shoreMaterial(chart,firepit,roads){
     soil(L_MUD,grid.xz,left*crop*mix(.3,.95,ploughed),mix(vec3(1.05,.86,.66),vec3(1.22,.98,.76),rows)*mix(1.,.72+.4*rows,ploughed));
     soil(L_GRASS,grid.xz,left*crop*(1.-ploughed*(1.-line))*mix(.62+.38*rows,.3+.7*rows,stubble),mix(mix(vec3(.86,.98,.46),vec3(1.72,1.45,.86),max(stubble,wheaten*.8)),vec3(.8,.95,.5),line));
     left*=1.-crop*.96;
-    vec3 grassLight=mix(vec3(.53,1.13,.67),vec3(1.12,.97,.82),dryGrass);
+    vec3 grassLight=mix(vec3(.56,1.11,.73),vec3(1.12,.97,.82),dryGrass);
     soil(L_GRASS,grid.xz,left*lea*.95,mix(vec3(.95,1.02,.55),vec3(1.5,1.3,.68),smoothstep(.35,.65,mid.b))*grassLight);
     soil(L_TRAIL,grid.xz,left*lea*smoothstep(.62,.74,mid.r*.6+needles.a*.4)*.45,vec3(.58,.5,.38));
     left*=1.-lea*.94;

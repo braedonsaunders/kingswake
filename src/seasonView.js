@@ -22,7 +22,9 @@ export function seasonView(w){
  if(sample===t&&w.yearStart===offset)return
  sample=t;offset=w.yearStart
  const d=dayOfYear(w),state=seasonAt(w)
- meadow.value=Math.max(0,Math.min(1,(d-84)/12))
+ // Mostly green through August, then pale seed heads and dry stems.
+ const ripening=Math.max(0,Math.min(1,(d-84)/24))
+ meadow.value=.1+.9*ripening*ripening*ripening
  const spring=1-Math.min(1,Math.abs(d-55)/13)
  const r=Math.round(state.leaves*26)+Math.round(state.bare*33)*40+Math.round(state.snow*24)*2000+Math.round(spring*12)*60000
  weathering={...state,spring,revision:r}

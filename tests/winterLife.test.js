@@ -125,3 +125,35 @@ test('winter farm work, wildlife, fishing boats and warm clothes follow the same
  w.yearStart=yearStartFor(w.time,1,7);checkIce({atlas:chart,w,active:new Map()})
  assert(!boatById(chart,one.id))
 })
+
+test('snow tracks share one bounded batch, split across teleports and fade after the driver stops',async()=>{
+ const {snowTracks}=await import('../src/snowTracks.js')
+ const {Scene,Group}=await import('three')
+ const scene=new Scene(),tracks=snowTracks(scene),horse={root:new Group(),yaw:0},car={root:new Group(),yaw:0}
+ const batch=scene.getObjectByName('Tracks in snow')
+ function sample(t){
+  tracks.pass(horse,{kind:'horse',v:7},t)
+  tracks.pass(car,{kind:'car',v:12},t)
+  tracks.finish(t)
+ }
+ sample(0)
+ horse.root.position.z=-2
+ car.root.position.z=-1
+ sample(.1)
+ assert(batch.visible&&batch.count>=5)
+ assert([...batch.instanceColor.array].some((n,i)=>i%3===1&&n===1))
+ const count=batch.count
+ car.root.position.z-=1000
+ sample(.2)
+ assert.equal(batch.count,count)
+ for(let k=1;k<=500;k++){
+  horse.root.position.z-=.48
+  car.root.position.z-=.7
+  sample(.2+k/20)
+ }
+ assert.equal(scene.children.length,1)
+ assert.equal(batch.count,batch.instanceMatrix.count)
+ tracks.finish(36)
+ assert.equal(batch.count,0)
+ assert(!batch.visible)
+})

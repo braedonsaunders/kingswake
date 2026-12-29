@@ -86,7 +86,7 @@ function animate(material,clock,kind){
         .replace('worldPosition = instanceMatrix * worldPosition;', '$&\nworldPosition.xyz += drift;'))
     if(kind==='BLADE'&&material.isMeshLambertMaterial){
       shader.uniforms.dryGrass=meadow
-      shader.vertexShader='uniform float dryGrass;\n'+shader.vertexShader.replace('#include <color_vertex>','#include <color_vertex>\n vColor.rgb*=mix(vec3(.53,1.12,.78),vec3(1.24,.9,.7),dryGrass);')
+      shader.vertexShader='uniform float dryGrass;\n'+shader.vertexShader.replace('#include <color_vertex>','#include <color_vertex>\n vColor.rgb*=mix(vec3(.56,1.09,.8),vec3(1.24,.9,.7),dryGrass);')
     }
     if(kind==='WOOD'||kind==='BOWS'){
       shader.uniforms.survey=clock.survey

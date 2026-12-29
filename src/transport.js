@@ -1,3 +1,4 @@
+import {snowTracks} from './snowTracks.js'
 import {bearingIce,iceHeight} from '../shared/ice.js'
 import {tied} from '../shared/floatplane.js'
 import {ridePanel} from './ridePanel.js'
@@ -36,7 +37,7 @@ export function transport(g,{note,send}){
  let last=-10,lastGo=0,lastTurn=0,look=0,lift=0,handle=null,beat=0,ride=null
  const list=()=>Object.values(g.w.province.vehicles||{})
  const current=()=>g.w.province.vehicles?.[g.walker?.ride]
- let pending=null
+ let pending=null,tracks
  const take=id=>send('transport',{op:'take',id})
  function hold(){
   if(!pending)return
@@ -142,12 +143,15 @@ export function transport(g,{note,send}){
     g.sound.emit?.(v.onIce?'step-gravel':'splash',{v:.8,at:a})
    }
    m.air=v.air
+   if(v.onIce&&moving&&d<60)(tracks??=snowTracks(scene)).pass(m,v,g.clock)
+   else if(!v.onIce||d>=60)m.track=null
    m.update(player,g.clock,dt,v,mine?0:d,!plane&&!v.onIce&&moving&&track(a.x,a.z)&&!(g.weather?.rain>.1),g.day)
    if(mine){
     ride=m;ride.dt=dt
     Object.assign(g.walker,{x:a.x,y:a.y+(plane?1:0),z:a.z,yaw:m.yaw})
    }
   }
+  tracks?.finish(g.clock)
   for(const [id,m] of drawn)if(!visible.has(id)){m.dispose();drawn.delete(id)}
  }
  function camera(cam,chart){

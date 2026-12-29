@@ -96,7 +96,7 @@ const vertex=common+/* glsl */`
    float w=W*s*1.1,h=9.8*s,up=h*cos(a)+w*1.5*sin(a);
    world=stand.xyz+vec3(0.,5.6*s-.04,0.)-cameraPosition+across*q.x*w+upward*(tuft.y*up-w*.75*sin(a));
    ground=world.xz;high.x=mix(.42,.95,tuft.y);tint=dye.rgb*kind.z*1.6;
-   if(meadowGrass>.5)tint*=mix(vec3(.49,1.13,.73),vec3(1.14,.93,.71),dryGrass);
+   if(meadowGrass>.5)tint*=mix(vec3(.52,1.09,.78),vec3(1.14,.93,.71),dryGrass);
    tuft.z=fract(kind.y*7.+seed);
   }
   #else
