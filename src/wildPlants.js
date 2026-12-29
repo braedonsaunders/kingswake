@@ -2,6 +2,7 @@ import {meadow} from './seasonView.js'
 import * as T from 'three'
 import {pruning} from './canopy.js'
 import {leafy} from './foliage.js'
+import {whim} from './woodlandWind.js'
 
 export const tau=Math.PI*2
 
@@ -43,7 +44,8 @@ const breeze = /* glsl */`
     }
     #ifdef BLADE
       // Blades hand over to the pictures of tufts further out.
-      float distanceFade=smoothstep(grassRange.z-4.5,grassRange.z-.6,length(offset.xz));
+      // Each does it where its own picture comes up, and a little after.
+      float distanceFade=gone(whim(root.xz),grassRange.z*.38,grassRange.z*.94,grassRange.z*.18,length(offset.xz));
       drift.y-=tip*height*distanceFade;
     #else
       // Ease the outer band under the ground before a batch is recycled.
@@ -79,7 +81,7 @@ function animate(material,clock,kind){
     shader.uniforms.windTime=clock.time
     shader.uniforms.contact=clock.contact
     shader.uniforms.grassRange=clock.grassRange
-    shader.vertexShader='uniform float windTime; uniform vec3 contact; uniform vec3 grassRange;\n'+shader.vertexShader
+    shader.vertexShader='uniform float windTime; uniform vec3 contact; uniform vec3 grassRange;\n'+whim+shader.vertexShader
       .replace('#include <project_vertex>',breeze+T.ShaderChunk.project_vertex
         .replace('mvPosition = instanceMatrix * mvPosition;', '$&\nmvPosition.xyz += drift;'))
       .replace('#include <worldpos_vertex>',T.ShaderChunk.worldpos_vertex

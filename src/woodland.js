@@ -71,11 +71,23 @@ function ring(root,span,radius,create){
    pending.pop()
    t.work=null
    t.mesh=step.value
-   if(t.mesh)root.add(t.mesh)
+   if(t.mesh){
+    root.add(t.mesh)
+    // Tufts that were not ready in time come up one by one all over the tile.
+    if(t.mesh.geometry.isInstancedBufferGeometry&&t.heights){t.all=t.mesh.geometry.instanceCount;t.since=performance.now();young.add(t)}
+   }
    revision++
   }
  }
- return {scan,fill,cache,pending,get revision(){return revision}}
+ const young=new Set()
+ function grow(now){
+  for(const t of young){
+   const k=Math.min(1,(now-t.since)/900)
+   if(t.mesh.geometry.instanceCount!==undefined)t.mesh.geometry.instanceCount=Math.ceil(t.all*k*k*(3-2*k))
+   if(k===1||cache.get(t.i+65536*t.j)!==t)young.delete(t)
+  }
+ }
+ return {scan,fill,grow,cache,pending,get revision(){return revision}}
 }
 
 export function woodland(scene,chart,quality='balanced'){
@@ -336,6 +348,7 @@ export function woodland(scene,chart,quality='balanced'){
   if(!sprint)ground.fill(start+1.94)
   sward.fill(start+2.2)
   scrub.update(camera,excluded,lastPlot,start+(stands.pending.length||brush.pending.length?2.4:3.1))
+  for(const stream of [ground,sward,brush])stream.grow(start)
   // Island chains need more skyline work than mainland. Return the
   // unused portion of the ground budget after the near rings are ready.
   if(ridge.pending.length)ridge.fill(start+1.94)

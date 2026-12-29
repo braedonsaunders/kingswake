@@ -104,7 +104,7 @@ export function makeHerbs(scene,chart,g,quality){
   at={x,z};then=g.clock
   const n={}
   for(const h of near){
-   const d=hypot(h.x-x,h.z-z),grown=min(1,max(0,(far-d)/14));if(!grown)continue
+   const d=hypot(h.x-x,h.z-z),grown=min(1,max(0,(far*(1-.5*(h.turn*3.7%1))-d)/8));if(!grown)continue
    const i=n[h.k]=(n[h.k]??-1)+1;if(i>=most)continue
    m.compose(p.set(h.x,h.y-.02-.5*(1-grown),h.z),q.setFromAxisAngle(up,h.turn),s.setScalar(h.size*(h.k==='yarrow'?1.28:h.k==='juniper'?1.15:1)*(.5+.5*grown)))
    for(const o of set(h.k))o.setMatrixAt(i,m)

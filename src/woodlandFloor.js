@@ -8,12 +8,15 @@ import {weathered} from './wildRocks.js'
 import {lowGrowth,litter,mapleLitter} from './woodlandLitter.js'
 import {pool} from './woodlandNear.js'
 import {wrack} from './woodlandWrack.js'
-import {parting,stipple} from './woodlandWind.js'
+import {parting,stipple,whim} from './woodlandWind.js'
 import {undergrowth,plant} from './undergrowth.js'
 import {lotAt} from '../shared/farmland.js'
 
 const {sin,cos,min,max,abs,floor}=Math
 const {smoothstep}=T.MathUtils
+// Plants lie shuffled within their tile, so that one that is made late can fill
+// in all over instead of from one edge.
+const STRIDE=241
 const vertex=/* glsl */`
  attribute vec4 stem;
  attribute vec4 spray;
@@ -30,6 +33,7 @@ const vertex=/* glsl */`
  varying float keep;
  varying float seed;
  ${parting}
+ ${whim}
 `
 const growth=/* glsl */`
  vec3 transformed=stem.xyz;
@@ -50,11 +54,13 @@ const growth=/* glsl */`
  float stood=h;h*=1.-.8*laid;
  vec2 away=stem.xz-eye.xz;
  float range=length(vec3(away,max(0.,eye.y-stem.y-2.5)));
- float growth=1.-smoothstep(reach.x*(k>=8.? .7:.59),reach.x*(k>=8.?1.:.86),range);
- if(k<4.)growth*=smoothstep(reach.y-5.,reach.y-1.5,range);
- // The meadow beyond comes up where the plants at your feet leave off.
- if(reach.z>0.)growth*=smoothstep(reach.z*(k>=8.?.68:.56),reach.z*(k>=8.?1.:.86),range);
- if(spray.z>31.5)growth*=smoothstep(17.,25.,range);
+ // The tufts at your feet thin out over the same belt in which the broad ones
+ // beyond them come up. Only the bushes stay whole until near the end of theirs.
+ float whose=whim(stem.xz),far=reach.x;
+ float growth=1.-(reach.z<=0.&&far>60.?gone(whose,far*.5,far,far*.1,range):reach.z>0.?gone(whose,far*.34,far*.98,far*.12,range):gone(whose,far*.32,far*.97,far*.16,range));
+ if(k<4.)growth*=gone(whose,reach.y*.3,reach.y*.86,reach.y*.18,length(away));
+ if(reach.z>0.)growth*=gone(whose,reach.z*.32,reach.z*.97,reach.z*.16,range);
+ if(spray.z>31.5)growth*=gone(whose,11.,31.,5.,range);
  // Young trees have a model of their own from here in.
  keep=k==14.||k==15.?smoothstep(copse-4.,copse,length(away)):1.;seed=fract(dot(stem.xz,vec2(.5271,.3263)));
  if(keep<=0.)growth=0.;
@@ -195,8 +201,9 @@ export function understory(chart,quality,clock,copse=0){
   const stems=[],sprays=[],rnd=streetRandom(seedAt(tile.i,tile.j+91)),step=wide/rare
   if(!country||rows(tile.x,tile.z))return
   let lo=Infinity,hi=-Infinity
-  for(let i=0;i<rare*rare;i++){
-   if(i%32===0)yield
+  for(let o=0;o<rare*rare;o++){
+   if(o%32===0)yield
+   const i=o*STRIDE%(rare*rare)
    const x=tile.i*wide+(i%rare+rnd())*step,z=tile.j*wide+(floor(i/rare)+rnd())*step,a=rnd()*6.28318,pick=rnd(),size=rnd(),roll=rnd()
    if(native.fast(x,z)<-2||reserved(native,x,z,0,true))continue
    const y=native.height(x,z);if(y<-1.2||!undergrowth(country,x,z,y,false,pick,size,roll)||wall(x,z,y))continue
@@ -212,8 +219,9 @@ export function understory(chart,quality,clock,copse=0){
   // Standing corn needs a closer stand than bushes do.
   const field_=country?.mix(tile.x,tile.z)[5]>.4,n=field_?low?26:38:22,step=tile.span/n
   let lo=Infinity,hi=-Infinity
-  for(let i=0;i<n*n;i++){
-   if(i%32===0)yield
+  for(let o=0;o<n*n;o++){
+   if(o%32===0)yield
+   const i=o*STRIDE%(n*n)
    const x=tile.i*tile.span+(i%n+rnd())*step
    const z=tile.j*tile.span+(floor(i/n)+rnd())*step
    if(native.fast(x,z)<-3.4)continue
@@ -274,8 +282,9 @@ export function understory(chart,quality,clock,copse=0){
   const step=span/count
   // Dense but discontinuous. Groups of the same species follow boggy
   // hollows and dry openings across tile boundaries in world coordinates.
-  for(let i=0;i<count*count;i++){
-   if(i%32===0)yield
+  for(let o=0;o<count*count;o++){
+   if(o%32===0)yield
+   const i=o*STRIDE%(count*count)
    let x=tile.i*span+(i%count+rnd())*step
    let z=tile.j*span+(floor(i/count)+rnd())*step
    if(rows(tile.x,tile.z)){
@@ -401,10 +410,12 @@ export function chips(root,chart,quality,stone,clock){
    for(let i=0;i<t.stones.length;i+=5){
     const X=t.stones[i],y=t.stones[i+1],Z=t.stones[i+2],a=t.stones[i+3],s=t.stones[i+4]
     const d=(X-x)**2+(Z-z)**2
+    // The bigger a stone, the further off it is seen.
+    const last=near*(.42+.58*max(a*7.1%1,min(1,s*3.6)))
     if(d>near*near&&a<6.12||excluded({x:X,z:Z})||chart.map?.has(square(X,Z))&&abs(chart.height(X,Z)-y)>.045)continue
     ashore(t,i,X,y,Z,a,d,excluded)
-    if(d>near*near)continue
-    const f=1-smoothstep(d,(near-3)**2,near*near)
+    if(d>last*last)continue
+    const f=1-smoothstep(d,(last*.74)**2,last*last)
     temp.position.set(X,y-s*(1-f),Z)
     temp.rotation.set(.16*sin(a),a,.32*cos(a))
     temp.scale.set(s,s*(.34+.35*abs(cos(2*a))),s*.81)
@@ -424,7 +435,7 @@ export function chips(root,chart,quality,stone,clock){
     const X=t.leaves[i],y=t.leaves[i+1],Z=t.leaves[i+2],angle=t.leaves[i+3]
     const d=(X-x)**2+(Z-z)**2
     if(d>64||excluded({x:X,z:Z})||chart.map?.has(square(X,Z))&&abs(chart.height(X,Z)-y)>.036)continue
-    const s=(.061+.086*abs(cos(angle)))*(1-smoothstep(d,36,64))
+    const s=(.061+.086*abs(cos(angle)))*(1-smoothstep(d,(3+3.4*(angle*5.3%1))**2,(5+3*(angle*5.3%1))**2))
     temp.position.set(X,y+.008,Z)
     temp.rotation.set(sin(angle*3)*.092,angle,cos(angle*3)*.081)
     temp.scale.set(s,s,s*1.32)

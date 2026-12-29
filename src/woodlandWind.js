@@ -33,6 +33,13 @@ export function movingAir(clock){
 
 // A shuffled 2 x 2 threshold pattern. Every quartet keeps the desired
 // coverage without a long diagonal screen appearing against bright sky.
+// Every plant comes and goes at a distance of its own, spread over a wide belt.
+// Were they all to do it at the same one, a ring of half-grown grass would run
+// ahead of whoever is walking like a wave.
+export const whim=/* glsl */`
+ float whim(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
+ float gone(float own,float lo,float hi,float soft,float range){float a=mix(lo,hi-soft,own);return smoothstep(a,a+soft,range);}
+`
 export const stipple=/* glsl */`
  float stipple(vec2 pixel,float phase){
   vec2 p=floor(pixel);
