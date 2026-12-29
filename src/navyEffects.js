@@ -143,7 +143,12 @@ export function battleEffects(scene,g,marks){
   mark?.model.struck?.(side,y,along,weight,holes)
   if(kind==='rock'){
    // Water shears away low along the planks, without powder flash or smoke.
-   shatter(x,.52,z,ox,oz,10,.54,tint)
+   shatter(x,.52,z,ox,oz,15,.52,tint)
+   // A thin, broken line of froth spreading from the contact along the hull.
+   for(let i=-15;i<=15;i++){
+    const a=i*.17,k=1-Math.abs(i)/20,v=k*(1.2+random()*1.8)
+    puff(WATER,x-oz*a,.045,z+ox*a,ox*v,.05,oz*v,spray,.16+.18*k,.65+.6*k,{grow:1.3,tall:.18,alpha:.48*k,drag:1.6})
+   }
    for(let i=0;i<33;i++){
     const k=random(),v=1.6+random()*3
     puff(WATER,x+rnd()*.7,.14,z+rnd()*.7,ox*v+rnd()*2,1+4*k,oz*v+rnd()*2,spray,.035+.11*k,.38+.37*k,{fall:10,grow:.52,tall:2.6,alpha:.68})
@@ -335,7 +340,11 @@ export function battleEffects(scene,g,marks){
   for(const p of chips){
    p.age+=dt
    if(p.y>.03||p.vy>0){p.x+=p.vx*dt;p.z+=p.vz*dt;p.y+=p.vy*dt;p.vy-=13*dt;p.a+=p.sa*dt;p.b+=p.sb*dt;p.vx*=1-dt*.4;p.vz*=1-dt*.4
-    if(p.y<=.03&&p.vy<0){p.vy=0;p.y=.03;p.a=rnd()*.2;p.c=rnd()*.2;if(p.size>.4&&range(p,s)<70)puff(WATER,p.x,.02,p.z,0,.8,0,spray,.22,.5,{grow:1.6,tall:1.6,alpha:.7,fall:2})}
+    if(p.y<=.03&&p.vy<0){p.vy=0;p.y=.03;p.a=rnd()*.2;p.c=rnd()*.2;if(p.size>.4&&range(p,s)<70){
+     // Wood touching down makes ripples and individual droplets.
+     puff(WATER,p.x,.035,p.z,0,0,0,spray,.075,.57,{grow:4,tall:.21,alpha:.48})
+     for(let j=0;j<6;j++)puff(WATER,p.x,.04,p.z,rnd()*2,1+random()*1.6,rnd()*2,spray,.023,.42,{grow:.2,tall:1.8,alpha:.78,fall:10,drag:.35})
+    }}
    }else{p.y=.03+.05*sin(time*2+p.b*9);p.x+=wx*.3*dt;p.z+=wz*.3*dt}
    const distance=hypot(eye.x-p.x,eye.y-p.y,eye.z-p.z)
    if(distance>.9)bit(p,max(p.size,.0035*distance)*min(1,(p.float-p.age)*2))

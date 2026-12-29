@@ -8,7 +8,7 @@ const v=await voyage('strikes',({p,w})=>{
 try{
  await v.key('KeyW',1500)
  await v.page.waitForFunction(()=>kw.p.ship.aground||kw.p.ship.hp<155,null,{timeout:22000})
- await v.snap('impact');await wait(1500);await v.snap('stopped')
+ await v.snap('impact');await wait(390);await v.snap('spray');await wait(1110);await v.snap('stopped')
  const state=()=>v.page.evaluate(()=>kw.p.ship)
  const s=await state()
  console.log(s.speed,s.aground,s.anchor,s.hp)
