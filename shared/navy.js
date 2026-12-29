@@ -142,7 +142,7 @@ export function specs(s){
   stern:fittings.stern[f.stern||'fog'],shot:fittings.battery[f.battery],gun:fittings.deck[f.deck]}
 }
 // A bigger hold is worth more, but not as many times more as it is bigger.
-export const travelCredit=(h,d)=>Math.round((6+Math.sqrt(d/1000)*5)*(1+h.cargo**.8*.13))
+export const travelCredit=(h,d)=>Math.round((8+d/1000*2.35)*(1+h.cargo**.8*.13))
 // Close enough to throw lines across. The hands haul the two together after that.
 // How long there is to give the hands on her deck an order, and how long it
 // takes them to get there. What the others are doing is the clue: it answers to

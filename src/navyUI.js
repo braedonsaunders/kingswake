@@ -108,6 +108,7 @@ export function yardUI({s,d,tab,port,chart,ports=chart.ports,stock,pins,lock,fri
 export function chartUI(s,point,goal,sites,tally){
  const tool=(op,sign,label)=>button(op,sign+'<em>'+label+'</em>')
  return '<div class="nv-overlay"><div class="nv-map lb-map"><canvas id="nv-map" aria-label="Lake chart. Click water or a port to mark a destination."></canvas>'+rail(tally,k=>'data-nav="book/'+k+'"')+
+ '<div id="nv-route-error" role="status"></div>'+
  '<div class="lb-card away" id="nv-card"><div id="nv-selection"></div><div class="row">'+button('follow','Engage pilot','nv-gold',(!point||point.dry)&&!s.route.length)+button('plot','Plot course','nv-out',!point||point.dry)+button('fly','Fly there','nv-out',!point)+button('clear','Clear course','nv-out')+'</div></div>'+
  '<div class="lb-tools">'+(goal?tool('objective',icon('contract'),goal.name):'')+(sites?tool('outpost',sign('build'),'Outposts · '+sites):'')+tool('zoomin','+','Zoom in')+tool('zoomout','−','Zoom out')+tool('focus',sign('locate'),'My ship')+tool('resetmap',sign('whole'),'Full chart')+'</div>'+
  button('back','×','close')+'<div class="chart-keys" id="nv-keys"></div></div></div>'
@@ -169,11 +170,12 @@ export function guestUI(s,lead,at){
  '<div class="nv-launch">'+button('depart',key('Enter')+' Go aboard with '+who,'nv-gold')+button('ashore','Go ashore')+button('leave','Take your own ship')+'</div></div></div></div>'
 }
 export const helmUI=()=>'<div id="nv-crew"></div><canvas id="nv-bearings"></canvas><div class="nv-nav"><span id="nv-ship-menu"></span><button data-nav="pause">'+key('Esc')+' Menu</button><button data-nav="guide">'+key('H')+' Controls</button><button data-nav="book">'+key('J')+' Lake book</button><button data-nav="hunt">'+key('I')+' Hunt</button><button data-nav="fly">'+key('F4')+' Fly</button></div><div id="nv-log"></div><div id="nv-vitals"></div><div id="nv-weapons"></div><div id="nv-mapbox"><button data-nav="map"><canvas id="nv-dial"></canvas><span>'+key('M')+' Chart</span></button></div><div id="nv-sail"></div><div id="nv-use"></div><div id="nv-tips"></div>'
-export function hudUI(set,s,depth,t,flow,port,interact,alert,aim,tip,combat,bound,you=100,walking=false,job){
+export function hudUI(set,s,depth,t,flow,port,interact,alert,aim,tip,combat,bound,you=100,walking=false,job,freight){
  const h=specs(s),route=s.route.at(-1)
  const wheel=buttonNames[pad.map.wheel]
  set('ship-menu',pad.on?'Hold '+cap(wheel==='Y'?'Wheel':wheel)+' Ship controls':'')
  set('log','<small>'+esc(s.name)+' &nbsp; / &nbsp; '+h.name+'</small><div>'+(route?(s.pilot?'Pilot':'Course')+' &nbsp; · &nbsp; '+distanceLabel(range(s,route)):bound?bound.name+' &nbsp; · &nbsp; '+distanceLabel(range(s,bound)):port.name+' &nbsp; · &nbsp; '+distanceLabel(range(s,port)))+'</div>'+
+ (freight?'<div class="nv-freight">Freight · '+esc(freight.name)+' · '+distanceLabel(range(s,freight))+' · '+crowns(s.bill.pay)+'</div>':'')+
  (s.fire?'<strong>Fire aboard &nbsp; · &nbsp; '+(pad.on?'D-pad right':'R')+' to repair</strong>':alert?'<strong>'+words(alert)+'</strong>':bound?.tip?'<em>'+words(bound.tip)+'</em>':''))
  set('vitals',(you<100?'<div class="nv-you">'+icon('hp')+gauge(you,100)+'<b>'+Math.ceil(you)+'</b></div>':'')+'<div class="nv-hull">'+icon('hull')+gauge(s.hp,h.hp)+'<b>'+Math.ceil(s.hp)+'</b></div><div>'+icon('rig')+gauge(s.rig,100)+'<b>'+Math.ceil(s.rig)+'%</b></div><div>'+button('orders',(pad.on?'':key('Tab')+' ')+s.crew+' '+(s.crew===1?orders[s.order].slice(0,-1):orders[s.order]))+button('repair',key('R')+' '+(s.repair?'Mending '+Math.ceil(s.repair)+'s':(s.hp<h.hp||s.rig<100||s.fire?'Repair':'Sound')+' · '+s.kits+(s.kits===1?' kit':' kits')),s.repair?'on':!s.fire&&s.hp>=h.hp&&s.rig>=100||!s.kits?'nv-idle':'')+'</div>')
  const turn=Math.round(s.turn*180/Math.PI)

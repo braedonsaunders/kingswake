@@ -128,10 +128,6 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
   travel=0;manual=0;locked=0;focus=null;interact=null;helmOffer=null;staged=null;pins=false
   if(active){
    wantedAngle=.2;wantedTilt=.24;wantedZoom=1
-   if(s.bill&&mine()&&!s.route.length&&s.speed>0&&port(s.port)&&range(s,port(s.port))<60){
-    const route=map.route(s,port(s.bill.to))
-    if(route.length){act('route',{route});note('Course laid for '+port(s.bill.to).name+'  ·  P for the pilot')}
-   }
   }else{
    draft=design(s);departure=s.port;tab='hull';frameYard(0)
   }
@@ -202,7 +198,10 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
    case 'plot':case 'follow':
     if(selected&&planOrigin){
      const route=range(planOrigin,s)>42?map.route(s,selected):routePreview
-     if(op==='follow'&&!route.length)return note('No open channel  ·  Mark as a bearing or choose deeper water')
+     if(op==='follow'&&!route.length){
+      get('route-error').textContent='No open channel from here. Move into deeper water or choose another point.'
+      return
+     }
      act('route',{route:route.length?route:[{x:selected.x,z:selected.z}]})
     }
     if(op==='follow'&&(!s.pilot||planOrigin))act('pilot')
@@ -218,7 +217,9 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
    }
    case 'resetmap':map.center();return
    case 'zoomin':case 'zoomout':{const c=get('map');map.zoom(c.clientWidth/2,c.clientHeight/2,op==='zoomin'?1.7:1/1.7);return}
-   case 'clear':selected=null;routePreview=[];planOrigin=null;act('route',{route:[]});paint();return
+   case 'clear':
+    mark(g,null);selected=hover=planOrigin=null;routePreview=[]
+    act('route',{route:[]});show('helm');return
    case 'use':{
     const s=local||ship(),now=interaction(s,nearest(s,havens()))
     if(now?.op==='dock')return act('dock',{port:now.id})
@@ -287,7 +288,7 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
   hover=null
   if(q?.site){
    const landing=approach(chart,q.site,s)
-   if(!landing)return note('No clear water approach  ·  Mark a nearby bay')
+   if(!landing){get('route-error').textContent='No open channel from here. Try a nearby bay.';return}
    g.shorePin=q.site.id
    selected=landing.point;routePreview=landing.route
    if(center)map.center(q.site)
@@ -442,16 +443,15 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
  function startDrag(e){
   if(g.angling.rail)return
   mouse=pointer(e)
-  if(quiet()&&page!=='yard'){fresh=false;return}
+  if(quiet()&&page!=='yard')return
   if(aim&&e.button===0){e.preventDefault();trigger();return}
   if(e.target.closest('button,input,select,aside,.nv-bill'))return
   if(page==='helm'&&e.pointerType===undefined){
    e.preventDefault()
-   const held=!!document.pointerLockElement;grip()
+   grip()
    if(e.button===2)raise('mouse')
    else if(e.button===1)recenter()
-   else if(e.button===0&&(held||!fresh)&&!g.scope.on)fire(bankFor(local,viewYaw))
-   fresh=false;return
+   return
   }
   if(page==='helm'&&(e.button!==0||aim))return
   const plotting=e.target===get('map')
@@ -464,7 +464,7 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
   }
  }
  // The first click after coming back only takes hold of the mouse.
- let fresh=true,deaf=0
+ let deaf=0
  function move(e){
   if(g.angling.rail)return
   const last=mouse
@@ -555,7 +555,7 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
   nextHud=0
  }
  function listen(){
-  events=new AbortController();fresh=true;held=false;fromShore=performance.now()+1500
+  events=new AbortController();held=false;fromShore=performance.now()+1500
   ui.hidden=false;fx.group.visible=true
   const on=(target,k,fn)=>target.addEventListener(k,fn,{signal:events.signal,passive:false})
   // A landing can have a pending asynchronous pointer-lock request when N is pressed.
@@ -977,7 +977,8 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
   const tracked=locked&&enemies().find(e=>e.id===locked)
   if(locked&&!tracked)locked=0
   const cross=centre()
-  focus={port,tracked,showArc:!!aim}
+  const freight=s.bill&&goal(),destination=freight&&dockTarget(chart,s,[freight])
+  focus={port,tracked,showArc:!!aim,freight,berth:destination?.near?destination.at:null}
   if(aim){
    const {point,pick}=targetAt(camera,s,cross,enemies())
    const bank=aim.source==='post'?deck.job:bankFor(s,pick?bearing(s,pick):viewYaw),target=pick?lead(s,pick,bank):point
@@ -1005,7 +1006,7 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
   const laid=(s.pilot?'p':'')+s.route.length+'/'+(s.route.at(-1)?.x|0);if(laid!==course){course=laid;pilotTip=clock+14}
   const tip=!mine()&&!aim&&!foe?clock-opened<14?pad.on?`${cap('LB')} ${cap('RB')} Broadsides &nbsp; Hold ${cap('LT')} Aim &nbsp; ${cap('Left')} Chart`:'Q E  Broadsides    ·    X  Bow gun    ·    Hold RMB  Aim    ·    '+(ownsRail(g.p)?'Shift K':'K')+'  Ask for the helm':'':aim?taught>4?'':(aim.source==='pad'?`${cap('L3')} Zoom &nbsp; ${cap('Left')}${cap('Right')} Shot &nbsp; Release ${cap('LT')} to lower`:'Click  Fire    ·    Shift  Zoom    ·    Release '+(aim.source==='mouse'?'RMB':'G')+' to lower'):close?taught>3?'':pad.on?`Hold ${cap('LT')} to aim &nbsp; ${cap('LB')}${cap('RB')} Broadside &nbsp; ${cap('B')} Brace`:'Hold RMB or G to aim     ·     Q / E  Broadside     ·     Tab  Orders':escortPort?'The moth boats  ·  Escort to '+escortPort.name:clock-opened<9?pad.on?`${cap('LS')} Steer &nbsp; ${cap('Up')}${cap('Down')} Sail &nbsp; ${cap('A')} Anchor`:'A D  Steer   ·   W S  Sail   ·   Hold Shift  All hands   ·   Space  Anchor':clock-opened<18?pad.on?`${cap('RS')} Look &nbsp; Hold ${cap('LT')} to aim &nbsp; ${cap('L3')} All hands`:'Mouse  Look   ·   Click  Fire that side   ·   Hold RMB  Aim   ·   N  Fast passage':pad.on?'':s.route.length&&!s.pilot&&clock<pilotTip?'P   Follow course':s.pilot&&!s.passage?'N   Fast passage':''
   set('crew',crewLine(s))
-  hudUI(set,s,depthAt(chart,s),g.w.time,flow,port,text,alert,focus.bank,tip,!!(close||aim||['left','right','deck'].some(k=>s.ready[k]>g.w.time)),g.p.waypoint||g.first?.sea(s)||g.lakePin,g.p.hp,!!deck.pos,deck.job)
+  hudUI(set,s,depthAt(chart,s),g.w.time,flow,port,text,alert,focus.bank,tip,!!(close||aim||['left','right','deck'].some(k=>s.ready[k]>g.w.time)),g.p.waypoint||g.first?.sea(s)||g.lakePin,g.p.hp,!!deck.pos,deck.job,freight)
   if(deck.pos){
    const post=deck.label()
    if(post)set('use','<button data-nav="work">'+post+'</button>')

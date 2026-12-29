@@ -239,3 +239,5 @@ body.pad #navy .nv-nav{display:flex;align-items:center;gap:8px;padding:3px 8px}
 body.pad #nv-ship-menu:not(:empty){display:inline-flex;align-items:center;gap:5px;color:#ffedcc;font:500 16px var(--small)}
 body.pad #navy .nv-nav button:not([data-nav="pause"]),body.pad #nv-sail button[data-nav="passage"]:not(.on){display:none}
 body.pad #navy #nv-vitals [data-nav="orders"],body.pad #navy #nv-weapons [data-nav="stern"]{background:transparent}
+
+#nv-route-error:not(:empty){position:absolute;z-index:3;bottom:64px;left:calc(50% + 34px);transform:translateX(-50%);max-width:calc(100% - 196px);padding:10px 16px;color:#ffdda1;background:#111e24f5;border:1px solid var(--brass);pointer-events:none;text-align:center}

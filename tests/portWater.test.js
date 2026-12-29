@@ -4,7 +4,7 @@ import {World} from '../server/world.js'
 import {dockTarget,mooring} from '../shared/harbours.js'
 import {helmPrompt} from '../src/helmUse.js'
 import {settle} from '../server/navy.js'
-import {specs,range,hulls} from '../shared/navy.js'
+import {specs,range,hulls,plot} from '../shared/navy.js'
 const w=new World(),chart=w.atlas,oak=chart.ports.find(p=>p.id==='oak')
 const p=w.add('a'.repeat(64),'Cole'),s=p.ship
 p.first={s:4};p.travel=null;p.atYard=false
@@ -55,4 +55,14 @@ test('Oakmere mill stops Cole on the way in and a harder strike costs more',()=>
  }
  const slow=damage(6.4)
  assert.ok(slow>0&&damage(16)>slow)
+})
+
+test('freight is plotted from the end of the actual cast off, before any helm input',()=>{
+ const west=chart.ports.find(o=>o.id==='west')
+ p.travel=null
+ Object.assign(s,{port:west.id,bill:{from:west.id,to:oak.id,cargo:2,pay:17},active:true,route:[]})
+ s.pilotage=castOff(chart,west,s,w.w.time)
+ settle(w,s)
+ assert.ok(s.route.length>0&&range(s.route.at(-1),oak)<1)
+ for(const to of chart.ports)if(to!==west)assert.ok(plot(chart,s,to).length,to.id)
 })

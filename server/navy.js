@@ -11,7 +11,7 @@ import {emptyGoods} from './goods.js'
 import {crowns} from '../shared/purse.js'
 import {
  ammo,special,missing,priceOf,boardable,grapple,clashTime,crossing,beach,bearing,clamp,damp,defaults,design,direction,drive,estimate,fittings,knownKey,loadTime,maxDock,muzzle,nearest,offset,orders,
- draught,channel,burst,loft,volley,pi,range,sailing,solution,specs,supply,tiedToPort,travelCredit,traverse,vessel,warpMax,wrap,beamOf
+ draught,channel,plot,burst,loft,volley,pi,range,sailing,solution,specs,supply,tiedToPort,travelCredit,traverse,vessel,warpMax,wrap,beamOf
 } from '../shared/navy.js'
 import {distanceKm,isPort} from '../shared/realm.js'
 import {harbours,harbour,mooring,isOwn,dockTarget} from '../shared/harbours.js'
@@ -97,7 +97,7 @@ export function leaveNavy(world,p){
 const lie=(world,port,s)=>{const {x,z,yaw}=mooring(port,s,world.atlas);return {x,z,yaw}}
 // Whoever was aboard is on her deck when the lines are fast, by the wheel, and
 // goes ashore on their own feet.
-function onDeck(world,s){
+function onDeck(world,s,receipt){
  const g=world.atlas.source&&gangway(world.atlas,world.w.province,s);if(!g)return
  for(const p of hands(world,s)){
   if(p.travel||p.flight||p.soar||p.hp<=0)continue
@@ -105,7 +105,7 @@ function onDeck(world,s){
   const to=g.foot||g.distant
   p.travel={...(atWheel(g,q)?q:{...g.deck,aboard:true}),yaw:to?bearing(g.helm,to):s.yaw,pitch:-.05,steps:0}
   p.atYard=false;p.district='';p.guard=p.aim=false;p.walkAt=world.w.time;p.walkCredit=1.5
-  world.emit({type:'expedition',only:p.id,travel:p.travel,district:'',atYard:false,docked:s.port})
+  world.emit({type:'expedition',only:p.id,travel:p.travel,district:'',atYard:false,docked:s.port,receipt})
  }
 }
 const coming=o=>(o.ship?'The '+o.ship.name:'The packet')+' is coming in to the pier  ·  Give it a minute'
@@ -120,12 +120,20 @@ function piloted(world,s,time=world.w.time){
  delete s.pilotage
  if(plan.kind==='off'){
   s.sail=plan.still?0:2;s.anchor=false;s.turn=0
+  // Plot from the actual end of the cast-off, after clearing the pier.
+  const dest=s.bill&&portOf(world,s.bill.to)
+  if(dest&&!s.route.length){
+   const legs=plot(world.atlas,s,dest)
+   if(legs.length&&legs.length<=48)s.route=legs.map(({x,z})=>({x,z}))
+   else msg(world,s,'Freight for '+dest.name+'. Move into deeper water to plot a course.')
+  }
   return
  }
  const port=portOf(world,plan.port)
  // Somebody took the pier up while she was on her way in.
  if(!port){hold(s);return}
- berth(world,s,port);onDeck(world,s)
+ const receipt=berth(world,s,port)
+ onDeck(world,s,receipt)
 }
 // All of it at once, for whoever is leaving and for the tests.
 export function settle(world,s){if(s?.pilotage)piloted(world,s,1e12)}
@@ -166,13 +174,16 @@ function berth(world,s,port){
  supply(s)
  let reward=0
  if(fresh){s.known.push(port.id);if(!port.own)reward=18}
+ let receipt
  if(s.bill?.to===port.id){
+  receipt='Freight delivered to '+port.name+' · '+crowns(s.bill.pay)+(reward?' + '+reward+' first call = '+crowns(reward+s.bill.pay):'')
   reward+=s.bill.pay
   s.bill=null
  }
  const owner=captain(world,s);credit(owner,{gold:reward})
  const shot=s.refill&&buyShot(world,owner,s,'all')
- msg(world,s,(port.own?'Home  ·  ':fresh?'New port  ·  ':'Moored  ·  ')+port.name+(reward?'  ·  +'+crowns(reward):'  ·  Ship restored')+(shot?.cost?'  ·  Lockers filled for '+crowns(shot.cost):''),reward?'coin':'haul')
+ msg(world,s,(receipt||(port.own?'Home  ·  ':fresh?'New port  ·  ':'Moored  ·  ')+port.name+(reward?'  ·  +'+crowns(reward):'  ·  Ship restored'))+(shot?.cost?'  ·  Lockers filled for '+crowns(shot.cost):''),reward?'coin':'haul')
+ return receipt
 }
 function rescue(world,s,lost){
  const port=portOf(world,s.port)||closePort(world,s)

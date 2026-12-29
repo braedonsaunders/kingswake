@@ -692,6 +692,9 @@ export function mapTools(chart){
  }
  function target(x,y){
   const raw=point(map,x,y),hit=named(x,y)
+  // A harbour badge is painted above the ships, including steamers at
+  // the same coordinates. Hit-test it in that same order.
+  if(hit?.port)return {x:hit.port.x,z:hit.port.z,name:hit.port.name}
   const ship=contacts.findLast(o=>Math.hypot(x-o.x,y-o.y)<15*grow)
   if(ship)return ship.target
   const site=hit?.site||sites.find(o=>Math.hypot(o.x-x,o.y-y)<hand())?.site

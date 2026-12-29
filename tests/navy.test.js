@@ -5,7 +5,7 @@ import assert from 'node:assert/strict'
 import {World} from '../server/world.js'
 import {loadAtlas} from '../server/atlas.js'
 import {canLand,defeat,initNavy,joinNavy,leaveNavy,navyAction,settle,tickNavy} from '../server/navy.js'
-import {design,estimate,range,draught,channel,plot,offset,vessel,specs,sailing,windAt,maxDock,refillCost,boardable,hulls,liveries,muzzle,volley} from '../shared/navy.js'
+import {design,estimate,range,draught,channel,plot,offset,vessel,specs,sailing,windAt,maxDock,refillCost,boardable,hulls,liveries,muzzle,volley,travelCredit} from '../shared/navy.js'
 import {approach,depthAt} from '../src/navyChart.js'
 
 const pier={id:'west',x:0,z:0,yaw:0,name:'West'}
@@ -110,6 +110,7 @@ test('freight must depart at origin, docking pays once and unlocks a new berth',
  s.known.push(end.id)
  act('charter',{port:end.id})
  const expected=s.bill.pay
+ assert.ok(travelCredit(specs(s),28600)>4*travelCredit(specs(s),2500))
  act('depart',{port:end.id})
  assert.equal(s.active,false)
  s.known.pop()
@@ -119,6 +120,7 @@ test('freight must depart at origin, docking pays once and unlocks a new berth',
  assert.ok(range(s,end)<maxDock);assert.equal(s.anchor,true)
  advance(w,14);act('dock')
  assert.equal(s.port,end.id);assert.equal(s.bill,null)
+ assert.ok(w.log.some(line=>line.includes('Freight delivered')&&line.includes(String(expected))))
  const purse=28+18+expected
  assert.equal(t.p.gold,purse)
  launch(t);act('dock');assert.equal(t.p.gold,purse)

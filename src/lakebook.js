@@ -87,7 +87,7 @@ export function makeLakebook(g,{modal,resume,note,chart}){
   if(tab==='legend')return legend()
   if(tab==='resources')return Object.entries(resources).map(([k,[name,tint]])=>
    '<h3><span style="color:'+tint+'">◆</span> '+name+'</h3>'+survey.filter(q=>q.k===k).map(q=>
-    row({key:q.key,name:q.siteName},true,chosen?.key===q.key?(pad.on?cap('A'):'')+(sameMark(g.p.waypoint,q)?'Clear waypoint':'Set waypoint'):(q.length?q.length+' m · ':'')+far(q))).join('')).join('')
+    row({key:q.key,name:q.siteName},true,chosen?.key===q.key?(pad.on?cap('A'):'')+(sameMark(g.p.waypoint,q)?'Clear waypoint':'Set waypoint'):(q.length?q.length+' m seam · ':'')+far(q)+' away')).join('')).join('')
   if(tab==='places'){
    const groups=new Map(regions.map(([k])=>[k,[]]))
    for(const q of places)groups.get(region(q)).push(q)
