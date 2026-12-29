@@ -252,7 +252,13 @@ export function* makeSettleLife(kit,boats=[]){
       if(pd<5.5&&t>nextGreetSound){
        nextGreetSound=t+16
        const wp=kit.toWorld(q.o.x,q.o.z)
-       g.sound?.bark('folk','greet',{id:q.voice,at:{x:wp.x,y:s.y+q.o.y+1.5,z:wp.z},rank:1,chance:.65,rest:18})
+       const from={x:wp.x,y:s.y+q.o.y+1.5,z:wp.z},bid=()=>g.sound?.bark('folk','greet',{id:q.voice,at:from,rank:1,chance:.65,rest:18})
+       // What this one calls out to whoever walks by, in their own voice. Once is enough for a visit.
+       const own=q.o.person.lines?.hello?.[1]
+       if(own&&!q.bade&&g.sound?.say){
+        q.bade=true;nextGreetSound=t+24
+        g.sound.say(own,{voice:q.o.person.name,at:from,rank:1,wait:0,by:q.o.person.name}).then(ok=>{if(!ok){q.bade=false;bid()}})
+       }else bid()
       }
      }
     }

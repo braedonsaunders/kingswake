@@ -236,7 +236,7 @@ export class Lru{
 }
 // Splits a long line into captions that follow the speech.
 export function captions(text,seconds,most=96){
- const bits=text.match(/^[.!?…\s]*(?:[^.!?…]|\.(?=\d))+[.!?…]*[”’"]*\s*|(?:[^.!?…]|\.(?=\d))+[.!?…]*[”’"]*\s*/g)||[text],rows=['']
+ const bits=text.match(/^[.!?…\s]*(?:[^.!?…]|\.(?=[\da-z,;]))+[.!?…]*[”’"]*\s*|(?:[^.!?…]|\.(?=[\da-z,;]))+[.!?…]*[”’"]*\s*/g)||[text],rows=['']
  for(const bit of bits)if(rows.at(-1)&&(rows.at(-1)+bit).trim().length>most)rows.push(bit);else rows[rows.length-1]+=bit
  let at=0
  return rows.map(row=>{

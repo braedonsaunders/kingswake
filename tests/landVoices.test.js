@@ -4,6 +4,8 @@ import {cast,script} from '../tools/audio/script.mjs'
 import {lineKey} from '../src/soundbank.js'
 import {Sound} from '../src/audio.js'
 import {sites} from '../shared/sites.js'
+import {settleSites} from '../shared/settle/index.js'
+import {buildTalk} from '../shared/settle/kit.js'
 
 const voices=new Set(Object.values(cast).map(([id])=>id))
 const lines=script().filter(l=>l.id.startsWith('place.land.'))
@@ -45,4 +47,19 @@ test('A second innkeeper can speak the same reply and the first does not repeat 
   await new Promise(resolve=>setImmediate(resolve))
  }
  assert.deepEqual(said,beds.slice(0,2).map(({clips:[c]})=>['page',c.who,c.text]))
+})
+
+test('Everybody in a village or camp greets, calls out and knows you again in their own voice',()=>{
+ const spoken=new Map(script().filter(l=>l.id.startsWith('near.settle.')).map(l=>[l.key,l]))
+ let heads=0
+ for(const s of settleSites)for(const o of s.settle.people||[]){
+  heads++
+  const talk=buildTalk(s.settle,o)
+  for(const text of [talk.nodes.first.line,talk.nodes.again?.line,o.lines.hello[1]])if(text){
+   const row=spoken.get(lineKey(text,talk.voice))
+   assert.ok(row,`${s.settle.id} ${o.id}: ${text}`)
+   assert.ok(row.clips.every(c=>c.who===o.name),o.name)
+  }
+ }
+ assert.ok(heads>500)
 })

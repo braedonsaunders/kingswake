@@ -35,8 +35,7 @@ export function neighbours(add,lend){
  }
  // In the villages, hamlets and camps: how they greet somebody new, what they
  // call out in passing, and what they say to a face they know. The rest is read.
- // Asked for by name (KW_VILLAGES=1) until every one of them has been recorded.
- if(process.env.KW_VILLAGES)for(const p of places){
+ for(const p of places){
   const taken=new Set()
   for(const o of p.people||[]){
    const who=lend(o.name,voiceFor(o,taken,p.id)),L=o.lines||{}
