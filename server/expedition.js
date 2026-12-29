@@ -288,13 +288,13 @@ function workShore(world,p,a,notify){
   if(log){
    if(time-log.at<settleTime)return
    const amount=log.wood+(p.perks.logger?6:0)+(benefit(p,'log')?2:0)
-   if(log.hits+(p.gear.axe?2:1)>=2&&!gather(world,p,{wood:amount}))return
+   const {gum,maple}=log
+   if(log.hits+(p.gear.axe?2:1)>=2&&!gather(world,p,{wood:amount,...gum&&{gum},...maple&&{maple}}))return
    log.hits+=p.gear.axe?2:1
    impact(log,log.hits>=2?'split':'chop')
    if(log.hits>=2){
     p.skills.logging++
     delete v.logs[log.id]
-    const gum=log.gum&&gather(world,p,{gum:log.gum}),maple=log.maple&&gather(world,p,{maple:log.maple})
     if(maple)learn(world,p,'maple')
     notify('+'+amount+' timber'+(gum?'  ·  +'+log.gum+' spruce gum':'')+(maple?'  ·  +'+log.maple+' hard maple':'')+'  ·  Split log')
    }

@@ -39,7 +39,7 @@ export function store(w,h){
  const d=w.province.hearths[h.id]
  return {goods:d.stock,coins:d.stock,kept:d.kept,room:k=>roomFor(k,storesOf(w.province,h))}
 }
-export const pack=p=>({goods:p.goods,coins:p,weighted:400})
+export const pack=p=>({goods:p.goods,coins:p,worn:p.worn,gear:p.gear,weighted:400})
 const accounts=from=>Array.isArray(from)?from:[from.weighted||from.limit!=null||from.room?from:pack(from)]
 const amount=(a,k)=>k==='gold'?a.coins?.gold??0:a.goods[k]||0
 const spare=(a,k)=>Math.max(0,amount(a,k)-(a.kept?.[k]||0))
