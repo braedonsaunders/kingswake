@@ -75,6 +75,7 @@ import {makeDoors} from './doorstep.js'
 import {makeStrangers} from './strangers.js'
 import {makeAudience} from './audience.js'
 import {makeSeats} from './seats.js'
+import {makeCats} from './cats.js'
 import {makeDogs} from './dogs.js'
 import {innNames} from './portsCivic.js'
 import {dweller} from './crowd.js'
@@ -198,10 +199,18 @@ g.cook=cook(g,send)
 g.inventory=makeInventory(g,{modal,send,select,resume,note,stock,began(){menuPage='pack'}})
 g.first=makeFirst(g,{converse,send,note,chart:()=>ocean.chart})
 g.keeper=makeKeeper(g,{converse,send,note,resume,names:innNames})
-g.doorstep=makeDoors(g,{send,note})
+g.doorstep=makeDoors(g,{send,note,show:showNotices})
+function showNotices(name,{trade,steamer,jobs}){
+ menuPage='letter'
+ const notices=jobs.map((q,i)=>{
+  const km=(distance(g.walker,q)/1000).toFixed(1)
+  return '<div class="card road-entry"><div class="label">'+q.kind+' · '+km+' km · '+q.reward+' crowns</div><strong>'+q.name+'</strong><span class="desc">'+q.who+'</span>'+btn('Mark on chart','notice/'+i,'small')+'</div>'
+ }).join('')
+ modal(name+' notices','<div class="letter"><p>'+trade+'</p><p>'+steamer+'</p></div><div class="grid">'+notices+'</div>'+btn('Continue','resume','action'),'Bounties and departures',true)
+}
 g.strangers=makeStrangers(g,{send,note});g.audience=makeAudience(g)
 g.seats=makeSeats(g,{send,note})
-g.dogs=makeDogs(g,{send,note})
+g.dogs=makeDogs(g,{send,note});g.cats=makeCats(g)
 g.magpies=makeMagpies(g,{note})
 g.youngsters=makeYoungsters(g,{send,note,converse,resume})
 g.stowTool=()=>stow(false)
@@ -883,6 +892,7 @@ function trigger(k){
  }
  else if(k.startsWith('confirm-')){ocean.move('salvage',{id:+k.slice(8)});journal('Settlement')}
  else if(k==='queue')journal('Settlement')
+ else if(k.startsWith('notice/')){g.doorstep.choose(+k.slice(7));resume()}
  else if(k.startsWith('road/')){
   const c=byRoad.get(k.slice(5))
   if(!c||!g.walker)return
@@ -1299,7 +1309,7 @@ function frame(ms){
   if(ms-lastHUD>48){safe('hud',hud);lastHUD=ms}
  }
  if(view&&!curtain&&!g.opening.active){safe('places',()=>g.places.update());safe('oddments',()=>g.odd.update(dt));safe('ferry',()=>g.ferry.update());safe('steam',()=>g.steam.update(dt));safe('youngsters',()=>g.youngsters.update(dt));safe('strangers',()=>{g.strangers.update();g.audience.update()});safe('magpies',()=>g.magpies.update())}
- if(view&&(!curtain||g.opening.active))safe('dogs',()=>g.dogs.update(dt))
+ if(view&&(!curtain||g.opening.active))safe('dogs',()=>{g.dogs.update(dt);g.cats.update(dt)})
  // Nobody is robbed or sunk while they read. With friends aboard the lake only
  // waits once everybody has a page open.
  const loading=g.mode==='loading'||curtain||g.opening.active,reading=loading||!!view&&(g.mode==='dialog'&&!g.parley.busy&&!g.talking&&menuPage!=='cards'&&menuPage!=='lost'||g.mode==='nav'&&!!g.desk)

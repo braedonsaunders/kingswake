@@ -1,3 +1,4 @@
+import {pad} from './pad.js'
 import {harbourNotes,wares} from '../shared/market.js'
 import './realm.css'
 import {marketPage} from './marketBook.js'
@@ -7,7 +8,7 @@ import {stage} from './parley.js'
 import {
  towns,stories,houses,shores,ids,isPort,realmNPC,openRealmState,traveler,realmHelp,
  chapter,influence,disposition,rank,regard,sealCount,petition,missing,bundle,quote,sale,counter,
- nextLetter,realmObjective,distanceKm,finished,rites,witnesses,succession,flotilla,postscripts,convoyStep,passage,mediation,resolution,
+ nextLetter,objectiveFor,realmObjective,distanceKm,finished,rites,witnesses,succession,flotilla,postscripts,convoyStep,passage,mediation,resolution,
  supper,tables,tableAt,welcome,audienceLine
 } from '../shared/realm.js'
 
@@ -44,7 +45,8 @@ const road=(id,to)=>{
  return '≈ '+distanceKm(id,to).toFixed(1)+' km · '+['N','NE','E','SE','S','SW','W','NW'][Math.round(bearing*4/Math.PI+8)%8]
 }
 const chip=(h,s=houses[h].name)=>'<span style="color:'+houses[h].color+'">'+s+'</span>'
-const trackTo=(a,k,to,id)=>row(link(name(to)+' · '+road(id,to),'ports '+to),pin(a,k))
+const sailing=()=>note('At the pier, '+(pad.on?'choose Ship on the wheel':'press N')+' to board. Open the chart and select your destination to plot a course.')
+const trackTo=(a,k,to,id)=>row(link(name(to)+' · '+road(id,to),'ports '+to),pin(a,k))+(isPort(id)&&id!==to&&distanceKm(id,to)>1?sailing():'')
 function arrival(r,a,id,role){
  return ids.find(k=>stories[k].to===id&&stories[k].role===role&&a.letters[k]===1&&r.tales[k]?.choice==null)
 }
@@ -108,11 +110,11 @@ function click(g,s,cmd){
  if(op==='track')return send('track',{key:key||''})
  if(op==='trade')return s.hooks.send('market',{op:key,k:val,n:+cmd.split(' ')[3]})
  if(op==='act'){
-  if(key==='pack')send(key,{key:val,coin:s.coin===true})
+  if(key==='pack'){if(s.coin)g.purse?.why('Parcel from '+name(s.id));send(key,{key:val,coin:s.coin===true})}
   else if(key==='toast')send(key,{choice:+val})
   else if(key==='escort')send(key,{choice:+val,use:cmd.split(' ')[3]||''})
   else if(key==='rule')send(key,{key:val,confirm:true})
-  else if(key==='read')send(key,{choice:+val})
+  else if(key==='read'){s.panel=s.id;send(key,{choice:+val})}
   else if(key==='answer')send(key,{key:s.reply,choice:+val})
   else send(key)
   return
@@ -224,7 +226,7 @@ function resident(w,p,s){
  }
  const intro=lead('A favour · '+name(id),q.name,now(s,'local',q.opening)),ask=back(s,'local','Tell me about '+q.name[0].toLowerCase()+q.name.slice(1)+' again')
  if(!t)return intro+aside(row(tag('Carry a letter'),dim(road(id,q.to)))+copy('Find '+towns[q.to][q.role].name+' in '+name(q.to)+'.')+
-  note('4 crowns on your return · Your answer can sway two houses.'))+(s.met?primary('I’ll take it','act favor'):note('Speak to '+towns[id].local.name+' in '+name(id)+' to accept this.'))+
+  sailing()+note('4 crowns on your return · Your answer can sway two houses.'))+(s.met?primary('I’ll take it','act favor'):note('Speak to '+towns[id].local.name+' in '+name(id)+' to accept this.'))+
   ask+link('Tell me about '+name(id),'local about')
  const step=nextLetter(w.realm,p,id)
  if(!chosen||!t.closed&&step.at!==id)return intro+aside(tag(step.title)+
@@ -493,9 +495,10 @@ function wake(w,p,s,g){
    aside(copy(q.clue))+tag(q.question)+
    '<div class="lr-options">'+q.choices.map(([line],i)=>action(line,'act read '+i,'lr-choice')).join('')+'</div>')
  }
- if(g&&rites.includes(k)&&k===id&&r.shrines[k]&&g.talking==='court'&&g.parley?.on){
-  const q=witnesses[k]
-  return audience(w,k,'court',tag('Heard · '+q.name)+(q.choices[a.did?.[k]]?'<p class="did">'+q.choices[a.did[k]][1]+'</p>':'')+speech(q.reading)+aside(row(tag('Yours to carry'),positive('◆ '+rites.filter(key=>r.shrines[key]).length+' / '+rites.length))+title(q.relic)+note('One of the accounts that must be heard before Corvenne can vote. The others can wait until your sails take you there.')))
+ if(rites.includes(k)&&k===id&&r.shrines[k]&&!r.rule){
+  const q=witnesses[k],next=objectiveFor(w,p,'wake')?.[2]
+  const passage=next&&rites.includes(next)?row(tag('Next testimony'),dim(road(id,next)))+copy('Find '+towns[next].court.name+' in '+name(next)+'.')+sailing()+pin(a,'wake'):''
+  return audience(w,k,'court',tag('Heard · '+q.name)+(q.choices[a.did?.[k]]?'<p class="did">'+q.choices[a.did[k]][1]+'</p>':'')+speech(q.reading)+aside(row(tag('Yours to carry'),positive('◆ '+rites.filter(key=>r.shrines[key]).length+' / '+rites.length))+title(q.relic)+note('One of the accounts that must be heard before Corvenne can vote. The others can wait until your sails take you there.')+passage)+link('All stations','wake vote'))
  }
  const left=row(tag('Pilgrimage'),r.rule?'':pin(a,'wake'))+rites.map(key=>
   listItem((r.shrines[key]?positive('◆ '):'')+name(key),r.shrines[key]?witnesses[key].relic:road(id,key)||witnesses[key].name,'wake '+key,key===k)).join('')+

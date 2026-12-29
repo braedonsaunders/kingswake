@@ -181,6 +181,8 @@ export function survey(chart,port,bare=false){
   const opening=style==='timber'?5.4:6.4
   lot('gate',x,z,y,w,3.4,0,{opening,h,style},false)
   for(const f of [-1,1])plot(x+f*(opening+w)/4,z,(w-opening)/2,3.4,true)
+  plot(x-(opening+w)/4,z+2.04,1.67,.68,true)
+  plot(x+(opening+w)/4,z+2.17,1.79,.19,true)
  }
  const path=(kind,...points)=>paths.push({kind,points})
  function contact(role,x,z,look){

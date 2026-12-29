@@ -690,6 +690,10 @@ const make={
    b.tube('oak',0xa87f50,[[x,top(0)-.12,zt(0)],[x,top(0)+.8,zt(0)-.85],[x,top(0)+2.3,zt(0)-1.5],[x,top(0)+4.3,zt(0)-1.8]],.17,8);b.tube('oak',0xa87f50,[[x,top(1)-.1,zt(1)],[x,top(1)+3.4,zt(1)+.7]],.17,8)
    for(let i=0;i<17;i++){const t=.045+i*.0575;for(const f of sides){const q=Array.from({length:8},(_,k)=>at(t,k/7,f));for(let k=0;k<7;k++)b.beam('oak',i%2?0xd3a468:0xc4955b,q[k],q[k+1],.15,.19)}
     if(i%3===1)b.beam('oak',0xb98a52,at(t,.93,-1),at(t,.93,1),.13,.17)}
+   // A level stage against the curve for the caulker's feet.
+   const stage=x-p.f*2.37,foot=p.foot
+   for(let i=-2;i<=2;i++)b.box('oak',i%2?0xaa804e:0x926539,stage,foot-.105,7+i*.25,1.27,.105,.24)
+   for(const e of sides)b.box('oak',dark,stage+.49*e,foot-.64,7,.135,.535,1.25)
    // Planked to the turn of the bilge, and then the money ran out.
    for(let k=0;k<9;k++){const last=[1,1,1,.94,.86,.86,.6,.46,.3][k];for(const f of sides){const n=ceil(12*last);for(let i=0;i<n;i++){const a=.02+i/n*last*.96,c=.02+(i+1)/n*last*.96,q0=.05+k*.075,q1=q0+.073,o=.12,P=(t,q)=>{const v=at(t,q,f);v[0]+=f*o*sin(q*1.5);v[1]-=o*cos(q*1.5);return v},A=P(a,q0),B=P(c,q0),C=P(c,q1),D=P(a,q1),col=[0xb9844f,0xc8935b,0xad7a48][(k+i%2)%3];f>0?b.face('oak',col,B,A,D,C,.85):b.face('oak',col,A,B,C,D,.85);f>0?b.face('oak',0x8d6540,A,B,C,D,.7):b.face('oak',0x8d6540,B,A,D,C,.7)}}}
    for(const f of sides)for(const q of [.98]){const r=Array.from({length:12},(_,i)=>at(.04+i*.0855,q,f));b.tube('oak',0x9c7142,r,.1,7)}

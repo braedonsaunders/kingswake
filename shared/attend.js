@@ -63,24 +63,44 @@ function route(p,one,from,to){
  }
  ways.set(key,r);return r
 }
+// Resolve weather changes on a fixed clock. A shower ending halfway to the
+// inn used to start a return walk from inside the inn, even across town.
+function journey(p,one,time,i,X,Z){
+ const day=floor((time+200)/DAY)*DAY
+ if(one.day!==day){
+  one.day=day;one.trips=[];one.until=day-200;one.end=one.until
+  one.place=one.want='night'
+ }
+ const want=t=>{const h=t-day;return h>1440+one.late||h<-95-one.late?'night':weatherAt(t,X,Z).rain>downpour?'wet':'post'}
+ while(one.until<time){
+  let lo=one.until,hi=one.until+=step
+  const next=want(hi)
+  if(next===one.want)continue
+  one.want=next
+  for(let j=0;j<16;j++){const m=(lo+hi)/2;want(m)===next?hi=m:lo=m}
+  const from=one.spots[one.place],to=one.spots[next],r=route(p,one,one.place,next)
+  if(from!==to&&r&&r.length>.01){
+   const pace=next==='wet'?brisk:easy,start=max(one.end+.6,hi+1.5+i*2.2)
+   one.end=start+r.length/pace;one.trips.push({start,end:one.end,to,pace,r})
+  }
+  one.place=next
+ }
+ return one.trips
+}
 // Puts everybody where they are at this moment. stay: the one who is waiting for you.
 export function attend(d,clock,stay='',held=null){
  if(d.attended===clock)return d
  d.attended=clock
  const p=plan(d),{landX:X,landZ:Z}=d.port
- const want=(one,t)=>{const h=hourOf(t);return h>1440+one.late||h<-95-one.late?'night':weatherAt(t,X,Z).rain>downpour?'wet':'post'}
  d.npc.forEach((n,i)=>{
-  // Whoever is being talked to stands still for it, and then makes up the time.
-  const time=held?.[n.role]??clock,one=p[i],now=n.role===stay?'post':want(one,time);let at=one.spots[now],x=at.x,z=at.z,a=at.a,act=at.act,walk=0
-  if(n.role!==stay)for(let k=1;k<=24;k++){
-   const was=want(one,time-k*step);if(was===now)continue
-   const r=route(p,one,was,now);if(!r)break
-   let lo=time-k*step,hi=lo+step;for(let j=0;j<7;j++){const m=(lo+hi)/2;want(one,m)===now?hi=m:lo=m}
-   // Not everybody notices the first drop.
-   const pace=now==='wet'?brisk:easy,run=(time-hi-1.5-i*2.2)*pace;if(run>=r.length)break
-   const c=max(0,run),{points,run:len}=r;let j=1;while(j<len.length-1&&len[j]<c)j++
+  const time=held?.[n.role]??clock,one=p[i]
+  let {x,z,a,act}=n.role===stay?one.spots.post:one.spots.night,walk=0
+  if(n.role!==stay)for(const {start,end,to,pace,r} of journey(p,one,time,i,X,Z)){
+   if(time<start)break
+   if(time>=end){({x,z,a,act}=to);continue}
+   const c=(time-start)*pace,{points,run:len}=r;let j=1;while(j<len.length-1&&len[j]<c)j++
    const f=(c-len[j-1])/max(.001,len[j]-len[j-1]),[ax,az]=points[j-1],[bx,bz]=points[j]
-   x=ax+(bx-ax)*f;z=az+(bz-az)*f;a=run>0?atan2(ax-bx,az-bz):one.spots[was].a;walk=run>0?pace:0;act=run>0?'':one.spots[was].act;break
+   x=ax+(bx-ax)*f;z=az+(bz-az)*f;a=atan2(ax-bx,az-bz);walk=pace;act='';break
   }
   const w=d.world(x,z);n.x=w.x;n.z=w.z;n.y=d.level(x,z);n.yaw=d.yaw-a;n.act=act;n.walk=walk
  })

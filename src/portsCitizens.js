@@ -201,6 +201,28 @@ function barCloth(group){
  mesh.name='Bar cloth';mesh.receiveShadow=true;group.add(mesh)
  return mesh
 }
+// The cuffs folded over the marshal's hands. Red thread has worn away
+// in patches. The pearl stud still holds the two layers together.
+function shirt(group,palette){
+ const b=new Mason()
+ const linen=0xbbae92
+ for(let i=0;i<3;i++)b.box('plain',[0x81735f,0xa39980,linen][i],0,.013*i,0,.405-i*.01,.016,.224)
+ for(const f of sides){
+  const sleeve=b.at(f*.104,.043,0,f*.09)
+  // Two loose sleeves droop over the front edge, each with a sewn hem.
+  const point=(i,j)=>{
+   const u=i/16,v=j/16,turn=min(1,v*1.9)*PI/2
+   return [(u-.5)*.172,(.008+.003*sin(u*17))*cos(turn)+.052*(cos(turn)-1)-max(0,v-.52)*.25,.08-.34*min(v,.44)-.071*sin(turn)+(.006*sin(u*17)+.005*u)*sin(turn)]
+  }
+  for(let j=0;j<16;j++)for(let i=0;i<16;i++){
+   const c=j===11||j===15?0x80725f:j===13&&(i+f)%5?0x711b15:j>11?0xcabda2:linen
+   const a=point(i,j),q=point(i+1,j),r=point(i+1,j+1),s=point(i,j+1)
+   sleeve.face('plain',c,a,q,r,s);sleeve.face('plain',c,s,r,q,a)
+  }
+  sleeve.box('brass',0xe6d7a8,.059,-.136,-.144,.012,.012,.007)
+ }
+ const cloth=b.finish(palette);cloth.position.set(0,1.07,-.385);cloth.name='The last clean shirt';group.add(cloth)
+}
 export function actor(site,i,palette,successor=0){
  const d=site.d
  const npc=d.npc[i],path=d.paths[i-d.npc.length]
@@ -212,11 +234,13 @@ export function actor(site,i,palette,successor=0){
  site.root.add(group)
  const rag=stall?.host?barCloth(group):null,token=rag&&keeps[d.port.id]?fist(...keeps[d.port.id]):null,lift=rag&&keeps[d.port.id]?.[1]?.at||[-.33,1.36];let lifted=0
  const {freeHand,dispose}=outfit(site,group,i,profile,npc,palette,stall,successor)
+ const sewing=profile.name==='Lady Vey'
+ if(sewing)shirt(group,palette)
  const body=group.children[0]
  const chest=group.getObjectByName('chest'),head=group.getObjectByName('head')
  const carry=group.getObjectByName('arm1'),wrist=group.getObjectByName('hand1'),forearm=group.getObjectByName('elbow1')
  const hand=group.getObjectByName('arm-1'),elbow=group.getObjectByName('elbow-1')
- let last=-1,angle=group.rotation.y,lastStep=-1,vx=0,vz=0
+ let pivot=0,stride=0,watching=false,last=-1,angle=group.rotation.y,lastStep=-1,vx=0,vz=0
  group.shotId=townKey(d.port.id,i)
  group.name=profile.name||kind
  const guest=!!stall?.guest
@@ -386,9 +410,15 @@ export function actor(site,i,palette,successor=0){
    group.rotation.y=stall.a+PI+(rag?0:.32*sin(t*.7+i))
   }else{
    const {x,z}=d.local(npc.x,npc.z),dx=x-eye.x,dz=z-eye.z
-   group.position.set(x,npc.y,z)
-   walk=npc.walk?min(1,.32+.4*npc.walk):0
-   group.rotation.y=hypot(dx,dz)<(npc.act==='warm'?3.4:5)&&!npc.walk?atan2(dx,dz):d.yaw-npc.yaw
+   const elapsed=t-last
+   const y=last<0||elapsed>.3||elapsed<0?npc.y:group.position.y+T.MathUtils.clamp(npc.y-group.position.y,-elapsed*1.8,elapsed*1.8)
+   group.position.set(x,y,z)
+   const gait=npc.walk?min(1,.32+.4*npc.walk):0
+   stride=elapsed>.25||elapsed<0?gait:T.MathUtils.damp(stride,gait,17,elapsed)
+   walk=stride<.01?0:stride
+   // Once someone has our attention, a step back needn't turn us round.
+   watching=!npc.walk&&hypot(dx,dz)<(npc.act==='warm'?3.4:5)+(watching?.38:0)
+   group.rotation.y=watching?atan2(dx,dz):d.yaw-npc.yaw
    if(npc.walk)turning=6
   }
   const dist=hypot(eye.x-group.position.x,eye.z-group.position.z)
@@ -422,7 +452,13 @@ export function actor(site,i,palette,successor=0){
   if(walk&&!guard&&cos(group.rotation.y-bearing)<0)walk=min(1,walk+.25*cover)
   body.castShadow=dist<33
   const delta=group.rotation.y-angle
-  angle+=atan2(sin(delta),cos(delta))*(last<0||dt<0||dt>.5?1:1-Math.exp(-dt*turning))
+  const turnBy=atan2(sin(delta),cos(delta))
+  if(last<0||dt<0||dt>.5){angle+=turnBy;pivot=0}
+  else if(npc){
+   // Slow through a change of direction, including the turn at a doorway.
+   pivot=T.MathUtils.damp(pivot,T.MathUtils.clamp(turnBy*turning,-4.6,4.6),26,dt)
+   angle+=pivot*dt
+  }else angle+=turnBy*(1-Math.exp(-dt*turning))
   group.rotation.y=angle
   const hurt=blow&&felt(t)
   update(t+i*.33,walk,0,guard&&fear>.43,data,t,terrain)
@@ -523,6 +559,11 @@ export function actor(site,i,palette,successor=0){
  }
  function serving(talking){return !!stall?.host&&/keeper$/.test(talking||'')}
  function activity(t,dist,talking){
+  if(sewing){
+   for(const f of [-1,1])put(f===1?resting:wiping,f,[f*.18,1.06,-.386],{on:null,way:[-f,.06,-.43],palm:[0,1,0]})
+   if(!talking)head.rotation.x-=.18+.14*cos(t*.67)
+   return
+  }
   if(fishing){
    const bite=(.5+.5*cos(.83*t+i))**12
    chest.rotation.set(-.14+.086*bite,.027*sin(.82*t+i),0)

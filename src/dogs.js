@@ -153,7 +153,7 @@ export function makeDogs(g,{send,note}){
  let bent=0
  // For the hand: how far it has come, how long it has been there, and how far off the head is.
  const hand=()=>{
-  if(!petting)return null
+  if(!petting)return g.cats?.hand()||null
   const t=g.clock-petting.at,k=min(1,max(0,(t-.75)*2.6))*min(1,max(0,(petting.for-.25-t)*3))
   const reach=k*min(1,max(0,(1.18-on.d)/.18))
   return reach>0?{k:reach*reach*(3-2*reach),t,far:min(.76,max(.58,on.d-.21)),size:on.c.size||1}:null

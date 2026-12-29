@@ -209,6 +209,18 @@ export const acts={
   const s=sin(t*2.9),r=ease(sin(t*.27),.9,.97),k=1-r;b.chest.rotation.x-=.2*k;b.chest.rotation.y+=.3*s*k;b.head.rotation.x-=.18*k
   arms(b,.9+.05*s,1.15,.36,.5+.12*s*k,.42,.42);b.hips.rotation.y=.08*s*k;second(b,-1.12,.2)
  },
+ // A lamplighter: the pole goes up under the lantern, waits for the wick to take, and comes down again.
+ caulk(b,t){
+  const p=t%4,c=p%.8,k=p<3.2?ease(c,0,.35)*(1-ease(c,.35,.78)):0
+  b.chest.rotation.x=-.13;b.head.rotation.x=-.14
+  put(b.L,1,[.055,1.17,-.49],{on:null,way:[-.45,-1,0],thumb:[0,0,-1]})
+  put(b.R,-1,[-.22+.17*k,1.53-.36*k,-.21-.01*k],{on:null,way:[.25,-1,0],thumb:[0,1-k,-.25-k]})
+ },
+ kindle(b,t){
+  const k=ease(t,.12,1.05)*(1-ease(t,3.5,4.4)),j=.012*sin(t*5.1)*k;b.chest.rotation.x+=.1*k;b.head.rotation.x+=.42*k;b.head.rotation.y=.1*k
+  put(b.R,-1,[-.27+.1*k+j,-.11+.72*k,-.33-.02*k],{way:[.25,.1+.5*k,-1],thumb:[0,1,.12],elbow:[-.7,-.8,.25]})
+  if(k>.02)put(b.L,1,[-.15*k+.2*(1-k)+j,-.3+.42*k,-.2-.14*k],{way:[-.6*k,-.6*(1-k)+.1,-1],thumb:[0,1,.12],elbow:[.8,-.7,.2]})
+ },
  // On the back of a rope with everybody else on it.
  heave(b,t){
   const c=t/2.2%1,pull=ease(c,.1,.45)*(1-ease(c,.72,.98));bend(b,.03+.05*pull);b.hips.position.z+=.16*pull
@@ -311,6 +323,8 @@ export const acts={
  lug(b,t){b.chest.rotation.z-=.05;b.head.rotation.y=.12+.3*sin(t*.42);b.hips.rotation.z=.04*sin(t*.6);steady(b)},
  // An elbow at the ribs and a hand on what lies across the shoulder.
  sling(b,t){b.chest.rotation.z-=.06;b.chest.rotation.x-=.05;b.L.a.rotation.set(-.04,.6,1.06);b.L.e.rotation.set(1.66,-.4,0);b.L.h.rotation.set(.55,0,0)},
+ // A pole carried upright in the crook of the arm.
+ staff(b,t){put(b.R,-1,[-.27,-.11,-.33],{way:[.25,.1,-1],thumb:[0,1,.12],elbow:[-.7,-.8,.25]})},
  shoulder(b,t){b.chest.rotation.z-=.05;steady(b)},
  pail(b,t){b.chest.rotation.z-=.07;b.L.a.rotation.set(.02,0,.16);b.L.e.rotation.set(.1,0,0);b.L.h.rotation.set(0,0,0)},
  barrow(b,t){b.chest.rotation.x-=.2;b.head.rotation.x+=.12;both(b,(l,s)=>put(l,s,[s*.337,.895,-.29],{on:null,way:[0,-.95,.31],thumb:[0,-.31,-.95],elbow:[s*.5,-.3,.8]}))},

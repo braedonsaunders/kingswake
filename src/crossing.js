@@ -363,6 +363,8 @@ export async function crossing(g,view,api){
   if(civic)add(civic.v,civic,{focus:true,text:civic.text+(civic.hint?' <span class="hint">'+civic.hint+'</span>':''),go:civic.go})
   if(job)add(job.v,job,{focus:!job.still,still:job.still,text:job.text,go:job.go})
   if(peal)add(.7,peal,{focus:true,text:g.toll.verb(peal),go:()=>g.toll.use(peal)})
+  const cat=g.cats?.near()
+  if(cat)add(.74,cat,{focus:true,text:'Pet the cat',go:()=>g.cats.use(cat)})
   const pet=g.dogs?.near()
   if(pet)add(.75,pet,{focus:true,text:g.dogs.verb(pet),go:()=>g.dogs.use(pet)})
   const some=g.strangers.near()

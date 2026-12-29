@@ -11,6 +11,7 @@ import * as T from 'three'
 import {lampMap,lampSize as N,setLamps,setMover,movers} from './light.js'
 import {fires} from './flames.js'
 import {glow} from './throng.js'
+import {burning} from './lamplit.js'
 const {min,max,hypot,floor,ceil,abs,sqrt,cos,sin,round}=Math
 const soft=1.3,levels=[{cell:.5,row:0,walls:true},{cell:2,row:N,walls:false}]
 export const strength=halo=>min(150,3.3*halo*halo)
@@ -36,6 +37,8 @@ export function makeLampfield(g){
    if(was[2]>2)continue
    for(let i=0;i<h.length;i+=4)if(h[i]===4){
     v.set(s[i],s[i+1],s[i+2]).applyMatrix4(m.matrixWorld);const w=s[i+3];if(w>16||abs(v.x-ex)>reach||abs(v.z-ez)>reach)continue
+    // One that nobody has lit yet throws no light.
+    if(w<3.2&&burning(v.x,v.z)<.5)continue
     list.push({x:v.x,y:v.y,z:v.z,I:strength(w)})
    }
   }

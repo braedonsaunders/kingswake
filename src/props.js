@@ -2,7 +2,7 @@ import {seated} from './seats.js'
 import * as T from 'three'
 import library from './library.js'
 import {transcoder,sheaf,bind} from './surfaces.js'
-import {lamplit} from './lamplit.js'
+import {lamplit,kindled,lampGLSL} from './lamplit.js'
 import {hatCut,trimHat} from './hatCut.js'
 
 // Every barrel, mug and fish on the lake comes out of one packed library.
@@ -38,9 +38,14 @@ const material=new T.MeshStandardMaterial({name:'Goods',metalness:1})
 material.onBeforeCompile=shader=>{
  shader.uniforms.goodsC={value:colour}
  shader.uniforms.goodsN={value:normal}
- shader.uniforms.lamplit=lamplit
- shader.vertexShader='attribute vec4 trait; varying vec3 vGoods; varying vec2 vTrait;\n'+shader.vertexShader
-  .replace('#include <begin_vertex>','#include <begin_vertex>\nvGoods=vec3(uv,trait.x);vTrait=trait.yz/255.;')
+ shader.uniforms.lamplit=lamplit;shader.uniforms.lampStreet=kindled.street;shader.uniforms.lampReach=kindled.reach
+ shader.vertexShader='attribute vec4 trait; varying vec3 vGoods; varying vec2 vTrait;\n'+lampGLSL+shader.vertexShader
+  .replace('#include <begin_vertex>',`#include <begin_vertex>
+   vGoods=vec3(uv,trait.x);vTrait=trait.yz/255.;
+   #ifdef USE_BATCHING
+    // Lanterns of a street burn when somebody has been round to light them.
+    if(trait.w>0.&&trait.z>0.)vTrait.y*=lampBurns((modelMatrix*batchingMatrix*vec4(transformed,1.)).xyz);
+   #endif`)
  shader.fragmentShader='precision mediump sampler2DArray; uniform float lamplit; uniform sampler2DArray goodsC,goodsN; varying vec3 vGoods; varying vec2 vTrait;\n'+shader.fragmentShader
   .replace('#include <map_fragment>',`
    vec3 page=vec3(vGoods.xy,floor(vGoods.z+.5));
@@ -215,6 +220,7 @@ export function loadProps(renderer){
     trait[v*4]=view.getUint16(o+6,true)
     trait[v*4+1]=view.getInt8(o+11)*2
     trait[v*4+2]=view.getUint16(o+16,true)>>8
+    trait[v*4+3]=name==='shiplamp'?255:0
     uv[v*2]=view.getUint16(o+12,true);uv[v*2+1]=view.getUint16(o+14,true)
    }
   }

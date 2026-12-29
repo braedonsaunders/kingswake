@@ -1,4 +1,4 @@
-import {sides,soot,oak,honey,iron,brass,lime,granite,gilt} from './portsMason.js'
+import {Mason,sides,soot,oak,honey,iron,brass,lime,granite,gilt} from './portsMason.js'
 import {streetRandom} from '../shared/streets.js'
 import {finishes,joinery} from './portsJoinery.js'
 import {harborMark} from './portsRoofscape.js'
@@ -133,13 +133,26 @@ export function light(b,x,y,z,w,h,lit,stage,shutters){
   }
  }
 }
-export function entry(b,x,z,w,h,stage,colour=oak){
+export function entry(b,x,z,w,h,stage,colour=oak,home){
  if(stage===1){
   b.panel('plain',soot,x,0,z,w+.35,h+.18)
-  b.box('oak',colour,x,0,z+.028,w,h,.074,.64)
+  if(home){
+   // A dark recess stays behind the hinged leaf. The chain keeps it ajar.
+   const hinge=b.at(x-w/2,0,z+.04),homes=b.fx.homes??=new Map()
+   if(!homes.has(colour)){
+    const leaf=new Mason()
+    leaf.box('oak',colour,w/2,0,0,w,h,.074,.64)
+    leaves(leaf,w/2,-.028,w,h,colour,x+w)
+    homes.set(colour,{leaf,list:[]})
+   }
+   homes.get(colour).list.push({home,x:hinge.x,y:hinge.y,z:hinge.z,a:hinge.a})
+   b.panel('plain',0x140e0b,x,0,z+.009,w,h)
+   b.box('oak',soot,x+w*.45,.03,z+.018,.075,h-.04,.017)
+   for(let i=0;i<6;i++)b.box('brass',brass,x+w*.41+i*.026,1.54-.025*sin(i*.65),z+.033,.029,.019,.017)
+  }else b.box('oak',colour,x,0,z+.028,w,h,.074,.64)
   for(const f of sides)b.box('stone',lime,x+f*(w+.22)/2,0,z+.11,.21,h+.17,.32)
   b.box('stone',lime,x,h,z+.12,w+.67,.28,.45)
- }else if(stage===2){
+ }else if(stage===2&&!home){
   leaves(b,x,z,w,h,colour,x+w)
  }
 }
@@ -253,6 +266,7 @@ export function house(b,p,l,stage){
      continue
     }
     if(main&&Math.abs(x)<(warehouse?2.1:p.inside?1.96:1.49))continue
+    if(!detailed&&main&&use==='shop'&&i===n-1)m.box('oak',oak,x,y+.45,z+.26,1.46,.13,.53)
     if(!detailed&&i>0)m.panel('oak',soot,x-dx*.5,y-.04,zf+.074,.151,floorH)
     if(j>0&&(i===0||i===n-1)&&n>=4&&!warehouse&&k!==0){
      if(!detailed)m.beam('oak',oak,[x-dx*.44,y,zf+.025],[x+dx*.44,y+floorH-.05,zf+.025],.16)
@@ -265,7 +279,7 @@ export function house(b,p,l,stage){
    }
   }
  }
- if(!p.inside)entry(b,0,front+(floors===1?.1:0),warehouse?2.97:1.64,warehouse?2.97:2.43,stage,warehouse?oak:shade)
+ if(!p.inside)entry(b,0,front+(floors===1?.1:0),warehouse?2.97:1.64,warehouse?2.97:2.43,stage,warehouse?oak:shade,warehouse?null:p)
  if(!detailed){
   if(!hip)light(b,0,h+.36,front+.24,.85,min(1.37,rise*.44),warehouse,stage)
   if(use==='inn'||use==='warehouse'){

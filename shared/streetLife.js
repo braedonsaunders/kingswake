@@ -10,6 +10,7 @@ import {rounds,way} from '../shared/rounds.js'
 import {racers} from '../shared/youngsters.js'
 import {neighbours} from './streetYards.js'
 import {ends as pierOf,wayDown} from '../shared/ferries.js'
+import {roundOf,raise,elapsed,pace as lampPace} from './lamplighter.js'
 const {PI,sin,cos,hypot,floor,min,max,abs,atan2,round}=Math
 const cell=.75,DAY=2400
 const men=['docker','sailor','rover','smith','cook','elder','clerk','merchant'],wives=['goodwife','maid','crone','deckhand']
@@ -252,7 +253,21 @@ export function* streetPlan(d,{outfit=blank,size=k=>propSize[k]||[.6,.5,.6],high
    }
   }
  }
+ const lights=roundOf(d);if(lights.legs.length)list.push({...lights,as:'sailor',look:dress('sailor'),size:1})
+ const slip=d.front?.list.find(p=>p.kind==='slipway')
+ if(slip)list.push({kind:'wright',as:'docker',look:dress('docker'),size:1,x:slip.f*(slip.q+slip.u-2.32),z:7,a:-slip.f*PI/2})
  return {list,goods,bodies,pots}
+}
+export function onRounds(q,hour){
+ const thing='lamppole',t=elapsed(q,hour)
+ const go=(r,run)=>r&&run>=0&&run<r.length?{...along(r,run),clip:'staff',run,thing,walking:true}:null
+ if(t<0)return go(q.out,q.out.length+t*lampPace)
+ for(const l of q.legs){
+  const run=t-l.at
+  if(run<0)return go(l.r,l.r.length+run*lampPace)
+  if(run<raise)return {x:l.x,z:l.z,a:l.a,clip:'kindle',run,thing}
+ }
+ return go(q.home,(t-q.legs.at(-1).at-raise)*lampPace)
 }
 const along=(r,run)=>{
  const {points,run:at}=r;let i=1;while(i<at.length-1&&at[i]<run)i++
@@ -278,6 +293,8 @@ export function whereabouts(q,time){
  // First light comes a little before the turn of the day, and so do they.
  let hour=((time%DAY)+DAY)%DAY;if(hour>2245)hour-=DAY
  if(q.kind==='water')return fetchWater(q,hour)
+ if(q.kind==='lamps')return onRounds(q,hour)
+ if(q.kind==='wright')return hour>35&&hour<1450?{x:q.x,z:q.z,a:q.a,clip:'caulk',run:hour,thing:'mallet'}:null
  if(q.sky&&weatherAt(time,q.sky.x,q.sky.z).rain>.15)return null
  if(q.kind==='walk'&&hour<=q.off){
   if(hour<q.on)return null

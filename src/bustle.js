@@ -8,7 +8,7 @@ import * as T from 'three'
 import {hourOf} from '../shared/attend.js'
 import {outfit} from './wardrobe.js'
 import {piece,stock,size,high} from './props.js'
-import {women} from './throng.js'
+import {women,glow} from './throng.js'
 import {gestures,backOff,ROOM} from './greetings.js'
 import {streetSpace,bulk} from './streetSpace.js'
 import {makeShelter} from './shelter.js'
@@ -22,7 +22,7 @@ export function makeBustle(site,throng,share=1){
  const lots=()=>{
   goods=stock(plan.goods.map(([n,x,y,z,a,s,p])=>piece(n,x,y,z,a,s,null,p)));site.root.add(goods)
   for(const [x,y,z,a] of plan.pots||[]){const pot=stewpot(),fire=kindled(x,y,z);pot.position.set(x,y,z);pot.rotation.y=a;fire.visible=false;site.root.add(pot,fire);pots.push({pot,fire,x,y,z})}
-  plan.list.forEach((q,i)=>{if((i*.618)%1<share||q.kind==='water'||q.kind==='edge'||q.kind==='champ'||q.kind==='call'){here.push({q,flight:{},key:streetKey(d.port.id,i),who:throng.add({as:q.as,look:q.look,size:q.size}),x:0,y:0,z:0,a:0,seen:false,dodge:0,lag:0,px:0,pz:0,ox:0,oz:0,voice:i%3+(women.has(q.as)?3:0)});const h=here.at(-1);h.who.street=true;throng.prepareFlight?.(h.who);h.group={visible:true,position:h};h.hail=(secs,at,o={})=>{const did=h.who.greet({secs,...o});h.held={secs,left:secs,busy:o.hears?secs:gestures[did]?.[0]+.2||0,far:o.far||4.6}};h.nudge=()=>{}}});ready=true
+  plan.list.forEach((q,i)=>{if((i*.618)%1<share||q.kind==='water'||q.kind==='lamps'||q.kind==='wright'||q.kind==='edge'||q.kind==='champ'||q.kind==='call'){here.push({q,flight:{},key:streetKey(d.port.id,i),who:throng.add({as:q.as,look:q.look,size:q.size}),x:0,y:0,z:0,a:0,seen:false,dodge:0,lag:0,px:0,pz:0,ox:0,oz:0,voice:i%3+(women.has(q.as)?3:0)});const h=here.at(-1);h.who.street=true;throng.prepareFlight?.(h.who);h.group={visible:true,position:h};h.hail=(secs,at,o={})=>{const did=h.who.greet({secs,...o});h.held={secs,left:secs,busy:o.hears?secs:gestures[did]?.[0]+.2||0,far:o.far||4.6}};h.nudge=()=>{}}});ready=true
  }
  function update(dt,time,eye,busy,g){
   if(!ready){
@@ -37,14 +37,14 @@ export function makeBustle(site,throng,share=1){
   const hour=hourOf(time),dark=hour>1390||hour<-60
   for(const p of pots){p.fire.visible=hour>940&&hour<1790;if(p.fire.visible&&hour>1130){const w=d.world(p.x,p.z);throng.shine?.({x:w.x,y:p.y,z:w.z,a:0,size:.01,offset:p.x,since:9,k:1.5})}}
   for(const [n,h] of here.entries()){
-   const {q,key}=h,stamp=g?.w?.province?.successors?.[key]
+   const {q,key}=h,duty=q.kind==='lamps'||q.kind==='wright',stamp=g?.w?.province?.successors?.[key]
    if(g?.w&&absent(g.w,key)){h.who.hide();h.held=null;h.seen=false;continue}
    if(stamp&&stamp!==h.stamp){
     h.who.leave();h.stamp=stamp;h.who=throng.add({as:q.as,look:outfit(q.as,seeded(stamp)),size:q.size});h.who.street=true
    }
    const gone=min(3,max(0,time-(h.told??time)));h.told=time
    // By the clock they walk by. Counting pictures loses time on a slow one, and then they jump ahead.
-   h.lag=h.held?h.lag+gone:max(0,h.lag-gone*.35)
+   h.lag=duty?0:h.held?h.lag+gone:max(0,h.lag-gone*.35)
    const f=g?.w?.province?.justice?.flights?.[key],flight=flightAt(f,time,h.flight)
    h.who.flat=flight?.clip==='faint'&&flight.run>.6&&flight.run<10
    if(flight){
@@ -63,7 +63,7 @@ export function makeBustle(site,throng,share=1){
    const clock=streetTime(g?.w?.province?.justice,key,time)
    let p=q.go?dash(q,clock):whereabouts(q,clock-h.lag)
    if(q.kind==='water'&&(p?.wind!=null||p?.thing==='bucket')&&!reactionAt(g.w,key))site.well?.turn(p.wind??16,g,d)
-   if(!q.go&&p&&q.kind!=='water'&&q.kind!=='call'&&(shelter.wet||h.cover))p=shelter.seek(h,p,time,t=>whereabouts(q,t-h.lag),{key:n+q.x*3||n,slow:q.as==='crone'||q.as==='elder',own:q.lane&&q.home||null,brave:q.lane&&q.kind==='walk'?1:q.kind==='angler'?.6:q.kind==='champ'?1:q.job==='porter'?.4:q.kind==='scene'?.1:.16,seen:h.seen,held:h.held?gone:0})
+   if(!q.go&&p&&q.kind!=='water'&&!duty&&q.kind!=='call'&&(shelter.wet||h.cover))p=shelter.seek(h,p,time,t=>whereabouts(q,t-h.lag),{key:n+q.x*3||n,slow:q.as==='crone'||q.as==='elder',own:q.lane&&q.home||null,brave:q.lane&&q.kind==='walk'?1:q.kind==='angler'?.6:q.kind==='champ'?1:q.job==='porter'?.4:q.kind==='scene'?.1:.16,seen:h.seen,held:h.held?gone:0})
    if(p&&q.kind==='call'&&g?.mode==='play'&&h.called!==floor(time/DAY)&&hypot(q.x-eye.x,q.z-eye.z)<26){
     h.called=floor(time/DAY);g.sound?.words?.('Children! Come in for supper!',{by:'A mother',at:{...d.world(q.x,q.z),y:d.level(q.x,q.z)+1.5},rank:1})
    }
@@ -78,6 +78,7 @@ export function makeBustle(site,throng,share=1){
     p={...p,clip:run.clip,walking:false,thing:null,run:run.run*2.5}
    }
    // Stopped by somebody who wants a word. Hands that are busy stay busy.
+   if(duty)h.held=null
    if(h.held){
     h.held.left-=dt;const r=hypot(h.x-eye.x,h.z-eye.z)
     if(h.held.left<0||r>h.held.far||!h.seen){h.held=null}
@@ -92,7 +93,7 @@ export function makeBustle(site,throng,share=1){
    }
    h.lastRun=p.run
    // From one thing to the next in a step or two, never in a hop.
-   if(h.held)h.ox=h.oz=0
+   if(h.held||duty)h.ox=h.oz=0
    else if(h.seen){const X=h.px-x,Z=h.pz-z,j=hypot(X,Z);if(j>.05+dt*6&&j<2.6){h.ox+=X;h.oz+=Z}const k=Math.exp(-dt*3.4);h.ox*=k;h.oz*=k}else h.ox=h.oz=0
    h.px=x;h.pz=z;x+=h.ox;z+=h.oz
    if(g?.p?.justice?.towns?.[d.port.id]?.murder>time){
@@ -106,7 +107,7 @@ export function makeBustle(site,throng,share=1){
    }
    const far=hypot(x-eye.x,z-eye.z);if(far>130){h.who.hide();h.seen=false;continue}
    const neighbours=space.neighbours(x,d.level(x,z),z),shape=bulk(p.clip,p.thing),long=p.thing==='log'||p.thing==='plank'?.45:shape.length>1?.15:0
-   if(p.walking&&far<26){
+   if(!duty&&p.walking&&far<26){
     // Round whoever is standing in the way, a player first of all.
     let push=0;const c=cos(a),s=sin(a),pass=(X,Z,r)=>{const u=x-X,v=z-Z,ahead=u*s+v*c,side=u*c-v*s;if(ahead<-.4||ahead>2.3||abs(side)>r)return;const k=(1-max(0,ahead-.8)/1.5);push+=(side+h.dodge*.6<0?-1:1)*(r-abs(side))*max(0,k)}
     pass(eye.x,eye.z,1.05+long);for(const o of neighbours)pass(o.x,o.z,.33+o.r+long)
@@ -114,13 +115,20 @@ export function makeBustle(site,throng,share=1){
    }else h.dodge=0
    // Whoever stands about and is asked to make room does it on their feet.
    const still=!p.walking&&!h.held&&!rooted.has(p.clip)&&!p.quick
-   space.place(h,x,z,a,dt,p.rise,shape,still?1.1:2.8);x+=h.dx;z+=h.dz
+   if(!duty){space.place(h,x,z,a,dt,p.rise,shape,still?1.1:2.8);x+=h.dx;z+=h.dz}
    h.vx=h.seen?x-h.x:0;h.vz=h.seen?z-h.z:0
    const moved=hypot(h.vx,h.vz);if(still&&h.seen&&dt&&moved>dt*.4)h.aside=.3;else h.aside=max(0,(h.aside||0)-dt)
    h.steps=(h.steps||0)+moved
    if(still&&h.aside&&bulk(p.clip).length===1)p={...p,clip:'walk',walking:true,run:h.steps}
    const y=d.level(x,z)+(p.rise||0);space.add(x,y,z,a,shape);h.a+=h.seen?wrap(a-h.a)*(1-Math.exp(-dt*7)):wrap(a-h.a);h.x=x;h.z=z;h.y=y;h.seen=true
    const w=d.world(x,z);h.who.put(w.x,y,w.z,h.a-d.yaw,p.clip,p.walking?p.run/h.q.size:p.run,p.thing??null)
+   // The little flame at the end of the pole.
+   if(p.clip==='caulk'){
+    const tap=floor((p.run-.35)/.8)
+    if(far<32&&tap!==h.tap&&tap%5!==4)g.sound?.emit?.('hammer',{at:{...w,y:y+1.16},rate:.91+.04*(tap%4),v:.54})
+    h.tap=tap
+   }
+   if(p.thing==='lamppole'&&hour>900&&hour<1930&&far<90){const up=p.clip==='kindle'?.72*max(0,min(1,(p.run-.1)/.9,(4.4-p.run)/.9)):0,A=h.a-d.yaw;glow.add?.(w.x-cos(A)*.2-sin(A)*.33,y+2.3+up,w.z+sin(A)*.2-cos(A)*.33,5)}
    if(far<6)bodies.push({x:w.x,z:w.z,y,r:.3,who:h})
   }
  }

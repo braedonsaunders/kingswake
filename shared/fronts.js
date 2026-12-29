@@ -170,11 +170,15 @@ const plans={
  },
  // She has been nearly ready for eleven years.
  drift(k){
-  const Y=k.quay,u=13;k.flat(0,26,-6,1.8,Y);k.flat(0,u-7.4,1.8,5.2,Y);k.stairs(u-4.5,u+4.5,1.8,25,-2.2,Y,'slip')
+  const Y=k.quay,u=13;k.flat(0,26,-6,1.8,Y);k.flat(0,u-7.4,1.8,5.2,Y)
+  // Level planks laid across the sloping ways.
+  const foot=Y-(Y+2.2)/23.2*5.2+.56
+  k.flat(u-3.005,u-1.735,6.375,7.625,foot,'none')
+  k.stairs(u-4.5,u+4.5,1.8,25,-2.2,Y,'slip')
   k.flat(u-7.4,u-4.5,1.8,17.6,Y);k.flat(u+4.5,u+7.4,1.8,17.6,Y)
   k.solid(u,11,3,17.6);for(const [x,z,w,d] of [[3,-3.6,3.6,2.2],[22.6,-3.8,4,2],[u-3.4,-3.4,.6,.6],[u+3.4,-3.4,.6,.6],[u+6.9,9,.7,2.6]])k.solid(x,z,w,d)
   k.spot('mend',u-5.4,6,u,6,{work:1,weight:2.2});k.spot('mend',u+5.4,13,u,13,{work:1,weight:2.2});k.spot('tally',3,-1.6,3,-3.6,{work:1});k.spot('gaze',u,0,u,12,{weight:2.4});k.spot('lift',21,-1.8,22.6,-3.8,{work:1})
-  k.put('slipway',{Y,u})
+  k.put('slipway',{Y,u,foot})
  },
  // Coal out of the hill and into a barge, without anybody lifting it twice.
  ash(k){

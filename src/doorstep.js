@@ -1,15 +1,21 @@
+import {boardAt,notices} from '../shared/notices.js'
+import {mark} from './waypoint.js'
 import {about,homes,knockable,step} from '../shared/doors.js'
 import {squareOf} from '../shared/squares.js'
 import {plain} from './soundbank.js'
 // Knocking. Three knocks, a wait, and whoever lives there. And in the middle of
 // the square, the thing the town put up, and what it says on it.
 const {hypot,sin,cos,abs}=Math
-export function makeDoors(g,{send,note}){
+export function makeDoors(g,{send,note,show}){
  const known=new WeakMap(),tried=new Map();let last=-9,due=0
  const doors=t=>{
   let l=known.get(t);if(l)return l
   l=t.lots.filter(knockable).map(o=>{const s=step(o);return {o,y:o.y,reach:1.95,...t.world(s.x,s.z)}})
   const c=t.lots.find(o=>o.type==='well'),sign=squareOf(t.port.id);if(c&&sign)l.push({sign,y:c.y,reach:c.w/2+1.9,...t.world(c.x,c.z)})
+  for(const p of t.lots)if(p.type==='gate'){
+   const {x,z}=boardAt(p)
+   l.push({board:t.port,y:p.y,reach:2.85,...t.world(x,z)})
+  }
   known.set(t,l);return l
  }
  function near(){
@@ -36,7 +42,16 @@ export function makeDoors(g,{send,note}){
   else g.sound?.play('page',.35)
   if(!(await g.sound?.say(lines[n],{rank:2,wait:1,subtitle:!brass}))&&!brass)note(plain(lines[n]))
  }
+ let jobs=[],answer
+ function choose(i){
+  const q=jobs[i];if(!q)return
+  mark(g,q);g.shorePin=null;g.hunt='';g.lakePin=null
+ }
  function knock(d=near()){
+  if(d?.board){
+   const list=notices(g.w,d.board.id,g.walker);jobs=list.jobs
+   show(d.board.name,list);return true
+  }
   if(!d||g.clock-last<2.6)return !!d
   last=g.clock
   if(d.sign){read(d);return true}
@@ -47,10 +62,12 @@ export function makeDoors(g,{send,note}){
    if(!g.walker||hypot(g.walker.x-d.x,g.walker.z-d.z)>9)return
    const text=night?n?'':who.night:who.lines[n]
    if(!text)return note(n%2?'No answer':'Nobody is coming')
+   if(voiceAtDoor(who,d.o))answer={o:d.o,start:g.clock}
    if(!(await g.sound?.say(text,{at,rank:2,wait:2,by:'Behind the door'})))note(plain(text))
    if(who===homes.gran&&!night&&n===who.gift)send('inn',{op:'sill',seed:d.o.seed})
   },1500)
   return true
  }
- return {near,knock,verb:d=>d.sign?d.sign.verb:'Knock'}
+ const voiceAtDoor=(who,o)=>who.voice&&who!==homes.nobody&&o.use!=='warehouse'
+ return {near,knock,choose,answer:()=>answer&&g.clock-answer.start<5?{...answer,elapsed:g.clock-answer.start}:null,verb:d=>d.board?'Read the notice board':d.sign?d.sign.verb:'Knock'}
 }

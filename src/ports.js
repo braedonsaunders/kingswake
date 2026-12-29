@@ -22,6 +22,7 @@ import {makeBustle} from './bustle.js'
 import {yard} from './portsYards.js'
 import {front,walkway} from './portsFronts.js'
 import {wearTown} from './trodden.js'
+import {lightStreet} from './lamplit.js'
 import {elder} from './portsElder.js'
 import {great} from './portsGreatRooms.js'
 import {waterWell} from './waterWell.js'
@@ -74,7 +75,25 @@ function* bake(group,d,parts,stage,materials,fx){
  made.traverse(m=>{m.matrixAutoUpdate=false;m.matrixWorldAutoUpdate=false})
  // Nothing under that roof throws a shadow anybody will see, and the sun is not asked.
  if(parts[0]?.great)made.traverse(m=>{m.castShadow=false})
- const {wares,covers,...lights}=fx
+ const {wares,covers,homes,...lights}=fx
+ if(homes){
+  const rows=new Map(),matrix=new T.Matrix4()
+  for(const {leaf,list} of homes.values()){
+   const parts=leaf.finish(materials).children.map(m=>{
+    const mesh=new T.InstancedMesh(m.geometry,m.material,list.length)
+    mesh.castShadow=mesh.receiveShadow=true;mesh.release=()=>{mesh.dispose();mesh.geometry.dispose()}
+    group.add(mesh);return mesh
+   })
+   list.forEach(({home,x,y,z,a},i)=>{
+    const turn=angle=>{
+     matrix.makeRotationY(a-angle).setPosition(x,y,z)
+     for(const mesh of parts){mesh.setMatrixAt(i,matrix);mesh.instanceMatrix.needsUpdate=true}
+    }
+    turn(0);rows.set(home.seed,turn)
+   })
+  }
+  fx.homes=rows
+ }
  for(const air of atmosphere(lights))group.add(air)
 }
 function clear(group){
@@ -214,13 +233,20 @@ export function makePorts(scene,chart,quality='balanced'){
     const delta=w.center.distanceToPoint(w.point.set(eye.x,eye.z))
     const active=delta<w.range
     w.group.visible=active
+    if(active&&w.done&&w.fx.homes){
+     const answer=g.doorstep?.answer?.()
+     const turn=answer&&w.fx.homes.get(answer.o.seed)
+     if(w.ajar&&w.ajar!==turn)w.ajar(0)
+     if(turn)turn(.71*T.MathUtils.smoothstep(Math.min(answer.elapsed,5-answer.elapsed),0,.62))
+     w.ajar=turn
+    }
     if(active&&w.fx.wares?.isGroup){
      const open=stallsOpen(g.w?.time??t)
      w.fx.wares.visible=open
      if(w.fx.covers)w.fx.covers.visible=!open
     }
     if(!active&&delta>w.range*1.35&&w.job){
-     clear(w.group);w.job=null;w.done=false;w.fx={}
+     clear(w.group);w.ajar=null;w.job=null;w.done=false;w.fx={}
     }
     if(active&&!w.done){
      w.job??=bake(w.group,d,w.parts,w.stage,palette,w.fx)
@@ -299,7 +325,7 @@ export function makePorts(scene,chart,quality='balanced'){
     if(site.shadow){site.shadow.dispose();site.shadow=null}
    }
   }
-  wearTown(closest)
+  wearTown(closest);lightStreet(least<360?closest:null,g.w?.time??t)
   throng.update.hurry=!!helm?.firstLanding
   throng.update(dt,camera,t)
   if(lightTarget){

@@ -1,6 +1,7 @@
 import * as T from 'three'
 import {plate} from './foliage.js'
 import {lightUniforms} from './light.js'
+import {kindled,lampGLSL} from './lamplit.js'
 
 // Every fire in the game. Flames, wicks, sparks, woodsmoke and the glow in the
 // air around them share one material and are drawn as one batch per place. The
@@ -21,7 +22,7 @@ function substance(){
  const kw=lightUniforms()
  material=new T.ShaderMaterial({
   name:'Fire and smoke',
-  uniforms:{kw:kw.kw,kwGrain:kw.kwGrain,sheet:{value:plate('flame')},...sight},
+  uniforms:{kw:kw.kw,kwGrain:kw.kwGrain,sheet:{value:plate('flame')},lampStreet:kindled.street,lampReach:kindled.reach,...sight},
   transparent:true,depthWrite:false,side:T.DoubleSide,
   blending:T.CustomBlending,blendEquation:T.AddEquation,blendSrc:T.OneFactor,blendDst:T.OneMinusSrcAlphaFactor,
   vertexShader:`
@@ -32,6 +33,7 @@ function substance(){
    varying vec2 st;
    varying vec4 look;
    varying vec3 dye;
+   ${lampGLSL}
    float seenFrom(vec3 p){
     if(echoReady<.5||distance(cameraPosition,eyeNow)>.02)return 1.;
     vec4 a=echoFrom*vec4(p-cameraPosition,1.);if(a.w<.3)return 1.;
@@ -95,6 +97,8 @@ function substance(){
      }
      fade*=1.-smoothstep(116.,395.,away);
     }
+    // The glow of a street lantern, but not that of a fire.
+    if(kind>.5&&kind<1.5||kind>3.5&&site.w<3.2)fade*=lampBurns((modelMatrix*vec4(site.xyz,1.)).xyz);
     gl_Position=projectionMatrix*mv;
     st=vec2(position.x*2.,position.y+.5);
     look=vec4(kind,seed,fade,t);

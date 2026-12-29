@@ -914,13 +914,7 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
    if(boardingTarget){
     wantedAngle=wrap(bearing(s,boardingTarget)-s.yaw+pi/2)
     wantedTilt=.51;travel=0
-   }else if(enemy){
-    // Frame the prey beyond the yards, leaving space to watch falling shot.
-    const room=clamp(innerWidth/innerHeight*.24,.23,.41)
-    const spread=room*clamp(1+h.L*1.39/Math.max(12,range(s,enemy)),1,1.96)
-    wantedAngle=wrap(bearing(s,enemy)-s.yaw+(travel===1?0:spread))
-   }
-   else if(s.pilotage&&travel!==1&&!drag&&clock>manual)attend(s,dt)
+   }else if(s.pilotage&&travel!==1&&!drag&&clock>manual)attend(s,dt)
    else if(!drag&&clock>manual){
     // Follow the turn with a little inertia, then settle onto the wake.
     wantedAngle=travel===0?.17-clamp(s.turn*.34,-.3,.3):0
@@ -934,8 +928,7 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
   // Something is showing itself off the bow. Look at it, unless there are other plans.
   if(g.gaze){if(drag||enemy||boardingTarget)g.gaze=null;else if(travel!==1||clock>=manual){wantedAngle=wrap(bearing(s,g.gaze)-s.yaw);wantedTilt=.1}}
   const k=snap?1:1-Math.exp(-dt*(drag||clock<manual?24:enemy?7:g.gaze?1.5:4.2))
-  const lift=enemy&&!yard&&!boardingTarget&&travel===0?.105:0
-  angle+=wrap(wantedAngle-angle)*k;tilt+=(wantedTilt+lift-tilt)*k;zoom+=(wantedZoom-zoom)*k
+  angle+=wrap(wantedAngle-angle)*k;tilt+=(wantedTilt-tilt)*k;zoom+=(wantedZoom-zoom)*k
   const y=viewYaw=s.yaw+angle,L=h.L,portrait=innerWidth<=660
   const focus={x:s.x,z:s.z}
   let r,fov,height,pitch

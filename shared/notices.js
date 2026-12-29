@@ -1,0 +1,40 @@
+import {camps} from './marches.js'
+import {leader,takings} from './outlaws.js'
+import {coves,captainAt} from './anchorages.js'
+import {hunts,patrolAt} from './patrols.js'
+import {wareKeys,costs,pays,wares,lot} from './market.js'
+import {shores,ids} from './realm.js'
+import {callsAt} from './steamers.js'
+
+export const boardAt=p=>({x:p.x+(p.opening+p.w)/4,z:p.z+2.17})
+export function notices(w,id,eye){
+ const {province:v,fleet:f,time}=w
+ const miles=p=>Math.hypot(p.x-eye.x,p.z-eye.z)
+ const nearest=(rows,n=1)=>rows.sort((a,b)=>miles(a)-miles(b)).slice(0,n)
+ const jobs=nearest(camps.flatMap(c=>{
+  const s=v.encounters?.[c.id],r=s?.round||0
+  if(s?.looted||s?.retired||s?.cleared||!c.radius)return []
+  return [{x:c.x,z:c.z,name:c.name,who:leader(c,r),reward:takings(c,r).marks,kind:'Camp'}]
+ }),2)
+ jobs.push(...nearest(coves.flatMap(c=>{
+  const s=f.havens?.[c.id]
+  return s?.lost?.[0]?[]:[{x:c.x,z:c.z,name:c.name,who:captainAt(c,s?.round||0),reward:c.bounty,kind:'Anchorage'}]
+ })),...nearest(hunts.flatMap(h=>{
+  if(f.hunts?.[h.id]?.lost?.[0])return []
+  const {x,z}=f.enemies.find(e=>e.hunt===h.id&&!e.post)||patrolAt(h,time)
+  return [{x,z,name:h.name,who:h.story,reward:h.bounty,kind:'Patrol',track:'hunt',id:h.id}]
+ })))
+ let best=0,trade=''
+ for(const k of wareKeys){
+  const price=costs(w,id,k,lot);if(!price)continue
+  for(const to of ids){
+   const value=pays(w,to,k,lot)
+   if(to!==id&&value-price>best){
+    best=value-price;trade=wares[k].name+' · Buy '+lot+' here for '+price+' crowns. '+shores[to].name+' pays '+value+' today.'
+   }
+  }
+ }
+ const call=callsAt(id,time,v.steam||{},1)[0]
+ const steamer=call?call.ship.name+' for '+shores[call.to].name+(call.at<=time?' · At the pier now':call.at-time<60?' · Due in less than a minute':' · Due in '+Math.ceil((call.at-time)/60)+' minutes'):'No calls scheduled'
+ return {jobs,trade,steamer}
+}
