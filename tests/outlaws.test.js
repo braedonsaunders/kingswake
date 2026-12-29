@@ -130,3 +130,45 @@ test('a ball hitting the powder kegs clears the obstruction, harms the nearby cr
  const again=()=>assert.fail('powder already spent')
  ignite(a,q,{...at,y:a.t.height(at.x,at.z)+.5},again,again)
 })
+
+test('the squads stay separate until warned and the strongroom pays only after the captain falls',()=>{
+ const forts=hideouts.filter(o=>o.size===2)
+ assert.equal(forts.length,2)
+ for(const c of forts){
+  const {w,p,q,a}=field()
+  const go=(x,z)=>{
+   Object.assign(q,campPoint(c,x,z))
+   q.y=a.t.height(q.x,q.z)
+  }
+  go(0,27);q.gunAt=w.w.time
+  const step=()=>{w.w.time+=.1;occupy(a,c,[q],outlawOps)}
+  step()
+  const s=a.w.encounters[c.id],troop=a.w.enemies.filter(e=>e.group===c.id)
+  const captain=troop.find(e=>e.command)
+  assert.ok(captain&&captain.name===leader(c)&&!captain.target)
+  assert.deepEqual(new Set(troop.map(e=>e.squad)),new Set(['gate','yard','vault']))
+  assert.ok(troop.some(e=>e.target))
+  assert.equal(captain.gun,c.kind==='keep'?'pistol':undefined)
+  for(const e of troop)if(e!==captain)a.strike(e,{ally:true},e.hp)
+  go(0,-8);step()
+  assert.ok(!s.cleared&&captain.target)
+  a.strike(captain,{ally:true},captain.hp)
+  go(0,1);step();w.w.time+=2;step()
+  assert.ok(s.cleared&&!s.looted)
+  const gold=p.gold,k=takings(c).weapon
+  go(0,-10);step();step()
+  assert.ok(s.looted&&p.gear[k]>=2&&p.gold===gold+takings(c).marks)
+ }
+})
+
+import {pays} from '../shared/market.js'
+import {cargoNames} from '../shared/goods.js'
+test('each company has a different first leader, ammunition and something its harbour pays for',()=>{
+ assert.equal(new Set(hideouts.map(c=>leader(c))).size,hideouts.length)
+ for(const c of hideouts){
+  const {goods}=takings(c)
+  assert.ok(goods.shot&&goods.powder)
+  assert.ok(Object.entries(goods).some(([k,n])=>k!=='shot'&&k!=='powder'&&pays({time:700},c.port.id,k,n)>0),c.id)
+  for(let j=0;j<5;j++)for(const k of Object.keys(takings(c,j).goods))assert.ok(cargoNames[k],k)
+ }
+})

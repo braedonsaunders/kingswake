@@ -13,6 +13,10 @@ import {wear,master} from './figures.js'
 import {shouldered} from './throng.js'
 import {errand} from './errands.js'
 
+const colours={
+ gate:{hair:0x655142,top:0x9d2f24,bottom:0x372d2a,second:0xc69140,skin:1},
+ keep:{hair:0xcfbd9d,top:0x214a52,bottom:0x202534,second:0xc7b58c,skin:2}
+}
 let pitchTorch
 function torch(a){
  if(!pitchTorch){
@@ -69,7 +73,7 @@ export function road(scene,chart,g){
    if(!a){
     // In the middle of a jump, one new face at a time.
     if(g.vault&&fresh++)continue
-    a=e.beast?makeDog({...dogOf('thorn'),name:e.name,size:1.08}):e.sailor&&e.as?master(makePerson(e.kind,e.as),e.id):wear(makePerson(e.kind),e.id,e.boss&&looksLike)
+    a=e.beast?makeDog({...dogOf('thorn'),name:e.name,size:1.08}):e.sailor&&e.as?master(makePerson(e.kind,e.as),e.id):wear(makePerson(e.kind),e.id,colours[e.command]||e.boss&&looksLike)
     if(e.task==='torch')torch(a)
     actors.set(e.id,a);scene.add(a.group)
     a.group.position.set(e.x,e.y,e.z)

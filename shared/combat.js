@@ -65,11 +65,11 @@ export function campObstacle(w,p,terrain,projectile=false){
     if(base<=.15||p.y<base-1.8||p.y>base+3)continue
     if(projectile){
       if(!c.open&&Math.abs(u)<1.44&&v<-.48&&v> -2.64&&p.y<base+2.18*(1-Math.abs(u)/1.44))return true
-      if(Math.abs(u+.94)<.52&&Math.abs(v-.28)<.33&&p.y<base+.73)return true
+      if(!c.chest&&Math.abs(u+.94)<.52&&Math.abs(v-.28)<.33&&p.y<base+.73)return true
       continue
     }
     if(!c.open&&Math.abs(u)<1.65&&v<-.24&&v> -2.88||
-      Math.abs(u+.94)<.69&&Math.abs(v-.28)<.53||
+      !c.chest&&Math.abs(u+.94)<.69&&Math.abs(v-.28)<.53||
       Math.hypot(u-.45,v-.84)<.84)return true
   }
   return false

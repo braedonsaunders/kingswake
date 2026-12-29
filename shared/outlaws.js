@@ -1,12 +1,23 @@
 // The local +z axis points at the road or landing. Measurements here
 // drive the scenery, the firing lines and the patrols.
 export const sizes=['Camp','Hideout','Stronghold']
+// A broad entrance, a breach on one flank and a second gate into the
+// strongroom. The gate and the breach change sides between forts.
+function fort(side){
+ return [
+  ['gate',side===1?0:-2,14],['gate',0,-5],['hall',0,-9],
+  ['pale',side===1?-9:-10,14,side===1?13:11,.45,3],['pale',side===1?9:8,14,side===1?13:15,.45,3],['pale',0,-15,31,.45,3],
+  ['pale',15.5*side,0,.45,29,3],['pale',-15.5*side,7,.45,14,3],['pale',-15.5*side,-9.5,.45,11,3],
+  ['block',-5.5,-9,.44,8.4,4],['block',5.5,-9,.44,8.4,4],['block',0,-13,11,.44,4],
+  ['block',-3.9,-5,3.4,.44,4],['block',3.9,-5,3.4,.44,4],['cache',0,-11.5,1,.66,.8]
+ ]
+}
 export const outlawPlaces=[
  ['blind',0,'The Hide Rack','Poachers dry their pelts near the spur. Slip past the lookout at the rack.','Stolen winter pelts','furs','archer bandit bandit',
   [['rack',4,-3,3,.7,2],['cover',-4,-3,1.8,1,1.1],['logs',4,3,3,.66,.78]],[[4,4.5,6,4,'lookout'],[-3,6,5,7]]],
- ['cards',0,'The Last Hand','Two thieves have a stolen cask on the beach. Both watch the cards more closely than the path.','The ferryman’s purse','sugar','bandit corsair',
+ ['cards',0,'The Last Hand','Two thieves have a stolen cask above the beach. Both watch the cards more closely than the path.','The ferryman’s purse','sugar','bandit corsair',
   [['cards',4,.5,2,1,.85],['ale',-5,-3,2,1,1.2],['skiff',4,-5],['awning',-2,-4,4.2,2,1.2]],[[3,1.8,3,1.8,'cards'],[5,-.75,5,-.75,'cards']]],
- ['farm',0,'Sparrow Farm','Deserters stand watch through a broken window. The barn has lost its back wall.','The quartermaster’s chest','grain','outrider musketeer bandit',
+ ['farm',0,'Sparrow Farm','Deserters stand watch behind piles of crates. The barn has lost its back wall.','The quartermaster’s chest','grain','outrider musketeer bandit',
   [['ruin',4,-4,6,.45,2.6],['ruin',-4,-4,4,.45,2.6],['wall',7,-2,.44,4,2],['cover',4,2,1.8,1,1.1],['cover',-3,5,1.8,1,1.1]],[[0,6,-4,7],[4,1,4,-2,'cover'],[-3,4]]],
  ['toll',0,'Split Log Toll','Deserters stop the coach with a pine log. The man at the road is well away from his partners.','Unlawful tolls','tools','vanguard bandit outrider bandit',
   [['awning',0,-4,3.6,2,1.2],['toll',0,19,6,.56,.79],['logs',4,3,3,.66,.78],['ale',-4,-4,2,1,1]],[[1,16,-2,14,'lookout'],[6,0,4,5],[-5,-2,-6,3,'torch']]],
@@ -22,7 +33,7 @@ export const outlawPlaces=[
   [['lamps',4,4],['lamps',-4,6],['lamps',2,-4],['cover',4,1,1.8,1,1.1],['cover',-4,-2,1.8,1,1.1]],[[4,-.4,5,-2,'cover'],[-4,-3,-5,-4,'cover'],[2,6,-5,6,'torch']]],
  ['river',0,'The Salt Carriers','Smugglers have an armed escort. They watch the road from both ends of the baggage train.','Confiscated salt fish','fish','vanguard musketeer corsair mauler',
   [['ale',0,-4,2,1,1.2],['cart',4,-3,2,1,1],['awning',-4,-3,3,2,1.2],['cover',5,3,1.8,1,1.1],['cover',-3,6,1.8,1,1.1]],[[0,7,5,6],[5,2,6,-2,'cover'],[-3,5,-2,3,'cover']]],
- ['stakes',1,'Crow’s Fence','Deserters hold a stockade. The tower watches the gate. The north wall has a gap behind the tent.','A pay clerk’s ledger','cloth','vanguard musketeer bandit outrider corsair bandit',
+ ['stakes',1,'Crow’s Fence','Deserters hold a stockade. The tower watches the gate. The rear wall has a gap behind the tent.','A pay clerk’s ledger','cloth','vanguard musketeer bandit outrider corsair bandit',
   [['tower',6,6,3.4,3.4,4.6],['pale',-5.8,9,8.4,.45,2.4],['pale',5.8,9,8.4,.45,2.4],['pale',10,0,.45,18,2.4],['pale',-10,0,.45,18,2.4],['pale',3,-9,14,.45,2.4],['pale',-8.5,-9,3,.45,2.4],['cover',-3,6,1.8,1,1.1],['cover',5,-5,1.8,1,1.1]],[[1,7,3,5],[-3,5,-3,4,'cover'],[-6,-6,4,-6,'torch'],[3,11,-4,11,'lookout'],[5,-6,4,-7,'cover']]],
  ['mine',1,'The Second Shaft','Smugglers use an abandoned mine. Cut through the back shaft or take the yard from the cart track.','A smuggler’s assay box','tools','mauler musketeer bandit duelist bandit corsair archer',
   [['adit',0,-8],['rock',-5,-8,6,8,4],['rock',5,-8,6,8,4],['cart',5,1,2,1,1],['cover',4,6,1.8,1,1.1],['cover',-7,2,1.8,1,1.1]],[[0,-6,0,-11,'torch'],[4,5,6,4,'cover'],[-5,7,4,8],[7,-2,4,-2],[-7,1,-6,-2,'cover']]],
@@ -33,16 +44,24 @@ export const outlawPlaces=[
  ['crag',1,'The Rope Walk','Poachers string a footbridge over the rocks. Cross above their heads or circle the foot of the ridge.','Illicit hides','leather','outrider archer musketeer mauler duelist bandit bandit corsair',
   [['bridge',6,0],['rock',3.6,0,2,8,2.2],['rock',8.5,0,2,8,2.2],['awning',-7,-4,4,3,1.2],['cover',-5,5,1.8,1,1.1],['cover',6,-7,1.8,1,1.1],['rack',-9,1,3,.7,2]],[[6,8,6,11,'lookout'],[3,-7,1,-5,'cover'],[-5,4,-6,3,'cover'],[-3,-4,-4,-1],[-8,6,-9,4],[1,-8,-5,-8,'torch']]],
  ['quarry',1,'The Red Kegs','Grubb & Company keep blasting powder by the crane. Shoot a red keg from clear of the pit.','Quarry wages','tools','vanguard musketeer bandit mauler duelist musketeer outrider bandit corsair',
-  [['powder',4,4,1.8,1,1.15],['crane',6,1,1,1,5],['rock',-8,0,3,9,3],['rock',8,-5,4,6,2.6],['rock',-2,-8,8,3,2.3],['cart',-4,-4,2,1,1],['cover',-4,6,1.8,1,1.1],['cover',5,-4,1.8,1,1.1]],[[3,2,4,0],[-4,5,-3,3,'cover'],[4,6,5,8,'torch'],[6,4,6,7],[-5,0,-4,-2],[5,-5,3,-6,'cover'],[0,10,-6,10,'lookout']]]
+  [['powder',4,4,1.8,1,1.15],['crane',6,1,1,1,5],['rock',-8,0,3,9,3],['rock',8,-5,4,6,2.6],['rock',-2,-8,8,3,2.3],['cart',-4,-4,2,1,1],['cover',-4,6,1.8,1,1.1],['cover',5,-4,1.8,1,1.1]],[[3,2,4,0],[-4,5,-3,3,'cover'],[4,6,5,8,'torch'],[6,4,6,7],[-5,0,-4,-2],[5,-5,3,-6,'cover'],[0,10,-6,10,'lookout']]],
+ ['gate',2,'The Iron Toll','A deserter captain guards the silver behind two gates. Cut through the gap by the stores or challenge the gate patrol. Watch for his shove and overhead blow.','The stolen pay chest','gunparts','captain duelist mauler bandit musketeer outrider vanguard archer musketeer corsair bandit mauler outrider',
+  [...fort(1),['tower',12,11,3.4,3.4,4.6],['tower',-12,11,3.4,3.4,4.6],['awning',-10,-5,5,3,1.2],['cart',-10,-1,2,1,1],['cover',6,7,1.8,1,1.1],['cover',-6,7,1.8,1,1.1],['cover',9,-1,1.8,1,1.1]],
+  [[0,-9,0,-6],[-4,-7,-3,-10],[4,-7,2,-6],[-9,4,-6,2,'torch'],[6,6,8,6,'cover'],[-1,4,3,5],[2,11,-3,10],[-6,6,-7,4,'cover'],[9,-2,12,-5,'cover'],[-4,17,4,17,'lookout']]],
+ ['keep',2,'The Company Vault','Grubb & Company lock their profits under the high roof. Slip past the wagons and enter from the left. The captain fires a pistol and lunges with his sword.','The company payroll','cloth','captain mauler vanguard duelist musketeer bandit corsair outrider musketeer mauler archer duelist musketeer vanguard bandit',
+  [...fort(-1),['tower',-11,10,3.4,3.4,4.6],['mill',11,3,4.8,12,2],['cart',-10,-6,2,1,1],['cart',-11,1,2,1,1],['awning',-8,5,4,2,1.2],['cover',-7,-3,1.8,1,1.1],['cover',6,6,1.8,1,1.1],['cover',-5,11,1.8,1,1.1],['ale',8,-8,2,1,1]],
+  [[0,-9,0,-7],[3,-10,3,-7],[-3,-8,-4,-10],[0,-4,4,-4],[-7,-4,-8,-2,'cover'],[-6,1,-4,3,'torch'],[-11,6,-9,3],[2,5,6,3],[6,5,5,4,'cover'],[3,12,2,8],[-5,10,-3,9,'cover'],[-4,18,5,17,'lookout']]]
 ]
 const names=['Kit Glover','Hester Bale','Seth Crow','Bea Scriven','Abel Flint','Nell Pike','Miles Tasker','Beth March','Walt Kerr','Jem Vane','Will Crimp','May Lowe','Isaac Penn','Tom Leek','Hugh Fenn','Molly Locke','Nate Dow','Elsie Bray','Gus Hart','Bess Cray','Alfred King','Mara Stubbs','Albin Carr']
-export const leader=(c,round=0)=>names[(c.seed+round*7)%names.length]
+export const leader=(c,round=0)=>names[(c.number+round*7)%names.length]
 export function takings(c,round=0){
  const i=c.seed+round,n=c.size+1
  const goods={...c.reward,powder:n+1+i%3,shot:3*n+i%4}
- goods[['gunparts','dressing','oil','smokepot'][i%4]]=n
+ const extra=['gunparts','dressing','oil','smokepot'][i%4]
+ goods[extra]=(goods[extra]||0)+n
+ if(c.kind==='lantern')goods.cloth=5
  const rare=i%4===2||c.size===2
- return {goods,marks:9+4*c.rank+5*c.size+i%5,weapon:rare?['knife','maul','boardingaxe','steel','spear'][i%5]:null}
+ return {goods,marks:9+4*c.rank+5*c.size+i%5,weapon:rare?['knife','maul','boardingaxe','steel','spear'][(i+c.number)%5]:null}
 }
 export function campSite(row,at,ports){
  const [kind,size,name,story,prize,trade,party,objects,posts]=row
@@ -53,7 +72,9 @@ export function campSite(row,at,ports){
  const members=party.split(' '),bell=[-4.2,2.4],reserve=Math.min(size+1,members.length-2)
  const open=size>0||['cards','farm','still','river','toll','lantern'].includes(kind)
  const dog=kind==='refuge'?[3,4,-3,6]:null
- return {dog,open,id:'den-'+kind,kind,size,name,story,prize,port,rank,seed,members,bell,reserve,objects,posts,
+ const chest=size===2?[0,-11.5]:null
+ const number=Math.max(0,outlawPlaces.indexOf(row))
+ return {number,chest,dog,open,id:'den-'+kind,kind,size,name,story,prize,port,rank,seed,members,bell,reserve,objects,posts,
   x,z,facing,radius,effect:'Recovered goods sell at the harbour',reward:{[trade]:3+rank+size}}
 }
 export function blockedBy(c,u,v,y,shot,state){
@@ -66,7 +87,7 @@ export function blockedBy(c,u,v,y,shot,state){
 // Only the roster changes on the next occupation. No building pops
 // through a tree or through a traveller who was there yesterday.
 export function duty(c,index,round){
- const at=c.posts[(index+round)%c.posts.length]
+ const at=c.posts[c.size===2?index===0?0:1+(index-1+round)%(c.posts.length-1):(index+round)%c.posts.length]
  return {x:at[0],z:at[1],toX:at[2]??at[0],toZ:at[3]??at[1],task:at[4]}
 }
 

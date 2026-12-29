@@ -495,7 +495,7 @@ function combatHUD(game) {
       if(e.warn||coord.z<0||coord.z>1||Math.abs(coord.x)>1||d<.6)continue
       const x=(1+coord.x)*cx
       let y=(1-coord.y)*cy
-      const maxHP=quarry[e.kind]?.hp||fighters[e.kind]?.hp||80
+      const maxHP=e.full||quarry[e.kind]?.hp||fighters[e.kind]?.hp||80
       if(d>10&&!e.target&&e.hp>=maxHP)continue
       if(game.t.ray(camera.position,coord.set(e.x,e.y+(e.beast?bodyHeight(e)*.8:1.44),e.z).sub(camera.position),coord.length()-.36))continue
       for(let i=0;i<3&&boxes.some(q=>Math.abs(q.x-x)<111&&Math.abs(q.y-y)<44);i++)y-=46

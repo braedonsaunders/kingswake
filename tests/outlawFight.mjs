@@ -22,7 +22,11 @@ function run(c,armed){
  p.district='';p.tool='sword';p.stamina=100
  if(armed){
   Object.assign(p.gear,{steel:2,repeater:2});p.skills.fighting=7
-  p.loaded={repeater:5};p.goods.shot=p.goods.powder=24
+  if(c.size===2){
+   p.worn={head:'helm',body:'coat',hands:'plates',feet:'greaves'}
+   for(const k of Object.values(p.worn))p.gear[k]=1
+  }
+  p.loaded={repeater:c.size===2?10:5};p.goods.shot=p.goods.powder=24
  }
  const step=()=>{world.w.time=+(world.w.time+.1).toFixed(2);tickMarches(world)}
  const act=move=>world.action(p,{type:'combat',move,seed:341})
@@ -30,7 +34,7 @@ function run(c,armed){
  const state=v.encounters[c.id]
  if(!state.spawned)throw Error('No garrison at '+c.id)
  let count=0,next=0
- for(let t=0;t<1100&&p.hp>0&&!p.down&&!state.looted&&distance(q,c)<100;t++){
+ for(let t=0;t<1750&&p.hp>0&&!p.down&&!state.looted&&distance(q,c)<100;t++){
   const near=v.enemies.filter(e=>!e.fled&&e.hp&&e.group===c.id).sort((l,r)=>distance(q,l)-distance(q,r))
   count=Math.max(count,near.length)
   const foe=near.find(e=>e.id===state.runner&&!state.rang&&distance(e,q)<5)||near[0]

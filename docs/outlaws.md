@@ -11,3 +11,5 @@ The following barks use subtitles only. A bell uses the existing bell recording.
 - Defender after the runner falls — “The rope! Who’s left to pull it?”
 - Bell runner — “To arms! Bring the reserve!”
 - Thief carrying the pay book — “I’ll take the book to the others!”
+- Captain at the Iron Toll — “Shields up! Hold the pay chest!”
+- Captain at the Company Vault — “Give them a volley! I’ll take the door!”

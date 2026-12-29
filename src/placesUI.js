@@ -83,7 +83,7 @@ export function makeAnnouncer(g){
   if(m.type==='outlaw'){
    const q=g.walker
    if(!q||Math.hypot(q.x-m.at.x,q.z-m.at.z)>65)return
-   const line={trail:'I’ll take the book to the others!',seen:'There! By the trees!',run:'Get to the bell!',quiet:'The rope! Who’s left to pull it?',bell:'To arms! Bring the reserve!'}[m.key]
+   const line={keep:'Give them a volley! I’ll take the door!',gate:'Shields up! Hold the pay chest!',trail:'I’ll take the book to the others!',seen:'There! By the trees!',run:'Get to the bell!',quiet:'The rope! Who’s left to pull it?',bell:'To arms! Bring the reserve!'}[m.key]
    if(line)g.sound?.words?.(line,{by:byRoad.get(m.camp)?.name})
    return
   }
@@ -93,7 +93,7 @@ export function makeAnnouncer(g){
    if(m.haul){
     const {goods:bag,weapon,marks}=m.haul
     const list=Object.entries(bag).map(([k,n])=>n+' '+cargoNames[k])
-    if(weapon)list.push(names[weapon])
+    if(weapon)list.push(weapon==='steel'?'Steel blade':names[weapon])
     say(c.prize,c.name+' taken. '+list.join(' · '),{big:true,kind:'Bounty collected',note:'+'+marks+' crowns',time:8})
     g.sound?.play('chest',1);return
    }

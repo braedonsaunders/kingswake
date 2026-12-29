@@ -553,6 +553,8 @@ export function approach(game,e,dest,speed,turn=true){
 // React to a visible habit only between attacks. A parry or dodge during
 // the wind-up cannot change the move that was already shown.
 function readGuard(e,p,d,now){
+  if(e.command==='gate')return d>2.1?'thrust':e.beat%3===1?'crush':'shove'
+  if(e.command==='keep')return e.move==='shot'||d>2?'thrust':e.beat%2?'feint':'pair'
   const base=choice(e)
   if(!e.beat||e.adapt>now)return base
   if(p.guard&&melee(p.tool)&&e.guarded+.65<now&&d<2.4){
@@ -631,6 +633,9 @@ function release(game,e,p,stats){
     return
   }
   defend(game,p,e,knife?8:stats.damage+(crush?10:0),e.move)
+  if(e.command==='gate'&&e.move==='shove'&&e.target===p.id&&!(now<e.open)){
+    e.follow=now+1.42;e.second='crush';e.next=now+.42
+  }
   // A cutthroat follows a successful cut with the off hand at close
   // quarters. Parrying, dodging or backing off breaks the sequence.
   if((e.kind==='bandit'&&e.move==='cut'||e.move==='pair')&&e.target===p.id&&!(now<e.open)){
@@ -702,7 +707,8 @@ export function fight(game,e,c,players){
   if(!action)return
   const {reach,occupied,ranged}=action
   if(!clear||!ranged&&d>reach-.42&&(!occupied||d>3.5)||ranged&&d>reach){
-    approach(game,e,p,stats.speed*(e.limp>now?.56:1)*(e.guard?.7:1),false)
+    const rate=e.command==='keep'&&e.move==='shot'?4.6:stats.speed
+    approach(game,e,p,rate*(e.limp>now?.56:1)*(e.guard?.7:1),false)
   }else{
     // Flank the guard, or fall back to shooting distance after a knife cut.
     const orbit=e.index%2?1:-1

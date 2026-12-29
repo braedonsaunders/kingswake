@@ -208,7 +208,7 @@ function* pitch(scene,game,c){
  const banner=new T.Mesh(geo,wind.material);banner.position.set(px,py+3.13,pz+.09);banner.castShadow=banner.receiveShadow=true;root.add(banner)
  yield
  // --- the takings
- const hx=-.94,hz=.28,hy=ground(hx,hz),s=.86,small=new Mason(),top=new Mason(),gold=new Mason()
+ const [hx,hz]=c.chest||[-.94,.28],hy=ground(hx,hz),s=.86,small=new Mason(),top=new Mason(),gold=new Mason()
  box(small);lid(top);hoard(gold)
  yield
  const palette=yard(),coffer=new T.Group(),cover=top.finish(palette),loot=gold.finish(palette)

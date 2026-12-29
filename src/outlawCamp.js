@@ -226,6 +226,72 @@ export function* furnish(b,c,ground){
     for(const k of [-.14,1])a.cord(Array.from({length:45},(_,i)=>[f,h(i*.5-11)+k,i*.5-11]),.052,0xab865f)
    }
   }
+  if(kind==='gate'){
+   for(const f of [-1,1]){
+    for(const k of [-1,1])a.box('oak',oak,2.32*f,-.52,.74*k,.35,4.74,.34)
+    a.beam('oak',0x905936,[2.3*f,2.44,.72],[1.1*f,3.79,.72],.24,.25)
+    const door=a.at(f*2.25,0,-.34,f*-.92).at(-f*1.12,0,0)
+    for(let j=0;j<9;j++)door.box('oak',j%2?0x804c30:0x865537,.248*j-.99,0,0,.241,3.08,.22)
+    for(const h of [.36,1.7,2.7])door.box('brass',0x362b22,0,h,.14,2.28,.164,.09)
+    door.beam('oak',oak,[-f,2.65,.14],[f,.45,.14],.15,.15)
+    a.lamp(1.88*f,3.29,.91,1.41)
+   }
+   a.box('oak',0x573828,0,3.98,0,6.4,.49,2.11)
+   for(let j=-9;j<=9;j++)a.round('bark',0x95623c,.3*j,4.2,.52,.165,.66,.016,6)
+   if(c.kind==='gate')a.put('shield',0,3.52,1.11,0,.78,0xb34531)
+   else{
+    a.box('oak',0x223c40,0,3.86,1.09,4.05,.69,.13)
+    for(const k of [-1,1]){
+     a.box('brass',0xd5ac55,1.33*k,4.16,1.17,1.14,.064,.05)
+     a.beam('brass',0xd5ac55,[-.59*k,3.94,1.19],[.59*k,4.46,1.19],.083,.055)
+    }
+   }
+  }
+  if(kind==='block'){
+   for(let j=0;j<19;j++)a.box('oak',c.kind==='keep'&&j>4?0xb6a585:j%2?0x653d29:0x704831,0,j*.244-.29,0,w,.24,d)
+   for(const f of [-1,1])a.box('oak',oak,w>.5?f*w*.45:0,-.38,w>.5?0:f*d*.45,.52,4.74,.52)
+  }
+  if(kind==='hall'){
+   const company=c.kind==='keep'
+   for(let j=-12;j<=12;j++){
+    const x=j*.4
+    b.beam('oak',j%2?0x93623c:0x865733,[x,ground(x,v-3.8)-.02,v-3.8],[x,ground(x,v+3.8)-.02,v+3.8],.398,.125)
+   }
+   yield
+   for(const f of [-1,1]){
+    const shelf=a.at(3.26*f,0,-3.28)
+    for(let j=-1;j<=1;j++)shelf.box('oak',0x482c23,j*1.23,0,0,.12,2.8,.72)
+    for(let j=0;j<4;j++){
+     shelf.box('oak',oak,0,.18+.8*j,0,2.67,.12,.74)
+     if(j<3)for(let k=0;k<4;k++)shelf.put(company?'bottle':j?'mug':'sack',k*.61-.91,.30+.8*j,.1,j+k,company?1.4:.86)
+    }
+    a.box('canvas',company?0x215865:0x902718,1.31*f,1.14,-3.69,.98,2.6,.06)
+    a.box('brass',0xe8ac58,1.31*f,3.72,-3.58,1.3,.094,.11)
+    for(const j of [1.28,1.41,3.53])a.box('brass',0xd6ac6b,1.31*f,j,-3.62,.98,.056,.046)
+    a.put('shield',1.31*f,1.82,-3.57,0,.86,company?0x204852:0xc77841)
+    if(company){
+     a.box('oak',0x2a3938,0,4.46,f*4.2,11.84,1.24,.36)
+     for(let i=-3;i<=3;i++){
+      a.box('fire',0xffb04b,i*1.51,4.76,f*4.39,1.21,.66,.05)
+      a.box('oak',oak,i*1.51,4.74,f*4.43,.092,.73,.074)
+     }
+    }
+   }
+   yield
+   const roof=a.at(0,company?1.3:0,0)
+   for(const f of [-1,1]){
+    for(let j=-5;j<=5;j++)roof.beam('oak',j%2?0x47362e:0x53372b,[1.13*j,7.15,0],[1.13*j,4.26,5.2*f],1.12,.23)
+    for(let j=0;j<11;j++)roof.box('oak',0x56382b,5.52*f,4.35+j*.242,0,.38,.25,9.9-.82*j)
+    a.box('oak',oak,0,4.23,4*f,12,.42,.49)
+    if(f===1)roof.box('oak',oak,0,6.96,0,12.1,.42,.44)
+    a.box('oak',oak,4*f,4.05,0,.37,company?4.3:3,.39)
+    a.lamp(f*2.41,3.64,-2.8,1.51)
+    for(const j of [-1,1]){
+     a.put('barrel',4.63*f,0,j*2,1,1.46)
+     a.put('crate',3.45*f,0,j*2,.13*j,1.26)
+    }
+   }
+  }
   yield
  }
 }
