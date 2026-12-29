@@ -19,7 +19,7 @@ function same(a,b){
  }
  if(Array.isArray(b))return false
  let n=0
- for(const k in a){const x=a[k];if(x===undefined)continue;if(!same(x,b[k]))return false;n++}
+ for(const k in a){const x=a[k];if(x===undefined)continue;if(x!==b[k]&&!same(x,b[k]))return false;n++}
  for(const k in b)n--
  return n===0
 }
@@ -32,11 +32,11 @@ function shelf(born){
  return {
   born,
   value:k=>kept.get(k)?.v,
-  put(k,v,at){
+  put(k,v,at,ready=false){
    const e=kept.get(k)
-   if(!e){kept.set(k,{v:copy(v),at,seen});lost.delete(k);return true}
+   if(!e){kept.set(k,{v:ready?v:copy(v),at,seen});lost.delete(k);return true}
    e.seen=seen
-   if(!same(v,e.v)){e.v=copy(v);e.at=at}
+   if(ready?!identical(v,e.v):!same(v,e.v)){e.v=ready?v:copy(v);e.at=at}
    return false
   },
   sweep(at){for(const [k,e] of kept)if(e.seen!==seen){kept.delete(k);lost.set(k,at)}seen++},
@@ -51,6 +51,8 @@ function shelf(born){
  }
 }
 // These are many, and few of them change. The rest goes by the name it has.
+const identical=(a,b)=>a.length===b?.length&&a.every((v,i)=>v===b[i])
+const localRows=['enemies','loot','bodies','piles']
 const many=['felled','picked','logs','damage','tracks','taken','vehicles','trunks']
 // A revision belongs to the lake. Membership belongs to the connection and
 // only advances when its socket can take the message. Never diff a second
@@ -97,13 +99,13 @@ function audience(id,threat){
   function row(key,k,value){
    if(full){(key==='w'?m.w:m.w.province)[k]=value;previous[k]=value;return}
    const base=m[key],set={...base?.[0]}
-   if(Array.isArray(value)?value.length===previous[k]?.length&&value.every((v,i)=>v===previous[k][i]):same(value,previous[k]))delete set[k]
+   if(Array.isArray(value)?identical(value,previous[k]):same(value,previous[k]))delete set[k]
    else{set[k]=value;previous[k]=value}
    if(Object.keys(set).length||base?.[1])m[key]=base?.[1]?[set,base[1]]:[set]
    else delete m[key]
   }
   if(rows.traffic)row('w','traffic',rows.traffic.filter(near))
-  if(rows.enemies)row('v','enemies',rows.enemies.filter(near))
+  for(const k of localRows)if(rows[k])row('v',k,rows[k].filter(near));else delete previous[k]
   const f=rows.fleet
   if(f){
    const mine=b=>near(b)||b.id===me.ship?.id||b.by===me.ship?.id
@@ -111,7 +113,7 @@ function audience(id,threat){
    const enemies=f.enemies.map(e=>{
     if(near(e)||eye&&Math.hypot(e.x-eye.x,e.z-eye.z)<2500||e.id===me.ship?.board?.enemy||e.lock===me.ship?.id)return e
     const {id,name,hull,fit,post,iced,haven,hunt,fat,hp,x,z,yaw,quiet}=e
-    const mark=!second&&contacts.get(id)||{id,name,hull,fit,post,iced,haven,hunt,fat,hp,x,z,yaw,quiet}
+    const mark=!second&&contacts.get(id)||copy({id,name,hull,fit,post,iced,haven,hunt,fat,hp,x,z,yaw,quiet})
     chart.set(id,mark);return mark
    })
    contacts=chart
@@ -139,12 +141,13 @@ function audience(id,threat){
 
 export function tidings(threat){
  // Preserve unchanged row identities even when one cart moves.
- const rows={},traffic=shelf(0),enemies=shelf(0)
- function collect(table,items){
-  if(!items)return
-  const list=items.map(o=>{table.put(o.id,o,rev);return table.value(o.id)})
+ const rows={},tables=new Map(['traffic',...localRows].map(k=>[k,shelf(0)]))
+ function put(store,k,items){
+  const table=tables.get(k)
+  if(!table)return store.put(k,items,rev)
+  const list=items.map((o,i)=>{const key=o.id??'row'+i;table.put(key,o,rev);return table.value(key)})
   table.sweep(rev);table.forget(rev)
-  return list
+  store.put(k,list,rev,true)
  }
  const w=shelf(0),v=shelf(0),builds=shelf(0),heaps=Object.fromEntries(many.map(k=>[k,shelf(0)])),people=new Map()
  let rev=0,from=0,order=[],turned=0,now=null,said=new Map()
@@ -155,14 +158,14 @@ export function tidings(threat){
   // Look round. What is given is what somebody new would be told.
   look(snap){
    rev++;now=snap;said.clear()
-   for(const k in snap.w)if(k!=='province'&&k!=='time'&&snap.w[k]!==undefined)w.put(k,snap.w[k],rev)
+   for(const k in snap.w)if(k!=='province'&&k!=='time'&&snap.w[k]!==undefined)put(w,k,snap.w[k])
    w.sweep(rev)
    const land=snap.w.province
-   for(const k in land)if(k!=='builds'&&!heaps[k]&&land[k]!==undefined)v.put(k,land[k],rev)
+   for(const k in land)if(k!=='builds'&&!heaps[k]&&land[k]!==undefined)put(v,k,land[k])
    v.sweep(rev)
    rows.fleet=w.value('fleet')
-   rows.traffic=collect(traffic,snap.w.traffic)
-   rows.enemies=collect(enemies,land.enemies)
+   rows.traffic=w.value('traffic')
+   for(const k of localRows)rows[k]=v.value(k)
    for(const k of many){const h=heaps[k],all=land[k];for(const id in all)if(all[id]!==undefined)h.put(id,all[id],rev);h.sweep(rev)}
    const ids=land.builds.map(b=>b.id),fresh=new Set()
    for(const b of land.builds)if(builds.put(b.id,b,rev))fresh.add(b.id)
