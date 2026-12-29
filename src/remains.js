@@ -7,6 +7,7 @@ import {makeBeast} from './beasts.js'
 import {makePerson} from './people.js'
 import {wear,nearness,ready} from './figures.js'
 import {ragdoll} from './ragdoll.js'
+import {flight} from '../shared/fling.js'
 
 const {sin,cos,min,max,hypot}=Math
 function rest(b,age,g){
@@ -56,7 +57,11 @@ function rest(b,age,g){
  // arriving several minutes later sees the same resting pose.
  const weapon=who.weapon?.geometry?who.weapon:null
  const dir=b.wound,a=b.bearing||0
- const doll=ragdoll({...who,weapon},{x:dir?dir.x*cos(a)+dir.z*sin(a):-sin(b.angle),z:dir?dir.z*cos(a)-dir.x*sin(a):-cos(b.angle),twist:dir?dir.side*.46:b.id%2?.35:-.35,high:dir?.part==='head'?1.65:dir?.part==='leg'?.48:1.3,force:dir?.hard?2.75:1.32,random:seeded(b.id)},()=>0)
+ // Run down: he sets off from where he stood, and comes down where he lies now.
+ const o=b.from&&[b.from[0]-b.x,b.from[1]-b.y,b.from[2]-b.z],far=o&&hypot(o[0],o[2])||0,fly=o&&flight(dir.fling)
+ if(o)who.group.position.set(...o)
+ const ground=o?(X,Z)=>o[1]*max(0,min(1,(X*o[0]+Z*o[2])/(far*far||1))):()=>0
+ const doll=ragdoll({...who,weapon},{...(o?{vx:dir.x*fly.along,vz:dir.z*fly.along,up:fly.up}:{}),x:dir?dir.x*cos(a)+dir.z*sin(a):-sin(b.angle),z:dir?dir.z*cos(a)-dir.x*sin(a):-cos(b.angle),twist:dir?dir.side*.46:b.id%2?.35:-.35,high:dir?.part==='head'?1.65:dir?.part==='leg'?.48:1.3,force:dir?.hard?2.75:1.32,random:seeded(b.id)},ground)
  for(let i=0;i<min(7,age)*10&&!doll.asleep;i++)doll.update(.1)
  return {root,dispose:()=>doll.dispose(),advance(t,dt,d,g){
   if(who.figure){
@@ -68,7 +73,8 @@ function rest(b,age,g){
   // Anchor the hips near the searched patch as the knees buckle. This also
   // keeps a body in the aisle when the ship turns under it.
   const {x,z}=doll.group.position,r=hypot(x,z)
-  if(r>.18)floor.position.set(-x*(1-.18/r),0,-z*(1-.18/r))
+  const keep=o?min(1,max(0,(t-.25)/1.5))**2:1
+  if(r>.18)floor.position.set(-x*(1-.18/r)*keep,0,-z*(1-.18/r)*keep)
   if(doll.thud&&d<24&&t<2){g.sound?.emit?.('collapse',{at:b,v:.8});doll.thud=0}
   if(doll.clang&&d<24&&t<2){g.sound?.emit?.('sword-drop',{at:b,v:.65});doll.clang=false}
  }}
@@ -106,7 +112,8 @@ export function remains(scene,g){
     o.rotation.y=Math.atan2(along.x-o.position.x,along.z-o.position.z)
    }else{
     if(b.boat)o.rotation.y=b.turn||0
-    o.position.set(b.x,b.y+(b.fall?max(0,b.fall-4.9*age*age):0)+(b.wet?.03*sin(g.clock*2+b.id):0),b.z)
+    const fly=b.beast&&b.from&&age<.7?1-age/.7:0
+    o.position.set(b.x+(fly?(b.from[0]-b.x)*fly:0),b.y+(fly?(b.from[1]-b.y)*fly+3.2*fly*(1-fly):0)+(b.fall?max(0,b.fall-4.9*age*age):0)+(b.wet?.03*sin(g.clock*2+b.id):0),b.z+(fly?(b.from[2]-b.z)*fly:0))
    }
    a.advance(age,dt,d,g)
   }

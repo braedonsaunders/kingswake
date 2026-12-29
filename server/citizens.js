@@ -18,7 +18,7 @@ import {atPost} from '../shared/attend.js'
 import {errandPose,streetPose} from '../shared/streetPose.js'
 import {attend} from '../shared/attend.js'
 import {streetPlan} from '../shared/streetLife.js'
-import {leaveLoot} from './loot.js'
+import {leaveLoot,layDown} from './loot.js'
 import {reportCrime} from './reputation.js'
 
 const {sin,cos,abs,hypot,max,min,atan2}=Math
@@ -128,12 +128,12 @@ export function neighbours(world,q){
  return out.filter(t=>!child(t)&&!absent(w,t.key))
 }
 const near=(a,b,r)=>hypot(a.x-b.x,a.z-b.z)<r&&abs(a.y-b.y)<4
-function alarm(world,t,q,d,now){
+function alarm(world,t,q,d,now,off){
  const v=world.w.province,book=v.casualties??={},c=book[t.key]??={}
  if(c.alarm>now)return c
  c.hit=now;c.alarm=now+7;c.dx=c.dz=0
  if(t.walk){
-  const a=atan2(t.x-q.x,t.z-q.z)
+  const a=off??atan2(t.x-q.x,t.z-q.z)
   for(const delta of [0,.88,-.88,1.6,-1.6]){
    let n=0
    for(let i=.4;i<5;i+=.4){
@@ -159,7 +159,7 @@ export function witnesses(world,p,t,d,list,clear){
 export function harm(world,p,t,n,d,list,clear,msg){
  const {w}=world,v=w.province,now=w.time,q=p.travel
  if(!q||!t.key||child(t)||absent(w,t.key)||!(n>0))return
- const c=alarm(world,t,q,d,now)
+ const fling=msg?.at?.fling,c=alarm(world,t,q,d,now,fling&&atan2(fling.x-fling.side*fling.z,fling.z+fling.side*fling.x))
  const at=msg?.at||{x:t.x,y:t.y+1.25,z:t.z}
  t.wound=c.wound=reaction(t,q,at,n,msg?.kind||p.tool,now,!!msg?.gun)
  const notify=(fatal=false)=>world.emit({type:'struck',wound:t.wound,impact:!msg,fatal,port:d?.port.id,index:t.index,key:t.key,by:p.id,tool:p.tool,at:{x:t.x,y:t.y,z:t.z},from:{x:q.x,z:q.z}})
@@ -178,6 +178,8 @@ export function harm(world,p,t,n,d,list,clear,msg){
   if(t.saved){
    // A caretaker retreats instead of leaving a lootable duplicate of a
    // recurring character. Keep their job and quest record intact.
+   // Under a car there is somebody to be seen lying there all the same.
+   if(fling)layDown(world,{...t,id:t.key})
    world.msg((t.name||'The shopkeeper')+' is hurt and will be back in one day.','',p.id)
   }else{
    const bag=leaveLoot(world,{...t,id:t.key,civilian:true,name:t.name||(t.token?t.token==='captain'?'Captain':'Passenger':t.boat?'Boat crew':'Townsfolk')})

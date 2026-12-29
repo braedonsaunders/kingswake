@@ -74,6 +74,7 @@ export function advance(a,others,feet,w,dt){
   if(r< -1.05||cos(o.yaw-v.yaw)<0&&f>0)clear=false
   if(f<0)continue
   if(o.kind==='car'&&f<13&&v.kind==='horse')shy=true
+  if(v.kind==='walk'&&o.kind!=='walk'&&f<15&&(o.v||0)>.5)shy=true
   if(abs(r)>spec.width+(machines[o.kind]?.width||1)+.12)continue
   const gap=f-spec.front-(machines[o.kind]?.back||2)-1
   if(gap<room){
@@ -82,7 +83,7 @@ export function advance(a,others,feet,w,dt){
  }
  if(!v.bridge&&!ahead.bridge&&j.road<47&&clear&&slower&&v.end>45)a.pass=w.time+5
  if(!clear||v.bridge||ahead.bridge)a.pass=0
- const lane=a.pass>w.time?-1:shy?1.28:1
+ const lane=a.pass>w.time?-1:shy?v.kind==='walk'?1.75:1.28:1
  for(const o of feet){
   if(!near(v,o,28)||abs(o.y-v.y)>3)continue
   const x=o.x-v.x,z=o.z-v.z,f=x*s-z*c
@@ -97,6 +98,8 @@ export function advance(a,others,feet,w,dt){
  station(j,a.phase+d,side,next)
  next.kind=v.kind
  if(blocked(next,others,v)||siteBlocked(next.x,next.y,next.z,w.province.sites)){
+  // On foot there is always the ditch.
+  if(v.kind==='walk'&&!a.v.stop){a.lane=side;station(j,a.phase,side,next);Object.assign(v,next)}
   v.v=0;v.turn=0;a.delay+=dt;return
  }
  v.turn=wrap(next.yaw-v.yaw)/dt;v.steer=max(-.44,min(.44,v.turn*.5))
@@ -243,7 +246,7 @@ export function roadTargets(world,p){
  for(const {j,v} of world?.traffic?.values()||[]){
   if(!near(v,p,240))continue
   const rise=({horse:1.03,buggy:.82,carriage:1.42,car:.62})[v.kind]||0
-  out.push({id:j.id,roadParty:true,hp:world.w.roadBook?.[j.id]?.hp??70,kind:'settler',x:v.x,y:v.y+rise,z:v.z,angle:-v.yaw})
+  out.push({id:j.id,roadParty:true,foot:v.kind==='walk',hp:world.w.roadBook?.[j.id]?.hp??70,kind:'settler',x:v.x,y:v.y+rise,z:v.z,angle:-v.yaw})
  }
  return out
 }

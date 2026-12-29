@@ -9,6 +9,7 @@ import {holdTool} from '../shared/kit.js'
 import {nearbyGrove} from '../shared/grove.js'
 import {distance} from '../shared/rules.js'
 import {initCombat,combatAction,resetCombat,tickCombat} from './combat.js'
+import {rams} from './ram.js'
 import {district} from '../shared/streets.js'
 import {portOf} from './navy.js'
 import {planks} from '../shared/harbours.js'
@@ -172,6 +173,7 @@ export function tickMarches(world){
   else leaveRoad(world,p)
  }
  tickField(area)
+ rams(world,area)
  prepareJustice(world)
  if(!area.active.size){
   if(world.active.size){survey(area,[]);tickHunt(area,[],{})}

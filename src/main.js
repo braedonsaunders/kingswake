@@ -1579,6 +1579,7 @@ async function start(){
    if(m.kind==='burst')ocean?.battle.event(m)
   }
   if(m.type==='exchange'||m.type==='combat'&&m.id===g.p.id)g.wounds.record(m)
+  if(m.type==='combat'&&m.kind==='ram'&&m.id===g.p.id)g.transport.ran(m)
   if(m.type==='combat'&&g.mode!=='nav'&&g.walker)ocean?.battle.event(m)
  }
  hear=line=>{

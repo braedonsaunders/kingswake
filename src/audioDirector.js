@@ -475,6 +475,7 @@ export class Director{
    if(own&&g.p.armor)put('armor',.6)
    return true
   }
+  if(k==='ram'){put('thump',1.35);put('ride-bump',1);if(m.fatal)put('collapse',.9,{delay:.55});return true}
   // The rest are the player's own blows.
   if(k==='pierce'||k==='head'){if(!m.gun)put('arrow-flesh',k==='head'?1.2:1)}
   else if(k==='break'){put('thump',1.1);put('clash',.6,{delay:.04})}

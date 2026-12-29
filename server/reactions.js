@@ -8,6 +8,8 @@ const {sin,cos,hypot,abs,max}=Math
 // Use the actual point on the cylinder. For a blade, include the travel
 // across the body, even when the two people are facing one another.
 export function reaction(e,from,at,n,move,now,shot=false){
+ // Run down: thrown the way the thing was going, whoever sat in it.
+ if(at.fling){const {x,z,side,v,ride}=at.fling;return {time:now,x,z,side,part:'leg',hard:true,grave:v>5,fling:Math.round(v*10)/10,ride,voice:voiceOf(e)}}
  const yaw=e.angle??-(e.yaw||0),s=sin(yaw),c=cos(yaw)
  const dx=e.x-from.x,dz=e.z-from.z,reach=hypot(dx,dz)||1
  const cut=['cut','counter','pair','return'].includes(move)?(move==='return'?-.63:.63*(from.cutSide||(from.chain===2?-1:1))):0

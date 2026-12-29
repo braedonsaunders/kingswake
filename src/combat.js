@@ -112,7 +112,7 @@ function foley(game) {
 const blows={
   cut:{force:3,stop:.055,power:1},heavy:{force:4.7,stop:.11,power:1.65},counter:{force:4.4,stop:.13,power:1.8},
   finish:{force:4,stop:.12,power:1.6},break:{force:3.4,stop:.1,power:1.3,clash:true},smash:{force:4,stop:.1,power:1.9,blunt:true},
-  pierce:{force:3,stop:.04,power:1.15},head:{force:3.3,stop:.06,power:1.7},riposte:{force:3.6,stop:.09,power:1.5},
+  pierce:{force:3,stop:.04,power:1.15},head:{force:3.3,stop:.06,power:1.7},riposte:{force:3.6,stop:.09,power:1.5},ram:{force:4.6,stop:0,power:2,blunt:true},
   deflect:{stop:.075,power:.35,clash:true},parry:{stop:.13,power:1.5,clash:true},block:{stop:.04,power:.4,clash:true},crack:{power:.3,clash:true}
 }
 const loud=k=>k==='rifle'?.94:1

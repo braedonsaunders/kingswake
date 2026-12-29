@@ -100,6 +100,14 @@ export function transport(g,{note,send}){
   if(near&&['way','vehicle','fence'].includes(m.why))crash(s,abs(s.u),m.why==='way'?'wall':m.why)
   if(near){Object.assign(s,m.at);s.u*=.3;s.w=s.r=0}else mine.s=v.kind==='plane'?trimmed(v):park(world,v)
  }
+ // Somebody has gone under the wheels, or over the bonnet. She feels it, and goes on.
+ const bulky={moose:.62,bear:.7,deer:.86}
+ function ran(m){
+  const s=mine?.s;if(!s)return
+  const k=min(1,(m.at.fling?.v||0)/14);s.u*=bulky[g.w.enemies?.find?.(e=>e.id===m.enemy)?.kind]||.94
+  s.vy=(s.vy||0)+.5*k;s.vr=(s.vr||0)+(m.at.fling?.side||1)*.35*k
+  g.shake?.(.05+.16*k);pad.rumble?.(.35+.5*k,.3+.5*k,130)
+ }
  function controls(v,input,held){
   const c=rideInput(v.kind,input,held,pad)
   if(leaving){
@@ -117,7 +125,7 @@ export function transport(g,{note,send}){
   const {s}=mine,plane=v.kind==='plane',c=g.mode==='play'?controls(v,input,held):{go:0,turn:0,brake:!plane}
   world.land=g.w.province
   world.sky.rain=g.weather?.rain||0;world.sky.snow=seasonAt(g.w).snow
-  world.parked=list().concat(g.w.traffic||[]).filter(o=>o.id!==v.id&&o.kind!=='plane'&&hypot(o.x-s.x,o.z-s.z)<14).flatMap(o=>[-.8,.8].map(k=>({x:o.x+sin(o.yaw)*k,z:o.z-cos(o.yaw)*k,y:o.y,type:'vehicle',height:1.6,radius:.7,R:.72})))
+  world.parked=list().concat(g.w.traffic||[]).filter(o=>o.id!==v.id&&o.kind!=='plane'&&o.kind!=='walk'&&hypot(o.x-s.x,o.z-s.z)<14).flatMap(o=>[-.8,.8].map(k=>({x:o.x+sin(o.yaw)*k,z:o.z-cos(o.yaw)*k,y:o.y,type:'vehicle',height:1.6,radius:.7,R:.72})))
   if(plane){
    s.hp=v.hp;s.fuel=s.fuel==null?v.fuel:min(v.fuel+.6,max(0,s.fuel-s.power*dt))
    if(abs(s.fuel-v.fuel)>3)s.fuel=v.fuel
@@ -287,6 +295,6 @@ export function transport(g,{note,send}){
  }
  // In the seat the trunk is the first thing the pack opens beside itself.
  const trunk=()=>current()&&!current().air?nearby(g.w,{...g.p,travel:g.walker}).find(c=>c.vehicle&&c.id===g.walker.ride):undefined
- const self={moving:false,trunk,hold,offer,stop,floats,event,service(){if(current()?.kind==='plane')send('transport',{op:'service'})},view:()=>chase.swap(),drive,draw,camera,turn:chase.turn,get own(){return mine?.s}}
+ const self={moving:false,trunk,hold,offer,stop,floats,event,ran,service(){if(current()?.kind==='plane')send('transport',{op:'service'})},view:()=>chase.swap(),drive,draw,camera,turn:chase.turn,get own(){return mine?.s}}
  return self
 }

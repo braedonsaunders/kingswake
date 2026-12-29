@@ -1,99 +1,92 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
-import {vessel,specs,offset} from '../shared/navy.js'
-import {craft} from '../shared/traffic.js'
-import {survivors} from '../shared/marine.js'
-import {tickWrecks} from '../server/marine.js'
-import {collision,swept} from '../shared/ram.js'
-import {contact,tickNavy} from '../server/navy.js'
 import {World} from '../server/world.js'
-
-const boat=(id,hull,z,yaw=0,speed=0)=>Object.assign(vessel(id,{x:0,z,yaw},hull),{speed,active:true,anchor:false})
-const ram=(a,b)=>collision(a,specs(a),b,specs(b))
-test('bow strike transfers momentum to the lighter ship, a bronze ram triples bow damage only',()=>{
- const a=boat(1,'frigate',20,0,12),b=boat(-2,'swift',0,Math.PI/2)
- const c=ram(a,b)
- assert(c.prow&&c.closing===12)
- assert(Math.abs(c.a.dv)<Math.abs(c.b.drift))
- assert(c.b.damage>c.a.damage)
- a.fit.frame='beak';b.fit.frame='beak'
- const d=ram(a,b)
- assert.equal(d.b.damage,3*c.b.damage)
- assert(d.a.damage<c.a.damage)
- assert(Math.abs(d.a.dv*specs(a).mass-d.b.drift*specs(b).mass)<1e-6)
+import {vehicle} from '../shared/transport.js'
+import {journeys,placement,travelling} from '../shared/wayfarers.js'
+import {sites} from '../shared/sites.js'
+import {villagePoses} from '../shared/villager.js'
+import {toWorld} from '../shared/sites.js'
+import {reach} from '../shared/fling.js'
+const {hypot,sin,cos,atan2,abs}=Math
+function behind(kind,at,yaw,v,gap=9){
+ const w=new World(),p=w.add('rowan','Rowan');p.first={s:3}
+ const x=at.x-sin(yaw)*gap,z=at.z+cos(yaw)*gap,o=vehicle(++w.w.serial,kind,p.id,{x,z,yaw,y:w.atlas.height(x,z)})
+ w.w.province.vehicles[o.id]=o
+ p.travel={x,z,y:o.y,yaw,pitch:0,steps:0}
+ w.action(p,{type:'transport',op:'take',id:o.id});assert.equal(p.travel.ride,o.id)
+ const heard=[],emit=w.emit.bind(w);w.emit=m=>{heard.push(m);emit(m)}
+ return {w,p,o,heard}
+}
+// The lake hears of the car twelve times a second and turns ten times.
+function run(w,p,o,yaw,v,secs){
+ const steps=Math.round(secs*10);let x=o.x,z=o.z
+ for(let i=0;i<steps;i++){
+  x+=sin(yaw)*v*.1;z-=cos(yaw)*v*.1
+  w.action(p,{type:'transport',op:'move',id:o.id,x,y:w.atlas.height(x,z),z,yaw,v});w.tick(.1)
+ }
+}
+const bandit=(w,at,id=91)=>{const e={id,kind:'bandit',wild:true,group:'test',name:'Bandit',x:at.x,z:at.z,y:w.atlas.height(at.x,at.z),angle:0,hp:80,next:1e9};w.w.province.enemies.push(e);return e}
+const open={x:-22445,z:-536}
+test('a car throws whoever stands in front of it, and is not stopped by them',()=>{
+ const yaw=-1.79,{w,p,o,heard}=behind('car',open,yaw,12)
+ const e=bandit(w,open),was={x:e.x,z:e.z}
+ run(w,p,o,yaw,12,1.4)
+ const hits=heard.filter(m=>m.kind==='ram')
+ assert.equal(hits.length,1,'one blow, not one for every wheel')
+ assert(hits[0].fatal);assert.equal(hits[0].id,p.id)
+ const b=w.w.province.bodies.at(-1)
+ const far=hypot(b.x-was.x,b.z-was.z)
+ assert(far>3&&far<reach(12)+.5,'thrown '+far)
+ assert(((b.x-was.x)*sin(yaw)-(b.z-was.z)*cos(yaw))/far>.8,'the way the car was going')
+ assert(hypot(b.from[0]-was.x,b.from[2]-was.z)<1.5)
+ assert(hypot(o.x-open.x,o.z-open.z)>6,'she went on')
 })
-test('parallel ships can lie close and a glancing blow preserves forward speed',()=>{
- const a=boat(1,'swift',0,0,13),b=boat(-2,'swift',3,0,12)
- b.x=specs(a).B+.01;assert(!ram(a,b))
- b.x-=.3;a.sway=1.2
- const c=ram(a,b)
- assert(c&&Math.abs(c.a.dv)<.001&&!c.a.damage)
- b.x=2;a.sway=-6
- assert(!ram(a,b).a.damage)
-})
-test('the server resolves a ship collision once and never tears two boarding decks apart',()=>{
- const w=new World(),p=w.add('captain','Captain'),s=p.ship
- w.w.time=300
- Object.assign(s,boat(s.id,'frigate',20,0,12))
- const e=boat(-9,'swift',0,Math.PI/2),hp=e.hp
- s.board={enemy:e.id}
- contact(w,s,e)
- assert.equal(e.hp,hp)
- s.board=null
- contact(w,s,e)
- assert(e.hp<hp&&s.hp<s.rating&&s.speed>0&&s.speed<12)
- assert(w.w.fleet.events.some(e=>e.kindOf==='ram'&&e.z<4))
- const once=e.hp
- Object.assign(s,{x:0,z:20,speed:12})
- Object.assign(e,{x:0,z:0,sway:0})
- contact(w,s,e)
- assert.equal(e.hp,once)
-})
-
-test('30 m/s sweeps catch even boats with no id and a crossing between endpoints',()=>{
- for(const [type,v] of Object.entries({...craft,steamer:{L:46,B:12},rowboat:{L:4.5,B:1.72},harbour:{L:6,B:2},raider:{L:6,B:2},wreck:{L:5,B:3},moored:{L:27,B:6}})){
-  const a=boat(1,'packet',-40,0,30),b={...v,x:0,z:0,yaw:Math.PI/2,speed:0,mass:12}
-  const c=swept(a,specs(a),b,b,{...a,z:40})
-  assert.ok(c?.closing>29&&c.t>0&&c.t<1,type)
-  const w=new World(),p=w.add('captain','Captain'),s=p.ship
-  Object.assign(s,a,{z:14+v.B/2,id:p.id});p.travel=null
-  contact(w,s,{...b,type,key:'test',name:type},true,{...s,z:s.z+3})
-  assert.ok(s.hp<s.rating&&s.speed<30,type)
-  assert.ok(w.w.fleet.events.some(e=>e.kind==='impact'&&e.material===type),type)
+test('a slow car only knocks somebody aside, and a horse is lighter than a car',()=>{
+ for(const [kind,v,dead] of [['car',3.2,false],['horse',5,false],['car',9,true]]){
+  const {w,p,o,heard}=behind(kind,open,-1.79,v,5),e=bandit(w,open)
+  run(w,p,o,-1.79,v,2.2)
+  const hit=heard.find(m=>m.kind==='ram');assert(hit,kind+' at '+v)
+  assert.equal(!!hit.fatal,dead,kind+' at '+v+' did '+hit.n)
  }
 })
-test('At 50 knots the packet sinks a rowing boat, loses speed and can come back for its crew',()=>{
- const w=new World(),p=w.add('captain','Captain'),s=p.ship
- Object.assign(s,boat(p.id,'packet',15,0,25.72));p.travel=null
- const b={...craft.skiff,type:'skiff',key:'t123',x:0,z:0,yaw:Math.PI/2,speed:0}
- contact(w,s,b,true,{...s,z:18})
- const v=w.w.province,d=v.damageAtSea[b.key]
- assert.ok(d.sunk!=null&&v.loot.at(-1).wet)
- assert.ok(s.hp<s.rating&&s.speed>15&&s.speed<25.72)
- assert.equal(p.justice.level,3);assert.ok(p.justice.renown<0)
- w.w.time+=8;tickWrecks(w);assert.ok(!d.rescued)
- Object.assign(s,survivors(d,w.w.time),{speed:0,sway:0})
- tickWrecks(w);assert.equal(d.rescued,2)
- v.damageAtSea.lost={...d,rescued:0};w.w.time+=90;tickWrecks(w);assert.equal(v.damageAtSea.lost.drowned,2)
-})
-test('Two equal ships stop each other. A slow touch makes sound without damage',()=>{
- for(const speed of [.45,30]){
-  const w=new World(),p=w.add('captain','Captain'),s=p.ship
-  Object.assign(s,boat(p.id,'packet',15,0,speed))
-  const b=boat(-5,'packet',-15,Math.PI,speed)
-  contact(w,s,b)
-  assert.ok(s.speed<=0&&b.speed<=0)
-  assert.equal(s.hp<s.rating,speed>1);assert.equal(b.hp<b.rating,speed>1)
-  assert.ok(w.w.fleet.events.some(o=>o.kind==='impact'))
-  assert.ok(!p.justice?.level)
+test('a traveller on the road is thrown clear of the car that is still on top of them',()=>{
+ const w=new World(),p=w.add('rowan','Rowan');p.first={s:3};w.w.time=750
+ const j=journeys.find(j=>{const v=placement(j,750);return j.kind==='walk'&&travelling(j,750,v)&&v.end>150&&!v.bridge}),v=placement(j,750),a=placement(j,750-14/j.speed)
+ const o=vehicle(++w.w.serial,'car',p.id,{x:a.x,z:a.z,yaw:a.yaw,y:a.y});w.w.province.vehicles[o.id]=o
+ p.travel={x:a.x,z:a.z,y:a.y,yaw:a.yaw,pitch:0,steps:0};w.action(p,{type:'transport',op:'take',id:o.id})
+ let hit;for(let i=0;i<30&&!hit;i++){
+  const t=w.traffic?.get(j.id)?.v||v,yaw=atan2(t.x-o.x,o.z-t.z)
+  const x=o.x+sin(yaw)*1.5,z=o.z-cos(yaw)*1.5
+  w.action(p,{type:'transport',op:'move',id:o.id,x,y:w.atlas.height(x,z),z,yaw,v:15});w.tick(.1)
+  hit=w.w.province.bodies?.at(-1)
  }
+ assert(hit,'nobody was hit');assert(hit.from,'and nobody flew')
+ assert(hypot(hit.x-hit.from[0],hit.z-hit.from[2])>4)
+ assert.equal(w.w.roadBook[j.id].hp,0)
 })
-test('The fleet tick catches a crossing skiff from a packet at 30 m/s',()=>{
- const w=new World(),p=w.add('captain','Captain'),s=p.ship
- p.travel=null
- Object.assign(s,boat(p.id,'packet',1500,.35,30),{x:-17000,sail:3,canvas:1,grace:1e8,ambush:1e8})
- w.w.province.skiffs={test:{...offset(s,0,-18),y:0,yaw:s.yaw+Math.PI/2,of:99,v:2,at:w.w.time}}
- for(let i=0;i<12;i++){w.w.time+=1/30;tickNavy(w)}
- assert.ok(w.w.province.damageAtSea?.rtest?.sunk!=null)
- assert.ok(s.hp<s.rating&&s.speed>0)
+test('a villager run down lies where they were thrown, and the village knows who did it',()=>{
+ const s=sites.find(s=>s.id==='granite-bench');assert(s)
+ const w=new World(),p=w.add('rowan','Rowan');p.first={s:3}
+ w.w.time=12*100-620+2400
+ const who=[...villagePoses(s,w.w)].filter(([,q])=>!q.hidden&&!q.indoors)
+ assert(who.length>3)
+ let tried=0
+ for(const [id,q] of who){
+  const at=toWorld(s,q.x,q.z)
+  for(let a=0;a<6.28&&tried<3;a+=.4){
+   const x=at.x-sin(a)*6,z=at.z+cos(a)*6,y=w.atlas.height(x,z)
+   if(abs(y-w.atlas.height(at.x,at.z))>.7)continue
+   const o=vehicle(++w.w.serial,'car',p.id,{x,z,yaw:a,y});w.w.province.vehicles[o.id]=o
+   p.travel={x,z,y,yaw:a,pitch:0,steps:0};w.tick(.1);w.action(p,{type:'transport',op:'take',id:o.id})
+   if(p.travel.ride!==o.id){delete w.w.province.vehicles[o.id];continue}
+   run(w,p,o,a,11,.9);tried++
+   delete w.w.province.vehicles[o.id];break
+  }
+  if(tried>=3)break
+ }
+ assert(tried>=1)
+ const cases=Object.entries(w.w.province.casualties||{}).filter(([k,c])=>k.startsWith('granite-bench.')&&c.back)
+ assert(cases.length>=1,'nobody was hurt')
+ assert(w.w.province.bodies.length>=1,'somebody lies there')
+ assert(p.justice?.level>=1,'and it is known')
 })

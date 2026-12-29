@@ -205,16 +205,21 @@ function roll(world,s,m,c,h,stones){
  const mf=bite*nf,Fl=clamp((m.pole?drive:0)-stop*.58,-mf,mf),Fs=hold(af,lf)*mf*sqrt(max(.06,1-(Fl/(mf||1))**2))
  // Back. A locked or a spinning wheel holds a good deal less across.
  const mb=bite*nb*(m.pole?1:1.06);let Bl=(m.pole?0:drive)-stop*.42,loose=1
- // Full steam in a bend would only throw the tail out. Whoever fires her knows that.
+ // Full steam in a bend would only throw the tail out. Whoever fires her knows
+ // that: the back wheels are asked for no more than they can give there, and the
+ // rest of the push comes without troubling them, so that she still gathers speed.
  const most=mb*(.88-.5*abs(turn)),keen=!m.pole&&!brake&&abs(Bl)>mb&&speed<5
- if(!m.pole&&!brake&&!c.hand)Bl=clamp(Bl,-most,most)
+ let push=0
+ if(!m.pole&&!brake&&!c.hand){const asked=clamp(Bl,-.88*mb,.88*mb);Bl=clamp(Bl,-most,most);push=(asked-Bl)*.9}
+ // Wheels hard over scrub, and hold her back. With a foot on it most of that is made good.
+ const scrub=-Fs*sd,ease=!m.pole&&!brake&&!c.hand&&go*s.u>=0&&scrub*go<0?-scrub*.72*min(1,abs(go)*1.4):0
  if(c.hand&&!m.pole){Bl=-sign(s.u)*mb*.72*min(1,speed);loose=.42}
  s.locked=!m.pole&&!s.air&&speed>1.6&&(!!c.hand||!!brake&&abs(Bl)>mb)
  s.spin=mb>0&&(keen||!m.pole&&abs(Bl)>mb)?min(1,s.spin+h*5):max(0,s.spin-h*4)
  if(abs(Bl)>mb){Bl=sign(Bl)*mb*.86;loose=min(loose,.55)}
  const Bs=hold(vb,s.u)*mb*loose*sqrt(max(.08,1-(Bl/(mb||1))**2))
  const water=s.wade>0?s.wade*1.6*s.u:0,still=(road?.3:1.45+.03*speed)*(world.iced(s.x,s.z,s.y)?.24:1)*(m.pole?.55:1)
- const Fu=Fl*cd-Fs*sd+Bl-G*hill/hypot(1,hill)*(up>0?1:0)-m.drag*s.u*abs(s.u)-water-still*tanh(s.u*3)*(up>0?1:0)
+ const Fu=Fl*cd-Fs*sd+Bl+push+ease-G*hill/hypot(1,hill)*(up>0?1:0)-m.drag*s.u*abs(s.u)-water-still*tanh(s.u*3)*(up>0?1:0)
  const Fw=Fs*cd+Fl*sd+Bs-G*side/hypot(1,side)*(up>0?1:0)*.35
  const du=Fu+s.w*s.r,dw=Fw-s.u*s.r,dr=(m.a*(Fs*cd+Fl*sd)-m.b*Bs)/m.Iz
  s.u+=du*h;s.w+=dw*h;s.r+=dr*h;s.r*=exp(-h*(s.air?.2:.9))

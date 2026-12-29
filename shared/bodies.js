@@ -57,6 +57,8 @@ export function bodyFloor(w,x,z,y,step=.62){
  }
  return top
 }
+// Whether anybody at x, z is under it, or up against it.
+export const under=(kind,v,x,z,pad=girth)=>(boxes[kind]||[]).some(b=>depth(v,b,x,z,pad)>0)
 // Where somebody has to be so that a vehicle at q can be there too: out by the
 // nearest side. Nothing when they are clear of it.
 export function aside(v,x,z,y,pad=girth+.03){

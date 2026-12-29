@@ -20,7 +20,7 @@ const every=names.flatMap((_,i)=>names.slice(0,i).map((_,j)=>[i,j]))
 const apart=[['calf-1','calf1',.15],['foot-1','foot1',.14],...['-1','1'].flatMap(s=>[['foot'+s,'thigh'+s,.4],['calf'+s,'arm'+s,.44],['hand'+s,'arm'+s,.2],['elbow'+s,'thigh'+s,.16],['hand'+s,'head',.17]])].map(([a,b,d])=>[id[a],id[b],d])
 const STEP=1/120
 
-export function ragdoll({group,bones,weapon,grasp},{x=0,z=0,force=2.4,high=1.3,lift=.7,twist=0,vx=0,vz=0,random=Math.random}={},height){
+export function ragdoll({group,bones,weapon,grasp},{x=0,z=0,force=2.4,high=1.3,lift=.7,twist=0,vx=0,vz=0,up:rise=0,random=Math.random}={},height){
  group.updateMatrixWorld(true)
  const pts=names.map(n=>n==='crown'?bones.head.localToWorld(V(0,.2,0)):bones[n].getWorldPosition(V()))
  const old=pts.map(p=>p.clone()),rest=sticks.map(([a,b])=>pts[a].distanceTo(pts[b])),shape=every.map(([a,b])=>pts[a].distanceTo(pts[b]))
@@ -33,7 +33,7 @@ export function ragdoll({group,bones,weapon,grasp},{x=0,z=0,force=2.4,high=1.3,l
   const side=twist*force*.42*near*(i===id.arm1||i===id.elbow1||i===id.hand1?1:i===id['arm-1']||i===id['elbow-1']||i===id['hand-1']?-1:0)
   old[i].x-=STEP*(vx+x*k-z*.2*twist*k+(random()-.5)*.35+x*side)
   old[i].z-=STEP*(vz+z*k+x*.2*twist*k+(random()-.5)*.35+z*side)
-  old[i].y-=STEP*lift*force*.36*near
+  old[i].y-=STEP*(rise+lift*force*.36*near)
   // The knees go first.
   if(i===10||i===11){const k=2.3+1.6*random();old[i].x-=STEP*f.x*k;old[i].z-=STEP*f.z*k}
   if(i<2)old[i].y+=STEP*1.5

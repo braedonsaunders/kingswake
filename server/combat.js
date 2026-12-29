@@ -12,6 +12,8 @@ import {reaction,recoil,interrupt} from './reactions.js'
 import {eyes,posture,stature} from '../shared/posture.js'
 import {edgeOf,gap,impactTime} from '../shared/reach.js'
 import {boatTrace,damageBoat} from './marine.js'
+import {blow,away} from '../shared/fling.js'
+import {under} from '../shared/bodies.js'
 import {benefit} from '../shared/meals.js'
 import {soak,steady,breathing,dodgeShare} from '../shared/armour.js'
 import {melee,isThrown,arms,arrows,edgeFactor,conditionFactor} from '../shared/weapons.js'
@@ -119,7 +121,7 @@ function impact(game,e,p,n,kind,at,force=0,gun){
   }
   if(e.danger){
     const head=kind==='head'||gun&&(at.part?at.part==='head':at.y-e.y>1.5*e.size)
-    n=damageAgainst(e,n,dot(e,p,e.angle),head,game.w.time,kind,gun)
+    if(kind!=='ram')n=damageAgainst(e,n,dot(e,p,e.angle),head,game.w.time,kind,gun)
     if(!n){
       emit(game,'deflect',{id:p.id,enemy:e.id,at})
       e.braced=game.w.time+.19
@@ -149,8 +151,8 @@ function impact(game,e,p,n,kind,at,force=0,gun){
   }
   if(force&&e.wild){
     const d=max(.2,distance(p,e))
-    e.pushX=(e.x-p.x)*force/d
-    e.pushZ=(e.z-p.z)*force/d
+    e.pushX=at.fling?at.fling.x*force:(e.x-p.x)*force/d
+    e.pushZ=at.fling?at.fling.z*force:(e.z-p.z)*force/d
   }
   game.strike(e,p,n)
   if(e.danger&&!e.lastStand&&e.hp>0&&e.hp<=e.full/3){
@@ -178,7 +180,22 @@ function impact(game,e,p,n,kind,at,force=0,gun){
     }
   }
 }
+// Somebody under the wheels. Whoever is hit once is out of the way of it for a
+// moment, so that four wheels do not make four blows.
+function trample(game,{p,ram:{ride,kind,way,speed,back}}){
+  const now=game.w.time,book=game.combat.ridden??=new Map(),here=way.at(-1)
+  for(const [k,t] of book)if(t<=now)book.delete(k)
+  for(const e of opponents(game,p)){
+    if(e.hp<=0||e.deck||e.boat||e.roadParty&&!e.foot||game.active.has(e.id)||abs(e.x-here.x)>12||abs(e.z-here.z)>12)continue
+    const at=way.find(o=>abs(o.y-e.y)<1.5&&under(kind,o,e.x,e.z,.24));if(!at)continue
+    const who=game.world?.watch?.contacts.get(e.id)?.t,key=who?.key??who?.id??e.id
+    if(book.has(key))continue
+    book.set(key,now+1.1)
+    impact(game,e,p,blow(kind,speed),'ram',{x:e.x,y:e.y+.75,z:e.z,fling:{...away(at,back,e.x,e.z),v:speed,ride}},.3+.06*speed)
+  }
+}
 function strike(game,cut){
+  if(cut.ram)return trample(game,cut)
   const {p,origin,step,bash,shove,pointed,power,weapon}=cut
   if(cut.cancelled||weapon&&p.tool!==weapon)return
   const arm=arms[weapon]

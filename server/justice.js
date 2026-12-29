@@ -852,11 +852,13 @@ export function justiceEvent(w,msg){
  if(post)post.alarm??={at:point(p.travel),kind:msg.gun?'shot':'cry'}
  if(!t.id){
   const c=harm(w,p,t,msg.n,d,contact.list,clear,msg)
-  if(c)return {...msg,wound:c.wound,n:c.hp==null?0:msg.n,fatal:!!c.back&&!c.saved}
+  if(c)return {...msg,wound:c.wound,n:c.hp==null?0:msg.n,fatal:!!c.back&&(!c.saved||msg.kind==='ram')}
+  // A friend knocked over once is not hurt, but the wheels felt it.
+  if(msg.kind==='ram')return {...msg,wound:t.wound,n:0,fatal:false}
   return
  }
  charge(w,p,d,'resist')
- const breaks=msg.gun||['counter','heavy','smash','head'].includes(msg.kind)
+ const breaks=msg.gun||['counter','heavy','smash','head','ram'].includes(msg.kind)
  if(t.block&&!breaks&&cos(t.angle-facing(t,origin))>0){
   t.braced=now+.18
   t.balance=(t.lastBlock>now-2?t.balance:2)-1;t.lastBlock=now
@@ -879,9 +881,9 @@ export function justiceEvent(w,msg){
  t.hp=max(0,t.hp-msg.n)
  msg.fatal=!t.hp
  t.flash=now+.17;t.open=0
- if(msg.kind==='smash'||msg.kind==='break'){
+ if(msg.kind==='smash'||msg.kind==='break'||msg.kind==='ram'){
   t.open=now+.91;t.dest=null
-  const a=facing(t,origin),step=msg.kind==='smash'?.23:.09
+  const {fling}=msg.at,a=fling?atan2(fling.x,fling.z):facing(t,origin),step=fling?.34:msg.kind==='smash'?.23:.09
   for(let i=0;i<5;i++){
    const x=t.x+step*sin(a),z=t.z+step*cos(a)
    if(!passable(d,t,x,z)||contact.list.some(o=>o!==t&&hypot(o.x-x,o.z-z)<.74))break

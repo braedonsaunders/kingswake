@@ -5,6 +5,7 @@ import {stockAt,clamp,vehicle,closeTo,travelSeat,spare,driverOf,ahead,fitsOnLand
 import {restockYards,clearWalkers} from './dealers.js'
 import {pay} from './goods.js'
 import {bearingIce} from '../shared/ice.js'
+import {rolled} from './ram.js'
 import {townAt,walkable,pierLanding} from '../shared/lakeside.js'
 import {holdTool} from '../shared/kit.js'
 // Whoever drives works out on their own machine how she goes (shared/driving.js,
@@ -26,10 +27,11 @@ function move(world,p,v,a){
  if((d>.004||a.yaw!==v.yaw)&&!clearWalkers(world,v,{...v,x:a.x,y:a.y,z:a.z,yaw:a.yaw,air:v.kind==='plane'&&a.air===true}))return put(world,p,v,'way')
  m.spend(d)
  const num=(k,lo,hi)=>Number.isFinite(a[k])?n3(clamp(a[k],lo,hi)):0
- const was=v.air;Object.assign(v,{x:n3(a.x),y:n3(clamp(a.y,-3,480)),z:n3(a.z),yaw:n3(Math.atan2(Math.sin(a.yaw),Math.cos(a.yaw))),v:n2(clamp(a.v,-12,64)),turn:num('turn',-4,4),steer:num('steer',-1,1),pitch:num('pitch',-1,1),roll:num('roll',-1,1)})
+ const was=v.air,from={x:v.x,z:v.z};Object.assign(v,{x:n3(a.x),y:n3(clamp(a.y,-3,480)),z:n3(a.z),yaw:n3(Math.atan2(Math.sin(a.yaw),Math.cos(a.yaw))),v:n2(clamp(a.v,-12,64)),turn:num('turn',-4,4),steer:num('steer',-1,1),pitch:num('pitch',-1,1),roll:num('roll',-1,1)})
  if(v.kind==='car'){
   v.throttle=num('throttle',0,1);v.skid=num('skid',0,1);v.locked=a.locked===true
  }
+ rolled(world,p,v,from)
  if(v.y<=.6&&bearingIce(chart,v.x,v.z))v.onIce=true;else delete v.onIce
  if(v.kind==='plane'){
   v.bank=v.roll;delete v.roll;v.vy=num('vy',-60,30);v.throttle=v.hp>0&&v.fuel>0?num('throttle',0,1):0;v.air=a.air===true&&v.y>-.2
