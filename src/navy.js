@@ -232,13 +232,16 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
      const dock=dockTarget(chart,s,havens())
      return note(dock?dock.near?'Take the helm to dock.':'Move within '+maxDock+' m of '+dock.port.name+' or its chart marker.':'Nothing within reach.')
     }
-    if(!helmOffer||now.op!==helmOffer.op||now.id!==helmOffer.id)return note('The target changed. Try again.')
+    if(now.op==='boardWait')return note(now.reason||now.text)
+    const cleared=now.op==='board'&&helmOffer?.op==='boardWait'&&helmOffer.id===now.id
+    if(!cleared&&(!helmOffer||now.op!==helmOffer.op||now.id!==helmOffer.id))return note('The target changed. Try again.')
     if(now.go)return now.go()
-    if(interact==='land')putIn()
-    else if(interact==='chased')note('They would follow you up the beach. Outrun them, sink them, or make for a harbour: its guns will see them off')
-    else if(interact==='piloted')act('canvas',{sail:2})
-    else if(interact==='near')note('A little closer  ·  Within '+grapple+' m the hooks will reach')
-    else if(interact)act(interact)
+    if(now.op==='land')putIn()
+    else if(now.op==='chased')note('They would follow you up the beach. Outrun them, sink them, or make for a harbour: its guns will see them off')
+    else if(now.op==='piloted')act('canvas',{sail:2})
+    else if(now.op==='near')note('A little closer  ·  Within '+grapple+' m the hooks will reach')
+    else if(now.op==='board')act('board',{id:now.id})
+    else if(now.op)act(now.op)
     return
    }
    case 'fire':fire(k);return

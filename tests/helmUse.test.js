@@ -8,8 +8,8 @@ const s={x:0,z:0,yaw:0,speed:1}
 const camera=new PerspectiveCamera(65,16/9,.1,500)
 camera.position.set(0,8,24);camera.lookAt(0,1,-12);camera.updateMatrixWorld()
 const chart={height:()=>-3,water:()=>true}
-const at=(z,x=0)=>({x,z:-z,id:1,name:'The Otter'})
-const prompt=(o={})=>helmPrompt({g:{},s,chart,camera,yaw:0,captain:true,...o})
+const at=(z,x=0)=>({x,z:-z,id:1,name:'The Otter',hp:10,rig:0,hull:'swift'})
+const prompt=(o={})=>helmPrompt({g:{w:{time:100}},s,chart,camera,yaw:0,captain:true,...o})
 test('the ship, chase camera and a headland all matter when looking at a target',()=>{
  const rank=looking(s,camera,chart,0)
  assert(Number.isFinite(rank(at(32),36)))
@@ -39,6 +39,18 @@ test('only a visible wreck, struck ship, echo or shore can take the use key',()=
  assert.equal(prompt({putting:true,chart:{...chart,water:(x,z)=>z>-30}}).text,'Going ashore at Sandy Island · 43 m')
  assert.equal(prompt({port:{x:0,z:-200,name:'West Reach'},chart:{...chart,water:(x,z)=>z>-30}}).text,'Go ashore at West Reach · 43 m')
  assert.equal(prompt({chart:{...chart,water:(x,z)=>z<1}}),undefined)
+})
+test('a boardable ship alongside is offered and shows retry timers or lock reasons',()=>{
+ const abeam=at(0,6)
+ const ready=prompt({beaten:abeam})
+ assert.equal(ready?.op,'board')
+ const cooling=prompt({s:{...s,hooks:107.2},beaten:abeam})
+ assert.equal(cooling?.op,'boardWait')
+ assert.match(cooling.text,/8 s/)
+ assert.match(cooling.text,/hooks/i)
+ const locked=prompt({beaten:{...abeam,lock:99}})
+ assert.equal(locked?.op,'boardWait')
+ assert.match(locked.text,/Another crew/)
 })
 test('boarding a steamer is close, hailing takes aim, and a whistle still reaches farther',()=>{
  const ship={s:{id:'lady',name:'Lady'},at:{...at(65),yaw:0,speed:0}}

@@ -2,7 +2,7 @@ import {dockTarget} from '../shared/harbours.js'
 import {iceLanding} from '../shared/navy.js'
 import {alongside} from '../shared/steamDeck.js'
 import {Vector3} from 'three'
-import {range,grapple,beach} from '../shared/navy.js'
+import {range,grapple,beach,boardCheck} from '../shared/navy.js'
 import {district} from '../shared/streets.js'
 import {walled} from './sightline.js'
 import {placeAt} from '../shared/places.js'
@@ -55,16 +55,21 @@ export function shoreAhead(s,chart,yaw,look){
 // never go to the next thing which has come into range.
 export function helmPrompt({g,s,chart,camera,yaw,port,foe,wreck,beaten,captain,putting,leaving,dock=port&&dockTarget(chart,s,[port])}){
  const look=looking(s,camera,chart,yaw),options=[]
- function offer(op,text,at,score,id,go){
-  if(Number.isFinite(score))options.push({op,text:labelled(text,range(s,at)),score,id,go})
+ function offer(op,text,at,score,id,go,reason){
+  if(Number.isFinite(score))options.push({op,text:labelled(text,range(s,at)),score,id,go,reason})
  }
  if(captain&&s.aground&&!s.poled)return {op:'pole',text:'Pole off the shoal'}
  if(captain&&dock?.near)return {op:'dock',text:'Dock at '+dock.port.name+' · '+Math.round(dock.distance)+' m',id:dock.port.id}
  const danger=foe?range(s,foe):Infinity
  if(beaten){
-  const off=range(s,beaten),name=beaten.name.replace(/^The /,'the ')
-  if(off<=grapple)offer('board',(beaten.watch&&beaten.quiet&&beaten.crew===1&&off<36&&abs(s.speed)<4?'Take the wheel of ':'Board ')+name,beaten,look(beaten,grapple,3,42)-.38,beaten.id)
-  else if(!leaving)offer('near',(s.approach===beaten.id?'Slowing to board · ':'')+'Come within '+grapple+' m to board '+name,beaten,look(beaten,helmRange.approach,3,23)+.48,beaten.id)
+  const off=range(s,beaten),name=beaten.name.replace(/^The /,'the '),now=g.w?.time||0
+  if(off<=grapple){
+   let score=look(beaten,grapple,3,42)
+   if(!Number.isFinite(score)&&off<=24)score=look(beaten,24,3,108)
+   const check=boardCheck(s,beaten,now)
+   if(!check.ok&&(check.why==='hooks'||check.why==='lock'))offer('boardWait',check.why==='hooks'?'Clearing the hooks to board '+name+' · '+check.wait+' s':'Cannot board '+name+' · '+check.text,beaten,score-.38,beaten.id,null,check.text)
+   else if(check.ok)offer('board',(beaten.watch&&beaten.quiet&&beaten.crew===1&&off<36&&abs(s.speed)<4?'Take the wheel of ':'Board ')+name,beaten,score-.38,beaten.id)
+  }else if(!leaving)offer('near',(s.approach===beaten.id?'Slowing to board · ':'')+'Come within '+grapple+' m to board '+name,beaten,look(beaten,helmRange.approach,3,23)+.48,beaten.id)
  }
  const cutter=g.w?.fleet?.enemies.find(e=>e.hunt==='toll'&&e.warned&&e.hp>0&&range(e,s)<370)
  if(captain&&cutter&&beaten!==cutter&&!(s.tollUntil>g.w.time))return {op:'toll',id:cutter.id,text:'Pay Martha Gate 12 crowns'}

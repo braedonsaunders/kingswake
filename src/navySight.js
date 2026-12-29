@@ -5,7 +5,7 @@ import {dateOn} from './seasonView.js'
 import {adrift} from '../shared/treasure.js'
 import {givesIn} from '../shared/steamers.js'
 import * as T from 'three'
-import {specs,range,clamp,direction,wrap,pi,bearing,solution,grapple,boardable,flagship,ammo,muzzle,offset} from '../shared/navy.js'
+import {specs,range,clamp,direction,wrap,pi,bearing,solution,grapple,boardable,boardCheck,flagship,ammo,muzzle,offset} from '../shared/navy.js'
 import {degrees,distanceLabel} from './navyChart.js'
 
 const gold='#ffda93',red='#ff9369',cream='#fff5e1',cyan='#8de7db'
@@ -196,7 +196,8 @@ export function sight(canvas,camera,s,game,mouse,focus,view,labels){
   const spotted=s.spotted?.ship===e.id
   marker(e,eh.masts[0][1]+2,spotted?cyan:red,(flagship(e)?'Dangerous · ':spotted?'Lookout · ':'')+e.name+'  ·  '+distanceLabel(d),(x,y)=>{
    line(x-48,y,x+48,y,'#081114',7);line(x-48,y,x-48+96*Math.min(1,e.hp/eh.hp),y,red,4)
-   const stance=e.lowerAt>game.w.time?e.lowerAt-game.w.time<1?'Lower guns · Brace now':'Lower guns · Brace in '+Math.ceil(e.lowerAt-game.w.time)+'s':e.fouled?'FOULED  ·  '+Math.ceil(e.fouled)+'s':e.aimAt>game.w.time?(e.aimShot||'Firing')+'  ·  B TO BRACE':boardable(e)?'BOARDABLE':e.tactic
+   const bc=boardable(e)?boardCheck(s,e,game.w.time):null
+   const stance=e.lowerAt>game.w.time?e.lowerAt-game.w.time<1?'Lower guns · Brace now':'Lower guns · Brace in '+Math.ceil(e.lowerAt-game.w.time)+'s':e.fouled?'FOULED  ·  '+Math.ceil(e.fouled)+'s':e.aimAt>game.w.time?(e.aimShot||'Firing')+'  ·  B TO BRACE':bc?bc.why==='hooks'?'HOOKS CLEARING  ·  '+bc.wait+'s':bc.why==='lock'?'BOARDED':'BOARDABLE':e.tactic
    if(stance)label(stance,x,y+21,boardable(e)?gold:cream)
    // What she is, what she carries, and how she is holding up.
    if(target||d<260||flagship(e))label(eh.name+', '+(eh.guns+(eh.lower||0))+(eh.guns>1?' guns':' gun')+' a side  ·  '+e.crew+' hands  ·  rig '+Math.round(e.rig)+'%',x,y+(stance?40:21),cream,14)

@@ -29,7 +29,7 @@ import {give as credit,pay as debit,reward as award,exchange,captain,prize as sp
 import {emptyGoods} from './goods.js'
 import {crowns} from '../shared/purse.js'
 import {
- ammo,special,missing,priceOf,boardable,flagship,grapple,clashTime,crossing,beach,bearing,clamp,damp,defaults,design,direction,drive,estimate,fittings,knownKey,loadTime,maxDock,muzzle,nearest,offset,orders,
+ ammo,special,missing,priceOf,boardable,boardCheck,flagship,grapple,clashTime,crossing,beach,bearing,clamp,damp,defaults,design,direction,drive,estimate,fittings,knownKey,loadTime,maxDock,muzzle,nearest,offset,orders,
  draught,channel,plot,burst,loft,volley,pi,range,sailing,solution,specs,supply,tiedToPort,travelCredit,traverse,vessel,warpMax,wrap,beamOf
 } from '../shared/navy.js'
 import {distanceKm,isPort} from '../shared/realm.js'
@@ -314,9 +314,8 @@ function seize(world,p,s,id){
 }
 function board(world,s,chosen){
  const e=chosen||nearest(s,world.w.fleet.enemies.filter(e=>e.hp>0&&boardable(e)))
- if(!e||range(e,s)>grapple)return msg(world,s,'Come within '+grapple+' m of a ship that is dead in the water')
- if(s.hooks>world.w.time)return msg(world,s,'Still clearing the hooks  ·  '+Math.ceil(s.hooks-world.w.time)+' s')
- if(e.lock)return msg(world,s,'Another crew has the lines')
+ const check=boardCheck(s,e,world.w.time)
+ if(!check.ok)return msg(world,s,check.text)
  if(e.haven&&e.watch&&e.quiet&&e.crew===1&&range(e,s)<36&&Math.abs(s.speed)<4){
   const p=world.active.get(s.id)
   if(p&&!p.deckhand&&!s.bill&&hands(world,s).length===1){
@@ -534,7 +533,7 @@ export function navyAction(world,p,a){
    s.tollUntil=now+300
    return msg(world,s,'Toll paid. Five minutes to get through.','toll')
   }
-  case 'board':return board(world,s)
+  case 'board':return board(world,s,a.id!=null&&world.w.fleet.enemies.find(e=>e.id===a.id&&e.hp>0&&boardable(e)))
   case 'loot':return loot(world,s)
   case 'challenge':
    if(now<(s.challenge||0)||danger(world,s,550))return msg(world,s,'Finish the current hunt first')

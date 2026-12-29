@@ -177,6 +177,15 @@ export const flagship=s=>s.hunt==='warden'&&!s.post
 // A dismasted flagship can still work her broadside. Hull damage or
 // grape can silence the battery even with her sails intact.
 export const boardable=s=>s.hp>0&&(flagship(s)?s.hp<=s.rating*.18||s.crew<=16:s.hp<=specs(s).hp*.38||s.crew<=specs(s).hands*.4||s.rig<=22)
+export function boardCheck(s,e,now=0){
+ if(!e||e.hp!=null&&!(e.hp>0)||e.fit&&!boardable(e))return {ok:false,why:'none',text:'Come within '+grapple+' m of a ship that is dead in the water'}
+ const d=range(s,e)
+ if(d>grapple)return {ok:false,why:'far',d,text:'Come within '+grapple+' m of a ship that is dead in the water'}
+ const wait=s?.hooks>now?Math.ceil(s.hooks-now):0
+ if(wait)return {ok:false,why:'hooks',d,wait,text:'Still clearing the hooks  ·  '+wait+' s'}
+ if(e.lock&&e.lock!==s?.id)return {ok:false,why:'lock',d,text:'Another crew has the lines'}
+ return {ok:true,d}
+}
 export const supply=s=>{
  // A new ship comes with her lockers full. After that they hold what was put in them.
  const h=specs(s),mag=Object.fromEntries(special.map(k=>[k,s.id<0?ammo[k].lot:Math.min(lockerRoom(s,k),s.mag?.[k]??lockerRoom(s,k))]))
