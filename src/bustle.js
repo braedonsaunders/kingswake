@@ -7,7 +7,7 @@ import {hourOf} from '../shared/attend.js'
 import {outfit} from './wardrobe.js'
 import {piece,stock,size,high} from './props.js'
 import {women} from './throng.js'
-import {gestures} from './greetings.js'
+import {gestures,backOff,ROOM} from './greetings.js'
 import {streetSpace,bulk} from './streetSpace.js'
 import {makeShelter} from './shelter.js'
 import {stewpot,kindled} from './stewpot.js'
@@ -65,7 +65,9 @@ export function makeBustle(site,throng,share=1){
      const run=h.held.secs-h.held.left;x=h.x;z=h.z
      if(!rooted.has(p.clip)){a=atan2(h.x-eye.x,h.z-eye.z);p.clip=run>h.held.busy&&h.held.left>.9&&!p.thing?'chat':'idle';p.run=run}
      else if(p.walking)p.run=h.lastRun
-     p.walking=false}
+     p.walking=false
+     // Too close to talk to: back a little, if there is anywhere to go.
+     if(!rooted.has(p.clip)&&r<ROOM&&r>.02){const k=backOff(r,dt)-r,X=x+(x-eye.x)/r*k,Z=z+(z-eye.z)/r*k,w=d.world(X,Z);if(!d.blocked(w.x,w.z)&&abs(d.level(X,Z)-d.level(x,z))<.2){x=X;z=Z}}}
    }
    h.lastRun=p.run
    // From one thing to the next in a step or two, never in a hop.

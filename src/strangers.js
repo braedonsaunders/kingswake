@@ -56,7 +56,7 @@ export function makeStrangers(g,{send,note}){
  async function speak(b,line,o,voice,luck,rank=3){
   const {text}=line,by=called(o),secs=max(2.8,1.4+text.length/13),sour=['steel','wanted'].includes(line.heap)
   // One of them nods, the next one waves. Nobody lets it go by.
-  b.who.hail?.(secs,g.clock,{manner:mannerOf(o),smile:sour?0:o.job==='guard'?.25:.45+luck*.5,...sour?{gesture:'shrug'}:{}})
+  b.who.hail?.(secs,g.clock,{off:hypot(b.x-g.walker.x,b.z-g.walker.z),manner:mannerOf(o),smile:sour?0:o.job==='guard'?.25:.45+luck*.5,...sour?{gesture:'shrug'}:{}})
   const at={x:b.x,y:b.y+1.5,z:b.z}
   if(await g.sound?.say(text,{voice,at,rank,wait:2.5,group:'hello',by}))return true
   if(!g.sound?.words?.(text,{by,secs}))note(by+': '+text)
@@ -91,7 +91,7 @@ export function makeStrangers(g,{send,note}){
  // Paid for. It goes into your hand, and they have a word to say about it.
  async function served(k){
   const o=street[k],b=seller,text=o.said[Math.floor(Math.random()*o.said.length)];g.bite={k,at:g.clock,for:k==='stew'?5.2:3.9}
-  if(!b)return;const by=called(about(b));b.who.hail?.(3,g.clock,{manner:mannerOf(about(b)),smile:.8})
+  if(!b)return;const by=called(about(b));b.who.hail?.(3,g.clock,{off:hypot(b.x-g.walker.x,b.z-g.walker.z),manner:mannerOf(about(b)),smile:.8})
   if(!await g.sound?.say(text,{voice:'folk-'+((b.who.voice??0)+1),at:{x:b.x,y:b.y+1.5,z:b.z},rank:2,wait:1,by})&&!g.sound?.words?.(text,{by,secs:3}))note(by+': '+text)
  }
  return {near,use,served,update,verb:b=>{const k=sells(b);return k?'Buy '+street[k].name+'  ·  '+street[k].n+(street[k].n>1?' crowns':' crown'):plays(b)?'Drop a crown in the bowl':'Greet  ·  '+called(about(b))},soaked:()=>{wet=g.clock}}

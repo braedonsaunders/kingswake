@@ -22,6 +22,7 @@ export const thiefLines={
  landed:['Somebody at the store','Two of them, and a boat with no light. Run them down before they reach it.'],
  both:['Nothing is missing','They have gone home with their hands in their pockets. Not even their own pockets, one of them says.'],
  one:['Half a night’s work','One of them was too quick. {n} went with the boat.'],
+ away:['They are in the boat with it','They have {n}. Stop the boat, or whoever is rowing it, before they are out of sight.'],
  none:['They have rowed away with it','{n}. If it is not at the bottom of the lake by morning, it is in the hold of the Magpie.']
 }
 export const thieves=[{id:'t1',k:'rover',s:4177,n:'Left Hand'},{id:'t2',k:'deckhand',s:9126,n:'Right Hand'}]

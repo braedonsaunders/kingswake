@@ -273,9 +273,9 @@ export function makeThrong(scene,{quality='balanced',room=160,close=quality==='l
   }
   q.hide=()=>{q.shown=false}
   // Good day to you too. manner: how such people answer; smile: how gladly.
-  q.greet=({secs=3,manner='plain',smile=.6,gesture}={})=>{
+  q.greet=({secs=3,manner='plain',smile=.6,gesture,off}={})=>{
    const both=broad.has(q.prop)||snug.has(q.prop)||long.has(q.prop)||full.has(q.clip),hands=both?0:q.prop||firm.has(q.clip)?1:2
-   q.regard={secs,smile,k:q.regard?.k||0,side:hands<2||Math.random()<.6?-1:1,gesture:q.waved=gesture||chooseGesture(manner,hands,q.waved)};return q.waved
+   q.regard={secs,smile,k:q.regard?.k||0,side:hands<2||Math.random()<.6?-1:1,gesture:q.waved=gesture||chooseGesture(manner,hands,q.waved,undefined,off)};return q.waved
   }
   q.leave=()=>{people.delete(q);q.cloth=null;drop(q)}
   people.add(q);placeOf(kind);cutOf(kind,q.style);return q
@@ -293,7 +293,7 @@ export function makeThrong(scene,{quality='balanced',room=160,close=quality==='l
    bare(d);d.man.group.children[0].material=q.cloth;if(q.hat&&!q.flat)d.hat=wearHat(d.man.group,q.kind,q.hat);d.fresh=true;d.prop=null;doubles.set(q,d)
   }
   const {man,habit}=d,{group}=man,clip=doing(q),c=clips[clip],walking=c.walk
-  group.visible=!(hypot(q.x-spot.x,q.z-spot.z)<.36&&spot.y-q.y>.2&&spot.y-q.y<1.95);group.position.set(q.x,q.y,q.z);group.rotation.set(q.flat?PI/2:0,q.a,0,'YXZ');group.scale.setScalar(q.size)
+  group.visible=!(hypot(q.x-spot.x,q.z-spot.z)<.46&&spot.y-q.y>.2&&spot.y-q.y<1.95);group.position.set(q.x,q.y,q.z);group.rotation.set(q.flat?PI/2:0,q.a,0,'YXZ');group.scale.setScalar(q.size)
   if(walking)man.beat(q.run/(c.step||step)*2*PI)
   man.update(t+q.offset,walking?c.gait||gait:0,0,false,{id:q.offset*10|0},t)
   const act=clip==='walk'||clip==='run'||clip==='idle'?'':clip==='hear'?'chat':clip

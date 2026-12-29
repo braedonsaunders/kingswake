@@ -14,7 +14,7 @@ import {fist,keeps} from './handy.js'
 import {atPost} from '../shared/attend.js'
 import {errand,put} from './errands.js'
 import {acting} from './stageDirections.js'
-import {attend,partsOf,chooseGesture,gestures} from './greetings.js'
+import {attend,partsOf,chooseGesture,gestures,backOff} from './greetings.js'
 import {visage,likeness} from './visages.js'
 
 const {hypot,sin,cos,min,max,atan2,PI}=Math
@@ -250,10 +250,10 @@ export function actor(site,i,palette,successor=0){
  const lady=women.has(profile.as)
  return {group,successor,speak,guest,dispose(){rag?.material.dispose();token?.traverse(o=>{for(const q of o.userData.own||[])q.dispose()});dispose()},index:i,women:lady,role:npc?'npc':stall?.host?'host':stall?.rival?'rival':'',hail:(secs,at,o={})=>{
    // Whoever is minding a line, a pot or a spear does it with the hand that is left.
-   const free=fishing||guest||stall?1:loaded||kind==='guard'?1:2;waved=o.gesture||chooseGesture(kind==='guard'?'guard':fishing?'angler':o.manner,kind==='guard'?0:free,waved)
+   const free=fishing||guest||stall?1:loaded||kind==='guard'?1:2;waved=o.gesture||chooseGesture(kind==='guard'?'guard':fishing?'angler':o.manner,kind==='guard'?0:free,waved,undefined,o.off)
    regard={secs,smile:o.smile??.6,k:regard?.k||0,side:free<2?-1:1,gesture:waved};held={secs,left:secs,busy:o.hears?secs:gestures[waved][0]+.2,far:o.far||4.6}},as:profile.as,voice:(lady?3:0)+i%3,
   nudge(t){if(!blow&&!fear)blow={at:t,down:false,light:true,held:.6,x:group.position.x,z:group.position.z,side:i%2?1:-1}},
-  kind,get act(){return doing},get fear(){return fear},
+  kind,get act(){return doing},get held(){return held},get fear(){return fear},
   get down(){return blow?.down&&data.fall!=null},
   get chat(){return doing==='chat'&&busy>.8?habit.last:null},
   // Hit by somebody standing at `from`, in town coordinates.
@@ -323,7 +323,7 @@ export function actor(site,i,palette,successor=0){
     shift(x+(p.walk?nx:-sin(bearing))*dodge,z+(p.walk?nz:-cos(bearing))*dodge,.29)
    }
    approach(eye.x,eye.z,1.1)
-   steer(eye.x,eye.z,p.walk?.89:.66)
+   steer(eye.x,eye.z,p.walk?.89:held?max(.6,backOff(hypot(x-eye.x,z-eye.z),beat)):.66)
    for(let j=0;j<i;j++){
     const other=site.people[j].group
     if(other.visible){
@@ -382,7 +382,7 @@ export function actor(site,i,palette,successor=0){
   }
   const dist=hypot(eye.x-group.position.x,eye.z-group.position.z)
   // Squeezing past somebody is not a look at their insides.
-  group.visible=dist>.36&&dist<(npc?91:guest?16:stall?42:51)&&!(g?.parley?.on&&g.parley.apart(group.position.x,group.position.z))
+  group.visible=dist>.46&&dist<(npc?91:guest?16:stall?42:51)&&!(g?.parley?.on&&g.parley.apart(group.position.x,group.position.z))
   if(!group.visible){fear=0;return}
   const threat=dist<36?danger(d,group.position,g):null
   const dt=t-last

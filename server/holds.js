@@ -31,6 +31,9 @@ import {thanks} from '../shared/firstLight.js'
 import {along,play,tagAction} from './kids.js'
 import {consider,tickCallers,landed,shoo,callOf} from './callers.js'
 import {raidAction,sweep} from './raids.js'
+import {tickBoat,beach} from './getaway.js'
+import {barriers,touching} from '../shared/fending.js'
+import {moored} from './flotilla.js'
 import {needs,dress,blunt,turnOf,lifeAction,townEvent,log,fareOf,tellState} from './townLife.js'
 import {edgeOf,keepOf,roomFor,storesOf} from '../shared/townLife.js'
 const {min,max,hypot,sin,cos,floor,round,atan2,PI,random,abs}=Math
@@ -561,9 +564,9 @@ function open(world,h){
  }
  // Up, whatever the hour. What they were doing is put down first.
  c.rouse=(q,what)=>{c.minds.get(q)?.run.return?.();delete q.held;c.minds.set(q,{run:(function*(){yield* what;yield* c.life(q)})(),e:now()})}
- c.row=()=>c.way??=seaway(chart,h)
+ c.row=clear=>clear?seaway(chart,h,null,barriers(chart,h,440,world.w.province.builds,moored(world,null)))||(c.way??=seaway(chart,h)):c.way??=seaway(chart,h)
  c.start=q=>{q.x??=h.x+2;q.z??=h.z+2;c.minds.set(q,{run:q.kid?play(world,c,q):c.life(q),e:0})}
- c.arrive=(n,at)=>arrive(world,c,n,at);sweep(world,h);if(d.boat?.k==='raid')d.boat=null
+ c.arrive=(n,at)=>arrive(world,c,n,at);sweep(world,h);if(d.boat?.k==='raid'||d.boat?.out)beach(world,h,d)
  mind.set(h.id,c);landings(world,c,true);return c
 }
 
@@ -577,8 +580,9 @@ function quayside(world,h,b){
  const f=[1,-1].find(f=>wet(q.x+ux*f*16+q.sx*4,q.z+uz*f*16+q.sz*4))||1,at=(a,o)=>[q.x+ux*f*a+q.sx*o,q.z+uz*f*a+q.sz*o],[x,z]=at(17,4.5),way=seaway(chart,h,{x,z}),e=jettyEnd(b,1.4,2.1)
  return way&&{p:[...way.p,...at(9,1.2),...at(0,0)].map(r1),shore:{x:r1(e.x),z:r1(e.z)},quay:1}
 }
-function seaway(chart,h,to){
- const step=9,n=38,wet=(x,z,d=.75)=>chart.water(x,z)&&chart.height(x,z)<-d
+// near: piers and moored ships to keep clear of.
+function seaway(chart,h,to,near){
+ const step=9,n=38,wet=(x,z,d=.75)=>chart.water(x,z)&&chart.height(x,z)<-d&&!(near?.length&&touching(near,{x,z,yaw:0},{L:4,B:3})>0)
  let land=to||null
  for(let r=4;r<100&&!land;r+=2)for(let i=0;i<24;i++){const a=i*PI/12,x=h.x+r*sin(a),z=h.z+r*cos(a);if(wet(x,z,.42)){land={x,z,a};break}}
  if(!land)return null
@@ -686,7 +690,8 @@ export function tickHolds(world){
   if(second){greet(world,c);fireBattery(world,c)}
   if(d.boat){
    if(!d.boat.ok&&now>=d.boat.in){d.boat.ok=1;ashore(world,c)}
-   if(now>d.boat.in+d.boat.stay+(d.boat.in-d.boat.at)+2){d.boat=null;world.emit({type:'hold',op:'boat',id:h.id,boat:null})}
+   if(d.boat.out)tickBoat(world,c,now)
+   else if(now>d.boat.in+d.boat.stay+(d.boat.in-d.boat.at)+2){d.boat=null;world.emit({type:'hold',op:'boat',id:h.id,boat:null})}
   }
   for(const q of d.kids?.length?[...d.folk,...d.kids]:d.folk){
    if(absent(world.w,workerKey(h.id,q.id)))continue

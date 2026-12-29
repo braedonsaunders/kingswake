@@ -79,6 +79,8 @@ export const cards={
  won:['{t} keeps its supper','{k}Grubb has left his flag behind. He says you may as well have it.{l}'],
  yield:['“That will do!”','Grubb has sat down in the grass. “That will do. Everybody back in the boat. Leave the ham.”'],
  bluff:['The wrong day','They have rowed away again, faster than they came. Grubb has left his flag. He says he will not be needing it here.'],
+ away:['They are in the boat with it','They have {n}. Stop the boat, or whoever is rowing it, before they are out of sight.'],
+ spilt:['It is all in the water','Grubb & Company are going home lighter than they came. The sacks are floating. What you leave there, the town will fish out later.'],
  sunk:['Their boat is under water','Three planks and a helmet. They are standing up to their necks on the bar, and Grubb is raising a hand to say well played.'],
  paid:['Paid and receipted','They have rowed home without getting their feet wet. Nobody at the fire quite likes it.'],
  settle:['In the back of the book','Grubb & Company will not be calling again. The people at the fire are pretending to be sorry.'],

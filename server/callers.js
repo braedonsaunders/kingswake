@@ -8,11 +8,12 @@ import {distance} from '../shared/rules.js'
 import {doorway} from '../shared/foundation.js'
 import {log,lift} from './townLife.js'
 import {expect,cardLeft,landed as raiders} from './raids.js'
-const {min,max,hypot,sin,cos,floor,round,atan2,PI,random}=Math
+import {manBoat,crewAfloat,pushOff,sum} from './getaway.js'
+import {listed} from '../shared/getaway.js'
+const {min,max,hypot,sin,cos,floor,round,atan2,PI,random}=Math,tough=45
 const r1=n=>round(n*10)/10,any=l=>l[floor(random()*l.length)]
 const facing=(a,b)=>atan2(-(b.x-a.x),-(b.z-a.z))
-const goods={wood:'timber',stone:'stone',food:'rations',ore:'iron',gold:'crowns'}
-export const listed=o=>{const l=Object.entries(o).filter(([,n])=>n>0).map(([k,n])=>n+' '+goods[k]);return l.length>1?l.slice(0,-1).join(', ')+' and '+l.at(-1):l[0]||'Nothing'}
+export {listed}
 const later=(c,now,k=1)=>{c.d.callAt=round(now+DAY*(1.5+random()*1.3)*k)}
 // Everybody at home who could do something about it.
 const about=(world,h,r=95)=>[...world.active.values()].filter(p=>p.travel&&!p.travel.swim&&!p.flight&&p.hp>0&&distance(p.travel,h)<r)
@@ -139,11 +140,13 @@ export function shoo(world,p,c,hit){
 function rob(world,c){
  const {w}=world,{h,d}=c,now=w.time;c.now=()=>w.time
  if(Object.values(rich(c.d.stock)).every(n=>n<4))return false
- const way=c.row(),L=way&&lengthOf(way.p);if(!way||L<40)return false
+ const way=c.row(true),L=way&&lengthOf(way.p);if(!way||L<40)return false
  // They wait until there is nobody standing on the landing.
  if(about(world,h).some(p=>distance(p.travel,way.shore)<14))return false
  c.call={k:'thieves',n:d.robbed||0,who:[],at:now,bell:!!guards(c).length,shore:way.shore,got:{},back:{},caught:0,step:stepRob};d.robbed=(d.robbed||0)+1
- d.boat={k:'thief',p:way.p,at:r1(now),v:stealth,in:r1(now+L/stealth),stay:400,n:2};world.emit({type:'hold',op:'boat',id:h.id,boat:d.boat});tell(world,c)
+ d.boat={k:'thief',p:way.p,at:r1(now),v:stealth,in:r1(now+L/stealth),stay:400,n:2}
+ manBoat(world,c,thieves.map((t,i)=>({i,hp:tough})),()=>{if(c.call?.k==='thieves'&&!c.call.who.length)settled(world,c)})
+ world.emit({type:'hold',op:'boat',id:h.id,boat:d.boat});tell(world,c)
  if(c.call.bell)c.call.ring=now+L/stealth*.55
  return true
 }
@@ -152,7 +155,8 @@ export function landed(world,c){
  const {w}=world,call=c.call,now=w.time;if(call?.k==='raid')return raiders(world,c)
  if(call?.k!=='thieves')return
  const s=call.shore
- call.who=thieves.map((t,i)=>({...t,x:s.x+(i?.7:-.7),z:s.z+(i?.3:-.3),at:r1(now),e:0,s_:'sneak',want:null}))
+ const men=crewAfloat(world,c)?.men
+ call.who=thieves.filter((t,i)=>!men||men[i].hp>0).map((t,i)=>({...t,x:s.x+(i?.7:-.7),z:s.z+(i?.3:-.3),at:r1(now),e:0,s_:'sneak',want:null}))
  const room=rich(c.d.stock),kinds=Object.keys(room).sort((a,b)=>room[b]-room[a])
  call.who.forEach((e,i)=>{e.want=kinds[i]||'food';const to=c.depot(e.want==='gold'?'ore':e.want),side={x:to.x+(i?.5:-.5),z:to.z+.3};if(!walkTo(c,e,side,1.9-.15*i,'creep'))walkTo(c,e,c.h,1.9,'creep',3)})
  for(const q of guards(c).slice(0,1))c.rouse(q,chase(world,c,q))
@@ -177,6 +181,7 @@ function caught(world,c,e,by){
 }
 function stepRob(world,c,now){
  const {w}=world,{h,d}=c,call=c.call
+ if(call.away)return
  if(call.ring&&now>call.ring){call.ring=0;call.told=true;world.emit({type:'hold',op:'caller',id:h.id,name:h.name,ev:'bell'})}
  if(!call.who.length)return void(!d.boat&&close(world,c))
  const people=about(world,h,150),alarm=()=>{if(call.told2)return;call.told2=true;world.emit({type:'hold',op:'caller',id:h.id,name:h.name,ev:'landed'});if(d.folk.length)world.emit({type:'hold',op:'shout',id:h.id,q:any(d.folk).id,k:'robbed'})}
@@ -186,7 +191,7 @@ function stepRob(world,c,now){
   left++
   const at=whereIs(e,now),bolt=()=>{e.s_=e.s_==='down'?'free':'run';if(!walkTo(c,e,call.shore,e.s_==='free'?5.6:e.load?4.7:5.5,e.load?'loot':'run')){e.s_='boat'}moved=true}
   if(e.s_==='down'){if(now>=e.e)bolt();continue}
-  if(e.s_==='run'||e.s_==='free'||e.s_==='carry'){if(now>=e.e){e.s_='boat';if(e.load)for(const k in e.load)call.got[k]=(call.got[k]||0)+e.load[k];moved=true;continue}}
+  if(e.s_==='run'||e.s_==='free'||e.s_==='carry'){if(now>=e.e){e.s_='boat';moved=true;continue}}
   else if(e.s_==='sneak'&&now>=e.e){e.s_='take';stay(c,e,'lift',e.f??facing(at,c.depot(e.want)),6.5);if(!call.bell)alarm();moved=true}
   else if(e.s_==='take'&&now>=e.e){
    const n=min(floor(c.d.stock[e.want]),e.want==='gold'?max(3,floor(c.d.stock.gold*.2)):e.want==='ore'?5:10,14);if(n>0){pay(store(w,c.h),{[e.want]:n});e.load={[e.want]:n};world.emit({type:'hold',op:'brought',id:h.id,q:0,goods:{[e.want]:-n},x:r1(at.x),z:r1(at.z)})}
@@ -202,9 +207,17 @@ function stepRob(world,c,now){
  if(moved)tell(world,c)
  if(!left||now-call.at>330)finish(world,c)
 }
+// Into the boat, and away with it. It is not theirs until they are out of sight.
 function finish(world,c){
+ const {h,d}=c,call=c.call,men=call.who.map(e=>({i:thieves.findIndex(t=>t.id===e.id),hp:tough,load:e.load||null})),got=sum(men),rich=Object.keys(got).length>0
+ if(d.boat?.k!=='thief'||!men.length)return settled(world,c)
+ call.away=true
+ pushOff(world,c,men,(why,left)=>{if(c.call!==call)return;call.got=left;call.caught+=men.filter(m=>m.fell).length;settled(world,c)})
+ if(!rich)return settled(world,c)
+ world.emit({type:'hold',op:'caller',id:h.id,name:h.name,ev:'away',took:listed(got)});tell(world,c)
+}
+function settled(world,c){
  const {w}=world,{h,d}=c,call=c.call,now=w.time,lost=Object.keys(call.got).length>0
- if(d.boat?.k==='thief'){d.boat.stay=r1(max(1,now-d.boat.in+1));d.boat.v=stealth+1.2;world.emit({type:'hold',op:'boat',id:h.id,boat:d.boat})}
  const text=lost?'Two of the Magpies came in the night and rowed off with '+listed(call.got)+'.'+(call.caught?' One of them was caught.':''):'Two of the Magpies came in the night, and rowed home with nothing.'
  log(world,c,text,'thieves');for(const q of d.folk)lift(c,q,lost?(call.caught?2:-6):12,lost?'Robbed in the night':'The thieves went home with nothing',now)
  if(lost){d.loot??={};for(const k in call.got)d.loot[k]=(d.loot[k]||0)+call.got[k]}

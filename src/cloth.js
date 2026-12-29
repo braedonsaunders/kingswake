@@ -199,14 +199,14 @@ export function fabric({face,dyes={},tan=0,singed=false,glove=null,name=''}){
  m.defines={...m.defines,KW_FIGURE:1};m.userData.uniforms=own;m.userData.vats=vats
  m.onBeforeCompile=s=>{
   Object.assign(s.uniforms,own)
-  s.vertexShader=vertexHead(false)+'uniform float lidBone;uniform vec3 grinAt;\n'+s.vertexShader
+  s.vertexShader=vertexHead(false)+'uniform float lidBone;uniform vec3 grinAt;float folkFar(vec3 p){return exp(-dot(p,p));}\n'+s.vertexShader
    .replace('#include <begin_vertex>',`vPart=part;vWeave=uv;vRest=position;vLight=part.z/255.;vHem=part.x>254.5||part.y<.5?1.:part.w/255.;vVat=vats[int(min(part.y,6.)+.5)];if(part.x>254.5&&part.w>2.5)vVat=sun;
     vec3 transformed=position;
     #ifdef USE_SKINNING
     {float s=length(getBoneMatrix(2.)[0].xyz);mat4 l=getBoneMatrix(lidBone);vec2 live=clamp(vec2(length(l[0].xyz),length(l[1].xyz))/s-1.,0.,1.);transformed+=.05*(blink.xyz*live.x+agape.xyz*live.y);
      // The corners of the mouth go out and up, and the cheeks make room for them.
      float grin=clamp(length(l[2].xyz)/s-1.,0.,1.);
-     if(grin>.001&&vPart.x>254.5){vec3 m=position-grinAt;float u=abs(m.x),a=exp(-pow((u-.026)/.013,2.)-pow(m.y/.015,2.)-pow((m.z-.012)/.032,2.)),c=exp(-pow((u-.037)/.018,2.)-pow((m.y-.029)/.018,2.)-pow((m.z-.02)/.034,2.));
+     if(grin>.001&&vPart.x>254.5){vec3 m=position-grinAt;float u=abs(m.x),a=folkFar(vec3((u-.026)/.013,m.y/.015,(m.z-.012)/.032)),c=folkFar(vec3((u-.037)/.018,(m.y-.029)/.018,(m.z-.02)/.034));
       transformed+=grin*vec3(sign(m.x)*(.0052*a+.0015*c),.0074*a+.0034*c,.0035*a-.0026*c)+.05*blink.xyz*.16*grin;}}
     #endif
     if(vPart.x>254.5&&vPart.w>1.5&&capTop<90.)${pressing}`)

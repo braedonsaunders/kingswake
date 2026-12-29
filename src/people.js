@@ -1326,7 +1326,7 @@ export function makePerson(kind, as, aboard, carries) {
   // Faces: a blink every few seconds, sometimes two, and a jaw that follows a voice.
   let said=0,wide=0,saidAt=-9;
   // Nobody drops their jaw to talk. A shout is about two thirds of the way.
-  const speak=v=>{said=.64*Math.min(1,v)**.85;saidAt=lastTime;};
+  const speak=v=>{said=.64*(Math.max(0,Math.min(1,v))||0)**.85;saidAt=lastTime;};
   function face(time,dt,shut=0){
     const t=(time+phase*3.1+((Number(actorId)||0)*1.317))%4.61,twice=(time/4.61|0)%3===0;
     const wink=u=>smoothstep(u,0,.05)*(1-smoothstep(u,.07,.17));

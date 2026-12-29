@@ -45,9 +45,13 @@ const manners={
  old:'brim nods away nod heart shrug',guard:'nod chin nods',angler:'hush nod little hush'
 },ladies=new Set(['goodwife','maid','crone','deckhand','abbess','lass'])
 export function mannerOf({as='',child,job}={}){return job==='angler'?'angler':job==='guard'?'guard':child?as==='lass'?'lass':'child':as==='elder'||as==='crone'?'old':['lord','clerk','merchant','abbess'].includes(as)?ladies.has(as)?'lady':'sir':['docker','sailor','rover','smith','deckhand'].includes(as)?'rough':ladies.has(as)?'lady':'plain'}
-// Which one it is this time, never the one they did last. hands: how many are free.
-export function chooseGesture(manner,hands,last,luck=Math.random()){
- const all=(manners[manner]||manners.plain).split(' '),fit=all.filter(n=>gestures[n][1]<=hands&&n!==last),list=fit.length?fit:['nod','nods','chin'].filter(n=>n!==last)
+// Nobody bows with their hat in your face, and nobody talks with their nose on yours: they take a step back first.
+const leans=new Set(['bow','curtsy','laugh','heart','nod'])
+export const ROOM=1.15
+export const backOff=(d,dt)=>min(ROOM,d+dt*.9)
+// Which one it is this time, never the one they did last. hands: how many are free; off: how far away you are.
+export function chooseGesture(manner,hands,last,luck=Math.random(),off=9){
+ const all=(manners[manner]||manners.plain).split(' '),fit=all.filter(n=>gestures[n][1]<=hands&&n!==last&&(off>1.45||!leans.has(n))),list=fit.length?fit:['nod','nods','chin'].filter(n=>n!==last)
  return list[floor(luck*list.length)%list.length]
 }
 // The parts of a person that take part in it.

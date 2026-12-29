@@ -67,6 +67,7 @@ export function makeCallers(scene,chart,g){
   if(m.ev==='bell'){say(thiefLines.bell,{kind:'From the tower',time:6,now:true,urgent:true});g.sound?.play('bell-alarm',.8)}
   if(m.ev==='landed'){say(thiefLines.landed,{kind:'Thieves',time:6,now:true,urgent:true});g.sound?.play('clatter',.9)}
   if(m.ev==='both'){say(thiefLines.both,{big:true,kind:'The Magpies came by',note:'+'+m.gold+' crowns, dropped on the way to the boat',time:8,now:true});g.sound?.play('victory',.7)}
+  if(m.ev==='away'){say(thiefLines.away,{kind:'Thieves',time:6,now:true,urgent:true});g.sound?.play('clatter',.7)}
   if(m.ev==='one'||m.ev==='none')say(thiefLines[m.ev],{kind:'The Magpies came by',note:'Take the Magpie on the lake, and it comes home',time:9,now:true},{n:m.took})
  }
  return {draw,at,label,use,swing,pin,event,drop,get bear(){return bear}}

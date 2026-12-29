@@ -1,6 +1,7 @@
 // Grubb & Company, as they look from the shore: who is coming and how far off
 // they are, what he says when he is spoken to, and what is hung up afterwards.
 import {whereIs} from '../shared/holds.js'
+import {boatAt,gone,listed} from '../shared/getaway.js'
 import {captain,company,pages,said,aloud,counted,cards,earshotOf,inWords} from '../shared/raids.js'
 const {sin,cos,atan2,hypot,round,max,min,abs}=Math
 const winds=['north','north-east','east','south-east','south','south-west','west','north-west']
@@ -46,8 +47,19 @@ export function makeRaids(g){
   const best=list.map(e=>({e,v:hypot(e.x-q.x,e.z-q.z)-(e.load?24:0)-(e.boss?4:0)})).sort((a,b)=>a.v-b.v)[0].e
   return {x:best.x,z:best.z,y:(best.y||0)+2,name:company+' · '+list.length+' left',text:best.load?'That one has a sack. Hit him and he drops it':'Keep them off the store. If Grubb goes down, they all go home'}
  }
+ // The boat, for as long as there is something in it that is not theirs.
+ function chase(){
+  const q=me(),now=g.w.time;if(!q)return null
+  for(const h of holds()){
+   const b=g.hearths?.[h.id]?.boat;if(!b?.out||!b.got||b.sunk)continue
+   const at=boatAt(b,now),d=hypot(at.x-q.x,at.z-q.z);if(d>gone+100)continue
+   return {name:h.name,target:{x:at.x,z:at.z,y:2.4},title:b.k==='raid'?'The raiders’ boat':'The thieves’ boat',text:'They have '+listed(b.got)+'. Hit the rowers or sink the boat'+(d>90?'  ·  '+far(d):'')}
+  }
+  return null
+ }
  // For the corner of the screen, at home and on the way there.
  function guide(){
+  const b=chase();if(b)return b
   const u=under();if(!u)return null
   if(u.d>150){if(!u.c.seen||u.c.st==='go')return null;return {name:u.h.name,target:{x:u.h.x,z:u.h.z},title:u.c.retire?'Somebody at '+u.h.name:'Raiders at '+u.h.name,text:far(u.d)+' from here'}}
   const p=pin(u.h);return p&&{name:u.h.name,target:p.x===undefined?null:p,title:p.name,text:p.text}
@@ -68,12 +80,13 @@ export function makeRaids(g){
    g.sound?.play(m.ev==='sight'?'bell-alarm':'horn',.9);if(m.ev==='far')setTimeout(()=>g.sound?.play('horn',.6),1900)
    say(m.ev,{kind:m.ev==='far'?'Raiders':'On the water',urgent:true,note:m.ev==='far'?'They land in about '+max(1,round(m.secs/60))+' min':'',time:8});return
   }
-  if(d>240&&!['won','bluff','some','lost','sunk'].includes(m.ev))return
+  if(d>240&&!['won','bluff','some','lost','sunk','spilt','away'].includes(m.ev))return
   if(m.ev==='land')say('land',{urgent:true,note:'Go and talk to him, or do not'})
   if(m.ev==='war'){if(m.why!=='fight')g.sound?.words?.(aloud[m.why==='struck'?'struck':'impatient'],{by:captain,secs:4});g.places.say(cards.war[0],'',{kind:h.name,urgent:true,time:2.4,now:true});g.sound?.play('horn',.7)}
   if(m.ev==='yield'){say('yield',{urgent:true,time:3.6});g.sound?.play('success',.8)}
   if(m.ev==='shut')g.note?.('One of them could not find a way in')
-  if(['won','bluff','sunk'].includes(m.ev)){const show=()=>{say(m.ev,{big:true,kind:m.ev==='sunk'?'A good shot':'Seen off',note:'+'+m.gold+' crowns  ·  '+(m.flags>1?m.flags+' flags on the pole':'His flag is on the pole by the board'),time:9});g.sound?.play('victory',.8)};m.ev==='won'?setTimeout(show,900):show()}
+  if(m.ev==='away'){say('away',{kind:'Raiders',urgent:true,time:6});g.sound?.play('horn',.7)}
+  if(['won','bluff','sunk','spilt'].includes(m.ev)){const show=()=>{say(m.ev,{big:true,kind:m.ev==='sunk'||m.ev==='spilt'?'A good shot':'Seen off',note:'+'+m.gold+' crowns  ·  '+(m.flags>1?m.flags+' flags on the pole':'His flag is on the pole by the board'),time:9});g.sound?.play('victory',.8)};m.ev==='won'?setTimeout(show,900):show()}
   if(['paid','settle','took','no'].includes(m.ev))say(m.ev,{time:7})
   if(m.ev==='some'||m.ev==='lost')say(m.ev,{kind:'Raided',urgent:true,time:9,note:'Take the Magpie on the lake, and it comes home'})
  }

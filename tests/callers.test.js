@@ -44,7 +44,7 @@ test('left to it, the town comes out with its pans, and never loses more than it
 })
 test('two thieves row in, take what there is most of, and row away with it',()=>{
  const t=town();t.night('thieves');assert.ok(t.run(200,()=>t.d.boat?.k==='thief'),'nobody came');Object.assign(t.p.travel,{x:X-80,z:Z-30})
- assert.ok(t.run(300,()=>t.call()?.who.length===2));assert.ok(t.run(200,()=>!t.call()))
+ assert.ok(t.run(300,()=>t.call()?.who.length===2));assert.ok(t.run(200,()=>t.ev('away').length));assert.ok(!t.d.loot);assert.ok(t.run(560,()=>!t.call()))
  assert.ok(t.ev('none').length);assert.ok(Object.values(t.d.loot).reduce((a,b)=>a+b,0)>=8);assert.ok(t.run(200,()=>!t.d.boat))
  const wood=t.stock.wood;assert.match(recover(t.world),/timber/);assert.ok(t.stock.wood>wood);assert.equal(t.d.loot,undefined);assert.equal(recover(t.world),'')
 })

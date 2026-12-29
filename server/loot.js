@@ -8,6 +8,7 @@ import {walkable} from '../shared/lakeside.js'
 import {DAY} from '../shared/holds.js'
 import {settle,sorted,arrange,place as placeInPack,lift,square} from '../shared/slots.js'
 import {fits} from '../shared/goods.js'
+import {deliver} from './goods.js'
 
 const {hypot,cos,sin}=Math
 const gearOf=e=>e.gun||fighters[e.kind]?.gun||(e.kind==='archer'?e.close?'knife':'bow':e.kind==='mauler'?'maul':e.kind==='captain'||e.kind==='vanguard'?'steel':e.kind==='brute'?'boardingaxe':'sword')
@@ -101,7 +102,8 @@ export function tickLoot(world){
  for(let i=(bags?.length||0)-1;i>=0;i--){
   const b=bags[i]
   if(world.alone)b.until+=.1
-  if(!b.body&&b.until<=w.time){bags.splice(i,1);continue}
+  // What was fished out of the lake for the town goes back to the town.
+  if(!b.body&&b.until<=w.time){const h=b.hold&&w.province.holds?.find(h=>h.id===b.hold);if(h)deliver(w,h,b.goods);bags.splice(i,1);continue}
   carryBody(world,b)
  }
  if(!bodies?.length)return

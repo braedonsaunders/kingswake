@@ -370,7 +370,7 @@ function advance(game,shot){
   }
   const boat=!source.wild&&!source.ally&&boatTrace(game.world,source,a,hit||b)
   if(boat&&boat.s.key!==victim?.boat&&!obstacle(game,a,boat)){
-    damageBoat(game.world,game.world.active.get(source.id),boat,shot.damage*.12,shot.arrow==='firearrow')
+    damageBoat(game.world,game.world.active.get(source.id),boat,shot.damage*.12,shot.arrow==='firearrow',shot.damage,true)
     emit(game,'stick',{shot:id,at:{x:boat.x,y:boat.y,z:boat.z},ground:true})
     return false
   }
@@ -868,7 +868,7 @@ function discharge(game,{p,gun,origin,yaw,pitch,steady}){
   hits.set(e,{hit:best,n:n+(prev?.n||0)})
  }
  if(!hits.size&&!hitBoats.size&&game.world)emit(game,'surface',{id:p.id,at:origin,yaw,pitch,reach:g.range})
- for(const {boat,n} of hitBoats.values())damageBoat(game.world,game.world.active.get(p.id),boat,n)
+ for(const {boat,n} of hitBoats.values())damageBoat(game.world,game.world.active.get(p.id),boat,n,false,n/.21)
  for(const [e,{hit,n}] of hits){
   if(e.spar===p.id){sparHit(game,p,e,n,'shot');continue}
   if(e.wild)stun(e,game.w.time,.54)

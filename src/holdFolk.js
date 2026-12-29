@@ -27,6 +27,7 @@ import {makeIndoors} from './holdIndoors.js'
 import {makeCallers} from './callers.js'
 import {makeRaids,trophies} from './raids.js'
 import {looksLike} from '../shared/raids.js'
+import {boatAt,seats} from '../shared/getaway.js'
 import {small,voiceOf} from '../shared/kids.js'
 import {greet} from '../shared/strangers.js'
 import {garland,bunting,throne,paints} from './holdDress.js'
@@ -48,7 +49,9 @@ function board(name,under,paint){
 
 // What people wear who would rather not be seen.
 // Grubb stands up in the bow, where he can be seen to mean well. The rest row.
-const crewOf=n=>Array.from({length:n},(_,i)=>i?{as:['docker','rover','sailor'][i%3],raid:i,x:i%2?.36:-.36,z:[-.95,-.35,.2,.75,1.3,1.8][i-1]??1.9,a:0,clip:'sit'}:{as:'brute',raid:2,boss:1,x:0,z:-2.35,a:0,up:.24,clip:'wave'})
+// High enough on the thwarts to be seen over her side, and hit.
+const HIGH=.52
+const crewOf=n=>Array.from({length:n},(_,i)=>i?{as:['docker','rover','sailor'][i%3],raid:i,seat:i,x:(seats.raid[i]||[.3])[0],z:(seats.raid[i]||[0,1.9])[1],a:0,clip:'sit'}:{as:'brute',raid:2,seat:0,boss:1,x:0,z:-2.35,a:0,up:.24,clip:'wave'})
 const gang=id=>id==='t1'?{top:0x20242b,bottom:0x2a2622,second:0xd8d2c4,hair:null,skin:1}:{top:0x2b2a30,bottom:0x1f2228,second:0xd8d2c4,hair:null,skin:0}
 export function makeHolds(scene,chart,g,throng,quality='balanced'){
  const live=new Map(),lamp=new T.PointLight(0xffa552,0,15),out={},far=quality==='low'?130:210
@@ -282,20 +285,25 @@ export function makeHolds(scene,chart,g,throng,quality='balanced'){
    else for(const [n,x,z,s] of [['chest',.3,-1.75,.62],['backpack',-.35,-1.55,.9],['bedroll',-.3,1.9,.8],['basket',.42,1.4,1.2]])rig.put(n,x,.15,z,x*9,s)
    const root=rig.finish(yard());root.name='Hold boat';scene.add(root)
    const r=seeded(floor(b.at)*7+3);r();const n=b.k==='trade'?1:raid?0:b.n,crew=raid?crewOf(b.n):dark?[]:[{as:'sailor',x:.3,z:2.75,a:0,clip:'sit'}]
-   for(let i=0;i<n;i++)crew.push({as:dark?['rover','deckhand'][i]:r()<.5?'goodwife':'docker',thief:dark&&'t'+(i+1),x:i%2?.34:-.34,z:[-.1,-.45,1.1][i%3],a:i%2?.5:-.4,clip:'sit',guest:1})
+   for(let i=0;i<n;i++)crew.push({seat:dark?i:undefined,as:dark?['rover','deckhand'][i]:r()<.5?'goodwife':'docker',thief:dark&&'t'+(i+1),x:i%2?.34:-.34,z:[-.1,-.45,1.1][i%3],a:i%2?.5:-.4,clip:'sit',guest:1})
    if(raid)root.scale.setScalar(1.16);l.boat={root,raid,crew:crew.map(c=>({...c,who:throng.add({as:c.as,look:c.thief?gang(c.thief):c.boss?looksLike:c.raid?gang(c.raid%2?'t1':'t2'):outfit(c.as,r),size:.96})})),yaw:null}
   }
-  const o=l.boat,L=lengthOf(b.p),back=time-b.in-b.stay,u=back>0?max(0,L-back*b.v):max(0,min(L,(time-b.at)*b.v))
-  // Way comes off her over the last few lengths.
-  const p=b.p;let run=u,x=p[0],z=p[1],a=0
-  for(let k=2;k<p.length;k+=2){const dx=p[k]-x,dz=p[k+1]-z,D=hypot(dx,dz);a=atan2(-dx,-dz);if(run<=D||k===p.length-2){const f=D?min(1,run/D):1;x+=dx*f;z+=dz*f;break}run-=D;x=p[k];z=p[k+1]}
-  if(back>-3)a+=PI*min(1,max(0,(back+3)/6))
+  const o=l.boat,back=time-b.in-b.stay,at=boatAt(b,time);let {x,z}=at,a=-at.yaw
+  if(!b.out&&back>-3)a+=PI*min(1,max(0,(back+3)/6))
   o.yaw=o.yaw==null?a:o.yaw+wrap(a-o.yaw)*(1-exp(-dt*1.6))
-  const y=(g.seaWave?.(x,z,t)||0)+.05*sin(t*1.6),going=time<b.in-1||back>0
+  const y=(g.seaWave?.(x,z,t)||0)+.05*sin(t*1.6),going=b.out?b.out.v>0:time<b.in-1||back>0
   o.low=(o.low||0)+((b.sunk?1:0)-(o.low||0))*(1-exp(-dt*.7))
-  o.root.position.set(x,y-.62*o.low,z);o.root.rotation.set(.16*o.low+.02*sin(t*1.3),o.yaw,(going?.07:.02)*sin(t*.9+1)+(going?.05:0)+.3*o.low,'YXZ')
+  // In deep water she does not stop at the gunwale.
+  const deep=b.sunk&&b.out?.45*max(0,min(26,time-b.out.at-5)):0;o.root.visible=deep<11
+  o.root.position.set(x,y-.62*o.low-deep,z);o.root.rotation.set(.16*o.low+.02*sin(t*1.3),o.yaw,(going?.07:.02)*sin(t*.9+1)+(going?.05:0)+.3*o.low,'YXZ')
   const c=cos(o.yaw),s=sin(o.yaw)
-  let j=0;for(const w of o.crew){if(w.raid){const i=j++;if(b.sunk){w.who.put(x+1.5*sin(i*2.4+1)+.4*i,y-1.02+.05*sin(t*2+i),z+1.7*cos(i*2.4+1),i*2.1,i?'ahoy':'wave',t);continue}if(time>b.in&&(!b.home||i>=b.n)){w.who.hide();continue}w.who.put(x+(c*w.x+s*w.z)*1.16,y+(w.up||.06),z+(-s*w.x+c*w.z)*1.16,o.yaw+w.a,b.home&&!i?'sit':w.clip,t);continue}
+  // Whoever is in her for certain, and how they are: seat, alive, sack.
+  if(b.men){for(const w of o.crew){
+   const m=w.seat!==undefined&&b.men.find(m=>m[0]===w.seat);if(!m||!b.out&&time>b.in){w.who.hide();continue}
+   if(b.sunk){const i=w.seat;m[1]?w.who.put(x+1.6*sin(i*2.4+1)+.4*i,y-1.18+.05*sin(t*2+i),z+1.8*cos(i*2.4+1),i*2.1,i?'ahoy':'wave',t):w.who.hide();continue}
+   const k=w.raid?1.16:1;w.who.put(x+(c*w.x+s*w.z)*k,y+(m[1]?HIGH:HIGH-.2),z+(-s*w.x+c*w.z)*k,o.yaw+w.a+(m[1]?0:.7*(w.seat%2?1:-1)),!m[1]?'dazed':b.out&&!w.seat&&w.raid?'sit':w.clip,t)
+  }o.x=x;o.z=z;return}
+  let j=0;for(const w of o.crew){if(w.raid){const i=j++;if(b.sunk){w.who.put(x+1.5*sin(i*2.4+1)+.4*i,y-1.18+.05*sin(t*2+i),z+1.7*cos(i*2.4+1),i*2.1,i?'ahoy':'wave',t);continue}if(time>b.in&&(!b.home||i>=b.n)){w.who.hide();continue}w.who.put(x+(c*w.x+s*w.z)*1.16,y+HIGH-(w.up&&!(b.home&&!i)?.16:0),z+(-s*w.x+c*w.z)*1.16,o.yaw+w.a,b.home&&!i?'sit':w.clip,t);continue}
    if(w.thief?time>b.in&&!(b.stay<390||d.call?.who.find(e=>e.id===w.thief)?.st==='boat'):w.guest&&time>b.in){w.who.hide();continue}w.who.put(x+c*w.x+s*w.z,y+.06,z-s*w.x+c*w.z,o.yaw+w.a,w.clip,t)}
   o.x=x;o.z=z
  }
@@ -310,7 +318,13 @@ export function makeHolds(scene,chart,g,throng,quality='balanced'){
   let best=15,light=null,home=null,nigh=reach+90
   for(const h of holds){
    const d=g.hearths[h.id],dist=hypot(h.x-eye.x,h.z-eye.z);let l=live.get(h.id)
-   if(!d||dist>1300){if(l)drop(h.id);continue}
+   if(!d||dist>1300){
+    // Miles from home, and still after them.
+    const b=d?.boat,at=b?.out&&boatAt(b,time);if(l&&!l.adrift||l&&!at){drop(h.id);l=null}
+    if(at&&hypot(at.x-eye.x,at.z-eye.z)<1300){if(!l)live.set(h.id,l={folk:new Map(),crops:new Map(),fresh:true,adrift:true,lamps:[],builds:[]});boats(l,h,d,time,t,dt)}
+    continue
+   }
+   if(l?.adrift){drop(h.id);l=null}
    if(!l)live.set(h.id,l={folk:new Map(),crops:new Map(),fresh:true})
    if(due||l.fresh){
     l.builds=buildsOf(g.w.province,h,chart);piles(l,h,l.builds);sign(l,h,d);gifts(l,h,d,l.builds,time);hearths(l,h,l.builds,time)

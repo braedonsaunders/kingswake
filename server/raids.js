@@ -11,6 +11,8 @@ import {stepOf} from '../shared/rooms.js'
 import {doorway} from '../shared/foundation.js'
 import {fight,approach,place,visible,cover} from './combat.js'
 import {listed,tell} from './callers.js'
+import {boatAt,hull} from '../shared/getaway.js'
+import {getaways,leaveBoat,manBoat,crewAfloat,pushOff,hurtBoat,giveBack,sum} from './getaway.js'
 import {log,lift,tellState} from './townLife.js'
 const {min,max,hypot,sin,cos,floor,round,atan2,random}=Math
 const r1=n=>round(n*10)/10,any=l=>l[floor(random()*l.length)]
@@ -22,14 +24,7 @@ const reachable=(world,h,r=earshotOf)=>[...world.active.values()].filter(p=>!p.f
 const manned=c=>c.near().filter(b=>b.done&&b.kind==='watchtower'&&c.d.folk.some(q=>q.j===b.id))
 const event=(world,c,ev,o={})=>world.emit({type:'hold',op:'raid',id:c.h.id,name:c.h.name,ev,...o})
 const later=(d,now,k=1)=>{d.raidAt=round(now+DAY*(1.7+random())*k)}
-// Under way at the moment, for whoever is firing at things on the water.
-const afloat=new WeakMap(),fleet=world=>{let s=afloat.get(world);if(!s)afloat.set(world,s=new Set());return s}
-export function boatAt(b,time){
- const L=lengthOf(b.p),back=time-b.in-b.stay;let run=back>0?max(0,L-back*b.v):max(0,min(L,(time-b.at)*b.v))
- const p=b.p;let x=p[0],z=p[1]
- for(let k=2;k<p.length;k+=2){const D=hypot(p[k]-x,p[k+1]-z);if(run<=D||k===p.length-2){const f=D?min(1,run/D):1;return {x:x+(p[k]-x)*f,z:z+(p[k+1]-z)*f,k}}run-=D;x=p[k];z=p[k+1]}
- return {x,z,k:2}
-}
+export {boatAt}
 
 // ---- Whether it is that sort of day ----------------------------------------
 export function expect(world,c){
@@ -52,7 +47,7 @@ export function cardLeft(world,c){
 }
 export function raid(world,c,far=0){
  const {w}=world,{h,d}=c,now=w.time;c.now=()=>w.time
- const way=c.row(),L=way&&lengthOf(way.p);if(!way||L<40){d.raidAt=now+DAY;return false}
+ const way=c.row(true),L=way&&lengthOf(way.p);if(!way||L<40){d.raidAt=now+DAY;return false}
  delete d.card;delete d.soon
  const r=d.raid??={n:0,won:0},souls=d.folk.length,retire=r.won>=beaten,size=retire?1:handsOf(souls,r.n,reachable(world,h).length)
  // Whoever is a long way off is given the time to come home.
@@ -60,7 +55,14 @@ export function raid(world,c,far=0){
  d.boat={k:'raid',p:way.p,at:r1(now+wait),v:rowing,in:r1(now+wait+L/rowing),stay:900,n:size};world.emit({type:'hold',op:'boat',id:h.id,boat:d.boat})
  const call=c.call={k:'raid',st:'sail',size,retire,shore:way.shore,men:[],at:now,price:priceOf(souls,r.n),settle:settledOf(souls),got:{},down:0,home:0,early:!!warned||far>within,
   ring:warned||far>within?now+2:max(now+2,d.boat.in-34),militia:[],view:()=>view(c),step:step}
- fleet(world).add(c);tell(world,c);return true
+ manBoat(world,c,crewOf(size).map((k,i)=>({i,hp:fighters[k].hp})),why=>turnedBack(world,c,why));world.emit({type:'hold',op:'boat',id:h.id,boat:d.boat});tell(world,c);return true
+}
+// Stopped on the water, before a word was said.
+function turnedBack(world,c,why){
+ const {call}=c;if(c.call!==call||call.st!=='sail')return
+ if(!call.rung){call.rung=true;call.ring=0}
+ if(call.retire){c.d.raid.over=1;call.st='over';return tell(world,c)}
+ call.down=why==='down'?call.size:0;call.why=why==='sunk'?'sunk':'full';call.st='go';finish(world,c)
 }
 const ashore=m=>m.e.hp>0&&!m.aboard
 const view=({h,d,call})=>({k:'raid',st:call.st,size:call.size,retire:call.retire,men:call.men.filter(ashore).map(m=>m.e.id),boss:call.men[0]&&ashore(call.men[0])?call.men[0].e.id:0,
@@ -78,7 +80,7 @@ function alarm(world,c){
  for(const q of rest.slice(n))c.rouse(q,hide(world,c,q))
  for(const q of d.kids||[])c.minds.set(q,{run:(function*(){yield* hide(world,c,q);for(;;){c.start(q);yield world.w.time+1}})(),e:world.w.time})
 }
-const over=(c,call)=>c.call!==call||call.st==='over'
+const over=(c,call)=>c.call!==call||call.st==='over'||call.st==='away'
 function* hide(world,c,q){
  const call=c.call;delete q.in
  const homes=c.near().filter(lodging),b=homes.find(b=>b.id===q.h)||homes.sort((a,b)=>distance(a,q)-distance(b,q))[0]
@@ -134,14 +136,19 @@ export function landed(world,c){
  const {w}=world,{h,call,d}=c;if(call?.k!=='raid'||call.st!=='sail')return
  const area=world.marches,v=w.province,s=call.shore,a=facing(s,h),D=distance(s,h),R=max(8.5,min(17,D*.55)),f=min(1,max(.12,(D-R)/D))
  const mark={x:s.x+(h.x-s.x)*f,z:s.z+(h.z-s.z)*f},mid=c.feet.stand(mark.x,mark.z,5)||s
- call.mark=mid;fleet(world).delete(c)
+ call.mark=mid
+ const rowed=crewAfloat(world,c),hurt=rowed?.struck
  crewOf(call.size).forEach((kind,i)=>{
-  const {hp}=fighters[kind],q=place(area,s,i)||{x:s.x+(i%3)*.8,z:s.z+floor(i/3)*.8,y:max(.05,world.atlas.height(s.x,s.z))}
+  const hp=rowed?rowed.men[i].hp:fighters[kind].hp;if(!(hp>0))return void call.down++
+  const q=place(area,s,i)||{x:s.x+(i%3)*.8,z:s.z+floor(i/3)*.8,y:max(.05,world.atlas.height(s.x,s.z))}
   const e={...q,id:++w.serial,wild:true,calm:true,kind,group:'raid:'+h.id,index:i,name:i?names[kind]:captain,hp,angle:a,walk:0,wind:0,next:0,beat:0,...i?{}:{boss:true}}
   const row=floor((i-1)/3),side=((i-1)%3-1)*1.7,ux=sin(a),uz=cos(a),spot=i?c.feet.stand(mid.x+ux*(2.6+row*1.8)+uz*side,mid.z+uz*(2.6+row*1.8)-ux*side,3)||mid:mid
   v.enemies.push(e);call.men.push({e,hp,spot:{x:spot.x,z:spot.z},kind})
  })
- call.st='line';call.since=w.time;if(!call.rung)ring(world,c);tell(world,c)
+ call.st='line';call.since=w.time;if(!call.rung)ring(world,c)
+ // Shot at on the way in: nobody is going to line up and say good afternoon.
+ if(hurt&&!call.retire){if(rowed.men[0].hp>0)return war(world,c,'struck');return leave(world,c,'yield')}
+ tell(world,c)
 }
 function ring(world,c){
  const {h,d,call}=c,now=world.w.time;call.rung=true
@@ -193,11 +200,11 @@ function leave(world,c,why){
  if(why==='yield')for(const m of call.men)m.e.calm=true
  tell(world,c)
 }
-function aboard(world,c,m){m.aboard=true;c.call.home++;const l=world.w.province;l.enemies=l.enemies.filter(e=>e!==m.e);if(m.load){for(const k in m.load)c.call.got[k]=(c.call.got[k]||0)+m.load[k];m.load=null}}
+function aboard(world,c,m){m.aboard=true;c.call.home++;const l=world.w.province;l.enemies=l.enemies.filter(e=>e!==m.e)}
 function step(world,c,now){
  const {w}=world,{h,d,call}=c,area=world.marches
  if(call.ring&&now>=call.ring){call.ring=0;if(!call.rung)ring(world,c)}
- if(call.st==='sail'||call.st==='over')return void(call.st==='over'&&!d.boat&&end(world,c))
+ if(['sail','over','away'].includes(call.st))return void(call.st==='over'&&(!d.boat||d.raid.over)&&end(world,c))
  const boss=call.men[0],near=[...area.active.values()].filter(p=>p.hp>0&&!p.down&&!p.swim&&!p.deck&&distance(p,h)<130)
  for(const m of call.men)if(!m.fell&&!m.aboard&&m.e.hp<=0){m.fell=true;call.down++;drop(world,c,m);w.province.enemies=w.province.enemies.filter(e=>e!==m.e);tell(world,c)}
  // Somebody would not wait to be spoken to.
@@ -250,7 +257,19 @@ function step(world,c,now){
   const at=walk(world,c,m,call.shore,call.why==='yield'?3.6:m.load?2.75:call.why==='full'?3.3:2.2,2.6)
   if(at||at===null||now-call.gone>70)aboard(world,c,m)
  }
- if(!left)finish(world,c)
+ if(!left)away(world,c)
+}
+// Everybody is in the boat. Whatever they have with them is theirs when they are
+// out of sight, and not before.
+function away(world,c){
+ const {call}=c,men=call.men.filter(m=>m.aboard).map(m=>({i:m.e.index,hp:max(1,m.e.hp),load:m.load||null})),got=sum(men),rich=Object.keys(got).length>0
+ if(!c.d.boat||!men.length)return finish(world,c)
+ pushOff(world,c,men,(why,left)=>{
+  if(c.call!==call||call.st!=='away')return
+  call.got=left;call.down+=men.filter(m=>m.fell).length;call.home=men.filter(m=>m.hp>0).length;call.why=why==='away'?'full':'spilt';finish(world,c)
+ })
+ if(!rich)return finish(world,c)
+ call.st='away';event(world,c,'away',{took:listed(got)});tell(world,c)
 }
 // A settler with a pan is in the way, and gets out of it sitting down.
 function scuffle(world,c,m,now){
@@ -271,29 +290,31 @@ function finish(world,c){
  const {w}=world,{h,d,call}=c,now=w.time,r=d.raid,lost=Object.values(call.got).reduce((a,b)=>a+b,0)
  if(call.st==='over')return
  const why=call.why,ev=why==='full'?lost?call.down?'some':'lost':'won':why==='yield'?'won':why;let gold=0
- const all=(n,text)=>{for(const q of d.folk)lift(c,q,n,text,now)},won=['won','bluff','sunk'].includes(ev)
+ const all=(n,text)=>{for(const q of d.folk)lift(c,q,n,text,now)},won=['won','bluff','sunk','spilt'].includes(ev)
  if(won){r.won++;flag(d);gold=ev==='bluff'?6:8+4*call.size;give(store(w,c.h),{gold});all(ev==='bluff'?10:15,'We saw off the raiders')}
  if(won&&lost){d.loot??={};for(const k in call.got)d.loot[k]=(d.loot[k]||0)+call.got[k]}
  if(ev==='won')log(world,c,company+' came for the store and went home without it.'+(call.down?' '+(call.down===1?'One of them':call.down+' of them')+' went home lying down.':'')+' They left the flag.','flag')
  if(ev==='bluff')log(world,c,company+' came for the store, counted us, and went home. They left the flag.','flag')
  if(ev==='sunk')log(world,c,company+' got as far as the bar. Their boat is still down there. Somebody swam out for the flag.','flag')
+ if(ev==='spilt')log(world,c,company+' got as far as open water with our things, and no further.','flag')
  if(ev==='paid'){all(-4,'We paid them to go away');log(world,c,'We paid Grubb '+call.price+' crowns to go away. He wrote a receipt.','thieves')}
  if(ev==='settle'){r.over=1;all(2,'No more raiders');log(world,c,h.name+' is in the back of Grubb’s book now, with the lighthouses and the nuns.','flag')}
  if(ev==='some'||ev==='lost'){all(ev==='some'?1:-7,ev==='some'?'We gave them a fight':'They emptied the store');d.loot??={};for(const k in call.got)d.loot[k]=(d.loot[k]||0)+call.got[k];log(world,c,company+' went off with '+listed(call.got)+'.'+(call.down?' '+(call.down===1?'One of them':call.down+' of them')+' will be feeling it for a week.':''),'thieves')}
  if(ev==='no'){r.over=1;log(world,c,'Grubb asked for a bed, and was told no. He rowed off standing up.','thieves')}
  if(ev!=='no'&&ev!=='later'&&ev!=='took')r.n++
  call.good=ev!=='lost';call.st='over'
- if(d.boat?.k==='raid'&&!d.boat.sunk){d.boat.stay=r1(max(1,now-d.boat.in+1));d.boat.v=rowing+.8;d.boat.n=ev==='took'?0:call.home;d.boat.home=1;world.emit({type:'hold',op:'boat',id:h.id,boat:d.boat})}
+ // He stays, and the borrowed boat is somebody else’s trouble.
+ if(ev==='took')leaveBoat(world,c)
  if(!r.over)later(d,now,ev==='paid'?.7:ev==='later'?.3:1)
  event(world,c,ev,{took:lost?listed(call.got):'',down:call.down,men:call.size,gold,won:r.won,flags:d.flags||0});tellState(world,c);tell(world,c)
 }
-function end(world,c){fleet(world).delete(c);c.call=null;tell(world,c)}
+function end(world,c){c.call=null;tell(world,c)}
 // Everybody who could have done anything about it has gone home. So does he, and
 // he puts back whatever they were carrying.
 export function standDown(world,c){
  const {w}=world,{h,d,call}=c
- if(call.got)deliver(w,h,call.got)
- for(const m of call.men||[])if(!m.aboard&&m.load)deliver(w,h,m.load)
+ giveBack(world,c)
+ if(call.st!=='away'&&call.st!=='over')for(const m of call.men||[])if(m.load)deliver(w,h,m.load)
  sweep(world,h);if(d.boat?.k==='raid'){d.boat=null;world.emit({type:'hold',op:'boat',id:h.id,boat:null})}
  later(d,w.time);end(world,c)
 }
@@ -301,14 +322,11 @@ export function standDown(world,c){
 export function sweep(world,h){const l=world.w.province;l.enemies=(l.enemies||[]).filter(e=>e.group!=='raid:'+h.id)}
 
 // ---- A ball through the bottom ---------------------------------------------
+// From a ship or the gun on the shore. She is a small boat, and it is a large ball.
 export function struckRaid(world,firer,ball){
- for(const c of fleet(world)){
-  const {d,call}=c,b=d.boat;if(!b||b.k!=='raid'||call?.st!=='sail'||call.retire||world.w.time<b.at)continue
-  const at=boatAt(b,world.w.time);if(hypot(at.x-ball.x,at.z-ball.z)>5.2)continue
-  const now=world.w.time,p=[...b.p.slice(0,at.k),r1(at.x),r1(at.z)],L=lengthOf(p),v=1.3
-  Object.assign(b,{p,v,at:r1(now-L/v),in:r1(now),stay:26,ok:1,sunk:1,home:1});world.emit({type:'hold',op:'boat',id:c.h.id,boat:b})
-  if(!call.rung){call.rung=true;call.ring=0}
-  call.why='sunk';call.st='go';finish(world,c);return true
+ for(const s of getaways(world)){
+  if(ball.battery&&!s.crew||hypot(s.x-ball.x,s.z-ball.z)>5.2)continue
+  return hurtBoat(world,firer,{s,x:ball.x,y:.5,z:ball.z},hull.L*9,{ball:true})
  }
  return false
 }

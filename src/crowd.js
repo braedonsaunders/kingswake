@@ -60,8 +60,10 @@ export function makeCrowd(g){
    Object.assign(jam,{at:now,x:q.x,z:q.z,touch:false})
    jam.s=jam.soft?jam.s+dt:max(0,jam.s-dt*2);jam.soft=false
    if(jam.t>.9||jam.s>1.8){jam.t=jam.s=0;jam.free=now+1.5}
-   if(jam.free>now)return [vx,vz]
+   const free=jam.free>now
    for(const b of gather()){
+    // You can squeeze past people, but not through somebody who is talking to you.
+    if(free&&!b.who.held)continue
     const dx=g.walker.x-b.x,dz=g.walker.z-b.z,d=hypot(dx,dz)||.01,R=b.r+.3
     // Nobody talks to anybody with their noses touching. Straight at a person is
     // as far as an arm's length; past them there is as much room as ever.

@@ -21,9 +21,11 @@ export function cookFire(chart,v,q){
  }
  const d=townAt(chart,q.x,q.z)
  if(d)for(const lot of d.lots){
-  const h=lot.room?.hearth
-  if(!h&&lot.type!=='fire')continue
-  const o=d.world(lot.x+(h?.x||0),lot.z+(h?.z||0))
+  // The baskets of fire along the street are for light. Cooking is done at the
+  // inn, by whoever is in it, and not through its wall.
+  const h=lot.room?.hearth;if(!h)continue
+  const p=d.local(q.x,q.z);if(Math.abs(p.x-lot.x)>lot.w/2||Math.abs(p.z-lot.z)>lot.d/2)continue
+  const o=d.world(lot.x+h.x,lot.z+h.z)
   const y=lot.y??d.level(lot.x,lot.z)
   if(near(o,y))return {...o,y}
  }

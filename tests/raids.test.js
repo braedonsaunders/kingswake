@@ -37,7 +37,7 @@ test('they row in by daylight, line up, and wait to be spoken to',()=>{
 })
 test('eighteen crowns and a receipt, and they go home dry',()=>{
  const t=town();t.talk();const gold=t.stock.gold,price=t.call().price;t.say('pay');assert.equal(t.stock.gold,gold-price);assert.ok(t.run(90,()=>t.ev('paid').length));assert.equal(t.men().length,0)
- assert.ok(t.run(200,()=>!t.call()&&!t.d.boat));assert.ok(t.d.raidAt>t.world.w.time+DAY);assert.equal(t.stock.gold,gold-price);assert.ok(!t.d.flags)
+ assert.ok(t.run(400,()=>!t.call()&&!t.d.boat));assert.ok(t.d.raidAt>t.world.w.time+DAY);assert.equal(t.stock.gold,gold-price);assert.ok(!t.d.flags)
 })
 test('counted and found too many, he remembers another appointment',()=>{
  const t=town({souls:12,tower:true});t.talk();const o={souls:12,towers:1,players:1};assert.ok(strength(o)>=needed(t.call().size));t.say('count');assert.ok(t.ev('counted')[0].ok);assert.ok(t.run(90,()=>t.ev('bluff').length));assert.equal(t.d.flags,1);assert.equal(t.d.raid.won,1)
@@ -47,7 +47,7 @@ test('counted and found too few, he puts the pencil behind his ear',()=>{
 })
 test('left to it, the town fights back, and loses no more than it can bear',()=>{
  const t=town({souls:8});t.talk();Object.assign(t.p.travel,{x:X-70,z:Z-60});const had={...t.stock};t.say('x');assert.ok(t.run(80,()=>t.call()?.st==='war'));assert.ok(t.ev('war').length)
- assert.ok(t.run(40,()=>t.d.folk.some(q=>q.a==='whack')),'nobody lifted a pan');assert.ok(t.run(260,()=>!t.call()));assert.equal(t.men().length,0)
+ assert.ok(t.run(40,()=>t.d.folk.some(q=>q.a==='whack')),'nobody lifted a pan');assert.ok(t.run(560,()=>!t.call()));assert.equal(t.men().length,0)
  for(const k of ['wood','stone','food'])assert.ok(t.stock[k]>=had[k]*.8,k+' '+t.stock[k]+' of '+had[k]);assert.ok(t.ev('won').length+t.ev('some').length+t.ev('lost').length===1)
  t.run(40);assert.ok(t.d.folk.every(q=>Number.isFinite(q.x)&&!q.dazed))
 })
@@ -60,10 +60,10 @@ test('a guard in the tower gives more warning, and shoots',()=>{
 })
 test('a ball through the bottom of the boat saves everybody the trouble',()=>{
  const t=town();t.run(60,()=>t.call()?.k==='raid');t.run(20);const at=boatAt(t.d.boat,t.world.w.time);assert.equal(struckRaid(t.world,null,{x:at.x+30,z:at.z}),false);assert.ok(struckRaid(t.world,null,{x:at.x+2,z:at.z}))
- assert.equal(t.ev('sunk').length,1);assert.equal(t.d.flags,1);assert.equal(t.men().length,0);assert.ok(t.run(300,()=>!t.call()&&!t.d.boat))
+ assert.equal(t.ev('sunk').length,1);assert.equal(t.d.flags,1);assert.equal(t.men().length,0);t.p.travel.x+=600;assert.ok(t.run(60,()=>!t.call()&&!t.d.boat))
 })
 test('put in the back of the book, they never come again',()=>{
- const t=town();t.talk();t.say('settle');assert.ok(t.run(90,()=>t.ev('settle').length));assert.ok(t.run(200,()=>!t.call()));t.d.raidAt=0;t.world.w.time+=DAY-span(t.world.w.time)+300;assert.equal(t.run(60,()=>t.call()?.k==='raid'),false)
+ const t=town();t.talk();t.say('settle');assert.ok(t.run(90,()=>t.ev('settle').length));assert.ok(t.run(400,()=>!t.call()&&!t.d.boat));t.d.raidAt=0;t.world.w.time+=DAY-span(t.world.w.time)+300;assert.equal(t.run(60,()=>t.call()?.k==='raid'),false)
 })
 test('seen off three times, he comes back alone and asks for a bed',()=>{
  const t=town({raid:{n:3,won:beaten}});const b=t.talk();assert.ok(t.call().retire);assert.equal(t.men().length,1);assert.ok(b.calm);const n=t.d.folk.length;t.say('take');assert.equal(t.d.folk.length,n+1);assert.equal(t.d.folk.at(-1).n,'Septimus Grubb');assert.equal(t.men().length,0);assert.ok(t.d.raid.over);assert.ok(t.run(200,()=>!t.call()))
@@ -113,4 +113,52 @@ test('a shore gun can actually stop a raid while the captain is ashore',()=>{
  assert.ok(t.run(240,()=>{tickNavy(world);return d.boat?.sunk}))
  assert.equal(t.ev('sunk').length,1)
  assert.equal(t.men().length,0)
+})
+// ---- Getting away with it --------------------------------------------------
+import {boatAt as poseOf,seatAt,seats} from '../shared/getaway.js'
+import {boatTrace,damageBoat} from '../server/marine.js'
+import {crewAfloat} from '../server/getaway.js'
+const loot=o=>Object.values(o||{}).reduce((a,b)=>a+b,0),stores=t=>['wood','stone','food','ore','gold'].reduce((n,k)=>n+t.stock[k],0)
+// Robbed, and the boat has just pushed off.
+function robbed(o){
+ const t=town({souls:8,...o});t.talk();Object.assign(t.p.travel,{x:X-70,z:Z-60});t.had=stores(t)
+ for(const q of t.d.folk)q.t='gloomy'
+ assert.ok(t.run(80,()=>t.call()?.st==='war'));for(const e of t.men())e.hp=900
+ assert.ok(t.run(300,()=>t.call()?.st==='away'||!t.call()),'they never left');assert.equal(t.call()?.st,'away','nothing was taken');for(const m of crewAfloat(t.world,t).men)m.hp=90;return t
+}
+// An arrow for whoever sits there, from ten metres off.
+function arrow(t,i,n=60){
+ const at=poseOf(t.d.boat,t.world.w.time),s=seatAt(at,seats.raid[i]),a={x:s.x+10*cos(at.yaw),y:1.3,z:s.z+10*sin(at.yaw)},b={x:s.x-10*cos(at.yaw),y:.9,z:s.z-10*sin(at.yaw)}
+ Object.assign(t.p.travel,{x:a.x,z:a.z});const hit=boatTrace(t.world,{...t.p,travel:t.p.travel},a,b);assert.equal(hit?.s.type,'raider','the arrow went through them')
+ return damageBoat(t.world,t.p,hit,n*.12,false,n,true)
+}
+test('they row on for as long as anybody can see them, and only then is it theirs',()=>{
+ const t=robbed(),q=t.p.travel,w=t.world.w;assert.equal(t.ev('away').length,1);assert.ok(loot(t.d.boat.got)>0);assert.ok(!t.ev('some').length&&!t.ev('lost').length)
+ let last=null,still=0;const follow=()=>{const at=poseOf(t.d.boat,w.time);q.x=at.x;q.z=at.z+150;if(last&&hypot(at.x-last.x,at.z-last.z)<.1)still++;last=at;assert.ok(t.world.atlas.height(at.x,at.z)<.2,'on dry land at '+at.x+' '+at.z)}
+ for(let i=0;i<700;i++){t.run(1);assert.ok(t.d.boat,'gone after '+i+' s, '+hypot(last?.x-X,last?.z-Z)+' m out');follow()}
+ assert.ok(hypot(last.x-X,last.z-Z)>1300,'only '+hypot(last.x-X,last.z-Z)+' m out');assert.ok(still<12,'she lay still for '+still+' s')
+ q.x=last.x+1500;q.z=last.z;t.run(3);assert.ok(!t.d.boat);assert.equal(t.ev('some').length+t.ev('lost').length,1);assert.ok(loot(t.d.loot)>0);assert.ok(t.run(3,()=>!t.call()))
+})
+test('whoever is hit at the oars lets go of the sack, and it floats',()=>{
+ const t=robbed(),b=t.d.boat;t.run(20);const v=b.out.v,m=b.men.find(m=>m[2]&&m[0]);assert.ok(m,'nobody has a sack');const got=loot(b.got),bags=(t.v.loot||[]).length
+ assert.ok(arrow(t,m[0],30));assert.ok(t.v.loot===undefined||t.v.loot.length===bags);for(let i=0;i<6&&b.men.find(o=>o[0]===m[0])[1];i++)arrow(t,m[0],60)
+ assert.equal(b.men.find(o=>o[0]===m[0])[1],0);const bag=t.v.loot.filter(o=>o.hold===t.h.id);assert.ok(bag.length);assert.ok(loot(b.got)<got);assert.ok(b.out.v<v)
+ assert.ok(t.heard.some(o=>o.type==='combat'&&o.kind==='pierce'&&o.fatal))
+})
+test('without the captain they throw it all in, and what nobody picks up comes home',()=>{
+ const t=robbed(),b=t.d.boat;t.run(10);for(let i=0;i<9&&b.men[0][1];i++)arrow(t,0,60)
+ assert.equal(t.ev('spilt').length,1);assert.ok(!b.got);assert.ok(!t.d.loot);assert.ok(b.out.v>0,'the others stopped rowing');const before=stores(t),floating=t.v.loot.filter(o=>o.hold===t.h.id).reduce((n,o)=>n+loot(o.goods),0);assert.ok(floating>0)
+ t.d.folk.length=0;t.run(310);assert.equal(t.v.loot.filter(o=>o.hold===t.h.id).length,0);assert.ok(stores(t)>=before+floating-.01,stores(t)+' of '+(before+floating))
+})
+test('a ball sinks her on the way out as well, and she does not vanish under anybody’s eyes',()=>{
+ const t=robbed();t.run(25);const at=poseOf(t.d.boat,t.world.w.time);assert.equal(struckRaid(t.world,t.p,{x:at.x+40,z:at.z}),false);assert.ok(struckRaid(t.world,t.p,{x:at.x+2,z:at.z}))
+ assert.ok(t.d.boat.sunk);assert.equal(t.ev('spilt').length,1);Object.assign(t.p.travel,{x:at.x+60,z:at.z});t.run(120);assert.ok(t.d.boat);t.p.travel.x+=600;t.run(3);assert.ok(!t.d.boat);assert.ok(t.run(3,()=>!t.call()))
+})
+test('hit on the way in, fewer of them land, and they do not stop to talk',()=>{
+ const t=town({souls:8});assert.ok(t.run(60,()=>t.call()?.k==='raid'));t.run(12);for(let i=0;i<6&&t.d.boat.men[1][1];i++)arrow(t,1,60);assert.equal(t.d.boat.men[1][1],0)
+ Object.assign(t.p.travel,{x:X-70,z:Z-60});assert.ok(t.run(120,()=>t.call()?.st==='war'));assert.equal(t.men().length,t.call().size-1);assert.ok(!t.ev('land').length)
+})
+test('if the lake is put away with the sacks still in the boat, they are back in the store',()=>{
+ const t=robbed(),before=stores(t),n=loot(t.d.boat.got),world=new World(JSON.parse(JSON.stringify(t.world.save())),()=>{});world.add('k','Tester');world.w.time+=.1;tickHolds(world)
+ const d=world.w.province.hearths[t.h.id];assert.ok(!d.boat);assert.ok(['wood','stone','food','ore','gold'].reduce((s,k)=>s+d.stock[k],0)>=before+n-.01)
 })

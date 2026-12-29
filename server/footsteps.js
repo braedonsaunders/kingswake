@@ -69,15 +69,19 @@ export function walkTo(world,p,a,locked){
   const [X,Z,h=0,t=0]=entry,u=next.x,v=next.z,depth=next.depth||0
   if(!Number.isFinite(t)||t<0||t>.77)return reject('jump')
   if(t>0&&!target&&!next.swim){
-   if(!arc||t<arc.t&&now-arc.start>.52||now-arc.start>1.05){
-    if(t>.36)return reject('jump')
+   // A jump that came down early, on a step or uphill, is over, and the next
+   // one is a new one. Nobody has to wait for the clock.
+   if(!arc||t<arc.t&&(arc.down||arc.t>.5)||now-arc.start>3){
+    if(t>.5)return reject('jump')
     arc={start:now-t,y:next.y,speed:launchSpeed(next),t:0}
    }
-   // Allow for bunching of network packets, but not an extended hover.
-   if(t<arc.t||Math.abs(now-arc.start-t)>.34)return reject('jump')
+   // Packets bunch up, and a slow computer takes longer over the same jump.
+   // It cannot be ahead of the clock, and it cannot go on for ever.
+   if(t<arc.t||t-(now-arc.start)>.34||now-arc.start-t>2)return reject('jump')
    arc={...arc,t}
    next.lift=Math.max(0,arc.y+rise(arc.speed,t)-next.y)
-  }else next.lift=0
+   if(!next.lift&&t>.1)arc.down=true
+  }else{next.lift=0;arc=null}
   const dx=X-u,dz=Z-v,part=Math.hypot(dx,dz)
   d+=part
   if(d>credit.limit+.12)return reject('speed')
@@ -92,7 +96,7 @@ export function walkTo(world,p,a,locked){
   if(Math.hypot(next.x-X,next.z-Z)>.08)return reject('gangway')
  }
  if(ship!==p.ship&&(next.aboard||next.gang)&&(locked||!takeShip(world,p,ship)))return reject('gangway')
- if(arc)jumps.set(q,arc)
+ if(arc)jumps.set(q,arc);else jumps.delete(q)
  delete next.lift
  credit.spend(d)
  if(!next.gang&&!next.aboard){delete q.gang;delete q.aboard}

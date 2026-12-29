@@ -8,6 +8,7 @@ import {near as skiffs} from '../shared/skiffs.js'
 import {specs} from '../shared/navy.js'
 import {wreck,escapeTime,hullHit} from '../shared/marine.js'
 import {reportCrime} from './reputation.js'
+import {getaways,hurtBoat} from './getaway.js'
 
 const {hypot,abs,sin,cos,ceil}=Math
 const cache=new WeakMap()
@@ -32,6 +33,7 @@ export function trafficNear(world,q){
  }
  for(const o of ships)add('s'+o.id,steamAt(atlas,o,w.time,v.steam?.[o.id]),'steamer',{L:46,B:12,H:8,name:o.name,crew:12},{id:o.id})
  for(const {s,id} of skiffs(atlas,v,q,900))add('r'+id,s,'rowboat',{L:4.5,B:1.72,H:1.02,name:'Rowing skiff'},{id})
+ if(v.hearths)for(const s of getaways(world))if(hypot(q.x-s.x,q.z-s.z)<=880)list.push({...s,H:s.H,leg:undefined})
  const port=atlas.nearest(q.x,q.z)
  if(port&&!port.own&&hypot(q.x-port.x,q.z-port.z)<1100){
   const site=district(atlas.source||atlas,port)
@@ -87,8 +89,10 @@ function witnessed(world,p,s){
  return v.justice?.guards?.some(q=>q.hp>0&&close(q))||trafficNear(world,s).some(q=>q.crew&&close(q))||
   [...world.active.values()].some(o=>o!==p&&close(o.travel||o.ship))
 }
-export function damageBoat(world,p,hit,n,fire=false){
+// raw: what the same shot does to a person, for the boats where that matters.
+export function damageBoat(world,p,hit,n,fire=false,raw,arrow){
  if(!p||world.alone||!hit||!(n>0))return false
+ if(hit.s.type==='raider')return hurtBoat(world,p,hit,n,{raw,fire,arrow,ball:raw===undefined&&n>15})
  const {s}=hit,{w}=world,v=w.province,now=w.time
  const all=v.damageAtSea??={},max=s.type==='steamer'?495:s.type==='moored'?225:Math.round(18+s.L*3.8)
  const d=all[s.key]??={max,damage:0,type:s.type,name:s.name,crew:s.crew}

@@ -2,7 +2,7 @@ import {store,pay} from './goods.js'
 import {whereIs} from '../shared/holds.js'
 import {boardable,loft,range,bearing,offset} from '../shared/navy.js'
 import {absent,workerKey} from '../shared/citizens.js'
-import {boatAt} from './raids.js'
+import {boatAt} from '../shared/getaway.js'
 
 export function enlist(world,p,c,q,b){
  if(b?.kind!=='shoreGun'||q.militia)return true
@@ -18,7 +18,7 @@ export function enlist(world,p,c,q,b){
 export function fireBattery(world,c){
  const {w,atlas}=world,{d,h}=c,{fleet:f,time}=w
  if(world.alone)return
- const boat=d.boat?.k==='raid'&&!d.boat.ok&&time>d.boat.at&&c.call?.st==='sail'&&!c.call.retire?d.boat:null
+ const boat=d.boat&&!d.boat.sunk&&time>d.boat.at&&(d.boat.out?d.boat.got&&d.boat.out.v:d.boat.k==='raid'&&!d.boat.ok&&c.call?.st==='sail'&&!c.call.retire)?d.boat:null
  if(!boat&&!f?.enemies?.length)return
  for(const b of c.near()){
   if(!b.done||b.kind!=='shoreGun'||b.reload>time)continue
