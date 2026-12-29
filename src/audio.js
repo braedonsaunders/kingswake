@@ -444,12 +444,16 @@ export class Sound{
  bark(kind,event,opts={}){
   const {by,at,id=0,rank=1,wait=rank>1?1.6:0,delay=0,chance=1,subtitle,r,v=1,rest,take,_replayed}=opts
   if(this.game?.opening?.quiet&&rank<3)return false
-  if(!this.master||!this.voiceList){this.master&&this.index('voice');return false}
+  if(!this.master)return false
+  const asked=opts._asked??performance.now()
+  if(!this.voiceList){
+   this.index('voice').then(got=>{if(got&&rank>=2&&!_replayed&&performance.now()-asked<1500)this.bark(kind,event,{...opts,_asked:asked,_replayed:true})})
+   return false
+  }
   const who=speakerOf(kind,id)
   if(!this.voiceList.barks?.[who]&&this.voiceManifest?.barks?.[who]){
-   const asked=performance.now()
    this.ensureBarkSpeaker(who).then(got=>{
-    if(got&&rank>=2&&!_replayed&&performance.now()-asked<1500)this.bark(kind,event,{...opts,_replayed:true})
+    if(got&&rank>=2&&!_replayed&&performance.now()-asked<1500)this.bark(kind,event,{...opts,_asked:asked,_replayed:true})
    })
    return false
   }
@@ -464,7 +468,7 @@ export class Sound{
   // Nobody asks after a fight you have not had.
   if(/real fight/.test(text)&&!this.game?.p?.ship?.victories)return false
   const item={by,clips:[{file:file,seconds,who,text,first:true}],at,rank,wait,delay,r:r||(kind==='captain'?320:kind==='bandit'||kind==='watch'?60:kind==='folk'?34:70),v,
-   subtitle:subtitle??(rank>1||!at||Math.hypot(at.x-(this.ear?.x??at.x),at.z-(this.ear?.z??at.z))<9),cry:true,keep:true,asked:performance.now()}
+   subtitle:subtitle??(rank>1||!at||Math.hypot(at.x-(this.ear?.x??at.x),at.z-(this.ear?.z??at.z))<9),cry:true,keep:true,asked}
   if(!this.offer(this.street,item))return false
   this.rests[every]=now+(rest??patience[event]??9)*pick(.8,1.35);this.rests[own]=now+seconds+1.2
   return true

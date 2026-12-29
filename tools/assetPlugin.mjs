@@ -26,6 +26,7 @@ export function assetPlugin(){
 
  return {
   name:'kingswake-assets',
+  enforce:'pre',
   configResolved(cfg){
    isBuild=cfg.command==='build'
    if(isBuild)hashes=scanPublic(cfg.publicDir)
@@ -55,8 +56,9 @@ export function assetPlugin(){
    if(clean.endsWith('/src/titleFilm.js')&&code.includes("'/art/kingswake.mp4'")){
     return {code:code.replace("'/art/kingswake.mp4'",JSON.stringify(toUrl('/art/kingswake.mp4'))),map:null}
    }
-   if(clean.endsWith('/src/style.css')&&code.includes('/art/kingswake.webp')){
-    return {code:code.replaceAll('/art/kingswake.webp',toUrl('/art/kingswake.webp')),map:null}
+   if(clean.endsWith('.css')&&code.includes('url(')){
+    const next=code.replace(/url\((['"]?)(\/[^)'"]+)\1\)/g,(m,q,p)=>hashes[p]?`url(${q}${toUrl(p)}${q})`:m)
+    if(next!==code)return {code:next,map:null}
    }
    return null
   }
