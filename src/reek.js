@@ -14,9 +14,13 @@ export function reek(u,n){
    void main(){float r=dot(q,q);if(r>1.)discard;vec2 p=q*2.1+k.y*37.;float b=n(p)*.55+n(p*2.3+k.x)*.3+n(p*5.1)*.15;
     float a=(1.-smoothstep(.0,1.,r+.72*(b-.5)))*(1.-smoothstep(.56,1.,r))*k.z*smoothstep(2.,14.,far);
     float shade=max(.06,mix(.18,.57,k.x)+.24*(b-.5)+.07*q.y);
-    // Let the blend stage apply opacity after tone mapping. Even the most
-    // tenuous wisps used to add light to the night sky.
-    vec3 c=shade*mix(vec3(.012,.018,.028),vec3(.67,.65,.62),day);
+    // A dozen overlapping puffs can make a solid streak. Reduce the optical
+    // depth per puff after sunset, especially when seen against the water.
+    float night=1.-smoothstep(.02,.52,day);
+    float fire=(1.-smoothstep(.002,.04,k.x))*(1.-r);
+    vec3 dusk=vec3(.042,.052,.065)*(.61+.7*shade)+vec3(.34,.115,.029)*fire;
+    vec3 c=mix(shade*vec3(.67,.65,.62)*max(day,.36),dusk,night);
+    a*=mix(1.,.14+.1*fire,night);
     a*=exp(-pow(density*far*.55,2.));if(a<.004)discard;gl_FragColor=vec4(c,a);
     #include <tonemapping_fragment>
     #include <colorspace_fragment>
