@@ -227,7 +227,7 @@ export function sayAt(at,v,r=1.5){
  return !!best
 }
 export function makeThrong(scene,{quality='balanced',room=160,close=quality==='low'?6.5:9,most=quality==='low'?3:quality==='high'?8:6}={}){
- const root=new T.Group();root.name='Throng';scene.add(root)
+ const root=new T.Group();root.name='Throng';root.matrixAutoUpdate=false;scene.add(root)
  const low=quality==='low',reach=low?120:quality==='high'?260:190,fine=low?13:26,shadow=low?0:quality==='high'?34:24
  const people=new Set(),bodies=new Map(),things=new Map(),doubles=new Map(),spare=[]
  function batch(make,count){
@@ -305,8 +305,9 @@ export function makeThrong(scene,{quality='balanced',room=160,close=quality==='l
    q.mesh=batch(n=>{
     const geo=new T.BufferGeometry();for(const [k,v] of Object.entries(src.geometry.attributes))geo.setAttribute(k,v);geo.setIndex(src.geometry.index)
     const mat=src.material.clone();mat.defines={...src.material.defines};mat.onBeforeCompile=src.material.onBeforeCompile
-    const mesh=new T.InstancedMesh(geo,g.ground?mat:join(mat,g.hung?hung:held,extra,g.hung?'hung':'thing'),n);mesh.userData.held=!g.ground;mesh.userData.hand=g.on||0;mesh.name='Throng · '+name;mesh.castShadow=shadow>0;mesh.receiveShadow=true
-    if(!g.ground)mesh.customDepthMaterial=shade(g.hung?hung:held,extra,g.hung?'hung':'thing')
+    const bulky=!!(g.ground||broad.has(name)||long.has(name)||snug.has(name))
+    const mesh=new T.InstancedMesh(geo,g.ground?mat:join(mat,g.hung?hung:held,extra,g.hung?'hung':'thing'),n);mesh.userData.held=!g.ground;mesh.userData.hand=g.on||0;mesh.name='Throng · '+name;mesh.castShadow=shadow>0&&bulky;mesh.receiveShadow=true
+    if(!g.ground&&mesh.castShadow)mesh.customDepthMaterial=shade(g.hung?hung:held,extra,g.hung?'hung':'thing')
     return mesh
    },g.fit?110:64)
    if(g.fit)q.mesh.setColorAt(0,plainWool)
@@ -358,7 +359,8 @@ export function makeThrong(scene,{quality='balanced',room=160,close=quality==='l
   // At the same point of it as the same person in the crowd.
   if(clip==='leadLeft'||clip==='leadRight')linkedArm(man,clip)
   else if(act)habit.do(act,walking?1:min(1,q.since*3),q.run+(walking||apart.has(clip)?0:q.offset),{since:q.run,first:clip==='chat'})
-  if(d.prop!==q.prop){
+  const propChanged=d.prop!==q.prop
+  if(propChanged){
    d.hand?.removeFromParent();d.hand=null;const g=grips[q.prop],m=g&&piece(q.prop);d.prop=m||!g?q.prop:null;d.other?.removeFromParent();d.other=g?.also&&m?piece(g.also):null
    if(d.other){d.other.matrixAutoUpdate=false;d.other.matrix.copy(grasped(g.also));if(grips[g.also].hung)d.other=plumb(d.other,[-.023,-.077,0],group);d.bones[['hand1','hand-1','chest'][grips[g.also].on||0]].add(d.other)}
    if(m){m.matrixAutoUpdate=false;m.matrix.copy(grasped(q.prop));d.hand=g.hung?plumb(m,[-.023,-.077,0],group):m;(g.ground?group:d.bones[['hand1','hand-1','chest'][g.on||0]]).add(d.hand)}
@@ -366,7 +368,7 @@ export function makeThrong(scene,{quality='balanced',room=160,close=quality==='l
   // A log on a shoulder does not go in at one eye and out at the other.
   if(d.hand&&(q.prop==='log'||q.prop==='plank')){const dx=spot.x-q.x,dz=spot.z-q.z,u=dx*Math.sin(q.a)+dz*Math.cos(q.a),v=dx*Math.cos(q.a)-dz*Math.sin(q.a);d.hand.visible=Math.abs(u)>1.9||hypot(v,spot.y-q.y-1.5*q.size)>.5}
   if(q.lit&&q.prop==='lamppole'&&d.hand){if(q.taper.parent!==d.hand)d.hand.add(q.taper);q.taper.position.set(0,0,0);q.taper.visible=true}
-  group.traverse(m=>{if(m.isMesh)m.castShadow=shadow>0&&!m.userData.burning})
+  if(d.fresh||propChanged)group.traverse(m=>{if(m.isMesh)m.castShadow=shadow>0&&!m.userData.burning})
   // Somebody has said good day to them.
   if(q.regard&&!attend(d.parts??=partsOf(group),q.regard,dt,spot.x-q.x,spot.y-q.y-1.56*q.size,spot.z-q.z,q.a))q.regard=null
   if(q.sayAt>performance.now()-240)man.speak?.(q.say)
