@@ -1,4 +1,5 @@
 import './ridePanel.css'
+import {hints} from './controlHints.js'
 import {Vector3} from 'three'
 import {cap,pad,buttonNames} from './pad.js'
 import {track} from '../shared/roads.js'
@@ -61,10 +62,14 @@ export function ridePanel(g){
   const state=plane?(v.air?round(v.y)+' m altitude':speed>=17?'Ready to lift off':v.onIce?'On ice':'On water'):v.v<-.05?'Reverse':v.onIce?(machines[v.kind].team?'Sleigh':'On ice'):car?(track(v.x,v.z)?'Road':'Off road'):speed<.1?'Still':speed<3?'Walk':speed<6?'Trot':'Gallop'
   const info=plane?meter('Boiler',Math.ceil(v.fuel)+' s',v.fuel/240)+meter('Hull',v.hp+'%',v.hp/100):''
   put(readout,'<div class="ride-main"><div><small>'+machines[v.kind].name+'</small><span>'+heading(v.yaw)+' · '+state+'</span></div><strong>'+km+' <small>km/h</small></strong></div>'+info)
-  const action=plane?key('A D','LS','Steer')+(pad.on?'<span>Pull back to climb</span>':key('Space','LS','Climb')+key('X','LS','Descend')):key('A D','LS','Steer')
-  const engine=key('W','RT',plane?'Power':car?'Accelerate':'Ride')+key('S','LT','Brake / reverse')
-  const stop=plane?(tied(v)?key('R',name('wheel'),v.hp<100?'Repair':'Feed boiler')+key('E',name('interact'),v.onIce?'Park':'Moor'):''):key('Space',name('jump'),'Brake')+key('E',name('interact'),horse?'Dismount':'Park')
-  put(help,action+engine+(!plane&&!pad.on?key('Shift','','Faster'):'')+stop)
+  const still=speed<.45,service=plane&&tied(v)&&(v.hp<100||v.fuel<10)
+  const steer=['A D',plane&&pad.on?'Steer · Pull back to climb':'Steer','LS']
+  const drive=['W',plane?'Power':car?'Accelerate':'Ride','RT']
+  const rows=service?[['R',v.hp<100?'Repair':'Feed boiler',name('wheel')],drive]:
+   plane?[steer,pad.on?drive:['Space','Climb','LS']]:
+   still?[drive,['E',horse?'Dismount':'Park',name('interact')]]:[steer,['S','Brake / reverse','LT']]
+  put(help,hints(g,'ride/'+v.kind+'/'+pad.on+'/'+(service?'service':still?'park':'move'),rows).map(([k,t,b])=>key(k,b,t)).join(''))
+  help.hidden=!help.content
   const line=plane?(v.stall?'Stall · Lower the nose and add power':!v.hp?'Land and stop to repair':!v.air&&speed<17?'Lift off at 62 km/h':v.air&&v.vy<-2&&v.y<14?'Level the wings for landing':''):iceWarning(chart,v)
   if(advice.textContent!==line)advice.textContent=line
   names(cam,chart,plane&&v.air)

@@ -1,4 +1,5 @@
 import {hitsPier} from '../shared/pierStrike.js'
+import {hints} from './controlHints.js'
 import {ownsRail,railReady} from '../shared/railFishing.js'
 import {bearingIce} from '../shared/ice.js'
 import {helmPrompt,looking} from './helmUse.js'
@@ -69,11 +70,11 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
  const sites=()=>g.w.province?.builds||[]
  const goal=()=>port(ship().bill?.to||realmTarget(g.w,g.p))
  let enabled=false,page='',events,draft,tab,departure,angle,tilt,zoom,wantedAngle,wantedTilt,wantedZoom,inspect,travel,drag
- let camera,mouse,focus,manual=0,clock=0,opened=0,course='',pilotTip=0,locked=0,selected=null,nextHud=0,lastFrame,confirm=false
+ let camera,mouse,focus,manual=0,clock=0,opened=0,locked=0,selected=null,nextHud=0,lastFrame,confirm=false
  let version,active,owner,boardKey,interact,slipway,local,viewYaw=0,snap=true,staged,stagedUntil=0,throttle=0,lastHelm='',holdFire=false
  let aim=null,queued=false,suspended=false,nextReef=0,nextTrim=0,routePreview=[],hover,planOrigin
  let anchorDown,checkAt=-10,checkSpeed=0
- let taught=0,sheer=0,own=null,burst=false,punch=0,calm=0,held=false,fromShore=0,lastYaw=null,winded=0
+ let sheer=0,own=null,burst=false,punch=0,calm=0,held=false,fromShore=0,lastYaw=null,winded=0
  let sailFov=60,pins=false,lock='',viewHeight=0,viewAlong=0,aside=0,lastTurn=0,counter
  function frameYard(i){
   inspect=i
@@ -323,7 +324,6 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
   // Whoever is near the middle of the view is who the captain means.
   const near=q=>Math.abs(wrap(bearing(local,q)-viewYaw)),e=enemies().find(q=>q.id===locked)||enemies().filter(q=>near(q)<.3&&range(local,q)<460).sort((a,b)=>near(a)-near(b))[0]
   const yaw=e?bearing(local,e):viewYaw
-  taught++
   aim={source,yaw:viewYaw,wanted:yaw,range:e?range(local,e):120,zoom:1,close:1}
   drag=null;focus=null;nextHud=0
   ui.classList.add('nv-aim')
@@ -1002,17 +1002,24 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
   prudence(s,chart)
   const alert=s.pilotage?'':aground?s.poled?'Crew poling off':'Aground · '+(pad.on?'Pull LS back':'Hold ↓')+' to reverse':s.speed>2&&chart.height(heading.x,heading.z)>-.8?'Shoals ahead  ·  Space to anchor':close?(tracked?'Tracking '+tracked.name+'  ·  T to release':foe.name+'  ·  T to track'):s.pilot?'Pilot steering  ·  P to cancel':''
   const escortPort=portByConvoy()
-  // The pilot is offered when a course is laid and whenever he is sent away. Then he waits to be asked.
-  const laid=(s.pilot?'p':'')+s.route.length+'/'+(s.route.at(-1)?.x|0);if(laid!==course){course=laid;pilotTip=clock+14}
-  const tip=!mine()&&!aim&&!foe?clock-opened<14?pad.on?`${cap('LB')} ${cap('RB')} Broadsides &nbsp; Hold ${cap('LT')} Aim &nbsp; ${cap('Left')} Chart`:'Q E  Broadsides    ·    X  Bow gun    ·    Hold RMB  Aim    ·    '+(ownsRail(g.p)?'Shift K':'K')+'  Ask for the helm':'':aim?taught>4?'':(aim.source==='pad'?`${cap('L3')} Zoom &nbsp; ${cap('Left')}${cap('Right')} Shot &nbsp; Release ${cap('LT')} to lower`:'Click  Fire    ·    Shift  Zoom    ·    Release '+(aim.source==='mouse'?'RMB':'G')+' to lower'):close?taught>3?'':pad.on?`Hold ${cap('LT')} to aim &nbsp; ${cap('LB')}${cap('RB')} Broadside &nbsp; ${cap('B')} Brace`:'Hold RMB or G to aim     ·     Q / E  Broadside     ·     Tab  Orders':escortPort?'The moth boats  ·  Escort to '+escortPort.name:clock-opened<9?pad.on?`${cap('LS')} Steer &nbsp; ${cap('Up')}${cap('Down')} Sail &nbsp; ${cap('A')} Anchor`:'A D  Steer   ·   W S  Sail   ·   Hold Shift  All hands   ·   Space  Anchor':clock-opened<18?pad.on?`${cap('RS')} Look &nbsp; Hold ${cap('LT')} to aim &nbsp; ${cap('L3')} All hands`:'Mouse  Look   ·   Click  Fire that side   ·   Hold RMB  Aim   ·   N  Fast passage':pad.on?'':s.route.length&&!s.pilot&&clock<pilotTip?'P   Follow course':s.pilot&&!s.passage?'N   Fast passage':''
+  const context=aim?'aim':close?'combat':deck.pos?'walking':railReady(g.p)?'fish':s.route.length&&!s.pilot?'pilot':'helm'
+  const rows={
+   aim:[['Click','Fire','RT'],['Shift','Zoom','L3']],
+   combat:[['RMB','Aim','LT'],['Tab','Orders','Wheel']],
+   walking:[['WASD','Move','LS'],['Shift','Run','L3']],
+   fish:[['K','Fish at the rail','Wheel'],['Space','Raise anchor','A']],
+   pilot:[['P','Follow course','Wheel']],
+   helm:[['A D','Steer','LS'],['Space','Anchor','A']]
+  }[context]
+  const tip=escortPort?'Escort to '+escortPort.name:hints(g,'nav/'+context+'/'+pad.on,rows).map(([key,label,b])=>
+   (pad.on?(b==='Wheel'?'Hold ':'')+cap(b):'<kbd>'+key+'</kbd>')+' '+label).join(' &nbsp; · &nbsp; ')
   set('crew',crewLine(s))
+  ui.dataset.hints=g.options.controlHints
   hudUI(set,s,depthAt(chart,s),g.w.time,flow,port,text,alert,focus.bank,tip,!!(close||aim||['left','right','deck'].some(k=>s.ready[k]>g.w.time)),g.p.waypoint||g.first?.sea(s)||g.lakePin,g.p.hp,!!deck.pos,deck.job,freight,focus.berth)
   if(deck.pos){
    const post=deck.label()
    if(post)set('use','<button data-nav="work">'+post+'</button>')
-   set('tips',pad.on?cap('LS')+' Move · '+cap('L3')+' Run · '+cap('X')+' Use station':'WASD Move · Shift Run · E Use station · C Jobs')
   }
-  if(!aground&&!aim&&!close&&railReady(g.p)&&!pad.on)set('tips',deck.pos?'K  Fish at the rail   ·   Shift K  Ask for the helm':'K  Fish over the rail   ·   Space  Raise anchor')
   ui.classList.toggle('nv-walking',!!deck.pos)
   map.draw(get('dial'),s,g,true)
   if(s.hitAt&&s.hitAt!==felt){if(felt!==undefined)pad.rumble(1,.8,300);felt=s.hitAt}

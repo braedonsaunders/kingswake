@@ -378,3 +378,32 @@ export function unload(w,h){
  const d=w.province.hearths[h.id]
  if(d.waiting?.length)d.waiting=d.waiting.filter(b=>!give(store(w,h),b))
 }
+
+// Pay for a single use at the source. No intermediate transfer into the pack,
+// even if it is full. Called only after the healing or meal checks succeed.
+export function spendOne(world,p,a){
+ const {kind:k,cell,at='pack'}=a,v=world.w.province
+ const fail=text=>{world.msg(text,'',p.id);return false}
+ const list=at==='pack'?[]:nearby(world.w,p)
+ if(at==='loot'){
+  const b=list.find(o=>o.at==='loot'&&o.id===a.id)?.bag
+  if(!b)return fail('The body is out of reach.')
+  const lay=layoutFor(b.lay,b.goods)
+  if(!b.goods[k]||cell!=null&&!matches(lay,cell,k,1))return fail(stale)
+  if(!--b.goods[k])delete b.goods[k]
+  if(cell!=null)lift(lay,cell,k,1)
+  b.lay=layoutFor(lay,b.goods)
+  if(!b.lay.length)v.loot.splice(v.loot.indexOf(b),1)
+  return true
+ }
+ const source=endpoint(world,p,a,at,list)
+ if(!source||!source.mayTake)return fail('You cannot take items from there.')
+ if(cell!=null&&!matches(source.lay,cell,k,1)||!pay(source.account,{[k]:1}))return fail(stale)
+ if(cell!=null)lift(source.lay,cell,k,1)
+ if(at==='pile'&&!loadOf(source.account.goods)&&!racked(source.owner).length)v.piles=v.piles.filter(o=>o.id!==a.id)
+ if(at==='pack'&&!p.goods[k]){
+  const slot=p.belt?.indexOf(k)??-1
+  if(slot>=0)p.belt[slot]=null
+ }
+ return true
+}

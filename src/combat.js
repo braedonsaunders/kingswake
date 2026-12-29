@@ -514,9 +514,8 @@ function combatHUD(game) {
     if(isGun(p.tool)&&!game.swim){
       const k=p.tool,armed=p.loaded?.[k],rounds=min(p.goods?.powder||0,p.goods?.shot||0)
       const progress=p.reload?.k===k?clamp((t-p.reload.start)/guns[k].reload,0,1):null
-      const trigger=pad.on?'RT':'Left click',thrust=bayonet(p)?(pad.on?'   RS thrust':'   X thrust'):''
       const label=progress!=null?loadStages.findLast(a=>progress>=a[0])[2]+'  '+Math.ceil((1-progress)*guns[k].reload*10)/10+' s':
-        armed?'Loaded   ·   '+rounds+' spare'+thrust:rounds?trigger+' to load   ·   '+rounds+thrust:'Need powder and shot'+thrust
+        armed?'Loaded   ·   '+rounds+' spare':rounds?'Unloaded   ·   '+rounds+' spare':'Need powder and shot'
       text(label,cx,cy+min(134,cy*.4),armed?ivory:accent,15)
       if(progress!=null){
         arc(21,-PI/2,PI*1.5,'#1b1714ad',4)
@@ -527,12 +526,11 @@ function combatHUD(game) {
       }
     }
     if(!game.quick?.active&&isThrown(p.tool)&&!game.swim){
-      const hint=trap(p.tool)?'Set':'Throw'
-      text((pad.live?'RT':'Click')+' · '+hint+' '+thrown[p.tool].name.toLowerCase()+'  × '+p.goods[p.tool],cx,cy+94,ivory)
+      text(thrown[p.tool].name+'  × '+p.goods[p.tool],cx,cy+94,ivory)
     }
     if(p.tool==='bow'&&!game.swim){
       const k=p.arrowKind||'plain'
-      if(!game.quick?.active&&(!charge||k!=='plain'))text((pad.live?'Press RS':'X')+' · '+arrowName(k)+' arrows  '+(k==='plain'?'∞':p.goods[k]),cx,cy+98,ivory)
+      if(!game.quick?.active&&(!charge||k!=='plain'))text(arrowName(k)+' arrows  '+(k==='plain'?'∞':p.goods[k]),cx,cy+98,ivory)
       const settled=charge>=1
       const radius=8+9*(1-charge)
       for(let i=0;i<4;i++){

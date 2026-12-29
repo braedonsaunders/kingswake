@@ -35,6 +35,7 @@ import {partOf} from '../shared/holds.js'
 import {seams,seamAt} from '../shared/materials.js'
 import {aimLog,settleTime,treeStrikes,rockStrikes} from '../shared/woods.js'
 import {aimGrove,inBoughs} from '../shared/grove.js'
+import {hints,footHints} from './controlHints.js'
 import {beltSlots,toolLine} from './pack.js'
 import {title} from '../shared/kit.js'
 import {icon} from './icons.js'
@@ -520,15 +521,12 @@ export async function crossing(g,view,api){
   const wrong=matter(p);if(wrong.length!==ailing)document.body.style.setProperty('--ills',ailing=wrong.length)
   write('vitals',wrong.map(o=>`<div class="ill ${o.key}">${icon(o.key)}<b>${o.name}</b>${o.left==null?'':`<i>${minutes(Math.ceil(o.left))}</i>`}<span>${o.help}</span></div>`).join('')+`<div class="stat">${icon('hp')}<div class="track"><i style="width:${p.hp}%"></i></div>${Math.floor(p.hp)}</div><div class="stat fare ${p.fed>w.time?'fed':p.food<25?'low':''}">${icon('food')}<div class="track"><i style="width:${p.food}%"></i></div>${p.fed>w.time?'Well fed':p.food<25?'Hungry':Math.ceil(p.food)}</div>`)
   const where=document.getElementById('coords'),fix=coords.lat.toFixed(4)+'° N &nbsp; '+(-coords.lon).toFixed(4)+'° W';if(where.kw!==fix)where.innerHTML=where.kw=fix
-  // Somebody who has only just arrived is told how to walk before how to read.
-  if(g.first.step===0)write('keys',[['W A S D','Walk'],['Shift','Run'],['Space','Jump'],['E','Talk'],['H','All controls']].map(([k,t])=>'<span><kbd>'+k+'</kbd> '+t+'</span>').join(''))
-  else write('keys',[['Tab','Journal'],['M','Map'],['J','Lake Book'],...(g.first.locked?[]:[['N',p.ship.active?'Ship':'Shipyard']]),['B','Build'],...(home_?[['G',home_.name]]:[]),['K','Fish'],['T','Spyglass'],...(p.keeps?.includes('lute')?[['U','Lute']]:[])].filter(([k])=>home_&&(k==='B'||k==='G')||g.hush.fresh(k)).map(([k,t])=>'<span><kbd>'+k+'</kbd> '+t+'</span>').join(''))
   const aloft=g.balloons.ends()
-  if(q.deck)write('keys',[['Tab','Journal'],['M','Map'],['T','Spyglass']].map(([k,t])=>'<span><kbd>'+k+'</kbd> '+t+'</span>').join(''))
-  if(aloft)write('keys',(aloft.t>6&&aloft.left>40?`<span><kbd>E</kbd> Sleep · ${Math.ceil(aloft.left/60)} min to ${aloft.name}</span>`:'')+'<span><kbd>T</kbd> Spyglass</span><span><kbd>J</kbd> Lake book</span>')
-  write('tool',toolLine(p))
   const boating=q.row&&g.skiffs.keys(),log=boating?null:aimLog(v,q,chart)
-  if(boating)write('keys',boating.map(l=>'<span>'+l.slice(0,-1).map(k=>k[0]==='<'?k:'<kbd>'+k+'</kbd>').join(' ')+' '+l.at(-1)+'</span>').join(''))
+  const keys=aloft?[aloft.t>6&&aloft.left>40&&['E','Sleep · '+Math.ceil(aloft.left/60)+' min to '+aloft.name]].filter(Boolean):
+    boating?hints(g,'skiff',boating):pad.on?[]:footHints(g)
+  write('keys',keys.map(l=>'<span>'+l.slice(0,-1).map(k=>k[0]==='<'?k:'<kbd>'+k+'</kbd>').join(' ')+' '+l.at(-1)+'</span>').join(''))
+  write('tool',toolLine(p))
   const node=boating?null:aimGrove(chart.source,q,v.felled)
   const called=n=>{const k=n.type==='rock'&&seamAt(v,n,w.time);return k?seams[k].name:n.name}
   let prompt=''
@@ -545,7 +543,7 @@ export async function crossing(g,view,api){
    const far=p.tool==='axe'&&aimLog(v,q,chart,1.9),beyond=far?null:aimGrove(chart.source,q,v.felled,1.3)
    if(far||beyond&&(beyond.type==='tree')===(p.tool==='axe'))prompt='<span class="aside">'+(far?'Fallen trunk':called(beyond))+' &nbsp; · &nbsp; Step closer</span>'
   }
-  if(p.tool==='shovel')prompt='<kbd>R</kbd> '+strokes[g.stroke].name+' &nbsp; <kbd>[</kbd> '+(brushAt(g.stroke,g.width).r*2).toFixed(2)+' m <kbd>]</kbd> &nbsp; '+(pad.on?cap('RT')+' Dig &nbsp; '+cap('LT')+' Fill':'Left dig &nbsp; Right fill')
+  if(p.tool==='shovel')prompt=strokes[g.stroke].name+' &nbsp; '+(brushAt(g.stroke,g.width).r*2).toFixed(2)+' m'
   const b=boating?null:underMallet(v.builds,q)
   if(b)prompt=(b.block?'Foundation':plans[b.kind].name)+' · '+b.count+'/'+b.total+(b.short?' · Needs '+b.short:' · Use mallet')
   if(site&&v.encounters?.[site.id]?.cleared)prompt='Recover the chest by the fire'
@@ -562,7 +560,8 @@ export async function crossing(g,view,api){
   document.getElementById('prompt').style.top=q.ride?'84%':''
   if(q.ride){write('bar','');write('keys','');write('tool','');prompt=''}
   write('prompt',g.odd.seat?.free?g.seats.line():g.haul||g.odd.busy||g.youngsters.racing()?'':q.swim&&g.diveFind?.()?'<kbd>E</kbd> '+g.diveFind().label:grip&&!now?.vehicle&&!now?.bottle?'<kbd>E</kbd> Pull up onto pier':q.swim?now?(now.still?'':'<kbd>E</kbd> ')+now.text:'':prompt)
-  write('swimkeys',q.swim&&g.mode==='play'&&!g.haul?swimPrompt(g):'')
+  const swim=q.swim&&g.mode==='play'&&!g.haul?swimPrompt(g):''
+  write('swimkeys',swim.includes('<kbd>')&&!hints(g,'swim/'+!!g.swimmer?.submerged,[['swim',swim]]).length?'':swim)
   const mark=document.getElementById('marker')
   mark.hidden=true
   const range=target?distance(q,target):Infinity

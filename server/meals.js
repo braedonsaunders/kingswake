@@ -3,9 +3,9 @@ import {dishes,benefits,isMeal,benefit,browned,roastTime} from '../shared/meals.
 import {cookFire} from '../shared/cookFire.js'
 import {pay,reward} from './goods.js'
 
-export function eat(world,p,k){
+export function eat(world,p,k,spend=()=>pay(p,{[k]:1})){
  if(!isMeal(k))return false
- if(p.hp<=0||p.down||!pay(p,{[k]:1}))return true
+ if(p.hp<=0||p.down||!spend())return true
  const {effect,fill,seconds,name}=dishes[k]
  p.food=Math.min(100,p.food+fill)
  // A second serving refreshes the effect. Keep the longer of the two.

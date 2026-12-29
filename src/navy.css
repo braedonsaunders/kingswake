@@ -251,3 +251,8 @@ body:has(#navy #nv-map) #subtitle{top:12px;bottom:auto}
 #navy .nv-guide section>div{grid-template-columns:22% 22% 1fr}
 #navy .nv-guide section kbd{white-space:nowrap}
 @media(max-width:970px){#navy .nv-guide>div{grid-template-columns:1fr}}
+
+/* The full command list is in Controls. Context actions stay clickable. */
+#navy .nv-nav button:not([data-nav="pause"],[data-nav="guide"]){display:none}
+#navy[data-hints=off] .nv-nav button[data-nav="guide"],#navy[data-hints=off] .nv-nav kbd,
+#navy[data-hints=off] :is(#nv-sail,#nv-weapons) kbd{display:none}

@@ -1,6 +1,7 @@
 import {guided,materialGuide} from './materialGuide.js'
 import './inventory.css'
-import {pad} from './pad.js'
+import {consumeLabel,portions} from '../shared/consume.js'
+import {pad,cap} from './pad.js'
 import {icon} from './icons.js'
 import {turntable,beltSlots} from './pack.js'
 import {eldest} from './dress.js'
@@ -110,7 +111,13 @@ export function makeInventory(g,{modal,send,select,resume,note,began}){
  }
  const across_=(at,i,n)=>{const to=at==='pack'?'side':'pack';if(to==='side'&&!other())return use(at,i);shift(at,i,to,null,n)}
  function use(at,i){
-  const s=side(at)?.lay[i];if(!s||at!=='pack')return
+  const s=side(at)?.lay[i];if(!s)return
+  if(consumeLabel(s[0])){
+   if(at!=='pack'&&!other()?.mayTake)return note('You cannot take items from there.')
+   send('use',{...extra(),kind:s[0],at:address(at),cell:i})
+   return
+  }
+  if(at!=='pack')return
   const k=s[0],hand=k==='steel'?'sword':k
   if(isArmour(k))return press('don/'+k)
   if(tools.includes(hand))return press('wear/'+hand)
@@ -158,7 +165,7 @@ export function makeInventory(g,{modal,send,select,resume,note,began}){
  function load(){
   const b=burden(g.p),A=side('pack');let w=0;for(const k in A.goods)w+=(A.goods[k]||0)*weightOf(k)
   const heavy=w>b.free,full=w/b.most
-  return `<div class="iv-load${heavy?' heavy':''}" title="Over ${b.free} you walk slower and cannot run or jump. ${b.most} is the most you can lift."><span>${icon('stone')}<b>${num(w)}</b> of ${b.free}${heavy?`<em>${w>=b.most?'You cannot lift any more':'Overloaded, you walk slower'}</em>`:''}</span><i><s style="width:${min(100,full*100)}%"></s><q style="left:${b.free/b.most*100}%"></q></i></div>`
+  return `<div class="iv-load${heavy?' heavy':''}" title="Above ${b.free} you walk slower. You can run until ${(b.free+b.most)/2} and always jump. Maximum ${b.most}."><span>${icon('stone')}<b>${num(w)}</b> of ${b.free}${heavy?`<em>${w>=b.most?'You cannot lift any more':'Overloaded, you walk slower'}</em>`:''}</span><i><s style="width:${min(100,full*100)}%"></s><q style="left:${b.free/b.most*100}%"></q></i></div>`
  }
  const fill=c=>{
   const A=side('side'),n=Object.values(A.goods).reduce((t,n)=>t+n,0);let w=0;for(const k in A.goods)w+=(A.goods[k]||0)*weightOf(k)
@@ -203,12 +210,12 @@ ${c.at==='loot'?'<button class="iv-act loot-all" data-iv="all/side">'+(pad.on?'Y
   const [k,n]=s;if(!(amount>=1&&amount<=n))amount=n
   const mine=sel.at==='pack',blocked=mine?c?.at==='loot':c?.mayTake===false
   const a=isArmour(k)&&armour[k],{grade,used}=piece(mine,k,c),q=a&&piecePower(k,grade),hand=k==='steel'?'sword':k
-  const action=a?(wornOf(p,a.at)===k?'Take off':'Put on'):tools.includes(hand)?(p.tool===hand?'Put away':'Take in hand'):supplies[k]?'Use':''
+  const verb=consumeLabel(k),action=a?(wornOf(p,a.at)===k?'Take off':'Put on'):tools.includes(hand)?(p.tool===hand?'Put away':'Take in hand'):supplies[k]?'Use':''
   const facts=a?(a.at==='shield'?`Blocking uses ${round(q.breath*100)}% stamina.`:`Stops ${round(q.guard)}% of a blow and ${round(q.shot)}% of a shot. Warmth ${round(q.warm)}.`):used!=null?'Condition '+used+'%. ':''
-  const desc=k==='gold'?'Goes into your purse.':!mine&&c?.weapon?.key===k?'Spare weapons give tools or gun parts.':a?a.desc:about(k)||toolUse[hand]?.[1]||wares[k]?.from||''
+  const desc=portions[k]?'Restore '+portions[k]+' food.':k==='gold'?'Goes into your purse.':!mine&&c?.weapon?.key===k?'Spare weapons give tools or gun parts.':a?a.desc:about(k)||toolUse[hand]?.[1]||wares[k]?.from||''
   return `<div class="iv-what"><b>${grade>1?grade===3?'Masterwork ':'Fine ':''}${nameOf(k)}</b><p>${facts} ${desc}</p></div>
 <div class="iv-do">${n>1?`<label class="iv-amount"><button data-iv="less" aria-label="Fewer">−</button><input type="range" min="1" max="${n}" value="${amount}" aria-label="How many"><button data-iv="more" aria-label="More">+</button><output>${amount} of ${n}</output></label>`:''}
-<span>${guided(k)?`<button class="iv-act" data-iv="guide/${k}">Uses${key('U')}</button>`:''}${c?`<button class="iv-act" data-iv="go" ${blocked?'disabled':''}>${mine?'Put in':'Take'}${key('F')}</button>`:action&&mine?`<button class="iv-act" data-iv="use">${action}${key('F')}</button>`:''}${n>1?`<button class="iv-act" data-iv="split" ${blocked?'disabled':''}>Split${key('X')}</button>`:''}${mine?`<button class="iv-act" data-iv="drop">Drop${key('G')}</button>`:''}</span></div>`
+<span>${verb?`<button class="iv-act" data-iv="use" ${!mine&&blocked?'disabled':''}>${verb}${pad.on?cap('X'):key('R')}</button>`:''}${guided(k)?`<button class="iv-act" data-iv="guide/${k}">Uses${key('U')}</button>`:''}${c?`<button class="iv-act" data-iv="go" ${blocked?'disabled':''}>${mine?'Put in':'Take'}${key('F')}</button>`:!verb&&action&&mine?`<button class="iv-act" data-iv="use">${action}${key('F')}</button>`:''}${n>1?`<button class="iv-act" data-iv="split" ${blocked?'disabled':''}>Split${key('X')}</button>`:''}${mine?`<button class="iv-act" data-iv="drop">Drop${key('G')}</button>`:''}</span></div>`
  }
  function paint(){
   if(!open())return
@@ -270,7 +277,7 @@ ${grid('pack',5)}</section><section class="iv-side iv-right">${c?storage(c):you(
    if(h.shift)return across_(h.from.at,h.from.i)
    if(h.half)return split(h.from.at,h.from.i)
    const again=sel?.at===h.from.at&&sel.i===h.from.i&&performance.now()-last<380;last=performance.now()
-   if(again)return across_(h.from.at,h.from.i)
+   if(again){last=0;return consumeLabel(h.s[0])?use(h.from.at,h.from.i):across_(h.from.at,h.from.i)}
    sel={at:h.from.at,i:h.from.i};amount=0;return paint()
   }
   const under=document.elementFromPoint(e.clientX,e.clientY),to=parse(under),slot=under?.closest('[data-slot]'),k=h.kit||h.s[0]
@@ -334,6 +341,7 @@ ${grid('pack',5)}</section><section class="iv-side iv-right">${c?storage(c):you(
   const c=!pad.on&&hover&&side(hover.at)?.lay[hover.i]?hover:sel?.at?sel:null,n=c&&sel?.at===c.at&&sel.i===c.i&&amount?amount:undefined
   if(/^Digit[1-8]$/.test(k)){const what=sel?.kit||c&&side(c.at)?.lay[c.i]?.[0];if(what)pin(what,+k[5]-1);return !!what}
   if(!c||!side(c.at)?.lay[c.i])return false
+  if(k==='KeyR'&&consumeLabel(side(c.at).lay[c.i][0])){use(c.at,c.i);return true}
   if(k==='KeyU'){
    const what=side(c.at).lay[c.i][0]
    if(guided(what)){sel=c;press('guide/'+what)}
@@ -379,7 +387,12 @@ ${grid('pack',5)}</section><section class="iv-side iv-right">${c?storage(c):you(
   paint()
  }
  addEventListener('pointermove',drag);addEventListener('pointerup',finish);addEventListener('pointercancel',finish)
- return {open:show_,guideBack,key,tend,loot,
+ function quickUse(el,perform=false){
+  const c=parse(el),k=c&&side(c.at)?.lay[c.i]?.[0],label=k&&consumeLabel(k)
+  if(label&&perform)use(c.at,c.i)
+  return label
+ }
+ return {open:show_,guideBack,key,tend,loot,quickUse,
   inspect(site){show_();origin=site;press('guide/'+site.k)},
   get isOpen(){return open()},
   // Called while the page is up: true to the lake as soon as it has answered.

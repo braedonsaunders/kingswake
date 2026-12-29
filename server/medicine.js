@@ -5,14 +5,14 @@ import {pay,gather} from './goods.js'
 import {cure} from './conditions.js'
 // Taken from the pack, from the belt or straight out of the hand. Says why
 // when it would be wasted, and then it is not used.
-export function treat(world,p,k){
+export function treat(world,p,k,spend=()=>pay(p,{[k]:1})){
  if(!isMedicine(k))return false
  const m=medicines[k],[kind,seconds]=m.guard||[],fail=text=>world.msg(text,'',p.id)
  if(p.hp<=0||p.down)return true
  const ill=(m.stops||[]).some(s=>s==='cold'?p.chill>=1:p.ills?.[s])
  if(m.heal&&p.hp>=100&&!ill){fail('Already at full health');return true}
  if(kind&&(p.guards?.[kind]||0)>seconds-10&&!ill){fail('Already working');return true}
- if(!pay(p,{[k]:1}))return true
+ if(!spend())return true
  cure(p,...(m.stops||[]))
  if(m.heal)p.heal={left:m.heal,rate:Math.max(m.rate,p.heal?.rate||0)}
  if(kind)(p.guards??={})[kind]=seconds

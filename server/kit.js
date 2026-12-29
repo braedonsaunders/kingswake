@@ -1,4 +1,5 @@
-import {pay,makeSupply} from './goods.js'
+import {consumeLabel,portions} from '../shared/consume.js'
+import {pay,makeSupply,spendOne} from './goods.js'
 import {needs,supplies,newItem,bindSlot,owns} from '../shared/kit.js'
 import {armour,isArmour,hasArmour,wornOf} from '../shared/armour.js'
 import {cure} from './conditions.js'
@@ -16,7 +17,25 @@ export function kitAction(game,p,a){
   else p.worn[at]=off?null:k
   return
  }
- if(typeof k!=='string'||!Object.hasOwn(supplies,k))return
+ if(typeof k!=='string')return
+ if(a.type==='use'&&consumeLabel(k)){
+  if(p.hp<=0||p.down)return
+  const spend=()=>spendOne(game,p,a)
+  if(eat(game,p,k,spend)||treat(game,p,k,spend))return
+  if(k==='dressing'){
+   if(p.hp>=100&&!p.ills?.bleeding)return game.msg('Already at full health','',p.id)
+   if(!spend())return
+   cure(p,'bleeding');p.hp=Math.min(100,p.hp+35)
+   return game.msg('Linen dressing used','page',p.id)
+  }
+  if(k==='stew'?p.fed>w.time&&p.food>=95:p.food>=100)return game.msg('Already well fed','',p.id)
+  if(!spend())return
+  const before=p.food
+  p.food=Math.min(100,p.food+(portions[k]||65))
+  if(k==='stew')p.fed=w.time+120
+  return game.msg('Food +'+Math.ceil(p.food-before),'food',p.id)
+ }
+ if(!Object.hasOwn(supplies,k))return
  const item=supplies[k]
  const fail=text=>game.msg(text,'',p.id)
  if(a.type==='pack'){
@@ -28,15 +47,7 @@ export function kitAction(game,p,a){
   return
  }
  if(!owns(p,k))return fail('Your pouch is empty')
- if(eat(game,p,k)||treat(game,p,k))return
- if(k==='dressing'){
-  if(p.hp>=100&&!p.ills?.bleeding)return fail('Already at full health')
-  cure(p,'bleeding');p.hp=Math.min(100,p.hp+35)
- }else if(k==='stew'){
-  if(p.fed>w.time&&p.food>=95)return fail('Already well fed')
-  p.food=Math.min(100,p.food+65)
-  p.fed=w.time+120
- }else if(k==='wedge'){
+ if(k==='wedge'){
   if(p.wedge)return fail('Finish the current wedge first')
   p.wedge=3
  }else if(k==='oil'){

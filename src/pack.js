@@ -1,6 +1,5 @@
 import {smallGoods} from './smallGoods.js'
 import {kitchenItem,mealModel} from './meals.js'
-import {pad,cap} from './pad.js'
 import * as T from 'three'
 import {provision,drawn} from './supplies.js'
 import {makeTool} from './hands.js'
@@ -8,7 +7,7 @@ import {easel} from './easel.js'
 import {dressed,same} from './dress.js'
 import {garment,around} from './garment.js'
 import {isArmour,armour} from '../shared/armour.js'
-import {owns,title} from '../shared/kit.js'
+import {title} from '../shared/kit.js'
 import './pack.css'
 
 // How far each is tipped towards whoever is looking.
@@ -92,7 +91,5 @@ export function beltSlots(p,edit=false){
 
 // What is in the hand, and how to have it out of the hand.
 export function toolLine(p){
- const key=k=>pad.on?cap('Y'):'<kbd>'+k+'</kbd>',out=p.tool==='hands'
- const then=out?(owns(p,p.stowed)?p.stowed:'axe'):''
- return title(p,p.tool)+' <span class="stow">'+(out?key('R')+' '+title(p,then):key(p.tool==='shovel'?'0':'R')+' Put away')+'</span>'
+ return title(p,p.tool)
 }
