@@ -46,7 +46,7 @@ export function makePad(g,h){
  const key=(name,icon,code,note='')=>({name,note,icon:signs[icon],code})
  const ashore=()=>[
   key('Ship','ship','KeyN','Shipyard and boarding'),key('Recall ship','orders','fleet','Choose a ship to sail here'),key('Quests','quests','KeyL'),key('Map','map','KeyM','And everything else to read'),key('Fish','fish','KeyK','Cast from here'),
-  ...(h.settings.flying?[key('Fly','stern','F4','Over the whole lake')]:[]),key('Build','build','KeyB'),key('Workshop','workshop','KeyO'),key('Journal','journal','KeyC','Crafting and skills'),key('Gear','gear','KeyI'),
+  ...(h.settings.flying?[key('Fly','stern','F4','Over the whole lake')]:[]),key('Build','build','KeyB'),key('Workshop','workshop','KeyO'),key('Journal','journal','KeyC','Crafting and skills'),key('Inventory','gear','KeyI'),
   ...(g.p.keeps?.includes('lute')?[key('Lute','lute','KeyU','Play something')]:[])]
  const aboard=()=>[
   g.p.deckhand?key('Interact','ship','KeyF','Dock, board or go ashore'):key('Leave helm','ship','KeyE','Walk about the deck'),
@@ -96,7 +96,7 @@ export function makePad(g,h){
   if(pad.hit('menu'))glass?g.scope.set(false):h.press('Escape')
   if(pad.hit('food'))h.press(spade?'KeyR':'KeyQ')
   if(pad.hit('map'))h.press(p.justice?.level?'KeyP':spade?'BracketLeft':'KeyM')
-  if(pad.hit('pack'))h.press(spade?'BracketRight':'KeyI')
+  if(pad.hit('quests'))h.press(spade?'BracketRight':'KeyL')
   if(pad.hit('survey'))h.press('KeyB')
   if(pad.tap('wheel'))h.press('KeyY')
  }
@@ -192,19 +192,26 @@ export function makePad(g,h){
   if(panel&&pad.hit(8)){panel=false;leaveMenu();return}
   const root=g.mode==='menu'?$('front'):g.mode==='survey'?$('planner'):g.mode==='nav'?$('navy'):g.cards.shown?$('ct-end')||g.cards.root:$('dialog')
   if(!root)return
-  if(root.querySelector('.iv')&&!menuHas().keys&&pad.hit(2)){
+  if(root.querySelector('.iv')&&!menuHas().keys){
    const at=document.activeElement
-   if(g.inventory.quickUse(at,true))return
-   if(at.closest('.iv-do'))root.querySelector('.iv-cell.on')?.focus()
-   else{
-    if(at.matches('.iv-cell:not(.on)'))at.click()
-    root.querySelector('.iv-do .iv-act:enabled,.iv-do button:enabled')?.focus()
+   if(!document.querySelector('#ledger:not([hidden])')&&pad.hit('book')){leaveMenu();h.press('Escape');return}
+   if(pad.hit(1)){if(g.inventory.padBack())pad.rumble(0,.12,24);else{leaveMenu();h.press('Escape')}return}
+   if(pad.hit(2)&&g.inventory.quickUse(at,true)){pad.rumble(.05,.22,38);return}
+   if(pad.hit(3)){
+    const lootBtn=root.querySelector('.loot-all')
+    if(lootBtn){lootBtn.click();pad.rumble(.08,.25,45);return}
+    if(g.inventory.padMoveOne(at)){pad.rumble(0,.18,32);return}
    }
-   return
+   if(pad.hit(6)&&g.inventory.padSplit(at)){pad.rumble(0,.16,30);return}
+   if(pad.hit(7)){
+    if(at?.closest?.('.iv-do'))g.inventory.padBack()
+    else{const btn=root.querySelector('.iv-do .iv-act:enabled')||root.querySelector('.iv-do button:enabled');if(btn){btn.focus();pad.rumble(0,.12,24)}}
+    return
+   }
   }
   if(root.querySelector('#q-book')&&!menuHas().keys){
    if(pad.hit(2)){const b=root.querySelector('#q-book .q-track');if(b&&!b.disabled){b.click();pad.rumble(.05,.2,35);return}}
-   if(pad.hit(1)){const k=root.querySelector('#q-book .q-abandon [data-q="keep"]');if(k){k.click();pad.rumble(0,.12,24);return}}
+   const keep=root.querySelector('#q-book .q-abandon [data-q="keep"]');if(keep&&pad.hit(1)){keep.click();pad.rumble(0,.12,24);return}
   }
   if(root.querySelector('.shop-list')&&!menuHas().keys){
    const row=document.activeElement?.closest?.('.shop-row'),k=row?.dataset?.shelf,info=k&&g.shops?.rowInfo(k)
@@ -225,7 +232,6 @@ export function makePad(g,h){
     }else if(pad.hit(2)){g.shops.sell(k);pad.rumble(.05,.22,40);return}
    }
   }
-  if(root.querySelector('.loot-all')&&pad.hit(3))return root.querySelector('.loot-all').click()
   driveMenu(root,dt,{skip:{look:deck==='yard'},back:g.mode==='survey'?()=>{panel=false}:g.mode==='nav'?()=>strike('Escape'):g.cards.shown?()=>g.cards.key('Escape'):()=>h.press('Escape')})
  }
  // --- what is written at the foot of the screen
@@ -249,7 +255,11 @@ export function makePad(g,h){
    const k=document.activeElement?.closest?.('.shop-row')?.dataset?.shelf,info=k&&g.shops?.rowInfo(k),tabs=document.querySelectorAll('#dialog .shop-tabs button').length>1
    b=hint([tabs&&['LB RB','Sections'],info?.maxLots>1&&['Left Right','How many'],['A',info?.cloth?(info.mine?'Wear':'Buy'):info?.sellOnly||(!info?.canBuy&&info?.canSell)?'Sell':'Buy'],info?.cloth&&['X','Try on'],info?.cloth&&['RS','Turn'],info?.canSell&&(info.haveLots>1?['X','Sell / Hold sell all']:['X','Sell']),['B','Back']])
   }
-  else if(at==='menu'&&document.querySelector('#dialog:not([hidden]) .iv-grid')&&!menuHas().keys)b=hint([['Pad','Move'],['A','Select / place'],['X',g.inventory.quickUse(document.activeElement)||'Actions'],document.querySelector('.loot-all')&&['Y','Take all']])
+  else if(at==='menu'&&document.querySelector('#dialog:not([hidden]) .iv-grid')&&!menuHas().keys){
+   const h=g.inventory.padHint(document.activeElement)
+   const tabs=!document.querySelector('#ledger:not([hidden])')&&document.querySelectorAll('#dialog .iv-tabs button').length>1
+   b=h?.inDo?hint([['A','Choose'],h?.n>1&&['Left Right','Amount'],['B','Back to grid']]):hint([tabs&&['LB RB','Container'],['A',h?.selected?'Place / compare':'Select'],h?.xLabel&&['X',h.xLabel],h?.isLoot?['Y','Take all']:h?.hasOther&&h?.hasItem?['Y','Move 1']:null,h?.n>1&&['LT','Split'],h?.hasItem&&['RT','Actions'],['B',h?.selected?'Cancel':'Back']])
+  }
   else if((at==='menu'||at==='workshop')&&g.mode!=='loading'){const m=menuHas();b=m.keys?'':hint([['A','Choose'],g.mode!=='menu'&&!document.body.classList.contains('ledger-on')&&['B','Back'],m.tabs&&!document.body.classList.contains('ledger-on')&&['LB RB','Pages'],m.cursor&&['RS','Point'],m.cursor&&['LT RT','Zoom']])}
   if(a!==shown){shown=a;line.innerHTML=a}
   if(b!==told){told=b;help.innerHTML=b;help.hidden=!b}

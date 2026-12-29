@@ -57,6 +57,11 @@
 .iv>footer{grid-column:1/-1;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:18px;align-items:center;height:96px;padding-top:8px;border-top:1px solid var(--line)}
 .iv-detail{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:16px;align-items:center;min-width:0}
 .iv-what b{font:500 19px/1.2 var(--title);color:var(--lit)}.iv-what p{margin:2px 0 0;font:400 14.5px/1.35 var(--small);letter-spacing:.015em;color:#c3cbbd}.iv-help{grid-column:1/-1}.iv-help p{display:flex;flex-wrap:wrap;gap:5px 6px;align-items:center}
+.iv-cmp{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px;margin:2px 0 1px;font:500 13.5px/1.2 var(--small);color:#d8dfcf}
+.iv-cmp b{font:600 13.5px/1.2 var(--small);color:#f7e4bc}
+.iv-cmp em{font-style:normal;margin-left:3px;font-weight:600}
+.iv-cmp .iv-up{color:#8be3a6}.iv-cmp .iv-dn{color:#f28b79}
+.iv-cmp .iv-vs{color:#a9b8ac;font-size:12.5px}
 .iv kbd{padding:1px 6px;font:500 13px/1.3 var(--small);color:#f2e0b5;border:1px solid #c79a5677;background:#0a171a}
 .iv-do{display:grid;justify-items:end;gap:6px}.iv-do>span{display:flex;gap:6px}.iv-do small{font:400 13px var(--small);color:#ffb27a}.iv-do .stock{margin:0}
 .iv-cost{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:4px 12px;font:500 14px var(--small)}.iv-cost span{display:inline-flex;align-items:center;gap:4px;white-space:nowrap}.iv-cost img{width:24px;height:24px;object-fit:contain}.iv-cost b{color:#9fd8c4;font-variant-numeric:tabular-nums}.iv-cost .short b{color:#ffab86}
@@ -81,7 +86,7 @@
 .iv-belt .slot{min-width:0;width:min(11.5%,50px);height:auto;aspect-ratio:1}
 .iv-detail{gap:10px}
 .iv-what{overflow-wrap:anywhere}
-.iv-what p{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}
+.iv-what p{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
 .iv-amount input{width:clamp(64px,10vw,132px)}
 @media(max-width:1100px){
  #dialog>.panel.iv-shell{padding:10px 12px}
@@ -118,7 +123,5 @@
 .iv-tabs button.on{flex:none;max-width:56%}
 .iv-tabs button:not(.on){min-width:0}
 .iv-tabs button:only-child{max-width:none}
-.iv-tabs button:is(:hover,:focus-visible){flex-shrink:0;max-width:55%}
-body.ledger-on #dialog:has(.iv-shell):not([hidden])~#notices{bottom:calc(var(--foot) + 89px);left:25%}
-.iv-grid .iv-cell span{font-size:clamp(12px,1vw,16px)}
-body.ledger-on #dialog:has(.iv-shell):not([hidden])~#subtitle{bottom:calc(var(--foot) + 96px);pointer-events:none}
+.iv-cell{padding-bottom:0}
+.iv-grid:focus{outline:none}

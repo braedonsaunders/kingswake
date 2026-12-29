@@ -1,8 +1,8 @@
 // One place for the controller. Whatever is plugged in is picked up as soon as
 // a button goes down, and every prompt on the screen changes to suit.
 const {min,max,abs,hypot}=Math
-export const layout={jump:0,dodge:1,interact:2,wheel:3,prev:4,next:5,guard:6,attack:7,book:8,menu:9,run:10,scope:11,food:12,survey:13,map:14,pack:15}
-export const actions={jump:'Jump',dodge:'Dodge',interact:'Use, talk',wheel:'Wheel  ·  tap for hands',prev:'Previous tool',next:'Next tool',guard:'Aim, guard',attack:'Strike, shoot, work',book:'Inventory',menu:'Pause',run:'Run',scope:'Spyglass',food:'Eat',survey:'Build',map:'Map',pack:'Gear'}
+export const layout={jump:0,dodge:1,interact:2,wheel:3,prev:4,next:5,guard:6,attack:7,book:8,menu:9,run:10,scope:11,food:12,survey:13,map:14,quests:15}
+export const actions={jump:'Jump',dodge:'Dodge',interact:'Use, talk',wheel:'Wheel  ·  tap for hands',prev:'Previous tool',next:'Next tool',guard:'Aim, guard',attack:'Strike, shoot, work',book:'Inventory',menu:'Pause',run:'Run',scope:'Spyglass',food:'Eat',survey:'Build',map:'Map',quests:'Quests'}
 export const stickName=n=>n==='L3'?'LS':n==='R3'?'RS':n
 export const buttonNames=['A','B','X','Y','LB','RB','LT','RT','View','Menu','L3','R3','Up','Down','Left','Right']
 let settings={},now=0,index=-1,device=null,moved=0,travel=0,travelAt=0
@@ -95,7 +95,7 @@ const W='Wheel'
 // How long a button is held before it means more than a tap.
 export const holdFor=250
 const keys={
- foot:{E:'X',Space:'A',Shift:'L3',V:'B',T:'R3',J:'View',M:'Left',B:'Down',I:'Right',Q:'Up',0:'Y',P:'Left',X:'RT',A:'LS',D:'LS',Y:'Y',Esc:'Menu',N:W,L:W,C:W,K:W,O:W,U:W,G:W,H:W,R:'Up','[':'Left',']':'Right'},
+ foot:{E:'X',Space:'A',Shift:'L3',V:'B',T:'R3',J:'View',M:'Left',B:'Down',I:'View',Q:'Up',0:'Y',P:'Left',X:'RT',A:'LS',D:'LS',Y:'Y',Esc:'Menu',N:W,L:'Right',C:W,K:W,O:W,U:W,G:W,H:W,R:'Up','[':'Left',']':'Right'},
  helm:{Space:'A',B:'B',F:'X',E:'RB',Q:'LB',X:'RT',G:'LT',RMB:'LT',Click:'RT',L:'View',V:W,T:'R3',W:'LS',S:'LS',M:'Left',R:'Right',P:W,Shift:'L3',Tab:W,C:W,J:'View',Z:W,H:W,N:W,Y:'Y',U:W,Esc:'Menu',A:'LS',D:'LS'},
  menu:{E:'A',Enter:'A',Space:'A',Esc:'B',L:'B',M:'B',N:'B',Tab:'B',H:'B',J:'B',X:'X',1:'X',2:'Y',3:'B'},
  cards:{1:'X',2:'Y',3:'B',X:'View',Enter:'A',Esc:'B'},
