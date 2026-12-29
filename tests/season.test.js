@@ -73,3 +73,13 @@ test('month preview substitutes a rendering clock and leaves the lake in summer'
  options.preview=0
  assert.equal(scenic(g),w)
 })
+
+test('summer maple litter has no red flush until fall',async()=>{
+ const {mapleLitter}=await import('../src/woodlandLitter.js')
+ for(const hue of [0,.4,1]){
+  const [r,g]=mapleLitter(seasonAt(date(7,5)),hue)
+  assert(g>r)
+  const [red,green]=mapleLitter(seasonAt(date(10,5)),hue)
+  assert(red>green)
+ }
+})

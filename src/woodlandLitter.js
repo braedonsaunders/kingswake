@@ -1,4 +1,4 @@
-import {snowOn} from './seasonView.js'
+import {snowOn,weathering} from './seasonView.js'
 import * as T from 'three'
 import {streetRandom} from '../shared/streets.js'
 import {reserved} from '../shared/grove.js'
@@ -36,12 +36,12 @@ export function leafFall(batch,clock,quality){
  }),180)
  const p=new T.Object3D()
  function draw(x,y,z,a,s,hue,kind){
-  if(s<.004)return
+  if(s<.004||weathering.bare>.9)return
   p.position.set(x,y,z)
   p.rotation.set(.84*sin(a),a*.71,cos(a*1.79)*.78)
   p.scale.set(s,1.3*s,s*1.15)
   p.updateMatrix()
-  if(kind===2)leaf(p.matrix,.85,.13+.28*hue,.034)
+  if(kind===2)leaf(p.matrix,...mapleLitter(weathering,hue))
   else if(kind===1)leaf(p.matrix,.59,.45+.24*hue,.059)
   else leaf(p.matrix,.095,.14+.085*hue,.042)
  }
@@ -203,4 +203,9 @@ export function lowGrowth(group,clock,quality,chart){
    gold(p.matrix,.81+.18*sin(2*a))
   }
  }
+}
+
+export function mapleLitter({leaves,bare},hue,light=1){
+ const red=leaves*(1-bare),dry=bare*.31
+ return [light*(.19+dry+.77*red),light*(.34+.2*hue-.09*red),light*(.09+.04*hue-.06*red)]
 }

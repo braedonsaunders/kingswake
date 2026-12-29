@@ -1,11 +1,11 @@
-import {snowOn,meadow} from './seasonView.js'
+import {snowOn,meadow,weathering} from './seasonView.js'
 import * as T from 'three'
 import {field,reserved,seedAt} from '../shared/grove.js'
 import {streetRandom} from '../shared/streets.js'
 import {square} from '../shared/lakeside.js'
 import {plate,leafy} from './foliage.js'
 import {weathered} from './wildRocks.js'
-import {lowGrowth,litter} from './woodlandLitter.js'
+import {lowGrowth,litter,mapleLitter} from './woodlandLitter.js'
 import {pool} from './woodlandNear.js'
 import {wrack} from './woodlandWrack.js'
 import {parting,stipple} from './woodlandWind.js'
@@ -393,8 +393,8 @@ export function chips(root,chart,quality,stone,clock){
  const near=quality==='high'?15:quality==='low'?9:12,lawn=clock.grassRange.value.z
  let px=Infinity,pz=Infinity,rev=-1
  return function detail(x,z,floor,excluded,revision){
-  if((px-x)**2+(pz-z)**2<1.44&&rev===floor.revision+revision)return
-  px=x;pz=z;rev=floor.revision+revision
+  if((px-x)**2+(pz-z)**2<1.44&&rev===floor.revision+revision+weathering.revision)return
+  px=x;pz=z;rev=floor.revision+revision+weathering.revision
   begin()
   for(const t of floor.cache.values()){
    if(!t.stones||abs(t.x-x)>22+t.span*.5||abs(t.z-z)>22+t.span*.5)continue
@@ -430,7 +430,7 @@ export function chips(root,chart,quality,stone,clock){
     temp.scale.set(s,s,s*1.32)
     temp.updateMatrix()
     const light=.24+.17*sin(angle*2)
-    fallen(temp.matrix,light,(.44+.24*sin(angle*5))*light,.12*light)
+    if(weathering.snow<.45)fallen(temp.matrix,...mapleLitter(weathering,.5+.5*sin(angle*5),light))
    }
    if(!t.mesh)continue
    const {stem:a,spray}=t.mesh.geometry.attributes
