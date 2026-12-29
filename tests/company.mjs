@@ -17,7 +17,8 @@ const snap=(p,n)=>p.screenshot({path:v.out+'/'+n+'.jpg',type:'jpeg',quality:92})
 try{
  await known(b,a.url(),'Iris');await b.goto(a.url());await b.click('[data-do="continue"]');assert.ok(await until(async()=>(await st(b).catch(()=>({}))).mode==='play',60000));await wait(800)
  if(!await b.evaluate(()=>!!document.pointerLockElement))await b.mouse.click(640,300)
- await wait(600);const at=(await v.state()).travel
+ // Stood still first: whoever has just arrived may still be finding their feet.
+ await wait(600);let at=(await v.state()).travel;await until(async()=>{const was=at;await wait(300);at=(await v.state()).travel;return Math.hypot(at.x-was.x,at.z-was.z)<.002})
  await a.keyboard.press('Enter');await wait(150);await a.keyboard.type('wasd: meet me at the inn, <b>1</b>',{delay:12});await snap(a,'1-typing');await a.keyboard.press('Enter')
  assert.ok(await until(async()=>(await lines(b)).some(t=>t==='Rowan wasd: meet me at the inn, <b>1</b>')),'heard');await wait(250);await snap(b,'2-heard')
  const now=(await v.state()).travel;assert.ok(Math.hypot(now.x-at.x,now.z-at.z)<.05,'typing does not walk');assert.equal((await v.state()).mode,'play')
