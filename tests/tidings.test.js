@@ -72,3 +72,35 @@ test('somebody who heard nothing for a long while is told everything, and a gap 
  assert.equal(heed(early,JSON.parse(t.since(q.rev))),null)
  assert.equal(heed(null,JSON.parse(t.since(q.rev))),null)
 })
+
+test('a skipped report, crossing the spyglass horizon, shared decks and returning to the chart',()=>{
+ const t=tidings(),view=t.view(1),far=t.view(2)
+ const at=x=>({x,z:0}),a={id:1,travel:at(0),ship:{id:1,...at(0)},kin:[2]}
+ const b={id:2,travel:at(4000),gear:{axe:true},ship:{id:2,...at(4000),fit:{frame:'iron'}}}
+ const land={builds:[],justice:{stops:{a:3}},casualties:{a:20},tracks:{elk:at(4000)},enemies:[{id:11,...at(4000)}],vehicles:{3:{owner:2,...at(4000)},4:{owner:5,...at(4000)}}}
+ const fleet={shots:[{id:1,...at(4000)},{id:9,...at(4000)}],enemies:[],events:[]}
+ const snap={w:{time:0,province:land,traffic:[{id:-1,...at(4000)}],fleet},players:[a,b]}
+ const look=()=>{snap.w.time+=.1;t.look(snap)}
+ look()
+ let q=heed(null,plain({rev:t.rev,...t.welcome(view)}))
+ const next=()=>{look();q=heed(q,JSON.parse(t.since(q.rev,view)));assert.equal(q.w.time,snap.w.time)}
+ assert.equal(q.players[1].gear,undefined)
+ assert.deepEqual(Object.keys(q.w.province.vehicles),['3'])
+ assert.deepEqual(q.w.fleet.shots,[fleet.shots[0]])
+ assert.equal(t.welcome(far).w.traffic.length,1)
+ for(let i=0;i<9;i++){b.travel.x++;next();assert.equal(q.players[1].travel.x,4000)}
+ next();assert.equal(q.players[1].travel.x,4009)
+ a.travel.x=3309;look();land.justice.stops.a++;next()
+ agree(q,snap)
+ a.travel.x=0;next()
+ assert.equal(q.players[1].gear,undefined)
+ assert.equal(q.w.traffic.length,0);assert.deepEqual(q.w.province.tracks,{})
+ assert.deepEqual(q.w.province.enemies,[]);assert.equal(q.w.province.vehicles[4],undefined)
+ assert.equal(q.w.province.justice.stops.a,4);assert.equal(q.w.province.casualties.a,20)
+ b.ship=a.ship;next();assert.deepEqual(q.players[1],b)
+ b.ship={id:2,...at(4000)};a.travel.deck=b.travel.deck={id:'steamer'};next()
+ assert.deepEqual(q.players[1],b)
+ a.soar=true;next();agree(q,snap)
+ delete a.soar;delete a.travel.deck;next()
+ assert.equal(q.players[1].gear,undefined)
+})

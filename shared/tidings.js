@@ -31,6 +31,7 @@ function shelf(born){
  let seen=0
  return {
   born,
+  value:k=>kept.get(k)?.v,
   put(k,v,at){
    const e=kept.get(k)
    if(!e){kept.set(k,{v:copy(v),at,seen});lost.delete(k);return true}
@@ -51,11 +52,106 @@ function shelf(born){
 }
 // These are many, and few of them change. The rest goes by the name it has.
 const many=['felled','picked','logs','damage','tracks','taken','vehicles','trunks']
-export function tidings(){
+// A revision belongs to the lake. Membership belongs to the connection and
+// only advances when its socket can take the message. Never diff a second
+// lake for somebody on the far shore.
+function audience(id,threat){
+ let nearby=new Set(),ships=new Set(),previous={},maps={},next=0,contacts=new Map()
+ return (now,rev,rows,delta)=>{
+  const me=now.players.find(p=>p.id===id),eye=me.travel||me.ship
+  // Include the 1650 m naval view, a spyglass and time to coast on old news.
+  // Free flight leaves the body behind, so it can see the whole lake.
+  const near=q=>!!q&&(me.soar||!eye||!Number.isFinite(q.x+q.z)||(q.x-eye.x)**2+(q.z-eye.z)**2<=1850**2)
+  const full=!delta,second=full||rev>=next
+  if(second)next=rev+10
+  const here=new Set(),hulls=new Set(),land=now.w.province
+  const m=full?{w:{...now.w,province:{...land}},players:[]}:{...delta,p:[]}
+  for(const [i,p] of now.players.entries()){
+   const old=nearby.has(p.id),change=delta?.p[i]
+   const close=p===me||near(p.travel||p.ship)||me.ship?.id!=null&&p.ship?.id===me.ship.id||
+    me.travel?.deck?.id!=null&&p.travel?.deck?.id===me.travel.deck.id
+   if(close){
+    here.add(p.id)
+    if(full)m.players.push(p)
+    else m.p.push(old?change:[p.id,p,0])
+   }else{
+    const changed=change?.[1],s=p.ship,q=p.travel
+    // A friend inland can still have a ship lying alongside us.
+    const hull=!!near(s)
+    if(hull)hulls.add(p.id)
+    if(!second&&!old&&ships.has(p.id)===hull&&change[2]!==0&&!change[2]?.length&&!changed?.ping&&
+     !(hull&&changed?.ship)&&!['hp','down','kin','mate','resting','atYard','flight','district','justice'].some(k=>changed&&k in changed)){
+     m.p.push([p.id]);continue
+    }
+    const {id,name,hp,kin,mate,resting,atYard,flight,district,justice,ping,down,lifting,tuneEnd,doing,race,soar}=p
+    const travel=q&&{x:q.x,y:q.y,z:q.z,ride:q.ride,deck:q.deck&&{id:q.deck.id,hull:q.deck.hull},swim:q.swim}
+    const ship=hull?s:s&&{id:s.id,hull:s.hull,fit:s.fit,second:s.second,name:s.name,x:s.x,z:s.z,yaw:s.yaw,hp:s.hp,active:s.active,port:s.port,anchor:s.anchor,hitAt:s.hitAt,eta:s.eta,destination:s.destination,waiting:s.waiting}
+    const brief={id,name,hp,kin,mate,resting,atYard,flight,district,justice,ping,down,lifting,tuneEnd,doing,race,soar,travel,ship,inFight:q&&threat?.(now.w,q),realm:p.realm?.bale&&{bale:p.realm.bale}}
+    if(full)m.players.push(brief)
+    else m.p.push([id,brief,0])
+   }
+  }
+  nearby=here;ships=hulls
+  // The chart needs construction, port ownership, patrols and wrecks. Only
+  // local moving rows and exceptions to the animal timetable need cutting.
+  function row(key,k,value){
+   if(full){(key==='w'?m.w:m.w.province)[k]=value;previous[k]=value;return}
+   const base=m[key],set={...base?.[0]}
+   if(Array.isArray(value)?value.length===previous[k]?.length&&value.every((v,i)=>v===previous[k][i]):same(value,previous[k]))delete set[k]
+   else{set[k]=value;previous[k]=value}
+   if(Object.keys(set).length||base?.[1])m[key]=base?.[1]?[set,base[1]]:[set]
+   else delete m[key]
+  }
+  if(rows.traffic)row('w','traffic',rows.traffic.filter(near))
+  if(rows.enemies)row('v','enemies',rows.enemies.filter(near))
+  const f=rows.fleet
+  if(f){
+   const mine=b=>near(b)||b.id===me.ship?.id||b.by===me.ship?.id
+   const chart=new Map()
+   const enemies=f.enemies.map(e=>{
+    if(near(e)||e.id===me.ship?.board?.enemy||e.lock===me.ship?.id)return e
+    const {id,name,hull,fit,post,iced,haven,hunt,fat,hp,x,z,yaw,quiet}=e
+    const mark=!second&&contacts.get(id)||{id,name,hull,fit,post,iced,haven,hunt,fat,hp,x,z,yaw,quiet}
+    chart.set(id,mark);return mark
+   })
+   contacts=chart
+   row('w','fleet',{...f,enemies,shots:f.shots.filter(mine),events:f.events.filter(mine)})
+  }
+  for(const k of ['tracks','vehicles','logs']){
+   const all=land[k];if(!all)continue
+   const seen=new Set(),was=maps[k],set={},cut=[]
+   for(const key in all){
+    const item=all[key]
+    if(!near(item)&&!(k==='vehicles'&&(item.owner===me.id||me.kin?.includes(item.owner))))continue
+    seen.add(key)
+    if(full||!was?.has(key)||delta[k]?.[0]?.[key])set[key]=item
+   }
+   maps[k]=seen
+   if(full){m.w.province[k]=set;continue}
+   for(const key of was||[])if(!seen.has(key))cut.push(key)
+   if(cut.length)m[k]=[set,cut]
+   else if(Object.keys(set).length)m[k]=[set]
+   else delete m[k]
+  }
+  return m
+ }
+}
+
+export function tidings(threat){
+ // Preserve unchanged row identities even when one cart moves.
+ const rows={},traffic=shelf(0),enemies=shelf(0)
+ function collect(table,items){
+  if(!items)return
+  const list=items.map(o=>{table.put(o.id,o,rev);return table.value(o.id)})
+  table.sweep(rev);table.forget(rev)
+  return list
+ }
  const w=shelf(0),v=shelf(0),builds=shelf(0),heaps=Object.fromEntries(many.map(k=>[k,shelf(0)])),people=new Map()
  let rev=0,from=0,order=[],turned=0,now=null,said=new Map()
  return {
   get rev(){return rev},
+  view:id=>audience(id,threat),
+  welcome:view=>view(now,rev,rows),
   // Look round. What is given is what somebody new would be told.
   look(snap){
    rev++;now=snap;said.clear()
@@ -64,6 +160,9 @@ export function tidings(){
    const land=snap.w.province
    for(const k in land)if(k!=='builds'&&!heaps[k]&&land[k]!==undefined)v.put(k,land[k],rev)
    v.sweep(rev)
+   rows.fleet=w.value('fleet')
+   rows.traffic=collect(traffic,snap.w.traffic)
+   rows.enemies=collect(enemies,land.enemies)
    for(const k of many){const h=heaps[k],all=land[k];for(const id in all)if(all[id]!==undefined)h.put(id,all[id],rev);h.sweep(rev)}
    const ids=land.builds.map(b=>b.id),fresh=new Set()
    for(const b of land.builds)if(builds.put(b.id,b,rev))fresh.add(b.id)
@@ -84,17 +183,17 @@ export function tidings(){
    if(rev%long===0){from=rev-long;for(const s of [w,v,builds,...Object.values(heaps),...people.values()])s.forget(from)}
   },
   // All that is newer than the last they heard, as it goes over the line.
-  since(n){
-   let text=said.get(n);if(text)return text
-   if(n<from)text=JSON.stringify({type:'state',rev,...now})
-   else{
+  since(n,view){
+   if(n<from)return JSON.stringify({type:'state',rev,...(view?view(now,rev,rows):now)})
+   let shared=said.get(n)
+   if(!shared){
     const m={type:'state',rev,after:n,time:now.w.time},add=(k,x)=>{if(x)m[k]=x}
     add('w',w.since(n));add('v',v.since(n));add('b',builds.since(n,true));if(turned>n)m.order=order
     for(const k of many)add(k,heaps[k].since(n))
     m.p=now.players.map(p=>{const s=people.get(p.id),x=s.since(n);return s.born>n?[p.id,x?.[0]||{},0]:x?[p.id,...x]:[p.id]})
-    text=JSON.stringify(m)
+    said.set(n,shared={m})
    }
-   said.set(n,text);return text
+   return view?JSON.stringify(view(now,rev,rows,shared.m)):shared.text??=JSON.stringify(shared.m)
   }
  }
 }

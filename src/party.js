@@ -26,7 +26,7 @@ export function makeParty(g,{send,note,held,place}){
   if(o.soar)return ['Seeing the sights','']
   if(o.flight)return ['Up in a balloon','']
   if(q){
-   if(roadThreat(g.w,q))return ['In a fight','warn']
+   if(o.inFight||roadThreat(g.w,q))return ['In a fight','warn']
    if(o.lifting)return ['Helping','']
    if(o.tuneEnd>t)return ['Playing the lute','']
    if(o.doing?.k==='sit')return ['Sitting down','']

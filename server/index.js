@@ -16,6 +16,7 @@ import {homecoming,farewell} from './homecoming.js'
 import {byName,enlist} from './crew.js'
 import {ashore} from './expedition.js'
 import {lore} from '../shared/talk.js'
+import {roadThreat} from '../shared/marches.js'
 import {tidings} from '../shared/tidings.js'
 import {guard} from '../shared/guard.js'
 import {readSave} from './readSave.js'
@@ -138,13 +139,14 @@ function send(c,m,state=false){
  if(state&&c.bufferedAmount>131072){c.skipped=(c.skipped||0)+1;return false}
  // A missed cut or position correction would desynchronize the client.
  if(c.bufferedAmount>=8388608){cut(c,'too far behind');return false}
+ if(state)m=room.tale.since(c.rev,c.view)
  c.send(typeof m==='string'?m:JSON.stringify(m));return true
 }
 // Ten times a second: what is new since each of them last heard.
 function tell(){
  const {tale,world,clients}=room
  tale.look(world.snap())
- for(const c of clients)if(send(c,tale.since(c.rev),true))c.rev=tale.rev
+ for(const c of clients)if(send(c,null,true))c.rev=tale.rev
 }
 // In between, without holding anybody up. Whoever saves in the meantime is right.
 async function jot(){
@@ -198,7 +200,7 @@ function load(){
  if(dev&&process.send)process.on('message',m=>{if(m?.enemy)world.w.fleet.enemies.push(m.enemy)})
  prepare(world);world.paths=paths(world)
  world.safe=meter.guard(guard((name,e)=>console.error('Part of the lake failed',name,e?.stack||e)))
- return room={world,clients,broadcast,file,saves:0,tale:tidings()}
+ return room={world,clients,broadcast,file,saves:0,tale:tidings(roadThreat)}
 }
 ws.on('connection',c=>{
  meter.sent(c)
@@ -242,7 +244,8 @@ ws.on('connection',c=>{
     const news=homecoming(world,player);farewell(world,player)
     c.key=key;c.room=room;c.p=player
     if(open)console.log(`${new Date().toISOString()} came person ${player.id}, ${room.clients.size+1} aboard, ${c.agent||'unknown'}`)
-    const all=room.world.snap();room.tale.look(all);c.rev=room.tale.rev
+    room.tale.look(world.snap());c.rev=room.tale.rev;c.view=room.tale.view(player.id)
+    const all=room.tale.welcome(c.view)
     room.clients.add(c)
     send(c,{type:'welcome',doorTime:Date.now(),id:c.p.id,release,fresh,rev:c.rev,earth:room.world.earth,lore:lore(c.p),hearths:hearths(room.world),...all,news,said:room.world.said.slice(-30).map(({id,name,text})=>({id,name,text}))})
     room.broadcast({type:'notice',text:name+' came ashore'})
