@@ -137,17 +137,19 @@ export function guide(s,confirm){
  const lines=[
  ['Cargo','E','Open outside combat'],['Helm','A D','Turn the rudder'],['Sail','W S','Raise or reef one stage'],['Oars','↑ ↓','Row forward or back'],['Trim','[ ] U','U restores automatic trim'],['Anchor','Space','Stop and furl sails'],['Fish','K','At anchor, face the rail'],['Look','Mouse','Wheel zooms, Y resets'],['Burst','Shift','Hold for extra speed'],['View','V','Chase, helm or overhead'],['Chart','M','Mark a point and plot a route'],['Others','Enter','Write to everybody on the lake'],['Point','.','Share a place with others'],['Fly','F4','Over the whole lake, and back again'],['Pilot','P','Follow course, steer to cancel'],['Passage','N','Up to 32× in open water'],['Use','F','Dock, land, board or salvage'],['Hunt','I','Call a hostile challenger'],['Glass','T','Track enemy or hold for spyglass'],['Lake book','J','Names, wonders, maps and keepsakes'],['Quests','L','What you have promised, and to whom'],['Stern','Z','Use '+specs(s).stern.name.toLowerCase()],['Aim','RMB / G','Hold to aim the guns'],['Fire','Click','While aiming'],['Foredeck','X','Quick shot at nearest target'],['Broadside','Q E','Port or starboard volley'],['Shot','1 – 4','Round, chain, grape or fire'],['Orders','Tab','Station crew and load shot'],['Brace','B','Reduce damage for 2 seconds'],['Repair','R','Put out fires and repair']]
  const held=[['Cargo','Wheel','Open cargo'],['Helm','LS','Steer, set sail or back the oars'],['Look','RS','All the way round'],['Sail','Up Down','Raise or reef one stage'],['Anchor','A','Stop and furl sails'],['Use','X','Dock, land, board or salvage'],['Brace','B','Reduce damage for 2 seconds'],['Aim','LT','Hold and look with the right stick'],['Fire','RT','Quick shot at the nearest when not aiming'],['Broadside','LB RB','Port or starboard volley'],['Shot','Left Right','While aiming. Round, chain, grape or fire'],['Chart','Left','Mark a point and plot a route'],['Repair','Right','Quench fire, mend hull and rig'],['Burst','L3','Hold for extra speed'],['Glass','R3','Spyglass. X pins, bumpers zoom. With a hostile near it keeps her in view'],['Lake book','View','Names, wonders, maps and keepsakes'],['Wheel','Wheel','Pilot, passage, view, crew and fishing at anchor'],['Centre','Y','Tap to look ahead again']]
- const groups={Sailing:[],Fighting:[],Other:[]}
+ const groups={Sailing:[],Fighting:[],'Cargo and boats':[],Other:[]}
  for(const row of pad.on?held:lines){
   const [name]=row
-  if(['Helm','Sail','Oars','Trim','Anchor','Burst','Use','Pilot','Passage','Chart'].includes(name))groups.Sailing.push(row)
+  if(['Helm','Sail','Oars','Trim','Anchor','Burst','Pilot','Passage','Chart'].includes(name))groups.Sailing.push(row)
   else if(['Aim','Fire','Broadside','Foredeck','Shot','Stern','Orders','Brace','Repair','Hunt'].includes(name))groups.Fighting.push(row)
+  else if(['Use','Cargo','Fish','Wheel'].includes(name))groups['Cargo and boats'].push(row)
   else groups.Other.push(row)
  }
- const rows=Object.entries(groups).map(([title,list])=>{
+ const sections=Object.entries(groups).map(([title,list])=>{
   return '<section><h3>'+title+'</h3>'+list.map(([k,b,t])=>'<div><b>'+k+'</b>'+(pad.on?'<i class="nv-pads">'+b.split(' ').map(cap).join('')+'</i>':key(b))+'<span>'+t+'</span></div>').join('')+'</section>'
  })
- return '<div class="nv-overlay"><div class="nv-guide"><small>'+esc(s.name)+' &nbsp; / &nbsp; '+distanceLabel(s.total)+' sailed &nbsp; / &nbsp; '+s.victories+' victories</small><h2>Captain’s orders</h2><div>'+rows.join('')+'</div><p>Use chain or grape to disable a ship. When she strikes, come within 70 m and press '+(pad.on?'X':'F')+' to board or send the marines.</p>'+
+ const rows=sections[0]+sections[1]+'<div>'+sections[2]+sections[3]+'</div>'
+ return '<div class="nv-overlay"><div class="nv-guide"><small>'+esc(s.name)+' &nbsp; / &nbsp; '+distanceLabel(s.total)+' sailed &nbsp; / &nbsp; '+s.victories+' victories</small><h2>Captain’s orders</h2><div>'+rows+'</div><p>Use chain or grape to disable a ship. When she strikes, come within 70 m and press '+(pad.on?'X':'F')+' to board or send the marines.</p>'+
  '<p>While aiming, gold means ready, orange means a hit and red means out of range. The teal arrow shows the wind.</p><footer>'+button(confirm?'tow':'rescue',confirm?'Confirm tow · lose freight & up to 4 crowns':'Tow to last port',confirm?'nv-warn':'')+button('back','Return to helm','nv-gold')+'</footer></div></div>'
 }
 // The lines are across. Go yourself, or send somebody.

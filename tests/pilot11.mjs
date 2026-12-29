@@ -18,7 +18,9 @@ try{
   await page.mouse.click(630,356);await wait(280);await page.mouse.click(630,356);await wait(420)
   assert.deepEqual(await page.evaluate(()=>kw.p.ship.ready),ready)
  }
- await key('KeyH');await wait(550);await snap('help');await key('KeyH');await wait(550)
+ await key('KeyH');await wait(550);await snap('help')
+ assert.deepEqual(await page.locator('.nv-guide h3').allTextContents(),['Sailing','Fighting','Cargo and boats','Other'])
+ await key('KeyH');await wait(550)
  await key('KeyM');await wait(900);await snap('chart')
  if(!before){
   // West Reach and its packet are under a single badge on the full chart.
