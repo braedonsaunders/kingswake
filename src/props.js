@@ -144,6 +144,7 @@ class Goods extends T.BatchedMesh{
   const {data:array}=this._matricesTexture.image
   this.lods=list.map(p=>props[p.name].lods)
   this.boundingSphere=new T.Sphere();this.boundingBox=new T.Box3()
+  let maxR=0
   // Always, tinted or not: three keeps the last program's colour setting.
   this._initColorsTexture()
   list.forEach(({name,matrix,tint},i)=>{
@@ -151,37 +152,46 @@ class Goods extends T.BatchedMesh{
    matrix.toArray(array,i*16)
    corner.fromArray(low).add(half.fromArray(high)).multiplyScalar(.5)
    sphere.set(corner,half.fromArray(high).sub(corner).length()).applyMatrix4(matrix)
+   if(sphere.radius>maxR)maxR=sphere.radius
    balls.set([sphere.center.x,sphere.center.y,sphere.center.z,sphere.radius],i*4)
    this.boundingBox.expandByPoint(sphere.center)
    if(tint)tint.toArray(this._colorsTexture.image.data,i*4)
   })
-  this.boundingBox.expandByScalar(2)
+  this.maxR=maxR
+  this.boundingBox.expandByScalar(Math.max(2,maxR))
   this.boundingBox.getBoundingSphere(this.boundingSphere)
   this._colorsTexture.needsUpdate=true
   this._matricesTexture.needsUpdate=true
   this._multiDrawCount=0
+  this._uploaded=false
  }
  onBeforeRender(renderer,scene,camera){this.pick(camera,!scene)}
- onBeforeShadow(renderer,object,camera,shadowCamera){this.pick(shadowCamera,true)}
+ onBeforeShadow(renderer,object,camera,shadowCamera){eye.setFromMatrixPosition(camera.matrixWorld);this.pick(shadowCamera,true)}
  pick(camera,shadow){
   // Given back already, and still on somebody's table for the rest of this frame.
   if(!this._indirectTexture)return
   if(!shadow)eye.setFromMatrixPosition(camera.matrixWorld)
   local.copy(eye).applyMatrix4(inverse.copy(this.matrixWorld).invert())
+  const cutoff=shadow?1.7e-4:2.2e-6,invFine2=1/(fine*fine),bs=this.boundingSphere
+  const dEdge=local.distanceTo(bs.center)-bs.radius
+  if(dEdge>0&&this.maxR*this.maxR/(dEdge*dEdge+1e-6)*invFine2<cutoff){this._multiDrawCount=0;return}
   frustum.setFromProjectionMatrix(clip.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse).multiply(this.matrixWorld),camera.coordinateSystem,camera.reversedDepth)
+  if(!frustum.intersectsSphere(bs)){this._multiDrawCount=0;return}
   const {balls,lods}=this,starts=this._multiDrawStarts,counts=this._multiDrawCounts,ids=this._indirectTexture.image.data
   const {planes}=frustum,{x,y,z}=local
-  let n=0
+  let n=0,same=true
   scan:for(let i=0;i<lods.length;i++){
    if(this.broken?.has(i))continue
    const j=i*4,cx=balls[j],cy=balls[j+1],cz=balls[j+2],r=balls[j+3]
-   const near=r*r/((cx-x)**2+(cy-y)**2+(cz-z)**2+1e-6)/(fine*fine)
-   if(near<(shadow?1.7e-4:2.2e-6))continue
+   const near=r*r/((cx-x)**2+(cy-y)**2+(cz-z)**2+1e-6)*invFine2
+   if(near<cutoff)continue
    for(const p of planes)if(p.normal.x*cx+p.normal.y*cy+p.normal.z*cz+p.constant<-r)continue scan
-   const [start,count]=lods[i][near>.0036&&!shadow?0:near>.00022?1:2]
-   starts[n]=start*4;counts[n]=count;ids[n++]=i
+   const [start,count]=lods[i][shadow?2:near>.0036?0:near>.00022?1:2]
+   starts[n]=start*4;counts[n]=count
+   if(ids[n]!==i){ids[n]=i;same=false}
+   n++
   }
-  this._indirectTexture.needsUpdate=true
+  if(n&&(!same||!this._uploaded)){this._indirectTexture.needsUpdate=true;this._uploaded=true}
   this._multiDrawCount=n
  }
  raycast(){}
