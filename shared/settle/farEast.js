@@ -1608,13 +1608,13 @@ export default [
   props:[{id:'fire',type:'fire',x:1,z:3,a:0},{type:'woodpile',x:-5,z:4,a:.2},{type:'sawhorse',x:5,z:5,a:-.3},{type:'grindstone',x:6,z:1,a:0}],
   paths:[[-4,-4,1,3,1.3],[6,-2,1,3,1.2],[1,3,1,16,1.3]],
   beasts:[],
-  finds:[{id:'sawset',x:5,z:6,y:.6,label:'Check the sawyer’s tool log',text:'A steel saw-set, two iron wedges and a chunk of pine spruce-gum.',give:{wedge:2,gum:2}}],
+  finds:[{id:'sawset',x:5,z:6,y:.6,label:'Inspect the crosscut filer’s stump',text:'A steel saw-set, two iron wedges and a chunk of pine spruce-gum.',give:{wedge:2,gum:2}}],
   people:[
    {id:'kalevi',name:'Kalevi Nieminen',sex:'m',age:40,trade:'Finnish faller',looks:'broad shoulders, wool shirt rolled to elbows, double-bit axe honed bright',temper:'steady',
     day:[[6,'fire','whetstones axe'],[10,'bigtent','checks saws'],[16,'fire','stirs soup'],[21,'home']],
     home:'bigtent',
     lines:{
-     hello:['Wind blew down sixty good white pines last autumn. Better we buck them clean than leave them for beetles and summer fire.','Keep clear of the skid pile on the south edge. Four toughs came through last night dragging branded cedar from Callum’s mill.','Sharp axe saves the back. Dull axe makes a loud man.'],
+     hello:['Wind blew down sixty good white pines last autumn. Better we buck them clean than leave them for beetles and summer fire.','Keep clear of the skid pile on the south edge. Four toughs came through last night dragging branded cedar from Callum’s mill.','Keep your whetstone wet and your bevel thin, or a Booth white pine will laugh at your shoulders.'],
      again:['Another twelve logs bucked straight and peeled before noon.','If Callum MacQuarrie’s looking for his missing cedar bolts, tell him to check the tracks heading south-east off our stack.'],
      evening:['Good pine fire dries wet wool socks in twenty minutes.'],
      rain:['Wet bark peels easy, wet axe-handle slips. Wrap it in friction tape.'],
