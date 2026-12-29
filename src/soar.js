@@ -20,7 +20,7 @@ export function makeSoar(g,h){
  const said=document.createElement('div');said.id='month-preview';document.body.append(said)
 const godly=document.createElement('div');godly.id='god-mode';godly.textContent='God mode is on';godly.hidden=true;document.body.append(godly)
  const canvas=root.firstChild,at=root.children[1],keys=root.lastChild,ctx=canvas.getContext('2d'),v=new Vector3()
- let on=false,body=null,kept=null,keptSwimmer=null,from='',quick=1,names=true,busy=false,vx=0,vy=0,vz=0,marks=null,asked=0,down=null
+ let on=false,body=null,kept=null,keptSwimmer=null,from='',quick=1,names=true,busy=false,vx=0,vy=0,vz=0,marks=null,asked=0,reported=0,down=null
  const chart=()=>h.ocean().chart,bare=s=>s.replace(/^The /,'')
  const floor=(x,z)=>{const c=chart(),t=townAt(c,x,z);return max(0,t?.reserved(x,z)?t.ground(x,z):c.height(x,z))}
  function list(){
@@ -50,7 +50,7 @@ const godly=document.createElement('div');godly.id='god-mode';godly.textContent=
    const q=kept||s,yaw=q.yaw||0,back=kept?0:46
    body={x:q.x-sin(yaw)*back,z:q.z+cos(yaw)*back,y:kept?kept.y+5:22,yaw,pitch:kept?-.12:-.3,steps:0,lift:0,swim:false,depth:0}
    vx=vy=vz=0;on=true;g.walker=body;g.reveal=true
-   h.send('soar',{op:'up'});h.mode('fly');h.lock()
+   reported=0;h.send('soar',{op:'up',x:body.x,z:body.z});h.mode('fly');h.lock()
    root.hidden=false;document.body.classList.add('soaring');h.sound('gust')
   }finally{busy=false}
  }
@@ -92,6 +92,7 @@ const godly=document.createElement('div');godly.id='god-mode';godly.textContent=
   vx+=(w[0]-vx)*k;vy+=(w[1]-vy)*k;vz+=(w[2]-vz)*k
   body.z=clamp(body.z+vz*dt,-20500,20500);body.x=clamp(body.x+vx*dt,-47000,easternLimit(body.z,47000))
   const low=max((chart().still(body.x,body.z)??0)-.8,floor(body.x,body.z)-(floor(body.x,body.z)>.05?.9:.2));body.y=clamp(body.y+vy*dt,low,3600);if(body.y===low&&vy<0)vy=0
+  if(g.clock-reported>=.095){reported=g.clock;h.send('soar',{op:'view',x:body.x,z:body.z})}
  }
  function press(k){
   if(k==='Escape')h.pause()

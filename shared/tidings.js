@@ -57,13 +57,13 @@ const many=['felled','picked','logs','damage','tracks','taken','vehicles','trunk
 // A revision belongs to the lake. Membership belongs to the connection and
 // only advances when its socket can take the message. Never diff a second
 // lake for somebody on the far shore.
-function audience(id,threat){
+function audience(id,threat,camera){
  let nearby=new Set(),ships=new Set(),previous={},maps={},next=0,contacts=new Map()
  return (now,rev,rows,delta)=>{
-  const me=now.players.find(p=>p.id===id),eye=me.travel||me.ship
+  const me=now.players.find(p=>p.id===id),eye=me.soar?camera?.():me.travel||me.ship
   // Include the 1650 m naval view, a spyglass and time to coast on old news.
-  // Free flight leaves the body behind, so it can see the whole lake.
-  const near=q=>!!q&&(me.soar||!eye||!Number.isFinite(q.x+q.z)||(q.x-eye.x)**2+(q.z-eye.z)**2<=1850**2)
+  // Older clients in free flight do not report where they are looking.
+  const near=q=>!!q&&(!eye||!Number.isFinite(q.x+q.z)||(q.x-eye.x)**2+(q.z-eye.z)**2<=1850**2)
   const full=!delta,second=full||rev>=next
   if(second)next=rev+10
   const here=new Set(),hulls=new Set(),land=now.w.province
@@ -108,7 +108,7 @@ function audience(id,threat){
   for(const k of localRows)if(rows[k])row('v',k,rows[k].filter(near));else delete previous[k]
   const f=rows.fleet
   if(f){
-   const mine=b=>near(b)||b.id===me.ship?.id||b.by===me.ship?.id
+   const mine=b=>near(b)||b.id===me.ship?.id||b.by===me.ship?.id||b.gunner===me.id
    const chart=new Map()
    const enemies=f.enemies.map(e=>{
     if(near(e)||eye&&Math.hypot(e.x-eye.x,e.z-eye.z)<2500||e.id===me.ship?.board?.enemy||e.lock===me.ship?.id)return e
@@ -153,7 +153,7 @@ export function tidings(threat){
  let rev=0,from=0,order=[],turned=0,now=null,said=new Map()
  return {
   get rev(){return rev},
-  view:id=>audience(id,threat),
+  view:(id,camera)=>audience(id,threat,camera),
   welcome:view=>view(now,rev,rows),
   // Look round. What is given is what somebody new would be told.
   look(snap){

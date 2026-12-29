@@ -74,7 +74,8 @@ test('somebody who heard nothing for a long while is told everything, and a gap 
 })
 
 test('a skipped report, crossing the spyglass horizon, shared decks and returning to the chart',()=>{
- const t=tidings(),view=t.view(1),far=t.view(2)
+ let eye
+ const t=tidings(),view=t.view(1,()=>eye),far=t.view(2)
  const at=x=>({x,z:0}),a={id:1,travel:at(0),ship:{id:1,...at(0)},kin:[2]}
  const b={id:2,travel:at(4000),gear:{axe:true},ship:{id:2,...at(4000),fit:{frame:'iron'}}}
  const land={builds:[],justice:{stops:{a:3}},casualties:{a:20},tracks:{elk:at(4000)},bodies:[{id:7,...at(4000)}],loot:[{id:9,...at(4000)}],piles:[{id:4,...at(4000)}],enemies:[{id:11,...at(4000)}],vehicles:{3:{owner:2,...at(4000)},4:{owner:5,...at(4000)}}}
@@ -102,6 +103,10 @@ test('a skipped report, crossing the spyglass horizon, shared decks and returnin
  b.ship={id:2,...at(4000)};a.travel.deck=b.travel.deck={id:'steamer'};next()
  assert.deepEqual(q.players[1],b)
  a.soar=true;next();agree(q,snap)
- delete a.soar;delete a.travel.deck;next()
+ delete a.travel.deck
+ eye=at(-44000);next();assert.equal(q.w.traffic.length,0)
+ eye=at(4000);next();agree(q,snap)
+ eye=at(44000);next();assert.equal(q.w.traffic.length,0)
+ delete a.soar;next()
  assert.equal(q.players[1].gear,undefined)
 })

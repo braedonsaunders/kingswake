@@ -107,6 +107,10 @@ export async function load(n,seconds,{file,cross=false,large=false,roles=sets[n]
      return
     }
     if(peer.role==='camp'&&me.cutAt)checks.add('attack')
+    if(me.soar){
+     checks.add('soar')
+     if(players.some(p=>p!==me&&p.gear))checks.add('flyby')
+    }
     if(peer.role==='plane'&&me.travel)flight=Math.max(flight,me.travel.x-peer.p.travel.x)
     if(w.fleet.shots.length)checks.add('shots')
     if(w.province.enemies.some(e=>e.group==='road-thorn'))checks.add('camp')
@@ -124,7 +128,13 @@ export async function load(n,seconds,{file,cross=false,large=false,roles=sets[n]
   function drive(peer,t,i){
    const {p,role,send,me}=peer,q=p.travel
    if(i%18===0){peer.point=performance.now();send({type:'point',x:i%300,z:0})}
-   if(role==='sea'){
+   if(n===2&&role==='crown'&&i>=20){
+    // The lookout at full speed can cross a whole lake in seconds.
+    // Sweep through the other visitor's position with the body still on shore.
+    const west=peers[1].p.travel,d=Math.min(88000,(i-20)*1300)
+    send({type:'soar',op:i===20?'up':'view',x:-44000+d,z:west.z})
+    if(d===88000&&me.soar)checks.add('crossed')
+   }else if(role==='sea'){
     const rev=me.ship.rev
     send({type:'navy',op:'helm',helm:.15,rev})
     if(i%10===0)send({type:'navy',op:'fire',bank:'right',rev})
@@ -134,7 +144,8 @@ export async function load(n,seconds,{file,cross=false,large=false,roles=sets[n]
     send({...at,type:'transport',op:'move',id:q.ride,v})
    }else{
     const busy=role==='build'||role==='camp'
-    send({type:'expedition',op:'move',x:q.x+(busy?0:Math.sin(t)*2),z:q.z+(busy?0:Math.sin(t/2)*4),pitch:0,yaw:busy?0:t,tool:busy?p.tool:'hands'})
+    const along=busy?0:36-Math.abs(36-t*4%72),yaw=busy?0:q.yaw
+    send({type:'expedition',op:'move',x:q.x+Math.sin(yaw)*along,z:q.z-Math.cos(yaw)*along,pitch:0,yaw,tool:busy?p.tool:'hands'})
     if(busy&&i%5===0&&(role==='build'||checks.has('camp')))send({type:'expedition',op:'attack'})
    }
   }
