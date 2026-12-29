@@ -18,6 +18,7 @@ export function makeSoar(g,h){
  root.innerHTML='<canvas></canvas><div class="at"></div><div class="keys"></div>'
  document.body.append(root)
  const said=document.createElement('div');said.id='month-preview';document.body.append(said)
+const godly=document.createElement('div');godly.id='god-mode';godly.textContent='God mode is on';godly.hidden=true;document.body.append(godly)
  const canvas=root.firstChild,at=root.children[1],keys=root.lastChild,ctx=canvas.getContext('2d'),v=new Vector3()
  let on=false,body=null,kept=null,keptSwimmer=null,from='',quick=1,names=true,busy=false,vx=0,vy=0,vz=0,marks=null,asked=0,down=null
  const chart=()=>h.ocean().chart,bare=s=>s.replace(/^The /,'')
@@ -107,6 +108,8 @@ export function makeSoar(g,h){
  let shown=0
  function hear(){
   seeMonth(g)
+  // Whoever cannot be hurt is told so for as long as it lasts, or every fight looks broken.
+  godly.hidden=!g.p.god||!['play','nav','fly','survey'].includes(g.mode);godly.className=g.mode==='nav'?'sea':''
   const month=g.p.preview||0;if(month===shown)return
   shown=month;said.className='';if(!month)return
   const real=calendar({time:g.w.time,yearStart:g.w.lakeYear})

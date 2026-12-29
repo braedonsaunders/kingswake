@@ -42,12 +42,13 @@ export function furnishLodge(saved){
  }
  if(grounds.every(p=>v.builds.some(b=>b.kind===p.kind&&b.x===p.x&&b.z===p.z)))throw Error('The lodge grounds are already laid out')
  const plan=drawings(),rooms=new Set(),entry=[deck(3,0),deck(4,0)]
- if(entry.some(b=>!b?.done||!b.block||b.r!==0||b.owner!==hold.owner||b.joinRev!==3||b.joinery?.roof?.kind!=='slope'))throw Error('The lodge entrance has changed')
+ if(entry.some(b=>!b?.done||!b.block||b.r!==0||b.owner!==hold.owner||!(b.joinRev>=3)||b.joinery?.roof?.kind!=='slope'))throw Error('The lodge entrance has changed')
+ // A door left open counts as a turn of joinRev and is no change to the hall.
  for(const [i,j] of hall){
   if(rooms.has(deck(i,j)))continue
   const b=deck(i,j),parts=plan.parts.filter(o=>o.i===i&&o.j===j)
   const original=plan.things.filter(o=>o.i===i&&o.j===j&&!o.l)
-  if(!b?.done||!b.block||b.owner!==hold.owner||b.r!==0||b.y!==entry[0].y||b.joinRev!==parts.length||
+  if(!b?.done||!b.block||b.owner!==hold.owner||b.r!==0||b.y!==entry[0].y||!(b.joinRev>=parts.length)||
      (b.furniture?.length||0)!==original.length||original.some(({kind,u,v,r})=>!b.furniture.some(f=>f.kind===kind&&!f.rev&&f.x===snap(b.x+u)&&f.z===snap(b.z+v)&&f.r===r))||
      Object.keys(b.joinery||{}).length!==parts.length||
      parts.some(({slot,i,j,...p})=>Object.entries(p).some(([k,t])=>b.joinery[slot]?.[k]!==t)))throw Error('The great hall is missing or has changed at bay '+i+', '+j)
