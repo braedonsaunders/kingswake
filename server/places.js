@@ -1,3 +1,4 @@
+import {absent} from '../shared/citizens.js'
 import {give as credit,pay as debit,reward as award} from './goods.js'
 import {placeAt,ranks} from '../shared/places.js'
 import {siteById,siteAt,reachMark,markAt,sites} from '../shared/sites.js'
@@ -100,6 +101,7 @@ export function siteAction(world,p,a){
  const mark=site.marks.find(m=>m.id===a.mark)
  if(!mark||!reachMark(q,site,mark,(mark.reach||2.4)+.5))return
  const {w}=world,book=w.province.sites,key=site.id+'.'+mark.id
+ if(absent(w,key))return
  const fail=text=>world.msg(text,'',p.id)
  if(world.cool.get('site'+p.id)>w.time)return
  world.cool.set('site'+p.id,w.time+.3)

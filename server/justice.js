@@ -1,11 +1,11 @@
 import {edgeOf,gap} from '../shared/reach.js'
-import {paidOff,recordOffence,tickReputation} from './reputation.js'
+import {paidOff,recordOffence,tickReputation,pauseWarrant} from './reputation.js'
 import {leaveLoot} from './loot.js'
 import {melee} from '../shared/weapons.js'
 import {soak,blockShare,blockWidth} from '../shared/armour.js'
 import {isGun} from '../shared/arms.js'
 import {pay as debit} from './goods.js'
-import {rounds} from '../shared/rounds.js'
+import {harm,streetPeople,neighbours,tickCitizens,survey} from './citizens.js'
 import {armed,heft,watches,sentence,charges,recoveryTime,decisionTime} from '../shared/justice.js'
 import {holdTool} from '../shared/kit.js'
 import {townAt} from '../shared/lakeside.js'
@@ -213,38 +213,6 @@ export function brandish(w,p,bow){
   j.heat=max(j.heat||0,watches[j.port].patience*.57)
   speak(p,now,isGun(p.tool)?'I said stow it. I won’t ask again.':bow?'Loose another arrow and I’ll have you in irons!':'One more swing and you’ll answer to the watch!')
  }
-}
-
-const routeCache=new WeakMap()
-function residents(d){
- if(routeCache.has(d))return routeCache.get(d)
- const fixed=d.npc.map((n,i)=>({...point(n),index:i}))
- const day=rounds(d),moving=day.who.filter(p=>p.kind!=='guard')
- const berth=d.piers.find(p=>p.x&&p.y===p.end)
- let index=d.npc.length+d.paths.length
- const vendor=(x,y,z,counter)=>fixed.push({...d.world(x,z),y,index:index++,counter})
- if(berth)vendor(berth.x+.79*Math.sign(berth.x),berth.y,berth.front-.58)
- for(const s of d.lots.filter(p=>p.type==='stall').sort((a,b)=>Number(b.local)-Number(a.local)).slice(0,2)){
-  vendor(s.x-.51*sin(s.a),s.y,s.z-.51*cos(s.a),s)
- }
- const inn=d.lots.find(p=>p.room)
- if(inn){
-  const {bar,table}=inn.room
-  vendor(inn.x+bar.x,inn.y,inn.z-1.243,{...bar,x:inn.x+bar.x,z:inn.z+bar.z,d:.81,a:0})
-  for(const side of table.w>2.81?[-1,1]:[-1])vendor(inn.x+table.x+side*table.w*.16,inn.y-.36,inn.z+table.z+side*.904,
-   {...table,x:inn.x+table.x,z:inn.z+table.z,d:2.13,a:0})
- }
- const data={fixed,moving,day}
- routeCache.set(d,data)
- return data
-}
-function crowd(d,now){
- const {fixed,moving,day}=residents(d),list=fixed.slice()
- d.npc.forEach((n,i)=>list[i]={...list[i],...point(n)})
- for(const {index,k} of moving){
-  const p=day.at(k,now);if(p)list.push({...d.world(p.x,p.z),y:d.level(p.x,p.z),index})
- }
- return list
 }
 
 // The navigation mesh treats low counters as solid. A vendor's own
@@ -480,6 +448,7 @@ export function initJustice(w){
  w.w.province.justice={guards:[],alerts:[]}
 }
 export function leaveJustice(w,p){
+ pauseWarrant(p)
  if(p.justice){
   p.justice.pursuit=false;p.justice.warning=false;p.justice.arrest=0
  }
@@ -487,13 +456,14 @@ export function leaveJustice(w,p){
 }
 export function prepareJustice(w){
  tickReputation(w)
+ tickCitizens(w,clear,jurisdiction)
  const now=w.w.time,{posts,contacts}=w.watch,v=w.w.province
  contacts.clear()
  for(const post of posts.values())post.people=[]
  for(const p of w.active.values()){
   if(!p.travel)continue
   const d=jurisdiction(w,p.travel,33)
-  if(d)station(w,d).people.push(p)
+  if(d){station(w,d).people.push(p);survey(d)}
   if(p.justice?.duration&&p.justice.until<=now){
    p.justice.duration=0;if(p.justice.boards)release(w,p)
    w.msg('Time served  ·  Warrant cleared','success',p.id)
@@ -503,13 +473,25 @@ export function prepareJustice(w){
   }
  }
  const {shots,cuts}=w.marches.combat
+ const fighting=p=>shots.some(s=>s.source.id===p.id)||cuts.some(c=>c.at<=now&&c.p.id===p.id)
+ const added=new Set()
+ function register(d,list){
+  for(const t of list){
+   if(t.key&&added.has(t.key))continue
+   if(t.key)added.add(t.key)
+   const id=t.id??-200000000-contacts.size
+   contacts.set(id,{d,t,list})
+   v.enemies.push({...point(t),deck:t.deck,boat:t.boat?.id,id,hp:1,contact:true,open:t.open})
+  }
+ }
+ for(const p of w.active.values())if(p.travel&&fighting(p))register(null,neighbours(w,p.travel))
  for(const [id,post] of posts){
   const {d,people,guards}=post
   if(!people.length){posts.delete(id);continue}
   const contact=shots.some(s=>!s.source.wild&&people.some(p=>p.id===s.source.id))||
    cuts.some(c=>c.at<=now&&people.some(p=>p.id===c.p.id))
   const list=post.targets=guards.filter(g=>g.hp>0)
-  if(contact||people.some(p=>p.aim))list.push(...crowd(d,now))
+  if(contact||people.some(p=>p.aim))list.push(...streetPeople(d,w.w,people))
   for(const p of people){
    const j=p.justice
    if(held(w,p))continue
@@ -519,12 +501,7 @@ export function prepareJustice(w){
    else if(armed(p))checkWeapon(w,p,post,now)
    else relax(p,now)
   }
-  if(!contact)continue
-  for(const t of list){
-   const id=t.id??guards[0].id-10-t.index
-   contacts.set(id,{d,t})
-   v.enemies.push({...point(t),id,hp:1,contact:true,open:t.open})
-  }
+  if(contact)register(d,list)
  }
 }
 export function justiceEvent(w,msg){
@@ -542,9 +519,13 @@ export function justiceEvent(w,msg){
  if(!active(w,p)||held(w,p)||t.hp===0)return
  const ranged=msg.kind==='pierce'||msg.kind==='head'
  const origin=ranged&&!msg.gun?w.watch.shot?.pos:p.travel
- if(!origin||!clear(d,ranged&&!msg.gun?point(origin,-1.61):origin,t))return
- charge(w,p,d,t.id?'resist':'assault')
- if(!t.id)return struck(w,p,d,t,p.tool) // No blood, damage numbers or kill messages on residents.
+ if(!origin||d&&!clear(d,ranged&&!msg.gun?point(origin,-1.61):origin,t))return
+ if(!t.id){
+  const c=harm(w,p,t,msg.n,d,contact.list,clear)
+  if(c)return {...msg,n:c.hp==null?0:msg.n,fatal:!!c.back&&!c.saved}
+  return
+ }
+ charge(w,p,d,'resist')
  const breaks=msg.gun||['counter','heavy','smash','head'].includes(msg.kind)
  if(t.block&&!breaks&&cos(t.angle-facing(t,origin))>0){
   t.braced=now+.18
@@ -559,29 +540,24 @@ export function justiceEvent(w,msg){
  }
  return msg
 }
-// Somebody who lives here has been hit. Everyone sees them go down.
-function struck(w,p,d,t,tool){
- const q=p.travel
- w.emit({type:'struck',port:d.port.id,index:t.index,by:p.id,tool,at:point(t),from:{x:q.x,z:q.z}})
-}
 // An axe, a mallet or a spade does for a person what it does for a pine. Finds
 // whoever is standing in front of the swing. True when it has found somebody.
 export function strikeBody(w,p){
  const q=p.travel,now=w.w.time
  if(!(p.tool in heft)||q.swim||p.hp<=0||held(w,p)||w.cool.get(p.id)>now)return false
  const d=jurisdiction(w,q)
- if(!d)return false
+ const list=d?[...station(w,d).guards.filter(g=>g.hp>0),...streetPeople(d,w.w,[p])]:neighbours(w,q)
  let best,score=0
- for(const t of [...station(w,d).guards.filter(g=>g.hp>0),...crowd(d,now)]){
+ for(const t of list){
   const r=distance(q,t),front=((t.x-q.x)*sin(q.yaw)-(t.z-q.z)*cos(q.yaw))/max(.2,r)
-  if(gap(q,t)>edgeOf(p.tool,p)||abs(t.y-q.y)>1.5||front<(r<.8?.1:.66)||!clear(d,q,t))continue
+  if(gap(q,t)>edgeOf(p.tool,p)||abs(t.y-q.y)>1.5||front<(r<.8?.1:.66)||d&&!clear(d,q,t))continue
   const v=front*2-r;if(!best||v>score){best=t;score=v}
  }
  if(!best)return false
  w.cool.set(p.id,now+.5)
  w.emit({type:'swing',id:p.id,tool:p.tool})
- charge(w,p,d,best.id?'resist':'assault')
- if(!best.id){struck(w,p,d,best,p.tool);return true}
+ if(!best.id){harm(w,p,best,heft[p.tool],d,list,clear);return true}
+ charge(w,p,d,'resist')
  const n=heft[p.tool],at=point(best,1.27),from=point(best)
  const event=kind=>w.emit({type:'combat',shore:true,kind,n:kind==='deflect'?0:n,id:p.id,enemy:best.id,at,from})
  if(best.block&&!(best.open>now)&&cos(best.angle-facing(best,q))>0){best.braced=now+.18;event('deflect');return true}

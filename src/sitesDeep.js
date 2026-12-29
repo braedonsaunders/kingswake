@@ -1,3 +1,4 @@
+import {sitePeople} from '../shared/sitePeople.js'
 import * as T from 'three'
 import {Mason,tau,brass,iron,gilt} from './portsMason.js'
 import {boulder,log,dock,campfire,bench,sign,canoe,paddle,cavern,mist,flow,peeled,grey,tent,fireflies} from './backwoods.js'
@@ -134,8 +135,7 @@ export function* brigade(kit){
  const boats=[0,1,2].map(i=>{const o=part(m=>{canoe(m,{L:10.6,B:1.7,D:.68,end:[0x8f3a2b,0x2f5661,0xc79a3f][i]});for(let k=0;k<5;k++)bale(m,.02*(k%2),.1,-1.7+k*.78,PI/2,[0xb9a47c,0xa8906a,0xc9b48c][k%3]);log(m,[0,.5,4.5],[0,1.9,4.7],.02,{tint:peeled[0],sides:6});m.lamp(0,1.9,4.9,.8,{glow:3})});o.userData.moves=true;return {o,p:i*.13}})
  const blade=part(m=>paddle(m)),wood=()=>{const o=blade.clone();return o};blade.visible=false
  const crew=boats.flatMap((_,i)=>[3.1,1.75,-2.1,-3.4].map((z,k)=>({id:'p'+i+k,x:0,z:0,boat:i,seat:[(k%2?.36:-.36)*(k<3?1:0),.02,z],y:0,a:0,as:['sailor','docker','merchant','deckhand','rover','settler'][(i*4+k)%6],dye:[0x8f2f25,0x3f5a6b,0x6b6236,0x9a7a3f][(i+k)%4],pose:'paddle',side:k%2?1:-1,turns:false,far:260,holds:[[k%2?-1:1,wood(),.02,-.12,0,0,0,0,1]]})))
- const folk=makeFolk(kit,[{id:'guide',x:3.8,z:4.6,y:1.9,a:-1.2,as:'captain',dye:0x7b2f25},
-  {id:'f1',x:-1.8,z:.4,y:1.9,a:.5,as:'rover',dye:0x3f5a6b,pose:'fiddle',holds:[[1,fiddle(palette),.02,-.07,.0,PI*.5,0,0,1],[-1,bowstick(palette),0,-.08,0,0,0,0,1]]},{id:'f2',x:2.6,z:1.0,y:1.9,a:-.8,as:'docker',dye:0x8f2f25,pose:'clap'},{id:'f3',x:-3.1,z:1.6,y:1.86,a:1.3,as:'sailor',pose:'sit'},{id:'f4',x:-2.6,z:6,y:1.86,a:2.4,as:'elder',dye:0x6b6236,pose:'sit'},{id:'f5',x:-1.6,z:6.6,y:1.86,a:2.7,as:'deckhand',dye:0xa8452f,pose:'sit'},{id:'f6',x:-1.5,z:3.7,y:1.9,a:1.6,as:'cook',pose:'tend'},{id:'f7',x:1.2,z:6.6,y:1.9,a:PI+.2,as:'merchant',dye:0x2f5661,pose:'sing'},{id:'f8',x:-5.2,z:15.4,y:G(-5.2,15.4),a:.2,as:'sailor',dye:0x9a7a3f,pose:'tend'},...crew])
+ const folk=makeFolk(kit,sitePeople('brigade',kit.ground,{crew,music:()=>[[1,fiddle(palette),.02,-.07,.0,PI*.5,0,0,1],[-1,bowstick(palette),0,-.08,0,0,0,0,1]]}))
  for(const q of folk.all)if(q.o.boat!==undefined){boats[q.o.boat].o.add(q.group);q.group.position.set(...q.o.seat)}
  return {update(o){
    for(const [i,q] of boats.entries()){const t=o.t*.0115-q.p,[x,z]=loop(t),[u,v]=loop(t+.01);q.o.position.set(x,-.14+.05*sin(o.t*1.1+i*2),z);q.o.rotation.set(.012*sin(o.t*1.3+i),Math.atan2(u-x,v-z),.03*sin(o.t*.9+i*1.7));for(const k of folk.all)if(k.o.boat===i){k.o.x=x;k.o.z=z}}

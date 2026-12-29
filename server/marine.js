@@ -17,7 +17,7 @@ export function trafficNear(world,q){
   if(!s||hypot(q.x-s.x,q.z-s.z)>880)return
   const d=wreck(v,key)
   if(d?.sunk!=null)return
-  list.push({key,type,x:s.x,y:s.y||0,z:s.z,yaw:s.yaw,L:c.L,B:c.B,H:c.H||Math.min(4,.9+c.B*.45),name:c.name,crew:c.crew||0,...extra})
+  list.push({key,type,x:s.x,y:s.y||0,z:s.z,yaw:s.yaw,L:c.L,B:c.B,H:c.H||Math.min(4,.9+c.B*.45),name:c.name,crew:c.crew||0,leg:s.leg,...extra})
  }
  const boats=around(atlas,w.time,q.x,q.z,860)
  for(const h of v.holds||[])for(const [id,line] of Object.entries(v.hearths[h.id].lines||{}))if(line.go)boats.push(vesselOf(id,line))
@@ -26,7 +26,7 @@ export function trafficNear(world,q){
   if(ids.has(o.id))continue
   ids.add(o.id)
   const key='t'+o.id
-  add(key,whereAt(o,escapeTime(wreck(v,key),w.time)),o.k,craft[o.k],{own:o.own})
+  add(key,whereAt(o,escapeTime(wreck(v,key),w.time)),o.k,craft[o.k],{own:o.own,seed:o.seed})
  }
  for(const o of ships)add('s'+o.id,steamAt(atlas,o,w.time,v.steam?.[o.id]),'steamer',{L:46,B:12,H:8,name:o.name,crew:12},{id:o.id})
  for(const {s,id} of skiffs(atlas,v,q,900))add('r'+id,s,'rowboat',{L:4.5,B:1.72,H:1.02,name:'Rowing skiff'},{id})

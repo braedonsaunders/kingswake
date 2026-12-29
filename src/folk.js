@@ -1,3 +1,4 @@
+import {absent} from '../shared/citizens.js'
 import * as T from 'three'
 import {makePerson} from './people.js'
 import {dressed,dyed,present} from './figures.js'
@@ -63,7 +64,7 @@ export function makeFolk(kit,list){
     const {o,group,b}=q,on=!o.when||o.when(g,night)
     const wx=eye.x,wz=eye.z
     const p=kit.toWorld(o.x,o.z),d=hypot(p.x-wx,p.z-wz)
-    group.visible=on&&d<(o.far||95)
+    group.visible=on&&d<(o.far||95)&&(!g.w||!absent(g.w,q.key))
     if(!group.visible)continue
     q.body.castShadow=d<30&&!o.ghost;if(q.veil)q.veil.geometry=q.body.geometry
     if(d>30&&t-q.last<.05)continue

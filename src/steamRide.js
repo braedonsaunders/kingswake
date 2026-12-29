@@ -66,7 +66,7 @@ export function makeSteamRide(g,{send,note,converse,modal,resume,dialog}){
    else add(.9,spots.box.x,spots.box.z,{focus:true,text:'The strongbox',go:tryBox})
   }
   if(loud){
-   const c=o?.all.find(e=>e.role==='captain');if(c&&c.lx!==undefined&&near(d,c.lx,c.lz,Y2,3)&&clear(c.lx,c.lz))add(1.4,c.lx,c.lz,{focus:true,text:'Tell the captain what to do',go:()=>command(l,c)})
+   const c=o?.all.find(e=>e.role==='captain');if(c&&!c.gone&&c.lx!==undefined&&near(d,c.lx,c.lz,Y2,3)&&clear(c.lx,c.lz))add(1.4,c.lx,c.lz,{focus:true,text:'Tell the captain what to do',go:()=>command(l,c)})
    if(armed&&o)for(const e of o.seats.values())if(places[e.i]&&hypot(e.lx-d.x,e.lz-d.z)<2.5&&abs(e.ly-d.y)<1)add(.6,e.lx,e.lz,{focus:true,text:b?.purse?.includes(e.i)?'You have had theirs':'“Your purse, please”',go:()=>send('steam',{op:'purse',i:e.i})})
    return best
   }

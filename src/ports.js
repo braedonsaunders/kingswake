@@ -1,4 +1,4 @@
-import {rivalAt} from '../shared/rivals.js'
+import {vendorsOf,townKey,absent} from '../shared/citizens.js'
 import * as T from 'three'
 import {windAt} from '../shared/navy.js'
 import {district} from '../shared/streets.js'
@@ -110,25 +110,9 @@ function settlement(scene,chart,port,quality){
  scene.add(root)
  const site={d,root,quality,wards:[],people:[],l:livery(d),
   lamps:d.lots.filter(p=>p.type==='fire'||p.type==='lamp'),
-  vendors:d.lots.filter(p=>p.type==='stall').sort((a,b)=>Number(b.local)-Number(a.local)).slice(0,2)}
- const berth=d.piers.find(p=>p.x&&p.y===p.end)
- if(berth)site.vendors.unshift({angler:true,x:berth.x+.79*Math.sign(berth.x),z:berth.front-.58,y:berth.y,a:Math.PI})
+  vendors:vendorsOf(d)}
  const inn=d.lots.find(p=>p.room)
- if(inn){
-  site.lamps.push({type:'hearth',x:inn.x,z:inn.z+.17,y:inn.y+.032})
-  site.vendors.push({x:inn.x+inn.room.bar.x,y:inn.y,z:inn.z-1.243,a:0,host:true})
-  const {table}=inn.room
-  for(const side of table.w>2.81?[-1,1]:[-1]){
-   site.vendors.push({guest:true,rival:side<0&&rivalAt(port.id),x:inn.x+table.x+side*table.w*.16,
-    z:inn.z+table.z+side*.904,y:inn.y,a:side<0?Math.PI:0})
-  }
-  // The far ends of the benches fill for supper. Leave the middle
-  // open so the player and a friend can still sit down.
-  for(const side of [-1,1]){
-   site.vendors.push({guest:true,supper:side,x:inn.x+table.x-side*(table.w/2-.38),
-    z:inn.z+table.z+side*.904,y:inn.y,a:side<0?Math.PI:0})
-  }
- }
+ if(inn)site.lamps.push({type:'hearth',x:inn.x,z:inn.z+.17,y:inn.y+.032})
  const inner=d.lots.filter(p=>p.great)
  const parts=[...d.decks,...d.lots.filter(p=>!p.great),...(d.front?.list||[]),...(d.finger?[d.finger]:[])]
  ward(site,parts,0,4800)
@@ -265,7 +249,16 @@ export function makePorts(scene,chart,quality='balanced'){
      if(with_){const n=d.npc.find(n=>n.role===with_);if(n)n.walk=0}
     }
     const seen=g.parley?.busy?d.local(g.parley.eyes.x,g.parley.eyes.z):eye
-    for(const person of people)person.animate(t,seen,g.mode==='dialog'?g.talking:null,g)
+    for(let i=0;i<people.length;i++){
+     const key=townKey(port.id,i),c=g.w?.province?.casualties?.[key],next=g.w?.province?.successors?.[key]||0
+     let person=people[i]
+     if(c&&absent(g.w,key)&&(!c.saved||g.w.time>c.at+3.5)){person.group.visible=false;continue}
+     if(person.successor!==next){
+      person.group.removeFromParent();person.dispose()
+      person=people[i]=actor(site,i,palette,next)
+     }
+     person.animate(t,seen,g.mode==='dialog'?g.talking:null,g)
+    }
     if(people.length===count){
      const want=share*(g.options?.crowd??100)/100
      if(site.bustle&&site.bustle.share!==want){site.bustle.dispose();site.bustle=null}

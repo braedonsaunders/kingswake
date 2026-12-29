@@ -1,0 +1,69 @@
+import {realmNPC} from './realm.js'
+import {rivalAt} from './rivals.js'
+import {keeperOf} from './keepers.js'
+
+export const townKey=(port,i)=>'town.'+port+'.'+i
+export const streetKey=(port,i)=>'street.'+port+'.'+i
+export const workerKey=(hold,i)=>'worker.'+hold+'.'+i
+export const child=q=>!!q.kid||q.size<.8||['lad','lass','cub'].includes(q.as||q.k)
+export const absent=(w,key)=>w.province?.casualties?.[key]?.back>w.time
+export function reactionAt(w,key){
+ const c=w.province?.casualties?.[key]
+ if(!c||c.back>w.time||!(c.alarm>w.time))return
+ const t=w.time-c.hit,u=Math.min(1,Math.max(0,(t-.35)/1.9),(c.alarm-w.time)/3)
+ return {x:c.dx*u,z:c.dz*u,a:Math.atan2(-c.dx,-c.dz)+(t>4?Math.PI:0),clip:t<.35?'gaze':t<2.25?'run':t>4?'walk':'idle',run:t}
+}
+// Who plays each named resident: court, market and local.
+export const folk={
+ west:'captain merchant goodwife',oak:'rover crone deckhand',veil:'goodwife clerk crone',
+ thorn:'lord maid docker',cairn:'captain cook deckhand',elm:'lord goodwife merchant',
+ lamp:'abbess sailor maid',saint:'abbess clerk smith',salt:'captain cook goodwife',
+ kiln:'crone docker maid',rook:'captain clerk elder',white:'elder deckhand goodwife',
+ crown:'abbess lord maid',bell:'captain smith crone',pine:'rover goodwife docker',
+ tarn:'deckhand sailor maid',drift:'merchant sailor deckhand',ash:'captain elder deckhand'
+}
+export const women=new Set(['captain','goodwife','crone','deckhand','maid','abbess'])
+const roles=['court','market','local']
+const crowds={settler:['goodwife','sailor','maid','docker','deckhand','clerk','crone','rover'],smith:['smith','docker','cook','sailor'],merchant:['merchant','clerk','lord','elder'],guard:['guard']}
+const seen=new WeakMap()
+export function profileOf(d,npc,kind,i,stall){
+ if(npc){
+  const at=folk[d.port.id].split(' ')[roles.indexOf(npc.role)]||'sailor'
+  return {name:realmNPC(d.port.id,npc.role).name,kind:'settler',as:at,size:women.has(at)?.95:1}
+ }
+ const host=stall?.host&&keeperOf(d.port.id)
+ if(host)return {name:host.name,kind:'merchant',as:host.as,size:women.has(host.as)?.97:1.02,dye:host.dye}
+ if(stall?.rival)return {name:stall.rival.name,kind:'settler',as:stall.rival.as,size:stall.rival.id==='bell'?1.09:women.has(stall.rival.as)?.95:1,dye:stall.rival.dye}
+ // Nobody in the street wears the face of somebody with a name here, and
+ // nobody walks about with three brothers if there is anybody else to be.
+ const known=folk[d.port.id].split(' '),pool=stall?.angler?['sailor','docker','deckhand','crone']:stall?.host?['cook','goodwife','merchant']:crowds[kind]
+ let count=seen.get(d);if(!count)seen.set(d,count={by:{},of:new Map()})
+ const free=pool.filter(w=>!known.includes(w)),k=Math.abs(d.seed+i),list=free.length?free:pool
+ let at=count.of.get(i)
+ if(!at){
+  at=list.map((w,j)=>({w,n:(count.by[w]||0)*10+(j*7+k*3)%list.length})).sort((a,b)=>a.n-b.n)[0].w
+  count.of.set(i,at);count.by[at]=(count.by[at]||0)+1
+ }
+ return {kind,as:at,size:(women.has(at)?.94:.99)+(k*7%5)*.014}
+}
+export function vendorsOf(d){
+ const vendors=d.lots.filter(p=>p.type==='stall').sort((a,b)=>Number(b.local)-Number(a.local)).slice(0,2)
+ const berth=d.piers.find(p=>p.x&&p.y===p.end)
+ if(berth)vendors.unshift({angler:true,x:berth.x+.79*Math.sign(berth.x),z:berth.front-.58,y:berth.y,a:Math.PI})
+ const inn=d.lots.find(p=>p.room)
+ if(inn){
+  vendors.push({x:inn.x+inn.room.bar.x,y:inn.y,z:inn.z-1.243,a:0,host:true})
+  const {table}=inn.room
+  for(const side of table.w>2.81?[-1,1]:[-1]){
+   vendors.push({guest:true,rival:side<0&&rivalAt(d.port.id),x:inn.x+table.x+side*table.w*.16,
+    z:inn.z+table.z+side*.904,y:inn.y,a:side<0?Math.PI:0})
+  }
+  // The far ends of the benches fill for supper. Leave the middle
+  // open so the player and a friend can still sit down.
+  for(const side of [-1,1]){
+   vendors.push({guest:true,supper:side,x:inn.x+table.x-side*(table.w/2-.38),
+    z:inn.z+table.z+side*.904,y:inn.y,a:side<0?Math.PI:0})
+  }
+ }
+ return vendors
+}

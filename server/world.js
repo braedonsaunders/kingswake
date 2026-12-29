@@ -1,3 +1,4 @@
+import {pauseWarrant} from './reputation.js'
 import {waypointAction,tickWaypoints} from './waypoint.js'
 import {tickMeals,roast} from './meals.js'
 import {takeField} from './field.js'
@@ -114,7 +115,7 @@ export class World{
   ashore(this,p)
   return p
  }
- remove(p){this.openChests.delete(p.id);farewell(this,p);leaveAngling(this,p);leaveRoad(this,p);leaveNavy(this,p);this.active.delete(p.id);this.still.delete(p.id);this.cool.delete(p.id)}
+ remove(p){pauseWarrant(p);this.openChests.delete(p.id);farewell(this,p);leaveAngling(this,p);leaveRoad(this,p);leaveNavy(this,p);this.active.delete(p.id);this.still.delete(p.id);this.cool.delete(p.id)}
  // What a person has seen and carries home is theirs. It travels on its own.
  tell(p){tell(this,p)}
  // Who lives in a town and what they are at is told once, when it changes.

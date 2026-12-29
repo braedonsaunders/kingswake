@@ -1,3 +1,4 @@
+import {absent,townKey,vendorsOf} from '../shared/citizens.js'
 import {give as credit,pay as debit,reward as award} from './goods.js'
 import {dogs,allDogs,gifts} from '../shared/dogs.js'
 import {townAt} from '../shared/lakeside.js'
@@ -22,6 +23,7 @@ export function innAction(world,p,a){
  if(a.op==='pet')return pet(world,p,q)
  if(a.op==='bite')return bite(world,p,q,a.k)
  const town=townAt(world.atlas,q.x,q.z),bar=town&&barOf(town),k=town&&keeperOf(town.port.id);if(!bar||!k)return
+ if(absent(w,townKey(town.port.id,town.npc.length+town.paths.length+vendorsOf(town).findIndex(s=>s.host))))return fail('The innkeeper is recovering. Come back tomorrow.')
  // Supper is carried to a table. Everything else is said across the counter.
  if(hypot(bar.x-q.x,bar.z-q.z)>(a.op==='meal'?15:6.5)||Math.abs(q.y-bar.y)>3)return fail('Come up to the bar')
  if(p.justice?.level)return fail('“Not in here,” says '+k.name+'. “Settle it with the watch first.”')

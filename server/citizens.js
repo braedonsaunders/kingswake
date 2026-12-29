@@ -1,0 +1,201 @@
+import {passengers,struckAboard} from './passengers.js'
+import {unwalled} from '../shared/steamDeck.js'
+import {family} from '../shared/farmFolk.js'
+import {farmAt} from '../shared/farmRounds.js'
+import {homeNear} from '../shared/farms.js'
+import {seats} from '../shared/seats.js'
+import {toWorld} from '../shared/steamDeck.js'
+import {trafficNear} from './marine.js'
+import {travellers} from '../shared/sitePeople.js'
+import {company} from '../shared/greatFolk.js'
+import {people,keyOf,spot} from '../shared/questPeople.js'
+import {readQuest,unlocked,emptyJournal} from '../shared/quests.js'
+import {vendorsOf,profileOf,child,streetKey,townKey,workerKey,absent,reactionAt} from '../shared/citizens.js'
+import {whereIs,DAY} from '../shared/holds.js'
+import {rounds} from '../shared/rounds.js'
+import {hourOf} from '../shared/attend.js'
+import {streetPlan,whereabouts,dash} from '../shared/streetLife.js'
+import {leaveLoot} from './loot.js'
+import {reportCrime} from './reputation.js'
+
+const {sin,cos,abs,hypot,max,min,atan2}=Math
+const cache=new WeakMap()
+function census(d){
+ if(cache.has(d))return cache.get(d)
+ const day=rounds(d),shops=vendorsOf(d),profiles=[]
+ for(let i=0;i<d.npc.length+d.paths.length+shops.length;i++){
+  const k=i-d.npc.length,v=shops[k-d.paths.length]
+  const kind=d.paths[k]?.kind||(v?.host?'smith':v?.guest||v?.angler?'settler':'merchant')
+  profiles.push({...profileOf(d,d.npc[i],kind,i,v),index:i,key:townKey(d.port.id,i),saved:!!(d.npc[i]||v&&!v.guest&&!v.angler||v?.rival)})
+ }
+ const c={profiles,day,shops,work:streetPlan(d)}
+ cache.set(d,c);return c
+}
+// Amortise pathfinding while the player approaches. Complete on demand for
+// somebody who starts a fight on the very tick they arrive.
+export function survey(d,finish=false){
+ const c=census(d)
+ if(!c.plan){
+  const end=performance.now()+1.5
+  do{const step=c.work.next();if(step.done){c.plan=step.value;c.work=null;break}}while(finish||performance.now()<end)
+ }
+ return c
+}
+export function streetPeople(d,w,players=[]){
+ const {profiles,day,shops,plan}=survey(d,true),now=w.time,hour=hourOf(now),out=[]
+ for(const [i,n] of d.npc.entries())out.push({...profiles[i],x:n.x,y:n.y,z:n.z,angle:n.a})
+ for(const {index,k,kind} of day.who){
+  if(kind==='guard')continue
+  const p=day.at(k,now)
+  if(p)out.push({...profiles[index],...d.world(p.x,p.z),y:d.level(p.x,p.z),angle:p.a-d.yaw})
+ }
+ const inn=d.lots.find(p=>p.room)
+ for(const [i,s] of shops.entries()){
+  if(s.angler&&(hour>1320||hour< -40)||s.supper&&(hour<1210+s.supper*40||hour>1850+s.supper*60))continue
+  const bar=s.host&&inn.room.bar,table=s.guest&&inn.room.table
+  const counter=bar?{...bar,x:inn.x+bar.x,z:inn.z+bar.z,d:.81,a:0}:table?{...table,x:inn.x+table.x,z:inn.z+table.z,d:2.13,a:0}:s.angler?null:s
+  const shift=counter===s ? .51 : 0
+  out.push({...profiles[d.npc.length+d.paths.length+i],...d.world(s.x-shift*sin(s.a),s.z-shift*cos(s.a)),y:s.y-(s.guest?.36:0),angle:s.a-d.yaw,counter})
+ }
+ for(const [i,q] of plan.list.entries()){
+  if(child(q)||q.kind==='champ')continue
+  const at=q.go?dash(q,now):whereabouts(q,now)
+  if(!at)continue
+  const key=streetKey(d.port.id,i),p=d.world(at.x,at.z),run=reactionAt(w,key)
+  if(run){p.x+=run.x;p.z+=run.z}
+  out.push({...p,key,y:d.level(at.x,at.z)+(at.rise||0),as:q.as,angle:at.a-d.yaw,walk:true})
+ }
+ const lot=d.lots.find(b=>b.great)
+ if(lot)for(const [id,name,as,,x,z,lx,lz,,,more={}] of company[d.port.id]||[]){
+  out.push({...d.world(lot.x+x,lot.z+z),y:lot.y+(more.y||0),key:'great-'+d.port.id+'.'+id,as,name,size:more.size,angle:atan2(x-lx,z-lz)-d.yaw,saved:true})
+ }
+ const seen=new Set()
+ for(const p of players)for(const [id,t] of Object.entries(people)){
+  if(child(t)||seen.has(id))continue
+  const story=id.split('/')[0],book=p.quests||emptyJournal(),e=readQuest(story,book)
+  if(!e.page?.at.startsWith(d.port.id+'.')||id!==story+'/'+keyOf(e.story,e.page)||!e.record&&!unlocked(e.story,book,p,w))continue
+  const pos=spot(d,t.by)
+  if(pos)out.push({...pos,key:'quest.'+id,name:t.name,angle:pos.a,as:t.as,saved:true})
+  seen.add(id)
+ }
+ return out.filter(t=>!child(t)&&!absent(w,t.key))
+}
+
+export function neighbours(world,q){
+ const w=world.w,v=w.province,out=q.deck?passengers(world,q):travellers(world,q)
+ const home=!q.deck&&homeNear(world.atlas.source,q.x,q.z)
+ if(home&&hypot(home.x-q.x,home.z-q.z)<150){
+  const f=family(home)
+  for(const id of ['man','wife','elder']){
+   const at=farmAt(home,id,w.time,f),key=home.id+'.'+id
+   if(!at)continue
+   const run=reactionAt(w,key),x=at.x+(run?.x||0),z=at.z+(run?.z||0)
+   out.push({x,z,y:at.y??world.atlas.height(x,z),as:at.as,key,name:f[id],saved:true,walk:true})
+  }
+ }
+ if(!q.deck)for(const s of trafficNear(world,q)){
+  const type=seats[s.type]
+  if(!type||hypot(q.x-s.x,q.z-s.z)>155)continue
+  const stations=type[s.seed%type.length]||type[0]
+  const aboard=s.own?stations.filter((_,i)=>s.leg==='home'?i===2:i===0||i===3):stations
+  for(const [i,[as,x,y,z,a]] of aboard.entries()){
+   const boat={id:s.key,x,z,y:Math.max(.04,y),yaw:s.yaw}
+   out.push({...toWorld(s,x,z),y:boat.y,key:s.key+'.'+i,as,angle:a-s.yaw,boat,friend:!!s.own,saved:!!s.own})
+  }
+ }
+ for(const h of v.holds||[]){
+  if(hypot(h.x-q.x,h.z-q.z)>350)continue
+  for(const f of v.hearths?.[h.id]?.folk||[]){
+   const key=workerKey(h.id,f.id)
+   if(child(f)||absent(w,key)||f.a==='aboard'||f.a==='sleep'&&!f.in)continue
+   const at=whereIs(f,w.time),run=reactionAt(w,key)
+   const x=at.x+(run?.x||0),z=at.z+(run?.z||0)
+   out.push({key,x,z,y:world.atlas.height(x,z),angle:at.a,name:f.n,as:f.k,friend:true,saved:true,walk:true})
+  }
+ }
+ return out.filter(t=>!child(t)&&!absent(w,t.key))
+}
+const near=(a,b,r)=>hypot(a.x-b.x,a.z-b.z)<r&&abs(a.y-b.y)<4
+function alarm(world,t,q,d,now){
+ const v=world.w.province,book=v.casualties??={},c=book[t.key]??={}
+ if(c.alarm>now)return c
+ c.hit=now;c.alarm=now+7;c.dx=c.dz=0
+ if(t.walk){
+  const a=atan2(t.x-q.x,t.z-q.z)
+  for(const delta of [0,.88,-.88,1.6,-1.6]){
+   let n=0
+   for(let i=.4;i<5;i+=.4){
+    const x=t.x+sin(a+delta)*i,z=t.z+cos(a+delta)*i
+    if(d?d.blocked(x,z)||abs(d.ground(x,z)-t.y)>.45:world.atlas.blocked?.(x,z)||abs(world.atlas.height(x,z)-t.y)>.42)break
+    n=i
+   }
+   if(n>1){c.dx=n*sin(a+delta);c.dz=n*cos(a+delta);break}
+  }
+ }
+ return c
+}
+function witnesses(world,p,t,d,list,clear){
+ const sees=o=>near(o,t,26)&&(!d||clear(d,o,t))&&(!t.deck||o.deck?.id===t.deck.id&&unwalled(t.deck,o.deck))
+ for(const other of world.active.values())if(other!==p&&other.travel&&sees(other.travel))return true
+ let seen=false
+ for(const o of list)if(o!==t&&o.key!==t.key&&o.hp!==0&&!absent(world.w,o.key)&&sees(o)){
+  if(o.key&&o.walk&&near(o,t,13))alarm(world,o,p.travel,d,world.w.time)
+  seen=true
+ }
+ return seen
+}
+export function harm(world,p,t,n,d,list,clear){
+ const {w}=world,v=w.province,now=w.time,q=p.travel
+ if(!q||!t.key||child(t)||absent(w,t.key)||!(n>0))return
+ const c=alarm(world,t,q,d,now)
+ world.emit({type:'struck',port:d?.port.id,index:t.index,key:t.key,by:p.id,tool:p.tool,at:{x:t.x,y:t.y,z:t.z},from:{x:q.x,z:q.z}})
+ if(t.friend&&!(c.warn===p.id&&c.until>now)){
+  c.warn=p.id;c.until=now+20
+  world.msg('You hit a friend. Another hit will hurt them.','',p.id)
+  return
+ }
+ const hp=t.saved?96:57
+ c.hp=max(0,(c.heal>now?c.hp:hp)-n);c.heal=now+40
+ const seen=witnesses(world,p,t,d,list,clear)
+ if(t.token)struckAboard(world,p,t,!c.hp)
+ if(!c.hp){
+  c.back=now+(t.saved?DAY:DAY*2);c.by=p.id;c.at=now;c.saved=!!t.saved;delete c.returned
+  if(t.saved){
+   // A caretaker retreats instead of leaving a lootable duplicate of a
+   // recurring character. Keep their job and quest record intact.
+   world.msg((t.name||'The shopkeeper')+' is hurt and will be back in one day.','',p.id)
+  }else{
+   const bag=leaveLoot(world,{...t,id:t.key,civilian:true,name:t.name||(t.token?t.token==='captain'?'Captain':'Passenger':t.boat?'Boat crew':'Townsfolk')})
+   if(!seen)c.missing=bag.id
+  }
+ }
+ // Someone who lives to tell the watch is a witness. A lone victim
+ // killed outright cannot report their own death.
+ if(seen||c.hp||t.saved){
+  const killed=!c.hp&&!t.saved
+  reportCrime(world,p,t,killed?'killing':'assault',killed?32:8,killed||p.justice?.level>=2?3:2)
+  if(d&&p.justice){p.justice.pursuit=true;p.justice.grace=min(p.justice.grace,now+2.4)}
+ }
+ return c
+}
+export function tickCitizens(world,clear,findTown){
+ const {w}=world,v=w.province,book=v.casualties
+ if(!book||world.alone||Math.round(w.time*10)%10)return
+ for(const [key,c] of Object.entries(book)){
+  if(c.missing){
+   const b=v.bodies?.find(o=>o.id===c.missing),p=world.active.get(c.by)
+   if(!b)delete c.missing
+   else if(p){
+    const d=findTown(world,b,15),list=d?streetPeople(d,w):neighbours(world,b)
+    if(witnesses(world,p,{...b,key},d,list,clear)){
+     reportCrime(world,p,b,'killing',32,3);delete c.missing
+    }
+   }
+  }
+  if(c.back&&w.time>=c.back&&!c.returned){
+   c.returned=true
+   if(!c.saved)(v.successors??={})[key]=++w.serial
+  }
+  if(w.time>=max(c.back?c.back+(c.saved?DAY:0):0,c.alarm||0,c.heal||0,c.until||0))delete book[key]
+ }
+}

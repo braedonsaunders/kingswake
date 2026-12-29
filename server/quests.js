@@ -1,3 +1,6 @@
+import {keyOf} from '../shared/questPeople.js'
+import {absent,townKey} from '../shared/citizens.js'
+import {townAt} from '../shared/lakeside.js'
 import {mendName} from './reputation.js'
 import {give as credit,pay as debit,reward as award} from './goods.js'
 import {quests,emptyJournal,readQuest,unlocked,counts,locate,impediment,requirement,hospitality} from '../shared/quests.js'
@@ -50,6 +53,8 @@ export function questAction(game,p,a){
   const choice=entry.page.choices[a.choice]
   if(!choice)return
   const spot=locate(entry.page.at,p,game.atlas)
+  const town=p.travel&&townAt(game.atlas,p.travel.x,p.travel.z)
+  if(absent(w,'quest.'+id+'/'+keyOf(entry.story,entry.page))||town&&absent(w,townKey(town.port.id,town.npc.findIndex(n=>n.role===spot.role))))return fail('They are recovering. Come back tomorrow.')
   const reason=impediment(w,p,spot)||requirement(w,p,entry,choice)
   if(reason)return fail(reason)
   const record=book.open[id]??={path:[],base:counts(p)}

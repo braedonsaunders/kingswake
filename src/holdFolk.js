@@ -1,3 +1,4 @@
+import {workerKey,absent,reactionAt} from '../shared/citizens.js'
 import {makeLivestock} from './livestock.js'
 // The people of a town of one's own, on the ground and in their boats, and
 // everything there that is not a building: what is in store, what is growing,
@@ -195,12 +196,14 @@ export function makeHolds(scene,chart,g,throng,quality='balanced'){
   const guests=d.call?.k==='thieves'?d.call.who:null
   for(const q of d.kids?.length||guests?[...d.folk,...d.kids||[],...guests||[]]:d.folk){
    seen.add(q.id);const f=person(l,q)
-   if(q.st==='boat'){f.who.hide();f.seen=false;continue}
+   const key=workerKey(h.id,q.id),panic=reactionAt(g.w,key)
+   if(absent(g.w,key)||q.st==='boat'){f.who.hide();f.seen=false;continue}
    if(q.dazed&&q.a==='dazed'){laid(f,q,eye);continue}
    if(q.a==='sleep'&&q.in){const b=l.builds.find(b=>b.id===q.in);if(b&&(b.id===q.h?indoors.bed(scene,f,q,b,d.folk,time,eye):b.kind==='tavern'&&indoors.drink(f,q,b,d.folk,time,eye)))continue}
    if(f.who.flat){f.who.flat=false;f.who.size=f.tall;f.seen=false}
    if(q.a==='sleep'||q.a==='aboard'){f.who.hide();f.seen=false;continue}
    whereIs(q,time,out);let {x,z,a,run,walking}=out
+   if(panic){x+=panic.x;z+=panic.z;a=panic.a;run=panic.run*2.5}
    if(hypot(x-eye.x,z-eye.z)>far){f.who.hide();f.seen=false;continue}
    const near=hypot(x-eye.x,z-eye.z)<26,held=q.held&&time<q.held.e
    if(walking&&near){
@@ -212,8 +215,8 @@ export function makeHolds(scene,chart,g,throng,quality='balanced'){
    if(abs(x-f.gx)+abs(z-f.gz)>.14||!f.seen||(f.stale=(f.stale||0)+1)>40){f.gy=near||!f.seen?nearbyGround(chart,{x,y:(f.seen?f.y:max(0,chart.height(x,z)))+.4,z},x,z,v):max(-.4,chart.height(x,z));f.gx=x;f.gz=z;f.stale=0}
    const [clip,prop]=held?['chat',null]:walking?looks[q.a]?.[0]&&['walk','run','crate','shoulder','sling','pail','barrow','haul'].includes(looks[q.a][0])?looks[q.a]:looks.walk:q.p?looks.idle:looks[q.a]||looks.idle
    f.y=f.seen?f.y+(f.gy-f.y)*(1-exp(-dt*12)):f.gy;f.a+=f.seen?wrap(a-f.a)*(1-exp(-dt*7)):wrap(a-f.a);f.x=x;f.z=z;f.seen=true;f.clip=clip
-   f.who.put(x,f.y,z,f.a,clip||'idle',run,prop)
-   if(near&&!q.kid&&g.walker&&!held)hello(f,q,h,time)
+   f.who.put(x,f.y,z,f.a,panic?.clip||clip||'idle',run,panic?null:prop)
+   if(!panic&&near&&!q.kid&&g.walker&&!held)hello(f,q,h,time)
   }
   for(const [id,f] of l.folk)if(!seen.has(id)){f.who.leave();l.folk.delete(id)}
  }

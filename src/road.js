@@ -1,3 +1,4 @@
+import {impacts} from './impacts.js'
 import * as T from 'three'
 import {tread} from './tread.js'
 import {marches} from '../shared/marches.js'
@@ -10,7 +11,7 @@ import {shouldered} from './throng.js'
 import {errand} from './errands.js'
 
 export function road(scene,chart,g){
- const actors=new Map()
+ const actors=new Map(),debris=impacts(scene,g)
  const light=new T.PointLight(0xff943a,0,6,1.6)
  scene.add(light)
  // Strike timing, ballistic effects and camera work, in the travel frame.
@@ -31,6 +32,7 @@ export function road(scene,chart,g){
  g.actorOf=id=>actors.get(id)
  let combat
  function update(dt,camera){
+  debris.update(dt)
   // From the helm, a friend over the rail can be watched but not helped.
   const p=g.walker||g.p.ship?.board?.foot&&g.mode==='nav'&&g.helm
   if(!p){
@@ -80,7 +82,8 @@ export function road(scene,chart,g){
   }
   if(g.walker)combat.update(dt,camera)
  }
- return {update,event(m){if(g.walker&&combat){sync();combat.event(m)}},step(x,z){
+ return {update,event(m){if(m.kind==='surface')return debris.strike(m)
+  if(g.walker&&combat){sync();combat.event(m)}},step(x,z){
   if(!combat)return [x,z]
   return dodgeStep(lens,x,z)
  }}

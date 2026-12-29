@@ -97,6 +97,7 @@ class Goods extends T.BatchedMesh{
   list=list.filter(p=>has(p.name))
   super(list.length,0,0,material)
   this.isGoods=true
+  this.names=list.map(p=>p.name)
   this.name='Goods'
   this.geometry=geometry
   this._geometryInitialized=true
@@ -136,6 +137,7 @@ class Goods extends T.BatchedMesh{
   const {planes}=frustum,{x,y,z}=local
   let n=0
   scan:for(let i=0;i<lods.length;i++){
+   if(this.broken?.has(i))continue
    const j=i*4,cx=balls[j],cy=balls[j+1],cz=balls[j+2],r=balls[j+3]
    const near=r*r/((cx-x)**2+(cy-y)**2+(cz-z)**2+1e-6)/(fine*fine)
    if(near<(shadow?1.7e-4:2.2e-6))continue

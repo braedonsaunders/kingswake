@@ -1,3 +1,4 @@
+import {edgeOf} from '../shared/reach.js'
 import {buildingReturn} from '../shared/reclaimBuild.js'
 import {benefit} from '../shared/meals.js'
 import {melee,isThrown} from '../shared/weapons.js'
@@ -222,6 +223,7 @@ function workShore(world,p,a,notify){
  const {w,atlas}=world,{time,province:v}=w,q=p.travel,k=p.tool
  if(q.swim||k==='hands'||world.cool.get(p.id)>time)return
  world.cool.set(p.id,time+.36)
+ if(edgeOf(k,p))world.emit({type:'combat',kind:'surface',shore:true,id:p.id,at:{x:q.x,y:q.y+1.48,z:q.z},yaw:q.yaw,pitch:Math.min(-.17,q.pitch),reach:edgeOf(k,p)})
  const impact=(at,sound)=>world.emit({type:'shoreHit',at:{x:at.x,y:at.y,z:at.z},sound,id:p.id})
  if(k==='hammer'){
   const job=underMallet(v.builds,q)

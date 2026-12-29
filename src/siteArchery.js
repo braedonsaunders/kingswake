@@ -1,3 +1,4 @@
+import {sitePeople} from '../shared/sitePeople.js'
 import * as T from 'three'
 import {Mason,tau,brass,iron,gilt} from './portsMason.js'
 import {log,crib,bench,rowboat,peeled,grey,boulder} from './backwoods.js'
@@ -221,12 +222,7 @@ export function* fleche(kit){
  yield
  // --- boats that brought everybody
  const boats=[[-20,-8,1.9],[-22.5,-4.5,1.7],[21,-6,-2.2]].map(([x,z,a],i)=>{b.cord([[x-1.9*sin(a),.4,z-1.9*cos(a)],[x-4*sin(a),.35,z-4*cos(a)]],.013,0xb9a983,5);return rowboat(kit,x,z,a,{paint:[0x2f6d5e,0x27536f,0xb58a34][i],load:i===1?m=>m.put('basket',0,.1,1.2,1):undefined})})
- const kinds=['goodwife','merchant','elder','docker','maid','crone','clerk','sailor','smith','cook','rover'],dyes=[0x7a3f2c,0x2f5d6b,0x4d6b3a,null,0x5a3a5e,0xa57a2f,null],crowd=[]
- for(const [i,s] of benches.entries())for(const e of [-.7,.62]){if(hash(i*3+e*9,7)<.36)continue;const x=s.x+cos(s.a)*e,z=s.z-sin(s.a)*e;crowd.push({id:'c'+crowd.length,x,z,y:G(x,z)-.06,a:PI,as:kinds[(i*3+(e>0?1:0))%11],dye:dyes[(i*2+(e>0?1:0))%7]||undefined,pose:'sit',far:75,rest:'sit'})}
- const folk=makeFolk(kit,[
-  {id:'dibble',x:-11.6,z:-9.9,y:stand.y,a:-.9,as:'clerk',dye:0x7b3b2c,far:120},
-  ...rivals.map((r,i)=>({id:r.id,kind:'archer',x:r.x,z:r.z,y:stand.y,a:PI,as:['elder','maid','archer'][i],dye:[0xa57a2f,0x4d7a4a,undefined][i],size:[1,.92,1.04][i],pose:'aim',far:160})),
-  ...crowd,{id:'pour',x:P.x+.2,z:P.z+2,y:G(P.x,P.z+2),a:PI,as:'cook'}])
+ const folk=makeFolk(kit,sitePeople('fleche',kit.ground))
  const cloth=pennants(flags);root.add(cloth.o)
  const spot=glowball(0xffd27a,2.6);root.add(spot);spot.visible=false
  const archers=new Map(folk.all.filter(q=>q.o.kind==='archer').map(q=>[q.o.id,q]))

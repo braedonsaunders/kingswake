@@ -1,3 +1,4 @@
+import {child} from '../shared/citizens.js'
 // People are solid. Whoever you walk into, you walk into: you slide round them,
 // they give a little, and some of them have something to say about it.
 import {gossip,local,parts} from '../shared/gossip.js'
@@ -87,7 +88,14 @@ export function makeCrowd(g){
   },
   // Word from the server that somebody who lives here was hit.
   struck(m){
-   const r=g.towns?.struck(m);if(!r)return
+   const r=m.index!=null&&g.towns?.struck(m)
+   if(!r){
+    if(!m.key)return
+    const q=dweller(m.key);q?.strike(g.clock)
+    const at={...m.at,y:m.at.y+1.3}
+    g.sound.emit('thump',{at,v:1})
+    g.sound.bark('folk','hurt',{id:q?.voice||0,at,rank:2,rest:.6});return
+   }
    const at={x:r.x,y:r.y+1.3,z:r.z},who=r.actor
    g.sound.emit(m.tool==='sword'||m.tool==='axe'?'flesh':'thump',{at,v:1.1});if(r.done==='down')g.sound.emit('collapse',{at,delay:.5})
    g.sound.bark('folk',r.done,{id:who.voice,at,rank:2,rest:.6,delay:r.done==='down'?1.1:.05})
@@ -96,7 +104,7 @@ export function makeCrowd(g){
   // The people out at the landmarks answer to nobody's watch, but they feel it.
   swing(){
    const q=g.walker;if(!q)return
-   for(const b of gather())if(b.who.strike&&b.who.o){const x=b.x-q.x,z=b.z-q.z,d=hypot(x,z);if(d<2.1&&(x*sin(q.yaw)-z*cos(q.yaw))/d>.6){
+   for(const b of gather())if(b.who.strike&&b.who.o&&!child(b.who.o)){const x=b.x-q.x,z=b.z-q.z,d=hypot(x,z);if(d<2.1&&(x*sin(q.yaw)-z*cos(q.yaw))/d>.6){
     b.who.strike(g.clock);const at={x:b.x,y:b.y+1.3,z:b.z};g.sound.emit('thump',{at,v:1.1});g.sound.bark('folk','hurt',{id:b.voice,at,rank:2,rest:.6});return}}
   },
   // How far it is to the nearest of them, in front.

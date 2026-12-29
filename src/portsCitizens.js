@@ -1,8 +1,6 @@
 import {armedTool} from '../shared/arms.js'
-import {keeperOf} from '../shared/keepers.js'
 import * as T from 'three'
 import {reaction} from '../shared/justice.js'
-import {realmNPC} from '../shared/realm.js'
 import {Mason,sides,tau,brass,gilt,honey,oak,lime} from './portsMason.js'
 import {has,size,single} from './props.js'
 import {band,lathe,norm} from './timbers.js'
@@ -19,39 +17,8 @@ import {visage,likeness} from './visages.js'
 
 const {hypot,sin,cos,min,max,atan2,PI}=Math
 
-// Who plays each named resident: court, market and local.
-export const folk={
- west:'captain merchant goodwife',oak:'rover crone deckhand',veil:'goodwife clerk crone',
- thorn:'lord maid docker',cairn:'captain cook deckhand',elm:'lord goodwife merchant',
- lamp:'abbess sailor maid',saint:'abbess clerk smith',salt:'captain cook goodwife',
- kiln:'crone docker maid',rook:'captain clerk elder',white:'elder deckhand goodwife',
- crown:'abbess lord maid',bell:'captain smith crone',pine:'rover goodwife docker',
- tarn:'deckhand sailor maid',drift:'merchant sailor deckhand',ash:'captain elder deckhand'
-}
-const women=new Set(['captain','goodwife','crone','deckhand','maid','abbess'])
-const roles=['court','market','local']
-const crowds={settler:['goodwife','sailor','maid','docker','deckhand','clerk','crone','rover'],smith:['smith','docker','cook','sailor'],merchant:['merchant','clerk','lord','elder'],guard:['guard']}
-const seen=new WeakMap()
-function look(d,npc,kind,i,stall){
- if(npc){
-  const at=folk[d.port.id].split(' ')[roles.indexOf(npc.role)]||'sailor'
-  return {name:realmNPC(d.port.id,npc.role).name,kind:'settler',as:present(at,women.has(at)),size:women.has(at)?.95:1}
- }
- const host=stall?.host&&keeperOf(d.port.id)
- if(host)return {name:host.name,kind:'merchant',as:present(host.as,women.has(host.as)),size:women.has(host.as)?.97:1.02,dye:host.dye}
- if(stall?.rival)return {name:stall.rival.name,kind:'settler',as:present(stall.rival.as,women.has(stall.rival.as)),size:stall.rival.id==='bell'?1.09:women.has(stall.rival.as)?.95:1,dye:stall.rival.dye}
- // Nobody in the street wears the face of somebody with a name here, and
- // nobody walks about with three brothers if there is anybody else to be.
- const known=folk[d.port.id].split(' '),pool=stall?.angler?['sailor','docker','deckhand','crone']:stall?.host?['cook','goodwife','merchant']:crowds[kind]
- let count=seen.get(d);if(!count)seen.set(d,count={by:{},of:new Map()})
- const free=pool.filter(w=>!known.includes(w)),k=Math.abs(d.seed+i),list=free.length?free:pool
- let at=count.of.get(i)
- if(!at){
-  at=list.map((w,j)=>({w,n:(count.by[w]||0)*10+(j*7+k*3)%list.length})).sort((a,b)=>a.n-b.n)[0].w
-  count.of.set(i,at);count.by[at]=(count.by[at]||0)+1
- }
- return {kind,as:present(at,women.has(at)),size:(women.has(at)?.94:.99)+(k*7%5)*.014}
-}
+import {profileOf,women,folk} from '../shared/citizens.js'
+export {folk}
 // Something from the library in a hand: held at its handle, hanging or upright.
 function carry(group,side,name,x,y,z,{a=0,pitch=0,roll=0,s=1}={}){
  const m=single(name)
@@ -134,14 +101,14 @@ function holdCards(group){
  fan.position.set(0,-.09,-.05);fan.rotation.set(-1.15,PI,0);group.getObjectByName('hand1').add(fan)
  for(let k=0;k<7;k++)card(group,k<3?deckBack:deckFace,-.24+k*.085,.892+.0008*k,-.62-.1*(k%2)+(k<3?-.13:0),-PI/2,0,.2*sin(k*9))
 }
-function outfit(site,group,i,look,npc,palette,stall){
+function outfit(site,group,i,look,npc,palette,stall,successor){
  const work=stall?'':npc?.role==='local'?trades[site.d.port.id]:
   look.kind==='settler'&&!npc?['basket','line','','sack','fish','','bucket'][(i+Math.abs(site.d.seed))%7]:''
  const body=group.children[0]
  const dye=npc?.role==='market'&&site.d.port.id==='crown'?0x203a68:
   look.kind==='guard'?site.l.dye:npc&&i<1?null:[null,site.l.dye,site.l.trim,0xd59241,0x5a788c,0xa4422a,0x77873e][(i*3+Math.abs(site.d.seed))%7]
  // Whoever has a name keeps the clothes they are known by.
- const hat=dressed(group,look.as,npc?visage(look.name,look.as):stall?.rival||stall?.host?likeness(look.name,look.as,look.dye):look.kind==='guard'?dye:clothes(look.as,seeded((Math.abs(site.d.seed)*31+i*977+13)>>>0)),npc||stall?.host||stall?.rival?look.name:'')
+ const hat=dressed(group,look.as,npc?visage(look.name,look.as):stall?.rival||stall?.host?likeness(look.name,look.as,look.dye):look.kind==='guard'?dye:clothes(look.as,seeded((Math.abs(site.d.seed)*31+i*977+13+successor)>>>0)),npc||stall?.host||stall?.rival?look.name:'')
  if(stall?.rival)holdCards(group)
  else if(stall?.guest)carry(group,1,['tankard','mug'].find(has),0,-.15,-.06,{a:PI/2})
  if(work)tradeTool(group,work,dye??site.l.dye,palette)
@@ -231,16 +198,17 @@ function barCloth(group){
  mesh.name='Bar cloth';mesh.receiveShadow=true;group.add(mesh)
  return mesh
 }
-export function actor(site,i,palette){
+export function actor(site,i,palette,successor=0){
  const d=site.d
  const npc=d.npc[i],path=d.paths[i-d.npc.length]
  const stall=site.vendors[i-d.npc.length-d.paths.length]
  const fishing=stall?.angler
- const profile=look(d,npc,path?.kind||(stall?.host?'smith':stall?.guest||fishing?'settler':'merchant'),i,stall),{kind}=profile
+ const profile=profileOf(d,npc,path?.kind||(stall?.host?'smith':stall?.guest||fishing?'settler':'merchant'),i,stall),{kind}=profile
+ profile.as=present(profile.as,women.has(profile.as))
  const {group,update,grasp,speak}=makePerson(kind,profile.as,false,kind==='guard'?'halberd':undefined)
  site.root.add(group)
  const rag=stall?.host?barCloth(group):null
- const {freeHand,dispose}=outfit(site,group,i,profile,npc,palette,stall)
+ const {freeHand,dispose}=outfit(site,group,i,profile,npc,palette,stall,successor)
  const body=group.children[0]
  const chest=group.getObjectByName('chest'),head=group.getObjectByName('head')
  const carry=group.getObjectByName('arm1'),wrist=group.getObjectByName('hand1'),forearm=group.getObjectByName('elbow1')
@@ -277,7 +245,7 @@ export function actor(site,i,palette){
  let held=null,lag=0,seenAt=0,regard=null,parts=null,waved=''
  let fear=0,bearing=0,startled=-10,busy=0,doing='',side=1,blow=null,sore=-99,pace=.74,px=0,pz=0
  const lady=women.has(profile.as)
- return {group,speak,dispose(){rag?.material.dispose();dispose()},index:i,women:lady,role:npc?'npc':stall?.host?'host':stall?.rival?'rival':'',hail:(secs,at,o={})=>{
+ return {group,successor,speak,dispose(){rag?.material.dispose();dispose()},index:i,women:lady,role:npc?'npc':stall?.host?'host':stall?.rival?'rival':'',hail:(secs,at,o={})=>{
    // Whoever is minding a line, a pot or a spear does it with the hand that is left.
    const free=fishing||guest||stall?1:loaded||kind==='guard'?1:2;waved=o.gesture||chooseGesture(kind==='guard'?'guard':fishing?'angler':o.manner,kind==='guard'?0:free,waved)
    regard={secs,smile:o.smile??.6,k:regard?.k||0,side:free<2?-1:1,gesture:waved};held={secs,left:secs,busy:gestures[waved][0]+.2}},as:profile.as,voice:(lady?3:0)+i%3,

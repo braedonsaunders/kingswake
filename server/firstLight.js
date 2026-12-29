@@ -1,10 +1,12 @@
+import {absent,townKey} from '../shared/citizens.js'
 import {townAt} from '../shared/lakeside.js'
 import {reward as award} from './goods.js'
 // A boat for a button. See shared/firstLight.js for the story.
 import {gift,waiting,lotTalk} from '../shared/firstLight.js'
 export function firstAction(world,p,a){
  if(!waiting(p)||!p.travel||p.district!=='west'||p.travel.swim||p.travel.row||p.travel.deck)return
- const q=p.travel,o=townAt(world.atlas,q.x,q.z)?.npc.find(n=>n.role==='market')
+ const q=p.travel,town=townAt(world.atlas,q.x,q.z),o=town?.npc.find(n=>n.role==='market')
+ if(o&&absent(world.w,townKey('west',town.npc.indexOf(o))))return
  if(!o||Math.hypot(o.x-q.x,o.z-q.z)>5.5||Math.abs(o.y-q.y)>3)return
  const page=lotTalk.nodes[p.first.page||'first']
  if(a.op==='talk'){

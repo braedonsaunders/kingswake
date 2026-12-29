@@ -1,3 +1,4 @@
+import {trafficNear} from './marine.js'
 import {fighters} from '../shared/combat.js'
 import {newItem} from '../shared/kit.js'
 import {shipOf,steamAt} from '../shared/steamers.js'
@@ -61,20 +62,26 @@ export function leaveLoot(world,e,goods){
  const {w}=world,v=w.province,bags=v.loot??=[],id=++w.serial
  const by=e.name||fighters[e.kind]?.name||'Watchman',d=e.deck
  const wet=!d&&e.y<0
- const position={x:e.x,y:wet?0:e.y,z:e.z,wet}
+ const position={x:e.x,y:wet?0:e.y,z:e.z,wet,boat:e.boat}
  if(d)position.deck={id:d.id,x:d.x,y:d.y,z:d.z,hull:d.hull}
  const kind=e.beast?(e.kind==='deer'?e.index?'doe':'buck':e.kind):e.civilian?'settler':e.maxHp?'vanguard':e.kind||'bandit'
  const deck=d&&deckPose(world,d)
- const b={id,by,kind,actor:e.id,at:w.time,scale:e.scale,as:e.as,port:e.maxHp?e.port:undefined,
+ const b={id,by,kind,actor:e.id,at:w.time,scale:e.scale,as:e.as,seed:e.seed,port:e.maxHp?e.port:undefined,
   beast:e.beast,angle:e.beast?-e.yaw:(e.angle||0)+(deck?.yaw||0),...position}
  const surface=wet||e.beast?position:place(world,e,bags)
- const bag={id,by,body:true,beast:e.beast,until:w.time+DAY,...surface,...(goods?{goods}:spoils(e,id))}
+ const bag={id,by,body:true,beast:e.beast,until:w.time+DAY,...(e.boat?position:surface),...(goods?{goods}:spoils(e,id))}
  bags.push(bag)
  const bodies=v.bodies??=[]
  bodies.push(b)
  return bag
 }
 function carryBody(world,b){
+ if(b.boat){
+  const s=trafficNear(world,b).find(o=>o.key===b.boat.id)
+  if(s)Object.assign(b,toWorld(s,b.boat.x,b.boat.z),{turn:b.boat.yaw-s.yaw})
+  else{delete b.boat;b.y=0;b.wet=true}
+  return
+ }
  const d=b.deck
  if(!d)return
  const s=world.w.province.damageAtSea?.['s'+d.id]?.sunk!=null?null:deckPose(world,d)

@@ -11,7 +11,8 @@ const grey=[0x8f7f6d,0x9a8973,0x847463,0xa08c74],earth=0x5d4531
 const pick=(l,r)=>l[r()*l.length|0]
 
 // How far it is from here to the nearest path that people use.
-export const offPath=(d,x,z)=>{let n=99;for(const [ax,az,bx,bz] of d.lanes){const u=bx-ax,v=bz-az,t=max(0,min(1,((x-ax)*u+(z-az)*v)/(u*u+v*v||1)));n=min(n,hypot(ax+u*t-x,az+v*t-z))}return n}
+import {offPath} from '../shared/streetYards.js'
+export {offPath}
 // Washing: cut in strips, each from one width to another as it goes down, and
 // hung in folds that open towards the hem. The wind has the same side of all of it.
 const cut={

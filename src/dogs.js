@@ -61,7 +61,7 @@ export function makeDogs(g,{send,note}){
   if(!on){if(!g.scenery)return;on=arrive(t);if(!on)return}
   const o=on,me=t.local(q.x,q.z),dx=me.x-o.x,dz=me.z-o.z,far=hypot(dx,dz),level=abs(q.y-o.y)<1.6
   if(g.clock-(o.asked||-9)>2){o.asked=g.clock;o.wet=weatherAt(g.w.time,q.x,q.z).rain>.3}
-  const scared=armedTool(g.p.tool)&&far<7,want={},follow=g.clock-o.heel<150&&!q.swim&&!g.p.flight,still=g.pace<.05
+  const scared=o.fright>g.clock||armedTool(g.p.tool)&&far<7,want={},follow=g.clock-o.heel<150&&!q.swim&&!g.p.flight,still=g.pace<.05
   let speed=0
   if(petting){
    const k=g.clock-petting.at
@@ -72,7 +72,7 @@ export function makeDogs(g,{send,note}){
    if(k>petting.for||far>2.6)petting=null
   }else if(scared){
    // Something bright has come out. Best seen from further off.
-   const s=step(o.x-dx/far*2,o.z-dz/far*2,4,dt);speed=max(0,s);want.graze=.15;o.mode='stand';o.until=g.clock+3;o.path=null
+   const s=step(o.x-dx/max(far,.001)*2,o.z-dz/max(far,.001)*2,4,dt);speed=max(0,s);want.graze=.15;o.mode='stand';o.until=g.clock+3;o.path=null
   }else if(follow&&far<26){
    // To heel. Not strictly to heel, but in the general direction of it.
    const side=o.side??=o.rnd()<.5?-1:1,c=cos(-q.yaw+t.yaw),s=sin(-q.yaw+t.yaw),gap=still?1.35:1.5
@@ -144,7 +144,12 @@ export function makeDogs(g,{send,note}){
  let bent=0
  // For the hand: how far it has come, how long it has been there, and how far off the head is.
  const hand=()=>{if(!petting)return null;const t=g.clock-petting.at,k=min(1,max(0,(t-.75)*2.6))*min(1,max(0,(petting.for-.25-t)*3));return k>0?{k:k*k*(3-2*k),t,far:max(.55,on.d-.16),size:on.c.size||1}:null}
- return {update,near,use,hand,event,lean,leave,verb:()=>known()?'Pet '+on.c.name:'Pet the dog',heel:()=>!!on&&g.clock-on.heel<150&&on.d<6,
+ return {update,near,use,hand,event,lean,leave,startle(ray,range){
+   if(!on||!on.dog.group.visible)return false
+   const p=at(),v=ray.origin.clone().set(p.x,on.y+.46,p.z)
+   if(ray.distanceToPoint(v)>.62||v.distanceTo(ray.origin)>range+.36)return false
+   petting=null;on.fright=g.clock+3;on.heel=-999;sound('dog-whine',1);return true
+  },verb:()=>known()?'Pet '+on.c.name:'Pet the dog',heel:()=>!!on&&g.clock-on.heel<150&&on.d<6,
   bodies:()=>on&&on.dog.group.visible?[{...at(),y:on.y,r:.24,who:on,still:true}]:[],count:()=>Object.keys(g.p.dogs||{}).length,of:allDogs.length,
   state:()=>on&&{id:on.c.id,mode:on.mode,d:on.d,x:on.x,z:on.z,v:on.v,petting:!!petting}}
 }

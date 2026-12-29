@@ -1,3 +1,4 @@
+import {absent,townKey} from '../shared/citizens.js'
 import {keeperOf,prices,dry,barTalk,cardTalk} from '../shared/keepers.js'
 import {rivalAt} from '../shared/rivals.js'
 import {siteById} from '../shared/sites.js'
@@ -12,7 +13,7 @@ export function makeKeeper(g,{converse,send,note,resume,names}){
  innName=id=>names[id]
  const way=(x,z)=>{const q=g.walker,d=hypot(x-q.x,z-q.z);return (d>950?(d/1000).toFixed(1)+' km ':round(d/50)*50+' m ')+['north','north-east','east','south-east','south','south-west','west','north-west'][round(atan2(x-q.x,q.z-z)/PI*4+8)%8]+' of here'}
  let on=null,last=null,told=''
- const bar=()=>{const t=g.townAt?.(),l=t?.lots.find(l=>l.room);if(!l)return null;const v=g.towns?.vendor?.(t.port.id);return {t,l,...t.world(l.x+l.room.bar.x,l.z-1.243),y:l.y,index:v}}
+ const bar=()=>{const t=g.townAt?.(),l=t?.lots.find(l=>l.room);if(!l)return null;const v=g.towns?.vendor?.(t.port.id);if(absent(g.w,townKey(t.port.id,v)))return null;return {t,l,...t.world(l.x+l.room.bar.x,l.z-1.243),y:l.y,index:v}}
  // Across the counter, and looking at them.
  function near(){
   const q=g.walker;if(!q||q.swim||q.lift||g.p.flight)return null

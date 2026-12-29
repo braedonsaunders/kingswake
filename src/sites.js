@@ -1,3 +1,4 @@
+import {absent} from '../shared/citizens.js'
 import * as T from 'three'
 import {Mason,pigments} from './portsMason.js'
 import {atmosphere} from './portsAir.js'
@@ -93,6 +94,7 @@ export function makeSites(scene,chart,g,quality){
   for(const s of sites){
    if(Math.abs(s.x-q.x)>s.r+4||Math.abs(s.z-q.z)>s.r+4)continue
    for(const m of s.marks){
+    if(absent(g.w,s.id+'.'+m.id))continue
     if(!!m.deep!==!!deep||!reachMark(q,s,m))continue
     if(m.once&&!m.empty&&state().found[s.id+'.'+m.id])continue
     if(m.when&&!m.when(state(),night)||s.build==='balloon'&&g.balloons.away(s.id))continue

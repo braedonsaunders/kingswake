@@ -3,8 +3,7 @@
 // out the other, and chop the third. This works out who, when and where, for
 // the crowd to put there.
 import {streetRandom as seeded,plot} from '../shared/streets.js'
-import {offPath} from './portsYards.js'
-import {size} from './props.js'
+export const offPath=(d,x,z)=>{let n=99;for(const [ax,az,bx,bz] of d.lanes){const u=bx-ax,v=bz-az,t=max(0,min(1,((x-ax)*u+(z-az)*v)/(u*u+v*v||1)));n=min(n,hypot(ax+u*t-x,az+v*t-z))}return n}
 const {PI,sin,cos,hypot,atan2,min,max,abs,floor,round}=Math
 const DAY=2400
 const measure=points=>{const run=[0];for(let k=1;k<points.length;k++)run.push(run[k-1]+max(.001,hypot(points[k][0]-points[k-1][0],points[k][1]-points[k-1][1])));return {points,run,length:run.at(-1)}}
@@ -30,7 +29,7 @@ function network(d){
  const reach=a=>{const from=new Map([[a,0]]),todo=[a];for(const n of todo)for(const m of n.to)if(!from.has(m)){from.set(m,from.get(n)+hypot(m.x-n.x,m.z-n.z));todo.push(m)}return from}
  return {nodes,route,reach,at:(x,z)=>nodes.get(key(x,z))}
 }
-export function* neighbours(d,{men,wives,young,scenes,deal,dress}){
+export function* neighbours(d,{men,wives,young,scenes,deal,dress,size}){
  const list=[],goods=[],bodies=[],homes=d.lots.filter(l=>l.use==='outskirts');if(!homes.length)return {list,goods,bodies}
  const rnd=seeded((d.seed^0x2c1b3c6d)>>>0),net=network(d),open=(x,z)=>{const w=d.world(x,z);return !d.blocked(w.x,w.z)&&d.level(x,z)>.3},rolls=()=>.97+rnd()*.07
  const hands=['docker','sailor','smith','elder'],yards=[],doors=[]

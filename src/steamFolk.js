@@ -1,3 +1,4 @@
+import {muster,station,relief,passengerAt} from '../shared/steamCrew.js'
 import {armedTool} from '../shared/arms.js'
 import {seeded} from '../shared/rules.js'
 import {hourOf} from '../shared/attend.js'
@@ -16,10 +17,7 @@ export function makeSteamFolk(g,throng,quality){
  const hats={captain:{name:'peaked',tint:null,lean:0},purser:{name:'peaked',tint:null,lean:.03},gambler:{name:'topper',tint:null,lean:-.09},steward:null}
  function crewOf(l){
   const n=l.s.n*61+11,o={id:l.s.id,all:[],seats:new Map()};let i=0
-  const add=(role,as,at,clip,prop)=>{const e={role,at,clip,who:make(as,n+i++*17,prop,hats[role]),as};o.all.push(e);return e}
-  add('captain','captain',crew.captain,'wheel');add('steward','cook',crew.steward,'browse');add('aunt','crone',crew.aunt,'sit');add('gambler','merchant',crew.gambler,'dine')
-  add('fiddler','rover',crew.fiddler,'fiddle','fiddle');add('player','sailor',{...band[1],l:1},'lute','lute')
-  add('purser',lady(l.s.id)?'maid':'clerk',null,'tally');add('hand','sailor',{x:4.5,z:-5.3,l:0,a:-PI/2},'idle');add('hand','deckhand',{x:-1.9,z:-15.6,l:0,a:2.4},'mend')
+  for(const m of muster(l.s.id))o.all.push({...m,who:make(m.as,n+i++*17,m.prop,hats[m.role])})
   return o
  }
  const drop=o=>{for(const e of o.all)e.who.leave();for(const e of o.seats.values())e.who.leave();sets.delete(o.id)}
@@ -38,7 +36,7 @@ export function makeSteamFolk(g,throng,quality){
    // A look, now and then, and not from everybody: the rest have seen it.
    const glance=(e,k,every=7)=>{if(t>(e.look??0)){e.look=t+every*(.6+k);if(k<.4)e.who.greet?.({secs:1.2+k*3,smile:0,gesture:'none'})}}
    for(const e of o.all){
-    if(lost(l.s.id,e.role)){e.who.hide();e.gone=true;continue}
+    if(lost(l.s.id,e.key)){e.who.hide();e.gone=true;continue}
     if(e.role==='purser'){
      const k=purser(l.s.id,fear&&!fear.end?fear.at:time);e.way=(e.way||0)+(k.walks?dt*1.15:0);e.k=k
      // Back to the books from wherever it was that they stood still.
@@ -49,7 +47,7 @@ export function makeSteamFolk(g,throng,quality){
      if(loud){put(e,e.px,e.pz,y,facing(e,k.a,dt),'crouch',t,null);continue}
      put(e,e.px,e.pz,y,facing(e,e.late?atan2(-(k.x-e.px),-(k.z-e.pz)):k.a,dt),k.walks||e.late?'walk':k.in?'tally':'gaze',k.walks||e.late?(e.way+=e.late?dt*1.5:0):t,k.in?undefined:null);continue
     }
-    const at=e.at,y=at.l===0?max(Y0,sheer(at.z)):floorY[at.l],r=apart(at.x,at.z,y);let clip=e.clip,a=at.a,x=at.x,z=at.z,prop
+    const at=station(l.s.id,e,st,time),y=at.l===0?max(Y0,sheer(at.z)):floorY[at.l],r=apart(at.x,at.z,y);let clip=relief(st,e.key,time)?'wheel':e.clip,a=at.a,x=at.x,z=at.z,prop
     if(e.role==='captain'&&abs(s.speed)<.2)clip='gaze'
     if((e.role==='fiddler'||e.role==='player')&&(hour<430||hour>1560)){e.who.hide();e.gone=true;continue}
     e.gone=false
@@ -72,7 +70,7 @@ export function makeSteamFolk(g,throng,quality){
     const {i,key,as}=p,id=i+'/'+key;if(lost(l.s.id,id))continue
     seen_.add(i)
     let e=o.seats.get(i);if(!e||e.key!==key){e?.who.leave();e={i,key,id,as,p,who:make(as,p.seed)};o.seats.set(i,e)}
-    if(p.dance!=null){const d=p.dance,[x,z]=dancers[d],u=t*.55+d*1.6;put(e,x+.35*sin(u),z+.3*cos(u*1.3),floorY[1],u*.8,'dance');continue}
+    if(p.dance!=null){const at=passengerAt(l.s.id,p,st,time);put(e,at.x,at.z,at.y,at.a,'dance');continue}
     const c=p.place,y=c.l===0?max(Y0,sheer(c.z)):floorY[c.l],w=whereabouts(l.s.id,p,fear,time),low=seated.has(c.clip)
     if(w){
      // The clock comes ten times a second; feet go on between its ticks.

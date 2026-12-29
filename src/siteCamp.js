@@ -1,3 +1,4 @@
+import {sitePeople} from '../shared/sitePeople.js'
 import * as T from 'three'
 import {Mason,tau,brass,iron,gilt} from './portsMason.js'
 import {boulder,log,shingles,cabin,crib,dock,rowboat,sign,lanternLine,campfire,bench,peeled,grey} from './backwoods.js'
@@ -207,16 +208,7 @@ export function* camp(kit){
  yield
  // --- everybody
  const lute=has('lute')?'lute':null
- const folk=makeFolk(kit,[
-  {id:'host',x:-3.2,z:-30.4,y:.32,a:0,as:'goodwife',dye:0x7a3f2c,size:.97},
-  {id:'shipwright',x:B.x-2.35,z:B.z+1.4,y:B.y,a:-PI/2,as:'elder',pose:'tend',turns:true,holds:[[-1,'plane',.02,-.12,-.05,PI/2,0,0,1]]},
-  {id:'cook',x:fry.x-.1,z:fry.z-1.35,y:0,a:0,as:'cook',pose:'tend',turns:true,holds:[[-1,'spoon',0,-.1,-.05,0,.4,0,1.6]]},
-  {id:'guide',x:-6.4,z:38.4,y:dockTop-.0,a:0,as:'archer',pose:'sit',sits:.5,dye:0x3f5f4a},
-  {id:'fiddler',x:fry.x-1.6,z:fry.z+3.4,y:0,a:PI-.3,as:'sailor',pose:'fiddle',dye:0x5a3a5e,when:(g,n)=>n>.3},
-  {id:'dancer',x:fry.x+1.2,z:fry.z+3.2,y:0,a:-.6,as:'maid',pose:'dance',when:(g,n)=>n>.3},
-  {id:'eater1',x:fry.x-5.85,z:fry.z+.2,y:0,a:PI/2,as:'merchant',pose:'sit',sits:.5},{id:'eater2',x:fry.x-4.15,z:fry.z-1.2,y:0,a:-PI/2,as:'deckhand',pose:'sit'},{id:'eater3',x:fry.x+5.25,z:fry.z+1.3,y:0,a:-PI/2,as:'docker',pose:'sit',dye:0x2f5d6b},
-  {id:'guest',x:5.2,z:-29.95,y:.18,a:-.2,as:'clerk',pose:'sit'},{id:'drinker',x:2.2,z:-36.2,y:.32,a:PI,as:'rover',pose:'sit'}
- ])
+ const folk=makeFolk(kit,sitePeople('camp',kit.ground))
  // A neighbour who does not pay.
  const bear=makeBeast('bear',{scale:1.02,seed:4});root.add(bear.group);bear.group.visible=false
  // Fell out of her at breakfast.

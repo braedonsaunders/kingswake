@@ -257,7 +257,7 @@ function box(world,p,a){
  const id=d.id,b=page(w,id),given=b.white>now,loud=given||b.alarm&&b.alarm.until>now,day=today(now),reply=(op,o)=>world.emit({type:'steam',id,op,only:p.id,...o})
  if(b.box===day)return reply('empty')
  // Once is a mistake. Twice, with him looking, is a robbery.
- const he=purser(id,now);if(!loud&&(he.in||he.near)){const again=b.seen>now-300;b.seen=now;reply('seen',{again});if(again){b.seen=0;alarm(world,p,id,'caught');wanted(world,p,1,'steamer')}return}
+ const he=purser(id,now);if(!b.lost?.includes('purser')&&!loud&&(he.in||he.near)){const again=b.seen>now-300;b.seen=now;reply('seen',{again});if(again){b.seen=0;alarm(world,p,id,'caught');wanted(world,p,1,'steamer')}return}
  if(a.force===true){if(!loud)return;if(w.province.enemies.some(e=>e.group==='steam:'+id&&e.hp>0))return tell(world,p,'Not while the guards are up')}
  else{
   const c=a.code;if(!Array.isArray(c)||c.length!==3||!c.every(Number.isInteger))return
@@ -277,7 +277,7 @@ function box(world,p,a){
 }
 function purse(world,p,a){
  const d=deckOf(p),{w}=world,i=a.i;if(!d||!Number.isInteger(i)||i<0||i>=places.length||!armedTool(p.tool))return
- const b=page(w,d.id),day=today(w.time),who=roster(d.id,poseOf(world,d.id),w.time).find(e=>e.i===i);if(!who)return
+ const b=page(w,d.id),day=today(w.time),who=roster(d.id,poseOf(world,d.id),w.time).find(e=>e.i===i);if(!who||b.lost?.includes(i+'/'+who.key))return
  // Wherever they have run to by now.
  const s=whereabouts(d.id,who,b.fear,w.time)||spot(places[i]);if(hypot(s.x-d.x,s.z-d.z)>3||abs(d.y-s.y)>1.2)return
  if(b.day!==day){b.day=day;b.purse=[]}
@@ -314,6 +314,7 @@ export function steamAction(world,p,a){
  if(a.op==='purse')return purse(world,p,a)
  // Whoever has the ship has the captain, and the captain does as they are told.
  if(a.op==='order'){
+  if(page(w,d.id).lost?.includes('captain'))return
   const c=crew.captain,b=page(w,d.id),now=w.time;if(!b.alarm||!armedTool(p.tool)&&b.alarm.by!==p.id||hypot(c.x-d.x,c.z-d.z)>3.6||abs(d.y-Y2)>1)return
   if(w.province.enemies.some(e=>e.group==='steam:'+d.id&&e.hp>0))return tell(world,p,'Not while the guards are up')
   if(a.go===true){b.alarm.until=now-1;return say(world,d.id,'order',{by:p.id,go:true})}
@@ -325,6 +326,7 @@ export function steamAction(world,p,a){
   Object.assign(d,{x:GATE.x-1.2,z:GATE.z,y:Y0});place(world,p);return send(world,p)
  }
  if(a.op==='supper'){
+  if(page(w,d.id).lost?.includes('steward'))return
   const c=crew.steward;if(hypot(c.x-d.x,c.z-d.z)>4||abs(d.y-Y1)>1)return
   if(p.hp>=100&&p.food>99&&(p.fed||0)>w.time+30)return tell(world,p,'You could not eat another thing')
   if(p.gold<supper)return tell(world,p,'Supper is '+supper+' crowns')
@@ -365,6 +367,14 @@ export function tickSteamers(world){
  for(const id in all){
   if(land.damageAtSea?.['s'+id]?.sunk!=null){lower(world,id);delete all[id];continue}
   const b=all[id],riders=[...world.active.values()].filter(p=>p.travel?.deck?.id===id)
+  if(b.lost){
+   const s=poseOf(world,id)
+   if(!s.port)b.leftPort=null
+   if(now>=b.relieveBy||s.port&&s.port!==b.leftPort){
+    for(const token of b.lost)if(land.casualties)delete land.casualties['steam.'+id+'.'+token]
+    delete b.lost;delete b.relief;delete b.relieveBy;delete b.leftPort
+   }
+  }
   if(b.found&&now>=b.found.at){
    const p=world.active.get(b.found.by);delete b.found;const L=p&&(p.line??={});if(L){L.barred=now+DAY;wanted(world,p,2,'steamer')}
    if(p&&p.travel?.deck?.id===id)alarm(world,p,id,'box');else say(world,id,'missed',{by:p?.id})
@@ -372,10 +382,10 @@ export function tickSteamers(world){
   if(b.alarm){
    const up=land.enemies.some(e=>e.group==='steam:'+id&&e.hp>0)
    if(up&&riders.length&&b.alarm.until-now<30)b.alarm.until=now+30
-   if(riders.length&&b.until-now<12&&b.alarm.until>now)b.until=now+12
+   if(!b.relief&&riders.length&&b.until-now<12&&b.alarm.until>now)b.until=now+12
    if(!riders.length&&!b.alarm.gone)b.alarm.gone=now
    if(riders.length)delete b.alarm.gone
-   if(now>b.alarm.until||b.alarm.gone&&now-b.alarm.gone>10){land.enemies=land.enemies.filter(e=>e.group!=='steam:'+id);delete b.alarm;delete b.held;if(b.fear)b.fear.end=now;b.until=b.wheel>now?b.wheel:min(b.until||0,now+1);say(world,id,'calm',{to:poseOf(world,id).to})}
+   if(now>b.alarm.until||b.alarm.gone&&now-b.alarm.gone>10){land.enemies=land.enemies.filter(e=>e.group!=='steam:'+id);delete b.alarm;delete b.held;if(b.fear)b.fear.end=now;b.until=max(b.relief||0,b.wheel>now?b.wheel:min(b.until||0,now+1));say(world,id,'calm',{to:poseOf(world,id).to})}
   }
   if(b.fear&&(!b.alarm&&now-(b.fear.end??b.fear.at)>75))delete b.fear
   if(b.sent&&now>=b.sent.at){
@@ -386,7 +396,7 @@ export function tickSteamers(world){
   }
   if(b.at&&lagOf(b,now)===0&&now>b.until){delete b.at;delete b.until;delete b.lag}
   if(b.ahead&&lagOf(b,now)===0){delete b.ahead;delete b.from;delete b.rush}
-  if(!b.at&&!b.ahead&&!b.alarm&&!b.fear&&!b.found&&!b.sent&&!(b.mend>now)&&!(b.angry>now)&&!(b.hailed>now)&&!(b.seen>now-300)&&!(b.fell>now)&&b.box!==today(now)&&b.day!==today(now))delete all[id]
+  if(!b.lost&&!b.at&&!b.ahead&&!b.alarm&&!b.fear&&!b.found&&!b.sent&&!(b.mend>now)&&!(b.angry>now)&&!(b.hailed>now)&&!(b.seen>now-300)&&!(b.fell>now)&&b.box!==today(now)&&b.day!==today(now))delete all[id]
  }
  // Nobody stands on a deck that has gone.
  const lost=e=>e.deck&&!e.deck.hull&&!all[e.deck.id]?.alarm;if(land.enemies.some(lost))land.enemies=land.enemies.filter(e=>!lost(e))

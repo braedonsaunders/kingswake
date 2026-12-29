@@ -1,3 +1,4 @@
+import {workerKey,absent} from '../shared/citizens.js'
 import {collect,feed} from './livestock.js'
 import {manages} from '../shared/goods.js'
 import {newStore,store,give,pay,exchange,unload} from './goods.js'
@@ -535,6 +536,7 @@ export function tickHolds(world){
    if(now>d.boat.in+d.boat.stay+(d.boat.in-d.boat.at)+2){d.boat=null;world.emit({type:'hold',op:'boat',id:h.id,boat:null})}
   }
   for(const q of d.kids?.length?[...d.folk,...d.kids]:d.folk){
+   if(absent(world.w,workerKey(h.id,q.id)))continue
    let m=c.minds.get(q);if(!m){c.start(q);m=c.minds.get(q)}
    if(q.held){if(now<q.held.e)continue;const lost=now-q.held.at;q.at=r1(q.at+lost);m.e+=lost;delete q.held;c.dirty.add(q)}
    if(now<m.e)continue

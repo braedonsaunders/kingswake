@@ -1,3 +1,4 @@
+import {sitePeople} from '../shared/sitePeople.js'
 import * as T from 'three'
 import {Mason,tau,brass,iron,gilt} from './portsMason.js'
 import {boulder,log,dock,rowboat,sign,lanternLine,campfire,bench,peeled,grey} from './backwoods.js'
@@ -101,23 +102,7 @@ export function* music(kit){
  // --- the band, the bank, and whoever is still upright
  const lute=has('lute')?[[1,'lute',.05,-.12,-.06,PI*.5,.2,1.2,1]]:[]
  const fid=()=>[[1,fiddle(palette),.02,-.14,.02,PI,-.5,.3,1],[-1,bowstick(palette),0,-.06,-.02,0,0,0,1]]
- const N=(g,n)=>n>.28,D=(g,n)=>n<=.28
- const face=(x,z)=>Math.atan2(S.x-x,S.z-z)
- const crowd=[],kinds=['sailor','goodwife','merchant','docker','maid','crone','elder','deckhand','clerk','rover','smith','cook','archer','lord'],dyes=[0x7a3f2c,0x2f5d6b,0x4d6b3a,0x5a3a5e,0xa57a2f,0x8a3a2a,null]
- for(const [i,s] of seats.entries())for(const e of [-1,0,1]){if(hash(i*3+e,2)<.45)continue;const x=s.x+cos(s.a)*e*1.05,z=s.z-sin(s.a)*e*1.05;crowd.push({id:'sit'+crowd.length,x,z,y:G(x,z)-.06,a:face(x,z),as:kinds[(i*5+e+3)%14],dye:dyes[(i+e+2)%7]||undefined,pose:hash(i,e+4)<.42?'clap':'sit',sits:.5,when:N,far:70});if(hash(i,e+4)<.42)Object.assign(crowd.at(-1),{y:G(x,z)-.02,x:x-sin(s.a)*.55*-1,z:z+cos(s.a)*.55*1})}
- for(let i=0;i<7;i++){const a=i*tau/7,x=3.6*sin(a),z=-11.6+2.5*cos(a);crowd.push({id:'step'+i,x,z,y:G(x,z),a:a+PI/2,as:kinds[(i*3+1)%14],dye:dyes[(i*2)%7]||undefined,pose:'dance',when:N,far:80,ring:[0,-11.6,a]})}
- const folk=makeFolk(kit,[
-  {id:'leader',x:-1.9,z:S.z-3.4,y:S.y,a:PI,as:'rover',dye:0x9b3d2c,pose:'lute',holds:lute,when:N,far:160},{id:'leader',x:-1.9,z:S.z-3.4,y:S.y,a:PI,as:'rover',dye:0x9b3d2c,when:D},
-  {id:'fid',x:1.6,z:S.z-2.6,y:S.y,a:PI-.2,as:'maid',dye:0x2f5d6b,pose:'fiddle',holds:fid(),when:N,far:160},
-  {id:'fid2',x:-4.2,z:S.z-.6,y:S.y,a:PI+.35,as:'elder',pose:'fiddle',holds:fid(),when:N,far:160},
-  {id:'sing',x:0,z:S.z-4.3,y:S.y,a:PI,as:'goodwife',dye:0xa57a2f,pose:'sing',when:N,far:160},
-  {id:'drums',x:3.2,z:S.z+2.45,y:S.y,a:PI,as:'smith',pose:'drum',sits:.5,when:N,far:160},
-  {id:'low',x:-3.1,z:S.z+1.65,y:S.y,a:PI+.25,as:'merchant',pose:'lute',sits:.5,holds:lute,when:N,far:160},
-  {id:'brewer',x:-19.3,z:-17.1,y:G(-19,-17),a:.5,as:'cook',dye:0x4d6b3a},{id:'baker',x:19.3,z:-17.1,y:G(19,-17),a:-.5,as:'crone'},
-  {id:'dancer',x:3.6,z:-8.2,y:G(3.6,-8.2),a:PI*.9,as:'docker',dye:0xa57a2f,when:N},{id:'sleeper',x:seats[1].x,z:seats[1].z,y:G(seats[1].x,seats[1].z)-.06,a:PI,as:'docker',dye:0xa57a2f,pose:'sit',when:D},
-  ...crowd,
-  ...boats.slice(0,6).map(([x,z,a,i])=>({id:'afloat'+i,x:x+.25*sin(a),z:z+.25*cos(a),y:-.22,a:face(x,z),as:kinds[(i*4+2)%14],dye:dyes[i%6]||undefined,pose:'sit',when:N,far:90}))
- ])
+ const folk=makeFolk(kit,sitePeople('music',kit.ground,{lute,fid}))
  const p=new T.Object3D(),drift=(i,t)=>{
   // Each goes out from the dock and round with the eddy of the bay.
   const s=2.4*i**.58,a=i*2.39996+t*.0042*(1+.4*hash(i,3)),r=11+s*3.1
@@ -126,7 +111,7 @@ export function* music(kit){
  return {
   update(o){
    folk.update({t:o.t,g:o.g,camera:o.camera,night:o.night})
-   if(o.night>.28)for(const q of folk.all)if(q.o.ring&&q.group.visible){const [cx,cz,a]=q.o.ring,k=a+o.t*.5;q.group.position.x=cx+2.7*sin(k);q.group.position.z=cz+2.7*cos(k);q.group.position.y=G(q.group.position.x,q.group.position.z);q.group.rotation.y=k-PI/2+PI}
+   if(o.night>.28)for(const q of folk.all)if(q.o.ring&&q.group.visible){const [cx,cz,a]=q.o.ring,k=a+o.g.w.time*.5;q.group.position.x=cx+2.7*sin(k);q.group.position.z=cz+2.7*cos(k);q.group.position.y=G(q.group.position.x,q.group.position.z);q.group.rotation.y=k-PI/2+PI}
    if(o.d<500)for(const f of out)f.bob(o.t)
    const n=min(most,44+o.read('lantern'));let j=0
    lanterns.visible=o.night>.12

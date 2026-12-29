@@ -1,3 +1,4 @@
+import {townKey,absent} from '../shared/citizens.js'
 import {footMark} from './waypoint.js'
 import {lootOffer,lootModels} from './loot.js'
 import {trap,thrown} from '../shared/weapons.js'
@@ -132,14 +133,18 @@ export async function crossing(g,view,api){
   const q=g.walker,town=townAt(chart,q.x,q.z)
   if(!town)return
   let best,range=5
-  for(const n of town.npc){
+  for(const [i,n] of town.npc.entries()){
+   if(absent(g.w,townKey(town.port.id,i)))continue
    const d=distance(q,n)
    if(d>range||Math.abs(q.y-n.y)>3)continue
    if(d>1.75&&Math.abs(wrap(Math.atan2(n.x-q.x,q.z-n.z)-q.yaw))>1.36)continue
    if(d>.9&&walled(town,q,n))continue
    range=d;best=n
   }
-  if(best)return {...best,...realmNPC(town.port.id,best.role)}
+  if(best){
+   const c=g.w.province.casualties?.[townKey(town.port.id,town.npc.indexOf(best))]
+   return {...best,...realmNPC(town.port.id,best.role),memory:c?.returned&&c.by===g.p.id}
+  }
  }
  // A thing at a landmark is read where it stands. Anything that moves or can
  // be carried away is asked of the server.
@@ -248,7 +253,7 @@ export async function crossing(g,view,api){
   const who=talk()
   if(who){
    const first=g.first.meets(who),tale=!first&&told(who.role)
-   add(1.05,who,{who,focus:true,text:first?'Talk to '+who.name:who.name+'  ·  '+(tale?'<em class="tale">'+tale.story.title+'</em>':who.title),go:()=>first?g.first.talk():tale?g.quests.talk(tale,()=>realm(who.role)):realm(who.role)})
+   add(1.05,who,{who,focus:true,text:first?'Talk to '+who.name:who.name+'  ·  '+(tale?'<em class="tale">'+tale.story.title+'</em>':who.title),go:()=>{if(who.memory)g.note('“I remember that blow. Keep your hands to yourself this time.”');return first?g.first.talk():tale?g.quests.talk(tale,()=>realm(who.role)):realm(who.role)}})
   }
   // The way out stays open whatever is coming down the street.
   // Only for somebody who has walked out to her, and never over the person

@@ -1,3 +1,4 @@
+import {outfit} from './wardrobe.js'
 import * as T from 'three'
 import {seeded} from '../shared/rules.js'
 import {watches} from '../shared/justice.js'
@@ -21,7 +22,9 @@ function rest(b,age){
   }}
  }
  const u=watches[b.port]&&uniform(b.actor,new T.Color(watches[b.port].colour).offsetHSL(0,-.22,-.08).getHex())
- const who=wear(makePerson(b.kind,u?.kind||b.as),b.actor??b.id,u?.look)
+ let look=u?.look
+ if(b.seed!=null){const r=seeded(b.seed%99991+1);r();look=outfit(b.as,r)}
+ const who=wear(makePerson(b.kind,u?.kind||b.as),b.actor??b.id,look)
  const floor=new T.Group()
  root.add(floor);floor.add(who.group)
  who.group.rotation.y=b.angle
@@ -74,6 +77,7 @@ export function remains(scene,g){
     g.steam.stand(k,k.x,k.y,k.z+1,along)
     o.rotation.y=Math.atan2(along.x-o.position.x,along.z-o.position.z)
    }else{
+    if(b.boat)o.rotation.y=b.turn||0
     o.position.set(b.x,b.y+(b.wet?.03*sin(g.clock*2+b.id):0),b.z)
    }
    a.advance(age,dt,d,g)

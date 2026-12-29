@@ -1,3 +1,4 @@
+import {sitePeople} from '../shared/sitePeople.js'
 import * as T from 'three'
 import {Mason,tau,brass,iron,gilt} from './portsMason.js'
 import {boulder,log,shingles,dock,crib,rowboat,sign,campfire,bench,falls,boil,cataract,pool,mist,flow,peeled,grey,lanternLine} from './backwoods.js'
@@ -219,8 +220,7 @@ export function* wasi(kit){
   const P=[[-11,-26],[-22,-25],[-28,-15],[-22,-4]].map(([x,z])=>{const q=G(x,z);log(b,[x,q-.6,z],[x,q+3.2,z],.08,{tint:peeled[3]});return [x,q+3.1,z]});for(let i=0;i<3;i++)lanternLine(b,P[i],P[i+1],6,{sag:.6,colours:[0xffb45e,0xffd58a,0xff8a4a],glow:1.5})
   lights.push({x:-11,y:12.4,z:-22,power:18,colour:0xff8f3c},{x:-18,y:13.6,z:-18,power:14},{x:-22,y:13.4,z:-10,power:12})
  }
- const folk=makeFolk(kit,[{id:'keeper',x:-12.6,z:-18.2,y:G(-12.6,-18.2),a:0,as:'crone',dye:0x2f5d6b},
-  ...[[0,2.4,3.4],[0,4.6,3.2],[0,.6,3.3],[1,2.2,2.5],[1,5,2.4],[2,1.2,2]].map(([i,a,r],k)=>{const o=basins[i];return {id:'soak'+k,x:o.x+(r-.1)*sin(a),z:o.z+(r-.1)*cos(a),y:o.y-1.02,a:a+PI,as:['docker','goodwife','merchant','elder','sailor','cook'][k],pose:'sit'}})])
+ const folk=makeFolk(kit,sitePeople('wasi',kit.ground))
  return {update(o){flow(o.t);spray.day(o.day);steam.day(o.day);folk.update({t:o.t,g:o.g,camera:o.camera,night:o.night})},dispose(){folk.dispose()}}
 }
 

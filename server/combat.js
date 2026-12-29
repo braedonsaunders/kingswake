@@ -168,6 +168,7 @@ function strike(game,cut){
   // The last sample of a forward step may come in the next walk packet.
   // Allow one more tick, but repeat the entire range and visibility check.
   if(!targets.length&&closing&&!cut.waited){cut.waited=true;cut.at=w.time+.09;return}
+  if(!targets.length&&game.world)emit(game,'surface',{id:p.id,at:point(p,1.48),yaw:p.yaw,pitch:min(-.17,p.pitch),reach:bash?1.6:edgeOf(weapon,p)})
   targets.sort((a,b)=>a.score-b.score)
   const heavy=step===3
   for(const {e} of targets.slice(0,heavy&&p.skills.fighting>=3&&(!arm||weapon==='maul')?2:1)){
@@ -366,7 +367,7 @@ function advance(game,shot){
     if(q&&(!hit||q.u<hit.u)){hit=q;victim=t}
   }
   const boat=!source.wild&&!source.ally&&boatTrace(game.world,source,a,hit||b)
-  if(boat&&!obstacle(game,a,boat)){
+  if(boat&&boat.s.key!==victim?.boat&&!obstacle(game,a,boat)){
     damageBoat(game.world,game.world.active.get(source.id),boat,shot.damage*.12,shot.arrow==='firearrow')
     emit(game,'stick',{shot:id,at:{x:boat.x,y:boat.y,z:boat.z},ground:true})
     return false
@@ -716,7 +717,7 @@ export function tickCombat(game){
   }
   encountersTick(game,players)
   for(const e of w.enemies){
-    if(e.hp<=0)continue
+    if(e.hp<=0||e.contact)continue
     if(e.deck){game.onDeck(e);continue}
     if(hypot(e.pushX||0,e.pushZ||0)>.012){
       move(game,e,e.pushX*.58,e.pushZ*.58,false)
@@ -851,7 +852,7 @@ function discharge(game,{p,gun,origin,yaw,pitch,steady}){
    if(hit&&(!best||hit.u<best.u)){best=hit;e=o}
   }
   const boat=boatTrace(game.world,p,origin,best||end)
-  if(boat&&(!e||boat.u<.99)){
+  if(boat&&boat.s.key!==e?.boat&&(!e||boat.u<.99)){
    if(!obstacle(game,origin,boat)){
     const previous=hitBoats.get(boat.s.key)
     hitBoats.set(boat.s.key,{boat,n:(previous?.n||0)+g.damage*.21*conditionFactor(p,gun)})
@@ -862,6 +863,7 @@ function discharge(game,{p,gun,origin,yaw,pitch,steady}){
   const prev=hits.get(e),n=Math.round(g.damage*conditionFactor(p,gun)*(1-.36*best.u))
   hits.set(e,{hit:best,n:n+(prev?.n||0)})
  }
+ if(!hits.size&&!hitBoats.size&&game.world)emit(game,'surface',{id:p.id,at:origin,yaw,pitch,reach:g.range})
  for(const {boat,n} of hitBoats.values())damageBoat(game.world,game.world.active.get(p.id),boat,n)
  for(const [e,{hit,n}] of hits){
   if(e.spar===p.id){sparHit(game,p,e,n,'shot');continue}
