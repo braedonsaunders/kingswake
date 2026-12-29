@@ -12,20 +12,11 @@ import {prepareHolds} from './holds.js'
 // without ticking a copy of the lake or advancing anybody's journey.
 export function prepare(world){
  const {atlas,w,people}=world
- const towns=[]
  for(const port of atlas.ports){
   const d=district(atlas,port),day=rounds(d)
   if(port.id==='west'||Object.values(people).some(p=>p.travel&&Math.hypot(p.travel.x-port.x,p.travel.z-port.z)<650))survey(d,true)
-  else towns.push(d)
   for(const {k} of day.who)day.at(k,w.time,w.shops)
  }
- // Street furniture away from a landing can be surveyed a street at
- // a time. The schedule and its ground graph are already complete.
- function streets(){
-  if(world.safe('streets',()=>!!survey(towns[0]).plan)!==false)towns.shift()
-  if(towns.length)setImmediate(streets)
- }
- if(towns.length)setImmediate(streets)
  prepareHolds(world)
  const west=atlas.ports.find(p=>p.id==='west')
  if(west)preparePlace(world,west)
@@ -80,7 +71,7 @@ export function paths(world){
 // Survey a strip beyond what a fast rider can reach before the next
 // report. Work cell by cell so a new shore cannot monopolize a turn.
 export function scouting(world){
- const last=new WeakMap(),queue=[]
+ const last=new WeakMap(),queue=[],visited=new Set()
  function step(){
   const start=performance.now()
   while(queue.length){
@@ -96,6 +87,14 @@ export function scouting(world){
    herds(atlas,x+a,z+b,0);yield
   }
   yield* channels(atlas,x,z,200)
+  // A street plan is only needed at arm's length. Even a plane is
+  // twenty seconds away when this starts.
+  for(const port of atlas.ports){
+   if(visited.has(port)||Math.hypot(port.x-x,port.z-z)>1650)continue
+   const d=district(atlas,port)
+   while(!survey(d).plan)yield
+   visited.add(port)
+  }
  }
  return (people=world.active.values())=>{
   for(const p of people){
