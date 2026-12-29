@@ -482,7 +482,7 @@ export async function crossing(g,view,api){
   // A tap that falls between two frames, or just before the feet touch down, still counts.
   const press=input.jump&&!wasJump||g.tapped>g.clock-.13;g.tapped=-9;wasJump=input.jump
   // Jump at the edge of a dock and up you go.
-  if(press&&q.swim&&!g.haul&&pierLanding(townAt(chart,q.x,q.z),q,g.w.province,chart)){transfer('haul');return}
+  if(press&&(q.swim||q.wade>0||q.y<.55)&&!q.aboard&&!q.deck&&!q.row&&!g.haul&&pierLanding(townAt(chart,q.x,q.z),q,g.w.province,chart)){transfer('haul');return}
   if(rising&&!input.jump)rising=false
   if(posture(q)&&press&&roomToRise(chart,g.w.province,q,0)){q.posture=0;rising=true}
   else if(press&&!posture(q))spring=g.clock+.13
@@ -551,7 +551,7 @@ export async function crossing(g,view,api){
   const begin=(q.aboard||q.gang)&&g.first.guide()||g.boarders.guide()||g.steam.guide()||g.raids.guide()||!danger&&g.farms.guide()||!danger&&!seek&&!chosen&&g.first.guide(),pin=!begin&&!seek&&(site||v.builds.find(b=>b.id===g.shorePin)||(g.hunt&&hunt)||g.lakePin)
   const clue=!pin&&!danger&&(g.jobs?.guide?.()||g.quests.guide()),home=seek||!pin&&!danger&&!g.quests.pinned?.()&&!g.jobs?.pinned?.()&&g.town.guide(),story=begin||home||clue,person=!!seek||!!clue?.person
   const steps=q.swim&&town&&{...town.world(0,town.tip+4.3),y:0}
-  const grip=(q.swim||q.wade>.55)&&pierLanding(town,q,g.w.province,chart)
+  const grip=(q.swim||q.wade>0||q.y<.55)&&!q.aboard&&!q.deck&&!q.row&&pierLanding(town,q,g.w.province,chart)
   const target=q.swim?(grip?null:steps):g.youngsters.goal()||(pin?pin.here?null:pin:story?story.target:goal[2])
   const coords=chart.lonlat(q.x,q.z)
   write('quest',!story&&pin?.here?'<strong>'+pin.name+'</strong>Within a hundred metres of here. Watch the compass':story?'<strong>'+story.title+'</strong>'+story.text:pin?`<strong>${pin.name||plans[pin.kind].name} · ${distance(q,pin)<2000?Math.round(distance(q,pin))+' m':(distance(q,pin)/1000).toFixed(1)+' km'}</strong>${pin===g.lakePin?'Pinned in your lake book · J':pin.port?(v.encounters?.[pin.id]?.cleared?pin.chest?'Search the strongroom':'Search the chest by the fire':v.encounters?.[pin.id]?.runner&&v.encounters[pin.id].hunt>g.w.time&&!v.encounters[pin.id].rang&&!v.encounters[pin.id].silent?'Stop the bell runner':pin.radius?pin.story:'Approach with a weapon'):point.name+' · C to change waypoint'}`:`<strong>${name}</strong>${goal[1]}`)
