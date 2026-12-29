@@ -71,7 +71,7 @@ export function makeSteamships(scene,chart,g,throng,quality,u){
  // Where she is in the picture about to be drawn, for whoever stands on her.
  const pose=(id,dt)=>{if(!told){now(dt);told=true}const l=list.find(l=>l.s.id===id);return l&&g.w?.province.damageAtSea?.['s'+id]?.sunk==null?steamAt(chart,l.s,clock,state(l.s),l.at):null}
  function engine(l,near){
-  const e=new T.Group(),w=assemble(near?kit.wheel:kit.wheelFar,l.s.round.sash,{shadow:near&&!low});w.position.set(0,wheel.y,wheel.z);const b=assemble(kit.beam,l.s.round.sash,{shadow:near&&!low});b.position.set(0,BEAM.y,BEAM.z);e.add(w,b);const rods=near?[-1,1].map(f=>{const r=assemble(kit.rod,0);e.add(r);return r}):[]
+  const e=new T.Group(),w=assemble(near?kit.wheel:kit.wheelFar,l.s.round.sash,{shadow:near&&!low});w.position.set(0,wheel.y,wheel.z);const b=assemble(kit.beam,l.s.round.sash,{shadow:near&&!low});b.position.set(0,BEAM.y,BEAM.z);e.add(w,b);const rods=near?[-1,1].map(f=>{const r=assemble(f>0?kit.piston:kit.rod,0);e.add(r);return r}):[]
   return Object.assign(e,{wheel:w,beam:b,rods})
  }
  function build(l,k){

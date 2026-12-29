@@ -68,7 +68,7 @@ function panel(g,status,voice,now){
  status.classList.toggle('confronted',!!(inCustody||warning||j?.pursuit))
  // Said once, properly. After that it is a mark in the corner until somebody in a town takes it up.
  const news=wanted?[j.charge,j.level,j.offenseAt].join():'';if(status.news!==news){status.news=news;status.told=g.clock}
- const small=wanted&&!inCustody&&!warning&&!j.pursuit&&g.clock-status.told>8
+ const small=wanted&&!inCustody&&!warning&&!j.pursuit&&(g.clock-status.told>8||!!g.walker?.deck)
  status.classList.toggle('small',small)
  if(!status.hidden){
   let label,hint,progress,tone
@@ -79,7 +79,7 @@ function panel(g,status,voice,now){
    progress=(j.until-now)/j.duration
    tone='held'
   }else if(wanted){
-   label='Wanted  ·  '+charges[j.charge]+(j.towns?.[j.port]?'  ·  Standing '+j.towns[j.port].standing+'  ·  Renown '+j.renown:'')
+   label='Wanted  ·  '+charges[j.charge]
    const stow=armed(p)
    const pay=p.gold>=j.fine?'<kbd>P</kbd> '+(stow?'Put it away and pay ':'Pay ')+crowns(j.fine):'You are '+(j.fine-p.gold)+' short of the fine'
    hint=!j.pursuit?'Return to a town to settle  ·  '+crowns(j.fine):pay+' 　<kbd>Y</kbd> Give yourself up'

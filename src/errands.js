@@ -44,6 +44,8 @@ const both=(b,f)=>{for(const s of [1,-1])f(s>0?b.L:b.R,s)}
 // Palm against the end plank, fingertips curled under the bottom rail.
 const wide=b=>both(b,(l,s)=>put(l,s,[s*.341,-.064,-.348],{way:[-s*.36,-.79,-.52],palm:[-s,.36,0]}))
 const cradle=b=>both(b,(l,s)=>put(l,s,[s*.163,-.112,-.363],{way:[-s*.72,.06,-.69],palm:[0,1,0]}))
+// Both arms wrapped over the top of the head.
+const cower=(b,q)=>both(b,(l,f)=>put(l,f,[f*(.07+q),.6-.02*f,-.1-.03*f],{way:[-f*.6,.3,.72],palm:[-f*.2,-.86,-.4],elbow:[f*.9,.3,-.6]}))
 // A hand on the outside of what lies along the shoulder.
 const steady=b=>put(b.L,1,[.335,.41,-.27],{way:[-.1,.92,-.3],palm:[-1,0,0],elbow:[.5,-.8,-.35]})
 // The other hand on the same handle: tilt is how the tool lies in the first one,
@@ -211,6 +213,29 @@ export const acts={
  heave(b,t){
   const c=t/2.2%1,pull=ease(c,.1,.45)*(1-ease(c,.72,.98));bend(b,.03+.05*pull);b.hips.position.z+=.16*pull
   b.chest.rotation.x+=.04+.3*pull;b.head.rotation.x-=.12+.14*pull;arms(b,1.25-.15*pull,.2+1.05*pull,.22,1.18-.15*pull,.5+.95*pull,.22)
+ },
+ // --- When somebody has a sword out. ---
+ // Hands where they can be seen, and not quite still.
+ surrender(b,t){
+  const s=sin(t*3.49),q=.012*sin(t*22.7);bend(b,.012);b.chest.rotation.x+=.05+.02*s;b.head.rotation.x-=.1;b.head.rotation.y=.12*sin(t*1.745);b.hips.rotation.z=.02*s
+  both(b,(l,f)=>put(l,f,[f*(.33+.01*s),.4+.02*s+q*f,-.17],{way:[f*.12,.98,.05],palm:[0,.05,-1],elbow:[f*.95,-.75,.05]}))
+ },
+ // Down on the heels with both arms over the head.
+ crouch(b,t){
+  const s=sin(t*1.963),q=.01*sin(t*25.5),k=1.27;b.hips.position.y-=.585-.012*s;b.hips.position.z+=.1
+  b.legs.forEach(([thigh,calf,foot],i)=>{thigh.rotation.x+=k+(i?.1:.42);calf.rotation.x-=2*k-(i?.1:.05);foot.rotation.x+=i?.95:.45})
+  b.chest.rotation.x-=.62+.03*s;b.head.rotation.x-=.5;b.head.rotation.y=.16*sin(t*.98);cower(b,q)
+ },
+ // The same without leaving the bench.
+ huddle(b,t){
+  const s=sin(t*1.963),q=.01*sin(t*25.5);b.hips.position.y-=.42
+  for(const [thigh,calf,foot]of b.legs){thigh.rotation.x=1.5;calf.rotation.x=-1.62;foot.rotation.x=.1}
+  b.chest.rotation.x-=.78+.03*s;b.head.rotation.x-=.4;b.head.rotation.y=.12*sin(t*.98);cower(b,q)
+ },
+ // One in ten has an opinion about it.
+ shout(b,t){
+  const s=sin(t*2*PI/.65),u=ease(sin(t*2*PI/2.6),-.5,.4);bend(b,.03);b.hips.position.z-=.05*u;b.chest.rotation.x-=.12*u;b.chest.rotation.y+=.1*sin(t*2*PI/1.3);b.head.rotation.x+=.06+.05*s*u
+  b.L.a.rotation.set(1.5+.5*u+.16*s*u,-.15,.12);b.L.e.rotation.set(1.15-.45*u-.35*s*u,0,0);b.L.h.rotation.set(-.15,0,0);b.R.a.rotation.set(.15,0,-.3);b.R.e.rotation.set(.9,0,0)
  },
  clap(b,t){const s=.5+.5*sin(t*9.2);b.chest.rotation.z+=.03*sin(t*2.3);b.head.rotation.x+=.03;arms(b,.72,1.35,.34+.2*s)},
  cheer(b,t){const s=.5+.5*sin(t*6.1),u=ease(sin(t*.7),-.2,.3);b.hips.position.y+=.03*s*u;b.head.rotation.x+=.14*u;arms(b,.7+1.25*u+.3*s*u,.9+.85*u-.75*s*u,.1,.5+.5*(1-u),1.2-.3*s,.2)},

@@ -4,7 +4,8 @@ import {give as credit,pay as debit} from './goods.js'
 import {ships,shipOf,steamAt,stopped,lagOf,hastened,fare,stay,callsAt,wheelGone,givesIn,mended} from '../shared/steamers.js'
 import {headOf} from '../shared/ferries.js'
 import {lay,alongside,plank,office,aboard as spots,standing,unwalled,pacing,overside,overOwn,toWorld,toShip,free,Y0,Y1,Y2} from '../shared/steamDeck.js'
-import {numbers,inBox,purser,purses,crew,places,supper,today,DAY,whistles} from '../shared/steamLife.js'
+import {numbers,inBox,purser,purses,crew,places,supper,today,DAY,whistles,roster} from '../shared/steamLife.js'
+import {whereabouts,boards,spot} from '../shared/steamFear.js'
 import {fighters} from '../shared/combat.js'
 import {specs} from '../shared/navy.js'
 import {walkable} from '../shared/lakeside.js'
@@ -12,7 +13,7 @@ import {wellFed} from '../shared/keepers.js'
 import {leaveAngling} from './angling.js'
 import {stopRace} from './races.js'
 import {resetCombat} from './combat.js'
-import {chartDeck,deckTick,deckStep,standOn} from './decks.js'
+import {deckTick,deckStep,standOn} from './decks.js'
 import {holdTool} from '../shared/kit.js'
 import {pullUp,chase} from './navy.js'
 import {hands,aboard} from './mates.js'
@@ -242,8 +243,8 @@ const lower=(world,id)=>{world.w.province.enemies=world.w.province.enemies.filte
 const posts=[[0,-9.4,Y1],[3.9,12.4,Y1],[-3.9,2.4,Y1],[2.2,13.4,Y1],[-2.1,-16.4,Y0]],watchmen=['outrider','vanguard','outrider','captain']
 export function alarm(world,p,id,why){
  const {w}=world,b=page(w,id);if(b.alarm&&b.alarm.until>w.time){b.alarm.until=max(b.alarm.until,w.time+60);return}
- b.alarm={until:w.time+170,by:p.id,why};b.angry=w.time+420;heave(world,id,120,why,p.id)
- const s=poseOf(world,id),q=p.travel.deck,many=b.white>w.time?0:(s.ship.round.id==='long'?4:3)-(b.wheel>w.time?1:0)
+ const q=p.travel.deck;b.alarm={until:w.time+170,by:p.id,why};b.fear={at:w.time,x:round(q.x*10)/10,z:round(q.z*10)/10,y:q.y};delete b.held;b.angry=w.time+420;heave(world,id,120,why,p.id)
+ const s=poseOf(world,id),many=b.white>w.time?0:(s.ship.round.id==='long'?4:3)-(b.wheel>w.time?1:0)
  const free_=posts.map(([x,z,y])=>[x,z,y,hypot(x-q.x,z-q.z)+abs(y-q.y)*4]).sort((a,b)=>b[3]-a[3]).filter(o=>o[3]>5)
  for(let i=0;i<many;i++){
   const [x,z,y0]=free_[i%free_.length],f=standing(x,z,y0+.2),kind=watchmen[i],at=toWorld(s,x,z)
@@ -276,7 +277,9 @@ function box(world,p,a){
 }
 function purse(world,p,a){
  const d=deckOf(p),{w}=world,i=a.i;if(!d||!Number.isInteger(i)||i<0||i>=places.length||!armedTool(p.tool))return
- const s=places[i],b=page(w,d.id),day=today(w.time);if(hypot(s.x-d.x,s.z-d.z)>2.8||abs(d.y-[Y0,Y1,Y2][s.l])>1.2)return
+ const b=page(w,d.id),day=today(w.time),who=roster(d.id,poseOf(world,d.id),w.time).find(e=>e.i===i);if(!who)return
+ // Wherever they have run to by now.
+ const s=whereabouts(d.id,who,b.fear,w.time)||spot(places[i]);if(hypot(s.x-d.x,s.z-d.z)>3||abs(d.y-s.y)>1.2)return
  if(b.day!==day){b.day=day;b.purse=[]}
  if(!(b.alarm?.until>w.time))alarm(world,p,d.id,'purse')
  if(b.purse.includes(i))return world.emit({type:'steam',id:d.id,op:'dry',only:p.id,i})
@@ -309,6 +312,14 @@ export function steamAction(world,p,a){
  if(a.op==='cabin')return cabin(world,p,a)
  if(a.op==='box')return box(world,p,a)
  if(a.op==='purse')return purse(world,p,a)
+ // Whoever has the ship has the captain, and the captain does as they are told.
+ if(a.op==='order'){
+  const c=crew.captain,b=page(w,d.id),now=w.time;if(!b.alarm||!armedTool(p.tool)&&b.alarm.by!==p.id||hypot(c.x-d.x,c.z-d.z)>3.6||abs(d.y-Y2)>1)return
+  if(w.province.enemies.some(e=>e.group==='steam:'+d.id&&e.hp>0))return tell(world,p,'Not while the guards are up')
+  if(a.go===true){b.alarm.until=now-1;return say(world,d.id,'order',{by:p.id,go:true})}
+  if((b.held||0)>=3)return say(world,d.id,'order',{by:p.id,no:true})
+  b.held=(b.held||0)+1;b.alarm.until=max(b.alarm.until,now+180);b.until=max(b.until||0,b.alarm.until);return say(world,d.id,'order',{by:p.id})
+ }
  if(a.op==='climb'){
   // From one end of a stair to the other is a walk; this is for whoever got stuck.
   Object.assign(d,{x:GATE.x-1.2,z:GATE.z,y:Y0});place(world,p);return send(world,p)
@@ -325,7 +336,6 @@ export function steamAction(world,p,a){
  }
 }
 // --- The guards, on their own decks --------------------------------------------------
-const boards=chartDeck({start:{x:GATE.x,z:GATE.z,y:Y0},pacing,unwalled})
 export const guardTick=(world,e)=>deckTick(world,e,poseOf(world,e.deck.id),boards)
 export function tickSteamers(world){
  const {w}=world,now=w.time,all=book(w),land=w.province
@@ -365,8 +375,9 @@ export function tickSteamers(world){
    if(riders.length&&b.until-now<12&&b.alarm.until>now)b.until=now+12
    if(!riders.length&&!b.alarm.gone)b.alarm.gone=now
    if(riders.length)delete b.alarm.gone
-   if(now>b.alarm.until||b.alarm.gone&&now-b.alarm.gone>10){land.enemies=land.enemies.filter(e=>e.group!=='steam:'+id);delete b.alarm;b.until=b.wheel>now?b.wheel:min(b.until||0,now+1);say(world,id,'calm')}
+   if(now>b.alarm.until||b.alarm.gone&&now-b.alarm.gone>10){land.enemies=land.enemies.filter(e=>e.group!=='steam:'+id);delete b.alarm;delete b.held;if(b.fear)b.fear.end=now;b.until=b.wheel>now?b.wheel:min(b.until||0,now+1);say(world,id,'calm',{to:poseOf(world,id).to})}
   }
+  if(b.fear&&(!b.alarm&&now-(b.fear.end??b.fear.at)>75))delete b.fear
   if(b.sent&&now>=b.sent.at){
    const p=world.active.get(b.sent.by),o=p?.ship
    // Not while they are still aboard: it waits for them to cast off.
@@ -375,7 +386,7 @@ export function tickSteamers(world){
   }
   if(b.at&&lagOf(b,now)===0&&now>b.until){delete b.at;delete b.until;delete b.lag}
   if(b.ahead&&lagOf(b,now)===0){delete b.ahead;delete b.from;delete b.rush}
-  if(!b.at&&!b.ahead&&!b.alarm&&!b.found&&!b.sent&&!(b.mend>now)&&!(b.angry>now)&&!(b.hailed>now)&&!(b.seen>now-300)&&!(b.fell>now)&&b.box!==today(now)&&b.day!==today(now))delete all[id]
+  if(!b.at&&!b.ahead&&!b.alarm&&!b.fear&&!b.found&&!b.sent&&!(b.mend>now)&&!(b.angry>now)&&!(b.hailed>now)&&!(b.seen>now-300)&&!(b.fell>now)&&b.box!==today(now)&&b.day!==today(now))delete all[id]
  }
  // Nobody stands on a deck that has gone.
  const lost=e=>e.deck&&!e.deck.hull&&!all[e.deck.id]?.alarm;if(land.enemies.some(lost))land.enemies=land.enemies.filter(e=>!lost(e))

@@ -39,6 +39,9 @@ SOUNDS = {
     'step-sand': each('Footstep on wet sand', .7, 20, .5, plain=True, keep=8),
     'step-shallow': each('footstep of a boot wading in ankle deep water, small splash', 1, 8, .8),
     # Fighting
+    'scream-her': each('short startled scream of a woman on a boat deck who has just seen a sword', 1.4, 10, 1.3, .03, keep=5, like=('Screaming', 'Shout', 'Yell'), never=('Siren', 'Whistle', 'Laughter')),
+    'scream-him': each('short startled shout of a frightened man, no words', 1.2, 10, 1.1, .03, keep=5, like=('Shout', 'Yell', 'Screaming'), never=('Siren', 'Laughter', 'Dog')),
+    'panic-deck': one('Thirty frightened people scramble across the wooden deck of a boat: running boots and shoes on hollow planks, chairs scraping and falling over, gasps and shouts without words, completely dry close recording, no echo, no music', 6, 5, most=6, keep=2, like=('Crowd', 'Run', 'Screaming', 'Walk, footsteps'), never=('Applause', 'Cheering', 'Music')),
     'clash': each('hard sword strike, steel longsword blade against steel blade, sharp impact and metallic ring', 1.5, 8, 1.1),
     'parry': each('sword parry, one blade slides off another blade, bright singing steel ring', 1.8, 6, 1.5),
     'block': each('heavy sword blow stopped dead on a steel crossguard, dull weighty clank', 1.2, 6, .8),

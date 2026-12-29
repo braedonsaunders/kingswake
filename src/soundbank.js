@@ -102,6 +102,7 @@ export const bank={
  'engine-bell':b('engine-bell',.5,60),valve:b('valve',.5,160,{late:1,air:.3}),'tug-whistle':b('tug-whistle',.55,1400,{late:1,air:.4}),cargo:b('cargo',.5,60),launch:b('launch',.6,200,{late:1}),
  thud:b('thud',.45,30),map:b('map',.4,14),stamp:b('stamp',.5,16),founded:b('founded',.6,200,{late:1}),clap:b('clap',.45,50,{late:1}),stomp:b('stomp',.4,40,{late:1}),lift:b('lift',.34,12),set:b('set',.34,14),lock:b('lock',.45,18),
  pig:b('pig',.4,60,{late:1}),goose:b('goose',.42,140,{late:1,air:.3}),goat:b('goat',.4,110,{late:1,air:.3}),horse:b('horse',.45,90,{late:1}),duck:b('duck',.34,120,{late:1,air:.2}),fox:b('fox',.4,420,{late:1,air:.4}),feed:b('feed',.4,26,{late:1}),milk:b('milk',.36,18,{late:1}),hay:b('hay',.34,20,{late:1}),shears:b('shears',.36,20,{late:1}),
+ 'scream-her':b('scream-her',.42,90,{air:.2}),'scream-him':b('scream-him',.42,90,{air:.2}),'panic-deck':b('panic-deck',.5,80,{late:1}),
  'steam-whistle':b('steam-whistle',.6,3200,{late:1,air:.4}),aww:b('aww',.45,120,{late:1}),applause:b('applause',.5,140,{late:1}),
  'guard-whistle':b('whistle',.5,160,{late:1,air:.4}),snatch:b('snatch',.5,16,{late:1}),mark:b('mark',.5,200,{late:1}),wings:b('wings',.42,50,{late:1}),splutter:b('splutter',.5,24,{late:1}),
  note0:b('note0',.56,320,{late:1,air:.35}),note1:b('note1',.56,320,{late:1,air:.35}),note2:b('note2',.56,320,{late:1,air:.35}),note3:b('note3',.56,320,{late:1,air:.35}),

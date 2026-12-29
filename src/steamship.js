@@ -221,7 +221,8 @@ export function walkingBeam(){
  for(const q of [p[0],p[2],[0,0,0]])for(const f of sides)b.beam('brass',GOLD,[f*.18,q[1],q[2]],[f*.32,q[1],q[2]],q[2]?.3:.5)
  return b
 }
-export function rods(){const b=new Mason();for(const x of [-.24,.24])b.beam('plain',0x8d9298,[x,0,0],[x,-3.6,0],.09,.12);b.beam('brass',GOLD,[-.3,0,0],[.3,0,0],.2);return b}
+// Forward it goes down to the crank. Aft it stops in the cylinder, which stands on the roof.
+export function rods(long=3.6){const b=new Mason();for(const x of [-.24,.24])b.beam('plain',0x8d9298,[x,0,0],[x,-long,0],.09,.12);b.beam('brass',GOLD,[-.3,0,0],[.3,0,0],.2);return b}
 // --- Funnels, wheelhouse, masts --------------------------------------------------
 function tops(b,near){
  for(const [x,z] of stacks){
@@ -239,6 +240,7 @@ function tops(b,near){
  // Frame of the beam engine.
  for(const f of sides){for(const e of sides)b.beam('white',WHITE,[f*.95,Y2,BEAM.z+e*1.35],[f*.36,BEAM.y+.05,BEAM.z+e*.12],.2,.24);b.beam('white',WHITE,[f*.72,Y2+1.6,BEAM.z-.86],[f*.72,Y2+1.6,BEAM.z+.86],.12,.14);b.box('brass',GOLD,f*.36,BEAM.y-.16,BEAM.z,.2,.34,.46)}
  for(const z of [BEAM.z-BEAM.arm,BEAM.z+BEAM.arm]){b.box('white',WHITE,0,Y2,z,1.1,.42,.9);b.box('plain',BLACK,0,Y2+.425,z,.72,.012,.36)}
+ {const z=BEAM.z+BEAM.arm;lathe(b,'white',WHITE,0,Y2+.4,z,[[.47,0],[.47,.1],[.41,.14],[.41,1.62],[.47,1.66],[.47,1.76],[.001,1.77]],28);for(const y of [.62,1.0,1.38])b.round('brass',GOLD,0,Y2+.4+y,z,.42,.05,.42,28,false,1);for(const x of [-.24,.24])b.round('brass',GOLD,x,Y2+2.16,z,.1,.09,.1,14)}
 }
 function wheelhouse(b,near){
  const {x,z0,z1,door}=house,h=2.5,D=z1-z0,mid=(z0+z1)/2,o={near,inside:0xd9c39a}
@@ -425,7 +427,7 @@ export function steamship(){
  lading(near);festoon(near);officeRoom(rooms);inside(rooms)
  const geometry=b=>Object.fromEntries(Object.entries(b.batches).map(([k,v])=>[k,v.geometry()])),pack=b=>({parts:geometry(b),goods:b.goods,fires:Object.entries(b.fx).flatMap(([k,l])=>l.map(q=>[k,...q]))})
  const box_=strongbox(),way=gangplank()
- return kit={near:pack(near),far:pack(far),rooms:pack(rooms),wheel:pack(paddle()),wheelFar:pack(paddle(false)),beam:pack(walkingBeam()),rod:pack(rods()),plank:pack(way.b),rails:pack(way.r),blinds:pack(blinds()),box:pack(box_.b),lid:pack(box_.d),loot:pack(box_.loot),letters:lettering()}
+ return kit={near:pack(near),far:pack(far),rooms:pack(rooms),wheel:pack(paddle()),wheelFar:pack(paddle(false)),beam:pack(walkingBeam()),rod:pack(rods()),piston:pack(rods(2.7)),plank:pack(way.b),rails:pack(way.r),blinds:pack(blinds()),box:pack(box_.b),lid:pack(box_.d),loot:pack(box_.loot),letters:lettering()}
 }
 const quiet=new Set(['flag','lit','fire','pane'])
 // One of the pieces above as something to put in a scene.

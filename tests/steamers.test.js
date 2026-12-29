@@ -1,11 +1,12 @@
+import {whereabouts,temper,spot} from '../shared/steamFear.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {World} from '../server/world.js'
 import {ports} from '../shared/harbors.js'
 import {ships,rounds,routeOf,steamAt,callsAt,berthOf,lagOf,stopped,claimed,stay,every,hull} from '../shared/steamers.js'
 import {plank,standing,free,toWorld,toShip,meant,pacing,stairs,office,main,Y0,Y1} from '../shared/steamDeck.js'
-import {numbers,inBox,purser,places} from '../shared/steamLife.js'
-import {shotAt,struckSteamer} from '../server/steamers.js'
+import {numbers,inBox,purser,places,roster} from '../shared/steamLife.js'
+import {shotAt,struckSteamer,poseOf} from '../server/steamers.js'
 const PI=Math.PI,atlas=new World().atlas,turn=(a,b)=>Math.abs(((a-b)%(2*PI)+3*PI)%(2*PI)-PI)
 test('every town has a steamer, and nobody waits longer than a round of the clock',()=>{
  for(const p of ports){
@@ -133,8 +134,35 @@ test('guards come to you by the stairs and through the doors, and they can be be
  }
  const g=deck({t:640,sea:true});g.board();Object.assign(g.p.travel.deck,{x:2,z:-16.6});g.p.tool='sword';g.run(7);for(const e of g.world.w.province.enemies)e.hp=0;g.world.tick();assert.ok(!g.world.w.province.enemies.length)
  const before=g.p.gold;Object.assign(g.p.travel.deck,{x:-2.45,z:-6.6,y:1.9});g.act({type:'steam',op:'box',force:true});assert.ok(g.p.gold>before)
- const s0=places.findIndex(o=>o.l===1&&o.kind==='rail'),o=places[s0];Object.assign(g.p.travel.deck,{x:o.x*.95,z:o.z,y:4.72});const n=g.p.gold;g.act({type:'steam',op:'purse',i:s0});assert.ok(g.p.gold>n);const m=g.p.gold;g.act({type:'steam',op:'purse',i:s0});assert.equal(g.p.gold,m)
+ // A passenger is robbed where they have run to, not where they used to sit.
+ g.run(8);const id=g.p.travel.deck.id,b=g.world.w.province.steam[id],now=g.world.w.time,list=roster(id,poseOf(g.world,id),now),at=e=>whereabouts(id,e,b.fear,now)||spot(e.place)
+ const who=list.find(e=>e.place?.l===1&&Math.hypot(at(e).x-e.place.x,at(e).z-e.place.z)>3.2);assert.ok(who,'nobody ran');const s0=who.i,o=at(who)
+ Object.assign(g.p.travel.deck,{x:who.place.x,z:who.place.z,y:4.72});g.act({type:'steam',op:'purse',i:s0});assert.ok(!b.purse?.includes(s0))
+ Object.assign(g.p.travel.deck,{x:o.x,z:o.z,y:4.72});const n=g.p.gold;g.act({type:'steam',op:'purse',i:s0});assert.ok(g.p.gold>n);const m=g.p.gold;g.act({type:'steam',op:'purse',i:s0});assert.equal(g.p.gold,m)
  g.run(240);assert.ok(!g.world.w.province.enemies.some(e=>e.deck));
+})
+test('passengers run, duck and put their hands up on boards that are there, and come back when it is over',()=>{
+ const kinds=new Set();let ran=0
+ for(const s of ships.slice(0,6))for(const from of [{x:0,z:0,y:4.72},{x:-2.4,z:-6.6,y:1.9},{x:3.4,z:0,y:7.5}]){
+  const fear={at:900,...from},list=roster(s.id,{to:'west'},900,{loud:true});assert.ok(list.length>12)
+  for(const e of list){
+   assert.equal(whereabouts(s.id,e,fear,899),null)
+   let last=null
+   for(let t=900;t<930;t+=.25){
+    const q=whereabouts(s.id,e,fear,t);if(!q)continue;kinds.add(q.do)
+    if(temper(e)==='run'&&q.do==='run'){ran++;assert.ok(standing(q.x,q.z,q.y+.2,0),JSON.stringify(q));if(last)assert.ok(Math.hypot(q.x-last.x,q.z-last.z)<1);last=q}
+   }
+   // Three minutes later nobody is left behind the funnel.
+   assert.equal(whereabouts(s.id,e,{...fear,end:940},1010),null)
+  }
+ }
+ assert.ok(ran>400);for(const k of ['run','crouch','huddle','surrender','shout'])assert.ok(kinds.has(k),k)
+})
+test('whoever has the ship tells the captain when she sails',()=>{
+ const g=deck({t:640,sea:true});g.board();const id=g.p.travel.deck.id;g.p.tool='sword';g.run(7);for(const e of g.world.w.province.enemies)e.hp=0;g.world.tick()
+ const b=g.world.w.province.steam[id];Object.assign(g.p.travel.deck,{x:0,z:-7.6,y:7.5});g.run(60)
+ g.act({type:'steam',op:'order'});assert.ok(b.until-g.world.w.time>170&&b.alarm.until-g.world.w.time>170);assert.ok(stopped(b,g.world.w.time))
+ g.act({type:'steam',op:'order',go:true});g.run(3);assert.ok(!b.alarm&&!stopped(b,g.world.w.time));assert.ok(g.ops().includes('calm'));assert.equal(g.p.ship.tow,id)
 })
 test('beaten passengers are put down at the next town, without the money',()=>{
  const g=deck({t:640,sea:true});g.board();g.p.line.last=30;g.p.gold=50;g.p.tool='sword';g.run(1);g.world.marches.rescue(g.p.travel)

@@ -1,6 +1,7 @@
 import {ships,shipOf,line} from './steamers.js'
 import {Y0,Y1,Y2} from './steamDeck.js'
 import {shores} from './realm.js'
+import {hourOf} from './attend.js'
 // Who lives and works aboard the Thripp steamers, what they say, and what the
 // purser would rather they did not.
 const {floor,abs,sin}=Math
@@ -78,6 +79,11 @@ export const aboard={
   where:'“There, off the bow. You will hear the whistle before you see the pier.”',
   round:'“Round and round. Nineteen ships on five rounds, and every town on the lake has a boat by supper.”',
   thripp:'“Owns the Line. Never been aboard. He had an idea, no money, and nineteen aunts, and the aunts had the money. So he named a ship for each of them. He wanted twenty ships. There is a story that he is still looking for an aunt.”',
+  taken:'“She is yours, for the moment. Kindly do not touch the left-hand lever. What would you like done with her?”',
+  money:'“In the office on the main deck, by the plank. The purser has the numbers. The purser always has the numbers.”',
+  hold:'“Stopped she stays. There are people aboard with a connection to make. I will say only that.”',
+  go:'“Thank you. Full ahead. I shall put this down as weather.”',
+  no:'“I have held her three times. The boiler has opinions and so have I. She sails.”',
   aunts:'“They ride for life. Ours is down in the saloon now. She will tell you she never comes down to the saloon.”'},
  purser:{
   first:'“Tickets, luggage, lost gloves. What can I do for you?”',
@@ -112,6 +118,15 @@ export const purses=[
  '“Would you sign something? My brother will never believe me.”','“Oh! Oh, how exciting. Is it always this quick?”','“Two crowns and a mint. You may leave the mint.”','“You have your mother’s manners, whoever she was.”',
  '“I keep the rest in my shoe. I should not have said that.”','“Honestly, on a Tuesday.”','“Not the ring. The ring is brass. Everything is brass.”','“I was going to give it to charity. I suppose I have.”'
 ]
+// What is called out across the deck while it lasts.
+export const panic={
+ steel:['“Is that a real one?”','“Waiter? There is a person with a sword.”','“I thought that was for the cheese.”'],
+ run:['“Run! No, the other way!”','“Mind my hat! Mind my hat!”','“To the back! Everybody to the back!”','“They did not mention this in the brochure!”'],
+ duck:['“I am a chair. I am a chair.”','“Is it over? Do not tell me.”','“Will somebody hold my pie?”'],
+ hands:['“My hands are up! This is as far as they go!”','“We are cooperating! Everybody cooperate!”','“I have nothing! I have a mint!”'],
+ brave:['“Shame on you! And in front of the whitefish!”','“I shall write to the newspaper! I know how to spell you!”','“My nephew is a constable! He is not very tall, but he is a constable!”'],
+ calm:['“Well. I shall have that pie now.”','“Nobody at home will believe a word of this.”']
+}
 export const dry='“You have had it. I have nothing left but opinions.”'
 // The night’s supper, at the long table. It costs a crown less than an inn.
 export const supper=2,held=8,whistles=20
@@ -133,4 +148,20 @@ export const crew={
  aunt:{x:2.62,z:-3.1,l:1,a:Math.PI/2,as:'noble',clip:'sit'},gambler:{x:-2.5,z:-7.75,l:1,a:-Math.PI/2+.3,as:'merchant',clip:'dine'},fiddler:{x:1.75,z:15.6,l:1,a:2.7,as:'fiddler',clip:'fiddle'}
 }
 export const floorY=[Y0,Y1,Y2]
+// Who has a ticket today, and in which of the places. A good half are here for
+// the day; the others change at every town. s: where she lies or is bound for.
+const lot=(a,b,c)=>{let h=Math.imul(a*73856093^b*19349663^c*83492791,2654435761)>>>0;h^=h>>>15;return (h>>>0)/4294967296}
+const spell=t=>{let n=7;for(const c of t||'')n=(n*31+c.charCodeAt(0))%9973;return n}
+const sorts=['goodwife','merchant','elder','maid','clerk','crone','sailor','lord','abbess','goodwife','rover','maid','smith']
+const full=h=>h>1430||h<330?.16:h<480?.5:h>1230?.72:.8
+export const dancing=(hour,loud)=>hour>1040&&hour<1540&&!loud
+export function roster(id,s,time,{loud=false,most=1e3}={}){
+ const n=shipOf.get(id).n,hour=hourOf(time),day=today(time),to=spell(s.port||s.to),want=full(hour),out=[]
+ for(let i=0;i<places.length+dancers.length&&out.length<most;i++){
+  const d=i-places.length,key=i%5<3?day:to+day*7,luck=lot(n+3,i,key);if(d>=0?!dancing(hour,loud):luck>want)continue
+  const as=d>=0?(d%2?'sailor':'maid'):sorts[floor(lot(n+9,i,key)*sorts.length)]
+  out.push({i,key,as,luck,seed:floor(luck*9e4)+i,nerve:lot(n+5,i,key+31),place:d<0?places[i]:null,dance:d>=0?d:null})
+ }
+ return out
+}
 export {line}

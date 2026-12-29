@@ -2,7 +2,8 @@ import {armedTool} from '../shared/arms.js'
 import './steamRide.css'
 import {ships,shipOf,callsAt,stopped,fare,line} from '../shared/steamers.js'
 import {pacing,meant,overside,overOwn,toWorld,toShip,alongside,plank,office,prom,unwalled,aboard as spots,Y0,Y1,Y2} from '../shared/steamDeck.js'
-import {captainOf,purserOf,lady,yarns,aunts,auntOf,clue,thinks,small,purses,dry,cries,crew,places,aboard,supper,today,words as spelled} from '../shared/steamLife.js'
+import {temper} from '../shared/steamFear.js'
+import {captainOf,purserOf,lady,yarns,aunts,auntOf,clue,thinks,small,purses,panic,dry,cries,crew,places,aboard,supper,today,words as spelled} from '../shared/steamLife.js'
 import {shores} from '../shared/realm.js'
 import {hourOf} from '../shared/attend.js'
 import {specs} from '../shared/navy.js'
@@ -65,6 +66,7 @@ export function makeSteamRide(g,{send,note,converse,modal,resume,dialog}){
    else add(.9,spots.box.x,spots.box.z,{focus:true,text:'The strongbox',go:tryBox})
   }
   if(loud){
+   const c=o?.all.find(e=>e.role==='captain');if(c&&c.lx!==undefined&&near(d,c.lx,c.lz,Y2,3)&&clear(c.lx,c.lz))add(1.4,c.lx,c.lz,{focus:true,text:'Tell the captain what to do',go:()=>command(l,c)})
    if(armed&&o)for(const e of o.seats.values())if(places[e.i]&&hypot(e.lx-d.x,e.lz-d.z)<2.5&&abs(e.ly-d.y)<1)add(.6,e.lx,e.lz,{focus:true,text:b?.purse?.includes(e.i)?'You have had theirs':'“Your purse, please”',go:()=>send('steam',{op:'purse',i:e.i})})
    return best
   }
@@ -78,6 +80,52 @@ export function makeSteamRide(g,{send,note,converse,modal,resume,dialog}){
   }
   return best
  }
+ // --- Having the ship ---------------------------------------------------------------
+ const guardsUp=id=>(g.w.province.enemies||[]).filter(e=>e.group==='steam:'+id&&e.hp>0).length
+ function command(l,e){
+  const id=l.s.id;if(guardsUp(id))return note('Not while the guards are up')
+  const s=l.at,to=town(s.port||s.to),actor=line_().folk.actor(e),name=named(id,e),show=node=>converse({id:'steam-'+id,name:l.s.name},{id:'captain',face:actor,talk:{name:name+', the '+l.s.name,title:name,tale:line.name,voice:masters[ships.findIndex(q=>q.id===id)%2],nodes:{
+   first:{text:aboard.captain.taken,choices:[{say:'Keep her stopped.',extra:'three minutes more',order:false},{say:'Carry on to '+to+'.',extra:'the alarm ends',order:true},{say:'Where is the money?',to:'money'}],leave:'Leave the wheelhouse'},
+   money:{text:aboard.captain.money,choices:[{say:'Thank you.',to:'first'}]}
+  }},leave(){},pick:c=>{if(c.order!==undefined){resume();send('steam',{op:'order',go:c.order});return true}if(c.to){show(c.to);return true}}},node)
+  show('first')
+ }
+ // What there is to do, one thing at a time, with what is done ticked off.
+ function guide(){
+  const d=mine(),l=d&&find(d.id);if(!l)return null
+  const b=state(d.id),s=l.at,now=g.w.time,own=g.p.ship?.tow===d.id?g.p.ship.name:'',white=b?.white>now
+  const place=(x,z,y)=>({...toWorld(s,x,z),y}),mmss=t=>{t=max(0,ceil(t));return floor(t/60)+':'+String(t%60).padStart(2,'0')}
+  if(!alarmed(d.id)&&!white){
+   if(!(b?.fear&&g.p.line?.barred>now))return null
+   return {title:'The '+l.s.name+' is under way',text:(s.port?'She is at '+town(s.port):town(s.to)+' in '+soon(s.eta))+'. '+(own?own+' is tied alongside, on the port side':'You can go ashore there'),target:own?place(-6.4,plank.z,Y0):null}
+  }
+  const up=guardsUp(d.id),open=b?.box===today(now),purse=b?.day===today(now)?b.purse?.length||0:0
+  const step=(done,text,at)=>({done,text,at}),steps=[
+   step(!up,up?'Beat the guards  \u00b7  '+up+' left':'The guards are beaten'),
+   step(open,open?'The strongbox is empty':'Force the strongbox in the office, on the main deck by the plank',place(spots.box.x,spots.box.z,Y0-.6)),
+   step(false,own?'Get back aboard '+own+', on the port side of the main deck':'Leave over the rail, or ride on to '+town(s.port||s.to),own?place(-6.4,plank.z,Y0-.6):null)
+  ],first=steps.findIndex(o=>!o.done)
+  const stays=(b?.alarm?.until||0)-now
+  return {title:'Robbing the '+l.s.name,text:'<ol class="steps">'+steps.map((o,i)=>`<li class="${o.done?'done':i===first?'now':''}">${o.text}</li>`).join('')+'</ol><small>'+(purse?purse+' purse'+(purse>1?'s':'')+' taken  \u00b7  ':'')+(s.port?'At the pier':stays>0?'Stopped for '+mmss(stays)+(up?'':'. The captain, on the roof, can keep her longer'):'')+'</small>',target:up?null:steps[first]?.at||null}
+ }
+ // --- What people call out ------------------------------------------------------------
+ let cry=0,cried=[],screamed=''
+ function outcry(){
+  const d=mine(),b=d&&state(d.id);if(!b?.fear||g.mode!=='play')return
+  const o=line_()?.folk.of(d.id),since=g.w.time-b.fear.at,over=!!b.fear.end;if(!o||since>70&&!over)return
+  const mark=d.id+b.fear.at;if(screamed!==mark&&since<4){
+   screamed=mark;cry=g.clock+2.2
+   const list=[...o.seats.values()].filter(e=>e.lx!==undefined).sort((p,q)=>hypot(p.lx-d.x,p.lz-d.z)-hypot(q.lx-d.x,q.lz-d.z)).slice(0,7)
+   list.forEach((e,i)=>{if(i<5)g.sound?.emit?.(e.who.voice>2?'scream-her':'scream-him',{at:{x:e.who.x,y:e.who.y+1.5,z:e.who.z},delay:.15+i*.38+.2*Math.random()})})
+   g.sound?.emit?.('panic-deck',{at:{x:g.walker.x,y:g.walker.y,z:g.walker.z},delay:.5});return
+  }
+  if(g.clock<cry)return;cry=g.clock+(over?9:3.6+3*Math.random())
+  const near=[...o.seats.values()].filter(e=>e.p?.place&&e.lx!==undefined&&abs(e.ly-d.y)<1&&hypot(e.lx-d.x,e.lz-d.z)<11),pick=near[floor(Math.random()*near.length)];if(!pick||over&&g.w.time-b.fear.end>16)return
+  const set=over?'calm':temper(pick.p),lines=panic[set].filter(k=>!cried.includes(k));if(!lines.length)return
+  const text=lines[floor(Math.random()*lines.length)];cried.push(text);if(cried.length>9)cried.shift()
+  shout(text,pick)
+ }
+ const shout=(text,e,by='A passenger')=>Promise.resolve(g.sound?.say?.(text,{voice:talker(e),at:{x:e.who.x,y:e.who.y+1.5,z:e.who.z},rank:1,wait:.6,by})).then(ok=>{if(!ok)g.sound?.words?.(text.replace(/[“”]/g,''),{by,secs:3})})
  const titles={captain:'who is steering',steward:'supper, '+supper+' crowns',aunt:'part owner',gambler:'cards',fiddler:'the band',player:'the band',purser:'purser',hand:'deckhand'}
  // Which of the recorded voices it is.
  const masters=['Edra Flint','Mag Crowle'],clerks=['Ames Drake','Silke Haw'],talker=e=>(e.who.voice??1)<3?'folk-2':'folk-5'
@@ -199,7 +247,15 @@ export function makeSteamRide(g,{send,note,converse,modal,resume,dialog}){
   if(m.op==='hove'){blast(1);blast(.8,1.5);if(m.why==='over'&&me)note('They have seen you go over. The '+name+' is stopping');else if(!here&&close)note(m.why==='hail'||m.why==='whistle'?'The '+name+' is stopping for you':m.why==='way'?'The '+name+' is holding off until you are in':'The '+name+' has stopped her engines');if(here&&m.why==='over')note('Man overboard! She is stopping');return}
   if(m.op==='refuse')return note('The '+name+' knows your sail. She is not stopping')
   if(m.op==='late')return note('She has stopped once already. There is a timetable')
-  if(m.op==='steel'){if(here)sayAs('Put that away! There are aunts aboard!','A deckhand','hand',3);return}
+  if(m.op==='steel'){
+   if(here){sayAs('Put that away! There are aunts aboard!','A deckhand','hand',3);const d=mine(),e=[...line_()?.folk.of(m.id)?.seats.values()||[]].find(e=>e.lx!==undefined&&abs(e.ly-d.y)<1&&hypot(e.lx-d.x,e.lz-d.z)<8);if(e)setTimeout(()=>shout(panic.steel[floor(Math.random()*3)],e),3300)}
+   return
+  }
+  if(m.op==='order'){
+   const e=line_()?.folk.of(m.id)?.all.find(e=>e.role==='captain'),text=aboard.captain[m.no?'no':m.go?'go':'hold']
+   if(here&&e)Promise.resolve(g.sound?.say?.(text,{voice:masters[ships.findIndex(q=>q.id===m.id)%2],at:{x:e.who.x,y:e.who.y+1.5,z:e.who.z},rank:3,wait:1,by:captainOf(m.id)})).then(ok=>{if(!ok)g.sound?.words?.(text.replace(/[“”]/g,''),{by:captainOf(m.id),secs:4})})
+   return
+  }
   if(m.op==='alarm'){
    if(close){g.sound?.emit?.('bell-alarm',{at:pos});blast(1,.5);blast(1,1.4);blast(1,2.3)}
    if(here&&me)g.places.say({box:'The purser has looked in the box',caught:'Caught with a hand on the dial',known:'They know your face',shot:'They were expecting you',white:'Nobody is going to stop you',purse:'“Robbery!”',steel:'The guards turn out'}[m.why]||'The guards turn out',m.why==='white'?'The guards have laid their clubs in a row, tidily. The purser is holding the office door open and looking at you like a schoolteacher.':'Every guard on the '+name+' is on the way. Fight, hide in the coal, or go over the rail.',{kind:'Alarm',time:7})
@@ -207,7 +263,11 @@ export function makeSteamRide(g,{send,note,converse,modal,resume,dialog}){
   }
   if(m.op==='wheel'){if(close){g.sound?.emit?.('mast-crack',{at:pos});blast(.9,.6)}return}
   if(m.op==='white'){if(close){blast(.7);blast(.5,.8)}if(l?.d<260)setTimeout(()=>sayAs('All right! All right! There are aunts aboard!','A deckhand','hand',3.4),1500);return}
-  if(m.op==='calm'){if(here)note('The guards stand down');return}
+  if(m.op==='calm'){
+   if(close)blast(.9)
+   if(here){const own=g.p.ship?.tow===m.id;note('The '+name+' is under way again'+(m.to&&!l?.at.port?', for '+town(m.to):'')+(own?'  \u00b7  '+g.p.ship.name+' is tied alongside':''))}
+   return
+  }
   if(m.op==='missed'){if(me)note('Far behind you, a purser opens an empty box');return}
   if(m.op==='seen'){shutBox();return sayAs(m.again?'That is twice. Guards!':'Can I help you with something?',purserOf(m.id),'purser',3)}
   if(m.op==='empty')return note('There is a receipt in it. That is all')
@@ -231,7 +291,7 @@ export function makeSteamRide(g,{send,note,converse,modal,resume,dialog}){
  function update(dt){
   const list=line_()?.list;if(!list)return
   if(boxed){if(!atBox())boxed=false;else if(g.clock-since>.25){since=g.clock;tick();const d=mine();if(!d||alarmed(d.id))shutBox()}}
-  const d=mine()
+  const d=mine();outcry()
   if(welcome&&g.clock>welcome.at){const l=find(welcome.id);welcome=null;if(l&&!alarmed(l.s.id))g.places.say('The '+l.s.name,next(l)+' '+({arm:'Four towns and an hour of the West Arm.',north:'The north shore, the sugar bush and the light at Lamplighters’ Rest.',long:'The long way round, with six of her sisters.',middle:'Up the middle and through the islands.',east:'The big water, and Bellsound at the end of it.'}[l.s.round.id]||''),{kind:line.name,time:7})}
   // Twenty minutes of lake is not for everybody.
   if(d&&!cot&&g.clock-boarded>100&&g.mode==='play'&&!alarmed(d.id)){const s=find(d.id)?.at;if(s&&!s.port&&s.eta>150){cot=true;note('The purser, in the office by the plank, has a free cabin. Sleep, and wake up at any town on the round')}}
@@ -266,7 +326,7 @@ export function makeSteamRide(g,{send,note,converse,modal,resume,dialog}){
  const berthOf=s=>{const l=s?.tow&&find(s.tow);if(!l)return null;const h=specs(s);const p=toWorld(l.at,-(8.1+h.B/2),6);return {x:p.x,z:p.z,yaw:l.at.yaw}}
  // Whether a wall stands between two places on this deck, both given in the world.
  const sight=(a,b)=>{const d=mine();if(!d)return true;const s=poseOf(d.id),p=toShip(s,a.x,a.z),q=toShip(s,b.x,b.z);return unwalled({...p,y:d.y},{...q,y:d.y})}
- const api={sight,step:{x:0,z:0},carry,pace,offer,pier,verb,board,sea,times,event,moved,update,key,noises,band,where,rail,berthOf,poseOf,town,get deck(){return mine()},get alarm(){const d=mine();return !!d&&alarmed(d.id)},near:(...a)=>line_()?.folk.near(...a)||[],
+ const api={sight,step:{x:0,z:0},carry,pace,offer,pier,verb,board,sea,times,event,moved,update,key,guide,noises,band,where,rail,berthOf,poseOf,town,get deck(){return mine()},get alarm(){const d=mine();return !!d&&alarmed(d.id)},near:(...a)=>line_()?.folk.near(...a)||[],
   state(){const d=mine(),l=d&&find(d.id);return d?{ship:d.id,x:+d.x.toFixed(2),z:+d.z.toFixed(2),y:+d.y.toFixed(2),yaw:+d.yaw.toFixed(2),speed:+(l?.at.speed||0).toFixed(1),port:l?.at.port,to:l?.at.to,eta:l?.at.eta,left:l?.at.left,alarm:alarmed(d.id),box:boxed?[...dials]:null,notes:Object.keys(noted(d.id))}:null}}
  return api
 }

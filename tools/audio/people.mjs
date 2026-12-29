@@ -6,7 +6,7 @@ import {halls as great} from '../../shared/greatHalls.js'
 import {culprits,wet,thanks} from '../../shared/pillory.js'
 import {farmLines,farmVoices,jobs,supper,knocks} from '../../shared/farmFolk.js'
 import {halls as rooms,riddles,howTo} from '../../shared/quayRooms.js'
-import {small,purses,dry,thinks,aunts,yarns,cries,aboard,clueLines} from '../../shared/steamLife.js'
+import {small,purses,panic,dry,thinks,aunts,yarns,cries,aboard,clueLines} from '../../shared/steamLife.js'
 import {spokenPages,said,aloud} from '../../shared/raids.js'
 import {sites} from '../../shared/sites.js'
 import {strays} from '../../shared/treasure.js'
@@ -65,6 +65,7 @@ export function people(cast,add,tell,spoken){
  riddles.forEach(r=>told('room.riddle-'+r.id,r.true,n))
  // --- the Thripp Line
  for(const v of ['folk-2','folk-5'])for(const [k,l] of Object.entries({small,purses}))l.forEach((t,i)=>told('steam.'+v+'.'+k+'-'+(i+1),t,v,v))
+ for(const v of ['folk-2','folk-5'])for(const [k,l] of Object.entries(panic))l.forEach((t,i)=>told('steam.'+v+'.'+k+'-'+(i+1),t,v,v))
  for(const v of ['folk-2','folk-5'])told('steam.'+v+'.dry',dry,v,v)
  told('steam.off',cries.off,'bosun');tell('steam.off-hand',cries.off,'bosun','folk-5')
  for(const v of steamVoices.captain){yarns.forEach((t,i)=>told('steam.'+v+'.yarn-'+(i+1),'“'+t+'”',v,v));for(const [k,t] of Object.entries(aboard.captain))told('steam.'+v+'.'+k,t,v,v)}
