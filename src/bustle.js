@@ -20,7 +20,7 @@ export function makeBustle(site,throng,share=1){
  const lots=()=>{
   goods=stock(plan.goods.map(([n,x,y,z,a,s,p])=>piece(n,x,y,z,a,s,null,p)));site.root.add(goods)
   for(const [x,y,z,a] of plan.pots||[]){const pot=stewpot(),fire=kindled(x,y,z);pot.position.set(x,y,z);pot.rotation.y=a;fire.visible=false;site.root.add(pot,fire);pots.push({pot,fire,x,y,z})}
-  plan.list.forEach((q,i)=>{if((i*.618)%1<share||q.kind==='water'||q.kind==='edge'||q.kind==='champ'||q.kind==='call'){here.push({q,key:streetKey(d.port.id,i),who:throng.add({as:q.as,look:q.look,size:q.size}),x:0,y:0,z:0,a:0,seen:false,dodge:0,lag:0,px:0,pz:0,ox:0,oz:0,voice:i%3+(women.has(q.as)?3:0)});const h=here.at(-1);h.who.street=true;h.group={visible:true,position:h};h.hail=(secs,at,o={})=>{const did=h.who.greet({secs,...o});h.held={secs,left:secs,busy:gestures[did]?.[0]+.2||0}};h.nudge=()=>{}}});ready=true
+  plan.list.forEach((q,i)=>{if((i*.618)%1<share||q.kind==='water'||q.kind==='edge'||q.kind==='champ'||q.kind==='call'){here.push({q,key:streetKey(d.port.id,i),who:throng.add({as:q.as,look:q.look,size:q.size}),x:0,y:0,z:0,a:0,seen:false,dodge:0,lag:0,px:0,pz:0,ox:0,oz:0,voice:i%3+(women.has(q.as)?3:0)});const h=here.at(-1);h.who.street=true;h.group={visible:true,position:h};h.hail=(secs,at,o={})=>{const did=h.who.greet({secs,...o});h.held={secs,left:secs,busy:o.hears?secs:gestures[did]?.[0]+.2||0,far:o.far||4.6}};h.nudge=()=>{}}});ready=true
  }
  function update(dt,time,eye,busy,g){
   if(!ready){
@@ -59,7 +59,7 @@ export function makeBustle(site,throng,share=1){
    // Stopped by somebody who wants a word. Hands that are busy stay busy.
    if(h.held){
     h.held.left-=dt;const r=hypot(h.x-eye.x,h.z-eye.z)
-    if(h.held.left<0||r>4.6||!h.seen){h.held=null}
+    if(h.held.left<0||r>h.held.far||!h.seen){h.held=null}
     else{
      // Whoever sits, or is tied to what they are doing, looks round. The rest put it off for a moment and turn.
      const run=h.held.secs-h.held.left;x=h.x;z=h.z

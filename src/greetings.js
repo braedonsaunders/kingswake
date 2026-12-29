@@ -30,6 +30,12 @@ export const gestures={
  // Come here, or go on with you: it is the same hand.
  away:[1.7,1,(b,t,s)=>{const u=sin(max(0,t-.3)*7.5)*(1-ease(t,1.1,1.4));put(limb(b,s),s,[s*(.24+.05*u),.13,-.35-.04*u],{way:[s*.15,.35+.45*u,-.9],palm:[s*.1,-1,-.35],elbow:[s*.7,-1,.2]})}],
  heart:[1.8,1,(b,t,s)=>{const k=ease(t,.1,.45);put(limb(b,s),s,[s*.03,.21,-.225],{way:[-s*.93,.33,-.1],palm:[0,0,1],elbow:[s*.85,-.7,0]});b.head.rotation.x-=.11*k*(1-ease(t,1,1.5))}],
+ // With the tune, from one foot to the other.
+ sway:[6.2,0,(b,t)=>{b.chest.rotation.z+=.045*sin(t*2.6);b.head.rotation.z+=.07*sin(t*2.6-.5);b.head.rotation.x-=.06*max(0,sin(t*5.2))}],
+ // On the beat, and nobody can say that they started it.
+ beat:[5.6,2,(b,t)=>{const o=(.5-.5*cos(t*5.2))**1.6;b.head.rotation.x-=.07*(1-o);for(const s of [1,-1])put(limb(b,s),s,[s*(.034+.1*o),.02+.03*o,-.31],{way:[-s*.3,.5,-.8],palm:[-s,.05,0],elbow:[s*.75,-1,.05]})}],
+ // Well played.
+ clap:[3.1,2,(b,t)=>{const o=(.5-.5*cos(t*19))**1.3;b.head.rotation.x-=.04*sin(t*6);for(const s of [1,-1])put(limb(b,s),s,[s*(.034+.08*o),.12+.02*o,-.32],{way:[-s*.25,.8,-.5],palm:[-s,.05,0],elbow:[s*.8,-1,.05]})}],
  // Not in front of the fish.
  hush:[2,1,(b,t,s)=>{put(limb(b,s),s,[s*.035,.415,-.235],{way:[-s*.18,.98,.02],thumb:[-s*.25,.15,.95],elbow:[s*.55,-1,-.1]});b.head.rotation.x-=.05}]
 }

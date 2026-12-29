@@ -303,12 +303,15 @@ export function createQuests(g,api){
  // with a face, the end of a pier does not. role: whose page, or null for a place.
  let seen={at:-9,list:[]}
  const later=new Set()
+ // Somebody who has come up with a slate in their hands is not put off until the
+ // boat has sailed, nor because they were told no a minute ago.
+ const inPerson=e=>g.questFolk?.of(e)?.actor
  function ready(role=null){
   if(g.clock-seen.at>.3){
    const b=state()
-   seen={at:g.clock,list:g.p?.justice?.level||g.p?.hp<=0?[]:pages().Nearby.filter(e=>e.spot.here&&!(g.first?.step===1&&!e.record)&&(e.spot.port!=='field'||e.record&&b.track===e.id&&e.page.choices.some(c=>!requirement(g.w,player(),e,c)))&&(e.spot.role!=='road'||!impediment(g.w,player(),e.spot)))}
+   seen={at:g.clock,list:g.p?.justice?.level||g.p?.hp<=0?[]:pages().Nearby.filter(e=>e.spot.here&&!(g.first?.step===1&&!e.record&&!inPerson(e))&&(e.spot.port!=='field'||e.record&&b.track===e.id&&e.page.choices.some(c=>!requirement(g.w,player(),e,c)))&&(e.spot.role!=='road'||!impediment(g.w,player(),e.spot)))}
   }
-  return seen.list.find(e=>(e.spot.who?e.spot.role:null)===role&&(e.record||!later.has(e.id))&&(!g.questFolk||g.questFolk.near(e)))
+  return seen.list.find(e=>(e.spot.who?e.spot.role:null)===role&&(e.record||!later.has(e.id)||inPerson(e))&&(!g.questFolk||g.questFolk.near(e)))
  }
  // What it costs is only fair to say. What comes of it is not known yet.
  const offer=c=>c.cost?'Costs '+rewardText(c.cost):''

@@ -250,7 +250,7 @@ export function actor(site,i,palette,successor=0){
  return {group,successor,speak,dispose(){rag?.material.dispose();token?.traverse(o=>{for(const q of o.userData.own||[])q.dispose()});dispose()},index:i,women:lady,role:npc?'npc':stall?.host?'host':stall?.rival?'rival':'',hail:(secs,at,o={})=>{
    // Whoever is minding a line, a pot or a spear does it with the hand that is left.
    const free=fishing||guest||stall?1:loaded||kind==='guard'?1:2;waved=o.gesture||chooseGesture(kind==='guard'?'guard':fishing?'angler':o.manner,kind==='guard'?0:free,waved)
-   regard={secs,smile:o.smile??.6,k:regard?.k||0,side:free<2?-1:1,gesture:waved};held={secs,left:secs,busy:gestures[waved][0]+.2}},as:profile.as,voice:(lady?3:0)+i%3,
+   regard={secs,smile:o.smile??.6,k:regard?.k||0,side:free<2?-1:1,gesture:waved};held={secs,left:secs,busy:o.hears?secs:gestures[waved][0]+.2,far:o.far||4.6}},as:profile.as,voice:(lady?3:0)+i%3,
   nudge(t){if(!blow&&!fear)blow={at:t,down:false,light:true,held:.6,x:group.position.x,z:group.position.z,side:i%2?1:-1}},
   kind,get act(){return doing},get fear(){return fear},
   get down(){return blow?.down&&data.fall!=null},
@@ -281,7 +281,7 @@ export function actor(site,i,palette,successor=0){
    group.visible=false;return
   }
   const beat=max(0,min(.1,t-seenAt));seenAt=t
-  if(held&&((held.left-=beat)<0||hypot(eye.x-group.position.x,eye.z-group.position.z)>4.6))held=null
+  if(held&&((held.left-=beat)<0||hypot(eye.x-group.position.x,eye.z-group.position.z)>held.far))held=null
   lag=held?lag+beat:max(0,lag-beat*.35)
   let p=path?day.at(k,now-lag):null
   // Rain sends them under something. The watch has a hood for it.

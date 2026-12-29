@@ -6,8 +6,9 @@ import {single,has} from './props.js'
 import {enrol} from './crowd.js'
 import {slate} from './handy.js'
 import {put} from './errands.js'
+import {attend,partsOf,chooseGesture,gestures} from './greetings.js'
 import {likeness} from './visages.js'
-const {sin,cos,PI,atan2,hypot,min,max}=Math,spot=new T.Vector3()
+const {sin,cos,PI,atan2,hypot,min,max}=Math,spot=new T.Vector3(),turned=new T.Quaternion()
 const women=new Set(['captain','goodwife','crone','deckhand','maid','abbess'])
 
 const young=new Set(['lad','cub','lass'])
@@ -56,7 +57,10 @@ export function makeFolk(kit,list){
   if(o.wears){const m=o.wears;b.chest.add(m)}
   if(o.slate){b.slate=slate(o.slate);b.slate.rotation.x=.2;b.chest.add(b.slate)}
   const q={o,veil,hat,key:kit.site.id+'.'+o.id,still:!!o.pose,speak,group,update,grasp,body,b,last:0,ghost:o.ghost,hit:-9,voice:(women.has(o.as)?3:0)+i%3,at(){const p=kit.toWorld(group.position.x,group.position.z);group.getWorldPosition(spot);p.y=spot.y;return p},
-   strike(t){q.hit=t}}
+   strike(t){q.hit=t},
+   // Whoever has an instrument, or an oar, or a sleep to finish, only nods.
+   free:!o.pose||o.pose==='stand'?2:['sit','lean','clap','sing','dance'].includes(o.pose)&&!o.holds?.length?1:0,
+   hail(secs,at,{gesture,smile=.6,manner}={}){if(o.ghost)return;if(!gestures[gesture]||gestures[gesture][1]>q.free)gesture=chooseGesture(manner,q.free);q.regard={secs,smile,k:q.regard?.k||0,side:i%2?1:-1,gesture}}}
   q.leave=enrol(q)
   return q
  })
@@ -83,14 +87,18 @@ export function makeFolk(kit,list){
     if(!o.pose){
      const say=talk?1:near?.35:0,w=(.5+.5*cos(t*(talk?2.8:1.2)+i*2))**4
      b.head.rotation.x+=say*.06*sin(4*t+i);b.armR.rotation.x+=say*(.35+.4*w);b.elbR.rotation.x+=say*(.5+.4*w);b.armR.rotation.z-=say*.25*w
-     flinch(q,t);continue
+     mind(q,t,eye);flinch(q,t);continue
     }
     poses[o.pose]?.(b,k,q,o)
-    flinch(q,t)
+    mind(q,t,eye);flinch(q,t)
    }
   },
   dispose(){for(const q of all){q.leave?.();if(q.b.slate)q.b.slate.traverse(m=>{m.geometry?.dispose();for(const w of m.userData.own||[])w.dispose()});q.hat?.release();q.body.skeleton.dispose();if(q.body.material.userData.own)q.body.material.dispose()}}
  }
+}
+const mind=(q,t,eye)=>{
+ const dt=min(.1,max(0,t-(q.minded??t)));q.minded=t;if(!q.regard)return
+ const p=q.at(),yaw=q.group.getWorldQuaternion(turned);if(!attend(q.parts??=partsOf(q.group),q.regard,dt,eye.x-p.x,eye.y-p.y-1.56,eye.z-p.z,atan2(2*(yaw.w*yaw.y+yaw.x*yaw.z),1-2*(yaw.y*yaw.y+yaw.x*yaw.x))))q.regard=null
 }
 const flinch=({b,hit},t)=>{
  const s=t-hit;if(s<0||s>1.3)return

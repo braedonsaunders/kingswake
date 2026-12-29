@@ -64,6 +64,7 @@ import {makeFirst} from './firstLight.js'
 import {makeKeeper} from './keeper.js'
 import {makeDoors} from './doorstep.js'
 import {makeStrangers} from './strangers.js'
+import {makeAudience} from './audience.js'
 import {makeSeats} from './seats.js'
 import {makeDogs} from './dogs.js'
 import {innNames} from './portsCivic.js'
@@ -186,7 +187,7 @@ g.inventory=makeInventory(g,{modal,send,select,resume,note,stock,began(){menuPag
 g.first=makeFirst(g,{converse,send,note,chart:()=>ocean.chart})
 g.keeper=makeKeeper(g,{converse,send,note,resume,names:innNames})
 g.doorstep=makeDoors(g,{send,note})
-g.strangers=makeStrangers(g,{send,note})
+g.strangers=makeStrangers(g,{send,note});g.audience=makeAudience(g)
 g.seats=makeSeats(g,{send,note})
 g.dogs=makeDogs(g,{send,note})
 g.magpies=makeMagpies(g,{note})
@@ -1229,7 +1230,7 @@ function frame(ms){
   if(g.mode==='dialog'&&menuPage==='pack')safe('pack',()=>g.inventory.render(g.clock))
   if(ms-lastHUD>48){safe('hud',hud);lastHUD=ms}
  }
- if(view&&!curtain&&!g.opening.active){safe('places',()=>g.places.update());safe('oddments',()=>g.odd.update(dt));safe('ferry',()=>g.ferry.update());safe('steam',()=>g.steam.update(dt));safe('youngsters',()=>g.youngsters.update(dt));safe('strangers',()=>g.strangers.update());safe('magpies',()=>g.magpies.update())}
+ if(view&&!curtain&&!g.opening.active){safe('places',()=>g.places.update());safe('oddments',()=>g.odd.update(dt));safe('ferry',()=>g.ferry.update());safe('steam',()=>g.steam.update(dt));safe('youngsters',()=>g.youngsters.update(dt));safe('strangers',()=>{g.strangers.update();g.audience.update()});safe('magpies',()=>g.magpies.update())}
  if(view&&(!curtain||g.opening.active))safe('dogs',()=>g.dogs.update(dt))
  // Nobody is robbed or sunk while they read. With friends aboard the lake only
  // waits once everybody has a page open.
