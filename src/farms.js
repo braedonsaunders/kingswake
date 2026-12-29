@@ -98,8 +98,8 @@ export function makeFarms(scene,chart,g,shared,quality,throng){
   for(const [name,look] of [['house',h.look],['barn',h.look%2],['shed',h.look%2],['well',0],['oven',0]]){const made=yield* proto(name,look),t=h.parts[name];o.add(stand(made,t.x,t.y,t.z,h.a));yield}
   const b=new Mason({},{}),yard=new T.Group();yard.position.set(h.x,h.y,h.z);yard.rotation.y=h.a;yard.updateMatrix();yard.matrixAutoUpdate=false
   yield* yardOf({b,root:yard,home:h,chart:land,palette,g,quality,ground:(u,v)=>{const w=h.at(u,v);return land.height(w.x,w.z)-h.y},toWorld:(u,v)=>h.at(u,v),site:{id:h.id}})
-  const fin=b.finish(palette);fin.updateMatrix();fin.matrixAutoUpdate=false;for(const c of fin.children)if(c.isMesh){c.updateMatrix();c.matrixAutoUpdate=false}
-  yard.add(fin);for(const air of atmosphere(b.fx))yard.add(air);o.add(yard)
+  const fin=b.finish(palette);yard.add(fin);for(const air of atmosphere(b.fx))yard.add(air);o.add(yard)
+  yard.updateMatrixWorld(true);yard.traverse(c=>{if(c.name!=='Goods'&&!c.isGoods){c.matrixAutoUpdate=false;c.matrixWorldAutoUpdate=false}})
  }
  let from=[1e9,1e9],early=true
  function update(dt,camera){

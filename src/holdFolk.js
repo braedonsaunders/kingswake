@@ -95,7 +95,7 @@ export function makeHolds(scene,chart,g,throng,quality='balanced'){
   for(let i=0;i<ore;i++){const p=store?at(.35,.15-i*.0+(i-1)*.62):at(3.1*sin(.4)+1.1,3.1*cos(.4)+i*.4-.5);list.push(piece('crate',p[0],p[1],p[2],(store?.r||0)*PI/2+PI/2+(r()-.5)*.2,.72,0xb9a48a))}
   const larder=[['barrel',0,0,.92],['sack',.68,.12,.85],['sack',.3,.62,.8],['grain',.92,.66,.85],['barrel',-.12,.78,.86],['fishbasket',1.5,.1,.9],['sack',1.42,.7,.8],['crate',-.75,.3,.7],['pumpkin',.62,1.16,1]]
   for(let i=0;i<food;i++){const [n,x,z,k]=larder[i],p=store?at(1.42-x*.62-.9,1.95-z*.7+.35):at(3.75+x*.6,-1.0+z*.6);list.push(piece(n,p[0],p[1],p[2],r()*tau,k))}
-  root.add(stock(list))
+  root.add(stock(list));root.updateMatrixWorld(true);root.traverse(c=>{if(c.name!=='Goods'&&!c.isGoods){c.matrixAutoUpdate=false;c.matrixWorldAutoUpdate=false}})
  }
  // Rows of something green, further on every day.
  function crops(l,b,time){
@@ -117,7 +117,7 @@ export function makeHolds(scene,chart,g,throng,quality='balanced'){
     else{leaf(10,1.25*k,.36*k,0xc9dd80,5,.22);if(stage>2)leaf(10,1.55*k,.22*k,0xf0dc96,3,.1)}
    }
   }
-  const o=m.finish(holdPalette());o.traverse(q=>{if(q.isMesh)q.userData.own=true});root.add(o)
+  const o=m.finish(holdPalette());o.traverse(q=>{if(q.isMesh)q.userData.own=true});root.add(o);root.updateMatrixWorld(true);root.traverse(c=>{if(c.name!=='Goods'&&!c.isGoods){c.matrixAutoUpdate=false;c.matrixWorldAutoUpdate=false}})
  }
  function sign(l,h,d){
   const loon=d.gifts?.includes('loon'),key=h.name+h.grade+(h.paint||'')+loon+(d.flags||0);if(l.signKey===key)return
@@ -135,7 +135,7 @@ export function makeHolds(scene,chart,g,throng,quality='balanced'){
   const map=board(h.name,grades[h.grade].name,h.paint),face=new T.MeshStandardMaterial({map,roughness:.86}),edge=new T.MeshStandardMaterial({color:0x5b4431,roughness:.9}),plank=new T.Mesh(new T.BoxGeometry(1.82,.533,.045),[edge,edge,edge,edge,face,face])
   plank.position.y=1.45;plank.castShadow=plank.receiveShadow=true;plank.userData.own=true;plank.userData.mat={dispose(){map.dispose();face.dispose();edge.dispose()}};root.add(plank);l.board={x,y,z,a}
   if(loon)root.add(stock([piece('loon',0,1.97,0,.25,.62)]))
-  root.position.set(x,y,z);root.rotation.y=a;scene.add(root)
+  root.position.set(x,y,z);root.rotation.y=a;scene.add(root);root.updateMatrixWorld(true);root.traverse(c=>{if(c.name!=='Goods'&&!c.isGoods){c.matrixAutoUpdate=false;c.matrixWorldAutoUpdate=false}})
  }
  // What they have made for whoever founded the place, and what goes up for a feast.
  function gifts(l,h,d,builds,time){
@@ -160,7 +160,7 @@ export function makeHolds(scene,chart,g,throng,quality='balanced'){
     garland(m,p,q,.06*L);if(feast)bunting(m,[p[0],top-.42,p[2]],[q[0],top-.42,q[2]],.07*L,dye);l.strung.push([h.x+(p[0]+q[0])/2,h.z+(p[2]+q[2])/2,g0+top-.6,.75])}
   }
   const list=m.goods.splice(0),o=m.finish(holdPalette());o.traverse(q=>{if(q.isMesh)q.userData.own=true});root.add(o);if(list.length)root.add(stock(list))
-  const lights=Object.entries(fx).flatMap(([k,l])=>l.map(a=>[k,...a]));if(lights.length)root.add(burning(lights));scene.add(root)
+  const lights=Object.entries(fx).flatMap(([k,l])=>l.map(a=>[k,...a]));if(lights.length)root.add(burning(lights));scene.add(root);root.updateMatrixWorld(true);root.traverse(c=>{if(c.name!=='Goods'&&!c.isGoods){c.matrixAutoUpdate=false;c.matrixWorldAutoUpdate=false}})
  }
  // Who is indoors, whose chimney draws, and which lamp is nearest.
  function hearths(l,h,builds,time){

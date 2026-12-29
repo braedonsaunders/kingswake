@@ -55,11 +55,10 @@ export function makeDragonflies(scene,chart,g,quality){
   const q=camera.position
   if(g.clock>next){next=g.clock+1;here=out&&q.y<14?1:0}
   if(!here){if(root.visible&&all.every(e=>e.out))root.visible=false;else if(!root.visible)return}
-  root.visible=true
   let shown=0
   for(const [i,e] of all.entries()){
    const d=hypot(e.x-q.x,e.z-q.z)
-   if(e.out||d>26){e.out=true;const p=here&&spot(q,17);if(p){[e.x,e.y,e.z]=[e.tx,e.ty,e.tz]=p;e.out=false;e.wait=random()*2}}
+   if(e.out||d>26){e.out=true;if(here){e.wait-=dt;if(e.wait<=0){const p=spot(q,17);if(p){[e.x,e.y,e.z]=[e.tx,e.ty,e.tz]=p;e.out=false;e.wait=random()*2}else e.wait=1+random()}}}
    if(!e.out){
     e.wait-=dt
     const top=i===0&&here?g.floatTop:null
@@ -81,7 +80,8 @@ export function makeDragonflies(scene,chart,g,quality){
    if(e.out)o.scale.setScalar(0);else shown++
    o.updateMatrix();body.setMatrixAt(i,o.matrix);wing.setMatrixAt(i,o.matrix);still.setX(i,e.rest)
   }
+  root.visible=shown>0
+  if(!shown)return
   body.instanceMatrix.needsUpdate=wing.instanceMatrix.needsUpdate=still.needsUpdate=true
-  if(!shown&&!here)root.visible=false
  }}
 }
