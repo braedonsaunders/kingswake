@@ -10,7 +10,8 @@ import {bearingIce} from '../shared/ice.js'
 import {fitsPier} from '../shared/flotilla.js'
 import {register,commissionError,commission,prizeHull,vacant,westSlip} from './flotilla.js'
 import {steerTraffic} from './rightOfWay.js'
-import {seaShot,tickWrecks} from './marine.js'
+import {collision} from '../shared/ram.js'
+import {seaShot,tickWrecks,trafficNear,damageBoat} from './marine.js'
 import {unsold,osricLine} from '../shared/firstLight.js'
 import {release,takeStation,stations,pace} from './stations.js'
 import {holdLimit,loadOf} from '../shared/goods.js'
@@ -942,6 +943,11 @@ function step(w,s,h,helm){
  }
  const warp=s.passage?warpMax:1
  let limit=warp
+ if(s.passage&&([...w.active.values()].some(o=>o.ship!==s&&o.ship?.active&&range(s,o.ship)<160)||
+    w.w.province&&w.atlas.source&&trafficNear(w,s).some(q=>range(s,q)<150))){
+  s.passage=false;s.warp=limit=1
+  msg(w,s,'Fast passage ended. Ship nearby.')
+ }
  if(s.passage){
   // Compress distance only. Steering, weapons and the rest of the world stay
   // in real time. Shorten the stride before a turn, shoal or final waypoint.
@@ -1043,24 +1049,44 @@ function upkeep(w,s,ships){
  }
  if(s.hp<=0&&s.id<0)defeat(w,s,ships.find(q=>q.id===s.last))
 }
-function contact(w,s,v){
- const a=specs(s),b=specs(v),d=range(s,v)
- if(d>(a.L+b.L)*.52)return
- const r=bearing(s,v),align=Math.cos(r-s.yaw),face=Math.cos(r-v.yaw)
- const len=(h,u)=>h.B*.5+Math.abs(u)**3*(h.L-h.B)*.48
- if(d>len(a,align)+len(b,face))return
- const impact=s.speed*align-v.speed*face
- if(impact<=.1)return
- if(impact>4&&w.w.time>(s.ramAt||0)&&w.w.time>(v.ramAt||0)){
-  const damage=impact*1.7
-  // Big Dominic adds very little to a ship except himself.
-  const heavy=q=>q.mascot==='dominic'?1.45:1
-  hit(w,s,v,damage*heavy(v)/heavy(s)*(face<-.82&&v.fit.frame==='beak'?3:.76),'ram')
-  hit(w,v,s,damage*heavy(s)/heavy(v)*(align>.82&&s.fit.frame==='beak'?3:1),'ram')
-  s.ramAt=v.ramAt=w.w.time+2.5
+// Resolve once per pair. An anchored hull takes the blow on her cable.
+// Never move a boarding deck out from under people or dislodge a berthed ship.
+const contacts=new WeakMap()
+export function contact(w,s,v,civil=false){
+ if(s.hp<=0||v.hp<=0||v.pilotage||range(s,v)>52||s.board?.enemy===v.id||v.board?.enemy===s.id)return
+ const h=specs(s),g=civil?{L:v.L,B:v.B,mass:Math.max(4,v.L*v.B*.33)}:specs(v)
+ const c=collision(s,h,v,g)
+ if(!c)return
+ const fixed=q=>q.anchor||q.board||q.lock||q.aground
+ const anchor=fixed(s),other=civil||fixed(v),driving=s.speed>2
+ const react=(q,r,m,wall)=>{
+  const scale=wall?1+m.mass/(q===s?g:h).mass:1
+  const d=clamp(r.shift*scale,-1.65,1.65)
+  const to={x:q.x+c.nx*d,z:q.z+c.nz*d}
+  if(w.atlas.height(to.x,to.z)<-draught(m)&&!hitsPier(w.atlas,q,to,m,q.yaw,q.yaw,w.w.province?.builds)&&!bearingIce(w.atlas,to.x,to.z))Object.assign(q,to)
+  q.speed+=r.dv*scale
+  q.sway+=r.drift*scale
+  q.turn=clamp(q.turn+r.turn,-.64,.64)
+  q.heel=clamp(q.heel+r.heel,-.35,.35)
+  q.passage=false;q.warp=1
  }
- s.speed*=-.28;v.speed*=-.28
- s.sway-=2*Math.sin(r-s.yaw);v.sway+=2*Math.sin(r-v.yaw)
+ if(!anchor)react(s,c.a,h,other)
+ if(!other)react(v,c.b,g,anchor)
+ if(!c.a.damage||w.alone||s.board||s.lock||v.board||v.lock)return
+ let last=contacts.get(s)
+ if(!last)contacts.set(s,last=new Map())
+ const key=civil?v.key:v.id,now=w.w.time
+ if(last.get(key)>now)return
+ for(const [id,t] of last)if(t<=now)last.delete(id)
+ last.set(key,now+2.5)
+ const struck=(q,a,r)=>{
+  if(charmed(w,q))return
+  hit(w,q,a,r.damage,'ram',c.x,c.z)
+  q.ramAt=now
+ }
+ struck(s,civil?null:v,c.a)
+ if(!civil)struck(v,s,c.b)
+ else if(driving)damageBoat(w,w.active.get(s.id),{s:v,x:c.x,z:c.z},c.b.damage)
 }
 // She does not vanish. She rolls, and goes, and they are all in the water.
 export const goingDown=9.6
@@ -1119,7 +1145,15 @@ export function tickNavy(world){
   stations(world,s,h,dt)
   step(world,s,h,c.helm)
   const by=brush(world,s,specs(s))
-  if(by){hit(world,s,null,Math.min(16,by.hard*1.6),'rock');msg(world,s,'The '+by.name+' has moved you out of the way  \u00b7  She has a timetable','hull')}
+  if(by?.hard){
+   if(by.hard>4&&s.speed>3){
+    const target=trafficNear(world,s).find(q=>q.key==='s'+by.id)
+    if(target){
+     const ram=s.fit.frame==='beak'&&Math.cos(bearing(s,target)-s.yaw)>.65
+     damageBoat(world,p,{s:target,x:s.x,z:s.z},.16*by.hard**2*(ram?3:1))
+    }
+   }
+   hit(world,s,null,Math.min(16,by.hard*1.6),'rock');msg(world,s,'The '+by.name+' has moved you out of the way  \u00b7  She has a timetable','hull')}
   const far=Math.floor(s.total/500)-Math.floor(old/500)
   if(far)for(const q of hands(world,s))if(q.skills&&aboard(q))q.skills.sailing+=far
   if(p?.first?.s<2)s.ambush=Math.max(s.ambush,s.total+900)
@@ -1134,6 +1168,16 @@ export function tickNavy(world){
  steerTraffic(world,ships,dt)
  mines(world,ships)
  for(const s of ships)upkeep(world,s,ships)
- for(const s of players)for(const e of f.enemies)if(e.hp>0)contact(world,s,e)
+ const colliders=new Set(ships)
+ for(const p of world.active.values())if(p.ship?.active&&p.ship.anchor)colliders.add(p.ship)
+ const fleet=[...colliders]
+ for(let i=0;i<fleet.length;i++){
+  const s=fleet[i]
+  if(s.hp<=0||s.pilotage)continue
+  for(let j=i+1;j<fleet.length;j++)contact(world,s,fleet[j])
+  if(s.id>0&&!s.board&&world.w.province&&world.atlas.source&&Math.hypot(s.speed,s.sway)>.1){
+   for(const b of trafficNear(world,s))if(b.type!=='steamer'&&range(s,b)<50)contact(world,s,b,true)
+  }
+ }
  ballistics(world,ships)
 }

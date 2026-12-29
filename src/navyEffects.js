@@ -136,12 +136,12 @@ export function battleEffects(scene,g,marks){
   const dx=q?e.x-q.x:0,dz=q?e.z-q.z:0,across=q?dx*cos(yaw)+dz*sin(yaw):1,along=clamp(q?-dx*sin(yaw)+dz*cos(yaw):0,-h.L*.44,h.L*.44),side=across<0?-1:1
   const ox=side*cos(yaw),oz=side*sin(yaw),tint=q?liveries[q.fit?.paint]?.[1]:null
   const low=.25+h.H*(.15+.95*random()),y=kind==='chain'?h.H+4+random()*Math.max(3,h.L*.28):clamp(e.y??b?.y??low,.15,h.H+1.2)
-  const p=q?offset(q,side*h.B*(kind==='chain'?.1:.5),along):e,{x,z}=p,home=mark===marks.get(g.p?.ship?.id)
+  const p=q&&kind!=='ram'?offset(q,side*h.B*(kind==='chain'?.1:.5),along):e,{x,z}=p,home=mark===marks.get(g.p?.ship?.id)
   const weight=kind==='bolt'?.12:kind==='grape'?.4:kind==='chain'?.55:kind==='ram'||kind==='rock'?1.4:clamp((e.damage||20)/20,.6,1.7)
   shake=max(shake,(home?.3:.12)*weight*near**4)
   const holes=kind==='grape'||kind==='bolt'||kind==='chain'?0:kind==='ram'||kind==='rock'?.24:.13+.06*random()
   mark?.model.struck?.(side,y,along,weight,holes)
-  if(kind==='rock'){
+  if(kind==='rock'||kind==='ram'){
    // Water shears away low along the planks, without powder flash or smoke.
    shatter(x,.52,z,ox,oz,15,.52,tint)
    // A thin, broken line of froth spreading from the contact along the hull.

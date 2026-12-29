@@ -19,7 +19,7 @@ export function trafficNear(world,q){
   if(!s||hypot(q.x-s.x,q.z-s.z)>880)return
   const d=wreck(v,key)
   if(d?.sunk!=null||d?.seized||d?.plundered)return
-  list.push({key,type,x:s.x,y:s.y||0,z:s.z,yaw:s.yaw,L:c.L,B:c.B,H:c.H||Math.min(4,.9+c.B*.45),name:c.name,crew:c.crew||0,leg:s.leg,...extra})
+  list.push({key,type,speed:s.speed||0,x:s.x,y:s.y||0,z:s.z,yaw:s.yaw,L:c.L,B:c.B,H:c.H||Math.min(4,.9+c.B*.45),name:c.name,crew:c.crew||0,leg:s.leg,...extra})
  }
  const boats=around(atlas,w.time,q.x,q.z,860)
  for(const h of v.holds||[])for(const [id,line] of Object.entries(v.hearths[h.id].lines||{}))if(line.go)boats.push(vesselOf(id,line))
