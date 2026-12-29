@@ -42,7 +42,7 @@ export function drawings(){
  block(8,9,6,6,(i,j)=>lay(i,j))              // and under the tower
  // Down at the lake: a landing at the foot of the steps, a jetty and a boathouse.
  block(2,5,9,9,(i,j)=>lay(i,j,'shore'));block(3,3,10,14,(i,j)=>lay(i,j,'shore'));lay(2,14,'shore');lay(4,14,'shore')
- block(10,11,11,14,(i,j)=>lay(i,j,'boat'))
+ block(10,11,11,14,(i,j)=>lay(i,j,'boat'));block(10,10,9,10,(i,j)=>lay(i,j,'boat'))
 
  // ---- Ground floor ----------------------------------------------------------
  const L='log',S='stone',B='batten',C='timber',P='lime'
@@ -104,7 +104,7 @@ export function drawings(){
  run(0,'w',3,10,'rrrr');run(0,'e',3,10,'rrrr')
  // The boathouse: boats below, a room above them, and a balcony over the water.
  run(0,'n',10,11,'dw',B);run(0,'w',10,11,'gwg',B);run(0,'e',11,11,'gwg',B);run(0,'s',10,13,'aa',B)
- floor(10,11,11,14,'pine',1)
+ floor(10,11,11,14,'pine',1);run(0,'w',10,9,'rr');run(0,'e',10,9,'.r')
  loft(1,10,11,11,14,(i,j)=>i===11&&j===11);stair(1,11,11,'n')
  run(1,'n',10,11,'gg',B);run(1,'w',10,11,'gwg',B);run(1,'e',11,11,'gwg',B);run(1,'s',10,13,'dd',B)
  run(1,'w',10,14,'r',B);run(1,'e',11,14,'r',B);run(1,'s',10,14,'rr',B)
@@ -123,12 +123,12 @@ function furnish(set){
  const put=(l,i,j,...list)=>{for(const [kind,u,v,d='s'] of list)set(kind,i,j,u,v,side[d],l)}
  const table=(l,i,j,along='ns')=>put(l,i,j,...along==='ns'?[['supper',0,0,'e'],['seat',-.78,-.45,'e'],['seat',-.78,.45,'e'],['seat',.78,-.45,'w'],['seat',.78,.45,'w']]:[['supper',0,0,'s'],['seat',-.45,-.78,'s'],['seat',.45,-.78,'s'],['seat',-.45,.78,'n'],['seat',.45,.78,'n']])
  // The great hall: two long tables, and good chairs about the fire.
- for(const j of [4,5])table(0,4,j)
+ for(const j of [4,5]){table(0,4,j);put(0,3,j,['runner',.7,0])}
  put(0,2,6,['carpet',.1,.15,'e']);put(0,3,6,['settee',-.1,.1,'w'],['lamp',.95,-.95])
- put(0,2,5,['throne',.1,.6,'s'],['candles',-.85,.2,'e']);put(0,3,5,['seat',-.8,.8,'s'])
- put(0,2,4,['banner',-.92,0,'e'],['lamp',-.95,.95]);put(0,5,4,['banner',.92,0,'w'],['lamp',.95,.95])
- put(0,5,5,['cabinet',.92,-.4,'w'],['bloom',.85,.85]);put(0,5,6,['pine',.85,.85],['lamp',.95,-.9])
- put(0,2,3,['lamp',-.95,-.95]);put(0,5,3,['lamp',.95,-.95])
+ put(0,2,5,['throne',.1,.6,'s'],['candles',-.85,.2,'e']);
+ put(0,2,4,['banner',-.92,0,'e']);put(0,5,4,['banner',.92,0,'w'],['lamp',.95,.95])
+ put(0,5,5,['cabinet',.92,-.4,'w'],['bloom',.85,.85]);put(0,5,6,['pine',.85,.85],['globe',-.3,.5])
+ put(0,2,3,['lamp',-.95,-.95])
  // Inside the front door.
  put(0,3,1,['runner',.55,0]);put(0,4,1,['runner',-.55,0],['pine',.85,-.85]);put(0,2,1,['cabinet',-.92,-.3,'e'],['lamp',-.95,.75])
  // Library.
@@ -138,7 +138,7 @@ function furnish(set){
  put(0,0,3,['cabinet',.2,-.92,'s'],['settee',-.8,.2,'e'],['lamp',-.95,-.95]);put(0,1,3,['carpet',-.15,.1])
  put(0,1,4,['settee',.35,.8,'n'],['bloom',-.85,.85]);put(0,0,4,['seat',-.85,-.6,'e'],['stool',.85,-.75])
  // Dining room, music room, and breakfast in the tower.
- table(0,6,1,'ew');table(0,7,1,'ew');put(0,7,2,['cabinet',-.3,.92,'n'],['lamp',.9,.95]);put(0,6,2,['lamp',-.95,.95])
+ table(0,6,1,'ew');put(0,7,1,['supper',-.3,0,'s'],['seat',-.5,.78,'n'],['seat',.3,.78,'n'],['seat',.88,0,'w']);put(0,7,2,['cabinet',-.3,.92,'n'],['lamp',.9,.95]);put(0,6,2,['lamp',-.95,.95])
  put(0,6,4,['settee',-.8,-.25,'e'],['stool',.4,-.85]);put(0,7,3,['loom',-.4,-.85,'s'],['lamp',.95,-.95]);put(0,7,4,['carpet',-.15,0],['bloom',-.85,.85])
  table(0,9,5);put(0,9,4,['pine',.85,-.85],['cabinet',-.4,-.92,'s']);put(0,8,4,['lamp',.95,-.95]);put(0,8,5,['bloom',-.1,.85])
  // Kitchen.
