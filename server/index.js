@@ -1,3 +1,4 @@
+import {pace,local} from './pace.js'
 import {around} from '../shared/traffic.js'
 import http from 'node:http'
 import {fileURLToPath} from 'node:url'
@@ -28,7 +29,13 @@ const open=process.env.KINGSWAKE_PUBLIC==='1',origin=process.env.KINGSWAKE_ORIGI
 const release=process.env.KINGSWAKE_RELEASE||'local'
 const dev=process.argv.includes('--dev')
 const types={'.ktx2':'image/ktx2','.json':'application/json','.bin':'application/octet-stream','.glb':'model/gltf-binary','.m':'application/octet-stream','.html':'text/html','.js':'text/javascript','.css':'text/css','.woff2':'font/woff2','.webp':'image/webp','.jpg':'image/jpeg','.mp4':'video/mp4','.webm':'video/webm','.mp3':'audio/mpeg','.png':'image/png','.wasm':'application/wasm','.glb':'model/gltf-binary','.svg':'image/svg+xml','.ico':'image/x-icon'}
+const meter=pace(process.env.KINGSWAKE_PROFILE==='1')
 const httpServer=http.createServer((req,res)=>{
+ if(req.url==='/metrics'){
+  if(!local(req)){res.writeHead(404);return res.end()}
+  res.writeHead(200,{'Content-Type':'application/json','Cache-Control':'no-store'})
+  return res.end(JSON.stringify(meter.read(room?.clients.size||0)))
+ }
  // A new release waits until nobody is out on the water.
  if(req.url==='/health'){res.setHeader('Cache-Control','no-store');res.setHeader('X-Kingswake',release);res.setHeader('X-Kingswake-Playing',playing());return res.end('Kingswake')}
  res.setHeader('Referrer-Policy','no-referrer');res.setHeader('X-Content-Type-Options','nosniff')
@@ -192,10 +199,11 @@ function load(){
  // Populate the shipping lanes before a first shot at the starting pier.
  const west=world.atlas.ports.find(p=>p.id==='west')
  if(west)around(world.atlas,world.w.time,west.x,west.z,860)
- world.safe=guard((name,e)=>console.error('Part of the lake failed',name,e?.stack||e))
+ world.safe=meter.guard(guard((name,e)=>console.error('Part of the lake failed',name,e?.stack||e)))
  return room={world,clients,broadcast,file,saves:0,tale:tidings()}
 }
 ws.on('connection',c=>{
+ meter.sent(c)
  let bucket=0,stamp=Date.now()
  c.born=c.heard=c.stirred=Date.now();c.said={};c.placed=c.placedAt=0
  c.on('pong',()=>c.heard=Date.now())
@@ -250,7 +258,7 @@ ws.on('connection',c=>{
  c.on('close',(code,reason)=>{
   const s=t=>((Date.now()-t)/1000).toFixed(1)+' s',at=c.p?` person ${c.p.id}`:' before joining'
   if(open)console.log(`${new Date().toISOString()} gone${at}: ${c.why||String(reason)||'closed'} (${code}), after ${s(c.born)}, last heard ${s(c.heard)} ago${c.loading?', while loading':''}${c.skipped?`, ${c.skipped} skipped`:''}, ${c.agent||'unknown'}`)
-  leave(c)
+  meter.sent(c);leave(c)
  })
 })
 function leave(c,back=false){
@@ -263,9 +271,10 @@ function leave(c,back=false){
 }
 // The lake keeps real time. When the computer is busy a timer comes late, and
 // a tick that is left out moves every ship back from where its captain has it.
-let ticks=0,due=performance.now()+100
-setInterval(()=>{
- const now=performance.now();if(now<due-12)return
+let ticks=0,due
+function clock(){
+ const now=performance.now(),expected=due
+ if(now<due)return setTimeout(clock,Math.ceil(due-now))
  let turns=1+Math.max(0,Math.floor((now-due)/100));due+=turns*100
  // After a long stop there is nothing to catch up with. Go on from here.
  if(turns>150){turns=1;due=now+100}
@@ -287,7 +296,10 @@ setInterval(()=>{
   if(quiet(c))cut(c,'no answer')
   else c.ping()
  }
-},20)
+ for(const c of ws.clients)meter.sent(c)
+ if(room)meter.record(now,expected)
+ setTimeout(clock,Math.max(0,Math.ceil(due-performance.now())))
+}
 // Everything is written down first, and again at the very end. Whoever is out
 // there is told, and has a moment to stop what they are doing.
 let mending=false
@@ -302,4 +314,5 @@ for(const sig of ['SIGINT','SIGTERM'])process.on(sig,()=>{
 if(!dev&&existsSync(root))await label()
 // If it cannot be read it is left alone, and whoever wants to join is told so.
 try{load()}catch(err){console.error('The lake did not open',err.message)}
+meter.start();due=performance.now()+100;setTimeout(clock,100)
 httpServer.listen(port,host,()=>console.log('Kingswake listening on '+httpServer.address().port+(open?', open to anybody with the address':'')+(process.env.KINGSWAKE_PASSWORD?', and a word for somebody new':'')))
