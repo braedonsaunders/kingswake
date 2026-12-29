@@ -119,6 +119,7 @@ function settle(w,p,d,how){
 // Let out at the back, where there is room to stretch.
 function release(w,p){
  delete p.justice.boards
+ p.hp=max(p.hp,60);if(p.ills?.bleeding)delete p.ills.bleeding
  const d=townAt(w.atlas,p.travel.x,p.travel.z),b=d?.boards;if(!b)return
  for(const r of [1.3,1.8,2.4])for(let i=0;i<12;i++){
   const a=b.yaw+(i%2?-1:1)*Math.ceil(i/2)*Math.PI/6,x=b.x+r*sin(a),z=b.z-r*cos(a)
@@ -706,7 +707,7 @@ export function prepareJustice(w){
   const d=jurisdiction(w,p.travel,33)
   if(d){station(w,d).people.push(p);survey(d)}
   if(p.justice?.duration&&p.justice.until<=now){
-   p.justice.duration=0;if(p.justice.boards)release(w,p)
+   p.justice.duration=0;if(p.justice.boards)release(w,p);else{p.hp=max(p.hp,60);if(p.ills?.bleeding)delete p.ills.bleeding}
    w.msg('Time served  ·  Warrant cleared','success',p.id)
   }
   let followed=false

@@ -278,8 +278,9 @@ test('guards arrest instead of killing, put the offender in the stocks, and stop
  const hp=p.hp
  assert.ok(hp>0&&hp<10)
  assert.ok(p.justice.boards&&distance(p.travel,d.boards)<.6)
- tick(w,sentence(3)*10+40)
- assert.equal(p.hp,hp)
+ tick(w,20);assert.equal(p.hp,hp)
+ tick(w,sentence(3)*10+20)
+ assert.ok(p.hp>=60)
  assert.ok(!p.justice.level&&!p.justice.duration)
 })
 
@@ -375,4 +376,17 @@ test('a friend standing beside the accused can cover the quoted fine or lift the
  friend.justice=null;free();assert.ok(!p.justice.boards)
  assert.equal(p.walkAt,w.w.time);assert.equal(p.justice.duration,0)
  assert.equal(friend.gold,50-fine)
+})
+
+test('being let out of the stocks leaves you with enough health to run',()=>{
+ const group=crew(),{w,p}=group
+ assault(group)
+ p.hp=1;p.ills={bleeding:2}
+ law(w,p,'surrender')
+ assert.ok(p.justice.boards)
+ w.w.time=p.justice.until+.2
+ tick(w,2)
+ assert.ok(!p.justice.boards)
+ assert.ok(p.hp>=60,'expected at least 60 HP on release, got '+p.hp)
+ assert.ok(!p.ills?.bleeding,'bleeding should not follow out of the stocks')
 })
