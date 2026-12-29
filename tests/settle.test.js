@@ -239,6 +239,13 @@ test('Automatic house yards, lawn clipping, plan tightening and daytime street l
  // Unauthored village automatically gets a dog and hens.
  assert.ok(s.beasts.some(b=>b.kind==='dog'),'village gets a dog')
  assert.ok(s.beasts.filter(b=>b.kind==='hen').length>=3,'village gets hens')
+ // settlePeople respects shared server stops (streetTime/stopped from shared/rounds.js).
+ const p0=s.settle.people[0],key=s.id+'.'+p0.id
+ const law={stops:{[key]:{at:595,until:615,resume:595,a:1.2}}}
+ const held=settlePeople(s,()=>0,600,{rain:0,storm:0},law).find(o=>o.id===p0.id)
+ assert.equal(held.pose,'chat','stopped person freezes in chat pose')
+ assert.equal(held.turns,false,'stopped person holds facing angle')
+ assert.ok(Math.abs(held.a-(1.2-Math.PI-(s.yaw||0)))<1e-6,'stopped person faces caller')
 })
 
 test('Server trade, inn bed and per-traveller finds work end to end',()=>{

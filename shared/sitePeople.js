@@ -13,7 +13,7 @@ import {siteById,sitesNear,toWorld} from './sites.js'
 import {settlePeople,roleOf} from './settle/kit.js'
 const {sin,cos,PI,floor}=Math,tau=2*PI
 const hash=(a,b=0)=>{const v=sin(a*127.1+b*311.7)*43758.5453;return v-floor(v)}
-export function sitePeople(id,G,{has=()=>false,lute=[],fid=()=>[],music=()=>[],crew=[],time}={}){
+export function sitePeople(id,G,{has=()=>false,lute=[],fid=()=>[],music=()=>[],crew=[],time,law}={}){
  switch(id){
   case 'camp':{
  return [
@@ -74,7 +74,7 @@ export function sitePeople(id,G,{has=()=>false,lute=[],fid=()=>[],music=()=>[],c
   case 'sturgeon':return [{id:'rollo',x:9.2,z:6,y:G(9.2,6)+.42,as:'docker'}]
   case 'westair':case 'roundair':case 'eastair':return [{...lift,id:'pilot',as:'sailor'}]
   // Along the roads and in the settlements whoever lives there is written on the plan.
-  default:{const s=siteById.get(id);return s?.settle?settlePeople(s,G,time):s?.folk||[]}
+  default:{const s=siteById.get(id);return s?.settle?settlePeople(s,G,time,undefined,law):s?.folk||[]}
  }
 }
 export function travellers(world,q){

@@ -1,7 +1,7 @@
 // Life in a settlement: villagers walking along paths between day stations,
 // hand work and held tools, sheltering in storms/night, greetings, villager
 // chats, gunfire reaction and memory, swinging doors, chimney smoke, domestic
-// animals, night lamps, and ambient village sounds.
+// animals, night lamps, a running village child, and ambient village sounds.
 import {settlePeople,roleOf,personAt,hourOf,siteShaken} from '../../shared/settle/kit.js'
 import {villagePoses} from '../../shared/villager.js'
 import {grazeAt} from '../../shared/paddock.js'
@@ -17,11 +17,28 @@ import {penBirds} from '../penBirds.js'
 import {single,has} from '../props.js'
 import {burning} from '../flames.js'
 
-const {sin,cos,PI,hypot,atan2,min,max,exp}=Math
+const {sin,cos,PI,hypot,atan2,min,max}=Math
 const LIVE_BEASTS=new Set(['horse','ox','cow','sheep','goat','pig'])
 const BUSY_WORK=new Set(['chop','hammer','saw','dig','reap','fiddle','lute','sing','angle'])
 const WORK_SOUND={chop:'axe',hammer:'hammer',saw:'saw'}
 const BEAST_SOUND={horse:'horse',cow:'moo',ox:'moo',sheep:'baa',goat:'goat',pig:'pig'}
+
+// Pure lake-time position & heading for a village child running along the main street.
+function childAt(c,time){
+ const runLeg=max(4,c.span)/2.35,pause=2.0,half=runLeg+pause,cycle=half*2
+ const ph=(((time+c.seed*3.7)%cycle)+cycle)%cycle
+ let u,dir,running
+ if(ph<runLeg){u=ph/runLeg;dir=1;running=true}
+ else if(ph<half){u=1;dir=1;running=false}
+ else if(ph<half+runLeg){u=1-(ph-half)/runLeg;dir=-1;running=true}
+ else{u=0;dir=-1;running=false}
+ const w=sin(u*PI*3)*.65,dw=cos(u*PI*3)*PI*3*.65
+ const x=c.ax+(c.bx-c.ax)*u+c.nx*w
+ const z=c.az+(c.bz-c.az)*u+c.nz*w
+ const dx=(c.bx-c.ax+c.nx*dw)*dir,dz=(c.bz-c.az+c.nz*dw)*dir
+ return {x,z,a:atan2(dx,dz),speed:running?1.45:0,pose:running?undefined:'gaze'}
+}
+
 export function* makeSettleLife(kit,boats=[]){
  const {site:s,ground,lights,root,doors=[],chimneys=[]}=kit
  const dim=dimmed(lights)
@@ -41,10 +58,32 @@ export function* makeSettleLife(kit,boats=[]){
   allFolk.push(...u.all)
   yield
  }
+ // Add one playful village child driven purely by lake time so all players agree.
+ let child=null,childUnit=null
+ if(place.size==='village'&&(place.paths||[]).length){
+  const best=[...place.paths].sort((a,b)=>hypot(b[2]-b[0],b[3]-b[1])-hypot(a[2]-a[0],a[3]-a[1]))[0]
+  const dx=best[2]-best[0],dz=best[3]-best[1],L=hypot(dx,dz)
+  if(L>=6){
+   const ux=dx/L,uz=dz/L,nx=-uz,nz=ux
+   const ax=best[0]+dx*.16,az=best[1]+dz*.16,bx=best[0]+dx*.84,bz=best[1]+dz*.84
+   const spec={ax,az,bx,bz,nx,nz,span:hypot(bx-ax,bz-az),seed:s.seed||7}
+   const init=childAt(spec,600)
+   const childEntry={
+    id:'child0',name:s.seed%2?'Village lad':'Village lass',
+    x:init.x,z:init.z,y:ground(init.x,init.z),a:init.a,
+    as:s.seed%2?'lad':'lass',size:.74,
+    dye:[0x8c3a2c,0x355b63,0x45633c,0x9c6b2f][s.seed%4],
+    turns:false,far:90,walk:true
+   }
+   childUnit=makeFolk(kit,[childEntry])
+   child={...spec,q:childUnit.all[0]}
+   yield
+  }
+ }
  const folk={
   all:allFolk,
-  update(env){for(const u of folkUnits)u.update(env)},
-  dispose(){for(const u of folkUnits)u.dispose()}
+  update(env){for(const u of folkUnits)u.update(env);childUnit?.update(env)},
+  dispose(){for(const u of folkUnits)u.dispose();childUnit?.dispose()}
  }
  for(const [i,q] of folk.all.entries()){
   q.voice=(q.voice>=3?3:0)+i%3
@@ -96,7 +135,7 @@ export function* makeSettleLife(kit,boats=[]){
   const pen=o.kind==='hen'?henPen:duckPen,seed=(i*17+s.seed)%97/97
   const q=pen.add(seed,o.kind==='duck'?.72:.92)
   root.add(q.group)
-  return {o,q,pen,x:o.x,z:o.z,a:o.a||0,gx:o.x,gz:o.z,wait:2+i%5,seed}
+  return {o,q,pen,x:o.x,z:o.z,a:o.a||0,seed}
  })
  if(birds.length)yield
  const dogList=[]
@@ -104,7 +143,7 @@ export function* makeSettleLife(kit,boats=[]){
   const coat=[0x6b4728,0x3a2b20,0x9d7a4c,0x5a4a3a][(i+s.seed)%4]
   const q=makeDog({name:s.id+' dog '+i,coat,collar:[0x9a2f26,0x2f5a6a,0x4a6a3a][i%3],seed:(i*13+s.seed)%97/9.7,size:o.size||.88})
   root.add(q.group)
-  dogList.push({o,q,x:o.x,z:o.z,a:o.a||0,gx:o.x,gz:o.z,wait:3+i%4,barkAt:0})
+  dogList.push({o,q,x:o.x,z:o.z,a:o.a||0,seed:o.x+i*7,barkAt:0})
   yield
  }
  const catList=allBeasts.filter(b=>b.kind==='cat').map(o=>{
@@ -150,16 +189,17 @@ export function* makeSettleLife(kit,boats=[]){
    const shot=g.w?.province?.sites?.state?.[s.id+'.shot']??-Infinity
    const alarmOn=time-shot<26,wary=siteShaken(s.id,g.w)
    if(shot>lastServerShot&&alarmOn){lastServerShot=shot;triggerAlarm(t,0,0,g)}
-   // Pair idle neighbours at fixed intervals independent of when we arrived.
+   // Pair street-pair villagers and periodic idle neighbours from lake time alone.
    const poses=[...villagePoses(s,g.w).values()]
    const mates=new Map()
-   if(!alarmOn&&!wet&&!night&&time%42<14){
+   if(!alarmOn&&!wet&&!night){
     for(const [i,a] of poses.entries()){
      if(mates.has(i)||a.hidden||a.moving||a.panic||a.held||BUSY_WORK.has(a.pose))continue
      for(let j=i+1;j<poses.length;j++){
       const b=poses[j],gap=hypot(a.x-b.x,a.z-b.z)
-      if(mates.has(j)||b.hidden||b.moving||b.panic||b.held||BUSY_WORK.has(b.pose)||gap<=1.1||gap>=4.4)continue
-      mates.set(i,j);mates.set(j,i);break
+      if(mates.has(j)||b.hidden||b.moving||b.panic||b.held||BUSY_WORK.has(b.pose))continue
+      if(a.pair&&b.pair&&gap>1.0&&gap<3.4){mates.set(i,j);mates.set(j,i);break}
+      if(time%42<14&&gap>1.1&&gap<4.4){mates.set(i,j);mates.set(j,i);break}
      }
     }
    }
@@ -221,6 +261,20 @@ export function* makeSettleLife(kit,boats=[]){
      bestWorkDist=pd;bestWorker={q,sound:WORK_SOUND[pose]}
     }
    }
+
+   // Deterministic running village child driven solely by lake time and shared state.
+   if(child){
+    const out=!wet&&!alarmOn&&hour>=7&&hour<19
+    const cq=child.q
+    cq.o.when=()=>out
+    if(out){
+     const ca=childAt(child,time)
+     cq.o.x=ca.x;cq.o.z=ca.z;cq.o.y=ground(ca.x,ca.z)
+     cq.o.a=ca.a;cq.o.speed=ca.speed;cq.o.pose=ca.pose;cq.o.turns=false
+     cq.group.position.set(cq.o.x,cq.o.y,cq.o.z)
+    }
+   }
+
    folk.update(env)
 
    if(bestWorker&&t>nextWorkSound&&g.mode!=='dialog'){
@@ -266,7 +320,7 @@ export function* makeSettleLife(kit,boats=[]){
      Object.assign(b,grazeAt(b.o,b.seed,time,.65,b.o.r||4,5))
      const v=b.v
      b.q.group.position.set(b.x,ground(b.x,b.z),b.z);b.q.group.rotation.y=b.a+PI
-     b.q.update(time,dt,v,{sit:roost&&!v?1:0,graze:!roost&&!v&&sin(t*2.4+b.seed*12)>.35?1:0,look:.3*sin(t*.7+b.seed*9)},d,b.o.kind==='hen'?hi++:di++)
+     b.q.update(time,dt,v,{sit:roost&&!v?1:0,graze:!roost&&!v&&sin(time*2.4+b.seed*12)>.35?1:0,look:.3*sin(time*.7+b.seed*9)},d,b.o.kind==='hen'?hi++:di++)
     }
     henPen?.show(hi);duckPen?.show(di)
     if(birds.length&&!roost&&!alarmOn&&d<36&&t>nextBirdSound&&g.mode!=='dialog'){
@@ -276,7 +330,7 @@ export function* makeSettleLife(kit,boats=[]){
     }
 
     for(const dg of dogList){
-     Object.assign(dg,grazeAt(dg.o,dg.o.x,time,1.2,dg.o.r||6,6))
+     Object.assign(dg,grazeAt(dg.o,dg.seed,time,1.2,dg.o.r||6,6))
      const v=dg.v,pd=eye?hypot(dg.x-eye.x,dg.z-eye.z):99
      if(!alarmOn&&!roost&&pd<9&&t>dg.barkAt&&g.mode!=='dialog'){
       dg.barkAt=t+24

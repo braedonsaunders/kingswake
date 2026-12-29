@@ -6,6 +6,7 @@ import {cargoNames} from '../goods.js'
 import {seasonAt} from '../season.js'
 import {weatherAt} from '../skies.js'
 import {isNight} from '../talk.js'
+import {streetTime,stopped} from '../rounds.js'
 
 const {sin,cos,hypot,atan2,min,max,abs,floor,PI}=Math
 
@@ -792,17 +793,21 @@ export function buildTalk(place,person){
 }
 
 // Live folk list for shared/sitePeople.js and src/settle/life.js.
-export function settlePeople(site,ground,time=600,weather){
+export function settlePeople(site,ground,time=600,weather,law){
  const place=site.settle
  if(!place?.people?.length)return []
  const out=[]
  for(const p of place.people){
-  const at=personAt(site,p,time,weather)
+  const key=site.id+'.'+p.id
+  const at=personAt(site,p,law?streetTime(law,key,time):time,weather)
   if(at.hidden)continue
-  const seed=seedOf(place.id+'.'+p.id)
+  const stop=law?stopped(law,key,time):null
+  const seed=seedOf(key)
   out.push({
-   id:p.id,name:p.name,x:at.x,z:at.z,y:at.y??ground?.(at.x,at.z)??0,a:at.a||0,
-   as:roleOf(p),dye:dyes[seed%dyes.length],pose:at.pose,tool:at.tool,turns:!at.moving,person:p,indoors:at.indoors,
+   id:p.id,name:p.name,x:at.x,z:at.z,y:at.y??ground?.(at.x,at.z)??0,
+   a:stop?stop.a-PI-(site.yaw||0):(at.a||0),
+   as:roleOf(p),dye:dyes[seed%dyes.length],pose:stop?'chat':at.pose,tool:stop?null:at.tool,
+   turns:!at.moving&&!stop,person:p,indoors:at.indoors,
    far:95,walk:true,saved:true
   })
  }
