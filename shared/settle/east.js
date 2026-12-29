@@ -918,7 +918,7 @@ const villages=[
    {id:'smithy',type:'smithy',x:-18,z:-16,a:.5,name:'Peavey & Chain Forge',paint:0x4a433e,seed:34,open:true},
    {id:'stable',type:'stable',x:22,z:-16,a:-.5,paint:0x6e4d37,seed:35,open:false},
    {id:'icehouse',type:'icehouse',x:14,z:-27,a:-.15,paint:0x6e6a62,seed:36,open:false},
-   {id:'boathouse',type:'boathouse',x:-2,z:20,a:0,name:'Pointer Shed',paint:0x594b3b,seed:37,open:false},
+   {id:'boathouse',type:'boathouse',x:-13,z:20,a:.3,name:'Pointer Shed',paint:0x594b3b,seed:37,open:false},
    {id:'cabin1',type:'cabin',x:-26,z:18,a:.65,paint:0x6b5642,seed:38,open:false},
    {id:'cabin2',type:'cabin',x:26,z:18,a:-.65,paint:0x5a4c3d,seed:39,open:false},
    {id:'lookout',type:'lookout',x:-28,z:-2,a:.8,paint:0x6b5c49,seed:40,open:false}
@@ -1373,7 +1373,7 @@ const clusters=[
    {type:'barrels',x:9,z:13,a:-.2},
    {type:'grindstone',x:-5,z:4,a:0},
    {type:'sign',x:0,z:22,a:0},
-   {type:'lantern',x:0,z:4,a:0},
+   {type:'lantern',x:3.5,z:3,a:0},
    {id:'well',type:'well',x:12,z:-2,a:0}
   ],
   paths:[
@@ -2379,7 +2379,7 @@ const clusters=[
   buildings:[
    {id:'cabin',type:'cabin',x:-6,z:-6,a:.2,name:'Quarryman’s Cabin',paint:0x766c5f,seed:60,open:true},
    {id:'shed',type:'hut',x:10,z:-4,a:-.3,name:'Lime Barrel Shed',paint:0x8e877a,seed:61,open:false},
-   {id:'slip',type:'boathouse',x:0,z:11,a:0,name:'Scow Gear Shed',paint:0x5f5a52,seed:62,open:false}
+   {id:'slip',type:'boathouse',x:-11,z:11,a:.25,name:'Scow Gear Shed',paint:0x5f5a52,seed:62,open:false}
   ],
   props:[
    {id:'kiln-fire',type:'fire',x:2,z:0,a:0},
