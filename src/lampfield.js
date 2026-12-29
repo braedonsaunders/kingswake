@@ -123,7 +123,7 @@ export function makeLampfield(g){
  return {
   // A light that goes about: a watchman's lantern, a lamp on a boat.
   // day: how much of it is still worth having under a roof at noon.
-  move(x,y,z,I,day=0){going.push({x,y,z,I,day})},
+  move(x,y,z,I,day=0,beam){going.push({x,y,z,I,day,beam})},
   set off(v){off=v},get ready(){return ready},
   // How much the map shines just now, and whether a flame standing here is on it.
   // A lamp that is needs no light of its own: it would brighten as one came near.
@@ -134,7 +134,7 @@ info:()=>({centre,n:known.length,busy:!!job,took,runs}),
    if(off)return setLamps()
    const dark=dusk=min(1,max(0,1-day))**1.6,want=dark>.004||indoors
    if(going.length>movers)going.sort((a,b)=>hypot(a.x-eye.x,a.z-eye.z)-hypot(b.x-eye.x,b.z-eye.z))
-   for(let i=0;i<movers;i++){const q=going[i];setMover(i,q?.x||0,q?.y||0,q?.z||0,q?q.I*max(dark,q.day||0):0)}
+   for(let i=0;i<movers;i++){const q=going[i];setMover(i,q?.x||0,q?.y||0,q?.z||0,q?q.I*max(dark,q.day||0):0,q?.beam)}
    const n=min(going.length,movers);going.length=0
    if(want)work(eye)
    setLamps(ready?centre.x:1e6,ready?centre.z:1e6,ready?dark:0,n)

@@ -18,3 +18,14 @@ test('lamps switch with daylight and stay out of the static map and shadow passe
   c.dispose()
  }
 })
+
+test('borrowing a road light for an ordinary lantern clears its long beam',async()=>{
+ const {setMover,lightUniforms,movers}=await import('../src/light.js')
+ const data=lightUniforms().kw.value
+ assert.equal(movers,4)
+ setMover(0,0,2,3,24,{x:0,z:-1,slope:.04,length:22})
+ const start=data.length-movers*4
+ assert.equal(data[start+3],22)
+ setMover(0,2,3,4,10)
+ assert.deepEqual([...data.slice(start,start+4)],[0,0,0,0])
+})

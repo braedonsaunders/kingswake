@@ -8,7 +8,7 @@
 import * as T from 'three'
 
 export const rooms=6,movers=4,lampSize=384
-const moving=13+rooms*3,deck=moving+movers,count=deck+2,deckRows=192,lampRows=lampSize*2+deckRows
+const moving=13+rooms*3,deck=moving+movers,beams=deck+2,count=beams+movers,deckRows=192,lampRows=lampSize*2+deckRows
 const data=new Float32Array(count*4)
 data[0]=1e-6
 const set=(i,x,y,z,w)=>{data[i*4]=x;data[i*4+1]=y;data[i*4+2]=z;if(w!==undefined)data[i*4+3]=w}
@@ -59,7 +59,11 @@ setLamps()
 // Below both of them, the decks of one steamer in her own frame, side by side.
 export const deckMap={across:96,along:deckRows,wide:32,long:64,row:lampSize*2,width:lampSize,data:lampMap.image.data,changed(){lampMap.needsUpdate=true}}
 export function setDeck(x=0,z=0,yaw=0,k=0){set(deck,x,z,Math.cos(yaw),Math.sin(yaw));set(deck+1,k,0,0,0)}
-export function setMover(i,x,y,z,w){set(moving+i,x,y,z,w)}
+export function setMover(i,x,y,z,w,beam){
+ set(moving+i,x,y,z,w)
+ if(beam)set(beams+i,beam.x,beam.slope,beam.z,beam.length)
+ else set(beams+i,0,0,0,0)
+}
 const shared={kw:{value:data},kwGrain:{value:grain()},kwLamps:{value:lampMap},sunDepth:{value:near.depthTexture},farDepth:{value:far.depthTexture}}
 export const lightUniforms=()=>({...shared})
 // Last frame's picture and depth, for water to trace its reflections in.
@@ -283,12 +287,22 @@ chunk.lights_fragment_maps=chunk.lights_fragment_maps+`
    }
    for(int i=0;i<${movers};i++){
     if(float(i)>=kw[6].w)break;
-    vec4 m=kw[${moving}+i];vec3 d=m.xyz-at;float r=dot(d,d);
+    vec4 m=kw[${moving}+i],beam=kw[${beams}+i];vec3 d=m.xyz-at;
+    // The nearest point on a strip of light, falling away towards the end.
+    // Keep the verge dim even if a wet leaf catches the beam at eye height.
+    float spec=1.;
+    if(beam.w>0.){
+     float along=clamp(-dot(d.xz,beam.xz),0.,beam.w);
+     d+=beam.xyz*along;
+     m.w*=(1.-.66*smoothstep(.12,1.,along/beam.w))*smoothstep(.25,1.85,d.y);
+     spec=.08;
+    }
+    float r=dot(d,d);
     if(r>196.)continue;
     float E=m.w/(r+.25)*(1.-r/196.)*(1.-r/196.);vec3 L=d/sqrt(r+.01);
     glow+=E*(fill*.6+(1.-fill*.6)*saturate(dot(Nw,L)*.86+.14));
     #if defined( RE_IndirectSpecular ) && defined( STANDARD )
-     shine+=E*bright*pow(saturate(dot(Rw,L)),keen);
+     shine+=E*bright*spec*pow(saturate(dot(Rw,L)),keen);
     #endif
    }
    // The eye gets used to lamplight once it is in a room, and faces are the first to
