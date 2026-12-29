@@ -1,26 +1,51 @@
 import {carried} from '../shared/goods.js'
-// What has just gone into the stores and come out of them, in figures, beside
-// the place they are counted. Nothing leaves a purse without a word.
+import {tools} from '../shared/rules.js'
+import {isArmour,armour} from '../shared/armour.js'
+import {materials} from '../shared/workshop.js'
 import {icon} from './icons.js'
-const names={gold:'crowns'}
+import {nameOf} from './inventory.js'
+import {inUse,picture} from './pocket.js'
+// What has just come to hand and what has just gone, each with its picture and
+// how many that makes. Nothing is put in a pocket or taken out without a word.
+const MOST=6,STAY=3600
+const title=k=>k==='gold'?'Crowns':materials[k]||(isArmour(k)?armour[k].name:nameOf(k))
+const sign=k=>k==='gold'?icon('gold'):materials[k]&&k!=='cloth'?icon({peg:'hammer',bar:'ore',leather:'furs',spirit:'lantern',ink:'compass'}[k]):picture(k)
 export function makePurse(g){
  let last=null,box=null,sum={},since=0,reason='',until=0
- const show=()=>{
-  const list=Object.entries(sum).filter(([,n])=>n);sum={};if(!list.length)return
-  if(!box){box=document.createElement('div');box.id='purse';box.setAttribute('role','status');document.body.append(box)}
-  const e=document.createElement('div');e.innerHTML=list.map(([k,n])=>`<span class="${n>0?'up':'down'}">${n>0?'+':'−'}${Math.abs(n)} ${icon(k)}<small>${k==='gold'&&Math.abs(n)===1?'crown':names[k]}</small></span>`).join('')+(reason&&g.clock<until?`<em>${reason}</em>`:'');reason=''
-  box.append(e);while(box.children.length>3)box.firstChild.remove()
-  requestAnimationFrame(()=>e.classList.add('on'));setTimeout(()=>{e.classList.remove('on');setTimeout(()=>e.remove(),500)},3400)
+ const lines=new Map()
+ const everything=p=>{const o={...carried(p),...p.parts};o.gold=Math.floor(o.gold||0);for(const k in p.gear||{})if(p.gear[k]&&(tools.includes(k)||isArmour(k)))o[k]=1;return o}
+ function put(k,n){
+  let l=lines.get(k)
+  if(!l){l={n:0,el:document.createElement('div')};lines.set(k,l);box.append(l.el);requestAnimationFrame(()=>l.el.classList.add('on'))}
+  l.n+=n;l.until=performance.now()+STAY
+  const why=k==='gold'&&reason&&g.clock<until?`<em>${reason}</em>`:'';if(why)reason=''
+  l.why=why||l.why||''
+  l.el.innerHTML=`${l.why}<b class="${l.n<0?'down':'up'}">${l.n>0?'+':l.n<0?'−':''}${Math.abs(l.n)}</b><span>${sign(k)}${title(k)}</span>${last[k]>1&&last[k]!==l.n?`<small>${last[k]}</small>`:''}`
  }
+ function show(){
+  const list=Object.entries(sum).filter(([,n])=>n).sort((a,b)=>b[1]-a[1]);sum={};if(!list.length)return
+  if(!box){box=document.createElement('div');box.id='purse';box.setAttribute('role','status');document.body.append(box)}
+  const shown=list.slice(0,MOST);for(const [k,n] of shown)put(k,n)
+  while(lines.size>MOST){const [k,l]=lines.entries().next().value;l.el.remove();lines.delete(k)}
+  if(list.length>MOST){const e=document.createElement('div');e.innerHTML=`<span>and ${list.length-MOST} more</span>`;box.append(e);requestAnimationFrame(()=>e.classList.add('on'));setTimeout(()=>e.remove(),STAY)}
+ }
+ function clear(){const now=performance.now();for(const [k,l]of lines)if(now>l.until){l.el.classList.remove('on');lines.delete(k);setTimeout(()=>l.el.remove(),500)}}
  return {
   // Said by whoever knows why, just before or just after it happens.
   why(text){reason=text;until=g.clock+3},
   look(){
    if(!g.p)return
-   const s=carried(g.p)
-   const now={};for(const k in names)now[k]=Math.floor(s[k]||0)
-   if(last&&g.mode!=='menu'&&g.mode!=='loading')for(const k in names){const d=now[k]-last[k];if(d){sum[k]=(sum[k]||0)+d;since=performance.now()}}
-   last=now;if(since&&performance.now()-since>450){since=0;show()}
+   const now=everything(g.p)
+   if(last&&g.mode!=='menu'&&g.mode!=='loading'){
+    const used=inUse(g.p)
+    for(const k of new Set([...Object.keys(now),...Object.keys(last)])){
+     const d=(now[k]||0)-(last[k]||0)
+     // Every shot and every plank is counted on the line above already.
+     if(d&&!(d<0&&used.includes(k))){sum[k]=(sum[k]||0)+d;since=performance.now()}
+    }
+   }
+   last=now;if(since&&performance.now()-since>280){since=0;show()}
+   if(lines.size)clear()
   },
   reset(){last=null;sum={}}
  }

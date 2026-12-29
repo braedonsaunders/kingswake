@@ -293,13 +293,15 @@ body.veiled #heard,.clean-view #heard,body.down #heard,body.echoing #heard,body:
 body:has(#navy:not([hidden]) .nv-map) #notices{top:17%!important}
 
 /* Crowns in, crowns out. */
-#purse{position:fixed;right:2.5%;top:calc(4% + 50px);z-index:60;pointer-events:none;display:flex;flex-direction:column;align-items:flex-end;gap:4px;font:600 19px var(--small);letter-spacing:.02em;text-shadow:0 1px 2px #000,0 0 12px #000c}
-#purse div{display:flex;align-items:baseline;gap:12px;padding:3px 12px 4px;background:linear-gradient(270deg,#071013c4,#07101370 70%,transparent);opacity:0;transform:translateY(-8px);transition:opacity .35s,transform .45s cubic-bezier(.2,.8,.2,1)}
+#purse{position:fixed;right:2.5%;top:calc(4% + 58px);z-index:60;pointer-events:none;display:flex;flex-direction:column;align-items:flex-end;gap:3px;font:600 18px var(--small);letter-spacing:.02em;text-shadow:0 1px 2px #000,0 0 12px #000c}
+#purse div{display:flex;align-items:center;gap:9px;min-height:36px;padding:2px 12px 2px 26px;background:linear-gradient(270deg,#071013d9,#0710138c 72%,transparent);opacity:0;transform:translateX(26px);transition:opacity .3s,transform .4s cubic-bezier(.2,.8,.2,1)}
 #purse div.on{opacity:1;transform:none}
-#purse span{display:inline-flex;align-items:center;gap:5px}#purse .icon{width:19px;height:19px;color:var(--gold)}
-#purse small{font:500 15px var(--small);color:#d9d2bd}
+#purse span{display:inline-flex;align-items:center;gap:7px;color:#f3ead4}#purse .icon{width:24px;height:24px;color:var(--gold)}#purse img{width:32px;height:32px;margin:-1px 0;object-fit:contain;filter:drop-shadow(0 1px 2px #000a)}
+#purse b{min-width:26px;text-align:right;font-weight:700;font-variant-numeric:tabular-nums}
+#purse small{min-width:22px;padding-left:9px;border-left:1px solid #cfac7059;text-align:right;font:500 16px var(--small);color:#d9d2bd;font-variant-numeric:tabular-nums}
 #purse .up{color:#ffe3a1}#purse .down{color:#ffab86}
 #purse em{font:italic 500 15px Lora,serif;color:#efe6cf}
+#goods img{width:27px;height:27px;margin:-3px 0;object-fit:contain;filter:drop-shadow(0 1px 2px #000a)}#goods small{font-size:.8em;opacity:.8}#goods .short{color:#ffb08a}
 body:has(#navy:not([hidden])) #purse{top:64px}
 body:has(.watch-status.small:not([hidden])) #purse{top:calc(4% + 94px)}
 body:not(.flying) :is([data-nav=fly],[data-lb=fly]){display:none!important}
