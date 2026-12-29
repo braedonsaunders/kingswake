@@ -675,3 +675,54 @@ test('after interruptions and lost input or replies every equipped gun becomes r
   assert.ok(gun.trigger(),k)
  }
 })
+
+test('each firearm leaves a single body and inventory for each fatality, including buckshot',async()=>{
+ const {tickCombat}=await import('../server/combat.js')
+ const {leaveLoot}=await import('../server/loot.js')
+ const {game,p,w,move,tick}=party()
+ const d={port:game.atlas.ports[0],blocked:()=>false,ground:()=>p.travel.y}
+ tick(1)
+ for(const gun in guns)for(const kind of [...Object.keys(fighters),'raider','crew','guard','town','street']){
+  game.w.time+=1
+  const id=++game.w.serial,contact=['guard','town','street'].includes(kind),guard=kind==='guard'
+  const t=dummy(game,p,2.4,{id:contact?-id:id,kind,hp:1,contact,angle:0})
+  const actor=contact&&!guard?kind+'.west.'+id:t.id
+  if(contact){
+   const person=guard?{...t,maxHp:100,port:'west'}:{x:t.x,y:t.y,z:t.z,key:actor,as:'goodwife'}
+   game.watch.contacts.set(t.id,{t:person,list:[person],d})
+  }
+  p.gear[gun]=true;p.tool=gun;p.aim=true;p.loaded={[gun]:true}
+  p.travel.pitch=Math.atan2(t.y-p.travel.y,2.4)
+  move('attack',{seed:123})
+  tickCombat(game.marches)
+  const bodies=()=>w.bodies?.filter(b=>b.actor===actor)||[]
+  assert.equal(bodies().length,1,gun+' '+kind)
+  const first=bodies()[0].id
+  for(let i=0;i<2;i++)assert.equal(leaveLoot(game,{...t,id:actor}).id,first)
+  assert.equal(bodies().length,1)
+  assert.equal(w.loot.filter(b=>b.id===first).length,1)
+  w.enemies.splice(w.enemies.indexOf(t),1)
+ }
+})
+
+test('buckshot does not create extra casualties out of walkers culled from the scene',async()=>{
+ const {tickCombat}=await import('../server/combat.js')
+ const {joints}=await import('../src/shotView.js')
+ const {game,p,w,move,tick}=party()
+ tick(1)
+ const {x,y,z}=p.travel
+ const who=makePerson('settler','goodwife')
+ who.group.position.set(x,y,z-6)
+ who.group.updateMatrixWorld(true)
+ for(const i of [-1,0,1]){
+  const t=dummy(game,p,i?5.2:6,{x:x+i*.49,y,id:-100+i,hp:1,contact:true})
+  const person={x:t.x,y,z:t.z,key:'street.west.'+(i+1),as:'goodwife'}
+  game.watch.contacts.set(t.id,{t:person,list:[person]})
+ }
+ p.tool='scatter';p.gear.scatter=true;p.loaded={scatter:true};p.aim=true
+ const row=joints(who.group.matrixWorld,who.bones,false,'street.west.1')
+ const sight={eye:{x,y:y+1.67,z},yaw:0,pitch:0,time:game.w.time,poses:[row]}
+ move('attack',{seed:43,sight})
+ tickCombat(game.marches)
+ assert.deepEqual(w.bodies?.map(b=>b.actor),['street.west.1'])
+})

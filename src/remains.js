@@ -9,7 +9,7 @@ import {wear,nearness,ready} from './figures.js'
 import {ragdoll} from './ragdoll.js'
 
 const {sin,cos,min,max,hypot}=Math
-function rest(b,age){
+function rest(b,age,g){
  const root=new T.Group()
  root.name='Body · '+b.by
  if(b.beast){
@@ -24,12 +24,25 @@ function rest(b,age){
  const u=watches[b.port]&&uniform(b.actor,new T.Color(watches[b.port].colour).offsetHSL(0,-.22,-.08).getHex())
  let look=u?.look
  if(b.seed!=null){const r=seeded(b.seed%99991+1);r();look=outfit(b.as,r)}
- const who=wear(makePerson(b.kind,u?.kind||b.as),b.actor??b.id,look)
+ // Keep the actor's clothes and posture when the shared body takes over.
+ const town=typeof b.actor==='string'&&/^town\.([^.]+)\.(\d+)$/.exec(b.actor)
+ const actor=town&&age<2&&g.towns?.person(town[1],+town[2])?.actor
+ const live=actor?.group
+ const who=wear(makePerson(b.kind,u?.kind||actor?.as||b.as),b.actor??b.id,live?.children[0]?.material?.userData.look||look)
+ delete who.group.shotBones
  const floor=new T.Group()
  root.add(floor);floor.add(who.group)
  who.group.rotation.y=b.angle
  if(u)who.group.scale.setScalar(u.height)
  who.update(0,0,0,false,{id:typeof b.actor==='number'?b.actor:b.id},0)
+ if(live?.shotBones){
+  who.group.scale.copy(live.scale)
+  for(const [name,to] of Object.entries(who.bones)){
+   const from=live.shotBones[name]
+   if(from?.isBone&&to?.isBone){to.position.copy(from.position);to.quaternion.copy(from.quaternion)}
+  }
+  live.visible=false
+ }
  // Work in the deck's local frame, with a seeded impulse. Even a player
  // arriving several minutes later sees the same resting pose.
  const weapon=who.weapon?.geometry?who.weapon:null
@@ -59,16 +72,21 @@ export function remains(scene,g){
   if(!all?.length&&!visible.size)return
   const q=g.walker||g.p.ship,dt=min(.1,max(0,g.clock-last))
   last=g.clock
-  const keep=new Set()
+  const keep=new Set(),deaths=new Set()
   let built=false
   for(const b of all||[]){
    const d=hypot(q.x-b.x,q.z-b.z)
    if(d>75)continue
+   if(b.actor!=null){
+    const death=b.actor+'/'+b.at
+    if(deaths.has(death))continue
+    deaths.add(death)
+   }
    const age=max(0,g.w.time-b.at)
    let a=visible.get(b.id)
    if(!a){
     if(built&&age>2)continue
-    a=rest(b,age);if(!a)continue
+    a=rest(b,age,g);if(!a)continue
     built=true;visible.set(b.id,a);scene.add(a.root)
    }
    keep.add(b.id)

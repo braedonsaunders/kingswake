@@ -60,7 +60,13 @@ function place(world,e,bags){
 // One id names the body and its inventory. The inventory closes immediately
 // when emptied. The body has its own lifetime and remains visible afterwards.
 export function leaveLoot(world,e,goods){
- const {w}=world,v=w.province,bags=v.loot??=[],id=++w.serial
+ const {w}=world,v=w.province,bags=v.loot??=[]
+ // Several systems can report the same death. A later life may reuse an id.
+ if(e.id!=null){
+  const prior=v.bodies?.find(b=>b.actor===e.id&&b.at===w.time)
+  if(prior)return bags.find(b=>b.id===prior.id)||{id:prior.id}
+ }
+ const id=++w.serial
  const by=e.name||fighters[e.kind]?.name||'Watchman',d=e.deck
  const wet=!d&&e.y<0
  const position={x:e.x,y:wet?0:e.y,z:e.z,wet,boat:e.boat}
