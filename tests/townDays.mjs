@@ -1,3 +1,4 @@
+import {nest,birdPath} from '../src/fishingBirds.js'
 import {streetPlan} from '../shared/streetLife.js'
 // VITE_DIAG built game. Use the actual town transform, even when the shore moves.
 import assert from 'node:assert/strict'
@@ -36,6 +37,14 @@ const v=await voyage('townDays',({w,p,world,ashore})=>{
  }
  if(what==='watch')for(const {x,y,z,f} of d.watches)
   shot(f<0?'log':'flags',580,x+f*3.4,y+2.1,z+3.2,x+f*.35,y+1.25,z)
+ if(what==='birds'){
+  const n=nest(world.atlas,d.port),from=d.local(n.x,n.z)
+  for(const [label,t,h] of [['dry',590,false],['dive',600.35,false],['hover',582,true],['catch',587.15,true]]){
+   const r=birdPath(h,t,n.y+.225)
+   const x=from.x+r.x,z=from.z+r.z+(h?19:0),y=r.y+(h?0:n.y+.225)
+   shot(label,t,x+1.65,y+.25,z+1.36,x,y,z)
+  }
+ }
  assert.ok(shots.length)
  p.first={s:5};w.time=shots[0].t;w.yearStart=yearStartFor(w.time,7,5)
  ashore(d.spawn.x,d.spawn.z,d.spawn.y,d.yaw)

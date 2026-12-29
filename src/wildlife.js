@@ -1,3 +1,4 @@
+import {fishingBirds} from './fishingBirds.js'
 import {beastScale,attacks,bodyHeight,quarry} from '../shared/hunt.js'
 import * as T from 'three'
 import {makeBeast,known,dressBeasts} from './beasts.js'
@@ -15,6 +16,7 @@ export function makeWildlife(scene,chart,g,quality,palette){
  const live=new Map(),splash=(x,z,size)=>g.ripple?.(x,z,size),ground=(x,z)=>chart.height(x,z),limit=quality==='low'?7:15,seen=new Map()
  let nextScan=-1,near=[],builds=[],nextBleat=0
  const root=new T.Group();root.name='Wildlife';scene.add(root)
+ const fishers=fishingBirds(root,chart,g,palette)
  function enter(h,k){
   let body
   if(h.kind==='heron'||h.kind==='eagle'){
@@ -93,6 +95,7 @@ export function makeWildlife(scene,chart,g,quality,palette){
    if(clock===null||abs(w-(clock+0))>.6)clock=w
    clock+=dt;clock+=(w-clock)*min(1,dt*.8)
    const q=camera.position,night=isNight(clock),me=g.walker,far=me?230:430
+   fishers(q,clock,night)
    if(g.clock>nextScan){
     nextScan=g.clock+.7
     near=herds(chart,q.x,q.z,720)
