@@ -951,7 +951,7 @@ export default [
     offer:'I have a waxed oilskin pouch of West Bay timber-raft tallies and river-ice charts marked urgent for Louise Gagnon, the scaler at Cinder Switch far east along the north shore. Carry it across into the middle lake country and hand it straight to her dry.',
     ask:'Carry the mail pouch east to Cinder Switch',
     steps:[
-     {do:'carry',parcel:'a waxed oilskin pouch of timber tallies and ice charts',to:'cinder-switch.louise',text:'“Dry as a bone and ahead of the mill barge! Tell Mathilde Ouellette her waxed canvas beats the railway mail car every week of the year. Here is my counter-sign.”',log:'Delivered the dry oilskin pouch to Louise Gagnon at Cinder Switch in Region C.'}
+     {do:'carry',parcel:'a waxed oilskin pouch of timber tallies and ice charts',to:'cinder-switch.louise',text:'“Dry as a bone and ahead of the mill barge! Tell Mathilde Ouellette her waxed canvas beats the railway mail car every week of the year. Here is my counter-sign.”',log:'Delivered the dry oilskin pouch to Louise Gagnon at Cinder Switch.'}
     ],
     reward:{gold:24,cordial:2,oatcakes:2},
     after:'Louise signed the receipt with dry ink! You have saved my six-year spotless record. Take this silver and a couple bottles of cordial for the road.'}

@@ -209,7 +209,7 @@ export default [
     offer:'A sleepy caboose clerk tossed Rookhaven’s sealed payroll pouch onto my gravel by mistake. Carry it east across the region line to Reeve Hamish MacLeod at Claybank so the eastbound stage takes it on, then bring me back his tally receipt.',
     ask:'Carry the payroll pouch east to Claybank',
     steps:[
-     {do:'carry',parcel:'the sealed Rookhaven payroll pouch',to:'claybank.hamish',text:'Hamish checks the wax seal and slips it into his iron post box. "Glad someone with good boots caught this before Friday. Take my signed tally slip back to Mireille."',log:'Handed the sealed payroll pouch to Reeve Hamish MacLeod at Claybank in Region D.'},
+     {do:'carry',parcel:'the sealed Rookhaven payroll pouch',to:'claybank.hamish',text:'Hamish checks the wax seal and slips it into his iron post box. "Glad someone with good boots caught this before Friday. Take my signed tally slip back to Mireille."',log:'Handed the sealed payroll pouch to Reeve Hamish MacLeod at Claybank.'},
      {do:'ask',who:'cinder-switch.mireille',text:'Mireille breaks the receipt seal and laughs. "Rookhaven’s clerk just tapped THANK YOU three times in a row. Never seen him waste a word before."',log:'Returned Hamish’s receipt to Mireille.'}
     ],
     reward:{gold:20,ink:2,tonic:1},after:'Every pay packet accounted for, and Phipps didn’t even get to open a file.'}
@@ -850,7 +850,7 @@ export default [
      winter:['Soon as the swamps freeze I’m running a twelve-mile loop out past the survey pyramid.'],
      known:['You move quiet through timber. Most road folk sound like a runaway milk-cart.'],
      trouble:['Someone walked my west trapline and sprung three deadfalls with pinecones. Funny till a wolf takes our calf.','Moira wants me to practise spelling "concession" ten times before supper.'],
-     about:['Know every beaver pond and deer yard between here and Dokis border without looking at a compass.','I’ll farm when I’m fifty. Right now my legs want timber.']}},
+     about:['Know every beaver pond and deer yard between here and the French River without looking at a compass.','I’ll farm when I’m fifty. Right now my legs want timber.']}},
    {id:'eero',name:'Eero Laine',sex:'m',age:37,trade:'hired fencer',looks:'rawboned build, split-cedar slivers on his wool sleeves, calm blue eyes',temper:'laconic',
     day:[[6,'fence','splits rails'],[12,'house','eats'],[13,'fence','lays rails'],[20,'barn']],home:'barn',
     lines:{
@@ -1156,7 +1156,7 @@ export default [
      winter:['Pull the barge high on rollers before November ice pinches her seams.'],
      known:['Good steady step on a wet crib. Come aboard any calm morning.'],
      trouble:['A submerged cedar snag off the east point scraped six feet of tar off my chine yesterday.','Émile left a French novel under the rudder bench and it blew clean into the bay.'],
-     about:['Sailed timber scows on Lake Superior before my knees liked sheltered water better.','Know every rock between Kiln and Dokis border by the scratch it left on my hull.']}},
+     about:['Sailed timber scows on Lake Superior before my knees liked sheltered water better.','Know every rock between Kiln and the French River by the scratch it left on my hull.']}},
    {id:'emile',name:'Émile Gagné',sex:'m',age:18,trade:'barge hand',looks:'soot smudge on his nose, dog-eared paperback tucked in his coat, bright restless eyes',temper:'bookish',
     day:[[7,'jetty','bags coal'],[12,'cabin','reads'],[14,'boathouse','sweeps'],[20,'cabin']],home:'cabin',
     lines:{

@@ -31,7 +31,7 @@ export function neighbours(add,lend){
   for(const [when,text] of Object.entries(o.lines))if(text)add('yard.'+k.replace('.','-')+'.'+when,text,who,who)
  }
  for(const o of travellers.values()){
-  const who=lend(o.name,voiceFor(o));add('road.'+o.role+'.hello',o.hello,who,who)
+  const who=lend(o.name,voiceFor(o));add('road.'+o.role+'.hello',o.hello,who,who);if(o.blocked)add('road.'+o.role+'.blocked',o.blocked,who,who)
  }
  // In the villages, hamlets and camps: how they greet somebody new, what they
  // call out in passing, and what they say to a face they know. The rest is read.

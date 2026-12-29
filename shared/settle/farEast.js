@@ -862,7 +862,7 @@ export default [
     offer:'Four armed toughs set up a rigging on my cedar lease east of Wasi Falls and put a rifle ball through my teamster’s hat when he warned them off. Inspect the fresh cut east of here, then clear those cedar poachers off my claim.',
     ask:'Drive off the cedar poachers',
     steps:[
-     {do:'find',at:'booth-cutters-camp',x:-4,z:4,label:'Check the raided cedar stack',text:'Freshly felled cedar bolts stamped with Callum’s brand lie stacked beside boot tracks heading south toward the east ridge.',log:'Callum’s branded cedar bolts were dragged toward the ridge at (42850, 3900).'},
+     {do:'find',at:'booth-cutters-camp',x:-4,z:4,label:'Check the raided cedar stack',text:'Freshly felled cedar bolts stamped with Callum’s brand lie stacked beside boot tracks heading south toward the east ridge.',log:'Callum’s branded cedar bolts were dragged southeast toward the ridge, less than half a mile off.'},
      {do:'clear',x:42850,z:3900,n:4,grade:2,who:'the cedar poachers',log:'Drive off the four armed cedar poachers east of Wasi Shingle Mill.'}
     ],
     reward:{gold:32,wood:6,tools:1},after:'That’ll teach them to steal marked cedar off a MacQuarrie lease. Take the timber and coin with my thanks.'}
@@ -1798,10 +1798,10 @@ export default [
   ],
   jobs:[
    {id:'rankin-fish-camp.western-salt',giver:'mika',title:'Across the Narrows for Salt',kind:'delivery',
-    offer:'The steam tug bypassed Rankin Island and I’ve got three hundred pounds of whitefish that’ll spoil without salt barrels and a credit stamp from the timber depot across the border at Boomhead in Region D. Carry this keg of smoked whitefish west past x=26000 to Aino Salonen at Boomhead, get Harold Vance’s supply chit, and bring back two sticks of clean birch wood for Olaf’s racks.',
+    offer:'The steam tug bypassed Rankin Island and I’ve got three hundred pounds of whitefish that’ll spoil without salt barrels and a credit stamp from the timber depot at Boomhead. Carry this keg of smoked whitefish south, eight miles by water, to Aino Salonen at Boomhead, get Harold Vance’s supply chit, and bring back two sticks of clean birch wood for Olaf’s racks.',
     ask:'Carry whitefish across to Boomhead',
     steps:[
-     {do:'carry',parcel:'a keg of smoked Rankin whitefish',to:'boomhead.aino',text:'Aino Salonen wipes her hands on her apron and sniffs the keg approvingly. "Clean birch smoke, not a hint of pine pitch! Tell Mika Virtanen my river-drivers will finish this keg before Friday. Harold’s right over in the timber office with your salt-barrel chit."',log:'Delivered Mika’s smoked whitefish across the border to Boomhead.'},
+     {do:'carry',parcel:'a keg of smoked Rankin whitefish',to:'boomhead.aino',text:'Aino Salonen wipes her hands on her apron and sniffs the keg approvingly. "Clean birch smoke, not a hint of pine pitch! Tell Mika Virtanen my river-drivers will finish this keg before Friday. Harold’s right over in the timber office with your salt-barrel chit."',log:'Delivered Mika’s smoked whitefish to Boomhead.'},
      {do:'ask',who:'boomhead.harold',text:'Harold Vance stamps the blue depot receipt with a crisp thump. "Salt barrels go out on tomorrow’s launch for Rankin Island, charged against Boomhead’s mess account. Give Mika my regards."',log:'Secured the salt-barrel shipment chit from Harold Vance at Boomhead.'},
      {do:'bring',good:'wood',n:2,to:'rankin-fish-camp.mika',text:'Mika pockets the stamped Boomhead chit and hefts the clean wood onto Olaf’s pile. "Saved our whole July catch! Take this coin and a full parcel of smoked fillets for the crossing."',log:'Returned to Rankin Island with Boomhead’s salt chit and clean birch wood.'}
     ],
