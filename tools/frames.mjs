@@ -79,105 +79,113 @@ const instrInit=()=>{
     st.texBytes+=sz-prev
     m.set(key,sz)
    }
-   let boundBuf={},boundTex={},activeUnit=0x84C0,boundRb=null
-   const texSlot=t=>(t>=0x8515&&t<=0x851A)?0x8513:t
-   const curTex=t=>boundTex[activeUnit+":"+texSlot(t)]
-   const wrapFn=(name,fn)=>{const orig=ctx[name];if(orig)ctx[name]=function(...a){return fn.call(this,orig,...a)}}
-   wrapFn('bindBuffer',function(o,target,buf){boundBuf[target]=buf;return o.call(this,target,buf)})
-   wrapFn('bufferData',function(o,target,data,usage,off,len){
-    const sz=typeof data==='number'?data:(len?len*(data.BYTES_PER_ELEMENT||1):data?.byteLength||0)
-    setBuf(boundBuf[target],sz)
+   const boundBuf=new Map(),tex2D=[],tex2DArr=[],tex3D=[],texCube=[]
+   let activeUnit=0,boundRb=null
+   const texSlot=t=>t===0x0DE1?tex2D:t===0x8C1A?tex2DArr:t===0x806F?tex3D:(t>=0x8513&&t<=0x851A)?texCube:tex2D
+   const curTex=t=>texSlot(t)[activeUnit]
+   const oBindBuf=ctx.bindBuffer
+   if(oBindBuf)ctx.bindBuffer=function(t,b){boundBuf.set(t,b);return oBindBuf.call(this,t,b)}
+   const oBufData=ctx.bufferData
+   if(oBufData)ctx.bufferData=function(t,d,u,off,len){
+    const sz=typeof d==="number"?d:(len?len*(d.BYTES_PER_ELEMENT||1):d?.byteLength||0)
+    setBuf(boundBuf.get(t),sz);st.fBufUp++;st.fBufBytes+=sz
+    return oBufData.apply(this,arguments)
+   }
+   const oBufSub=ctx.bufferSubData
+   if(oBufSub)ctx.bufferSubData=function(t,off,d,srcOff,len){
+    const sz=len?len*(d.BYTES_PER_ELEMENT||1):d?.byteLength||0
     st.fBufUp++;st.fBufBytes+=sz
-    return o.apply(this,Array.prototype.slice.call(arguments,1))
-   })
-   wrapFn('bufferSubData',function(o,target,offset,data,srcOff,len){
-    const sz=len?len*(data.BYTES_PER_ELEMENT||1):data?.byteLength||0
-    st.fBufUp++;st.fBufBytes+=sz
-    return o.apply(this,Array.prototype.slice.call(arguments,1))
-   })
-   wrapFn('deleteBuffer',function(o,buf){
-    const prev=st.bufs.get(buf)||0
-    st.bufBytes-=prev;st.bufs.delete(buf)
-    return o.call(this,buf)
-   })
-   wrapFn('activeTexture',function(o,unit){activeUnit=unit;return o.call(this,unit)})
-   wrapFn('bindTexture',function(o,target,tex){boundTex[activeUnit+":"+target]=tex;return o.call(this,target,tex)})
-   wrapFn('texImage2D',function(o,target,level,internal,w,h,border,fmt,type){
-    const isShort=arguments.length<=7
-    const src=isShort?border:null
-    const tw=isShort?(src?.width||src?.videoWidth||0):w
-    const th=isShort?(src?.height||src?.videoHeight||0):h
+    return oBufSub.apply(this,arguments)
+   }
+   const oDelBuf=ctx.deleteBuffer
+   if(oDelBuf)ctx.deleteBuffer=function(b){
+    const prev=st.bufs.get(b)||0;st.bufBytes-=prev;st.bufs.delete(b)
+    return oDelBuf.call(this,b)
+   }
+   const oActTex=ctx.activeTexture
+   if(oActTex)ctx.activeTexture=function(u){activeUnit=u-0x84C0;return oActTex.call(this,u)}
+   const oBindTex=ctx.bindTexture
+   if(oBindTex)ctx.bindTexture=function(t,tex){texSlot(t)[activeUnit]=tex;return oBindTex.call(this,t,tex)}
+   const oTex2D=ctx.texImage2D
+   if(oTex2D)ctx.texImage2D=function(t,lvl,internal,w,h,border,fmt,type){
+    const isShort=arguments.length<=7,src=isShort?border:null
+    const tw=isShort?(src?.width||src?.videoWidth||0):w,th=isShort?(src?.height||src?.videoHeight||0):h
     const tType=isShort?h:type
     const px=internal===0x1908||internal===0x1907||internal===0x1903?bpp(internal)*typeScale(tType):bpp(internal)
     const sz=tw*th*px
-    setTex(curTex(target),target+':'+level,sz)
-    st.fTexUp++;st.fTexBytes+=sz
-    return o.apply(this,Array.prototype.slice.call(arguments,1))
-   })
-   wrapFn('texImage3D',function(o,target,level,internal,w,h,d,border,fmt,type){
+    setTex(curTex(t),(t<<6)|lvl,sz);st.fTexUp++;st.fTexBytes+=sz
+    return oTex2D.apply(this,arguments)
+   }
+   const oTex3D=ctx.texImage3D
+   if(oTex3D)ctx.texImage3D=function(t,lvl,internal,w,h,d,border,fmt,type){
     const px=internal===0x1908||internal===0x1907||internal===0x1903?bpp(internal)*typeScale(type):bpp(internal)
     const sz=w*h*d*px
-    setTex(curTex(target),target+':'+level,sz)
-    st.fTexUp++;st.fTexBytes+=sz
-    return o.apply(this,Array.prototype.slice.call(arguments,1))
-   })
-   wrapFn('texStorage2D',function(o,target,levels,internal,w,h){
+    setTex(curTex(t),(t<<6)|lvl,sz);st.fTexUp++;st.fTexBytes+=sz
+    return oTex3D.apply(this,arguments)
+   }
+   const oTexStor2D=ctx.texStorage2D
+   if(oTexStor2D)ctx.texStorage2D=function(t,lvls,internal,w,h){
     let sz=0,cw=w,ch=h,px=bpp(internal)
-    for(let i=0;i<levels;i++){sz+=cw*ch*px;cw=Math.max(1,cw>>1);ch=Math.max(1,ch>>1)}
-    setTex(curTex(target),'storage',sz)
-    st.fTexUp++;st.fTexBytes+=sz
-    return o.call(this,target,levels,internal,w,h)
-   })
-   wrapFn('texStorage3D',function(o,target,levels,internal,w,h,d){
+    for(let i=0;i<lvls;i++){sz+=cw*ch*px;cw=Math.max(1,cw>>1);ch=Math.max(1,ch>>1)}
+    setTex(curTex(t),-1,sz);st.fTexUp++;st.fTexBytes+=sz
+    return oTexStor2D.call(this,t,lvls,internal,w,h)
+   }
+   const oTexStor3D=ctx.texStorage3D
+   if(oTexStor3D)ctx.texStorage3D=function(t,lvls,internal,w,h,d){
     let sz=0,cw=w,ch=h,px=bpp(internal)
-    for(let i=0;i<levels;i++){sz+=cw*ch*d*px;cw=Math.max(1,cw>>1);ch=Math.max(1,ch>>1)}
-    setTex(curTex(target),'storage',sz)
-    st.fTexUp++;st.fTexBytes+=sz
-    return o.call(this,target,levels,internal,w,h,d)
-   })
-   wrapFn('compressedTexImage2D',function(o,target,level,internal,w,h,border,data){
+    for(let i=0;i<lvls;i++){sz+=cw*ch*d*px;cw=Math.max(1,cw>>1);ch=Math.max(1,ch>>1)}
+    setTex(curTex(t),-1,sz);st.fTexUp++;st.fTexBytes+=sz
+    return oTexStor3D.call(this,t,lvls,internal,w,h,d)
+   }
+   const oComp2D=ctx.compressedTexImage2D
+   if(oComp2D)ctx.compressedTexImage2D=function(t,lvl,internal,w,h,border,data){
     const sz=data?.byteLength||0
-    setTex(curTex(target),target+':'+level,sz)
-    st.fTexUp++;st.fTexBytes+=sz
-    return o.apply(this,Array.prototype.slice.call(arguments,1))
-   })
-   wrapFn('compressedTexImage3D',function(o,target,level,internal,w,h,d,border,data){
+    setTex(curTex(t),(t<<6)|lvl,sz);st.fTexUp++;st.fTexBytes+=sz
+    return oComp2D.apply(this,arguments)
+   }
+   const oComp3D=ctx.compressedTexImage3D
+   if(oComp3D)ctx.compressedTexImage3D=function(t,lvl,internal,w,h,d,border,data){
     const sz=data?.byteLength||0
-    setTex(curTex(target),target+':'+level,sz)
-    st.fTexUp++;st.fTexBytes+=sz
-    return o.apply(this,Array.prototype.slice.call(arguments,1))
-   })
-   wrapFn('deleteTexture',function(o,tex){
+    setTex(curTex(t),(t<<6)|lvl,sz);st.fTexUp++;st.fTexBytes+=sz
+    return oComp3D.apply(this,arguments)
+   }
+   const oDelTex=ctx.deleteTexture
+   if(oDelTex)ctx.deleteTexture=function(tex){
     const m=st.texs.get(tex)
     if(m){for(const v of m.values())st.texBytes-=v;st.texs.delete(tex)}
-    return o.call(this,tex)
-   })
-   wrapFn('bindRenderbuffer',function(o,target,rb){boundRb=rb;return o.call(this,target,rb)})
-   wrapFn('renderbufferStorage',function(o,target,internal,w,h){
+    return oDelTex.call(this,tex)
+   }
+   const oBindRb=ctx.bindRenderbuffer
+   if(oBindRb)ctx.bindRenderbuffer=function(t,rb){boundRb=rb;return oBindRb.call(this,t,rb)}
+   const oRbStor=ctx.renderbufferStorage
+   if(oRbStor)ctx.renderbufferStorage=function(t,internal,w,h){
     const sz=w*h*bpp(internal),prev=st.rbs.get(boundRb)||0
     st.rbBytes+=sz-prev;st.rbs.set(boundRb,sz)
-    return o.call(this,target,internal,w,h)
-   })
-   wrapFn('renderbufferStorageMultisample',function(o,target,samples,internal,w,h){
+    return oRbStor.call(this,t,internal,w,h)
+   }
+   const oRbMS=ctx.renderbufferStorageMultisample
+   if(oRbMS)ctx.renderbufferStorageMultisample=function(t,samples,internal,w,h){
     const sz=w*h*Math.max(1,samples)*bpp(internal),prev=st.rbs.get(boundRb)||0
     st.rbBytes+=sz-prev;st.rbs.set(boundRb,sz)
-    return o.call(this,target,samples,internal,w,h)
-   })
-   wrapFn('deleteRenderbuffer',function(o,rb){
-    const prev=st.rbs.get(rb)||0
-    st.rbBytes-=prev;st.rbs.delete(rb)
-    return o.call(this,rb)
-   })
-   wrapFn('compileShader',function(o,sh){
-    const t0=performance.now(),r=o.call(this,sh),dt=performance.now()-t0
+    return oRbMS.call(this,t,samples,internal,w,h)
+   }
+   const oDelRb=ctx.deleteRenderbuffer
+   if(oDelRb)ctx.deleteRenderbuffer=function(rb){
+    const prev=st.rbs.get(rb)||0;st.rbBytes-=prev;st.rbs.delete(rb)
+    return oDelRb.call(this,rb)
+   }
+   const oCompSh=ctx.compileShader
+   if(oCompSh)ctx.compileShader=function(sh){
+    const t0=performance.now(),r=oCompSh.call(this,sh),dt=performance.now()-t0
     st.compiles++;st.compileMs+=dt;st.fCompiles++;st.fCompileMs+=dt
     return r
-   })
-   wrapFn('linkProgram',function(o,pr){
-    const t0=performance.now(),r=o.call(this,pr),dt=performance.now()-t0
+   }
+   const oLinkPr=ctx.linkProgram
+   if(oLinkPr)ctx.linkProgram=function(pr){
+    const t0=performance.now(),r=oLinkPr.call(this,pr),dt=performance.now()-t0
     st.links++;st.compileMs+=dt;st.fCompiles++;st.fCompileMs+=dt
     return r
-   })
+   }
   }
   return ctx
  }
