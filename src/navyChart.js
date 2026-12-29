@@ -91,7 +91,20 @@ export function mapTools(chart){
  const contacts=[]
  const land_=(chart.source||chart).country
  const tiles=chartTiles(chart),memo=new Map(),berths=new Map()
- let grow=1,paths,roads=[],ponds=[],brooks=[],names=[],cache,miniCache,labels=[],sites=[],piers=[],clock=0,ease=1,beat=0,flock=0
+ let grow=1,paths,roads=[],ponds=[],brooks=[],names=[],cache,miniCache,bayKey="",bayMap=new Map(),labels=[],sites=[],piers=[],clock=0,ease=1,beat=0,flock=0
+ function baysOf(builds){
+  if(!builds.length){bayKey="";if(bayMap.size)bayMap=new Map();return bayMap}
+  let sig=String(builds.length)
+  for(let i=0;i<builds.length;i++){
+   const b=builds[i],j=b.joinery,u=b.upper
+   let jc=0,fc=b.furniture?.length||0
+   if(j)for(const k in j)jc++
+   if(u)for(const k in u)fc+=u[k]?.length||0
+   sig+="|"+b.id+","+(b.done?1:0)+","+jc+","+fc
+  }
+  if(sig!==bayKey){bayKey=sig;bayMap=roomMap(builds,{ground:(x,z)=>chart.height(x,z),wet:(x,z)=>chart.height(x,z)<-.45})}
+  return bayMap
+ }
  function survey(){
   if(paths)return
   const start=performance.now()
@@ -411,10 +424,10 @@ export function mapTools(chart){
    margin(ctx,w,h,fx,fz,scale)
   }
   function coastMini(){
-   // Pan across a 2x offscreen tile instead of re-stroking every coast and road at 12 Hz.
-   const ok=miniCache&&miniCache.width===width&&miniCache.height===height&&miniCache.scale===scale&&miniCache.ratio===ratio&&Math.abs(view.x-miniCache.x)*scale<width*.45&&Math.abs(view.z-miniCache.z)*scale<height*.45
+   // Pan across a 2.5x offscreen tile instead of re-stroking every coast and road at 12 Hz.
+   const ok=miniCache&&miniCache.width===width&&miniCache.height===height&&miniCache.scale===scale&&miniCache.ratio===ratio&&Math.abs(view.x-miniCache.x)*scale<width*.7&&Math.abs(view.z-miniCache.z)*scale<height*.7
    if(!ok){
-    const mw=width*2,mh=height*2,pw=Math.floor(mw*ratio),ph=Math.floor(mh*ratio)
+    const mw=width*2.5,mh=height*2.5,pw=Math.floor(mw*ratio),ph=Math.floor(mh*ratio)
     const img=miniCache?.image||document.createElement('canvas')
     if(img.width!==pw||img.height!==ph){img.width=pw;img.height=ph}
     const mc=img.getContext('2d'),ma={x:view.x-mw/(2*scale),z:view.z-mh/(2*scale)},mb={x:view.x+mw/(2*scale),z:view.z+mh/(2*scale)}
@@ -536,12 +549,12 @@ export function mapTools(chart){
   if(!mini)for(const [q,r] of [[s,16],[thieves,18],...(game.w.province?.holds||[]).map(h=>[h,20])])if(q)rects.push({x:sx(q.x),y:sz(q.z)+5,w:r,mark:true})
   // A tankard over the inn of whichever town one is in, a horseshoe at each
   // livery, a wheel at each motor works and the player's own parked vehicles.
-  const stables=dealers.filter(d=>!siteById.get(d.id).gone).map(d=>({x:d.x,z:d.z,name:d.name,kind:{livery:'horse',motor:'car',hangar:'plane'}[d.kind]}))
+  const stables=scale>.22?dealers.filter(d=>!siteById.get(d.id).gone).map(d=>({x:d.x,z:d.z,name:d.name,kind:{livery:'horse',motor:'car',hangar:'plane'}[d.kind]})):[]
   const foot=game.walker||s,town=scale>.22&&townAt(chart,foot.x,foot.z),bar=town&&town.lots.find(l=>l.room)
   if(town)for(const l of town.shops)stables.push({...town.world(l.x,l.z),name:l.shop.name,kind:l.shop.kind,shop:true})
   if(bar)stables.push({...town.world(bar.x,bar.z),kind:'inn',name:'The inn'})
-  const parked=Object.values(game.w.province?.vehicles||{}).filter(v=>ours(v.owner,game.p)&&v.id!==game.walker?.ride)
-  for(const v of [...parked,...(scale>.22?stables:[])]){
+  const veh=game.w.province?.vehicles,parked=veh?Object.values(veh).filter(v=>ours(v.owner,game.p)&&v.id!==game.walker?.ride):[]
+  for(const v of stables.length?[...parked,...stables]:parked){
    const x=sx(v.x),y=sz(v.z),r=mini?4:11*grow,col=v.owner?teal:gold
    if(x<edge+r||y<brow+r||x>width-r||y>height-r)continue
    if(!mini&&rects.some(o=>Math.abs(o.x-x)<o.w+r&&Math.abs(o.y-y)<r+(o.h||0)+7))continue
@@ -594,7 +607,7 @@ export function mapTools(chart){
    if(d){text(l.s.name,x,y+d,'#f6e8d0',font);rects.push({x,y:y+d,w,mark:true})}
   }
   // Towns of one's own, by name, with the way their barge goes and where she is on it.
-  const homes=game.w.province?.holds||[];piers=harbours(game.w.province)
+  const homes=game.w.province?.holds||[];if(!mini)piers=harbours(game.w.province)
   for(const h of homes){
    const x=sx(h.x),y=sz(h.z)
    for(const [wharf,l] of Object.entries(game.hearths?.[h.id]?.lines||{}))if(l.to&&l.go){
@@ -615,7 +628,7 @@ export function mapTools(chart){
    const own='600 '+(step+1)+'px "Barlow Condensed"',R=18*grow;c.font=own;const w=c.measureText(h.name).width/2+2,free=([tx,ty])=>!rects.some(r=>Math.abs(r.y-ty)<19+(r.h||0)&&Math.abs(r.x-tx)<r.w+w),[tx,ty]=[[x,y-R-7],[x,y+R+18],[x+w+R+6,y+5],[x-w-R-6,y+5],[x,y+R+38]].find(free)||[x,y-R-7]
    text(h.name,tx,ty,gold,own);rects.push({x:tx,y:ty,w,home:h},{x,y:y+5,w:R,h:R-9,home:h})
   }
-  const allBuilds=game.w.province?.builds||[],byBay=roomMap(allBuilds,{ground:(x,z)=>chart.height(x,z),wet:(x,z)=>chart.height(x,z)<-.45})
+  const allBuilds=game.w.province?.builds||[],byBay=baysOf(allBuilds)
   const siteName=s=>{const rm=byBay.get(s.id);if(rm?.lodge){const h=homes.find(o=>(o.x-rm.x)**2+(o.z-rm.z)**2<reach**2);return h?h.name+' Lodge':'Lodge'}return rm?.name||plans[s.kind]?.name||'Outpost'}
   const groups=[],seenLodges=new Set()
   for(const site of allBuilds){
