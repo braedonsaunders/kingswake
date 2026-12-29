@@ -161,15 +161,19 @@ export function tickMarches(world){
  }
  // Only a small neighbourhood can intercept a shot in one simulation
  // tick. Reuse stem samples while the party is in the same grid cells.
- const key=[...area.active.values()].map(q=>[Math.floor(q.x/10),Math.floor(q.z/10)].join(':')).join('/')
- if(area.last!==key){
-  area.last=key
+ // A rider crossing a cell leaves the trees in every other region alone.
+ const cells=area.cells??=new Map()
+ let changed=false
+ for(const id of cells.keys())if(!area.active.has(id)){cells.delete(id);changed=true}
+ for(const [id,q] of area.active){
+  const x=Math.floor(q.x/10),z=Math.floor(q.z/10),old=cells.get(id)
+  if(old?.x===x&&old.z===z)continue
+  const nodes=nearbyGrove(area.t.source,q.x,q.z,49).map(n=>n.type==='tree'?{...n,type:'pine'}:n)
+  cells.set(id,{x,z,nodes});changed=true
+ }
+ if(changed){
   const nodes=new Map()
-  for(const q of area.active.values()){
-   for(const n of nearbyGrove(area.t.source,q.x,q.z,49)){
-    nodes.set(n.id,n.type==='tree'?{...n,type:'pine'}:n)
-   }
-  }
+  for(const {nodes:list} of cells.values())for(const n of list)nodes.set(n.id,n)
   area.nodes=[...nodes.values()]
  }
  try{tickCombat(area)}finally{

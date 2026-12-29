@@ -9,9 +9,13 @@ export function obstacle(game,a,b,nodesAt=game.nodes){
   const limit=ground?hypot(ground.x-a.x,ground.y-a.y,ground.z-a.z)/len:1
   const nodes=nodesAt.filter(n=>!game.w.felled?.[n.id]&&
     abs(n.x-a.x)<=abs(v.x)+1.2&&abs(n.z-a.z)<=abs(v.z)+1.2)
+  // Test the whole segment against a generous box once. Long landings
+  // and staging extend beyond the footprint, even over open water.
+  const builds=game.w.builds?.filter(o=>o.done&&(o.jetty||o.stage||
+    abs(o.x-a.x)<=abs(v.x)+20&&abs(o.z-a.z)<=abs(v.z)+20))
   for(let i=1,n=Math.ceil(len/.18);i<=n&&i/n<=limit;i++){
     const q={x:a.x+v.x*i/n,y:a.y+v.y*i/n,z:a.z+v.z*i/n}
-    if(game.w.builds?.some(b=>b.done&&structureCollision(b,q,.09))||campObstacle(game.w,q,game.t,true)||nodes.some(o=>q.y>=o.y-.1&&q.y<=o.y+(o.type==='pine'?5*o.s:o.height??.92*o.s)&&
+    if(builds?.some(b=>structureCollision(b,q,.09))||campObstacle(game.w,q,game.t,true)||nodes.some(o=>q.y>=o.y-.1&&q.y<=o.y+(o.type==='pine'?5*o.s:o.height??.92*o.s)&&
       distance(q,o)<(o.type==='pine'?.195:.69)*o.s)){
       // What it was, for the dust that flies.
       const node=nodes.find(o=>distance(q,o)<.72*o.s);q.what=node?.type==='rock'?'s':node?.type==='pine'?'t':'w'
