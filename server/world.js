@@ -150,7 +150,7 @@ export class World{
   syncStorage(this)
   const v=this.w.province
   const holds=v.holds?.map(h=>({...h,stock:v.hearths[h.id].stock,rack:v.hearths[h.id].rack,lay:v.hearths[h.id].lay}))
-  const w={...this.w,roadTime:undefined,roadSide:undefined,traffic:traffic(this),roll:roll(this),province:{...v,holds,hearths:undefined,berths:berths(this)}}
+  const w={...this.w,roadBook:undefined,roadTime:undefined,roadSide:undefined,traffic:traffic(this),roll:roll(this),province:{...v,holds,hearths:undefined,berths:berths(this)}}
   const players=[...this.active.values()].map(({farms,places,sights,keeps,heard,tales,maps,beasts,cards,deck,beat,odd,ways,skies,echoes,echoed,omen,hailed,ships,nextHull,own,left,quay,goodsQuay,...p})=>({...p,goodsQuay,deckhand:deckhand(this,this.active.get(p.id)),chest:this.openChests.get(p.id)}))
   return {w,players}
  }

@@ -3,7 +3,7 @@
 import {roadLines} from './roads.js'
 import {weatherAt} from './skies.js'
 import {seeded} from './rules.js'
-const {sin,cos,hypot,min,max,round,floor,atan2,PI,abs}=Math
+const {sin,cos,min,max,round,floor,atan2,PI}=Math
 const mod=(v,n)=>(v%n+n)%n
 // Party, speaker, voice, conveyance, business, greeting, call from the road.
 const roster=`mail|Ada Muir|f|44|businesslike|carriage|Mail coach|Letters up top, people inside. I’ll give you a shout before we start.|The post won’t wait for either of us.
@@ -67,9 +67,10 @@ for(const [road,r] of roadLines.entries()){
   }
  }
  const n=max(1,round(length/815))
+ const rich=[33,34,38,39,40,41,42,43,44].includes(road)
+ const folk=road>=47?roster.filter(o=>o.kind==='walk'||o.role==='rover'):roster.filter(o=>o.role!=='mail'&&(rich||o.kind!=='car'))
  for(let i=0;i<n;i++){
-  const id=-(road*100+i),roll=random(),rich=[33,34,38,39,40,41,42,43,44].includes(road)
-  const folk=road>=47?roster.filter(o=>o.kind==='walk'||o.role==='rover'):roster.filter(o=>o.role!=='mail'&&(rich||o.kind!=='car'))
+  const id=-(road*100+i),roll=random()
   const who=road<47&&!i?travellers.get('mail'):folk[floor(roll*folk.length)]
   const {kind,role}=who
   const slow=role==='funeral'||role==='flock'||role==='cattle'
@@ -83,6 +84,13 @@ for(const [road,r] of roadLines.entries()){
    j.speed=j.leg/(j.period-j.stop)
    j.phase=role==='mail'?0:floor(j.phase/j.leg)*j.leg
   }
+  list.push(j);journeys.push(j);byId.set(id,j)
+ }
+ // Errands turn back within sight of the outskirts.
+ if(road<47)for(const side of [0,1]){
+  const role=['milk','news','rover','pack','seam','eggs','quilt'][(road*2+side)%7]
+  const {kind}=travellers.get(role),id=-(road*100+90+side)
+  const j={id,road,role,kind,base:side?length-940:0,length:940,speed:kind==='walk'?1.52:4.7,phase:1880*random(),seed:floor(random()*100000),duty:.3+.6*random()}
   list.push(j);journeys.push(j);byId.set(id,j)
  }
 }
@@ -117,11 +125,11 @@ function point(r,d,out){
 // coming round before the front axle crosses the survey peg.
 const left={},right={}
 export function station(j,phase,lane=1,out={}){
- const r=roadLines[j.road],p=mod(phase,2*j.length),dir=p<j.length?1:-1,d=21+(dir===1?p:2*j.length-p)
- const end=min(d-21,j.length+21-d),offset=min(1.13,r[2]*.255)*lane
+ const r=roadLines[j.road],p=mod(phase,2*j.length),dir=p<j.length?1:-1,from=21+(j.base||0),d=from+(dir===1?p:2*j.length-p)
+ const end=min(d-from,j.length+from-d),offset=min(1.13,r[2]*.255)*lane
  point(r,d,out);point(r,d-dir*3,left);point(r,d+dir*3,right)
  const yaw=atan2(right.x-left.x,left.z-right.z),k=min(1,end/2)
- out.yaw=yaw+(1-k)*PI*.5*(d<r.length_/2?-dir:dir)
+ out.yaw=yaw+(1-k)*PI*.5*(d<from+j.length/2?-dir:dir)
  out.x+=cos(yaw)*offset*k;out.z+=sin(yaw)*offset*k
  out.pitch=atan2(right.y-left.y,6);out.roll=0
  out.end=end;out.at=d;out.dir=dir

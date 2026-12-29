@@ -1,3 +1,4 @@
+import {armed} from '../shared/justice.js'
 import * as T from 'three'
 import {byId,travellers,wares,roadClock} from '../shared/wayfarers.js'
 import {roadLines} from '../shared/roads.js'
@@ -96,7 +97,7 @@ export function onFoot(v){
   }
   parts.push({person,hat,pack,horn})
  }
- return {root,update(p,t,dt,v,d){
+ return {root,rider:parts[0].person,update(p,t,dt,v,d){
   if(d>75&&t-(this.last||0)<.09)return
   const elapsed=t-(this.last??t)
   this.last=t
@@ -118,24 +119,64 @@ export function offerRoad(g,q,send){
  }
  if(!current)return
  const {id,stop}=current,j=byId.get(id),person=travellers.get(j.role),mail=j.role==='mail'
+ const helped=!current.need&&(j.role==='axle'||j.role==='bolted'),title=helped?j.role==='axle'?'Farm cart':'Rider':person.title
+ if(armed(g.p)&&score<4.65&&!current.hands){
+  return {text:'Hold up '+person.name,go:()=>send('wayfarer',{op:'hold',id})}
+ }
  const tell=op=>send('wayfarer',{id,op})
  function talk(){
   tell('talk')
-  const choices=[],line=person.hello
-  let tail=person.title
-  if(mail){
+  const choices=[],held=current.hands&&current.heldBy===g.p.id,line=held||helped?'':person.hello
+  let tail=title
+  if(held){
+   tail='Hands up'
+   if(!current.empty)choices.push({say:'Take the money and goods',op:'rob'})
+   if(current.kind!=='walk')choices.push({say:'Take the vehicle',op:'take'})
+  }else if(mail){
    const road=roadLines[j.road],name=k=>g.shore.ports.find(p=>p.id===k)?.name||k
    tail=name(road[0])+' to '+name(road[1])+' · '+(stop?'Leaves at '+roadClock(g.w.time+stop):'Board at a scheduled stop')
    if(stop)choices.push({say:'Climb aboard',op:'board'})
   }
   const offer=wares[j.role]
-  if(offer)choices.push({say:'Buy '+offer[0]+' · '+offer[1]+' crowns',op:'buy'})
-  g.converse({id:'road'+id,name:person.title},{id:'speaker',talk:{name:person.name,voice:person.name,nodes:{first:{text:'“'+line+'”',line,tail,choices}}},pick(c){
+  if(!held&&current.need)choices.push(j.role==='axle'?{say:'Mend the axle · 1 timber',op:'mend'}:{say:'Calm the mare',op:'calm'})
+  if(offer&&!held&&!current.short)choices.push({say:'Buy '+offer[0]+' · '+offer[1]+' crowns',op:'buy'})
+  g.converse({id:'road'+id,name:title},{id:'speaker',talk:{name:person.name,voice:person.name,nodes:{first:{text:held?person.name+' raises both hands.':helped?person.name+' waves a thank you.':'“'+line+'”',line,tail,choices}}},pick(c){
    g.resume()
    if(c.op==='board')send('transport',{op:'passenger',id})
    else tell(c.op)
    return true
   }})
  }
- return {text:'Talk to '+person.name+' · '+person.title+(mail&&stop?' · Board':' '),go:talk}
+ return {text:(current.hands&&current.heldBy===g.p.id?'Rob ':'Talk to ')+person.name+' · '+title+(mail&&stop?' · Board':''),go:talk}
+}
+
+// After the seat and rein pose, let the free hand answer a passer-by.
+export function acknowledge(m,v,g,d,dt){
+ if(m.load)m.load.visible=!v.empty
+ const bones=m.rider?.bones,q=g.walker
+ if(!bones||!q||d>42)return
+ const role=byId.get(v.id).role,person=travellers.get(role)
+ if((role==='funeral'&&d<31||v.call&&g.w.time-v.call<2&&d<18)&&g.clock>(m.said||0)){
+  m.said=g.clock+24
+  g.sound.words(person.blocked,{by:person.name,voice:person.name,at:m.at})
+ }
+ const x=q.x-m.at.x,z=q.z-m.at.z,angle=Math.atan2(x,-z)-m.at.yaw
+ const look=Math.atan2(Math.sin(angle),Math.cos(angle)),front=Math.abs(look)<2.2
+ const near=d<12&&front
+ m.look=(m.look||0)+((near?-Math.max(-.92,Math.min(.92,look)):0)-(m.look||0))*(1-Math.exp(-dt*7))
+ bones.head.rotation.y+=m.look
+ if(near&&role!=='funeral'&&role!=='band'&&!m.wave&&!v.hands)m.wave=g.clock+1.35
+ const wave=Math.min(1,(m.wave-g.clock)*5,(g.clock+1.35-m.wave)*5)
+ if(v.hands||wave>0){
+  const k=v.hands?1:wave
+  for(const side of [-1,1])if(v.hands||side===-1){
+   const arm=bones['arm'+side],elbow=bones['elbow'+side]
+   const raise=v.kind==='buggy'?1.6:2.28
+   arm.rotation.x+=(raise-arm.rotation.x)*k
+   arm.rotation.z+=(side*(.66+.2*Math.sin(g.clock*11))-arm.rotation.z)*k
+   elbow.rotation.x+=(.66-elbow.rotation.x)*k
+   m.rider.grasp(side,0)
+  }
+  m.gather?.()
+ }
 }

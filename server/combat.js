@@ -1,5 +1,4 @@
-import {obstacle,barrel} from '../shared/cover.js'
-import {incoming} from '../shared/exchange.js'
+import {roadTargets,hitRoad,fright} from './wayfarers.js'
 import {ropeWalk} from '../shared/lakeside.js'
 import {DAY} from '../shared/skies.js'
 import {nightWatch,armCaptain,damageAgainst} from '../shared/heavy.js'
@@ -108,6 +107,7 @@ function rouse(game,e,p){
 const breath=p=>(p.skills?.fighting||0)<3?1.6:(p.skills?.fighting||0)<6?.75:.35
 function impact(game,e,p,n,kind,at,force=0,gun){
   if(e.hp<=0)return
+  if(e.roadParty)return hitRoad(game.world,e,p,n)
   if(e.danger){
     const head=kind==='head'||gun&&(at.part?at.part==='head':at.y-e.y>1.5*e.size)
     n=damageAgainst(e,n,dot(e,p,e.angle),head,game.w.time,kind,gun)
@@ -879,7 +879,8 @@ const partner=(game,p)=>{
 function opponents(game,p){
  const q=partner(game,p)
  const targets=p.ally||p.deck||!game.hunt?game.w.enemies:game.w.enemies.concat(Object.values(game.hunt.animals))
- return q?[...targets,q]:targets
+ const road=!p.ally&&!p.deck&&game.world?.traffic?.size?roadTargets(game.world,p):[]
+ return road.length?targets.concat(road,q?[q]:[]):q?[...targets,q]:targets
 }
 function challenge(game,p,id){
  if(p.spar)return endSpar(game,p)
@@ -984,7 +985,8 @@ const mark=(a,b)=>Math.round(hypot(b.x-a.x,b.y-a.y,b.z-a.z)*10)/10
 function discharge(game,shot){
  const {p,gun,origin,yaw,pitch,steady,seed}=shot,sighted=!!shot.poses
  if(game.active.get(p.id)!==p||game.away?.(p)||p.down)return
- const g=guns[gun],hits=new Map(),targets=targetsAt(game,opponents(game,p),shot),hitBoats=new Map(),skill=!!benefit(p,'aim'),far=[],low=[];let what=''
+ const g=guns[gun],hits=new Map(),targets=targetsAt(game,opponents(game,p),shot),hitBoats=new Map(),skill=!!benefit(p,'aim'),far=[];let what=''
+ fright(game.world,origin)
  if(game.hunt)scatter(game,origin,52)
  for(const [across,over] of pellets(gun,seed,{steady,skill,sighted})){
   const h=yaw+across,v=pitch+over

@@ -4,7 +4,7 @@ import {journeys,byRoad,progress,station,placement,travelling} from '../shared/w
 import {roadLines,roadAt} from '../shared/roads.js'
 import {siteBlocked} from '../shared/sites.js'
 import {overlap} from '../shared/bodies.js'
-import {start,advance,tickTraffic} from '../server/wayfarers.js'
+import {start,advance,tickTraffic,hitRoad,roadTargets,fright} from '../server/wayfarers.js'
 import {World} from '../server/world.js'
 const gap=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z)
 test('a day on every road, including the five spurs, never leaving the carriageway',()=>{
@@ -82,4 +82,67 @@ test('a stopped peddler charges exactly the posted price and refuses distant ord
  const order=()=>world.action(p,{type:'wayfarer',op:'buy',id:j.id})
  order();assert.equal(p.gold,17);assert.equal(p.goods.cloth,1)
  p.travel.x+=100;order();assert.equal(p.gold,17)
+})
+
+test('highway robbery empties one load, witnesses raise the alarm, death leaves a claimable wagon',()=>{
+ const {world,p,j,a}=waitingFor('pedlar'),{w}=world
+ const action=op=>world.action(p,{type:'wayfarer',op,id:j.id})
+ p.tool='hands';action('hold');action('rob')
+ assert.equal(p.gold,20)
+ p.tool='sword';action('hold')
+ assert.equal(a.v.hands,true);assert.ok(p.justice.level>=2)
+ action('rob');action('rob')
+ assert.equal(p.gold,22+j.seed%7);assert.equal(p.goods.cloth,5)
+ const target=roadTargets(world,p.travel).find(e=>e.id===j.id)
+ hitRoad(world,target,p,20)
+ assert.equal(target.hp,50)
+ hitRoad(world,target,p,60)
+ assert.ok(!world.traffic.has(j.id))
+ assert.equal(p.justice.level,3)
+ assert.equal(w.province.bodies.at(-1).actor,j.id)
+ assert.deepEqual(w.province.loot.at(-1).goods,{})
+ const parked=Object.values(w.province.vehicles).at(-1)
+ assert.equal(parked.owner,0)
+ world.action(p,{type:'transport',op:'take',id:parked.id})
+ assert.equal(parked.owner,p.id)
+ const saved=new World(structuredClone(world.save()))
+ assert.ok(saved.w.roadBook[j.id].gone>saved.w.time)
+ assert.equal(saved.w.province.vehicles[parked.id].owner,p.id)
+})
+test('a real cut reaches a traveller and a report frightens the horses',()=>{
+ const {world,p,a}=waitingFor('axle')
+ p.tool='sword';p.district=''
+ p.travel={x:a.v.x,y:a.v.y,z:a.v.z+1.4,yaw:0,pitch:0,steps:0}
+ world.action(p,{type:'expedition',op:'attack'})
+ for(let i=0;i<6;i++)world.tick()
+ assert.ok(a.v.hurt)
+ const rider=waitingFor('doctor')
+ fright(rider.world,rider.a.v)
+ assert.ok(rider.a.run>rider.world.w.time)
+})
+test('a repair or catching a mare pays once, and timber is consumed only for the axle',()=>{
+ for(const role of ['axle','bolted']){
+  const {world,p,j,a}=waitingFor(role)
+  assert.ok(a.v.need)
+  const help=()=>world.action(p,{type:'wayfarer',id:j.id,op:role==='axle'?'mend':'calm'})
+  if(role==='axle'){help();assert.ok(a.v.need);p.goods.wood=1}
+  help();help()
+  assert.equal(p.gold,23);assert.equal(p.goods.wood,0);assert.ok(!a.v.need)
+ }
+})
+test('count crossings while driving both ways along every main road, including storm fronts',()=>{
+ let seconds=0,met=0
+ for(const [road,list] of byRoad)if(road<47)for(const direction of [1,-1]){
+  const previous={}
+  for(let t=0;t<list[0].length/18;t++){
+   const at=21+(direction===1?t*18:list[0].length-t*18)
+   seconds++
+   for(const j of list){
+    const p=placement(j,t+50),distance=p.at-at
+    if(previous[j.id]*distance<=0&&travelling(j,t+50,p))met++
+    previous[j.id]=distance
+   }
+  }
+ }
+ assert.ok(seconds/met>=40&&seconds/met<=60,seconds/met+' seconds')
 })

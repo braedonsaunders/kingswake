@@ -235,11 +235,11 @@ export function coach(kind,look){
     const angle=!front?0:car?Math.atan2(Math.tan(steering),path):-swing
     if(front||!v.locked)spun[i]=(spun[i]-v.v*dt*path*(v.spin&&!front?1+v.spin*1.5:1)/(y*cos(angle)))%(2*PI)
     // Each wheel goes up and down with its own bit of road.
-    base.turn(names[i],o=>{o.visible=!sled?.visible;o.position.y=y+(v.wheels?.[i]?.drop||0);o.rotation.set(spun[i],-angle,0,'YXZ')})
+    base.turn(names[i],o=>{o.visible=!sled?.visible;o.position.y=y+(v.wheels?.[i]?.drop||0);o.rotation.set(spun[i],-angle,v.broken&&i===3?.32:0,'YXZ')})
    }
    if(spec.helm)base.turn('helm',o=>{o.rotation.y=-steering*2.6})
   }
-  if(person&&!p){person.group.removeFromParent();person=null}
+  if(person&&!p){person.hat?.release?.();person.group.removeFromParent();person=null}
   if(!p)return
   if(!person){person=dressed(p,false);root.add(person.group)}
   person.update(t,0,0,false,{...p,tool:'hands',travel:null})
@@ -262,5 +262,7 @@ export function coach(kind,look){
    rein(root,lines,s,animal,b['hand'+s],spec?.over)
   }
  }
- return {root,update,passengers,dispose(){base?.dispose();steam?.dispose();animal?.dispose();lines?.dispose();traces?.dispose();root.removeFromParent()}}
+ return {root,update,passengers,get rider(){return person},
+  gather(){if(animal&&person)for(const s of [-1,1])rein(root,lines,s,animal,person.bones['hand'+s],spec?.over)},
+  dispose(){person?.hat?.release?.();for(const seat of places||[])seat.model?.hat?.release?.();base?.dispose();steam?.dispose();animal?.dispose();lines?.dispose();traces?.dispose();root.removeFromParent()}}
 }

@@ -1,12 +1,13 @@
-import {exchange} from './goods.js'
+import {reportCrime} from './reputation.js'
+import {leaveLoot} from './loot.js'
+import {armed} from '../shared/justice.js'
+import {give,exchange} from './goods.js'
 import {seasonAt} from '../shared/season.js'
-import {travellers,wares,waiting,elapsed} from '../shared/wayfarers.js'
-import {travelSeat} from '../shared/transport.js'
-import {byRoad,roadsHere,progress,station,travelling,livery} from '../shared/wayfarers.js'
-import {machines,wrap} from '../shared/transport.js'
+import {travellers,wares,waiting,elapsed,byRoad,roadsHere,progress,station,travelling,livery} from '../shared/wayfarers.js'
+import {machines,wrap,travelSeat,vehicle} from '../shared/transport.js'
 import {overlap} from '../shared/bodies.js'
 import {siteBlocked} from '../shared/sites.js'
-const {abs,sin,cos,hypot,min,max,sqrt}=Math
+const {abs,sin,cos,min,max,sqrt}=Math
 const near=(p,q,r)=>abs(p.x-q.x)<r&&abs(p.z-q.z)<r&&(p.x-q.x)**2+(p.z-q.z)**2<r*r
 const body=v=>v.kind==='walk'?{...v,kind:'horse'}:v
 const blocked=(v,others,skip)=>others.some(o=>o!==skip&&o!==v&&near(v,o,10)&&abs(v.y-o.y)<3&&overlap(body(v),body(o),.08))
@@ -30,6 +31,9 @@ function scout(world,eyes,vehicles){
  for(const p of eyes)for(const road of roadsHere(p))roads.add(road)
  for(const road of roads)for(const j of byRoad.get(road)){
   if(live.has(j.id))continue
+  const b=w.roadBook?.[j.id]
+  if(b?.gone>w.time)continue
+  if(b?.gone)delete w.roadBook[j.id]
   const delay=w.roadTime?.[j.id]||0
   const a=start(j,w.time,delay),v=a.v
   if(!eyes.some(p=>near(v,p,270)))continue
@@ -42,6 +46,7 @@ function scout(world,eyes,vehicles){
   if(world.hiddenTraffic?.has(j.id)&&eyes.some(p=>near(v,p,235))||!travelling(j,w.time,v)||blocked(v,vehicles)||siteBlocked(v.x,v.y,v.z,w.province.sites)){
    hidden.add(j.id);continue
   }
+  sync(a,w)
   live.set(j.id,a);vehicles.push(v)
  }
  world.hiddenTraffic=hidden
@@ -52,13 +57,15 @@ export function advance(a,others,feet,w,dt){
  const local=w.time-dt-a.delay
  const wait=waiting(j,local)
  v.stop=wait
- if(wait>.001||a.pause>w.time){
+ if(wait>.001||a.pause>w.time||v.need&&j.role==='axle'){
   v.turn=v.v=0
+  v.roll=v.broken?.075:0
   if(wait<=.001)a.delay+=dt
   return
  }
  station(j,a.phase+max(9,v.v*1.6),1,ahead)
- let speed=j.speed*min(v.bridge||ahead.bridge?.68:1,.29+v.end*.08,1/(1+1.9*abs(wrap(ahead.yaw-v.yaw))))
+ let speed=j.speed*min((v.bridge||ahead.bridge)?.68:1,.29+v.end*.08,1/(1+1.9*abs(wrap(ahead.yaw-v.yaw))))
+ if(a.run>w.time||v.need&&j.role==='bolted')speed=min(v.kind==='walk'?3.6:16,speed*2.1)
  let clear=true,slower=false,room=Infinity,shy=false
  for(const o of others){
   if(o===v||!near(v,o,78)||abs(o.y-v.y)>7)continue
@@ -75,11 +82,14 @@ export function advance(a,others,feet,w,dt){
  }
  if(!v.bridge&&!ahead.bridge&&j.road<47&&clear&&slower&&v.end>45)a.pass=w.time+5
  if(!clear||v.bridge||ahead.bridge)a.pass=0
- let lane=a.pass>w.time?-1:shy?1.28:1
+ const lane=a.pass>w.time?-1:shy?1.28:1
  for(const o of feet){
   if(!near(v,o,28)||abs(o.y-v.y)>3)continue
   const x=o.x-v.x,z=o.z-v.z,f=x*s-z*c
   if(f>0&&abs(x*c+z*s)<spec.width+.53)room=min(room,f-spec.front-1.5)
+ }
+ if(room<1.8){
+  if(!v.call||w.time-v.call>14)v.call=w.time
  }
  speed=min(speed,sqrt(max(0,room)*6))
  const pace=max(0,v.v+min(2*dt,max(-5*dt,speed-v.v)))
@@ -107,7 +117,10 @@ export function tickTraffic(world){
   }
   vehicles.push(a.v)
  }
- for(const a of live.values())advance(a,vehicles,feet,w,.1)
+ for(const a of live.values()){
+  sync(a,w)
+  advance(a,vehicles,feet,w,.1)
+ }
  if(world.beats%5===0)scout(world,eyes,vehicles)
  const snow=seasonAt(w).snow>.55
  for(const {v,j} of live.values()){
@@ -125,13 +138,127 @@ export function wayAction(world,p,m){
  const a=world.traffic?.get(m.id),q=p.travel
  if(!a||!q||p.down||q.ride||q.swim||p.hp<=0||p.flight||p.soar||!near(a.v,q,6)||abs(q.y-a.v.y)>3)return
  const {v,j}=a,w=world.w,who=travellers.get(j.role)
+ if(['hold','rob','take'].includes(m.op))return robbed(world,p,a,m.op)
+ if(v.need&&(m.op==='mend'&&j.role==='axle'||m.op==='calm'&&j.role==='bolted')){
+  const b=record(w,j)
+  if(b.helped)return
+  if(!exchange(p,m.op==='mend'?{wood:1}:{},{gold:3}))return world.msg('You need one timber.','',p.id)
+  b.helped=true;v.need=false;a.run=0;a.pause=w.time+3
+  return world.msg((m.op==='mend'?'Axle mended':'Mare settled')+' · +3 crowns',m.op==='mend'?'hammer':'horse',p.id)
+ }
  if(m.op==='talk'){
-  if(j.role!=='mail')a.pause=w.time+9
+  if(j.role!=='mail'){a.pause=w.time+9;v.v=0}
   return
  }
  if(m.op==='buy'&&wares[j.role]&&v.v<.3){
   const [item,gold]=wares[j.role]
+  const b=record(w,j)
+  if(!b.goods[item])return world.msg('Sold out.','',p.id)
   if(!exchange(p,{gold},{[item]:1}))return world.msg('Check your purse and pack.','',p.id)
+  b.goods.gold+=gold;b.goods[item]--;sync(a,w)
   world.msg(who.name+' · '+item+' · −'+gold+' crowns','coin',p.id)
  }
+}
+
+// One purse and one load. A sale, a robbery and a search of the body
+// all draw from the same account, even after the lake is put away.
+function record(w,j){
+ const book=w.roadBook??={}
+ if(!book[j.id]){
+  const item=wares[j.role]?.[0]||({hunter:'furs',timber:'wood',hay:'grain',milk:'food',eggs:'food',doctor:'dressing',laundry:'cloth'})[j.role]
+  const goods={gold:j.seed%7+2}
+  if(item)goods[item]=wares[j.role]?5:2
+  book[j.id]={goods,hp:70}
+ }
+ return book[j.id]
+}
+function sync(a,w){
+ const {j,v}=a,b=w.roadBook?.[j.id]
+ v.hurt=b?.hp<70
+ v.empty=!!b?.robbed
+ v.short=!!(wares[j.role]&&b&&!b.goods[wares[j.role][0]])
+ v.need=!b?.helped&&(j.role==='axle'||j.role==='bolted')
+ v.broken=v.need&&j.role==='axle'
+ v.hands=a.hands>w.time
+ if(!v.hands)delete v.heldBy
+}
+function report(world,p,a,crime){
+ const {v,j}=a,w=world.w
+ const witnessed=j.role==='pair'||j.role==='patrol'||j.role==='band'||j.role==='school'||
+  [...world.traffic.values()].some(o=>o!==a&&near(o.v,v,55))||
+  [...world.active.values()].some(o=>o!==p&&o.travel&&near(o.travel,v,45))||
+  w.province.justice?.guards?.some(o=>near(v,o,45))
+ if(crime!=='killing'||witnessed||p.justice?.level){
+  reportCrime(world,p,v,crime,crime==='killing'?32:crime==='threat'?6:12,crime==='killing'?3:2)
+  if(witnessed&&p.justice){p.justice.pursuit=true;p.justice.grace=w.time+2.4}
+ }
+}
+function robbed(world,p,a,op){
+ const {w}=world,{v,j}=a
+ if(!near(v,p.travel,4.8)||op==='hold'&&!armed(p))return
+ const b=record(w,j)
+ if(op==='hold'){
+  if(a.hands>w.time&&a.by)return
+  a.pause=a.hands=w.time+18
+  a.by=v.heldBy=p.id;v.v=0;v.hands=true
+  report(world,p,a,'threat')
+  return
+ }
+ if(!(a.hands>w.time)||a.by!==p.id)return
+ if(op==='rob'&&!b.robbed){
+  if(!give(p,b.goods))return world.msg('Make room in your pack.','',p.id)
+  const list=Object.entries(b.goods).map(([k,n])=>n+' '+(k==='gold'?'crowns':k))
+  b.goods={};b.robbed=v.empty=true
+  report(world,p,a,'assault')
+  world.msg('Taken · '+list.join(' · '),'coin',p.id)
+ }
+ if(op==='take'&&machines[v.kind]){
+  if(occupied(world,v))return world.msg('There are still passengers aboard.','',p.id)
+  report(world,p,a,'assault')
+  abandon(world,a,b,p.id)
+  world.msg('Taken · '+machines[v.kind].name,'',p.id)
+ }
+}
+const occupied=(world,v)=>[...world.active.values()].some(p=>p.travel?.ride===v.id)
+function abandon(world,a,b,owner){
+ const {w}=world,{j,v}=a
+ b.gone=w.time+2400
+ world.traffic.delete(j.id)
+ if(!machines[v.kind])return
+ const id=++w.serial,parked=vehicle(id,v.kind,owner,v)
+ Object.assign(parked,{look:v.look,name:travellers.get(j.role).title,roadside:!owner})
+ w.province.vehicles[id]=parked
+ for(const p of world.active.values())if(p.travel?.ride===v.id){
+  p.travel.ride=id
+  world.emit({type:'expedition',only:p.id,travel:p.travel,district:p.district,atYard:false})
+ }
+}
+export function roadTargets(world,p){
+ const out=[]
+ for(const {j,v} of world?.traffic?.values()||[]){
+  if(!near(v,p,240))continue
+  const rise=({horse:1.03,buggy:.82,carriage:1.42,car:.62})[v.kind]||0
+  out.push({id:j.id,roadParty:true,hp:world.w.roadBook?.[j.id]?.hp??70,kind:'settler',x:v.x,y:v.y+rise,z:v.z,angle:-v.yaw})
+ }
+ return out
+}
+export function fright(world,q){
+ for(const a of world?.traffic?.values()||[])if(near(a.v,q,68)){
+  if(a.hands>world.w.time)continue
+  a.pause=0
+  if(a.j.role==='nerves'||a.j.seed%4===0&&a.j.kind!=='horse')a.pause=a.hands=world.w.time+6
+  else a.run=world.w.time+8
+ }
+}
+export function hitRoad(world,e,source,n){
+ const p=world.active.get(source.id),a=world.traffic?.get(e.id)
+ if(!p||!a||!(n>0))return
+ const {v,j}=a,w=world.w,b=record(w,j)
+ e.hp=b.hp=max(0,b.hp-n)
+ report(world,p,a,b.hp?'assault':'killing')
+ if(b.hp){a.run=w.time+8;v.hurt=true;return}
+ const who=travellers.get(j.role)
+ leaveLoot(world,{id:j.id,x:v.x,y:v.y,z:v.z,angle:-v.yaw,name:who.name,civilian:true,seed:j.seed,as:who.sex==='f'?'goodwife':'docker'},b.goods)
+ b.goods={}
+ abandon(world,a,b,0)
 }

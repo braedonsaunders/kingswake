@@ -135,6 +135,9 @@ export function transportAction(world,p,a){
  }
  if(a.op!=='take')return
  if(v){
+  if(v.roadside&&!v.owner&&!wet&&closeTo(q,v)){
+   v.owner=p.id;delete v.roadside
+  }
   if(!ours(v.owner,p)||driverOf(v,world.active.values())||!closeTo(q,v)||(v.kind==='plane'?!tied(v):wet))return
  }else{
   const item=stockAt(w,q,5.2).find(o=>o.id===a.id&&o.find)
