@@ -1,4 +1,4 @@
-import {pad} from './pad.js'
+import {pad,cap,buttonNames} from './pad.js'
 import {owns,title} from '../shared/kit.js'
 import {tools} from '../shared/rules.js'
 import {arms,arrows,arrowName,ammo,isThrown,trap,weaponGrade} from '../shared/weapons.js'
@@ -9,7 +9,7 @@ export function makeQuickArms(g,{send,select,pose,note}){
  const el=document.createElement('div')
  el.id='quick-arms';el.hidden=true;document.body.append(el)
  let pending=0,device='',pages=[],page=0,items=[],index=-1,x=0,y=0
- const allowed=()=>g.mode==='play'&&g.walker&&!g.opening?.active&&!g.swim&&!g.angling?.active&&!g.skiffs?.mine()
+ const allowed=()=>g.mode==='play'&&g.walker&&!g.walker.ride&&!g.walker.rung&&!g.opening?.active&&!g.swim&&!g.angling?.active&&!g.skiffs?.mine()&&!g.workshop?.placing?.()&&!g.balloons?.riding
  const available=()=>arrows.filter(k=>k==='plain'||g.p.goods[k]>0)
  function arrow(k){
   if(!owns(g.p,'bow'))return
@@ -47,7 +47,7 @@ export function makeQuickArms(g,{send,select,pose,note}){
   el.innerHTML='<div class="qa-ring">'+items.map(({k,picture,count},i)=>{
    const t=i*2*Math.PI/items.length
    return '<div class="qa-item" data-item="'+k+'" style="left:'+(50+42*Math.sin(t))+'%;top:'+(50-42*Math.cos(t))+'%"><img src="/art/gear/'+picture+'.webp">'+(count?'<small>'+count+'</small>':'')+'</div>'
-  }).join('')+'<div class="qa-choice"><small>'+name+' · '+(page+1)+' / '+pages.length+'</small><b>Choose an item</b><span>'+(device==='pad'?'Move the stick':'Move the mouse')+'</span></div></div><div class="qa-keys">'+(device==='pad'?'RB next  ·  B cancel  ·  Release LB to select':'Scroll to change page  ·  Esc cancel  ·  Release R to select')+'</div>'
+  }).join('')+'<div class="qa-choice"><small>'+name+' · '+(page+1)+' / '+pages.length+'</small><b>Choose an item</b><span>'+(device==='pad'?'Move the stick':'Move the mouse')+'</span></div></div><div class="qa-keys">'+(device==='pad'?cap(buttonNames[pad.map.next])+' Next &nbsp; · &nbsp; '+cap(buttonNames[pad.map.dodge])+' Cancel &nbsp; · &nbsp; Release '+cap(buttonNames[pad.map.prev])+' to select':'Scroll to change page  ·  Esc cancel  ·  Release R to select')+'</div>'
  }
  function turn(dx,dy){
   const n=items.length

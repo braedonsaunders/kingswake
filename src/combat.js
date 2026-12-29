@@ -461,7 +461,14 @@ function combatHUD(game,scene) {
     ctx.textAlign='left';ctx.fillStyle=n?ivory:hazard;ctx.font='600 26px "Barlow Condensed",sans-serif'
     ctx.fillText(n,bar.x,bar.y+8)
     const w=ctx.measureText(n).width;ctx.font='500 15px "Barlow Condensed",sans-serif';ctx.fillStyle=more?'#d8cbaacc':hazard
-    ctx.fillText('/ '+more,bar.x+w+6,bar.y+8);ctx.textAlign='center'
+    ctx.fillText('/ '+more,bar.x+w+6,bar.y+8)
+    if(gun?.load?.k===k){
+      const frac=clamp(gun.load.t/max(.01,gun.load.T),0,1),cx=innerWidth/2
+      ctx.beginPath();ctx.arc(cx,cy,15,0,PI*2);ctx.lineWidth=3;ctx.strokeStyle='#1914109c';ctx.stroke()
+      ctx.beginPath();ctx.arc(cx,cy,15,-PI/2,-PI/2+frac*PI*2);ctx.lineWidth=2;ctx.strokeStyle=accent;ctx.stroke()
+      ctx.font='600 13px "Barlow Condensed",sans-serif';ctx.fillStyle=accent;ctx.fillText('Reloading',bar.x,bar.y-14)
+    }
+    ctx.textAlign='center'
     if(!n&&!more&&clock-(gun?.dry??-9)<2)text('No powder and shot',innerWidth/2,cy+88,hazard,15)
   }
   function draw(dt,camera,charge,incoming){
@@ -472,11 +479,12 @@ function combatHUD(game,scene) {
     const near=w.enemies.concat(threats(w),Object.values(w.tracks||{}).filter(e=>!e.target&&e.hp>0&&e.hp<quarry[e.kind].hp)).filter(e=>distance(e,p)<(e.danger?45:18)&&e.hp>0&&!e.calm)
     wounded(scene,w,p,near)
     const bell=activeBell(game)
-    const shown=game.mode==='play'&&(bell||tally.length||p.stamina<100||near.length||isGun(p.tool)||isThrown(p.tool)||p.tool==='bow'||hit<.73||incoming)
+    const inHand=!game.swim&&!game.walker?.ride&&!game.walker?.rung&&!game.walker?.row&&!game.workshop?.placing?.()&&!game.balloons?.riding&&!game.scope?.on
+    const shown=game.mode==='play'&&(bell||tally.length||p.stamina<100||near.length||inHand&&(isGun(p.tool)||isThrown(p.tool)||p.tool==='bow')||hit<.73||incoming)
     canvas.hidden=!shown
     // The sights are the mark then, and the dot would only lie on top of them.
-    const sighted=game.mode==='play'&&!!game.aim&&isGun(p.tool)&&(guns[p.tool].scope||!game.gun?.load);if(sighted!==dotless){dotless=sighted;document.getElementById('reticle')?.style.setProperty('visibility',sighted?'hidden':'')}
-    glass(game.mode==='play'&&!game.clean?game.gun?.scoped||0:0)
+    const sighted=game.mode==='play'&&inHand&&!!game.aim&&isGun(p.tool)&&(guns[p.tool].scope||!game.gun?.load);if(sighted!==dotless){dotless=sighted;document.getElementById('reticle')?.style.setProperty('visibility',sighted?'hidden':'')}
+    glass(game.mode==='play'&&!game.clean&&inHand?game.gun?.scoped||0:0)
     if(!shown){still=null;return}
     const ratio=min(devicePixelRatio,1.5)
     if(canvas.width!==Math.round(2*cx*ratio)||canvas.height!==Math.round(2*cy*ratio)){
@@ -486,7 +494,7 @@ function combatHUD(game,scene) {
     }
     // A steady reticle and an unchanged round count can stay on the glass.
     const gun=game.gun
-    if(gun&&isGun(p.tool)&&!game.swim&&!game.aim&&!p.guard&&!gun.load&&!game.lean?.run&&shy<.001&&!gun.gun.x&&clock-gun.dry>2&&
+    if(gun&&inHand&&isGun(p.tool)&&!game.aim&&!p.guard&&!gun.load&&!game.lean?.run&&shy<.001&&!gun.gun.x&&clock-gun.dry>2&&
       !bell&&!near.length&&!tally.length&&p.stamina>=100&&hit>=.73&&!incoming){
       const n=gun.left(p.tool),more=spare(p)
       if(still&&still.k===p.tool&&still.n===n&&still.more===more&&still.fov===camera.fov&&clock>=measured&&clock-measured<=.5)return
@@ -601,11 +609,11 @@ function combatHUD(game,scene) {
         ctx.globalAlpha=1
       }
     }
-    if(isGun(p.tool)&&!game.swim)gunHUD(dt,camera,text)
-    if(!game.quick?.active&&isThrown(p.tool)&&!game.swim){
+    if(inHand&&isGun(p.tool))gunHUD(dt,camera,text)
+    if(inHand&&!game.quick?.active&&isThrown(p.tool)){
       text(thrown[p.tool].name+'  × '+p.goods[p.tool],cx,cy+94,ivory)
     }
-    if(p.tool==='bow'&&!game.swim){
+    if(inHand&&p.tool==='bow'){
       const k=p.arrowKind||'plain'
       if(!game.quick?.active&&(!charge||k!=='plain'))text(arrowName(k)+' arrows  '+(k==='plain'?'∞':p.goods[k]),cx,cy+98,ivory)
       const settled=charge>=1
@@ -692,7 +700,7 @@ function combatHUD(game,scene) {
         cx+(boxes.some(b=>b.conflict)?108:0),cy-73-24*hit,color,label?19:17)
       ctx.globalAlpha=1
     }
-    if(isGun(p.tool)){
+    if(inHand&&isGun(p.tool)){
       const elapsed=clock-(game.lastBall?.time??-9)
       if(clock>=(draw.check??0)){
         draw.check=clock+.065

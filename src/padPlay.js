@@ -1,7 +1,7 @@
 import {footHints,hints as controls} from './controlHints.js'
 import {ownsRail} from '../shared/railFishing.js'
 import {melee,isThrown} from '../shared/weapons.js'
-import {isGun,armedTool,bayonet} from '../shared/arms.js'
+import {isGun,armedTool,bayonet,spare} from '../shared/arms.js'
 import './pad.css'
 import {pad,strike,cap,actions,layout,buttonNames,holdFor} from './pad.js'
 import {driveMenu,leaveMenu,menuHas,point} from './padMenu.js'
@@ -98,7 +98,7 @@ export function makePad(g,h){
   }
   if(!swim&&pad.hit('dodge'))glass?g.scope.set(false):h.press('KeyV')
   // With nothing before you to use, the same button fills the gun.
-  if(pad.hit('interact')){if(!isGun(tool)||swim||g.offered||g.party.near?.()||!g.gun.reload())h.press('KeyE')}
+  if(pad.hit('interact')){if(!isGun(tool)||swim||g.walker?.rung||g.walker?.row||g.balloons?.riding||g.offered||g.party.near?.()||!g.gun.reload())h.press('KeyE')}
   if(!swim&&!glass&&pad.held('prev')>195){pad.take('prev');g.quick.open('pad');return}
   for(const [k,d]of [['prev',-1],['next',1]])if(k==='prev'&&!glass?pad.tap(k,195):pad.hit(k))glass?g.scope.zoom(d):swim||h.cycle(d)
   if(pad.hit('menu'))glass?g.scope.set(false):h.press('Escape')
@@ -244,7 +244,9 @@ export function makePad(g,h){
   else if(at==='foot'&&g.walker?.ride)a=''
   else if(at==='foot'){
    const name=k=>buttonNames[pad.map[k]]
-   a=hint(g.scope.on?controls(g,'pad/glass',[['LB RB','Zoom'],[name('interact'),'Pin it']]):footHints(g,name))
+   const base=g.scope.on?controls(g,'pad/glass',[['LB RB','Zoom'],[name('interact'),'Pin it']]):footHints(g,name)
+   const reloadCue=!g.scope.on&&isGun(g.p?.tool)&&!g.swim&&!g.walker?.ride&&!g.walker?.rung&&!g.walker?.row&&!g.balloons?.riding&&!g.gun?.load&&g.gun?.left(g.p.tool)===0&&spare(g.p)>0&&!g.offered&&!g.party.near?.()
+   a=hint(reloadCue?[...base.filter(h=>h[0]!==name('interact')),[name('interact'),'Reload']]:base)
   }else if(at==='survey'&&!g.survey.first){
    const part=g.survey.house&&!g.survey.house.base
    a=hint([['A','Place'],['R3','On foot'],['X','Turn'],['Y',part?'Cutaway':'Trestles'],(g.survey.trestle||g.survey.house?.kind==='block')&&['Up Down','Height'],['LB RB','Category'],['Left Right','Plan'],['LT RT','Zoom'],['View','Plans'],['B','Done']])

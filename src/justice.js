@@ -1,3 +1,4 @@
+import {pad,cap,buttonNames} from './pad.js'
 import {blows as tells} from '../shared/combat.js'
 import {crowns} from '../shared/purse.js'
 import * as T from 'three'
@@ -98,7 +99,7 @@ function panel(g,status,voice,now,sea){
    }
   }else{
    label=j.aimed?'Lower your weapon':'Watch warning'
-   hint='<kbd>R</kbd> Put it away'
+   hint=(pad.on?cap(buttonNames[pad.map.wheel]):'<kbd>R</kbd>')+' Put it away'
    progress=j.heat/watches[j.port].patience
    tone='warn'
   }
