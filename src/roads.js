@@ -5,35 +5,47 @@
 import * as T from 'three'
 import {spans} from '../shared/roads.js'
 import {trodden} from '../shared/sites.js'
-const {abs,min,max,floor,hypot}=Math
+const {abs,min,max,floor,sqrt}=Math
 export const NEAR=256,FAR=2560
 export function roadMap(){
- const n=512,buf=new Uint8Array(n*n*4),map=new T.DataTexture(buf,n,n*2,T.RGFormat)
+ const n=512,buf=new Uint8Array(n*n*4),buf16=new Uint16Array(buf.buffer)
+ const blank=new Uint16Array(new Uint8Array([0,255]).buffer)[0],map=new T.DataTexture(buf,n,n*2,T.RGFormat)
  map.minFilter=map.magFilter=T.LinearFilter
  const centre=new T.Vector4(1e8,1e8,1e8,1e8)
+ let nearEmpty=false,farEmpty=false
  // One stroke of the brush, u,v to u+dx,v+dz.
  function stroke(base,size,x,z,u,v,dx,dz,edge,blur,mark){
-  const k=n/size,X=(u-x+size/2)*k,Z=(v-z+size/2)*k,R=(edge+blur)*k+1,rr=dx*dx+dz*dz||1
+  const k=n/size,X=(u-x+size/2)*k,Z=(v-z+size/2)*k,R=(edge+blur)*k+1,rr=dx*dx+dz*dz||1,invK=1/k,invB=255/blur,reach=edge+blur*.5
   const i0=max(0,floor(X+min(0,dx*k)-R)),i1=min(n,X+max(0,dx*k)+R),j0=max(0,floor(Z+min(0,dz*k)-R)),j1=min(n,Z+max(0,dz*k)+R)
-  for(let j=j0;j<j1;j++)for(let i=i0;i<i1;i++){
-   const a=(i+.5-X)/k,b=(j+.5-Z)/k,t=min(1,max(0,(a*dx+b*dz)/rr)),d=hypot(a-t*dx,b-t*dz),q=base+(j*n+i)*2,c=min(255,(edge+blur*.5-d)/blur*255)
-   if(c>buf[q])buf[q]=c
-   if(mark&&d*63.75<buf[q+1])buf[q+1]=d*63.75
+  for(let j=j0;j<j1;j++){
+   const b=(j+.5-Z)*invK,row=base+j*n*2
+   for(let i=i0;i<i1;i++){
+    const a=(i+.5-X)*invK,t=min(1,max(0,(a*dx+b*dz)/rr)),px=a-t*dx,pz=b-t*dz,d=sqrt(px*px+pz*pz),q=row+i*2,c=min(255,(reach-d)*invB)
+    if(c>buf[q])buf[q]=c
+    if(mark&&d*63.75<buf[q+1])buf[q+1]=d*63.75
+   }
   }
  }
  function update(x,z){
   const step=max(abs(x-centre.x),abs(z-centre.y))
-  if(step<24)return
+  if(step<48)return
   x=Math.round(x);z=Math.round(z);centre.x=x;centre.y=z
-  for(let i=0;i<n*n*2;i+=2){buf[i]=0;buf[i+1]=255}
-  for(const s of spans(x,z,NEAR/2))if(!s.bridge)stroke(0,NEAR,x,z,s.u,s.v,s.dx,s.dz,s.r,.9,s.r>1.4)
-  for(const [u,v,dx,dz,r] of trodden(x,z,NEAR/2))stroke(0,NEAR,x,z,u,v,dx,dz,r,1.6,false)
-  if(max(abs(x-centre.z),abs(z-centre.w))>180){
-   centre.z=x;centre.w=z;const o=n*n*2;buf.fill(0,o)
-   for(const s of spans(x,z,FAR/2))stroke(o,FAR,x,z,s.u,s.v,s.dx,s.dz,s.r,5,false)
-   for(const [u,v,dx,dz,r] of trodden(x,z,FAR/2))stroke(o,FAR,x,z,u,v,dx,dz,r,5,false)
+  let dirty=false,drewNear=false
+  const clearNear=()=>{if(!nearEmpty){buf16.fill(blank,0,n*n);dirty=true}}
+  for(const s of spans(x,z,NEAR/2))if(!s.bridge){if(!drewNear){clearNear();drewNear=true}stroke(0,NEAR,x,z,s.u,s.v,s.dx,s.dz,s.r,.9,s.r>1.4)}
+  for(const [u,v,dx,dz,r] of trodden(x,z,NEAR/2)){if(!drewNear){clearNear();drewNear=true}stroke(0,NEAR,x,z,u,v,dx,dz,r,1.6,false)}
+  if(drewNear){nearEmpty=false;dirty=true}
+  else if(!nearEmpty){buf16.fill(blank,0,n*n);nearEmpty=true;dirty=true}
+  if(max(abs(x-centre.z),abs(z-centre.w))>240){
+   centre.z=x;centre.w=z;const o=n*n*2
+   let drewFar=false
+   const clearFar=()=>{if(!farEmpty){buf.fill(0,o);dirty=true}}
+   for(const s of spans(x,z,FAR/2)){if(!drewFar){clearFar();drewFar=true}stroke(o,FAR,x,z,s.u,s.v,s.dx,s.dz,s.r,5,false)}
+   for(const [u,v,dx,dz,r] of trodden(x,z,FAR/2)){if(!drewFar){clearFar();drewFar=true}stroke(o,FAR,x,z,u,v,dx,dz,r,5,false)}
+   if(drewFar){farEmpty=false;dirty=true}
+   else if(!farEmpty){buf.fill(0,o);farEmpty=true;dirty=true}
   }
-  map.needsUpdate=true
+  if(dirty)map.needsUpdate=true
  }
  return {update,uniforms:{roadbed:{value:map},roadCentre:{value:centre}}}
 }
