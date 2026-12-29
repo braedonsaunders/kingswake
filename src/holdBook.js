@@ -295,7 +295,8 @@ g.sound?.play('founded',1)??0;g.sound?.play('bell-ship',.7)}
  }
 
  // ---- The survey ------------------------------------------------------------
- const order=['camp','cabin','cottage','smallChest','largeChest','store','woodyard','fishery','masonry','mine','smelter','garden','henHouse','pigsty','sheepfold','byre','wharf','harbour','kitchen','smithy','market','lamp','table','well','tavern','wall','watchtower','beacon','keep']
+ const order=['camp','cabin','cottage','smallChest','largeChest','store','woodyard','fishery','masonry','mine','smelter','garden','henHouse','pigsty','sheepfold','byre','wharf','harbour','kitchen','smithy','market','lamp','table','well','tavern','wall','watchtower','shoreGun','beacon','keep']
+ for(const k of Object.keys(works))if(!order.includes(k))order.push(k)
  const groupOf=k=>roleOf(k)?.group||'home'
  const at=()=>{const s=g.survey,q=g.walker;return q&&(holdAt(g.w.province,s?.ghost?.x??q.x,s?.ghost?.z??q.z)||near())}
  function first(){const h=near();if(!h)return 'camp';const t=state(h),need=goalsOf(t,h.grade).find(o=>!o.ok&&o.kind&&!t.builds.some(b=>b.kind===o.kind&&!b.done));return need?need.kind:'cabin'}
