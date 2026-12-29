@@ -276,6 +276,7 @@ export function makeWildlife(scene,chart,g,quality,palette){
  }
  // Seen properly: close by for a moment, or held in the glass.
  function spot(h,x,y,z,d,camera,dt){
+  if(['menu','loading','dialog'].includes(g.mode)||g.opening?.quiet)return
   if(g.p.beasts?.includes(h.kind)||d>(g.scope?.on?700:24))return
   const v=new T.Vector3(x,y+(creatures[h.kind].wet?.21:.56),z).project(camera)
   if(abs(v.z)>1||abs(v.x)>(g.scope?.on?.25:.75)||abs(v.y)>.8)return
