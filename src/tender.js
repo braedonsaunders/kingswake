@@ -70,7 +70,8 @@ export function tender(g,env,chart){
   }else{
    camera.position.lerp(end,step);camera.quaternion.slerp(turn,step)
   }
-  return {x,z,yaw:a,length:4.28,beam:1.72,speed:k*5}
+  // The water only opens for her once she is in it.
+  return {x,z,yaw:a,length:4.28,beam:1.72,speed:k*5,floats:path.height*drop>.16}
  }
  return {start,pose,update,get active(){return !!trip},skip:()=>finish(),cancel:()=>finish(true)}
 }
