@@ -172,7 +172,13 @@ export class Director{
   put('rigging',yard?.07:.08+.12*speed+.1*storm);put('bow',.3*Math.sqrt(speed)*(1-.4*speed));put('wash',.3*speed*speed+.03*speed+.34*rush)
   // A steamer is heard before anything else on her is.
   const steam=!!hulls[q.hull]?.steam
-  if(steam&&!q.lost){const work=yard||q.anchor?0:clamp(v/10);put('steamer',yard?.05:.12+.2*work);if(work>.04)put('paddles',.42*work)}
+  const plant=hulls[q.hull]?.plant
+  if(steam&&!q.lost){
+   const work=yard||q.anchor?0:clamp(v/10),small=plant==='launch'
+   put('steamer',yard?.05:(small?.07:.12)+(small?.13:plant==='tug'?.38:.2)*work)
+   if(work>.04&&!small&&plant!=='tug')put('paddles',(plant==='liner'?.58:.42)*work)
+   if(plant&&work>.15&&this.due('relief',now,8,16))s.emit('valve',{v:.1+.16*work,rate:small?1.4:plant==='tug'?.82:.94,at:part(0,-L*.13,3)})
+  }
   // The town you are leaving is not news to the lookout.
   if(yard){this.was=null;if(town)this.landfall=town.port.id;return}
   if(this.due('groan',now,5-3*max(speed*.6,storm),16-9*max(speed,storm)))s.emit('groan',{v:.6+.5*storm,at:part(between(-2,2),between(-L,L)*.7,.4)})
@@ -188,7 +194,7 @@ export class Director{
   // A steamer's orders go down to the engine by bell, and nobody hauls on anything.
   if(steam&&n.sail!==was.sail){
    for(let i=0;i<min(3,abs(n.sail-was.sail)+1);i++)s.emit('engine-bell',{delay:i*.24,at:part(0,L*.3,2)})
-   if(n.sail&&!was.sail&&!n.anchor)s.emit('tug-whistle',{delay:.9,at:part(0,-L*.1,6)})
+   if(n.sail&&!was.sail&&!n.anchor)s.emit(plant==='liner'?'steam-whistle':'tug-whistle',{rate:plant==='launch'?1.43:plant==='tug'?.78:1,delay:.9,at:part(0,-L*.1,6)})
   }else if(n.sail!==was.sail){
    s.emit(n.sail>was.sail?'sail':'furl',{at:part(0,-L*.2,6)})
    if(n.sail&&!was.sail)s.emit('pipe',{v:.8,delay:.1,at:part(1,L*.4,2)})

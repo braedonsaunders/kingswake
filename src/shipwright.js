@@ -356,6 +356,25 @@ function bow(b,s,k){
  const nose=u=>{const p=k.skinAt(1,-1,u);return [0,p[1],p[2]-.05]},rise=sheer(-1)+wall(-1),ahead=(y,z)=>[0,y,-half-z*f]
  const stem=[[0,-H*.75,-half*.82],[0,-H*.42,-half*.885],nose(0),nose(.35),nose(.7),nose(1),ahead(sheer(-1)+wall(-1)*.55,.13),ahead(rise+.16,.2)]
  moulding(b,'oak',dark,stem,X,[[-.1,-.2],[.1,-.2],[.1,.1],[.05,.17],[-.05,.17],[-.1,.1]],{up:[0,0,-1]})
+ if(k.h.plant){
+  for(const e of sides){
+   const at=k.skinAt(e,-.84,.88,.045)
+   b.tube('plain',iron,[at,add(at,[e*.095,0,-.04])],.11,12)
+   if(k.h.plant==='tug'){
+    const braid=t=>Array.from({length:29},(_,i)=>{
+     const q=-.98+i*.064
+     return [e*(width(q)+.082),sheer(q)+.06+t,q*half]
+    })
+    for(const t of [0,.082])b.tube('hemp',tarred,braid(t),.083,9)
+    for(const q of [-.84,-.43,.44,.81]){
+     const l=half*q,x=e*(width(q)+.14),y=sheer(q)
+     b.tube('hemp',0x977b58,[[x,y-.51,l],[x,y+.1,l],[x-e*.12,y+.48,l]],.152,12)
+     for(const j of [-.44,.02])b.round('plain',iron,x,y+j,l,.163,.06,.163,12)
+    }
+   }
+  }
+  return {}
+ }
  const knee=[nose(.3),add(nose(.55),[0,0,-.24*f]),ahead(sheer(-1)*.82,.62),ahead(sheer(-1)+.06,1.02),ahead(sheer(-1)+.3,1.2)]
  moulding(b,'oak',oiled,knee,X,[[-.07,-.3],[.07,-.3],[.055,.1],[0,.15],[-.055,.1]],{up:[0,.6,-1]})
  for(const e of sides){
@@ -394,6 +413,13 @@ function standing(b,fine,s,k){
  let prev
  for(const [position,height] of masts){
   const z=L*position,t=position*2,r=.05+height*.0074,foot=t>quarter?floorY:H,neck=[0,height*.72,z],top=[0,height,z]
+  if(k.h.plant){
+   b.tube('oak',honey,[[0,foot-.12,z],neck,top],f=>r*(1.08-.58*f),14)
+   for(const a of [foot,foot+.25,height-.14])b.round('brass',brass,0,a,z,r*1.21,.085,r*1.21,12)
+   for(const e of sides)b.cord([[e*(width(t)-.15),sheer(t)+wall(t)-.22,z+.12],neck],.016,tarred,6)
+   made.push({z,height,r,foot,neck,top})
+   continue
+  }
   b.tube('oak',oiled,[[0,foot-.1,z],[0,foot+(height*.72-foot)*.5,z],neck],f=>r*(1.45-.55*f*f),16)
   b.tube('oak',honey,[[0,height*.655,z-r*1.6],[0,height*.8,z-r*1.5],[0,height*.985,z-r*1.4]],f=>r*(.84-.42*f),12)
   // Partners at the deck, iron hoops and woolding, cap and truck.
@@ -653,6 +679,7 @@ function rigging(root,s,k,made,badge,plain,detail,sprit){
  made.forEach(({z,height,r,top},index)=>{
   const wide=min(height*.75,B*2.2)
   flag([0,height-.02,z-r*1.4],plain,wide*.38,height*.066)
+  if(k.h.plant)return
   const tiers=rig==='square'?[[.67,.4,1],[.923,.243,.77]]:rig==='lateen'?[[.94,.68,1.12]]:[[.9,.619,1]]
   tiers.forEach(([level,size,w],tier)=>{
    const W=wide*w,Y=height*level,S=height*size,late=rig==='lateen',group=new T.Group()

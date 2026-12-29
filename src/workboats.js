@@ -3,6 +3,7 @@ import {Mason,sides,tau,iron,brass} from './portsMason.js'
 import {single,has} from './props.js'
 import {lathe,moulding,scale,wale,rail,hash} from './timbers.js'
 import {yard,oiled,dark,cream,tarred} from './shipwright.js'
+import {engineRoom} from './engineRoom.js'
 import {reek} from './reek.js'
 import {loadOf,holdLimit} from '../shared/goods.js'
 // What the boats that work for a living carry besides sails: a hold with the lid
@@ -48,7 +49,10 @@ export function openHold(root,b,k,{w,d,z,y}){
 // --- Steam ---------------------------------------------------------------------
 const day={value:1}
 export function steamworks(root,b,k,[,paint,trim],deck,lights){
- const {L,B,width,half}=k,{at,w,d}=k.h.house,hz=L*at,W=B*w,D=L*d,big=L>24,y=deck.deck(0,hz/half)-.02,tall=big?2.35:1.95
+ const {L,B,width,half}=k,{at,w,d}=k.h.house,hz=L*at,W=B*w,D=L*d,big=L>24,y=deck.deck(0,hz/half)-.02,tall=big?2.35:k.h.plant?2.08:1.95
+ const top=y+tall,open=k.h.plant==='launch',screw=open||k.h.plant==='tug'
+ const engine=k.h.plant&&engineRoom(root,b,k.h,y,top,paint,trim,yard())
+ if(!engine){
  const painted=(x,py,z,a,b2,c,col=cream)=>b.box('hull',col,x,py,z,a,b2,c)
  // The boiler house: white boards, a door at each end, and a window for every
  // face that wants to look out.
@@ -64,11 +68,11 @@ export function steamworks(root,b,k,[,paint,trim],deck,lights){
   // A door that has been painted shut at least twice.
   const door=b.at(0,y,hz+e*(D+.03),e>0?0:PI);door.box('oak',dark,0,0,-.02,.92,1.78,.05);door.box('hull',paint,0,.03,.0,.76,1.68,.05);door.box('plain',iron,.27,.85,.04,.05,.12,.04)
  }
- const top=y+tall
- b.box('oak',paint,0,top,hz,W*2+.42,.09,D*2+.5);b.box('deck',0xb39a78,0,top+.09,hz,W*2+.34,.03,D*2+.42)
+ }
+ b.box('oak',paint,0,top,hz,W*2+.42,.09,D*2+.5);b.box(open?'plain':'deck',open?0xe2c292:0xb39a78,0,top+.09,hz,W*2+.34,.03,D*2+.42)
  for(const e of sides){b.box('oak',trim,e*(W+.215),top+.005,hz,.02,.075,D*2+.5);b.box('oak',trim,0,top+.005,hz+e*(D+.255),W*2+.42,.075,.02)}
  // The funnel, its band in the owner's colours, and stays to keep it up.
- const r=big?.46:.3,fz=hz-D*.42,high=big?5.4:3.6
+ const r=open?.173:big?.46:.3,fz=hz-D*(engine?.58:.42),high=open?1.82:k.h.plant==='liner'?6.3:big?5.4:3.6
  lathe(b,'plain',black,0,top+.1,fz,[[r*1.5,0],[r*1.5,.16],[r*1.1,.3],[r,.42],[r*.97,high*.86],[r*1.05,high*.87],[r*1.05,high*.9],[r*1.32,high*.98],[r*1.38,high],[r*1.2,high],[r*.8,high*.9]],24)
  b.round('oak',trim,0,top+.1+high*.58,fz,r*1.02,high*.14,r*1.02,24,false);for(const q of [.575,.715])b.round('brass',brass,0,top+.1+high*q,fz,r*1.05,.05,r*1.05,24)
  for(const e of sides)for(const f of sides)b.cord([[e*(W+.1),top+.1,fz+f*min(D*.5,1.5)],[e*r*1.05,top+.1+high*.8,fz+f*.05]],.013,tarred,5)
@@ -76,10 +80,11 @@ export function steamworks(root,b,k,[,paint,trim],deck,lights){
  b.tube('brass',brass,[[r*1.7,top+.1,fz+.1],[r*1.7,top+1.15,fz+.1]],.032,8);lathe(b,'brass',brass,r*1.7,top+1.15,fz+.1,[[.03,0],[.07,.02],[.07,.07],[.03,.09],[.07,.12],[.07,.34],[.02,.4]],12)
  b.tube('plain',iron,[[-r*1.8,top+.1,fz],[-r*1.8,top+high*.42,fz],[-r*1.8-.1,top+high*.45,fz]],.045,8)
  // Split wood for the fire, stacked where the stoker can reach it.
- for(const e of sides)for(let l=0;l<3;l++)for(let i=0;i<5-l;i++)b.tube('oak',[0xb98d5c,0xa67a4c,0xc79d6b][(i+l)%3],[[e*(W*.55)-.4,y+.09+l*.15,hz+D+.62+i*.17+l*.08],[e*(W*.55)+.4,y+.09+l*.15,hz+D+.62+i*.17+l*.08]],.08,8)
+ if(!engine)for(const e of sides)for(let l=0;l<3;l++)for(let i=0;i<5-l;i++)b.tube('oak',[0xb98d5c,0xa67a4c,0xc79d6b][(i+l)%3],[[e*(W*.55)-.4,y+.09+l*.15,hz+D+.62+i*.17+l*.08],[e*(W*.55)+.4,y+.09+l*.15,hz+D+.62+i*.17+l*.08]],.08,8)
  // --- the wheels
- const R=big?2.45:1.5,wide=k.h.guard-.28,cy=big?.95:.62,x0=width(hz/half)+.1,x1=x0+wide,mid=(x0+x1)/2,deckY=k.H+.02
+ const R=big?2.45:1.5,wide=(k.h.guard||0)-.28,cy=big?.95:.62,x0=width(hz/half)+.1,x1=x0+wide,mid=(x0+x1)/2,deckY=k.H+.02
  const wheel=new T.Group();wheel.position.set(0,cy,hz);root.add(wheel)
+ if(!screw){
  const turning=new Mason(),n=big?14:10
  for(const f of sides){
   for(const x of [x0+.08,x1-.08])for(let i=0;i<n;i++){const a=i*tau/n,c=(i+1)*tau/n;turning.beam('oak',0x9a3b28,[f*x,0,0],[f*x,R*.96*sin(a),R*.96*cos(a)],.06,.09);for(const q of [.5,.9])turning.beam('plain',black,[f*x,R*q*sin(a),R*q*cos(a)],[f*x,R*q*sin(c),R*q*cos(c)],.05,.06)}
@@ -103,12 +108,14 @@ export function steamworks(root,b,k,[,paint,trim],deck,lights){
   for(const [a,c] of [[plan[0],plan[1]],[plan[2],plan[3]]]){const p=[[f*inn(a[1]),deckY,a[1]],[f*inn(c[1]),deckY,c[1]],[f*c[0],deckY,c[1]],[f*a[0],deckY,a[1]]];b.face('deck',0xb39a78,...(f>0?p.reverse():p));b.face('deck',0x5b4632,...(f>0?p.map(v=>[v[0],v[1]-.12,v[2]]).reverse():p.map(v=>[v[0],v[1]-.12,v[2]])))}
   moulding(b,'oak',dark,plan.map(([x,z])=>[f*x,deckY-.02,z]),[f,0,0],scale(wale,1.1,1.2),{ends:true})
  }
+ }
  for(const e of sides){lights.push(['halo',e*(W+.3),top-.3,hz+D*.6,2.6],['wick',e*(W+.3),top-.42,hz+D*.6,.06,.12]);b.put('shiplamp',e*(W+.3),top-.8,hz+D*.6,0,.9)}
  // --- smoke
  const count=96,smoke=reek({day},count);root.add(smoke.mesh);smoke.mesh.geometry.instanceCount=0
  const born=Array.from({length:count},()=>null),mouth=new T.Vector3();let next=0,due=0,turn=0,last=null
  return {update(s,t,dt,far){
   const way=s.speed||0;turn+=(way/R+(s.oars||0)*.9)*dt;wheel.rotation.x=-turn
+  if(engine)engine(s,turn,far)
   const shown=!s.yard&&far<900&&s.hp>0;smoke.mesh.visible=shown;if(!shown)return
   let o=root;while(o.parent)o=o.parent;smoke.m.uniforms.density.value=o.fog?.density||0
   root.updateWorldMatrix(true,false);mouth.set(0,top+.1+high,fz).applyMatrix4(root.matrixWorld)
@@ -116,7 +123,7 @@ export function steamworks(root,b,k,[,paint,trim],deck,lights){
   last=mouth.clone();const work=min(1,.25+abs(way)/k.speed+(s.burst?.5:0)+abs(s.oars||0)*.4)
   due-=dt;if(due<=0){due+=.075+.2*(1-work);if(due<0)due=0;born[next]={x:mouth.x,y:mouth.y,z:mouth.z,at:t,r:hash(next,round(t*7)),work};next=(next+1)%count}
   let i=0;for(const p of born){if(!p)continue;const age=t-p.at,life=5+3*p.work;if(age<0||age>life)continue
-   const q=age/life,j=i*4,h=i*3;smoke.site.array[j]=p.x+age*(1.1+.5*p.r);smoke.site.array[j+1]=p.y+age*1.25-age*age*.05;smoke.site.array[j+2]=p.z-age*.6*(p.r-.2);smoke.site.array[j+3]=r*1.7+age*(big?1.05:.75)
+   const q=age/life,j=i*4,h=i*3;smoke.site.array[j]=p.x+age*(1.1+.5*p.r);smoke.site.array[j+1]=p.y+age*1.25-age*age*.05;smoke.site.array[j+2]=p.z-age*.6*(p.r-.2);smoke.site.array[j+3]=r*1.7+age*(open?.38:big?1.05:.75)
    smoke.habit.array[h]=.15+.6*q;smoke.habit.array[h+1]=p.r;smoke.habit.array[h+2]=(.35+.6*p.work)*(1-q)**1.2*min(1,age*7);i++}
   smoke.mesh.geometry.instanceCount=i;smoke.site.needsUpdate=smoke.habit.needsUpdate=true
  },light(v){day.value=v}}

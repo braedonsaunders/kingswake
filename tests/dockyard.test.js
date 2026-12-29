@@ -48,7 +48,7 @@ export function inspect(world,p){
   }
  }
 }
-test('walk to all fourteen ships, cast off clear of the next berth and keep the original ship',()=>{
+test('walk to every ship, cast off clear of the next berth and keep the original ship',()=>{
  const game=new World(),p=game.add('wayfarer','Wayfarer'),w=game.w
  w.serial=30
  w.province.holds=[{id:3,owner:p.id,x:-19638.5,z:-774.5,grade:1,name:'Bear Landing'}]
@@ -64,5 +64,5 @@ test('walk to all fourteen ships, cast off clear of the next berth and keep the 
  assert.equal(clearYard(game,p).length,2)
  assert.equal(a.x,u)
  assert.equal(clearYard(game,p).length,0)
- assert.equal(new Set([p.ship,...p.ships].map(s=>s.port)).size,15)
+ assert.equal(new Set([p.ship,...p.ships].map(s=>s.port)).size,Object.keys(hulls).length+1)
 })

@@ -1,4 +1,5 @@
 import {furnitureCollision,furniture,atStation} from './workshop.js'
+import {hulls} from './navy.js'
 import {form,hullPlan} from './hullDeck.js'
 const {min,max,hypot,abs,sin,cos}=Math
 const cabins=new Map()
@@ -92,6 +93,11 @@ export function cabinPiece(s,q){
   if(look>.6&&d-look<score){score=d-look;best=f}
  }
  return best
+}
+export function inEngine(s,q){
+ const h=hulls[s?.hull]
+ if(!h?.plant||!q)return false
+ return abs(q.x)<h.B*h.house.w&&abs(q.z-h.house.at*h.L)<h.house.d*h.L
 }
 export function inRoom(s,q){
  if(!s||!q)return false

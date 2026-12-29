@@ -1,3 +1,4 @@
+import {buildLock} from '../shared/shipTrades.js'
 import {vessel,design,defaults,hulls,supply,range,specs,nearest,tiedToPort} from '../shared/navy.js'
 import {mooring,harbours,harbour} from '../shared/harbours.js'
 import {canBoard,gangway} from '../shared/gangway.js'
@@ -139,6 +140,8 @@ export function commissionError(world,p,d){
  const s=p.ship,other=p.ships?.find(o=>o.hull===d.hull)
  if(s.eta||s.waiting)return 'Bring your ship to a pier before refitting.'
  if(s.hull===d.hull)return ''
+ const lock=buildLock(world.w.workshop,s,d)
+ if(lock&&!other)return lock
  if(busy(world,p))return 'Ask the other crew members to go ashore first.'
  if(other&&(other.eta||other.port!==s.port||other.waiting&&!other.rented||damage(world,other)?.sunk!=null))return 'Use Ships to find '+other.name+' or send for her.'
  if(s.bill||tiedToPort(world.w,p))return 'Finish your voyage before changing ships.'

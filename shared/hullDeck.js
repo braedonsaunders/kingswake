@@ -28,6 +28,26 @@ export function stowage(hull){
  const open=(taken,gap)=>[.03,-.03,.08,-.08,.12,-.12,.16,.19,-.16].reduce((a,z)=>{const near=min(...taken.map(m=>abs(m-z)));return near*L>gap&&a==null?z:a},null)??.12
  const hole=open(taken,d+.5);return {w,d,hole,drum:open([...taken,hole],d+1.6)*L}
 }
+// Identical footprints for the engine builder and walkers. Open cross-passages
+// either side of the engine let someone go through the house from either rail.
+export function machinery(h){
+ const {at,w,d}=h.house,x=w*h.B,z=at*h.L,r=d*h.L
+ const open=h.plant==='launch',liner=h.plant==='liner',bore=open?.315:liner?.57:.41
+ const solids=[[-bore,bore,z-r*.58-bore,z+r*.14+bore]]
+ if(!open){
+  for(const side of [-1,1]){
+   const tip=z+side*r
+   solids.push([-x,x,tip-.05,tip+.05])
+   for(const end of [-1,1]){
+    const a=end*x
+    const from=side===1?z-r*.34:z-r
+    const to=side===1?z+r-1.27:z-r*.34-1.24
+    if(to>from)solids.push([a-.04,a+.04,from,to])
+   }
+  }
+ }
+ return {solids,x,z,r,bore,liner,open}
+}
 const R=.26,plans=new Map()
 export function hullPlan(hull){
  if(plans.has(hull))return plans.get(hull)
@@ -38,7 +58,8 @@ export function hullPlan(hull){
  for(const bank of ['left','right'])for(let i=0;i<h.guns;i++){const [x,,z]=muzzle({...h},bank,i),s=Math.sign(x);solid[0].push([min(s*(abs(x)-1.75),s*(abs(x)-.6)),max(s*(abs(x)-1.75),s*(abs(x)-.6)),z-.34,z+.34])}
  solid[0].push([-cw,cw,-L*.27-.26,-L*.27+.26]);if(drum!=null&&L>20)solid[0].push(post(0,drum,.4))
  // An open hold is not for walking over, and neither is a boiler.
- for(const q of [h.open,h.house])if(q)solid[0].push([-B*q.w,B*q.w,L*(q.at-q.d),L*(q.at+q.d)])
+ if(h.plant)solid[0].push(...machinery(h).solids)
+ for(const q of [h.open,!h.plant&&h.house])if(q)solid[0].push([-B*q.w,B*q.w,L*(q.at-q.d),L*(q.at+q.d)])
  {const [,,z]=muzzle({...h},'deck');solid[0].push(post(0,z+.85,.42))}
  const wz=L*.38+.18;solid[1].push([-.2,.2,wz-.24,wz+.3],post(.74,wz-.02,.2))
  // Nobody walks through the high end of a flight from the side.
