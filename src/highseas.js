@@ -20,7 +20,9 @@ import {chuteGLSL,chuteUniforms} from './whitewater.js'
 // surface becomes a filtered distribution of normals on a single plane.
 function surfaceGrid(quality,winter=false){
  const dense=quality==='low'?68:quality==='high'?144:108
- const half=dense+(winter?120:0)
+ // Reuse the vertex budget of the near field in winter. A flat sheet
+ // needs fewer samples than bow waves, so spend those on the channels.
+ const half=dense+(winter?6:0),inner=Math.floor(dense*.52)
  const n=half*2+1,mesh=new T.BufferGeometry()
  const Index=n*n>65535?Uint32Array:Uint16Array
  const p=new Float32Array(n*n*3),index=new Index((n-1)*(n-1)*6)
@@ -30,12 +32,11 @@ function surfaceGrid(quality,winter=false){
   // Keep the near wave mesh. A second band resolves cut channels far
   // beyond the distance at which waves normally become a flat sheet.
   const k=i-half
-  if(winter&&Math.abs(k)>dense*.76){
-   const edge=Math.floor(dense*.76)/dense,j=Math.abs(k)-Math.floor(dense*.76)
-   const start=edge*(24+21*edge**2+253*edge**10+18700*edge**38)
-   return Math.sign(k)*(start+5*j+.075*j*j+17000*(j/(half-Math.floor(dense*.76)))**25)
+  if(winter&&Math.abs(k)>inner){
+   const u=(Math.abs(k)-inner)/(half-inner)
+   return Math.sign(k)*(40.24+142*u+2100*u*u+16800*u**36)
   }
-  const a=k/dense
+  const a=winter?k*.76/inner:k/dense
   return a*(24+21*a*a+253*a**10+18700*a**38)
  })
  for(let j=0,k=0;j<n;j++)for(let i=0;i<n;i++){
@@ -94,6 +95,16 @@ const vertex=shared+iceVertex+`
  void main(){
   vec2 p=position.xz;
   float r=length(p);
+  #ifdef LAKE_ICE
+   vec2 site=p+cameraPosition.xz;
+   packIce=marginAt(site,3.,0.);
+   if(r>191.)packIce=mix(packIce,marginAt(site,32.,1.),smoothstep(191.,262.,r));
+   packIce=mix(packIce,freeze-.62,smoothstep(2440.,2950.,r));
+   if(packIce>=0.){
+    crest=0.;swell=vec3(0.);
+    relative=vec3(p.x,.075-cameraPosition.y,p.y);
+   }else{
+  #endif
   vec2 soundings=depthAt(p,r);
   float depth=soundings.x,shore=soundings.y;
   float gain=.1+.9*smoothstep(-.03,4.2,depth);
@@ -130,6 +141,9 @@ const vertex=shared+iceVertex+`
   swell=vec3(slope,h);
   relative=vec3(p.x,h+raised-cameraPosition.y,p.y);
   ${iceSurface}
+  #ifdef LAKE_ICE
+   }
+  #endif
   // Keep the first few facets on the correct side of the near clip
   // plane as a swimmer crosses the surface, without flattening the lake.
   if(swimming>.5&&r<2.){

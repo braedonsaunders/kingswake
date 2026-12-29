@@ -81,9 +81,6 @@ export const iceVertex=`
 `
 export const iceSurface=`
  #ifdef LAKE_ICE
-  vec2 site=p+cameraPosition.xz;
-  packIce=mix(marginAt(site,3.,0.),marginAt(site,32.,1.),smoothstep(191.,262.,r));
-  packIce=mix(packIce,freeze-.62,smoothstep(2440.,2950.,r));
   float crust=smoothstep(-.14,-.042,packIce);
   relative.y=mix(relative.y,.075*smoothstep(-.047,0.,packIce)-cameraPosition.y,crust);
  #endif
