@@ -1,7 +1,15 @@
-// Only these seven kinds on the wildlife survey take part in a hunt.
+// Animals that can be hunted. Livestock belongs to the farms.
 // Body dimensions in metres (half width, half length and back height).
 // Antlers, tails and the gap under a belly don't take a shot.
+const bird=(r,l,h,hp=9)=>({hp,body:[r,l,h],head:[l,h,.078],run:4,meat:1})
 export const quarry={
+ heron:bird(.13,.21,.83,14),eagle:bird(.19,.33,.48,20),osprey:bird(.15,.28,.28,13),cormorant:bird(.14,.28,.31,13),
+ mallard:bird(.12,.24,.22),merganser:bird(.13,.31,.26),loon:bird(.16,.36,.33,14),
+ grouse:bird(.14,.23,.31),chickadee:bird(.05,.073,.11,4),woodpecker:bird(.061,.091,.16,5),
+ frog:bird(.049,.062,.061,3),turtle:{...bird(.135,.16,.135,15),run:.46},
+ squirrel:{...bird(.082,.15,.16),furs:1},chipmunk:bird(.054,.10,.103,6),
+ skunk:{...bird(.137,.26,.26,16),run:2.2,furs:1},porcupine:{...bird(.22,.35,.42,28),run:1.2,furs:1},
+ otter:{...bird(.13,.39,.22,19),furs:2},beaver:{...bird(.21,.42,.28,26),furs:2},
  bear:   {hp:166,body:[.35,.66,1.04],head:[.61,.9,.23],warn:12,stand:6,run:6.7,meat:10,skin:['bearskin',2]},
  moose:  {hp:135,body:[.43,.98,1.88],head:[1.08,1.83,.32],warn:10,stand:5,run:7.3,meat:14,skin:['moosehide',2]},
  wolf:   {hp:52,body:[.23,.46,.78],head:[.45,.77,.19],warn:18,stand:15,run:7.6,meat:1,pelt:2},
@@ -25,6 +33,6 @@ export function butcher(kind,knife=false){
  const {meat,hide,pelt,furs,skin:own}=quarry[kind],goods={}
  if(meat)goods.meat=meat
  const [skin,n]=own||(hide?['hide',hide]:pelt?['pelt',pelt]:['furs',furs])
- goods[skin]=n+(knife?1:0)
+ if(n)goods[skin]=n+(knife?1:0)
  return goods
 }

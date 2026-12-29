@@ -1,3 +1,5 @@
+import {fishingSites,fishingPosition,eaglePosition} from './fishingBirds.js'
+import {isNight} from './talk.js'
 import {southForWinter} from './season.js'
 import {siteCleared} from './sites.js'
 import banks from './pastures.js'
@@ -6,7 +8,7 @@ import {homeAt,yardAt} from './farms.js'
 import {reserved} from './grove.js'
 import {inside} from './rules.js'
 import {overBoards} from './works.js'
-import {marches} from './marches.js'
+import {marches,camps} from './marches.js'
 
 // Where the animals are. Everything here is worked out from the ground and the
 // clock, so two crews watching the same bay see the same moose, and the server
@@ -18,7 +20,7 @@ export const creatures={
  deer:{name:'White-tailed deer',n:[2,4],shy:30,note:'You will see the tail first and the deer not at all.'},
  fox:{name:'Red fox',n:[1,1],shy:17,note:'Has been watching you for some time.'},
  wolf:{name:'Timber wolf',n:[2,3],shy:26,night:true,note:'They sing across the ice in winter. In summer you only get the eyes.'},
- skunk:{name:'Striped skunk',n:[3,3],shy:0,note:'Always three of them, always in single file, always at the worst time. Give way.'},
+ skunk:{name:'Striped skunk',n:[3,3],shy:4,note:'Always three of them, always in single file, always at the worst time. Give way.'},
  beaver:{name:'Beaver',n:[1,2],shy:15,wet:true,note:'The only builder on the lake who never asks for more timber.'},
  loon:{name:'Common loon',n:[2,2],shy:20,wet:true,note:'The voice of the whole lake at dusk. Nobody who has heard it needs it described, and nobody who has not would believe you.'},
  heron:{name:'Great blue heron',n:[1,1],shy:19,wet:true,note:'Has been standing there since breakfast, pretending to be a post. The fish believe it every time.'},
@@ -27,15 +29,26 @@ export const creatures={
  turtle:{name:'Painted turtle',n:[2,4],shy:5,wet:true,note:'Will sit in the sun until you are close enough to say hello. Then there is only the ring on the water.'},
  hare:{name:'Snowshoe hare',n:[1,2],shy:9,note:'Holds perfectly still and trusts that you are stupid. It works more often than it should.'},
  raccoon:{name:'Raccoon',n:[1,2],shy:7,night:true,note:'Washes everything it steals. Has been seen to wash soap.'},
- porcupine:{name:'Porcupine',n:[1,1],shy:0,note:'Walks as if it had never once needed to hurry. It never once has.'},
+ porcupine:{name:'Porcupine',n:[1,1],shy:3,note:'Walks as if it had never once needed to hurry. It never once has.'},
+ mallard:{name:'Mallard',n:[2,4],shy:17,wet:true,note:'The flash of blue at the back of each wing is easiest to see as they go.'},
+ merganser:{name:'Common merganser',n:[2,4],shy:22,wet:true,note:'A narrow red bill with teeth along the edges. A poor day to be a minnow.'},
+ squirrel:{name:'Red squirrel',n:[1,1],shy:9,note:'A pile of scales under a spruce marks the spot where it opens its cones.'},
+ chipmunk:{name:'Eastern chipmunk',n:[1,1],shy:6,note:'The stripes go right across the eyes. The cheeks are full of next winter.'},
+ grouse:{name:'Ruffed grouse',n:[1,2],shy:10,note:'A whole storm in the leaves, and one bird going away.'},
+ chickadee:{name:'Black-capped chickadee',n:[2,4],shy:7,note:'A little black cap, even on the coldest morning.'},
+ woodpecker:{name:'Downy woodpecker',n:[1,1],shy:9,note:'White along the spine. Listen for the little roll of the drum.'},
+ frog:{name:'Green frog',n:[1,3],shy:4,note:'Two eyes above the water at the foot of the reeds.'},
+ cormorant:{name:'Double-crested cormorant',n:[1,1],shy:0,wet:true,note:'Hangs the wings out to dry on the last post of the pier.'},
+ osprey:{name:'Osprey',n:[1,1],shy:0,note:'A pause above the water, then both feet forward and down.'},
  sheep:{name:'Sheep',n:[5,8],shy:4,note:'They were on that hill yesterday too. They are of the opinion that you are the one who keeps turning up.'}
 }
 const cell=560,caches=new WeakMap()
 const roll=(i,j,k)=>{let h=Math.imul(i*73856093^j*19349663^k*83492791,2654435761);h^=h>>>15;h=Math.imul(h,2246822519);return ((h^h>>>13)>>>0)/4294967296}
 // Ground each of them will stand on.
 const fits={
- moose:h=>h>-.95&&h<3.2,bear:h=>h>.7,deer:h=>h>1.2,fox:h=>h>.8,wolf:h=>h>1.6,skunk:h=>h>.55&&h<9,beaver:h=>h<-.55,loon:h=>h<-1.6,
- heron:h=>h>-.4&&h<-.08,eagle:h=>h>1,otter:h=>h<-.5,turtle:h=>h>.02&&h<.6,hare:h=>h>.9,raccoon:h=>h>.12&&h<6,porcupine:h=>h>.9,sheep:h=>h>.52
+ mallard:h=>h<-.1,merganser:h=>h<-.1,squirrel:h=>h>.6,chipmunk:h=>h>.6,grouse:h=>h>.6,chickadee:h=>h>.4,woodpecker:h=>h>.4,frog:h=>h>-.3&&h<1,
+ moose:h=>h>-.95,bear:h=>h>.7,deer:h=>h>1.2,fox:h=>h>.8,wolf:h=>h>1.6,skunk:h=>h>.55&&h<9,beaver:h=>h<-.55,loon:h=>h<-1.6,
+ heron:h=>h>-.4&&h<-.08,eagle:h=>h>1,otter:h=>h<-.5,turtle:h=>h>.02&&h<.81,hare:h=>h>.9,raccoon:h=>h>.12,porcupine:h=>h>.9,sheep:h=>h>.52
 }
 const starts={
  moose:(h,near)=>h>-.5&&h<1.4&&near.wet&&near.dry,bear:(h,near)=>h>1.2&&near.wet,deer:(h,near)=>h>1.2&&near.wet,fox:(h,near)=>h>1&&near.wet,wolf:h=>h>4,skunk:(h,near)=>h>.8&&h<5&&near.wet,
@@ -52,10 +65,10 @@ const local=new Map()
 export const pools={}
 for(const [port,list] of Object.entries(banks)){
  for(const [kind,x,z] of list){
-  if(kind==='ducks'){pools[port]={x,z};continue}
+  if(kind==='ducks')pools[port]={x,z}
   const key=floor(x/cell)+','+floor(z/cell)
   if(!local.has(key))local.set(key,[])
-  local.get(key).push({kind,x,z,label:port+'.'+kind+'.'+(x*100|0)})
+  local.get(key).push({kind:kind==='ducks'?'mallard':kind,x,z,label:port+'.'+kind+'.'+(x*100|0)})
  }
 }
 function neighbours(chart,i,j,out){
@@ -83,11 +96,49 @@ export const roomForAnimal=(builds,x,z)=>!builds?.some(b=>{
  return inside(b,{x,z},.98)||overBoards(b,x,z)
 })
 export function habitat(chart,h,x,z){
+ if(h.fishing||h.kind==='eagle')return true
  if(!fits[h.kind](chart.height(x,z)))return false
  const c=chart.source||chart
  if(reserved(c,x,z,.65)||yardAt(c,x,z,1))return false
  if(h.kind==='sheep'&&h.id.includes('.farm.')&&(roadGap(z)<8||lotEdge(x,z)<3))return false
  return true
+}
+// Four short survey lines across each old square. The old addresses
+// stay fixed, including the flocks and the hunter's saved kills.
+function woods(chart,i,j,out){
+ const N=4
+ for(let k=0;k<N*N;k++){
+  const pick=n=>roll(i,j,6001+17*k+n)
+  const x=(i+(k%N+.1+.8*pick(0))/N)*cell,z=(j+(floor(k/N)+.1+.8*pick(1))/N)*cell
+  const y=chart.height(x,z),seed=pick(2),u=pick(3)
+  if(y<-.6&&y>-12&&u<.29){
+   if(chart.ports.some(p=>hypot(p.x-x,p.z-z)<140)||reserved(chart,x,z,5))continue
+   const kind=seed<.5?'mallard':'merganser'
+   out.push({id:i+'.'+j+'.water'+k,kind,n:2+floor(pick(5)*3),seed,x,z})
+   continue
+  }
+  if(y<.12||siteCleared(x,z,18)||reserved(chart,x,z,4)||yardAt(chart,x,z,5)||chart.ports.some(p=>hypot(p.landX-x,p.landZ-z)<135)||camps.some(c=>hypot(c.x-x,c.z-z)<58))continue
+  const bank=y<5&&[[31,0],[-31,0],[0,31],[0,-31]].some(([a,b])=>chart.height(x+a,z+b)<0)
+  const add=(kind,slot)=>{
+   const [lo,hi]=creatures[kind].n
+   out.push({id:i+'.'+j+'.'+slot+k,kind,n:lo+floor(pick(4)*(hi-lo+1)),x,z,seed,woods:true,bank,activity:pick(6)})
+  }
+  if(bank&&y<.8){
+   add(u<.58?'frog':'turtle','bank')
+   const h=out.at(-1)
+   if(h.kind==='turtle'){
+    for(let j=0;j<8;j++){
+     const yaw=h.seed*PI+j*PI/8,dx=1.22*cos(yaw),dz=1.22*sin(yaw)
+     if(abs(y-chart.height(x+dx,z+dz))<.11&&abs(y-chart.height(x-dx,z-dz))<.11){h.log={yaw,y};break}
+    }
+   }
+   continue
+  }
+  if(y<1.6||!bank&&pick(8)>.78)continue
+  const group=u<.09?'deer':u<.145?'fox':u<.205?'porcupine':u<.238?'moose':u<.54?'hare':u<.67?'squirrel':u<.76?'chipmunk':u<.85?'grouse':u<.94?'chickadee':'woodpecker'
+  add(group==='moose'&&hypot(x+19638,z+774)<1400?'deer':group,'wood')
+  if(u>=.54)add(pick(7)<.5?'hare':'raccoon','dark')
+ }
 }
 function settle(chart,i,j){
  const out=[]
@@ -100,11 +151,13 @@ function settle(chart,i,j){
    const near={wet:false,dry:false}
    const R=reach[kind]||40
    if(!anywhere.has(kind))for(let a=0;a<8;a++){const q=chart.height(x+R*sin(a*tau/8),z+R*cos(a*tau/8));if(q<-.2)near.wet=true;if(q>.2)near.dry=true}
-   if(!starts[kind](h,near)||siteCleared(x,z,24)||chart.ports.some(p=>hypot(p.x-x,p.z-z)<(kind==='turtle'||kind==='heron'?230:330))||marches.some(c=>hypot(c.x-x,c.z-z)<70))continue
+   if((kind==='bear'||kind==='wolf')&&hypot(x+19638,z+774)<1400||!starts[kind](h,near)||siteCleared(x,z,24)||chart.ports.some(p=>hypot(p.x-x,p.z-z)<(kind==='turtle'||kind==='heron'?230:330))||marches.some(c=>hypot(c.x-x,c.z-z)<70))continue
    const [lo,hi]=creatures[kind].n,n=lo+floor(roll(i,j,slot*31+5)*(hi-lo+1))
    out.push({id:i+'.'+j+'.'+slot,kind,n,x,z,seed:roll(i,j,slot*31+6)});break
   }
  }
+ woods(chart,i,j,out)
+ fishingSites(chart,i,j,cell,out)
  neighbours(chart,i,j,out)
  return out
 }
@@ -130,7 +183,9 @@ export function herdById(chart,id){
 const patient={heron:3.4,turtle:9,sheep:1.8,otter:.5,hare:1.3}
 // A round of a few stops, walked over and over with a rest at each.
 const pace={moose:1.2,bear:.95,deer:1.1,fox:1.1,wolf:1.5,skunk:.46,beaver:.8,loon:.55,heron:.28,eagle:1,otter:1.1,turtle:.09,hare:1.3,raccoon:.7,porcupine:.36,sheep:.5},range={moose:34,bear:46,deer:42,fox:40,wolf:70,skunk:22,beaver:40,loon:60,heron:13,eagle:20,otter:34,turtle:3,hare:26,raccoon:24,porcupine:22,sheep:20}
-const short={otter:8,beaver:5,sheep:6,hare:8,deer:10,fox:14,heron:5,turtle:2,loon:8,raccoon:9}
+Object.assign(pace,{squirrel:1.3,chipmunk:1.16,grouse:.58,chickadee:1.65,woodpecker:.46,frog:.38,mallard:.68,merganser:.79})
+Object.assign(range,{squirrel:9,chipmunk:7,grouse:12,chickadee:7,woodpecker:4,frog:2,mallard:22,merganser:29})
+const short={mallard:3,otter:8,beaver:5,sheep:6,hare:8,deer:10,fox:14,heron:5,turtle:2,loon:8,raccoon:9}
 function round(chart,h){
  if(h.route)return h.route
  const stops=[[h.x,h.z]],r=h.local?short[h.kind]:range[h.kind],gap=min(5,r*.3)
@@ -164,8 +219,22 @@ function round(chart,h){
  return h.route={legs,total:t||1,offsets}
 }
 const apart={deer:3.6,turtle:.62,otter:1.5,hare:2,raccoon:1.1,sheep:1.9}
+export function perchHeight(chart,h,x,z){
+ const y=chart.height(x,z)
+ if(!h.log)return y
+ const {yaw}=h.log,dx=x-h.x,dz=z-h.z
+ const side=abs(dx*sin(yaw)-dz*cos(yaw)),end=abs(dx*cos(yaw)+dz*sin(yaw))
+ return max(y,h.log.y+.11-max(0,side-.04,end-1.12)*.92)
+}
 // Member k of a herd at a time: where it is, which way it faces, how fast it goes.
 export function roam(chart,h,k,time){
+ if(h.log){
+  const {yaw}=h.log,r=(k-(h.n-1)*.5)*.49
+  const x=h.x+r*cos(yaw),z=h.z+r*sin(yaw)
+  return {x,z,y:perchHeight(chart,h,x,z),yaw:yaw+.36*sin(k*3+h.seed),speed:0,rest:1}
+ }
+ if(h.fishing)return fishingPosition(h,time)
+ if(h.kind==='eagle')return eaglePosition(chart.source||chart,h,time)
  const {legs,total,offsets}=round(chart.source||chart,h),file=h.kind==='skunk'
  const t=((time+h.seed*900-k*(file?1.25:2.6))%total+total)%total
  let leg=legs[0];for(const l of legs)if(l.t<=t)leg=l
@@ -181,5 +250,16 @@ export function roam(chart,h,k,time){
  return {x,z,yaw,speed:going?pace[h.kind]*(.65+2.1*f*(1-f)):0,rest:going?0:min(1,(t-leg.t)/3)*min(1,(leg.rest-(t-leg.t))/2)}
 }
 const late=new Set(['wolf','raccoon']),always=new Set(['loon','beaver','skunk','moose','fox','otter','heron','eagle'])
-const away=new Set(['loon','heron','turtle'])
-export const awake=(kind,night,w)=>!(away.has(kind)&&southForWinter(w))&&(late.has(kind)?night:always.has(kind)||!night)
+const away=new Set(['loon','heron','turtle','chipmunk','frog','mallard','merganser','osprey','cormorant'])
+export function awake(kind,night,w){
+ if(w&&southForWinter(w)&&(away.has(kind)||kind==='bear'))return false
+ return late.has(kind)?night:always.has(kind)||!night||['hare','deer','porcupine','frog','mallard','merganser'].includes(kind)
+}
+export function activeHerd(h,w){
+ const night=isNight(w.time)
+ if(!awake(h.kind,night,w))return false
+ if(!h.woods)return true
+ const t=(w.time%2400+2400)%2400,edge=t<160||t>1170&&t<1530||t>2180
+ if(!night&&h.id.includes('.dark'))return false
+ return h.bank||h.activity<(edge?1:night?.65:.75)
+}

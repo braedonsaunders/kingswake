@@ -3,7 +3,7 @@ import * as T from 'three'
 import {seeded} from '../shared/rules.js'
 import {watches} from '../shared/justice.js'
 import {uniform} from './watchPath.js'
-import {makeBeast,known} from './beasts.js'
+import {makeBeast} from './beasts.js'
 import {makePerson} from './people.js'
 import {wear,nearness,ready} from './figures.js'
 import {ragdoll} from './ragdoll.js'
@@ -12,9 +12,18 @@ const {sin,cos,min,max,hypot}=Math
 function rest(b,age,g){
  const root=new T.Group()
  root.name='Body · '+b.by
+ if(b.beast&&['heron','eagle','osprey','cormorant'].includes(b.kind)){
+  const bird=makeBeast(b.kind,{scale:b.scale,palette:g.sites.palette})
+  root.add(bird.group)
+  return {root,dispose:()=>bird.dispose(),advance(t,dt,d){
+   bird.update(t,dt,0,{},d)
+   bird.group.rotation.set(0,b.angle,min(1,t/.62)*1.57,'YXZ')
+   bird.group.position.y=.13
+  }}
+ }
  if(b.beast){
-  if(!known(b.kind))return
   const animal=makeBeast(b.kind,{scale:b.scale,seed:b.id%17})
+  if(!animal)return
   root.add(animal.group)
   animal.group.rotation.y=b.angle
   return {root,dispose:()=>animal.dispose(),advance(t,dt,d){
@@ -97,7 +106,7 @@ export function remains(scene,g){
     o.rotation.y=Math.atan2(along.x-o.position.x,along.z-o.position.z)
    }else{
     if(b.boat)o.rotation.y=b.turn||0
-    o.position.set(b.x,b.y+(b.wet?.03*sin(g.clock*2+b.id):0),b.z)
+    o.position.set(b.x,b.y+(b.fall?max(0,b.fall-4.9*age*age):0)+(b.wet?.03*sin(g.clock*2+b.id):0),b.z)
    }
    a.advance(age,dt,d,g)
   }

@@ -1,3 +1,5 @@
+import {onWing,outing,outingTime} from '../shared/fishingBirds.js'
+import {markers} from './animalPose.js'
 import * as T from 'three'
 import {beast,another} from './beasts.js'
 import {single,has} from './props.js'
@@ -6,6 +8,7 @@ import {Mason} from './portsMason.js'
 // The two big birds. Each has a body that stands and a body that flies; the
 // standing one bends at the neck and the flying one at the shoulder and wrist,
 // all of it in the vertex shader.
+const leave=78,round=210
 const {sin,cos,PI,hypot,atan2,min,max,abs,floor,sqrt,exp}=Math,tau=2*PI
 const mix=(a,b,t)=>a+(b-a)*t,soft=t=>t<=0?0:t>=1?1:t*t*(3-2*t),wrap=a=>atan2(sin(a),cos(a))
 const hash=(a,b=0)=>{const v=sin(a*127.1+b*311.7)*43758.5453;return v-floor(v)}
@@ -48,9 +51,18 @@ export function makeBird(kind,{scale=1}={}){
  const w=forms[kind],group=new T.Group(),up=standing(w),air=flying(w)
  group.name=kind;up.o.castShadow=true;air.o.visible=false;group.add(up.o,air.o);group.scale.setScalar(scale)
  const pose={nod:0,turn:0,stride:0,beat:0,power:0,glide:.08,tuck:0,air:false}
- return {group,up:up.o,air:air.o,pose,form:w,
+ const heron=kind==='heron',bones=heron?markers(group,.4,1.13,.16,.72):markers(group,.24,.73,.14,.42)
+ return {group,bones,up:up.o,air:air.o,pose,form:w,
   draw(dt,d){
    const a=pose.air
+   if(a){
+    bones.head.position.set(0,.04,heron?-.45:-.33)
+    bones.chest.position.y=bones.hips.position.y=0
+   }else{
+    const dz=heron?-.3:-.12,dy=heron?.33:.09
+    bones.head.position.set(-dz*sin(pose.turn),dy*cos(pose.nod)+dz*sin(pose.nod)+w.pivot[0],dz*cos(pose.turn)*cos(pose.nod)-dy*sin(pose.nod)+w.pivot[1])
+    bones.chest.position.y=bones.hips.position.y=heron?.72:.42
+   }
    up.o.visible=!a&&up.p.ready;air.o.visible=a&&air.p.ready
    if(!a){up.near(d);up.u.set(pose.nod,pose.turn,.42*sin(pose.stride)*(pose.go||0),cos(pose.stride)*(pose.go||0));return}
    air.near(d*.8);pose.beat+=dt*w.rate*(.75+.25*pose.power)
@@ -64,22 +76,26 @@ export function makeBird(kind,{scale=1}={}){
 
 // --- the heron
 export function makeHeron(h,{chart,g,splash}){
- const bird=makeBird('heron',{scale:1.02+.1*((h.seed*37)%1)}),{group,pose}=bird,S={mode:'stand',t:0,v:0,vy:0,yaw:0,far:0,x:0,y:0,z:0,strike:-9,fish:-9,swayed:0}
+ const bird=makeBird('heron',{scale:1.02+.1*((h.seed*37)%1)}),{group,pose}=bird,S={yaw:0,x:0,y:0,z:0,strike:-9,fish:-9,swayed:0}
+ group.shotId=h.id+'/0'
  let catch_=null
  if(has('perch')){catch_=single('perch');catch_.scale.setScalar(.34);catch_.visible=false;group.add(catch_)}
- // Which way is out over the lake, and away from whoever that is.
- function away(x,z,foe){
-  const a=foe?atan2(x-foe.x,foe.z-z):h.seed*tau
-  let best=a,score=-9
-  for(const t of [0,.4,-.4,.8,-.8,1.2,-1.2,1.6,-1.6]){let n=-abs(t)*.55;for(const r of [18,40,75,120])n+=chart.height(x+r*sin(a+t),z-r*cos(a+t))<-.2?1:-.6;if(n>score){score=n;best=a+t}}
-  return best
- }
- const clear=(x,z)=>{const y=chart.height(x,z);return y<.3?0:y+5}
  return {bird,group,dispose(){bird.dispose()},
   // home: where the round of the shallows has it now.
   tend(home,foe,gap,shy,clock,dt,q,ground){
-   const s=S;s.t+=dt
-   if(s.mode==='stand'){
+   const s=S
+   if(home.flush){
+    if(!pose.air){
+     if(catch_)catch_.visible=false
+     const at={x:home.x,y:1,z:home.z};g.sound?.near('heron',at,q);g.sound?.near('wings',at,q);splash?.(home.x,home.z,1.1)
+    }
+    pose.air=true;pose.power=home.beat;pose.glide=.12
+    const lag=min(1,dt*12)
+    if(!s.swayed){s.x=home.x;s.z=home.z;s.y=home.y+.72;s.swayed=1}
+    s.yaw+=wrap(home.yaw-s.yaw)*lag
+    s.x+=(home.x-s.x)*lag;s.z+=(home.z-s.z)*lag;s.y+=(home.y+.72-s.y)*lag
+    group.rotation.set(home.phase==='land'?.42:.06,-s.yaw,0,'YXZ')
+   }else{
     s.x=home.x;s.z=home.z;s.yaw=s.swayed?s.yaw+wrap(home.yaw-s.yaw)*min(1,dt*2):home.yaw;s.swayed=1;s.y=max(-.36,ground(home.x,home.z))
     pose.air=false;pose.go=(pose.go||0)+((home.speed>0?1:0)-(pose.go||0))*min(1,dt*3);pose.stride+=dt*2.6*pose.go
     // Every so often something swims past that ought not to have.
@@ -96,38 +112,9 @@ export function makeHeron(h,{chart,g,splash}){
     const b=foe?wrap(atan2(foe.x-s.x,s.z-foe.z)-s.yaw):0,look=gap<shy*2.2?max(-1.5,min(1.5,b)):.55*sin(clock*.17+h.seed*5)*soft(sin(clock*.09+h.seed)*2)
     pose.turn+=(look-pose.turn)*min(1,dt*2.4)
     group.rotation.set(-.52*max(0,pose.nod-.5)/1.12,-s.yaw,0,'YXZ')
-    if(gap<shy){
-     s.mode='off';s.t=0;s.v=1.5;s.vy=2.6;s.to=away(s.x,s.z,foe);s.y+=.72;s.bend=(hash(clock,2)-.5)*.12
-     if(catch_)catch_.visible=false
-     const at={x:s.x,y:1,z:s.z};g.sound?.near('heron',at,q);g.sound?.near('wings',at,q);splash?.(s.x,s.z,1.1)
-    }
-   }else if(s.mode==='off'){
-    pose.air=true
-    s.v+=(8.6-s.v)*min(1,dt*.8);s.to+=s.bend*dt;const turn=wrap(s.to-s.yaw);s.yaw+=max(-1.6*dt,min(1.6*dt,turn*dt*1.8));s.bank=mix(s.bank||0,max(-.7,min(.7,turn*.8)),min(1,dt*2))
-    s.x+=sin(s.yaw)*s.v*dt;s.z-=cos(s.yaw)*s.v*dt
-    const want=max(clear(s.x,s.z),clear(s.x+sin(s.yaw)*22,s.z-cos(s.yaw)*22))+3.4+3*h.seed
-    s.vy+=(max(-1.5,min(3.2,(want-s.y)*.9))-s.vy)*min(1,dt*1.6);s.y+=s.vy*dt
-    pose.power=mix(pose.power,s.t<5||s.vy>.5?1:.35+.65*soft(sin(s.t*.9)*2),min(1,dt*3));pose.glide=.12
-    group.rotation.set(max(0,.5-s.t*.35)+s.vy*.06,-s.yaw,-s.bank,'YXZ')
-    if(s.t>9&&hypot(s.x-q.x,s.z-q.z)>210||s.t>34){s.mode='gone';s.t=0;s.far=0}
-   }else if(s.mode==='gone'){
-    s.x=home.x;s.z=home.z;s.y=-50;pose.air=true
-    s.far=gap>shy*2.6?s.far+dt:0
-    // Back to the same stone, once it is quiet.
-    if(s.far>30){s.mode='back';s.t=0;const a=away(home.x,home.z,foe);s.a=a;s.long=15}
    }
-   if(s.mode==='back'){
-    pose.air=true
-    const u=min(1,s.t/s.long),far=(1-u)*(1-u)*.55+(1-u)*.45,r=130*far,b=s.a+.5*(1-u),x=home.x+r*sin(b),z=home.z-r*cos(b),y=mix(ground(home.x,home.z)+.72,13,soft(far*1.4))
-    const dx=x-(s.px??x),dz=z-(s.pz??z);if(hypot(dx,dz)>.001)s.yaw=s.yaw+wrap(atan2(dx,-dz)-s.yaw)*min(1,dt*4)
-    s.px=x;s.pz=z;s.x=x;s.z=z;s.y=max(y,u<.8?clear(x,z)*.8:0)
-    pose.power=u>.86?1:.4*soft(sin(s.t)*2);pose.glide=.16
-    group.rotation.set(u>.84?.75*soft((u-.84)/.12):-.05,-s.yaw,0,'YXZ')
-    if(u>=1){s.mode='stand';s.px=s.pz=undefined;s.swayed=1;splash?.(s.x,s.z,.8)}
-    if(gap<shy&&u>.5){s.mode='off';s.t=0;s.v=5;s.vy=1.5;s.to=away(s.x,s.z,foe);s.bend=.05;s.px=undefined}
-   }
-   const d=hypot(s.x-q.x,s.z-q.z);group.position.set(s.x,s.y,s.z);group.visible=s.mode!=='gone'&&d<460;bird.draw(dt,d)
-   return {x:s.x,y:s.y,z:s.z,d,hidden:s.mode==='gone'}
+   const d=hypot(s.x-q.x,s.z-q.z);group.position.set(s.x,s.y,s.z);bird.draw(dt,d)
+   return {x:s.x,y:s.y,z:s.z,d}
   }
  }
 }
@@ -161,40 +148,10 @@ function pine(k,palette){
  const o=b.finish(palette);o.traverse(m=>{if(m.isMesh){m.castShadow=m.receiveShadow=true;m.geometry.userData.shared=true}});o.userData.H=H;o.userData.top=top;o.name='Eagle pine'
  pines[k]=o;return o.clone()
 }
-const round=210,leave=78
-// Her day, as a string of places she is at so many seconds in. The world clock
-// drives it, so everybody on the bay watches the same bird take the same fish.
-export function outing(chart,h){
- const {x,z}=h,k=floor(h.seed*3)%3,H=13.6+k*1.5,y=chart.height(x,z)+H
- let lake=null
- for(const deep of [-1.3,-.7])for(let r=46;r<=300&&!lake;r+=14)for(let i=0;i<16&&!lake;i++){const a=(i+h.seed)*tau/16,X=x+r*sin(a),Z=z-r*cos(a);if(chart.height(X,Z)<deep&&chart.height(X+16*sin(a),Z-16*cos(a))<deep)lake={x:X,z:Z,a,r}}
- if(!lake)return null
- const {a,r}=lake,D=[sin(a),-cos(a)],N=[-D[1],D[0]],P=(f,s,Y)=>[x+D[0]*f+N[0]*s,Y,z+D[1]*f+N[1]*s],perch=P(.95,.15,y+.42),keys=[{t:leave,p:perch,power:1,tuck:0}]
- // Each leg takes as long as the wings need for it.
- const add=(p,v,power=0,tuck=0)=>{const l=keys.at(-1);keys.push({t:l.t+hypot(p[0]-l.p[0],p[1]-l.p[1],p[2]-l.p[2])/v,p,power,tuck});return keys.at(-1).t}
- add(P(5,.4,y-.5),3.4,1);add(P(16,1,y-1.2),7,1);add(P(38,-8,y+3),10,1)
- for(let f=72;f<r-26;f+=40)add(P(f,-16,y+6),12,f%80<40?.8:0)
- const C=r+4,w=30,back=max(48,C)
- for(let i=0;i<=15;i++){const b=-PI/2-PI/2+i/15*2.25*tau;add(P(back+w*cos(b),w*sin(b),y+8+14*i/15),12.6,i%6===3?.5:0)}
- add(P(back-14,24,y+22),12,.1,.1);add(P(back-9,9,(y+22)*.62),17,0,1);add(P(r-4,-1,3.4),25,0,.8)
- const dive=add(P(r+3,-6,.42),19,.35,.1)
- add(P(r+14,-16,1.6),12,1);add(P(r+10,-34,4),9.5,1)
- for(let f=r-22;f>34;f-=40)add(P(f,-34,mix(5,y+2,1-f/max(60,r))),10.5,1)
- add(P(26,-20,y+1),10.5,1);add(P(13,-7,y+1.4),8,.7);add(P(5,-1.4,y+1),5.5,1)
- const home=add(perch,2.8,1)
- return {keys,perch,lake,dive,home,call:dive-16,top:y,k}
-}
-export function onWing(o,t){
- const K=o.keys;if(t<=K[0].t||t>=K.at(-1).t)return null
- let i=1;while(K[i].t<t)i++
- const a=K[i-1],b=K[i],z=K[i-2]||a,y=K[i+1]||b,h=b.t-a.t,u=(t-a.t)/h,u2=u*u,u3=u2*u
- const slope=(p,q)=>[0,1,2].map(j=>(q.p[j]-p.p[j])/(q.t-p.t||1)),m0=slope(z,b),m1=slope(a,y)
- return {p:[0,1,2].map(j=>(2*u3-3*u2+1)*a.p[j]+(u3-2*u2+u)*h*m0[j]+(-2*u3+3*u2)*b.p[j]+(u3-u2)*h*m1[j]),
-  v:[0,1,2].map(j=>((6*u2-6*u)*a.p[j]+(3*u2-4*u+1)*h*m0[j]+(6*u-6*u2)*b.p[j]+(3*u2-2*u)*h*m1[j])/h),power:mix(a.power,b.power,u),tuck:mix(a.tuck,b.tuck,u)}
-}
-export const outingTime=(h,clock)=>((clock+h.seed*round)%round+round)%round
+export {outing,onWing,outingTime}
 export function makeEagle(h,{chart,g,palette,splash}){
  const o=outing(chart,h),bird=makeBird('eagle',{scale:1.06}),{group,pose}=bird,root=new T.Group(),tree=pine(floor(h.seed*3)%3,palette)
+ group.shotId=h.id+'/0'
  tree.position.set(h.x,chart.height(h.x,h.z),h.z);root.add(tree,group)
  const fish=has('trout')?single('trout'):null
  if(fish){fish.scale.setScalar(.62);fish.visible=false;root.add(fish)}

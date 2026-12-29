@@ -2,6 +2,9 @@ import * as T from 'three'
 import book from './wildCast.js'
 import {transcoder,adopt} from './surfaces.js'
 import {carry} from './optics.js'
+import {little} from './quayDucks.js'
+import {makeBird} from './wildfowl.js'
+import {fisher} from './fishingBirds.js'
 import {gaits} from './gaits.js'
 
 // Animals and great statues, written by tools/wild/build.py. Everyone of a kind
@@ -97,7 +100,18 @@ export const manners={
 }
 const bow={horse:1.55,goat:1.55,cow:1.37,ox:1.37,pig:1.03,moose:1.05,buck:1.4,doe:1.4,sheep:1.4}
 const mix=(a,b,t)=>a+(b-a)*t,soft=t=>t<=0?0:t>=1?1:t*t*(3-2*t)
-export function makeBeast(kind,{scale=1,seed=0}={}){
+let plume,white
+export function makeBeast(kind,{scale=1,seed=0,index=0,palette}={}){
+ if(kind==='eagle'||kind==='heron'){
+  const bird=makeBird(kind,{scale})
+  return {...bird,update(t,dt,speed,want,d){bird.draw(dt,d)}}
+ }
+ if(kind==='osprey'||kind==='cormorant'){
+  const bird=fisher(palette,kind==='osprey')
+  bird.group.scale.setScalar(scale)
+  return {...bird,update(){bird.update(0,2)}}
+ }
+ if(!known(kind))return little(kind,scale,index)
  const p=beast(kind),{joints}=book[kind],way=manners[kind]||manners.fox
  const group=new T.Group(),mesh=new T.SkinnedMesh(p.levels[1],p.material),bones={}
  group.name=kind;mesh.castShadow=mesh.receiveShadow=true;mesh.isGoods=true
@@ -112,7 +126,15 @@ export function makeBeast(kind,{scale=1,seed=0}={}){
  const articulation=Object.values(bones)
  const base=bones.hips.position.clone(),legs=[['b',1,0],['f',1,.25],['b',-1,.5],['f',-1,.75]].map(([f,s,at])=>({f,s,at,u:bones[f+'u'+s],l:bones[f+'l'+s],e:bones[f+'f'+s]}))
  // A tail hangs clear of the legs, and streams out behind at a run.
- const lift=way.tail||[],reach=joints.hips[2],tails=Object.keys(bones).filter(k=>k.startsWith('tail')).map(k=>bones[k])
+ const deer=kind==='buck'||kind==='doe'
+ let flag
+ if(deer){
+  plume??=new T.SphereGeometry(1,9,6).scale(.059,.119,.032)
+  white??=new T.MeshStandardMaterial({color:0xfff8eb,roughness:1})
+  flag=new T.Mesh(plume,white);flag.position.set(0,-.107,.032)
+  bones.tail0.add(flag)
+ }
+ const lift=way.tail||(deer?[[0,2.42]]:[]),reach=joints.hips[2],tails=Object.keys(bones).filter(k=>k.startsWith('tail')).map(k=>bones[k])
  // In the stance half of a walk the sole travels back at exactly
  // ground speed. Correct the last few cm for haunch height, roll and
  // the individual lengths of the four scanned legs.
@@ -176,6 +198,7 @@ export function makeBeast(kind,{scale=1,seed=0}={}){
    bones.head.rotation.x=.04*sin(2*w+.8)*go+.02*breath-mood.graze*.28+mood.graze*.05*sin(t*5+seed)+(want.up||0)*.4
    bones.neck.rotation.y=mood.look*.45+.06*sin(t*.4+seed*5)*(1-go);bones.head.rotation.y=mood.look*.5+.05*sin(t*.63+seed*3)*(1-go)
    }
+   if(flag){flag.visible=run>.18;flag.scale.setScalar(run)}
    tails.forEach((b,i)=>{b.rotation.y=(.16+.1*i)*sin(t*(1.4+run*2)+seed*4-i*.8);b.rotation.x=.07*sin(t*.9+i)-(lift[i]?.[0]||0)-run*(lift[i]?.[1]||.08)})
    if(mood.rear>.01){
     // Up on the hind legs to have a proper look.

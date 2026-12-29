@@ -1,7 +1,6 @@
 import {leaveLoot,tickLoot} from './loot.js'
 import {tickField} from './field.js'
-import {bolt} from './hunt.js'
-import {initHunt,leaveHunt} from './hunt.js'
+import {bolt,initHunt,leaveHunt,survey,tickHunt} from './hunt.js'
 import {pay,reward} from './goods.js'
 import {initJustice,leaveJustice,prepareJustice,finishJustice,brandish,justiceEvent} from './justice.js'
 import {newItem} from '../shared/kit.js'
@@ -138,7 +137,10 @@ export function tickMarches(world){
  }
  tickField(area)
  prepareJustice(world)
- if(!area.active.size)return finishJustice(world)
+ if(!area.active.size){
+  if(world.active.size){survey(area,[]);tickHunt(area,[],{})}
+  return finishJustice(world)
+ }
  // Only a small neighbourhood can intercept a shot in one simulation
  // tick. Reuse stem samples while the party is in the same grid cells.
  const key=[...area.active.values()].map(q=>[Math.floor(q.x/10),Math.floor(q.z/10)].join(':')).join('/')

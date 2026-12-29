@@ -1,8 +1,14 @@
+import * as T from 'three'
+import {makeWildlife} from '../src/wildlife.js'
+import {survey,tickHunt,leaveHunt,hitAnimal} from '../server/hunt.js'
+import {flight,flush,passage} from '../shared/flush.js'
+import {quarry} from '../shared/hunt.js'
+import {yearStartFor} from '../shared/season.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {loadAtlas} from '../server/atlas.js'
 import {World} from '../server/world.js'
-import {herds,herdById,habitat,roomForAnimal,awake,creatures,roam} from '../shared/wildlife.js'
+import {herds,activeHerd,herdById,habitat,roomForAnimal,awake,creatures,roam} from '../shared/wildlife.js'
 import {district} from '../shared/streets.js'
 import {siteCleared} from '../shared/sites.js'
 import {realmLand} from '../shared/lakeside.js'
@@ -10,7 +16,7 @@ import banks from '../shared/pastures.js'
 import {makeBeast} from '../src/beasts.js'
 const a=loadAtlas()
 test('all surveys still stand on the right side of the shoreline and clear of every street, yard and pier',()=>{
- assert.equal(Object.keys(creatures).length,16)
+ assert.equal(Object.keys(creatures).length,26)
  for(const p of a.ports){
   const d=district(a,p),groups=herds(a,p.landX,p.landZ,600),ids=new Set()
   for(const [kind,x,z] of banks[p.id]){
@@ -73,5 +79,112 @@ test('at walking speed a planted hoof stays put through the middle of its stance
   }
   assert.ok(hits>40&&stuck/hits>.85,kind+' '+stuck+' of '+hits)
   b.dispose()
+ }
+})
+
+test('winter, dangerous game and the starting shore',()=>{
+ const w={time:680,yearStart:yearStartFor(680,1,10)}
+ for(const kind of ['loon','merganser','mallard','osprey','cormorant','heron','frog','turtle','chipmunk','bear'])assert.equal(awake(kind,false,w),false)
+ for(const k of Object.keys(creatures))if(k!=='sheep')assert.ok(quarry[k],k)
+ const all=herds(a,-19638,-774,1350)
+ assert.ok(all.some(h=>h.kind==='deer'&&activeHerd(h,w)))
+ assert.ok(!all.some(h=>['bear','wolf'].includes(h.kind)))
+})
+test('water birds keep their identity and position through a close pass, a dive or flight and return',()=>{
+ for(const herd of ['-39.0.0','-41.-1.water7','-42.-1.water15']){
+  const world=new World(),p=world.add('sailor','Jay'),g=world.marches,w=g.w
+  world.w.time=640
+  const h=herdById(g.t,herd),start=roam(g.t,h,0,w.time),id=herd+'/0'
+  p.travel=null;Object.assign(p.ship,{active:true,x:start.x,z:start.z+6})
+  const step=()=>{survey(g,[]);tickHunt(g,[],{});world.w.time+=.1}
+  step()
+  const e=g.hunt.animals[id],f=e.flush
+  assert.ok(f,h.kind)
+  const phases=new Set()
+  let prev=start
+  for(let j=0;j<Math.floor(f.span*10);j++){
+   if(j===12)leaveHunt(g,p.id)
+   if(j===33)p.ship.z+=180
+   step()
+   assert.equal(g.hunt.animals[id],e)
+   assert.equal(w.tracks[id],e)
+   assert.equal(e.flush,f)
+   assert.ok(Math.hypot(prev.x-e.x,prev.z-e.z)<1.8)
+   assert.ok(Math.abs(prev.y-e.y||0)<.38)
+   phases.add(e.phase);prev={...e}
+  }
+  if(h.kind==='loon'){
+   assert.deepEqual([...phases],['dive','below','rise'])
+   assert.ok(f.span>=10&&f.span<=40)
+   const moved=Math.hypot(e.x-start.x,e.z-start.z)
+   assert.ok(moved>=15&&moved<=40)
+   assert.ok(flight(g.t,f,f.at+3).y<-.9)
+  }else{
+   assert.deepEqual([...phases],['swim','dash','fly','land'])
+   assert.ok(Math.hypot(e.x-f.home.x,e.z-f.home.z)<1.8)
+  }
+  step()
+  assert.ok(Math.hypot(e.x-prev.x,e.z-prev.z)<1.8)
+ }
+})
+test('a rising bird can be shot and the body and meat land at the surface',()=>{
+ const world=new World(),p=world.add('watcher','Robyn'),g=world.marches,h=herdById(g.t,'-41.-1.water7')
+ world.w.time=640
+ const at=roam(g.t,h,0,g.w.time),foe={...at,id:p.id,hp:100,y:0}
+ survey(g,[foe]);tickHunt(g,[foe],{})
+ const e=g.hunt.animals[h.id+'/0']
+ world.w.time+=6;tickHunt(g,[foe],{})
+ assert.ok(e.y>2)
+ hitAnimal(g,e,foe,30)
+ assert.ok(g.w.taken[e.id]>g.w.time)
+ assert.ok(g.w.bodies.at(-1).fall>1)
+ assert.equal(g.w.loot.at(-1).goods.meat,1)
+ assert.equal(g.w.loot.at(-1).y,Math.max(0,g.t.height(e.x,e.z)))
+})
+test('upland birds burst up from their feet with no sideways jump',()=>{
+ const t={height:()=>5},at={x:4,y:5,z:14,kind:'grouse'},end={x:6,y:5,z:17}
+ const f=flush(t,at,{x:5,z:10},50,.7)
+ const q=flight(t,f,50,end),r=flight(t,f,50+f.span,end)
+ assert.equal(q.x,at.x);assert.equal(q.z,at.z)
+ assert.ok(flight(t,f,52,end).y>7)
+ assert.ok(Math.hypot(r.x-end.x,r.z-end.z)<.001)
+})
+
+test('on low quality the same loon dives below the waves and leaves two rings',()=>{
+ const world=new World(),p=world.add('sailor','Finch'),g=world.marches,h=herdById(g.t,'-39.0.0'),id=h.id+'/0'
+ const camera=new T.PerspectiveCamera(),rings=[]
+ world.w.time=640
+ const q=roam(g.t,h,0,640)
+ p.travel=null;Object.assign(p.ship,{active:true,x:q.x,z:q.z+4})
+ const client={clock:1,players:[p],p,w:world.w,ripple:(x,z,size)=>{if(size>1)rings.push({x,z})}}
+ const wild=makeWildlife(new T.Scene(),g.t,client,'low',new Proxy({},{get:()=>({name:'plain'})}))
+ camera.position.set(q.x,1,q.z+4)
+ wild.update(.1,camera)
+ const bird=wild.live.get(id),model=bird.body.group
+ assert.ok(wild.live.size>7)
+ let until=Infinity,dipped=false
+ for(let j=0;j<420&&j<until;j++){
+  survey(g,[]);tickHunt(g,[],{})
+  if(j===0)until=10*g.w.tracks[id].flush.span+10
+  if(j===30){p.ship.z+=130;camera.position.z+=130}
+  client.clock+=.1;wild.update(.1,camera)
+  assert.equal(wild.live.get(id)?.body.group,model)
+  assert.ok(model.visible&&bird.body.mesh.visible)
+  if(model.position.y<-.9)dipped=true
+  world.w.time+=.1
+ }
+ assert.ok(dipped&&Math.abs(model.position.y)<.04)
+ for(const at of [q,bird.at])assert.ok(rings.some(r=>Math.hypot(at.x-r.x,at.z-r.z)<1.5))
+})
+
+test('after a kill a returning loon surfaces and a mallard lands on its route',()=>{
+ const w={time:640,yearStart:yearStartFor(640,7,1)},at={x:0,y:0,z:0},water={height:()=>-5}
+ for(const kind of ['loon','mallard','merganser']){
+  const group={kind,seed:.27}
+  const first=passage(water,group,0,at,w,640)
+  if(kind==='loon')assert.ok(first.y<-1)
+  else assert.ok(first.y>30&&Math.hypot(first.x,first.z)>800)
+  const last=passage(water,group,0,at,{...w,time:686},640)
+  assert.ok(Math.hypot(last.x,last.y,last.z)<.001)
  }
 })
