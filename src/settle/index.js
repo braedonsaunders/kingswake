@@ -10,6 +10,9 @@ import {straw} from '../farmYard.js'
 import {drawBuilding,distantBuilding} from './buildings.js'
 import {drawYard} from './yards.js'
 import {drawProp} from './props.js'
+import {seatsOutdoors,buildingSpec} from '../../shared/settle/kit.js'
+import {placesIn} from '../../shared/settle/interiors.js'
+import {log} from '../backwoods.js'
 import {makeSettleLife} from './life.js'
 
 export {registerBuilding,registerProp}
@@ -35,6 +38,8 @@ export function* settle(kit){
   if(custom){
    const r=custom(kit,bldg,y)
    if(r&&typeof r.next==='function')yield* r
+   const sp=buildingSpec(bldg),m=kit.b.at(bldg.x,y,bldg.z,bldg.a||0)
+   if(sp.open&&!sp.tower)for(const q of placesIn(bldg,sp).seats)m.put('stool',q.x,sp.pavilion?.45:.08,q.z,q.a,1.1)
   }else{
    yield* drawBuilding(kit,bldg,y)
   }
@@ -52,5 +57,12 @@ export function* settle(kit){
   else drawProp(kit,pr,boats)
   if(++n%3===0)yield
  }
+ // By a fire one sits on a round off the woodpile, elsewhere on a stool.
+ for(const [i,q] of seatsOutdoors(s).entries()){
+  const y=q.y??ground(q.x,q.z),m=kit.b.at(q.x,y,q.z,q.a)
+  if(q.fire){log(m,[0,-.12,0],[0,.47,0],.2+.015*(i%3),{tint:[0x6a5440,0x7a6148,0x5c4a3a][i%3],end:0xd9ba8a,sides:9});m.seat(0,.47,0,0,.4,'stool')}
+  else m.put('stool',0,0,0,0,1.1)
+ }
+ yield
  return yield* makeSettleLife(kit,boats)
 }

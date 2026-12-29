@@ -4,6 +4,7 @@
 // stove pipes with occupancy smoke, roof ladders, lit night windows,
 // swinging doors, and trade-fitting interiors behind open:true).
 import {buildingSpec} from '../../shared/settle/kit.js'
+import {placesIn} from '../../shared/settle/interiors.js'
 import {sides,iron,brass,tau} from '../portsMason.js'
 import {hash,mix,add} from '../timbers.js'
 import {log,boulder,sign,tent as barkTent} from '../backwoods.js'
@@ -279,7 +280,7 @@ export function distantBuilding(b,bldg,y=0,place=null){
 // --- Architectural primitives ---
 
 // Stone or crib foundation skirting down -1.2m so nothing floats on slopes.
-function foundation(m,w,d,mode='stone',seed=1){
+function foundation(m,w,d,mode='stone',seed=1,door=0){
  const X=w/2,Z=d/2
  if(mode==='crib'){
   for(const fx of sides)for(const fz of sides){
@@ -298,16 +299,20 @@ function foundation(m,w,d,mode='stone',seed=1){
    const px=-X+.25+i*(w-.5)/nx,pz=-Z+.25+j*(d-.5)/nz
    m.box('rock',STONE_TONES[(i+j+seed)%4],px,-1.25,pz,.48,1.35,.48,.8)
   }
-  m.box('oak',0x5a4633,0,-.08,0,w+.06,.16,d+.06,.7)
+  m.box('oak',0x5a4633,0,-.1,0,w+.06,.16,d+.06,.7)
   return
  }
- // Continuous laid fieldstone footing rising visibly to a bevelled water-table sill.
- for(const [x,z,W,D] of [[0,Z,w+.28,.38],[0,-Z,w+.28,.38],[X,0,.38,d+.28],[-X,0,.38,d+.28]]){
-  m.box('rock',STONE_TONES[seed%4],x,-1.25,z,W,1.59,D,.84)
- }
+ // Continuous laid fieldstone footing rising visibly to a bevelled water-table
+ // sill. It runs under the walls and nowhere else: whoever is indoors stands on
+ // the boards, and the doorway is left open.
+ const runs=[[0,-Z,w+.28,0],[X,0,0,d+.28],[-X,0,0,d+.28]],half=(w+.28)/2,leaf=door/2+.06
+ if(door)for(const f of sides)runs.push([f*(half+leaf)/2,Z,half-leaf,0])
+ else runs.push([0,Z,w+.28,0])
+ for(const [x,z,W,D] of runs)m.box('rock',STONE_TONES[seed%4],x,-1.25,z,W||.38,1.59,D||.38,.84)
+ if(door)m.box('rock',STONE_TONES[(seed+2)%4],0,-1.25,Z,leaf*2,1.31,.38,.84)
  // Projecting corner quoins and stone water-table cap
  for(const fx of sides)for(const fz of sides)m.box('rock',STONE_TONES[(seed+1)%4],fx*(X+.08),-.25,fz*(Z+.08),.34,.62,.34,.9)
- m.box('rock',0x9a9182,0,.31,0,w+.34,.08,d+.34,.92)
+ for(const [x,z,W,D] of runs)m.box('rock',0x9a9182,x+(D?Math.sign(x)*.05:0),.31,z+(W?Math.sign(z)*.05:0),W?W+.06:.34,.08,D?D+.06:.34,.92)
 }
 
 // Multi-pane framed window with sill, lintel, mullions, optional shutters and night glow.
@@ -775,7 +780,7 @@ function furnishInterior(kit,m,b,sp,seed){
     m.put(['jar','bottle','bolts','tin','cheese'][Math.abs(i+seed)%5]==='tin'?'can':['jar','bottle','bolts','cheese','loaf'][Math.abs(i+seed)%5],sx,fy+.71,-Z+.18,i*.4,1)
     m.put(['bottle','jar','bowl','plates','jug'][Math.abs(i+2)%5],sx,fy+1.41,-Z+.18,-i*.3,1)
    }
-   m.put('barrel',-X+.5,fy,Z*.15,.4,1);m.put('sack',-X+.55,fy,-Z*.2,.8,1);m.put('crate',X-.5,fy,Z*.1,-.3,1)
+   m.put('barrel',-X+.5,fy,Z*.15,.4,1);m.put('sack',-X+.55,fy,-Z*.2,.8,1);m.put('crate',-X+.5,fy,Z*.52,PI/2+.2,1)
    stove(X-.6,Z*.4)
    break
   }
@@ -785,15 +790,20 @@ function furnishInterior(kit,m,b,sp,seed){
    m.box('oak',0x825a3a,-X*.35,fy+1.02,-Z+.9,w*.46,.07,.78,.92)
    m.put('keg',-X*.6,fy+1.09,-Z+.9,.2,1);m.put('bottle',-X*.2,fy+1.09,-Z+.9,0,1);m.put('tankard',-X*.05,fy+1.09,-Z+.9,.5,1)
    // Hearth fireplace
-   m.box('rock',0x8d8578,X*.5,fy,-Z+.35,1.8,2.1,.75,.8)
-   m.box('plain',0x18120e,X*.5,fy,-Z+.68,1.0,.95,.15,.5)
-   m.fire(X*.5,fy+.15,-Z+.58,.5,.55,{smoke:.1,halo:3.4})
+   for(const f of sides)m.box('rock',f<0?0x8d8578:0x857d70,X*.5+f*.7,fy,-Z+.32,.42,1.02,.8,.8)
+   m.box('rock',0x8d8578,X*.5,fy+1.02,-Z+.32,1.82,.98,.8,.8)
+   m.box('plain',0x1d1612,X*.5,fy,-Z+.02,1.0,1.02,.12,.5);m.box('rock',0x6f685d,X*.5,fy,-Z+.55,1.9,.05,1.25,.85)
+   m.box('oak',0x5a3c26,X*.5,fy+1.42,-Z+.8,2.05,.09,.26,.92)
+   m.put('candlestick',X*.5-.7,fy+1.51,-Z+.8,0,1);m.put('clock',X*.5+.1,fy+1.51,-Z+.72,0,.34);m.put('jug',X*.5+.7,fy+1.51,-Z+.8,.5,1)
+   m.put('woodpile',X*.5,fy+.05,-Z+.34,.08,.2)
+   m.fire(X*.5,fy+.16,-Z+.36,.5,.55,{smoke:.1,halo:3.4})
+   {const f=m.point(X*.5,fy+.7,-Z+.95);kit.lights.push({x:f[0],y:f[1],z:f[2],colour:0xff9c4a,power:7,on:()=>true})}
    // Dining tables & benches on left and right
    for(const f of sides){
-    m.put('table',f*(X-.95),fy,Z*.15,PI/2,1)
+    m.put('trestle',f*(X-.95),fy,Z*.15,PI/2,1)
     m.put('bench',f*(X-.35),fy,Z*.15,f*-PI/2,1)
-    m.put('plates',f*(X-.95),fy+.78,Z*.15,.3,1)
-    m.put('mug',f*(X-.95),fy+.78,Z*.15+.3,.1,1)
+    m.put('plates',f*(X-.93),fy+.8,Z*.15-.12,.3,1)
+    m.put('tankard',f*(X-1.08),fy+.8,Z*.15+.3,.1,1);m.put('candle',f*(X-.95),fy+.8,Z*.15+.12,.4,1)
    }
    break
   }
@@ -894,8 +904,8 @@ function furnishInterior(kit,m,b,sp,seed){
    m.box('plain',0x262422,0,fy,-Z+.7,2.2,.85,.85,.78)
    m.round('plain',0x1d1b1a,.6,fy+.85,-Z+.5,.11,h-fy,.11,8)
    m.put('stockpot',-.4,fy+.86,-Z+.7,0,1);m.put('pan',.4,fy+.86,-Z+.7,.4,1)
-   m.put('trestle',0,fy,.3,0,1);m.put('bench',-1.1,fy,.3,PI/2,1);m.put('bench',1.1,fy,.3,-PI/2,1)
-   m.put('loaf',0,fy+.78,.2,.2,1);m.put('bowl',.45,fy+.78,.4,0,1);m.put('barrel',-X+.5,fy,-Z+.8,0,1)
+   m.put('trestle',0,fy,.3,PI/2,1);m.put('bench',-.8,fy,.3,PI/2,1);m.put('bench',.8,fy,.3,-PI/2,1)
+   m.put('loaf',0,fy+.8,.2,.2,1);m.put('bowl',.12,fy+.8,.52,0,1);m.put('jug',-.14,fy+.8,-.04,.6,1);m.put('barrel',-X+.5,fy,-Z+.8,0,1)
    break
   }
   case 'sugarshack':{
@@ -926,7 +936,6 @@ function furnishInterior(kit,m,b,sp,seed){
    break
   }
   case 'bandstand':{
-   m.put('chair',-.9,fy+.38,-.6,.4,.6);m.put('chair',.9,fy+.38,-.6,-.4,.6)
    m.put('lute',0,fy+.38,-.8,.3,1)
    break
   }
@@ -934,12 +943,13 @@ function furnishInterior(kit,m,b,sp,seed){
    // Cabin, house, hut, smokehouse, icehouse, cellar, etc.: hearth/stove, table, bed/bunk, shelf
    stove(X-.65,-Z+.65)
    m.put('bed',-X+.75,fy,-Z+.95,PI/2,.92)
-   m.put('table',X-.85,fy,Z*.2,0,.9)
-   m.put('stool',X-.35,fy,Z*.2,0,.9)
-   m.put('bowl',X-.85,fy+.76,Z*.2,0,1);m.put('candle',X-.65,fy+.76,Z*.2+.2,0,1)
-   m.put('chest',-X+.6,fy,Z*.35,PI/2,.9)
+   m.put('trestle',X-.86,fy,Z*.2,PI/2,1)
+   m.put('bowl',X-.8,fy+.8,Z*.2,0,1);m.put('candle',X-.95,fy+.8,Z*.2+.24,0,1)
+   m.put('chest',-X+.6,fy,Z*.35,PI/2,.8)
   }
  }
+ // Everybody the lake sits down in here has something to sit on.
+ for(const q of placesIn(b,sp).seats)if(!q.own)m.put('stool',q.x,b.type==='bandstand'?fy+.37:fy,q.z,q.a,1.1)
 }
 
 // --- Specialised builders (tents, lean-to, lookout, bandstand, cellar, chapel, mill, station) ---
@@ -1096,7 +1106,7 @@ function drawBandstand(kit,m,b,sp,v,seed){
 function drawCellar(kit,m,b,sp,v,seed){
  const {w,d,h,ridge}=sp,X=w/2,Z=d/2
  // Earth-bermed stone vault with mossy sod roof and heavy timber bulkhead door
- foundation(m,w,d,'stone',seed)
+ foundation(m,w,d,'stone',seed,sp.open?sp.door:0)
  for(const [x,z,W,D] of [[0,-Z,w,.35],[X,0,.35,d],[-X,0,.35,d]])m.box('rock',STONE_TONES[seed%4],x,0,z,W,h,D,.8)
  // Earth berm cheeks flanking the cellar sides
  for(const f of sides){
@@ -1158,7 +1168,7 @@ export function* drawBuilding(kit,b,y=0){
  if(!sp.shore&&!['privy','henhouse'].includes(b.type))stoneBase=max(stoneBase,wallStyle==='plaster'?.52:.36)
 
  // 1. Foundation
- foundation(m,w,d,sp.shore?'crib':(b.type==='privy'||b.type==='henhouse'?'piers':'stone'),seed)
+ foundation(m,w,d,sp.shore?'crib':(b.type==='privy'||b.type==='henhouse'?'piers':'stone'),seed,sp.open?sp.door:0)
 
  // 2. Window & doorway layout
  const dh=min(2.22,h-.24),y0=open?.08:.04

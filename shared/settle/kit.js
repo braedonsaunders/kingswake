@@ -7,6 +7,7 @@ import {seasonAt} from '../season.js'
 import {weatherAt} from '../skies.js'
 import {isNight} from '../talk.js'
 import {streetTime,stopped} from '../rounds.js'
+import {placesIn,cramped,seatsAt} from './interiors.js'
 
 const {sin,cos,hypot,atan2,min,max,abs,floor,PI}=Math
 
@@ -214,7 +215,7 @@ function nearestPathNode(g,x,z){
 function houseBoxes(site){
  return site._boxes??=(site.settle?.buildings||[]).map(b=>({b,sp:buildingSpec(b)})).filter(o=>!o.sp.shore&&!o.sp.tower).map(({b,sp})=>{
   const c=cos(b.a||0),n=sin(b.a||0),porch=sp.porch||0
-  return {id:b.id,x:b.x+n*porch/2,z:b.z+c*porch/2,c,n,w:sp.w/2,d:(sp.d+porch)/2,front:sp.d/2+porch/2+1.05}
+  return {id:b.id,x:b.x+n*porch/2,z:b.z+c*porch/2,c,n,w:sp.w/2,d:(sp.d+porch)/2,front:sp.d/2+porch/2+1.05,sill:sp.open&&!sp.openFront&&!sp.pavilion?sp.d/2-porch/2-.8:null}
  })
 }
 const within=(o,x,z,pad)=>abs(o.c*(x-o.x)-o.n*(z-o.z))<o.w+pad&&abs(o.n*(x-o.x)+o.c*(z-o.z))<o.d+pad
@@ -268,10 +269,10 @@ export function routePoints(site,a,b){
  const cache=site._ways??=new Map(),key=a.x+','+a.z+','+b.x+','+b.z
  let way=cache.get(key)
  if(!way){
-  if(cache.size>600)cache.clear()
-  const door=q=>{const o=houseBoxes(site).find(o=>within(o,q.x,q.z,-.05));return o&&{o,x:o.x+o.n*o.front,z:o.z+o.c*o.front}}
+  if(cache.size>2400)cache.clear()
+  const door=q=>{const o=houseBoxes(site).find(o=>within(o,q.x,q.z,-.05));return o&&{o,x:o.x+o.n*o.front,z:o.z+o.c*o.front,sill:o.sill!=null&&(q.x-o.x)*o.n+(q.z-o.z)*o.c<o.sill+.3?[[o.x+o.n*o.sill,o.z+o.c*o.sill]]:[]}}
   const out=door(a),into=door(b)
-  if(out&&into&&out.o===into.o)way=[[a.x,a.z],[b.x,b.z]]
+  if(out&&into&&out.o===into.o)way=[[a.x,a.z],...(a.via?[...a.via].reverse():[]),...(b.via||[]),[b.x,b.z]]
   else{
    const s=out||a,t=into||b
    way=alongPaths(site,s,t)
@@ -279,8 +280,8 @@ export function routePoints(site,a,b){
     const round=openWay(site,s.x,s.z,t.x,t.z)?[]:roundabout(site,s.x,s.z,t.x,t.z)
     if(round)way=[[s.x,s.z],...round,[t.x,t.z]]
    }
-   if(out)way=[[a.x,a.z],...way]
-   if(into)way=[...way,[b.x,b.z]]
+   if(out)way=[[a.x,a.z],...(a.via?[...a.via].reverse():[]),...out.sill,...way]
+   if(into)way=[...way,...into.sill,...(b.via||[]),[b.x,b.z]]
   }
   cache.set(key,way)
  }
@@ -696,11 +697,64 @@ function stationSlot(place,person,key,hour){
  return slot<0?{slot:0,count:1}:{slot,count}
 }
 
+// Who is in a room at this hour, and which place in it is whose. Whoever keeps
+// it stands where the work is; those who came to sit get the seats first; the
+// rest take a seat or stand about, as they are made.
+const actAt=(p,hour)=>{const d=p.day;if(!d?.length)return '';const l=[...d].sort((a,b)=>a[0]-b[0]);let i=l.length-1;l.forEach((e,k)=>{if(e[0]<=hour)i=k});return l[i][2]||''}
+const keeps=(p,b)=>!!(p.trade&&typeof p.trade==='object')&&p.home===b.id||b.type==='inn'&&p.home===b.id&&/\binn/i.test(p.craft||p.role||(typeof p.trade==='string'?p.trade:''))
+const roofed=b=>{const sp=buildingSpec(b);return sp.open&&!sp.tower&&!cramped(b,sp)}
+function allotted(site,b,hour,wet){
+ const place=site.settle,people=place.people||[]
+ const turns=site._turns??=[...new Set(people.flatMap(p=>(p.day||[]).map(d=>d[0])))].sort((a,c)=>a-c)
+ let k=0;for(const t of turns)if(t<=hour)k++
+ const book=site._rooms??=new Map(),key=b.id+'|'+k+(wet?'|w':'')
+ let got=book.get(key);if(got)return got
+ book.set(key,got=new Map())
+ const all=placesIn(b,buildingSpec(b)),seats=[...all.seats],stands=[...all.stands],here=[]
+ const ids=new Set((place.buildings||[]).map(o=>o.id))
+ for(const p of people){
+  let t=scheduledTarget(p,hour);const out=Array.isArray(t)||!ids.has(t)
+  if(out&&wet)t=shelterTarget(site,p)==='home'?p.home:shelterTarget(site,p)
+  if(t===b.id)here.push({p,pose:out&&wet?'sit':poseOf(actAt(p,hour)),seed:seedOf(place.id+'.'+p.id)})
+ }
+ const give=(o,list,i)=>{if(i<0)return false;got.set(o.p.id,list.splice(i,1)[0]);return true}
+ for(const o of here)if(keeps(o.p,b))give(o,stands,stands.findIndex(q=>q.keeper))
+ for(const o of here)if(!got.has(o.p.id)&&['sit','sup'].includes(o.pose))give(o,seats,seats.length?0:-1)
+ for(const o of here)if(!got.has(o.p.id)&&o.pose)give(o,stands,[stands.findIndex(q=>q.for===o.pose),stands.findIndex(q=>q.keeper&&!here.some(o=>keeps(o.p,b))),stands.findIndex(q=>!q.keeper)].find(i=>i>=0)??-1)
+ for(const o of here)if(!got.has(o.p.id)){const free=stands.findIndex(q=>!q.keeper);if(seats.length&&(o.seed%5<3||free<0))give(o,seats,o.seed%min(3,seats.length));else give(o,stands,free)}
+ // Fuller than it was built for: they stand by the door.
+ here.filter(o=>!got.has(o.p.id)).forEach((o,i)=>got.set(o.p.id,{x:(i%2?1:-1)*(.45+.9*floor(i/2)),z:buildingSpec(b).d/2-1.15,a:PI+(i%2?.4:-.4)}))
+ return got
+}
+// The rooms of a village as the light and the weather see them: a box with a
+// gable over it, turned so that the ridge runs down its length.
+export function roofsOf(site){
+ const out=[]
+ for(const b of site.settle?.buildings||[]){
+  const sp=buildingSpec(b);if(!sp.open||sp.tower||sp.pavilion)continue
+  const y=b._y||0,w=sp.w-.24,d=sp.d-.24,long=!!sp.canvas,cloth=sp.canvas||sp.openFront
+  out.push({x:b.x,z:b.z,a:(b.a||0)+(long?0:PI/2),w:long?w:d,d:long?d:w,y0:y-.3,y1:y+sp.h,gable:sp.ridge*.9,pane:sp.openFront?.6:cloth?.5:.16,village:true})
+ }
+ return out
+}
+const inRoom=(b,q)=>{const o={x:b.x,z:b.z,a:b.a||0},p=from(o,q.x,q.z);return {x:p.x,z:p.z,a:o.a+q.a,via:q.via?.map(([x,z])=>{const v=from(o,x,z);return [v.x,v.z]}),y:(b._y||0)+(buildingSpec(b).pavilion?.45:.08)+(q.y||0),seated:!!q.seat,table:!!q.table}}
+
+// Pulling a village together can leave somebody's favourite corner of the yard
+// inside a wall. They stand beside the house instead.
+function outside(site,x,z){
+ for(const o of houseBoxes(site)){
+  if(!within(o,x,z,.4))continue
+  const u=o.c*(x-o.x)-o.n*(z-o.z),v=o.n*(x-o.x)+o.c*(z-o.z),side=o.w-abs(u),end=o.d-abs(v)
+  const U=side<end&&v<o.d-1?(u<0?-1:1)*(o.w+.75):u,V=U===u?(v<0&&v<-o.d+2?-1:1)*(o.d+.85):v
+  return [o.x+o.c*U+o.n*V,o.z-o.n*U+o.c*V]
+ }
+ return [x,z]
+}
 // Resolve a station target (building id, prop id, 'home', or [x,z]) in local coords.
 function stationSpot(site,person,target,hour,wet){
  const place=site.settle,buildings=place.buildings||[],props=place.props||[]
  if(Array.isArray(target)){
-  const [x,z]=target,{slot,count}=stationSlot(place,person,x+','+z,hour)
+  const [x,z]=outside(site,...target),{slot,count}=stationSlot(place,person,target[0]+','+target[1],hour)
   if(count>1){
    const ang=slot/count*PI*2,px=x+sin(ang)*.95,pz=z+cos(ang)*.95
    return {x:px,z:pz,y:site._ground?.(px,pz)??0,a:ang+PI,indoors:false,hidden:false}
@@ -711,25 +765,19 @@ function stationSpot(site,person,target,hour,wet){
  const b=buildings.find(o=>o.id===id)
  if(b){
   const sp=buildingSpec(b),by=b._y||0,a=b.a||0
-  const sleeping=(target==='home'||id===person.home)&&(hour>=21||hour<5.5)
-  if(sp.open&&!sp.tower){
-   // Spread multiple people inside an open building by active slot so nobody stacks.
-   const {slot,count}=stationSlot(place,person,id,hour)
-   const keeper=!!(person.trade&&typeof person.trade==='object')&&person.home===b.id
-   const cols=max(2,min(3,count)),rows=max(1,Math.ceil(count/cols))
-   const col=slot%cols,row=floor(slot/cols)
-   const sx=keeper&&count===1?0:(col-(cols-1)/2)*min(1.5,sp.w*.55/max(1,cols-1))
-   const sz=keeper?(b.type==='store'?-sp.d*.28:-sp.d*.18):(rows===1?.15*sp.d:(row/(rows-1)-.5)*min(2.2,sp.d*.45))
-   const p=from({x:b.x,z:b.z,a},sx,sz)
-   return {x:p.x,z:p.z,y:by+(sp.pavilion?.45:.08),a,indoors:!sp.pavilion,elevated:true,hidden:false,building:b.id}
+  const sleeping=(target==='home'||id===person.home)&&(hour>=21||hour<5.5)&&!(b.type==='inn'&&keeps(person,b))
+  if(roofed(b)&&!sleeping){
+   const q=allotted(site,b,hour,wet).get(person.id)||allotted(site,b,hour,true).get(person.id)||{x:0,z:sp.d/2-1.15,a:0}
+   return {...inRoom(b,q),indoors:!sp.pavilion,elevated:true,hidden:false,building:b.id}
   }
   const {slot,count}=stationSlot(place,person,id,hour)
   const sx=count>1?(slot-(count-1)/2)*min(1.15,max(.8,sp.w*.6/(count-1))):0
   const doorAt=from({x:b.x,z:b.z,a},sx,sp.d/2+sp.porch+1.15)
-  if(sleeping||wet&&target==='home'){
+  // Asleep, or crept under the canvas until it stops.
+  if(sleeping||wet&&(target==='home'||sp.open&&cramped(b,sp))){
    return {x:doorAt.x,z:doorAt.z,y:site._ground?.(doorAt.x,doorAt.z)??by,a,indoors:true,hidden:true,building:b.id}
   }
-  // Closed building during the day: stand just outside the front door.
+  // A closed house, or one too low to stand up in: just outside the front of it.
   return {x:doorAt.x,z:doorAt.z,y:site._ground?.(doorAt.x,doorAt.z)??by,a,indoors:false,hidden:false,building:b.id}
  }
  const pr=props.find(o=>o.id===id)
@@ -738,7 +786,11 @@ function stationSpot(site,person,target,hour,wet){
   if(pr.type==='jetty'&&Array.isArray(pr.to)){
    const u=count===1?.5:.28+.44*(slot/(count-1))
    const mx=pr.x+(pr.to[0]-pr.x)*u,mz=pr.z+(pr.to[1]-pr.z)*u
-   return {x:mx,z:mz,y:pr._y??.45,a:atan2(pr.to[0]-pr.x,pr.to[1]-pr.z),indoors:false,elevated:true,hidden:false}
+   return {x:mx,z:mz,y:pr._y??.45,a:atan2(pr.to[0]-pr.x,pr.to[1]-pr.z),indoors:false,elevated:true,hidden:false,jetty:pr}
+  }
+  const built=seatsAt[pr.type]?.[slot]
+  if(built&&(pr.type==='bench'||['sit','sup'].includes(poseOf(actAt(person,hour))))){
+   const p=from({x:pr.x,z:pr.z,a},built[0],built[1]);return {x:p.x,z:p.z,y:site._ground?.(p.x,p.z)??0,a:a+built[2],seated:true,built:true,table:pr.type==='table',indoors:false,hidden:false}
   }
   const r=pr.type==='fire'?1.65:pr.type==='table'?1.55:count>1?1.5:1.35
   const ang=a+(count>1?slot/count*PI*2:0)
@@ -753,14 +805,14 @@ function stationSpot(site,person,target,hour,wet){
 // Find a fallback open shelter when a storm hits someone without a home.
 function shelterTarget(site,person){
  if(person.home)return 'home'
- const open=(site.settle?.buildings||[]).find(b=>{const sp=buildingSpec(b);return sp.open&&!sp.pavilion&&!sp.tower})
+ const open=(site.settle?.buildings||[]).find(b=>!buildingSpec(b).pavilion&&roofed(b))
  return open?open.id:null
 }
 
 // What somebody means to do at this hour, and the spot where it is done.
 function intention(site,person,hour,wet){
  const day=person.day
- if(!day?.length)return {spot:stationSpot(site,person,'home',hour,wet),act:'',pose:undefined,tool:null,shelter:false}
+ if(!day?.length){const spot=stationSpot(site,person,'home',hour,wet);return {spot,act:'',pose:spot.seated?'sit':undefined,tool:null,shelter:false}}
  const sorted=[...day].sort((a,b)=>a[0]-b[0])
  let idx=sorted.length-1
  for(let i=0;i<sorted.length;i++)if(sorted[i][0]<=hour)idx=i
@@ -804,7 +856,10 @@ function intention(site,person,hour,wet){
  const shelter=!!shelterId
  const spot=streetPick||(shelter?stationSpot(site,person,shelterId,hour,true):stationSpot(site,person,target,hour,wet))
  const baseAct=streetPick?streetPick.act:(shelter?'shelters from the storm':act)
- const pose=streetPick?streetPick.pose:(shelter?'sit':poseOf(baseAct))
+ let pose=streetPick?streetPick.pose:(shelter?'sit':poseOf(baseAct))
+ // On a seat one sits, and nobody sits where there is none.
+ if(!streetPick&&spot.seated)pose=spot.table&&/eat|meal|supper|dinner|breakfast|drink|ale\b|tea\b|coffee|soup/.test(baseAct.toLowerCase())?'dine':'sit'
+ else if(!streetPick&&spot.indoors&&pose==='sit')pose=undefined
  const tool=streetPick?toolOf(baseAct,pose):(shelter?null:toolOf(baseAct,pose))
  return {spot,act:baseAct,pose,tool,shelter}
 }
@@ -840,21 +895,125 @@ function dayOf(site,person,n,weather){
  const sudden=new Set(spells.map(o=>o[0]))
  const mean=t=>intention(site,person,hourOf(t+.02),wetAt(t)),sign=o=>[o.spot.x.toFixed(2),o.spot.z.toFixed(2),!!o.spot.hidden,o.act,o.shelter].join()
  let to=mean(start),mark=sign(to)
- const legs=[{t:start,way:[[to.spot.x,to.spot.z],[to.spot.x,to.spot.z]],len:0,speed:1,to,arrive:start}]
+ const legs=[{id:0,t:start,way:[[to.spot.x,to.spot.z],[to.spot.x,to.spot.z]],len:0,speed:1,to,arrive:start}]
  for(const t of times){
   const next=mean(t),m=sign(next)
   if(m===mark)continue
   // The hour strikes for all of them, but one still has a button to do up and
   // another a word to finish. Rain hurries them.
   const last=legs[legs.length-1],go=max(last.t+.5,t+seedOf(person.id+'|'+Math.round(t-start))%(sudden.has(t)?6:64))
-  const at=legAt(site,person,last,go),way=routePoints(site,{x:at.x,z:at.z},next.spot)
+  last.until=go;const at=legAt(site,person,last,go),way=routePoints(site,{x:at.x,z:at.z,via:at.via},next.spot)
   let len=0;for(let i=1;i<way.length;i++)len+=hypot(way[i][0]-way[i-1][0],way[i][1]-way[i-1][1])
   const speed=next.shelter?2.1:1.22
   if(len<.3)len=0
-  legs.push({t:go,way,len,speed,to:next,arrive:go+len/speed});mark=m
+  legs.push({id:legs.length,t:go,way,len,speed,to:next,arrive:go+len/speed});mark=m
  }
+ // By three in the morning everybody is back where the next day finds them.
+ const end=legs[legs.length-1];end.until=start+2400;end.last=true
  book.plans.set(key,legs)
  return legs
+}
+
+// --- A few steps, and back. Nobody spends six hours on one board. Whoever has
+// got to where they work does a while of it, sees to something near by, looks
+// at the weather, and goes back to it. Worked out for the whole of a stay at
+// once and from nothing but the clock, so that everybody sees the same turn.
+const NONE=[],pacing=1.05
+const chores={
+ woodpile:[1.15,'chop','splits kindling'],sawhorse:[1.1,'saw','cuts a length'],well:[1.35,'draw','draws water'],pump:[1.1,'draw','draws water'],
+ fire:[1.6,'warm','warms their hands'],garden:[1.7,'hoe','weeds a row'],washing:[1,'peg','hangs the wash'],nets:[1.4,'mend','mends a mesh'],fishrack:[1.2,'tend','turns the fish'],
+ grindstone:[1,'mend','sharpens a blade'],trough:[1.1,'tend','fills the trough'],hitch:[1.1,'tend','checks a knot'],beehives:[1.2,'tend','listens to the hives'],crates:[1.25,'tend','counts crates'],barrels:[1.25,'tend','taps the barrels'],
+ cart:[1.9,'tend','looks at a wheel'],sledge:[1.9,'tend','checks the runners'],canoe:[1.3,'mend','pitches a seam'],rowboat:[1.5,'mend','caulks a seam'],raft:[1.6,'tend','tightens a lashing'],
+ sign:[1.2,undefined,'straightens the sign'],flag:[1.2,'gaze','watches the flag'],stones:[1.9,'gaze','looks at the stones'],hides:[1.2,'tend','scrapes a hide'],kettle:[1.1,'stir','stirs the kettle'],still:[1.4,'tend','feeds the still'],
+ telescope:[1,'gaze','looks through the glass'],easel:[1.1,'gaze','looks at the picture'],trap:[1,'tend','sets a spring'],scarecrow:[1.2,'tend','props up the scarecrow'],lantern:[1,'tend','trims the wick'],stump:[1.2,'chop','splits kindling'],table:[1.6,'browse','looks over the table']
+}
+// The floor of a room or of its porch, for whoever is on their way across it.
+function roomFloor(site,x,z){
+ for(const b of site.settle.buildings||[]){
+  const sp=buildingSpec(b);if(!sp.open||sp.tower||sp.shore&&!roofed(b))continue
+  const c=cos(b.a||0),n=sin(b.a||0),u=c*(x-b.x)-n*(z-b.z),v=n*(x-b.x)+c*(z-b.z)
+  if(abs(u)<sp.w/2&&v>-sp.d/2&&v<sp.d/2+(sp.porch||0))return (b._y||0)+(sp.pavilion?.45:.08)
+ }
+ return null
+}
+function bumps(site,x,z,pad){
+ for(const o of site.solids){
+  if(o._b&&!o.r)continue
+  if(o.r){if(hypot(x-o.x,z-o.z)<o.r+pad)return true;continue}
+  const c=cos(o.a||0),n=sin(o.a||0),u=c*(x-o.x)-n*(z-o.z),v=n*(x-o.x)+c*(z-o.z)
+  if(abs(u)<o.w/2+pad&&abs(v)<o.d/2+pad)return true
+ }
+ return false
+}
+// Room to stand: outside every house, clear of what is in the way, dry, level.
+function standable(site,x,z,y0){
+ if(hypot(x,z)>(site.r||45)+6||houseBoxes(site).some(o=>within(o,x,z,.45))||bumps(site,x,z,.32))return false
+ const y=site._ground?.(x,z);if(y==null)return true
+ return abs(y-y0)<1.3&&(site.y||0)+y>.25
+}
+const longOf=way=>{let n=0;for(let i=1;i<way.length;i++)n+=hypot(way[i][0]-way[i-1][0],way[i][1]-way[i-1][1]);return n}
+function errandsNear(site,person,leg,rnd){
+ const {spot,pose,tool}=leg.to,place=site.settle,y0=site._ground?.(spot.x,spot.z)??spot.y,out=[]
+ if(spot.indoors||spot.building&&spot.elevated){
+  // About the room, wherever nobody else has a place at that hour.
+  const b=(place.buildings||[]).find(o=>o.id===spot.building);if(!b)return out
+  const hour=hourOf(leg.t),taken=new Set([...allotted(site,b,hour,false).values(),...allotted(site,b,hour,true).values()]),all=placesIn(b,buildingSpec(b))
+  for(const q of all.stands)if(!taken.has(q)&&(!q.keeper||keeps(person,b)))out.push({...inRoom(b,q),indoors:spot.indoors,elevated:true,hidden:false,building:b.id,pose:q.for||[undefined,'gaze','lean','browse'][floor(rnd()*3)],act:'has a look round'})
+  // Behind a counter there is a step to either side of it.
+  if(keeps(person,b))for(const f of [-1,1]){const c=cos(b.a||0),n=sin(b.a||0),k=.75*f;out.push({...spot,x:spot.x+c*k,z:spot.z-n*k,via:spot.via,near:true,pose:f<0?'browse':'read',tool:f<0?null:'books',act:'sees to the shelves'})}
+  return out
+ }
+ if(spot.jetty){
+  const [x1,z1]=spot.jetty.to,L=hypot(x1-spot.jetty.x,z1-spot.jetty.z)||1,ux=(x1-spot.jetty.x)/L,uz=(z1-spot.jetty.z)/L,u=(spot.x-spot.jetty.x)*ux+(spot.z-spot.jetty.z)*uz
+  for(const k of [-2.6,-1.4,1.4,2.6])if(u+k>.6&&u+k<L-.5)out.push({...spot,x:spot.x+ux*k,z:spot.z+uz*k,a:spot.a+(k<0?PI*.5:-PI*.5),pose:pose==='angle'?'angle':'gaze',tool:pose==='angle'?tool:null,act:pose==='angle'?undefined:'looks at the water'})
+  return out
+ }
+ for(const pr of place.props||[]){
+  const c=chores[pr.type];if(!c||pr.custom)continue
+  const d=hypot(pr.x-spot.x,pr.z-spot.z);if(d>11||d<1)continue
+  for(let k=0;k<4;k++){
+   const back=atan2(spot.x-pr.x,spot.z-pr.z)+(k?(k%2?1:-1)*(.6+.5*k):(rnd()-.5)*.6),x=pr.x+sin(back)*c[0],z=pr.z+cos(back)*c[0]
+   if(!standable(site,x,z,y0))continue
+   out.push({x,z,y:site._ground?.(x,z)??y0,a:back+PI,indoors:false,hidden:false,pose:c[1],tool:toolOf('',c[1]),act:c[2],work:true});break
+  }
+ }
+ for(let k=0;k<7&&out.length<9;k++){
+  const a=rnd()*PI*2,r=2.6+3.4*rnd(),x=spot.x+sin(a)*r,z=spot.z+cos(a)*r
+  if(standable(site,x,z,y0))out.push({x,z,y:site._ground?.(x,z)??y0,a:a+(rnd()-.5)*1.4,indoors:false,hidden:false,pose:rnd()<.55?'gaze':undefined,tool:null,act:'looks about'})
+ }
+ return out
+}
+function roundOf(site,person,leg){
+ const {spot,pose,shelter}=leg.to,until=leg.until??leg.t+2400
+ if(spot.hidden||spot.pair||until-leg.arrive<24)return null
+ let seed=seedOf((site.id||'')+'.'+person.id+'|'+leg.id+'|'+Math.round(hourOf(leg.t)*10))+1
+ const rnd=()=>(seed=(seed*48271)%2147483647)/2147483647
+ for(let i=0;i<4;i++)rnd()
+ // Working hands stay at it longer than idle ones, and whoever sits, longest.
+ const settled=spot.seated||['sit','dine','fiddle','lute','sing','angle','read','mend'].includes(pose),stay=()=>settled?34+44*rnd():pose?18+20*rnd():9+11*rnd()
+ const list=errandsNear(site,person,leg,rnd),stops=[]
+ while(list.length&&stops.length<5){
+  const i=floor(rnd()*list.length*(list.some(q=>q.work)?.75:1)),[q]=list.splice(min(i,list.length-1),1)
+  if(stops.every(o=>hypot(o.x-q.x,o.z-q.z)>.9))stops.push(q)
+ }
+ if(!stops.length)return null
+ const out=[{t:leg.arrive,arrive:leg.arrive,q:spot,way:null}]
+ let at=spot,t=leg.arrive+stay()*(.4+.6*rnd()),i=0,out_=0
+ // Back before the bell, so that the next walk starts from somewhere sensible.
+ for(let n=0;n<160;n++){
+  // Home again after one errand or two.
+  const home=out_>0&&(settled||out_>1||rnd()<.45),q=home?spot:stops[i++%stops.length]
+  if(q===at){out_=0;continue}
+  const way=q.near||at.near&&q===spot?[[at.x,at.z],[q.x,q.z]]:routePoints(site,at,q),len=longOf(way)
+  if(len>22||!spot.indoors&&way.length>2&&len>2.4*hypot(q.x-at.x,q.z-at.z)+4){if(home)break;out_=0;if(n>40)break;continue}
+  const arrive=t+len/pacing
+  if(arrive+(leg.last?60:4)>until)break
+  out.push({t,arrive,q,way});at=q;out_=home?0:out_+1
+  t=arrive+(q===spot?stay():q.work?12+12*rnd():6+8*rnd())
+ }
+ // The last of the day ends where the next one begins.
+ while(leg.last&&out[out.length-1].q!==spot)out.pop()
+ return out.length>1?out:null
 }
 
 // How far they have got with it, and once there, what they are doing.
@@ -865,27 +1024,15 @@ function legAt(site,person,leg,time){
   const step=samplePolyline(leg.way,(time-leg.t)*leg.speed)
   return {x:step.x,z:step.z,y:ground(step.x,step.z),a:step.a,indoors:false,hidden:false,moving:true,building:spot.building,act:'walking',pose:undefined,tool:night?'lantern':null}
  }
- // Outdoor folk take a turn along the nearest path now and then, so a village
- // is lived in between the hours too.
- if(person.day?.length&&!shelter&&!spot.indoors&&!spot.hidden&&!spot.pair&&!['sit','fiddle','lute','sing','read','angle'].includes(pose)){
-  const g=pathGraph(site),near=g.nodes.length>=2?nearestPathNode(g,spot.x,spot.z):null
-  if(near&&near.d<11&&g.edges[near.i].length){
-   const seed=seedOf((site.id||'')+'.'+person.id),period=58+(seed%19),since=time-leg.arrive-9-(seed%23)
-   const edge=g.edges[near.i][seed%g.edges[near.i].length],a=g.nodes[near.i],b=g.nodes[edge[0]],dx=b[0]-a[0],dz=b[1]-a[1],L=hypot(dx,dz)
-   const reach=min(L,5.5+(seed%4)),goal={x:a[0]+dx/L*reach,z:a[1]+dz/L*reach}
-   // Paths are drawn from house to house. A stroll stays out of doors.
-   if(L>2&&since>0&&!houseBoxes(site).some(o=>within(o,goal.x,goal.z,.3))){
-    const phase=since%period
-    const way=routePoints(site,spot,goal);let len=0;for(let i=1;i<way.length;i++)len+=hypot(way[i][0]-way[i-1][0],way[i][1]-way[i-1][1])
-    const walk=len/1.15,pause=3.2
-    if(len>1.8&&len<16&&phase<walk*2+pause){
-     const back=phase>=walk+pause,still=!back&&phase>=walk
-     const step=samplePolyline(way,back?len-(phase-walk-pause)*1.15:min(len,phase*1.15)),y=ground(step.x,step.z)
-     if(still)return {x:step.x,z:step.z,y,a:step.a,indoors:false,hidden:false,moving:false,building:spot.building,act,pose:'gaze',tool}
-     return {x:step.x,z:step.z,y,a:step.a+(back?PI:0),indoors:false,hidden:false,moving:true,building:spot.building,act:'errand',pose:undefined,tool:night?'lantern':null}
-    }
-   }
+ const turn=(leg.round??=roundOf(site,person,leg)||NONE)
+ if(turn.length>1){
+  let lo=0,hi=turn.length-1;while(lo<hi){const m=(lo+hi+1)>>1;if(turn[m].t<=time)lo=m;else hi=m-1}
+  const {q,way,t,arrive}=turn[lo]
+  if(time<arrive){
+   const step=samplePolyline(way,(time-t)*pacing),y=roomFloor(site,step.x,step.z)
+   return {x:step.x,z:step.z,y:y??ground(step.x,step.z),elevated:y!=null||!!spot.jetty,a:step.a,indoors:!!spot.indoors,hidden:false,moving:true,building:spot.building,act:'walking',pose:undefined,tool:night?'lantern':null,...(spot.jetty?{y:spot.y}:{})}
   }
+  if(q!==spot)return {...q,moving:false,act:q.act??act,pose:q.pose,tool:q.tool??null}
  }
  return {...spot,moving:false,act,pose,tool}
 }
@@ -895,6 +1042,19 @@ export function personAt(site,person,time=600,weather){
  const legs=dayOf(site,person,floor((time-dawn)/2400),weather)
  let leg=legs[0];for(const o of legs)if(o.t<=time)leg=o;else break
  return legAt(site,person,leg,time)
+}
+
+// Wherever somebody sits down out of doors in the course of a dry day, somebody
+// has rolled a log or carried a stool. In the village's own coordinates.
+export function seatsOutdoors(site){
+ if(site._stools)return site._stools
+ const out=[],dry={rain:0,storm:0},sat=['sit','dine']
+ const add=(q,pose)=>{if(!sat.includes(pose)||q.indoors||q.hidden||q.built||q.elevated&&q.building||out.some(o=>hypot(o.x-q.x,o.z-q.z)<.45))return;out.push({x:q.x,z:q.z,y:q.jetty?q.y:null,a:q.a||0,fire:(site.settle.props||[]).some(p=>p.type==='fire'&&hypot(p.x-q.x,p.z-q.z)<2.6)})}
+ for(const p of site.settle?.people||[])for(const leg of dayOf(site,p,0,dry)){
+  add(leg.to.spot,leg.to.pose)
+  for(const o of (leg.round??=roundOf(site,p,leg)||NONE))if(o.q!==leg.to.spot)add(o.q,o.q.pose)
+ }
+ return site._stools=out
 }
 
 // Build a shared/talk.js conversation tree from a person's lines and trade.
@@ -1161,6 +1321,17 @@ export function seatSite(s,baseHeight){
   if(b._src)b._src._y=b._y
  }
  for(const sh of s.shape)if(sh._b)sh.y=s.y+(sh._b._y||0)-.02
+ // The ground was levelled for one house after another, and the last of them
+ // had its way with the floors of its neighbours. Where two of them disagree,
+ // each keeps what is under its own roof, and the step lies between them.
+ for(let i=s.shape.length;i--;)if(s.shape[i]._own)s.shape.splice(i,1)
+ const pads=s.shape.filter(o=>o._b)
+ for(const b of s.settle.buildings||[]){
+  const sp=buildingSpec(b),y=b._y||0;if(sp.tower)continue
+  const r=hypot(sp.w,sp.d)/2
+  if(!sp.shore&&!pads.some(o=>o._b!==b&&abs((o._b._y||0)-y)>.05&&hypot(max(0,abs(b.x-o.x)-o.w/2),max(0,abs(b.z-o.z)-o.d/2))<r+o.fall))continue
+  s.shape.push({x:b.x,z:b.z,w:sp.w+.5,d:sp.d+.5,turn:[cos(b.a||0),sin(b.a||0)],y:s.y+y-.05,fall:1.3,_own:true,...(sp.shore?{mode:'cut'}:{})})
+ }
  for(const f of s.floors){
   if(f._b){
    const by=f._b._y||0

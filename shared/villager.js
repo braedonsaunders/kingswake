@@ -56,7 +56,8 @@ export function villagePoses(s,w){
   // second person jump a full shoulder width on crossing the boundary.
   for(const o of occupied){
    const d=hypot(o.x-at.x,o.z-at.z)
-   if(d<.82)at.x+=.82-d
+   // Nobody is shoved off a chair.
+   if(d<.82&&!at.seated&&!o.seated)at.x+=.82-d
   }
   occupied.push(at)
  }

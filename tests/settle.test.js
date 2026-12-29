@@ -4,7 +4,8 @@ import {loadAtlas} from '../server/atlas.js'
 import {World} from '../server/world.js'
 import {give} from '../server/goods.js'
 import {purse} from '../shared/stores.js'
-import {sites,siteById,markAt,siteLawn} from '../shared/sites.js'
+import {sites,siteById,markAt,siteLawn,toWorld} from '../shared/sites.js'
+import {cramped} from '../shared/settle/interiors.js'
 import {sitePeople,travellers} from '../shared/sitePeople.js'
 import {villagePoses,villageChildSpec,villageChildAt} from '../shared/villager.js'
 import {child} from '../shared/citizens.js'
@@ -18,7 +19,7 @@ import {dens} from '../shared/clearings.js'
 import {landPlaces} from '../shared/landPlaces.js'
 import {
  BUILDINGS,BUILDING_TYPES,PROP_TYPES,BEAST_KINDS,
- planPlace,seatSite,personAt,settlePeople,buildTalk,hourOf,poseOf,toolOf,routePoints,siteShaken,SHOT_MEMORY
+ planPlace,seatSite,personAt,settlePeople,buildTalk,hourOf,poseOf,toolOf,routePoints,siteShaken,SHOT_MEMORY,buildingSpec,seatsOutdoors
 } from '../shared/settle/kit.js'
 import {validatePlaces} from '../tools/settle.mjs'
 
@@ -146,13 +147,13 @@ test('People move across day stations, shelter in rain and hide in closed homes 
  assert.equal(mRain.hidden,false)
  const mStorm=personAt(s,marta,t7,{rain:0,storm:.75})
  assert.equal(mStorm.indoors,true)
- // At 23:12: Henri sleeps inside closed cabin -> hidden; Marta inside open store -> visible.
+ // At 23:12 both are in bed, whether or not the door is one that opens.
  const hNight=personAt(s,henri,t23,{rain:0,storm:0})
  const mNight=personAt(s,marta,t23,{rain:0,storm:0})
  assert.equal(hNight.hidden,true)
- assert.equal(mNight.hidden,false)
+ assert.equal(mNight.hidden,true)
  const folkNight=settlePeople(s,()=>0,t23,{rain:0,storm:0})
- assert.deepEqual(folkNight.map(f=>f.id),['marta'])
+ assert.deepEqual(folkNight.map(f=>f.id),[])
  siteById.set(s.id,s)
  try{const tr=sitePeople(s.id,()=>0,{time:t10});assert.equal(tr.length,2)}finally{siteById.delete(s.id)}
 })
@@ -512,24 +513,31 @@ test('Shared fire, table, jetty and doorway stations spread occupants radially w
  const s=planPlace(place)
  seatSite(s,()=>5)
  const dry={rain:0,storm:0}
- // At 09:25 (t=325), all 3 share the campfire -> spread radially ~1.65 m around (4,4), >2 m apart.
+ // Each has a place of their own, and between errands comes back to it. That is
+ // where they are more than anywhere else.
+ const place0=(p,from,to,s1=s)=>{
+  const seen=new Map()
+  for(let t=from;t<to;t+=1){const at=personAt(s1,p,t,dry);if(at.moving)continue;const k=at.x.toFixed(2)+','+at.z.toFixed(2),o=seen.get(k)||{x:at.x,z:at.z,n:0};o.n++;seen.set(k,o)}
+  return [...seen.values()].sort((a,b)=>b.n-a.n)[0]
+ }
+ // Between nine and eleven all 3 share the campfire -> spread radially ~1.65 m around (4,4), >2 m apart.
  const fire=s.settle.props.find(o=>o.id==='fire')
- const fireSpots=s.settle.people.map(p=>personAt(s,p,325,dry))
+ const fireSpots=s.settle.people.map(p=>place0(p,300,480))
  for(let i=0;i<fireSpots.length;i++){
   assert.ok(Math.abs(Math.hypot(fireSpots[i].x-fire.x,fireSpots[i].z-fire.z)-1.65)<.05,'stands at fire ring radius')
   for(let j=i+1;j<fireSpots.length;j++){
    assert.ok(Math.hypot(fireSpots[i].x-fireSpots[j].x,fireSpots[i].z-fireSpots[j].z)>2.5,'fire occupants well separated')
   }
  }
- // At 12:30 (t=630), all 3 share the table -> spread radially around (-6,6), >2 m apart.
- const tblSpots=s.settle.people.map(p=>personAt(s,p,630,dry))
+ // After twelve all 3 eat at the table, each at a place of their own on its benches.
+ const tblSpots=s.settle.people.map(p=>place0(p,680,860))
  for(let i=0;i<tblSpots.length;i++){
   for(let j=i+1;j<tblSpots.length;j++){
-   assert.ok(Math.hypot(tblSpots[i].x-tblSpots[j].x,tblSpots[i].z-tblSpots[j].z)>2.2,'table occupants well separated')
+   assert.ok(Math.hypot(tblSpots[i].x-tblSpots[j].x,tblSpots[i].z-tblSpots[j].z)>.8,'table occupants have a place each')
   }
  }
- // At 15:30 (t=930), all 3 share the jetty -> spread along jetty length, >1.5 m apart.
- const dockSpots=s.settle.people.map(p=>personAt(s,p,930,dry))
+ // After three all 3 share the jetty -> spread along jetty length, >1.5 m apart.
+ const dockSpots=s.settle.people.map(p=>place0(p,980,1160))
  for(let i=0;i<dockSpots.length;i++){
   for(let j=i+1;j<dockSpots.length;j++){
    assert.ok(Math.hypot(dockSpots[i].x-dockSpots[j].x,dockSpots[i].z-dockSpots[j].z)>1.5,'jetty occupants spread along planks')
@@ -552,10 +560,10 @@ test('Shared fire, table, jetty and doorway stations spread occupants radially w
   })),finds:[],jobs:[]
  })
  const cs=planPlace(crowdPlace);seatSite(cs,()=>5)
- const innSpots=cs.settle.people.map(p=>personAt(cs,p,1330,dry))
+ const innSpots=cs.settle.people.map(p=>place0(p,1300,1460,cs))
  for(let i=0;i<innSpots.length;i++){
   for(let j=i+1;j<innSpots.length;j++){
-   assert.ok(Math.hypot(innSpots[i].x-innSpots[j].x,innSpots[i].z-innSpots[j].z)>.8,'inn occupants separated')
+   assert.ok(Math.hypot(innSpots[i].x-innSpots[j].x,innSpots[i].z-innSpots[j].z)>.6,'inn occupants each have a place')
   }
  }
 })
@@ -615,4 +623,42 @@ test('Shared villager pairing and pure lake-time running child agree across obse
  const targets=neighbours(world,p.travel)
  assert.ok(!targets.some(o=>o.key===site.id+'.child0'),'server neighbours never targets village child')
  assert.equal(harm(world,p,kidTr,50,null,targets,()=>true),undefined,'harm() refuses village child')
+})
+
+test('No ground comes up through a floor, and the ground is flat under every room one can enter',()=>{
+ const bad=[]
+ let rooms=0
+ for(const s of sites)for(const b of s.settle?.buildings||[]){
+  const sp=buildingSpec(b);if(!sp.open||sp.tower||sp.pavilion)continue
+  rooms++
+  const c=Math.cos(b.a||0),n=Math.sin(b.a||0)
+  for(const i of [-1,-.5,0,.5,1])for(const j of [-1,-.5,0,.5,1]){
+   const u=i*(sp.w/2-.2),v=j*(sp.d/2-.2),p=toWorld(s,b.x+c*u+n*v,b.z-n*u+c*v),up=atlas.height(p.x,p.z)-s.y-(b._y||0)
+   if(up>.05){bad.push(s.settle.id+' '+b.id+' '+up.toFixed(2));break}
+  }
+ }
+ assert.ok(rooms>150);assert.deepEqual([...new Set(bad)],[])
+})
+
+test('Nobody sits on air, stands with their head through a roof, or spends the day on one spot',()=>{
+ const dry={rain:0,storm:0},air=[],low=[],still=[]
+ for(const s of sites){
+  if(!s.settle)continue
+  const stools=seatsOutdoors(s)
+  for(const p of s.settle.people||[]){
+   const spots=new Set();let up=0
+   for(let t=0;t<2400;t+=8){
+    const at=personAt(s,p,t+2400,dry);if(at.hidden)continue
+    up++;if(!at.moving)spots.add(at.x.toFixed(1)+','+at.z.toFixed(1))
+    if(['sit','dine'].includes(at.pose)&&!at.moving&&!at.seated&&!stools.some(q=>Math.hypot(q.x-at.x,q.z-at.z)<.46))air.push(s.settle.id+' '+p.id)
+    for(const b of s.settle.buildings||[]){
+     const sp=buildingSpec(b);if(!cramped(b,sp)||Math.hypot(b.x-at.x,b.z-at.z)>6)continue
+     const c=Math.cos(b.a||0),n=Math.sin(b.a||0),u=c*(at.x-b.x)-n*(at.z-b.z),v=n*(at.x-b.x)+c*(at.z-b.z)
+     if(Math.abs(u)<sp.w/2-.15&&Math.abs(v)<sp.d/2-.15)low.push(s.settle.id+' '+p.id+' in '+b.id)
+    }
+   }
+   if(up>60&&spots.size<3)still.push(s.settle.id+' '+p.id+' '+spots.size)
+  }
+ }
+ assert.deepEqual([...new Set(air)],[]);assert.deepEqual([...new Set(low)],[]);assert.deepEqual(still,[])
 })

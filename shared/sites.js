@@ -123,7 +123,8 @@ export function mould(x,z,h){
   if(!s.shape.length)continue
   const dx=x-s.x,dz=z-s.z,u=s.c*dx-s.n*dz,v=s.n*dx+s.c*dz
   for(const o of s.shape){
-   const a=u-o.x,b=v-o.z
+   let a=u-o.x,b=v-o.z
+   if(o.turn){const [c,n]=o.turn,k=c*a-n*b;b=n*a+c*b;a=k}
    if(o.ring){
     // A wall of rock all the way round, uneven along the top.
     const d=max(0,abs(hypot(a,b)-o.ring)-o.t/2),inner=hypot(a,b)<o.ring,reach=inner?o.in:o.out

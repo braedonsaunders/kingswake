@@ -242,7 +242,9 @@ export async function province(renderer,chart,g,api){
   g.safe('sea',()=>sea.update(dt,camera,g,helm))
   g.day=sea.uniforms.day.value
   let inside=indoors(camera.position)
-  g.safe('skies',()=>skies.update(dt,camera,chart,helm.ashore&&inside.length>0))
+  // A house across the green does not make it dark out here.
+  const within=(q,m)=>{const c=Math.cos(q.a),n=Math.sin(q.a),x=camera.position.x-q.x,z=camera.position.z-q.z,y=camera.position.y;return Math.abs(c*x-n*z)<q.w+m&&Math.abs(n*x+c*z)<q.d+m&&y>q.y0-m&&y<q.y1+(q.gable||0)+m},covered=()=>inside.some(q=>!q.near||within(q,2.4))
+  g.safe('skies',()=>skies.update(dt,camera,chart,helm.ashore&&covered()))
   g.safe('echoes',()=>echoes.update(dt,camera))
   const {rain,storm,flash,visibility}=sea.uniforms
   if(isle.mist>.01)scene.fog.density=visibility.value+=.014*isle.mist
@@ -297,7 +299,7 @@ export async function province(renderer,chart,g,api){
   g.renderScale=adapt(dt,g.mode)
   g.workshop?.draw(scene,camera)
   g.angling?.draw(scene,camera,sea.wave)
-  g.safe('lamps',()=>{const under=inside.length>0||(g.fog?.inside||0)>.25;burnLamps(g.day,under);lamps.update(camera.position,g.day,under)})
+  g.safe('lamps',()=>{g.roofed=inside.some(q=>within(q,-.05));const under=covered()||(g.fog?.inside||0)>.25;burnLamps(g.day,under);lamps.update(camera.position,g.day,under)})
   g.safe('daylight',()=>daylight(sea.uniforms,dt,g.clock,{albedo:0x6b6a4e,indoor:inside}))
   compose.lens=g.parley?.lens
   g.safe('compose',()=>compose(scene,g.renderScale,dt,g.angling?.rail||helm.ashore&&!helm.arrival&&!helm.tender&&g.mode==='play'&&!g.night?.aloft&&!g.parley?.busy&&!g.wounds?.busy()&&!g.party?.helping&&g.scope.k<.3&&!balloons.riding&&!g.odd?.busy&&!g.walker?.rung&&!g.thief?.pinned()&&!(g.vault?.t<.5)&&dusk.value<.4?g.hold?.(dt,camera,sea.uniforms):null))

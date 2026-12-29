@@ -15,6 +15,7 @@ import {spray,lakeSteam} from './highseasSpray.js'
 import {openShoals} from './submerged.js'
 import {sternWake,rigGLSL} from './highseasWake.js'
 import {echoGLSL,lightUniforms} from './light.js'
+import {overhead} from './overhead.js'
 import {foamGLSL,plate} from './foliage.js'
 import {chuteGLSL,chuteUniforms} from './whitewater.js'
 
@@ -537,7 +538,7 @@ export function highSeas(scene,chart,quality='balanced',renderer){
  const landing=harbour(scene,chart,u,quality)
  const hits=strikes(u),trails=makeTrails(renderer,quality,u)
  const trail=sternWake(quality,u)
- const drops=spray(scene,u,quality,field.wave)
+ const roofs=overhead(renderer,scene,u),drops=spray(scene,u,quality,field.wave)
  const mist=lakeSteam(scene,u,quality)
  const shoals=openShoals(scene,chart,u,quality)
  Object.assign(u,iceUniforms())
@@ -587,6 +588,7 @@ export function highSeas(scene,chart,quality='balanced',renderer){
   // moored ship is present.
   trail(t,camera,helm,helm.ashore?g.p?.ship:helm.vessel??g.p?.ship)
   drops(dt,camera,helm)
+  roofs(dt,camera,!u.submerged.value&&u.rain.value>.002)
  }
  return {uniforms:u,update,trails,wave:field.wave,cast:sky.cast,ice}
 }

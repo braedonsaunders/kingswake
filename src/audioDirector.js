@@ -81,7 +81,7 @@ export class Director{
   const hall=inInn?null:town?.lots.find(q=>q.hall),inHall=!!(walker&&hall&&abs(local.x-hall.x)<hall.w/2&&abs(local.z-hall.z)<hall.d/2&&abs(p.y-hall.y)<3)
   const home=!ship&&province?.builds?.find(b=>b.done&&b.kind==='cottage'&&within(b,p,-.3)&&abs(p.y-(b.y??p.y))<3.4)
   const civic=inInn||inHall?null:town?.lots.find(q=>q.great),inGreat=walker&&civic&&abs(local.x-civic.x)<civic.great.X+.3&&abs(local.z-civic.z)<civic.d/2-.4&&p.y>civic.y-1&&p.y<civic.y+4?civic.great:null
-  const roofed=inInn||inHall||!!inGreat||!!home
+  const roofed=inInn||inHall||!!inGreat||!!home||!!(walker&&!walker.underground&&g.roofed)
   const tunnel=!ship&&!roofed&&walker.underground
   const outdoors=!roofed&&!tunnel&&!submerged,open=tunnel?.1:roofed?.2:1
   const land=chart?(chart.source||chart).country:null,pond=land&&!ship&&p.y>1?land.nearWater(p.x,p.z):99

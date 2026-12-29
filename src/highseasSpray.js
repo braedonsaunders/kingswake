@@ -1,6 +1,7 @@
 import * as T from 'three'
 import {seeded} from '../shared/rules.js'
 import {waveCount} from './highseasFields.js'
+import {overheadGLSL} from './overhead.js'
 
 // One point draw for the bow and one instanced draw for a shower. Each
 // particle has a stable trajectory on the GPU. No per-droplet CPU traffic.
@@ -97,6 +98,7 @@ function squall(scene,u,quality){
    uniform vec4 pierBasis;
    uniform float harbourFade;
    varying vec2 st;
+   ${overheadGLSL}
    void main(){
     // Retain positions across turns. The soft edge of the moving volume
     // hides re-entry on the opposite face, including during fast travel.
@@ -111,6 +113,7 @@ function squall(scene,u,quality){
      vec2 uv=vec2(dot(q,pierBasis.zw),dot(q,vec2(-pierBasis.w,pierBasis.z)));
      roof=max(roof,texture2D(quay,uv/120.+.5).b*(255./9.));
     }
+    roof=max(roof,overheadOf(p.xz));
     edge*=smoothstep(-.09,.17,p.y+cameraPosition.y-roof);
     float dist=length(p);
     vec3 velocity=vec3(wind.x*energy*.34,-1.,wind.y*energy*.34);
@@ -120,7 +123,7 @@ function squall(scene,u,quality){
     view+=line*(position.y-.5)*(.15+.45*seed.w);
     view.xy+=position.x*perpendicular*(.004+.001*dist);
     gl_Position=projectionMatrix*vec4(view,1.);
-    opacity=smoothstep(.7,5.,dist)*edge*rain*(.114+.23*seed.w);
+    opacity=smoothstep(.7,5.,dist)*edge*rain*(.16+.3*seed.w);
     st=position.xy;
     #include <logdepthbuf_vertex>
    }`,

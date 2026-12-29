@@ -9,6 +9,7 @@ import {makeBeacons} from './beacons.js'
 import {sites,toLocal,toWorld,markAt,reachMark} from '../shared/sites.js'
 import {isNight} from '../shared/talk.js'
 import {seeded} from '../shared/rules.js'
+import {roofsOf} from '../shared/settle/kit.js'
 import {prefetchSiteText,prefetchPortText} from './dialogueStream.js'
 
 // Raises the hand-built places as they come into range, a piece at a time.
@@ -159,8 +160,14 @@ export function makeSites(scene,chart,g,quality){
  }
  // Rooms the sky cannot see into.
  const rooms=eye=>{
-  const out=[]
-  for(const [s,e] of live)if(e.root.visible)for(const r of s.rooms||[]){const p=toWorld(s,r.x,r.z);if(Math.hypot(p.x-eye.x,p.z-eye.z)<90)out.push({x:p.x,z:p.z,a:(s.yaw||0)+(r.a||0),w:r.w/2,d:r.d/2,y0:s.y+r.y0,y1:s.y+r.y1})}
+  const out=[],near=[]
+  for(const [s,e] of live)if(e.root.visible)for(const r of s.settle?s._roofs??=roofsOf(s):s.rooms||[]){
+   const p=toWorld(s,r.x,r.z),off=Math.hypot(p.x-eye.x,p.z-eye.z);if(off>(s.settle?34:90))continue
+   const q={x:p.x,z:p.z,a:(s.yaw||0)+(r.a||0),w:r.w/2,d:r.d/2,y0:s.y+r.y0,y1:s.y+r.y1,gable:r.gable,pane:r.pane}
+   if(s.settle)near.push(Object.assign(q,{off,near:true}));else out.push(q)
+  }
+  // There is only so much room on the list. A village has more roofs than that.
+  out.push(...near.sort((a,b)=>a.off-b.off).slice(0,3))
   return out
  }
  return {update,at,event,rooms,palette,live,root:s=>live.get(s)?.root}
