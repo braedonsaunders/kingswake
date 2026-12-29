@@ -1,6 +1,6 @@
 // The camera ray is in world metres. House sockets are in the rotated frame
 // of the deck. Resolve a shared edge to the bay which already owns the wall.
-import {frameCoords,slotFor,opposite,bays,lift,line,storeys,floors,roofLevel} from '../shared/joinery.js'
+import {panels,frameCoords,slotFor,opposite,bays,lift,line,storeys,floors,roofLevel} from '../shared/joinery.js'
 const {abs,min,max,hypot,floor}=Math
 export function ownedEdge(builds,hit){
  if(!hit||hit.b.joinery?.[hit.slot])return hit
@@ -121,3 +121,21 @@ export function panelAim(builds,{origin:o,direction:d},group,storeyOf,previous){
 // The storey somebody's feet are on, and where a roof is or would be.
 export const storeyBelow=(b,y)=>max(0,min(storeys-1,floor((y-b.y-.9)/lift)))
 const roofTop=b=>b.joinery?.roof?roofLevel(b.joinery):max(1,1+floors.reduce((n,k,i)=>b.joinery?.[k]?i+1:n,0))
+
+// Holding the button lays on along a row: the same piece, the same way round, on
+// every free place the sight passes. It never replaces anything by itself.
+export function layOn(g,down,place){
+ const s=g.survey,h=s?.house
+ if(g.mode!=='survey'||!s.first||s.palette||!down||s.pin||!h)return s&&(s.run=null)
+ const a=!h.base&&h.target?.action,edge=a&&panels[h.kind][1]==='edge',b=a&&g.w.province.builds.find(b=>b.id===a.id)
+ const at=h.base?s.ghost&&s.ghost.x+'/'+s.ghost.z:a&&a.id+a.slot,way=edge&&b?(b.r+ +a.slot[2])%2+a.slot[1]:''
+ const now=performance.now()
+ if(!s.run||s.run.kind!==h.kind)return s.run={kind:h.kind,way,next:now+260,done:new Set([at]),last:h.base&&s.ghost&&{x:s.ghost.x,z:s.ghost.z}}
+ if(!at||s.error||s.run.done.has(at)||way!==s.run.way||now<s.run.next||a&&b?.joinery?.[a.slot])return
+ // A floor goes on from the last bay laid, not wherever the eye wanders.
+ if(h.base){const l=s.run.last;if(!l)return
+  const dx=Math.abs(s.ghost.x-l.x),dz=Math.abs(s.ghost.z-l.z)
+  if(Math.min(dx,dz)>.01||Math.abs(dx+dz-3)>.1)return
+  s.run.last={x:s.ghost.x,z:s.ghost.z}}
+ s.run.done.add(at);s.run.next=now+120;place()
+}

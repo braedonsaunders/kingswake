@@ -234,7 +234,7 @@ export function fitOf(builds,b){
     const tall=around.reduce((h,q)=>max(h,height(q,l,x,z)??-1),-1),h=tall<0?1:tall
     if(met.length){
       if(h<.02)continue
-      const style=styles.find(s=>met.some(p=>(p.kind==='hearth'?'stone':p.mat||'timber')===s))||'timber'
+      const style=met.some(p=>p.mat==='stone')&&met.some(p=>p.mat==='lime')?'jamb':styles.find(s=>met.some(p=>(p.kind==='hearth'?'stone':p.mat||'timber')===s))||'timber'
       const straight=met.length===2&&(ways[0]&&ways[1]||ways[2]&&ways[3])
       // Half-timber shows a post at every bay. The others run on until they turn.
       if(straight&&!['timber','lime'].includes(style)&&met.every(p=>(p.mat||'timber')===(met[0].mat||'timber')&&p.kind!=='hearth'))continue
@@ -533,6 +533,12 @@ export function quote(builds,b,a,ground){
     const n=joinery.roof.at,want=level+(isLong(joinery.roof.kind)?1:2)
     if(part&&!old&&n<want){if(want>storeys)return {error:'The roof cannot go any higher'};joinery.roof={...joinery.roof,at:want}}
     else if(!part&&n===want&&n>1&&!bears(at,{...b,joinery},n))joinery.roof={...joinery.roof,at:max(1,n-1)}
+  }
+  // A door needs its full lintel, whichever of the roof and the door went on first.
+  if(kind==='door'||joinery.roof!==b.joinery?.roof){
+    const next={...b,joinery},index=(x,z)=>x===b.x&&z===b.z?next:at(x,z)
+    const cut=q=>q?.joinery&&Object.keys(q.joinery).some(k=>q.joinery[k].kind==='door'&&fitOf(index,q)?.c?.[k])
+    if(cut(next)||[0,1,2,3].some(r=>cut(beside(index,next,r))))return {error:'A door cannot fit under this roof slope'}
   }
   const cost={},credit={},delta={}
   const before=costOf(old),after=costOf(part)

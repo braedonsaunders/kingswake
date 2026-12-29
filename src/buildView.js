@@ -39,7 +39,8 @@ export function nudge(g,dir){
 export function buildKey(g,k,trigger){
  const s=g.survey,h=s.house
  const at=/^Digit[1-9]$/.test(k)?Number(k.at(-1))-1:-1
- if(!s.palette&&k==='KeyF')pinPlan(g)
+ if(!s.palette&&h&&k==='KeyC')trigger('join-copy')
+ else if(!s.palette&&k==='KeyF')pinPlan(g)
  else if(!s.palette&&s.pin?.x!=null&&k.startsWith('Arrow')){
   nudge(g,['ArrowUp','ArrowRight','ArrowDown','ArrowLeft'].indexOf(k))
  }else if(at>=0){
@@ -55,16 +56,20 @@ export function buildKey(g,k,trigger){
  return true
 }
 
+// A fitted piece under the sight can belong to a different trade from the tool.
+const sample=s=>s.house?.target?.old&&(s.pin||s.house.kind==='paint')?s.house.target.action:s.remove?.slot?s.remove:s.house?.target?.old?s.house.target.action:null
+
 // Match the piece on the sight, including its finish and compass bearing.
 export function samplePiece(g,trigger){
- const s=g.survey,h=s.house,a=h?.target?.action
- if(!a)return
+ const s=g.survey,h=s.house,a=sample(s)
+ if(!h||!a)return
  const b=g.w.province.builds.find(b=>b.id===a.id)
  const p=b?.joinery?.[a.slot]
  if(!p)return
  if(p.mat)h[a.slot==='roof'?'roof':'wall']=p.mat
  if(p.paint)h.paint=p.paint
  trigger('join-tool-'+p.kind)
+ if(p.at!=null)h.copiedHeight=p.at
  if(p.r!=null){s.r=(b.r+p.r)&3;h.turned=true}
 }
 
@@ -119,7 +124,9 @@ export function buildHUD(g,write,stock,pad){
  write('build-piece',badge+'<strong>'+label+'</strong>'+(detail?'<span>'+detail+'</span>':'')+fee+refund)
  const action=group?(t?.old?'Replace '+panelName(t.old).toLowerCase():'Fit'):'Place'
  const extra=t?.label||(s.clears?'Clears '+s.clears:'')
- const prompt=(s.pin?'<b>Pinned</b> &nbsp;·&nbsp; ':'')+(s.error||(pad?cap('RT')+' '+action:key('Click',action))+(extra?' &nbsp;·&nbsp; '+extra:''))
+ const picked=sample(s)
+ const seen=picked&&panels[g.w.province.builds.find(b=>b.id===picked.id)?.joinery?.[picked.slot]?.kind]?.[0]
+ const prompt=(seen?'<b>'+seen+'</b> &nbsp;·&nbsp; ':'')+(s.pin?'<b>Pinned</b> &nbsp;·&nbsp; ':'')+(s.error||(pad?cap('RT')+' '+action:key('Click',action))+(extra?' &nbsp;·&nbsp; '+extra:''))
  write('build-action',prompt)
  if(pad){
   const guide=(k,text)=>'<span>'+k.split(' ').map(cap).join('')+' '+text+'</span>'
@@ -127,28 +134,15 @@ export function buildHUD(g,write,stock,pad){
    guide('Y','Pieces'),guide('LB RB','Cycle'),guide('LT','Fine aim'),guide('L3',s.pin?'Unpin':'Pin'),
    turn&&guide('X','Turn'),group==='edge'&&guide('X','Edge'),style&&guide('Left',style==='paint'?'Paint':'Material'),
    h&&(storeyed(h)||group==='roof')&&guide('Right','Storey'),
-   t?.old&&guide('Down','Copy'),!group&&(s.pin?guide('Pad','Nudge'):guide('Left','Snap')),
+   seen&&guide('Down','Copy'),!group&&(s.pin?guide('Pad','Nudge'):guide('Left','Snap')),
    supports&&!s.pin&&guide('Right','Trestles'),supports&&adjustable&&!s.pin&&guide('Up Down','Height')
   ].filter(Boolean).join(''))
  }else write('build-keys',[
   key('Wheel',h?'Piece':'Plan'),key('F',s.pin?'Unpin':'Pin'),!group&&s.pin&&key('Arrows','Nudge'),turn&&key('R','Rotate'),group==='edge'&&key('R','Edge'),style&&key('Q',style==='paint'?'Paint':'Material'),
   h&&(storeyed(h)||group==='roof')&&key('E','Storey'),
-  t?.old&&key('MMB','Copy'),!group&&key('Z',s.snap?'Snap on':'Snap off'),supports&&key('T','Trestles'),
+  seen&&key('C / MMB','Copy'),!group&&key('Z',s.snap?'Snap on':'Snap off'),supports&&key('T','Trestles'),
   supports&&adjustable&&key('[ ]','Height')
  ].filter(Boolean).join(''))
 }
 
-// Holding the button lays on along a row: the same piece, the same way round, on
-// every free place the sight passes. It never replaces anything by itself.
-export function layOn(g,down,place){
- const s=g.survey,h=s?.house
- if(g.mode!=='survey'||!s.first||s.palette||!down||s.pin||!h)return s&&(s.run=null)
- const a=!h.base&&h.target?.action,edge=a&&type(h)==='edge',b=a&&g.w.province.builds.find(b=>b.id===a.id)
- const at=h.base?s.ghost&&s.ghost.x+'/'+s.ghost.z:a&&a.id+a.slot,way=edge&&b?(b.r+ +a.slot[2])%2+a.slot[1]:''
- const now=performance.now()
- if(!s.run||s.run.kind!==h.kind)return s.run={kind:h.kind,way,next:now+260,done:new Set([at]),last:h.base&&s.ghost&&{x:s.ghost.x,z:s.ghost.z}}
- if(!at||s.error||s.run.done.has(at)||way!==s.run.way||now<s.run.next||a&&b?.joinery?.[a.slot])return
- // A floor goes on from the last bay laid, not wherever the eye wanders.
- if(h.base){const l=s.run.last;if(!l||Math.abs(Math.abs(s.ghost.x-l.x)+Math.abs(s.ghost.z-l.z)-3)>.1)return;s.run.last={x:s.ghost.x,z:s.ghost.z}}
- s.run.done.add(at);s.run.next=now+120;place()
-}
+export {layOn} from './buildAim.js'

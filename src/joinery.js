@@ -140,6 +140,7 @@ export function houseCommand(g,k,render){
     s.rise=k==='trestles'?0:Math.max(0,Math.min(h.kind==='block'?10:16,s.rise+(k==='raise'?1:-1)))
   }else if(k.startsWith('join-')){
     const [,what,value]=k.split('-')
+    if(what==='tool'||what==='up')delete h.copiedHeight
     if(what==='tool'){
       if(h.base&&!bases[value]){
         const dist=b=>Math.hypot(b.x-s.x,b.z-s.z)
@@ -290,7 +291,7 @@ function preview(g,h,target){
     const key=[b.id,h.kind,b.joinRev,Math.floor(performance.now()/300)].join()
     if(h.guessed!==key){h.guessed=key;h.guess=roofGuess(bays(near(builds,b)),b,h.kind)}
     if(!h.turned)turn=(b.r+h.guess.r)&3
-    at=Math.max(isLong(h.kind)?0:1,Math.min(storeys,h.guess.at+h.raise));h.shown=turn
+    at=h.copiedHeight??Math.max(isLong(h.kind)?0:1,Math.min(storeys,h.guess.at+h.raise));h.shown=turn
   }
   const action={id:b.id,rev:b.joinRev||0,was:b.joinery?.[slot]?.kind||'',slot,kind:h.kind,r:(turn-b.r+4)%4,
     mat:edge?h.wall:h.roof,paint:h.paint,...at!==undefined&&{at}}

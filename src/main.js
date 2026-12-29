@@ -766,7 +766,7 @@ function pose(){
 function trigger(k){
  if(g.mode==='survey'){
   const s=g.survey
-  if(k==='build-copy')return samplePiece(g,trigger)
+  if(k==='join-copy'||k==='build-copy')return samplePiece(g,trigger)
   if(k==='house'||k.startsWith('choose-')||k.startsWith('join-tool-')||k==='join-next'||k==='join-prev')s.pin=null
   if(k==='rotate'&&s.first&&s.house?.target?.action.slot.startsWith('e')){
    if(!s.pin)pinPlan(g)

@@ -364,6 +364,7 @@ export function post(k,[level,,style,h,sa,sc],paint,corner){
   }
   return
  }
+ if(style==='jamb'){k.box('wood',dark,0,top/2,0,.41,top,.41,'ud');return}
  if(style==='stone'){
   const n=max(1,round(top/.305)),d=top/n
   for(let i=0;i<n;i++){const w=i%2?.47:.41;k.box('stone',quoins[i%4],0,d*(i+.5),0,w,d-.012,w)}

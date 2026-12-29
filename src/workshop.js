@@ -10,7 +10,7 @@ import {icon} from './icons.js'
 import {goods} from '../shared/rules.js'
 import {at} from '../shared/foundation.js'
 import {atStation,comfort,count,duration,firstSpace,furniture,learned,materials,missing,placementError,
- costOf,needOf,gradeIn,prerequisites,reach,recipes,snap,tech,timed,usable,useError} from '../shared/workshop.js'
+ costOf,needOf,gradeIn,prerequisites,reach,storeysOf,recipes,snap,tech,timed,usable,useError} from '../shared/workshop.js'
 import {BEST,grades} from '../shared/armour.js'
 import {wares} from '../shared/market.js'
 import {studio} from './workshopStudio.js'
@@ -49,7 +49,7 @@ export function createWorkshop(g,{send,note,pose,mode,resume}){
  const aboard=()=>typeof baseId==='string'&&baseId.startsWith('cabin:')
  const q=()=>aboard()?localPlayer(g.p):g.walker
  const ws=()=>g.w.workshop||blanks
- const buildings=()=>aboard()?(inRoom(g.p.ship,q())?[cabinBase(g.p.ship)]:[]):g.w.province.builds.filter(b=>reach(b,q())).sort((a,b)=>distance(a,q())-distance(b,q()))
+ const buildings=()=>aboard()?(inRoom(g.p.ship,q())?[cabinBase(g.p.ship)]:[]):g.w.province.builds.flatMap(storeysOf).filter(b=>reach(b,q())).sort((a,b)=>distance(a,q())-distance(b,q()))
  function crew(){
   return [q(),...(g.players||[]).filter(p=>p.id!==g.p.id&&(!aboard()||p.ship?.id===g.p.ship.id)).map(p=>aboard()?localPlayer(p):p.travel).filter(Boolean)]
  }
