@@ -6,7 +6,7 @@ import {each,rails,wheelOff,washing,garden,woodstack,frameHouse,lean} from './wa
 import {living,weeds} from './wayside.js'
 
 const paint=[0xb04c32,0xc7ac79,0xf2e6c8,0x889f96,0x8091a3,0xd8c5ac]
-const wall=s=>s.log?(s.seed%2?grey:peeled)[0]:paint[s.seed%paint.length]
+const wall=s=>s.land.id==='rose'?0xd88d88:s.land.id==='mackey'?0xeedfc5:s.log?(s.seed%2?grey:peeled)[0]:paint[s.seed%paint.length]
 const ridge=s=>1.65+.25*(s.seed%4)
 export function distant(b,s){
  const H=s.house,{w,d,h}=H,m=b.at(H.x,H.y,H.z),X=w/2+.45,Z=d/2+.5
@@ -198,6 +198,10 @@ function* yard(kit){
  if(k==='school'){
   blackboard(n.at(0,0,-.7),seed)
   for(const f of sides)bench(n,f*1.51,0,.72,Math.PI,2.22)
+ }else if(k==='brickworks'){
+  kiln(n.at(-1.56,0,0),true)
+  each(9,j=>each(6,i=>n.box('brick',j%2?0x9e503b:0xb35d4b,.33+.45*i,j*.18-.04,0,.435,.174,2.1)))
+  n.put('wheelbarrow',1.3,0,1.56,.32,1)
  }else if(s.land.id==='twelve-axes'){
   frame(n,0,0,5.61,2.12,oak)
   n.box('oak',grey[1],0,1,0,5.62,.19,.15)
@@ -420,7 +424,13 @@ function sled(b,s){
 
 function roadside(kit){
  const {b,ground,site:s}=kit,{seed,dye,land:t}=s,k=t.kind
- if(t.id==='the-little-switch'){
+ if(k==='cairn'){
+  for(let i=0;i<7;i++)boulder(b,0,.14+.27*i,0,1.7-.19*i,.48,1.41-i*.15,{seed:seed+i,a:i*.83})
+ }else if(k==='quarry'){
+  each(3,j=>each(4-j,i=>b.box('rock',t.id==='mica'?0xa5a883:0xb4a39e,(i-1.5+j*.54)*.91,j*.48,j*-.46,.89,.47,.92)))
+  b.put('pick',.2,.48,.3,.32,1)
+  b.put('bucket',1.38,0,.91,.2,1.02)
+ }else if(t.id==='the-little-switch'){
   for(const f of sides){
    b.beam('plain',iron,[-2,.14,f*.23],[2,.14,f*.23],.057)
    b.beam('plain',iron,[0,.14,f*.23],[1.67,.14,1.12+f*.23],.057)
@@ -446,6 +456,16 @@ function roadside(kit){
   each(4,i=>b.box('oak',grey[i],-.87+i*.58,.46,0,.37,.1,2.21))
   b.put('sack',-.81,.56,0,0,.87)
   b.put('pick',.24,.56,0,.24,1)
+  if(t.id==='holder'){
+   for(const f of sides)b.beam('oak',grey[0],[1.24*f,.27,-.91],[.65*f,2.96,-.35],.16)
+   b.box('oak',grey[1],0,2.82,-.35,2.13,.19,.17)
+   wheelOff(b,0,2.47,-.22,.39,{spokes:7})
+   b.cord([[.36,2.86,-.22],[.36,.21,-.22]],.024)
+  }else if(t.id==='clay'){
+   each(8,i=>b.box('rock',i%2?0xd5b18d:0x985e45,.61,.57+i*.104,-.43,1.38,.103,.65))
+  }else if(t.id==='fright'){
+   each(8,i=>boulder(b,1.18+hash(i,4),.16,.91-hash(i,3),.54,.57,.62,{seed:i,tint:0x893627,moss:0}))
+  }
  }else if(k==='hide'){
   for(const f of sides){
    b.box('oak',grey[1],f*1.31,0,0,.12,2.16,1.62)
@@ -614,7 +634,13 @@ function find(kit){
   }else woodstack(b,0,0,0,0,3,{seed})
  }
  else if(k==='outcrop'){
-  each(4,i=>boulder(b,(i-1.5)*.85,.31,hash(i,seed)-.5,1.86,1.3+hash(seed,i),1.3,{seed:seed+i,tint:[0x9c8c7b,0x827979,0xc59b80,0xa59a8d][i]}))
+  const colour={vernon:0xddd1b9,apatite:0x93ac75,musky:0x82726d,blue:0x78889c,westbay:0xa6998a}[t.id]
+  each(4,i=>boulder(b,(i-1.5)*.85,.31,hash(i,seed)-.5,1.86,1.3+hash(seed,i),1.3,{seed:seed+i,tint:colour||[0x9c8c7b,0x827979,0xc59b80,0xa59a8d][i]}))
+  if(colour){
+   const sample=b.at((seed%3-1)*.64,0,1.17,.19)
+   sample.box('oak',grey[1],0,0,0,1.07,.12,.45)
+   for(const f of sides)boulder(sample,.25*f,.21,0,.38,.27,.31,{tint:colour,moss:0,seed:seed+f})
+  }
  }else if(k==='wheel'){
   b.put('stump',0,-.06,-.16,.25,1.23)
   wheelOff(b,0,0,.28,.81,{lie:.17,tone:dye,spokes:9+seed%5})

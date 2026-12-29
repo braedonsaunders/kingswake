@@ -3,13 +3,14 @@ import {room,block} from './plan.js'
 import {levelled} from './wayPlans.js'
 
 // Keep unpublished leads out of the chart as the roads open.
-export const landCount=250
+export const landCount=275
 const open=landPlaces.slice(0,landCount)
 const base={x:0,z:0}
 const labels={post:'Letter post',bear:'Bear sign',survey:'Lot line',rack:'Shoe rack',house:'Road house',line:'Washing line',yard:'Timber yard',camp:'Bush camp',outcrop:'Exposed rock',stack:'Cordwood',antler:'Shed antler',pail:'Whitewash',wheel:'Lost wheel'}
 const hands=new Set('Della Ivy Lo Fern Bess Vi Alma Clara Molly Nora Dot Polly Ida Alice Winnie May Cora Elly Flo Jane Dinah Miss Ruth Bea Jenny Addie Lettie Eda Adèle Edie Mina Romy Nell'.split(' '))
 const tones=[0x79423a,0x315f65,0x975729,0x3a5844,0x654560,0x405877,0x88492c]
 const replies={
+ muskrat:'A still patch among the reeds. Watch for the first ripple. The longer you sit, the more you see.',
  'two-tall-men':'Six feet four, and six feet nine. Somebody has added “Take off the hat and try again.”',
  crosswind:'The top one points west, the bottom one east. A pencil note says to split the difference.',
  'high-seat':'A little more light gets through the branches up here. The seat has been worn smooth by somebody else’s trousers.',
@@ -28,7 +29,7 @@ function talk(t){
  const choice={say:to&&!lead?'Copy the directions in the margin':a.label,to:'done',cost:a.type==='work'?a.need:undefined,give:a.give,once:a.once,
   heard:to&&['land.'+to.id],sound:({smithy:'hammer',yard:'saw',mill:'saw',chest:'chest',line:'cloth',well:'coin',wheel:'creak',stack:'chop'})[k]||'page'}
  const result=to?'You mark <b>'+to.name+'</b> on the chart.':a.type==='bed'?'“Through the door, on your left. Leave the coverlet.”':a.type==='view'?replies[t.id]:a.type==='work'?'The work is done. You take your share.':'You stow it away.'
- const story=(t.invented?'':'<i>'+(t.community?'◆ ':'')+t.year+'</i><br>')+t.text
+ const story=t.invented?t.text:'<i>'+(t.community?'◆ ':'')+t.year+'</i><br>'+t.text+(p?'<br><br><i>In the game</i>':'')
  return {name:p?p.name+', '+p.trade:t.name,nodes:{first:{text:story+(p?'<br><br>“'+p.say+'”':''),choices:[{...choice,...(a.type==='view'?{heal:10}:{})},{say:'Leave.',leave:true}]},done:{text:result,end:true}}}
 }
 function watchDeck(s){
@@ -46,7 +47,7 @@ function plan(t,i){
   ...levelled(t,big?20:6,big?18:5,{fall:big?4:3}),dirt:big?[[0,2,0,8,1.5],[-4,3.5,5,3.5,2.2]]:[[0,0,0,2,.75]],gate:t.distance<60?[0,big?8:2,big?1.45:.68]:null,
   rooms:[],floors:[],solids:[],folk:[],marks:[]}
  if(!big){
-  const [w,d,h]=({sack:[1.16,1.01,1.2],steps:[2.32,2.16,1.32],pit:[3.24,2,1.2],hide:[2.9,1.92,2.29],platform:[3.76,1.72,1.2],frame:[3.86,.32,2.7],walk:[3.76,1.72,1.2],crib:[3.4,1.9,1.04],gear:[2,.8,1.92],sugar:[1.9,1.8,1.32],sleigh:[3.86,1.56,.94],tower:[2.32,2.52,6],stall:[2.6,1,2.5],slate:[2.5,.26,2.1],pump:[2.1,.7,1.74],kiln:[3.1,3.1,2.6],hoist:[2.8,1.7,3],camp:[3.5,1.3,1],gate:[3.2,.32,1.76],bog:[3.65,1.65,.32],foundation:[3.8,2.18,.82],slide:[3.84,1.84,1.6],target:[1.48,.34,2.16],bench:[2.65,.58,.64],stump:[.85,.8,.7],wagon:[3.4,1.75,1.55],well:[1.7,1.7,2],stack:[3,.85,1.3],outcrop:[3.5,2,1.5],line:[4,.15,2],rack:[3,.28,1.5],bear:[2.2,.82,1.65],chest:[1.3,.8,.8],antler:[.62,.56,.5],wheel:[1.6,.45,1.4],pail:[2.5,.32,1]})[k]||[.6,.55,2.3]
+  const [w,d,h]=({quarry:[3.78,1.94,1.82],cairn:[1.66,1.41,1.93],sack:[1.16,1.01,1.2],steps:[2.32,2.16,1.32],pit:[3.24,2,1.2],hide:[2.9,1.92,2.29],platform:[3.76,1.72,1.2],frame:[3.86,.32,2.7],walk:[3.76,1.72,1.2],crib:[3.4,1.9,1.04],gear:[2,.8,1.92],sugar:[1.9,1.8,1.32],sleigh:[3.86,1.56,.94],tower:[2.32,2.52,6],stall:[2.6,1,2.5],slate:[2.5,.26,2.1],pump:[2.1,.7,1.74],kiln:[3.1,3.1,2.6],hoist:[2.8,1.7,3],camp:[3.5,1.3,1],gate:[3.2,.32,1.76],bog:[3.65,1.65,.32],foundation:[3.8,2.18,.82],slide:[3.84,1.84,1.6],target:[1.48,.34,2.16],bench:[2.65,.58,.64],stump:[.85,.8,.7],wagon:[3.4,1.75,1.55],well:[1.7,1.7,2],stack:[3,.85,1.3],outcrop:[3.5,2,1.5],line:[4,.15,2],rack:[3,.28,1.5],bear:[2.2,.82,1.65],chest:[1.3,.8,.8],antler:[.62,.56,.5],wheel:[1.6,.45,1.4],pail:[2.5,.32,1]})[k]||[.6,.55,2.3]
   if(k==='hide'){
    s.solids.push(block(base,0,-.8,2.7,.12,1.52))
    for(const f of [-1,1])s.solids.push(block(base,1.31*f,0,.14,1.65,2.16),block(base,f*1.01,.78,.62,.12,1.36))
