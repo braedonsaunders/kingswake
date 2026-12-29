@@ -1,5 +1,6 @@
 import {hideouts} from '../shared/marches.js'
 import {sizes} from '../shared/outlaws.js'
+import {hunts,patrolAt} from '../shared/patrols.js'
 import {coves,captainAt} from '../shared/anchorages.js'
 import {privateIce} from './iceHulls.js'
 import {easternLimit} from '../shared/mattawa.js'
@@ -621,6 +622,14 @@ export function mapTools(chart){
     }
    }
   }
+  if(!mini)for(const r of hunts)if(game.p.hunts?.[r.id]){
+   const off=game.w.fleet.hunts?.[r.id]?.lost[0],live=game.w.fleet.enemies.find(e=>e.hunt===r.id&&!e.post)
+   const q=live||patrolAt(r,game.w.time),x=sx(q.x),y=sz(q.z)
+   const name=r.name+' · '+(off?'Defeated':live?.iced?'Frozen in':live?'In sight':q.speed?'Expected course':'At anchor')
+   if(!live&&!off)vessel(x,y,q.yaw,1.5*grow,red)
+   if(x>0&&y>0&&x<width&&y<height)text(name,x,y-16,cream,'600 16px "Barlow Condensed"')
+   contact(q,name,live?'enemy':off?null:'hunt',live?.id||r.id)
+  }
   for(const site of coves)if(game.p.havens?.[site.id]){
    const state=game.w.fleet.havens?.[site.id],present=site.berths.filter((_,i)=>!state?.lost[i]).length
    const x=sx(site.x),y=sz(site.z),name=site.name+' · '+(present?(state?.lost[0]?'Captain defeated':captainAt(site,state?.round||0))+' · '+present+' ships':'Empty')
@@ -628,7 +637,7 @@ export function mapTools(chart){
    if(!mini&&x>0&&y>0&&x<width&&y<height)text(name,x,y-15,cream,'600 16px "Barlow Condensed"')
    contact(site,name)
   }
-  if(!privateIce(game))for(const enemy of game.w.fleet.enemies){if(enemy.haven&&!game.p.havens?.[enemy.haven])continue;if(mini)dot(sx(enemy.x),sz(enemy.z),4,red);else vessel(sx(enemy.x),sz(enemy.z),enemy.yaw,1.6*grow,red);contact(enemy,enemy.name,'enemy',enemy.id)}
+  if(!privateIce(game))for(const enemy of game.w.fleet.enemies){if(enemy.haven&&!game.p.havens?.[enemy.haven]||enemy.hunt&&!game.p.hunts?.[enemy.hunt])continue;if(mini)dot(sx(enemy.x),sz(enemy.z),4,red);else vessel(sx(enemy.x),sz(enemy.z),enemy.yaw,1.6*grow,red);contact(enemy,enemy.name,'enemy',enemy.id)}
   for(const q of game.w.fleet.wrecks){const x=sx(q.x),y=sz(q.z);if(mini)dot(x,y,3,gold);else{const k=6*grow;for(const [w,col]of [[6,'#1d1206'],[3,gold]]){line(x-k,y-k,x+k,y+k,col,w);line(x+k,y-k,x-k,y+k,col,w)}}}
   for(const o of mates(game)){
    const at=whereabouts(o);if(!at||at.ship&&privateIce(game))continue

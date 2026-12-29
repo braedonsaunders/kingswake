@@ -1161,7 +1161,7 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
    const others=[...g.players.filter(p=>p.ship?.id===p.id&&p.id!==s.id&&!p.travel&&p.ship.active).map(p=>p.ship),...enemies()]
    let built=false
    for(const o of others)if(range(s,o)<1650){
-    if(o.haven&&!marks.has(o.id)){if(built)continue;built=true}
+    if((o.haven||o.hunt)&&!marks.has(o.id)){if(built)continue;built=true}
     ships.push(position(o,dt))
    }
   }

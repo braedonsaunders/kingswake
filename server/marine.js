@@ -98,7 +98,7 @@ function witnessed(world,p,s){
 }
 // raw: what the same shot does to a person, for the boats where that matters.
 export function damageBoat(world,p,hit,n,fire=false,raw,arrow){
- if(!p||world.alone||!hit||!(n>0))return false
+ if(!p&&!hit?.pirate||world.alone||!hit||!(n>0))return false
  if(hit.s.type==='raider')return hurtBoat(world,p,hit,n,{raw,fire,arrow,ball:raw===undefined&&n>15})
  const {s}=hit,{w}=world,v=w.province,now=w.time
  const all=v.damageAtSea??={},max=s.type==='steamer'?495:s.type==='moored'?225:Math.round(18+s.L*3.8)
@@ -106,7 +106,7 @@ export function damageBoat(world,p,hit,n,fire=false,raw,arrow){
  if(d.sunk!=null)return false
  const first=!(d.hit>now-9)
  if(!(d.fled>now-80))d.fled=now
- Object.assign(d,{x:s.x,y:s.y,z:s.z,yaw:s.yaw,L:s.L,B:s.B,id:s.id,own:s.own,side:(hit.x-s.x)*cos(s.yaw)+(hit.z-s.z)*sin(s.yaw)>0?1:-1,hit:now,by:p.id,returns:now+600})
+ Object.assign(d,{x:s.x,y:s.y,z:s.z,yaw:s.yaw,L:s.L,B:s.B,id:s.id,own:s.own,side:(hit.x-s.x)*cos(s.yaw)+(hit.z-s.z)*sin(s.yaw)>0?1:-1,hit:now,by:p?.id||0,returns:now+600})
  if(fire){d.burn=now+12;d.next=now+1}
  d.damage=Math.min(max,d.damage+ceil(n))
  const sink=d.damage>=max
@@ -114,8 +114,8 @@ export function damageBoat(world,p,hit,n,fire=false,raw,arrow){
   d.sunk=now;d.returns=now+(s.type==='rowboat'||s.type==='moored'?120:2*day)
   cargo(world,s);evacuate(world,s)
  }
- if((first||sink)&&(hit.ram?s.of!==p.id:witnessed(world,p,s)))reportCrime(world,p,s,sink?'sinking':'piracy',sink?22:6,sink?3:2)
- if(first||sink)world.msg(s.name+' · '+(sink?'Sinking':s.crew?'“Get down!”':'Hull hit')+' · '+(max-d.damage)+' / '+max,sink?'splash':'wood',p.id)
+ if(p&&(first||sink)&&(hit.ram?s.of!==p.id:witnessed(world,p,s)))reportCrime(world,p,s,sink?'sinking':'piracy',sink?22:6,sink?3:2)
+ if(p&&(first||sink))world.msg(s.name+' · '+(sink?'Sinking':s.crew?'“Get down!”':'Hull hit')+' · '+(max-d.damage)+' / '+max,sink?'splash':'wood',p.id)
  return true
 }
 export function seaShot(world,shot){

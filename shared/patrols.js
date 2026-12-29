@@ -1,0 +1,28 @@
+import {offset,bearing,range,wrap} from './navy.js'
+import {isNight} from './talk.js'
+import {day} from './traffic.js'
+
+// A straight run each way, with a half circle at either end. These reaches
+// were sounded on both sides of the shipping lanes, including the turns.
+export const hunts=[
+ ['night','Ada Wick','heron',-20700,715,-15100,887,10,28,'A smuggler runs dark between West Reach and Elmwatch. Look for the wake after dusk.'],
+ ['raid','Jacob Pike','brig',-2586,-7790,-5478,310,7,50,'A deserter is stripping the Brinecourt traders. Save one and ask for your share.'],
+ ['gold','Grubb’s Payroll','barge',18399,4966,27257,8536,3.2,115,'Grubb pays his crews in silver. Two escorts guard the pay barge off Pinefast.'],
+ ['toll','Martha Gate','schooner',36616,3447,37255,3433,5,65,'A cutter blocks the narrows west of Bellsound. Run past her guns or take her.'],
+ ['queen','Captain Hester Crow','frigate',32707,-7198,27754,6429,8,150,'Hester Crow took three brigs with chain shot. Once your mast falls she turns in to ram.']
+].map(([id,name,hull,x,z,X,Z,speed,bounty,story],i)=>{
+ const end={x:X,z:Z},start={x,z},len=range(start,end),yaw=bearing(start,end)
+ return {id,name,hull,x,z,len,yaw,speed,bounty,story,phase:(i+1)*367}
+})
+export const huntById=new Map(hunts.map(r=>[r.id,r]))
+export function patrolAt(r,time,i=0){
+ const night=r.id==='night',t=time%day,elapsed=night?Math.floor(time/day)*840+Math.min(840,Math.max(0,t-1440)):time
+ const radius=43,arc=Math.PI*radius,half=arc+r.len
+ const u=(elapsed*r.speed+r.phase)%(2*half),back=u>=half,d=back?u-half:u
+ const a=Math.max(0,d-r.len)/radius,f=back?-1:1
+ const q=offset(r,-f*radius*Math.cos(a),-(back?r.len:0)-f*(Math.min(r.len,d)+radius*Math.sin(a)))
+ q.yaw=wrap(r.yaw+a+(back?Math.PI:0))
+ const speed=night&&!isNight(time)?0:r.speed,turn=d>r.len?speed/radius:0
+ const side=i===1?29:i===2?-29:0
+ return {...offset(q,side,i?27:0),yaw:q.yaw,speed:speed-side*turn,turn,sway:i?-27*turn:0}
+}

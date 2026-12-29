@@ -139,7 +139,7 @@ export function tickCoves(world){
   world.msg(c.name+' · '+c.bounty+' crowns for '+captainAt(c,f.havens[c.id].round)+'. '+c.story,'toll',p.id)
  }
 }
-function canHunt(world,s){
+export function canHunt(world,s){
  const p=world.active.get(s.id)
  return s.active&&s.hp>0&&p&&!unsold(p)&&specs(s).guns>0&&!s.shroud&&!s.racing&&!(world.helms.get(s.id)?.calm>world.w.time)
 }

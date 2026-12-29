@@ -136,7 +136,7 @@ export async function province(renderer,chart,g,api){
   // another ship casts off, avoiding two hulls flickering in place.
   fast.begin()
   const crewAtPier=helm.ashore?[g.p,...g.players.filter(p=>p.id!==g.p.id)]:[...g.players]
-  if(helm.ashore)for(const ship of g.w.fleet.enemies)if(ship.haven&&ship.hp>0)crewAtPier.push({ship,berthed:true})
+  if(helm.ashore)for(const ship of g.w.fleet.enemies)if((ship.haven||ship.hunt)&&ship.hp>0)crewAtPier.push({ship,berthed:true})
   for(const ship of g.w.province.berths||[])if(Math.hypot(ship.x-helm.x,ship.z-helm.z)<900)crewAtPier.push({ship,berthed:true})
   for(const p of crewAtPier){
    const s=p.ship

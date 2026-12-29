@@ -1,0 +1,132 @@
+import {hunts,huntById,patrolAt} from '../shared/patrols.js'
+import {day,laidUp} from '../shared/traffic.js'
+import {bearingIce} from '../shared/ice.js'
+import {vessel,range,nearest,specs,offset,wrap,bearing,clamp,boardable,loft} from '../shared/navy.js'
+import {prize,reward} from './goods.js'
+import {trafficNear,damageBoat} from './marine.js'
+import {canHunt} from './anchorages.js'
+
+const pace=new WeakMap()
+const near=(q,people,d)=>people.some(p=>range(q,p.travel||p.ship)<d)
+function sail(f,r,i,q,memory){
+ const e=vessel(-++f.seq,q,i?i===1?'swift':'gunscow':r.hull)
+ Object.assign(e.fit,{paint:r.id==='gold'?'ox':'night',crest:'star',deck:'falcon',battery:r.id==='queen'?'basilisk':'saker',
+  frame:r.id==='queen'?'beak':'cedar',rig:i?'lateen':'square'})
+ Object.assign(e,q,{hunt:r.id,post:i,active:true,anchor:!q.speed,name:i?i===1?'Farthing':'Florin':r.name,
+  company:i?2:1,quiet:true,unlit:r.id==='night',sail:q.speed?2:0,canvas:q.speed?.67:0,order:'steel'},memory)
+ f.enemies.push(e)
+ return e
+}
+// Only ships in sight or about to enter it need a full crew and a gunnery simulation.
+// A loaded save must never put a new ship in the middle of somebody's view.
+export function tickPatrols(world,players){
+ const {w,atlas}=world,{fleet:f,time}=w
+ if(!atlas.source||!world.active.size)return
+ const people=[...world.active.values()].filter(p=>p.travel||p.ship)
+ const last=pace.get(world)
+ if(!(last<=time&&time-last<1)){
+  pace.set(world,time)
+  const ice=laidUp(atlas,time),all=f.hunts??={}
+  for(const r of hunts){
+   let state=all[r.id]??={lost:{},saved:{}},q=patrolAt(r,time)
+   if(state.due<=time&&!near(q,people,2400)&&!f.enemies.some(e=>e.hunt===r.id))state=all[r.id]={lost:{},saved:{}}
+   const live=f.enemies.filter(e=>e.hunt===r.id)
+   for(const e of live)if(!near(e,people,2500)&&!e.lock){
+    state.saved[e.post]={id:e.id,hp:e.hp,rig:e.rig,crew:e.crew,mag:e.mag,missing:e.missing||0}
+    f.enemies.splice(f.enemies.indexOf(e),1)
+   }
+   if(ice||!near(q,people,2350)||near(q,people,1750))continue
+   for(let i=0;i<(r.id==='gold'?3:1);i++){
+    const at=patrolAt(r,time,i)
+    if(state.lost[i]||live.some(e=>e.post===i)||bearingIce(atlas,at.x,at.z))continue
+    sail(f,r,i,at,state.saved[i]);delete state.saved[i]
+   }
+  }
+  for(const p of people){
+   const q=p.travel||p.ship,book=p.hunts??={}
+   for(const e of f.enemies)if(e.hunt&&!book[e.hunt]&&range(q,e)<620){
+    book[e.hunt]=true
+    world.msg(huntById.get(e.hunt).name+' sighted. Course marked on the chart.','toll',p.id)
+   }
+   if(p.huntNotice>time||p.lastNotice>time+day-90||!atlas.ports.some(o=>range(q,o)<180))continue
+   const r=nearest(q,hunts.filter(o=>!book[o.id]))
+   if(!r)continue
+   book[r.id]=true;p.huntNotice=time+day
+   world.msg(r.name+' · '+r.bounty+' crowns. '+r.story,'toll',p.id)
+  }
+ }
+ for(const e of f.enemies)if(e.hunt&&e.hp>0&&!e.lock){
+  const r=huntById.get(e.hunt),at=patrolAt(r,time,e.post)
+  if(bearingIce(atlas,e.x,e.z)||bearingIce(atlas,at.x,at.z)){
+   e.iced=true;e.speed=e.turn=e.sway=e.sail=e.aimAt=0;e.anchor=true;continue
+  }
+  if(e.iced){delete e.iced;e.free=true}
+  if(e.free||boardable(e))continue
+  if(range(at,e)>6){e.free=true;continue}
+  Object.assign(e,at,{anchor:!at.speed,sail:at.speed?2:0,canvas:at.speed?.67:0,tactic:r.id==='night'&&!at.speed?'Lying low':'On passage'})
+  if(r.id==='raid'&&players.some(s=>canHunt(world,s)&&range(s,e)<900))ambush(world,e)
+ }
+}
+function ambush(world,e){
+ const {w}=world
+ if(e.nextRaid>w.time)return
+ e.nextRaid=w.time+1
+ const v=nearest(e,trafficNear(world,e).filter(q=>!q.own&&['trader','barge'].includes(q.type)&&!w.province.damageAtSea?.[q.key]?.sunk))
+ if(!v||range(v,e)>245)return
+ const f=w.fleet,d=range(e,v),speed=110,aim=offset(v,0,-v.speed*d/speed)
+ e.victim=v.key;e.nextRaid=w.time+9;e.tactic='Firing on a merchant'
+ f.shots.push({id:e.id,n:++f.seq,prey:v.key,bank:'deck',kind:'round',i:0,x:e.x,y:2,z:e.z,yaw:bearing(e,aim),age:0,v:speed,life:d/speed+.06,arc:loft('round',d),dmg:14})
+ for(const p of world.active.values())if(range(p.travel||p.ship,e)<700&&p.raidCall!==v.key){
+  p.raidCall=v.key;world.msg('A trader is under fire. Stop Jacob Pike before she sinks.','bell',p.id)
+ }
+}
+export function pirateShot(world,b){
+ if(b.alt>5)return false
+ const v=trafficNear(world,b).find(s=>s.key===b.prey)
+ if(!v||range(v,b)>v.B*.6)return false
+ return damageBoat(world,null,{s:v,x:b.x,z:b.z,pirate:true},b.dmg)
+}
+export function huntPrize(world,e,s){
+ const {w}=world,state=w.fleet.hunts[e.hunt],r=huntById.get(e.hunt)
+ state.lost[e.post]=true;state.due??=w.time+day*3
+ if(!s||s.id<0||e.post)return
+ const p=world.active.get(s.id)
+ if(!p)return
+ prize(world,s,r.bounty)
+ reward(world,p,{[e.hunt==='gold'?'ore':e.hunt==='night'?'cloth':'tools']:3+Math.floor(w.time/day)%4})
+ world.msg(r.name+' defeated. '+r.bounty+' crowns and cargo.','haul',p.id)
+ if(e.victim&&w.province.damageAtSea?.[e.victim]?.sunk==null){
+  reward(world,p,{gold:30,food:6})
+  world.msg('The trader signals thanks and sends 30 crowns and six rations.','success',p.id)
+ }
+}
+export function patrolOrders(world,e,targets,step){
+ if(e.iced)return []
+ if(boardable(e))return targets
+ const {time}=world.w,r=huntById.get(e.hunt),h=specs(e)
+ const s=nearest(e,targets.filter(q=>canHunt(world,q)&&range(e,q)<370&&!(e.hunt==='toll'&&q.tollUntil>time)))
+ if(e.hunt==='toll'&&s&&!e.warned){world.msg('Martha Gate demands 12 crowns. Pay, turn back or fight.','toll',s.id);e.warned=time+6}
+ const hurt=e.hp<h.hp*.55,run=e.hunt==='night'||e.hunt==='gold'&&!e.post
+ if(s&&(range(s,e)<(e.hunt==='night'?115:245)||e.hitAt||e.free)&&!(e.warned>time)){
+  e.free=true;e.anchor=e.quiet=false
+  if(!run&&!hurt)return [s]
+ }
+ if(!e.free)return []
+ e.aimAt=0
+ const home=patrolAt(r,time+2,e.post),d=range(e,home)
+ const harbour=offset(r,0,-r.len)
+ if(hurt&&range(e,harbour)<35){
+  Object.assign(e,{quiet:true,anchor:true,sail:0,speed:0,turn:0,sway:0,rig:20,tactic:'At anchor'})
+  return []
+ }
+ const fleeing=s&&(run||hurt)
+ if(!fleeing&&d<2&&Math.abs(wrap(e.yaw-home.yaw))<.35){e.free=false;e.quiet=true;return []}
+ const aim=hurt?bearing(e,harbour):fleeing?bearing(s,e):bearing(e,home)
+ const forward=offset({...e,yaw:aim},0,-65)
+ let a=world.atlas.height(forward.x,forward.z)<-3?aim:bearing(e,home)
+ if(!hurt&&e.hunt==='gold'&&!e.post)a=home.yaw
+ e.tactic=hurt?'Running for home':fleeing?'Trying to escape':'Returning to the lane'
+ e.anchor=false;e.sail=fleeing||d>65?3:1;e.oars=0
+ step(world,e,h,clamp(wrap(a-e.yaw)*2.5,-1,1))
+ return []
+}

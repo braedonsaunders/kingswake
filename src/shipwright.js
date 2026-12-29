@@ -1181,9 +1181,9 @@ export function model(s,detail=true,lamps){
     tears=stage
    }
    hurt.value=1-clamp(s.hp/k.hp,0,1)
-   cabin.emissiveIntensity=.12+1.5*(1-day)
+   cabin.emissiveIntensity=s.unlit?0:.12+1.5*(1-day)
    small.visible=far<110
-   fire.visible=day<.75
+   fire.visible=!s.unlit&&day<.75
    // A deck alight: three seats of fire that spread as the hull gives way.
    if(s.fire>0&&!pyre)root.add(pyre=burning([[-.18,-.2,.9,1.5],[.2,.06,1.15,1.9],[-.12,.24,.8,1.3]].flatMap(([x,z,w,h],i)=>
     blaze(x*k.B,deck.deck(x*k.B,z*2)+.05,z*k.L,w*(.7+k.B*.09),h*(.7+k.B*.08),{n:7,depth:1,sparks:true,halo:7-i}))))
@@ -1197,7 +1197,7 @@ export function model(s,detail=true,lamps){
    since+=dt;const shove=since<2.4?blow*Math.exp(-since*2.4)*cos(since*7.5):0
    root.rotation.set(pitch,-yaw,roll+shove,'YXZ')
    if(!whole&&s.hp>=k.hp){whole=true;for(const q of shots.value)q.w=0}
-   if(lamp)lamp.intensity=(.94+.035*sin(t*12)+.027*cos(t*7))*(1-day*.96)*(22+k.L*1.5)
+   if(lamp)lamp.intensity=s.unlit?0:(.94+.035*sin(t*12)+.027*cos(t*7))*(1-day*.96)*(22+k.L*1.5)
    if(glow){lamp.getWorldPosition(glow);lamps.move(glow.x,glow.y,glow.z,lamp.intensity,1)}
    sail(t,s,s.yard,helm,dt,worldTime);gear.update(s,t,dt);works?.update(s,t,dt,far);stow?.(s)
    for(const g of guns){
