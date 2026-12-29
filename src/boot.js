@@ -3,16 +3,15 @@
 // game runs in a frame of about that size, and the frame is enlarged to fill
 // the window. In there one pixel of the page is several of the screen, so
 // nothing is blurred and no measure anywhere has to know about it.
-import {frame as name,inside,zoom} from './zoom.js'
-const {max,min,ceil}=Math
+import {frame as name,inside,zoom,frameFit} from './zoom.js'
 const chosen=()=>{try{return +JSON.parse(localStorage.kwOptions||'{}').uiSize||100}catch{return 100}}
 function shell(){
  const frame=document.createElement('iframe'),{hash,search}=location
  frame.name=name;frame.title='Kingswake';frame.allow='fullscreen; gamepad; autoplay; clipboard-write; screen-wake-lock';frame.allowFullscreen=true
  const fit=()=>{
-  const k=min(4,max(.7,max(1,min(innerWidth/1440,innerHeight/810))*chosen()/100))
+  const {width,height,k}=frameFit(innerWidth,innerHeight,chosen())
   window.kwZoom=k
-  Object.assign(frame.style,{width:ceil(innerWidth/k)+'px',height:ceil(innerHeight/k)+'px',transform:k===1?'':`scale(${k})`})
+  Object.assign(frame.style,{width:width+'px',height:height+'px',transform:k===1?'':`scale(${k})`})
  }
  const enter=()=>{frame.focus();frame.contentWindow?.focus()}
  document.documentElement.classList.add('framed');document.body.replaceChildren(frame)
