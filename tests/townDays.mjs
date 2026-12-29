@@ -1,0 +1,35 @@
+// VITE_DIAG built game. Use the actual town transform, even when the shore moves.
+import assert from 'node:assert/strict'
+import {voyage,wait} from './harness.mjs'
+import {district} from '../shared/streets.js'
+import {yearStartFor} from '../shared/season.js'
+const shots=[],what=process.env.CASE||'stalls'
+const v=await voyage('townDays',({w,p,world,ashore})=>{
+ const d=district(world.atlas,world.atlas.ports.find(h=>h.id===(process.env.PORT_ID||'west')))
+ const shot=(label,t,x,y,z,X,Y,Z)=>{
+  const at=(x,y,z)=>{const a=d.world(x,z);return [a.x,y,a.z]}
+  shots.push({label,t,cam:[at(x,y,z),at(X,Y,Z)]})
+ }
+ if(what==='stalls'){
+  const f=d.front.list.find(p=>p.kind==='floating')
+  for(const [label,t] of [['noon',580],['closed',1680],['dawn',10]]){
+   if(f){const [u,z]=f.stalls[0],x=f.f*(f.q+u);shot(label,t,x+f.f*3,2.5,z+1,x,1.3,z)}
+   else{const {x,y,z}=d.lots.find(p=>p.type==='stall'&&p.local);shot(label,t,x+4,y+1.6,z+1,x,y+1.35,z)}
+  }
+ }
+ assert.ok(shots.length)
+ p.first={s:5};w.time=shots[0].t;w.yearStart=yearStartFor(w.time,7,5)
+ ashore(d.spawn.x,d.spawn.z,d.spawn.y,d.yaw)
+},{framed:true,width:1280,height:720,quality:'high',options:{resolution:'full'}})
+try{
+ await v.key('F2')
+ for(const s of shots){
+  await v.frame.evaluate(s=>{
+   kw.night.pose=c=>{c.position.set(...s.cam[0]);c.lookAt(...s.cam[1]);kw.w.time=s.t;return false}
+  },s)
+  await wait(s===shots[0]?3200:1800)
+  await v.snap(s.label)
+  if(what==='stalls')assert.ok(await v.frame.evaluate(closed=>kw.scenery.getObjectsByProperty('name',closed?'covers':'wares').some(m=>m.visible),s.label==='closed'))
+ }
+ assert.deepEqual(v.errors,[])
+}finally{await v.close()}

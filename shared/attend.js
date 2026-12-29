@@ -7,6 +7,8 @@ const {hypot,atan2,max,min,floor,ceil,cos,sin}=Math,DAY=2400
 const plans=new WeakMap(),step=4,easy=1.3,brisk=2.3
 export const downpour=.3
 export const hourOf=time=>{const h=((time%DAY)+DAY)%DAY;return h>2245?h-DAY:h}
+// The clock reads 06:12 at the start of a lake day.
+export const stallsOpen=time=>{const h=hourOf(time);return h>=-20&&h<1530}
 const facing=(x,z,tx,tz)=>atan2(x-tx,z-tz)
 // Where each of them could be, in town coordinates.
 function plan(d){

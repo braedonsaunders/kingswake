@@ -11,7 +11,7 @@ import {deck,prop,hoist} from './portsQuay.js'
 import {gate,wall,tower,monument} from './portsLandmarks.js'
 import {centrepiece} from './portsSquare.js'
 import {makeShelter} from './shelter.js'
-import {attend} from '../shared/attend.js'
+import {attend,stallsOpen} from '../shared/attend.js'
 import {atmosphere,softShadows,gulls} from './portsAir.js'
 import {moor} from './portsFleet.js'
 import {lettering,charter,millSails} from './portsCivic.js'
@@ -61,13 +61,18 @@ function* bake(group,d,parts,stage,materials,fx){
   yield
  }
  const made=b.finish(materials);group.add(made)
+ for(const k of ['wares','covers'])if(fx[k]){
+  const layer=fx[k].finish(materials)
+  layer.name=k;fx[k]=layer;made.add(layer)
+ }
  // The masonry and its parent never move. Bake world transforms once.
  // Animated fittings and the effects below stay on the regular update path.
  made.updateWorldMatrix(true,true)
  made.traverse(m=>{m.matrixAutoUpdate=false;m.matrixWorldAutoUpdate=false})
  // Nothing under that roof throws a shadow anybody will see, and the sun is not asked.
  if(parts[0]?.great)made.traverse(m=>{m.castShadow=false})
- for(const air of atmosphere(fx))group.add(air)
+ const {wares,covers,...lights}=fx
+ for(const air of atmosphere(lights))group.add(air)
 }
 function clear(group){
  group.traverse(m=>{
@@ -205,6 +210,11 @@ export function makePorts(scene,chart,quality='balanced'){
     const delta=w.center.distanceToPoint(w.point.set(eye.x,eye.z))
     const active=delta<w.range
     w.group.visible=active
+    if(active&&w.fx.wares?.isGroup){
+     const open=stallsOpen(g.w?.time??t)
+     w.fx.wares.visible=open
+     if(w.fx.covers)w.fx.covers.visible=!open
+    }
     if(!active&&delta>w.range*1.35&&w.job){
      clear(w.group);w.job=null;w.done=false;w.fx={}
     }

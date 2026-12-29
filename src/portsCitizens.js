@@ -10,7 +10,7 @@ import {streetRandom as seeded} from '../shared/streets.js'
 import {outfit as clothes} from './wardrobe.js'
 import {makePerson} from './people.js'
 import {rounds} from '../shared/rounds.js'
-import {hourOf} from '../shared/attend.js'
+import {hourOf,stallsOpen} from '../shared/attend.js'
 import {errand,put} from './errands.js'
 import {attend,partsOf,chooseGesture,gestures} from './greetings.js'
 import {visage,likeness} from './visages.js'
@@ -370,7 +370,7 @@ export function actor(site,i,palette,successor=0){
    group.rotation.y=stall.a
   }else if(stall){
    // A stall is shut at night. An inn is not.
-   if(!stall.host&&g?.w){const h=hourOf(g.w.time);if(h>1320+i*7%60||h<-40){group.visible=false;return}}
+   if(!stall.host&&!stallsOpen(now)){group.visible=false;return}
    // Whoever is spoken to over the bar leaves the glasses alone for a minute.
    group.rotation.y=stall.a+PI+(rag?0:.32*sin(t*.7+i))
   }else{

@@ -1,3 +1,4 @@
+import {display} from './portsMarket.js'
 // What stands in the water beside each harbour's quay: boathouses, a pond of
 // logs, houses on legs, a gun platform, a market of boats. Where one may walk
 // among them comes from shared/fronts.js; everything here is drawn to that.
@@ -350,8 +351,10 @@ const make={
     b.put('coil',U0(p,u-side*1.72),y,z+1.6,0,.55);b.cord(hang([x-f*.95,.55,z+2.2],[x-f*1.7,y+.05,z+2.3],.08,5),.016)
     // The counter, at the height of somebody standing on the float.
     m.box('oak',0xb8926a,0,.72,0,1.5,.06,3);for(const e of sides)m.box('oak',dark,0,.2,e*1.2,1.3,.52,.07)
+    for(const e of sides)display(m.at(0,0,0,e*PI/2),3.17,.88,2.15,.72)
+    const trays=m.fx.wares.at(m.x,m.y,m.z,m.a)
     const goods=[['apples','cabbage','carrots','pumpkin'],['trout','perch','fishbasket','pike'],['loaf','cheese','ham','pie'],['jar','pitcher','vase','bowl'],['handbasket','flowers','herbs','basket'],['grain','onion','potato','apples'],['books','frame','lantern','jug'],['pewter','goblet','plates','can']][i%8]
-    for(let k=0;k<11;k++){const g=goods[k%4],q=k%2?.34:-.34;m.put(g,q+(rng()-.5)*.14,.785+(g==='trout'||g==='perch'||g==='pike'?.07:0),(k-5)*.27,rng()*6,g==='trout'||g==='pike'?1.1:1.35)}
+    for(let k=0;k<11;k++){const g=goods[k%4],q=k%2?.34:-.34;trays.put(g,q+(rng()-.5)*.14,.785+(g==='trout'||g==='perch'||g==='pike'?.07:0),(k-5)*.27,rng()*6,g==='trout'||g==='pike'?1.1:1.35)}
     m.put('basket',0,.22,2.25,1,1.6);m.put('sack',f*.2,.18,-2.2,1,.8)
    }
    if(!s||s===1){

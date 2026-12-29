@@ -1,4 +1,4 @@
-import {sides,soot,oak,honey,iron,brass,lime,gilt,tau} from './portsMason.js'
+import {Mason,sides,soot,oak,honey,iron,brass,lime,gilt,tau} from './portsMason.js'
 import {streetRandom} from '../shared/streets.js'
 import {band,moulding,scale,norm} from './timbers.js'
 
@@ -15,6 +15,22 @@ const ale=[0x33675c,0xae5529,0x56888c,0x644054]
 const dyes=[0xbb4128,0xe5a636,0x70934a,0xe07429,0x682a3c,0x37828b]
 const harvest=['fruit','bread','fish','jars','cloth','candles','bowls','baskets']
 
+// Batch the whole ward together. Merchants take in their stock and
+// lace down a folded oilcloth without rebuilding the street at night.
+export function display(b,width,z,top,base){
+ const layer=k=>(b.fx[k]??=new Mason()).at(b.x,b.y,b.z,b.a)
+ const tarp=layer('covers')
+ const fold=(x,v)=>[x,top+(base-top)*v-.07*sin(PI*v)-.04*cos(x*4)*v,z+.16*v+.028*sin(13*x+v)]
+ for(const side of sides)for(let i=0;i<6;i++)band(tarp,'canvas',48,(j,k)=>{
+  const x=width*(j/48-.5),v=(i+k)/6
+  return [fold(x,v),norm([-.36*cos(13*x+v),.12,side]),x*.6,v,v>.96||v<.04?oak:0xa89571,.88+.09*sin(13*x+v)]
+ })
+ for(const t of [-.43,-.18,.18,.43]){
+  const x=width*t,p=fold(x,1)
+  tarp.cord([[x-.13,p[1]+.12,p[2]+.04],[x,base-.15,z-.13],[x+.13,p[1]+.12,p[2]+.04]],.015,honey,5)
+ }
+ return layer('wares')
+}
 export function market(b,p,l,stage){
  if(!stage)return
  const stock=p.local?wares[l.port.id]:harvest[p.trader%harvest.length]
@@ -51,6 +67,7 @@ export function market(b,p,l,stage){
    b.cord(Array.from({length:n+1},(_,i)=>{const t=i/n;return [x0+wide*t,2.33-drop*(.72+.42*sin(t*PI)),1.424+.012*sin((x0+wide*t)*5)]}),.0085,gilt,4)
   }
   for(let i=0;i<=8;i++){const x=-1.96+3.92*i/8;b.cord([[x,2.36,1.38],[x,2.24,1.15],[x+.02,2.36,1.02],[x,2.38,1.3]],.008,0xffffff,4)}
+  b=display(b,3.55,1,2.3,.76)
   for(let i=0;i<4;i++){
    const x=(i-1.5)*.812
    // Linen over straw, turned up at the edges.
@@ -65,6 +82,7 @@ export function market(b,p,l,stage){
  const x=p.a>0?1.51:-1.51
  b.tube('plain',iron,[[x,2.03,.52],[x,2.52,.52]],.007,5)
  b.lamp(x,2.05,.52,.95,{glow:1.6})
+ b=(b.fx.wares??=new Mason()).at(b.x,b.y,b.z,b.a)
  for(let j=0;j<4;j++){
   const m=b.at((j-1.5)*.812,.987,.577)
   if(stock==='arms'||stock==='silver')forge(m,j,stock==='arms')
