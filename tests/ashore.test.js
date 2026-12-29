@@ -38,3 +38,15 @@ test('two ships never lie in one slip, however the save was left',()=>{
  const all=[p.ship,...p.ships].filter(s=>harbour(game.w.province,s.port)&&!s.waiting)
  assert.equal(new Set(all.map(s=>s.port)).size,all.length);assert.notEqual(a.port,b.port);assert.ok(was)
 })
+
+test('opening the shipyard and closing it returns you to where you were standing',()=>{
+ const game=new World(),p=game.add('gus','Gus')
+ p.first={s:9};p.ship.active=false;p.ship.port='west'
+ const spot={x:-22164,y:4.2,z:-437,yaw:1.3,pitch:-.1,steps:5}
+ p.travel={...spot};p.district='west'
+ game.action(p,{type:'expedition',op:'yard'})
+ assert.equal(p.atYard,true);assert.equal(p.travel,null)
+ game.action(p,{type:'expedition',op:'land',port:'west'})
+ assert.equal(p.atYard,false);assert.ok(p.travel)
+ assert.equal(p.travel.x,spot.x);assert.equal(p.travel.z,spot.z);assert.equal(p.travel.yaw,spot.yaw)
+})

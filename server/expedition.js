@@ -74,7 +74,7 @@ export function expedition(world,p,a){
    p.travel=boardPoint(g)
    welcomeAboard(world,p)
   }
-  p.atYard=false;p.walkAt=world.w.time;p.walkCredit=2;p.guard=p.aim=false
+  delete p.yardFrom;p.atYard=false;p.walkAt=world.w.time;p.walkCredit=2;p.guard=p.aim=false
   p.district=townAt(chart,p.travel.x,p.travel.z)?.port.id||''
   return send()
  }
@@ -91,11 +91,14 @@ export function expedition(world,p,a){
   p.travel=null
   fleet.navyAction(world,p,{op:'depart',port:s.port,rev:a.rev})
   if(!s.active){p.travel=q;return send()}
-  p.atYard=false;p.district='';p.guard=p.aim=false
+  delete p.yardFrom;p.atYard=false;p.district='';p.guard=p.aim=false
   return world.emit({type:'expedition',only:p.id,travel:null,district:'',atYard:false,sailed:s})
  }
  if(a.op==='yard'){
   if(s.eta||s.waiting)return send()
+  const q=p.travel
+  if(q&&!q.deck&&!q.row&&!q.swim)p.yardFrom={port:s.port,rev:s.rev,x:q.x,y:q.y,z:q.z,yaw:q.yaw,pitch:q.pitch||0,...(q.aboard?{aboard:true}:{}),...(q.gang?{gang:true}:{})}
+  else delete p.yardFrom
   p.district='';p.travel=null;p.atYard=true;p.guard=false
   send();return
  }
@@ -103,16 +106,19 @@ export function expedition(world,p,a){
   if(p.travel)return send()
   let point
   if(s.active){
+   delete p.yardFrom
    if(!fleet.canLand?.(world,p))return notify('Drop anchor clear of danger near a shore')
    point=findBeach(chart,s)
    if(!point)return notify('No sheltered landing here. Move within 60 m of shore.')
   }else{
    const port=fleet.portOf(world,s.port)
    if(!port||a.port&&a.port!==s.port)return notify('First sail to that port')
-   point=port.own?planks(port):district(chart.source,port).spawn
+   const back=p.yardFrom;delete p.yardFrom
+   if(back&&back.port===s.port&&(!back.aboard||back.rev===s.rev)){const {port:_p,rev:_r,...saved}=back;point=saved}
+   else point=port.own?planks(port):district(chart.source,port).spawn
   }
   if(!p.first&&!s.active&&s.port==='west'&&!(s.total>40))p.first={s:0}
-  p.travel={...point,pitch:0,steps:0}
+  p.travel={pitch:0,...point,steps:0}
   p.atYard=false
   p.district=townAt(chart,point.x,point.z)?.port.id||''
   // Nobody comes up a pier with a drawn sword, unless he means it.
