@@ -56,7 +56,8 @@ const v=await voyage('together-'+place+'-'+delay,async({world,p,w})=>{
   s=[...siteById.values()].find(s=>s.settle?.id===place)
   // Whoever is standing out of doors, with room to stand in front of them.
   const {personAt}=await import('../shared/settle/kit.js'),{siteBlocked}=await import('../shared/sites.js')
-  const out=s.settle.people.map(o=>({o,at:personAt(s,o,730)})).filter(({at})=>!at.hidden&&!at.indoors&&!at.moving).map(({o,at})=>({o,x:s.x+s.c*at.x+s.n*at.z,z:s.z-s.n*at.x+s.c*at.z}))
+  for(let i=0;i<20&&s.settle.people.filter(o=>{const at=personAt(s,o,w.time+30);return !at.hidden&&!at.indoors&&!at.moving}).length<3;i++)w.time+=50
+  const out=s.settle.people.map(o=>({o,at:personAt(s,o,w.time+30)})).filter(({at})=>!at.hidden&&!at.indoors&&!at.moving).map(({o,at})=>({o,x:s.x+s.c*at.x+s.n*at.z,z:s.z-s.n*at.x+s.c*at.z}))
   const who=out.find(q=>q.o.id==='octave')||out.find(q=>![-1,0,1].some(d=>siteBlocked(q.x+d,world.atlas.height(q.x+d,q.z+5),q.z+5)))||out[0]
   x=who.x;z=who.z+5;target=s.id+'.'+who.o.id
  }

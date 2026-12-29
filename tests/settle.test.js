@@ -162,15 +162,17 @@ test('Smooth walking along paths, hand work poses/tools, ambient sounds and gunf
  const s=planPlace(p)
  seatSite(s,()=>5)
  const marta=p.people[0],henri=p.people[1]
- // At 09:00 + 4s (world time 284 -> hour 9.04), Marta is walking smoothly from well to store.
- const walkMid=personAt(s,marta,284,{rain:0,storm:0})
+ // Everybody sets out in their own time after the hour has struck.
+ const setsOut=(who,t)=>{for(let d=0;d<100;d++){const at=personAt(s,who,t+d,{rain:0,storm:0});if(at.moving)return at}return personAt(s,who,t,{rain:0,storm:0})}
+ // Soon after 09:00 (world time 280), Marta is walking smoothly from well to store.
+ const walkMid=setsOut(marta,280)
  assert.equal(walkMid.moving,true)
  assert.equal(walkMid.hidden,false)
  // Path router uses village paths for points across the village.
  const pts=routePoints(s,{x:-14,z:4},{x:14,z:4})
  assert.ok(pts.length>=2)
- // At 22:00 + 5s (world time 1585), Henri walks from inn toward closed cabin before hiding.
- const henriWalk=personAt(s,henri,1585,{rain:0,storm:0})
+ // Soon after 22:00 (world time 1580), Henri walks from inn toward closed cabin before hiding.
+ const henriWalk=setsOut(henri,1580)
  assert.equal(henriWalk.moving,true)
  assert.equal(henriWalk.hidden,false)
  // Hand activities map to errand acts and held tools.
@@ -510,9 +512,9 @@ test('Shared fire, table, jetty and doorway stations spread occupants radially w
  const s=planPlace(place)
  seatSite(s,()=>5)
  const dry={rain:0,storm:0}
- // At 08:30 (t=230), all 3 share the campfire -> spread radially ~1.65 m around (4,4), >2 m apart.
+ // At 09:25 (t=325), all 3 share the campfire -> spread radially ~1.65 m around (4,4), >2 m apart.
  const fire=s.settle.props.find(o=>o.id==='fire')
- const fireSpots=s.settle.people.map(p=>personAt(s,p,230,dry))
+ const fireSpots=s.settle.people.map(p=>personAt(s,p,325,dry))
  for(let i=0;i<fireSpots.length;i++){
   assert.ok(Math.abs(Math.hypot(fireSpots[i].x-fire.x,fireSpots[i].z-fire.z)-1.65)<.05,'stands at fire ring radius')
   for(let j=i+1;j<fireSpots.length;j++){
@@ -599,7 +601,7 @@ test('Shared villager pairing and pure lake-time running child agree across obse
  assert.ok(chatted.every(o=>o.pose==='chat'&&o.tool===null))
  // Permanent pair-spot village (claybank) pairs even outside the periodic chat window.
  const clay=siteById.get('claybank')
- let tOff=580+25;while(weatherAt(tOff,clay.x,clay.z).rain>.45)tOff+=2400
+ let tOff=580+110;while(weatherAt(tOff,clay.x,clay.z).rain>.45)tOff+=2400
  const clayChat=[...villagePoses(clay,{time:tOff,province:{sites:{state:{}}}}).values()].filter(o=>o.chat)
  assert.ok(clayChat.length>=2&&clayChat.length%2===0,'street pair spots stay paired outside periodic window')
  // Server travellers includes child for census, but neighbours() filters child out and harm() refuses.

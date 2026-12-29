@@ -821,17 +821,21 @@ function dayOf(site,person,n,weather){
  const turns=new Set([5.5,7,19,21]);for(let h=4;h<27;h+=2)turns.add(h%24)
  for(const o of site.settle?.people||[])for(const d of o.day||[])turns.add(d[0])
  const times=[...[...turns].map(h=>start+((h-3+24)%24)*100),...spells.map(o=>o[0])].filter(t=>t>start).sort((a,b)=>a-b)
+ const sudden=new Set(spells.map(o=>o[0]))
  const mean=t=>intention(site,person,hourOf(t+.02),wetAt(t)),sign=o=>[o.spot.x.toFixed(2),o.spot.z.toFixed(2),!!o.spot.hidden,o.act,o.shelter].join()
  let to=mean(start),mark=sign(to)
  const legs=[{t:start,way:[[to.spot.x,to.spot.z],[to.spot.x,to.spot.z]],len:0,speed:1,to,arrive:start}]
  for(const t of times){
   const next=mean(t),m=sign(next)
   if(m===mark)continue
-  const at=legAt(site,person,legs[legs.length-1],t),way=routePoints(site,{x:at.x,z:at.z},next.spot)
+  // The hour strikes for all of them, but one still has a button to do up and
+  // another a word to finish. Rain hurries them.
+  const last=legs[legs.length-1],go=max(last.t+.5,t+seedOf(person.id+'|'+Math.round(t-start))%(sudden.has(t)?6:64))
+  const at=legAt(site,person,last,go),way=routePoints(site,{x:at.x,z:at.z},next.spot)
   let len=0;for(let i=1;i<way.length;i++)len+=hypot(way[i][0]-way[i-1][0],way[i][1]-way[i-1][1])
   const speed=next.shelter?2.1:1.22
   if(len<.3)len=0
-  legs.push({t,way,len,speed,to:next,arrive:t+len/speed});mark=m
+  legs.push({t:go,way,len,speed,to:next,arrive:go+len/speed});mark=m
  }
  book.plans.set(key,legs)
  return legs
