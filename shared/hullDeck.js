@@ -52,7 +52,7 @@ const R=.26,plans=new Map()
 export function hullPlan(hull){
  if(plans.has(hull))return plans.get(hull)
  const h=hulls[hull],k=form(hull),{L,B,H}=h,{half,width,sheer,floorY,run,stairs}=k,{drum}=stowage(hull)
- const brk=half*k.quarter
+ const brk=half*k.quarter,footY=h.lower?sheer((brk-run)/half):H
  const cw=min(1,width(-.54)*.8),post=(x,z,r)=>[x-r,x+r,z-r,z+r],solid=[[],[]]
  for(const [m] of h.masts)solid[m*L>brk?1:0].push(post(0,m*L,.2))
  for(const bank of ['left','right'])for(let i=0;i<h.guns;i++){const [x,,z]=muzzle({...h},bank,i),s=Math.sign(x);solid[0].push([min(s*(abs(x)-1.75),s*(abs(x)-.6)),max(s*(abs(x)-1.75),s*(abs(x)-.6)),z-.34,z+.34])}
@@ -68,7 +68,7 @@ export function hullPlan(hull){
   const out=[],t=z/half
   if(z>-half*.93+pad&&z<brk-.04-pad&&abs(x)<width(t)-.36-pad)out.push([sheer(t)+.05,0])
   if(z>brk+.1&&z<half-.12-pad&&abs(x)<width(t)-.32-pad)out.push([floorY+.03,1])
-  const u=(z-brk+run)/run;if(u>-.02&&z<brk+.5&&stairs.some(s=>abs(x-s.x)<s.w-pad*.5))out.push([H+.05+(floorY-H-.02)*max(0,min(1,u)),.5])
+  const u=(z-brk+run)/run;if(u>-.02&&z<brk+.5&&stairs.some(s=>abs(x-s.x)<s.w-pad*.5))out.push([footY+.05+(floorY-footY-.02)*max(0,min(1,u)),.5])
   return out
  }
  const standing=(x,z,y,pad=R)=>{let best=null;for(const f of floors(x,z,pad))if(f[0]<=y+.62&&f[0]>=y-.7&&(!best||f[0]>best[0]))best=f;return best}

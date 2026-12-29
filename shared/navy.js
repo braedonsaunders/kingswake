@@ -63,6 +63,12 @@ export const hulls={
 }
 // How much room she takes up beside something, paddle boxes and all.
 export const beamOf=h=>h.B+2*(h.guard||0)
+// Only the lake fleet commissions a two-decker. Keep her out of the
+// catalogue walked by yards, berths and starter fleets.
+Object.defineProperty(hulls,'twodeck',{value:{
+ name:'Two-decker',type:'Ship of the line',enemy:true,L:51.8,B:13,H:4.65,turn:15,mass:278,hp:1100,speed:14,guns:11,lower:11,hands:72,cargo:12,tall:true,
+ masts:[[-.275,32],[0,39],[.255,30]],cut:{castle:2.42,bow:2.45,bluff:.55,tail:.22,sheer:.4,flat:.38,waist:1.34}
+}})
 export const kinds={small:'Small boats',cargo:'Cargo and barges',fast:'Fast',war:'Fighting ships',steam:'Steam'}
 export const fittings={
  rig:{
@@ -103,10 +109,11 @@ export const liveries={
  flame:['Vermilion','#461d1d','#f7c978','#c14e32'],
  crow:['Smoke & brass','#202329','#c89146','#4c4645'],
  // Not for sale. It has to be taken off somebody.
+ warden:['Warden brass','#302133','#efb747','#34283b'],
  pie:['Magpie','#15181d','#e9e3d2','#e6e0cf']
 }
 export const emblems={sun:'Rising sun',star:'North star',fir:'Pine bough',plain:'Plain',pie:'Magpie'}
-export const spoils=k=>k==='pie'
+export const spoils=k=>k==='pie'||k==='warden'
 // Round shot is ballast as much as anything, and there is always more of it.
 // The rest is counted in broadsides, and bought by the lot.
 export const ammo={
@@ -129,7 +136,7 @@ export const design=s=>({hull:s.hull,fit:{...s.fit},name:s.name})
 
 // One atomic bill for the entire design. Paid parts can be swapped freely.
 export function estimate(s,d){
- if(!knownKey(hulls,d?.hull)||!d.fit||typeof d.name!=='string'||!/^[\p{L}\d '’-]{1,22}$/u.test(d.name)||!d.name.trim())return null
+ if(!knownKey(hulls,d?.hull)||hulls[d.hull].enemy||!d.fit||typeof d.name!=='string'||!/^[\p{L}\d '’-]{1,22}$/u.test(d.name)||!d.name.trim())return null
  const items=[],fit={}
  let cost=0
  function add(key,part){
@@ -166,7 +173,10 @@ export const tells=[
  ['Bows are coming up on the quarterdeck','Here they come, all at once, and shouting','Somebody has found the crossbows'],
  ['Two of them are arguing about who is in charge','They keep looking over their shoulders at the boat','They have stopped to look for their other shoe']]
 export const grapple=70
-export const boardable=s=>s.hp>0&&(s.hp<=specs(s).hp*.38||s.crew<=specs(s).hands*.4||s.rig<=22)
+export const flagship=s=>s.hunt==='warden'&&!s.post
+// A dismasted flagship can still work her broadside. Hull damage or
+// grape can silence the battery even with her sails intact.
+export const boardable=s=>s.hp>0&&(flagship(s)?s.hp<=s.rating*.18||s.crew<=16:s.hp<=specs(s).hp*.38||s.crew<=specs(s).hands*.4||s.rig<=22)
 export const supply=s=>{
  // A new ship comes with her lockers full. After that they hold what was put in them.
  const h=specs(s),mag=Object.fromEntries(special.map(k=>[k,s.id<0?ammo[k].lot:Math.min(lockerRoom(s,k),s.mag?.[k]??lockerRoom(s,k))]))
@@ -254,8 +264,13 @@ export function drive(s,h,flow,helm,dt){
 }
 export const loadTime=(s,bank,h=specs(s))=>(bank==='deck'?h.gun:h.shot).load*(s.order==='gun'?.75:1)*(s.fit.hold==='locker'?.88:1)*(1+.65*(1-s.crew/h.hands))
 // Where along her a gun stands. A cargo boat keeps hers forward, clear of the hold.
-export const gunAt=(h,i)=>(((i+.5)/h.guns-.5)*(h.fore?.2:.53)+(h.fore||0))*h.L
-export const muzzle=(h,bank,i=0)=>bank==='deck'?[0,h.H+1.45,-h.L*.395-.85]:[(bank==='left'?-1:1)*(h.B*.48+.65),h.H+.68,gunAt(h,i)]
+export const gunAt=(h,i)=>(((i%h.guns+.5)/h.guns-.5)*(h.fore?.2:.53)+(h.fore||0))*h.L
+export function portX(h,z){
+ const t=z*2/h.L,c=h.cut
+ return h.B*.5*(t<0?(1-(-t)**c.bow)**c.bluff:1-c.tail*t**2.3)
+}
+export const muzzle=(h,bank,i=0)=>bank==='deck'?[0,h.H+1.45,-h.L*.395-.85]:
+ [(bank==='left'?-1:1)*(h.lower?portX(h,gunAt(h,i)):h.B*.48)+.65*(bank==='left'?-1:1),h.H+(i>=h.guns?-1.64:.68),gunAt(h,i)]
 export const direction=(s,bank)=>s.yaw+(bank==='left'?-pi/2:bank==='right'?pi/2:0)
 export const traverse=bank=>bank==='deck'?pi:.62
 export function solution(s,bank,point){

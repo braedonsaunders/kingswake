@@ -24,7 +24,7 @@ const ready=t=>{for(let i=0;i<200&&!alongside(t.s,t.e);i++)t.w.tick();assert.ok(
 const kill=t=>{for(const o of alive(t.w,t.e))o.hp=0;step(t.w,2)}
 const go=(t,p,o)=>Object.assign(p.travel.deck,{x:o.x,z:o.z,y:o.y})
 test('on every hull a boarder can reach the wheel, the chest and the colours',()=>{
- for(const hull of Object.keys(hulls)){
+ for(const hull of [...Object.keys(hulls),'twodeck']){
   const plan=hullPlan(hull),seen=new Set(),open=[{x:plan.start.x,z:plan.start.z,y:plan.start.y}],all=[]
   const key=q=>Math.round((q.x-plan.start.x)/.25)+','+Math.round((q.z-plan.start.z)/.25)+','+Math.round(q.y/.6)
   while(open.length){
@@ -40,7 +40,7 @@ test('on every hull a boarder can reach the wheel, the chest and the colours',()
 })
 
 test('nobody jumps before the lines are tight, and then the crew is waiting',()=>{
- for(const hull of Object.keys(hulls)){
+ for(const hull of [...Object.keys(hulls),'twodeck']){
   const t=hooked(hull),{w,p,s,e,act}=t
   act(p,'storm');assert.equal(p.travel,null,hull)
   ready(t);act(p,'storm');assert.equal(p.travel.deck.id,deckId(e));assert.equal(p.tool,'sword')

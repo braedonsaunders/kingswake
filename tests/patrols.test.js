@@ -1,6 +1,6 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
-import {hunts,patrolAt} from '../shared/patrols.js'
+import {hunts,patrolAt,formation} from '../shared/patrols.js'
 import {offset,range} from '../shared/navy.js'
 import {reserveAt} from '../shared/reserves.js'
 import {World} from '../server/world.js'
@@ -11,7 +11,7 @@ import {yearStartFor} from '../shared/season.js'
 
 test('Every patrol completes her circuit in open, unrestricted water including both wings and both turns',()=>{
  const g=new World()
- for(const r of hunts)for(let i=0;i<(r.id==='gold'?3:1);i++){
+ for(const r of hunts)for(let i=0;i<(formation(r));i++){
   let old=patrolAt(r,0,i)
   for(let t=.5;t<7200;t+=.5){
    const q=patrolAt(r,t,i)
@@ -36,7 +36,7 @@ function watch(r,time=500){
 test('The timetable runs without witnesses. Ships only enter beyond sight and keep their own station',()=>{
  for(const r of hunts){
   const {g,s,run,fleet,move}=watch(r)
-  assert.equal(fleet().length,r.id==='gold'?3:1)
+  assert.equal(fleet().length,formation(r))
   const [e]=fleet()
   assert.ok(range(e,s)>1700)
   run(5);assert.ok(range(e,patrolAt(r,g.w.time))<.01)
@@ -87,4 +87,128 @@ test('A crew can pay the cutter once and sail by',async()=>{
  navyAction(g,p,{op:'toll'});navyAction(g,p,{op:'toll'})
  run(100)
  assert.ok(s.tollUntil>g.w.time&&p.gold===18&&!fleet()[0].aimAt&&s.hp===s.rating)
+})
+test('The Warden fights on without sails, loses her guns and leaves Flint to defend the colours',async()=>{
+ const {alongside}=await import('../server/boarders.js')
+ const {boardable,specs}=await import('../shared/navy.js')
+ const r=hunts.find(h=>h.id==='warden'),{g,p,s,run,fleet,move}=watch(r)
+ const [e,a,b]=fleet()
+ assert.equal(a.hull,'brig');assert.equal(b.hull,'brig')
+ assert.equal(e.hull,'twodeck')
+ assert.equal(e.hp,1485);assert.equal(specs(e).hands,76)
+ move(125);run(3)
+ assert.equal(e.phase,'rig')
+ e.rig=0;run(3)
+ assert.equal(boardable(e),false);assert.equal(e.phase,'guns')
+ e.crew=9;run(2)
+ assert.ok(boardable(e)&&e.struck)
+ for(const o of [a,b])defeat(g,o,s)
+ assert.ok(!s.owned.includes('warden'))
+ Object.assign(s,offset(e,38,0),{speed:0,anchor:true})
+ g.action(p,{type:'navy',op:'board'})
+ assert.equal(s.board?.enemy,e.id)
+ for(let i=0;i<200&&!alongside(s,e);i++)g.tick()
+ assert.ok(alongside(s,e))
+ g.action(p,{type:'boarders',op:'storm'})
+ const crew=g.w.province.enemies.filter(o=>o.group==='ship:'+e.id)
+ assert.equal(crew.length,6)
+ assert.equal(crew.filter(o=>o.wave===2&&o.waits>g.w.time).length,2)
+ const master=crew.find(o=>o.danger==='blade')
+ assert.ok(master?.flint&&master.plate>16&&master.helm&&master.name==='Captain Abel Flint')
+ for(const o of crew)if(o!==master)o.hp=0
+ g.tick()
+ assert.ok(!s.board.clear)
+ master.hp=0;g.tick();g.tick()
+ assert.ok(s.board.clear)
+ const {hullPlan}=await import('../shared/hullDeck.js')
+ Object.assign(p.travel.deck,hullPlan(e.hull).colours)
+ const gold=p.gold
+ g.action(p,{type:'boarders',op:'colours'})
+ assert.ok(!s.board&&s.owned.includes('warden')&&p.gold>=gold+r.bounty)
+ assert.ok(g.w.fleet.hunts.warden.lost[0])
+})
+test('grape is screened by the upper deck until round shot breaks the battery',async()=>{
+ const {supply,boardable,design,estimate,hulls}=await import('../shared/navy.js')
+ const r=hunts.find(h=>h.id==='warden'),{g,p,s,run,fleet}=watch(r)
+ const [e,a,b]=fleet()
+ for(const o of [a,b])defeat(g,o,s)
+ assert.equal(estimate(s,design(e)),null)
+ assert.ok(!Object.keys(hulls).includes('twodeck'))
+ s.hull='frigate';s.fit.frame='iron'
+ supply(s)
+ Object.assign(s,offset(e,-65,0),{yaw:e.yaw,speed:0,anchor:true})
+ const fire=ammo=>{
+  s.ammo=ammo
+  g.action(p,{type:'navy',op:'fire',bank:'right',target:e})
+  run(16)
+ }
+ fire('grape')
+ assert.equal(e.crew,76)
+ assert.ok(e.hp<e.rating&&e.hp>e.rating-12)
+ e.hp=Math.floor(e.rating*.5)
+ while(g.w.time<s.ready.right)run(1)
+ const crew=e.crew
+ fire('grape')
+ assert.equal(e.phase,'hot')
+ assert.ok(e.crew<crew&&!boardable(e))
+ assert.ok(g.w.fleet.shots.some(b=>b.id===e.id&&b.i>=11&&b.kind==='hot')||s.fire>0)
+ run(18)
+ assert.equal(s.embers,e.id)
+ run(95)
+ assert.ok(s.fire>0)
+ s.order='pump'
+ run(32)
+ assert.equal(s.fire,0)
+})
+test('the marines can take the waist, but Flint still guards the quarterdeck',async()=>{
+ const {alongside}=await import('../server/boarders.js')
+ const r=hunts.find(h=>h.id==='warden'),{g,p,s,fleet}=watch(r)
+ const [e,a,b]=fleet()
+ for(const o of [a,b])defeat(g,o,s)
+ e.crew=3
+ Object.assign(s,offset(e,40,0),{speed:0,anchor:true})
+ const order=(op,choice)=>g.action(p,{type:'navy',op,choice})
+ order('board')
+ for(let i=0;i<200&&!alongside(s,e);i++)g.tick()
+ order('marines')
+ for(let i=0;i<400&&s.board?.how==='marines';i++){
+  g.tick()
+  if(s.board)order('fight',s.board.stance)
+ }
+ assert.ok(s.board?.duel&&!e.dead)
+ g.action(p,{type:'boarders',op:'storm'})
+ const alive=g.w.province.enemies.filter(o=>o.group==='ship:'+e.id)
+ assert.equal(alive.length,5)
+ assert.ok(alive.some(o=>o.flint))
+})
+test('the lower guns hold their aim, take time to reload and leave both ends exposed',async()=>{
+ const {lowerBattery,lineHit,screen}=await import('../server/warden.js')
+ const {g,s,fleet}=watch(hunts.find(h=>h.id==='warden'))
+ const [e,a]=fleet(),side=offset(e,80,0),stern=offset(e,0,80)
+ Object.assign(s,side,{speed:0,anchor:true})
+ const salvo=[],aim=()=>lowerBattery(g,e,s,(world,h,bank,q)=>salvo.push(q))
+ aim()
+ assert.ok(e.lowerAt>g.w.time+2)
+ g.w.time+=2
+ Object.assign(s,offset(e,80,14))
+ aim()
+ assert.equal(salvo.length,0)
+ g.w.time++
+ aim()
+ assert.equal(salvo.length,1)
+ assert.ok(range(salvo[0],side)<.01)
+ g.w.time+=16
+ aim()
+ assert.equal(e.lowerAt,0)
+ const damage=q=>lineHit(e,'round',q.x,q.z,100)
+ assert.ok(damage(stern)>damage(side)*3&&damage(offset(e,0,-80))>damage(side)*3)
+ Object.assign(a,offset(s,20,0))
+ screen(g,a,s,0)
+ g.w.time+=4
+ screen(g,a,s,0)
+ assert.ok(a.hookAt>g.w.time)
+ Object.assign(s,{anchor:false,speed:8})
+ g.w.time+=4
+ assert.ok(!screen(g,a,s,0).raid)
+ assert.equal(a.hookAt,0)
 })

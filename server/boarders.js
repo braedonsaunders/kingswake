@@ -1,7 +1,8 @@
 import {armedTool} from '../shared/arms.js'
 import {prize as splitPrize} from './goods.js'
 import {hullPlan,deckId} from '../shared/hullDeck.js'
-import {hulls,specs,beamOf,offset,range} from '../shared/navy.js'
+import {hulls,specs,flagship,beamOf,offset,range} from '../shared/navy.js'
+import {armCaptain} from '../shared/heavy.js'
 import {fighters} from '../shared/combat.js'
 import {toShip,toWorld} from '../shared/steamDeck.js'
 import {holdTool} from '../shared/kit.js'
@@ -30,15 +31,38 @@ const send=(world,p,o={})=>world.emit({type:'expedition',only:p.id,travel:p.trav
 const ours=(s,e)=>toShip(e,s.x,s.z).x>0?1:-1
 // What is left of her people, and where they were when they heard the hooks.
 function muster(world,s,e){
- const {w}=world,plan=hullPlan(e.hull),L=hulls[e.hull].L,n=e.men??max(2,min(L>30?5:L>20?4:3,round(e.crew*.2)+1,s.prizes>1?9:s.prizes+2))-(s.order==='steel'?1:0),lead=L>=19&&!e.headless
+ const {w}=world,plan=hullPlan(e.hull),L=hulls[e.hull].L,n=e.men??(flagship(e)?5:max(2,min(L>30?5:L>20?4:3,round(e.crew*.2)+1,s.prizes>1?9:s.prizes+2))-(s.order==='steel'?1:0)),lead=L>=19&&!e.headless
  const at=plan.way(ours(s,e)),apart=(a,b)=>hypot(a.x-b.x,a.z-b.z)+abs(a.y-b.y)*2,taken=[{...at,far:1}]
  const pick=list=>{const q=list.reduce((a,o)=>{const d=min(...taken.map(t=>apart(o,t)));return !a||d>a.d?{...o,d}:a},null);if(q)taken.push(q);return q}
  // They stand together, further along the deck, and never on both sides of you.
- const room=[1,-1].map(f=>plan.spots.filter(o=>o.l===0&&(o.z-at.z)*f>3.1&&apart(o,at)<max(7,L*.4))),waist=room[0].length>=room[1].length*.6?room[0]:room[1],stern=plan.spots.filter(o=>o.l===1&&abs(o.x)<1.6)
+ const room=[1,-1].map(f=>plan.spots.filter(o=>o.l===0&&(o.z-at.z)*f>3.1&&apart(o,at)<(e.hull==='twodeck'?12:max(7,L*.4)))),waist=flagship(e)||room[0].length>=room[1].length*.6?room[0]:room[1],stern=plan.spots.filter(o=>o.l===1&&abs(o.x)<1.6)
  const the=/^The /.test(e.name)?'the '+e.name.slice(4):e.name
  const put=(kind,q,i,name)=>{const W=toWorld(e,q.x,q.z);w.province.enemies.push({id:++w.serial,wild:true,kind,name,group:group(e),index:i,gun:fighters[kind].gun,sailor:true,...e.merchant&&{merchant:true},captain:e.company,hp:round(fighters[kind].hp*(kind==='captain'?.75:.7)),x:W.x,z:W.z,y:q.y,angle:0,walk:0,wind:0,stun:w.time+(kind==='captain'?2:1.5+i*.75),next:w.time+3+i*.7,...(kind==='captain'?{waits:w.time+16,as:w.serial%2?'lord':'captain'}:{}),beat:i,deck:{id:deckId(e),hull:e.hull,x:q.x,z:q.z,y:q.y}})}
- for(let i=0;i<max(1,n);i++){const q=pick(waist.length?waist:plan.spots);put(['corsair','outrider','duelist','vanguard','mauler'][i%5],q,i,'Hand of '+the)}
- if(lead){const q=pick(stern.length?stern:plan.spots);put('captain',q,n,'Master of '+the)}
+ for(let i=0;i<(flagship(e)?n:max(1,n));i++){
+  const reserve=flagship(e)&&i>=3
+  const q=pick(reserve?room[1]:waist.length?waist:plan.spots)
+  const kind=flagship(e)?['duelist','vanguard','outrider','mauler','vanguard'][i%5]:['corsair','outrider','duelist','vanguard','mauler'][i%5]
+  put(kind,q,i,'Hand of '+the)
+  if(flagship(e)){
+   const man=w.province.enemies.at(-1)
+   if(kind==='vanguard'||kind==='mauler'){
+    armCaptain(man,kind==='mauler'?'hammer':'axe')
+    man.plate=kind==='mauler'?10:6
+    man.name='Warden guard'
+   }
+   man.hp=man.full=fighters[kind].hp
+   if(reserve){man.wave=2;man.waits=w.time+38}
+  }
+ }
+ if(lead){
+  const q=pick(stern.length?stern:plan.spots)
+  put('captain',q,n,flagship(e)?'Captain Abel Flint':'Master of '+the)
+  if(flagship(e)){
+   const master=w.province.enemies.at(-1)
+   armCaptain(master,'blade')
+   Object.assign(master,{flint:true,plate:22,waits:w.time+48})
+  }
+ }
  e.men=max(1,n)
 }
 export function storm(world,p){
@@ -136,7 +160,8 @@ export function boarderTick(world,o){
  const e=world.w.fleet.enemies.find(e=>deckId(e)===o.deck.id);if(!e)return
  if(o.waits){
   const near=[...world.active.values()].some(p=>p.travel?.deck?.id===o.deck.id&&hypot(p.travel.deck.x-o.deck.x,p.travel.deck.z-o.deck.z)<4&&abs(p.travel.deck.y-o.deck.y)<1)
-  if(world.w.time<o.waits&&!near&&!o.flash&&crewOf(world,e).length>2){standOff(world,o,e);return}
+  const waiting=o.wave?crewOf(world,e).some(q=>!q.wave&&!q.flint):crewOf(world,e).length>(o.flint?1:2)
+  if(world.w.time<o.waits&&!near&&!o.flash&&waiting){standOff(world,o,e);return}
   delete o.waits
  }
  deckTick(world,o,e,navOf(o.deck.hull))

@@ -1,18 +1,23 @@
-import {hunts,huntById,patrolAt} from '../shared/patrols.js'
+import {hunts,huntById,patrolAt,formation} from '../shared/patrols.js'
 import {day,laidUp} from '../shared/traffic.js'
 import {bearingIce} from '../shared/ice.js'
-import {vessel,range,nearest,specs,offset,wrap,bearing,clamp,boardable,loft} from '../shared/navy.js'
+import {vessel,range,nearest,specs,offset,wrap,bearing,clamp,boardable,loft,supply,flagship} from '../shared/navy.js'
 import {prize,reward} from './goods.js'
 import {trafficNear,damageBoat} from './marine.js'
+import {orders} from './warden.js'
 import {canHunt} from './anchorages.js'
 
 const pace=new WeakMap()
 const near=(q,people,d)=>people.some(p=>range(q,p.travel||p.ship)<d)
 function sail(f,r,i,q,memory){
- const e=vessel(-++f.seq,q,i?i===1?'swift':'gunscow':r.hull)
+ const guard=r.id==='warden',e=vessel(-++f.seq,q,i?guard?'brig':i===1?'swift':'gunscow':r.hull)
  Object.assign(e.fit,{paint:r.id==='gold'?'ox':'night',crest:'star',deck:'falcon',battery:r.id==='queen'?'basilisk':'saker',
   frame:r.id==='queen'?'beak':'cedar',rig:i?'lateen':'square'})
- Object.assign(e,q,{hunt:r.id,post:i,active:true,anchor:!q.speed,name:i?i===1?'Farthing':'Florin':r.name,
+ if(guard){
+  Object.assign(e.fit,{paint:i?'flame':'warden',crest:'fir',...!i&&{frame:'iron',battery:'basilisk',hold:'hammocks'}})
+  supply(e)
+ }
+ Object.assign(e,q,{hunt:r.id,post:i,active:true,anchor:!q.speed,name:i?guard?i===1?'The Bailiff':'The Turnkey':i===1?'Farthing':'Florin':r.name,
   company:i?2:1,quiet:true,unlit:r.id==='night',sail:q.speed?2:0,canvas:q.speed?.67:0,order:'steel'},memory)
  f.enemies.push(e)
  return e
@@ -36,7 +41,7 @@ export function tickPatrols(world,players){
     f.enemies.splice(f.enemies.indexOf(e),1)
    }
    if(ice||!near(q,people,2350)||near(q,people,1750))continue
-   for(let i=0;i<(r.id==='gold'?3:1);i++){
+   for(let i=0;i<formation(r);i++){
     const at=patrolAt(r,time,i)
     if(state.lost[i]||live.some(e=>e.post===i)||bearingIce(atlas,at.x,at.z))continue
     sail(f,r,i,at,state.saved[i]);delete state.saved[i]
@@ -94,6 +99,10 @@ export function huntPrize(world,e,s){
  if(!p)return
  prize(world,s,r.bounty)
  reward(world,p,{[e.hunt==='gold'?'ore':e.hunt==='night'?'cloth':'tools']:3+Math.floor(w.time/day)%4})
+ if(flagship(e)&&!s.owned.includes('warden')){
+  s.owned.push('warden')
+  world.msg('Warden brass paint unlocked at the shipyard.','success',p.id)
+ }
  world.msg(r.name+' defeated. '+r.bounty+' crowns and cargo.','haul',p.id)
  if(e.victim&&w.province.damageAtSea?.[e.victim]?.sunk==null){
   reward(world,p,{gold:30,food:6})
@@ -106,12 +115,25 @@ export function patrolOrders(world,e,targets,step){
  const {time}=world.w,r=huntById.get(e.hunt),h=specs(e)
  const s=nearest(e,targets.filter(q=>canHunt(world,q)&&range(e,q)<370&&!(e.hunt==='toll'&&q.tollUntil>time)))
  if(e.hunt==='toll'&&s&&!e.warned){world.msg('Martha Gate demands 12 crowns. Pay, turn back or fight.','toll',s.id);e.warned=time+6}
- const hurt=e.hp<h.hp*.55,run=e.hunt==='night'||e.hunt==='gold'&&!e.post
+ const hurt=!flagship(e)&&e.hp<h.hp*.55,run=e.hunt==='night'||e.hunt==='gold'&&!e.post
  if(s&&(range(s,e)<(e.hunt==='night'?115:245)||e.hitAt||e.free)&&!(e.warned>time)){
   e.free=true;e.anchor=e.quiet=false
-  if(!run&&!hurt)return [s]
+  if(e.hunt==='warden'){
+   const escaping=range(s,e)>204&&s.speed>2&&Math.cos(s.yaw-bearing(e,s))>.72
+   if(escaping)e.turnBack=time+16
+   if(e.turnBack>time&&range(s,e)>195){
+    e.aimAt=e.lowerAt=0;e.tactic='Returning to formation';e.sail=1
+    step(world,e,h,clamp(wrap(bearing(e,patrolAt(r,time,e.post))-e.yaw)*2,-1,1))
+    return []
+   }
+  }
+  if(!run&&!hurt){
+   if(flagship(e))orders(world,e,s)
+   return [s]
+  }
  }
  if(!e.free)return []
+ e.lowerAt=0;e.hookAt=e.stillSince=0
  e.aimAt=0
  const home=patrolAt(r,time+2,e.post),d=range(e,home)
  const harbour=offset(r,0,-r.len)

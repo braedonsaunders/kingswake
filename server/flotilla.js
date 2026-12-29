@@ -102,7 +102,7 @@ export function register(world,p){
  p.ships=[];s.uid=serial(p)
  const port=portOf(world,s.port)||world.atlas.ports[0]
  for(const hull of new Set(['swift',...(s.owned||[])])){
-  if(hull===s.hull||!Object.hasOwn(hulls,hull))continue
+  if(hull===s.hull||!Object.hasOwn(hulls,hull)||hulls[hull].enemy)continue
   const d=s.plans?.[hull],name=d?.name&&d.name!==s.name?d.name:hull==='swift'?'Daybreak':hulls[hull].name
   const other=build(p,{hull,fit:d?.fit,name},port)
   park(world,p,other,port);p.ships.push(other)
@@ -161,7 +161,7 @@ export function commission(world,p,d){
  dock(world,s,port);park(world,p,stored,port)
 }
 export function prizeHull(world,p,e){
- if(!p?.ships||p.ship.hull===e.hull||p.ships?.some(s=>s.hull===e.hull)||!Object.hasOwn(hulls,e.hull))return ''
+ if(!p?.ships||p.ship.hull===e.hull||p.ships?.some(s=>s.hull===e.hull)||!Object.hasOwn(hulls,e.hull)||hulls[e.hull].enemy)return ''
  const s=build(p,design(e),portOf(world,p.ship.port)||world.atlas.ports[0])
  s.hp=Math.max(1,Math.round(specs(e).hp*.38));s.rig=Math.max(15,e.rig)
  s.mag=Object.fromEntries(Object.keys(s.mag).map(k=>[k,0]))
@@ -269,7 +269,7 @@ export function underway(world){
 
 // Trade places alongside an undefended prize. The old ship stays where she lay.
 export function sailPrize(world,p,e){
- if(!p||p.mate||busy(world,p)||unsold(p)||tiedToPort(world.w,p))return false
+ if(hulls[e.hull]?.enemy||!p||p.mate||busy(world,p)||unsold(p)||tiedToPort(world.w,p))return false
  const s=p.ship,other=build(p,design(e),portOf(world,s.port)||world.atlas.ports[0])
  settled(s,s,s.port);s.waiting=true
  Object.assign(other,{x:e.x,z:e.z,yaw:e.yaw,hp:e.hp,rig:e.rig,active:true,anchor:true,crew:Math.min(s.crew,specs(e).hands),

@@ -150,8 +150,8 @@ function planking(b,s,k){
   }
  }
  // The bulwarks: courses of planks, broken by the gun ports.
- const wide=.26/half,ports=[...Array(guns).keys()].map(i=>2*gunAt(k.h,i)/k.L)
- const low=.43,high=.89
+ const wide=(k.lower?.51:.26)/half,ports=[...Array(guns).keys()].map(i=>2*gunAt(k.h,i)/k.L)
+ const low=k.lower?.27:.43,high=k.lower?1.07:.89
  const cuts=[...new Set([...Array.from({length:35},(_,i)=>-1+2*i/34),...ports.flatMap(t=>[t-wide,t+wide])])].sort((a,b)=>a-b)
   .filter((t,i,a)=>ports.some(p=>abs(abs(t-p)-wide)<1e-9)||!ports.some(p=>abs(t-p)<wide+.015))
  for(const side of sides){
@@ -198,7 +198,7 @@ function planking(b,s,k){
     b.beam('oak',dark,a,c,.15,.07)
    }
    // The lid, triced up on its rope, red inside.
-   const hinge=at(p,high+.07,.03),lift=.24,reach=.47,o=side
+   const hinge=at(p,high+.07,.03),lift=.24,reach=k.lower?.81:.47,o=side
    const q=[[hinge[0],hinge[1],hinge[2]+z+.02],[hinge[0]+o*reach,hinge[1]+lift,hinge[2]+z+.02],[hinge[0]+o*reach,hinge[1]+lift,hinge[2]-z-.02],[hinge[0],hinge[1],hinge[2]-z-.02]]
    slab(b,'hull',paint,side>0?q:[q[3],q[2],q[1],q[0]],.05,red)
    for(const e of sides){
@@ -236,7 +236,7 @@ function planking(b,s,k){
  moulding(b,gilt,trim,across(sheer(1)+.13,3,.02),[0,0,1],scale(bead,.9),{ends:false})
  if(plain)return {ports,back,crown,W}
  // Great cabin windows, each in a carved frame with a round head.
- const count=tall?7:5,cell=W*1.86/count,y0=sheer(1)+(tall?.42:.2),y1=floorY-(tall?.3:.12)
+ const count=k.lower?11:tall?7:5,cell=W*1.86/count,y0=sheer(1)+(tall?.42:.2),y1=floorY-(tall?.3:.12)
  for(let i=0;i<=count;i++){
   const x=(i-count/2)*cell,p=y=>[x,y,back(y)+.02]
   moulding(b,gilt,trim,[p(y0-.09),p(y1+.12)],X,[[-.045,-.02],[.045,-.02],[.035,.05],[-.035,.05]],{up:[0,0,1]})
@@ -249,10 +249,18 @@ function planking(b,s,k){
   moulding(b,'oak',cream,arch,[0,0,1],[[-.02,-.03],[.035,-.024],[.035,.024],[-.02,.03]],{up:X})
   moulding(b,'oak',cream,[[x-w-.05,y0-.02,back(y0)+.03],[x+w+.05,y0-.02,back(y0)+.03]],[0,0,1],scale(rail,.55,.7))
  }
+ if(k.lower){
+  for(let j=-4;j<=4;j++){
+   const x=j*W*.2,y=sheer(1)-1.48
+   glaze(b,x,y,back(y)+.08,W*.148,.91)
+   for(const side of sides)b.box('oak',trim,x+side*W*.08,y+.46,back(y)+.09,.052,1.03,.1)
+  }
+  for(const y of [sheer(1)-1.52,sheer(1)-.5])b.box('gilt',trim,0,y,back(y)+.1,W*1.85,.09,.15)
+ }
  // Side lights of the cabin, for the tall ships only.
- if(tall)for(const side of sides)for(let i=0;i<3;i++){
-  const t=.69+i*.095,q=y=>outer(side,t,y,.015),d=.36
-  const [a,c]=[q(.42),q(1.12)],pane=b.at(a[0],a[1],a[2],side*pi/2)
+ if(tall)for(const side of sides)for(let i=0;i<(k.lower?6:3);i++){
+  const t=.69+i*(k.lower?.05:.095),q=y=>outer(side,t,y,.015),d=.36
+  const [a,c]=[q(.42),q(k.lower?1.84:1.12)],pane=b.at(a[0],a[1],a[2],side*pi/2)
   glaze(pane,0,0,.02,d*1.6,c[1]-a[1])
   for(const e of sides)pane.box('oak',cream,e*d*.86,-.04,.03,.07,c[1]-a[1]+.08,.06)
   for(const y of [-.06,c[1]-a[1]])pane.box('oak',cream,0,y,.035,d*1.9,.07,.09)
@@ -319,14 +327,14 @@ function decks(b,s,k,ports){
   const run=Array.from({length:22},(_,i)=>-.95+(quarter+.95)*i/21)
   moulding(b,'oak',dark,run.map(t=>[side*(width(t)-.13),sheer(t)+.02,half*t]),[side,0,0],[[-.12,-.03],[.06,-.03],[.06,.1],[-.03,.1],[-.12,.02]])
  }
- const z=half*quarter,W=width(quarter)-.12
+ const z=half*quarter,W=width(quarter)-.12,footY=k.lower?sheer((z-flight)/half):H
  // The stairs: treads housed in two strings, with rails.
  for(const {x:cx,w:stair} of stairs){
-  for(let i=0;i<steps;i++)b.box('oak',honey,cx,H+.03+rise*(i+1)/steps-.045,z-flight+(i+.5)*.235,stair*2-.04,.045,.265)
+  for(let i=0;i<steps;i++)b.box('oak',honey,cx,footY+.03+(k.lower?floorY-footY:rise)*(i+1)/steps-.045,z-flight+(i+.5)*.235,stair*2-.04,.045,.265)
   for(const e of sides){
-   const x=cx+e*stair,a=[x,H+.06,z-flight-.02],c=[x,floorY-.03,z-.02]
+   const x=cx+e*stair,a=[x,footY+.06,z-flight-.02],c=[x,floorY-.03,z-.02]
    b.beam('oak',dark,a,c,.07,.26)
-   const foot=[x,H,z-flight+.05],top=[x,floorY,z-.02]
+   const foot=[x,footY,z-flight+.05],top=[x,floorY,z-.02]
    for(const p of [foot,top])lathe(b,'oak',oiled,p[0],p[1],p[2],[[.05,0],[.05,.24],[.032,.27],[.046,.36],[.032,.5],[.044,.72],[.05,.74],[.05,.86],[.066,.88],[.05,.94],[.0,.97]],14)
    b.tube('hemp',cream,hang(add(foot,[0,.84,0]),add(top,[0,.84,0]),.05,8),.02,7)
   }
@@ -525,10 +533,16 @@ function cloth(s,badge,size){
  for(let i=0;i<8;i++){g.fillStyle=i%2?`rgba(120,84,44,${.03+r()*.07})`:`rgba(255,250,232,${.03+r()*.09})`;g.fillRect(i*64,0,64,n)}
  // Theirs are sewn from two people's sheets, turn about.
  if(s.fit.paint==='pie')for(let i=0;i<8;i+=2){g.fillStyle='#23272d';g.fillRect(i*64,0,64,n)}
+ if(s.fit.paint==='warden'){
+  for(const x of [32,456]){
+   g.fillStyle=trim;g.fillRect(x,0,24,n)
+   g.fillStyle='#872c29';g.fillRect(x+5,0,14,n)
+  }
+ }
  if(badge){
   if(s.fit.paint==='pie'){g.fillStyle='#e6e0cf';g.beginPath();g.ellipse(n*.5,n*.49,176,222,0,0,7);g.fill();g.strokeStyle='#15181d';g.lineWidth=7;g.stroke()}
   g.save();g.globalAlpha=.9;g.translate(n*.5,n*.495);g.scale(.94,1.28)
-  heraldry(g,s.fit.crest,s.fit.paint==='crow'||s.fit.paint==='flame'?trim:paint,trim);g.restore()
+  heraldry(g,s.fit.crest,s.fit.paint==='crow'||s.fit.paint==='flame'||s.fit.paint==='warden'?trim:paint,trim);g.restore()
  }
  g.globalAlpha=.88;g.fillStyle=paint;g.fillRect(0,n-34,n,20);g.fillStyle=trim;g.fillRect(0,n-41,n,3);g.globalAlpha=1
  // Paint cracks where the canvas folds, and lets the weave through.
@@ -791,13 +805,29 @@ function armament(root,b,s,k){
  }
  for(const bank of ['left','right'])for(let i=0;i<k.guns;i++){
   const [x,y,z]=muzzle(k.h,bank,i),side=Math.sign(x),deck=k.sheer(z/k.half)+.035,axis=.66*kit[1]
-  put('navalgun',bank,i,[side*(abs(x)-1.23),y,z],-axis,[kit[0],kit[1]*(y-deck)/axis*1,kit[2]]).children[0].position.y=deck-y
+  put('navalgun',bank,i,[side*(abs(x)-(k.lower?.94:1.23)),y,z],-axis,[kit[0],kit[1]*(y-deck)/axis*1,kit[2]]).children[0].position.y=deck-y
   // Breeching: a heavy rope from ring to ring behind the gun.
   const wall=side*(k.width(z/k.half)-.17),inner=side*(abs(x)-1.23-.72*kit[2])
   b.tube('hemp',cream,[[wall,y-.12,z-.5],[side*(abs(x)-1.0),y-.22,z-.36],[inner+side*.12,y-.1,z-.2],[inner,y-.02,z],[inner+side*.12,y-.1,z+.2],[side*(abs(x)-1.0),y-.22,z+.36],[wall,y-.12,z+.5]],.02,7)
   for(const e of sides)b.tube('plain',iron,Array.from({length:11},(_,j)=>[wall+side*.01,y-.12+.05*sin(j*tau/10),z+e*.5+.05*cos(j*tau/10)]),.009,6)
   // Shot in its garland, a bucket and a rammer against the side.
   if(i%2===0)for(let j=0;j<5;j++)lathe(b,'plain',0x2c2a29,wall-side*.06,deck+.02,z+.62+j*.115,[[0,0],[.035,.014],[.05,.05],[.035,.086],[0,.1]],10)
+ }
+ // Lower ports are recessed into the black strake. Run the barrels,
+ // rims and raised lids into the hull mesh, with no extra draw per gun.
+ if(k.lower)for(const side of sides){
+  for(let i=0;i<k.lower;i++){
+   const [x,y,z]=muzzle(k.h,side<0?'left':'right',i+k.guns)
+   const port=b.at(x-side*.65,y,z,side*pi/2)
+   port.box('oak',0x201710,0,0,.035,1.35,1.32,.24)
+   port.box('plain',0x090908,0,0,.16,1.14,1.11,.03)
+   for(const j of [-1,1])port.box('gilt',brass,0,.62*j,.18,1.38,.066,.055)
+   port.box('oak',0x782f20,0,.73,.5,1.25,.1,.88)
+   for(const j of [-1,1])port.box('plain',iron,j*.39,.792,.51,.095,.034,.84)
+   port.tube('plain',iron,[[0,0,.11],[0,0,1.02]],.205,12)
+   port.tube('gilt',brass,[[0,0,.91],[0,0,1.02]],.239,12)
+   port.tube('plain',0x0b0907,[[0,0,1.02],[0,0,1.04]],.139,12)
+  }
  }
  const [,y,z]=muzzle(k.h,'deck'),at=[0,y,z+.85],kind=s.fit.deck,foot=k.sheer(at[2]/k.half)+.03
  const name=kind==='bolt'?'ballista':kind==='pot'?'mortar':'falconet'
@@ -830,7 +860,7 @@ function fitout(root,b,fine,s,k,deck,lights){
  lathe(needle,'brass',brass,0,.004,0,[[.014,0],[.012,.012],[0,.018]],10)
  const point=needle.finish(yard());card.add(point)
  // Great lanterns over the stern.
- const spots=tall?[-1,0,1]:[-1,1],glow=[]
+ const spots=k.lower?[-1,-.52,0,.52,1]:tall?[-1,0,1]:[-1,1],glow=[]
  for(const e of spots){
   const W=width(1),x=e*W*.93,z=half+.32,base=e?floorY+1.12:floorY+1.72,q=(e?1:1.25)*(.86+.12*f)
   b.tube('plain',iron,[[x,base-.42,half+.12],[x,base-.36,half+.26],[x,base-.18,z],[x,base+.02,z]],.026,8)

@@ -160,7 +160,7 @@ export function guide(s,confirm){
 const storming=(s,e,tight,over)=>{
  const done=s.board.clear,who=over.length>1?'Your crew are':over[0]+' is'
  return '<div class="nv-clash nv-storm"><small>'+esc(e?.name||'')+' &nbsp; · &nbsp; '+(done?'nobody left to argue':'they have not given up')+'</small><h2>'+(!tight?'Haul her in!':done?'She is waiting for you':over.length?esc(who)+' over there':'The hooks hold')+'</h2>'+
- '<div>'+button('storm',key(pad.on?'A':'E')+(over.length?' After them':' Over the rail'),tight?'nv-gold':'nv-idle')+(done||over.length?'':button('marines',key(pad.on?'X':'Q')+' Send the marines'))+'</div>'+(over.length?'':button('cut',key(pad.on?'B':'Esc')+' Cut loose','nv-link'))+'</div>'
+ '<div>'+button('storm',key(pad.on?'A':'E')+(over.length?' After them':' Over the rail'),tight?'nv-gold':'nv-idle')+(done||over.length||s.board.duel?'':button('marines',key(pad.on?'X':'Q')+' Send the marines'))+'</div>'+(over.length?'':button('cut',key(pad.on?'B':'Esc')+' Cut loose','nv-link'))+'</div>'
 }
 export function boarding(s,e,now,tight,over=[]){
  const b=s.board

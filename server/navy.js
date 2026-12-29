@@ -14,6 +14,7 @@ import {bearingIce,iceState} from '../shared/ice.js'
 import {throughIce,slowed} from '../shared/iceHull.js'
 import {seenBy} from './season.js'
 import {fitsPier} from '../shared/flotilla.js'
+import {lowerBattery,lineHit,screen} from './warden.js'
 import {tickPatrols,patrolOrders,pirateShot,huntPrize} from './patrols.js'
 import {guardBoom,ramBoom,fortHit,batteries} from './islandFort.js'
 import {tickCoves,watchOrders,ring,taken} from './anchorages.js'
@@ -28,7 +29,7 @@ import {give as credit,pay as debit,reward as award,exchange,captain,prize as sp
 import {emptyGoods} from './goods.js'
 import {crowns} from '../shared/purse.js'
 import {
- ammo,special,missing,priceOf,boardable,grapple,clashTime,crossing,beach,bearing,clamp,damp,defaults,design,direction,drive,estimate,fittings,knownKey,loadTime,maxDock,muzzle,nearest,offset,orders,
+ ammo,special,missing,priceOf,boardable,flagship,grapple,clashTime,crossing,beach,bearing,clamp,damp,defaults,design,direction,drive,estimate,fittings,knownKey,loadTime,maxDock,muzzle,nearest,offset,orders,
  draught,channel,plot,burst,loft,volley,pi,range,sailing,solution,specs,supply,tiedToPort,travelCredit,traverse,vessel,warpMax,wrap,beamOf
 } from '../shared/navy.js'
 import {distanceKm,isPort} from '../shared/realm.js'
@@ -352,6 +353,10 @@ function clash(world,s,choice){
  b.last={choice,right,took,lost}
  fx(world,s,right?'grapple':'hit',{damage:0})
  if(!e.crew){
+  if(flagship(e)&&!e.headless){
+   e.crew=5;e.men=4;b.how='';b.duel=true
+   return msg(world,s,'Flint and four guards hold the deck. Board to face him.','toll')
+  }
   b.clear=true
   // They bring the chest along with the ship.
   if(!e.chest)openChest(world,s,e,null,true)
@@ -427,6 +432,7 @@ export function navyAction(world,p,a){
   // While somebody is over there with a sword, nothing else happens.
   if(s.board.foot)return
   if(a.op==='marines'&&!s.board.clear&&!s.board.how){
+   if(s.board.duel)return msg(world,s,'Board to face Captain Flint.')
    if(s.crew<2)return msg(world,s,'There is nobody to send  ·  You will have to go yourself')
    return sendOver(world,s)
   }
@@ -593,25 +599,25 @@ function mines(w,ships){
 
 // Raking fire spreads along the broadside. The windlass and mortar train
 // independently. A range or target bearing is a request, never a hit report.
-function fire(world,s,bank,target,gunner){
+function fire(world,s,bank,target,gunner,lower=false){
  const deck=bank==='deck',npc=s.id<0,h=specs(s),f=world.w.fleet,now=world.w.time
- if(s.ready[bank]>now||s.brace>7||s.hp<=0)return
- let kind=deck?s.fit.deck:s.ammo
+ if(!lower&&s.ready[bank]>now||s.brace>7||s.hp<=0)return
+ let kind=lower?s.phase==='hot'?'hot':'round':deck?s.fit.deck:s.ammo
  // Nobody stands at an empty locker in a fight. There is always round shot.
- if(!deck&&kind!=='round'&&!s.mag[kind]){msg(world,s,'No '+ammo[kind].name.toLowerCase()+(kind==='hot'?'':' shot')+' left  ·  Round shot loaded');s.ammo=kind='round'}
+ if(!lower&&!deck&&kind!=='round'&&!s.mag[kind]){msg(world,s,'No '+ammo[kind].name.toLowerCase()+(kind==='hot'?'':' shot')+' left  ·  Round shot loaded');s.ammo=kind='round'}
  const aim=volley(s,bank,target,h)
  if(Math.abs(aim.angle)>traverse(bank)+.45)return
- if(!deck&&kind!=='round')s.mag[kind]--
+ if(!lower&&!deck&&kind!=='round')s.mag[kind]--
  s.passage=false
  s.shroud=0;const own=world.helms.get(s.id);if(own)own.calm=0
- s.ready[bank]=now+loadTime(s,bank,h)*(npc?1.5:(gunner&&s.stations?.[bank]===gunner ? .75 : 1))
+ if(!lower)s.ready[bank]=now+loadTime(s,bank,h)*(npc?1.5:(gunner&&s.stations?.[bank]===gunner ? .75 : 1))
  for(const {i,y,from,to} of aim.guns){
   const d=range(from,to),jitter=Math.sin(f.seq*8.42+i*2.71)
   const yaw=bearing(from,to)+jitter*(npc?.04:deck?.002:kind==='grape'?.03:.007)
   const v=aim.weapon.v,travel=Math.max(.15,d/v)
-  f.shots.push({id:s.id,gunner,n:++f.seq,bank,i,kind,...from,y,yaw,v,age:-i*.075,life:travel+.06,
+  f.shots.push({id:s.id,gunner,n:++f.seq,bank,i:lower?i+h.guns:i,kind,...from,y:lower?h.H-1.64:y,yaw,v,age:-i*.075,life:travel+.06,
    end:i?to:undefined,
-   arc:loft(kind,d),dmg:aim.weapon.dmg*(deck?1:ammo[kind].dmg)*(npc?.53:1)})
+   arc:loft(kind,d),dmg:lower?34:aim.weapon.dmg*(deck?1:ammo[kind].dmg)*(npc?s.hunt==='warden'&&s.post?.36:flagship(s)?.32:.53:1)})
  }
  const side=Math.sin(aim.yaw-s.yaw)
  s.sway-=side*(deck?.16:.92);s.heel+=side*(deck?.025:.085)
@@ -675,9 +681,11 @@ const boarded=(w,v)=>{for(const p of w.active.values())if(p.ship?.board?.foot&&p
 function hit(w,v,attacker,damage,kind,x=v.x,z=v.z,ball){
  if(v.id<0&&boarded(w,v))return
  const brace=v.brace>7?.38:1
+ const line=flagship(v),closed=line&&v.hp>v.rating*.5
+ if(line)damage=lineHit(v,kind,x,z,damage)
  const n=Math.max(1,Math.round(damage*brace)),hands=v.crew
  if(v.haven||v.hunt){
-  if(n>=12&&v.crew>1){
+  if(!closed&&n>=12&&v.crew>1){
    const lost=Math.min(v.crew-1,Math.ceil(n/35))
    v.crew-=lost;v.missing=(v.missing||0)+lost
    fx(w,v,'splash',{x,z})
@@ -696,9 +704,13 @@ function hit(w,v,attacker,damage,kind,x=v.x,z=v.z,ball){
  if(v.id>0)v.flood=Math.min(16,(v.flood||0)+n*.32)
  if(attacker)v.last=attacker.id
  const rig=v.fit.cloth==='silk'?1.5:v.fit.cloth==='hemp'?.5:1
- if(kind==='chain')v.rig=Math.max(0,v.rig-33*rig*brace)
- if(kind==='bolt'||kind==='grape')v.crew=Math.max(1,v.crew-(kind==='grape'?Math.ceil(3*brace):1))
- if(kind==='hot'||kind==='pot')v.fire=Math.max(v.fire,9*brace)
+ if(kind==='chain')v.rig=Math.max(0,v.rig-(line?5:33)*rig*brace)
+ if(!closed&&(kind==='bolt'||kind==='grape'))v.crew=Math.max(1,v.crew-(kind==='grape'?Math.ceil((line?1:3)*brace):1))
+ if(kind==='hot'||kind==='pot'){
+  if(!v.fire)v.embers=0
+  if(kind==='hot'&&attacker&&flagship(attacker))v.embers=attacker.id
+  v.fire=Math.max(v.fire,9*brace)
+ }
  if(v.id>0){
   const q=slate(w,v);note(q,kind==='rock'||kind==='ram'?kind:ammo[kind]?'guns':'bow','hull',n);note(q,kind==='grape'?'grape':'shot','crew',hands-v.crew)
   if(attacker?.id<0){q.shots++;if(brace<1)q.braced++;q.by={name:attacker.name,type:specs(attacker).type,guns:specs(attacker).guns,crew:attacker.crew}}
@@ -742,7 +754,7 @@ function ballistics(w,ships){
    if(w.atlas.height(b.x,b.z)>(b.battery?Math.max(0,b.alt):0)){fx(w,b,'splash',{kindOf:b.kind,land:1});return false}
    if(b.kind!=='pot'){
     for(const v of ships){
-     if(v.hp<=0||v.id*b.id>=0||range(v,b)>21)continue
+     if(v.hp<=0||v.id*b.id>=0||range(v,b)>(flagship(v)?29:21))continue
      const h=specs(v),a=bearing(v,b)-v.yaw,d=range(v,b)
      if(b.alt<h.H+2.4&&(d*Math.sin(a)/(h.B*.53+1.2))**2+(d*Math.cos(a)/(h.L*.52+1))**2<1){
       hit(w,v,firer,b.dmg,b.kind,b.x,b.z,b);return false
@@ -883,21 +895,37 @@ function skipper(w,e,targets){
  const pie=e.pie!==undefined
  if(pie&&!minded(w,e,s))return step(w,e,specs(e),keepStation(w,e))
  const d=range(s,e),a=bearing(e,s),rel=wrap(a-e.yaw),sign=rel>0?1:-1
- const captain=e.hunt==='queen'?(s.rig>60?{distance:137,shot:'chain'}:companies[2]):pie?wing:companies[e.company]||companies[1],broad=d<captain.distance+81
+ const captain=flagship(e)?e.phase==='rig'?{distance:169,shot:'chain'}:{distance:94,shot:'round'}:e.hunt==='warden'?{distance:144,shot:'round'}:e.hunt==='queen'?(s.rig>60?{distance:137,shot:'chain'}:companies[2]):pie?wing:companies[e.company]||companies[1],broad=d<captain.distance+81
  const charge=captain.ram&&!s.board?.foot&&d<127&&Math.abs(rel)<.59&&e.rig>40&&now>(e.ramAt||0)+8
  let turn=broad&&!charge?rel-sign*(pi/2+clamp((captain.distance-d)*.011,-1.1,.8)):rel
+ const escort=e.hunt==='warden'&&e.post&&screen(w,e,s,turn)
+ if(escort){
+  if(escort.raid)hit(w,s,e,92,'boarders')
+  turn=escort.turn
+ }
  const ahead=offset(e,0,-34-Math.abs(e.speed)*2.4)
  if(w.atlas.height(ahead.x,ahead.z)>-1.5)turn=sign*2
- e.sail=!broad||charge||d>captain.distance+34?3:d<captain.distance-6?1:2
+ if(!escort)e.sail=!broad||charge||d>captain.distance+34?3:d<captain.distance-6?1:2
  e.oars=0
- e.tactic=charge?'Ramming  ·  B to brace':broad?captain.distance>110?'Keeping range':'Turning guns':'Closing'
+ if(!escort)e.tactic=charge?'Ramming  ·  B to brace':broad?captain.distance>110?'Keeping range':'Turning guns':'Closing'
+ if(flagship(e)){
+  e.tactic=e.phase==='rig'?'Cut her rigging':e.phase==='guns'?'Break the upper guns':'Use grape'
+  if(e.phase!=='rig'){
+   e.sail=e.rig<=45?0:1
+   if(!e.sail)turn=rel-sign*pi/2
+  }
+ }
  // The one with everything in her makes for home, and only shoots at what follows.
  if(e.fat){turn=run(w,e);e.sail=3;e.tactic='Running for it'}
  const shy=e.shy>now;if(shy){turn=wrap(bearing(e.from,e)-e.yaw);if(w.atlas.height(ahead.x,ahead.z)>-1.5)turn=sign*2;e.sail=3;e.tactic='Turning from the harbour guns'}
  const h=specs(e)
- step(w,e,h,clamp(turn*2.5,-1,1))
+ step(w,e,h,clamp(turn*2.5,-1,1)*(flagship(e)&&e.rig<=45?.19:1))
  // They will not fire into two hulls lashed together, with their own people on one.
- if(shy||s.board?.foot){e.aimAt=0;return}
+ if(shy||s.board?.foot){e.aimAt=e.lowerAt=0;return}
+ if(flagship(e)){
+  lowerBattery(w,e,s,fire)
+  if(e.phase==='hot'){e.aimAt=0;return}
+ }
  if(d>330||!broad&&d>h.gun.reach){e.aimAt=0;return}
  const bank=sign<0?'left':'right'
  for(const side of [bank,'deck']){
@@ -1153,7 +1181,9 @@ function upkeep(w,s,ships){
  if(s.shroud)s.shroud=Math.max(0,s.shroud-dt)
  if(s.fouled)s.fouled=Math.max(0,s.fouled-dt)
  if(s.fire>0){
-  s.fire=Math.max(0,s.fire-(s.order==='pump'?3:1)*dt)
+  // Hot iron keeps burning until the carpenters get to it or we break off.
+  if(s.embers&&(s.order==='pump'||s.board||!w.w.fleet.enemies.some(e=>e.id===s.embers&&e.hp>0&&!boardable(e)&&range(s,e)<245)))s.embers=0
+  if(!s.embers)s.fire=Math.max(0,s.fire-(s.order==='pump'?3:1)*dt)
   s.hp-=dt*1.8;if(s.id>0)note(slate(w,s),'fire','hull',dt*1.8)
  }
  if(s.repair>0){
