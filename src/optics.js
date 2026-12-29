@@ -292,6 +292,17 @@ export function optics(renderer,camera,weather,quality){
   float lean(float z){return wander*(${sway.map(([a,b,c])=>`${a.toFixed(1)}*sin(z*${b}+${c})`).join('+')});}
   float inWall(vec3 q,float lod){
    float front=wall.y+lean(q.z),back=wall.x+lean(q.z+3100.),along=q.x-front,face=min(q.x-back,front-q.x),roof=wall.z*.82-q.y;
+   // Higher up the broken top of the bank comes into view. Erode
+   // long sections of both margins and open windows to the water.
+   float high=smoothstep(64.,180.,eyeAt.y)*wander;
+   if(high>0.){
+    vec2 uv=vec2(q.z,q.x-wall.y-drift*.45)*.00019;
+    vec2 curl=textureLod(turbulence,uv,lod).rg-.5;
+    float cell=textureLod(turbulence,uv*2.3+curl*.045,lod).g-.5;
+    float gaps=smoothstep(.03,.38,curl.x+.57*cell);
+    face-=high*(66.+420.*gaps+120.*cell);
+    roof-=high*(8.+87.*gaps+31.*cell);
+   }
    float deep=min(face,roof);heap=0.;
    if(face<roof+60.){heap=heads(vec2(q.z,q.y*1.3-drift*1.4),lod);face+=heap;}
    if(roof<deep+60.){float k=heads(vec2(q.z,along-drift*.6)*.8,lod);heap=face<roof+k?heap:k;roof+=k*.8+58.*(textureLod(turbulence,vec2(q.z,along*.3)*.00031,0.).r-.52)+34.*(textureLod(turbulence,vec2(q.z,along*.4)*.00097+.3,0.).g-.5);}
@@ -315,6 +326,12 @@ export function optics(renderer,camera,weather,quality){
     if(i==0)step*=.35+.65*jitter;
     step=min(step,hi-t);
     float k=smoothstep(-3.,mix(28.,12.,far),s)*mix(.036,.13,far)*wall.w;
+    float above=smoothstep(76.,170.,eyeAt.y)*wander;
+    if(above>0.){
+     float veilDepth=smoothstep(0.,330.,min(q.x-wall.x,wall.y-q.x)+lean(q.z)*.48);
+     float topFade=1.-smoothstep(0.,wall.z*.95,q.y);
+     k*=mix(1.,(.028+.095*veilDepth)*topFade,above);
+    }
     if(k>.0002){
      float fold=smoothstep(-26.,24.,heap),away=s-inWall(q+up*20.,lod),lit=smoothstep(-8.,30.,away),tall=clamp(q.y/wall.z,0.,1.);
      vec3 fog=wallTint*(.44+.24*tall+.5*lit*(.35+.65*tall))*(.66+.4*fold);
