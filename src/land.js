@@ -241,7 +241,17 @@ function* yard(kit){
   else each(5,i=>n.put(['crate','barrel','sack','basket','wheelbarrow'][(i+seed)%5],(i-2)*1.12,0,.74,i*.25,.94))
  }
  weeds(b,ground,23,i=>[i%2?-8.8:8.8,-7+hash(i,seed)*14],seed,.62)
- return living(kit)
+ const noise={mill:'saw',yard:'saw',smithy:'hammer',camp:'chop',inn:'horse',print:'page',depot:'creak',shed:'hammer'}[k]
+ const at={...kit.toWorld(s.counter,3.6),y:s.y+1}
+ let next=2+seed%5
+ return living(kit,{update({dt,d,g}){
+  if(!noise||d>38||g.talking||g.stilled)return
+  next-=dt
+  if(next>0)return
+  next=6+kit.rng()*8
+  g.sound?.emit?.(noise,{v:.36,rate:.93+kit.rng()*.16,at})
+  if(noise==='hammer')g.sound?.emit?.(noise,{v:.29,rate:1.05,delay:.92,at})
+ }})
 }
 function wagon(b,s){
  const id=s.land.id,broken=id==='the-red-wheel'||id==='the-limping-coach',bare=id==='the-stage-left-early'
@@ -361,7 +371,23 @@ function sled(b,s){
 
 function roadside(kit){
  const {b,ground,site:s}=kit,{seed,dye,land:t}=s,k=t.kind
- if(k==='hide'){
+ if(k==='steps'){
+  each(6,i=>b.box('oak',grey[i%4],0,-.08,.91-i*.34,2.25,.29+i*.2,.33))
+  for(const f of sides){
+   for(const q of sides)b.box('oak',oak,1.1*f,0,.91*q,.1,q>0?1.16:2.2,.11)
+   b.beam('oak',peeled[2],[1.1*f,1.16,.91],[1.1*f,2.2,-.91],.11)
+  }
+  b.put('bottle',.66,.62,.22,.13,.92)
+ }else if(k==='pit'){
+  for(const f of sides){
+   log(b,[-1.5,.15,f*.89],[1.5,.15,f*.89],.2,{tint:grey[1]})
+   log(b,[1.31*f,.27,-1.11],[1.31*f,.27,1.11],.2,{tint:grey[2]})
+  }
+  b.box('plain',0x251c18,0,.012,0,2.56,.04,1.63)
+  each(4,i=>b.box('oak',grey[i],-.87+i*.58,.46,0,.37,.1,2.21))
+  b.put('sack',-.81,.56,0,0,.87)
+  b.put('pick',.24,.56,0,.24,1)
+ }else if(k==='hide'){
   for(const f of sides){
    b.box('oak',grey[1],f*1.31,0,0,.12,2.16,1.62)
    b.box('oak',grey[3],0,f>0?0:1.71,-.78,2.68,f>0?1.35:.46,.12)
