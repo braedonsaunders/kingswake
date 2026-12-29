@@ -1,3 +1,4 @@
+import {tickNavy} from '../server/navy.js'
 // Grubb & Company call by daylight: what he says, what the town does about it,
 // what they get away with, and how to be rid of him.
 import test from 'node:test'
@@ -26,7 +27,7 @@ function town(o={}){
  const call=()=>hearths(world)[h.id].call,ev=e=>heard.filter(m=>m.type==='hold'&&m.op==='raid'&&m.ev===e),men=()=>v.enemies.filter(e=>e.group==='raid:'+h.id)
  const talk=()=>{assert.ok(run(300,()=>call()?.st==='talk'),'he never spoke: '+JSON.stringify(call()));const b=men()[0];Object.assign(p.travel,{x:b.x,z:b.z+1.6,y:world.atlas.height(b.x,b.z+1.6)});return b}
  const say=s=>world.action(p,{type:'hold',op:'raid',hold:h.id,say:s})
- return {world,heard,p,v,h,d,run,call,ev,men,talk,say,stock:d.stock}
+ return {world,heard,p,v,h,d,run,call,ev,men,talk,say,place,stock:d.stock}
 }
 test('they row in by daylight, line up, and wait to be spoken to',()=>{
  const t=town();assert.ok(t.run(60,()=>t.call()?.k==='raid'),'nobody came');assert.equal(t.d.boat.k,'raid');assert.equal(t.call().size,handsOf(5))
@@ -95,4 +96,21 @@ test('a fisher called away in the middle of building a stage goes back and build
  const world=new World(JSON.parse(JSON.stringify(t.world.save())),()=>{}),w=world.w,o=w.province.builds.find(o=>o.id===b.id);world.add('k','Tester');assert.ok(!o.stage)
  for(let i=0;i<6000&&!o.stage;i++){w.time=round((w.time+.1)*10)/10;tickHolds(world)}
  assert.ok(o.stage,'they never went back to it')
+})
+
+test('a shore gun can actually stop a raid while the captain is ashore',()=>{
+ const t=town(),{world,p,h,d}=t
+ const b=t.place('shoreGun')
+ assert.ok(b)
+ d.raidAt=1e9
+ t.run(2)
+ world.action(p,{type:'hold',hold:h.id,op:'staff',to:b.id,n:1})
+ const q=d.folk.find(q=>q.j===b.id)
+ assert.ok(q?.militia)
+ assert.ok(t.run(200,()=>q.a==='gaze'&&hypot(q.x-b.x,q.z-b.z)<2.9),JSON.stringify([q,b.x,b.z]))
+ d.raidAt=0
+ assert.ok(t.run(60,()=>t.call()?.st==='sail'))
+ assert.ok(t.run(240,()=>{tickNavy(world);return d.boat?.sunk}))
+ assert.equal(t.ev('sunk').length,1)
+ assert.equal(t.men().length,0)
 })
