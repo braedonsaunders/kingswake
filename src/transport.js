@@ -6,7 +6,7 @@ import {ridePanel} from './ridePanel.js'
 import {rideCamera} from './rideCamera.js'
 import {rideSound} from './rideSound.js'
 import {floatplane} from './floatplane.js'
-import {closeTo,stockAt,wrap} from '../shared/transport.js'
+import {seats,spare,closeTo,stockAt,wrap} from '../shared/transport.js'
 import {country,driveStep,park,report} from '../shared/driving.js'
 import {flyStep,trimmed} from '../shared/flying.js'
 import {distance} from '../shared/rules.js'
@@ -48,6 +48,7 @@ export function transport(g,{note,send}){
   const name=called(v),trunk=trunkHere(q,v)
   if(trunk)return {text:'Open '+trunk.name.toLowerCase(),go:()=>g.inventory.open(trunk)}
   if(v.owner===g.p.id)return {vehicle:true,text:(v.kind==='plane'?'Pilot · ':'Ride · ')+name,go:()=>take(v.id)}
+  if(v.owner&&spare(v,g.players))return {vehicle:true,text:'Ride along · '+name,go:()=>send('transport',{op:'passenger',id:v.id})}
   if(v.owner)return {still:true,text:name+' · Privately owned',go:()=>{}}
   const line='Take '+name.replace(/^The /,'the ')
   const pct=pending?.item.id===v.id?' · '+Math.min(100,Math.round((performance.now()*.001-pending.at)*139))+'%':''
@@ -112,6 +113,7 @@ export function transport(g,{note,send}){
  function drive(input,dt,held){
   const q=g.walker,v=current()
   if(!v)return
+  if(q.passenger){mine=null;leaving=0;g.pace=0;return}
   if(mine?.id!==v.id)board(v)
   const {s}=mine,plane=v.kind==='plane',c=g.mode==='play'?controls(v,input,held):{go:0,turn:0,brake:!plane}
   world.land=g.w.province
@@ -172,7 +174,7 @@ export function transport(g,{note,send}){
   if(!riding||mine&&mine.id!==riding){mine=null}
   if(!riding)panel.hide()
   for(const v of [...list(),...stockAt(g.w,eye,650)]){
-   const plane=v.kind==='plane',own=riding===v.id&&mine?.id===v.id,d=distance(eye,v)
+   const plane=v.kind==='plane',aboard=riding===v.id,own=aboard&&mine?.id===v.id,d=aboard?0:distance(eye,v)
    if(!own&&d>(plane?650:220))continue
    visible.add(v.id)
    let m=drawn.get(v.id)
@@ -182,11 +184,11 @@ export function transport(g,{note,send}){
     if(v.led&&g.w.time-v.led[1]<4){const way=wayOut(v.led[0],v);if(way){m.led={way,i:1};m.root.position.set(way[0].x,v.y,way[0].z);m.yaw=v.yaw+(v.kind==='horse'?1.57:0)}}
    }
    if(m.led){
-    if(!own&&!v.v&&lead(m,v,dt,chart.height,d))continue
+    if(!aboard&&!v.v&&lead(m,v,dt,chart.height,d))continue
     m.led=null
    }
    if(own)same(m,mine.s,v);else followRide(m,v,chart,dt,g.clock)
-   const a=m.at,see=m.see,player=own?g.p:g.players.find(p=>p.travel?.ride===v.id)
+   const a=m.at,see=m.see,player=own?g.p:g.players.find(p=>p.id===v.owner&&p.travel?.ride===v.id&&!p.travel.passenger)
    m.root.position.set(a.x,a.y+a.lift,a.z);m.root.rotation.set(a.pitch,-a.yaw,a.roll,'YXZ');m.yaw=a.yaw
    const moving=abs(see.v)>.05
    // Something this quick has to have its shadow drawn anew in every frame.
@@ -196,13 +198,21 @@ export function transport(g,{note,send}){
    if(see.onIce&&moving&&d<60)(tracks??=snowTracks(scene)).pass(m,see,g.clock)
    else if(!see.onIce||d>=60)m.track=null
    m.update(player,g.clock,dt,see,own?0:d,g.day,own&&chase.inside)
+   m.passengers?.(g.players,g.clock,v.id,aboard&&!own&&chase.inside?g.p.id:null)
    if(player&&g.day<.42&&(v.kind==='car'||!plane&&v.kind!=='horse'))beam(a,v.kind)
    if(!plane&&moving&&d<90)kick(v,a,see,dt,chart)
    if(!own&&!v.air&&(moving||m.near))m.near=shove(chart,{id:v.id,kind:v.kind,v:see.v,x:a.x,y:a.y,z:a.z,yaw:m.yaw},d)
-   if(own){ride=m;ride.dt=dt}
+   if(aboard){
+    ride=m;ride.dt=dt
+    if(!own&&g.walker.passenger){
+     if(!m.riding){m.riding=true;chase.start(a)}
+     const [x,,z]=seats[v.kind][g.walker.passenger-1]
+     Object.assign(g.walker,{x:a.x+x*cos(a.yaw)-z*sin(a.yaw),z:a.z+x*sin(a.yaw)+z*cos(a.yaw),y:a.y,yaw:a.yaw})
+    }
+   }else m.riding=false
   }
   tracks?.finish(g.clock);dust?.update(dt,g.day)
-  sound.update(dt,ride?mine.s:null,ride)
+  sound.update(dt,ride?(mine?.s||{...ride.see,u:ride.see.v}):null,ride)
   for(const [id,m] of drawn)if(!visible.has(id)){m.dispose();drawn.delete(id)}
  }
  // Lamps show the way ahead of a cart, and further ahead of a car.
@@ -229,6 +239,11 @@ export function transport(g,{note,send}){
  }
  function camera(cam,chart){
   if(!ride)return panel.hide()
+  if(g.walker.passenger){
+   panel.hide()
+   return chase.pose(cam,chart,{...ride.see,u:ride.see.v,passenger:g.walker.passenger},ride,min(.1,ride.dt||.016))
+  }
+  if(!mine)return
   chase.pose(cam,chart,mine.s,ride,min(.1,ride.dt||.016));panel.draw({...current(),...ride.see,stall:mine.s.air&&mine.s.slow>.5,x:mine.s.x,z:mine.s.z,y:mine.s.y,yaw:mine.s.yaw,leaving},cam,chart)
  }
  function floats(){

@@ -1,0 +1,42 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {World} from '../server/world.js'
+import {travelSeat,vehicle,seats} from '../shared/transport.js'
+import {driver} from './driver.mjs'
+const act=(w,p,op,v)=>w.action(p,{type:'transport',op,id:v.id})
+function setup(kind){
+ const w=new World(),p=w.add('rowan','Rowan'),q=w.add('fern','Fern')
+ const v=vehicle(++w.w.serial,kind,p.id,{x:-22445,z:-536,yaw:-1.79,y:w.atlas.height(-22445,-536)})
+ w.w.province.vehicles[v.id]=v
+ for(const x of [p,q])x.travel={x:v.x,y:v.y,z:v.z+2,yaw:0,pitch:0}
+ act(w,p,'take',v);act(w,q,'passenger',v)
+ return {w,p,q,v}
+}
+for(const kind of Object.keys(seats))test(kind+' riders sit independently of the driver, cannot drive, and keep their seat when the driver leaves',()=>{
+ const {w,p,q,v}=setup(kind)
+ assert.partialDeepStrictEqual(q.travel,travelSeat(v,1))
+ const others=[]
+ for(let i=1;i<=seats[kind].length;i++){
+  const other=w.add('friend'+i,'Friend '+i)
+  other.travel={x:v.x,y:v.y,z:v.z+2,yaw:0,pitch:0}
+  act(w,other,'passenger',v)
+  if(i===seats[kind].length)assert.ok(!other.travel.ride)
+  else{assert.deepEqual(other.travel,travelSeat(v,i+1));others.push(other)}
+ }
+ const me=driver(w,p);me.go({go:1,turn:.14},12)
+ assert.ok(v.v>1)
+ const x=v.x
+ w.action(q,{type:'transport',op:'move',id:v.id,x:x+1,y:v.y,z:v.z,yaw:0,v:4})
+ assert.equal(v.x,x)
+ assert.partialDeepStrictEqual(q.travel,travelSeat(v,1))
+ const speed=v.v
+ for(const other of others)w.remove(other)
+ assert.equal(v.v,speed)
+ me.go({brake:true},20)
+ act(w,p,'stop',v);assert.ok(!p.travel.ride)
+ assert.partialDeepStrictEqual(q.travel,travelSeat(v,1))
+ act(w,q,'stop',v);assert.ok(!q.travel.ride)
+})
+test('no spare seat on a horse or a plane',()=>{
+ for(const k of ['horse','plane'])assert.ok(!setup(k).q.travel.ride)
+})

@@ -1,5 +1,5 @@
 import {sitesNear,toLocal} from '../shared/sites.js'
-import {machines,wrap} from '../shared/transport.js'
+import {seats,machines,wrap} from '../shared/transport.js'
 // The eye behind a vehicle: on a spring, so that it is left behind a little when
 // she pulls away and comes up close when she brakes, looks where she is going
 // and not only where she points, and opens up with speed. V or the right stick
@@ -15,7 +15,7 @@ export function rideCamera(g){
   pose(cam,chart,s,m,dt){
    const plane=s.kind==='plane',a=m.at,speed=abs(s.u),k=min(1,speed/(machines[s.kind].speed||40))
    // Left alone for a moment, it comes round behind again.
-   if(g.clock-touched>1.1&&speed>1.5){look*=exp(-dt*2.2);tilt*=exp(-dt*2.2)}
+   if(!s.passenger&&g.clock-touched>1.1&&speed>1.5){look*=exp(-dt*2.2);tilt*=exp(-dt*2.2)}
    const going=speed>4&&s.u>0&&!s.air?max(-.5,min(.5,atan2(s.w||0,speed)))*.6:0
    if(fresh)yaw=a.yaw
    yaw+=wrap(a.yaw+going-yaw)*(1-exp(-dt*(plane?3.4:s.kind==='horse'?5.5:6.2)))
@@ -24,6 +24,10 @@ export function rideCamera(g){
    if(self.inside){
     const [up,fore,side]=eyeAt[s.kind],c=cos(a.yaw),n=sin(a.yaw),p=a.pitch,L=fore*cos(p)-up*sin(p)*.8,F=side+up*sin(a.roll)
     cam.position.set(a.x+n*L+c*F,a.y+a.lift+up*cos(a.roll)+fore*sin(p),a.z-c*L+n*F)
+    if(s.passenger){
+     const [x,y,z]=seats[s.kind][s.passenger-1]
+     m.root.localToWorld(cam.position.set(x,y+.71,z-.1))
+    }
     cam.rotation.set(tilt+p*.7-(plane?.03:.07),-(a.yaw+look),a.roll*.55,'YXZ');fresh=false
    }else{
     // Weight: the harder she pulls, the farther she gets away.

@@ -85,7 +85,7 @@ function clearStreets(world,d){
  for(const p of Object.values(world.people)){
   const q=p.travel
   if(q?.ride){
-   if(parked.has(q.ride))Object.assign(q,travelSeat(land.vehicles[q.ride]))
+   if(parked.has(q.ride))Object.assign(q,travelSeat(land.vehicles[q.ride],q.passenger))
   }else if(!p.flight&&!p.soar)move(q)
   move(p.waypoint)
  }

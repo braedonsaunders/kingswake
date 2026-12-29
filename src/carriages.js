@@ -4,7 +4,8 @@ import * as T from 'three'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 import {paintCar} from './dealers.js'
 import {makeBeast} from './beasts.js'
-import {machines} from '../shared/transport.js'
+import {carry} from './optics.js'
+import {machines,seats} from '../shared/transport.js'
 import {dressed} from './dress.js'
 import {fits,ride,sit,take,dressHorse,harnessPoint} from './rides.js'
 const {sin,cos,PI,abs}=Math
@@ -187,6 +188,29 @@ export function coach(kind,look){
   }
   lines=new T.InstancedMesh(leather,reinMat,10);lines.frustumCulled=false;root.add(lines)
  }
+ // Passengers share the exact chassis transform, including the springs.
+ const places=seats[kind]?.map(hip=>({hip}))
+ function passengers(list,t,id,inside){
+  if(!places)return
+  for(const [i,seat] of places.entries()){
+   const p=list.find(p=>p.travel?.ride===id&&p.travel.passenger===i+1)
+   if(p?.id!==seat.id){
+    seat.model?.group.removeFromParent()
+    seat.id=p?.id;seat.model=null
+    if(p){
+     const model=seat.model=dressed(p,false)
+     model.group.name='passenger-'+p.id
+     root.add(model.group)
+     carry(model.group,.32,1.87,.44,.28)
+    }
+   }
+   if(!p)continue
+   const model=seat.model
+   model.update(t,0,0,false,{...p,tool:'hands',travel:null})
+   sit(model,seat.hip,{first:inside===p.id,thigh:spec.thigh,calf:spec.calf,roll:leaning})
+   for(const s of [-1,1])take(model,s,[seat.hip[0]+s*.135,seat.hip[1]+.14,seat.hip[2]-.26],[0,-.35,-1])
+  }
+ }
  const steam=car?exhaust(root,...spec.vent):null,spun=[0,0,0,0],names=['wheel_fl','wheel_fr','wheel_rl','wheel_rr']
  const axle=spec?.wheels&&spec.wheels[2][2]-spec.wheels[0][2]
  const seat=vector(),rise=vector()
@@ -238,5 +262,5 @@ export function coach(kind,look){
    rein(root,lines,s,animal,b['hand'+s],spec?.over)
   }
  }
- return {root,update,dispose(){base?.dispose();steam?.dispose();animal?.dispose();lines?.dispose();traces?.dispose();root.removeFromParent()}}
+ return {root,update,passengers,dispose(){base?.dispose();steam?.dispose();animal?.dispose();lines?.dispose();traces?.dispose();root.removeFromParent()}}
 }

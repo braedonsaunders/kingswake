@@ -103,7 +103,7 @@ export function initDealers(world,saved){
   for(const v of Object.values(land.vehicles))if(v.kind!=='plane'&&machines[v.kind])standClear(world,v)
   for(const p of Object.values(world.people)){
    const q=p.travel;if(!q||q.deck||q.aboard||q.row||q.swim||q.rung||q.gang)continue
-   const v=land.vehicles[q.ride];if(v){Object.assign(q,travelSeat(v));continue}
+   const v=land.vehicles[q.ride];if(v){Object.assign(q,travelSeat(v,q.passenger));continue}
    if(siteBlocked(q.x,q.y,q.z,land.sites)||pressed(land,q.x,q.z,q.y)>.05)out:for(let r=.5;r<30;r+=.5)for(let j=0,n=ceil(2*PI*r/.6);j<n;j++){
     const x=q.x+r*sin(j*2*PI/n),z=q.z+r*cos(j*2*PI/n),y=nearbyGround(world.atlas,{...q,y:world.atlas.height(x,z)+.2},x,z,land)
     if(y<.2||siteBlocked(x,y,z,land.sites)||pressed(land,x,z,y)>0)continue

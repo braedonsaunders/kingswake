@@ -19,7 +19,23 @@ export const ahead=(o,d=0,r=0)=>({x:o.x+Math.sin(o.yaw)*d+Math.cos(o.yaw)*r,z:o.
 export function vehicle(id,kind,owner,q){
  return {id,kind,owner,...(kind==='plane'?planeState():{}),x:q.x,z:q.z,y:kind==='plane'?0:q.y,yaw:q.yaw,v:0,turn:0}
 }
-export function travelSeat(v){
+// Spare seats in model space, front bench first. Seat zero is the driver.
+export const seats={
+ buggy:[[-.21,1.375,.29]],
+ carriage:[[-.3,2.01,-.72],[-.28,1.36,.75],[.28,1.36,.75]],
+ car:[[.24,1.19,.28],[-.24,1.19,1.14],[.24,1.19,1.14]]
+}
+export function spare(v,players){
+ if(!seats[v.kind]||v.air||Math.abs(v.v)>1.7)return 0
+ const used=new Set()
+ for(const p of players)if(p.travel?.ride===v.id)used.add(p.travel.passenger)
+ return 1+seats[v.kind].findIndex((_,i)=>!used.has(i+1))
+}
+export function travelSeat(v,passenger){
+ if(passenger){
+  const [x,,z]=seats[v.kind][passenger-1]
+  return {...ahead(v,-z,x),y:v.y,yaw:v.yaw,pitch:0,posture:0,steps:0,ride:v.id,passenger}
+ }
  return {...ahead(v,v.kind==='car'?-.28:v.kind==='carriage'?.72:v.kind==='buggy'?-.29:0),y:v.y+(v.kind==='plane'?1:0),yaw:v.yaw,pitch:0,posture:0,steps:0,ride:v.id}
 }
 export const closeTo=(q,v)=>distance(q,v)<(v.kind==='plane'?5.2:3.75)&&Math.abs(q.y-v.y)<2.45

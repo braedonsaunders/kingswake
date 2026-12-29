@@ -50,7 +50,7 @@ function settle(world,v){
  if(!chart.water(v.x,v.z)){v.y=chart.height(v.x,v.z);return}
  Object.assign(v,ashore(world,v,true),{turn:0,v:0})
  for(const p of world.active.values())if(p.travel?.ride===v.id){
-  p.travel=travelSeat(v)
+  p.travel=travelSeat(v,p.travel.passenger)
   world.emit({type:'expedition',only:p.id,travel:p.travel,district:'',atYard:false})
   world.emit({type:'transport',op:'back',only:p.id,id:v.id,why:'thaw',at:{x:v.x,y:v.y,z:v.z,yaw:v.yaw}})
  }

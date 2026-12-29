@@ -1,5 +1,5 @@
 import {moor,restFloats,tied,water} from '../shared/floatplane.js'
-import {stockAt,clamp,vehicle,closeTo,travelSeat,ahead,fitsOnLand} from '../shared/transport.js'
+import {stockAt,clamp,vehicle,closeTo,travelSeat,spare,ahead,fitsOnLand} from '../shared/transport.js'
 import {restockYards,clearWalkers} from './dealers.js'
 import {pay} from './goods.js'
 import {bearingIce} from '../shared/ice.js'
@@ -34,6 +34,11 @@ function move(world,p,v,a){
   if(harm){v.hp=Math.max(0,v.hp-harm);world.msg('Impact. Floatplane condition '+v.hp+'%. Land and stop to repair.','hull-hit',p.id)}
  }
  Object.assign(p.travel,travelSeat(v));p.district=townAt(chart,v.x,v.z)?.port.id||''
+ for(const rider of world.active.values()){
+  const seat=rider.travel
+  if(seat?.ride!==v.id||!seat.passenger)continue
+  Object.assign(seat,travelSeat(v,seat.passenger));rider.district=p.district
+ }
 }
 const pose=(world,p)=>world.emit({type:'expedition',only:p.id,travel:p.travel,district:p.district,atYard:false})
 const alert=(world,p,text)=>world.msg(text,'',p.id)
@@ -72,7 +77,7 @@ function leave(world,p,v){
   let valid=true
   for(let j=1;j<=12;j++)if(!walkable(world.atlas,at,v.x+(to.x-v.x)*j/12,v.z+(to.z-v.z)*j/12,land)){valid=false;break}
   if(!valid||at.swim)continue
-  meters.delete(p);p.travel=at;v.v=v.turn=0
+  meters.delete(p);p.travel=at;if(!q.passenger)v.v=v.turn=0
   p.district=townAt(world.atlas,at.x,at.z)?.port.id||''
   pose(world,p);return true
  }
@@ -84,6 +89,10 @@ export function transportAction(world,p,a){
  const list=land.vehicles??={}
  if(q.ride){
   const v=list[q.ride]
+  if(q.passenger){
+   if(a.op==='stop'&&v)return leave(world,p,v)
+   return
+  }
   if(!v||v.owner!==p.id)return
   if(v.kind==='plane'&&a.op==='service'){
    if(!tied(v))return alert(world,p,'Land and stop first.')
@@ -104,9 +113,17 @@ export function transportAction(world,p,a){
   if(a.op==='move')return move(world,p,v,a)
   return
  }
- if(a.op!=='take'||q.depth>.2)return
+ if(q.depth>.2)return
  const wet=q.swim||q.wade>.3
  let v=Number.isSafeInteger(a.id)&&list[a.id]
+ if(a.op==='passenger'){
+  if(!v||wet||v.owner===p.id||!closeTo(q,v))return
+  const seat=spare(v,world.active.values())
+  if(!seat)return alert(world,p,'No free seat or still moving.')
+  holdTool(p,'hands');p.guard=p.aim=false
+  p.travel=travelSeat(v,seat);pose(world,p);return
+ }
+ if(a.op!=='take')return
  if(v){
   if(v.owner!==p.id||!closeTo(q,v)||(v.kind==='plane'?!tied(v):wet))return
  }else{
@@ -126,7 +143,7 @@ export function transportAction(world,p,a){
 }
 export function parkRide(world,p){
  const v=world.w.province.vehicles?.[p.travel?.ride]
- if(v){v.v=v.turn=0;meters.delete(p);leave(world,p,v)}
+ if(v){if(!p.travel.passenger)v.v=v.turn=0;meters.delete(p);leave(world,p,v)}
 }
 // Whoever falls silent at the reins stands still for everybody else.
 export function tickTransport(world){

@@ -38,6 +38,34 @@ try{
   }
  })
  let id=8100
+ if(process.env.PASSENGERS){
+  for(const name of ['buggy','carriage','car','roadster']){
+   id++
+   const owner=await a.evaluate(()=>kw.p.id)
+   v.fixture({pair:{name,driver:owner,id,stand:true}})
+   await a.waitForFunction(id=>kw.walker?.ride===id,id)
+   await b.waitForFunction(()=>!kw.walker?.ride&&/Ride along/.test(document.querySelector('#prompt')?.textContent),null,{timeout:5000})
+   await b.keyboard.press('KeyE')
+   await b.waitForFunction(()=>kw.walker?.passenger===1,null,{timeout:4000})
+   await a.waitForFunction(()=>kw.players.some(p=>p.travel?.passenger===1))
+   await a.keyboard.down('KeyW');await wait(1650);await a.keyboard.up('KeyW')
+   await b.keyboard.press('KeyV')
+   await b.evaluate(()=>kw.transport.turn(-.83,.16))
+   await wait(420)
+   await b.screenshot({path:v.out+'/'+name+'-inside.jpg'})
+   await b.keyboard.press('KeyV')
+   await b.evaluate(()=>kw.transport.turn(-2.4,.02))
+   await wait(320)
+   await b.screenshot({path:v.out+'/'+name+'-outside.jpg'})
+   await a.keyboard.press('KeyE')
+   await a.waitForFunction(()=>!kw.walker?.ride,null,{timeout:8000})
+   await wait(500)
+   assert.ok(await b.evaluate(()=>kw.walker?.passenger===1))
+   await b.keyboard.press('KeyE')
+   await b.waitForFunction(()=>!kw.walker?.ride,null,{timeout:4500})
+   console.log(name,'rode, stayed after driver left, dismounted')
+  }
+ }else
  for(const name of (process.env.KINDS||'horse buggy carriage car roadster plane').split(' ')){
   for(const who of [0,1]){
    const driver=pages[who],viewer=pages[1-who]
