@@ -67,7 +67,7 @@ export default [
   ],
   finds:[
    {id:'tally',x:-4,z:14,y:.6,label:'Check the icehouse tally tin',text:'A stamped railway freight sheet lists 312 tons of clear Trout Lake ice cut in February, with twenty pounds of maple sugar owed to the sawyers.',give:{gold:3,maple:1}},
-   {id:'tongs',x:16,z:25,y:.5,label:'Reach under the skiff bench',text:'An oiled canvas roll hides a spare pair of iron ice-pegs and a tin of tallow boot-grease.',give:{peg:2,grease:1}}
+   {id:'tongs',x:12,z:27.5,y:.5,label:'Reach under the skiff bench',text:'An oiled canvas roll hides a spare pair of iron ice-pegs and a tin of tallow boot-grease.',give:{peg:2,grease:1}}
   ],
   people:[
    {id:'baptiste',name:'Baptiste Hamelin',sex:'m',age:56,trade:'ice boss',looks:'broad chest, grey wool cap, pine sawdust in every cuff',temper:'blunt',
