@@ -1,7 +1,7 @@
 // One local index per street. People with fixed positions and anybody
 // coming ashore have priority, then the walkers in stable survey order.
 import {visitors} from './crowd.js'
-const {abs,floor,hypot,atan2,sin,cos,exp,max}=Math
+const {abs,floor,hypot,atan2,sin,cos,exp,max,min}=Math
 const cell=x=>floor(x/3),key=(i,j)=>i+j*4096
 // How much room somebody takes up besides where their feet are, as circles that
 // lie so far ahead of them: a bent back and a crate, a wheelbarrow, the ends of a log.
@@ -46,10 +46,10 @@ export function streetSpace(site,throng){
   }
  }
  function place(h,x,z,a,dt,rise=0,shape=alone,pace=2.8){
-  const y=d.level(x,z)+rise,back=hypot(h.x-x,h.z-z),here=h.seen&&back<4,fade=h.seen?exp(-dt*5):0
+  const y=d.level(x,z)+rise,back=hypot(h.x-x,h.z-z),here=h.seen&&back<8,fade=h.seen?exp(-dt*5):0
   // Take up a correction at walking pace, and make up for lost ground a little faster.
   // A hard change of side on one frame is particularly visible when two people pass head on.
-  const stride=dt*(pace+2.5*max(0,back-.9))
+  const stride=dt*min(5.4,pace+2.5*max(0,back-.9))
   const go=(u,v)=>{
    const l=here?hypot(u-h.x,v-h.z):0;if(l>stride){u=h.x+(u-h.x)*stride/l;v=h.z+(v-h.z)*stride/l}
    h.dx=u-x;h.dz=v-z

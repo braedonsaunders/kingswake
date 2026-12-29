@@ -245,7 +245,7 @@ export function actor(site,i,palette,successor=0){
  group.scale.setScalar(profile.size)
  const data={id:i+1},wetter={}
  const terrain={height:d.level}
- let heard=0,toward=0,held=null,lag=0,seenAt=0,regard=null,parts=null,waved=''
+ let heard=0,toward=0,held=null,lag=0,clocked,seenAt=0,regard=null,parts=null,waved=''
  let fear=0,bearing=0,startled=-10,busy=0,doing='',side=1,blow=null,sore=-99,pace=.74,px=0,pz=0
  const lady=women.has(profile.as)
  return {group,successor,speak,guest,dispose(){rag?.material.dispose();token?.traverse(o=>{for(const q of o.userData.own||[])q.dispose()});dispose()},index:i,women:lady,role:npc?'npc':stall?.host?'host':stall?.rival?'rival':'',hail:(secs,at,o={})=>{
@@ -283,11 +283,12 @@ export function actor(site,i,palette,successor=0){
   }
   const beat=max(0,min(.1,t-seenAt));seenAt=t
   if(held&&((held.left-=beat)<0||hypot(eye.x-group.position.x,eye.z-group.position.z)>held.far))held=null
-  lag=held?lag+beat:max(0,lag-beat*.35)
+  const gone=min(3,max(0,now-(clocked??now)));clocked=now
+  lag=held?lag+gone:max(0,lag-gone*.35)
   let p=path?day.at(k,now-lag):null
   // Rain sends them under something. The watch has a hood for it.
   if(p&&!guard&&site.shelter&&(site.shelter.wet||wetter.cover)){
-   const o=site.shelter.seek(wetter,p,now,t=>day.at(k,t),{key:i*5.3+2,slow:profile.as==='elder'||profile.as==='crone',seen:group.visible})
+   const o=site.shelter.seek(wetter,p,now,t=>day.at(k,t),{key:i*5.3+2,slow:profile.as==='elder'||profile.as==='crone',seen:group.visible,held:held?gone:0})
    if(o!==p)p=o&&{...o,act:o.covered?'gaze':'',walk:o.covered?0:1,nx:o.covered?0:-sin(o.a),nz:o.covered?0:-cos(o.a),n:0}
   }
   if(path&&!p){group.visible=false;return}
@@ -331,7 +332,7 @@ export function actor(site,i,palette,successor=0){
      steer(other.position.x,other.position.z,.693)
     }
    }
-   const dt=t-lastStep,near=group.visible&&lastStep>=0&&dt>=0&&dt<.3
+   const dt=t-lastStep,near=group.visible&&lastStep>=0&&dt>=0&&dt<1.2
    if(blow&&t-blow.at<blow.held){x=blow.x;z=blow.z}
    let dx=x-group.position.x,dz=z-group.position.z,dist=hypot(dx,dz)
    if(near&&dist>dt*2.65){

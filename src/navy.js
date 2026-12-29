@@ -740,6 +740,7 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
   map.survey()
  }
  function position(q,dt,main=false){
+  if(dt>.0999)dt=whole
   let mark=marks.get(q.id),key=fitKey(q)+(q.mascot||'')+(main?'*':'')
   if(mark?.key!==key){
    mark?.model.dispose()
@@ -766,7 +767,9 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
   if(main&&mine()&&q.active&&!jump&&!q.board&&!q.passage&&!q.pilot&&!q.approach&&!q.aground&&q.warp<1.02){
    own??={yaw:mark.yaw,speed:q.speed,sway:q.sway,turn:q.turn,rudder:q.rudder,canvas:q.canvas,heel:q.heel}
    const h=specs(q),sim={...q,...own,x:mark.x,z:mark.z,sail:stagedUntil>clock?staged:q.sail,oars:turning.oars,burst:q.burst||burst&&q.breath>.3&&q.sail>0&&!q.anchor}
-   const to=drive(sim,h,sailing(sim,g.w.time,h),turning.helm,Math.min(dt,.1))
+   // However long the last picture took, she sailed all of it.
+   const flow=sailing(sim,g.w.time,h),parts=Math.max(1,Math.ceil(dt/.1));let to
+   for(let i=0;i<parts;i++){to=drive(sim,h,flow,turning.helm,dt/parts);if(i<parts-1)Object.assign(sim,{x:to.x,z:to.z})}
    if(bearingIce(chart,to.x,to.z)||bearingIce(chart,q.x,q.z)){
     to.x=mark.x;to.z=mark.z;sim.speed=sim.sway=sim.turn=0;sim.yaw=q.yaw
    }else{
@@ -1078,7 +1081,10 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
   g.note?.('Prudence has gone quiet  ·  She is looking to '+(port<star?'port':'starboard'))
  }
  function portByConvoy(){return port(escort(g.w,g.p)?.target)}
+ // The seconds that really went by, where the rest of the picture allows only a tenth.
+ let whole=.1,drew=0
  function update(dt,cam){
+  const now=performance.now()/1000;whole=clamp(now-drew,.1,1.2);drew=now
   camera=cam;camera.near=.18;clock+=dt
   const s=ship()
   if(!enabled)return {x:s.x,z:s.z,yaw:s.yaw,speed:0,yard:true,wind:windAt(g.w.time).yaw}

@@ -281,15 +281,21 @@ function leave(c,back=false){
  room.broadcast({type:'notice',text:c.p.name+' departed'})
  save()
 }
-let ticks=0
+// The lake keeps real time. When the computer is busy a timer comes late, and
+// a tick that is left out moves every ship back from where its captain has it.
+let ticks=0,due=performance.now()+100
 setInterval(()=>{
+ const now=performance.now();if(now<due-12)return
+ let turns=1+Math.max(0,Math.floor((now-due)/100));due+=turns*100
+ // After a long stop there is nothing to catch up with. Go on from here.
+ if(turns>12){turns=1;due=now+100}
  ticks++
  if(room?.clients.size){
   // A night slept through goes by in a dozen seconds.
-  for(let n=hurry(room.world);n--;)room.world.safe('tick',()=>room.world.tick())
+  for(;turns--;)for(let n=hurry(room.world);n--;)room.world.safe('tick',()=>room.world.tick())
   if(ticks%10===0)for(const p of room.world.active.values())room.world.safe('ashore',()=>ashore(room.world,p))
   room.world.safe('tell',tell)
- }else if(room)room.world.safe('tick',()=>room.world.tick())
+ }else if(room)for(;turns--;)room.world.safe('tick',()=>room.world.tick())
  // Written down as it goes along, less often when there is a great deal of it
  // and less often still while nobody is looking.
  if(room&&ticks%(!room.clients.size?600:room.size>1e6?100:20)===0){if(room.unsaved)save();else jot()}
@@ -297,7 +303,7 @@ setInterval(()=>{
   if(quiet(c))cut(c,'no answer')
   else c.ping()
  }
-},100)
+},20)
 // Everything is written down first, and again at the very end. Whoever is out
 // there is told, and has a moment to stop what they are doing.
 let mending=false

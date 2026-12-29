@@ -183,11 +183,13 @@ export function rounds(d){
    const evening=floor((now+155)/2400)
    if(w.evening!==evening){
     const a=errand(k,evening*2400+off),gap=b=>hypot(b.x-a.x,b.z-a.z)
-    const door=doors.reduce((p,q)=>!p||gap(q)<gap(p)?q:p,null)
-    w.back=door&&way(map,a,door);w.evening=evening
+    w.back=null;for(const q of [...doors].sort((p,q)=>gap(p)-gap(q)).slice(0,6)){const r=way(map,a,q);if(r?.length){w.back=r;break}}
+    w.stop=a;w.evening=evening
    }
    const run=(hour-off)*1.32,r=w.back
-   if(!r||run>=r.length)return null
+   // No door to go to: out in the street until everybody else has gone.
+   if(!r)return {...w.stop,walk:0,act:w.stop.act||'gaze',left:9}
+   if(run>=r.length)return null
    let i=1;while(i<r.run.length-1&&r.run[i]<run)i++
    const [x,z]=r.points[i-1],[X,Z]=r.points[i],span=max(.001,r.run[i]-r.run[i-1]),nx=(X-x)/span,nz=(Z-z)/span
    return {x:x+nx*(run-r.run[i-1]),z:z+nz*(run-r.run[i-1]),nx,nz,a:atan2(-nx,-nz),walk:1,act:'',n:0,left:r.length-run}

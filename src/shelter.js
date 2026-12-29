@@ -26,9 +26,11 @@ export function makeShelter(d){
   get wet(){return wet},
   // Where somebody really is, who would be at p if the weather had held.
   // plan(t) is where they would be at another time. key: the same number for the same person.
-  seek(h,p,time,plan,{key,slow=false,brave=0,seen=true,own=null}={}){
+  seek(h,p,time,plan,{key,slow=false,brave=0,seen=true,own=null,held=0}={}){
    let s=h.cover;const r=frac(key*.6180339+.137),q=frac(key*.3819+.71)
    if(s&&abs(time-s.last)>5){if(s.spot)s.spot.by=null;s=h.cover=null}
+   // Whoever is stopped on the way has not come any further.
+   if(s&&held&&s.t0!==undefined)s.t0+=held
    if(s)s.last=time
    if(!s){
     if(!wet||!p||q<brave)return p

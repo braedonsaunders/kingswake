@@ -39,10 +39,12 @@ export function makeBustle(site,throng,share=1){
    if(stamp&&stamp!==h.stamp){
     h.who.leave();h.stamp=stamp;h.who=throng.add({as:q.as,look:outfit(q.as,seeded(stamp)),size:q.size});h.who.street=true
    }
-   h.lag=h.held?h.lag+dt:max(0,h.lag-dt*.35)
+   const gone=min(3,max(0,time-(h.told??time)));h.told=time
+   // By the clock they walk by. Counting pictures loses time on a slow one, and then they jump ahead.
+   h.lag=h.held?h.lag+gone:max(0,h.lag-gone*.35)
    let p=q.go?dash(q,time):whereabouts(q,time-h.lag)
    if(q.kind==='water'&&(p?.wind!=null||p?.thing==='bucket')&&!reactionAt(g.w,key))site.well?.turn(p.wind??16,g,d)
-   if(!q.go&&p&&q.kind!=='water'&&q.kind!=='call'&&(shelter.wet||h.cover))p=shelter.seek(h,p,time,t=>whereabouts(q,t-h.lag),{key:n+q.x*3||n,slow:q.as==='crone'||q.as==='elder',own:q.lane&&q.home||null,brave:q.lane&&q.kind==='walk'?1:q.kind==='angler'?.6:q.kind==='champ'?1:q.job==='porter'?.4:q.kind==='scene'?.1:.16,seen:h.seen})
+   if(!q.go&&p&&q.kind!=='water'&&q.kind!=='call'&&(shelter.wet||h.cover))p=shelter.seek(h,p,time,t=>whereabouts(q,t-h.lag),{key:n+q.x*3||n,slow:q.as==='crone'||q.as==='elder',own:q.lane&&q.home||null,brave:q.lane&&q.kind==='walk'?1:q.kind==='angler'?.6:q.kind==='champ'?1:q.job==='porter'?.4:q.kind==='scene'?.1:.16,seen:h.seen,held:h.held?gone:0})
    if(p&&q.kind==='call'&&g?.mode==='play'&&h.called!==floor(time/DAY)&&hypot(q.x-eye.x,q.z-eye.z)<26){
     h.called=floor(time/DAY);g.sound?.words?.('Children! Come in for supper!',{by:'A mother',at:{...d.world(q.x,q.z),y:d.level(q.x,q.z)+1.5},rank:1})
    }
