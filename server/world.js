@@ -175,7 +175,8 @@ export class World{
   // The people with names are wherever the hour and the weather have sent them.
   const near=p.travel&&townAt(this.atlas,p.travel.x,p.travel.z);if(near)attend(near,w.time,waiting(p)&&near.port.id==='west'?'market':'')
   if(a.type==='cards')return cardAction(this,p,a)
-  if(p.travel?.ride&&!['transport','still','look'].includes(a.type))return
+  // From a seat you can still reach your pack and the trunk behind you.
+  if(p.travel?.ride&&!['transport','still','look','goods','belt','pack','use','wear'].includes(a.type))return
   if(flightAction(this,p,a))return
   if(a.type==='justice')return justiceAction(this,p,a)
   if(justiceBlocked(this,p,a))return

@@ -125,3 +125,9 @@
 .iv-tabs button:only-child{max-width:none}
 .iv-cell{padding-bottom:0}
 .iv-grid:focus{outline:none}
+
+/* What one press does to the square under the pointer. */
+.iv-ways>span{flex-wrap:wrap;justify-content:flex-end;gap:5px 12px}
+.iv-way{display:inline-flex;align-items:center;gap:6px;white-space:nowrap;font:500 15px/1.2 var(--small);color:#fbeccb}
+/* With two sides open the bumpers change sides, so the pages above do not claim them. */
+body.pad:has(#dialog:not([hidden]) [data-grid=side]) #ledger .turn{visibility:hidden}

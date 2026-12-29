@@ -226,3 +226,12 @@ test('an unsteered horse follows the ruts around a curving road and crosses free
  for(let t=0;t<1.2;t+=1/60)driveStep(world,cross,{go:1,turn:0},1/60)
  assert(Math.abs(Math.atan2(Math.sin(cross.yaw-crossYaw),Math.cos(cross.yaw-crossYaw)))<.05,'crossing was pulled')
 })
+test('from the seat the trunk can be packed and emptied, and food can be eaten',()=>{
+ const {w,p}=start();own(w,p);const id=p.travel.ride,land=w.w.province;assert(id)
+ const send=a=>w.action(p,{type:'goods',id,...a})
+ p.goods.wood=20;send({op:'move',from:'pack',to:'chest',key:'wood',n:20});assert.equal(p.goods.wood,0);assert.equal(land.trunks[id].goods.wood,20)
+ send({op:'all',from:'chest',to:'pack'});assert.equal(p.goods.wood,20);assert.equal(land.trunks[id].goods.wood||0,0)
+ p.goods.food=2;p.food=40;w.action(p,{type:'use',kind:'food'});assert.equal(p.goods.food,1);assert(p.food>40)
+ // Nobody swings an axe from the saddle.
+ p.tool='';w.action(p,{type:'expedition',op:'tool',kind:'axe'});assert.notEqual(p.tool,'axe')
+})

@@ -102,7 +102,7 @@ export function cook(g,send,{modal,dialog,resume,page}={}){
    else if(!g.holding?.()){const o=held.o;held=null;o.go()}
    else if(performance.now()-held.at>=350){const o=held.o;held=null;o.choose()}
   }
-  if(pad.hit('guard')&&g.clock-near<.25&&g.mode==='play'&&!job)openChoice()
+  if(g.mode==='play'&&!job&&g.clock-near<.25&&pad.hit('guard'))openChoice()
   const show=g.mode==='play'&&!g.clean&&!g.opening.active
   // Good meals and medicines at work, and how long each has left.
   const p=g.p,active=p&&[...(p.eating&&p.eating.until>g.w.time?[{k:p.eating.k,name:'Eating',left:Math.max(1,Math.ceil(p.eating.until-g.w.time))}]:[]),...(p.heal?[{k:'poultice',name:'Healing',left:Math.ceil(p.heal.left/p.heal.rate)}]:[]),...Object.entries(p.guards||{}).filter(([k])=>guardNames[k]).map(([k,left])=>({k:guardNames[k][1],name:guardNames[k][0],left:Math.ceil(left)})),...(p.dishes||[]).map(d=>({k:d.k,name:benefits[dishes[d.k].effect][0],left:d.left}))]

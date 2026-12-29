@@ -173,6 +173,7 @@ export function makePad(g,h){
    if(pad.hit(13))h.trigger('lower')
   }
  }
+ const ivTabs=()=>!document.querySelector('#ledger:not([hidden])')&&document.querySelectorAll('#dialog .iv-tabs[role=tablist] button').length>1
  // --- cards
  function deal(){
   const x=across();if(again(x?'c'+x:'',260,150)){g.cards.key(x<0?'ArrowLeft':'ArrowRight');pad.rumble(0,.15,28)}
@@ -203,19 +204,12 @@ export function makePad(g,h){
   if(root.querySelector('.iv')&&!menuHas().keys){
    const at=document.activeElement
    if(!document.querySelector('#ledger:not([hidden])')&&pad.hit('book')){leaveMenu();h.press('Escape');return}
-   if(pad.hit(1)){if(g.inventory.padBack())pad.rumble(0,.12,24);else{leaveMenu();h.press('Escape')}return}
-   if(pad.hit(2)&&g.inventory.quickUse(at,true)){pad.rumble(.05,.22,38);return}
-   if(pad.hit(3)){
-    const lootBtn=root.querySelector('.loot-all')
-    if(lootBtn){lootBtn.click();pad.rumble(.08,.25,45);return}
-    if(g.inventory.padMoveOne(at)){pad.rumble(0,.18,32);return}
-   }
-   if(pad.hit(6)&&g.inventory.padSplit(at)){pad.rumble(0,.16,30);return}
-   if(pad.hit(7)){
-    if(at?.closest?.('.iv-do'))g.inventory.padBack()
-    else{const btn=root.querySelector('.iv-do .iv-act:enabled')||root.querySelector('.iv-do button:enabled');if(btn){btn.focus();pad.rumble(0,.12,24)}}
-    return
-   }
+   const inv=g.inventory
+   if(pad.hit(1)){if(inv.padBack())pad.rumble(0,.12,24);else{leaveMenu();h.press('Escape')}return}
+   for(const [b,name] of [[2,'X'],[3,'Y'],[7,'RT'],[11,'R3']])if(pad.hit(b)&&inv.padDo(name,at)){pad.rumble(.05,.22,38);return}
+   if(pad.held(6)>450){pad.take(6);if(inv.padDo('LT',at)){pad.rumble(.1,.3,55);return}}
+   // The bumpers go through what stands open near by. With only one of them they change sides.
+   if(!ivTabs()&&(pad.hit(4)||pad.hit(5))&&inv.padSide()){pad.rumble(0,.15,30);return}
   }
   if(root.querySelector('#q-book')&&!menuHas().keys){
    if(pad.hit(2)){const b=root.querySelector('#q-book .q-track');if(b&&!b.disabled){b.click();pad.rumble(.05,.2,35);return}}
@@ -265,9 +259,8 @@ export function makePad(g,h){
    b=hint([tabs&&['LB RB','Sections'],info?.maxLots>1&&['Left Right','How many'],['A',info?.cloth?(info.mine?'Wear':'Buy'):info?.sellOnly||(!info?.canBuy&&info?.canSell)?'Sell':'Buy'],info?.cloth&&['X','Try on'],info?.cloth&&['RS','Turn'],info?.canSell&&(info.haveLots>1?['X','Sell / Hold sell all']:['X','Sell']),['B','Back']])
   }
   else if(at==='menu'&&document.querySelector('#dialog:not([hidden]) .iv-grid')&&!menuHas().keys){
-   const h=g.inventory.padHint(document.activeElement)
-   const tabs=!document.querySelector('#ledger:not([hidden])')&&document.querySelectorAll('#dialog .iv-tabs button').length>1
-   b=h?.inDo?hint([['A','Choose'],h?.n>1&&['Left Right','Amount'],['B','Back to grid']]):hint([tabs&&['LB RB','Container'],['A',h?.selected?'Place / compare':'Select'],h?.xLabel&&['X',h.xLabel],h?.isLoot?['Y','Take all']:h?.hasOther&&h?.hasItem?['Y','Move 1']:null,h?.n>1&&['LT','Split'],h?.hasItem&&['RT','Actions'],['B',h?.selected?'Cancel':'Back']])
+   const m=g.inventory.moves(document.activeElement),done=document.activeElement?.closest?.('.iv-do')
+   b=hint([...m.filter(q=>q[0]!=='LT'&&q[0]!=='RT').map(q=>[q[0],q[1]]),done&&['A','Choose'],...m.filter(q=>q[0]==='RT'||q[0]==='LT').map(q=>[q[0],q[1]]),done?null:ivTabs()?['LB RB','Container']:document.querySelector('#dialog [data-grid=side]')&&['LB RB','Other side'],['B',done?'Back':'Close']])
   }
   else if((at==='menu'||at==='workshop')&&g.mode!=='loading'){const m=menuHas(),spin=!!document.querySelector('#workshop:not([hidden]) canvas[data-spin]');b=m.keys?'':hint([['A','Choose'],g.mode!=='menu'&&!document.body.classList.contains('ledger-on')&&['B','Back'],m.tabs&&!document.body.classList.contains('ledger-on')&&['LB RB','Pages'],spin&&['RS','Turn'],m.cursor&&['RS','Point'],m.cursor&&['LT RT','Zoom']])}
   if(a!==shown){shown=a;line.innerHTML=a}
