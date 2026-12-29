@@ -204,7 +204,9 @@ export function makeLakebook(g,{modal,resume,note,chart}){
  // The card goes with whatever is picked out, or with what is being pointed at.
  function card(canvas){
   const box=el('card'),h=canvas.clientHeight,free={left:drawer?RAIL+DRAWER+10:RAIL+10,right:14,top:TOP+8,bottom:BOTTOM+10},crosshair=pad.on&&!drawer&&!canvas.buttons
-  const at=drag?null:crosshair?{x:canvas.clientWidth/2,y:h/2}:hover,q=at&&thing(at.x,at.y),same=q&&chosen&&(q.key?q.key===chosen.key:sameMark(q,chosen)),id=q&&!same?q.key||q.name:null
+  const m=tools.map,held=crosshair&&chosen?.x!==undefined&&Math.hypot(chosen.x-m.x,chosen.z-m.z)*m.scale<tools.hand()
+  // What has been picked out keeps its card for as long as the cross is on it.
+  const at=drag||held?null:crosshair?{x:canvas.clientWidth/2,y:h/2}:hover,q=at&&thing(at.x,at.y),same=q&&chosen&&(q.key?q.key===chosen.key:sameMark(q,chosen)),id=q&&!same?q.key||q.name:null
   if(id!==peeking){peeking=id;peekAt=performance.now();if(!id)peek=null}
   if(id&&performance.now()-peekAt>170)peek=q
   const o=peek||(chosen?.x===undefined?null:chosen);canvas.told=false
