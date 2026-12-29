@@ -7,7 +7,7 @@ import {makePerson} from './people.js'
 import {dyed} from './figures.js'
 import {softShadows} from './portsAir.js'
 import {parryWindow} from '../shared/combat.js'
-import {watches,charges,sentence,armed,decisionTime,arrestMoveTime} from '../shared/justice.js'
+import {watches,charges,sentence,armed,decisionTime,arrestMoveTime,justicePhase} from '../shared/justice.js'
 import './justice.css'
 
 export function justiceKey(g,key,send){
@@ -67,7 +67,8 @@ function panel(g,status,voice,now,sea){
  status.hidden=!(wanted||warning||inCustody)
  status.classList.toggle('confronted',!!(inCustody||warning||j?.pursuit))
  // Said once, properly. After that it is a mark in the corner until somebody in a town takes it up.
- const news=wanted?[j.charge,j.level,j.offenseAt].join():'';if(status.news!==news){status.news=news;status.told=g.clock}
+ const phase=wanted?justicePhase(j,now):null
+ const news=wanted?[j.charge,j.level,j.offenseAt,phase.phase].join():'';if(status.news!==news){status.news=news;status.told=g.clock}
  const small=!sea&&wanted&&!inCustody&&!warning&&!j.pursuit&&(g.clock-status.told>8||!!g.walker?.deck)
  status.classList.toggle('small',small)
  if(!status.hidden){
@@ -78,18 +79,23 @@ function panel(g,status,voice,now,sea){
    hint=j.boards?'It is very good for the back  ·  Your gear is safe':'Serving time  ·  Gear safe'
    progress=(j.until-now)/j.duration
    tone='held'
-  }else if(wanted&&j.grab?.until>now){
-   label='Arresting  ·  '+left(j.grab.until)
-   hint='<kbd>V</kbd> Break free or pull away'
-   progress=(j.grab.until-now)/arrestMoveTime
-   tone='arrest'
   }else if(wanted){
-   label='Wanted  ·  '+charges[j.charge]
    const stow=armed(p)
    const pay=p.gold>=j.fine?'<kbd>P</kbd> '+(stow?'Put it away and pay ':'Pay ')+crowns(j.fine):'You are '+(j.fine-p.gold)+' short of the fine'
-    hint=sea?'Fine  ·  '+crowns(j.fine):j.pursuit&&j.searching?'The watch is searching your last position':j.pursuit&&j.afield?'The watch is following you':!j.pursuit?'Return to a town to settle  ·  '+crowns(j.fine):pay+' 　<kbd>Y</kbd> Give yourself up'
-   progress=j.arrest&&!stow?(j.arrest-now)/decisionTime:1
-   tone='wanted'
+   label=phase.label;tone=phase.tone
+   if(phase.phase==='arrest'){
+    hint='<kbd>V</kbd> Break free or pull away'
+    progress=(j.grab.until-now)/arrestMoveTime
+   }else if(phase.phase==='searching'){
+    hint='Out of sight  ·  Stay clear until the watch calls off the search'
+    progress=1
+   }else if(phase.phase==='chased'){
+    hint=j.arrest&&!stow?'Arrest in '+left(j.arrest)+'  ·  '+pay+' 　<kbd>Y</kbd> Give yourself up':j.afield?'The watch has eyes on you  ·  '+pay:pay+' 　<kbd>Y</kbd> Give yourself up'
+    progress=j.arrest&&!stow?(j.arrest-now)/decisionTime:1
+   }else{
+    hint=sea?'No active chase  ·  Pay '+crowns(j.fine)+' at any town watch':'No longer chased  ·  Return to a town to pay '+crowns(j.fine)+' or serve time'
+    progress=1
+   }
   }else{
    label=j.aimed?'Lower your weapon':'Watch warning'
    hint='<kbd>R</kbd> Put it away'
@@ -97,7 +103,7 @@ function panel(g,status,voice,now,sea){
    tone='warn'
   }
   const rank=wanted?'<i aria-label="Wanted level '+j.level+' of 3">'+'◆'.repeat(j.level)+'◇'.repeat(3-j.level)+'</i>':''
-  const html=small?seal+'<div><strong>Wanted'+rank+'</strong></div>':seal+'<div><strong>'+label+rank+'</strong><span>'+hint+'</span></div>'
+  const html=small?seal+'<div><strong>'+(phase?.short||'Wanted')+rank+'</strong></div>':seal+'<div><strong>'+label+rank+'</strong><span>'+hint+'</span></div>'
   if(status.last!==html){
    status.innerHTML=html;status.last=html;status.dataset.tone=tone
   }

@@ -402,10 +402,10 @@ function track(w,post,p,inside,now){
  const {d,hunts}=post,j=p.justice,q=p.travel
  let h=hunts.get(p.id)
  const fresh=!q.swim&&j.offenseAt>now-.21&&j.port===d.port.id
- if(!h&&!inside&&!fresh){j.pursuit=false;j.arrest=0;j.grab=null;return}
+ if(!h&&!inside&&!fresh){j.pursuit=false;j.searching=false;j.arrest=0;j.grab=null;return}
  if(!active(w,p)||p.down||w.still.has(p.id)||q.deck||distance(post.gate,q)>320+120*j.level){
   if(h&&!w.still.has(p.id)&&!p.down)callWatch(w,p,'abandon',null,d.port.id)
-  hunts.delete(p.id);j.pursuit=false;j.arrest=0;j.grab=null;return
+  hunts.delete(p.id);j.pursuit=false;j.searching=false;j.arrest=0;j.grab=null;return
  }
  if(!h){
   h={x:q.x,y:q.y,z:q.z,seen:now,look:p.look,started:now}
@@ -433,7 +433,7 @@ function track(w,post,p,inside,now){
   if(!h.search&&post.guards.some(g=>g.hp&&distance(g,h)<4&&clear(d,g,h)))h.search=now
   if(now-h.seen>17+4*j.level&&(h.search&&now-h.search>9||now-h.seen>46)){
    if(!h.cold)callWatch(w,p,'abandon',null,d.port.id)
-   h.cold=true;j.pursuit=false;j.arrest=0;j.grab=null;return
+   h.cold=true;j.pursuit=false;j.searching=false;j.arrest=0;j.grab=null;return
   }
   if(h.cold)return
  }
@@ -725,7 +725,7 @@ export function initJustice(w){
 export function leaveJustice(w,p){
  pauseWarrant(p)
  if(p.justice){
-  p.justice.pursuit=false;p.justice.warning=false;p.justice.arrest=0;p.justice.grab=null
+  p.justice.pursuit=false;p.justice.searching=false;p.justice.warning=false;p.justice.arrest=0;p.justice.grab=null
  }
  for(const post of w.watch.posts.values())for(const g of post.guards)if(g.target===p.id)standDown(g)
 }
@@ -756,7 +756,7 @@ export function prepareJustice(w){
    }
   }
   if(!d&&!followed&&p.justice){
-   relax(w,p,now);p.justice.pursuit=false;p.justice.arrest=0;p.justice.grab=null
+   relax(w,p,now);p.justice.pursuit=false;p.justice.searching=false;p.justice.arrest=0;p.justice.grab=null
   }
  }
  const {shots,cuts}=w.marches.combat
@@ -786,7 +786,7 @@ export function prepareJustice(w){
    if(inside&&inside!==d){post.hunts.delete(p.id);continue}
    if(j?.level)track(w,post,p,inside,now)
    else if(!inside){
-    if(j){j.pursuit=false;j.arrest=0;j.grab=null;relax(w,p,now)}
+    if(j){j.pursuit=false;j.searching=false;j.arrest=0;j.grab=null;relax(w,p,now)}
    }else if(armed(p))checkWeapon(w,p,post,now)
    else relax(w,p,now)
   }

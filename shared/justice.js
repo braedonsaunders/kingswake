@@ -30,6 +30,13 @@ export const armed=p=>isGun(p.tool)&&!!p.gear?.[p.tool]||p.tool==='sword'||p.too
 export const recoveryTime=18
 export const decisionTime=9
 export const arrestMoveTime=2.2
+export function justicePhase(j,now=0){
+ if(!j?.level)return null
+ if(j.grab?.until>now)return {phase:'arrest',tone:'arrest',label:'Arresting  ·  '+Math.max(0,Math.ceil(j.grab.until-now))+'s',short:'Arresting'}
+ if(j.pursuit&&j.searching)return {phase:'searching',tone:'search',label:'Searching  ·  Watch lost you',short:'Searching'}
+ if(j.pursuit)return {phase:'chased',tone:'chased',label:'Chased  ·  '+(charges[j.charge]||'Wanted'),short:'Chased'}
+ return {phase:'fine',tone:'fine',label:'Unpaid fine  ·  '+(j.fine||0)+' crowns',short:'Fine  ·  '+(j.fine||0)+'c'}
+}
 export const sentence=level=>8+level*2
 export const charges={robbery:'Armed robbery',piracy:'Attacking a vessel',sinking:'Sinking a vessel',killing:'Killing a civilian',vandalism:'Property damage',brandish:'Brandishing',threat:'Armed threat',assault:'Assault',resist:'Striking the watch',steamer:'Trouble aboard a steamer'}
 export const reach={relief:13,wary:11,afraid:17,panic:26}
