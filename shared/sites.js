@@ -4,9 +4,9 @@ import {gatePosition} from './swing.js'
 // server walks the same plan the renderer builds from.
 import {wonders} from './wonders.js'
 import {awake} from './echoes.js'
-import {toRoad} from './roads.js'
+import {toRoad,track} from './roads.js'
 
-const {sin,cos,hypot,abs,min,max,floor,atan2,PI}=Math
+const {sin,cos,hypot,abs,min,max,floor,ceil,atan2,PI}=Math
 const tau=2*PI
 export const sites=wonders.map((s,index)=>{
  const c=cos(s.yaw||0),n=sin(s.yaw||0)
@@ -38,7 +38,11 @@ for(const s of sites){
  const L=(wx,wz)=>toLocal(s,wx,wz)
  if(major){
   // Post on the site verge clear of the ditch; arm reaches out toward the shoulder.
-  const off=road.r+2.2,px=road.x+nx*off,pz=road.z+nz*off
+  // It stands beside the lane that comes in here, never in the middle of it.
+  const off=road.r+2.2,q0=L(road.x,road.z),lanes=[...(s.dirt||[]),[s.house?.x||0,s.house?.z||0,q0.x,q0.z,2.4]]
+  const clear=(x,z)=>{const p=L(x,z);return lanes.every(([ax,az,bx,bz,w=2.4])=>{const u=bx-ax,v=bz-az,t=max(0,min(1,((p.x-ax)*u+(p.z-az)*v)/(u*u+v*v||1)));return hypot(p.x-ax-u*t,p.z-az-v*t)>w+.7})&&!track(x,z,.4)}
+  let along=0;for(let k=0;k<=28;k++){const d=ceil(k/2)*.75*(k%2?1:-1);if(clear(road.x+nx*off+tx*d,road.z+nz*off+tz*d)){along=d;break}}
+  const px=road.x+nx*off+tx*along,pz=road.z+nz*off+tz*along
   let a=atan2(tx,tz)
   // Keep local +X pointing from the post toward the road centerline.
   if(cos(a)*(-nx)-sin(a)*(-nz)<0)a+=PI

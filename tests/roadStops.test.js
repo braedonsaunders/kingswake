@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {sites,roadStops,siteCleared} from '../shared/sites.js'
+import {sites,roadStops,siteCleared,toLocal} from '../shared/sites.js'
 import {posts,track} from '../shared/roads.js'
 import {reserved} from '../shared/grove.js'
 import {loadAtlas} from '../server/atlas.js'
@@ -24,6 +24,16 @@ test('Every roadside stop gets a data-driven perpendicular entrance sign and ver
    assert.equal(siteCleared(ax,az),s,`${name} approach (${dir}) not cleared`)
   }
   assert.equal(reserved(atlas,rs.x,rs.z),true,`${name} sign post not reserved from trees`)
+ }
+})
+
+test('No entrance sign stands in the lane it points to',()=>{
+ for(const rs of roadStops){
+  const s=sites.find(o=>o.id===rs.id),p=toLocal(s,rs.x,rs.z)
+  for(const [ax,az,bx,bz,w] of s.dirt||[]){
+   const u=bx-ax,v=bz-az,t=Math.max(0,Math.min(1,((p.x-ax)*u+(p.z-az)*v)/(u*u+v*v||1)))
+   assert.ok(Math.hypot(p.x-ax-u*t,p.z-az-v*t)>w,`${rs.name}: the sign stands on the lane`)
+  }
  }
 })
 
