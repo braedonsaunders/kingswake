@@ -71,7 +71,8 @@ export function makeBeacons(scene,g){
    q.lit=T.MathUtils.damp(q.lit,!q.o.gate||open[q.s.id+'.'+q.o.gate]?1:0,.7,dt)
    const on=q.lit>.01,flicker=q.o.flame?1+.13*Math.sin(g.clock*9.1+q.s.index)+.08*Math.sin(g.clock*17.3):1
    // A flame seen from beside it is only as big as it is.
-   const near=q.o.flame&&eye?.14+.86*T.MathUtils.smoothstep(Math.hypot(q.x-eye.x,q.y-eye.y,q.z-eye.z),14,95):1
+   const dist=eye?Math.hypot(q.x-eye.x,q.y-eye.y,q.z-eye.z):999
+    const near=q.o.far?T.MathUtils.smoothstep(dist,65,150):q.o.flame?.14+.86*T.MathUtils.smoothstep(dist,14,95):1
    const val=on?q.lit*(q.o.night?night:.1+.9*night)*flicker*near:0
    if(val>.0005)any=true
    if(Math.abs(val-pow[i])>1e-4||(!val&&pow[i])){pow[i]=val;dirty=true}
