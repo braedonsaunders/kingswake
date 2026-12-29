@@ -4,7 +4,7 @@ import assert from 'node:assert/strict'
 import {voyage,wait} from './harness.mjs'
 import {outpostError,walkable} from '../shared/lakeside.js'
 import {tentOf} from '../shared/works.js'
-import {doorway} from '../shared/foundation.js'
+import {at,doorway} from '../shared/foundation.js'
 import {tickHolds} from '../server/holds.js'
 const part=process.env.PART||'sleep',turn=+(process.env.R||0),X=-18390,Z=2271,{sin,cos,PI,hypot,atan2,round,abs}=Math
 process.env.VITE_DIAG='1'
@@ -42,9 +42,12 @@ try{
   // From the open side, at the edge of the warmth.
   const b=a+PI*.75;await land(X+3.9*sin(b),Z+3.9*cos(b));await facing({x:X,z:Z});seen.fire=await said();await v.snap('fire')
   const d=doorway(cabin,1.5);await land(d.x,d.z);await facing(cabin,-.03);seen.door=await said();await v.snap('door')
+  const room=at(cabin,0,.45),bed=at(cabin,1.27,.72)
+  await v.walk(room.x,room.z,{near:.25,t:5000});await facing(cabin,0);seen.room=await said()
+  await facing(bed,-.78);await facing(bed,-.78);seen.bed=await said();await v.snap('bed')
   await page.keyboard.press('KeyG');await wait(700);await v.snap('book');seen.food=await page.evaluate(()=>[...document.querySelectorAll('*')].filter(e=>/They eat about/.test(e.textContent)&&!e.children.length).map(e=>e.textContent)[0]);await page.keyboard.press('KeyG');await wait(400)
   await v.key('KeyE');await wait(2500);seen.after=await page.evaluate(()=>({resting:!!window.kw.p.resting,time:window.kw.w.time}));await v.snap('asleep');await wait(3000);seen.later=await page.evaluate(()=>window.kw.w.time)
-  console.log(JSON.stringify(seen,null,1));assert.match(seen.tent,/tent until dawn/);assert.match(seen.fire,/fire until dawn/);assert.match(seen.door,/Sleep until dawn/);assert.match(seen.food,/Yesterday 14 came in and 11 were eaten/);assert.ok(seen.after.resting);assert.ok(seen.later>seen.after.time+20,'the night did not hurry')
+  console.log(JSON.stringify(seen,null,1));assert.match(seen.tent,/tent until dawn/);assert.match(seen.fire,/fire until dawn/);assert.doesNotMatch(seen.door+seen.room,/Sleep until dawn/);assert.match(seen.bed,/Sleep until dawn/);assert.match(seen.food,/Yesterday 14 came in and 11 were eaten/);assert.ok(seen.after.resting);assert.ok(seen.later>seen.after.time+20,'the night did not hurry')
  }
  if(part==='meet'){
   // The fire is under them and it is time for bed, but somebody is being looked in the face.

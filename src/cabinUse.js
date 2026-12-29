@@ -1,4 +1,5 @@
-import {cabinBase,cabinPiece,cabinUse,inRoom,shipLocal} from '../shared/cabins.js'
+import {sight,seesPiece} from './fixtureSight.js'
+import {cabinOf,cabinBase,cabinPiece,cabinUse,inRoom,shipLocal} from '../shared/cabins.js'
 import {furniture} from '../shared/workshop.js'
 import {nearby} from '../shared/goods.js'
 
@@ -17,7 +18,11 @@ export function shipWorkshop(g,q=localPlayer(g.p),f){
 export function cabinOffer(g,q){
  const s=g.p.ship,op=cabinUse(s,q)
  if(!op)return
- const f=op==='piece'?cabinPiece(s,q):null
+ const f=op==='piece'?cabinPiece(s,q):null,c=cabinOf(s.hull)
+ if(f&&!seesPiece(q,f,c.floor))return
+ if(op==='bunk'&&!sight(q,c.bed,c.floor,.5,.83,1))return
+ if(op==='hold'&&!sight(q,c.box,c.floor,.56,.8,.4))return
+ if((op==='open'||op==='close')&&!sight(q,c,c.sill,c.w,1.93,.16))return
  return {text:f?'Use '+furniture[f.kind].name:names[op],go:()=>{
   if(f)return shipWorkshop(g,q,f)
   if(op==='hold'){

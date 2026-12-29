@@ -316,7 +316,7 @@ export function createWorkshop(g,{send,note,pose,mode,resume}){
    if(!usable(b,f,a)||!atStation(f.kind).length&&furniture[f.kind].group!=='Storage')continue
    const dx=f.x-a.x,dz=f.z-a.z,d=distance(f,a)
    const facing=(dx*Math.sin(a.yaw)-dz*Math.cos(a.yaw))/(d||1)
-   if(!seesPiece(a,f,b.y))continue
+   if(!seesPiece(a,f,b.y,g.w.province.builds))continue
    const rank=d-facing*1.55
    if(rank<score){score=rank;best=[furniture[f.kind].name,()=>open(b,f)]}
   }

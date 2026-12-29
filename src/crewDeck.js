@@ -36,7 +36,7 @@ export function walkingDeck(g,act){
   const changed=fresh||job!==role;role=job
   if(changed)return q.yaw
  }
- function move(x,z,run,yaw,dt){
+ function move(x,z,run,yaw,dt,pitch=0){
   const len=Math.hypot(x,z),d=Math.min(dt,.1)*(run?runSpeed:3.45)/Math.max(1,len)
   const a=(x*Math.cos(yaw)-z*Math.sin(yaw))*d,b=(z*Math.cos(yaw)+x*Math.sin(yaw))*d
   const X=pos.x,Z=pos.z
@@ -46,7 +46,7 @@ export function walkingDeck(g,act){
    if(strideDeck(g.p.ship,pos,step)||steps.length>=20)flush(yaw)
    walk+=Math.hypot(pos.x-X,pos.z-Z)
   }
-  pos.yaw=wrap(yaw)
+  pos.yaw=wrap(yaw);pos.pitch=pitch
   if(g.clock-stamp>.074||Math.hypot(dx,dz)>.52||!len&&(dx||dz))flush(yaw)
   post=role?null:cabinOffer(g,pos)||facingPost(deck,pos,yaw)
  }

@@ -683,7 +683,7 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
   const sig=helm+'/'+oars+'/'+burst
   if(deck.pos&&page==='helm'&&!aim&&!glass()&&!spokes.open){
    deck.move(val('KeyD')-val('KeyA')+(p.x||0),val('KeyS')-val('KeyW')+(p.z||0),
-    val('ShiftLeft')||val('ShiftRight')||pad.on&&pad.down(10),angle,dt)
+    val('ShiftLeft')||val('ShiftRight')||pad.on&&pad.down(10),angle,dt,-tilt)
   }
   if(own&&(clock>throttle||sig!==lastHelm)){
    act('helm',{helm,oars,burst});throttle=clock+.22;lastHelm=sig

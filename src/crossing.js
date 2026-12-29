@@ -225,7 +225,7 @@ export async function crossing(g,view,api){
   if(q.deck)return g.steam.offer(q)
   if(ladderSide(p.ship,q))return {text:'Climb aboard '+p.ship.name,go:()=>send('cabin',{op:'climb'})}
   if(q.aboard){
-   const pos=shipLocal(p.ship,q),cabin=cabinOffer(g,pos);if(cabin)return cabin
+   const pos=shipLocal(p.ship,q),cabin=pos&&cabinOffer(g,{...pos,pitch:q.pitch,posture:q.posture});if(cabin)return cabin
    if(inRoom(p.ship,pos)||inEngine(p.ship,pos))return null
    const dock=g.dock()
    if(atWheel(dock,q))return {text:'Cast off '+g.p.ship.name,go:()=>send('navy',{op:'depart',rev:g.p.ship.rev,port:g.p.ship.port})}
