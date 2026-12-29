@@ -1,3 +1,4 @@
+import {helmPrompt,looking} from './helmUse.js'
 import {chartControls,mark,sameMark} from './waypoint.js'
 import {besideMark,chartKeys} from './chartCard.js'
 import {walkingDeck} from './crewDeck.js'
@@ -10,7 +11,7 @@ import * as T from 'three'
 import './navy.css'
 import {realmTarget} from '../shared/realm.js'
 import {
- ammo,hulls,grapple,clashTime,beach,shoreBy,bearing,boardable,clamp,damp,design,drive,escort,fitKey,loadTime,maxDock,nearest,offset,orders,orderInfo,
+ ammo,hulls,grapple,clashTime,beach,bearing,boardable,clamp,damp,design,drive,escort,fitKey,loadTime,maxDock,nearest,offset,orders,orderInfo,
  pi,range,sailing,solution,specs,tiedToPort,traverse,windAt,wrap
 } from '../shared/navy.js'
 import {district} from '../shared/streets.js'
@@ -119,7 +120,7 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
  function reset(){
   const s=ship();own=null
   active=s.active;owner=s.id;version=s.rev;opened=clock;snap=true;mouse=centre();selected=null
-  travel=0;manual=0;locked=0;focus=null;interact=null;staged=null;pins=false
+  travel=0;manual=0;locked=0;focus=null;interact=null;helmOffer=null;staged=null;pins=false
   if(active){
    wantedAngle=.2;wantedTilt=.24;wantedZoom=1
    if(s.bill&&mine()&&!s.route.length&&s.speed>0&&port(s.port)&&range(s,port(s.port))<60){
@@ -210,17 +211,17 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
    case 'resetmap':map.center();return
    case 'zoomin':case 'zoomout':{const c=get('map');map.zoom(c.clientWidth/2,c.clientHeight/2,op==='zoomin'?1.7:1/1.7);return}
    case 'clear':selected=null;routePreview=[];planOrigin=null;act('route',{route:[]});paint();return
-   case 'use':
+   case 'use':{
+    const s=local||ship(),now=interaction(s,nearest(s,havens()))
+    if(!helmOffer||!now||now.op!==helmOffer.op||now.id!==helmOffer.id)return
+    if(now.go)return now.go()
     if(interact==='land')putIn()
-    else if(interact==='echo')g.echoes.use()
-    else if(interact==='hail')g.hail.hail()
-    else if(interact==='steam')g.steam.sea(ship())?.go()
     else if(interact==='chased')note('They would follow you up the beach. Outrun them, sink them, or make for a harbour: its guns will see them off')
     else if(interact==='piloted')act('canvas',{sail:2})
     else if(interact==='near')note('A little closer  ·  Within '+grapple+' m the hooks will reach')
     else if(interact)act(interact)
-    else note('Move closer to a port, a disabled ship or a wreck')
     return
+   }
    case 'fire':fire(k);return
    case 'ammo':act('ammo',{ammo:k});if(page!=='helm')show('helm');sound('haul');return
    case 'order':act('order',{order:k});show('helm');note(orders[k]+'  ·  '+orderInfo[k]);return
@@ -387,7 +388,7 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
   }
   if(code==='KeyL')return g.aside(()=>{g.navPaused=true;g.quests.open()})
   if(code==='KeyJ')return g.aside(()=>{g.navPaused=true;g.openBook()})
-  if(code==='KeyO'){if(!g.hail?.hail())note('Nobody near enough to call to');return}
+  if(code==='KeyO'){if(!g.hail?.hail(g.hail.near(looking(local||s,camera,chart,viewYaw))))note('Look at a boat within 36 m.');return}
   if(code==='KeyT'&&!enemies().some(e=>range(s,e)<900)){g.helm.view=viewYaw;return g.scope.key(true)}
   if(g.scope.on&&code==='KeyE'){const n=g.scope.mark();if(n){note('Pinned  ·  '+n);return}}
   if(code==='Hold'||code==='KeyE'&&!aim&&!enemies().some(e=>range(s,e)<900))return handle('cargo')
@@ -923,26 +924,12 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
   if(active&&g.scope.aloft(camera,s.x,Math.max(top+3.4,terrain+6)+rock,s.z))viewYaw=g.scope.yaw
   camera.updateProjectionMatrix();camera.updateMatrixWorld()
  }
+ let helmOffer
  function interaction(s,port){
-  if(s.pilotage)return ['piloted',(s.pilotage.kind==='off'?'Casting off':'Coming in to '+port.name)+(mine()&&free(s.pilotage,piloted(s.pilotage,g.w.time+g.line.lag()))?'  ·  Take the wheel':'')]
-  const foe=nearby()
-  const wreck=nearest(s,g.w.fleet.wrecks)
-  const beaten=nearest(s,enemies().filter(boardable)),off=beaten?range(s,beaten):1e9
-  if(off<=grapple)return ['board','Board '+beaten.name.replace(/^The /,'the ')]
-  if(wreck&&range(s,wreck)<=42)return ['loot','Recover salvage']
-  if(clock-opened<4&&s.speed>1)return []
-  if(off<190)return ['near',(s.approach===beaten.id?'Slowing to board · ':'')+'Come within '+grapple+' m to board '+beaten.name.replace(/^The /,'the ')]
-  // A pier this close is what you came for, whoever else is lying at it.
-  if(range(s,port)<=maxDock&&mine()&&Math.abs(s.speed)<13)return ['dock','Dock at '+port.name]
-  const liner=(!foe||range(s,foe)>=200)&&!s.board&&g.steam?.sea(s);if(liner?.by)return ['steam',liner.text]
-  // Calling out to her across the water waits for whatever is nearer.
-  if(liner)return ['steam',liner.text]
-  const old=(!foe||range(s,foe)>=300)&&g.echoes?.at();if(old)return ['echo',g.echoes.verb(old)]
-  if((!foe||range(s,foe)>=300)&&!s.fire&&!s.board&&(beach(chart,s)||shoreBy(chart,s,s.speed>5?1.1:3.2)))return ['land',putting?'Going ashore':'Go ashore']
-  if(foe&&range(s,foe)<300&&beach(chart,s))return ['chased','Shake off '+foe.name.replace(/^The /,'the ')+' to go ashore']
- // Whoever is coming in to dock means the dock. O still calls out to a boat.
-  const boat=(!foe||range(s,foe)>=200)&&!(range(s,port)<=maxDock*2.2&&mine())&&g.hail?.near();if(boat)return ['hail',g.hail.verb(boat)]
-  return []
+  if(s.pilotage)return {op:'piloted',text:(s.pilotage.kind==='off'?'Casting off':'Coming in to '+port.name)+(mine()&&free(s.pilotage,piloted(s.pilotage,g.w.time+g.line.lag()))?'  ·  Take the wheel':'')}
+  if(aim||deck.pos||s.board)return
+  return helmPrompt({g,s,chart,camera,yaw:viewYaw,port,foe:nearby(),captain:mine(),putting,leaving:clock-opened<4&&s.speed>1,
+   wreck:nearest(s,g.w.fleet.wrecks),beaten:nearest(s,enemies().filter(boardable))})
  }
  // One key for the lot: anchor down, way off her, and over the side.
  let putting=0
@@ -967,7 +954,8 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
   if(putting){if(beach(chart,s))putIn();else if(clock>putting||!s.anchor&&clock>putting-4)putting=0}
   if(nextHud>clock)return
   nextHud=clock+.083
-  const [op,text]=interaction(s,port)
+  helmOffer=interaction(s,port)
+  const {op,text}=helmOffer||{}
   interact=op
   const close=foe&&range(s,foe)<320
   const flow=sailing(s,g.w.time,h),aground=s.aground

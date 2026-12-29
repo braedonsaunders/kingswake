@@ -1,0 +1,52 @@
+import assert from 'node:assert/strict'
+import {test} from 'node:test'
+import {PerspectiveCamera} from 'three'
+import {helmPrompt,looking} from '../src/helmUse.js'
+import {steamerInView} from '../src/helmUse.js'
+
+const s={x:0,z:0,yaw:0,speed:1}
+const camera=new PerspectiveCamera(65,16/9,.1,500)
+camera.position.set(0,8,24);camera.lookAt(0,1,-12);camera.updateMatrixWorld()
+const chart={height:()=>-3,water:()=>true}
+const at=(z,x=0)=>({x,z:-z,id:1,name:'The Otter'})
+const prompt=(o={})=>helmPrompt({g:{},s,chart,camera,yaw:0,captain:true,...o})
+test('the ship, chase camera and a headland all matter when looking at a target',()=>{
+ const rank=looking(s,camera,chart,0)
+ assert(Number.isFinite(rank(at(32),36)))
+ assert.equal(rank(at(-4),36),Infinity)
+ assert.equal(rank(at(40),36),Infinity)
+ assert.equal(rank(at(20,25),36),Infinity)
+ const rock=looking(s,camera,{height:(x,z)=>z<-9&&z>-14?6:-2},0)
+ assert.equal(rock(at(30),36),Infinity)
+ const lens=camera.clone();lens.zoom=8;lens.updateProjectionMatrix()
+ assert.equal(looking(s,lens,chart,0)(at(31,13),36),Infinity)
+})
+test('only a visible wreck, dock, struck ship, echo or shore can take the use key',()=>{
+ assert.equal(prompt({wreck:at(42)}).text,'Recover salvage · 42 m')
+ assert.equal(prompt({wreck:at(43)}),undefined)
+ assert.equal(prompt({beaten:at(69)}).op,'board')
+ assert.equal(prompt({beaten:at(86)}).op,'near')
+ assert.equal(prompt({beaten:at(129)}),undefined)
+ assert.equal(prompt({port:{...at(83),own:{}}}).op,'dock')
+ assert.equal(prompt({port:{...at(91),own:{}}}),undefined)
+ for(const key of ['beaten','wreck','port'])assert.equal(prompt({[key]:{...at(-26),own:{}}}),undefined)
+ const echo=z=>({echoes:{at:()=>({sx:0,sz:z,id:3}),verb:()=> 'Listen'}})
+ assert.equal(prompt({g:echo(-35)}).op,'echo')
+ assert.equal(prompt({g:echo(10)}),undefined)
+ assert.equal(prompt({chart:{...chart,water:(x,z)=>z>-30}}).text,'Go ashore · 43 m')
+ assert.equal(prompt({chart:{...chart,water:(x,z)=>z<1}}),undefined)
+})
+test('boarding a steamer is close, hailing takes aim, and a whistle still reaches farther',()=>{
+ const ship={s:{id:'lady',name:'Lady'},at:{...at(65),yaw:0,speed:0}}
+ const visible=whistle=>steamerInView(s,[ship],looking(s,camera,chart,0),whistle,null,10).l
+ assert.equal(visible(false),ship)
+ ship.at.z=-88
+ assert.equal(visible(false),null)
+ assert.equal(visible(true),ship)
+ ship.at.z=-155
+ assert.equal(visible(true),null)
+ ship.at.z=20
+ assert.equal(visible(true),null)
+ ship.at.z=-32
+ assert.equal(visible(false),ship)
+})

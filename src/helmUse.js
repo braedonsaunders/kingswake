@@ -1,0 +1,90 @@
+import {alongside} from '../shared/steamDeck.js'
+import {Vector3} from 'three'
+import {range,grapple,maxDock,beach} from '../shared/navy.js'
+import {district} from '../shared/streets.js'
+import {walled} from './sightline.js'
+const {sin,cos,abs,hypot,PI}=Math
+const eye=new Vector3()
+export const helmRange={hail:36,steam:70,whistle:95,echo:38,beach:43,board:grapple,salvage:42,approach:110,pier:90}
+
+// Project from the camera, but measure bearing and distance from the hull.
+// Otherwise the chase camera offers boats behind the player and boats
+// just outside the spyglass. A lower score means closer to the centre.
+export function looking(s,camera,chart,yaw){
+ const fx=sin(yaw),fz=-cos(yaw)
+ return (q,limit,y=1,angle=28)=>{
+  if(!q||!camera)return Infinity
+  const dx=q.x-s.x,dz=q.z-s.z,d=hypot(dx,dz)
+  if(!(d<=limit)||d>1&&dx*fx+dz*fz<d*cos(angle*PI/180))return Infinity
+  eye.set(q.x,y,q.z).project(camera)
+  if(abs(eye.x)>.72||abs(eye.y)>.96||abs(eye.z)>1)return Infinity
+  // A low island between hulls still prevents a hail from an overhead view.
+  for(let i=2;i<d-2;i+=2){
+   const t=i/d
+   if(chart.height(s.x+t*dx,s.z+t*dz)>2.8*(1-t)+t*y)return Infinity
+  }
+  const port=chart.nearest?.(s.x,s.z)
+  if(port&&hypot(port.landX-s.x,port.landZ-s.z)<240&&walled(district(chart,port),s,q))return Infinity
+  return abs(eye.x)*1.7+abs(eye.y)*.14+d*.005
+ }
+}
+export const labelled=(text,d)=>d>40?text+' · '+Math.round(d)+' m':text
+export function shoreAhead(s,chart,yaw,look){
+ // The server samples along 40 spokes. Give the nearest dry sample in
+ // front of us priority, even while looking back from the stern.
+ const mid=Math.round(yaw*20/PI)
+ for(const d of [14,27,helmRange.beach])for(const n of [0,-1,1,-2,2,-3,3]){
+  const a=(mid+n)*PI/20,q={x:s.x+d*sin(a),z:s.z-d*cos(a)}
+  if(!chart.water(q.x,q.z)&&isFinite(look(q,d+.01,Math.max(.5,chart.height(q.x,q.z)),31)))return d
+ }
+}
+// Keep the target with the prompt. An input sampled between redraws must
+// never go to the next thing which has come into range.
+export function helmPrompt({g,s,chart,camera,yaw,port,foe,wreck,beaten,captain,putting,leaving}){
+ const look=looking(s,camera,chart,yaw),options=[]
+ function offer(op,text,at,score,id,go){
+  if(Number.isFinite(score))options.push({op,text:labelled(text,range(s,at)),score,id,go})
+ }
+ const danger=foe?range(s,foe):Infinity
+ if(beaten){
+  const off=range(s,beaten),name=beaten.name.replace(/^The /,'the ')
+  if(off<=grapple)offer('board','Board '+name,beaten,look(beaten,grapple,3,42)-.38,beaten.id)
+  else if(!leaving)offer('near',(s.approach===beaten.id?'Slowing to board · ':'')+'Come within '+grapple+' m to board '+name,beaten,look(beaten,helmRange.approach,3,23)+.48,beaten.id)
+ }
+ if(wreck)offer('loot','Recover salvage',wreck,look(wreck,helmRange.salvage,.45,34)-.16,wreck.id??wreck.x)
+ if(!leaving){
+  if(port&&captain&&range(s,port)<=maxDock&&abs(s.speed)<13){
+   const town=port.own?null:district(chart,port),pier=town?town.world(0,town.tip):port
+   offer('dock','Dock at '+port.name,pier,look(pier,helmRange.pier,1.35,37)-.14,port.id)
+  }
+  if(danger>=200){
+   const liner=!s.board&&g.steam?.sea(s,look)
+   if(liner)offer('steam',liner.text,liner.l.at,liner.score+(liner.by?-.22:.24),liner.l.s.id,liner.go)
+   const boat=g.hail?.near(look)
+   if(boat)offer('hail',g.hail.verb(boat),boat,look(boat,helmRange.hail,1.35,21),boat.o.id,()=>g.hail.hail(boat))
+  }
+  const old=danger>=300&&g.echoes?.at()
+  if(old){
+   const point={x:old.sx,z:old.sz}
+   offer('echo',g.echoes.verb(old),point,look(point,helmRange.echo,old.sy||1),old.id,()=>g.echoes.use(old))
+  }
+  if(!options.length&&!s.fire&&!s.board){
+   const d=shoreAhead(s,chart,yaw,look)
+   if(d&&danger>=300)return {op:'land',text:labelled(putting?'Going ashore':'Go ashore',d)}
+   if(d&&foe&&beach(chart,s))return {op:'chased',text:'Shake off '+foe.name.replace(/^The /,'the ')+' to go ashore',id:foe.id}
+  }
+ }
+ return options.sort((a,b)=>a.score-b.score)[0]
+}
+
+export function steamerInView(s,list,look,own,asked,clock){
+  let l=null,score=Infinity
+  for(const o of list){
+   const by=alongside(o.at,s)<34
+   if(o.damage?.sunk!=null||!by&&o.at.port)continue
+   const rating=look(o.at,own?helmRange.whistle:helmRange.steam,4.2,by?45:23)
+   const cost=rating-(by&&asked?.id===o.s.id&&clock-asked.at<150?.19:0)
+   if(cost<score){score=cost;l=o}
+  }
+  return {l,score}
+}

@@ -1,3 +1,4 @@
+import {helmRange} from './helmUse.js'
 import {carried} from '../shared/goods.js'
 import {craft} from '../shared/traffic.js'
 import {boatPrices,barge,wareNames,boatVoice,boatName,lines} from '../shared/afloat.js'
@@ -17,13 +18,21 @@ export function rows(prices,stock,attr){
 export function makeHail(g,{send,note,modal,resume,dialog}){
  let last=-9,cry=-9,deal=null
  const me=()=>g.walker||g.helm?.vessel,t=()=>g.traffic
- // The nearest boat within earshot. On foot it has to be one that is looked at.
- function near(){
+ function near(look){
   const q=me();if(!q||!t()||g.soar?.on)return null
-  // A boat is hailed from the waterfront: not from the square, through the gate.
   const town=g.walker&&g.townAt?.();if(town&&town.local(q.x,q.z).z<.5)return null
-  let best=null,d=g.walker?26:105
-  for(const l of t().near){if(l.x==null)continue;const dx=l.x-q.x,dz=l.z-q.z,r=hypot(dx,dz)-craft[l.o.k].L*.3;if(r>d)continue;if(g.walker&&(dx*sin(q.yaw)-dz*cos(q.yaw))/hypot(dx,dz)<.86||g.walker&&(walled(g.townAt?.(),q,l)||behind(g.townAt?.(),q,l)))continue;d=r;best=l}
+  let best=null,score=Infinity
+  for(const l of t().near){
+   if(l.x==null||l.damage?.sunk!=null)continue
+   if(g.walker){
+    const dx=l.x-q.x,dz=l.z-q.z,d=hypot(dx,dz),r=d-craft[l.o.k].L*.3
+    if(r>26||r>=score||(dx*sin(q.yaw)-dz*cos(q.yaw))<d*.86||walled(town,q,l)||behind(town,q,l))continue
+    score=r;best=l
+   }else if(look){
+    const r=look(l,helmRange.hail,1.35,21)
+    if(r<score){score=r;best=l}
+   }
+  }
   return best
  }
  const verb=l=>l.o.line?'Hail '+(/^The /.test(l.o.line.name)?'':'the ')+l.o.line.name:(boatPrices(l.o,0)?'Trade with the ':'Hail the ')+craft[l.o.k].name

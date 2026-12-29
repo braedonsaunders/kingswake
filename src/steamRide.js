@@ -1,3 +1,4 @@
+import {steamerInView} from './helmUse.js'
 import {atHelm} from '../shared/paddle.js'
 import {pad} from './pad.js'
 import {armedTool} from '../shared/arms.js'
@@ -245,15 +246,15 @@ export function makeSteamRide(g,{send,note,converse,modal,resume,dialog}){
  const verb=l=>g.walker?.swim?'Climb aboard the '+l.s.name:state(l.s.id)?.white>g.w.time?'Board the '+l.s.name+'  \u00b7  they have given in':state(l.s.id)?.angry>g.w.time?'Board the '+l.s.name+'  \u00b7  the guards are up':`Board the ${l.s.name} for ${town(l.at.to)}  \u00b7  ${fare} crowns`
  const board=l=>{if(g.clock-off<1)return;off=g.clock;g.purse?.why?.('Fare');send('steam',{op:'board',id:l.s.id})}
  let asked=null
- function sea(s){
-  if(!line_()||g.p.mate)return null
-  let l=null;for(const o of line_().list)if((!o.at.port||alongside(o.at,s)<34)&&(!l||alongside(o.at,s)<alongside(l.at,s)))l=o
-  // Two of them at one pier: the one that was hailed is the one that was meant.
-  const o=asked&&g.clock-asked.at<150&&find(asked.id);if(l&&o&&alongside(o.at,s)<34)l=o
-  if(!l)return null;const r=alongside(l.at,s),own=g.p.keeps?.includes('whistle'),b=state(l.s.id)
-  if(r<34){if(abs((s.speed||0)-(l.at.speed||0))>7&&r>14)return {l,text:'Match her speed to board the '+l.s.name,go(){}};return {l,by:true,text:b?.white>g.w.time||b?.angry>g.w.time?verb(l):`Board the ${l.s.name}  \u00b7  ${fare} crowns`,go:()=>board(l)}}
-  if(r<(own?620:320)&&!(b?.until>g.w.time)&&!(b?.hailed>g.w.time))return {l,text:own?'Whistle for the '+l.s.name+' to stop':'Hail the '+l.s.name,go:()=>{if(g.clock-off<1.2)return;off=g.clock;asked={id:l.s.id,at:g.clock};g.sound?.play?.(own?'whistle':'horn',.8);send('steam',{op:'hail',id:l.s.id})}}
-  if(r<240&&b?.until>g.w.time)return {l,text:'Come alongside the '+l.s.name+' to board her',go(){}}
+ function sea(s,look){
+  if(!line_()||g.p.mate||!look)return null
+  const own=g.p.keeps?.includes('whistle')
+  const {l,score}=steamerInView(s,line_().list,look,own,asked,g.clock)
+  if(!l)return null
+  const r=alongside(l.at,s),b=state(l.s.id)
+  if(r<34){if(abs((s.speed||0)-(l.at.speed||0))>7&&r>14)return {l,score,text:'Match her speed to board the '+l.s.name,go(){}};return {l,score,by:true,text:b?.white>g.w.time||b?.angry>g.w.time?verb(l):`Board the ${l.s.name}  \u00b7  ${fare} crowns`,go:()=>board(l)}}
+  if(!(b?.until>g.w.time)&&!(b?.hailed>g.w.time))return {l,score,text:own?'Whistle for the '+l.s.name+' to stop':'Hail the '+l.s.name,go:()=>{if(g.clock-off<1.2)return;off=g.clock;asked={id:l.s.id,at:g.clock};g.sound?.play?.(own?'whistle':'horn',.8);send('steam',{op:'hail',id:l.s.id})}}
+  if(b?.until>g.w.time)return {l,score,text:'Come alongside the '+l.s.name+' to board her',go(){}}
   return null
  }
  // --- The times -----------------------------------------------------------------------
