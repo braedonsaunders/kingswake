@@ -51,13 +51,42 @@ export function makeStrangers(g,{send,note}){
   if(was&&g.clock-was.at<90&&!c.steel){line=greet({...c,town:'again',scene:'again',job:'',sky:'',part:'day',deeds:[],old:false,wet:false},.4,told)}
   else line=greet(c,luck,told)
   met.set(b.who,{at:g.clock});told.add(line.text)
+  return speak(b,line,o,c.voice,luck)
+ }
+ async function speak(b,line,o,voice,luck,rank=3){
   const {text}=line,by=called(o),secs=max(2.8,1.4+text.length/13),sour=['steel','wanted'].includes(line.heap)
   // One of them nods, the next one waves. Nobody lets it go by.
   b.who.hail?.(secs,g.clock,{manner:mannerOf(o),smile:sour?0:o.job==='guard'?.25:.45+luck*.5,...sour?{gesture:'shrug'}:{}})
   const at={x:b.x,y:b.y+1.5,z:b.z}
-  if(await g.sound?.say(text,{voice:c.voice,at,rank:3,wait:2.5,group:'hello',by}))return true
+  if(await g.sound?.say(text,{voice,at,rank,wait:2.5,group:'hello',by}))return true
   if(!g.sound?.words?.(text,{by,secs}))note(by+': '+text)
   return true
+ }
+ // What sort of crossing it was. Somebody on the pier has a remark to make about
+ // it, once, to whoever steps off the boat.
+ let trip=null,off=null,asked=0
+ function update(){
+  if(g.clock-asked<.4)return;asked=g.clock
+  const s=g.p?.ship,q=g.walker
+  if(s?.active){
+   off=null;trip??={known:new Set(s.known||[]),rough:-999}
+   if(!s.anchor&&weatherAt(g.w.time,s.x,s.z).storm>.5)trip.rough=g.clock
+   return
+  }
+  const t=q&&!q.deck&&!q.swim&&!g.p.flight&&g.townAt?.()
+  if(!t)return
+  if(trip){const news=g.clock-trip.rough<150?'rough':trip.known.has(t.port.id)?'':'landed';off=news&&{news,town:t.port.id,until:g.clock+110};trip=null}
+  if(!off||g.mode!=='play'||g.parley?.on)return
+  if(off.town!==t.port.id||g.clock>off.until){off=null;return}
+  if(g.p.justice?.level||armedTool(g.p.tool)||g.fight||g.clock-last<4||g.sound?.main?.on?.length)return
+  for(const b of g.towns.near(q.x,q.z,5.2)){
+   const w=b.who;if(!w?.hail||b.still||w.role||w.down||w.fear>.2||w.index<t.npc.length||abs(b.y-q.y)>1.2)continue
+   const dx=b.x-q.x,dz=b.z-q.z,d=hypot(dx,dz);if(d>4.4||(dx*sin(q.yaw)-dz*cos(q.yaw))/d<.45||behind(t,q,b,3,.8))continue
+   const o=about(b),voice=voiceOf({...o,town:t.port.id},w.voice??0);if(!voice.startsWith('folk-')||o.loaded||sells(b))continue
+   const luck=Math.random(),line=greet({...o,old:false,voice,town:t.port.id,news:off.news},luck,told)
+   if(line.heap!==off.news)continue
+   off=null;last=g.clock;met.set(w,{at:g.clock});told.add(line.text);speak(b,line,o,voice,luck,2);return
+  }
  }
  // Paid for. It goes into your hand, and they have a word to say about it.
  async function served(k){
@@ -65,5 +94,5 @@ export function makeStrangers(g,{send,note}){
   if(!b)return;const by=called(about(b));b.who.hail?.(3,g.clock,{manner:mannerOf(about(b)),smile:.8})
   if(!await g.sound?.say(text,{voice:'folk-'+((b.who.voice??0)+1),at:{x:b.x,y:b.y+1.5,z:b.z},rank:2,wait:1,by})&&!g.sound?.words?.(text,{by,secs:3}))note(by+': '+text)
  }
- return {near,use,served,verb:b=>{const k=sells(b);return k?'Buy '+street[k].name+'  ·  '+street[k].n+(street[k].n>1?' crowns':' crown'):plays(b)?'Drop a crown in the bowl':'Greet  ·  '+called(about(b))},soaked:()=>{wet=g.clock}}
+ return {near,use,served,update,verb:b=>{const k=sells(b);return k?'Buy '+street[k].name+'  ·  '+street[k].n+(street[k].n>1?' crowns':' crown'):plays(b)?'Drop a crown in the bowl':'Greet  ·  '+called(about(b))},soaked:()=>{wet=g.clock}}
 }

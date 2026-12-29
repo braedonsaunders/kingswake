@@ -8,6 +8,9 @@ export const lines={
  wet:['You’re dripping.','There’s a pier for that, you know.','Was it cold? It looked cold. I watched the whole thing.','Did you fall, or was it your idea?','You’ve got a bit of lake on you.','You’ll want to stand by a fire. Not mine, I’ve just swept.'],
  rain:['It’s only water. That’s what I tell my boots.','It’ll stop. It always has so far.','Lovely weather for the pike.','I came out for bread. I’m having soup.','Come in under here. There’s room, if we both breathe in.','I washed this shirt for nothing.'],
  storm:['Are you going out in that? No. Say no.','Count after the flash. If you only get to one, stop counting.','My hat’s halfway to the next town.','I left the washing out. It’s somebody else’s washing now.','The lake’s in one of its moods.','Hold on to something. Not me.'],
+ // To whoever has just stepped off a boat: after a bad crossing, or in a town they have never been to.
+ rough:['You came over in that? On purpose?','We watched you come in. Half of us couldn’t look.','You’re a funny colour. Stand still a bit. The ground won’t move.','I said nobody would be out in that. And then there was you.','That’s a three-soup crossing, that is. Go and have the first one.','Did it frighten you? It frightened me, and I was in here.'],
+ landed:['New face! We don’t get many. We’ve been managing with the old ones.','First time here? The inn’s by the gate. You’ll smell it before you see it.','Welcome ashore. The first step’s the hard one, and you’ve done it.','Off the boat? Whatever they tell you at the market, it was less yesterday.','Somebody new! Quick, everybody, look busy.','You’ve not been here before. I’d have said something rude by now.'],
  fog:['Who’s there? Oh. Are you sure?','I’ve been walking home for an hour. I live there.','You could lean on it, this fog.','I said good day to a post just now. It was very polite.','If you find a bucket, it’s mine.','I can hear you, but I’m taking the rest on trust.'],
  night:['Have you looked up? Somebody left the sky on.','Mind the step. There isn’t one. I just like to say it.','I’m not out late. I’m out early.','I only came out to see what the noise was. It was me.','You’ll hear a loon in a minute. It’s not a ghost. That’s what they tell you.','Can’t sleep either? It’s the cheese.','Keep your voice down. My husband thinks I’m in bed.','I told the wife I was checking the boat. I am looking at it.','Everybody sensible’s asleep. So, hello.'],
  dawn:['Is it morning? I haven’t agreed to that.','You’re up early. Or late. I won’t ask.','First kettle’s on at the inn. Follow your nose.','Don’t talk to me yet. I’m still in bed, as far as I know.','I like this bit. Nobody’s wanted anything yet.','That cockerel and I are going to have words.'],
@@ -89,6 +92,7 @@ export function heaps(o,luck){
  if(o.town==='home')return ['home','common']
  if(o.steel)return ['steel']
  if(o.wanted)return ['wanted']
+ if(o.news)return [o.news]
  const sky=o.wet?['wet']:o.sky&&lines[o.sky]?[o.sky]:o.part!=='day'&&lines[o.part]?[o.part]:[],deeds=o.deeds||[]
  const deed=deeds.length?[deeds[floor(luck*7919)%deeds.length]]:[],old=o.old?['old']:[]
  const order=luck<.3?[deed,sky,mine,[o.town]]:luck<.55?[sky,mine,deed,[o.town]]:luck<.78?[mine,old,[o.town],deed,sky]:[[o.town],deed,mine,old,sky]
