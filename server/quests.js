@@ -1,3 +1,4 @@
+import {mendName} from './reputation.js'
 import {give as credit,pay as debit,reward as award} from './goods.js'
 import {quests,emptyJournal,readQuest,unlocked,counts,locate,impediment,requirement,hospitality} from '../shared/quests.js'
 import {newItem,supplies} from '../shared/kit.js'
@@ -63,6 +64,7 @@ export function questAction(game,p,a){
      newItem(p,k)
     }else award(game,p,{[k]:v})
    }
+   mendName(p,p.district,9)
    book.done[id]=record.path
    delete book.open[id]
    if(book.track===id)book.track=''

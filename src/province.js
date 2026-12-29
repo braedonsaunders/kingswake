@@ -1,3 +1,4 @@
+import {flood} from './foundering.js'
 import * as T from 'three'
 import {tread} from './tread.js'
 import {makeLampfield} from './lampfield.js'
@@ -127,7 +128,11 @@ export async function province(renderer,chart,g,api){
      scene.add(m.root);models.set(id,m)
     }
     if(!drawn){const q=glide(models.get(id),s,dt);models.get(id).update(q,g.clock,dt,sea.wave,null,false,g.day,g.w.time,shipCompany(g,s));if(helm.ashore&&Math.abs(q.speed||0)>.3){const h=specs(s);sea.trails.pass('s'+s.id,q.x,q.z,q.yaw,q.speed,h.L,h.B)}}
-    if(!drawn&&!s.active&&helm.ashore)fast.tie(id,s,models.get(id).root)
+    if(!drawn&&!s.active&&helm.ashore){
+     const hull=models.get(id).root,d=g.w.province.damageAtSea?.['m'+s.id]
+     flood(hull,d,g.w.time,10)
+     if(d?.sunk==null)fast.tie(id,s,hull)
+    }
    }
    if(p.id===g.p.id||!p.travel||p.flight||Math.hypot(helm.x-p.travel.x,helm.z-p.travel.z)>150)continue
    visible.add(p.id)

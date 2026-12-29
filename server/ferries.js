@@ -1,3 +1,4 @@
+import {escapeTime,wreck} from '../shared/marine.js'
 import {pay as debit} from './goods.js'
 import {boatById,whereAt} from '../shared/traffic.js'
 import {boarding,fare,headOf} from '../shared/ferries.js'
@@ -12,7 +13,8 @@ const {hypot}=Math
 export function ferryAction(world,p,a){
  const {w}=world,chart=world.atlas,no=t=>world.msg(t,'',p.id),o=boatById(chart,a.id),q=p.travel,s=p.ship
  if(!o||o.k!=='packet'||!q||p.hp<=0||p.soar||p.flight)return
- const at=whereAt(o,w.time,{});if(!boarding(at,q))return no('She has cast off')
+ const d=wreck(w.province,'t'+o.id);if(d?.sunk!=null)return no('This boat has sunk.')
+ const at=whereAt(o,escapeTime(d,w.time),{});if(!boarding(at,q))return no('She has cast off')
  if(roadThreat(w,q))return no('Not with somebody after you')
  if(s?.bill&&!p.mate)return no('Your freight has to go by ship')
  if(p.gold<fare)return no('The fare is '+fare+' crowns')

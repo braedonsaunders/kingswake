@@ -14,10 +14,10 @@ export function makeHulls(g){
   at=g.clock;list=[];const seen=new Set(),add=(id,s,L,B,own)=>{if(seen.has(id)||hypot(s.x-q.x,s.z-q.z)>L/2+30)return;seen.add(id);list.push({at:s,L,B,own})}
   const piers=new Set()
   // One ship lies at each pier, however many call it home.
-  for(const p of [g.p,...(g.players||[])]){const s=p.ship;if(s?.hp>0&&(s.active||!piers.has(s.port))){if(!s.active)piers.add(s.port);const h=specs(s);add(s.id,s,h.L,h.B,s.id===g.p.ship?.id?s:null)}}
+  for(const p of [g.p,...(g.players||[])]){const s=p.ship;if(s?.hp>0&&g.w.province?.damageAtSea?.['m'+s.id]?.sunk==null&&(s.active||!piers.has(s.port))){if(!s.active)piers.add(s.port);const h=specs(s);add(s.id,s,h.L,h.B,s.id===g.p.ship?.id?s:null)}}
   for(const e of g.w.fleet?.enemies||[])if(e.hp>0){const h=specs(e);add(e.id,e,h.L,h.B)}
-  for(const l of g.traffic?.near||[])if(l.x!=null&&craft[l.o.k])add('t'+l.o.id,l,craft[l.o.k].L,craft[l.o.k].B)
-  for(const l of g.steamers?.list||[])if(l.d<200)add('s'+l.s.id,l.at,steam.L,steam.B)
+  for(const l of g.traffic?.near||[])if(l.damage?.sunk==null&&l.x!=null&&craft[l.o.k])add('t'+l.o.id,l,craft[l.o.k].L,craft[l.o.k].B)
+  for(const l of g.steamers?.list||[])if(l.damage?.sunk==null&&l.d<200)add('s'+l.s.id,l.at,steam.L,steam.B)
   return list
  }
  // Under her keel is a way through, for whoever has the breath.

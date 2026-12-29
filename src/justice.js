@@ -75,7 +75,7 @@ function panel(g,status,voice,now){
    progress=(j.until-now)/j.duration
    tone='held'
   }else if(wanted){
-   label='Wanted  ·  '+charges[j.charge]
+   label='Wanted  ·  '+charges[j.charge]+(j.towns?.[j.port]?'  ·  Standing '+j.towns[j.port].standing+'  ·  Renown '+j.renown:'')
    const stow=armed(p)
    const pay=p.gold>=j.fine?'<kbd>P</kbd> '+(stow?'Put it away and pay ':'Pay ')+crowns(j.fine):'You are '+(j.fine-p.gold)+' short of the fine'
    hint=!j.pursuit?'Return to a town to settle  ·  '+crowns(j.fine):pay+' 　<kbd>Y</kbd> Give yourself up'

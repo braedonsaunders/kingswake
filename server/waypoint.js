@@ -7,7 +7,7 @@ import {whereBarge} from '../shared/barges.js'
 function tracked(world,mark){
  const {w}=world,id=mark.id
  switch(mark.track){
-  case 'steamer':return shipOf.has(id)&&steamAt(world.atlas,shipOf.get(id),w.time,w.province.steam?.[id])
+  case 'steamer':return w.province.damageAtSea?.['s'+id]?.sunk==null&&shipOf.has(id)&&steamAt(world.atlas,shipOf.get(id),w.time,w.province.steam?.[id])
   case 'enemy':return w.fleet.enemies.find(e=>e.id===id)
   case 'mate':{const o=world.active.get(id);return o&&whereabouts(o)}
   case 'barge':{

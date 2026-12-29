@@ -12,6 +12,7 @@ export function marketAction(world,p,a){
  if(a.hold===undefined){
   if(!Object.hasOwn(trades,id))return
   if(a.op==='look')return remember(p,w,id)
+  if(p.justice?.towns?.[id]?.standing<=-20)return fail('Traders here refuse to trade. Deliver relief or return when your standing improves.')
  }
  if(!['buy','sell'].includes(a.op)||!good(a.k)||!Object.hasOwn(wares,a.k)||!Number.isSafeInteger(a.n)||a.n<1)return
  const {k,n}=a,name=wares[k].name.toLowerCase(),ship=holdHere(w,p),at=[...(ship?[hold(ship)]:[]),pack(p)]

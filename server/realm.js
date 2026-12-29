@@ -1,3 +1,4 @@
+import {mendName} from './reputation.js'
 import {give as credit,pay as debit,reward as award} from './goods.js'
 import {
  isPort,traveler,openRealmState,towns,shores,stories,houses,witnesses,petition,missing,quote,
@@ -82,7 +83,7 @@ export function realmAction(game,p,a){
   if(q.back)local('Parcel returned · '+bundle(q.reward))
   else{
    r.sales++
-   me.delivered++
+   me.delivered++;mendName(p,id,relief?12:5)
    r.calls[id]=(r.calls[id]||0)+1
    if(relief)r.voice[side]++
    event(name(from)+' → '+name(id)+' · '+(relief?'Relief for '+houses[side].name:bundle(q.reward)),'coin')

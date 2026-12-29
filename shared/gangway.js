@@ -13,7 +13,7 @@ const local=(s,q)=>{
  return {x:x*a+z*b,z:z*a-x*b,y:q.y}
 }
 export function gangway(chart,v,s){
- if(!s||s.active||s.hp<=0)return null
+ if(!s||s.active||s.hp<=0||v?.damageAtSea?.['m'+s.id]?.sunk!=null)return null
  let cache=plans.get(chart)
  if(!cache)plans.set(chart,cache=new Map())
  const key=s.port+' '+s.hull,old=cache.get(key)

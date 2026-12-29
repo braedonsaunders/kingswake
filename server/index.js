@@ -1,3 +1,4 @@
+import {around} from '../shared/traffic.js'
 import http from 'node:http'
 import {fileURLToPath} from 'node:url'
 import {resolve,extname,sep} from 'node:path'
@@ -209,6 +210,9 @@ function load(){
  }
  const saved=readSave(file);if(saved)saved.people=byName(saved.people)
  const world=new World(saved,broadcast);world.standing=true
+ // Populate the shipping lanes before a first shot at the starting pier.
+ const west=world.atlas.ports.find(p=>p.id==='west')
+ if(west)around(world.atlas,world.w.time,west.x,west.z,860)
  world.safe=guard((name,e)=>console.error('Part of the lake failed',name,e?.stack||e))
  return room={world,clients,broadcast,file,saves:0,tale:tidings()}
 }

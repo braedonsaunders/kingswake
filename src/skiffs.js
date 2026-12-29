@@ -1,3 +1,4 @@
+import {flood} from './foundering.js'
 import * as T from 'three'
 import {makeSkiff} from './boats.js'
 import {hull,seats,pull,launch,near,ownId,reachable,shallows,slipOf,landing,whereIs} from '../shared/skiffs.js'
@@ -40,7 +41,8 @@ export function makeSkiffs(scene,chart,g,{wave,send}){
   if(m.lx!==undefined&&dt>0){const v=min(8,hypot(m.at.x-m.lx,m.at.z-m.lz)/dt);m.way=(m.way||0)+(v-(m.way||0))*(1-exp(-dt*4));if(m.way>.3&&!mine)g.trails?.pass('b'+id,m.at.x,m.at.z,m.at.yaw,m.way,4.2,1.35)}
   m.lx=m.at.x;m.lz=m.at.z
   m.load=(g.walker?.row===id?1:0)+crewOf(id).length
-  settle(m,m.at,dt);m.root.oars(m.l,m.r,m.beat,m.load&&(mine||crewOf(id).some(p=>!p.travel.seat))?1:0,dt,1-(g.day??1))
+  settle(m,m.at,dt);flood(m.root,land().damageAtSea?.['r'+id],g.w.time,2)
+  m.root.oars(m.l,m.r,m.beat,m.load&&(mine||crewOf(id).some(p=>!p.travel.seat))?1:0,dt,1-(g.day??1))
   m.root.updateMatrixWorld(true);return m
  }
  // Rings where the blades go in, drops where they come out, and the sound of it.

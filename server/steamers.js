@@ -172,6 +172,7 @@ export function shotAt(world,firer,x,z){
  const {w}=world;if(!firer||firer.id<0)return
  const p=[...world.active.values()].find(q=>q.ship===firer);if(!p)return
  for(const o of ships){
+  if(w.province.damageAtSea?.['s'+o.id]?.sunk!=null)continue
   const s=poseOf(world,o.id);if(abs(s.x-x)>130||abs(s.z-z)>130)continue
   const l=toShip(s,x,z),d=hypot(max(0,abs(l.x)-7),max(0,abs(l.z)-23));if(d>85)continue
   const b=page(w,o.id);if(b.shy>w.time)return
@@ -202,6 +203,7 @@ export function brush(world,s,h){
  const {w}=world,now=w.time
  if(nearby.world!==world||now-nearby.at>2||now<nearby.at)nearby={at:now,world,list:ships.map(o=>poseOf(world,o.id)).filter(a=>[...world.active.values()].some(p=>p.ship?.active&&hypot(a.x-p.ship.x,a.z-p.ship.z)<400)).map(a=>a.ship.id)}
  for(const id of nearby.list){
+  if(w.province.damageAtSea?.['s'+id]?.sunk!=null)continue
   const a=poseOf(world,id);if(hypot(a.x-s.x,a.z-s.z)>24+h.L)continue
   // Three places along the keel; whichever is furthest into her decides.
   let deep=0,best=null
@@ -330,6 +332,12 @@ export function tickSteamers(world){
  for(const p of world.active.values()){
   const d=p.travel?.deck;if(!d){if(p.ship?.tow)loose(p.ship);continue}
   if(d.hull)continue
+  const lost=land.damageAtSea?.['s'+d.id]
+  if(lost?.sunk!=null){
+   delete p.travel.deck
+   Object.assign(p.travel,{x:lost.x+9*cos(lost.yaw),z:lost.z+9*sin(lost.yaw),swim:true,y:-.59,depth:0})
+   send(world,p);continue
+  }
   if(!shipOf.has(d.id)){delete p.travel.deck;continue}
   const s=place(world,p);p.district=''
   if(p.ship?.tow){if(p.ship.tow!==d.id)loose(p.ship);else{const at=toWorld(s,side(p.ship),6);Object.assign(p.ship,{x:at.x,z:at.z,yaw:s.yaw,speed:0,active:true,anchor:true})}}
@@ -341,7 +349,7 @@ export function tickSteamers(world){
  // Somebody is aboard their own ship and she is lying across the only way out.
  for(const p of world.active.values()){
   const o=p.ship;if(!p.travel?.aboard||!o||o.active||o.port===p.asked)continue
-  const there=ships.find(k=>poseOf(world,k.id)?.port===o.port);if(there){makeWay(world,there.id);p.asked=o.port}
+  const there=ships.find(k=>land.damageAtSea?.['s'+k.id]?.sunk==null&&poseOf(world,k.id)?.port===o.port);if(there){makeWay(world,there.id);p.asked=o.port}
  }
  for(const p of world.active.values())if(p.asked&&!p.travel?.aboard)delete p.asked
  for(const id in all){

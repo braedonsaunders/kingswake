@@ -1,3 +1,4 @@
+import {boatTrace,damageBoat} from './marine.js'
 // Small objects left on shore. The server owns the flight, landing place,
 // time of impact and right to recover each one. A trap holds one catch.
 import {distance,structureCollision} from '../shared/rules.js'
@@ -169,6 +170,10 @@ export function tickField(game){
   if(!blast&&now>=f.until){f.spent=true;continue}
   if(!blast&&!first&&!every)continue
   if(blast){emit('burst',f);f.spent=true}
+  if(game.world&&(blast||first)){
+   const p=game.world.active.get(f.by)
+   damageBoat(game.world,p,boatTrace(game.world,p,f,f,blast?3:1.5),blast?54:12,!blast)
+  }
   for(const e of targets){
    if(e.hp<=0||e.contact)continue
    const d=distance(e,f)

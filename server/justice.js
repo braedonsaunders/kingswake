@@ -1,3 +1,4 @@
+import {paidOff,recordOffence,tickReputation} from './reputation.js'
 import {leaveLoot} from './loot.js'
 import {melee} from '../shared/weapons.js'
 import {soak,blockShare,blockWidth} from '../shared/armour.js'
@@ -88,7 +89,7 @@ function settle(w,p,d,how){
  resetCombat(w.marches,p)
  leaveAngling(w,p)
  holdTool(p,'hands')
- p.justice={level:0,fine:0,port:d.port.id,until:now+duration,duration,
+ p.justice={...paidOff(j),level:0,fine:0,port:d.port.id,until:now+duration,duration,
   record:j.record,last:j.charge,settled:now,how}
  if(!paid&&d.boards){
   // Out into the square with them, and their neck through the plank.
@@ -129,9 +130,10 @@ function charge(w,p,d,crime){
  if(j.offenseAt===now&&j.level>=2)return
  if(!violent&&j.level)return
  const first=!j.level
+ const debt=recordOffence(w,p,id,crime,violent?crime==='resist'?10:8:3,violent?min(3,max(2,j.level+1)):1)
  j.port=id;j.charge=crime;j.offenseAt=now;j.record=(j.record||0)+1
  j.level=violent?min(3,max(2,(j.level||0)+1)):1
- j.fine=min(40,(j.fine||0)+(violent?crime==='resist'?10:8:3))
+ j.fine=debt?.fine||j.fine
  j.warning=false;j.pursuit=true;j.heat=0
  j.seen=now
  j.grace=first?now+(violent?2.6:6):min(j.grace,now+.55)
@@ -147,8 +149,10 @@ function charge(w,p,d,crime){
 export function wanted(w,p,n,crime){
  const now=w.w.time,j=p.justice??={level:0,fine:0}
  if(j.level>=n&&j.offenseAt>now-90)return
- j.port=w.atlas.nearest(p.travel?.x??p.ship.x,p.travel?.z??p.ship.z).id;j.charge=crime;j.offenseAt=now;j.record=(j.record||0)+1
- j.level=max(j.level||0,n);j.fine=min(40,(j.fine||0)+(n>1?15:5));j.warning=false;j.heat=0
+ const port=w.atlas.nearest(p.travel?.x??p.ship.x,p.travel?.z??p.ship.z).id
+ const debt=recordOffence(w,p,port,crime,n>1?15:5,n)
+ j.port=port;j.charge=crime;j.offenseAt=now;j.record=(j.record||0)+1
+ j.level=max(j.level||0,n);j.fine=debt?.fine||j.fine;j.warning=false;j.heat=0
  w.msg(charges[crime]+'  ·  Every town will have heard','toll',p.id)
 }
 function startWarning(p,d,now){
@@ -481,6 +485,7 @@ export function leaveJustice(w,p){
  for(const post of w.watch.posts.values())for(const g of post.guards)if(g.target===p.id)standDown(g)
 }
 export function prepareJustice(w){
+ tickReputation(w)
  const now=w.w.time,{posts,contacts}=w.watch,v=w.w.province
  contacts.clear()
  for(const post of posts.values())post.people=[]

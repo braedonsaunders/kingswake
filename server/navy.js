@@ -1,3 +1,4 @@
+import {seaShot,tickWrecks} from './marine.js'
 import {unsold,osricLine} from '../shared/firstLight.js'
 import {release,takeStation,stations,pace} from './stations.js'
 import {holdLimit,loadOf} from '../shared/goods.js'
@@ -208,6 +209,7 @@ function yard(world,p,a){
  }else if(a.op==='release'&&s.bill){
   s.bill=null
  }else if(a.op==='depart'&&port&&s.known.includes(port.id)){
+  if(world.w.province?.damageAtSea?.['m'+s.id]?.sunk!=null)return world.msg('Your ship is being salvaged. She will be ready in two minutes.','',p.id)
   const lock=tiedToPort(world.w,p)
   if(lock&&s.port!==port.id)return fail(lock+'  ·  Depart from your current port')
   still(s)
@@ -463,7 +465,7 @@ function fire(world,s,bank,target,gunner){
   const d=range(from,to),jitter=Math.sin(f.seq*8.42+i*2.71)
   const yaw=bearing(from,to)+jitter*(npc?.034:deck?.002:kind==='grape'?.03:.007)
   const v=aim.weapon.v,travel=Math.max(.15,d/v)
-  f.shots.push({id:s.id,n:++f.seq,bank,i,kind,...from,y,yaw,v,age:-i*.075,life:travel+.06,
+  f.shots.push({id:s.id,gunner,n:++f.seq,bank,i,kind,...from,y,yaw,v,age:-i*.075,life:travel+.06,
    end:i?to:undefined,
    arc:loft(kind,d),dmg:aim.weapon.dmg*(deck?1:ammo[kind].dmg)*(npc?.53:1)})
  }
@@ -551,11 +553,12 @@ function ballistics(w,ships){
   for(let i=0;i<count;i++){
    b.x+=Math.sin(b.yaw)*move/count;b.z-=Math.cos(b.yaw)*move/count
    const age=b.age-(1-(i+1)/count)*move/b.v
+   const t=age/(b.life-.06)
+   b.alt=b.y*(1-t)+4*b.arc*t*(1-t)
+   if(b.id>0&&seaShot(w,b)){fx(w,b,'hit',{id:0,damage:b.dmg,kindOf:b.kind,by:b.id});return false}
    if(b.id>0&&struckSteamer(w,firer,b)){fx(w,b,'hit',{id:0,damage:b.dmg,kindOf:b.kind,by:b.id});return false}
    if(b.id>0&&struckRaid(w,firer,b)){fx(w,b,'hit',{id:0,damage:b.dmg,kindOf:b.kind,by:b.id});return false}
    if(w.atlas.height(b.x,b.z)>0){fx(w,b,'splash');return false}
-   const t=age/(b.life-.06)
-   b.alt=b.y*(1-t)+4*b.arc*t*(1-t)
    if(b.kind!=='pot'){
     for(const v of ships){
      if(v.hp<=0||v.id*b.id>=0||range(v,b)>21)continue
@@ -638,7 +641,20 @@ function harbourGuns(w,players){
  const f=w.w.fleet,now=w.w.time
  for(const s of players){
   if(!s.active||s.hp<=0||s.racing||s.board?.foot)continue
-  const port=sheltered(w,s);if(!port)continue
+  const port=sheltered(w,s),p=w.active.get(s.id),j=p?.justice
+  if(!w.alone&&j?.level>=2&&j.towns?.[j.port]?.fine&&now>j.grace&&['piracy','sinking','killing'].includes(j.charge)){
+   if(!port&&now>j.offenseAt+80&&!(j.patrol>now)){
+    j.patrol=now+50
+    if(chase(w,s))j.patrol=now+180
+   }else if(port&&!port.own&&j.towns[port.id]?.fine&&!(j.battery>now)&&!s.pilotage){
+    j.battery=now+6
+    const d=range(port,s),v=118,to=offset(s,Math.sin(f.seq*5.3)*3,s.speed*d/v)
+    msg(w,s,port.name+' is firing on your ship. Leave the harbour or settle your fine.','toll')
+    f.shots.push({id:-1000000000,n:++f.seq,bank:'deck',i:0,kind:'round',x:port.x,z:port.z,y:5,
+     yaw:bearing(port,to),v,age:0,life:range(port,to)/v+.06,arc:loft('round',d),dmg:9})
+   }
+  }
+  if(!port)continue
   const e=nearest(port,f.enemies.filter(e=>e.hp>0&&!e.struck&&!e.lock&&!boardable(e)&&(e.pie===undefined||e.roused)&&range(e,port)<620));if(!e)continue
   if(!e.shy)msg(w,s,(port.own?'Your tower':'The harbour guns of '+port.name)+' '+(port.own?'opens':'open')+' up  ·  '+e.name+' turns away','success')
   e.shy=now+16;e.from={x:port.x,z:port.z};e.aimAt=0
@@ -913,6 +929,7 @@ function founder(world,now){
  return going
 }
 export function tickNavy(world){
+ tickWrecks(world)
  const f=world.w.fleet,now=world.w.time
  const going=founder(world,now),players=combatants(world)
  tickMagpies(world,players)

@@ -1,3 +1,4 @@
+import {founder} from '../shared/marine.js'
 import {reek} from './reek.js'
 import * as T from 'three'
 import {ships,steamAt,lagOf,stopped,hull,line,wheelGone} from '../shared/steamers.js'
@@ -68,7 +69,7 @@ export function makeSteamships(scene,chart,g,throng,quality,u){
  function now(dt){const t=g.w?.time||0;if(clock===null||abs(t-clock)>.6)clock=t;else clock+=dt+(t-clock-dt)*(1-exp(-dt*1.5));return clock}
  const state=s=>g.w?.province?.steam?.[s.id]
  // Where she is in the picture about to be drawn, for whoever stands on her.
- const pose=(id,dt)=>{if(!told){now(dt);told=true}const l=list.find(l=>l.s.id===id);return l?steamAt(chart,l.s,clock,state(l.s),l.at):null}
+ const pose=(id,dt)=>{if(!told){now(dt);told=true}const l=list.find(l=>l.s.id===id);return l&&g.w?.province.damageAtSea?.['s'+id]?.sunk==null?steamAt(chart,l.s,clock,state(l.s),l.at):null}
  function engine(l,near){
   const e=new T.Group(),w=assemble(near?kit.wheel:kit.wheelFar,l.s.round.sash,{shadow:near&&!low});w.position.set(0,wheel.y,wheel.z);const b=assemble(kit.beam,l.s.round.sash,{shadow:near&&!low});b.position.set(0,BEAM.y,BEAM.z);e.add(w,b);const rods=near?[-1,1].map(f=>{const r=assemble(kit.rod,0);e.add(r);return r}):[]
   return Object.assign(e,{wheel:w,beam:b,rods})
@@ -91,7 +92,12 @@ export function makeSteamships(scene,chart,g,throng,quality,u){
   const time=told?clock:now(dt),{x:ex,y:ey,z:ez}=camera.position,reach=low?1700:ey>120?5200:3200
   told=false;kit??=steamship()
   smoke.m.uniforms.density.value=scene.fog?.density||0
-  for(const l of list){steamAt(chart,l.s,time,state(l.s),l.at);l.d=hypot(l.at.x-ex,l.at.z-ez)}
+  for(const l of list){
+   steamAt(chart,l.s,time,state(l.s),l.at)
+   const d=l.damage=g.w?.province.damageAtSea?.['s'+l.s.id]
+   if(d?.sunk!=null)Object.assign(l.at,{x:d.x,z:d.z,yaw:d.yaw,speed:0,port:null})
+   l.d=d?.sunk!=null&&time>d.sunk+9?Infinity:hypot(l.at.x-ex,l.at.z-ez)
+  }
   const order=list.slice().sort((a,b)=>a.d-b.d),ns_=min(steamers,list.filter(l=>l.d<(low?5000:12000)).length);let ns=0,nh=0
   order.forEach((l,i)=>{
    const {at}=l,near=l.d<(l.near?215:190)&&i<2,far=!near&&l.d<reach
@@ -100,7 +106,7 @@ export function makeSteamships(scene,chart,g,throng,quality,u){
    if(l.near&&!near&&(l.d>400||i>2))drop(l,'near');if(l.far&&l.d>reach+900)drop(l,'far')
    const inside=near&&l.d<62;if(inside&&!l.rooms)l.rooms=build(l,'rooms');if(l.rooms&&!inside)l.d>120?drop(l,'rooms'):l.rooms.visible=false
    if(l.near)l.near.visible=near;if(l.far)l.far.visible=far;if(l.rooms&&inside)l.rooms.visible=true
-   for(const o of [l.near,l.far,l.rooms])if(o?.visible){o.position.set(at.x,0,at.z);o.rotation.y=-at.yaw}
+   for(const o of [l.near,l.far,l.rooms])if(o?.visible){const a=founder(l.damage,time,10);o.position.set(at.x,-a.drop,at.z);o.rotation.set(0,-at.yaw,a.roll,'YXZ')}
    // Past a kilometre a flag is four dots, and four dots do not flap.
    const cloth=(near?l.near:far?l.far:null)?.colours;if(cloth&&(l.d<900||!cloth.set)){cloth.fly(time,at);cloth.set=true}
    const e=(near?l.near:far?l.far:null)?.engine

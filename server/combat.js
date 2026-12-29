@@ -1,3 +1,4 @@
+import {boatTrace,damageBoat} from './marine.js'
 import {benefit} from '../shared/meals.js'
 import {soak,steady,breathing,blockShare,dodgeShare,blockWidth} from '../shared/armour.js'
 import {melee,isThrown,arms,arrows,edgeFactor,conditionFactor} from '../shared/weapons.js'
@@ -352,6 +353,12 @@ function advance(game,shot){
     if(t.hp<=0||source.wild&&shelter(w,t))continue
     const q=intercept(a,b,t)
     if(q&&(!hit||q.u<hit.u)){hit=q;victim=t}
+  }
+  const boat=!source.wild&&!source.ally&&boatTrace(game.world,source,a,hit||b)
+  if(boat&&!obstacle(game,a,boat)){
+    damageBoat(game.world,game.world.active.get(source.id),boat,shot.damage*.12,shot.arrow==='firearrow')
+    emit(game,'stick',{shot:id,at:{x:boat.x,y:boat.y,z:boat.z},ground:true})
+    return false
   }
   const stop=obstacle(game,a,hit||b)
   if(!hit&&!stop&&shot.t<life)return true
@@ -818,7 +825,7 @@ function gunAction(game,p,state,a){
 // Pellets landing on the same person count as one impact.
 function discharge(game,{p,gun,origin,yaw,pitch,steady}){
  if(game.active.get(p.id)!==p||game.away?.(p)||p.down)return
- const g=guns[gun],hits=new Map(),targets=opponents(game,p)
+ const g=guns[gun],hits=new Map(),targets=opponents(game,p),hitBoats=new Map()
  emit(game,'report',{gun,id:p.id,at:origin,yaw,pitch})
  if(game.hunt)scatter(game,origin,52)
  const phase=Math.random()*Math.PI*2
@@ -832,10 +839,19 @@ function discharge(game,{p,gun,origin,yaw,pitch,steady}){
    const hit=intercept(origin,end,o)
    if(hit&&(!best||hit.u<best.u)){best=hit;e=o}
   }
+  const boat=boatTrace(game.world,p,origin,best||end)
+  if(boat&&(!e||boat.u<.99)){
+   if(!obstacle(game,origin,boat)){
+    const previous=hitBoats.get(boat.s.key)
+    hitBoats.set(boat.s.key,{boat,n:(previous?.n||0)+g.damage*.21*conditionFactor(p,gun)})
+   }
+   continue
+  }
   if(!e||obstacle(game,origin,best))continue
   const prev=hits.get(e),n=Math.round(g.damage*conditionFactor(p,gun)*(1-.36*best.u))
   hits.set(e,{hit:best,n:n+(prev?.n||0)})
  }
+ for(const {boat,n} of hitBoats.values())damageBoat(game.world,game.world.active.get(p.id),boat,n)
  for(const [e,{hit,n}] of hits){
   if(e.spar===p.id){sparHit(game,p,e,n,'shot');continue}
   if(e.wild)stun(e,game.w.time,.54)

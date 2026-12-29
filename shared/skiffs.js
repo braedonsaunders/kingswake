@@ -140,9 +140,9 @@ export function slipOf(chart,id){
  m.set(id,slip);return slip
 }
 // Where a skiff lies now: wherever somebody left her, or at home.
-export const whereIs=(chart,land,id)=>land.skiffs?.[id]||slipOf(chart,id)
+export const whereIs=(chart,land,id)=>land.damageAtSea?.['r'+id]?.sunk!=null?null:land.skiffs?.[id]||slipOf(chart,id)
 export function near(chart,land,q,range){
- const out=[],seen=new Set(),add=(id,s)=>{if(!s||seen.has(id))return;seen.add(id);const d=distance(s,q);if(d<range)out.push({id,s,d})}
+ const out=[],seen=new Set(),add=(id,s)=>{if(!s||seen.has(id)||land.damageAtSea?.['r'+id]?.sunk!=null)return;seen.add(id);const d=distance(s,q);if(d<range)out.push({id,s,d})}
  for(const id in land.skiffs||{})add(id,land.skiffs[id])
  const port=chart.nearest(q.x,q.z);if(port&&!seen.has(port.id))add(port.id,slipOf(chart,port.id))
  return out.sort((a,b)=>a.d-b.d)

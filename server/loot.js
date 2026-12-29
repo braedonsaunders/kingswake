@@ -69,7 +69,7 @@ export function tickLoot(world){
   if(world.alone)b.until+=.1
   if(b.until<=w.time){bags.splice(i,1);continue}
   if(!d)continue
-  const s=deckPose(world,d)
+  const s=w.province.damageAtSea?.['s'+d.id]?.sunk!=null?null:deckPose(world,d)
   if(s)Object.assign(b,toWorld(s,d.x,d.z))
   else{delete b.deck;b.y=0;b.wet=true}
  }

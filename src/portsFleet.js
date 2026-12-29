@@ -1,3 +1,4 @@
+import {founder} from '../shared/marine.js'
 import * as T from 'three'
 import {sides} from './portsMason.js'
 import {flag} from './portsStreet.js'
@@ -82,7 +83,7 @@ export function moor(site,palette,l){
  // the cloth about the mast at z = -.78, retaining the yawl's pitch and roll.
  const p=new T.Object3D(),stream=new T.Matrix4(),pivot=new T.Matrix4().makeTranslation(0,0,.78)
  return {
-  update(t,eye){
+  update(t,eye,w){
    master.visible=Math.hypot(eye.x,eye.z)<580
    if(!master.visible)return
    rope.visible=Math.hypot(eye.x,eye.z-31)<128&&ends.size>0
@@ -94,8 +95,15 @@ export function moor(site,palette,l){
      p.position.set(x+side*(.12+.07*cos(wave*.69)),.06+.073*sin(wave),z+.094*sin(wave*.44))
      p.rotation.set(.021*sin(wave*.93),.024*cos(wave*.46)+(side===1?PI:0),.043*sin(wave*1.24),'YXZ')
      p.scale.setScalar((rig?.98:.91)+.055*sin(phase))
+     const key='p'+site.d.port.id+'.'+site.d.boats.indexOf(boats[i])
+     const d=w?.province.damageAtSea?.[key]
+     if(d){
+      const a=founder(d,w.time,5)
+      p.position.y-=a.drop;p.rotation.z+=a.roll
+      if(d.sunk!=null&&w.time>d.sunk+9)p.scale.setScalar(0)
+     }
      p.updateMatrix()
-     if(rope.visible)tie(boats[i],p.matrix)
+     if(rope.visible&&d?.sunk==null)tie(boats[i],p.matrix)
      if(rig){
       // +X on the flag, -Z on the chart. Undo the town's -yaw, the
       // boat's heading and the .16 radian cant baked into street flags.
@@ -112,7 +120,7 @@ export function moor(site,palette,l){
     }
     for(const mesh of meshes)mesh.instanceMatrix.needsUpdate=true
    }
-   if(rope.visible)rope.instanceMatrix.needsUpdate=true
+   rope.count=warp;if(rope.visible)rope.instanceMatrix.needsUpdate=true
   },
   dispose(){
    for(const m of master.children)if(m.isInstancedMesh){m.geometry.dispose();m.dispose()}
