@@ -148,14 +148,14 @@ export function makeLakebook(g,{modal,resume,note,chart}){
  const tally=k=>{const [n,all]=part(k);return k==='legend'?'':all?n+'/'+all:'0'}
  const sign=(svg,name,what='')=>`<div class="lb-sign"><svg viewBox="-14 -14 28 28" aria-hidden="true">${svg}</svg><b>${name}</b><span>${what}</span></div>`
  function legend(){
-  const dot=(r,f,s='#1a1816',w=2)=>`<circle r="${r}" fill="${f}" stroke="${s}" stroke-width="${w}"/>`,house=(f,s)=>`<path d="M-7 6V-2L0 -9 7 -2V6Z" fill="${f}" stroke="${s}" stroke-width="1.6"/>`
+  const dot=(r,f,s='#1a1816',w=2)=>`<circle r="${r}" fill="${f}" stroke="${s}" stroke-width="${w}"/>`,anchor=(f,ring,ink)=>`<circle r="12.5" fill="${f}" stroke="${ring}" stroke-width="1.8"/><g transform="scale(.76)" fill="none" stroke="${ink}" stroke-width="2.5" stroke-linecap="round"><circle cy="-7.6" r="2.2"/><path d="M0 -5.2V8.400M-4.400 -2.200H4.400M-7.600 1.800Q-6.400 8.200 0 8.800 6.400 8.200 7.600 1.800"/></g>`,house=(f,s)=>`<path d="M-7 6V-2L0 -9 7 -2V6Z" fill="${f}" stroke="${s}" stroke-width="1.6"/>`
   return '<h3>You and your marks</h3>'+sign('<path d="M0 -11L7 8 0 5 -7 8Z" fill="#85f4e3" stroke="#0d1718" stroke-width="2"/>','You')+
    sign('<path d="M0 12L-8 -2A8 8 0 1 1 8 -2Z" fill="#ffd18a" stroke="#201509" stroke-width="2"/><circle cy="-5" r="3" fill="#483219"/>','Waypoint','Also shown in the world')+
    sign('<path d="M-13 6L0 -4 13 2" fill="none" stroke="#ffd18a" stroke-width="2" stroke-dasharray="5 4"/>','Your course')+sign(dot(5,'#85f4e3','#08201f'),'Another player')+
-   '<h3>Towns</h3>'+sign(dot(6,'#f2e6cc'),'Town','You have been here')+sign(dot(6,'#c49c6d')+'<circle r="2.4" fill="#142e31"/>','Town','Not visited yet')+sign(dot(6,'#85f4e3'),'Town','Your cargo is for here')+
+   '<h3>Towns</h3>'+sign(anchor('#f2e6cc','#fff7e2','#1d2a2a'),'Town','You have been here')+sign(anchor('#1b2f30','#c49c6d','#e2c08c'),'Town','Not visited yet')+sign(anchor('#85f4e3','#fff7e2','#1d2a2a'),'Town','Your cargo is for here')+
    sign('<path d="M-10 8V-2L-3 -9 3 -2V-5L7 -9 11 -5V8Z" fill="#0b2a2c" stroke="#ffd18a" stroke-width="1.7"/>','A town players built')+sign(house('#071b20','#85f4e3'),'Outpost')+
    '<h3>On the water</h3>'+rounds.map(r=>sign(`<path d="M0 -12Q5 -5 4 11H-4Q-5 -5 0 -12Z" fill="#f6efe0" stroke="#071b20"/><path d="M-7 -3h3v7h-3zM4 -3h3v7h-3z" fill="${hex(r.sash)}" stroke="#071b20" stroke-width=".7"/>`,'Steamer',r.name.replace(/^The /,''))).join('')+
-   sign(dot(5,'#ff7654','#2a0f08',1),'Hostile ship')+sign(dot(4,'#ffd18a','#2a1a08',1),'Wreck or cargo adrift')+sign('<circle r="11" fill="#e9e3d2" stroke="#0b0d10" stroke-width="2"/><path d="M7 -2L1 -2 -6 -7 -3 0 -8 5 -1 2 4 0Z" fill="#14171c"/>','The Magpies','Thieves')+
+   sign('<path d="M0 -12Q7.500 -1.500 5 10.500H-5Q-7.500 -1.500 0 -12Z" fill="#ff7654" stroke="#071b20" stroke-width="1.5"/>','Hostile ship')+sign('<path d="M-7 -7L7 7M7 -7L-7 7" stroke="#1d1206" stroke-width="6"/><path d="M-7 -7L7 7M7 -7L-7 7" stroke="#ffd18a" stroke-width="3"/>','Wreck or cargo adrift')+sign('<circle r="11" fill="#e9e3d2" stroke="#0b0d10" stroke-width="2"/><path d="M7 -2L1 -2 -6 -7 -3 0 -8 5 -1 2 4 0Z" fill="#14171c"/>','The Magpies','Thieves')+
    sign('<path d="M-5 11V-10" stroke="#1b1108" stroke-width="3"/><path d="M-4 -10h12v9h-12z" fill="#fff3dc" stroke="#1b1108"/><path d="M-4 -10h4v4.500h-4zM4 -10h4v4.500h-4zM0 -5.500h4v4.500h-4z" fill="#1b1108"/>','Start of a race')+
    '<h3>Found on the way</h3>'+sign('<path d="M0 -11L2.600 -2.600 11 0 2.600 2.600 0 11 -2.600 2.600 -11 0 -2.600 -2.600Z" fill="#ffd98f" stroke="#1b1108"/>','Wonder')+sign(dot(4,'#f3d79a','#1b1108',1.2),'Odd thing')+
    Object.values(eras).map(e=>sign(`<path d="M-1.300 -10L-5 -8 -7 7 -2 9ZM1.300 -10L5 -8 7 7 2 9Z" fill="${hex(e.tint)}" stroke="#150f08"/>`,'Echo',e.name)).join('')+
@@ -239,9 +239,9 @@ export function makeLakebook(g,{modal,resume,note,chart}){
  // The named thing under a point of the glass, if there is one.
  function thing(x,y){
   const m=tools.map,w=el('map').clientWidth/2,h=el('map').clientHeight/2
-  let best=null,near=12;for(const q of el('map').marks||[]){const d=Math.hypot(w+(q.x-m.x)*m.scale-x,h+(q.z-m.z)*m.scale-y);if(d<near){near=d;best=q}}
+  let best=null,near=tools.hand();for(const q of el('map').marks||[]){const d=Math.hypot(w+(q.x-m.x)*m.scale-x,h+(q.z-m.z)*m.scale-y);if(d<near){near=d;best=q}}
   if(best)return read(best.key)
-  const q=tools.target(x,y),hit=tools.named(x,y),port=!q.track&&!hit?.place&&chart().ports.find(o=>Math.hypot(w+(o.x-m.x)*m.scale-x,h+(o.z-m.z)*m.scale-y)<10)
+  const q=tools.target(x,y),hit=tools.named(x,y),port=!q.track&&!hit?.place&&chart().ports.find(o=>Math.hypot(w+(o.x-m.x)*m.scale-x,h+(o.z-m.z)*m.scale-y)<tools.hand())
   if(q.track)return {...q,kindName:{steamer:'Steamer',barge:'Barge',enemy:'Hostile ship',mate:'Player'}[q.track]||'Ship'}
   if(hit?.place)return read('p.'+hit.place.id)
   if(hit?.wonder)return read('s.'+hit.wonder.id)

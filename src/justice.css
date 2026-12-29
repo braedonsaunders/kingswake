@@ -17,7 +17,7 @@
  background:linear-gradient(90deg,transparent,#071413df 10% 90%,transparent);
 }
 .watch-status[data-tone=wanted] {--signal:#ff9676}
-.watch-status.small {left:auto;right:32px;top:88px;transform:none;padding:3px 10px 4px 7px;gap:6px;background:#0714138c;opacity:.86;animation:watch-mark .5s ease-out}
+.watch-status.small {left:auto;right:2.5%;top:calc(4% + 58px);transform:none;padding:3px 10px 4px 7px;gap:6px;background:#0714138c;opacity:.86;animation:watch-mark .5s ease-out}
 .watch-status.small svg {width:18px}
 .watch-status.small strong {font-size:13px;line-height:1.4}
 .watch-status.small i {font-size:10px;margin-left:7px}

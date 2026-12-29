@@ -301,6 +301,7 @@ body:has(#navy:not([hidden]) .nv-map) #notices{top:17%!important}
 #purse .up{color:#ffe3a1}#purse .down{color:#ffab86}
 #purse em{font:italic 500 15px Lora,serif;color:#efe6cf}
 body:has(#navy:not([hidden])) #purse{top:64px}
+body:has(.watch-status.small:not([hidden])) #purse{top:calc(4% + 94px)}
 body:not(.flying) :is([data-nav=fly],[data-lb=fly]){display:none!important}
 .clean-view #purse,body.echoing #purse{visibility:hidden}
 #heading b.person{color:#9be6d0;font-size:13px;top:15px;text-shadow:0 0 8px #37b79a}
@@ -314,3 +315,6 @@ body:not(.flying) :is([data-nav=fly],[data-lb=fly]){display:none!important}
 #plate i{position:absolute;width:11px;height:11px;border-radius:50%;background:linear-gradient(35deg,transparent 43%,#3b270a 43% 57%,transparent 57%),radial-gradient(circle at 35% 30%,#f7e4b0,#8f6b30 70%);box-shadow:0 1px 2px #2b1a05}
 #plate i:nth-child(1){left:13px;top:13px}#plate i:nth-child(2){right:13px;top:13px;transform:rotate(70deg)}#plate i:nth-child(3){left:13px;bottom:13px;transform:rotate(130deg)}#plate i:nth-child(4){right:13px;bottom:13px;transform:rotate(25deg)}
 body.veiled #plate,.clean-view #plate{visibility:hidden}
+/* See boot.js. */
+html.framed,html.framed body{margin:0;height:100%;overflow:hidden;background:#0b1719}
+html.framed iframe{position:fixed;left:0;top:0;border:0;transform-origin:0 0;background:#0b1719}

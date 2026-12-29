@@ -7,6 +7,7 @@ import {makeArmful} from './armful.js'
 import {holdStage} from './hold.js'
 import {lend} from './easel.js'
 import {patience} from './late.js'
+import {zoom} from './zoom.js'
 
 // The one canvas, and what is held in front of it.
 export function viewport(game){
@@ -24,7 +25,7 @@ export function viewport(game){
  // draws at a fraction of that, set by frameScale.
  const resize=()=>{
   const pixels=options.quality==='high'?8300000:options.quality==='low'?1300000:4400000
-  renderer.setPixelRatio(Math.min(devicePixelRatio,Math.sqrt(pixels/Math.max(1,innerWidth*innerHeight)),options.quality==='low'?1:2))
+  renderer.setPixelRatio(Math.min(devicePixelRatio,Math.sqrt(pixels/Math.max(1,innerWidth*innerHeight)),options.quality==='low'?1:2*zoom()))
   renderer.setSize(innerWidth,innerHeight)
  }
  addEventListener('resize',resize)
@@ -80,7 +81,7 @@ export function viewport(game){
 // Start from about two million world pixels, whatever the screen.
 export function frameScale(quality){
  const start=()=>{
-  const have=innerWidth*innerHeight*Math.min(devicePixelRatio,2)**2
+  const have=innerWidth*innerHeight*Math.min(devicePixelRatio,2*zoom())**2
   return quality==='low'?.8:Math.max(.5,Math.min(1,Math.sqrt((quality==='high'?3900000:2150000)/have)))
  }
  let top=start(),scale=top,slow=0,samples=0,frameTime=0,dwell=1.6,width=0

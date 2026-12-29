@@ -5,6 +5,7 @@ import {pad,cap} from './pad.js'
 import {places} from '../shared/gazetteer.js'
 import {sites} from '../shared/sites.js'
 import {townAt} from '../shared/lakeside.js'
+import {zoom} from './zoom.js'
 // The whole lake from above, at any speed, through anything. The body stays
 // where it was left, and comes back to itself or is set down somewhere else.
 const {sin,cos,hypot,min,max,abs,exp,round,atan2,PI}=Math,clamp=(v,a,b)=>max(a,min(b,v))
@@ -98,7 +99,7 @@ export function makeSoar(g,h){
  function draw(camera){
   if(!on)return
   root.classList.toggle('busy',g.mode!=='fly')
-  const R=min(2,devicePixelRatio),W=innerWidth,H=innerHeight
+  const R=min(2*zoom(),devicePixelRatio),W=innerWidth,H=innerHeight
   if(canvas.width!==round(W*R)||canvas.height!==round(H*R)){canvas.width=round(W*R);canvas.height=round(H*R)}
   ctx.setTransform(R,0,0,R,0,0);ctx.clearRect(0,0,W,H)
   if(g.clean||g.mode!=='fly')return

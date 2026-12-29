@@ -83,6 +83,7 @@ import {makePad} from './padPlay.js'
 import {harbour} from '../shared/harbours.js'
 import {heed} from '../shared/tidings.js'
 import {makeAccount} from './account.js'
+import {inside} from './zoom.js'
 const meter=frameMeter()
 
 const $=id=>document.getElementById(id)
@@ -205,7 +206,9 @@ function note(text){
  if($('notices').children.length>4)$('notices').firstChild.remove()
  setTimeout(()=>el.remove(),3200)
 }
-function fullLabel(){return document.fullscreenElement||document.webkitFullscreenElement?'Exit fullscreen':'Fullscreen'}
+// On a large screen the page is in a frame, and it is the window that is made full.
+const whole=inside?parent.document:document
+function fullLabel(){return whole.fullscreenElement||whole.webkitFullscreenElement?'Exit fullscreen':'Fullscreen'}
 function syncFullscreen(){
  for(const button of document.querySelectorAll('[data-do="fullscreen"]')){
   button.textContent=fullLabel()
@@ -213,16 +216,16 @@ function syncFullscreen(){
  }
 }
 async function fullscreen(){
- const root=document.documentElement
+ const root=whole.documentElement
  try{
-  if(document.fullscreenElement||document.webkitFullscreenElement)
-   await (document.exitFullscreen||document.webkitExitFullscreen).call(document)
+  if(whole.fullscreenElement||whole.webkitFullscreenElement)
+   await (whole.exitFullscreen||whole.webkitExitFullscreen).call(whole)
   else await (root.requestFullscreen||root.webkitRequestFullscreen).call(root)
  }catch{note(pad.on?'Press Alt + Enter on the keyboard for fullscreen':'Fullscreen unavailable here. Open the game in a browser tab.')}
  syncFullscreen()
 }
-document.addEventListener('fullscreenchange',syncFullscreen)
-document.addEventListener('webkitfullscreenchange',syncFullscreen)
+whole.addEventListener('fullscreenchange',syncFullscreen)
+whole.addEventListener('webkitfullscreenchange',syncFullscreen)
 window.addEventListener('keydown',e=>{
  if(e.altKey&&e.code==='Enter'){
   e.preventDefault();e.stopImmediatePropagation()
@@ -468,12 +471,12 @@ function options(){
  menuPage='settings'
  const bar=([k,label,min,max])=>`<label class="bar"><span>${label}</span><output id="val${k}">${settings[k]}</output><input type="range" min="${min}" max="${max}" id="${k}" value="${settings[k]}"></label>`,tick=(k,label)=>`<label class="tick"><span>${label}</span><input type="checkbox" id="${k}" ${settings[k]?'checked':''}></label>`
  modal('Settings',`<div class="two"><div><h3>Picture</h3><label class="pick"><span>Graphics</span><select id="quality"><option value="high">High</option><option value="balanced">Balanced</option><option value="low">Performance</option></select></label>
- <div class="hint" id="quality-hint"></div>${bar(['fov','Field of view',55,95])+bar(['crowd','People in the towns',0,100])+tick('hudFull','Always show gear, stores and keys')+tick('blood','Blood')+btn(fullLabel(),'fullscreen')}
+ <div class="hint" id="quality-hint"></div><label class="pick"><span>Text and buttons</span><select id="uiSize"><option value="80">Smaller</option><option value="100">Normal</option><option value="120">Larger</option><option value="145">Largest</option></select></label>${bar(['fov','Field of view',55,95])+bar(['crowd','People in the towns',0,100])+tick('hudFull','Always show gear, stores and keys')+tick('blood','Blood')+btn(fullLabel(),'fullscreen')}
  <h3>Sound</h3>${[['volume','Everything',0,100],['music','Music',0,100],['voice','Voices',0,100]].map(bar).join('')+tick('subtitles','Subtitles')}<label class="pick"><span>Describe sounds</span><select id="captions"><option value="muted">When muted</option><option value="on">Always</option><option value="off">Never</option></select></label></div>
  <div><h3>Mouse &amp; controller</h3>${[['sensitivity','Mouse speed',20,220],['padSpeed','Stick speed',20,220]].map(bar).join('')+tick('invert','Invert look')+tick('vibration','Controller vibration')}
  <h3>For looking round</h3>${tick('flying','Flying and god mode')}
  <h3>Buttons &amp; keys</h3>${btn('Controller buttons','bind')+btn('Controls & guide','guide')}${view&&g.mode!=='nav'&&g.walker&&!g.walker.deck?btn('Stuck? Move me to open ground','free'):''}</div></div>${btn('Done','back','action')}`,'Kingswake',true)
- $('quality').value=settings.quality;$('captions').value=settings.captions||'muted'
+ $('quality').value=settings.quality;$('captions').value=settings.captions||'muted';$('uiSize').value=settings.uiSize||100
  const chip=graphics(),hint=()=>{$('quality-hint').innerHTML=(view&&settings.quality!==view.drawn?btn('Restart with this setting','redraw','small'):'')+`Drawn by ${chip.name||'an unknown chip'}. ${chip.rank?'High needs a strong card; Performance is the fastest.':switchOver(chip)}`}
  hint()
  $('dialog').querySelectorAll('input,select').forEach(el=>el.oninput=()=>{
@@ -481,6 +484,7 @@ function options(){
   if($('val'+el.id))$('val'+el.id).value=el.value
   if(el.id==='volume')settings.mute=false
   if(el.id==='quality')hint()
+  if(el.id==='uiSize'){save();if(inside)parent.kwFit()}
   save();sound.volume();if(el.id==='flying')wings()
   if(el.id==='vibration')pad.rumble(.5,.6,200)
  })
