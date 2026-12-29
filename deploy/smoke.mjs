@@ -6,7 +6,10 @@ const url=process.argv[2].replace(/\/$/,''),want=process.argv[3],fail=t=>{consol
 for(let i=0;;i++){const r=await fetch(url+'/health').catch(()=>null);if(r?.ok&&(!want||r.headers.get('x-kingswake')===want))break;if(i>60)fail('no answer');await new Promise(r=>setTimeout(r,500))}
 const word=process.env.KINGSWAKE_PASSWORD,page=await fetch(url+'/').then(r=>r.text()),script=page.match(/src="(\/assets\/[^"]+\.js)"/)?.[1]
 if(!script)fail('no page')
-for(const [path,least] of [[script,1e5],['/sw.js',500],['/lake/land.bin',1e4]]){const r=await fetch(url+path);if(!r.ok||(await r.arrayBuffer()).byteLength<least)fail(path+' '+r.status)}
+// The page starts with a few lines that fetch the game itself.
+const main=(await fetch(url+script).then(r=>r.text())).match(/main-[\w-]+\.js/)?.[0]
+if(!main)fail('the page does not start the game')
+for(const [path,least] of [[script,1e3],['/assets/'+main,1e5],['/sw.js',500],['/lake/land.bin',1e4]]){const r=await fetch(url+path);if(!r.ok||(await r.arrayBuffer()).byteLength<least)fail(path+' '+r.status)}
 for(const path of ['/../server/index.js','/%2e%2e/package.json','/server/index.js'])if((await fetch(url+path)).ok)fail('hands out '+path)
 // Nobody gets on the lake unless they are somebody.
 if(await new Promise(r=>{const c=new WebSocket(url.replace(/^http/,'ws')+'/lake');c.onopen=()=>{c.close();r(true)};c.onerror=()=>r(false)}))fail('the lake lets anybody on')
