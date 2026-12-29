@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {World} from '../server/world.js'
-import {pierLanding,walkable} from '../shared/lakeside.js'
+import {pierLanding,walkable,townAt} from '../shared/lakeside.js'
 
 const w=new World(null,()=>{}),p=w.add('w','Walker'),land=w.w.province,chart=w.atlas
 function lake(kinds){
@@ -23,4 +23,39 @@ test('a swimmer climbs onto a deck they built, from every side, and stands on it
 test('not from too far away, not facing away, not from underneath and not onto a high platform',()=>{
  const reach=(dz,yaw,y=.73)=>{const {p,swim,land,chart}=lake([['deck',0,0,y]]);swim(0,dz,yaw);return pierLanding(null,p.travel,land,chart)}
  assert.ok(reach(2.3,0));assert.equal(reach(6,0),null);assert.equal(reach(2.3,Math.PI),null);assert.equal(reach(0,0),null);assert.equal(reach(2.3,0,3.2),null)
+})
+test('every town pier can be climbed from any open side, corner, or sloped approach',()=>{
+ for(const port of chart.ports){
+  const t=townAt(chart,port.landX,port.landZ)
+  for(const span of t.piers){
+   for(const side of [-1,1]){
+    for(const f of [.15,.5,.85,.97]){
+     const z=span.back+span.d*f,py=span.y+(span.end-span.y)*(1-f)
+     if(py>2.12)continue
+     const x=span.x+side*(span.w/2+.55),at=t.world(x,z),bed=t.height(x,z)
+     if(t.blocked(at.x,at.z)||t.level(x,z)>.35)continue
+     const swim=bed<-.65,q={x:at.x,z:at.z,y:swim?-.59:bed,swim,depth:0,wade:swim?0:Math.max(0,-bed),yaw:t.yaw-side*Math.PI/2}
+     const to=pierLanding(t,q)
+     assert.ok(to&&!t.blocked(to.x,to.z),`${port.name} pier x=${span.x} side=${side} z=${z.toFixed(1)} y=${py.toFixed(2)}`)
+    }
+   }
+   if(span.front===t.tip||span.y===span.end){
+    for(const dx of [-span.w/2+.2,0,span.w/2-.2]){
+     const x=span.x+dx,z=span.front+.55,at=t.world(x,z)
+     if(t.blocked(at.x,at.z)||t.level(x,z)>-.3)continue
+     const to=pierLanding(t,{x:at.x,z:at.z,y:-.59,swim:true,depth:0,yaw:t.yaw})
+     assert.ok(to&&!t.blocked(to.x,to.z),`${port.name} pier head x=${x.toFixed(1)} z=${z.toFixed(1)}`)
+    }
+   }
+  }
+ }
+})
+test('wading against West Reach side pier boards climbs straight onto the pier',()=>{
+ const port=chart.ports.find(o=>o.name==='West Reach'),t=townAt(chart,port.landX,port.landZ)
+ const q={x:-22131,z:-443,y:chart.height(-22131,-443),swim:false,depth:0,wade:-chart.height(-22131,-443),yaw:-Math.PI/2,pitch:0,steps:0,posture:0}
+ const to=pierLanding(t,q)
+ assert.ok(to&&!t.blocked(to.x,to.z)&&to.y>1.2,'expected climb landing from West Reach boards')
+ p.travel={...q}
+ w.action(p,{type:'expedition',op:'haul',x:q.x,z:q.z,yaw:q.yaw})
+ assert.equal(p.travel.swim,false);assert.ok(p.travel.y>1.2)
 })

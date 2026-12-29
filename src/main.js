@@ -1119,7 +1119,9 @@ function press(k){
   }
   const marked=g.scope.on&&g.scope.mark()
   if(marked)return note('Pinned  ·  '+marked)
-  ocean.interact()
+  const w=g.walker
+  if(w&&!w.aboard&&!w.deck&&!w.row&&(w.wade>0||w.y<.55)&&!bottleAt(g.w.province.drift,w)&&!g.transport.offer(w)?.vehicle)ocean.haul()
+  else ocean.interact()
  }
  if(k==='KeyQ'&&!g.seats.supper()){const eat=quickFood(g.p);if(!eat)return note('No food in your pack.');if(g.odd.seat?.table)g.seats.serve();send('use',{kind:eat})}
  if(k==='KeyH')guide()

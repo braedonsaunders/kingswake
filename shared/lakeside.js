@@ -350,24 +350,24 @@ export function walkable(chart,p,x,z,w,checkGrove=true){
  return true
 }
 
-const low=q=>q.swim?!(q.depth>.08)&&q.y>=-.69:q.wade>.55
-// A swimmer can pull up on the open side of a low pier. Test the same
-// landing on both peers. Cargo, posts and rails require a clear approach.
+const low=(q,town)=>q.swim?!(q.depth>.08)&&q.y>=-.69:q.wade>0||!!(town&&q.y<.55&&town.level(town.local(q.x,q.z).x,town.local(q.x,q.z).z)<.55)
+// A swimmer or wader can pull up on any open side of a reachable pier. Test the
+// same landing on both peers. Cargo, posts and rails require a clear approach.
 export function pierLanding(town,q,w,chart){
- if(!low(q))return null
+ if(!low(q,town))return null
  if(!town){
   if(!w)return null
   for(const b of w.builds)if(b.jetty&&Math.abs(b.x-q.x)<16+b.jetty&&Math.abs(b.z-q.z)<16+b.jetty){const to=climb(b,q);if(to)return to}
-  return ledgeUp(chart,q,w)
+  return q.swim||q.wade>.25?ledgeUp(chart,q,w):null
  }
  // A post or a crate in the way is no reason to drown: along the edge there is
  // room for two hands within an arm's reach or two.
- const at=town.local(q.x,q.z)
+ const at=town.local(q.x,q.z),ceil=Math.max(-.4,town.level(at.x,at.z)+.4)
  for(const d of along)for(const [u,v,only] of d?[[0,d,'side'],[d,0,'head']]:[[0,0]]){
-  const e=town.world(at.x+u,at.z+v);if(d&&(town.blocked(e.x,e.z)||town.level(at.x+u,at.z+v)>-.4))continue
+  const e=town.world(at.x+u,at.z+v);if(d&&(town.blocked(e.x,e.z)||town.level(at.x+u,at.z+v)>ceil))continue
   const to=edgeUp(town,{...q,x:e.x,z:e.z},only);if(to)return to
  }
- return ledgeUp(chart,q,w)
+ return q.swim||q.wade>.25?ledgeUp(chart,q,w):null
 }
 // Anything else that somebody has built out over the water: a deck, a floor, a
 // walkway. What two arms can manage is a good deal when one is cold.
@@ -391,39 +391,49 @@ function ledgeUp(chart,q,w){
 }
 const along=[0,.5,-.5,1,-1,1.6,-1.6,2.3,-2.3,3,-3]
 function edgeUp(town,q,only){
- const {x,z}=town.local(q.x,q.z)
- for(const p of town.piers){
-  if(p.end!==p.y||p.y>1.35||z<p.back+.73)continue
-  const sign=Math.sign(x-p.x)
-  const edge=p.x+sign*p.w/2
-  const gap=(x-edge)*sign,off=z-p.front,head=off>=-.002&&gap<-.5
+ const {x,z}=town.local(q.x,q.z),top=q.swim?2.15:Math.max(2.15,q.y+2.25)
+ const decks=town.decks?town.piers.concat(town.decks.filter(d=>d.type==='knee')):town.piers
+ for(const p of decks){
+  const hw=p.w/2,cx=Math.max(p.x-hw,Math.min(p.x+hw,x)),cz=Math.max(p.back,Math.min(p.front,z))
+  const gap=Math.hypot(x-cx,z-cz),head=z>=p.front-.002&&Math.abs(x-p.x)<=hw+.5
   if(only&&only!==(head?'head':'side'))continue
-  if(head?off>1.12:gap<-.002||gap>1.12||off>-.73)continue
-  const to=head?town.world(x,p.front-1.2):town.world(edge-sign*Math.min(1.35,p.w/2-.35),z)
-  const dx=to.x-q.x,dz=to.z-q.z
-  if(dx*Math.sin(q.yaw)-dz*Math.cos(q.yaw)<.46*Math.hypot(dx,dz))continue
-  if(town.blocked(to.x,to.z)||Math.abs(town.ground(to.x,to.z)-p.y)>.04)continue
+  if(gap>1.12)continue
+  if(gap<.002){
+   if(q.swim)continue
+   if(Math.min(hw-Math.abs(x-p.x),p.front-z)>.35)continue
+  }
+  const mx=Math.min(1.25,hw-.35)
+  const tx=head?Math.max(p.x-hw+.6,Math.min(p.x+hw-.6,cx)):p.x+(x<p.x?-1:1)*(hw-mx)
+  const tz=head?Math.max(p.back+.6,p.front-1.2):Math.max(p.back+.6,Math.min(p.front-.6,cz))
+  const py=p.y+(p.end-p.y)*Math.min(1,Math.max(0,(p.front-tz)/p.d))
+  if(py>top||py<=q.y+.55)continue
+  const to=town.world(tx,tz),dx=to.x-q.x,dz=to.z-q.z
+  if(dx*Math.sin(q.yaw)-dz*Math.cos(q.yaw)<.25*Math.hypot(dx,dz))continue
+  if(town.blocked(to.x,to.z)||Math.abs(town.ground(to.x,to.z)-py)>.08)continue
   let clear=true;for(let i=1;i<=7;i++)if(town.blocked(q.x+dx*i/8,q.z+dz*i/8))clear=false
-  if(clear)return {...to,y:p.y}
+  if(clear)return {...to,y:py}
  }
  if(only)return null
  // Boardwalks and rafts have four sides, and may lie at any angle, or be round.
  for(const p of town.walks||[]){
-  if(p.end!==p.y||p.y>1.35)continue
+  if(Math.min(p.y,p.end)>top)continue
   const a=p.a||0,c=Math.cos(a),s=Math.sin(a),dx=x-p.x,dz=z-p.z,u=c*dx-s*dz,v=s*dx+c*dz,X=p.w/2,Z=p.d/2;let U=u,V=v
-  if(p.round){const l=Math.hypot(u,v);if(l<X-.002||l>X+1.12)continue;U=u/l*(X-1.1);V=v/l*(X-1.1)}
+  if(p.round){const l=Math.hypot(u,v);if(l<X-.002||l>X+1.12)continue;U=u/l*(X-Math.min(1.1,X-.3));V=v/l*(X-Math.min(1.1,X-.3))}
   else{
-   const gu=Math.abs(u)-X,gv=Math.abs(v)-Z;if(Math.max(gu,gv)<-.002||gu>1.12||gv>1.12||gu>0&&gv>0)continue
-   if(gu>gv)U=Math.sign(u)*(X-Math.min(1.35,X-.05));else V=Math.sign(v)*(Z-Math.min(1.35,Z-.05))
+   const gu=Math.abs(u)-X,gv=Math.abs(v)-Z,gap=Math.hypot(Math.max(0,gu),Math.max(0,gv))
+   if(Math.max(gu,gv)<-.002||gap>1.12)continue
+   const mu=Math.min(1.35,X-.05),mv=Math.min(1.35,Z-.05)
+   U=gu>gv?Math.sign(u)*(X-mu):Math.max(-X+Math.min(.6,X-.05),Math.min(X-Math.min(.6,X-.05),u))
+   V=gu>gv?Math.max(-Z+Math.min(.6,Z-.05),Math.min(Z-Math.min(.6,Z-.05),v)):Math.sign(v)*(Z-mv)
   }
-  const to=town.world(p.x+c*U+s*V,p.z-s*U+c*V),ex=to.x-q.x,ez=to.z-q.z
-  if(ex*Math.sin(q.yaw)-ez*Math.cos(q.yaw)<.46*Math.hypot(ex,ez)||town.blocked(to.x,to.z)||Math.abs(town.ground(to.x,to.z)-p.y)>.04)continue
+  const to=town.world(p.x+c*U+s*V,p.z-s*U+c*V),ex=to.x-q.x,ez=to.z-q.z,py=town.ground(to.x,to.z)
+  if(py>top||py<=q.y+.55||ex*Math.sin(q.yaw)-ez*Math.cos(q.yaw)<.25*Math.hypot(ex,ez)||town.blocked(to.x,to.z))continue
+  if(py<Math.min(p.y,p.end)-.08||py>Math.max(p.y,p.end)+.08)continue
   let clear=true;for(let i=1;i<=7;i++)if(town.blocked(q.x+ex*i/8,q.z+ez*i/8))clear=false
-  if(clear)return {...to,y:p.y}
+  if(clear)return {...to,y:py}
  }
  return null
 }
-
 // Check overhead space before unfolding. Never push a character through a
 // ceiling, or trap them against a wall they already touch.
 export function roomToRise(chart,land,q,target=0){
