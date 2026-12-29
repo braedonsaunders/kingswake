@@ -4,7 +4,7 @@ import {carry} from './optics.js'
 import {Mason,pigments,sides,tau,iron,brass} from './portsMason.js'
 import {skin} from './surfaces.js'
 import {glazing} from './glazing.js'
-import {single,has} from './props.js'
+import {single,instanced,has} from './props.js'
 import {hang,turns,lay} from './cordage.js'
 import {burning,blaze} from './flames.js'
 import {makePerson} from './people.js'
@@ -776,7 +776,7 @@ function rigging(root,s,k,made,badge,plain,detail,sprit){
  const staff=new Mason(),y=k.floorY+.9,z0=half+.12,tip=[0,y+3.5,half+1.15]
  staff.tube('oak',paint,[[0,y-.7,z0],mix([0,y-.7,z0],tip,.5),tip],t=>.05*(1-.45*t),10)
  lathe(staff,'gilt',trim,tip[0],tip[1]-.02,tip[2],[[.02,0],[.055,.03],[.055,.07],[.02,.1],[.0,.16]],10)
- root.add(staff.finish(palette))
+ const ensignStaff=staff.finish(palette);ensignStaff.matrixAutoUpdate=false;root.add(ensignStaff)
  flag([0,tip[1]-.08,tip[2]],badge,B*.55,B*.31);const colours=flags.at(-1).flag
  let open=1,heading
  return Object.assign((t,s,docked,helm,dt,worldTime)=>{
@@ -794,8 +794,13 @@ function rigging(root,s,k,made,badge,plain,detail,sprit){
 }
 
 // --- Fighting and working gear --------------------------------------------------
+const gunMat=new T.Matrix4(),gunPos=new T.Vector3(),gunQuat=new T.Quaternion(),gunScale=new T.Vector3(),gunAxis=new T.Vector3(0,1,0)
 function armament(root,b,s,k){
  const parts=[],kit={saker:[1,1,1],drake:[1.34,1.06,.82],basilisk:[.96,1,1.26]}[s.fit.battery]
+ // Batch broadside guns into one instanced mesh so idle batteries cost one draw.
+ const broad=k.guns>0?instanced('navalgun',k.guns*2):null
+ if(broad)root.add(broad)
+ parts.broad=broad
  const put=(name,bank,i,base,sink,scale)=>{
   const obj=new T.Group(),m=single(name)
   m.position.y=sink;m.scale.set(...scale);obj.add(m)
@@ -803,9 +808,13 @@ function armament(root,b,s,k){
   parts.push({obj,bank,i,kick:0,base:new T.Vector3(...base)})
   return obj
  }
+ let idx=0
  for(const bank of ['left','right'])for(let i=0;i<k.guns;i++){
   const [x,y,z]=muzzle(k.h,bank,i),side=Math.sign(x),deck=k.sheer(z/k.half)+.035,axis=.66*kit[1]
-  put('navalgun',bank,i,[side*(abs(x)-(k.lower?.94:1.23)),y,z],-axis,[kit[0],kit[1]*(y-deck)/axis*1,kit[2]]).children[0].position.y=deck-y
+  const bx=side*(abs(x)-(k.lower?.94:1.23)),sy=kit[1]*(y-deck)/axis,rotY=bank==='left'?pi/2:-pi/2
+  gunMat.compose(gunPos.set(bx,deck,z),gunQuat.setFromAxisAngle(gunAxis,rotY),gunScale.set(kit[0],sy,kit[2]))
+  broad.setMatrixAt(idx,gunMat)
+  parts.push({bank,i,idx:idx++,kick:0,rotY,bx,by:deck,bz:z,sx:kit[0],sy,sz:kit[2],moving:false})
   // Breeching: a heavy rope from ring to ring behind the gun.
   const wall=side*(k.width(z/k.half)-.17),inner=side*(abs(x)-1.23-.72*kit[2])
   b.tube('hemp',cream,[[wall,y-.12,z-.5],[side*(abs(x)-1.0),y-.22,z-.36],[inner+side*.12,y-.1,z-.2],[inner,y-.02,z],[inner+side*.12,y-.1,z+.2],[side*(abs(x)-1.0),y-.22,z+.36],[wall,y-.12,z+.5]],.02,7)
@@ -848,17 +857,18 @@ function fitout(root,b,fine,s,k,deck,lights){
  b.at(0,wy,wz).tube('oak',oiled,[[0,0,-.24],[0,0,.27]],.085,14)
  b.cord(ringed([0,wy,wz+.12],[0,0,1],.085,.014,5),.014,cream,6)
  const helm=new T.Group(),wheel=single('helm',{close:true})
- wheel.rotation.y=pi;wheel.position.y=-.58;helm.position.set(0,wy,wz-.09);helm.add(wheel);root.add(helm)
+ wheel.rotation.y=pi;wheel.position.y=-.58;wheel.matrixAutoUpdate=false;wheel.updateMatrix()
+ helm.position.set(0,wy,wz-.09);helm.add(wheel);root.add(helm)
  const bx=.74
  b.put('binnacle',bx,floorY,wz-.02)
  const card=new T.Group(),needle=new Mason(),rose=new Mason()
- card.position.set(bx,floorY+1.0+.04*cos(.42),wz-.02+.04*sin(.42));card.rotation.x=.42;root.add(card)
+ card.position.set(bx,floorY+1.0+.04*cos(.42),wz-.02+.04*sin(.42));card.rotation.x=.42;card.matrixAutoUpdate=false;card.updateMatrix();root.add(card)
  rose.round('plain',cream,0,-.006,0,.17,.006,.17,32,true,1)
  for(let i=0;i<32;i++){const q=i*tau/32,l=i%8===0?.1:i%4===0?.065:.025;rose.at(0,.001,0,q).box('plain',0x33251c,0,0,.16-l/2,i%8?.004:.012,.001,l,1)}
- card.add(rose.finish(yard()))
+ const dial=rose.finish(yard());dial.traverse(o=>{if(o.isMesh)o.castShadow=false});dial.matrixAutoUpdate=false;card.add(dial)
  for(const e of sides)needle.face('plain',e<0?0xa83020:0x2c2a28,...(e<0?[[-.014,.009,0],[.014,.009,0],[0,.009,-.145]]:[[.014,.009,0],[-.014,.009,0],[0,.009,.145]]))
  lathe(needle,'brass',brass,0,.004,0,[[.014,0],[.012,.012],[0,.018]],10)
- const point=needle.finish(yard());card.add(point)
+ const point=needle.finish(yard());point.traverse(o=>{if(o.isMesh)o.castShadow=false});card.add(point)
  // Great lanterns over the stern.
  const spots=k.lower?[-1,-.52,0,.52,1]:tall?[-1,0,1]:[-1,1],glow=[]
  for(const e of spots){
@@ -892,8 +902,8 @@ function fitout(root,b,fine,s,k,deck,lights){
   b.tube('plain',iron,[mix(a,c,.985),add(c,[e*.012,0,0])],.12,4)
   fine.put('block',e*(ax-.06),ay-.27,az,0,.85)
  }
- const hook=new T.Group(),iron1=single('anchor');iron1.scale.setScalar(.82*f);iron1.rotation.y=pi/2;hook.add(iron1);root.add(hook)
- const spare=single('anchor');spare.scale.setScalar(.82*f);spare.position.set(-ax+.02,ay-.32-1.7*.82*f,az);spare.rotation.y=pi/2;root.add(spare)
+ const hook=new T.Group(),iron1=single('anchor');iron1.scale.setScalar(.82*f);iron1.rotation.y=pi/2;iron1.matrixAutoUpdate=false;iron1.updateMatrix();hook.add(iron1);root.add(hook)
+ const spare=single('anchor');spare.scale.setScalar(.82*f);spare.position.set(-ax+.02,ay-.32-1.7*.82*f,az);spare.rotation.y=pi/2;spare.matrixAutoUpdate=false;spare.updateMatrix();root.add(spare)
  const cable=tether(root,.032),stowed=ay-.32-1.7*.82*f
  hook.position.set(ax-.02,stowed,az)
  // Cordage, buckets and stores wherever they are out of the way.
@@ -956,14 +966,16 @@ function fitout(root,b,fine,s,k,deck,lights){
  }
  for(let i=0;i<blade.length;i++){const [z,y]=blade[i],[Z,Y]=blade[(i+1)%blade.length];r.face('hull',dark,[-.07,y-H*.7,z],[.07,y-H*.7,z],[.07,Y-H*.7,Z],[-.07,Y-H*.7,Z],.8)}
  for(const h of [.7,.05,-.55])r.box('plain',iron,0,h*H-H*.7,.24,.17,.06,.5)
- rudder.add(r.finish(yard()));rudder.position.set(0,H*.7,half+.02);root.add(rudder)
+ const bladeMesh=r.finish(yard());bladeMesh.matrixAutoUpdate=false;rudder.add(bladeMesh);rudder.position.set(0,H*.7,half+.02);root.add(rudder)
  const p=new T.Vector3(),q=new T.Vector3()
- return {helm,wheel:[0,wy,wz-.09],glow,lampAt:hang,update(s,t,dt){
+ return {helm,wheel:[0,wy,wz-.09],glow,lampAt:hang,update(s,t,dt,far){
   helm.rotation.z=-s.rudder*1.07;rudder.rotation.y=s.rudder*.51
-  point.rotation.y=s.yaw+.018*sin(t*2.31)
+  card.visible=far<45
+  if(card.visible)point.rotation.y=s.yaw+.018*sin(t*2.31)
   hook.position.y=damp(hook.position.y,s.anchor&&!s.yard?-2.6-1.7*f:stowed,2.2,dt)
   cable(p.set(hook.position.x,ay+.02,az),q.set(hook.position.x,hook.position.y+1.64*.82*f,az))
-  oars.forEach((o,i)=>{const e=i?1:-1;o.visible=!!s.oars&&!k.h.steam;o.rotation.y=sin(t*3.9)*e*.43*s.oars;o.rotation.z=cos(t*3.9)*e*.169})
+  const row=!!s.oars&&!k.h.steam
+  oars.forEach((o,i)=>{o.visible=row;if(!row)return;const e=i?1:-1;o.rotation.y=sin(t*3.9)*e*.43*s.oars;o.rotation.z=cos(t*3.9)*e*.169})
  }}
 }
 
@@ -972,7 +984,7 @@ function nameboard(root,b,s,k,back){
  const c=document.createElement('canvas');c.width=1024;c.height=128
  const map=new T.CanvasTexture(c);map.colorSpace=T.SRGBColorSpace;map.anisotropy=8
  const m=new T.Mesh(new T.PlaneGeometry(w,h),new T.MeshStandardMaterial({map,roughness:.55,metalness:.1,name:'Ship · name'}))
- m.position.set(0,y,z+.03);m.receiveShadow=true;root.add(m)
+ m.position.set(0,y,z+.03);m.receiveShadow=true;m.matrixAutoUpdate=false;m.updateMatrix();root.add(m)
  const trim=liveries[s.fit.paint][2],loop=[[-w/2,y-h/2,z+.02],[w/2,y-h/2,z+.02],[w/2,y+h/2,z+.02],[-w/2,y+h/2,z+.02]]
  for(let i=0;i<4;i++)moulding(b,'gilt',trim,[loop[i],loop[(i+1)%4]],[0,0,1],scale(bead,.8),{up:i%2?X:Y1})
  let now
@@ -1011,10 +1023,12 @@ function company(root,s,k,deck,detail,wheel){
  hauler(1,main+.3);gunner(-1,0,1);at('watch',-.42,-L*.33,.2);at('walk',k.h.open||k.h.house?width(0)-.75:B*.17,-L*.1,0);gunner(1,guns-1,-1);hauler(-1,main+.35)
  if(guns>2)gunner(-1,guns-1,1);else hauler(1,main-.7)
  gunner(1,0,1);at('guard',-width(.75)+.9,half*.7,pi*.7)
+ let crewCast=true,crewStep=(abs(s.id)%7)*.014,wasHide=false
+ const setCast=(g,v)=>g.traverse(o=>{if(o.isMesh){if(o.userData.casts===undefined)o.userData.casts=o.castShadow;if(o.userData.casts)o.castShadow=v}})
  function muster(){
   if(!helmsman){
    helmsman=makePerson(foe?'settler':'player',foe?'raider':undefined,true)
-   helmsman.group.position.set(wheel[0],floorY+.02,wheel[2]+.62);root.add(helmsman.group)
+   helmsman.group.position.set(wheel[0],floorY+.02,wheel[2]+.62);if(!crewCast)setCast(helmsman.group,false);root.add(helmsman.group)
    return
   }
   const i=folk.length,a=spots[i%spots.length],as=(foe?their:own)[i],woman=as==='deckhand'
@@ -1022,6 +1036,7 @@ function company(root,s,k,deck,detail,wheel){
   const p=makePerson(foe&&armed?'raider':armed?'guard':'settler',present(armed&&!foe?'guard':as,woman),true)
   p.group.position.set(a.x,a.task==='guard'?floorY+.02:y(a.x,a.z),a.z);p.group.rotation.y=a.yaw;p.group.scale.setScalar(woman?.95:.97+.05*hash(i,3))
   if(!armed)wear(p,`${count}:${i}`)
+  if(!crewCast)setCast(p.group,false)
   root.add(p.group);folk.push({...a,...p,i})
  }
  const hold=(p,side,x,y,z,dx,dy,dz,w=1)=>p.hold(side,palm.set(x,y,z),along.set(dx,dy,dz),w)
@@ -1054,14 +1069,28 @@ function company(root,s,k,deck,detail,wheel){
   for(const [id,o] of friends)if(!keep.has(id)){o.group.removeFromParent();o.group.children[0]?.skeleton?.dispose();friends.delete(id)}
  }
  const spot=id=>id===helmsman?.who?helmsman.group:friends.get(id)?.group||null
- return {spot,stand:id=>friends.get(id)?.group.position||null,update(s,t,dt,roll,first,far,list){
-  if(!far&&s.crew>0&&folk.length<count)muster()
+ return {spot,stand:id=>friends.get(id)?.group.position||null,resetCast(){crewCast=null},update(s,t,dt,roll,first,far,list,shipCast){
+  const hide=far>170,partyHide=far>240
+  const wantCast=shipCast&&far<65
+  if(wantCast!==crewCast){crewCast=wantCast;if(helmsman)setCast(helmsman.group,crewCast);for(const p of folk)setCast(p.group,crewCast)}
+  const added=!hide&&s.crew>0&&folk.length<count
+  if(added)muster()
   if(!helmsman)return
-  const who=list?.steer;party(list,t,roll,first,far,dt)
-  if(who&&!far&&!same(helmsman,who,eldest(list.all,who))){helmsman=person(who,list.all,helmsman);helmsman.group.position.set(wheel[0],floorY+.02,wheel[2]+.62)}
+  const who=list?.steer;party(list,t,roll,first,partyHide,dt)
+  if(who&&!partyHide&&!same(helmsman,who,eldest(list.all,who))){helmsman=person(who,list.all,helmsman);helmsman.group.position.set(wheel[0],floorY+.02,wheel[2]+.62);if(!crewCast)setCast(helmsman.group,false)}
   helmsman.who=who?.id
-  helmsman.group.visible=s.wheel!==-1&&!far&&!s.steady&&!(first&&(!who||who.id===list.me));first&&=!helmsman.group.visible
-  if(!far&&!first){
+  const hHide=who?partyHide:hide
+  helmsman.group.visible=s.wheel!==-1&&!hHide&&!s.steady&&!(first&&(!who||who.id===list.me));first&&=!helmsman.group.visible
+  if(hide){
+   if(!wasHide){for(const p of folk)p.group.visible=false;wasHide=true}
+   if(!helmsman.group.visible)return
+  }else wasHide=false
+  // Distant ships throttle skinned crew animation and IK to 15Hz / 10Hz.
+  const rate=first||list?.others?.length||far<=40?0:far>95?.1:.066
+  crewStep+=dt
+  if(rate>0&&!added&&crewStep<rate)return
+  const stepDt=rate?crewStep:dt;crewStep=0
+  if(!hHide&&!first){
    helmsman.group.rotation.z=-roll*.35
    helmsman.update(t,0,0,false,{tool:'hands'},t)
    for(const e of sides){
@@ -1070,8 +1099,9 @@ function company(root,s,k,deck,detail,wheel){
     hold(helmsman,e,x,q,-.56,-sin(a)*.6,cos(a)*.35,-.75)
    }
   }
+  if(hide)return
   folk.forEach((p,i)=>{
-   const g=p.group,shown=s.hp>0&&i<s.crew&&!far&&!list?.others.some(o=>o.deckhand&&Math.hypot(o.deckhand.x-g.position.x,o.deckhand.z-g.position.z)<.96)
+   const g=p.group,shown=s.hp>0&&i<s.crew&&!list?.others.some(o=>o.deckhand&&Math.hypot(o.deckhand.x-g.position.x,o.deckhand.z-g.position.z)<.96)
    g.visible=shown
    if(!shown)return
    const id=i*2.3+1,busy=s.repair>0&&p.task!=='gun'||s.board||s.lock
@@ -1082,7 +1112,7 @@ function company(root,s,k,deck,detail,wheel){
     const walking=u<1?smoothstep(u,0,.04)*(1-smoothstep(u,.96,1)):0
     g.position.z=z;g.position.y=y(g.position.x,z)
     const want=walking>.05?(back?0:pi):(back?0:pi)+1.3*sin(t*.4)
-    g.rotation.y+=wrap(want-g.rotation.y)*(1-Math.exp(-dt*5))
+    g.rotation.y+=wrap(want-g.rotation.y)*(1-Math.exp(-stepDt*5))
     p.update(t,.55*walking,busy?.5+.5*sin(t*5):0,false,{id:i+1},t)
     return
    }
@@ -1151,7 +1181,7 @@ function crewman(root,b,s,k){
  // A shelf of its own under the rail, and a turn of rope to keep it there.
  b.box('oak',oiled,x-.02,y-.06,z,.56,.06,.56);b.beam('oak',dark,[x-.24,y-.46,z],[x+.16,y-.05,z],.07,.07)
  b.tube('hemp',cream,Array.from({length:17},(_,i)=>[x+.2*w**.5*sin(i*pi/8),y+.03,z+.22*d**.5*cos(i*pi/8)]),.032,7)
- m.position.set(x,y+.01,z);m.scale.set(w,h,d);m.rotation.y=turn;m.name='Mascot';root.add(m)
+ m.position.set(x,y+.01,z);m.scale.set(w,h,d);m.rotation.y=turn;m.name='Mascot';m.matrixAutoUpdate=false;m.updateMatrix();root.add(m)
 }
 
 // --- The ship -------------------------------------------------------------------
@@ -1190,7 +1220,7 @@ export function model(s,detail=true,lamps){
  return {root,
   kick(bank,i,yaw){
    const g=guns.find(o=>o.bank===bank&&o.i===i)
-   if(g){g.kick=1;g.aim=yaw+root.rotation.y}
+   if(g){g.kick=1;g.aim=yaw+root.rotation.y;if(g.idx!=null)g.moving=true}
   },
   // Struck from the side (x: -1 or 1) by so much, at y and z along her. She takes
   // it over, comes back, and keeps the hole until somebody has mended her.
@@ -1220,7 +1250,7 @@ export function model(s,detail=true,lamps){
    small.visible=far<110
    fire.visible=!s.unlit&&day<.75
    const wantCast=far<165
-   if(wantCast!==cast){cast=wantCast;smallCast=cast;root.traverse(o=>{if(o.isMesh){if(o.userData.casts===undefined)o.userData.casts=o.castShadow;if(o.userData.casts)o.castShadow=cast}})}
+   if(wantCast!==cast){cast=wantCast;smallCast=cast;if(guns.broad)guns.broad.userData.casts=cast;root.traverse(o=>{if(o.isMesh){if(o.userData.casts===undefined)o.userData.casts=o.castShadow;if(o.userData.casts)o.castShadow=cast}});crew.resetCast()}
    const wantSmall=cast&&far<55
    if(wantSmall!==smallCast){smallCast=wantSmall;small.traverse(o=>{if(o.isMesh){if(o.userData.casts===undefined)o.userData.casts=o.castShadow;if(o.userData.casts)o.castShadow=smallCast}})}
    // A deck alight: three seats of fire that spread as the hull gives way.
@@ -1238,24 +1268,38 @@ export function model(s,detail=true,lamps){
    if(!whole&&s.hp>=k.hp){whole=true;for(const q of shots.value)q.w=0}
    if(lamp)lamp.intensity=s.unlit?0:(.94+.035*sin(t*12)+.027*cos(t*7))*(1-day*.96)*(22+k.L*1.5)
    if(glow){lamp.getWorldPosition(glow);lamps.move(glow.x,glow.y,glow.z,lamp.intensity,1)}
-   sail(t,s,s.yard,helm,dt,worldTime);gear.update(s,t,dt);works?.update(s,t,dt,far);stow?.(s)
+   sail(t,s,s.yard,helm,dt,worldTime);gear.update(s,t,dt,far);works?.update(s,t,dt,far);stow?.(s)
+   let broadDirty=false
    for(const g of guns){
-    const a=g.kick>0?g.aim:g.bank==='deck'?(aim??0):g.bank==='left'?-pi/2:pi/2
-    g.obj.rotation.y+=wrap(-a-g.obj.rotation.y)*(g.kick>.8||g.bank!=='deck'&&!g.aligned?1:1-Math.exp(-dt*13))
-    if(g.bank==='deck')g.obj.rotation.x=damp(g.obj.rotation.x,s.fit.deck==='pot'?0:aim==null&&!g.kick?-.23:0,10,dt)
-    g.aligned=true
+    if(g.idx!=null){
+     if(!g.moving&&g.kick<=0)continue
+     const a=g.kick>0?g.aim:g.bank==='left'?-pi/2:pi/2
+     const diff=wrap(-a-g.rotY)
+     g.rotY+=diff*(g.kick>.8?1:1-Math.exp(-dt*13))
+     const off=g.kick*.44
+     gunMat.compose(gunPos.set(g.bx+sin(g.rotY)*off,g.by,g.bz+cos(g.rotY)*off),gunQuat.setFromAxisAngle(gunAxis,g.rotY),gunScale.set(g.sx,g.sy,g.sz))
+     guns.broad.setMatrixAt(g.idx,gunMat);broadDirty=true
+     g.kick=max(0,g.kick-dt*1.7)
+     g.moving=g.kick>0||abs(diff)>1e-4
+     continue
+    }
+    const a=g.kick>0?g.aim:(aim??0)
+    g.obj.rotation.y+=wrap(-a-g.obj.rotation.y)*(g.kick>.8?1:1-Math.exp(-dt*13))
+    g.obj.rotation.x=damp(g.obj.rotation.x,s.fit.deck==='pot'?0:aim==null&&!g.kick?-.23:0,10,dt)
     g.obj.position.copy(g.base);g.obj.translateZ(g.kick*.44)
     g.kick=max(0,g.kick-dt*1.7)
    }
-   crew.update(s,worldTime,dt,roll,helm,far>240,list)
+   if(broadDirty)guns.broad.commit()
+   crew.update(s,worldTime,dt,roll,helm,far,list,cast)
    gloves?.(s,s.wheel!==-1&&helm&&(!list||list.steer?.id===list.me))
   },
   dispose(){
    root.traverse(o=>{
     if(o.isSkinnedMesh)o.skeleton.dispose()
+    else if(o.isInstancedMesh)o.dispose()
     else if(o.geometry&&!o.isGoods&&!o.geometry.userData.shared)o.geometry.dispose()
    })
-   root.traverse(o=>{if(o.name==='Goods'&&o.release&&!o.isGoods)o.release()})
+   root.traverse(o=>{if(o.release&&!o.isGoods)o.release()})
    for(const m of sheets){m.map.dispose();m.dispose()}
    plate.material.map.dispose()
    for(const m of own)m.dispose()

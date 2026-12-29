@@ -281,34 +281,60 @@ function stained(){
  wet.customProgramCacheKey=()=>'wet blade'
  return wet
 }
+function geometryOf(name,close=false,above=null){
+ const key=name+(close?'!':'')+(above??'')
+ let g=cuts.get(key)
+ if(!g){
+  const {low,high,lods}=props[name],mid=low.map((v,i)=>(v+high[i])/2)
+  if(page){
+   g=new T.BufferGeometry()
+   for(const k in geometry.attributes)g.setAttribute(k,geometry.attributes[k])
+   const [from,count]=close||lods[1][1]<=240?lods[0]:lods[1]
+   g.setIndex(new T.BufferAttribute(geometry.index.array.slice(from,from+count),1))
+   // Only the far end of it, when the near end is somebody's cuff.
+   if(above!=null){const y=geometry.attributes.position,i=g.index.array,keep=[];for(let k=0;k<i.length;k+=3)if(Math.min(y.getY(i[k]),y.getY(i[k+1]),y.getY(i[k+2]))>above)keep.push(i[k],i[k+1],i[k+2]);g.setIndex(keep)}
+  // Without a page there are no models, only the room they take up.
+  }else g=new T.BoxGeometry(...high.map((v,i)=>v-low[i])).translate(...mid)
+  g.boundingSphere=new T.Sphere(new T.Vector3().fromArray(mid),Math.hypot(...high.map((v,i)=>v-low[i]))/2)
+  g.boundingBox=new T.Box3(new T.Vector3().fromArray(low),new T.Vector3().fromArray(high))
+  g.userData.shared=true
+  cuts.set(key,g)
+ }
+ return g
+}
 export function single(name,{close=false,lit=false,above=null,own=false}={}){
  const root=new T.Group()
  root.name=name
  name=called(name)
- const key=name+(close?'!':'')+(above??'')
  function add(){
-  let g=cuts.get(key)
-  if(!g){
-   const {low,high,lods}=props[name],mid=low.map((v,i)=>(v+high[i])/2)
-   if(page){
-    g=new T.BufferGeometry()
-    for(const k in geometry.attributes)g.setAttribute(k,geometry.attributes[k])
-    const [from,count]=close||lods[1][1]<=240?lods[0]:lods[1]
-    g.setIndex(new T.BufferAttribute(geometry.index.array.slice(from,from+count),1))
-    // Only the far end of it, when the near end is somebody's cuff.
-    if(above!=null){const y=geometry.attributes.position,i=g.index.array,keep=[];for(let k=0;k<i.length;k+=3)if(Math.min(y.getY(i[k]),y.getY(i[k+1]),y.getY(i[k+2]))>above)keep.push(i[k],i[k+1],i[k+2]);g.setIndex(keep)}
-   // Without a page there are no models, only the room they take up.
-   }else g=new T.BoxGeometry(...high.map((v,i)=>v-low[i])).translate(...mid)
-   g.boundingSphere=new T.Sphere(new T.Vector3().fromArray(mid),Math.hypot(...high.map((v,i)=>v-low[i]))/2)
-   g.boundingBox=new T.Box3(new T.Vector3().fromArray(low),new T.Vector3().fromArray(high))
-   g.userData.shared=true
-   cuts.set(key,g)
-  }
-  const m=new T.Mesh(g,lit?inHand():own==='blade'?stained():own==='hide'?buckskin():own?sleeved():material)
+  const m=new T.Mesh(geometryOf(name,close,above),lit?inHand():own==='blade'?stained():own==='hide'?buckskin():own?sleeved():material)
   m.castShadow=m.receiveShadow=true
   root.add(m)
  }
  if(name){if(page)whenReady(add);else add()}
+ return root
+}
+export function instanced(name,count,{close=false}={}){
+ const root=new T.Group()
+ root.name=name
+ root.matrixAutoUpdate=false
+ name=called(name)
+ const pending=Array.from({length:count},()=>new T.Matrix4())
+ let mesh=null,dead=false
+ root.setMatrixAt=(i,m)=>{if(mesh)mesh.setMatrixAt(i,m);else pending[i].copy(m)}
+ root.commit=()=>{if(mesh)mesh.instanceMatrix.needsUpdate=true}
+ root.release=()=>{dead=true;if(mesh){mesh.dispose();mesh.removeFromParent();mesh=null}}
+ function add(){
+  if(dead||!count)return
+  const m=new T.InstancedMesh(geometryOf(name,close),material,count)
+  m.castShadow=root.userData.casts??true;m.receiveShadow=true;m.matrixAutoUpdate=false
+  for(let i=0;i<count;i++)m.setMatrixAt(i,pending[i])
+  m.instanceMatrix.needsUpdate=true
+  m.computeBoundingSphere()
+  if(m.boundingSphere)m.boundingSphere.radius+=.5
+  root.add(m);mesh=m
+ }
+ if(name&&count){if(page)whenReady(add);else add()}
  return root
 }
 // A set of pieces as one object. It fills itself in once the library is here.
