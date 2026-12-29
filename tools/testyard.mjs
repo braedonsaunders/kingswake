@@ -15,11 +15,12 @@ import {arms} from '../shared/weapons.js'
 import {guns} from '../shared/arms.js'
 import {armour,armourKeys} from '../shared/armour.js'
 import {herbs} from '../shared/medicine.js'
+import {refined} from '../shared/refining.js'
 import {finds} from '../shared/materials.js'
 import {settle} from '../shared/slots.js'
-import {tech,materials,furniture,placementError} from '../shared/workshop.js'
+import {tech,furniture,placementError} from '../shared/workshop.js'
 
-const raw=['wood','stone','ore','food','fish','furs','sugar','grain','cloth','meat','hide','pelt','berries',...Object.keys(herbs),...Object.keys(finds)],fight=['powder','shot','gunparts','broadhead','bodkin','hemlockarrow','firearrow','throwknife','firepot','smokepot','grenade','snare','deadfall','spikes','tripbell']
+const raw=['wood','stone','ore','food','fish','furs','sugar','grain','cloth','meat','hide','pelt','berries',...Object.keys(herbs),...Object.keys(finds),...Object.keys(refined)],fight=['powder','shot','gunparts','broadhead','bodkin','hemlockarrow','firearrow','throwknife','firepot','smokepot','grenade','snare','deadfall','spikes','tripbell']
 const rest=cargoKeys.filter(k=>!raw.includes(k)&&!fight.includes(k))
 export const kit=[
  {label:'Weapons and ammunition',rack:['bow','steel',...Object.keys(arms),...Object.keys(guns),'bayonet','axe','drill','glass'],goods:Object.fromEntries(fight.map(k=>[k,['powder','shot','broadhead','bodkin'].includes(k)?40:12]))},
@@ -63,7 +64,6 @@ export function stock(world,p){
   b.lay=settle(b.lay,b.goods);const load=loadOf(b.goods);if(load>chestSize(b))throw Error(b.label+' is too full: '+load)
  })
  const missing=cargoKeys.filter(k=>!row.some(b=>b.goods[k]>0));if(missing.length)throw Error('Not in any chest: '+missing)
- for(const k in materials)if(k!=='cloth')p.parts[k]=Math.max(p.parts[k]||0,30)
  for(const k in tech)if(k!=='roots')w.workshop.known[k]=true
  p.gold=Math.max(p.gold,5000)
  // The benches stand in three open stalls, three to a stall, round the sides.

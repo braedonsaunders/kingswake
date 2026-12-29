@@ -36,6 +36,10 @@ export function seamOf(n){
 }
 // The rock itself is back in ten minutes, the way they all are. What was in it takes three days.
 export const seamAt=(v,n,time)=>{const k=seamOf(n);return k&&!(v.picked?.['r'+n.id]>time)?k:null}
+// Brighter mineral bands in the heart of a vein mark pockets that pay
+// double. Rolling by rock (never by hit) also works across a restart.
+export const richPocket=(n,k)=>!!k&&roll(n,4)<.21&&mineralAt(n.x,n.z,.64)===k
+export const yieldOf=(n,k)=>seams[k].gives*(richPocket(n,k)?2:1)
 // ---- What the better ones take -----------------------------------------------------
 // Fine, and then the best there is. The first cost comes again as well, but less of it.
 const fine={
@@ -63,7 +67,7 @@ export const recipes={
 export const lessons={
  maple:'Used to improve bows, axes, spears and shields. Also makes eight pins.',
  garnet:'Used to improve steel armour and blades. Also keeps an edge for 15 minutes.',
- soapstone:'Used as a mould. Three times the billets or shot from the same iron.',
+ soapstone:'Used as a mould. Six billets from two iron or 30 shot from one iron.',
  nickel:'Smelt it with steel for nickel steel. Masterwork armour and blades need it.',
  moosehide:'Used to improve leather and quilted armour. Also makes five pieces of leather.',
  bearskin:'Used for masterwork leather and fur armour. Also makes four pieces of leather.'

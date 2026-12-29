@@ -13,7 +13,7 @@ const sign=k=>k==='gold'?icon('gold'):picture(k)
 export function makePurse(g){
  let last=null,box=null,sum={},since=0,reason='',until=0
  const lines=new Map()
- const everything=p=>{const o={...carried(p),...p.parts};o.gold=Math.floor(o.gold||0);for(const k in p.gear||{})if(p.gear[k]&&(tools.includes(k)||isArmour(k)))o[k]=1;return o}
+ const everything=p=>{const o=carried(p);o.gold=Math.floor(o.gold||0);for(const k in p.gear||{})if(p.gear[k]&&(tools.includes(k)||isArmour(k)))o[k]=1;return o}
  function put(k,n){
   let l=lines.get(k)
   if(!l){l={n:0,el:document.createElement('div')};lines.set(k,l);box.append(l.el);requestAnimationFrame(()=>l.el.classList.add('on'))}

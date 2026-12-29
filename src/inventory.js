@@ -1,3 +1,4 @@
+import {guided,materialGuide} from './materialGuide.js'
 import './inventory.css'
 import {pad} from './pad.js'
 import {icon} from './icons.js'
@@ -23,6 +24,8 @@ const num=n=>n>=100?round(n):round(n*10)/10
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c])
 
 export function makeInventory(g,{modal,send,select,resume,note,began}){
+ const guide=[]
+ let origin=null
  let root=null,want=null,sel=null,amount=0,find='',ghost=null,held=null,early=null,drawn='',dial=null,over=null
  // ---- What there is ----------------------------------------------------------
  const places=()=>nearby(g.w,g.p)
@@ -123,7 +126,7 @@ export function makeInventory(g,{modal,send,select,resume,note,began}){
   const keys=matching(from);act('all',{from:address(from),to:address(from==='pack'?'side':'pack'),...(keys?{keys}:{})});sel=null;g.sound?.play(from==='pack'?'set':'lift',.8)
  }
  // ---- Drawing ----------------------------------------------------------------
- const stamp=()=>{const c=other();return JSON.stringify([g.p.goods,g.p.lay,g.p.belt,g.p.tool,g.p.gear,g.p.condition,g.p.gold,round(g.p.hp),round(g.p.food),places().map(c=>[c.at,c.id,c.hold,c.name]),c&&[c.goods,c.lay,c.locked,c.mayTake,c.rack],g.p.worn,g.p.parts])}
+ const stamp=()=>{const c=other();return JSON.stringify([g.p.goods,g.p.lay,g.p.belt,g.p.tool,g.p.gear,g.p.condition,g.p.gold,round(g.p.hp),round(g.p.food),places().map(c=>[c.at,c.id,c.hold,c.name]),c&&[c.goods,c.lay,c.locked,c.mayTake,c.rack],g.p.worn,g.w.workshop?.known])}
  const cell=(at,s,i)=>{
   const mine=sel?.at===at&&sel.i===i
   if(!s)return `<button class="iv-cell iv-empty${mine?' on':''}" data-cell="${at}/${i}" aria-label="Empty square"></button>`
@@ -196,12 +199,19 @@ ${mine.length>1?`<h4>Your armour</h4><div class="iv-kit">${mine.map(k=>gearCell(
   if(!s)return `<div class="iv-what iv-help">${pad.on?'<p>Choose a stack to split it, move it or put it down.</p>':`<p><kbd>Drag</kbd> move a stack <kbd>Right drag</kbd> move half <kbd>F</kbd> ${c?'other side':'use'} <kbd>X</kbd> split <kbd>G</kbd> drop <kbd>1–8</kbd> quick slot</p>`}</div>`
   const [k,n]=s;if(!(amount>=1&&amount<=n))amount=n
   const mine=sel.at==='pack',blocked=mine?c?.at==='loot':c?.mayTake===false
-  return `<div class="iv-what"><b>${nameOf(k)}</b><p>${k==='gold'?'Goes into your purse.':c?.weapon?.key===k?'Condition '+c.weapon.condition+'%. A worn weapon does less damage. Spare weapons give tools or gun parts.':about(k)}</p></div>
+  return `<div class="iv-what"><b>${nameOf(k)}</b><p>${k==='gold'?'Goes into your purse.':c?.weapon?.key===k?'Condition '+c.weapon.condition+'%. A worn weapon does less damage. Spare weapons give tools or gun parts.':about(k)||wares[k]?.from||''}</p></div>
 <div class="iv-do">${n>1?`<label class="iv-amount"><button data-iv="less" aria-label="Fewer">−</button><input type="range" min="1" max="${n}" value="${amount}" aria-label="How many"><button data-iv="more" aria-label="More">+</button><output>${amount} of ${n}</output></label>`:''}
-<span>${c?`<button class="iv-act" data-iv="go" ${blocked?'disabled':''}>${mine?'Put in':'Take'}${key('F')}</button>`:supplies[k]&&mine?`<button class="iv-act" data-iv="use">Use${key('F')}</button>`:''}${n>1?`<button class="iv-act" data-iv="split" ${blocked?'disabled':''}>Split${key('X')}</button>`:''}${mine?`<button class="iv-act" data-iv="drop">Drop${key('G')}</button>`:''}</span></div>`
+<span>${guided(k)?`<button class="iv-act" data-iv="guide/${k}">Uses${key('U')}</button>`:''}${c?`<button class="iv-act" data-iv="go" ${blocked?'disabled':''}>${mine?'Put in':'Take'}${key('F')}</button>`:supplies[k]&&mine?`<button class="iv-act" data-iv="use">Use${key('F')}</button>`:''}${n>1?`<button class="iv-act" data-iv="split" ${blocked?'disabled':''}>Split${key('X')}</button>`:''}${mine?`<button class="iv-act" data-iv="drop">Drop${key('G')}</button>`:''}</span></div>`
  }
  function paint(){
   if(!open())return
+  if(guide.length){
+   const box=root.querySelector('.mg-scroll'),focus=document.activeElement?.dataset?.iv,top=box?.scrollTop||0
+   root.innerHTML=materialGuide(g,guide.at(-1))
+   root.querySelector('.mg-scroll').scrollTop=top
+   if(box&&focus)root.querySelector(`[data-iv="${focus}"]`)?.focus({preventScroll:true})
+   drawn=stamp();return
+  }
   const c=other();if(want&&!c){want=null;sel=null}
   const keep=[...root.querySelectorAll('.iv-grid')].map(e=>[e.dataset.grid,e.scrollTop]),on=document.activeElement,from=['cell','kit','gear','place','iv'].find(k=>root.contains(on)&&on.dataset?.[k]!==undefined),focus=from&&`[data-${from}="${on.dataset[from]}"]`,right=root.querySelector('.iv-right'),down=right?.querySelector('.iv-you')&&!c?right.scrollTop:0,typing=document.activeElement?.matches?.('.iv-find input')
   root.classList.toggle('racked',c?.at==='chest');root.classList.toggle('geared',c?.at==='chest'&&racked(c).length>7);const slid=[...root.querySelectorAll('.iv-row')].map(e=>[e.dataset.strip,e.scrollLeft,e.scrollTop])
@@ -283,8 +293,27 @@ ${grid('pack',5)}${c?.at==='chest'?strip('mine',gearOf(g.p),'Your weapons and ar
  }
  let last=0
  function pin(k,slot){if(!owns(g.p,k))return note(cargoKeys.includes(k)?'Only tools and supplies go in the quick slots.':'Make one first.');send('belt',{kind:k,slot});g.sound?.play('page',.4)}
+ function guideBack(){
+  if(!open()||!guide.length)return false
+  const k=guide.pop()
+  if(origin&&!guide.length){g.openBook('resources',{resourceKey:origin.key});return true}
+  paint()
+  root.querySelector(`[data-iv="guide/${k}"]`)?.focus()
+  return true
+ }
  function press(cmd){
   const [op,a]=cmd.split('/'),s=sel?.at&&side(sel.at)?.lay[sel.i]
+  if(op==='guide'){
+   const i=guide.indexOf(a)
+   if(i>=0)guide.length=i
+   guide.push(a);paint()
+   root.querySelector('.mg-scroll').scrollTop=0
+   root.querySelector('[data-iv="return"]').focus()
+   g.sound?.play('page',.4);return
+  }
+  if(op==='return')return guideBack()
+  if(op==='map'){guide.length=0;g.openBook('resources',{resourceKey:a});return}
+  if(guide.length)return
   if(op==='sort')return tidy(a)
   if(op==='all')return all(a)
   if(op==='open'){want=places()[+a]||null;sel=null;early=null;return paint()}
@@ -304,23 +333,36 @@ ${grid('pack',5)}${c?.at==='chest'?strip('mine',gearOf(g.p),'Your weapons and ar
  let hover=null,walking=false
  function key(k){
   if(!open())return false
+  if(guide.length)return true
   if(/^Arrow/.test(k))walking=true
   if(sel?.gear&&k==='KeyF'){handOver();return true}
   const c=hover&&side(hover.at)?.lay[hover.i]?hover:sel?.at?sel:null,n=c&&sel?.at===c.at&&sel.i===c.i&&amount?amount:undefined
   if(/^Digit[1-8]$/.test(k)){const what=sel?.kit||c&&side(c.at)?.lay[c.i]?.[0];if(what)pin(what,+k[5]-1);return !!what}
   if(!c||!side(c.at)?.lay[c.i])return false
+  if(k==='KeyU'){
+   const what=side(c.at).lay[c.i][0]
+   if(guided(what)){sel=c;press('guide/'+what)}
+   return true
+  }
   if(k==='KeyF')across_(c.at,c.i,n);else if(k==='KeyX')split(c.at,c.i,n<side(c.at).lay[c.i][1]?n:0);else if(k==='KeyG')drop(c.at,c.i,n);else return false
   return true
  }
  function show_(target){
-  want=target||null;sel=null;amount=0;find='';early=null;began()
+  guide.length=0;origin=null;hover=null;want=target||null;sel=null;amount=0;find='';early=null;began()
   modal('Inventory','<div class="iv"></div>','',true)
   const shell=document.querySelector('#dialog .panel');shell.classList.add('iv-shell');root=shell.querySelector('.iv')
   root.addEventListener('pointerdown',start);root.addEventListener('contextmenu',e=>e.preventDefault())
   root.addEventListener('pointerover',e=>{const c=parse(e.target);hover=c&&{at:c.at,i:c.i}})
   // The mouse has done its work by the time a click comes. What is left are keys and controllers.
   root.addEventListener('click',e=>{
-   const b=e.target.closest('[data-iv]');if(b){if(!b.disabled)press(b.dataset.iv);return}
+   const b=e.target.closest('[data-iv]')
+   if(b?.dataset.iv==='detail'){
+    const el=b.lastElementChild
+    el.hidden=!el.hidden;b.setAttribute('aria-expanded',String(!el.hidden));b.querySelector('em').textContent=el.hidden?'Details ›':'Hide details'
+    if(!el.hidden)el.scrollIntoView({block:'nearest'})
+    return
+   }
+   if(b){if(!b.disabled)press(b.dataset.iv);return}
    if(e.detail)return
    const c=parse(e.target),kit=e.target.closest('[data-kit]')
    if(gearClick(e.target))return
@@ -342,8 +384,10 @@ ${grid('pack',5)}${c?.at==='chest'?strip('mine',gearOf(g.p),'Your weapons and ar
   paint()
  }
  addEventListener('pointermove',drag);addEventListener('pointerup',finish);addEventListener('pointercancel',finish)
- return {open:show_,key,tend,loot,get isOpen(){return open()},
+ return {open:show_,guideBack,key,tend,loot,
+  inspect(site){show_();origin=site;press('guide/'+site.k)},
+  get isOpen(){return open()},
   // Called while the page is up: true to the lake as soon as it has answered.
   update(){if(!open()||held)return;const s=stamp();if(early&&(s!==early.was||performance.now()>early.until)){early=null;paint()}else if(!early&&s!==drawn)paint()},
-  render:t=>root?.isConnected&&dial?.render(t)}
+  render:t=>root?.isConnected&&!guide.length&&dial?.render(t)}
 }

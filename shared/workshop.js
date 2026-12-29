@@ -1,3 +1,4 @@
+import {refined} from './refining.js'
 import {suppliesAt} from './stores.js'
 import {furnishingClear,houseCollision} from './joinery.js'
 import {at,local} from './foundation.js'
@@ -9,8 +10,8 @@ import {recipes as findRecipes} from './materials.js'
 import {recipes as weaponRecipes,isWeapon,weaponGrade,weaponCost} from './weapons.js'
 
 // Tiers run left to right in the book. Every link is a prerequisite.
-// Research is shared. Each player keeps the parts and furniture they make.
-export const materials={peg:'Oak pin',bar:'Steel billet',nsteel:'Nickel steel',cloth:'Linen',leather:'Leather',spirit:'Extract',ink:'Ink'}
+// Research is shared. Materials come from a pack or a town store.
+export const materials={...Object.fromEntries(Object.entries(refined).map(([k,v])=>[k,v.name])),cloth:'Linen'}
 export const tech={
  roots:{name:'Handcraft',icon:'hammer',col:0,row:1,parents:[],cost:{}},
  fire:{name:'Smelting',icon:'ore',col:1,row:0,parents:['roots'],cost:{stone:2,peg:1}},
@@ -30,7 +31,7 @@ export const tech={
 }
 export const learned=(ws,id)=>id==='roots'||ws?.known[id]===true
 export const prerequisites=(ws,id)=>tech[id].parents.filter(k=>!learned(ws,k))
-export const count=(w,p,id)=>id!=='cloth'&&Object.hasOwn(materials,id)?p.parts[id]||0:suppliesAt(w,p)[id]||0
+export const count=(w,p,id)=>suppliesAt(w,p)[id]||0
 export const missing=(w,p,cost)=>Object.keys(cost).filter(k=>count(w,p,k)<cost[k])
 
 // Width across the front, depth, collision height. Front faces world +Z at r=0.
@@ -72,7 +73,7 @@ export const furniture=Object.fromEntries(catalog.map(([id,name,group,need,w,d,h
 // Recipes produce one typed effect, resolved on the server. Stations are
 // physical instances, so revisiting the same bench always exposes new work.
 export const recipes={
- pins:['table','Carve oak pins','roots',{wood:1},'peg',3,'Joints and fasteners for furniture and research.'],
+ pins:['table','Carve wooden pins','roots',{wood:1},'peg',3,'Joints and fasteners for furniture and research.'],
  bandage:['table','Field dressing','roots',{wood:1,food:1},'dressing',2,'Pack two dressings. Each heals 35 health.'],
  haft:['table','Hardwood axe','join',{wood:2,peg:1},'axe',1,'Permanent double cutting power.'],
  sharpen:['table','Hone axe & pick','join',{stone:1},'tools',180,'Add one strike of cutting and mining power.'],

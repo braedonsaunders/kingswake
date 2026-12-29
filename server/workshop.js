@@ -11,26 +11,14 @@ export function initWorkshop(world){
 }
 
 const has=(obj,key)=>typeof key==='string'&&Object.hasOwn(obj,key)
-function pay(w,p,cost){
- const goods={},parts={}
- for(const [key,n] of Object.entries(cost)){
-  if(has(materials,key)&&key!=='cloth'){
-   if(!(p.parts[key]>=n))return false
-   parts[key]=n
-  }else goods[key]=n
- }
- if(!debit(resources(w,p),goods))return false
- for(const k in parts)p.parts[k]-=parts[k]
- return true
-}
+const pay=(w,p,cost)=>debit(resources(w,p),cost)
 
 function produce(world,p,b,id){
  const {w}=world,[,,,,key,n]=recipes[id],cost=costOf(p,id),ws=w.workshop
  if(!pay(w,p,cost))return false
  const kit=p.workshop??={}
  const end=w.time+duration(b,n)
- if(key==='cloth'||key==='gold'||has(gunGoods,key))reward(world,p,{[key]:n})
- else if(has(materials,key))p.parts[key]=(p.parts[key]||0)+n
+ if(has(materials,key)||key==='gold'||has(gunGoods,key))reward(world,p,{[key]:n})
  else if(has(supplies,key)||isAmmo(key)){
   reward(world,p,{[key]:n})
   newItem(p,key)

@@ -1,3 +1,4 @@
+import {refined,localTrade} from './refining.js'
 import {ingredients} from './meals.js'
 import {expendables} from './weapons.js'
 import {herbs} from './medicine.js'
@@ -24,7 +25,7 @@ export const wares={
  shot:{name:'Shot',base:75,from:'Gunsmith’s bench'},
  gunparts:{name:'Gun parts',base:280,from:'Gunsmith’s bench'},
  ...Object.fromEntries(Object.entries(expendables).map(([k,{name,base,station}])=>[k,{name,base,from:({table:'Crafting table',kiln:'Bellows furnace',bench:'Weapons bench',gunsmith:'Gunsmith’s bench'})[station]}])),
- ...ingredients,...herbs,...finds
+ ...ingredients,...herbs,...finds,...refined
 }
 export const wareKeys=Object.keys(wares)
 // Made here, cheap. Wanted here, dear. Anything else they will take off your
@@ -61,21 +62,26 @@ for(const [i,k] of Object.keys({...expendables,...ingredients,...herbs,...finds}
  const ports=Object.keys(trades)
  specialist[k]=[0,5,9,12,15].map(n=>ports[(i*7+n)%ports.length])
 }
+for(const [k,[supply,demand]] of Object.entries(localTrade))specialist[k]=[...supply,...demand]
 export const role=(id,k)=>{
  const t=trades[id]
  if(!t||!Object.hasOwn(wares,k))return null
  const i=specialist[k]?.indexOf(id)??-1
- return i>=0?(i<2?'makes':'wants'):t[0].includes(k)?'makes':t[1].includes(k)?'wants':'takes'
+ return i>=0?(i<(localTrade[k]?.[0].length??2)?'makes':'wants'):t[0].includes(k)?'makes':t[1].includes(k)?'wants':'takes'
 }
 // ---- What the pilots say ------------------------------------------------------
 // Every day one harbour runs short of something it wants and another has made too
 // much. It follows from the day alone, so everybody hears the same news.
 const ids=Object.keys(trades)
+// A local glut or shortage also reaches the pilots' slate. Leave the
+// staple manifests alone: they decide the regular harbour cargoes.
+const bulletins=Object.fromEntries(ids.map(id=>[id,trades[id].map((list,i)=>
+ [...list,...Object.keys(localTrade).filter(k=>localTrade[k][i].includes(id))])]))
 const roll=(d,s)=>{let h=Math.imul(d+1,0x9e3779b1)^Math.imul(s+7,0x85ebca6b);h=Math.imul(h^h>>>15,0x2c1b3c6d);h=Math.imul(h^h>>>12,0x297a2d39);return (h^h>>>15)>>>0}
 export const dayOf=t=>floor((t+110)/day)
 export function news(time){
  const d=dayOf(time),a=ids[roll(d,1)%ids.length],rest=ids.filter(i=>i!==a),b=rest[roll(d,2)%rest.length]
- const want=trades[a][1],make=trades[b][0]
+ const want=bulletins[a][1],make=bulletins[b][0]
  return {day:d,short:{id:a,k:want[roll(d,3)%want.length]},glut:{id:b,k:make[roll(d,4)%make.length]},ends:(d+1)*day-110}
 }
 export function word(time){
@@ -138,14 +144,29 @@ export function board(w,id){
 // prices in one compact base-36 row, in append-only catalogue order.
 export function remember(p,w,id){
  if(!trades[id])return
- ;(p.prices??={})[id]=[dayOf(w.time),...wareKeys.map(k=>pays(w,id,k,lot))].map(n=>n.toString(36)).join('.')
+ // Most hundred-unit quotes fit two digits. Escape unusually high prices.
+ const quote=n=>n<1296?n.toString(36).padStart(2,'0'):'!'+n.toString(36)+'.'
+ ;(p.prices??={})[id]='~'+dayOf(w.time).toString(36)+'.'+wareKeys.map(k=>quote(pays(w,id,k,lot))).join('')
+}
+function prices(value){
+ if(Array.isArray(value))return value
+ if(!value.startsWith('~'))return value.split('.').map(n=>parseInt(n,36))
+ let i=value.indexOf('.')
+ const row=[parseInt(value.slice(1,i++),36)]
+ while(i<value.length){
+  const long=value[i]==='!',end=long?value.indexOf('.',i):i+2
+  if(end<=i)break
+  row.push(parseInt(value.slice(i+(long?1:0),end),36))
+  i=end+(long?1:0)
+ }
+ return row
 }
 // The best price for this good in the other harbours they have been to.
 export function best(p,k,not){
  const i=wareKeys.indexOf(k)+1;let top=null
  for(const [id,value] of Object.entries(p.prices||{})){
   if(id===not||!i)continue
-  const row=Array.isArray(value)?value:value.split('.').map(n=>parseInt(n,36))
+  const row=prices(value)
   if(row[i]>(top?.pays||0))top={id,pays:row[i],day:row[0]}
  }
  return top

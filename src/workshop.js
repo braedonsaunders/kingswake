@@ -29,7 +29,7 @@ const message=(s,warning=false)=>`<div class="wk-help ${warning?'wk-error':''}">
 const clock=n=>Math.floor(n/60)+'m '+(n%60?Math.ceil(n%60)+'s':'')
 const list=(items,fn)=>items.map(fn).join('')
 const hint='Finish a deck or hearth hall from the survey, then stand within 5 m.'
-const blanks={known:{},parts:{},stores:{},made:{}}
+const blanks={known:{},stores:{},made:{}}
 const distance=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z)
 const recipesFor=b=>(b?.furniture||[]).filter(f=>atStation(f.kind).length)
 const partSource=key=>furniture[sources[key]]?.name
@@ -107,7 +107,7 @@ export function createWorkshop(g,{send,note,pose,mode,resume}){
   const stations=recipesFor(b)
   const f=stations.find(o=>o.id===current)||stations[0]
   if(!f){
-   return `<div class="wk-room">${preview}</div>`+details('Crafting table',copy('Start with a crafting table. Carve oak pins and spend them on your first three trades.')+
+   return `<div class="wk-room">${preview}</div>`+details('Crafting table',copy('Start with a crafting table. Carve wooden pins and spend them on your first three trades.')+
     button('design:table','View crafting table','wk-primary')+message(b?'Choose another furnished floor above or build here.':hint))
   }
   current=f.id
@@ -201,7 +201,7 @@ export function createWorkshop(g,{send,note,pose,mode,resume}){
  function stamp(){
   const b=selected()
   const issue=tab==='Craft'&&recipe&&b?useError(g.w,g.p,b,recipe):''
-  return JSON.stringify([baseId,buildings().map(j=>j.id),suppliesAt(g.w,g.p),g.p.parts,g.p.stores,ws(),b?.furniture,b?.joinery,g.p.workshop,g.p.fed,issue,g.p.gear])
+  return JSON.stringify([baseId,buildings().map(j=>j.id),suppliesAt(g.w,g.p),g.p.stores,ws(),b?.furniture,b?.joinery,g.p.workshop,g.p.fed,issue,g.p.gear])
  }
  function sendAction(op,extra){
   pose()
@@ -338,5 +338,5 @@ export function createWorkshop(g,{send,note,pose,mode,resume}){
  },true)
  window.addEventListener('resize',()=>{if(!root.hidden)render()})
  return {open,interact,update,draw:drawFurniture(g),state:()=>root.hidden?undefined:{
-  tab,base:baseId,kind,trade,current,recipe,ghost,source:ghost?source:undefined,comfort:comfort(selected()),...ws()}}
+  tab,base:baseId,kind,trade,current,recipe,ghost,source:ghost?source:undefined,comfort:comfort(selected()),...ws(),parts:Object.fromEntries(Object.keys(materials).map(k=>[k,count(g.w,g.p,k)]))}}
 }

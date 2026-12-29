@@ -1,3 +1,4 @@
+import {resourcesAt} from '../shared/industry.js'
 import {suppliesAt,manages} from '../shared/goods.js'
 // Talking to the people of your town, the book it is kept in, and the page of
 // the survey that shows what can be built there and what the ground is like.
@@ -31,7 +32,7 @@ export function makeHoldBook(g,{modal,resume,note,send,mode,btn,stock,chart,dial
  // Any building of a town, the ones people drew for themselves as well.
  const placeOf=q=>{const h=q.j&&g.w.province.holds?.find(h=>data(h.id)?.folk.includes(q));return h&&buildsOf(g.w.province,h,chart()).find(b=>b.id===q.j)},called=b=>b.name||plans[b.kind].name
  const jobName=q=>{const b=placeOf(q);return b?jobs[roleOf(b).job]:helper}
- const jobKey=q=>{const b=placeOf(q);return b?roleOf(b).job:'helper'}
+ const jobKey=q=>{const b=placeOf(q);return b?.kind==='mine'?'mason':b?roleOf(b).job:'helper'}
 
  // ---- Talking ---------------------------------------------------------------
  function talk(who){
@@ -135,7 +136,7 @@ export function makeHoldBook(g,{modal,resume,note,send,mode,btn,stock,chart,dial
   if(page==='morning')return
   const h=hold(open),d=data(open);if(!h||!d)return resume()
   const {worn,wornRev,boat,trade,...life}=d,builds=g.w.province.builds
-  const key=JSON.stringify([tab,h,g.players.map(p=>p.name),{...life,folk:d.folk.map(q=>[q.id,q.j,q.h,q.g,q.m,q.wed,q.ups])},!!boat,Object.values(h.stock).map(floor),builds.length,builds.map(b=>b.done?b.level||0:b.count).join(''),builds.map(b=>b.up?.count||'').join(''),tab==='routes'&&Object.values(d.lines||{}).some(l=>l.at)&&floor(g.w.time/10)])
+  const key=JSON.stringify([tab,h,g.players.map(p=>p.name),{...life,folk:d.folk.map(q=>[q.id,q.j,q.h,q.g,q.m,q.wed,q.ups])},!!boat,Object.values(h.stock).map(floor),builds.length,builds.map(b=>b.done?b.level||0:b.count).join(''),builds.map(b=>(b.up?.count||'')+'/'+(b.makes||'')).join(','),(tab==='routes'||tab==='work')&&floor(g.w.time/10)])
   if(!force&&(key===last||dialog().querySelector('button:active')))return;last=key
   const t=state(h),scroll=dialog().querySelector('.hb-body')?.scrollTop||0,list_=dialog().querySelector('.rt-body')?.scrollTop||0,names=pages.tabs(h,d,t);if(!names.some(([k])=>k===tab))tab='town'
   const typing=document.activeElement?.id==='hb-name'&&document.activeElement.value,focus=document.activeElement?.dataset?.hb
@@ -197,8 +198,9 @@ g.sound?.play('founded',1)??0;g.sound?.play('bell-ship',.7)}
    const l=m.line,n=l?.name
    if(m.ev==='off'&&close){note(n+' is off to '+m.port);g.sound?.play('gull',.4)}
    if(m.ev==='back'){
-    const got=m.got?.k==='folk'?list(m.folk):m.got?m.got.n+' '+wares[m.got.k].name.toLowerCase():'',sum=[m.gold?'+'+m.gold+' crowns':'',m.got&&m.got.k!=='folk'?'+'+got:''].filter(Boolean).join('  ·  ')
+    const got=m.got?.k==='folk'?list(m.folk):m.got?m.got.n+' '+wares[m.got.k].name.toLowerCase():'',sum=[m.gold?(m.gold>0?'+':'')+m.gold+' crowns':'',m.got&&m.got.k!=='folk'?'+'+got:''].filter(Boolean).join('  ·  ')
     if(m.folk?.length)say(got,'They came home with '+n+', from '+m.port+'.',{kind:'Come to live in '+h.name,note:sum,time:6})
+    else if(l.n===1&&l.receipt)say(n+' made the first delivery',l.receipt.n+' '+wares[l.receipt.k].name.toLowerCase()+' to '+l.receipt.port,{kind:h.name,note:sum,time:6})
     else note(n+' is home from '+m.port+(sum?'  ·  '+sum:''),'haul')
     g.sound?.play('coin',.7)
    }
@@ -217,21 +219,21 @@ g.sound?.play('founded',1)??0;g.sound?.play('bell-ship',.7)}
   if(m.op==='feast'){say('A feast',m.by+' has asked for every pan in the place.',{kind:m.tonight?'Tonight, at the fire':'Tomorrow night, at the fire',time:6});g.sound?.play('success',.8)}
   if(m.op==='left'){say(m.name+' has gone',m.text,{kind:'An empty bed',time:8});g.sound?.play('page',.8)}
   if(m.op==='bettered'){if(g.walker&&distance(g.walker,m)<70){say('The '+m.name,m.level>1?'The finest thing for miles.':'Done up. There are flowers.',{kind:'Looking better',time:5});g.sound?.play('success',.6)}}
-  if(m.op==='full'&&m.k)note('No room for more '+goods[m.k].toLowerCase()+'. Another storeyard would help.')
+  if(m.op==='full'&&m.k)note('No room for more '+(wares[m.k]?.name||goods[m.k]||m.k).toLowerCase()+'. Another storeyard would help.')
   if(m.op==='boat'&&m.boat&&!m.boat.ok){note(m.boat.k==='trade'?'A trader is coming in to buy':'A sail. Somebody is coming in.');g.sound?.play('gull',.5)}
   if(m.op==='came'){const who=m.who.map(n=>n.split(' ')[0]);say(list(m.who),m.first?'The first two. They have brought an axe, a pot and very little else.':'Come to live in '+m.name+'.',{kind:'Come ashore',time:6});g.sound?.play('success',.8)}
   if(m.op==='wish'){say('“'+m.text+'”','',{kind:m.name+' is staying for good',note:'+5 crowns',time:7});g.sound?.play('success',.7)}
   if(m.op==='grade'){grown.set(m.id,g.clock);say(m.name+' is a '+grades[m.grade].name.toLowerCase(),grades[m.grade].line,{big:true,kind:'The place has grown',note:'+'+m.gold+' crowns · room for '+grades[m.grade].most+' people · new plans in the survey',time:9});g.sound?.play('victory',.8)}
   if(m.op==='pier'){say(m.name+' has a harbour','There is a pier, and there is deep water at the end of it. Bring your ship in, whenever you like. She will be expected.',{big:true,kind:'A port of your own',note:'Dock, refit and set sail from here',time:9});g.sound?.play('bell-ship',.8)}
   if(m.op==='due'){const d=data(m.id);if(d)d.dues=m.dues;note('The '+m.boat+' ties up at the pier  ·  +'+m.gold+' crowns');g.sound?.play('coin',.6)}
-  if(m.op==='sold'){note('Sold '+list(m.sold.map(([k,n])=>n+' '+goods[k].toLowerCase()))+'  ·  +'+m.gold+' crowns');g.sound?.play('coin',.8)}
+  if(m.op==='sold'){note('Sold '+list(m.sold.map(([k,n])=>n+' '+(wares[k]?.name||goods[k]||k).toLowerCase()))+'  ·  +'+m.gold+' crowns');g.sound?.play('coin',.8)}
   if(m.op==='room'){const at={x:m.x,z:m.z};if(g.walker&&distance(g.walker,at)<60){say('A '+m.name.toLowerCase().replace(/^joiner/,'joiner'),[m.beds?m.beds+(m.beds===1?' bed':' beds')+'. Somebody will sleep here tonight.':'',m.jobs?'There is work for '+m.jobs+' in it.':''].filter(Boolean).join(' '),{kind:'Drawn by your own hand',time:6.5,note:'It belongs to the town now'});g.sound?.play('success',.8)}}
   if(m.op==='named')note('The board says '+m.name+' now')
   if(m.op==='brought'&&g.walker&&hypot(m.x-g.walker.x,m.z-g.walker.z)<16)float(m)
  }
  // What somebody has just put down, said quietly over the pile.
  const floats=[]
- function float(m){const e=document.createElement('div');e.className='hold-float';e.innerHTML=Object.entries(m.goods).filter(([,n])=>n>=1).map(([k,n])=>'+'+floor(n)+' '+icon(k)).join(' ');if(!e.innerHTML)return;document.body.append(e);floats.push({e,x:m.x,z:m.z,y:(chart().height(m.x,m.z)||0)+2.1,at:g.clock})}
+ function float(m){const e=document.createElement('div');e.className='hold-float';e.innerHTML=Object.entries(m.goods).filter(([,n])=>n>=1).map(([k,n])=>'+'+floor(n)+' '+(goods[k]?icon(k):wares[k]?.name||k)).join(' ');if(!e.innerHTML)return;document.body.append(e);floats.push({e,x:m.x,z:m.z,y:(chart().height(m.x,m.z)||0)+2.1,at:g.clock})}
  function drift(camera,V){
   watch()
   for(let i=floats.length;i--;){const f=floats[i],t=g.clock-f.at;if(t>2.6||g.mode!=='play'){f.e.remove();floats.splice(i,1);continue}
@@ -293,7 +295,7 @@ g.sound?.play('founded',1)??0;g.sound?.play('bell-ship',.7)}
  }
 
  // ---- The survey ------------------------------------------------------------
- const order=['camp','cabin','cottage','smallChest','largeChest','store','woodyard','fishery','masonry','garden','henHouse','pigsty','sheepfold','byre','wharf','harbour','kitchen','smithy','market','lamp','table','well','tavern','wall','watchtower','beacon','keep']
+ const order=['camp','cabin','cottage','smallChest','largeChest','store','woodyard','fishery','masonry','mine','smelter','garden','henHouse','pigsty','sheepfold','byre','wharf','harbour','kitchen','smithy','market','lamp','table','well','tavern','wall','watchtower','beacon','keep']
  const groupOf=k=>roleOf(k)?.group||'home'
  const at=()=>{const s=g.survey,q=g.walker;return q&&(holdAt(g.w.province,s?.ghost?.x??q.x,s?.ghost?.z??q.z)||near())}
  function first(){const h=near();if(!h)return 'camp';const t=state(h),need=goalsOf(t,h.grade).find(o=>!o.ok&&o.kind&&!t.builds.some(b=>b.kind===o.kind&&!b.done));return need?need.kind:'cabin'}
@@ -315,11 +317,19 @@ g.sound?.play('founded',1)??0;g.sound?.play('bell-ship',.7)}
  // What this piece of ground has to offer, read where the plan is.
  const stars=n=>'●'.repeat(n)+'<i>'+'●'.repeat(5-n)+'</i>'
  function land(s,write){
-  const b=s.ghost;if(!b||!['camp','garden','woodyard','masonry','fishery'].includes(s.kind))return write('land','')
-  const key=round(b.x/3)+'/'+round(b.z/3)+s.kind;if(key!==layAt&&!(land.at>performance.now()-180)){land.at=performance.now();layAt=key;lay=layOfLand(chart(),b.x,b.z)}
+  const b=s.ghost;if(!b||!['camp','garden','woodyard','masonry','mine','fishery'].includes(s.kind))return write('land','')
+  const key=round(b.x/3)+'/'+round(b.z/3)+s.kind;if(key!==layAt&&!(land.at>performance.now()-180)){land.at=performance.now();layAt=key;lay=layOfLand(chart(),b.x,b.z)
+   if(['mine','camp','woodyard'].includes(s.kind))lay.found=resourcesAt(chart(),b,s.kind==='camp'?b:at(),g.w.province,g.w.time).ready
+  }
   if(!lay)return
   const L=lay,rows=[]
-  rows.push(['Timber',stars(min(5,ceil(L.trees/75))),L.trees+' trees']);rows.push(['Stone',stars(min(5,ceil(L.rocks/9))),L.rocks+' outcrops']);rows.push(['Soil',stars(max(1,min(5,round(L.soil.yield*3.4)))),L.soil.name])
+  if(lay.found){
+   const keys=s.kind==='woodyard'?['maple','gum']:['nickel','soapstone','garnet']
+   for(const k of keys)if(lay.found[k])rows.push([wares[k].name,stars(min(5,ceil(lay.found[k]/6))),lay.found[k]+(s.kind==='woodyard'?' trees':' rocks')+' in reach'])
+  }
+  if(s.kind!=='mine'){
+   rows.push(['Timber',stars(min(5,ceil(L.trees/75))),L.trees+' trees']);rows.push(['Stone',stars(min(5,ceil(L.rocks/9))),L.rocks+' outcrops']);rows.push(['Soil',stars(max(1,min(5,round(L.soil.yield*3.4)))),L.soil.name])
+  }else rows.push(['Iron',stars(min(5,ceil((L.found?.ore||0)/10))),(L.found?.ore||0)+' outcrops'])
   if(s.kind==='camp'||s.kind==='fishery')rows.push(['Water',L.shore>75?'<b class="warn">too far</b>':stars(L.shore<25?5:L.shore<45?4:3),L.shore>75?'':L.shore+' m to the shore'+(L.deep>1?', '+L.deep.toFixed(1)+' m deep':', shallow')])
   write('land',`<div class="hold-land">${rows.map(([a,b,c])=>`<span>${a}</span><b>${b}</b><small>${c}</small>`).join('')}${s.kind==='camp'?`<p>Nearest harbour: ${L.town.name}, ${(hypot(L.town.x-b.x,L.town.z-b.z)/1000).toFixed(1)} km.</p>`:''}</div>`)
  }

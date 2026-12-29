@@ -1,8 +1,9 @@
+import {refined} from '../shared/refining.js'
 import {takeLoot} from './loot.js'
 // A player has a purse and a pack. Stores, holds and unclaimed rewards use
 // the same transactions. An account never comes from a network message.
 import {settle as layoutFor,sorted,lift,place,arrange,square} from '../shared/slots.js'
-import {cargoKeys,cargoNames,holdLimit,loadOf,manages,fits,pileDistance,chestSize,chestAccess,nearby,townHere,holdHere} from '../shared/goods.js'
+import {cargoKeys,cargoNames,holdLimit,loadOf,manages,fits,burden,pileDistance,chestSize,chestAccess,nearby,townHere,holdHere} from '../shared/goods.js'
 import {roomFor,storesOf} from '../shared/townLife.js'
 import {district} from '../shared/streets.js'
 import {aboard} from '../shared/crewmates.js'
@@ -17,7 +18,7 @@ export function canBuild(w,p,b){
 }
 export const emptyGoods=()=>Object.fromEntries(cargoKeys.map(k=>[k,0]))
 export const newStore=()=>({...emptyGoods(),gold:0})
-export const newPockets=()=>({gold:0,goods:{...emptyGoods(),food:4},held:emptyGoods(),parts:{},stores:{}})
+export const newPockets=()=>({gold:0,goods:{...emptyGoods(),food:4},held:emptyGoods(),stores:{}})
 export const validGoods=o=>!!o&&typeof o==='object'&&!Array.isArray(o)&&cargoKeys.every(k=>
  !Object.hasOwn(o,k)||(Number.isSafeInteger(o[k])&&o[k]>=0))
 // Existing lakes have no balances yet for the new trade goods. Routes and
@@ -25,7 +26,20 @@ export const validGoods=o=>!!o&&typeof o==='object'&&!Array.isArray(o)&&cargoKey
 export function fillBalances(people,v){
  const fill=o=>{if(o)for(const k of cargoKeys)o[k]??=0}
  for(const p of Object.values(people)){
-  fill(p.goods);fill(p.held);fill(p.ship?.goods);fill(p.own?.goods);for(const s of p.ships||[])fill(s.goods)
+  fill(p.goods);fill(p.held)
+  // Former workshop balances were weightless. Never slow a returning player.
+  // Excess goes to the same collection point as quest rewards.
+  if(p.parts){
+   const {free}=burden(p)
+   for(const k of Object.keys(refined)){
+    const n=p.parts[k]
+    if(!Number.isSafeInteger(n)||n<=0)continue
+    const keep=Math.min(n,fits(p,k,free))
+    p.goods[k]+=keep;p.held[k]+=n-keep
+   }
+   delete p.parts
+  }
+  fill(p.ship?.goods);fill(p.own?.goods);for(const s of p.ships||[])fill(s.goods)
  }
  for(const b of v.builds)if(chestSize(b))fill(b.goods)
  for(const pile of v.piles)fill(pile.goods)

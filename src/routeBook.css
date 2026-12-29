@@ -62,3 +62,6 @@
 
 /* The counter of a stall, as wide as the one in a harbour. */
 #dialog .panel:has(.counter){width:min(800px,94vw)}
+
+.rt-makes>small{flex-basis:100%;color:#ddcfac}
+.rt-suggest{margin:6px 0;color:var(--gold)}

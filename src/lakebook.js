@@ -189,7 +189,7 @@ export function makeLakebook(g,{modal,resume,note,chart}){
   const at=o.x===undefined?'':`<small>${o.kindName||''} · ${far(o)} ${heading(self(),o)} of you</small>`,pin=sameMark(g.p.waypoint,o)
   const text=o.quay?(g.p.ship?.known?.includes(o.id)?'You have been here.':'You have not been here yet.'):o.track==='steamer'?liner(o.id):o.race?o.note:o.place?been?o.note||'You have been here.':'You have not been here yet.':o.site?been?o.line:o.rumour||o.line:o.text||''
   return (inline?'':`<strong>${say(o.name)}</strong>`)+at+(text?`<em>${text}</em>`:'')+(o.quay?calls(o.id):'')+(o.html||'')+(bare?'':(o.echo&&!o.echo.kept?'<div class="row"><button class="secondary small" data-lb="hear">Hear it again</button></div>':'')+
-   (o.x===undefined?'':`<div class="row"><button class="secondary small" autofocus data-lb="pin">${pin?'Clear waypoint':'Set waypoint'}</button>${g.walker&&!g.walker.deck&&!g.first.locked?'<button class="secondary small" data-lb="ships">Send for a ship</button>':''}${o.faint?'':(g.navPaused?'<button class="secondary small" data-lb="sail">Plot a course</button>':'')+'<button class="secondary small" data-lb="fly">'+(g.soar.on?'Fly here':'Fly over it')+'</button>'+(g.players.length>1?'<button class="secondary small" data-lb="show">Show the others</button>':'')}</div>`))
+   (o.x===undefined?'':`<div class="row"><button class="secondary small" autofocus data-lb="pin">${pin?'Clear waypoint':'Set waypoint'}</button>${o.resource?'<button class="secondary small" data-lb="uses">Uses</button>':g.walker&&!g.walker.deck&&!g.first.locked?'<button class="secondary small" data-lb="ships">Send for a ship</button>':''}${o.faint?'':(g.navPaused?'<button class="secondary small" data-lb="sail">Plot a course</button>':'')+'<button class="secondary small" data-lb="fly">'+(g.soar.on?'Fly here':'Fly over it')+'</button>'+(g.players.length>1?'<button class="secondary small" data-lb="show">Show the others</button>':'')}</div>`))
  }
  function paint(){
   const panel=el('map')?.closest('.lakebook'),key=stamp()
@@ -348,8 +348,12 @@ export function makeLakebook(g,{modal,resume,note,chart}){
   panel.classList.add('lakebook');panel.querySelector('.close').dataset.do='resume'
   last=keysNow='';glide=peek=peeking=shown=null;chosen=marked();hover=null
   tools.map.inset=0
-  if(view)Object.assign(tools.map,view)
-  if(which==='resources'){tools.map.width=el('map').clientWidth;whole()}
+  if(view&&!view.resourceKey)Object.assign(tools.map,view)
+  if(which==='resources'){
+   tools.map.width=el('map').clientWidth;whole()
+   // Give the controller the selected row on the very first paint.
+   if(view?.resourceKey)pick(view.resourceKey)
+  }
   else if(tools.map.zoom<1)whole()
   panel.onclick=async e=>{
    const b=e.target.closest('[data-lb]')
@@ -366,6 +370,7 @@ export function makeLakebook(g,{modal,resume,note,chart}){
    }
    if(op==='hear'){const e=chosen.echo;g.sound?.hushGroup?.('echo');for(const text of [e.text,e.more])if(text)g.sound?.say(text,{rank:4,subtitle:false,wait:30,group:'echo'})}
    if(op==='in'||op==='out'){glide=null;tools.zoom(canvas.clientWidth/2,canvas.clientHeight/2,op==='in'?1.7:1/1.7)}
+   if(op==='uses'&&chosen?.resource)return g.inventory.inspect(chosen)
    if(op==='ships')return g.fleet.open()
    if(op==='me')toMe()
    if(op==='deck')return g.cards.decks()
@@ -419,6 +424,10 @@ export function makeLakebook(g,{modal,resume,note,chart}){
   canvas.onpointerleave=()=>hover=null
   canvas.onwheel=e=>{glide=null;const p=spot(e);tools.zoom(p.x,p.y,Math.exp(-Math.max(-300,Math.min(300,e.deltaY))*.002));e.preventDefault()}
   if(!raf)draw()
+  if(view?.resourceKey){
+   paint()
+   el('list').querySelector('.on')?.scrollIntoView({block:'nearest'})
+  }
  }
  return {open,pick,shut,tally,show:k=>{tab=k;last=''},get tab(){return tab},get drawer(){return drawer}}
 }

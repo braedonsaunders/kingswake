@@ -9,7 +9,7 @@ const {plans}=await import('../shared/rules.js'),{footing}=await import('../shar
 const {mkdirSync}=await import('node:fs')
 const {emptyGoods}=await import('../server/goods.js')
 const level=+(process.argv[2]||0),only=process.argv[3]?.split(',')
-const tall={henHouse:2.3,byre:3.4,pigsty:2.8,sheepfold:2.8,smallChest:.84,largeChest:1.02,camp:2.4,store:2.9,woodyard:2.6,masonry:2.9,fishery:2.6,garden:1.5,wharf:3.4,harbour:6,kitchen:3.3,well:2.7,lamp:3.1,table:1,market:3}
+const tall={mine:4.8,smelter:4.4,henHouse:2.3,byre:3.4,pigsty:2.8,sheepfold:2.8,smallChest:.84,largeChest:1.02,camp:2.4,store:2.9,woodyard:2.6,masonry:2.9,fishery:2.6,garden:1.5,wharf:3.4,harbour:6,kitchen:3.3,well:2.7,lamp:3.1,table:1,market:3}
 const kinds=[...Object.keys(works),'cottage','smithy','watchtower','beacon','wall','keep',...Object.keys(pieces)].filter(k=>only?only.includes(k):!level||canImprove(k))
 mkdirSync('shots/plans',{recursive:true})
 const spots=[]

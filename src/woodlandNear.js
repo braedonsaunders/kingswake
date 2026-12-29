@@ -5,7 +5,7 @@ import {bedding,leafFall} from './woodlandLitter.js'
 import {treeModels,saplings} from './woodlandTrees.js'
 import {paint,tau,stroke} from './wildPlants.js'
 import {block,weathered,rockMaterial,studs,studStuff,seamTint} from './wildRocks.js'
-import {seams,seamAt} from '../shared/materials.js'
+import {seams,seamAt,richPocket} from '../shared/materials.js'
 import {treeStrikes,rockStrikes,settleTime} from '../shared/woods.js'
 import {streetRandom} from '../shared/streets.js'
 
@@ -324,7 +324,7 @@ export function nearTrees(root,chart,map,clock,quality,reach){
      temp.rotation.set(.09*sin(n.angle),n.angle,.14*cos(n.angle))
      temp.scale.set(n.s,n.height,n.s*.82)
      temp.updateMatrix()
-     const light=.79+.17*cos(n.angle),kind=n.form+(sin(n.angle*97)>0?3:0),seam=seamAt(g.w.province,n,g.w.time),[tr,tg,tb]=seamTint[seam]||[1,1,1]
+     const kind=n.form+(sin(n.angle*97)>0?3:0),seam=seamAt(g.w.province,n,g.w.time),light=richPocket(n,seam)?1.38:.79+.17*cos(n.angle),[tr,tg,tb]=seamTint[seam]||[1,1,1]
      // The rock keeps its mineral colour at range. Only draw individual
      // crystals up close, even where a whole hillside carries ore.
      if(seam&&distance<(low?16:high?32:24)**2)ores[seam][kind](temp.matrix)

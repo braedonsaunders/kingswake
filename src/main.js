@@ -501,6 +501,7 @@ function options(){
  })
 }
 function back(){
+ if(menuPage==='pack'&&g.inventory.guideBack())return
  if(menuPage==='bind'){pads.cancel();options()}
  else if(menuPage==='guide'&&guideFrom==='settings')options()
  else if(!view)home()

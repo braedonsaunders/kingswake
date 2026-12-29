@@ -11,7 +11,7 @@ export const resources={
 }
 export const survey=[...veins,...outcrops,...stands].map(v=>{
  const [kind,tint,notes]=resources[v.k]
- const text=v.length?notes+' The minerals return after three lake days.':notes
+ const text=v.length?notes+' Brighter rocks near the centre give twice as much. Minerals return after three lake days.':notes
  return {...v,tint,text,key:'u.'+v.id,name:v.name+' · '+kind,siteName:v.name,kindName:v.length?v.length+' m seam':v.k==='ore'?'Outcrop':'Forest'}
 })
 

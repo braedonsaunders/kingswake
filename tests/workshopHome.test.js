@@ -26,15 +26,15 @@ for(const kind of ['cottage','deck'])test('Crew placement, crafting, moving and 
  assert.equal(furnitureCollision(b,f.x,b.y+2.75,f.z),false)
  assert.equal(furnitureCollision(b,f.x,b.y-2,f.z),false)
  act('craft','pins',{id},peer)
- assert.equal(peer.parts.peg,undefined)
+ assert.equal(peer.goods.peg,0)
  Object.assign(peer.goods,{wood:3})
  act('craft','pins',{id},peer)
- assert.equal(peer.parts.peg,3)
+ assert.equal(peer.goods.peg,3)
  act('craft','pins',{id})
- assert.equal(p.parts.peg,3)
+ assert.equal(p.goods.peg,3)
  act('study','join')
  act('study','join',{},peer)
- assert.equal(p.parts.peg,1)
+ assert.equal(p.goods.peg,1)
  act('craft','haft',{id},peer)
  assert.ok(peer.gear.axe&&!p.gear.axe)
  act('move',null,{...f,r:(f.r+2)%4})
@@ -80,7 +80,7 @@ test('Authoritative bounds, region, reach, purchase totals and recipe access',()
  act('study','arms')
  assert.equal(p.goods.wood,2)
  assert.equal(b.furniture.length,1)
- assert.deepEqual(p.parts,{})
+ assert.equal(p.goods.peg,0)
  assert.deepEqual(ws.known,{})
  assert.ok(!p.gear.axe)
  p.travel.x+=3
@@ -89,7 +89,11 @@ test('Authoritative bounds, region, reach, purchase totals and recipe access',()
 })
 test('Every trade reachable from raw goods on one small deck, including master temper',()=>{
  const {g,w,p,act,b,ws,place,peer}=start('deck')
- p.gold=100;Object.assign(p.goods,{wood:110,food:70,stone:30,ore:70,furs:30,sugar:4,grain:4})
+ // Start with the bulk ingredients in the same town store that production uses.
+ p.gold=100
+ const stock={...p.goods,wood:110,food:70,stone:30,ore:70,furs:30,sugar:4,grain:4,gold:0}
+ ;(w.province.holds??=[]).push({id:b.id,x:b.x,z:b.z,owner:p.id,grade:1})
+ ;(w.province.hearths??={})[b.id]={stock,folk:[]}
  Object.assign(p.travel,at(b,0,.83));Object.assign(peer.travel,p.travel)
  let station
  const put=k=>{
@@ -178,7 +182,7 @@ test('Stored furniture crosses shores once and protected foundations survive sal
  w.province.builds.push(deck)
  peer.travel={x:deck.x,z:deck.z+.8,y:deck.y}
  act('craft','pins',{id:f.id},peer)
- assert.equal(p.parts.peg,undefined)
+ assert.equal(p.goods.peg,0)
  const q={...p.travel};p.travel.x+=4
  g.action(p,{type:'expedition',op:'salvage',id:b.id})
  assert.equal(w.province.builds[0],b)
@@ -193,10 +197,10 @@ test('Stored furniture crosses shores once and protected foundations survive sal
  assert.equal(deck.furniture.length,1)
  assert.equal(p.stores.table,0)
  act('craft','pins',{base:deck.id,id:deck.furniture[0].id})
- assert.equal(p.parts.peg,3)
+ assert.equal(p.goods.peg,3)
  act('study','join',{base:deck.id})
  assert.equal(ws.known.join,true)
- assert.equal(p.parts.peg,1)
+ assert.equal(p.goods.peg,1)
 })
 test('Supplies stack beyond the first square and spend the recipe only once per craft',()=>{
  const {p,b,place,act,ws}=start()
@@ -219,8 +223,8 @@ test('A shut modular door blocks station use from the other side',()=>{
  Object.assign(f,at(b,0,.45))
  b.joinery={e00:{kind:'door',open:false}}
  act('craft','pins',{id:f.id})
- assert.equal(p.parts.peg,undefined)
+ assert.equal(p.goods.peg,0)
  b.joinery.e00.open=true
  act('craft','pins',{id:f.id})
- assert.equal(p.parts.peg,3)
+ assert.equal(p.goods.peg,3)
 })

@@ -1,0 +1,23 @@
+.mg{grid-column:1/-1;min-width:0;display:grid;grid-template-rows:auto minmax(0,1fr);height:min(730px,calc(100dvh - 160px));color:#f3e4c1;font:400 16px/1.32 var(--small)}
+.mg header,.mg-trade{display:flex;align-items:center;gap:14px}
+.mg header{padding:2px 48px 12px 0;border-bottom:1px solid #dfbc7552}
+.mg header>.icon{width:58px;height:58px}
+.mg header button,.mg-trade button{margin-left:auto}
+.mg h3,.mg p{margin:0}.mg h4{margin:15px 0 8px;font:500 18px var(--small);color:#edce90}
+.mg-scroll{overflow:auto;padding:8px 12px 12px 0;scroll-padding:8px}
+.mg-trade{flex-wrap:wrap;background:#0512165e;padding:10px 14px}
+.mg b{color:#eabd6c;margin-right:6px}
+.mg-recipes{display:grid;gap:9px;grid-template-columns:repeat(auto-fit,minmax(min(300px,100%),1fr))}
+.mg-card{display:flex;flex-direction:column;text-align:left;gap:5px;align-items:start;background:linear-gradient(125deg,#45636138,#0a171985);border:1px solid #c8dcc52b;border-radius:5px;color:inherit;font:inherit;padding:12px 16px}
+.mg-card:hover,.mg-card:focus-visible{background:#46645966;border-color:#efd498}
+.mg-card strong{font-size:19px}.mg-card small{color:#c6d6cd;font-size:14px}.mg-card em{margin-top:auto;padding-top:4px;color:#e9c387;font-style:normal}
+.mg-cost{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:15px}.mg-cost span{display:flex;gap:5px;align-items:center;color:#b8e1c2}.mg-cost .short{color:#f5b390}
+.mg-cost .icon{width:24px;height:24px}
+.mg-card:focus-within{border-color:#efd498}
+.mg-card strong{display:flex;align-items:center;gap:12px}
+.mg-card strong img{width:64px;height:64px;filter:drop-shadow(0 5px 4px #0006)}
+.mg-card .iv-act{margin-top:auto;background:none;border:0;padding:5px 0;color:#edc783;text-align:left;flex-wrap:wrap}
+.mg-card .iv-act>span{font-size:15px;line-height:1.25;color:#c6d6cd}
+.mg-cost button{display:flex;gap:5px;align-items:center;color:#b8e1c2;font:inherit;padding:0;background:transparent;border:none}
+.mg-cost button:hover,.mg-card .iv-act:hover{color:white;text-decoration:underline}
+.mg-card button:is(:focus-visible,.pad-at){outline:2px solid #edc578;outline-offset:2px}

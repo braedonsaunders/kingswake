@@ -1,3 +1,4 @@
+import {localTrade} from './refining.js'
 import {wares,wareKeys,sells,pays,costs,afford} from './market.js'
 import {keepOf} from './townLife.js'
 import {towns} from './realm.js'
@@ -7,6 +8,10 @@ import {towns} from './realm.js'
 const {floor,ceil,round,min,max}=Math
 // One market crate to a barge, wheeled out twenty at a time.
 export const load=100,barrow=20
+// A specialist order can leave with one small parcel. A full barrow
+// still carries twenty, even on a route collecting five at a time.
+export const parcel=k=>Object.hasOwn(localTrade,k)&&wares[k].base>=40?5:barrow
+export const packed=(k,n)=>Math.floor(Math.min(load,n)/parcel(k))*parcel(k)
 // Every landing has its own barge and its own two people.
 export {berths} from './works.js'
 import {roomFor,storesOf} from './stores.js'
@@ -39,7 +44,7 @@ export function routeError(v,h,line,mine=()=>true){
 // What would fetch the most there today, out of what can be spared.
 export function bestLoad(w,d,to,folk=0){
  let best=null,most=0
- for(const k of wareKeys){const n=min(load,spare(d,k,folk));if(n<barrow)continue;const got=pays(w,to,k,n-n%barrow)||0;if(got>most){most=got;best=k}}
+ for(const k of wareKeys){const n=packed(k,spare(d,k,folk));if(!n)continue;const got=pays(w,to,k,n)||0;if(got>most){most=got;best=k}}
  return best
 }
 export function loadOf(w,d,line,folk=0){
@@ -52,7 +57,7 @@ export function loadOf(w,d,line,folk=0){
  let best=null,most=0
  for(const k of wareKeys){
   const room=roomFor(k,yards)-other.stock[k],want=line.free?room:wantedNow(other,k,room)
-  const n=min(load,floor(min(want,spare(d,k,folk))/barrow)*barrow)
+  const n=packed(k,min(want,spare(d,k,folk)))
   const worth=line.free?n:givesFor(other,k,n)
   if(worth>most){best=k;most=worth}
  }
@@ -60,7 +65,7 @@ export function loadOf(w,d,line,folk=0){
 }
 // What a round trip to a harbour would come to at today's prices.
 export function reckon(w,d,line,folk=0){
- const k=loadOf(w,d,line,folk),n=k?floor(min(load,spare(d,k,folk))/barrow)*barrow:0,got=n&&!isTown(line.to)?pays(w,line.to,k,n)||0:0
+ const k=loadOf(w,d,line,folk),n=k?packed(k,spare(d,k,folk)):0,got=n&&!isTown(line.to)?pays(w,line.to,k,n)||0:0
  if(!wares[line.bring])return {k,n,got,back:0,cost:0,gold:got}
  const purse=got+(d.kept?0:max(0,floor((d.stock.gold||0)-purseLeft))),back=isTown(line.to)?0:min(load,afford(w,line.to,line.bring,purse)),cost=back?costs(w,line.to,line.bring,back):0
  return {k,n,got,back,cost,gold:got-cost}
@@ -90,7 +95,7 @@ export function wantedNow(d,k,room=Infinity){
 export const passing=(d,k,folk=0)=>priceOf(d,k).sell<=wares[k].base?min(40,forSale(d,k,folk)):0
 // ---- What the place can make --------------------------------------------------
 // The first is what they do unless they are told otherwise.
-export const makes={woodyard:['wood','sugar'],fishery:['food','fish'],garden:['food','grain'],smithy:['','tools']}
+export const makes={woodyard:['wood','sugar','maple','gum','peg','maplepins'],mine:['rich','ore','nickel','garnet','soapstone'],smelter:['bar','mould','nsteel','shot','gunparts'],fishery:['food','fish'],garden:['food','grain'],smithy:['','tools']}
 // ground: what shared/holds.js layOfLand says, with the maples counted.
 export function makeError(kind,k,ground){
  if(!makes[kind]?.includes(k))return 'Nobody makes that here'

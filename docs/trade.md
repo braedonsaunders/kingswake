@@ -81,7 +81,7 @@ Dismantling leaves the contents in a pile. If a new pile would exceed the lake's
 chest stays intact.
 
 The four crafted supplies stack in groups of 24 and can change hands through chests, stores
-and piles. The ten market goods stack in hundreds. Equipped tools and gear stay with the player.
+and piles. Other cargo stacks in hundreds. Equipped tools and gear stay with the player.
 Counts determine what exists. Each pack, hold, store, chest and pile saves the squares of
 its stacks in `lay`. Waiting rewards use `p.heldLay`. A transfer checks the current square,
 quantity, access and distance on the server. Moving everything follows the order of the squares
@@ -89,18 +89,46 @@ and tells the player how many pieces stayed behind if space ran out.
 
 ## Starting a new lake
 
-An older lake is renamed to `lake.before-<date>.json` and kept on the server. The server logs
+A lake from before the ownership system is renamed to `lake.before-<date>.json` and kept on the server. The server logs
 the archive path and starts a new lake. It does not convert the old goods or change
 `accounts.json`. Existing names and passwords still work. A damaged or unknown newer save
 stays untouched.
 
-## Goods
-Building goods: timber, stone, iron, rations. Trade goods, for selling and for what people want:
-fish, furs, maple sugar, grain, cloth, tools. All of them real for the lake in the 1800s.
+## From the seam to the market
+
+On the chart, open Resources, choose a deposit and select Uses. The same guide opens
+from an inventory stack with Uses or U. Follow an ingredient back to its source or a
+product forward to the equipment it improves. The guide reads the workshop recipes,
+including both improvement grades, and local supply and demand.
+
+For example, follow the nickel seam at West Arm Ridge. The brighter pockets yield
+twice as much. A rock can come back before its nickel, which takes three lake days.
+The same rock supplies a miner or a player. Either one can get there first.
+
+1. Place a mine where the survey shows nickel. A crew works within 72 m, inside
+   the town. Assign a miner under Work and select nickel or Best seam.
+2. Set a foundry to pour billets, or bring them in by barge. After researching
+   Armoury, select nickel steel. One nickel and two billets yield two nickel steel
+   in the town store. The same recipe works by hand at a bellows furnace.
+3. Set Keep at least under Stores. Automatic processing and shipping use the surplus.
+   A player with access can still use reserved materials at the bench.
+4. At a barge landing, preview a sale under Routes. Select Start this route to
+   commit it. The estimate uses current prices. The sale uses the price on arrival,
+   and the last delivery shows the actual proceeds after the trip home.
+
+A barge carries 100 pieces. A hand wheels out up to 20 at a time. Valuable regional
+goods such as nickel steel can go in lots of five. The minimum for each good comes
+from `parcel` in `shared/routes.js`. The existing harbour markets, town boards and
+store transfers handle these shipments.
+
+Version 3 lakes keep their towns and cargo. On load, `fillBalances` moves former
+workshop balances into the pack up to the player's unburdened weight and leaves
+any excess for collection at a harbour market. Packed furniture stays personal.
 
 ## The eighteen towns
-- Each makes two or three goods and wants three or four, from what the place really was (`towns` in
+- Each makes two or three staples and wants three or four, from what the place really was (`towns` in
   `shared/realm.js`, `docs/history.md`). What it makes is cheap and what it wants is dear.
+  Regional specialties also enter the daily shortages and gluts through `shared/market.js`.
 - Prices are for a crate of 100. A price moves with every load and settles again within about a day of lake time (40 minutes). Selling the same
   load twice in one place pays less the second time, so a second route is worth having.
 - The market shows, before anything is loaded: price here, what was paid where you have been, and how

@@ -5,7 +5,7 @@ import {enlist} from '../shared/traffic.js'
 import {jettyEnd} from '../shared/works.js'
 import {manages,holdAt} from '../shared/stores.js'
 import {grades} from '../shared/holds.js'
-import {load,barrow,loadOf,spare,routeError,townOf,isTown,purseLeft,forSale,wantedNow,givesFor,asksFor,priceOf} from '../shared/routes.js'
+import {load,barrow,parcel,packed,loadOf,spare,routeError,townOf,isTown,purseLeft,forSale,wantedNow,givesFor,asksFor,priceOf} from '../shared/routes.js'
 import {afford,pays,costs,strike,wares} from '../shared/market.js'
 import {store,pay,give,exchange} from './goods.js'
 import {log} from './townLife.js'
@@ -14,8 +14,8 @@ const {min,max,floor,round,hypot}=Math
 const order=({to,send,bring})=>({to,send,bring})
 export function lineOut(l){
  if(!l)return null
- const {load,got,at,n,made,name,go,back,yaw,who,free}=l
- return {...order(l),load,got,at,n,made,name,go,back,yaw,who,free,next:l.next?order(l.next):null}
+ const {load,got,at,n,made,name,go,back,yaw,who,free,receipt}=l
+ return {...order(l),load,got,at,n,made,name,go,back,yaw,who,free,receipt,next:l.next?order(l.next):null}
 }
 export const linesOut=d=>Object.fromEntries(Object.entries(d.lines||{}).map(([id,l])=>[id,lineOut(l)]))
 function tell(world,c,b,extra={}){
@@ -35,7 +35,7 @@ function assign(world,c,b,plan){
  else{
   const taken=new Set(Object.values(lines).map(l=>l.name))
   const name=old?.name||names.map((_,i)=>names[(b+i)%names.length]).find(n=>!taken.has(n))
-  lines[b]={...plan,name,n:old?.n||0,made:old?.made||0,at:0,who:null,load:null,got:null,gold:0}
+  lines[b]={...plan,name,n:old?.n||0,made:old?.made||0,receipt:old?.receipt,at:0,who:null,load:null,got:null,gold:0}
  }
  tell(world,c,b)
 }
@@ -96,12 +96,14 @@ export function setRoute(world,c,a){
  assign(world,c,b.id,next);muster(world)
 }
 export function canLoad(world,c,l,k){
- return !!k&&!l.at&&!l.stop&&(!l.load||l.load.k===k)&&(l.load?.n||0)+barrow<=load&&
-  spare(c.d,k,c.d.folk.length)>=barrow&&valid(world,c,l)
+ return !!k&&!l.at&&!l.stop&&(!l.load||l.load.k===k)&&(l.load?.n||0)+parcel(k)<=load&&
+  spare(c.d,k,c.d.folk.length)>=parcel(k)&&valid(world,c,l)
 }
 export function loadBarrow(world,c,b,l,k){
- if(c.d.lines[b.id]!==l||!canLoad(world,c,l,k)||!pay(store(world.w,c.h),{[k]:barrow}))return false
- l.load={k,n:(l.load?.n||0)+barrow};l.last=world.w.time
+ if(c.d.lines[b.id]!==l||!canLoad(world,c,l,k))return false
+ const on=l.load?.n||0,n=min(barrow,load-on,packed(k,spare(c.d,k,c.d.folk.length)))
+ if(!pay(store(world.w,c.h),{[k]:n}))return false
+ l.load={k,n:on+n};l.last=world.w.time
  tell(world,c,b.id)
  return true
 }
@@ -221,6 +223,7 @@ export function tickLines(world,c,now){
    l.sold=true
    const town=isTown(l.to)&&world.w.province.hearths[port.id]
    const sold=sell(world,c,l,port,town)
+   if(sold)l.traded={...sold,gross:l.gold}
    buy(world,c,l,port,town)
    tell(world,c,id,{ev:'sold',port:port.name,sold,gold:l.gold})
   }
@@ -233,7 +236,15 @@ export function tickLines(world,c,now){
    continue
   }
   const got=l.received?{k:l.bring,n:l.received}:null,gold=l.gold,folk=got?.k==='folk'?c.arrive(got.n,at):[]
-  if(!l.n&&!l.stop)log(world,c,l.name+' came home from '+port.name+', the first time of many.','barge')
+  if(l.traded){
+   const first=!l.receipt
+   l.receipt={...l.traded,port:port?.name||l.to,net:gold-(l.spent||0),at:now}
+   if(first){
+    const {n,k,gross,port:name}=l.receipt
+    log(world,c,l.name+' delivered '+n+' '+wares[k].name.toLowerCase()+' to '+name+(gross?' for '+gross+' crowns':'')+'.','barge')
+   }
+   delete l.traded
+  }
   if(got?.k==='food')(d.table??={}).away=round(now)
   if(gold)give(store(world.w,c.h),{gold})
   l.made+=gold-(l.spent||0);l.n++

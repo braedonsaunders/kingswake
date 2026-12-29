@@ -28,6 +28,14 @@ export const works={
   desc:'Two woodcutters fell the nearest trees and carry the timber home. Point one at a tree to send them there.',
   solids:[[-1.4,-1.1,2,1.4,2.3],[1.35,-.75,.62,.62,.6],[.6,1.05,1.5,.8,.9]],
   spots:[[1.35,.05,3.142,'chop'],[.6,.35,0,'saw']]},
+ mine:{name:'Mine',group:'work',w:6,d:5,cost:{wood:12,stone:5,ore:2},jobs:2,job:'miner',grade:1,needs:'rocks',
+  desc:'Two miners work real outcrops up to 72 m away inside town. Choose a mineral in the Town Book or let them follow the richest seam.',
+  solids:[[-1.25,-.65,2.35,2.65,4.8],[1.56,-1,1.8,1.6,1.4],[1.5,1.1,1.7,.86,.88]],
+  spots:[[-1.3,1.45,3.142,'lift'],[1.5,.18,0,'hammer']]},
+ smelter:{name:'Foundry',group:'work',w:6,d:5,cost:{stone:12,wood:7,ore:4},jobs:1,job:'smith',grade:1,
+  desc:'A smith turns spare stock into steel, nickel steel, shot or gun parts. Choose a recipe in the Town Book. Research applies here too.',
+  solids:[[-1.4,-.68,2.1,2.25,4.3],[1.37,-1,2.45,1.45,1.3],[1.45,1.25,1.68,.88,1.05]],
+  spots:[[-1.4,1.05,3.142,'tend'],[1.45,.32,0,'hammer']]},
  masonry:{name:'Masons’ yard',group:'work',w:5,d:4,cost:{wood:4,stone:3},jobs:2,job:'mason',needs:'rocks',grade:1,
   desc:'Two masons break the outcrops round about for stone and iron, and dress it in the yard.',
   solids:[[-1.5,-1,1.8,1.6,1],[1.2,-1.1,1.5,1.2,2.6],[.9,.85,.9,.6,.8]],
@@ -84,7 +92,7 @@ export const roleOf=b=>typeof b==='object'?b?.role||(b?.level?dressed(b):roleOf(
 function dressed(b){const k=b.kind+b.level;let o=better.get(k);if(!o){const r=roleOf(b.kind);if(!r)return null;better.set(k,o={...r,beds:r.beds?r.beds+b.level:r.beds,comfort:(r.comfort||0)+b.level*1.5})}return o}
 // What it costs to do one up, and how grand the place has to be first.
 export const finer=['','Done up','Fine']
-export const canImprove=k=>['cabin','cottage','store','woodyard','masonry','fishery','garden','kitchen','market','tavern','smithy','well'].includes(k)
+export const canImprove=k=>['cabin','cottage','store','woodyard','masonry','mine','smelter','fishery','garden','kitchen','market','tavern','smithy','well'].includes(k)
 export function betterment(b){
  const n=(b.level||0)+1;if(n>2||!canImprove(b.kind)||!b.done)return null
  const big=(works[b.kind]?.w||8)>6?1.5:1
@@ -97,7 +105,7 @@ export const clearing=b=>roleOf(b)?(b.kind==='lamp'?.5:1.5):.38
 export const swath=(b,n)=>clearing(b)+(n.type==='rock'?n.s+.12:0)
 // The air a building wants round it: eaves, log ends, and room for somebody to
 // walk past with a plank. What has none may stand against anything.
-const air={henHouse:.5,pigsty:.5,sheepfold:.5,byre:.5,camp:.5,cabin:.5,cottage:.5,store:.5,woodyard:.25,masonry:.25,fishery:.5,garden:.25,kitchen:.5,well:.5,table:.25,market:.5,tavern:.75,smithy:.5,watchtower:.5,beacon:.5,keep:1}
+const air={henHouse:.5,pigsty:.5,sheepfold:.5,byre:.5,camp:.5,cabin:.5,cottage:.5,store:.5,woodyard:.25,mine:.25,smelter:.25,masonry:.25,fishery:.5,garden:.25,kitchen:.5,well:.5,table:.25,market:.5,tavern:.75,smithy:.5,watchtower:.5,beacon:.5,keep:1}
 export const airOf=k=>air[k]||0
 export const gapOf=(a,b)=>air[a.kind]&&air[b.kind]?airOf(a.kind)+airOf(b.kind):0
 export const hasDoor=k=>['cabin','cottage','tavern','smithy','keep'].includes(k)

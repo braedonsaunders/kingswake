@@ -76,7 +76,7 @@ export const wants={
  supper:{ask:'Come and sit at the fire one evening. You are always off somewhere.',hint:'Stand at the founding fire with them in the evening',thanks:'You came. I had a whole story ready and then I forgot it.',evening:true},
  table:{needs:'table',ask:'A proper table. You find out who people are when they have to pass the salt.',hint:'A long table',thanks:'Somebody has carved a name in it already. It was me.',test:t=>t.count('table')>0},
  neighbour:{ask:'Somebody next door. Not too near. Near enough to borrow a pan.',hint:'Another cabin within 14 m of theirs',thanks:'They lent me a pan. I have not given it back. That is how you make a friend.',test:(t,q,h)=>t.builds.some(b=>b.done&&roleOf(b)?.beds&&h&&b.id!==h.id&&distance(b,h)<14)},
- quiet:{ask:'Put me somewhere I cannot hear an axe.',hint:'A bed at least 28 m from any yard',thanks:'You know what I can hear from my door? Nothing. Then an owl. Then nothing.',test:(t,q,h)=>h&&!t.builds.some(b=>b.done&&['woodyard','masonry','smithy'].includes(b.kind)&&distance(b,h)<28)},
+ quiet:{ask:'Put me somewhere I cannot hear an axe.',hint:'A bed at least 28 m from any yard',thanks:'You know what I can hear from my door? Nothing. Then an owl. Then nothing.',test:(t,q,h)=>h&&!t.builds.some(b=>b.done&&['woodyard','masonry','mine','smelter','smithy'].includes(b.kind)&&distance(b,h)<28)},
  tree:{ask:'When you build me a roof, leave a tree by it. A big one. I like something to lean my thoughts on.',hint:'A standing tree within 7 m of their cabin',thanks:'I have named it. No, I am not going to say what.',test:(t,q,h)=>h&&t.tree(h.x,h.z,7)},
  pier:{ask:'Somewhere to sit with my feet over the edge.',hint:'A pile deck over the water',thanks:'I sat there till my feet went numb. Best evening I have had since I came.',test:t=>t.pier()},
  bread:{needs:'kitchen',ask:'Bread. Real bread, that you can hear when you break it.',hint:'A cookhouse',thanks:'I ate the crust first. My mother would be furious.',test:t=>t.count('kitchen')>0},
@@ -89,7 +89,7 @@ export const wants={
 }
 export const jobs={
  herder:{name:'Animal keeper',verb:'feeds the animals'},
- woodcutter:{name:'Woodcutter',verb:'fells timber'},mason:{name:'Mason',verb:'breaks stone'},fisher:{name:'Fisher',verb:'fishes the bay'},grower:{name:'Gardener',verb:'keeps the garden'},
+ miner:{name:'Miner',verb:'mines the seam'},woodcutter:{name:'Woodcutter',verb:'fells timber'},mason:{name:'Mason',verb:'breaks stone'},fisher:{name:'Fisher',verb:'fishes the bay'},grower:{name:'Gardener',verb:'keeps the garden'},
  cook:{name:'Cook',verb:'keeps the oven going'},trader:{name:'Trader',verb:'keeps the stall'},keeper:{name:'Tavern keeper',verb:'keeps the tavern'},smith:{name:'Smith',verb:'works the forge'},bargeman:{name:'Bargeman',verb:'loads the barge and sails her'},harbourmaster:{name:'Harbourmaster',verb:'keeps the pier and collects the dues'},carpenter:{name:'Carpenter',verb:'builds what is planned, twice as fast'},guard:{name:'Watch',verb:'keeps the watch'}
 }
 export const helper={name:'Helping hand',verb:'does whatever needs doing'}

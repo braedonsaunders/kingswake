@@ -1,3 +1,6 @@
+import {batch,townTools,extraWood,forestProduct,inRange,locked,localError,resourcesAt,specialists} from '../shared/industry.js'
+import {reserveAt} from '../shared/reserves.js'
+import {again,seams,seamAt,yieldOf} from '../shared/materials.js'
 import {frozenFields} from '../shared/season.js'
 import {workerKey,absent} from '../shared/citizens.js'
 import {collect,feed} from './livestock.js'
@@ -17,7 +20,7 @@ import {doorway,at as placed} from '../shared/foundation.js'
 import {homes} from '../shared/homes.js'
 import {landings,linesOut,setRoute,cargoFor,canLoad,loadBarrow,castOff,tickLines} from './routes.js'
 import {load,barrow,spare,madeAt,makeError,passing,priceOf,setPrice} from '../shared/routes.js'
-import {wareKeys} from '../shared/market.js'
+import {wares,wareKeys} from '../shared/market.js'
 import {berthOf,jettyEnd,jetty,isPier,stageFor,stagingSpot} from '../shared/works.js'
 import {ownId,traders,duesOf} from '../shared/harbours.js'
 import {specs,beamOf} from '../shared/navy.js'
@@ -154,22 +157,56 @@ function open(world,h){
  // ---- Trades ----
  // The wood goes back from the houses for good. Further out it returns in two days.
  c.gone=n=>round(now()+(n.type==='tree'?distance(n,h)<42?1e7:4800:1800))
- const standing=(kind,at,far=78)=>{
+ // Physical loads stay with the worker across save, reassignment or a full
+ // store. No second claim on the resource while the carrier walks home.
+ const room=goods=>{
+  const yards=storesOf(v,h)
+  return Object.keys(goods).every(k=>d.stock[k]+goods[k]<=roomFor(k,yards))
+ }
+ function* deliver(q){
+  const goods=q.haul
+  if(!room(goods)){yield* c.rest(q,14);return}
+  const as=goods.wood?'log':'stone',at=c.depot(as)
+  if(!(yield* c.go(q,jitter(at,.45),{as}))&&!(yield* c.go(q,h,{as,short:3.5})))return
+  yield* c.act(q,'lift',1.1,at.a??at)
+  if(!give(store(w,h),goods))return
+  delete q.haul
+  c.dirty.add(q)
+  world.emit({type:'hold',op:'brought',id:h.id,q:q.id,goods,x:r1(q.x),z:r1(q.z)})
+ }
+ const untreadable=new Map()
+ const standing=(kind,at,far=78,target='')=>{
   c.trees??=nearbyGrove(source,h.x,h.z,reach-8).filter(n=>n.radius>.09)
   let best=null,score=1e9
+  const yards=target&&kind==='rock'?storesOf(v,h):0
   for(const n of c.trees){
    if((n.type==='tree')!==(kind==='tree')||v.felled[n.id]||c.claimed.has(n.id)||d.tapped?.[n.id])continue
-   const e=distance(n,at);if(e>far)continue
+   const e=distance(n,at);if(e>far||untreadable.get(n.id)>now()||reserveAt(n.x,n.z))continue
+   let weight=0
+   if(target){
+    if(!inRange(n,at,h))continue
+    const k=kind==='tree'?forestProduct(n):seamAt(v,n,now())
+    if(kind==='tree'){
+     if(k!==target)continue
+    }else{
+     const key=k||'ore'
+     if(target!=='rich'&&target!==key)continue
+     const amount=k?yieldOf(n,k):3
+     if(d.stock[key]+amount>roomFor(key,yards))continue
+     if(k&&target==='rich')weight=100+min(30,wares[k].base/30)
+     if(k&&amount>seams[k].gives)weight+=25
+    }
+   }
    // The big one by somebody's door is left alone.
-   const s=e+random()*7-(kind==='tree'?n.radius*9:0)+(c.kept?.has(n.id)?400:0);if(s<score){score=s;best=n}
+   const s=e-weight+random()*7-(kind==='tree'?n.radius*9:0)+(c.kept?.has(n.id)?400:0);if(s<score){score=s;best=n}
   }
   return best
  }
  c.fell=function*(q,n){
-  if(d.tapped?.[n.id]||c.claimed.has(n.id))return false
+  if(d.tapped?.[n.id]||c.claimed.has(n.id)||reserveAt(n.x,n.z))return false
   c.claimed.add(n.id)
   try{
-   if(!(yield* c.go(q,n,{short:n.radius+.85}))||v.felled[n.id]){v.felled[n.id]||c.refused?.add(n.id);return false}
+   if(!(yield* c.go(q,n,{short:n.radius+.85}))||v.felled[n.id]){if(!v.felled[n.id])untreadable.set(n.id,now()+180);return false}
    const hits=max(1,treeStrikes(n)-(v.damage[n.id]||0))
    for(let i=0;i<hits;i++){if(i===hits-1&&random()<.7)c.cry(q,'timber');yield* c.act(q,'chop',1.55*2/c.craft(q),n);if(v.felled[n.id])return false;v.damage[n.id]=(v.damage[n.id]||0)+1;if(i<hits-1)sound(n,'chop')}
    delete v.damage[n.id];v.felled[n.id]=c.gone(n);c.feet.forget(n.x,n.z,3);blunt(c,.75)
@@ -177,11 +214,11 @@ function open(world,h){
    let dx=n.x-q.x,dz=n.z-q.z,L=hypot(dx,dz)||1;dx/=L;dz/=L
    for(let i=0;i<8&&v.builds.some(b=>inside(b,{x:n.x+dx*3.5,z:n.z+dz*3.5},1.6));i++){const a=PI/4,x=dx*cos(a)-dz*sin(a);dz=dx*sin(a)+dz*cos(a);dx=x}
    const x=n.x+2.35*dx,z=n.z+2.35*dz
-   v.logs[n.id]={id:n.id,at:now(),dx,dz,x,y:max(0,chart.height(x,z)),z,hits:0,wood:6,mine:q.id};sound(n,'fall')
+   v.logs[n.id]={id:n.id,at:now(),dx,dz,x,y:max(0,chart.height(x,z)),z,hits:0,wood:6,...extraWood(n),mine:q.id};sound(n,'fall')
    yield* c.act(q,'gaze',3.4,{x,z});yield* c.go(q,{x,z},{short:1.1})
    for(let i=0;i<2;i++){yield* c.act(q,'chop',3.1/c.craft(q),{x,z});if(!v.logs[n.id])return true;v.logs[n.id].hits++;sound({x,z},i?'split':'chop')}
    delete v.logs[n.id]
-   yield* c.bring(q,'log','log',{wood:round(6*(traits[q.t].load||1))});return true
+   q.haul={wood:round(6*(traits[q.t].load||1)),...extraWood(n)};yield* deliver(q);return true
   }finally{c.claimed.delete(n.id)}
  }
  // A trunk somebody left lying is work already half done.
@@ -191,18 +228,26 @@ function open(world,h){
   try{
    if(!(yield* c.go(q,l,{short:1.1})))return
    for(let i=l.hits;i<2;i++){yield* c.act(q,'chop',3.1/c.craft(q),l);if(!v.logs[l.id])return;l.hits++;sound(l,i?'split':'chop')}
-   delete v.logs[l.id];yield* c.bring(q,'log','log',{wood:l.wood})
+   delete v.logs[l.id];q.haul={wood:l.wood,...l.gum&&{gum:l.gum},...l.maple&&{maple:l.maple}};yield* deliver(q)
   }finally{c.claimed.delete(l.id)}
  }
- c.break=function*(q,n){
+ c.break=function*(q,n,mine=null){
+  if(c.claimed.has(n.id)||reserveAt(n.x,n.z))return false
   c.claimed.add(n.id)
   try{
-   if(!(yield* c.go(q,n,{short:n.radius+.8}))||v.felled[n.id])return false
+   if(!(yield* c.go(q,n,{short:n.radius+.8}))){untreadable.set(n.id,now()+180);return false}
+   if(v.felled[n.id])return false
    const hits=max(2,rockStrikes(n))
    for(let i=0;i<hits;i++){yield* c.act(q,'pick',2.3*2/c.craft(q),n);if(v.felled[n.id])return false;if(i<hits-1)sound(n,'metal')}
-   v.felled[n.id]=c.gone(n);c.feet.forget(n.x,n.z,3);sound(n,'shatter');blunt(c,1.1)
-   yield* c.act(q,'lift',1.6,n);const k=traits[q.t].load||1
-   yield* c.bring(q,'stone','stone',{stone:round(3*k),ore:random()<.7?1:0});return true
+   const seam=seamAt(v,n,now())
+   const output=mine?seam?{[seam]:yieldOf(n,seam)}:{ore:3}:{stone:round(3*(traits[q.t].load||1)),ore:random()<.7?1:0}
+   if(!mine&&seam)output[seam]=yieldOf(n,seam)
+   if(mine&&(!room(output)||!['rich',seam||'ore'].includes(madeAt(mine))||q.j!==mine.id||!v.builds.includes(mine)))return false
+   if(seam)(v.picked??={})['r'+n.id]=round(now()+again)
+   delete v.damage[n.id];v.felled[n.id]=c.gone(n);c.feet.forget(n.x,n.z,3);sound(n,'shatter');blunt(c,1.1)
+   q.haul=output
+   yield* c.act(q,'lift',1.6,n)
+   yield* deliver(q);return true
   }finally{c.claimed.delete(n.id)}
  }
  c.kept=new Set();c.refused=new Set()
@@ -232,6 +277,24 @@ function open(world,h){
  // What there is to do in the plans that come whole: where to stand, at what.
  const fixtures={smithy:[[-.4,1.15,-1.23,1.19,'hammer',12],[-.42,-.7,-1.7,-.8,'tend',4]],tavern:[[.3,.1,0,-2,'sweep',12],[1.3,-1.02,1.3,-1.65,'tend',10]],watchtower:[[.5,-.3,1.2,-.3,'tally',9]]}
  const chores=b=>(fixtures[b.kind]||[]).map(([u,v_,x,z,a,secs])=>[{...placed(b,u,v_),to:placed(b,x,z)},a,secs])
+ function* processBatch(q,b){
+  const mode=madeAt(b),r=batch(b.kind,mode)
+  if(!r||locked(w.workshop,r)){yield* c.rest(q,12);return}
+  const [,,,cost,k,n]=r,goods={[k]:n},spots=spotsOf(b)
+  const ready=()=>room(goods)&&Object.entries(cost).every(([key,m])=>spare(d,key,d.folk.length)>=m)
+  if(!ready()){yield* c.rest(q,9);return}
+  const wood=b.kind==='woodyard'
+  if(!(yield* c.go(q,spots[0])))return
+  yield* c.act(q,wood?'chop':'tend',8/c.craft(q),spots[0].a)
+  if(!(yield* c.go(q,spots[1])))return
+  yield* c.act(q,wood?'saw':'hammer',14/c.craft(q),spots[1].a)
+  // Settle only at completion. A player or another workshop can use
+  // the inputs during the animation, or change the order entirely.
+  if(q.j!==b.id||!v.builds.includes(b)||!b.done||madeAt(b)!==mode||!ready())return
+  if(!exchange(store(w,h),cost,goods))return
+  sound(b,wood?'wood':'metal')
+  world.emit({type:'hold',op:'brought',id:h.id,q:q.id,goods,x:r1(q.x),z:r1(q.z)})
+ }
  const trades={
   *herder(q,b){
    if(!b.herd){yield* helping(q);return}
@@ -249,10 +312,23 @@ function open(world,h){
    const site=c.near().find(b=>!b.done&&!c.refused.has('b'+b.id)&&afford(b)&&(b.total-b.count)>(c.coming.get(b.id)||0));if(site){yield* build(q,site,2);return}
    yield* c.indoors(q,b,inside_.carpenter(q,stationsOf(b)));if(d.stock.wood>30&&random()<.6){exchange(store(w,h),{wood:2},{gold:2});yield* c.rest(q,5)}
   },
+  *miner(q,b){
+   const mode=madeAt(b)
+   const n=mode!=='rich'&&!room({[mode]:seams[mode]?.gives||3})?null:standing('rock',b,72,mode)
+   if(n)yield* c.break(q,n,b)
+   else{const s=spotsOf(b)[1];yield* c.go(q,s);yield* c.act(q,'lean',15,s.a)}
+  },
   *woodcutter(q,b){
+   if(batch(b.kind,madeAt(b))){yield* processBatch(q,b);return}
+   if(['maple','gum'].includes(madeAt(b))){
+    const n=standing('tree',b,72,madeAt(b))
+    if(n&&room({wood:round(6*(traits[q.t].load||1)),...extraWood(n)}))yield* c.fell(q,n)
+    else yield* c.rest(q,15)
+    return
+   }
    if(madeAt(b)==='sugar'){
     if(c.full('sugar')){yield* c.rest(q,10);return}
-    const trees=nearbyGrove(source,b.x,b.z,72).filter(n=>maple(n)&&!v.felled[n.id]&&!c.claimed.has(n.id))
+    const trees=nearbyGrove(source,b.x,b.z,72).filter(n=>maple(n)&&!reserveAt(n.x,n.z)&&!v.felled[n.id]&&!c.claimed.has(n.id))
     if(!trees.length){yield* c.rest(q,10);return}
     const n=trees.sort((a,z)=>distance(a,q)-distance(z,q))[0]
     c.claimed.add(n.id)
@@ -348,10 +424,12 @@ function open(world,h){
   },
   *trader(q,b){const s=spotsOf(b)[0];yield* c.go(q,s);yield* c.act(q,'tally',24,s.a);if(random()<.35){const at=c.depot('stone');yield* c.go(q,at);yield* c.act(q,'tally',7,at.a);yield* c.go(q,s,{as:'stone'})}},
   *keeper(q,b){(d.table??={}).ale=round(now());yield* c.indoors(q,b,b.kind==='room'?inside_.keeper(q,stationsOf(b)):chores(b));const s=door(b,1);yield* c.go(q,s);yield* c.act(q,'sweep',14,atan2(b.x-s.x,b.z-s.z));yield* c.rest(q,8)},
-  *smith(q,b){if(yield* c.indoors(q,b,b.kind==='room'?inside_.smith(q,stationsOf(b)):chores(b)));else{const s=doorway(b,.9);yield* c.go(q,s);yield* c.act(q,'hammer',18,b)}
+  *smith(q,b){
+   if(b.kind==='smelter'){yield* processBatch(q,b);return}
+   if(yield* c.indoors(q,b,b.kind==='room'?inside_.smith(q,stationsOf(b)):chores(b)));else{const s=doorway(b,.9);yield* c.go(q,s);yield* c.act(q,'hammer',18,b)}
    if(madeAt(b)==='tools'&&spare(d,'ore')&&spare(d,'wood')&&!c.full('tools')){
     yield* c.act(q,'hammer',b.kind==='room'?10:5,b)
-    if(spare(d,'wood')&&spare(d,'ore')&&exchange(store(w,h),{ore:1,wood:1},{tools:1})){
+    if(spare(d,'wood')&&spare(d,'ore')&&exchange(store(w,h),townTools.cost,{[townTools.key]:townTools.n})){
      yield* c.rest(q,6);return
     }
    }
@@ -427,7 +505,8 @@ function open(world,h){
    while(trip.at)yield now()+1
   }
   for(;;){
-   if(q.order){const o=q.order;delete q.order;const n=c.trees?.find(n=>n.id===o)||nearbyGrove(source,q.x,q.z,60).find(n=>n.id===o);if(n&&!v.felled[n.id]){yield* n.type==='tree'?c.fell(q,n):c.break(q,n);continue}}
+   if(q.haul&&partOf(now())==='work'){yield* deliver(q);continue}
+   if(q.order&&!q.haul){const o=q.order;delete q.order;const n=c.trees?.find(n=>n.id===o)||nearbyGrove(source,q.x,q.z,60).find(n=>n.id===o);if(n&&!v.felled[n.id]){yield* n.type==='tree'?c.fell(q,n):c.break(q,n);continue}}
    const part=partOf(now());delete q.in
    if(part==='night'){yield* night(q);continue}
    if(part==='evening'){yield* evening(q);continue}
@@ -435,8 +514,11 @@ function open(world,h){
    const b=q.j&&c.near().find(b=>b.id===q.j&&b.done)
    if(q.j&&!b){q.j=0;c.dirty.add(q)}
    if(b&&b.kind!=='watchtower'&&random()<.16){const plain=c.near().find(b=>b.up&&!c.refused.has('b'+b.id));if(plain){yield* finish(q,plain);continue}}
-   const site=b&&b.kind!=='watchtower'&&random()<.12&&c.near().find(b=>!b.done&&afford(b)&&(b.total-b.count)>(c.coming.get(b.id)||0))
-   if(b&&!site){const mates=d.folk.filter(o=>o.j===b.id);yield* trades[roleOf(b).job](q,b,mates.indexOf(q))}else yield* helping(q)
+   // A first yard can employ both settlers. When no helper is free,
+   // one worker finishes the next funded blueprint before starting a load.
+   const site=b&&b.kind!=='watchtower'&&c.near().some(s=>!s.done&&afford(s)&&s.total-s.count>(c.coming.get(s.id)||0)&&!c.refused.has('b'+s.id))
+   const lends=site&&(random()<.12||(!d.folk.some(o=>!o.j)&&d.folk.find(o=>!o.haul&&o.a!=='aboard'&&c.near().some(s=>s.id===o.j&&s.kind!=='watchtower'))===q))
+   if(b&&!lends){const mates=d.folk.filter(o=>o.j===b.id);yield* trades[roleOf(b).job](q,b,mates.indexOf(q))}else yield* helping(q)
    if(random()<.08)yield* c.rest(q,5)
   }
  }
@@ -525,7 +607,7 @@ function settle(world,c){
  for(const b of homes){let room=roleOf(b).beds-d.folk.filter(q=>q.h===b.id).length;for(const q of d.folk)if(room>0&&!q.h){q.h=b.id;room--;c.dirty.add(q)}}
  const slots=slotsOf(c.near(),d.folk),free=d.folk.filter(q=>!q.j&&!q.own)
  for(const s of slots)for(let i=s.has.length;i<s.most&&free.length>(d.folk.length>3?1:0);i++){
-  const fit={fisher:'angler',grower:'green',woodcutter:'strong',mason:'strong',cook:'cheery',trader:'curious'}[s.job],k=max(0,free.findIndex(q=>q.t===fit)),[q]=free.splice(k,1);q.j=s.b.id;c.dirty.add(q)
+  const fit={fisher:'angler',grower:'green',woodcutter:'strong',miner:'strong',mason:'strong',cook:'cheery',trader:'curious'}[s.job],k=max(0,free.findIndex(q=>q.t===fit)),[q]=free.splice(k,1);q.j=s.b.id;c.dirty.add(q)
  }
 }
 function grant(world,c,q){
@@ -639,7 +721,9 @@ export function holdAction(world,p,a){
  if(a.op==='makes'){
   const b=v.builds.find(b=>b.id===a.b&&b.done&&holdOf(world,b)===h)
   if(!b||typeof a.k!=='string')return
-  const error=makeError(b.kind,a.k,layOfLand(world.atlas,b.x,b.z))
+  const error=makeError(b.kind,a.k,layOfLand(world.atlas,b.x,b.z))||
+   locked(w.workshop,batch(b.kind,a.k))||
+   (specialists[b.kind]?.includes(a.k)&&localError(b.kind,a.k,resourcesAt(world.atlas,b,h,v,w.time)))
   if(error)return world.msg(error,'',p.id)
   b.makes=a.k;return
  }

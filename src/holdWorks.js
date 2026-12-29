@@ -300,6 +300,71 @@ const make={
   for(let i=0;i<4;i++){const z=1.45+i*.24;trunk(m,[-2.25,g(-1.4,z)+.13+(i===3?.2:0),i===3?1.7:z],[-.35,g(-1.4,z)+.13+(i===3?.2:0),i===3?1.72:z],.125,rnd)}
   m.put('hatchet',x1,base+1.35,z1+.1,0,1.2,null,.1);m.put('bucket',1.95,g(1.95,.1),.1,.3,.9);m.put('grindstone',2.0,g(2,1.2),1.35,PI/2,.72)
  },
+ mine(m,g,rnd){
+  // Twin trestles, a sheave, hoisting cable and a sloped sorting screen.
+  const x=-1.25,z=-.65,y=g(x,z)
+  rubble(m,x,y-.33,z,2.4,.53,2.57,rnd)
+  m.box('plain',0x1c1612,x,y+.2,z,1.42,.06,1.75)
+  for(const s of sides){
+   const X=x+s*.94
+   for(const f of sides){
+    const Z=z+f*1.17
+    m.beam('oak',ash,[X,g(X,Z)-.3,Z],[X,y+4.1,z+f*.31],.21,.23)
+    m.beam('oak',dark,[X,y+2.8,z+f*.56],[X,y+.34,z-f*1.04],.1,.14)
+    m.beam('oak',old,[X,y+.28,Z],[X,y+.28,z],.24,.24)
+   }
+   for(const j of [1,2,3])m.box('oak',old,X,y+j,z,.26,.17,2.62-j*.41)
+   m.box('oak',old,x,y+3.94,z+s*.42,2.58,.19,.18)
+   m.box('oak',raw,x,y+.26,z+s*1.06,2.12,.2,.22)
+  }
+  gable(m,x,z,2.7,1.62,y+4.09,.62,rnd)
+  m.beam('plain',iron,[x-1.24,y+3.3,z],[x+1.23,y+3.3,z],.09)
+  for(const d of [-.11,.11]){
+   const circle=Array.from({length:25},(_,i)=>[x+d,y+3.3+cos(i*tau/24)*.51,z+sin(i*tau/24)*.51])
+   m.tube('plain',iron,circle,.046,7)
+   for(let i=0;i<12;i++)m.beam('oak',ash,[x+d,y+3.3,z],circle[2*i],.04)
+  }
+  m.cord([[x,y+1.65,z+.51],[x,y+3.33,z+.51],[x,y+3.8,z],[x,y+3.3,z-.5],[x,g(x,z)+.4,z-1]],.026)
+  m.put('block',x,y+1.6,z+.51,0,1)
+  for(const s of sides)m.cord([[x,y+1.64,z+.51],[x+s*.4,y+1.07,z+.51]],.02)
+  m.round('oak',old,x,y+.58,z+.51,.32,.53,.43,12)
+  for(const h of [.63,1.02])m.round('plain',iron,x,y+h,z+.51,.33+.21*(h-.58),.052)
+  m.lamp(x+1.08,y+2.78,z+.67,1.12,{glow:6})
+  const H=g(1.56,-1)
+  for(let i=0;i<11;i++)m.beam('oak',ash,[.75+i*.15,H+1.34,-1.75],[.75+i*.15,H+.64,-.24],.105)
+  for(const s of sides){
+   const u=1.5+s*.87
+   m.beam('oak',old,[u,H+1.38,-1.8],[u,H+.7,-.2],.15,.31)
+   for(const f of sides)m.box('oak',dark,u,H+.32+f*.14,-1-f*.7,.14,1.4+f*.55,.18)
+  }
+  for(let i=0;i<22;i++){
+   const t=rnd(),r=.06+rnd()*.095
+   m.facets('rock',pick([0xbb7a45,0x693729,0x85725b,0x514641],rnd),.86+rnd()*1.3,H+1.4-t*.65,-1.7+t*1.39,r,r,r*.63,6)
+  }
+  m.put('wheelbarrow',1.48,g(1.5,1.1),1.08,PI/2,.9)
+ },
+ smelter(m,g,rnd){
+  const x=-1.4,z=-.68,y=g(x,z)
+  rubble(m,x,y-.28,z,2.05,1.61,2,rnd)
+  for(let i=0;i<16;i++){
+   const r=.9-Math.min(i,12)*.045
+   m.round('rock',i%2?0x954d35:0x874531,x,y+1.3+i*.18,z,r,.179,r-.04,12)
+   if(i%4===0)m.round('plain',iron,x,y+1.3+i*.18,z,r+.019,.065,r+.02,12)
+  }
+  m.round('rock',old,x,y+4.15,z,.49,.2,.48,12)
+  m.round('plain',0x251914,x,y+4.34,z,.31,.02)
+  m.box('plain',0x150f0b,x,y+.41,z+1.015,1.05,.78,.1)
+  m.box('plain',iron,x,y+1.23,z+1.06,1.56,.14,.22)
+  for(const f of sides)m.box('rock',clay,x+.63*f,y+.35,z+1.06,.23,.86,.26)
+  m.put('embers',x,y+.43,z+1.13,0,[.9,.65,.72]);m.fire(x,y+.47,z+1.12,.8,.55,{n:7})
+  m.effect('halo',x,y+.74,z+1.17,1.35,.86)
+  const H=g(1.37,-1)
+  for(const f of sides)for(const s of sides)m.box('oak',old,1.37+s*1.06,H+.25,-1+.55*f,.16,1.22,.16)
+  m.box('oak',ash,1.37,H+.85,-1,2.48,.18,1.46)
+  for(let i=0;i<3;i++)for(let j=0;j<5-i;j++)m.box('plain',i===1?0x93877a:0x6a6160,.62+j*.22+i*.11,H+.94+i*.13,-1,.218,.128,.75)
+  m.put('hammer',2,H+.95,-.86,.37,1.2,null,-PI/2)
+  m.put('woodpile',1.44,g(1.45,1.25),1.25,0,.68)
+ },
  masonry(m,g,rnd){
   const y=g(-1.5,-1)
   // Squared blocks on skids, sorted by size.
