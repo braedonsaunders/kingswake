@@ -14,15 +14,16 @@ test('metrics accepts direct local connections only',()=>{
 })
 
 test('six separate regions including cold start, action replies and repeated joins',async t=>{
- const m=await load(6,11)
+ // Just over 200 clock samples. Include the first tick in both budgets.
+ const m=await load(6,21)
  const {tick,late,actions,bytes,checks}=m
  t.diagnostic(JSON.stringify({tick,late,actions,bytes,checks}))
  assert.doesNotMatch(JSON.stringify(m),/Load [0-9]/i)
  for(const key of ['camp','attack','shots','build','car','horse','plane','traffic'])assert.ok(checks.includes(key),key)
- assert.ok(m.flight>600&&m.flight<700,'flight '+m.flight)
+ assert.ok(m.flight>1200&&m.flight<1300,'flight '+m.flight)
  assert.equal(m.over50,0)
  assert.ok(m.joins.n>=12&&actions.n>=30)
- assert.ok(tick.n>=101&&m.loop.n&&m.memory.rss&&m.bytesPerSecond.n)
+ assert.ok(tick.n>=201&&m.loop.n&&m.memory.rss&&m.bytesPerSecond.n)
  assert.ok(bytes.every(n=>n>0&&n<16000))
  // CI also runs on shared machines and small container cores.
  const scale=process.env.KINGSWAKE_STRICT==='1'?1:4
