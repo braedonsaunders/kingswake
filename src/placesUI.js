@@ -125,7 +125,8 @@ export function makeAnnouncer(g){
    for(let i=queue.length-1;i>=0;i--)if(queue[i].kind===kinds.bay)queue.splice(i,1)
    if(shown?.kind===kinds.bay){until=0;shown=null;el.classList.remove('on');document.body.classList.remove('titled')}
   }
-  const busy=g.angling?.active||g.fight||g.aim||Object.values(g.w?.province?.tracks||{}).some(e=>e.warn&&e.target===g.p?.id)||g.halls?.free||g.wounds?.on||g.mode==='nav'&&(g.helm?.combat||g.p?.race||g.p?.ship?.lost),pressing=busy&&queue.findIndex(o=>o.urgent)
+  const at=g.walker||g.p?.ship,combating=!!(g.fight||g.feedback&&(g.feedback.kind==='hurt'||g.feedback.kind==='crack')&&g.clock-g.feedback.time<4||at&&g.w?.province?.enemies?.some(e=>e.hp>0&&!e.calm&&e.target===g.p?.id&&Math.hypot(e.x-at.x,e.z-at.z)<48))
+  const busy=g.angling?.active||combating||g.aim||Object.values(g.w?.province?.tracks||{}).some(e=>e.warn&&e.target===g.p?.id)||g.halls?.free||g.wounds?.on||g.mode==='nav'&&(g.helm?.combat||g.p?.race||g.p?.ship?.lost),pressing=busy&&queue.findIndex(o=>o.urgent)
   if(pressing>0)queue.unshift(...queue.splice(pressing,1))
   if(busy&&!(shown?.urgent)&&!(pressing>=0)){if(el.classList.contains('on')){el.classList.remove('on');document.body.classList.remove('titled');until=performance.now()+900}shown=null;return}
   visit()

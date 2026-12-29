@@ -7,6 +7,7 @@ import {flies,floats,passage,passing} from '../shared/flush.js'
 import {makeHeron,makeEagle} from './wildfowl.js'
 import {herds,herdById,roam,perchHeight,activeHerd,creatures,habitat,roomForAnimal} from '../shared/wildlife.js'
 import {nearbyGrove} from '../shared/grove.js'
+import {walled} from './sightline.js'
 
 const {sin,cos,PI,hypot,atan2,min,max,abs}=Math
 const wrap=a=>atan2(sin(a),cos(a))
@@ -280,18 +281,26 @@ export function makeWildlife(scene,chart,g,quality,palette){
    }
   }
  }
- // Seen properly: close by for a moment, or held in the glass.
+ // Seen properly: close by, unobstructed and in view, never during a fight.
  function spot(h,x,y,z,d,camera,dt){
-  if(['menu','loading','dialog'].includes(g.mode)||g.opening?.quiet)return
-  if(g.p.beasts?.includes(h.kind)||d>(g.scope?.on?700:24))return
-  const v=new T.Vector3(x,y+(creatures[h.kind].wet?.21:.56),z).project(camera)
-  if(abs(v.z)>1||abs(v.x)>(g.scope?.on?.25:.75)||abs(v.y)>.8)return
+  if(['menu','loading','dialog'].includes(g.mode)||g.opening?.quiet||g.fight||g.wounds?.on||g.mode==='nav'&&g.helm?.combat)return
+  const at=g.walker||g.p?.ship
+  if(at&&g.w?.province?.enemies?.some(e=>e.hp>0&&!e.calm&&e.target===g.p?.id&&hypot(e.x-at.x,e.z-at.z)<48))return
+  const scope=!!g.scope?.on
+  if(g.p.beasts?.includes(h.kind)||d>(scope?700:20))return
+  const target=new T.Vector3(x,y+(creatures[h.kind].wet?.21:.56),z)
+  const v=target.clone().project(camera)
+  if(v.z<0||v.z>1||abs(v.x)>(scope?.25:.66)||abs(v.y)>(scope?.35:.7))return
+  const dir=target.clone().sub(camera.position),dist=dir.length()
+  if(dist>.5&&chart.ray?.(camera.position,dir,dist-.35))return
+  const town=g.townAt?.()
+  if(town&&walled(town,camera.position,target))return
   // Members of the same flock count only once in a frame.
   const prev=seen.get(h.kind)
   if(prev?.at===clock)return
   const t=(prev&&clock-prev.at<.26&&clock>prev.at?prev.t:0)+dt
   seen.set(h.kind,{t,at:clock})
-  if(t>.8&&t-dt<=.8)g.report?.('spot',{herd:h.id});else if(t>3)seen.delete(h.kind)
+  if(t>.8&&t-dt<=.8)g.report?.('spot',{herd:h.id,scope});else if(t>3)seen.delete(h.kind)
  }
 }
 export {dressBeasts}

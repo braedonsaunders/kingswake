@@ -188,3 +188,44 @@ test('after a kill a returning loon surfaces and a mallard lands on its route',(
   assert.ok(Math.hypot(last.x,last.y,last.z)<.001)
  }
 })
+
+test('first sightings require an unobstructed nearby animal in view and never fire during a fight',()=>{
+ const world=new World(),p=world.add('spotter','Wren'),g=world.marches
+ world.w.time=640
+ const town=district(a,a.ports[0]),inn=town.lots.find(l=>l.room)
+ const inside=town.world(inn.x,inn.z),h=herds(a,a.ports[0].landX,a.ports[0].landZ,200).find(h=>h.kind==='mallard')
+ const q=roam(a,h,0,640)
+ const reported=[]
+ const client={clock:1,mode:'play',players:[p],p,w:world.w,walker:{x:inside.x,y:inn.y,z:inside.z},townAt:()=>town,report:(t,d)=>reported.push([t,d])}
+ const wild=makeWildlife(new T.Scene(),g.t,client,'low',new Proxy({},{get:()=>({name:'plain'})}))
+ const camera=new T.PerspectiveCamera(65,16/9,.1,500)
+ // Place camera inside the inn facing straight through the wall at the mallard
+ camera.position.set(inside.x,inn.y+1.6,inside.z);camera.lookAt(q.x,.3,q.z);camera.updateMatrixWorld()
+ // Move mallard close enough (15 m) along the ray outside the wall
+ const dx=q.x-inside.x,dz=q.z-inside.z,L=Math.hypot(dx,dz)||1
+ client.walker.x=q.x-dx/L*15;client.walker.z=q.z-dz/L*15
+ // First verify a wall blocks sighting
+ const blocked={clock:1,mode:'play',players:[p],p,w:world.w,walker:{x:inside.x,y:inn.y,z:inside.z},townAt:()=>town,report:(t,d)=>reported.push([t,d])}
+ // Use a sheep near the inn wall or place camera inside inn with duck 15m outside
+ const w2=makeWildlife(new T.Scene(),{...g.t,ray:(o,dir,dist)=>dist>5},blocked,'low',new Proxy({},{get:()=>({name:'plain'})}))
+ blocked.walker={x:q.x,y:1,z:q.z+12}
+ camera.position.set(q.x,2.6,q.z+12);camera.lookAt(q.x,.3,q.z);camera.updateMatrixWorld()
+ for(let i=0;i<15;i++){blocked.clock+=.1;w2.update(.1,camera)}
+ assert.equal(reported.length,0,'terrain or wall in the way must block sighting')
+ // During a fight, even unobstructed nearby animal must not trigger a sighting
+ const fighting={clock:1,mode:'play',fight:true,players:[p],p,w:world.w,walker:{x:q.x,y:1,z:q.z+12},report:(t,d)=>reported.push([t,d])}
+ const w3=makeWildlife(new T.Scene(),{...g.t,ray:()=>false},fighting,'low',new Proxy({},{get:()=>({name:'plain'})}))
+ for(let i=0;i<15;i++){fighting.clock+=.1;w3.update(.1,camera)}
+ assert.equal(reported.length,0,'fight must suppress sighting')
+ // Unobstructed, near, in view, out of fight -> counts!
+ fighting.fight=false
+ for(let i=0;i<15;i++){fighting.clock+=.1;w3.update(.1,camera)}
+ assert.ok(reported.length>=1,'clear nearby sighting should count')
+ // Standing inside an inn with a wall between camera and animal must also block sighting
+ const wallRep=[]
+ const inInn={clock:1,mode:'play',players:[p],p,w:world.w,walker:{x:inside.x,y:inn.y,z:inside.z},townAt:()=>town,report:(t,d)=>wallRep.push([t,d])}
+ const w4=makeWildlife(new T.Scene(),{...g.t,ray:()=>false},inInn,'low',new Proxy({},{get:()=>({name:'plain'})}))
+ camera.position.set(inside.x,inn.y+1.6,inside.z);camera.lookAt(q.x,.3,q.z);camera.updateMatrixWorld()
+ for(let i=0;i<15;i++){inInn.clock+=.1;w4.update(.1,camera)}
+ assert.equal(wallRep.length,0,'inn wall must block sighting')
+})

@@ -206,10 +206,10 @@ export function siteAction(world,p,a){
 // A creature goes in the book when somebody has really been near enough to see it.
 export function spotBeast(world,p,a){
  const q=p.travel||(p.ship?.active?p.ship:null),h=q&&typeof a.herd==='string'&&herdById(world.atlas,a.herd)
- if(!h||p.beasts.includes(h.kind)||!activeHerd(h,world.w))return
+ if(!h||p.beasts.includes(h.kind)||!activeHerd(h,world.w)||p.travel&&roadThreat(world.w,p.travel))return
  // Reconstruct the walk from the survey. The glass sees 700 m.
  // Allow for a dash away from the player or the arc of a bird in flight.
- const reach=h.kind==='eagle'?1100:h.kind==='heron'?930:765
+ const reach=a.scope===false?40:h.kind==='eagle'?1100:h.kind==='heron'?930:765
  let found=false
  for(let k=0;k<h.n;k++){
   const id=h.id+'/'+k,v=world.w.province
