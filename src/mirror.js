@@ -6,6 +6,7 @@ import {hatFor} from './hats.js'
 import {makeStage} from './mirrorStage.js'
 import {dyeSleeve} from './props.js'
 import {paintCards} from './wearCards.js'
+import {asset} from './asset.js'
 import './mirror.css'
 // Seeing oneself: a room with a painted lake in it, where one may be taller,
 // broader, older, somebody else altogether, and try on everything in the chest.
@@ -17,7 +18,7 @@ const builds=[['Slim',{weight:-.6,muscle:-.1}],['Average',{}],['Athletic',{weigh
 const slots={top:['Shirts & tops'],legs:['Trousers','Skirts & trousers'],whole:['Suits','Dresses & suits'],over:['Coats & more'],feet:['Boots & shoes']}
 const hatNames={felt:'Felt hat',straw:'Straw hat',tricorne:'Tricorne',topper:'Top hat',tuque:'Tuque',bonnet:'Flat cap',peaked:'Peaked cap',souwester:'Sou’wester',fur:'Fur hat',kettle:'Iron hat'},dyedHats=['felt','bonnet','tuque']
 const views={body:{y:.95,h:2.2},face:{y:1.66,h:.5},hair:{y:1.62,h:.72},top:{y:1.2,h:1.25},legs:{y:.62,h:1.5},whole:{y:.92,h:2.1},over:{y:1.05,h:1.6},feet:{y:.24,h:.8}}
-const wears=Object.keys(wardrobe),cell=(sheet,i,n)=>`background-image:url(/folk/${sheet}.webp);background-position:${i%n[0]/(n[0]-1)*100}% ${floor(i/n[0])/(n[1]-1)*100}%;background-size:${n[0]*100}% ${n[1]*100}%`
+const wears=Object.keys(wardrobe),cell=(sheet,i,n)=>`background-image:url(${asset(`/folk/${sheet}.webp`)});background-position:${i%n[0]/(n[0]-1)*100}% ${floor(i/n[0])/(n[1]-1)*100}%;background-size:${n[0]*100}% ${n[1]*100}%`
 export const sheets={faces:[10,6]}
 export const portrait=id=>cell('faces',faces.findIndex(f=>f.id===id),sheets.faces)
 // The dye of whatever comes to the wrist: the coat, or else the shirt.

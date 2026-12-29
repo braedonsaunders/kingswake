@@ -4,6 +4,7 @@ import {sunShadow,lightData} from './light.js'
 import {skin} from './surfaces.js'
 import {piece,stock} from './props.js'
 import {watchFrom} from './figures.js'
+import {asset} from './asset.js'
 // The room behind the photographer's: a floor, a painted lake to stand in front
 // of, and a trunk of clothes. Nothing of the world outside is drawn while
 // somebody is in it, so it keeps up with whoever is trying things on.
@@ -20,7 +21,7 @@ export function makeStage(){
  for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i)+1.8,foot=max(0,.5-y);p.setXYZ(i,-x,y<.5?y+foot*foot*.4:y,2.5-foot*foot*2.1-.02*Math.sin(x*3.1+y*.6))}
  cloth.computeVertexNormals()
  const canvas=new T.MeshStandardMaterial({name:'Painted canvas',color:0x6f6a60,roughness:1,side:T.DoubleSide}),lake=new T.Mesh(cloth,canvas);scene.add(lake)
- new T.TextureLoader().load('/art/kingswake.webp',t=>{t.colorSpace=T.SRGBColorSpace;t.anisotropy=4;canvas.map=t;canvas.color.setHex(0x6f695e);canvas.needsUpdate=true})
+ new T.TextureLoader().load(asset('/art/kingswake.webp'),t=>{t.colorSpace=T.SRGBColorSpace;t.anisotropy=4;canvas.map=t;canvas.color.setHex(0x6f695e);canvas.needsUpdate=true})
  const goods=stock([piece('chest',1.28,0,.95,-2.75,1),piece('stool',-1.3,0,.75,.4,1),piece('lantern',-1.3,.44,.75,.3,.8),piece('sack',1.75,0,1.35,.5,.8)]);goods.traverse(o=>{o.castShadow=true});scene.add(goods)
  let film,cast,look={y:.95,h:2.15,x:0},w=0,h=0
  function size(r){
