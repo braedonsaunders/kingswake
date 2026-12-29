@@ -105,7 +105,7 @@
 #navy.nv-lost::after{content:'';position:absolute;inset:0;background:#02090c;opacity:0;animation:nv-under 9.6s linear forwards;pointer-events:none}
 @keyframes nv-under{0%,89%{opacity:0}99%,100%{opacity:1}}
 #navy.nv-sailing.nv-hurt{box-shadow:inset 0 0 95px #bd411caa}
-#navy .nv-nav{right:2.2%;top:3.1%;background:#07161ba1}
+#navy .nv-nav{right:2.2%;top:3.1%;background:#07161ba1;max-width:calc(37% - 20px);display:flex;justify-content:flex-end;flex-wrap:wrap}
 #nv-crew{left:2.5%;top:calc(3.2% + 84px);display:grid;gap:4px;justify-items:start;pointer-events:auto}
 #nv-crew button,#nv-crew span{padding:4px 13px!important;background:linear-gradient(90deg,#031013ad,#0310130d);border-left:2px solid #8fe6cc;color:#d5f3ea;font-size:15px;text-shadow:0 1px 3px #000}
 #nv-crew .ask{color:#ffe0a8;border-color:var(--brass);animation:nv-ask 1.3s ease-in-out infinite alternate}
@@ -137,6 +137,7 @@
 #nv-mapbox{right:2.6%;bottom:max(22%,186px);text-align:center}
 #navy #nv-mapbox button{position:relative;width:clamp(122px,11vw,185px);height:clamp(122px,11vw,185px);aspect-ratio:1;border:1px solid var(--brass);border-radius:50%;padding:3px;background:#071419da;box-shadow:0 0 0 3px #0410127a,0 3px 8px #0006}
 #nv-dial{border-radius:50%;opacity:.95}
+@media(max-width:1419px){#navy .nv-nav button{padding-inline:6px;font-size:15px}}
 #nv-mapbox span{position:absolute;top:calc(100% + 7px);left:50%;transform:translateX(-50%);line-height:20px;font-size:15px;white-space:nowrap}
 #nv-sail{bottom:5%;right:2.7%;text-align:right}
 #nv-sail b{font:500 25px var(--title)}
