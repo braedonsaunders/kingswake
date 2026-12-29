@@ -12,7 +12,7 @@ import {dens} from '../shared/clearings.js'
 import {landPlaces} from '../shared/landPlaces.js'
 import {
  BUILDINGS,BUILDING_TYPES,PROP_TYPES,BEAST_KINDS,
- planPlace,seatSite,personAt,settlePeople,hourOf
+ planPlace,seatSite,personAt,settlePeople,hourOf,poseOf,toolOf,routePoints,siteShaken,SHOT_MEMORY
 } from '../shared/settle/kit.js'
 import {validatePlaces} from '../tools/settle.mjs'
 
@@ -35,6 +35,7 @@ function sampleVillage(over={}){
   ],
   props:[
    {id:'well',type:'well',x:-6,z:6},
+   {type:'fire',x:4,z:4},
    {type:'woodpile',x:10,z:2,a:.2},
    {type:'canoe',x:-10,z:14,a:1.1}
   ],
@@ -129,23 +130,70 @@ test('People move across day stations, shelter in rain and hide in closed homes 
  // 07:12 (time=100 -> hour=7.2): Marta at well, Henri at open inn.
  const t7=100,t10=400,t23=1700
  assert.ok(Math.abs(hourOf(t7)-7.2)<.05)
- const m7=personAt(s,marta,t7,{rain:0})
- const m10=personAt(s,marta,t10,{rain:0})
- assert.ok(Math.hypot(m7.x-(-6),m7.z-6)<2.5,'Marta at well in morning')
+ const m7=personAt(s,marta,t7,{rain:0,storm:0})
+ const m10=personAt(s,marta,t10,{rain:0,storm:0})
+ assert.ok(Math.hypot(m7.x-(-6),m7.z-6)<9,'Marta near well or on adjacent path in morning')
  assert.ok(Math.hypot(m10.x-0,m10.z-(-8))<3,'Marta inside store by 10am')
- // Heavy rain at 07:12 drives Marta home into open store.
- const mRain=personAt(s,marta,t7,{rain:.9})
+ // Heavy rain or storm at 07:12 drives Marta home into open store.
+ const mRain=personAt(s,marta,t7,{rain:.9,storm:0})
  assert.equal(mRain.indoors,true)
  assert.equal(mRain.hidden,false)
+ const mStorm=personAt(s,marta,t7,{rain:0,storm:.75})
+ assert.equal(mStorm.indoors,true)
  // At 23:12: Henri sleeps inside closed cabin -> hidden; Marta inside open store -> visible.
- const hNight=personAt(s,henri,t23,{rain:0})
- const mNight=personAt(s,marta,t23,{rain:0})
+ const hNight=personAt(s,henri,t23,{rain:0,storm:0})
+ const mNight=personAt(s,marta,t23,{rain:0,storm:0})
  assert.equal(hNight.hidden,true)
  assert.equal(mNight.hidden,false)
- const folkNight=settlePeople(s,()=>0,t23,{rain:0})
+ const folkNight=settlePeople(s,()=>0,t23,{rain:0,storm:0})
  assert.deepEqual(folkNight.map(f=>f.id),['marta'])
  siteById.set(s.id,s)
  try{const tr=sitePeople(s.id,()=>0,{time:t10});assert.equal(tr.length,2)}finally{siteById.delete(s.id)}
+})
+
+test('Smooth walking along paths, hand work poses/tools, ambient sounds and gunfire memory',()=>{
+ const p=sampleVillage()
+ const s=planPlace(p)
+ seatSite(s,()=>5)
+ const marta=p.people[0],henri=p.people[1]
+ // At 09:00 + 4s (world time 284 -> hour 9.04), Marta is walking smoothly from well to store.
+ const walkMid=personAt(s,marta,284,{rain:0,storm:0})
+ assert.equal(walkMid.moving,true)
+ assert.equal(walkMid.hidden,false)
+ // Path router uses village paths for points across the village.
+ const pts=routePoints(s,{x:-14,z:4},{x:14,z:4})
+ assert.ok(pts.length>=2)
+ // At 22:00 + 5s (world time 1585), Henri walks from inn toward closed cabin before hiding.
+ const henriWalk=personAt(s,henri,1585,{rain:0,storm:0})
+ assert.equal(henriWalk.moving,true)
+ assert.equal(henriWalk.hidden,false)
+ // Hand activities map to errand acts and held tools.
+ assert.equal(poseOf('chops firewood'),'chop')
+ assert.equal(toolOf('chops firewood'),'axe')
+ assert.equal(poseOf('hammers horseshoes'),'hammer')
+ assert.equal(toolOf('hammers horseshoes'),'hammer')
+ assert.equal(poseOf('saws pine boards'),'saw')
+ assert.equal(toolOf('saws pine boards'),'saw')
+ assert.equal(poseOf('weeds turnip garden'),'hoe')
+ assert.equal(toolOf('weeds turnip garden'),'hoe')
+ assert.equal(poseOf('draws well water'),'draw')
+ assert.equal(toolOf('draws well water'),'bucket')
+ assert.equal(poseOf('sweeps porch'),'sweep')
+ assert.equal(toolOf('sweeps porch'),'broom')
+ assert.equal(poseOf('keeps the ledger'),'read')
+ assert.equal(toolOf('keeps the ledger'),'books')
+ // Spatial ambient sounds include fire crackle and daytime village murmur.
+ assert.ok(s.sounds.some(q=>q.key==='fire'))
+ assert.ok(s.sounds.some(q=>q.key==='crowd'&&q.when==='day'))
+ // Gunfire memory triggers shaken dialog node and expires after SHOT_MEMORY.
+ const w={time:500,province:{sites:{state:{'birch-bend.shot':480}},casualties:{}}}
+ assert.equal(siteShaken('birch-bend',w),true)
+ const mMark=s.marks.find(m=>m.id==='marta')
+ assert.ok(mMark.talk.nodes.shaken,'shaken dialog opener exists')
+ assert.equal(mMark.talk.nodes.shaken.when({},w),true)
+ w.time=480+SHOT_MEMORY+5
+ assert.equal(siteShaken('birch-bend',w),false)
+ assert.equal(mMark.talk.nodes.shaken.when({},w),false)
 })
 
 test('Server trade, inn bed and per-traveller finds work end to end',()=>{

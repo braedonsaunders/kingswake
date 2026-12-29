@@ -81,9 +81,31 @@ export function buildingSpec(b){
 const seedOf=str=>Array.from(String(str||'')).reduce((n,c)=>(n*31+c.charCodeAt(0))%65521,7)
 const dyes=[0x79423a,0x315f65,0x975729,0x3a5844,0x654560,0x405877,0x88492c,0x5a4c3b]
 const goodLabel=k=>k==='gold'?'crowns':(cargoNames[k]||k)
+const SHAKEN_LINES=[
+ 'Keep that iron put away. Folks here are still jumpy after that shot.',
+ 'Easy with that gun. Nobody here wants trouble.',
+ 'That shot rattled half the roofs in the place. What do you want?',
+ 'Put the weapon down first. We remember who was firing here.'
+]
+export const SHOT_MEMORY=900
 
 // Clock hour 0..24 matching shared/season.js (world time 0 = 06:12 am).
 export const hourOf=time=>((((time||0)+620)%2400)+2400)%2400/100
+
+// True when gunfire or violence happened at this settlement recently.
+export function siteShaken(placeId,w){
+ if(!w||!placeId)return false
+ const shot=w.province?.sites?.state?.[placeId+'.shot']
+ if(shot!=null&&w.time-shot>=0&&w.time-shot<SHOT_MEMORY)return true
+ const book=w.province?.casualties
+ if(book){
+  const prefix=placeId+'.'
+  for(const [k,c] of Object.entries(book)){
+   if(k.startsWith(prefix)&&((c.alarm||0)>w.time||(c.back||0)>w.time||(c.at!=null&&w.time-c.at<SHOT_MEMORY)))return true
+  }
+ }
+ return false
+}
 
 // Map a person's sex, age and trade to a figure archetype in src/figures.js.
 export function roleOf(p){
@@ -103,21 +125,138 @@ export function roleOf(p){
  return old?'elder':'rover'
 }
 
-// Map a free-text daily activity into a figure pose or errand act.
+// Map a free-text daily activity into a figure pose or src/errands.js act.
 export function poseOf(act=''){
  const s=String(act||'').toLowerCase()
  if(!s)return undefined
- if(/sit|rest|smoke|whittle|knit|watch|wait|drink|eat/.test(s))return 'sit'
- if(/fiddle|violin|play/.test(s))return 'fiddle'
+ if(/chop|split|axe|log|fell|firewood/.test(s))return 'chop'
+ if(/hammer|smith|forge|anvil|shoe|nail|build|carp|coop|wright|caulk/.test(s))return 'hammer'
+ if(/saw|plank|board|lumber/.test(s))return 'saw'
+ if(/dig|ditch|grave|spade|shovel/.test(s))return 'dig'
+ if(/hoe|garden|weed|plant|turnip|potato|patch/.test(s))return 'hoe'
+ if(/reap|hay|scythe|mow|harvest/.test(s))return 'reap'
+ if(/sweep|clean|broom/.test(s))return 'sweep'
+ if(/stir|cook|boil|brew|kettle|soup|syrup|sap|sugar|bake/.test(s))return 'stir'
+ if(/well|water|bucket|pump|wash|draw/.test(s))return 'draw'
+ if(/fish|angle|cast|rod/.test(s))return 'angle'
+ if(/peg|laundry|washing|hang/.test(s))return 'peg'
+ if(/fiddle|violin/.test(s))return 'fiddle'
  if(/lute|guitar|banjo/.test(s))return 'lute'
- if(/sing/.test(s))return 'sing'
- if(/read|write|tally|keep|book|teach|letter|ledger/.test(s))return 'read'
- if(/warm|fire|hearth|kettle|cook|stir|boil|brew|smoke/.test(s))return 'tend'
- if(/well|water|bucket|pump|wash/.test(s))return 'draw'
- if(/mend|net|fish|garden|weed|tend|feed|milk|shoe|smith|forge|hammer|saw|chop|split|build|carp|plane|pack|sort|clean|sweep/.test(s))return 'tend'
+ if(/sing|hymn|choir/.test(s))return 'sing'
+ if(/read|write|tally|keep|book|teach|letter|ledger|telegraph|post|count|clerk/.test(s))return 'read'
+ if(/drink|ale|tea|coffee|mug|tankard/.test(s))return 'sup'
+ if(/sit|rest|whittle|knit|eat|supper|meal|wait/.test(s))return 'sit'
+ if(/warm|fire|hearth|smoke|stove/.test(s))return 'warm'
+ if(/watch|lookout|scan|horizon|guard|spy/.test(s))return 'gaze'
+ if(/mend|net|patch|sew|stitch|rope|line|sharpen/.test(s))return 'mend'
+ if(/tend|feed|milk|herd|hen|duck|beast|horse|cow|sheep|goat|pig|trap|hide|pack|sort|mill|grind/.test(s))return 'tend'
+ if(/browse|shop|sell|trade|market|store|counter|bar|inn|host/.test(s))return 'browse'
  if(/lean|porch|idle|chat|gossip/.test(s))return 'lean'
- if(/browse|shop|sell|trade|market/.test(s))return 'browse'
  return undefined
+}
+
+// Held tool from src/throng.js grips matching a villager's current activity.
+export function toolOf(act='',pose){
+ const p=pose??poseOf(act)
+ if(p==='chop')return 'axe'
+ if(p==='hammer')return 'hammer'
+ if(p==='saw')return 'saw'
+ if(p==='dig')return 'spade'
+ if(p==='hoe')return 'hoe'
+ if(p==='reap')return 'scythe'
+ if(p==='sweep')return 'broom'
+ if(p==='stir')return 'pan'
+ if(p==='draw')return 'bucket'
+ if(p==='angle')return 'rod'
+ if(p==='read')return 'books'
+ if(p==='sup')return 'tankard'
+ if(p==='fiddle')return 'fiddle'
+ if(p==='lute')return 'lute'
+ if(p==='peg')return 'handbasket'
+ return null
+}
+
+// Build a lightweight cached walking graph over place.paths.
+function pathGraph(site){
+ if(site._graph)return site._graph
+ const paths=site.settle?.paths||[],nodes=[],edges=[]
+ const addNode=(x,z)=>{
+  for(let i=0;i<nodes.length;i++)if(hypot(nodes[i][0]-x,nodes[i][1]-z)<1.6)return i
+  nodes.push([x,z]);edges.push([]);return nodes.length-1
+ }
+ for(const seg of paths){
+  if(!Array.isArray(seg)||seg.length<4)continue
+  const a=addNode(seg[0],seg[1]),b=addNode(seg[2],seg[3])
+  if(a===b)continue
+  const d=hypot(nodes[b][0]-nodes[a][0],nodes[b][1]-nodes[a][1])
+  edges[a].push([b,d]);edges[b].push([a,d])
+ }
+ // Link nearby endpoints that nearly touch (crossings / tees).
+ for(let i=0;i<nodes.length;i++)for(let j=i+1;j<nodes.length;j++){
+  const d=hypot(nodes[i][0]-nodes[j][0],nodes[i][1]-nodes[j][1])
+  if(d<4.2&&!edges[i].some(e=>e[0]===j)){edges[i].push([j,d]);edges[j].push([i,d])}
+ }
+ return site._graph={nodes,edges,paths}
+}
+
+function nearestPathNode(g,x,z){
+ let best=-1,bd=18
+ for(let i=0;i<g.nodes.length;i++){
+  const d=hypot(g.nodes[i][0]-x,g.nodes[i][1]-z)
+  if(d<bd){bd=d;best=i}
+ }
+ return best>=0?{i:best,d:bd}:null
+}
+
+// Waypoints between two local points, preferring settlement paths when sensible.
+export function routePoints(site,a,b){
+ const direct=hypot(b.x-a.x,b.z-a.z)
+ if(direct<2.5)return [[a.x,a.z],[b.x,b.z]]
+ const g=pathGraph(site)
+ if(g.nodes.length>=2){
+  const s=nearestPathNode(g,a.x,a.z),t=nearestPathNode(g,b.x,b.z)
+  if(s&&t&&s.i!==t.i){
+   const n=g.nodes.length,dist=new Float64Array(n).fill(1e9),prev=new Int32Array(n).fill(-1),vis=new Uint8Array(n)
+   dist[s.i]=0
+   for(let step=0;step<n;step++){
+    let u=-1,best=1e9
+    for(let i=0;i<n;i++)if(!vis[i]&&dist[i]<best){best=dist[i];u=i}
+    if(u<0||u===t.i)break
+    vis[u]=1
+    for(const [v,w] of g.edges[u])if(dist[u]+w<dist[v]){dist[v]=dist[u]+w;prev[v]=u}
+   }
+   if(dist[t.i]<1e8&&s.d+dist[t.i]+t.d<=direct*1.65+6){
+    const pts=[]
+    for(let u=t.i;u>=0;u=prev[u])pts.push(g.nodes[u])
+    pts.reverse()
+    const out=[[a.x,a.z]]
+    for(const p of pts){const last=out[out.length-1];if(hypot(p[0]-last[0],p[1]-last[1])>.8)out.push(p)}
+    const last=out[out.length-1]
+    if(hypot(b.x-last[0],b.z-last[1])>.5)out.push([b.x,b.z])
+    return out
+   }
+  }
+ }
+ return [[a.x,a.z],[b.x,b.z]]
+}
+
+function samplePolyline(pts,travel){
+ let len=0
+ for(let i=1;i<pts.length;i++)len+=hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1])
+ if(len<.05)return {x:pts[0][0],z:pts[0][1],a:0,len:0}
+ const want=max(0,min(len,travel))
+ let acc=0
+ for(let i=1;i<pts.length;i++){
+  const dx=pts[i][0]-pts[i-1][0],dz=pts[i][1]-pts[i-1][1],seg=hypot(dx,dz)
+  if(seg<.001)continue
+  if(acc+seg>=want||i===pts.length-1){
+   const u=max(0,min(1,(want-acc)/seg))
+   return {x:pts[i-1][0]+dx*u,z:pts[i-1][1]+dz*u,a:atan2(dx,dz),len}
+  }
+  acc+=seg
+ }
+ const last=pts[pts.length-1]
+ return {x:last[0],z:last[1],a:0,len}
 }
 
 // Resolve a station target (building id, prop id, 'home', or [x,z]) in local coords.
@@ -135,23 +274,22 @@ function stationSpot(site,person,target,hour,wet){
   if(sp.open&&!sp.tower){
    // Stand cleanly inside, slightly back from the door so they never block entry.
    const off=b.type==='store'?-sp.d*.30:-sp.d*.12
-    const p=from({x:b.x,z:b.z,a},0,off)
-   return {x:p.x,z:p.z,y:by+(sp.pavilion?.45:.08),a,indoors:!sp.pavilion,hidden:false,building:b.id}
+   const p=from({x:b.x,z:b.z,a},0,off)
+   return {x:p.x,z:p.z,y:by+(sp.pavilion?.45:.08),a,indoors:!sp.pavilion,elevated:true,hidden:false,building:b.id}
   }
+  const doorAt=from({x:b.x,z:b.z,a},0,sp.d/2+sp.porch+1.15)
   if(sleeping||wet&&target==='home'){
-   const p=from({x:b.x,z:b.z,a},0,sp.d/2+sp.porch+1.1)
-   return {x:p.x,z:p.z,y:by,a,indoors:true,hidden:true,building:b.id}
+   return {x:doorAt.x,z:doorAt.z,y:site._ground?.(doorAt.x,doorAt.z)??by,a,indoors:true,hidden:true,building:b.id}
   }
   // Closed building during the day: stand just outside the front door.
-  const p=from({x:b.x,z:b.z,a},0,sp.d/2+sp.porch+1.15)
-  return {x:p.x,z:p.z,y:site._ground?.(p.x,p.z)??by,a,indoors:false,hidden:false,building:b.id}
+  return {x:doorAt.x,z:doorAt.z,y:site._ground?.(doorAt.x,doorAt.z)??by,a,indoors:false,hidden:false,building:b.id}
  }
  const pr=props.find(o=>o.id===id)
  if(pr){
   const a=pr.a||0
   if(pr.type==='jetty'&&Array.isArray(pr.to)){
    const mx=(pr.x+pr.to[0])*.5,mz=(pr.z+pr.to[1])*.5
-   return {x:mx,z:mz,y:pr._y??.45,a:atan2(pr.to[0]-pr.x,pr.to[1]-pr.z),indoors:false,hidden:false}
+   return {x:mx,z:mz,y:pr._y??.45,a:atan2(pr.to[0]-pr.x,pr.to[1]-pr.z),indoors:false,elevated:true,hidden:false}
   }
   const p=from({x:pr.x,z:pr.z,a},0,1.35)
   return {x:p.x,z:p.z,y:site._ground?.(p.x,p.z)??0,a:a+PI,indoors:false,hidden:false}
@@ -161,22 +299,84 @@ function stationSpot(site,person,target,hour,wet){
  return {x:0,z:0,y:site._ground?.(0,0)??0,a:0,indoors:false,hidden:false}
 }
 
-// Where a villager is right now, according to their day schedule and weather.
+// Find a fallback open shelter when a storm hits someone without a home.
+function shelterTarget(site,person){
+ if(person.home)return 'home'
+ const open=(site.settle?.buildings||[]).find(b=>{const sp=buildingSpec(b);return sp.open&&!sp.pavilion&&!sp.tower})
+ return open?open.id:null
+}
+
+// Where a villager is right now, walking smoothly along paths between day stations.
 export function personAt(site,person,time=600,weather){
- const hour=hourOf(time),day=person.day
- const wet=(weather?.rain??weatherAt(time,site.x,site.z).rain)>.6
+ const hour=hourOf(time),day=person.day,night=hour>=21||hour<5.5
+ const w=weather??weatherAt(time,site.x,site.z)
+ const wet=(w.rain||0)>.45||(w.storm||0)>.55
  if(!day?.length){
   const s=stationSpot(site,person,'home',hour,wet)
-  return {...s,act:'',pose:undefined}
+  return {...s,moving:false,act:'',pose:undefined,tool:null}
  }
  const sorted=[...day].sort((a,b)=>a[0]-b[0])
- let cur=sorted[sorted.length-1]
- for(const entry of sorted)if(entry[0]<=hour)cur=entry
+ let idx=sorted.length-1
+ for(let i=0;i<sorted.length;i++)if(sorted[i][0]<=hour)idx=i
+ const cur=sorted[idx],prev=sorted[(idx-1+sorted.length)%sorted.length]
  const [,target,act='']=cur
- // Shelter indoors during heavy rain if scheduled outdoors.
- const shelter=wet&&target!=='home'&&person.home
- const spot=stationSpot(site,person,shelter?'home':target,hour,wet)
- return {...spot,act:shelter?'shelters from the rain':act,pose:shelter?'sit':poseOf(act)}
+ // Shelter indoors during rain/storm if scheduled outdoors.
+ const rawSpot=stationSpot(site,person,target,hour,false)
+ const shelterId=wet&&!rawSpot.indoors?shelterTarget(site,person):null
+ const shelter=!!shelterId
+ const spot=shelter?stationSpot(site,person,shelterId,hour,true):stationSpot(site,person,target,hour,wet)
+ const baseAct=shelter?'shelters from the storm':act
+ const pose=shelter?'sit':poseOf(baseAct)
+ const tool=shelter?null:toolOf(baseAct,pose)
+
+ // Smooth transition along settlement paths when moving from previous station to current.
+ if(!shelter&&sorted.length>1&&prev[1]!==target){
+  const elapsed=((hour-cur[0]+24)%24)*100 // world seconds since station began
+  const prevHour=(cur[0]-.05+24)%24
+  const fromSpot=stationSpot(site,person,prev[1],prevHour,false)
+  const pts=routePoints(site,fromSpot,spot)
+  let total=0
+  for(let i=1;i<pts.length;i++)total+=hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1])
+  const walkSpeed=1.22,walkDur=total/walkSpeed
+  if(total>1.2&&elapsed>=0&&elapsed<walkDur){
+   const step=samplePolyline(pts,elapsed*walkSpeed)
+   return {
+    x:step.x,z:step.z,y:site._ground?.(step.x,step.z)??spot.y,a:step.a,
+    indoors:false,hidden:false,moving:true,building:spot.building,
+    act:'walking',pose:undefined,tool:night?'lantern':null
+   }
+  }
+ }
+
+ // Gentle deterministic mid-shift stroll along the nearest path for outdoor folk
+ // so a village feels lived-in even between scheduled hour changes.
+ if(!shelter&&!spot.indoors&&!spot.hidden&&!['sit','fiddle','lute','sing','read','angle'].includes(pose)){
+  const g=pathGraph(site),near=g.nodes.length>=2?nearestPathNode(g,spot.x,spot.z):null
+  if(near&&near.d<11&&g.edges[near.i].length){
+   const pSeed=seedOf((site.id||'')+'.'+person.id)
+   const period=58+(pSeed%19),phase=((time+pSeed*7)%period+period)%period
+   const edge=g.edges[near.i][pSeed%g.edges[near.i].length]
+   const a=g.nodes[near.i],b=g.nodes[edge[0]],dx=b[0]-a[0],dz=b[1]-a[1],L=hypot(dx,dz)
+   if(L>2){
+    const reach=min(L,5.5+(pSeed%4))
+    const goal={x:a[0]+dx/L*reach,z:a[1]+dz/L*reach}
+    const leg=hypot(goal.x-spot.x,goal.z-spot.z),walkT=leg/1.15,pauseT=3.2
+    if(leg>1.8&&phase<walkT*2+pauseT){
+     if(phase<walkT){
+      const u=phase/walkT,x=spot.x+(goal.x-spot.x)*u,z=spot.z+(goal.z-spot.z)*u
+      return {x,z,y:site._ground?.(x,z)??spot.y,a:atan2(goal.x-spot.x,goal.z-spot.z),indoors:false,hidden:false,moving:true,building:spot.building,act:'errand',pose:undefined,tool:night?'lantern':null}
+     }
+     if(phase<walkT+pauseT){
+      return {x:goal.x,z:goal.z,y:site._ground?.(goal.x,goal.z)??spot.y,a:atan2(goal.x-spot.x,goal.z-spot.z),indoors:false,hidden:false,moving:false,building:spot.building,act:baseAct,pose:'gaze',tool:null}
+     }
+     const u=(phase-walkT-pauseT)/walkT,x=goal.x+(spot.x-goal.x)*u,z=goal.z+(spot.z-goal.z)*u
+     return {x,z,y:site._ground?.(x,z)??spot.y,a:atan2(spot.x-goal.x,spot.z-goal.z),indoors:false,hidden:false,moving:true,building:spot.building,act:'errand',pose:undefined,tool:night?'lantern':null}
+    }
+   }
+  }
+ }
+
+ return {...spot,moving:false,act:baseAct,pose,tool}
 }
 
 // Build a shared/talk.js conversation tree from a person's lines and trade.
@@ -209,6 +409,8 @@ function buildTalk(place,person){
   if(!text)return
   nodes[id]={opens:true,when,text:'“'+text+'”',line:text,choices}
  }
+ const shakenLine=SHAKEN_LINES[seedOf(place.id+'.'+person.id)%SHAKEN_LINES.length]
+ addOpen('shaken',shakenLine,(_p,w)=>siteShaken(place.id,w))
  if(L.winter?.length)addOpen('winter',pick(L.winter),(p,w)=>seasonAt(w).snow>.35)
  if(L.rain?.length)addOpen('rain',pick(L.rain),(p,w)=>weatherAt(w.time,place.x,place.z).rain>.45)
  if(L.evening?.length)addOpen('evening',pick(L.evening),(p,w)=>isNight(w.time)||hourOf(w.time)>=18.5)
@@ -237,13 +439,13 @@ export function settlePeople(site,ground,time=600,weather){
  const place=site.settle
  if(!place?.people?.length)return []
  const out=[]
- for(const [i,p] of place.people.entries()){
+ for(const p of place.people){
   const at=personAt(site,p,time,weather)
   if(at.hidden)continue
   const seed=seedOf(place.id+'.'+p.id)
   out.push({
    id:p.id,name:p.name,x:at.x,z:at.z,y:at.y??ground?.(at.x,at.z)??0,a:at.a||0,
-   as:roleOf(p),dye:dyes[seed%dyes.length],pose:at.pose,turns:true,person:p,indoors:at.indoors,
+   as:roleOf(p),dye:dyes[seed%dyes.length],pose:at.pose,tool:at.tool,turns:!at.moving,person:p,indoors:at.indoors,
    far:95,walk:true,saved:true
   })
  }
@@ -253,9 +455,9 @@ export function settlePeople(site,ground,time=600,weather){
 const seatedSites=[]
 
 // Turn one settlement definition into a shared/sites.js site plan.
-export function planPlace(place,{register=false}={}){
+export function planPlace(place,{register=false}={}) {
  const seed=seedOf(place.id),buildings=place.buildings||[],props=place.props||[],people=place.people||[],finds=place.finds||[]
- const shape=[],clear=[],floors=[],solids=[],rooms=[],marks=[],dirt=(place.paths||[]).map(p=>[...p])
+ const shape=[],clear=[],floors=[],solids=[],rooms=[],marks=[],sounds=[],dirt=(place.paths||[]).map(p=>[...p])
  let tall=5
  // Keep trees out of the heart of a settlement while leaving grass.
  clear.push({x:0,z:0,r:min(place.r||45,14),lawn:true})
@@ -317,9 +519,10 @@ export function planPlace(place,{register=false}={}){
    }
   }
  }
- // Props: clearings, walkable jetties & footbridges, modest solids.
+ // Props: clearings, walkable jetties & footbridges, modest solids, spatial fire sound.
  for(const pr of props){
   clear.push({x:pr.x,z:pr.z,r:2.2,lawn:true})
+  if(pr.type==='fire')sounds.push({key:'fire',x:pr.x,z:pr.z,y:1,r:16,v:.36})
   if((pr.type==='jetty'||pr.type==='footbridge')&&Array.isArray(pr.to)){
    const [x1,z1]=pr.to,dx=x1-pr.x,dz=z1-pr.z,L=hypot(dx,dz)||1,a=atan2(dx,dz),w=pr.w||(pr.type==='jetty'?2.2:1.6)
    const mx=(pr.x+x1)/2,mz=(pr.z+z1)/2
@@ -340,6 +543,10 @@ export function planPlace(place,{register=false}={}){
   }else if(pr.type==='stones'){
    solids.push({x:pr.x,z:pr.z,r:1.0,y:0,top:1.1,_prop:pr})
   }
+ }
+ // Gentle daytime village murmur for populated places (read by src/audioPlaces.js).
+ if(place.size==='village'||people.length>=5){
+  sounds.push({key:'crowd',x:0,z:0,y:1.6,r:min(68,(place.r||45)+14),v:place.size==='village'?.22:.14,when:'day'})
  }
  // Finds: once per traveller.
  for(const f of finds){
@@ -366,7 +573,7 @@ export function planPlace(place,{register=false}={}){
   id:place.id,settle:place,seed,build:'settle',way:true,small:true,
   name:place.name,kind:place.kind,far:place.kind,line:place.text,
   x:place.x,z:place.z,y:place.y??0,yaw:place.yaw||0,c:cos(place.yaw||0),n:sin(place.yaw||0),r:place.r||45,tall,view,
-  shape,clear,dirt,floors,solids,rooms,marks,folk:[],beasts:settleBeasts,
+  shape,clear,dirt,floors,solids,rooms,marks,sounds,folk:[],beasts:settleBeasts,
   beacon:place.size==='village'||place.size==='cluster'?[{x:0,z:0,y:4.2,colour:0xffaa55,size:place.size==='village'?7:4.5,night:true}]:null
  }
  // People marks: dynamic position from personAt(site, person, time).

@@ -21,6 +21,7 @@ import {stepOf} from '../shared/rooms.js'
 import {holdAt,buildsOf,lodging} from '../shared/holds.js'
 import {doorway} from '../shared/foundation.js'
 import {onJobClearKill} from './jobs.js'
+import {siteAt} from '../shared/sites.js'
 
 // Gear, injuries, timing and progression belong to the person. The pose is
 // where they stand on the lake, and that is what collides and takes hits.
@@ -127,7 +128,17 @@ export function marchAction(world,p,a){
  area.active.set(p.id,q)
  const {combat}=area,cuts=combat.cuts.length,shots=combat.shots.length
  combatAction(area,q,a)
- if(combat.cuts.length>cuts||combat.shots.length>shots)brandish(world,p,combat.shots.length>shots||!!combat.cuts.at(-1)?.gun)
+ const fired=combat.cuts.length>cuts&&!!combat.cuts.at(-1)?.gun
+ if(combat.cuts.length>cuts||combat.shots.length>shots){
+  brandish(world,p,combat.shots.length>shots||fired)
+  if(fired){
+   const site=siteAt(p.travel.x,p.travel.z,45)
+   if(site?.settle){
+    const st=(world.w.province.sites??={found:{},open:{},state:{}}).state
+    st[site.id+'.shot']=Math.round(world.w.time)
+   }
+  }
+ }
 }
 export function tickMarches(world){
  tickLoot(world)

@@ -80,7 +80,7 @@ export function makeFolk(kit,list){
     if(d>30&&t-q.last<.05)continue
     q.last=t
     const k=t+i*2.7
-    q.update(k,0,0,false,o.actor||{id:i+31},t)
+    q.update(k,o.speed||0,0,false,o.actor||{id:i+31},t)
     // Those who are not busy turn to whoever walks up.
     const talk=g.talking===kit.site.id+'.'+o.id,near=d<6&&(o.turns??o.pose===undefined)
     const face=near?atan2(p.x-wx,p.z-wz)-(kit.site.yaw||0):(o.a||0)+PI
@@ -88,11 +88,13 @@ export function makeFolk(kit,list){
     group.rotation.y+=off*min(1,.09)
     q.talk=talk||near&&!!g.parley?.on
     if(!o.pose){
-     const say=talk?1:near?.35:0,w=(.5+.5*cos(t*(talk?2.8:1.2)+i*2))**4
-     b.head.rotation.x+=say*.06*sin(4*t+i);b.armR.rotation.x+=say*(.35+.4*w);b.elbR.rotation.x+=say*(.5+.4*w);b.armR.rotation.z-=say*.25*w
+     if(!(o.speed>.05)){
+      const say=talk?1:near?.35:0,w=(.5+.5*cos(t*(talk?2.8:1.2)+i*2))**4
+      b.head.rotation.x+=say*.06*sin(4*t+i);b.armR.rotation.x+=say*(.35+.4*w);b.elbR.rotation.x+=say*(.5+.4*w);b.armR.rotation.z-=say*.25*w
+     }
      mind(q,t,eye);flinch(q,t);continue
     }
-    if(poses[o.pose])poses[o.pose](b,k,q,o);else if(acts[o.pose])(q.work??=errand(group)).do(o.pose,1,k,{since:k,loaded:!!o.tool})
+    if(poses[o.pose])poses[o.pose](b,k,q,o);else if(acts[o.pose])(q.work??=errand(group)).do(o.pose,1,k,{since:k,loaded:!!o.tool,first:!!o.first})
     if(o.tool)q.grasp(1,.85)
     mind(q,t,eye);flinch(q,t)
    }
