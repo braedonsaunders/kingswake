@@ -209,7 +209,7 @@ export function makePad(g,h){
    for(const [b,name] of [[2,'X'],[3,'Y'],[7,'RT'],[11,'R3']])if(pad.hit(b)&&inv.padDo(name,at)){pad.rumble(.05,.22,38);return}
    if(pad.held(6)>450){pad.take(6);if(inv.padDo('LT',at)){pad.rumble(.1,.3,55);return}}
    // The bumpers go through what stands open near by. With only one of them they change sides.
-   if(!ivTabs()&&(pad.hit(4)||pad.hit(5))&&inv.padSide()){pad.rumble(0,.15,30);return}
+   if(!ivTabs()&&root.querySelector('[data-grid=side]')&&(pad.hit(4)||pad.hit(5))&&inv.padSide()){pad.rumble(0,.15,30);return}
   }
   if(root.querySelector('#q-book')&&!menuHas().keys){
    if(pad.hit(2)){const b=root.querySelector('#q-book .q-track');if(b&&!b.disabled){b.click();pad.rumble(.05,.2,35);return}}

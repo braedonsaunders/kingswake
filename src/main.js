@@ -600,8 +600,10 @@ function registerKey(){
  const {w,p}=g
  return JSON.stringify([suppliesAt(g.w,g.p),p.gear,p.perks,p.skills,w.province.builds,w.province.encounters])
 }
+// Where one is, on foot or at the wheel.
+const here=()=>g.walker||g.p.ship
 function warrants(){
- const v=g.w.province,hero=g.walker
+ const v=g.w.province,hero=here()
  const state=c=>v.encounters?.[c.id]||{}
  return marches.filter(c=>!state(c).retired).sort((a,b)=>Number(!!state(a).looted)-Number(!!state(b).looted)||distance(a,hero)-distance(b,hero)).map(c=>{
   const completed=state(c).looted
@@ -620,7 +622,7 @@ function warrants(){
 }
 const many=(n,word)=>n+' '+word+(n===1?'':'s')
 function shoreLedger(){
- const {p,w,walker}=g,jobs=w.province.builds
+ const {p,w}=g,walker=here(),jobs=w.province.builds
  const byBay=roomMap(jobs,{ground:(x,z)=>ocean.chart.height(x,z),wet:(x,z)=>ocean.chart.height(x,z)<-.45})
  const seenRooms=new Set()
  const shown=jobs.filter(b=>{const r=byBay.get(b.id);if(!r)return true;if(seenRooms.has(r.id))return false;seenRooms.add(r.id);return true})
@@ -966,7 +968,7 @@ function trigger(k){
  else if(k.startsWith('notice/')){g.doorstep.choose(+k.slice(7));resume()}
  else if(k.startsWith('road/')){
   const c=byRoad.get(k.slice(5))
-  if(!c||!g.walker)return
+  if(!c)return
   g.hunt=g.hunt===c.id?'':c.id
   g.shorePin=null
   resume()
@@ -1253,6 +1255,13 @@ if(frontState?.pending==='start'){sound.unlock();start()}
 else if(frontState?.pending==='settings'){home();options()}
 else if(!earlyFront)home()
 if(sessionStorage.kwBack){delete sessionStorage.kwBack;account.known().then(me=>{if(me.name&&g.mode==='menu')start()})}
+// The journal is drawn again when something on it has changed, where it was.
+function freshen(){
+ if(modalKey===registerKey())return
+ const scroll=$('dialog').firstChild.scrollTop,focused=document.activeElement.dataset.do
+ journal();$('dialog').firstChild.scrollTop=scroll
+ if(focused)document.querySelector('[data-do="'+focused+'"]')?.focus()
+}
 function hud(){
  if(menuPage==='shop')g.shops.update()
  if(g.opening.active)return
@@ -1260,7 +1269,10 @@ function hud(){
  if(g.navPaused){
   if($('watch-status'))write('watch-status',watchStatus())
   if(menuPage==='hail')g.hail.update(true)
-  if(menuPage==='pack'&&g.mode==='dialog')g.inventory.update()
+  if(g.mode!=='dialog')return
+  if(menuPage==='pack')g.inventory.update()
+  else if(menuPage==='realm')ocean.refresh()
+  else if(menuPage==='journal')freshen()
   return
  }
  if(g.mode!=='loading')g.inventory.tend()
@@ -1273,12 +1285,7 @@ function hud(){
  if(g.mode==='play')return ocean.hud()
  if(g.mode==='dialog'&&menuPage==='pack')return g.inventory.update()
  if(g.mode==='dialog'&&menuPage==='journal'){
-  if(modalKey!==registerKey()){
-   const panel=$('dialog').firstChild,scroll=panel.scrollTop,focused=document.activeElement.dataset.do
-   journal();$('dialog').firstChild.scrollTop=scroll
-   if(focused)document.querySelector('[data-do="'+focused+'"]')?.focus()
-  }
-  return
+  return freshen()
  }
  if(g.mode==='survey'){
   const s=g.survey

@@ -9,7 +9,7 @@ export function makeLedger(g,h){
   map:['Map',()=>h.map()],quests:['Quests',()=>g.quests.open()],gear:['Inventory',()=>h.pack()],crafting:['Crafting',()=>h.journal('Crafting')],skills:['Skills',()=>h.journal('Skills')],
   holdings:['Outposts',()=>h.journal('Settlement')],bounties:['Bounties',()=>h.journal('Bounties')],realm:['Realm',()=>h.realm()]
  }
- const where=()=>g.navPaused?['map','quests','gear','skills']:Object.keys(all)
+ const where=()=>Object.keys(all)
  // Which leaf is the page that is open now, if it is one of these at all.
  function leaf(){
   if(g.mode!=='dialog')return ''

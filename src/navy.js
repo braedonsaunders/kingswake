@@ -679,8 +679,9 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
  let row=1,astern=false,rodWasOut=false
  let turning={helm:0,oars:0}
  function controls(dt){
-  const p=hands(dt)
+  // A page on top of the helm has the buttons to itself.
   if(!enabled||!active||suspended)return
+  const p=hands(dt)
   const val=k=>Number(keys.has(k))
   const own=mine()
   const helm=own&&page==='helm'?clamp(val('KeyD')-val('KeyA')+(p.x||0),-1,1):0
