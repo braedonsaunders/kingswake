@@ -8,9 +8,21 @@ export function besideMark(el,canvas,view,q,free,keep=false){
  const w=canvas.clientWidth,h=canvas.clientHeight,cw=el.offsetWidth,ch=el.offsetHeight,x=w/2+(q.x-view.x)*view.scale,y=h/2+(q.z-view.z)*view.scale
  const l=free.left,r=w-free.right,t=free.top,b=h-free.bottom,out=x<l-8||x>r+8||y<t-8||y>b+8
  if(out&&!keep){el.classList.add('away');return false}
- const gap=q.resource?Math.min(Math.max(26,r-x-cw-8),((q.length||124)*view.scale*.55+14)):26,right=x+gap+cw<=r,left=!right&&x-gap-cw>=l,side=out?'':right?'r':left?'l':''
- let X=right?x+gap:left?x-gap-cw:x-cw/2,Y=right||left?y-46:y+gap+ch<=b?y+gap:y-gap-ch-14
- X=max(l,min(r-cw,X));Y=max(t,min(b-ch,Y))
+ const gap=q.resource?Math.min(Math.max(26,r-x-cw-8),((q.length||124)*view.scale*.55+14)):30
+ // Prefer a side with empty water. In a crowded harbour give the names
+ // immediately around the pin precedence over those farther away.
+ let best=Infinity,X,Y,side
+ for(const [u,v,s] of [[x+gap,y-46,'r'],[x-gap-cw,y-46,'l'],[x-cw/2,y+44,''],[x-cw/2,y-62-ch,''],[x+gap,y-ch+36,'r'],[x-gap-cw,y-ch+36,'l']]){
+  const a=max(l,min(r-cw,u)),b0=max(t,min(b-ch,v))
+  let cost=(Math.abs(a-u)+Math.abs(b0-v))*.04
+  if(x>a-18&&x<a+cw+18&&y>b0-18&&y<b0+ch+36)cost+=10000
+  for(const n of canvas.placeNames||[]){
+   const pad=(n.h||9)+9
+   if(n.x+n.w<a||n.x-n.w>a+cw||n.y+pad<b0||n.y-pad>b0+ch)continue
+   cost+=1+40/(1+((n.x-x)**2+(n.y-y)**2)/5000)
+  }
+  if(cost<best){best=cost;X=a;Y=b0;side=out||a!==u?'':s}
+ }
  el.classList.remove('away');el.dataset.side=side
  el.style.transform=`translate(${Math.round(X)}px,${Math.round(Y)}px)`;el.style.setProperty('--tip',Math.round(max(16,min(ch-22,y-Y)))+'px')
  return true

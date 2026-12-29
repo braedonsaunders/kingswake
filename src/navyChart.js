@@ -569,7 +569,7 @@ export function mapTools(chart){
    dot(x,y,mini?3.4:8,'#241509');dot(x,y,mini?2.4:6,'#ffd98a');if(!mini)text(o.id===game.p.id?'You':o.name,x,y-16,'#ffd98a','600 19px "Barlow Condensed"')
   }
   if(!mini){
-   labels=rects.filter(r=>!r.mark)
+   canvas.placeNames=labels=rects.filter(r=>!r.mark)
    if(chosen){
     const x=sx(chosen.x),y=sz(chosen.z),r=(chosen.id?25:15)*grow+Math.cos(game.clock*4)
     c.strokeStyle='#0d1512';c.lineWidth=5;c.beginPath();c.arc(x,y,r,0,tau);c.stroke();c.strokeStyle=gold;c.lineWidth=2.6;c.stroke()
