@@ -1,3 +1,4 @@
+import {edgeOf,gap} from '../shared/reach.js'
 import {paidOff,recordOffence,tickReputation} from './reputation.js'
 import {leaveLoot} from './loot.js'
 import {melee} from '../shared/weapons.js'
@@ -573,7 +574,7 @@ export function strikeBody(w,p){
  let best,score=0
  for(const t of [...station(w,d).guards.filter(g=>g.hp>0),...crowd(d,now)]){
   const r=distance(q,t),front=((t.x-q.x)*sin(q.yaw)-(t.z-q.z)*cos(q.yaw))/max(.2,r)
-  if(r>2.1||abs(t.y-q.y)>1.5||front<(r<.8?.1:.66)||!clear(d,q,t))continue
+  if(gap(q,t)>edgeOf(p.tool,p)||abs(t.y-q.y)>1.5||front<(r<.8?.1:.66)||!clear(d,q,t))continue
   const v=front*2-r;if(!best||v>score){best=t;score=v}
  }
  if(!best)return false

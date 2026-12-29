@@ -1,3 +1,4 @@
+import {followThrough} from './followThrough.js'
 import {arms,melee,trap,isThrown,isAmmo} from '../shared/weapons.js'
 import {shieldOut,wornOf} from '../shared/armour.js'
 import {weaponHand,poseWeapon} from './armsHands.js'
@@ -203,7 +204,7 @@ function pick() { return { head: held('pick', [-.004, .56, 0], [0, PI, 0], 7.4) 
 function shovel() { return { head: held('spade', [0, .68, .004], [0, 0, PI], 8.4) } }
 // Plain steel first; the smith's own blade once it has been earned.
 function sword() {
-  return { blade: held('sabre', [0, .098, -.004], [0, -PI/2, 0], 8), inlay: held('sword', [0, .22, 0], [0, 0, 0], 6.6) };
+  return { blade: held('sabre', [0, .098, -.004], [0, -PI/2, 0], 12.6), inlay: held('sword', [0, .22, 0], [0, 0, 0], 8.6) };
 }
 
 function drill(p) {
@@ -701,6 +702,11 @@ export function makeHands() {
       pluck.rotation.set(.236,.26+.68*shot,-.17-.56*shot);
       pivot.copy(heels.hook).applyQuaternion(pluck.quaternion).add(pluck.position);
       reach(arm,pivot,x+1.25,-2.56-6*lower,-.66);
+    }
+    followThrough(model,equipped,grip,left,game,s);
+    if(left.visible&&equipped!=='bow'){
+      heel('grip').applyQuaternion(left.quaternion).add(left.position);
+      reach(support,pivot,-x-1.19,-4.24-6*lower,-2.94,left.quaternion,-1,1.24);
     }
     if(isLamp)pool.position.set(-1.345,-.54,0).applyQuaternion(model.group.quaternion)
       .applyQuaternion(grip.quaternion).add(grip.position);

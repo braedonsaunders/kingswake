@@ -1,3 +1,4 @@
+import {edgeOf,gap,impactTime} from '../shared/reach.js'
 import {boatTrace,damageBoat} from './marine.js'
 import {benefit} from '../shared/meals.js'
 import {soak,steady,breathing,blockShare,dodgeShare,blockWidth} from '../shared/armour.js'
@@ -138,7 +139,8 @@ function impact(game,e,p,n,kind,at,force=0){
     }
   }
 }
-function strike(game,{p,origin,step,bash,shove,pointed,power,weapon}){
+function strike(game,cut){
+  const {p,origin,step,bash,shove,pointed,power,weapon}=cut
   if(weapon&&p.tool!==weapon)return
   const arm=arms[weapon]
   const {w}=game
@@ -146,17 +148,26 @@ function strike(game,{p,origin,step,bash,shove,pointed,power,weapon}){
   // Swing a short fan out from the blade. There is some forgiveness beside
   // the hilt, but no locking onto foes behind the player or on another floor.
   const targets=[]
+  let closing=false
   for(const e of opponents(game,p)){
     const d=distance(p,e),front=dot(p,e,-p.yaw)
-    if(e.hp<=0||hypot(d,p.y-e.y)>=(arm?.reach||3.8)||abs(p.y-e.y)>2.25||front<(d<.85?-.28:step===2?.58:.44))continue
+    if(e.hp<=0||abs(p.y-e.y)>2.25||front<(d<.85?-.28:step===2?.58:.44))continue
+    const short=gap(p,e)-(bash?1.61:edgeOf(weapon,p))
+    if(short>0){
+      if(!bash&&short<1.35&&front>.84&&distance(origin,e)>d+.05)closing=true
+      continue
+    }
     // Do not sweep up a hare with a cut aimed at a swordsman.
     if(e.beast&&!e.target&&(front<.88||abs(p.pitch-atan2(e.y+bodyHeight(e)*.72-p.y-1.61,d))>.48))continue
     if(weapon==='spear'&&front<.81)continue
-    if(pointed&&(d>3.3||front<.84))continue
-    if(bash&&(d>2.54||front<.56))continue
+    if(pointed&&front<.84)continue
+    if(bash&&front<.56)continue
     if(!visible(game,p,e))continue
     targets.push({e,score:d-1.65*front})
   }
+  // The last sample of a forward step may come in the next walk packet.
+  // Allow one more tick, but repeat the entire range and visibility check.
+  if(!targets.length&&closing&&!cut.waited){cut.waited=true;cut.at=w.time+.09;return}
   targets.sort((a,b)=>a.score-b.score)
   const heavy=step===3
   for(const {e} of targets.slice(0,heavy&&p.skills.fighting>=3&&(!arm||weapon==='maul')?2:1)){
@@ -303,7 +314,7 @@ export function combatAction(game,p,a){
     if(pointed){p.thrustAt=now;p.reload=null}
     state.last=p.cutAt=now
     game.cool.set(p.id,now+(arm?(power?arm.power:arm.delay):power?.91:pointed?.71:.37))
-    game.combat.cuts.push({p,weapon:p.tool,step:state.step,pointed,power,origin:point(p),at:now+(arm?(power?arm.heavy:arm.contact):power?.51:pointed?.25:.19)})
+    game.combat.cuts.push({p,weapon:p.tool,step:state.step,pointed,power,origin:point(p),at:now+impactTime(p.tool,power)})
   }
   game.emit({type:'swing',id:p.id,tool:p.tool,step:state.step})
 }

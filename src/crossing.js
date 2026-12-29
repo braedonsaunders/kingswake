@@ -383,7 +383,7 @@ export async function crossing(g,view,api){
    const [u,w]=env.battle.step(vx,vz),step=g.steam.pace(q,u*dt,w*dt,sprung)
    leaveWater(g,q);q.steps+=step;g.steps+=step*.21;g.pace=Math.min(1,step/(dt*5))
    if(q.steps>nextStep&&q.lift===0){g.sound.play('wood',.7);nextStep=q.steps+1.85}
-   if(g.clock-last>.074)pose()
+   if(g.clock-last>(g.lunge&&g.clock-g.lunge.time<.28?.024:.074))pose()
    return
   }
   const motion=env.battle.step(vx,vz)
@@ -408,7 +408,7 @@ export async function crossing(g,view,api){
    g.sound.play(q.y<-.09&&chart.water(q.x,q.z)||pool!==null&&q.y<pool-.04?'splash':q.gang||q.aboard||town?.reserved(x,z)?'wood':q.y<.6?'gravel':'step',.87);g.isle?.step()
    nextStep=q.steps+1.85
   }
-  if(g.clock-last>.074)pose()
+  if(g.clock-last>(g.lunge&&g.clock-g.lunge.time<.28?.024:.074))pose()
  }
  function hud(){
   const {p,walker:q,w}=g,v=w.province

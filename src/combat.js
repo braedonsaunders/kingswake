@@ -832,8 +832,8 @@ export function dodgeStep(game,dx,dz){
   // A step into the blow, for anybody who is only just out of reach.
   const lunge=game.lunge
   if(lunge){
-    const t=(game.clock-lunge.time)/.18
-    if(t>=0&&t<1){const k=lunge.speed*(1-smoothstep(t,.55,1));dx=dx*.35+lunge.x*k;dz=dz*.35+lunge.z*k}
+    const t=(game.clock-lunge.time)/lunge.seconds
+    if(t>=0&&t<1){const k=lunge.speed*(1-smoothstep(t,.55,1));dx=dx*.06+lunge.x*k;dz=dz*.06+lunge.z*k}
   }
   if(!dodge)return [dx,dz]
   const t=(game.clock-dodge.time)/.3

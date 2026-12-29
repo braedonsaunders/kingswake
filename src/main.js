@@ -1,3 +1,4 @@
+import {edgeOf,gap,impactTime,swingTime} from '../shared/reach.js'
 import {demolition} from './buildRemove.js'
 import {cook} from './cook.js'
 import {footsteps} from './footsteps.js'
@@ -669,6 +670,7 @@ function attack(fill=false,special=false){
   g.swing=.001;g.toss=true;g.power=false;send('combat',{move:'throw'});return
  }
  g.toss=false
+ if(!g.p.guard&&(melee(k)||special&&bayonet(g.p)))lunge(k,power)
  if(arms[k]){
   g.power=power;g.swing=.001
   send('combat',{move:power?'heavy':g.p.guard?'shove':'attack'})
@@ -687,7 +689,6 @@ function attack(fill=false,special=false){
   g.swing=0;send('combat',{move:g.p.skills.fighting>=2?'bash':'shove'});return
  }
  g.swing=.001
- if(g.p.tool==='sword')lunge()
  if(g.p.tool!=='bow')g.crowd?.swing(),g.callers?.swing()
  ocean.move('attack',{fill,stroke:g.stroke,width:g.width,at:g.sight?g.butts.now:undefined})
  sound.play(({shovel:fill?'bank':'dig',drill:'rotary',hammer:'build',lantern:'page'})[g.p.tool]||'swing')
@@ -697,15 +698,21 @@ function rivals(){
  return [...threats(v).filter(e=>!e.warn),...(v?.enemies||[]).filter(e=>!e.calm),...(v?.justice?.guards||[]).filter(e=>!e.down&&e.target)]
 }
 // Whoever is nearest in front and a little too far away is stepped up to.
-function lunge(){
+function lunge(k,power){
  const q=g.walker,x=Math.sin(q.yaw),z=-Math.cos(q.yaw)
- let best,near=4.4
+ g.lunge=null
+ const reach=edgeOf(k,g.p),duration=impactTime(k,power),seconds=Math.min(.21,duration*.89)
+ const cap=arms[k]?.reach||(k==='musket'?3.3:3.8)
+ let best,near=cap
  for(const e of rivals()){
   const d=distance(e,q);if(!(e.hp>0)||d>=near||Math.abs(e.y-q.y)>1.5||((e.x-q.x)*x+(e.z-q.z)*z)/d<.86)continue
   best=e;near=d
  }
  if(!best)return
- g.lunge={x:(best.x-q.x)/near,z:(best.z-q.z)/near,speed:near>1.85?Math.min(8.4,(near-1.7)/.135):0,time:g.clock,at:best}
+ const step=gap(q,best)-reach
+ if(step>-.04&&!q.row&&!q.deck&&!q.aboard&&!q.swim){
+  g.lunge={x:(best.x-q.x)/near,z:(best.z-q.z)/near,speed:Math.min(9.35,(step+.16)/(seconds*.78)),seconds,time:g.clock,at:best}
+ }
 }
 function pose(){
  if(g.walker)ocean.pose()
@@ -1132,7 +1139,7 @@ function tick(dt){
  }
  if(g.walker)ocean.walk(input,dt)
  if(aiming()&&g.swim)buildView(false)
- if(g.swing>0){g.swing+=dt/(arms[g.p.tool]||isThrown(g.p.tool)?weaponDelay(g.p.tool,g.power):g.power?.92:.55);if(g.swing>=1)g.swing=0}
+ if(g.swing>0){g.swing+=dt/(isThrown(g.p.tool)?weaponDelay(g.p.tool,g.power):swingTime(g.p.tool,g.power));if(g.swing>=1)g.swing=0}
 }
 function paintWorld(dt){
  if(g.navPaused&&!veiled)return

@@ -33,7 +33,7 @@ function model(k){
   for(let i=0;i<n;i++)shaft(z+i*.013,z+i*.013+.011,r,i%4?hide:oak)
  }
  if(k==='spear'||k in ammo||k==='plain'){
-  const lance=k==='spear',a=lance?-1.05:-.34,b=lance?.66:.37,r=lance?.018:.006
+  const lance=k==='spear',a=lance?-1.91:-.34,b=lance?.43:.37,r=lance?.018:.006
   shaft(b,a,r,oak,r*.69);shaft(a+.034,a-.07,r*1.19,iron)
   for(let j=0;j<4;j++)shaft(a+.04+j*.009,a+.046+j*.009,r,brass)
   if(lance){wrap(-.12,.019,20);wrap(-.59,.018,9);shaft(b,b+.08,.021,iron,.008)}
