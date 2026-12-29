@@ -602,8 +602,8 @@ export function approach(game,e,dest,speed,turn=true){
 // React to a visible habit only between attacks. A parry or dodge during
 // the wind-up cannot change the move that was already shown.
 function readGuard(e,p,d,now){
-  if(e.lastStand&&e.beat%2===0)return e.danger==='hammer'?'pair':e.danger==='blade'?'crush':'thrust'
-  if(e.danger==='hammer')return e.beat%3===2?'shove':'crush'
+  if(e.kind==='mauler')return e.beat%3===2?'shove':'crush'
+  if(e.lastStand&&e.beat%2===0)return e.danger==='blade'?'crush':'thrust'
   if(e.danger==='axe')return e.beat%3===0?'crush':p.guard||e.beat%2?'shove':'pair'
   if(e.danger==='marksman')return e.beat%3?'pair':'thrust'
   if(e.danger==='blade')return e.move==='return'||e.move==='shot'?'thrust':'pair'
@@ -637,7 +637,7 @@ function planAttack(game,e,p,d,clear){
     e.follow=0
     if(!second&&!shot&&!bow&&move!==choice(e))e.adapt=now+4.5
     windUp(e,move,now)
-    if(e.danger==='hammer'&&move==='crush'){e.duration+=.24;e.wind+=.24}
+    if(e.kind==='mauler'&&move==='crush'){e.duration+=.24;e.wind+=.24}
     if(second)e.beat--
     aimAt(e,p)
     return null
@@ -663,7 +663,7 @@ function release(game,e,p,stats){
   rhythm.previous=e.id
   e.wind=0;e.next=now+blows[e.move][1]*(e.kind==='duelist'?.76:e.kind==='mauler'?1.22:1);e.swung=now
   if(e.lastStand)e.next=now+.73
-  if(e.danger==='hammer'&&e.move==='crush'){e.open=now+1.05;e.next=now+1.83}
+  if(e.kind==='mauler'&&e.move==='crush'){e.open=now+1.15;e.next=now+1.83}
   if(e.danger==='blade'&&e.move==='thrust'){e.next=now+1.75;e.open=now+.94}
   if(e.move==='shot'){
     if(e.danger==='marksman'){e.shift=now+2.6;e.open=now+1.25}
@@ -717,6 +717,7 @@ export function fight(game,e,c,players){
   }
   e.y=y
   if(now<e.stun)return
+  if(e.kind==='mauler'&&e.move==='crush'&&now<e.swung+1.15&&e.open>now)return
   if(e.retreat>now&&e.wound){
     const {x,z}=e.wound;e.angle=atan2(-x,-z)
     move(game,e,x*.24,z*.24);return
@@ -787,6 +788,7 @@ export function fight(game,e,c,players){
 // knows the way round it; this only knows when to strike.
 export function duel(game,e,p,{gap,same,chase,shift}){
   const {w}=game,now=w.time,stats=fighters[e.kind]
+  if(e.kind==='mauler'&&e.move==='crush'&&now<e.swung+1.15&&e.open>now)return
   if(e.retreat>now&&e.wound){shift(.14*e.wound.x,.14*e.wound.z);return}
   if(e.target!==p.id){e.wind=0;e.target=p.id;e.next=max(e.next,now+.5)}
   if(e.wind){

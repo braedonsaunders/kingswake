@@ -9,7 +9,7 @@ import {looksLike} from '../shared/raids.js'
 import {distance} from '../shared/rules.js'
 import {makeCombat,dodgeStep} from './combat.js'
 import {outfitCaptain} from './heavy.js'
-import {heavy} from '../shared/heavy.js'
+import {heavy,signature} from '../shared/heavy.js'
 import {makePerson} from './people.js'
 import {wear,master} from './figures.js'
 import {shouldered} from './throng.js'
@@ -75,7 +75,7 @@ export function road(scene,chart,g){
    if(!a){
     // In the middle of a jump, one new face at a time.
     if(g.vault&&fresh++)continue
-    a=e.beast?makeDog({...dogOf('thorn'),name:e.name,size:1.08}):e.sailor&&e.as&&!e.danger?master(makePerson(e.kind,e.as),e.id):wear(makePerson(e.kind,e.danger?heavy[e.danger].as:undefined,false,e.danger?heavy[e.danger].weapon:undefined),e.id,colours[e.command]||e.boss&&looksLike)
+    a=e.beast?makeDog({...dogOf('thorn'),name:e.name,size:1.08}):e.sailor&&e.as&&!e.danger?master(makePerson(e.kind,e.as),e.id):wear(makePerson(e.kind,e.danger?heavy[e.danger].as:undefined,false,e.danger||e.leader?signature(e.kind,e.danger):undefined),e.id,colours[e.command]||e.boss&&looksLike)
     if(e.danger)outfitCaptain(a,e)
     if(e.task==='torch')torch(a)
     a.group.shotId=e.id;actors.set(e.id,a);scene.add(a.group)

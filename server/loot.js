@@ -1,3 +1,4 @@
+import {signature} from '../shared/heavy.js'
 import {trafficNear} from './marine.js'
 import {fighters} from '../shared/combat.js'
 import {newItem} from '../shared/kit.js'
@@ -18,14 +19,15 @@ function spoils(e,id){
  let seed=Math.imul(id,2654435761)
  const roll=n=>Math.floor((((seed=Math.imul(seed,1664525)+1013904223)>>>0)/4294967296)*n)
  const rank=e.kind==='captain'?3:e.maxHp||e.kind==='vanguard'||e.gun?2:1
- const k=e.civilian?null:gearOf(e),goods={gold:rank*2+roll(4*rank)}
+ const captain=e.danger||e.leader&&e.group?.startsWith('den-')
+ const k=e.civilian?null:captain?signature(e.kind,e.danger):gearOf(e),goods={gold:rank*2+roll(4*rank)}
  const pool=k==='pistol'||k==='musket'?['powder','shot']:odds[e.civilian?'civilian':e.kind==='captain'?'captain':e.deck?'crew':e.maxHp?'watch':e.kind==='archer'?'archer':'bandit']
  const i=roll(pool.length)
  goods[pool[i]]=1+roll(rank)
  if(rank>1||roll(2))goods[pool[(i+1)%pool.length]]=1+roll(rank)
  let weapon
- if(k&&roll(5)){
-  weapon={key:k,grade:rank===3?2:1,condition:46+rank*10+roll(23)}
+ if(k&&(captain||roll(5))){
+  weapon={key:k,grade:captain||rank===3?2:1,condition:46+rank*10+roll(23)}
   goods[k]=1
  }
  return {goods,weapon}

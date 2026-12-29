@@ -5,6 +5,7 @@ import {leaveLoot,tickLoot} from '../server/loot.js'
 import {nearby} from '../shared/goods.js'
 import {shipOf,steamAt} from '../shared/steamers.js'
 import {toWorld} from '../shared/steamDeck.js'
+import {holdTool} from '../shared/kit.js'
 import {edgeFactor} from '../shared/weapons.js'
 function lake(){
  const g=new World(null,()=>{}),a=g.add('a','Ada'),b=g.add('b','Ben')
@@ -76,4 +77,13 @@ test('a crowded lake keeps the loot of retired distant bodies, with a soft cap o
  w.time+=250;tickLoot(g)
  assert.equal(v.bodies.length,96)
  assert.equal(v.loot.reduce((n,b)=>n+b.goods.meat,0),1020)
+})
+
+test('a recovered captain’s maul can be equipped from the body',()=>{
+ const {g,a,q,take}=lake()
+ const bag=leaveLoot(g,{...q,id:1001,kind:'mauler',group:'den-still',leader:true,name:'Nell Pike'})
+ take(a,bag.id)
+ assert.equal(a.gear.maul,2)
+ assert.ok(holdTool(a,'maul'))
+ assert.equal(a.tool,'maul')
 })

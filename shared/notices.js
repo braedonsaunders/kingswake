@@ -1,3 +1,4 @@
+import {captainWeapon} from './heavy.js'
 import {camps} from './marches.js'
 import {leader,takings} from './outlaws.js'
 import {coves,captainAt} from './anchorages.js'
@@ -14,7 +15,7 @@ export function notices(w,id,eye){
  const jobs=nearest(camps.flatMap(c=>{
   const s=v.encounters?.[c.id],r=s?.round||0
   if(s?.looted||s?.retired||s?.cleared||!c.radius)return []
-  return [{x:c.x,z:c.z,name:c.name,who:leader(c,r),reward:takings(c,r).marks,kind:'Camp'}]
+  return [{x:c.x,z:c.z,name:c.name,who:leader(c,r),weapon:captainWeapon(c),reward:takings(c,r).marks,kind:'Camp'}]
  }),2)
  jobs.push(...nearest(coves.flatMap(c=>{
   const s=f.havens?.[c.id]

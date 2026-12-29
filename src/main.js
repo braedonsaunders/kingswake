@@ -57,6 +57,7 @@ import {viewport} from './viewport.js'
 import {gunPlay} from './gunPlay.js'
 import {makeWounds} from './wounds.js'
 import {makeFoundered} from './foundered.js'
+import {captainWeapon} from '../shared/heavy.js'
 import {sizes,leader,takings} from '../shared/outlaws.js'
 import {camps as marches,byRoad} from '../shared/marches.js'
 import {createAngling} from './angling.js'
@@ -211,11 +212,16 @@ g.first=makeFirst(g,{converse,send,note,chart:()=>ocean.chart})
 g.keeper=makeKeeper(g,{converse,send,note,resume,names:innNames})
 g.shops=makeShops(g,{send,note,modal,page:()=>menuPage='shop',active:()=>menuPage==='shop'&&g.mode==='dialog'})
 g.doorstep=makeDoors(g,{send,note,show:showNotices})
+function warrantArm(k){
+ if(!k)return ''
+ const label=k==='steel'?'Steel blade':title({gear:{}},k)
+ return `<span class="row"><img width="52" height="52" alt="" src="/art/gear/${k}.webp"><span>${label}${k==='maul'?' · Step aside, then strike while the head is down.':''}</span></span>`
+}
 function showNotices(name,{trade,steamer,jobs}){
  menuPage='letter'
  const notices=jobs.map((q,i)=>{
   const km=(distance(g.walker,q)/1000).toFixed(1)
-  return '<div class="card road-entry"><div class="label">'+q.kind+' · '+km+' km · '+q.reward+' crowns</div><strong>'+q.name+'</strong><span class="desc">'+q.who+'</span>'+btn('Mark on chart','notice/'+i,'small')+'</div>'
+  return '<div class="card road-entry"><div class="label">'+q.kind+' · '+km+' km · '+q.reward+' crowns</div><strong>'+q.name+'</strong><span class="desc">'+q.who+'</span>'+warrantArm(q.weapon)+btn('Mark on chart','notice/'+i,'small')+'</div>'
  }).join('')
  modal(name+' notices','<div class="letter"><p>'+trade+'</p><p>'+steamer+'</p></div><div class="grid">'+notices+'</div>'+btn('Continue','resume','action'),'Bounties and departures',true)
 }
@@ -567,6 +573,7 @@ function warrants(){
   return `<div class="card road-entry">
    <div class="label">${c.radius?sizes[c.size]+' · '+leader(c,round)+' · ':''}${completed?c.radius?'Taken':'Road secured':state(c).cleared?'Chest unclaimed':c.members.length+' fighters'} · ${label}</div>
    <strong>${c.name}</strong>
+   ${!completed&&c.radius?warrantArm(captainWeapon(c)):''}
    <span class="desc">${completed?'Recovered · '+c.prize:c.story}</span>
    ${completed?'':`<div class="row">${stock(haul?.goods||c.reward)}<span class="hint">+${haul?.marks??6+c.rank*3} crowns</span></div>
     ${btn(g.hunt===c.id?'Clear bearing':state(c).cleared?'Find chest':'Track camp','road/'+c.id,'small')}`}

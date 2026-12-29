@@ -1,6 +1,6 @@
 import {activeBell,drawBell} from './bell.js'
 import {nearbyGrove} from '../shared/grove.js'
-import {barrel,shotResult} from '../shared/cover.js'
+import {barrel,obstacle,shotResult} from '../shared/cover.js'
 import {sight} from './shotView.js'
 import {fieldView} from './field.js'
 import {weaponHand} from './armsHands.js'
@@ -302,9 +302,9 @@ function effects(scene,game) {
     const now=game.w.time,list=game.fighters?.()||[]
     if(!game.reduceCombat)wake(dt,list,now)
     for(const [e,who] of list){
-      if(e.danger&&distance(e,game.p)<24){
-        const slam=e.move==='crush'&&e.danger==='hammer'&&now-e.swung<.26&&who.slam!==e.swung
-        const foot=e.walk>.3&&!(who.footAt>game.clock)
+      if((e.danger||e.kind==='mauler')&&distance(e,game.p)<24){
+        const slam=e.move==='crush'&&e.kind==='mauler'&&now-e.swung<.26&&who.slam!==e.swung
+        const foot=e.danger&&e.walk>.3&&!(who.footAt>game.clock)
         if(foot||slam){
           who.footAt=game.clock+.42
           const x=e.x-(slam?sin(e.angle)*1.7:0),z=e.z-(slam?cos(e.angle)*1.7:0)
@@ -521,7 +521,9 @@ function combatHUD(game) {
       let y=(1-coord.y)*cy
       const maxHP=e.full||quarry[e.kind]?.hp||fighters[e.kind]?.hp||80
       if(d>(e.danger||w.encounters?.[e.group]?.runner===e.id?45:10)&&!e.target&&e.hp>=maxHP)continue
-      if(game.t.ray(camera.position,coord.set(e.x,e.y+(e.beast?bodyHeight(e)*.8:1.44),e.z).sub(camera.position),coord.length()-.36))continue
+      const eye=camera.position
+      coord.set(e.x,e.y+(e.beast?bodyHeight(e)*.8:1.44),e.z)
+      if(obstacle(game,eye,coord,[]))continue
       for(let i=0;i<3&&boxes.some(q=>Math.abs(q.x-x)<111&&Math.abs(q.y-y)<44);i++)y-=46
       if(y<61||y>cy*1.76)continue
       boxes.push({x,y})

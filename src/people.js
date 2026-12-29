@@ -1176,6 +1176,8 @@ const armed={guard:'broadsword',vanguard:'broadsword',raider:'falchion',bandit:'
 // other hand is busy.
 const holds={musket:{tilt:.42,work:[1.05,.24,.62]},pistol:{tilt:1.16,work:[.55,.3,.12]},scatter:{tilt:.45,work:[-.3,.26,.13]},repeater:{tilt:.5,work:[.12,.24,.15]},rifle:{tilt:.45,work:[.1,.24,.1]}};
 export function makePerson(kind, as, aboard, carries) {
+  const maul=kind==='mauler'||carries==='maul';
+  if(maul)carries='maul';
   const dress=fighters[kind]?.dress;
   kind=fighters[kind]?.body||kind;
   if (!Object.hasOwn(wardrobe,kind)) kind = 'settler';
@@ -1244,12 +1246,12 @@ export function makePerson(kind, as, aboard, carries) {
     if(slung)slung.visible=!armed&&!actor.shown;
   }
   let weapon=null;
-  if(figure&&armed[kind]){const m=weapon=carries==='boardingaxe'||carries==='maul'?weaponHand(carries):fitting(pole?'halberd':armed[kind]);bones[swordHand].add(m);m.position.y=-.07;}
+  if(figure&&armed[kind]){const m=weapon=carries==='boardingaxe'||carries==='maul'?weaponHand(carries):fitting(pole?'halberd':carries==='steel'||carries==='sword'?carries:armed[kind]);bones[swordHand].add(m);m.position.y=-.07;if(maul){m.name='maul';m.scale.setScalar(1.18);}}
   if(figure&&shield)shield.add(fitting(o.vanguard?'shield of the watch':'shield'));
   // On an ordinary day the sword is in its scabbard and the shield is on the back.
   let stowed=null, alert=0;
   if(figure&&o.guard&&!o.captain&&!pole&&weapon){
-    const sword=carries==='boardingaxe'?weaponHand(carries):fitting(armed[kind]), sheath=fitting('scabbard'), hung=fitting(o.vanguard?'shield of the watch':'shield'), belt=new THREE.Group();
+    const sword=carries==='boardingaxe'?weaponHand(carries):fitting(carries==='steel'?'steel':armed[kind]), sheath=fitting('scabbard'), hung=fitting(o.vanguard?'shield of the watch':'shield'), belt=new THREE.Group();
     belt.position.set(-.205,.015,-.075);
     belt.quaternion.setFromUnitVectors(V(0,0,-1),V(-.1,-.72,.68).normalize());
     belt.add(sword,sheath);hips.add(belt);
@@ -1375,7 +1377,7 @@ export function makePerson(kind, as, aboard, carries) {
     const unarmed=o.player&&tool==='hands';
     if(unarmed){attack=0;guard=false;}
     const close=o.archer&&(actor.close||actor.move!=='arrow'&&(actor.wind||now-actor.swung<.76));
-    const gun=o.player&&isGun(tool)?tool:hostile&&isGun(actor.gun)&&(actor.danger==='marksman'&&!actor.target||actor.move==='shot'&&(actor.wind||now-actor.swung<.61))?actor.gun:null;
+    const gun=o.player&&isGun(tool)?tool:hostile&&isGun(actor.gun)&&((actor.danger==='marksman'||actor.leader&&actor.kind==='musketeer')&&!actor.target||actor.move==='shot'&&(actor.wind||now-actor.swung<.61))?actor.gun:null;
     if(gun&&longarm?.group.name!==gun){
       longarm?.group.removeFromParent();
       longarm=firearm(gun,{far:true});
@@ -1428,7 +1430,7 @@ export function makePerson(kind, as, aboard, carries) {
       // Gather, hold the silhouette, commit, and carry the weight through.
       // A false cut shows the tip and pulls it back before the real one.
       const load=heavy?.68:rip?.28:.47,slash=heavy?.29:shove?.14:.21;
-      const recovery=heavy?.76:actor.move==='pair'?.42:.54;
+      const recovery=maul&&heavy?1.32:heavy?.76:actor.move==='pair'?.42:.54;
       if(actor.wind)attack=.31*smoothstep(1-until/duration,0,load)+.22*smoothstep(slash-until,0,slash)-.19*fake;
       else attack=since>=0&&since<recovery?.53+.47*smoothstep(since,0,recovery):0;
       if(arch||stagger)attack=0;
@@ -1694,12 +1696,31 @@ export function makePerson(kind, as, aboard, carries) {
           direction.set(-.54,.48,-.68);
         }
       }
+      if(maul){
+        // Keep both palms on the haft. The head passes through the
+        // target at .53 and hangs low until the shoulders rise again.
+        const lift=shove?0:a,fall=shove?0:finish,sweep=shove?0:pass;
+        palm.set(-.21,1.08+.03*breath,-.36)
+          .lerp(key.set(-.04,1.7,-.29),lift)
+          .lerp(key.set(-.04,1.37,-.51),sweep)
+          .lerp(key.set(-.035,.96,-.385),fall)
+          .lerp(key.set(-.21,1.08,-.36),rest);
+        direction.set(.52,.81,-.33)
+          .lerp(key.set(.08,.93,.36),lift)
+          .lerp(key.set(.03,-.04,-1),sweep)
+          .lerp(key.set(.1,-.72,-.72),fall)
+          .lerp(key.set(.52,.81,-.33),rest);
+        if(shove)palm.z-=.27*pass*(1-rest);
+      }
       palm.lerp(key.set(-.54,.88,.13),stagger*.94);
       direction.lerp(key.set(-.51,-.8,-.4),stagger);
       palm.x-=pain*.13-.5*jolt.x;palm.z+=pain*.12+.5*jolt.z;palm.y-=.16*jolt.ache;
       const braced=hostile?alert:1;
       reachHand(limbs[0],hips,chest,palm,direction,braced);
-      if(o.captain&&crush&&attack){
+      if(maul){
+        palm.addScaledVector(direction,.215-.07*a*(1-rest));
+        reachHand(limbs[1],hips,chest,palm,direction,braced*(1-stagger));
+      }else if(o.captain&&crush&&attack){
         // Slide the second gauntlet up to the long grip just below the
         // sword hand. Release it as the point comes back to guard.
         palm.addScaledVector(direction,-.117);
@@ -1857,12 +1878,20 @@ export function makePerson(kind, as, aboard, carries) {
   const hold=(s,at,way,w=1,fingers)=>reachHand(limbs[s<0?0:1],hips,chest,at,way,w,fingers);
   // Seen from inside, an arm may have to be longer than it looks from outside.
   const lengthen=most=>{for(const l of limbs)l.give=most};
+  if(maul)lengthen(1.09);
   // Both ends of the edge that is doing the work, for the light it leaves.
   const edge=(a,b)=>{
     const m=armament();
     if(!m?.parent||!m.visible)return false;
-    m.geometry.boundingBox??(m.geometry.computeBoundingBox());
-    const end=m.geometry.boundingBox.min.z;
+    // Forged weapons have separate wood and metal meshes in grip space.
+    let end=0;
+    for(const part of m.geometry?[m]:m.children){
+      const geo=part.geometry;
+      if(!geo)continue;
+      geo.boundingBox??geo.computeBoundingBox();
+      end=min(end,geo.boundingBox.min.z);
+    }
+    if(!end)return false;
     m.updateWorldMatrix(true,false);
     m.localToWorld(a.set(0,0,end*.34));m.localToWorld(b.set(0,0,end*.98));
     return true;
