@@ -9,11 +9,11 @@ let rock,spots
 const v=await voyage('naming',({world,p,w})=>{
  p.travel={x:X,z:Z+7,y:world.atlas.height(X,Z+7),yaw:0,pitch:0,steps:0};p.ship.active=false;p.district='';p.tool='axe'
  Object.assign(p.goods,{wood:60,stone:40,ore:8,food:20});p.gold=40;w.time=600
- // A rock with nothing else in the way, from three metres off and from one.
+ // A rock with nothing else in the way, from two metres off and from one.
  for(let r=20;r<400&&!rock;r+=20)for(let i=0;i<12&&!rock;i++)for(const n of nearbyGrove(world.atlas.source,X+r*sin(i),Z+r*cos(i),12)){
   if(n.type==='tree')continue
   for(let a=0;a<2*PI&&!rock;a+=.4){
-   const at=d=>{const x=n.x-sin(a)*(d+n.radius),z=n.z+cos(a)*(d+n.radius);return {x,z,y:world.atlas.height(x,z),yaw:a}},far=at(2.7),near=at(.8)
+   const at=d=>{const x=n.x-sin(a)*(d+n.radius),z=n.z+cos(a)*(d+n.radius);return {x,z,y:world.atlas.height(x,z),yaw:a}},far=at(1.9),near=at(.8)
    if([far,near].every(s=>s.y>.4&&Math.abs(s.y-n.y)<1&&aimGrove(world.atlas.source,s,{})?.id===n.id))rock=n,spots={far,near}
   }
  }
