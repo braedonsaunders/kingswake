@@ -15,7 +15,7 @@ import {newStore,store,give,pay,exchange,unload} from './goods.js'
 import {hush} from './homecoming.js'
 import {footpaths} from './footpaths.js'
 import {roleOf,spotsOf,logsOf,logRing} from '../shared/works.js'
-import {stationsOf,stepOf} from '../shared/rooms.js'
+import {stationsOf,stepOf,seatOf} from '../shared/rooms.js'
 import {plans,distance,inside,size} from '../shared/rules.js'
 import {nearbyGrove} from '../shared/grove.js'
 import {treeStrikes,rockStrikes} from '../shared/woods.js'
@@ -515,6 +515,25 @@ function open(world,h){
    const i=d.folk.indexOf(q),two=q.wed&&d.feast-now()>0&&now()-(d.wedAt||0)<DAY*.3&&[q.id,q.wed].includes(d.folk.find(o=>o.wed&&o.id===Math.min(o.id,o.wed))?.id),s=two?{x:h.x+(q.id<q.wed?-.55:.55)+1.6*sin(.2),z:h.z+1.75,a:0}:circle(q,2.05+(i%3)*.5)
    yield* c.go(q,s,{as:'walk'});yield* c.act(q,q.t==='singer'?'lute':two?any(['dance','dance','chat']):any(['dance','dance','clap','dance','clap']),16+random()*14,two?any([h,0]):h);return
   }
+  const bed=q.h&&c.near().find(b=>b.id===q.h&&b.done)
+  if(bed&&(bed.kind==='room'||span(now())>=hours.rest+75)){
+   const s=door(bed,.75),in_=hall(bed),sitAt=bed.kind==='room'?seatOf(bed,q):null
+   const atHome=bed.bays?bed.bays.some(a=>inside(a,q,0)):inside(bed,q,0)
+   if(!atHome){
+    if(!(yield* c.go(q,s,{as:'home',short:.6})))yield* c.go(q,bed,{short:4})
+    if(in_&&distance(q,s)<1.6)yield* c.go(q,in_,{as:'home',v:1.15})
+   }
+   const left=max(4,min(45,hours.bed-span(now())))
+   if(sitAt){
+    if(sitAt.stand)yield* c.go(q,sitAt.stand,{as:'home',short:.5,v:1.15})
+    q.x=r1(sitAt.x);q.z=r1(sitAt.z);q.in=bed.id
+    yield* c.act(q,'sit',left,sitAt.a)
+   }else{
+    q.in=bed.id
+    yield* c.act(q,'sit',left,bed)
+   }
+   return
+  }
   const seats=c.near().filter(b=>b.done&&b.kind==='table').flatMap(spotsOf),i=d.folk.indexOf(q),inn=c.near().find(b=>b.done&&(b.kind==='tavern'||b.as==='tavern'))
   if(inn&&i%3===1){yield* c.go(q,door(inn,.8));const in_=hall(inn);if(in_)yield* c.go(q,in_);c.set(q,{a:'sleep',in:inn.id});yield now()+50;delete q.in;return}
   if(i<seats.length&&random()<.55){const s=seats[i];if(yield* c.go(q,s,{short:.7})){q.x=s.x;q.z=s.z;yield* c.act(q,'sit',30+random()*20,s.a);return}}
@@ -525,9 +544,18 @@ function open(world,h){
  function* night(q){
   const bed=q.h&&c.near().find(b=>b.id===q.h&&b.done)
   if(q.j&&c.near().some(b=>b.id===q.j&&b.kind==='watchtower')&&(floor(now()/DAY)+q.id)%2){yield* trades.guard(q,c.near().find(b=>b.id===q.j));return}
-  if(bed){const s=door(bed,.75);if(!(yield* c.go(q,s,{as:'home',short:.6})))yield* c.go(q,bed,{short:4});if(random()<.4)c.cry(q,'goodnight');const in_=hall(bed);if(in_&&distance(q,s)<1.5)yield* c.go(q,in_,{as:'home'});c.set(q,{a:'sleep',in:bed.id})}
+  if(bed){
+   const atHome=bed.bays?bed.bays.some(a=>inside(a,q,0)):inside(bed,q,0)
+   if(!atHome){const s=door(bed,.75);if(!(yield* c.go(q,s,{as:'home',short:.6})))yield* c.go(q,bed,{short:4});if(random()<.4)c.cry(q,'goodnight');const in_=hall(bed);if(in_&&distance(q,s)<1.5)yield* c.go(q,in_,{as:'home'})}
+   c.set(q,{a:'sleep',in:bed.id})
+  }
   else yield* sit(q,4)
   let left=hours.rise+(traits[q.t].up||0)-span(now());if(left<0)left+=DAY;yield now()+min(left,900)+random()*20;delete q.in
+  if(bed){
+   const in_=hall(bed),s=door(bed,.75)
+   if(in_)c.set(q,{a:'idle',x:r1(in_.x),z:r1(in_.z)})
+   if(s)yield* c.go(q,s,{as:'walk',short:.4,v:1.15})
+  }
  }
  c.life=function*(q){
   yield now()+random()*1.2
@@ -642,17 +670,25 @@ function ashore(world,c){
 // Beds and places of work find their people by themselves. Nobody has to be told.
 function settle(world,c){
  const {d}=c,homes=c.near().filter(b=>b.done&&roleOf(b)?.beds)
- // A room can lose one bed or change its trade without disappearing.
- const vacancies=new Map(homes.map(b=>[b.id,roleOf(b).beds]))
+ // Explicit bed assignments first, then general vacancies.
+ const vacancies=new Map(homes.map(b=>[b.id,roleOf(b).beds])),given=new Set()
+ for(const b of homes)if(b.things)for(const f of b.things)if(f.for&&!f.keep){
+  const q=d.folk.find(o=>o.id===f.for)
+  if(q&&(vacancies.get(b.id)||0)>0){
+   if(q.h!==b.id){q.h=b.id;delete q.in;c.dirty.add(q)}
+   given.add(q.id);vacancies.set(b.id,vacancies.get(b.id)-1)
+  }
+ }
  for(const q of d.folk){
+  if(q.j<0&&!c.near().some(b=>b.id===q.j&&b.done&&roleOf(b)?.jobs)){q.j=0;c.dirty.add(q)}
+  if(given.has(q.id))continue
   if(q.h){
    const left=vacancies.get(q.h)
    if(left)vacancies.set(q.h,left-1)
    else{q.h=0;delete q.in;c.dirty.add(q)}
   }
-  if(q.j<0&&!c.near().some(b=>b.id===q.j&&b.done&&roleOf(b)?.jobs)){q.j=0;c.dirty.add(q)}
  }
- for(const b of homes){let room=roleOf(b).beds-d.folk.filter(q=>q.h===b.id).length;for(const q of d.folk)if(room>0&&!q.h){q.h=b.id;room--;c.dirty.add(q)}}
+ for(const b of homes){let room=vacancies.get(b.id)||0;for(const q of d.folk)if(room>0&&!q.h){q.h=b.id;room--;c.dirty.add(q)}}
  const slots=slotsOf(c.near(),d.folk),free=d.folk.filter(q=>!q.j&&!q.own)
  for(const s of slots)if(s.job!=='militia')for(let i=s.has.length;i<s.most&&free.length>(d.folk.length>3?1:0);i++){
   const fit={fisher:'angler',grower:'green',woodcutter:'strong',miner:'strong',mason:'strong',cook:'cheery',trader:'curious'}[s.job],k=max(0,free.findIndex(q=>q.t===fit)),[q]=free.splice(k,1);q.j=s.b.id;c.dirty.add(q)
@@ -672,13 +708,14 @@ export function granted(world,p,event){
 
 // Somebody with a mallet lends a hand.
 export const finishing=(world,b,p)=>dress(world,holdOf(world,b)&&open(world,holdOf(world,b)),b,p)
+export function resyncHold(world,b){const h=b&&holdOf(world,b);if(!h||!world.w.province.hearths?.[h.id])return;const c=open(world,h);c.builds='';settle(world,c);sendFolk(world,c)}
 
 // ---- The clock -------------------------------------------------------------
 // Something was finished, dug or taken down. The first inventory of
 // an existing town belongs to load, before anyone starts walking.
 function refresh(world,c){
  const {h}=c
- const mark=b=>b.id+(b.done?'.':'')+(b.level||'')+(b.joinRev||'')+(b.kind==='room'?b.as+b.beds:''),stamp=c.near().map(mark).join()
+ const mark=b=>b.id+(b.done?'.':'')+(b.level||'')+(b.joinRev||'')+(b.kind==='room'?b.as+b.beds+'/'+(b.ownBeds||0)+(b.things?.map(f=>f.for||'').join('')||''):''),stamp=c.near().map(mark).join()
  if(stamp!==c.builds){
   const was=new Set(c.builds.split(',')),is=new Set(stamp.split(','));for(const b of [...c.near(),...c.last||[]])if(!was.has(mark(b))||!is.has(mark(b))){c.feet.forget(b.x,b.z,max(...b.kind==='room'?[b.w,b.d]:size(b))/2+2);if(isPier(b.kind))for(let k=0;k<=(b.jetty||0)+8;k+=6){const e=jettyEnd(b,0,k);c.feet.forget(e.x,e.z,b.kind==='harbour'?16:9)}}
   if(c.builds)for(const b of c.near())if(b.kind==='harbour'&&b.done&&!was.has(mark(b))){world.emit({type:'hold',op:'pier',id:h.id,name:h.name})}

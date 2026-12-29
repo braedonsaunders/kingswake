@@ -1,10 +1,10 @@
 // What to do next in a town, as a list with ticks. The first one says it a step at
 // a time, for somebody who has never done it: what to build, what to press, and who
 // is still waiting for work. Later on it is what the place needs to grow.
-import {goalsOf,grades,slotsOf} from '../shared/holds.js'
+import {goalsOf,grades,slotsOf,isKind} from '../shared/holds.js'
 import {roleOf,groups} from '../shared/works.js'
 import {plans} from '../shared/rules.js'
-const key=k=>`<kbd>${k}</kbd>`,low=s=>s[0].toLowerCase()+s.slice(1),isKind=(b,k)=>b.kind===k||b.as===k||k==='cabin'&&(b.kind==='cottage'||b.kind==='room'&&b.beds>0)
+const key=k=>`<kbd>${k}</kbd>`,low=s=>s[0].toLowerCase()+s.slice(1)
 const some=n=>n.length<2?n.join(''):n.slice(0,-1).join(', ')+' or '+n.at(-1)
 const cost=k=>Object.entries(plans[k].cost).map(([g,n])=>n+' '+({wood:'timber',ore:'iron',gold:'crowns'}[g]||g)).join(', ')
 
@@ -29,10 +29,11 @@ export function townSteps(h,d,t){
  let list
  if(h.grade===0){
   const yard=slotsOf(t.done,folk).length>0,cabin=t.count('cabin')>0,store=t.count('store')>0
+  const handCottage=cabin&&t.done.some(b=>b.kind==='room'&&(b.beds>0||b.ownBeds>0))&&!t.done.some(b=>b.kind==='cabin')
   list=[
    {id:'store',text:'Build a storeyard',done:store,how:()=>build(['store'],t)},
    {id:'folk',text:'Welcome the first settlers',done:folk.length>0,how:()=>d.boat&&!d.boat.ok?{hint:'Their boat is coming in. Follow the diamond',boat:true}:{hint:'They have seen the smoke. Their boat comes by itself'}},
-   {id:'cabin',text:'Build a cabin, so that more can stay',done:cabin,how:()=>build(['cabin'],t)},
+   {id:'cabin',text:handCottage?'Build a cottage, so that more can stay':'Build a cabin or cottage, so that more can stay',done:cabin,how:()=>build(['cabin'],t)},
    {id:'yard',text:'Build a yard for them to work in',done:yard,how:()=>build(yards,t)},
    {id:'work',text:'Give a settler work there',done:t.working>0,how:()=>folk.length?give(t,folk):{hint:'As soon as somebody has arrived'}}
   ]

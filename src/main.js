@@ -43,6 +43,7 @@ import {justiceKey} from './justice.js'
 import {tunes} from '../shared/keeps.js'
 import {shipWorkshop} from './cabinUse.js'
 import {createWorkshop} from './workshop.js'
+import {roomMap,buildName} from '../shared/rooms.js'
 import {layOn,buildOverlay,buildHUD,buildKey,samplePiece,pinPlan} from './buildView.js'
 import {housePanel,houseHUD,houseClick,houseCommand,houseDoor} from './joinery.js'
 import {initKit,owns,supplies,title,holdTool} from '../shared/kit.js'
@@ -233,7 +234,7 @@ g.youngsters=makeYoungsters(g,{send,note,converse,resume})
 g.stowTool=()=>stow(false)
 g.hush=quiet(g,settings);g.purse=makePurse(g);g.wounds=makeWounds(g);g.company=makeCompany(g,{send,note,page:()=>ocean?.state()?.page,chart:()=>ocean?.chart});g.party=makeParty(g,{send,note,held:k=>keys.has(k)||k==='Space'&&!!pads.out?.jump,place:whereAt});g.mirror=makeMirror(g,{send,modal,resume,page:k=>menuPage=k,renderer:()=>view?.renderer});g.sunk=makeFoundered(g)
 g.parley=makeParley(g)
-g.workshop=createWorkshop(g,{send,note,pose,mode,resume})
+g.workshop=createWorkshop(g,{send,note,pose,mode,resume,modal,dialog:()=>$('dialog'),page:p=>{menuPage=p}})
 g.door=()=>houseDoor(g,send)
 g.diveFind=()=>g.swimmer?.submerged&&diveFind(g.w,{...g.p,travel:g.walker},ocean.chart)
 const detained=()=>g.walker&&g.p.justice?.until>g.w.time
@@ -583,19 +584,24 @@ function warrants(){
 const many=(n,word)=>n+' '+word+(n===1?'':'s')
 function shoreLedger(){
  const {p,w,walker}=g,jobs=w.province.builds
- const list=jobs.filter(b=>!b.done).concat(jobs.filter(b=>b.done).sort((a,b)=>distance(a,walker)-distance(b,walker)))
+ const byBay=roomMap(jobs,{ground:(x,z)=>ocean.chart.height(x,z),wet:(x,z)=>ocean.chart.height(x,z)<-.45})
+ const seenRooms=new Set()
+ const shown=jobs.filter(b=>{const r=byBay.get(b.id);if(!r)return true;if(seenRooms.has(r.id))return false;seenRooms.add(r.id);return true})
+ const list=shown.filter(b=>!b.done).concat(shown.filter(b=>b.done).sort((a,b)=>distance(a,walker)-distance(b,walker)))
+ const nameOf=b=>byBay.get(b.id)?.name||plans[b.kind].name
  // Everything that stands in a town of one's own goes under that town's name.
  const v=w.province,at=b=>holdAt(v,b.x,b.z),far=q=>{const d=distance(q,walker);return d>=1000?(d/1000).toFixed(1)+' km':Math.round(d)+' m'},halls=jobs.filter(b=>b.kind==='cottage'&&b.done).length
  const card=b=>{
+  const r=byBay.get(b.id)
   const pin=btn(g.shorePin===b.id?'Unpin':'Locate','locate-'+b.id,'small')
   const order=b.done?'':btn('Prioritize','priority-'+b.id,'small')
   const remove=mayBuild(v,p,b)?btn(b.done?'Dismantle':'Withdraw',(b.done?'salvage-':'cancel-')+b.id,'small'):''
-  return `<div class="card"><strong>${plans[b.kind].name} · ${b.done?'Complete':b.count+' / '+b.total}</strong><span class="desc">${far(b)}${b.posts?' · Trestles':''}${b.short&&!b.done?' · Needs '+goods[b.short]:''}</span><div class="row">${pin+order+remove}</div></div>`
+  return `<div class="card"><strong>${nameOf(b)} · ${b.done?'Complete':b.count+' / '+b.total}</strong><span class="desc">${far(b)}${r&&r.bays.length>1?' · '+r.bays.length+' bays':''}${b.posts?' · Trestles':''}${b.short&&!b.done?' · Needs '+goods[b.short]:''}</span><div class="row">${pin+order+remove}</div></div>`
  }
  const group=(name,note,rows,town='')=>{
-  const open=rows.filter(b=>!b.done),done=rows.filter(b=>b.done),tally=new Map();for(const b of done)tally.set(b.kind,(tally.get(b.kind)||0)+1)
+  const open=rows.filter(b=>!b.done),done=rows.filter(b=>b.done),tally=new Map();for(const b of done){const n=nameOf(b);tally.set(n,(tally.get(n)||0)+1)}
   const stands=done.map(card).join('')
-  return `<h3 class="shore-town">${name}<small>${note}</small>${town?`<button class="secondary small" data-do="townbook-${town}">Open Town Book</button>`:''}</h3>`+open.map(card).join('')+(done.length>4?`<details class="shore-stands"><summary>${[...tally].sort((a,b)=>b[1]-a[1]).map(([k,n])=>plans[k].name+(n>1?' ×'+n:'')).join(' · ')}</summary><div class="grid">${stands}</div></details>`:stands)
+  return `<h3 class="shore-town">${name}<small>${note}</small>${town?`<button class="secondary small" data-do="townbook-${town}">Open Town Book</button>`:''}</h3>`+open.map(card).join('')+(done.length>4?`<details class="shore-stands"><summary>${[...tally].sort((a,b)=>b[1]-a[1]).map(([k,n])=>k+(n>1?' ×'+n:'')).join(' · ')}</summary><div class="grid">${stands}</div></details>`:stands)
  }
  const own=[...(v.holds||[])].sort((a,b)=>distance(a,walker)-distance(b,walker)).map(h=>[h,list.filter(b=>at(b)===h)]).filter(([,rows])=>rows.length)
  const loose=new Map();for(const b of list)if(!at(b)){const k=ocean.chart.nearest(b.x,b.z).name;loose.set(k,[...(loose.get(k)||[]),b])}
@@ -907,7 +913,7 @@ function trigger(k){
   else{
    menuPage='salvage'
    const refund=Object.fromEntries(Object.entries(b.paid).map(([key,n])=>[key,Math.ceil(n*.7)]))
-   modal('Dismantle '+plans[b.kind].name+'?',`<p>You will recover the following supplies. This removes the building for the whole crew.</p>${stock(refund)}<hr>${btn('Dismantle','confirm-'+b.id,'action')+btn('Keep building','tab-Settlement')}`,'Town plan')
+   modal('Dismantle '+buildName(g.w.province.builds,b,plans,{ground:(x,z)=>ocean.chart.height(x,z),wet:(x,z)=>ocean.chart.height(x,z)<-.45})+'?',`<p>You will recover the following supplies. This removes the building for the whole crew.</p>${stock(refund)}<hr>${btn('Dismantle','confirm-'+b.id,'action')+btn('Keep building','tab-Settlement')}`,'Town plan')
   }
  }
  else if(k.startsWith('confirm-')){ocean.move('salvage',{id:+k.slice(8)});journal('Settlement')}
@@ -1053,6 +1059,7 @@ function press(k){
  }
  if(k==='Escape'){if(g.mode==='dialog'&&menuPage==='lakebook'&&g.book.shut())return;if(g.mode==='play')pause();else if(g.mode!=='menu')back();return}
  if(g.mode==='dialog'){
+  if(menuPage==='bed'&&g.workshop.bedKey(k))return
   if(g.parley.key(k))return
   if(g.steam.key(k))return
   if(ledger.key(k))return

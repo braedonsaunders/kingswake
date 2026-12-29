@@ -167,16 +167,16 @@ const drawn=new WeakMap()
 // The buildings of a town: what was planned whole, and the houses people drew.
 export function buildsOf(v,hold,chart){
  const list=v.builds.filter(b=>distance(b,hold)<reach+8)
- let key='';for(const b of list)if(b.kind==='deck'&&b.done)key+=b.id+'.'+(b.joinRev||0)+'.'+(b.furniture?.map(f=>f.id+(f.rev||0)).join('+')||'')+(b.upper?Object.values(b.upper).flat().map(f=>'^'+f.id+(f.rev||0)).join(''):'')+' '
+ let key='';for(const b of list)if(b.kind==='deck'&&b.done)key+=b.id+'.'+(b.joinRev||0)+'.'+(b.furniture?.map(f=>f.id+':'+(f.rev||0)+(f.keep?'k':'')+(f.for||'')).join('+')||'')+(b.upper?Object.values(b.upper).flat().map(f=>'^'+f.id+':'+(f.rev||0)+(f.keep?'k':'')+(f.for||'')).join(''):'')+' '
  let mine=drawn.get(chart);if(!mine)drawn.set(chart,mine=new Map())
  let o=mine.get(hold.id);if(!o||o.key!==key)mine.set(hold.id,o={key,list:key?rooms(list,{ground:(x,z)=>chart.height(x,z),wet:(x,z)=>chart.height(x,z)<-.45}):[]})
  return o.list.length?[...list,...o.list]:list
 }
 // A hand-built home can be L-shaped and can have a workshop too.
 // Test each actual floor, never the bounding box or a prefab plan.
-export const lodging=b=>b.done&&!!(roleOf(b)?.beds||b.kind==='tavern'||b.as==='tavern')
+export const lodging=b=>b.done&&!!(roleOf(b)?.beds||b.ownBeds||b.kind==='tavern'||b.as==='tavern')
 export const underRoof=(b,q,pad=0)=>lodging(b)&&(b.bays?b.bays.some(a=>inside(a,q,pad)):inside(b,q,pad))
-const isKind=(b,k)=>b.kind===k||b.as===k||k==='cabin'&&(b.kind==='cottage'||b.kind==='room'&&b.beds>0)
+export const isKind=(b,k)=>b.kind===k||b.as===k||k==='cabin'&&(b.kind==='cottage'||b.kind==='room'&&(b.beds>0||b.ownBeds>0))
 export function census(v,hold,folk,stock,chart){
  const builds=buildsOf(v,hold,chart),done=builds.filter(b=>b.done),count=k=>{let n=0;for(const b of done)if(isKind(b,k))n++;return n}
  const beds=done.reduce((n,b)=>n+(roleOf(b)?.beds||0),0)
@@ -185,7 +185,12 @@ export function census(v,hold,folk,stock,chart){
   pier:()=>done.some(b=>(b.kind==='deck'||b.kind==='balcony')&&chart.height(b.x,b.z)<-.4)}
 }
 export function goalsOf(t,grade){
- return (ladder[grade]||[]).map(g=>{const of=typeof g.of==='function'?g.of(t):g.of,n=min(of,floor(g.done(t)));return {id:g.id,kind:g.kind,text:g.text,n,of,ok:n>=of&&of>0}})
+ const handCottage=t.done?.some(b=>b.kind==='room'&&(b.beds>0||b.ownBeds>0))&&!t.done?.some(b=>b.kind==='cabin')
+ return (ladder[grade]||[]).map(g=>{
+  const of=typeof g.of==='function'?g.of(t):g.of,n=min(of,floor(g.done(t)))
+  const text=g.kind==='cabin'&&g.n===1?(handCottage?'A cottage':'A cabin or cottage'):g.text
+  return {id:g.id,kind:g.kind,text,n,of,ok:n>=of&&of>0}
+ })
 }
 export const slotsOf=(builds,folk)=>builds.filter(b=>b.done&&roleOf(b)?.jobs).map(b=>({b,job:roleOf(b).job,most:roleOf(b).jobs,has:folk.filter(q=>q.j===b.id)}))
 

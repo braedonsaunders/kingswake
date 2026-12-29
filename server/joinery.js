@@ -50,7 +50,7 @@ export function joineryAction(world,p,a){
     b.paid[k]=(b.paid[k]||0)+n
   }
   if(part&&a.kind!=='toggle')part.owner=p.id
-  if(a.kind==='toggle')part.motion=reverse(old.open,old.motion)
+  if(a.kind==='toggle'){part.motion=reverse(old.open,old.motion);delete part.byFolk}
   if(a.kind==='toggle'&&!part.open)guardDoor(world,part.motion,reopen=>{
     if(b.joinery?.[a.slot]!==part)return true
     for(const player of world.active.values())if(player.travel&&inTheWay(b,b,a.slot,player.travel)){

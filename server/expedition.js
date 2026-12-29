@@ -19,7 +19,7 @@ import {canBuild,materials,have,give,pay,gather,emptyGoods,spillChest} from './g
 import {district} from '../shared/streets.js'
 import {findBeach} from '../shared/expedition.js'
 import {townAt,walkable,outpostError,pierLanding} from '../shared/lakeside.js'
-import {footing,doorway,tieFloor,grading} from '../shared/foundation.js'
+import {footing,doorway,tieFloor,grading,at as placed} from '../shared/foundation.js'
 import {anyFurniture} from '../shared/workshop.js'
 import {refit} from '../shared/joinery.js'
 import {nearestLadder,mount} from '../shared/ladders.js'
@@ -31,7 +31,7 @@ import {digHoard} from './drift.js'
 import {inside,distance,plans,reach,digTarget,fillTarget,spoilFor,structureCollision,underMallet} from '../shared/rules.js'
 import {found,tended,finishing} from './holds.js'
 import {reserveAt} from '../shared/reserves.js'
-import {partOf,holdAt} from '../shared/holds.js'
+import {partOf,holdAt,whereIs} from '../shared/holds.js'
 import {swath,malletReach} from '../shared/works.js'
 import * as fleet from './navy.js'
 import {roadThreat} from '../shared/marches.js'
@@ -376,11 +376,26 @@ export function workOutposts(world){
  const v=world.w.province
  guardDoors(world)
  const night=['night','morning'].includes(partOf(world.w.time))
+ const folk=[]
+ for(const d of Object.values(v.hearths||{}))for(const q of d.folk||[])if(q.a!=='sleep'&&q.a!=='aboard'&&q.a!=='skiff')folk.push(whereIs(q,world.w.time))
  for(const b of v.builds){
-  if(!b.done||b.kind!=='cottage'&&b.kind!=='cabin')continue
+  if(!b.done)continue
+  if(b.kind==='deck'&&b.joinery&&folk.length){
+   for(let r=0;r<4;r++){
+    const part=b.joinery['e0'+r];if(part?.kind!=='door')continue
+    const d=placed({...b,r:(b.r+r)&3},0,1.5)
+    const fNear=folk.some(f=>Math.hypot(f.x-d.x,f.z-d.z)<2.2)
+    if(!part.open&&fNear){part.open=true;part.byFolk=true;part.motion=reverse(false,part.motion);b.joinRev=(b.joinRev||0)+1}
+    else if(part.open&&part.byFolk&&!fNear&&![...world.active.values()].some(p=>p.travel&&Math.abs(p.travel.y-b.y)<2&&Math.hypot(p.travel.x-d.x,p.travel.z-d.z)<2.5)){
+     part.open=false;delete part.byFolk;part.motion=reverse(true,part.motion);b.joinRev=(b.joinRev||0)+1
+    }
+   }
+   continue
+  }
+  if(b.kind!=='cottage'&&b.kind!=='cabin')continue
   const d=doorway(b,0)
-  let near=false
-  for(const p of world.active.values()){
+  let near=folk.some(f=>Math.hypot(f.x-d.x,f.z-d.z)<2.6)
+  if(!near)for(const p of world.active.values()){
    const q=p.travel
    if(q&&Math.abs(q.y-b.y)<2&&Math.hypot(q.x-d.x,q.z-d.z)<(b.entry?.open?3.6:3)){near=true;break}
   }

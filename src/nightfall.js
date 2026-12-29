@@ -4,6 +4,8 @@
 import {MathUtils as M,Vector3} from 'three'
 import {pad} from './pad.js'
 import {buildsOf} from '../shared/holds.js'
+import {buildName} from '../shared/rooms.js'
+import {plans} from '../shared/rules.js'
 import {homeById,family} from '../shared/farmFolk.js'
 import {keeperOf} from '../shared/keepers.js'
 const {min,max,sin,cos,hypot,floor,exp,PI}=Math
@@ -40,7 +42,7 @@ export function makeNight(g,{send,after}){
  function rise(){wants=0;phase='';on=null;shot=null;shown=0;root.hidden=true;document.body.classList.remove('asleep')}
  // Asked while the eyes are still closing, it is remembered. A word that is lost
  // on the way is said again.
- function up(){if(phase==='shut'){wants=1;return}if(phase==='wait'||phase==='aloft'){wants=secs()+1.5;{const id=g.p.resting||on?.hold;send(...(/^(inn|farm|ship):/.test(id)?['inn',{op:'up'}]:['hold',{hold:id,op:'up'}]))};if(phase==='wait'){delete g.p.resting;rise()}}}
+ function up(){if(phase==='shut'){wants=1;return}if(phase==='wait'||phase==='aloft'){wants=secs()+1.5;{const id=g.p.resting||on?.hold;send(...(/^(inn|farm|ship|bed):/.test(id)?['inn',{op:'up'}]:['hold',{hold:id,op:'up'}]))};if(phase==='wait'){delete g.p.resting;rise()}}}
  // Over the water, with the houses in front of it.
  function frame(){
   if(/^ship:/.test(on?.hold)){
@@ -56,6 +58,11 @@ export function makeNight(g,{send,after}){
   if(/^farm:/.test(on?.hold)){
    const f=homeById(g.shore.source||g.shore,on.hold.slice(5));if(!f)return null
    return {x:f.x,z:f.z,y:g.shore.height(f.x,f.z),a:f.a+.5,r:27,h:{name:family(f).name}}
+  }
+  if(/^bed:/.test(on?.hold)){
+   const b=g.w.province.builds?.find(o=>o.id===+on.hold.slice(4));if(!b)return null
+   const c=g.shore,name=buildName(g.w.province.builds,b,plans,{ground:(x,z)=>c.height(x,z),wet:(x,z)=>c.height(x,z)<-.45})
+   return {x:b.x,z:b.z,y:max(0,b.y),a:(b.r||0)*PI/2+.5,r:24,h:{name}}
   }
   const h=g.w.province.holds?.find(h=>h.id===(on?.hold));if(!h)return null
   const c=g.shore,all=buildsOf(g.w.province,h,c).filter(b=>b.done&&!['wharf','harbour','fishery','beacon'].includes(b.kind)),n=max(1,all.length)

@@ -58,16 +58,29 @@ export function rooms(builds,{wet=()=>false,ground}={}){
    doors.push({b,r,x:o.x,z:o.z,in:{x:b.x+dx*.7,z:b.z+dz*.7},a:atan2(dx,dz),ok:!!deck||!ground||abs(ground(o.x,o.z)-b.y)<1.15})
   }
   doors.sort((a,b)=>b.ok-a.ok)
-  const things=list.flatMap(b=>[...(b.furniture||[]).map(f=>({...f,y:b.y})),...Object.entries(b.upper||{}).flatMap(([l,list])=>list.map(f=>({...f,y:b.y+lift*l})))]),kinds=new Set(things.map(f=>f.kind)),n=k=>things.filter(f=>f.kind===k).length
+  const things=list.flatMap(b=>[...(b.furniture||[]).map(f=>({...f,y:b.y})),...Object.entries(b.upper||{}).flatMap(([l,list])=>list.map(f=>({...f,y:b.y+lift*l})))]),kinds=new Set(things.map(f=>f.kind))
   const id=-min(...list.map(b=>b.id)),x=list.reduce((s,b)=>s+b.x,0)/list.length,z=list.reduce((s,b)=>s+b.z,0)/list.length
-  const ready=!gaps&&!open&&doors.some(d=>d.ok),beds=min(list.length*2+lofts,things.reduce((s,f)=>s+(sleeps[f.kind]||0),0)),wetness=list.some(b=>wet(b.x,b.z)||dirs.some(([dx,dz])=>wet(b.x+dx*8,b.z+dz*8)))
+  const cap=list.length*2+lofts,ownBeds=min(cap,things.reduce((s,f)=>s+(f.keep?sleeps[f.kind]||0:0),0))
+  const beds=min(max(0,cap-ownBeds),things.reduce((s,f)=>s+(!f.keep?sleeps[f.kind]||0:0),0)),hasBed=beds+ownBeds>0
+  const ready=!gaps&&!open&&doors.some(d=>d.ok),wetness=list.some(b=>wet(b.x,b.z)||dirs.some(([dx,dz])=>wet(b.x+dx*8,b.z+dz*8)))
   const as=Object.keys(uses).find(k=>{const u=uses[k];return u.from.some(f=>kinds.has(f))&&(!u.water||wetness)&&(!u.seats||things.filter(f=>seats.includes(f.kind)).length>=u.seats)})
   const u=uses[as],comfort=min(12,[...kinds].reduce((s,k)=>s+(furniture[k]?.comfort||0),0))
   const xs=list.map(b=>b.x),zs=list.map(b=>b.z)
-  out.push({id,kind:'room',as:as||(beds?'cottage':''),name:u?.name||(beds?(list.length>4?'House':'Cottage'):'Empty house'),bays:list,gaps,open,doors,things,ready,done:ready&&!!(beds||u),x,z,y:list[0].y,r:0,
-   w:max(...xs)-min(...xs)+3,d:max(...zs)-min(...zs)+3,beds,comfort,role:{group:u?.group||'home',beds,job:u?.job,jobs:u?.jobs||0,comfort:round(comfort/3)+(u?.comfort||0)}})
+  out.push({id,kind:'room',as:as||(hasBed?'cottage':''),name:u?.name||(hasBed?(list.length>4?'House':'Cottage'):'Empty house'),bays:list,gaps,open,doors,things,ready,done:ready&&!!(hasBed||u),x,z,y:list[0].y,r:0,
+   w:max(...xs)-min(...xs)+3,d:max(...zs)-min(...zs)+3,beds,ownBeds,comfort,role:{group:u?.group||'home',beds,job:u?.job,jobs:u?.jobs||0,comfort:round(comfort/3)+(u?.comfort||0)}})
  }
  return out
+}
+export function roomMap(builds,opts){
+ const map=new Map()
+ for(const o of rooms(builds,opts))if(o.done)for(const b of o.bays)map.set(b.id,o)
+ return map
+}
+export function buildName(builds,b,plans,opts){
+ if(!b)return ''
+ if(b.name)return b.name
+ if(b.kind==='deck'&&b.done){const o=roomMap(builds,opts).get(b.id);if(o)return o.name}
+ return plans[b.kind]?.name||'Outpost'
 }
 // What is still missing, in the order one would put it right.
 export function roomNews(o){
@@ -78,17 +91,45 @@ export function roomNews(o){
  if(!o.doors.length)list.push('no door');else if(!o.doors.some(d=>d.ok))list.push('nobody can reach the door. Lay a deck or build lower')
  if(list.length)return list.join(' · ')
  if(!o.done)return 'Closed and dry. A cot makes it a home, a crafting table a joiner’s shop, a range a cookhouse.'
- return [o.beds?o.beds+(o.beds===1?' bed':' beds')+' · heated with timber':'',o.role.jobs?'work for '+o.role.jobs:'','comfort '+o.comfort].filter(Boolean).join(' · ')
+ const bedText=o.beds&&o.ownBeds?o.beds+(o.beds===1?' resident bed':' resident beds')+' · your bed':o.beds?o.beds+(o.beds===1?' bed':' beds')+' · heated with timber':o.ownBeds?'your bed · heated with timber':''
+ return [bedText,o.role.jobs?'work for '+o.role.jobs:'','comfort '+o.comfort].filter(Boolean).join(' · ')
 }
 // Each mattress faces the furniture's own front, independently of the bay.
-export function mattress(room,index){
+export function mattress(room,index,q,mates){
+ const slots=[]
  for(const f of room.things){
   const n=sleeps[f.kind]||0
-  if(index<n)return {...f,r:(f.r+3)&3,spot:[-1,n===1?0:index?.27:-.27,n===1?.48:.61],width:n===1?.84:.54}
-  index-=n
+  if(!n||f.keep)continue
+  for(let k=0;k<n;k++)slots.push({f,k,n,owner:k===0?f.for:undefined})
  }
+ const spot=s=>s&&{...s.f,r:(s.f.r+3)&3,spot:[-1,s.n===1?0:s.k?.27:-.27,s.n===1?.48:.61],width:s.n===1?.84:.54}
+ if(q){
+  const direct=slots.find(s=>s.owner===q.id)
+  if(direct)return spot(direct)
+  const list=mates?.length?mates:[q]
+  const taken=new Set(slots.filter(s=>s.owner&&list.some(o=>o.id===s.owner)))
+  const free=slots.filter(s=>!taken.has(s))
+  const others=list.filter(o=>!slots.some(s=>s.owner===o.id))
+  const at=others.indexOf(q)
+  return at>=0?spot(free[at]):undefined
+ }
+ return spot(slots[index])
 }
 const front=f=>{const [x,z]=dirs[f.r&3];return [x,z]}
+// Where a resident sits indoors in the evening: a chair if there is one, else the edge of their bed.
+export function seatOf(room,q){
+ const chairs=room.things.filter(f=>seats.includes(f.kind)&&abs(f.y-room.y)<.1)
+ if(chairs.length){
+  const f=chairs[(q?.id||0)%chairs.length],[fx,fz]=front(f)
+  return {x:f.x,z:f.z,a:atan2(-fx,-fz),stand:{x:f.x+fx*.55,z:f.z+fz*.55}}
+ }
+ const bed=(q&&room.things.find(f=>sleeps[f.kind]&&!f.keep&&f.for===q.id&&abs(f.y-room.y)<.1))||room.things.find(f=>sleeps[f.kind]&&!f.keep&&abs(f.y-room.y)<.1)
+ if(!bed)return null
+ const [fx,fz]=front(bed),s1=[-fz,fx],s2=[fz,-fx],ref=stepOf(room)?.in||room
+ const [sx,sz]=hypot(bed.x+s1[0]-ref.x,bed.z+s1[1]-ref.z)<=hypot(bed.x+s2[0]-ref.x,bed.z+s2[1]-ref.z)?s1:s2
+ const hw=furniture[bed.kind].w/2
+ return {x:bed.x+sx*(hw-.12),z:bed.z+sz*(hw-.12),a:atan2(-sx,-sz),stand:{x:bed.x+sx*(hw+.36),z:bed.z+sz*(hw+.36)}}
+}
 // Where to stand to use what is in a house, looking at it.
 export function stationsOf(o){
  const want=[...(uses[o.as]?.from||[]),'supper','table','bench','kiln','chest'],list=[]

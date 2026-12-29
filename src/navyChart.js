@@ -19,6 +19,7 @@ import {races,raceById} from '../shared/races.js'
 import {awake,eras} from '../shared/echoes.js'
 import {clamp,range,nearest,plot,draught,hulls,channel,tau,pi,windAt,apparentWind,specs,ammo} from '../shared/navy.js'
 import {plans} from '../shared/rules.js'
+import {roomMap} from '../shared/rooms.js'
 import {places} from '../shared/gazetteer.js'
 import {sites as wonders,siteById,visited} from '../shared/sites.js'
 import {mates,whereabouts} from '../shared/crewmates.js'
@@ -74,7 +75,7 @@ export function approach(chart,site,s){
    }
    const berth=at(Math.max(0,wet-32))
    if(range(q,berth)>2&&route.length<48&&channel(chart,q,berth,need))route.push(berth)
-   return {point:{...route.at(-1),site,name:plans[site.kind]?.name||'Outpost'},route}
+   return {point:{...route.at(-1),site,name:site.roomName||plans[site.kind]?.name||'Outpost'},route}
   }
   tried.push(q)
   if(tried.length>=3)break
@@ -564,19 +565,22 @@ export function mapTools(chart){
    const own='600 '+(step+1)+'px "Barlow Condensed"',R=18*grow;c.font=own;const w=c.measureText(h.name).width/2+2,free=([tx,ty])=>!rects.some(r=>Math.abs(r.y-ty)<19+(r.h||0)&&Math.abs(r.x-tx)<r.w+w),[tx,ty]=[[x,y-R-7],[x,y+R+18],[x+w+R+6,y+5],[x-w-R-6,y+5],[x,y+R+38]].find(free)||[x,y-R-7]
    text(h.name,tx,ty,gold,own);rects.push({x:tx,y:ty,w,home:h},{x,y:y+5,w:R,h:R-9,home:h})
   }
+  const allBuilds=game.w.province?.builds||[],byBay=roomMap(allBuilds,{ground:(x,z)=>chart.height(x,z),wet:(x,z)=>chart.height(x,z)<-.45})
+  const siteName=s=>byBay.get(s.id)?.name||plans[s.kind]?.name||'Outpost'
   const groups=[]
-  for(const site of game.w.province?.builds||[]){
-   if(homes.some(h=>(h.x-site.x)**2+(h.z-site.z)**2<reach**2))continue
+  for(const site of allBuilds){
+   if(site.id!==game.shorePin&&homes.some(h=>(h.x-site.x)**2+(h.z-site.z)**2<reach**2))continue
    const x=sx(site.x),y=sz(site.z)
    if(x<0||x>width||y<0||y>height)continue
+   const rId=byBay.get(site.id)?.id??site.id
    const cluster=groups.find(q=>(q.x-x)**2+(q.y-y)**2<24**2)
    if(cluster){
-    cluster.count++
-    if(site.id===game.shorePin)Object.assign(cluster,{x,y,site})
-   }else groups.push({x,y,site,count:1})
+    if(!cluster.ids.has(rId)){cluster.ids.add(rId);cluster.count++}
+    if(site.id===game.shorePin)Object.assign(cluster,{x,y,site,name:siteName(site)})
+   }else groups.push({x,y,site,name:siteName(site),count:1,ids:new Set([rId])})
   }
   if(!mini)sites=groups
-  for(const {x,y,site,count} of groups){
+  for(const {x,y,site,name,count} of groups){
    const pin=site.id===game.shorePin
    const col=pin?gold:site.done?teal:cream
    c.save();c.translate(x,y);c.scale(mini?.57:1.55*grow,mini?.57:1.55*grow)
@@ -585,9 +589,9 @@ export function mapTools(chart){
    c.fillStyle=col;c.fillRect(-1.6,0,3.2,6)
    c.restore()
    if(!mini&&(pin||map.zoom>5)){
-    const label=(plans[site.kind]?.name||'Outpost')+(count>1?'  +'+(count-1):'')
+    const label=name+(count>1?'  +'+(count-1):'')
     text(label,x,y+32,col)
-    rects.push({x,y:y+32,w:label.length*4.3,site})
+    rects.push({x,y:y+32,w:label.length*4.3,site,siteName:name})
    }
   }
   // A place someone has marked in the lake book shows on every chart.
@@ -749,8 +753,8 @@ export function mapTools(chart){
   if(hit?.port)return {x:hit.port.x,z:hit.port.z,name:hit.port.name}
   const ship=contacts.findLast(o=>Math.hypot(x-o.x,y-o.y)<15*grow)
   if(ship)return ship.target
-  const site=hit?.site||sites.find(o=>Math.hypot(o.x-x,o.y-y)<hand())?.site
-  if(site)return {x:site.x,z:site.z,name:plans[site.kind]?.name||'Outpost',site}
+  const foundSite=sites.find(o=>Math.hypot(o.x-x,o.y-y)<hand()),site=hit?.site||foundSite?.site
+  if(site)return {x:site.x,z:site.z,name:hit?.siteName||foundSite?.name||plans[site.kind]?.name||'Outpost',site}
   if(hit?.echo)return {x:hit.echo.sx,z:hit.echo.sz,name:hit.echo.name}
   const q=hit?.place||hit?.wonder||hit?.port||hit?.home
   if(q)return {name:q.name,x:q.x,z:q.z}

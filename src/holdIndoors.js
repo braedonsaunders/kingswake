@@ -44,7 +44,7 @@ export function makeIndoors(){
  }
  // True when they have been put somewhere they can be seen.
  function bed(scene,w,q,b,folk,time,eye){
-  const beds=pillows[b.kind],mates=folk.filter(o=>o.h===b.id).sort((a,b)=>a.id-b.id),i=mates.indexOf(q),custom=i>=0&&b.bays&&mattress(b,i),spot=custom?.spot||beds?.[i]
+  const beds=pillows[b.kind],mates=folk.filter(o=>o.h===b.id).sort((a,b)=>a.id-b.id),i=mates.indexOf(q),custom=i>=0&&b.bays&&mattress(b,i,q,mates),spot=custom?.spot||beds?.[i]
   if(custom)b=custom
   if(!spot||!custom&&i>1&&!(b.level>=i-1)||hypot(b.x-eye.x,b.z-eye.z)>30)return false
   w.tall??=w.who.size;w.who.size=w.tall*.94

@@ -8,7 +8,10 @@ import {picture} from './pocket.js'
 import {pad} from './pad.js'
 import './workshop.css'
 import {icon} from './icons.js'
-import {goods} from '../shared/rules.js'
+import {goods,plans} from '../shared/rules.js'
+import {mayBuild} from '../shared/stores.js'
+import {holdAt,DAY} from '../shared/holds.js'
+import {buildName,roomMap} from '../shared/rooms.js'
 import {at} from '../shared/foundation.js'
 import {atStation,comfort,count,duration,firstSpace,furniture,learned,materials,missing,placementError,
  costOf,needOf,gradeIn,prerequisites,reach,storeysOf,recipes,snap,tech,timed,usable,useError} from '../shared/workshop.js'
@@ -25,7 +28,7 @@ const sign=k=>k==='gold'?icon('gold'):cargoKeys.includes(k)||materials[k]?pictur
 // Every row of the tree on the page, however many there are.
 const rows=1+Math.max(...Object.values(tech).map(t=>t.row)),high=t=>(t.row+.5)/rows*100
 const tabs=['Furnish','Arrange','Craft','Research']
-const stationName=b=>b.kind==='cabin'?'Cabin':b.kind==='deck'?'Deck':'Hearth hall'
+const stationName=(g,b)=>b.kind==='cabin'?'Cabin':b.kind==='deck'?buildName(g.w.province.builds,b,plans,g.shore?{ground:(x,z)=>g.shore.height(x,z),wet:(x,z)=>g.shore.height(x,z)<-.45}:undefined):'Hearth hall'
 const button=(action,title,cls='',disabled=false)=>`<button data-wk="${action}" class="${cls}" ${disabled?'disabled':''}>${title}</button>`
 const tag=s=>`<div class="wk-tag">${s}</div>`
 const copy=s=>`<p>${s}</p>`
@@ -40,7 +43,7 @@ const partSource=key=>furniture[sources[key]]?.name
 const tradeList=id=>designs.filter(f=>f.need===id)
 const recipesOf=id=>Object.entries(recipes).filter(([,r])=>r[2]===id)
 
-export function createWorkshop(g,{send,note,pose,mode,resume}){
+export function createWorkshop(g,{send,note,pose,mode,resume,modal,dialog,page}){
  const root=document.createElement('section')
  root.id='workshop';root.hidden=true
  root.setAttribute('role','dialog');root.setAttribute('aria-label','Workshop')
@@ -187,7 +190,7 @@ export function createWorkshop(g,{send,note,pose,mode,resume}){
   const summary=Object.entries(names).filter(([id])=>!materials[id]&&(!gunGoods[id]||count(g.w,g.p,id))).map(([id,name])=>
    `<span title="${name}">${sign(id)} ${count(g.w,g.p,id)}</span>`).join('')
   const stock=Object.entries(materials).map(([id,name])=>button('source:'+id,name+' <b>'+count(g.w,g.p,id)+'</b>')).join('')
-  const select=aboard()?'Ship cabin':b?`<select aria-label="Floor">${list(bases,j=>`<option value="${j.id}" ${j===b?'selected':''}>${stationName(j)} #${j.id} · ${distance(j,q()).toFixed(1)} m</option>`)}</select> <span>◆ &nbsp; Comfort ${comfort(b)} / 12</span>`:'No floor nearby'
+  const select=aboard()?'Ship cabin':b?`<select aria-label="Floor">${list(bases,j=>`<option value="${j.id}" ${j===b?'selected':''}>${stationName(g,j)} #${j.id} · ${distance(j,q()).toFixed(1)} m</option>`)}</select> <span>◆ &nbsp; Comfort ${comfort(b)} / 12</span>`:'No floor nearby'
   root.innerHTML=`<div class="wk-shell">
    <header><div><img src="/seal.svg" alt=""><h2>Workshop</h2></div><div class="wk-stock">${summary}</div>${button('close','×','wk-close')}</header>
    <div class="wk-bar"><nav>${list(tabs,k=>button('tab:'+k,k,tab===k?'wk-on':''))}</nav><div>${select}</div></div>
@@ -318,7 +321,7 @@ export function createWorkshop(g,{send,note,pose,mode,resume}){
    const facing=(dx*Math.sin(a.yaw)-dz*Math.cos(a.yaw))/(d||1)
    if(!seesPiece(a,f,b.y,g.w.province.builds))continue
    const rank=d-facing*1.55
-   if(rank<score){score=rank;best=[furniture[f.kind].name,()=>open(b,f)]}
+   if(rank<score){score=rank;best=[furniture[f.kind].name,()=>['cot','bed'].includes(f.kind)&&modal?openBed(b,f):open(b,f)]}
   }
   return best
  }
@@ -343,6 +346,54 @@ export function createWorkshop(g,{send,note,pose,mode,resume}){
   e.preventDefault()
  },true)
  window.addEventListener('resize',()=>{if(!root.hidden)render()})
- return {open,interact,update,draw:drawFurniture(g),state:()=>root.hidden?undefined:{
+  function openBed(b,f,pickWho=false){
+  if(!modal||!dialog)return open(b,f)
+  const h=holdAt(g.w.province,b.x,b.z),folk=(h&&g.hearths?.[h.id]?.folk)||[]
+  const place=stationName(g,b),sub=h?place+' · '+h.name:place,homeId=b.kind==='deck'?(roomMap(g.w.province.builds).get(b.id)?.id??-b.id):b.id
+  const canOwn=mayBuild(g.w.province,g.p,b)
+  const restErr=useError(g.w,g.p,b,'rest'),heal=30+comfort(b)*5
+  const tod=((g.w.time%DAY)+DAY)%DAY,morningClose=((34-tod)%DAY+DAY)%DAY<120
+  const owner=f.for&&folk.find(o=>o.id===f.for)
+  const desc=f.keep?'Kept for yourself. No resident will take this bed.':owner?'Given to '+owner.n+'. They will come home here in the evening.':folk.length?'The sheets smell of wood smoke. Open to residents of '+h.name+'.':'The sheets smell of wood smoke.'
+  let btns
+  if(pickWho){
+   btns=folk.map(o=>`<button class="secondary" data-bed="for:${o.id}" ${f.for===o.id?'disabled':''}><span>Give to ${o.n}</span><span class="desc">${f.for===o.id?'Their bed now':o.h===homeId?'Sleeps here':o.h?'Has a bed elsewhere':'No bed yet'}</span></button>`).join('')
+    +(f.for?`<button class="secondary" data-bed="open"><span>Open bed to any resident</span></button>`:'')
+    +`<button class="secondary leave" data-bed="back"><span>Back</span></button>`
+  }else{
+   btns=`<button class="secondary" data-bed="sleep" ${morningClose?'disabled':''}><span>Sleep until morning.</span>${morningClose?'<span class="desc">It is as good as morning already</span>':''}</button>`
+    +`<button class="secondary" data-bed="rest" ${restErr?'disabled':''}><span>Rest for health.</span><span class="desc">${restErr||'Recover +'+heal+' health'}</span></button>`
+    +(canOwn?(f.keep?`<button class="secondary" data-bed="open"><span>Open bed to residents</span></button>`:`<button class="secondary" data-bed="keep"><span>Keep this bed for yourself</span></button>`)+(folk.length?`<button class="secondary" data-bed="pick"><span>Give this bed to a resident</span></button>`:''):'')
+    +(canOwn?`<button class="secondary" data-bed="arrange"><span>Move or pack in Workshop</span></button>`:'')
+    +`<button class="secondary leave" data-bed="x"><span>Get up.</span></button>`
+  }
+  page?.('bed')
+  modal(furniture[f.kind].name,`<div class="letter talk">${desc}</div><div class="replies">${btns}</div>`,sub)
+  dialog().firstChild.classList.add('talk-panel')
+  dialog().querySelector('.replies button:not(:disabled)')?.focus({preventScroll:true})
+  dialog().querySelector('.replies').onclick=e=>{
+   const btn=e.target.closest('[data-bed]');if(!btn||btn.disabled)return
+   const [op,val]=btn.dataset.bed.split(':')
+   g.sound?.play('page',.5)
+   if(op==='x')return resume()
+   if(op==='sleep'){pose();send('workshop',{op:'sleep',base:b.id,id:f.id});return resume()}
+   if(op==='rest'){pose();send('workshop',{op:'craft',base:b.id,id:f.id,kind:'rest'});return resume()}
+   if(op==='keep'){pose();send('workshop',{op:'bed',base:b.id,id:f.id,keep:true});f.keep=true;delete f.for;return openBed(b,f,false)}
+   if(op==='open'){pose();send('workshop',{op:'bed',base:b.id,id:f.id,keep:false});delete f.keep;delete f.for;return openBed(b,f,false)}
+   if(op==='pick')return openBed(b,f,true)
+   if(op==='for'){const who=+val;pose();send('workshop',{op:'bed',base:b.id,id:f.id,for:who});delete f.keep;f.for=who;return openBed(b,f,false)}
+   if(op==='back')return openBed(b,f,false)
+   if(op==='arrange'){resume();open(b,f);tab='Arrange';render();return}
+  }
+ }
+ function bedKey(code){
+  if(!dialog)return false
+  const list=[...dialog().querySelectorAll('.replies [data-bed]')]
+  if(!list.length)return false
+  if(/^(Digit|Numpad)[1-9]$/.test(code)){const b=list[+code.at(-1)-1];if(b&&!b.disabled)b.click();return true}
+  if(code==='KeyE'){const b=document.activeElement?.matches('[data-bed]')?document.activeElement:list.find(o=>!o.disabled);if(b&&!b.disabled)b.click();return true}
+  return false
+ }
+ return {open,openBed,bedKey,interact,update,draw:drawFurniture(g),state:()=>root.hidden?undefined:{
   tab,base:baseId,kind,trade,current,recipe,ghost,source:ghost?source:undefined,comfort:comfort(selected()),...ws(),parts:Object.fromEntries(Object.keys(materials).map(k=>[k,count(g.w,g.p,k)]))}}
 }

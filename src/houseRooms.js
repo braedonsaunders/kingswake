@@ -5,8 +5,8 @@ const {abs,min,max,hypot,PI}=Math
 // closed rooms is work, so it is only done again after somebody changed something.
 let known=[],looked=''
 export function houses(g){
- const list=g.w.province.builds;let key=list.length
- for(const b of list)if(b.kind==='deck')key+=1+(b.joinRev||0)*3+(b.done?.5:0)+(b.furniture?.length||0)*.01+(b.upper?Object.values(b.upper).reduce((n,l)=>n+l.length,0):0)*.013
+ const list=g.w.province.builds;let key=list.length+':'
+ for(const b of list)if(b.kind==='deck')key+=b.id+'.'+(b.joinRev||0)+(b.done?'d':'')+(b.furniture?.map(f=>f.id+':'+(f.rev||0)+(f.keep?'k':'')+(f.for||'')).join('+')||'')+(b.upper?Object.values(b.upper).flat().map(f=>'^'+f.id+':'+(f.rev||0)+(f.keep?'k':'')+(f.for||'')).join(''):'')+' '
  if(key!==looked){
   const chart=g.shore;looked=key
   known=rooms(list,{ground:chart&&((x,z)=>chart.height(x,z)),wet:chart&&((x,z)=>chart.height(x,z)<-.45)})
