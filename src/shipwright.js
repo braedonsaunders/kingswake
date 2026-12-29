@@ -62,7 +62,7 @@ function scarred(material,hurt,holed,shots){
      if(r.x<hurt*hurt*.62){
       vec3 o=(c+.32+.36*r.yzw)/k-vShip;o.x*=.5;o.z*=.72;
       float jag=char3(vShip*vec3(9.,17.,5.))-.5,d=length(o)+jag*.13,w=.09+.13*r.y;
-      float torn=smoothstep(w*2.1,w*1.25,d+abs(o.y)*.5),gone=smoothstep(w*1.08,w*.86,d);
+      float torn=1.-smoothstep(w*1.25,w*2.1,d+abs(o.y)*.5),gone=1.-smoothstep(w*.86,w*1.08,d);
       vec3 raw=vec3(.62,.43,.25)*(.55+.75*char3(vShip*vec3(7.,46.,3.)));
       diffuseColor.rgb=mix(diffuseColor.rgb,raw,torn);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.006,.005,.005),gone);
      }
@@ -77,8 +77,8 @@ function scarred(material,hurt,holed,shots){
      o.x=0.;o.z*=.8;float w=abs(q.w),jag=char3(vShip*vec3(8.,15.,6.)+q.w*9.)-.5,d=length(o)+jag*.2*w/.2;
      vec3 raw=vec3(.66,.46,.27)*(.5+.8*char3(vShip*vec3(7.,46.,3.)));
      diffuseColor.rgb*=1.-.6*(1.-smoothstep(w*1.6,w*5.,length(o)));
-     diffuseColor.rgb=mix(diffuseColor.rgb,raw,smoothstep(w*2.5,w*1.5,length(o*vec3(1.,1.35,.62))+jag*.3*w/.2));
-     diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.005,.004,.004),smoothstep(w*1.12,w*.88,d));
+     diffuseColor.rgb=mix(diffuseColor.rgb,raw,1.-smoothstep(w*1.5,w*2.5,length(o*vec3(1.,1.35,.62))+jag*.3*w/.2));
+     diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.005,.004,.004),1.-smoothstep(w*.88,w*1.12,d));
     }
     #endif`)
  }
@@ -1098,7 +1098,7 @@ function crewman(root,b,s,k){
 
 // --- The ship -------------------------------------------------------------------
 export function model(s,detail=true,lamps){
- const root=new T.Group(),k=lines(s),palette={...yard()},hurt={value:0},shots={value:Array.from({length:10},()=>new T.Vector4())},own=[]
+ const root=new T.Group(),k=lines(s),palette={...yard()},hurt={value:0},shots={value:Array.from({length:10},()=>new T.Vector4(0,0,0,0))},own=[]
  for(const name of ['hull','deck','oak'])own.push(palette[name]=scarred(palette[name],hurt,name==='hull',shots))
  // Candles behind the cabin glass once the light goes.
  const cabin=palette.cabin=glazing({name:'Ship · cabin',color:0x4a5658,emissive:0xff9a45,quarries:[3.3,2.9]})
