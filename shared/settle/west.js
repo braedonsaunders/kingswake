@@ -104,14 +104,14 @@ export default [
     home:'smithy',
     trade:{sells:{tools:7,wedge:4,bar:5,peg:2},buys:{ore:4,wood:2}},
     lines:{
-     hello:['Keep your fingers off the dark iron, it looks cold five minutes before it is. What broke on you?','A crooked axle, a loose tire, or a dull axe? Lay it on the block and stop apologising for how you used it.','My girl Rosalie just quieted a gelding that kicked three men in the ditch. No idea where she got that temper.'],
+     hello:['Keep your fingers off the dark iron, it looks cold five minutes before it is. What broke on you?','A crooked axle, a loose tire, or a dull axe? Lay it on the block and stop apologising for how you used it.','My girl Flavie just quieted a gelding that kicked three men in the ditch. No idea where she got that temper.'],
      again:['Back already? Either you hit another granite ledge or my last weld held and you brought a friend.','Stand clear of the sparks. Linen catches quicker than pride.'],
      evening:['Bellows are banked. Unless a wagon is sitting on three wheels, it can wait for daylight.'],
      rain:['Steam off a hot tire smells better in the rain. Only good thing about a wet Tuesday.'],
      winter:['Sharp shoes for every mare on the road this month. Ice turns a good horse into a wheelbarrow.'],
      known:['Good hands on you. I keep a clean billet set aside for work that actually earns it.'],
      trouble:['I hold a four-pound hammer ten hours a day. Think twice.','Step off my apron before I test the tongs on your ear!'],
-     about:['Pietro down at Boompoint hammers iron like he is conducting an orchestra. Good rivets, too much singing.','Alcide will not let me near his pine bandstand with a single wrought bolt. Says iron poisons the sap.']
+     about:['Tomaso down at Boompoint hammers iron like he is conducting an orchestra. Good rivets, too much singing.','Alcide will not let me near his pine bandstand with a single wrought bolt. Says iron poisons the sap.']
     }},
    {id:'celestine',name:'Célestine Morin',sex:'f',age:29,role:'schoolmistress',
     looks:'ink on her thumb, dark wool skirt, brass handbell in her pocket',temper:'exact',
@@ -125,7 +125,7 @@ export default [
      winter:['The children arrive on snowshoes and stack them like kindling by the woodbox.'],
      known:['You actually read signs before walking past them. I wish I could lend you to my third row as an example.'],
      trouble:['Put that down at once! Do not make me ring the school bell for the whole village!','Step away from the schoolhouse!'],
-     about:['Father Octave pretends he does not listen to the arithmetic drill, then corrects my long division over supper.','Rosalie learned to read maps faster than any boy I taught. She is already planning roads nobody has cut yet.']
+     about:['Father Octave pretends he does not listen to the arithmetic drill, then corrects my long division over supper.','Flavie learned to read maps faster than any boy I taught. She is already planning roads nobody has cut yet.']
     }},
    {id:'agnes',name:'Agnès Bouchard',sex:'f',age:58,role:'dairywoman',
     looks:'red cheeks, heavy knitted shawl, strong wrists from the churn',temper:'fierce',
@@ -199,7 +199,7 @@ export default [
      trouble:['Whoa, do not break the spruce box! A fiddle costs two months of post runs!','Easy, friend, I am only armed with rosin!'],
      about:['The Italian navvies down the road taught me a tune in six-eight time that nearly blew Alcide’s hat off.','Rémus down at Pike’s Narrows thinks his skiff is faster than my snowshoes. Wait till January.']
     }},
-   {id:'rosalie',name:'Rosalie Lavoie',sex:'f',age:22,role:'stablehand',
+   {id:'flavie',name:'Flavie Lavoie',sex:'f',age:22,role:'stablehand',
     looks:'braided dark hair under a felt hat, leather gauntlets, mud on her hems',temper:'bold',
     day:[[6,'barn2','feeds colts'],[10,[9,11],'holds hooves for shoeing'],[15,'trough','waters horses'],[19,[8,-11],'plays checkers'],[22,'home']],
     home:'smithy',
@@ -381,7 +381,7 @@ export default [
      winter:['When the ice goes out in April, the Mudhen is going back down the skids if I have to haul her with my own teeth.'],
      known:['You saved the best warping tug on Lake Nipissing. First time her whistle blows, that blast is for you.'],
      trouble:['Touch one plank of my tug and I will drop a wrench on your crown!','Stay off the cribbing!'],
-     about:['Pietro is the only man within forty miles who can rivet a boiler seam tight enough to hold ninety pounds of steam.','Arthur Pendergast never gets grease under his nails, which makes me suspicious of any man in a mill yard.']
+     about:['Tomaso is the only man within forty miles who can rivet a boiler seam tight enough to hold ninety pounds of steam.','Arthur Pendergast never gets grease under his nails, which makes me suspicious of any man in a mill yard.']
     }},
    {id:'pekka',name:'Pekka Mäkinen',sex:'m',age:33,role:'boom-walker',
     looks:'caulked leather boots, pike-pole over his shoulder, sun-bleached hair',temper:'playful',
@@ -412,7 +412,7 @@ export default [
      trouble:['Help! McNab! Somebody get this maniac out of the store!','Take the sugar, leave the cashbox!'],
      about:['Callum checks my columns with a magnifying glass as if I had time to misplace a penny.','Hector up in the spark tower yells fire every time Bridget burns a pan of biscuits.']
     }},
-   {id:'pietro',name:'Pietro Bellini',sex:'m',age:39,role:'boilermaker',
+   {id:'tomaso',name:'Tomaso Cattaneo',sex:'m',age:39,role:'boilermaker',
     looks:'black moustache curled up at the ends, heavy tongs, soot-streaked wool vest',temper:'warm',
     day:[[6,'smithy','heats rivets'],[11,[3.8,14],'measures hull plates'],[14,'smithy','forges boom chains'],[19,[6,-15],'sings after supper'],[22,'home']],
     home:'smithy',
@@ -501,7 +501,7 @@ export default [
   ],
   jobs:[
    {id:'boompoint.mudhen-boilers',giver:'armand',title:'Steam for the Mudhen',kind:'build',
-    offer:'Callum gives me seven days before he breaks the Mudhen up for stove bolts. Redge Harker out on Goose Reef hooked a brass boiler manifold off a sunken barge, and Pietro says we need nickel steel and billets to patch her firebox. Help me save her.',
+    offer:'Callum gives me seven days before he breaks the Mudhen up for stove bolts. Redge Harker out on Goose Reef hooked a brass boiler manifold off a sunken barge, and Tomaso says we need nickel steel and billets to patch her firebox. Help me save her.',
     ask:'Help repair the Mudhen',
     steps:[
      {do:'ask',who:'reef-salvagers.redge',text:'“Sure I got your brass steam valves, dry as a bone. Two steel billets and they are yours. Or if you want them for free, go run off the three claim-jumpers squatting on my east ledge with my grappling iron.”',log:'Redge Harker will trade the boiler fittings for 2 steel billets, or for clearing claim-jumpers off his east reef.'},
@@ -515,7 +515,7 @@ export default [
         {do:'ask',who:'reef-salvagers.redge',text:'“Clean work! Take the brass manifold with my compliments and tell McNab the Mudhen still has ten winters in her.”',log:'Redge handed over the brass boiler fittings free of charge.'}
        ],end:'cleared-reef'}
       ]},
-     {do:'mend',good:{nsteel:1,bar:2},at:'boompoint',x:0,z:12,label:'Rivet the nickel-steel firebox patch on the Mudhen',text:'Pietro pumps the portable forge while you and Armand drift the nickel-steel patch plate flush and set the brass manifold square. Ninety pounds of steam will never move it.',log:'Patched the Mudhen’s firebox and fitted the brass boiler valves.'}
+     {do:'mend',good:{nsteel:1,bar:2},at:'boompoint',x:0,z:12,label:'Rivet the nickel-steel firebox patch on the Mudhen',text:'Tomaso pumps the portable forge while you and Armand drift the nickel-steel patch plate flush and set the brass manifold square. Ninety pounds of steam will never move it.',log:'Patched the Mudhen’s firebox and fitted the brass boiler valves.'}
     ],
     reward:{gold:28,tools:1,oil:3},
     after:'Listen to that draft pull through her stack! Callum came out, tapped the plate with his knuckles, and walked off muttering without saying another word about scrap. She sails at ice-out!',
@@ -529,7 +529,7 @@ export default [
      {do:'ask',who:'boompoint.callum',text:'“Every stick back inside my boom and not a man hurt on my payroll. You earned every coin of this.”',log:'Reported back to Callum McNab.'}
     ],
     reward:{gold:26,wood:8,wedge:2},
-    after:'Pietro has welded double links across the mouth of the cove. Those thieves will think twice before bringing a file near Boompoint again.',
+    after:'Tomaso has welded double links across the mouth of the cove. Those thieves will think twice before bringing a file near Boompoint again.',
     changes:{prop:'boom-chained'}},
    {id:'boompoint.saw-filer-lunch',giver:'bridget',title:'Hot Soup for the Shingle Mill',kind:'delivery',
     offer:'Old Clovis Verret at the shingle mill west of Lavigne has been living off cold crusts since his chimney damper jammed. Run this copper pail of hot pea soup straight over to him before it cools, and tell Odette I sent extra salt pork.',
@@ -879,7 +879,7 @@ export default [
      winter:['Cold grease turns to candle wax. Takes a hot brick under the axle box every morning.'],
      known:['You actually shut the mill door behind you instead of letting the draft in. I like you.'],
      trouble:['Wave that near my gears and you will leave with fewer elbows!','Get out!'],
-     about:['Pietro down at Boompoint is the only smith on the lake who turns a true iron keyway.','Réjean lifts twice what he ought to and laughs while doing it. Youth is wasted on the reckless.']
+     about:['Tomaso down at Boompoint is the only smith on the lake who turns a true iron keyway.','Réjean lifts twice what he ought to and laughs while doing it. Youth is wasted on the reckless.']
     }}
   ]},
 
@@ -1069,7 +1069,7 @@ export default [
      winter:['Best day of winter is pouring boiling maple syrup straight onto clean snow drifts.'],
      known:['Grand-père bragged three times how fast you walked him past the creek! He’s already planning a spring rematch.'],
      trouble:['Stay away from the house!','Papa! Someone is at the gate!'],
-     about:['Rosalie Lavoie up at Rivière-aux-Joncs taught me how to break a colt without yelling.','The two painters out on the island bought six cakes of our maple sugar and drew Grand-père’s beard on a napkin.']
+     about:['Flavie Lavoie up at Rivière-aux-Joncs taught me how to break a colt without yelling.','The two painters out on the island bought six cakes of our maple sugar and drew Grand-père’s beard on a napkin.']
     }},
    {id:'tigus',name:'Ti-Gus Beaudoin',sex:'m',age:17,role:'farmhand',
     looks:'straw hat with a jay feather, rolled cuffs, slingshot tucked in his pocket',temper:'restless',
@@ -1160,7 +1160,7 @@ export default [
     day:[[6,[4,8],'calibrates Gunter chain'],[10,[-4,6],'repairs survey stakes'],[14,[3.5,8],'sights range poles'],[19,[1,3],'eats double by fire'],[22,'home']],
     home:'bigtent',
     lines:{
-     hello:['My jaw looks worse than it feels. Three men with clubs jumped me in the cedars and took the Major’s brass box.','My cousin Enzo lays ties with the railway gang north of Lamp. At least nobody steals his sledgehammer.','Sixty-six feet to a chain, eighty chains to a mile, and every swamp in Ontario swallows the last three links.'],
+     hello:['My jaw looks worse than it feels. Three men with clubs jumped me in the cedars and took the Major’s brass box.','My cousin Dario lays ties with the railway gang north of Lamp. At least nobody steals his sledgehammer.','Sixty-six feet to a chain, eighty chains to a mile, and every swamp in Ontario swallows the last three links.'],
      again:['Ovila Deschamps down the road saw those thieves duck south past his broken wagon. Ask him which gully they took.','Hold a range pole straight for two hours in blackfly season and you learn real patience.'],
      evening:['Feet soaked in warm salt water by the fire. Best cure for twelve miles of muskeg.'],
      rain:['Wet steel chains rust overnight if you do not wipe them down with tallow rags.'],
@@ -1605,14 +1605,14 @@ export default [
      winter:['Frozen rock shatters clean under a sledge, though you lose half your toes waiting for the blast smoke to clear.'],
      known:['Trustworthy tongue on you. I set aside two clean lumps of high-grade nickel if you are buying.'],
      trouble:['Claim-jumper! Grab the hammers, boys!','Step off our staked ledge!'],
-     about:['Nels Lindholm swings a four-pound drill hammer all morning without sweating a drop. Quiet Swede, worth ten clerks.','Pietro down at Boompoint pays top silver for our nickel ore to make boiler steel.']
+     about:['Nels Lindholm swings a four-pound drill hammer all morning without sweating a drop. Quiet Swede, worth ten clerks.','Tomaso down at Boompoint pays top silver for our nickel ore to make boiler steel.']
     }},
    {id:'giacomo',name:'Giacomo Rossi',sex:'m',age:37,role:'miner',
     looks:'muscular arms, red bandana round his throat, powdered rock on his lashes',temper:'skeptical',
     day:[[6,[-2,5],'splits test boulders'],[11,'fire','boils dark coffee'],[14,'leanto','sorts rock cores'],[19,[1.8,3],'plays cards with Nels'],[22,'home']],
     home:'tent',
     lines:{
-     hello:['Every red stone Rufus finds is worth a million till the assay lands! Still, this vein is heavy enough to dig.','Cousin Pietro at Boompoint said dig deeper if rock turns green-white after rain. It turned green Tuesday.','Drink a cup of my coffee before you leave. It floats a horse-nail.'],
+     hello:['Every red stone Rufus finds is worth a million till the assay lands! Still, this vein is heavy enough to dig.','Cousin Tomaso at Boompoint said dig deeper if rock turns green-white after rain. It turned green Tuesday.','Drink a cup of my coffee before you leave. It floats a horse-nail.'],
      again:['Hands still bruised from granite, pockets still hopeful. Prospector’s life.','See a boy in a straw hat sneaking behind our spruces? Tell him his father Wilfrid wants his turnips weeded.'],
      evening:['One pot of black coffee, three cracked jokes, and sleep hard on hemlock boughs.'],
      rain:['Tent leaks straight onto Rufus’s maps whenever the wind backs north-west. He blames me for pitching it crooked.'],
@@ -1870,14 +1870,14 @@ export default [
     home:'tent1',
     trade:{sells:{bar:5,wedge:4,tools:7,wood:2},buys:{food:3,peasoup:4,tourtiere:6}},
     lines:{
-     hello:['Three weeks laying ties in muskeg, and the contractor claims our payroll vanished! Four hundred bucks stolen.','My pal Pietro hammers boilers at Boompoint for Friday pay. Once we collect here, I buy land and plant garlic.','Sit on a dry cedar tie if your feet ache. Just watch the tar; sun melts it soft by noon.'],
+     hello:['Three weeks laying ties in muskeg, and the contractor claims our payroll vanished! Four hundred bucks stolen.','My pal Tomaso hammers boilers at Boompoint for Friday pay. Once we collect here, I buy land and plant garlic.','Sit on a dry cedar tie if your feet ache. Just watch the tar; sun melts it soft by noon.'],
      again:['News from the south shore? Heard a city newspaperman bolted into the cedar swamp with a crooked ledger.','We still have spare iron wedges and steel billets if you need honest metal.'],
      evening:['Polenta bubbling in the black pot and Sean singing loud enough to wake the frogs in Cache Bay.'],
      rain:['Rain washes the ballast clean and turns our ditch into a canal. Still beats laying rail in a blizzard.'],
      winter:['Frozen ballast breaks pick-handles like dry matchsticks. We switch to cutting cedar ties in the bush.'],
      known:['That bribery ledger proved every cent skimmed off our crew! The inspector paid us full silver this morning!'],
      trouble:['Four track-layers with twelve-pound spiking sledges! Think carefully!','Get off our camp!'],
-     about:['Enzo Conti is cousin to Matteo down at the Dominion Survey. Both of them measure twice and eat thrice.','Sean Gallagher can drive a six-inch iron spike flush in three swings without bruising the tie.']
+     about:['Dario Conti is cousin to Matteo down at the Dominion Survey. Both of them measure twice and eat thrice.','Sean Gallagher can drive a six-inch iron spike flush in three swings without bruising the tie.']
     }},
    {id:'marco',name:'Marco Ferri',sex:'m',age:28,role:'spiker',
     looks:'rolled linen shirt, red kerchief, iron track-gauge across his knees',temper:'lively',
@@ -1891,7 +1891,7 @@ export default [
      winter:['Nothing colder than gripping a steel crowbar at dawn in January.'],
      known:['Back wages paid to the penny! Tonight we buy tourtière for the whole tent at Honoré’s inn!'],
      trouble:['Hey! Put that down before we spike your boots to a cedar tie!','Lorenzo!'],
-     about:['Sean claims an Irishman can out-swing any Italian, then shares his last dry wool socks when mine tear. Good man.','Enzo writes letters home to Naples every Sunday by lantern light.']
+     about:['Sean claims an Irishman can out-swing any Italian, then shares his last dry wool socks when mine tear. Good man.','Dario writes letters home to Naples every Sunday by lantern light.']
     }},
    {id:'sean',name:'Sean Gallagher',sex:'m',age:35,role:'spiker',
     looks:'thick forearms, battered clay pipe, faded wool braces',temper:'boisterous',
@@ -1907,7 +1907,7 @@ export default [
      trouble:['Picking a scrap with a railway spiker? Brave and foolish!','Step off the grade!'],
      about:['Bridget Muldoon down at Boompoint is from the next county in Ireland. Sends us a loaf of soda bannock whenever a cart passes.','Lorenzo never pockets a penny of his gang’s pay. Rare foreman.']
     }},
-   {id:'enzo',name:'Enzo Conti',sex:'m',age:25,role:'grader',
+   {id:'dario',name:'Dario Conti',sex:'m',age:25,role:'grader',
     looks:'chalk-marked cap, neatly folded letter paper in his vest, steady dark eyes',temper:'thoughtful',
     day:[[6,[-3,6],'levels tie beds'],[11,'tent1','checks grade stakes'],[15,[-3,6],'packs gravel ballast'],[19,'tent2','writes letters home'],[22,'home']],
     home:'tent2',
