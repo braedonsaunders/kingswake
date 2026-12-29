@@ -6,13 +6,16 @@ import {give} from '../server/goods.js'
 import {purse} from '../shared/stores.js'
 import {sites,siteById,markAt,siteLawn} from '../shared/sites.js'
 import {sitePeople} from '../shared/sitePeople.js'
+import {opening,isNight} from '../shared/talk.js'
+import {yearStartFor} from '../shared/season.js'
+import {weatherAt} from '../shared/skies.js'
 import {siteAction} from '../server/places.js'
 import {ports} from '../shared/harbors.js'
 import {dens} from '../shared/clearings.js'
 import {landPlaces} from '../shared/landPlaces.js'
 import {
  BUILDINGS,BUILDING_TYPES,PROP_TYPES,BEAST_KINDS,
- planPlace,seatSite,personAt,settlePeople,hourOf,poseOf,toolOf,routePoints,siteShaken,SHOT_MEMORY
+ planPlace,seatSite,personAt,settlePeople,buildTalk,hourOf,poseOf,toolOf,routePoints,siteShaken,SHOT_MEMORY
 } from '../shared/settle/kit.js'
 import {validatePlaces} from '../tools/settle.mjs'
 
@@ -411,4 +414,76 @@ test('from three in the morning to three in the morning nobody jumps, and nobody
   }
  }
  assert.ok(steps>1e5);assert.ok(walls<30,walls+' walls walked through')
+})
+
+test('buildTalk voice openings: first meeting hello[0], return again[0] with 1/3 lake-time mood lines',()=>{
+ const place=sampleVillage({
+  people:[{
+   id:'marta',name:'Marta Lind',sex:'f',age:44,trade:'storekeeper',home:'store',
+   day:[[8,'store','tends']],
+   lines:{
+    hello:['First hello line.','Passing callout line.'],
+    again:['Welcome back line.'],
+    winter:['Deep snow today.'],
+    rain:['Wet roof today.'],
+    evening:['Late lantern hour.'],
+    known:['You know this road now.']
+   }
+  }]
+ })
+ const person=place.people[0],talk=buildTalk(place,person)
+ assert.equal(talk.voice,'Marta Lind')
+ assert.equal(talk.nodes.first.line,'First hello line.')
+ assert.equal(talk.nodes.again.line,'Welcome back line.')
+ // First meeting always opens with hello[0], even in winter + evening + known.
+ const winterNight={time:1500,yearStart:yearStartFor(1500,1,15),province:{sites:{state:{}}}}
+ for(const dt of [0,100,200]){
+  const w={...winterNight,time:1500+dt}
+  assert.equal(opening(talk,{tales:[],ways:[place.id]},w,place,isNight(w.time)),'first')
+ }
+ // Second meeting in winter: 2 of 3 consecutive lake hours open with again[0], 1 of 3 with winter.
+ const metP={tales:['met.'+place.id+'.'+person.id],ways:[]}
+ const winterOpens=[0,100,200].map(dt=>{
+  const w={time:600+dt,yearStart:yearStartFor(600+dt,1,15),province:{sites:{state:{}}}}
+  return opening(talk,metP,w,place,isNight(w.time))
+ })
+ assert.equal(winterOpens.filter(k=>k==='again').length,2,'2 of 3 hours open with again in winter')
+ assert.equal(winterOpens.filter(k=>k==='winter').length,1,'1 of 3 hours opens with winter')
+ // Second meeting in summer evening (dry hours 19..21): 2 again, 1 evening.
+ let eveBase=1300
+ while([0,100,200].some(dt=>weatherAt(eveBase+dt,place.x,place.z).rain>.45))eveBase+=2400
+ const eveOpens=[0,100,200].map(dt=>{
+  const t=eveBase+dt,w={time:t,yearStart:yearStartFor(t,7,15),province:{sites:{state:{}}}}
+  return opening(talk,metP,w,place,isNight(w.time))
+ })
+ assert.equal(eveOpens.filter(k=>k==='again').length,2,'2 of 3 hours open with again in evening')
+ assert.equal(eveOpens.filter(k=>k==='evening').length,1,'1 of 3 hours opens with evening')
+ // Second meeting in summer rain: opens with rain on 1/3 lake-time turn and again otherwise.
+ let rainTurn=null,rainAgain=null
+ for(let t=300;t<300+2400*40&&!(rainTurn&&rainAgain);t+=100){
+  if(hourOf(t)>=18.5||isNight(t)||weatherAt(t,place.x,place.z).rain<=.45)continue
+  const w={time:t,yearStart:yearStartFor(t,7,15),province:{sites:{state:{}}}}
+  const k=opening(talk,metP,w,place,false)
+  if(k==='rain')rainTurn=t;else if(k==='again')rainAgain=t
+ }
+ assert.ok(rainTurn!=null&&rainAgain!=null,'rainy daytime opens with rain on mood turn and again otherwise')
+ // Second meeting when known (summer dry daytime): 2 again, 1 known; identical for two players.
+ const knownA={tales:['met.'+place.id+'.'+person.id],ways:[place.id],id:'pA'}
+ const knownB={tales:['met.'+place.id+'.'+person.id],ways:[place.id],id:'pB'}
+ let dryBase=300
+ while([0,100,200].some(dt=>weatherAt(dryBase+dt,place.x,place.z).rain>.45))dryBase+=2400
+ const knownOpens=[0,100,200].map(dt=>{
+  const w={time:dryBase+dt,yearStart:yearStartFor(dryBase+dt,7,15),province:{sites:{state:{}}}}
+  const a=opening(talk,knownA,w,place,false),b=opening(talk,knownB,w,place,false)
+  assert.equal(a,b,'two players see identical opening at the same lake time')
+  return a
+ })
+ assert.equal(knownOpens.filter(k=>k==='again').length,2,'2 of 3 hours open with again when known')
+ assert.equal(knownOpens.filter(k=>k==='known').length,1,'1 of 3 hours opens with known')
+ // Fair summer daytime without known: all 3 of 3 hours open with again[0].
+ const fairOpens=[0,100,200].map(dt=>{
+  const w={time:dryBase+dt,yearStart:yearStartFor(dryBase+dt,7,15),province:{sites:{state:{}}}}
+  return opening(talk,metP,w,place,false)
+ })
+ assert.deepEqual(fairOpens,['again','again','again'])
 })

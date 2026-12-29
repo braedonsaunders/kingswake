@@ -22,6 +22,8 @@ const LIVE_BEASTS=new Set(['horse','ox','cow','sheep','goat','pig'])
 const BUSY_WORK=new Set(['chop','hammer','saw','dig','reap','fiddle','lute','sing','angle'])
 const WORK_SOUND={chop:'axe',hammer:'hammer',saw:'saw'}
 const BEAST_SOUND={horse:'horse',cow:'moo',ox:'moo',sheep:'baa',goat:'goat',pig:'pig'}
+// The day on which each of them last called out, also when the village has been put away in between.
+const hailed=new Map()
 
 // Pure lake-time position & heading for a village child running along the main street.
 function childAt(c,time){
@@ -253,11 +255,11 @@ export function* makeSettleLife(kit,boats=[]){
        nextGreetSound=t+16
        const wp=kit.toWorld(q.o.x,q.o.z)
        const from={x:wp.x,y:s.y+q.o.y+1.5,z:wp.z},bid=()=>g.sound?.bark('folk','greet',{id:q.voice,at:from,rank:1,chance:.65,rest:18})
-       // What this one calls out to whoever walks by, in their own voice. Once is enough for a visit.
-       const own=q.o.person.lines?.hello?.[1]
-       if(own&&!q.bade&&g.sound?.say){
-        q.bade=true;nextGreetSound=t+24
-        g.sound.say(own,{voice:q.o.person.name,at:from,rank:1,wait:0,by:q.o.person.name}).then(ok=>{if(!ok){q.bade=false;bid()}})
+       // What this one calls out to whoever walks by, in their own voice. Once a day is enough.
+       const own=q.o.person.lines?.hello?.[1],day=Math.floor(time/2400),who=s.id+'.'+q.o.id
+       if(own&&hailed.get(who)!==day&&g.sound?.say){
+        hailed.set(who,day);nextGreetSound=t+24
+        g.sound.say(own,{voice:q.o.person.name,at:from,rank:1,wait:0,by:q.o.person.name}).then(ok=>{if(!ok){hailed.delete(who);bid()}})
        }else bid()
       }
      }

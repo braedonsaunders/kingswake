@@ -874,13 +874,15 @@ export function buildTalk(place,person){
   if(!text)return
   nodes[id]={opens:true,when,text:'“'+text+'”',line:text,choices}
  }
- const shakenLine=SHAKEN_LINES[seedOf(place.id+'.'+person.id)%SHAKEN_LINES.length]
+ const slot=seedOf(place.id+'.'+person.id),isMet=p=>!!p?.tales?.includes(met)
+ const moodTurn=w=>(((floor((w?.time??0)/100)+slot)%3)+3)%3===0
+ const shakenLine=SHAKEN_LINES[slot%SHAKEN_LINES.length]
  addOpen('shaken',shakenLine,(_p,w)=>siteShaken(place.id,w))
- if(L.winter?.length)addOpen('winter',pick(L.winter),(p,w)=>seasonAt(w).snow>.35)
- if(L.rain?.length)addOpen('rain',pick(L.rain),(p,w)=>weatherAt(w.time,place.x,place.z).rain>.45)
- if(L.evening?.length)addOpen('evening',pick(L.evening),(p,w)=>isNight(w.time)||hourOf(w.time)>=18.5)
- if(L.known?.length)addOpen('known',pick(L.known),p=>p.tales?.includes(met)&&p.ways?.includes(place.id))
- if(L.again?.length)addOpen('again',pick(L.again),p=>p.tales?.includes(met))
+ if(L.winter?.length)addOpen('winter',pick(L.winter),(p,w)=>isMet(p)&&moodTurn(w)&&seasonAt(w).snow>.35)
+ if(L.rain?.length)addOpen('rain',pick(L.rain),(p,w)=>isMet(p)&&moodTurn(w)&&weatherAt(w.time,place.x,place.z).rain>.45)
+ if(L.evening?.length)addOpen('evening',pick(L.evening),(p,w)=>isMet(p)&&moodTurn(w)&&(isNight(w.time)||hourOf(w.time)>=18.5))
+ if(L.known?.length)addOpen('known',pick(L.known),(p,w)=>isMet(p)&&moodTurn(w)&&p.ways?.includes(place.id))
+ if(L.again?.length)addOpen('again',pick(L.again),isMet)
  nodes.first={text:'“'+hello+'”',line:hello,choices}
  if(L.about?.length){
   L.about.forEach((line,i)=>{

@@ -58,9 +58,16 @@ export function makeSites(scene,chart,g,quality){
     voicePrefetched.add(s.id)
     const lines=[]
     for(const m of s.marks||[]){
-     const n=m.talk?.nodes
+     const n=m.talk?.nodes,v=m.talk?.voice||''
      const line=n?.first?.line||n?.hello?.line||n?.[Object.keys(n)[0]]?.line
-     if(line){lines.push({text:line,voice:m.talk.voice||'',priority:3});if(lines.length>=6)break}
+     if(line)lines.push({text:line,voice:v,priority:3})
+     if(s.settle&&m.personId){
+      const p=(s.settle.people||[]).find(o=>o.id===m.personId)
+      const call=Array.isArray(p?.lines?.hello)?p.lines.hello[1]:''
+      if(call)lines.push({text:call,voice:v,priority:3})
+      if(n?.again?.line)lines.push({text:n.again.line,voice:v,priority:2})
+     }
+     if(lines.length>=(s.settle?12:6))break
     }
     if(lines.length)g.sound?.prefetchNearby?.({lines})
    }
