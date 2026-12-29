@@ -6,6 +6,7 @@ import {yard} from './shipwright.js'
 import {curve} from './masonry.js'
 import {has} from './props.js'
 import {seeded} from '../shared/rules.js'
+import {lamplit} from './lamplit.js'
 
 // What people build out here from what is lying about: log walls, cedar
 // shingles, stone chimneys, docks on cribs. And the rocks, falls and pools
@@ -186,16 +187,19 @@ export function rowboat(kit,x,z,a,{L=4.6,B=1.55,paint=0x2f6d5e,trim=0xe9dcc0,ste
 
 // --- small things
 // Words cut into a board and picked out in paint.
-export function sign(kit,text,{x,y,z,a=0,w=1.6,h=.5,ink='#f0dfb8',wood=['#6b4b30','#4e3521'],font='700 {}px Cinzel, Georgia, serif',size=.5,draw,double=true,px=256}={}){
+export function sign(kit,text,{x,y,z,a=0,w=1.6,h=.5,ink='#f0dfb8',wood=['#6b4b30','#4e3521'],font='700 {}px Cinzel, Georgia, serif',size=.5,draw,double=true,px=256,lit=false,border=false}={}){
  const c=document.createElement('canvas');c.height=px;c.width=round(px*w/h)
  const g=c.getContext('2d'),W=c.width,H=c.height,k=g.createLinearGradient(0,0,0,H);k.addColorStop(0,wood[0]);k.addColorStop(1,wood[1]);g.fillStyle=k;g.fillRect(0,0,W,H)
  const rng=seeded(text.length*31+7);for(let i=0;i<90;i++){g.strokeStyle=rng()<.6?'rgba(30,15,5,.13)':'rgba(255,220,170,.06)';g.lineWidth=1+2*rng();const q=rng()*H;g.beginPath();g.moveTo(0,q);g.bezierCurveTo(W*.3,q+9*(rng()-.5),W*.6,q+14*(rng()-.5),W,q+6*(rng()-.5));g.stroke()}
+ if(border){g.strokeStyle='rgba(236,198,128,.55)';g.lineWidth=max(3,round(H*.032));g.strokeRect(round(H*.06),round(H*.06),W-round(H*.12),H-round(H*.12))}
  g.textAlign='center';g.textBaseline='middle'
- const lines=text.split('\n'),fs=H*size/lines.length*(lines.length>1?1.5:1)
- lines.forEach((s,i)=>{g.font=font.replace('{}',round(fs));const q=H*(i+.5)/lines.length*.9+H*.05;for(const [dx,dy,f] of [[-2,-2,'rgba(15,6,0,.75)'],[1.5,2,'rgba(255,225,180,.22)'],[0,0,ink]]){g.fillStyle=f;g.fillText(s,W/2+dx,q+dy,W*.92)}})
+ const lines=text.split('\n'),fs=H*size/lines.length*(lines.length>1?1.42:1)
+ lines.forEach((s,i)=>{g.font=font.replace('{}',round(fs));const q=H*(i+.5)/lines.length*.86+H*.07;for(const [dx,dy,f] of [[-2,-2,'rgba(15,6,0,.8)'],[1.5,2,'rgba(255,225,180,.22)'],[0,0,ink]]){g.fillStyle=f;g.fillText(s,W/2+dx,q+dy,W*.88)}})
  draw?.(g,W,H)
  const map=new T.CanvasTexture(c);map.colorSpace=T.SRGBColorSpace;map.anisotropy=8
- const m=new T.Mesh(new T.PlaneGeometry(w,h),new T.MeshStandardMaterial({name:'Sign',map,roughness:.8})),o=new T.Group();m.castShadow=false
+ const mat=new T.MeshStandardMaterial({name:'Sign',map,roughness:.76,...(lit?{emissive:new T.Color(0xffe0aa),emissiveMap:map,emissiveIntensity:.82}:{})})
+ if(lit){mat.onBeforeCompile=s=>{s.uniforms.lamplit=lamplit;s.fragmentShader='uniform float lamplit;\n'+s.fragmentShader.replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\ntotalEmissiveRadiance*=.08+.92*lamplit;')};mat.customProgramCacheKey=()=>'lit-sign'}
+ const m=new T.Mesh(new T.PlaneGeometry(w,h),mat),o=new T.Group();m.castShadow=false
  m.position.z=.031;o.add(m)
  if(double){const q=m.clone();q.rotation.y=PI;q.position.z=-.031;o.add(q)}
  const e=new Mason();e.box('oak',0x4a3322,0,-h/2-.03,0,w+.06,h+.06,.056);o.add(e.finish(kit.palette))

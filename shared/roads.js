@@ -1,12 +1,14 @@
 // The roads of the lake: where they run, how high they lie and what carries
 // them over the water. The ground itself is cut and filled to them, so that
 // trees, tyres, feet and the picture all agree. Laid out by tools/roads.mjs.
-import {rows,posts} from './roadLines.js'
+import {rows,posts as rawPosts} from './roadLines.js'
 const {hypot,min,max,abs,floor,exp}=Math
 const runs=(a,k)=>{const out=new Array(a.length);if(k===2){let x=0,z=0;for(let i=0;i<a.length;i+=2){out[i]=(x+=a[i])/10;out[i+1]=(z+=a[i+1])/10}}else{let y=0;for(let i=0;i<a.length;i++)out[i]=(y+=a[i])/100}return out}
 // [from, to, width, centres, heights, bridges as [first, last, water level]]
 export const roadLines=rows.map(([from,to,width,line,y,bridges])=>y?[from,to,width,runs(line,2),runs(y,1),bridges||[]]:[from,to,width,line])
-export {posts}
+export const posts=[...rawPosts,
+ [-22180.9,-547.5,[[.588,['Cairnmarket',4.2],['The Midsummer Stage',2.7]],[-1.344,['Veilwater',7.7],['Lamplighters’ Rest',18.2]]]],
+ [-5892.3,1802.1,[[-1.855,['Elmwatch',9.9],['The Ferry Keepers',6.2]],[2.068,['Red Kilns',11.9]]]]]
 export const isRoad=r=>r.length>4
 const index=new Map(),fine=new Map(),cell=n=>floor(n/128),key=(x,z)=>x+z*2048,small=n=>floor(n/48)
 // Metres of bank beyond the shoulder, at the most.
@@ -104,6 +106,6 @@ export function roadBlocked(x,z,y,pad=.12){
 // The nearest point of any wagon road within R metres of here.
 export function toRoad(x,z,R=90){
  let best=null
- for(const s of spans(x,z,R))if(s.on&&!s.bridge){const a=x-s.u,b=z-s.v,t=min(1,max(0,(a*s.dx+b*s.dz)/s.rr)),d=hypot(a-t*s.dx,b-t*s.dz);if(d<R&&(!best||d<best.d))best={d,x:s.u+t*s.dx,z:s.v+t*s.dz}}
+ for(const s of spans(x,z,R))if(s.on&&!s.bridge){const a=x-s.u,b=z-s.v,t=min(1,max(0,(a*s.dx+b*s.dz)/s.rr)),d=hypot(a-t*s.dx,b-t*s.dz);if(d<R&&(!best||d<best.d)){const L=hypot(s.dx,s.dz)||1;best={d,x:s.u+t*s.dx,z:s.v+t*s.dz,tx:s.dx/L,tz:s.dz/L,r:s.r,road:s.road}}}
  return best
 }

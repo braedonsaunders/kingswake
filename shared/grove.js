@@ -1,10 +1,10 @@
-import {track} from './roads.js'
+import {track,posts} from './roads.js'
 // One jittered trial per survey cell. This is also the renderer's source
 // of stems, so an axe finds the same trunk at every graphics setting.
 import {district} from './streets.js'
 import {coves} from './anchorages.js'
 import {clearings} from './clearings.js'
-import {siteCleared,sitesNear} from './sites.js'
+import {siteCleared,sitesNear,roadStops} from './sites.js'
 import {hoards} from './treasure.js'
 import {yardAt,planted} from './farms.js'
 import {roadGap} from './farmland.js'
@@ -77,6 +77,8 @@ export function reserved(chart,x,z,pad=0,low=false){
   for(const c of coves)mark(c.x,c.z,64,null,c.fort?20:8)
   // Room to swing a spade. The grass has long since grown back.
   for(const h of Object.values(hoards))mark(h.x,h.z,64,null,2.7)
+   for(const p of posts)mark(p[0],p[1],64,null,4.5)
+   for(const rs of roadStops)mark(rs.x,rs.z,64,null,4.0)
  }
  const near=index.get(floor(x/512)+floor(z/512)*512)
  if(!near)return false

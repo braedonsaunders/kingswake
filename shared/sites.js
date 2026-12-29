@@ -4,6 +4,7 @@ import {gatePosition} from './swing.js'
 // server walks the same plan the renderer builds from.
 import {wonders} from './wonders.js'
 import {awake} from './echoes.js'
+import {toRoad} from './roads.js'
 
 const {sin,cos,hypot,abs,min,max,floor,atan2,PI}=Math
 const tau=2*PI
@@ -23,13 +24,56 @@ const echoed=awake.map(e=>({id:'echo.'+e.id,echo:e,x:e.x,z:e.z,y:0,c:cos(e.yaw),
  solids:e.stand==='water'?[]:[{x:0,z:e.off,r:.52,y:e.sy-1,top:e.sy+1.5}],
  clear:e.stand==='water'?[]:[{x:0,z:0,r:min(e.half*1.05+3,38),lawn:true},{x:0,z:e.off,r:2.6},{x:0,z:e.off+3,r:5,lawn:true},{x:0,z:e.off*.72,w:max(9,e.half*.9),d:e.off*.62,lawn:true},{x:0,z:e.off*.4,w:max(12,e.half*1.5),d:e.off*.8,lawn:true}]}))
 // 256 m squares. Almost every query on the lake ends at the first lookup.
+// Every roadside stop gets a verge sightline cut in both directions and a hung
+// entrance sign perpendicular to the road so riders can read it from the saddle.
+export const roadStops=[]
+for(const s of sites){
+ const major=!!(s.land?.big||s.settle||s.way&&!s.land),reach=s.settle?.on==='road'?88:major?65:35
+ const road=s.way||s.settle?toRoad(s.x,s.z,reach):null
+ if(!road)continue
+ const tx=road.tx,tz=road.tz
+ let nx=s.x-road.x,nz=s.z-road.z
+ const dot=nx*tx+nz*tz;nx-=dot*tx;nz-=dot*tz
+ const nl=hypot(nx,nz)||1;nx/=nl;nz/=nl
+ const L=(wx,wz)=>toLocal(s,wx,wz)
+ if(major){
+  // Post on the site verge clear of the ditch; arm reaches out toward the shoulder.
+  const off=road.r+2.2,px=road.x+nx*off,pz=road.z+nz*off
+  let a=atan2(tx,tz)
+  // Keep local +X pointing from the post toward the road centerline.
+  if(cos(a)*(-nx)-sin(a)*(-nz)<0)a+=PI
+  s.roadStop={id:s.id,name:s.name,kind:s.kind||s.label||'',x:px,z:pz,a,rx:road.x,rz:road.z,tx,tz,nx,nz,d:road.d}
+  roadStops.push(s.roadStop)
+  // Approach sightline fans from 30 m down the road in both directions into the stop,
+  // plus a verge apron along the shoulder so trunks never screen the sign or house.
+  const aim=s.house?s.house:{x:0,z:0}
+  const a0=L(road.x-tx*30+nx*1.5,road.z-tz*30+nz*1.5),a1=L(road.x+tx*30+nx*1.5,road.z+tz*30+nz*1.5)
+  const v0=L(road.x-tx*28+nx*4.5,road.z-tz*28+nz*4.5),v1=L(road.x+tx*28+nx*4.5,road.z+tz*28+nz*4.5)
+  const p0=L(px,pz),r0=L(road.x,road.z)
+  s.clear.push(
+   {x0:a0.x,z0:a0.z,x1:aim.x,z1:aim.z,r:6.2,lawn:true,path:true},
+   {x0:a1.x,z0:a1.z,x1:aim.x,z1:aim.z,r:6.2,lawn:true,path:true},
+   {x0:v0.x,z0:v0.z,x1:v1.x,z1:v1.z,r:5.6,lawn:true,path:true},
+   {x0:r0.x,z0:r0.z,x1:aim.x,z1:aim.z,r:6.5,lawn:true,path:true},
+   {x:p0.x,z:p0.z,r:4.2,lawn:true}
+  )
+  if(s.settle&&!(s.dirt&&s.dirt.length))s.dirt=[[aim.x,aim.z,r0.x,r0.z,2.4]]
+ }else if(s.land){
+  const a0=L(road.x-tx*16+nx*1.2,road.z-tz*16+nz*1.2),a1=L(road.x+tx*16+nx*1.2,road.z+tz*16+nz*1.2)
+  s.clear.push(
+   {x0:a0.x,z0:a0.z,x1:0,z1:0,r:4.2,lawn:true,path:true},
+   {x0:a1.x,z0:a1.z,x1:0,z1:0,r:4.2,lawn:true,path:true}
+  )
+ }
+}
 const cell=256,grid=new Map(),key=(i,j)=>i+j*4096
 for(const s of [...sites,...echoed]){
  // Land may be shaped further out than anyone can walk on the building.
  // The way in from the road is trodden and not levelled, and a slip is dug into the lake:
  // neither is settled ground, which would fill the shore in before a boathouse.
  const span=o=>hypot(o.x,o.z)+(o.ring?o.ring+o.t/2+o.out:(o.r??hypot(o.w,o.d)/2)+(o.fall||0)),built=max(s.r,...s.shape.map(span)),r=max(built,...(s.dirt||[]).map(o=>max(hypot(o[0],o[1]),hypot(o[2],o[3]))+o[4]+4))
- const edge=s.way?max(r,...s.clear.filter(o=>o.lawn&&o.x1!==undefined).map(o=>hypot(o.x0,o.z0)+o.r)):r
+ const clearSpan=o=>o.x1!==undefined?max(hypot(o.x0,o.z0),hypot(o.x1,o.z1))+o.r:hypot(o.x||0,o.z||0)+(o.r??hypot(o.w||0,o.d||0)/2)
+ const edge=max(r,...s.clear.map(clearSpan))
  s.reach=edge;s.settled=s.way?max(s.r,...s.shape.filter(o=>o.mode!=='cut').map(span)):built
  for(let i=floor((s.x-edge)/cell);i<=floor((s.x+edge)/cell);i++)for(let j=floor((s.z-edge)/cell);j<=floor((s.z+edge)/cell);j++){
   if(!grid.has(key(i,j)))grid.set(key(i,j),[])

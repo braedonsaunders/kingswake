@@ -1,12 +1,14 @@
 import {snowOn} from './seasonView.js'
 import * as T from 'three'
-import {Mason,sides,iron} from './portsMason.js'
+import {Mason,sides,iron,brass} from './portsMason.js'
+import {atmosphere} from './portsAir.js'
 import {hash} from './timbers.js'
 import {log,grey,peeled,sign} from './backwoods.js'
 import {bridges,posts} from '../shared/roads.js'
-// What the road itself needs: a deck wherever it goes over water, and a post
-// with hands on it wherever two of them meet. Each is put up when somebody
-// comes near, a few planks to a frame, and taken down behind them.
+import {roadStops} from '../shared/sites.js'
+// What the road itself needs: a deck wherever it goes over water, a post with
+// hands on it wherever two of them meet, and a hung lit board at the verge of
+// every roadside stop so a rider can read it from the saddle in either direction.
 const {sin,cos,PI,hypot,atan2,max,round,floor}=Math
 function* bridge(kit,o){
  const {b,ground}=kit,half=o.w/2,at=[0];for(let i=1;i<o.p.length;i++)at.push(at[i-1]+hypot(o.p[i][0]-o.p[i-1][0],o.p[i][2]-o.p[i-1][2]))
@@ -23,28 +25,84 @@ function* bridge(kit,o){
  for(const s of [0,L]){const q=spot(s),m=b.at(q.x,0,q.z,q.a);m.box('rock',0xaca496,0,q.y-1.7,s?.45:-.45,o.w+.5,1.62,.95,.78)}
 }
 function* finger(kit,[X,Z,arms]){
- const {b,palette,root,ground}=kit;b.box('oak',peeled[3],0,-.5,0,.17,3.35,.17);b.box('oak',0x5b432e,0,2.85,0,.27,.07,.27);b.box('rock',0xaca496,0,-.3,0,.62,.4,.62,.8);b.round('plain',iron,0,2.92,0,.03,.08,.02,8)
- let y=2.62;for(const [yaw,...names] of arms){
-  const a=PI/2-yaw,h=.21*names.length+.06,w=1.72,out=w/2+.02,text=names.map(([n,km])=>n.toUpperCase()+(km>=.1?'   '+km+' km':'')).join('\n'),dx=sin(yaw),dz=-cos(yaw)
-  sign({palette,root},text,{x:dx*out,y:y-h/2,z:dz*out,a,w,h,size:names.length>1?.5:.58,px:names.length>1?192:128,ink:'#f4ead2',wood:['#4a3322','#37251a']})
-  const m=b.at(dx*(w+.04),y-h/2,dz*(w+.04),a);for(const f of sides)m.face('oak',0x4a3322,...(f>0?[[0,-h/2,.03],[.2,0,.03],[0,h/2,.03]]:[[0,h/2,-.03],[.2,0,-.03],[0,-h/2,-.03]]),undefined,.9);for(const f of sides)m.face('oak',0x4a3322,...(f>0?[[0,h/2,.03],[.2,0,.03],[.2,0,-.03],[0,h/2,-.03]]:[[0,-h/2,-.03],[.2,0,-.03],[.2,0,.03],[0,-h/2,.03]]),.8)
-  y-=h+.07;yield
+ const {b,palette,root}=kit
+ b.box('oak',peeled[3],0,-.5,0,.18,3.62,.18);b.box('oak',0x5b432e,0,3.12,0,.28,.08,.28);b.box('rock',0xaca496,0,-.3,0,.64,.42,.64,.8)
+ // Iron crook and hanging lantern above the finger boards.
+ b.box('plain',iron,0,3.2,0,.04,.46,.04);b.box('plain',iron,.18,3.62,0,.4,.04,.04)
+ b.lamp(.34,3.6,0,.85,{glow:4.8})
+ let y=2.92;for(const [yaw,...names] of arms){
+  const a=PI/2-yaw,h=.24*names.length+.08,w=1.92,out=w/2+.02,text=names.map(([n,km])=>n.toUpperCase()+(km>=.1?'   '+km+' km':'')).join('\n'),dx=sin(yaw),dz=-cos(yaw)
+  sign({palette,root},text,{x:dx*out,y:y-h/2,z:dz*out,a,w,h,size:names.length>1?.5:.56,px:names.length>1?208:144,ink:'#fff5dc',wood:['#362417','#24170e'],lit:true,border:true})
+  const m=b.at(dx*(w+.04),y-h/2,dz*(w+.04),a)
+  for(const f of sides)m.face('oak',0x362417,...(f>0?[[0,-h/2,.03],[.22,0,.03],[0,h/2,.03]]:[[0,h/2,-.03],[.22,0,-.03],[0,-h/2,-.03]]),undefined,.9)
+  for(const f of sides)m.face('oak',0x362417,...(f>0?[[0,h/2,.03],[.22,0,.03],[.22,0,-.03],[0,h/2,-.03]]:[[0,-h/2,-.03],[.22,0,-.03],[.22,0,.03],[0,-h/2,.03]]),.8)
+  y-=h+.08;yield
  }
+}
+// Split longer stop names onto two balanced lines so letters stay bold at 25 m.
+function wrapStop(name){
+ const up=name.toUpperCase()
+ if(up.length<=13||!up.includes(' '))return up
+ let best=up.indexOf(' '),mid=up.length/2
+ for(let i=0;i<up.length;i++)if(up[i]===' '&&Math.abs(i-mid)<Math.abs(best-mid))best=i
+ return up.slice(0,best)+'\n'+up.slice(best+1)
+}
+function* stopSign(kit,rs){
+ const {b,palette,root}=kit,text=wrapStop(rs.name),two=text.includes('\n')
+ sign({palette,root},text,{x:1.3,y:2.86,z:0,a:0,w:2.24,h:.86,size:two?.58:.54,px:two?224:176,ink:'#fff5dc',wood:['#352215','#23160d'],lit:true,border:true})
+ b.effect('wick',2.46,3.02,0,.05,.1)
+ b.effect('halo',2.46,3.16,0,4.8)
+ yield
+}
+// One instanced gallows frame + lantern housing shared across every roadside stop.
+function stopFrames(scene,chart,palette){
+ if(!roadStops.length)return null
+ const proto=new Mason({},{})
+ proto.box('rock',0xaca496,0,-.35,0,.62,.52,.62,.8)
+ proto.box('oak',peeled[3],0,-.5,0,.19,4.16,.19)
+ proto.box('oak',0x5b432e,0,3.66,0,.28,.08,.28)
+ proto.box('oak',peeled[1],1.32,3.46,0,2.76,.13,.13)
+ proto.beam('oak',peeled[2],[.08,2.56,0],[.94,3.46,0],.1,.11)
+ for(const x of [.72,1.88])proto.box('plain',iron,x,3.26,0,.04,.24,.065)
+ // Hanging ship's lantern housing at the roadward tip of the arm.
+ const lx=2.46,ly=3.44,s=.92
+ proto.box('plain',iron,lx,ly-.08,0,.035,.14,.035)
+ proto.round('brass',brass,lx,ly-.44*s,0,.12*s,.06*s,.11*s,8)
+ proto.round('fire',0xffb759,lx,ly-.37*s,0,.07*s,.2*s,.08*s,8)
+ proto.round('brass',brass,lx,ly-.17*s,0,.13*s,.1*s,.04*s,8)
+ for(let i=0;i<4;i++)proto.at(lx,ly,0,i*PI/2).box('plain',iron,0,-.39*s,.1*s,.012*s,.23*s,.012*s)
+ const built=proto.finish(palette),group=new T.Group();group.name='Road stop frames'
+ const dummy=new T.Object3D(),mats=roadStops.map(rs=>{dummy.position.set(rs.x,chart.height(rs.x,rs.z),rs.z);dummy.rotation.set(0,rs.a,0);dummy.updateMatrix();return dummy.matrix.clone()})
+ for(const child of [...built.children]){
+  if(!child.isMesh)continue
+  const inst=new T.InstancedMesh(child.geometry,child.material,mats.length)
+  inst.name='Road stops · '+child.name;inst.frustumCulled=false;inst.castShadow=false
+  for(let i=0;i<mats.length;i++)inst.setMatrixAt(i,mats[i])
+  inst.instanceMatrix.needsUpdate=true
+  group.add(inst)
+ }
+ scene.add(group)
+ return group
 }
 export function makeWayMarks(scene,chart,palette){
  const boardwood=palette.oak.clone();boardwood.onBeforeCompile=palette.oak.onBeforeCompile
  // Rain drains between the boards instead of pooling on the deck.
  boardwood.defines={...boardwood.defines,KW_DRAINED:1}
  snowOn(boardwood,false,'bridge');palette={...palette,boardwood}
- const all=[...bridges.map(o=>({x:o.x,y:0,z:o.z,far:900+o.long/2,build:k=>bridge(k,o)})),...posts.map(p=>({x:p[0],z:p[1],y:null,far:260,build:k=>finger(k,p)}))],live=new Map()
- function drop(o,e){e.root.traverse(m=>{if(m.isGoods)return;if(m.release)return void m.release();m.geometry?.dispose()});e.root.removeFromParent();live.delete(o)}
+ stopFrames(scene,chart,palette)
+ const all=[
+  ...bridges.map(o=>({x:o.x,y:0,z:o.z,a:0,far:900+o.long/2,build:k=>bridge(k,o)})),
+  ...posts.map(p=>({x:p[0],z:p[1],y:null,a:0,far:260,build:k=>finger(k,p)})),
+  ...roadStops.map(rs=>({x:rs.x,z:rs.z,y:null,a:rs.a,far:260,build:k=>stopSign(k,rs)}))
+ ],live=new Map()
+ function drop(o,e){e.root.traverse(m=>{if(m.isGoods)return;if(m.release)return void m.release();if(m.isInstancedMesh)m.dispose?.();m.geometry?.dispose()});e.root.removeFromParent();live.delete(o)}
  return {live,update({x,z}){
   const start=performance.now()
   for(const o of all){
    const d=hypot(o.x-x,o.z-z);let e=live.get(o)
    if(d>o.far){if(e&&d>o.far*1.2)drop(o,e);continue}
-   if(!e){const root=new T.Group(),b=new Mason({},{});o.y??=chart.height(o.x,o.z);root.name='Way mark';root.position.set(o.x,o.y,o.z);scene.add(root);live.set(o,e={root,b,job:o.build({b,root,palette,ground:(u,v)=>chart.height(u,v)})})}
-   while(e.job&&performance.now()-start<1.2)if(e.job.next().done){e.job=null;e.root.add(e.b.finish(palette))}
+   if(!e){const root=new T.Group(),b=new Mason({},{});o.y??=chart.height(o.x,o.z);root.name='Way mark';root.position.set(o.x,o.y,o.z);if(o.a)root.rotation.y=o.a;scene.add(root);live.set(o,e={root,b,job:o.build({b,root,palette,ground:(u,v)=>chart.height(u,v)})})}
+   while(e.job&&performance.now()-start<1.2)if(e.job.next().done){e.job=null;e.root.add(e.b.finish(palette));for(const air of atmosphere(e.b.fx))e.root.add(air)}
   }
  }}
 }
