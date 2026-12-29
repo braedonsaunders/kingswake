@@ -38,6 +38,7 @@ export const clips={}
 let rows=0
 for(const n of walks){clips[n]={row:rows,frames:20,secs:turn,walk:true};rows+=20}
 clips.run={row:rows,frames:20,secs:2*PI/(4.65+5.1*flat),walk:true,gait:flat,step:pelt};rows+=20
+for(const name of ['leadLeft','leadRight']){clips[name]={...clips.run,row:rows};rows+=20}
 for(const [n,[secs,fps]] of Object.entries(stands)){const frames=Math.round(secs*fps);clips[n]={row:rows,frames,secs};rows+=frames}
 // Twenty-one bones, two palms, the chest, and where a hat would sit.
 const LANE=75,lanes=8,WIDE=LANE*lanes
@@ -72,6 +73,11 @@ function fingers(man,name,prop){
  man.grasp(-1,grip??(firm.has(name)?.8:.12))
 }
 // Writes down one movement of one figure. Nobody notices a few milliseconds.
+function linkedArm(man,name){
+ const side=name==='leadLeft'?-1:1
+ man.bones['arm'+side].rotation.set(-.19,0,side*.64)
+ man.bones['elbow'+side].rotation.set(.32,0,0)
+}
 function jot(kind,name){
  const place=placed.get(kind)
  if(!place.man){place.man=makePerson('settler',kind,true);place.habit=errand(place.man.group)}
@@ -82,7 +88,8 @@ function jot(kind,name){
  man.beat(0);const from=t
  for(let k=0;k<c.frames+(c.walk?0:blend);k++){
   man.update(t=from+k*dt,walk,0,false,{},t);fingers(man,name)
-  if(act)habit.do(act,1,k*dt,{since:k*dt,first:name==='chat'})
+  if(name==='leadLeft'||name==='leadRight')linkedArm(man,name)
+  else if(act)habit.do(act,1,k*dt,{since:k*dt,first:name==='chat'})
   man.group.updateMatrixWorld(true);clothed();skeleton.update()
   const m=new Float32Array((n+4)*16);m.set(skeleton.boneMatrices.subarray(0,n*16));hands.forEach((h,i)=>h.matrixWorld.toArray(m,(n+i)*16));crest.fromArray(m,at*16).multiply(brow).toArray(m,(n+3)*16);take.push(m)
  }
@@ -148,7 +155,7 @@ const shade=(head,extra,key)=>join(new T.MeshDepthMaterial({depthPacking:T.RGBAD
 const R=0,L=1,CHEST=2,HEAD=3,palms=[[0,-.085,0],[0,-.085,0],[0,0,0],[0,0,0]]
 const grips={
  axe:{hold:[0,.4,-.06],turn:[-2.3,0,0],s:1.15},pick:{hold:[0,.45,0],turn:[-2.3,PI/2,0]},hammer:{hold:[0,.07,0],turn:[-1.75,PI/2,0],s:1.1},spade:{hold:[0,.74,0],turn:[-.95,0,0],s:1.12},broom:{hold:[0,1.27,0],turn:[-1.12,0,0]},
- saw:{hold:[0,.09,-.24],turn:[1.2,0,0]},pan:{hold:[0,.02,-.17],turn:[1.05,0,0]},hoe:{hold:[0,1.06,0],turn:[-1.12,0,0]},scythe:{hold:[0,1.06,0],turn:[-1.1,0,0]},rod:{hold:[0,.22,0],turn:[-2.1,0,0]},
+ saw:{hold:[0,.09,-.24],turn:[1.2,0,0]},pan:{hold:[0,.02,-.17],turn:[1.05,0,0]},pitchfork:{hold:[0,.83,0],turn:[-.54,0,0]},hoe:{hold:[0,1.06,0],turn:[-1.12,0,0]},scythe:{hold:[0,1.06,0],turn:[-1.1,0,0]},rod:{hold:[0,.22,0],turn:[-2.1,0,0]},
  bucket:{hold:[0,.53,0],s:.82,hung:1},lantern:{hold:[0,.5,0],s:.9,hung:1},handbasket:{hold:[0,.41,0],turn:[0,PI/2,0],hung:1},seed:{of:'handbasket',on:L,hold:[0,.41,0],hung:1},torch:{hold:[0,.12,0],turn:[-1.7,0,0]},tankard:{hold:[0,.08,0],at:[0,0,-.06],turn:[-1.4,-PI/2,0]},books:{of:'ledger',hold:[.036,.08,.012],turn:[.1,0,0]},trout:{hold:[-.24,0,0],turn:[0,0,-PI/2],s:1.2},
  crate:{on:CHEST,hold:[0,.23,0],at:[0,.02,-.4],turn:[0,PI/2,0],s:.6},basket:{on:CHEST,hold:[0,.06,0],at:[0,-.02,-.38],s:1.35},fishbasket:{on:CHEST,hold:[0,.1,0],at:[0,-.02,-.4],s:.72},hay:{on:CHEST,hold:[0,.28,0],at:[0,.06,-.42],s:.72},grain:{on:CHEST,hold:[0,.33,0],at:[0,.06,-.33],s:.72},bolts:{on:CHEST,hold:[0,.14,0],at:[0,.02,-.36]},stone1:{on:CHEST,hold:[0,.07,0],at:[0,0,-.36],turn:[0,PI/2,0],s:1.35},
  sack:{of:'swag',on:CHEST,at:[.165,.27,.03],turn:[.06,-.06,-.1],s:.86},log:{on:CHEST,hold:[0,0,.1],at:[.21,.44,0]},plank:{on:CHEST,hold:[0,0,.1],at:[.2,.41,0]},fiddle:{on:CHEST,frame:violin,also:'fiddlebow'},fiddlebow:{on:R},lute:{on:CHEST,hold:[0,.24,0],at:[.09,-.02,-.2],turn:[0,0,1.05],s:.95},
@@ -166,7 +173,12 @@ function shape(name){
  const parts=[],put=(g,c,m)=>{const n=g.attributes.position.count,a=new Float32Array(n*3);for(let i=0;i<n;i++){const k=.86+.28*((i*7919%97)/97);a.set([c[0]*k,c[1]*k,c[2]*k],i*3)}g.setAttribute('color',new T.BufferAttribute(a,3));g.deleteAttribute('uv');if(m)g.applyMatrix4(m);parts.push(g.index?g.toNonIndexed():g)}
  const rod=(a,b,r,R,c,n=7)=>{const p=new T.Vector3(...a),q=new T.Vector3(...b),d=q.clone().sub(p),g=new T.CylinderGeometry(R,r,d.length(),n);put(g,c,new T.Matrix4().compose(p.add(q).multiplyScalar(.5),new T.Quaternion().setFromUnitVectors(new T.Vector3(0,1,0),d.normalize()),new T.Vector3(1,1,1)))}
  const box=(x,y,z,w,h,d,c,turn=[0,0,0])=>put(new T.BoxGeometry(w,h,d),c,new T.Matrix4().compose(new T.Vector3(x,y,z),new T.Quaternion().setFromEuler(new T.Euler(...turn)),new T.Vector3(1,1,1)))
- if(name==='hoe'){rod([0,0,0],[0,1.45,0],.017,.015,ash);box(0,.01,-.07,.17,.012,.15,steel,[.35,0,0])}
+ if(name==='pitchfork'){
+  rod([0,0,0],[0,1.56,0],.022,.017,ash)
+  box(0,1.56,0,.32,.03,.024,steel)
+  for(const x of [-.145,0,.145])rod([x,1.56,0],[x,1.92,-.046],.014,.002,steel)
+ }
+ else if(name==='hoe'){rod([0,0,0],[0,1.45,0],.017,.015,ash);box(0,.01,-.07,.17,.012,.15,steel,[.35,0,0])}
  else if(name==='scythe'){const at=t=>[.12*sin(t*PI)*(1-t),1.5*t,.1*sin(t*4)];for(let i=0;i<8;i++)rod(at(i/8),at((i+1)/8),.017,.017,ash);rod([.04,.945,.062],[.04,.985,-.12],.013,.013,ash);const o=new T.Shape();o.moveTo(.03,.035);o.quadraticCurveTo(-.38,.03,-.74,-.2);o.quadraticCurveTo(-.4,-.075,.03,-.055);o.closePath();const g=new T.ExtrudeGeometry(o,{depth:.007,bevelEnabled:false,curveSegments:9});g.rotateX(PI/2);g.translate(0,.02,0);put(g,steel)}
  else if(name==='rod'){for(let i=0;i<6;i++){const y=i*.52;rod([0,y,-.012*i*i],[0,y+.52,-.012*(i+1)**2],.014-.002*i,.012-.002*i,i?ash:wood,6)}}
  else if(name==='fiddle'){
@@ -325,7 +337,8 @@ export function makeThrong(scene,{quality='balanced',room=160,close=quality==='l
   const act=clip==='walk'||clip==='run'||clip==='idle'?'':clip==='hear'?'chat':clip
   fingers(man,clip,clip===q.clip?q.prop:null)
   // At the same point of it as the same person in the crowd.
-  if(act)habit.do(act,walking?1:min(1,q.since*3),q.run+(walking||apart.has(clip)?0:q.offset),{since:q.run,first:clip==='chat'})
+  if(clip==='leadLeft'||clip==='leadRight')linkedArm(man,clip)
+  else if(act)habit.do(act,walking?1:min(1,q.since*3),q.run+(walking||apart.has(clip)?0:q.offset),{since:q.run,first:clip==='chat'})
   if(d.prop!==q.prop){
    d.hand?.removeFromParent();d.hand=null;const g=grips[q.prop],m=g&&piece(q.prop);d.prop=m||!g?q.prop:null;d.other?.removeFromParent();d.other=g?.also&&m?piece(g.also):null
    if(d.other){d.other.matrixAutoUpdate=false;d.other.matrix.copy(grasped(g.also));d.bones[['hand1','hand-1','chest'][grips[g.also].on||0]].add(d.other)}
@@ -367,7 +380,7 @@ export function makeThrong(scene,{quality='balanced',room=160,close=quality==='l
    q.ox+=(x-q.ox)*ease;q.oz+=(z-q.oz)*ease;q.x=q.bx+q.ox;q.z=q.bz+q.oz
   }
  }
- const shining=[],carried=makeCarried(root,(x,y,z,k)=>glow.add?.(x,y,z,k)),near=[],lying=new T.Matrix4().makeRotationX(PI/2)
+ const chosen=new Set(),shining=[],carried=makeCarried(root,(x,y,z,k)=>glow.add?.(x,y,z,k)),near=[],lying=new T.Matrix4().makeRotationX(PI/2)
  function write(m,i,q,place){
   m.setMatrixAt(i,here)
   const c=q.seen,{beat,fade,dyeing,palm,who}=m.geometry.attributes,f=q.phase*c.frames
@@ -398,8 +411,8 @@ export function makeThrong(scene,{quality='balanced',room=160,close=quality==='l
    if(q.prop==='lantern'&&q.far<150)carried.add(q,t)
   }
   near.sort((a,b)=>a.far-b.far)
-  const chosen=new Set();for(const q of near)if(chosen.size<most&&q.far<close+(doubles.has(q)?1.5:0)&&sewn(q))chosen.add(q)
-  for(const q of [...doubles.keys()])if(!chosen.has(q))drop(q)
+  chosen.clear();for(const q of near)if(chosen.size<most&&q.far<close+(doubles.has(q)?1.5:0)&&sewn(q))chosen.add(q)
+  for(const q of doubles.keys())if(!chosen.has(q))drop(q)
   let shown=0
   for(const q of people){
    if(q.far>reach)continue
@@ -439,6 +452,10 @@ export function makeThrong(scene,{quality='balanced',room=160,close=quality==='l
  }
  // The real thing, for whoever wants to look them in the face.
  const actor=q=>{const d=doubles.get(q);return d&&{group:d.man.group,speak:d.man.speak,q}}
- const self={root,add,update,people,feet,dispose,actor,palm,shine:o=>shining.push(o),busy:()=>desk.length}
+ // Bake the common alarm poses on the same budget as ordinary errands.
+ function prepareFlight(q){
+  learn(q.kind,'run');learn(q.kind,'crouch');learn(q.kind,'surrender');learn(q.kind,'huddle')
+ }
+ const self={root,add,update,prepareFlight,people,feet,dispose,actor,palm,shine:o=>shining.push(o),busy:()=>desk.length}
  crowds.add(self);return self
 }

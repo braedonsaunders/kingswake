@@ -1,3 +1,4 @@
+import {flightAt,streetTime} from '../shared/rounds.js'
 import {streetKey,absent,reactionAt} from '../shared/citizens.js'
 import {seeded} from '../shared/rules.js'
 import {streetPlan,whereabouts,dash,wrap} from '../shared/streetLife.js'
@@ -16,11 +17,11 @@ const known=new WeakMap()
 const rooted=new Set(['sit','dangle','angle','lute','fiddle','row','paddle','paddler','dine','lean','steer','wheel','barrow','haul','peg','sup','knock'])
 // The crowd of one town, for as long as somebody is there to see it.
 export function makeBustle(site,throng,share=1){
- const space=streetSpace(site,throng),{d}=site,here=[],bodies=[];const pots=[];let shelter=null,plan=known.get(d),job=plan?null:survey(d),goods=null,ready=false
+ const doors=refuge(site),space=streetSpace(site,throng),{d}=site,here=[],bodies=[];const pots=[],c=cos(d.yaw),s=sin(d.yaw);let shelter=null,plan=known.get(d),job=plan?null:survey(d),goods=null,ready=false
  const lots=()=>{
   goods=stock(plan.goods.map(([n,x,y,z,a,s,p])=>piece(n,x,y,z,a,s,null,p)));site.root.add(goods)
   for(const [x,y,z,a] of plan.pots||[]){const pot=stewpot(),fire=kindled(x,y,z);pot.position.set(x,y,z);pot.rotation.y=a;fire.visible=false;site.root.add(pot,fire);pots.push({pot,fire,x,y,z})}
-  plan.list.forEach((q,i)=>{if((i*.618)%1<share||q.kind==='water'||q.kind==='edge'||q.kind==='champ'||q.kind==='call'){here.push({q,key:streetKey(d.port.id,i),who:throng.add({as:q.as,look:q.look,size:q.size}),x:0,y:0,z:0,a:0,seen:false,dodge:0,lag:0,px:0,pz:0,ox:0,oz:0,voice:i%3+(women.has(q.as)?3:0)});const h=here.at(-1);h.who.street=true;h.group={visible:true,position:h};h.hail=(secs,at,o={})=>{const did=h.who.greet({secs,...o});h.held={secs,left:secs,busy:o.hears?secs:gestures[did]?.[0]+.2||0,far:o.far||4.6}};h.nudge=()=>{}}});ready=true
+  plan.list.forEach((q,i)=>{if((i*.618)%1<share||q.kind==='water'||q.kind==='edge'||q.kind==='champ'||q.kind==='call'){here.push({q,flight:{},key:streetKey(d.port.id,i),who:throng.add({as:q.as,look:q.look,size:q.size}),x:0,y:0,z:0,a:0,seen:false,dodge:0,lag:0,px:0,pz:0,ox:0,oz:0,voice:i%3+(women.has(q.as)?3:0)});const h=here.at(-1);h.who.street=true;throng.prepareFlight?.(h.who);h.group={visible:true,position:h};h.hail=(secs,at,o={})=>{const did=h.who.greet({secs,...o});h.held={secs,left:secs,busy:o.hears?secs:gestures[did]?.[0]+.2||0,far:o.far||4.6}};h.nudge=()=>{}}});ready=true
  }
  function update(dt,time,eye,busy,g){
   if(!ready){
@@ -28,6 +29,7 @@ export function makeBustle(site,throng,share=1){
    if(!plan)return
    lots()
   }
+  doors.update(dt,time,eye,g?.w?.province?.justice)
   site.well?.rest()
   space.begin()
   bodies.length=0;shelter??=makeShelter(d);shelter.look(time)
@@ -42,7 +44,22 @@ export function makeBustle(site,throng,share=1){
    const gone=min(3,max(0,time-(h.told??time)));h.told=time
    // By the clock they walk by. Counting pictures loses time on a slow one, and then they jump ahead.
    h.lag=h.held?h.lag+gone:max(0,h.lag-gone*.35)
-   let p=q.go?dash(q,time):whereabouts(q,time-h.lag)
+   const f=g?.w?.province?.justice?.flights?.[key],flight=flightAt(f,time,h.flight)
+   h.who.flat=flight?.clip==='faint'&&flight.run>.6&&flight.run<10
+   if(flight){
+    h.held=null;h.ox=h.oz=h.dodge=0
+    const {x,z,a,clip,run}=flight,y=d.level(x,z)+(h.who.flat?.18:0)
+    const X=d.port.landX+c*x-s*z,Z=d.port.landZ+s*x+c*z
+    h.x=h.px=x;h.z=h.pz=z;h.a=a;h.y=y;h.seen=true
+    h.who.put(X,y,Z,a-d.yaw,clip==='faint'?h.who.flat?'idle':'crouch':clip==='run'&&f.link?f.link:clip,run,clip==='shout'?'pitchfork':null)
+    space.add(x,y,z,a,bulk(clip))
+    if(hypot(x-eye.x,z-eye.z)<6){
+     const b=h.body??={r:.3,who:h};b.x=X;b.z=Z;b.y=y;bodies.push(b)
+    }
+    continue
+   }
+   const clock=streetTime(g?.w?.province?.justice,key,time)
+   let p=q.go?dash(q,clock):whereabouts(q,clock-h.lag)
    if(q.kind==='water'&&(p?.wind!=null||p?.thing==='bucket')&&!reactionAt(g.w,key))site.well?.turn(p.wind??16,g,d)
    if(!q.go&&p&&q.kind!=='water'&&q.kind!=='call'&&(shelter.wet||h.cover))p=shelter.seek(h,p,time,t=>whereabouts(q,t-h.lag),{key:n+q.x*3||n,slow:q.as==='crone'||q.as==='elder',own:q.lane&&q.home||null,brave:q.lane&&q.kind==='walk'?1:q.kind==='angler'?.6:q.kind==='champ'?1:q.job==='porter'?.4:q.kind==='scene'?.1:.16,seen:h.seen,held:h.held?gone:0})
    if(p&&q.kind==='call'&&g?.mode==='play'&&h.called!==floor(time/DAY)&&hypot(q.x-eye.x,q.z-eye.z)<26){
@@ -97,7 +114,52 @@ export function makeBustle(site,throng,share=1){
   }
  }
  return {update,here,share,feet:eye=>here.filter(h=>h.seen&&hypot(h.x-eye.x,h.z-eye.z)<46).slice(0,96),near(x,z,r){const list=bodies.filter(b=>hypot(b.x-x,b.z-z)<r);if(plan){const q=d.local(x,z);for(const b of plan.bodies)if(hypot(b.x-q.x,b.z-q.z)<r+b.r)list.push({...d.world(b.x,b.z),y:d.level(b.x,b.z),r:b.r,still:true})}return list},get ready(){return ready},count:()=>here.filter(h=>h.seen).length,
-  dispose(){for(const h of here)h.who.leave();here.length=0;for(const p of pots){for(const o of [p.pot,p.fire]){o.removeFromParent();o.traverse(m=>{if(m.isMesh&&!m.geometry.userData.shared)m.geometry.dispose()})}}pots.length=0;if(goods){goods.release?.();goods.removeFromParent()}goods=null;ready=false}}
+  dispose(){doors.dispose();for(const h of here)h.who.leave();here.length=0;for(const p of pots){for(const o of [p.pot,p.fire]){o.removeFromParent();o.traverse(m=>{if(m.isMesh&&!m.geometry.userData.shared)m.geometry.dispose()})}}pots.length=0;if(goods){goods.release?.();goods.removeFromParent()}goods=null;ready=false}}
 }
 export {whereabouts}
 export function survey(d){return streetPlan(d,{outfit,size,high})}
+// The inn door yields from either side. Anyone stepping up to it can
+// still get in, even with a room full of frightened customers.
+function refuge(site){
+ const {d}=site,doors=[]
+ for(const l of d.lots)if(l.inside?.door){
+  const width=l.inside.door/2,z=l.z+l.d/2
+  const wood=new T.MeshStandardMaterial({color:0x60351b}),iron=new T.MeshStandardMaterial({color:0x312b24})
+  const leaves=[]
+  for(const side of [-1,1]){
+   const hinge=new T.Group()
+   hinge.position.set(l.x+side*width,l.y,z-.12)
+   for(let i=0;i<7;i++){
+    const plank=i<5,mesh=new T.Mesh(new T.BoxGeometry(plank?width/5-.008:width-.1,plank?2.48:.093,plank?.086:.126),plank?wood:iron)
+    mesh.position.set(-side*width*(plank?(i+.5)/5:.5),plank?1.25:i===5?.4:2.1,0)
+    hinge.add(mesh)
+   }
+   site.root.add(hinge);leaves.push(hinge)
+  }
+  doors.push({leaves,x:l.x,z,at:d.world(l.x,z),shut:0,wood,iron})
+ }
+ return {update(dt,time,eye,law){
+  for(const door of doors){
+   let shut=false
+   if(hypot(eye.x-door.x,eye.z-door.z)>3){
+    for(const key in law?.flights){
+     const f=law.flights[key]
+     if(f.door===door.x&&f.port===d.port.id&&f.at+f.len/4.25+.4<time&&time<f.until-1){shut=true;break}
+    }
+    if(shut)for(const g of law.guards)if(hypot(g.x-door.at.x,g.z-door.at.z)<3){shut=false;break}
+    if(shut)for(const a of site.people)if(a.group.visible&&hypot(a.group.position.x-door.x,a.group.position.z-door.z)<1){shut=false;break}
+   }
+   door.shut=max(0,min(1,door.shut+(shut?2.6:-6)*dt))
+   for(let i=0;i<2;i++){
+    const leaf=door.leaves[i]
+    leaf.visible=door.shut>0
+    leaf.rotation.y=(i?1:-1)*(1-door.shut)*PI*.5
+   }
+  }
+ },dispose(){
+  for(const door of doors){
+   for(const leaf of door.leaves){leaf.removeFromParent();for(const m of leaf.children)m.geometry.dispose()}
+   door.wood.dispose();door.iron.dispose()
+  }
+ }}
+}

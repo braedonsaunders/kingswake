@@ -9,7 +9,7 @@ import {dressed,dyed,present} from './figures.js'
 import {streetRandom as seeded} from '../shared/streets.js'
 import {outfit as clothes} from './wardrobe.js'
 import {makePerson} from './people.js'
-import {rounds} from '../shared/rounds.js'
+import {rounds,flightAt,streetTime} from '../shared/rounds.js'
 import {fist,keeps} from './handy.js'
 import {atPost} from '../shared/attend.js'
 import {errand,put} from './errands.js'
@@ -248,7 +248,7 @@ export function actor(site,i,palette,successor=0){
  const terrain={height:d.level}
  let heard=0,toward=0,held=null,lag=0,clocked,seenAt=0,regard=null,parts=null,waved=''
  let fear=0,bearing=0,startled=-10,busy=0,doing='',side=1,blow=null,sore=-99,pace=.74,px=0,pz=0
- const lady=women.has(profile.as)
+ const lady=women.has(profile.as),key=townKey(d.port.id,i),flight={},home=group.position.clone()
  return {group,successor,speak,guest,dispose(){rag?.material.dispose();token?.traverse(o=>{for(const q of o.userData.own||[])q.dispose()});dispose()},index:i,women:lady,role:npc?'npc':stall?.host?'host':stall?.rival?'rival':'',hail:(secs,at,o={})=>{
    // Whoever is minding a line, a pot or a spear does it with the hand that is left.
    const free=fishing||guest||stall?1:loaded||kind==='guard'?1:2;waved=o.gesture||chooseGesture(kind==='guard'?'guard':fishing?'angler':o.manner,kind==='guard'?0:free,waved,undefined,o.off)
@@ -286,13 +286,20 @@ export function actor(site,i,palette,successor=0){
   if(held&&((held.left-=beat)<0||hypot(eye.x-group.position.x,eye.z-group.position.z)>held.far))held=null
   const gone=min(3,max(0,now-(clocked??now)));clocked=now
   lag=held?lag+gone:max(0,lag-gone*.35)
-  let p=path?day.at(k,now-lag):null
+  const f=g?.w?.province?.justice?.flights?.[key],escape=flightAt(f,now,flight)
+  if(escape){
+   held=null;busy=0;regard=null;lastStep=-1
+   group.position.set(escape.x,d.level(escape.x,escape.z),escape.z)
+   group.rotation.y=escape.a
+   walk=escape.clip==='run'?1.5:escape.clip==='walk'?.74:0
+  }else if(stall)group.position.copy(home)
+  let p=path&&!escape?day.at(k,streetTime(g?.w?.province?.justice,key,now)-lag):null
   // Rain sends them under something. The watch has a hood for it.
   if(p&&!guard&&site.shelter&&(site.shelter.wet||wetter.cover)){
    const o=site.shelter.seek(wetter,p,now,t=>day.at(k,t),{key:i*5.3+2,slow:profile.as==='elder'||profile.as==='crone',seen:group.visible,held:held?gone:0})
    if(o!==p)p=o&&{...o,act:o.covered?'gaze':'',walk:o.covered?0:1,nx:o.covered?0:-sin(o.a),nz:o.covered?0:-cos(o.a),n:0}
   }
-  if(path&&!p){group.visible=false;return}
+  if(path&&!p&&!escape){group.visible=false;return}
   // Stopped by somebody who wants a word.
   if(p&&held&&group.visible)p={...p,x:group.position.x,z:group.position.z,walk:0,act:held.secs-held.left>held.busy&&held.left>.9&&!loaded?'chat':'',a:atan2(group.position.x-eye.x,group.position.z-eye.z)}
   if(p){
@@ -370,6 +377,7 @@ export function actor(site,i,palette,successor=0){
    turning=pace>.3?6.5:4.2
    if(p.act!==doing&&busy<.02){doing=p.act;side=(p.n+i)%2?1:-1}
   }
+  else if(escape)turning=14
   else if(guest||fishing){
    group.rotation.y=stall.a
   }else if(stall){
@@ -388,14 +396,21 @@ export function actor(site,i,palette,successor=0){
   if(!group.visible){fear=0;return}
   const threat=dist<36?danger(d,group.position,g):null
   const dt=t-last
-  const target=threat?.strength||0
+  const murderer=g?.p?.justice?.towns?.[d.port.id]?.murder>now&&dist<7
+  const target=escape?walk?.16:.84:murderer?.58:threat?.strength||0
   if(threat)bearing=threat.heading
+  if(murderer&&!escape){
+   const pos=group.position
+   bearing=atan2(pos.x-eye.x,pos.z-eye.z)
+   const step=min(.65,max(0,3-dist)),x=pos.x+sin(bearing)*step,z=pos.z+cos(bearing)*step,q=d.world(x,z)
+   if(!d.blocked(q.x,q.z)&&Math.abs(d.level(x,z)-pos.y)<.3)pos.set(x,d.level(x,z),z)
+  }
   if(target>.61&&fear<.56&&t-startled>1.5)startled=t
   fear=dt>.4||dt<0?target:T.MathUtils.damp(fear,target,target>fear?12:2.15,dt)
   if(fear<.004)fear=0
   const alarm=T.MathUtils.smoothstep(fear,.15,.81)
   const cover=T.MathUtils.smoothstep(fear,.46,.98)
-  if(fear&&(npc||guard)){
+  if(fear&&!escape&&(npc||guard)){
    const off=bearing-group.rotation.y
    group.rotation.y+=atan2(sin(off),cos(off))*T.MathUtils.smoothstep(fear,.09,.48)
   }
@@ -408,6 +423,10 @@ export function actor(site,i,palette,successor=0){
   update(t+i*.33,walk,0,guard&&fear>.43,data,t,terrain)
   last=t
   if(hurt===2)return
+  if(escape&&!hurt){
+   if(!walk&&escape.clip!=='gaze')habit.do(escape.clip,1,t+i,{since:escape.run})
+   return
+  }
   if(p){
    const want=p.act&&p.act===doing&&!walk&&!fear&&!hurt?1:0
    busy=dt>.4||dt<0?want:T.MathUtils.damp(busy,want,want?3.4:7,dt);if(busy<.004)busy=0

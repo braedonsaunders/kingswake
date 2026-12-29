@@ -13,7 +13,7 @@ import {people,keyOf,spot} from '../shared/questPeople.js'
 import {readQuest,unlocked,emptyJournal} from '../shared/quests.js'
 import {vendorsOf,profileOf,child,streetKey,townKey,workerKey,absent,reactionAt} from '../shared/citizens.js'
 import {whereIs,DAY} from '../shared/holds.js'
-import {rounds} from '../shared/rounds.js'
+import {rounds,flightAt,streetTime} from '../shared/rounds.js'
 import {atPost} from '../shared/attend.js'
 import {streetPlan,whereabouts,dash} from '../shared/streetLife.js'
 import {leaveLoot} from './loot.js'
@@ -42,12 +42,13 @@ export function survey(d,finish=false){
  }
  return c
 }
-export function streetPeople(d,w,players=[]){
+export function streetPeople(d,w,players=[],crowd=false){
  const {profiles,day,shops,plan}=survey(d,true),now=w.time,out=[]
  for(const [i,n] of d.npc.entries())out.push({...profiles[i],x:n.x,y:n.y,z:n.z,angle:n.a})
  for(const {index,k,kind} of day.who){
   if(kind==='guard')continue
-  const p=day.at(k,now)
+  const key=profiles[index].key,f=w.province.justice?.flights?.[key]
+  const p=day.at(k,f?.resume??streetTime(w.province.justice,key,now))
   if(p)out.push({...profiles[index],...d.world(p.x,p.z),y:d.level(p.x,p.z),angle:p.a-d.yaw})
  }
  const inn=d.lots.find(p=>p.room)
@@ -59,12 +60,13 @@ export function streetPeople(d,w,players=[]){
   out.push({...profiles[d.npc.length+d.paths.length+i],...d.world(s.x-shift*sin(s.a),s.z-shift*cos(s.a)),y:s.y-(s.guest?.36:0),angle:s.a-d.yaw,counter})
  }
  for(const [i,q] of plan.list.entries()){
-  if(child(q)||q.kind==='champ')continue
-  const at=q.go?dash(q,now):whereabouts(q,now)
+  if(!crowd&&child(q)||q.kind==='champ')continue
+  const key=streetKey(d.port.id,i),f=w.province.justice?.flights?.[key],clock=f?.resume??streetTime(w.province.justice,key,now)
+  const at=q.go?dash(q,clock):whereabouts(q,clock)
   if(!at)continue
-  const key=streetKey(d.port.id,i),p=d.world(at.x,at.z),run=reactionAt(w,key)
+  const p=d.world(at.x,at.z),run=reactionAt(w,key)
   if(run){p.x+=run.x;p.z+=run.z}
-  out.push({...p,key,y:d.level(at.x,at.z)+(at.rise||0),as:q.as,angle:at.a-d.yaw,walk:true})
+  out.push({...p,key,y:d.level(at.x,at.z)+(at.rise||0),as:q.as,kid:child(q),drink:at.clip==='sup',angle:at.a-d.yaw,walk:true})
  }
  const lot=d.lots.find(b=>b.great)
  if(lot)for(const [id,name,as,,x,z,lx,lz,,,more={}] of company[d.port.id]||[]){
@@ -79,7 +81,13 @@ export function streetPeople(d,w,players=[]){
   if(pos)out.push({...pos,key:'quest.'+id,name:t.name,angle:pos.a,as:t.as,saved:true})
   seen.add(id)
  }
- return out.filter(t=>!child(t)&&!absent(w,t.key))
+ const moved={}
+ for(const t of out)if(flightAt(w.province.justice?.flights?.[t.key],now,moved)){
+  Object.assign(t,d.world(moved.x,moved.z))
+  t.y=d.level(moved.x,moved.z);t.angle=moved.a-d.yaw
+  if(moved.clip==='run'||moved.clip==='walk')delete t.counter
+ }
+ return out.filter(t=>(crowd||!child(t))&&!absent(w,t.key))
 }
 
 export function neighbours(world,q){
@@ -178,6 +186,7 @@ export function harm(world,p,t,n,d,list,clear,msg){
  if(seen||c.hp||t.saved){
   const killed=!c.hp&&!t.saved
   reportCrime(world,p,t,killed?'killing':'assault',killed?32:8,killed||p.justice?.level>=2?3:2)
+  if(killed&&d&&p.justice?.towns?.[d.port.id])p.justice.towns[d.port.id].murder=now+3*DAY
   if(d&&p.justice){p.justice.pursuit=true;p.justice.grace=min(p.justice.grace,now+2.4)}
  }
  return c

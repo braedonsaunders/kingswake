@@ -1,4 +1,6 @@
 import {meet,timber,inArc} from './sword.js'
+import {streetTime} from '../shared/rounds.js'
+import {child,women} from '../shared/citizens.js'
 import {muster} from './relief.js'
 import {reaction,recoil,interrupt} from './reactions.js'
 import {edgeOf,gap} from '../shared/reach.js'
@@ -209,7 +211,9 @@ function recognize(p,now){
 // accepted. Delayed cuts, missed shots and dodges cannot mint free hits.
 export function brandish(w,p,bow){
  const d=jurisdiction(w,p.travel)
- if(!d||p.justice?.level)return
+ if(!d)return
+ station(w,d).alarm={at:point(p.travel),kind:isGun(p.tool)?'shot':'blow'}
+ if(p.justice?.level)return
  const now=w.w.time,j=startWarning(p,d,now)
  if(j.lastSwing>now-4.5)charge(w,p,d,'threat')
  else{
@@ -446,6 +450,7 @@ function duel(w,post,g,p,now){
  if(g.move==='pair'){g.next=now+.46;g.follow=now+1;p.justice.nextBlow=now+.46}
  const shot=g.move==='shot'
  if(shot){
+  post.alarm={at:point(g),kind:'shot'}
   if(g.limp>now)g.aimX+=sin(g.id*17+g.beat)*.68
   g.gunReady=now+6
   w.emit({type:'combat',shore:true,kind:'report',id:g.id,at:point(g,1.45),gun:g.gun,yaw:-g.angle,pitch:0})
@@ -701,6 +706,10 @@ export function justiceEvent(w,msg){
   w.watch.shot=w.marches.combat.shots.find(s=>s.id===msg.shot)
   return msg
  }
+ if(msg.kind==='alarm'||msg.kind==='report'){
+  const town=msg.at&&jurisdiction(w,msg.at,33)
+  if(town)station(w,town).alarm={at:msg.at,kind:msg.kind==='alarm'?'bell':'shot'}
+ }
  if(!(msg.enemy<0))return msg
  const contact=w.watch.contacts.get(msg.enemy)
  if(!contact)return msg
@@ -709,6 +718,7 @@ export function justiceEvent(w,msg){
  const ranged=msg.kind==='pierce'||msg.kind==='head'
  const origin=ranged&&!msg.gun?w.watch.shot?.pos:p.travel
  if(!origin||d&&!clear(d,ranged&&!msg.gun?point(origin,-1.61):origin,t))return
+ if(d)station(w,d).alarm??={at:point(p.travel),kind:msg.gun?'shot':'cry'}
  if(!t.id){
   const c=harm(w,p,t,msg.n,d,contact.list,clear,msg)
   if(c)return {...msg,wound:c.wound,n:c.hp==null?0:msg.n,fatal:!!c.back&&!c.saved}
@@ -770,6 +780,7 @@ export function strikeBody(w,p){
  if(!best)return false
  w.cool.set(p.id,now+.5)
  w.emit({type:'swing',id:p.id,tool:p.tool})
+ if(d)station(w,d).alarm={at:point(q),kind:'blow'}
  if(!best.id){harm(w,p,best,heft[p.tool],d,list,clear);return true}
  charge(w,p,d,'resist')
  const n=heft[p.tool],at=point(best,1.27)
@@ -784,6 +795,14 @@ export function strikeBody(w,p){
 export function finishJustice(w){
  const now=w.w.time,{guards,alerts}=w.w.province.justice
  guards.length=alerts.length=0
+ const law=w.w.province.justice,{flights}=law
+ for(const key in law.late)if(law.late[key]<now)delete law.late[key]
+ for(const key in flights){
+  const f=flights[key],back=f.until+f.len/1.12
+  if(back>=now)continue
+  if(f.resume!=null)(law.late??={})[key]=back+(back-f.resume)/.32
+  delete flights[key]
+ }
  w.watch.contacts.clear();w.watch.shot=null
  for(const post of w.watch.posts.values()){
   if(!post.people.length&&!post.guards.some(g=>g.hp&&(g.target||g.trail?.length)))continue
@@ -792,6 +811,18 @@ export function finishJustice(w){
    const path=detour(d,a,b)
    return path.length?path:null
   })
+  for(const b of w.w.province.bodies||[]){
+   if(b.beast||b.deck||b.boat||now-b.at>180||distance(post.gate,b)>145||post.bodies?.has(b))continue
+   if(!post.people.length)continue
+   post.bodies??=new WeakSet();post.bodies.add(b)
+   post.alarm??={at:b,kind:'body'}
+   post.body=b
+  }
+  if(post.alarm&&!(post.quietCrowd>now)){
+   scatter(post,post.alarm.at,post.alarm.kind,now)
+   post.quietCrowd=now+1.5
+  }
+  post.alarm=null
   const engaged=new Map()
   for(const p of post.people)if(p.justice&&armed(p))p.justice.arrest=0
   for(const g of post.guards)if(g.arrival!==now)patrol(w,post,g,now,engaged)
@@ -804,12 +835,175 @@ export function finishJustice(w){
    const j=p.justice
    if(!j)continue
    if(j.arrest&&j.withWatch!==now)j.arrest=0
-   const state=j.shock>now||j.pursuit&&armed(p)?'panic':
+   const state=j.shock>now&&j.charge!=='brandish'?'panic':
     j.pursuit||j.warning&&(p.aim||p.guard||j.heat>4)?'afraid':
     j.warning?'wary':j.relief>now||j.settled>now-2?'relief':null
    if(!state){j.state=null;continue}
    if(state!==j.state){j.state=state;j.at=now}
    alerts.push({state,port:post.d.port.id,id:p.id,x:p.travel.x,z:p.travel.z,tool:p.tool,aim:p.aim,at:j.at,end:now+.4})
+  }
+ }
+}
+
+// A shout goes round corners. A silent blow must be seen. The next
+// person to scream always carries news of the original danger.
+export function scatter(post,source,kind,now){
+ const {w,d}=post,law=w.w.province.justice,flights=law.flights??={}
+ const alarm=d.local(source.x,source.z),people=streetPeople(d,w.w,[],true)
+ const bell=kind==='bell',shot=kind==='shot',ear=bell?94:shot?61:kind==='cry'?24:5
+ const crowd=[]
+ for(const t of people){
+  if(t.index==null&&!t.walk)continue
+  const r=distance(t,source)
+  if(r>ear+52)continue
+  const at=d.local(t.x,t.z),seed=abs(Math.imul((parseInt(t.key.split('.').at(-1))||0)+1,t.walk?7919:65537)^d.seed)
+  const delay=.18+seed%69*.01
+  const hears=kind!=='body'&&r<ear||r<28&&clear(d,t,source)
+  crowd.push({...at,t,seed,delay,at:hears?now+delay+r*.012:Infinity})
+ }
+ for(let wave=0;wave<3;wave++){
+  for(const o of crowd)if(o.at<Infinity&&!o.called){
+   o.called=true
+   for(const b of crowd){
+    const gap=distance(o,b)
+    if(gap<16&&o.at+b.delay+gap*.025<b.at)b.at=o.at+b.delay+gap*.025
+   }
+  }
+ }
+ // Reserve a strip for each runner, including the return journey.
+ // Only test the people and strips touching the current two-metre cell.
+ const cells=new Map(),cover=[],body=post.body&&now-post.body.at<40&&d.local(post.body.x,post.body.z)
+ function reserve(b){
+  const x=b.x+(b.s||0)*(b.len||0),z=b.z+(b.c||0)*(b.len||0)
+  for(let i=Math.floor((min(x,b.x)-.7)/2);i<=Math.floor((max(x,b.x)+.7)/2);i++){
+   for(let j=Math.floor((min(z,b.z)-.7)/2);j<=Math.floor((max(z,b.z)+.7)/2);j++){
+    const k=i+j*1024
+    let list=cells.get(k)
+    if(!list)cells.set(k,list=[])
+    list.push(b)
+   }
+  }
+ }
+ for(const b of crowd)reserve(b)
+ for(const lot of d.lots)if(lot.inside||lot.type==='stall')cover.push({x:lot.x,z:lot.z+(lot.inside?lot.d/2-1.25:0),house:!!lot.inside})
+ for(const prop of survey(d,true).plan.goods)if(prop[0]==='wheelbarrow')cover.push({x:prop[1],z:prop[3]})
+ for(const g of post.guards)if(g.hp)cover.push({...d.local(g.x,g.z),watch:true})
+ let brave=false
+ crowd.sort((a,b)=>Number(child(a.t))-Number(child(b.t))||a.at-b.at)
+ for(const o of crowd){
+  if(!isFinite(o.at))continue
+  const {x,z,t,seed}=o,old=flights[t.key]
+  if(old&&old.until>now){
+   if(old.pose==='shout')brave=true
+   if(old.len)reserve({x:old.path[0],z:old.path[1],s:(old.path[3]-old.path[0])/old.len,c:(old.path[4]-old.path[1])/old.len,len:old.len})
+   if(body){old.face=atan2(old.path[3]-body.x,old.path[4]-body.z);old.after=seed%4?'gaze':'huddle'}
+   old.until=max(old.until,now+102+seed%46)
+   continue
+  }
+  const face=atan2(x-alarm.x,z-alarm.z),kid=child(t),n=seed%13
+  let pose=n===0?'surrender':n===1?'huddle':'crouch'
+  if(!kid&&t.drink)pose='clap'
+  else if(!kid&&t.walk&&n===1)pose='faint'
+  else if(!kid&&!brave&&t.walk&&['smith','docker','rover','sailor'].includes(t.as)){pose='shout';brave=true}
+  const path=[x,z,0],f=flights[t.key]={at:o.at,until:now+102+seed%46,pose,face,path,len:0,after:n%4?'gaze':'huddle',her:women.has(t.as)}
+  if(t.walk||t.index>=d.npc.length&&t.index<d.npc.length+d.paths.length)f.resume=streetTime(law,t.key,now)
+  // Keep paired travellers on the same side of the road.
+  let a=face,adult
+  if(kid){
+   let best=1.54
+   for(const b of crowd){
+    const gap=distance(o,b)
+    if(!b.t.walk||child(b.t)||gap>best||b.heading==null||b.paired)continue
+    const side=(x-b.x)*cos(b.heading)-(z-b.z)*sin(b.heading)
+    if(abs(side)<.66||cos(b.heading-face)<.1)continue
+    best=gap;adult=b
+   }
+   if(adult)a=adult.heading
+  }
+  let best=0,seek,score=0
+  if(!d.blocked(t.x,t.z)&&(kid||n>1&&pose==='crouch')){
+   for(const c of cover){
+    const gap=distance(c,o)
+    if(gap<2||gap>16||(c.x-x)*sin(face)+(c.z-z)*cos(face)<gap*.2)continue
+    const value=(c.watch?n===2?22:0:c.house?19:13)-gap
+    if(value>score){score=value;seek=c}
+   }
+   if(adult)seek=null
+   const bearing=seek?atan2(seek.x-x,seek.z-z):a
+   const span=adult?flights[adult.t.key].len+.001:seek?distance(seek,o):9+seed%8
+   for(const offset of [0,.42,-.42,.89,-.89,1.3,-1.3,1.53,-1.53]){
+    const angle=bearing+offset,s=sin(angle),c=cos(angle)
+    if(cos(angle-face)<.01)continue
+    let y=d.level(x,z),len=0
+    for(let r=.28;r<=span;r+=.28){
+     const X=x+s*r,Z=z+c*r,q=d.world(X,Z),Y=d.level(X,Z)
+     if(Y<.05||abs(Y-y)>.32||d.blocked(q.x,q.z)||!d.reserved(q.x,q.z))break
+     let blocked=false
+     const near=cells.get(Math.floor(X/2)+Math.floor(Z/2)*1024)
+     if(near)for(const b of near){
+      if(b===o)continue
+      if(!b.len){
+       const gap=(X-b.x)**2+(Z-b.z)**2
+       if(gap<.41&&gap<(x-b.x)**2+(z-b.z)**2){blocked=true;break}
+      }else{
+       const u=max(0,min(b.len,(X-b.x)*b.s+(Z-b.z)*b.c))
+       if((X-b.x-u*b.s)**2+(Z-b.z-u*b.c)**2<.41){blocked=true;break}
+      }
+     }
+     if(blocked)break
+     y=Y;len=r
+    }
+    if(len>best){best=len;o.heading=angle}
+    if(len>=span-.3||len>=8||adult&&offset===0&&len>2)break
+   }
+  }
+  if(best<1.12)path.push(x,z,0)
+  else{
+   const s=sin(o.heading),c=cos(o.heading)
+   if(adult&&o.heading===adult.heading){
+    const other=flights[adult.t.key],side=(x-adult.x)*c-(z-adult.z)*s
+    adult.paired=true;f.at=other.at
+    // Keep the two hands together all the way to cover.
+    if(best<other.len-.4)delete other.door
+    other.len=other.path[5]=best
+    other.path[3]=adult.x+s*best;other.path[4]=adult.z+c*best
+    other.link=side>0?'leadLeft':'leadRight'
+    f.link=side>0?'leadRight':'leadLeft'
+   }
+   f.len=best;path.push(x+s*best,z+c*best,best)
+   reserve({x,z,s,c,len:best})
+   if(seek?.house&&distance(seek,{x:path[3],z:path[4]})<.45){f.door=seek.x;f.port=d.port.id}
+   if(body)f.face=atan2(path[3]-body.x,path[4]-body.z)
+  }
+ }
+ // After the noise dies down somebody goes to the hall for the priest.
+ // Pick a clear lane from cover, and come back by the same lane.
+ if(body&&post.sent!==post.body.id){
+  const hall=d.lots.find(l=>l.great)||d.lots.find(l=>l.hall)
+  if(!hall)return
+  const x=hall.x,z=hall.z+hall.d/2+1
+  let best=Infinity,runner
+  for(const o of crowd){
+   const f=flights[o.t.key]
+   if(!f||f.link||f.her||!o.t.walk||child(o.t)||f.pose==='shout'||f.until<now+30)continue
+   const X=f.path[3],Z=f.path[4],gap=hypot(X-x,Z-z)
+   if(gap<2||gap>36||gap>=best)continue
+   let open=true,y=d.level(X,Z)
+   for(let i=1,n=Math.ceil(gap/.23);i<=n;i++){
+    const u=X+(x-X)*i/n,v=Z+(z-Z)*i/n,h=d.level(u,v),q=d.world(u,v)
+    if(d.blocked(q.x,q.z)||h<.05||abs(h-y)>.32){open=false;break}
+    for(const b of crowd){
+     const other=flights[b.t.key]
+     if(other&&other!==f&&(u-other.path[3])**2+(v-other.path[4])**2<.4){open=false;break}
+    }
+    if(!open)break
+    y=h
+   }
+   if(open){best=gap;runner=f}
+  }
+  if(runner){
+   runner.errand={x,z,at:now+24,len:best}
+   post.sent=post.body.id
   }
  }
 }

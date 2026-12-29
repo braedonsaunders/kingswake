@@ -197,3 +197,39 @@ export function rounds(d){
  known.set(d,r);return r
 }
 export {wrap}
+
+// A flight is laid out once, in street coordinates. The hands that check
+// a shot and the eyes that see it read the same clock and the same bends.
+export function flightAt(f,now,out){
+ if(!f||now<f.at)return null
+ const t=now-f.at,back=now-f.until
+ const left=back>0?f.len-back*1.12:min(f.len,t*4.25)
+ if(left<0)return null
+ const path=f.path,e=f.errand
+ if(e&&now>=e.at){
+  const elapsed=now-e.at,home=elapsed-e.len/2.4-6
+  const run=home>0?e.len-home*1.25:min(e.len,elapsed*2.4)
+  if(run>0){
+   const dx=e.x-path[3],dz=e.z-path[4]
+   out.x=path[3]+dx*run/e.len;out.z=path[4]+dz*run/e.len
+   out.a=atan2(-dx,-dz)+(home>0?PI:0)
+   out.clip=run===e.len?'knock':home>0?'walk':'run';out.run=run===e.len?elapsed:home>0?e.len-run:run
+   return out
+  }
+ }
+ let i=3
+ while(i<path.length-3&&path[i+2]<left)i+=3
+ const dx=path[i]-path[i-3],dz=path[i+1]-path[i-2],u=(left-path[i-1])/max(.001,path[i+2]-path[i-1])
+ out.x=path[i-3]+dx*u;out.z=path[i-2]+dz*u
+ const moving=left<f.len
+ out.a=moving?atan2(-dx,-dz)+(back>0?PI:0):f.face
+ out.clip=moving?back>0?'walk':'run':back>-15?f.after:t>7&&f.pose==='clap'?'huddle':f.pose
+ out.run=moving?back>0?f.len-left:left:t
+ return out
+}
+
+// A missed errand waits. Make up the time gradually on the next round.
+export function streetTime(law,key,now){
+ const late=law?.late?.[key]
+ return late?now-max(0,(late-now)*.32):now
+}

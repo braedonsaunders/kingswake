@@ -76,7 +76,11 @@ export function muster(w,post,now,route){
  if(!post.call){
   const pair=lost.length>1&&Math.random()<.72
   post.call={at:now+5+post.wave*8+Math.random()*3,pair,split:Math.random()<.6}
-  if(p)w.emit({type:'combat',shore:true,kind:'alarm',at:{x:q.x,y:q.y,z:q.z},bell:Math.random()<.56})
+  if(p){
+   const bell=Math.random()<.56,at={x:q.x,y:q.y,z:q.z}
+   post.alarm={at,kind:bell?'bell':'cry'}
+   w.emit({type:'combat',shore:true,kind:'alarm',at,bell})
+  }
   return
  }
  const call=post.call
