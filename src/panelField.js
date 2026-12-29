@@ -1,11 +1,12 @@
 import {angle,swing} from '../shared/swing.js'
+import {stock} from './props.js'
 import * as T from 'three'
 
 // A house laid bay by bay is hundreds of small models, and a pier is no better.
-// Whatever has stood untouched for a moment is laid together, sixty-four metres
+// Whatever has stood untouched for a moment is laid together, 160 metres
 // at a time, with one mesh for each material and one for the shadow of them all.
 // A bay that is being worked on steps out of it and is drawn by itself again.
-const size=64,near=96,rest=1500
+const size=160,near=140,rest=1500
 const hidden=new T.MeshBasicMaterial({colorWrite:false,depthWrite:false,depthTest:false,name:'Shadow of a house'})
 const solid=m=>m.isMesh&&!m.isInstancedMesh&&!m.isBatchedMesh&&!m.isSkinnedMesh&&!Array.isArray(m.material)&&!m.userData.burning&&m.geometry?.attributes.color?.itemSize===3&&m.geometry.attributes.uv&&!m.geometry.attributes.wind&&!m.geometry.attributes.warmth&&!m.geometry.attributes.snowCoord
 export function panelField(scene){
@@ -14,10 +15,17 @@ export function panelField(scene){
  function add(id,obj,now){
   const {x,z}=obj.position,i=Math.floor(x/size),j=Math.floor(z/size),key=i+','+j
   let c=cells.get(key)
-  if(!c)cells.set(key,c={x:(i+.5)*size,z:(j+.5)*size,bays:new Map(),meshes:[],group:null,due:0,dirty:false})
+  if(!c)cells.set(key,c={x:(i+.5)*size,z:(j+.5)*size,bays:new Map(),meshes:[],group:null,goods:null,due:0,dirty:false})
   obj.updateMatrixWorld(true)
-  const parts=[],live=new T.Group(),pins=[]
-  obj.traverse(m=>{if(m.userData.hinge)pins.push(m)})
+  const parts=[],live=new T.Group(),pins=[],goods=[],skip=new Set()
+  obj.traverse(m=>{
+   if(m.userData.hinge)pins.push(m)
+   // Collect stock() prop groups so all static Goods in a cell batch into one BatchedMesh.
+   if(m.name==='Goods'&&m.userData.goods&&!m.isGoods){
+    goods.push({list:m.userData.goods,world:m.matrixWorld.clone()})
+    m.traverse(q=>skip.add(q))
+   }
+  })
   for(const pin of pins){
    const frame=new T.Group(),h=pin.userData.hinge
    frame.matrix.copy(pin.parent.matrixWorld);frame.matrixWorld.copy(frame.matrix)
@@ -34,18 +42,23 @@ export function panelField(scene){
    pin.traverse(m=>{m.matrixAutoUpdate=false})
   }
   obj.traverse(m=>{
-   if(m===obj||!m.isMesh)return
+   if(m===obj||!m.isMesh||skip.has(m))return
    if(!solid(m)){live.userData.any=true;return}
    let band=0;for(let p=m;p&&p!==obj;p=p.parent)if(p.userData.band!==undefined){band=p.userData.band;break}
    parts.push({m,band})
   })
-  // Fires and loose goods are never laid in with the rest.
+  // Fires and wind-animated foliage stay out of static batches, with frozen transforms.
   if(live.userData.any){
-   const list=[];obj.traverse(m=>{if(m!==obj&&m.isMesh&&!solid(m)&&!list.some(q=>q.has(m)))list.push(new Set([m]))})
-   for(const [m] of list){const at=m.matrixWorld.clone();m.removeFromParent();at.decompose(m.position,m.quaternion,m.scale);live.add(m)}
-  }else if(live.children.length){live.matrixAutoUpdate=false;live.matrixWorldAutoUpdate=false;live.updateMatrixWorld(true)}
-  if(live.children.length)scene.add(live)
-  c.bays.set(id,{obj,parts,pins,live:live.children.length?live:null,baked:false});home.set(id,c)
+   const list=[];obj.traverse(m=>{if(m!==obj&&m.isMesh&&!skip.has(m)&&!solid(m)&&!list.some(q=>q.has(m)))list.push(new Set([m]))})
+   for(const [m] of list){
+    const at=m.matrixWorld.clone();m.removeFromParent();at.decompose(m.position,m.quaternion,m.scale)
+    m.updateMatrix();m.matrixWorld.copy(at);m.matrixAutoUpdate=false;m.matrixWorldAutoUpdate=false
+    live.add(m)
+   }
+   live.name='House · live'
+  }
+  if(live.children.length){live.matrixAutoUpdate=false;live.matrixWorldAutoUpdate=false;live.updateMatrixWorld(true);scene.add(live)}
+  c.bays.set(id,{obj,parts,pins,goods,live:live.children.length?live:null,baked:false});home.set(id,c)
   scene.add(obj);c.dirty=true;c.due=now+rest
  }
  // Take a bay out of the drawing without laying the rest again.
@@ -67,13 +80,18 @@ export function panelField(scene){
   o.obj.removeFromParent();if(o.live){o.live.traverse(m=>{if(m.release&&m.name==='Goods'&&!m.isGoods)m.release();if(m.userData.localGeometry)m.geometry.dispose()});o.live.removeFromParent()}
   c.bays.delete(id);home.delete(id);c.dirty=true;c.due=now+rest
  }
- function clear(c){for(const q of c.meshes)q.mesh.geometry.dispose();c.group?.removeFromParent();c.meshes=[];c.group=null}
+ function clear(c){c.goods?.release?.();c.goods=null;for(const q of c.meshes)q.mesh.geometry.dispose();c.group?.removeFromParent();c.meshes=[];c.group=null}
  function bake(c){
-  const lots=new Map()
+  const lots=new Map(),allGoods=[]
   const put=(m,band,id,closed)=>{if(!lots.has(m.material))lots.set(m.material,[]);lots.get(m.material).push({m,band,id,closed})}
   for(const [id,o] of c.bays){
    for(const {m,band} of o.parts)put(m,band,id,null)
    for(const pin of o.pins)for(const {m,band,closed} of pin.userData.hinge.parts||[])put(m,band,pin,closed)
+   for(const {list,world} of o.goods)for(const p of list){
+    const matrix=new T.Matrix4().multiplyMatrices(world,p.matrix)
+    matrix.elements[12]-=c.x;matrix.elements[14]-=c.z
+    allGoods.push({name:p.name,matrix,tint:p.tint})
+   }
   }
   clear(c);c.dirty=false
   if(!c.bays.size){for(const [k,v] of cells)if(v===c)cells.delete(k);return}
@@ -95,6 +113,7 @@ export function panelField(scene){
    mesh.onBeforeShadow=()=>mesh.geometry.setDrawRange(0,q.seen??q.total);mesh.onAfterShadow=()=>mesh.geometry.setDrawRange(0,0)
    c.meshes.push(q);c.group.add(mesh)
   }
+  if(allGoods.length){c.goods=stock(allGoods);c.group.add(c.goods)}
   for(const o of c.bays.values()){
    o.baked=true;o.out=false;o.obj.removeFromParent()
    let anyLive=false
@@ -110,7 +129,10 @@ export function panelField(scene){
    if(o.live&&!o.live.userData.any)o.live.visible=anyLive
   }
   // Materials are laid at the same place for good.
-  c.group.updateMatrixWorld(true);c.group.traverse(m=>{m.matrixAutoUpdate=false;m.matrixWorldAutoUpdate=false});scene.add(c.group)
+  c.group.updateMatrixWorld(true)
+  c.group.traverse(m=>{m.matrixAutoUpdate=false;if(m!==c.goods&&!m.isGoods)m.matrixWorldAutoUpdate=false})
+  if(c.goods)c.goods.matrixWorldAutoUpdate=false
+  scene.add(c.group)
   show(c)
  }
  function merge(list,c,bare){

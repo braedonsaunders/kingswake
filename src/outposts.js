@@ -167,7 +167,7 @@ export function makeOutposts(scene,chart){
     if(b.done&&!b.goods)field.add(b.id,obj,g.clock*1000)
     else{
      scene.add(obj)
-     if(b.done){obj.updateMatrixWorld(true);obj.traverse(m=>{m.matrixAutoUpdate=false})}
+     if(b.done){obj.updateMatrixWorld(true);const lid=obj.userData.lid;obj.traverse(m=>{m.matrixAutoUpdate=false;if(m!==lid&&(!lid||!m.children.includes(lid)))m.matrixWorldAutoUpdate=false})}
     }
     entries.set(b.id,obj)
    }

@@ -314,7 +314,7 @@ export function single(name,{close=false,lit=false,above=null,own=false}={}){
 // A set of pieces as one object. It fills itself in once the library is here.
 export function stock(list){
  const root=new T.Group()
- root.name='Goods'
+ root.name='Goods';root.userData.goods=list
  let dead=false
  // Somebody may have put a thing of their own among them. That is theirs to put away.
  root.release=()=>{dead=true;for(const m of root.children)m.release?.();root.clear()}
