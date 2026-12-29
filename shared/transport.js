@@ -1,8 +1,10 @@
+import {aerodromes,planeSpec,planeState} from './floatplane.js'
 import {track,rails} from './roads.js'
 import {walkable,nearbyGround} from './lakeside.js'
 import {distance} from './rules.js'
 
 export const machines={
+ plane:planeSpec,
  horse:{name:'Saddle horse',speed:11,width:.34,front:1,back:.85,seat:1.54},
  buggy:{name:'Horse and buggy',speed:9.5,width:.86,front:3.27,back:1.08,seat:1.16,team:true},
  carriage:{name:'Mail carriage',speed:8.5,width:.96,front:3.73,back:1.65,seat:1.35,team:true},
@@ -12,10 +14,10 @@ export const clamp=(v,l,h)=>Math.max(l,Math.min(h,v))
 export const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a))
 export const ahead=(o,d=0,r=0)=>({x:o.x+Math.sin(o.yaw)*d+Math.cos(o.yaw)*r,z:o.z-Math.cos(o.yaw)*d+Math.sin(o.yaw)*r})
 export function vehicle(id,kind,owner,q){
- return {id,kind,owner,x:q.x,z:q.z,y:q.y,yaw:q.yaw,v:0,turn:0}
+ return {id,kind,owner,...(kind==='plane'?planeState():{}),x:q.x,z:q.z,y:kind==='plane'?0:q.y,yaw:q.yaw,v:0,turn:0}
 }
 export function travelSeat(v){
- return {...ahead(v,v.kind==='car'?.05:v.kind==='carriage'?.66:0),y:v.y,yaw:v.yaw,pitch:0,posture:0,steps:0,ride:v.id}
+ return {...ahead(v,v.kind==='car'?.05:v.kind==='carriage'?.66:0),y:v.y+(v.kind==='plane'?1:0),yaw:v.yaw,pitch:0,posture:0,steps:0,ride:v.id}
 }
 export const closeTo=(q,v)=>distance(q,v)<3.75&&Math.abs(q.y-v.y)<2.45
 // Sweep the corners, axle, drawbar and horse through the same obstacles
@@ -57,10 +59,11 @@ export function groundStep(chart,land,v,input,dt){
  return true
 }
 
-export const prices={horse:12,buggy:28,carriage:46,car:85}
-const found=new Set(['elm-horse','tarn-buggy','kiln-car','pine-carriage'])
+export const prices={plane:145,horse:12,buggy:28,carriage:46,car:85}
+const found=new Set(['bell-plane','elm-horse','tarn-buggy','kiln-car','pine-carriage'])
 export const priceOf=v=>found.has(v.id)?0:prices[v.kind]
-export function stockAt(w,q,howFar){
+export function stockAt(w,q,howFar,chart){
  const land=w.province
- return rails.filter(v=>distance(q,v)<howFar&&!(land.sold?.[v.id]>w.time)&&!Object.values(land.vehicles||{}).some(o=>distance(o,v)<4))
+ const stock=chart?rails.concat(aerodromes(chart)):rails
+ return stock.filter(v=>distance(q,v)<howFar&&!(land.sold?.[v.id]>w.time)&&!Object.values(land.vehicles||{}).some(o=>distance(o,v)<4))
 }

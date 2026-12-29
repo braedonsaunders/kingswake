@@ -157,7 +157,7 @@ export function sternWake(quality,u){
   map.needsUpdate=true;lastDraw=t
  }
  return function update(t,camera,h,vessel){
-  u.hollow.value=h.oars?1:0;if(h.oars)h={...h,...h.oars,ashore:false,yard:false}
+  u.hollow.value=h.oars&&!h.oars.floats?1:0;if(h.oars)h={...h,...h.oars,ashore:false,yard:false}
   if(h.ashore){
    const spec=hulls[vessel?.hull]
    const {x,z}=camera.position

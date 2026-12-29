@@ -1,6 +1,7 @@
+import {flyStep,moor,tied} from '../shared/floatplane.js'
 import {priceOf,stockAt,clamp,vehicle,closeTo,travelSeat,ahead,groundStep,fitsOnLand} from '../shared/transport.js'
 import {pay} from './goods.js'
-import {townAt,walkable} from '../shared/lakeside.js'
+import {townAt,walkable,pierLanding} from '../shared/lakeside.js'
 import {holdTool} from '../shared/kit.js'
 const controls=new WeakMap()
 const stopped={go:0,turn:0,brake:true}
@@ -8,6 +9,25 @@ const pose=(world,p)=>world.emit({type:'expedition',only:p.id,travel:p.travel,di
 const alert=(world,p,text)=>world.msg(text,'',p.id)
 function leave(world,p,v){
  const q=p.travel,land=world.w.province
+ if(v.kind==='plane'){
+  moor(v)
+  const town=townAt(world.atlas,v.x,v.z)
+  const at={x:v.x,y:-.59,z:v.z,swim:true,steps:0,pitch:0,yaw:v.yaw}
+  // Try the edge of a pier on either side before climbing down a float.
+  for(let i=0;i<8;i++){
+   const yaw=v.yaw+i*Math.PI/4
+   const spot={...at,...ahead({...v,yaw},1.68),yaw}
+   if(world.atlas.height(spot.x,spot.z)>-.26)continue
+   const to=pierLanding(town,spot,land)
+   if(to){Object.assign(at,to,{swim:false,yaw});break}
+  }
+  if(at.swim)for(const offset of [1.91,-1.91,1.55,-1.55]){
+   const to=ahead(v,0,offset)
+   if(walkable(world.atlas,at,to.x,to.z,land))break
+  }
+  p.travel=at;p.district=town?.port.id||''
+  controls.delete(p);pose(world,p);return true
+ }
  for(const d of [1.53,2.2,3])for(const a of [1,-1,2,-2,3]){
   const to=ahead({...v,yaw:v.yaw+a*Math.PI/2},d),at={x:v.x,y:v.y,z:v.z,yaw:v.yaw,pitch:0,steps:q.steps}
   let valid=true
@@ -26,23 +46,37 @@ export function transportAction(world,p,a){
  if(q.ride){
   const v=list[q.ride]
   if(!v||v.owner!==p.id)return
+  if(v.kind==='plane'&&a.op==='service'){
+   if(!tied(v))return alert(world,p,'Stop on the water first.')
+   if(v.hp<100){
+    if(!pay(p,{wood:2,ore:1}))return alert(world,p,'Repair needs 2 timber and 1 iron.')
+    v.hp=100;return world.msg('Floatplane repaired.','hammer',p.id)
+   }
+   if(v.fuel>=239)return alert(world,p,'The boiler is full.')
+   if(!pay(p,{wood:1}))return alert(world,p,'You need 1 timber for the boiler.')
+   v.fuel=Math.min(240,v.fuel+90)
+   return world.msg('Boiler fed. '+Math.ceil(v.fuel)+' seconds at full power.','valve',p.id)
+  }
   if(a.op==='stop'){
+   if(v.kind==='plane'&&!tied(v))return alert(world,p,'Land and stop on the water to moor.')
    if(Math.abs(v.v)>1.7)return alert(world,p,'Brake before getting off.')
    return leave(world,p,v)
   }
-  if(a.op==='drive'&&Number.isFinite(a.go)&&Number.isFinite(a.turn))controls.set(p,{until:w.time+.55,go:clamp(a.go,-1,1),turn:clamp(a.turn,-1,1),brake:a.brake===true,fast:a.fast===true})
+  if(a.op==='drive'&&Number.isFinite(a.go)&&Number.isFinite(a.turn))controls.set(p,{until:w.time+.55,climb:Number.isFinite(a.climb)?clamp(a.climb,-1,1):0,go:clamp(a.go,-1,1),turn:clamp(a.turn,-1,1),brake:a.brake===true,fast:a.fast===true})
   return
  }
- if(a.op!=='take'||q.swim||q.wade>.3)return
+ if(a.op!=='take'||q.depth>.2)return
+ const wet=q.swim||q.wade>.3
  let v=Number.isSafeInteger(a.id)&&list[a.id]
  if(v){
-  if(v.owner!==p.id||!closeTo(q,v))return
+  if(v.owner!==p.id||!closeTo(q,v)||(v.kind==='plane'?!tied(v):wet))return
  }else{
-  const item=stockAt(w,q,3.75).find(o=>o.id===a.id)
+  const item=stockAt(w,q,3.75,world.atlas).find(o=>o.id===a.id)
   if(!item)return alert(world,p,'This one is no longer here.')
+  if(wet&&item.kind!=='plane')return
   const cost=priceOf(item)
   v=vehicle(w.serial+1,item.kind,p.id,{...item,y:world.atlas.height(item.x,item.z)})
-  if(!closeTo(q,v)||!fitsOnLand(world.atlas,land,v,v,true))return alert(world,p,'The way is blocked.')
+  if(!closeTo(q,v)||(v.kind==='plane'?!world.atlas.water(v.x,v.z):!fitsOnLand(world.atlas,land,v,v,true)))return alert(world,p,'The way is blocked.')
   if(cost&&!pay(p,{gold:cost}))return alert(world,p,'You need '+cost+' crowns.')
   list[++w.serial]=v
   ;(land.sold??={})[item.id]=w.time+1800
@@ -60,7 +94,10 @@ export function tickTransport(world){
   const q=p.travel,v=land.vehicles?.[q?.ride]
   if(!v||v.owner!==p.id)continue
   const c=controls.get(p),input=c?.until>world.w.time&&!p.down?c:stopped
-  groundStep(world.atlas,land,v,input,.1)
+  if(v.kind==='plane'){
+   const damage=flyStep(world.atlas,land,v,input,.1)
+   if(damage)world.msg('Impact. Floatplane condition '+v.hp+'%. Stop on water to repair.','hull-hit',p.id)
+  }else groundStep(world.atlas,land,v,input,.1)
   Object.assign(q,travelSeat(v))
   p.district=townAt(world.atlas,q.x,q.z)?.port.id||''
  }

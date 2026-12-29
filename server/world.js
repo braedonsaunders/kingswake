@@ -84,6 +84,7 @@ export class World{
   this.openChests=new Map();this.active=new Map();this.still=new Set();this.cool=new Map();this.beats=0
   this.w.province??={builds:[],logs:{},felled:{},damage:{}}
   this.w.province.piles??=[]
+  this.w.province.vehicles??={}
   if(saved)fillBalances(this.people,this.w.province)
   initWorkshop(this)
   initRealm(this)

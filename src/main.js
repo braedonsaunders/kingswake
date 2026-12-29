@@ -971,6 +971,7 @@ function press(k){
  if(!view)return
  if(g.mode==='play'&&g.walker?.ride){
   if(k==='KeyE')return g.transport.stop()
+  if(k==='KeyR')return g.transport.service()
   if(k!=='KeyM'&&k!=='KeyF')return
  }
  if(g.mode==='play'&&!g.p.down&&justiceKey(g,k,send))return
@@ -1010,6 +1011,8 @@ function press(k){
  if(k==='KeyE'){
   pose()
   if(g.swimmer?.active){
+   const plane=g.transport.offer(g.walker)
+   if(plane?.vehicle)return plane.go()
    const site=g.diveFind()
    if(site)send('dive',{id:site.id})
    else if(g.swimmer.depth<.6)ocean.haul()
@@ -1043,7 +1046,7 @@ window.addEventListener('keydown',e=>{
  if(g.mode==='nav'&&['F4','Backquote'].includes(e.code)&&!e.repeat){e.preventDefault();e.stopImmediatePropagation();return grounded()||void soar.start()}
  if(g.mode==='nav'||g.mode==='workshop')return
  if(e.target.matches('input,select')&&e.code!=='Escape')return
- if(g.quick.down(e)){e.preventDefault();return}
+ if(!g.walker?.ride&&g.quick.down(e)){e.preventDefault();return}
  if(!e.repeat){keys.add(e.code);press(e.code)}
  if(g.mode==='play'||g.mode==='fly'||g.mode==='survey'||ledger.on&&e.code==='Tab')e.preventDefault()
 })
@@ -1130,7 +1133,7 @@ function tick(dt){
  }
  if(g.mode==='play'){
   turn((held('ArrowRight')-held('ArrowLeft'))*dt*2,(held('ArrowUp')-held('ArrowDown'))*dt*1.45)
-  if(g.walker?.ride){g.transport.drive(input,dt);return}
+  if(g.walker?.ride){g.transport.drive(input,dt,held);return}
   g.transport.hold()
   const raised=!g.swim&&!g.walker?.rung&&!!(guard||c.guard)&&melee(g.p.tool)
   if(raised!==g.p.guard){g.p.guard=raised;pose()}

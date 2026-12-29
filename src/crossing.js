@@ -515,7 +515,7 @@ export async function crossing(g,view,api){
   if(up)prompt=g.clock-sleepy<4&&up.left>34?'<kbd>E</kbd> Again, to sleep until '+up.name:up.t<30&&up.t>9?'WASD lean out &nbsp; · &nbsp; <kbd>T</kbd> Spyglass':''
   document.getElementById('prompt').style.top=q.ride?'84%':''
   if(q.ride){write('bar','');write('keys','');write('tool','');prompt=g.transport.controls()}
-  write('prompt',g.odd.seat?.free?g.seats.line():g.haul||g.odd.busy||g.youngsters.racing()?'':q.swim&&g.diveFind?.()?'<kbd>E</kbd> '+g.diveFind().label:grip?'<kbd>E</kbd> Pull up onto pier':q.swim?now?(now.still?'':'<kbd>E</kbd> ')+now.text:'':prompt)
+  write('prompt',g.odd.seat?.free?g.seats.line():g.haul||g.odd.busy||g.youngsters.racing()?'':q.swim&&g.diveFind?.()?'<kbd>E</kbd> '+g.diveFind().label:grip&&!now?.vehicle?'<kbd>E</kbd> Pull up onto pier':q.swim?now?(now.still?'':'<kbd>E</kbd> ')+now.text:'':prompt)
   write('swimkeys',q.swim&&g.mode==='play'&&!g.haul?swimPrompt(g):'')
   const mark=document.getElementById('marker')
   mark.hidden=true

@@ -21,7 +21,7 @@ export function shop(parent){
   a.setAttribute('color',new T.BufferAttribute(rgb,3))
   groups[+(c===brass||c===iron||c===rim)].push(a)
  }
- function box(c,x,y,z,w,h,d){put(new T.BoxGeometry(w,h,d),c,x,y,z)}
+ function box(c,x,y,z,w,h,d,angle=0){put(new T.BoxGeometry(w,h,d).rotateX(angle),c,x,y,z)}
  function oval(c,x,y,z,w,h,d){put(new T.SphereGeometry(1,20,12).scale(w,h,d),c,x,y,z)}
  function rod(c,a,b,r,s=r,n=10){
   const v=vector(...b).sub(vector(...a)),m=vector(...b).lerp(vector(...a),.5)

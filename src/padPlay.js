@@ -71,6 +71,7 @@ export function makePad(g,h){
   out.attack=!swim&&(tool==='bow'||isGun(tool)||isThrown(tool)?pad.hit('attack'):pad.down('attack'))
   if(g.walker?.ride){
    out.attack=out.guard=false
+   if(pad.hit('wheel'))g.transport.service()
    if(pad.hit('interact'))h.press('KeyE')
    if(pad.hit('map'))h.press('KeyM')
    if(pad.hit('menu'))h.press('Escape')

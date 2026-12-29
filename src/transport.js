@@ -1,3 +1,5 @@
+import {floatplane} from './floatplane.js'
+import {tied} from '../shared/floatplane.js'
 import * as T from 'three'
 import {machines,clamp,closeTo,priceOf,stockAt,wrap} from '../shared/transport.js'
 import {distance} from '../shared/rules.js'
@@ -41,17 +43,17 @@ export function transport(g,{note,send}){
  }
  function offer(q){
   if(q.ride)return {still:true,text:controls(),go:stop}
-  if(q.deck||q.row||q.swim||q.aboard||q.rung)return
+  if(q.deck||q.row||q.depth>.2||q.aboard||q.rung)return
   const score=v=>distance(q,v)-((v.x-q.x)*sin(q.yaw)-(v.z-q.z)*cos(q.yaw))*.7
-  const v=[...list().filter(o=>closeTo(q,o)),...stockAt(g.w,q,3.75)].sort((a,b)=>score(a)-score(b))[0]
+  const v=[...list().filter(o=>closeTo(q,o)),...stockAt(g.w,q,3.75,g.shore)].filter(o=>o.kind==='plane'?tied(o):!q.swim).sort((a,b)=>score(a)-score(b))[0]
   if(!v)return
   const name=machines[v.kind].name
-  if(v.owner===g.p.id)return {text:'Ride · '+name,go:()=>take(v.id)}
+  if(v.owner===g.p.id)return {vehicle:true,text:(v.kind==='plane'?'Pilot · ':'Ride · ')+name,go:()=>take(v.id)}
   if(v.owner)return {still:true,text:name+' · Privately owned',go:()=>{}}
   const cost=priceOf(v)
   const line=cost?'Buy '+name+' · '+cost+' crowns':'Claim abandoned '+name.toLowerCase()
   const pct=pending?.item.id===v.id?' · '+Math.min(100,Math.round((performance.now()*.001-pending.at)*139))+'%':''
-  return {still:true,text:line+'<br>Hold <kbd>E</kbd>'+pct,go:()=>{
+  return {vehicle:true,still:true,text:line+'<br>Hold <kbd>E</kbd>'+pct,go:()=>{
    if(g.p.gold<cost)return note('You need '+cost+' crowns.')
    pending={at:performance.now()*.001,item:v}
   }}
@@ -60,20 +62,29 @@ export function transport(g,{note,send}){
  function controls(){
   const v=current()
   if(!v)return ''
+  if(v.kind==='plane'){
+   const speed=Math.round(v.v*3.6),state=v.stall?'Stall · Lower the nose':v.air?'Altitude '+Math.round(v.y)+' m':v.v>=17?'Ready to lift off':'Lift off at 62 km/h'
+   const status=state+' · '+speed+' km/h · Boiler '+Math.ceil(v.fuel)+' s · Condition '+v.hp+'%'
+   const service=v.hp<100?'Repair · 2 timber + 1 iron':'Feed boiler · 1 timber'
+   const lever=pad.on?'RT Power · LT Brake / reverse · LS Steer and climb':'W Power · S Brake / reverse · A D Steer · Space Climb · X Descend'
+   return status+'<br>'+lever+(tied(v)?'<br>'+(pad.on?'Y':'R')+' '+service+' · <kbd>E</kbd> Moor':'')
+  }
   return machines[v.kind].name+' · '+Math.round(abs(v.v)*3.6)+' km/h · '+(track(v.x,v.z)?'Road':'Off road')+'<br>'+(pad.on?'LS Steer · RT Go · LT Brake / reverse · <kbd>E</kbd> Get off':'W S Go / reverse · A D Steer · Shift Faster · Space Brake · E Get off')
  }
- function drive(input,dt){
+ function drive(input,dt,held){
   const q=g.walker,v=current()
   if(!v)return
+  const plane=v.kind==='plane',engine=plane||v.kind==='car'
   if(handle!==v.id){
    handle=v.id;last=-1;look=lift=beat=0
-   g.sound.play(v.kind==='car'?'valve':'horse',.65)
+   g.sound.play(engine?'valve':'horse',.65)
   }
   const button=pad.on?pad.value(7)-pad.value(6):0
-  const go=button||input.fwd,turn=input.right
-  const brake=input.jump||go<0&&v.v>0
+  const go=button||(plane?held('KeyW')-held('KeyS'):input.fwd),turn=input.right
+  const climb=plane?(held('Space')-held('KeyX')||-pad.L.y):0
+  const brake=plane?go<0:input.jump||go<0&&v.v>0
   if(g.clock-last>.075){
-   send('transport',{op:'drive',go,turn,fast:!!(input.run||button>.72),brake})
+   send('transport',{op:'drive',go,turn,climb,fast:!!(input.run||button>.72),brake})
    last=g.clock
   }
   if(abs(go)+abs(turn)>.1){
@@ -83,8 +94,8 @@ export function transport(g,{note,send}){
   if(abs(v.v)>1){
    beat-=dt*abs(v.v)
    if(beat<0){
-    g.sound.play(v.kind==='car'?'valve':track(v.x,v.z)?'step-gravel':'step-forest',.38)
-    beat=v.kind==='car'?11:1.46
+    g.sound.play(engine?'valve':track(v.x,v.z)?'step-gravel':'step-forest',.38)
+    beat=engine?Math.max(11,abs(v.v)*.62):1.46
    }
   }
   g.pace=0
@@ -99,29 +110,34 @@ export function transport(g,{note,send}){
    const m=(postModel??=post()).clone(),x=o.x-sin(o.yaw)*3+cos(o.yaw)*2.75,z=o.z+cos(o.yaw)*3+sin(o.yaw)*2.75
    m.position.set(x,chart.height(x,z),z);m.rotation.y=-o.yaw;scene.add(m);yards.set(o,m)
   }
-  for(const v of [...list(),...stockAt(g.w,eye,140).map(q=>({...q,y:chart.height(q.x,q.z)}))]){
-   const mine=g.walker?.ride===v.id,d=distance(eye,v)
-   if(!mine&&d>140)continue
+  for(const v of [...list(),...stockAt(g.w,eye,160,chart).map(q=>({...q,y:q.kind==='plane'?0:chart.height(q.x,q.z)}))]){
+   const plane=v.kind==='plane',mine=g.walker?.ride===v.id,d=distance(eye,v)
+   if(!mine&&d>(plane?650:140))continue
    visible.add(v.id)
    let m=drawn.get(v.id)
    if(!m){
-    m=coach(v.kind);scene.add(m.root);drawn.set(v.id,m)
+    m=plane?floatplane():coach(v.kind);scene.add(m.root);drawn.set(v.id,m)
     m.root.position.set(v.x,v.y,v.z);m.yaw=v.yaw
    }
    const moving=abs(v.v)>.01,player=mine?g.p:g.players.find(p=>p.travel?.ride===v.id)
    const a=m.root.position,t=1-Math.exp(-dt*14),late=moving?min(.19,(g.line?.lag?.()||0)+.055):0
    a.x+=(v.x+sin(v.yaw)*v.v*late-a.x)*t
    a.z+=(v.z-cos(v.yaw)*v.v*late-a.z)*t
-   a.y+=(v.y-a.y)*t
+   a.y+=(v.y+(v.vy||0)*late-a.y)*t
    m.yaw+=wrap(v.yaw+v.turn*late-m.yaw)*t
    const u=sin(m.yaw)*.7,w=-cos(m.yaw)*.7
-   const grade=Math.atan2(chart.height(a.x+u,a.z+w)-chart.height(a.x-u,a.z-w),1.4)
+   const grade=plane?v.pitch||0:Math.atan2(chart.height(a.x+u,a.z+w)-chart.height(a.x-u,a.z-w),1.4)
    m.grade=(m.grade||0)+(clamp(grade,-.38,.38)-(m.grade||0))*t
-   m.root.rotation.set(m.grade,-m.yaw,clamp(-v.turn*v.v*.008,-.1,.1),'YXZ')
-   m.update(player,g.clock,dt,v,mine?0:d,moving&&track(a.x,a.z)&&!(g.weather?.rain>.1))
+   m.root.rotation.set(m.grade,-m.yaw,plane?-(v.bank||0):clamp(-v.turn*v.v*.008,-.1,.1),'YXZ')
+   if(plane&&m.air&&!v.air&&d<100){
+    g.ripple?.(a.x,a.z,2.2,{wet:2})
+    g.sound.emit?.('splash',{v:.8,at:a})
+   }
+   m.air=v.air
+   m.update(player,g.clock,dt,v,mine?0:d,!plane&&moving&&track(a.x,a.z)&&!(g.weather?.rain>.1))
    if(mine){
     ride=m
-    Object.assign(g.walker,{x:a.x,y:a.y,z:a.z,yaw:m.yaw})
+    Object.assign(g.walker,{x:a.x,y:a.y+(plane?1:0),z:a.z,yaw:m.yaw})
    }
   }
   for(const [id,m] of drawn)if(!visible.has(id)){m.dispose();drawn.delete(id)}
@@ -129,12 +145,19 @@ export function transport(g,{note,send}){
  function camera(cam,chart){
   if(!ride)return
   const v=current(),a=ride.root.position,yaw=ride.yaw+look,s=sin(yaw),c=cos(yaw)
-  const height=machines[v.kind].seat+.46,r=v.kind==='horse'?4.7:6.4
+  const height=machines[v.kind].seat+.46,r=v.kind==='plane'?12:v.kind==='horse'?4.7:6.4
   const dx=-s*r,dz=c*r
-  let high=a.y+height+1.22-lift*r
+  let high=a.y+height+(v.kind==='plane'?3.38:1.22)-lift*r
   for(let i=1;i<=6;i++)high=max(high,a.y+height+(chart.height(a.x+dx*i/6,a.z+dz*i/6)+.39-a.y-height)*6/i)
   cam.position.set(a.x+dx,high,a.z+dz)
   cam.lookAt(a.x+s*1.1,a.y+height-.4,a.z-c*1.1)
  }
- return {hold,offer,stop,drive,controls,draw,camera,turn(x,y){look=wrap(look+x);lift=clamp(lift+y,-.65,.46)}}
+ function floats(){
+  const v=current()
+  if(ride&&v?.kind==='plane'&&!v.air){
+   const {x,z}=ride.root.position
+   return {x,z,floats:true,yaw:ride.yaw,length:4.6,beam:2.56,speed:v.v}
+  }
+ }
+ return {hold,offer,stop,floats,service(){if(current()?.kind==='plane')send('transport',{op:'service'})},drive,controls,draw,camera,turn(x,y){look=wrap(look+x);lift=clamp(lift+y,-.65,.46)}}
 }

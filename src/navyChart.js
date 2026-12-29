@@ -1,3 +1,4 @@
+import {aerodromes} from '../shared/floatplane.js'
 import {roadLines,rails} from '../shared/roads.js'
 import {machines} from '../shared/transport.js'
 import {chartAim} from './waypoint.js'
@@ -442,6 +443,7 @@ export function mapTools(chart){
   if(!mini)for(const [q,r] of [[s,16],[thieves,18],...(game.w.province?.holds||[]).map(h=>[h,20])])if(q)rects.push({x:sx(q.x),y:sz(q.z)+5,w:r,mark:true})
   // A horseshoe at each trading yard and the player's own parked vehicles.
   const stables=rails.filter(v=>v.kind==='horse').map(v=>({...v,name:'Stables'}))
+  stables.push(...aerodromes(chart))
   const parked=Object.values(game.w.province?.vehicles||{}).filter(v=>v.owner===game.p.id&&v.id!==game.walker?.ride)
   for(const v of [...parked,...(scale>.22?stables:[])]){
    const x=sx(v.x),y=sz(v.z),r=mini?4:11*grow,col=v.owner?teal:gold
@@ -450,7 +452,9 @@ export function mapTools(chart){
    dot(x,y,r+2,'#201914');dot(x,y,r,col);dot(x,y,r-1.5,'#2c2619')
    if(mini)continue
    c.save();c.lineWidth=2.2;c.strokeStyle=col;c.beginPath()
-   if(v.owner){
+   if(v.kind==='plane'){
+    c.moveTo(x,y-r*.7);c.lineTo(x,y+r*.63);c.moveTo(x-r*.64,y-.2*r);c.lineTo(x+r*.64,y-.2*r);c.moveTo(x-r*.28,y+.46*r);c.lineTo(x+r*.28,y+.46*r)
+   }else if(v.owner){
     c.arc(x,y,r*.56,0,tau)
     for(let j=0;j<6;j++){c.moveTo(x,y);c.lineTo(x+r*.56*Math.sin(j*pi/3),y+r*.56*Math.cos(j*pi/3))}
    }else{c.moveTo(x-r*.4,y-r*.5);c.bezierCurveTo(x-r*.83,y+r*.9,x+r*.83,y+r*.9,x+r*.4,y-r*.5)}

@@ -309,7 +309,7 @@ export async function province(renderer,chart,g,api){
   if(q.ride)g.transport.camera(camera,chart)
   const arrival=g.opening?.camera(camera)||0
   camera.updateProjectionMatrix()
-  render(dt,{arrival,dark:g.opening?.night,x:q.x,z:q.z,yaw:q.yaw,wind:windAt(g.w.time).yaw,speed:0,ashore:true,firstLanding,oars:q.row&&g.skiffs.under()||null})
+  render(dt,{arrival,dark:g.opening?.night,x:q.x,z:q.z,yaw:q.yaw,wind:windAt(g.w.time).yaw,speed:0,ashore:true,firstLanding,oars:q.row?g.skiffs.under():q.ride?g.transport.floats():null})
  }
  return {scene,camera,render,onFoot,sea,coast,battle}
 }
