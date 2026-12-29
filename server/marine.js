@@ -1,12 +1,12 @@
 import {shipsOf} from './flotilla.js'
 import {berthKey} from '../shared/flotilla.js'
 import {district} from '../shared/streets.js'
-import {craft,around,whereAt,day} from '../shared/traffic.js'
+import {craft,around,whereAt,boatById,day} from '../shared/traffic.js'
 import {ships,steamAt} from '../shared/steamers.js'
 import {vesselOf} from '../shared/barges.js'
 import {near as skiffs} from '../shared/skiffs.js'
 import {specs} from '../shared/navy.js'
-import {wreck,escapeTime,hullHit} from '../shared/marine.js'
+import {wreck,escapeTime,hullHit,survivors} from '../shared/marine.js'
 import {reportCrime} from './reputation.js'
 import {getaways,hurtBoat} from './getaway.js'
 
@@ -20,10 +20,17 @@ export function trafficNear(world,q){
   if(!s||hypot(q.x-s.x,q.z-s.z)>880)return
   const d=wreck(v,key)
   if(d?.sunk!=null||d?.seized||d?.plundered)return
-  list.push({key,type,speed:s.speed||0,x:s.x,y:s.y||0,z:s.z,yaw:s.yaw,L:c.L,B:c.B,H:c.H||Math.min(4,.9+c.B*.45),name:c.name,crew:c.crew||0,leg:s.leg,...extra})
+  list.push({key,type,speed:s.speed??s.v??0,x:s.x,y:s.y||0,z:s.z,yaw:s.yaw,L:c.L,B:c.B,H:c.H||Math.min(4,.9+c.B*.45),name:c.name,crew:c.crew||0,leg:s.leg,...extra})
  }
  const boats=around(atlas,w.time,q.x,q.z,860)
  for(const h of v.holds||[])for(const [id,line] of Object.entries(v.hearths[h.id].lines||{}))if(line.go)boats.push(vesselOf(id,line))
+ // Detours can leave a boat several cells behind its timetable.
+ for(const id in v.yielding){
+  const at=v.yielding[id]
+  if(hypot(q.x-at.x,q.z-at.z)>880)continue
+  const o=boatById(atlas,+id)
+  if(o)boats.push(o)
+ }
  const ids=new Set()
  for(const o of boats){
   if(ids.has(o.id))continue
@@ -32,7 +39,7 @@ export function trafficNear(world,q){
   add(key,Object.assign(whereAt(o,escapeTime(wreck(v,key),w.time)),v.yielding?.[o.id]),o.k,craft[o.k],{own:o.own,seed:o.seed})
  }
  for(const o of ships)add('s'+o.id,steamAt(atlas,o,w.time,v.steam?.[o.id]),'steamer',{L:46,B:12,H:8,name:o.name,crew:12},{id:o.id})
- for(const {s,id} of skiffs(atlas,v,q,900))add('r'+id,s,'rowboat',{L:4.5,B:1.72,H:1.02,name:'Rowing skiff'},{id})
+ for(const {s,id} of skiffs(atlas,v,q,900))add('r'+id,s,'rowboat',{L:4.5,B:1.72,H:1.02,name:'Rowing skiff'},{id,of:s.of})
  if(v.hearths)for(const s of getaways(world))if(hypot(q.x-s.x,q.z-s.z)<=880)list.push({...s,H:s.H,leg:undefined})
  const port=atlas.nearest(q.x,q.z)
  if(port&&!port.own&&hypot(q.x-port.x,q.z-port.z)<1100){
@@ -42,10 +49,10 @@ export function trafficNear(world,q){
   })
  }
  const occupied=new Set()
- for(const [,s] of shipsOf(world)){
+ for(const [owner,s] of shipsOf(world)){
   if(!s||s.active||s.hp<=0||occupied.has(berthKey(s)))continue
   occupied.add(berthKey(s))
-  add('m'+s.id,s,'moored',{...specs(s),name:s.name},{id:s.id})
+  add('m'+s.id,s,'moored',{...specs(s),name:s.name},{id:s.id,of:owner.id})
  }
  cache.set(world,{time:w.time,x:q.x,z:q.z,list})
  return list
@@ -74,7 +81,7 @@ function evacuate(world,s){
  for(const p of world.active.values()){
   const q=p.travel
   if(!q)continue
-  if(!(s.type==='rowboat'&&q.row===s.id||s.type==='steamer'&&q.deck?.id===s.id||s.type==='moored'&&q.aboard&&s.id===p.ship.id))continue
+  if(!(s.type==='rowboat'&&q.row===s.id||s.type==='steamer'&&!q.deck?.hull&&q.deck?.id===s.id||s.type==='moored'&&(q.aboard&&s.id===p.ship.id||q.deck?.visitor===s.id)))continue
   delete q.row;delete q.seat;delete q.deck;delete q.aboard;delete q.gang
   const gap=s.B*.5+2
   Object.assign(q,{x:s.x+cos(s.yaw)*gap,y:(s.y||0)-.59,z:s.z+sin(s.yaw)*gap,swim:true,depth:0})
@@ -107,7 +114,7 @@ export function damageBoat(world,p,hit,n,fire=false,raw,arrow){
   d.sunk=now;d.returns=now+(s.type==='rowboat'||s.type==='moored'?120:2*day)
   cargo(world,s);evacuate(world,s)
  }
- if((first||sink)&&witnessed(world,p,s))reportCrime(world,p,s,sink?'sinking':'piracy',sink?22:6,sink?3:2)
+ if((first||sink)&&(hit.ram?s.of!==p.id:witnessed(world,p,s)))reportCrime(world,p,s,sink?'sinking':'piracy',sink?22:6,sink?3:2)
  if(first||sink)world.msg(s.name+' · '+(sink?'Sinking':s.crew?'“Get down!”':'Hull hit')+' · '+(max-d.damage)+' / '+max,sink?'splash':'wood',p.id)
  return true
 }
@@ -127,6 +134,22 @@ export function tickWrecks(world){
    if(w.fleet.enemies.some(e=>e.hp>0&&e.id===d.seized&&e.merchant===k))continue
    delete d.seized
    if(!d.plundered&&!d.damage){delete all[k];continue}
+  }
+  if(d.sunk!=null&&d.crew&&!d.rescued&&!d.drowned){
+   const age=w.time-d.sunk
+   if(age>85)d.drowned=d.crew
+   else if(age>1){
+    const at=survivors(d,w.time)
+    for(const p of world.active.values()){
+     const s=p.ship
+     if(!s?.active||p.travel&&!p.travel.deck?.hull||s.hp<=0||Math.hypot(s.speed,s.sway)>2)continue
+     const x=at.x-s.x,z=at.z-s.z,h=specs(s)
+     if(abs(x*cos(s.yaw)+z*sin(s.yaw))>h.B*.5+4||abs(z*cos(s.yaw)-x*sin(s.yaw))>h.L*.5+3)continue
+     d.rescued=d.crew
+     world.msg('Rescued '+d.crew+' from the water.','success',p.id)
+     break
+    }
+   }
   }
   if(d.returns<=w.time){delete all[k];continue}
   if(d.sunk!=null||!d.burn||world.alone)continue

@@ -24,7 +24,10 @@ const fronts=new WeakMap()
 function waterfront(chart,port){
  const d=district(chart,port);let list=fronts.get(d)
  if(!list){
-  list=d.decks.filter(b=>b.front>=-5&&max(b.y,b.end)>=0&&b.type!=='trail').map(b=>({...d.world(b.x,b.z),w:b.w/2,d:b.d/2,a:d.yaw-(b.a||0),round:b.round}))
+  list=d.decks.filter(b=>b.front>=-5&&max(b.y,b.end)>=0&&b.type!=='trail').map(b=>({...d.world(b.x,b.z),w:b.w/2,d:b.d/2,a:d.yaw-(b.a||0),material:b.kind==='boom'||b.kind==='raft'?'raft':'pier',round:b.round}))
+  for(const b of d.decks)for(const {rock:r,a,timber}of b.breakwater||[]){
+   list.push({...d.world(r.x,r.z),w:r.u,d:r.v,a:d.yaw-a,material:timber?'pier':'rock'})
+  }
   fronts.set(d,list)
  }
  return list
@@ -55,7 +58,7 @@ export function barriers(chart,q,reach,works,ships,skip){
   for(const b of works)if(b.done&&(b.kind==='wharf'||b.kind==='harbour')&&abs(b.x-q.x)<200+reach&&abs(b.z-q.z)<200+reach)sections(b).forEach(near)
   builtOver(chart,works).forEach(near)
  }
- for(const s of ships||[])if(s!==skip&&abs(s.x-q.x)<reach+s.L/2&&abs(s.z-q.z)<reach+s.L/2)out.push({x:s.x,z:s.z,yaw:s.yaw,keel:shape(s),r:s.L/2+1})
+ for(const s of ships||[])if(s!==skip&&abs(s.x-q.x)<reach+s.L/2&&abs(s.z-q.z)<reach+s.L/2)out.push({x:s.x,z:s.z,yaw:s.yaw,ship:s.id,material:'moored',keel:shape(s),r:s.L/2+1})
  return out
 }
 // How far one circle is into one of them, and which way is out.
@@ -92,12 +95,12 @@ export function fend(list,s,h){
   const sn=sin(s.yaw),c=cos(s.yaw);let worst=null
   for(const [l,r] of keel){
    const x=s.x-sn*l,z=s.z+c*l
-   for(const b of list){const k=into(b,x,z,r);if(k&&(!worst||k.depth>worst.depth))worst={...k,x:x-k.nx*r,z:z-k.nz*r}}
+   for(const b of list){const k=into(b,x,z,r);if(k&&(!worst||k.depth>worst.depth))worst={...k,ship:b.ship,material:b.material||'pier',x:x-k.nx*r,z:z-k.nz*r}}
   }
   if(!worst||worst.depth<.004)break
   const {nx,nz,depth}=worst,rx=(worst.x-s.x)*c+(worst.z-s.z)*sn,rl=(worst.x-s.x)*sn-(worst.z-s.z)*c
   const nr=nx*c+nz*sn,nl=nx*sn-nz*c,arm=rl*nr-rx*nl
-  s.x+=nx*depth;s.z+=nz*depth;met={x:worst.x,z:worst.z,nx,nz}
+  s.x+=nx*depth;s.z+=nz*depth;met={ship:worst.ship,material:worst.material,x:worst.x,z:worst.z,nx,nz}
   const vn=(s.speed||0)*nl+(s.sway||0)*nr+(s.turn||0)*arm
   if(vn>=0)continue
   hard=max(hard,-vn)

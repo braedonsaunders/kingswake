@@ -7,13 +7,14 @@ import {escapeTime} from '../shared/marine.js'
 import {reportCrime} from './reputation.js'
 import {hitsPier} from '../shared/pierStrike.js'
 import {barriers,fend,bruise,touching} from '../shared/fending.js'
+import {nearbyGrove} from '../shared/grove.js'
 import {bearingIce,iceState} from '../shared/ice.js'
 import {throughIce,slowed} from '../shared/iceHull.js'
 import {seenBy} from './season.js'
 import {fitsPier} from '../shared/flotilla.js'
 import {register,commissionError,commission,prizeHull,vacant,westSlip,slipFor,untangle,moored} from './flotilla.js'
 import {steerTraffic} from './rightOfWay.js'
-import {collision} from '../shared/ram.js'
+import {swept} from '../shared/ram.js'
 import {seaShot,tickWrecks,trafficNear,damageBoat} from './marine.js'
 import {unsold,osricLine} from '../shared/firstLight.js'
 import {release,takeStation,stations,pace} from './stations.js'
@@ -32,7 +33,7 @@ import {castOff,comeIn,pose,free,canvasOf} from '../shared/pilotage.js'
 import {gangway,atWheel} from '../shared/gangway.js'
 import {crewDeck} from '../shared/crewDeck.js'
 import {tickMagpies,minded,keepStation,run,spill,wing} from './magpies.js'
-import {shotAt,struckSteamer,brush} from './steamers.js'
+import {shotAt,struckSteamer} from './steamers.js'
 import {struckRaid} from './raids.js'
 import {open as openChest} from './boarders.js'
 import {hands,aboard,helmsman,give,wheel,signOff,allAboard,mayTake,takeOut} from './mates.js'
@@ -1021,12 +1022,18 @@ function step(w,s,h,helm){
   Object.assign(next,offset(s,s.sway*dt,-s.speed*dt))
  }
  const dx=(next.x-s.x)*s.warp,dz=(next.z-s.z)*s.warp
- const n=Math.max(1,Math.ceil(Math.hypot(dx,dz)/1.8)),shore=barriers(chart,s,h.L/2+3+Math.hypot(dx,dz),w.w.province?.builds,moored(w,s))
+ const n=Math.max(1,Math.ceil(Math.hypot(dx,dz)/(ai?1.8:.42))),shore=barriers(chart,s,h.L/2+3+Math.hypot(dx,dz),w.w.province?.builds,moored(w,s))
+ if(!ai&&chart.source?.fast){
+  for(const o of nearbyGrove(chart.source,s.x,s.z,h.L/2+4+Math.hypot(dx,dz))){
+   if(o.type==='rock'&&!w.w.province?.felled?.[o.id])shore.push({x:o.x,z:o.z,w:o.radius,d:o.radius,a:0,round:true,material:'rock'})
+  }
+ }
  for(let i=0;i<n;i++){
   const q={x:s.x+dx/n,z:s.z+dz/n}
   // Thin ice slows her, sound ice stops her, and the way back stays free.
   const ice=throughIce(chart,h,{x:s.x,z:s.z,yaw:priorYaw},{x:q.x,z:q.z,yaw:s.yaw})
   if(ice){
+   const hard=Math.hypot(s.speed,s.sway);if(ice.stop&&hard>.8)impact(w,s,hard,'ice',q.x,q.z)
    q.x=ice.x;q.z=ice.z;s.yaw=ice.yaw;s.speed=slowed(s.speed,ice.top,dt);s.sway*=.8;s.passage=false;s.warp=1
    if(ice.stop){
     if(ai){s.yaw=wrap(priorYaw+1.8);s.speed*=.1;return}
@@ -1044,8 +1051,13 @@ function step(w,s,h,helm){
   // sails stay up and nobody lets go of an anchor.
   const at={x:q.x,z:q.z,yaw:s.yaw,speed:s.speed,sway:s.sway,turn:s.turn},met=shore.length&&fend(shore,at,h)
   if(met){
+   impact(w,s,met.hard,met.material,met.x,met.z)
    const hurt=bruise(met.hard)
-   if(hurt&&now>=(s.bump||0)){hit(w,s,null,hurt,'rock',met.x,met.z);s.bump=now+2;if(!ai)msg(w,s,'Struck the pier  ·  Less sail in the harbour','hull')}
+   if(met.ship&&hurt&&!ai&&Math.abs(s.speed)>2){
+    const boat=trafficNear(w,s).find(b=>b.type==='moored'&&b.id===met.ship)
+    if(boat)damageBoat(w,w.active.get(s.id),{s:boat,ram:true,x:met.x,z:met.z},hurt)
+   }
+   if(hurt&&now>=(s.bump||0)){hit(w,s,null,hurt,'rock',met.x,met.z);s.bump=now+2;if(!ai)msg(w,s,met.ship?'Struck a moored ship.':met.material==='rock'?'Struck rock.':met.material==='raft'?'Struck timber.':'Struck the pier.','hull')}
    else if(!ai&&(s.pilot||Math.abs(at.speed)<.35&&(s.sail||s.oars>0))&&now>(s.nudge||0)){msg(w,s,'Something is in the way. Back away with the oars.');s.nudge=now+9}
    if(s.pilot)hold(s)
    q.x=at.x;q.z=at.z;s.yaw=at.yaw;s.speed=at.speed;s.sway=at.sway;s.turn=at.turn
@@ -1061,9 +1073,9 @@ function step(w,s,h,helm){
    break
   }
   if(grounded(chart,q,h,s.yaw)){
-   const speed=Math.abs(s.speed)
+   const speed=Math.hypot(s.speed,s.sway),bow=offset(s,0,-Math.sign(s.speed)*h.L*.45)
+   impact(w,s,speed,Math.max(chart.height(q.x,q.z),chart.height(bow.x,bow.z))>0?'rock':'sand',bow.x,bow.z)
    if(speed>3&&now>=(s.bump||0)){
-    const bow=offset(s,0,-Math.sign(s.speed)*h.L*.44)
     hit(w,s,null,Math.min(20,speed*1.05),'rock',bow.x,bow.z);s.bump=now+3
    }
    if(ai){s.yaw=wrap(priorYaw+1.8);s.speed*=.1;return}
@@ -1099,16 +1111,34 @@ function upkeep(w,s,ships){
 }
 // Resolve once per pair. An anchored hull takes the blow on her cable.
 // Never move a boarding deck out from under people or dislodge a berthed ship.
-const contacts=new WeakMap()
-export function contact(w,s,v,civil=false){
- if(s.hp<=0||v.hp<=0||v.pilotage||range(s,v)>52||s.board?.enemy===v.id||v.board?.enemy===s.id)return
- const h=specs(s),g=civil?{L:v.L,B:v.B,mass:Math.max(4,v.L*v.B*.33)}:specs(v)
- const c=collision(s,h,v,g)
+const contacts=new WeakMap(),bumps=new WeakMap(),tracks=new WeakMap()
+function impact(w,s,hard,material,x=s.x,z=s.z){
+ if(!(hard>.06))return
+ const now=w.w.time,last=bumps.get(s)
+ if(last&&now-last.at<.55&&hard<last.hard+2)return
+ bumps.set(s,{at:now,hard})
+ fx(w,s,'impact',{x,z,hard,material})
+}
+const poseBefore=s=>({x:s.x,z:s.z,yaw:s.yaw})
+const civilian=v=>({L:v.L,B:v.B,mass:v.type==='steamer'?400:Math.max(2,v.L*v.B*.33)})
+
+export function contact(w,s,v,civil=false,from=s,was=v){
+ if(s.hp<=0||v.hp<=0||v.pilotage||!civil&&(s.board?.enemy===v.id||v.board?.enemy===s.id))return
+ const h=specs(s),g=civil?civilian(v):specs(v)
+ const c=swept(s,h,v,g,from,was)
  if(!c)return
+ if(c.t<1){
+  Object.assign(s,poseBefore(c.p))
+  if(!civil)Object.assign(v,poseBefore(c.q))
+ }
+ const material=civil?v.type:'hull'
+ impact(w,s,c.closing,material,c.x,c.z)
+ if(!civil&&v.id>0)impact(w,v,c.closing,'hull',c.x,c.z)
  const fixed=q=>q.anchor||q.board||q.lock||q.aground
- const anchor=fixed(s),other=civil||fixed(v),driving=s.speed>2
+ const anchor=fixed(s),other=civil||fixed(v),driving=Math.abs(s.speed)>2
  const react=(q,r,m,wall)=>{
-  const scale=wall?1+m.mass/(q===s?g:h).mass:1
+  const breaks=civil&&g.mass<m.mass*.5&&c.b.damage>=18+v.L*3.8&&v.type!=='wreck'
+  const scale=wall&&!breaks?1+m.mass/(q===s?g:h).mass:1
   const d=clamp(r.shift*scale,-1.65,1.65)
   const to={x:q.x+c.nx*d,z:q.z+c.nz*d}
   if(w.atlas.height(to.x,to.z)<-draught(m)&&!hitsPier(w.atlas,q,to,m,q.yaw,q.yaw,w.w.province?.builds)&&!bearingIce(w.atlas,to.x,to.z))Object.assign(q,to)
@@ -1134,7 +1164,7 @@ export function contact(w,s,v,civil=false){
  }
  struck(s,civil?null:v,c.a)
  if(!civil)struck(v,s,c.b)
- else if(driving)damageBoat(w,w.active.get(s.id),{s:v,x:c.x,z:c.z},c.b.damage)
+ else if(driving&&v.type!=='wreck')damageBoat(w,w.active.get(s.id),{s:v,ram:true,x:c.x,z:c.z},c.b.damage)
 }
 // She does not vanish. She rolls, and goes, and they are all in the water.
 export const goingDown=9.6
@@ -1155,6 +1185,8 @@ export function tickNavy(world){
  tickWrecks(world)
  const f=world.w.fleet,now=world.w.time
  const going=founder(world,now),players=combatants(world)
+ const before=new Map()
+ for(const s of [...players,...f.enemies])before.set(s,poseBefore(s))
  tickMagpies(world,players)
  if(!players.length){
   if(world.w.province?.yielding||world.active.size)steerTraffic(world,[],dt)
@@ -1192,16 +1224,6 @@ export function tickNavy(world){
   if(s.flood)s.flood=Math.min(s.flood,Math.max(0,h.hp-s.hp))
   stations(world,s,h,dt)
   seenBy(world,world.active.get(helmsman(world,s))||p,()=>step(world,s,h,c.helm))
-  const by=brush(world,s,specs(s))
-  if(by?.hard){
-   if(by.hard>4&&s.speed>3){
-    const target=trafficNear(world,s).find(q=>q.key==='s'+by.id)
-    if(target){
-     const ram=s.fit.frame==='beak'&&Math.cos(bearing(s,target)-s.yaw)>.65
-     damageBoat(world,p,{s:target,x:s.x,z:s.z},.16*by.hard**2*(ram?3:1))
-    }
-   }
-   hit(world,s,null,Math.min(16,by.hard*1.6),'rock');msg(world,s,'The '+by.name+' has moved you out of the way  \u00b7  She has a timetable','hull')}
   const far=Math.floor(s.total/500)-Math.floor(old/500)
   if(far)for(const q of hands(world,s))if(q.skills&&aboard(q))q.skills.sailing+=far
   if(p?.first?.s<2)s.ambush=Math.max(s.ambush,s.total+900)
@@ -1222,9 +1244,19 @@ export function tickNavy(world){
  for(let i=0;i<fleet.length;i++){
   const s=fleet[i]
   if(s.hp<=0||s.pilotage)continue
-  for(let j=i+1;j<fleet.length;j++)contact(world,s,fleet[j])
-  if(s.id>0&&!s.board&&world.w.province&&world.atlas.source&&Math.hypot(s.speed,s.sway)>.1){
-   for(const b of trafficNear(world,s))if(b.type!=='steamer'&&range(s,b)<50)contact(world,s,b,true)
+  for(let j=i+1;j<fleet.length;j++)contact(world,s,fleet[j],false,before.get(s),before.get(fleet[j]))
+  if(s.id>0&&!s.board&&!s.tow&&(!s.anchor||Math.abs(s.speed)>.1)&&world.w.province&&world.atlas.source){
+   const from=before.get(s)||s,reach=range(from,s)+60
+   const list=trafficNear(world,s).filter(b=>b.type!=='moored'&&range(s,b)<reach&&world.w.province.damageAtSea?.[b.key]?.sunk==null)
+   for(const q of f.wrecks)if(range(s,q)<reach)list.push({...q,key:'wreck'+q.id,type:'wreck',L:5,B:3,yaw:0,speed:0})
+   const last=tracks.get(s),poses=new Map()
+   tracks.set(s,{at:now,poses})
+   for(const b of list){
+    poses.set(b.key,poseBefore(b))
+    const old=last&&now-last.at<dt*1.5&&last.poses.get(b.key)
+    const was=old&&range(old,b)<5?old:{...offset(b,0,b.speed*dt),yaw:b.yaw}
+    contact(world,s,b,true,from,was)
+   }
   }
  }
  ballistics(world,ships)

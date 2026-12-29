@@ -71,10 +71,26 @@ export function transport(g,{note,send}){
   chase.start(v);g.sound.play(v.kind==='car'||v.kind==='plane'?'valve':'horse',.65)
  }
  // Said by the lake when it does not believe a word of it, or has moved her itself.
+ function crash(s,force,material){
+  if(!(force>=.12)||g.clock-bumped<.32&&force<lastForce+2)return
+  lastForce=force;bumped=g.clock
+  const k=min(1,force/11)
+  sound.impact(s.kind,material,k)
+  g.shake?.(.025+.35*k);pad.rumble?.(.12+.85*k,.1+.7*k,65+230*k)
+  if(!scenery||material==='person')return
+  const tone=material==='water'||material==='ice'?wet:material==='rock'?snowy:dirt
+  for(let i=0;i<18*k;i++){
+   const r=Math.random()*6.28
+   ;(dust??=rideDust(scenery)).puff(s.x+sin(s.yaw)*1.4,s.y+.45,s.z-cos(s.yaw)*1.4,cos(r)*3*k,sin(r)*3*k,tone,.5,.12+.2*k,2*k)
+  }
+ }
+ let lastForce=0
  function event(m){
+  if(m.op==='impact'&&mine?.id===m.id)return crash(mine.s,m.force,m.material)
   if(m.op!=='back'||!mine||mine.id!==m.id)return
   const v=current();if(!v)return
   Object.assign(v,m.at,{v:0,turn:0});const {s}=mine,near=hypot(s.x-m.at.x,s.z-m.at.z)<6
+  if(near&&['way','vehicle','fence'].includes(m.why))crash(s,abs(s.u),m.why==='way'?'wall':m.why)
   if(near){Object.assign(s,m.at);s.u*=.3;s.w=s.r=0}else mine.s=v.kind==='plane'?trimmed(v):park(world,v)
  }
  const curve=x=>sign(x)*(.35*abs(x)+.65*x*x)
@@ -98,7 +114,7 @@ export function transport(g,{note,send}){
   const {s}=mine,plane=v.kind==='plane',c=g.mode==='play'?controls(v,input,held):{go:0,turn:0,brake:!plane}
   world.land=g.w.province
   world.sky.rain=g.weather?.rain||0;world.sky.snow=seasonAt(g.w).snow
-  world.parked=list().filter(o=>o.id!==v.id&&o.kind!=='plane'&&hypot(o.x-s.x,o.z-s.z)<14).flatMap(o=>[-.8,.8].map(k=>({x:o.x+sin(o.yaw)*k,z:o.z-cos(o.yaw)*k,y:o.y,height:1.6,radius:.7,R:.72})))
+  world.parked=list().filter(o=>o.id!==v.id&&o.kind!=='plane'&&hypot(o.x-s.x,o.z-s.z)<14).flatMap(o=>[-.8,.8].map(k=>({x:o.x+sin(o.yaw)*k,z:o.z-cos(o.yaw)*k,y:o.y,type:'vehicle',height:1.6,radius:.7,R:.72})))
   if(plane){
    s.hp=v.hp;s.fuel=s.fuel==null?v.fuel:min(v.fuel+.6,max(0,s.fuel-s.power*dt))
    if(abs(s.fuel-v.fuel)>3)s.fuel=v.fuel
@@ -107,12 +123,9 @@ export function transport(g,{note,send}){
    if(air&&!s.air||s.splash>.1)landed(s)
   }else driveStep(world,s,c,dt)
   // What there is to feel.
-  if(s.knock>1.1&&g.clock-bumped>.32){
-   bumped=g.clock;const k=min(1,s.knock/11),at={x:s.x,y:s.y+.6,z:s.z}
-   if(v.kind==='horse'){g.sound.emit('thump',{v:.3+.6*k,at});if(k>.4)g.sound.emit('horse',{v:.6,at})}
-   else{g.sound.emit(k>.3?'ride-crash':'ride-bump',{v:.35+.65*k,at});if(v.kind!=='car'&&!plane&&k>.35)g.sound.emit('horse',{v:.6,at,delay:.15})}
-   g.shake?.(.05+.3*k);pad.rumble?.(.25+.75*k,.2+.5*k,90+220*k)
-  }else if(s.bump>.3&&!plane){pad.rumble?.(.1*s.bump,.25*s.bump,40);if(s.bump>.55&&g.clock-bumped>.4){bumped=g.clock;g.sound.emit(v.kind==='horse'?'hoof':'ride-bump',{v:min(1,s.bump*.7),at:{x:s.x,y:s.y,z:s.z}})}}
+  if(s.knock>.12){
+   crash(s,s.knock,s.material)
+  }else if(s.bump>.3&&!plane){pad.rumble?.(.1*s.bump,.25*s.bump,40);if(s.bump>.55&&g.clock-bumped>.4){bumped=g.clock;lastForce=0;g.sound.emit(v.kind==='horse'?'hoof':'ride-bump',{v:min(1,s.bump*.7),at:{x:s.x,y:s.y,z:s.z}})}}
   if(s.skid>.45&&g.clock-skidded>.3&&!plane){skidded=g.clock;g.sound.emit('ride-skid',{v:.3+.6*s.skid,rate:.9+.2*Math.random(),at:{x:s.x,y:s.y,z:s.z}})}
   if(leaving&&abs(s.u)<.7&&!s.air){leaving=0;tell(v,s,true);send('transport',{op:'stop'})}
   tell(v,s)
@@ -146,6 +159,7 @@ export function transport(g,{note,send}){
  function shove(chart,v,d){
   const q=g.walker;if(d>8||!q||q.ride||q.deck||q.aboard||q.row||q.swim)return d<12
   const to=aside(v,q.x,q.z,q.y);if(!to)return true
+  crash(v,abs(v.v),'person')
   const step={...q,ride:v.id};if(walkable(chart,step,to.x,to.z,g.w.province)&&!step.swim){q.x=step.x;q.y=step.y;q.z=step.z}
   return true
  }
@@ -182,7 +196,7 @@ export function transport(g,{note,send}){
    m.update(player,g.clock,dt,see,own?0:d,g.day,own&&chase.inside)
    if(player&&g.day<.42&&(v.kind==='car'||!plane&&v.kind!=='horse'))beam(a,v.kind)
    if(!plane&&moving&&d<90)kick(v,a,see,dt,chart)
-   if(!own&&!v.air&&(moving||m.near))m.near=shove(chart,{id:v.id,kind:v.kind,x:a.x,y:a.y,z:a.z,yaw:m.yaw},d)
+   if(!own&&!v.air&&(moving||m.near))m.near=shove(chart,{id:v.id,kind:v.kind,v:see.v,x:a.x,y:a.y,z:a.z,yaw:m.yaw},d)
    if(own){ride=m;ride.dt=dt}
   }
   tracks?.finish(g.clock);dust?.update(dt,g.day)

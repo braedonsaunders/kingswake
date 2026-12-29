@@ -18,12 +18,13 @@ export function trimmed(v){
 }
 // What is in the way at a point, at a height. Gives how solid it is: 0 for
 // nothing, 1 for branches, 2 for ground, stone or timber.
-export function inTheWay(chart,land,x,z,y,r=1.2){
+export function inTheWay(chart,land,x,z,y,r=1.2,probe){
+ if(probe)probe.surface='wall'
  const b=chart.bounds;if(x<b.minX||x>b.maxX||z<b.minZ||z>b.maxZ)return 2
  const ground=chart.height(x,z),icy=y<.4&&bearingIce(chart,x,z)
- if(ground>=(icy?iceHeight-.05:max(0,y)-.26))return 2
+ if(ground>=(icy?iceHeight-.05:max(0,y)-.26)){if(probe)probe.surface=icy?'ice':'rock';return 2}
  if(ground>-.5&&ground>y-28)for(const o of nearbyGrove(chart.source||chart,x,z,4))if(!land.felled?.[o.id]){
-  const top=o.y+o.height;if(top>y+.15&&hypot(o.x-x,o.z-z)<r+o.radius)return y>top-4?1:2
+  const top=o.y+o.height;if(top>y+.15&&hypot(o.x-x,o.z-z)<r+o.radius){if(probe)probe.surface=o.type==='rock'?'rock':'tree';return y>top-4?1:2}
  }
  if(y<max(ground+14,8)){
   const port=chart.nearest(x,z)
@@ -35,7 +36,7 @@ export function inTheWay(chart,land,x,z,y,r=1.2){
 // c: turn, climb and go from -1 to 1. wave: how high the water stands, for a picture of it.
 export function flyStep(chart,land,s,c,dt,wave){
  const n=max(1,ceil(min(dt,.1)*120)),h=min(dt,.1)/n
- s.knock=s.harm=s.splash=0
+ s.knock=s.harm=s.splash=0;s.material='water'
  for(let i=0;i<n;i++)fly(chart,land,s,c,h,wave)
  s.yaw=wrap(s.yaw);return s
 }
@@ -98,7 +99,7 @@ function fly(chart,land,s,c,h,wave){
  // --- down on the water
  if(s.air&&s.y<=ws&&s.vy<0){
   const icy=bearingIce(chart,s.x,s.z),sink=-s.vy,tilt=abs(s.roll),dug=max(0,-s.pitch-.2)
-  s.onIce=icy;s.splash=max(s.splash,min(1,.12+sink*.13+tilt*.4))
+  s.material=icy?'ice':'water';s.onIce=icy;s.splash=max(s.splash,min(1,.12+sink*.13+tilt*.4))
   if(sink>8.5||tilt>.75||dug>.3){
    // She goes in. The water takes most of it, over a second and not at once.
    s.harm=max(s.harm,min(85,ceil(24+sink*3.5+tilt*18+V*.4)));s.knock=max(s.knock,sink);s.air=false;s.wreck=1;s.u*=.72;s.vy*=.3;s.vp-=1.4;s.y=ws-.25
@@ -114,16 +115,19 @@ function fly(chart,land,s,c,h,wave){
  // --- and what is in the way
  const probes=s.air?[[2.6,0],[0,-4.2],[0,4.2],[-3,0]]:[[3,0],[1.5,-1.5],[1.5,1.5],[-2.4,-1.3],[-2.4,1.3]]
  for(const [l,f] of probes){
-  const px=s.x+sn*l+cs*f,pz=s.z-cs*l+sn*f,py=s.y+(s.air?l*sin(s.pitch)-f*-sin(s.roll)*-1:0),hit=inTheWay(chart,land,px,pz,py,s.air?.8:.5)
+  const px=s.x+sn*l+cs*f,pz=s.z-cs*l+sn*f,py=s.y+(s.air?l*sin(s.pitch)-f*-sin(s.roll)*-1:0),hit=inTheWay(chart,land,px,pz,py,s.air?.8:.5,s)
   if(!hit)continue
   if(hit===1){
    // Through the tops of the trees.
+   if(s.knock<4)s.material='tree'
    s.knock=max(s.knock,4);if(!(s.brush>0)){s.harm=max(s.harm,9);s.brush=1}
    s.u*=exp(-h*2.2);s.vy=max(s.vy,2.2);s.vr+=-sign(f||turn||1)*.5*h;continue
   }
   let nx=0,nz=0;for(let i=0;i<12;i++){const a=i*PI/6;if(!inTheWay(chart,land,px+sin(a)*1.6,pz-cos(a)*1.6,py,.5)){nx+=sin(a);nz-=cos(a)}}
   let d=hypot(nx,nz);if(d<.5){nx=s.x-px;nz=s.z-pz;d=hypot(nx,nz)||1;}nx/=d;nz/=d
-  const hard=strike(s,floats,px,pz,nx,nz,.2);s.knock=max(s.knock,hard);s.x+=nx*.05;s.z+=nz*.05
+  const hard=strike(s,floats,px,pz,nx,nz,.2)
+  if(hard>s.knock)s.material=s.surface
+  s.knock=max(s.knock,hard);s.x+=nx*.05;s.z+=nz*.05
   if(hard>4)s.harm=max(s.harm,min(80,ceil(hard*(s.air?2.6:1.6))))
   if(s.air&&hard>3){s.lost=true;s.vp-=.5}
  }

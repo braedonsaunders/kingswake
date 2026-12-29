@@ -20,7 +20,7 @@ export function collision(s,h,v,g){
  const closing=(a.vx-b.vx)*nx+(a.vz-b.vz)*nz
  const bow=(o,q,k,t)=>k*t>o.l-.28&&(nx*o.x+nz*o.z)*t>.63&&q.speed>2
  const prow=bow(a,s,A,1),other=bow(b,v,B,-1)
- const impulse=max(0,closing)*1.17/(1/a.mass+1/b.mass)
+ const impulse=max(0,closing)*(prow&&other?1:1.17)/(1/a.mass+1/b.mass)
  function response(m,t,k,r,ram,braced){
   const scale=t*impulse/m.mass,side=nx*-m.z+nz*m.x
   return {dv:scale*(nx*m.x+nz*m.z),drift:scale*side,
@@ -31,4 +31,23 @@ export function collision(s,h,v,g){
  const ram=prow&&s.fit?.frame==='beak',counter=other&&v.fit?.frame==='beak'
  return {x:s.x+a.x*A+a.r*nx,z:s.z+a.z*A+a.r*nz,nx,nz,closing,prow,other,
   a:response(a,-1,A,b,counter,ram),b:response(b,1,B,a,ram,counter)}
+}
+
+// Sweep both keels, including the distance travelled by an end as she turns.
+// Keep each sample closer than half the radius of the narrowest canoe.
+export function swept(s,h,v,g,from=s,was=v){
+ const dx=s.x-from.x,dz=s.z-from.z,ux=v.x-was.x,uz=v.z-was.z
+ const length=hypot(dx-ux,dz-uz)
+ if(hypot(from.x-was.x,from.z-was.z)>length+(h.L+g.L)*.5)return
+ const angle=a=>Math.atan2(sin(a),cos(a)),a=angle(s.yaw-from.yaw),b=angle(v.yaw-was.yaw)
+ const n=Math.ceil((length+abs(a)*h.L*.5+abs(b)*g.L*.5)/.25)
+ if(!n)return collision(s,h,v,g)
+ const p={...s},q={...v}
+ for(let i=0;i<=n;i++){
+  const t=i/n
+  p.x=from.x+t*dx;p.z=from.z+t*dz;p.yaw=from.yaw+t*a
+  q.x=was.x+t*ux;q.z=was.z+t*uz;q.yaw=was.yaw+t*b
+  const c=collision(p,h,q,g)
+  if(c&&(c.closing>0||i===n))return {...c,t,p,q}
+ }
 }

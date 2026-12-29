@@ -276,6 +276,12 @@ export const acts={
   const c=t/7.2%1,up=ease(c,.5,.62)*(1-ease(c,.76,.88)),tip=ease(c,.58,.66)*(1-ease(c,.72,.78));b.hips.rotation.z=.03*sin(t*.87);b.chest.rotation.x+=.03+.05*up;b.head.rotation.x+=.13*tip;b.head.rotation.y=.36*sin(t*.43)*(1-up)
   put(b.L,1,[.2-.11*up,.1+.4*up,-.31+.07*up],{way:[-.72-.1*up,-.12+.1*up,-.68],thumb:[0,1-.45*tip,.12+.75*tip],elbow:[.75,-.65,.1]})
  },
+ swim(b,t){
+  const a=t*PI*1.25,pull=.5-.5*cos(a)
+  b.hips.rotation.x-=.43;b.head.rotation.x+=.4
+  arms(b,1.98-1.15*pull,.22+pull,-.55*sin(a))
+  for(const [thigh,calf]of b.legs){thigh.rotation.x=.48*pull;calf.rotation.x=-.8*pull}
+ },
  wave(b,t){beckon(b,t,.57,-.86,2.12);b.head.rotation.x+=.04;b.head.rotation.z-=.07;b.chest.rotation.z-=.035},
  // Elbows on a rail, looking at the water.
  lean(b,t){const s=sin(t*.36);bend(b,.008);b.chest.rotation.x-=.48;b.head.rotation.x=.3;b.head.rotation.y=.4*s;b.hips.position.z+=.12;arms(b,1.0,1.12,.3)},

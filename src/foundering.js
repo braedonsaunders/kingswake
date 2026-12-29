@@ -2,7 +2,7 @@ import * as T from 'three'
 import {blaze,burning} from './flames.js'
 import {outfit} from './wardrobe.js'
 import {seeded} from '../shared/rules.js'
-import {founder} from '../shared/marine.js'
+import {founder,survivors} from '../shared/marine.js'
 const {cos,sin,min,hypot}=Math
 export function flood(root,d,time,depth){
  root.visible=d?.sunk==null||time<d.sunk+9
@@ -18,7 +18,7 @@ export function rescue(scene,g,throng){
  return (eye,time,t,near)=>{
   for(const [key,d] of Object.entries(g.w?.province?.damageAtSea||{})){
    const age=time-d.sunk,ashore=d.sunk!=null
-   if(ashore?age>85:!(d.burn>time))continue
+   if(ashore?age>85||d.rescued||d.drowned:!(d.burn>time))continue
    const a=ashore?d:near.find(o=>'t'+o.o.id===key)||g.steamers?.list?.find(o=>'s'+o.s.id===key)?.at||d
    if(hypot(a.x-eye.x,a.z-eye.z)>300)continue
    let l=live.get(key)
@@ -33,15 +33,15 @@ export function rescue(scene,g,throng){
    l.fire.visible=d.burn>time&&(!ashore||age<3)
    l.fire.position.set(a.x+r*c,(a.y||0)+(d.type==='steamer'?2:.52),a.z+r*s)
    l.timber.visible=ashore&&age>1
-   if(!l.timber.visible)continue
-   const gap=-(d.B*.6+min(12,age*.75))*d.side
-   const x=a.x+gap*c,z=a.z+gap*s,h=(g.seaWave?.(x,z,t)||0)+.04
+   if(!ashore)continue
+   const {x,z}=survivors(d,time),h=(g.seaWave?.(x,z,t)||0)+.04
    l.timber.position.set(x,h,z);l.timber.rotation.set(.1*sin(t),-a.yaw+Math.PI*.5,.05*cos(t))
    if(hypot(x-eye.x,z-eye.z)>110){for(const who of l.crew)who.hide();continue}
    for(let i=0;i<min(4,d.crew);i++){
     const who=l.crew[i]??=throng.add({as:'sailor',look:outfit('sailor',seeded(i+3)),size:1})
     const off=(i%2?1:-1)*(.42+1.08*(i>>1)),side=i%2?.24:-.24
-    who.put(x-s*off+c*side,h-1.28+.04*sin(t*3+i),z+c*off+s*side,-a.yaw+i*2.4,'wave',t+i,null)
+    const jump=age<1?(1-age)*(1.3+3*age):0
+    who.put(x-s*off+c*side,h-1.28+.07*sin(t*3+i)+jump,z+c*off+s*side,-a.yaw-d.side*Math.PI/2,age<16?'swim':'wave',t+i,null)
    }
   }
   for(const [key,l] of live)if(l.seen!==t){

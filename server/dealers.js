@@ -81,6 +81,7 @@ export function clearWalkers(world,v,to){
   if(!walkable(world.atlas,step,at.x,at.z,land)||step.swim)return false
   steps.push({p,q,step})
  }
+ if(steps.length)world.emit({type:'transport',op:'impact',id:v.id,force:abs(v.v||0),material:'person'})
  for(const {p,q,step} of steps){
   Object.assign(q,{x:step.x,y:step.y,z:step.z});p.walkAt=world.w.time;p.walkCredit=1
   world.emit({type:'expedition',only:p.id,travel:q,district:p.district,atYard:false})

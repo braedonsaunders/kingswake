@@ -160,3 +160,28 @@ test('steering angles differ inside and outside a bend, and nothing turns under 
   assert.equal(Math.sign(f),side);assert(Math.abs(z+l)<.03,kind+' '+i);assert(Math.abs(Math.abs(x)-makes[kind].half)<.06,kind+' '+i)
  }
 })
+test('The force and material of the hardest contact survive to the end of the frame',()=>{
+ for(const type of ['rock','tree','vehicle']){
+  const w=field([{type,x:0,y:0,z:-3,radius:.7,R:.7,height:3}])
+  for(const kind of ['car','buggy','carriage','horse']){
+   const s=park(w,{kind,...at0,v:30})
+   driveStep(w,s,{},.1)
+   assert.ok(s.knock>5,kind+' '+type);assert.equal(s.material,type,kind)
+  }
+ }
+})
+test('Impacts are heard at the seat with the struck material and the force of the blow',async()=>{
+ const {rideSound}=await import('../src/rideSound.js'),calls=[]
+ const sound=rideSound({sound:{emit:(key,o)=>calls.push({key,...o})}})
+ for(const kind of ['car','plane','buggy','carriage','horse']){
+  for(const [material,key] of Object.entries({rock:'rockfall',tree:'creak',fence:'snap',water:'plunge',wall:'stone',person:'thump',ice:'iceboom',vehicle:['car','plane'].includes(kind)?'metal':'ride-crash'})){
+   calls.length=0
+   sound.impact(kind,material,1)
+   assert.ok(calls.some(o=>o.key===key&&!o.at&&o.v>.8),kind+' '+material)
+   if(kind==='car'&&material==='rock')assert.equal(calls[0].key,'ride-crash')
+   const loud=calls[0].v
+   sound.impact(kind,material,.1)
+   assert.ok(calls.at(-1).v<loud)
+  }
+ }
+})

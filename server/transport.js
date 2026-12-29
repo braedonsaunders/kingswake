@@ -44,7 +44,8 @@ function move(world,p,v,a){
    const steps=Math.max(1,Math.ceil(d/.3)),was=roadBlocked(v.x,v.z,v.y)
    for(let i=1;i<=steps;i++){
     const t=i/steps,q=i===steps?to:{x:v.x+(a.x-v.x)*t,y:v.y+(a.y-v.y)*t,z:v.z+(a.z-v.z)*t,yaw:a.yaw}
-    if(!was&&roadBlocked(q.x,q.z,q.y)||crowded(world.w.province,v,q))return put(world,p,v,'way')
+    if(!was&&roadBlocked(q.x,q.z,q.y))return put(world,p,v,'fence')
+    if(crowded(world.w.province,v,q))return put(world,p,v,'vehicle')
    }
   }
   if(!clearWalkers(world,v,to))return put(world,p,v,'way')

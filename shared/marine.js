@@ -24,3 +24,9 @@ export function hullHit(a,b,s,pad=0){
  }
  return near
 }
+
+// Crew swim clear on the side away from the blow.
+export function survivors(d,time){
+ const age=time-d.sunk,gap=-(d.B*.6+Math.min(12,age*.75))*d.side
+ return {x:d.x+gap*Math.cos(d.yaw),z:d.z+gap*Math.sin(d.yaw)}
+}

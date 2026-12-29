@@ -17,7 +17,18 @@ export function rideSound(g){
   const l=layer(k);if(!l)return
   const now=g.sound.ctx.currentTime;l.gain.gain.setTargetAtTime(v<.01?0:v,now,.09);l.soft.frequency.setTargetAtTime(cut,now,.12);l.source?.playbackRate.setTargetAtTime(rate,now,.08);if(v>=.01)l.idle=now
  }
- return {update(dt,s,m){
+ // An impact is heard from the driver's seat even with the camera far back.
+ function impact(kind,material,k){
+  const snd=g.sound,metal=kind==='car'||kind==='plane',horse=kind==='horse'
+  const play=(key,v=1,delay=0)=>snd.emit(key,{v:v*(.5+.85*k),delay})
+  if(material==='person'){play('thump');return}
+  play(horse?'thump':k<.25?'ride-bump':metal?'ride-crash':'split')
+  const hit={water:'plunge',ice:'iceboom',rock:'rockfall',wall:'stone',vehicle:metal?'metal':'ride-crash',tree:'creak',fence:'snap'}[material]
+  if(hit&&k>.12)play(hit,.78,.04)
+  if(metal&&k>.4&&material!=='water'&&material!=='vehicle')play('metal',.75,.08)
+  if(!metal&&k>.35)play('horse',.6,.15)
+ }
+ return {impact,update(dt,s,m){
   const wanted=new Set(),use=(k,...a)=>{wanted.add(k);set(k,...a)}
   if(s&&g.sound?.ctx){
    const v=abs(s.u),plane=s.kind==='plane'

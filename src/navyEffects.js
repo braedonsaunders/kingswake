@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {pad} from './pad.js'
 import {clamp,liveries,offset,range,specs,windAt,tau} from '../shared/navy.js'
 import {Mason,sides,iron} from './portsMason.js'
 import {yard,slab,ringed,dark,oiled,honey,cream} from './shipwright.js'
@@ -129,15 +130,15 @@ export function battleEffects(scene,g,marks){
   if(best)best.done=true
   return best
  }
- const told={grape:'grape-hit',chain:'sail-tear',bolt:'arrow-wood',rock:'splinter',ram:'splinter'}
+ const told={grape:'grape-hit',chain:'sail-tear',bolt:'arrow-wood'}
  // Iron through oak. Every kind of shot does its own damage, and looks it.
  function strike(e,mark,near,d){
-  const q=mark?.q,b=which(e,false),kind=e.kindOf||b?.kind||'round',h=q?specs(q):{B:5,H:1.6,L:18},yaw=q?.yaw??0
+  const q=mark?.q,b=e.kindOf==='rock'||e.kindOf==='ram'?null:which(e,false),kind=e.kindOf||b?.kind||'round',h=q?specs(q):{B:5,H:1.6,L:18},yaw=q?.yaw??0
   const dx=q?e.x-q.x:0,dz=q?e.z-q.z:0,across=q?dx*cos(yaw)+dz*sin(yaw):1,along=clamp(q?-dx*sin(yaw)+dz*cos(yaw):0,-h.L*.44,h.L*.44),side=across<0?-1:1
   const ox=side*cos(yaw),oz=side*sin(yaw),tint=q?liveries[q.fit?.paint]?.[1]:null
   const low=.25+h.H*(.15+.95*random()),y=kind==='chain'?h.H+4+random()*Math.max(3,h.L*.28):clamp(e.y??b?.y??low,.15,h.H+1.2)
   const p=q&&kind!=='ram'?offset(q,side*h.B*(kind==='chain'?.1:.5),along):e,{x,z}=p,home=mark===marks.get(g.p?.ship?.id)
-  const weight=kind==='bolt'?.12:kind==='grape'?.4:kind==='chain'?.55:kind==='ram'||kind==='rock'?1.4:clamp((e.damage||20)/20,.6,1.7)
+  const weight=kind==='bolt'?.12:kind==='grape'?.4:kind==='chain'?.55:kind==='ram'||kind==='rock'?clamp(e.damage/35,.15,1.4):clamp((e.damage||20)/20,.6,1.7)
   shake=max(shake,(home?.3:.12)*weight*near**4)
   const holes=kind==='grape'||kind==='bolt'||kind==='chain'?0:kind==='ram'||kind==='rock'?.24:.13+.06*random()
   mark?.model.struck?.(side,y,along,weight,holes)
@@ -185,7 +186,16 @@ export function battleEffects(scene,g,marks){
   const d=range(e,s),near=clamp(1-d/420,.045,1),pan=clamp(((e.x-s.x)*cos(s.yaw)+(e.z-s.z)*sin(s.yaw))/24,-1,1)
   const play=(k,gain=1)=>g.sound?.sea?g.sound.sea(k,e,gain):g.sound?.play(k,near*gain,pan,min(.32,d/340))
   const {x,z,id,kind,yaw}=e
-  if(kind==='smoke'){
+  if(kind==='impact'){
+   const k=clamp(e.hard/16,0,1),own=id===g.p.ship?.id,volume=.4+.8*k
+   const sound={ice:'iceboom',rock:'rockfall',sand:'run-aground',pier:'split',raft:'groan',wreck:'groan',rowboat:'snap',skiff:'snap',canoe:'snap'}[e.material]
+   if(own)pad.rumble(.12+.8*k,.08+.7*k,65+220*k)
+   shake=max(shake,(own?.25:.08)*(.1+k)*near**3)
+   play(k<.2?'groan':k<.48?'ride-bump':'hull-smash',volume)
+   if(sound&&k>.08)play(sound,volume)
+   if(k>.1)for(const side of [-1,1])fountain(x+side*cos(s.yaw)*3*k,z+side*sin(s.yaw)*3*k,.25+k)
+   if(k>.22&&!['sand','ice'].includes(e.material))shatter(x,.65,z,cos(s.yaw),sin(s.yaw),Math.ceil(18*k),.3+.4*k,null)
+  }else if(kind==='smoke'){
    for(let i=0;i<34;i++)puff(SMOKE,x+rnd()*5,.7+random()*2,z+rnd()*5,rnd()*8,random()*1.6,rnd()*8,powder,2.4+random()*2.6,7+random()*5,{alpha:.92,grow:1.9})
   }else if(kind==='claw'){
    play('grapple')
@@ -228,7 +238,10 @@ export function battleEffects(scene,g,marks){
     for(let i=0;i<14;i++){const a=random()*tau,v=3+random()*6;puff(SMOKE,x+rnd()*2,1.2+random(),z+rnd()*2,cos(a)*v,2.4+random()*5,sin(a)*v,i%3?soot:grey,1.3+random(),2.6+random()*2.6,{heat:1.25-.03*i,grow:2.6,alpha:.96,lift:1.4})}
     for(let i=0;i<14;i++)puff(GLOW,x,1.6,z,rnd()*17,4+random()*9,rnd()*17,ember,.15,.7+random()*.8,{fall:11,grow:.4,drag:.8,alpha:3})
     fountain(x+rnd()*2,z+rnd()*2,1.5)
-   }else play(told[strike(e,wreck,near,d)]||'hull-smash')
+   }else{
+    const hit=strike(e,wreck,near,d)
+    if(hit!=='rock'&&hit!=='ram')play(told[hit]||'hull-smash')
+   }
   }else if(kind==='splash'){
    if(d<45&&t-lastSfx>.24){play(e.id<0?'whistle':'splash');lastSfx=t}
    const kind=e.kindOf||which(e,true)?.kind

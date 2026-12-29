@@ -201,36 +201,6 @@ export function struckSteamer(world,firer,b){
  for(const s of berths.list){if(world.w.province.damageAtSea?.['s'+s.ship.id]?.sunk!=null)continue;if(abs(s.x-b.x)+abs(s.z-b.z)>40)continue;const l=toShip(s,b.x,b.z);if(abs(l.x)<(abs(l.z)<9?7.3:4.6)&&abs(l.z)<22.5){shotAt(world,firer,b.x,b.z);wound(world,firer,s,b);return true}}
  return false
 }
-// She weighs four hundred tons and she has a timetable. Anything smaller that is
-// in the way goes to one side of her, and comes to no great harm.
-const waist=z=>abs(z)<9.4?7.5:4.9*Math.sqrt(max(0,1-(abs(z)/23.4)**4))
-let nearby={at:-9,world:null,list:[]}
-export function brush(world,s,h){
- if(!world.w.province||!world.atlas||s.tow||s.passage)return false
- const {w}=world,now=w.time
- if(nearby.world!==world||now-nearby.at>2||now<nearby.at)nearby={at:now,world,list:ships.map(o=>poseOf(world,o.id)).filter(a=>[...world.active.values()].some(p=>p.ship?.active&&hypot(a.x-p.ship.x,a.z-p.ship.z)<400)).map(a=>a.ship.id)}
- for(const id of nearby.list){
-  if(w.province.damageAtSea?.['s'+id]?.sunk!=null)continue
-  const a=poseOf(world,id);if(hypot(a.x-s.x,a.z-s.z)>24+h.L)continue
-  // Three places along the keel; whichever is furthest into her decides.
-  let deep=0,best=null
-  for(const k of [-.4,-.2,0,.2,.4]){
-   const fx=s.x+sin(s.yaw)*h.L*k,fz=s.z-cos(s.yaw)*h.L*k,l=toShip(a,fx,fz),r=h.B*(abs(k)>.3?.3:.5)+.25
-   if(abs(l.z)>23.4+r)continue
-   const side=waist(l.z)+r-abs(l.x),end=23.4+r-abs(l.z);if(side<=0)continue
-   const out=min(side,end);if(out>deep){deep=out;best={k,x:end<side?0:l.x<0?-1:1,z:end<side?(l.z<0?-1:1):0}}
-  }
-  if(!best)continue
-  const step=min(1.1,deep),nx=best.x*cos(a.yaw)-best.z*sin(a.yaw),nz=best.x*sin(a.yaw)+best.z*cos(a.yaw)
-  const q={x:s.x+nx*step,z:s.z+nz*step};if(world.atlas.height(q.x,q.z)<-1.2){s.x=q.x;s.z=q.z}
-  // How fast the two of them were coming together, and which end was pushed.
-  const v=(sin(s.yaw)*s.speed-sin(a.yaw)*a.speed)*nx+(-cos(s.yaw)*s.speed+cos(a.yaw)*a.speed)*nz,across=nx*cos(s.yaw)+nz*sin(s.yaw)
-  s.yaw+=max(-.03,min(.03,across*best.k*step*.09));if(v<0){s.speed*=.9;s.sway*=.5}
-  if(v<-1.5&&!(s.bump>now)){s.bump=now+5;return {id,hard:-v,name:a.ship.name}}
-  return true
- }
- return false
-}
 // Every ball that goes home is written down. She gives in long before she sinks.
 function wound(world,firer,s,ball){
  const {w}=world,p=[...world.active.values()].find(q=>q.ship===firer);if(!p)return

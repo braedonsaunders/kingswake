@@ -1,6 +1,7 @@
 import {walkable,nearbyGround} from './lakeside.js'
 import {nearbyGrove,bulk,field} from './grove.js'
-import {track} from './roads.js'
+import {farmBlocked} from './farms.js'
+import {track,roadBlocked} from './roads.js'
 import {bearingIce,iceHeight} from './ice.js'
 
 // How a car, a cart and a horse go over the ground. Whoever drives one works
@@ -32,6 +33,7 @@ export function country(chart,land,sky={}){
   },
   // Trees and rocks that still stand, and whatever else is parked about: {x,z,y,R}.
   near:(x,z,r)=>{const list=nearbyGrove(source,x,z,r).filter(o=>!world.land.felled?.[o.id]);for(const o of world.parked||[])if(abs(o.x-x)<r+2&&abs(o.z-z)<r+2)list.push(o);return list},
+  material:(x,z,y)=>roadBlocked(x,z,y)||farmBlocked(source,x,z,y,world.land)?'fence':chart.height(x,z)<-.55?'water':'wall',
   // Room for one corner of a vehicle. Deep water is as good as a wall.
   free(x,z,q){
    const p={x:q.x,y:q.y+.05,z:q.z,ride:q.id||'new'}
@@ -82,6 +84,10 @@ function collide(world,s,m,trees){
  let hard=0
  const c=cos(s.yaw),n=sin(s.yaw),soft=min(.5,m.width-.02)
  // The corners are round, so that a trunk they catch turns the vehicle past itself.
+ const record=(force,o)=>{
+  if(force>max(hard,s.knock))s.material=o.type==='rock'?'rock':o.type==='vehicle'?'vehicle':'tree'
+  hard=max(hard,force)
+ }
  const round=(o,R,cx,cz,front,back,width)=>{
   R+=soft;front-=soft;back-=soft;width-=soft
   const dx=o.x-cx,dz=o.z-cz,l=dx*n-dz*c,f=dx*c+dz*n
@@ -91,7 +97,7 @@ function collide(world,s,m,trees){
   if(d>1e-4){nl=-a/d;nf=-b/d;deep=R-d}
   else{const e=min(front-l,back+l),g=width-abs(f);if(e<g){nl=l>0?-1:1;nf=0;deep=e+R}else{nl=0;nf=f>0?-1:1;deep=g+R}}
   const nx=nl*n+nf*c,nz=-nl*c+nf*n
-  hard=max(hard,strike(s,m,cx+n*L+c*F,cz-c*L+n*F,nx,nz))
+  record(strike(s,m,cx+n*L+c*F,cz-c*L+n*F,nx,nz),o)
   // Out of it, but gently, so that nothing is ever thrown.
   const out=min(deep,.05);s.x+=nx*out;s.z+=nz*out
  }
@@ -99,7 +105,7 @@ function collide(world,s,m,trees){
   const R=o.R??(o.type==='rock'?bulk(o)-.08:max(.12,bulk(o)-.24))
   if(o.y>s.y+1.6||o.y+o.height<s.y)continue
   round(o,R,s.x,s.z,m.front,m.back,m.width)
-  if(m.pole){const h=m.a+m.pole,a=s.yaw+.8*s.steer,x=s.x+n*m.a+sin(a)*m.pole,z=s.z-c*m.a-cos(a)*m.pole;if((o.x-x)**2+(o.z-z)**2<(R+.42)**2){const d=hypot(x-o.x,z-o.z)||1;hard=max(hard,strike(s,m,x,z,(x-o.x)/d,(z-o.z)/d,.1));const out=min(R+.42-d,.05);s.x+=(x-o.x)/d*out;s.z+=(z-o.z)/d*out}}
+  if(m.pole){const h=m.a+m.pole,a=s.yaw+.8*s.steer,x=s.x+n*m.a+sin(a)*m.pole,z=s.z-c*m.a-cos(a)*m.pole;if((o.x-x)**2+(o.z-z)**2<(R+.42)**2){const d=hypot(x-o.x,z-o.z)||1;record(strike(s,m,x,z,(x-o.x)/d,(z-o.z)/d,.1),o);const out=min(R+.42-d,.05);s.x+=(x-o.x)/d*out;s.z+=(z-o.z)/d*out}}
  }
  return hard
 }
@@ -117,7 +123,9 @@ function walls(world,s,m){
   let d=hypot(nx,nz)
   if(d<.5){nx=s.x-p.x;nz=s.z-p.z;d=hypot(nx,nz)||1}
   nx/=d;nz/=d
-  hard=max(hard,strike(s,m,p.x,p.z,nx,nz,.18))
+  const force=strike(s,m,p.x,p.z,nx,nz,.18)
+  if(force>max(hard,s.knock))s.material=world.material?.(p.x,p.z,s.y)||'wall'
+  hard=max(hard,force)
   s.x+=nx*.02;s.z+=nz*.02
  }
  return hard
@@ -128,7 +136,7 @@ export function driveStep(world,s,c,dt){
  const n=max(1,ceil(min(dt,.1)*240)),h=min(dt,.1)/n,m=makes[s.kind]
  const grove=world.near(s.x,s.z,7),big=[],stones=[]
  for(const o of grove)(o.type==='rock'&&o.height<=(m.stone??1.15)?stones:big).push(o)
- s.knock=0;s.bump=0
+ s.knock=0;s.bump=0;s.material='tree'
  for(let i=0;i<n;i++){
   if(s.kind==='horse')trot(world,s,m,c,h,big,stones)
   else roll(world,s,m,c,h,stones)
