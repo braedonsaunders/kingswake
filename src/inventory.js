@@ -8,11 +8,14 @@ import {wares} from '../shared/market.js'
 import {supplies,toolUse,title,owns,needs} from '../shared/kit.js'
 import {tools,names} from '../shared/rules.js'
 import {settle,arrange,place,lift,sorted,weightOf,across,rowsFor,half} from '../shared/slots.js'
+import {armour,isArmour,places as bodyParts,makes,wornOf,hasArmour,gradeOf,titleOf,piecePower,wearing,armourKeys} from '../shared/armour.js'
+import {gearOf,racked,gearName,stowable} from '../shared/gear.js'
+import {materials} from '../shared/workshop.js'
 // What you carry, square by square, and beside it whatever stands open in front
 // of you. Drag with the left button for a whole stack and the right for half.
 // The lake decides what really happens; this shows it a moment early.
 const {round,max,min}=Math
-export const nameOf=k=>k==='gold'?'Crowns':k==='steel'?'Steel blade':wares[k]?.name||supplies[k]?.name||names[k]||k
+export const nameOf=k=>k==='gold'?'Crowns':k==='steel'?'Steel blade':wares[k]?.name||supplies[k]?.name||(isArmour(k)?armour[k].name:names[k])||materials[k]||k
 const about=k=>supplies[k]?.desc||({wood:'For building, and for the fire.',stone:'For walls, footings and forts.',ore:'For tools, nails and guns.',food:'What people live on. Eat it when you are hungry.',grain:'Feeds a town, or fetches a price where the soil is thin.',fish:'Caught in the lake. Every harbour away from good water wants it.',sugar:'Maple sugar, moulded in cakes. Dear in the forts and the capital.',cloth:'By the bolt. Everybody wears out their elbows.',furs:'From the back country. The capital pays best.',shot:'Carry shot and powder in your pack to load a firearm.',powder:'For firearms. Trade it at a market or make it at a gunsmith’s bench.',gunparts:'Trade or use at a gunsmith’s bench to make a firearm.',tools:'Saws, hammers and hatchets from a forge.'})[k]||''
 const line={sort:'M5 8H27M5 16H20M5 24H13',drop:'M16 4V20M9 14L16 21 23 14M5 27H27',give:'M5 11H25M19 5L25 11 19 17M27 23H7',take:'M27 11H7M13 5L7 11 13 17M5 23H25',find:'M20 13A7 7 0 1 1 6 13 7 7 0 0 1 20 13M18 18L27 27',lock:'M8 14H24V27H8ZM11 14V9A5 5 0 0 1 21 9V14',open:'M8 14H24V27H8ZM11 14V9A5 5 0 0 1 20 7'}
 const sign=k=>`<svg class="icon" viewBox="0 0 32 32" aria-hidden="true"><path d="${line[k]}"/></svg>`
@@ -120,7 +123,7 @@ export function makeInventory(g,{modal,send,select,resume,note,stock,began}){
   const keys=matching(from);act('all',{from:address(from),to:address(from==='pack'?'side':'pack'),...(keys?{keys}:{})});sel=null;g.sound?.play(from==='pack'?'set':'lift',.8)
  }
  // ---- Drawing ----------------------------------------------------------------
- const stamp=()=>{const c=other();return JSON.stringify([g.p.goods,g.p.lay,g.p.belt,g.p.tool,g.p.gear,g.p.condition,g.p.gold,round(g.p.hp),round(g.p.food),places().map(c=>[c.at,c.id,c.hold,c.name]),c&&[c.goods,c.lay,c.locked,c.mayTake]])}
+ const stamp=()=>{const c=other();return JSON.stringify([g.p.goods,g.p.lay,g.p.belt,g.p.tool,g.p.gear,g.p.condition,g.p.gold,round(g.p.hp),round(g.p.food),places().map(c=>[c.at,c.id,c.hold,c.name]),c&&[c.goods,c.lay,c.locked,c.mayTake,c.rack],g.p.worn,g.p.parts])}
  const cell=(at,s,i)=>{
   const mine=sel?.at===at&&sel.i===i
   if(!s)return `<button class="iv-cell iv-empty${mine?' on':''}" data-cell="${at}/${i}" aria-label="Empty square"></button>`
@@ -146,17 +149,29 @@ export function makeInventory(g,{modal,send,select,resume,note,stock,began}){
   const f=fill(c),list=places()
   return `<header><div class="iv-tabs">${list.map((o,i)=>`<button data-iv="open/${i}" class="${same(o,c)?'on':''}">${esc(o.name)}</button>`).join('')}</div></header>
 <div class="iv-bar"><div class="iv-load"><span><b>${f.text}</b>${c.mayTake===false?'<em>You can put things in here, but not take them out</em>':''}</span>${f.part!=null?`<i><s style="width:${min(100,f.part*100)}%"></s></i>`:''}</div>
-${c.at==='loot'?'<button class="iv-act loot-all" data-iv="all/side">'+(pad.on?'Y · ':'')+'Take all</button>':tool('all/side','take','Take everything',c.mayTake===false||!A_(c))}${tool('sort/side','sort','Sort',c.mayTake===false)}${c.at==='chest'&&c.mine?tool('lock',c.locked?'lock':'open',c.locked?'Locked. Press to unlock':'Unlocked. Press to lock'):''}</div>${grid('side',5)}`
+${c.at==='loot'?'<button class="iv-act loot-all" data-iv="all/side">'+(pad.on?'Y · ':'')+'Take all</button>':tool('all/side','take','Take everything',c.mayTake===false||!A_(c))}${tool('sort/side','sort','Sort',c.mayTake===false)}${c.at==='chest'&&c.mine?tool('lock',c.locked?'lock':'open',c.locked?'Locked. Press to unlock':'Unlocked. Press to lock'):''}</div>${grid('side',5)}${c.at==='chest'?strip('rack',racked(c),'Weapons and armour in here','No weapons or armour in here'):''}`
  }
+ // A row of weapons and armour, one square each. side: rack, what lies in the chest, or mine, what one has.
+ const picturesOf=(k,p)=>k==='steel'?'steel':k==='axe'?'oak':k==='bayonet'||k==='glass'?null:k
+ const gearCell=(at,k,p)=>{
+  const file=picturesOf(k),grade=at==='rack'?other()?.rack?.[k]?.[0]:isArmour(k)?gradeOf(p,k):+p.gear[k]||1,on=sel?.gear===k&&sel.from===at,worn=at!=='rack'&&isArmour(k)&&wornOf(p,armour[k].at)===k
+  return `<button class="iv-cell${on?' on':''}${worn?' held':''}" data-gear="${at}/${k}" aria-label="${gearName(k)}">${file?`<img alt="" draggable="false" src="/art/gear/${file}.webp">`:icon(k==='glass'?'lantern':k)}${grade>1?`<b>${'★'.repeat(grade-1)}</b>`:''}${worn?'<u>On</u>':''}<span>${gearName(k)}</span></button>`
+ }
+ const strip=(at,list,name,none)=>`<div class="iv-strip"><h4>${list.length?name:none}</h4><div class="iv-row" data-strip="${at}">${list.map(k=>gearCell(at,k,g.p)).join('')}</div></div>`
  const A_=c=>Object.values(c.goods).some(n=>n>0)
  const meter=(name,v,most,kind)=>`<div class="iv-meter ${kind}"><span>${name}</span><b>${round(v)}</b><i><s style="width:${max(0,min(100,v/most*100))}%"></s></i></div>`
  function you(){
   const p=g.p,list=places(),kit=tools.filter(k=>k!=='hands'&&owns(p,k)),on=k=>sel?.kit===k
-  const worn=[p.gear.coat&&'Riveted coat',p.gear.steel&&'Steel blade',p.gear.axe&&'Hardwood axe',p.gear.glass&&'Beacon lens',p.gear.bayonet&&'Musket bayonet'].filter(Boolean)
+  const w=wearing(p),mine=armourKeys.filter(k=>hasArmour(p,k)),extra=[p.gear.glass&&'Beacon lens',p.gear.bayonet&&'Musket bayonet'].filter(Boolean)
+  const wear=Object.entries(bodyParts).map(([at,name])=>{const k=wornOf(p,at);return `<button class="iv-cell iv-place${k?'':' iv-bare'}${sel?.place===at?' on':''}" data-place="${at}" aria-label="${name}: ${k?armour[k].name:'nothing'}">${k?`<img alt="" draggable="false" src="/art/gear/${k}.webp">`:''}${k&&gradeOf(p,k)>1?`<b>${'★'.repeat(gradeOf(p,k)-1)}</b>`:''}<span>${k?armour[k].name:name}</span></button>`}).join('')
   return `<header><h3>You</h3>${list.length?`<div class="iv-tabs">${list.map((o,i)=>`<button data-iv="open/${i}">Open ${esc(o.name)}</button>`).join('')}</div>`:''}</header>
 <div class="iv-you"><div class="iv-dial" id="turntable"></div><div class="iv-stats">${meter('Health',p.hp,100,'hp')}${meter('Food',p.food,100,'food')}
-${Object.entries(p.skills).map(([k,n])=>`<div class="iv-skill"><span>${k[0].toUpperCase()+k.slice(1)}</span><b>${n}</b></div>`).join('')}${worn.length?`<p>${worn.join(' · ')}</p>`:''}</div></div>
-<h4>Tools</h4><div class="iv-kit">${kit.map(k=>`<button class="iv-cell${on(k)?' on':''}${p.tool===k?' held':''}" data-kit="${k}" aria-label="${title(p,k)}">${kitIcon(k,p)}${p.belt.includes(k)?`<u>${p.belt.indexOf(k)+1}</u>`:''}<span>${title(p,k)}</span></button>`).join('')}</div>
+<div class="iv-guard"><span title="How much of a blow your armour stops"><b>${round(w.guard)}%</b>Blows</span><span title="How much of an arrow or a bullet your armour stops"><b>${round(w.shot)}%</b>Shots</span><span title="How well it keeps the cold out, of 100"><b>${round(w.warm)}</b>Warmth</span><span title="What your armour weighs"><b>${num(w.weight)}</b>Weight</span></div>
+<p class="iv-set">${w.set?`Full set of ${makes[w.set].name.toLowerCase()}. ${makes[w.set].bonus}`:extra.length?extra.join(' · '):''}</p>
+<div class="iv-skills">${Object.entries(p.skills).map(([k,n])=>`<span>${k[0].toUpperCase()+k.slice(1)} <b>${n}</b></span>`).join('')}</div></div></div>
+<h4>Wearing</h4><div class="iv-wear">${wear}</div>
+${mine.length>1?`<h4>Your armour</h4><div class="iv-kit">${mine.map(k=>gearCell('mine',k,p)).join('')}</div>`:''}
+<h4>Tools and weapons</h4><div class="iv-kit">${kit.map(k=>`<button class="iv-cell${on(k)?' on':''}${p.tool===k?' held':''}" data-kit="${k}" aria-label="${title(p,k)}">${kitIcon(k,p)}${p.belt.includes(k)?`<u>${p.belt.indexOf(k)+1}</u>`:''}<span>${title(p,k)}</span></button>`).join('')}</div>
 <h4>Make</h4><div class="iv-kit">${Object.keys(supplies).filter(k=>!supplies[k].station).map(k=>`<button class="iv-cell iv-make${on(k)?' on':''}${needs(g.w,p,k)?' short':''}" data-kit="${k}" aria-label="Make ${supplies[k].name}">${k==='gold'?'<span class="iv-coins">'+icon('gold')+'</span>':'<img alt="" draggable="false" src="/art/gear/'+k+'.webp">'}<b>+${supplies[k].batch}</b><span>${supplies[k].name}</span></button>`).join('')}</div>`
  }
  function detail(){
@@ -165,6 +180,15 @@ ${Object.entries(p.skills).map(([k,n])=>`<div class="iv-skill"><span>${k[0].toUp
    const k=sel.kit,r=supplies[k]
    if(r){const why=needs(g.w,p,k);return `<div class="iv-what"><b>${r.name}</b><p>${r.desc}</p></div><div class="iv-do">${stock(r.cost)}<button class="iv-act" data-iv="make/${k}" ${why?'disabled':''}>Make ${r.batch}</button>${why?`<small>${why}</small>`:''}</div>`}
    return `<div class="iv-what"><b>${title(p,k)}</b><p>${p.condition?.[k]?'Condition '+p.condition[k]+'% · ':''}${toolUse[k]?.[1]||''}</p></div><div class="iv-do"><button class="iv-act" data-iv="wear/${k}">${p.tool===k?'Put away':'Take in hand'}</button></div>`
+  }
+  if(sel?.place)return `<div class="iv-what"><b>${bodyParts[sel.place]}</b><p>${armourKeys.some(k=>armour[k].at===sel.place&&hasArmour(p,k)&&!armour[k].free)?'Choose a piece below to put it on.':'Nothing to put on yet. Make some at a loom, a tanner’s frame or a weapons bench.'}</p></div>`
+  if(sel?.gear){
+   const k=sel.gear,a=isArmour(k)&&armour[k],at=sel.from,have=at==='rack'?other()?.rack?.[k]:p.gear[k]||a?.free
+   if(!have){sel=null;return detail()}
+   const grade=at==='rack'?have[0]:a?gradeOf(p,k):+p.gear[k]||1,q=a&&piecePower(k,grade),worn=a&&at!=='rack'&&wornOf(p,a.at)===k,used=at==='rack'?have[1]:p.condition?.[k]
+   const facts=!a?(used!==undefined?'Condition '+used+'%. ':''):a.at==='shield'?`A block takes ${round(q.breath*100)}% of the usual breath. Weight ${q.weight}. `:`Stops ${q.guard}% of a blow and ${q.shot}% of a shot. Warmth ${q.warm}. Weight ${q.weight}. `
+   const file=picturesOf(k)
+   return `${file?`<img class="iv-big" alt="" src="/art/gear/${file}.webp">`:''}<div class="iv-what"><b>${['','','Fine ','Masterwork '][grade]||''}${grade>1?gearName(k).toLowerCase():gearName(k)}</b><p>${facts}${a?a.desc:toolUse[k]?.[1]||''}</p></div><div class="iv-do"><span>${a&&at!=='rack'&&!(a.free&&worn)?`<button class="iv-act" data-iv="don/${k}">${worn?'Take off':'Put on'}</button>`:''}${at==='rack'?`<button class="iv-act" data-iv="draw/${k}" ${p.gear[k]?'disabled':''}>Take${key('F')}</button>`:other()?.at==='chest'&&stowable(k)?`<button class="iv-act" data-iv="stow/${k}" ${other().rack?.[k]?'disabled':''}>Put in${key('F')}</button>`:''}</span>${at==='rack'&&p.gear[k]?'<small>You have one of these already</small>':''}</div>`
   }
   const s=sel&&side(sel.at)?.lay[sel.i],c=other()
   if(!s)return `<div class="iv-what iv-help">${pad.on?'<p>Choose a stack to split it, move it or put it down.</p>':`<p><kbd>Drag</kbd> move a stack <kbd>Right drag</kbd> move half <kbd>F</kbd> ${c?'other side':'use'} <kbd>X</kbd> split <kbd>G</kbd> drop <kbd>1–8</kbd> quick slot</p>`}</div>`
@@ -178,13 +202,15 @@ ${Object.entries(p.skills).map(([k,n])=>`<div class="iv-skill"><span>${k[0].toUp
   if(!open())return
   const c=other();if(want&&!c){want=null;sel=null}
   const keep=[...root.querySelectorAll('.iv-grid')].map(e=>[e.dataset.grid,e.scrollTop]),focus=document.activeElement?.dataset?.cell,typing=document.activeElement?.matches?.('.iv-find input')
+  root.classList.toggle('racked',c?.at==='chest');const slid=[...root.querySelectorAll('.iv-row')].map(e=>[e.dataset.strip,e.scrollLeft])
   root.innerHTML=`<section class="iv-side"><header><h3>Inventory</h3><span class="iv-gold">${icon('gold')}<b>${g.p.gold}</b></span></header>
 <div class="iv-bar">${load()}<label class="iv-find">${sign('find')}<input type="text" value="${esc(find)}" placeholder="Search" aria-label="Search" maxlength="20"></label>${tool('sort/pack','sort','Sort')}${tool('drop','drop','Drop the chosen stack',!(sel?.at==='pack'&&side('pack').lay[sel.i]))}${tool('all/pack','give',c?'Put everything in':'Open a chest or a store first',!c||c.at==='loot')}</div>
-${grid('pack',5)}</section><section class="iv-side iv-right">${c?storage(c):you()}</section>
+${grid('pack',5)}${c?.at==='chest'?strip('mine',gearOf(g.p),'Your weapons and armour','You have no weapons or armour of your own'):''}</section><section class="iv-side iv-right">${c?storage(c):you()}</section>
 <footer><div class="iv-detail">${detail()}</div><div class="iv-belt" id="edit-belt">${beltSlots(g.p,true)}</div></footer>`
   for(const [k,y] of keep){const e=root.querySelector(`[data-grid="${k}"]`);if(e)e.scrollTop=y}
+  for(const [k,x] of slid){const e=root.querySelector(`[data-strip="${k}"]`);if(e)e.scrollLeft=x}
   if(typing){const i=root.querySelector('.iv-find input');i.focus();i.setSelectionRange(99,99)}else if(focus&&(pad.on||walking))root.querySelector(`[data-cell="${focus}"]`)?.focus({preventScroll:true})
-  const host=root.querySelector('#turntable');if(host){dial??=turntable();const s=sel?.kit||sel&&side(sel.at)?.lay[sel.i]?.[0]||'me';dial.attach(host,s,g.p.gear,g.p,eldest(g.players,g.p));dial.render(g.clock)}
+  const host=root.querySelector('#turntable');if(host){dial??=turntable();const s=sel?.kit||sel&&sel.at&&side(sel.at)?.lay[sel.i]?.[0]||'me';dial.attach(host,s,g.p.gear,g.p,eldest(g.players,g.p));dial.render(g.clock)}
   drawn=stamp()
  }
  // ---- Hands on it ------------------------------------------------------------
@@ -192,6 +218,7 @@ ${grid('pack',5)}</section><section class="iv-side iv-right">${c?storage(c):you(
  function start(e){
   walking=false
   const c=parse(e.target),kit=e.target.closest('[data-kit]')
+  if(!e.button&&gearClick(e.target))return
   if(e.button>2||e.button===1||!c&&!kit)return
   if(e.button===2)e.preventDefault()
   const s=c&&side(c.at)?.lay[c.i]
@@ -236,6 +263,21 @@ ${grid('pack',5)}</section><section class="iv-side iv-right">${c?storage(c):you(
   if(!under?.closest('.iv-shell'))return drop(h.from.at,h.from.i,n)
   paint()
  }
+ // Once to look at it, twice to put it on or to hand it over.
+ let gearAt=0
+ function gearClick(t){
+  const e=t.closest?.('[data-gear]'),q=t.closest?.('[data-place]');if(!e&&!q)return false
+  if(q){const k=wornOf(g.p,q.dataset.place);sel=k&&!armour[k].free?{gear:k,from:'mine'}:{place:q.dataset.place};paint();return true}
+  const [from,k]=e.dataset.gear.split('/'),again=sel?.gear===k&&sel.from===from&&(performance.now()-gearAt<420||pad.on);gearAt=performance.now();sel={gear:k,from}
+  if(again)handOver();else paint()
+  return true
+ }
+ function handOver(){
+  const {gear:k,from}=sel,c=other()
+  if(from==='rack')return press('draw/'+k)
+  if(c?.at==='chest'&&stowable(k))return press('stow/'+k)
+  if(isArmour(k))press('don/'+k)
+ }
  let last=0
  function pin(k,slot){if(!owns(g.p,k))return note(cargoKeys.includes(k)?'Only tools and supplies go in the quick slots.':'Make one first.');send('belt',{kind:k,slot});g.sound?.play('page',.4)}
  function press(cmd){
@@ -245,6 +287,8 @@ ${grid('pack',5)}</section><section class="iv-side iv-right">${c?storage(c):you(
   if(op==='open'){want=places()[+a]||null;sel=null;early=null;return paint()}
   if(op==='lock'){const c=other();if(c?.mine)act('lock',{locked:!c.locked});return}
   if(op==='make')return send('pack',{kind:a})
+  if(op==='don'){send('wear',{kind:a});g.sound?.play('page',.5);return}
+  if(op==='draw'||op==='stow'){act(op,{key:a});g.sound?.play(op==='draw'?'lift':'set',.7);sel=null;return paint()}
   if(op==='wear'){select(g.p.tool===a?'hands':a);return resume()}
   if(!s)return
   if(op==='less'||op==='more'){amount=min(s[1],max(1,(amount||s[1])+(op==='more'?1:-1)));return paint()}
@@ -258,6 +302,7 @@ ${grid('pack',5)}</section><section class="iv-side iv-right">${c?storage(c):you(
  function key(k){
   if(!open())return false
   if(/^Arrow/.test(k))walking=true
+  if(sel?.gear&&k==='KeyF'){handOver();return true}
   const c=hover&&side(hover.at)?.lay[hover.i]?hover:sel?.at?sel:null,n=c&&sel?.at===c.at&&sel.i===c.i&&amount?amount:undefined
   if(/^Digit[1-8]$/.test(k)){const what=sel?.kit||c&&side(c.at)?.lay[c.i]?.[0];if(what)pin(what,+k[5]-1);return !!what}
   if(!c||!side(c.at)?.lay[c.i])return false
@@ -275,6 +320,7 @@ ${grid('pack',5)}</section><section class="iv-side iv-right">${c?storage(c):you(
    const b=e.target.closest('[data-iv]');if(b){if(!b.disabled)press(b.dataset.iv);return}
    if(e.detail)return
    const c=parse(e.target),kit=e.target.closest('[data-kit]')
+   if(gearClick(e.target))return
    if(kit){sel={kit:kit.dataset.kit};return paint()}
    if(!c)return
    // With a controller a stack is picked up on one square and put down on the next.

@@ -7,6 +7,8 @@ import {roomFor,storesOf} from '../shared/townLife.js'
 import {district} from '../shared/streets.js'
 import {aboard} from '../shared/crewmates.js'
 import {cleanName,keyOf} from './crew.js'
+import {stow,draw,racked} from '../shared/gear.js'
+import {newItem} from '../shared/kit.js'
 
 export const goodsVersion=3
 export function canBuild(w,p,b){
@@ -187,6 +189,7 @@ function leave(w,p,pile){
  if(!pile.id){pile.id=++w.serial;pile.by=p.name;w.province.piles.push(pile)}
 }
 export function spillChest(world,p,b,to,refund){
+ if(racked(b).length)return 'Take the weapons and armour out of the chest first.'
  const {w}=world,pile=loadOf(b.goods)?ground(w,b):null
  if(!pile&&loadOf(b.goods))return noPile
  if(!give(to,refund))return 'Make room for the building materials first.'
@@ -241,6 +244,13 @@ function operate(world,p,a,fail){
  const at=kind=>endpoint(world,p,a,kind,list)
  const missing='That container is no longer available. Move closer and try again.'
  const refused='The owner has not shared this town with you.'
+ // Weapons and armour are not cargo. They go from one owner to the next as they are.
+ if(a.op==='stow'||a.op==='draw'){
+  const chest=at('chest')?.owner;if(!chest)return fail(missing)
+  const error=(a.op==='stow'?stow:draw)(p,chest,a.key);if(error)return fail(error)
+  if(a.op==='draw')newItem(p,a.key)
+  return
+ }
  if(a.op==='open'||a.op==='lock'){
   const chest=at('chest')?.owner
   if(!chest)return fail(missing)

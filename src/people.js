@@ -909,6 +909,8 @@ function pattern(kind) {
 // are shared even when two co-op players equip different tools.
 const fittings = new Map();
 const arms={falchion:{raider:true},claymore:{captain:true},broadsword:{}};
+// What gloves have above the wrist: the stuff, the edge, how wide, how much fur, and which gloves.
+const cuffs={'quilt cuff':[0x85754f,0x9a8a62,.2,0,'quiltMitts'],'hide cuff':[0x5b3b22,0x3c2614,1.5,0,'hideGloves'],'fur cuff':[0x6d5439,0x8d7050,.4,1.1,'furMitts']};
 export function fitting(name) {
   if (!fittings.has(name)) {
     const m = new Tailor({base:0});
@@ -939,6 +941,13 @@ export function fitting(name) {
       for(const s of sides)for(const y of leg?[-9,-25]:[-7,-18])m.oval(gold,s*(leg?7.6:5.2),y,leg?-3.2:-2,.8,.8,.8,6,4);
     }else if(name==='sabaton'){
       for(let i=0;i<4;i++)m.grid(i%2?iron:steel,9,3,(k,j)=>{const a=(.5-k/8)*2.7,r=5.6-.46*i;return [r*sin(a),-3+r*.86*cos(a)-.5*i,-3-3.6*i-2.2*j];});
+    }else if(cuffs[name]){
+      // The cuff of a glove, over the end of the sleeve: it flares towards the elbow.
+      const [paint,edge,flare,fluff]=cuffs[name],n=16,rows=[[-25.5,3.9],[-22,4.5],[-17.5,5.2+flare*.5],[-13,5.7+flare]];
+      m.loft(paint,rows.map(([y,r],j)=>[y,r*(1+.02*sin(j*2.1)),r*.96,-.2]),n,null,false);
+      m.loft(edge,[[-13.6,5.75+flare],[-13.1,6.3+flare+fluff],[-12,6.35+flare+fluff],[-11.6,5.6+flare],[-12.4,5.2+flare]].map(([y,r])=>[y,r,r*.96,-.2]),n,null,false);
+      m.loft(edge,[[-25.8,3.95],[-25.2,4.35+fluff*.5],[-24.3,4.35+fluff*.5],[-23.8,4.1]].map(([y,r])=>[y,r,r*.96,-.2]),n,null,false);
+      if(!fluff)for(let i=0;i<5;i++)m.oval(edge,(5.35+flare*.55)*cos(i*.42-.84),-17.6+i*.0,(5.2+flare*.55)*sin(i*.42-.84),.36,.36,.36,6,4);
     }else if(name==='knuckles'){
       for(let i=0;i<3;i++)m.grid(i%2?iron:steel,9,3,(k,j)=>{const a=(.5-k/8)*2.4;return [4.9*sin(a),-1.2-2.5*i-1.6*j,-(3.9-.25*i)*cos(a)];});
     } else if (name === 'bow') {
@@ -1221,6 +1230,7 @@ export function makePerson(kind, as, aboard, carries) {
   function harnessed(actor,armed){
     bolt('feet',wornOf(actor,'feet')==='greaves',[['greave','calf'],['sabaton','foot']]);
     bolt('hands',wornOf(actor,'hands')==='plates',[['vambrace','elbow'],['knuckles','hand',PI/2]]);
+    for(const k in cuffs)bolt('cuff '+k,wornOf(actor,'hands')===cuffs[k][4],[[k,'elbow']]);
     const name=wornOf(actor,'shield');
     if(buckler.name!==name){left.remove(buckler);buckler=fitting(name);buckler.position.y=-.07;left.add(buckler);if(slung)chest.remove(slung);slung=null;}
     buckler.visible=armed&&shieldOut(actor);

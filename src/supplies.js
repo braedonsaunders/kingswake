@@ -110,6 +110,42 @@ const make={
   }
   b.put('hammer',0,.03,0,1.16,1.27,null,PI/2)
  },
+ // ---- What a workshop makes for itself ------------------------------------------
+ peg(b){
+  // A bundle of turned oak pins, tied in the middle, with the points one way.
+  const spots=[[0,0],...Array.from({length:6},(_,i)=>[.15*cos(i/6*tau),.15*sin(i/6*tau)])]
+  spots.forEach(([x,z],i)=>lathe(b,'oak',[0xc79356,0xb98247,0xd6a566][i%3],x,-.5+.03*sin(i*4),z,[[.0001,0],[.026,.01],[.062,.12],[.066,.8],[.08,.82],[.082,.94],[.06,.985],[.0001,.99]],14))
+  for(const k of [0,1,2])b.cord(Array.from({length:37},(_,i)=>{const a=i/36*tau;return [.235*cos(a),-.03+k*.034+.006*sin(a*2),.235*sin(a)]}),.018,0xcfa968)
+  b.cord([[.05,.0,.24],[.14,.05,.29],[.18,-.06,.3],[.13,-.17,.28]],.016,0xcfa968)
+ },
+ bar(b){
+  // Three billets as they came out of the mould, wider below than above.
+  const billet=(x,y,z,a,c)=>{const m=b.at(x,y,z,a),v=[];for(const f of [-1,1])for(const g of [-1,1])for(const e of [-1,1])v.push([f*(g<0?.5:.44),g*.1,e*(g<0?.17:.115)])
+   const q=(i,l,o,p,s)=>m.face('brass',c,v[i],v[l],v[o],v[p],s);q(1,5,7,3,1);q(4,0,2,6,.8);q(5,4,6,7,.9);q(0,1,3,2,.86);q(3,7,6,2,1.12);q(0,4,5,1,.5)
+   for(const e of sides)m.face('brass',0x5b636b,[-.3,.102,e*.03+.012],[.3,.102,e*.03+.012],[.3,.102,e*.03-.012],[-.3,.102,e*.03-.012])}
+  billet(0,-.24,-.19,.05,0x84a6cf);billet(.02,-.24,.19,-.04,0x7b9bc4);billet(0,-.03,0,.16,0x93b6e0)
+ },
+ leather(b){
+  // Two tanned hides rolled up, and one lying open under them.
+  bolt(b,0,-.2,-.16,.165,1.05,0x7a4a28,.03);bolt(b,.02,-.2,.18,.15,1.0,0x9a6236,-.05)
+  band(b,'canvas',26,(i,e)=>{const t=i/26,a=t*tau,r=e?.62+.07*sin(a*3)+.05*sin(a*5+1):.0;return [[r*cos(a),-.375+.012*sin(a*4),r*.74*sin(a)],[0,1,0],r*cos(a),r*sin(a),0x8a5530,e?1:.9]})
+  for(const [z,x] of [[-.16,-.22],[-.16,.22],[.18,-.2],[.18,.22]])b.cord(Array.from({length:25},(_,i)=>{const a=i/24*tau;return [x,-.2+.178*sin(a),z+.178*cos(a)]}),.014,0x3a2414)
+ },
+ spirit(b){
+  // A stoppered bottle of extract, the green of cut herbs.
+  lathe(b,'brass',0x3f7d5b,0,-.5,0,[[.0001,.03],[.2,.02],[.26,.0],[.285,.05],[.29,.4],[.25,.52],[.12,.61],[.095,.68],[.095,.8],[.12,.82],[.12,.86],[.09,.87]],36)
+  lathe(b,'oak',0xb98a5c,0,.34,0,[[.082,0],[.088,.1],[.072,.15],[.0001,.155]],16)
+  band(b,'canvas',22,(i,e)=>{const a=(i/22-.5)*2.3;return [[.296*sin(a),e?-.08:-.34,.296*cos(a)],[sin(a),0,cos(a)],i/22,e,0xeadfc4]})
+  for(let i=0;i<5;i++){const y=-.29+i*.032,w=.5-.06*(i%2);for(let k=0;k<8;k++){const a=(k/8-.5)*w*2,c=((k+1)/8-.5)*w*2;b.face('plain',0x4a3a26,[.299*sin(a),y,.299*cos(a)],[.299*sin(c),y,.299*cos(c)],[.299*sin(c),y+.009,.299*cos(c)],[.299*sin(a),y+.009,.299*cos(a)])}}
+  b.cord(Array.from({length:25},(_,i)=>{const a=i/24*tau;return [.11*cos(a),.125,.11*sin(a)]}),.014,0x8a2f2a)
+ },
+ ink(b){
+  // A square-shouldered well with a goose quill in it.
+  lathe(b,'brass',0x23303c,0,-.5,0,[[.0001,.02],[.3,.0],[.34,.05],[.34,.26],[.29,.35],[.15,.39],[.135,.46],[.17,.48],[.17,.52],[.12,.53],[.11,.44]],8)
+  lathe(b,'plain',0x0d1016,0,-.06,0,[[.118,0],[.0001,.004]],16)
+  b.tube('lime',0xf0e6cf,[[.0,-.12,.0],[.1,.12,-.01],[.22,.34,-.03],[.33,.5,-.05]],t=>.02-.012*t,8)
+  for(const f of sides)band(b,'canvas',16,(i,e)=>{const t=i/16,x=.07+.27*t,y=.06+.46*t,w=e?f*(.1*sin(Math.min(1,t*1.25)*PI*.86)+.012):0;return [[x-w*.86,y+w*.5,-.02-.03*t],[0,0,1],t,e,0xf6efde,.9+.1*sin(i*2.3)]})
+ },
  tools(b){b.put('saw',-.02,-.03,-.06,0,1.5,null,PI/2);b.put('hatchet',-.22,.02,.05,.5,1.4,null,PI/2);b.put('hammer',.24,.05,.08,-.5,1.35,null,PI/2)}
 }
 export const drawn=k=>Object.hasOwn(make,k)

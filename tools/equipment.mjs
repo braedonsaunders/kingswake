@@ -4,9 +4,10 @@ import {chromium} from 'playwright'
 import {cargoKeys} from '../shared/goods.js'
 import {tools} from '../shared/rules.js'
 import {supplies} from '../shared/kit.js'
+import {armourKeys} from '../shared/armour.js'
 const dir=process.env.OUT||'public/art/gear'
 mkdirSync(dir,{recursive:true})
-const browser=await chromium.launch({channel:'chrome',headless:true})
+const browser=await chromium.launch({channel:'chrome',headless:true,args:['--ignore-gpu-blocklist']})
 try{
  const page=await browser.newPage()
  await page.route('**/blank*',r=>r.fulfill({contentType:'text/html',body:'<body></body>'}))
@@ -14,13 +15,14 @@ try{
  const items=await page.evaluate(async keys=>{
   const {viewport}=await import('/src/viewport.js'),{renderer}=viewport({options:{quality:'medium'},p:{},clean:true})
   const {loadProps}=await import('/src/props.js'),{loadSurfaces}=await import('/src/surfaces.js'),{loadPlants}=await import('/src/foliage.js')
+  const {dressFigures}=await import('/src/figures.js');dressFigures(renderer)
   await Promise.all([loadProps(renderer),loadSurfaces(renderer),loadPlants(renderer)])
   const {turntable}=await import('/src/pack.js')
   const stage=turntable(),output={},c=document.createElement('canvas'),g=c.getContext('2d')
   c.width=c.height=192
   // Once over to call for every picture, then again when they have come.
-  for(const pass of [0,1]){if(pass)await new Promise(r=>setTimeout(r,2500));for(const kind of keys){
-   const canvas=stage.attach(document.body,kind==='steel'?'sword':kind==='oak'?'axe':kind,{steel:kind==='steel',axe:kind==='oak'})
+  for(const pass of [0,1]){if(pass)await new Promise(r=>setTimeout(r,7000));for(const kind of keys){
+   const canvas=stage.attach(document.body,kind==='steel'?'sword':kind==='oak'?'axe':kind,{steel:kind==='steel',axe:kind==='oak'},{look:{sex:'m'}})
    stage.render(.28)
    g.clearRect(0,0,192,192)
    g.imageSmoothingQuality='high'
@@ -30,6 +32,6 @@ try{
    canvas.remove()
   }}
   return output
- },process.env.ONLY?.split(',')||[...tools,...Object.keys(supplies),...cargoKeys,'steel','oak'])
+ },process.env.ONLY?.split(',')||[...tools,...Object.keys(supplies),...cargoKeys,'steel','oak',...armourKeys,'peg','bar','leather','spirit','ink'])
  for(const [key,data] of Object.entries(items))writeFileSync(dir+'/'+key+'.webp',Buffer.from(data,'base64'))
 }finally{await browser.close()}

@@ -5,11 +5,13 @@ import {provision,drawn} from './supplies.js'
 import {makeTool} from './hands.js'
 import {easel} from './easel.js'
 import {dressed,same} from './dress.js'
+import {garment,around} from './garment.js'
+import {isArmour,armour} from '../shared/armour.js'
 import {owns,title} from '../shared/kit.js'
 import './pack.css'
 
 // How far each is tipped towards whoever is looking.
-const laid={gunparts:.76,stew:.55,food:.62,sugar:.62,furs:.9,fish:.95,cloth:.4,tools:1.1,wood:.32,stone:.36,ore:.42,grain:.3}
+const laid={bar:.55,leather:.5,ink:.25,gunparts:.76,stew:.55,food:.62,sugar:.62,furs:.9,fish:.95,cloth:.4,tools:1.1,wood:.32,stone:.36,ore:.42,grain:.3}
 // Things put together from the prop library are framed by hand: every prop shares
 // one buffer, so its box says nothing about its size. [scale, x, y]
 const framed={gunparts:[1.39,0,.01],fish:[1.62,0,.02],food:[1.38,0,.3],furs:[1.25,0,.3],grain:[1.38,-.05,.37],tools:[2.6,0,0]}
@@ -38,6 +40,15 @@ export function turntable(){
     return canvas
    }
    self=null
+   if(isArmour(kind)){
+    const key=kind+(p?.look?.sex||'m');turn.rotation.set(armour[kind].at==='head'?.16:.05,0,0);pivot.clear();host.append(canvas)
+    let m=models.get(key)
+    if(!m){
+     m=new T.Group();models.set(key,m);const o=garment(kind,p?.look?.sex)
+     o.ready.then(()=>{const box=around(o),size=box.getSize(new T.Vector3()),k=1.72/Math.max(size.x*.96,size.y,size.z*.8,.05);o.position.copy(box.getCenter(new T.Vector3())).multiplyScalar(-k);o.scale.setScalar(k);const back=new T.Group();back.rotation.y=Math.PI+.42;back.add(o);m.add(back);m.done=true})
+    }
+    pivot.add(m);return canvas
+   }
    const key=kind+(kind==='musket'&&gear.bayonet?'bayonet':kind==='sword'&&gear.steel?'steel':kind==='axe'&&gear.axe?'oak':'')
    const meal=kitchenItem(kind),isFood=meal||drawn(kind)
    turn.rotation.z=isFood?(kind==='wedge'?-.3:kind==='dressing'?.68:0):-.58
