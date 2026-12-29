@@ -30,8 +30,10 @@ export function makeAnnouncer(g){
  function show(o){
   shown=o
   named.set(plain(o.title),performance.now())
-  el.className=(o.big?'big ':o.aside?'aside ':'')+'on'
-  document.body.classList.toggle('titled',!o.aside)
+  // At the helm the middle of the picture belongs to the ship and the water ahead.
+  const helm=g.mode==='nav'
+  el.className=(helm?'helm ':o.big?'big ':o.aside?'aside ':'')+'on'
+  document.body.classList.toggle('titled',!o.aside&&!helm)
   el.innerHTML=(o.kind?`<small>${o.kind}</small>`:'')+`<h2>${o.title}</h2><i></i>`+(o.line?`<p>${o.line}</p>`:'')+(o.note?`<b>${words(o.note)}</b>`:'')
   until=performance.now()+o.time*1000
  }

@@ -20,7 +20,14 @@
 #landfall.aside>i{margin-left:0;background:linear-gradient(90deg,#f2cd86,transparent)}
 #landfall.aside p{font-size:16px;margin:0}
 #landfall.aside>b{font-size:14px}
-@media(max-height:620px){#landfall{top:max(9%,74px)}#landfall p{font-size:15px}}
+#landfall.helm{left:36px;top:96px;transform:none;text-align:left;width:min(330px,27vw)}
+#landfall.helm::before{inset:-22px -40px -24px -60px;background:radial-gradient(closest-side,rgb(5 12 16/.7),rgb(5 12 16/.46) 55%,transparent)}
+#landfall.helm small{font-size:13px;letter-spacing:.2em;margin-left:0}
+#landfall.helm h2{font-size:clamp(22px,2vw,32px);letter-spacing:.04em}
+#landfall.helm>i{margin:6px 0;background:linear-gradient(90deg,#f2cd86,transparent)}
+#landfall.helm p{font-size:16px;line-height:1.4;margin:0;text-wrap:pretty}
+#landfall.helm>b{font-size:14px;margin-top:4px}
+@media(max-height:620px){#landfall:not(.helm){top:max(9%,74px)}#landfall p{font-size:15px}}
 @media(prefers-reduced-motion:reduce){#landfall,#landfall.on,#landfall.on>i{transition:none}}
 .letter{font:18px/1.62 Lora,Georgia,serif;max-width:36em;color:#f3e7cd;margin:4px 0 18px}
 .letter b{color:#ffd993;font-weight:600}
