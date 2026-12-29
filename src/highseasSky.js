@@ -283,6 +283,10 @@ const sky=weatherGLSL+`
  }
  void main(){
   vec3 d=normalize(ray);
+  // From high up the rim of the lake country lies well below the eye. Bring the
+  // foot of the sky down to it, and leave the top of the sky where it is.
+  float dip=min(.3,max(0.,cameraPosition.y-30.)/34000.);
+  if(d.y<.6)d=normalize(vec3(d.x,(d.y+dip)*.6/(.6+dip),d.z));
   // The entire lower half is covered by the lake or opaque geometry.
   if(submerged>.5){
    gl_FragColor=linearToOutputTexel(vec4(air,1.));
