@@ -99,3 +99,8 @@
  .iv>footer{grid-template-columns:minmax(0,1fr);height:auto}
  .iv-belt{display:none}.iv-detail{grid-template-columns:minmax(0,1fr) auto}
 }
+
+/* A chest that is mostly weapons and armour gives them the room, not its empty squares. */
+.iv.geared .iv-right .iv-grid{height:132px}
+.iv.geared .iv-right .iv-row{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));grid-auto-rows:82px;align-content:start;height:calc(min(346px,100dvh - 388px) - 52px);overflow-x:hidden;overflow-y:auto}
+.iv.geared .iv-right .iv-row .iv-cell{width:auto;height:82px}

@@ -98,7 +98,7 @@ export function nearby(w,p){
  for(const b of v.builds){
   if(Math.abs(b.x-q.x)>3||Math.abs(b.z-q.z)>3||!chestAccess(w,p,b))continue
   const weight=chestSize(b)
-  add('chest',works[b.kind].name,b.goods,pileDistance(q,b),{
+  add('chest',b.label||works[b.kind].name,b.goods,pileDistance(q,b),{
    id:b.id,lay:b.lay,rack:b.rack,mine:chestOwner(b,p),locked:!!b.locked,weight,room:k=>fits(b,k,weight)})
  }
  for(const o of v.piles){

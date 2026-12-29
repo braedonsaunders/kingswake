@@ -186,7 +186,7 @@ ${mine.length>1?`<h4>Your armour</h4><div class="iv-kit">${mine.map(k=>gearCell(
    const k=sel.gear,a=isArmour(k)&&armour[k],at=sel.from,have=at==='rack'?other()?.rack?.[k]:p.gear[k]||a?.free
    if(!have){sel=null;return detail()}
    const grade=at==='rack'?have[0]:a?gradeOf(p,k):+p.gear[k]||1,q=a&&piecePower(k,grade),worn=a&&at!=='rack'&&wornOf(p,a.at)===k,used=at==='rack'?have[1]:p.condition?.[k]
-   const facts=!a?(used!==undefined?'Condition '+used+'%. ':''):a.at==='shield'?`A block takes ${round(q.breath*100)}% of the usual breath. Weight ${q.weight}. `:`Stops ${q.guard}% of a blow and ${q.shot}% of a shot. Warmth ${q.warm}. Weight ${q.weight}. `
+   const facts=!a?(used!==undefined?'Condition '+used+'%. ':''):a.at==='shield'?`A block takes ${round(q.breath*100)}% of the usual breath. Weight ${q.weight}. `:`Stops ${round(q.guard)}% of a blow and ${round(q.shot)}% of a shot. Warmth ${round(q.warm)}. Weight ${q.weight}. `
    const file=picturesOf(k)
    return `${file?`<img class="iv-big" alt="" src="/art/gear/${file}.webp">`:''}<div class="iv-what"><b>${['','','Fine ','Masterwork '][grade]||''}${grade>1?gearName(k).toLowerCase():gearName(k)}</b><p>${facts}${a?a.desc:toolUse[k]?.[1]||''}</p></div><div class="iv-do"><span>${a&&at!=='rack'&&!(a.free&&worn)?`<button class="iv-act" data-iv="don/${k}">${worn?'Take off':'Put on'}</button>`:''}${at==='rack'?`<button class="iv-act" data-iv="draw/${k}" ${p.gear[k]?'disabled':''}>Take${key('F')}</button>`:other()?.at==='chest'&&stowable(k)?`<button class="iv-act" data-iv="stow/${k}" ${other().rack?.[k]?'disabled':''}>Put in${key('F')}</button>`:''}</span>${at==='rack'&&p.gear[k]?'<small>You have one of these already</small>':''}</div>`
   }
@@ -202,13 +202,13 @@ ${mine.length>1?`<h4>Your armour</h4><div class="iv-kit">${mine.map(k=>gearCell(
   if(!open())return
   const c=other();if(want&&!c){want=null;sel=null}
   const keep=[...root.querySelectorAll('.iv-grid')].map(e=>[e.dataset.grid,e.scrollTop]),focus=document.activeElement?.dataset?.cell,typing=document.activeElement?.matches?.('.iv-find input')
-  root.classList.toggle('racked',c?.at==='chest');const slid=[...root.querySelectorAll('.iv-row')].map(e=>[e.dataset.strip,e.scrollLeft])
+  root.classList.toggle('racked',c?.at==='chest');root.classList.toggle('geared',c?.at==='chest'&&racked(c).length>7);const slid=[...root.querySelectorAll('.iv-row')].map(e=>[e.dataset.strip,e.scrollLeft,e.scrollTop])
   root.innerHTML=`<section class="iv-side"><header><h3>Inventory</h3><span class="iv-gold">${icon('gold')}<b>${g.p.gold}</b></span></header>
 <div class="iv-bar">${load()}<label class="iv-find">${sign('find')}<input type="text" value="${esc(find)}" placeholder="Search" aria-label="Search" maxlength="20"></label>${tool('sort/pack','sort','Sort')}${tool('drop','drop','Drop the chosen stack',!(sel?.at==='pack'&&side('pack').lay[sel.i]))}${tool('all/pack','give',c?'Put everything in':'Open a chest or a store first',!c||c.at==='loot')}</div>
 ${grid('pack',5)}${c?.at==='chest'?strip('mine',gearOf(g.p),'Your weapons and armour','You have no weapons or armour of your own'):''}</section><section class="iv-side iv-right">${c?storage(c):you()}</section>
 <footer><div class="iv-detail">${detail()}</div><div class="iv-belt" id="edit-belt">${beltSlots(g.p,true)}</div></footer>`
   for(const [k,y] of keep){const e=root.querySelector(`[data-grid="${k}"]`);if(e)e.scrollTop=y}
-  for(const [k,x] of slid){const e=root.querySelector(`[data-strip="${k}"]`);if(e)e.scrollLeft=x}
+  for(const [k,x,y] of slid){const e=root.querySelector(`[data-strip="${k}"]`);if(e){e.scrollLeft=x;e.scrollTop=y}}
   if(typing){const i=root.querySelector('.iv-find input');i.focus();i.setSelectionRange(99,99)}else if(focus&&(pad.on||walking))root.querySelector(`[data-cell="${focus}"]`)?.focus({preventScroll:true})
   const host=root.querySelector('#turntable');if(host){dial??=turntable();const s=sel?.kit||sel&&sel.at&&side(sel.at)?.lay[sel.i]?.[0]||'me';dial.attach(host,s,g.p.gear,g.p,eldest(g.players,g.p));dial.render(g.clock)}
   drawn=stamp()

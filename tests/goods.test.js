@@ -300,3 +300,25 @@ test('1,000 randomized actions conserve every stack and crown across two players
  }
  assert.ok(transfers>100&&chests>30&&piles>10,[transfers,chests,piles].join(', '))
 })
+
+test('weapons and armour go into a chest as good and as worn as they were, and come out for somebody else',()=>{
+ const {world,w,a,b,left,act,stand,heard}=lake(),box=chest(w,a,left),{id}=box
+ stand(a,left);stand(b,left)
+ Object.assign(a.gear,{musket:2,coat:3,bow:1});a.condition={musket:61};a.worn={body:'coat'};a.belt[2]='musket';a.tool='musket'
+ act(a,'stow',{id,key:'musket'});act(a,'stow',{id,key:'coat'})
+ assert.deepEqual(box.rack,{musket:[2,61],coat:[3]})
+ assert.ok(!a.gear.musket&&!a.gear.coat);assert.equal(a.worn.body,null);assert.ok(!a.belt.includes('musket'));assert.equal(a.tool,'hands')
+ assert.deepEqual(nearby(w,a).find(o=>o.at==='chest').rack,box.rack)
+ // One of a kind, only real things, and nothing that everybody has.
+ a.gear.musket=1;act(a,'stow',{id,key:'musket'});assert.match(heard.at(-1).text,/one of those in there/);assert.equal(a.gear.musket,1);delete a.gear.musket
+ for(const key of ['buckler','__proto__','wood',null,'heater']){act(a,'stow',{id,key});assert.deepEqual(Object.keys(box.rack),['musket','coat'])}
+ // It is a chest like any other: who may open it may take from it.
+ act(a,'share',{hold:left.id,name:b.name});act(a,'lock',{id,locked:true});act(b,'draw',{id,key:'musket'});assert.ok(!b.gear.musket)
+ act(a,'lock',{id,locked:false});act(b,'draw',{id,key:'musket'});assert.equal(b.gear.musket,2);assert.equal(b.condition.musket,61)
+ act(b,'draw',{id,key:'musket'});assert.match(heard.at(-1).text,/already took/)
+ const back=new World(JSON.parse(JSON.stringify(world.save()))),kept=back.w.province.builds.find(q=>q.id===id);assert.deepEqual(kept.rack,{coat:[3]})
+ // It cannot be taken down with somebody's armour in it.
+ world.action(a,{type:'expedition',op:'salvage',id});assert.ok(w.province.builds.includes(box));assert.match(heard.at(-1).text,/weapons and armour/i)
+ act(a,'draw',{id,key:'coat'});assert.equal(a.gear.coat,3);assert.equal(box.rack,undefined)
+ world.action(a,{type:'expedition',op:'salvage',id});assert.ok(!w.province.builds.includes(box))
+})

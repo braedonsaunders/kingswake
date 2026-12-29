@@ -35,7 +35,7 @@ export async function voyage(name,setup,{width=1440,height=860,quality='balanced
  writeFileSync(data+'/lake.json',JSON.stringify(world.save()))
  const server=spawn(process.execPath,process.env.BUILT?[process.env.BUILT+'/server/index.js']:['server/index.js','--dev'],{env:{...process.env,...(process.env.BUILT?{KINGSWAKE_BUILD:process.env.BUILT+'/dist'}:{}),PORT:'0',KINGSWAKE_DATA:data},stdio:['ignore','pipe','inherit']})
  // A run that is cut short must not leave its server behind.
- for(const sig of ['SIGTERM','SIGINT'])process.once(sig,()=>{server.kill();setTimeout(()=>process.exit(143),1500).unref()})
+ for(const sig of ['SIGTERM','SIGINT','SIGALRM'])process.once(sig,()=>{server.kill();setTimeout(()=>process.exit(143),1500).unref()})
  process.once('exit',()=>server.kill())
  let line=''
  while(!/listening on \d+/.test(line))line+=String((await once(server.stdout,'data',{signal:AbortSignal.timeout(20000)}))[0])
@@ -127,7 +127,11 @@ export async function voyage(name,setup,{width=1440,height=860,quality='balanced
   async close(){await browser.close();server.kill();await Promise.race([once(server,'close'),wait(3000)]);rmSync(data,{recursive:true,force:true})}
  }
  try{
-  await until(o=>o.mode==='play'||o.mode==='nav',90000)
+  // A save from a lake that has been played may open with what happened meanwhile.
+  for(let end=Date.now()+90000;!['play','nav'].includes((await state()).mode);await wait(300)){
+   if(Date.now()>end)throw Error('Never began: '+(await state()).mode)
+   if(await frame.evaluate(()=>/While you were away/.test(document.querySelector('#dialog')?.textContent||'')))await page.keyboard.press('Escape')
+  }
   if(!await frame.evaluate(()=>!!document.pointerLockElement))await page.mouse.click(width/2,height/2)
   await wait(500)
  }catch(e){await v.snap('failed');await v.close();throw e}
