@@ -135,7 +135,11 @@ export function createQuests(g,api){
    const b=state();if(b.track)api.send('quest',{id:b.track,op:'track',rev:b.rev})
    api.send('realm',{op:'track',at:g.p.district,rev:g.w.realm?.rev,key:arg});g.lakePin=null;g.hunt='';g.shorePin=null;g.picked=true;api.note('Following  ·  '+(errands().find(o=>o.realm===arg)?.title||'the crown'));return
   }
-  if(cmd==='pin'){const o=errands().find(o=>o.id===selected);g.lakePin=g.lakePin?.name===o?.pin?.name?null:o?.pin||null}
+  // What is put on the chart is what the corner of the screen is about from then on.
+  if(cmd==='pin'){
+   const o=errands().find(o=>o.id===selected);g.lakePin=g.lakePin?.name===o?.pin?.name?null:o?.pin||null
+   if(g.lakePin){const b=state();if(b.track)api.send('quest',{id:b.track,op:'track',rev:b.rev});g.hunt='';g.shorePin=null;g.picked=false}
+  }
   if(['choose','track','abandon','stay'].includes(cmd)){
    if(g.p.justice?.until>g.w.time)return api.note('Wait until the watch releases you.')
    const rev=Number(root.dataset.rev)
@@ -303,15 +307,15 @@ export function createQuests(g,api){
  // with a face, the end of a pier does not. role: whose page, or null for a place.
  let seen={at:-9,list:[]}
  const later=new Set()
- // Somebody who has come up with a slate in their hands is not put off until the
- // boat has sailed, nor because they were told no a minute ago.
- const inPerson=e=>g.questFolk?.of(e)?.actor
+ // Somebody standing there with a story to tell is not put off until the boat
+ // has sailed. The journal says to go up and talk to them, and so one can.
+ const inPerson=e=>e.spot.who||g.questFolk?.of(e)?.actor
  function ready(role=null){
   if(g.clock-seen.at>.3){
    const b=state()
    seen={at:g.clock,list:g.p?.justice?.level||g.p?.hp<=0?[]:pages().Nearby.filter(e=>e.spot.here&&!(g.first?.step===1&&!e.record&&!inPerson(e))&&(e.spot.port!=='field'||e.record&&b.track===e.id&&e.page.choices.some(c=>!requirement(g.w,player(),e,c)))&&(e.spot.role!=='road'||!impediment(g.w,player(),e.spot)))}
   }
-  return seen.list.find(e=>(e.spot.who?e.spot.role:null)===role&&(e.record||!later.has(e.id)||inPerson(e))&&(!g.questFolk||g.questFolk.near(e)))
+  return seen.list.find(e=>(e.spot.who?e.spot.role:null)===role&&(e.record||!later.has(e.id)||g.questFolk?.of(e)?.actor)&&(!g.questFolk||g.questFolk.near(e)))
  }
  // What it costs is only fair to say. What comes of it is not known yet.
  const offer=c=>c.cost?'Costs '+rewardText(c.cost):''
@@ -360,6 +364,6 @@ export function createQuests(g,api){
  function bed(){const id=bedHere();return id&&(g.p.hp<100||g.p.food<90)&&!impediment(g.w,{...player(),tool:'hands'},position(current()+'.inn'))?id:null}
  const sleep=id=>{api.stow?.();setTimeout(()=>api.send('quest',{id,op:'stay',rev:state().rev}),180)}
  // Who in this town could do with a hand, for anybody who asks at the bar.
- const leads=()=>pages().Nearby.filter(e=>!e.record&&e.page.at!=='field').map(e=>{const {who,name,area}=e.spot,one=g.questFolk?.of(e);return {title:e.story.title,who:who?.name||one?.name||'',where:who||one?area:name}})
+ const leads=()=>pages().Nearby.filter(e=>!e.record&&e.page.at!=='field').map(e=>{const {who,name,area}=e.spot,one=g.questFolk?.of(e);return {title:e.story.title,who:who?.name||one?.name||'',where:who||one?area:name,at:one?.at||e.spot}})
  return {current:currently,why:whyNot,settle,read:key=>{const e=currently(key);if(e)talk(e)},open,refresh,guide,state,pinned:()=>!!state().track,ready,talk,bed,sleep,leads,kindnesses:()=>pages().Resolved.length}
 }

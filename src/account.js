@@ -67,6 +67,8 @@ export function makeAccount({btn,changed,go,wake}){
   ready(){
    const f=$('who');if(!f)return
    row();f.onsubmit=e=>{e.preventDefault();enter()}
+   // What was wrong with it stops being true as soon as somebody types.
+   f.oninput=()=>{const p=$('who-says');if(p?.textContent){p.textContent='';f.classList.remove('no');for(const i of f.querySelectorAll('input'))i.removeAttribute('aria-invalid')}}
    $('peek').onclick=()=>{const p=$('pass'),on=p.type==='password';p.type=on?'text':'password';$('peek').textContent=on?'Hide':'Show';$('peek').setAttribute('aria-pressed',on);p.focus()}
    if(matchMedia('(pointer:fine)').matches)(side==='in'&&$('name').value?$('pass'):$('name')).focus({preventScroll:true})
   },

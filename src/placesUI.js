@@ -15,7 +15,7 @@ export function makeAnnouncer(g){
  document.body.append(el)
  const queue=[],seen=new Map(),named=new Map()
  const plain=t=>t.toLowerCase().replace(/^the /,'').replace(/[^a-z]/g,'')
- let until=0,here,since=0
+ let until=0,here,since=0,rested=0
  function say(title,line='',{kind='',big=false,time=0,note='',now=false,spot=false,urgent=false,aside=false}={}){
   // Some things will not wait for the end of a sentence.
   if(now){queue.length=0;until=0}
@@ -111,13 +111,16 @@ export function makeAnnouncer(g){
   if(pressing>0)queue.unshift(...queue.splice(pressing,1))
   if(busy&&!(shown?.urgent)&&!(pressing>=0)){if(el.classList.contains('on')){el.classList.remove('on');document.body.classList.remove('titled');until=performance.now()+900}shown=null;return}
   visit()
-  const quiet=g.opening?.quiet||g.first?.hush||g.sound?.talking||g.mode==='dialog'||g.mode==='nav'&&(g.desk||g.charted?.())||g.mode==='loading'||g.mode==='menu'||g.mode==='survey'||g.clean||document.body.classList.contains('asleep')
+  // Not over a page somebody is reading, and not over a dog with a hand on its head.
+  const quiet=g.dogs?.state()?.petting||g.mode==='nav'&&document.getElementById('navy')?.className===''||g.opening?.quiet||g.first?.hush||g.sound?.talking||g.mode==='dialog'||g.mode==='nav'&&(g.desk||g.charted?.())||g.mode==='loading'||g.mode==='menu'||g.mode==='survey'||g.clean||document.body.classList.contains('asleep')
   el.hidden=quiet
   if(queue[0]?.kind===kinds.bay&&g.townAt?.())queue.shift()
   if(quiet){if(until)until+=16;return}
   if(performance.now()<until)return
-  if(el.classList.contains('on')){el.classList.remove('on');document.body.classList.remove('titled');until=performance.now()+(queue[0]?.urgent?200:700);shown=null;return}
-  if(queue.length&&(!busy||queue[0].urgent))show(queue.shift())
+  if(el.classList.contains('on')){el.classList.remove('on');document.body.classList.remove('titled');until=performance.now()+(queue[0]?.urgent?200:700);rested=performance.now()+9000;shown=null;return}
+  // What was picked up at the next table can wait until the last thing has been read.
+  const next=queue.findIndex(o=>!o.aside||performance.now()>rested)
+  if(next>=0&&(!busy||queue[next].urgent))show(queue.splice(next,1)[0])
  }
  return {say,event,update,hearsaid}
 }
