@@ -540,7 +540,7 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
  function editName(e){
   if(e.target===get('name')){
    draft.name=e.target.value.trim()
-   set('invoice',invoice(ship(),draft,carried(g.p),g.w.workshop))
+   set('invoice',invoice(ship(),draft,carried(g.p),g.w.workshop,port(departure)))
    set('launch',launch(ship(),draft,departure,havens(),lock,g.p.gold,g.w.workshop))
   }
  }

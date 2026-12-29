@@ -35,7 +35,9 @@ test('only a visible wreck, struck ship, echo or shore can take the use key',()=
  assert.equal(prompt({g:echo(-35)}).op,'echo')
  assert.equal(prompt({g:echo(10)}),undefined)
  assert.equal(prompt({s:{...s,speed:17},chart:{...chart,water:(x,z)=>z>-30}}),undefined)
- assert.equal(prompt({chart:{...chart,water:(x,z)=>z>-30}}).text,'Go ashore · 43 m')
+ assert.equal(prompt({chart:{...chart,water:(x,z)=>z>-30}}).text,'Go ashore at Sandy Island · 43 m')
+ assert.equal(prompt({putting:true,chart:{...chart,water:(x,z)=>z>-30}}).text,'Going ashore at Sandy Island · 43 m')
+ assert.equal(prompt({port:{x:0,z:-200,name:'West Reach'},chart:{...chart,water:(x,z)=>z>-30}}).text,'Go ashore at West Reach · 43 m')
  assert.equal(prompt({chart:{...chart,water:(x,z)=>z<1}}),undefined)
 })
 test('boarding a steamer is close, hailing takes aim, and a whistle still reaches farther',()=>{
@@ -46,6 +48,7 @@ test('boarding a steamer is close, hailing takes aim, and a whistle still reache
  assert.equal(visible(false),null)
  assert.equal(visible(true),ship)
  ship.at.z=-155
+ assert.equal(visible(true),null)
  assert.equal(visible(true),null)
  ship.at.z=20
  assert.equal(visible(true),null)

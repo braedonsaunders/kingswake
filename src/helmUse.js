@@ -5,6 +5,8 @@ import {Vector3} from 'three'
 import {range,grapple,beach} from '../shared/navy.js'
 import {district} from '../shared/streets.js'
 import {walled} from './sightline.js'
+import {placeAt} from '../shared/places.js'
+import {holdAt} from '../shared/holds.js'
 const {sin,cos,abs,hypot,PI}=Math
 const eye=new Vector3()
 export const helmRange={hail:36,steam:70,whistle:95,echo:38,beach:43,board:grapple,salvage:42,approach:110}
@@ -31,13 +33,22 @@ export function looking(s,camera,chart,yaw){
  }
 }
 export const labelled=(text,d)=>d>40?text+' · '+Math.round(d)+' m':text
+export const ashoreLabel=(where,putting=false)=>(putting?'Going ashore':'Go ashore')+(where?' at '+where:'')
+export function landingName(g,chart,q,port){
+ const hold=holdAt(g?.w?.province||{},q.x,q.z)
+ if(hold?.name)return hold.name
+ if(port?.name&&range(q,port)<600)return port.name
+ const near=chart?.nearest?.(q.x,q.z)
+ if(near?.name&&range(q,near)<600)return near.name
+ return placeAt(q.x,q.z)?.name||''
+}
 export function shoreAhead(s,chart,yaw,look){
  // The server samples along 40 spokes. Give the nearest dry sample in
  // front of us priority, even while looking back from the stern.
  const mid=Math.round(yaw*20/PI)
  for(const d of [14,27,helmRange.beach])for(const n of [0,-1,1,-2,2,-3,3]){
   const a=(mid+n)*PI/20,q={x:s.x+d*sin(a),z:s.z-d*cos(a)}
-  if(!chart.water(q.x,q.z)&&isFinite(look(q,d+.01,Math.max(.5,chart.height(q.x,q.z)),31)))return d
+  if(!chart.water(q.x,q.z)&&isFinite(look(q,d+.01,Math.max(.5,chart.height(q.x,q.z)),31)))return {d,x:q.x,z:q.z}
  }
 }
 // Keep the target with the prompt. An input sampled between redraws must
@@ -72,9 +83,9 @@ export function helmPrompt({g,s,chart,camera,yaw,port,foe,wreck,beaten,captain,p
   }
   if(!options.length&&!s.fire&&!s.board&&abs(s.speed)<=1.4){
    if(danger>=300&&iceLanding(chart,s))return {op:'land',text:putting?'Stopping to lower the ladder':'Step onto the ice'}
-   const d=shoreAhead(s,chart,yaw,look)
-   if(d&&danger>=300)return {op:'land',text:labelled(putting?'Going ashore':'Go ashore',d)}
-   if(d&&foe&&beach(chart,s))return {op:'chased',text:'Shake off '+foe.name.replace(/^The /,'the ')+' to go ashore',id:foe.id}
+   const hit=shoreAhead(s,chart,yaw,look)
+   if(hit&&danger>=300)return {op:'land',text:labelled(ashoreLabel(landingName(g,chart,hit,port),putting),hit.d)}
+   if(hit&&foe&&beach(chart,s))return {op:'chased',text:'Shake off '+foe.name.replace(/^The /,'the ')+' to go ashore',id:foe.id}
   }
  }
  return options.sort((a,b)=>a.score-b.score)[0]
