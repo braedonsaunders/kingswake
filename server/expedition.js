@@ -159,16 +159,20 @@ export function expedition(world,p,a){
    else if(b.done)land.felled[n.id]=world.w.time+180
    else delete land.felled[n.id]
   }
-  return world.msg(plans[b.kind].name+(b.done?' dismantled':' withdrawn')+' · Supplies returned','build')
+  return world.msg((b.block?'Foundation':plans[b.kind].name)+(b.done?' dismantled':' withdrawn')+' · Supplies returned','build')
  }
  if(a.op==='plan'){
   if(typeof a.kind!=='string'||!Object.hasOwn(plans,a.kind)||![a.x,a.z,a.r].every(Number.isFinite)||distance(q,a)>43)return
   const b={id:world.w.serial+1,kind:a.kind,x:Math.round(a.x*2)/2,z:Math.round(a.z*2)/2,r:Math.abs(Math.round(a.r))%4,owner:p.id,paid:{},count:0,done:false}
   if(chestSize(b))Object.assign(b,{goods:emptyGoods(),lay:[],locked:false,by:p.name})
-  if(a.trestle===true){
+  if(a.block===true&&b.kind==='deck'){
+   b.block=true;b.rise=Number.isFinite(a.rise)?Math.max(0,Math.min(10,Math.round(a.rise))):0
+  }else if(a.trestle===true){
    b.trestle=true;b.rise=Number.isFinite(a.rise)?Math.max(0,Math.min(16,Math.round(a.rise))):0
   }
-  tieFloor(b,land.builds,a.tie)
+  if(b.kind==='deck'&&a.grid===true)b.grid=true
+  if(!tieFloor(b,land.builds,a.tie)&&b.grid&&(a.tie!=null||b.x%3||b.z%3))return notify('The foundation changed. Aim again.')
+  delete b.grid
   if(!canBuild(world.w,p,b))return notify('The owner has not shared this town with you.')
   const error=outpostError(land,chart,b)
   if(error)return notify(error)
@@ -184,7 +188,7 @@ export function expedition(world,p,a){
   land.builds.push(b);world.w.serial++
   // A fire needs no crew. It is lit, and the place exists.
   if(b.kind==='camp'){b.paid={...b.cost};pay(p,b.cost);b.count=b.total;b.done=true;return found(world,p,b)}
-  return world.msg(p.name+' planned a '+plans[b.kind].name.toLowerCase()+''+(holdAt(land,b.x,b.z)?' in '+holdAt(land,b.x,b.z).name:' near '+chart.nearest(q.x,q.z).name),'build')
+  return world.msg(p.name+' planned a '+(b.block?'Foundation':plans[b.kind].name).toLowerCase()+''+(holdAt(land,b.x,b.z)?' in '+holdAt(land,b.x,b.z).name:' near '+chart.nearest(q.x,q.z).name),'build')
  }
  if(a.op==='haul'){
   // A hand on the edge is where the swimmer says it is, if that is a stroke or

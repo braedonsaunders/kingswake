@@ -1,5 +1,5 @@
 import {homes, homeFloor} from './homes.js'
-import {pieces,pieceHeight,pieceFloor} from './carpentry.js'
+import {pieces,survey,pieceFloor} from './carpentry.js'
 import {works,isWork,lie,moorage,jettyCost,wharfFloor,onStaging,isPier} from './works.js'
 
 // Coordinates in a plan's local frame. Front is positive Z. Matching quarter
@@ -32,19 +32,32 @@ function groundTop(b,t,w,d){
 }
 // Both the price and the cut list are computed on the server. The client
 // sends only its intended rise and site, never a proposed cost or post depth.
+const buried="Ground above this floor. Dig here or raise the first foundation."
 export function footing(b,t,plan){
  const {w,d,cost}=plan
  if(b.kind==='wall')return {y:t.height(b.x,b.z),cost}
- if(!b.trestle&&pieces[b.kind])return {y:pieceHeight(t,b),cost}
+ if(!b.trestle&&pieces[b.kind]){
+  const {low,high,y:top}=survey(t,b)
+  const tied=Number.isFinite(b.datum)
+  const y=tied?b.datum:top+(b.block?.3+(b.rise||0)*.5:0)
+  const site={y,cost,tied}
+  if(b.block){
+   site.baseDepth=Math.max(.75,Math.ceil((y-low+.28)*4)/4)
+   site.cost={wood:2,stone:3+Math.ceil(site.baseDepth*2)}
+   if(site.baseDepth>6)site.error='Foundation deeper than 6 m. Use a trestle here.'
+  }
+  if(tied&&y<high+.065)site.error=buried
+  return site
+ }
  if(isPier(b.kind)){const m=moorage(b,t);return {...m,cost:jettyCost(b,m.jetty||0)}}
  if(isWork(b.kind)&&!works[b.kind].floor){
   const {low,high,y}=lie(b,t),rough=high-low
   return {y,cost,error:rough>(b.kind==='garden'?2.6:b.kind==='lamp'?1.4:1.7)?'Too uneven. Level it with the spade, or try close by.':''}
  }
- const high=groundTop(b,t,w,d)
+ const high=pieces[b.kind]?survey(t,b).high:groundTop(b,t,w,d)
  const rise=b.trestle?Math.min(16,Math.max(0,Math.round(b.rise||0))):0
  const base=(33+20*Math.max(0,Math.ceil((high*100-25)/20))+rise*50)/100
- const tied=b.trestle&&Number.isFinite(b.datum)&&b.datum>=high+.065&&b.datum>=.3
+ const tied=b.trestle&&Number.isFinite(b.datum)
  const y=tied?b.datum:base
  const door=doorway(b,.22),entry=y-Math.max(-.55,t.height(door.x,door.z))
  const steps=pieces[b.kind]||entry<=.45?0:Math.min(6,Math.ceil(entry/.24))
@@ -60,7 +73,7 @@ export function footing(b,t,plan){
   length+=depth
  }
  const tallest=Math.max(...posts)
- const error=tallest>18?'Piles exceed 18 m. Lower the floor or move inland.':''
+ const error=tied&&y<high+.065?buried:tallest>18?'Piles exceed 18 m. Lower the floor or move inland.':''
  return {y,tied:!!tied,cost:{...cost,wood:(cost.wood||0)+1+Math.ceil(length/6)},posts,rise,...approach,error}
 }
 export function approachFloor(b,x,z){
@@ -80,7 +93,7 @@ export function hitsPost(b,x,y,z,pad=.16){
 // Tie a trestle bay to a neighbouring floor, even when the rock below
 // drops away. The server resolves the plan ID and remeasures every pile.
 export function tieFloor(b,builds,id){
- if(!b.trestle||!supportsStilts(b.kind)||b.rise||!Number.isInteger(id))return false
+ if((b.kind!=='deck'&&(!b.trestle||b.rise))||!supportsStilts(b.kind)||!Number.isInteger(id))return false
  const other=builds.find(e=>e.id===id)
  if(!other||!Number.isFinite(other.y)||other.kind==='wall'||!pieces[other.kind]&&!homes[other.kind])return false
  const dimensions=o=>{
@@ -89,8 +102,27 @@ export function tieFloor(b,builds,id){
  }
  const [w,d]=dimensions(b),[u,v]=dimensions(other)
  const dx=Math.abs(b.x-other.x),dz=Math.abs(b.z-other.z)
- if(!(Math.abs(dx-(u+w)/2)<.02&&dz<.02||Math.abs(dz-(v+d)/2)<.02&&dx<.02))return false
+ const aligned=b.grid&&b.kind==='deck'&&other.kind==='deck'&&dx%3===0&&dz%3===0&&Math.max(dx,dz)<=9
+ if(!aligned&&!(Math.abs(dx-(u+w)/2)<.02&&dz<.02||Math.abs(dz-(v+d)/2)<.02&&dx<.02))return false
  b.tie=id
  b.datum=other.y
  return true
+}
+
+// World cells have 3 m centres. Continue an older or free-placed floor on
+// its own lattice, even across an empty bay. Blueprints count immediately.
+export function gridBay(b,builds,preferred){
+ b.grid=true
+ let anchor,best=Infinity
+ for(const q of builds){
+  if(q.kind!=='deck'||Math.max(Math.abs(q.x-b.x),Math.abs(q.z-b.z))>=10.5)continue
+  const d=(q.x-b.x)**2+(q.z-b.z)**2
+  if(q.id===preferred){anchor=q;break}
+  if(d<best){best=d;anchor=q}
+ }
+ const cell=(x,origin=0)=>origin+Math.round((x-origin)/3)*3
+ b.x=cell(b.x,anchor?.x)
+ b.z=cell(b.z,anchor?.z)
+ if(anchor)tieFloor(b,builds,anchor.id)
+ return b
 }

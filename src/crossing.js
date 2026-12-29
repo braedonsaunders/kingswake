@@ -496,7 +496,7 @@ export async function crossing(g,view,api){
   if(log)prompt=w.time-log.at<settleTime?'Stand clear':p.tool==='axe'?'Fallen trunk · Hold to split':'<span class="aside">Fallen trunk · '+reach(p,'axe')+'</span>'
   if(p.tool==='shovel')prompt='<kbd>R</kbd> '+strokes[g.stroke].name+' &nbsp; <kbd>[</kbd> '+(brushAt(g.stroke,g.width).r*2).toFixed(2)+' m <kbd>]</kbd> &nbsp; '+(pad.on?cap('RT')+' Dig &nbsp; '+cap('LT')+' Fill':'Left dig &nbsp; Right fill')
   const b=boating?null:underMallet(v.builds,q)
-  if(b)prompt=plans[b.kind].name+' · '+b.count+'/'+b.total+(b.short?' · Needs '+b.short:' · Use mallet')
+  if(b)prompt=(b.block?'Foundation':plans[b.kind].name)+' · '+b.count+'/'+b.total+(b.short?' · Needs '+b.short:' · Use mallet')
   if(site&&v.encounters?.[site.id]?.cleared)prompt='Recover the chest by the fire'
   if(danger)prompt=armedTool(p.tool)?'':'<span class="warn">'+(pad.on?cap('RT')+' Draw your sword':'<kbd>Click</kbd> Draw your sword')+'</span>'
   const now=offer(danger)

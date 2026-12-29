@@ -31,8 +31,8 @@ const dx=[0,1,0,-1],dz=[1,0,-1,0]
 const side=(u,v)=>abs(u)>abs(v)?u>0?1:3:v>0?0:2
 // Looking along the edge of a deck extends the floor, even over a drop
 // where a ray down to the ground would land far beyond the next bay.
-export function extension(builds,{origin:o,direction:d}){
- let best=null,limit=10
+export function extension(builds,{origin:o,direction:d},reach=10){
+ let best=null,limit=reach
  if(d.y>=-.025)return
  for(const b of builds){
   if(b.kind!=='deck')continue
@@ -40,7 +40,7 @@ export function extension(builds,{origin:o,direction:d}){
   if(t<0||t>=limit)continue
   const x=o.x+t*d.x-b.x,z=o.z+t*d.z-b.z,r=side(x,z)
   const distance=max(abs(x),abs(z))
-  if(distance<.91||distance>2.45||min(abs(x),abs(z))>1.55)continue
+  if(distance<.78||distance>=4.5||min(abs(x),abs(z))>1.5)continue
   const u=b.x+dx[r]*3,v=b.z+dz[r]*3
   if(builds.some(k=>k.kind==='deck'&&k.x===u&&k.z===v))continue
   best={x:u,z:v,id:b.id};limit=t

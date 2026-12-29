@@ -141,10 +141,10 @@ class Workshop {
   }
 }
 
-function platform(s, { w, d }) {
+function platform(s, { w, d }, solid) {
   const run = w / 2 - .25, span = d / 2 - .25;
   for (const sign of sides) {
-    for (const z of [-span, span]) {
+    if (!solid) for (const z of [-span, span]) {
       const x = sign * run;
       s.upright(x, z, -frame.pileLength, -.27, .185, tar);
       s.band(x, -.36, z, .197, .055, .197);
@@ -421,16 +421,17 @@ function trophy(s) {
 const builders = { canopy, window: windowWall, arch, rail, trophy };
 const masters = new Map();
 
-export function makePiece(kind) {
+export function makePiece(kind, solid=false) {
+  const key=solid?kind+"Block":kind;
   if (!Object.hasOwn(pieces, kind)) return new T.Group();
-  if (!masters.has(kind)) {
+  if (!masters.has(key)) {
     if (!wood.map) oakFinish(wood);
     const shop = new Workshop();
-    platform(shop, pieces[kind]);
+    platform(shop, pieces[kind], solid);
     builders[kind]?.(shop);
-    masters.set(kind, shop.finish(kind));
+    masters.set(key, shop.finish(kind));
   }
-  return masters.get(kind).clone();
+  return masters.get(key).clone();
 }
 
 // Panel work uses the same mortised stock and grain as the original pier.

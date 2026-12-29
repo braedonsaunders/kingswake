@@ -33,7 +33,8 @@ export function nudge(g,dir){
  const s=g.survey,p=s.pin
  if(!p||p.id!=null)return
  const r=(Math.round(g.walker.yaw*2/Math.PI)+dir)&3
- p.x+=[0,.5,0,-.5][r];p.z+=[-.5,0,.5,0][r]
+ const step=s.snap&&s.kind==='deck'?3:.5
+ p.x+=[0,step,0,-step][r];p.z+=[-step,0,step,0][r]
  delete p.tie
  s.ghost=null
 }
@@ -96,11 +97,12 @@ export function buildHUD(g,write,stock,pad){
  const tone=style&&(style==='paint'?paints:materials)[h[style]][0]
  const turn=!group||['stairs','parquet','pine','gable','shed'].includes(h.kind)
  const supports=!group&&supportsStilts(s.kind)
+ const adjustable=s.trestle||h?.kind==='block'
  const status=s.error==='Already fitted'?'fitted':s.error?'blocked':'ready'
  if(el.dataset.status!==status)el.dataset.status=status
  const detail=[tone,!group&&s.kind==='harbour'&&s.site?.span&&'Berth up to '+s.site.span+' m',group==='edge'&&(h.level?'Upper':'Ground'),turn&&s.r*90+'°',
-  !group&&(s.site?.tied?'Level matched':s.snapped?'Snapped':!s.snap?'Free placement':''),
-  !group&&s.trestle&&!s.site?.tied&&'+'+(s.rise*.5).toFixed(1)+' m'].filter(Boolean).join(' · ')
+  !group&&(s.site?.tied?'Level matched':s.snap&&s.kind==='deck'?'3 m grid':s.snapped?'Snapped':!s.snap?'Free placement':''),
+  !group&&adjustable&&!s.site?.tied&&'+'+(s.rise*.5).toFixed(1)+' m'].filter(Boolean).join(' · ')
  const fee=status!=='fitted'&&Object.keys(cost).length?stock(cost,suppliesAt(g.w,g.p,s.ghost),true):''
  const refund=t?.credit&&Object.keys(t.credit).length?' + '+stock(t.credit):''
  const badge=!h?`<img src="/art/plans/${s.kind}.webp" alt="">`:!quick.includes(h.kind)?tool(h.kind):''
@@ -122,12 +124,12 @@ export function buildHUD(g,write,stock,pad){
    turn&&guide('X','Turn'),group==='edge'&&guide('X','Edge'),style&&guide('Left',style==='paint'?'Paint':'Material'),
    group==='edge'&&h.kind!=='ladder'&&guide('Right','Storey'),
    t?.old&&guide('Down','Copy'),!group&&(s.pin?guide('Pad','Nudge'):guide('Left','Snap')),
-   supports&&!s.pin&&guide('Right','Trestles'),supports&&s.trestle&&!s.pin&&guide('Up Down','Height')
+   supports&&!s.pin&&guide('Right','Trestles'),supports&&adjustable&&!s.pin&&guide('Up Down','Height')
   ].filter(Boolean).join(''))
  }else write('build-keys',[
   key('Wheel',h?'Piece':'Plan'),key('F',s.pin?'Unpin':'Pin'),!group&&s.pin&&key('Arrows','Nudge'),turn&&key('R','Rotate'),group==='edge'&&key('R','Edge'),style&&key('Q',style==='paint'?'Paint':'Material'),
   group==='edge'&&h.kind!=='ladder'&&key('E','Storey'),
   t?.old&&key('MMB','Copy'),!group&&key('Z',s.snap?'Snap on':'Snap off'),supports&&key('T','Trestles'),
-  supports&&s.trestle&&key('[ ]','Height')
+  supports&&adjustable&&key('[ ]','Height')
  ].filter(Boolean).join(''))
 }

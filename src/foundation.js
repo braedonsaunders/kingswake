@@ -43,7 +43,10 @@ function substructure(b){
   for(const x of [-h,h])for(const z of [-k,k]){
    const depth=b.posts[anchors.length]
    const top=new T.Vector3(x,-.3,z)
-   bar(x,-depth/2,z,.255,depth,.255,heart)
+   // The end grain used to share the exact plane of the boards.
+   // Seat the post under the floor and expose only its proud tenon.
+   bar(x,-(depth+.045)/2,z,.255,depth-.045,.255,heart)
+   if(b.kind==='deck'&&!b.joinery?.floor)bar(x,-.036,z,.19,.1,.19,oak)
    for(let y=.47;y<depth-.18;y+=2.5){
     bar(x,-y,z,.292,.105,.292,0x322923)
     bar(x,-y,z,.304,.032,.304,bronze)
@@ -71,7 +74,7 @@ function substructure(b){
    }
   }
   if(!pieces[b.kind])for(let i=0;i<d*4;i++)bar(0,-.24,-d/2+.125+i*.25,w,.18,.242,oak)
- }else if(!pieces[b.kind]&&b.kind!=='wall'){
+ }else if(b.block||!pieces[b.kind]&&b.kind!=='wall'){
   const height=Math.max(.4,b.baseDepth||3.1)
   bar(0,-height/2-.065,0,w-.24,height,d-.24,gray)
   for(const side of [-1,1]){
@@ -123,7 +126,7 @@ export function structure(b,ground){
   if(b.done){if(goods.length)root.add(stock(goods));const fires=glow(lights);if(fires)root.add(fires)}
   return root
  }
- root.add(pieces[b.kind]?makePiece(b.kind):building(b.kind,!!b.furniture))
+ root.add(pieces[b.kind]?makePiece(b.kind,!!(b.block||b.posts)):building(b.kind,!!b.furniture))
  fitPanels(root,b)
  const base=substructure(b)
  if(base)root.add(base)

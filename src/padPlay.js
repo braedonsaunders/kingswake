@@ -198,7 +198,7 @@ export function makePad(g,h){
     [name('prev'),'Hold for gear'],[name('book'),'Lake Book'],['Wheel','More']])
   }else if(at==='survey'&&!g.survey.first){
    const part=g.survey.house&&!g.survey.house.base
-   a=hint([['A','Place'],['R3','On foot'],['X','Turn'],['Y',part?'Cutaway':'Trestles'],g.survey.trestle&&['Up Down','Height'],['LB RB','Category'],['Left Right','Plan'],['LT RT','Zoom'],['View','Plans'],['B','Done']])
+   a=hint([['A','Place'],['R3','On foot'],['X','Turn'],['Y',part?'Cutaway':'Trestles'],(g.survey.trestle||g.survey.house?.kind==='block')&&['Up Down','Height'],['LB RB','Category'],['Left Right','Plan'],['LT RT','Zoom'],['View','Plans'],['B','Done']])
   }
   else if(at==='cards')b=hint([['Left Right','Card'],['X',waters[0]],['Y',waters[1]],['B',waters[2]],['View','Enough'],['Menu','Leave']])
   else if(at==='workshop'&&g.workshop.state()?.ghost)b=hint([['Pad','Move'],['X','Turn'],['A','Place'],['B','Cancel']])

@@ -7,7 +7,7 @@ import * as T from 'three'
 import {structure,construction,disposeBuild} from './foundation.js'
 import {gauge} from './earthworks.js'
 import {plans,inside,distance,size} from '../shared/rules.js'
-import {footing,tieFloor} from '../shared/foundation.js'
+import {footing,tieFloor,gridBay} from '../shared/foundation.js'
 import {outpostError} from '../shared/lakeside.js'
 import {nearbyGrove} from '../shared/grove.js'
 import {moorage,gapOf,swath,isPier} from '../shared/works.js'
@@ -71,11 +71,12 @@ export function makeOutposts(scene,chart){
   }
   ray.setFromCamera(s.first?{x:0,y:0}:{x:s.mx*2/innerWidth-1,y:1-s.my*2/innerHeight},camera)
   let h=level
-  const b={kind:s.kind,r:s.r,trestle:s.trestle,rise:s.rise}
-  const next=s.pin||s.first&&s.snap&&b.kind==='deck'&&extension(town.builds,ray.ray)
+  const b={kind:s.kind,r:s.r,trestle:s.trestle,rise:s.rise,block:s.house?.kind==='block'}
+  const grid=s.snap&&b.kind==='deck'
+  const next=s.pin||grid&&extension(town.builds,ray.ray,s.first?10:2*s.zoom)
   s.snapped=!!next&&!s.pin
   if(next){
-   b.x=next.x;b.z=next.z;tieFloor(b,town.builds,next.id??next.tie)
+   b.x=next.x;b.z=next.z;if(!grid)tieFloor(b,town.builds,next.id??next.tie)
   }else if(s.first){
    const at=groundAim(chart,ray.ray,Math.min(28,Math.max(8,Math.hypot(...size(b))+4)))
    b.x=Math.round(at.x*2)/2;b.z=Math.round(at.z*2)/2
@@ -85,7 +86,10 @@ export function makeOutposts(scene,chart){
    h=Math.max(0,chart.height(b.x,b.z))
   }
   if(s.suggested&&(s.suggested.x!==b.x||s.suggested.z!==b.z))s.suggested=null
-  if(s.snap&&!next&&!s.suggested){
+  if(grid){
+   gridBay(b,town.builds,next?.id??next?.tie)
+   s.snapped=!!b.tie
+  }else if(s.snap&&!next&&!s.suggested){
    let anchor,best=.8,snap
    const [w,d]=size(b)
    for(const other of town.builds){
@@ -111,11 +115,11 @@ export function makeOutposts(scene,chart){
   if(!s.error&&b.kind==='camp'&&g.p.goods.wood<site.cost.wood)s.error='Fell a tree for two timber'
   if(!s.error&&(inside(b,q,.4)||g.players.some(p=>p.id!==g.p.id&&p.travel&&inside(b,p.travel,.4))))s.error='Somebody is standing there'
   s.clears=clears(b,town)
-  const tag=[b.kind,site.jetty,site.posts?.join(),site.steps,site.ladder].join('/')
+  const tag=[b.kind,b.block,site.baseDepth,site.jetty,site.posts?.join(),site.steps,site.ladder].join('/')
   if(key!==tag){
    key=tag
    if(preview)disposeBuild(preview)
-   preview=structure({...b,...site})
+   preview=structure({...b,...site,baseDepth:Math.min(6,site.baseDepth||0)||undefined})
    holo.apply(preview)
    cursor.add(preview)
   }

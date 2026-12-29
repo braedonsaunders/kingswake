@@ -15,15 +15,16 @@ export function houseDoor(g,send){
 }
 
 
-export const bases={deck:'Pile deck',piles:'Trestle'}
+export const bases={deck:'Pile deck',block:'Foundation',piles:'Trestle'}
 const all=g=>g.w.province.builds
 const decks=g=>all(g).filter(b=>b.kind==='deck'&&Math.hypot(g.walker.x-b.x,g.walker.z-b.z)<=43)
 const $=id=>document.getElementById(id)
 const groupOf=h=>h.base?'base':panels[h.kind][1]
-const choices=['deck','piles','pine','parquet','flag','wall','window','arch','door','rail','stairs','loft','gable','hip','shed','paint']
+const choices=['deck','block','piles','pine','parquet','flag','wall','window','arch','door','rail','stairs','loft','gable','hip','shed','paint']
 const directions={
   deck:'Lay a 3 m floor. The crew finishes it as timber arrives.',
-  piles:'Snap at zero rise to match a nearby floor across a drop.',
+  piles:'Match the floor across a drop. Set height on the first bay.',
+  block:'Solid stone below a 3 m floor. Set the first height, then extend level.',
   ladder:'Fit a ladder on an outside edge. Press E at its foot to climb onto a raised deck.',
   floor:'Point at a finished deck to surface one square.',
   edge:'Point at a brass edge to fit a panel. Leave shared edges empty to join rooms.',
@@ -35,6 +36,7 @@ const directions={
 }
 export const icons={
   ladder:'M10 2V22M22 2V22M10 5H22M10 10H22M10 15H22M10 20H22',
+  block:'M2 8L17 2 31 8 16 14Z M2 8V17L16 23 31 17V8M16 14V23M2 12L16 18 31 12M9 11V15M23 11V15M6 14V19M26 14V19',
   deck:'M2 10L17 5 31 10 16 16Z M2 10V14L16 20 31 14V10M16 16V20M7 8L21 14M12 7L26 12M6 16V20H8V17M25 17V20H27V16',
   piles:'M2 6L17 1 31 6 16 12Z M2 6V8L16 14 31 8V6M5 10V21H7V11M25 11V21H27V10M7 12L15 20 25 12M7 20L15 14 25 20M15 14V22H17V14',
   wall:'M3 3H29V21H3ZM3 6H29M6 6V21M26 6V21M16 6V21M6 6L16 18 26 6M3 18H29',
@@ -89,9 +91,11 @@ export function houseCommand(g,k,render){
   else if(k==='snap')s.snap=!s.snap
   else if(k==='trestles'||k==='raise'||k==='lower'){
     if(!h.base)return true
-    s.trestle=k==='trestles'?!s.trestle:true
-    h.kind=s.trestle?'piles':'deck'
-    s.rise=k==='trestles'?0:Math.max(0,Math.min(16,s.rise+(k==='raise'?1:-1)))
+    if(k==='trestles'||h.kind!=='block'){
+      s.trestle=k==='trestles'?!s.trestle:true
+      h.kind=s.trestle?'piles':'deck'
+    }
+    s.rise=k==='trestles'?0:Math.max(0,Math.min(h.kind==='block'?10:16,s.rise+(k==='raise'?1:-1)))
   }else if(k.startsWith('join-')){
     const [,what,value]=k.split('-')
     if(what==='tool'){
@@ -136,7 +140,7 @@ export function housePanel(g,{btn,stock}){
    <div class="jh-options">${button('Access ladder','join-tool-ladder',h.kind==='ladder')+(s.first?'':button('Locate deck','join-focus'))}</div>
    ${swatches}
    ${group==='edge'&&h.kind!=='ladder'?'<div class="jh-options"><span>Storey</span>'+[0,1].map(i=>button(i?'Upper':'Ground','join-level-'+i,h.level===i)).join('')+'</div>':''}
-   <div class="jh-options">${h.base?button('Snap '+(s.snap?'on':'off'),'snap',s.snap)+(s.trestle?button('−','lower')+'<b>+'+(s.rise*.5).toFixed(1)+' m</b>'+button('+','raise'):''):
+   <div class="jh-options">${h.base?button('Snap '+(s.snap?'on':'off'),'snap',s.snap)+(s.trestle||h.kind==='block'?button('−','lower')+'<b>+'+(s.rise*.5).toFixed(1)+' m</b>'+button('+','raise'):''):
      (s.first||['roof','trim'].includes(group)?'':button('Cutaway','join-cut',h.cut))}
     ${h.base||['gable','shed','pine','parquet','stairs'].includes(h.kind)?button('R · '+s.r*90+'°','rotate'):''}</div>
    <div id="jh-quote"></div><div id="jh-room"></div>

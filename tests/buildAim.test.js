@@ -84,3 +84,28 @@ test('a cottage cannot be laid across visible granite until it is mined',()=>{
  for(const n of nearbyGrove(chart.source,p.x,p.z,12))if(n.type==='rock')town.felled[n.id]=600
  assert.equal(outpostError(town,chart,p),'')
 })
+
+import {gridBay,footing} from '../shared/foundation.js'
+import {pieceCollision,pieces} from '../shared/carpentry.js'
+test('deck, solid foundation and trestle share one level from either view across a slope',()=>{
+ const chart={height:(x,z)=>3-x*.14+z*.02}
+ const builds=[]
+ for(let i=0;i<5;i++){
+  const b=gridBay({...deck,id:i+1,done:false,x:3*i-.8,z:1.25,block:i===1,trestle:i===2,rise:i===2?4:0},builds)
+  assert.deepEqual([b.x,b.z],[3*i,0])
+  Object.assign(b,footing(b,chart,pieces.deck))
+  assert.equal(b.y,builds[0]?.y??b.y)
+  assert.equal(b.tied,i>0)
+  assert(!b.error)
+  builds.push(b)
+ }
+ assert(builds[1].cost.stone&&builds[1].baseDepth>=1)
+ assert(pieceCollision(builds[1],3,builds[1].y-.7,0))
+ const uphill=gridBay({...deck,x:-3,trestle:true},builds),site=footing(uphill,chart,pieces.deck)
+ assert.equal(site.y,builds[0].y)
+ assert.match(site.error,/Ground above/)
+ const old={...deck,x:-2.5,z:1,y:2}
+ const gap=gridBay({...deck,x:-8,z:2},[old])
+ assert.deepEqual([gap.x,gap.z,gap.datum],[-8.5,1,2])
+ for(const height of [1.7,30])assert.deepEqual(extension([deck],ray([0,height,0],[0,-height,3.94]),60),{x:0,z:3,id:1})
+})

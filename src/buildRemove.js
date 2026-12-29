@@ -61,7 +61,7 @@ export function removeTarget(g,camera,entries){
   item.error=error;item.name=panels[part.kind][0];item.refund=credit
  }else{
   const count=Object.keys(b.joinery||{}).length
-  item.name=plans[b.kind].name+(!b.done?' blueprint':count?' and '+count+' fitted piece'+(count===1?'':'s'):'')
+  item.name=(b.block?'Foundation':plans[b.kind].name)+(!b.done?' blueprint':count?' and '+count+' fitted piece'+(count===1?'':'s'):'')
   item.refund=buildingReturn(b)
  }
  s.remove=item

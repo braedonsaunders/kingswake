@@ -24,7 +24,7 @@ export const frame = {
 
 // A quarter turn only swaps axes since the footprint and colliders are
 // symmetric about both local axes. No trig drift on half-grid boundaries.
-function survey(terrain, b) {
+export function survey(terrain, b) {
   const { w, d } = pieces[b.kind];
   const [width, depth] = b.r % 2 ? [d, w] : [w, d];
   let high = -Infinity, low = Infinity;
@@ -52,8 +52,9 @@ export function pieceError(terrain, b) {
   const { low, high, y } = survey(terrain, b);
   if (!Number.isFinite(low) || !Number.isFinite(high)) return 'No footing here';
   // Allow the lake bed to fall away, leaving at least 20 cm of pile buried.
-  if (y - low > frame.pileLength - .2) return 'Piles cannot reach bottom';
-  if (high - Math.max(0, low) > 1.2) return 'Ground too steep for a level deck';
+  if (b.block) return "";
+  if ((b.datum ?? y) - low > frame.pileLength - .2) return 'Piles cannot reach bottom';
+  if (b.datum == null && high - Math.max(0, low) > 1.2) return 'Ground too steep for a level deck';
   return '';
 }
 
@@ -74,6 +75,7 @@ export function pieceCollision(b, x, y, z) {
   const foot = y - b.y, head = foot + 1.72;
   // pieceFloor resolves the step up from the lake. At a raised trestle
   // the floor may be out of reach but still low enough to hit one's head.
+  if (b.block && foot < -.53 && head > -b.baseDepth && u < 1.5 && v < 1.5) return true;
   if (foot < -.53 && foot > -frame.pileLength) {
     const { w, d } = pieces[b.kind];
     if (b.posts && u < w / 2 && v < d / 2 && head > -.31) return true;

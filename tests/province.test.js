@@ -331,3 +331,19 @@ test('cached shoreline parity agrees with the exact polygon through corners and 
  }
 })
 
+
+test('server keeps a raised blueprint level through changes of material and rejects stale grid anchors',()=>{
+ const {w,p,v}=party()
+ setup(p)
+ const plan=(x,opts)=>act(w,p,'plan',{kind:'deck',r:0,z:383,x,...opts})
+ plan(-21010,{trestle:true,rise:4})
+ const first=v.builds[0]
+ plan(-21013,{grid:true,tie:first.id,block:true,baseDepth:.1,datum:33})
+ const solid=v.builds[1]
+ assert(solid.block&&solid.baseDepth>.5&&solid.cost.stone)
+ plan(-21016,{grid:true,tie:solid.id})
+ assert.equal(v.builds[2].y,first.y)
+ assert.equal(solid.y,first.y)
+ plan(-21019,{grid:true,tie:123456})
+ assert.equal(v.builds.length,3)
+})
