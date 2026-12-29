@@ -5,7 +5,7 @@
 const villages=[
  {
   id:'cedar-slip',size:'village',kind:'Boatyard village',on:'shore',
-  name:'Cedar Slip',x:9416,z:5270,yaw:2.09,r:46,
+  name:'Cedar Slip',x:9416,z:5270,yaw:2.09,r:58,
   text:'Cedar shavings drift into the cove like snow in July. A thirty-eight-foot steamboat hull sits high on cribbing in the square, and somebody has bolted her brass whistle to the smithy roof.',
   buildings:[
    {id:'yard',type:'boathouse',x:0,z:16,a:0,name:'Haldane Boat Works',paint:0x6d4c37,seed:11,open:true},
@@ -2220,7 +2220,7 @@ const clusters=[
 
  {
   id:'callander-west-wharf',size:'cluster',kind:'Lumber baron’s landing',on:'shore',
-  name:'West Callander Wharf',x:20690,z:7890,yaw:3.93,r:26,
+  name:'West Callander Wharf',x:20690,z:7890,yaw:3.93,r:38,
   text:'Fresh white clapboard and varnished cedar railing where a timber baron moors his private steam yacht, looking east across the water toward Callander Bay.',
   buildings:[
    {id:'lodge',type:'house',x:0,z:-8,a:0,name:'Bramwell Summer Lodge',paint:0xd2c9b4,seed:57,open:true},
@@ -4345,7 +4345,7 @@ const stops=[
   ]
  },
  {
-  id:'stop-charcoal-mound',size:'stop',kind:'Hardwood charcoal pit',on:'bush',
+  id:'stop-charcoal-stack',size:'stop',kind:'Hardwood charcoal pit',on:'bush',
   name:'Smouldering Charcoal Pit',x:15640,z:11615,yaw:-1.73,r:15,
   text:'A turf-capped hardwood charcoal burner’s mound still breathing thin blue wisps of sweet maple smoke for the smithies down by the bay.',
   props:[

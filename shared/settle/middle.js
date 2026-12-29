@@ -879,7 +879,7 @@ export default [
   ]
  },
 
- {id:'meridian-camp',size:'cluster',kind:'Crown survey camp',on:'road',
+ {id:'meridian-line',size:'cluster',kind:'Crown survey camp',on:'road',
   name:'Concession Six Camp',x:5240,z:-13640,yaw:-2.82,r:36,
   text:'A crisp canvas drafting tent and instrument hut pitched just off the north road above Nipissing’s boundary, bristling with red-and-white sighting poles.',
   buildings:[
@@ -957,13 +957,13 @@ export default [
      about:['Trained in an architect’s office in Kingston, then signed up with Crown Lands to see the real trees instead of drawing chimneys.','Every empty white space on a map is just somewhere nobody’s sat down for lunch yet.']}}
   ],
   jobs:[
-   {id:'meridian-camp.four-inch-error',giver:'arthur',title:'The Four-Inch Drift',kind:'mystery',
+   {id:'meridian-line.four-inch-error',giver:'arthur',title:'The Four-Inch Drift',kind:'mystery',
     offer:'My Concession Six survey line missed closing by four inches, and Toronto will roast me unless I prove why. I suspect magnetic rock on Iron Island pulled my compass needle. Talk to the prospectors at Iron Flank Dig, inspect their compass boulder, and bring me two iron ore samples.',
     ask:'Investigate the Iron Island compass drift',
     steps:[
      {do:'ask',who:'iron-flank-dig.garrett',text:'Garrett chuckles and holds out his pocket compass; the needle swings wildly toward the east ridge. "Tell your surveyor to walk down to the red hematite boulder on our east shore. Pulls a needle thirty degrees clean off north!"',log:'Garrett confirmed strong magnetic pull from the east-shore hematite boulder on Iron Island.'},
      {do:'find',at:'compass-boulder',x:0,z:0,label:'Test your bearing against the magnetic boulder',text:'Your compass needle snaps straight toward the dark red ironstone seam and sticks fast. Arthur’s four-inch drift is no arithmetic mistake.',log:'Verified fierce magnetic deflection at the Compass Boulder on Iron Island.'},
-     {do:'bring',good:'ore',n:2,to:'meridian-camp.arthur',text:'Arthur waves his pocket compass over the ore chips and watches the needle leap sideways. "Magnificent! Magnetic declination from Iron Island carbonatite! Toronto can eat their red pencil!"',log:'Delivered two iron ore proof samples to Chief Surveyor Sterling.'}
+     {do:'bring',good:'ore',n:2,to:'meridian-line.arthur',text:'Arthur waves his pocket compass over the ore chips and watches the needle leap sideways. "Magnificent! Magnetic declination from Iron Island carbonatite! Toronto can eat their red pencil!"',log:'Delivered two iron ore proof samples to Chief Surveyor Sterling.'}
     ],
     reward:{gold:20,ink:2,cordial:1},after:'Filed a twelve-page appendix on Iron Island’s magnetic pull. Even let Edwin draw a tiny compass rose in the corner.',changes:{prop:'compass-note'}}
   ]
@@ -2128,7 +2128,7 @@ export default [
    {id:'brassspile',x:-2,z:1,y:.7,label:'Search the upturned sap cask',text:'Dry under the stave bottom sit three cakes of dark maple sugar, a bright brass spile worth a dollar at any hardware counter, and a folded cedar tapping mallet.',give:{maple:3,gold:2,tools:1}}
   ]
  },
- {id:'charcoal-pit-ring',size:'stop',kind:'Collier’s hearth ring',on:'bush',name:'Charcoal-Pit Ring',x:3280,z:7520,yaw:0,r:15,
+ {id:'collier-hearth',size:'stop',kind:'Collier’s hearth ring',on:'bush',name:'Charcoal-Pit Ring',x:3280,z:7520,yaw:0,r:15,
   text:'A wide black circle of packed turf and birch-ash where a bush collier slow-burned forty cords of maple for the lake smithies.',
   props:[
    {type:'fire',x:0,z:0,a:0},{type:'woodpile',x:-3,z:-2,a:.4},{type:'barrels',x:3,z:1,a:-.3},{type:'stones',x:-2,z:2,a:.1}

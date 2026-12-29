@@ -784,10 +784,10 @@ const chanterReach={
    ],
    reward:{gold:16,oatcakes:3},after:'La Marie-Jeanne is bright, warm, and ready for Saturday’s reels. Step in anytime the lamps are lit.'},
   {id:'chanter-reach.french-river-mail',giver:'ovide',title:'The East Mail Dispatch',kind:'delivery',
-   offer:'My skiff sprang a rib, and this wax-sealed tin dispatch box from the French River portages has to reach Pike’s Narrows across West Bay in Region B before the packet leaves. Carry it east across the border and bring back the tally.',
+   offer:'My skiff sprang a rib, and this wax-sealed tin dispatch box from the French River portages has to reach Nora at Pike’s Narrows, over on West Bay, before the packet leaves. Carry it east for me and bring back the receipt.',
    ask:'Carry the dispatch box to Pike’s Narrows',
    steps:[
-    {do:'carry',parcel:'a wax-sealed tin dispatch box',to:'pikes-narrows',text:'You hand Ovide’s wax-sealed dispatch box over at Pike’s Narrows across the West Bay border and pocket the stamped return receipt.',log:'Delivered the dispatch box to Pike’s Narrows in Region B.'},
+    {do:'carry',parcel:'a wax-sealed tin dispatch box',to:'pikes-narrows.nora',text:'You hand over Ovide’s wax-sealed dispatch box and pocket the stamped receipt.',log:'Delivered the dispatch box to Pike’s Narrows.'},
     {do:'ask',who:'chanter-reach.ovide',text:'Ovide checks the wax stamp on your receipt and nods once. “Dry and on time. Not a corner dented. That is proper freighting.”',log:'Returned the east mail receipt to Ovide Lavoie.'}
    ],
    reward:{gold:30,pemmican:2,sprucebeer:2},after:'East and west stay joined as long as good boats run between Chanter Reach and Pike’s Narrows.'}
@@ -2919,7 +2919,7 @@ const ironRungOutcrop = {
  ],
  paths:[[0,-2,0,10,1.0]],
  finds:[
-  {id:'firewatch-ration',x:1,z:1,y:.4,label:'Open the lookout’s dry signal locker',text:'Protected from snowmelt inside an iron tin sit a bar of trail pemmican and two flasks of signal-lantern oil.',give:{pemmican:1,oil:2}}
+  {id:'firewatch-ration',x:.9,z:7,y:.4,label:'Open the lookout’s dry signal locker',text:'Protected from snowmelt inside an iron tin sit a bar of trail pemmican and two flasks of signal-lantern oil.',give:{pemmican:1,oil:2}}
  ]
 }
 
