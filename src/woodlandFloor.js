@@ -11,6 +11,7 @@ import {wrack} from './woodlandWrack.js'
 import {parting,stipple,whim} from './woodlandWind.js'
 import {undergrowth,plant} from './undergrowth.js'
 import {lotAt} from '../shared/farmland.js'
+import {standAt} from '../shared/forestStand.js'
 
 const {sin,cos,min,max,abs,floor}=Math
 const {smoothstep}=T.MathUtils
@@ -60,7 +61,7 @@ const growth=/* glsl */`
  float growth=1.-(reach.z<=0.&&far>60.?gone(whose,far*.5,far,far*.1,range):reach.z>0.?gone(whose,far*.34,far*.98,far*.12,range):gone(whose,far*.32,far*.97,far*.16,range));
  if(k<4.)growth*=gone(whose,reach.y*.3,reach.y*.86,reach.y*.18,length(away));
  if(reach.z>0.)growth*=gone(whose,reach.z*.32,reach.z*.97,reach.z*.16,range);
- if(spray.z>31.5)growth*=gone(whose,11.,31.,5.,range);
+ if(spray.z>31.5&&spray.z<63.5)growth*=gone(whose,11.,31.,5.,range);
  // Young trees have a model of their own from here in.
  keep=k==14.||k==15.?smoothstep(copse-4.,copse,length(away)):1.;seed=fract(dot(stem.xz,vec2(.5271,.3263)));
  if(keep<=0.)growth=0.;
@@ -125,7 +126,8 @@ function fieldMaterial(map,clock,reach,sides,from=0,hashed=true,copse=0){
      vColor.rgb*=mix(vec3(.72,.86,.92),vec3(1.16,1.04,.72),clamp(own*.65+drift_*.35,0.,1.))*(.78+.36*drift_);
      float variety=mod(spray.z,32.);
      if(variety<4.||variety==25.)vColor.rgb*=mix(vec3(.46,1.15,.77),vec3(1.13,.93,.78),dryGrass);
-     if(variety==26.)vColor.rgb*=vec3(1.1,.95,.72);`)
+     if(variety==26.)vColor.rgb*=vec3(1.1,.95,.72);
+      if(spray.z>=63.5)vColor.rgb*=vec3(1.48,.52,1.18);`)
     .replace('#include <begin_vertex>',growth)
    shader.fragmentShader='varying float keep;\nvarying float seed;\n'+stipple+shader.fragmentShader.replace('#include <alphatest_fragment>',`#include <alphatest_fragment>
     if(keep<1.&&stipple(gl_FragCoord.xy,seed)>=keep)discard;`)
@@ -207,7 +209,7 @@ export function understory(chart,quality,clock,copse=0){
    const x=tile.i*wide+(i%rare+rnd())*step,z=tile.j*wide+(floor(i/rare)+rnd())*step,a=rnd()*6.28318,pick=rnd(),size=rnd(),roll=rnd()
    if(native.fast(x,z)<-2||reserved(native,x,z,0,true))continue
    const y=native.height(x,z);if(y<-1.2||!undergrowth(country,x,z,y,false,pick,size,roll)||wall(x,z,y))continue
-   stems.push(x,y,z,plant.high*1.12);sprays.push(plant.wide*1.62*cos(a),plant.wide*1.62*sin(a),plant.kind,plant.light);lo=min(lo,y);hi=max(hi,y+plant.high)
+   stems.push(x,y,z,plant.high*1.12);sprays.push(plant.wide*1.62*cos(a),plant.wide*1.62*sin(a),plant.kind+(plant.fire?64:0),plant.light);lo=min(lo,y);hi=max(hi,y+plant.high)
   }
   if(!stems.length)return
   const geo=tuftGeometry(stems,sprays,tile,lo,hi,2,2);tile.heights=Float32Array.from({length:geo.instanceCount},(_,i)=>stems[4*i+3])
@@ -231,7 +233,7 @@ export function understory(chart,quality,clock,copse=0){
     const crop=plant.kind===26||plant.kind===27||plant.kind===2&&field_
     if(field_&&!crop&&rnd()>.36)continue
     stems.push(x,y,z,plant.high)
-    sprays.push(plant.wide*cos(a),plant.wide*sin(a),plant.kind+(crop?32:0),plant.light)
+    sprays.push(plant.wide*cos(a),plant.wide*sin(a),plant.kind+(crop?32:plant.fire?64:0),plant.light)
     lo=min(lo,y);hi=max(hi,y+plant.high)
     continue
    }
@@ -280,6 +282,8 @@ export function understory(chart,quality,clock,copse=0){
   const rnd=streetRandom(seedAt(tile.i,tile.j))
   let lo=Infinity,hi=-Infinity
   const step=span/count
+  const tileStand=country?standAt(country,tile.x,tile.z,native.height(tile.x,tile.z)):null
+  const leafCut=tileStand?.strength>.35?(tileStand.kind==='sugar_bush'||tileStand.kind==='birch_hill'?.16:tileStand.kind==='hemlock_dark'||tileStand.kind==='burn'?.88:.45):.45
   // Dense but discontinuous. Groups of the same species follow boggy
   // hollows and dry openings across tile boundaries in world coordinates.
   for(let o=0;o<count*count;o++){
@@ -301,9 +305,9 @@ export function understory(chart,quality,clock,copse=0){
     if(scale<stony&&(pool===null||dry>-.25)&&!sheer(x,y,z))stones.push(x,y,z,a,.028+.28*pick**3)
     const grown=undergrowth(country,x,z,y,false,pick,rnd(),roll)
     if(plant.pad)pads.push(x,pool??0,z,a,plant.pad)
-    if(dry>.1&&pick>.45&&m[0]+m[2]+m[7]*.5>roll&&!sheer(x,y,z))leaves.push(x,y,z,a)
+    if(dry>.1&&pick>leafCut&&m[0]+m[2]+m[7]*.5>roll&&!sheer(x,y,z))leaves.push(x,y,z,a)
     if(!grown||wall(x,z,y))continue
-    stems.push(x,y,z,plant.high);sprays.push(plant.wide*cos(a),plant.wide*sin(a),plant.kind,plant.light)
+    stems.push(x,y,z,plant.high);sprays.push(plant.wide*cos(a),plant.wide*sin(a),plant.kind+(plant.fire?64:0),plant.light)
     lo=min(lo,y);hi=max(hi,y+plant.high)
     continue
    }

@@ -9,6 +9,7 @@ import {siteCleared,sitesNear,roadStops} from './sites.js'
 import {hoards} from './treasure.js'
 import {yardAt,planted} from './farms.js'
 import {roadGap} from './farmland.js'
+import {standAt} from './forestStand.js'
 
 export const spacing=4.5
 const heightScale=[1.53,.97,1.1,1.2]
@@ -100,7 +101,7 @@ export function reserved(chart,x,z,pad=0,low=false){
 // What stands here. The satellite's shares of the canopy are the odds, the
 // ground tilts them, and slow noise gathers each kind into its own stands.
 const odds=new Float64Array(16)
-function choose(c,x,z,kind,near,hill,roll){
+function choose(c,x,z,kind,near,hill,roll,stand,str){
  const w=c.forest(x,z),soil=c.soil(x,z),rocky=kind===8||soil==='rock',sandy=soil==='sand'||soil==='gravel',o=odds
  const wet=kind===2||near<9
  const clump=(k,f=.011)=>.12+2.4*max(0,field(x*f+k*17.3,z*f-k*9.1)-.28)
@@ -117,6 +118,39 @@ function choose(c,x,z,kind,near,hill,roll){
  if(kind===8){o[3]*=.5;o[7]*=.3;o[2]*=.2}
  if(kind===7||kind===10){o[9]*=3;o[1]*=2;o[0]*=.4;o[4]=o[12]=0}
  if(kind===5||kind===6){for(let i=0;i<16;i++)o[i]*=.25;o[14]=.3;o[9]*=3}
+ // Tilt species strongly into the local stand so the bush reads at a glance.
+ if(stand&&str>.12){
+  const k=str,q=1-.85*k
+  if(stand==='cedar_swamp'){
+   for(let i=0;i<16;i++)o[i]*=q
+   o[11]+=(.75+w.cedar)*3.6*k;o[15]+=(.3+w.larch)*2.1*k;o[3]+=(.22+w.spruce)*1.1*k
+  }else if(stand==='pine_rock'){
+   for(let i=0;i<16;i++)o[i]*=q
+   o[0]+=(.55+pine)*2.4*k;o[4]+=(.35+pine)*1.9*k;o[12]+=(.45+pine)*2.5*k;o[8]+=(.35+w.jack)*2.1*k
+  }else if(stand==='birch_hill'){
+   for(let i=0;i<16;i++)o[i]*=q
+   o[1]+=(.7+leaf)*3.6*k;o[5]+=(.35+leaf)*1.8*k;o[9]+=(.3+leaf)*1.6*k
+  }else if(stand==='burn'){
+   if(roll<.68*k)return 13
+   for(let i=0;i<16;i++)o[i]*=q*.5
+   o[13]+=.9*k;o[9]+=.65*k;o[8]+=.55*k;o[1]+=.25*k
+  }else if(stand==='blowdown'){
+   if(roll<.22*k)return 13
+   o[3]+=k*.4;o[7]+=k*.35;o[0]+=k*.3;o[1]+=k*.25
+  }else if(stand==='beaver_meadow'){
+   if(roll<.62*k)return 13
+   for(let i=0;i<16;i++)o[i]*=q
+   o[13]+=.8*k;o[11]+=.5*k;o[15]+=.4*k;o[6]+=.3*k
+  }else if(stand==='sugar_bush'){
+   for(let i=0;i<16;i++)o[i]*=q
+   o[2]+=(.85+leaf)*4.4*k;o[6]+=(.2+leaf)*.9*k;o[5]+=(.18+leaf)*.7*k
+  }else if(stand==='boulder_field'){
+   o[3]+=.6*k;o[1]+=.55*k;o[11]+=.45*k;o[0]+=.4*k;o[5]+=.3*k
+  }else if(stand==='hemlock_dark'){
+   for(let i=0;i<16;i++)o[i]*=q
+   o[7]+=(.75+w.fir)*3.8*k;o[3]+=(.5+w.spruce)*2.6*k;o[11]+=(.35+w.cedar)*1.8*k;o[4]+=.35*k
+  }
+ }
  let sum=0
  for(let i=0;i<16;i++)sum+=o[i]
  let r=roll*sum
@@ -168,22 +202,40 @@ export function groveCell(chart,i,j,within){
   const near=c.nearWater(x,z)
   if(near<7)p=p*.72+.1*(1-m[5])
   if(m[1]>.5&&bank<1)p*=.3
+  const nearSite=sitesNear(x,z).length>0
+  const st=nearSite?null:standAt(c,x,z,y,{kind,w,near})
+  const stand=st?.strength>.12?st.kind:'',str=st?.strength||0
+  if(stand){
+   if(stand==='cedar_swamp')p=p*(1+.3*str)+.12*str
+   else if(stand==='pine_rock')p*=1-.42*str
+   else if(stand==='birch_hill')p*=1-.08*str
+   else if(stand==='burn')p*=1-.66*str
+   else if(stand==='blowdown')p*=1-.58*str
+   else if(stand==='beaver_meadow')p*=1-.76*str
+   else if(stand==='sugar_bush')p*=1-.14*str
+   else if(stand==='boulder_field')p*=1-.28*str
+   else if(stand==='hemlock_dark')p=p*(1+.32*str)+.1*str
+  }
   if(chance<bank*min(.94,max(0,p))+m[1]*.006){
-   if(sitesNear(x,z).length&&lean(chart,x,z)>1.9)return null
+   if(nearSite&&lean(chart,x,z)>1.9)return null
    const hill=w.tall>15.5&&shut>.6&&m[0]>.6
    const drowned=m[1]>.6&&chance>bank*p
-   const form=drowned?13:choose(c,x,z,kind,near,hill,at(i+78,j-98))
+   const form=drowned?13:choose(c,x,z,kind,near,hill,at(i+78,j-98),stand,str)
    const growth=.35+.65*min(1,v*1.16)
    const site=(kind===8?.5:kind===3||kind===4?.38:kind===7?.36:kind===10?.42:kind===2?.7:1)*(.62+.5*min(1,w.tall/22))
-   const s=tall[form]*growth*(.77+.44*cover)*(.78+.22*bank)*(form===14?1.05:min(1.12,site))
-   return {id,type:'tree',name:treeNames[form],x,y,z,s,angle,height:15*s,radius:max(.05,stout[form]*s),form}
+   const standScale=stand==='sugar_bush'?1+.14*str:stand==='hemlock_dark'?1+.15*str:stand==='cedar_swamp'?1-.12*str:stand==='burn'?(form===13?.82+.22*v:.58+.25*v):1
+   const s=tall[form]*growth*(.77+.44*cover)*(.78+.22*bank)*(form===14?1.05:min(1.12,site))*standScale
+   return {id,type:'tree',name:treeNames[form],x,y,z,s,angle,height:15*s,radius:max(.05,stout[form]*s),form,stand:str>.35?stand:''}
   }
   const shelf=field(x*.041,z*.046+83)
-  const stony=m[0]*.7+m[8]*.6+m[9]*.03+m[2]*.25+m[7]*.6+m[10]*.3+edge*.9+m[6]*.12
-  if(at(i-19,j)<(.18+shelf*.44)*min(1.2,stony)+(1-bank)*.32*(1-min(1,m[1]+m[2]+m[3]+m[4]+m[9]*.96))){
+  let stony=m[0]*.7+m[8]*.6+m[9]*.03+m[2]*.25+m[7]*.6+m[10]*.3+edge*.9+m[6]*.12
+  if(stand==='boulder_field')stony+=2.2*str
+  else if(stand==='pine_rock')stony+=.75*str
+  else if(stand==='sugar_bush'||stand==='beaver_meadow'||stand==='cedar_swamp')stony*=1-.45*str
+  if(at(i-19,j)<(.18+shelf*.44)*min(stand==='boulder_field'?2.2:1.2,stony)+(1-bank)*.32*(1-min(1,m[1]+m[2]+m[3]+m[4]+m[9]*.96))){
    if(lean(chart,x,z)>1)return null
-   const s=(.37+1.76*v*v)*(.6+.93*shelf)
-   return {id,type:'rock',name:'Shield granite',x,y,z,s,angle,height:s*(.42+.5*at(j,i+5)),radius:s*.78,form:seed%3}
+   const s=(.37+1.76*v*v)*(.6+.93*shelf)*(stand==='boulder_field'?1+.36*str:1)
+   return {id,type:'rock',name:'Shield granite',x,y,z,s,angle,height:s*(.42+.5*at(j,i+5)),radius:s*.78,form:seed%3,stand:str>.35?stand:''}
   }
   return null
  }

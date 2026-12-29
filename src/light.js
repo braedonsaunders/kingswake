@@ -553,16 +553,17 @@ export function sunShadow(renderer,key,{span=30,reach=150,depth=222}={}){
 let wet=0,frame=0
 const ground=new T.Color()
 // Called once a frame by the world that is about to be drawn.
-export function daylight(u,dt,time,{albedo=0x6d6a4c,indoor}={}){
+export function daylight(u,dt,time,{albedo=0x6d6a4c,indoor,sun=1,sky=1,tint}={}){
  frame=(frame+1)%64
  const {x,y,z}=u.lightDir.value,day=u.day.value,r=u.radiance.value,under=u.submerged.value
  const rain=u.rain?.value||0
  wet=under?0:rain>wet?Math.min(rain,wet+dt*.09):Math.max(rain,wet-dt*.011)
  set(0,x,y,z,day)
- set(1,r.r,r.g,r.b,u.gold.value)
+ const tr=tint?tint[0]:1,tg=tint?tint[1]:1,tb=tint?tint[2]:1
+ set(1,r.r*sun*tr,r.g*sun*tg,r.b*sun*tb,u.gold.value)
  const {zenith,horizon,air}=u
- set(2,zenith.value.r,zenith.value.g,zenith.value.b,wet)
- set(3,horizon.value.r,horizon.value.g,horizon.value.b,time%1024)
+ set(2,zenith.value.r*sky*tr,zenith.value.g*sky*tg,zenith.value.b*sky*tb,wet)
+ set(3,horizon.value.r*sky*tr,horizon.value.g*sky*tg,horizon.value.b*sky*tb,time%1024)
  ground.setHex(albedo)
  const lift=(under?0:1.75)*Math.max(.15,y)
  set(4,r.r*ground.r*lift,r.g*ground.g*lift,r.b*ground.b*lift,frame)

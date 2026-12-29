@@ -1,0 +1,91 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {loadAtlas} from '../server/atlas.js'
+import {standAt,STANDS,STAND_LIGHT} from '../shared/forestStand.js'
+import {groveCell,spacing} from '../shared/grove.js'
+import {undergrowth,plant} from '../src/undergrowth.js'
+
+const ROUTES=[
+ ['Tess (B)',-20351,-840,-20344,-2994],
+ ['Reg A',-28500,6000,-28500,4400],
+ ['Reg C',6000,-15000,6000,-16600],
+ ['Reg D',9000,7500,9000,5900],
+ ['Reg E',28500,-12000,28500,-13600]
+]
+
+test('all nine forest stands follow the land and change every few hundred metres',()=>{
+ const atlas=loadAtlas(),c=atlas.country
+ const seen=new Set()
+ let transitions=0,dryDist=0
+ for(const [,x0,z0,x1,z1] of ROUTES){
+  const L=Math.hypot(x1-x0,z1-z0)
+  let last=''
+  for(let d=0;d<=L;d+=20){
+   const x=x0+(x1-x0)*d/L,z=z0+(z1-z0)*d/L,y=atlas.height(x,z)
+   if(y<.2||c.still(x,z)!==null)continue
+   dryDist+=20
+   const kind=c.kind(x,z),st=standAt(c,x,z,y)
+   if(kind===5||kind===9||kind===10)assert.equal(st.kind,'mixed')
+   if(kind===2||kind===1)assert.notEqual(st.kind,'burn')
+   if(st.kind!=='mixed'&&st.strength>.4){
+    seen.add(st.kind)
+    if(last&&st.kind!==last)transitions++
+    last=st.kind
+   }
+  }
+ }
+ assert.equal(seen.size,STANDS.length,'missing stands: '+STANDS.filter(s=>!seen.has(s)).join(','))
+ const avgSpan=dryDist/(transitions+ROUTES.length)
+ assert.ok(avgSpan>110&&avgSpan<420,'unexpected avg stand span '+avgSpan)
+ for(const k of STANDS)assert.ok(STAND_LIGHT[k],'missing light mood for '+k)
+})
+
+test('trees, boulders and undergrowth visibly reflect the stand character',()=>{
+ const atlas=loadAtlas(),c=atlas.country
+ const spots={}
+ for(const [,x0,z0,x1,z1] of ROUTES){
+  const L=Math.hypot(x1-x0,z1-z0)
+  for(let d=0;d<=L;d+=20){
+   const x=x0+(x1-x0)*d/L,z=z0+(z1-z0)*d/L,y=atlas.height(x,z)
+   if(y<.3||c.still(x,z)!==null)continue
+   const st=standAt(c,x,z,y)
+   if(st.strength>.6&&(!spots[st.kind]||st.strength>spots[st.kind].strength))spots[st.kind]={x,z,y,strength:st.strength}
+  }
+ }
+ // Verify burn has fireweed and charred snags, sugar bush is maple-led & open underfoot,
+ // hemlock dark is conifer-led & bare underfoot, boulder field has abundant rocks.
+ const burn=spots.burn
+ assert.ok(burn,'no strong burn spot')
+ let fireCount=0
+ for(let k=0;k<80;k++){
+  const x=burn.x+(k%9-4)*3,z=burn.z+(Math.floor(k/9)-4)*3,y=atlas.height(x,z)
+  if(undergrowth(c,x,z,y,false,(k*37%100)/100,.5,.5)&&plant.fire)fireCount++
+ }
+ assert.ok(fireCount>=8,'expected fireweed in burn, got '+fireCount)
+
+ function sampleStand(spot){
+  let trees=0,rocks=0,forms=new Map(),herbs=0
+  const ci=Math.floor(spot.x/spacing),cj=Math.floor(spot.z/spacing)
+  for(let di=-5;di<=5;di++)for(let dj=-5;dj<=5;dj++){
+   const n=groveCell(atlas,ci+di,cj+dj)
+   if(!n)continue
+   if(n.type==='rock')rocks++
+   else{trees++;forms.set(n.form,(forms.get(n.form)||0)+1)}
+  }
+  for(let k=0;k<60;k++){
+   const x=spot.x+(k%8-3.5)*3,z=spot.z+(Math.floor(k/8)-3.5)*3,y=atlas.height(x,z)
+   if(undergrowth(c,x,z,y,false,(k*29%100)/100,.5,.5))herbs++
+  }
+  return {trees,rocks,forms,herbs}
+ }
+
+ const sugar=sampleStand(spots.sugar_bush)
+ const hemlock=sampleStand(spots.hemlock_dark)
+ const meadow=sampleStand(spots.beaver_meadow)
+ const boulders=sampleStand(spots.boulder_field)
+ assert.ok((sugar.forms.get(2)||0)/Math.max(1,sugar.trees)>.45,'sugar bush should be maple-dominated')
+ assert.ok(((hemlock.forms.get(7)||0)+(hemlock.forms.get(3)||0)+(hemlock.forms.get(11)||0))/Math.max(1,hemlock.trees)>.6,'hemlock dark should be dark conifer-dominated')
+ assert.ok(hemlock.herbs<meadow.herbs,'hemlock dark should be barer underfoot than beaver meadow')
+ assert.ok(sugar.herbs<meadow.herbs,'sugar bush should be cleaner underfoot than beaver meadow')
+ assert.ok(boulders.rocks>=12,'boulder field should have dense boulders, got '+boulders.rocks)
+})

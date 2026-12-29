@@ -256,7 +256,7 @@ function standing(c,x,z,roll,pick){
 }
 function mark(n,values,props,offshore=false){
  n.slot=values.length/4
- n.tone=.78+.36*field(n.x*.17,n.z*.13)
+ n.tone=n.stand==='burn'&&n.form===13?.22+.1*field(n.x*.17,n.z*.13):.78+.36*field(n.x*.17,n.z*.13)
  n.shift=Math.sin(n.angle*2)*3
  values.push(n.x,n.y,n.z,n.height*1.14)
  // Slots 5 and 6 were photographed in autumn. Start from the green

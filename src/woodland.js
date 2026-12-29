@@ -11,6 +11,7 @@ import {nearTrees} from './woodlandNear.js'
 import {horizon} from './woodlandHorizon.js'
 import {tread,isBare} from './trodden.js'
 import {forestAloft,scrubland} from './woodlandAloft.js'
+import {forestFeatures} from './forestFeatures.js'
 
 // Each ring owns a small rolling cache. Resume from inside the current
 // tile, including when an inlet is much more expensive than open water.
@@ -116,6 +117,7 @@ export function woodland(scene,chart,quality='balanced'){
  const ground=ring(low,plants.span,plants.reach,plants.seed)
  const brush=ring(low,60,plants.band,plants.thickets),sward=ring(low,plants.wide,plants.out,plants.meadow)
  const scatter=chips(close,chart,quality,near.stone,clock)
+ const features=forestFeatures(close,chart,quality)
  const ridge=ring(root,forest.farSpan,forest.far,forest.skyline)
  const stands=ring(pictures,forest.midSpan,forest.range,forest.woodlot)
  const rings=[stands,ridge,brush,ground,sward]
@@ -358,6 +360,7 @@ export function woodland(scene,chart,quality='balanced'){
   clearTrees()
   clearRidge()
   near.update(camera,g,stands,excluded,revision,brush,ground)
+  features.update(camera,bare,revision)
   scatter(x,z,ground,bare,revision)
  }
  update.above=above;update.scrub=scrub
@@ -365,6 +368,6 @@ export function woodland(scene,chart,quality='balanced'){
   pending:rings.reduce((s,r)=>s+r.pending.length,0),
   tiles:rings.reduce((s,r)=>s+r.cache.size,0)
  })
- update.hush=clock.hush.value
+ update.hush=clock.hush.value;update.dispose=()=>features.dispose()
  return update
 }

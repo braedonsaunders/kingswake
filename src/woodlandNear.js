@@ -339,7 +339,7 @@ export function nearTrees(root,chart,map,clock,quality,reach){
       const frac=hits/rockStrikes(n)
       cracked[min(2,Math.floor(3*frac))][kind](temp.matrix,light*(1-.27*frac)*tr,light*(1-.27*frac)*tg,light*(1-.27*frac)*tb)
      }
-     else (distance>39**2?distant:distance>13**2?middling:rock)[kind](temp.matrix,light*1.12*tr,light*1.05*tg,light*tb)
+     else{const moss=n.stand==='boulder_field';(distance>39**2?distant:distance>13**2?middling:rock)[kind](temp.matrix,light*(moss?.84:1.12)*tr,light*(moss?1.18:1.05)*tg,light*(moss?.74:1)*tb)}
      continue
     }
     if(removed){

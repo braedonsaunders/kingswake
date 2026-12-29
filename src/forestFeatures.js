@@ -1,0 +1,365 @@
+import * as T from 'three'
+import {field,reserved,seedAt,nearbyGrove} from '../shared/grove.js'
+import {standAt} from '../shared/forestStand.js'
+import {weathered} from './wildRocks.js'
+import {snowOn} from './seasonView.js'
+import {skin,scale} from './surfaces.js'
+
+const {floor,sin,cos,min,max,abs,hypot}=Math
+const Y=new T.Vector3(0,1,0)
+
+// Ribbed bark log along Y in [-0.5, 0.5] so orientation matches any ground slope.
+function makeLogGeo(mossy=false){
+ const g=new T.CylinderGeometry(.82,1.06,1,9,4,false)
+ const p=g.attributes.position,n=g.attributes.normal,u=g.attributes.uv,c=new Float32Array(p.count*3)
+ for(let i=0;i<p.count;i++){
+  const x=p.getX(i),y=p.getY(i),z=p.getZ(i),a=Math.atan2(z,x)
+  const rib=1+.08*sin(a*5+y*4)+.05*cos(a*3-y*7)
+  p.setXYZ(i,x*rib,y,z*rib)
+  u.setXY(i,u.getX(i)*1.2,u.getY(i)*2.4)
+  const end=abs(y)>.48,top=mossy&&n.getZ(i)>.25
+  const v=.68+.22*sin(a*3+y*9)
+  if(end){c[3*i]=.72;c[3*i+1]=.56;c[3*i+2]=.38}
+  else if(top){c[3*i]=.42*v;c[3*i+1]=.58*v;c[3*i+2]=.3*v}
+  else{c[3*i]=v;c[3*i+1]=v*.93;c[3*i+2]=v*.84}
+ }
+ g.setAttribute('color',new T.BufferAttribute(c,3))
+ g.computeVertexNormals()
+ return g
+}
+
+// Weathered mossy cedar boardwalk pole with dark wet bark and olive moss on top.
+function makeCedarPoleGeo(){
+ const g=new T.CylinderGeometry(.92,1,1,9,3,false)
+ const p=g.attributes.position,u=g.attributes.uv,c=new Float32Array(p.count*3)
+ for(let i=0;i<p.count;i++){
+  const x=p.getX(i),y=p.getY(i),z=p.getZ(i),a=Math.atan2(z,x)
+  const rib=1+.05*sin(a*5+y*7)
+  const flat=x>0?x*.8:x // Slightly adzed top face.
+  p.setXYZ(i,flat*rib,y,z*rib)
+  u.setXY(i,u.getX(i)*1.1,u.getY(i)*2.2)
+  const end=abs(y)>.48,moss=x>.25?1:0,grain=.78+.18*sin(y*19+z*7)
+  if(end){c[3*i]=.54;c[3*i+1]=.42;c[3*i+2]=.3}
+  else if(moss){c[3*i]=.34*grain;c[3*i+1]=.44*grain;c[3*i+2]=.24*grain}
+  else{c[3*i]=.48*grain;c[3*i+1]=.4*grain;c[3*i+2]=.31*grain}
+ }
+ g.setAttribute('color',new T.BufferAttribute(c,3))
+ g.computeVertexNormals()
+ return g
+}
+
+// Upturned earthy rootball plate lifted at the butt of a windthrown trunk.
+function makeRootballGeo(){
+ const g=new T.IcosahedronGeometry(1,1)
+ const p=g.attributes.position,c=new Float32Array(p.count*3)
+ for(let i=0;i<p.count;i++){
+  const x=p.getX(i),y=p.getY(i),z=p.getZ(i)
+  const r=.72+.34*abs(sin(x*7.3+z*5.1+y*4.7))
+  p.setXYZ(i,x*r,y*.34*r,z*r)
+  const dark=.36+.2*abs(cos(x*5-z*9))
+  c[3*i]=dark*1.05;c[3*i+1]=dark*.82;c[3*i+2]=dark*.58
+ }
+ g.setAttribute('color',new T.BufferAttribute(c,3))
+ g.computeVertexNormals()
+ return g
+}
+
+// Irregular glacial granite boulder with velvet moss capping its upper surfaces.
+function makeMossBoulderGeo(detail){
+ const g=weathered(519,false,detail)
+ g.computeVertexNormals()
+ const n=g.attributes.normal,p=g.attributes.position,c=new Float32Array(p.count*3)
+ for(let i=0;i<p.count;i++){
+  const ny=n.getY(i),x=p.getX(i),z=p.getZ(i)
+  const patch=.5+.5*sin(x*3.7+z*4.3)
+  const moss=max(0,min(1,(ny-.24)*2.4))*(.55+.45*patch)
+  const stone=.52+.16*patch
+  c[3*i]=stone*(1-moss)+.27*moss
+  c[3*i+1]=stone*(1-moss)+.46*moss
+  c[3*i+2]=stone*(1-moss)+.19*moss
+ }
+ g.setAttribute('color',new T.BufferAttribute(c,3))
+ return g
+}
+
+// Beaver-chewed hourglass stump with pale freshly gnawed wood at the waist.
+function makeStumpGeo(){
+ const g=new T.CylinderGeometry(.22,1,1,9,4,false)
+ const p=g.attributes.position,c=new Float32Array(p.count*3)
+ for(let i=0;i<p.count;i++){
+  const x=p.getX(i),y=p.getY(i),z=p.getZ(i)
+  const h=y+.5
+  const pinch=h>.45&&h<.88?.42+abs(h-.68)*2.4:1
+  p.setXYZ(i,x*pinch,h,z*pinch)
+  const chewed=h>.42
+  c[3*i]=chewed?.82:.38
+  c[3*i+1]=chewed?.68:.31
+  c[3*i+2]=chewed?.44:.24
+ }
+ g.setAttribute('color',new T.BufferAttribute(c,3))
+ g.computeVertexNormals()
+ return g
+}
+
+function makePool(parent,name,geo,mat,cap,quality){
+ const mesh=new T.InstancedMesh(geo,mat,cap)
+ mesh.name=name
+ mesh.visible=false
+ mesh.frustumCulled=false
+ mesh.matrixAutoUpdate=false
+ mesh.castShadow=false
+ mesh.receiveShadow=quality!=='low'
+ mesh.instanceMatrix.setUsage(T.DynamicDrawUsage)
+ const col=new T.Color()
+ mesh.setColorAt(0,col)
+ mesh.instanceColor.setUsage(T.DynamicDrawUsage)
+ parent.add(mesh)
+ return {
+  mesh,cap,
+  begin(){mesh.count=0},
+  put(m,r=1,g=r,b=r){
+   if(mesh.count>=cap)return
+   mesh.setMatrixAt(mesh.count,m)
+   mesh.setColorAt(mesh.count,col.setRGB(r,g,b))
+   mesh.count++
+  },
+  end(){
+   mesh.visible=mesh.count>0
+   if(!mesh.visible)return
+   for(const a of [mesh.instanceMatrix,mesh.instanceColor]){
+    a.clearUpdateRanges()
+    a.addUpdateRange(0,mesh.count*a.itemSize)
+    a.needsUpdate=true
+   }
+  },
+  dispose(){parent.remove(mesh);geo.dispose();mat.dispose()}
+ }
+}
+
+const rng=(i,j,salt)=>seedAt(i*13+salt,j*17-salt)/4294967296
+
+// Keep boardwalks and windthrow clear of standing trunks so no stem pierces a log.
+function clearOfSegment(nodes,x0,z0,x1,z1,pad){
+ const dx=x1-x0,dz=z1-z0,l2=dx*dx+dz*dz||1
+ for(const n of nodes){
+  if(n.type!=='tree')continue
+  const t=max(0,min(1,((n.x-x0)*dx+(n.z-z0)*dz)/l2))
+  const px=x0+dx*t,pz=z0+dz*t
+  if((n.x-px)**2+(n.z-pz)**2<(n.radius+pad)**2)return false
+ }
+ return true
+}
+
+export function forestFeatures(root,chart,quality){
+ const source=chart.source||chart,country=source.country
+ if(!country)return {update(){},dispose(){}}
+ const group=new T.Group()
+ group.name='Forest stand features'
+ root.add(group)
+ const barkMat=(name,surf,tone,bump=1.2)=>{
+  const m=skin(new T.MeshStandardMaterial({name,vertexColors:true}),surf,{unit:[scale(surf)[0]*2,4],tone,own:.65,bump})
+  snowOn(m,true)
+  return m
+ }
+ const poles=makePool(group,'Cedar boardwalk logs',makeCedarPoleGeo(),barkMat('Boardwalk cedar','bark',[.36,.31,.24],1.25),quality==='low'?160:320,quality)
+ const fallen=makePool(group,'Windthrown trunks',makeLogGeo(true),barkMat('Windthrow bark','pine',[.3,.24,.18],1.35),quality==='low'?120:260,quality)
+ const charred=makePool(group,'Charred burn logs',makeLogGeo(false),barkMat('Charred timber','bark',[.11,.1,.095],1.4),quality==='low'?80:160,quality)
+ const roots=makePool(group,'Rootball mounds',makeRootballGeo(),barkMat('Rootball earth','mud',[.24,.18,.13],1.3),quality==='low'?80:160,quality)
+ const boulders=makePool(group,'Mossy talus boulders',makeMossBoulderGeo(quality==='low'?1:2),barkMat('Mossy talus','moss',[.36,.4,.3],1.1),quality==='low'?140:300,quality)
+ const stumps=makePool(group,'Beaver meadow stumps',makeStumpGeo(),barkMat('Gnawed stump','timber',[.55,.45,.32],1.0),quality==='low'?60:120,quality)
+ const pools=[poles,fallen,charred,roots,boulders,stumps]
+
+ const reach=quality==='low'?44:quality==='high'?72:58
+ const SPAN=12
+ const cache=new Map()
+ const obj=new T.Object3D(),axis=new T.Vector3(),quat=new T.Quaternion(),q2=new T.Quaternion()
+ let lx=Infinity,lz=Infinity,lastRev=-1
+
+ function placeLog(pool,x0,y0,z0,x1,y1,z1,r,cr,cg,cb){
+  const dx=x1-x0,dy=y1-y0,dz=z1-z0,len=Math.sqrt(dx*dx+dy*dy+dz*dz)
+  if(len<.2)return
+  axis.set(dx/len,dy/len,dz/len)
+  quat.setFromUnitVectors(Y,axis)
+  obj.position.set((x0+x1)*.5,(y0+y1)*.5+r*.55,(z0+z1)*.5)
+  obj.quaternion.copy(quat)
+  obj.scale.set(r,len,r)
+  obj.updateMatrix()
+  pool.put(obj.matrix,cr,cg,cb)
+ }
+
+ function buildCell(ci,cj){
+  const list=[]
+  const r0=rng(ci,cj,11),r1=rng(ci,cj,23),r2=rng(ci,cj,37),r3=rng(ci,cj,53)
+  const x=(ci+.18+.64*r0)*SPAN,z=(cj+.18+.64*r1)*SPAN
+  if(source.fast(x,z)<-1||reserved(source,x,z,2))return list
+  const y=chart.height(x,z)
+  if(y<.15)return list
+  const pool=country.still(x,z)
+  if(pool!==null&&pool-y>.12)return list
+  const st=standAt(country,x,z,y)
+  if(st.strength<.34)return list
+  const k=st.kind,s=st.strength
+  const slope=hypot(chart.height(x+2,z)-chart.height(x-2,z),chart.height(x,z+2)-chart.height(x,z-2))/4
+
+  if(k==='cedar_swamp'){
+   // Raised weathered mossy cedar boardwalk logs laid across damp swamp flats.
+   if(slope<.35&&r2<.62*s){
+    const ang=field(x*.008+3,z*.008-5)*3.1416
+    const ux=cos(ang),uz=sin(ang),px=-uz,pz=ux
+    const nodes=nearbyGrove(source,x,z,6)
+    // Shift slightly sideways if a standing cedar stands on the line.
+    let bx=x,bz=z,ok=false
+    for(const shift of [0,1.4,-1.4,2.6,-2.6]){
+     const tx=x+px*shift,tz=z+pz*shift
+     if(clearOfSegment(nodes,tx-ux*3.4,tz-uz*3.4,tx+ux*3.4,tz+uz*3.4,.95)){bx=tx;bz=tz;ok=true;break}
+    }
+    if(ok){
+     if(r3<.55){
+      const len=5.2+r3*2.4,hl=len*.5
+      const x0=bx-ux*hl,z0=bz-uz*hl,x1=bx+ux*hl,z1=bz+uz*hl
+      const y0=chart.height(x0,z0),y1=chart.height(x1,z1)
+      if(abs(y1-y0)<1.2){
+       for(const f of [.15,.5,.85]){
+        const sx=x0+(x1-x0)*f,sz=z0+(z1-z0)*f,sy=chart.height(sx,sz)+.04
+        list.push({t:'pole',x0:sx-px*.78,y0:sy,z0:sz-pz*.78,x1:sx+px*.78,y1:sy,z1:sz+pz*.78,r:.13,c:.82})
+       }
+       for(const side of [-.32,0,.32])list.push({t:'pole',x0:x0+px*side,y0:y0+.18,z0:z0+pz*side,x1:x1+px*side,y1:y1+.18,z1:z1+pz*side,r:.15+.025*r0,c:.92+.18*r1})
+      }
+     }else{
+      const len=4.2,hl=len*.5,x0=bx-ux*hl,z0=bz-uz*hl,x1=bx+ux*hl,z1=bz+uz*hl
+      const y0=chart.height(x0,z0),y1=chart.height(x1,z1)
+      if(abs(y1-y0)<1.0){
+       for(const side of [-.65,.65])list.push({t:'pole',x0:x0+px*side,y0:y0+.04,z0:z0+pz*side,x1:x1+px*side,y1:y1+.04,z1:z1+pz*side,r:.12,c:.78})
+       for(let m=-4;m<=4;m++){
+        const ox=bx+ux*m*.42,oz=bz+uz*m*.42,oy=chart.height(ox,oz)+.16
+        const hw=.92+.14*rng(ci+m,cj,91)
+        list.push({t:'pole',x0:ox-px*hw,y0:oy,z0:oz-pz*hw,x1:ox+px*hw,y1:oy,z1:oz+pz*hw,r:.13+.02*r1,c:.88+.22*rng(ci,cj+m,77)})
+       }
+      }
+     }
+    }
+   }else if(r2>.78){
+    const ang=r3*6.283,len=4.5+r0*3.5,x1=x+cos(ang)*len,z1=z+sin(ang)*len
+    list.push({t:'log',x0:x,y0:y-.04,z0:z,x1,y1:chart.height(x1,z1)-.04,z1,r:.18+.09*r1,cr:.78,cg:.92,cb:.68})
+   }
+  }else if(k==='blowdown'){
+   // Windthrown trunks aligned mostly NW-SE with upturned rootball mounds.
+   if(r2<.68*s&&slope<.55){
+    const ang=.72+(r3-.5)*1.25,len=5.4+r0*5.2
+    const x1=x+cos(ang)*len,z1=z+sin(ang)*len
+    const y1=chart.height(x1,z1)
+    const prop=r1<.32?.28+.24*r1:0,r=.17+.14*r0
+    list.push({t:'log',x0:x,y0:y+prop*.5,z0:z,x1,y1:y1+prop,z1,r,cr:.92+.18*r1,cg:.86+.14*r1,cb:.74+.1*r1})
+    list.push({t:'root',x,y:y+.42*r+.22,z,ang,s:.85+.75*r0})
+    if(r1<.42){
+     const a2=ang+(r0<.5?.65:-.65),l2=4.2+r3*3.4
+     const bx=x+cos(ang)*len*.42,bz=z+sin(ang)*len*.42
+     const cx=bx+cos(a2)*l2,cz=bz+sin(a2)*l2
+     list.push({t:'log',x0:bx,y0:chart.height(bx,bz)+.18,z0:bz,x1:cx,y1:chart.height(cx,cz),z1:cz,r:.14+.09*r3,cr:.88,cg:.82,cb:.7})
+    }
+   }
+  }else if(k==='burn'){
+   // Blackened charred fallen timber amid the fireweed.
+   if(r2<.56*s&&slope<.55){
+    const ang=r3*6.283,len=4.6+r0*4.2
+    const x1=x+cos(ang)*len,z1=z+sin(ang)*len
+    list.push({t:'char',x0:x,y0:y-.02,z0:z,x1,y1:chart.height(x1,z1)-.02,z1,r:.15+.11*r1,c:.82+.32*r0})
+   }
+  }else if(k==='boulder_field'){
+   // Clusters of moss-capped glacial boulders half-sunk in the soil.
+   if(r2<.74*s&&slope<.65){
+    const count=2+(r3>.45?1:0)
+    for(let m=0;m<count;m++){
+     const a=r3*6.283+m*2.15,dist=m?1.2+1.8*rng(ci+m,cj,41):0
+     const bx=x+cos(a)*dist,bz=z+sin(a)*dist
+     const by=chart.height(bx,bz)
+     const bs=(.55+1.15*rng(ci,cj+m,67))*(.85+.3*s)
+     list.push({t:'rock',x:bx,y:by-bs*.16,z:bz,ang:a,sx:bs,sy:bs*(.46+.36*rng(ci+m,cj+m,83)),sz:bs*(.76+.28*r0),c:.85+.25*r1})
+    }
+   }
+  }else if(k==='beaver_meadow'){
+   // Gnawed beaver stumps and bleached birch poles around meadow margins.
+   if(r2<.44*s&&slope<.4){
+    const sh=.48+.36*r0,sr=.14+.09*r1
+    list.push({t:'stump',x,y:y-.04,z,ang:r3*6.283,r:sr,h:sh})
+    if(r1<.6){
+     const ang=r3*6.283,len=2.8+r0*2.6
+     const px=x+cos(ang)*.45,pz=z+sin(ang)*.45,qx=px+cos(ang)*len,qz=pz+sin(ang)*len
+     list.push({t:'log',x0:px,y0:chart.height(px,pz),z0:pz,x1:qx,y1:chart.height(qx,qz),z1:qz,r:sr*.82,cr:1.15,cg:1.08,cb:.95})
+    }
+   }
+  }else if(k==='hemlock_dark'){
+   // Moss-draped nurse logs along the dark needle floor.
+   if(r2<.28*s&&slope<.45){
+    const ang=r3*6.283,len=5.2+r0*3.8
+    const x1=x+cos(ang)*len,z1=z+sin(ang)*len
+    list.push({t:'log',x0:x,y0:y-.06,z0:z,x1,y1:chart.height(x1,z1)-.06,z1,r:.22+.1*r1,cr:.58,cg:.72,cb:.5})
+   }
+  }
+  return list
+ }
+
+ function update(camera,excluded,revision){
+  const {x,z}=camera.position
+  if((x-lx)**2+(z-lz)**2<25&&revision===lastRev)return
+  lx=x;lz=z;lastRev=revision
+  for(const p of pools)p.begin()
+  const r2=reach*reach
+  const i0=floor((x-reach)/SPAN),i1=floor((x+reach)/SPAN)
+  const j0=floor((z-reach)/SPAN),j1=floor((z+reach)/SPAN)
+  for(let ci=i0;ci<=i1;ci++)for(let cj=j0;cj<=j1;cj++){
+   const cx=(ci+.5)*SPAN,cz=(cj+.5)*SPAN
+   if((cx-x)**2+(cz-z)**2>(reach+SPAN)**2)continue
+   const key=ci+65536*cj
+   let items=cache.get(key)
+   if(!items){
+    items=buildCell(ci,cj)
+    cache.set(key,items)
+   }
+   for(const it of items){
+    const ix=it.x??it.x0,iz=it.z??it.z0
+    if((ix-x)**2+(iz-z)**2>r2||excluded&&excluded({x:ix,z:iz}))continue
+    if(it.t==='pole')placeLog(poles,it.x0,it.y0,it.z0,it.x1,it.y1,it.z1,it.r,it.c,it.c,it.c)
+    else if(it.t==='log')placeLog(fallen,it.x0,it.y0,it.z0,it.x1,it.y1,it.z1,it.r,it.cr,it.cg,it.cb)
+    else if(it.t==='char')placeLog(charred,it.x0,it.y0,it.z0,it.x1,it.y1,it.z1,it.r,it.c,it.c,it.c)
+    else if(it.t==='root'){
+     obj.position.set(it.x,it.y,it.z)
+     quat.setFromAxisAngle(Y,-it.ang)
+     q2.setFromAxisAngle(axis.set(0,0,1),1.24)
+     obj.quaternion.copy(quat).multiply(q2)
+     obj.scale.set(it.s,it.s*.92,it.s)
+     obj.updateMatrix()
+     roots.put(obj.matrix,1,1,1)
+    }else if(it.t==='rock'){
+     obj.position.set(it.x,it.y,it.z)
+     obj.rotation.set(.08*sin(it.ang),it.ang,.1*cos(it.ang))
+     obj.scale.set(it.sx,it.sy,it.sz)
+     obj.updateMatrix()
+     boulders.put(obj.matrix,it.c,it.c,it.c)
+    }else if(it.t==='stump'){
+     obj.position.set(it.x,it.y,it.z)
+     obj.rotation.set(0,it.ang,0)
+     obj.scale.set(it.r,it.h,it.r)
+     obj.updateMatrix()
+     stumps.put(obj.matrix,1,1,1)
+    }
+   }
+  }
+  for(const p of pools)p.end()
+  if(cache.size>360){
+   const keep=(reach+40)**2
+   for(const key of cache.keys()){
+    const cj=Math.round(key/65536),ci=key-cj*65536
+    if(((ci+.5)*SPAN-x)**2+((cj+.5)*SPAN-z)**2>keep)cache.delete(key)
+   }
+  }
+ }
+
+ function dispose(){
+  for(const p of pools)p.dispose()
+  root.remove(group)
+  cache.clear()
+ }
+
+ return {update,dispose}
+}

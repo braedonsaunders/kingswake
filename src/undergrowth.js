@@ -1,6 +1,7 @@
 import {field} from '../shared/grove.js'
 import {lotAt,lotEdge,roadGap,mown} from '../shared/farmland.js'
 import {siteLawn} from '../shared/sites.js'
+import {standAt} from '../shared/forestStand.js'
 
 // Which plant grows on which ground, by what really grows there: cattail and
 // wild rice in the river mouths, leatherleaf and cottongrass on the bogs,
@@ -9,14 +10,14 @@ const {min,max,abs}=Math
 export const herbNames=['grass','bent','bluejoint','fescue','bracken','brown bracken','goldenrod','aster','winterberry','honeysuckle','huckleberry','chokeberry',
  'reed grass','reeds','spruce','pine','cattail','bulrush','wild rice','sedge','pickerelweed','leatherleaf','blueberry','juniper','sweet gale','timothy','wheat','buckwheat','joe-pye weed','dogwood','cottongrass','ferns']
 const [grass,bent,bluejoint,fescue,bracken,brown,goldenrod,aster,winterberry,honeysuckle,huckle,choke,reedgrass,reeds,spruce,pine,cattail,bulrush,rice,sedge,pickerel,leather,blueberry,juniper,gale,timothy,wheat,buckwheat,joepye,dogwood,cotton,ferns]=herbNames.keys()
-export const plant={kind:0,high:0,wide:0,light:1,pad:0}
-const say=(kind,high,wide,light)=>{plant.kind=kind;plant.high=high;plant.wide=wide;plant.light=light;return true}
+export const plant={kind:0,high:0,wide:0,light:1,pad:0,fire:0}
+const say=(kind,high,wide,light,fire=0)=>{plant.kind=kind;plant.high=high;plant.wide=wide;plant.light=light;plant.fire=fire;return true}
 const ease=(v,a,b)=>{const t=min(1,max(0,(v-a)/(b-a)));return t*t*(3-2*t)}
 
 // One draw of the lot. bush asks for what is seen from far off instead of
 // what grows between your feet. pick, scale and roll are fresh random numbers.
 export function undergrowth(c,x,z,y,bush,pick,scale,roll){
- plant.pad=0
+ plant.pad=0;plant.fire=0
  const pool=c.still(x,z),lake=pool===null,depth=(lake?0:pool)-y
  const m=c.mix(x,z)
  let kind=0,sum=0
@@ -62,6 +63,95 @@ export function undergrowth(c,x,z,y,bush,pick,scale,roll){
   if(k===3)return bush?pick<.6&&say(bluejoint,.6+.2*scale,1.8,.8+.25*tint):pick<.86&&say(pick<.32?timothy:pick<.4?bluejoint:grass,(pick<.4?.66:.42)+.24*scale,1+.3*scale,.88+.3*patch)
   // Cut short, and gone over by the gleaners.
   return !bush&&pick<.8&&say(wheat,.13+.08*scale,.34+.2*scale,1.02+.25*patch)
+ }
+ // Distinct bush stand undergrowth so you read where you are at a glance.
+ if(kind===0||kind===2||kind===6||kind===7||kind===8){
+  const w=c.forest(x,z),st=standAt(c,x,z,y,{kind,w,near:nearWater})
+  if(st.strength>.38){
+   const k=st.kind,s=st.strength,l=.64+.36*patch
+   if(k==='burn'){
+    // Shoulder-high rose-magenta fireweed colonies over charred dry ground.
+    const colony=.55*field(x*.06+7,z*.06-3)+.45*patch
+    if(bush){
+     if(pick>.56*s+.18)return false
+     if(colony>.44&&pick<.4)return say(joepye,1.05+.6*scale,1.15+.5*scale,.95+.25*patch,1)
+     return pick<.56?say(bracken,.75+.35*scale,1.05+.4*scale,.82):say(pine,.65+.7*scale,.7+.6*scale,.78)
+    }
+    if(pick>.78)return false
+    if(colony>.43&&pick<.46)return say(joepye,.78+.64*scale,.74+.36*scale,.94+.24*patch,1)
+    if(pick<.68)return say(bracken,.48+.36*scale,.72+.38*scale,.76+.25*patch)
+    return say(bent,.26+.28*scale,.75+.35*scale,.72+.25*patch)
+   }
+   if(k==='sugar_bush'){
+    // Clean open maple floor: leaf-carpeted with only sparse woodland ferns.
+    if(bush)return pick<.08&&say(ferns,.68+.3*scale,1.05+.4*scale,.82+.25*patch)
+    if(pick>.24*(1-.55*s)+.09)return false
+    return pick<.72?say(ferns,.34+.28*scale,.62+.34*scale,.82+.28*patch):say(brown,.32+.24*scale,.56+.32*scale,.78+.22*patch)
+   }
+   if(k==='hemlock_dark'){
+    // Hushed deep evergreen gloom: bare dark needle duff and rare shade ferns.
+    if(bush)return pick<.09&&(pick<.04?say(spruce,.9+1.4*scale,.85+1.2*scale,.52):say(ferns,.62+.32*scale,.95+.4*scale,.56+.24*patch))
+    if(pick>.18*(1-.5*s)+.06)return false
+    return say(ferns,.3+.26*scale,.58+.32*scale,.55+.26*patch)
+   }
+   if(k==='cedar_swamp'){
+    // Lush cool swamp ferns, sedge tussocks and dogwood under cedar boughs.
+    if(bush){
+     if(pick>.52)return false
+     return pick<.18?say(dogwood,1.25+.9*scale,1.45+.8*scale,.68+.24*patch):pick<.28?say(spruce,.95+1.4*scale,.9+1.2*scale,.6):say(ferns,.85+.42*scale,1.25+.5*scale,.66+.26*patch)
+    }
+    if(pick>.78)return false
+    return pick<.46?say(ferns,.52+.42*scale,.86+.44*scale,.62+.3*patch):pick<.76?say(sedge,.44+.36*scale,.82+.42*scale,.64+.28*patch):say(bracken,.48+.3*scale,.72+.36*scale,.58+.25*patch)
+   }
+   if(k==='beaver_meadow'){
+    // Bright open sunlit meadow of tall bluejoint, sedge, goldenrod & cattail.
+    if(bush){
+     if(pick>.64)return false
+     if(damp>.62&&pick<.26)return say(cattail,1.35+.5*scale,1.35+.45*scale,.95)
+     return pick<.34?say(joepye,1.25+.5*scale,1.25+.4*scale,.95):pick<.5?say(goldenrod,.95+.35*scale,1.05+.35*scale,1.02):say(bluejoint,.85+.35*scale,1.4+.5*scale,.92+.2*patch)
+    }
+    if(pick>.88)return false
+    if(pick<.14&&tint>.46)return say(goldenrod,.72+.38*scale,.62+.24*scale,1.04)
+    if(pick<.24&&damp>.58)return say(sedge,.55+.36*scale,.9+.4*scale,.88+.25*patch)
+    return say(pick<.48?bluejoint:pick<.72?reedgrass:timothy,.48+.46*scale+.18*patch,.98+.5*scale,.88+.28*patch)
+   }
+   if(k==='blowdown'){
+    // Tangled sunlight gap: thick bracken, honeysuckle, winterberry & saplings.
+    if(bush){
+     if(pick>.62)return false
+     return pick<.16?say(spruce,1.05+1.7*scale,.95+1.4*scale,.74):pick<.32?say(honeysuckle,1.45+1.1*scale,1.65+1.0*scale,.78+.24*patch):pick<.46?say(winterberry,1.05+.9*scale,1.25+.8*scale,.82):say(bracken,.82+.35*scale,1.15+.45*scale,.84+.24*patch)
+    }
+    if(pick>.82)return false
+    return pick<.34?say(bracken,.54+.38*scale,.78+.42*scale,.8+.28*patch):pick<.52?say(honeysuckle,.52+.4*scale,.76+.44*scale,.78):pick<.68?say(ferns,.48+.32*scale,.72+.38*scale,.82):say(bent,.32+.32*scale,.85+.42*scale,.82+.26*patch)
+   }
+   if(k==='pine_rock'){
+    // Sunlit pine needle & granite floor with blueberry cushions and juniper.
+    if(bush){
+     if(pick>.38)return false
+     return pick<.14?say(juniper,.5+.45*scale,1.5+1.1*scale,.9):pick<.3?say(blueberry,.48+.28*scale,1.05+.55*scale,.96):say(pine,.75+.9*scale,.75+.85*scale,.86)
+    }
+    if(pick>.52)return false
+    return pick<.44?say(blueberry,.28+.24*scale,.58+.36*scale,.98):pick<.62?say(juniper,.36+.24*scale,.88+.46*scale,.9):say(tint>.45?bent:fescue,.22+.26*scale,.68+.38*scale,.96)
+   }
+   if(k==='birch_hill'){
+    // Airy dappled hillside of bracken, ferns, goldenrod, aster & light fescue.
+    if(bush){
+     if(pick>.4)return false
+     return pick<.2?say(bracken,.76+.35*scale,1.1+.45*scale,l*1.12):pick<.32?say(goldenrod,.9+.32*scale,1.0+.3*scale,1.04):say(ferns,.72+.34*scale,1.05+.4*scale,l*1.08)
+    }
+    if(pick>.72)return false
+    return pick<.24?say(bracken,.48+.34*scale,.72+.4*scale,l*1.1):pick<.42?say(ferns,.44+.3*scale,.68+.36*scale,l*1.08):pick<.54&&tint>.42?say(tint>.7?goldenrod:aster,.52+.32*scale,.44+.2*scale,1.04):say(fescue,.26+.28*scale,.82+.42*scale,l*1.06)
+   }
+   if(k==='boulder_field'){
+    // Woodland ferns & bracken tucked among mossy glacial boulders.
+    if(bush){
+     if(pick>.38)return false
+     return pick<.22?say(ferns,.78+.38*scale,1.15+.45*scale,.72+.28*patch):say(bracken,.7+.32*scale,1.02+.4*scale,.72+.26*patch)
+    }
+    if(pick>.54)return false
+    return pick<.56?say(ferns,.46+.36*scale,.76+.4*scale,.68+.3*patch):pick<.8?say(bracken,.44+.3*scale,.68+.36*scale,.68+.26*patch):say(blueberry,.28+.2*scale,.54+.3*scale,.76)
+   }
+  }
  }
  if(kind===6||kind===10){
   const thin=kind===10?.35:1

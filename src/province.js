@@ -52,6 +52,7 @@ import {optics,owl} from './optics.js'
 import {makeHerbs} from './herbs.js'
 import {guarded} from '../shared/medicine.js'
 import {daylight} from './light.js'
+import {standAt,STAND_LIGHT} from '../shared/forestStand.js'
 import {loadSurfaces} from './surfaces.js'
 import {loadProps,detail} from './props.js'
 import {dressFigures,watchFrom} from './figures.js'
@@ -127,6 +128,7 @@ export async function province(renderer,chart,g,api){
   return g.hullOf?.(id)||s&&models.get(id+fitKey(s)+(s.mascot||''))?.root
  }
  let plain=0,shadowAt=0,shadowGap=0,shadowFrom=new T.Vector3(1e5,0,1e5)
+ const mood={sun:1,sky:1,r:1,g:1,b:1,ar:.42,ag:.416,ab:.306,mist:0,tint:[1,1,1]}
  // Somebody else's ship runs on between one word of her and the next.
  function glide(m,s,dt){
   const plan=s.harbourPlan||s.pilotage
@@ -257,6 +259,17 @@ export async function province(renderer,chart,g,api){
   g.safe('echoes',()=>echoes.update(dt,camera))
   const {rain,storm,flash,visibility}=sea.uniforms
   if(isle.mist>.01)scene.fog.density=visibility.value+=.014*isle.mist
+   // Subtle stand-specific light and damp mist when walking through the bush.
+   const inBush=helm.ashore&&!isDeep&&!g.swimmer?.active&&g.mode==='play'&&!covered()&&camera.position.y-Math.max(0,chart.fast(camera.position.x,camera.position.z))<22
+   const st=inBush&&chart.country?standAt(chart.country,camera.position.x,camera.position.z,camera.position.y):null
+   const L=st?.strength>.1?STAND_LIGHT[st.kind]:STAND_LIGHT.mixed,sw=st?.strength||0
+   const trSun=1+(L.sun-1)*sw,trSky=1+(L.sky-1)*sw,trR=1+(L.tint[0]-1)*sw,trG=1+(L.tint[1]-1)*sw,trB=1+(L.tint[2]-1)*sw
+   const ar=(L.albedo>>16&255)/255,ag=(L.albedo>>8&255)/255,ab=(L.albedo&255)/255
+   mood.sun=T.MathUtils.damp(mood.sun,trSun,2.2,dt);mood.sky=T.MathUtils.damp(mood.sky,trSky,2.2,dt)
+   mood.r=T.MathUtils.damp(mood.r,trR,2.2,dt);mood.g=T.MathUtils.damp(mood.g,trG,2.2,dt);mood.b=T.MathUtils.damp(mood.b,trB,2.2,dt)
+   mood.ar=T.MathUtils.damp(mood.ar,.42*(1-sw)+ar*sw,2.2,dt);mood.ag=T.MathUtils.damp(mood.ag,.416*(1-sw)+ag*sw,2.2,dt);mood.ab=T.MathUtils.damp(mood.ab,.306*(1-sw)+ab*sw,2.2,dt)
+   mood.mist=T.MathUtils.damp(mood.mist,L.mist*sw,1.8,dt);mood.tint[0]=mood.r;mood.tint[1]=mood.g;mood.tint[2]=mood.b
+   if(mood.mist>.0001)scene.fog.density=visibility.value+=mood.mist
   if(g.scope.k&&!g.swimmer?.active)scene.fog.density=visibility.value*=1-.66*g.scope.k
   // Weather makes way for another year.
   // And for whoever is drawing a town: a plan is read on a clear day.
@@ -329,7 +342,8 @@ export async function province(renderer,chart,g,api){
   g.workshop?.draw(scene,camera)
   g.angling?.draw(scene,camera,sea.wave)
   g.safe('lamps',()=>{g.roofed=inside.some(q=>within(q,-.05));const under=covered()||(g.fog?.inside||0)>.25;burnLamps(g.day,under);lamps.update(camera.position,g.day,under)})
-  g.safe('daylight',()=>daylight(sea.uniforms,dt,g.clock,{albedo:0x6b6a4e,indoor:inside}))
+  const standAlbedo=((Math.round(mood.ar*255)&255)<<16)|((Math.round(mood.ag*255)&255)<<8)|(Math.round(mood.ab*255)&255)
+  g.safe('daylight',()=>daylight(sea.uniforms,dt,g.clock,{albedo:standAlbedo,indoor:inside,sun:mood.sun,sky:mood.sky,tint:mood.tint}))
   compose.lens=g.parley?.lens
   g.safe('compose',()=>compose(scene,g.renderScale,dt,g.angling?.rail||helm.ashore&&!helm.arrival&&!helm.tender&&g.mode==='play'&&!g.night?.aloft&&!g.parley?.busy&&!g.wounds?.busy()&&!g.party?.helping&&g.scope.k<.3&&!balloons.riding&&!g.odd?.busy&&!g.steam?.beyond()&&!g.walker?.rung&&!g.thief?.pinned()&&!(g.vault?.t<.5)&&dusk.value<.4?g.hold?.(dt,camera,sea.uniforms):null))
   g.scope.draw(camera)
