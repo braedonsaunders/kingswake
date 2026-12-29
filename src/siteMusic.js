@@ -112,7 +112,14 @@ export function* music(kit){
   update(o){
    folk.update({t:o.t,g:o.g,camera:o.camera,night:o.night})
    if(o.night>.28)for(const q of folk.all)if(q.o.ring&&q.group.visible){const [cx,cz,a]=q.o.ring,k=a+o.g.w.time*.5;q.group.position.x=cx+2.7*sin(k);q.group.position.z=cz+2.7*cos(k);q.group.position.y=G(q.group.position.x,q.group.position.z);q.group.rotation.y=k-PI/2+PI}
-   if(o.d<500)for(const f of out)f.bob(o.t)
+   // Small moored rowboats are invisible beyond ~650 m; hide them and skip shadow casting past shadow reach.
+   const showBoats=o.d<650,castBoats=o.d<210
+   for(const f of out){
+    f.visible=showBoats
+    if(!showBoats)continue
+    if(f.userData.cast!==castBoats){f.userData.cast=castBoats;for(const c of f.children)if(c.isMesh)c.castShadow=castBoats}
+    if(o.d<500)f.bob(o.t)
+   }
    const n=min(most,44+o.read('lantern'));let j=0
    lanterns.visible=o.night>.12
    if(lanterns.visible&&o.d<900){for(let i=0;i<n;i++){const [x,z]=drift(i+1,o.t);if(ground(x,z)>-.25){continue}p.position.set(x,.14+.03*sin(o.t*1.4+i),z);p.rotation.set(.05*sin(o.t+i),i,.05*cos(o.t*.8+i));p.scale.setScalar(1+.25*hash(i,6));p.updateMatrix();lanterns.setMatrixAt(j,p.matrix);shine.attributes.position.setXYZ(j,x,.3,z);j++}

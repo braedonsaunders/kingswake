@@ -17,12 +17,12 @@ export function makeFarms(scene,chart,g,shared,quality,throng){
  if(!land.country)return {update(){},rooms:()=>[],near:()=>null,guide:()=>null,event(){},arms:()=>null,bodies(){}}
  land.country.yard=(x,z)=>yardAt(land,x,z)
  const palette=straw({...shared}),low=quality==='low',root=new T.Group()
- root.name='Farm country';scene.add(root)
+ root.name='Farm country';root.matrixAutoUpdate=false;scene.add(root)
  const span={rail:[low?0:46,low?230:390,low?0:640],stook:[low?14:38,low?90:170,low?460:950],cock:[low?16:46,low?110:200,low?500:1000]}
  // --- by the hundred
  const pool=(name,sizes)=>shapes(name).map((parts,level)=>{
   const n=sizes[level];let first
-  const meshes=parts.map(([m,geometry])=>{const o=new T.InstancedMesh(geometry,palette[m],n);o.name='Farm · '+name;o.frustumCulled=false;o.count=0;o.castShadow=level<(name==='snake'?2:2);o.receiveShadow=true;if(first)o.instanceMatrix=first.instanceMatrix;else{first=o;o.instanceMatrix.setUsage(T.DynamicDrawUsage)}root.add(o);return o})
+  const meshes=parts.map(([m,geometry])=>{const o=new T.InstancedMesh(geometry,palette[m],n);o.name='Farm · '+name;o.frustumCulled=false;o.matrixAutoUpdate=false;o.count=0;o.castShadow=level<(name==='snake'?2:2);o.receiveShadow=true;if(first)o.instanceMatrix=first.instanceMatrix;else{first=o;o.instanceMatrix.setUsage(T.DynamicDrawUsage)}root.add(o);return o})
   return {n,k:0,add(a,at){if(this.k<n)first.instanceMatrix.array.set(a.subarray(at,at+16),16*this.k++)},end(){for(const o of meshes){o.count=this.k;o.visible=this.k>0}first.instanceMatrix.clearUpdateRanges();first.instanceMatrix.addUpdateRange(0,this.k*16);first.instanceMatrix.needsUpdate=true;this.k=0}}
  })
  let pools=null
@@ -66,9 +66,9 @@ export function makeFarms(scene,chart,g,shared,quality,throng){
  }
  function stand(made,x,y,z,a){
   const o=new Mason({},{},0,0,0,0,made.goods).finish(palette)
-  for(const v of made.meshes){const c=new T.Mesh(v.geometry,v.material);c.name=v.name;c.castShadow=v.castShadow;c.receiveShadow=true;c.userData.kept=true;o.add(c)}
+  for(const v of made.meshes){const c=new T.Mesh(v.geometry,v.material);c.name=v.name;c.castShadow=v.castShadow;c.receiveShadow=true;c.userData.kept=true;c.matrixAutoUpdate=false;o.add(c)}
   for(const air of atmosphere(made.fx))o.add(air)
-  o.position.set(x,y,z);o.rotation.y=a;return o
+  o.position.set(x,y,z);o.rotation.y=a;o.updateMatrix();o.matrixAutoUpdate=false;return o
  }
  const fell=o=>{o.traverse(v=>{if(v.release)v.release();else if(v.isMesh&&!v.isGoods&&!v.userData.kept)v.geometry?.dispose()});o.removeFromParent()}
  const wanted=new Map()
@@ -86,7 +86,7 @@ export function makeFarms(scene,chart,g,shared,quality,throng){
   if(!shades){
    shades=[];for(const [what,looks] of [['house',4],['barn',2],['shed',2]])for(let look=0;look<looks;look++){
     const b=new Mason({},{});far(b,what,look);const mine=homes.filter(h=>h.look%looks===look);let first
-    const meshes=Object.entries(b.batches).map(([m,v])=>{const o=new T.InstancedMesh(v.geometry(),palette[m],max(1,mine.length));o.name='Farm · far '+what;o.frustumCulled=false;o.receiveShadow=false;if(first)o.instanceMatrix=first.instanceMatrix;else first=o;root.add(o);return o})
+    const meshes=Object.entries(b.batches).map(([m,v])=>{const o=new T.InstancedMesh(v.geometry(),palette[m],max(1,mine.length));o.name='Farm · far '+what;o.frustumCulled=false;o.matrixAutoUpdate=false;o.receiveShadow=false;if(first)o.instanceMatrix=first.instanceMatrix;else first=o;root.add(o);return o})
     shades.push({what,mine,meshes,first})
    }
   }
@@ -96,9 +96,10 @@ export function makeFarms(scene,chart,g,shared,quality,throng){
  function* raise(h,entry){
   const o=entry.root
   for(const [name,look] of [['house',h.look],['barn',h.look%2],['shed',h.look%2],['well',0],['oven',0]]){const made=yield* proto(name,look),t=h.parts[name];o.add(stand(made,t.x,t.y,t.z,h.a));yield}
-  const b=new Mason({},{}),yard=new T.Group();yard.position.set(h.x,h.y,h.z);yard.rotation.y=h.a
+  const b=new Mason({},{}),yard=new T.Group();yard.position.set(h.x,h.y,h.z);yard.rotation.y=h.a;yard.updateMatrix();yard.matrixAutoUpdate=false
   yield* yardOf({b,root:yard,home:h,chart:land,palette,g,quality,ground:(u,v)=>{const w=h.at(u,v);return land.height(w.x,w.z)-h.y},toWorld:(u,v)=>h.at(u,v),site:{id:h.id}})
-  yard.add(b.finish(palette));for(const air of atmosphere(b.fx))yard.add(air);o.add(yard)
+  const fin=b.finish(palette);fin.updateMatrix();fin.matrixAutoUpdate=false;for(const c of fin.children)if(c.isMesh){c.updateMatrix();c.matrixAutoUpdate=false}
+  yard.add(fin);for(const air of atmosphere(b.fx))yard.add(air);o.add(yard)
  }
  let from=[1e9,1e9],early=true
  function update(dt,camera){
@@ -112,7 +113,7 @@ export function makeFarms(scene,chart,g,shared,quality,throng){
    const d=hypot(h.x-x,h.z-z);if(d<best){best=d;close=h}
    let entry=live.get(h)
    if(d>(low?200:330)){if(entry&&d>(low?240:390)){entry.folk?.dispose();entry.folk=null;fell(entry.root);live.delete(h);drawn=''}continue}
-   if(!entry){entry={root:new T.Group(),lights:[]};entry.root.name='Farm '+h.id;entry.root.visible=false;scene.add(entry.root);live.set(h,entry);entry.job=raise(h,entry)}
+   if(!entry){entry={root:new T.Group(),lights:[]};entry.root.name='Farm '+h.id;entry.root.matrixAutoUpdate=false;entry.root.visible=false;scene.add(entry.root);live.set(h,entry);entry.job=raise(h,entry)}
    while(entry.job&&(first&&d<200||performance.now()-start<2.2))if(entry.job.next().done){entry.job=null;entry.ready=true;entry.root.visible=true;drawn=''}
    if(entry.ready&&throng)people(h,entry,dt,camera,d)
   }

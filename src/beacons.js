@@ -35,20 +35,53 @@ export function glowball(hex,size=15){
 }
 
 export function makeBeacons(scene,g){
- const list=sites.flatMap(s=>[s.beacon||[]].flat().map(o=>[s,o])).map(([s,o])=>{
-  const p=toWorld(s,o.x||0,o.z||0),halo=glowball(o.colour,o.size||15),beam=o.sweep?beacon({length:o.reach||2600,colour:new T.Color(o.colour).toArray()}):null
-  for(const m of [halo,beam])if(m){m.position.set(p.x,s.y+o.y,p.z);scene.add(m)}
-  return {s,o,halo,beam,lit:0}
+ const pairs=sites.flatMap(s=>[s.beacon||[]].flat().map(o=>[s,o])),n=pairs.length
+ // All site halos share one instanced draw so distant lights cost a single call.
+ const at=new Float32Array(n*3),tint=new Float32Array(n*3),size=new Float32Array(n),pow=new Float32Array(n),col=new T.Color()
+ const list=pairs.map(([s,o],i)=>{
+  const p=toWorld(s,o.x||0,o.z||0),y=s.y+o.y,beam=o.sweep?beacon({length:o.reach||2600,colour:col.set(o.colour).toArray()}):null
+  at[i*3]=p.x;at[i*3+1]=y;at[i*3+2]=p.z
+  col.set(o.colour);tint[i*3]=col.r;tint[i*3+1]=col.g;tint[i*3+2]=col.b
+  size[i]=o.size||15
+  if(beam){beam.position.set(p.x,y,p.z);scene.add(beam)}
+  return {s,o,x:p.x,y,z:p.z,beam,lit:0}
  })
+ const base=new T.PlaneGeometry(1,1),geo=new T.InstancedBufferGeometry()
+ geo.index=base.index;geo.setAttribute('position',base.attributes.position);geo.instanceCount=n;base.dispose()
+ geo.setAttribute('at',new T.InstancedBufferAttribute(at,3))
+ geo.setAttribute('tint',new T.InstancedBufferAttribute(tint,3))
+ geo.setAttribute('size',new T.InstancedBufferAttribute(size,1))
+ const powAttr=new T.InstancedBufferAttribute(pow,1);powAttr.setUsage(T.DynamicDrawUsage)
+ geo.setAttribute('power',powAttr)
+ const mat=new T.ShaderMaterial({name:'Far light',transparent:true,depthWrite:false,blending:T.AdditiveBlending,
+  vertexShader:`attribute vec3 at,tint;attribute float size,power;varying vec2 q;varying vec3 vTint;varying float vPower;void main(){
+   if(power<=.0005){gl_Position=vec4(2.,2.,2.,1.);return;}
+   q=position.xy;vTint=tint;vPower=power;vec4 v=modelViewMatrix*vec4(at,1.);float w=max(size,-v.z*.011);v.xy+=position.xy*w;v.xyz*=.985;gl_Position=projectionMatrix*v;}`,
+  fragmentShader:`varying vec2 q;varying vec3 vTint;varying float vPower;void main(){float d=dot(q,q)*4.;if(d>1.)discard;float a=max(0.,.045/(d+.03)-.0437)*vPower;gl_FragColor=vec4(vTint*a*1.6+vec3(a*a*.8),1.);
+   #include <tonemapping_fragment>
+   #include <colorspace_fragment>
+   }`})
+ const halos=new T.Mesh(geo,mat);halos.frustumCulled=false;halos.renderOrder=6;halos.name='Far lights';halos.matrixAutoUpdate=false
+ if(n)scene.add(halos)
  return (dt,eye)=>{
   const night=1-(g.day??1),open=g.w?.province?.sites?.open||{}
-  for(const q of list){
+  let any=false,dirty=false
+  for(let i=0;i<n;i++){
+   const q=list[i]
    q.lit=T.MathUtils.damp(q.lit,!q.o.gate||open[q.s.id+'.'+q.o.gate]?1:0,.7,dt)
    const on=q.lit>.01,flicker=q.o.flame?1+.13*Math.sin(g.clock*9.1+q.s.index)+.08*Math.sin(g.clock*17.3):1
    // A flame seen from beside it is only as big as it is.
-   const near=q.o.flame&&eye?.14+.86*T.MathUtils.smoothstep(q.halo.position.distanceTo(eye),14,95):1
-   q.halo.visible=on;q.halo.material.uniforms.power.value=q.lit*(q.o.night?night:.1+.9*night)*flicker*near
-   if(q.beam){q.beam.visible=on;q.beam.rotation.y=g.clock*q.o.sweep;q.beam.material.uniforms.power.value=q.lit*(.04+.96*night)}
+   const near=q.o.flame&&eye?.14+.86*T.MathUtils.smoothstep(Math.hypot(q.x-eye.x,q.y-eye.y,q.z-eye.z),14,95):1
+   const val=on?q.lit*(q.o.night?night:.1+.9*night)*flicker*near:0
+   if(val>.0005)any=true
+   if(Math.abs(val-pow[i])>1e-4||(!val&&pow[i])){pow[i]=val;dirty=true}
+   if(q.beam){
+    const bp=on?q.lit*(.04+.96*night):0
+    q.beam.visible=bp>.0005
+    if(q.beam.visible){q.beam.rotation.y=g.clock*q.o.sweep;q.beam.material.uniforms.power.value=bp}
+   }
   }
+  halos.visible=any
+  if(any&&dirty)powAttr.needsUpdate=true
  }
 }

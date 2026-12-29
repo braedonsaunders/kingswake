@@ -21,6 +21,7 @@ export function makeSites(scene,chart,g,quality){
  let first=true
  const beacons=makeBeacons(scene,g)
  const range=s=>(s.view||700)*(quality==='low'?.6:1)
+ const freeze=g=>{g.updateMatrix();g.matrixAutoUpdate=false;for(const m of g.children)if(m.isMesh){m.updateMatrix();m.matrixAutoUpdate=false}}
  function* raise(s,entry){
   const b=new Mason({},{}),root=entry.near||entry.root
   const ground=(x,z)=>chart.height(s.x+s.c*x+s.n*z,s.z-s.n*x+s.c*z)-s.y
@@ -29,7 +30,7 @@ export function makeSites(scene,chart,g,quality){
    part(draw,x=0,y=0,z=0,a=0){const m=new Mason();draw(m);const o=m.finish(palette);o.position.set(x,y,z);o.rotation.y=a;root.add(o);return o}}
   entry.moves=yield* builders[s.build||s.id](kit)
   const walls=b.finish(palette)
-  if(s.land||s.settle)for(const m of walls.children)if(m.isMesh)m.matrixAutoUpdate=false
+  freeze(walls)
   root.add(walls)
   for(const air of atmosphere(b.fx))root.add(air)
   root.traverse(o=>{if(o.isMesh&&!o.isGoods&&!o.userData.moves){o.updateMatrix()}})
@@ -57,14 +58,14 @@ export function makeSites(scene,chart,g,quality){
    }
    if(!entry){
     const root=new T.Group()
-    root.name=s.name;root.position.set(s.x,s.y,s.z);root.rotation.y=s.yaw||0
+    root.name=s.name;root.position.set(s.x,s.y,s.z);root.rotation.y=s.yaw||0;root.updateMatrix();root.matrixAutoUpdate=false
     scene.add(root)
     entry={root,lights:[]};live.set(s,entry)
     if(s.land?.big||s.settle){
      const m=new Mason()
      if(s.settle)distantSettle(m,s);else distant(m,s)
-     entry.far=m.finish(palette)
-     entry.near=new T.Group()
+     entry.far=m.finish(palette);freeze(entry.far)
+     entry.near=new T.Group();entry.near.updateMatrix();entry.near.matrixAutoUpdate=false
      root.add(entry.far,entry.near)
     }
     entry.job=raise(s,entry)
