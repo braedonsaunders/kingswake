@@ -1,3 +1,4 @@
+import {nearbySteam,crossed} from '../shared/fishingTraffic.js'
 import {railSpot,crewAtRail,newBoarder} from '../shared/railFishing.js'
 import {helmOf} from '../shared/crewmates.js'
 import {benefit} from '../shared/meals.js'
@@ -110,7 +111,9 @@ function cast(world,p,a,line,q){
   if(!Number.isFinite(a.yaw)||Math.abs(a.yaw-q.out)>Math.PI*2)return lose(world,p,'shore')
   q.yaw=a.yaw
  }
- const lane=castLane(t,q,rank(p.angling.xp)),held=time-line.at
+ const boats=nearbySteam(t,world.w,q)
+ const lane=castLane(t,q,rank(p.angling.xp),q.yaw,boats),held=time-line.at
+ if(!lane&&boats.length&&castLane(t,q,rank(p.angling.xp)))return lose(world,p,'steamer')
  if(!lane||held>10)return lose(world,p,'shore')
  // Subtick release precision is supplied by the client within a small
  // envelope around the server-measured duration of the backswing.
@@ -262,6 +265,7 @@ export function tickAngling(world){
   if(f.phase==='wind'){
    if(now-line.at>10)lose(world,p,'shore')
   }else if(!openWater(world.atlas,f.x,f.z,!!line.lane?.ice))lose(world,p,'shore')
+  else if(crossed(world.atlas,world.w,line,f))lose(world,p,'steamer')
   else if(f.phase==='fight')play(world,p,line,now)
   else if(f.phase==='net'){
    if(now>f.until)lose(world,p,'late')

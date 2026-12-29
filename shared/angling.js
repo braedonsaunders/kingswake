@@ -1,3 +1,4 @@
+import {castRoom} from './fishingTraffic.js'
 // Metres, seconds, centimetres and whole grams. The player sees the same
 // soundings and casting lane the server will use to settle a cast.
 import {iceHeight,bearingIce,iceMargin} from './ice.js'
@@ -69,11 +70,11 @@ export function openWater(t,x,z,hole=false){
  // Off a wild shore the first of it is stones with a little water between.
  return t.floor(x,0,z)<-.45
 }
-export function castLane(t,q,level,yaw=q.yaw){
+export function castLane(t,q,level,yaw=q.yaw,boats=[]){
  // Keep the float on the water side of the rail, even at minimum power.
  const outward=q.rail?Math.cos(yaw-q.out):1
  if(outward<.57)return null
- const dx=Math.sin(yaw),dz=-Math.cos(yaw),max=ranks[level].reach
+ const dx=Math.sin(yaw),dz=-Math.cos(yaw),max=castRoom(q,dx,dz,ranks[level].reach,boats)
  // A hole keeps the line vertical. Keep the same timing game for how
  // gently the bait enters the water, without casting across the sheet.
  if(!q.row&&Math.abs(q.y-iceHeight)<.02&&bearingIce(t,q.x,q.z)){
@@ -94,11 +95,11 @@ export function castLane(t,q,level,yaw=q.yaw){
  if(!min)return null
  return {min,end,yaw,dx,dz}
 }
-export function findLane(t,q,level){
+export function findLane(t,q,level,boats=[]){
  if(!t||!canStand(q))return null
  let short
  for(let i=0;i<32;i++){
-  const lane=castLane(t,q,level,q.yaw+(i%2?1:-1)*Math.ceil(i/2)*Math.PI/16)
+  const lane=castLane(t,q,level,q.yaw+(i%2?1:-1)*Math.ceil(i/2)*Math.PI/16,boats)
   if(!lane)continue
   if(lane.ice||lane.end>=lane.min+2)return lane
   short??=lane

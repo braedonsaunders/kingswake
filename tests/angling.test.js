@@ -368,3 +368,24 @@ test('a moored captain must walk to an actual rail and stay there',()=>{
  p.travel.aboard=false;tick()
  assert.equal(p.fishing,null)
 })
+
+import {castRoom,nearbySteam} from '../shared/fishingTraffic.js'
+import {berthOf} from '../shared/steamers.js'
+test('a steamer across the head of the pier stops a cast, and a turn finds a clear lane',()=>{
+ const {p,world,input,tick}=lake(),{head}=berthOf(atlas,'west')
+ const q=p.travel={...head.D.world(0,head.front-.7),y:head.top,yaw:head.D.yaw+Math.PI}
+ world.w.province={};world.w.time=509
+ const boats=nearbySteam(atlas,world.w,q)
+ assert.ok(boats.some(b=>b.port==='west'))
+ assert.equal(castLane(atlas,q,0,q.yaw,boats),null)
+ input('wind',{lure:0});tick(7);input('cast',{held:.7})
+ assert.equal(p.fishing.reason,'steamer')
+ const lane=findLane(atlas,q,0,boats)
+ assert.ok(lane.end>lane.min)
+ q.yaw=lane.yaw
+ input('wind',{lure:0});tick(7);input('cast',{held:.7})
+ assert.equal(p.fishing.phase,'flight')
+ const horizontal={x:0,z:0,yaw:0}
+ assert.ok(castRoom({x:-10,z:0},1,0,25,[horizontal])<3,'paddles count even if the far end is open')
+ assert.equal(castRoom({x:-10,z:25},1,0,25,[horizontal]),25)
+})
