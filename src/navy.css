@@ -69,9 +69,9 @@
 .nv-overlay>div,.nv-clash{border-block:1px solid var(--brass);background:linear-gradient(145deg,#233739f7,#081518f5 68%);box-shadow:0 18px 90px #030b0a99;padding:clamp(18px,3.2vw,45px);max-height:94vh;overflow:auto;scrollbar-width:thin}
 #navy #nv-dial{position:relative;inset:auto;display:block;min-height:0;min-width:0;width:100%;height:100%}
 #nv-map{cursor:crosshair;touch-action:none}
-.nv-guide{width:min(94vw,920px)}
+.nv-guide{width:min(96vw,1320px)}
 .nv-guide>div,.nv-orders{display:grid;grid-template-columns:1fr 1fr;gap:5px 28px;margin:14px 0 19px}
-.nv-guide>div>div{display:grid;grid-template-columns:24% 20% 1fr;align-items:center;gap:5px;border-bottom:1px solid #bba17d37;padding:6px 0}
+.nv-guide section>div{display:grid;grid-template-columns:24% 20% 1fr;align-items:center;gap:5px;border-bottom:1px solid #bba17d37;padding:6px 0}
 .nv-guide kbd{justify-self:center}.nv-pads{justify-self:center;font-style:normal;white-space:nowrap}
 .nv-guide b{color:var(--brass)}
 .nv-guide footer{margin-top:20px}
@@ -134,10 +134,10 @@
 #nv-weapons .nv-loading{color:#b7bab6}
 #nv-vitals .nv-idle{color:#b7bab6;opacity:.72}
 #navy #nv-weapons button.on{background:#853a21d1}
-#nv-mapbox{right:2.6%;bottom:18%;text-align:center}
+#nv-mapbox{right:2.6%;bottom:max(22%,186px);text-align:center}
 #navy #nv-mapbox button{position:relative;width:clamp(122px,11vw,185px);aspect-ratio:1;border:1px solid var(--brass);border-radius:50%;padding:3px;background:#071419da;box-shadow:0 0 0 3px #0410127a,0 3px 8px #0006}
 #nv-dial{border-radius:50%;opacity:.95}
-#nv-mapbox span{position:absolute;bottom:7%;left:50%;transform:translateX(-50%);font-size:15px;white-space:nowrap}
+#nv-mapbox span{position:absolute;top:calc(100% + 6px);left:50%;transform:translateX(-50%);font-size:15px;white-space:nowrap}
 #nv-sail{bottom:5%;right:2.7%;text-align:right}
 #nv-sail b{font:500 25px var(--title)}
 #nv-sail b small{display:inline;letter-spacing:0}
@@ -162,7 +162,7 @@
 @media(max-height:900px) and (min-width:1100px){
  .nv-overlay>.nv-guide{width:min(96vw,1240px);padding:18px 32px}
  .nv-guide>div{grid-template-columns:repeat(3,1fr);gap:1px 26px;margin:8px 0 10px}
- .nv-guide>div>div{grid-template-columns:22% 19% 1fr;padding:4px 0;font-size:14.5px;line-height:1.25}
+ .nv-guide section>div{grid-template-columns:22% 19% 1fr;padding:4px 0;font-size:14.5px;line-height:1.25}
  .nv-guide>p{font-size:14.5px;line-height:1.4;margin:5px 0}.nv-guide footer{margin-top:9px}
 }
 @media(max-height:750px){
@@ -176,7 +176,7 @@
  .nv-bill{padding-bottom:2.6vh}
  #nv-use,#nv-tips{bottom:15%}
  #navy.nv-armed :is(#nv-tips,#nv-use){bottom:22.5%}
- #nv-mapbox{bottom:22%}
+ #nv-mapbox{bottom:183px}
 }
 @media(max-width:1120px){
  .nv-bill{grid-template-columns:1fr 1fr;gap:12px 25px}
@@ -240,4 +240,13 @@ body.pad #nv-ship-menu:not(:empty){display:inline-flex;align-items:center;gap:5p
 body.pad #navy .nv-nav button:not([data-nav="pause"]),body.pad #nv-sail button[data-nav="passage"]:not(.on){display:none}
 body.pad #navy #nv-vitals [data-nav="orders"],body.pad #navy #nv-weapons [data-nav="stern"]{background:transparent}
 
+body:has(#navy #nv-map) #subtitle{top:12px;bottom:auto}
 #nv-route-error:not(:empty){position:absolute;z-index:3;bottom:64px;left:calc(50% + 34px);transform:translateX(-50%);max-width:calc(100% - 196px);padding:10px 16px;color:#ffdda1;background:#111e24f5;border:1px solid var(--brass);pointer-events:none;text-align:center}
+
+#nv-log .nv-freight{font:500 17px/1.4 "Barlow Condensed",sans-serif;color:#9deddf}
+.nv-metrics del{opacity:.73;text-decoration:none;font-weight:400}
+#navy .nv-guide>div{grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+#navy .nv-guide section h3{color:#9deddf;letter-spacing:.06em;margin:4px 0 9px}
+#navy .nv-guide section>div{grid-template-columns:22% 22% 1fr}
+#navy .nv-guide section kbd{white-space:nowrap}
+@media(max-width:970px){#navy .nv-guide>div{grid-template-columns:1fr}}

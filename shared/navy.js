@@ -63,7 +63,7 @@ export const fittings={
   hemp:{name:'Tarred hemp',cost:9,desc:'Halves rigging damage. Costs 4% speed.'}},
  frame:{
   cedar:{name:'Red cedar',cost:0,desc:'Light planking for a fast, clean entry.'},
-  iron:{name:'Iron girdle',cost:20,desc:'+35% hull strength. Heavy. Slower to accelerate.'},
+  iron:{name:'Iron girdle',cost:20,desc:'+35% hull strength. Lower top speed, slower turns and slower acceleration.'},
   beak:{name:'Bronze ram',cost:16,desc:'Reinforced prow. Triple collision damage on a bow strike.'}},
  battery:{
   saker:{name:'Lake saker',cost:0,reach:240,load:4.6,dmg:22,v:205,desc:'Balanced bronze gun with a broad firing arc.'},
