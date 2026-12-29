@@ -34,6 +34,7 @@ import {has,single} from './props.js'
 import {province} from './province.js'
 import {loadAtlas} from './atlas.js'
 import {distance,inside,plans,strokes,brushAt,reach,underMallet} from '../shared/rules.js'
+import {digCheck} from '../shared/digging.js'
 import {buildName} from '../shared/rooms.js'
 import {realmLand,townAt,walkable,roomToRise} from '../shared/lakeside.js'
 import {realmNPC,realmObjective,isPort,ids as realmIds,stories as realmStories} from '../shared/realm.js'
@@ -594,7 +595,13 @@ export async function crossing(g,view,api){
    const far=p.tool==='axe'&&aimLog(v,q,chart,1.9),beyond=far?null:aimGrove(chart.source,q,v.felled,1.3)
    if(far||beyond&&(beyond.type==='tree')===(p.tool==='axe'))prompt='<span class="aside">'+(far?'Fallen trunk':called(beyond))+' &nbsp; · &nbsp; Step closer</span>'
   }
-  if(p.tool==='shovel')prompt=strokes[g.stroke].name+' &nbsp; '+(brushAt(g.stroke,g.width).r*2).toFixed(2)+' m'
+  g.digBlocked=false
+  if(!boating&&(p.tool==='shovel'||p.tool==='drill')){
+   const head=p.tool==='shovel'?strokes[g.stroke].name+' &nbsp; '+(brushAt(g.stroke,g.width).r*2).toFixed(2)+' m':'Crank borer'
+   const d=digCheck({atlas:chart,v,q,tool:p.tool,stroke:g.stroke,width:g.width,earthCount:g.earth?.length||0,people:g.players||[]})
+   g.digBlocked=!d.ok&&!!d.hit
+   prompt=d.prompt?head+' &nbsp; · &nbsp; '+(d.ok?d.prompt:'<span class="warn">'+d.prompt+'</span>'):head
+  }
   const b=boating?null:underMallet(v.builds,q)
   if(b)prompt=(b.block?'Foundation':plans[b.kind].name)+' · '+b.count+'/'+b.total+(b.short?' · Needs '+b.short:' · Use mallet')
   if(site&&v.encounters?.[site.id]?.cleared)prompt=site.chest?'Recover the chest in the strongroom':'Recover the chest by the fire'

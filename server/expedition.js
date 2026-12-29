@@ -28,7 +28,8 @@ import {nearbyGrove,aimGrove,bulk} from '../shared/grove.js'
 import {seamAt,yieldOf,richPocket,again,finds,findNames,lessons} from '../shared/materials.js'
 import {aimLog,treeStrikes,rockStrikes,settleTime} from '../shared/woods.js'
 import {digHoard} from './drift.js'
-import {inside,distance,plans,reach,digTarget,fillTarget,spoilFor,structureCollision,underMallet} from '../shared/rules.js'
+import {inside,distance,plans,reach,spoilFor,structureCollision,underMallet} from '../shared/rules.js'
+import {digCheck} from '../shared/digging.js'
 import {found,tended,finishing} from './holds.js'
 import {reserveAt} from '../shared/reserves.js'
 import {partOf,holdAt,whereIs} from '../shared/holds.js'
@@ -287,19 +288,9 @@ function workShore(world,p,a,notify){
   const fill=k==='shovel'&&a.fill===true
   if(fill&&!have(materials(w,p),{stone:1}))return notify('One stone needed for fill')
   const width=k==='shovel'?a.width:undefined
-  const hit=fill?fillTarget(atlas,q,stroke,width):digTarget(atlas,q,k,stroke,width)
-  if(!hit||hit.y-hit.r< -7.5)return notify('Aim at earth within reach')
-  if(Number.isFinite(hit.level)&&(fill?hit.y>=q.y:hit.y<=q.y))return notify('Already at grade')
-  const own=reserveAt(hit.x,hit.z);if(own)return notify(own+' is reserve land. The ground stays as it is.')
-  const town=townAt(atlas,hit.x,hit.z)
-  if(atlas.camps.some(c=>distance(c,hit)<hit.r+4&&!v.encounters[c.id].looted))return notify('Recover the camp chest first')
-  if(town&&[-1,0,1].some(i=>[-1,0,1].some(j=>town.reserved(hit.x+i*hit.r,hit.z+j*hit.r)))||v.builds.some(b=>inside(b,hit,hit.r)&&hit.y+hit.r>b.y-3))return notify('Protected foundation')
-  if([...world.active.values()].some(u=>
-   fill&&u.travel&&distance(u.travel,hit)<hit.r+.33&&hit.y+hit.r>u.travel.y&&hit.y-hit.r<u.travel.y+1.8||
-   distance(u.ship,hit)<11&&hit.y-hit.r<2))return notify('Keep the crew and hull clear')
-  if(world.earth.length>=32768)return notify('Survey archive full')
-  const changes=atlas.map.get(Math.floor(hit.x/16)+Math.floor(hit.z/16)*16384)
-  if(changes?.length>470)return notify('Allow this bank to settle')
+  const check=digCheck({atlas,v,q,tool:k,stroke,width,fill,earthCount:world.earth.length,people:[...world.active.values()]})
+  if(!check.ok)return notify(check.notice)
+  const {hit}=check
   if(fill)pay(materials(w,p),{stone:1})
   else{
    const spoil=(p.spoil||0)+spoilFor(stroke,width)

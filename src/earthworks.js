@@ -34,7 +34,7 @@ export function gauge(scene,t){
   group.position.addScaledVector(normal,.095)
   group.quaternion.setFromUnitVectors(unit,normal)
   group.scale.setScalar(drill?2.15:brush.r)
-  ring.material.color.setHex(brush.level&&!drill?0x76ebe7:0xffda8d)
+  ring.material.color.setHex(game.digBlocked?0xff6e56:brush.level&&!drill?0x76ebe7:0xffda8d)
   group.visible=true
  }
 }
