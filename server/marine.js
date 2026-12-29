@@ -1,3 +1,5 @@
+import {muster,station,passengerAt} from '../shared/steamCrew.js'
+import {roster,floorY} from '../shared/steamLife.js'
 import {shipsOf} from './flotilla.js'
 import {berthKey} from '../shared/flotilla.js'
 import {district} from '../shared/streets.js'
@@ -77,6 +79,24 @@ function cargo(world,s){
  const off=s.B*.5+1.4
  ;(w.province.loot??=[]).push({id:++w.serial,x:s.x+cos(s.yaw)*off,z:s.z+sin(s.yaw)*off,y:s.y||0,wet:true,by:s.name,goods,until:w.time+day})
 }
+function aboardAtLoss(world,s,d){
+ const {time,province:v}=world.w,id=s.id,b=v.steam?.[id],people=[]
+ const add=(key,as,seed,q)=>{
+  if(!b?.lost?.includes(key))people.push({as,seed,x:q.x,z:q.z,y:q.y??floorY[q.l]})
+ }
+ const ship=ships.find(o=>o.id===id)
+ if(!ship)return
+ for(const [i,m]of muster(id).entries())add(m.key,m.as,ship.n*61+11+i*17,station(id,m,b,time))
+ const at=steamAt(world.atlas,ship,time,b)
+ for(const p of roster(id,at,time,{loud:b?.alarm?.until>time}))add(p.i+'/'+p.key,p.as,p.seed,passengerAt(id,p,b,time))
+ for(const e of v.enemies)if(e.deck?.id===id&&e.hp>0)people.push({as:'sailor',seed:e.id,x:e.deck.x,z:e.deck.z,y:e.deck.y})
+ d.people=people;d.crew=people.length
+}
+export function abandon(world,s){
+ if(!s.crew||!world.w.province)return
+ const h=specs(s),now=world.w.time,losses=world.w.province.damageAtSea??={}
+ losses['crew'+s.id]={type:'crew',crew:s.crew,x:s.x,z:s.z,B:h.B,L:h.L,H:h.H,yaw:s.yaw,side:s.id%2?1:-1,sunk:now,returns:now+90}
+}
 function evacuate(world,s){
  for(const p of world.active.values()){
   const q=p.travel
@@ -112,6 +132,8 @@ export function damageBoat(world,p,hit,n,fire=false,raw,arrow){
  const sink=d.damage>=max
  if(sink){
   d.sunk=now;d.returns=now+(s.type==='rowboat'||s.type==='moored'?120:2*day)
+  if(s.type==='steamer')aboardAtLoss(world,s,d)
+  else d.H=s.H||.9
   cargo(world,s);evacuate(world,s)
  }
  if(p&&(first||sink)&&(hit.ram?s.of!==p.id:witnessed(world,p,s)))reportCrime(world,p,s,sink?'sinking':'piracy',sink?22:6,sink?3:2)
@@ -138,7 +160,7 @@ export function tickWrecks(world){
   if(d.sunk!=null&&d.crew&&!d.rescued&&!d.drowned){
    const age=w.time-d.sunk
    if(age>85)d.drowned=d.crew
-   else if(age>1){
+   else if(age>(d.people?4:1)){
     const at=survivors(d,w.time)
     for(const p of world.active.values()){
      const s=p.ship

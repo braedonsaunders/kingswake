@@ -25,7 +25,7 @@ export function makeSteamFolk(g,throng,quality){
  const facing=(e,a,dt,rate=7)=>e.fa=e.fa===undefined?a:e.fa+atan2(sin(a-e.fa),cos(a-e.fa))*(1-exp(-dt*rate))
  const lost=(id,key)=>g.w.province?.steam?.[id]?.lost?.includes(key)
  function update(dt,list,time,camera){
-  const near=list.filter(l=>l.d<150&&(l.near?.visible||l.far?.visible)).slice(0,2),t=g.clock,hour=hourOf(time)
+  const near=list.filter(l=>l.damage?.sunk==null&&l.d<150&&(l.near?.visible||l.far?.visible)).slice(0,2),t=g.clock,hour=hourOf(time)
   for(const o of [...sets.values()])if(!near.some(l=>l.s.id===o.id))drop(o)
   for(const l of near){
    let o=sets.get(l.s.id);if(!o)sets.set(l.s.id,o=crewOf(l))

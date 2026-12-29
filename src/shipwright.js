@@ -1041,7 +1041,7 @@ function company(root,s,k,deck,detail,wheel){
    }
   }
   folk.forEach((p,i)=>{
-   const g=p.group,shown=i<s.crew&&!far&&!list?.others.some(o=>o.deckhand&&Math.hypot(o.deckhand.x-g.position.x,o.deckhand.z-g.position.z)<.96)
+   const g=p.group,shown=s.hp>0&&i<s.crew&&!far&&!list?.others.some(o=>o.deckhand&&Math.hypot(o.deckhand.x-g.position.x,o.deckhand.z-g.position.z)<.96)
    g.visible=shown
    if(!shown)return
    const id=i*2.3+1,busy=s.repair>0&&p.task!=='gun'||s.board||s.lock

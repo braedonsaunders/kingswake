@@ -18,7 +18,7 @@ import {tickCoves,watchOrders,ring,taken} from './anchorages.js'
 import {sailPrize,register,commissionError,commission,prizeHull,vacant,westSlip,slipFor,untangle,moored} from './flotilla.js'
 import {steerTraffic} from './rightOfWay.js'
 import {swept} from '../shared/ram.js'
-import {seaShot,tickWrecks,trafficNear,damageBoat} from './marine.js'
+import {abandon,seaShot,tickWrecks,trafficNear,damageBoat} from './marine.js'
 import {unsold,osricLine} from '../shared/firstLight.js'
 import {release,takeStation,stations,pace} from './stations.js'
 import {holdLimit,shipLoad} from '../shared/goods.js'
@@ -619,6 +619,7 @@ export function defeat(w,e,killer,prize=false,sailed=false){
  if(e.dead)return
  e.dead=true;e.hp=0
  const f=w.w.fleet,pay=7+specs(e).guns*3
+ if(!prize&&!sailed)abandon(w,e)
  if(!sailed)fx(w,e,prize?'prize':'sink')
  if(e.merchant){
   const d=w.w.province.damageAtSea?.[e.merchant]
@@ -1226,6 +1227,7 @@ function founder(world,now){
   if(!s?.active||s.hp>0){if(s?.lost)s.lost=0;continue}
   going=true
   if(!s.lost){
+   abandon(world,s)
    s.lost=now;s.hp=0;hold(s);s.board=null;s.speed=s.sway=0;s.burst=false
    fx(world,s,'sink');msg(world,s,'She is going down','toll')
   }else if(now-s.lost>goingDown){s.lost=0;rescue(world,s,true)}

@@ -237,7 +237,7 @@ export function makeTraffic(scene,chart,g,throng,quality,u){
    if(dist<62&&t-l.wave>46&&t>l.wave+4){l.wave=t;l.who=o.seed%l.crew.length;api.hail?.(l)}
    const going=s.way>.12
    l.crew.forEach((w,i)=>{
-    if(absent(g.w,'t'+o.id+'.'+i)||l.damage?.sunk!=null&&time>l.damage.sunk+1||w.seat>=0&&ferries.busy(o,time,w.seat,l.crew.length-2)){w.who.hide();return}
+    if(absent(g.w,'t'+o.id+'.'+i)||l.damage?.sunk!=null||w.seat>=0&&ferries.busy(o,time,w.seat,l.crew.length-2)){w.who.hide();return}
     P.set(w.x,w.y,w.z).applyMatrix4(r.matrixWorld)
     let clip=going?w.go:w.stop;if(t-l.wave<3.6&&i===l.who&&!w.oars)clip=/sit|dangle/.test(clip)?'ahoy':'wave'
     if(l.damage&&time-l.damage.hit<3)clip='sit'

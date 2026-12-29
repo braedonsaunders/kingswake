@@ -80,6 +80,8 @@ function over(world,a,why){
 }
 function sink(world,a){
  const {b,c}=a,now=world.w.time,at=boatAt(b,now)
+ const crew=a.men.filter(m=>m.hp>0).length
+ if(crew)(world.w.province.damageAtSea??={})['raid'+c.h.id]={...at,B:hull.B,L:hull.L,side:1,crew,sunk:now,returns:now+90,type:'crew'}
  a.timber=0;spill(world,a,a.men,at)
  Object.assign(b,{sunk:1,ok:1,home:1,out:{p:[r1(at.x),r1(at.z)],at:r1(now),v:0,yaw:round(at.yaw*100)/100},till:r1(now+40)})
  show(a);tellBoat(world,c);over(world,a,'sunk')

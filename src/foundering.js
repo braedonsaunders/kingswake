@@ -2,8 +2,8 @@ import * as T from 'three'
 import {blaze,burning} from './flames.js'
 import {outfit} from './wardrobe.js'
 import {seeded} from '../shared/rules.js'
-import {founder,survivors} from '../shared/marine.js'
-const {cos,sin,min,hypot}=Math
+import {founder,survivors,castaway} from '../shared/marine.js'
+const {cos,sin,hypot}=Math
 export function flood(root,d,time,depth){
  root.visible=d?.sunk==null||time<d.sunk+9
  if(d){
@@ -37,11 +37,15 @@ export function rescue(scene,g,throng){
    const {x,z}=survivors(d,time),h=(g.seaWave?.(x,z,t)||0)+.04
    l.timber.position.set(x,h,z);l.timber.rotation.set(.1*sin(t),-a.yaw+Math.PI*.5,.05*cos(t))
    if(hypot(x-eye.x,z-eye.z)>110){for(const who of l.crew)who.hide();continue}
-   for(let i=0;i<min(4,d.crew);i++){
-    const who=l.crew[i]??=throng.add({as:'sailor',look:outfit('sailor',seeded(i+3)),size:1})
-    const off=(i%2?1:-1)*(.42+1.08*(i>>1)),side=i%2?.24:-.24
-    const jump=age<1?(1-age)*(1.3+3*age):0
-    who.put(x-s*off+c*side,h-1.28+.07*sin(t*3+i)+jump,z+c*off+s*side,-a.yaw-d.side*Math.PI/2,age<16?'swim':'wave',t+i,null)
+   for(let i=0;i<d.crew;i++){
+    let who=l.crew[i]
+    if(!who){
+     const p=d.people?.[i],as=p?.as||'sailor',rand=seeded(p?p.seed%99991+1:i+3)
+     if(p)rand()
+     l.crew[i]=who=throng.add({as,look:outfit(as,rand),size:1})
+    }
+    const q=castaway(d,time,i),sea=(g.seaWave?.(q.x,q.z,t)||0)
+    who.put(q.x,q.y+sea+.07*sin(t*3+i),q.z,-a.yaw-d.side*Math.PI/2,q.clip,t+i,null)
    }
   }
   for(const [key,l] of live)if(l.seen!==t){
