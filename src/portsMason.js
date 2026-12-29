@@ -210,8 +210,9 @@ export class Mason{
   for(const [name,b] of Object.entries(this.batches)){
    const m=new T.Mesh(b.geometry(),palette[name])
    m.name=palette[name].name
-   m.castShadow=!['flag','lit','fire','pane','clearPane','spring','glass','stained','shaft'].includes(name)
+   m.castShadow=!['flag','lit','fire','pane','clearPane','spring','glass','stained','shaft','hemp'].includes(name)
    m.receiveShadow=true
+   m.matrixAutoUpdate=false
    root.add(m)
   }
   if(this.goods.length)root.add(stock(this.goods))

@@ -433,8 +433,8 @@ const quiet=new Set(['flag','lit','fire','pane'])
 // One of the pieces above as something to put in a scene.
 export function assemble(p,colour,{shadow=true,goods=true}={}){
  const root=new T.Group(),own=palette()
- for(const [k,g] of Object.entries(p.parts)){const m=new T.Mesh(g,k==='sash'?dyed('sash',colour):own[k]);m.name=m.material.name;m.castShadow=shadow&&!quiet.has(k);m.receiveShadow=true;root.add(m)}
- if(goods&&p.goods.length){const s=stock(p.goods);s.castShadow=shadow;root.add(s)}
- if(p.fires.length)root.add(burning(p.fires))
+ for(const [k,g] of Object.entries(p.parts)){const m=new T.Mesh(g,k==='sash'?dyed('sash',colour):own[k]);m.name=m.material.name;m.castShadow=shadow&&!quiet.has(k);m.receiveShadow=true;m.matrixAutoUpdate=false;root.add(m)}
+ if(goods&&p.goods.length){const s=stock(p.goods);s.castShadow=shadow;s.matrixAutoUpdate=false;root.add(s)}
+ if(p.fires.length){const f=burning(p.fires);f.matrixAutoUpdate=false;root.add(f)}
  return root
 }

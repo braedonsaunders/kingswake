@@ -1173,9 +1173,9 @@ export function model(s,detail=true,lamps){
  let thin=0
  const sail=rigging(root,s,k,made,...sheets,detail,sprit)
  crewman(root,b,s,k)
- root.add(b.finish(palette))
- const small=fine.finish(palette);root.add(small)
- const fire=burning(lights);root.add(fire)
+ const hull=b.finish(palette);hull.matrixAutoUpdate=false;root.add(hull)
+ const small=fine.finish(palette);small.matrixAutoUpdate=false;root.add(small)
+ const fire=burning(lights);fire.matrixAutoUpdate=false;root.add(fire)
  const crew=company(root,s,k,deck,detail,gear.wheel),gloves=detail?gauntlets(root,gear.wheel,lookout(k,s.hull)):null
  // The number of Three lights is part of every shader's program key.
  // The lake already has slots for lights that move with a ship.
