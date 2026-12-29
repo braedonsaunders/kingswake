@@ -6,6 +6,7 @@ import {soak,steady,breathing,blockShare,dodgeShare,blockWidth} from '../shared/
 import {melee,isThrown,arms,arrows,edgeFactor,conditionFactor} from '../shared/weapons.js'
 import {obscured,placeField,onFire} from './field.js'
 import {afflict} from './conditions.js'
+import {guarded} from '../shared/medicine.js'
 import {hitAnimal,scatter,survey,tickHunt,leaveHunt} from './hunt.js'
 import {quarry,bodyHeight} from '../shared/hunt.js'
 import {guns,isGun,bayonet} from '../shared/arms.js'
@@ -392,7 +393,7 @@ function advance(game,shot){
     }
     const precise=head&&(!armored||source.skills.fighting>=6)
     if(precise&&victim.wild)stun(victim,w.time,.52)
-    if(shot.arrow==='broadhead'&&(victim.beast||victim.wild))victim.bleed={until:w.time+4.05,at:w.time+1,by:source.id}
+    if((shot.arrow==='broadhead'||shot.arrow==='hemlockarrow')&&(victim.beast||victim.wild))victim.bleed=shot.arrow==='broadhead'?{until:w.time+4.05,at:w.time+1,by:source.id}:{until:w.time+10.05,at:w.time+1,by:source.id,n:4}
     impact(game,victim,source,shot.damage+(shot.arrow==='bodkin'&&(armored||victim.guard)?21:0)+(precise?23:0),precise?'head':'pierce',hit,.14)
   }
   return false
@@ -422,9 +423,11 @@ function defend(game,p,e,damage,move,from=e){
   }
   if(p.safe>game.w.time)return
   if(move==='shove'&&!steady(p))p.stagger=now+.48
-  const n=Math.ceil((move==='shove'?6:damage)*(block?.4:1)*soak(p,e.beast?'bite':damageKind(move)))
+  const n=Math.ceil((move==='shove'?6:damage)*(block?.4:1)*soak(p,e.beast?'bite':damageKind(move))*(guarded(p,'pain')?.85:1))
   p.hp-=n
   if(!block&&n>=15&&(e.beast?e.kind==='wolf'||e.kind==='bear':['knife','cut','pair','thrust'].includes(move)))afflict(game,p,'bleeding',1)
+  // One bandit archer in five dips the heads in water hemlock.
+  if(!block&&move==='arrow'&&e.kind==='archer'&&!e.sailor&&e.id%5===2)afflict(game,p,'poison',34)
   emit(game,block?'crack':'hurt',{id:p.id,enemy:e.id,at,from:point(from),n,move})
   if(p.hp<=0&&!game.fallen(p))game.rescue(p)
 }
@@ -711,7 +714,7 @@ export function tickCombat(game){
       if(!p||w.time>e.bleed.until)delete e.bleed
       else if(e.bleed.at<=w.time){
         e.bleed.at+=1
-        impact(game,e,p,5,'pierce',point(e,bodyHeight(e)*.72))
+        impact(game,e,p,e.bleed.n||5,'pierce',point(e,bodyHeight(e)*.72))
       }
     }
     tickHunt(game,players,{stance,visible,defend})

@@ -23,6 +23,7 @@ export const thrown={
 export const ammo={
  broadhead:item('Broadhead arrows','Broadhead','An enemy hit by one bleeds for four seconds.',.1,85,'bench','arms',{bar:1,wood:1},8),
  bodkin:item('Bodkin arrows','Bodkin','Pierce mail and a raised shield.',.1,120,'bench','arms',{bar:2,wood:1},8),
+ hemlockarrow:item('Hemlock arrows','Hemlock','Poison an enemy or a beast. It loses 4 health a second for ten seconds.',.1,140,'bench','tonic',{hemlock:2,wood:1},6),
  firearrow:item('Fire arrows','Fire','Light the ground at impact and scatter animals.',.15,125,'bench','fire',{oil:1,wood:1},6)
 }
 export const arrows=['plain',...Object.keys(ammo)]

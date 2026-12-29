@@ -3,7 +3,7 @@ import {pad} from './pad.js'
 import {icon} from './icons.js'
 import {turntable,kitIcon,beltSlots} from './pack.js'
 import {eldest} from './dress.js'
-import {nearby,burden,cargoKeys,fits as fitInPack} from '../shared/goods.js'
+import {nearby,burden,cargoKeys,fits as fitInPack,suppliesAt} from '../shared/goods.js'
 import {wares} from '../shared/market.js'
 import {supplies,toolUse,title,owns,needs} from '../shared/kit.js'
 import {tools,names} from '../shared/rules.js'
@@ -22,7 +22,7 @@ const sign=k=>`<svg class="icon" viewBox="0 0 32 32" aria-hidden="true"><path d=
 const num=n=>n>=100?round(n):round(n*10)/10
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c])
 
-export function makeInventory(g,{modal,send,select,resume,note,stock,began}){
+export function makeInventory(g,{modal,send,select,resume,note,began}){
  let root=null,want=null,sel=null,amount=0,find='',ghost=null,held=null,early=null,drawn='',dial=null,over=null
  // ---- What there is ----------------------------------------------------------
  const places=()=>nearby(g.w,g.p)
@@ -151,6 +151,8 @@ export function makeInventory(g,{modal,send,select,resume,note,stock,began}){
 <div class="iv-bar"><div class="iv-load"><span><b>${f.text}</b>${c.mayTake===false?'<em>You can put things in here, but not take them out</em>':''}</span>${f.part!=null?`<i><s style="width:${min(100,f.part*100)}%"></s></i>`:''}</div>
 ${c.at==='loot'?'<button class="iv-act loot-all" data-iv="all/side">'+(pad.on?'Y · ':'')+'Take all</button>':tool('all/side','take','Take everything',c.mayTake===false||!A_(c))}${tool('sort/side','sort','Sort',c.mayTake===false)}${c.at==='chest'&&c.mine?tool('lock',c.locked?'lock':'open',c.locked?'Locked. Press to unlock':'Unlocked. Press to lock'):''}</div>${grid('side',5)}${c.at==='chest'?strip('rack',racked(c),'Weapons and armour in here','No weapons or armour in here'):''}`
  }
+ // What it takes, with what there is of each: every ingredient, not only the four staples.
+ const costs=cost=>{const have=suppliesAt(g.w,g.p);return Object.entries(cost).map(([k,n])=>`<span title="${nameOf(k)}" class="${(have[k]||0)<n?'short':''}"><img alt="" src="/art/gear/${k}.webp">${nameOf(k)} <b>${Math.floor(have[k]||0)} / ${n}</b></span>`).join('')}
  // A row of weapons and armour, one square each. side: rack, what lies in the chest, or mine, what one has.
  const picturesOf=(k,p)=>k==='steel'?'steel':k==='axe'?'oak':k==='bayonet'||k==='glass'?null:k
  const gearCell=(at,k,p)=>{
@@ -178,7 +180,7 @@ ${mine.length>1?`<h4>Your armour</h4><div class="iv-kit">${mine.map(k=>gearCell(
   const p=g.p,key=t=>pad.on?'':`<kbd>${t}</kbd>`
   if(sel?.kit){
    const k=sel.kit,r=supplies[k]
-   if(r){const why=needs(g.w,p,k);return `<div class="iv-what"><b>${r.name}</b><p>${r.desc}</p></div><div class="iv-do">${stock(r.cost)}<button class="iv-act" data-iv="make/${k}" ${why?'disabled':''}>Make ${r.batch}</button>${why?`<small>${why}</small>`:''}</div>`}
+   if(r){const why=needs(g.w,p,k);return `<div class="iv-what"><b>${r.name}</b><p>${r.desc}</p></div><div class="iv-do"><div class="iv-cost">${costs(r.cost)}</div><button class="iv-act" data-iv="make/${k}" ${why?'disabled':''}>Make ${r.batch}</button>${why?`<small>${why}</small>`:''}</div>`}
    return `<div class="iv-what"><b>${title(p,k)}</b><p>${p.condition?.[k]?'Condition '+p.condition[k]+'% · ':''}${toolUse[k]?.[1]||''}</p></div><div class="iv-do"><button class="iv-act" data-iv="wear/${k}">${p.tool===k?'Put away':'Take in hand'}</button></div>`
   }
   if(sel?.place)return `<div class="iv-what"><b>${bodyParts[sel.place]}</b><p>${armourKeys.some(k=>armour[k].at===sel.place&&hasArmour(p,k)&&!armour[k].free)?'Choose a piece below to put it on.':'Nothing to put on yet. Make some at a loom, a tanner’s frame or a weapons bench.'}</p></div>`
@@ -201,7 +203,7 @@ ${mine.length>1?`<h4>Your armour</h4><div class="iv-kit">${mine.map(k=>gearCell(
  function paint(){
   if(!open())return
   const c=other();if(want&&!c){want=null;sel=null}
-  const keep=[...root.querySelectorAll('.iv-grid')].map(e=>[e.dataset.grid,e.scrollTop]),focus=document.activeElement?.dataset?.cell,typing=document.activeElement?.matches?.('.iv-find input')
+  const keep=[...root.querySelectorAll('.iv-grid')].map(e=>[e.dataset.grid,e.scrollTop]),on=document.activeElement,from=['cell','kit','gear','place','iv'].find(k=>root.contains(on)&&on.dataset?.[k]!==undefined),focus=from&&`[data-${from}="${on.dataset[from]}"]`,right=root.querySelector('.iv-right'),down=right?.querySelector('.iv-you')&&!c?right.scrollTop:0,typing=document.activeElement?.matches?.('.iv-find input')
   root.classList.toggle('racked',c?.at==='chest');root.classList.toggle('geared',c?.at==='chest'&&racked(c).length>7);const slid=[...root.querySelectorAll('.iv-row')].map(e=>[e.dataset.strip,e.scrollLeft,e.scrollTop])
   root.innerHTML=`<section class="iv-side"><header><h3>Inventory</h3><span class="iv-gold">${icon('gold')}<b>${g.p.gold}</b></span></header>
 <div class="iv-bar">${load()}<label class="iv-find">${sign('find')}<input type="text" value="${esc(find)}" placeholder="Search" aria-label="Search" maxlength="20"></label>${tool('sort/pack','sort','Sort')}${tool('drop','drop','Drop the chosen stack',!(sel?.at==='pack'&&side('pack').lay[sel.i]))}${tool('all/pack','give',c?'Put everything in':'Open a chest or a store first',!c||c.at==='loot')}</div>
@@ -209,7 +211,8 @@ ${grid('pack',5)}${c?.at==='chest'?strip('mine',gearOf(g.p),'Your weapons and ar
 <footer><div class="iv-detail">${detail()}</div><div class="iv-belt" id="edit-belt">${beltSlots(g.p,true)}</div></footer>`
   for(const [k,y] of keep){const e=root.querySelector(`[data-grid="${k}"]`);if(e)e.scrollTop=y}
   for(const [k,x,y] of slid){const e=root.querySelector(`[data-strip="${k}"]`);if(e){e.scrollLeft=x;e.scrollTop=y}}
-  if(typing){const i=root.querySelector('.iv-find input');i.focus();i.setSelectionRange(99,99)}else if(focus&&(pad.on||walking))root.querySelector(`[data-cell="${focus}"]`)?.focus({preventScroll:true})
+  if(typing){const i=root.querySelector('.iv-find input');i.focus();i.setSelectionRange(99,99)}else if(focus&&(pad.on||walking))root.querySelector(focus)?.focus({preventScroll:true})
+  if(down)root.querySelector('.iv-right').scrollTop=down
   const host=root.querySelector('#turntable');if(host){dial??=turntable();const s=sel?.kit||sel&&sel.at&&side(sel.at)?.lay[sel.i]?.[0]||'me';dial.attach(host,s,g.p.gear,g.p,eldest(g.players,g.p));dial.render(g.clock)}
   drawn=stamp()
  }

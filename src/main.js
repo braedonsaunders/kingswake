@@ -1369,7 +1369,7 @@ async function start(){
   if(['say','point','sign'].includes(m.type))g.company.hear(m)
   if(m.type==='swing')g.swings[m.id]=g.clock
   if(m.type==='struck')g.crowd?.struck(m)
-  if(m.type==='dish'||m.type==='roast')g.cook.event(m)
+  if(m.type==='dish'||m.type==='dose'||m.type==='roast')g.cook.event(m)
   if(m.type==='field'&&g.walker){
    const k={throw:'swing',set:'tools',land:m.k==='smokepot'?'hiss':'thud',burst:'cannon',alarm:'bell-ship',spring:'chop'}[m.kind]
    if(k)sound.emit(k,{at:m.at})

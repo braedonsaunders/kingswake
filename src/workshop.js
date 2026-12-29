@@ -1,5 +1,5 @@
 import {gunGoods} from '../shared/arms.js'
-import {suppliesAt,cargoKeys} from '../shared/goods.js'
+import {suppliesAt,cargoKeys,cargoNames} from '../shared/goods.js'
 import {picture} from './pocket.js'
 import {pad} from './pad.js'
 import './workshop.css'
@@ -13,7 +13,8 @@ import {studio} from './workshopStudio.js'
 import {drawFurniture} from './workshopArt.js'
 
 const designs=Object.values(furniture),groups=[...new Set(designs.map(f=>f.group)),'Stores']
-const names={...goods,...materials,...gunGoods},sources={peg:'table',bar:'kiln',cloth:'loom',leather:'tanner',spirit:'still',ink:'desk'}
+const cap=o=>Object.fromEntries(Object.entries(o).map(([k,n])=>[k,n[0].toUpperCase()+n.slice(1)]))
+const names={...goods,...materials,...gunGoods},called={...cap(cargoNames),...names},sources={peg:'table',bar:'kiln',cloth:'loom',leather:'tanner',spirit:'still',ink:'desk'}
 // What it looks like, where it has a picture, and otherwise a sign for it.
 const sign=k=>k==='gold'?icon('gold'):cargoKeys.includes(k)||materials[k]?picture(k):icon(k)
 // Every row of the tree on the page, however many there are.
@@ -53,7 +54,7 @@ export function createWorkshop(g,{send,note,pose,mode,resume}){
  const available=k=>learned(ws(),k)
  const costs=cost=>`<div class="wk-cost">${list(Object.entries(cost),([k,n])=>{
   const have=count(g.w,g.p,k)
-  const text=sign(k)+names[k]+' <b>'+have+' / '+n+'</b>'
+  const text=sign(k)+called[k]+' <b>'+have+' / '+n+'</b>'
   const cls=have<n?'wk-short':''
   return sources[k]?button('source:'+k,text,cls):`<span class="${cls}">${text}</span>`
  })}</div>`

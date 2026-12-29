@@ -3,6 +3,7 @@ import {needs,supplies,newItem,bindSlot,owns} from '../shared/kit.js'
 import {armour,isArmour,hasArmour,wornOf} from '../shared/armour.js'
 import {cure} from './conditions.js'
 import {eat} from './meals.js'
+import {treat} from './medicine.js'
 
 export function kitAction(game,p,a){
  const {w}=game,k=a.kind
@@ -27,7 +28,7 @@ export function kitAction(game,p,a){
   return
  }
  if(!owns(p,k))return fail('Your pouch is empty')
- if(eat(game,p,k))return
+ if(eat(game,p,k)||treat(game,p,k))return
  if(k==='dressing'){
   if(p.hp>=100&&!p.ills?.bleeding)return fail('Already at full health')
   cure(p,'bleeding');p.hp=Math.min(100,p.hp+35)

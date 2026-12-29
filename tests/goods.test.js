@@ -234,7 +234,7 @@ test('1,000 randomized actions conserve every stack and crown across two players
  const amount=Object.fromEntries(keys.map(k=>[k,k==='gold'?300:6]))
  for(const p of players)give(p,amount)
  for(const h of towns)give(store(w,h),amount)
- for(const box of boxes)for(const k of cargoKeys)box.goods[k]=8
+ for(const box of boxes)for(const k of cargoKeys)box.goods[k]=5
  function total(){
   syncStorage(world)
   const totals=Object.fromEntries(keys.map(k=>[k,0]))

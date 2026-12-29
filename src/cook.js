@@ -2,6 +2,7 @@ import {cookFire} from '../shared/cookFire.js'
 import {benefits,dishes,browned,roastTime} from '../shared/meals.js'
 import {pad,buttonNames,stickName} from './pad.js'
 import {pan} from './meals.js'
+import {guardNames} from '../shared/medicine.js'
 import './cook.css'
 
 const timer=s=>Math.floor(s/60)+':'+String(s%60).padStart(2,'0')
@@ -22,8 +23,8 @@ export function cook(g,send){
  }
  let job,other=false,last='',near=-1
  function event(m){
-  if(m.type==='dish'){
-   if(g.walker&&!g.swim)g.bite={at:g.clock,k:m.k,for:3.4}
+  if(m.type==='dish'||m.type==='dose'){
+   if(g.walker&&!g.swim)g.bite={at:g.clock,k:m.k,for:m.type==='dose'?2.4:3.4}
    return
   }
   remove(m.id)
@@ -46,13 +47,14 @@ export function cook(g,send){
   }
   other=guard||pad.down('guard')
   const show=g.mode==='play'&&!g.clean&&!g.opening.active
-  const active=g.p?.dishes
+  // Good meals and medicines at work, and how long each has left.
+  const p=g.p,active=p&&[...(p.heal?[{k:'poultice',name:'Healing',left:Math.ceil(p.heal.left/p.heal.rate)}]:[]),...Object.entries(p.guards||{}).filter(([k])=>guardNames[k]).map(([k,left])=>({k:guardNames[k][1],name:guardNames[k][0],left:Math.ceil(left)})),...(p.dishes||[]).map(d=>({k:d.k,name:benefits[dishes[d.k].effect][0],left:d.left}))]
   rail.hidden=!show||!active?.length
   if(!rail.hidden){
    const key=active.map(d=>d.k+d.left).join()
    if(key!==last){
     last=key
-    rail.innerHTML=active.map(({k,left})=>'<div><img src="/art/gear/'+k+'.webp" alt="">'+benefits[dishes[k].effect][0]+' <b>'+timer(left)+'</b></div>').join('')
+    rail.innerHTML=active.map(({k,name,left})=>'<div><img src="/art/gear/'+k+'.webp" alt="">'+name+' <b>'+timer(left)+'</b></div>').join('')
    }
   }
   if(job&&g.w.time>job.at+roastTime+1)job=null

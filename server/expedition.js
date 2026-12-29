@@ -293,7 +293,8 @@ function workShore(world,p,a,notify){
    if(log.hits>=2){
     p.skills.logging++
     delete v.logs[log.id]
-    notify('+'+amount+' timber  ·  Split log')
+    const gum=log.gum&&gather(world,p,{gum:log.gum})
+    notify('+'+amount+' timber'+(gum?'  ·  +'+log.gum+' spruce gum':'')+'  ·  Split log')
    }
    return
   }
@@ -318,7 +319,7 @@ function workShore(world,p,a,notify){
  if(tree){
   const dx=Math.sin(q.yaw),dz=-Math.cos(q.yaw)
   const x=n.x+2.35*dx,z=n.z+2.35*dz
-  v.logs[n.id]={id:n.id,at:time,dx,dz,x,y:Math.max(0,atlas.height(x,z)),z,hits:0,wood:6}
+  v.logs[n.id]={id:n.id,at:time,dx,dz,x,y:Math.max(0,atlas.height(x,z)),z,hits:0,wood:6,...(n.form===3||n.form===7?{gum:1+(Math.abs(n.x*7)|0)%2}:{})}
   notify('Timber down  ·  Split the trunk')
  }else{
   p.skills.mining++

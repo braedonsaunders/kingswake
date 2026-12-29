@@ -4,6 +4,7 @@ import {at,local} from './foundation.js'
 import {fittings} from './homes.js'
 import {recipes as armourRecipes,isArmour,gradeOf,nextCost,BEST} from './armour.js'
 import {recipes as mealRecipes} from './meals.js'
+import {recipes as medicineRecipes} from './medicine.js'
 import {recipes as weaponRecipes,isWeapon,weaponGrade,weaponCost} from './weapons.js'
 
 // Tiers run left to right in the book. Every link is a prerequisite.
@@ -104,7 +105,7 @@ export const recipes={
  tan:['tanner','Tan leather','hides',{furs:1,wood:1},'leather',2,'Bark, water and patience. Two hides’ worth of leather for armour.'],
  rest:['cot','Take a rest','roots',{},'rest',90,'Heal 30 health plus 5 per comfort. Heal faster for a while afterwards. Rest again in 60s.'],
  oilstone:['rack','Hone weapons','arms',{stone:1},'edge',240,'Increase bow and sword damage by 20%.'],
- ...armourRecipes,...mealRecipes,...weaponRecipes
+ ...armourRecipes,...mealRecipes,...medicineRecipes,...weaponRecipes
 }
 // What the next one costs this player, and what they must have learned for it.
 export const costOf=(p,id)=>{const [,,,cost,k]=recipes[id];return isArmour(k)?nextCost(p,k):isWeapon(k)?weaponCost(p,k,cost):cost}

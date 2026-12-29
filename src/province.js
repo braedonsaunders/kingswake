@@ -37,7 +37,9 @@ import {fogAt,bank,lean} from '../shared/fog.js'
 import {highSeas} from './highseas.js'
 import {coasts} from './coast.js'
 import {frameScale} from './viewport.js'
-import {optics} from './optics.js'
+import {optics,owl} from './optics.js'
+import {makeHerbs} from './herbs.js'
+import {guarded} from '../shared/medicine.js'
 import {daylight} from './light.js'
 import {loadSurfaces} from './surfaces.js'
 import {loadProps,detail} from './props.js'
@@ -79,6 +81,7 @@ export async function province(renderer,chart,g,api){
  g.ripple=(x,z,size,o)=>splashes.at(x,z,size,o)
  const skiffs=g.skiffs=makeSkiffs(scene,chart,g,{wave:sea.wave,send:api.send})
  const fast=makeAlongside(scene,chart,g),self=makeOwnBody(scene,g)
+ const herbs=g.herbs=makeHerbs(scene,chart,g,quality)
  const wildlife=g.wild=makeWildlife(scene,chart,g,quality,sites.palette)
  const drift=g.drift=makeDrift(scene,chart,g,sites.palette)
  const balloons=g.balloons=makeBalloons(scene,chart,g,sites.palette)
@@ -185,6 +188,7 @@ export async function province(renderer,chart,g,api){
   g.safe('outposts',()=>outposts.update(g,camera))
   g.safe('sites',()=>sites.update(dt,camera));g.safe('farms',()=>farms.update(dt,camera));g.safe('drift',()=>drift.update(dt,camera));g.safe('islands',()=>isle.update(dt,camera));g.safe('quay rooms',()=>rooms.update(dt,camera,g.night?.dark||0));g.safe('great halls',()=>civic.update(dt,camera,g.night?.dark||0));g.safe('toll bell',()=>bell.update(dt,camera,g.night?.dark||0));g.safe('quest folk',()=>asking.update(dt,camera,g.night?.dark||0));g.safe('handiwork',()=>handiwork.update(dt));g.safe('balloons',()=>balloons.update(dt,camera));g.safe('fan',()=>fans.update(dt,camera));g.safe('thieves',()=>thieves.update(dt,camera));g.safe('buoys',()=>buoys.update(dt,camera,sea.wave));g.safe('archery',()=>archery.update(dt,camera));g.safe('steamer',()=>steamer.update(dt,camera,sea.wave))
   if(!g.stilled)g.safe('wildlife',()=>wildlife.update(dt,camera))
+  g.safe('herbs',()=>herbs.update(camera));owl.value=T.MathUtils.damp(owl.value,guarded(g.p,'night')?1:0,1.6,dt)
   g.safe('splashes',()=>splashes.update(dt));g.safe('dragonflies',()=>flies.update(dt,camera,sea.uniforms.day.value>.55&&sea.uniforms.rain.value<.05&&!sea.uniforms.submerged.value))
   // One lamp for the lantern in the hand, or for the light that got out of the jar.
   const star=g.p?.keeps?.includes('star'),held=helm.ashore&&g.p?.tool==='lantern'&&!g.swim,full=star||g.p.lamp>g.w.time

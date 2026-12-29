@@ -3,13 +3,14 @@ import {suppliesAt} from './stores.js'
 import {tools,names,built,afford} from './rules.js'
 import {supplies as meals} from './meals.js'
 import {supplies as armoury,arms,thrown} from './weapons.js'
+import {supplies as medicines} from './medicine.js'
 
 export const supplies={
  dressing:{name:'Linen dressing',skill:'Field medicine',icon:'hp',cost:{food:1,wood:1},batch:2,desc:'Wrap a wound. Restores 35 health on the spot.'},
  stew:{name:'Hunter’s stew',skill:'Cookery',icon:'food',cost:{food:3},batch:2,desc:'Eat a hot meal. Restore 65 hunger. For two minutes you heal faster and get your breath back sooner in a fight.'},
  wedge:{name:'Splitting wedge',skill:'Stonecraft',icon:'ore',cost:{ore:1,wood:1},batch:3,desc:'Drive a wedge into the next ironstone seam. The next three pick strokes break twice as much rock.'},
  oil:{name:'Beacon oil',skill:'Glasswork',icon:'lantern',cost:{wood:2,food:1},batch:2,desc:'Pour into the lantern. Extend its throw for three minutes.'},
- ...meals,...armoury
+ ...meals,...medicines,...armoury
 }
 export const toolUse={
  ...Object.fromEntries(Object.entries({...arms,...thrown}).map(([k,o])=>[k,o.use])),
@@ -60,6 +61,6 @@ export function needs(w,p,k){
  if(supplies[k]?.station)return supplies[k].station
  if(k==='wedge'&&p.skills.mining<1)return 'Requires mining 1'
  if(k==='oil'&&!built(w,'cottage'))return 'Requires a hearth hall'
- if(!afford(suppliesAt(w,p),supplies[k].cost))return 'Insufficient supplies'
+ if(!afford(suppliesAt(w,p),supplies[k].cost))return 'Not enough materials'
  return ''
 }

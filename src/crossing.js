@@ -2,6 +2,7 @@ import {dateLine} from '../shared/season.js'
 import {footPace,posture} from '../shared/posture.js'
 import {townKey,absent} from '../shared/citizens.js'
 import {footMark} from './waypoint.js'
+import {matter} from '../shared/conditions.js'
 import {lootOffer,lootModels} from './loot.js'
 import {trap,thrown} from '../shared/weapons.js'
 import {armedTool} from '../shared/arms.js'
@@ -40,6 +41,7 @@ import {pointBearings} from './company.js'
 import {makeCrowd} from './crowd.js'
 import {makeHulls} from './hulls.js'
 const floating=new Vector3()
+const minutes=n=>Math.floor(n/60)+':'+String(n%60).padStart(2,'0')
 export async function crossing(g,view,api){
  const {mode,send,note,resume,dialog,write,stock}=api
  const targetPoint=new Vector3()
@@ -57,6 +59,7 @@ export async function crossing(g,view,api){
  // of the pier if she is too long for it.
  g.dock=()=>gangway(chart,g.w.province,g.p.ship)
  g.canBoard=()=>canBoard(g.dock(),g.walker,g.p.ship)
+ let ailing=0
  const berth=()=>{const d=g.dock();return d?.foot||d?.distant}
  g.moored=()=>{const q=g.walker;return q&&!q.swim&&!q.row&&g.canBoard()}
  g.shipSide=()=>{const dock=g.dock();return dock?.foot?{...dock.foot,y:dock.low+1}:dock?.distant}
@@ -237,6 +240,7 @@ export async function crossing(g,view,api){
   if(dry&&!q.deck){
    g.pens?.near(q,add)
    if(!danger)g.cook.offer(chart,q,add)
+   if(!danger)g.herbs?.offer(q,add,send)
    const list=nearby(g.w,{...g.p,travel:q})
    for(const c of list){
     const open=()=>g.inventory.open(c)
@@ -483,7 +487,8 @@ export async function crossing(g,view,api){
   const home_=g.holds.here()
   write('bar',beltSlots(p))
   write('goods',pocketLine(w,p)+(home_||g.players.length>1?`<span title="${home_?'Townspeople':'On the lake'}">${icon('people')}${home_?g.hearths[home_.id].folk.length:g.players.length}</span>`:''))
-  write('vitals',`<div class="stat">${icon('hp')}<div class="track"><i style="width:${p.hp}%"></i></div>${Math.floor(p.hp)}</div><div class="stat fare ${p.fed>w.time?'fed':p.food<25?'low':''}">${icon('food')}<div class="track"><i style="width:${p.food}%"></i></div>${p.fed>w.time?'Well fed':p.food<25?'Hungry':Math.ceil(p.food)}</div>`)
+  const wrong=matter(p);if(wrong.length!==ailing)document.body.style.setProperty('--ills',ailing=wrong.length)
+  write('vitals',wrong.map(o=>`<div class="ill ${o.key}">${icon(o.key)}<b>${o.name}</b>${o.left==null?'':`<i>${minutes(Math.ceil(o.left))}</i>`}<span>${o.help}</span></div>`).join('')+`<div class="stat">${icon('hp')}<div class="track"><i style="width:${p.hp}%"></i></div>${Math.floor(p.hp)}</div><div class="stat fare ${p.fed>w.time?'fed':p.food<25?'low':''}">${icon('food')}<div class="track"><i style="width:${p.food}%"></i></div>${p.fed>w.time?'Well fed':p.food<25?'Hungry':Math.ceil(p.food)}</div>`)
   const where=document.getElementById('coords'),fix=coords.lat.toFixed(4)+'° N &nbsp; '+(-coords.lon).toFixed(4)+'° W';if(where.kw!==fix)where.innerHTML=where.kw=fix
   write('keys',[['Tab','Journal'],['M','Map'],['J','Lake Book'],...(g.first.locked?[]:[['N',p.ship.active?'Ship':'Shipyard']]),['B','Build'],...(home_?[['G',home_.name]]:[]),['K','Fish'],['T','Spyglass'],...(p.keeps?.includes('lute')?[['U','Lute']]:[])].filter(([k])=>home_&&(k==='B'||k==='G')||g.hush.fresh(k)).map(([k,t])=>'<span><kbd>'+k+'</kbd> '+t+'</span>').join(''))
   const aloft=g.balloons.ends()

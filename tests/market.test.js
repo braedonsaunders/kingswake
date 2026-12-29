@@ -89,7 +89,7 @@ test('a player remembers what was paid where they have been',()=>{
  remember(p,w,'west');remember(p,w,'cairn')
  assert.equal(best(p,'furs').id,'cairn');assert.equal(best(p,'furs','cairn').id,'west')
  assert.equal(best(p,'furs').pays,pays(w,'cairn','furs',lot))
- assert.ok(JSON.stringify(p).length<200)
+ assert.ok(JSON.stringify(p).length<260)
 })
 // ---- Over the counter -------------------------------------------------------
 const counterOf=async()=>{

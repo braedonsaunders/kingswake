@@ -178,8 +178,10 @@ test('bowmen commit to a firing line, arrows can be sidestepped, guarded or inte
       place(p.travel.x,p.travel.z-1.5,partner)
     }
     tick(6)
-    assert.equal(p.hp,defense==='still'?86:100,defense)
-    if(partner)assert.equal(partner.hp,86)
+    // This one dips the heads in hemlock, which costs a little more from then on.
+    const near=(hp,n)=>assert.ok(hp<=n&&hp>n-.5,defense+' '+hp)
+    near(p.hp,defense==='still'?86:100);assert.equal(!!p.ills?.poison,defense==='still')
+    if(partner){near(partner.hp,86);assert.ok(partner.ills.poison)}
     if(defense==='parry')assert.ok(events.some(m=>m.kind==='parry'))
     if(defense==='cover')assert.ok(events.some(m=>m.kind==='stick'&&m.ground))
   }

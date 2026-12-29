@@ -3,10 +3,11 @@ import {band,lathe,norm} from './timbers.js'
 import {worn} from './portsIronwork.js'
 import {yard} from './shipwright.js'
 import {bolt} from './portsMarket.js'
+import {umbel} from './herbs.js'
 
 // What goes in the pack besides tools: oil, wedges, bandages and stew. Drawn
 // about a metre across and scaled to suit whoever is looking.
-const {sin,cos,PI,sqrt,floor}=Math
+const {sin,cos,PI,sqrt,floor,max}=Math
 const linen=0xeadfc4,copper=0xb4582c
 
 const make={
@@ -148,6 +149,91 @@ const make={
  },
  tools(b){b.put('saw',-.02,-.03,-.06,0,1.5,null,PI/2);b.put('hatchet',-.22,.02,.05,.5,1.4,null,PI/2);b.put('hammer',.24,.05,.08,-.5,1.35,null,PI/2)}
 }
+// ---- Herbs, and what is made of them ----------------------------------------------
+// A stoppered bottle: its glass, what the label says in lines, and the wax over it.
+function flask(b,glass,{wax=0x8a2f2a,label=0xeadfc4,wide=1,mark}={}){
+ lathe(b,'brass',glass,0,-.5,0,[[.0001,.03],[.2,.02],[.26,.0],[.285,.05],[.29,.4],[.25,.52],[.12,.61],[.095,.68],[.095,.8],[.12,.82],[.12,.86],[.09,.87]].map(([r,y])=>[r*(y<.6?wide:1),y]),36)
+ lathe(b,'plain',wax,0,.33,0,[[.125,-.03],[.128,.02],[.1,.1],[.075,.13],[.0001,.135]],18)
+ const R=.297*wide
+ if(label)band(b,'canvas',22,(i,e)=>{const a=(i/22-.5)*2.1;return [[R*sin(a),e?-.1:-.36,R*cos(a)],[sin(a),0,cos(a)],i/22,e,label]})
+ mark?.(b,R+.004)
+}
+// A handful of stems tied with cord, leaning apart at the top.
+function bunch(b,n,stem,head,{r=.018,low=-.5,high=.2,open=.3}={}){
+ for(let i=0;i<n;i++){const a=i*2.39996,d=sqrt((i+.5)/n),x=sin(a)*d,z=cos(a)*d,h=high-.1*d*d+.05*sin(i*3);b.tube('plain',stem,[[x*.11,low+.04*sin(i*5),z*.11],[x*.07,-.2,z*.07],[x*open,h,z*open]],()=>r,6);head(x*open,h,z*open,i)}
+ for(const k of[0,1,2])b.cord(Array.from({length:21},(_,i)=>{const a=i/20*tau;return [.115*cos(a),-.22+k*.03,.115*sin(a)]}),.016,0xcfa968)
+}
+const leaves=(b,x,y,z,n,l,w,c,rise=.5)=>{for(let i=0;i<n;i++){const a=i/n*tau+x*9,m=b.at(x,y,z,a);for(const f of sides)m.face('plain',c,[0,0,0],[f*w,l*rise*.5,l*.5],[0,l*rise,l],[0,l*rise*.46,l*.5],f>0?1:.8),m.face('plain',c,[0,l*rise*.46,l*.5],[0,l*rise,l],[f*w,l*rise*.5,l*.5],[0,0,0],f>0?.7:.6)}}
+const ball=(b,m,c,x,y,z,r,n=12)=>lathe(b,m,c,x,y,z,Array.from({length:8},(_,j)=>[max(.0001,r*sin(j*PI/7)),-r*cos(j*PI/7)]),n)
+Object.assign(make,{
+ yarrow(b){bunch(b,9,0x6f8449,(x,y,z,i)=>{umbel(b,[x,y,z],.15,34,{size:.034,dome:.22,rays:5});leaves(b,x*.75,y*.2-.02,z*.75,5,.17,.022,0x6d8a4a)})},
+ hemlock(b){bunch(b,4,0x6b4358,(x,y,z,i)=>{for(let j=0;j<7;j++){const a=j*2.39996,d=j?.16*sqrt(j/7):0,X=x+d*sin(a),Z=z+d*cos(a),Y=y+.12-d*.3;b.tube('plain',0x7d8a58,[[x,y,z],[X,Y,Z]],()=>.009,4);umbel(b,[X,Y,Z],.062,12,{dome:.6,size:.026,heart:0xe6ecd2})}},{r:.034,high:.16,open:.36});for(let i=0;i<4;i++)lathe(b,'plain',0xd8c79a,.07*cos(i*1.6),-.56,.07*sin(i*1.6),[[.0001,0],[.05,.05],[.055,.12],[.03,.18]],10)},
+ juniper(b){
+  b.tube('bark',0x7a5a40,[[-.5,-.24,0],[-.15,-.06,.04],[.2,.08,0],[.5,.26,-.05]],t=>.032-.016*t,8)
+  for(let i=0;i<34;i++){const t=i/33,x=-.42+.92*t,y=-.2+.45*t,a=i*2.39996,l=.2+.05*sin(i),m=b.at(x,y,.02,a),s=sin(i*1.3);for(let j=0;j<4;j++)m.tube('plain',[0x3f6b52,0x55826a,0x355c48][(i+j)%3],[[0,0,0],[.02*j-.03,.1*(s+.6)+.04*j,l*(.6+.1*j)]],q=>.011-.007*q,4)}
+  for(let i=0;i<19;i++){const t=(i+.5)/19,a=i*2.1;ball(b,'plain',i%8===5?0x8aa86a:[0x33456f,0x4d6296,0x2a3a60][i%3],-.36+.8*t+.05*sin(a),-.16+.4*t+.12*cos(a)+.03,.14*sin(a+1)+.06,.058+.008*(i%3))}
+ },
+ willow(b){
+  // Bark peeled off in strips, curled as it dried, pale on the inside.
+  for(let i=0;i<9;i++){const a=i*2.39996,d=i?.15*sqrt(i/9)*1.5:0,m=b.at(d*cos(a),0,d*sin(a),a),R=.052+.012*(i%3),h=.46-.05*(i%4)
+   for(const f of sides)band(m,'plain',12,(k,e)=>{const u=(k/12-.5)*4.4;return [[R*sin(u)*(f<0?.86:1),e?h:-h-.02*sin(i),R*cos(u)*(f<0?.86:1)],[f*sin(u),0,f*cos(u)],0,0,f>0?[0x8a6b2e,0x9c7a38,0x74602f][i%3]:0xe2bd84,e?1:.85]})}
+  for(const y of[-.16,.13])for(const k of[0,1])b.cord(Array.from({length:25},(_,i)=>{const a=i/24*tau;return [.285*cos(a),y+k*.032,.285*sin(a)]}),.017,0xcfa968)
+ },
+ gum(b){
+  // Lumps of hard amber on a curl of birch bark.
+  band(b,'plain',20,(i,e)=>{const u=(i/20-.5)*2.5;return [[e?.52:-.52,-.36+.34*(1-cos(u)),.46*sin(u)],[0,cos(u),-sin(u)],0,0,0xd9b98c,.86+.14*sin(i*2)]});band(b,'plain',20,(i,e)=>{const u=(i/20-.5)*2.5;return [[e?-.52:.52,-.385+.34*(1-cos(u)),.475*sin(u)],[0,-cos(u),sin(u)],0,0,0xe9e2d4,.9]})
+  for(let i=0;i<13;i++){const a=i*2.39996,d=.29*sqrt(i/13),r=.105-.03*((i*3%5)/5),x=d*1.3*cos(a),z=d*.8*sin(a),m=b.at(x,-.27+r*.7+(i<4?.1:0),z,a*3);for(const [c,k,o] of [[0xb5651d,1,0],[0xe09a3c,.72,.32]])lathe(m,'brass',c,o*r*.4,o*r*.5,o*r*.3,[[.0001,-r*.8*k],[r*.75*k,-r*.6*k],[r*k,0],[r*.8*k,r*.55*k],[r*.3*k,r*.8*k],[.0001,r*.82*k]],7)}
+ },
+ poultice(b){
+  // Bruised yarrow folded into a soft pad of linen, with a strip to tie it on.
+  const pad=(y,w,d,h,c)=>{const n=40,rim=(a,o,Y)=>{const p=4,k=1/((Math.abs(cos(a))**p+Math.abs(sin(a))**p)**(1/p));return [w*o*k*cos(a),Y+.012*sin(a*5+y*20),d*o*k*sin(a)]}
+   for(const [o0,y0,o1,y1,s]of[[.93,0,1,.35,.75],[1,.35,1,.65,.95],[1,.65,.93,1,1.05],[.93,1,.0001,1.06,1]])band(b,'plain',n,(i,e)=>{const a=i/n*tau;return [rim(a,e?o1:o0,y+h*(e?y1:y0)),e&&o1<.5?[0,1,0]:norm([cos(a),(e?y1:y0)-.4,sin(a)]),0,0,c,s]})}
+  pad(-.36,.56,.42,.11,0xd9ccab);pad(-.25,.53,.4,.1,linen);pad(-.15,.5,.37,.1,0xe4d8ba)
+  for(let i=0;i<46;i++){const a=i*2.39996,d=.31*sqrt(i/46);leaves(b,d*1.25*cos(a),-.04,d*.85*sin(a),3,.12,.032,[0x4c7a35,0x69944a,0x3d6330][i%3],.4)}
+  umbel(b,[.1,.05,.06],.13,26,{size:.032});umbel(b,[-.17,.04,-.07],.1,18,{size:.03})
+  band(b,'canvas',30,(i,e)=>{const a=i/30*tau;return [[-.3+(e?.09:-.09),-.17+.25*sin(a),.45*cos(a)],[0,sin(a),cos(a)],a*.4,e*.3,0x9b2f22]})
+ },
+ salve(b){
+  // A turned box of maple with its lid leaning on it, and the salve amber inside.
+  lathe(b,'oak',0xc9965a,0,-.42,0,[[.0001,.0],[.4,.0],[.44,.03],[.44,.3],[.42,.34],[.37,.34],[.36,.26]],44);lathe(b,'oak',0x7c4b2c,0,-.42,0,[[.441,.12],[.452,.14],[.441,.16]],44)
+  lathe(b,'brass',0xc9812b,0,-.42,0,[[.36,.27],[.2,.3],[.06,.28],[.0001,.27]],40);ball(b,'brass',0xe0a04a,.12,-.13,.08,.06)
+  const m=b.at(.18,.02,-.44);band(m,'oak',40,(i,e)=>{const a=i/40*tau,r=e?.45:.0;return [[r*cos(a),r*sin(a)*.95+.08,-.02+r*sin(a)*-.3],[0,.3,1],r*cos(a),r*sin(a),0xc9965a,e?.9:1.05]});for(const f of sides)band(m,'oak',40,(i,e)=>{const a=i/40*tau;return [[.45*cos(a),.45*sin(a)*.95+.08+(e?.03:0),-.02-.135*sin(a)+(e?-.09:0)],[cos(a)*f,sin(a)*f,0],a,e*.1,0xa8733e,.9]})
+ },
+ willowtea(b){
+  // A tin mug of it, still steaming, with a strip of the bark in.
+  lathe(b,'brass',0x9aa1a3,0,-.42,0,[[.0001,.02],[.3,.0],[.33,.03],[.36,.62],[.385,.65],[.36,.665],[.335,.62],[.32,.5]],40)
+  for(const y of[.1,.52])lathe(b,'brass',0x71797c,0,-.42,0,[[.338+y*.045,y],[.352+y*.045,y+.012],[.34+y*.045,y+.026]],40)
+  lathe(b,'spring',0x8a4f1c,0,-.42,0,[[.34,.54],[.0001,.545]],36);b.tube('brass',0x868d8f,[[.35,.1,0],[.53,.07,0],[.55,-.1,0],[.47,-.24,0],[.34,-.25,0]],()=>.032,8)
+  for(let i=0;i<3;i++)band(b.at(-.08+.1*i,.16,.06*i-.05,i*1.4),'plain',8,(k,e)=>{const u=(k/8-.5)*3.6,R=.045;return [[R*sin(u),e?.3-.04*i:-.05,R*cos(u)],[sin(u),0,cos(u)],0,0,0x9c7a38,e?1:.8]})
+  b.effect('smoke',0,.28,0,.2,0)
+ },
+ grease(b){
+  // A stone crock with a cloth tied over it, and a lump on a leaf beside it.
+  lathe(b,'lime',0xc9b28c,0,-.5,0,[[.0001,.0],[.3,.0],[.36,.06],[.4,.28],[.37,.5],[.3,.6],[.3,.66],[.34,.69]],40);lathe(b,'lime',0x6d4c33,0,-.5,0,[[.38,.4],[.374,.47],[.345,.545],[.305,.595]],40)
+  band(b,'canvas',48,(i,e)=>{const a=i/48*tau;return [[(e?.36:.41+.035*sin(a*9))*cos(a),e?.21:.05+.03*sin(a*9+1),(e?.36:.41+.035*sin(a*9))*sin(a)],[cos(a),.2,sin(a)],a*.5,e*.3,0xb7a98a,e?1:.86+.1*sin(a*9)]});band(b,'canvas',48,(i,e)=>{const a=i/48*tau;return [[(e?.0001:.36)*cos(a),e?.235:.21,(e?.0001:.36)*sin(a)],[0,1,0],cos(a)*.4*(1-e),sin(a)*.4*(1-e),0xb7a98a]})
+  for(const k of[0,1])b.cord(Array.from({length:33},(_,i)=>{const a=i/32*tau;return [.372*cos(a),.135+k*.026,.372*sin(a)]}),.017,0x7c4b2c)
+ },
+ charcoal(b){
+  flask(b,0x23262b,{wax:0x3a3a3c,wide:1.05,mark:(b,R)=>{for(let i=0;i<14;i++){const a=i*2.39996,d=.1*sqrt(i/14),u=d*sin(a)/R,m=[R*sin(u),-.23+d*cos(a),R*cos(u)];ball(b,'plain',0x1b1c1f,...m,.022,6)}}})
+  for(const [x,z,a,s]of[[.42,.18,.4,1],[-.42,.2,1.6,.85],[.3,.4,2.7,.7]]){const m=b.at(x,-.42,z,a);m.tube('bark',0x26272a,[[-.14*s,0,0],[0,.02,.01],[.15*s,.01,0]],t=>.075*s*(1+.1*sin(t*9)),7)}
+ },
+ cordial(b){
+  flask(b,0x4a4f94,{wax:0x27315f,mark:(b,R)=>{for(let i=0;i<5;i++){const u=(i-2)*.16;ball(b,'plain',0x3b4d84,R*sin(u),-.25+.04*cos(i*2),R*cos(u),.035,8)}for(const f of sides)b.tube('plain',0x4c7a4e,[[0,-.3,R],[R*sin(f*.25),-.18,R*cos(.25)],[R*sin(f*.4),-.16,R*cos(.4)]],()=>.009,5)}})
+  b.cord(Array.from({length:25},(_,i)=>{const a=i/24*tau;return [.115*cos(a),.2,.115*sin(a)]}),.016,0xcfa968);for(let i=0;i<9;i++){const a=.2+i*.17;b.tube('plain',i%2?0x3f6b52:0x55826a,[[.11,.2,.03],[.11+.24*cos(a),.12+.2*sin(a)-.1,.1]],t=>.012-.008*t,4)}ball(b,'plain',0x46598c,.2,.16,.1,.05)
+ },
+ nightdrops(b){
+  flask(b,0x1f3a63,{wax:0xc0a24a,wide:.8,label:0x14213f,mark:(b,R)=>{for(const [x,y,s]of[[0,-.22,.075],[-.12,-.15,.03],[.12,-.31,.03]]){for(let j=0;j<4;j++){const a=j/4*tau,p=(q,r)=>{const u=(x+r*sin(q))/R;return [(R+.002)*sin(u),y+r*cos(q),(R+.002)*cos(u)]};b.face('brass',0xf0cf6a,p(a,s),p(a-.785,s*.3),p(0,0),p(a+.785,s*.3))}}}})
+ },
+ surgeon(b){
+  // A roll of leather laid open: linen, a bottle, and the bright things nobody likes to look at.
+  for(let k=0;k<2;k++)b.face('canvas',k?0x5b3420:0x7a4a28,...(k?[[-.62,-.31,-.42],[.62,-.31,-.42],[.62,-.31,.42],[-.62,-.31,.42]]:[[-.62,-.3,.42],[.62,-.3,.42],[.62,-.3,-.42],[-.62,-.3,-.42]]),1)
+  b.tube('canvas',0x6a3d22,[[-.66,-.24,-.42],[-.66,-.24,.42]],()=>.075,14);band(b,'canvas',2,(i,e)=>[[-.56+i*.56,-.285,e?-.03:.09],[0,1,0],i,e,0x9a6236])
+  for(let i=0;i<6;i++){const x=-.48+i*.135,l=.3+.05*(i%3);b.tube('brass',0xc4cbd0,[[x,-.265,-.34+.05*(i%2)],[x,-.255,-.34+l]],t=>.019-(i%2?.014*t:.004*t),7);b.tube('oak',i%2?0x2d2019:0xb98247,[[x,-.258,-.34+l],[x,-.255,.05+l*.8]],()=>.026,8)}
+  for(const f of sides)b.tube('brass',0xaab2b8,[[.42+f*.02,-.25,-.33],[.42+f*.05,-.25,-.02],[.42-f*.06,-.25,.2]],()=>.014,6),lathe(b.at(.42-f*.08,-.25,.26),'brass',0xaab2b8,0,0,0,[[.04,-.012],[.062,0],[.04,.012]],16)
+  const q=b.at(.16,-.02,.26);lathe(q,'canvas',linen,0,-.26,0,[[.0001,0],[.12,0],[.125,.2],[.0001,.2]],26);band(q,'canvas',18,(i,e)=>{const a=i/18*tau;return [[.127*cos(a),e?-.13:-.19,.127*sin(a)],[cos(a),0,sin(a)],a,e,0x9b2f22]})
+  const v=b.at(-.2,.0,.3);lathe(v,'brass',0x7a4a1c,0,-.29,0,[[.0001,0],[.085,0],[.09,.18],[.04,.25],[.04,.31]],20);lathe(v,'oak',0xb98a5c,0,.02,0,[[.036,0],[.036,.06],[.0001,.062]],12)
+ }
+})
 export const drawn=k=>Object.hasOwn(make,k)
 export function provision(kind){
  const b=new Mason()

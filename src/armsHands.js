@@ -37,11 +37,13 @@ function model(k){
   shaft(b,a,r,oak,r*.69);shaft(a+.034,a-.07,r*1.19,iron)
   for(let j=0;j<4;j++)shaft(a+.04+j*.009,a+.046+j*.009,r,brass)
   if(lance){wrap(-.12,.019,20);wrap(-.59,.018,9);shaft(b,b+.08,.021,iron,.008)}
-  else for(const s of [-1,1])blade([[.18,0],[.27,.025*s],[.36,.026*s],[.34,0]],.005,k==='firearrow'?0xb3421b:twine)
+  else for(const s of [-1,1])blade([[.18,0],[.27,.025*s],[.36,.026*s],[.34,0]],.005,k==='firearrow'?0xb3421b:k==='hemlockarrow'?0x4f7f3a:twine)
   const l=lance?.34:.133,w=lance?.061:k==='bodkin'?.012:.034
   for(const s of [-1,1])blade([[a-.01,0],[a-.08,w*s],[a-l,0]],.009,steel)
   shaft(a,a-l,.014,edge,.001)
   if(k==='firearrow')globe(.032,0xff8724,0,0,a)
+  // The heads are wrapped in a rag wet with it.
+  if(k==='hemlockarrow'){globe(.021,0x6f9a4a,0,0,a+.012);globe(.017,0x8fb765,0,0,a-.012)}
  }else if(['boardingaxe','knife','maul','throwknife'].includes(k)){
   const axe=k==='boardingaxe',club=k==='maul',r=axe||club?.021:.016,z=club?-.71:axe?-.52:-.105
   shaft(.17,z-.065,r,oak);wrap(-.092,r*1.12,16)

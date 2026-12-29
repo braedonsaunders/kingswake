@@ -12,6 +12,8 @@ const HAND=.02
 // where it stood last frame, so a ship under way or a passer-by keeps the
 // detail that builds up over time, just like the ground does.
 const carried=new Set(),most=9
+// How far night drops have opened the eye, from 0 to 1.
+export const owl={value:0}
 export function carry(object,x,y,z,low=0){
  carried.add({object,half:new T.Vector3(x,(y-low)/2,z),mid:(y+low)/2,was:new T.Matrix4(),seen:-1})
  return object
@@ -72,7 +74,7 @@ export function optics(renderer,camera,weather,quality){
   carriers:{value:0},toBox:{value:Array.from({length:most},()=>new T.Matrix4())},boxWas:{value:Array.from({length:most},()=>new T.Matrix4())},unproject:m4(),
   walked:tex(),walking:{value:0},zwas:tex(),clipNow:m4(),clipWas:m4(),
   disk:{value:new T.Vector3()},reproject:m4(),handFrom:m4(),sunFrom:m4(),viewTo:{value:new T.Matrix3()},
-  fresh:{value:1},dt:{value:.016},px:v2(),spread:{value:1},hdr:{value:1},shadows:{value:low?0:1}
+  fresh:{value:1},owl:{value:0},dt:{value:.016},px:v2(),spread:{value:1},hdr:{value:1},shadows:{value:low?0:1}
  }
  const pass=(fragment,defines={})=>new T.ShaderMaterial({
   depthWrite:false,depthTest:false,toneMapped:false,uniforms:u,defines,
@@ -525,7 +527,7 @@ export function optics(renderer,camera,weather,quality){
  // The eye adapts within about a stop, faster toward light than dark.
  const expose=pass(`
   uniform sampler2D source,meter;
-  uniform float fresh,dusk;
+  uniform float fresh,dusk,owl;
   void main(){
    float sum=0.,n=0.;
    for(int y=0;y<6;y++)for(int x=0;x<8;x++){
@@ -539,6 +541,8 @@ export function optics(renderer,camera,weather,quality){
    want=mix(clamp(want,.92,1.2),want,kwDay);
    // When the day is put out on purpose the eye does not go looking for it.
    want=mix(want,mix(1.2,.86,kwDay),dusk);
+   // Night drops open it a stop and a half further.
+   want*=1.+1.9*owl*(1.-kwDay);
    float was=texture2D(meter,vec2(.5)).r;
    gl_FragColor=vec4(fresh>.5||was<=0.?want:mix(was,want,1.-exp(-dt*(want<was?2.6:1.1))));
   }`)
@@ -791,7 +795,7 @@ export function optics(renderer,camera,weather,quality){
    else u.handFrom.value.identity()
   }else u.handClip.value.set(.03,30)
   u.dt.value=Math.min(.1,dt)
-  u.fresh.value=stale?1:0
+  u.fresh.value=stale?1:0;u.owl.value=owl.value
   vec.copy(weather.sunDir.value).transformDirection(camera.matrixWorldInverse)
   const facing=T.MathUtils.smoothstep(-vec.z,.7,.94)
   const depthAlong=Math.max(.1,-vec.z)

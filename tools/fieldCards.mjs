@@ -4,7 +4,8 @@ import {writeFile} from 'node:fs/promises'
 import {createServer} from 'vite'
 import {chromium} from 'playwright'
 import {arms,expendables} from '../shared/weapons.js'
-const keys=process.argv.includes('--meals')?Object.keys(mealNames):[...Object.keys(arms),...Object.keys(expendables),'plain']
+// ONLY=hemlockarrow,bodkin for a few of them.
+const keys=process.env.ONLY?process.env.ONLY.split(','):process.argv.includes('--meals')?Object.keys(mealNames):[...Object.keys(arms),...Object.keys(expendables),'plain']
 const server=await createServer({configFile:false,server:{watch:null,hmr:false,host:'127.0.0.1',port:0}})
 let browser
 try{

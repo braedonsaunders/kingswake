@@ -11,6 +11,7 @@ import {takeField} from './field.js'
 import {armedTool} from '../shared/arms.js'
 import {livestockAction} from './livestock.js'
 import {marketAction} from './market.js'
+import {pickHerb} from './medicine.js'
 import {newPockets,goodsVersion,fillBalances,goodsAction,quay,syncStorage,materials,have,pay,store,canBuild} from './goods.js'
 import {hallAction} from './quayRooms.js'
 import {greatAction} from './greatHalls.js'
@@ -214,6 +215,7 @@ export class World{
   }
   if(a.type==='navy'&&!p.travel)return navyAction(this,p,a)
   if(a.type==='roast')return roast(this,p,a)
+  if(a.type==='pick')return pickHerb(this,p,a)
   if(['belt','pack','use','wear'].includes(a.type))return kitAction(this,p,a)
   if(!p.travel)return
   if(a.type==='craft'){

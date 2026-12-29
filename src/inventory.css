@@ -62,6 +62,7 @@
 .iv-what b{font:500 19px/1.2 var(--title);color:var(--lit)}.iv-what p{margin:2px 0 0;font:400 14.5px/1.35 var(--small);letter-spacing:.015em;color:#c3cbbd}.iv-help{grid-column:1/-1}.iv-help p{display:flex;flex-wrap:wrap;gap:5px 6px;align-items:center}
 .iv kbd{padding:1px 6px;font:500 13px/1.3 var(--small);color:#f2e0b5;border:1px solid #c79a5677;background:#0a171a}
 .iv-do{display:grid;justify-items:end;gap:6px}.iv-do>span{display:flex;gap:6px}.iv-do small{font:400 13px var(--small);color:#ffb27a}.iv-do .stock{margin:0}
+.iv-cost{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:4px 12px;font:500 14px var(--small)}.iv-cost span{display:inline-flex;align-items:center;gap:4px;white-space:nowrap}.iv-cost img{width:24px;height:24px;object-fit:contain}.iv-cost b{color:#9fd8c4;font-variant-numeric:tabular-nums}.iv-cost .short b{color:#ffab86}
 .iv-act{display:flex;align-items:center;gap:8px;padding:7px 12px;font:500 16px/1.1 var(--small);color:#fbeccb;background:#b87b3438;border:1px solid #d9b17b77}.iv-act:not(:disabled):hover,.iv-act:focus-visible{background:#b87b3477;border-color:var(--gold)}.iv-act:disabled{opacity:.4}
 .iv-amount{display:flex;align-items:center;gap:7px;font:500 15px var(--small);color:var(--lit)}.iv-amount input{width:132px;accent-color:#e2bd77}.iv-amount button{width:25px;height:25px;font:600 17px/1 var(--small);color:#f2e0b5;border:1px solid #c79a5666;background:#0a171a}.iv-amount output{min-width:64px;text-align:right}
 .iv-belt{display:flex;gap:4px}.iv-belt .slot{position:relative;width:46px;height:46px;padding:0;color:var(--gold)}.iv-belt .slot.over{outline:2px solid #ffe2a6}
@@ -104,3 +105,6 @@
 .iv.geared .iv-right .iv-grid{height:132px}
 .iv.geared .iv-right .iv-row{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));grid-auto-rows:82px;align-content:start;height:calc(min(346px,100dvh - 388px) - 52px);overflow-x:hidden;overflow-y:auto}
 .iv.geared .iv-right .iv-row .iv-cell{width:auto;height:82px}
+
+/* A word about what has just happened, over the empty squares and not over the buttons. */
+#dialog:has(.iv-shell):not([hidden])~#notices{bottom:calc(9px + 21vh);left:26%;max-width:44vw}

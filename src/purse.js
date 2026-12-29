@@ -27,9 +27,12 @@ export function makePurse(g){
   if(!box){box=document.createElement('div');box.id='purse';box.setAttribute('role','status');document.body.append(box)}
   const shown=list.slice(0,MOST);for(const [k,n] of shown)put(k,n)
   while(lines.size>MOST){const [k,l]=lines.entries().next().value;l.el.remove();lines.delete(k)}
+  heed()
   if(list.length>MOST){const e=document.createElement('div');e.innerHTML=`<span>and ${list.length-MOST} more</span>`;box.append(e);requestAnimationFrame(()=>e.classList.add('on'));setTimeout(()=>e.remove(),STAY)}
  }
- function clear(){const now=performance.now();for(const [k,l]of lines)if(now>l.until){l.el.classList.remove('on');lines.delete(k);setTimeout(()=>l.el.remove(),500)}}
+ // The notices keep below however many lines there are.
+ const heed=()=>document.body.style.setProperty('--purse',lines.size)
+ function clear(){const now=performance.now();for(const [k,l]of lines)if(now>l.until){l.el.classList.remove('on');lines.delete(k);setTimeout(()=>l.el.remove(),500);heed()}}
  return {
   // Said by whoever knows why, just before or just after it happens.
   why(text){reason=text;until=g.clock+3},

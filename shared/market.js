@@ -1,5 +1,6 @@
 import {ingredients} from './meals.js'
 import {expendables} from './weapons.js'
+import {herbs} from './medicine.js'
 // What the eighteen harbours make, what they want, and what they pay. Prices are
 // crowns for a hundred, which is one crate. A load moves the price a little and it
 // settles again within a day or so, so a second route is worth having.
@@ -22,7 +23,7 @@ export const wares={
  shot:{name:'Shot',base:75,from:'Gunsmith’s bench'},
  gunparts:{name:'Gun parts',base:280,from:'Gunsmith’s bench'},
  ...Object.fromEntries(Object.entries(expendables).map(([k,{name,base,station}])=>[k,{name,base,from:({table:'Crafting table',kiln:'Bellows furnace',bench:'Weapons bench',gunsmith:'Gunsmith’s bench'})[station]}])),
- ...ingredients,
+ ...ingredients,...herbs
 }
 export const wareKeys=Object.keys(wares)
 // Made here, cheap. Wanted here, dear. Anything else they will take off your
@@ -55,7 +56,7 @@ const depth=id=>give[shores[id]?.kind]||.02
 // Small specialist trades alongside the staple cargoes. Two suppliers
 // and three distinct buyers, distributed along the lake.
 const specialist={}
-for(const [i,k] of Object.keys({...expendables,...ingredients}).entries()){
+for(const [i,k] of Object.keys({...expendables,...ingredients,...herbs}).entries()){
  const ports=Object.keys(trades)
  specialist[k]=[0,5,9,12,15].map(n=>ports[(i*7+n)%ports.length])
 }

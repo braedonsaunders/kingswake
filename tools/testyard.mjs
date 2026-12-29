@@ -14,10 +14,11 @@ import {cargoKeys,loadOf,chestSize} from '../shared/goods.js'
 import {arms} from '../shared/weapons.js'
 import {guns} from '../shared/arms.js'
 import {armour,armourKeys} from '../shared/armour.js'
+import {herbs} from '../shared/medicine.js'
 import {settle} from '../shared/slots.js'
 import {tech,materials,furniture,placementError} from '../shared/workshop.js'
 
-const raw=['wood','stone','ore','food','fish','furs','sugar','grain','cloth','meat','hide','pelt','berries'],fight=['powder','shot','gunparts','broadhead','bodkin','firearrow','throwknife','firepot','smokepot','grenade','snare','deadfall','spikes','tripbell']
+const raw=['wood','stone','ore','food','fish','furs','sugar','grain','cloth','meat','hide','pelt','berries',...Object.keys(herbs)],fight=['powder','shot','gunparts','broadhead','bodkin','hemlockarrow','firearrow','throwknife','firepot','smokepot','grenade','snare','deadfall','spikes','tripbell']
 const rest=cargoKeys.filter(k=>!raw.includes(k)&&!fight.includes(k))
 export const kit=[
  {label:'Weapons and ammunition',rack:['bow','steel',...Object.keys(arms),...Object.keys(guns),'bayonet','axe','drill','glass'],goods:Object.fromEntries(fight.map(k=>[k,['powder','shot','broadhead','bodkin'].includes(k)?40:12]))},
