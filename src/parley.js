@@ -1,6 +1,7 @@
 import './parley.css'
 import * as T from 'three'
 import {aside} from './throng.js'
+import {direct,act,rest} from './stageDirections.js'
 // Talking to somebody. The eye goes to them, the world behind them softens, and
 // what they say and what can be said back is laid over the picture. The pages
 // themselves come from the realm and the landmarks; this only sets the scene.
@@ -51,13 +52,13 @@ export function makeParley(g){
    if(Math.hypot(x-m[12],z-m[14])<(g.walker?.deck?.45:.07))return false
    return u>-.5&&u<l+.85&&v<(u<l+.35?.78+u*.3:.72)
   },
-  leave(){if(who)going=true;for(const e of [body])e?.classList?.remove('telling');spans=[]},
+  leave(){rest();if(who)going=true;for(const e of [body])e?.classList?.remove('telling');spans=[]},
   // Sets out one page. Everything they say is marked off sentence by sentence.
   page(said,text,told=false){
    body=said;spans=[]
    // The same words again: only the answers are new, so only they move.
    const same=text===line;requestAnimationFrame(()=>said.closest('.pl')?.classList.toggle('again',same))
-   if(text!==line){line=text;pretend=told?0:g.clock+min(9,.6+text.length*.052)}
+   if(text!==line){direct(text,g.clock);line=text;pretend=told?0:g.clock+min(9,.6+text.length*.052)}
    said.classList.toggle('long',text.length>330)
    const walk=document.createTreeWalker(said,NodeFilter.SHOW_TEXT),nodes=[];while(walk.nextNode())nodes.push(walk.currentNode)
    // What they do is set apart from what they say.
@@ -93,6 +94,7 @@ export function makeParley(g){
   },
   // Moves a camera that has already been set for walking.
   pose(camera,dt,q){
+   act(g.clock)
    const target=who&&!going?1:0
    k=target?min(1,k+dt/1.05):max(0,k-dt/.55)
    if(k===0){if(going){who=null;going=false}lens.k=0;return}
@@ -114,7 +116,7 @@ export function makeParley(g){
    const t=g.clock,drift=.012*sin(t*.33)
    P.set(seat.x+sin(seat.a+drift)*seat.far,seat.y+seat.up,seat.z+cos(seat.a+drift)*seat.far)
    const v=tan(seat.fov*PI/360),wide=camera.aspect>1.15
-   look.set(atan2(H.y-P.y,seat.far)-.2*v+.0016*sin(t*.9),atan2(P.x-seat.x,P.z-seat.z)-(wide?.4*v*camera.aspect*.92:0)+.0022*sin(t*.61),.0012*sin(t*.47))
+   look.set(atan2(H.y-P.y,seat.far)-.48*v+.0016*sin(t*.9),atan2(P.x-seat.x,P.z-seat.z)-(wide?.4*v*camera.aspect*.92:0)+.0022*sin(t*.61),.0012*sin(t*.47))
    const e=ease(k)
    camera.position.lerpVectors(E,P,e);camera.quaternion.slerp(turn.setFromEuler(look),e);camera.fov+=(seat.fov-camera.fov)*e
    eyes.lerpVectors(E,P,.62);if(k<.4)eyes.copy(E)

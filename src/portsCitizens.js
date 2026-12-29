@@ -13,6 +13,7 @@ import {rounds} from '../shared/rounds.js'
 import {fist,keeps} from './handy.js'
 import {atPost} from '../shared/attend.js'
 import {errand,put} from './errands.js'
+import {acting} from './stageDirections.js'
 import {attend,partsOf,chooseGesture,gestures} from './greetings.js'
 import {visage,likeness} from './visages.js'
 
@@ -554,8 +555,19 @@ export function actor(site,i,palette,successor=0){
     if(token)token.visible=lifted>.3
     // With something to say, the hand comes up off the cloth, and there is something in it.
     const u=lifted*lifted*(3-2*lifted),mix=(a,b)=>a+(b-a)*u,wag=.035*sin(t*2.6+i)*u
-    put(wiping,-1,[mix(x,lift[0]/scale),mix(y+.034,lift[1]/scale)+wag,mix(z,-.42/scale)],{on:null,way:[mix(.14,.1),mix(-.018,.12)+wag*2,-1],palm:[u,u-1,0]})
-    put(resting,1,[.232,y+.021,-.557/scale],{on:null,way:[-.31,-.06,-1],palm:[0,-1,0]})
+    const does=hearing?acting.kind:'',v=does?acting.k:0,aim=does==='aim'?v:0
+    if(does==='up'){head.rotation.x+=.42*v;head.rotation.y+=.3*v}
+    if(aim){
+     // At the place by the fire. It is the same place in every one of these houses.
+     const inn=stall.fire??=(l=>l?{x:l.x+l.room.hearth.x-group.position.x,z:l.z+l.room.hearth.z+.9-group.position.z}:{x:-1,z:-1})(d.lots.find(l=>l.room)),a=group.rotation.y,X=inn.x*cos(a)-inn.z*sin(a),Z=inn.x*sin(a)+inn.z*cos(a),l=Math.hypot(X,Z)||1
+     head.rotation.y+=aim*.55*Math.atan2(-X,-Z);chest.rotation.y+=aim*.18*Math.sign(-X)
+     stall.way=[X/l,.1,Z/l]
+    }
+    const way=stall.way||[0,0,-1],turned=(a,i)=>a+(way[i]-a)*aim
+    put(wiping,-1,[mix(x,lift[0]/scale)-.08*aim,mix(y+.034,lift[1]/scale)+wag-.02*aim,mix(z,-.42/scale)-.03*aim],{on:null,way:[turned(mix(.14,.1),0),turned(mix(-.018,.12)+wag*2,1),turned(-1,2)],palm:[u,u-1,0]})
+    const up=does==='shrug'?v:0
+    put(resting,1,[.232+.1*up,y+.021+.2*up,-.557/scale+.1*up],{on:null,way:[-.31+.75*up,-.06+.2*up,-1],palm:[0,-1+2*up,0]})
+    if(up){head.rotation.z+=.12*up;chest.rotation.x+=.05*up}
    }
    return
   }
