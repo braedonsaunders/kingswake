@@ -3,12 +3,13 @@
 import {sides,oak,honey,iron,brass,granite,soot} from '../portsMason.js'
 import {roofZ,boards} from '../wayKit.js'
 import {log} from '../backwoods.js'
+import {registerProp} from './index.js'
 
 const {sin,cos,PI}=Math
 
 // Boom Narrows: the Crawling Pike, an amphibious alligator warping tug hauled
 // halfway up greased skids beside a timber boom-sorting gantry.
-export function crawingPike({b,ground}){
+export function crawlingPike({b,ground}){
  const m=b.at(14,ground(14,12),12,.15)
  // Greased cedar skids sloping toward the water (+Z)
  for(const f of sides){
@@ -21,18 +22,23 @@ export function crawingPike({b,ground}){
  // Raked bow and stern ramps
  m.face('oak',0x5d412b,[-1.65,.35,4.2],[1.65,.35,4.2],[1.65,1.4,4.9],[-1.65,1.4,4.9],.82)
  m.face('oak',0x5d412b,[1.65,.35,-4.2],[-1.65,.35,-4.2],[-1.65,1.4,-4.7],[1.65,1.4,-4.7],.82)
- // Gunwale trim and wooden deckhouse roof
+ // Gunwale trim
  for(const f of sides)m.box('oak',0x4b3524,f*1.68,1.35,0,.14,.18,8.8)
- // Vertical black iron steam boiler, smokestack and brass whistle
+ // Vertical black iron steam boiler, glowing firebox slit, smokestack and brass whistle
  m.round('plain',soot,0,1.4,-1.2,.82,2.15,.82,14)
+ m.box('fire',0xff9444,0,1.62,-.36,.42,.22,.08) // warm banked firebox glow
  m.round('plain',soot,0,3.55,-1.2,.32,2.6,.28,12)
  m.round('plain',iron,0,6.05,-1.2,.42,.26,.22,12) // spark arrester cone
  m.round('brass',brass,.55,3.5,-1.2,.14,.42,.14,10) // brass steam dome
  m.round('brass',brass,.72,3.6,-1.1,.04,.38,.04,8) // brass whistle
- // Forward warping cable-winch drum with coiled wire rope
- for(const f of sides)m.box('plain',iron,f*.85,1.4,2.3,.16,.95,.9)
+ // Forward horizontal warping cable-winch drum with coiled wire rope and bow cable
+ for(const f of sides){
+  m.box('plain',iron,f*.85,1.4,2.3,.16,.95,.9)
+  m.box('plain',0x3d3d42,f*.72,1.52,2.3,.06,.76,.76) // drum flanges
+ }
  m.beam('plain',iron,[-.95,1.88,2.3],[.95,1.88,2.3],.16)
- for(let x=-.65;x<=.65;x+=.14)m.round('plain',0x4a4a4e,x,1.46,2.3,.36,.12,.36,12)
+ m.beam('plain',0x55565c,[-.68,1.88,2.3],[.68,1.88,2.3],.58,.58) // coiled steel cable drum
+ m.beam('plain',0x42444a,[0,1.65,2.55],[0,.45,6.2],.05) // taut warping cable toward shore
  // Side paddle-wheels and splash guards
  for(const f of sides){
   const wx=f*1.92
@@ -74,10 +80,12 @@ export function keystoneBell({b,ground}){
   m.beam('plain',iron,[bx*.88,.35,bz*.88],[bx*.45,3.8,bz*.45],.03)
  }
  m.round('plain',iron,0,7.55,0,.42,.5,.3,10)
- // Hand-cranked chain winch on the northeast leg
+ // Hand-cranked chain winch and warm yard lantern on the northeast leg
  m.box('oak',0x5c432e,2.5,.1,1.6,.9,.85,.7)
  m.round('plain',iron,2.5,1.0,1.6,.22,.5,.22,10)
  m.beam('plain',iron,[2.5,1.15,1.6],apex,.035)
+ m.round('brass',brass,2.2,2.75,1.35,.13,.08,.11,8)
+ m.round('fire',0xffd384,2.2,2.48,1.35,.08,.26,.09,8)
  // Heavy hoist chain dropping to the hanging granite arch keystone
  m.beam('plain',iron,apex,[0,4.55,0],.07)
  m.box('plain',iron,0,4.45,0,.42,.22,.42)
@@ -123,18 +131,24 @@ export function marieJeanne({b,ground}){
  m.box('plain',0x8c9296,0,4.5,-1.2,.72,.35,.72)
  m.round('plain',0x54585c,0,4.85,-1.2,.14,1.95,.14,10)
  m.round('plain',0x7a8085,0,6.8,-1.2,.26,.14,.05,10) // rain cap
- // Bow mail counter and wooden boarding steps on the starboard (+X) side
+ // Bow mail counter and inward-climbing wooden boarding steps on the starboard (+X) side
  m.box('oak',honey,0,1.48,3.6,2.4,.92,.65,.88)
- for(let i=0;i<4;i++)m.box('oak',0x72553a,2.15+i*.28,.2+i*.32,1.5,.32,.14,1.4,.85)
- // Three brass lantern posts along the gunwale for Saturday dances
+ for(let i=0;i<4;i++)m.box('oak',0x72553a,3.05-i*.32,.18+i*.32,1.5,.34,.14,1.4,.85)
+ // Three warm brass lantern posts along the gunwale for Saturday dances
  for(const z of [-4.5,0,4.5]){
   m.box('oak',0x4c3a2a,1.95,2.2,z,.09,.9,.09)
-  m.round('brass',brass,1.95,3.1,z,.11,.24,.11,8)
+  m.round('brass',brass,1.95,3.06,z,.11,.06,.11,8)
+  m.round('fire',0xffd384,1.95,3.12,z,.08,.2,.08,8)
+  m.round('brass',brass,1.95,3.32,z,.13,.08,.04,8)
  }
 }
 
+registerProp('crawling-pike',crawlingPike)
+registerProp('keystone-bell',keystoneBell)
+registerProp('marie-jeanne',marieJeanne)
+
 export default {
- 'boom-narrows':crawingPike,
+ 'boom-narrows':crawlingPike,
  'granite-bench':keystoneBell,
  'chanter-reach':marieJeanne
 }

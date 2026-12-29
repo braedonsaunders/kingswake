@@ -1141,6 +1141,7 @@ function press(k){
   note(brush.level?'Grade  ·  Cut or fill to your foot height':brush.name+'  ·  '+(brush.r*2).toFixed(2)+' m wide')
  }
  if(k==='KeyX')attack(false,true)
+ if(k==='KeyZ'&&g.gunFind&&performance.now()<g.gunFind.until){const f=g.gunFind;g.gunFind=null;send('belt',{kind:f.key,slot:f.slot});select(f.key);note(f.name+' on belt slot '+(f.slot+1));return}
  if(k==='KeyZ'&&g.p.tool==='shovel')attack(true)
 }
 window.addEventListener('keydown',e=>{
@@ -1470,7 +1471,7 @@ async function start(){
   if(m.type==='dealer')g.dealers.event(m)
   if(m.type==='way')g.places.event(m)
   if(['site','odd','fell','cooled'].includes(m.type))g.odd.event(m)
-  if(['rumour','glimpse','spoils','outlaw'].includes(m.type))g.places.event(m)
+  if(['rumour','glimpse','spoils','outlaw','gunFind'].includes(m.type))g.places.event(m)
   if(m.type==='card'||m.type==='cards'||m.type==='cardsAsk')g.cards.event(m)
   if(m.type==='fan')g.fans?.event(m)
   if(m.type==='first')g.first.event(m)

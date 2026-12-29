@@ -2,6 +2,7 @@ import {signature} from '../shared/heavy.js'
 import {trafficNear} from './marine.js'
 import {fighters} from '../shared/combat.js'
 import {newItem} from '../shared/kit.js'
+import {isGun,gunUpgradeInfo} from '../shared/arms.js'
 import {shipOf,steamAt} from '../shared/steamers.js'
 import {free,toWorld} from '../shared/steamDeck.js'
 import {hullPlan,shipOfDeck} from '../shared/hullDeck.js'
@@ -156,7 +157,9 @@ export function takeLoot(world,p,a,list,give,fail){
    const {grade,condition}=b.weapon,old=+p.gear[k]||(k==='sword'&&p.issued?.sword?1:0)
    if(grade>old||grade===old&&condition>(p.condition?.[k]??100)){
     if(!old&&!fits(p,k)){left=true;continue}
+    const gunInfo=isGun(k)?gunUpgradeInfo(p,k,grade,condition):null
     p.gear[k]=grade;(p.condition??={})[k]=condition;newItem(p,k)
+    if(gunInfo){const bi=p.belt?.indexOf(k)??-1;if(bi>=0){gunInfo.onBelt=true;gunInfo.slot=bi}world.emit({type:'gunFind',only:p.id,...gunInfo})}
    }else{
     const part=k==='musket'||k==='pistol'?'gunparts':'tools'
     if(!give(p,{[part]:1})){left=true;continue}

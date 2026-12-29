@@ -87,3 +87,37 @@ test('a recovered captain’s maul can be equipped from the body',()=>{
  assert.ok(holdTool(a,'maul'))
  assert.equal(a.tool,'maul')
 })
+test('looting a new or better gun emits a separate gunFind callout with comparison and belt slot',()=>{
+ const heard=[],g=new World(null,m=>heard.push(m)),a=g.add('a','Ada')
+ const q={x:-21000,z:383,y:g.atlas.height(-21000,383)}
+ Object.assign(a.travel,q);a.district=''
+ // Fill every belt slot so auto-slot is full
+ a.belt=['axe','pick','shovel','sword','hammer','bow','dressing','lantern']
+ a.gear.bow=1;a.goods.dressing=1
+ const bag={id:999,x:q.x,z:q.z,y:q.y,goods:{gold:5,pistol:1,powder:2},weapon:{key:'pistol',grade:1,condition:71},until:g.w.time+600}
+ g.w.province.loot=[bag]
+ g.action(a,{type:'goods',op:'all',from:'loot',to:'pack',id:999})
+ const find1=heard.find(m=>m.type==='gunFind'&&m.only===a.id)
+ assert.ok(find1,'expected separate gunFind event on body loot')
+ assert.equal(find1.key,'pistol');assert.equal(find1.condition,71);assert.equal(find1.onBelt,false)
+ assert.match(find1.beats,/bow/i)
+ assert.ok(Number.isInteger(find1.slot)&&find1.slot>=0&&find1.slot<8)
+ // One press binds it to the suggested belt slot even when the belt was full
+ g.action(a,{type:'belt',kind:find1.key,slot:find1.slot})
+ assert.equal(a.belt[find1.slot],'pistol')
+ // Looting a higher-condition copy beats the old one and reports the condition jump
+ heard.length=0
+ g.w.province.loot=[{id:1000,x:q.x,z:q.z,y:q.y,goods:{pistol:1},weapon:{key:'pistol',grade:1,condition:86},until:g.w.time+600}]
+ g.action(a,{type:'goods',op:'all',from:'loot',to:'pack',id:1000})
+ const find2=heard.find(m=>m.type==='gunFind'&&m.only===a.id)
+ assert.ok(find2,'expected gunFind on upgrade')
+ assert.match(find2.beats,/86%.*71%/)
+ assert.equal(find2.onBelt,true)
+ // Camp chest spoils with a gun also emit a separate gunFind callout
+ heard.length=0
+ g.marches.spoils({id:'test',rank:2,x:q.x,z:q.z,reward:{}},a,{goods:{powder:2},weapon:'musket',marks:10})
+ const find3=heard.find(m=>m.type==='gunFind'&&m.only===a.id)
+ assert.ok(find3,'expected gunFind on camp chest gun')
+ assert.equal(find3.key,'musket')
+ assert.match(find3.beats,/Cap revolver/i)
+})

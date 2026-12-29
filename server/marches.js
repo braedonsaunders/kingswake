@@ -4,6 +4,7 @@ import {bolt,initHunt,leaveHunt,survey,tickHunt} from './hunt.js'
 import {pay,reward} from './goods.js'
 import {initJustice,leaveJustice,prepareJustice,finishJustice,brandish,justiceEvent} from './justice.js'
 import {newItem} from '../shared/kit.js'
+import {isGun,gunUpgradeInfo} from '../shared/arms.js'
 import {holdTool} from '../shared/kit.js'
 import {nearbyGrove} from '../shared/grove.js'
 import {distance} from '../shared/rules.js'
@@ -70,8 +71,9 @@ export function initMarches(world){
    const p=world.active.get(who.id),marks=haul?.marks??6+c.rank*3,goods=haul?.goods||c.reward
    reward(world,p,{...goods,gold:(goods.gold||0)+marks})
    if(haul?.weapon){
-    const k=haul.weapon
-    p.gear[k]=Math.max(2,+p.gear[k]||0);(p.condition??={})[k]=100;newItem(p,k)
+    const k=haul.weapon,grade=Math.max(2,+p.gear[k]||0),gunInfo=isGun(k)?gunUpgradeInfo(p,k,grade,100):null
+    p.gear[k]=grade;(p.condition??={})[k]=100;newItem(p,k)
+    if(gunInfo){const bi=p.belt?.indexOf(k)??-1;if(bi>=0){gunInfo.onBelt=true;gunInfo.slot=bi}world.emit({type:'gunFind',only:p.id,...gunInfo})}
    }
    for(const q of world.active.values())if(q===p||q.travel&&distance(q.travel,c)<60)world.emit({type:'spoils',only:q.id,camp:c.id,haul:q===p?haul:undefined,marks:q===p?marks:0})
   },

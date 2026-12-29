@@ -24,6 +24,31 @@ export const bayonet=p=>p.tool==='musket'&&p.gear?.bayonet
 // Rounds in the gun. Older saves only know loaded or not: that counts as full.
 export const rounds=(p,k=p.tool)=>{const g=isGun(k)&&guns[k],n=p.loaded?.[k];return !g?0:n===true?g.holds:Math.min(g.holds,Math.max(0,Math.floor(+n)||0))}
 export const spare=p=>Math.min(p.goods?.powder||0,p.goods?.shot||0)
+const gunOrder=['pistol','musket','scatter','repeater','rifle'],gradeWord=['','Standard','Fine','Masterwork']
+const shotPower=k=>guns[k].damage*guns[k].pellets
+export function gunUpgradeInfo(p,key,grade=1,condition=100){
+ const g=guns[key];if(!g)return null
+ const belt=p.belt||[],onBelt=belt.includes(key)
+ const prevGrade=+p.gear?.[key]||0,prevCond=p.condition?.[key]??100
+ const owned=gunOrder.filter(k=>k!==key&&p.gear?.[k])
+ const name=(grade>1?gradeWord[grade]+' ':'')+g.name
+ const stats=shotPower(key)+' dmg, '+(g.holds>1?g.holds+' rounds':'1 round')+', '+g.range+' m'
+ let beats=''
+ if(prevGrade){
+  beats=grade>prevGrade
+   ?'Beats your '+(prevGrade>1?gradeWord[prevGrade].toLowerCase()+' ':'')+g.name+' ('+gradeWord[grade]+', '+condition+'% vs '+prevCond+'%)'
+   :'Beats your '+g.name+' ('+condition+'% condition vs '+prevCond+'%)'
+ }else if(owned.length){
+  const other=owned.sort((a,b)=>shotPower(b)*guns[b].holds-shotPower(a)*guns[a].holds)[0],o=guns[other]
+  const diff=g.holds>o.holds?g.holds+' rounds vs '+o.holds:shotPower(key)>shotPower(other)?shotPower(key)+' dmg vs '+shotPower(other):g.range>o.range?g.range+' m range vs '+o.range+' m':stats
+  beats='Beats your '+o.name+' ('+diff+')'
+ }else{
+  beats='First firearm · beats '+(p.gear?.bow?'your bow':'your blade')+' at range ('+stats+')'
+ }
+ let slot=onBelt?belt.indexOf(key):belt.indexOf(null)
+ if(slot<0){const gs=belt.findIndex(k=>k&&isGun(k));slot=gs>=0?gs:7}
+ return {key,name,grade,condition,beats,slot,onBelt}
+}
 // Opening the gate and closing it again, for a gun that is fed round by round.
 export const opening=.28
 export const loadTime=(k,first=true)=>guns[k].reload+(guns[k].each&&first?opening:0)

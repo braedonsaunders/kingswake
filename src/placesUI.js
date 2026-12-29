@@ -4,6 +4,7 @@ import {placeAt,placeById,places,ranks,nextRank,rankFor} from '../shared/places.
 import {byRoad} from '../shared/marches.js'
 import {cargoNames} from '../shared/goods.js'
 import {goods,names} from '../shared/rules.js'
+import {isGun} from '../shared/arms.js'
 import {creatures} from '../shared/wildlife.js'
 import {kinds} from '../shared/gazetteer.js'
 import {echoById,hearsay} from '../shared/echoes.js'
@@ -87,13 +88,19 @@ export function makeAnnouncer(g){
    if(line)g.sound?.words?.(line,{by:byRoad.get(m.camp)?.name})
    return
   }
+  if(m.type==='gunFind'){
+   const keyLine=m.onBelt?'Belt slot '+(m.slot+1)+' · Press Z or '+(m.slot+1)+' to draw':'Press Z to put on belt slot '+(m.slot+1)+' and draw'
+   g.gunFind={...m,until:performance.now()+11000}
+   say(m.name,m.beats,{big:true,urgent:true,kind:'Firearm looted · '+m.condition+'% condition',note:keyLine,time:11})
+   g.sound?.play('treasure',.85);return
+  }
   if(m.type==='spoils'){
    const c=byRoad.get(m.camp)
    if(!c)return
    if(m.haul){
     const {goods:bag,weapon,marks}=m.haul
     const list=Object.entries(bag).map(([k,n])=>n+' '+cargoNames[k])
-    if(weapon)list.push(weapon==='steel'?'Steel blade':names[weapon])
+    if(weapon&&!isGun(weapon))list.push(weapon==='steel'?'Steel blade':names[weapon])
     say(c.prize,c.name+' taken. '+list.join(' · '),{big:true,kind:'Bounty collected',note:'+'+marks+' crowns',time:8})
     g.sound?.play('chest',1);return
    }
