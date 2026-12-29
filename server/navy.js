@@ -107,6 +107,7 @@ function onDeck(world,s,receipt){
   p.atYard=false;p.district='';p.guard=p.aim=false;p.walkAt=world.w.time;p.walkCredit=1.5
   world.emit({type:'expedition',only:p.id,travel:p.travel,district:'',atYard:false,docked:s.port,receipt})
  }
+ return true
 }
 const coming=o=>(o.ship?'The '+o.ship.name:'The packet')+' is coming in to the pier  ·  Give it a minute'
 const giving=o=>o.ship?'The '+o.ship.name+' is making way for you':'Waiting for the packet to clear the pier'
@@ -133,7 +134,7 @@ function piloted(world,s,time=world.w.time){
  // Somebody took the pier up while she was on her way in.
  if(!port){hold(s);return}
  const receipt=berth(world,s,port)
- onDeck(world,s,receipt)
+ if(!onDeck(world,s,receipt)&&receipt)msg(world,s,receipt,'coin')
 }
 // All of it at once, for whoever is leaving and for the tests.
 export function settle(world,s){if(s?.pilotage)piloted(world,s,1e12)}
@@ -182,8 +183,8 @@ function berth(world,s,port){
  }
  const owner=captain(world,s);credit(owner,{gold:reward})
  const shot=s.refill&&buyShot(world,owner,s,'all')
- msg(world,s,(receipt||(port.own?'Home  ·  ':fresh?'New port  ·  ':'Moored  ·  ')+port.name+(reward?'  ·  +'+crowns(reward):'  ·  Ship restored'))+(shot?.cost?'  ·  Lockers filled for '+crowns(shot.cost):''),reward?'coin':'haul')
- return receipt
+ if(receipt)return receipt+(shot?.cost?' · Lockers filled for '+crowns(shot.cost):'')
+ msg(world,s,(port.own?'Home  ·  ':fresh?'New port  ·  ':'Moored  ·  ')+port.name+(reward?'  ·  +'+crowns(reward):'  ·  Ship restored')+(shot?.cost?'  ·  Lockers filled for '+crowns(shot.cost):''),reward?'coin':'haul')
 }
 function rescue(world,s,lost){
  const port=portOf(world,s.port)||closePort(world,s)
@@ -893,7 +894,11 @@ function step(w,s,h,helm){
   // in real time. Shorten the stride before a turn, shoal or final waypoint.
   const turn=s.pilot?Math.abs(error)+Math.abs(s.turn)*.6:Math.abs(helm)
   limit=Math.min(limit,1+31*Math.exp(-turn*9))
-  if(s.pilot)limit=Math.min(limit,1+range(s,s.route[0])/22)
+  if(s.pilot){
+   const left=range(s,s.route[0])
+   // Give the last approach actual braking time, even under fast passage.
+   limit=Math.min(limit,s.route.length===1?Math.max(1,(left-52)/28):1+left/22)
+  }
   for(let d=20;d<440;d+=15){
    const q=offset(s,0,-d)
    if(chart.height(q.x,q.z)>-draught(h)-.6){limit=Math.min(limit,Math.max(1,(d-48)/14));break}
@@ -910,7 +915,7 @@ function step(w,s,h,helm){
   const pace=Math.min(1,Math.max(0,1.15-angle*(tight?7:1.5)),d/55+.16)
   // Handing over at speed cannot erase the ship's momentum. Brake into
   // a turn, using the previous tick so full sail cannot fight the brake.
-  const limit=flow.top*pace
+  const limit=Math.min(flow.top*pace,s.route.length===1?2+.16*Math.max(0,d-32):Infinity)
   s.speed=Math.min(s.speed,Math.max(limit,priorSpeed-dt*(3+.6*Math.max(0,priorSpeed-limit))))
   Object.assign(next,offset(s,s.sway*dt*pace,-s.speed*dt))
  }

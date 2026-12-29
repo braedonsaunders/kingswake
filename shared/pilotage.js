@@ -12,7 +12,15 @@ const clamp=(v,a,b)=>max(a,min(b,v)),round=v=>Math.round(v*1e4)/1e4
 // [way, seconds, pace at the start, pace at the end, [metres, turn a metre]…].
 // Way is 1 ahead, -1 astern, 0 sideways (where the turn is a bearing instead)
 // and 2 for standing by while somebody sees to the lines.
-const at=(u,a,b)=>u*u*(3-2*u)+u*(1-u)*((1-u)*a-u*b),rate=(u,a,b)=>6*u*(1-u)+a*(1-4*u+3*u*u)+b*(3*u*u-2*u)
+// Brief ramps onto and off the sweeps with a steady pull between.
+// Integrate the rate exactly so the final position is still the berth.
+const ramp=.16
+function passage(u,a,b){
+ const mid=(1-.5*ramp*(a+b))/(1-ramp)
+ if(u<ramp){const v=a+(mid-a)*u/ramp;return [u*(a+v)*.5,v]}
+ if(u>1-ramp){const v=b+(mid-b)*(1-u)/ramp;return [1-(1-u)*(b+v)*.5,v]}
+ return [u*mid+.5*ramp*(a-mid),mid]
+}
 function ahead(q,way,d,c){
  const h=q.yaw,e=h+c*d
  if(abs(c)<1e-7){q.x+=way*sin(h)*d;q.z-=way*cos(h)*d}
@@ -23,8 +31,9 @@ export const lasts=p=>p.runs.reduce((n,r)=>n+r[1],0)
 export function pose(p,time){
  const q={x:p.x,z:p.z,yaw:p.yaw,speed:0,sway:0,turn:0,run:p.runs.length,u:1,left:0,done:false};let t=max(0,time-p.at)
  for(let i=0;i<p.runs.length;i++){
-  const [way,secs,a,b,...legs]=p.runs[i],u=min(1,t/secs),long=legs.reduce((n,l)=>n+l[0],0);let d=long*clamp(at(u,a,b),0,1)
-  const v=long*rate(u,a,b)/secs
+  const [way,secs,a,b,...legs]=p.runs[i],u=min(1,t/secs),long=legs.reduce((n,l)=>n+l[0],0)
+  const [ratio,pace]=passage(u,a,b),v=long*pace/secs
+  let d=long*clamp(ratio,0,1)
   if(way===0){if(i===0&&p.swing){q.yaw+=p.swing*u*u*(3-2*u);if(t<secs)q.turn=p.swing*6*u*(1-u)/secs}const s=legs[0][1];q.x+=sin(s)*d;q.z-=cos(s)*d;if(t<secs)q.sway=v*sin(s-q.yaw)}
   else if(way!==2)for(const [l,c] of legs){const n=min(l,d);ahead(q,way,n,c);if(t<secs&&d<=l&&(d>0||l===legs[0][0])&&!q.at){q.speed=way*v;q.turn=c*v;q.at=1}d-=n;if(d<=0)break}
   if(t<secs){q.run=i;q.u=u;q.left=secs-t;delete q.at;q.yaw=wrap(q.yaw);return q}
@@ -35,7 +44,12 @@ export function pose(p,time){
 }
 // How much canvas there is on her while it is being done.
 export function canvasOf(p,time,q=pose(p,time)){
- if(p.kind==='in')return max(0,(p.canvas||0)*(1-(time-p.at)/2.6))
+ if(p.kind==='in'){
+  // Keep a little canvas drawing on a long approach, then furl before
+  // the sideways pull. A steamer's rig ignores this value.
+  const open=q.run===0&&p.runs[0][0]===1?.32*clamp((1-q.u)*4,0,1):0
+  return max(0,(p.canvas||0)*(1-(time-p.at)/2.6),open*clamp(time-p.at,0,1))
+ }
  const last=p.runs.length-1;return q.done?.5:q.run<last?0:.5*clamp((q.u-.25)/.75,0,1)
 }
 // From when somebody who would rather do it themselves may have the wheel.
@@ -112,7 +126,7 @@ function lay(chart,port,s,time,still,taken,foul){
   // Along one's own pier she only has to go forward. At a town's she lies nose
   // in: back past the end, stern swung away from it, and then round and out.
   const runs=o.own?[lines,off,away(R*.95+L*.5+10+more,5.6,still?.8:pace,[4,0],[R*.95,c],[L*.5+6+more,0])]
-   :[lines,off,[-1,clamp((back+R*PI/2)/5,4.6,7),0,0,[back,0],[R*PI/2,-c]],away(R*PI/2+8+more,clamp((R*PI/2+8+more)/4.6,4.6,8.5),still?.8:pace,[R*PI/2,-c],[8+more,0])]
+   :[lines,off,[-1,clamp((back+R*PI/2)/4,4.6,8.1),0,0,[back,0],[R*PI/2,-c]],away(R*PI/2+8+more,clamp((R*PI/2+8+more)/4,4.6,9.3),still?.8:pace,[R*PI/2,-c],[8+more,0])]
   const p=make('off',B,time,runs)
   if(!clear(chart,o,p,4))continue
   if(!taken(end(p))&&!foul(p))return p
@@ -145,12 +159,12 @@ export function comeIn(chart,port,s,time,{wait=0,foul=()=>false}={}){
  for(const R of [.85,.62,.45].map(k=>clamp(k*L,8,26)))for(const more of [0,10,22,36]){
   const run=back+more
   for(const legs of ways(from,{...offset(out,0,run),yaw:B.yaw},R)){
-   const all=sum(legs)+run,secs=clamp(all/clamp(v*.8,6,min(10.5,R*.5)),4,20),p=make('in',from,time,[[1,secs+wait,clamp(v*(secs+wait)/max(all,1),0,2.8),0,...legs,...(run?[[run,0]]:[])],...last],tail)
+   const all=sum(legs)+run,secs=clamp(all/4.35,4,20),p=make('in',from,time,[[1,secs+wait,clamp(v*(secs+wait)/max(all,1),0,2.8),0,...legs,...(run?[[run,0]]:[])],...last],tail)
    if(clear(chart,o,p,0,secs)){if(!foul(p))return p;spare??=p;if(++tried>5)return spare}
   }
  }
  if(spare)return spare
  // Boxed in: warped across the shortest way, on a line, by people with poles.
  const d=hypot(out.x-from.x,out.z-from.z)
- return make('in',from,time,[[0,clamp(d/6,2,14),0,0,[d,atan2(out.x-from.x,from.z-out.z)]],...last],{...tail,swing:round(wrap(B.yaw-from.yaw))})
+ return make('in',from,time,[[0,clamp(d/4,2,19),0,0,[d,atan2(out.x-from.x,from.z-out.z)]],...last],{...tail,swing:round(wrap(B.yaw-from.yaw))})
 }

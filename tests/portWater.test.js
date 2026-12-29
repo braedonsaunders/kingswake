@@ -9,7 +9,7 @@ const w=new World(),chart=w.atlas,oak=chart.ports.find(p=>p.id==='oak')
 const p=w.add('a'.repeat(64),'Cole'),s=p.ship
 p.first={s:4};p.travel=null;p.atYard=false
 const act=(op,more={})=>w.action(p,{type:'navy',rev:s.rev,op,...more})
-test('Oakmere accepts all five approaches even at anchor and facing away',()=>{
+test('Oakmere accepts the reported approaches even at anchor and facing away',()=>{
  for(const anchor of [false,true])for(const [x,z] of [[-26859,1024],[-26868,1027],[-26849,950],[-26850,958],[-26868,1015],[-26881,1006]]){
   p.travel=null
   Object.assign(s,{x,z,active:true,anchor,yaw:Math.PI,speed:anchor?0:4})
@@ -23,7 +23,7 @@ test('Oakmere accepts all five approaches even at anchor and facing away',()=>{
  }
 })
 
-import {castOff,comeIn,pose,end,lasts} from '../shared/pilotage.js'
+import {castOff,comeIn,pose,end,lasts,canvasOf} from '../shared/pilotage.js'
 import {pierDepth} from '../shared/pierStrike.js'
 import {district} from '../shared/streets.js'
 test('the timber at every port stops a ship but leaves berths and their exits clear',()=>{
@@ -65,4 +65,17 @@ test('freight is plotted from the end of the actual cast off, before any helm in
  settle(w,s)
  assert.ok(s.route.length>0&&range(s.route.at(-1),oak)<1)
  for(const to of chart.ports)if(to!==west)assert.ok(plot(chart,s,to).length,to.id)
+})
+
+test('the hands pole out at West Reach and show sail while making way into Oakmere',()=>{
+ const boat={hull:'swift',fit:{},x:-26859,z:1024,yaw:Math.PI,canvas:0,speed:0}
+ const off=castOff(chart,chart.ports.find(p=>p.id==='west'),boat,0)
+ const back=comeIn(chart,oak,boat,0)
+ for(const plan of [off,back]){
+  for(let t=0;t<lasts(plan);t+=.05){
+   const knots=Math.abs(pose(plan,t).speed)*1.944
+   if(canvasOf(plan,t)<.01)assert.ok(knots<11,plan.kind+' under bare poles at '+knots)
+  }
+ }
+ assert.equal(canvasOf(back,lasts(back)),0)
 })

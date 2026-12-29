@@ -192,7 +192,9 @@ export class Director{
   }else if(n.sail!==was.sail){
    s.emit(n.sail>was.sail?'sail':'furl',{at:part(0,-L*.2,6)})
    if(n.sail&&!was.sail)s.emit('pipe',{v:.8,delay:.1,at:part(1,L*.4,2)})
-   if(!n.anchor)crew('bosun','sail'+min(3,n.sail),{delay:.35})
+   // Every recorded sail1 call orders a reduction. The pipe already
+   // answers the first canvas being set from bare poles.
+   if(!n.anchor&&(n.sail!==1||was.sail>1))crew('bosun','sail'+min(3,n.sail),{delay:.35})
   }
   if(n.anchor!==was.anchor&&!n.board&&!was.board&&q.hp>0){
    s.emit(n.anchor?'anchor-drop':'anchor-raise',{at:part(2,-L*.8,.6)})

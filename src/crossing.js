@@ -134,7 +134,11 @@ export async function crossing(g,view,api){
    vx=vz=jump=0
    if(entering){
     if(m.rowing)g.tender.start(g.walker)
-    if(m.receipt)g.places.say('Freight delivered',m.receipt.replace(/^Freight delivered to /,'').replaceAll('&','&amp;').replaceAll('<','&lt;'),{now:true,urgent:true,time:6})
+    if(m.receipt){
+     const line=m.receipt.replace(/^Freight delivered to /,'').replaceAll('&','&amp;').replaceAll('<','&lt;')
+     g.places.say('Freight delivered',line,{now:true,urgent:true,time:6})
+     g.sound.play('coin',.7)
+    }
     nextStep=g.walker.steps+1.45
     g.helm=null
     env.onFoot(.016,g.walker,true)
