@@ -4,9 +4,11 @@ import {seasonAt} from '../shared/season.js'
 import {bank,captions,fade,openAir,fierce,lineKey,Lru,patience,plain,sets,speakerOf,Stage,story,title,Turns} from './soundbank.js'
 import {Score} from './audioScore.js'
 import {Director} from './audioDirector.js'
-import {asset} from './asset.js'
+import {asset,checkStale} from './asset.js'
 
 const root='/sound/',clamp=(x,a=0,b=1)=>Math.max(a,Math.min(b,x)),pick=(a,b)=>a+Math.random()*(b-a)
+// Filled at build time by tools/voicePlugin.mjs with the tiny immutable manifest URL.
+const builtVoiceManifest=/*__KW_VOICE_MANIFEST__*/''
 // Beds are dull and long. Decoding them at a lower rate keeps them small.
 const softRate=32000
 
@@ -28,8 +30,11 @@ export const inSeason=(text,time,w)=>{
 export class Sound{
  constructor(options){
   this.spelled=makeSoundCaptions(this)
-  this.options=options;this.loops={};this.live=new Set();this.turns=new Turns();this.store=new Lru(54e6)
+  this.options=options;this.loops={};this.live=new Set();this.turns=new Turns();this.store=new Lru(48e6)
   this.main=new Stage(1);this.street=new Stage(2);this.rests={};this.heard=new Map()
+  this.voiceManifestUrl=builtVoiceManifest;this.voiceManifest=null;this.voiceHashes={}
+  this.voiceBuckets=new Map();this.barkShards=new Map()
+  this.preQueue=[];this.preQueued=new Set();this.preInFlight=0;this.preMax=2
   this.score=new Score(this);this.director=new Director(this)
  }
  get talking(){return this.main.on.length>0}
@@ -64,14 +69,144 @@ export class Sound{
  }
 
  // ---- Files --------------------------------------------------------------
+ voiceBase(){
+  const u=this.voiceManifestUrl||''
+  const i=u.lastIndexOf('/')
+  return i>=0?u.slice(0,i+1):'/assets/voice/'
+ }
+ voiceUrl(file){
+  const h=this.voiceHashes?.[file],p=root+'voice/'+file+'.mp3'
+  return h?`/v/${h}${p}`:asset(p)
+ }
  index(k){
+  if(k==='voice'&&this.voiceManifestUrl){
+   return (this.lists??={}).voice??=fetch(this.voiceManifestUrl).then(r=>{
+    checkStale(r)
+    if(!r.ok)throw Error(r.status)
+    return r.json()
+   }).then(m=>{
+    this.voiceManifest=m
+    Object.assign(this.voiceHashes,m.hashes||{})
+    const live=this.voiceList??={lines:{},barks:{}}
+    Object.assign(live.lines,m.story||{})
+    return live
+   }).catch(()=>{setTimeout(()=>delete this.lists.voice,20000);return null})
+  }
   return (this.lists??={})[k]??=fetch(asset(root+k+'/index.json')).then(r=>{
+   checkStale(r)
    if(!r.ok)throw Error(r.status)
    return r.json()
   }).then(v=>(this[k+'List']=v)).catch(()=>{setTimeout(()=>delete this.lists[k],20000);return null})
  }
+ ensureVoiceBucket(b){
+  const m=this.voiceManifest,h=m?.buckets?.[b]
+  if(!h)return Promise.resolve(this.voiceList)
+  let job=this.voiceBuckets.get(b)
+  if(job)return job
+  job=fetch(this.voiceBase()+`l.${b}.${h}.json`).then(r=>{
+   checkStale(r)
+   if(!r.ok)throw Error(r.status)
+   return r.json()
+  }).then(d=>{
+   const live=this.voiceList??={lines:{},barks:{}}
+   Object.assign(live.lines,d.lines||{})
+   Object.assign(this.voiceHashes,d.hashes||{})
+   return live
+  }).catch(()=>{setTimeout(()=>this.voiceBuckets.delete(b),15000);return this.voiceList})
+  this.voiceBuckets.set(b,job)
+  return job
+ }
+ async ensureVoiceLines(texts,voice=''){
+  if(!this.voiceList)await this.index('voice')
+  const live=this.voiceList
+  if(!live||!this.voiceManifest)return live
+  const need=new Set()
+  for(const t of [texts].flat()){
+   if(!t)continue
+   for(const k of voice?[lineKey(t,voice),lineKey(t)]:[lineKey(t)]){
+    if(!live.lines[k]){
+     const b=k.slice(-1)
+     if(this.voiceManifest.buckets?.[b])need.add(b)
+    }
+   }
+  }
+  if(need.size)await Promise.all([...need].map(b=>this.ensureVoiceBucket(b)))
+  return this.voiceList
+ }
+ async ensureBarkSpeaker(who){
+  if(!this.voiceList)await this.index('voice')
+  const live=this.voiceList
+  if(!live)return null
+  if(live.barks?.[who])return live.barks[who]
+  const entry=this.voiceManifest?.barks?.[who]
+  if(!entry)return null
+  let job=this.barkShards.get(who)
+  if(!job){
+   const [slug,h]=entry
+   job=fetch(this.voiceBase()+`b.${slug}.${h}.json`).then(r=>{
+    checkStale(r)
+    if(!r.ok)throw Error(r.status)
+    return r.json()
+   }).then(d=>{
+    Object.assign(live.barks,d.barks||{})
+    Object.assign(this.voiceHashes,d.hashes||{})
+    return live.barks[who]||null
+   }).catch(()=>{setTimeout(()=>this.barkShards.delete(who),15000);return null})
+   this.barkShards.set(who,job)
+  }
+  return job
+ }
+ // Low-priority nearby prefetch: greetings first, capped concurrency, yields while speaking.
+ prefetchNearby({speakers=[],lines=[]}={}){
+  if(!this.master)return
+  if(this.preQueued.size>600)this.preQueued.clear()
+  const add=(key,priority,run)=>{
+   if(this.preQueued.has(key))return
+   this.preQueued.add(key)
+   this.preQueue.push({p:priority,run})
+  }
+  for(const raw of speakers){
+   if(!raw)continue
+   const who=speakerOf(raw,0)
+   add('s:'+who,3,async()=>{
+    const barks=await this.ensureBarkSpeaker(who)
+    if(!barks)return
+    const greet=barks.meet||barks.greet||barks.patrol||barks.again
+    if(greet?.length)for(const c of greet.slice(0,2))add('f:'+c[0],3,()=>this.buffer('voice/'+c[0]).catch(()=>{}))
+    if(barks.again?.length&&barks.again!==greet)add('f:'+barks.again[0][0],1,()=>this.buffer('voice/'+barks.again[0][0]).catch(()=>{}))
+   })
+  }
+  for(const entry of lines){
+   const text=typeof entry==='string'?entry:entry?.text
+   if(!text)continue
+   const voice=typeof entry==='string'?'':entry.voice||''
+   const priority=typeof entry==='string'?3:entry.priority??3
+   const k=lineKey(text,voice)
+   add('l:'+k,priority,async()=>{
+    const words=await this.ensureVoiceLines(text,voice)
+    const clips=this.spoken(words?.lines[k]||words?.lines[lineKey(text)]||[])
+    if(clips.length)add('f:'+clips[0][0],priority,()=>this.buffer('voice/'+clips[0][0]).catch(()=>{}))
+   })
+  }
+  this.drainPrefetch()
+ }
+ drainPrefetch(){
+  if(!this.master||this.talking||!this.preQueue.length)return
+  while(this.preInFlight<this.preMax&&this.preQueue.length&&!this.talking){
+   let best=0
+   for(let i=1;i<this.preQueue.length;i++)if(this.preQueue[i].p>this.preQueue[best].p)best=i
+   const [task]=this.preQueue.splice(best,1)
+   this.preInFlight++
+   Promise.resolve().then(task.run).catch(()=>{}).finally(()=>{
+    this.preInFlight--
+    if(this.preQueue.length&&!this.talking)setTimeout(()=>this.drainPrefetch(),0)
+   })
+  }
+ }
  async decode(file,rate){
-  const r=await fetch(asset(root+file+'.mp3'))
+  const url=file.startsWith('voice/')?this.voiceUrl(file.slice(6)):asset(root+file+'.mp3')
+  const r=await fetch(url)
+  checkStale(r)
   if(!r.ok)throw Error(r.status)
   const data=await r.arrayBuffer()
   return (rate?new OfflineAudioContext(1,1,rate):this.ctx).decodeAudioData(data)
@@ -81,7 +216,10 @@ export class Sound{
   if(old)return old
   const job=this.decode(file,rate)
   this.store.put(file,job)
-  job.then(b=>this.store.put(file,job,b.length*b.numberOfChannels*4),()=>setTimeout(()=>this.store.drop(file),15000))
+  job.then(b=>{
+   const bytes=(b?.length||0)*(b?.numberOfChannels||1)*4
+   this.store.put(file,job,Number.isFinite(bytes)?bytes:0)
+  },()=>setTimeout(()=>this.store.drop(file),15000))
   return job
  }
  warm(set){
@@ -260,11 +398,12 @@ export class Sound{
  // Speaks written text as it stands in the game. Resolves to false when it was never recorded.
  async say(text,{voice='',at,rank=3,wait=4,subtitle=true,group,done,v=1,by,keep=false}={}){
   if(!this.master)return false
-  const words=this.voiceList||await this.index('voice')
+  const asked=performance.now()
+  const words=await this.ensureVoiceLines(text,voice)
   const clips=[text].flat().flatMap(t=>this.spoken(words?.lines[lineKey(t,voice)]||words?.lines[lineKey(t)]||[])
    .map(([file,seconds,who,part],i)=>({file,seconds,who,text:part||plain(t),line:t,first:!i})))
   if(!clips.length)return false
-  return this.offer(this.main,{clips,at,rank,wait,subtitle,group,done,v,by,keep})
+  return this.offer(this.main,{clips,at,rank,wait,subtitle,group,done,v,by,keep,asked})
  }
  // What somebody does while they talk is there to be read. Nobody else says it for
  // them, and with a face in front of you there is no other voice at all.
@@ -276,9 +415,11 @@ export class Sound{
  }
  // Reads the voiced text of an open page once. Call it after every repaint.
  async read(root,selector,who,at,voice=''){
+  const asked=performance.now()
   const list=[...root.querySelectorAll(selector)].map(e=>e.dataset.line||e.textContent)
-  const words=this.voiceList||await this.index('voice')
-  if(!this.master||!words||!root.isConnected)return
+  if(!this.master)return
+  const words=await this.ensureVoiceLines(list.map(plain),voice)
+  if(!words||!root.isConnected)return
   // Two keepers can give the same answer. Remember the recording we heard.
   const takes=new Map()
   for(const t of list.map(plain)){
@@ -294,16 +435,25 @@ export class Sound{
   this.page={root,sign,item:speaking?old:null}
   if(speaking)return
   if(!fresh.length){if(who&&found.length)this.bark(who,'again',{at,rank:2});return}
-  const item={clips:fresh.flatMap(t=>takes.get(t).map(([file,seconds,name,part],i)=>({file,seconds,who:name,text:part||t,line:t,recording:recording(t),first:!i}))),at:null,rank:3,wait:0,group:'page',v:1}
+  const item={clips:fresh.flatMap(t=>takes.get(t).map(([file,seconds,name,part],i)=>({file,seconds,who:name,text:part||t,line:t,recording:recording(t),first:!i}))),at:null,rank:3,wait:0,group:'page',v:1,asked}
   this.page.item=item
   this.offer(this.main,item)
  }
  // A short cry from the street, the deck or the other ship.
  // kind: a person of cast.json, or bandit, captain, folk, watch, bosun, topman, gunner
- bark(kind,event,{by,at,id=0,rank=1,wait=rank>1?1.6:0,delay=0,chance=1,subtitle,r,v=1,rest,take}={}){
+ bark(kind,event,opts={}){
+  const {by,at,id=0,rank=1,wait=rank>1?1.6:0,delay=0,chance=1,subtitle,r,v=1,rest,take,_replayed}=opts
   if(this.game?.opening?.quiet&&rank<3)return false
   if(!this.master||!this.voiceList){this.master&&this.index('voice');return false}
-  const who=speakerOf(kind,id),set=this.voiceList.barks[who]?.[event],now=performance.now()/1000
+  const who=speakerOf(kind,id)
+  if(!this.voiceList.barks?.[who]&&this.voiceManifest?.barks?.[who]){
+   const asked=performance.now()
+   this.ensureBarkSpeaker(who).then(got=>{
+    if(got&&rank>=2&&!_replayed&&performance.now()-asked<1500)this.bark(kind,event,{...opts,_replayed:true})
+   })
+   return false
+  }
+  const set=this.voiceList.barks?.[who]?.[event],now=performance.now()/1000
   if(!set||Math.random()>chance)return false
   const every=kind+'/'+event,own=who+'#'+id
   if(now<(this.rests[every]||0)||now<(this.rests[own]||0)||this.talking&&rank<3)return false
@@ -314,7 +464,7 @@ export class Sound{
   // Nobody asks after a fight you have not had.
   if(/real fight/.test(text)&&!this.game?.p?.ship?.victories)return false
   const item={by,clips:[{file:file,seconds,who,text,first:true}],at,rank,wait,delay,r:r||(kind==='captain'?320:kind==='bandit'||kind==='watch'?60:kind==='folk'?34:70),v,
-   subtitle:subtitle??(rank>1||!at||Math.hypot(at.x-(this.ear?.x??at.x),at.z-(this.ear?.z??at.z))<9),cry:true,keep:true}
+   subtitle:subtitle??(rank>1||!at||Math.hypot(at.x-(this.ear?.x??at.x),at.z-(this.ear?.z??at.z))<9),cry:true,keep:true,asked:performance.now()}
   if(!this.offer(this.street,item))return false
   this.rests[every]=now+(rest??patience[event]??9)*pick(.8,1.35);this.rests[own]=now+seconds+1.2
   return true
@@ -341,19 +491,16 @@ export class Sound{
  turn(){
   const now=performance.now()/1000
   for(const stage of [this.main,this.street]){const item=stage.next(now);if(item)this.perform(item)}
+  if(!this.talking&&this.preQueue.length)this.drainPrefetch()
  }
  async perform(item){
-  const {clips}=item,load=c=>{
-   if(item.keep)return this.buffer('voice/'+c.file)
-   return c.job??=this.decode('voice/'+c.file)
-  }
+  const {clips}=item,load=c=>this.buffer('voice/'+c.file)
   try{
    if(item.delay)await new Promise(go=>{item.wake=go;setTimeout(go,item.delay*1000)})
    for(let i=0;i<clips.length&&!item.over;i++){
     const c=clips[i],job=load(c)
     if(clips[i+1])load(clips[i+1]).catch(()=>{})
     const b=await job.catch(()=>null)
-    c.job=null
     if(!b||item.over)continue
     item.now=c.line;item.recording=c.recording;await this.utter(c,b,item)
     if(c.line)this.heard.set(c.recording||c.file,performance.now())
@@ -377,13 +524,16 @@ export class Sound{
    item.wake=()=>setTimeout(end,260)
    source.onended=()=>setTimeout(end,item.over?0:item.cry?0:breath(item,c))
    source.start(ctx.currentTime+.01)
+   if(item.asked!=null&&c.first){this.lastStartMs=performance.now()-item.asked;item.asked=null}
   })
  }
  // Something said. Out loud if anybody has recorded it, or else only the words,
  // for as long as it takes to read them.
  words(text,o={}){
-  const lines=this.master&&this.voiceList?.lines
-  if(!lines||!(lines[lineKey(text,o.voice)]||lines[lineKey(text)]))return this.written(text,o)
+  if(!this.master)return this.written(text,o)
+  const lines=this.voiceList?.lines
+  const has=lines&&(lines[lineKey(text,o.voice)]||lines[lineKey(text)])
+  if(!has&&!this.voiceManifest)return this.written(text,o)
   this.say(text,{voice:o.voice,at:o.at,rank:o.rank??2,wait:1,by:o.by||undefined}).then(ok=>{if(!ok)this.written(text,o)})
   return true
  }

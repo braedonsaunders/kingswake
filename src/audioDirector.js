@@ -51,7 +51,7 @@ export class Director{
    d.due=null
   }
  }
- reset(){this.was=null;this.foes=new Map();this.fleet=new Map();this.guards=new Map();this.doors=new Map();this.seen=null;this.hold={};this.town=null}
+ reset(){this.was=null;this.foes=new Map();this.fleet=new Map();this.guards=new Map();this.doors=new Map();this.seen=null;this.hold={};this.town=null;this.prefetchedPort=null}
  // True once every few seconds. Used by everything that happens now and then.
  due(k,now,a,b){
   if(this.at[k]===undefined){this.at[k]=now+between(a*.3,b);return false}
@@ -204,6 +204,7 @@ export class Director{
  // ---- On deck ------------------------------------------------------------
  helm(g,ship,put,now,{storm,rain,night,town}){
   const s=this.sound,q=g.p.ship,v=abs(ship.speed||0),speed=clamp(v/17),rush=clamp((v-15)/13),yard=ship.yard
+  if(!this.crewPrefetched){this.crewPrefetched=true;s.prefetchNearby?.({speakers:['bosun','topman','gunner']})}
   const L=(ship.length||16)*.5,yaw=ship.yaw||0,part=(x,z,y=1.5)=>({x:ship.x+x*cos(yaw)-z*sin(yaw),z:ship.z+x*sin(yaw)+z*cos(yaw),y})
   put('lap',.12*(1-speed)*(1-storm*.7)*this.loose);put('timbers',(.08+.14*speed+.2*storm)*(yard?.5:1))
   put('rigging',yard?.07:.08+.12*speed+.1*storm)
@@ -345,6 +346,7 @@ export class Director{
  land(g,p,province,now,shore){
   const s=this.sound,own=g.p.id,foes=(province?.enemies||[]).filter(e=>!e.calm&&away(e,p)<70)
   let near=1e9,hunted=false
+  if(foes.length&&!this.banditPrefetched){this.banditPrefetched=true;s.prefetchNearby?.({speakers:['bandit-1','bandit-2','bandit-3','bandit-4']})}
   for(const e of foes){
    const d=away(e,p),at=e,id=number(e.id),kind='bandit'
    const old=this.foes.get(e.id),now_={target:e.target,hp:e.hp,wind:e.wind,waits:e.waits,x:e.x,z:e.z}
@@ -513,9 +515,25 @@ export class Director{
   const s=this.sound,q=g.p
   // Named people greet whoever walks up to them.
   if(town&&!ship&&g.mode==='play'&&!danger&&!g.opening?.quiet){
+   if(this.prefetchedPort!==town.port.id){
+    this.prefetchedPort=town.port.id
+    const book=towns[town.port.id],speakers=[],lines=[]
+    for(const n of town.npc||[]){
+     const role=book?.[n.role]
+     if(role?.name)speakers.push(role.name)
+     if(role?.say)lines.push({text:role.say,voice:role.name||'',priority:3})
+    }
+    if(watchVoice[town.port.id])speakers.push(watchVoice[town.port.id])
+    speakers.push('folk-1','folk-2','folk-3')
+    s.prefetchNearby?.({speakers,lines})
+   }
    for(const n of town.npc){
     if(g.first?.meets(n))continue
     const d=away(n,p)
+    if(d<22){
+     const who=towns[town.port.id]?.[n.role]?.name
+     if(who)s.prefetchNearby?.({speakers:[who]})
+    }
     if(d>5.5||abs((n.y||0)-(p.y||0))>3||abs(wrap(angle(p,n)-(p.yaw||0)))>1.2)continue
     const who=towns[town.port.id]?.[n.role]?.name
     if(!who||this.greeted?.[who]>now-240)break

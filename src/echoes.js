@@ -17,7 +17,7 @@ const beds={'echo-fire':'bonfire','echo-blaze':'steamer','echo-deep':'deep','ech
 // through: a split stone with light in it, or a lamp on the water where nobody
 // has moored one. Touch it and the years behind it stand up in front of you.
 export function makeEchoes(scene,chart,g,palette,quality,{send,wave,dusk,hush}){
- const marks=new Map(),shows=new Map(),known=id=>!!g.p?.echoes?.includes(id)
+ const marks=new Map(),shows=new Map(),voicePrefetched=new Set(),known=id=>!!g.p?.echoes?.includes(id)
  let stage=null,asked=false,look=0,near=null,playing=null,dream=0,clock=0
  // While somebody is listening, the rest of the world goes a long way off.
  const veil=new T.Mesh(new T.PlaneGeometry(2,2),new T.ShaderMaterial({name:'Echo dusk',uniforms:{d:{value:0},tint:{value:new T.Color()}},transparent:true,depthTest:false,depthWrite:false,
@@ -112,7 +112,8 @@ export function makeEchoes(scene,chart,g,palette,quality,{send,wave,dusk,hush}){
    if(!g.walker)g.gaze={x:e.x,z:e.z,until:g.clock+4}
    else if(!g.soar?.on)turn={at:clock,to:atan2(e.x-g.walker.x,-(e.z-g.walker.z)),yaw:g.walker.yaw,pitch:g.walker.pitch}
   }
-  const ready=e._h&&!e._loaded?ensureEchoText(e).catch(()=>{}):Promise.resolve()
+  const ready=(e._h&&!e._loaded?ensureEchoText(e).catch(()=>{}):Promise.resolve())
+   .then(()=>g.sound?.ensureVoiceLines?.(words(e))?.catch?.(()=>{}))
   const start=()=>{ready.then(()=>go())}
   if(stage)start();else{load();const wait=setInterval(()=>{if(stage){clearInterval(wait);start()}},60)}
  }
@@ -147,6 +148,7 @@ export function makeEchoes(scene,chart,g,palette,quality,{send,wave,dusk,hush}){
     const d=hypot(e.sx-q.x,e.sz-q.z),D=away(e,q)
     if(d<640&&!marks.has(e.id))mark(e)
     if(d<420||D<420)prefetchEchoText(e)
+    if(D<180&&(!e._h||e._loaded)&&e.text&&!voicePrefetched.has(e.id)){voicePrefetched.add(e.id);g.sound?.prefetchNearby?.({lines:[{text:e.text,priority:2}]})}
     if(D<260)load()
     if(D<(e.stand==='water'?150:84)&&stage&&!g.soar?.on)show(e)
     if(d<best){best=d;near=e}
@@ -198,6 +200,5 @@ export function makeEchoes(scene,chart,g,palette,quality,{send,wave,dusk,hush}){
  function dispose(){for(const o of [...marks.values()])unmark(o);for(const v of [...shows.values()])clear(v);el.remove();document.body.classList.remove('echoing')}
  // Where the nearest one nobody has heard is, for the compass.
  const pull=q=>near&&!known(near.id)&&hypot(near.sx-q.x,near.sz-q.z)<320?{x:near.sx,z:near.sz}:null
- return {update,at,use,verb,pull,face:(x,z)=>{const w=g.walker;if(w)turn={at:clock,to:atan2(x-w.x,w.z-z),yaw:w.yaw,pitch:w.pitch}},event:m=>begin(m),stage:id=>{const e=echoById.get(id);near=e;begin({id,first:false})},stop:()=>playing&&finish(true),dispose,
-  state:()=>({near:near?.id,playing:playing?.e.id,s:playing&&+(g.clock-playing.since).toFixed(1),dream:+dream.toFixed(2),marks:marks.size,shows:[...shows.values()].map(v=>[v.e.id,+(v.k||0).toFixed(2),Math.round(v.cost||0),!!v.dead]),load}),shows}
+ return {update,at,verb,use,begin,dispose,pull,get active(){return !!playing},get dream(){return dream}}
 }

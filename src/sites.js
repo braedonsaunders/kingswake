@@ -15,7 +15,7 @@ import {prefetchSiteText,prefetchPortText} from './dialogueStream.js'
 // A builder is a generator. It lays its stone into the Mason it is given and
 // returns what has to move, burn or be looked at from across the lake.
 export function makeSites(scene,chart,g,quality){
- const live=new Map(),{palette,clock}=pigments()
+ const live=new Map(),voicePrefetched=new Set(),{palette,clock}=pigments()
  // Three real lights follow the player from flame to flame. One that is no
  // longer among the brightest goes out before it is carried to the next.
  const lamps=[0,1,2].map(()=>{const l=new T.PointLight(0xffb066,0,20,1.5);l.name='Site lamp';scene.add(l);return {l,at:null,k:0}})
@@ -54,6 +54,16 @@ export function makeSites(scene,chart,g,quality){
    if((s.land||s.settle)&&Math.abs(s.x-x)>(s.settle?800:600)&&!live.has(s))continue
    const d=Math.hypot(s.x-x,s.z-z),far=range(s)
    if(d<420&&(s.settle?._h&&!s.settle._loaded||s.land?._h&&!s.land._loaded))prefetchSiteText(s)
+   if(d<120&&!voicePrefetched.has(s.id)&&!(s.settle?._h&&!s.settle._loaded)&&!(s.land?._h&&!s.land._loaded)){
+    voicePrefetched.add(s.id)
+    const lines=[]
+    for(const m of s.marks||[]){
+     const n=m.talk?.nodes
+     const line=n?.first?.line||n?.hello?.line||n?.[Object.keys(n)[0]]?.line
+     if(line){lines.push({text:line,voice:m.talk.voice||'',priority:3});if(lines.length>=6)break}
+    }
+    if(lines.length)g.sound?.prefetchNearby?.({lines})
+   }
    let entry=live.get(s)
    if(d>far){
     if(entry){entry.root.visible=false;if(d>far*1.25)drop(s,entry)}
