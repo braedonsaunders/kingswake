@@ -11,6 +11,8 @@ try{
  await snap('helm')
  console.log(await page.locator('#nv-use').innerText())
  if(!before){
+  const dial=await page.locator('#nv-dial').boundingBox(),label=await page.locator('#nv-mapbox span').boundingBox()
+  assert.ok(label.y>dial.y+dial.height&&Math.abs(dial.height-dial.width)<2)
   const ready=await page.evaluate(()=>kw.p.ship.ready)
   await page.mouse.click(630,356);await wait(280);await page.mouse.click(630,356);await wait(420)
   assert.deepEqual(await page.evaluate(()=>kw.p.ship.ready),ready)

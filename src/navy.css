@@ -135,9 +135,9 @@
 #nv-vitals .nv-idle{color:#b7bab6;opacity:.72}
 #navy #nv-weapons button.on{background:#853a21d1}
 #nv-mapbox{right:2.6%;bottom:max(22%,186px);text-align:center}
-#navy #nv-mapbox button{position:relative;width:clamp(122px,11vw,185px);aspect-ratio:1;border:1px solid var(--brass);border-radius:50%;padding:3px;background:#071419da;box-shadow:0 0 0 3px #0410127a,0 3px 8px #0006}
+#navy #nv-mapbox button{position:relative;width:clamp(122px,11vw,185px);height:clamp(122px,11vw,185px);aspect-ratio:1;border:1px solid var(--brass);border-radius:50%;padding:3px;background:#071419da;box-shadow:0 0 0 3px #0410127a,0 3px 8px #0006}
 #nv-dial{border-radius:50%;opacity:.95}
-#nv-mapbox span{position:absolute;top:calc(100% + 6px);left:50%;transform:translateX(-50%);font-size:15px;white-space:nowrap}
+#nv-mapbox span{position:absolute;top:calc(100% + 7px);left:50%;transform:translateX(-50%);line-height:20px;font-size:15px;white-space:nowrap}
 #nv-sail{bottom:5%;right:2.7%;text-align:right}
 #nv-sail b{font:500 25px var(--title)}
 #nv-sail b small{display:inline;letter-spacing:0}
