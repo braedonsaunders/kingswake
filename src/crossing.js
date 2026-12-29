@@ -35,7 +35,7 @@ import {loadAtlas} from './atlas.js'
 import {distance,inside,plans,strokes,brushAt,reach,underMallet} from '../shared/rules.js'
 import {buildName} from '../shared/rooms.js'
 import {realmLand,townAt,walkable,roomToRise} from '../shared/lakeside.js'
-import {realmNPC,realmObjective,isPort} from '../shared/realm.js'
+import {realmNPC,realmObjective,isPort,ids as realmIds,stories as realmStories} from '../shared/realm.js'
 import {ensureSiteText,ensurePortText} from './dialogueStream.js'
 import {nearestLadder,rungOf,climb,dismount,pace as climbing} from '../shared/ladders.js'
 import {partOf} from '../shared/holds.js'
@@ -46,8 +46,7 @@ import {hints,footHints} from './controlHints.js'
 import {beltSlots,toolLine} from './pack.js'
 import {title} from '../shared/kit.js'
 import {icon} from './icons.js'
-import {makeNavy} from './navy.js'
-import * as realmBook from './realm.js'
+const hasRealmBusiness=(g,role)=>{const r=g.w.realm,a=g.p.realm,id=g.p.district;return !!(r&&a&&(realmIds.some(k=>realmStories[k].to===id&&realmStories[k].role===role&&a.letters[k]===1&&r.tales[k]?.choice==null)||role==='market'&&a.bale?.to===id))}
 const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a))
 
 import {crewBearings} from './crewTags.js'
@@ -80,13 +79,17 @@ export async function crossing(g,view,api){
  g.shipSide=()=>{const dock=g.dock();return dock?.foot?{...dock.foot,y:dock.low+1}:dock?.distant}
  g.solid=(x,z)=>townAt(chart,x,z)?.blocked(x,z)
  const move=(op,data={})=>send('expedition',{op,...data}),crowd=g.crowd=makeCrowd(g),hulls=makeHulls(g);g.shoves=hulls.shove
- let navy,navPending=false,book,vx=0,vz=0,last=-1,nextStep=0,jump=0,wasJump=false,rising=false,spring=-9
+ let navy,navyLoad,navPending=false,book,bookLoad,vx=0,vz=0,last=-1,nextStep=0,jump=0,wasJump=false,rising=false,spring=-9
  function prepareNavy(){
-  if(navy)return
-  const start=performance.now()
-  navy=makeNavy(env.scene,g,chart,{send,note,pause:api.pause,ashore:port=>move('land',{port}),wave:env.sea.wave})
-  performance.measure('ship.navigation',{start})
+  if(navy)return Promise.resolve(navy)
+  return navyLoad??=(async()=>{
+   const start=performance.now(),{makeNavy}=await import('./navy.js')
+   navy=makeNavy(env.scene,g,chart,{send,note,pause:api.pause,ashore:port=>move('land',{port}),wave:env.sea.wave})
+   performance.measure('ship.navigation',{start})
+   return navy
+  })()
  }
+ const loadRealm=()=>book?Promise.resolve(book):bookLoad??=import('./realm.js').then(m=>book=m)
  // Foot positions sent after taking the ladder would put the player
  // straight back in the water when the round trip takes more than a frame.
  let boarding=0
@@ -107,7 +110,7 @@ export async function crossing(g,view,api){
   if(row&&yard&&g.walker&&g.tender.start(g.walker,()=>open(true,false)))return
   navPending=true
   try{
-   prepareNavy()
+   await prepareNavy()
    // From the wheel one goes up and out over the water, not somewhere else.
    if(!yard&&g.walker)g.homeward={at:g.clock,secs:2.6,from:env.camera.position.clone(),turn:env.camera.quaternion.clone()}
    leaveWater(g);g.walker=null
@@ -159,12 +162,11 @@ export async function crossing(g,view,api){
  }
  // Over a stall there is only the counter to read, and nobody's life story.
  async function realm(role,stall=false){
-  book=realmBook
   g.talking=stall?null:role
   const town=!stall&&role&&townAt(chart,g.walker.x,g.walker.z),i=town?town.npc.findIndex(n=>n.role===role):-1
   if(i>=0)g.parley.face(g.towns.person(town.port.id,i)?.actor)
   const need=new Set([town?.port?.id,g.p?.district,...Object.keys(g.p?.realm?.letters||{})].filter(k=>isPort(k)))
-  if(need.size)await Promise.all([...need].map(k=>ensurePortText(k).catch(()=>{})))
+  await Promise.all([loadRealm(),...need].map(p=>typeof p==='string'?ensurePortText(p).catch(()=>{}):p))
   dialog('realm')
   book.openRealm(g,api,role)
  }
@@ -412,7 +414,7 @@ export async function crossing(g,view,api){
  const asker=()=>{const t=g.quests.ready();return t&&g.questFolk?.faced(t)?t:null}
  // A mystery somebody has begun comes before the day's business. One they have
  // never heard of waits until the parcels are handed over.
- function told(role){const t=g.quests.ready(role);return t&&(t.record||g.quests.state().track===t.id||g.first.step!==0&&!realmBook.business(g,role))?t:null}
+ function told(role){const t=g.quests.ready(role);return t&&(t.record||g.quests.state().track===t.id||g.first.step!==0&&!hasRealmBusiness(g,role))?t:null}
  function pose(off){
   if(boarding>g.clock)return
   const {x,y,z,yaw,pitch,depth}=g.walker
@@ -677,12 +679,14 @@ export async function crossing(g,view,api){
    if(helm&&(behind>.15||navy.page()!=='map')){env.render(Math.min(.1,behind),helm);behind=0;g.safe('hail',g.hail.watch)}
   }
  }
+ let preloadedIdle=false
+ const preloadIdle=()=>{
+  if(preloadedIdle)return;preloadedIdle=true
+  loadRealm().catch(()=>{})
+  if(g.p?.ship&&!g.p.ship.active&&g.walker)prepareNavy().then(n=>n.preload(view.renderer,env.camera),()=>{})
+ }
  return {chart,render,prepare:()=>{
   view.renderer.late.prepare(env.scene,env.camera)
-  if(g.p?.ship&&!g.p.ship.active&&g.walker){
-   prepareNavy()
-   navy.preload(view.renderer,env.camera)
-  }
- },open,haul,battle:env.battle,walk,pose,interact,hud,position,realm,move,
+ },preloadIdle,open,haul,battle:env.battle,walk,pose,interact,hud,position,realm,move,
   unpause:guide=>navy?.unpause(guide),disconnect:()=>{g.tender.cancel();navy?.close()},state:()=>navy?.state(),refresh:()=>book?.refreshRealm(g)}
 }

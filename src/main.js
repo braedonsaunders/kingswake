@@ -22,7 +22,6 @@ import {quickFood} from '../shared/consume.js'
 import {mayBuild} from '../shared/stores.js'
 import {makeClan} from './clan.js'
 import {makeLine} from './line.js'
-import {makeSoar} from './soar.js'
 import {makeLedger} from './ledger.js'
 import {sayAt} from './throng.js'
 import './style.css'
@@ -42,7 +41,6 @@ import {whileAway} from './homecoming.js'
 import {justiceKey} from './justice.js'
 import {tunes} from '../shared/keeps.js'
 import {shipWorkshop} from './cabinUse.js'
-import {createWorkshop} from './workshop.js'
 import {roomMap,buildName} from '../shared/rooms.js'
 import {layOn,buildOverlay,buildHUD,buildKey,samplePiece,pinPlan} from './buildView.js'
 import {housePanel,houseHUD,houseClick,houseCommand,houseDoor} from './joinery.js'
@@ -61,13 +59,11 @@ import {makeFoundered} from './foundered.js'
 import {captainWeapon} from '../shared/heavy.js'
 import {sizes,leader,takings} from '../shared/outlaws.js'
 import {camps as marches,byRoad} from '../shared/marches.js'
-import {createAngling} from './angling.js'
 import {frameMeter} from './performance.js'
 import {graphics,suits} from './gpu.js'
 import {crewTags} from './crewTags.js'
 import {makeParty} from './party.js'
 import {makeCompany} from './company.js'
-import {makeMirror} from './mirror.js'
 import {guard as sentry} from '../shared/guard.js'
 import {mates,whereabouts,apart,shipmates,aboard} from '../shared/crewmates.js'
 import {watchLoading} from './loading.js'
@@ -93,9 +89,7 @@ import {makeFerryRide} from './ferryRide.js'
 import {makeSteamRide} from './steamRide.js'
 import {makeBoarders,anyDeck} from './boarders.js'
 import {titleFilm} from './titleFilm.js'
-import {makeLakebook} from './lakebook.js'
 import {makeOddments} from './oddments.js'
-import {makeCards} from './cardTable.js'
 import {affords,choices,isNight,opening} from '../shared/talk.js'
 import {makeSpyglass} from './spyglass.js'
 import {pad,words,prompted,cap,watchPrompts} from './pad.js'
@@ -107,13 +101,16 @@ import {makeAccount} from './account.js'
 import {inside} from './zoom.js'
 import {watchVersion} from './asset.js'
 import {ensureSiteText,hydratePlayerJobs} from './dialogueStream.js'
+import {sliceUploads} from './surfaces.js'
+import {later} from './later.js'
 const meter=frameMeter()
 
 const $=id=>document.getElementById(id)
 const write=(id,html)=>{if(pad.on)html=id==='prompt'||id==='swimkeys'?prompted(html):id==='quest'||id==='plan-msg'?words(html):html;const el=$(id);if(el.kw!==html){el.kw=html;el.innerHTML=html;g.hush?.touch(id)}}
 const show=(id,v)=>$(id).hidden=!v
 const clamp=(n,min,max)=>Math.max(min,Math.min(max,n))
-const settings={controlHints:'brief',quality:suits(graphics()),volume:75,music:48,voice:100,subtitles:true,mute:false,fov:72,crowd:100,sensitivity:100,invert:false,blood:true,vibration:true,padSpeed:100,flying:false,buttons:{},...JSON.parse(localStorage.kwOptions||'{}')}
+const earlyFront=globalThis.__kwFront||null
+const settings=earlyFront?.settings||{controlHints:'brief',quality:suits(graphics()),volume:75,music:48,voice:100,subtitles:true,mute:false,fov:72,crowd:100,sensitivity:100,invert:false,blood:true,vibration:true,padSpeed:100,flying:false,buttons:{},...JSON.parse(localStorage.kwOptions||'{}')}
 const sound=new Sound(settings)
 const g={safe:sentry(),line:makeLine(),stroke:2,options:settings,sound,mode:'menu',clock:0,swings:{},swing:0,pace:0,steps:0}
 const keys=new Set()
@@ -144,7 +141,7 @@ g.places=makeAnnouncer(g)
 watchLoading($('loading'))
 g.scope=makeSpyglass(g)
 g.gun=gunPlay(g,{send,aim:pose})
-g.book=makeLakebook(g,{modal,resume,note,chart:()=>ocean?.chart})
+g.book=later(()=>import('./lakebook.js').then(m=>m.makeLakebook(g,{modal,resume,note,chart:()=>ocean?.chart})),{values:['tab','drawer'],waits:['open'],rest:{tally:()=>''}})
 function openBook(which,view){
  g.scope.set(false)
  if(g.mode==='nav')g.navPaused=true
@@ -156,7 +153,7 @@ g.openBook=openBook
 g.night=makeNight(g,{send,after:()=>g.town.morning()})
 g.town=makeHoldBook(g,{modal,resume,note,send,mode,btn,stock,chart:()=>ocean?.chart,dialog:key=>menuPage=key})
 g.ferry=makeFerryRide(g,{send});g.steam=makeSteamRide(g,{send,note,converse,modal,resume,dialog:key=>menuPage=key});g.boarders=makeBoarders(g,{send,note});anyDeck(g);g.hail=makeHail(g,{send,note,modal,resume,dialog:key=>menuPage=key})
-g.cards=makeCards(g,{send,note,resume,enter(){if(g.mode==='nav')g.navPaused=true;menuPage='cards';mode('dialog');$('dialog').innerHTML=''}})
+g.cards=later(()=>import('./cardTable.js').then(m=>m.makeCards(g,{send,note,resume,enter(){if(g.mode==='nav')g.navPaused=true;menuPage='cards';mode('dialog');$('dialog').innerHTML=''}})),{values:['root','table','shown'],waits:['open','decks','event']})
 g.report=send;g.resume=resume;g.dealers=makeDealers(g,{send,note})
 g.wield=select
 g.odd=makeOddments(g,{send,note,modal,resume,page:letter})
@@ -241,15 +238,18 @@ g.dogs=makeDogs(g,{send,note});g.cats=makeCats(g)
 g.magpies=makeMagpies(g,{note})
 g.youngsters=makeYoungsters(g,{send,note,converse,resume})
 g.stowTool=()=>stow(false)
-g.hush=quiet(g,settings);g.purse=makePurse(g);g.wounds=makeWounds(g);g.company=makeCompany(g,{send,note,page:()=>ocean?.state()?.page,chart:()=>ocean?.chart});g.party=makeParty(g,{send,note,held:k=>keys.has(k)||k==='Space'&&!!pads.out?.jump,place:whereAt});g.mirror=makeMirror(g,{send,modal,resume,page:k=>menuPage=k,renderer:()=>view?.renderer});g.sunk=makeFoundered(g)
+g.hush=quiet(g,settings);g.purse=makePurse(g);g.wounds=makeWounds(g);g.company=makeCompany(g,{send,note,page:()=>ocean?.state()?.page,chart:()=>ocean?.chart});g.party=makeParty(g,{send,note,held:k=>keys.has(k)||k==='Space'&&!!pads.out?.jump,place:whereAt});
+g.mirror=later(()=>import('./mirror.js').then(m=>m.makeMirror(g,{send,modal,resume,page:k=>menuPage=k,renderer:()=>view?.renderer})),{values:['on','look'],
+ rest:{open(){g.mirror.fetch().then(m=>{if(!m.open()){resume();note('Not just now')}},()=>resume());return true}}})
+g.sunk=makeFoundered(g)
 g.parley=makeParley(g)
-g.workshop=createWorkshop(g,{send,note,pose,mode,resume,modal,dialog:()=>$('dialog'),page:p=>{menuPage=p}})
+g.workshop=later(()=>import('./workshop.js').then(m=>m.createWorkshop(g,{send,note,pose,mode,resume,modal,dialog:()=>$('dialog'),page:p=>{menuPage=p}})),{waits:['open','openBed']})
 g.door=()=>houseDoor(g,send)
 g.diveFind=()=>g.swimmer?.submerged&&diveFind(g.w,{...g.p,travel:g.walker},ocean.chart)
 const detained=()=>g.walker&&g.p.justice?.until>g.w.time
-g.angling=createAngling(g,{send,note,pose,chart:()=>ocean?.chart,clear:()=>{
+g.angling=later(()=>import('./angling.js').then(m=>m.createAngling(g,{send,note,pose,chart:()=>ocean?.chart,clear:()=>{
  keys.clear();guard=mouseDown=false;g.aim=false;g.dodgeKey=false
-}})
+}})),{values:['active','rail'],waits:['enter']})
 function note(text){
  // The same words twice are only said once.
  const said=[...$('notices').children].find(e=>e.kw===text);if(said)said.remove()
@@ -305,6 +305,7 @@ function unveil(ms){
  setTimeout(()=>{
   el.classList.remove('lifting');if(g.mode==='loading'||veiled)return
   el.hidden=true;curtain=false;document.body.classList.remove('veiled')
+  sliceUploads(true);preloadDeferred()
   g.hush.wake();landed?.();landed=null
  },420)
 }
@@ -366,9 +367,12 @@ g.print=html=>{
  menuPage='letter';modal('',html,'');const d=$('dialog');d.classList.add('gazette');d.querySelector('.label')?.remove();d.querySelector('h2:empty')?.remove()
 }
 // Whose browser this is. They live on the lake, not in here.
-const film=titleFilm(document.querySelector('.painting'))
-const account=makeAccount({btn,wake:()=>sound.unlock(),go:()=>start(),changed(){if(!view&&g.mode==='menu'&&!menuPage)home()}})
-account.look()
+const frontHooks={wake:()=>sound.unlock(),go:()=>start(),changed(){if(!view&&g.mode==='menu'&&!menuPage)home()}}
+const frontState=earlyFront?earlyFront.claim(frontHooks):null
+if(frontState?.earlyCtx&&!sound.ctx)sound.ctx=frontState.earlyCtx
+const film=earlyFront?.film||titleFilm(document.querySelector('.painting'))
+const account=earlyFront?.account||makeAccount({btn,...frontHooks})
+if(!earlyFront)account.look()
 function home(){
  menuPage=''
  mode('menu')
@@ -1102,6 +1106,7 @@ function press(k){
  if(g.walker?.deck&&g.mode==='play'&&['KeyB','KeyO','KeyN','KeyK','KeyG','AltLeft'].includes(k))return note(g.walker.deck.hull?'Not from somebody else’s deck':'Not from the deck of a steamer')
  if(g.p.down)return
  if(k==='KeyE'&&g.mode==='play'&&g.party.help())return
+ if(k==='KeyK'&&g.mode==='play'&&!g.angling.ready)return g.angling.enter()
  if(k==='KeyJ')return openBook()
  if(k==='KeyU'&&g.mode==='play'&&g.p.keeps?.includes('lute'))return send('tune')
  if(k==='KeyT'&&g.mode==='play')return g.scope.key(true)
@@ -1177,8 +1182,6 @@ window.addEventListener('keydown',e=>{
 })
 window.addEventListener('keyup',e=>{if(g.quick.up(e))press('KeyR');keys.delete(e.code);if(e.code==='KeyT')g.scope.key(false)})
 window.addEventListener('blur',()=>{g.scope.set(false);keys.clear();guard=mouseDown=false})
-home()
-if(sessionStorage.kwBack){delete sessionStorage.kwBack;account.known().then(me=>{if(me.name&&g.mode==='menu')start()})}
 warmStone()
 if(location.protocol==='https:')navigator.serviceWorker?.register('/sw.js').catch(()=>{})
 let muted=0
@@ -1187,9 +1190,25 @@ const pads=makePad(g,{settings,save,note,btn,modal,press,turn,cycle,plan,choose,
  // A browser may want a real click before it will play anything at all.
  wake(){sound.unlock();if(muted||!view)return;muted=setTimeout(()=>{if(sound.ctx&&sound.ctx.state!=='running')note('Click the mouse once to turn the sound on')},2500)}})
 const ledger=makeLedger(g,{page:()=>menuPage,tab:()=>tab,resume,pack,journal,realm:()=>ocean.realm(),map:()=>openBook()})
-const soar=g.soar=makeSoar(g,{send,note,modal,btn,mode,lock,pause,resume,fullscreen,page:k=>menuPage=k,book:()=>openBook(),ocean:()=>ocean,sound:k=>sound.play(k,.6),
- release(){keys.clear();mouseDown=guard=false;g.aim=false}})
+const soar=g.soar=later(()=>import('./soar.js').then(m=>m.makeSoar(g,{send,note,modal,btn,mode,lock,pause,resume,fullscreen,page:k=>menuPage=k,book:()=>openBook(),ocean:()=>ocean,sound:k=>sound.play(k,.6),
+ release(){keys.clear();mouseDown=guard=false;g.aim=false}})),{values:['on','body'],waits:['start','go','trigger'],rest:{ending:()=>'',choices:()=>''}})
+let deferredQueued=false
+function preloadDeferred(){
+ if(deferredQueued)return;deferredQueued=true
+ const steps=[()=>ocean?.preloadIdle?.(),g.workshop.fetch,g.book.fetch,g.cards.fetch,g.angling.fetch,g.mirror.fetch,soar.fetch]
+ const next=i=>{
+  if(i>=steps.length)return
+  const run=()=>{Promise.resolve().then(steps[i]).catch(()=>{}).finally(()=>setTimeout(()=>next(i+1),600))}
+  if(globalThis.requestIdleCallback)requestIdleCallback(run,{timeout:3000})
+  else setTimeout(run,600)
+ }
+ setTimeout(()=>next(0),1200)
+}
 watchPrompts()
+if(frontState?.pending==='start'){sound.unlock();start()}
+else if(frontState?.pending==='settings'){home();options()}
+else if(!earlyFront)home()
+if(sessionStorage.kwBack){delete sessionStorage.kwBack;account.known().then(me=>{if(me.name&&g.mode==='menu')start()})}
 function hud(){
  if(menuPage==='shop')g.shops.update()
  if(g.opening.active)return

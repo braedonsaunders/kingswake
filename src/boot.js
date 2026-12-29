@@ -27,7 +27,7 @@ function game(){
   const own=Object.getOwnPropertyDescriptor(window,'devicePixelRatio')
   if(own?.get)Object.defineProperty(window,'devicePixelRatio',{configurable:true,get:()=>own.get.call(window)*zoom()})
  }
- import('./main.js')
+ import('./front.js')
 }
 // A browser that is being driven by a test gets the page itself, unless it asks.
 if(inside||navigator.webdriver&&!/[?&]framed\b/.test(location.search))game()

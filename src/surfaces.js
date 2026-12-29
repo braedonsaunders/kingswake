@@ -7,6 +7,27 @@ import {asset} from './asset.js'
 // three keeps the tiling on the texture, but they all share one upload. Until
 // a file arrives the pair holds the surface's mean colour, so nothing waits.
 const sets=new Map()
+const uploadQueue=[]
+let uploadScheduled=false,slicing=false
+// Once the player is walking, slice arriving GPU texture uploads across frames
+// so a burst of decoded KTX2 surfaces never hitches a frame.
+export function sliceUploads(on=true){slicing=on}
+function drainUploads(){
+ uploadScheduled=false
+ const start=performance.now()
+ let count=0
+ while(uploadQueue.length&&count<2&&(count===0||performance.now()-start<2.5)){
+  const fn=uploadQueue.shift()
+  try{fn()}catch{}
+  count++
+ }
+ if(uploadQueue.length){uploadScheduled=true;requestAnimationFrame(drainUploads)}
+}
+function queueUpload(fn){
+ if(!slicing||typeof requestAnimationFrame!=='function')return fn()
+ uploadQueue.push(fn)
+ if(!uploadScheduled){uploadScheduled=true;requestAnimationFrame(drainUploads)}
+}
 const flat=(r,g,b,a,srgb)=>{
  const t=new T.CompressedTexture([{data:new Uint8Array([r,g,b,a]),width:1,height:1}],1,1,T.RGBAFormat,T.UnsignedByteType)
  t.wrapS=t.wrapT=T.RepeatWrapping
@@ -79,10 +100,12 @@ export function loadSurfaces(renderer){
  ready??=Promise.all(Object.keys(book).map(async name=>{
   try{
    const real=await Promise.all(['c','n'].map(k=>loader.loadAsync('/materials/'+name+'.'+k+'.ktx2')))
-   const s=set(name)
-   s.real=real
-   for(const pair of s.uses)pair.forEach((t,i)=>adopt(t,real[i]))
-   for(const f of waiting.get(name)||[])f(real)
+   queueUpload(()=>{
+    const s=set(name)
+    s.real=real
+    for(const pair of s.uses)pair.forEach((t,i)=>adopt(t,real[i]))
+    for(const f of waiting.get(name)||[])f(real)
+   })
   }catch(e){console.warn('Surface '+name+' is missing',e.message)}
  }))
  // Start with the real thing when it is quick, and never wait on a slow line.
@@ -122,7 +145,7 @@ export function layers(names){
  let left=names.length
  names.forEach((name,i)=>whenLoaded(name,real=>{
   got[i]=real
-  if(!--left)out.forEach((t,k)=>bind(t,got.map(g=>g[k])))
+  if(!--left)out.forEach((t,k)=>queueUpload(()=>bind(t,got.map(g=>g[k]))))
  }))
  return out
 }
