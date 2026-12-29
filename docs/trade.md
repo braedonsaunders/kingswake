@@ -14,9 +14,12 @@ what is not found where they are, because no town has everything.
 | Pile, `pile.goods` | goods left on the ground | open to everyone |
 | Town store, `d.stock` | what the storeyards have room for, and the town's own crowns | one town |
 
-- A town belongs to whoever lit its fire (`h.owner`), who can share it with others by name
-  (`h.with`). Sharers build, use the store and set the trade. Anybody else can walk in, buy, sell and
-  give, and cannot take.
+- A town belongs to whoever lit its fire (`h.owner`). Friends form a clan (`shared/clans.js`,
+  `server/clans.js`, the Clan page of the menu): one invitation, and everything its members own is
+  shared, towns, buildings outside a town, stores, locked chests and vehicles, also while the owner is
+  away. A person is in one clan at most. Leaving keeps what one built. Ships and the purse stay personal.
+- One town can also be shared with somebody outside the clan, by name (`h.with`). Sharers build, use the
+  store and set the trade. Anybody else can walk in, buy, sell and give, and cannot take.
 - Work in a town uses the town's store first and the player's pack second. Craft and repair use the
   pack, and the store of a town that is yours when you stand in it.
 - What a player gathers goes into the pack. In a town of theirs, a full pack is put in the store with one press.
@@ -38,7 +41,7 @@ what is not found where they are, because no town has everything.
   amount in each store when the last person left is protected.
 - Learning a craft is shared. Furniture packed away and parts made at a bench belong to the person
   who did the work. A private plan waits for its builder. Towns keep building from their own stores.
-- A player can give to any nearby store. Only the owner and people named by that owner can take
+- A player can give to any nearby store. Only the owner, their clan and people named by that owner can take
   from it or build there. The owner can revoke access in the town book.
 
 ## Carrying goods
