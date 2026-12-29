@@ -35,16 +35,29 @@ export function gangway(chart,v,s){
   distant:end&&{...end,y:d.level(0,d.tip),yaw:d.yaw}}
  cache.set(key,g);return g
 }
+// Is this the ship under their feet, or the plank down from her?
+function holds(g,q){
+ const o=local(g,q),u=o.x*g.side
+ return q.gang?u>g.inside.x*g.side-.6&&u<g.outer+.8&&abs(o.z-g.along)<2.2:abs(o.x)<g.rail+.7&&abs(o.z)<g.plan.half+.5
+}
 // Pick the plank under this stride, including an unselected ship. The
 // server changes ships only after it has accepted the complete walk.
+// Whoever is aboard stays with the deck they are standing on. In a yard
+// the next ship's plank is often nearer than their own.
 export function besidePier(chart,v,p,q,ships){
  if(!ships||p.mate||q.swim||q.row||q.deck)return p.ship
+ const up=q.aboard||q.gang,own=gangway(chart,v,p.ship)
+ if(up&&own&&holds(own,q))return p.ship
+ let best=p.ship,near=own?.foot?hypot(own.foot.x-q.x,own.foot.z-q.z):10
  for(const s of ships){
   if(s.owner!=null&&s.owner!==p.id||s.waiting||s.eta||hypot(s.x-q.x,s.z-q.z)>40)continue
   const g=gangway(chart,v,s)
-  if(g?.foot&&hypot(g.foot.x-q.x,g.foot.z-q.z)<10)return s
+  if(!g?.foot)continue
+  if(up){if(holds(g,q))return s;continue}
+  const d=hypot(g.foot.x-q.x,g.foot.z-q.z)
+  if(d<Math.min(near,10)){near=d;best=s}
  }
- return p.ship
+ return best
 }
 export const atWheel=(g,q)=>!!(g&&q?.aboard&&inReach(local(g,q),g.wheel))
 export function canBoard(g,q,s){

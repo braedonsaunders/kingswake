@@ -57,8 +57,10 @@ export function expedition(world,p,a){
   const g=gangway(chart,world.w.province,s)
   if(!g)return
   if(a.op==='returnPier'){
-   if(!p.travel?.aboard||!g.distant)return
-   p.travel={...g.distant,pitch:0,steps:0}
+   // Down the plank from anywhere on her deck, or over the water in her boat.
+   const to=g.foot||g.distant
+   if(!p.travel?.aboard&&!p.travel?.gang||!to)return
+   p.travel={x:to.x,z:to.z,y:to.y,yaw:g.foot?Math.atan2(to.x-g.deck.x,g.deck.z-to.z):to.yaw,pitch:-.05,steps:0}
   }else{
    if(!yard&&!canBoard(g,p.travel,s))return notify('Move closer to the ship.')
    leaveSkiff(p)

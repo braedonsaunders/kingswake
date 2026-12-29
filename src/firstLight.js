@@ -71,7 +71,7 @@ export function makeFirst(g,{converse,send,note,chart}){
    if(s>1&&g.lakePin?.name===shore.name)g.lakePin=null
    if(q?.aboard){
     const dock=g.dock(),helm=dock?.helm
-    if(helm)return {title:g.p.ship.name,text:atWheel(dock,q)?'Cast off when you’re ready.':(dock.distant?'You can row back from here. ':'')+'Go up the steps to the wheel to cast off.',target:helm}
+    if(helm)return {title:g.p.ship.name,text:atWheel(dock,q)?'Cast off when you’re ready.':'Go up the steps to the wheel to cast off, or press '+(pad.on?'X':'E')+(dock.distant?' to row back to the pier.':' to go ashore.'),target:helm}
    }
    if(!q||s===undefined||s>1)return null
    if(s===0){

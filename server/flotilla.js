@@ -41,6 +41,24 @@ export function vacant(world,s,port){
  }
  return true
 }
+// Two hulls never share a slip. Whoever comes second gets the next free one.
+export function slipFor(world,s,port){
+ if(!port?.own||vacant(world,s,port))return port
+ const at=mooring(port,s,world.atlas)
+ return nearest(at,harbours(world.w.province).filter(o=>o.hold===port.hold&&vacant(world,s,o)&&fitsPier(world.atlas,o,s)))||null
+}
+// A save in which two of them do. The one nobody is standing on moves over.
+export function untangle(world,p){
+ const s=p.ship,here=portOf(world,s.port),v=world.w.province
+ const lies=o=>o&&!o.active&&!o.waiting&&!o.eta&&!o.pilotage
+ if(!s.active&&here?.own&&lies(s)&&!vacant(world,s,here)&&!p.travel?.aboard&&!p.travel?.gang){
+  const free=slipFor(world,s,here);if(free)dock(world,s,free)
+ }
+ for(const o of p.ships||[]){
+  const port=lies(o)&&harbour(v,o.port)
+  if(port&&!vacant(world,o,port))park(world,p,o,port)
+ }
+}
 function homes(world,p,s){
  return harbours(world.w.province).filter(o=>controlsPier(world.w.province,p,o.own)&&vacant(world,s,o)&&fitsPier(world.atlas,o,s))
 }

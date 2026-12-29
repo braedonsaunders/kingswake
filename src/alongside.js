@@ -34,6 +34,17 @@ export function makeAlongside(scene,chart,g){
    const t=i/n,x=side*rail*(1-t)+dock.inside.x*t,z=dz*(1-t)+dock.inside.z*t
    stair.box('oak',ash,x,high+(dock.inside.y-high)*t-.06,z,.35,.08,.8,.85)
   }
+  // A post on either side of the way out, with a white rope and a pennant, so
+  // that it can be found from the other end of her.
+  for(const e of [-1,1]){
+   const z=dz+e*.66,x=side*(rail-.03)
+   stair.beam('oak',0xe9e2d0,[x,high-.5,z],[x,high+1.02,z],.075,.075)
+   stair.box('oak',0xb8862f,x,high+1.02,z,.13,.09,.13,1)
+   stair.cord([[x,high+.86,z],[x+side*.1,high+.7,z],[side*(rail+(outer-rail)*.5),(high+low)/2+.72,z],[side*(outer-.1),low+.86,z]],.021,0xf1ead9,6)
+   stair.beam('oak',0xe9e2d0,[side*(outer-.1),low-.03,z],[side*(outer-.1),low+.9,z],.06,.06)
+  }
+  stair.beam('oak',0xe9e2d0,[side*(rail-.03),high+1,dz-.66],[side*(rail-.03),high+2.15,dz-.66],.05,.05)
+  for(let i=0;i<7;i++)stair.box('oak',i%2?0xf1ead9:0xb0302a,side*(rail-.03),high+1.98,dz-.55+i*.1,.02,.3*(1-i/8),.1,1)
   const steps=stair.finish(holdPalette());root.add(steps)
   const rig={root,way,steps,L,low,rail:new T.Vector3(side*rail,high,dz),side}
   if(!at){scene.add(root);return rig}

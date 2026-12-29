@@ -8,7 +8,7 @@ import {reportCrime} from './reputation.js'
 import {hitsPier} from '../shared/pierStrike.js'
 import {bearingIce} from '../shared/ice.js'
 import {fitsPier} from '../shared/flotilla.js'
-import {register,commissionError,commission,prizeHull,vacant,westSlip} from './flotilla.js'
+import {register,commissionError,commission,prizeHull,vacant,westSlip,slipFor,untangle} from './flotilla.js'
 import {steerTraffic} from './rightOfWay.js'
 import {collision} from '../shared/ram.js'
 import {seaShot,tickWrecks,trafficNear,damageBoat} from './marine.js'
@@ -84,6 +84,7 @@ export function joinNavy(world,p){
   pullUp(world,s,home)
   if(!p.travel||p.travel.aboard||p.travel.gang){p.travel=null;p.atYard=false}
  }
+ untangle(world,p)
  if(!s.active&&!s.eta&&!s.waiting){const at=portOf(world,s.port);if(at){westSlip(world,s,at);Object.assign(s,lie(world,at,s))}}
 }
 function still(s){
@@ -157,6 +158,7 @@ function takeWheel(world,s,a){
 // Bring a ship to a pier without a voyage, a reward or a delivery.
 export function pullUp(world,s,port){
  if(s.eta)return
+ port=slipFor(world,s,port)||port
  westSlip(world,s,port)
  delete s.rented;delete s.waiting
  still(s)
@@ -178,6 +180,7 @@ export function layBy(world,s,o){
  return false
 }
 function berth(world,s,port){
+ port=slipFor(world,s,port)||port
  const fresh=!s.known.includes(port.id)
  still(s)
  Object.assign(s,{...lie(world,port,s),port:port.id,active:false,route:[],rev:s.rev+1})
@@ -255,6 +258,7 @@ function yard(world,p,a){
   if(world.w.province?.damageAtSea?.['m'+s.id]?.sunk!=null)return world.msg('Your ship is being salvaged. She will be ready in two minutes.','',p.id)
   const lock=tiedToPort(world.w,p)
   if(lock&&s.port!==port.id)return fail(lock+'  ·  Depart from your current port')
+  if(!s.waiting&&port.own&&s.port!==port.id&&!vacant(world,s,port))return fail('Another ship lies in that slip.')
   still(s)
   // The very first time she is left lying still, so that it is their own hand that sets the sail.
   if(s.waiting){

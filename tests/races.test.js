@@ -1,4 +1,5 @@
 import test from 'node:test'
+import {trafficNear} from '../server/marine.js'
 import assert from 'node:assert/strict'
 import {World} from '../server/world.js'
 import {loadAtlas} from '../server/atlas.js'
@@ -62,7 +63,7 @@ test('each course can be finished, is timed by the lake, and leaves a boat to ch
 
 test('fast passage, going ashore and wandering off all end a race without a word against anybody',()=>{
  const c=races[0]
- for(const [why,f] of [['fast',({s})=>{s.passage=true}],['ashore',({s})=>{s.active=false}],['far',({s})=>{s.x+=4000}]]){
+ for(const [why,f] of [['fast',({s,w})=>{for(let i=0;i<20&&trafficNear(w,s).some(q=>Math.hypot(q.x-s.x,q.z-s.z)<170);i++)s.x+=60;s.passage=true}],['ashore',({s})=>{s.active=false}],['far',({s})=>{s.x+=4000}]]){
   const v=afloat(c);for(let i=0;i<600&&!v.p.race;i++)v.w.tick()
   assert.ok(v.p.race);f(v);v.w.tick();v.w.tick();assert.equal(v.p.race,null);assert.equal(v.events.filter(e=>e.type==='race').at(-1).why,why)
  }
