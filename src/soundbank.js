@@ -136,6 +136,8 @@ export const moods={
  storm:{tracks:['gale','squall'],level:.58,ease:5,rest:[3,8]},
  tension:{tracks:['watchfire','greywater','footprints'],level:.54,ease:3},
  skirmish:{tracks:['bramble','iron','thicket'],level:.6,ease:1.1,hit:'st-battle'},
+ // Something with teeth. It starts with the charge, not with the first bite.
+ beast:{tracks:['thicket','bramble'],level:.62,ease:.8,hit:'st-battle'},
  sea:{tracks:['powder','iron','grapeshot','crosswake'],level:.62,ease:1.1,hit:'st-battle'},
  boss:{tracks:['broadside','leviathan'],level:.66,ease:1.1,hit:'st-battle'},
  fly:{tracks:['wing','farwater'],level:.66,ease:5,rest:[4,10]},
@@ -144,7 +146,7 @@ export const moods={
  none:{tracks:[],level:0,ease:3}
 }
 export const tavern={evening:['alehouse','longtable','lastcup'],late:['lastcup']}
-export const fierce=mood=>mood==='skirmish'||mood==='sea'||mood==='boss'
+export const fierce=mood=>mood==='skirmish'||mood==='beast'||mood==='sea'||mood==='boss'
 // A quiet mood may let the last quiet track finish. Everything else takes over.
 export const takesOver=(from,to,playing)=>from!==to&&!(moods[from]?.soft&&moods[to]?.soft)&&!moods[to].tracks.includes(playing)
 

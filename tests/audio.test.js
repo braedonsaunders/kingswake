@@ -163,6 +163,17 @@ test('bandits notice, fight and fall, and the watch speaks with its own voice',(
  d.look(g);d.look(g)
  const said=sound.log.filter(e=>e[0]==='say');assert.equal(said.length,1);assert.equal(said[0][2].voice,'watch-fort')
 })
+test('a bear that has noticed you is a held note, and one that is coming is a fight',()=>{
+ const sound=ear(),d=new Director(sound),g=voyage();sound.game=g
+ g.mode='play';g.helm=null;g.walker={x:0,y:3,z:0,yaw:0};g.w.province.enemies=[]
+ let near=false;g.wild={fierce:()=>near}
+ const calm=d.look(g).mood;assert.ok(!['tension','beast','skirmish'].includes(calm))
+ near=true;assert.equal(d.look(g).mood,'tension');near=false
+ const bear={id:'h/0',kind:'bear',beast:true,hp:166,x:14,y:3,z:0,target:1}
+ g.w.province.tracks={'h/0':bear};assert.equal(d.look(g).mood,'beast')
+ g.w.province.tracks={'h/0':{...bear,hp:0}};d.look(g);assert.ok(sound.heard('sting','st-victory'))
+ g.w.province.tracks={'d/0':{...bear,kind:'deer',target:0,hp:20}};d.game.clear();assert.notEqual(d.beasts(g,g.walker,g.w.province,1),'fight')
+})
 test('doors, inns and nightfall are heard',()=>{
  const sound=ear(),d=new Director(sound),g=voyage(),b={id:9,kind:'cottage',done:true,x:9,y:3,z:0,r:0,joinRev:1,joinery:{n:{kind:'door',open:false}}}
  sound.game=g;g.mode='play';g.helm=null;g.walker={x:0,y:3,z:0,yaw:0};g.w.province.builds=[b];g.day=.05

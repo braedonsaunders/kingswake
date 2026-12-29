@@ -3,7 +3,8 @@ import {townAt} from '../shared/lakeside.js'
 import {inside as within} from '../shared/rules.js'
 import {towns} from '../shared/realm.js'
 import {hulls} from '../shared/navy.js'
-import {tavern,watchVoice} from './soundbank.js'
+import {tavern,watchVoice,fierce} from './soundbank.js'
+import {quarry} from '../shared/hunt.js'
 import {hearPlaces} from './audioPlaces.js'
 
 const {abs,cos,hypot,max,min,PI,random,sin}=Math
@@ -136,11 +137,11 @@ export class Director{
   // Somebody who has sat down has nothing to do, and needs a tune for it.
   if(g.resting&&!danger&&mood!=='none'&&mood!=='storm')mood='bench'
   // A fight is over when it has been quiet for a while.
-  const fierce=mood==='skirmish'||mood==='sea'||mood==='boss'
-  if(fierce)this.hold={mood,until:now+6}
+  const fighting=fierce(mood)
+  if(fighting)this.hold={mood,until:now+6}
   else if(this.hold.until>now)mood=this.hold.mood
   if(mood==='tension')this.wary={until:now+8}
-  else if(!fierce&&this.wary?.until>now&&!(this.hold.until>now))mood='tension'
+  else if(!fighting&&this.wary?.until>now&&!(this.hold.until>now))mood='tension'
   return {plan,spots,mood,level:tunnel?.7:submerged?.5:1,cave:tunnel?.34:inGreat&&!inGreat.open?inGreat.kind==='capital'?.2:.13:0,room:roofed?.08:0,outdoors,submerged,band}
  }
 
@@ -345,8 +346,25 @@ export class Director{
    if(e.target===own&&e.wind&&!old.wind)s.bark(kind,'strike',{id,at:e,chance:.6,r:50,wait:0})
    else if(!e.target&&!chased&&d<9&&this.due('patrol',now,24,70))s.bark(kind,'patrol',{id,at:e,r:22})
   }
-  const camp=near<13||hunted
-  return camp?'skirmish':g.thief?.running?'chase':chased||near<36?'tension':null
+  // A watchman with his stick up is a fight as well, whoever began it.
+  const struck=(j?.guards||[]).some(e=>!e.down&&e.target===own&&e.wind>g.w.time&&away(e,p)<9)
+  const camp=near<13||hunted||struck,beast=camp?null:this.beasts(g,p,province,now)
+  return camp?'skirmish':beast==='fight'?'beast':g.thief?.running?'chase':chased||near<36||beast?'tension':null
+ }
+ // What the woods are up to. A bear that has seen you is a held note; a bear
+ // that is coming is a drum.
+ beasts(g,p,province,now){
+  const s=this.sound,own=g.p.id;let state=null
+  for(const [id,e] of Object.entries(province?.tracks||{})){
+   const old=this.game?.get(id),d=away(e,p);(this.game??=new Map()).set(id,{hp:e.hp,target:e.target})
+   if(e.hp<=0){if(old?.hp>0&&old.target===own&&quarry[e.kind]?.warn&&d<40)s.score.sting('st-victory',.5);continue}
+   if(e.target===own&&d<60)state='fight'
+   else if(!state&&quarry[e.kind]?.warn&&e.target&&d<34)state='near'
+  }
+  if(this.game)for(const id of this.game.keys())if(!province?.tracks?.[id])this.game.delete(id)
+  if(!state&&!p.deck&&!p.row&&g.wild?.fierce?.(p.x,p.z,30))state='near'
+  if(state)s.warm('fight')
+  return state
  }
  blow(m){
   const s=this.sound,g=s.game

@@ -66,6 +66,10 @@ function panel(g,status,voice,now){
  const warning=j?.warning&&armed(p)
  status.hidden=!(wanted||warning||inCustody)
  status.classList.toggle('confronted',!!(inCustody||warning||j?.pursuit))
+ // Said once, properly. After that it is a mark in the corner until somebody in a town takes it up.
+ const news=wanted?[j.charge,j.level,j.offenseAt].join():'';if(status.news!==news){status.news=news;status.told=g.clock}
+ const small=wanted&&!inCustody&&!warning&&!j.pursuit&&g.clock-status.told>8
+ status.classList.toggle('small',small)
  if(!status.hidden){
   let label,hint,progress,tone
   const left=t=>max(0,Math.ceil(t-now))+'s'
@@ -88,7 +92,7 @@ function panel(g,status,voice,now){
    tone='warn'
   }
   const rank=wanted?'<i aria-label="Wanted level '+j.level+' of 3">'+'◆'.repeat(j.level)+'◇'.repeat(3-j.level)+'</i>':''
-  const html=seal+'<div><strong>'+label+rank+'</strong><span>'+hint+'</span></div>'
+  const html=small?seal+'<div><strong>Wanted'+rank+'</strong></div>':seal+'<div><strong>'+label+rank+'</strong><span>'+hint+'</span></div>'
   if(status.last!==html){
    status.innerHTML=html;status.last=html;status.dataset.tone=tone
   }

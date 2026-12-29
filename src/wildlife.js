@@ -85,6 +85,8 @@ export function makeWildlife(scene,chart,g,quality,palette){
  }
  let clock=null
  return {live,
+  // Whether anything that bites is about, within r metres.
+  fierce(x,z,r){for(const a of live.values())if(quarry[a.h?.kind]?.warn&&a.at&&!a.scare&&hypot(a.at.x-x,a.at.z-z)<r)return true;return false},
   update(dt,camera){
    const w=g.w.time,{tracks={},taken={}}=g.w.province
    // The world clock arrives ten times a second. Run between its ticks.
