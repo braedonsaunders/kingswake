@@ -222,9 +222,10 @@ test('six independent barges sail at once and each uses her own berth and crew',
  let worst=0,when=0
  for(let i=0;i<4000;i++){
   w.time=Math.round((w.time+.1)*10)/10
-  const start=performance.now()
+  // The work itself, whatever else this machine is doing at the time.
+  const start=process.cpuUsage()
   tickHolds(world)
-  const took=performance.now()-start;if(took>worst){worst=took;when=i}
+  const own=process.cpuUsage(start),took=(own.user+own.system)/1000;if(took>worst){worst=took;when=i}
  }
  assert.ok(lines.every(l=>l.n>=1))
  t.diagnostic('Six barges, 4,000 settlement ticks, worst '+worst.toFixed(2)+' ms at '+when)
