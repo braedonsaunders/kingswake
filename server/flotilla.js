@@ -1,11 +1,11 @@
 import {buildLock} from '../shared/shipTrades.js'
-import {vessel,design,defaults,hulls,supply,range,specs,nearest,tiedToPort} from '../shared/navy.js'
+import {vessel,design,defaults,hulls,supply,range,specs,nearest,offset,tiedToPort} from '../shared/navy.js'
 import {mooring,harbours,harbour} from '../shared/harbours.js'
 import {canBoard,gangway} from '../shared/gangway.js'
 import {unsold,osricLine} from '../shared/firstLight.js'
 import {roadThreat} from '../shared/marches.js'
 import {emptyGoods} from './goods.js'
-import {fitsPier,controlsPier,rendezvous,delivery,passage} from '../shared/flotilla.js'
+import {fitsPier,controlsPier,rendezvous,delivery,passage,pilotLeg,soundings} from '../shared/flotilla.js'
 
 const portOf=(world,id)=>harbour(world.w.province,id)||world.atlas.ports.find(o=>o.id===id)
 export function* shipsOf(world){
@@ -27,7 +27,8 @@ export function westSlip(world,s,port){
  if(port.id!=='west'||!world.atlas.source)return
  const used=new Set()
  for(const [p,o] of shipsOf(world)){
-  if(s===o||o.waiting||o.eta||unsold(p)&&!world.active.has(p.id))continue
+  if(s===o||o.waiting||unsold(p)&&!world.active.has(p.id))continue
+  if(o.eta){if(o.destination===port.id)used.add(!!o.second);continue}
   if(!o.active&&o.port===port.id||o.pilotage?.port===port.id)used.add(!!o.second)
  }
  if(used.has(!!s.second)&&!used.has(!s.second)){
@@ -111,8 +112,8 @@ export function berths(world){
  const list=[]
  for(const [p,s] of shipsOf(world)){
   if(s===p.ship&&(world.active.has(p.id)||unsold(p)))continue
-  const {id,uid,x,z,yaw,port,fit,hull,hp,rig,crew,fire,speed,sail,canvas,heel,rudder,oars,trim,sway,turn,waiting,eta,name,mascot,rented,destination,active,second}=s
-  list.push({id,uid,x,z,yaw,port,fit,hull,hp,rig,crew,fire,speed,sail,canvas,heel,rudder,oars,trim,sway,turn,waiting,eta,name,mascot,rented,destination,active,second,owner:p.id})
+  const {id,uid,x,z,yaw,port,fit,hull,hp,rig,crew,fire,speed,sail,canvas,heel,rudder,oars,trim,sway,turn,waiting,eta,name,mascot,rented,destination,active,second,harbourPlan}=s
+  list.push({id,uid,x,z,yaw,port,fit,hull,hp,rig,crew,fire,speed,sail,canvas,heel,rudder,oars,trim,sway,turn,waiting,eta,name,mascot,rented,destination,active,second,harbourPlan,owner:p.id})
  }
  return list
 }
@@ -174,13 +175,19 @@ function destination(world,p,s,q){
  if(!q.swim&&!q.row){
   const home=nearest(q,homes(world,p,s))
   const near=home&&range(home,q)<215?home:nearest(q,chart.ports)
-  if(near&&range(near,q)<220&&vacant(world,s,near)&&fitsPier(chart,near,s)){
-   const {x,z,yaw}=mooring(near,s,chart)
-   return {x,z,yaw,port:near.id}
+  if(near?.id==='west'&&range(near,q)<220&&s.port!==near.id)westSlip(world,s,near)
+  if(near&&range(near,q)<220){
+   if(vacant(world,s,near)&&fitsPier(chart,near,s)){
+    const {x,z,yaw}=mooring(near,s,chart)
+    return {x,z,yaw,port:near.id}
+   }
+   // A full pier means lying off its head, never seeking a slot in the shallows.
+   q=offset(near,0,-60)
   }
  }
+ const clear=soundings(chart,s,{land:world.w.province,ships:moored(world,s,true)})
  const others=Array.from(shipsOf(world),e=>e[1]).filter(o=>o!==s&&range(o,q)<300)
- return rendezvous(chart,s,q,o=>others.every(a=>range(o,a)>(specs(a).L+specs(s).L)/2+2))
+ return rendezvous(chart,s,q,o=>clear(o)&&others.every(a=>range(o,a)>(specs(a).L+specs(s).L)/2+2))
 }
 export function takeShip(world,p,s){
  const old=p.ship,{w}=world
@@ -214,11 +221,12 @@ export function fleetAction(world,p,a,board){
  const to=destination(world,p,s,q)
  if(!to)return fail('There is no deep water nearby. Move closer to the lake.')
  if(range(s,to)<2||to.port===s.port&&!s.active&&!s.waiting)return fail(s.name+' is already here.')
- const trip=passage(world.atlas,s,to,now)
+ const trip=passage(world.atlas,s,to,now,{land:w.province,ships:moored(world,s,true)})
  if(!trip)return fail('The crew cannot reach you through deep water. Try another shore.')
  settled(s,s,s.port);s.rev++;s.eta=now+trip.secs;s.destination=to.port;s.anchor=false
  delete s.rented;delete s.waiting
  world.deliveries[s.uid]=trip
+ s.harbourPlan=pilotLeg(trip,now)
  fail(s.name+' will arrive in '+Math.ceil(trip.secs)+' seconds.')
 }
 export function underway(world){
@@ -226,12 +234,30 @@ export function underway(world){
  if(!deliveries||!Object.keys(deliveries).length)return
  for(const [p,s] of shipsOf(world)){
   const r=deliveries[s.uid];if(!r)continue
-  if(damage(world,s)?.sunk!=null){delete deliveries[s.uid];delete s.destination;delete s.eta;settled(s,s,s.port);s.waiting=true;continue}
-  const q=delivery(r,w.time)
+  if(damage(world,s)?.sunk!=null){delete deliveries[s.uid];delete s.harbourPlan;delete s.destination;delete s.eta;settled(s,s,s.port);s.waiting=true;continue}
+  const q=delivery(r,w.time),plan=pilotLeg(r,w.time)
+  const port=r.port&&portOf(world,r.port)
+  // A berth can change hands during the voyage. Stop in clear water
+  // before entering the channel, or before touching a new obstruction.
+  const taken=r.port&&(!port||!vacant(world,s,port))&&(plan===r.into||w.time>=s.eta)
+  const clear=soundings(world.atlas,s,{land:w.province,ships:moored(world,s,true)})
+  let blocked=!clear(q)
+  // With the open-water clock a hull can travel many metres in one tick.
+  // Check along the course too if somebody has dropped anchor since we left.
+  const last=r.checked??r.at,steps=Math.ceil(range(s,q)/2)
+  if(w.time-last<1)for(let i=1;i<steps&&!blocked;i++)blocked=!clear(delivery(r,last+(w.time-last)*i/steps))
+  r.checked=w.time
+  if(taken||blocked){
+   delete deliveries[s.uid];delete s.harbourPlan;delete s.eta;delete s.destination
+   settled(s,s,s.port);s.waiting=true;s.rev++
+   if(world.active.has(p.id))world.msg(s.name+' is waiting clear of the pier.','canvas',p.id)
+   continue
+  }
+  s.harbourPlan=plan
   s.speed=range(s,q)*10;s.sail=2;s.canvas=Math.min(1,s.speed/8)
   Object.assign(s,q)
   if(w.time<s.eta)continue
-  delete deliveries[s.uid];delete s.eta;delete s.destination
+  delete deliveries[s.uid];delete s.harbourPlan;delete s.eta;delete s.destination
   settled(s,q,r.port||s.port)
   if(r.port&&portOf(world,r.port)){
    if(s.known&&!s.known.includes(r.port))s.known.push(r.port)

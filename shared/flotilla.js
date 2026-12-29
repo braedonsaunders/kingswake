@@ -1,5 +1,7 @@
 import {bearing,draught,offset,plot,range,specs,wrap} from './navy.js'
-import {mooring} from './harbours.js'
+import {barriers,touching} from './fending.js'
+import {castOff,comeIn,end,lasts,pose} from './pilotage.js'
+import {harbour,mooring} from './harbours.js'
 import {holdAt,manages} from './stores.js'
 const {sin,cos,PI,min,max,atan2}=Math
 export const ours=(v,p)=>v.berths?.filter(s=>s.owner===p.id)||[]
@@ -33,35 +35,105 @@ export function rendezvous(chart,s,q,free=()=>true){
   }
  }
 }
-// The crew can make fast passage in open water. The final approach
-// always takes several seconds and slows to a stop alongside.
-export function passage(chart,s,to,time){
- const points=[{x:s.x,z:s.z}],h=specs(s),path=plot(chart,s,to,h)
- if(!path.length)return null
- let length=0
- for(const b of path){
-  const a=points.at(-1),n=range(a,b)
-  if(n<.001)continue
-  const yaw=bearing(a,b)
-  for(let j=0;j<n;j+=3){
-   const p=offset({x:a.x,z:a.z,yaw},0,-j)
-   if(!floatable(chart,{...p,yaw},h))return null
+// Survey a passage with the pier pilot's hull, including any private
+// wharves and boats at anchor. Reuse one patch of waterfront at a time.
+export function soundings(chart,s,{land,ships}={}){
+ const h=specs(s)
+ let x=Infinity,z=Infinity,list
+ return (q,pad=.12)=>{
+  if(Math.abs(q.x-x)>48||Math.abs(q.z-z)>48){
+   x=q.x;z=q.z;list=barriers(chart,q,50+h.L*.55,land?.builds,ships,s)
   }
-  length+=n;points.push({x:b.x,z:b.z,yaw,end:length})
+  return !touching(list,q,h,q.yaw,pad)
  }
- if(!length)return null
- const secs=min(120,8+length/17+Math.sqrt(length)*.34),tip=min(length*.42,84),slow=min(secs*.4,tip/8)
- return {points,length,tip,slow,secs,at:time,start:s.yaw,yaw:to.yaw,port:to.port}
+}
+const portAt=(chart,land,id)=>harbour(land,id)||chart.ports.find(p=>p.id===id)
+export function pilotLeg(r,time){
+ if(r.off&&time<r.off.at+lasts(r.off))return r.off
+ if(r.into&&time>=r.into.at)return r.into
+}
+// The pilots work in real seconds. Only open water is compressed.
+export function passage(chart,s,to,time,around={}){
+ const h=specs(s),from=!s.active&&!s.waiting&&portAt(chart,around.land,s.port),port=to.port&&portAt(chart,around.land,to.port)
+ const off=from&&range(s,mooring(from,s,chart))<.25?castOff(chart,from,s,time,around):null
+ const start=off?end(off):s,after=off?lasts(off):0,clear=soundings(chart,s,around)
+ const safe=p=>{
+  for(let t=0;t<lasts(p);t+=.12)if(!clear(pose(p,p.at+t)))return false
+  return clear(end(p))
+ }
+ if(off&&!safe(off))return null
+ // The far end of the departure channel is also deep enough to turn in.
+ const goal=port?end(castOff(chart,port,s,time,around)):to
+ // A chart knows the shore but not the hulls at anchor. When the first
+ // course is obstructed, let the chart search around their full outlines.
+ const route=survey=>{
+  let path=plot(survey,start,goal,h)
+  // A long crossing between two narrow bays can exhaust the chart's
+  // search grid. Cut it in two at the nearest deep-water approach.
+  if(!path.length&&range(start,goal)>10000){
+   const middle={x:(start.x+goal.x)/2,z:(start.z+goal.z)/2}
+   const marks=chart.ports.filter(p=>p!==from&&p!==port).sort((a,b)=>range(a,middle)-range(b,middle))
+   for(const p of marks.slice(0,3)){
+    const via=offset(p,0,-60),one=plot(survey,start,via,h)
+    if(!one.length)continue
+    const two=plot(survey,via,goal,h)
+    if(two.length){path=[...one,...two];break}
+   }
+  }
+  if(!path.length)return null
+  const points=[{x:start.x,z:start.z}]
+  let length=0
+  for(const b of path){
+   const a=points.at(-1),n=range(a,b)
+   if(n<.001)continue
+   const yaw=bearing(a,b)
+   length+=n;points.push({x:b.x,z:b.z,yaw,end:length})
+  }
+  const into=port&&comeIn(chart,port,{...s,...goal,yaw:points.at(-1).yaw??start.yaw,speed:0},0,around)
+  if(port&&(!into||!safe(into)))return null
+  const before=into?lasts(into):0
+  const sea=length?min(max(8,120-after-before),8+length/17+Math.sqrt(length)*.34):0
+  if(into)into.at=time+after+sea
+  if(!length&&!into)return null
+  const tip=min(length*.42,84),slow=min(sea*.4,tip/8)
+  const r={off,into,points,length,tip,slow,sea,secs:after+sea+before,at:time,start:start.yaw,yaw:into?into.yaw:to.yaw,port:to.port}
+  for(let i=1;i<points.length;i++){
+   const a=points[i-1],b=points[i],n=range(a,b),steps=Math.ceil(n/2)
+   for(let j=0;j<=steps;j++){
+    const q=course(r,i,j/steps)
+    if(!clear(q)||!floatable(chart,q,h))return null
+   }
+  }
+  return r
+ }
+ const first=route(chart)
+ if(first)return first
+ const survey=soundings(chart,s,around)
+ return route({...chart,height:(x,z)=>{
+  const y=chart.height(x,z)
+  if(y>=0)return y
+  const q={x,z,yaw:0},pad=min(h.L*.5,range(q,start)*.4,range(q,goal)*.4)
+  return survey(q,pad)?y:0
+ }})
+}
+function course(r,i,k){
+ const a=r.points[i-1],b=r.points[i],n=b.end-(a.end||0)
+ let yaw=b.yaw
+ const blend=(other,t)=>wrap(other-yaw)*t*t*(3-2*t)
+ const width=min(n/2,32)
+ if(k*n<width)yaw+=blend(i===1?r.start:a.yaw+wrap(yaw-a.yaw)/2,1-k*n/width)
+ else if((1-k)*n<width)yaw+=blend(i===r.points.length-1?r.yaw:yaw+wrap(r.points[i+1].yaw-yaw)/2,1-(1-k)*n/width)
+ return {x:a.x+(b.x-a.x)*k,z:a.z+(b.z-a.z)*k,yaw}
 }
 export function delivery(r,time){
- const t=min(r.secs,max(0,time-r.at)),left=r.secs-t
+ const plan=pilotLeg(r,time)
+ if(plan){const {x,z,yaw}=pose(plan,time);return {x,z,yaw}}
+ const secs=r.sea??r.secs,t=min(secs,max(0,time-r.at-(r.off?lasts(r.off):0))),left=secs-t
+ if(!secs)return r.points[0]
  const edge=u=>r.tip*(u/r.slow)**2
- const d=t<r.slow?edge(t):left<r.slow?r.length-edge(left):r.tip+(t-r.slow)*(r.length-2*r.tip)/(r.secs-2*r.slow)
+ const d=t<r.slow?edge(t):left<r.slow?r.length-edge(left):r.tip+(t-r.slow)*(r.length-2*r.tip)/(secs-2*r.slow)
  let i=1
  while(i<r.points.length-1&&r.points[i].end<d)i++
  const a=r.points[i-1],b=r.points[i],k=min(1,(d-(a.end||0))/(b.end-(a.end||0)))
- let yaw=b.yaw
- if(i===1)yaw+=wrap(r.start-yaw)*max(0,1-t/3)
- if(i===r.points.length-1)yaw+=wrap(r.yaw-yaw)*max(0,1-left/4)
- return {x:a.x+(b.x-a.x)*k,z:a.z+(b.z-a.z)*k,yaw}
+ return course(r,i,k)
 }
