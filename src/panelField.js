@@ -114,8 +114,9 @@ export function panelField(scene){
    c.meshes.push(q);c.group.add(mesh)
   }
   if(allGoods.length){c.goods=stock(allGoods);c.group.add(c.goods)}
-  for(const o of c.bays.values()){
-   o.baked=true;o.out=false;o.obj.removeFromParent()
+  for(const [id,o] of c.bays){
+   o.baked=true;const keep=id===out||o.held;o.out=!!keep
+   if(keep){strike(c,id,false);if(!o.obj.parent)scene.add(o.obj)}else o.obj.removeFromParent()
    let anyLive=false
    for(const pin of o.pins){
     const h=pin.userData.hinge
@@ -177,12 +178,20 @@ export function panelField(scene){
  function cut(band=Infinity){if(band===limit)return;limit=band;for(const c of cells.values())show(c)}
  // Let one bay be handled by itself, or put it back.
  let out=null
+ function syncOut(k){
+  const c=home.get(k),o=c?.bays.get(k);if(!o?.baked)return
+  const want=k===out||!!o.held
+  if(!!o.out===want)return
+  o.out=want;strike(c,k,!want);if(want)scene.add(o.obj);else o.obj.removeFromParent()
+ }
  function hold(id){
   if(out===id)return;const old=out;out=id??null
-  for(const [k,back] of [[old,true],[id,false]]){
-   const c=home.get(k),o=c?.bays.get(k);if(!o?.baked||!!o.out===!back)continue
-   o.out=!back;strike(c,k,back);if(back)o.obj.removeFromParent();else scene.add(o.obj)
-  }
+  if(old!=null)syncOut(old)
+  if(out!=null)syncOut(out)
+ }
+ function live(id,on){
+  const c=home.get(id),o=c?.bays.get(id);if(!o||!!o.held===!!on)return
+  o.held=!!on;syncOut(id)
  }
  const eye=new T.Vector3()
  function update(camera,now){
@@ -217,5 +226,5 @@ export function panelField(scene){
   // One stretch at a time, so that nobody sees the work.
   if(next)bake(next)
  }
- return {add,remove,update,cut,hold,has:id=>home.has(id),cells}
+ return {add,remove,update,cut,hold,live,has:id=>home.has(id),cells}
 }

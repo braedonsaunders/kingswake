@@ -163,23 +163,23 @@ export function makeOutposts(scene,chart){
      doors.updateMatrix();doors.matrixAutoUpdate=false;doors.matrixWorldAutoUpdate=false;doors.updateMatrixWorld(true)
      scene.add(doors);obj.userData.doors=doors;obj.userData.entrance=entrance(doors,b.kind)
     }
-    // Batch all finished static structures (including cabins/cottages) into panelField cells.
-    if(b.done&&!b.goods)field.add(b.id,obj,g.clock*1000)
-    else{
-     scene.add(obj)
-     if(b.done){obj.updateMatrixWorld(true);const lid=obj.userData.lid;obj.traverse(m=>{m.matrixAutoUpdate=false;if(m!==lid&&(!lid||!m.children.includes(lid)))m.matrixWorldAutoUpdate=false})}
-    }
+    // Batch all finished structures (including closed chests, cabins, cottages) into panelField cells.
+    if(b.done){
+     if(obj.userData.lid){obj.updateMatrixWorld(true);const lid=obj.userData.lid;obj.traverse(m=>{m.matrixAutoUpdate=false;if(m!==lid&&(!lid||!m.children.includes(lid)))m.matrixWorldAutoUpdate=false})}
+     field.add(b.id,obj,g.clock*1000)
+    }else scene.add(obj)
     entries.set(b.id,obj)
    }
    obj.userData.entrance?.(b.entry)
    if(!b.done)obj.userData.grow(b.count/b.total)
    const lid=obj.userData.lid
    if(lid){
-    const target=g.players.some(p=>p.chest===b.id)?-1.78:0
+    const open=g.players.some(p=>p.chest===b.id),target=open?-1.78:0
     const dt=g.clock-(lid.userData.time??g.clock)
     lid.userData.time=g.clock
     const gap=target-lid.rotation.x
     if(gap){lid.rotation.x=Math.abs(gap)<.002?target:target-gap*Math.exp(-12*dt);lid.updateMatrix();lid.updateMatrixWorld(true)}
+    field.live(b.id,open||lid.rotation.x!==0)
    }
   }
   for(const [id,obj]of entries)if(!seen.has(id)){obj.userData.doors?.removeFromParent();field.remove(id,g.clock*1000);disposeBuild(obj);entries.delete(id);fits.delete(id)}
