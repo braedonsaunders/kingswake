@@ -278,12 +278,17 @@ export function walkable(chart,p,x,z,w){
  const y=nearbyGround(chart,p,x,z,w)
  const step=p.swim&&!(p.depth>.08)?1.14:.64
  // Whoever is somehow underneath a floor already is let up through it.
- if(y>p.y+step&&!(y<=nearbyGround(chart,p,p.x,p.z,w)+.05)||chart.solid(x,p.y+1.56,z)||chart.solid(x,p.y+.71,z))return false
+ if(y>p.y+step&&!(y<=nearbyGround(chart,p,p.x,p.z,w)+.05)||chart.solid(x,p.y+(p.swim?1:1.56),z)||chart.solid(x,p.y+.71,z))return false
  // Room for a pair of shoulders beside a quay, or the eye goes into the stone.
  if(town&&shy(town,x,z,p.y+step)&&!shy(town,p.x,p.z,p.y+step))return false
  const head=p.swim?.95:1.72,under=Math.max(y,p.swim?(p.pool||0)-.59:y)
  if(siteOver(x,z,under+.62,under+head)&&!siteOver(p.x,p.z,p.y+.62,p.y+head))return false
- if(chart.map.size&&(chart.solid(x,y+1.64,z)||chart.solid(x,y+.77,z)))return false
+ // A pond, or a river above the lake, has a level of its own.
+ const lake=y<-.01&&chart.water(x,z),pool=lake?null:chart.still?.(x,z)??null
+ const level=pool??0,wet=lake||pool!==null&&y<pool-.01,low=(h,top)=>chart.map.size&&(chart.solid(x,h+top,z)||chart.solid(x,h+.77,z))
+ // Where the roof is too low to stand up under, one goes on swimming.
+ const swims=wet&&(y<level-(p.swim?p.depth>.08?.75:standAt:afloatAt)||y<level-.59&&low(y,1.64))
+ if(swims?low(Math.max(level-.59-(p.depth||0),y),1):low(y,1.64))return false
  if(w){
   const q={x,y,z}
   if(campObstacle(w,q,chart)&&!campObstacle(w,p,chart))return false
@@ -303,10 +308,7 @@ export function walkable(chart,p,x,z,w){
  }
  if(siteBlocked(x,y,z,w?.sites)&&!siteBlocked(p.x,p.y,p.z,w?.sites))return false
  if(farmBlocked(chart.source||chart,x,z,y,w)&&!farmBlocked(chart.source||chart,p.x,p.z,p.y,w))return false
- // A pond, or a river above the lake, has a level of its own.
- const lake=y<-.01&&chart.water(x,z),pool=lake?null:chart.still?.(x,z)??null
- const level=pool??0,wet=lake||pool!==null&&y<pool-.01
- p.swim=wet&&y<level-(p.swim?p.depth>.08?.75:standAt:afloatAt)
+ p.swim=swims
  p.pool=p.swim&&pool!==null?pool:0
  p.depth=p.swim&&!p.pool?Math.max(0,Math.min(10,p.depth||0,-.59-y)):0
  p.x=x;p.z=z;p.y=p.swim?Math.max(level-.59-p.depth,y):y

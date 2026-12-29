@@ -508,7 +508,7 @@ function portal(b,plan,leaves=true) {
       }
       b.ring(bronze,s*(w+.035),.99,d/2+.037,.061,.011);
     }
-    b.wood(oak,0,h+.107,0,w+.46,.214,d);
+    b.wood(oak,0,h+.097,0,w+.46,.214,d);
     b.wood(pine,0,h+.235,0,w+.59,.046,d+.012);
     for (const s of sides) b.cyl('iron',bronze,s*(w/2+.095),h+.107,d/2,.034,.024,.034,7,0,Q);
   });
@@ -525,8 +525,10 @@ function windowFrame(b,w,low,high,depth,shutters) {
       });
     }
   }
-  b.wood(oak,0,low-.052,0,w+.2,.104,depth+.125);
-  b.wood(walnut,0,high+.055,0,w+.15,.11,depth-.012);
+  // The sill stands proud of the wall under it, and the head comes down past the
+  // wall over it. Flush, the two of them flicker.
+  b.wood(oak,0,low-.044,0,w+.2,.104,depth+.125);
+  b.wood(walnut,0,high+.043,0,w+.15,.11,depth-.012);
   b.wood(walnut,0,y,0,.048,h,.067);
   b.wood(walnut,0,y+.17,0,w,.046,.063);
 }
