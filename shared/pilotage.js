@@ -98,7 +98,13 @@ function lay(chart,port,s,time,still,taken,foul){
   for(const n of [22,14,8]){const p=make('off',B,time,[[2,1.6,0,0],away(n,5,still?.8:pace,[n,0])]);if(clear(chart,o,p))return p}
   return make('off',B,time,[[2,1.6,0,0]])
  }
- const off=[0,2.6,0,0,[slide,B.yaw+side*PI/2]],lines=[2,1.3,0,0]
+ const lines=[2,1.3,0,0]
+ // Steam straight out between neighbouring fingers before turning.
+ if(port.own?.finger){
+  const d=16+L*.6,run=make('off',B,time,[lines,away(d,6.4,still?.8:pace,[d,0])])
+  if(clear(chart,o,run,4)&&!taken(end(run))&&!foul(run))return run
+ }
+ const off=[0,2.6,0,0,[slide,B.yaw+side*PI/2]]
  let spare=null
  // Stern away from the pier for choice, or across the end of it if something is lying there.
  for(const more of [0,22,44])for(const way of o.own?[1]:[1,-1])for(const R of [.72,.55,.42].map(k=>clamp(k*L,8.5,24))){

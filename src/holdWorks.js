@@ -367,6 +367,20 @@ const make={
  harbour(m,g,rnd,b){
   const J=pier,L=b.jetty||9,e=J.back+L,E=e+J.deep,W=J.w/2,H=J.head/2,X=J.half,Z=J.back,tar=0x4a3c31,wet=0x5b4b3b,line=-b.y
   const {pile,planks}=carpentry(m,g,rnd,b)
+  if(b.finger){
+   planks(-13,13,0,3,false)
+   for(const z of [.2,1.5,2.8])m.beam('oak',dark,[-13,-.17,z],[13,-.17,z],.17,.2)
+   for(let i=-12;i<=12;i+=3){
+    for(const z of [.2,2.8])pile(i,z,-.14,.15)
+    m.beam('oak',dark,[i,-.3,.04],[i,-.3,2.96],.18,.2)
+    if(i%6===0){
+     m.round('oak',old,i,-.3,.18,.135,.75,.13,12)
+     m.round('plain',iron,i,.404,.18,.143,.059,.143,12)
+     m.round('oak',ash,i,-.27,2.82,.14,.49,.134,12)
+    }
+   }
+   return
+  }
   // The yard on the bank, and the steps down behind it.
   for(const x of [-X+.25,-1.3,1.3,X-.25])for(const z of [-Z+.3,0,Z-.3])pile(x,z,-.2,.12)
   for(const z of [-Z+.3,0,Z-.3])m.beam('oak',dark,[-X,-.18,z],[X,-.18,z],.18,.22);for(const x of [-X+.25,-1.3,1.3,X-.25])m.beam('oak',dark,[x,-.1,-Z],[x,-.1,Z],.11,.11)

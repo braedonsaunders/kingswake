@@ -55,7 +55,7 @@ export function park(world,p,s,base){
  if(q){settled(s,q,port.id);s.rented=s.waiting=true}
  else dock(world,s,port)
 }
-function build(p,d,port){
+export function build(p,d,port){
  const id=serial(p),s=vessel(id,port,d.hull)
  Object.assign(s,{uid:id,fit:{...defaults,...d.fit},name:d.name,goods:emptyGoods()})
  delete s.mag;supply(s);return s

@@ -133,7 +133,9 @@ export const jetty={w:2.2,head:12,deep:3,beam:4.9,draught:1.05,longest:40,half:3
 // The same thing for a ship: broader, further out, and into water that is really deep.
 export const pier={w:3.2,head:26,deep:4.4,beam:9.6,draught:2.1,least:7,longest:72,half:4,back:3,swing:20,bank:2.3,low:1.05}
 export const isPier=kind=>kind==='wharf'||kind==='harbour'
-export const sizeOf=b=>b.kind==='harbour'?pier:jetty
+// A finger pier is the head alone, reached from a transverse boardwalk.
+const finger={...pier,half:0,back:0,w:26,deep:1.5}
+export const sizeOf=b=>b.kind==='harbour'?(b.finger?finger:pier):jetty
 const world=(b,u,v)=>{const c=[1,0,-1,0][b.r&3],s=[0,1,0,-1][b.r&3];return [b.x+c*u+s*v,b.z-s*u+c*v]}
 const parts=b=>{const J=sizeOf(b),e=J.back+(b.jetty||0);return [[-J.half,J.half,-J.back,J.back],[-J.w/2,J.w/2,J.back,e],[-J.head/2,J.head/2,e,e+J.deep]]}
 export function onWharf(b,x,z,pad=0){
@@ -178,6 +180,7 @@ export const stagingSpot=(s,k)=>{const f=k%2?1:-1,u=sin(s[2]),v=cos(s[2]),l=s[3]
 export const overBoards=(b,x,z)=>b.stage?onStaging(b.stage,x,z,.4)||Math.hypot(x-b.stage[0]-sin(b.stage[2])*(b.stage[3]+1),z-b.stage[1]-cos(b.stage[2])*(b.stage[3]+1))<2.6:isPier(b.kind)&&b.done&&onWharf(b,x,z,.35)
 // The posts, the crane and what is always standing about on the head.
 export function wharfSolids(b){
+ if(b.finger)return []
  const J=sizeOf(b),e=J.back+(b.jetty||0)
  return J===jetty?[[-4.6,e+.75,1.1,1.1,3.4],[4.7,e+.55,1.6,.8,1],[-2.5,-1.7,.9,1.2,1.2],[-J.w/2-.02,e-.3,.24,.24,2.4]]:
   [[-7.4,e+1.15,1.5,1.5,5],[8.6,e+1.15,3,1.9,1.3],[-11.6,e+1.05,1.3,1.6,1],[1.95,2.75,.2,.2,3],[-1.95,2.75,.2,.2,3],[2.4,1.75,1.3,.4,.5],[-J.w/2-.02,e-.3,.26,.26,2.6],[-2.6,-1.35,2.2,1.9,2.7],[3.1,-2.1,1.4,1,1.1]]
