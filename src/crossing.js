@@ -45,6 +45,7 @@ export async function crossing(g,view,api){
  const start=performance.now(),chart=realmLand(await loadAtlas(),g.earth)
  performance.measure('ship.atlas',{start})
  g.hold=view.hold
+ g.view=view
  const env=await province(view.renderer,chart,g,api)
  view.mount()
  g.scenery=env.scene

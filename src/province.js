@@ -96,7 +96,7 @@ export async function province(renderer,chart,g,api){
  const line=g.steamers=makeSteamships(scene,chart,g,towns.throng,quality,sea.uniforms)
  const indoors=eye=>[...(towns.rooms?.(eye)||[]),...sites.rooms(eye),...farms.rooms(eye),...line.rooms(eye)]
  const dusk=sea.uniforms.dusk={value:0},echoes=g.echoes=makeEchoes(scene,chart,g,sites.palette,quality,{...api,wave:sea.wave,dusk,hush:forests.hush})
- const adapt=frameScale(quality)
+ const adapt=frameScale(quality,g.view)
  const compose=optics(renderer,camera,sea.uniforms,quality)
  const lamps=g.lamps=makeLampfield(g)
  const models=new Map(),crew=new Map()

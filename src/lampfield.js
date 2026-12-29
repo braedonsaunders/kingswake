@@ -15,7 +15,11 @@ const {min,max,hypot,floor,ceil,abs,sqrt,cos,sin,round}=Math
 const soft=1.3,levels=[{cell:.5,row:0,walls:true},{cell:2,row:N,walls:false}]
 export const strength=halo=>min(150,3.3*halo*halo)
 export function makeLampfield(g){
- const field=levels.map(()=>new Float32Array(N*N*4)),shut=new Uint8Array(N*N),out=lampMap.image.data
+ const field=levels.map(()=>new Float32Array(N*N*4)),shut=new Uint8Array(N*N),shown=lampMap.image.data,out=new Uint16Array(N*N*8)
+ // The map is drawn out of sight and changed over whole, together with the
+ // place it was drawn for: a new map read as if it lay where the old one did
+ // puts a whole town's light in the wrong streets for one frame.
+ let lastX=0,lastZ=0,vx=0,vz=0,lastAt=0
  let dusk=0,off=false,took=0,runs=0,centre=null,job=null,known=[],next=0,ready=false,first=true
  const seen=new WeakMap(),v=new T.Vector3()
  // Every light standing still within reach of the eye, in world metres.
@@ -131,19 +135,26 @@ info:()=>({centre,n:known.length,busy:!!job,took,runs}),
    const dark=dusk=min(1,max(0,1-day))**1.6,want=dark>.004||indoors
    if(going.length>movers)going.sort((a,b)=>hypot(a.x-eye.x,a.z-eye.z)-hypot(b.x-eye.x,b.z-eye.z))
    for(let i=0;i<movers;i++){const q=going[i];setMover(i,q?.x||0,q?.y||0,q?.z||0,q?q.I*max(dark,q.day||0):0)}
-   setLamps(ready?centre.x:1e6,ready?centre.z:1e6,ready?dark:0,min(going.length,movers));going.length=0
-   if(!want)return
+   const n=min(going.length,movers);going.length=0
+   if(want)work(eye)
+   setLamps(ready?centre.x:1e6,ready?centre.z:1e6,ready?dark:0,n)
+  }
+ }
+ // How fast the eye is going: a map for somebody in the air is drawn for where they will be.
+ function work(eye){
+   const dt=g.clock-lastAt,X=eye.x-lastX,Z=eye.z-lastZ;lastX=eye.x;lastZ=eye.z;lastAt=g.clock
+   if(dt>0&&dt<.2&&hypot(X,Z)<dt*900){const k=min(1,dt*4);vx+=(X/dt-vx)*k;vz+=(Z/dt-vz)*k}else vx=vz=0
+   const fast=hypot(vx,vz),lead=fast>12?min(.45,26/fast):0,ex=eye.x+vx*lead,ez=eye.z+vz*lead
    if(!job&&(g.clock>next||first)){
-    next=g.clock+.6
-    const x=round(eye.x/8)*8,z=round(eye.z/8)*8,far=!centre||hypot(centre.x-eye.x,centre.z-eye.z)>26,to=far?{x,z}:centre
+    next=g.clock+(fast>12?.1:.6)
+    const x=round(ex/8)*8,z=round(ez/8)*8,far=!centre||hypot(centre.x-ex,centre.z-ez)>22,to=far?{x,z}:centre
     const list=gather(to.x,to.z,N+24),same=known.length===list.length&&list.every((l,i)=>{const k=known[i];return abs(l.x-k.x)+abs(l.y-k.y)+abs(l.z-k.z)<.7&&l.I===k.I})
     if(far||!same){known=list;job={to,run:build(to.x,to.z,list),ms:0}}
    }
    if(job){
     const t=performance.now(),room=first?60:1.6
-    const j=job;do if(job.run.next().done){took=j.ms;runs++;centre=job.to;job=null;ready=true;first=false;lampMap.needsUpdate=true;break}while(performance.now()-t<room)
+    const j=job;do if(job.run.next().done){took=j.ms;runs++;centre=job.to;job=null;ready=true;first=false;shown.set(out);lampMap.needsUpdate=true;break}while(performance.now()-t<room)
     j.ms+=performance.now()-t;if(!job)took=j.ms
    }
-  }
  }
 }
