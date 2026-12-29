@@ -1,3 +1,4 @@
+import {quiet as quietClothes} from '../shared/armour.js'
 import {creatures,herds,awake,habitat,roam,roomForAnimal} from '../shared/wildlife.js'
 import {attacks,quarry,beastScale} from '../shared/hunt.js'
 import {distance} from '../shared/rules.js'
@@ -24,7 +25,7 @@ export function leaveHunt(game,id){
 function miss(game,e){
  game.emit({type:'combat',kind:'miss',enemy:e.id,beast:true,at:{x:e.x,y:e.y+.8,z:e.z}})
 }
-function bolt(e,p,now){
+export function bolt(e,p,now){
  calm(e)
  e.flee=now+4.5
  e.awayX=p.x;e.awayZ=p.z
@@ -45,9 +46,9 @@ export function hitAnimal(game,e,p,n){
   w.taken[e.id]=now+DAY
   const bundle={}
   if(s.food)bundle.food=s.food
-  if(s.furs)bundle.furs=s.furs
+  if(s.furs)bundle.furs=s.furs+(p.tool==='knife'?1:0)
   game.harvest(p,bundle)
-  game.msg(e.name+' · '+[s.food&&s.food+' rations',s.furs&&s.furs+' furs'].filter(Boolean).join(' + '),'success',p.id)
+  game.msg(e.name+' · '+[s.food&&s.food+' rations',bundle.furs&&bundle.furs+' furs'].filter(Boolean).join(' + '),'success',p.id)
  }
  for(const o of Object.values(game.hunt.animals)){
   if(o.hp<=0||o.group!==e.group)continue
@@ -186,21 +187,21 @@ function respond(game,e,players,refs,pack){
  }
  if(!s.warn&&foe){
   const pace=hunt.feet.get(foe.id)?.pace||0
-  const quiet=(foe.keeps?.includes('chord')?.45:1)*(foe.tuneEnd>now&&foe.tune!=='tune-reel'?.4:1)
+  const quiet=quietClothes(foe)*(foe.keeps?.includes('chord')?.45:1)*(foe.tuneEnd>now&&foe.tune!=='tune-reel'?.4:1)
   if(nearest<creatures[e.kind].shy*quiet*min(1.6,.46+pace*.136)&&nearest<70)bolt(e,foe,now)
  }
  if(e.flee>now){
   const a=nearest<40?heading(foe,e):atan2(e.x-e.awayX,e.awayZ-e.z)
   return stride(game,e,a,s.run*.1)
  }
- if(!s.warn||!foe||!e.target&&(nearest>s.warn||e.next>now||shelter(w,foe)||!refs.visible(game,e,foe)))return trail(game,e,h)
+ if(!s.warn||!foe||!e.target&&(nearest>s.warn*quietClothes(foe)||e.next>now||shelter(w,foe)||!refs.visible(game,e,foe)))return trail(game,e,h)
  if(!e.target){
   e.target=foe.id;e.warn=now+(wolf?1.48+e.index*.21:1.94);e.yaw=heading(e,foe)
  }
  if(e.warn){
   e.yaw=heading(e,foe)
-  if(nearest>s.warn+1||nearest>s.stand&&now>e.warn+4){calm(e);e.next=now+4;return}
-  if(now<e.warn||nearest>s.stand)return
+  if(nearest>s.warn+1||nearest>s.stand*quietClothes(foe)&&now>e.warn+4){calm(e);e.next=now+4;return}
+  if(now<e.warn||nearest>s.stand*quietClothes(foe))return
   e.warn=0;e.alert=now+8
  }
  if(now>e.alert&&nearest>14){calm(e);e.next=now+4;return}

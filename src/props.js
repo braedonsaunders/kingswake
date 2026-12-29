@@ -74,7 +74,9 @@ const inHand=()=>{
 // The wool of one's own sleeve, in the dye one has chosen for the coat. The
 // leather and the cord on it stay as they are.
 const vat={value:new T.Vector4(0,0,0,0)},tint=new T.Color()
-export function dyeSleeve(v){if(v==null)vat.value.w=0;else{tint.setHex(v);vat.value.set(tint.r,tint.g,tint.b,1)}}
+let outfit,uniform
+export function armourDye(v){if(v!==uniform){uniform=v;dyeSleeve(outfit)}}
+export function dyeSleeve(v){outfit=v;v=uniform??v;if(v==null)vat.value.w=0;else{tint.setHex(v);vat.value.set(tint.r,tint.g,tint.b,1)}}
 let worn
 const sleeved=()=>{
  if(worn)return worn

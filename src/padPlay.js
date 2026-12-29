@@ -1,3 +1,4 @@
+import {melee,isThrown} from '../shared/weapons.js'
 import {isGun,armedTool,bayonet} from '../shared/arms.js'
 import './pad.css'
 import {pad,strike,cap,actions,layout,buttonNames} from './pad.js'
@@ -67,18 +68,19 @@ export function makePad(g,h){
   if(pad.hit('run'))running=!running
   if(L.d<.2)running=false
   Object.assign(out,{fwd:-L.y,right:L.x,run:running,jump:pad.down('jump'),guard:!glass&&(armed||spade)&&pad.down('guard'),dive:swim&&(pad.down('dodge')||pad.down('attack'))})
-  out.attack=!swim&&(tool==='bow'||isGun(tool)?pad.hit('attack'):pad.down('attack'))
+  out.attack=!swim&&(tool==='bow'||isGun(tool)||isThrown(tool)?pad.hit('attack'):pad.down('attack'))
   if(!armed&&!spade&&!swim){
    if(pad.hit('guard')){lifted=true;g.scope.set(true)}
   }
   if(lifted&&!pad.down('guard')){lifted=false;g.scope.set(false)}
   if(pad.hit('scope')){
-   if(!glass&&!swim&&(tool==='sword'||bayonet(p)))h.press('KeyX')
+   if(!glass&&!swim&&(melee(tool)||tool==='bow'||bayonet(p)))h.press('KeyX')
    else g.scope.set(!g.scope.on)
   }
   if(!swim&&pad.hit('dodge'))glass?g.scope.set(false):h.press('KeyV')
   if(pad.hit('interact'))h.press('KeyE')
-  for(const [k,d]of [['prev',-1],['next',1]])if(pad.hit(k))glass?g.scope.zoom(d):swim||h.cycle(d)
+  if(!swim&&!glass&&pad.held('prev')>195){pad.take('prev');g.quick.open('pad');return}
+  for(const [k,d]of [['prev',-1],['next',1]])if(k==='prev'&&!glass?pad.tap(k,195):pad.hit(k))glass?g.scope.zoom(d):swim||h.cycle(d)
   if(pad.hit('book'))h.press(p.justice?.level&&p.justice.pursuit?'KeyY':'KeyJ')
   if(pad.hit('menu'))glass?g.scope.set(false):h.press('Escape')
   if(pad.hit('food'))h.press(spade?'KeyR':'KeyQ')
@@ -182,10 +184,10 @@ export function makePad(g,h){
    const t=g.p?.tool,name=k=>buttonNames[pad.map[k]]
    const glass=g.scope.on
    a=hint(glass?[['LB RB','Zoom'],[name('interact'),'Pin it'],['B','Lower the glass']]:[
-    isGun(t)&&[name('attack'),'Load / fire'],bayonet(g.p)&&[name('scope'),'Thrust'],t==='sword'&&[name('scope'),'Heavy'],
-    (t==='bow'||isGun(t))&&[name('guard'),'Aim'],t==='bow'&&[name('attack'),'Shoot'],t==='sword'&&[name('guard'),'Guard'],t==='sword'&&[name('attack'),'Strike'],t==='sword'&&[name('dodge'),'Dodge'],
-    ...(t==='shovel'?[[name('attack'),'Dig'],[name('guard'),'Fill'],[name('food'),'Shape'],['Left Right','Size']]:[t!=='sword'&&!bayonet(g.p)&&[name('scope'),'Spyglass'],[name('map'),'Map'],[name('survey'),'Build'],[name('pack'),'Gear']]),
-    [name('prev')+' '+name('next'),'Tools'],[name('book'),'Lake Book'],['Wheel','More']])
+    t==='bow'&&[name('scope'),'Arrows'],isThrown(t)&&[name('attack'),'Use'],isGun(t)&&[name('attack'),'Load / fire'],bayonet(g.p)&&[name('scope'),'Thrust'],melee(t)&&[name('scope'),'Heavy'],
+    (t==='bow'||isGun(t))&&[name('guard'),'Aim'],t==='bow'&&[name('attack'),'Shoot'],melee(t)&&[name('guard'),'Guard'],melee(t)&&[name('attack'),'Strike'],melee(t)&&[name('dodge'),'Dodge'],
+    ...(t==='shovel'?[[name('attack'),'Dig'],[name('guard'),'Fill'],[name('food'),'Shape'],['Left Right','Size']]:[!melee(t)&&t!=='bow'&&!bayonet(g.p)&&[name('scope'),'Spyglass'],[name('map'),'Map'],[name('survey'),'Build'],[name('pack'),'Gear']]),
+    [name('prev'),'Hold for gear'],[name('book'),'Lake Book'],['Wheel','More']])
   }else if(at==='survey'&&!g.survey.first){
    const part=g.survey.house&&!g.survey.house.base
    a=hint([['A','Place'],['R3','On foot'],['X','Turn'],['Y',part?'Strip':'Trestles'],g.survey.trestle&&['Up Down','Height'],['LB RB','Plan'],['LT RT','Zoom'],['Left Right','Orbit'],['View','Plans'],['B','Done']])
@@ -205,6 +207,7 @@ export function makePad(g,h){
    if(pad.live&&pad.pressed){pad.clear();h.wake();g.opening.skip()}
    return
   }
+  if(g.quick.tick())return
   if(!pad.on)return
   if(pad.pressed)h.wake()
   const at=place()

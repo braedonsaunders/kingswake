@@ -1,0 +1,182 @@
+// Small objects left on shore. The server owns the flight, landing place,
+// time of impact and right to recover each one. A trap holds one catch.
+import {distance,structureCollision} from '../shared/rules.js'
+import {throwVelocity,trapSite,trap,thrown} from '../shared/weapons.js'
+import {arc,shelter} from '../shared/combat.js'
+import {herds,roam,awake,habitat,roomForAnimal} from '../shared/wildlife.js'
+import {isNight} from '../shared/talk.js'
+import {quarry} from '../shared/hunt.js'
+import {pay,reward} from './goods.js'
+import {holdTool} from '../shared/kit.js'
+import {DAY} from '../shared/holds.js'
+
+const {abs,hypot,max,min}=Math
+const catches={snare:['fox','hare','raccoon'],deadfall:['deer','wolf','bear']}
+const portable=k=>k==='throwknife'||k==='spear'
+const point=o=>({x:o.x,y:o.y,z:o.z})
+const dry=(a,q)=>!q.deck&&!q.row&&!q.aboard&&!q.swim&&a.t.height(q.x,q.z)>.02
+export function obscured(game,a,b){
+ const {time,fields}=game.w
+ if(!fields?.length)return false
+ const x=b.x-a.x,z=b.z-a.z
+ for(const f of fields){
+  if(f.k!=='smokepot'||time<f.land||time>=f.until)continue
+  const t=max(0,min(1,((f.x-a.x)*x+(f.z-a.z)*z)/(x*x+z*z||1)))
+  if(abs(f.y-a.y-(b.y-a.y)*t)<3.5&&hypot(f.x-a.x-x*t,f.z-a.z-z*t)<3.8)return true
+ }
+ return false
+}
+export function onFire(game,at,id){
+ const w=game.w
+ if(!w.fields)w.fields=[]
+ if(w.fields.length<300)w.fields.push({...point(at),id:++w.serial,by:id,k:'firepot',land:w.time,until:w.time+6})
+}
+function grounded(game,p,q){
+ const y=game.t.height(q.x,q.z)
+ if(y<.01||abs(y-p.y)>1.45||!roomForAnimal(game.w.builds,q.x,q.z))return false
+ return !game.w.builds.some(b=>b.done&&structureCollision(b,{...q,y},.15))
+}
+export function placeField(game,p,k,{obstacle,opponents,intercept}){
+ const {w}=game,now=w.time,world=game.world,hero=world.active.get(p.id)
+ const fail=t=>game.msg(t,'',p.id),kit=trap(k)
+ if(!dry(game,p))return fail('Stand on dry ground first.')
+ if(!hero||!(k==='spear'?p.gear.spear:p.goods[k]))return fail('You have none left.')
+ const fields=w.fields??=[]
+ if(fields.length>=260||fields.filter(f=>f.by===p.id).length>=32)return fail('Pick up one of your items first.')
+ let at,from,v,target,flight=0
+ if(kit){
+  at=trapSite(p);at.y=game.t.height(at.x,at.z)
+  if(!grounded(game,p,at)||obstacle(game,{...point(p),y:p.y+1.3},{...at,y:at.y+.28})||
+   fields.some(f=>distance(at,f)<1.4)||shelter(w,at))return fail('Set the trap on clear ground away from houses.')
+ }else{
+  from={...point(p),y:p.y+1.48};v=throwVelocity(k,p.yaw,p.pitch)
+  const targets=opponents(game,p).filter(e=>e.hp>0&&!e.contact&&!e.deck)
+  // Keep the closest contact, including banks, trunks and masonry.
+  let prev=from
+  for(let i=1;i<=60;i++){
+   flight=i*.05
+   const next=arc(from,v,flight)
+   let hit
+   for(const e of targets){
+    const c=intercept(prev,next,e)
+    if(c&&(!hit||c.u<hit.u)){hit=c;target=e.id}
+   }
+   const stop=obstacle(game,prev,hit||next)
+   if(stop||hit||next.y<=game.t.height(next.x,next.z)){
+    if(stop)target=null
+    at=point(stop||hit||next)
+    break
+   }
+   prev=next
+  }
+  if(!at||game.t.height(at.x,at.z)<.05){
+   if(portable(k))return fail('Aim at land so you can retrieve your weapon.')
+   return fail('Aim at dry land.')
+  }
+  at.y=game.t.height(at.x,at.z)
+ }
+ const grade=k==='spear'?+p.gear.spear:0
+ if(grade){delete p.gear.spear;holdTool(hero,'hands')}
+ else if(!pay(hero,{[k]:1}))return
+ else if(!hero.goods[k])holdTool(hero,'hands')
+ const land=now+flight
+ fields.push({...at,k,id:++w.serial,by:p.id,land,from,v,target,grade,start:now,
+  until:land+(k==='smokepot'?10:k==='firepot'?6:k==='grenade'?.95:0)})
+ game.cool.set(p.id,now+.8)
+ game.emit({type:'field',kind:kit?'set':'throw',id:p.id,k,at:point(p)})
+}
+export function takeField(world,p,id){
+ const a=world.marches,{w}=a,f=w.fields?.find(o=>o.id===id),q=p.travel
+ if(!q||p.down||p.hp<=0||!f||f.by!==p.id||f.land>w.time||!f.landed||distance(f,q)>3||abs(f.y-q.y)>2||
+    !portable(f.k)&&!trap(f.k)||q.deck||q.row)return
+ if(!a.clearTo(q,f))return world.msg('Move closer. Something is in the way.','',p.id)
+ if(f.catch){
+  reward(world,p,f.catch)
+  world.msg('Collected the catch. The trap is ready again.','success',p.id)
+  f.catch=null;f.ready=w.time+20
+  return
+ }
+ if(f.k==='spear')p.gear.spear=max(+p.gear.spear||0,f.grade)
+ else reward(world,p,{[f.k]:1})
+ w.fields.splice(w.fields.indexOf(f),1)
+ world.msg((f.k==='spear'?'Hunting spear':thrown[f.k].name)+' collected.','tools',p.id)
+}
+// Check trails even on an empty lake, on the same clock as waking and
+// sleep. A catch waits. Nobody has to come home in time.
+function checkTrail(game,f,now){
+ const {w,t}=game,accept=catches[f.k]
+ if(!accept||f.catch||f.ready>now)return
+ for(const h of herds(t,f.x,f.z,80)){
+  if(!accept.includes(h.kind)||!awake(h.kind,isNight(now)))continue
+  for(let k=0;k<h.n;k++){
+   const id=h.id+'/'+k
+   if(w.taken[id]>now)continue
+   const e=game.hunt.animals[id],at=e||roam(t,h,k,now)
+   if(distance(at,f)>(e?.flee>now||e?.target?2.2:1.8)||!habitat(t,h,at.x,at.z)||!roomForAnimal(w.builds,at.x,at.z))continue
+   const s=quarry[h.kind]
+   f.catch={...(s.food?{food:s.food}:{}),furs:s.furs}
+   f.animal=h.kind
+   w.taken[id]=now+DAY
+   delete game.hunt.animals[id];game.hunt.herds.delete(id);delete w.tracks[id]
+   game.msg('Your '+thrown[f.k].name.toLowerCase()+' caught a '+h.kind+'.','success',f.by)
+   return
+  }
+ }
+}
+export function tickField(game){
+ const {w}=game,now=w.time
+ if(!w.fields?.length)return
+ const every=Math.round(now*10)%10===0
+ const targets=[...w.enemies.filter(e=>e.wild&&!e.deck),...Object.values(game.hunt.animals)]
+ const strike=(e,f,n)=>{
+  const p=game.active.get(f.by)
+  if(e.hp<=0||!p||p.down||game.away(p)||distance(e,p)>100)return
+  game.hit(e,p,n,'pierce',{...point(e),y:e.y+.76})
+ }
+ const emit=(kind,f)=>game.emit({type:'field',kind,k:f.k,at:point(f),id:f.by})
+ for(const f of w.fields){
+  if(now<f.land)continue
+  const first=!f.landed
+  f.landed=true
+  if(portable(f.k)){
+   if(first){
+    const e=targets.find(o=>o.id===f.target&&distance(o,f)<1.6)
+    if(e)strike(e,f,f.k==='spear'?46+8*(f.grade-1):32)
+    emit('land',f)
+   }
+   continue
+  }
+  if(trap(f.k)){
+   if(f.catch||f.ready>now)continue
+   if(Math.round(now*10)%10===f.id%10||first)checkTrail(game,f,now)
+   if(f.catch||f.k==='snare')continue
+   const e=targets.find(o=>!o.beast&&o.hp>0&&distance(o,f)<1.25&&abs(o.y-f.y)<1.7)
+   if(!e)continue
+   if(f.k==='tripbell'){
+    f.ready=now+12
+    game.msg('An enemy crossed your alarm line.','bell-ship',f.by)
+    emit('alarm',f)
+   }else{
+    e.stun=now+(f.k==='deadfall'?4:1.8);e.open=e.stun;e.wind=0;e.next=e.stun+.54
+    strike(e,f,f.k==='deadfall'?35:22)
+    f.spent=true;emit('spring',f)
+   }
+   continue
+  }
+  if(first)emit('land',f)
+  if(f.k==='grenade'&&now<f.until)continue
+  if(f.k==='smokepot'){if(now>=f.until)f.spent=true;continue}
+  const blast=f.k==='grenade'
+  if(!blast&&now>=f.until){f.spent=true;continue}
+  if(!blast&&!first&&!every)continue
+  if(blast){emit('burst',f);f.spent=true}
+  for(const e of targets){
+   if(e.hp<=0||e.contact)continue
+   const d=distance(e,f)
+   if(d>(blast?4.8:e.beast?8:2.55)||abs(e.y-f.y)>2.8||!game.clearTo(f,e))continue
+   if(!blast&&e.beast){game.frighten(e,f);continue}
+   strike(e,f,blast?Math.ceil(75*(1-d/5.3)):9)
+  }
+ }
+ w.fields=w.fields.filter(f=>!f.spent)
+}

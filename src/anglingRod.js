@@ -128,12 +128,12 @@ function gauntlets(scene,arm){
   a.hand.scale.x=e;a.hand.rotation.y=e*cock;fist.add(a.hand);small.add(a.sleeve)
   return {e,a,fist,heel:a.heel.clone().applyAxisAngle(up,cock).multiply(v(e,1,1))}
  }),heel=v(),in_=v(),back=v(),over=v(),frame=new T.Matrix4()
- function put({e,a,fist,heel:h},x,y,z,coat){heel.copy(h).applyQuaternion(fist.quaternion).add(fist.position);a.reach(a.sleeve,heel,x,y,z,fist.quaternion,e,1.15);if(a.plates)a.plates.visible=coat}
+ function put({e,a,fist,heel:h},x,y,z,wearer){heel.copy(h).applyQuaternion(fist.quaternion).add(fist.position);a.reach(a.sleeve,heel,x,y,z,fist.quaternion,e,1.15);a.dress?.(wearer)}
  return {
   // Round the haft of the rod, whichever way it points.
-  hold(angle,coat){const r=both[0];r.fist.position.copy(angle.position).multiplyScalar(10);r.fist.quaternion.copy(angle.quaternion);r.fist.translateY(-.3);put(r,r.fist.position.x+2.1,-5.6,-.7,coat)},
+  hold(angle,wearer){const r=both[0];r.fist.position.copy(angle.position).multiplyScalar(10);r.fist.quaternion.copy(angle.quaternion);r.fist.translateY(-.3);put(r,r.fist.position.x+2.1,-5.6,-.7,wearer)},
   // On the knob of the reel, going round with it.
-  wind(at,axis,coat){const l=both[1];in_.copy(axis);back.set(-.35,-.75,1);back.addScaledVector(in_,-back.dot(in_)).normalize();over.crossVectors(in_,back);l.fist.quaternion.setFromRotationMatrix(frame.makeBasis(over,in_,back));l.fist.position.copy(at).multiplyScalar(10);put(l,l.fist.position.x-2.3,-7.2,-2.6,coat)},
+  wind(at,axis,wearer){const l=both[1];in_.copy(axis);back.set(-.35,-.75,1);back.addScaledVector(in_,-back.dot(in_)).normalize();over.crossVectors(in_,back);l.fist.quaternion.setFromRotationMatrix(frame.makeBasis(over,in_,back));l.fist.position.copy(at).multiplyScalar(10);put(l,l.fist.position.x-2.3,-7.2,-2.6,wearer)},
   show(l){both[1].fist.visible=both[1].a.sleeve.visible=l}
  }
 }
@@ -184,7 +184,7 @@ function newRod(scene,level,own){
  }
  const leader=cord(scene,32,0xf7ead0),tip=v(),end=v(),tow=v(),knob=v(),axis=v()
  let bend=0,lift=0,net=0,cast=0,rotation=0
- function update(m,t,dt,aspect,projected,coat){
+ function update(m,t,dt,aspect,projected,wearer){
   const f=m.f,playing=m.phase==='fight',landing=m.phase==='net'
   const age=(m.now-m.transition)*.001
   const tension=playing?f.tension:landing?.65:0
@@ -222,8 +222,8 @@ function newRod(scene,level,own){
   angle.updateMatrixWorld(true)
   // The hands may have been set down in front of an eye far out on the lake.
   scene.worldToLocal(handle.getWorldPosition(knob))
-  own.hold(angle,coat);own.show(playing||landing)
-  knob.y-=.29*(1-Math.max(lift,net));own.wind(knob,axis.set(1,0,0).applyQuaternion(drum.parent.quaternion).applyQuaternion(angle.quaternion),coat)
+  own.hold(angle,wearer);own.show(playing||landing)
+  knob.y-=.29*(1-Math.max(lift,net));own.wind(knob,axis.set(1,0,0).applyQuaternion(drum.parent.quaternion).applyQuaternion(angle.quaternion),wearer)
   scene.worldToLocal(tip.applyMatrix4(base.matrixWorld))
   const free=!projected||!Number.isFinite(projected.x+projected.y)||['ready','wind','lost'].includes(m.phase)
   if(free)end.set(tip.x+.042*sin(t*2),tip.y-.47,tip.z+.08)
@@ -258,7 +258,7 @@ export function makeRod(arm){
   }
   const rod=rods.get(m.level),{camera}=rod
   if(camera.aspect!==aspect){camera.aspect=aspect;camera.updateProjectionMatrix()}
-  rod.update(m,g.clock,dt,aspect,projected,!!g.p.gear?.coat)
+  rod.update(m,g.clock,dt,aspect,projected,g.p)
   return {scene,camera,unit:1}
  }
 }

@@ -13,7 +13,7 @@ test('swim arms share geometry, keep armour and alternate at speed',()=>{
   return arm
  })
  const state={phase:0,pace:1,depth:0,forward:1}
- const game={clock:0,p:{gear:{coat:true}},swimmer:state}
+ const game={clock:0,p:{gear:{plates:1},worn:{hands:'plates'}},swimmer:state}
  function frame(){
   game.clock+=1/60
   swim.update(1/60,game,16/9)
@@ -32,7 +32,7 @@ test('swim arms share geometry, keep armour and alternate at speed',()=>{
  assert.ok(Math.abs(a.hand.position.z-b.hand.position.z)>2)
  state.submerged=true
  state.depth=3
- game.p.gear.coat=false
+ game.p.worn.hands=null
  frame()
  assert.ok(!a.plates.visible&&!b.plates.visible)
  for(const {hand,sleeve,heel:cuff} of arms){
@@ -57,4 +57,28 @@ test('remote swimmers hold their head above water and put tools away on both sho
   update(t+=.02,0,0,false,{tool:'axe'})
   assert.ok(group.getObjectByName('axe').visible)
  }
+})
+
+test('armour changes follow equipped pieces across every grip, even with the whole set packed',()=>{
+ const hands=makeHands(),a=hands.arm('grip')
+ const p={worn:{},gear:{coat:1,plates:1,quiltMitts:1,hideGloves:1,furMitts:1,targe:1,heater:1}}
+ a.dress(p)
+ assert.equal(a.plates.visible,false)
+ assert.ok(!a.sleeve.rings)
+ for(const [key,kind] of [['quiltMitts','quilt'],['hideGloves','hide'],['furMitts','fur'],['plates','mail']]){
+  p.worn={hands:key,body:'coat'}
+  a.dress(p)
+  assert.equal(a.plates.visible,kind==='mail')
+  assert.equal(a.sleeve.rings.name,'cuff-mail')
+  if(kind!=='mail')assert.equal(a.sleeve.cuff.name,'cuff-'+kind)
+ }
+ for(const shield of ['targe','heater']){
+  p.worn.shield=shield
+  hands.update(1/60,1,'sword',0,0,1.7,{p})
+  const view=hands.scene.getObjectByName(shield)
+  assert.ok(view?.parent.visible)
+ }
+ p.worn={}
+ a.dress(p)
+ assert.ok(!a.plates.visible&&!a.sleeve.rings&&!a.sleeve.cuff)
 })

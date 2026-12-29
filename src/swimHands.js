@@ -180,7 +180,7 @@ export function makeSwimHands(swimArm){
   const pull=drive*(1-.69*back)
   drops.update(max(elapsed,dt),day)
   for(const arm of arms){
-   const {hand,sleeve,plates,side,reach,heel:cuff}=arm
+   const {hand,sleeve,side,reach,heel:cuff}=arm
    const cycle=phase+(side===1?.015+.485*fast:0)
    sample(cycle,pose)
    const [x,y,z,pitch,yaw,roll]=pose
@@ -204,7 +204,7 @@ export function makeSwimHands(swimArm){
    heel.copy(cuff).applyQuaternion(hand.quaternion).add(hand.position)
    reach(sleeve,heel,width*(4.1+.28*sweep),-3.38+.21*dive+.7*recover,-1.72)
    sleeve.rotateY(-.72+roll*.32*pull)
-   plates.visible=!!game.p.gear?.coat
+   arm.dress?.(game.p)
    const caught=smoothstep(sweep,.58,.98)
    drops.emit(arm,min(.08,dt),5+drive*(8+61*caught+24*recover),submerged)
   }

@@ -17,7 +17,7 @@ export function makeArmful(arm,shared){
   for(const {e,a,fist,heel:h} of arms){
    fist.position.set(x+e*3.5,y+1.35+.1*e,-5.5);fist.rotation.set(-.9,e*-.35,e*.5,'YXZ')
    heel.copy(h).applyQuaternion(fist.quaternion).add(fist.position);a.reach(a.sleeve,heel,e*5.2,-6.8,.6,fist.quaternion,e,1.15)
-   if(a.plates)a.plates.visible=!!game.p.gear?.coat
+   a.dress?.(game.p)
   }
  }
  return {scene,camera,update}

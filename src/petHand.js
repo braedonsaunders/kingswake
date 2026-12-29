@@ -13,7 +13,7 @@ export function makePetHand(swimArm){
   arm.hand.rotation.set(-.32+.10*back,.52,PI/2-.12-.10*lift,'YXZ')
   heel.copy(arm.heel).applyQuaternion(arm.hand.quaternion).add(arm.hand.position)
   arm.reach(arm.sleeve,heel,4.4,-4.2,-1.2)
-  if(arm.plates)arm.plates.visible=!!game.p.gear?.coat
+  arm.dress?.(game.p)
  }
  return {scene,camera,update}
 }

@@ -1,3 +1,5 @@
+import {arms as fieldArms,isThrown,trap} from '../shared/weapons.js'
+import {weaponHand} from './armsHands.js'
 import {isGun,bayonet} from '../shared/arms.js'
 import {wornOf,shieldOut} from '../shared/armour.js'
 import {fighters} from '../shared/combat.js'
@@ -906,7 +908,7 @@ function pattern(kind) {
 // are shared even when two co-op players equip different tools.
 const fittings = new Map();
 const arms={falchion:{raider:true},claymore:{captain:true},broadsword:{}};
-function fitting(name) {
+export function fitting(name) {
   if (!fittings.has(name)) {
     const m = new Tailor({base:0});
     m.bind('base');
@@ -1370,10 +1372,11 @@ export function makePerson(kind, as, aboard, carries) {
     }
     const hasBow=o.archer&&!close||o.player&&tool==='bow';
     const sword=o.player&&['steel','sword'].includes(tool);
-    const twoHands=o.player&&(tool==='drill'||tool==='shovel');
+    const long=o.player&&(tool==='spear'||tool==='maul'),field=o.player&&(Object.hasOwn(fieldArms,tool)||isThrown(tool));
+    const twoHands=long||o.player&&(tool==='drill'||tool==='shovel');
     if(knife)knife.visible=!gun&&!!(o.bandit||close);
     if(close)grasp(-1,1);
-    if(o.player)harnessed(actor,!!sword);
+    if(o.player)harnessed(actor,!!sword||!long&&Object.hasOwn(fieldArms,tool));
     if(!hasBow&&bow)bow(false);
     if(o.player){
       for(const s of sides){
@@ -1384,7 +1387,9 @@ export function makePerson(kind, as, aboard, carries) {
       if(unarmed&&held){right.remove(held);held=null;}
       if(held?.name!==tool&&!hasBow&&!gun&&!unarmed){
         if(held)right.remove(held);
-        held=fitting(tool);right.add(held);held.position.y=-.07;
+        held=field?weaponHand(tool):fitting(tool);held.name=tool;
+        if(trap(tool))held.scale.setScalar(.34);
+        right.add(held);held.position.y=-.07;
       }
       if(held)held.visible=!hasBow&&!gun;
     }
@@ -1698,7 +1703,7 @@ export function makePerson(kind, as, aboard, carries) {
       if(tool==='lantern'){
         palm.set(-.39,1.19+.24*busy,-.39-.13*busy);
         direction.set(.05,.05*sin(step)*walk,-1);
-      }else if(crank||spade){
+      }else if(crank||spade||long){
         const stroke=crank?smoothstep(attack,0,.31)*(1-smoothstep(attack,.72,1)):cut;
         const angle=lerp(crank?-.16:.36,pitch,stroke);
         palm.set(-.061-.07*wind,1.24+.13*wind+.23*sin(pitch)*stroke,-.29-.12*stroke);
@@ -1712,9 +1717,9 @@ export function makePerson(kind, as, aboard, carries) {
         direction.lerp(key.set(.22,sin(pitch-.24),-cos(pitch-.24)),cut);
       }
       palm.y+=.021*breath+.066*walk*stride;
-      if(crank||spade){
+      if(crank||spade||long){
         toolRotation.setFromUnitVectors(forwardAxis,direction.normalize()).multiply(held.quaternion);
-        key.set(crank?.12:0,0,crank?-.175:-.24+.11*cut).applyQuaternion(toolRotation);
+        key.set(crank?.12:0,0,long?(tool==='spear'?-.395:-.272):crank?-.175:-.24+.11*cut).applyQuaternion(toolRotation);
         // The haft is rigid. Project its two grips into both reach spheres
         // before rotating either arm so the far hand never drops the tool.
         for(let i=0;i<3;i++){

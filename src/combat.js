@@ -1,3 +1,6 @@
+import {fieldView} from './field.js'
+import {weaponHand} from './armsHands.js'
+import {isThrown,melee,ammo,arrowName,trap,thrown} from '../shared/weapons.js'
 import {attacks,bodyHeight,quarry,threats} from '../shared/hunt.js'
 import {pad} from './pad.js'
 import {blows as tells} from '../shared/combat.js'
@@ -117,7 +120,7 @@ const mailed=/captain|vanguard|outrider|guard/
 function course(game,m){
   const p=m.id===game.p.id?game.p:game.players?.map(q=>q.travel?{...q,...q.travel}:q).find(q=>q.id===m.id)||game.p
   const from=m.pos||p,dx=m.at.x-from.x,dz=m.at.z-from.z,d=Math.hypot(dx,dz)||1
-  const side=p.tool==='sword'&&!['smash','head','pierce'].includes(m.kind)?p.chain===2?1:p.chain===3?0:-1:0
+  const side=melee(p.tool)&&!['smash','head','pierce'].includes(m.kind)?p.chain===2?1:p.chain===3?0:-1:0
   const x=dx/d+cos(p.yaw||0)*side*.62,z=dz/d+sin(p.yaw||0)*side*.62,l=Math.hypot(x,z)||1
   return {x:x/l,z:z/l,side,p}
 }
@@ -244,6 +247,7 @@ function effects(scene,game) {
   const rnd=()=>Math.random()-.5
   const puff=(kind,x,y,z,v,tint,size,time,o={})=>dust.length<90&&dust.push({kind,x,y,z,vx:v[0],vy:v[1],vz:v[2],tint,size,time,age:0,seed:Math.random(),alpha:1,grow:1.6,drag:3,...o})
   // Earth and leaf mould knocked up by something heavy.
+  const fields=fieldView(scene,game,puff)
   function dirt(x,y,z,k=1){
     for(let i=0;i<4;i++)puff(SMOKE,x+rnd()*.7,y+.1,z+rnd()*.7,[rnd()*1.6*k,.35+.4*Math.random(),rnd()*1.6*k],[.52,.43,.32],.2+.16*k,.9+.5*Math.random(),{alpha:.3,grow:2.2})
   }
@@ -270,6 +274,13 @@ function effects(scene,game) {
   }
   function purse(o,n){for(let i=0;i<n;i++)coins.push({p:V(o.x,o.y,o.z),v:V(rnd()*2.4,2.6+Math.random()*1.4,rnd()*2.4),age:-i*.05,worth:!i,spin:Math.random()*9});if(coins.length>24)coins.splice(0,coins.length-24)}
   function event(m){
+    if(m.kind==='burst'){
+      if(game.reduceCombat||distance(game.p,m.at)>62)return
+      const {x,y,z}=m.at
+      flash({...m.at,y:y+.4},3,true)
+      for(let i=0;i<16;i++)puff(SMOKE,x,y+.4,z,[rnd()*11,Math.random()*6,rnd()*11],[.4,.36,.31],1.25,1.35,{alpha:.63,grow:2})
+      return
+    }
     if(m.kind==='report'){
       if(game.reduceCombat||distance(game.p,m.at)>48)return
       const r=m.gun==='pistol'?.74:1.31,h=m.yaw,v=m.pitch
@@ -283,7 +294,8 @@ function effects(scene,game) {
       return
     }
     if(m.kind==='arrow'){
-      const object=arrow.clone()
+      const object=ammo[m.arrow]?new T.Group():arrow.clone()
+      if(ammo[m.arrow]){const shaft=weaponHand(m.arrow);shaft.rotation.x=PI/2;object.add(shaft)}
       scene.add(object)
       arrows.set(m.shot,{object,...m,t:0})
     }else if(m.kind==='stick'){
@@ -325,6 +337,7 @@ function effects(scene,game) {
   }
   const warned=new Map(),tip=V(),hilt=V()
   function update(dt){
+    fields(dt)
     for(const [id,a] of arrows){
       if(a.embedded!=null){
         a.embedded-=dt
@@ -454,7 +467,7 @@ function combatHUD(game) {
     const cx=innerWidth/2,cy=innerHeight/2
     const hit=clock-(feedback?.time??-20)
     const near=w.enemies.concat(threats(w),Object.values(w.tracks||{}).filter(e=>!e.target&&e.hp>0&&e.hp<quarry[e.kind].hp)).filter(e=>distance(e,p)<18&&e.hp>0&&!e.calm)
-    const shown=game.mode==='play'&&(tally.length||p.stamina<100||near.length||isGun(p.tool)||p.tool==='bow'||hit<.73||incoming)
+    const shown=game.mode==='play'&&(tally.length||p.stamina<100||near.length||isGun(p.tool)||isThrown(p.tool)||p.tool==='bow'||hit<.73||incoming)
     canvas.hidden=!shown
     if(!shown)return
     const ratio=min(devicePixelRatio,1.5)
@@ -498,7 +511,7 @@ function combatHUD(game) {
       if(remaining>=deadline)return
       deadline=remaining
       const label=(attacks[move]?.label||tells[move]?.[4]||'').toUpperCase()
-      warning={label:move==='shot'||p.tool!=='sword'?label+' · DODGE':p.stamina<costs.block?'STEP CLEAR':timed?(label?label+' · ':'')+'PARRY':label,color}
+      warning={label:move==='shot'||!melee(p.tool)?label+' · DODGE':p.stamina<costs.block?'STEP CLEAR':timed?(label?label+' · ':'')+'PARRY':label,color}
     }
     if(incoming)warn(incoming.pos,incoming.remain,'arrow',69,1-clamp(incoming.remain,0,1))
     near.sort((a,b)=>distance(a,p)-distance(b,p))
@@ -543,7 +556,7 @@ function combatHUD(game) {
       // Leave clear air around the floating hit result.
       for(const box of boxes)if(Math.abs(box.x-cx)<98&&Math.abs(box.y-cy+79)<37)box.conflict=true
     }
-    if(p.stamina<100||near.length&&(p.tool==='sword'||p.tool==='bow')){
+    if(p.stamina<100||near.length&&(melee(p.tool)||p.tool==='bow')){
       const y=Math.round(cy*1.53),width=122
       const stamina=p.stamina??100
       ctx.fillStyle='#080b0bb0';ctx.fillRect(cx-width/2-2,y-2,width+4,8)
@@ -552,10 +565,10 @@ function combatHUD(game) {
       for(let i=1;i<=3;i++){
         ctx.fillStyle='#101813';ctx.fillRect(cx-width/2+i*width*.25,y,2,4)
       }
-      if(p.tool==='sword'&&p.guard&&p.skills?.fighting>=2){
+      if(melee(p.tool)&&p.guard&&p.skills?.fighting>=2){
         const delay=(p.bashAt??-5)+2.3-t
         text(delay>0?'BASH  '+delay.toFixed(1):stamina>=costs.bash?'BASH READY':'RECOVER',cx,y-6,ivory,13)
-      }else if(p.tool==='sword'&&p.chain&&p.cutAt+chainWindow>t){
+      }else if(melee(p.tool)&&p.chain&&p.cutAt+chainWindow>t){
         ctx.globalAlpha=1-smoothstep(t-p.cutAt,.69,chainWindow)
         for(let i=0;i<3;i++){
           const x=cx-17+i*17
@@ -582,7 +595,13 @@ function combatHUD(game) {
         for(let i=0;i<4;i++)arc(radius,i*PI/2-.16,i*PI/2+.16,charge>.95?accent:ivory,2)
       }
     }
+    if(!game.quick?.active&&isThrown(p.tool)&&!game.swim){
+      const hint=trap(p.tool)?'Set':'Throw'
+      text((pad.live?'RT':'Click')+' · '+hint+' '+thrown[p.tool].name.toLowerCase()+'  × '+p.goods[p.tool],cx,cy+94,ivory)
+    }
     if(p.tool==='bow'&&!game.swim){
+      const k=p.arrowKind||'plain'
+      if(!game.quick?.active&&(!charge||k!=='plain'))text((pad.live?'R3':'X')+' · '+arrowName(k)+' arrows  '+(k==='plain'?'∞':p.goods[k]),cx,cy+98,ivory)
       const settled=charge>=1
       const radius=8+9*(1-charge)
       for(let i=0;i<4;i++){
@@ -698,6 +717,7 @@ export function makeCombat(scene,game) {
     }
   }
   function event(m){
+    if(m.kind==='burst')return fx.event(m)
     if(m.kind==='report'){
       const local=m.id===game.p.id
       game.sound?.emit?.(guns[m.gun].sound,{at:local?undefined:m.at})

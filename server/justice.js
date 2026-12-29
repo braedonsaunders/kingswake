@@ -1,3 +1,5 @@
+import {melee} from '../shared/weapons.js'
+import {soak,blockShare,blockWidth} from '../shared/armour.js'
 import {isGun} from '../shared/arms.js'
 import {pay as debit} from './goods.js'
 import {rounds} from '../shared/rounds.js'
@@ -384,8 +386,8 @@ function duel(w,post,g,p,now){
  if((shot?distance(g,q)>20||hypot(q.x-g.aimX,q.z-g.aimZ)>.72:distance(g,q)>2.54)||abs(q.y-g.y)>1.65||!clear(post.d,g,q)||
   cos(g.angle-facing(g,q))<.46)return event('miss')
  if(s?.evadeUntil>now){g.open=now+.7;return event('evade')}
- const block=!shot&&p.tool==='sword'&&p.guard&&s?.guard&&now-s.last>.32&&
-  p.stamina>=costs.block&&cos(q.yaw+facing(q,g))>.12
+ const block=!shot&&melee(p.tool)&&p.guard&&s?.guard&&now-s.last>.32&&
+  p.stamina>=costs.block*blockShare(p)&&cos(q.yaw+facing(q,g))>.12-blockWidth(p)
  if(block&&now-s.guardAt<=parryWindow){
   s.guardAt=-10;p.stamina=min(100,p.stamina+14)
   g.open=g.stun=now+1.25
@@ -393,10 +395,10 @@ function duel(w,post,g,p,now){
  }
  const hard=g.move==='crush'||g.move==='shove'
  if(block){
-  p.stamina=max(0,p.stamina-(hard?costs.crush:costs.block));s.rest=now+.74
+  p.stamina=max(0,p.stamina-(hard?costs.crush:costs.block)*blockShare(p));s.rest=now+.74
   if(!hard)return event('block')
  }
- const damage=Math.ceil((hard?21:14)*(block?.4:1)*(p.gear.coat?.5:1))
+ const damage=Math.ceil((hard?21:14)*(block?.4:1)*soak(p,shot?'shot':hard?'blunt':'cut'))
  // A watchman's last hit subdues the offender. It never fires the death
  // or raid rescue path, moves their ship, or awards loot to anyone.
  const n=min(max(0,p.hp-1),damage)

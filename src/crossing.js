@@ -1,3 +1,4 @@
+import {trap,thrown} from '../shared/weapons.js'
 import {armedTool} from '../shared/arms.js'
 import {burden,pileDistance,carried,chestSize,nearby} from '../shared/goods.js'
 import {shore as empty} from '../shared/firstLight.js'
@@ -179,6 +180,8 @@ export async function crossing(g,view,api){
    if(aboard)return boardingOffer('')
    const packet=g.hail?.near();return packet?{soft:true,text:g.hail.verb(packet),go:()=>g.hail.hail(packet)}:out
   }
+  const field=g.w.province.fields?.filter(o=>o.by===g.p.id&&o.landed&&(trap(o.k)||o.k==='throwknife'||o.k==='spear')&&distance(o,q)<2.9&&Math.abs(q.y-o.y)<1.86).sort((a,b)=>distance(a,q)-distance(b,q))[0]
+  if(field)return {focus:true,text:field.catch?'Collect catch':field.k==='spear'?'Pick up hunting spear':'Pick up '+thrown[field.k].name.toLowerCase(),go:()=>send('field',{op:'take',id:field.id})}
   const beast=g.callers.at()
   if(beast)return {text:g.callers.label(beast),go:()=>g.callers.use()}
   const grubb=g.raids.at()

@@ -57,6 +57,7 @@ export function bindSlot(p,k,index){
  return true
 }
 export function needs(w,p,k){
+ if(supplies[k]?.station)return supplies[k].station
  if(k==='wedge'&&p.skills.mining<1)return 'Requires mining 1'
  if(k==='oil'&&!built(w,'cottage'))return 'Requires a hearth hall'
  if(!afford(suppliesAt(w,p),supplies[k].cost))return 'Insufficient supplies'

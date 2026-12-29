@@ -41,7 +41,7 @@ test('a bear commits to a rush, a slam and a swiping paw',()=>{
  assert.equal(p.hp,71)
  until(()=>e.wind);assert.equal(e.move,'maul')
  until(()=>!e.wind)
- assert.equal(p.hp,32)
+ assert.ok(p.ills.bleeding>0&&p.hp<32&&p.hp>26)
  until(()=>e.wind);assert.equal(e.move,'swipe')
  until(()=>!e.wind)
  assert.deepEqual(log.filter(m=>m.kind==='hurt').map(m=>m.n),[29,39,21])

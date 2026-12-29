@@ -1,4 +1,3 @@
-import {gunGoods} from '../shared/arms.js'
 // A player has a purse and a pack. Stores, holds and unclaimed rewards use
 // the same transactions. An account never comes from a network message.
 import {settle as layoutFor,sorted,lift,place,arrange,square} from '../shared/slots.js'
@@ -16,12 +15,12 @@ export function canBuild(w,p,b){
 export const emptyGoods=()=>Object.fromEntries(cargoKeys.map(k=>[k,0]))
 export const newStore=()=>({...emptyGoods(),gold:0})
 export const newPockets=()=>({gold:0,goods:{...emptyGoods(),food:4},held:emptyGoods(),parts:{},stores:{}})
-export const validGoods=o=>!!o&&cargoKeys.every(k=>
- (Object.hasOwn(gunGoods,k)&&!Object.hasOwn(o,k))||(Number.isSafeInteger(o[k])&&o[k]>=0))
+export const validGoods=o=>!!o&&typeof o==='object'&&!Array.isArray(o)&&cargoKeys.every(k=>
+ !Object.hasOwn(o,k)||(Number.isSafeInteger(o[k])&&o[k]>=0))
 // Existing lakes have no balances yet for the new trade goods. Routes and
 // inventory transfers both do arithmetic directly on these balances.
 export function fillBalances(people,v){
- const fill=o=>{if(o)for(const k in gunGoods)o[k]??=0}
+ const fill=o=>{if(o)for(const k of cargoKeys)o[k]??=0}
  for(const p of Object.values(people)){
   fill(p.goods);fill(p.held);fill(p.ship?.goods);fill(p.own?.goods)
  }

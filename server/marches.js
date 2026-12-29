@@ -1,3 +1,5 @@
+import {tickField} from './field.js'
+import {bolt} from './hunt.js'
 import {initHunt,leaveHunt} from './hunt.js'
 import {pay,give,reward} from './goods.js'
 import {initJustice,leaveJustice,prepareJustice,finishJustice,brandish,justiceEvent} from './justice.js'
@@ -20,7 +22,7 @@ import {doorway} from '../shared/foundation.js'
 
 // Gear, injuries, timing and progression belong to the person. The pose is
 // where they stand on the lake, and that is what collides and takes hits.
-const linked=['id','name','hp','guard','aim','tool','gear','skills','perks','stamina','keeps','bashAt','cutAt','dodgeAt','chain','workshop','loaded','reload','gunAt','thrustAt','spar','challenge','stagger','exposed','heavyAt','worn','chill','ills','fed','tune','tuneEnd','goods','down']
+const linked=['id','name','hp','guard','aim','tool','gear','arrowKind','guards','skills','perks','stamina','keeps','bashAt','cutAt','dodgeAt','chain','workshop','loaded','reload','gunAt','thrustAt','spar','challenge','stagger','exposed','heavyAt','worn','chill','ills','fed','tune','tuneEnd','goods','down']
 function avatar(p){
  const q=p.travel
  if(!Object.hasOwn(q,'skills')){
@@ -36,7 +38,8 @@ export function initMarches(world){
   serial:{get:()=>w.serial,set:value=>{w.serial=value},configurable:true},
  })
  const area=world.marches={
-  w:v,t:atlas,nodes:[],active:new Map(),cool:world.cool,
+  world,w:v,t:atlas,nodes:[],active:new Map(),cool:world.cool,
+  frighten:(e,f)=>bolt(e,f,w.time),
   harvest:(q,bundle)=>reward(world,world.active.get(q.id),bundle),
   load:q=>pay(world.active.get(q.id),{powder:1,shot:1}),
   away:q=>world.still.has(q.id)||!world.active.has(q.id),
@@ -123,6 +126,7 @@ export function tickMarches(world){
   if(p.travel&&!p.flight)area.active.set(p.id,avatar(p))
   else leaveRoad(world,p)
  }
+ tickField(area)
  prepareJustice(world)
  if(!area.active.size)return finishJustice(world)
  // Only a small neighbourhood can intercept a shot in one simulation

@@ -1,3 +1,4 @@
+import {takeField} from './field.js'
 import {armedTool} from '../shared/arms.js'
 import {livestockAction} from './livestock.js'
 import {marketAction} from './market.js'
@@ -177,6 +178,7 @@ export class World{
   if(a.type==='joinery')return joineryAction(this,p,a)
   if(a.type==='angling')return anglingAction(this,p,a)
   if(a.type==='realm')return realmAction(this,p,a)
+  if(a.type==='field'&&a.op==='take')return takeField(this,p,a.id)
   if(a.type==='combat'&&p.travel)return marchAction(this,p,a)
   if(a.type==='expedition'||a.type==='navy'&&a.op==='depart'){
    if(a.type==='navy')a={op:'cast',rev:a.rev}

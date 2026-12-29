@@ -47,9 +47,14 @@ export function beast(kind){
  material.defines={...material.defines,KW_PACKED:1}
  if(manners[kind]&&!['beaver','otter','turtle'].includes(kind)){
   material.onBeforeCompile=shader=>{
+   // The very dark undercoat picks up blue sky even on the shadow side.
+   // Keep the nap warm and the reflected light diffuse.
+   if(kind==='bear')shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>',`
+    outgoingLight=mix(outgoingLight,dot(outgoingLight,vec3(.299,.587,.114))*vec3(1.22,.86,.62),.84);
+    #include <opaque_fragment>`)
    shader.fragmentShader=shader.fragmentShader.replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nroughnessFactor=max(.75,roughnessFactor);')
   }
-  material.customProgramCacheKey=()=>'fur'
+  material.customProgramCacheKey=()=>kind==='bear'?'bear-coat':'fur'
  }
  p={material,ready:false,waiting:[],levels:book[kind].lods.map(()=>{const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(new Float32Array(9),3));g.boundingSphere=new T.Sphere(new T.Vector3(0,1,0),2);return g})}
  kinds.set(kind,p)

@@ -1,3 +1,9 @@
+import {arms,melee,trap,isThrown,isAmmo} from '../shared/weapons.js'
+import {shieldOut,wornOf} from '../shared/armour.js'
+import {weaponHand,poseWeapon} from './armsHands.js'
+import {dressArm} from './cuffs.js'
+import {fitting} from './people.js'
+const carried=k=>Object.hasOwn(arms,k)||isThrown(k)
 import {isGun} from '../shared/arms.js'
 import {firearm,presentGun} from './firearms.js'
 import * as THREE from 'three';
@@ -354,6 +360,10 @@ function bladeWake(scene) {
 }
 
 function assemble(kind,mats) {
+  if(carried(kind)){
+    const group=weaponHand(kind);group.scale.setScalar(trap(kind)?3.4:10);
+    return {group};
+  }
   if(isGun(kind))return firearm(kind);
   if(kind==='hands')return {group:new THREE.Group()};
   const p = new Part(mats);
@@ -371,6 +381,9 @@ function assemble(kind,mats) {
 // Inspection and inventory previews use the same bindings, tool heads and
 // finishes as the view model. The caller owns the group's GPU resources.
 export function makeTool(kind,gear={}) {
+  if(carried(kind)||isAmmo(kind)||kind==='plain'){
+    const model=weaponHand(kind);model.scale.setScalar(10);const root=new THREE.Group();root.add(model);return root;
+  }
   if(kind==='steel') {kind='sword';gear={...gear,steel:true}}
   if(isGun(kind)){
     const model=firearm(kind);
@@ -404,8 +417,8 @@ export function makeHands() {
   const otherPlates=plates.clone(),trace=bladeWake(scene),pivot=V();
   arm.add(plates);support.add(otherPlates);
   left.scale.x=-1;left.rotation.y=-cock;
-  const shield=buckler(),shieldGrip=new THREE.Group();
-  shieldGrip.add(shield);
+  const shieldGrip=new THREE.Group(),shields={buckler:buckler()};
+  let shieldName;
   scene.add(grip,arm,support,left,pluck,shieldGrip);
   let combo=0,lastSwing=0,lastCut=-10,block=0,focus=0,calm=0,rest=1,run=0,fall=0,lastYaw,lastPitch,serverCut;
   let yawLag=0,pitchLag=0,stop=0,contactTime=-10;
@@ -439,7 +452,7 @@ export function makeHands() {
   }
 
   function update(dt, time, kind, swing, speed, aspect, game={}) {
-    if (!Object.hasOwn(tools,kind)&&!isGun(kind)) kind = 'axe';
+    if (!Object.hasOwn(tools,kind)&&!isGun(kind)&&!carried(kind)) kind = 'axe';
     if (!equipped) equip(kind);
     if (equipped !== kind && transition >= 1) transition = 0;
     if (transition < 1) {
@@ -468,12 +481,19 @@ export function makeHands() {
     lastYaw=yaw;lastPitch=view;
     run=damp(run,smooth(Math.hypot(game.vx||0,game.vz||0),5.1,7.6),9,dt);
     fall=damp(fall,clamp((game.vy||0)*.036,-.27,.21),10,dt);
-    plates.visible=otherPlates.visible=!!p.gear?.coat;
+    dressArm(arm,plates,p);dressArm(support,otherPlates,p);
+    const which=wornOf(p,'shield');
+    if(which!==shieldName){
+      if(!shields[which]){
+        const m=fitting(which);m.scale.multiplyScalar(10);shields[which]=m;
+      }
+      shieldGrip.clear();shieldGrip.add(shields[which]);shieldName=which;
+    }
     const hitAge=time-(feedback.time??-10);
     const impact=(1-smooth(hitAge,0,.31))*cos(hitAge*21)*(feedback.strength||0);
     if(feedback.time!==contactTime){
       contactTime=feedback.time;
-      stop=swing&&equipped==='sword'&&hitAge<.11?feedback.stop??.057:0;
+      stop=swing&&melee(equipped)&&hitAge<.11?feedback.stop??.057:0;
     }
     if(swing>0&&(!lastSwing||swing<lastSwing)){
       combo=time-lastCut<chainWindow?combo%3+1:1;
@@ -481,13 +501,13 @@ export function makeHands() {
     }
     if(p.cutAt!==serverCut){
       serverCut=p.cutAt;
-      if(p.chain&&equipped==='sword'&&game.w?.time-p.cutAt<.25)combo=p.chain;
+      if(p.chain&&melee(equipped)&&game.w?.time-p.cutAt<.25)combo=p.chain;
     }
-    if(equipped==='sword'&&!swing&&p.chain===0)combo=0;
+    if(melee(equipped)&&!swing&&p.chain===0)combo=0;
     lastSwing=swing;
     const s=swing>0?max(0,swing-min(max(0,swing-.34),stop*1.8)):0;
     if(hitAge>(feedback.stop??.048))stop=max(0,stop-dt*.8);
-    block=damp(block,p.guard&&equipped==='sword'?1:0,22,dt);
+    block=damp(block,p.guard&&melee(equipped)?1:0,22,dt);
     focus=damp(focus,game.aim&&(isGun(equipped)||equipped==='bow')?1:0,10,dt);
 
     const wind = smooth(s,0,.207) * (1-smooth(s,.209,.425));
@@ -541,8 +561,37 @@ export function makeHands() {
       grip.rotation.x-=.34*k;
       grip.rotation.z-=.4*k;
     }
+    function raiseShield(bash){
+        const lift=max(block,bash);
+        shieldGrip.visible=support.visible=left.visible=true;
+        shieldGrip.position.set(mix(-x-.37,-x*.97,lift)+x*.78*bash-.09*sway,
+          mix(-3.68,-1.98,lift)+1.15*bash-.09*step-.27*moving-6.2*lower,
+          -4.66-.57*lift-2.41*bash+.44*impact);
+        shieldGrip.rotation.set(-.04-.32*(1-lift),-.37+.15*lift+.25*bash,.12-.12*lift,'YXZ');
+        left.position.copy(shieldGrip.position);left.quaternion.copy(shieldGrip.quaternion);left.rotateY(-.45);
+        heel('grip').applyQuaternion(left.quaternion).add(left.position);
+        reach(support,pivot,-x-1.19,-3.31-6*lower,-2.94,left.quaternion,-1);
+        grip.position.x+=.64*bash;grip.rotation.z-=.72*bash;
+      }
     let glow=0;
-    if(isGun(equipped)){
+    if(carried(equipped)){
+      const bash=smooth(time-(game.bash??-10),0,.45),throwing=s>0&&game.toss;
+      const pose=throwing?'throw':s>0?(game.power?'heavy':'cut'+(combo||1)):bash>0&&bash<1?'shove':block>.02?'guard':'idle';
+      const h=poseWeapon(model.group,equipped,pose==='shove'?bash:pose==='guard'?block:s,pose);
+      model.group.visible=!throwing||s<.54||s>.93;
+      model.group.rotation.set(0,0,0);
+      const dx=x-2.47+.096*sway-yawLag*1.25-.36*moving;
+      const dy=.068*step+.039*breath-pitchLag*1.15-fall-.38*moving-6.1*lower+.18*impact;
+      grip.position.set(...h.right.at);grip.position.x+=dx;grip.position.y+=dy;
+      grip.rotation.set(...h.right.turn,'XYZ');
+      if(h.left){
+        left.visible=support.visible=true;
+        left.position.set(...h.left.at);left.position.x+=dx;left.position.y+=dy;
+        left.rotation.set(...h.left.turn,'XYZ');
+        heel('grip').applyQuaternion(left.quaternion).add(left.position);
+        reach(support,pivot,-x-1.19,-4.24-6*lower,-2.94,left.quaternion,-1,1.24);
+      }else if(shieldOut(p)&&melee(equipped)&&equipped!=='spear')raiseShield(sin(PI*bash));
+    }else if(isGun(equipped)){
       left.visible=support.visible=true;
       model.group.rotation.y=0;
       presentGun(model,equipped,grip,left,p,game.w?.time||0,focus,x,lower,.054*sway+.021*breath,game.reduceCombat);
@@ -610,18 +659,7 @@ export function makeHands() {
       glow=.24*power;
       const bash=sin(PI*smooth(time-(game.bash??-10),0,.45));
       const brace=max(guard,cleave?active:0);
-      if(p.skills?.fighting>=2){
-        const lift=max(block,bash);
-        shieldGrip.visible=support.visible=left.visible=true;
-        shieldGrip.position.set(mix(-x-.37,-x*.97,lift)+x*.78*bash-.09*sway,
-          mix(-3.68,-1.98,lift)+1.15*bash-.09*step-.27*moving-6.2*lower,
-          -4.66-.57*lift-2.41*bash+.44*impact);
-        shieldGrip.rotation.set(-.04-.32*(1-lift),-.37+.15*lift+.25*bash,.12-.12*lift,'YXZ');
-        left.position.copy(shieldGrip.position);left.quaternion.copy(shieldGrip.quaternion);left.rotateY(-.45);
-        heel('grip').applyQuaternion(left.quaternion).add(left.position);
-        reach(support,pivot,-x-1.19,-3.31-6*lower,-2.94,left.quaternion,-1);
-        grip.position.x+=.64*bash;grip.rotation.z-=.72*bash;
-      }else if(brace>.018){
+      if(shieldOut(p)){raiseShield(bash);}else if(brace>.018){
         support.visible=left.visible=true;
         left.position.set(0,-.944,0).applyQuaternion(grip.quaternion).add(grip.position);
         left.position.x-=3*(1-brace);left.position.y-=2.47*(1-brace);
@@ -684,7 +722,7 @@ export function makeHands() {
   function swimArm(){
     const hand=glove('swim'),arm=sleeve(),guard=armor(mats);
     arm.add(guard);
-    return {hand,sleeve:arm,plates:guard,reach,heel:heels.swim};
+    return {hand,sleeve:arm,plates:guard,reach,heel:heels.swim,dress:p=>dressArm(arm,guard,p)};
   }
   // One arm by itself, with its hand made to hold something, or to swim.
   const arm_=pose=>{const a=swimArm();if(pose==='swim')return a;a.hand=glove(pose);a.heel=heels[pose];return a;};

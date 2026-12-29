@@ -133,7 +133,7 @@ ${tool('all/side','take','Take everything',c.mayTake===false||!A_(c))}${tool('so
 <div class="iv-you"><div class="iv-dial" id="turntable"></div><div class="iv-stats">${meter('Health',p.hp,100,'hp')}${meter('Food',p.food,100,'food')}
 ${Object.entries(p.skills).map(([k,n])=>`<div class="iv-skill"><span>${k[0].toUpperCase()+k.slice(1)}</span><b>${n}</b></div>`).join('')}${worn.length?`<p>${worn.join(' · ')}</p>`:''}</div></div>
 <h4>Tools</h4><div class="iv-kit">${kit.map(k=>`<button class="iv-cell${on(k)?' on':''}${p.tool===k?' held':''}" data-kit="${k}" aria-label="${title(p,k)}">${kitIcon(k,p)}${p.belt.includes(k)?`<u>${p.belt.indexOf(k)+1}</u>`:''}<span>${title(p,k)}</span></button>`).join('')}</div>
-<h4>Make</h4><div class="iv-kit">${Object.keys(supplies).map(k=>`<button class="iv-cell iv-make${on(k)?' on':''}${needs(g.w,p,k)?' short':''}" data-kit="${k}" aria-label="Make ${supplies[k].name}"><img alt="" draggable="false" src="/art/gear/${k}.webp"><b>+${supplies[k].batch}</b><span>${supplies[k].name}</span></button>`).join('')}</div>`
+<h4>Make</h4><div class="iv-kit">${Object.keys(supplies).filter(k=>!supplies[k].station).map(k=>`<button class="iv-cell iv-make${on(k)?' on':''}${needs(g.w,p,k)?' short':''}" data-kit="${k}" aria-label="Make ${supplies[k].name}"><img alt="" draggable="false" src="/art/gear/${k}.webp"><b>+${supplies[k].batch}</b><span>${supplies[k].name}</span></button>`).join('')}</div>`
  }
  function detail(){
   const p=g.p,key=t=>pad.on?'':`<kbd>${t}</kbd>`

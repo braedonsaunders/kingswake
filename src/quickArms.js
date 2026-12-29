@@ -1,0 +1,109 @@
+import {pad} from './pad.js'
+import {owns,title} from '../shared/kit.js'
+import {tools} from '../shared/rules.js'
+import {arms,arrows,arrowName,ammo,isThrown,trap,weaponGrade} from '../shared/weapons.js'
+import './quickArms.css'
+
+export function makeQuickArms(g,{send,select,pose,note}){
+ const el=document.createElement('div')
+ el.id='quick-arms';el.hidden=true;document.body.append(el)
+ let pending=0,device='',pages=[],page=0,items=[],index=-1,x=0,y=0
+ const allowed=()=>g.mode==='play'&&g.walker&&!g.opening?.active&&!g.swim&&!g.angling?.active&&!g.skiffs?.mine()
+ const available=()=>arrows.filter(k=>k==='plain'||g.p.goods[k]>0)
+ function arrow(k){
+  if(!owns(g.p,'bow'))return
+  if(!allowed())return
+  select('bow');pose();send('combat',{move:'arrowKind',k})
+  note(arrowName(k)+' arrows'+(k==='plain'?'':' · '+g.p.goods[k]))
+ }
+ function cycle(){
+  if(!allowed())return
+  const keys=available()
+  if(keys.length===1)return note('You have plain arrows. Make other arrows at a weapons bench.')
+  arrow(keys[(keys.indexOf(g.p.arrowKind||'plain')+1)%keys.length])
+ }
+ function open(input){
+  if(!allowed())return
+  const p=g.p
+  device=input;pending=page=0
+  const own=tools.filter(k=>owns(p,k)),gear=own.filter(k=>!isThrown(k)),shots=own.filter(isThrown)
+  const group=(name,a)=>a.length?[[name,a]]:[]
+  pages=[...group('Belt',[...new Set(p.belt.filter(k=>own.includes(k)))]),
+   ...group('Weapons',gear.filter(k=>arms[k]||['sword','bow','pistol','musket','scatter','rifle'].includes(k))),
+   ...group('Throws and traps',shots),...group('Arrows',owns(p,'bow')?available():[]),
+   ...group('Tools',gear.filter(k=>['axe','pick','shovel','hammer','drill','lantern'].includes(k)))]
+  el.hidden=false
+  draw()
+ }
+ function draw(){
+  const [name,keys]=pages[page]
+  x=y=0;index=-1
+  items=keys.map(k=>{
+   const a=name==='Arrows',grade=weaponGrade(g.p,k==='sword'&&g.p.gear.steel?'steel':k)
+   return {k,a,name:a?arrowName(k)+' arrows':title(g.p,k),picture:k==='sword'&&g.p.gear.steel?'steel':k,
+    count:k==='plain'?'∞':isThrown(k)||ammo[k]?g.p.goods[k]:grade>1?['','','Fine','Masterwork'][grade]:''}
+  })
+  el.innerHTML='<div class="qa-ring">'+items.map(({k,picture,count},i)=>{
+   const t=i*2*Math.PI/items.length
+   return '<div class="qa-item" data-item="'+k+'" style="left:'+(50+42*Math.sin(t))+'%;top:'+(50-42*Math.cos(t))+'%"><img src="/art/gear/'+picture+'.webp">'+(count?'<small>'+count+'</small>':'')+'</div>'
+  }).join('')+'<div class="qa-choice"><small>'+name+' · '+(page+1)+' / '+pages.length+'</small><b>Choose an item</b><span>'+(device==='pad'?'Move the stick':'Move the mouse')+'</span></div></div><div class="qa-keys">'+(device==='pad'?'RB next  ·  B cancel  ·  Release LB to select':'Scroll to change page  ·  Esc cancel  ·  Release R to select')+'</div>'
+ }
+ function turn(dx,dy){
+  const n=items.length
+  const i=Math.hypot(dx,dy)>.28?(Math.round(Math.atan2(dx,-dy)*n/(2*Math.PI))+n)%n:-1
+  if(i===index)return
+  index=i
+  const item=items[i]
+  el.querySelectorAll('.qa-item').forEach((o,j)=>o.classList.toggle('selected',j===i))
+  el.querySelector('b').textContent=item?.name||'Choose an item'
+  el.querySelector('span').textContent=!item?'':item.a?'Equip bow':trap(item.k)?'Place on the ground':isThrown(item.k)?'Throw':'Take in hand'
+  if(device==='pad')pad.rumble(0,.17,28)
+ }
+ function change(n){page=(page+pages.length+n)%pages.length;draw()}
+ function end(accept=false){
+  const item=device?items[index]:null
+  device='';pending=0;el.hidden=true
+  if(!accept||!item||!allowed())return
+  if(item.a)arrow(item.k)
+  else{select(item.k);pose()}
+ }
+ addEventListener('pointermove',e=>{
+  if(device!=='mouse')return
+  e.stopImmediatePropagation()
+  if(document.pointerLockElement){
+   x+=e.movementX;y+=e.movementY
+   const f=Math.max(1,Math.hypot(x,y)/135);x/=f;y/=f
+  }else{x=e.clientX-innerWidth*.5;y=e.clientY-innerHeight*.5}
+  turn(x/100,y/100)
+ },true)
+ addEventListener('wheel',e=>{if(device){e.stopImmediatePropagation();e.preventDefault();change(Math.sign(e.deltaY))}},{capture:true,passive:false})
+ addEventListener('mousedown',e=>{if(device){e.stopImmediatePropagation();if(e.button===2)end()}},true)
+ addEventListener('blur',()=>end())
+ return {
+  cycle,open,
+  get active(){return !!device},
+  down(e){
+   if(device){if(e.code==='Escape')end();return true}
+   if(e.code!=='KeyR'||!allowed())return false
+   if(!e.repeat)pending=performance.now()
+   return true
+  },
+  up(e){
+   if(e.code!=='KeyR')return false
+   if(device==='mouse'){end(true);return false}
+   const tap=!!pending&&allowed()
+   pending=0;return tap
+  },
+  tick(){
+   if((device||pending)&&!allowed())end()
+   if(pending&&performance.now()-pending>=195)open('mouse')
+   if(device==='pad'){
+    if(!pad.live||pad.hit('dodge'))end()
+    else if(pad.hit('next'))change(1)
+    else if(!pad.down('prev'))end(true)
+    else{const s=pad.R.d>pad.L.d?pad.R:pad.L;turn(s.x,s.y)}
+   }
+   return !!device
+  }
+ }
+}
