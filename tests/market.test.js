@@ -139,7 +139,7 @@ test('the counter refuses what no honest screen would send',async()=>{
  assert.equal(JSON.stringify({...p,district:'west',hp:100}),was);assert.ok(!w.market)
 })
 
-import {harbourNotes,manifest} from '../shared/market.js'
+import {harbourNotes,manifest,marketBoard} from '../shared/market.js'
 test('Ports quotes come from the last visit, with both outbound and returning cargo in the chart label',()=>{
  const p={},w=lake(5100)
  assert.equal(harbourNotes(p,'west'),null)
@@ -152,4 +152,18 @@ test('Ports quotes come from the last visit, with both outbound and returning ca
  assert.equal(manifest({load:{k:'wood',n:17},got:{k:'fish',n:4}}),'17 timber · 4 fish')
  assert.equal(manifest({got:{k:'folk',n:1}}),'1 passenger')
  assert.equal(manifest({}),'Empty')
+})
+
+test('marketBoard lists owned saleable stacks first with actual crown payouts before the regional list',()=>{
+ const w=lake(3000),p={goods:{wood:15,furs:25,fish:6}},ship={goods:{fish:14}}
+ const b=marketBoard(w,p,'west',ship)
+ assert.deepEqual(b.owned.map(r=>r.k),['furs','fish','wood'])
+ assert.equal(b.owned[0].have,25)
+ assert.equal(b.owned[0].payout,pays(w,'west','furs',25))
+ assert.equal(b.owned[1].have,20)
+ assert.equal(b.owned[1].payout,pays(w,'west','fish',20))
+ assert.equal(b.owned[2].have,15)
+ assert.equal(b.owned[2].payout,pays(w,'west','wood',15))
+ assert(b.makes.some(r=>r.k==='wood')&&b.wants.some(r=>r.k==='fish'))
+ assert.equal(marketBoard(w,{goods:{}},'west',null).owned.length,0)
 })

@@ -139,6 +139,12 @@ export function board(w,id){
    lean:p>.08?1:p<-.08?-1:0}
  }).sort((a,b)=>order[a.role]-order[b.role]||!!specialist[a.k]-!!specialist[b.k]||wares[b.k].base-wares[a.k].base)
 }
+// Owned saleable stacks first with actual crown payouts, regional harbour list below.
+export function marketBoard(w,p,id,ship){
+ const rows=board(w,id),have=k=>(p.goods?.[k]||0)+(ship?.goods?.[k]||0)
+ const owned=rows.map(r=>{const n=have(r.k);return n>0?{...r,have:n,payout:pays(w,id,r.k,n)||0}:null}).filter(Boolean).sort((a,b)=>b.payout-a.payout||b.have-a.have)
+ return {owned,makes:rows.filter(r=>r.role==='makes'),wants:rows.filter(r=>r.role==='wants')}
+}
 // ---- What somebody remembers --------------------------------------------------
 // The last prices a player saw in a harbour. Keep the day and all crate
 // prices in one compact base-36 row, in append-only catalogue order.
