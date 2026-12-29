@@ -27,7 +27,9 @@ export function makeSites(scene,chart,g,quality){
    // Anything with its own movement gets its own Mason and its own group.
    part(draw,x=0,y=0,z=0,a=0){const m=new Mason();draw(m);const o=m.finish(palette);o.position.set(x,y,z);o.rotation.y=a;root.add(o);return o}}
   entry.moves=yield* builders[s.build||s.id](kit)
-  root.add(b.finish(palette))
+  const walls=b.finish(palette)
+  if(s.land)for(const m of walls.children)if(m.isMesh)m.matrixAutoUpdate=false
+  root.add(walls)
   for(const air of atmosphere(b.fx))root.add(air)
   root.traverse(o=>{if(o.isMesh&&!o.isGoods&&!o.userData.moves){o.updateMatrix()}})
  }
@@ -67,13 +69,13 @@ export function makeSites(scene,chart,g,quality){
     entry.job=raise(s,entry)
    }
    entry.root.visible=true
-   if(entry.far&&entry.job&&d>135)continue
+   if(entry.far&&entry.job&&d>72)continue
    while(entry.job&&(first&&d<500||performance.now()-start<1.6))if(entry.job.next().done)entry.job=null
    if(entry.job)continue
    if(entry.far){
-    entry.far.visible=d>135
-    entry.near.visible=d<=135
-    if(d>135)continue
+    entry.far.visible=d>72
+    entry.near.visible=d<=72
+    if(d>72)continue
    }
    const eye=toLocal(s,x,z)
    entry.moves?.update?.({dt,t:g.clock,g,camera,d,eye,day:g.day??1,night:1-(g.day??1),state:state(),read:id=>state().state[s.id+'.'+id]??s.marks.find(m=>m.id===id)?.start??0,open:k=>!!state().open[s.id+'.'+k],found:k=>state().found[s.id+'.'+k]})

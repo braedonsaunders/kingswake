@@ -1,3 +1,5 @@
+import {weatherAt} from '../shared/skies.js'
+import {vaultGLSL} from './highseasSky.js'
 import {exposure,meadow} from './seasonView.js'
 import {roadMap,roadGLSL} from './roads.js'
 import * as T from 'three'
@@ -40,11 +42,12 @@ const jointGLSL=`
 `
 // The survey is projected in real metres. Near the camera evaluate against
 // exact island rings. Beyond the breakers the 20 m raster is sufficient.
-function shoreMaterial(chart,firepit,roads){
+function shoreMaterial(chart,firepit,roads,sky){
  const mat=new T.MeshStandardMaterial({roughness:1})
  const varying='varying vec3 bank, bankNormal, grid; varying vec2 strata; varying vec4 landA,landB;\n'
  const frost=exposure(mat)
  mat.onBeforeCompile=shader=>{
+  for(const key of ['sunDir','moonDir','horizon','zenith','gold','storm','day'])shader.uniforms[key]=sky[key]
   shader.uniforms.frost=frost
   shader.uniforms.dryGrass=meadow
   Object.assign(shader.uniforms,stoneMaps(chart),earthUniforms(),trodden,roads.uniforms,{firepit:{value:firepit}})
@@ -55,7 +58,7 @@ function shoreMaterial(chart,firepit,roads){
    grid=vec3(local.x+mod(modelMatrix[3].x,${period}.),bank.y,local.z+mod(modelMatrix[3].z,${period}.));
    bankNormal=normal;
    strata=surface;landA=groundA;landB=groundB;`)
-  shader.fragmentShader=varying+geology+earthGLSL+jointGLSL+treadGLSL+roadGLSL+'uniform float dryGrass; uniform vec4 frost; uniform vec4 firepit;\n'+shader.fragmentShader
+  shader.fragmentShader=varying+geology+earthGLSL+jointGLSL+treadGLSL+roadGLSL+'uniform vec3 sunDir,moonDir,horizon,zenith; uniform float gold,storm,day,rutWet;\n'+vaultGLSL+'uniform float dryGrass; uniform vec4 frost; uniform vec4 firepit;\n'+shader.fragmentShader
    .replace('#include <color_fragment>',`
     vec3 landN=normalize(bankNormal),p=bank;
     // The bed is only known by its distance from shore, which leaves a crease
@@ -100,14 +103,23 @@ function shoreMaterial(chart,firepit,roads){
     left-=dug;
     // The road: packed earth with grass down the middle where only the horse
     // walks, two ruts, and water standing in the ruts where it is low.
-    vec2 cart=roadHere(p.xz+(needles.gb-.5)*.34);
-    float way=smoothstep(.16,.8,cart.x+.42*(mid.r-.5)+.3*(needles.r-.5))*uncut,off=cart.y*4.,rut=0.,puddle=0.,crown=0.;
+    vec2 cart=roadHere(p.xz);
+    float way=smoothstep(.16,.8,cart.x+.42*(mid.r-.5)+.3*(needles.r-.5))*uncut,off=cart.y*4.,rut=0.,puddle=0.,rimMud=0.,crown=0.;
     if(way>.01){
      float worked=smoothstep(.3,.7,mid.b*.5+broad.g*.5);
-     rut=(1.-smoothstep(.1,.36,abs(off-.79)))*way*mix(.5,1.,worked);
+     rut=(1.-smoothstep(.1,.36,abs(off-.79+.14*(needles.g-.5))))*way*mix(.5,1.,worked);
      crown=(1.-smoothstep(.2,.62,off+.5*(needles.r-.5)))*step(off,.98)*smoothstep(.36,.6,broad.r*.55+mid.g*.45+.12)*way;
-     float low_=broad.b*.62+mid.r*.38;
-     puddle=smoothstep(.6,.645,low_+.09*(needles.g-.5)+.03*rut-.03)*smoothstep(.3,.8,rut+.22*(1.-smoothstep(.9,1.6,off+.7*(needles.r-.5))))*smoothstep(.9,.99,landN.y)*step(off,3.9);
+     // Shallow basins along each wheel track. A wider damp bank dries last.
+     if(off<1.45&&range<65.){
+      vec2 phase=mat2(1.17,.69,-.76,1.36)*p.xz;
+      float trough=sin(dot(p.xz,vec2(.403,-.521)));
+      float depth=.49*sin(phase.x+trough)+.35*sin(phase.y)+.26*trough+.85*(broad.b-.5)+.25*(mid.r-.5)+rutWet*.26;
+      float across=(off-.79+.1*(mid.b-.5))*(3.1-.5*rutWet);
+      float basin=depth-.49-across*across+.064*(needles.g-.5);
+      float levelRoad=way*smoothstep(.94,.993,landN.y)*(1.-smoothstep(34.,65.,range));
+      rimMud=smoothstep(-.56,-.08,basin)*levelRoad;
+      puddle=smoothstep(-.09,.14,basin)*levelRoad;
+     }
      soil(L_TRAIL,grid.xz,left*way*(1.-crown)*.85,vec3(1.08,.9,.69)*(.8+.45*mid.g));
      soil(L_GRAVEL,grid.xz,left*way*(1.-crown)*(1.-rut)*.3*smoothstep(.4,.6,mid.a),vec3(.86,.74,.6));
      soil(L_MUD,grid.xz,left*rut*.8,vec3(.82,.66,.5));
@@ -193,7 +205,7 @@ function shoreMaterial(chart,firepit,roads){
     float stoneAmount=steep;
     // Past the reach of the drawn blades the ground takes on their colour.
     float grown=mix(.17,1.,smoothstep(9.,58.,range))*(1.-steep)*(1.-beach)*(1.-bare)*uncut*(1.-min(1.,crop+dune))*(1.-bald)*(1.-way*(1.-.75*crown));
-    if(way>.01){soilC*=mix(1.,.6,rut*(1.-soilFar*.6));soilC=mix(soilC,vec3(.052,.043,.031),puddle*.9);soilN*=1.-puddle;}
+    if(way>.01){soilC*=mix(1.,.6,rut*(1.-soilFar*.6));soilC*=1.-.6*rimMud;soilN*=1.-puddle;}
     vec3 sward=mix(grassLight*vec3(.12,.145,.036),mix(vec3(.06,.088,.024),vec3(.115,.082,.028),leafy*smoothstep(.4,.6,mid.b)),forest);
     sward=mix(mix(sward,grassLight*mix(vec3(.1,.16,.036),vec3(.2,.19,.05),smoothstep(.4,.62,mid.b)),lea),mix(vec3(.085,.12,.032),vec3(.2,.168,.042),smoothstep(.4,.6,mid.b)),mire);
     sward=mix(sward,mix(vec3(.105,.115,.05),vec3(.135,.095,.045),smoothstep(.45,.62,mid.b)),dome);
@@ -254,13 +266,22 @@ function shoreMaterial(chart,firepit,roads){
      soilC*=mix(vec3(1.),vec3(.93,1.25,.76),frost.w);
      soilC=mix(soilC,vec3(.86,.89,.93)*(.81+.28*drift),snowCover);
      // No wave has wet the shore since the lake froze.
-     damp*=1.-snowCover;
+     damp*=1.-snowCover;puddle*=1.-snowCover;rimMud*=1.-snowCover;
     #endif
     diffuseColor.rgb*=soilC*(1.-damp*.5)*strata.y*(.8+.42*mid.g);`)
    .replace('#include <normal_fragment_begin>',`#include <normal_fragment_begin>
-    normal=normalize(mat3(viewMatrix)*normalize(landN+soilN*(1.05-.8*away)));`)
+    normal=normalize(mat3(viewMatrix)*mix(landN+soilN*(1.05-.8*away),vec3(0.,1.,0.),puddle));`)
    .replace('#include <roughnessmap_fragment>',`
-    float roughnessFactor=mix(mix(clamp(soilR*1.15,.3,1.),.3,damp*.8),.07,puddle);`)
+    float roughnessFactor=mix(mix(clamp(soilR*1.15,.3,1.),.3,damp*.8),.39,rimMud);`)
+   .replace('#include <opaque_fragment>',`
+    if(puddle>.001){
+     vec3 ray=reflect(normalize(p-cameraPosition),vec3(0.,1.,0.));
+     float grazing=1.-clamp(ray.y,0.,1.);
+     float glass=.065+.84*pow(grazing,5.);
+     vec3 skyLight=vault(ray);
+     outgoingLight=mix(outgoingLight,mix(outgoingLight*.69,skyLight,glass),puddle);
+    }
+    #include <opaque_fragment>`)
  }
  return mat
 }
@@ -333,10 +354,12 @@ function shoreTile(chart,mat,x,z,size,n,net){
 // Coarse parents remain live while their children stream. Reusing parent
 // tiles for subsequent turns and a discard margin around the player prevents
 // a burst of terrain generation when the helm swings back to the shore.
-export function coasts(scene,chart,quality='balanced'){
+export function coasts(scene,chart,quality,sky){
  const n=quality==='high'?32:quality==='low'?16:24
  const firepit=new T.Vector4(1e5,1e5,1,0)
- const roads=roadMap(),net=topology(n),mat=shoreMaterial(chart,firepit,roads)
+ const roads=roadMap(),net=topology(n)
+ roads.uniforms.rutWet={value:0}
+ const mat=shoreMaterial(chart,firepit,roads,sky)
  const root=new T.Group()
  root.name='Canadian Shield'
  scene.add(root)
@@ -378,6 +401,9 @@ export function coasts(scene,chart,quality='balanced'){
   return true
  }
  function refresh(x,z,initial=false,up=0){
+  // Sample the passing shower even when we have just arrived.
+  const now=sky.drift.value
+  roads.uniforms.rutWet.value=Math.max(sky.rain.value,.8*weatherAt(now-66,x,z).rain,.42*weatherAt(now-132,x,z).rain)
   if(!pending&&chart.version===lastVersion&&Math.abs(x-cx)+Math.abs(z-cz)<7)return
   roads.update(x,z)
   const camp=chart.camps?.find(c=>Math.abs(c.x-x)<180&&Math.abs(c.z-z)<180)

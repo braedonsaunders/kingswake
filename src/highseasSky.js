@@ -11,6 +11,21 @@ const {sin,cos,PI,exp}=Math
 const {smoothstep,lerp}=T.MathUtils
 const tau=PI*2
 
+export const vaultGLSL=`
+ vec3 vault(vec3 d){
+  float up=max(.0,d.y),solar=distance(d,sunDir),lunar=distance(d,moonDir);
+  float face=dot(d,sunDir);
+  float glow=exp(-solar*3.9)*smoothstep(-.23,.14,sunDir.y);
+  float warm=gold*(.26+.74*max(.0,face));
+  vec3 rim=mix(horizon,vec3(1.7,.61,.16),warm*.72);
+  vec3 sky=mix(zenith,rim,exp(-up*(7.65-warm*1.72)));
+  vec3 flame=mix(vec3(1.,.87,.67),vec3(1.,.35,.09),gold);
+  sky+=glow*flame*(.22+gold*.81+.84*exp(-solar*6.))*(1.-.91*storm);
+  sky+=vec3(.08,.155,.31)*(1.-day)*exp(-lunar*4.);
+  return sky;
+ }
+`
+
 // The sky and its broken reflection share projection, horizon radiance,
 // prevailing wind and the leading edge of the rain. No cubemap refresh.
 export const weatherGLSL=airShader+`
@@ -52,18 +67,7 @@ export const weatherGLSL=airShader+`
   float north=.3+.7*smoothstep(.55,-.5,d.z);
   return sum*(7.4/float(AURORA))*beat*north*aurora*smoothstep(.01,.2,d.y);
  }
- vec3 vault(vec3 d){
-  float up=max(.0,d.y),solar=distance(d,sunDir),lunar=distance(d,moonDir);
-  float face=dot(d,sunDir);
-  float glow=exp(-solar*3.9)*smoothstep(-.23,.14,sunDir.y);
-  float warm=gold*(.26+.74*max(.0,face));
-  vec3 rim=mix(horizon,vec3(1.7,.61,.16),warm*.72);
-  vec3 sky=mix(zenith,rim,exp(-up*(7.65-warm*1.72)));
-  vec3 flame=mix(vec3(1.,.87,.67),vec3(1.,.35,.09),gold);
-  sky+=glow*flame*(.22+gold*.81+.84*exp(-solar*6.))*(1.-.91*storm);
-  sky+=vec3(.08,.155,.31)*(1.-day)*exp(-lunar*4.);
-  return sky;
- }
+ ${vaultGLSL}
  vec3 cloudLight(float heat){
   vec3 edge=mix(vec3(.09,.155,.265),vec3(1.32,1.29,1.22),day);
   edge=mix(edge,vec3(1.87,.82,.29),heat);

@@ -109,7 +109,8 @@ export function lotHas(chart,i,j){
    const [x,z]=point(q),ok=field(chart,x,z)&&!wet(chart,x,z)&&chart.height(x,z)>.5
    if(ok&&last){
     const r=roll(i*3+seed,j*5+q,7),mx=(x+last[0])/2,mz=(z+last[1])/2,dx=x-last[0],dz=z-last[1]
-    if(r>.035&&!yardGate(chart,mx,mz)&&!track(mx,mz,1.9)&&(q%24||clear(mx,mz,6))&&(l.free??=clear(mx,mz,6)))l.rails.push([mx,mz,(chart.height(x,z)+last[2])/2,Math.atan2(dx,dz)-PI/2,hypot(dx,dz),r<.09?'down':kind,(chart.height(x,z)-last[2])/hypot(dx,dz)])
+    // Leave a gap where a path to a roadside stop crosses the fence.
+    if(r>.035&&!yardGate(chart,mx,mz)&&!track(mx,mz,1.9)&&(q%24||clear(mx,mz,6))&&(l.free??=clear(mx,mz,6))&&!siteCleared(mx,mz,panel/2)?.way)l.rails.push([mx,mz,(chart.height(x,z)+last[2])/2,Math.atan2(dx,dz)-PI/2,hypot(dx,dz),r<.09?'down':kind,(chart.height(x,z)-last[2])/hypot(dx,dz)])
    }
    last=ok?[x,z,chart.height(x,z)]:null
   }

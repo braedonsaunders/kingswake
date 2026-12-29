@@ -93,8 +93,14 @@ const rest=book.filter(o=>spots[o.id]).map(o=>{
 })
 // The way in, from the gate to the nearest of the road. A long one bends a bit.
 for(const s of [...yards,...rest,...landSites]){
+ // Leave grass on the verge, but keep trunks out of the view across it.
+ // In the woods only clear the last few steps up to the find.
+ const road=s.gate&&toRoad(s.x,s.z),c=Math.cos(s.yaw),n=Math.sin(s.yaw)
+ const x0=road?c*(road.x-s.x)-n*(road.z-s.z):0,z0=road?n*(road.x-s.x)+c*(road.z-s.z):s.house?16:8
+ const front=s.house?[s.house,...s.folk,{x:-3.2,z:7}]:s.land?[{x:0,z:0}]:[{x:-5,z:0},{x:0,z:0},{x:5,z:0},...s.marks]
+ for(const {x:x1,z:z1} of front)s.clear.push({x0,z0,x1,z1,r:s.land&&!s.house?3.4:4.8,lawn:true,path:true})
  if(!s.gate)continue
- const [x,z,r]=s.gate,c=Math.cos(s.yaw),n=Math.sin(s.yaw),q=toRoad(s.x+c*x+n*z,s.z-n*x+c*z)
+ const [x,z,r]=s.gate,q=toRoad(s.x+c*x+n*z,s.z-n*x+c*z)
  if(!q||q.d<.5)continue
  const dx=q.x-s.x,dz=q.z-s.z,u=c*dx-n*dz,v=n*dx+c*dz,bend=q.d>26?q.d*.09:0,mx=(x+u)/2+bend*(v-z)/q.d,mz=(z+v)/2-bend*(u-x)/q.d
  s.dirt=[...s.dirt,...(bend?[[x,z,mx,mz,r],[mx,mz,u,v,r]]:[[x,z,u,v,r]])]

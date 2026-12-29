@@ -2,7 +2,10 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {sites,toWorld,siteBlocked,markAt} from '../shared/sites.js'
 import {reserveAt} from '../shared/reserves.js'
-import {track} from '../shared/roads.js'
+import {track,toRoad} from '../shared/roads.js'
+import {nearbyGrove} from '../shared/grove.js'
+import {realmLand,walkable} from '../shared/lakeside.js'
+import {clearings} from '../shared/clearings.js'
 import {loadAtlas} from '../server/atlas.js'
 import {spotter} from '../tools/lib/spotPlan.mjs'
 import {landPlaces} from '../shared/landPlaces.js'
@@ -22,6 +25,7 @@ test('Dry approaches, clear plots, no reserve or road under a stop',()=>{
  const atlas=loadAtlas(),plan=spotter(atlas)
  for(const s of sites)if(s.way&&!s.land)plan.take(s.id,s,s.r,5)
  for(const s of sites.filter(s=>s.land)){
+  for(const [x,z,,radius=12] of Object.values(clearings))assert.ok(Math.hypot(x-s.x,z-s.z)>radius+s.r+5,s.id+' in camp')
   assert.equal(!!plan.claimed(s.x,s.z,s.r),false,s.id+' '+plan.claimed(s.x,s.z,s.r))
   plan.take(s.id,s,s.r,5)
   assert.ok(Math.abs(atlas.height(s.x,s.z)-s.y)<.08,s.id+' is off the ground')
@@ -35,6 +39,47 @@ test('Dry approaches, clear plots, no reserve or road under a stop',()=>{
   for(const m of [...s.marks,...s.folk]){
    const q=markAt(s,m)
    assert.ok(!siteBlocked(q.x,q.y,q.z,{}),s.id+' '+m.id)
+  }
+ }
+})
+
+test('No trunks between the road and each sign, doorway, keeper or find',()=>{
+ const atlas=loadAtlas()
+ for(const s of sites.filter(s=>s.way)){
+  const h=s.house,start=s.gate?toRoad(s.x,s.z):toWorld(s,0,h?16:8)
+  const targets=[...s.folk||[],...s.marks.filter(m=>!['ledger','bunk','up','down'].includes(m.id))]
+  if(h){
+   targets.push({x:h.x,z:h.z+h.d/2})
+   for(const end of [-1,1])targets.push(s.board?{x:-3.2+end*1.75,z:7.14}:{x:h.x+end*1.92,z:h.z+h.d/2+.22})
+  }else if(s.land)targets.push({x:0,z:0})
+  else for(const x of [-6,-3,0,3,6])targets.push({x,z:1})
+  const trees=nearbyGrove(atlas,s.x,s.z,Math.max(22,Math.hypot(s.x-start.x,s.z-start.z)+5)).filter(n=>n.type==='tree')
+  for(const target of targets)for(const side of [-2,0,2]){
+   const a={x:start.x+s.c*side,z:start.z-s.n*side},b=toWorld(s,target.x,target.z),dx=b.x-a.x,dz=b.z-a.z
+   for(const tree of trees){
+    const x=tree.x-a.x,z=tree.z-a.z,t=Math.max(0,Math.min(1,(x*dx+z*dz)/(dx*dx+dz*dz||1)))
+    assert.ok(Math.hypot(x-dx*t,z-dz*t)>tree.radius+.7,s.id+' hidden by '+tree.id)
+   }
+  }
+ }
+})
+
+test('Walk from the road or woods to each stop and through each open door',()=>{
+ const chart=realmLand(loadAtlas()),land={builds:[],felled:{},tracks:{},sites:{}}
+ for(const s of sites.filter(s=>s.land)){
+  const h=s.house,start=s.gate?toRoad(s.x,s.z):toWorld(s,0,h?12:4),q={...start,y:chart.height(start.x,start.z)}
+  function go(u,v){
+   const {x,z}=toWorld(s,u,v),dx=x-q.x,dz=z-q.z,n=Math.ceil(Math.hypot(dx,dz)/.22)
+   for(let i=0;i<n;i++){
+    assert.ok(walkable(chart,q,q.x+dx/n,q.z+dz/n,land)&&!q.swim,s.id+' at '+q.x+','+q.z)
+   }
+  }
+  if(!h)go(0,2)
+  else{
+   go(0,5.1)
+   go(s.counter,5.1)
+   go(h.x,5.1)
+   go(h.x,h.z)
   }
  }
 })
@@ -83,6 +128,22 @@ test('Every road has a stop within 900 metres and a change of scene at each one'
   for(let m=at+900;m<line.long;m+=20){
    const q=line.at(m)
    assert.ok(reserveAt(q.x,q.z),road+' at '+m)
+  }
+ }
+})
+
+test('All land rumours have the right destination and the carries are text only',()=>{
+ const open=sites.filter(s=>s.land)
+ assert.equal(open.length,landPlaces.length)
+ for(const s of open){
+  const a=s.land.action
+  if(a.target){
+   const mark=s.marks.find(m=>m.talk)
+   assert.deepEqual(mark.talk.nodes.first.choices[0].heard,['land.'+a.target],s.id)
+  }
+  if(s.land.community){
+   assert.ok(s.name.includes('◆')&&s.marks[0].read)
+   assert.equal(s.solids.length+s.folk.length+s.dirt.length,0)
   }
  }
 })

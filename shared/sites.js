@@ -29,8 +29,9 @@ for(const s of [...sites,...echoed]){
  // The way in from the road is trodden and not levelled, and a slip is dug into the lake:
  // neither is settled ground, which would fill the shore in before a boathouse.
  const span=o=>hypot(o.x,o.z)+(o.ring?o.ring+o.t/2+o.out:(o.r??hypot(o.w,o.d)/2)+(o.fall||0)),built=max(s.r,...s.shape.map(span)),r=max(built,...(s.dirt||[]).map(o=>max(hypot(o[0],o[1]),hypot(o[2],o[3]))+o[4]+4))
- s.reach=r;s.settled=s.way?max(s.r,...s.shape.filter(o=>o.mode!=='cut').map(span)):built
- for(let i=floor((s.x-r)/cell);i<=floor((s.x+r)/cell);i++)for(let j=floor((s.z-r)/cell);j<=floor((s.z+r)/cell);j++){
+ const edge=s.way?max(r,...s.clear.filter(o=>o.lawn&&o.x1!==undefined).map(o=>hypot(o.x0,o.z0)+o.r)):r
+ s.reach=edge;s.settled=s.way?max(s.r,...s.shape.filter(o=>o.mode!=='cut').map(span)):built
+ for(let i=floor((s.x-edge)/cell);i<=floor((s.x+edge)/cell);i++)for(let j=floor((s.z-edge)/cell);j<=floor((s.z+edge)/cell);j++){
   if(!grid.has(key(i,j)))grid.set(key(i,j),[])
   grid.get(key(i,j)).push(s)
  }

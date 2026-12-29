@@ -1,13 +1,13 @@
 # On the roads and in the bush
 
-There are 305 stops in the plan, 61 with someone to talk to. The first 55 stories below have sources. The remaining 250 stops are invented. [The catalogue](../shared/landPlaces.js) gives the order in which to build them. A stop in the catalogue may still be waiting for its building.
+There are 305 stops on land, 61 with someone to talk to. The first 55 stories below have sources. The remaining 250 stops are invented. [The catalogue](../shared/landPlaces.js) lists them in the order they were built.
 
 ## Reading the chart
 
 - The [history rules](history.md#rules) apply on land. The three reserves and their margins are excluded. Keep clear of graves and rock paintings. The ◆ entry needs community review before release. Nobody who died in an accident appears in a scene.
 - The dates belong to the story. A survey date tells when someone wrote about the rock. The names on the first line of each entry are game titles. All dialogue, workers, props, tasks and rewards belong to the game, even at a real place. No dialogue is a historical quotation.
-- Latitude and longitude locate the evidence, sometimes only a village, plaque or stretch of shore. The next pair gives the proposed game spot in [chart metres](geography.md). Extra decimal places let the game repeat a conversion. They do not make a village pin into a surveyed lot. Stay off private property.
-- Along and across distances use the polylines in `shared/roads.js`, including the narrow spurs. Distances are to the nearest centre line. On a road with a bend this need not be the road a house faces. Short gate and camp paths are excluded. At the Rookhaven end of Salt to Rook the reserve margin takes priority over spacing.
+- Latitude and longitude locate the evidence, sometimes only a village, plaque or stretch of shore. The next pair gives the game spot in [chart metres](geography.md). Extra decimal places let the game repeat a conversion. They do not make a village pin into a surveyed lot. Stay off private property.
+- Along and across distances use the polylines in `shared/roads.js`, including the narrow spurs. Distances are to the nearest centre line. On a road with a bend this need not be the road a house faces. Short gate and camp paths are excluded. Four historical stops in Callander sit closer together than 400 m. Treat them as one village on the road. The longest gap between successive roadside stops is 898 m. The last 1,171 m of Salt to Rook cross the reserve margin. Nothing goes there.
 - Names and locality points come from the Canadian Geographical Names Data Base, Open Government Licence – Canada. The three extracts cover [the west](https://geogratis.gc.ca/services/geoname/en/geonames.html?bbox=-80.80,46.02,-80.20,46.55&num=1000), [the middle](https://geogratis.gc.ca/services/geoname/en/geonames.html?bbox=-80.20,46.02,-79.80,46.55&num=1000) and [the east](https://geogratis.gc.ca/services/geoname/en/geonames.html?bbox=-79.80,46.02,-79.25,46.55&num=1000). Mineral pins use the easting and northing on the linked Ontario Mineral Inventory sheets, treated as zone 17 metres. [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) supplied a further check for mapped cemeteries, graveyards and archaeological sites. This check cannot identify unmarked sites. A wider exclusion covers the old mill village at [Frank’s Bay](history.md#the-town-at-franks-bay-).
 - In the game a find is for one traveller once. A trade can be repeated with fresh goods. A clue adds a name to the chart. The numbers and dialogue are in the catalogue.
 
@@ -527,7 +527,7 @@ First Nations travelled this way long before European explorers. The conservatio
 
 Uncertainty. Conservation area pin. No individual path, cache or camp identified. Community review before release. Game spot 45 m from the pin.
 
-In play. Follow the line of the carries on the chart.
+In play. Read the conservation authority’s account on the trail. There is no building, character or reward here.
 
 - <https://nbmca.ca/conservation-areas/find-a-conservation-area/la-vase-portages/>
 
@@ -697,11 +697,11 @@ In play. Find the steamboat yard upstream → Built at the Landing.
 
 ### Chapman’s Chute
 
-*today. Chapman's Chute (46.1026698, -79.5183996). Game (30510.9, 15488.1), 1514.4 m off pine to tarn.*
+*today. Chapman's Chute (46.1026698, -79.5183996). Game (30510.9, 15518.1), 1533.7 m off pine to tarn.*
 
 The map gives Chapman’s name to two quite different things on the South River. One is a landing. This one is a chute.
 
-Uncertainty. Gazetteer point. Only the name and feature are claimed. Game spot 10 m from the pin.
+Uncertainty. Gazetteer point. Only the name and feature are claimed. The lookout stands 40 m inland from the pin to keep the rapids clear.
 
 In play. Pick out the landing on the chart → Built at the Landing.
 
