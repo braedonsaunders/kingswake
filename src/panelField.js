@@ -1,3 +1,4 @@
+import {angle,swing} from '../shared/swing.js'
 import * as T from 'three'
 
 // A house laid bay by bay is hundreds of small models, and a pier is no better.
@@ -15,7 +16,13 @@ export function panelField(scene){
   let c=cells.get(key)
   if(!c)cells.set(key,c={x:(i+.5)*size,z:(j+.5)*size,bays:new Map(),meshes:[],group:null,due:0,dirty:false})
   obj.updateMatrixWorld(true)
-  const parts=[],live=new T.Group()
+  const parts=[],live=new T.Group(),pins=[]
+  obj.traverse(m=>{if(m.userData.hinge)pins.push(m)})
+  for(const pin of pins){
+   const frame=new T.Group()
+   frame.matrix.copy(pin.parent.matrixWorld);frame.matrixAutoUpdate=false
+   frame.add(pin);live.add(frame)
+  }
   obj.traverse(m=>{
    if(m===obj||!m.isMesh)return
    if(!solid(m)){live.userData.any=true;return}
@@ -26,9 +33,10 @@ export function panelField(scene){
   if(live.userData.any){
    const list=[];obj.traverse(m=>{if(m!==obj&&m.isMesh&&!solid(m)&&!list.some(q=>q.has(m)))list.push(new Set([m]))})
    for(const [m] of list){const at=m.matrixWorld.clone();m.removeFromParent();at.decompose(m.position,m.quaternion,m.scale);live.add(m)}
-   scene.add(live)
+
   }
-  c.bays.set(id,{obj,parts,live:live.userData.any?live:null,baked:false});home.set(id,c)
+  if(live.children.length)scene.add(live)
+  c.bays.set(id,{obj,parts,pins,live:live.children.length?live:null,baked:false});home.set(id,c)
   scene.add(obj);c.dirty=true;c.due=now+rest
  }
  // Take a bay out of the drawing without laying the rest again.
@@ -127,6 +135,11 @@ export function panelField(scene){
   let next=null,best=Infinity
   for(const c of cells.values()){
    const d=Math.hypot(c.x-eye.x,c.z-eye.z)
+   for(const bay of c.bays.values())for(const pin of bay.pins){
+    const {part,side,base,band}=pin.userData.hinge
+    pin.visible=band<=limit
+    if(pin.visible)pin.rotation.y=base-side*angle*swing(part.open,part.motion)
+   }
    for(const q of c.meshes)if(q.fine)q.mesh.visible=d<near
    if(c.dirty&&now>c.due&&d<best&&![...c.bays.keys()].includes(out)){best=d;next=c}
   }

@@ -163,8 +163,9 @@ test('all panel meshes remain in their individual socket with shared, finite geo
    // Walls stand on the line between two bays. Only steps, a bay window and a stack go out beyond it.
    assert.ok(far<=(kind==='steps'?2.85:kind==='bay'||kind==='hearth'?2.75:1.85),kind+' '+far)
    assert.ok(a.children.length&&a.children.length<=9)
-   a.children.forEach((m,i)=>{
-    assert.equal(m.geometry,b.children[i].geometry)
+   const meshes=o=>{const out=[];o.traverse(m=>{if(m.isMesh)out.push(m)});return out},other=meshes(b)
+   meshes(a).forEach((m,i)=>{
+    assert.equal(m.geometry,other[i].geometry)
     for(const v of Object.values(m.geometry.attributes))assert.ok(v.array.every(Number.isFinite))
    })
   }

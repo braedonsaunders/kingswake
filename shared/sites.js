@@ -1,3 +1,4 @@
+import {gatePosition} from './swing.js'
 // Hand-built places outside the towns. One plan supplies the ground a player
 // stands on, the walls that stop them and whatever can be used there. The
 // server walks the same plan the renderer builds from.
@@ -163,7 +164,12 @@ export function siteBlocked(x,y,z,state){
   const p=toLocal(s,x,z),h=y-s.y
   for(const o of s.solids){
    if(h+1.7<(o.y||0)||h+.62>(o.top??3))continue
-   if(o.gate&&state?.open?.[s.id+'.'+o.gate])continue
+   if(o.gate&&state?.open?.[s.id+'.'+o.gate]){
+    const k=gatePosition(state,s.id+'.'+o.gate)
+    if(k===1)continue
+    const span=o.w*(1-Math.cos(k*1.5))
+    if(s.id==='mine'?p.x<o.x-o.w/2+span-.3:Math.abs(p.x-o.x)<span/2-.5)continue
+   }
    if(hits(o,p.x,p.z))return true
   }
  }

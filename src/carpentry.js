@@ -1,3 +1,4 @@
+import {angle,swing} from '../shared/swing.js'
 import {sheets} from './panelWork.js';
 import {Kit} from './panelKit.js';
 import {burning, blaze} from './flames.js';
@@ -466,6 +467,13 @@ function modelOf(sheet, cold) {
   model.userData.band = sheet.band;
   model.rotation.y = sheet.turn * halfPi;
   model.position.y = sheet.y;
+  for (const leaf of sheet.leaves || []) {
+    const pin = drawn(leaf).clone(), sign = leaf.flip ? -1 : 1;
+    pin.position.set(sign*leaf.side*.735,0,1.5);
+    pin.userData.hinge = {side:leaf.side, base:leaf.flip*Math.PI, part:leaf.part, band:sheet.band};
+    pin.rotation.y = pin.userData.hinge.base - leaf.side*angle*swing(leaf.part.open,leaf.part.motion);
+    model.add(pin);
+  }
   if (real && !cold && (sheet.fire || sheet.lamp)) {
     const light = burning(alight(sheet));
     light.userData.localGeometry = true;

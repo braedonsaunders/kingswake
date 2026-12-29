@@ -1,3 +1,4 @@
+import {entrance} from './holdIndoors.js'
 import {removeTarget} from './buildRemove.js'
 import {startingSite} from './buildStart.js'
 import {groundAim,extension} from './buildAim.js'
@@ -151,6 +152,7 @@ export function makeOutposts(scene,chart){
    if(!obj||obj.userData.done!==b.done||obj.userData.level!==(b.level||0)||obj.userData.stage!==!!b.stage||obj.userData.joinRev!==(b.joinRev||0)||obj.userData.fit!==cut||obj.userData.custom!==custom){
     if(obj){field.remove(b.id,g.clock*1000);disposeBuild(obj)}
     obj=structure(b,(x,z)=>chart.height(x,z))
+    if(b.done&&(b.kind==='cabin'||b.kind==='cottage'))obj.userData.entrance=entrance(obj,b.kind)
     if(b.goods&&b.done)obj.userData.lid=obj.getObjectByName('Chest lid')
     obj.userData.custom=custom
     obj.userData.joinRev=b.joinRev||0;obj.userData.fit=cut
@@ -160,6 +162,7 @@ export function makeOutposts(scene,chart){
     if(b.done&&b.kind==='deck')field.add(b.id,obj,g.clock*1000);else scene.add(obj)
     entries.set(b.id,obj)
    }
+   obj.userData.entrance?.(b.entry)
    if(!b.done)obj.userData.grow(b.count/b.total)
    const lid=obj.userData.lid
    if(lid){

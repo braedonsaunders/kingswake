@@ -586,7 +586,7 @@ function room(b,plan,timber=false) {
     b.wood(walnut,0,H-.114,z,w-.016,.229,t+.006);
     b.wood(walnut,side*(w-t)/2,H-.154,0,t+.006,.24,d-2*t);
   }
-  portal(b,plan,b.kind==='cottage' || b.kind==='beacon' || b.kind==='tavern');
+  portal(b,plan,b.kind==='beacon' || b.kind==='tavern');
 }
 
 function gableRoof(b,w,d,y,rise,palette,trim,timber=true) {

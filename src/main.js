@@ -1,3 +1,4 @@
+import {syncDoors} from '../shared/swing.js'
 import {chainWindow,costs} from '../shared/combat.js'
 import {months} from '../shared/season.js'
 import {bottleAt} from '../shared/treasure.js'
@@ -444,7 +445,7 @@ const thumbs=[
  ['Gather','Face a pine or rock and hold RT with the axe or pick. Split fallen trunks with the axe. Eat with the D-pad. The journal on the wheel has crafting and skills.'],
  ['Build','D-pad down opens the builder on foot. Press RS for aerial view. Left stick moves the view and the right stick moves the mark. A places, X turns, LB and RB change category, D-pad left and right change plan, the triggers zoom. For a cliff cabin press Y for trestles, then D-pad up and down for the height. View jumps to the panel. The arrow marks the door.'],
  ['Build on foot','Press the right stick to switch views. Hold Y and lean a stick for house pieces. View opens all plans. A jumps, LT slows your hand, RT places. Press the left stick to pin the preview. Use X to turn or move to the next edge. Nudge a pinned foundation with the D-pad. For panels, D-pad left changes material, right switches storeys, and down copies the piece. In either view, press D-pad up to remove a blueprint. Hold it to remove a building or panel. B finishes.'],
- ['House','Survey, View, House. Lay a deck, then point at a brass edge to fit a wall, window, sliding door or ladder. Leave a shared edge empty for an open room. Switch to Upper for the loft. Use Cutaway to work inside. X opens a door or climbs a ladder.'],
+ ['House','Survey, View, House. Lay a deck, then point at a brass edge to fit a wall, window, double door or ladder. Leave a shared edge empty for an open room. Switch to Upper for the loft. Use Cutaway to work inside. X opens a door or climbs a ladder.'],
  ['Workshop','Open it from the wheel beside a completed deck or hearth hall. Make or buy a crafting table. Push it into place, X to turn, A to set. Press X at the table to carve pins. Research Joinery and Smelting to work toward a weapons bench. Beds and lighting make a room more comfortable.'],
  ['Water','Walk in at a beach to swim. Press the left stick in for a fast stroke, hold B to dive and A to surface. Look for treasure beneath floating markers. Your last breath is reserved for the swim back up. With the spade, RT digs and LT fills. D-pad up changes the shape, left and right the size.'],
  ['Sailing','D-pad up and down raise and reef the sails. The left stick steers. A drops anchor. Press the left stick in and hold it for a burst of speed. Hold LT to lay the guns, then RT to fire. Look over a rail for a broadside, or use LB and RB. X docks, boards and salvages. Hold Y for the pilot, fast passage and your crew.'],
@@ -1341,7 +1342,7 @@ async function start(){
  }
  async function onmessage(m){
   if(m.type==='error'){serverError=m.text;note(m.text);return}
-  if(m.type==='welcome')heard=heed(null,m)
+  if(m.type==='welcome'){syncDoors(m.doorTime);heard=heed(null,m)}
   if(m.type==='state'){
    const now=heed(heard,m)
    // It should not be possible to have missed something. Ask for all of it.

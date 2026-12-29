@@ -1,3 +1,4 @@
+import {doorTime} from '../shared/swing.js'
 import {armedTool} from '../shared/arms.js'
 import {townAt} from '../shared/lakeside.js'
 import {inside as within} from '../shared/rules.js'
@@ -34,6 +35,19 @@ export function lakeBy(chart,p){
 const reeds=(chart,p)=>{if(!chart)return 0;let n=0;for(let i=0;i<8;i++)if(chart.height(p.x+90*Math.sin(i*Math.PI/4),p.z+90*Math.cos(i*Math.PI/4))>-.4)n++;return n?Math.min(.5,.15+n*.1):0}
 export class Director{
  constructor(sound){this.sound=sound;this.at={};this.reset()}
+ latch(key,open,motion,where){
+  const old=this.doors.get(key),now=doorTime()
+  if(!old||old.open!==!!open){
+   const end=motion?motion.at+motion.ms:now
+   this.doors.set(key,{open:!!open,due:old&&!open?end:null})
+   if(old&&open)this.sound.emit('door',{at:{x:where.x,y:(where.y||0)+1,z:where.z}})
+  }
+  const d=this.doors.get(key)
+  if(d.due!=null&&now>=d.due){
+   if(now-d.due<500)this.sound.emit('door-shut',{at:{x:where.x,y:(where.y||0)+1,z:where.z}})
+   d.due=null
+  }
+ }
  reset(){this.was=null;this.foes=new Map();this.fleet=new Map();this.guards=new Map();this.doors=new Map();this.seen=null;this.hold={};this.town=null}
  // True once every few seconds. Used by everything that happens now and then.
  due(k,now,a,b){
@@ -120,14 +134,17 @@ export class Director{
   if(!submerged){for(const [k,v,at] of g.haunts||[])put(k,v,at);g.steam?.noises(put);const tune=g.steam?.band();if(tune)band=tune}
   const fogged=g.fog?.inside||0
   if(fogged>.05){for(const k of ['birds','pines','canopy','gale','harbour','market'])if(plan[k])plan[k]*=1-.6*fogged;if(fogged>.7&&!submerged&&this.due('foghorn',now,34,80))s.emit('foghorn',{at:someone(p,500,1300,8),v:.8})}
+  for(const player of g.players||[]){
+   const boat=player.ship
+   if(boat&&away(boat,p)<40)this.latch('ship'+(boat.uid??boat.id),boat.cabinOpen,boat.cabinMotion,boat)
+  }
   for(const b of province?.builds||[]){
    const d=away(b,p)
    if(d>30)continue
-   if(b.joinery){
-    // Doors have no message of their own. Count the open ones when a home changes.
-    const old=this.doors.get(b.id),now_=old?.rev===b.joinRev?old:{rev:b.joinRev,open:(JSON.stringify(b.joinery).match(/"open":true/g)||[]).length}
-    this.doors.set(b.id,now_)
-    if(old&&now_.open!==old.open)s.emit(now_.open>old.open?'door':'door-shut',{at:{x:b.x,y:(b.y??p.y)+1.2,z:b.z}})
+   if(b.entry)this.latch('home'+b.id,b.entry.open,b.entry.motion,b)
+   for(const slot in b.joinery){
+    const part=b.joinery[slot]
+    if(part.kind==='door')this.latch(b.id+'/'+slot,part.open,part.motion,b)
    }
    if(!b.done){if(d<22&&!b.short&&this.due('work',now,1.1,1.7))s.emit(b.count%3?'hammer':'saw',{v:.8,at:{x:b.x,y:(b.y||0)+1,z:b.z}})}
    else if(b.kind==='cottage')put('fire',home===b?.3:.16,{x:b.x,y:(b.y??p.y)+.6,z:b.z,r:9})

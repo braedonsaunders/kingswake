@@ -1,3 +1,4 @@
+import {angle,swing} from './swing.js'
 import {furnitureCollision,furniture,atStation} from './workshop.js'
 import {hulls} from './navy.js'
 import {form,hullPlan} from './hullDeck.js'
@@ -50,23 +51,25 @@ export function cabinUse(s,q){
 // packet. One stair is the only route between the cabin and the waist.
 export function paceCabin(hull,q,dx,dz,open=false,ship){
  const c=cabinOf(hull),d=hullPlan(hull)
+ const k=swing(open,ship?.cabinMotion),tip=c.x-c.w+2*c.w*cos(angle*k)
+ const clear=x=>k>.99||x>tip+.13
  const steps=Math.max(1,Math.ceil(hypot(dx,dz)/.15))
  for(let i=0;i<steps;i++){
   const X=q.x+dx/steps,Z=q.z+dz/steps
   const below=inCabin(c,q),door=q.y<c.sill+.16&&abs(X-c.x)<c.w-.13
-  if(!below&&(!door||!open||Z<c.z-.32||q.z>c.z)){
+  if(!below&&(!door||!clear(X)||Z<c.z-.32||q.z>c.z)){
    // No walking through the companion hood from above.
    if(c.low&&q.y>c.f.floorY-.14&&Z>c.z&&Z<c.z+c.run+.26&&abs(X-c.x)<c.w+.18)continue
    d.pacing(q,dx/steps,dz/steps);continue
   }
   if(Z<c.z-.31){
-   if((open&&door)||q.z<c.z){q.z=Z;q.x=X;q.y=c.sill;q.level=0}
+   if((clear(X)&&door)||q.z<c.z){q.z=Z;q.x=X;q.y=c.sill;q.level=0}
    continue
   }
   for(const [x,z] of [[X,Z],[q.x,Z],[X,q.z]]){
    if(x===q.x&&z===q.z||z>c.end-.16)continue
    const shaft=abs(x-c.x)<c.w-.13
-   if(z<c.z+.23&&(!shaft||!open))continue
+   if(z<c.z+.23&&(!shaft||!clear(x)))continue
    if(z<c.z+c.run-.18&&!shaft&&c.low&&abs(x-c.x)<c.w+.12)continue
    const y=shaft?c.height(z):c.floor
    if(abs(q.y-y)>.45||abs(x)>c.f.width(z/c.f.half)-.38)continue

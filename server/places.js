@@ -130,7 +130,11 @@ export function siteAction(world,p,a){
   if(c.shoot){const no=enterShoot(world,p);if(no!==true)return fail(no)}
   debit(p,c.cost||{})
   if(c.once)p.tales.push(key)
-  for(const k of [c.open].flat())if(k)book.open[site.id+'.'+k]=p.name
+  for(const k of [c.open].flat())if(k){
+   const id=site.id+'.'+k
+   if(id==='haven.gate'&&!book.open[id])(book.motion??={})[id]={from:0,at:Date.now(),ms:2400}
+   book.open[id]=p.name
+  }
   reward(world,p,c);tell(world,p)
   if(c.tells)world.msg(c.tells.replace('$',p.name),'success')
   if(c.go){
@@ -165,6 +169,7 @@ export function siteAction(world,p,a){
   if(done&&!book.open[site.id+'.'+done.gate]){
    const read=id=>book.state[site.id+'.'+id]??site.marks.find(m=>m.id===id).start??0
    if(done.test(read)){
+    if(site.id==='mine')(book.motion??={})['mine.heart']={from:0,at:Date.now(),ms:2600}
     book.open[site.id+'.'+done.gate]=p.name
     world.msg(done.text,'success')
     reward(world,p,done);tell(world,p)

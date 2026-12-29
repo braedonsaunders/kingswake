@@ -1,3 +1,6 @@
+import {guardDoors} from './doorways.js'
+import {reverse} from '../shared/swing.js'
+import {weatherAt} from '../shared/skies.js'
 import {extraWood} from '../shared/industry.js'
 import {posture} from '../shared/posture.js'
 import {edgeOf} from '../shared/reach.js'
@@ -27,7 +30,7 @@ import {digHoard} from './drift.js'
 import {inside,distance,plans,reach,digTarget,fillTarget,spoilFor,structureCollision,underMallet} from '../shared/rules.js'
 import {found,tended,finishing} from './holds.js'
 import {reserveAt} from '../shared/reserves.js'
-import {holdAt} from '../shared/holds.js'
+import {partOf,holdAt} from '../shared/holds.js'
 import {swath,malletReach} from '../shared/works.js'
 import * as fleet from './navy.js'
 import {roadThreat} from '../shared/marches.js'
@@ -362,6 +365,20 @@ export function learn(world,p,k){
 }
 export function workOutposts(world){
  const v=world.w.province
+ guardDoors(world)
+ const night=['night','morning'].includes(partOf(world.w.time))
+ for(const b of v.builds){
+  if(!b.done||b.kind!=='cottage'&&b.kind!=='cabin')continue
+  const d=doorway(b,0)
+  let near=false
+  for(const p of world.active.values()){
+   const q=p.travel
+   if(q&&Math.abs(q.y-b.y)<2&&Math.hypot(q.x-d.x,q.z-d.z)<(b.entry?.open?3.6:3)){near=true;break}
+  }
+  const open=near||b.kind==='cabin'&&!night&&weatherAt(world.w.time,b.x,b.z).rain<.3
+  if(!b.entry)b.entry={open}
+  else if(open!==b.entry.open)b.entry={open,motion:reverse(!open,b.entry.motion)}
+ }
  if(Number.isInteger(world.w.time))for(const key in v.felled)if(v.felled[key]>0&&v.felled[key]<world.w.time&&!v.logs[key])delete v.felled[key]
  if(Math.floor(world.w.time*1.5)===Math.floor((world.w.time-.1)*1.5))return
  let crews=1+Math.min(4,v.builds.filter(b=>b.kind==='cottage'&&b.done).length)

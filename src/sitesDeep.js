@@ -1,3 +1,4 @@
+import {gatePosition} from '../shared/swing.js'
 import {sitePeople} from '../shared/sitePeople.js'
 import * as T from 'three'
 import {Mason,tau,brass,iron,gilt} from './portsMason.js'
@@ -93,10 +94,14 @@ export function* mine(kit){
  lathe(b,'rock',0x5a524b,H.x,2.8,H.z,[[2.3,0],[1.9,.5],[1.3,1.0],[1.1,1.3],[.001,1.35]],14);for(let i=0;i<20;i++){const a=i*tau/20,r=3.1+.6*hash(i,1);b.tube('rock',0x4a4340,[[H.x+r*sin(a),2.8,H.z+r*cos(a)],[H.x+r*.92*sin(a),3.2+.7*hash(i,2),H.z+r*.92*cos(a)],[H.x+r*.72*sin(a),3.6+1.3*hash(i,3),H.z+r*.72*cos(a)]],t=>.17*(1-t)+.01,6)}
  const glow={x:H.x,y:6.6,z:H.z+2.4,power:60,colour:0xff7a30};lights.push(glow)
  const folk=makeFolk(kit,[{id:'nettie',x:-4.7,z:25.4,y:3,a:.2,as:'crone',dye:0x6b4a2f}])
- let away=0
+ let away=null
  return {update(o){
    flow(o.t);folk.update({t:o.t,g:o.g,camera:o.camera,night:o.night});const won=o.open('heart')
-   away=T.MathUtils.damp(away,won?1:0,.55,o.dt);door.position.x=away*7.4;slab.rotation.z=-away*2.1;door.visible=away<.985
+   const previous=away
+   away=gatePosition(o.g.w.province.sites,'mine.heart')
+   if(away===1&&previous!=null&&previous<1&&o.d<80)o.g.sound?.play('door-shut',.8)
+   door.rotation.y=-away*1.54
+   door.position.x=C.door*(1-cos(door.rotation.y));door.position.z=C.back+C.door*sin(door.rotation.y)
    for(const q of rings){const want=o.read(q.id)*tau/6;if(q.at===null)q.at=want;let d=want-q.at;d=Math.atan2(sin(d),cos(d));if(d<-.2)d+=tau;q.at+=Math.sign(d)*min(abs(d),o.dt*1.5);q.o.rotation.z=q.at-away*2.1;q.o.material.emissiveIntensity=.35+1.9*T.MathUtils.smoothstep(won?1:0,0,1)*(.7+.3*sin(o.t*3))}
    for(const q of spin){const want=o.read(q.id)*tau/6;if(q.at===null)q.at=want;let d=want-q.at;d=Math.atan2(sin(d),cos(d));if(d<-.2)d+=tau;q.at+=Math.sign(d)*min(abs(d),o.dt*1.5);q.o.rotation.z=-q.at*2}
    const calm=won?.08:1;needle.rotation.z=calm*(.1*sin(o.t*1.4)+.06*sin(o.t*3.7));needle.rotation.x=calm*.05*sin(o.t*1.9)

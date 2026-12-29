@@ -1,3 +1,4 @@
+import {gatePosition} from '../shared/swing.js'
 import {sitePeople} from '../shared/sitePeople.js'
 import * as T from 'three'
 import {Mason,tau,brass,iron,gilt} from './portsMason.js'
@@ -181,11 +182,13 @@ export function* haven(kit){
  for(const [x,z,a] of [[-14,30,.6],[14,34,-.6],[-29,8,1.3],[29,8,-1.3]]){b.at(x,3,z,a).put('bench',0,0,0,PI,1.1)}
  for(const [i,x] of [-34,34].entries()){const m=b.at(x*1.24,3,22,i?-1.2:1.2);m.put('barrel',-1.6,0,0,1);m.put('basket',-.6,0,.2,2);m.put('apples',.4,0,.1,1,.9);m.put('sack',1.4,0,0,2)}
  const folk=makeFolk(kit,sitePeople('haven',kit.ground, {has}))
- let gap=0
+ let gap=null
  return {
   update(o){
    flow(o.t);spray.day(o.day);folk.update({t:o.t,g:o.g,camera:o.camera,night:o.night})
-   gap=T.MathUtils.damp(gap,o.open('gate')?1:0,.7,o.dt);for(const {o:d,f} of leaves)d.rotation.y=-f*1.5*gap*-1
+   const previous=gap
+   gap=gatePosition(o.g.w.province.sites,'haven.gate');for(const {o:d,f} of leaves)d.rotation.y=-f*1.5*gap*-1
+   if(gap===1&&previous!=null&&previous<1&&o.d<80)o.g.sound?.play('door-shut',.8)
   },
   dispose(){folk.dispose();owned.forEach(m=>m.dispose())}
  }

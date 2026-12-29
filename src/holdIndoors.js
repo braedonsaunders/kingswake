@@ -5,7 +5,7 @@
 import * as T from 'three'
 import {fittings,homes} from '../shared/homes.js'
 import {mattress} from '../shared/rooms.js'
-import {partOf} from '../shared/holds.js'
+import {angle,swing} from '../shared/swing.js'
 import {seeded} from '../shared/rules.js'
 import {Mason,holdPalette} from './holdWorks.js'
 import {iron} from './portsMason.js'
@@ -20,41 +20,7 @@ const inn=fittings.tavern,stools=['left','right'].flatMap(n=>[-1,1].map(s=>[inn[
 const wool=[[0x8f3b2e,0xd9c08a,0x3b2a22],[0x35556b,0xd8cdb0,0x8c4a34],[0x55683f,0xe0cf9c,0x2f3a2c],[0x7d5a35,0xe6d8b4,0x3d5560],[0x6a3f55,0xdcc79a,0x2c3540]]
 
 export function makeIndoors(){
- const doors=new Map(),covers=new Map(),busy=new Set()
- let leaf=null
- // Four planks, two straps and a ring, hung on the left. The right one is turned.
- function hinge(){
-  if(leaf)return leaf
-  const p=homes.cabin,H=p.lintel-.1,make=side=>{
-   const m=new Mason(),r=seeded(17+side)
-   for(let i=0;i<4;i++)m.box('oak',[0xa8794c,0x9b6c42,0xb38556,0xa27047][floor(r()*4)],side*(.085+i*.158),0,0,.15,H,.045,.92)
-   for(const y of [.32,H-.42])m.box('plain',iron,side*.31,y,.03,.58,.05,.014,.9)
-   for(const y of [.32,H-.42])m.box('oak',0x7b5535,side*.32,y,-.035,.6,.1,.03,.9)
-   m.tube('plain',iron,Array.from({length:9},(_,i)=>[side*.56+.045*sin(i*PI/4),.98+.045*cos(i*PI/4),.05]),.008,6)
-   const o=m.finish(holdPalette());o.traverse(q=>{if(q.isMesh)q.geometry.userData.shared=true});return o
-  }
-  return leaf={1:make(1),[-1]:make(-1)}
- }
- function hang(scene,b){
-  const root=new T.Group(),p=homes.cabin,pins=[];root.name='Cabin door'
-  for(const s of [-1,1]){const pin=hinge()[-s].clone();pin.position.set(s*(p.door/2+.0),.03,p.d/2+.055);pins.push(pin);root.add(pin)}
-  root.position.set(b.x,b.y,b.z);root.rotation.y=(b.r&3)*PI/2;scene.add(root);const d={root,pins,open:1,b};doors.set(b.id,d);return d
- }
- function doorways(scene,builds,time,dt,eye,walker,folk,wet){
-  const shut=['night','morning'].includes(partOf(time))||wet
-  for(const b of builds){
-   if(b.kind!=='cabin'||!b.done)continue
-   if(hypot(b.x-eye.x,b.z-eye.z)>150){doors.get(b.id)?.root.removeFromParent();doors.delete(b.id);continue}
-   let d=doors.get(b.id);if(d&&(d.b.x!==b.x||d.b.z!==b.z||d.b.r!==b.r||d.b.y!==b.y)){d.root.removeFromParent();d=null}
-   d??=hang(scene,b)
-   const [x,z]=out(b,0,homes.cabin.d/2);let near=!shut
-   if(!near&&walker&&hypot(walker.x-x,walker.z-z)<2.3&&abs(walker.y-b.y)<2)near=true
-   if(!near)for(const o of folk)if(o.seen&&!o.who.flat&&hypot(o.x-x,o.z-z)<1.7){near=true;break}
-   d.want=near;d.open+=((near?1:0)-d.open)*(1-exp(-dt*(near?5:3)))
-   // Outwards, and flat against the logs. Never quite to the same place twice.
-   d.pins[0].rotation.y=-d.open*(PI-.05-(b.id%5)*.02);d.pins[1].rotation.y=d.open*(PI-.04-(b.id%3)*.03)
-  }
- }
+ const covers=new Map(),busy=new Set()
  // Wool, thrown over somebody: high where they are, flat where they are not.
  function blanket(q,cut){
   const m=new Mason(),dye=wool[(q.s||q.id)%wool.length],W=cut>1?1.39:cut?.98:1,L=cut?1.41:1.3,nx=28,nz=34,at=(i,j)=>{
@@ -105,6 +71,34 @@ export function makeIndoors(){
   const all=folk.filter(o=>o.a==='sleep'&&o.in===b.id).sort((a,b)=>a.id-b.id),i=all.indexOf(q),s=stools[i];if(!s)return false
   const [x,z]=out(b,s[0],s[1]);w.who.put(x,b.y,z,s[2]+(b.r&3)*PI/2,'sit',time,null);w.seen=true;w.x=x;w.y=b.y;w.z=z;return true
  }
- return {doorways,bed,drink,start(){busy.clear()},sweep(){for(const [id,c] of covers)if(!busy.has(id)){c.removeFromParent();c.traverse(o=>o.geometry?.dispose());covers.delete(id)}},
-  drop(builds){for(const b of builds||[]){const d=doors.get(b.id);if(d){d.root.removeFromParent();doors.delete(b.id)}}}}
+ return {bed,drink,start(){busy.clear()},sweep(){for(const [id,c] of covers)if(!busy.has(id)){c.removeFromParent();c.traverse(o=>o.geometry?.dispose());covers.delete(id)} }}
+}
+let leaf=null
+ // Four planks, two straps and a ring, hung on the left. The right one is turned.
+ function hinge(){
+  if(leaf)return leaf
+  const p=homes.cabin,H=p.lintel-.1,make=side=>{
+   const m=new Mason(),r=seeded(17+side)
+   for(let i=0;i<4;i++)m.box('oak',[0xa8794c,0x9b6c42,0xb38556,0xa27047][floor(r()*4)],side*(.085+i*.158),0,0,.15,H,.045,.92)
+   for(const y of [.32,H-.42])m.box('plain',iron,side*.31,y,.03,.58,.05,.014,.9)
+   for(const y of [.32,H-.42])m.box('oak',0x7b5535,side*.32,y,-.035,.6,.1,.03,.9)
+   m.tube('plain',iron,Array.from({length:9},(_,i)=>[side*.56+.045*sin(i*PI/4),.98+.045*cos(i*PI/4),.05]),.008,6)
+   const o=m.finish(holdPalette());o.traverse(q=>{if(q.isMesh)q.geometry.userData.shared=true});return o
+  }
+  return leaf={1:make(1),[-1]:make(-1)}
+ }
+
+// The same ironwork on the wider cottage door.
+export function entrance(root,kind){
+ const plan=homes[kind],pins=[]
+ for(const s of [-1,1]){
+  const pin=hinge()[-s].clone()
+  pin.position.set(s*plan.door/2,.03,plan.d/2+.055)
+  pin.scale.set(plan.door/1.3,(plan.lintel-.1)/2.02,1)
+  pins.push(pin);root.add(pin)
+ }
+ return entry=>{
+  const a=entry?angle*swing(entry.open,entry.motion):angle
+  pins[0].rotation.y=-a;pins[1].rotation.y=a
+ }
 }

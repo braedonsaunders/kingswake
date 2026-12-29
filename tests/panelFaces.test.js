@@ -32,7 +32,10 @@ test('panel faces meet without overlapping on the same plane',()=>{
  for(const [kind,[,group]] of Object.entries(panels))for(const mat of group==='roof'?roofMats:group==='edge'?wallMats:['timber']){
   for(const cut of ['lights','window','bay','glazed'].includes(kind)?[-1,0,1]:[0]){
    const slot=group==='edge'?'e00':group,kit=new Kit()
-   for(const s of sheets({x:0,z:0,fit:{c:{e00:cut}},joinery:{[slot]:{kind,mat,n:4}}}))s.draw(kit)
+   for(const s of sheets({x:0,z:0,fit:{c:{e00:cut}},joinery:{[slot]:{kind,mat,n:4}}})){
+    s.draw(kit)
+    for(const leaf of s.leaves||[])leaf.draw(kit.at(leaf.side*.735,0,1.5))
+   }
    const bad=overlaps(kit)
    if(bad.length)errors.push([kind,mat,cut,bad.length,bad[0]])
   }

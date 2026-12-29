@@ -127,7 +127,7 @@ function shutter(k,x,y0,y1,z,w,color){
 }
 function leaf(k,x,color,trim,seed){
  // One leaf of a double door, .74 m wide, hung from its outer edge.
- const w=.735,h=2.17
+ const w=.729,h=2.17
  for(const e of sides)k.box('wood',color,x+e*(w/2-.055),h/2+.02,0,.11,h,.056,'ud')
  for(const [y,q] of [[.13,.22],[1.02,.16],[h-.045,.13]])k.box('wood',color,x,y,0,w-.22,q,.056,'lr')
  k.box('wood',color,x,.58,0,w-.22,.74,.024,'lrud',.88);k.box('wood',color,x,.58,0,.05,.74,.05,'ud')
@@ -296,10 +296,12 @@ export function wall(k,part,{level=0,cut=0,paint,stack=0,breast=0,drop=.6}){
   }
   return
  }
- for(const s of sides){
-  if(part.open){const q=k.at(s*(w+.33),0,-t-.075,PI);leaf(q,0,shut,trim,s+3);latch(q,s*.3,0)}
-  else{leaf(k,s*.372,shut,trim,s+3);latch(k,s*.07,0)}
- }
+}
+function doorLeaves(p,tone,paint,flip){
+ return sides.map(side=>({side,flip,part:p,key:'leaf,'+tone+','+side,draw(k){
+  leaf(k,-side*.3645,paint[2],paint[1],side+3)
+  latch(k,-side*.665,0)
+ }}))
 }
 export function railing(k,part,[a,b]=[2,2],paint){
  // Its line lies just inside the edge. Each end has a newel unless next door has.
@@ -671,7 +673,7 @@ export function sheets(b,fit=b.fit){
    if(p.kind==='steps'){const n=fit?.n?.[slot]??8;add(slot,['steps',p.n,tone,n],0,r,0,k=>steps(k.at(0,0,line),p,paint,[n%3,floor(n/3)]));continue}
    const cut=fit?.c?.[slot]||0,flip=fit?.g?.[slot]?1:0,stack=fit?.s?.[slot],breast=fit?.b?.[slot]||lift-.1,drop=p.kind==='hearth'?ceil((b.baseDepth||max(.6,...(b.posts||[.6])))*2)/2:0
    const o={level:l?1:0,cut:flip?-cut:cut,paint,stack:stack?stack-y:0,breast:p.kind==='hearth'?breast-y:0,drop:l?0:drop}
-   add(slot,[p.kind,p.mat,tone,!!p.open,o.level,o.cut,o.stack,o.breast,o.drop,flip],y,r,l*2,k=>wall(k.at(0,0,line,flip*PI),p,o),p.kind==='hearth'&&{fire:{flip,t:thick(p.mat),stack:o.stack}})
+   add(slot,[p.kind,p.mat,tone,o.level,o.cut,o.stack,o.breast,o.drop,flip],y,r,l*2,k=>wall(k.at(0,0,line,flip*PI),p,o),p.kind==='door'?{leaves:doorLeaves(p,tone,paint,flip)}:p.kind==='hearth'&&{fire:{flip,t:thick(p.mat),stack:o.stack}})
   }else if(floorSlot(slot)){
    const i=levelOf(slot);add(slot,[p.kind,tone],i*lift,p.r||0,i*2+1.9,k=>storey(k,p,paint))
   }else if(slot==='floor')add(slot,['floor',p.kind],0,p.r||0,0,k=>surface(k,p.kind))

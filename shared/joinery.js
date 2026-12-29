@@ -1,3 +1,4 @@
+import {gap,swing} from './swing.js'
 // One socket per deck face on each storey. Slots and turns are relative
 // to the surveyed deck (+Z, +X, -Z, -X), including on the wire and in saves.
 export const lift=2.75
@@ -387,7 +388,9 @@ export function houseCollision(b,x,y,z,tall=1.72){
       continue
     }
     if(v<1.2||v>1.8||abs(u)>1.6)continue
-    if((edge.open||edge.kind==='arch')&&abs(u)<.56&&h+tall<2.16)continue
+    if(abs(u)<.56&&h+tall<2.16){
+      if(edge.kind==='arch'||edge.kind==='door'&&abs(u)<gap(1.47,swing(edge.open,edge.motion)))continue
+    }
     return true
   }
   if(!near)return false
@@ -418,8 +421,11 @@ export function houseCollision(b,x,y,z,tall=1.72){
 // not shut on anyone, and a stair does not come down through a head.
 export function inTheWay(b,next,slot,u){
   const part=next.joinery?.[slot]
-  if(part?.kind!=='stairs'&&!(part?.kind==='door'&&!part.open)||!houseCollision(next,u.x,u.y,u.z)||houseCollision(b,u.x,u.y,u.z))return false
-  return part.kind==='stairs'||abs(frameCoords(b,u.x,u.z,+slot[2])[1]-1.5)<.32
+  if(part?.kind==='door'&&!part.open){
+    const [x,z]=frameCoords(b,u.x,u.z,+slot[2])
+    return abs(u.y-b.y-lift*Number(slot[1]))<1&&abs(x)<.76&&abs(z-1.5)<.37
+  }
+  return part?.kind==='stairs'&&houseCollision(next,u.x,u.y,u.z)&&!houseCollision(b,u.x,u.y,u.z)
 }
 // Where a free post stands in its corner, in the bay's own frame.
 export function postSpot(k,sa=1,sc=1){
@@ -463,7 +469,7 @@ export function quote(builds,b,a,ground){
   let part
   if(kind==='toggle'){
     if(old?.kind!=='door')return {error:'Choose a door'}
-    part={...old,open:!old.open}
+    part={...old,open:!old.open};delete part.motion
   }else if(kind==='strip'){
     if(!old)return {error:'Nothing fitted here'}
   }else{

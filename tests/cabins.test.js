@@ -61,6 +61,10 @@ test('Cabins keep the actual workshop, store and cooking rules at sea, survive r
  Object.assign(q,{x:c.x,z:c.z-1,y:c.sill,yaw:Math.PI})
  use('open');assert.equal(s.cabinOpen,true)
  paceCabin(s.hull,q,0,1.1,true,s)
+ assert.ok(q.z<c.z)
+ s.cabinMotion.at-=1000
+ Object.assign(q,{x:c.x,z:c.z-1,y:c.sill})
+ paceCabin(s.hull,q,0,1.1,true,s)
  use('close');assert.equal(s.cabinOpen,true)
  paceCabin(s.hull,q,0,2,true,s)
  assert.ok(inRoom(s,q))

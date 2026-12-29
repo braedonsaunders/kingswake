@@ -1,3 +1,5 @@
+import {guardDoor} from './doorways.js'
+import {reverse} from '../shared/swing.js'
 import {hullPlan} from '../shared/hullDeck.js'
 import {crewDeck} from '../shared/crewDeck.js'
 import {cabinOf,cabinUse,shipLocal,ladderSide} from '../shared/cabins.js'
@@ -31,12 +33,21 @@ export function cabinAction(world,p,{op}){
  if(!q||op!==cabinUse(s,q))return no('Move closer and face it.')
  if(op==='open'||op==='close'){
   const c=cabinOf(s.hull)
-  if(op==='close'&&hands(world,s).some(o=>{
+  const occupied=()=>hands(world,s).some(o=>{
    const at=local(o)
    return at&&Math.abs(at.x-c.x)<c.w&&Math.abs(at.z-c.z)<.34&&at.y<c.sill+.16
-  }))return no('Step clear of the doorway first.')
+  })
+  if(op==='close'&&occupied())return no('Step clear of the doorway first.')
+  s.cabinMotion=reverse(s.cabinOpen,s.cabinMotion)
   s.cabinOpen=op==='open'
-  world.msg(s.cabinOpen?'Cabin open':'Cabin closed','wood',p.id)
+  if(!s.cabinOpen){
+   const motion=s.cabinMotion
+   guardDoor(world,motion,reopen=>{
+    if(s.cabinMotion!==motion)return true
+    if(occupied()){s.cabinMotion=reopen();s.cabinOpen=true;return true}
+   })
+  }
+  world.msg(s.cabinOpen?'Cabin open':'Cabin closed','',p.id)
  }
  if(op!=='bunk')return
  if(s.active&&!s.anchor&&helmsman(world,s)==null)Object.assign(s,{anchor:true,sail:0,speed:0,sway:0,turn:0})

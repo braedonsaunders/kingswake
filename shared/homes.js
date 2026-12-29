@@ -1,3 +1,4 @@
+import {gap,swing} from './swing.js'
 // Player buildings only. Metres from the finished floor. The door always
 // faces local +Z. Keep this module usable by both the renderer and the server.
 export const homes = {
@@ -129,6 +130,8 @@ export function homeCollision(b, x, y, z, pad = 0) {
   if (foot > (lofts[b.kind]?.y ?? Infinity) - .6) return a < plan.w / 2 && c < plan.d / 2 + (b.kind === 'wall' ? pad : 0) && aloft(b.kind, u, v, foot, pad);
   if (b.kind === 'wall') return foot < plan.top;
   if (foot + 1.72 <= -.36) return false;
+  if (b.entry && Math.abs(v-plan.d/2)<.12+pad && a<plan.door/2 && foot<plan.lintel &&
+      a>=gap(plan.door,swing(b.entry.open,b.entry.motion))) return true;
   if (foot < -.53 || shell(plan, a, v, foot, pad)) return true;
   if (b.kind === 'keep') {
     if (shell(council, a, v - council.z, foot, pad)) return true;

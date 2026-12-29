@@ -1,3 +1,4 @@
+import {angle,swing} from '../shared/swing.js'
 import {Mason} from './portsMason.js'
 import {cabinBase,cabinOf} from '../shared/cabins.js'
 import {furnish} from './furnishings.js'
@@ -77,8 +78,7 @@ export function shipCabin(root,b,s,palette){
  b.box('oak',maple,0,floor+.89,end-.088,2*wide,.055,.21)
  let contents,last
  return (ship,dt,far)=>{
-  const dest=ship.cabinOpen?1.54:0
-  pivot.rotation.y+=(dest-pivot.rotation.y)*(1-Math.exp(-dt*14))
+  pivot.rotation.y=angle*swing(ship.cabinOpen,ship.cabinMotion)
   if(far>48)return
   const list=cabinBase(ship).furniture,key=list.map(f=>f.id+'/'+f.rev).join(',')
   if(last===key)return
