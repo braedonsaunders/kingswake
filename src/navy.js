@@ -72,6 +72,7 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
  let camera,mouse,focus,manual=0,clock=0,opened=0,course='',pilotTip=0,locked=0,selected=null,nextHud=0,lastFrame,confirm=false
  let version,active,owner,boardKey,interact,slipway,local,viewYaw=0,snap=true,staged,stagedUntil=0,throttle=0,lastHelm='',holdFire=false
  let aim=null,queued=false,suspended=false,nextReef=0,nextTrim=0,routePreview=[],hover,planOrigin
+ let anchorDown,checkAt=-10,checkSpeed=0
  let taught=0,sheer=0,own=null,burst=false,punch=0,calm=0,held=false,fromShore=0,lastYaw=null,winded=0
  let sailFov=60,pins=false,lock='',viewHeight=0,viewAlong=0,aside=0,lastTurn=0,counter
  function frameYard(i){
@@ -123,6 +124,7 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
  function reset(){
   const s=ship();own=null
   active=s.active;owner=s.id;version=s.rev;opened=clock;snap=true;mouse=centre();selected=null
+  anchorDown=s.anchor;checkAt=-10
   travel=0;manual=0;locked=0;focus=null;interact=null;helmOffer=null;staged=null;pins=false
   if(active){
    wantedAngle=.2;wantedTilt=.24;wantedZoom=1
@@ -1129,6 +1131,14 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
   const tenders=convoy.update(local,!yard&&escort(g.w,g.p),g.clock,dt,g.w.time,g.day)
   punch*=Math.exp(-dt*7)
   eye(local,h,dt)
+  if(!anchorDown&&s.anchor&&Math.abs(s.speed)>3&&!s.board&&!s.aground){
+   checkSpeed=Math.min(1,Math.abs(s.speed)/16);checkAt=clock
+   pad.rumble(.38*checkSpeed,.55*checkSpeed,240)
+  }
+  anchorDown=s.anchor
+  const braking=clock-checkAt
+  if(braking>=0&&braking<1.6&&!yard&&!matchMedia('(prefers-reduced-motion: reduce)').matches)
+   cam.rotateX(-.045*checkSpeed*Math.sin(braking*6)*Math.exp(-braking*2.5))
   fx.group.visible=!yard
   if(yard||page!=='helm')guns.draw(cam,local,null,[],0,clock)
   const crewed=yard?[]:prizes(ships,local,dt)

@@ -420,8 +420,9 @@ export function navyAction(world,p,a){
    s.pilot=!s.pilot
    s.leg={x:s.x,z:s.z}
    if(s.pilot){
+    const raising=s.anchor
     c.helm=0;s.oars=0;s.sail=3;s.anchor=false
-    msg(world,s,'Pilot engaged. Anchor raised.','anchor')
+    msg(world,s,raising?'Pilot engaged. Anchor raised.':'Pilot engaged.',raising?'anchor':'')
    }
    break
   case 'order':
@@ -888,7 +889,7 @@ function step(w,s,h,helm){
   }
  }
  s.warp=Math.min(limit,damp(s.warp,warp,1.3,dt))
- const priorYaw=s.yaw
+ const priorYaw=s.yaw,priorSpeed=s.speed
  const next=drive(s,h,flow,helm,dt),most=shallows(chart,s,h)
  if(Math.abs(s.speed)>most)s.speed=Math.sign(s.speed)*damp(Math.abs(s.speed),most,1.6,dt)
  // Turn under reduced canvas before making way. When leaving a tight
@@ -896,7 +897,10 @@ function step(w,s,h,helm){
  if(s.pilot){
   const angle=Math.abs(error),d=range(s,s.route[0]),tight=chart.height(s.x,s.z)>-draught(h)-2
   const pace=Math.min(1,Math.max(0,1.15-angle*(tight?7:1.5)),d/55+.16)
-  s.speed=Math.min(s.speed,flow.top*pace)
+  // Handing over at speed cannot erase the ship's momentum. Brake into
+  // a turn, using the previous tick so full sail cannot fight the brake.
+  const limit=flow.top*pace
+  s.speed=Math.min(s.speed,Math.max(limit,priorSpeed-dt*(3+.6*Math.max(0,priorSpeed-limit))))
   Object.assign(next,offset(s,s.sway*dt*pace,-s.speed*dt))
  }
  const dx=(next.x-s.x)*s.warp,dz=(next.z-s.z)*s.warp

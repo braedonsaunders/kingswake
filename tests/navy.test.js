@@ -584,3 +584,27 @@ test('shot is counted, bought by the lot, filled on arrival and handed over with
  // Another hull has the lockers of another hull, and the same shot in them.
  s.fit.hold='locker';s.mag.chain=12;act('shot',{kind:'chain'})
 })
+
+test('a fast helm builds and sheds turn gradually and the anchor has a stopping distance',()=>{
+ const t=fixture(),{s,act,w}=t;launch(t)
+ Object.assign(s,{speed:18,canvas:1,sail:3})
+ act('helm',{helm:1,oars:0});advance(w,2)
+ const early=s.turn
+ advance(w,3);act('helm',{helm:1,oars:0});advance(w,5)
+ assert.ok(early>0&&early<s.turn*.5&&Math.abs(s.heel)>.12)
+ const high=s.turn
+ act('helm',{helm:0,oars:0});advance(w,4)
+ assert.ok(s.turn>high*.25)
+ advance(w,9);assert.ok(s.turn<high*.12)
+ s.speed=18;act('anchor');advance(w,35)
+ assert.ok(s.speed>1)
+ advance(w,59);assert.ok(s.speed<.12)
+})
+
+test('pilot takeover at 33 knots keeps way even with a course behind and no anchor to raise',()=>{
+ const t=fixture(),{s,act,w}=t;launch(t)
+ Object.assign(s,{speed:17,canvas:1,sail:3,yaw:0,anchor:false})
+ act('route',{route:[{x:0,z:230}]});act('pilot')
+ assert.equal(w.log.at(-1),'Pilot engaged.')
+ advance(w,1);assert.ok(s.speed>15&&s.z<-1)
+})

@@ -218,23 +218,26 @@ export const damp=(a,b,r,dt)=>b+(a-b)*Math.exp(-dt*r)
 export function drive(s,h,flow,helm,dt){
  const anchor=s.anchor||!!s.board,k=Math.sqrt(22/h.mass),row=s.oars*flow.crew*(s.order==='sheet'?1.25:1)
  const rudder=anchor?0:helm
- s.rudder=damp(s.rudder,rudder,6.4*k+2,dt)
+ // The wheel moves first, then the whole hull follows. Keep the quicker
+ // corrections used by the pilot on confined channels.
+ const response=clamp(3.65*Math.sqrt(k),2.9,4.45)
+ s.rudder=damp(s.rudder,rudder,s.pilot?6.4*k+2:response*1.23,dt)
  s.canvas=damp(s.canvas,anchor||row<0?0:s.sail/3,2.2*k+.9,dt)
  const side=flow.steam?0:Math.sin(flow.rel)*s.canvas,v=s.speed
  // She turns tightest at a jog, and widest with everything set.
  const rate=h.turn*pi/180*s.rudder*(.5+.5*clamp(Math.abs(v)/4.5,0,1))*(1-.3*clamp((v/h.speed-.55)/.95,0,1))*(v<-.45?-1:1)
- s.turn=damp(s.turn,anchor?0:rate,(rudder?5.4:6.6)*k+.5,dt)
+ s.turn=damp(s.turn,anchor?0:rate,s.pilot?(rudder?5.4:6.6)*k+.5:response,dt)
  s.yaw=wrap(s.yaw+s.turn*dt)
  const push=(s.fouled>0?.15:1)*flow.top*s.canvas+(row>0?row*3.4*k/(1+Math.max(v,0)*.15):row*3.6*k)
  // Stopping is a matter of anchors and oars. Getting going is a matter of
  // weight: canvas can only pull so hard, however much of it there is.
- const accel=anchor?(s.board||Math.abs(v)<1.2?2.4*k+.7:.5*k+.3):row<0?1.25*k+.45:s.burst?.6*k+.2:push>v?.3*k+.08:.42*k+.13
+ const accel=anchor?(s.board||Math.abs(v)<1.2?2.4*k+.7:clamp(.34*k+.16,.39,.57)+.72*(1-clamp((Math.abs(v)-1.2)/3,0,1))):row<0?1.25*k+.45:s.burst?.6*k+.2:push>v?.3*k+.08:.42*k+.13
  const drag=1/(1+.42*Math.abs(s.turn)+.03*Math.abs(s.sway))
  const to=damp(v,anchor?0:push*drag,accel,dt)
  s.speed=v>=0&&to>v?Math.min(to,v+(s.burst?2.4:1.3)*k*dt):to
  // The stern steps out on a hard turn and comes back as she straightens.
  s.sway=damp(s.sway,anchor?0:side*.5-v*s.turn*.4,2.7*k+.2,dt)
- s.heel=damp(s.heel,clamp(-side*.13-v*s.turn*.029,-.34,.34),2.7*k+.3,dt)
+ s.heel=damp(s.heel,clamp(-side*.13-v*s.turn*.038,-.34,.34),2.7*k+.3,dt)
  return offset(s,s.sway*dt,-s.speed*dt)
 }
 export const loadTime=(s,bank,h=specs(s))=>(bank==='deck'?h.gun:h.shot).load*(s.order==='gun'?.75:1)*(s.fit.hold==='locker'?.88:1)*(1+.65*(1-s.crew/h.hands))
