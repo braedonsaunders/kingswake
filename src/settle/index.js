@@ -1,5 +1,5 @@
 // Settlement renderer entry point: near builder (generator) and far stand-in.
-// Region helpers may register one-off building/prop models via registerCustom.
+// Region helpers may register one-off building/prop models via registerBuilding/registerProp.
 import {straw} from '../farmYard.js'
 import {drawBuilding,distantBuilding} from './buildings.js'
 import {drawProp} from './props.js'
@@ -10,7 +10,7 @@ const customProps=new Map()
 export const registerBuilding=(name,fn)=>customBuildings.set(name,fn)
 export const registerProp=(name,fn)=>customProps.set(name,fn)
 
-// Cheap distant stand-in for a whole settlement (drawn into one Mason -> <= 4 draws).
+// Cheap distant stand-in for a whole settlement (drawn into one Mason -> <= 3 draws).
 export function distantSettle(b,s){
  const place=s.settle
  for(const bldg of place.buildings||[]){
@@ -21,6 +21,8 @@ export function distantSettle(b,s){
 // Detailed builder called lazily by src/sites.js when the player approaches.
 export function* settle(kit){
  const {site:s,palette,ground}=kit,place=s.settle,boats=[]
+ kit.doors=[]
+ kit.chimneys=[]
  straw(palette)
  for(const bldg of place.buildings||[]){
   const y=bldg._y??bldg.y??ground(bldg.x,bldg.z)
@@ -37,7 +39,7 @@ export function* settle(kit){
   const custom=pr.custom&&customProps.get(pr.custom)
   if(custom)custom(kit,pr,boats)
   else drawProp(kit,pr,boats)
-  if(++n%8===0)yield
+  if(++n%6===0)yield
  }
  return makeSettleLife(kit,boats)
 }

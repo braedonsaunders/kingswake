@@ -134,7 +134,8 @@ function stationSpot(site,person,target,hour,wet){
   const sleeping=target==='home'&&(hour>=21||hour<5.5)
   if(sp.open&&!sp.tower){
    // Stand cleanly inside, slightly back from the door so they never block entry.
-   const p=from({x:b.x,z:b.z,a},0,-sp.d*.16)
+   const off=b.type==='store'?-sp.d*.30:-sp.d*.12
+    const p=from({x:b.x,z:b.z,a},0,off)
    return {x:p.x,z:p.z,y:by+(sp.pavilion?.45:.08),a,indoors:!sp.pavilion,hidden:false,building:b.id}
   }
   if(sleeping||wet&&target==='home'){

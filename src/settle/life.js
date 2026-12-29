@@ -1,18 +1,20 @@
 // Life in a settlement: villagers moving through their day stations,
-// domestic beasts (livestock, hens/ducks, dogs, cats), and night lamps.
-import {settlePeople,personAt} from '../../shared/settle/kit.js'
+// swinging doors, occupancy chimney smoke, domestic beasts, and night lamps.
+import {settlePeople,personAt,hourOf} from '../../shared/settle/kit.js'
+import {seasonAt} from '../../shared/season.js'
 import {makeFolk} from '../folk.js'
 import {herd} from '../wayside.js'
 import {dimmed} from '../wayKit.js'
 import {makeDog} from '../dog.js'
 import {penBirds} from '../penBirds.js'
 import {single,has} from '../props.js'
+import {burning} from '../flames.js'
 
 const {sin,cos,PI,hypot,atan2,min,max}=Math
 const LIVE_BEASTS=new Set(['horse','ox','cow','sheep','goat','pig'])
 
 export function makeSettleLife(kit,boats=[]){
- const {site:s,ground,lights,root}=kit
+ const {site:s,ground,lights,root,doors=[],chimneys=[]}=kit
  const dim=dimmed(lights)
  const place=s.settle
  const roster=(place.people||[]).map(p=>{
@@ -22,6 +24,14 @@ export function makeSettleLife(kit,boats=[]){
   return {id:p.id,name:p.name,x:mid.x,z:mid.z,y:mid.y||0,a:mid.a||0,as:'rover',turns:true,person:p,far:95,walk:true,saved:true}
  })
  const folk=makeFolk(kit,roster)
+
+ // Per-chimney smoke plumes toggled on only when someone is home/working.
+ const plumes=chimneys.map(ch=>{
+  const mesh=burning([['smoke',ch.x,ch.y,ch.z,ch.r||.38,0]])
+  mesh.visible=false
+  root.add(mesh)
+  return {...ch,mesh}
+ })
 
  const allBeasts=s.beasts||[]
  const livestock=allBeasts.filter(b=>LIVE_BEASTS.has(b.kind))
@@ -50,13 +60,17 @@ export function makeSettleLife(kit,boats=[]){
 
  return {
   update(env){
-   const {t,dt,d,g}=env,time=g.w?.time??t
+   const {t,dt,d,g,eye}=env,time=g.w?.time??t,hour=hourOf(time)
    dim(env)
    for(const boat of boats)boat.bob?.(t)
+
+   // Update villagers & track which buildings currently have someone home.
+   const occupied=new Set()
    for(const q of folk.all){
     const p=q.o.person
     if(!p)continue
     const at=personAt(s,p,time)
+    if(at.building&&(at.indoors||at.hidden))occupied.add(at.building)
     q.o.when=()=>!at.hidden
     if(!at.hidden){
      q.o.x=at.x;q.o.z=at.z;q.o.y=at.y??ground(at.x,at.z);q.o.a=at.a||0;q.o.pose=at.pose
@@ -64,6 +78,27 @@ export function makeSettleLife(kit,boats=[]){
     }
    }
    folk.update(env)
+
+   // Chimney smoke only when someone is home/working (or cold season in an inhabited place).
+   const cold=g.w?seasonAt(g.w).cold>.4:false
+   for(const ch of plumes){
+    const workFire=ch.always&&hour>=6&&hour<=20
+    const homeFire=occupied.has(ch.buildingId)||(cold&&(place.people||[]).some(p=>p.home===ch.buildingId))
+    ch.mesh.visible=d<220&&(workFire||homeFire)
+   }
+
+   // Swinging doors open smoothly as the player or a villager approaches.
+   for(const dr of doors){
+    let near=eye&&hypot(eye.x-dr.x,eye.z-dr.z)<2.7
+    if(!near){
+     for(const q of folk.all){
+      if(q.group.visible&&hypot(q.o.x-dr.x,q.o.z-dr.z)<2.0){near=true;break}
+     }
+    }
+    dr.open=max(0,min(1,dr.open+dt*(near?3.4:-2.0)))
+    dr.pivot.rotation.y=dr.baseA-dr.dir*dr.open*PI*.52
+   }
+
    flocks.update(env)
    if(d<110){
     let hi=0,di=0
@@ -107,6 +142,7 @@ export function makeSettleLife(kit,boats=[]){
    henPen?.dispose?.();duckPen?.dispose?.()
    for(const dg of dogList){dg.q.dispose();dg.q.group.removeFromParent()}
    for(const c of catList)c?.removeFromParent()
+   for(const ch of plumes)ch.mesh.removeFromParent()
   }
  }
 }
