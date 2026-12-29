@@ -1,9 +1,11 @@
 // The little pictures on the pages of the mirror: every face, every garment as it
-// hangs with nobody in it, and every hat. URL=<a server running --dev> node tools/people/cards.mjs [faces] [wear] [hats]
+// hangs with nobody in it, and every hat. URL=<a server running --dev> node tools/people/cards.mjs [faces] [wear] [dyes] [hats]
 import {chromium} from 'playwright'
 import {writeFileSync} from 'node:fs'
 const url=process.env.URL||'http://127.0.0.1:4181',want=process.argv.slice(2),browser=await chromium.launch({channel:'chrome',args:['--use-angle=metal','--enable-gpu']})
-const sheets={faces:[10,6,144],wear:[8,4,176],hats:[5,2,144]}
+// Clothes come in two: how they look with every dye black, and what each dye adds.
+// The mirror puts them together in the colours one has chosen. See wearCards.js.
+const sheets={faces:[10,6,144],wear:[8,4,176],dyes:[8,5,176],hats:[5,2,144]}
 async function sheet(what){
  const [nx,ny,S]=sheets[what],page=await browser.newPage({viewport:{width:nx*S,height:ny*S},deviceScaleFactor:2});page.setDefaultTimeout(110000)
  page.on('pageerror',e=>console.log(e.message.slice(0,600)));page.on('console',m=>['error','warning'].includes(m.type())&&!/WebSocket|403/.test(m.text())&&console.log(m.text().slice(0,900)))
@@ -26,16 +28,27 @@ async function sheet(what){
    const g=await figure({sex:h.sex,shape:h.age===3?{age:.8}:{},wear:h.sex==='c'?['smock','trousers','boots'].map(n=>n):h.sex==='w'?['blouse','trousers','boots']:['shirt','trousers','boots'],head:h.id},{top:0x8f8672,bottom:0x333333});g.rotation.y=.3;await new Promise(y=>setTimeout(y,60))
    const y=h.sex==='c'?1.655:1.665;shoot(i,g,new T.Vector3(0,y,0),h.sex==='c'?1.38:1.34)
   }
-  if(what==='wear')for(const [i,[n,w]] of Object.entries(K.garments).entries()){
-   const sex=w.sex==='w'?'w':'m',dye={top:n==='robe'?0x5a4632:n==='suit'?0x3c4048:n==='waistcoat'?0x4a4038:n==='tunic'?0x6a4c34:n==='gansey'?0x3b5068:n==='cable'?0xb9ab8c:n==='stripes'?0x55708a:0xc4b596,bottom:n==='gown'?0x6a2f33:n==='dress'?0x3f5a45:n==='frockdress'?0x7c5a66:n==='skirt'?0x5a3f4a:n==='overalls'?0x3a4a60:0x5a4632,second:n==='apron'?0xc9bea2:n==='bodice'?0x3a4a35:n==='wintercoat'?0x6a3226:n==='frock'?0x33383f:0x4a4a3c}
+  const pivoted=async(n,dye)=>{
+   const w=K.garments[n],sex=w.sex==='w'?'w':'m'
    const g=await figure({sex,shape:{},wear:K.dress([n]),head:null},dye,shop.garmentNo(n));await wait(()=>w.layer==null||C.cloths[0].image?.depth);await new Promise(y=>setTimeout(y,160))
    // As big as it goes in the picture, measured the way it hangs.
    const mesh=g.children[0],geo=g.userData.geo,v=new T.Vector3(),b=new T.Box3();g.updateMatrixWorld(true);mesh.skeleton.update();const seen=new Set(geo.index.array);for(const q of seen){v.fromBufferAttribute(geo.attributes.position,q);mesh.applyBoneTransform(q,v);b.expandByPoint(v)}
    const mid=b.getCenter(new T.Vector3()),d=b.getSize(new T.Vector3());g.position.set(-mid.x,0,-mid.z);const pivot=new T.Group();pivot.add(g);pivot.rotation.y=w.kind==='feet'?.75:.35
-   shoot(i,pivot,new T.Vector3(0,mid.y,0),Math.max(d.y,(d.x+d.z*.5)*(w.kind==='feet'?1.05:.98))*.56/Math.tan(8*Math.PI/180))
+   return i=>shoot(i,pivot,new T.Vector3(0,mid.y,0),Math.max(d.y,(d.x+d.z*.5)*(w.kind==='feet'?1.05:.98))*.56/Math.tan(8*Math.PI/180))
+  }
+  const bare={top:0,bottom:0,second:0,under:0}
+  if(what==='wear'||what==='dyes'){r.toneMapping=T.LinearToneMapping;r.toneMappingExposure=.62}
+  if(what==='wear')for(const [i,n] of Object.keys(K.garments).entries())(await pivoted(n,bare))(i)
+  if(what==='dyes'){
+   const cells=(await import('/shared/looks.js')).dyeCells(),grab=()=>{const o=document.createElement('canvas'),q=o.getContext('2d',{willReadFrequently:true});o.width=nx*S;o.height=ny*S;q.imageSmoothingQuality='high';q.drawImage(r.domElement,0,0,o.width,o.height);return q.getImageData(0,0,o.width,o.height)}
+   const turns=[];for(const [i,[n,slot]] of cells.entries()){const fixed=slot==='fixed'?{fixed:0}:{};(await pivoted(n,{...bare,...fixed}))(i);turns.push([i,n,slot])}
+   const dark=grab();for(const [i,n,slot] of turns)(await pivoted(n,{...bare,[slot]:0x959595}))(i)
+   const lit=grab(),lin=Float32Array.from({length:256},(_,i)=>(i/255)**2.2),o=document.createElement('canvas'),q=o.getContext('2d');o.width=nx*S;o.height=ny*S
+   for(let k=0;k<lit.data.length;k+=4){for(let c=0;c<3;c++)lit.data[k+c]=Math.round(255*Math.max(0,Math.min(1,lin[lit.data[k+c]]-lin[dark.data[k+c]]))**(1/2.2));lit.data[k+3]=255}
+   q.putImageData(lit,0,0);return o.toDataURL('image/webp',.88)
   }
   if(what==='hats'){
-   P.loadProps(r);await new Promise(f=>P.whenReady(f));for(const [i,n] of hats.entries()){const g=new T.Group();g.add(P.stock([P.piece('hat_'+n,0,0,0,0,1,n==='felt'?0x5a4c40:n==='tuque'?0xa33a30:n==='bonnet'?0x5c6e78:null)]));g.rotation.y=.7;await new Promise(y=>setTimeout(y,60));shoot(i,g,new T.Vector3(0,n==='topper'?.05:n==='tuque'||n==='fur'?.06:.03,0),n==='straw'||n==='felt'||n==='souwester'?1.85:1.45)}
+   P.loadProps(r);await new Promise(f=>P.whenReady(f));for(const [i,n] of hats.entries()){const g=new T.Group();g.add(P.stock([P.piece('hat_'+n,0,0,0,0,1,null)]));g.rotation.y=.7;await new Promise(y=>setTimeout(y,60));shoot(i,g,new T.Vector3(0,n==='topper'?.05:n==='tuque'||n==='fur'?.06:.03,0),n==='straw'||n==='felt'||n==='souwester'?1.85:1.45)}
   }
   const o=document.createElement('canvas'),q=o.getContext('2d');o.width=nx*S;o.height=ny*S;q.imageSmoothingQuality='high';q.drawImage(r.domElement,0,0,o.width,o.height);return o.toDataURL('image/webp',.86)
  },{what,nx,ny,S})

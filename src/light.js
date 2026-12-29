@@ -253,19 +253,22 @@ chunk.lights_fragment_maps=chunk.lights_fragment_maps+`
   // Lanterns and fires. By day only under a roof.
   float kwDusk=max(kw[6].z,.62*(1.-kwSky)*step(.5,kwRooms));
   if(kwDusk>.003){
-   kwDusk*=mix(1.75,1.,kwSky);
+   kwDusk*=mix(2.7,1.,kwSky);
    vec3 at=cameraPosition-vViewPosition*mat3(viewMatrix),Nw=geometryNormal*mat3(viewMatrix);
    vec4 q=kwLampAt(at.xz);
    if(kw[${deck+1}].x>.004)q+=kwDeckAt(at);
    vec3 glow=vec3(0.);
    // In a room the walls hand it on.
-   float fill=.1+.2*(1.-kwSky);
+   float fill=.1+.3*(1.-kwSky);
    #ifdef KW_FIGURE
     fill+=.16;
    #endif
    #if defined( RE_IndirectSpecular ) && defined( STANDARD )
     vec3 Rw=reflect(-geometryViewDir,geometryNormal)*mat3(viewMatrix);
     float keen=mix(160.,5.,sqrt(material.roughness)),bright=mix(5.,.28,sqrt(material.roughness));
+    #ifdef KW_FIGURE
+     keen*=.45;
+    #endif
     vec3 shine=vec3(0.);
    #endif
    if(q.r>1e-4){
@@ -295,6 +298,10 @@ chunk.lights_fragment_maps=chunk.lights_fragment_maps+`
     tallow=mix(tallow,vec3(.8,.645,.49),.55);
     // Under a whole hall of lamps a face still has its own light and shade.
     glow/=1.+.16*max(0.,glow.r-1.2);
+    #if defined( RE_IndirectSpecular ) && defined( STANDARD )
+     // All the lamps of a hall in one bright spot would burn a hole in a forehead.
+     shine*=.42/(1.+.9*shine.r);
+    #endif
    #endif
    irradiance+=glow*tallow;
    #if defined( RE_IndirectSpecular ) && defined( STANDARD )

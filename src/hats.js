@@ -28,7 +28,7 @@ const pegs={
  'Rue Moss':['felt',0x6a3e54],'Edra Flint':['kettle'],'Old Kitto':['tuque',0x6c8494],
  // Behind the counters, and across the card tables.
  'Ephraim Cobb':['bonnet',0x5c6e78],'Bertil Winnow':['straw'],'Zotique':['tuque',0xb83a30],'Télesphore Cobb':['felt',0x68747e],'Oona Drift':['souwester'],
- Baptiste:['tuque',0xb83a30],'Corin Thatch':['felt',0x72786c],'Tolliver':['felt',0x74486c],'Gaunt Perrick':['topper'],Sallow:['felt',0x3e3a34],'Barnaby Rusk':['topper'],'Rafe Cotter':['bonnet',0x60707c],Stannard:['peaked'],'Ivo Quince':['tricorne'],
+ Baptiste:['tuque',0x3f7a66],'Tansy Boot':['felt',0x4c6242],'Barnaby Rusk':['bonnet',0x5a7480],'Ember Dunn':['tuque',0xb83a30],Gannick:['fur'],Hake:['kettle'],'Corin Thatch':null,Tolliver:null,'Gaunt Perrick':null,Sallow:null,'Rafe Cotter':null,Stannard:null,'Ivo Quince':null,Pale:null,
  // In the rooms on the quays.
  'Lucius Bittern':['bonnet',0x7c3a4c],'Gil Fairlead':['tuque',0x5c7c54],'Anders Holm':['tuque',0x4c78a4],'Quincy Ashpole':['topper'],'Percival Inkpen':['felt',0x565c78],'An old pilot':['peaked'],'A docker':['bonnet',0x86604c],'A visitor':['felt',0x86745a],
  // Three brothers who have at least each chosen their own.
@@ -43,7 +43,7 @@ const pegs={
 }
 // Some heads have more hair than any hat would hold.
 const big=face=>!heads[headNo(face)]?.hat
-export const hatOf=(who,kind,look)=>{const q=pegs[who]||kinds[kind]?.hat&&[kinds[kind].hat];return q&&!big(faceOf(kind,look))?{name:q[0],tint:q[1]??null,lean:q[2]||0}:null}
+export const hatOf=(who,kind,look)=>{const q=who in pegs?pegs[who]:kinds[kind]?.hat&&[kinds[kind].hat];return q&&!big(faceOf(kind,look))?{name:q[0],tint:q[1]??null,lean:q[2]||0}:null}
 // Where a hat goes on this head, and what room is in it, in the tailor's own measure.
 export function block(marks,name){
  const [up,tip,snug,room]=worn[name]||worn.felt,[a,b]=marks.eyes,long=marks.back-marks.front,s=Math.min(1,Math.max(.76,(marks.wide+.006)/(2*RX),(Math.min(long,marks.wide*1.27)-.004)/(2*RZ)))*snug

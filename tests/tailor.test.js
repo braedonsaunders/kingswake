@@ -151,3 +151,23 @@ test('there is a file for every garment and every face in the book, and a face f
  for(const h of heads)for(const e of ['.bin','.c.ktx2','.n.ktx2'])assert.ok(existsSync(file('heads/'+h.id+e)),h.id+e)
  for(const [kind,k] of Object.entries(kinds)){assert.ok(facesFor(kind).length>=(k.sex==='c'?2:3),kind+' '+facesFor(kind));for(const s of k.styles)for(const n of s.split(' '))assert.ok(garments[n]&&(k.sex==='c'||garments[n].sex.includes(k.sex)),kind+' '+n)}
 })
+test('every garment knows how far it is to its own hem',async()=>{
+ const o=await make({sex:'m',shape:{},wear:['trousers','shirt']}),no=names.indexOf('shirt')+2;let hem=0,middle=0,wild=0
+ for(let i=0;i<o.count;i++){if(o.part[i*4]!==no)continue;const d=o.part[i*4+3];if(!d)hem++;else if(d>250)middle++}
+ assert.ok(hem>60&&middle>400,`${hem} at the edge, ${middle} away from it`)
+ // From one corner of a triangle to the next it changes by no more than they are apart.
+ const t=o.levels[0];for(let i=0;i<t.length;i+=3)for(let j=0;j<3;j++){const a=t[i+j],b=t[i+(j+1)%3];if(o.part[a*4]!==no||o.part[b*4]!==no)continue;const l=Math.hypot(...[0,1,2].map(k=>o.position[a*3+k]-o.position[b*3+k]));if(Math.abs(o.part[a*4+3]-o.part[b*4+3])/255*.04>l+.006)wild++}
+ assert.ok(wild<t.length*.004,wild+' jumps')
+})
+test('breeches go down inside high boots all the way round',async()=>{
+ for(const [sex,shape] of [['m',{}],['m',{weight:.6}],['w',{}],['w',{weight:.5,muscle:.3}]]){
+  const o=await make({sex,shape,wear:['breeches','riding','shirt']}),legs=names.indexOf('breeches')+2,boot=names.indexOf('riding')+2
+  for(const side of [-1,1]){
+   const of=n=>{const l=[];for(let i=0;i<o.count;i++)if(o.part[i*4]===n&&o.position[i*3]*side>0)l.push([...o.position.subarray(i*3,i*3+3)]);return l},B=of(boot),L=of(legs),high=Math.max(...B.map(p=>p[1])),rim=B.filter(p=>p[1]>high-.1),cx=rim.reduce((s,p)=>s+p[0],0)/rim.length,cz=rim.reduce((s,p)=>s+p[2],0)/rim.length
+   const at=p=>((Math.atan2(p[0]-cx,p[2]-cz)/(2*Math.PI)+1)*12|0)%12,out=Array(12).fill(0),top=Array(12).fill(-9);for(const p of rim){const q=at(p);top[q]=Math.max(top[q],p[1])}
+   for(const p of rim)if(p[1]>top[at(p)]-.03)out[at(p)]=Math.max(out[at(p)],Math.hypot(p[0]-cx,p[2]-cz))
+   const through=L.filter(p=>{const q=at(p);return p[1]<top[q]-.02&&p[1]>top[q]-.05&&Math.hypot(p[0]-cx,p[2]-cz)>out[q]+.002})
+   assert.ok(through.length<4,`${sex} ${JSON.stringify(shape)}: ${through.length} points outside the boot`)
+  }
+ }
+})

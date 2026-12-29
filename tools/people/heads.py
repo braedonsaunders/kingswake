@@ -170,6 +170,14 @@ def paint(pic,where,sex,extra,skin_hint=None):
   locks=dye(locks,hair,.62 if bright else .8)
  # How it takes the light goes by what is hair at all, down to a fringe over the eyes and what is tucked behind an ear.
  wide=np.maximum.reduce([ramp(y,.020,.031),ramp(abs(x),.043,.049)*ramp(y,-.055,-.04),ramp(y,.010,.018)*ramp(abs(x),.038,.045),ramp(z,.05,.075)*ramp(y,-.115,-.09),brow]);fuzz=np.maximum(fuzz,nd.gaussian_filter(on*wide*ramp(like,.46,.64),.8))
+ # A fair lock is as pale as a cheek, and the ends of long hair are often of another colour. What hangs behind the
+ # head or clear of the neck can be nothing but hair, whatever it looks like.
+ if extra.get('hair')!='bald' and hair is not None:
+  off=np.hypot(x,z-.1);sure=np.maximum.reduce([ramp(z,.150,.165)*ramp(y,-.4,-.39),ramp(-y,.075,.095)*ramp(off,.078,.090)*np.maximum(ramp(z,.055,.070),ramp(abs(x),.062,.070))])
+  # Nor does any woman here have a bare patch on the top of her head.
+  if sex=='w':sure=np.maximum.reduce([sure,ramp(y,.060,.078)*ramp(z,.030,.055),ramp(z,.100,.116)*ramp(y,-.045,-.028)])
+  # And eyebrows take a dye half as well as the rest, or they come out as two bars.
+  fuzz=np.maximum(fuzz*(1-.5*brow),on*sure)
  if extra.get('band'):
   for c in (head,locks):teal=(c[...,2]>c[...,0]*1.08)&(c[...,1]>c[...,0]*1.02);teal=nd.binary_dilation(nd.binary_opening(teal,iterations=1),iterations=3);l=lum(c)[...,None];c[:]=np.where(teal[...,None],np.array([.16,.055,.04])*np.clip(l/.12,.25,1.6),c)
  # The ribbon in a girl's hair is only a ribbon.

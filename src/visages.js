@@ -15,9 +15,30 @@ const roll=[{name:'Three brothers',kind:'lord'},
 // Faces go round the whole roll before anybody gets one that is taken.
 const faceOf=new Map(),about=new Map()
 // A few were cast by hand, because somebody would miss them.
-const cast={'Three brothers':'m28','Kit Gannet':'w17','Osric Grey':'m29','Nell Hake':'w12','Jan Sedge':'w14','Lark Cotton':'w03','Harl Tully':'m22','Bram Tilt':'m17','Bertil Winnow':'m18','Ansgar':'m09','Ludo Pym':'m05','Zotique':'m10','Ephraim Cobb':'m26','Télesphore Cobb':'m27'}
+const cast={'Three brothers':'m28','Kit Gannet':'w17','Osric Grey':'m29','Nell Hake':'w12','Jan Sedge':'w14','Lark Cotton':'w03','Harl Tully':'m24','Bram Tilt':'m17','Bertil Winnow':'m18','Ansgar':'m09','Ludo Pym':'m05','Zotique':'m10','Ephraim Cobb':'m26','Télesphore Cobb':'m27',
+ // Across the card tables, where their portraits hang beside them.
+ Baptiste:'m10','Tansy Boot':'w10','Corin Thatch':'m23',Annis:'w05',Tolliver:'m24','Gaunt Perrick':'m28',Sallow:'m02',Moth:'w16','Barnaby Rusk':'m29',Amity:'w08','Ember Dunn':'w07','Rafe Cotter':'m21',Merrow:'w22',Gannick:'m27',Stannard:'w01',Pale:'w04','Ivo Quince':'m28',Hake:'m23'}
 // And one is the marshal of the north, who does not go about in what the draw gave her.
-const worn={'Lady Vey':{style:0,top:0xcbc3b2,bottom:0x2f2c2e,second:0x5c2226}}
+const worn={'Lady Vey':{style:0,top:0xcbc3b2,bottom:0x2f2c2e,second:0x5c2226},
+ Baptiste:{wear:['cable','jacket','trousers','boots'],top:0xc4b596,second:0x3c5634,bottom:0x4a3f33,hair:0xb5b0a8},
+ 'Tansy Boot':{wear:['blouse','jacket','breeches','riding'],top:0xbfae88,second:0x8a681f,bottom:0x4a3a2a},
+ 'Corin Thatch':{wear:['suit','shoes'],top:0x4a5560,bottom:0x3c4149,hair:0x171412},
+ Annis:{wear:['peasant','bodice','skirt','clogs'],top:0xcfc6b0,second:0x5a2440,bottom:0x4a3a40},
+ Tolliver:{wear:['gansey','breeches','riding'],top:0x6a4a72,bottom:0x4a3a2c},
+ 'Gaunt Perrick':{wear:['robe','shoes'],top:0x3a5240},
+ Sallow:{wear:['tunic','breeches','furboots'],top:0x7a3c26,bottom:0x3a3330},
+ Moth:{wear:['dress','clogs'],bottom:0x2c4a58},
+ 'Barnaby Rusk':{wear:['waistcoat','shoes'],top:0x74392f,second:0x9a7a2a,bottom:0x40403e},
+ Amity:{wear:['robe','clogs'],top:0x3c5a62},
+ 'Ember Dunn':{wear:['blouse','trousers','boots'],top:0x94451f,bottom:0x3c342e,hair:0x171412},
+ 'Rafe Cotter':{wear:['shirt','workpants','boots'],top:0x4a5c62,bottom:0x3f3a34,hair:0x171412},
+ Merrow:{wear:['blouse','skirt','wintercoat','clogs'],top:0x94662a,second:0x2c4a52,bottom:0x3f3a38},
+ Gannick:{wear:['tunic','breeches','furboots'],top:0x84481f,bottom:0x3a302a},
+ Stannard:{wear:['blouse','wintercoat','breeches','riding'],top:0xcfc6b0,second:0x23464e,bottom:0x3a332c},
+ Pale:{wear:['blouse','bodice','breeches','riding'],top:0xc9cdd0,second:0x55552c,bottom:0x3c4238,hair:0xb9b2a2},
+ 'Ivo Quince':{wear:['suit','shoes'],top:0x24444a,bottom:0x2f3236},
+ Hake:{wear:['tunic','breeches','furboots'],top:0x34505a,bottom:0x3a3330,hair:0x1c1714}
+}
 function face(name,kind,hue,tone,h,town){
  const used=n=>[...faceOf.values()].filter(v=>v===n).length,by=new Map(heads.map(b=>[b.id,b]))
  const cost=id=>{const b=by.get(id);return (hue&&b.hair!==hue&&!(b.hair==='bald'&&hue==='silver')?/black|dark/.test(b.hair)&&/black|dark/.test(hue)?.3:2:0)+(tone==null?0:Math.abs(b.tone-tone)*1.1)+used(id)*1.3+(about.get(id)?.has(town)?3:0)+((hash(id)^h)>>>0)/4294967296*.4}

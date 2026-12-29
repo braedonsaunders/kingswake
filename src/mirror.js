@@ -5,6 +5,7 @@ import {dressed,paint,same,eldest,bodyOf} from './dress.js'
 import {hatFor} from './hats.js'
 import {makeStage} from './mirrorStage.js'
 import {dyeSleeve} from './props.js'
+import {paintCards} from './wearCards.js'
 import './mirror.css'
 // Seeing oneself: a room with a painted lake in it, where one may be taller,
 // broader, older, somebody else altogether, and try on everything in the chest.
@@ -17,7 +18,7 @@ const slots={top:['Shirts & tops'],legs:['Trousers','Skirts & trousers'],whole:[
 const hatNames={felt:'Felt hat',straw:'Straw hat',tricorne:'Tricorne',topper:'Top hat',tuque:'Tuque',bonnet:'Flat cap',peaked:'Peaked cap',souwester:'Sou’wester',fur:'Fur hat',kettle:'Iron hat'},dyedHats=['felt','bonnet','tuque']
 const views={body:{y:.95,h:2.2},face:{y:1.66,h:.5},hair:{y:1.62,h:.72},top:{y:1.2,h:1.25},legs:{y:.62,h:1.5},whole:{y:.92,h:2.1},over:{y:1.05,h:1.6},feet:{y:.24,h:.8}}
 const wears=Object.keys(wardrobe),cell=(sheet,i,n)=>`background-image:url(/folk/${sheet}.webp);background-position:${i%n[0]/(n[0]-1)*100}% ${floor(i/n[0])/(n[1]-1)*100}%;background-size:${n[0]*100}% ${n[1]*100}%`
-export const sheets={faces:[10,6],wear:[8,4],hats:[5,2]}
+export const sheets={faces:[10,6]}
 export const portrait=id=>cell('faces',faces.findIndex(f=>f.id===id),sheets.faces)
 // The dye of whatever comes to the wrist: the coat, or else the shirt.
 const cuff=l=>{const over=l.wear?.find(n=>kindOf(n)==='coat'),whole=l.wear?.find(n=>slotOf(n)==='whole');return over?l.second:whole&&whole!=='robe'&&kindOf(whole)==='gown'&&whole!=='gown'?l.bottom:l.top}
@@ -36,28 +37,30 @@ export function makeMirror(g,{send,modal,resume,page,renderer}){
   root.ondblclick=e=>{const l=e.target.closest('.mr-slide');if(l){const i=l.querySelector('input');i.value=0;slide(i.dataset.slide,i)}}
   fill();return true
  }
+ // A hat keeps the dye one has chosen, and otherwise comes as it does off the shelf.
+ const shelf={felt:0x5a4c40,tuque:0xa33a30,bonnet:0x5c6e78},tintOf=n=>!dyedHats.includes(n)?null:look.hat&&dyedHats.includes(look.hat.name)?look.hat.tint??null:shelf[n]
  const change=o=>{look=tidyLook({...look,...o})||look}
  const tallness=()=>{const inch=round((look.sex==='w'?66:70.5)*(1+.07*(look.body.tall||0)));return floor(inch/12)+'′ '+inch%12+'″'}
  function slide(k,i){const v=+i.value/100;if(k==='tan')change({tan:v});else change({body:{...look.body,[k]:v}});i.classList.toggle('set',!!v);if(k==='tall')i.parentElement.querySelector('output').textContent=tallness()}
  const bar=([k,label,less='',more=''],v=look.body[k]||0)=>`<label class="mr-slide"><span>${label}</span><input type="range" min="${k==='age'?0:-100}" max="100" value="${round(v*100)}" data-slide="${k}" class="${v?'set':''}" aria-label="${label}">${k==='tall'?`<output>${tallness()}</output>`:`<small>${less}</small><small>${more}</small>`}</label>`
  const dyes=(part,label,list,now,none='Natural colour')=>`<div class="mr-row"><span>${label}</span><div class="mr-dyes"><button class="none ${now==null?'on':''}" data-mr="${part}/" aria-label="${none}" title="${none}"></button>${list.map(v=>`<button style="--c:${hex(v)}" class="${now===v?'on':''}" data-mr="${part}/${v}" aria-label="${hex(v)}"></button>`).join('')}</div></div>`
- const card=(act,label,on,pic,kind='')=>`<button class="mr-card ${kind} ${on?'on':''}" data-mr="${act}" title="${label}" aria-label="${label}"><i style="${pic}"></i>${kind==='head'?'':`<b>${label}</b>`}</button>`
+ const card=(act,label,on,pic,kind='')=>`<button class="mr-card ${kind} ${on?'on':''}" data-mr="${act}" title="${label}" aria-label="${label}">${pic&&pic.startsWith('data-')?`<canvas ${pic}></canvas>`:`<i style="${pic}"></i>`}${kind==='head'?'':`<b>${label}</b>`}</button>`
  const face=()=>faces.find(f=>f.id===look.face)
  const pages={
   body:()=>`<div class="mr-two">${[['m','Man'],['w','Woman']].map(([k,t])=>`<button class="${look.sex===k?'on':''}" data-mr="sex/${k}">${t}</button>`).join('')}</div><div class="mr-chips three">${builds.map(([t],i)=>`<button data-mr="build/${i}">${t}</button>`).join('')}</div>${figure.filter(f=>f[0]!=='bust'||look.sex==='w').map(f=>bar(f)).join('')}${bar(['tan','Skin','Lighter','Darker'],look.tan||0)}`,
   face:()=>`<div class="mr-faces">${faces.filter(f=>f.sex===look.sex).map((f,i)=>card('face/'+f.id,'Face '+(i+1),look.face===f.id,portrait(f.id),'head')).join('')}</div>${bar(['tan','Skin','Lighter','Darker'],look.tan||0)}<div class="mr-fine">${features.map(f=>bar(f)).join('')}</div>`,
-  hair:()=>`${face().hair==='bald'?'<p class="hint">This face has no hair to colour.</p>':dyes('hair','Hair colour',chest.hair,look.hair)}<h3>Hat</h3>${face().hat?`<div class="mr-cards">${card('hat/','No hat',!look.hat,'','nothing')}${hats.map((n,i)=>card('hat/'+n,hatNames[n],look.hat?.name===n,cell('hats',i,sheets.hats))).join('')}</div>${look.hat&&dyedHats.includes(look.hat.name)?dyes('tint','Hat colour',chest.wool,look.hat.tint):''}`:'<p class="hint">This hairstyle does not fit under a hat. Choose another face to wear one.</p>'}`,
+  hair:()=>`${face().hair==='bald'?'<p class="hint">This face has no hair to colour.</p>':dyes('hair','Hair colour',chest.hair,look.hair)}<h3>Hat</h3>${face().hat?`<div class="mr-cards">${card('hat/','No hat',!look.hat,'','nothing')}${hats.map((n,i)=>card('hat/'+n,hatNames[n],look.hat?.name===n,`data-h="${i}" data-t="${tintOf(n)??''}"`)).join('')}</div>${look.hat&&dyedHats.includes(look.hat.name)?dyes('tint','Hat colour',chest.wool,look.hat.tint):''}`:'<p class="hint">This hairstyle does not fit under a hat. Choose another face to wear one.</p>'}`,
   clothes(){
    const on=look.wear.find(n=>slotOf(n)===slot),w=wardrobe[on],vat={top:'top',bottom:'bottom',second:'second'},names={top:'Jacket',bottom:'Trousers',second:'Waistcoat'},rows=[]
    if(w){if(w.slot==='fixed')rows.push(dyes('fixed','Leather',leather,look.fixed));else{const many=(w.also||[]).filter(k=>vat[k]);rows.push(dyes(w.slot,many.length?names[w.slot]:'Colour',chest.wool,look[w.slot]));for(const k of many)rows.push(dyes(k,names[k],chest.wool,look[k]))}}
-   return `<div class="mr-chips">${Object.entries(slots).map(([k,t])=>`<button class="${slot===k?'on':''}" data-mr="slot/${k}">${look.sex==='w'&&t[1]||t[0]}</button>`).join('')}</div><div class="mr-cards">${slot==='over'||slot==='whole'?card('off/'+slot,'None',!on,'','nothing'):''}${wears.filter(n=>slotOf(n)===slot&&!wardrobe[n].arms&&wardrobe[n].sex.includes(look.sex)).map(n=>card('wear/'+n,wardrobe[n].label,look.wear.includes(n),cell('wear',wears.indexOf(n),sheets.wear))).join('')}</div>${rows.join('')}`
+   return `<div class="mr-chips">${Object.entries(slots).map(([k,t])=>`<button class="${slot===k?'on':''}" data-mr="slot/${k}">${look.sex==='w'&&t[1]||t[0]}</button>`).join('')}</div><div class="mr-cards">${slot==='over'||slot==='whole'?card('off/'+slot,'None',!on,'','nothing'):''}${wears.filter(n=>slotOf(n)===slot&&!wardrobe[n].arms&&wardrobe[n].sex.includes(look.sex)).map(n=>card('wear/'+n,wardrobe[n].label,look.wear.includes(n),`data-w="${n}"`)).join('')}</div>${rows.join('')}`
   }
  }
  function fill(top=false){
   const root=$('.mr');if(!root)return
   const now=document.activeElement?.dataset?.mr,p=root.querySelector('.mr-page'),at=p.scrollTop
   root.querySelector('.mr-tabs').innerHTML=tabs.map(([k,t])=>`<button class="${tab===k?'active':''}" data-mr="tab/${k}">${t}</button>`).join('')
-  p.innerHTML=pages[tab]();p.scrollTop=top?0:at
+  p.innerHTML=pages[tab]();paintCards(p,look);p.scrollTop=top?0:at
   if(now)root.querySelector(`[data-mr="${now}"]`)?.focus({preventScroll:true})
  }
  // A thing put on takes off whatever it cannot be worn with, and what was there before it is kept to hand.
@@ -81,13 +84,19 @@ export function makeMirror(g,{send,modal,resume,page,renderer}){
   const id=some(faces.filter(f=>f.sex===sex)).id,hat=hatFor(kind,{...o,face:id});look=tidyLook({sex,face:id,body,wear:styleOf(kind,{style:o.style}),top:o.top,bottom:o.bottom,second:o.second,hair:random()<.3?some(chest.hair):null,tan:(random()-.5)*.5,hat:hat&&{name:hat.name,tint:hat.tint}})
  }
  function pick(part,v){
-  if(part==='done'){close();return resume()}
+  if(part==='done'){
+   if(!first){close();return resume()}
+   // The room goes dark first, and only then is it taken down.
+   if(document.querySelector('.mr-gone'))return
+   const dark=document.createElement('i');dark.className='mr-gone';document.body.append(dark);dark.offsetWidth;dark.classList.add('on')
+   setTimeout(()=>{if(look){close();resume()}setTimeout(()=>{dark.classList.remove('on');setTimeout(()=>dark.remove(),900)},500)},380);return
+  }
   let top=false
   if(part==='tab'){tab=v;zoom=1;top=true}else if(part==='slot'){slot=v;zoom=1;top=true}
   else if(part==='sex')become(v)
   else if(part==='build'){const {weight,muscle,shoulders,belly,tall,hips,...rest}=look.body;change({body:{...rest,...(tall?{tall}:{}),...builds[+v][1]}})}
   else if(part==='face')change({face:v})
-  else if(part==='hat')change({hat:v?{name:v,tint:look.hat?.tint??(v==='felt'?0x5a4c40:null)}:null})
+  else if(part==='hat')change({hat:v?{name:v,tint:tintOf(v)}:null})
   else if(part==='tint')change({hat:{...look.hat,tint:v===''?null:+v}})
   else if(part==='wear')put(v);else if(part==='off')off(v)
   else if(part==='deal'){deal();turn=0;spin=-1.1}

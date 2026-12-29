@@ -7,7 +7,7 @@ const wool={linen:0xd6cab0,cream:0xc4b18c,oat:0xa8916c,stone:0x8b8880,slate:0x55
 const mute=h=>{const c=[h>>16,h>>8&255,h&255],g=c[0]*.3+c[1]*.59+c[2]*.11;return c.reduce((n,v)=>n*256+Math.round((g+(v-g)*.66)*.84),0)}
 const of=s=>s.split(' ').map(n=>mute(wool[n]))
 const tops=of('linen cream oat sky rust moss ochre madder indigo stone rose teal straw plum slate'),shirts=of('linen cream oat linen stone linen sky'),legs=of('walnut coal indigo pine tan slate plum wine moss walnut teal oat'),extra=of('madder ochre indigo pine walnut tan teal wine sky moss coal rust plum'),aprons=of('linen cream oat linen stone sky tan'),coats=of('wine indigo pine walnut coal teal plum rust moss slate madder ochre')
-const hair=[0x15110e,0x251a12,0x3a281a,0x4c3320,0x552f19,0x64361c,0x6f552f,0x8a7449,0x5d5955,0x8f8c87,0xb9b5ad]
+const hair=[0x15110e,0x251a12,0x3a281a,0x4c3320,0x552f19,0x64361c,0x7c5830,0xb18c56,0x5d5955,0x8f8c87,0xb9b5ad]
 export const parts=['top','bottom','second','hair']
 // What there is to choose from, for somebody who would rather choose.
 export const chest={wool:Object.values(wool).map(mute),hair}

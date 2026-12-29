@@ -35,7 +35,7 @@ export function makeStage(){
    const W=innerWidth,H=innerHeight;camera.setViewOffset(W,H,side*W/2,low*H/2,W,H);camera.updateProjectionMatrix();camera.updateMatrixWorld();watchFrom(camera)
   },
   draw(r){
-   size(r);cast??=sunShadow(r,key,{span:REACH,reach:5,depth:14})
+   size(r);stand.traverse(o=>{const m=o.material;if(m?.name?.startsWith('Figure')&&!m.alphaToCoverage){m.alphaToCoverage=true;m.needsUpdate=true}});cast??=sunShadow(r,key,{span:REACH,reach:5,depth:14})
    const late=r.late,clear=r.getClearColor(new T.Color()),alpha=r.getClearAlpha();if(late)late.on=true
    try{studioLight(()=>{
     cast.follow(middle,sun);lightData[50]=.012/(REACH*2);r.shadowMap.needsUpdate=true

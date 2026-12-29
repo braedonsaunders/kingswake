@@ -9,6 +9,8 @@ export const build=['tall','weight','muscle','age','shoulders','belly','hips','n
 export const hats=['felt','straw','tricorne','topper','tuque','bonnet','peaked','souwester','fur','kettle']
 export const kindOf=n=>wardrobe[n]?.kind
 export const slotOf=n=>({feet:'feet',legs:'legs',top:'top',gown:'whole',suit:'whole',over:'over',coat:'over'})[kindOf(n)]
+// The little pictures of clothes: one for each vat that something is dyed in.
+export const dyeCells=()=>Object.entries(wardrobe).flatMap(([n,w])=>[w.slot,...w.also||[]].filter((k,i,l)=>['top','bottom','second','fixed'].includes(k)&&l.indexOf(k)===i).map(k=>[n,k]))
 // One pair of boots, one pair of breeches, one shirt, and one thing over it; a
 // suit or a gown is all of the middle at once. Nobody goes out with less.
 export function decent(list,sex){

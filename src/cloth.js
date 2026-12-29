@@ -8,8 +8,10 @@ import {heads,garments,headNo} from './kinds.js'
 let gpu
 export const bringCloth=renderer=>{gpu=renderer}
 const names=Object.keys(garments),LAYERS=2+Math.max(...Object.values(garments).map(w=>w.layer??1))-1,weaves=['','linen','wool','twill','coarse','knit','leather','mail','quilt','fur']
-// For each garment: where its picture is, how it is woven, and how many metres go into the picture.
-const table=[new T.Vector4(0,0,1,0),new T.Vector4(1,0,1,0),...names.map(n=>{const w=garments[n];return new T.Vector4(w.layer??-1,weaves.indexOf(w.weave),w.density,0)})]
+// How the plain ones fall, which nobody has painted: 1 gathered linen, 2 a laced bodice, 3 a skirt, 4 an apron out of the press, 5 trousers.
+const falls={shirt:1,peasant:1,bodice:2,skirt:3,apron:4,trousers:5}
+// For each garment: where its picture is, how it is woven, how many metres go into the picture, and how it falls.
+const table=[new T.Vector4(0,0,1,0),new T.Vector4(1,0,1,0),...names.map(n=>{const w=garments[n];return new T.Vector4(w.layer??-1,weaves.indexOf(w.weave),w.density,falls[n]||0)})]
 const stack=()=>{const t=new T.CompressedArrayTexture([{data:new Uint8Array(4*LAYERS).fill(110),width:1,height:1}],1,1,LAYERS,T.RGBAFormat,T.UnsignedByteType);t.wrapS=t.wrapT=T.RepeatWrapping;t.magFilter=T.LinearFilter;t.minFilter=T.LinearMipmapLinearFilter;t.anisotropy=8;t.needsUpdate=true;return t}
 export const cloths=[stack(),stack()];cloths[0].colorSpace=T.SRGBColorSpace
 const formats=[null,null],asked=new Set(),there=new Uint8Array(LAYERS)
@@ -51,7 +53,7 @@ export function vatsFor(dyes,skin,tan=0){
 }
 export const clothes={cloth:{value:cloths[0]},weft:{value:cloths[1]},cloths:{value:table},clothHas:{value:has}}
 export const vertexHead=many=>`
- attribute vec4 part,blink,agape;varying vec2 vWeave;varying vec3 vRest;varying float vLight;flat varying vec4 vPart,vVat;
+ attribute vec4 part,blink,agape;varying vec2 vWeave;varying vec3 vRest;varying float vLight,vHem;flat varying vec4 vPart,vVat;
  ${many?'':`uniform vec4 vats[7],sun;uniform vec4 capAt,capRoom;uniform float capLow,capTop;`}
 `
 // Whatever hair would come through the crown of a hat is pressed down inside it.
@@ -67,8 +69,8 @@ export const pressing=`
 export const fragmentHead=many=>`
  precision highp sampler2DArray;
  uniform sampler2DArray cloth,weft;uniform vec4 cloths[${table.length}];uniform sampler2D clothHas,face,faceBump;uniform vec4 singe;${many?'flat varying vec4 vMane;':'uniform vec4 mane,glove,vats[7];'}
- varying vec2 vWeave;varying vec3 vRest;varying float vLight;flat varying vec4 vPart,vVat;
- float folkSkin=0.,folkMane=0.,folkWet=0.,folkNap=0.,folkGloss=0.,folkDeep=1.,folkSteel=0.;vec2 folkTilt=vec2(0.);
+ varying vec2 vWeave;varying vec3 vRest;varying float vLight,vHem;flat varying vec4 vPart,vVat;
+ float folkRise=0.,folkSkin=0.,folkMane=0.,folkWet=0.,folkNap=0.,folkGloss=0.,folkDeep=1.,folkSteel=0.;vec2 folkTilt=vec2(0.);
  float folkFleck(vec3 p){p=fract(p*vec3(.1031,.1030,.0973));p+=dot(p,p.yxz+33.33);return fract((p.x+p.y)*p.z);}
  float folkMottle(vec3 p){vec3 i=floor(p),f=p-i;f*=f*(3.-2.*f);vec2 o=vec2(0.,1.);
   return mix(mix(mix(folkFleck(i),folkFleck(i+o.yxx),f.x),mix(folkFleck(i+o.xyx),folkFleck(i+o.yyx),f.x),f.y),mix(mix(folkFleck(i+o.xxy),folkFleck(i+o.yxy),f.x),mix(folkFleck(i+o.xyy),folkFleck(i+o.yyy),f.x),f.y),f.z);}
@@ -86,6 +88,22 @@ export const fragmentHead=many=>`
   if(w==9){float lean=folkGrit(q*vec2(.11,.07))*4.+folkGrit(q*vec2(.4,.13)+7.)*1.1;float a=folkGrit(vec2(q.x*.62+lean,q.y*.17)),b=folkGrit(vec2(q.x*1.7+lean*1.7,q.y*.3+4.)),c=folkGrit(vec2(q.x*4.4+lean*2.6,q.y*.55+9.));return smoothstep(.12,.88,a*.5+b*.32+c*.18);}
   return folkGrit(q)*.65+folkGrit(q*2.3+5.)*.35;
  }
+
+ float folkSq(float x){return x*x;}
+ // How cloth falls that is cut plain: how high it stands at a place on somebody, in metres.
+ float folkFall(int k,vec3 p){
+  float r=length(p.xz)+1e-4;vec2 n=p.xz/r;
+  if(k==1){float arm=smoothstep(.17,.25,abs(p.x)),w=folkMottle(p*7.)*1.7,h=0.;
+   if(arm<1.){vec3 q=vec3(n.x*6.+w,p.y*4.6,n.y*6.);h=(folkMottle(q)+.3*folkMottle(q*2.3+9.))*(1.-arm);}
+   if(arm>0.){vec3 q=vec3((abs(p.x)-p.y)*6.+w,(abs(p.x)+p.y)*17.,p.z*17.);h+=(folkMottle(q)+.3*folkMottle(q*2.3+9.))*arm;}
+   return .0036*h;}
+  if(k==2){float a=atan(p.x,-p.z)*4.4,f=abs(fract(a+.5)-.5);return -.0013*exp(-folkSq(f/.024))-.0008*exp(-folkSq((f-.17)/.02));}
+  if(k==3||k==4){float w=folkMottle(vec3(n*3.,p.y*2.))*1.6,low=smoothstep(.12,-.45,p.y),many=k==3?13.:7.;
+   float h=(k==3?.012:.006)*(.35+.65*low)*folkMottle(vec3(n.x*many+w,p.y*1.3,n.y*many))+.0025*folkMottle(vec3(n.x*many*2.4,p.y*2.1,n.y*many*2.4));
+   if(k==4)h-=.0011*(exp(-folkSq(p.x/.004))+exp(-folkSq((p.y+.2)/.004))+exp(-folkSq((p.y+.46)/.004)));return h;}
+  float w=folkMottle(p*8.)*1.6,bend=exp(-folkSq((p.y+.42)/.11))+exp(-folkSq((p.y-.02)/.09));
+  vec3 q=mix(vec3(p.x*24.+w,p.y*7.,p.z*24.),vec3(p.x*13.,p.y*34.+w*2.+p.x*9.,p.z*13.),clamp(bend,0.,1.));
+  return .0052*folkMottle(q)+.002*folkMottle(q*2.2+4.);}
 `
 export const paint=(fine,many)=>`
  {
@@ -93,7 +111,12 @@ export const paint=(fine,many)=>`
   if(head){
    tex=textureGrad(face,vWeave,dx,dy);
    if(vPart.w>1.5&&vPart.w<2.5){
-    if(tex.a<.42)discard;
+    // Before the glass every point is looked at four times, so that a lash may cover a part of it.
+    #ifdef ALPHA_TO_COVERAGE
+     diffuseColor.a=clamp((tex.a-.4)/max(fwidth(tex.a),.05)+.5,0.,1.);if(diffuseColor.a<.03)discard;
+    #else
+     if(tex.a<.42)discard;
+    #endif
     float l=dot(tex.rgb,vec3(.2126,.7152,.0722)),m=max(.004,dot(${many?'vMane':'mane'}.rgb,vec3(.2126,.7152,.0722)));
     // Dark hair is mostly shine. Take that down, or a fair head comes out in stripes.
     vec3 dyed=vVat.rgb*clamp(pow(l/m,.62),.18,2.6);diffuseColor.rgb=mix(tex.rgb,min(dyed,vec3(.8)),vVat.a*${many?'vMane':'mane'}.a);folkNap=.25;folkMane=1.;
@@ -115,8 +138,20 @@ export const paint=(fine,many)=>`
     if(glove.w>.5&&vPart.w>.5){float g=folkMottle(vRest*70.)*.6+folkMottle(vRest*310.)*.4;diffuseColor.rgb=glove.rgb*(.62+.7*g);folkSkin=0.;folkGloss=glove.w>1.5?1.6:.7;folkSteel=glove.w>1.5?1.:0.;}`}}
    else{
     vec3 dyed=tex.rgb/.22*vVat.rgb;diffuseColor.rgb=mix(tex.rgb*vVat.rgb,dyed,min(1.,tex.a*1.03));int w=int(of.y+.5);folkNap=w==2?1.:w==5?.9:w==6||w==7?0.:w==9?2.6:.4;folkGloss=w==6?1.:w==7?1.5:0.;folkSteel=w==7?1.:0.;
+    // Boots are lined with the back of the hide, not with paper.
+    if(w==6&&vPart.y>4.5)diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.13,.082,.048),smoothstep(.38,.6,dot(tex.rgb,vec3(.33))));
     if(vPart.y>4.5&&vPart.y<5.5&&vVat.a>.5)diffuseColor.rgb=vVat.rgb*clamp(dot(tex.rgb,vec3(.33))/.07,.25,2.2);
     if(pic){vec2 b=textureGrad(weft,vec3(vWeave,of.x),dx,dy).ra*2.-1.;folkTilt=vec2(b.x,-b.y);}
+    ${fine?`{float far=length(fwidth(vRest));int fall=int(of.w+.5);
+     // Folds, darker in the depth of them.
+     if(fall>0&&far<.03){float h=folkFall(fall,vRest),k=1.-smoothstep(.012,.03,far);folkRise=h*k;
+      float deep=fall==1?.45+.55*h/.0047:fall==3?h/.0145:fall==4?h/.0085:fall==5?h/.0072:1.+h/.0021;diffuseColor.rgb*=mix(1.,.7+.52*clamp(deep,0.,1.),k);}
+     // A bodice is laced down the front over the shift: crossed cords between two rows of eyelets.
+     if(fall==2&&vRest.z<0.&&far<.02){vec2 q=vec2(vRest.x/.017,vRest.y/.034);float u=abs(q.x),px=far/.017,gap=1.-smoothstep(.62-px,.62+px,u),zig=abs(fract(q.y)*2.-1.)*2.-1.,cord=min(abs(q.x-zig*.95),abs(q.x+zig*.95)),on=(1.-smoothstep(.13-px*.4,.2+px*.4,cord))*step(u,1.02),hole=(1.-smoothstep(.13,.2+px,length(vec2(u-.95,(fract(q.y)-.5)*2.-sign(fract(q.y)-.5))*vec2(1.,1.))))*(1.-on);
+      diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.5,.44,.33)*.55,gap*.9);diffuseColor.rgb*=1.-.65*hole;diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.46,.37,.23)*(1.-.4*smoothstep(.05,.17,cord)),on);folkRise+=.0022*on-.0016*gap;}
+     // The hem: turned over once and sewn down.
+     float d=vHem*.04,wide=max(fwidth(d),1e-6),seen=(1.-smoothstep(.0016,.005,wide));
+     if(seen>.01&&w!=7&&w!=9&&w!=8&&d<.03){float at_=w==6?.0035:w==5?.02:.0085,seam=exp(-pow2((d-at_)/max(.0011,wide*.8)));folkRise+=(.0011*smoothstep(0.,.0022,d)*(1.-smoothstep(at_-.001,at_+.0012,d))-.0006*seam)*seen;diffuseColor.rgb*=1.-seen*(.34*seam+.2*(1.-smoothstep(0.,max(.0016,wide),d)));}}`:''}
     // Nobody washes that often.
     float worn=folkMottle(vRest*9.)*.6+folkMottle(vRest*31.)*.4;diffuseColor.rgb*=.88+.24*worn;
     ${fine?`float thick=w==1?.0011:w==2?.0016:w==3?.0019:w==4?.0024:w==5?.0058:w==7?.0105:w==8?.05:w==9?.0075:.0035;vec3 out_=abs(cross(dFdx(vRest),dFdy(vRest)));vec2 q=w>6?vec2(out_.x>out_.z?vRest.z:vRest.x,vRest.y)/thick:vWeave*of.z/thick;float foot=max(length(dFdx(q)),length(dFdy(q))),near=1.-smoothstep(.22,.62,foot);
@@ -139,6 +174,7 @@ export function complexion(s,{fine=true,many=false}={}){
   .replace('#include <roughnessmap_fragment>','float roughnessFactor=folkWet>.5?.07:folkSkin>.5?.5-folkGloss*.2:mix(.9,.52,folkGloss);')
   .replace('#include <metalnessmap_fragment>','float metalnessFactor=folkSteel*.55;')
   .replace('#include <normal_fragment_maps>',fine?`
+   if(folkRise!=0.){vec3 sx=dFdx(-vViewPosition),sy=dFdy(-vViewPosition),r1=cross(sy,normal),r2=cross(normal,sx);float det=dot(sx,r1)*faceDirection;vec3 g=sign(det)*(dFdx(folkRise)*r1+dFdy(folkRise)*r2);float l=length(g),m=abs(det)*.95;if(l>m)g*=m/l;normal=normalize(abs(det)*normal-g);}
    {vec2 tilt=vPart.x>254.5?(texture2D(faceBump,vWeave).ra*2.-1.)*.9:folkTilt;
     if(dot(tilt,tilt)>1e-6){vec3 eye=-vViewPosition,q0=dFdx(eye),q1=dFdy(eye);vec2 s0=dFdx(vWeave),s1=dFdy(vWeave);vec3 a=cross(q1,normal),b=cross(normal,q0),t=a*s0.x+b*s1.x,u=a*s0.y+b*s1.y;float det=max(dot(t,t),dot(u,u)),k=det==0.?0.:inversesqrt(det);
      tilt=clamp(tilt,-.95,.95);normal=normalize(t*(k*tilt.x*faceDirection)+u*(k*tilt.y*faceDirection)+normal*sqrt(max(.04,1.-min(.96,dot(tilt,tilt)))));}}`:'')
@@ -164,7 +200,7 @@ export function fabric({face,dyes={},tan=0,singed=false,glove=null,name=''}){
  m.onBeforeCompile=s=>{
   Object.assign(s.uniforms,own)
   s.vertexShader=vertexHead(false)+'uniform float lidBone;uniform vec3 grinAt;\n'+s.vertexShader
-   .replace('#include <begin_vertex>',`vPart=part;vWeave=uv;vRest=position;vLight=part.z/255.;vVat=vats[int(min(part.y,6.)+.5)];if(part.x>254.5&&part.w>2.5)vVat=sun;
+   .replace('#include <begin_vertex>',`vPart=part;vWeave=uv;vRest=position;vLight=part.z/255.;vHem=part.x>254.5||part.y<.5?1.:part.w/255.;vVat=vats[int(min(part.y,6.)+.5)];if(part.x>254.5&&part.w>2.5)vVat=sun;
     vec3 transformed=position;
     #ifdef USE_SKINNING
     {float s=length(getBoneMatrix(2.)[0].xyz);mat4 l=getBoneMatrix(lidBone);vec2 live=clamp(vec2(length(l[0].xyz),length(l[1].xyz))/s-1.,0.,1.);transformed+=.05*(blink.xyz*live.x+agape.xyz*live.y);
@@ -189,7 +225,7 @@ export function crowdCloth(kind,pose){
   Object.assign(s.uniforms,clothes,{face:{value:nobody[0]},faceBump:{value:nobody[1]},singe:{value:new T.Vector4()},skins:{value:heads.map(h=>new T.Vector3(...h.skin))}})
   s.vertexShader=vertexHead(true)+`uniform vec3 skins[${heads.length}];attribute vec4 dyeing;attribute vec3 who;flat varying vec4 vMane;
    vec4 folkVat(float v,vec3 other){if(v<0.)return vec4(other,1.);vec3 c=floor(mod(vec3(v/65536.,v/256.,v),256.))/255.;return vec4(c*(c*(c*.305306+.682171)+.012523),1.);}\n`+s.vertexShader
-   .replace('#include <begin_vertex>',`vPart=part;vWeave=uv;vRest=position;vLight=part.z/255.;vMane=vec4(0.);
+   .replace('#include <begin_vertex>',`vPart=part;vWeave=uv;vRest=position;vLight=part.z/255.;vHem=part.x>254.5||part.y<.5?1.:part.w/255.;vMane=vec4(0.);
     vVat=part.y<.5?vec4(skins[int(who.x+.5)],1.):part.y<1.5?folkVat(dyeing.x,vec3(.45,.39,.26)):part.y<2.5?folkVat(dyeing.y,vec3(.095,.053,.027)):part.y<3.5?folkVat(dyeing.z,vec3(.1,.07,.042)):part.y<5.5?vec4(1.,1.,1.,0.):vec4(.64,.58,.44,1.);
     #include <begin_vertex>`)
   complexion(s,{fine:false,many:true})

@@ -111,6 +111,32 @@ export class Tailor{
    if(want>r||knit){const g=1+(want>r?(want-r)*.86:max(want-r,-.005)*.9)*k/r;P[i*3]=x*g;P[i*3+2]=zc+z*g}
   }
  }
+ // How far every point of a garment is from where the cloth ends, up to four
+ // centimetres: that is where it is hemmed.
+ rim(g,at,m){
+  if(g.rim)return g.rim
+  const {t0:t,weld:w}=g.a,P=new Float32Array(m*3),far=new Float32Array(m).fill(.04),sides=new Map(),next=Array.from({length:m},()=>[])
+  for(let i=0;i<m;i++)for(let k=0;k<3;k++)P[w[i]*3+k]=at[i*3+k]
+  for(let i=0;i<t.length;i+=3)for(let j=0;j<3;j++){const a=w[t[i+j]],b=w[t[i+(j+1)%3]];if(a===b)continue;const k=min(a,b)*m+max(a,b);sides.set(k,(sides.get(k)||0)+1);next[a].push(b);next[b].push(a)}
+  const hem=[],edge=[],on=new Uint8Array(m);for(const [k,n] of sides)if(n===1){const a=k%m,b=(k-a)/m;hem.push([a,b]);for(const v of [a,b])if(!on[v]){on[v]=1;edge.push(v)}}
+  // A band that is nothing but edge has no hem of its own.
+  const inner=new Uint8Array(m);for(const v of edge)if(next[v].some(q=>!on[q]))inner[v]=1
+  const near=new Set();for(const v of edge)if(inner[v]||next[v].some(q=>inner[q])){far[v]=0;near.add(v)}
+  let ring=[...near];for(let n=0;n<4;n++){const out=[];for(const a of ring)for(const b of next[a])if(!on[b]&&!near.has(b)){near.add(b);out.push(b)}ring=out}
+  // A pocket or a ruffle that is sewn on has an edge of its own, and what lies below it does not.
+  const piece=new Int32Array(m).fill(-1);for(let i=0;i<m;i++){if(piece[i]>=0||!next[i].length)continue;piece[i]=i;const go=[i];while(go.length)for(const q of next[go.pop()])if(piece[q]<0){piece[q]=i;go.push(q)}}
+  // How far it is to the nearest stretch of edge.
+  for(const v of near)if(!on[v]){
+   const x=P[v*3],y=P[v*3+1],z=P[v*3+2];let best=.0016
+   for(const [a,b] of hem){
+    if(far[a]||far[b]||piece[a]!==piece[v])continue
+    const ax=P[a*3]-x,ay=P[a*3+1]-y,az=P[a*3+2]-z;if(ax*ax+ay*ay+az*az>.0144)continue
+    const ex=P[b*3]-P[a*3],ey=P[b*3+1]-P[a*3+1],ez=P[b*3+2]-P[a*3+2],t=max(0,min(1,-(ax*ex+ay*ey+az*ez)/(ex*ex+ey*ey+ez*ez||1))),X=ax+ex*t,Y=ay+ey*t,Z=az+ez*t;best=min(best,X*X+Y*Y+Z*Z)
+   }
+   far[v]=sqrt(best)
+  }
+  return g.rim=Uint8Array.from({length:m},(_,i)=>round(far[w[i]]/.04*255))
+ }
  // The whole person. wear: garments from the innermost out; head: from heads/; bare: how much is left out for a crowd.
  make({sex='m',shape={},wear=[],head=null,crowd=false}){
   const {b,n}=this,{a}=b,V=this.shape(sex,shape,head),lift=crowd?this.level(V,sex):null,N=new Float32Array(n*3),full=a.full
@@ -141,6 +167,22 @@ export class Tailor{
     if(lim>8)continue;const l=hypot(nx,ny,nz)||1;h=(at[0]*nx+at[1]*ny+at[2]*nz)/l-lim;if(h>0){P[i*3]-=nx/l*h;P[i*3+1]-=ny/l*h;P[i*3+2]-=nz/l*h}
    }
   }
+  // Breeches go down inside a high boot, all the way round, and not here in and there out.
+  cut.forEach((o,k)=>{if(!o.g.meta?.tall)return
+   for(const side of [-1,1]){
+    let high=-9;const Q=o.P,mine=[];for(let i=0;i<o.m;i++)if(Q[i*3]*side>0){mine.push(i);high=max(high,Q[i*3+1])}
+    const A=20,T=new Float32Array(A).fill(-9),R=new Float32Array(A).fill(9),rim=mine.filter(i=>Q[i*3+1]>high-.1),cx=rim.reduce((n,i)=>n+Q[i*3],0)/rim.length,cz=rim.reduce((n,i)=>n+Q[i*3+2],0)/rim.length,turn=(x,z)=>(Math.atan2(x-cx,z-cz)/(2*Math.PI)+1)*A%A
+    for(const i of rim){const q=turn(Q[i*3],Q[i*3+2])|0;T[q]=max(T[q],Q[i*3+1])}
+    for(const i of rim){const q=turn(Q[i*3],Q[i*3+2])|0;if(Q[i*3+1]>T[q]-.03)R[q]=min(R[q],hypot(Q[i*3]-cx,Q[i*3+2]-cz))}
+    for(let q=0;q<A;q++)if(R[q]>8){let e=1;while(e<A&&R[(q+e)%A]>8)e++;T[q]=T[(q+e)%A];R[q]=R[(q+e)%A]}
+    for(let c=0;c<k;c++){if(!['legs','suit'].includes(cut[c].g.meta?.kind))continue
+     const {P,m}=cut[c];for(let i=0;i<m;i++){
+      const x=P[i*3],y=P[i*3+1],z=P[i*3+2];if(x*side<=0||y>high+.03||y<high-.3)continue
+      const u=(turn(x,z)-.5+A)%A,q=u|0,f=u-q,n=(q+1)%A,top=min(T[q],T[n])*.5+(T[q]*(1-f)+T[n]*f)*.5,room=min(R[q]*(1-f)+R[n]*f,max(R[q],R[n]))-.0012,r=hypot(x-cx,z-cz);let t=max(0,min(1,(top+.007-y)/.014));t*=t*(3-2*t)
+      if(r>room&&t){const g=1+(room/r-1)*t;P[i*3]=cx+(x-cx)*g;P[i*3+2]=cz+(z-cz)*g}
+     }}
+   }
+  })
   const arms=v=>{let b=0;for(let k=1;k<4;k++)if(a.weight[v*4+k]>a.weight[v*4+b])b=k;const j=a.joint[v*4+b];return j>5&&j<11||j>13}
   // A coat or an apron over a wide skirt goes round the skirt, and an apron round
   // whatever else there is.
@@ -175,7 +217,18 @@ export class Tailor{
   for(const {g} of cut){const h=g.a.hide,d=g.a.dim;for(let v=0;v<n;v++)if(lost(h,v)&&!palm(v))cover[v]++;for(let v=0;v<13380;v++)dim[v]*=.35+.65*d[v]/255}
   const over=cut.map(({g},i)=>{const o=new Uint8Array(n);for(let j=i+1;j<cut.length;j++){const h=cut[j].g.a.hide;for(let v=0;v<n;v++)if(lost(h,v)&&!(g.meta?.wide&&V[v*3+1]<.3))o[v]=1}return o})
   // Whatever nobody sees keeps well clear of what covers it: seen from further off, both have fewer corners.
-  cut.forEach(({g:{a:{on}},P,m},c)=>{const o=over[c];if(c<cut.length-1)for(let i=0;i<m;i++){const v=on[i*3];if(o[v]&&o[on[i*3+1]]&&o[on[i*3+2]])for(let k=0;k<3;k++)P[i*3+k]-=N[v*3+k]*.009}})
+  // A collar is not cut off where the coat begins but tucked in under the edge of it.
+  const throat=this.mark(V,'neck')[1]-.15
+  // It goes under little by little, or the edge of it would have teeth.
+  const yoke=[];if(cut.length>1)for(let i=0,t=a.t0;i<t.length;i+=3){const x=a.at[t[i]],y=a.at[t[i+1]],z=a.at[t[i+2]];if(V[x*3+1]>throat-.04&&V[y*3+1]>throat-.04&&V[z*3+1]>throat-.04)yoke.push(x,y,z)}
+  const eased=o=>{let f=Float32Array.from(o);for(let turn=0;turn<5;turn++){const s=new Float32Array(n),w=new Uint8Array(n);for(let i=0;i<yoke.length;i+=3){const x=yoke[i],y=yoke[i+1],z=yoke[i+2],q=f[x]+f[y]+f[z];s[x]+=q;s[y]+=q;s[z]+=q;w[x]+=3;w[y]+=3;w[z]+=3}f=f.map((v,i)=>w[i]?s[i]/w[i]:v)}return f}
+  cut.forEach(({g:{a:{on,w}},P,m},c)=>{
+   if(c>=cut.length-1)return;const o=over[c],soft=eased(o)
+   for(let i=0;i<m;i++){
+    const v=on[i*3],high=P[i*3+1]>throat,q=[0,1,2].map(j=>w[i*3+j]),sum=q[0]+q[1]+q[2]||1,k=high?.026*min(1,1.4*(soft[on[i*3]]*q[0]+soft[on[i*3+1]]*q[1]+soft[on[i*3+2]]*q[2])/sum):o[v]&&o[on[i*3+1]]&&o[on[i*3+2]]?.009:0
+    if(k)for(let j=0;j<3;j++)P[i*3+j]-=N[v*3+j]*k
+   }
+  })
   let count=a.at.length;const starts=cut.map(c=>{const s=count;count+=c.m;return s}),headAt=count;if(head)count+=head.a.on.length/3
   const pos=new Float32Array(count*3),nor=new Int8Array(count*4),uv=new Float32Array(count*2),ji=new Uint8Array(count*4),jw=new Uint8Array(count*4),part=new Uint8Array(count*4),blink=new Int8Array(count*4),open=new Int8Array(count*4)
   const face=(i,x,y,z)=>{nor[i*4]=round(x*127);nor[i*4+1]=round(y*127);nor[i*4+2]=round(z*127)}
@@ -185,7 +238,7 @@ export class Tailor{
   // A garment moves with whatever it hangs from.
   const sum=new Float32Array(32),hipY=V[this.b.marks.thigh1[0]*3+1]+.02,kneeY=this.mark(V,'calf1')[1],LEFT=3,RIGHT=11
   cut.forEach(({g,P,m,rank},c)=>{
-   const q=g.a,s=starts[c],arm=g.meta?.wide?this.sleeves(g,P,m,arms,broad-.075):null,GN=new Float32Array(m*3),t=q.t0,wl=q.weld
+   const q=g.a,s=starts[c],rim=this.rim(g,P,m),arm=g.meta?.wide?this.sleeves(g,P,m,arms,broad-.075):null,GN=new Float32Array(m*3),t=q.t0,wl=q.weld
    for(let i=0;i<t.length;i+=3){const p=t[i]*3,o=t[i+1]*3,r=t[i+2]*3,x=P[o]-P[p],y=P[o+1]-P[p+1],z=P[o+2]-P[p+2],u=P[r]-P[p],v=P[r+1]-P[p+1],w=P[r+2]-P[p+2],nx=y*w-z*v,ny=z*u-x*w,nz=x*v-y*u;for(const k of [wl[t[i]]*3,wl[t[i+1]]*3,wl[t[i+2]]*3]){GN[k]+=nx;GN[k+1]+=ny;GN[k+2]+=nz}}
    for(let i=0;i<m;i++){
     const e=s+i,k0=wl[i]*3,l=hypot(GN[k0],GN[k0+1],GN[k0+2])||1;for(let k=0;k<3;k++)pos[e*3+k]=P[i*3+k];face(e,GN[k0]/l,GN[k0+1]/l,GN[k0+2]/l);uv[e*2]=q.uv[i*2]/32767*4;uv[e*2+1]=q.uv[i*2+1]/32767*4;sole=min(sole,P[i*3+1])
@@ -195,7 +248,7 @@ export class Tailor{
     if(g.meta?.wide&&P[i*3+1]<hipY&&!(arm[i]>0)){const y=P[i*3+1],soft=(a,b,v)=>{const t=min(1,max(0,(v-a)/(b-a)));return t*t*(3-2*t)},side=soft(-.13,.13,P[i*3]),leg=soft(hipY,hipY-.16,y),low=leg*soft(kneeY+.1,kneeY-.12,y);sum.fill(0);sum[0]=1-leg;sum[RIGHT]=(leg-low)*side;sum[RIGHT+1]=low*side;sum[LEFT]=(leg-low)*(1-side);sum[LEFT+1]=low*(1-side)}
     let tot=0;for(let k=0;k<4;k++){let h=0;for(let j=1;j<19;j++)if(sum[j]>sum[h])h=j;ji[e*4+k]=h;blend[k]=sum[h];tot+=sum[h];sum[h]=-1}
     let left=255;for(let k=3;k>0;k--){const v=round(blend[k]/tot*255);jw[e*4+k]=v;left-=v}jw[e*4]=left
-    part[e*4]=g.no;part[e*4+1]=q.slot[i];part[e*4+2]=q.ao[i]
+    part[e*4]=g.no;part[e*4+1]=q.slot[i];part[e*4+2]=q.ao[i];part[e*4+3]=rim[i]
    }
   })
   const marks={}
@@ -220,7 +273,7 @@ export class Tailor{
   marks.neck=this.mark(V,'neck');marks.fore=rest.head[8]*marks.neck[0]+rest.head[10]*marks.neck[2]+rest.head[14]
   const levels=[0,1,2].map(l=>{
    const idx=[],t=a['t'+l];for(let i=0;i<t.length;i+=3){const x=a.at[t[i]],y=a.at[t[i+1]],z=a.at[t[i+2]];if(cover[x]&&cover[y]&&cover[z])continue;idx.push(t[i],t[i+1],t[i+2])}
-   cut.forEach(({g,m},c)=>{const q=g.a,t=q['t'+l],o=over[c],s=starts[c],cuffs=cut.slice(c+1).some(d=>d.g.meta?.kind==='coat'),wrist=i=>cuffs&&[8,9,10,16,17,18].includes(a.joint[q.by[i]*4]),gone=i=>o[q.on[i*3]]&&o[q.on[i*3+1]]&&o[q.on[i*3+2]];for(let i=0;i<t.length;i+=3)if(!(gone(t[i])&&gone(t[i+1])&&gone(t[i+2]))&&!(wrist(t[i])||wrist(t[i+1])||wrist(t[i+2])))idx.push(s+t[i],s+t[i+1],s+t[i+2])})
+   cut.forEach(({g,m},c)=>{const q=g.a,t=q['t'+l],o=over[c],s=starts[c],cuffs=cut.slice(c+1).some(d=>d.g.meta?.kind==='coat'),wrist=i=>cuffs&&[8,9,10,16,17,18].includes(a.joint[q.by[i]*4]),tucked=cut[c].P,gone=i=>tucked[i*3+1]<throat&&o[q.on[i*3]]&&o[q.on[i*3+1]]&&o[q.on[i*3+2]];for(let i=0;i<t.length;i+=3)if(!(gone(t[i])&&gone(t[i+1])&&gone(t[i+2]))&&!(wrist(t[i])||wrist(t[i+1])||wrist(t[i+2])))idx.push(s+t[i],s+t[i+1],s+t[i+2])})
    if(head){const t=head.a['t'+l];for(let i=0;i<t.length;i++)idx.push(headAt+t[i])}
    return Uint16Array.from(idx)
   })
