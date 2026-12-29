@@ -1,7 +1,8 @@
 import {bearingIce,iceHeight,iceMargin} from './ice.js'
 import {nearbyGrove,bulk} from './grove.js'
-import {aerodromes,planeSpec,planeState} from './floatplane.js'
-import {rails} from './roads.js'
+import {planeSpec,planeState} from './floatplane.js'
+import {stock,offer,vacant} from './dealers.js'
+import {crowded} from './bodies.js'
 import {walkable,nearbyGround} from './lakeside.js'
 import {distance} from './rules.js'
 
@@ -21,7 +22,7 @@ export function vehicle(id,kind,owner,q){
 export function travelSeat(v){
  return {...ahead(v,v.kind==='car'?-.28:v.kind==='carriage'?.72:v.kind==='buggy'?-.29:0),y:v.y+(v.kind==='plane'?1:0),yaw:v.yaw,pitch:0,posture:0,steps:0,ride:v.id}
 }
-export const closeTo=(q,v)=>distance(q,v)<3.75&&Math.abs(q.y-v.y)<2.45
+export const closeTo=(q,v)=>distance(q,v)<(v.kind==='plane'?5.2:3.75)&&Math.abs(q.y-v.y)<2.45
 // A trunk is a circle against the whole chassis, not just the wheel
 // contact points. The horse ahead of a cart has its own narrow outline.
 function clearance(q,o,m){
@@ -34,9 +35,10 @@ function clearance(q,o,m){
 // as a walker. Validate the turn as well as the straight part of the step.
 export function fitsOnLand(chart,land,v,to,spawn=false){
  const spec=machines[v.kind]
- const centre={x:v.x,y:v.y,z:v.z}
+ const centre={x:v.x,y:v.y,z:v.z,ride:v.id||'new'}
  if(!walkable(chart,centre,to.x,to.z,land,false)||centre.swim||centre.wade>.31||Math.abs(centre.y-v.y)>.52)return false
  to.y=centre.y
+ if(crowded(land,v,to))return false
  const {front,back,width}=spec
  for(const o of nearbyGrove(chart.source,to.x,to.z,front+3)){
   if(land.felled[o.id]||Math.abs(o.y-to.y)>1.3)continue
@@ -47,7 +49,7 @@ export function fitsOnLand(chart,land,v,to,spawn=false){
   if(spawn||next+1e-7<clearance(v,o,spec))return false
  }
  const check=(u,d)=>{
-  const point=ahead(to,u,d),q=spawn?{...centre}:{...ahead(v,u,d),y:v.y}
+  const point=ahead(to,u,d),q=spawn?{...centre}:{...ahead(v,u,d),y:v.y,ride:centre.ride}
   q.y=nearbyGround(chart,q,q.x,q.z,land)
   if(!walkable(chart,q,point.x,point.z,land,false)||q.swim||q.wade>.31||Math.abs(q.y-to.y)>.46+Math.abs(u)*.46)return false
   return !land.builds.some(b=>b.done&&b.kind==='deck'&&Math.abs(point.x-b.x)<1.51&&Math.abs(point.z-b.z)<1.51&&b.y>q.y+.56&&b.y-q.y<spec.seat+1.42)
@@ -74,11 +76,6 @@ export function iceWarning(chart,v){
  return ''
 }
 
-export const prices={plane:145,horse:12,buggy:28,carriage:46,car:85}
-const found=new Set(['bell-plane','elm-horse','tarn-buggy','kiln-car','pine-carriage'])
-export const priceOf=v=>found.has(v.id)?0:prices[v.kind]
-export function stockAt(w,q,howFar,chart){
- const land=w.province
- const stock=chart?rails.concat(aerodromes(chart)):rails
- return stock.filter(v=>distance(q,v)<howFar&&!(land.sold?.[v.id]>w.time)&&!Object.values(land.vehicles||{}).some(o=>distance(o,v)<4))
-}
+export const worth={plane:110,horse:7,buggy:14,carriage:23,car:95}
+export const priceOf=v=>v.cost||0
+export const stockAt=(w,q,howFar)=>stock.filter(v=>distance(q,v)<howFar&&!vacant(w.province,v)).map(v=>offer(w.province,v))

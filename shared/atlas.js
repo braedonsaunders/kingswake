@@ -2,6 +2,7 @@ import {valley} from './mattawa.js'
 import {ports} from './harbors.js'
 import {mould,sitesNear,sites} from './sites.js'
 import {clearings} from './clearings.js'
+import {grade} from './roads.js'
 
 // The beaches people drive to: the whole waterfront of the east shore, down to
 // the mouth of the La Vase, the lighthouse beach, and the two islands of sand.
@@ -154,10 +155,13 @@ export function decodeAtlas(buffer,country=null){
   return winner
  }
  country?.strand(coast,beaches)
- country?.settle([...ports.map(p=>({x:p.landX,z:p.landZ,r:p.kind==='capital'?500:255})),...sites.map(s=>({x:s.x,z:s.z,r:s.reach})),...Object.values(clearings).map(([x,z])=>({x,z,r:13}))])
- const shaped=country?(x,z)=>mould(x,z,country.shape(x,z,height(x,z))):(x,z)=>mould(x,z,height(x,z))
+ country?.settle([...ports.map(p=>({x:p.landX,z:p.landZ,r:p.kind==='capital'?500:255})),...sites.map(s=>({x:s.x,z:s.z,r:s.settled})),...Object.values(clearings).map(([x,z])=>({x,z,r:13}))])
+ // The lie of the land before anybody cut a road through it. Towns and farms
+ // are laid out on this, so that a new road never moves a house.
+ const raw=country?(x,z)=>mould(x,z,country.shape(x,z,height(x,z))):(x,z)=>mould(x,z,height(x,z))
+ const shaped=(x,z)=>grade(x,z,raw(x,z))
  // The water of ponds, rivers above the lake and brooks. Null on dry land.
  const still=(x,z)=>country?country.still(x,z):null
- return {ports,coast,country,still,height:shaped,fast:(x,z)=>x>49960&&z>-10700&&z<-4400?shaped(x,z):mould(x,z,fast(x,z)),sounding:(x,z)=>sitesNear(x,z).length?Math.max(0,-mould(x,z,-sounding(x,z)||fast(x,z))):sounding(x,z),
+ return {ports,coast,country,still,height:shaped,raw,fast:(x,z)=>x>49960&&z>-10700&&z<-4400?shaped(x,z):mould(x,z,fast(x,z)),sounding:(x,z)=>sitesNear(x,z).length?Math.max(0,-mould(x,z,-sounding(x,z)||fast(x,z))):sounding(x,z),
   water:(x,z)=>sitesNear(x,z).some(s=>s.shape.length)?(shaped(x,z)||(water(x,z)?-1:1))<0:water(x,z),nearest,lonlat,bounds:{minX:-44000,maxX:44000,minZ:-16000,maxZ:16000}}
 }

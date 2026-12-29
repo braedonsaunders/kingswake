@@ -12,7 +12,7 @@ import {racers,marbleRanks} from '../shared/youngsters.js'
 import {races,raceById,cupNames,clock} from '../shared/races.js'
 import {places,ranks,nextRank} from '../shared/places.js'
 import {kinds} from '../shared/gazetteer.js'
-import {sites} from '../shared/sites.js'
+import {sites,visited} from '../shared/sites.js'
 import {creatures} from '../shared/wildlife.js'
 import {skies,skyIds,forecast} from '../shared/skies.js'
 import {hoards} from '../shared/treasure.js'
@@ -94,10 +94,11 @@ export function makeLakebook(g,{modal,resume,note,chart}){
    return [...groups].map(([k,a])=>`<h3>${k} · ${a.filter(q=>known.includes(q.id)).length} / ${a.length}</h3>`+a.sort((a,b)=>b.weight-a.weight||a.name.localeCompare(b.name)).map(q=>row({name:q.name,key:'p.'+q.id},known.includes(q.id),kinds[q.kind])).join('')).join('')
   }
   if(tab==='wonders'){
-   const met=sites.filter(s=>!s.small&&seen.includes(s.id)),told=sites.filter(s=>!s.small&&!seen.includes(s.id)&&heard.includes(s.id)),small=sites.filter(s=>s.small),odd=small.filter(s=>p.odd?.includes(s.id))
+   const met=sites.filter(s=>!s.small&&seen.includes(s.id)),told=sites.filter(s=>!s.small&&!seen.includes(s.id)&&heard.includes(s.id)),small=sites.filter(s=>s.small&&!s.way),road=sites.filter(s=>s.way&&!s.gone),odd=small.filter(s=>p.odd?.includes(s.id))
    return `<h3>Seen with your own eyes · ${met.length}</h3>`+(met.map(s=>row({name:s.name,key:'s.'+s.id},true,s.kind)).join('')||'<p class="desc">Nothing yet. The lake keeps its best things a little out of the way.</p>')+
     `<h3>Only heard about · ${told.length}</h3>`+(told.map(s=>row({name:s.talk||'A story',key:'s.'+s.id},false,'Rumour')).join('')||'<p class="desc">Ask people what they have seen. Someone always has a story.</p>')+
-    `<h3>Odd things · ${odd.length} / ${small.length}</h3>`+(odd.map(s=>row({name:s.name,key:'s.'+s.id},true,'Odd')).join('')||'<p class="desc">Walk out of any town, along the shore, and keep looking at the trees.</p>')
+    `<h3>Odd things · ${odd.length} / ${small.length}</h3>`+(odd.map(s=>row({name:s.name,key:'s.'+s.id},true,'Odd')).join('')||'<p class="desc">Walk out of any town, along the shore, and keep looking at the trees.</p>')+
+    `<h3>Along the roads · ${road.filter(s=>visited(p,s)).length} / ${road.length}</h3>`+(road.filter(s=>visited(p,s)).map(s=>row({name:s.name,key:'s.'+s.id},true,s.kind)).join('')||'<p class="desc">Every road goes somewhere, and people live beside all of them.</p>')
   }
   if(tab==='echoes'){
    const met=p.echoes||[]
@@ -159,7 +160,7 @@ export function makeLakebook(g,{modal,resume,note,chart}){
    sign('<path d="M0 12L-8 -2A8 8 0 1 1 8 -2Z" fill="#ffd18a" stroke="#201509" stroke-width="2"/><circle cy="-5" r="3" fill="#483219"/>','Waypoint','Also shown in the world')+
    sign('<path d="M-13 6L0 -4 13 2" fill="none" stroke="#ffd18a" stroke-width="2" stroke-dasharray="5 4"/>','Your course')+sign(dot(5,'#85f4e3','#08201f'),'Another player')+
    '<h3>Towns</h3>'+sign(anchor('#f2e6cc','#fff7e2','#1d2a2a'),'Town','You have been here')+sign(anchor('#1b2f30','#c49c6d','#e2c08c'),'Town','Not visited yet')+sign(anchor('#85f4e3','#fff7e2','#1d2a2a'),'Town','Your cargo is for here')+
-   sign('<path d="M-10 8V-2L-3 -9 3 -2V-5L7 -9 11 -5V8Z" fill="#0b2a2c" stroke="#ffd18a" stroke-width="1.7"/>','A town players built')+sign(house('#071b20','#85f4e3'),'Outpost')+
+   sign('<path d="M-10 8V-2L-3 -9 3 -2V-5L7 -9 11 -5V8Z" fill="#0b2a2c" stroke="#ffd18a" stroke-width="1.7"/>','A town players built')+sign(house('#071b20','#85f4e3'),'Outpost')+sign(house('#e9c58c','#1b1108'),'House on the road','Shown once you have been there')+sign('<circle r="11" fill="#ffd18a" stroke="#201914" stroke-width="2"/><circle r="9" fill="#2c2619"/><path d="M-4 -5C-8 7 8 7 4 -5" fill="none" stroke="#ffd18a" stroke-width="2"/>','Livery stable','Horses and carriages for sale')+
    '<h3>On the water</h3>'+rounds.map(r=>sign(`<path d="M0 -12Q5 -5 4 11H-4Q-5 -5 0 -12Z" fill="#f6efe0" stroke="#071b20"/><path d="M-7 -3h3v7h-3zM4 -3h3v7h-3z" fill="${hex(r.sash)}" stroke="#071b20" stroke-width=".7"/>`,'Steamer',r.name.replace(/^The /,''))).join('')+
    sign('<path d="M0 -12Q7.500 -1.500 5 10.500H-5Q-7.500 -1.500 0 -12Z" fill="#ff7654" stroke="#071b20" stroke-width="1.5"/>','Hostile ship')+sign('<path d="M-7 -7L7 7M7 -7L-7 7" stroke="#1d1206" stroke-width="6"/><path d="M-7 -7L7 7M7 -7L-7 7" stroke="#ffd18a" stroke-width="3"/>','Wreck or cargo adrift')+sign('<circle r="11" fill="#e9e3d2" stroke="#0b0d10" stroke-width="2"/><path d="M7 -2L1 -2 -6 -7 -3 0 -8 5 -1 2 4 0Z" fill="#14171c"/>','The Magpies','Thieves')+
    sign('<path d="M-5 11V-10" stroke="#1b1108" stroke-width="3"/><path d="M-4 -10h12v9h-12z" fill="#fff3dc" stroke="#1b1108"/><path d="M-4 -10h4v4.500h-4zM4 -10h4v4.500h-4zM0 -5.500h4v4.500h-4z" fill="#1b1108"/>','Start of a race')+
@@ -173,7 +174,7 @@ export function makeLakebook(g,{modal,resume,note,chart}){
   const p=g.p,known=p.places||[],out=[],put=(o,been,vague,tint)=>o&&out.push({x:o.x,z:o.z,key:o.key,been,vague,tint})
   if(tab==='resources')for(const q of survey)out.push({...q,been:true,resource:true})
   if(tab==='places')for(const q of places)put({...q,key:'p.'+q.id},known.includes(q.id))
-  if(tab==='wonders')for(const s of sites){const met=(s.small?p.odd:p.sights)?.includes(s.id);if(met||!s.small&&p.heard?.includes(s.id))put({...(met?s:hunt(s.x,s.z)),key:'s.'+s.id},met,!met)}
+  if(tab==='wonders')for(const s of sites){const met=visited(p,s);if(met||!s.small&&p.heard?.includes(s.id))put({...(met?s:hunt(s.x,s.z)),key:'s.'+s.id},met,!met)}
   if(tab==='echoes')for(const e of awake){const met=p.echoes?.includes(e.id),sure=met||p.heard?.includes('~'+e.id);put({...(sure?{x:e.sx,z:e.sz}:hunt(e.sx,e.sz)),key:'e.'+e.id},met,!sure,hex(eras[e.era].tint))}
   if(tab==='races')for(const r of races)put({x:r.gates[0][0],z:r.gates[0][1],key:'r.'+r.id},!!p.cups?.[r.id])
   if(tab==='friends')for(const k in dogs)put({...chart().ports.find(q=>q.id===k),key:'d.'+k},!!p.dogs?.[k])
@@ -186,7 +187,7 @@ export function makeLakebook(g,{modal,resume,note,chart}){
  const liner=id=>{const s=g.steamers?.list.find(l=>l.s.id===id)?.at;return s?s.port?'At '+townName(s.port)+'. Leaving '+soonest(s.left)+'.':'Next stop '+townName(s.to)+', '+soonest(s.eta)+'.':''}
  // Everything there is to say about one thing. bare: only to look at.
  function told(o,inline,bare){
-  const known=g.p.places||[],been=o.place&&known.includes(o.id)||o.site&&((o.small?g.p.odd:g.p.sights)||[]).includes(o.id)
+  const known=g.p.places||[],been=o.place&&known.includes(o.id)||o.site&&visited(g.p,o)
   const at=o.x===undefined?'':`<small>${o.kindName||''} · ${far(o)} ${heading(self(),o)} of you</small>`,pin=sameMark(g.p.waypoint,o)
   const text=o.quay?(g.p.ship?.known?.includes(o.id)?'You have been here.':'You have not been here yet.'):o.track==='steamer'?liner(o.id):o.race?o.note:o.place?been?o.note||'You have been here.':'You have not been here yet.':o.site?been?o.line:o.rumour||o.line:o.text||''
   return (inline?'':`<strong>${say(o.name)}</strong>`)+at+(text?`<em>${text}</em>`:'')+(o.quay?calls(o.id):'')+(o.html||'')+(bare?'':(o.echo&&!o.echo.kept?'<div class="row"><button class="secondary small" data-lb="hear">Hear it again</button></div>':'')+
@@ -268,7 +269,7 @@ export function makeLakebook(g,{modal,resume,note,chart}){
   if(kind==='h'){const q=chart().ports.find(q=>q.id===id);chosen={id,name:q.name,x:q.x,z:q.z,quay:true,kindName:'Town'}}
   if(kind==='p'){const q=places.find(q=>q.id===id);chosen={...q,place:true,kindName:kinds[q.kind]}}
   if(kind==='s'){
-   const s=sites.find(s=>s.id===id),been=g.reveal||((s.small?g.p.odd:g.p.sights)||[]).includes(id)
+   const s=sites.find(s=>s.id===id),been=g.reveal||visited(g.p,s)
    // A rumour points at a stretch of water, never at the thing itself.
    const near=been?s:places.filter(q=>q.weight>1).sort((a,b)=>Math.hypot(a.x-s.x,a.z-s.z)-Math.hypot(b.x-s.x,b.z-s.z))[0]
    chosen={...s,...(been?{x:s.x,z:s.z}:hunt(s.x,s.z)),name:been?s.name:s.talk||'A story',site:true,faint:!been,kindName:been?s.kind:'Somewhere near '+near.name}

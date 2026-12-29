@@ -6,6 +6,7 @@ import {seedAt} from './grove.js'
 import {reserveAt} from './reserves.js'
 import {siteCleared} from './sites.js'
 import {clearings} from './clearings.js'
+import {track} from './roads.js'
 const {floor,abs,sin,cos,PI,hypot,min,max,round}=Math
 const roll=(i,j,k)=>seedAt(i*7+k*131,j*11-k*59)/4294967296
 const field=(c,x,z)=>c.country.kind(x,z)===5
@@ -37,13 +38,14 @@ function settle(chart,i,j){
  for(const p of chart.ports)if(hypot(p.landX-x,p.landZ-z)<(p.kind==='capital'?700:430))return null
  for(const c of Object.values(chart.clearings||clearings))if(hypot(c[0]-x,c[1]-z)<95)return null
  if(reserveAt(x,z)||siteCleared(x,z,60))return null
+ const lie=chart.raw||chart.height
  let grown=0
- for(let a=-2;a<=2;a++)for(let b=-2;b<=2;b++){const X=x+a*12,Z=z+b*12;if(chart.country.still(X,Z)!==null||chart.height(X,Z)<.9)return null;grown+=field(chart,X,Z)}
+ for(let a=-2;a<=2;a++)for(let b=-2;b<=2;b++){const X=x+a*12,Z=z+b*12;if(chart.country.still(X,Z)!==null||lie(X,Z)<.9)return null;grown+=field(chart,X,Z)}
  if(grown<21)return null
  const a=f>0?PI:0,c=cos(a),s=sin(a),m=roll(i,j,3)<.5?1:-1,at=(u,v)=>({x:x+c*u+s*v,z:z-s*u+c*v}),parts={}
  for(const [id,p] of Object.entries(plots)){
   const q=at(m*p.x,p.z);let low=1e9,high=-1e9
-  for(const u of [-1,0,1])for(const v of [-1,0,1]){const y=chart.height(q.x+u*p.w/2,q.z+v*p.d/2);low=min(low,y);high=max(high,y)}
+  for(const u of [-1,0,1])for(const v of [-1,0,1]){const y=lie(q.x+u*p.w/2,q.z+v*p.d/2);low=min(low,y);high=max(high,y)}
   if(high-low>(id==='house'?1:.75))return null
   parts[id]={id,x:q.x,z:q.z,y:high+(id==='house'?.32:id==='barn'?.12:.02),w:p.w,d:p.d}
  }
@@ -56,7 +58,7 @@ function settle(chart,i,j){
    if(pens.some(o=>abs(o.x-p.x)<14&&abs(o.z-p.z)<16)||siteCleared(p.x,p.z,12))continue
    let dry=true
    for(let u=-6;u<=6;u+=2)for(let v=-6;v<=6;v+=2)
-    if(chart.height(p.x+u,p.z+v)<.7||chart.country.still(p.x+u,p.z+v)!==null)dry=false
+    if(lie(p.x+u,p.z+v)<.7||chart.country.still(p.x+u,p.z+v)!==null)dry=false
    if(!dry)continue
    pens.push({kind,...p,y:chart.height(p.x,p.z+c*5.72),id:id+'.'+kind,a})
    break
@@ -107,7 +109,7 @@ export function lotHas(chart,i,j){
    const [x,z]=point(q),ok=field(chart,x,z)&&!wet(chart,x,z)&&chart.height(x,z)>.5
    if(ok&&last){
     const r=roll(i*3+seed,j*5+q,7),mx=(x+last[0])/2,mz=(z+last[1])/2,dx=x-last[0],dz=z-last[1]
-    if(r>.035&&!yardGate(chart,mx,mz)&&(q%24||clear(mx,mz,6))&&(l.free??=clear(mx,mz,6)))l.rails.push([mx,mz,(chart.height(x,z)+last[2])/2,Math.atan2(dx,dz)-PI/2,hypot(dx,dz),r<.09?'down':kind,(chart.height(x,z)-last[2])/hypot(dx,dz)])
+    if(r>.035&&!yardGate(chart,mx,mz)&&!track(mx,mz,1.9)&&(q%24||clear(mx,mz,6))&&(l.free??=clear(mx,mz,6)))l.rails.push([mx,mz,(chart.height(x,z)+last[2])/2,Math.atan2(dx,dz)-PI/2,hypot(dx,dz),r<.09?'down':kind,(chart.height(x,z)-last[2])/hypot(dx,dz)])
    }
    last=ok?[x,z,chart.height(x,z)]:null
   }
@@ -121,7 +123,7 @@ export function lotHas(chart,i,j){
   const n=floor(wide/panel);fence(n,q=>{const z=z0+f*4.6+(q%2?sway:-sway);return [lotLine(i,z)+q*(wide/n),z]},f?3+f:2,'snake')
  }
  // Out in the field.
- const put=(what,x,z,a,s=1)=>{if(field(chart,x,z)&&!wet(chart,x,z)&&chart.height(x,z)>.6&&!yardAt(chart,x,z,5)&&roadGap(z)>7)l.things.push([what,x,z,chart.height(x,z),a,s])}
+ const put=(what,x,z,a,s=1)=>{if(field(chart,x,z)&&!wet(chart,x,z)&&chart.height(x,z)>.6&&!yardAt(chart,x,z,5)&&roadGap(z)>7&&!track(x,z,3))l.things.push([what,x,z,chart.height(x,z),a,s])}
  const grid=(what,U,V,o,skip=0)=>{for(let u=1;u<floor(wide/U);u++)for(let v=1;v<floor(deep/V);v++){const r=roll(i*97+u,j*89+v,21);if(r<skip)continue;const z=z0+(v+.5*(u%2)*o+.28*(r-.5))*V;put(what,lotLine(i,z)+(u+.3*(roll(u+i,v+j,22)-.5))*U,z,r*6.28,.88+.24*r)}}
  if(clear(lotLine(i+.5,z0+deep/2),z0+deep/2,0)){
   if(l.crop===0)grid('stook',14,17,1,.1)

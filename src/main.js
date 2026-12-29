@@ -1,6 +1,8 @@
 import {months} from '../shared/season.js'
 import {bottleAt} from '../shared/treasure.js'
 import {transport} from './transport.js'
+import {retire} from '../shared/sites.js'
+import {makeDealers} from './dealers.js'
 import {gesture,posture} from '../shared/posture.js'
 import {roomToRise} from '../shared/lakeside.js'
 import {fleetMenu} from './flotilla.js'
@@ -136,7 +138,7 @@ g.night=makeNight(g,{send,after:()=>g.town.morning()})
 g.town=makeHoldBook(g,{modal,resume,note,send,mode,btn,stock,chart:()=>ocean?.chart,dialog:key=>menuPage=key})
 g.ferry=makeFerryRide(g,{send});g.steam=makeSteamRide(g,{send,note,converse,modal,resume,dialog:key=>menuPage=key});g.boarders=makeBoarders(g,{send,note});anyDeck(g);g.hail=makeHail(g,{send,note,modal,resume,dialog:key=>menuPage=key})
 g.cards=makeCards(g,{send,note,resume,enter(){if(g.mode==='nav')g.navPaused=true;menuPage='cards';mode('dialog');$('dialog').innerHTML=''}})
-g.report=send;g.resume=resume
+g.report=send;g.resume=resume;g.dealers=makeDealers(g,{send,note})
 g.wield=select
 g.odd=makeOddments(g,{send,note,modal,resume,page:letter})
 g.note=note
@@ -171,7 +173,8 @@ function converse(site,mark,node){
   if(from===hub)gone.add(+b.dataset.say)
   sound.play('page',.5);if(mark.pick?.(c))return
   if(['cost','give','keep','take','flag','once','open','heard','marks','gear','mascot','heal','tells','go','maps','fly','card','shoot'].some(k=>c[k]!==undefined))send('site',{site:site.id,mark:mark.id,node:from,choice:+b.dataset.say})
-  if(c.act)g.acts?.[c.act]?.(site,mark)
+  // What was asked for may be a page of its own.
+  if(c.act&&g.acts?.[c.act]?.(site,mark)===true)return
   // Give the answer time to come back before the next page is chosen.
   if(!c.to)return resume()
   if(c.once||c.flag||c.keep||c.take||c.open)setTimeout(()=>{if(menuPage==='talk')converse(site,mark,c.to)},230)
@@ -1312,7 +1315,7 @@ async function start(){
    history.replaceState(null,'',location.pathname)
    const mine=await born;if(mine&&mine!==m.release)return comeBack()
    g.earth=m.earth||[]
-   g.w=m.w;g.players=m.players;g.p={...m.players.find(p=>p.id===m.id),...m.lore};initKit(g.p);localStorage.kwName=g.p.name
+   g.w=m.w;retire(g.w.province?.wayGone||[]);g.players=m.players;g.p={...m.players.find(p=>p.id===m.id),...m.lore};initKit(g.p);localStorage.kwName=g.p.name
    g.hearths=m.hearths||{}
    g.company.recall(m.said)
    await warmStone()
@@ -1354,6 +1357,8 @@ async function start(){
   if(m.type==='magpie')g.magpies.event(m)
   if(m.type==='place'||m.type==='sight'||m.type==='creature')g.places.event(m)
   if(m.type==='site'){g.sites?.event(m);g.places.event(m)}
+  if(m.type==='dealer')g.dealers.event(m)
+  if(m.type==='way')g.places.event(m)
   if(['site','odd','fell','cooled'].includes(m.type))g.odd.event(m)
   if(['rumour','glimpse','spoils'].includes(m.type))g.places.event(m)
   if(m.type==='card'||m.type==='cards'||m.type==='cardsAsk')g.cards.event(m)

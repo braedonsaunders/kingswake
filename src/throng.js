@@ -194,6 +194,8 @@ function grasped(name){
 }
 // A sack over the shoulder of somebody who is not one of the crowd.
 export function shouldered(name='sack'){const o=piece(name);if(!o)return null;const root=new T.Group();root.add(o);root.matrixAutoUpdate=false;root.matrix.copy(grasped(name));return root}
+// The same tools, put into the hand of somebody who lives by the road.
+export function given(group,name){const m=grips[name]&&shouldered(name);if(m)group.getObjectByName(['hand1','hand-1','chest','head'][grips[name].on||0]).add(m);return m}
 const stepped=new T.Vector3(),clash=new T.Matrix4(),here=new T.Matrix4(),sphere=new T.Sphere(new T.Vector3(),1.35),frustum=new T.Frustum(),euler=new T.Euler(),quat=new T.Quaternion(),spot=new T.Vector3(),grow=new T.Vector3()
 // Set by whoever is having a conversation: who would be standing in the picture.
 export const aside={test:null}

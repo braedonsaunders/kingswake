@@ -1,14 +1,16 @@
 import assert from 'node:assert/strict'
 import {voyage,wait} from './harness.mjs'
 import {fakePad,thumbs} from './gamepad.mjs'
-import {aerodromes} from '../shared/floatplane.js'
-import {ahead} from '../shared/transport.js'
+import {stock} from '../shared/dealers.js'
+import {ahead,vehicle} from '../shared/transport.js'
 
 process.env.VITE_DIAG='1'
 const v=await voyage('floatplane',({world,w,p,ashore})=>{
- const plane=aerodromes(world.atlas).find(q=>q.port==='west')
+ const plane=stock.find(q=>q.id==='drift-plane')
  const u=ahead(plane,0,-3.3)
  ashore(u.x,u.z,-.59,plane.yaw+Math.PI/2)
+ w.province.vehicles={[++w.serial]:vehicle(w.serial,'plane',p.id,plane)}
+ w.province.sold={[plane.id]:2460}
  p.travel.swim=true;p.first={s:3};p.gold=300;p.goods.wood=12;p.goods.ore=4;w.time=660
 },{width:1600,height:900,init:fakePad,options:{controlHints:'always'}})
 const {page,snap,until}=v,pad=thumbs(page,snap)

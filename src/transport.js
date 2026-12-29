@@ -1,4 +1,3 @@
-import * as T from 'three'
 import {snowTracks} from './snowTracks.js'
 import {bearingIce,iceHeight} from '../shared/ice.js'
 import {tied} from '../shared/floatplane.js'
@@ -6,45 +5,27 @@ import {ridePanel} from './ridePanel.js'
 import {rideCamera} from './rideCamera.js'
 import {rideSound} from './rideSound.js'
 import {floatplane} from './floatplane.js'
-import {machines,closeTo,priceOf,stockAt,wrap} from '../shared/transport.js'
+import {closeTo,stockAt,wrap} from '../shared/transport.js'
 import {country,driveStep,park,report} from '../shared/driving.js'
 import {flyStep,trimmed} from '../shared/flying.js'
 import {distance} from '../shared/rules.js'
 import {seasonAt} from '../shared/season.js'
-import {stands,track} from '../shared/roads.js'
-import {coach,shop} from './carriages.js'
+import {track,roadFloor} from '../shared/roads.js'
+import {aside} from '../shared/bodies.js'
+import {walkable} from '../shared/lakeside.js'
+import {called,dressUp,wayOut} from './dealers.js'
+import {coach} from './carriages.js'
 import {trunks,trunkAccess} from '../shared/trunks.js'
 import {nearby} from '../shared/goods.js'
 import {rideDust} from './rideDust.js'
 import {glow} from './throng.js'
 import {pad} from './pad.js'
 const {cos,sin,abs,min,max,sign,hypot,exp,atan2}=Math
-let postModel
-function post(){
- const root=new T.Group(),{box,rod,ring,finish}=shop(root)
- for(const x of [-.79,.79]){
-  box(0x65351a,x,.51,0,.155,1.42,.155)
-  box(0x211e1b,x,1.16,0,.172,.058,.172)
-  ring(0xb59258,x,.96,.105,.074,.015)
- }
- rod(0x764527,[-.97,.85,0],[.97,.85,0],.08)
- box(0x184239,0,1.35,0,1.72,.44,.096)
- for(const y of [1.16,1.54])box(0xe5b45d,0,y,0,1.7,.026,.112)
- finish()
- const canvas=document.createElement('canvas');canvas.width=512;canvas.height=104
- const ctx=canvas.getContext('2d')
- ctx.fillStyle='#f6d990';ctx.font='bold 69px Georgia';ctx.textAlign='center';ctx.fillText('STABLES',256,78)
- const map=new T.CanvasTexture(canvas);map.colorSpace=T.SRGBColorSpace
- const board=new T.Mesh(new T.PlaneGeometry(1.57,.32),new T.MeshBasicMaterial({transparent:true,map,depthWrite:false}))
- board.position.set(0,1.35,.053);root.add(board)
- const other=board.clone();other.position.z=-.053;other.rotation.y=Math.PI;root.add(other)
- return root
-}
 // Whatever you drive, you drive here: a hundred and more small steps of
 // shared/driving.js or shared/flying.js in every frame, and the picture is of
 // exactly that. The lake is told a dozen times a second where you have got to.
 export function transport(g,{note,send}){
- const drawn=new Map(),yards=new Map(),panel=ridePanel(g),chase=rideCamera(g),sound=rideSound(g)
+ const drawn=new Map(),panel=ridePanel(g),chase=rideCamera(g),sound=rideSound(g)
  let told=-10,harm=0,mine=null,world=null,ride=null,pending=null,tracks,dust,scenery,dusty=0,leaving=0,bumped=-9,skidded=-9
  const list=()=>Object.values(g.w.province.vehicles||{})
  const current=()=>g.w.province.vehicles?.[g.walker?.ride]
@@ -52,24 +33,24 @@ export function transport(g,{note,send}){
  function hold(){
   if(!pending)return
   const q=g.walker
-  if(!q||(!g.holding()&&!pad.down('interact'))||distance(q,pending.item)>3.75){pending=null;return}
+  if(!q||(!g.holding()&&!pad.down('interact'))||distance(q,pending.item)>5.2){pending=null;return}
   if(performance.now()*.001-pending.at>.72){take(pending.item.id);pending=null}
  }
  function offer(q){
   if(q.ride)return {still:true,text:'',go:stop}
   if(q.deck||q.row||q.depth>.2||q.aboard||q.rung)return
   const score=v=>distance(q,v)-((v.x-q.x)*sin(q.yaw)-(v.z-q.z)*cos(q.yaw))*.7
-  const v=[...list().filter(o=>closeTo(q,o)),...stockAt(g.w,q,3.75,g.shore)].filter(o=>o.kind==='plane'?tied(o):!q.swim).sort((a,b)=>score(a)-score(b))[0]
+  // Whoever has their back to it means something else.
+  const facing=o=>{const d=distance(q,o);return d<1.5||((o.x-q.x)*sin(q.yaw)-(o.z-q.z)*cos(q.yaw))/d>.3}
+  const v=[...list(),...stockAt(g.w,q,5.2).filter(o=>o.find)].filter(o=>closeTo(q,o)&&facing(o)&&(o.kind==='plane'?tied(o):!q.swim)).sort((a,b)=>score(a)-score(b))[0]
   if(!v)return
-  const name=machines[v.kind].name,trunk=trunkHere(q,v)
+  const name=called(v),trunk=trunkHere(q,v)
   if(trunk)return {text:'Open '+trunk.name.toLowerCase(),go:()=>g.inventory.open(trunk)}
   if(v.owner===g.p.id)return {vehicle:true,text:(v.kind==='plane'?'Pilot · ':'Ride · ')+name,go:()=>take(v.id)}
   if(v.owner)return {still:true,text:name+' · Privately owned',go:()=>{}}
-  const cost=priceOf(v)
-  const line=cost?'Buy '+name+' · '+cost+' crowns':'Claim abandoned '+name.toLowerCase()
+  const line='Take '+name.replace(/^The /,'the ')
   const pct=pending?.item.id===v.id?' · '+Math.min(100,Math.round((performance.now()*.001-pending.at)*139))+'%':''
   return {vehicle:true,still:true,text:line+'<br>Hold <kbd>E</kbd>'+pct,go:()=>{
-   if(g.p.gold<cost)return note('You need '+cost+' crowns.')
    pending={at:performance.now()*.001,item:v}
   }}
  }
@@ -115,6 +96,7 @@ export function transport(g,{note,send}){
   if(!v)return
   if(mine?.id!==v.id)board(v)
   const {s}=mine,plane=v.kind==='plane',c=g.mode==='play'?controls(v,input,held):{go:0,turn:0,brake:!plane}
+  world.land=g.w.province
   world.sky.rain=g.weather?.rain||0;world.sky.snow=seasonAt(g.w).snow
   world.parked=list().filter(o=>o.id!==v.id&&o.kind!=='plane'&&hypot(o.x-s.x,o.z-s.z)<14).flatMap(o=>[-.8,.8].map(k=>({x:o.x+sin(o.yaw)*k,z:o.z-cos(o.yaw)*k,y:o.y,height:1.6,radius:.7,R:.72})))
   if(plane){
@@ -152,26 +134,40 @@ export function transport(g,{note,send}){
   mine.last=line;mine.said=g.clock;send('transport',line)
  }
  // ---- Pictures ------------------------------------------------------------------
- const face={wheels:null}
+ function lead(m,v,dt,ground,d){
+  const {way}=m.led,a=m.root.position,to=way[m.led.i],dx=to.x-a.x,dz=to.z-a.z,l=hypot(dx,dz),last=m.led.i===way.length-1,pace=v.kind==='horse'?1.9:2.4
+  if(l<.25){if(last)return false;m.led.i++;return true}
+  const aim=last&&l<1.4?v.yaw:atan2(dx,-dz);m.yaw+=wrap(aim-m.yaw)*(1-Math.exp(-dt*3.4))
+  const s=min(1,pace*dt/l);a.x+=dx*s;a.z+=dz*s;a.y+=(max(v.y-.3,ground(a.x,a.z))-a.y)*(1-Math.exp(-dt*8))
+  m.root.rotation.set(0,-m.yaw,0,'YXZ');m.update(null,g.clock,dt,{...v,v:pace},d,g.day,false)
+  return true
+ }
+ // What rolls up to somebody moves them aside, before the lake has to.
+ function shove(chart,v,d){
+  const q=g.walker;if(d>8||!q||q.ride||q.deck||q.aboard||q.row||q.swim)return d<12
+  const to=aside(v,q.x,q.z,q.y);if(!to)return true
+  const step={...q,ride:v.id};if(walkable(chart,step,to.x,to.z,g.w.province)&&!step.swim){q.x=step.x;q.y=step.y;q.z=step.z}
+  return true
+ }
  function draw(scene,chart,dt,eye){
   const visible=new Set(),riding=g.walker?.ride
   scenery=scene;self.moving=false
   ride=null
   if(!riding||mine&&mine.id!==riding){mine=null}
   if(!riding)panel.hide()
-  for(const [o,m] of yards)if(distance(o,eye)>140){m.removeFromParent();yards.delete(o)}
-  for(const o of stands)if(distance(o,eye)<125&&!yards.has(o)){
-   const m=(postModel??=post()).clone(),x=o.x-sin(o.yaw)*3+cos(o.yaw)*2.75,z=o.z+cos(o.yaw)*3+sin(o.yaw)*2.75
-   m.position.set(x,chart.height(x,z),z);m.rotation.y=-o.yaw;scene.add(m);yards.set(o,m)
-  }
-  for(const v of [...list(),...stockAt(g.w,eye,160,chart).map(q=>({...q,y:q.kind==='plane'?0:chart.height(q.x,q.z)}))]){
+  for(const v of [...list(),...stockAt(g.w,eye,650)]){
    const plane=v.kind==='plane',own=riding===v.id&&mine?.id===v.id,d=distance(eye,v)
    if(!own&&d>(plane?650:220))continue
    visible.add(v.id)
    let m=drawn.get(v.id)
    if(!m){
-    m=plane?floatplane():coach(v.kind);m.root.name='vehicle-'+v.id;scene.add(m.root);drawn.set(v.id,m)
+    m=plane?floatplane():coach(v.kind,v.look);dressUp(m,v);m.root.name='vehicle-'+v.id;scene.add(m.root);drawn.set(v.id,m)
     m.at={x:v.x,y:v.y,z:v.z,yaw:v.yaw,pitch:0,roll:0}
+    if(v.led&&g.w.time-v.led[1]<4){const way=wayOut(v.led[0],v);if(way){m.led={way,i:1};m.root.position.set(way[0].x,v.y,way[0].z);m.yaw=v.yaw+(v.kind==='horse'?1.57:0)}}
+   }
+   if(m.led){
+    if(!own&&!v.v&&lead(m,v,dt,chart.height,d))continue
+    m.led=null
    }
    if(own)same(m,mine.s,v);else other(m,v,chart,dt)
    const a=m.at,see=m.see,player=own?g.p:g.players.find(p=>p.travel?.ride===v.id)
@@ -186,6 +182,7 @@ export function transport(g,{note,send}){
    m.update(player,g.clock,dt,see,own?0:d,g.day,own&&chase.inside)
    if(player&&g.day<.42&&(v.kind==='car'||!plane&&v.kind!=='horse'))beam(a,v.kind)
    if(!plane&&moving&&d<90)kick(v,a,see,dt,chart)
+   if(!own&&!v.air&&(moving||m.near))m.near=shove(chart,{id:v.id,kind:v.kind,x:a.x,y:a.y,z:a.z,yaw:m.yaw},d)
    if(own){ride=m;ride.dt=dt}
   }
   tracks?.finish(g.clock);dust?.update(dt,g.day)
@@ -204,7 +201,7 @@ export function transport(g,{note,send}){
   for(;dusty>1;dusty--){
    const horse=v.kind==='horse',side=Math.random()<.5?-1:1,b=horse?.6*side:v.kind==='car'?1.4:.9,f=horse?.12*side:.76*side
    const x=a.x-sin(a.yaw)*b+cos(a.yaw)*f,z=a.z+cos(a.yaw)*b+sin(a.yaw)*f,k=.25*see.v
-   ;(dust??=rideDust(scenery)).puff(x,chart.height(x,z)+.05,z,sin(a.yaw)*k+(Math.random()-.5),-cos(a.yaw)*k+(Math.random()-.5),tone,(rain?.16:.2)+.25*slide,horse?.55:.75+.05*speed)
+   ;(dust??=rideDust(scenery)).puff(x,max(chart.height(x,z),roadFloor(x,z,a.y))+.05,z,sin(a.yaw)*k+(Math.random()-.5),-cos(a.yaw)*k+(Math.random()-.5),tone,(rain?.16:.2)+.25*slide,horse?.55:.75+.05*speed)
   }
  }
  // Mine: exactly as she was worked out a moment ago.

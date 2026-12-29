@@ -1,5 +1,5 @@
 import {exposure,meadow} from './seasonView.js'
-import {roadMap} from './roads.js'
+import {roadMap,roadGLSL} from './roads.js'
 import * as T from 'three'
 import {earthGLSL,earthUniforms,period} from './earth.js'
 import {bankTile} from './bank.js'
@@ -55,7 +55,7 @@ function shoreMaterial(chart,firepit,roads){
    grid=vec3(local.x+mod(modelMatrix[3].x,${period}.),bank.y,local.z+mod(modelMatrix[3].z,${period}.));
    bankNormal=normal;
    strata=surface;landA=groundA;landB=groundB;`)
-  shader.fragmentShader=varying+geology+earthGLSL+jointGLSL+treadGLSL+'uniform float dryGrass; uniform vec4 frost; uniform sampler2D roadbed; uniform vec2 roadCentre; uniform vec4 firepit;\n'+shader.fragmentShader
+  shader.fragmentShader=varying+geology+earthGLSL+jointGLSL+treadGLSL+roadGLSL+'uniform float dryGrass; uniform vec4 frost; uniform vec4 firepit;\n'+shader.fragmentShader
    .replace('#include <color_fragment>',`
     vec3 landN=normalize(bankNormal),p=bank;
     // The bed is only known by its distance from shore, which leaves a crease
@@ -98,6 +98,22 @@ function shoreMaterial(chart,firepit,roads){
     soil(L_MUD,grid.xz,dug*.6,vec3(.7,.6,.52));
     soil(L_GRAVEL,grid.xz,dug*.5,vec3(.85));
     left-=dug;
+    // The road: packed earth with grass down the middle where only the horse
+    // walks, two ruts, and water standing in the ruts where it is low.
+    vec2 cart=roadHere(p.xz+(needles.gb-.5)*.34);
+    float way=smoothstep(.16,.8,cart.x+.42*(mid.r-.5)+.3*(needles.r-.5))*uncut,off=cart.y*4.,rut=0.,puddle=0.,crown=0.;
+    if(way>.01){
+     float worked=smoothstep(.3,.7,mid.b*.5+broad.g*.5);
+     rut=(1.-smoothstep(.1,.36,abs(off-.79)))*way*mix(.5,1.,worked);
+     crown=(1.-smoothstep(.2,.62,off+.5*(needles.r-.5)))*step(off,.98)*smoothstep(.36,.6,broad.r*.55+mid.g*.45+.12)*way;
+     float low_=broad.b*.62+mid.r*.38;
+     puddle=smoothstep(.6,.645,low_+.09*(needles.g-.5)+.03*rut-.03)*smoothstep(.3,.8,rut+.22*(1.-smoothstep(.9,1.6,off+.7*(needles.r-.5))))*smoothstep(.9,.99,landN.y)*step(off,3.9);
+     soil(L_TRAIL,grid.xz,left*way*(1.-crown)*.85,vec3(1.08,.9,.69)*(.8+.45*mid.g));
+     soil(L_GRAVEL,grid.xz,left*way*(1.-crown)*(1.-rut)*.3*smoothstep(.4,.6,mid.a),vec3(.86,.74,.6));
+     soil(L_MUD,grid.xz,left*rut*.8,vec3(.82,.66,.5));
+     soil(L_GRASS,grid.xz,left*crown,vec3(.82,.98,.5));
+     left*=1.-way;
+    }
     float shingle=smoothstep(.4,.56,mid.b*.6+.4*needles.r)*(1.-.94*dune);
     soil(L_PEBBLES,grid.xz,left*beach*shingle,vec3(.86,.82,.74));
     soil(L_SAND,grid.xz,left*beach*(1.-shingle),mix(vec3(1.75,1.6,1.32),vec3(2.8,2.76,2.62)*(.9+.2*mid.a),dune));
@@ -130,7 +146,7 @@ function shoreMaterial(chart,firepit,roads){
     float line=1.-smoothstep(.006,.016,abs(fract(p.x/182.+.13*sin(p.z*.004)+.5)-.5));
     // Every second line across is a road: two ruts, and grass where the horse walks.
     float road=abs(p.z-820.*floor(p.z/820.+.5))+.35*(broad.r-.5)+.3*(needles.r-.5)*step(range,60.);
-    float rut=crop*(1.-smoothstep(.24,.44,abs(road-.84)))*left*(1.-smoothstep(60.,240.,range)*.35);
+    float furrow=crop*(1.-smoothstep(.24,.44,abs(road-.84)))*left*(1.-smoothstep(60.,240.,range)*.35);
     float lane_=crop*(1.-smoothstep(1.9,3.1,road))*left;
     ploughed*=1.-smoothstep(3.6,2.6,road);
     // Turned earth: a crest and a trench every two feet, and the light on one side of each.
@@ -170,13 +186,14 @@ function shoreMaterial(chart,firepit,roads){
      soilC=mix(soilC,loam*mix(1.,relief,fade_),turned*.93*(1.-steep));
     }
     soilC=mix(soilC,mix(vec3(.1,.115,.038),vec3(.17,.15,.065),mid.g)*(.6+.8*needles.g),lane_*.8);
-    soilC=mix(soilC,mix(vec3(.21,.16,.108),vec3(.14,.1,.066),smoothstep(.45,.6,mid.b))*(.62+.76*needles.b),rut*.94);
+    soilC=mix(soilC,mix(vec3(.21,.16,.108),vec3(.14,.1,.066),smoothstep(.45,.6,mid.b))*(.62+.76*needles.b),furrow*.94);
     // Between the leaves it is dark. A floor all of one brown is a carpet.
-    float woods=(1.-steep)*(1.-beach)*(1.-bare)*uncut*(1.-min(1.,crop+dune+mire))*(1.-bald);
+    float woods=(1.-steep)*(1.-beach)*(1.-bare)*uncut*(1.-min(1.,crop+dune+mire))*(1.-bald)*(1.-way);
     soilC*=mix(1.,clamp(.28+7.4*dot(soilC,vec3(.3,.6,.1)),.34,1.5),woods*(1.-.75*soilFar)*.85)*mix(1.,.82,woods);
     float stoneAmount=steep;
     // Past the reach of the drawn blades the ground takes on their colour.
-    float grown=mix(.17,1.,smoothstep(9.,58.,range))*(1.-steep)*(1.-beach)*(1.-bare)*uncut*(1.-min(1.,crop+dune))*(1.-bald);
+    float grown=mix(.17,1.,smoothstep(9.,58.,range))*(1.-steep)*(1.-beach)*(1.-bare)*uncut*(1.-min(1.,crop+dune))*(1.-bald)*(1.-way*(1.-.75*crown));
+    if(way>.01){soilC*=mix(1.,.6,rut*(1.-soilFar*.6));soilC=mix(soilC,vec3(.052,.043,.031),puddle*.9);soilN*=1.-puddle;}
     vec3 sward=mix(grassLight*vec3(.12,.145,.036),mix(vec3(.06,.088,.024),vec3(.115,.082,.028),leafy*smoothstep(.4,.6,mid.b)),forest);
     sward=mix(mix(sward,grassLight*mix(vec3(.1,.16,.036),vec3(.2,.19,.05),smoothstep(.4,.62,mid.b)),lea),mix(vec3(.085,.12,.032),vec3(.2,.168,.042),smoothstep(.4,.6,mid.b)),mire);
     sward=mix(sward,mix(vec3(.105,.115,.05),vec3(.135,.095,.045),smoothstep(.45,.62,mid.b)),dome);
@@ -221,11 +238,9 @@ function shoreMaterial(chart,firepit,roads){
      soilC*=mix(1.,clamp(1.+swell*min(3.4,1.5/max(.2,sunW.y)),.25,1.9)*mix(.55,1.2,hollow),lumpy);
     }
     #endif
-    vec2 trackUV=(p.xz-roadCentre+(needles.gb-.5)*.33)/256.+.5;
-    vec2 cart=texture2D(roadbed,trackUV).rg;
-    float way=smoothstep(.12,.9,cart.x+.22*(mid.r-.5))*(1.-smoothstep(.32,.48,max(abs(trackUV.x-.5),abs(trackUV.y-.5))))*uncut;
-    vec3 cartDirt=mix(vec3(.245,.161,.083),vec3(.094,.048,.024),smoothstep(.14,.82,cart.y));
-    soilC=mix(soilC,cartDirt*(.59+.82*needles.g)*(.75+.5*mid.g),way*.94);
+    // From further off, and from the air, a pale line through the trees.
+    float ribbon=roadFar(p.xz)*uncut;ribbon=max(ribbon*(1.-roadNear),max(way*roadNear,ribbon*.8)*away);
+    soilC=mix(soilC,vec3(.27,.205,.13)*(.72+.56*mid.g),ribbon*.9);
     float damp=max((1.-smoothstep(.02,.33,p.y+.2*(needles.r-.5)))*(1.-min(1.,sunk*30.)),max(mire*.45*smoothstep(.62,.4,mid.g),seep*.5));
     // Pond water is weak tea.
     if(sunk>.004)soilC*=mix(1.,.62,min(1.,sunk*14.))*exp(-sunk*vec3(.8,1.15,2.1))*(1.-.4*away);
@@ -233,7 +248,7 @@ function shoreMaterial(chart,firepit,roads){
     float drowned=max(0.,-p.y)*uncut*smoothstep(-.05,.5,cameraPosition.y)*(1.-min(1.,sunk*30.));
     soilC*=exp(-min(drowned,4.)*vec3(.5,.62,1.25));
     #ifdef KW_FROST
-     float drift=clamp(.42+needles.r*.31+mid.g*.37-way*(.13+.38*cart.y),.0,1.);
+     float drift=clamp(.42+needles.r*.31+mid.g*.37-way*.13-rut*.38,.0,1.);
      float snowCover=smoothstep(.33,.82,landN.y)*smoothstep(-.02,.15,p.y)*smoothstep(.01,.74,frost.z*drift);
      soilC*=mix(vec3(1.),vec3(1.16,.86,.64),max(frost.x,frost.y));
      soilC*=mix(vec3(1.),vec3(.93,1.25,.76),frost.w);
@@ -243,7 +258,7 @@ function shoreMaterial(chart,firepit,roads){
    .replace('#include <normal_fragment_begin>',`#include <normal_fragment_begin>
     normal=normalize(mat3(viewMatrix)*normalize(landN+soilN*(1.05-.8*away)));`)
    .replace('#include <roughnessmap_fragment>',`
-    float roughnessFactor=mix(clamp(soilR*1.15,.3,1.),.3,damp*.8);`)
+    float roughnessFactor=mix(mix(clamp(soilR*1.15,.3,1.),.3,damp*.8),.07,puddle);`)
  }
  return mat
 }

@@ -1,4 +1,4 @@
-import {track,atRail} from './roads.js'
+import {track} from './roads.js'
 // One jittered trial per survey cell. This is also the renderer's source
 // of stems, so an axe finds the same trunk at every graphics setting.
 import {district} from './streets.js'
@@ -54,7 +54,7 @@ export function field(x,z){
 
 const reservations=new WeakMap()
 export function reserved(chart,x,z,pad=0,low=false){
- if(atRail(x,z)||track(x,z,low?.1:Math.min(4,pad+1))||siteCleared(x,z,pad,low))return true
+ if(track(x,z,low?.1:Math.min(4,pad+1))||siteCleared(x,z,pad,low))return true
  let index=reservations.get(chart)
  if(!index){
   index=new Map()

@@ -2,6 +2,7 @@ import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js'
 import {reek} from './reek.js'
 import * as T from 'three'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
+import {paintCar} from './dealers.js'
 import {makeBeast} from './beasts.js'
 import {machines} from '../shared/transport.js'
 import {dressed} from './dress.js'
@@ -171,11 +172,11 @@ function runners(wheels){
 }
 // Everything that goes on land. The machine is a model (rides.js), and this is
 // what moves about it: wheels, shafts, the horse and whoever has the reins.
-export function coach(kind){
+export function coach(kind,look){
  const horse=kind==='horse',car=kind==='car',spec=fits[kind]
  const root=new T.Group(),animal=car?null:makeBeast('horse')
  const get=(k,f)=>{if(!models.has(k))models.set(k,f());return models.get(k).clone()}
- const base=horse?null:ride(kind);if(base)root.add(base.root)
+ const base=horse?null:ride(kind,look?.paint?o=>paintCar(o,look.paint):null);if(base)root.add(base.root)
  let tack,lines,sled
  // The team stands on the front axle and swings round with it.
  const team=new T.Group(),hitch=horse?0:spec.shafts?spec.shafts.horse-spec.shafts.pivot:0

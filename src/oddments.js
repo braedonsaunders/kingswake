@@ -76,7 +76,7 @@ export function makeOddments(g,{send,note,modal,resume,page}){
    return
   }
   if(m.type!=='site')return
-  const s=siteById.get(m.site);if(!s?.small)return
+  const s=siteById.get(m.site);if(!s?.small||s.way)return
   const me=m.id===g.p.id,here=g.walker&&hypot(g.walker.x-s.x,g.walker.z-s.z)<140
   if(m.fling){
    if(me){const [x0,z0,x1,z1]=m.fling;o.fling={site:s,at:g.clock,x0,z0,x1,z1,yaw:0,n:m.n,said:s.marks[0].said,theta:-.6,speed:0,loose:false};sound('rope',.8);g.walker.pitch=.02}

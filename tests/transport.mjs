@@ -1,14 +1,16 @@
 import {voyage,wait} from './harness.mjs'
 import {fakePad,thumbs} from './gamepad.mjs'
-import {rails} from '../shared/roads.js'
-import {ahead,machines,wrap} from '../shared/transport.js'
+// An open stretch of the road from West Reach to Cairnmarket.
+const open={x:-22005.4,z:-889.6,yaw:.461,side:1}
+import {ahead,machines,vehicle,wrap} from '../shared/transport.js'
 import assert from 'node:assert/strict'
 for(const kind of process.env.KINDS?.split(',')||Object.keys(machines)){
- const q=rails.find(o=>o.port==='west'&&o.kind===kind)
- if(!q)continue
+ if(kind==='plane')continue
+ const q=open
  const {x,z}=ahead(q,0,-q.side*1.7)
  const v=await voyage('transport',({w,p,ashore,world})=>{
   p.first={s:3};p.gold=200;w.time=660
+  w.province.vehicles={[++w.serial]:vehicle(w.serial,kind,p.id,{...q,y:world.atlas.height(q.x,q.z)})}
   ashore(x,z,world.atlas.height(x,z),Math.atan2(q.x-x,z-q.z))
  },{width:1600,height:900,init:fakePad,options:{controlHints:'always'}})
  const {page,snap,key,until,state}=v,pad=thumbs(page,snap)

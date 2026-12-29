@@ -1,207 +1,148 @@
-// The La Vase portages connected existing Anishinaabe water routes long before
-// the railway reached North Bay in 1882. The Rosseau–Nipissing colonisation
-// road reached the south shore in the 1870s. The named tracks below compress
-// those different periods into Kingswake. They follow game terrain, not modern
-// surveyed road centrelines. No pier elevations or heights are changed.
-// https://northbay.ca/our-community/about-north-bay/
+// Lays out the roads of the lake. Settlers' roads here followed the shore from
+// landing to landing: the Rosseau and Nipissing road reached the south shore in
+// the 1870s, the Pembroke and Mattawan came in from the east, and the lines the
+// Anishinaabe had always walked lie under most of them. The roads below join the
+// towns of the game over the real ground. They keep off the three reserves, off
+// everybody's yard and away from whatever a player has founded.
 // https://www.ontarioplaques.ca/Plaques/Plaque_Parry10
-// https://www.westnipissing.ca/wp-content/uploads/2023/05/Land-Use-and-Development-Strategy-for-the-Former-Mill-Site-West-Nipissing3.pdf#page=8
-import {writeFileSync} from 'node:fs'
+// https://northbay.ca/our-community/about-north-bay/
+// Usage: node tools/roads.mjs [save.json]   A save only lends the places to avoid.
+import {writeFileSync,readFileSync} from 'node:fs'
 import {loadAtlas} from '../server/atlas.js'
-import {district} from '../shared/streets.js'
-import {clearings} from '../shared/clearings.js'
-const a=loadAtlas(),{hypot,abs,round,max,min}=Math,anchor={},roads=[]
-const dry=(x,z)=>{
- const y=a.height(x,z)
- return y>.28&&(a.still(x,z)??-1)<y?y:null
+import {planner,ease,widen,even,thin,radius,cellOf,midOf,G} from './lib/roadPlan.mjs'
+import {roadLines as before} from '../shared/roads.js'
+import {dealers} from '../shared/dealers.js'
+import {siteById} from '../shared/sites.js'
+import {reserveAt} from '../shared/reserves.js'
+const {hypot,abs,min,max,round,floor,ceil}=Math
+const atlas=loadAtlas(),a={...atlas,height:atlas.raw}
+const save=process.argv[2]&&JSON.parse(readFileSync(process.argv[2])),land=save&&(save.w?.province||save.province)
+const holds=land?[...(land.holds||[]).map(h=>({x:h.x,z:h.z,r:190})),...land.builds.map(b=>({x:b.x,z:b.z,r:60}))]:[]
+// The gates of the towns and the paths to the camps beside them stay as they were surveyed.
+const gates=before.filter(r=>r[1]==='gate').map(r=>r.slice(0,4)),camps=before.filter(r=>r[1]==='camp').map(r=>r.slice(0,4))
+const anchor=Object.fromEntries(gates.map(r=>[r[0],r[3].slice(-2)]))
+// Rookhaven's back gate has always stood a stone's throw inside the line of
+// Nipissing 10. Its road keeps to the beach until it is off that land, as the old
+// one did, and nothing stands along it.
+const leave=(x,z)=>hypot(x-anchor.rook[0],z-anchor.rook[1])<1240&&x>anchor.rook[0]-40
+const P=planner(a,{holds,leave,keep:dealers.map(d=>({x:d.x,z:d.z,r:d.r+1.5,id:d.id}))})
+const lake=(x,z)=>{const s=a.still(x,z);return s!==null&&s>a.height(x,z)?null:a.height(x,z)}
+const water=(x,z)=>{const y=a.height(x,z),s=a.still(x,z);if(s!==null&&s>y+.03)return s;return y<.12?0:null}
+// from, to, width. A place to end at is given by where to stand and what to go up to.
+const plan=[
+ ['west','cairn',4.4],
+ ['west','veil',4.4],
+ ['veil','thorn',4.4],
+ ['thorn','elm',4.4],
+ ['elm','drift',4.4],
+ ['drift','kiln',4.4],
+ ['west','lamp',4.4],
+ ['lamp','salt',4.6],
+ ['salt','rook',4.9],
+ ['rook','crown',4.9],
+ ['crown','bell',4.9],
+ ['bell','pine',4.6],
+ ['pine','tarn',4.4],
+ ['tarn','brigade',4.4],
+ ['','ferrymen',2.4],['','music',2.4],['','fleche',2.4],['','lavase',2.4],['','duchesnay',2.4],['','wasi',2.4]
+]
+const only=process.env.ONLY?.split(','),roads=[],joins=[],step=4
+const cum=p=>{const s=[0];for(let i=1;i<p.length;i++)s.push(s[i-1]+hypot(p[i][0]-p[i-1][0],p[i][1]-p[i-1][1]));return s}
+// The nearest spot on what has been laid already.
+function onto(x,z,skip){
+ let best={d:1e9}
+ for(const r of roads){if(r===skip)continue;for(let i=1;i<r.p.length;i++){const A=r.p[i-1],B=r.p[i],dx=B[0]-A[0],dz=B[1]-A[1],t=max(0,min(1,((x-A[0])*dx+(z-A[1])*dz)/(dx*dx+dz*dz))),d=hypot(A[0]+t*dx-x,A[1]+t*dz-z);if(d<best.d)best={d,x:A[0]+t*dx,z:A[1]+t*dz,y:A[2]+t*(B[2]-A[2]),r,i,t}}}
+ return best
 }
-const fmt=n=>round(n*100)/100
-function point(q){return [fmt(q.x),fmt(q.z)]}
-for(const p of a.ports){
- const d=district(a,p),[cx,cz]=clearings[p.id]
- const exits=d.decks.filter(t=>t.type==='trail'||t.type==='bridge'&&t.back<d.high)
- const paths=exits.map(t=>{
-  const at=n=>point(t.cross?d.world(t.x+t.cross*(t.w/2+n),t.z):d.world(t.x,t.back-n))
-  return {at,dist:hypot(at(0)[0]-cx,at(0)[1]-cz)}
- }).sort((l,r)=>l.dist-r.dist)
- const fallback=n=>point(d.world(0,d.high-28-n))
- let best=Infinity,gate,end
- for(const {at} of paths.length?paths:[{at:fallback}]){
-  const [x,z]=at(0),f=at(1),dir=Math.atan2(f[0]-x,f[1]-z)
-  for(let k=0;k<72;k++)for(const n of [12,9,16,6,23,30,40,65]){
-   const angle=dir+(k%2?-1:1)*Math.ceil(k/2)*Math.PI/36
-   const u=Math.sin(angle),v=Math.cos(angle),X=x+u*n,Z=z+v*n
-   const cost=k*.6+abs(n-12)+hypot(X-cx,Z-cz)*.12
-   if(cost>=best||hypot(X-cx,Z-cz)<24||!dry(X,Z))continue
-   let clear=true
-   for(let i=1;i<=n;i++){
-    if(!dry(x+u*i,z+v*i)||d.blocked(x+u*i,z+v*i)){clear=false;break}
-   }
-   if(!clear)continue
-   for(let i=-4;i<=4&&clear;i+=2)for(let j=-4;j<=4;j+=2){
-    if(!dry(X+i,Z+j)||d.blocked(X+i,Z+j)){clear=false;break}
-   }
-   if(!clear&&paths.length)continue
-   if(!paths.length&&(d.blocked(X,Z)||dry(X,Z)==null))continue
-   gate=paths.length?[x,z]:[fmt(X-u*4),fmt(Z-v*4)];end=[fmt(X),fmt(Z)];best=cost
-  }
+function lay(from,to,w){
+ P.free.clear()
+ let A=from?anchor[from]:null,B=anchor[to]
+ if(!B){
+  // Up to the edge of the place, on the side the road comes from.
+  const s=siteById.get(to),q=onto(s.x,s.z),r=(s.small?s.r+7:min(s.r,60)+16)+6
+  if(q.d<3200||from){
+   const c=from?anchor[from]:[q.x,q.z];let best=null
+   for(let k=0;k<72;k++){const t=k*Math.PI/36,x=s.x+r*Math.sin(t),z=s.z+r*Math.cos(t);if(P.shut(x,z)||water(x,z)!==null||a.height(x,z)<.7)continue;const v=hypot(x-c[0],z-c[1]);if(!best||v<best.v)best={v,x,z}}
+   if(!best)return console.log('no edge',to)
+   B=[best.x,best.z];A??=(o=>[o.x,o.z])(onto(...B))
+  }else return console.log('too far',to,round(q.d))
  }
- // Some of the islands have no formal stair. Search outwards from the
- // back of the hall for a level patch beside the nearest trail.
- if(!gate)for(let n=15;n<=140&&!gate;n+=3)for(let k=0;k<64;k++){
-  const u=Math.sin(k*.09817),v=Math.cos(k*.09817),q=d.world(n*u,d.high-9+n*v)
-  if(![-5,0,5].every(i=>[-5,0,5].every(j=>dry(q.x+i,q.z+j)&&!d.blocked(q.x+i,q.z+j))))continue
-  end=point(q);gate=point({x:q.x-u*4,z:q.z-v*4});break
+ const f=P.find(A,B);if(!f)return console.log('NO WAY',from,to)
+ let way=even(f.path,8)
+ // Two roads that leave a town together are one road until they part.
+ const near=way.map(([x,z])=>roads.length?onto(x,z).d<15:false),n=way.length
+ let i0=0,i1=n-1,start=null,end=null
+ if(roads.length){while(i0<n-1&&near[i0])i0++;while(i1>i0&&near[i1])i1--}
+ if(i0>=i1)return console.log('all of it is there already',from,to)
+ if(i0>0){start=onto(...way[i0]);way=way.slice(i0);way.unshift([start.x,start.z])}
+ if(i1<n-1){const k=way.length-(n-1-i1);end=onto(...way[k-1]);way=way.slice(0,k);way.push([end.x,end.z])}
+ const wetAt=way.filter(([x,z])=>water(x,z)!==null)
+ const ok=(x,z)=>{for(const [u,v] of [[0,0],[5,0],[-5,0],[0,5],[0,-5]])if(P.shut(x+u,z+v)&&!(from==='rook'&&reserved(x,z)))return false;return water(x,z)===null&&water(x+4,z)===null&&water(x-4,z)===null&&water(x,z+4)===null&&water(x,z-4)===null||wetAt.some(q=>hypot(q[0]-x,q[1]-z)<34)}
+ const free=(x,z)=>ok(x,z)
+ let p=ease(way,{ok:free,step:8,sigma:w>3?36:20,passes:5});p=widen(p,w>3?46:20,{ok:free,step:8})
+ p=ease(p,{ok:free,step:8,sigma:11,passes:1});p=even(p,step)
+ // --- levels
+ const N=p.length,nat=p.map(([x,z])=>a.height(x,z)),wet=p.map(([x,z])=>water(x,z)),bridges=[],lo=new Float64Array(N).fill(.85)
+ for(let i=0;i<N;i++){
+  if(wet[i]===null)continue
+  let j=i,last=i;while(j<N&&j-last<4){if(wet[j]!==null)last=j;j++}
+  let level=0,low=99;for(let k=i;k<=last;k++)if(wet[k]!==null){level=max(level,wet[k]);low=min(low,nat[k])}
+  const long=(last-i+1)*step
+  if(long<=12&&level-low<1.9)for(let k=i-1;k<=last+1;k++)lo[max(0,min(N-1,k))]=level+1.05
+  else{const s=max(1,i-1),e=min(N-2,last+1);for(let k=s-1;k<=e+1;k++)lo[max(0,min(N-1,k))]=level+(long>50?2.3:1.7);bridges.push({s,e,level,long,low})}
+  i=last
  }
- if(!gate&&p.id==='ash')continue // Ash is a rock with a jetty and no cart road.
- if(!gate)throw Error('No dry gate for '+p.id)
- anchor[p.id]=end
- roads.push([p.id,'gate',3.9,[...gate,...end]])
+ const run=p.map((q,i)=>i?hypot(q[0]-p[i-1][0],q[1]-p[i-1][1]):step),g=i=>(w>3?.098:.13)*run[i],y=nat.map((v,i)=>wet[i]!==null?wet[i]:v),Y0=start?start.y:nat[0],Y1=end?end.y:nat[N-1]
+ {const s=26/step,k=ceil(s*2.4),q=y.map((_,i)=>{let S=0,V=0;for(let j=-k;j<=k;j++){const o=max(0,min(N-1,i+j)),e=Math.exp(-j*j/(2*s*s));S+=e;V+=e*y[o]}return V/S});for(let i=0;i<N;i++)y[i]=q[i]}
+ const pin=()=>{y[0]=Y0;y[N-1]=Y1;for(let i=1;i<N-1;i++)y[i]=max(y[i],lo[i])}
+ pin()
+ const level=()=>{for(let r=0;r<2600;r++){let bad=0;for(let i=1;i<N;i++){const d=y[i]-y[i-1];if(abs(d)>g(i)+1e-4){const m=(abs(d)-g(i))/2*(d>0?1:-1);y[i-1]+=m;y[i]-=m;bad++}}pin();if(!bad)break}}
+ level()
+ for(let r=0;r<3;r++){const q=y.slice();for(let i=2;i<N-2;i++)y[i]=(q[i-2]+2*q[i-1]+3*q[i]+2*q[i+1]+q[i+2])/9;pin()}
+ level()
+ const road={from:from||null,to,w,p:p.map(([x,z],i)=>[x,z,y[i]]),bridges,start,end,nat}
+ const S=cum(p);let ti=0,cut=0,fill=0,grade=0,tight=1e6
+ for(let i=0;i<N;i++){const on=bridges.some(b=>i>=b.s&&i<=b.e);if(!on&&wet[i]===null){cut=max(cut,nat[i]-y[i]);fill=max(fill,y[i]-nat[i])}if(i)grade=max(grade,abs(y[i]-y[i-1])/(S[i]-S[i-1]));if(i>4&&i<N-5){const R=radius(p[i-4],p[i],p[i+4]);if(R<tight){tight=R;ti=i}}}
+ let gi=0;for(let i=1;i<N;i++)if(abs(y[i]-y[i-1])/(S[i]-S[i-1])>grade-.001)gi=i
+ console.log((from||'·')+'-'+to,round(S.at(-1))+' m','cut '+cut.toFixed(1),'fill '+fill.toFixed(1),'grade '+(100*grade).toFixed(1)+'% at '+gi+'/'+N,'bend '+round(tight)+' at '+ti+' ('+p[ti].map(round)+')',bridges.length?'bridges '+bridges.map(b=>b.long+' m @'+b.level.toFixed(1)+' ('+p[b.s].map(round)+')').join(', '):'',start?'leaves '+(start.r.from||'')+'-'+start.r.to:'',end?'joins '+(end.r.from||'')+'-'+end.r.to:'')
+ roads.push(road)
+ for(const [x,z] of p){const k=cellOf(x,z);for(const d of [0,1,-1,5400,-5400])P.used[k+d]=1}
 }
-// Weighted A* over dry ground. Validate the whole chord, including between
-// grid cells, to keep a shortcut from cutting across an inlet or a steep bank.
-function route(A,B,h=30,budget=20000){
- const queue=[],seen=new Map()
- const offer=q=>{
-  let i=queue.length
-  while(i&&queue[(i-1)>>1].score>q.score){queue[i]=queue[(i-1)>>1];i=(i-1)>>1}
-  queue[i]=q
- }
- function pop(){
-  const q=queue[0],t=queue.pop()
-  if(queue.length){
-   let i=0
-   while(i*2+1<queue.length){
-    let j=i*2+1
-    if(queue[j+1]?.score<queue[j].score)j++
-    if(t.score<=queue[j].score)break
-    queue[i]=queue[j];i=j
-   }
-   queue[i]=t
-  }
-  return q
- }
- const samples=new Map()
- const visit=(x,z)=>{
-  const key=x*1e6+z
-  if(!samples.has(key)){
-   let y=dry(x,z)
-   if(y!==null){
-    for(const [u,v] of Object.values(clearings))if((x-u)**2+(z-v)**2<15**2)y=null
-    for(const p of a.ports)if(abs(p.landX-x)<190&&abs(p.landZ-z)<190&&district(a,p).blocked(x,z))y=null
-   }
-   samples.set(key,y)
-  }
-  return samples.get(key)
- }
- const ok=(a,b)=>{
-  const l=hypot(b.x-a.x,b.z-a.z),n=Math.ceil(l/1.15)
-  let y=a.y,slope=0
-  for(let i=1;i<=n;i++){
-   const t=i/n,k=i===n?b.y:visit(a.x+(b.x-a.x)*t,a.z+(b.z-a.z)*t)
-   if(k==null||abs(k-y)>.52*l/n+.16)return Infinity
-   slope+=abs(k-y);y=k
-  }
-  return l+2*slope
- }
- let closest,near=1e8; const goal={x:B[0],z:B[1],y:dry(...B)},root={x:A[0],z:A[1],y:dry(...A),d:0,i:0,j:0}
- if(root.y==null||goal.y==null)return
- offer(root)
- while(queue.length&&budget-->0||closest){
-  const last=!queue.length||budget<=0
-  const q=last?closest:pop()
-  if(last){
-   if(!q||near>hypot(A[0]-B[0],A[1]-B[1])*.85||q.d<450)return
-   Object.assign(goal,q)
-  }
-  if(!last&&(q.closed||q.key&&seen.get(q.key)!==q))continue
-  q.closed=true
-  const left=hypot(goal.x-q.x,goal.z-q.z)
-  if(left<near){near=left;closest=q}
-  if(hypot(q.x-goal.x,q.z-goal.z)<h*2&&Number.isFinite(ok(q,goal))){
-   const path=last?[]:[goal]
-   for(let b=q;b;b=b.prev)path.push(b)
-   let out=[]
-   for(let i=path.length-1;i>=0;){
-    out.push(...point(path[i]))
-    let j=max(0,i-4)
-    while(j<i&&!Number.isFinite(ok(path[i],path[j])))j++
-    i=j<i?j:i-1
-   }
-   return out
-  }
-  for(let u=-1;u<=1;u++)for(let v=-1;v<=1;v++){
-   if(!u&&!v)continue
-   const i=q.i+u,j=q.j+v,key=i*100000+j,old=seen.get(key)
-   if(old&&(old.closed||old.d<=q.d+h))continue
-   const x=A[0]+i*h,z=A[1]+j*h,y=visit(x,z)
-   if(y==null)continue
-   const b={x,z,y,i,j,key,prev:q},d=q.d+ok(q,b)+(q.prev&&(q.i-q.prev.i!==u||q.j-q.prev.j!==v)?h*.24:0)
-   if(!Number.isFinite(d)||old&&old.d<=d)continue
-   b.d=d;b.score=d+1.32*hypot(goal.x-x,goal.z-z);seen.set(key,b);offer(b)
-  }
- }
-
+const reserved=(x,z)=>!!reserveAt(x,z)
+for(const [from,to,w] of plan)if(!only||only.includes((from||'')+'-'+to))lay(from,to,w)
+// --- finger posts, wherever one road leaves another or comes in to a place
+const total=roads.map(r=>cum(r.p)),nodes=[],links=[]
+const node=(x,z,o={})=>{let n=nodes.find(n=>hypot(n.x-x,n.z-z)<14);if(!n){n={x,z,links:[],names:[]};nodes.push(n)}if(o.name)n.names.push(o.name);return n}
+const title=id=>atlas.ports.find(p=>p.id===id)?.name||siteById.get(id)?.name
+const stops=roads.map((r,k)=>{const S=total[k],list=[{s:0,n:node(r.p[0][0],r.p[0][1],{name:r.start?null:title(r.from)})},{s:S.at(-1),n:node(r.p.at(-1)[0],r.p.at(-1)[1],{name:r.end?null:title(r.to)})}];return list})
+roads.forEach((r,k)=>{for(const [q,p] of [[r.start,r.p[0]],[r.end,r.p.at(-1)]])if(q){const o=roads.indexOf(q.r),A=q.r.p[q.i-1],s=total[o][q.i-1]+hypot(p[0]-A[0],p[1]-A[1]);stops[o].push({s,n:node(p[0],p[1])})}})
+{const s=siteById.get('wasi'),q=onto(s.x,s.z);if(q.d<140){const o=roads.indexOf(q.r),n=node(q.x,q.z);n.aside={name:s.name,d:q.d,x:s.x,z:s.z};stops[o].push({s:total[o][q.i-1],n})}}
+stops.forEach((list,k)=>{list.sort((a,b)=>a.s-b.s);for(let i=1;i<list.length;i++){const A=list[i-1],B=list[i];if(A.n===B.n)continue;const l={a:A.n,b:B.n,l:B.s-A.s,k,sa:A.s,sb:B.s};A.n.links.push(l);B.n.links.push(l)}})
+const at=(k,s)=>{const S=total[k],p=roads[k].p;let i=1;while(i<S.length-1&&S[i]<s)i++;const t=(s-S[i-1])/(S[i]-S[i-1]);return [p[i-1][0]+t*(p[i][0]-p[i-1][0]),p[i-1][1]+t*(p[i][1]-p[i-1][1])]}
+const posts=[]
+for(const n of nodes){
+ if(n.links.length<3&&!n.aside)continue
+ const arms=n.links.map(l=>{
+  const out=l.a===n,far=at(l.k,out?min(l.sb,l.sa+26):max(l.sa,l.sb-26)),D=new Map([[n,0],[out?l.b:l.a,l.l]]),todo=[out?l.b:l.a],found=[]
+  while(todo.length){todo.sort((p,q)=>D.get(p)-D.get(q));const q=todo.shift();for(const name of q.names)if(name&&!found.some(f=>f[0]===name))found.push([name,round(D.get(q)/100)/10]);for(const m of q.links){const o=m.a===q?m.b:m.a,d=D.get(q)+m.l;if(!D.has(o)||D.get(o)>d){D.set(o,d);if(!todo.includes(o))todo.push(o)}}}
+  return {yaw:Math.atan2(far[0]-n.x,n.z-far[1]),names:found.filter(f=>f[1]<60).slice(0,2),far,w:roads[l.k].w}
+ })
+ // Each arm says what is nearest that way and is not nearer another way.
+ for(const q of arms)q.names=q.names.filter(([name,d])=>!arms.some(o=>o!==q&&o.names.some(([m,e])=>m===name&&e<d)))
+ if(n.aside)arms.push({yaw:Math.atan2(n.aside.x-n.x,n.z-n.aside.z),names:[[n.aside.name,round(n.aside.d/100)/10]]})
+ // In the widest gap between two arms, clear of the wheels.
+ const yaws=arms.map(q=>q.yaw).sort((p,q)=>p-q);let best={g:0}
+ yaws.forEach((y,i)=>{const e=i+1<yaws.length?yaws[i+1]:yaws[0]+2*Math.PI;for(const r of [5.2,6.5,8])for(const t of [.5,.35,.65]){const b=y+(e-y)*t,x=n.x+r*Math.sin(b),z=n.z-r*Math.cos(b),far=onto(x,z).d;if(far<3.6||water(x,z)!==null||P.shut(x,z))continue;const g=min(e-y,2.4)-abs(r-5.2)*.1;if(g>best.g)best={g,x,z}}})
+ if(!best.g){console.log('no room for a post at',round(n.x),round(n.z));continue}
+ posts.push([round(best.x*10)/10,round(best.z*10)/10,arms.filter(q=>q.names.length).map(q=>[round(q.yaw*100)/100,...q.names.map(([m,d])=>[m,d])])])
 }
-
-function add(id,to,w,B=anchor[to],steps=[48,24]){
- if(!anchor[id]||!B)return
- let landing
- for(const step of steps){
-  const path=route(anchor[id],B,step,step<10?2000:30000)
-  if(path){
-   // Where a bay or river blocks the land journey, the cart track ends
-   // on the near bank. Never paint an imaginary bridge across open water.
-   const bank=path.at(-2)!==B[0]||path.at(-1)!==B[1]
-   if(bank){if(!landing)landing=path;continue}
-   roads.push([id,to,w,path]);console.log(id,to,path.length/2);return
-  }
- }
- if(landing){roads.push([id,'landing',w,landing]);console.log(id,to,landing.length/2,'landing')}
- else console.log('skip',id,to)
-}
-for(const [id,[cx,cz]] of Object.entries(clearings)){
- if(!anchor[id])continue
- const [x,z]=anchor[id],k=19/hypot(x-cx,z-cz)
- add(id,'camp',2.15,[fmt(cx+k*(x-cx)),fmt(cz+k*(z-cz))],[6,3])
-}
-// The short cart road west to the creek also gives the yard a straight
-// run out from the rail, distinct from the trail to the northern landing.
-add('west','Mill road',4.4,[fmt(anchor.west[0]-540),anchor.west[1]],[18])
-for(const [from,to,width=4.4] of [
- ['west','cairn'],['oak','veil',2.4],['cairn','lamp'],['lamp','saint',3],
- ['saint','salt',4.9],['salt','ash',4.9],['ash','rook',4.9],['rook','crown',4.9],
- ['crown','bell',2.4],['tarn','pine'],['tarn','kiln'],['kiln','drift'],['drift','elm']
-])add(from,to,width,anchor[to],from==='rook'||from==='crown'?[36,28,18]:[36,12])
-add('bell','La Vase',2.1,[anchor.bell[0]+2200,anchor.bell[1]-3500])
-add('pine','Nipissing Road',4.4,[anchor.pine[0]-3200,anchor.pine[1]+5600])
-writeFileSync(new URL('../shared/roadLines.js',import.meta.url),'// Generated by tools/roads.mjs. Each row is [from,to,width,centres].\nexport const roadLines=[\n'+roads.map(r=>' '+JSON.stringify(r)).join(',\n')+'\n]\n')
-
-// Hitching rails near the back gate. Only offer a team where the whole
-// harness fits clear of the path and the departure faces open ground.
-const lots=[]
-for(const [port,,,[a0,b0,x,z]] of roads.filter(r=>r[1]==='gate')){
- const d=district(a,a.ports.find(p=>p.id===port))
- const line=roads.find(r=>r[0]===port&&r[1]!=='gate'&&r[2]>3)||roads.find(r=>r[0]===port&&r[1]!=='gate')
- const yaw=line?Math.atan2(line[3][2]-x,z-line[3][3]):Math.atan2(x-a0,b0-z)
- const kinds=['horse']
- if(['west','bell','rook','pine','oak','cairn','salt','crown','lamp','drift','tarn'].includes(port))kinds.push('buggy')
- if(['west','crown','rook','bell','pine'].includes(port))kinds.push('carriage')
- if(['west','rook','kiln'].includes(port))kinds.push('car')
- for(const kind of kinds){
-  let placed=false
-  for(let i=0;i<12&&!placed;i++)for(const side of [-1,1]){
-   const X=fmt(x+Math.sin(yaw)*i*5.6+Math.cos(yaw)*side*3.9),Z=fmt(z-Math.cos(yaw)*i*5.6+Math.sin(yaw)*side*3.9)
-   const y=dry(X,Z)
-   if(y==null||lots.some(l=>hypot(X-l[2],Z-l[3])<5.5))continue
-   let good=true
-   for(let j=-2;j<=5;j++)for(let k=-1;k<=1;k++){
-    const U=X+j*Math.sin(yaw)+k*Math.cos(yaw),V=Z-j*Math.cos(yaw)+k*Math.sin(yaw),h=dry(U,V)
-    if(h==null||d.blocked(U,V)||abs(h-y)>.28+.22*abs(j)||Object.values(clearings).some(([x,z])=>hypot(U-x,V-z)<17))good=false
-   }
-   if(!good)continue
-   lots.push([port,kind,X,Z,yaw,side]);placed=true;break
-  }
- }
-}
-writeFileSync(new URL('../shared/hitching.js',import.meta.url),'// Surveyed together with the roads in tools/roads.mjs.\nexport const hitching=[\n'+lots.map(r=>' '+JSON.stringify(r)).join(',\n')+'\n]\n')
+// --- and the book of it
+const dm=v=>round(v*10),deltas=(list,f)=>{const out=[];let was=null;for(const q of list){const v=f(q);out.push(...v.map((n,i)=>was?n-was[i]:n));was=v}return out}
+const out=roads.map(r=>{
+ const marks=new Set(r.bridges.flatMap(b=>[b.s,b.e])),cuts=[0,...[...marks].sort((p,q)=>p-q),r.p.length-1].filter((v,i,l)=>!i||v!==l[i-1]);let p=[],where=new Map()
+ for(let i=1;i<cuts.length;i++){const part=thin(r.p.slice(cuts[i-1],cuts[i]+1));if(p.length)p.pop();where.set(cuts[i-1],p.length);p.push(...part);where.set(cuts[i],p.length-1)}
+ return [r.from||'',r.to,r.w,deltas(p,q=>[dm(q[0]),dm(q[1])]),deltas(p,q=>[round(q[2]*100)]),r.bridges.map(b=>[where.get(b.s),where.get(b.e),round(b.level*100)/100]),r.end?'':'open']
+})
+console.log('points',out.reduce((n,r)=>n+r[4].length,0),'km',round(total.reduce((n,S)=>n+S.at(-1),0)/1000),'posts',posts.length)
+if(process.env.DRAFT){const old=JSON.parse(readFileSync(process.env.DRAFT+'/before.json'));old.roads=roads.map(r=>[r.from||'·',r.to,r.w,r.p.flatMap(q=>[q[0],q[1]])]);writeFileSync(process.env.DRAFT+'/draft.json',JSON.stringify(old))}
+if(!process.env.DRY)writeFileSync(new URL('../shared/roadLines.js',import.meta.url),'// Generated by tools/roads.mjs. [from, to, width, centres, heights, bridges]: steps from\n// one point to the next, in decimetres across and centimetres up. The gates and\n// the paths to the camps are in metres and lie on the ground as it is.\nexport const rows=[\n'+[...gates,...camps,...out].map(r=>' '+JSON.stringify(r)).join(',\n')+'\n]\n// Finger posts: where, and for each arm its bearing and what lies that way in kilometres.\nexport const posts=[\n'+posts.map(p=>' '+JSON.stringify(p)).join(',\n')+'\n]\n')

@@ -3,27 +3,34 @@ import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {World} from '../server/world.js'
 import {district} from '../shared/streets.js'
-import {aerodromes,tied} from '../shared/floatplane.js'
+import {stock,offer,dealerById} from '../shared/dealers.js'
+import {tied} from '../shared/floatplane.js'
 import {bankLimit} from '../shared/flying.js'
 import {driver} from './driver.mjs'
 import {ahead,priceOf,stockAt} from '../shared/transport.js'
 
 const command=(world,p,op,data)=>world.action(p,{type:'transport',op,...data})
-function hangar(port='west'){
+function hangar(port='bell'){
  const world=new World(),p=world.add('rowan','Rowan')
- const plane=aerodromes(world.atlas).find(o=>o.port===port)
- p.travel={...ahead(plane,0,-2),y:-.59,yaw:0,pitch:0,swim:true,steps:0}
+ const land=world.w.province,plane=offer(land,stock.find(o=>o.kind==='plane'&&(o.port||'bell')===port))
  p.gold=300;p.first={s:3}
+ let id=plane.id
+ if(plane.dealer){
+  const d=dealerById.get(plane.dealer)
+  p.travel={x:d.x,z:d.z,y:d.y,yaw:0,steps:0}
+  world.action(p,{type:'dealer',op:'buy',id,at:d.id});id=world.w.serial
+ }
+ p.travel={...ahead(plane,0,-2),y:-.59,yaw:0,pitch:0,swim:true,steps:0}
  const action=(op,data)=>command(world,p,op,data)
- action('take',{id:plane.id})
+ action('take',{id})
  const v=world.w.province.vehicles[p.travel.ride]
  assert.equal(v.kind,'plane')
  assert.equal(p.gold,300-priceOf(plane))
  assert(!stockAt(world.w,plane,5,world.atlas).length)
  return {world,p,v,me:driver(world,p),action,plane}
 }
-test('all three water starts have a real takeoff run, and a soft approach keeps the floats intact',()=>{
- for(const port of ['west','rook','bell']){
+test('both water starts have a real takeoff run, and a soft approach keeps the floats intact',()=>{
+ for(const port of ['drift','bell']){
   const {world,p,v,me,action,plane}=hangar(port)
   assert.equal(!!priceOf(plane),port!=='bell')
   me.go({go:1,climb:1},38)

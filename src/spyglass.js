@@ -1,6 +1,6 @@
 import {places} from '../shared/places.js'
 import {kinds} from '../shared/gazetteer.js'
-import {sites} from '../shared/sites.js'
+import {sites,visited} from '../shared/sites.js'
 
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),wrap=a=>Math.atan2(Math.sin(a),Math.cos(a))
 const length=d=>d>=1000?(d/1000).toFixed(1)+' km':Math.round(d/10)*10+' m'
@@ -73,9 +73,9 @@ export function makeSpyglass(g){
   for(const p of places)add(p,p.name,kinds[p.kind],p.weight,known.includes(p.id))
   for(const p of g.ports||[])add(p,p.name,'Port',3.5,true,12)
   for(const s of sites){
-   const been=(s.small?g.p.odd||[]:seen).includes(s.id)
-   if(s.secret&&!been||s.small&&Math.hypot(s.x-eye.x,s.z-eye.z)>1100)continue
-   add(s,been?s.name:s.far||'Something strange',been?s.kind:'Unknown',s.small?2:5,been,s.y+(s.tall||(s.small?3:12)))
+   const met=s.way?visited(g.p,s):(s.small?g.p.odd||[]:seen).includes(s.id)
+   if(s.gone||s.secret&&!met||s.small&&Math.hypot(s.x-eye.x,s.z-eye.z)>1100)continue
+   add(s,met?s.name:s.far||'Something strange',met?s.kind:'Unknown',s.small?2:5,met,s.y+(s.tall||(s.small?3:12)))
   }
   for(const p of g.players||[]){
    const s=p.id!==g.p.id&&(p.travel||p.ship?.active&&p.ship)

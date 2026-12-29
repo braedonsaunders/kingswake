@@ -1,3 +1,4 @@
+import {sitesNear,toLocal} from '../shared/sites.js'
 import {machines,wrap} from '../shared/transport.js'
 // The eye behind a vehicle: on a spring, so that it is left behind a little when
 // she pulls away and comes up close when she brakes, looks where she is going
@@ -34,7 +35,20 @@ export function rideCamera(g){
     const up=plane?3.1:1.35,X=a.x-n*R*cos(tilt),Z=a.z+c*R*cos(tilt);let Y=a.y+y0+up+high-sin(tilt)*R
     let need=0;for(let i=1;i<=6;i++)need=max(need,(a.y+y0+(chart.height(a.x-n*R*i/6,a.z+c*R*i/6)+.45-a.y-y0)*6/i)-Y)
     clear+=(max(0,need)-clear)*(need>clear?1-exp(-dt*14):1-exp(-dt*2.5));Y+=clear
-    cam.position.set(X,Y,Z)
+    // Keep the chase camera in the yard when pulling away from a doorway.
+    let reach=1
+    if(!plane)for(const site of sitesNear(a.x,a.z)){
+     if(!site.way||!site.rooms||hypot(a.x-site.x,a.z-site.z)>site.r+R)continue
+     const p=toLocal(site,a.x,a.z),q=toLocal(site,X,Z)
+     for(const room of site.rooms){
+      if(Y>site.y+room.y1)continue
+      const front=room.z+room.d/2+.85
+      if(p.z<=front||q.z>=front)continue
+      const t=(p.z-front)/(p.z-q.z)
+      if(abs(p.x+(q.x-p.x)*t-room.x)<room.w/2+.85)reach=min(reach,t)
+     }
+    }
+    cam.position.set(a.x+(X-a.x)*reach,Y,a.z+(Z-a.z)*reach)
     const ahead=1.6+k*3.4,A=yaw*1
     cam.lookAt(a.x+sin(A)*ahead*cos(look),a.y+y0-.15+(plane?(s.vy||0)*.06:0),a.z-cos(A)*ahead*cos(look))
     // She leans, and so do you, a little.

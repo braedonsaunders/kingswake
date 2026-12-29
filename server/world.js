@@ -3,6 +3,7 @@ import {yearStartFor} from '../shared/season.js'
 import {tickTransport,transportAction,parkRide} from './transport.js'
 import {cabinAction} from './cabins.js'
 import {resettle} from './resettle.js'
+import {initDealers,dealerAction} from './dealers.js'
 import {register,berths,fleetAction,underway} from './flotilla.js'
 import {pilotOf} from './paddle.js'
 import {pauseWarrant} from './reputation.js'
@@ -102,7 +103,7 @@ export class World{
   resettle(this,saved)
   this.checkThaw=true;checkIce(this)
   initAngling(this)
-  initPlaces(this)
+  initPlaces(this);initDealers(this,saved)
   initRaces(this,saved?.ghosts);initArchery(this);initThieves(this)
  }
  // Tests want to hear about it when something breaks. A lake with people on it
@@ -140,7 +141,7 @@ export class World{
   const v=this.w.province
   const holds=v.holds?.map(h=>({...h,stock:v.hearths[h.id].stock,rack:v.hearths[h.id].rack,lay:v.hearths[h.id].lay}))
   const w={...this.w,province:{...v,holds,hearths:undefined,berths:berths(this)}}
-  const players=[...this.active.values()].map(({farms,places,sights,keeps,heard,tales,maps,beasts,cards,deck,beat,odd,skies,echoes,echoed,omen,hailed,ships,nextHull,own,left,quay,goodsQuay,...p})=>({...p,goodsQuay,deckhand:deckhand(this,this.active.get(p.id)),chest:this.openChests.get(p.id)}))
+  const players=[...this.active.values()].map(({farms,places,sights,keeps,heard,tales,maps,beasts,cards,deck,beat,odd,ways,skies,echoes,echoed,omen,hailed,ships,nextHull,own,left,quay,goodsQuay,...p})=>({...p,goodsQuay,deckhand:deckhand(this,this.active.get(p.id)),chest:this.openChests.get(p.id)}))
   return {w,players}
  }
  msg(text,sound='',only=0){this.emit({type:'notice',text,sound,only})}
@@ -163,6 +164,7 @@ export class World{
   if(pilotOf(this,p)&&!(a.type==='steam'&&['steer','release','whistle'].includes(a.op)||a.type==='expedition'&&a.op==='move'))return
   if(a.type==='cabin')return cabinAction(this,p,a)
   if(a.type==='transport')return transportAction(this,p,a)
+  if(a.type==='dealer')return dealerAction(this,p,a)
   if(a.type==='doing')return doingAction(this,p,a)
   if(a.type==='sign')return signAction(this,p,a)
   if(a.type==='look'){const l=tidyLook(a);if(l)p.look=l;return}

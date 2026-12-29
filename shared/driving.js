@@ -23,19 +23,19 @@ export const makes={
 export function country(chart,land,sky={}){
  const source=chart.source||chart
  const world={chart,land,sky,road:(x,z)=>track(x,z),
-  height:(x,z,y)=>nearbyGround(chart,{x,y,z},x,z,land),
+  height:(x,z,y)=>nearbyGround(chart,{x,y,z,ride:true},x,z,world.land),
   iced:(x,z,y)=>y<iceHeight+.12&&bearingIce(chart,x,z),
   bite(x,z,y){
    if(world.iced(x,z,y))return .27
    const wet=sky.rain>.15?.86:1,snow=sky.snow>.25
-   return (track(x,z)?1.02:snow?.52:.8)*wet
+   return (world.road(x,z)?1.02:snow?.52:.8)*wet
   },
   // Trees and rocks that still stand, and whatever else is parked about: {x,z,y,R}.
-  near:(x,z,r)=>{const list=nearbyGrove(source,x,z,r).filter(o=>!land.felled?.[o.id]);for(const o of world.parked||[])if(abs(o.x-x)<r+2&&abs(o.z-z)<r+2)list.push(o);return list},
+  near:(x,z,r)=>{const list=nearbyGrove(source,x,z,r).filter(o=>!world.land.felled?.[o.id]);for(const o of world.parked||[])if(abs(o.x-x)<r+2&&abs(o.z-z)<r+2)list.push(o);return list},
   // Room for one corner of a vehicle. Deep water is as good as a wall.
   free(x,z,q){
-   const p={x:q.x,y:q.y+.05,z:q.z}
-   return walkable(chart,p,x,z,land,false)&&!p.swim&&!(p.wade>.62)
+   const p={x:q.x,y:q.y+.05,z:q.z,ride:q.id||'new'}
+   return walkable(chart,p,x,z,world.land,false)&&!p.swim&&!(p.wade>.62)
   }}
  return world
 }
@@ -47,7 +47,7 @@ export function report(id,s,harm=0){
 export const wheelsOf=m=>[[m.a,-1],[m.a,1],[-m.b,-1],[-m.b,1]]
 // Set down on its wheels and at rest.
 export function park(world,v){
- const m=makes[v.kind],s={kind:v.kind,x:v.x,y:v.y,z:v.z,yaw:v.yaw,u:v.v||0,w:0,r:0,vy:0,pitch:0,roll:0,vp:0,vr:0,steer:0,pull:0,air:false,skid:0,spin:0,bump:0,knock:0,wade:0}
+ const m=makes[v.kind],s={id:v.id,kind:v.kind,x:v.x,y:v.y,z:v.z,yaw:v.yaw,u:v.v||0,w:0,r:0,vy:0,pitch:0,roll:0,vp:0,vr:0,steer:0,pull:0,air:false,skid:0,spin:0,bump:0,knock:0,wade:0}
  s.wheels=v.kind==='horse'?[]:wheelsOf(m).map(()=>({g:v.y,load:1,drop:0,down:true}))
  if(s.wheels.length){const g=wheelsOf(m).map(([l,f])=>{const p=corner(s,l,f*m.half);return world.height(p.x,p.z,s.y+.3)});s.y=g.reduce((a,b)=>a+b,0)/4;s.pitch=atan2((g[0]+g[1]-g[2]-g[3])/2,m.a+m.b);s.roll=atan2((g[1]+g[3]-g[0]-g[2])/2,2*m.half);g.forEach((h,i)=>s.wheels[i].g=h)}
  else s.y=world.height(s.x,s.z,s.y+.3)

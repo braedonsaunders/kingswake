@@ -93,6 +93,7 @@ export function makeAnnouncer(g){
    g.sound?.play('page',.6)
   }
   if(m.type==='glimpse'){const s=siteById.get(m.id);g.note?.('Seen from the air  ·  '+s.talk+'  ·  J');g.sound?.play('page',.5)}
+  if(m.type==='way'){const s=siteById.get(m.id);if(s){say(s.name,s.line,{kind:s.kind,time:5,spot:true,aside:true});g.sound?.play('page',.6)}}
   if(m.type==='sight'){
    const s=siteById.get(m.id)
    if(!s)return

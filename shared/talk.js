@@ -2,12 +2,13 @@ import {purse} from './stores.js'
 // People at the landmarks. A conversation is a handful of pages with choices.
 // Everything a choice changes is written on the choice, so the server can
 // check it and the page can show it without either knowing the story.
-export const loreKeys=['places','sights','keeps','heard','tales','maps','beasts','cards','deck','beat','odd','skies','echoes','marbles','noses','hauled','returned']
+export const loreKeys=['places','sights','keeps','heard','tales','maps','beasts','cards','deck','beat','odd','skies','echoes','marbles','noses','hauled','returned','ways']
 export const lore=p=>Object.fromEntries(loreKeys.map(k=>[k,p[k]]))
 const all=v=>v===undefined?[]:Array.isArray(v)?v:[v]
 export function allowed(o,p,w,site,night){
  const book=w.province?.sites||{open:{},found:{}},has=k=>k.includes('.')?!!(book.open[k]||book.found[k]):!!(book.open[site.id+'.'+k]||book.found[site.id+'.'+k])
  const n=o.need
+ if(o.when&&!o.when(p,w))return false
  if(!n)return true
  return all(n.flag).every(k=>p.tales?.includes(k))&&!all(n.not).some(k=>p.tales?.includes(k)||has(k)&&k.includes('.'))&&
   all(n.keep).every(k=>p.keeps?.includes(k))&&!all(n.lacks).some(k=>p.keeps?.includes(k))&&

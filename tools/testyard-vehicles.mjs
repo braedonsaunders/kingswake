@@ -1,4 +1,5 @@
 // Imported only by the Mac test yard. No filesystem access or live-world hook.
+import {loadedTrunk} from '../shared/trunks.js'
 import {vehicle,ahead,fitsOnLand} from '../shared/transport.js'
 import {flyStep,trimmed} from '../shared/flying.js'
 import {distance} from '../shared/rules.js'
@@ -25,7 +26,7 @@ export function vehicles(world,p,spots){
  if(!camp&&!spots)throw Error('A test yard needs a town or five parking spots.')
  const previous=Object.values(fleet).filter(v=>v.testyard&&v.owner===p.id)
  if(previous.some(v=>v.id===p.travel?.ride))throw Error('Dismount before resetting the test yard.')
- const others=Object.values(fleet).filter(v=>!previous.includes(v))
+ const others=Object.values(fleet).filter(v=>!previous.includes(v)),space={...land,vehicles:Object.fromEntries(others.map(v=>[v.id,v]))}
  const boats=Array.from(shipsOf(world),([,s])=>s)
  const blocked=q=>others.some(v=>distance(q,v)<(v.kind==='plane'?8:5.4))
  const wet=(x,z)=>atlas.height(x,z)<-.65&&atlas.water(x,z)
@@ -53,7 +54,7 @@ export function vehicles(world,p,spots){
   const start=vehicle(0,kind,p.id,{...at,y})
   for(const d of [0,1.2,2.4,3.6]){
    const q={...start,...ahead(start,d)}
-   if(abs(atlas.height(q.x,q.z)-y)>.46||!fitsOnLand(atlas,land,start,q,true))return false
+   if(abs(atlas.height(q.x,q.z)-y)>.46||!fitsOnLand(atlas,space,start,q,true))return false
   }
   return true
  }
@@ -82,7 +83,9 @@ export function vehicles(world,p,spots){
   others.push(v)
   return v
  })
- for(const v of previous)delete fleet[v.id]
+ const removed=previous.filter(v=>!row.some(o=>o.id===v.id))
+ if(removed.some(v=>loadedTrunk(land,v)))throw Error('Remove goods and equipment before removing a vehicle from the test yard.')
+ for(const v of removed){delete land.trunks?.[v.id];delete fleet[v.id]}
  for(const v of row)fleet[v.id]=v
  land.vehicles=fleet;w.serial=serial
  return row.map(v=>v.id)

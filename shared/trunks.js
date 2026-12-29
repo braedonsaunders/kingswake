@@ -20,3 +20,8 @@ export function trunkAccess(land,p,v){
  const lid=lidOf(v),reach=v.kind==='plane'?4.2:2.4
  return Math.hypot(lid.x-q.x,lid.z-q.z)<=reach&&Math.abs(q.y-v.y)<2.4
 }
+// Equipment is kept separately from stacks of goods.
+export function loadedTrunk(land,v){
+ const t=trunkOf(land,v)
+ return !!t&&(Object.values(t.goods||{}).some(n=>n>0)||Object.values(t.rack||{}).some(Boolean))
+}

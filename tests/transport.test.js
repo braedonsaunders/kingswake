@@ -1,10 +1,10 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {World} from '../server/world.js'
-import {rails,roadLines,track,stands} from '../shared/roads.js'
-import {nearbyGrove,bulk} from '../shared/grove.js'
+import {roadLines,track,roadFloor} from '../shared/roads.js'
+import {finds} from '../shared/dealers.js'
 import {vehicle,machines,priceOf,stockAt} from '../shared/transport.js'
-import {country,driveStep,park} from '../shared/driving.js'
+import {driveStep,park} from '../shared/driving.js'
 import {nearby} from '../shared/goods.js'
 import {lidOf,trunks} from '../shared/trunks.js'
 import {driver} from './driver.mjs'
@@ -16,31 +16,30 @@ function start(){
  return {w,p}
 }
 const stand=(w,p,q)=>p.travel={x:q.x,z:q.z,y:w.atlas.height(q.x,q.z),yaw:q.yaw,pitch:0,steps:0}
-test('all the hitching rails can be used, with prices set on the lake and abandoned vehicles free',()=>{
- const {w,p}=start()
- for(const at of rails){
-  p.gold=200
-  stand(w,p,at)
+const road={x:-22445,z:-536,yaw:-1.79}
+function own(w,p){
+ const v=vehicle(++w.w.serial,'horse',p.id,{...road,y:w.atlas.height(road.x,road.z)})
+ w.w.province.vehicles[v.id]=v
+ stand(w,p,road);take(w,p,v.id)
+ return road
+}
+test('each abandoned vehicle can be claimed once and only its owner can ride it',()=>{
+ const {w,p}=start(),q=w.add('two','Two')
+ for(const at of finds){
+  p.gold=0
+  stand(w,p,at);p.travel.y=at.y
   take(w,p,at.id)
   assert(p.travel.ride,at.id)
-  assert.equal(p.gold,200-priceOf(at))
+  assert.equal(p.gold,0);assert.equal(priceOf(at),0)
   assert(!stockAt(w.w,at,1).length)
+  q.travel={...at};take(w,q,at.id);take(w,q,p.travel.ride)
+  assert(!q.travel.ride)
  }
- assert.equal(new Set(rails.filter(o=>!priceOf(o)).map(o=>o.kind)).size,4)
-})
-test('range, payment, owner and double purchase are checked on the server',()=>{
- const {w,p}=start(),q=w.add('two','Two'),at=rails[0]
- p.gold=200;take(w,p,at.id);assert(!p.travel.ride)
- p.gold=0;stand(w,p,at);take(w,p,at.id);assert(!p.travel.ride)
- p.gold=q.gold=200;take(w,p,at.id)
- const id=p.travel.ride
- stand(w,q,at);take(w,q,at.id);take(w,q,id)
- assert(!q.travel.ride);assert.equal(q.gold,200)
- assert.equal(Object.keys(w.w.province.vehicles).length,1)
+ assert.equal(Object.keys(w.w.province.vehicles).length,5)
 })
 test('a rider uses the road, cannot steer with forged walk packets, parks on leave and returns after a save',()=>{
- const {w,p}=start(),at=rails[0]
- p.gold=20;stand(w,p,at);take(w,p,at.id)
+ const {w,p}=start(),at=own(w,p)
+ p.gold=8
  const id=p.travel.ride,me=driver(w,p),{v}=me
  for(let i=0;i<40;i++)me.go({turn:i<7?-.4:0,go:1,fast:true})
  assert(distance(at,v)>15,'went '+distance(at,v))
@@ -109,7 +108,7 @@ test('the same drive comes out the same at sixty and at twenty pictures a second
  }
 })
 test('the lake believes a drive, and sends back a jump, a wall and a place in the deep',()=>{
- const {w,p}=start(),at=rails.find(o=>o.kind==='horse');p.gold=200;stand(w,p,at);take(w,p,at.id)
+ const {w,p}=start();own(w,p)
  const me=driver(w,p),{v}=me;me.go({go:1},12);assert.equal(me.back,null)
  const was={x:v.x,z:v.z};me.tell({x:v.x+90});assert.deepEqual([v.x,v.z],[was.x,was.z]);assert.equal(me.back.why,'speed')
  w.tick();me.back=null;me.tell({y:v.y+40,x:v.x+.3});assert.equal(me.back.why,'height');assert.equal(v.x,was.x)
@@ -121,7 +120,7 @@ test('the lake believes a drive, and sends back a jump, a wall and a place in th
  me.again().go({go:1},8);assert(v.v>1);for(let i=0;i<16;i++)w.tick();assert.equal(v.v,0)
 })
 test('every kind has a trunk its owner can fill, lock and drive off with',()=>{
- const {w,p}=start(),land=w.w.province,friend=w.add('two','Two'),at=stands[0]
+ const {w,p}=start(),land=w.w.province,friend=w.add('two','Two'),at=road
  for(const [i,kind] of ['horse','buggy','carriage','car'].entries()){
   const y=w.atlas.height(at.x,at.z),v=land.vehicles[900+i]=vehicle(900+i,kind,p.id,{...at,y}),send=(who,o)=>w.action(who,{type:'goods',...o})
   const lid=lidOf(v),beside=who=>who.travel={x:lid.x,z:lid.z,y,yaw:0,pitch:0,steps:0}
@@ -140,14 +139,14 @@ test('every kind has a trunk its owner can fill, lock and drive off with',()=>{
   p.travel={x:0,z:0,y:0,yaw:0};delete land.vehicles[v.id];friend.goods.wood=0
  }
 })
-test('tracks follow dry terrain and leave the lake and town heights unchanged',()=>{
+test('roads stay above water on land or a bridge',()=>{
  const {w}=start()
  for(const [from,to,,line] of roadLines){
   for(let i=2;i<line.length;i+=2){
    const X=line[i-2],Z=line[i-1],n=Math.ceil(Math.hypot(line[i]-X,line[i+1]-Z)/2)
    for(let j=0;j<=n;j++){
     const x=X+(line[i]-X)*j/n,z=Z+(line[i+1]-Z)*j/n
-    assert(w.atlas.height(x,z)>0&&track(x,z),[from,to,x,z].join(' '))
+    assert(Math.max(w.atlas.height(x,z),roadFloor(x,z,Infinity))>0&&track(x,z),[from,to,x,z].join(' '))
    }
   }
  }

@@ -5,7 +5,8 @@ import {dressed,dyed,present} from './figures.js'
 import {single,has} from './props.js'
 import {enrol} from './crowd.js'
 import {slate} from './handy.js'
-import {put} from './errands.js'
+import {put,errand,acts} from './errands.js'
+import {given} from './throng.js'
 import {attend,partsOf,chooseGesture,gestures} from './greetings.js'
 import {likeness} from './visages.js'
 const {sin,cos,PI,atan2,hypot,min,max}=Math,spot=new T.Vector3(),turned=new T.Quaternion()
@@ -55,6 +56,7 @@ export function makeFolk(kit,list){
    m.position.set(x,y,z);m.rotation.set(pitch,a,roll,'YXZ');m.scale.setScalar(s);(side<0?b.handR:b.handL).add(m)
   }
   if(o.wears){const m=o.wears;b.chest.add(m)}
+  if(o.tool)given(group,o.tool)
   if(o.slate){b.slate=slate(o.slate);b.slate.rotation.x=.2;b.chest.add(b.slate)}
   const q={o,veil,hat,key:kit.site.id+'.'+o.id,still:!!o.pose,speak,group,update,grasp,body,b,last:0,ghost:o.ghost,hit:-9,voice:(women.has(o.as)?3:0)+i%3,at(){const p=kit.toWorld(group.position.x,group.position.z);group.getWorldPosition(spot);p.y=spot.y;return p},
    strike(t){q.hit=t},
@@ -89,7 +91,8 @@ export function makeFolk(kit,list){
      b.head.rotation.x+=say*.06*sin(4*t+i);b.armR.rotation.x+=say*(.35+.4*w);b.elbR.rotation.x+=say*(.5+.4*w);b.armR.rotation.z-=say*.25*w
      mind(q,t,eye);flinch(q,t);continue
     }
-    poses[o.pose]?.(b,k,q,o)
+    if(poses[o.pose])poses[o.pose](b,k,q,o);else if(acts[o.pose])(q.work??=errand(group)).do(o.pose,1,k,{since:k,loaded:!!o.tool})
+    if(o.tool)q.grasp(1,.85)
     mind(q,t,eye);flinch(q,t)
    }
   },

@@ -68,7 +68,7 @@ export function survey(chart,port,bare=false){
  const yaw=Math.atan2(landX-port.x,port.z-landZ)+angle,c=cos(yaw),s=sin(yaw)
  const world=(x,z)=>({x:landX+c*x-s*z,z:landZ+s*x+c*z})
  const local=(x,z)=>({x:(x-landX)*c+(z-landZ)*s,z:(z-landZ)*c-(x-landX)*s})
- const height=(x,z)=>chart.height(landX+c*x-s*z,landZ+s*x+c*z)
+ const lie=chart.raw||chart.height,height=(x,z)=>lie(landX+c*x-s*z,landZ+s*x+c*z)
  const capital=kind==='capital',fort=kind==='fort',rustic=kind==='wood'||kind==='marsh'
  const lots=[],decks=[],piers=[],boats=[],paths=[],npc=[],cells=new Map()
  // Sparse spatial index. Many more vegetation tests than buildings, and no

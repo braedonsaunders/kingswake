@@ -191,7 +191,7 @@ export async function crossing(g,view,api){
  // A thing at a landmark is read where it stands. Anything that moves or can
  // be carried away is asked of the server.
  function handle({site,mark}){
-  if(site.small&&g.odd.use(site,mark))return
+  if(site.small&&!site.way&&g.odd.use(site,mark))return
   if(mark.talk)return api.converse(site,mark)
   // Something listened to is told while one stands there and hears it.
   if(mark.hear){
@@ -307,6 +307,7 @@ export async function crossing(g,view,api){
   if(fixture)add(1.9,null,{text:fixture[0],go:fixture[1]})
   const spot=g.sites.at()
   if(spot)add(.95,spot.at,{focus:true,text:(typeof spot.mark.label==='function'?spot.mark.label(g):spot.mark.label)+(spot.mark.steps&&spot.site.winds?` <span class="hint">facing ${spot.site.winds[g.w.province.sites?.state[spot.site.id+'.'+spot.mark.id]||0]}</span>`:''),go:()=>handle(spot)})
+  const sale=g.dealers.at();if(sale)add(.9,sale.at,{focus:true,...sale})
   const echo=g.echoes.at()
   if(echo)add(2.35,null,{focus:true,text:g.echoes.verb(echo),go:()=>g.echoes.use(echo)})
   const who=talk()

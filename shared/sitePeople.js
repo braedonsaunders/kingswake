@@ -8,7 +8,7 @@ import {stage as S,seats,boats} from './siteMusic.js'
 import {tower as K,basins} from './sitesEast.js'
 import {stand as lift} from './siteBalloons.js'
 import {isNight} from './talk.js'
-import {sitesNear,toWorld} from './sites.js'
+import {siteById,sitesNear,toWorld} from './sites.js'
 const {sin,cos,PI,floor}=Math,tau=2*PI
 const hash=(a,b=0)=>{const v=sin(a*127.1+b*311.7)*43758.5453;return v-floor(v)}
 export function sitePeople(id,G,{has=()=>false,lute=[],fid=()=>[],music=()=>[],crew=[]}={}){
@@ -71,7 +71,8 @@ export function sitePeople(id,G,{has=()=>false,lute=[],fid=()=>[],music=()=>[],c
   case 'duchesnay':return [{id:'painter',x:10.9,z:10,y:G(10.9,10),as:'maid'}]
   case 'sturgeon':return [{id:'rollo',x:9.2,z:6,y:G(9.2,6)+.42,as:'docker'}]
   case 'westair':case 'roundair':case 'eastair':return [{...lift,id:'pilot',as:'sailor'}]
-  default:return []
+  // Along the roads whoever lives there is written on the plan.
+  default:return siteById.get(id)?.folk||[]
  }
 }
 export function travellers(world,q){

@@ -14,6 +14,8 @@ import {campObstacle} from './combat.js'
 import {siteAt,siteFloor,siteOver,siteBlocked,siteCleared} from './sites.js'
 import {holdError} from './holds.js'
 import {farmBlocked,farmFloor,homeNear} from './farms.js'
+import {roadFloor,roadBlocked} from './roads.js'
+import {bodyBlocked,bodyFloor} from './bodies.js'
 
 export const square=(x,z)=>Math.floor(x/16)+Math.floor(z/16)*16384
 const neighbours=[[-1,0],[0,-1],[1,0],[0,1]]
@@ -202,7 +204,8 @@ export function nearbyGround(chart,p,x,z,w){
  let y=town?.reserved(x,z)?town.ground(x,z):chart.floor(x,p.y,z)
  if(inReach(x,z))y=Math.max(y,shelfHeight(x,z))
  if(y<iceHeight&&p.y>=-.7&&bearingIce(chart,x,z))y=iceHeight
- y=Math.max(y,siteFloor(x,z,p.y,p.y<0?1.1:.62),farmFloor(chart.source||chart,x,z,p.y))
+ y=Math.max(y,siteFloor(x,z,p.y,p.y<0?1.1:.62),farmFloor(chart.source||chart,x,z,p.y),roadFloor(x,z,p.y,p.y<0?1.1:.62))
+ if(w&&!p.ride)y=Math.max(y,bodyFloor(w,x,z,p.y))
  if(w)for(const b of w.builds){const span=13+(b.jetty||(b.stage?30:0));if(!b.done||Math.abs(b.x-x)>span||Math.abs(b.z-z)>span)continue
   const deck=Math.max(floorAt(b,x,z,p.y),approachFloor(b,x,z))
   if(deck<=p.y+(p.y<0?1.1:.6))y=Math.max(y,deck)
@@ -320,6 +323,8 @@ export function walkable(chart,p,x,z,w,checkGrove=true){
   }
  }
  if(siteBlocked(x,lift?Math.max(y,p.y+lift):y,z,w?.sites)&&!siteBlocked(p.x,p.y,p.z,w?.sites))return false
+ if(roadBlocked(x,z,lift?Math.max(y,p.y+lift):y)&&!roadBlocked(p.x,p.z,p.y))return false
+ if(w&&bodyBlocked(w,x,z,lift?Math.max(y,p.y+lift):y,p,p.ride?{ride:p.ride,over:true,pad:.12}:undefined))return false
  if(farmBlocked(chart.source||chart,x,z,lift?Math.max(y,p.y+lift):y,w)&&!farmBlocked(chart.source||chart,p.x,p.z,p.y,w))return false
  p.swim=swims
  p.pool=p.swim&&pool!==null?pool:0

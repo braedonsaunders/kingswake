@@ -2,10 +2,10 @@ import {easternLimit} from '../shared/mattawa.js'
 import {margin,surveyEnds} from './chartMargin.js'
 import {manifest} from '../shared/market.js'
 import {trace} from './resourceChart.js'
-import {aerodromes} from '../shared/floatplane.js'
+import {dealers} from '../shared/dealers.js'
 import {townAt} from '../shared/lakeside.js'
 import {district} from '../shared/streets.js'
-import {roadLines,rails} from '../shared/roads.js'
+import {roadLines} from '../shared/roads.js'
 import {machines} from '../shared/transport.js'
 import {chartAim} from './waypoint.js'
 import {races,raceById} from '../shared/races.js'
@@ -13,7 +13,7 @@ import {awake,eras} from '../shared/echoes.js'
 import {clamp,range,nearest,plot,draught,hulls,channel,tau,pi,windAt,apparentWind,specs,ammo} from '../shared/navy.js'
 import {plans} from '../shared/rules.js'
 import {places} from '../shared/gazetteer.js'
-import {sites as wonders} from '../shared/sites.js'
+import {sites as wonders,siteById,visited} from '../shared/sites.js'
 import {mates,whereabouts} from '../shared/crewmates.js'
 import {chartTiles,bands,ink} from './chartTiles.js'
 import {whereBarge} from '../shared/barges.js'
@@ -209,8 +209,10 @@ export function mapTools(chart){
   for(const s of wonders){
    if(s.small){
     // A small ring where something odd was. No name until the chart is close.
-    if(view.zoom<2.4||!(all||p?.odd)?.includes(s.id))continue
+    if(s.gone||s.trade||view.zoom<2.4||!all&&!visited(p,s))continue
     const x=sx(s.x),y=sz(s.z);if(x<10||x>width-10||y<24||y>height-10)continue
+    if(s.way){c.save();c.translate(x,y);c.scale(grow,grow);c.lineWidth=1.7;c.strokeStyle='#1b1108';c.fillStyle='#e9c58c';c.beginPath();c.moveTo(-6.5,6);c.lineTo(-6.5,-1.5);c.lineTo(0,-8);c.lineTo(6.5,-1.5);c.lineTo(6.5,6);c.closePath();c.fill();c.stroke();c.fillStyle='#4a2f10';c.fillRect(-1.7,.6,3.4,5.4);c.restore()
+     rects.push({x,y:y+3,w:8*grow,wonder:s});if(view.zoom>6){const font='500 17px "Barlow Condensed"';c.font=font;const w=c.measureText(s.name).width/2;if(room(x,y+21*grow,w)){text(s.name,x,y+21*grow,'#f0d9b0',font);rects.push({x,y:y+21*grow,w,wonder:s})}}continue}
     c.save();c.fillStyle='#f3d79a';c.strokeStyle='#1b1108';c.lineWidth=1.8;c.beginPath();c.arc(x,y,6.2*grow,0,7);c.fill();c.stroke();c.fillStyle='#4a2f10';c.beginPath();c.arc(x,y,2*grow,0,7);c.fill();c.restore()
     continue
    }
@@ -453,9 +455,8 @@ export function mapTools(chart){
   const pies=game.magpies?.now(),thieves=pies&&!(game.p.first?.s<2)?pies:null
   if(!mini)for(const [q,r] of [[s,16],[thieves,18],...(game.w.province?.holds||[]).map(h=>[h,20])])if(q)rects.push({x:sx(q.x),y:sz(q.z)+5,w:r,mark:true})
   // A tankard over the inn of whichever town one is in, a horseshoe at each
-  // trading yard and the player's own parked vehicles.
-  const stables=rails.filter(v=>v.kind==='horse').map(v=>({...v,name:'Stables'}))
-  stables.push(...aerodromes(chart))
+  // livery, a wheel at each motor works and the player's own parked vehicles.
+  const stables=dealers.filter(d=>!siteById.get(d.id).gone).map(d=>({x:d.x,z:d.z,name:d.name,kind:{livery:'horse',motor:'car',hangar:'plane'}[d.kind]}))
   const foot=game.walker||s,town=scale>.22&&townAt(chart,foot.x,foot.z),bar=town&&town.lots.find(l=>l.room)
   if(bar)stables.push({...town.world(bar.x,bar.z),kind:'inn',name:'The inn'})
   const parked=Object.values(game.w.province?.vehicles||{}).filter(v=>v.owner===game.p.id&&v.id!==game.walker?.ride)
@@ -470,7 +471,7 @@ export function mapTools(chart){
     c.rect(x-r*.46,y-r*.4,r*.68,r*.92);c.moveTo(x+r*.22,y-r*.18);c.bezierCurveTo(x+r*.68,y-r*.2,x+r*.68,y+r*.32,x+r*.22,y+r*.3);c.moveTo(x-r*.2,y-r*.12);c.lineTo(x-r*.2,y+r*.28)
    }else if(v.kind==='plane'){
     c.moveTo(x,y-r*.7);c.lineTo(x,y+r*.63);c.moveTo(x-r*.64,y-.2*r);c.lineTo(x+r*.64,y-.2*r);c.moveTo(x-r*.28,y+.46*r);c.lineTo(x+r*.28,y+.46*r)
-   }else if(v.owner){
+   }else if(v.owner||v.kind==='car'){
     c.arc(x,y,r*.56,0,tau)
     for(let j=0;j<6;j++){c.moveTo(x,y);c.lineTo(x+r*.56*Math.sin(j*pi/3),y+r*.56*Math.cos(j*pi/3))}
    }else{c.moveTo(x-r*.4,y-r*.5);c.bezierCurveTo(x-r*.83,y+r*.9,x+r*.83,y+r*.9,x+r*.4,y-r*.5)}

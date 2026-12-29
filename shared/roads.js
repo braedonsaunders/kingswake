@@ -1,31 +1,40 @@
-import {hitching} from './hitching.js'
-import {roadLines} from './roadLines.js'
-export {roadLines}
-const index=new Map(),cell=n=>Math.floor(n/128),key=(x,z)=>x+z*2048
-export const stands=[]
-for(const [port,to,width,line] of roadLines){
- const [a,b,x,z]=line
- if(to==='gate'){
-  const out=roadLines.find(r=>r[0]===port&&r[1]!=='gate'&&r[2]>3)||roadLines.find(r=>r[0]===port&&r[1]!=='gate')
-  const yaw=out?Math.atan2(out[3][2]-x,z-out[3][3]):Math.atan2(x-a,b-z)
-  stands.push({port,x,z,yaw})
- }
- for(let i=2;i<line.length;i+=2){
-  const u=line[i-2],v=line[i-1],dx=line[i]-u,dz=line[i+1]-v,rr=dx*dx+dz*dz
+// The roads of the lake: where they run, how high they lie and what carries
+// them over the water. The ground itself is cut and filled to them, so that
+// trees, tyres, feet and the picture all agree. Laid out by tools/roads.mjs.
+import {rows,posts} from './roadLines.js'
+const {hypot,min,max,abs,floor,exp}=Math
+const runs=(a,k)=>{const out=new Array(a.length);if(k===2){let x=0,z=0;for(let i=0;i<a.length;i+=2){out[i]=(x+=a[i])/10;out[i+1]=(z+=a[i+1])/10}}else{let y=0;for(let i=0;i<a.length;i++)out[i]=(y+=a[i])/100}return out}
+// [from, to, width, centres, heights, bridges as [first, last, water level]]
+export const roadLines=rows.map(([from,to,width,line,y,bridges])=>y?[from,to,width,runs(line,2),runs(y,1),bridges||[]]:[from,to,width,line])
+export {posts}
+export const isRoad=r=>r.length>4
+const index=new Map(),fine=new Map(),cell=n=>floor(n/128),key=(x,z)=>x+z*2048,small=n=>floor(n/48)
+// Metres of bank beyond the shoulder, at the most.
+const REACH=9.4,SHOULDER=.9,put=(map,k,s)=>{const l=map.get(k);l?l.push(s):map.set(k,[s])}
+export const bridges=[]
+for(const [n,r] of roadLines.entries()){
+ const [from,to,width,line,y,spans]=r,N=line.length/2,S=new Float64Array(N)
+ for(let i=1;i<N;i++)S[i]=S[i-1]+hypot(line[2*i]-line[2*i-2],line[2*i+1]-line[2*i-1])
+ r.S=S;r.length_=S[N-1]
+ const over=i=>spans?.find(b=>i>=b[0]&&i<b[1])
+ // A road takes hold of the ground a little way outside the town gate.
+ const ease=i=>!y?0:min(from?S[i]/30:1,r[6]==='open'?(S[N-1]-S[i])/30:1,1)
+ for(let i=1;i<N;i++){
+  const u=line[2*i-2],v=line[2*i-1],dx=line[2*i]-u,dz=line[2*i+1]-v,rr=dx*dx+dz*dz
   if(!rr)continue
-  const span={u,v,dx,dz,rr,r:width*.5}
-  for(let c=cell(Math.min(u,u+dx)-9);c<=cell(Math.max(u,u+dx)+9);c++)
-   for(let d=cell(Math.min(v,v+dz)-9);d<=cell(Math.max(v,v+dz)+9);d++){
-    const id=key(c,d)
-    if(!index.has(id))index.set(id,[])
-    index.get(id).push(span)
-   }
+  const b=over(i-1),span={u,v,dx,dz,rr,r:width*.5,road:n,at:S[i-1],long:S[i]-S[i-1],y0:y?.[i-1],y1:y?.[i],f0:0,f1:0,bridge:b||null,on:!!y}
+  for(let c=cell(min(u,u+dx)-9);c<=cell(max(u,u+dx)+9);c++)for(let d=cell(min(v,v+dz)-9);d<=cell(max(v,v+dz)+9);d++)put(index,key(c,d),span)
+  if(!y)continue
+  span.f0=ease(i-1);span.f1=ease(i)
+  const R=width*.5+SHOULDER+REACH
+  for(let c=small(min(u,u+dx)-R);c<=small(max(u,u+dx)+R);c++)for(let d=small(min(v,v+dz)-R);d<=small(max(v,v+dz)+R);d++)put(fine,key(c,d),span)
  }
+ for(const [s,e,level] of spans||[]){const p=[];for(let i=s;i<=e;i++)p.push([line[2*i],y[i],line[2*i+1]]);bridges.push({id:'bridge'+n+'.'+s,road:n,w:width+.5,p,level,x:(p[0][0]+p.at(-1)[0])/2,z:(p[0][2]+p.at(-1)[2])/2,long:S[e]-S[s]})}
 }
 export function track(x,z,pad=0){
  const list=index.get(key(cell(x),cell(z)))
  if(list)for(const {u,v,dx,dz,rr,r} of list){
-  const a=x-u,b=z-v,t=Math.min(1,Math.max(0,(a*dx+b*dz)/rr))
+  const a=x-u,b=z-v,t=min(1,max(0,(a*dx+b*dz)/rr))
   if((a-t*dx)**2+(b-t*dz)**2<=(r+pad)**2)return true
  }
  return false
@@ -38,19 +47,63 @@ export function spans(x,z,r){
  }
  return found
 }
-
-export const rails=hitching.map(([port,kind,x,z,yaw,side])=>({
- port,kind,id:port+'-'+kind,x,z,yaw:yaw-side*.44,v:0,turn:0,side
-}))
-const yardCells=new Map()
-for(const rail of rails){
- for(let i=cell(rail.x-5);i<=cell(rail.x+5);i++)for(let j=cell(rail.z-5);j<=cell(rail.z+5);j++){
-  const k=key(i,j)
-  if(!yardCells.has(k))yardCells.set(k,[])
-  yardCells.get(k).push(rail)
+// The nearest road within a stone's throw: how far off its middle, which way it
+// runs and how far along it one is.
+export function roadAt(x,z,reach=9){
+ let best=null,edge=reach
+ for(const s of index.get(key(cell(x),cell(z)))||[]){
+  const a=x-s.u,b=z-s.v,t=min(1,max(0,(a*s.dx+b*s.dz)/s.rr)),d=hypot(a-t*s.dx,b-t*s.dz)
+  if(d-s.r<edge){edge=d-s.r;best={road:s.road,gap:d,edge:d-s.r,x:s.u+t*s.dx,z:s.v+t*s.dz,y:s.on?s.y0+(s.y1-s.y0)*t:null,at:s.at+t*s.long,yaw:Math.atan2(s.dx,-s.dz),width:s.r*2,bridge:s.bridge,wagon:s.r>1.5&&s.on}}
  }
+ return best
 }
-export function atRail(x,z){
- const nearby=yardCells.get(key(cell(x),cell(z)))
- return nearby&&nearby.some(v=>Math.abs(v.x-x)<5&&Math.abs(v.z-z)<5)
+const smooth=t=>t<=0?0:t>=1?1:t*t*(3-2*t)
+// The bed is level across, the banks run out into the land, and a wagon road
+// has a ditch on either side where the land lets one be dug.
+export function grade(x,z,h){
+ const list=fine.get(key(small(x),small(z)))
+ if(!list)return h
+ let near=REACH+SHOULDER,Y=0,W=0,F=0,wide=false
+ for(const s of list){
+  if(s.bridge)continue
+  const a=x-s.u,b=z-s.v,t=min(1,max(0,(a*s.dx+b*s.dz)/s.rr)),e=hypot(a-t*s.dx,b-t*s.dz)-s.r
+  if(e>REACH+SHOULDER)continue
+  const w=1/(.06+max(0,e))**3
+  Y+=w*(s.y0+(s.y1-s.y0)*t);F+=w*(s.f0+(s.f1-s.f0)*t);W+=w
+  if(e<near){near=e;wide=s.r>1.5}
+ }
+ if(!W)return h
+ Y/=W;F/=W
+ const off=near-SHOULDER,dy=Y-h
+ let y=Y
+ if(off>0){const reach=min(REACH,max(2.2,abs(dy)*2.4));y=Y+(h-Y)*smooth(off/reach);if(wide&&h>1.5&&Y>1.5)y-=.17*exp(-(((off-.75)/.55)**2))}
+ return h+(y-h)*F
+}
+// What one stands on when a road goes over the water, and the rail beside it.
+export function roadFloor(x,z,y,step=.62){
+ const list=fine.get(key(small(x),small(z)))
+ let top=-Infinity
+ if(list)for(const s of list)if(s.bridge){
+  const a=x-s.u,b=z-s.v,t=min(1,max(0,(a*s.dx+b*s.dz)/s.rr))
+  if((a-t*s.dx)**2+(b-t*s.dz)**2>(s.r+.25)**2)continue
+  const h=s.y0+(s.y1-s.y0)*t;if(h<=y+step&&h>top)top=h
+ }
+ return top
+}
+export function roadBlocked(x,z,y,pad=.12){
+ for(const p of posts)if(abs(p[0]-x)<.5&&abs(p[1]-z)<.5&&hypot(p[0]-x,p[1]-z)<.16+pad)return true
+ const list=fine.get(key(small(x),small(z)))
+ if(list)for(const s of list)if(s.bridge){
+  const a=x-s.u,b=z-s.v,t=(a*s.dx+b*s.dz)/s.rr
+  if(t<0||t>1)continue
+  const h=s.y0+(s.y1-s.y0)*t;if(y>h+.95||y<h-.9)continue
+  if(abs(hypot(a-t*s.dx,b-t*s.dz)-s.r-.2)<pad+.05)return true
+ }
+ return false
+}
+// The nearest point of any wagon road within R metres of here.
+export function toRoad(x,z,R=90){
+ let best=null
+ for(const s of spans(x,z,R))if(s.on&&!s.bridge){const a=x-s.u,b=z-s.v,t=min(1,max(0,(a*s.dx+b*s.dz)/s.rr)),d=hypot(a-t*s.dx,b-t*s.dz);if(d<R&&(!best||d<best.d))best={d,x:s.u+t*s.dx,z:s.v+t*s.dz}}
+ return best
 }

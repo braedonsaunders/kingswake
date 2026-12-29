@@ -59,7 +59,7 @@ function level(kind,i){
  return s.scene
 }
 const ready=(kind,i)=>shelves.get(kind+i)?.scene
-export function ride(kind){
+export function ride(kind,finish){
  const root=new T.Group(),own=[],{box:[x,y,z],lamps}=fits[kind];let shown=-1,nodes={},glow
  carry(root,x,y,z,kind==='plane'?-.4:-.05)
  level(kind,2)
@@ -69,7 +69,7 @@ export function ride(kind){
    const want=d<17?0:d<62?1:2;level(kind,want)
    const i=[want,want+1,want+2,want-1,want-2].find(k=>k>=0&&k<3&&ready(kind,k))
    if(i!=null&&i!==shown){
-    if(!own[i]){own[i]=shelves.get(kind+i).scene.clone();root.add(own[i])}
+    if(!own[i]){own[i]=shelves.get(kind+i).scene.clone();finish?.(own[i]);root.add(own[i])}
     for(const [k,o] of own.entries())if(o)o.visible=k===i
     shown=i;nodes=own[i].kin??=Object.fromEntries(['shafts','helm','prop','rudder','elevator','aileron_l','aileron_r','wheel_fl','wheel_fr','wheel_rl','wheel_rr'].map(k=>[k,own[i].getObjectByName(k)]).filter(([,o])=>o))
    }

@@ -10,7 +10,7 @@ export const sites=wonders.map((s,index)=>{
  const c=cos(s.yaw||0),n=sin(s.yaw||0)
  // Whatever does not say where it stands is in the middle.
  for(const o of [...s.solids||[],...s.floors||[],...s.shape||[]]){o.x??=0;o.z??=0}
- return Object.assign(s,{index,c,n,r:s.r||30,floors:s.floors||[],solids:s.solids||[],marks:s.marks||[],clear:s.clear||[],shape:s.shape||[]})
+ return Object.assign(s,{index,c,n,r:s.r||30,floors:s.floors||[],solids:s.solids||[],marks:s.marks||[],clear:[...s.clear||[],...(s.dirt||[]).map(([x0,z0,x1,z1,r])=>({x0,z0,x1,z1,r,path:true}))],shape:s.shape||[]})
 })
 export const siteById=new Map(sites.map(s=>[s.id,s]))
 export const toWorld=(s,x,z)=>({x:s.x+s.c*x+s.n*z,z:s.z-s.n*x+s.c*z})
@@ -25,11 +25,23 @@ const echoed=awake.map(e=>({id:'echo.'+e.id,echo:e,x:e.x,z:e.z,y:0,c:cos(e.yaw),
 const cell=256,grid=new Map(),key=(i,j)=>i+j*4096
 for(const s of [...sites,...echoed]){
  // Land may be shaped further out than anyone can walk on the building.
- const r=max(s.r,...s.shape.map(o=>hypot(o.x,o.z)+(o.ring?o.ring+o.t/2+o.out:(o.r??hypot(o.w,o.d)/2)+(o.fall||0))))
- s.reach=r
+ // The way in from the road is trodden and not levelled, and a slip is dug into the lake:
+ // neither is settled ground, which would fill the shore in before a boathouse.
+ const span=o=>hypot(o.x,o.z)+(o.ring?o.ring+o.t/2+o.out:(o.r??hypot(o.w,o.d)/2)+(o.fall||0)),built=max(s.r,...s.shape.map(span)),r=max(built,...(s.dirt||[]).map(o=>max(hypot(o[0],o[1]),hypot(o[2],o[3]))+o[4]+4))
+ s.reach=r;s.settled=s.way?max(s.r,...s.shape.filter(o=>o.mode!=='cut').map(span)):built
  for(let i=floor((s.x-r)/cell);i<=floor((s.x+r)/cell);i++)for(let j=floor((s.z-r)/cell);j<=floor((s.z+r)/cell);j++){
   if(!grid.has(key(i,j)))grid.set(key(i,j),[])
   grid.get(key(i,j)).push(s)
+ }
+}
+// Whether somebody has been there. Houses on the road, odd things and wonders
+// are three lists in the same book.
+export const visited=(p,s)=>!!(s.way?p?.ways:s.small?p?.odd:p?.sights)?.includes(s.id)
+// Where somebody had built before there was a place there, there is no place.
+export function retire(ids){
+ for(const id of ids){
+  const s=siteById.get(id);if(!s||s.gone)continue
+  s.gone=true;for(const [k,list] of grid)if(list.includes(s))grid.set(k,list.filter(o=>o!==s))
  }
 }
 const none=[]
@@ -165,10 +177,15 @@ export function siteCleared(x,z,pad=0,low=false){
   for(const o of s.clear){
    if(low&&o.lawn)continue
    const k=o.path?Math.min(pad,.6):pad
+   if(o.x1!==undefined){const dx=o.x1-o.x0,dz=o.z1-o.z0,t=min(1,max(0,((p.x-o.x0)*dx+(p.z-o.z0)*dz)/(dx*dx+dz*dz||1)));if(hypot(p.x-o.x0-t*dx,p.z-o.z0-t*dz)<o.r+k)return s;continue}
    if(o.w?abs(p.x-o.x)<o.w/2+k&&abs(p.z-o.z)<o.d/2+k:hypot(p.x-o.x,p.z-o.z)<o.r+k)return s
   }
  }
  return null
+}
+// Ground that feet and hoofs have worn bare about a place, in strokes.
+export function* trodden(x,z,r){
+ for(const s of sites)if(s.dirt&&!s.gone&&hypot(s.x-x,s.z-z)<r*1.42+s.reach)for(const [x0,z0,x1,z1,w] of s.dirt){const a=toWorld(s,x0,z0),b=toWorld(s,x1,z1);yield [a.x,a.z,b.x-a.x,b.z-a.z,w]}
 }
 export const markAt=(s,m)=>({...toWorld(s,m.x,m.z),y:s.y+(m.y||0)})
 export function reachMark(q,s,m,radius=m.reach||2.4){

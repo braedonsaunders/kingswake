@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import {World} from '../server/world.js'
 import {vehicles} from '../tools/testyard-vehicles.mjs'
 import {priceOf} from '../shared/transport.js'
-import {rails} from '../shared/roads.js'
+import {stock,offer} from '../shared/dealers.js'
 import {driver} from './driver.mjs'
 import {distance} from '../shared/rules.js'
 
@@ -11,11 +11,12 @@ test('the Mac test yard parks five usable vehicles once and preserves ordinary p
  const world=new World(),p=world.add('wayfarer','Wayfarer'),{w}=world,land=w.province
  const camp={id:++w.serial,name:'Bear Landing',owner:p.id,x:-19640,z:-775}
  land.holds=[camp]
- const rail=rails.find(q=>q.kind==='horse'&&priceOf(q))
+ const rail=offer(land,stock.find(q=>q.kind==='horse'&&q.dealer))
  p.first={s:3};p.gold=priceOf(rail)
  p.travel={...rail,y:world.atlas.height(rail.x,rail.z),pitch:0,steps:0}
- world.action(p,{type:'transport',op:'take',id:rail.id})
- const own=land.vehicles[p.travel.ride]
+ world.action(p,{type:'dealer',op:'buy',at:rail.dealer,id:rail.id})
+ const own=land.vehicles[w.serial]
+ p.travel={...own};world.action(p,{type:'transport',op:'take',id:own.id});assert.equal(p.travel.ride,own.id)
  assert.equal(own.kind,'horse');assert.equal(p.gold,0)
  world.action(p,{type:'transport',op:'stop'})
  assert(!p.travel.ride)
@@ -26,7 +27,9 @@ test('the Mac test yard parks five usable vehicles once and preserves ordinary p
   assert(v.owner===p.id&&distance(camp,v)<=120)
   assert(v.kind==='plane'?world.atlas.water(v.x,v.z):v.y>.24)
  }
+ land.trunks={[ids[0]]:{goods:{wood:4}}}
  assert.deepEqual(vehicles(world,p,row),ids)
+ assert.equal(land.trunks[ids[0]].goods.wood,4)
  assert.equal(w.serial,serial)
  assert.equal(Object.keys(land.vehicles).length,6)
  assert.equal(land.vehicles[own.id],own)

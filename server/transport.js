@@ -1,6 +1,9 @@
 import {moor,restFloats,tied,water} from '../shared/floatplane.js'
 import {inTheWay} from '../shared/flying.js'
-import {priceOf,stockAt,clamp,vehicle,closeTo,travelSeat,ahead,fitsOnLand} from '../shared/transport.js'
+import {stockAt,clamp,vehicle,closeTo,travelSeat,ahead,fitsOnLand} from '../shared/transport.js'
+import {restockYards,clearWalkers} from './dealers.js'
+import {roadBlocked} from '../shared/roads.js'
+import {crowded} from '../shared/bodies.js'
 import {pay} from './goods.js'
 import {bearingIce} from '../shared/ice.js'
 import {townAt,walkable,nearbyGround,pierLanding} from '../shared/lakeside.js'
@@ -23,7 +26,7 @@ function denied(world,v,a){
   if(a.y<-1.2||a.y>480)return 'height'
   return inTheWay(chart,land,a.x,a.z,Math.max(a.y,.06),.1)===2&&inTheWay(chart,land,v.x,v.z,Math.max(v.y,.06),.1)!==2?'way':''
  }
- const from={x:a.x,y:a.y+.3,z:a.z},g=nearbyGround(chart,from,a.x,a.z,land),at={x:a.x,y:g,z:a.z}
+ const from={x:a.x,y:a.y+.3,z:a.z,ride:v.id},g=nearbyGround(chart,from,a.x,a.z,land),at={x:v.x,y:g,z:v.z,ride:v.id}
  if(a.y<g-.9||a.y>g+9)return 'height'
  return !walkable(chart,at,a.x,a.z,land,false)||at.swim||at.wade>.85?'way':''
 }
@@ -34,6 +37,18 @@ function move(world,p,v,a){
  if(d>.004||Math.abs(a.y-v.y)>.2){const why=denied(world,v,a);if(why){
   // Somebody who is already stuck may always get out.
   if(!denied(world,v,v))return put(world,p,v,why)}}
+ if(d>.004||a.yaw!==v.yaw){
+  const to={...v,x:a.x,y:a.y,z:a.z,yaw:a.yaw,air:v.kind==='plane'&&a.air===true}
+  // A single report can span a rail or a parked horse.
+  if(!to.air){
+   const steps=Math.max(1,Math.ceil(d/.3)),was=roadBlocked(v.x,v.z,v.y)
+   for(let i=1;i<=steps;i++){
+    const t=i/steps,q=i===steps?to:{x:v.x+(a.x-v.x)*t,y:v.y+(a.y-v.y)*t,z:v.z+(a.z-v.z)*t,yaw:a.yaw}
+    if(!was&&roadBlocked(q.x,q.z,q.y)||crowded(world.w.province,v,q))return put(world,p,v,'way')
+   }
+  }
+  if(!clearWalkers(world,v,to))return put(world,p,v,'way')
+ }
  m.spend(d)
  const num=(k,lo,hi)=>Number.isFinite(a[k])?n3(clamp(a[k],lo,hi)):0
  const was=v.air;Object.assign(v,{x:n3(a.x),y:n3(a.y),z:n3(a.z),yaw:n3(Math.atan2(Math.sin(a.yaw),Math.cos(a.yaw))),v:n2(clamp(a.v,-12,64)),turn:num('turn',-4,4),steer:num('steer',-1,1),pitch:num('pitch',-1,1),roll:num('roll',-1,1)})
@@ -122,13 +137,12 @@ export function transportAction(world,p,a){
  if(v){
   if(v.owner!==p.id||!closeTo(q,v)||(v.kind==='plane'?!tied(v):wet))return
  }else{
-  const item=stockAt(w,q,3.75,world.atlas).find(o=>o.id===a.id)
+  const item=stockAt(w,q,5.2).find(o=>o.id===a.id&&o.find)
   if(!item)return alert(world,p,'This one is no longer here.')
   if(wet&&item.kind!=='plane')return
-  const cost=priceOf(item)
-  v=vehicle(w.serial+1,item.kind,p.id,{...item,y:world.atlas.height(item.x,item.z)})
-  if(!closeTo(q,v)||(v.kind==='plane'?!world.atlas.water(v.x,v.z):!fitsOnLand(world.atlas,land,v,v,true)))return alert(world,p,'The way is blocked.')
-  if(cost&&!pay(p,{gold:cost}))return alert(world,p,'You need '+cost+' crowns.')
+  v=vehicle(w.serial+1,item.kind,p.id,item)
+  Object.assign(v,{name:item.name,...(item.look?{look:item.look}:{})})
+  if(!closeTo(q,v)||(v.kind==='plane'?!world.atlas.water(v.x,v.z):!fitsOnLand(world.atlas,land,{...v,id:item.id},v,true)))return alert(world,p,'The way is blocked.')
   list[++w.serial]=v
   ;(land.sold??={})[item.id]=w.time+1800
  }
@@ -141,6 +155,7 @@ export function parkRide(world,p){
 }
 // Whoever falls silent at the reins stands still for everybody else.
 export function tickTransport(world){
+ restockYards(world)
  const land=world.w.province
  for(const p of world.active.values()){
   const v=land.vehicles?.[p.travel?.ride]

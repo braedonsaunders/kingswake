@@ -43,6 +43,7 @@ export function makeSites(scene,chart,g,quality){
   palette.lit.emissive.setRGB(...[2.9,2.35,1.7].map(v=>v*(1-.95*(g.day??1))))
   const lit=[]
   for(const s of sites){
+   if(s.gone)continue
    const d=Math.hypot(s.x-x,s.z-z),far=range(s)
    let entry=live.get(s)
    if(d>far){
@@ -92,7 +93,7 @@ export function makeSites(scene,chart,g,quality){
   const deep=q.swim&&q.depth>.3,night=isNight(g.w?.time??g.clock)
   let best,score=9
   for(const s of sites){
-   if(Math.abs(s.x-q.x)>s.r+4||Math.abs(s.z-q.z)>s.r+4)continue
+   if(s.gone||Math.abs(s.x-q.x)>s.r+4||Math.abs(s.z-q.z)>s.r+4)continue
    for(const m of s.marks){
     if(absent(g.w,s.id+'.'+m.id))continue
     if(!!m.deep!==!!deep||!reachMark(q,s,m))continue

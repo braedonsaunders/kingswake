@@ -1,0 +1,116 @@
+// Talking to whoever sells horses, motors and the flying boat: what stands in
+// the yard, what one's own would fetch, and having it brought here.
+import {Color} from 'three'
+import {dealerById,vacant,offer,coats,paints,bayById} from '../shared/dealers.js'
+import {siteById,toLocal} from '../shared/sites.js'
+import {machines,worth} from '../shared/transport.js'
+import {absent} from '../shared/citizens.js'
+const {hypot,atan2,sin,cos,abs,PI,min,max}=Math
+const takes={livery:['horse','buggy','carriage'],motor:['car'],hangar:['plane']}
+const he=o=>o.kind==='horse'?/mare/.test(o.title)?'She':'He':'It'
+const the=name=>name.replace(/^The /,'the ')
+export const called=v=>v.name||machines[v.kind].name
+export function makeDealers(g,{send,note}){
+ const land=()=>g.w.province,bays=d=>d.bays.filter(b=>!vacant(land(),b)).map(b=>offer(land(),b))
+ const mine=()=>Object.values(land().vehicles||{}).filter(v=>v.owner===g.p.id&&v.id!==g.walker?.ride&&!g.players.some(p=>p.travel?.ride===v.id))
+ const page=(site,mark,text,choices,pick,end='Not today')=>g.converse(site,{id:mark.id,face:mark.face,talk:{name:mark.talk.name,nodes:{page:{text,choices,leave:end}}},pick(c){pick(c);return true}},'page')
+ const back=(site,mark)=>g.converse(site,mark)
+ const far=v=>{const d=hypot(v.x-g.walker.x,v.z-g.walker.z);return d<1000?Math.round(d/10)*10+' m away':(d/1000).toFixed(1)+' km away'}
+ function stock(site,mark){
+  const d=dealerById.get(site.id),list=bays(d)
+  const text=!list.length?'“You have cleaned me out. Come back in half an hour. Something always turns up.”':
+   d.kind==='livery'?(list.length===1?'“This is the last one.”':'“These are the ones that will let you.”')+' You walk down the row together, and are looked at.':
+   d.kind==='motor'?'“They all go. They all stop. It is a question of <i>where</i>.”':'“It is the only one there is, so you will not need long to choose.”'
+  page(site,mark,text,[...list.map(o=>({say:'<b>'+o.name+'</b>'+(o.title?'  ·  '+o.title:o.kind==='horse'?'':'  ·  '+machines[o.kind].name.toLowerCase()),extra:o.say,cost:{gold:o.cost},buy:o})),{say:'Something else.',other:true}],c=>{
+   if(c.other)return back(site,mark)
+   send('dealer',{op:'buy',at:d.id,id:c.buy.id,name:c.buy.name})
+  })
+ }
+ function fetch(site,mark){
+  const d=dealerById.get(site.id),list=mine().filter(v=>(v.kind==='plane')===(d.kind==='hangar')&&hypot(v.x-d.x,v.z-d.z)>d.r+8).sort((a,b)=>hypot(b.x-d.x,b.z-d.z)-hypot(a.x-d.x,a.z-d.z)).slice(0,6)
+  if(!list.length)return page(site,mark,'“It is <i>here</i>,” you are told, kindly. “You are looking at it.”',[{say:'So it is.',other:true}],()=>back(site,mark),'Take your leave')
+  page(site,mark,'“Somebody can have it at the '+(d.kind==='hangar'?'jetty':'gate')+' before you have finished your sentence. Three crowns, and I do not ask how it got there.”',[...list.map(v=>({say:'<b>'+called(v)+'</b>',extra:far(v),cost:{gold:3},v:v.id})),{say:'Leave it where it is.',other:true}],c=>c.other?back(site,mark):send('dealer',{op:'fetch',at:d.id,id:c.v}))
+ }
+ function sell(site,mark){
+  const d=dealerById.get(site.id),kinds=takes[d.kind],list=mine().filter(v=>kinds.includes(v.kind)&&hypot(v.x-d.x,v.z-d.z)<d.r+14)
+  if(!list.length)return page(site,mark,'“I would have to see it. Bring it into the yard, and I will tell you what is wrong with it.”'+(d.kind==='motor'?' She means a roadster. Nobody here will take a horse.'.replace('She means',d.who.startsWith('Nan')?'She means':'He means'):''),[{say:'I will bring it.',other:true}],()=>back(site,mark),'Take your leave')
+  page(site,mark,'It is walked round, twice, and sighed at.',[...list.map(v=>({say:'<b>'+called(v)+'</b>  ·  for '+worth[v.kind]+' crowns',extra:'You will not get it back for that.',v:v.id})),{say:'I will keep it.',other:true}],c=>c.other?back(site,mark):send('dealer',{op:'sell',at:d.id,id:c.v}))
+ }
+ for(const [k,f] of Object.entries({stock,fetch,sell}))(g.acts??={})[k]=(site,mark)=>{f(site,mark);return true}
+ const open=d=>{
+  const site=siteById.get(d.id),mark=site.marks[0]
+  if(absent(g.w,site.id+'.keeper'))return note('Nobody is here to sell it.')
+  stock(site,mark)
+ }
+ return {
+  // Whatever is for sale and being looked at.
+  at(){
+   const q=g.walker;if(!q||q.swim)return null
+   let best,score=1
+   for(const d of dealerById.values()){
+    if(abs(d.x-q.x)>30||abs(d.z-q.z)>30||siteById.get(d.id)?.gone)continue
+    for(const o of bays(d)){
+     const r=hypot(o.x-q.x,o.z-q.z),turn=abs(atan2(sin(atan2(o.x-q.x,q.z-o.z)-q.yaw),cos(atan2(o.x-q.x,q.z-o.z)-q.yaw))),reach=o.kind==='plane'?5.4:o.kind==='horse'?3.6:4.2
+     if(r>reach||turn>.8)continue
+     const v=r/reach*.5+turn*.5;if(v<score){score=v;best={o,d}}
+    }
+   }
+   return best&&{at:best.o,text:'<b>'+best.o.name+'</b>  ·  '+(best.o.title?best.o.title+'  ·  ':'')+best.o.cost+' crowns',go:()=>open(best.d)}
+  },
+  event(m){
+   const site=siteById.get(m.at),mark=site?.marks[0];if(!mark)return
+   const o={kind:m.kind,title:bayById(m.id)?.title||''}
+   g.sound?.play(m.op==='bought'?'coin':m.op==='sold'?'coin':'page',.8)
+   if(m.op==='bought'){
+    const plane=m.kind==='plane',horse=m.kind==='horse'
+    page(site,mark,plane?'The money goes into the tool box, under the letter. “She is tied with <b>one</b> rope,” says Cordelia. “Take it off <i>before</i>.”':horse?'“That is that, then.” A rope is put into your hand, and taken back, because there is a way of doing it. “<b>'+m.name+' will be at the gate.</b> Talk to them. It is only manners.”':'You shake hands on it. “<b>It will be at the gate.</b> Do look at the road now and then.”',[],()=>{},'Thank you')
+    note(m.name+(plane?' is at the end of the jetty':' is waiting by the yard gate')+'  ·  −'+m.cost+' crowns')
+   }else{g.resume();note(m.op==='sold'?'Sold '+the(m.name)+'  ·  +'+m.cost+' crowns':called(m)+(m.kind==='plane'?' is at the end of the jetty':' is waiting by the yard gate')+'  ·  −'+m.cost+' crowns')}
+  }
+ }
+}
+// The way out of a stall or a garage to the gate, as it is led.
+export function wayOut(id,v){
+ const bay=bayById(id),d=bay&&dealerById.get(bay.dealer),s=d&&siteById.get(d.id);if(!s||v.kind==='plane')return null
+ const a=toLocal(s,bay.x,bay.z),b=toLocal(s,v.x,v.z),at=(x,z)=>({x:s.x+s.c*x+s.n*z,z:s.z-s.n*x+s.c*z})
+ const mid=v.kind==='horse'?[[-3.4,a.z],[-3.4,2.6]]:[[a.x,3.4]]
+ return [{x:bay.x,z:bay.z},...mid.map(p=>at(...p)),{x:at(b.x,b.z).x,z:at(b.x,b.z).z}]
+}
+// Everybody's own colour. A coat keeps the light and dark of the hide, and any
+// white on the face; paint goes on wherever the maker had put his green.
+export function coated(from,coat){
+ const c=from.clone(),[hide,mane]=coats[coat],{onBeforeCompile:before,customProgramCacheKey:key}=from
+ c.defines={...from.defines}
+ c.onBeforeCompile=s=>{before.call(c,s);s.uniforms.kwHide={value:new Color(...hide)};s.uniforms.kwMane={value:new Color(...mane)}
+  s.fragmentShader='uniform vec3 kwHide,kwMane;\n'+s.fragmentShader.replace('#include <map_fragment>','#include <map_fragment>\n{float l=dot(diffuseColor.rgb,vec3(.3,.59,.11));vec3 k=mix(kwMane*(.55+l*22.),kwHide*(.35+.65*l/.13),smoothstep(.018,.075,l));diffuseColor.rgb=mix(min(k,vec3(.92)),diffuseColor.rgb,smoothstep(.34,.6,l));}')}
+ c.customProgramCacheKey=()=>key.call(from)+' coat';return c
+}
+const washed=new Map(),painted=new Map()
+export function dressUp(m,v){
+ const look=v.look;if(!look)return
+ if(look.coat&&look.coat!=='bay'&&coats[look.coat])m.root.traverse(o=>{
+  if(!o.isSkinnedMesh||!/horse/i.test(o.material.name))return
+  const key=o.material.uuid+look.coat;let c=washed.get(key)
+  if(!c)washed.set(key,c=coated(o.material,look.coat))
+  o.material=c
+ })
+}
+// Body paint is part of the roadster texture. Keep the brass and leather.
+export function paintCar(root,paint){
+ if(!paint||paint==='green'||paints[paint]===undefined)return
+ root.traverse(o=>{
+  if(!o.isMesh||o.material.name!=='body')return
+  const key=o.material.uuid+paint
+  if(!painted.has(key)){
+   const m=o.material.clone(),colour=new Color(paints[paint])
+   m.onBeforeCompile=s=>{
+    s.uniforms.kwPaint={value:colour}
+    s.fragmentShader='uniform vec3 kwPaint;\n'+s.fragmentShader.replace('#include <map_fragment>',`#include <map_fragment>
+     {vec3 c=diffuseColor.rgb;float mask=smoothstep(.003,.019,min(c.g,c.b)-c.r);
+      diffuseColor.rgb=mix(c,kwPaint*clamp(c.g/.06,.2,1.8),mask);}`)
+   }
+   painted.set(key,m)
+  }
+  o.material=painted.get(key)
+ })
+}
