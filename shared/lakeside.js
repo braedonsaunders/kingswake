@@ -286,10 +286,12 @@ export function walkable(chart,p,x,z,w){
  if(siteOver(x,z,under+Math.min(.62,head*.5),under+head)&&!siteOver(p.x,p.z,p.y+Math.min(.62,head*.5),p.y+head))return false
  // A pond, or a river above the lake, has a level of its own.
  const lake=y<-.01&&chart.water(x,z),pool=lake?null:chart.still?.(x,z)??null
- const level=pool??0,wet=lake||pool!==null&&y<pool-.01,low=(h,top)=>chart.map.size&&(chart.solid(x,h+top,z)||chart.solid(x,h+Math.min(.77,top*.65),z))
+ const level=pool??0,wet=lake||pool!==null&&y<pool-.01,low=(h,top)=>chart.map.size&&(chart.solid(x,h+top,z)||chart.solid(x,h+Math.min(.77,top*.8),z))
  // Where the roof is too low to stand up under, one goes on swimming.
  const swims=wet&&(y<level-(p.swim?p.depth>.08?.75:standAt:afloatAt)||y<level-.59&&low(y,1.64))
- if(swims?low(Math.max(level-.59-(p.depth||0),y),1):low(y,head-.08))return false
+ // When leaving water, check the height we will have on the next step.
+ // A swimmer who can fit beneath a lip may not be able to stand there.
+ if(swims?low(Math.max(level-.59-(p.depth||0),y),1):low(y,stature(p)-.08))return false
  if(w){
   const q={x,y,z,posture:posture(p)}
   if(campObstacle(w,q,chart)&&!campObstacle(w,p,chart))return false
