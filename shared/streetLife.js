@@ -54,7 +54,7 @@ export function* streetPlan(d,{outfit=blank,size=k=>propSize[k]||[.6,.5,.6],high
  const deal=dealer(rnd),dress=as=>outfit(as,rnd),hands=['docker','sailor','deckhand','smith'],lowest=min(d.high-8,d.back-14),long=d.street<-60
  let n=0
  for(let z=d.tip;z>lowest;z-=1.5){for(let x=-24;x<=24;x+=1.5){if(map.at(round(x/cell),round(z/cell)))open.push([x,z])}if(++n%2===0)yield}
- const hub=map.near(0,(d.street+d.back)/2,6),home=hub&&{x:hub.i*cell,z:hub.j*cell},list=[],goods=[],bodies=[],pots=[]
+ const hub=map.near(...(d.square?.hub||[0,(d.street+d.back)/2]),6),home=hub&&{x:hub.i*cell,z:hub.j*cell},list=[],goods=[],bodies=[],pots=[]
  if(!home)return {list,goods,bodies,pots}
  const doors=ok.filter(p=>p.act==='knock'),area=open.length*2.25
  const want=min(long?46:17,round(area/(long?62:72))+3),kind=order[d.port.kind]||order.any

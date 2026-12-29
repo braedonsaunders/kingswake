@@ -1,3 +1,4 @@
+import {ward} from './wards.js'
 // Harbour plans, in metres. The same survey drives the meshes, the server's
 // footsteps, forest clearance and the three people a visitor can speak to.
 // The origin is the landing rock. +Z looks out to the lake, +X along the quay.
@@ -140,7 +141,7 @@ export function survey(chart,port,bare=false){
  }
  function lot(type,x,z,y,w,d,a=0,options={},collision=true){
   const item={type,x,z,y,w,d,a,seed:floor(random()*4294967296),...options}
-  if(type==='house'&&options.use==='inn'&&!a){
+  if(type==='house'&&options.use==='inn'&&!a&&z>-5){
    const X=w/2,Z=d/2,door=2.31,wing=X-door/2
    // In half the towns the bar is on the other side.
    const f=turned.has(port.id)?-1:1
@@ -201,6 +202,7 @@ export function survey(chart,port,bare=false){
   }
  }
  const street=-23-bridge,back=street-length
+ const wardPlan=ward(id,street,back,r,side)
  const rise=capital?23:fort?14:kind==='abbey'?16:9
  const high=back-rise,depth=capital?51:fort?32:kind==='abbey'?28:23
  const width=capital?41:fort?24:kind==='abbey'?21:kind==='glass'||kind==='forge'?20:kind==='market'?19:17
@@ -266,7 +268,8 @@ export function survey(chart,port,bare=false){
 
  const style=fort||capital?'castle':rustic||kind==='haven'?'timber':kind==='abbey'?'chapel':'guild'
  const gateW=style==='castle'?15:style==='timber'?9:11
- gate(0,-1,quay,gateW,style==='castle'?11:style==='timber'?6:8,style)
+ const entry=wardPlan?.gate
+ gate(entry?.[0]||0,entry?.[1]??-1,entry?court:quay,gateW,style==='castle'?11:style==='timber'?6:8,style)
  for(const f of [-1,1]){
   const start=gateW/2+1.2,space=q-start-1.1
   const n=space>19?2:1
@@ -295,11 +298,16 @@ export function survey(chart,port,bare=false){
   for(const f of [-1,1]){
    const w=edge-6
    if(f===side&&!fort){
-    tower(f*(6+w/2),-14,court,min(w*.46,4.4),rustic?10:14+random()*4,kind==='glass'?'lantern':kind==='abbey'?'spire':rustic?'watch':'teeth')
-   }else house(f*(6+w/2),-14,court,12.5,min(w,10),-f*PI/2,stories,fort?'barracks':'hall',{base:quay})
+    const bend=wardPlan?.bend
+    tower(bend?-f*.9:f*(6+w/2),bend?-15:-14,court,bend?3.55:min(w*.46,4.4),rustic?10:14+random()*4,kind==='glass'?'lantern':kind==='abbey'?'spire':rustic?'watch':'teeth')
+   }else{
+    const wide=wardPlan?.strand||wardPlan?.close
+    house(f*(wide?edge-4.6:6+w/2),-14,court,wide?10.7:12.5,wide?7.8:min(w,10),-f*PI/2,stories,fort?'barracks':'hall',{base:quay})
+   }
   }
  }
- deck(timber?'boards':'court',0,2*r,street,back,court)
+ const paving=deck(timber?'boards':'court',0,2*r,street,back,court)
+ if(wardPlan)paving.square=wardPlan
  deck('stairs',0,width*2,back,high,court,top)
  deck('dais',0,2*width,high,high-depth,top)
  if(bridge)gate(0,street-2.1,court,15,capital?16:10,'castle')
@@ -311,9 +319,13 @@ export function survey(chart,port,bare=false){
   for(let i=0;i<n;i++){
    const stride=(length-2)/n,d=min(11,r-square-1)-random()*.65
    const x=f*(square+d*.5+random()*.6),z=street-1-stride*(i+.5)
-   house(x,z,court,stride-1.31,d,-f*PI/2,stories+(random()<.38?1:0),i===0?'shop':i===1?'inn':'house')
-   if((i===0&&f===side||i===n-1&&f!==side||kind==='market'||capital)&&!(bridge&&i===0&&square<14))
-    lot('stall',f*(square-2.15),z,court,3.84,2.12,-f*PI/2,{local:i===0&&f===side,trader:i+(f===side?0:n)+Math.abs(seed)%8})
+   // Keep the draw order. A house seed is also the address in a deed.
+   const h=wardPlan?.row(f,i,n)||{x,z,w:stride-1.31,d,a:-f*PI/2}
+   house(h.x,h.z,court,h.w,h.d,h.a,stories+(random()<.38?1:0),i===0?'shop':i===1?'inn':'house')
+   if((i===0&&f===side||i===n-1&&f!==side||kind==='market'||capital)&&!(bridge&&i===0&&square<14)){
+    const t=wardPlan?.stall(f,i,n)||{x:f*(square-2.15),z,a:-f*PI/2}
+    lot('stall',t.x,t.z,court,3.84,2.12,t.a,{local:i===0&&f===side,trader:i+(f===side?0:n)+Math.abs(seed)%8})
+   }
   }
   if(fort||capital){
    const wallX=r-1.6
@@ -323,7 +335,10 @@ export function survey(chart,port,bare=false){
    const span=r-square-12.7
    if(span>3&&!capital)for(let j=0;j<2;j++){
     const stride=(length-4)/2
-    house(f*(square+12+span*.47),street-2-(j+.5)*stride,court,stride-2,min(span-1,12),f*PI/2,stories,'barracks')
+    if(wardPlan?.close){
+     const bay=(length-18)/2
+     house(f*(r-5.8),street-9-(j+.5)*bay,court,bay-.64,min(span-1,5.2),-f*PI/2,stories,'barracks')
+    }else house(f*(square+12+span*.47),street-2-(j+.5)*stride,court,stride-2,min(span-1,12),f*PI/2,stories,'barracks')
    }
   }
   if(capital){
@@ -334,16 +349,24 @@ export function survey(chart,port,bare=false){
    }
   }
   if(square>12){
-   lot('cart',f*8.1,back+5.5,court,2.13,4.23,.17*f)
-   lot('planter',f*8.85,street-9,court,2.23,2.23)
+   const at=wardPlan?.strand?f*(r-3.5):wardPlan?.bend?wardPlan.centre+(f===wardPlan.f?4.45:3.66)*f:f*8.1
+   lot('cart',at,wardPlan?.strand?street-6:wardPlan?.bend?(f===wardPlan.f?back+3.05:street-4):back+5.5,court,2.13,4.23,.17*f)
+   lot('planter',wardPlan?.bend?wardPlan.centre+f*3.7:wardPlan?at:f*8.85,wardPlan?.strand?center+2.4:street-(wardPlan?9.95:9),court,2.23,2.23)
   }
   lot('planter',f*(width-4.35),high-2.61,top,2.85,2.85)
-  fire(f*curb,back+1.15,court)
+  fire(f*curb,wardPlan?.strand?back+5:back+1.15,court)
   fire(f*curb,high-1.15,top)
  }
- lot('lamp',-side*(square-2.39),center+1.26,court,.21,.21)
- lot('well',side*(square-4.52),center-1.7,court,3.05,3.05,0,{fountain:capital||kind==='abbey'||kind==='market'})
- lot('garland',0,center+length*.24,court,square*2+.8,0,0,{},false)
+ const [wx,wz]=wardPlan?.well||[side*(square-4.52),center-1.7]
+ const axis=wardPlan?.centre||0
+ lot('lamp',wardPlan?axis+side*(wardPlan.green?1.9:4.85):-side*(square-2.39),center+1.26,court,.21,.21)
+ lot('well',wx,wz,court,3.05,3.05,0,{fountain:capital||kind==='abbey'||kind==='market'})
+ // The crosswalk is supported by the first pair of gables. At Ash it
+ // links the two ends of the fish market, over the rear arch.
+ const garland=lot('garland',axis,id==='ash'?back+5.3:center+length*.24,court,
+  wardPlan?.close?21.8:wardPlan?.bend?22:wardPlan?16:square*2+.8,0,0,{},false)
+ if(id==='salt')for(const f of [-1,1])for(const j of [-1,0,1])plot(f*13.4,center+j*length*.29+.81,.32,.32,true)
+ if(wardPlan?.green)for(const f of [-1,1])plot(axis+f*(garland.w/2+.34),garland.z,.32,.32,true)
  const civicX=width-(capital?3:1)
  const baseZ=high-depth/2-2.5
  // Describe the actual wings, including inset front doors and round towers.
@@ -418,19 +441,32 @@ export function survey(chart,port,bare=false){
   }
  }
  contact('court',great.x+great.post[0],baseZ+great.post[1],PI-Math.sign(great.post[0])*.12)
- contact('local',-side*4.35,street-7,side*PI*.46)
+ const localX=wardPlan?.strand?-side*8:axis-side*4.35
+ contact('local',localX,street-7,side*PI*.46)
  path('settler',[.66,tip-9],[.66,5],[1.9,4])
- path('guard',[-2.1,3.48],[2.1,3.48],[2.1,street-5])
+ if(wardPlan)path('guard',[-2.1,3.48],[0,3.48],...wardPlan.through.slice(0,-2))
+ else path('guard',[-2.1,3.48],[2.1,3.48],[2.1,street-5])
  path('smith',[-q+7,3.6],[q-7,3.6])
- path('merchant',[1.25,street-8],[1.25,back+2.5],[-1.7,back+2.5],[-1.7,center])
- path('settler',[-side*4.22,back+3.51],[-side*4.22,street-9])
+ if(wardPlan){
+  path('merchant',...wardPlan.walk(1))
+  path('settler',...wardPlan.walk(-1))
+ }else{
+  path('merchant',[1.25,street-8],[1.25,back+2.5],[-1.7,back+2.5],[-1.7,center])
+  path('settler',[-side*4.22,back+3.51],[-side*4.22,street-9])
+ }
  path('guard',[-2.2,back+1],[-2.2,high-2.9])
  if(bridge)path('merchant',[-1.1,-5],[-1.1,street])
  path('settler',[-1.35,tip-16],[-1.35,2.9],[side*8.9,3.17])
  path('merchant',[side*(q-8),4.47],[side*8.21,4.39])
- path('smith',[side*3.24,center+3.55],[side*2.91,street-5.8])
- path('settler',[-side*3.23,back+4.6],[-side*3.23,center],[-side*2.91,street-7])
- path('merchant',[-side*1.3,street-3],[-side*1.38,3.3])
+ if(wardPlan){
+  path('smith',...wardPlan.walk(side).reverse())
+  path('settler',...wardPlan.walk(-side).reverse())
+  path('merchant',...wardPlan.through.slice(0,-3).reverse(),[0,3.3])
+ }else{
+  path('smith',[side*3.24,center+3.55],[side*2.91,street-5.8])
+  path('settler',[-side*3.23,back+4.6],[-side*3.23,center],[-side*2.91,street-7])
+  path('merchant',[-side*1.3,street-3],[-side*1.38,3.3])
+ }
  if(capital){
   for(let j=0;j<3;j++){
    path('guard',[3,-11-j*53],[3,-59-j*53])
@@ -519,17 +555,18 @@ export function survey(chart,port,bare=false){
  // Two boards and a post, where everybody has to walk past them. They stand
  // clear of doors, stalls and every line that anybody takes across the square.
  const boards=(()=>{
-  const away=(x,z)=>{let d=9;for(const {points} of paths)for(let i=1;i<points.length;i++){
+  const routes=wardPlan?[...paths,{points:wardPlan.through}]:paths
+  const away=(x,z)=>{let d=9;for(const {points} of routes)for(let i=1;i<points.length;i++){
    const [ax,az]=points[i-1],[bx,bz]=points[i],l=(bx-ax)**2+(bz-az)**2,t=l?min(1,max(0,((x-ax)*(bx-ax)+(z-az)*(bz-az))/l)):0
    d=min(d,hypot(ax+(bx-ax)*t-x,az+(bz-az)*t-z))
   }return d}
   let best=null
-  for(let z=street-2.6;z>back+2.4;z-=.7)for(let x=-square+2.6;x<square-2.5;x+=.7){
+  for(let z=street-2.6;z>back+2.4;z-=.7)for(let x=axis-square+2.6;x<axis+square-2.5;x+=.7){
    if(abs(x)<2.7||away(x,z)<1.7)continue
    const list=cells.get(key(x,z))
    if(list?.some(p=>p.solid&&inside(p,x,z,1.95)))continue
    if(npc.some(n=>{const q=local(n.x,n.z);return hypot(q.x-x,q.z-z)<3.4}))continue
-   const score=hypot(x-side*3.6,(z-center-4)*.7)
+   const score=hypot(x-axis-side*3.6,(z-center-4)*.7)
    if(!best||score<best.score)best={x,z,score}
   }
   if(!best)return null
@@ -602,7 +639,7 @@ export function survey(chart,port,bare=false){
   plot(x,z,11.9,9.8,true)
   pens.push({kind,id:id+'.'+kind,...world(x,z),y:level(x,z+5.72),a:-yaw,platform})
  }
- return {pens,slip,yard,port,great,seed,yaw,world,local,level,height,spawn,npc,emissary,ground,boards,finger,front,walks,paved,
+ return {square:wardPlan,pens,slip,yard,port,great,seed,yaw,world,local,level,height,spawn,npc,emissary,ground,boards,finger,front,walks,paved,
   blocked:(x,z)=>test(x,z,true),reserved:(x,z)=>test(x,z,false),
   lots,decks,piers,boats,paths,lanes,side,q,r,street,back,high,tip,quay,court,top,landmark}
 }

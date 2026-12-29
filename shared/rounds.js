@@ -110,7 +110,7 @@ export function rounds(d){
  let r=known.get(d);if(r)return r
  const map=ground(d),{list,mid}=reasons(d,map),who=[],plans=new Map()
  // Which of them can be walked to at all, from the middle of the street.
- const hub=map.near(0,(d.street+d.back)/2,6)
+ const hub=map.near(...(d.square?.hub||[0,(d.street+d.back)/2]),6)
  const home=hub&&{x:hub.i*cell,z:hub.j*cell},ok=home?list.filter(p=>way(map,home,p)):[]
  const talk=home?mid.filter(p=>way(map,home,p)):[]
  for(const [k,path] of d.paths.entries()){

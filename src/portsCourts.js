@@ -31,7 +31,12 @@ function carpets(b,w,d,l){
 function feasting(b,l,d){
  for(let i=0;i<3;i++){
   const z=(i-1)*d*.29
-  const n=24,width=l.port.id==='crown'?18.3:13.4
+  const n=24,width=13.4
+  for(const f of sides){
+   b.round('oak',honey,f*width,0,z+.81,.16,10.85,.13,8)
+   b.beam('oak',oak,[f*width,9.97,z],[f*width,10.5,z+1.62],.19)
+   b.beam('oak',oak,[f*width,7.9,z+.81],[f*(width-1.5),9.16,z+.81],.14)
+  }
   for(let j=0;j<n;j++){
    const point=(j,x)=>[width*(j*2/n-1),10-3.14*sin(PI*j/n)+.5*x,z+x*1.62]
    const c=(j+i)%3?l.dye:lime
@@ -47,9 +52,42 @@ function feasting(b,l,d){
  }
 }
 
+// Four worn paths between grass and curb, cut into the same mesh as the
+// paving. The well remains accessible from every direction.
+function common(b,r,id){
+ const n=id==='pine'?16:id==='oak'?24:20
+ for(let i=0;i<n;i++){
+  const a=i*tau/n,v=(i+1)*tau/n
+  const tile=(lo,hi,hue,mat='plain')=>{
+   const p=(t,u)=>[sin(t)*u,.037,cos(t)*u]
+   b.face(mat,hue,p(a,hi),p(v,hi),p(v,lo),p(a,lo))
+  }
+  tile(r,r+.26,i%2?0x97866a:0xb2a587,'pave')
+  if(i%(n/4)===0||i%(n/4)===n/4-1)continue
+  tile(2.2,r,0x718445,'moss')
+  // Seed heads and clumps of short grass on the verge.
+  for(let j=0;j<16;j++){
+   const t=a+(v-a)*((j*.618)%1),u=2.36+(r-2.55)*((j*.766+i*.43)%1)
+   const x=sin(t)*u,z=cos(t)*u,h=.09+.115*((j*.657)%1)
+   for(const f of sides)b.face('plain',j%2?0x899545:0x556533,
+    [x-.07,.04,z-f*.045],[x+.07,.04,z+f*.045],[x+f*.08,h,z+.025])
+  }
+ }
+}
 export function square(b,p,l,stage){
  const {w,d,type}=p,{id,kind}=l.port
  if(stage!==1)return
+ const plan=p.square
+ if(plan?.green){common(b.at(plan.centre,0,0),plan.radius,id);return}
+ if(plan?.bend){
+  inlay(b.at(plan.centre,0,1.1),3.27,kind==='abbey'?16:8,l.dye,lime)
+  return
+ }
+ if(plan?.strand){
+  for(const f of sides)b.box('pave',granite,0,.008,f*2,w-.8,.012,.24)
+  if(id==='salt')feasting(b,l,d)
+  return
+ }
  if(type==='bridge'&&w>8){
   const point=(x,t)=>[x,(p.end-p.y)*t+.012,d*(.5-t)]
   for(const f of sides){
@@ -80,7 +118,6 @@ export function square(b,p,l,stage){
   }else if(kind==='forge'){
    inlay(b,2.74,12,0x99401e,0x805136)
   }else inlay(b,2.8,8,l.trim,0xb49059)
-  if(id==='salt')feasting(b,l,d)
  }
  if(type==='stairs'&&p.front<-20&&(kind==='abbey'||kind==='fort'||id==='crown')){
   const y=p.end-p.y

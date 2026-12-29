@@ -269,10 +269,10 @@ function station(w,d){
  const s=d.side
  const beats=[
   [[s*.93,d.tip-10], [s*.93,9]],
-  [[-1.9,3.6],[1.85,3.6],[1.85,d.street-5]],
+  d.square?d.paths[1].points:[[-1.9,3.6],[1.85,3.6],[1.85,d.street-5]],
   [[-1.7,d.back+3.5],[-1.7,d.high-2.8]]
  ]
- if(kind==='fort'||kind==='capital')beats.push([[s*3.3,d.street-6],[s*3.3,d.back+5]])
+ if(kind==='fort'||kind==='capital')beats.push(d.square?d.square.walk(s):[[s*3.3,d.street-6],[s*3.3,d.back+5]])
  if(kind==='capital')for(let i=0;i<3;i++)beats.push([[2.9,-12-i*53],[2.9,-58-i*53]])
  const guards=beats.map((route,i)=>{
   const path=route.map(([x,z])=>({...d.world(x,z),y:d.level(x,z)}))

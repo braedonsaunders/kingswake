@@ -1,0 +1,74 @@
+// Local metres on the existing stone shelves. These choices are permanent.
+// Wide, low headlands trade along the shore. On steep sites the way up
+// passes round the downhill bastion and opens into a market on one side.
+// The signed distances are measured from the centre of the landing.
+const plans={
+ west:['avenue'],crown:['avenue'],rook:['avenue'],
+ cairn:['bend',-5.6],kiln:['bend',-5],lamp:['bend',6.3],bell:['bend',4.6],white:['bend',-7],
+ oak:['green',2],veil:['green',-1.6],pine:['green',0],tarn:['green',-2.8],
+ drift:['strand',1.5],ash:['strand',-2],salt:['strand',4],
+ thorn:['close',-1],elm:['close',1],saint:['close',-1]
+}
+export const revision=id=>plans[id]&&plans[id][0]!=='avenue'?1:0
+export function ward(id,street,back,r,side){
+ const [kind,shift=0]=plans[id]||plans.west
+ if(kind==='avenue')return null
+ const z=(street+back)/2,L=street-back,f=Math.sign(shift)||side
+ const bend=kind==='bend',strand=kind==='strand',green=kind==='green',close=kind==='close'
+ const centre=bend||green?shift:0
+ const radius=green?Math.min(5.8,L*.213):0
+ const well=green?[centre,z]:strand?[f*(4.8+Math.abs(shift)*.68),street-6.6]:close?[f*5.65,z-2.3]:[centre-f*3.9,z-1.6]
+ const view=green?[centre+4.3,street-2,centre-2,z-4]:bend?[f*5,street-1.4,centre-f*2,z-5]:
+  strand?[-f*5.6,back+9,f*3,3]:[f*2.1,z+5,-f*4,back-2]
+ // One entrance per ward, including the sight line from the street. The
+ // waterfront leaves the quay open and gates the way to the upper terrace.
+ const gate=strand?[0,back+2.1]:close?[0,street-1.8]:null
+ const approach=bend?[[0,-4.4],[f*5.6,-8.2],[f*6.6,-17],[centre,street-4]]:
+  [[0,-4],[0,street-4]]
+ const fork=green?centre+3.55:bend?centre:strand?-f*1.25:0
+ const through=[...approach,[fork,z+3],[fork,z-3],...(bend?[[centre,back+3.4]]:[]),[0,back+(bend?2.4:3.8)],[0,back-1]]
+ const hub=green?[centre-3.55,z]:[fork,z]
+ const lane=green?3.65:strand?1.15:1.8
+ const walk=sign=>green?[[centre+sign*3.7,street-4],[centre+sign*lane,z],[centre+sign*3.5,back+4]]:
+  [[centre+sign*lane,street-4],[centre+sign*lane,z+2],[centre+sign*lane,z-2],[strand?sign:centre+sign*lane,back+(strand?4:6)]]
+ // Street façades are placed by their doors so that the fronts of the
+ // stalls can follow the very same turn.
+ function row(s,i,n){
+  const step=(L-2)/n,t=(i+.5)/n
+  let x,y=street-1-step*(i+.5),a=-s*Math.PI/2,w=step-1.4,d=8
+  if(strand){
+   // A fish market under one long row of eaves and two projecting ends.
+   const span=r-6.3,pitch=span/n
+   x=s*(6.1+(n-i-.5)*pitch);y=back+4.6
+   w=pitch-1.14;d=7.3;a=0
+   if(!i){y+=2;d+=2.2}
+  }else if(green){
+   // Faceted ring. End gables face across the corners of the green.
+   const tilt=(.5-t)*.94
+   x=centre+s*(radius+8.6-Math.abs(tilt)*4)
+   w=step-3.3;d=6.6
+   // The two sides turn in opposite directions.
+   a=-s*Math.PI/2-s*tilt
+  }else if(bend){
+   const front=centre+s*(8.2+(i%2?1.6:0))+(t-.5)*shift*.78
+   d=Math.min(9.4,r-.8-s*front)
+   x=front+s*d/2
+   if(s===-f&&i===0){x+=f*.51;w-=1.1}
+   if(s===-f&&i===n-1)x=s*Math.max(Math.abs(x),d/2+5.62)
+  }else{
+   // A church close or a drill yard. One side returns across the head.
+   const cross=s===f&&i===n-1
+   if(cross){a=0;x=s*10.65;y=back+4.1;w=10;d=6.8}
+   else{
+    d=7;x=s*(s===f?13.8:11.7)
+    if(s===f){w-=1.55;y+=i*.38}
+   }
+  }
+  return {x,z:y,w,d,a}
+ }
+ function stall(s,i,n){
+  const h=row(s,i,n),distance=h.d*.5+2.5
+  return {x:h.x+Math.sin(h.a)*distance,z:h.z+Math.cos(h.a)*distance,a:h.a}
+ }
+ return {kind,centre,z,f,shift,bend,strand,green,close,radius,well,view,gate,through,hub,walk,row,stall}
+}

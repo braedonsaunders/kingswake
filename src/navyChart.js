@@ -699,6 +699,7 @@ function streets(c,d,sx,sz,scale){
  const ring=(x,z,r,fill,edge)=>{c.beginPath();c.arc(...at(x,z),Math.max(1,r*scale),0,tau);c.fillStyle=fill;c.fill();if(edge){c.strokeStyle=edge;c.stroke()}}
  c.save();c.lineWidth=clamp(scale*.5,.6,1.6);c.lineJoin='round'
  for(const q of d.decks)if(!['slip','knee'].includes(q.type))box({...q,x:q.x,z:(q.front+q.back)/2||q.z},-q.w/2,-(q.front-q.back)/2||-q.d/2,q.w/2,(q.front-q.back)/2||q.d/2,/pier|jetty/.test(q.type)?'#8b6b48':'#b3a78d','#2a211799')
+ if(d.square?.green)ring(d.square.centre,d.square.z,d.square.radius,'#879354','#675633')
  for(const l of d.lots){
   if(l.great){
    for(const [x,z,r] of l.great.towers||[])ring(l.x+x,l.z+z,r*1.15,'#56707a','#1c1712')
@@ -710,7 +711,8 @@ function streets(c,d,sx,sz,scale){
    // The slope that looks away from the light.
    c.globalAlpha=.3;if(long)box(l,-l.w/2,0,l.w/2,l.d/2,'#0c0a08');else box(l,0,-l.d/2,l.w/2,l.d/2,'#0c0a08');c.globalAlpha=1
   }else if(l.type==='tower'||l.type==='well'||l.type==='monument')ring(l.x,l.z,l.type==='tower'?(l.w||5)/2:l.type==='well'?1.3:1.7,l.type==='tower'?'#7b8a8c':'#d8c79c','#1c1712')
-  else if(l.type==='gate'||l.type==='wall')box(l,-l.w/2,-l.d/2,l.w/2,l.d/2,'#a89c80','#1c1712')
+  else if(l.type==='gate')for(const f of [-1,1])box(l,f*l.opening/2,-l.d/2,f*l.w/2,l.d/2,'#a89c80','#1c1712')
+  else if(l.type==='wall')box(l,-l.w/2,-l.d/2,l.w/2,l.d/2,'#a89c80','#1c1712')
   else if(l.type==='stall'||l.type==='cart')box(l,-1.6,-1.1,1.6,1.1,'#c9a24f','#1c171288')
   else if(l.type==='planter')box(l,-(l.w||2)/2,-(l.d||2)/2,(l.w||2)/2,(l.d||2)/2,'#6f8a4c')
  }

@@ -1,0 +1,80 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {loadAtlas} from '../server/atlas.js'
+import {district} from '../shared/streets.js'
+import {vehicle,travelSeat,fitsOnLand} from '../shared/transport.js'
+import {World} from '../server/world.js'
+import {revision} from '../shared/wards.js'
+
+const atlas=loadAtlas(),towns=atlas.ports.map(port=>district(atlas,port))
+const {sin,cos,hypot,PI}=Math
+
+// A visitor can walk on the actual stone and timber, with the same shoulder clearance.
+function streets(d){
+ const queue=[[0,4]],seen=new Set(),points=[]
+ for(let i=0;i<queue.length;i++){
+  const [x,z,y]=queue[i],key=x*4096+z
+  if(seen.has(key)||!d.paved(x,z)||z<d.high-4||z>12)continue
+  const level=d.level(x,z)
+  if(Math.abs(level-y)>.55)continue
+  seen.add(key)
+  const p=d.world(x,z)
+  if(d.blocked(p.x,p.z))continue
+  points.push([x,z])
+  for(const s of [-.5,.5])queue.push([x+s,z,level],[x,z+s,level])
+ }
+ return (x,z,range=1)=>points.some(([a,b])=>hypot(a-x,b-z)<range)
+}
+test('the same houses keep their deed numbers, and West Reach keeps its street',()=>{
+ // Sum of the house seeds in each survey before the move.
+ const deeds={west:67487626897,oak:54928607462,veil:59079992543,thorn:120580832924,cairn:92845010959,elm:92883696840,lamp:67433565494,saint:23679398320,salt:63037614063,kiln:63626289858,rook:113789539251,white:53143896395,crown:315305569370,bell:52557129964,pine:55036168573,tarn:77134790812,drift:63210485834,ash:18445903241}
+ for(const d of towns){
+  assert.equal(d.lots.filter(l=>l.type==='house').reduce((n,l)=>n+l.seed,0),deeds[d.port.id],d.port.id)
+  assert.equal(d.lots.filter(l=>l.room).length,1)
+ }
+ assert.equal(new Set(towns.map(d=>d.square?.kind||'avenue')).size,5)
+ assert.equal(towns.find(d=>d.port.id==='west').square,null)
+})
+for(const d of towns.filter(d=>d.square))test(d.port.name+' has a clear market, watch route and path to the great stair',()=>{
+ const reach=streets(d),miss=[]
+ const check=(what,x,z,r)=>{if(!reach(x,z,r))miss.push(what+' '+x.toFixed(1)+' '+z.toFixed(1))}
+ check('stairs',0,d.high-2)
+ check('board',d.boards.u,d.boards.v+1)
+ check('hub',...d.square.hub)
+ for(const p of d.npc.filter(p=>p.role==='local')){
+  const q=d.local(p.x,p.z);check('resident',q.x,q.z)
+ }
+ for(const l of d.lots){
+  if(l.type==='stall'||l.type==='house'&&l.use!=='outskirts'){
+   const n=l.d/2+.84
+   check(l.type,l.x+sin(l.a)*n,l.z+cos(l.a)*n)
+  }
+  if(l.type==='gate')check('gate',l.x,l.z)
+ }
+ for(const {points} of [...d.paths,{points:d.square.through}])for(let i=1;i<points.length;i++){
+  const [x,z]=points[i-1],[u,v]=points[i],steps=Math.ceil(hypot(x-u,z-v)*6)
+  for(let j=0;j<=steps;j++){
+   const p=d.world(x+(u-x)*j/steps,z+(v-z)*j/steps)
+   assert.ok(!d.blocked(p.x,p.z),JSON.stringify(points))
+  }
+ }
+ assert.deepEqual(miss,[])
+})
+test('an old lake clears new walls once, including carried riders and loot',()=>{
+ const w=new World(),d=towns.find(d=>d.port.id==='cairn'),l=d.lots.find(l=>l.type==='tower'&&l.z===-15)
+ const at={...d.world(l.x,l.z),y:l.y,yaw:0,steps:0},p=w.add('reed','Reed'),m=w.add('pine','Pine')
+ const v=w.w.province
+ p.travel={...at};p.waypoint={...at}
+ v.piles.push({...at,id:99,goods:{wood:8}})
+ v.vehicles[51]=vehicle(51,'car',m.id,at);m.travel=travelSeat(v.vehicles[51])
+ const lake=JSON.parse(JSON.stringify(w.save()))
+ lake.towns.cairn.length=2
+ const after=new World(lake),land=after.w.province,car=land.vehicles[51]
+ for(const q of [after.people.reed.travel,after.people.reed.waypoint,land.piles[0],car,after.people.pine.travel]){
+  assert.ok(!d.blocked(q.x,q.z));assert.ok(hypot(q.x-at.x,q.z-at.z)<12)
+ }
+ assert.ok(fitsOnLand(after.atlas,land,car,{...car},true))
+ assert.equal(land.piles[0].goods.wood,8)
+ assert.equal(after.save().towns.cairn[2],revision('cairn'))
+ assert.deepEqual(new World(after.save()).people.reed.travel,after.people.reed.travel)
+})
