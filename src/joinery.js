@@ -1,3 +1,4 @@
+import {moving} from '../shared/swing.js'
 import {seesDoor} from './fixtureSight.js'
 import {suppliesAt,townHere} from '../shared/goods.js'
 import {mayBuild} from '../shared/stores.js'
@@ -14,8 +15,9 @@ import {houses} from './houseRooms.js'
 export function houseDoor(g,send){
   const target=nearestDoor(g.w.province.builds,g.walker,seesDoor)
   if(!target)return null
-  const {b,slot}=target
-  return [b.joinery[slot].open?'Close door':'Open door',()=>send('joinery',{id:b.id,rev:b.joinRev,slot,kind:'toggle'})]
+  const {b,slot}=target,door=b.joinery[slot]
+  if(moving(door.open,door.motion))return null
+  return [door.open?'Close door':'Open door',()=>send('joinery',{id:b.id,rev:b.joinRev,slot,kind:'toggle'})]
 }
 
 

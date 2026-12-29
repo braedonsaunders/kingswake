@@ -387,3 +387,15 @@ test('drop, take all, sorting, reload, capacity and stale requests also cover eq
  assert.equal(a.gear.musket,3);assert.equal(a.condition.musket,53)
  assert.equal(w.province.piles.length,0)
 })
+
+test('store reports stable per-good capacity that does not jump on deposit',()=>{
+ const {w,a,left,stand,act}=lake()
+ stand(a,left)
+ const store=nearby(w,a).find(c=>c.at==='store')
+ assert.ok(store)
+ assert.equal(store.each,100)
+ give(a,{wood:10})
+ act(a,'move',{from:'pack',to:'store',hold:left.id,key:'wood',n:5})
+ const after=nearby(w,a).find(c=>c.at==='store')
+ assert.equal(after.each,100)
+})

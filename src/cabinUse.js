@@ -1,3 +1,4 @@
+import {moving} from '../shared/swing.js'
 import {sight,seesPiece} from './fixtureSight.js'
 import {cabinOf,cabinBase,cabinPiece,cabinUse,inRoom,shipLocal} from '../shared/cabins.js'
 import {furniture} from '../shared/workshop.js'
@@ -22,7 +23,7 @@ export function cabinOffer(g,q){
  if(f&&!seesPiece(q,f,c.floor))return
  if(op==='bunk'&&!sight(q,c.bed,c.floor,.5,.83,1))return
  if(op==='hold'&&!sight(q,c.box,c.floor,.56,.8,.4))return
- if((op==='open'||op==='close')&&!sight(q,c,c.sill,c.w,1.93,.16))return
+ if((op==='open'||op==='close')&&(moving(s.cabinOpen,s.cabinMotion)||!sight(q,c,c.sill,c.w,1.93,.16)))return
  return {text:f?'Use '+furniture[f.kind].name:names[op],go:()=>{
   if(f)return shipWorkshop(g,q,f)
   if(op==='hold'){

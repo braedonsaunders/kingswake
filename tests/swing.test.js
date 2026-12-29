@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {Scene,PerspectiveCamera} from 'three'
-import {swing,reverse,angle,gatePosition} from '../shared/swing.js'
+import {swing,moving,reverse,angle,gatePosition} from '../shared/swing.js'
 import {houseCollision} from '../shared/joinery.js'
 import {homeCollision} from '../shared/homes.js'
 import {tidings,heed} from '../shared/tidings.js'
@@ -74,4 +74,16 @@ test('cottage, cabin and story gates accept settled saves and moving doors',t=>{
   book.motion={[key]:reverse(false,null)}
   t.mock.timers.tick(320);assert.equal(gatePosition(book,key),.5)
  }
+})
+
+test('door prompt waits while leaf is moving and resumes once settled',t=>{
+ t.mock.timers.enable({apis:['Date'],now:5000})
+ assert.equal(moving(false,null),false)
+ assert.equal(moving(true,null),false)
+ const motion=reverse(false,null)
+ assert.equal(moving(true,motion),true,'moving right as toggle starts')
+ t.mock.timers.tick(320)
+ assert.equal(moving(true,motion),true,'still moving midway through swing')
+ t.mock.timers.tick(320)
+ assert.equal(moving(true,motion),false,'settled once swing duration ends')
 })

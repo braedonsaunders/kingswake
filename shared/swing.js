@@ -9,6 +9,9 @@ export function swing(open,motion,now=doorTime()){
  const k=Math.max(0,Math.min(1,(now-motion.at)/motion.ms))
  return motion.from+(end-motion.from)*k*k*(3-2*k)
 }
+export function moving(open,motion,now=doorTime()){
+ return !!motion&&now<motion.at+motion.ms&&Math.abs(swing(open,motion,now)-(open?1:0))>.001
+}
 export function reverse(open,motion,at=doorTime()){
  const from=swing(open,motion,at)
  return {at,from,ms:Math.max(120,duration*(open?from:1-from))}

@@ -189,8 +189,8 @@ function* yard(kit){
  }
  if(s.board){
   const post=b.at(-3.2,0,7)
-  post.box('oak',grey[1],0,-.25,0,.18,2.64,.18)
-  sign(kit,s.name,{x:-3.2,y:1.94,z:7.14,w:3.5,h:.62,px:104,size:.5})
+  post.box('oak',grey[1],0,-.25,0,.18,1.86,.18)
+  sign(kit,s.name,{x:-3.2,y:1.94,z:7,w:3.5,h:.62,px:104,size:.5})
  }else sign(kit,s.name,{x:H.x,y:2.64,z:H.z+Z+.22,w:3.83,h:.47,px:96,size:.65,double:false})
  work(b,s)
  yield

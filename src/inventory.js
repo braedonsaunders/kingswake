@@ -173,7 +173,7 @@ export function makeInventory(g,{modal,send,select,resume,note,began}){
   if(c.at==='loot')return {text:c.bag?.beast?'Carcass':c.bag?.body?'Body':'Loot bag',part:null}
   if(c.weight)return {text:num(w)+' of '+c.weight+' weight',part:w/c.weight}
   if(Number.isFinite(c.limit))return {text:n+' of '+c.limit+' pieces',part:c.limit?n/c.limit:1}
-  if(c.at==='store')return {text:'Room for '+(c.room?round((A.goods.wood||0)+c.room('wood')):'plenty')+' of each',part:null}
+  if(c.at==='store')return {text:'Room for '+(Number.isFinite(c.each)?c.each:c.room?round((A.goods.wood||0)+c.room('wood')):'plenty')+' of each',part:null}
   return {text:n+(n===1?' piece':' pieces'),part:null}
  }
  function storage(c){
