@@ -156,6 +156,7 @@ const fragment=/* glsl */`
   #ifdef SCRUB
   bool blades=tuft.z>=0.;
   if(blades)alpha=fan(tuft.xy,tuft.z);
+  else if(atEye(dot(vViewPosition,vViewPosition),seed))discard;
   #endif
   if(alpha*(1.+.16*lod)<.46||coverage<1.&&stipple(gl_FragCoord.xy,seed)<1.-coverage)discard;
   vec3 paint=(a.rgb*wa+b.rgb*wb)/alpha;

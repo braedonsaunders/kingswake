@@ -40,6 +40,11 @@ export const stipple=/* glsl */`
   float quad=dot(mod(p,2.),vec2(.5,.25));
   return fract(phase+quad+(h.x+h.y)*h.z);
  }
+ // Use the same small gaps for overlapping leaves and twigs on one tree.
+ bool atEye(float d2,float seed){
+  if(d2>=2.56)return false;
+  return stipple(gl_FragCoord.xy,seed+.61)<1.-smoothstep(.42,1.6,sqrt(d2));
+ }
 `
 
 // Whoever pushes through a thicket parts it. What stands in the way leans off to
@@ -128,6 +133,12 @@ export function trunkMaterial(map,clock,reach,leaves=false,{tuck=[1e4,2e4],dim=1
      return mix(mix(gapHash(i),gapHash(i+vec2(1.,0.)),f.x),mix(gapHash(i+vec2(0.,1.)),gapHash(i+1.),f.x),f.y);}
     `+shader.fragmentShader.replace('#include <alphatest_fragment>',`#include <alphatest_fragment>
      if(gapNoise(ray*.55)*.5+gapNoise(ray*1.7+7.)*.32+gapNoise(ray*4.1)*.18>.58)discard;`)
+   if(m===base&&!leaves){
+    shader.vertexShader='attribute float bough;\nvarying float vBough;\n'+shader.vertexShader
+     .replace('#include <begin_vertex>','#include <begin_vertex>\nvBough=bough;')
+    shader.fragmentShader='varying float vBough;\n'+shader.fragmentShader
+     .replace('#include <alphatest_fragment>','#include <alphatest_fragment>\nif(vBough>.5&&atEye(dot(vViewPosition,vViewPosition),seed))discard;')
+   }
    // The bough atlas includes a crimson maple and a golden birch.
    // Preserve the scan's light and shade but replace its pigment in May.
    if(m===base&&leaves&&m.defines.KW_FROST){
@@ -145,7 +156,7 @@ export function trunkMaterial(map,clock,reach,leaves=false,{tuck=[1e4,2e4],dim=1
      diffuseColor.rg+=vec2(-.88,.63)*turning;
      float d2=dot(vViewPosition,vViewPosition);
      // Only what is right in the eye gives way. The tree stays where it is.
-     if(d2<1.&&stipple(gl_FragCoord.xy,seed+.61)<1.-smoothstep(.3,1.,d2))discard;
+     if(atEye(d2,seed))discard;
      // Close by, a bough seen along its edge is a loose green dash in the sky.
      if(d2<784.){
       vec3 flat_=cross(dFdx(vViewPosition),dFdy(vViewPosition));

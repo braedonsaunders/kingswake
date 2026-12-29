@@ -250,6 +250,12 @@ export function shape(form,level){
   branchCard(leaves,spine(h),spine(h+2.2).add(V(.12*sin(a*3),0,.12*cos(a*3))),side,V(-sin(a),0,cos(a)),pine&&!own?1.25:.86,0,sheet,1.12,1,crown,spine(h),0,folds&&further===0&&k===2?null:undefined)
  }
  const body=wood.finish()
+ // Keep the trunk and roots solid when the eye passes through a branch.
+ // A young sapling bends out of the way, stem and all.
+ const bough=new Uint8Array(body.attributes.position.count)
+ if(form>=16)bough.fill(1)
+ else for(let i=roots;i<body.index.count;i++)bough[body.index.array[i]]=1
+ body.setAttribute('bough',new T.BufferAttribute(bough,1))
  if(close){
   // The crown detaches at ring three. Root fans are separate tubes,
   // appended immediately after the main stem.

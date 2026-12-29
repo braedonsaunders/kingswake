@@ -51,3 +51,17 @@ test('each model of a tree folds exactly into the plainer one',()=>{
   }
  }
 })
+
+test('the eye can part the twigs without losing the trunk, the stump or the roots',()=>{
+ for(let form=0;form<18;form++){
+  const [wood]=shape(form,2),{base,top}=wood.userData,mask=wood.attributes.bough
+  assert.equal(mask.count,wood.attributes.position.count)
+  const fades=i=>mask.getX(i)===1
+  if(form>=16){assert.ok(wood.index.array.every(fades));continue}
+  assert.ok(!base.index.array.some(fades))
+  assert.ok(top.index.array.some(fades)&&!top.index.array.every(fades))
+  // No triangle should pop in and out by halves.
+  const a=wood.index.array
+  for(let i=0;i<a.length;i+=3)assert.ok(fades(a[i])===fades(a[i+1])&&fades(a[i])===fades(a[i+2]))
+ }
+})
