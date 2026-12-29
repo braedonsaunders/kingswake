@@ -1,3 +1,4 @@
+import {crowdVoice} from './bustle.js'
 import {armedTool} from '../shared/arms.js'
 import * as T from 'three'
 import {reaction} from '../shared/justice.js'
@@ -397,6 +398,10 @@ export function actor(site,i,palette,successor=0){
   const threat=dist<36?danger(d,group.position,g):null
   const dt=t-last
   const murderer=g?.p?.justice?.towns?.[d.port.id]?.murder>now&&dist<7
+  if((escape||murderer)&&dist<15){
+   const pos=group.position,c=cos(d.yaw),s=sin(d.yaw)
+   crowdVoice(g,d.port.id,f,now,d.port.landX+c*pos.x-s*pos.z,pos.y,d.port.landZ+s*pos.x+c*pos.z,lady)
+  }
   const target=escape?walk?.16:.84:murderer?.58:threat?.strength||0
   if(threat)bearing=threat.heading
   if(murderer&&!escape){

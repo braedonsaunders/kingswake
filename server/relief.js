@@ -78,7 +78,7 @@ export function muster(w,post,now,route){
   post.call={at:now+5+post.wave*8+Math.random()*3,pair,split:Math.random()<.6}
   if(p){
    const bell=Math.random()<.56,at={x:q.x,y:q.y,z:q.z}
-   post.alarm={at,kind:bell?'bell':'cry'}
+   post.help=p;post.alarm={at,kind:bell?'bell':'cry'}
    w.emit({type:'combat',shore:true,kind:'alarm',at,bell})
   }
   return
@@ -104,7 +104,7 @@ export function muster(w,post,now,route){
   if(!placed)break
  }
  if(!first){post.nextCall=now+2;return}
- if(p&&first.officer)Object.assign(p.justice,{sayAt:now,silence:now+3,line:'Surround them! Watch that weapon!'})
+ if(p&&first.officer)post.help=p
  post.call=null;post.wave++
  if(!post.reserve)post.quiet=now+150
  post.nextCall=now+4+post.wave*2

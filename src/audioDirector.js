@@ -383,7 +383,8 @@ export class Director{
     this[key]=r.line
     if(at0&&away(at0,p)<18){
      const guard=(j?.guards||[]).filter(e=>!e.down).sort((a,b)=>away(a,at0)-away(b,at0))[0]
-     const port=q.district||r.port,near=guard&&away(guard,p)<45
+     const port=r.voicePort||q.district||r.port,near=guard&&away(guard,p)<45
+     this.watchUntil=now+5
      s.say(r.line,{voice:watchVoice[port]||voice,at:near?{x:guard.x,y:guard.y+1.6,z:guard.z}:null,rank:3,wait:2,group:'watch',subtitle:false})
      if(r.level>0&&!this.rang){this.rang=true;s.emit('bell-alarm',{delay:.4,at:someone(p,30,46,9)})}
     }
@@ -396,8 +397,17 @@ export class Director{
    this.guards.set(e.id,{wind:e.wind,hp:e.hp})
    if(d>40||e.down||!old)continue
    const kind=watchVoice[e.port]||voice,id=number(e.id)
-   if(e.target===own&&e.wind&&!old.wind)s.bark(kind,'strike',{id,at:e,chance:.6,r:50,wait:0})
-   else if(!e.target&&!chased&&d<9&&now>(this.freed||0)&&this.due('patrol',now,24,70))s.bark(kind,'patrol',{id,at:e,r:22})
+   if(!e.target&&!chased&&d<9&&now>(this.watchUntil||0)&&now>(this.freed||0)&&this.due('patrol',now,36,65)){
+    const lines=s.voiceList?.barks?.[kind]?.patrol
+    if(!lines)continue
+    const said=this.patrol??=new Map()
+    for(let take=0;take<lines.length;take++){
+     const text=lines[take][2]
+     if(said.get(text)>now)continue
+     if(s.bark(kind,'patrol',{id,at:e,r:22,take})){said.set(text,now+210);this.watchUntil=now+6}
+     break
+    }
+   }
   }
   // A watchman with his stick up is a fight as well, whoever began it.
   const struck=(j?.guards||[]).some(e=>!e.down&&e.target===own&&e.wind>g.w.time&&away(e,p)<9)
@@ -428,7 +438,7 @@ export class Director{
   const put=(key,v=1,o)=>s.emit(key,{v,at:at&&Number.isFinite(at.x)?{x:at.x,y:at.y,z:at.z}:undefined,...o})
   const cry=(event,o)=>{
    const e=foe||guard
-   if(!e)return
+   if(!e||guard)return
    const id=number(e.id)
    s.bark(foe?'bandit':watchVoice[guard.port]||'watch-fort',event,{id:number(e.id),at:e,wait:0,...o})
   }

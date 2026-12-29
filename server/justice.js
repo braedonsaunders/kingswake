@@ -10,7 +10,7 @@ import {soak} from '../shared/armour.js'
 import {isGun} from '../shared/arms.js'
 import {pay as debit} from './goods.js'
 import {harm,streetPeople,neighbours,tickCitizens,survey} from './citizens.js'
-import {armed,heft,watches,sentence,charges,decisionTime} from '../shared/justice.js'
+import {armed,heft,watches,watchCalls,sentence,charges,decisionTime} from '../shared/justice.js'
 import {holdTool} from '../shared/kit.js'
 import {inBoughs} from '../shared/grove.js'
 import {posture} from '../shared/posture.js'
@@ -98,6 +98,7 @@ function settle(w,p,d,how){
  holdTool(p,'hands')
  p.justice={...paidOff(j),level:0,fine:0,port:d.port.id,until:now+duration,duration,
   record:j.record,last:j.charge,settled:now,how}
+ if(!paid)callWatch(w,p,'arrest')
  if(!paid&&d.boards){
   // Out into the square with them, and their neck through the plank.
   const b=d.boards,q=p.travel;Object.assign(q,{x:b.x+.5*sin(b.yaw),z:b.z-.5*cos(b.yaw),y:b.y,yaw:b.yaw+Math.PI,pitch:-.04,swim:false,depth:0,deck:undefined})
@@ -125,9 +126,27 @@ function release(w,p){
   w.emit({type:'expedition',only:p.id,travel:p.travel,district:p.district,atYard:false});return
  }
 }
-function speak(p,now,text,duration=3.6){
- const j=p.justice
- j.line=text;j.sayAt=now;j.silence=now+duration
+// A single speaking turn for the watch. Even a fresh relief party
+// remembers what was said by the last one.
+export function callWatch(w,p,event,preferred,port=p.justice.port){
+ const now=w.w.time,j=p.justice,radio=w.watch
+ if(radio.nextVoice>now&&(radio.owner!==p.id||radio.port===port||radio.speaker===j))return false
+ const recent=radio.recent??=new Map(),list=watchCalls[event]
+ let text=preferred
+ if(!text||recent.get(text)>now){
+  if(!list)return false
+  const first=Math.floor(Math.random()*list.length)
+  text=null
+  for(let i=0;i<list.length;i++){
+   const line=list[(i+first)%list.length]
+   if(!(recent.get(line)>now)){text=line;break}
+  }
+ }
+ if(!text)return false
+ recent.set(text,now+210)
+ j.line=text;j.voicePort=port;j.sayAt=now;j.silence=now+3.4
+ radio.speaker=j;radio.owner=p.id;radio.port=port;radio.nextVoice=now+4.8+Math.random()*1.6
+ return true
 }
 function charge(w,p,d,crime){
  const now=w.w.time,id=d.port.id,j=p.justice??={level:0,fine:0}
@@ -146,7 +165,7 @@ function charge(w,p,d,crime){
  j.grace=first?now+(violent?2.6:6):min(j.grace,now+.55)
  j.shock=now+(violent?6:2.5)
  if(first||!j.silence||now>=j.silence){
-  speak(p,now,violent?watches[id].alarm:'That was your last warning. Stand down and answer the charge!')
+  callWatch(w,p,'start',violent?watches[id].alarm:'That was your last warning. Stand down and answer the charge!')
   if(first)w.msg(charges[crime]+'  ·  Warrant issued in '+d.port.name,'toll',p.id)
  }
  if(p.fishing)leaveAngling(w,p)
@@ -162,48 +181,48 @@ export function wanted(w,p,n,crime){
  j.level=max(j.level||0,n);j.fine=debt?.fine||j.fine;j.warning=false;j.heat=0
  w.msg(charges[crime]+'  ·  Every town will have heard','toll',p.id)
 }
-function startWarning(p,d,now){
+function startWarning(w,p,d,now){
  const j=p.justice??={level:0,fine:0}
  j.port=d.port.id
  if(!j.warning){
   j.warning=true;j.since=now
-  if(!(j.silence>now)||j.relief>now)speak(p,now,watches[j.port].warning)
+  if(!(j.silence>now)||j.relief>now)callWatch(w,p,'weapon',watches[j.port].warning)
  }
  return j
 }
-function relax(p,now){
+function relax(w,p,now){
  const j=p.justice
  if(!j)return
  if(j.warning){
   j.warning=false;j.relief=now+2.7
   if(!armed(p)&&now-j.since>.55&&!(j.thanked>now)){
-   speak(p,now,'That’s better. Go in peace.',2.5)
+   callWatch(w,p,null,'That’s better. Go in peace.')
    j.thanked=now+14
   }else j.silence=0
  }
  j.heat=max(0,(j.heat||0)-.16)
  j.aimed=false
 }
-function recognize(p,now){
+function recognize(w,p,now,port){
  const j=p.justice
  if(!j.pursuit){
   j.pursuit=true
   // Running over the town boundary must not buy a new grace period.
   if(!(j.seen>now-14)){
    j.grace=now+4
-   speak(p,now,'I know that face. There’s a warrant out for you.')
+   callWatch(w,p,'start','I know that face. There’s a warrant out for you.',port)
   }
  }
  j.seen=now
  if(armed(p)){
   j.yieldAt=0
   if(j.grace<=now&&!(j.silence>now)&&!(j.call>now)){
-   speak(p,now,j.level===3?'Surround them! Watch that weapon!':'Last chance! Drop it and show me your hands!')
+   callWatch(w,p,'chase',null,port)
    j.call=now+10
   }
  }else if(!j.yieldAt){
   j.yieldAt=now
-  speak(p,now,'Keep your hands clear. Pay the fine or come quietly.')
+  callWatch(w,p,'warn','Keep your hands clear. Pay the fine or come quietly.',port)
  }
 }
 
@@ -214,12 +233,12 @@ export function brandish(w,p,bow){
  if(!d)return
  station(w,d).alarm={at:point(p.travel),kind:isGun(p.tool)?'shot':'blow'}
  if(p.justice?.level)return
- const now=w.w.time,j=startWarning(p,d,now)
+ const now=w.w.time,j=startWarning(w,p,d,now)
  if(j.lastSwing>now-4.5)charge(w,p,d,'threat')
  else{
   j.lastSwing=now;j.shock=now+2.7
   j.heat=max(j.heat||0,watches[j.port].patience*.57)
-  speak(p,now,isGun(p.tool)?'I said stow it. I won’t ask again.':bow?'Loose another arrow and I’ll have you in irons!':'One more swing and you’ll answer to the watch!')
+  callWatch(w,p,'warn',isGun(p.tool)?'I said stow it. I won’t ask again.':bow?'Loose another arrow and I’ll have you in irons!':'One more swing and you’ll answer to the watch!')
  }
 }
 
@@ -251,21 +270,21 @@ function aiming(d,p,list){
  return false
 }
 function checkWeapon(w,p,post,now){
- const {d}=post,j=startWarning(p,d,now)
+ const {d}=post,j=startWarning(w,p,d,now)
  const limit=watches[d.port.id].patience
  const aim=(p.tool==='bow'||isGun(p.tool))&&p.aim
  const direct=aim&&aiming(d,p,post.targets)
  if(direct&&!j.aimed&&!(j.aimCall>now)){
-  speak(p,now,isGun(p.tool)?'I said stow it. I won’t ask again.':'Get that arrow off them! Lower the bow!')
+  callWatch(w,p,'warn',isGun(p.tool)?'I said stow it. I won’t ask again.':'Get that arrow off them! Lower the bow!')
   j.aimCall=now+5
  }else if(aim&&!j.aimed&&!(j.aimCall>now)){
-  speak(p,now,isGun(p.tool)?'I said stow it. I won’t ask again.':'Ease the string. There’s no hunting here.')
+  callWatch(w,p,'warn',isGun(p.tool)?'I said stow it. I won’t ask again.':'Ease the string. There’s no hunting here.')
   j.aimCall=now+5
  }
  j.aimed=aim
  const old=j.heat||0
  j.heat=old+.1*(direct?limit/2.5:aim?limit/4.8:p.guard?1.35:1)
- if(old<limit*.67&&j.heat>=limit*.67&&!aim)speak(p,now,'I said stow it. I won’t ask again.')
+ if(old<limit*.67&&j.heat>=limit*.67&&!aim)callWatch(w,p,'warn','I said stow it. I won’t ask again.')
  if(j.heat>=limit-.001)charge(w,p,d,aim?'threat':'brandish')
  if(p.fishing)leaveAngling(w,p)
 }
@@ -343,12 +362,14 @@ function track(w,post,p,inside,now){
  const fresh=!q.swim&&j.offenseAt>now-.21&&j.port===d.port.id
  if(!h&&!inside&&!fresh){j.pursuit=false;j.arrest=0;return}
  if(!active(w,p)||p.down||w.still.has(p.id)||q.deck||distance(post.gate,q)>320+120*j.level){
+  if(h&&!w.still.has(p.id)&&!p.down)callWatch(w,p,'abandon',null,d.port.id)
   hunts.delete(p.id);j.pursuit=false;j.arrest=0;return
  }
  if(!h){
   h={x:q.x,y:q.y,z:q.z,seen:now,look:p.look,started:now}
   hunts.set(p.id,h)
-  if(!j.pursuit)recognize(p,now)
+  if(j.pursuit)callWatch(w,p,'start',watches[d.port.id].alarm,d.port.id)
+  if(!j.pursuit)recognize(w,p,now,d.port.id)
  }
  const disguise=h.look!==p.look&&now-h.seen>1&&
   (h.look?.top!==p.look?.top||String(h.look?.wear)!==String(p.look?.wear)||h.look?.hat?.name!==p.look?.hat?.name)
@@ -356,21 +377,27 @@ function track(w,post,p,inside,now){
  const seen=fresh||post.guards.some(g=>g.hp&&!g.escort&&distance(g,q)<range&&sight(post,g,q))
  j.afield=!inside
  if(seen){
-  if(h.lost)h.found=now
+  if(h.lost&&now-h.seen>1.2)callWatch(w,p,'found',null,d.port.id)
   const r=distance(q,h)
   if(r>.05&&r<1.6){h.dx=(q.x-h.x)/r;h.dz=(q.z-h.z)/r}
   h.x=q.x;h.y=q.y;h.z=q.z;h.seen=now;h.look=p.look;h.lost=false;h.search=0
  }else{
+  if(!h.lost)h.called=false
   h.lost=true
+  if(now-h.seen>1.1&&!h.cold&&!(h.next>now)){
+   h.called=callWatch(w,p,h.called?'search':'lost',null,d.port.id)||h.called
+   h.next=now+(h.called?7:.6)
+  }
   if(!h.search&&post.guards.some(g=>g.hp&&distance(g,h)<4&&clear(d,g,h)))h.search=now
   if(now-h.seen>17+4*j.level&&(h.search&&now-h.search>9||now-h.seen>46)){
+   if(!h.cold)callWatch(w,p,'abandon',null,d.port.id)
    h.cold=true;j.pursuit=false;j.arrest=0;return
   }
   if(h.cold)return
  }
  j.searching=h.lost
  h.cold=false
- if(seen)recognize(p,now)
+ if(seen)recognize(w,p,now,d.port.id)
  else j.pursuit=true
  if(q.depth>.4)j.pursuit=false
 }
@@ -450,6 +477,7 @@ function duel(w,post,g,p,now){
  if(g.move==='pair'){g.next=now+.46;g.follow=now+1;p.justice.nextBlow=now+.46}
  const shot=g.move==='shot'
  if(shot){
+  callWatch(w,p,'shoot',null,g.port)
   post.alarm={at:point(g),kind:'shot'}
   if(g.limp>now)g.aimX+=sin(g.id*17+g.beat)*.68
   g.gunReady=now+6
@@ -523,6 +551,11 @@ function patrol(w,post,g,now,engaged){
     g.climb=null;g.check=now+15
    }
    approach(post,g,g.trail.at(-1),g.escort?1.65:2.25,now);return
+  }
+  if(g.trail){
+   g.trail=null
+   const listener=post.people.find(o=>o.justice&&distance(o.travel,g)<25)
+   if(listener)callWatch(w,listener,'post',null,g.port)
   }
   if(g.hp<g.maxHp&&now>g.flash+6)g.hp=min(g.maxHp,g.hp+1)
   if(g.wait>now)return
@@ -661,7 +694,7 @@ export function prepareJustice(w){
    }
   }
   if(!d&&!followed&&p.justice){
-   relax(p,now);p.justice.pursuit=false;p.justice.arrest=0
+   relax(w,p,now);p.justice.pursuit=false;p.justice.arrest=0
   }
  }
  const {shots,cuts}=w.marches.combat
@@ -691,9 +724,9 @@ export function prepareJustice(w){
    if(inside&&inside!==d){post.hunts.delete(p.id);continue}
    if(j?.level)track(w,post,p,inside,now)
    else if(!inside){
-    if(j){j.pursuit=false;j.arrest=0;relax(p,now)}
+    if(j){j.pursuit=false;j.arrest=0;relax(w,p,now)}
    }else if(armed(p))checkWeapon(w,p,post,now)
-   else relax(p,now)
+   else relax(w,p,now)
   }
   if(contact)register(d,list)
  }
@@ -758,9 +791,10 @@ export function justiceEvent(w,msg){
   }
  }
  if(breaks||msg.kind==='break'){t.stun=max(t.stun||0,now+.82);t.wind=0}
+ if(t.hp)callWatch(w,p,'hit')
  if(!t.hp){
   leaveLoot(w,t);t.down=now;standDown(t)
-  speak(p,now,'Watchman down! Bring a litter!')
+  callWatch(w,p,'fallen','Watchman down! Bring a litter!')
  }
  return msg
 }
@@ -789,7 +823,8 @@ export function strikeBody(w,p){
  recoil(best,reaction(best,q,at,n,p.tool,now),now)
  best.hp=max(0,best.hp-n);best.flash=now+.17;best.open=0
  if(p.tool==='hammer'||p.tool==='pick'){best.stun=max(best.stun||0,now+.6);best.wind=0}
- if(!best.hp){leaveLoot(w,best);best.down=now;standDown(best);speak(p,now,'Watchman down! Bring a litter!')}
+ if(best.hp)callWatch(w,p,'hit')
+ if(!best.hp){leaveLoot(w,best);best.down=now;standDown(best);callWatch(w,p,'fallen','Watchman down! Bring a litter!')}
  event('heavy');return true
 }
 export function finishJustice(w){
@@ -817,6 +852,10 @@ export function finishJustice(w){
    post.bodies??=new WeakSet();post.bodies.add(b)
    post.alarm??={at:b,kind:'body'}
    post.body=b
+  }
+  if(post.help){
+   callWatch(w,post.help,'help',null,post.d.port.id)
+   post.help=null
   }
   if(post.alarm&&!(post.quietCrowd>now)){
    scatter(post,post.alarm.at,post.alarm.kind,now)

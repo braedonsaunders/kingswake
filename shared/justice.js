@@ -49,3 +49,104 @@ export function reaction(province,portId,x,z,now){
  }
  return best
 }
+
+// One cue per breath. The recording sheet uses these exact words.
+export const watchCalls={
+ weapon:[
+  'Mind where you point that.','That belongs on your belt.','Are we expecting wolves?','I’ve a fine view of your weapon from here.',
+  'There are children underfoot.','Easy with that, friend.','Will you put that by?','That’s a poor way to say good morning.',
+  'I’d sooner see two empty hands.','Save it for the road.','You can walk in here unarmed.','There’s a time and a place for that.'
+ ],
+ warn:[
+  'I’ve asked you civilly once.','Put it away while it costs you nothing.','Do you want the whole watch over here?','Last word. Stow it.',
+  'One more step like that and I ring the bell.','Hands off it. Now.','I’ll take it off you myself.','You heard the order.',
+  'Easy! There’s a soul behind you.','I’m running short of patience.','Think what a night in the stocks feels like.','Do as you’re told and we’ll say no more.'
+ ],
+ start:[
+  'Halt, in the king’s name!','After that one!','Take the far side. Go!','Stop there! You’re wanted!',
+  'Clear a lane for the watch!','There goes our warrant!','You two, with me!','Give chase! I’ll take the lead.',
+  'Make way! Let me through!','Off your heels, lads!','I’ll have you back in irons!','Quick now, before we lose them!'
+ ],
+ chase:[
+  'Keep up! I can see them!','Wide on the left!','Run on ahead and turn them back!','Save your breath for the climb!',
+  'Keep a little distance!','I’ve got this side!','Stay on those heels!','Don’t bunch up behind me!',
+  'Mind your footing!','They’ll tire before we do!','We’re gaining!','Cut across! I’ll follow straight on.',
+  'Give it up! You’ll break your neck!','Take the short way round!','Keep them in the open!','I can hear you breathing!'
+ ],
+ lost:[
+  'Where did they go?','I’ve lost them!','Did you see which way?','Hold up. I can’t see a thing.',
+  'Gone from under my nose.','Have you got eyes on them?','Slow down. We’ve overshot.','I saw them just here.',
+  'Quiet! I’ve lost the footfalls.','They’ve slipped round us.','No sign on my side.','They were right in front of me!'
+ ],
+ search:[
+  'Come out where I can see you.','Listen for a step.','Look low. They may be lying down.','Who’s been through here?',
+  'Two abreast. Walk it slowly.','Watch for something stirring.','Go round and meet me here.','Look behind you as well.',
+  'That way’s yours. I’ll double back.','Softly now. Let them move first.','Nothing here. Try farther along.','Mind the ground for tracks.'
+ ],
+ found:[
+  'There! Moving again!','I’ve found our runner!','Out you come!','There’s that face again!',
+  'This way! I see them!','You nearly had me fooled.','Aye, that’s the one!','They doubled back on us!',
+  'There you are, my beauty!','Look sharp! We’ve got them again!','I knew I heard something.','Here! Come to my voice!'
+ ],
+ shoot:[
+  'Stand clear of my shot!','Keep down! I’m firing!','Out of the way of the ball!','Cover your ears!',
+  'Steady hand now.','Clear in front!','Give me room to fire!','Duck, you fool!',
+  'Mind the flash!','Hold still, damn you!','Ball away!','Keep out of my sights!'
+ ],
+ hit:[
+  'Ah! That one got through!','I’m bleeding!','Lord, that stings!','Give me a moment!',
+  'That’ll leave a mark.','I felt that one!','Still on my feet!','Ah, my poor old bones!',
+  'I’ll need a stitch in that.','I’m hit! Take my place!','It’s through the cloth!','I can fight yet!'
+ ],
+ fallen:[
+  'One of ours is down!','Get a hand under that head!','Quick, a surgeon!','Stay with me, old friend.',
+  'Who’s got a clean rag?','Make room for the fallen!','Carry them out of reach!','Oh God, we’ve lost another.',
+  'Take that belt off. Bind it tight!','Somebody get a blanket!','Keep them off our wounded!','Call to the infirmary!'
+ ],
+ help:[
+  'Watch! To me!','Get another pair of hands here!','Send for the sergeant!','Ring them out of their beds!',
+  'Where’s the rest of the watch?','I could use a sword here!','To arms! Double quick!','Fetch the next relief!',
+  'Give us a hand, for pity’s sake!','Bring the men off the gate!','Sound the muster!','All hands to the watch!'
+ ],
+ abandon:[
+  'Enough. Back to town.','We’ve lost the trail.','Leave it for the next patrol.','Save your boots. Turn about.',
+  'We’ll have them another day.','Let the road watch know.','Too far from our post. Come on.','I’ll put the word out at the ferry.',
+  'We’ve worn this ground bare.','That’s it. Count your men.','Catch your breath and come back in.','Call them in. We’re done here.'
+ ],
+ post:[
+  'Back on the beat.','I’ll take my old corner.','Will somebody spell me for a minute?','My feet are fit for the pot.',
+  'Is there any tea left?','I’ve brought half the road back on my boots.','What did I miss?','Back again. Who has the book?',
+  'I’ll stand a while, if it’s all one to you.','Next time I’m taking a horse.','Good to see these stones again.','Tell the corporal we’re in.'
+ ],
+ arrest:[
+  'You’re in my custody now.','Come along quietly.','That’s the end of your run.','This way to the stocks.',
+  'Mind your head on the board.','You’ll answer to the bench.','Easy. Nobody else need get hurt.','Give me your hands. Gently now.',
+  'You’re taken under warrant.','A little time to cool your heels.','Take charge of this one.','We’ll see you safe to the square.'
+ ]
+}
+export const streetCalls={
+ men:[
+  'Watch! Come quick!','Get off the street!','Run for the inn!','Down behind the cart!',
+  'Take my hand, lad!','Leave the money! Run!','They’re killing us out here!','Get the little ones inside!',
+  'You there, ring the bell!','Get away from the windows!','Bar that door!','For mercy’s sake, stop!'
+ ],
+ women:[
+  'Run, darling! Run!','Is anybody hurt?','Mind the baby!','Come in here, quick!',
+  'Oh, somebody help us!','Leave it where it fell!','Fetch a watchman!','Under the table, both of you!',
+  'Keep your head down!','Don’t go out there!','Where’s my boy?','Take the back way home!'
+ ],
+ whispersMen:[
+  'I thought I’d seen my last day.','Go softly. They’re still shaking.','Did you see which way they went?','I’ll go for the priest.',
+  'It went quiet all at once.','There’s a shoe lying there.','Best leave the shutters up.','I can’t get my hands steady.',
+  'We ought to walk them home.','You can come out now, son.','I’ll sit here a little longer.','I heard it clear across the square.'
+ ],
+ whispersWomen:[
+  'You’re safe, love. Breathe.','Does the family know?','I’ll put the kettle on.','I can still hear it.',
+  'There, there. Have a good cry.','I daren’t look.','Will you stay till the watch comes?','We’ll go home together.',
+  'I never saw folk run so fast.','You’ve torn your sleeve. Let me see.','I thought it was thunder at first.','Oh, that poor mother.'
+ ],
+ memory:[
+  'Keep away. I remember who you killed.','That’s the one who took a life here.','I saw what you did. Don’t come closer.',
+  'We buried somebody on your account.','You can pay a fine. You can’t bring them back.','I know that face. Murderer.'
+ ]
+}

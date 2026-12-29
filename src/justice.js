@@ -111,7 +111,7 @@ function panel(g,status,voice,now){
   const r=speaker.justice,line=r.line
   if(voice.last!==line){
    voice.last=line
-   voice.querySelector('b').textContent=watches[speaker.district||r.port]?.name||'Town watch'
+   voice.querySelector('b').textContent=watches[r.voicePort||speaker.district||r.port]?.name||'Town watch'
    voice.querySelector('span').textContent='“'+line+'”'
   }
  }

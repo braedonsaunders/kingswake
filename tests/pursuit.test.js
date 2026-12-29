@@ -41,8 +41,8 @@ test('the inland patrol follows beyond the surveyed streets of all eighteen town
   step(w)
   assert.ok(!g.wind&&!g.target&&p.hp===hp)
   if(port.id==='west'){
-   for(let i=0;i<420&&g.trail.length;i++)step(w)
-   assert.ok(!g.trail.length&&distance(g,start)<1)
+   for(let i=0;i<420&&g.trail?.length;i++)step(w)
+   assert.ok(!g.trail?.length&&distance(g,start)<1)
   }
   w.still.clear()
   w.watch.posts.clear()
