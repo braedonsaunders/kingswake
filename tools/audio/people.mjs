@@ -1,6 +1,7 @@
 // Everybody who came after the first recording: the great halls, the stocks, the
 // farms, the quay rooms, the steamers, the raiders and the Manitou Islands.
 // Each has a voice of their own, borrowed from the cast by what they look like.
+import {dealerById,dealerSays,saysOf} from '../../shared/dealers.js'
 import {company,touches} from '../../shared/greatFolk.js'
 import {halls as great} from '../../shared/greatHalls.js'
 import {culprits,wet,thanks} from '../../shared/pillory.js'
@@ -44,6 +45,12 @@ const landVoices={
  'Edie Broom':'Win Reed','Alf Key':'Pike Summer','Mina Reed':'Ursel','Romy Case':'Hester Wick','Nell Blue':'Rain Crow'
 }
 
+const yards={
+ 'Tamsin Rudd':'Nan Plumb','Corporal Jessop':'watch-fort','Nell Petrie':'Pip Cole','Adelaide Crewe':'Lady Vey','Silas Dunnock':'Old Kitto',
+ 'Ingrid Halloran':'Adel March','Nan Firth':'Mag Crowle','Percival Stroud':'Odo Penn','Cordelia Vane':'May Dove',
+ 'Philomena Arless':'Bess Flint','Eli Mossop':'Rufus Clay','Gaspard Roy':'Zotique'
+}
+
 export function people(cast,add,tell,spoken){
  const turn={},from=as=>{const l=pool[as]||pool.docker;return l[(turn[as]=(turn[as]??-1)+1)%l.length]}
  // A new name in the cast with somebody's voice.
@@ -54,6 +61,13 @@ export function people(cast,add,tell,spoken){
   const who=lend(m.talk.voice,landVoices[m.talk.voice])
   for(const [node,page] of Object.entries(m.talk.nodes))if(page.line)add('place.'+s.id+'.'+m.id+'.'+node,page.line,who,who)
  }
+
+ // Whoever sells horses, motors and the flying boat, and the three who have one to get rid of.
+ for(const s of sites)if(s.way&&!s.land)for(const m of s.marks)if(m.talk){
+  const name=m.talk.name.split(',')[0],who=yards[name]&&lend(name,yards[name])
+  for(const [node,page] of Object.entries(m.talk.nodes))if(page.text.includes('“')){if(!who)throw Error('Who speaks at '+s.id+'?');told('place.'+s.id+'.'+m.id+'.'+node,page.text,who)}
+ }
+ for(const d of dealerById.values())for(const k of saysOf(d.kind))add('dealer.'+d.id.replace('.','-')+'.'+k,dealerSays[k],d.who,d.who)
 
  for(const [town,l] of Object.entries(company)){
   const used=new Set()

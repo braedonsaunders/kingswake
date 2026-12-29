@@ -1,7 +1,7 @@
 // Talking to whoever sells horses, motors and the flying boat: what stands in
 // the yard, what one's own would fetch, and having it brought here.
 import {Color} from 'three'
-import {dealerById,vacant,offer,coats,paints,bayById} from '../shared/dealers.js'
+import {dealerById,vacant,offer,coats,paints,bayById,dealerSays as say} from '../shared/dealers.js'
 import {siteById,toLocal} from '../shared/sites.js'
 import {machines,worth} from '../shared/transport.js'
 import {absent} from '../shared/citizens.js'
@@ -13,7 +13,7 @@ export const called=v=>v.name||machines[v.kind].name
 export function makeDealers(g,{send,note}){
  const land=()=>g.w.province,bays=d=>d.bays.filter(b=>!vacant(land(),b)).map(b=>offer(land(),b))
  const mine=()=>Object.values(land().vehicles||{}).filter(v=>v.owner===g.p.id&&v.id!==g.walker?.ride&&!g.players.some(p=>p.travel?.ride===v.id))
- const page=(site,mark,text,choices,pick,end='Not today')=>g.converse(site,{id:mark.id,face:mark.face,talk:{name:mark.talk.name,nodes:{page:{text,choices,leave:end}}},pick(c){pick(c);return true}},'page')
+ const page=(site,mark,text,choices,pick,end='Not today',line)=>g.converse(site,{id:mark.id,face:mark.face,talk:{name:mark.talk.name,voice:dealerById.get(site.id).who,nodes:{page:{text,line,choices,leave:end}}},pick(c){pick(c);return true}},'page')
  const back=(site,mark)=>g.converse(site,mark)
  const far=v=>{const d=hypot(v.x-g.walker.x,v.z-g.walker.z);return d<1000?Math.round(d/10)*10+' m away':(d/1000).toFixed(1)+' km away'}
  function stock(site,mark){
@@ -24,16 +24,16 @@ export function makeDealers(g,{send,note}){
   page(site,mark,text,[...list.map(o=>({say:'<b>'+o.name+'</b>'+(o.title?'  ·  '+o.title:o.kind==='horse'?'':'  ·  '+machines[o.kind].name.toLowerCase()),extra:o.say,cost:{gold:o.cost},buy:o})),{say:'Something else.',other:true}],c=>{
    if(c.other)return back(site,mark)
    send('dealer',{op:'buy',at:d.id,id:c.buy.id,name:c.buy.name})
-  })
+  },undefined,say[!list.length?'empty':d.kind==='livery'?list.length===1?'last':'row':d.kind==='motor'?'motors':'plane'])
  }
  function fetch(site,mark){
   const d=dealerById.get(site.id),list=mine().filter(v=>(v.kind==='plane')===(d.kind==='hangar')&&hypot(v.x-d.x,v.z-d.z)>d.r+8).sort((a,b)=>hypot(b.x-d.x,b.z-d.z)-hypot(a.x-d.x,a.z-d.z)).slice(0,6)
-  if(!list.length)return page(site,mark,'“It is <i>here</i>,” you are told, kindly. “You are looking at it.”',[{say:'So it is.',other:true}],()=>back(site,mark),'Take your leave')
-  page(site,mark,'“Somebody can have it at the '+(d.kind==='hangar'?'jetty':'gate')+' before you have finished your sentence. Three crowns, and I do not ask how it got there.”',[...list.map(v=>({say:'<b>'+called(v)+'</b>',extra:far(v),cost:{gold:3},v:v.id})),{say:'Leave it where it is.',other:true}],c=>c.other?back(site,mark):send('dealer',{op:'fetch',at:d.id,id:c.v}))
+  if(!list.length)return page(site,mark,'“It is <i>here</i>,” you are told, kindly. “You are looking at it.”',[{say:'So it is.',other:true}],()=>back(site,mark),'Take your leave',say.here)
+  page(site,mark,'“Somebody can have it at the '+(d.kind==='hangar'?'jetty':'gate')+' before you have finished your sentence. Three crowns, and I do not ask how it got there.”',[...list.map(v=>({say:'<b>'+called(v)+'</b>',extra:far(v),cost:{gold:3},v:v.id})),{say:'Leave it where it is.',other:true}],c=>c.other?back(site,mark):send('dealer',{op:'fetch',at:d.id,id:c.v}),undefined,say[d.kind==='hangar'?'jetty':'gate'])
  }
  function sell(site,mark){
   const d=dealerById.get(site.id),kinds=takes[d.kind],list=mine().filter(v=>kinds.includes(v.kind)&&hypot(v.x-d.x,v.z-d.z)<d.r+14)
-  if(!list.length)return page(site,mark,'“I would have to see it. Bring it into the yard, and I will tell you what is wrong with it.”'+(d.kind==='motor'?' She means a roadster. Nobody here will take a horse.'.replace('She means',d.who.startsWith('Nan')?'She means':'He means'):''),[{say:'I will bring it.',other:true}],()=>back(site,mark),'Take your leave')
+  if(!list.length)return page(site,mark,'“I would have to see it. Bring it into the yard, and I will tell you what is wrong with it.”'+(d.kind==='motor'?' She means a roadster. Nobody here will take a horse.'.replace('She means',d.who.startsWith('Nan')?'She means':'He means'):''),[{say:'I will bring it.',other:true}],()=>back(site,mark),'Take your leave',say.bring)
   page(site,mark,'It is walked round, twice, and sighed at.',[...list.map(v=>({say:'<b>'+called(v)+'</b>  ·  for '+worth[v.kind]+' crowns',extra:'You will not get it back for that.',v:v.id})),{say:'I will keep it.',other:true}],c=>c.other?back(site,mark):send('dealer',{op:'sell',at:d.id,id:c.v}))
  }
  for(const [k,f] of Object.entries({stock,fetch,sell}))(g.acts??={})[k]=(site,mark)=>{f(site,mark);return true}
@@ -63,7 +63,7 @@ export function makeDealers(g,{send,note}){
    g.sound?.play(m.op==='bought'?'coin':m.op==='sold'?'coin':'page',.8)
    if(m.op==='bought'){
     const plane=m.kind==='plane',horse=m.kind==='horse'
-    page(site,mark,plane?'The money goes into the tool box, under the letter. “She is tied with <b>one</b> rope,” says Cordelia. “Take it off <i>before</i>.”':horse?'“That is that, then.” A rope is put into your hand, and taken back, because there is a way of doing it. “<b>'+m.name+' will be at the gate.</b> Talk to them. It is only manners.”':'You shake hands on it. “<b>It will be at the gate.</b> Do look at the road now and then.”',[],()=>{},'Thank you')
+    page(site,mark,plane?'The money goes into the tool box, under the letter. “She is tied with <b>one</b> rope,” says Cordelia. “Take it off <i>before</i>.”':horse?'“That is that, then.” A rope is put into your hand, and taken back, because there is a way of doing it. “<b>'+m.name+' will be at the gate.</b> Talk to them. It is only manners.”':'You shake hands on it. “<b>It will be at the gate.</b> Do look at the road now and then.”',[],()=>{},'Thank you',say[plane?'rope':horse?'horse':'car'])
     note(m.name+(plane?' is at the end of the jetty':' is waiting by the yard gate')+'  ·  −'+m.cost+' crowns')
    }else{g.resume();note(m.op==='sold'?'Sold '+the(m.name)+'  ·  +'+m.cost+' crowns':called(m)+(m.kind==='plane'?' is at the end of the jetty':' is waiting by the yard gate')+'  ·  −'+m.cost+' crowns')}
   }

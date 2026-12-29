@@ -96,3 +96,18 @@ export function vacant(w,v){
 const cells=new Map(),key=(i,j)=>i*4096+j,none=[]
 for(const v of stock)for(let i=floor((v.x-10)/64);i<=floor((v.x+10)/64);i++)for(let j=floor((v.z-10)/64);j<=floor((v.z+10)/64);j++){const k=key(i,j);cells.has(k)?cells.get(k).push(v):cells.set(k,[v])}
 export const yardStock=(x,z)=>cells.get(key(floor(x/64),floor(z/64)))||none
+// What any of them may say over the gate, without what the page tells about it.
+export const dealerSays={
+ empty:'You have cleaned me out. Come back in half an hour. Something always turns up.',
+ last:'This is the last one.',row:'These are the ones that will let you.',
+ motors:'They all go. They all stop. It is a question of where.',
+ plane:'It is the only one there is, so you will not need long to choose.',
+ here:'It is here. You are looking at it.',
+ gate:'Somebody can have it at the gate before you have finished your sentence. Three crowns, and I do not ask how it got there.',
+ jetty:'Somebody can have it at the jetty before you have finished your sentence. Three crowns, and I do not ask how it got there.',
+ bring:'I would have to see it. Bring it into the yard, and I will tell you what is wrong with it.',
+ horse:'That is that, then. Talk to them. It is only manners.',
+ car:'It will be at the gate. Do look at the road now and then.',
+ rope:'She is tied with one rope. Take it off before.'
+}
+export const saysOf=kind=>['empty','here','bring',...kind==='hangar'?['plane','jetty','rope']:kind==='motor'?['motors','gate','car']:['last','row','gate','horse']]
