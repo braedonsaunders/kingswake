@@ -88,6 +88,7 @@ import {affords,choices,isNight,opening} from '../shared/talk.js'
 import {makeSpyglass} from './spyglass.js'
 import {pad,words,prompted,cap,watchPrompts} from './pad.js'
 import {makePad} from './padPlay.js'
+import {makeWheel} from './wheelStep.js'
 import {harbour} from '../shared/harbours.js'
 import {heed} from '../shared/tidings.js'
 import {makeAccount} from './account.js'
@@ -946,18 +947,19 @@ function adjustBlade(dir){
  const base=g.width??Math.round(strokes[g.stroke].r*40)*5
  g.width=clamp(base+dir*5,70,320)
 }
+const wheelStep=makeWheel()
 document.addEventListener('wheel',e=>{
+ const step=wheelStep(e,g.mode+(g.mode==='survey'&&g.survey.palette?'+':''))
  if(g.mode==='play'&&g.p.tool==='shovel'&&e.shiftKey){
   adjustBlade(-Math.sign(e.deltaY||e.deltaX))
   return
  }
  if(g.mode==='fly')return soar.wheel(e)
- if(g.mode==='play'&&!g.night.on)cycle(Math.sign(e.deltaY)||1)
+ // With a controller in hand the bumpers change tools. A palm on the trackpad does not.
+ if(g.mode==='play'&&!g.night.on&&step&&!pad.on)cycle(step)
  if(aiming()&&e.deltaY){
   const s=g.survey
-  if(Math.abs(e.deltaY)>=80||!s.wheelAt||g.clock-s.wheelAt>.1){
-   cyclePlan(Math.sign(e.deltaY));s.wheelAt=g.clock
-  }
+  if(step)cyclePlan(step)
   return
  }
  if(g.mode==='survey'&&!g.survey.first&&e.target===view.canvas)g.survey.zoom=clamp(g.survey.zoom+Math.sign(e.deltaY)*4,12,94)
