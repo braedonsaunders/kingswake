@@ -18,6 +18,7 @@ import {arms,melee,isThrown,weaponDelay} from '../shared/weapons.js'
 import {threats} from '../shared/hunt.js'
 import {isGun,armedTool,bayonet} from '../shared/arms.js'
 import {carried,suppliesAt} from '../shared/goods.js'
+import {quickFood} from '../shared/consume.js'
 import {mayBuild} from '../shared/stores.js'
 import {makeClan} from './clan.js'
 import {makeLine} from './line.js'
@@ -600,7 +601,7 @@ function journal(which=tab){
  const {p,w}=g
  const carried=suppliesAt(w,p),skill=which==='Skills',make=which==='Crafting',outpost=which==='Settlement'
  const list=make?Object.entries(crafts).map(([k,c])=>{
-  const done=p.gear[k==='order'?'steel':k],image={order:'steel',meal:'food',glass:'lantern'}[k]||k
+  const done=p.gear[k==='order'?'steel':k],image={order:'steel',meal:'trailbread',glass:'lantern'}[k]||k
   const art=k==='skiff'?icon('compass'):k==='glass'?icon('lantern'):`<img alt="" src="/art/gear/${image}.webp">`
   return `<button class="card jl-craft" data-do="craft-${k}" ${done?'disabled':''}><i>${art}</i><div><strong>${c.name}</strong><span class="desc">${c.desc}</span>${done?'<small>Owned</small>':stock(c.cost,carried,true)}</div></button>`
  }).join(''):skill?Object.entries(talents).map(([k,[name,desc,s,r]])=>{
@@ -1120,7 +1121,7 @@ function press(k){
   if(marked)return note('Pinned  ·  '+marked)
   ocean.interact()
  }
- if(k==='KeyQ'&&!g.seats.supper()){if(g.odd.seat?.table&&suppliesAt(g.w,g.p).food>0)g.seats.serve();send('craft',{kind:'meal'})}
+ if(k==='KeyQ'&&!g.seats.supper()){const eat=quickFood(g.p);if(!eat)return note('No food in your pack.');if(g.odd.seat?.table)g.seats.serve();send('use',{kind:eat})}
  if(k==='KeyH')guide()
  if(k==='KeyV'||k==='AltLeft')g.dodgeKey={at:performance.now(),start:posture(g.walker)}
  if(g.p.tool==='shovel'&&['BracketLeft','BracketRight'].includes(k))adjustBlade(k==='BracketLeft'?-1:1)

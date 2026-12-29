@@ -18,7 +18,7 @@ export const plans = {
   ...works
 }
 export const crafts={
-  meal:{name:'Trail bread',cost:{food:1},desc:'Restore 32 health and 46 hunger.'},
+  meal:{name:'Trail bread',cost:{food:1},desc:'Bake a loaf for your pack. Restores 32 health and 46 hunger when eaten.'},
   bow:{name:'Yew bow',cost:{wood:4,stone:2},desc:'Shoot up to 30 metres. You never run out of arrows.'},
   drill:{name:'Crank borer',cost:{wood:3,ore:2,stone:4},desc:'Drive a passage through rock and hill. Requires a forge or 3 ranks in mining.'},
   steel:{name:'Forge steel blade',cost:{ore:4,wood:3},desc:'Deal 46 damage. Requires the forge and 3 ranks in mining.'},

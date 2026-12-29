@@ -113,15 +113,18 @@ test('forge recipes, commissioning, meals and perks enforce prerequisites and pa
  stand(game,a);stand(game,b)
  Object.assign(a.goods,{wood:50,stone:40,ore:35});a.gold=40
  const stock={...a.goods}
- for(const k of ['meal','steel','order','coat','glass','drill'])craft(game,a,k)
+ for(const k of ['steel','order','coat','glass','drill'])craft(game,a,k)
  act(game,a,'talent',{key:'logger'})
  assert.deepEqual(a.goods,stock)
  assert.deepEqual(a.gear,{})
  assert.deepEqual(a.perks,{})
  a.hp=45;a.food=34
  craft(game,a,'meal')
- assert.deepEqual([a.hp,a.food,a.goods.food],[77,80,3])
+ assert.deepEqual([a.hp,a.food,a.goods.food,a.goods.trailbread],[45,34,3,1])
+ act(game,a,'use',{kind:'trailbread'})
+ assert.deepEqual([a.hp,a.food,a.goods.trailbread],[77,80,0])
  craft(game,a,'meal')
+ act(game,a,'use',{kind:'trailbread'})
  assert.deepEqual([a.hp,a.food,a.goods.food],[100,100,2])
  const forge=plan(game,a,'smithy',X-15,Z)
  tick(game,120)

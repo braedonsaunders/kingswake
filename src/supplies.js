@@ -79,6 +79,7 @@ const make={
   }
   lump(-.27,-.18,.05,.37,1.2,0x4e2a20);lump(.29,-.22,-.02,.34,2.9,0x46251c);lump(.04,-.24,.3,.27,4.4,0x56301f);lump(.02,.2,-.02,.31,6.1,0x4a281e)
  },
+ trailbread(b){b.put('loaf',0,-.32,0,.4,2.8)},
  food(b){
   // A day's walk: bread, cheese, a ham and two apples.
   b.put('board',0,-.4,0,0,1.6);b.put('loaf',-.2,-.35,.05,.4,2.1);b.put('cheese',.27,-.35,.12,2.2,1.9);b.put('ham',.12,-.33,-.24,.5,1.5);b.put('apple',-.02,-.35,.36,0,1.9);b.put('apple',.17,-.35,.4,2,1.8)

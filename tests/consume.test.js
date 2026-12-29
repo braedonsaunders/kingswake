@@ -7,7 +7,7 @@ import {medicines} from '../shared/medicine.js'
 import {dishes} from '../shared/meals.js'
 import {hints,footHints} from '../src/controlHints.js'
 
-const items=['dressing','stew',...Object.keys(portions),...Object.keys(dishes),...Object.keys(medicines)]
+const items=['dressing','trailbread','stew',...Object.keys(portions),...Object.keys(dishes),...Object.keys(medicines)]
 test('every serving can be used directly in the pack or in storage',()=>{
  const g=new World(),p=g.add('cook','Cook'),{w}=g,q=p.travel
  const chest={id:++w.serial,kind:'largeChest',done:true,x:q.x+1,y:q.y,z:q.z,r:0,owner:p.id,goods:emptyGoods()}
@@ -36,6 +36,20 @@ test('a full pack can eat out of a chest but no one can use a locked, distant or
  b.x-=30;use();assert.equal(b.goods.food,2);assert.equal(p.food,67)
  use('stone');use('__proto__');assert.equal(p.goods.stone,133)
  p.food=100;use();assert.equal(b.goods.food,2)
+})
+
+test('crafting trail bread puts it in the pack without eating it',()=>{
+ const g=new World(),p=g.add('baker','Baker')
+ p.hp=50;p.food=40;p.goods.food=3
+ g.action(p,{type:'craft',kind:'meal'})
+ assert.equal(p.hp,50,'crafting food must not heal immediately')
+ assert.equal(p.food,40,'crafting food must not feed immediately')
+ assert.equal(p.goods.food,2)
+ assert.equal(p.goods.trailbread,1)
+ p.hp=100;p.food=98
+ g.action(p,{type:'craft',kind:'meal'})
+ assert.equal(p.food,98,'crafting at full health must not eat')
+ assert.equal(p.goods.trailbread,2)
 })
 
 test('brief controls expire per tool, duplicate prompts collapse, off stays off',()=>{

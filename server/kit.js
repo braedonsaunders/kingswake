@@ -28,6 +28,12 @@ export function kitAction(game,p,a){
    cure(p,'bleeding');p.hp=Math.min(100,p.hp+35)
    return game.msg('Linen dressing used','page',p.id)
   }
+  if(k==='trailbread'){
+   if(p.hp>=100&&p.food>99)return game.msg('Already well fed','',p.id)
+   if(!spend())return
+   p.hp=Math.min(100,p.hp+32);p.food=Math.min(100,p.food+46)
+   return game.msg('Trail bread  ·  '+p.name,'food',p.id)
+  }
   if(k==='stew'?p.fed>w.time&&p.food>=95:p.food>=100)return game.msg('Already well fed','',p.id)
   if(!spend())return
   const before=p.food

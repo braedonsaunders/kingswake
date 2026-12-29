@@ -16,7 +16,7 @@ import {armedTool} from '../shared/arms.js'
 import {livestockAction} from './livestock.js'
 import {marketAction} from './market.js'
 import {pickHerb} from './medicine.js'
-import {newPockets,goodsVersion,fillBalances,goodsAction,quay,syncStorage,materials,have,pay,store,canBuild} from './goods.js'
+import {newPockets,goodsVersion,fillBalances,goodsAction,quay,syncStorage,materials,have,pay,makeSupply,store,canBuild} from './goods.js'
 import {hallAction} from './quayRooms.js'
 import {greatAction} from './greatHalls.js'
 import {farmAction,tidyFarms} from './farms.js'
@@ -248,10 +248,13 @@ export class World{
    if(k==='steel'&&p.skills.mining<3)return fail('Reach mining rank 3')
    if(k==='drill'&&!forge&&p.skills.mining<3)return fail('Reach mining rank 3 or build a forge')
    if(!have(materials(w,p),crafts[k].cost))return fail('Insufficient supplies')
-   if(k==='meal'&&p.hp>=100&&p.food>99)return fail('Already well fed')
-   pay(materials(w,p),crafts[k].cost)
-   if(k==='meal'){p.hp=Math.min(100,p.hp+32);p.food=Math.min(100,p.food+46)}
-   else{p.gear[k==='order'?'steel':k]=true;if(isArmour(k)){p.worn??={};p.worn[armour[k].at]??=k};if(k!=='skiff')newItem(p,k);skill(p,'building')}
+   if(k==='meal'){
+    if(!makeSupply(w,p,crafts[k].cost,{trailbread:1}))return fail('Make room in your pack first.')
+    newItem(p,'trailbread')
+   }else{
+    pay(materials(w,p),crafts[k].cost)
+    p.gear[k==='order'?'steel':k]=true;if(isArmour(k)){p.worn??={};p.worn[armour[k].at]??=k};if(k!=='skiff')newItem(p,k);skill(p,'building')
+   }
    this.msg(crafts[k].name+'  ·  '+p.name,k==='steel'||k==='order'?'steel':k==='meal'?'food':'build')
   }else if(a.type==='talent'){
    if(!known(talents,a.key)||p.perks[a.key])return
