@@ -3,13 +3,14 @@ import {room,block} from './plan.js'
 import {levelled} from './wayPlans.js'
 
 // Keep unpublished leads out of the chart as the roads open.
-export const landCount=225
+export const landCount=250
 const open=landPlaces.slice(0,landCount)
 const base={x:0,z:0}
 const labels={post:'Letter post',bear:'Bear sign',survey:'Lot line',rack:'Shoe rack',house:'Road house',line:'Washing line',yard:'Timber yard',camp:'Bush camp',outcrop:'Exposed rock',stack:'Cordwood',antler:'Shed antler',pail:'Whitewash',wheel:'Lost wheel'}
 const hands=new Set('Della Ivy Lo Fern Bess Vi Alma Clara Molly Nora Dot Polly Ida Alice Winnie May Cora Elly Flo Jane Dinah Miss Ruth Bea Jenny Addie Lettie Eda Adèle Edie Mina Romy Nell'.split(' '))
 const tones=[0x79423a,0x315f65,0x975729,0x3a5844,0x654560,0x405877,0x88492c]
 const replies={
+ 'two-tall-men':'Six feet four, and six feet nine. Somebody has added “Take off the hat and try again.”',
  crosswind:'The top one points west, the bottom one east. A pencil note says to split the difference.',
  'high-seat':'A little more light gets through the branches up here. The seat has been worn smooth by somebody else’s trousers.',
  forecast:'“Wet rag, rain. Dry rag, fair. No rag, wind.”',

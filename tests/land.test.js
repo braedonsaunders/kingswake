@@ -67,3 +67,22 @@ test('A meal costs berries, directions mark the map, one tool and a night in a b
  act('oats-at-all-hours','bunk')
  assert.equal(world.rest.till,2434)
 })
+
+test('Every road has a stop within 900 metres and a change of scene at each one',()=>{
+ for(const line of spotter(loadAtlas()).lines){
+  const road=line.from+'-'+line.to
+  const group=landPlaces.filter(t=>t.road===road&&t.distance<60).sort((a,b)=>a.along-b.along)
+  assert.ok(group.length,road)
+  let at=0,last
+  for(const t of group){
+   assert.notEqual(t.kind,last,t.id)
+   assert.ok(t.along-at<=900,t.id)
+   at=t.along;last=t.kind
+  }
+  // The existing end of Salt to Rook enters the exclusion area.
+  for(let m=at+900;m<line.long;m+=20){
+   const q=line.at(m)
+   assert.ok(reserveAt(q.x,q.z),road+' at '+m)
+  }
+ }
+})

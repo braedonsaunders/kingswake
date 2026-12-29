@@ -1,6 +1,6 @@
 import {sides,iron,brass,oak,tau} from './portsMason.js'
 import {hash} from './timbers.js'
-import {log,boulder,cabin,grey,peeled,sign,bench,campfire} from './backwoods.js'
+import {log,boulder,cabin,grey,peeled,sign,bench,campfire,canoe,paddle} from './backwoods.js'
 import {well} from './farmYard.js'
 import {each,rails,wheelOff,washing,garden,woodstack,frameHouse,lean} from './wayKit.js'
 import {living,weeds} from './wayside.js'
@@ -92,7 +92,15 @@ function work(b,s){
   }
  }
  table(m,0,0,2,.82)
- if(k==='office'||k==='print'||k==='depot'){
+ if(s.land.id==='the-good-weight'){
+  m.box('oak',oak,0,.81,0,.068,.98,.068)
+  m.beam('brass',brass,[-.62,1.81,0],[.62,1.46,0],.047)
+  for(const f of sides){
+   m.cord([[f*.64,1.64-.18*f,0],[f*.64,1.16-.18*f,0]],.012)
+   m.round('brass',brass,f*.64,1.16-.18*f,0,.27,.047,.27,12)
+  }
+  m.put('cat',.62,1.03,0,.22,.91)
+ }else if(k==='office'||k==='print'||k==='depot'){
   m.put('books',.61,.82,.04,.03,.85)
   m.box('lime',0xf1dfa9,-.24,.82,.03,.78,.02,.5)
   m.put('bottle',-.77,.82,-.08,.13,1)
@@ -227,6 +235,11 @@ function* yard(kit){
    n.put('hammer',f*.76,.85,0,.12,1)
    sign(kit,'1',{x:5.3+f*.75,y:.63,z:-3,w:.16,h:.15,double:false,px:64})
   }
+ }else if(s.land.id==='the-pitch-pot'){
+  for(const f of sides)n.box('oak',grey[1],f*1.62,-.11,0,.17,.89,1.31)
+  kit.part(m=>canoe(m,{L:5.63,B:1.32,D:.64}),5.3,1.44,-3.6,Math.PI/2).rotateZ(Math.PI)
+  campfire(n,1.97,0,1.12,.62)
+  n.put('stockpot',1.97,.31,1.12,0,.81)
  }else if(k==='shed'){
   each(6,i=>n.put('barrel',-2.38+i*.96,0,0,i,1.34-i*.15))
   n.put('tub',1.41,0,1,.14,1.22)
@@ -546,6 +559,19 @@ function find(kit){
  if(k==='sack'){
   b.put('sack',0,0,0,-.12,1.42)
   b.put('bedroll',.45,0,.13,.42,.84)
+ }else if(t.id==='the-dry-carry'||t.id==='wrong-way-round'){
+  for(const f of sides){
+   b.box('oak',grey[1],f*1.32,-.11,0,.14,1.02,1.22)
+   b.box('oak',oak,f*1.32,.88,0,.2,.13,1.26)
+  }
+  if(t.id==='wrong-way-round')kit.part(m=>canoe(m,{L:4.52,B:.92,D:.42,end:dye}),0,1.445,0,Math.PI/2).rotateZ(Math.PI)
+  else canoe(b.at(0,.95,0,Math.PI/2),{L:4.52,B:.92,D:.42,end:dye})
+  paddle(b.at(0,.19,.45,.13),{L:1.36})
+ }else if(t.id==='seven-patches'){
+  frame(b,0,0,2.65,1.91,oak)
+  b.box('canvas',dye,0,.53,0,.84,1.29,.13)
+  for(const f of sides)b.beam('canvas',dye,[f*.26,1.67,0],[f*.96,.88,0],.32,.11)
+  each(7,i=>b.box('canvas',paint[i%6],(i%2?.16:-.24),.59+i*.15,.084,.16,.16,.045))
  }else if(t.id==='six-inches-of-road'){
   each(6,i=>b.box('oak',grey[i%4],0,.052*i,.83-i*.31,3.56,.085,.33))
   for(const f of sides)b.box('oak',grey[1],f*1.61,-.14,-.85,.14,1.44,.14)
