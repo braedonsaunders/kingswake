@@ -121,7 +121,7 @@ export async function province(renderer,chart,g,api){
   const s=g.players.find(o=>o.ship?.id===id)?.ship
   return g.hullOf?.(id)||s&&models.get(id+fitKey(s)+(s.mascot||''))?.root
  }
- let plain=0,shadowAt=0,shadowFrom=new T.Vector3(1e5,0,1e5)
+ let plain=0,shadowAt=0,shadowGap=0,shadowFrom=new T.Vector3(1e5,0,1e5)
  // Somebody else's ship runs on between one word of her and the next.
  function glide(m,s,dt){
   const plan=s.harbourPlan||s.pilotage
@@ -239,7 +239,8 @@ export async function province(renderer,chart,g,api){
   if(isle.mist>.01&&fog.inside<.3){sea.uniforms.wall.value.set(-300,300,bank.top*.6,isle.mist);sea.uniforms.wander.value=0}
   g.safe('sea',()=>sea.update(dt,camera,g,helm))
   g.day=sea.uniforms.day.value
-  g.safe('skies',()=>skies.update(dt,camera,chart,helm.ashore&&indoors(camera.position).length>0))
+  let inside=indoors(camera.position)
+  g.safe('skies',()=>skies.update(dt,camera,chart,helm.ashore&&inside.length>0))
   g.safe('echoes',()=>echoes.update(dt,camera))
   const {rain,storm,flash,visibility}=sea.uniforms
   if(isle.mist>.01)scene.fog.density=visibility.value+=.014*isle.mist
@@ -275,21 +276,27 @@ export async function province(renderer,chart,g,api){
     if(root)camera.rotation.y=root.rotation.y-d.yaw
    }
    camera.updateMatrixWorld()
+   inside=indoors(camera.position)
   }
   g.safe('self',()=>self.update(helm.rower??(helm.ashore&&g.walker?.row?skiffs.seatOf({travel:g.walker}):self.seated()?self.sit(camera):self.strumming()?self.stand(camera):null)))
   // A moving hull can travel many shadow texels in a single frame.
   // Keep the deck and water in sync with the current rig and hull pose.
+  shadowGap++
   const sailing=g.walker?.row||g.walker?.deck&&Math.abs(g.steam.poseOf(g.walker.deck.id).speed||0)>.15||!helm.ashore&&!helm.yard&&(!helm.vessel?.anchor||Math.abs(helm.speed)>.15)||!!g.transport?.moving
-  if(renderer.shadowMap.enabled&&(sailing||g.clock>=shadowAt||shadowFrom.distanceToSquared(camera.position)>16)){
+  const moved=shadowFrom.distanceToSquared(camera.position)
+  // Under load, skip a frame or three so shadow passes cannot lock in a slow-frame spiral.
+  const wantShadow=moved>64||(sailing?shadowGap>=(dt>.024?2:1):shadowGap>=(dt>.024?4:1)&&(g.clock>=shadowAt||moved>16))
+  if(renderer.shadowMap.enabled&&wantShadow){
    renderer.shadowMap.needsUpdate=true
    shadowAt=g.clock+.09
+   shadowGap=0
    shadowFrom.copy(camera.position)
   }
   g.renderScale=adapt(dt,g.mode)
   g.workshop?.draw(scene,camera)
   g.angling?.draw(scene,camera,sea.wave)
-  g.safe('lamps',()=>{const under=indoors(camera.position).length>0||(g.fog?.inside||0)>.25;burnLamps(g.day,under);lamps.update(camera.position,g.day,under)})
-  g.safe('daylight',()=>daylight(sea.uniforms,dt,g.clock,{albedo:0x6b6a4e,indoor:indoors(camera.position)}))
+  g.safe('lamps',()=>{const under=inside.length>0||(g.fog?.inside||0)>.25;burnLamps(g.day,under);lamps.update(camera.position,g.day,under)})
+  g.safe('daylight',()=>daylight(sea.uniforms,dt,g.clock,{albedo:0x6b6a4e,indoor:inside}))
   compose.lens=g.parley?.lens
   g.safe('compose',()=>compose(scene,g.renderScale,dt,g.angling?.rail||helm.ashore&&!helm.arrival&&!helm.tender&&g.mode==='play'&&!g.night?.aloft&&!g.parley?.busy&&!g.wounds?.busy()&&!g.party?.helping&&g.scope.k<.3&&!balloons.riding&&!g.odd?.busy&&!g.walker?.rung&&!g.thief?.pinned()&&!(g.vault?.t<.5)&&dusk.value<.4?g.hold?.(dt,camera,sea.uniforms):null))
   g.scope.draw(camera)
