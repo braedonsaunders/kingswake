@@ -160,6 +160,11 @@ function* yard(kit){
   wheel.tube('plain',0xe7af51,[[0,0,-.09],[0,0,.09]],.42,16)
   for(const f of sides)wheel.box('plain',iron,.24*f,.18,-.12,.035,.41,.045)
  }
+ if(k==='school'){
+  frame(m.at(0,h,0),0,Z+.31,1.38,.78,oak)
+  m.put('bell',0,h+.14,Z+.31,0,1.23)
+  m.box('oak',dye,0,h+.78,Z+.31,1.67,.14,.85)
+ }
  if(s.land.id==='the-yellow-flag'||s.land.id==='the-black-bag'){
   m.put('bell',1.27,1.76,Z+.22,0,.84)
   m.box('oak',oak,1.22,2,Z+.17,.06,1.91,.08)
@@ -182,7 +187,10 @@ function* yard(kit){
  work(b,s)
  yield
  const n=b.at(5.3,0,-3.6)
- if(s.land.id==='twelve-axes'){
+ if(k==='school'){
+  blackboard(n.at(0,0,-.7),seed)
+  for(const f of sides)bench(n,f*1.51,0,.72,Math.PI,2.22)
+ }else if(s.land.id==='twelve-axes'){
   frame(n,0,0,5.61,2.12,oak)
   n.box('oak',grey[1],0,1,0,5.62,.19,.15)
   each(11,i=>n.put('axe',(i-5)*.45,1.06,.13,0,.87,null,0,.31))
@@ -281,7 +289,11 @@ function wagon(b,s){
  each(6,i=>b.box('oak',peeled[i%4],0,.76,(i-2.5)*.21,3.24,.08,.202))
  b.put('sack',.65,.85,0,0,1)
  b.put('crate',-.64,.85,0,.2,1)
- if(broken)wheelOff(b,1.51,0,1.26,.58,{lie:1.56,tone:0xae3c2a})
+ if(bare){
+  for(const f of sides)each(3,i=>b.box('oak',grey[i],f*1.06,i*.18,0,.52,.182,1.54))
+  b.box('oak',oak,.7,1.21,0,.72,.26,.83)
+  wheelOff(b,.7,1.47,.26,.26,{tone:brass,tyre:iron})
+ }else if(broken)wheelOff(b,1.51,0,1.26,.58,{lie:1.56,tone:0xae3c2a})
  if(id==='camp-on-wheels'||id==='freight-only'){
   for(const f of sides){
    frame(b.at(1.38*f,0,0,Math.PI/2),0,0,1.21,2.13,oak)
@@ -382,7 +394,15 @@ function sled(b,s){
   for(const q of sides)b.box('oak',oak,1.21*q,0,.62*f,.14,.42,.14)
  }
  each(7,i=>b.box('oak',grey[i%4],-.13,.41,(i-3)*.218,3.25,.11,.211))
- b.put('bedroll',.2,.52,0,Math.PI/2,.8)
+ if(s.land.id==='sap-at-a-gallop'){
+  b.tube('plain',0x827967,[[-1.14,1.04,0],[1.12,1.04,0]],.52,14)
+  for(const f of sides){
+   b.tube('brass',brass,[[f,1,0],[1.32*f,1,0],[1.32*f,.77,0]],.065,8)
+   b.tube('plain',iron,[[f*.76,1.04,0],[f*.84,1.04,0]],.54,14)
+   each(10,i=>b.box('oak',grey[i%4],1.14*f,.61+i*.094,0,.06,.099,2*Math.sqrt(.27-(i*.094-.424)**2)))
+  }
+  b.round('plain',iron,0,1.49,0,.24,.21,.21,10)
+ }else b.put('bedroll',.2,.52,0,Math.PI/2,.8)
 }
 
 function roadside(kit){
@@ -523,7 +543,10 @@ function roadside(kit){
 
 function find(kit){
  const {b,site:s,ground}=kit,{seed,dye,land:t}=s,k=t.kind
- if(t.id==='six-inches-of-road'){
+ if(k==='sack'){
+  b.put('sack',0,0,0,-.12,1.42)
+  b.put('bedroll',.45,0,.13,.42,.84)
+ }else if(t.id==='six-inches-of-road'){
   each(6,i=>b.box('oak',grey[i%4],0,.052*i,.83-i*.31,3.56,.085,.33))
   for(const f of sides)b.box('oak',grey[1],f*1.61,-.14,-.85,.14,1.44,.14)
   b.cord([[-1.61,1.24,-.85],[0,.96,-.85],[1.61,1.24,-.85]],.03)
