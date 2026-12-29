@@ -1,4 +1,6 @@
 import {roadTargets,hitRoad,fright} from './wayfarers.js'
+import {obstacle,barrel} from '../shared/cover.js'
+import {incoming} from '../shared/exchange.js'
 import {ropeWalk} from '../shared/lakeside.js'
 import {DAY} from '../shared/skies.js'
 import {nightWatch,armCaptain,damageAgainst} from '../shared/heavy.js'
@@ -985,7 +987,7 @@ const mark=(a,b)=>Math.round(hypot(b.x-a.x,b.y-a.y,b.z-a.z)*10)/10
 function discharge(game,shot){
  const {p,gun,origin,yaw,pitch,steady,seed}=shot,sighted=!!shot.poses
  if(game.active.get(p.id)!==p||game.away?.(p)||p.down)return
- const g=guns[gun],hits=new Map(),targets=targetsAt(game,opponents(game,p),shot),hitBoats=new Map(),skill=!!benefit(p,'aim'),far=[];let what=''
+ const g=guns[gun],hits=new Map(),targets=targetsAt(game,opponents(game,p),shot),hitBoats=new Map(),skill=!!benefit(p,'aim'),far=[],low=[];let what=''
  fright(game.world,origin)
  if(game.hunt)scatter(game,origin,52)
  for(const [across,over] of pellets(gun,seed,{steady,skill,sighted})){
