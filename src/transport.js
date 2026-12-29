@@ -30,7 +30,7 @@ const {cos,sin,abs,min,max,hypot,atan2}=Math
 // exactly that. The lake is told a dozen times a second where you have got to.
 export function transport(g,{note,send}){
  const drawn=new Map(),panel=ridePanel(g),chase=rideCamera(g),sound=rideSound(g)
- let told=-10,harm=0,mine=null,world=null,ride=null,pending=null,tracks,marks,dust,scenery,leaving=0,bumped=-9,skidded=-9
+ let told=-10,harm=0,mine=null,world=null,ride=null,pending=null,tracks,marks,dust,scenery,leaving=0,leaveWait=false,bumped=-9,skidded=-9
  const list=()=>Object.values(g.w.province.vehicles||{})
  const current=()=>g.w.province.vehicles?.[g.walker?.ride]||g.w.traffic?.find(v=>v.id===g.walker?.ride)
  const take=id=>send('transport',{op:'take',id})
@@ -69,10 +69,11 @@ export function transport(g,{note,send}){
  function stop(){
   const s=mine?.s;if(!s)return send('transport',{op:'stop'})
   if(s.kind==='plane'&&s.air)return note('Land and stop first')
-  leaving=leaving?0:g.clock+6
+  if(leaving){leaving=0;leaveWait=false;return}
+  leaving=g.clock+6;leaveWait=true
  }
  function board(v){
-  world=country(g.shore,g.w.province,{});mine={id:v.id,s:v.kind==='plane'?trimmed(v):park(world,v)};harm=0;leaving=0;told=-10
+  world=country(g.shore,g.w.province,{});mine={id:v.id,s:v.kind==='plane'?trimmed(v):park(world,v)};harm=0;leaving=0;leaveWait=false;told=-10
   chase.start(v);g.sound.play(v.kind==='car'||v.kind==='plane'?'valve':'horse',.65)
  }
  // Said by the lake when it does not believe a word of it, or has moved her itself.
@@ -102,7 +103,8 @@ export function transport(g,{note,send}){
  function controls(v,input,held){
   const c=rideInput(v.kind,input,held,pad)
   if(leaving){
-   if(leaving<g.clock||c.go>.3)leaving=0
+   if(c.go<=.15)leaveWait=false
+   if(leaving<g.clock||!leaveWait&&c.go>.35){leaving=0;leaveWait=false}
    else return {go:0,turn:c.turn,climb:0,brake:true}
   }
   return c
@@ -110,7 +112,7 @@ export function transport(g,{note,send}){
  function drive(input,dt,held){
   const q=g.walker,v=current()
   if(!v)return
-  if(q.passenger){mine=null;leaving=0;g.pace=0;return}
+  if(q.passenger){mine=null;leaving=0;leaveWait=false;g.pace=0;return}
   if(mine?.id!==v.id)board(v)
   const {s}=mine,plane=v.kind==='plane',c=g.mode==='play'?controls(v,input,held):{go:0,turn:0,brake:!plane}
   world.land=g.w.province
@@ -128,7 +130,7 @@ export function transport(g,{note,send}){
    crash(s,s.knock,s.material)
   }else if(s.bump>.3&&!plane){pad.rumble?.(.1*s.bump,.25*s.bump,40);if(s.bump>.55&&g.clock-bumped>.4){bumped=g.clock;lastForce=0;g.sound.emit(v.kind==='horse'?'hoof':'ride-bump',{v:min(1,s.bump*.7),at:{x:s.x,y:s.y,z:s.z}})}}
   if(s.skid>.45&&g.clock-skidded>.3&&!plane){skidded=g.clock;g.sound.emit('ride-skid',{v:.3+.6*s.skid,rate:.9+.2*Math.random(),at:{x:s.x,y:s.y,z:s.z}})}
-  if(leaving&&abs(s.u)<.7&&!s.air){leaving=0;tell(v,s,true);send('transport',{op:'stop'})}
+  if(leaving&&abs(s.u)<.7&&!s.air){leaving=0;leaveWait=false;tell(v,s,true);send('transport',{op:'stop'})}
   tell(v,s)
   g.pace=0
   Object.assign(q,{x:s.x,y:s.y+(plane?1:0),z:s.z,yaw:s.yaw,pitch:0})

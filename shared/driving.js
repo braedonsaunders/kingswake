@@ -1,7 +1,7 @@
 import {walkable,nearbyGround} from './lakeside.js'
 import {nearbyGrove,bulk,field} from './grove.js'
 import {farmBlocked} from './farms.js'
-import {track,roadBlocked} from './roads.js'
+import {track,roadAt,roadBlocked} from './roads.js'
 import {bearingIce,iceHeight} from './ice.js'
 
 // How a car, a cart and a horse go over the ground. Whoever drives one works
@@ -23,7 +23,7 @@ export const makes={
 // What the ground is like under a wheel. bite: how well a tyre or a hoof holds.
 export function country(chart,land,sky={}){
  const source=chart.source||chart
- const world={chart,land,sky,road:(x,z)=>track(x,z),
+ const world={chart,land,sky,road:(x,z)=>track(x,z),roadAt:(x,z,r)=>roadAt(x,z,r),
   height:(x,z,y)=>nearbyGround(chart,{x,y,z,ride:true},x,z,world.land),
   iced:(x,z,y)=>y<iceHeight+.12&&bearingIce(chart,x,z),
   bite(x,z,y){
@@ -234,11 +234,27 @@ function trot(world,s,m,c,h,big,stones){
  const turn=clamp(c.turn||0,-1,1),speed=abs(s.u),road=world.road(s.x,s.z),ice=world.iced(s.x,s.z,s.y)
  let go=clamp(c.go||0,-1,1),brake=clamp(+c.brake||0,0,1)
  if(go<0&&s.u>.5){brake=max(brake,-go);go=0}
- const aim=brake?0:go<0?go*1.7:go*m.pace*(c.fast?1:.62)*(road?1:.93)*(ice?.7:1)
- const rate=(brake?7.5:aim>s.u?4.4-2.2*speed/m.pace:go?3:2.6)*(ice?.55:1)
+ const pace=go<=0?0:c.slow?2.4*min(1,max(.65,go*2.2)):go*m.pace*(c.fast?1:.42)
+ const aim=brake?0:go<0?go*1.7:pace*(road?1:.93)*(ice?.7:1)
+ const rate=(brake?7.5:aim>s.u?4.4-2.2*speed/m.pace:go?3.6:2.6)*(ice?.55:1)
  if(!s.air)s.u+=clamp(aim-s.u,-rate*h,rate*h)
- const lead=clamp(speed<.6?2.1*turn:turn*min(2.3,(ice?5:9.5)/max(speed,1.6)),-2.4,2.4)*(s.u<-.1?-1:1)
- s.steer+=(turn*.5-s.steer)*(1-exp(-h*7));s.r+=(lead-s.r)*(1-exp(-h*(s.air?.6:6)))
+ const free=!s.air&&abs(turn)<.05
+ let lead=clamp(speed<.6?2.1*turn:turn*min(2.3,(ice?5:9.5)/max(speed,1.6)),-2.4,2.4)*(s.u<-.1?-1:1)
+ // With a loose rein on a road, a horse follows the ruts round a bend.
+ if(free&&!ice&&s.u>.6){
+  const rt=world.roadAt?.(s.x,s.z,3.5)
+  if(rt&&rt.edge<=1){
+   const d1=wrap(rt.yaw-s.yaw),d2=wrap(rt.yaw+PI-s.yaw),head=abs(d1)<=abs(d2)?rt.yaw:wrap(rt.yaw+PI)
+   if(abs(wrap(head-s.yaw))<.72){
+    const look=clamp(speed*.35,1.5,4.5),at=world.roadAt?.(rt.x+sin(head)*look,rt.z-cos(head)*look,3.5)
+    const dir=at&&at.road===rt.road?(abs(wrap(at.yaw-head))<=abs(wrap(at.yaw+PI-head))?at.yaw:wrap(at.yaw+PI)):head
+    const off=(s.x-rt.x)*cos(head)+(s.z-rt.z)*sin(head)
+    lead=clamp(wrap(dir-clamp(off*.16,-.35,.35)-s.yaw)*2.2,-1.1,1.1)
+   }
+  }
+ }
+ s.steer+=(turn*.5-s.steer)*(1-exp(-h*(free?14:7)))
+ s.r+=(lead-s.r)*(1-exp(-h*(s.air?.6:free?14:6)))
  s.w*=exp(-h*(ice?2.2:12))
  const at=(l)=>{const p=corner(s,l,0);return under(world,m,p.x,p.z,s.y+.7,stones,true)}
  const front=at(.62),back=at(-.62),g=(front+back)/2

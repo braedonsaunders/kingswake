@@ -1,10 +1,11 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {World} from '../server/world.js'
-import {roadLines,track,roadFloor} from '../shared/roads.js'
+import {roadLines,track,roadAt,roadFloor} from '../shared/roads.js'
 import {finds} from '../shared/dealers.js'
 import {vehicle,machines,priceOf,stockAt} from '../shared/transport.js'
-import {driveStep,park} from '../shared/driving.js'
+import {country,driveStep,park} from '../shared/driving.js'
+import {rideInput} from '../src/rideInput.js'
 import {nearby} from '../shared/goods.js'
 import {lidOf,trunks} from '../shared/trunks.js'
 import {driver} from './driver.mjs'
@@ -183,4 +184,45 @@ test('Impacts are heard at the seat with the struck material and the force of th
    assert.ok(calls.at(-1).v<loud)
   }
  }
+})
+test('a horse holds walk, trot and gallop on keyboard and controller and straightens cleanly on release',()=>{
+ const kb=(keys,run=false)=>rideInput('horse',{run},k=>keys.includes(k)?1:0,{on:false})
+ const padIn=(rt,run=false)=>rideInput('horse',{run},()=>0,{on:true,L:{x:0,y:0},value:i=>i===7?rt:0,down:()=>false})
+ const walkKb=kb(['KeyW','AltLeft']),trotKb=kb(['KeyW']),gallopKb=kb(['KeyW','ShiftLeft'],true),idleAlt=kb(['AltLeft'])
+ assert.equal(walkKb.slow,true);assert.equal(walkKb.fast,false)
+ assert.equal(trotKb.slow,false);assert.equal(trotKb.fast,false)
+ assert.equal(gallopKb.slow,false);assert.equal(gallopKb.fast,true)
+ const walkPad=padIn(.3),trotPad=padIn(.65),gallopPad=padIn(.95),runPad=padIn(.65,true)
+ assert.equal(walkPad.slow,true);assert.equal(walkPad.fast,false)
+ assert.equal(trotPad.slow,false);assert.equal(trotPad.fast,false)
+ assert.equal(gallopPad.fast,true);assert.equal(runPad.fast,true)
+ const w=field()
+ assert.equal(run(w,'horse',idleAlt,1.5).u,0,'holding Alt alone does not move')
+ const sw=run(w,'horse',walkKb,3),st=run(w,'horse',trotKb,3),sg=run(w,'horse',gallopKb,5)
+ assert(sw.u>1.8&&sw.u<2.8,'walk speed '+sw.u)
+ assert(st.u>4.2&&st.u<5.8,'trot speed '+st.u)
+ assert(sg.u>10,'gallop speed '+sg.u)
+ const sp=run(w,'horse',walkPad,3)
+ assert(sp.u>1.4&&sp.u<2.6,'pad walk speed '+sp.u)
+ // Turn through a bend then release: yaw rate settles quickly without overshooting.
+ const turn=run(w,'horse',{go:1,turn:1},1.6),yawAtRelease=turn.yaw
+ run(w,'horse',{go:1,turn:0},.25,turn)
+ assert(Math.abs(turn.r)<.08,'still turning after release: '+turn.r)
+ assert(Math.abs(Math.atan2(Math.sin(turn.yaw-yawAtRelease),Math.cos(turn.yaw-yawAtRelease)))<.16,'overshot bend')
+})
+test('an unsteered horse follows the ruts around a curving road and crosses freely at a wide angle',()=>{
+ const {w}=start(),world=country(w.atlas,w.w.province,{})
+ const bend={x:-21898.8,z:-1258.3,yaw:-.251}
+ const s=park(world,{kind:'horse',...bend,y:w.atlas.height(bend.x,bend.z)})
+ const startYaw=s.yaw
+ for(let t=0;t<6;t+=1/60)driveStep(world,s,{go:1,turn:0},1/60)
+ const rt=roadAt(s.x,s.z,6)
+ assert(rt&&rt.edge<.6,'drifted off road: '+rt?.edge)
+ const turned=Math.atan2(Math.sin(s.yaw-startYaw),Math.cos(s.yaw-startYaw))
+ assert(Math.abs(turned)>.2,'did not follow bend: '+turned)
+ // Crossing at right angles is not pulled onto the road.
+ const cross=park(world,{kind:'horse',x:bend.x,z:bend.z,yaw:bend.yaw+Math.PI/2,y:w.atlas.height(bend.x,bend.z)})
+ const crossYaw=cross.yaw
+ for(let t=0;t<1.2;t+=1/60)driveStep(world,cross,{go:1,turn:0},1/60)
+ assert(Math.abs(Math.atan2(Math.sin(cross.yaw-crossYaw),Math.cos(cross.yaw-crossYaw)))<.05,'crossing was pulled')
 })

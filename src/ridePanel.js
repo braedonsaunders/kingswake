@@ -72,7 +72,7 @@ export function ridePanel(g){
   panel.hidden=!v||g.clean||g.mode!=='play'
   if(panel.hidden)return
   const plane=v.kind==='plane',car=v.kind==='car',horse=v.kind==='horse',speed=abs(v.v),km=round(speed*3.6)
-  const state=plane?(v.air?round(v.y)+' m altitude':speed>=17?'Ready to lift off':v.onIce?'On ice':'On water'):v.v<-.05?'Reverse':v.onIce?(machines[v.kind].team?'Sleigh':'On ice'):car?(track(v.x,v.z)?'Road':'Off road'):speed<.1?'Still':speed<3?'Walk':speed<6?'Trot':'Gallop'
+  const state=plane?(v.air?round(v.y)+' m altitude':speed>=17?'Ready to lift off':v.onIce?'On ice':'On water'):v.leaving?(horse?'Stopping to dismount':'Stopping to get off'):v.v<-.05?'Reverse':v.onIce?(machines[v.kind].team?'Sleigh':'On ice'):car?(track(v.x,v.z)?'Road':'Off road'):speed<.1?'Still':speed<3?'Walk':speed<6?'Trot':'Gallop'
   const info=plane?meter('Boiler',Math.ceil(v.fuel)+' s',v.fuel/240)+meter('Hull',v.hp+'%',v.hp/100):''
   put(readout,'<div class="ride-main"><div><small>'+machines[v.kind].name+'</small><span>'+heading(v.yaw)+' · '+state+'</span></div><strong>'+km+' <small>km/h</small></strong></div>'+info)
   const still=speed<.45,service=plane&&tied(v)&&(v.hp<100||v.fuel<10)
@@ -80,10 +80,11 @@ export function ridePanel(g){
   const drive=['W',plane?'Power':car?'Accelerate':'Ride','RT']
   const rows=service?[['R',v.hp<100?'Repair':'Feed boiler',name('wheel')],drive]:
    plane?pad.on?[steer,drive,['Space','Climb',name('jump')],['X','Descend',name('dodge')]]:[steer,['Space','Climb','LS']]:
-   still?[drive,['E',horse?'Dismount':'Get off',name('interact')],['I',trunks[v.kind].name,name('book')]]:[steer,['S','Brake / reverse','LT']]
+   still?[drive,['E',horse?'Dismount':'Get off',name('interact')],['I',trunks[v.kind].name,name('book')]]:
+   horse?[['Alt','Walk','RT ½'],['E','Stop & dismount',name('interact')]]:[['S','Brake / reverse','LT'],['E','Stop & get off',name('interact')]]
   put(help,hints(g,'ride/'+v.kind+'/'+pad.on+'/'+(service?'service':still?'park':'move'),rows).map(([k,t,b])=>key(k,b,t)).join(''))
   help.hidden=!help.content
-  const line=plane?(v.stall?'Stall · Lower the nose and add power':!v.hp?'Land and stop to repair':!v.air&&speed<17?'Lift off at 62 km/h':v.air&&v.vy<-2&&v.y<14?'Level the wings for landing':''):warning(chart,v)
+  const line=plane?(v.stall?'Stall · Lower the nose and add power':!v.hp?'Land and stop to repair':!v.air&&speed<17?'Lift off at 62 km/h':v.air&&v.vy<-2&&v.y<14?'Level the wings for landing':''):warning(chart,v)||(v.leaving?(horse?'Stopping to dismount':'Stopping to get off'):'')
   if(advice.textContent!==line)advice.textContent=line
   names(cam,chart,plane&&v.air)
  }
