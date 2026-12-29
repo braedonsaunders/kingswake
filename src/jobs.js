@@ -85,7 +85,8 @@ export function createJobs(g,api){
 
  function showOffer(place,person,job,face,more){
   const site={id:place.id,name:place.name}
-  const title=person.trade?person.name+', '+person.trade:person.name
+  const occ=person.craft||person.role||(typeof person.trade==='string'?person.trade:'')
+  const title=occ?person.name+', '+occ:person.name
   const pay=bundleText(job.reward)
   const choices=[
    {say:job.ask||'I will do it.',accept:1,step:true,extra:pay?'Reward: '+pay:''},
@@ -116,7 +117,8 @@ export function createJobs(g,api){
   const place=getPlaces().find(o=>o.id===job._place)||{id:job._place,name:spot.area||'Settlement'}
   const who=spot.who
   const site={id:place.id,name:spot.area||place.name}
-  const name=who?(who.trade?who.name+', '+who.trade:who.name):step.label||job.title
+  const whoOcc=who&&(who.craft||who.role||(typeof who.trade==='string'?who.trade:''))
+  const name=who?(whoOcc?who.name+', '+whoOcc:who.name):step.label||job.title
   const mark={id:who?.id||'step',face,talk:{name,title:job.title,tale:job.title,nodes:{}}}
 
   if(step.do==='choose'){

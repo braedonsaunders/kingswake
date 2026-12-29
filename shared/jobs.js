@@ -62,7 +62,10 @@ export function spotInPlace(p,target){
   return placeWorld(p,(b.x||0)+sin(a)*3.4,(b.z||0)+cos(a)*3.4)
  }
  const prop=(p.props||[]).find(o=>o.id===target||o.type===target)
- if(prop)return placeWorld(p,prop.x||0,prop.z||0)
+ if(prop){
+  if(prop.type==='jetty'&&Array.isArray(prop.to))return placeWorld(p,((prop.x||0)+prop.to[0])*.5,((prop.z||0)+prop.to[1])*.5)
+  return placeWorld(p,prop.x||0,prop.z||0)
+ }
  return placeWorld(p,0,0)
 }
 export function personSpot(p,person,time=0){

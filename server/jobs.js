@@ -44,7 +44,7 @@ function clearRoster(grade=1){
  return ['bandit','bandit','archer']
 }
 function figureFor(person){
- const t=String(person?.trade||'').toLowerCase()
+ const t=String(person?.craft||person?.role||(typeof person?.trade==='string'?person.trade:'')).toLowerCase()
  if(t.includes('smith')||t.includes('cooper')||t.includes('carpenter'))return 'smith'
  if(t.includes('guard')||t.includes('watch'))return 'guard'
  if(t.includes('merchant')||t.includes('trader')||t.includes('store'))return 'merchant'
