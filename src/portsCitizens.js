@@ -257,7 +257,8 @@ export function actor(site,i,palette,successor=0){
   group.position.set(stall.x,stall.y,stall.z)
   group.rotation.y=stall.a
  }else if(stall){
-  group.position.set(stall.x-.51*sin(stall.a),stall.y,stall.z-.51*cos(stall.a))
+  const shift=stall.reach??.51
+  group.position.set(stall.x-shift*sin(stall.a),stall.y,stall.z-shift*cos(stall.a))
   group.rotation.y=stall.a+PI
  }
  if(npc){

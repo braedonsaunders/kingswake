@@ -56,7 +56,7 @@ export function streetPeople(d,w,players=[],crowd=false){
   if(!atPost(s,now)||s.shop&&w.shops?.[s.shop]?.until>now)continue
   const bar=s.host&&inn.room.bar,table=s.guest&&inn.room.table
   const counter=bar?{...bar,x:inn.x+bar.x,z:inn.z+bar.z,d:.81}:table?{...table,x:inn.x+table.x,z:inn.z+table.z,d:2.13,a:0}:s.angler?null:s
-  const shift=counter===s||s.host ? .51 : 0
+  const shift=s.reach??(counter===s||s.host ? .51 : 0)
   out.push({...profiles[d.npc.length+d.paths.length+i],...d.world(s.x-shift*sin(s.a),s.z-shift*cos(s.a)),y:s.y-(s.guest?.36:0),angle:s.a-d.yaw,counter})
  }
  for(const [i,q] of plan.list.entries()){

@@ -1,3 +1,4 @@
+import {lureSkill} from '../shared/angling.js'
 import {clamp,feeding,kg,lures,ranks,species,yieldFor,kept,cupLength,sunlight} from '../shared/angling.js'
 import {plate} from './anglingArt.js'
 import {fishingView} from './anglingView.js'
@@ -9,7 +10,7 @@ const rule='<div class="fish-rule"><i></i></div>'
 const etch='<path d="M13 61 Q31 53 49 61 T85 61 M20 68 Q32 62 45 68 T73 68" stroke="#91ceca" opacity=".82" fill="none"/>'
 const eye='<circle cx="31" cy="30" r="4" fill="#f9e8b8"/><circle cx="31" cy="30" r="2" fill="#161a1d"/>'
 const hook='<path d="M69 33 Q87 53 62 50 L57 44 L64 47 M73 43 L81 37" stroke="#ffebb8" fill="none" stroke-linejoin="round"/>'
-const tackle=[
+export const tackle=[
  '<path d="M41 9v32a11 11 0 1 1-22 0l5 4" stroke="#ffdfad" fill="none"/><path d="M25 31 Q13 18 32 18 C66 19 20 44 54 45 S63 28 80 36" stroke="#813428" stroke-width="9" fill="none"/><path d="M25 30 Q13 17 32 17 C66 18 20 43 54 44 S63 27 80 35" stroke="#ffac85" stroke-dasharray="2 1" stroke-width="6.5" fill="none"/>',
  '<path d="M16 32Q32 15 65 30L79 21 76 33 80 41 65 35Q32 49 16 32" fill="#92c2bf" stroke="#eee3c1"/><path d="M17 32Q24 27 65 33Q35 44 17 32" fill="#ecdeb6"/>'+eye+hook,
  '<path d="M19 31 Q25 16 56 19 C88 21 66 49 46 42 Q25 37 19 31" fill="#be622b" stroke="#ffdd88"/><path d="M26 30 Q56 13 67 25 Q60 22 26 30" fill="#ffdf95"/><path d="M45 39 L58 20" stroke-width="9" stroke="#fff0cb"/>'+hook,
@@ -62,7 +63,7 @@ function journal(m,w){
    '<section><div class="fish-label">Folio '+(m.selected+1)+' / '+Object.keys(species).length+' · '+Object.keys(b.best).length+' discovered</div><h3>'+s.name+'</h3>'+latin(s)+'<div class="fish-plate" data-fish="'+id+'"></div><p>'+s.hint+'</p><p class="fish-habits">'+habits(s)+'</p><p>Personal best · '+(best?kg(best.g)+' · '+best.cm+' cm':'Uncaught')+'<br>Lake record · '+(record?pretty(record.name)+' · '+kg(record.g):'Unclaimed')+'</p></section>'
  }
  if(page===2)body='<section><div class="fish-label">Personal craft · '+b.xp+' skill</div><ol>'+ranks.map((r,i)=>'<li><div>'+r.name+'<small>'+r.benefit+'</small></div><strong>'+(i===m.level?'Rigged':i<m.level?'Learned':r.xp+' skill')+'</strong></li>').join('')+'</ol><p>Land fish to train. A clean strike, a personal best, or releasing a fish earns extra skill.</p></section>'+
-  '<section><div class="fish-label">Your tackle box</div><ol>'+lures.map((l,i)=>'<li>'+tackle[i]+'<div>'+l.name+'<small>'+l.hint+'</small></div><strong>'+(l.xp<=b.xp?'Ready':l.xp+' skill')+'</strong></li>').join('')+'</ol></section>'
+  '<section><div class="fish-label">Your tackle box</div><ol>'+lures.map((l,i)=>'<li>'+tackle[i]+'<div>'+l.name+'<small>'+l.hint+'</small></div><strong>'+(l.xp<=lureSkill(b)?'Ready':l.xp+' skill')+'</strong></li>').join('')+'</ol></section>'
  return '<div class="fish-label">Lake Nipissing · '+b.landed+' landed · '+b.released+' released · '+(b.wins||0)+' cups</div><h2>'+tabs[page]+'</h2>'+rule+
  '<div class="fish-columns">'+body+'</div>'+rule+'<footer>'+key(pad?'D-pad':'← →','turn page')+(page===1?key('↑ ↓','species'):'')+key(pad?'B':'Tab','close')+'</footer>'
 }
@@ -106,7 +107,7 @@ export function makeFisheryUI(){
   set(header,'<div class="fish-label">'+sunlight(now)+' · '+(zone||'Shore')+'</div><h3>'+name+'</h3><span>'+(point?point.depth.toFixed(1)+' m deep':'Face open water')+(hint?' · '+hint:'')+'</span>')
   const leader=g.w.fishery?.cup.board[0]
   set(top,'<div class="fish-label">Silver Creel · '+timer(cupLength-now%cupLength)+'</div><span>'+(leader?pretty(leader.name)+' · '+leader.points+' pts':'First catch takes the lead')+'</span>')
-  set(lower,tackle[m.lure]+'<div><div class="fish-label">'+ranks[level].name+' · '+b.xp+' skill</div><h3>'+lures[m.lure].name+'</h3><span>'+(ready?key(pad?'D-pad':'1–'+lures.filter(a=>a.xp<=b.xp).length,'lures'):phase==='fight'?species[f.id].name+' · '+Math.ceil(100*f.energy)+'% vigor':lures[m.lure].hint)+'</span></div>')
+  set(lower,tackle[m.lure]+'<div><div class="fish-label">'+ranks[level].name+' · '+b.xp+' skill</div><h3>'+lures[m.lure].name+'</h3><span>'+(ready?key(pad?'D-pad':'1–'+lures.filter(a=>a.xp<=lureSkill(b)).length,'lures'):phase==='fight'?species[f.id].name+' · '+Math.ceil(100*f.energy)+'% vigor':lures[m.lure].hint)+'</span></div>')
   set(exit,(ready?key(pad?'Y':'Tab','Angler’s book')+key(pad?'RS':'A D','aim'):phase==='lift'?'':key(pad?'B':'R','retrieve'))+key(pad?'Menu':'K','leave'))
   const [label,desc,bar]=meter(m)
   set(dial,'<h3 role="status">'+label+'</h3>'+bar+'<div class="fish-keys">'+desc+'</div>'+(f?.helper?'<small>Long net · '+pretty(f.helper)+' nearby</small>':''))

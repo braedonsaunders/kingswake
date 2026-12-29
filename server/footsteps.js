@@ -1,3 +1,5 @@
+import {shopAt,openShop} from '../shared/shops.js'
+import {walkingFactor} from '../shared/medicine.js'
 import {landOnDeck} from './decks.js'
 import {launchSpeed,rise} from '../shared/leap.js'
 import {footPace,posture} from '../shared/posture.js'
@@ -104,7 +106,7 @@ export function walkTo(world,p,a,locked){
  way.push([x,z,a.depth,a.air])
  const target=posture({...q,posture:a.posture}),{slow}=burden(p)
  const rate=target?footPace({posture:target})*1.2:slow>=.5?4.8*(1-slow*.5)*1.2:10*(1-slow*.45)
- const credit=allowance(world,p,p.dodgeAt>world.w.time-.4?13:rate)
+ const credit=allowance(world,p,p.dodgeAt>world.w.time-.4?13:rate*walkingFactor(p))
  let d=0,from=q;for(const e of way){d+=Math.hypot(e[0]-(from.x??from[0]),e[1]-(from.z??from[1]));from=e}
  if(d>credit.limit+.12)return correct(world,p,'speed')
  let next={...q,posture:target}
@@ -125,7 +127,10 @@ export function walkTo(world,p,a,locked){
   const up=arc&&now-arc.start<1.6?.16:0
   const to=tread(dock,chart,land,next,X,Z,depth,locked,pace)||tread(dock,chart,land,next,X,Z,depth,locked,closer,up)||round(dock,chart,land,next,X,Z,depth,locked,up)
   if(to&&Math.hypot(to.x-X,to.z-Z)<=.08){next=to;continue}
-  next=stand(chart,land,next,x,z,a.y,depth,on);break
+  const town=townAt(chart,x,z),shop=shopAt(town,{x,z,y:q.y})
+  if(shop&&!openShop(world.w,shop.s)&&shopAt(town,q)?.l!==shop.l)return correct(world,p,'door')
+  next=stand(chart,land,next,x,z,a.y,depth,on)
+  break
  }
  // On the ship or beside her: they are standing on it, we are only reckoning.
  if(typeof a.on==='string'&&(next.aboard?'aboard':next.gang?'gang':'')!==on)next=stand(chart,land,next,x,z,a.y,next.depth,on)

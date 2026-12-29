@@ -1,3 +1,4 @@
+import {lureSkill} from '../shared/angling.js'
 import {nearbySteam} from '../shared/fishingTraffic.js'
 import {railReady,railSpot,crewAtRail,newBoarder} from '../shared/railFishing.js'
 import {iceState} from '../shared/ice.js'
@@ -85,7 +86,7 @@ export function createAngling(g,{send,note,pose,chart,clear}){
  }
  function lure(n){
   if(!['ready','lost'].includes(model.phase))return
-  const count=lures.filter(a=>a.xp<=g.p.angling.xp).length
+  const count=lures.filter(a=>a.xp<=lureSkill(g.p.angling)).length
   const selected=(n+count)%count
   if(selected!==model.lure)play('page',.46)
   model.lure=selected
@@ -138,7 +139,7 @@ export function createAngling(g,{send,note,pose,chart,clear}){
   if(k==='Prev'||k==='Next'){lure(model.lure+(k==='Prev'?-1:1));return}
   if(/^Digit[1-4]$/.test(k)){
    const n=Number(k.slice(5))-1
-   if(g.p.angling.xp>=lures[n].xp)lure(n)
+   if(lureSkill(g.p.angling)>=lures[n].xp)lure(n)
    else note(lures[n].name+' unlocks at '+lures[n].xp+' skill')
   }
   if(phase==='net'&&(k==='KeyE'||strokes.has(k))){act('net');return}

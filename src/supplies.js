@@ -289,6 +289,18 @@ Object.assign(make,{
   flask(b,0x23262b,{wax:0x3a3a3c,wide:1.05,mark:(b,R)=>{for(let i=0;i<14;i++){const a=i*2.39996,d=.1*sqrt(i/14),u=d*sin(a)/R,m=[R*sin(u),-.23+d*cos(a),R*cos(u)];ball(b,'plain',0x1b1c1f,...m,.022,6)}}})
   for(const [x,z,a,s]of[[.42,.18,.4,1],[-.42,.2,1.6,.85],[.3,.4,2.7,.7]]){const m=b.at(x,-.42,z,a);m.tube('bark',0x26272a,[[-.14*s,0,0],[0,.02,.01],[.15*s,.01,0]],t=>.075*s*(1+.1*sin(t*9)),7)}
  },
+ tonic(b){
+  flask(b,0x22735b,{wax:0xa63b21,wide:.84,mark:(m,r)=>{
+   for(const [w,h] of [[.17,.053],[.053,.21]])m.box('plain',0x8e301d,0,-.23-h/2,r,w,h,.01)
+  }})
+ },
+ laudanum(b){
+  flask(b,0x763516,{wax:0x392023,label:0xf5cf8c,wide:.71,mark:(m,r)=>{
+   for(const y of [-.32,-.14])m.box('brass',0x4d2120,0,y,r,.21,.02,.01)
+   m.box('plain',0x491114,-.04,-.285,r,.03,.125,.01)
+   m.box('plain',0x491114,0,-.29,r,.1,.03,.01)
+  }})
+ },
  cordial(b){
   flask(b,0x4a4f94,{wax:0x27315f,mark:(b,R)=>{for(let i=0;i<5;i++){const u=(i-2)*.16;ball(b,'plain',0x3b4d84,R*sin(u),-.25+.04*cos(i*2),R*cos(u),.035,8)}for(const f of sides)b.tube('plain',0x4c7a4e,[[0,-.3,R],[R*sin(f*.25),-.18,R*cos(.25)],[R*sin(f*.4),-.16,R*cos(.4)]],()=>.009,5)}})
   b.cord(Array.from({length:25},(_,i)=>{const a=i/24*tau;return [.115*cos(a),.2,.115*sin(a)]}),.016,0xcfa968);for(let i=0;i<9;i++){const a=.2+i*.17;b.tube('plain',i%2?0x3f6b52:0x55826a,[[.11,.2,.03],[.11+.24*cos(a),.12+.2*sin(a)-.1,.1]],t=>.012-.008*t,4)}ball(b,'plain',0x46598c,.2,.16,.1,.05)

@@ -1,3 +1,6 @@
+import {medicines,herbs} from './medicine.js'
+import {dishes,benefits} from './meals.js'
+import {finds} from './materials.js'
 import {clerk} from './shopTalk.js'
 import {guns} from './arms.js'
 import {arms,expendables} from './weapons.js'
@@ -57,6 +60,29 @@ function armoury(s){
  }
  return list
 }
+const provisions={
+ food:[2,'Restore 32 food.'],bannock:[2],stew:[4,'Restore 65 food and recover faster for two minutes.'],
+ dressing:[3,'Stop bleeding and restore 35 health.'],wedge:[3,'Double the next three pick strokes on a seam.'],
+ oil:[3,'Extend your lantern’s beam for three minutes.'],lantern:[8,'Light the way at night.'],glass:[10,'Extend your lantern’s reach by half.'],
+ rope:[7,'Rig stronger cordage for 10% more drag when reeling in fish.'],spoon:[9,'Fish for pike and muskie with a copper spoon.'],
+ tools:[3,'Supply a building crew or a workshop.'],hammer:[6,'Build and repair structures.'],shovel:[5,'Cut or fill the ground.'],pick:[6,'Break stone and iron.'],
+ cloth:[2,'Make clothing and dressings.'],grain:[2,'Bake a loaf at a copper range.'],sugar:[2,'Sweeten meals and cordials.']
+}
+const drugPrices={poultice:5,tonic:5,cordial:7,charcoal:6,laudanum:9,salve:5,willowtea:6,grease:4,nightdrops:8,surgeon:14}
+const herbUses={yarrow:'Make a poultice to stop bleeding.',willow:'Brew tea to reduce pain.',juniper:'Distil a warming cordial.',gum:'Make a salve to prevent bleeding.',hemlock:'Poison arrows at a bench.'}
+const bought={fish:1,meat:1,furs:1,hide:1,pelt:2,berries:1,...Object.fromEntries(Object.entries(finds).map(([k,o])=>[k,max(1,Math.floor(o.base/155))]))}
+const extraMeals=Object.keys(dishes).filter(k=>k!=='bannock')
+function groceries(s){
+ const list=[]
+ for(const [k,[base,note]] of Object.entries({...provisions,...Object.fromEntries(extraMeals.filter((k,j)=>s.large||j===s.n%extraMeals.length).map(k=>[k,[5]]))})){
+  const d=dishes[k],desc=note||benefits[d.effect][1]+' for '+d.seconds/60+' minutes and restore '+d.fill+' food.'
+  list.push({k,base,desc,role:1,tackle:k==='rope'||k==='spoon',name:({rope:'Braided hemp rope',spoon:'Copper spoon',bannock:'Bannock bread'})[k]})
+ }
+ for(const [k,base] of Object.entries(drugPrices))list.push({k,base,desc:medicines[k].desc,role:2})
+ for(const k of Object.keys(herbs))list.push({k,base:3,qty:3,desc:herbUses[k],role:2,sell:1})
+ for(const [k,sell] of Object.entries(bought))list.push({k,sell,qty:k==='fish'||k==='berries'?3:k==='meat'?2:1,role:1,onlySell:true,desc:'The store buys these from travellers.'})
+ return list
+}
 export function cost(s,item){
  return max(1,Math.round(item.base*(1+((s.n*5+item.k.length)%9-4)*.02)))
 }
@@ -69,15 +95,23 @@ export function shopPlan(port,l,row){
  const solid=[],counters=[],width=min(grocery?7.8:5.6,l.w-1.25)
  for(const role of grocery?[1,2]:[i?3:0]){
   const keeper=clerk(port.id,role,n),w=grocery?width/2-.09:width,x=grocery?(role===1?f:-f)*width/4:f*min(.82,(l.w-1.25-width)*.46)
-  counters.push({x,z,w,d:.86,keeper,role})
+  counters.push({x,z,w,d:.86,reach:.79,keeper,role})
  }
  const name=counters[0].keeper.name.split(' ')[1]+[' Arms',' & Co.',' Clothiers'][i]
  const s={id:port.id+'.'+kind,kind,name,n,large,door,ceiling:3.22,solid,counters,f,displays:[]}
- s.list=i===0?armoury(s):[]
+ s.list=i===0?armoury(s):grocery?groceries(s):[]
  // A rail across each end keeps the space behind the till private.
  solid.push({x:0,z:(z+.43-Z)/2,w:l.w,d:z+.43+Z})
  const side=s.side={x:f*(X-.72),z:(z+Z)/2+.14,w:.6,d:min(3.2,Z-z-1.18)}
  solid.push(side)
+ if(grocery){
+  for(const c of counters){
+   const drug=c.role===2,goods=drug?['cordial','tonic','laudanum','charcoal']:['bannock','stew','oil','rope']
+   for(const [j,k] of goods.entries())for(const h of [-1,0,1])s.displays.push({k,x:c.x+h*c.w*.28,y:[.7,1.18,1.68,2.18][j],z:-Z+.72,shelf:true,j})
+   s.displays.push({k:drug?'tonic':'bannock',x:c.x+Math.sign(c.x)*c.w*.26,y:1.18,z:c.z})
+  }
+  for(const [i,k] of ['rope','bannock','oil','cordial'].entries())for(const j of [-1,0,1])s.displays.push({k,x:side.x,y:.7+i*.5,z:side.z+f*j*side.d*.23,side:true})
+ }
  if(!i){
   const long=s.list.filter(o=>['musket','scatter','rifle','repeater'].includes(o.k))
   for(const [j,o] of long.entries())s.displays.push({k:o.k,x:-f*min(1.45,X*.46),y:1.26+j*.37,z:-Z+.61})

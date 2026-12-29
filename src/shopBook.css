@@ -4,7 +4,7 @@
 .shop-money{white-space:nowrap;color:#ffd78b;font-size:21px}
 .shop-list{overflow:auto;max-height:56vh;padding:0 9px 0 0;scrollbar-color:#8b7654 transparent}
 .shop-row{padding:8px 4px;border-bottom:1px solid #e3bc7c33;text-align:left}
-.shop-row>img{width:65px;height:65px;object-fit:contain}
+.shop-row>svg,.shop-row>img{width:65px;height:65px;object-fit:contain}
 .shop-row>div{flex:1;font-size:20px;color:#f7dfac}
 .shop-row small{display:block;font-size:16px;line-height:1.25;color:#d8cbae}
 .shop-row aside{white-space:nowrap;font-size:15px}
@@ -12,3 +12,5 @@
 .shop-row button b,.shop-row .icon{color:#ffda89}
 .shop-row .icon{width:18px;height:18px}
 @media(max-width:680px){.shop-row{flex-wrap:wrap}.shop-row>div{min-width:55%}.shop-row>img{width:45px;height:45px}.shop-row small{font-size:14px}}
+canvas.drowsy{filter:blur(2.5px)}
+.shop-tabs{display:flex;gap:12px;margin-bottom:8px}.shop-tabs button{flex:1}.shop-tabs+.shop-list{max-height:47vh}

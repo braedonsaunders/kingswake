@@ -14,6 +14,7 @@ export function treat(world,p,k,spend=()=>pay(p,{[k]:1})){
  if(kind&&(p.guards?.[kind]||0)>seconds-10&&!ill){fail('Already working');return true}
  if(!spend())return true
  cure(p,...(m.stops||[]))
+ if(k==='tonic')p.stamina=Math.min(100,p.stamina+60)
  if(m.heal)p.heal={left:m.heal,rate:Math.max(m.rate,p.heal?.rate||0)}
  if(kind)(p.guards??={})[kind]=seconds
  if(!p.goods[k]){const slot=p.belt?.indexOf(k)??-1;if(slot>=0)p.belt[slot]=null}

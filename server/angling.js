@@ -104,7 +104,7 @@ function harvest(world,p,choice){
 }
 function wind(world,p,a){
  const q=origin(world,p,a.side),lure=a.lure
- if(!q||!Number.isInteger(lure)||!lures[lure]||lures[lure].xp>p.angling.xp)return
+ if(!q||!Number.isInteger(lure)||!lures[lure]||lures[lure].xp>p.angling.xp&&!(lure===2&&p.angling.spoon))return
  const now=world.w.time
  const line={x:q.x,y:q.y,z:q.z,at:now,lure}
  if(q.rail)Object.assign(line,{local:q.rail,side:q.side,rev:p.ship.rev,crew:crewAtRail(world.active.values(),p)})
@@ -205,7 +205,7 @@ function partner(world,p,line){
 function play(world,p,line,now){
  const f=p.fishing,style=species[f.id].style,age=now-f.at
  if(age>60)return lose(world,p,'tired')
- const rod=ranks[rank(p.angling.xp)]
+ const drag=ranks[rank(p.angling.xp)].drag*(p.angling.rope?1.1:1)
  if(now>=line.change){
   const run=!f.run
   f.run=run?1:0
@@ -214,7 +214,7 @@ function play(world,p,line,now){
   f.turn=now
  }
  const counter=f.lean===-f.side,against=f.lean===f.side
- const pull=(.44+.56*f.energy)*line.force/rod.drag
+ const pull=(.44+.56*f.energy)*line.force/drag
  const surge=f.run?pull*(counter?.49:against?1.27:1):0
  const lift=f.reeling?.317+.09*pull:-.294
  const pulse=Math.sin(age*(style==='dart'?6.6:3.3)+line.seed)*.056
@@ -230,7 +230,7 @@ function play(world,p,line,now){
  const helper=partner(world,p,line)
  f.helper=helper
  const landAt=Math.min(f.distance,line.lane.min+(helper?1.8:.46))
- const gain=f.reeling?(green?3.9:2.22)*rod.drag*(1-f.energy*.56):0
+ const gain=f.reeling?(green?3.9:2.22)*drag*(1-f.energy*.56):0
  f.range=clamp(f.range+.1*(surge*1.8-gain),landAt,line.lane.end)
  if(f.energy<.09&&f.range<=landAt+.08){
   f.phase='net'

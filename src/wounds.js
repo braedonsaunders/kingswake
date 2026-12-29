@@ -63,6 +63,7 @@ export function makeWounds(g){
   }
  }
  function update(dt){
+  g.view?.canvas?.classList.toggle('drowsy',g.p?.guards?.drowsy>0&&g.mode==='play')
   const p=g.p;if(!p)return
   if(rise>0)rise=max(0,rise-dt/.95)
   stoop+=((g.party?.helping?1:0)-stoop)*(1-Math.exp(-dt*9))

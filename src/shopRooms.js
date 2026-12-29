@@ -97,7 +97,35 @@ function guns(root,b,l){
  }
  b.lamp(x,2.95,-Z+1.05,.77,{glow:1.4})
  b.beam('brass',brass,[x,2.9,-Z+.4],[x,2.96,-Z+1.05],.04)
- b.put('ledger',c.x+f*(c.w/2-.42),.91,c.z,-.17,.73)
+ b.put('ledger',c.x+f*(c.w/2-.42),.927,c.z,-.17,.73,null,0,-PI/2)
+}
+const bottles={tonic:0x36766e,cordial:0x812d2b,laudanum:0x693818,charcoal:0x302e37}
+function general(b,s){
+ for(const o of s.displays){
+  const {x,y,z,k}=o,m=b.at(x,y-.14,z,o.side?-s.f*PI/2:0)
+  const colour=bottles[k]
+  if(colour){
+   for(const i of o.shelf?[-1,0,1]:[0]){
+    const a=m.at(i*.188,.002,0),h=k==='charcoal'?.16:.21
+    a.round('plain',colour,0,0,0,.081,h)
+    a.round('plain',colour,0,h,0,.081,.05,.039)
+    a.round('plain',colour,0,h+.05,0,.039,.056)
+    a.round('oak',honey,0,h+.106,0,.032,.031)
+    a.round('canvas',0xffedba,0,.038,0,.083,.093)
+    a.round('plain',colour,0,.077,0,.084,.012)
+    a.round('brass',brass,0,h+.084,0,.045,.019)
+   }
+  }else{
+   const name={bannock:'loaf',rope:'coil',stew:'bowl',oil:'jug'}[k]
+   const [w,h,d]=size(name),r=min(.41/w,.4/h,.37/d)
+   m.put(name,0,.004,0,0,r)
+   if(k==='stew')m.round('plain',0x944c22,0,h*r*.79,0,min(w,d)*r*.43,.01)
+  }
+ }
+ for(const c of s.counters){
+  const f=Math.sign(c.x)
+  b.put(c.role===1?'scale':'herbs',c.x-f*c.w*.32,1.044,c.z,0,.72)
+ }
 }
 function furnish(l,site,palette){
  const b=new Mason(),{shop:s,w,d}=l,{counters,side,f}=s,Z=d/2,look=lookOf(site.d.port.id)
@@ -120,9 +148,11 @@ function furnish(l,site,palette){
   for(const c of counters){
    const m=b.at(c.x,0,-Z+.68)
    dresser(m,c.w,look)
-   m.put('ledger',0,1.04,c.z+Z-.68,0,.7)
+   m.put('ledger',-.43*Math.sign(c.x),1.06,c.z+Z-.68,.22,.7,null,0,-PI/2)
   }
  }
+ if(s.kind==='general')general(b,s)
+ root.name='Shop interior'
  const made=b.finish(palette)
  made.traverse(m=>m.castShadow=false)
  root.add(made,...atmosphere(b.fx))
@@ -137,6 +167,7 @@ function release(root){
 }
 export function storefront(site,l,palette){
  const root=new T.Group(),door=leaves(l,palette),step=shopPoint(l,0,l.d/2)
+ root.name=l.shop.id
  root.position.set(l.x,l.y,l.z)
  root.rotation.y=l.a
  root.add(door)

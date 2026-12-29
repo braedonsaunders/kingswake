@@ -19,12 +19,15 @@ export const medicines={
  charcoal:make('Charcoal draught','Clears poison at once and keeps it off for 3 minutes.',{wood:2,spirit:1},3,{station:'still',tech:'herb',stops:['poison'],guard:['poison',180]}),
  cordial:make('Juniper cordial','Warms you at once. You get cold at half speed for 8 minutes.',{juniper:3,sugar:1,spirit:1},2,{station:'still',tech:'tonic',stops:['cold'],guard:['cold',480]}),
  nightdrops:make('Night drops','See much better in the dark for 5 minutes.',{berries:3,spirit:1},2,{station:'still',tech:'tonic',guard:['night',300]}),
+ tonic:make('Restorative tonic','Restores 60 stamina and speeds recovery for two minutes.',{berries:3,sugar:1,spirit:1},2,{station:'still',tech:'tonic',guard:['energy',120]}),
+ laudanum:make('Laudanum','Heals 80 in eight seconds but blurs sight and slows walking for 45 seconds.',{spirit:2,willow:3},1,{station:'still',tech:'tonic',guard:['drowsy',45],heal:80,rate:10}),
  surgeon:make('Surgeon’s kit','Stops bleeding and poison and heals you completely in 8 seconds.',{bar:1,cloth:2,spirit:2,yarrow:3},1,{station:'table',tech:'tonic',weight:1.5,stops:['bleeding','poison'],heal:100,rate:12})
 }
 export const isMedicine=k=>Object.hasOwn(medicines,k)
 // What each guard is called on the screen while it lasts, and whose picture it wears.
-export const guardNames=Object.fromEntries(Object.entries(medicines).filter(([,m])=>m.guard).map(([k,m])=>[m.guard[0],[{pain:'Less pain',wet:'Greased',poison:'No poison',cold:'Warmed',night:'Night sight',bleeding:'Sealed'}[m.guard[0]],k]]))
+export const guardNames=Object.fromEntries(Object.entries(medicines).filter(([,m])=>m.guard).map(([k,m])=>[m.guard[0],[{energy:'Energised',drowsy:'Drowsy',pain:'Less pain',wet:'Greased',poison:'No poison',cold:'Warmed',night:'Night sight',bleeding:'Sealed'}[m.guard[0]],k]]))
 export const guarded=(p,k)=>p?.guards?.[k]>0
+export const walkingFactor=p=>guarded(p,'drowsy')?.58:1
 export const supplies={},recipes={}
 for(const [k,{name,desc,cost,batch,station,tech}] of Object.entries(medicines)){
  supplies[k]={name,desc,cost,batch,skill:'Medicine',icon:'hp',...(station&&{station:{pot:'Make it at a copper range.',still:'Make it at an apothecary still.',table:'Make it at a crafting table.'}[station]})}

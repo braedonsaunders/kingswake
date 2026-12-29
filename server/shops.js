@@ -54,6 +54,13 @@ export function shopAction(world,p,a){
  if(remaining(w,s,o)<=0)return world.msg('Sold out until tomorrow.','',p.id)
  if(equipment&&hasGear(p,k)&&!(k==='axe'&&!p.gear.axe))return world.msg('You have one already.','',p.id)
  if(p.gold<price)return reply(9)
+ if(o.tackle){
+  if(!p.angling||p.angling[k]||k==='spoon'&&p.angling.xp>=12)return
+  if(!move(p,till,{gold:price}))return
+  p.angling[k]=true
+  book.sold[k]=(book.sold[k]||0)+1
+  return reply(5,'Fitted to your fishing kit')
+ }
  if(fits(p,k)<qty)return world.msg('No room in your pack.','',p.id)
  if(equipment){
   if(!move(p,till,{gold:price}))return
