@@ -233,6 +233,12 @@ export function drawProp(kit,pr,boats){
    break
   }
   case 'sign':{
+   // Where a lit roadStop entrance sign already stands at the road, skip duplicate
+   // outer road-edge default signs and keep authored text signs and inner-square signs.
+   if(site.roadStop&&!pr.text&&!pr.label&&hypot(pr.x,pr.z)>10){
+    const wp=kit.toWorld(pr.x,pr.z)
+    if(hypot(wp.x-site.roadStop.x,wp.z-site.roadStop.z)<28)break
+   }
    log(m,[0,-.18,0],[0,2.15,0],.065,{tint:grey[1],sides:7})
    m.beam('oak',0x5c422a,[0,2.08,0],[1.68,2.08,0],.068)
    m.beam('oak',0x5c422a,[0,1.76,0],[.24,2.08,0],.045)
