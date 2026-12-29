@@ -13,6 +13,7 @@ import {diveSites} from './dives.js'
 import {makeJustice} from './justice.js'
 import {road} from './road.js'
 import {makeOutposts} from './outposts.js'
+import {shelters} from './houseRooms.js'
 import {makeSites} from './sites.js'
 import {makeWayMarks} from './wayMarks.js'
 import {makeArchery} from './archery.js'
@@ -106,7 +107,7 @@ export async function province(renderer,chart,g,api){
  traffic.ferries.call=(...a)=>g.ferry?.call(...a)
  g.trails=sea.trails
  const line=g.steamers=makeSteamships(scene,chart,g,towns.throng,quality,sea.uniforms)
- const indoors=eye=>[...(towns.rooms?.(eye)||[]),...sites.rooms(eye),...farms.rooms(eye),...line.rooms(eye)]
+ const indoors=eye=>[...(towns.rooms?.(eye)||[]),...sites.rooms(eye),...farms.rooms(eye),...line.rooms(eye),...shelters(g,eye)]
  const dusk=sea.uniforms.dusk={value:0},echoes=g.echoes=makeEchoes(scene,chart,g,sites.palette,quality,{...api,wave:sea.wave,dusk,hush:forests.hush})
  const adapt=frameScale(quality,g.view)
  const compose=optics(renderer,camera,sea.uniforms,quality)

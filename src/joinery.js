@@ -7,7 +7,8 @@ import {nearestDoor,furnishingClear,panels,paints,materials,wallMats,roofMats,qu
 import {panelModel,fitPanels} from './carpentry.js'
 import {furniture,extents} from '../shared/workshop.js'
 import {groundUnder} from '../shared/lakeside.js'
-import {rooms,roomNews,nearHouse} from '../shared/rooms.js'
+import {roomNews,nearHouse} from '../shared/rooms.js'
+import {houses} from './houseRooms.js'
 export function houseDoor(g,send){
   const target=nearestDoor(g.w.province.builds,g.walker)
   if(!target)return null
@@ -23,7 +24,7 @@ const $=id=>document.getElementById(id)
 const groupOf=h=>h.base?'base':panels[h.kind][1]
 // One key for each trade. The same key again takes the next piece of its kind.
 export const trades=[
-  ['deck','block','piles'],['wall','hearth'],['glazed','window','bay'],['door','arch'],['rail','paint'],
+  ['deck','block','piles'],['wall','hearth'],['glazed','window','bay','lights'],['door','arch'],['rail','paint'],
   ['stairs','steps','ladder'],['loft','pine','parquet','flag'],['slope','dormer','corner','valley','gable','hip','spire','shed'],['porch','porchend']
 ]
 export const tradeNames=['Foundations','Walls','Windows','Doors','Rails and trim','Stairs','Floors','Roofs','Verandahs']
@@ -35,6 +36,7 @@ const directions={
   block:'Solid stone below a 3 m floor. Set the first height, then extend level. It cuts its own bed into a low bank.',
   ladder:'Fit a ladder on an outside edge. Press E at its foot to climb onto a raised deck.',
   steps:'Fit on an outside edge. It reaches the ground, or whatever floor lies below, by itself.',
+  lights:'Glass from the sill to the ceiling. Under a roof it follows the slope.',
   hearth:'Fit it on an outside wall. The chimney goes up past the roof by itself.',
   floor:'Point at a finished deck to surface one square.',
   edge:'Point at an edge to fit a panel. Leave shared edges empty to join rooms.',
@@ -69,6 +71,7 @@ export const icons={
   hip:'M2 15L16 2 30 15 16 21ZM16 2V21M6 11L16 16 26 11',
   shed:'M3 7L17 3 30 14 16 20 3 17ZM3 7L16 20M5 12L10 18M9 13L23 8',
   glazed:'M5 2H28V20H5ZM3 21.5H30M16.5 2V20M5 11H28M10.7 2V20M22.3 2V20',
+  lights:'M3 2H30V21H3ZM3 18H30M10 2V18M16.5 2V18M23 2V18M3 6H30M3 10H30M3 14H30',
   bay:'M3 8L11 5H22L30 8V18L22 21H11L3 18ZM11 5V21M22 5V21M3 13L11 13H22L30 13M16.5 5V21M7 3L16.5 1 26 3',
   hearth:'M12 1H21V7L26 10V22H7V10L12 7ZM7 11H26M12 22V16Q16.5 12 21 16V22M10 1H23M16.5 21Q14 19 16.5 16 19 19 16.5 21',
   steps:'M3 5H9V9H15V13H21V17H27V21H30M3 5V9L20 22M5 5V1M12 8V4M19 12V8M26 16V12M5 1L26 12',
@@ -192,16 +195,6 @@ export function housePanel(g,{btn,stock}){
    </div><div id="plan-msg" class="jh-msg"></div>`
   el.querySelector('.jh-list').scrollTop=scroll
   houseHUD(g,stock)
-}
-// Looking a whole village over for closed rooms is work, so only after a change.
-let known,looked=''
-function houses(g){
-  const list=all(g),key=list.reduce((n,b)=>n+(b.kind==='deck'?1+(b.joinRev||0)+(b.done?.5:0)+(b.furniture?.length||0)*.01:0),0)+'/'+list.length
-  if(key!==looked||!known){
-    const chart=g.shore;looked=key
-    known=rooms(list,{ground:chart&&((x,z)=>chart.height(x,z)),wet:chart&&((x,z)=>chart.height(x,z)<-.45)})
-  }
-  return known
 }
 function update(id,value){
   const el=$(id)

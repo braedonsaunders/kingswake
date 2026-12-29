@@ -65,7 +65,7 @@ export function underMallet(builds,q,want=b=>!b.done){
  return builds.filter(b=>want(b)&&inside(b,q,malletReach)).sort((a,b)=>distance(a,q)-distance(b,q)).find(clear)
 }
 export function structureCollision(b,p,pad=0){
- if(b.furniture?.length&&furnitureCollision(b,p.x,p.y,p.z,pad))return true
+ if((b.furniture?.length||b.upper)&&furnitureCollision(b,p.x,p.y,p.z,pad))return true
  if(hitsPost(b,p.x,p.y,p.z,pad))return true
  if(pieces[b.kind])return pieceCollision(b,p.x,p.y,p.z,stature(p))
  if(!b.posts&&!(isWork(b.kind)&&!works[b.kind].floor)&&p.y<b.y-.53&&p.y>b.y-3.5&&inside(b,p,pad))return true

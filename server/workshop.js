@@ -6,7 +6,7 @@ import {newItem,supplies} from '../shared/kit.js'
 import {armour,isArmour,gradeOf,titleOf} from '../shared/armour.js'
 import {isWeapon,isAmmo,weaponGrade} from '../shared/weapons.js'
 import {atStation,comfort,costOf,duration,furniture,learned,materials,placementError,prerequisites,
- reach,recipes,snap,tech,usable,useError} from '../shared/workshop.js'
+ reach,recipes,snap,baseOf,storeyOf,tech,usable,useError} from '../shared/workshop.js'
 
 export function initWorkshop(world){
  world.w.workshop??={known:{},made:{}}
@@ -57,7 +57,8 @@ export function workshopAction(world,p,a){
  const local=o=>o.travel?shipLocal(s,o.travel):deckhand(world,o)
  const q=ship?local(p):p.travel
  if(ship&&(!inRoom(s,q)||s.board||s.lost||cabinBase(s).id!==a.base))return fail('Go inside your ship’s cabin first.')
- const b=ship?cabinBase(s):w.province.builds.find(j=>j.id===a.base)
+ const [id,level]=ship?[]:baseOf(a.base),bay=!ship&&w.province.builds.find(j=>j.id===id),b=ship?cabinBase(s):bay&&storeyOf(bay,level)
+ if(!b)return fail('Stand near a completed hall or deck')
  if(ship&&!s.furniture&&s.id===p.id)b.furniture=s.furniture=b.furniture.map(f=>({...f}))
  if(!reach(b,q))return fail('Stand near a completed hall or deck')
  const item=b.furniture?.find(f=>f.id===a.id)
@@ -109,7 +110,7 @@ export function workshopAction(world,p,a){
    const cost=a.source==='buy'?{gold:design.price}:design.cost
    if(!pay(w,p,cost))return fail('More materials needed')
   }
-  ;(b.furniture??=[]).push({...f,id:++w.serial,rev:0})
+  ;(level?(bay.upper??={})[level]??=[]:b.furniture??=[]).push({...f,id:++w.serial,rev:0})
  }
  world.msg(p.name+' placed '+design.name,'build')
 }

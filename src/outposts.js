@@ -7,6 +7,7 @@ import * as T from 'three'
 import {structure,construction,disposeBuild} from './foundation.js'
 import {gauge} from './earthworks.js'
 import {panelField} from './panelField.js'
+import {upstairs} from './upstairs.js'
 import {plans,inside,distance,size} from '../shared/rules.js'
 import {footing,tieFloor,gridBay} from '../shared/foundation.js'
 import {outpostError} from '../shared/lakeside.js'
@@ -14,7 +15,7 @@ import {nearbyGrove} from '../shared/grove.js'
 import {moorage,gapOf,swath,isPier} from '../shared/works.js'
 
 export function makeOutposts(scene,chart){
- const entries=new Map(),measure=gauge(scene,chart),field=panelField(scene),fits=new Map()
+ const entries=new Map(),measure=gauge(scene,chart),field=panelField(scene),above=upstairs(scene),fits=new Map()
  const ray=new T.Raycaster(),point=new T.Vector3()
  const cursor=new T.Group(),holo=buildGhost()
  const front=new T.Mesh(new T.ConeGeometry(.32,.91,3),new T.MeshBasicMaterial({color:0xffe9ac,depthTest:false,transparent:true}))
@@ -170,7 +171,7 @@ export function makeOutposts(scene,chart){
    }
   }
   for(const [id,obj]of entries)if(!seen.has(id)){field.remove(id,g.clock*1000);disposeBuild(obj);entries.delete(id);fits.delete(id)}
-  field.update(camera,g.clock*1000)
+  field.update(camera,g.clock*1000);above(g,camera.position)
  }
  return {update,inspect}
 }

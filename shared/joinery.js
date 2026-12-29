@@ -19,7 +19,7 @@ export const materials={
 export const wallMats=['timber','log','batten','lime','stone'],roofMats=['shake','silver','slate','copper']
 export const panels={
   wall:['Wall','edge',{wood:2}],window:['Window','edge',{wood:2}],
-  glazed:['Sash window','edge',{wood:2,stone:1}],bay:['Bay window','edge',{wood:4,stone:2}],
+  glazed:['Sash window','edge',{wood:2,stone:1}],bay:['Bay window','edge',{wood:4,stone:2}],lights:['Glass wall','edge',{wood:4,stone:3}],
   arch:['Door frame','edge',{wood:1}],door:['Double door','edge',{wood:2,ore:1}],
   hearth:['Fireplace','edge',{stone:12}],
   rail:['Railing','edge',{wood:1}],ladder:['Ladder','edge',{wood:2}],steps:['Steps','edge',{wood:3}],
@@ -34,7 +34,7 @@ const known=(table,k)=>typeof k==='string'&&Object.hasOwn(table,k)
 const turn=r=>Number.isInteger(r)&&r>=0&&r<4
 const {abs,min,max,round,ceil,floor,hypot}=Math
 // What closes a side. The first list cannot be walked through.
-const solid=new Set(['wall','window','glazed','bay','hearth'])
+const solid=new Set(['wall','window','glazed','bay','lights','hearth'])
 export const isWall=k=>solid.has(k)||k==='door'||k==='arch'
 export const shuts=k=>solid.has(k)
 // A long roof climbs a whole storey in each bay, so that slopes run on from one
@@ -170,7 +170,7 @@ export function roofGuess(builds,b,kind){
 // chimney has to go. Worked out where the bay is kept and sent along with it.
 //  p posts [storey, corner, style, height, on which lines], c cut walls, o open
 //  roof sides, k ridges, g walls whose outside is on this bay's side, s stacks, b how
-//  high the chimney breast goes in the room, n the newels at either end of a railing,
+//  high the chimney breast goes in the room, n the newels at either end of a railing or steps,
 //  w rafters over an open hall.
 const styles=['stone','batten','timber','lime','log']
 const CU=[1,1,-1,-1],CV=[1,-1,-1,1]
@@ -192,6 +192,11 @@ export function fitOf(builds,b){
     if(p?.kind==='rail'){
       // Railings that run on share the newel where they meet.
       const d=(b.r+r)&3,end=s=>{const k=(r+s)&3,q=next[k];return part(q,l,d)?.kind==='rail'?+(b.x<q.x||b.x===q.x&&b.z<q.z):wall(b,l,(b.r+k)&3)?0:2}
+      const n=end(3)+3*end(1);if(n!==8)(fit.n??={})[slot]=n
+    }
+    if(p?.kind==='steps'){
+      // Flights side by side are one broad flight, with a handrail at either end.
+      const d=(b.r+r)&3,end=s=>{const q=part(next[(r+s)&3],0,d);return q?.kind==='steps'&&abs(q.n-p.n)<4?0:2}
       const n=end(3)+3*end(1);if(n!==8)(fit.n??={})[slot]=n
     }
     if(!p||!isWall(p.kind))continue
@@ -313,13 +318,15 @@ export function upperFloor(b,x,z,feet){
   return best
 }
 // Steps down from an edge, one tread at a time, out over the ground.
-export const tread={rise:.23,run:.3,half:1.02}
+export const tread={rise:.23,run:.3,half:1.28}
+// How far a flight goes to either side: as far as the next one, if there is one.
+const flank=(b,r,u)=>{const n=b.fit?.n?.['e0'+r]??8;return (u<0?n%3:floor(n/3))?tread.half:1.5}
 export function stepsFloor(b,x,z){
   const j=b.joinery;if(!j||abs(x-b.x)>9.5||abs(z-b.z)>9.5)return -Infinity
   for(let r=0;r<4;r++){
     const p=j['e0'+r];if(p?.kind!=='steps')continue
     const [u,v]=frameCoords(b,x,z,r),run=v-1.5
-    if(abs(u)>tread.half+.1||run<0||run>=p.n*tread.run)continue
+    if(abs(u)>flank(b,r,u)+.1||run<0||run>=p.n*tread.run)continue
     return b.y-(floor(run/tread.run)+1)*tread.rise
   }
   return -Infinity
@@ -336,11 +343,13 @@ export function stepsDown(b,r,ground){
 export function furnishingClear(b,x,z,width=0,depth=width){
   if(b.kind!=='deck')return true
   if(max(abs(x-b.x)+width,abs(z-b.z)+depth)>1.1801)return false
-  if(b.joinery?.loft?.kind!=='stairs')return true
-  const r=b.joinery.loft.r
-  const [u,v]=frameCoords(b,x,z,r)
-  const [a,c]=(b.r+r)%2?[depth,width]:[width,depth]
-  return u-a>=.03||v+c<=-1.26||v-c>=.79
+  // The flight going up from here, and the well of the one that comes up.
+  for(const s of [b.joinery?.loft,b.joinery?.well]){
+    if(s?.kind!=='stairs')continue
+    const [u,v]=frameCoords(b,x,z,s.r),[a,c]=(b.r+s.r)%2?[depth,width]:[width,depth]
+    if(!(u-a>=.03||v+c<=-1.26||v-c>=.79))return false
+  }
+  return true
 }
 export function houseCollision(b,x,y,z,tall=1.72){
   const j=b.joinery,foot=y-b.y
@@ -351,10 +360,10 @@ export function houseCollision(b,x,y,z,tall=1.72){
     if(!edge)continue
     const h=foot-level*lift
     if(edge.kind==='steps'){
-      const [u,v]=frameCoords(b,x,z,r),run=v-1.5
-      if(run<=0||run>=edge.n*tread.run+.1||abs(u)>tread.half+.32)continue
+      const [u,v]=frameCoords(b,x,z,r),run=v-1.5,half=flank(b,r,u)
+      if(run<=0||run>=edge.n*tread.run+.1||abs(u)>half+(half<1.5?.32:0))continue
       const top=-(floor(run/tread.run)+1)*tread.rise
-      if(abs(u)>tread.half-.12&&foot<top+.95&&foot+tall>top-.4)return true
+      if(half<1.5&&abs(u)>half-.12&&foot<top+.95&&foot+tall>top-.4)return true
       if(foot<top-.55&&foot+tall>top-.3)return true
       continue
     }

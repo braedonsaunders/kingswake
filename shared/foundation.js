@@ -41,7 +41,10 @@ function groundTop(b,t,w,d){
 const buried="The ground is too high here. Start with a higher foundation."
 // A floor laid into a bank cuts its own bed in it, up to this deep.
 export const deepest=1.25
-export const grading=(b,site)=>({x:b.x,z:b.z,y:Math.round((site.y+.6)*100)/100,r:2.9,level:Math.round((site.y-.3)*100)/100})
+// Up to four turns of the spade, none of them wider than a save may hold, and
+// none where the ground is low enough already.
+const quarters=[[-.75,-.75],[.75,-.75],[-.75,.75],[.75,.75]]
+export const grading=(b,site,t)=>quarters.filter(([u,v])=>[-1,0,1].some(i=>[-1,0,1].some(j=>t.height(b.x+u+i,b.z+v+j)>site.y-.3))).map(([u,v])=>({x:b.x+u,z:b.z+v,y:Math.round((site.y+.6)*100)/100,r:2.15,level:Math.round((site.y-.3)*100)/100}))
 export function footing(b,t,plan){
  const {w,d,cost}=plan
  if(b.kind==='wall')return {y:t.height(b.x,b.z),cost}

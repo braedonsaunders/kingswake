@@ -49,7 +49,7 @@ export function rooms(builds,{wet=()=>false,ground}={}){
   const inside=new Set(set.flatMap(c=>c.cells)),list=[...new Set(set.flatMap(c=>c.cells.filter(q=>!q.l).map(q=>q.b)))]
   // What is open on more sides than it is closed, next to a house, is its verandah.
   const gaps=set.reduce((n,c)=>n+c.gaps,0),open=set.reduce((n,c)=>n+c.open,0)
-  if(!list.length||gaps>set.reduce((n,c)=>n+c.walls,0)*.5&&[...start.next].some(closed)||!start.walls)continue
+  if(!list.length||gaps>1&&gaps>=set.reduce((n,c)=>n+c.walls,0)*.5&&[...start.next].some(closed)||!start.walls)continue
   const doors=[],lofts=[...inside].filter(q=>q.l&&q.b.joinery[floors[q.l-1]]).length
   for(const b of list)for(let r=0;r<4;r++){
    const {part,next}=edge(b,0,r),k=part?.kind,[dx,dz]=dirs[(b.r+r)&3]
@@ -58,7 +58,7 @@ export function rooms(builds,{wet=()=>false,ground}={}){
    doors.push({b,r,x:o.x,z:o.z,in:{x:b.x+dx*.7,z:b.z+dz*.7},a:atan2(dx,dz),ok:!!deck||!ground||abs(ground(o.x,o.z)-b.y)<1.15})
   }
   doors.sort((a,b)=>b.ok-a.ok)
-  const things=list.flatMap(b=>[...(b.furniture||[]).map(f=>({...f,y:b.y})),...(b.upper||[]).map(f=>({...f,y:b.y+lift*f.l}))]),kinds=new Set(things.map(f=>f.kind)),n=k=>things.filter(f=>f.kind===k).length
+  const things=list.flatMap(b=>[...(b.furniture||[]).map(f=>({...f,y:b.y})),...Object.entries(b.upper||{}).flatMap(([l,list])=>list.map(f=>({...f,y:b.y+lift*l})))]),kinds=new Set(things.map(f=>f.kind)),n=k=>things.filter(f=>f.kind===k).length
   const id=-min(...list.map(b=>b.id)),x=list.reduce((s,b)=>s+b.x,0)/list.length,z=list.reduce((s,b)=>s+b.z,0)/list.length
   const ready=!gaps&&!open&&doors.some(d=>d.ok),beds=min(list.length*2+lofts,things.reduce((s,f)=>s+(sleeps[f.kind]||0),0)),wetness=list.some(b=>wet(b.x,b.z)||dirs.some(([dx,dz])=>wet(b.x+dx*8,b.z+dz*8)))
   const as=Object.keys(uses).find(k=>{const u=uses[k];return u.from.some(f=>kinds.has(f))&&(!u.water||wetness)&&(!u.seats||things.filter(f=>seats.includes(f.kind)).length>=u.seats)})
@@ -92,7 +92,7 @@ const front=f=>{const [x,z]=dirs[f.r&3];return [x,z]}
 // Where to stand to use what is in a house, looking at it.
 export function stationsOf(o){
  const want=[...(uses[o.as]?.from||[]),'supper','table','bench','kiln','chest'],list=[]
- for(const k of new Set(want))for(const f of o.things)if(f.kind===k){const [x,z]=front(f),d=(furniture[k].d/2)+.42;list.push({x:f.x+x*d,z:f.z+z*d,a:atan2(x,z),of:k})}
+ for(const k of new Set(want))for(const f of o.things)if(f.kind===k&&f.y===o.y){const [x,z]=front(f),d=(furniture[k].d/2)+.42;list.push({x:f.x+x*d,z:f.z+z*d,a:atan2(x,z),of:k})}
  return list
 }
 // The step outside, for any building with a door.

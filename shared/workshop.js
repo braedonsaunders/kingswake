@@ -1,7 +1,7 @@
 import {guns,isGun,loadText} from './arms.js'
 import {refined} from './refining.js'
 import {suppliesAt} from './stores.js'
-import {furnishingClear,houseCollision} from './joinery.js'
+import {furnishingClear,houseCollision,floors,lift} from './joinery.js'
 import {at,local} from './foundation.js'
 import {fittings} from './homes.js'
 import {recipes as armourRecipes,isArmour,gradeOf,nextCost,BEST} from './armour.js'
@@ -130,6 +130,21 @@ export function useError(w,p,b,id){
  return missing(w,p,cost).length?'More materials needed':''
 }
 
+// Every storey of a bay is a floor of its own to whoever furnishes it, with what
+// stands on it kept apart. It goes by the number of the bay and a quarter for each
+// storey up, and to the rules below it looks like any other floor on the ground.
+export const storeyId=(id,l=0)=>id+l/4
+export const baseOf=id=>Number.isFinite(id)?[Math.floor(id),Math.round(id%1*4)]:[id,0]
+export function storeyOf(b,l){
+ if(!l||b?.kind!=='deck')return l?undefined:b
+ const j=b.joinery,floor=j?.[floors[l-1]];if(!floor)return
+ const joinery={floor:{kind:'pine'}}
+ for(const k in j)if(k[0]==='e'&&+k[1]>=l)joinery['e'+(k[1]-l)+k[2]]=j[k]
+ for(let i=l;i<3;i++)if(j[floors[i]])joinery[floors[i-l]]=j[floors[i]]
+ if(floor.kind==='stairs')joinery.well=floor
+ return {...b,id:storeyId(b.id,l),y:b.y+lift*l,level:l,joinery,fit:undefined,block:undefined,posts:undefined,furniture:b.upper?.[l]||[]}
+}
+export const storeysOf=b=>[b,...b.joinery?[1,2,3].map(l=>storeyOf(b,l)).filter(Boolean):[]]
 export const isBase=b=>b?.done&&(b.kind==='deck'||b.kind==='cottage'||b.kind==='cabin')
 export const reach=(b,q)=>isBase(b)&&Math.abs(q.y-b.y)<2.1&&Math.hypot(q.x-b.x,q.z-b.z)<=5
 export function usable(b,f,q){
@@ -151,12 +166,15 @@ function intersects(f,x,z,w,d){
  return Math.abs(f.x-x)<u+w-.0001&&Math.abs(f.z-z)<v+d-.0001
 }
 export function furnitureCollision(b,x,y,z,pad=0){
- if(!b.furniture?.length||y+1.72<=b.y)return false
- return b.furniture.some(f=>{
+ const hit=(list,base)=>!!list?.length&&y+1.72>base&&list.some(f=>{
   const h=furniture[f.kind].h
-  return h>0&&y-b.y<h&&intersects(f,x,z,pad,pad)
+  return h>0&&y-base<h&&intersects(f,x,z,pad,pad)
  })
+ if(hit(b.furniture,b.y))return true
+ if(b.upper)for(const l in b.upper)if(hit(b.upper[l],b.y+lift*l))return true
+ return false
 }
+export const anyFurniture=b=>!!b.furniture?.length||!!b.upper&&Object.values(b.upper).some(l=>l.length)
 export const limit=b=>b.span??(b.kind==='deck'?1.18:2.07)
 export const snap=v=>Math.round(v*20)/20
 export function placementError(b,f,people=[]){

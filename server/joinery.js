@@ -1,6 +1,6 @@
 import {materials,have,exchange,canBuild} from './goods.js'
 import {panels,quote,doorDistance,inTheWay,furnishingClear,bays,refit,floorSlot,levelOf,lift} from '../shared/joinery.js'
-import {furniture,extents} from '../shared/workshop.js'
+import {furniture,extents,storeyOf} from '../shared/workshop.js'
 import {groundUnder} from '../shared/lakeside.js'
 
 function stairBlocked(b){
@@ -29,7 +29,11 @@ export function joineryAction(world,p,a){
   if(a.kind!=='toggle'&&!canBuild(w,p,b))return fail('You cannot refit this building.')
   const next={...b,joinery}
   if(part?.kind==='stairs'&&a.slot==='loft'&&stairBlocked(next))return fail('Move the furniture clear of the stairs')
-  if(floorSlot(a.slot)&&b.upper?.some(f=>f.l===levelOf(a.slot)+1)&&(!part||part.kind==='stairs'))return fail('Pack up the furniture on that floor first')
+  if(floorSlot(a.slot)&&b.upper){
+    // Nothing is left hanging in the air, nor under a flight of stairs.
+    const l=levelOf(a.slot),up=storeyOf({...b,joinery},l+1),clash=(at,list)=>list?.some(o=>furniture[o.kind].h>0&&!furnishingClear(at,o.x,o.z,...extents(o)))
+    if(b.upper[l+1]?.length&&(!up||clash(up,b.upper[l+1]))||l&&clash(storeyOf({...b,joinery},l),b.upper[l]))return fail('Pack up the furniture on that floor first')
+  }
   const under=b.y+lift*levelOf(a.slot)
   for(const player of world.active.values()){
     const u=player.travel

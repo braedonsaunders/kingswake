@@ -16,6 +16,7 @@ import {district} from '../shared/streets.js'
 import {findBeach} from '../shared/expedition.js'
 import {townAt,walkable,outpostError,pierLanding} from '../shared/lakeside.js'
 import {footing,doorway,tieFloor,grading} from '../shared/foundation.js'
+import {anyFurniture} from '../shared/workshop.js'
 import {refit} from '../shared/joinery.js'
 import {nearestLadder,mount} from '../shared/ladders.js'
 import {holdTool} from '../shared/kit.js'
@@ -142,7 +143,7 @@ export function expedition(world,p,a){
    land.builds.unshift(b)
    return
   }
-  if(b.furniture?.length||b.upper?.length)return notify('Pack up your furnishings before dismantling')
+  if(anyFurniture(b))return notify('Pack up your furnishings before dismantling')
   const seat=b.kind==='camp'&&land.holds?.find(h=>h.id===b.id)
   if(b.done&&Object.values(world.people).some(u=>u.travel&&inside(b,u.travel,.25)))return notify('Clear the building before dismantling')
   if(b.herd)return notify('Empty the pen before taking it down.')
@@ -190,10 +191,12 @@ export function expedition(world,p,a){
   const site=footing(b,chart,plans[b.kind])
   if(b.kind==='camp'&&!have(p,site.cost))return notify('Two timber for the fire. Fell a tree first.')
   if(site.cut){
-   const e=grading(b,site)
-   if(world.earth.length>=32768||atlasFull(chart,e))return notify('This ground has been dug over too often. Build a little to one side.')
-   chart.apply(e);world.earth.push(e)
-   world.emit({type:'earth',e,index:world.earth.length,id:p.id})
+   const cuts=grading(b,site,chart)
+   if(world.earth.length+cuts.length>32768||cuts.some(e=>atlasFull(chart,e)))return notify('This ground has been dug over too often. Build a little to one side.')
+   for(const e of cuts){
+    chart.apply(e);world.earth.push(e)
+    world.emit({type:'earth',e,index:world.earth.length,id:p.id})
+   }
    delete site.cut
   }
   Object.assign(b,site)
