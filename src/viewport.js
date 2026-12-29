@@ -29,7 +29,11 @@ export function viewport(game){
  // to fill it from the start, any other as soon as it has shown that it can.
  const full=8300000,strong=strongChip(graphics().name)
  let pixels=options.quality==='high'||options.quality==='balanced'&&strong?full:options.quality==='low'?1300000:5200000
+ // Unless somebody has said what they want: then it is the screen, point for
+ // point, and the world is drawn with all of them or with the share they chose.
+ const chosen=()=>({full:1,75:.75,50:.5})[options.resolution]||0
  const resize=()=>{
+  if(chosen()){renderer.setPixelRatio(devicePixelRatio);renderer.setSize(innerWidth,innerHeight);return}
   renderer.setPixelRatio(Math.min(devicePixelRatio,Math.sqrt(pixels/Math.max(1,innerWidth*innerHeight)),options.quality==='low'?1:2*zoom()))
   renderer.setSize(innerWidth,innerHeight)
  }
@@ -79,7 +83,7 @@ export function viewport(game){
   if(!canvas.isConnected)document.querySelector('#game').replaceChildren(canvas)
  }
  const native=()=>innerWidth*innerHeight*Math.min(devicePixelRatio,2*zoom())**2
- return {renderer,canvas,hold,mount,strong,finer(){if(options.quality==='low'||pixels>=full||native()<=pixels*1.02)return false;pixels=full;resize();return true}}
+ return {renderer,canvas,hold,mount,strong,chosen,refit:resize,finer(){if(chosen()||options.quality==='low'||pixels>=full||native()<=pixels*1.02)return false;pixels=full;resize();return true}}
 }
 
 // How finely the world itself is drawn. The resolve, the sight and the text keep
@@ -89,6 +93,9 @@ export function frameScale(quality,view){
  let have=size(),pick=pictureSize({have,quality,strong:view.strong}),native=innerWidth*innerHeight
  return (dt,mode)=>{
   if(import.meta.env?.VITE_DIAG&&globalThis.kwScale)return globalThis.kwScale
+  // How fast it has been going lately, for the page that offers the choice.
+  if(dt<.5&&dt>.001&&(mode==='play'||mode==='nav'||mode==='fly'))view.pace=(view.pace||dt)+(dt-(view.pace||dt))*.03
+  if(view.chosen())return view.chosen()
   if(have!==size()){have=size();const seen=innerWidth*innerHeight;pick=pictureSize({have,quality,strong:view.strong,from:seen===native?pick.pixels:0});native=seen}
   if(mode!=='play'&&mode!=='nav'&&mode!=='fly'||dt>.15||dt<.002||document.hidden)return pick.scale
   const now=pick.step(dt)

@@ -8,7 +8,7 @@ const play=(pick,cost,secs=120)=>{let late=0,n=0,changes=0,was=pick.scale;for(le
 const points=p=>p.pixels
 test('a television starts with as many points as a laptop, whatever share of its screen that is',()=>{
  const a=pictureSize({have:tv}),b=pictureSize({have:laptop});assert.ok(Math.abs(points(a)-points(b))<1e4);assert.ok(points(a)>2.1e6)
- assert.ok(points(pictureSize({have:tv,strong:true}))>4.5e6);assert.ok(points(pictureSize({have:1300000,quality:'low'}))<=835000)
+ assert.ok(points(pictureSize({have:tv,strong:true}))>4.5e6);assert.equal(pictureSize({have:tv,strong:true,quality:'high'}).scale,1);assert.ok(points(pictureSize({have:1300000,quality:'low'}))<=835000)
 })
 test('it goes up while every frame is in time, and no further than it is allowed',()=>{
  const p=pictureSize({have:tv});assert.ok(play(p,n=>4+n/1e6).late<.01);assert.ok(Math.abs(points(p)-4.6e6)<5e4);assert.ok(p.easy)
