@@ -4,9 +4,9 @@ import {iceHeight} from '../shared/ice.js'
 // The wake map has 27 cm pixels on balanced, wider than a hoof. Use one
 // small batch for every passing driver instead. Only upload new marks.
 const capacity=384,life=10
-export function snowTracks(scene){
+export function snowTracks(scene,rubber=false){
  const plane=new T.PlaneGeometry(1,1).rotateX(-Math.PI/2)
- const ink=new T.MeshBasicMaterial({color:0x405064,transparent:true,depthWrite:false})
+ const ink=new T.MeshBasicMaterial({color:rubber?0x190f0a:0x405064,transparent:true,depthWrite:false})
  const clock={value:0}
  ink.onBeforeCompile=s=>{
   s.uniforms.clock=clock
@@ -22,14 +22,14 @@ export function snowTracks(scene){
    diffuseColor.a*=mark.z*fade*(1.-smoothstep(.55,1.,rim));`)
  }
  const mesh=new T.InstancedMesh(plane,ink,capacity),stamp=new T.Object3D(),mark=new T.Color()
- mesh.name='Tracks in snow'
+ mesh.name=rubber?'Skid marks':'Tracks in snow'
  mesh.count=0;mesh.frustumCulled=false
  mesh.instanceMatrix.setUsage(T.DynamicDrawUsage)
  mesh.setColorAt(0,mark);mesh.instanceColor.setUsage(T.DynamicDrawUsage)
  scene.add(mesh)
  let cursor=0,last=-Infinity
- function put(x,z,yaw,w,d,hoof,alpha,t){
-  stamp.position.set(x,iceHeight+.005,z);stamp.rotation.y=-yaw
+ function put(x,z,yaw,w,d,hoof,alpha,t,y=iceHeight+.005,pitch=0){
+  stamp.position.set(x,y,z);stamp.rotation.set(pitch,-yaw,0,'YXZ')
   stamp.scale.set(w,1,d);stamp.updateMatrix()
   mesh.setMatrixAt(cursor,stamp.matrix);mesh.instanceMatrix.addUpdateRange(cursor*16,16)
   mesh.setColorAt(cursor,mark.setRGB(t,hoof,alpha));mesh.instanceColor.addUpdateRange(cursor*3,3)
@@ -60,11 +60,21 @@ export function snowTracks(scene){
   }
   p.x=x;p.z=z;p.a=a
  }
+ // Two short ribbons from the locked rear wheels, following the slope.
+ function skid(m,t,side,x,y,z){
+  const key=side<0?'leftMark':'rightMark',p=m[key]
+  if(p){
+   const u=x-p.x,v=z-p.z,h=y-p.y,d=Math.hypot(u,v)
+   if(d<.14)return
+   if(d<2.5&&Math.abs(h)<.45)put(x-u*.5,z-v*.5,Math.atan2(u,-v),.195,Math.hypot(d,h)+.035,0,.72,t,y-h*.5+.024,Math.atan2(h,d))
+  }
+  m[key]={x,y,z}
+ }
  function finish(t){
   clock.value=t
   mesh.visible=t-last<life
   if(!mesh.visible)mesh.count=cursor=0
   if(t===last)mesh.instanceMatrix.needsUpdate=mesh.instanceColor.needsUpdate=true
  }
- return {pass,finish}
+ return {pass,skid,finish}
 }

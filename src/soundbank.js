@@ -53,6 +53,8 @@ export const watchPorts=voice=>Object.keys(watches).filter(id=>watchVoice[id]===
 // ui: never placed in the world    air: share of open-air echo
 const b=(of,v,r=23,more)=>({of:of.split(' '),v,r,...more})
 const cries=['pain-her','pain-him','winded-her','winded-him','dying-her','dying-him']
+// Looping beds use the recording's loop points, outside the bank of one-shot hits.
+export const wheelBeds={board:'ride-board',snow:'ride-snow',water:'wash'}
 export const bank={
  ...Object.fromEntries(cries.map(k=>[k,b(k,.84,58,{late:1})])),
  'step-grass':b('step-grass',.15,17),'step-forest':b('step-forest',.17,17),'step-wood':b('step-wood',.2,20),'step-board':b('step-board',.17,14),
@@ -107,6 +109,7 @@ export const bank={
  'dog-bark':b('dog-bark',.6,90,{late:1,air:.3}),'dog-whine':b('dog-whine',.4,26,{late:1}),'dog-pant':b('dog-pant',.34,14,{late:1}),'glass-open':b('glass-open',.28,10),'glass-shut':b('glass-shut',.28,10),slap:b('slap',.5,200,{late:1,air:.4}),huff:b('huff',.52,60,{air:.2}),bear:b('bear',.7,140,{late:1,air:.25}),clatter:b('clatter',.55,120,{late:1,air:.3}),moose:b('moose',.42,420,{late:1,air:.4}),
  hiss:b('hiss',.4,24),lantern:b('lantern',.34,16),card:b('card',.4,14),cardslap:b('cardslap',.5,18),iceboom:b('iceboom',.62,200,{late:1,air:.4}),flies:b('flies',.42,30,{late:1}),foghorn:b('foghorn',.55,300,{late:1,air:.4}),gust:b('gust',.55,120,{late:1}),munch:b('munch',.55,40,{late:1}),shuffle:b('shuffle',.4,14,{late:1}),burner:b('burner',.5,60,{late:1}),
  knock:b('knock',.5,24,{late:1}),sizzle:b('sizzle',.5,24,{late:1}),rush:b('rush',.5,20,{late:1}),
+ 'hoof-snow':b('hoof-snow',.42,40),'hoof-board':b('hoof-board',.39,65),
  'ride-crash':b('ride-crash',.62,120,{late:1}),'ride-bump':b('ride-bump',.42,50),'ride-skid':b('ride-skid',.42,70),hoof:b('hoof',.42,50),'hoof-road':b('hoof-road',.4,60),
  'engine-bell':b('engine-bell',.5,60),valve:b('valve',.5,160,{late:1,air:.3}),'tug-whistle':b('tug-whistle',.55,1400,{late:1,air:.4}),cargo:b('cargo',.5,60),launch:b('launch',.6,200,{late:1}),
  thud:b('thud',.45,30),map:b('map',.4,14),stamp:b('stamp',.5,16),founded:b('founded',.6,200,{late:1}),clap:b('clap',.45,50,{late:1}),stomp:b('stomp',.4,40,{late:1}),lift:b('lift',.34,12),set:b('set',.34,14),lock:b('lock',.45,18),

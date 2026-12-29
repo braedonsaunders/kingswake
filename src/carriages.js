@@ -233,7 +233,7 @@ export function coach(kind,look){
    for(const [i,[x,y,,side]] of spec.wheels.entries()){
     const front=i<2,path=1-side*abs(x)*Math.tan(steering)/axle
     const angle=!front?0:car?Math.atan2(Math.tan(steering),path):-swing
-    spun[i]=(spun[i]-v.v*dt*path*(v.spin&&!front?1+v.spin*1.5:1)/(y*cos(angle)))%(2*PI)
+    if(front||!v.locked)spun[i]=(spun[i]-v.v*dt*path*(v.spin&&!front?1+v.spin*1.5:1)/(y*cos(angle)))%(2*PI)
     // Each wheel goes up and down with its own bit of road.
     base.turn(names[i],o=>{o.visible=!sled?.visible;o.position.y=y+(v.wheels?.[i]?.drop||0);o.rotation.set(spun[i],-angle,0,'YXZ')})
    }

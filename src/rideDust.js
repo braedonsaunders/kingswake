@@ -24,12 +24,12 @@ export function rideDust(scene){
  const puffs=[]
  return {
   // tone: linear colour. a: how thick, 0 to 1. r: how big it gets.
-  puff(x,y,z,vx,vz,tone,a,r=.8,rise=.5){if(puffs.length>=room)puffs.shift();puffs.push({x,y,z,vx,vz,vy:rise*(.6+.8*random()),tone,a,r:r*(.7+.6*random()),s:Math.floor(random()*97),t:0,life:.9+.9*random()})},
+  puff(x,y,z,vx,vz,tone,a,r=.8,rise=.5,spray=false){if(puffs.length>=room)puffs.shift();puffs.push({x,y,z,vx,vz,vy:rise*(.6+.8*random()),tone,a,r:r*(.7+.6*random()),s:Math.floor(random()*97),t:0,spray,life:spray?.36+.27*random():.9+.9*random()})},
   update(dt,light){
    day.value=min(1,max(0,light));let n=0
    for(const o of puffs){
     o.t+=dt/o.life;if(o.t>=1)continue
-    const slow=Math.exp(-dt*2.4);o.vx*=slow;o.vz*=slow;o.vy*=slow;o.x+=o.vx*dt;o.z+=o.vz*dt;o.y+=o.vy*dt
+    const slow=Math.exp(-dt*2.4);o.vx*=slow;o.vz*=slow;o.vy=o.spray?o.vy-9.8*dt:o.vy*slow;o.x+=o.vx*dt;o.z+=o.vz*dt;o.y+=o.vy*dt
     puffs[n]=o;site.setXYZW(n,o.x,o.y+.1,o.z,.12+o.r*Math.sqrt(o.t));hue.setXYZW(n,...o.tone,o.s+min(.98,o.a*min(1,o.t*9)*(1-o.t)**1.4));n++
    }
    puffs.length=n;g.instanceCount=n;mesh.visible=n>0;site.needsUpdate=hue.needsUpdate=n>0

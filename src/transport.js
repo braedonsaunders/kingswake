@@ -1,4 +1,6 @@
 import {ours} from '../shared/clans.js'
+import {rideInput} from './rideInput.js'
+import {rideSurface} from './rideSurface.js'
 import {followRide} from './rideMotion.js'
 import {snowTracks} from './snowTracks.js'
 import {bearingIce,iceHeight} from '../shared/ice.js'
@@ -12,7 +14,7 @@ import {country,driveStep,park,report} from '../shared/driving.js'
 import {flyStep,trimmed} from '../shared/flying.js'
 import {distance} from '../shared/rules.js'
 import {seasonAt} from '../shared/season.js'
-import {track,roadFloor} from '../shared/roads.js'
+import {roadFloor} from '../shared/roads.js'
 import {aside} from '../shared/bodies.js'
 import {walkable} from '../shared/lakeside.js'
 import {called,dressUp,wayOut} from './dealers.js'
@@ -21,13 +23,13 @@ import {trunks,trunkAccess} from '../shared/trunks.js'
 import {nearby} from '../shared/goods.js'
 import {rideDust} from './rideDust.js'
 import {pad} from './pad.js'
-const {cos,sin,abs,min,max,sign,hypot,exp,atan2}=Math
+const {cos,sin,abs,min,max,hypot,atan2}=Math
 // Whatever you drive, you drive here: a hundred and more small steps of
 // shared/driving.js or shared/flying.js in every frame, and the picture is of
 // exactly that. The lake is told a dozen times a second where you have got to.
 export function transport(g,{note,send}){
  const drawn=new Map(),panel=ridePanel(g),chase=rideCamera(g),sound=rideSound(g)
- let told=-10,harm=0,mine=null,world=null,ride=null,pending=null,tracks,dust,scenery,dusty=0,leaving=0,bumped=-9,skidded=-9
+ let told=-10,harm=0,mine=null,world=null,ride=null,pending=null,tracks,marks,dust,scenery,leaving=0,bumped=-9,skidded=-9
  const list=()=>Object.values(g.w.province.vehicles||{})
  const current=()=>g.w.province.vehicles?.[g.walker?.ride]
  const take=id=>send('transport',{op:'take',id})
@@ -96,19 +98,13 @@ export function transport(g,{note,send}){
   if(near&&['way','vehicle','fence'].includes(m.why))crash(s,abs(s.u),m.why==='way'?'wall':m.why)
   if(near){Object.assign(s,m.at);s.u*=.3;s.w=s.r=0}else mine.s=v.kind==='plane'?trimmed(v):park(world,v)
  }
- const curve=x=>sign(x)*(.35*abs(x)+.65*x*x)
  function controls(v,input,held){
-  const plane=v.kind==='plane',car=v.kind==='car',keys=held('KeyW')-held('KeyS')
-  const trigger=pad.on?pad.value(7)-pad.value(6):0,go=keys||trigger
-  // The left stick steers and does nothing else.
-  const stick=pad.on?curve(pad.L.x):0,turn=max(-1,min(1,held('KeyD')-held('KeyA')+stick)),A=held('Space')||(pad.on&&pad.down('jump')?1:0)
+  const c=rideInput(v.kind,input,held,pad)
   if(leaving){
-   if(leaving<g.clock||go>.3){leaving=0}
-   else return {go:0,turn,climb:0,brake:true}
+   if(leaving<g.clock||c.go>.3)leaving=0
+   else return {go:0,turn:c.turn,climb:0,brake:true}
   }
-  if(plane)return {go,turn,climb:max(-1,min(1,held('Space')-held('KeyX')+(pad.on?curve(pad.L.y):0))),brake:go<0}
-  const fast=car||(pad.on&&!keys?true:!!input.run)
-  return {go,turn,fast,brake:!car&&v.kind!=='horse'&&!!A,hand:car&&!!A,jump:v.kind==='horse'&&!!A}
+  return c
  }
  function drive(input,dt,held){
   const q=g.walker,v=current()
@@ -146,7 +142,7 @@ export function transport(g,{note,send}){
   told=g.clock
   // Standing still needs no telling, but it does need saying once.
   const line=report(v.id,s,harm)
-  harm=0;const same=mine.last&&['x','y','z','yaw','v','steer','throttle'].every(k=>mine.last[k]===line[k])
+  harm=0;const same=mine.last&&['x','y','z','yaw','v','steer','throttle','locked','skid'].every(k=>mine.last[k]===line[k])
   if(same&&g.clock-mine.said<.9)return
   mine.last=line;mine.said=g.clock;send('transport',line)
  }
@@ -171,6 +167,7 @@ export function transport(g,{note,send}){
   const visible=new Set(),riding=g.walker?.ride
   scenery=scene;self.moving=false
   ride=null
+  let heard,range=38
   if(!riding||mine&&mine.id!==riding){mine=null}
   if(!riding)panel.hide()
   for(const v of [...list(),...stockAt(g.w,eye,650)]){
@@ -191,6 +188,10 @@ export function transport(g,{note,send}){
    const a=m.at,see=m.see,player=own?g.p:driverOf(v,g.players)||undefined
    m.root.position.set(a.x,a.y+a.lift,a.z);m.root.rotation.set(a.pitch,-a.yaw,a.roll,'YXZ');m.yaw=a.yaw
    const moving=abs(see.v)>.05
+   if(player&&d<range&&(moving||v.kind==='car'||see.throttle)){
+    const r=hypot(a.x-eye.x,a.y-eye.y,a.z-eye.z)
+    if(r<range){heard=m;range=r}
+   }
    // Something this quick has to have its shadow drawn anew in every frame.
    if(moving&&d<45)self.moving=true
    if(plane&&m.air&&!see.air&&!own&&d<140){if(!see.onIce)g.ripple?.(a.x,a.z,2.2,{wet:2});g.sound.emit?.(see.onIce?'step-gravel':'splash',{v:.8,at:a})}
@@ -200,7 +201,8 @@ export function transport(g,{note,send}){
    m.update(player,g.clock,dt,see,own?0:d,g.day,own&&chase.inside)
    m.passengers?.(g.players,g.clock,v.id,aboard&&!own&&chase.inside?g.p.id:null)
    if(g.day<.42&&d<38&&!plane&&v.kind!=='horse')beam(a,v.kind,!!player,chart)
-   if(!plane&&moving&&d<90)kick(v,a,see,dt,chart)
+   if(!plane&&moving&&d<90)kick(m,a,see,dt,chart)
+   else m.leftMark=m.rightMark=null
    if(!own&&!v.air&&(moving||m.near))m.near=shove(chart,{id:v.id,kind:v.kind,v:see.v,x:a.x,y:a.y,z:a.z,yaw:m.yaw},d)
    if(aboard){
     ride=m;ride.dt=dt
@@ -211,8 +213,9 @@ export function transport(g,{note,send}){
     }
    }else m.riding=false
   }
-  tracks?.finish(g.clock);dust?.update(dt,g.day)
-  sound.update(dt,ride?(mine?.s||{...ride.see,u:ride.see.v}):null,ride)
+  tracks?.finish(g.clock);marks?.finish(g.clock);dust?.update(dt,g.day)
+  const source=ride||heard
+  sound.update(dt,source?(ride&&mine?mine.s:{...source.see,u:source.see.v,power:source.see.throttle}):null,source,ride?1:.68*(1-range/38)**2)
   for(const [id,m] of drawn)if(!visible.has(id)){m.dispose();drawn.delete(id)}
  }
  // Lamps show the way ahead of a cart, and further ahead of a car.
@@ -229,15 +232,27 @@ export function transport(g,{note,send}){
  }
  // What the wheels throw up behind them.
  const dry=[.42,.32,.21],dirt=[.25,.19,.12],snowy=[.86,.9,.95],wet=[.5,.55,.58]
- function kick(v,a,see,dt,chart){
-  const speed=abs(see.v),slide=see.skid||0,road=track(a.x,a.z),rain=g.weather?.rain>.1,snow=see.onIce||seasonAt(g.w).snow>.25
-  if(see.air||speed<3&&!slide)return
-  const much=(rain?.25:snow?.7:road?1:.42)*min(1,(speed-2)/11)+slide*1.6
-  dusty+=much*dt*(v.kind==='car'?26:15);const tone=rain?wet:snow?snowy:road?dry:dirt
-  for(;dusty>1;dusty--){
-   const horse=v.kind==='horse',side=Math.random()<.5?-1:1,b=horse?.6*side:v.kind==='car'?1.4:.9,f=horse?.12*side:.76*side
-   const x=a.x-sin(a.yaw)*b+cos(a.yaw)*f,z=a.z+cos(a.yaw)*b+sin(a.yaw)*f,k=.25*see.v
-   ;(dust??=rideDust(scenery)).puff(x,max(chart.height(x,z),roadFloor(x,z,a.y))+.05,z,sin(a.yaw)*k+(Math.random()-.5),-cos(a.yaw)*k+(Math.random()-.5),tone,(rain?.16:.2)+.25*slide,horse?.55:.75+.05*speed)
+ function kick(m,a,see,dt,chart){
+  const speed=abs(see.v),slide=see.skid||0,rain=g.weather?.rain>.1,snow=seasonAt(g.w).snow>.25
+  if(!see.locked||see.air)m.leftMark=m.rightMark=null
+  if(see.air||speed<1.6)return
+  const horse=see.kind==='horse',car=see.kind==='car',n=sin(a.yaw),c=cos(a.yaw)
+  const back=horse?.55:car?1.25:see.kind==='buggy'?.76:1.25
+  for(const side of [-1,1]){
+   const f=(horse?.14:car?.82:.72)*side,x=a.x-n*back+c*f,z=a.z+c*back+n*f
+   const {kind,y}=rideSurface(chart,x,a.y,z,see.onIce,snow)
+   const spray=kind==='water',powder=kind==='snow',road=kind==='road'
+   if(see.locked&&!spray&&!powder)(marks??=snowTracks(scenery,true)).skid(m,g.clock,side,x,y,z)
+   else m[side<0?'leftMark':'rightMark']=null
+   if(kind==='board')continue
+   const rate=(spray?2.6:powder?1.4:rain?.22:road?1:.42)*min(1,speed/12)+slide
+   const key=side<0?'dustLeft':'dustRight'
+   m[key]=(m[key]||0)+rate*dt*(car?16:10)
+   for(;m[key]>=1;m[key]--){
+    const k=.17*see.v,out=side*(spray?2.4:powder?1:.35)*Math.random()
+    const tone=spray?wet:powder?snowy:rain?wet:road?dry:dirt
+    ;(dust??=rideDust(scenery)).puff(x,y+.05,z,n*k+c*out,-c*k+n*out,tone,(spray?.72:powder?.55:rain?.16:.28)+.18*slide,spray?.32:horse?.48:.68+.035*speed,spray?2.5:powder?1.15:.65,spray)
+   }
   }
  }
  // Mine: exactly as she was worked out a moment ago.
@@ -245,7 +260,7 @@ export function transport(g,{note,send}){
   const plane=s.kind==='plane',a=m.at
   Object.assign(a,{x:s.x,y:s.y,z:s.z,yaw:s.yaw,pitch:s.pitch,roll:plane?-s.roll:s.roll,lift:plane&&!s.air?(s.onIce?.311:0):0})
   if(plane)a.lift=m.lift=(m.lift??a.lift)+(a.lift-(m.lift??a.lift))*.12
-  m.see=Object.assign(m.see||{},{id:v.id,kind:s.kind,v:s.u,turn:s.r,steer:s.steer,onIce:plane?s.onIce:s.y<=iceHeight+.12&&bearingIce(g.shore,s.x,s.z),wheels:s.wheels,skid:s.skid,spin:s.spin,air:s.air,throttle:s.power,lift:s.lift||0,bank:s.roll,pitch:s.pitch,vy:s.vy})
+  m.see=Object.assign(m.see||{},{id:v.id,kind:s.kind,v:s.u,turn:s.r,steer:s.steer,onIce:plane?s.onIce:s.y<=iceHeight+.12&&bearingIce(g.shore,s.x,s.z),wheels:s.wheels,skid:s.skid,spin:s.spin,locked:s.locked,air:s.air,throttle:plane?s.power:abs(s.pull),lift:s.lift||0,bank:s.roll,pitch:s.pitch,vy:s.vy})
  }
  function camera(cam,chart){
   if(!ride)return panel.hide()

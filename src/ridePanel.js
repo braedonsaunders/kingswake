@@ -76,11 +76,11 @@ export function ridePanel(g){
   const info=plane?meter('Boiler',Math.ceil(v.fuel)+' s',v.fuel/240)+meter('Hull',v.hp+'%',v.hp/100):''
   put(readout,'<div class="ride-main"><div><small>'+machines[v.kind].name+'</small><span>'+heading(v.yaw)+' · '+state+'</span></div><strong>'+km+' <small>km/h</small></strong></div>'+info)
   const still=speed<.45,service=plane&&tied(v)&&(v.hp<100||v.fuel<10)
-  const steer=['A D',plane&&pad.on?'Steer · Pull back to climb':'Steer','LS']
+  const steer=['A D','Steer','LS']
   const drive=['W',plane?'Power':car?'Accelerate':'Ride','RT']
   const rows=service?[['R',v.hp<100?'Repair':'Feed boiler',name('wheel')],drive]:
-   plane?[steer,pad.on?drive:['Space','Climb','LS']]:
-   still?[drive,['E',horse?'Dismount':'Get off',name('interact')],['I',trunks[v.kind].name,name('book')]]:[steer,['S','Brake / reverse','LT']]
+   plane?pad.on?[steer,drive,['Space','Climb',name('jump')],['X','Descend',name('dodge')]]:[steer,['Space','Climb','LS']]:
+   still?[drive,['E',horse?'Dismount':'Get off',name('interact')],['I',trunks[v.kind].name,name('book')]]:pad.on?[steer,['S','Brake','LT'],['S','Reverse',name('dodge')]]:[steer,['S','Brake / reverse','LT']]
   put(help,hints(g,'ride/'+v.kind+'/'+pad.on+'/'+(service?'service':still?'park':'move'),rows).map(([k,t,b])=>key(k,b,t)).join(''))
   help.hidden=!help.content
   const line=plane?(v.stall?'Stall · Lower the nose and add power':!v.hp?'Land and stop to repair':!v.air&&speed<17?'Lift off at 62 km/h':v.air&&v.vy<-2&&v.y<14?'Level the wings for landing':''):warning(chart,v)

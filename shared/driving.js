@@ -44,7 +44,7 @@ export function country(chart,land,sky={}){
 // What the lake is told of it. harm: what a floatplane has been through since.
 export function report(id,s,harm=0){
  const n=(x,k=1e3)=>Math.round(x*k)/k
- return {op:'move',id,x:n(s.x),y:n(s.y),z:n(s.z),yaw:n(s.yaw,1e4),v:n(s.u,100),turn:n(s.r),steer:n(s.steer),pitch:n(s.pitch),roll:n(s.roll),...(s.kind==='plane'?{vy:n(s.vy,100),throttle:n(s.power,100),air:s.air,...(harm?{harm}:{})}:{})}
+ return {op:'move',id,x:n(s.x),y:n(s.y),z:n(s.z),yaw:n(s.yaw,1e4),v:n(s.u,100),turn:n(s.r),steer:n(s.steer),pitch:n(s.pitch),roll:n(s.roll),...(s.kind==='car'?{throttle:n(abs(s.pull),100),skid:n(s.skid,100),locked:!!s.locked}:{}),...(s.kind==='plane'?{vy:n(s.vy,100),throttle:n(s.power,100),air:s.air,...(harm?{harm}:{})}:{})}
 }
 export const wheelsOf=m=>[[m.a,-1],[m.a,1],[-m.b,-1],[-m.b,1]]
 // Set down on its wheels and at rest.
@@ -189,7 +189,7 @@ function roll(world,s,m,c,h,stones){
  const cd=cos(s.steer),sd=sin(s.steer),vf=s.w+m.a*s.r,vb=s.w-m.b*s.r
  const lf=s.u*cd+vf*sd,af=-s.u*sd+vf*cd
  const hold=(slip,long)=>-tanh(slip/(.115*abs(long)+.3))
- let go=clamp(c.go||0,-1,1),brake=c.brake?1:0,drive=0
+ let go=clamp(c.go||0,-1,1),brake=clamp(+c.brake||0,0,1),drive=0
  if(go*s.u<0&&speed>.4){brake=max(brake,abs(go));go=0}
  if(m.pole){
   // The horse leans into it, and is in no hurry to stop.
@@ -209,6 +209,7 @@ function roll(world,s,m,c,h,stones){
  const most=mb*(.88-.5*abs(turn)),keen=!m.pole&&!brake&&abs(Bl)>mb&&speed<5
  if(!m.pole&&!brake&&!c.hand)Bl=clamp(Bl,-most,most)
  if(c.hand&&!m.pole){Bl=-sign(s.u)*mb*.72*min(1,speed);loose=.42}
+ s.locked=!m.pole&&!s.air&&speed>1.6&&(!!c.hand||!!brake&&abs(Bl)>mb)
  s.spin=mb>0&&(keen||!m.pole&&abs(Bl)>mb)?min(1,s.spin+h*5):max(0,s.spin-h*4)
  if(abs(Bl)>mb){Bl=sign(Bl)*mb*.86;loose=min(loose,.55)}
  const Bs=hold(vb,s.u)*mb*loose*sqrt(max(.08,1-(Bl/(mb||1))**2))
@@ -219,7 +220,7 @@ function roll(world,s,m,c,h,stones){
  s.u+=du*h;s.w+=dw*h;s.r+=dr*h;s.r*=exp(-h*(s.air?.2:.9))
  // At rest it stays where it is put.
  if(!go&&!s.air&&abs(s.u)<.16&&abs(s.w)<.16&&abs(hill)<.35){s.u*=exp(-h*22);s.w*=exp(-h*22);s.r*=exp(-h*22);if(abs(s.u)<.004)s.u=0}
- s.skid=s.air?0:clamp((hypot(vb,s.spin*4)-.9-.05*speed)/3.2,0,1)
+ s.skid=s.air?0:s.locked?min(1,speed*.12):clamp((hypot(vb,s.spin*4)-.9-.05*speed)/3.2,0,1)
  // --- the body on its springs: squats, dives and leans out of a bend
  s.vy+=(up-G)*h;s.vp+=((tp+1.25*m.h*(Fl*cd+Bl))/m.Ip)*h;s.vr+=((tr+1.1*m.h*(Fs*cd+Bs))/m.Ir)*h
  if(s.air){s.vp*=exp(-h*.8);s.vr*=exp(-h*.8)}
@@ -231,7 +232,7 @@ function roll(world,s,m,c,h,stones){
 // bend, takes the smaller rocks in its stride and jumps what is higher.
 function trot(world,s,m,c,h,big,stones){
  const turn=clamp(c.turn||0,-1,1),speed=abs(s.u),road=world.road(s.x,s.z),ice=world.iced(s.x,s.z,s.y)
- let go=clamp(c.go||0,-1,1),brake=c.brake?1:0
+ let go=clamp(c.go||0,-1,1),brake=clamp(+c.brake||0,0,1)
  if(go<0&&s.u>.5){brake=max(brake,-go);go=0}
  const aim=brake?0:go<0?go*1.7:go*m.pace*(c.fast?1:.62)*(road?1:.93)*(ice?.7:1)
  const rate=(brake?7.5:aim>s.u?4.4-2.2*speed/m.pace:go?3:2.6)*(ice?.55:1)
