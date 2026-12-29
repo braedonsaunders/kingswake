@@ -21,11 +21,30 @@ export function carry(object,x,y,z,low=0){
 // A crowd is too many for boxes. Whoever walks says where they are and how far
 // they came since the last frame; it is painted small, as a map of what moved.
 const PACE=8,crowdRoom=128,paces=new Float32Array(crowdRoom*PACE);let pacing=0
+const strides=Array.from({length:crowdRoom},()=>({x:0,y:0,z:0,dx:0,dy:0,dz:0,tall:0,wide:0,far:0}))
 export function pace(x,y,z,dx,dy,dz,tall=1.9,wide=.55){
  if(pacing>=crowdRoom||dx*dx+dy*dy+dz*dz>1)return
- strides[pacing++]={x,y,z,dx,dy,dz,tall,wide,far:0}
+ const s=strides[pacing++];s.x=x;s.y=y;s.z=z;s.dx=dx;s.dy=dy;s.dz=dz;s.tall=tall;s.wide=wide
 }
-const strides=[]
+// Three walks every hidden branch during scene.updateMatrixWorld; skip them.
+function updateVisibleWorld(obj,force){
+ if(!obj.visible)return
+ if(obj.matrixAutoUpdate)obj.updateMatrix()
+ if(obj.matrixWorldNeedsUpdate||force){
+  if(obj.parent===null)obj.matrixWorld.copy(obj.matrix)
+  else obj.matrixWorld.multiplyMatrices(obj.parent.matrixWorld,obj.matrix)
+  obj.matrixWorldNeedsUpdate=false;force=true
+ }
+ const ch=obj.children
+ for(let i=0,l=ch.length;i<l;i++){
+  const c=ch[i]
+  if(c.matrixWorldAutoUpdate===true||force===true)updateVisibleWorld(c,force)
+ }
+}
+function matrixMoved(a,b){
+ for(let i=0;i<16;i++)if(Math.abs(a[i]-b[i])>1e-5)return true
+ return false
+}
 
 // Scene-linear colour through the last pass:
 //  world + hands -> depth pyramid -> contact shade, lit air -> combine
@@ -667,11 +686,20 @@ export function optics(renderer,camera,weather,quality){
   m.frustumCulled=s.frustumCulled=false;return {m,s,g,b}
  })()
  const nothing=new Float32Array(4)
+ const strideOrder=[]
  function march(x,y,z){
-  let n=0
-  for(let i=0;i<pacing;i++){const s=strides[i];s.x-=x;s.y-=y;s.z-=z;s.far=s.x*s.x+s.y*s.y+s.z*s.z}
-  const list=strides.slice(0,pacing).sort((a,b)=>b.far-a.far);pacing=0
-  for(const s of list){if(s.far>90*90)continue;paces.set([s.x,s.y,s.z,s.wide,s.dx,s.dy,s.dz,s.tall],n++*PACE)}
+  let n=0,m=0
+  for(let i=0;i<pacing;i++){
+   const s=strides[i];s.x-=x;s.y-=y;s.z-=z;const far=s.x*s.x+s.y*s.y+s.z*s.z
+   if(far>90*90)continue
+   s.far=far;strideOrder[m++]=s
+  }
+  pacing=0;strideOrder.length=m
+  for(let i=1;i<m;i++){const v=strideOrder[i];let j=i-1;while(j>=0&&strideOrder[j].far<v.far){strideOrder[j+1]=strideOrder[j];j--}strideOrder[j+1]=v}
+  for(let i=0;i<m;i++){
+   const s=strideOrder[i],o=n++*PACE
+   paces[o]=s.x;paces[o+1]=s.y;paces[o+2]=s.z;paces[o+3]=s.wide;paces[o+4]=s.dx;paces[o+5]=s.dy;paces[o+6]=s.dz;paces[o+7]=s.tall
+  }
   u.walking.value=n?1:0;if(!n||!cards)return
   cards.b.needsUpdate=true;cards.g.instanceCount=n
   u.clipNow.value.copy(clipNow);u.clipWas.value.copy(clipWas)
@@ -688,7 +716,7 @@ export function optics(renderer,camera,weather,quality){
  const eyeWas=new T.Vector3(1e9,0,0),gone=new T.Vector3(),went=new T.Vector3();let wentIn=.016
  const vecTint=new T.Color()
  let turn=0,odd=0,W=0,H=0,w=0,h=0,stale=true,calls=0
- const near=[],shift=new T.Matrix4(),box=new T.Matrix4()
+ const near=[],first=[],shift=new T.Matrix4(),box=new T.Matrix4()
  let round=0
  function follow(x,y,z){
   round++
@@ -705,7 +733,7 @@ export function optics(renderer,camera,weather,quality){
    const fresh=c.seen!==round-1
    c.seen=round
    if(fresh)c.was.copy(object.matrixWorld)
-   c.moved=!fresh&&m.some((v,i)=>Math.abs(v-c.was.elements[i])>1e-5)
+   c.moved=!fresh&&matrixMoved(m,c.was.elements)
    if(c.moved&&c.half.x<1&&c.distance<90**2){const w=c.was.elements;pace(m[12],m[13],m[14],m[12]-w[12],m[13]-w[13],m[14]-w[14],c.half.y*2,c.half.x)}
    if(c.moved&&c.distance<240**2)near.push(c)
    else c.was.copy(object.matrixWorld)
@@ -713,7 +741,7 @@ export function optics(renderer,camera,weather,quality){
   near.sort((a,b)=>a.distance-b.distance)
   const n=Math.min(most,near.length)
   // A hull holds its crew, so ask the small boxes first.
-  const first=near.slice(0,n).sort((a,b)=>a.half.x-b.half.x)
+  first.length=n;for(let i=0;i<n;i++)first[i]=near[i];first.sort((a,b)=>a.half.x-b.half.x)
   for(let i=0;i<n;i++){
    const {object,half,mid,was}=first[i]
    shift.makeTranslation(x,y,z)
@@ -789,6 +817,8 @@ export function optics(renderer,camera,weather,quality){
   renderer.setRenderTarget(front)
   renderer.clear()
   const hm=hold?.camera.projectionMatrix.elements
+  const autoUp=scene.matrixWorldAutoUpdate
+  if(autoUp){updateVisibleWorld(scene,false);scene.matrixWorldAutoUpdate=false}
   try{
    renderer.render(scene,camera)
    if(hold){
@@ -796,7 +826,7 @@ export function optics(renderer,camera,weather,quality){
     hm[8]=a+2*jx/w;hm[9]=b+2*jy/h
     try{drawHold(hold)}finally{hm[8]=a;hm[9]=b}
    }
-  }finally{m[8]=m8;m[9]=m9}
+  }finally{scene.matrixWorldAutoUpdate=autoUp;m[8]=m8;m[9]=m9}
 
   u.waterFrame.value.setFromMatrix4(camera.matrixWorld)
   u.viewTo.value.copy(u.waterFrame.value)
