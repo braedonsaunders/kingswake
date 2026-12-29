@@ -28,6 +28,8 @@ import {battleEffects} from './navyEffects.js'
 import {flotilla} from './navyEscort.js'
 import {approach,depthAt,mapTools} from './navyChart.js'
 import {makeMarines} from './marines.js'
+import {shipWorkshop} from './cabinUse.js'
+import {inRoom,jumpSide} from '../shared/cabins.js'
 import {helmOf,shipmates,aboard,whereabouts,apart} from '../shared/crewmates.js'
 import {boarding,chartInfo,chartUI,guestUI,guide,helmLine,helmUI,hudUI,wheelUI,stationUI,yardUI,changed,pinTabs,invoice,launch} from './navyUI.js'
 import {lead,sight,targetAt,showPins} from './navySight.js'
@@ -401,7 +403,10 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
    if(g.scope.on)g.scope.set(false)
    return g.angling.enter(viewYaw)
   }
+  if(!deck.pos&&mine()&&code==='KeyE'&&!aim&&!g.scope.on&&!keys.has('ShiftLeft')&&!keys.has('ShiftRight'))return send('cabin',{op:'walk'})
   if(deck.pos&&!g.scope.on){
+   if(!deck.job&&['KeyB','KeyO'].includes(code)&&inRoom(s,deck.pos)){deck.flush(angle);return shipWorkshop(g,deck.pos)}
+   if(code==='Space'&&!deck.job){deck.flush(angle);return send('cabin',{op:'jump'})}
    if(code==='KeyE'){if(!deck.use())note('Stand near a station and look at it. C lists all jobs.');return}
    if(code==='KeyW'||code==='KeyS')return
    if(code==='Escape'&&deck.job)return deck.use()
@@ -619,11 +624,12 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
    return {}
   }
   if(page!=='helm')return {}
-  if(pad.hit(0)&&!deck.pos)press('Space')
+  if(pad.hit(0))press('Space')
   if(pad.hit(1))glass?g.scope.set(false):deck.job?deck.use():press('KeyB')
   if(pad.hit(2)){
    if(glass)press('KeyE')
-   else if(!deck.pos||!deck.use())press('KeyF')
+   else if(deck.pos||!aim)press('KeyE')
+   else press('KeyF')
   }
   if(pad.hit(4)&&!battery(deck.job))glass?g.scope.zoom(-1):press('KeyQ')
   if(pad.hit(5)&&!battery(deck.job))glass?g.scope.zoom(1):handle('fire/right')
@@ -974,6 +980,7 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
   if(active&&g.scope.aloft(camera,s.x,Math.max(top+3.4,terrain+6)+rock,s.z))viewYaw=g.scope.yaw
   camera.updateProjectionMatrix();camera.updateMatrixWorld()
  }
+ let bridge
  let helmOffer
  function interaction(s,port){
   if(s.pilotage)return {op:'piloted',text:(s.pilotage.kind==='off'?'Casting off':'Coming in to '+port.name)+(mine()&&free(s.pilotage,piloted(s.pilotage,g.w.time+g.line.lag()))?'  ·  Take the wheel':'')}
@@ -1014,14 +1021,15 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
   prudence(s,chart)
   const alert=s.pilotage?'':aground?s.poled?'Crew poling off':'Aground · '+(pad.on?'Pull LS back':'Hold ↓')+' to reverse':s.speed>2&&chart.height(heading.x,heading.z)>-.8?'Shoals ahead  ·  Space to anchor':close?(tracked?'Tracking '+tracked.name+'  ·  T to release':foe.name+'  ·  T to track'):s.pilot?'Pilot steering  ·  P to cancel':''
   const escortPort=portByConvoy()
-  const context=aim?'aim':close?'combat':deck.pos?'walking':railReady(g.p)?'fish':s.route.length&&!s.pilot?'pilot':'helm'
+  const context=aim?'aim':deck.pos?inRoom(s,deck.pos)?'cabin':jumpSide(s,deck.pos)?'rail':'walking':close?'combat':railReady(g.p)?'fish':s.route.length&&!s.pilot?'pilot':'helm'
   const rows={
    aim:[['Click','Fire','RT'],['Shift','Zoom','L3']],
    combat:[['RMB','Aim','LT'],['Tab','Orders','Wheel']],
+   cabin:[['B','Furnish cabin','B']],rail:[['Space','Jump overboard','A'],['K','Fish','Wheel']],
    walking:[['WASD','Move','LS'],['Shift','Run','L3']],
    fish:[['K','Fish at the rail','Wheel'],['Space','Raise anchor','A']],
    pilot:[['P','Follow course','Wheel']],
-   helm:[['A D','Steer','LS'],['Space','Anchor','A']]
+   helm:[['A D','Steer','LS'],['E','Leave helm','X']]
   }[context]
   const tip=escortPort?'Escort to '+escortPort.name:hints(g,'nav/'+context+'/'+pad.on,rows).map(([key,label,b])=>
    (pad.on?(b==='Wheel'?'Hold ':'')+cap(b):'<kbd>'+key+'</kbd>')+' '+label).join(' &nbsp; · &nbsp; ')
@@ -1048,6 +1056,7 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
  function crewLine(s){
   const crew=shipmates(g,s);if(!crew.length)return ''
   const at=helmOf(g.players,s),me=at===g.p.id,ask=s.asked&&s.asked!==g.p.id&&me&&crew.find(o=>o.id===s.asked),hand=crew.find(aboard),away=crew.filter(o=>!aboard(o))
+  if(at==null)return ''
   const role=dutyOf(s,me?hand?.id:g.p.id)
   let job=duties[role]?.[0]
   if(role==='trim'){
@@ -1102,6 +1111,8 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
    }else if(page==='board'){wantedTilt=.24;show('helm')}
   }
   const was=deck.pos,face=deck.sync(s.active&&!mine()&&!s.board&&!losing)
+  if(!!was!==!!deck.pos&&local&&!s.board&&!matchMedia('(prefers-reduced-motion: reduce)').matches)
+   bridge={t:clock,at:cam.position.clone(),rot:cam.quaternion.clone(),fov:cam.fov}
   if(face!=null){
    if(aim)lower()
    travel=1;locked=0;angle=wantedAngle=face;tilt=wantedTilt=.23
@@ -1151,6 +1162,12 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
   const tenders=convoy.update(local,!yard&&escort(g.w,g.p),g.clock,dt,g.w.time,g.day)
   punch*=Math.exp(-dt*7)
   eye(local,h,dt)
+  if(bridge){
+   const u=clamp((clock-bridge.t)*2,0,1),v=1-u*u*(3-2*u)
+   cam.position.lerp(bridge.at,v);cam.quaternion.slerp(bridge.rot,v);cam.fov+=(bridge.fov-cam.fov)*v
+   cam.updateProjectionMatrix();cam.updateMatrixWorld()
+   if(u===1)bridge=null
+  }
   if(!anchorDown&&s.anchor&&Math.abs(s.speed)>3&&!s.board&&!s.aground){
    checkSpeed=Math.min(1,Math.abs(s.speed)/16);checkAt=clock
    pad.rumble(.38*checkSpeed,.55*checkSpeed,240)

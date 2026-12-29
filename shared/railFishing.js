@@ -23,11 +23,11 @@ function berth(hull,side){
  }
  return sides.get(key)
 }
-export const ownsRail=p=>!!p.ship&&p.ship.id===p.id&&!p.mate&&p.ship.anchor
+export const ownsRail=p=>!!p.ship&&p.ship.id===p.id&&!p.mate&&(p.ship.anchor||p.ship.active&&p.ship.wheel===-1)
 export function railReady(p){
  const s=p.ship
  return ownsRail(p)&&s.hp>0&&!s.board&&!s.lost&&!s.pilotage&&!s.fire&&!s.eta&&
-  abs(s.speed)<.15&&abs(s.sway)<.15&&abs(s.turn)<.02&&!p.flight&&!p.soar&&!dutyOf(s,p.id)
+  (s.wheel===-1||abs(s.speed)<.15&&abs(s.sway)<.15&&abs(s.turn)<.02)&&!p.flight&&!p.soar&&!dutyOf(s,p.id)
 }
 // A captain with a friend at the helm has to walk up to the rail.
 // A moored ship uses walking coordinates, an active ship uses deck metres.

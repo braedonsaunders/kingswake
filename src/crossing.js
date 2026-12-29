@@ -17,6 +17,8 @@ import {shore as empty} from '../shared/firstLight.js'
 import {behind as hidden,walled} from './sightline.js'
 import {silenced,hushed} from '../shared/manitou.js'
 import {pad,cap} from './pad.js'
+import {cabinOffer} from './cabinUse.js'
+import {inRoom,ladderSide,shipLocal} from '../shared/cabins.js'
 import {gangway,atWheel,canBoard} from '../shared/gangway.js'
 import {plank,toWorld} from '../shared/steamDeck.js'
 import {swimSpeed,swimDepth,leaveWater,swimPrompt,wading} from './swimming.js'
@@ -127,6 +129,7 @@ export async function crossing(g,view,api){
   Object.assign(g.p,{travel:m.travel,district:m.district,atYard:m.atYard,flight:m.flight||null})
   if(m.travel){
    const entering=!g.walker
+   if(entering&&m.overSide)g.climb={at:g.clock,secs:.8,from:env.camera.position.clone(),turn:env.camera.quaternion.clone(),jump:true}
    if(entering){if(m.docked)g.docked={at:g.clock,secs:2.2,from:env.camera.position.clone(),turn:env.camera.quaternion.clone()};const over=m.boarders?.op==='over';if(over)g.boarders.leap(m,env.camera);navy?.close(over?g.boarders.keep:null);env.camera.clearViewOffset()}
    if(!entering&&m.travel.swim&&g.swimmer?.active){
     g.swimmer.depth=m.travel.depth||0
@@ -209,7 +212,7 @@ export async function crossing(g,view,api){
  // screen and the key itself both ask this, so they cannot disagree. Whoever is
  // looked at comes before whatever is merely close, and people before things.
  function offer(danger){
-  const q=g.walker
+  const q=g.walker,p=g.p
   if(!q||g.odd.busy)return null
   const ride=g.transport.offer(q)
   if(ride)return ride
@@ -220,7 +223,10 @@ export async function crossing(g,view,api){
   if(bottle)return {bottle:true,text:'Pick up bottle',go:()=>send('bottle',{id:bottle.id})}
   const bag=lootOffer(g,chart,q);if(bag)return bag
   if(q.deck)return g.steam.offer(q)
+  if(ladderSide(p.ship,q))return {text:'Climb aboard '+p.ship.name,go:()=>send('cabin',{op:'climb'})}
   if(q.aboard){
+   const pos=shipLocal(p.ship,q),cabin=cabinOffer(g,pos);if(cabin)return cabin
+   if(inRoom(p.ship,pos))return null
    const dock=g.dock()
    if(atWheel(dock,q))return {text:'Cast off '+g.p.ship.name,go:()=>send('navy',{op:'depart',rev:g.p.ship.rev,port:g.p.ship.port})}
    if(dock&&g.p.ship.waiting&&distance(q,dock.deck)<1.8)return {text:'Climb down to the water',go:()=>transfer('downLadder')}

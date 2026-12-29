@@ -1,3 +1,4 @@
+import {crewDeck,inReach} from '../shared/crewDeck.js'
 import {unsold,osricLine} from '../shared/firstLight.js'
 import {roadThreat} from '../shared/marches.js'
 import {resetCombat} from './combat.js'
@@ -16,6 +17,7 @@ export {aboard}
 const nearest=(world,q)=>haven(world,q)
 export const tell=(world,s,text,sound='')=>{for(const p of hands(world,s))world.msg(text,sound,p.id)}
 export function helmsman(world,s){
+ if(s.wheel===-1)return null
  const q=s.wheel&&world.active.get(s.wheel)
  return q&&q.ship===s&&aboard(q)?q.id:s.id
 }
@@ -31,6 +33,10 @@ export function give(world,s,q){
 export function wheel(world,p){
  const s=p.ship,at=helmsman(world,s),crew=hands(world,s).filter(q=>q!==p&&aboard(q))
  if(!s.active||!aboard(p))return
+ if(s.wheel===-1){
+  const pos=world.helms.get(p.id)?.deck
+  if(!pos||!inReach(pos,crewDeck(s.hull).posts.find(o=>o.job==='wheel')))return world.msg('Walk to the wheel first.','',p.id)
+ }
  if(at===p.id){
   const q=crew.find(q=>q.id===s.asked)||crew[0]
   return q?give(world,s,q):world.msg('Nobody else is aboard to take her','',p.id)

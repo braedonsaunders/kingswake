@@ -132,7 +132,7 @@ export function useError(w,p,b,id){
  return missing(w,p,cost).length?'More materials needed':''
 }
 
-export const isBase=b=>b?.done&&(b.kind==='deck'||b.kind==='cottage')
+export const isBase=b=>b?.done&&(b.kind==='deck'||b.kind==='cottage'||b.kind==='cabin')
 export const reach=(b,q)=>isBase(b)&&Math.abs(q.y-b.y)<2.1&&Math.hypot(q.x-b.x,q.z-b.z)<=5
 export function usable(b,f,q){
  if(!reach(b,q)||Math.abs(q.y-b.y)>1.25||Math.hypot(f.x-q.x,f.z-q.z)>2.45)return false
@@ -159,11 +159,20 @@ export function furnitureCollision(b,x,y,z,pad=0){
   return h>0&&y-b.y<h&&intersects(f,x,z,pad,pad)
  })
 }
-export const limit=b=>b.kind==='deck'?1.18:2.07
+export const limit=b=>b.span??(b.kind==='deck'?1.18:2.07)
 export const snap=v=>Math.round(v*20)/20
 export function placementError(b,f,people=[]){
  const [u,v]=extents(f),solid=furniture[f.kind].h>0
  if(Math.abs(f.x-b.x)+u>limit(b)+.0001||Math.abs(f.z-b.z)+v>limit(b)+.0001)return 'Keep inside the brass border'
+ if(b.kind==='cabin'){
+  if(!b.span)return 'There is no spare floor here.'
+  if(furniture[f.kind].h>b.height)return 'That is too tall for this cabin.'
+  if(solid){
+   if(f.x+u>b.door-.65&&f.z-v<b.z-b.span+b.run+.33)return 'Leave the cabin steps clear.'
+   if(Math.abs(f.x)<u+.38)return 'Keep a passage through the cabin.'
+   if(f.x-u<b.bed+.62&&f.z+v>b.end-2.15)return 'Leave the bunk clear.'
+  }
+ }
  if(b.kind==='cottage'){
   const [x,z]=local(b,f),[w,d]=b.r%2?[v,u]:[u,v]
   const [cx,cz,width,depth]=fittings.cottage.hearth

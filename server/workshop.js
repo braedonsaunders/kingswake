@@ -1,5 +1,7 @@
 import {gunGoods} from '../shared/arms.js'
 import {materials as resources,pay as debit,reward,canBuild} from './goods.js'
+import {cabinBase,inRoom,shipLocal} from '../shared/cabins.js'
+import {deckhand} from './stations.js'
 import {newItem,supplies} from '../shared/kit.js'
 import {armour,isArmour,gradeOf,titleOf} from '../shared/armour.js'
 import {isWeapon,isAmmo,weaponGrade} from '../shared/weapons.js'
@@ -50,9 +52,13 @@ function produce(world,p,b,id){
 export function workshopAction(world,p,a){
  const {w}=world,ws=w.workshop
  const fail=message=>world.msg(message,'',p.id)
- if(p.hp<=0||p.fishing||!p.travel)return fail('Stand on land first')
- const b=w.province.builds.find(j=>j.id===a.base)
- const q=p.travel
+ const s=p.ship,ship=typeof a.base==='string'&&a.base.startsWith('cabin:')
+ if(p.hp<=0||p.fishing||(!ship&&!p.travel))return fail('Stand near the station first.')
+ const local=o=>o.travel?shipLocal(s,o.travel):deckhand(world,o)
+ const q=ship?local(p):p.travel
+ if(ship&&(!inRoom(s,q)||s.board||s.lost||cabinBase(s).id!==a.base))return fail('Go inside your ship’s cabin first.')
+ const b=ship?cabinBase(s):w.province.builds.find(j=>j.id===a.base)
+ if(ship&&!s.furniture&&s.id===p.id)b.furniture=s.furniture=b.furniture.map(f=>({...f}))
  if(!reach(b,q))return fail('Stand near a completed hall or deck')
  const item=b.furniture?.find(f=>f.id===a.id)
  const k=a.kind
@@ -72,7 +78,7 @@ export function workshopAction(world,p,a){
   return world.msg((isArmour(recipes[k][4])?titleOf(p,recipes[k][4]):recipes[k][1])+'  ·  Complete','build',p.id)
  }
 
- if(!canBuild(w,p,b))return fail('You cannot change this building.')
+ if(ship?s.id!==p.id||!b.span:!canBuild(w,p,b))return fail('You cannot change this building.')
  // Moves and packing are conditional on the exact revision selected. Two
  // crew members editing the same room cannot overwrite each other's moves.
  if(a.op==='move'||a.op==='store'){
@@ -88,7 +94,7 @@ export function workshopAction(world,p,a){
  if(!Number.isFinite(a.x)||!Number.isFinite(a.z)||!Number.isInteger(a.r)||a.r<0||a.r>3)return
  const f={kind,x:snap(a.x),z:snap(a.z),r:a.r}
  if(a.op==='move')f.id=item.id
- const crew=[...world.active.values()].map(player=>player.travel)
+ const crew=[...world.active.values()].map(player=>ship?player.ship===s&&local(player):player.travel)
  const error=placementError(b,f,crew)
  if(error)return fail(error)
  const design=furniture[kind]

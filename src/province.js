@@ -304,7 +304,7 @@ export async function province(renderer,chart,g,api){
    if(t>=1||t<0)g.climb=null
    else{
     const up=T.MathUtils.smootherstep(t,0,.72),over=T.MathUtils.smootherstep(t,.3,1),{x,y,z}=camera.position,rise=y>from.y+.4
-    camera.position.set(T.MathUtils.lerp(from.x,x,over),T.MathUtils.lerp(from.y,y,rise?up:over)+.16*Math.sin(Math.PI*over),T.MathUtils.lerp(from.z,z,over))
+    camera.position.set(T.MathUtils.lerp(from.x,x,over),T.MathUtils.lerp(from.y,y,rise?up:over)+(g.climb.jump?1.3:.16)*Math.sin(Math.PI*over),T.MathUtils.lerp(from.z,z,over))
     camera.quaternion.slerp(turn,1-over)
    }
   }

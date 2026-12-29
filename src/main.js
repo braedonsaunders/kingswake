@@ -32,6 +32,7 @@ import {makeMagpies} from './magpies.js'
 import {whileAway} from './homecoming.js'
 import {justiceKey} from './justice.js'
 import {tunes} from '../shared/keeps.js'
+import {shipWorkshop} from './cabinUse.js'
 import {createWorkshop} from './workshop.js'
 import {buildOverlay,buildHUD,buildKey,samplePiece,pinPlan} from './buildView.js'
 import {housePanel,houseHUD,houseClick,houseCommand,houseDoor} from './joinery.js'
@@ -1003,6 +1004,7 @@ function press(k){
  if(g.mode==='play'&&!g.p.down&&justiceKey(g,k,send))return
  if(detained()&&['KeyN','KeyB','KeyO','KeyE','KeyV','AltLeft'].includes(k))return
  if(g.mode==='play'&&k==='KeyL')return g.quests.open()
+ if(g.mode==='play'&&g.walker?.aboard&&['KeyB','KeyO'].includes(k)&&shipWorkshop(g))return
  if((g.mode==='play'||g.mode==='survey')&&k==='KeyO')return trigger('workshop')
  if(g.balloons?.riding&&g.mode==='play'&&['KeyB','KeyO','KeyN','KeyV','AltLeft','KeyK','KeyG','KeyM'].includes(k))return note('Not from up here')
  if(g.walker?.deck&&g.mode==='play'&&['KeyB','KeyO','KeyN','KeyK','KeyG','AltLeft'].includes(k))return note(g.walker.deck.hull?'Not from somebody else’s deck':'Not from the deck of a steamer')
@@ -1135,7 +1137,7 @@ function hud(){
  }
 }
 function tick(dt){
- if(g.navPaused)return
+ if(g.navPaused){if(g.mode==='workshop')g.workshop.update(dt);return}
  g.clock+=dt
  if(g.opening.active||g.tender?.active)return
  if(g.night.on){g.aim=guard=mouseDown=g.dodgeKey=false;g.swing=0;if(g.walker)ocean.walk(still,dt);return}

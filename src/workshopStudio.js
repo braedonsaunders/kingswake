@@ -73,7 +73,7 @@ export function studio(){
  }
  function plan(el,b,current,ghost,error,crew,onMove,onPick){
   const {width,height}=mount(el)
-  const cottage=b.kind==='cottage',span=cottage?5:3
+  const cottage=b.kind==='cottage',span=b.span?b.span*2+.5:cottage?5:3
   const ray=new T.Raycaster(),floor=new T.Plane(new T.Vector3(0,1,0),0)
   props.clear()
   camera.position.set(0,12,6.7);camera.lookAt(0,.21,0)
@@ -116,6 +116,7 @@ export function studio(){
   }
   const bound=limit(b)
   border(0,0,bound,bound,0xffcd74)
+  if(b.kind==='cabin')block(0x73988a,0,.015,0,.76,.01,bound*2,.42)
   if(ghost)for(let i=-bound+.25;i<bound;i+=.25){
    block(0xffecc3,0,.016,i,bound*2,.006,.008,.33)
    block(0xffecc3,i,.016,0,.008,.006,bound*2,.33)

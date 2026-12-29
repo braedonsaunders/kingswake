@@ -35,7 +35,12 @@ function origin(world,p,side){
 }
 function inPlace(world,p,line){
  const q=origin(world,p,line.side)
- if(!q||(q.rail?q.side:undefined)!==line.side||Math.hypot(q.x-line.x,q.z-line.z,q.y-line.y)>=.8)return null
+ if(!q||(q.rail?q.side:undefined)!==line.side)return null
+ if(q.rail&&line.local){
+  if(Math.hypot(q.rail.x-line.local.x,q.rail.z-line.local.z)>.8)return null
+  if(p.ship.wheel===-1)Object.assign(line,{x:q.x,y:q.y,z:q.z})
+ }
+ if(Math.hypot(q.x-line.x,q.z-line.z,q.y-line.y)>=.8)return null
  if(q.rail&&(p.ship.rev!==line.rev||newBoarder(world.active.values(),p,line.crew)))return null
  return q
 }
@@ -101,7 +106,7 @@ function wind(world,p,a){
  if(!q||!Number.isInteger(lure)||!lures[lure]||lures[lure].xp>p.angling.xp)return
  const now=world.w.time
  const line={x:q.x,y:q.y,z:q.z,at:now,lure}
- if(q.rail)Object.assign(line,{side:q.side,rev:p.ship.rev,crew:crewAtRail(world.active.values(),p)})
+ if(q.rail)Object.assign(line,{local:q.rail,side:q.side,rev:p.ship.rev,crew:crewAtRail(world.active.values(),p)})
  world.lines.set(p.id,line)
  p.fishing={phase:'wind',at:now,lure}
  if(q.rail)p.fishing.rail=q.rail

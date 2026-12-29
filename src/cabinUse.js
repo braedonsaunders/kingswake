@@ -1,0 +1,31 @@
+import {cabinBase,cabinPiece,cabinUse,inRoom,shipLocal} from '../shared/cabins.js'
+import {furniture} from '../shared/workshop.js'
+import {nearby} from '../shared/goods.js'
+
+const names={open:'Open cabin door',close:'Close cabin door',bunk:'Sleep until morning',hold:'Open cargo hold'}
+export const localPlayer=p=>p?.travel?shipLocal(p.ship,p.travel):p?.deckhand
+export function shipWorkshop(g,q=localPlayer(g.p),f){
+ const s=g.p.ship
+ if(!inRoom(s,q))return false
+ const b=cabinBase(s)
+ if(!b.span){g.note('This cabin has no spare floor space.');return true}
+ const show=()=>g.workshop.open(b,f)
+ if(g.mode==='nav')g.aside(()=>{g.navPaused=true;show()})
+ else show()
+ return true
+}
+export function cabinOffer(g,q){
+ const s=g.p.ship,op=cabinUse(s,q)
+ if(!op)return
+ const f=op==='piece'?cabinPiece(s,q):null
+ return {text:f?'Use '+furniture[f.kind].name:names[op],go:()=>{
+  if(f)return shipWorkshop(g,q,f)
+  if(op==='hold'){
+   const hold=nearby(g.w,g.p).find(c=>c.at==='hold')
+   if(!hold)return g.note('Only the captain can open the hold.')
+   if(g.mode==='nav')return g.aside(()=>{g.navPaused=true;g.inventory.open(hold)})
+   return g.inventory.open(hold)
+  }
+  g.report('cabin',{op})
+ }}
+}

@@ -36,9 +36,13 @@ export function makeNight(g,{send,after}){
   const now=secs();heard={a:shown||heard.b,b:w.time,at:now,gap:min(.3,max(.05,now-heard.at))}
  }
  function rise(){phase='';on=null;shot=null;shown=0;root.hidden=true;document.body.classList.remove('asleep')}
- function up(){if(phase==='wait'||phase==='aloft'){{const id=g.p.resting||on?.hold;send(...(/^(inn|farm):/.test(id)?['inn',{op:'up'}]:['hold',{hold:id,op:'up'}]))};if(phase==='wait'){delete g.p.resting;rise()}}}
+ function up(){if(phase==='wait'||phase==='aloft'){{const id=g.p.resting||on?.hold;send(...(/^(inn|farm|ship):/.test(id)?['inn',{op:'up'}]:['hold',{hold:id,op:'up'}]))};if(phase==='wait'){delete g.p.resting;rise()}}}
  // Over the water, with the houses in front of it.
  function frame(){
+  if(/^ship:/.test(on?.hold)){
+   const s=g.p.ship
+   return {x:s.x,z:s.z,y:2,a:s.yaw+.9,r:33,h:{name:s.name}}
+  }
   // From an inn, the whole harbour front, and the lights out on the piers.
   if(/^inn:/.test(on?.hold)){
    const d=g.townAt?.();if(!d)return null
@@ -59,7 +63,7 @@ export function makeNight(g,{send,after}){
  function update(dt){
   if(!phase)return
   at+=dt
-  const play_=g.mode==='play'&&g.walker;if(!play_&&phase==='wait')return
+  const play_=g.mode==='play'&&g.walker||g.mode==='nav'&&/^ship:/.test(g.p.resting);if(!play_&&phase==='wait')return
   root.hidden=false;document.body.classList.add('asleep')
   if(on&&!on.off&&heard){const k=min(1,(secs()-heard.at)/heard.gap);shown=heard.a+(heard.b-heard.a)*k;g.w.time=shown}
   let black=0,line=0

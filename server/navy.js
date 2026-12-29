@@ -904,6 +904,10 @@ function step(w,s,h,helm){
   s.poled=0;s.aground=false
  }
  const flow=sailing(s,now,h)
+ if(!ai&&s.wheel===-1&&!s.anchor){
+  const elapsed=Math.max(0,now-(s.leftWheel??now))
+  flow.top*=Math.max(.14,1-.022*elapsed)
+ }
  let error=0
  if(s.pilot&&s.route.length){
   while(s.route.length){

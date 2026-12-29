@@ -1,6 +1,7 @@
 import {checkIce,safeThaw} from './ice.js'
 import {yearStartFor} from '../shared/season.js'
 import {tickTransport,transportAction,parkRide} from './transport.js'
+import {cabinAction} from './cabins.js'
 import {resettle} from './resettle.js'
 import {register,berths,fleetAction,underway} from './flotilla.js'
 import {pilotOf} from './paddle.js'
@@ -160,6 +161,7 @@ export class World{
   if(p.down&&p.travel&&a.type==='expedition'&&a.op==='move'){for(const k of ['yaw','pitch'])if(Number.isFinite(a[k]))p.travel[k]=a[k];return}
   if(helpless(p,a))return
   if(pilotOf(this,p)&&!(a.type==='steam'&&['steer','release','whistle'].includes(a.op)||a.type==='expedition'&&a.op==='move'))return
+  if(a.type==='cabin')return cabinAction(this,p,a)
   if(a.type==='transport')return transportAction(this,p,a)
   if(a.type==='doing')return doingAction(this,p,a)
   if(a.type==='sign')return signAction(this,p,a)

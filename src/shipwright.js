@@ -10,6 +10,8 @@ import {makePerson} from './people.js'
 import {dressed,same,eldest} from './dress.js'
 import {away,present,wear} from './figures.js'
 import {heraldry,visualTrim} from './navyLoft.js'
+import {shipCabin} from './shipCabin.js'
+import {cabinOf} from '../shared/cabins.js'
 import {mix,add,dot,cross,norm,hash,band,moulding,lathe,slab,glaze,ringed,rail,wale,bead,scale} from './timbers.js'
 export * from './timbers.js'
 import {form,stowage} from '../shared/hullDeck.js'
@@ -204,7 +206,7 @@ function planking(b,s,k){
   }
  }
  // The transom: planked across, tumbling home to the taffrail.
- const W=width(1),lift=y=>.2*max(0,y-H),back=y=>half+.015+lift(y)
+ const W=width(1),lift=y=>.012*max(0,y-H),back=y=>half+.015+lift(y)
  const under=[...Array(rows).keys()].filter(j=>k.skinAt(1,1,j/rows)[1]<sheer(1))
  for(const j of under){
   const u=j/rows,v=(j+1)/rows
@@ -282,6 +284,7 @@ function decks(b,s,k,ports){
    return [[x,y(x,z/half),z],[-.03*x/beam,1,0],z/1.8+slide,(row+.06+.88*e)/13,honey,.8+.3*hash(x0,z0*3)]
   })
  }
+ const c=cabinOf(s.hull)
  const lie=(edge,y,from,to)=>{
   const plank=.19,n=ceil(beam/plank)
   for(let i=-n;i<n;i++){
@@ -291,13 +294,21 @@ function decks(b,s,k,ports){
    const step=4.2+hash(i)*1.6
    while(z<to-.01){
     const end=to-z<step*1.35?to:min(to,z+(z===from?step*hash(i,7)+.8:step))
-    if(edge(z/half)>near||edge(end/half)>near)board(x0,x1,z,end,y,edge,max(1,ceil((end-z)/1.1)))
+    if(edge(z/half)>near||edge(end/half)>near){
+     const cut=c.z+c.run+.18
+     if(c.low&&from===c.z&&z<cut&&x0<c.x+c.w&&x1>c.x-c.w){
+      if(x0<c.x-c.w)board(x0,c.x-c.w,z,min(cut,end),y,edge,2)
+      if(x1>c.x+c.w)board(c.x+c.w,x1,z,min(cut,end),y,edge,2)
+      z=min(end,cut)
+     }
+     if(z<end)board(x0,x1,z,end,y,edge,max(1,ceil((end-z)/1.1)))
+    }
     z=end
    }
   }
  }
  const deck=(x,t)=>sheer(t)+.05*(1-(x/max(.4,width(t)))**2)-.01
- lie(t=>max(0,width(t)-.13),deck,-half*.985,half*(quarter+.03))
+ lie(t=>max(0,width(t)-.13),deck,-half*.985,half*quarter)
  lie(t=>width(t)-.1-k.inward(castle),(x,t)=>floorY+.03*(1-(x/beam)**2),half*quarter,half+.12)
  // Beams and shadow under the planks, so that no gap at the bow shows the lake.
  for(let i=0;i<26;i++){const t0=-.99+(quarter+.99)*i/26,t1=-.99+(quarter+.99)*(i+1)/26,a=max(.02,width(t0)-.06),c=max(.02,width(t1)-.06),y0=sheer(t0)-.05,y1=sheer(t1)-.05;b.face('oak',0x3a2a1e,[-a,y0,half*t0],[-c,y1,half*t1],[c,y1,half*t1],[a,y0,half*t0])}
@@ -306,23 +317,7 @@ function decks(b,s,k,ports){
   const run=Array.from({length:22},(_,i)=>-.95+(quarter+.95)*i/21)
   moulding(b,'oak',dark,run.map(t=>[side*(width(t)-.13),sheer(t)+.02,half*t]),[side,0,0],[[-.12,-.03],[.06,-.03],[.06,.1],[-.03,.1],[-.12,.02]])
  }
- // The break of the quarterdeck: a panelled bulkhead with a cabin door.
  const z=half*quarter,W=width(quarter)-.12
- for(let i=0;i<ceil(W*2/.22);i++){
-  const x=-W+i*.22,w=min(.22,W-x)
-  b.face('hull',0xa87850,[x+w,H-.05,z],[x,H-.05,z],[x,floorY,z],[x+w,floorY,z],.85+.2*hash(i),[0,(i*5%13+.05)/13,0,(i*5%13+.95)/13,rise/1.8,(i*5%13+.95)/13,rise/1.8,(i*5%13+.05)/13])
- }
- moulding(b,'oak',oiled,[[-W-.05,floorY+.005,z-.04],[W+.05,floorY+.005,z-.04]],[0,0,-1],scale(wale,1.3,1))
- for(const e of sides){
-  for(const x of [flank+.1,W-.03])b.beam('oak',dark,[e*x,H-.02,z-.05],[e*x,floorY,z-.05],.14,.1)
-  if(tall){
-   // A low door to each side of the stairs.
-   const x=e*(flank+W)/2,d=.38
-   b.box('hull',red,x,H+.04,z-.045,d*2,1.42,.05);b.box('oak',dark,x-d-.05,H,z-.06,.1,1.52,.1);b.box('oak',dark,x+d+.05,H,z-.06,.1,1.52,.1);b.box('oak',dark,x,H+1.46,z-.06,d*2+.24,.1,.12)
-   for(const y of [.3,1.12])b.box('plain',iron,x,H+y,z-.074,d*1.8,.05,.012)
-   lathe(b,'brass',brass,x+e*d*-.7,H+.72,z-.1,[[0,0],[.028,.01],[.028,.04],[0,.05]],9)
-  }
- }
  // The stairs: treads housed in two strings, with rails.
  for(const {x:cx,w:stair} of stairs){
   for(let i=0;i<steps;i++)b.box('oak',honey,cx,H+.03+rise*(i+1)/steps-.045,z-flight+(i+.5)*.235,stair*2-.04,.045,.265)
@@ -794,7 +789,7 @@ function fitout(root,b,fine,s,k,deck,lights){
  b.at(0,wy,wz).tube('oak',oiled,[[0,0,-.24],[0,0,.27]],.085,14)
  b.cord(ringed([0,wy,wz+.12],[0,0,1],.085,.014,5),.014,cream,6)
  const helm=new T.Group(),wheel=single('helm',{close:true})
- wheel.position.y=-.58;helm.position.set(0,wy,wz-.09);helm.add(wheel);root.add(helm)
+ wheel.rotation.y=pi;wheel.position.y=-.58;helm.position.set(0,wy,wz-.09);helm.add(wheel);root.add(helm)
  const bx=.74
  b.put('binnacle',bx,floorY,wz-.02)
  const card=new T.Group(),needle=new Mason(),rose=new Mason()
@@ -1006,7 +1001,7 @@ function company(root,s,k,deck,detail,wheel){
   const who=list?.steer;party(list,t,roll,first,far,dt)
   if(who&&!far&&!same(helmsman,who,eldest(list.all,who))){helmsman=person(who,list.all,helmsman);helmsman.group.position.set(wheel[0],floorY+.02,wheel[2]+.62)}
   helmsman.who=who?.id
-  helmsman.group.visible=!far&&!s.steady&&!(first&&(!who||who.id===list.me));first&&=!helmsman.group.visible
+  helmsman.group.visible=s.wheel!==-1&&!far&&!s.steady&&!(first&&(!who||who.id===list.me));first&&=!helmsman.group.visible
   if(!far&&!first){
    helmsman.group.rotation.z=-roll*.35
    helmsman.update(t,0,0,false,{tool:'hands'},t)
@@ -1105,6 +1100,7 @@ export function model(s,detail=true,lamps){
  own.push(cabin)
  const b=new Mason(),fine=new Mason(),lights=[]
  const {ports,back}=planking(b,s,k),deck=decks(b,s,k,ports),{sprit}=bow(b,s,k)
+ const room=shipCabin(root,b,s,palette)
  const {made}=standing(b,fine,s,k)
  const works=k.h.steam?steamworks(root,b,k,liveries[s.fit.paint],deck,lights):null,stow=deck.hold&&openHold(root,b,k,deck.hold)
  const guns=armament(root,b,s,k),gear=fitout(root,b,fine,s,k,deck,lights),plate=nameboard(root,b,s,k,back)
@@ -1147,6 +1143,7 @@ export function model(s,detail=true,lamps){
   spot:id=>crew.spot(id),stand:id=>crew.stand(id),
   update(s,t,dt,wave,aim=null,helm=false,day=1,worldTime=t,list=null){
    const {yaw,x,z}=s,far=away(x,root.position.y+3,z)
+   room(s,dt,far)
    plate.name(s.name)
    const stage=clamp(floor((100-s.rig)/24),0,4)
    if(stage!==tears){
@@ -1182,7 +1179,7 @@ export function model(s,detail=true,lamps){
     g.kick=max(0,g.kick-dt*1.7)
    }
    crew.update(s,t,dt,roll,helm,far>240,list)
-   gloves?.(s,helm&&(!list||list.steer?.id===list.me))
+   gloves?.(s,s.wheel!==-1&&helm&&(!list||list.steer?.id===list.me))
   },
   dispose(){
    root.traverse(o=>{

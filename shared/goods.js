@@ -77,11 +77,11 @@ export function nearby(w,p){
  if(q?.swim||q?.row||q?.deck)return here
  const add=(at,name,goods,d,info={})=>here.push({at,name,goods,d,mayTake:true,room:()=>Infinity,...info})
  const {ship:s,goodsQuay:quay}=p
- if(s&&!s.waiting&&!s.eta&&!p.mate){
+ if(s&&(!s.waiting||q?.aboard)&&!s.eta&&!p.mate){
   const own=q&&!quay&&s.port?.startsWith('own.')&&v.builds.find(b=>'own.'+b.id===s.port)
   const pier=own?{...jettyEnd(own,1.2,1.7),y:own.y}:quay?.pier
-  const distance=!q?0:pier?pileDistance(q,pier):Infinity
-  if(!q||holdHere(w,p)&&distance<=12){
+  const distance=!q||q.aboard?0:pier?pileDistance(q,pier):Infinity
+  if(!q||q.aboard||holdHere(w,p)&&distance<=12){
    const limit=holdLimit(s)
    add('hold',s.name+' · Hold',s.goods,distance,{lay:s.lay,rack:s.rack,limit,room:()=>Math.max(0,limit-shipLoad(s))})
   }

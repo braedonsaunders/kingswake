@@ -41,7 +41,7 @@ export function createAngling(g,{send,note,pose,chart,clear}){
   let a=g.walker,near
   if(sea||a?.aboard){
    const p={...g.p,travel:sea?null:a},s=p.ship
-   if(!railReady(p))return note('Stop your ship at anchor before fishing.')
+   if(!railReady(p))return note('Step away from the helm or anchor before fishing.')
    const side=sea&&Math.sin(viewYaw-s.yaw)<0?-1:1
    for(const sign of [side,-side]){
     a=railSpot(p,sign,p.deckhand)
@@ -239,6 +239,11 @@ export function createAngling(g,{send,note,pose,chart,clear}){
   const a=q(),p=g.p,book=p.angling,level=rank(book.xp),now=performance.now()
   if(model.rail){
    const s=p.ship
+   if(model.sea&&origin.walking){
+    const rail=railSpot(p,a.side,p.deckhand)
+    if(!rail){exit();return false}
+    Object.assign(a,rail)
+   }
    if(!railReady(p)||s.rev!==origin.rev||s.hull!==origin.hull||!!p.deckhand!==origin.walking||
     !!s.active!==model.sea||newBoarder(g.players,p,origin.crew)){
     exit();return false

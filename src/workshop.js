@@ -1,3 +1,5 @@
+import {cabinBase,inRoom} from '../shared/cabins.js'
+import {localPlayer} from './cabinUse.js'
 import {product} from './workshopProduct.js'
 import {gunGoods} from '../shared/arms.js'
 import {suppliesAt,cargoKeys,cargoNames} from '../shared/goods.js'
@@ -22,7 +24,7 @@ const sign=k=>k==='gold'?icon('gold'):cargoKeys.includes(k)||materials[k]?pictur
 // Every row of the tree on the page, however many there are.
 const rows=1+Math.max(...Object.values(tech).map(t=>t.row)),high=t=>(t.row+.5)/rows*100
 const tabs=['Furnish','Arrange','Craft','Research']
-const stationName=b=>b.kind==='deck'?'Deck':'Hearth hall'
+const stationName=b=>b.kind==='cabin'?'Cabin':b.kind==='deck'?'Deck':'Hearth hall'
 const button=(action,title,cls='',disabled=false)=>`<button data-wk="${action}" class="${cls}" ${disabled?'disabled':''}>${title}</button>`
 const tag=s=>`<div class="wk-tag">${s}</div>`
 const copy=s=>`<p>${s}</p>`
@@ -44,11 +46,12 @@ export function createWorkshop(g,{send,note,pose,mode,resume}){
  document.body.append(root)
  const $=s=>root.querySelector(s)
  let art,baseId,tab,group,kind,trade,current,recipe,ghost,source,signature,check=0,pending,expires,health,crewStamp,second
- const q=()=>g.walker
+ const aboard=()=>typeof baseId==='string'&&baseId.startsWith('cabin:')
+ const q=()=>aboard()?localPlayer(g.p):g.walker
  const ws=()=>g.w.workshop||blanks
- const buildings=()=>g.w.province.builds.filter(b=>reach(b,q())).sort((a,b)=>distance(a,q())-distance(b,q()))
+ const buildings=()=>aboard()?(inRoom(g.p.ship,q())?[cabinBase(g.p.ship)]:[]):g.w.province.builds.filter(b=>reach(b,q())).sort((a,b)=>distance(a,q())-distance(b,q()))
  function crew(){
-  return [q(),...(g.players||[]).filter(p=>p.id!==g.p.id).map(p=>p.travel).filter(Boolean)]
+  return [q(),...(g.players||[]).filter(p=>p.id!==g.p.id&&(!aboard()||p.ship?.id===g.p.ship.id)).map(p=>aboard()?localPlayer(p):p.travel).filter(Boolean)]
  }
  const crewPosition=()=>JSON.stringify(crew().map(p=>[snap(p.x),snap(p.y),snap(p.z)]))
  const selected=()=>buildings().find(b=>b.id===baseId)
@@ -88,7 +91,7 @@ export function createWorkshop(g,{send,note,pose,mode,resume}){
   const placed=b.furniture||[],f=ghost||fixture(b),type=furniture[f?.kind]
   const pieces=list(placed,o=>button('pick:'+o.id,image(o.kind)+furniture[o.kind].name,'wk-piece '+(o.id===current?'wk-on':'')))
   const instructions=ghost?pad.on?'Push it with the left stick &nbsp; · &nbsp; D-pad for a nudge':'Click or drag to position &nbsp; · &nbsp; Arrows to nudge':'Select furniture to move, use or pack'
-  const left=`<div class="wk-room">${tag('Floor plan &nbsp; / &nbsp; '+(b.kind==='deck'?'3 × 3':'5 × 5')+' m')}
+  const left=`<div class="wk-room">${tag('Floor plan &nbsp; / &nbsp; '+(b.span?b.span*2+' × '+b.span*2:b.kind==='deck'?'3 × 3':'5 × 5')+' m')}
    <div class="wk-plan"></div><div class="wk-help">${instructions}</div></div>`
   if(ghost){
    const purchase=source==='buy'?costs({gold:type.price}):source==='make'?costs(type.cost):''
@@ -183,7 +186,7 @@ export function createWorkshop(g,{send,note,pose,mode,resume}){
   const summary=Object.entries(names).filter(([id])=>!materials[id]&&(!gunGoods[id]||count(g.w,g.p,id))).map(([id,name])=>
    `<span title="${name}">${sign(id)} ${count(g.w,g.p,id)}</span>`).join('')
   const stock=Object.entries(materials).map(([id,name])=>button('source:'+id,name+' <b>'+count(g.w,g.p,id)+'</b>')).join('')
-  const select=b?`<select aria-label="Floor">${list(bases,j=>`<option value="${j.id}" ${j===b?'selected':''}>${stationName(j)} #${j.id} · ${distance(j,q()).toFixed(1)} m</option>`)}</select> <span>◆ &nbsp; Comfort ${comfort(b)} / 12</span>`:'No floor nearby'
+  const select=aboard()?'Ship cabin':b?`<select aria-label="Floor">${list(bases,j=>`<option value="${j.id}" ${j===b?'selected':''}>${stationName(j)} #${j.id} · ${distance(j,q()).toFixed(1)} m</option>`)}</select> <span>◆ &nbsp; Comfort ${comfort(b)} / 12</span>`:'No floor nearby'
   root.innerHTML=`<div class="wk-shell">
    <header><div><img src="/seal.svg" alt=""><h2>Workshop</h2></div><div class="wk-stock">${summary}</div>${button('close','×','wk-close')}</header>
    <div class="wk-bar"><nav>${list(tabs,k=>button('tab:'+k,k,tab===k?'wk-on':''))}</nav><div>${select}</div></div>
@@ -205,7 +208,7 @@ export function createWorkshop(g,{send,note,pose,mode,resume}){
   return JSON.stringify([baseId,buildings().map(j=>j.id),suppliesAt(g.w,g.p),g.p.stores,ws(),b?.furniture,b?.joinery,g.p.workshop,g.p.fed,issue,g.p.gear])
  }
  function sendAction(op,extra){
-  pose()
+  if(!aboard()||g.walker)pose()
   send('workshop',{op,base:baseId,...extra})
  }
  function selectStation(f){
@@ -260,12 +263,13 @@ export function createWorkshop(g,{send,note,pose,mode,resume}){
  })
  function close(){
   root.hidden=true;root.replaceChildren()
-  pending=ghost=null
+  pending=ghost=null;baseId=null
   if(g.mode==='workshop')resume()
  }
  function open(base,f){
-  if(g.mode!=='play'||!g.p||g.angling?.active)return
-  pose()
+  if(g.mode!=='play'&&!(base?.kind==='cabin'&&g.navPaused)||!g.p||g.angling?.active)return
+  if(base?.kind!=='cabin')pose()
+  baseId=null
   mode('workshop')
   art??=studio()
   baseId=(base||buildings()[0])?.id
@@ -282,7 +286,7 @@ export function createWorkshop(g,{send,note,pose,mode,resume}){
  }
  function update(){
   if(root.hidden)return false
-  if(g.mode!=='workshop'||g.p.hp<health){close();return false}
+  if(g.mode!=='workshop'||g.p.hp<health||aboard()&&!selected()){close();return false}
   health=g.p.hp
   if(performance.now()<check)return true
   check=performance.now()+100
@@ -304,7 +308,7 @@ export function createWorkshop(g,{send,note,pose,mode,resume}){
   return true
  }
  function interact(){
-  if(!g.w||!g.walker)return null
+  if(!g.w||!g.walker||aboard())return null
   const a=q()
   let best,score=Infinity
   for(const b of buildings())for(const f of b.furniture||[]){

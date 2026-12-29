@@ -1,3 +1,4 @@
+import {paceCabin} from '../shared/cabins.js'
 import {crewDeck,inReach,runSpeed} from '../shared/crewDeck.js'
 import {duties,dutyOf} from '../shared/stations.js'
 import {draught,nearest,offset,range,specs} from '../shared/navy.js'
@@ -37,7 +38,7 @@ export function pace(w,p,a){
  if(n){
   const job=dutyOf(p.ship,p.id)
   if(job)release(p.ship,p.id)
-  crewDeck(q.hull).pacing(next,dx,dz)
+  paceCabin(q.hull,next,dx,dz,p.ship.cabinOpen,p.ship)
  }
  next.yaw=yaw
 }
