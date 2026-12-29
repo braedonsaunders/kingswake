@@ -90,3 +90,14 @@ export function whereBarge(line,time,out={}){
 // As the rest of the traffic knows her.
 export const vesselOf=(landing,line)=>({id:-(2e8+Number(landing)),k:'barge',own:Number(landing),line,seed:landing*7+3,sails:true,v:pace})
 export {moorage,berthOf}
+
+// Match craft.barge's empty, lumber, sacks, stone and crate variants.
+// Unsold cargo stays visible after a refused sale and during unloading.
+export function deckLoad(line){
+ const bought=line.got?.k!=='folk'&&line.got?.n?line.got:null
+ const q=line.load?.n?line.load:bought
+ if(!q)return 4
+ const what=q.k==='wood'?1:['food','fish','grain','sugar','furs'].includes(q.k)?2:q.k==='stone'?3:4
+ const total=(line.load?.n||0)+(bought?.n||0)
+ return 4+2*what+(total>50?1:0)
+}

@@ -47,13 +47,13 @@ function jib(b,{bow,head,clew,belly=.24,...o}){
  cloth(b,at,{n:6,m:8,belly,reef:false,...o});b.cord([bow,head],.013,tarred,5);b.cord([clew,[clew[0]*.6,o.deck??.6,clew[2]+.9]],.01,cream,4)
 }
 // Square, before the wind, hung from one spar.
-function square(b,{z,y,w,h,belly=.7,stripe}){
- b.tube('oak',oiled,[[-w/2-.25,y,z],[0,y+.05,z],[w/2+.25,y,z]],t=>.065*(1-.4*abs(2*t-1)),9)
+function square(b,{z,y,w,h,belly=.7,stripe},yard=b){
+ yard.tube('oak',oiled,[[-w/2-.25,y,z],[0,y+.05,z],[w/2+.25,y,z]],t=>.065*(1-.4*abs(2*t-1)),9)
  const n=9,m=7,g=(i,j)=>{const u=i/n,v=j/m;return [(u-.5)*w*(1+.06*v),y-.07-h*v,z-.09-belly*sin(PI*v*.92+.12)*sin(PI*(.1+.8*u))]}
  const N=(i,j)=>{const a=add(g(min(n,i+1),j),g(max(0,i-1),j),-1),c=add(g(i,min(m,j+1)),g(i,max(0,j-1)),-1),q=norm([a[1]*c[2]-a[2]*c[1],a[2]*c[0]-a[0]*c[2],a[0]*c[1]-a[1]*c[0]]);return q[2]>0?q.map(v=>-v):q}
  for(const f of sides)for(let i=0;i<n;i++)band(b,'canvas',m,(j,e)=>{const q=N(i+e,j);return [add(g(i+e,j),q,f*.004),q.map(v=>v*f),(i+e)*.24,j/m*1.4,stripe?.(i,j)||linen[i%4],f<0?.84:1]})
- for(let i=0;i<=n;i++)b.cord(ringed([(i/n-.5)*w,y+.03,z],X,.075,.007,1),.007,cream,4)
- for(const e of [0,n]){b.cord(Array.from({length:m+1},(_,j)=>g(e,j)),.012,cream,5);const c=g(e,m);b.cord([c,[c[0]*.96,.9,z+2.6]],.012,cream,5)}
+ for(let i=0;i<=n;i++)yard.cord(ringed([(i/n-.5)*w,y+.03,z],X,.075,.007,1),.007,cream,4)
+ for(const e of [0,n]){b.cord(Array.from({length:m+1},(_,j)=>g(e,j)),.012,cream,5);const c=g(e,m);if(b===yard)b.cord([c,[c[0]*.96,.9,z+2.6]],.012,cream,5)}
  b.cord(Array.from({length:n+1},(_,i)=>g(i,m)),.012,cream,5)
 }
 const stay=(b,a,c,r=.012)=>b.cord([a,c],r,tarred,5)
@@ -153,7 +153,7 @@ export const kinds={
  barge(b,v){
   const own=v>3?v-4:-1;if(own>=0)v=own
   const o=scow(b,17,4.9,{paint:own>=0?ox:[green,ox,blue,ochre][v%4]}),d=o.deck,smoke=hutch(b,.2,d,5.2,2.6,2.5,1.55,{paint:[0x8a9a7c,0xa9815c,0x7f8f96][v%3],roof:[ox,0x4d4a44][v%2]})
-  const mz=-2.2;pole(b,mz,d,9.2,.13);square(b,{z:mz-.18,y:8.5,w:5.6,h:5.1,stripe:own>=0?i=>i%4===1||i%4===2?ox:0:v%2?i=>i%3===1?[ox,blue][v%2]:0:null});for(const e of sides)stay(b,[e*.05,8.8,mz],[e*2.3,o.F,mz+1.5]);stay(b,[0,8.9,mz],[0,o.F,-8.3])
+  const mz=-2.2,sail=own>=0?new Mason():b;pole(b,mz,d,9.2,.13);square(sail,{z:mz-.18,y:8.5,w:5.6,h:5.1,stripe:own>=0?i=>i%4===1||i%4===2?ox:0:v%2?i=>i%3===1?[ox,blue][v%2]:0:null},b);for(const e of sides)stay(b,[e*.05,8.8,mz],[e*2.3,o.F,mz+1.5]);stay(b,[0,8.9,mz],[0,o.F,-8.3])
   // One's own carries what was really put aboard her: nothing, half of it or all of it.
   if(own>=0){
    const what=own>>1,full=own&1
@@ -172,7 +172,7 @@ export const kinds={
   b.cord([[-2.1,d+2.3,3.7],[0,d+2.12,3.6],[2.1,d+2.3,3.7]],.008,cream,4);for(const e of sides)b.tube('oak',honey,[[e*2.1,d,3.7],[e*2.1,d+2.35,3.7]],.025,6)
   ;[[-1.5,.5,.62,0xd9cdb2],[-.7,.42,.8,0x7f97a3],[.2,.7,.5,0xe6dac0],[1.2,.45,.7,0xb0715a]].forEach(([x,w,h,c],i)=>{for(const f of sides)band(b,'canvas',3,(j,e)=>[[x+(e-.5)*w,d+2.13-h*j/3,3.62+.05*sin(j+i)*j/3],[0,0,f],e*.3,j*.2,c,1])})
   sweepOar(b,.6,d+.25,7.6)
-  return {crew:[stand('docker',.75,d,7.05,0,'lean','idle'),sit('sailor',-1.2,d-.02,-5.0,.4,{}),stand('goodwife',-1.75,d,4.6,-1.5,'stir','stir'),stand('docker',1.4,d,-7.4,.2,'gaze','angle')],lamp:staff(b,-2.1,d,8.1,1.6),smoke}
+  return {parts:own>=0?{square:sail}:null,crew:[stand('docker',.75,d,7.05,0,'lean','idle'),sit('sailor',-1.2,d-.02,-5.0,.4,{}),stand('goodwife',-1.75,d,4.6,-1.5,'stir','stir'),stand('docker',1.4,d,-7.4,.2,'gaze','angle')],lamp:staff(b,-2.1,d,8.1,1.6),smoke}
  },
  raft(b,v){
   // Four cribs of squared and round logs, pinned with cross timbers.

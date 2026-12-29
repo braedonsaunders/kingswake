@@ -1,3 +1,4 @@
+import {deckLoad} from '../shared/barges.js'
 import {absent} from '../shared/citizens.js'
 import {founder,escapeTime} from '../shared/marine.js'
 import {rescue} from './foundering.js'
@@ -75,7 +76,7 @@ export function makeTraffic(scene,chart,g,throng,quality,u){
  const frustum=new T.Frustum(),ball=new T.Sphere()
  let wait=0,cx=1e9,cz=1e9
  // Hers is whoever really went, and her deck is what was really carried aboard.
- const laden=o=>{const q=o.line.leg_==='back'?o.line.got:o.line.load;return 4+(q?({wood:1,food:2,stone:3,ore:4}[q.k]||0)*2+(q.n>18?1:0):0)}
+ const laden=o=>deckLoad(o.line)
  const of=o=>{let l=live.get(o.id);if(l&&l.o!==o&&o.line)l.o=o;if(!l)live.set(o.id,l={o,s:{},ox:0,oz:0,roll:0,shy:0,crew:null,rig:null,seen:0,wave:-99,dye:dyes[plainly.has(o.k)?0:o.line?2:(o.seed*7)%dyes.length],tint:(o.seed*7)%dyes.length,variant:o.line?laden(o):o.seed%variants[o.k],lift:o.seed%60*.1});return l}
  function strip(l){if(l.crew){for(const c of l.crew)c.who.leave();l.crew=null}if(l.rig){dispose(l.rig.goods);l.rig.fire?.geometry.dispose();l.rig.root.removeFromParent();l.rig=null}}
  function rig(l){
@@ -85,7 +86,7 @@ export function makeTraffic(scene,chart,g,throng,quality,u){
   if(at.length){fire=burning(at);r.add(fire)}
   const wick=proto.lamp?burning([['wick',proto.lamp[0],proto.lamp[1],proto.lamp[2],.03,.06],['halo',proto.lamp[0],proto.lamp[1]+.05,proto.lamp[2],1.7]]):null;if(wick)r.add(wick)
   const c=craft[l.o.k],tall=heights[l.o.k];carry(r,max(c.B*.72,tall*.3)+.3,tall,c.L*.62+.4,-.7)
-  root.add(r);l.rig={root:r,goods,fire,wick,proto,main:r.getObjectByName('main'),fore:r.getObjectByName('fore'),stowed:r.getObjectByName('stowed')}
+  root.add(r);l.rig={root:r,goods,fire,wick,proto,square:r.getObjectByName('square'),main:r.getObjectByName('main'),fore:r.getObjectByName('fore'),stowed:r.getObjectByName('stowed')}
  }
  function man(l){
   if(l.o.k==='packet'){
@@ -157,7 +158,7 @@ export function makeTraffic(scene,chart,g,throng,quality,u){
    whereAt(o,escapeTime(d0,time),l.s)
    const s=l.s,c=craft[o.k]
    if(d0?.sunk!=null)Object.assign(s,{x:d0.x,z:d0.z,yaw:d0.yaw,speed:0,way:0})
-   if(o.line){o.line.leg_=s.leg;const v=laden(o);if(v!==l.variant){l.variant=v;if(l.rig)strip(l)}}
+   if(o.line){const v=laden(o);if(v!==l.variant){l.variant=v;if(l.rig)strip(l)}}
    let d=hypot(s.x+l.ox-ex,s.z+l.oz-ez);if(d>R+80){if(l.rig)strip(l);continue}
    // Out of the way, and back on course when it has gone by.
    if(d0?.sunk==null&&d<520&&(hulls.length||knots.length||l.ox||l.oz)){
@@ -197,6 +198,13 @@ export function makeTraffic(scene,chart,g,throng,quality,u){
    const r=l.rig.root;r.position.set(l.x,y-sink.drop,l.z);r.rotation.set(pitch,-l.yaw,roll+sink.roll,'YXZ');r.updateMatrixWorld(true)
    if(l.rig.wick)l.rig.wick.visible=day<.75
    // She lowers her sails coming in, and hoists them again on the way out.
+   if(l.rig.square){
+    const high=s.stop?0:smooth(s.way,.06,.48),canvas=l.rig.square
+    canvas.scale.y=.035+.965*high
+    canvas.position.y=8.5*(1-canvas.scale.y)
+    canvas.scale.z=.27+.73*high
+    canvas.position.z=-2.38*(1-canvas.scale.z)
+   }
    if(l.rig.main){
     const want=s.stop||s.head&&s.at>9&&s.at<74||s.way<.2?1:0;l.furl=l.furl===undefined?want:max(0,min(1,l.furl+(want?dt:-dt)/3.4));const k=l.furl*l.furl*(3-2*l.furl),{main,fore,stowed}=l.rig
     main.visible=fore.visible=k<.985;stowed.visible=k>.8;main.scale.y=1-k*.93;main.position.y=2.4*k*.93;fore.scale.y=1-k*.95;fore.position.y=1.62*k*.95

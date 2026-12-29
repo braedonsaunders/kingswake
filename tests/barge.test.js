@@ -6,7 +6,7 @@ import {World} from '../server/world.js'
 import {tickHolds,hearths} from '../server/holds.js'
 import {outpostError,nearbyGround} from '../shared/lakeside.js'
 import {moorage,berthOf,jettyEnd,jetty} from '../shared/works.js'
-import {whereBarge,runs,vesselOf,pace} from '../shared/barges.js'
+import {deckLoad,whereBarge,runs,vesselOf,pace} from '../shared/barges.js'
 import {around,boatById} from '../shared/traffic.js'
 import {boatPrices} from '../shared/afloat.js'
 import {barrow,load} from '../shared/routes.js'
@@ -67,4 +67,14 @@ test('nobody gets rich by carrying the same crate to and fro',()=>{
  for(const [id,[keys]] of Object.entries(trades))for(const k of keys){
   for(let n=barrow;n<=load;n+=barrow)assert.ok(pays(world.w,id,k,n)<costs(world.w,id,k,n))
  }
+})
+
+test('the visible load matches the current hundred-unit hold, including a refused parcel and refined goods',()=>{
+ assert.equal(deckLoad({}),4)
+ assert.equal(deckLoad({load:{k:'wood',n:20}}),6)
+ assert.equal(deckLoad({load:{k:'wood',n:100}}),7)
+ assert.equal(deckLoad({got:{k:'nsteel',n:15}}),12)
+ assert.equal(deckLoad({got:{k:'fish',n:60}}),9)
+ assert.equal(deckLoad({got:{k:'folk',n:2}}),4)
+ assert.equal(deckLoad({load:{k:'stone',n:20},got:{k:'peg',n:40}}),11)
 })
