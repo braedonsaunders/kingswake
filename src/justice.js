@@ -143,7 +143,7 @@ export function makeJustice(scene,g){
   const visible=new Set();standing.length=0
   for(const e of v?.guards||[]){
    const r=hypot(helm.x-e.x,helm.z-e.z)
-   if(e.down||r>(e.arrival?145:76))continue
+   if(e.down||r>(g.p.tool==='rifle'?205:e.arrival?145:76))continue
    visible.add(e.id)
    let a=actors.get(e.id)
    if(!a){
@@ -158,6 +158,7 @@ export function makeJustice(scene,g){
    group.rotation.y=at.angle??e.angle
    group.children[0].castShadow=r<29
    a.update(g.clock,a.gait(group.position,dt),0,e.block,e,now)
+   a.group.shotId=e.id
    if(!e.down)standing.push([e,a])
    a.relax(e,dt,now,g.clock)
    // Do not float hostile bars over peaceful guards or bystanders.

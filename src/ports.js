@@ -282,6 +282,7 @@ export function makePorts(scene,chart,quality='balanced'){
      if(d.spring)site.well??=waterWell(site,palette)
      site.bustle??=makeBustle(site,throng,want)
      site.bustle.update(dt,g.w?.time??t,seen,first,g)
+     for(const h of site.bustle.here)h.who.shotId=h.key
     }
     site.shadow??=softShadows(site.root,d,count+100)
     site.shadow.update(site.bustle?[...people,...site.bustle.feet(eye)]:people)

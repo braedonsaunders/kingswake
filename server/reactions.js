@@ -14,7 +14,7 @@ export function reaction(e,from,at,n,move,now,shot=false){
  const x=(dx+cut*dz)/reach,z=(dz-cut*dx)/reach
  const across=(at.x-e.x)*c-(at.z-e.z)*s
  const high=(at.y-e.y)/(e.beast?bodyHeight(e):stature(e))
- const part=e.beast?(at.snout?'head':high<.48?'leg':'chest'):
+ const part=shot&&at.part?at.part:e.beast?(at.snout?'head':high<.48?'leg':'chest'):
   high>.87?'head':high<.46?'leg':abs(across)>.235?'arm':'chest'
  const side=Math.sign(across||x*c-z*s)||1
  const full=e.maxHp||quarry[e.kind]?.hp||fighters[e.kind]?.hp||100

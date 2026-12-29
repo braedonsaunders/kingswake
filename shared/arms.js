@@ -9,7 +9,7 @@ export const guns={
  pistol:{name:'Cap revolver',holds:6,range:32,damage:31,wide:.036,true:.010,fall:.4,reload:2.2,delay:.34,rest:2.8,pellets:1,sound:'pistol-fire',desc:'Six quick shots at the hip. Reloading swaps the whole cylinder.'},
  scatter:{name:'Double shotgun',holds:2,range:20,damage:14,wide:.078,true:.056,fall:.62,reload:1.9,delay:.26,rest:4.1,pellets:9,sound:'scatter-fire',desc:'Two barrels of buckshot. Nothing hits harder close up.'},
  repeater:{name:'Lever rifle',holds:10,range:70,damage:42,wide:.04,true:.0055,fall:.34,reload:.36,each:true,delay:.56,rest:3.2,pellets:1,sound:'repeater-fire',desc:'Ten rounds, loaded one at a time. You can fire at any moment while you load.'},
- rifle:{name:'Long-range rifle',holds:1,range:150,damage:128,wide:.05,true:.0011,fall:.16,reload:1.7,delay:.35,rest:5.8,pellets:1,sound:'rifle-fire',scope:true,desc:'One shot through a telescope. For deer, and for people a long way off.'}
+ rifle:{name:'Long-range rifle',holds:1,range:205,damage:128,wide:.05,true:.0011,fall:.16,reload:1.7,delay:.35,rest:5.8,pellets:1,sound:'rifle-fire',scope:true,desc:'One shot through a telescope. For deer, and for people a long way off.'}
 }
 export const isGun=k=>typeof k==='string'&&Object.hasOwn(guns,k)
 export const gunGoods={powder:'Powder',shot:'Shot',gunparts:'Gun parts'}
@@ -27,9 +27,10 @@ export const loadText=k=>guns[k].each?guns[k].reload+' s for each round':guns[k]
 // The same seed gives the same shot to whoever fired it, to the server that
 // counts it and to everybody who sees the dust fly.
 const hash=n=>{n=Math.imul(n^n>>>15,2246822519);n=Math.imul(n^n>>>13,3266489917);return ((n^n>>>16)>>>0)/4294967296}
-export function pellets(k,seed,{steady=false,skill=false}={}){
+export function pellets(k,seed,{steady=false,skill=false,sighted=false}={}){
  const g=guns[k],stray=(steady?g.true:g.wide)*(skill?.6:1),turn=hash(seed|0)*Math.PI*2
  return Array.from({length:g.pellets},(_,i)=>{
+  if(sighted&&!i)return [0,0]
   // Buckshot lies round its middle in rings, so that no two shots leave the same hole.
   const a=turn+i*2.39996+hash(seed*31+i)*.7,r=stray*(g.pellets>1?Math.sqrt((i+.25)/g.pellets)*(.8+.35*hash(seed*17+i)):Math.sqrt(hash(seed*7+3)))
   return [Math.sin(a)*r,Math.cos(a)*r]

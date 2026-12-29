@@ -1,3 +1,4 @@
+import {sight} from './shotView.js'
 import {fieldView} from './field.js'
 import {weaponHand} from './armsHands.js'
 import {isThrown,melee,ammo,arrowName,trap,thrown} from '../shared/weapons.js'
@@ -424,7 +425,7 @@ function combatHUD(game) {
     const shown=game.mode==='play'&&(tally.length||p.stamina<100||near.length||isGun(p.tool)||isThrown(p.tool)||p.tool==='bow'||hit<.73||incoming)
     canvas.hidden=!shown
     // The sights are the mark then, and the dot would only lie on top of them.
-    const sighted=game.mode==='play'&&!!game.aim&&isGun(p.tool)&&!game.gun?.load;if(sighted!==dotless){dotless=sighted;document.getElementById('reticle')?.style.setProperty('visibility',sighted?'hidden':'')}
+    const sighted=game.mode==='play'&&!!game.aim&&isGun(p.tool)&&(guns[p.tool].scope||!game.gun?.load);if(sighted!==dotless){dotless=sighted;document.getElementById('reticle')?.style.setProperty('visibility',sighted?'hidden':'')}
     glass(game.mode==='play'&&!game.clean?game.gun?.scoped||0:0)
     if(!shown){still=null;return}
     const ratio=min(devicePixelRatio,1.5)
@@ -620,10 +621,11 @@ function combatHUD(game) {
       const color=kind==='parry'||kind==='counter'?safe:kind==='hurt'||fatal?hazard:ivory
       ctx.globalAlpha=1-smoothstep(hit,.31,.73)
       if(hit<.26){
+        if(feedback.head)arc(9,0,PI*2,accent,2)
         const big=feedback.head||fatal?1.6:1
         for(let i=0;i<4;i++){
           const a=(i+.5)*PI/2,r=(10+hit*28)*(big>1?1.15:1)
-          ctx.strokeStyle=feedback.head&&!fatal?accent:color;ctx.lineWidth=2*big;ctx.beginPath()
+          ctx.strokeStyle=feedback.head?accent:color;ctx.lineWidth=2*big;ctx.beginPath()
           ctx.moveTo(cx+r*cos(a),cy+r*sin(a))
           ctx.lineTo(cx+(r+7*big)*cos(a),cy+(r+7*big)*sin(a));ctx.stroke()
         }
@@ -674,7 +676,8 @@ export function makeCombat(scene,game) {
     }
   }
   // Where one's own barrel ends, as it stands on the screen, out in the world.
-  let lastCamera
+  let lastCamera,drawn
+  if(game.gun)game.gun.sight=k=>lastCamera&&sight(scene,lastCamera,drawn,k)
   const reach={pistol:.8,scatter:1.15,repeater:1.2,rifle:1.35,musket:1.45}
   function muzzle(camera,k){
     const at=game.gun?.tip
@@ -692,7 +695,7 @@ export function makeCombat(scene,game) {
       const local=m.id===game.p.id
       // One's own shot was seen and heard when the trigger was pulled.
       if(!local||!game.gun?.answered())game.sound?.emit?.(guns[m.gun].sound,{at:local?undefined:m.at,rate:loud(m.gun)})
-      return shooting.report(m,local?muzzle(lastCamera,m.gun):null)
+      return shooting.report(m,local?(muzzle(lastCamera,m.gun)||m.at):null)
     }
     if(!game.reduceCombat)answer(m)
     bodies.event(m)
@@ -759,7 +762,7 @@ export function makeCombat(scene,game) {
       }
     }
     if(heard.size>128)for(const [id,end] of heard)if(now>end)heard.delete(id)
-    const gun=game.gun,armed=isGun(p.tool);lastCamera=camera
+    const gun=game.gun,armed=isGun(p.tool);lastCamera=camera;drawn=game.w.stamp??game.w.time
     gun?.update(dt)
     if(game.swing&&(!prev||prev>game.swing))held=0
     prev=game.swing
@@ -809,7 +812,10 @@ export function makeCombat(scene,game) {
     }
     if(gun&&gun.shots!==shots){
       shots=gun.shots;camera.updateMatrixWorld();const at=muzzle(camera,p.tool)||V().copy(camera.position)
-      if(armed)shooting.blast(p.tool,at,camera.getWorldDirection(way),.35+.65*zoom)
+      if(armed){
+        shooting.blast(p.tool,at,camera.getWorldDirection(way),.35+.65*zoom)
+        if(gun.round?.sight)shooting.trail(gun.round,at)
+      }
     }
     shooting.update(dt)
     for(const site of game.camps){

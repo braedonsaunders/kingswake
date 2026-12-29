@@ -1,4 +1,5 @@
 import {ropeWalk} from '../shared/lakeside.js'
+import {remember,cameraRay,targetsAt,bodyHit} from './shotPose.js'
 import {meet,timber,withdraw,inArc} from './sword.js'
 import {inFight,unseen} from './relief.js'
 import {reaction,recoil,interrupt} from './reactions.js'
@@ -127,7 +128,7 @@ function impact(game,e,p,n,kind,at,force=0,gun){
   if(e.beast){
     if(kind==='pierce'&&p.tool==='bow'&&!e.target&&!(e.flee>game.w.time)&&n>=35)n+=14
     hitAnimal(game,e,p,n,p.tool==='knife'&&['cut','counter','heavy'].includes(kind))
-    emit(game,kind,{id:p.id,enemy:e.id,beast:true,at,n,gun,wound,fatal:e.hp<=0})
+    emit(game,kind,{id:p.id,enemy:e.id,beast:true,at,n,gun,head:head||undefined,wound,fatal:e.hp<=0})
     return
   }
   if(e.wild&&!e.deck&&p?.id&&!e.post)rouse(game,e,p)
@@ -786,6 +787,7 @@ export function tickCombat(game){
     const c=byRoad.get(e.group)
     if(c&&fighters[e.kind]&&players.some(p=>distance(p,c)<70))fight(game,e,c,players)
   }
+  remember(game)
 }
 
 export function resetCombat(game,p){
@@ -908,24 +910,26 @@ function gunAction(game,p,state,a){
  p.gunAt=now
  // A little less than it takes, since no two messages travel equally fast.
  game.cool.set(p.id,now+g.delay*.7)
- const steady=p.aim&&state.aimAt!=null&&now-state.aimAt>.16
+ const ray=cameraRay(p,a.sight,now)
+ const steady=!!p.aim&&(!!ray||state.aimAt!=null&&now-state.aimAt>.16)
  // The ball flies in this very tick, once the people of a town have been put in its way.
- game.combat.cuts.push({p,gun:k,at:now,origin:point(p,1.61),yaw:p.yaw,pitch:p.pitch,steady,seed:Number.isSafeInteger(a.seed)?a.seed:Math.floor(Math.random()*2**31)})
+ game.combat.cuts.push({p,gun:k,at:now,origin:point(p,1.61),yaw:p.yaw,pitch:p.pitch,...ray,steady,seed:Number.isSafeInteger(a.seed)?a.seed:Math.floor(Math.random()*2**31)})
 }
 const mark=(a,b)=>Math.round(hypot(b.x-a.x,b.y-a.y,b.z-a.z)*10)/10
 // One ray for every pellet, and each stops at the first thing it meets. Pellets
 // that land on the same body count as one hit.
-function discharge(game,{p,gun,origin,yaw,pitch,steady,seed}){
+function discharge(game,shot){
+ const {p,gun,origin,yaw,pitch,steady,seed}=shot,sighted=!!shot.poses
  if(game.active.get(p.id)!==p||game.away?.(p)||p.down)return
- const g=guns[gun],hits=new Map(),targets=opponents(game,p),hitBoats=new Map(),skill=!!benefit(p,'aim'),far=[];let what=''
+ const g=guns[gun],hits=new Map(),targets=targetsAt(game,opponents(game,p),shot),hitBoats=new Map(),skill=!!benefit(p,'aim'),far=[];let what=''
  if(game.hunt)scatter(game,origin,52)
- for(const [across,over] of pellets(gun,seed,{steady,skill})){
+ for(const [across,over] of pellets(gun,seed,{steady,skill,sighted})){
   const h=yaw+across,v=pitch+over
   const end={x:origin.x+sin(h)*cos(v)*g.range,y:origin.y+sin(v)*g.range,z:origin.z-cos(h)*cos(v)*g.range}
   let best,e
-  for(const o of targets){
+  for(const {e:o,at,bones} of targets){
    if(o.hp<=0||(p.deck?.id||o.deck?.id)&&!visible(game,p,o))continue
-   const hit=intercept(origin,end,o)
+   const hit=bones?bodyHit(origin,end,bones):intercept(origin,end,at)
    if(hit&&(!best||hit.u<best.u)){best=hit;e=o}
   }
   const boat=boatTrace(game.world,p,origin,best||end)
@@ -941,11 +945,11 @@ function discharge(game,{p,gun,origin,yaw,pitch,steady,seed}){
   if(stop)ignite(game,p,stop,impact,defend)
   if(!e||stop){far.push(stop?mark(origin,stop):0);what+=stop?stop.what||'g':'-';continue}
   far.push(mark(origin,best));what+='b'
-  const prev=hits.get(e),head=g.pellets===1&&!e.beast&&best.y-e.y>1.5*(e.spar?stature(e)/1.9:1)
-  hits.set(e,{hit:best,head:head||prev?.head,n:(prev?.n||0)+g.damage*conditionFactor(p,gun)*(1-g.fall*best.u)*(head?1.6:1)})
+  const prev=hits.get(e),head=best.part?best.part==='head':e.beast?best.snout:best.y-e.y>1.5*(e.spar?stature(e)/1.9:1)
+  hits.set(e,{hit:prev?.head?prev.hit:best,head:head||prev?.head,n:(prev?.n||0)+g.damage*conditionFactor(p,gun)*(1-g.fall*best.u)*(head?1.6:1)})
  }
  // How far each ball got and what stopped it: b a body, g the ground, w wood, s stone, - nothing.
- emit(game,'report',{gun,id:p.id,at:origin,yaw,pitch,seed,steady,skill,far,what})
+ emit(game,'report',{gun,id:p.id,at:origin,yaw,pitch,seed,steady,skill,sighted,far,what})
  for(const {boat,n} of hitBoats.values())damageBoat(game.world,game.world.active.get(p.id),boat,n,false,n/.21)
  for(const [e,{hit,n,head}] of hits){
   const worth=Math.round(n)

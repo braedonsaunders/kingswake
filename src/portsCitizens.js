@@ -19,7 +19,7 @@ import {visage,likeness} from './visages.js'
 
 const {hypot,sin,cos,min,max,atan2,PI}=Math
 
-import {profileOf,women,folk} from '../shared/citizens.js'
+import {profileOf,women,folk,townKey} from '../shared/citizens.js'
 export {folk}
 // Something from the library in a hand: held at its handle, hanging or upright.
 function carry(group,side,name,x,y,z,{a=0,pitch=0,roll=0,s=1}={}){
@@ -216,6 +216,7 @@ export function actor(site,i,palette,successor=0){
  const carry=group.getObjectByName('arm1'),wrist=group.getObjectByName('hand1'),forearm=group.getObjectByName('elbow1')
  const hand=group.getObjectByName('arm-1'),elbow=group.getObjectByName('elbow-1')
  let last=-1,angle=group.rotation.y,lastStep=-1,vx=0,vz=0
+ group.shotId=townKey(d.port.id,i)
  group.name=profile.name||kind
  const guest=!!stall?.guest
  const fish=fishing?angling(group,palette,stall):null

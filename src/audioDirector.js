@@ -432,6 +432,7 @@ export class Director{
    const id=number(e.id)
    s.bark(foe?'bandit':watchVoice[guard.port]||'watch-fort',event,{id:number(e.id),at:e,wait:0,...o})
   }
+  if(own&&m.head&&m.gun)s.emit('gun-case-land',{rate:1.65,v:1.35})
   const voice=m.wound?.voice
   if(voice){
    const beast={wolf:'dog-whine',fox:'dog-whine',deer:'blow',bear:'huff',moose:'moose',hare:'dog-whine',raccoon:'dog-whine'}[voice]

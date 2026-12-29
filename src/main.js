@@ -467,7 +467,7 @@ const lessons={
   text:[['Waterways','Walk in at a beach to swim. Shift for a fast stroke, X to dive and Space to surface. Look for treasure beneath floating markers. Press E close to a find. Your last breath is reserved for the swim back up. Use the centre steps or face the side of a low pier and press E to pull up. Train with the spade, then craft a crank borer and cut through rock. Advance between cuts. R cycles spade presets. Grade levels a path at your feet. Shift and scroll or use the bracket keys to change the diameter in 5 cm steps. Right click or hold Z with the spade to build a bank. Each rise costs one stone.'],
    ['Sailing','W and S raise and reef sails. A and D steer. Space drops anchor. Drag with the left button to look. V changes view. Hold right mouse or G to raise the sight, then click to fire. Aim over a rail for a broadside. T tracks a ship without aiming. H opens the captain’s controls. Escape opens the menu.']]},
  'Fighting':{keys:[['Right click','Guard, or steady the bow'],['Left click','Strike, or shoot'],['X','Heavy strike or bayonet'],['R','Reload'],['V','Dodge'],['P','Pay the watch'],['Y','Give yourself up']],
-  text:[['Combat','Equip a sword. Hold right mouse to guard. Tap V to dodge. Hold to crouch, hold longer to lie down. Tap again to stand. Press X for a heavy attack. Turn as you strike to choose a side. Guard early in a swing to feint. Attack while guarding to shove, or just after a parry to riposte. With a gun, hold right click to look down the sights and click to fire. R reloads, and so does clicking when it is empty. Firing stops a reload. Press X to thrust with a fitted bayonet. Time your guard to parry. Overheads break a held guard. Equip a bow, hold right to steady and click to shoot.'],
+  text:[['Combat','Equip a sword. Hold right mouse to guard. Tap V to dodge. Hold to crouch, hold longer to lie down. Tap again to stand. Press X for a heavy attack. Turn as you strike to choose a side. Guard early in a swing to feint. Attack while guarding to shove, or just after a parry to riposte. With a gun, hold right click to look down the sights and click to fire. Guns reload automatically. You can fire while loading if a round is ready. Press X to thrust with a fitted bayonet. Time your guard to parry. Overheads break a held guard. Equip a bow, hold right to steady and click to shoot.'],
    ['Weapons','Hold R or LB for the equipment wheel. Use the mouse or stick and release to equip. With a bow, press X or click the right stick to change arrows. With a spear, hold guard and use heavy attack to throw it.'],
    ['Wildlife','Back away from a warning bear or moose. Step sideways once it commits to a charge. Wolves hunt together at night. Parry a pounce, then counter. Move slowly to approach deer. A fully drawn bow does extra damage before an animal reacts. The hunter receives rations or furs.']]}
 }
@@ -1230,6 +1230,8 @@ function tick(dt){
   // Keep a held dive from swinging the moment the swimmer steps ashore.
   const use=mouseDown&&!isGun(g.p.tool)&&!isThrown(g.p.tool)||input.dive&&(g.swim||!armedTool(g.p.tool))||c.attack
   if(g.cut)g.cut.held=use&&!g.p.guard&&g.p.stamina>=costs.light
+  // One pad sample may feed several movement steps in a slow frame.
+  if(isGun(g.p.tool))c.attack=false
   if(!use)g.waterHeld=false
   else if(g.swim)g.waterHeld=true
   if(g.cut?.missed&&g.p.tool==='sword')nextHit=Math.max(nextHit,g.cut.missed+(g.cut.power?.68:.48))

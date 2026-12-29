@@ -43,7 +43,7 @@ export function road(scene,chart,g){
  function sync(){
   lens.p={...g.p,...g.walker}
   lens.swim=g.walker?.swim
-  lens.w={enemies:[],...g.w.province,time:g.w.time}
+  lens.w={enemies:[],...g.w.province,time:g.w.time,stamp:g.w.stamp}
  }
  // Who is out there, for the blows to land on; and one taken off our hands.
  const live=[]
@@ -67,7 +67,7 @@ export function road(scene,chart,g){
   if(g.walker)combat??=makeCombat(scene,lens)
   const seen=new Set();live.length=0;let fresh=0
   for(const e of lens.w.enemies||[]){
-   if(e.hp<=0||distance(e,p)>75)continue
+   if(e.hp<=0||distance(e,p)>(g.p.tool==='rifle'?205:75))continue
    seen.add(e.id)
    let a=actors.get(e.id)
    if(!a){
@@ -75,7 +75,7 @@ export function road(scene,chart,g){
     if(g.vault&&fresh++)continue
     a=e.beast?makeDog({...dogOf('thorn'),name:e.name,size:1.08}):e.sailor&&e.as?master(makePerson(e.kind,e.as),e.id):wear(makePerson(e.kind),e.id,colours[e.command]||e.boss&&looksLike)
     if(e.task==='torch')torch(a)
-    actors.set(e.id,a);scene.add(a.group)
+    a.group.shotId=e.id;actors.set(e.id,a);scene.add(a.group)
     a.group.position.set(e.x,e.y,e.z)
     a.group.rotation.y=e.angle
    }

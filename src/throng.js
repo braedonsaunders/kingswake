@@ -231,6 +231,29 @@ export function makeThrong(scene,{quality='balanced',room=160,close=quality==='l
    const mesh=new T.InstancedMesh(g,join(crowdCloth(kind,pose),skinned,{},'body'),n);mesh.userData.dyed=true;mesh.name='Throng · '+kind+style+'/'+level
    mesh.receiveShadow=true;mesh.castShadow=level===1&&shadow>0;mesh.customDepthMaterial=shade(skinned,{},'body');return mesh
   },level===1?32:Math.min(room,80))
+  // Read the same two frames and cross-fade as crowdJoint in the vertex shader.
+  // Only the handful of figures along a shot need their joints back on the CPU.
+  m.shotIds=[]
+  m.shotCrowd=(i,root)=>{
+   const {beat,fade}=m.geometry.attributes,place=placeOf(kind),s=place.man.group.children[0].skeleton
+   const bones={},blend=fade.getW(i)
+   function sample(track,j){
+    const t=track.getZ(i),a=floor(t),f=t-a,n=track.getY(i),base=track.getX(i)
+    const at=k=>((base+k%n)*WIDE+place.lane*LANE+j*3)*4
+    const x=at(a),y=at(a+1),matrix=new T.Matrix4()
+    for(let r=0;r<12;r++)matrix.elements[(r%4)*4+floor(r/4)]=wide(store[x+r])*(1-f)+wide(store[y+r])*f
+    return matrix
+   }
+   for(const [j,b] of s.bones.entries()){
+    const mat=sample(beat,j)
+    if(blend>.002){
+     const other=sample(fade,j)
+     for(let r=0;r<16;r++)mat.elements[r]+=(other.elements[r]-mat.elements[r])*blend
+    }
+    bones[b.name]={matrixWorld:mat.multiply(s.boneInverses[j].clone().invert()).premultiply(root)}
+   }
+   return bones
+  }
   bodies.set(key,m);return m
  }
  // And everybody's head, whatever body it is on.
@@ -295,6 +318,7 @@ export function makeThrong(scene,{quality='balanced',room=160,close=quality==='l
    bare(d);d.man.group.children[0].material=q.cloth;if(q.hat&&!q.flat)d.hat=wearHat(d.man.group,q.kind,q.hat);d.fresh=true;d.prop=null;doubles.set(q,d)
   }
   const {man,habit}=d,{group}=man,clip=doing(q),c=clips[clip],walking=c.walk
+  group.shotId=q.shotId
   group.visible=!(hypot(q.x-spot.x,q.z-spot.z)<.46&&spot.y-q.y>.2&&spot.y-q.y<1.95);group.position.set(q.x,q.y,q.z);group.rotation.set(q.flat?PI/2:0,q.a,0,'YXZ');group.scale.setScalar(q.size)
   if(walking)man.beat(q.run/(c.step||step)*2*PI)
   man.update(t+q.offset,walking?c.gait||gait:0,0,false,{id:q.offset*10|0},t)
@@ -384,6 +408,7 @@ export function makeThrong(scene,{quality='balanced',room=160,close=quality==='l
    const place=placeOf(q.kind);if(!place.knows.has('walk'))continue
    const m=body(q.kind,q.style,q.far<fine?1:2)||body(q.kind,q.style,2),h=crownsAt(q.far<fine?0:1);if(!m||m.count>=m.userData.room||!h||h.count>=h.userData.room)continue
    here.makeRotationY(q.a);if(q.flat)here.multiply(lying);here.scale(grow.setScalar(q.size));here.setPosition(q.x,q.y,q.z)
+   m.shotIds[m.count]=q.shotId
    write(m,m.count++,q,place);write(h,h.count++,q,place);shown++;q.drawn=true
    if(q.hat&&!q.flat&&q.far<reach*.7){const p=thing('hat_'+q.hat.name);if(p&&p.mesh.count<110){p.mesh.setColorAt(p.mesh.count,wool.copy(q.tint));write(p.mesh,p.mesh.count++,q,place)}}
    // What fills both arms is there for as long as the arms are.

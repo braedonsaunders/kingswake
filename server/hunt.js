@@ -63,16 +63,17 @@ export function hitAnimal(game,e,p,n,knife=false){
 export function survey(game,players){
  const {w,t,hunt}=game,now=w.time,night=isNight(now)
  const walking=players.filter(living)
+ const reach=p=>p.tool==='rifle'?208:96
  const entered=walking.some(p=>!hunt.feet.has(p.id)||distance(p,hunt.feet.get(p.id))>9)
  if(!entered&&now<hunt.next)return
  hunt.next=now+.5
  for(const id in w.taken)if(w.taken[id]<=now)delete w.taken[id]
  const nearby=new Map()
- for(const p of walking)for(const h of herds(t,p.x,p.z,175)){
+ for(const p of walking)for(const h of herds(t,p.x,p.z,reach(p)+79)){
   if(quarry[h.kind]&&awake(h.kind,night,game.world?.w))nearby.set(h.id,h)
  }
  for(const [id,e] of Object.entries(hunt.animals)){
-  if(e.hp<=0?now>e.fell+1.4:!walking.some(p=>distance(e,p)<112)||!nearby.has(e.group)&&!e.target&&!(e.flee>now)){
+  if(e.hp<=0?now>e.fell+1.4:!walking.some(p=>distance(e,p)<reach(p)+16)||!nearby.has(e.group)&&!e.target&&!(e.flee>now)){
    delete hunt.animals[id];delete w.tracks[id];hunt.herds.delete(id)
   }
  }
@@ -80,7 +81,7 @@ export function survey(game,players){
   const id=h.id+'/'+k
   if(hunt.animals[id]||w.taken[id]>now)continue
   const at=roam(t,h,k,now)
-  if(!walking.some(p=>distance(p,at)<96)||!habitat(t,h,at.x,at.z)||!roomForAnimal(w.builds,at.x,at.z))continue
+  if(!walking.some(p=>distance(p,at)<reach(p))||!habitat(t,h,at.x,at.z)||!roomForAnimal(w.builds,at.x,at.z))continue
   hunt.herds.set(id,h)
   hunt.animals[id]={id,group:h.id,index:k,beast:true,kind:h.kind,name:creatures[h.kind].name,
    hp:quarry[h.kind].hp,scale:beastScale(h,k),...at,y:t.height(at.x,at.z),beat:0,next:0}

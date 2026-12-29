@@ -34,6 +34,7 @@ export function makeWildlife(scene,chart,g,quality,palette){
    if(!known(kind))return null
    body=makeBeast(kind,{seed:h.seed*10+k,scale:beastScale(h,k)})
   }
+  body.group.shotBones=body.bones;body.group.shotId=h.id+'/'+k
   root.add(body.group)
   return {body,h,k,ox:0,oz:0,vx:0,vz:0,scare:0,yaw:null,pitch:0,rear:0,under:0,y:null}
  }

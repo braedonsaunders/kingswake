@@ -2,6 +2,7 @@
 // seen, heard and felt on the frame the trigger is pulled. The server counts the
 // rounds, and whatever it does not agree with is quietly put right.
 import {guns,isGun,rounds,spare,bayonet,loadTime} from '../shared/arms.js'
+import {benefit} from '../shared/meals.js'
 import {pad} from './pad.js'
 import {Vector3} from 'three'
 const {min,max,abs,exp}=Math
@@ -47,7 +48,9 @@ export function gunPlay(g,{send,aim}){
   wanted=-9;next=now+guns[k].delay;s.fired=now;s.shots++;s.load=null
   s.lean=Math.random()-.5;s.gun.hit(1,o.slow);if(!calm)s.view.hit(o.view,o.slow+2)
   id=max(id+1,(p.shot||0)+1);sent.push({id,k,at:now});if(sent.length>12)sent.shift()
-  aim();send('combat',{move:'attack',shot:id,seed})
+  const sight=s.sight?.(k)
+  s.round={k,seed,sight,steady:!!g.aim,skill:benefit(p,'aim')}
+  aim();send('combat',{move:'attack',shot:id,seed,sight})
   g.sound?.emit?.(guns[k].sound);if(!calm)pad.rumble(...o.shake)
  }
  function reload(){
@@ -71,7 +74,7 @@ export function gunPlay(g,{send,aim}){
    return
   }
   // Whoever has fired since does not want to hear about that reload any more.
-  if(!l&&g.clock-s.fired<.4)return
+  if(!l&&g.clock-s.fired<.14)return
   const T=r.end-r.start,at=max(0,g.w.time-r.start)
   if(!l||l.start!==r.start){
    if(l&&l.start==null){l.start=r.start;l.T=T}
