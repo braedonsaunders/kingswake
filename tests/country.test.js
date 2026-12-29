@@ -59,10 +59,27 @@ test('ponds are waded and swum like the lake',()=>{
  assert.equal(chart.still(40300,-7600),level)
  const swimmer={x:40300,z:-7600,y:level-.59,swim:true}
  assert.ok(walkable(chart,swimmer,40300.3,-7600))
- assert.ok(swimmer.pool===undefined||Math.abs(swimmer.pool-level)<.1)
+ assert.equal(swimmer.pool,level)
+ assert.equal(swimmer.y,level-.59)
  // Wading out from the bank of the Veuve, a walker ends up afloat.
  let dry=null;for(let r=0;r<90&&!dry;r+=2)if(land.still(-14213+r,-16320)===null)dry=-14213+r
  assert.ok(dry,'the Veuve has a bank')
+})
+
+test('the swim at Trout Lake is above Nipissing and its south bank works both ways',()=>{
+ const t=realmLand(atlas,[]),h=waterLevel(t,40376,-7526)
+ assert.equal(h,6.7)
+ assert.equal(waterLevel(t,33000,-7600),0)
+ assert.ok(t.height(36600,-7600)>h)
+ const q={x:40300,z:-7025,y:t.height(40300,-7025)}
+ for(const dz of [-.25,.25]){
+  for(let i=0;i<120;i++){
+   assert.ok(walkable(t,q,q.x,q.z+dz))
+   if(q.swim){assert.equal(q.pool,h);assert.equal(q.y,h-.59)}
+  }
+  assert.equal(q.swim,dz<0)
+ }
+ assert.equal(q.y,t.height(q.x,q.z))
 })
 
 test('surveyed rapids lie on water and the lots repeat exactly',()=>{

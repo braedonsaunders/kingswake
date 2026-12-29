@@ -16,7 +16,7 @@ export function makeSoar(g,h){
  root.innerHTML='<canvas></canvas><div class="at"></div><div class="keys"></div>'
  document.body.append(root)
  const canvas=root.firstChild,at=root.children[1],keys=root.lastChild,ctx=canvas.getContext('2d'),v=new Vector3()
- let on=false,body=null,kept=null,from='',quick=1,names=true,busy=false,vx=0,vy=0,vz=0,marks=null,asked=0
+ let on=false,body=null,kept=null,keptSwimmer=null,from='',quick=1,names=true,busy=false,vx=0,vy=0,vz=0,marks=null,asked=0
  const chart=()=>h.ocean().chart,bare=s=>s.replace(/^The /,'')
  const floor=(x,z)=>{const c=chart(),t=townAt(c,x,z);return max(0,t?.reserved(x,z)?t.ground(x,z):c.height(x,z))}
  function list(){
@@ -39,6 +39,10 @@ export function makeSoar(g,h){
    const o=h.ocean(),s=g.p.ship
    if(from==='sea'){o.unpause();g.navPaused=false;o.disconnect();g.helm=null}
    kept=from==='foot'?g.walker:null
+   // Leave the swimmer's eye, clip distance and breath with the body.
+   // F4 returns to the same stroke. Setting down elsewhere starts fresh.
+   keptSwimmer=kept&&g.swimmer?.active?g.swimmer:null
+   if(keptSwimmer){g.swimmer=null;g.swim=false}
    const q=kept||s,yaw=q.yaw||0,back=kept?0:46
    body={x:q.x-sin(yaw)*back,z:q.z+cos(yaw)*back,y:kept?kept.y+5:22,yaw,pitch:kept?-.12:-.3,steps:0,lift:0,swim:false,depth:0}
    vx=vy=vz=0;on=true;g.walker=body;g.reveal=true
@@ -46,12 +50,14 @@ export function makeSoar(g,h){
    root.hidden=false;document.body.classList.add('soaring');h.sound('gust')
   }finally{busy=false}
  }
- function leave(){on=false;g.reveal=false;g.walker=null;root.hidden=true;document.body.classList.remove('soaring')}
+ function leave(){on=false;keptSwimmer=null;g.reveal=false;g.walker=null;root.hidden=true;document.body.classList.remove('soaring')}
  async function stop(){
   if(!on||busy)return
   busy=true
   try{
-   const back=kept;leave();h.send('soar',{op:'down'})
+   const back=kept
+   if(keptSwimmer){g.swimmer=keptSwimmer;g.swim=true}
+   leave();h.send('soar',{op:'down'})
    if(back){g.walker=back;h.resume()}
    else await h.ocean().open()
   }finally{busy=false}
