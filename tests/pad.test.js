@@ -3,7 +3,8 @@ import assert from 'node:assert/strict'
 // Just enough of a browser for a controller to be plugged into.
 let held=[],axes=[0,0,0,0],plugged=true,mapping='standard',clock=1000,classes=new Set()
 const root={dataset:{},classList:{toggle:(k,v)=>v?classes.add(k):classes.delete(k)},querySelectorAll:()=>[]}
-globalThis.document={hidden:false,body:root,querySelectorAll:()=>[]}
+const css=new Map()
+globalThis.document={hidden:false,body:root,documentElement:{style:{setProperty:(k,v)=>css.set(k,v)}},querySelectorAll:()=>[]}
 Object.defineProperty(globalThis,'navigator',{configurable:true,value:{getGamepads:()=>plugged?[{index:0,connected:true,mapping,axes,buttons:Array.from({length:17},(_,i)=>({pressed:held.includes(i),value:+held.includes(i)}))}]:[null]}})
 Object.defineProperty(performance,'now',{configurable:true,value:()=>clock})
 const {pad,words,layout}=await import('../src/pad.js')
@@ -18,7 +19,7 @@ test('a controller says hello with its first press and only answers the next one
 })
 test('one button carries a tap and a hold',()=>{
  step(16,[3]);step(90);step(16,[]);assert.equal(pad.tap('wheel'),true);assert.equal(pad.tap('wheel'),false)
- step(400,[3]);step(200);assert.ok(pad.held('wheel')>190);pad.take('wheel');step(40,[]);assert.equal(pad.tap('wheel'),false)
+ step(400,[3]);step(200);assert.ok(Number(css.get('--held'))>0);assert.ok(pad.held('wheel')>190);pad.take('wheel');step(40,[]);assert.equal(Number(css.get('--held')),0);assert.equal(pad.tap('wheel'),false)
 })
 test('a button held through a change of page belongs to the old page',()=>{
  step(16,[0,6]);assert.equal(pad.down('guard'),true)
