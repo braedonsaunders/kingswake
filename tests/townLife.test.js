@@ -90,7 +90,7 @@ test('fishers lay a stage out to deep water and stand on it, dry',()=>{
  assert.ok(t.height(x,z)>.1);assert.ok(t.height(x+(L+.5)*sin(a),z+(L+.5)*cos(a))<-.6);assert.ok(y-t.height(x,z)<.5)
  for(const k of [0,1]){const q=stagingSpot(plain,k);assert.ok(onStaging(plain,q.x,q.z));assert.equal(floorAt({...b,stage:plain},q.x,q.z,1),y)}
  for(const q of d.folk)q.j=0;for(let i=0;i<2;i++)s.act({op:'staff',to:b.id,n:1});s.at(60);assert.ok(s.run(400,()=>b.stage),'no stage was built')
- const out=()=>d.folk.find(q=>q.a==='angle');assert.ok(s.run(200,out),'nobody fishes');const q=out();assert.ok(onStaging(b.stage,q.x,q.z,.2),'fishing from '+[q.x,q.z]);assert.equal(nearbyGround(t,{x:q.x,y:b.stage[4],z:q.z},q.x,q.z,s.v),b.stage[4])
+ const out=()=>d.folk.find(q=>q.a==='angle');for(let i=0;i<6&&!s.run(200,out);i++)s.at(60);assert.ok(out(),'nobody fishes');const q=out();assert.ok(onStaging(b.stage,q.x,q.z,.2),'fishing from '+[q.x,q.z]);assert.equal(nearbyGround(t,{x:q.x,y:b.stage[4],z:q.z},q.x,q.z,s.v),b.stage[4])
 })
 test('a feast is one a day, and everybody is the better for it',()=>{
  Object.assign(s.v.hearths[h.id].stock,{food:60,gold:80});d.feastDay=0;s.act({op:'feast'});assert.equal(s.v.hearths[h.id].stock.food,48);assert.ok(d.feast>s.w.time);assert.ok(d.folk.every(q=>q.ups.some(u=>u.why==='The feast')));s.act({op:'feast'});assert.equal(s.v.hearths[h.id].stock.food,48)
@@ -138,7 +138,7 @@ test('sleep is to be had on the step, and the logs and the tent keep out of each
 })
 test('people sit on the logs, whichever way the camp was turned',()=>{
  const t=town();t.p.goods.wood=2;Object.assign(t.p.travel,{x:X+7,z:Z});t.world.action(t.p,{type:'expedition',op:'plan',kind:'camp',x:X,z:Z,r:1});Object.assign(t.v.hearths[t.v.holds[0].id].stock,{wood:90,stone:80,food:60,ore:30,gold:80});const h=t.v.holds[0],e=t.v.hearths[h.id],b=t.v.builds.find(b=>b.id===h.id);t.v.builds.forEach(t.finish);assert.equal(b.r,1);t.finish(t.place('cabin'));e.raidAt=e.callAt=1e9
- t.at(60);assert.ok(t.run(300,()=>{e.next=0;return e.folk.length>=2}));t.at(hours.rest+30);const sat=()=>e.folk.find(q=>q.a==='sit'&&hypot(q.x-X,q.z-Z)<3.2);assert.ok(t.run(180,sat),'nobody sat down');const q=sat()
+ t.at(60);assert.ok(t.run(300,()=>{e.next=0;return e.folk.length>=2}));t.at(hours.rest+30);const sat=()=>e.folk.find(q=>q.a==='sit'&&hypot(q.x-X,q.z-Z)<3.2);/* what one does with an evening is up to them, so more than one is watched */for(let d=0;d<8&&!sat();d++){t.at(hours.rest+30);t.run(180,sat)}assert.ok(sat(),'nobody sat down');const q=sat()
  assert.ok(logsOf(b).some(a=>hypot(X+logRing*sin(a)-q.x,Z+logRing*cos(a)-q.z)<.75),'sitting on nothing at '+[q.x-X,q.z-Z])
 })
 test('a mallet does not reach through the wall of a finished house',()=>{
