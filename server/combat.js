@@ -733,7 +733,7 @@ export function duel(game,e,p,{gap,same,chase,shift}){
   const across=(occupied?1.3:.6)*(e.index%2?1:-1),back=gap<(occupied?2.4:1.3)?1.1:0
   shift((cos(e.angle)*across+sin(e.angle)*back)*.1,(-sin(e.angle)*across+cos(e.angle)*back)*.1)
 }
-export const outlawOps={ground,approach,fight,sight:(game,a,b,h)=>!obscured(game,a,b)&&!obstacle(game,point(a,1.55),{x:b.x,y:b.y+h,z:b.z})}
+export const outlawOps={ground,approach,fight,defend,sight:(game,a,b,h)=>!obscured(game,a,b)&&!obstacle(game,point(a,1.55),{x:b.x,y:b.y+h,z:b.z})}
 export function tickCombat(game){
   const {w,combat}=game,players=standing(game)
   if(!players.length){

@@ -65,3 +65,32 @@ test('a living runner pulls the rope before any reserve can start',()=>{
  const spot={...relief}
  occupy(a,c,[],outlawOps);assert.equal(distance(spot,relief),0)
 })
+
+import {hideouts} from '../shared/marches.js'
+import {landPlaces} from '../shared/landPlaces.js'
+import {reserveAt} from '../shared/reserves.js'
+import {stockAt} from '../shared/transport.js'
+test('every post is on open ground and the whole clearing is outside protected ground and away from stops',()=>{
+ const a=new World().marches,bear={x:-19638,z:-774}
+ assert.equal(hideouts.filter(c=>!c.size&&distance(c,bear)<1500).length,2)
+ for(const c of hideouts){
+  const n=c.members.length,r=c.kind==='toll'?22:c.radius
+  assert.ok(n>=[2,6,12][c.size]&&n<=[4,9,20][c.size])
+  assert.ok(c.posts.length>=n-c.reserve)
+  assert.ok(distance(c,bear)>400+r&&landPlaces.every(o=>distance(c,o)>40+r),c.id)
+  for(let i=-r;i<=r;i+=2)for(let j=-r;j<=r;j+=2)assert.ok(!reserveAt(c.x+i,c.z+j),c.id)
+  for(const [u,v,x=u,z=v] of [...c.posts,c.bell,...(c.dog?[c.dog]:[])])for(const q of [campPoint(c,u,v),campPoint(c,x,z)])
+   assert.ok(outlawOps.ground(a,q.x,q.z),c.id+' '+[u,v,x,z])
+ }
+})
+test('a stolen horse can be ridden away, only once',()=>{
+ const {w,p,a,q}=field(),c=hideouts.find(c=>c.kind==='horses')
+ Object.assign(q,campPoint(c,0,26));q.y=a.t.height(q.x,q.z);p.district=''
+ occupy(a,c,[q],outlawOps)
+ const v=a.w.encounters[c.id].horses[0]
+ Object.assign(q,{x:v.x,y:v.y,z:v.z+1})
+ assert.ok(stockAt(w.w,q,5).includes(v))
+ w.action(p,{type:'transport',op:'take',id:v.id})
+ assert.ok(p.travel.ride)
+ assert.ok(!stockAt(w.w,q,5).includes(v))
+})

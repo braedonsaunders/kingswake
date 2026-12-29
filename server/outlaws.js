@@ -12,19 +12,20 @@ const {sin,cos}=Math
 export function notice(e,p,now,rain,clear){
  const d=distance(e,p),low=posture(p)
  if(p.gunAt>now-1.6&&d<84-24*rain)return true
- if(d<2||p.cutAt>now-.6&&d<11||p.moving>now-.4&&d<[9,3,1][low]*(1-.4*rain))return true
+ if(e.beast&&d<12||d<2||p.cutAt>now-.6&&d<11||p.moving>now-.4&&d<[9,3,1][low]*(1-.4*rain))return true
  const dot=(e.x-p.x)*sin(e.angle)+(e.z-p.z)*cos(e.angle)
  const dark=isNight(now)&&p.tool!=='lantern'
- const reach=(e.task==='lookout'?45:31)*[1,.65,.36][low]*(dark?.56:1)*(1-.36*rain)
+ const reach=(e.task==='lookout'?45:e.task==='cards'?13:31)*[1,.65,.36][low]*(dark?.56:1)*(1-.36*rain)
  return d<reach&&dot>.34*d&&clear(e,p)
 }
 const call=(game,c,key,at)=>game.emit({type:'outlaw',camp:c.id,key,at:{x:at.x,y:at.y??game.t.height(at.x,at.z),z:at.z}})
 function add(game,c,state,i,point){
- const {w}=game,kind=c.members[i],a=fighters[kind],post=duty(c,i,state.round)
+ const {w}=game,kind=i===c.members.length?'wolf':c.members[i],a=kind==='wolf'?{hp:42,name:'Yard dog'}:fighters[kind],post=kind==='wolf'?duty({posts:[c.dog]},0,0):duty(c,i,state.round)
  const boss=i===0
  const e={...point,kind,post,id:++w.serial,wild:true,group:c.id,index:i,task:post.task,leader:boss,
   name:boss?leader(c,state.round):a.name,hp:a.hp+c.rank*4,gun:a.gun,angle:c.facing+Math.PI,
   walk:0,wind:0,next:w.time+.7,beat:(i+state.round)%3}
+ if(kind==='wolf')Object.assign(e,{beast:true,scale:.8,yaw:-e.angle})
  w.enemies.push(e)
  return e
 }
@@ -33,7 +34,7 @@ function add(game,c,state,i,point){
 function alarm(game,c,state,crew,p,ops){
  const now=game.w.time,bell=campPoint(c,...c.bell)
  if(!state.runner&&c.reserve){
-  const e=crew.filter(e=>!e.leader&&!e.wind&&e.task!=='coward').sort((a,b)=>distance(b,bell)-distance(a,bell))[0]
+  const e=crew.filter(e=>!e.beast&&!e.leader&&!e.wind&&e.task!=='coward').sort((a,b)=>distance(b,bell)-distance(a,bell))[0]
   if(!e)return
   state.runner=e.id;call(game,c,'run',e)
  }
@@ -72,7 +73,7 @@ function watch(game,c,state,crew,players,ops){
   e.walk=0
   const p=players.find(p=>e.target===p.id&&e.alert>now)||players.find(p=>notice(e,p,now,rain,(a,b)=>ops.sight(game,a,b,eyes(b))))
   if(!p){e.target=e.wind=0;continue}
-  if(!e.target)alert(e,p)
+  if(e.target!==p.id||e.alert<=now)alert(e,p)
   if(!state.hunt||state.hunt<=now)call(game,c,'seen',e)
   state.hunt=now+6;state.foe=p.id
   // A shout only carries to the next post.
@@ -81,10 +82,29 @@ function watch(game,c,state,crew,players,ops){
  const target=players.find(p=>p.id===state.foe)
  if(state.due||target&&state.hunt>now)alarm(game,c,state,crew,target||players[0],ops)
  for(const e of crew){
+  if(e.beast)e.yaw=-e.angle
   if(e.stun>now||e.id===state.runner&&!state.rang&&target&&state.hunt>now)continue
   const p=players.find(p=>p.id===e.target)
   if(e.relief&&distance(e,c)>c.radius+10&&e.relief>now){
    ops.approach(game,e,c,4.3);continue
+  }
+  if(e.task==='coward'&&(p||e.escape)){
+   if(!e.escape){
+    const next=hideouts.filter(o=>o!==c&&!game.w.encounters[o.id]?.cleared).sort((a,b)=>distance(a,c)-distance(b,c))[0]
+    if(next){e.escape=next.id;call(game,c,'trail',e)}
+   }
+   const dest=hideouts.find(o=>o.id===e.escape)
+   if(dest){
+    e.wind=0;ops.approach(game,e,dest,4.6)
+    if(distance(c,e)>16&&players.some(o=>distance(o,e)<13)&&!state.trail){
+     state.trail=true
+     ;(game.w.encounters[dest.id]??={}).discovered=true
+     game.msg('Tracks lead to '+dest.name+'  ·  Marked on the chart','page',p?.id)
+    }
+    if(distance(c,e)>38)e.fled=true
+    if(distance(c,e)>72&&unseen(game,e))game.w.enemies=game.w.enemies.filter(o=>o!==e)
+    continue
+   }
   }
   if(!p){
    const {x,z,toX,toZ}=e.post,q=e.leg?campPoint(c,toX,toZ):campPoint(c,x,z)
@@ -93,6 +113,18 @@ function watch(game,c,state,crew,players,ops){
     e.wait??=now+2.4;e.angle=c.facing+Math.PI+.56*sin(now+e.index)
     if(e.wait<now){e.leg=!e.leg;e.wait=null}
    }
+   continue
+  }
+  if(e.beast){
+   const d=distance(e,p)
+   e.angle=Math.atan2(e.x-p.x,e.z-p.z)
+   if(e.wind){
+    if(now>=e.wind){
+     e.wind=0;e.swung=now;e.next=now+1.7
+     if(d<1.67&&ops.sight(game,e,p,.9))ops.defend(game,p,e,10,'knife')
+    }
+   }else if(d>1.34)ops.approach(game,e,p,5)
+   else if(now>e.next){e.move='knife';e.duration=.54;e.wind=now+.54}
    continue
   }
   if(e.gun&&e.swung>now-2.4&&e.move==='shot'&&!e.wind&&distance(p,e)>5){
@@ -130,15 +162,28 @@ export function occupy(game,c,players,ops){
    if(!here||joining&&!unseen(game,here)||near.some(p=>distance(p,here)<4)){s.retry=now+2;return}
    spots.push(here)
   }
+  if(c.dog){
+   const at=campPoint(c,...c.dog),here=ops.ground(game,at.x,at.z)
+   if(!here||joining&&!unseen(game,here)||near.some(p=>distance(p,here)<4)){s.retry=now+2;return}
+   add(game,c,s,c.members.length,here)
+  }
   spots.forEach((t,i)=>add(game,c,s,i,t))
+  if(c.kind==='horses')s.horses=[3.4,5.8].map((u,i)=>{
+   const at=campPoint(c,u,-2)
+   return {...at,id:'reins-'+i,kind:'horse',find:true,v:0,turn:0,y:game.t.height(at.x,at.z),yaw:-c.facing,name:i?'Hazel':'Bracken'}
+  })
   s.spawned=true;s.sent=0
  }
  const crew=w.enemies.filter(e=>e.group===c.id&&e.hp>0)
- if(!s.cleared&&!crew.length&&!s.due){
+ if(!s.cleared&&!crew.some(e=>!e.fled)&&!s.due){
   s.cleared=true;s.still=now+1.3;s.back=now+(3+c.size)*DAY
   game.msg(c.name+' taken  ·  Search the chest by the fire','success',q.id)
  }
  if(s.cleared){
+  for(const e of crew)if(e.fled){
+   if(unseen(game,e))w.enemies=w.enemies.filter(o=>o!==e)
+   else ops.approach(game,e,hideouts.find(o=>o.id===e.escape)||e,4.6)
+  }
   const at=campPoint(c,...(c.chest||[-.94,.28]))
   const taker=near.find(o=>distance(o,at)<2.3&&Math.abs(o.y-game.t.height(at.x,at.z))<2)
   if(!s.looted&&now>s.still&&taker){

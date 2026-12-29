@@ -21,5 +21,16 @@ export const clearings={
 }
 
 // Extra clearings include the distance to the edge of the trees.
-export const dens={}
+export const dens={
+ blind:[-20842,-1263,-0.7211,10],
+ cards:[-19368,-1222,5.1051,10],
+ farm:[-25419,-763,0.3248,10],
+ toll:[-26687,3805,3.0667,10],
+ horses:[-17218,2642,0.303,10],
+ still:[-17772,-7613,3.0622,10],
+ timber:[-10179,2139,-0.3066,10],
+ refuge:[-15045,-11080,-2.1379,10],
+ lantern:[-765,2741,3.1361,10],
+ river:[17003,5140,-1.085,10]
+}
 Object.assign(clearings,dens)

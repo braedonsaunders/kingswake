@@ -10,3 +10,4 @@ The following barks use subtitles only. A bell uses the existing bell recording.
 - Lookout calling for help — “Get to the bell!”
 - Defender after the runner falls — “The rope! Who’s left to pull it?”
 - Bell runner — “To arms! Bring the reserve!”
+- Thief carrying the pay book — “I’ll take the book to the others!”

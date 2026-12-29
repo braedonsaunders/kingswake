@@ -83,7 +83,7 @@ export function makeAnnouncer(g){
   if(m.type==='outlaw'){
    const q=g.walker
    if(!q||Math.hypot(q.x-m.at.x,q.z-m.at.z)>65)return
-   const line={seen:'There! By the trees!',run:'Get to the bell!',quiet:'The rope! Who’s left to pull it?',bell:'To arms! Bring the reserve!'}[m.key]
+   const line={trail:'I’ll take the book to the others!',seen:'There! By the trees!',run:'Get to the bell!',quiet:'The rope! Who’s left to pull it?',bell:'To arms! Bring the reserve!'}[m.key]
    if(line)g.sound?.words?.(line,{by:byRoad.get(m.camp)?.name})
    return
   }

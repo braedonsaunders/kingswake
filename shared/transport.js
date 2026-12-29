@@ -78,4 +78,9 @@ export function iceWarning(chart,v){
 
 export const worth={plane:110,horse:7,buggy:14,carriage:23,car:95}
 export const priceOf=v=>v.cost||0
-export const stockAt=(w,q,howFar)=>stock.filter(v=>distance(q,v)<howFar&&!vacant(w.province,v)).map(v=>offer(w.province,v))
+export const stockAt=(w,q,howFar)=>{
+ const items=stock.filter(v=>distance(q,v)<howFar&&!vacant(w.province,v)).map(v=>offer(w.province,v))
+ const pen=w.province?.encounters?.['den-horses']
+ if(pen?.horses&&!pen.retired)for(const v of pen.horses)if(distance(q,v)<howFar)items.push(v)
+ return items
+}

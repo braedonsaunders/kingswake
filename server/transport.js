@@ -145,7 +145,9 @@ export function transportAction(world,p,a){
   Object.assign(v,{name:item.name,...(item.look?{look:item.look}:{})})
   if(!closeTo(q,v)||(v.kind==='plane'?!world.atlas.water(v.x,v.z):!fitsOnLand(world.atlas,land,{...v,id:item.id},v,true)))return alert(world,p,'The way is blocked.')
   list[++w.serial]=v
-  ;(land.sold??={})[item.id]=w.time+1800
+  const pen=land.encounters?.['den-horses']
+  if(pen?.horses?.includes(item))pen.horses.splice(pen.horses.indexOf(item),1)
+  else (land.sold??={})[item.id]=w.time+1800
  }
  holdTool(p,'hands');p.guard=p.aim=false
  p.travel=travelSeat(v);meters.delete(p);pose(world,p)

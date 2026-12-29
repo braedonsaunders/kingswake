@@ -17,7 +17,7 @@ if(!hideouts.length){
 function run(c,armed){
  const world=new World(),p=world.add('test','Traveller'),a=world.marches,v=a.w
  world.w.time=700
- const start=campPoint(c,0,c.radius+8),q=p.travel={...start,yaw:-c.facing,pitch:0,steps:0,y:a.t.height(start.x,start.z)}
+ const start=campPoint(c,0,c.kind==='toll'?25:c.radius+8),q=p.travel={...start,yaw:-c.facing,pitch:0,steps:0,y:a.t.height(start.x,start.z)}
  p.district='';p.tool='sword';p.stamina=100
  if(armed){
   Object.assign(p.gear,{steel:2,repeater:2});p.skills.fighting=7

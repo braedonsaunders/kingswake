@@ -84,9 +84,10 @@ function* pitch(scene,game,c){
  const {t}=game,rng=seeded(c.x*486),root=new T.Group(),base=t.height(c.x,c.z)
  root.name=c.name;root.position.set(c.x,base,c.z);root.rotation.y=c.facing
  const ground=(x,z)=>{const q=campPoint(c,x,z);return t.height(q.x,q.z)-base}
- const b=new Mason(),kind=c.rank
+ const b=new Mason(),kind=c.radius?c.seed%6:c.rank
  if(c.radius)yield* furnish(b,c,ground)
  const cloth=[0xd4a27c,0xb9b08c,0xc79a8b,0xa4acb8,0xc98d72,0xd8c39c][kind]
+ if(!c.open){
  // --- the tent: two sloping sheets, sagging between ridge, poles and pegs
  const far=-2.64,near=-.48,ridge=2.18+max(0,ground(0,far)),foot=[-1,1].map(s=>Array.from({length:9},(_,k)=>ground(1.44*s,far+(near-far)*k/8)))
  const sheet=(s,u,v)=>{
@@ -153,6 +154,7 @@ function* pitch(scene,game,c){
   b.tube('canvas',0xb7a27c,[[x-.25,ground(x,-2.3)+.19,-2.29],[x,ground(x,-2.3)+.22,-2.29],[x+.25,ground(x,-2.3)+.19,-2.29]],w=>.03+.075*sin(PI*min(1,max(0,w)))**.35,10)
  }
  b.lamp(0,ridge-.12,-1.3,.7,{glow:0})
+ }
  yield
  // --- the fire, and a kettle on its crane of three poles
  const fx=.45,fz=.84,fy=ground(fx,fz)
@@ -214,7 +216,9 @@ function* pitch(scene,game,c){
  coffer.position.set(hx,hy+.01,hz);coffer.scale.setScalar(s);root.add(coffer)
  yield
  root.add(b.finish(palette))
- const flames=burning(blaze(fx,fy+.1,fz,.92,.95,{n:7,smoke:c.radius?1.38:.42,halo:c.radius?5.2:3.4}))
+ const lights=blaze(fx,fy+.1,fz,.92,.95,{n:7,smoke:c.radius?1.38:.42,halo:c.radius?5.2:3.4})
+ if(c.radius)for(const [type,spots] of Object.entries(b.fx))for(const spot of spots)lights.push([type,...spot])
+ const flames=burning(lights)
  root.add(flames);scene.add(root)
  let opened,seen=false
  return (dt,camera)=>{

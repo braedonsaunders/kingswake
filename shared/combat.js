@@ -52,7 +52,7 @@ export function shelter(w,p) {
 // or the fire, but not through the pitched canvas or its closed back.
 export function campObstacle(w,p,terrain,projectile=false){
   for(const c of terrain.camps){
-    const r=c.radius?c.radius*1.45:4
+    const r=c.kind==='toll'?24:c.radius?c.radius*1.45:4
     if(Math.abs(p.x-c.x)>r||Math.abs(p.z-c.z)>r||w.encounters?.[c.id]?.retired)continue
     const dx=p.x-c.x,dz=p.z-c.z
     const u=dx*Math.cos(c.facing)-dz*Math.sin(c.facing)
@@ -62,11 +62,11 @@ export function campObstacle(w,p,terrain,projectile=false){
     const base=terrain.height(c.x,c.z)
     if(base<=.15||p.y<base-1.8||p.y>base+3)continue
     if(projectile){
-      if(Math.abs(u)<1.44&&v<-.48&&v> -2.64&&p.y<base+2.18*(1-Math.abs(u)/1.44))return true
+      if(!c.open&&Math.abs(u)<1.44&&v<-.48&&v> -2.64&&p.y<base+2.18*(1-Math.abs(u)/1.44))return true
       if(Math.abs(u+.94)<.52&&Math.abs(v-.28)<.33&&p.y<base+.73)return true
       continue
     }
-    if(Math.abs(u)<1.65&&v<-.24&&v> -2.88||
+    if(!c.open&&Math.abs(u)<1.65&&v<-.24&&v> -2.88||
       Math.abs(u+.94)<.69&&Math.abs(v-.28)<.53||
       Math.hypot(u-.45,v-.84)<.84)return true
   }

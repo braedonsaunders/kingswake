@@ -1,3 +1,6 @@
+import {blaze,burning} from './flames.js'
+import {dogOf} from '../shared/dogs.js'
+import {makeDog} from './dog.js'
 import {impacts} from './impacts.js'
 import * as T from 'three'
 import {tread} from './tread.js'
@@ -9,6 +12,19 @@ import {makePerson} from './people.js'
 import {wear,master} from './figures.js'
 import {shouldered} from './throng.js'
 import {errand} from './errands.js'
+
+let pitchTorch
+function torch(a){
+ if(!pitchTorch){
+  pitchTorch=new T.Mesh(new T.CylinderGeometry(.056,.02,.78,7),new T.MeshStandardMaterial({color:0x593623}))
+  pitchTorch.add(burning(blaze(0,.36,0,.26,.49,{n:3,halo:1.8})))
+  pitchTorch.position.y=.18
+ }
+ const hand=a.group.getObjectByName('hand1')
+ if(hand){
+  a.torch=new T.Group();a.torch.add(pitchTorch.clone());hand.add(a.torch)
+ }
+}
 
 export function road(scene,chart,g){
  const actors=new Map(),debris=impacts(scene,g)
@@ -38,7 +54,7 @@ export function road(scene,chart,g){
   if(!p){
    light.intensity=0
    if(actors.size){
-    for(const a of actors.values())scene.remove(a.group)
+    for(const a of actors.values()){scene.remove(a.group);a.dispose?.()}
     actors.clear()
    }
    return
@@ -53,7 +69,8 @@ export function road(scene,chart,g){
    if(!a){
     // In the middle of a jump, one new face at a time.
     if(g.vault&&fresh++)continue
-    a=e.sailor&&e.as?master(makePerson(e.kind,e.as),e.id):wear(makePerson(e.kind),e.id,e.boss&&looksLike)
+    a=e.beast?makeDog({...dogOf('thorn'),name:e.name,size:1.08}):e.sailor&&e.as?master(makePerson(e.kind,e.as),e.id):wear(makePerson(e.kind),e.id,e.boss&&looksLike)
+    if(e.task==='torch')torch(a)
     actors.set(e.id,a);scene.add(a.group)
     a.group.position.set(e.x,e.y,e.z)
     a.group.rotation.y=e.angle
@@ -69,11 +86,13 @@ export function road(scene,chart,g){
    // What somebody is making off with.
    if(!e.load!==!a.sack){if(e.load){a.sack=shouldered();const b=a.group.getObjectByName('chest');a.sack&&b?.add(a.sack);a.lug??=errand(a.group)}else{a.sack.removeFromParent();a.sack=null}}
    const cut=Math.max(0,1-(g.w.time-(e.swung??-5))/.52)
-   a.update(g.clock,e.walk||0,cut?1-cut:0,e.guard,e,g.w.time,chart)
+   if(e.beast)a.update(g.clock,dt,e.walk*4,{bow:e.wind?1:0,lie:e.stun>g.w.time?.6:0},distance(e,p))
+   else a.update(g.clock,e.walk||0,cut?1-cut:0,e.guard,e,g.w.time,chart)
    if(a.sack&&!e.fall){a.grasp(1,.2);a.lug.do('sling',1,g.clock,{since:g.clock})}
+   if(a.torch)a.torch.parent.getWorldQuaternion(a.torch.quaternion).invert()
    live.push([e,a])
   }
-  for(const [id,a] of actors)if(!seen.has(id)){scene.remove(a.group);actors.delete(id)}
+  for(const [id,a] of actors)if(!seen.has(id)){scene.remove(a.group);a.dispose?.();actors.delete(id)}
   light.intensity=0
   for(const c of marches){
    if(distance(p,c)>44||lens.w.encounters?.[c.id]?.cleared)continue
