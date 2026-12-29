@@ -30,7 +30,7 @@ function pier(b,p,stage,l){
     b.beam('oak',oak,[x,v-1.83,u],[x-f*1.22,v-.31,u],.22)
    }
   }
-  b.face('oak',oak,[-w/2,-.065,z],[w/2,-.065,z],[w/2,end-y-.065,-z],[-w/2,end-y-.065,-z])
+  b.face('boardwood',oak,[-w/2,-.065,z],[w/2,-.065,z],[w/2,end-y-.065,-z],[-w/2,end-y-.065,-z])
  }else if(stage===1){
   const n=ceil(d/.328),rng=streetRandom(floor(p.d*747)+5029)
   const stock=l.port.id==='veil'||l.port.id==='tarn'?[0x836b54,0x7b6e5d,0x8f7862,0x96856e,0x9d8466]:
@@ -40,7 +40,7 @@ function pier(b,p,stage,l){
    const u=z-(i+.5)*d/n,v=(z-u)*slope
    const a=rng()*2,t=rng()*2,j=w/(2.7+rng()*.8),k=.16+rng()*.09
    const wood=stock[floor(rng()*5)]
-   b.box('oak',wood,(rng()-.5)*.05,v-.209,u,w+.04*cos(i*23),.21,d/n-.016,.8,[a,t,a+j,t,a+j,t+k,a,t+k])
+   b.box('boardwood',wood,(rng()-.5)*.05,v-.209,u,w+.04*cos(i*23),.21,d/n-.016,.8,[a,t,a+j,t,a+j,t+k,a,t+k])
    for(const f of sides){
     const x=f*(w*.5-.53)
     b.box('plain',iron,x,v+.004,u,.047,.006,.045)
@@ -69,10 +69,10 @@ function knee(b,p,stage){
  if(!stage){
   for(const f of sides){b.beam('oak',soot,[f*(w/2-.16),-.4,z-.1],[f*(w/2-.16),end-y-.4,-z],.3,.36);b.round('oak',oak,f*(w/2-.2),p.bottom-y,z-.22,.17,y-p.bottom-.06,.16,11,false)}
   b.beam('oak',soot,[-w/2,-.4,z-.2],[w/2,-.4,z-.2],.3,.34)
-  b.face('oak',oak,[-w/2,-.065,z],[w/2,-.065,z],[w/2,end-y-.065,-z],[-w/2,end-y-.065,-z])
+  b.face('boardwood',oak,[-w/2,-.065,z],[w/2,-.065,z],[w/2,end-y-.065,-z],[-w/2,end-y-.065,-z])
  }else if(stage===1){
   const n=ceil(d/.31),rng=streetRandom(floor(p.x*91)+771)
-  for(let i=0;i<n;i++){const u=z-(i+.5)*d/n,a=rng()*2,t=rng()*2;b.box('oak',[0x9d7e5b,0x8e7155,0x977758,0xaa8d6b][floor(rng()*4)],0,(z-u)*slope-.2,u,w+.03*cos(i*19),.21,d/n-.014,.8,[a,t,a+.9,t,a+.9,t+.2,a,t+.2])}
+  for(let i=0;i<n;i++){const u=z-(i+.5)*d/n,a=rng()*2,t=rng()*2;b.box('boardwood',[0x9d7e5b,0x8e7155,0x977758,0xaa8d6b][floor(rng()*4)],0,(z-u)*slope-.2,u,w+.03*cos(i*19),.21,d/n-.014,.8,[a,t,a+.9,t,a+.9,t+.2,a,t+.2])}
   // A kerb, so that a foot finds the edge before the water does.
   b.beam('oak',honey,[-w/2,.075,z-.08],[w/2,.075,z-.08],.15,.15)
  }
@@ -87,7 +87,7 @@ export function deck(b,p,stage,town){
    const n=9,run=p.d/n,h=p.end-p.y,Z=p.d/2
    for(let i=0;i<n;i++){
     const y=h*(i+.5)/n,z=p.d/2-(i+.5)*run
-    b.box('oak',i%2?oak:honey,0,y-.193,z,p.w,.193,run)
+    b.box('boardwood',i%2?oak:honey,0,y-.193,z,p.w,.193,run)
    }
    for(const f of sides){
     const x=f*(p.w/2-.12)
@@ -135,7 +135,7 @@ export function deck(b,p,stage,town){
      const rest=x-a,end=rest<7.8?x:a+rand()*2.1+3.5
      const hue=[0x937757,0x987d60,0x947259,0x896e53,0x9c7c5a][floor(rand()*5)]
      const u=rand(),t=rand(),k=(end-a)*.31
-     b.face('oak',hue,[a,0,v],[end-.012,0,v],[end-.012,0,v-stride+.011],[a,0,v-stride+.011],.84,
+     b.face('boardwood',hue,[a,0,v],[end-.012,0,v],[end-.012,0,v-stride+.011],[a,0,v-stride+.011],.84,
       [u,t,u+k,t,u+k,t+.242,u,t+.242])
      a=end
     }

@@ -1,3 +1,4 @@
+import {exposure} from './seasonView.js'
 import {roadMap} from './roads.js'
 import * as T from 'three'
 import {earthGLSL,earthUniforms,period} from './earth.js'
@@ -42,7 +43,9 @@ const jointGLSL=`
 function shoreMaterial(chart,firepit,roads){
  const mat=new T.MeshStandardMaterial({roughness:1})
  const varying='varying vec3 bank, bankNormal, grid; varying vec2 strata; varying vec4 landA,landB;\n'
+ const frost=exposure(mat)
  mat.onBeforeCompile=shader=>{
+  shader.uniforms.frost=frost
   Object.assign(shader.uniforms,stoneMaps(chart),earthUniforms(),trodden,roads.uniforms,{firepit:{value:firepit}})
   shader.vertexShader='attribute vec2 surface; attribute vec4 groundA,groundB;\n'+varying+shader.vertexShader.replace('#include <begin_vertex>',`
    #include <begin_vertex>
@@ -51,7 +54,7 @@ function shoreMaterial(chart,firepit,roads){
    grid=vec3(local.x+mod(modelMatrix[3].x,${period}.),bank.y,local.z+mod(modelMatrix[3].z,${period}.));
    bankNormal=normal;
    strata=surface;landA=groundA;landB=groundB;`)
-  shader.fragmentShader=varying+geology+earthGLSL+jointGLSL+treadGLSL+'uniform sampler2D roadbed; uniform vec2 roadCentre; uniform vec4 firepit;\n'+shader.fragmentShader
+  shader.fragmentShader=varying+geology+earthGLSL+jointGLSL+treadGLSL+'uniform vec4 frost; uniform sampler2D roadbed; uniform vec2 roadCentre; uniform vec4 firepit;\n'+shader.fragmentShader
    .replace('#include <color_fragment>',`
     vec3 landN=normalize(bankNormal),p=bank;
     // The bed is only known by its distance from shore, which leaves a crease
@@ -227,6 +230,13 @@ function shoreMaterial(chart,firepit,roads){
     // The lake too, though clearer. A swimmer looks through less of it.
     float drowned=max(0.,-p.y)*uncut*smoothstep(-.05,.5,cameraPosition.y)*(1.-min(1.,sunk*30.));
     soilC*=exp(-min(drowned,4.)*vec3(.5,.62,1.25));
+    #ifdef KW_FROST
+     float drift=clamp(.42+needles.r*.31+mid.g*.37-way*(.13+.38*cart.y),.0,1.);
+     float snowCover=smoothstep(.33,.82,landN.y)*smoothstep(-.02,.15,p.y)*smoothstep(.01,.74,frost.z*drift);
+     soilC*=mix(vec3(1.),vec3(1.16,.86,.64),max(frost.x,frost.y));
+     soilC*=mix(vec3(1.),vec3(.93,1.25,.76),frost.w);
+     soilC=mix(soilC,vec3(.74,.8,.89)*(.81+.28*drift),snowCover);
+    #endif
     diffuseColor.rgb*=soilC*(1.-damp*.5)*strata.y*(.8+.42*mid.g);`)
    .replace('#include <normal_fragment_begin>',`#include <normal_fragment_begin>
     normal=normalize(mat3(viewMatrix)*normalize(landN+soilN*(1.05-.8*away)));`)

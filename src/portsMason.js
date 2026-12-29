@@ -1,3 +1,4 @@
+import {snowOn} from './seasonView.js'
 import {seated} from './seats.js'
 import * as T from 'three'
 import {skin} from './surfaces.js'
@@ -121,6 +122,10 @@ export function pigments(){
   `)
   shader.fragmentShader=shader.fragmentShader.replace('#include <normal_fragment_begin>','#include <normal_fragment_begin>\n#ifdef DOUBLE_SIDED\nnormal*=faceDirection;\n#endif')
  }
+ palette.boardwood=palette.oak.clone()
+ palette.boardwood.name='Port · dock boards'
+ palette.boardwood.onBeforeCompile=palette.oak.onBeforeCompile
+ for(const key of ['slate','pave','boardwood'])snowOn(palette[key],false,key)
  return {palette,clock}
 }
 
@@ -145,6 +150,7 @@ class Batch{
   const a=new T.InterleavedBuffer(this.vertices.subarray(0,this.count*11),11)
   for(const [attr,offset,size]of [['position',0,3],['normal',3,3],['uv',6,2],['color',8,3]])
    g.setAttribute(attr,new T.InterleavedBufferAttribute(a,size,offset))
+  if(this.heat)g.setAttribute('snowCoord',new T.Float32BufferAttribute(this.heat,2))
   const indices=this.indices.subarray(0,this.used)
   g.setIndex(new T.BufferAttribute(this.count<65535?new Uint16Array(indices):indices,1))
   g.boundingBox=new T.Box3(new T.Vector3(this.minX,this.minY,this.minZ),new T.Vector3(this.maxX,this.maxY,this.maxZ))
@@ -152,7 +158,7 @@ class Batch{
   return g
  }
 }
-const tile={brick:2.6,stone:4.7,marble:4.7,oak:2.8,bark:1,slate:3.7,pave:4.3,canvas:2.5,lime:4,pane:1,lit:1}
+const tile={brick:2.6,stone:4.7,marble:4.7,oak:2.8,boardwood:2.8,bark:1,slate:3.7,pave:4.3,canvas:2.5,lime:4,pane:1,lit:1}
 export class Mason{
  constructor(batches={},fx={},x=0,y=0,z=0,a=0,goods=[]){
   Object.assign(this,{batches,fx,x,y,z,a,goods,c:cos(a),s:sin(a)})
@@ -230,6 +236,12 @@ export class Mason{
    data[j++]=X;data[j++]=Y;data[j++]=Z
    data[j++]=uv?uv[i*2]:i===0||i===3?0:!d&&i===2?w/2:w
    data[j++]=uv?uv[i*2+1]:i<2?0:h
+   if(m==='slate'||m==='boardwood'){
+    const points=g.heat??=[]
+    if(m==='boardwood')points.push(p[0],p[2])
+    else if(this.flue)points.push(p[0]-this.flue[0],p[2]-this.flue[1])
+    else points.push(12,12)
+   }
    const v=i<2?shade:1
    data[j++]=col.r*v;data[j++]=col.g*v;data[j++]=col.b*v
   }
@@ -278,6 +290,7 @@ export class Mason{
   data[j+3]=n[0]*this.c+n[2]*this.s;data[j+4]=n[1];data[j+5]=n[2]*this.c-n[0]*this.s
   data[j+6]=u;data[j+7]=v
   data[j+8]=col.r*shade;data[j+9]=col.g*shade;data[j+10]=col.b*shade
+  if(m==='slate'||m==='boardwood')(g.heat??=[]).push(12,12)
   return g.count++
  }
  link(m,...at){

@@ -1,3 +1,4 @@
+import {exposure} from './seasonView.js'
 import * as T from 'three'
 import {field,groveCell,groveOrigin,spacing} from '../shared/grove.js'
 import {crownAngles,crownWidth,crownWidth as widthOf,crownMid,crownLean} from './crowns.js'
@@ -50,6 +51,7 @@ const vertex=common+/* glsl */`
  varying vec3 tint;
  varying vec2 high,ground;
  varying float coverage,seed;
+ uniform vec4 frost;
  #ifdef SCRUB
  const float pales[16]=${list(paleness)};
  varying vec3 tuft;
@@ -95,6 +97,14 @@ const vertex=common+/* glsl */`
   }
   #else
   tint=vec3(kind.z*1.4)*mix(vec3(1.07,.98,.9),vec3(.92,1.03,1.02),kind.w);
+  #ifdef KW_FROST
+   float tree=mod(form,4.);
+   if(tree==1.||tree==2.){
+    coverage*=1.-.96*frost.y;
+    tint*=mix(vec3(1.),tree==1.?vec3(4.3,1.15,.31):vec3(4.7,.47,.38),frost.x);
+    tint*=vec3(1.+.24*frost.w,1.+.4*frost.w,1.);
+   }
+  #endif
   #endif
   vec4 mvPosition=vec4(mat3(viewMatrix)*world,1.);
   vViewPosition=-mvPosition.xyz;
@@ -115,6 +125,7 @@ const fragment=/* glsl */`
  varying vec3 tint;
  varying vec2 high,ground;
  varying float coverage,seed;
+ uniform vec4 frost;
  #ifdef SCRUB
  varying vec3 tuft;
  // x: how much blade there is here, y: how far up it.
@@ -147,7 +158,13 @@ const fragment=/* glsl */`
   #ifdef SCRUB
   paint=blades?vec3(.5+.75*tuft.y):vec3(dot(paint,vec3(.3,.6,.1)));
   #endif
+  #ifndef SCRUB
+   paint.rg+=vec2(-.88,.63)*max(0.,paint.r-.69*paint.g);
+  #endif
   paint*=tint;
+  #ifdef KW_FROST
+   paint=mix(paint,vec3(.61,.71,.82)*dot(paint,vec3(.6,1.45,.5)),frost.z);
+  #endif
   vec3 n=mix(texture2D(faceMap,crownUV.xy).rgb,texture2D(faceMap,crownUV.xz).rgb,between)*2.-1.;
   vec3 N=normalize(across*n.x+upward*n.y+toward*n.z);
   #ifdef SCRUB
@@ -347,6 +364,7 @@ export function forestAloft(scene,chart,quality,detail,mid){
  const crowns=new T.ShaderMaterial({name:'Crowns from above',lights:true,fog:true,side:T.DoubleSide,
   uniforms:{...T.UniformsUtils.clone({...T.UniformsLib.lights,...T.UniformsLib.fog}),...cloudUniforms,aloft,crownMap,faceMap},
   vertexShader:vertex,fragmentShader:fragment})
+ crowns.uniforms.frost=exposure(crowns)
  const shadows=new T.ShaderMaterial({name:'Shadows of crowns',side:T.DoubleSide,depthWrite:false,
   blending:T.CustomBlending,blendEquation:T.AddEquation,blendSrc:T.ZeroFactor,blendDst:T.SrcColorFactor,
   blendSrcAlpha:T.ZeroFactor,blendDstAlpha:T.OneFactor,

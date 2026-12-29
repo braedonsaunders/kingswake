@@ -1,3 +1,4 @@
+import {exposure} from './seasonView.js'
 import * as T from 'three'
 import {field,groveCell,reserved,seedAt,spacing} from '../shared/grove.js'
 import {shelter,movingAir,stipple} from './woodlandWind.js'
@@ -13,6 +14,7 @@ const vertex=/* glsl */`
  #include <fog_pars_vertex>
  #include <logdepthbuf_pars_vertex>
  attribute vec4 stand;
+ uniform vec4 frost;
  attribute vec4 portrait;
  varying vec2 leafUV;
  varying vec3 pigment;
@@ -94,9 +96,18 @@ const vertex=/* glsl */`
    }
   #endif
   pigment=light*.3183*portrait.w*mix(vec3(.46,.55,.61),vec3(1.31,1.34,1.17),y);
+  #ifdef KW_FROST
+   float species=mod(portrait.x,4.);
+   if(species==1.||species==2.){
+    pigment*=mix(vec3(1.),species==1.?vec3(4.3,1.15,.31):vec3(4.7,.47,.38),frost.x);
+    pigment*=vec3(1.+.24*frost.w,1.+.4*frost.w,1.);
+    coverage*=1.-.98*frost.y;
+   }else pigment*=vec3(1.+.5*frost.z,1.+.17*frost.z,1.+.72*frost.z);
+  #endif
  }`
 const fragment=/* glsl */`
  uniform sampler2D sheet;
+ uniform vec4 frost;
  varying vec2 leafUV;
  varying vec3 pigment;
  varying float coverage;
@@ -110,6 +121,13 @@ const fragment=/* glsl */`
   vec2 dx=dFdx(leafUV*vec2(4096.,3072.)),dy=dFdy(leafUV*vec2(4096.,3072.));
   float lod=.5*log2(max(1.,max(dot(dx,dx),dot(dy,dy))));
   if(texel.a*(1.+.2*lod)<.42||coverage<1.&&stipple(gl_FragCoord.xy,seed)>=coverage)discard;
+  float turning=max(0.,texel.r-.69*texel.g);
+  texel.rg+=vec2(-.88,.63)*turning;
+  #ifdef KW_FROST
+   float leafLight=dot(texel.rgb,vec3(.38,.51,.11));
+   texel.rgb=mix(texel.rgb,leafLight*vec3(.84,1.48,.36),min(1.,frost.w*2.7));
+   texel.rgb=mix(texel.rgb,leafLight*vec3(.64,1.08,.88)+.24*smoothstep(.095,.32,leafLight),frost.z);
+  #endif
   gl_FragColor=vec4(texel.rgb*pigment,1.);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
@@ -117,13 +135,15 @@ const fragment=/* glsl */`
  }`
 
 function material(map,limits,aloft,group,clock){
- return new T.ShaderMaterial({
+ const m=new T.ShaderMaterial({
   name:group?'Forest skyline':'Tree portraits',
   uniforms:{...T.UniformsUtils.clone({...T.UniformsLib.lights,...T.UniformsLib.fog}),
    ...movingAir(clock),sheet:{value:map},limits:{value:limits},aloft:{value:aloft}},
   lights:true,fog:true,side:T.DoubleSide,
   defines:group?{GROVE:1}:{},vertexShader:vertex,fragmentShader:fragment
  })
+ m.uniforms.frost=exposure(m)
+ return m
 }
 function batch(tile,mat,values,props,low,high,margin){
  if(!values.length)return
@@ -195,7 +215,10 @@ function mark(n,values,props,offshore=false){
  n.tone=.78+.36*field(n.x*.17,n.z*.13)
  n.shift=Math.sin(n.angle*2)*3
  values.push(n.x,n.y,n.z,n.height*1.14)
- props.push(n.form+(offshore?8:0),n.height*(.84+.05*Math.sin(n.angle*3))*(n.angle<3.14?-1:1),n.angle,n.tone)
+ // Slots 5 and 6 were photographed in autumn. Start from the green
+ // birch and maple. Their individual fall colours are applied above.
+ const green=n.form===5||n.form===6?n.form-4:n.form
+ props.push(green+(offshore?8:0),n.height*(.84+.05*Math.sin(n.angle*3))*(n.angle<3.14?-1:1),n.angle,n.tone)
 }
 
 export function horizon(chart,map,detail,quality,clock){

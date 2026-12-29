@@ -1,3 +1,4 @@
+import {snowOn} from './seasonView.js'
 import {edgeSlot, lift, paints} from '../shared/joinery.js';
 import * as T from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
@@ -757,7 +758,15 @@ export function panelModel(slot,part,tint='sound',raised=false){
     else if(slot==='roof')roofPanel(s,part);
     else if(slot==='floor')floorPanel(s,part.kind);
     else if(slot==='trim')trimPanel(s);
-    panelLibrary.set(key,s.finish('deck'));
+    const panel=s.finish('deck');
+    if(slot==='roof'||part.kind==='trestle'||part.kind==='deck')panel.traverse(m=>{
+      if(!m.isMesh)return;
+      const original=m.material;
+      m.material=original.clone();
+      m.material.onBeforeCompile=original.onBeforeCompile;
+      snowOn(m.material);
+    });
+    panelLibrary.set(key,panel);
   }
   const model=panelLibrary.get(key).clone();
   model.name=part.kind;

@@ -171,7 +171,9 @@ export function house(b,p,l,stage){
    const z=f*(d/2+.096)
    if(!hip)b.face(timber?'oak':'lime',paint,[-f*(w/2+.37),h,z],[f*(w/2+.37),h,z],[0,h+rise,z])
   }
+  if(!warehouse)b.flue=[chimneyX,chimneyZ]
   roof(b,h,w,d,rise,col,hip)
+  delete b.flue
   if(warehouse)harborMark(b,l,h+rise-.52)
   else{
    b.box('stone',granite,chimneyX,h+.13,chimneyZ,.94,rise*.95+1.15,.95)

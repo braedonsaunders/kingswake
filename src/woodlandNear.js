@@ -1,3 +1,4 @@
+import {weathering,foliage,naked} from './seasonView.js'
 import * as T from 'three'
 import {canopyBuffer,trimTree} from './canopy.js'
 import {bedding,leafFall} from './woodlandLitter.js'
@@ -265,7 +266,7 @@ export function nearTrees(root,chart,map,clock,quality,reach){
   }
  }
  function across(x,z,stands,excluded,revision,felled){
-  const key=revision+'/'+stands.revision,l=Math.hypot(look.x,look.z)||1,ax=look.x/l,az=look.z/l
+  const key=revision+'/'+stands.revision+'/'+weathering.revision,l=Math.hypot(look.x,look.z)||1,ax=look.x/l,az=look.z/l
   if(key===seenAt&&(x-ox)**2+(z-oz)**2<20&&ax*hx+az*hz>.93)return
   seenAt=key;ox=x;oz=z;hx=ax;hz=az;stamp++
   wide.begin()
@@ -283,7 +284,7 @@ export function nearTrees(root,chart,map,clock,quality,reach){
     bole(n.pose,n.tone,n.tone,n.tone,n.prune)
     // No shadow falls this far out, so the leaves carry their own.
     const k=n.tone*.8
-    crown(n.pose,k*(1+.28*amber),k*(1+.13*amber),k*(1-.19*amber),n.prune)
+    foliage(crown,n,k,amber)
    }
   }
   wide.end()
@@ -342,11 +343,11 @@ export function nearTrees(root,chart,map,clock,quality,reach){
     // What is behind one's back only throws its shade, and so does the plain
     // model of a tree that is looked at in the fine one.
     const fine=distance<close*close,plain=models.levels[1][n.form]
-    if(rear||fine){plain[0].shade(n.pose,n.prune);plain[1].shade(n.pose,n.prune);if(rear)continue}
+    if(rear||fine){plain[0].shade(n.pose,n.prune);if(!naked(n))plain[1].shade(n.pose,n.prune);if(rear)continue}
     const [bole,crown]=fine?models.levels[0][n.form]:plain
     bole(n.pose,n.tone,n.tone,n.tone,n.prune)
     const amber=n.amber??=sin(n.angle*4)
-    crown(n.pose,n.tone*(1+.28*amber),n.tone*(1+.13*amber),n.tone*(1-.19*amber),n.prune)
+    foliage(crown,n,n.tone,amber)
    }
   }
   copsed(x,z,brush,ground)

@@ -134,7 +134,7 @@ export function shape(form,level){
  const r=streetRandom(13743+form*3341),own=kinds[form]
  // An elm is all fork and fountain. It has nothing to spare.
  const close=level===2,away=level===0&&!own?.vase
- const kind=own?.like??form%4,sheet=own?.sheet??form,pine=kind===0,spruce=kind===3,birch=!own&&kind===1||form===9,hardwood=birch||kind===2
+ const kind=own?.like??form%4,sheet=own?.sheet??(form===5||form===6?form-4:form),pine=kind===0,spruce=kind===3,birch=!own&&kind===1||form===9,hardwood=birch||kind===2
  const large=form>=4&&!own,fir=form===7,dead=form===13
  // What the next plainer model of this tree does with the same boughs.
  const further=level?level-1:null,awayNext=further===0&&!own?.vase,folds=further!==null&&!(level===1&&own?.vase)

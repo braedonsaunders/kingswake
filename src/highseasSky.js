@@ -1,3 +1,4 @@
+import {weathering} from './seasonView.js'
 import * as T from 'three'
 import {windAt} from '../shared/navy.js'
 import {airShader} from './atmosphere.js'
@@ -350,7 +351,7 @@ export function weather(scene,quality,renderer){
  Object.assign(u,{sunView:key.shadow,keyLight:key,fillLight:fill})
  scene.add(dome,key,key.target,fill)
  scene.fog=new T.FogExp2()
- const tint=new T.Color(),center=new T.Vector3()
+ const winterNoon=new T.Color(0xeaf5ff),tint=new T.Color(),center=new T.Vector3()
  const sun=u.sunDir.value,moon=u.moonDir.value,light=u.lightDir.value
  let world=-10
  function update(dt,camera,shared,helm){
@@ -359,23 +360,24 @@ export function weather(scene,quality,renderer){
   const elapsed=jump?0:(shared-world)*(1-exp(-8*dt))
   world=jump?shared:world+elapsed
   u.drift.value=world
-  // Use exactly the summer arc and epoch of the sheltered reach.
-  const seconds=(world+110)%2400,arc=seconds/1580*PI
+  // Hold solar noon fixed. Winter takes daylight equally from both ends.
+  const cold=weathering.cold,daylight=1580-720*cold,night=2400-daylight
+  const seconds=(world+2510-360*cold)%2400,arc=seconds/daylight*PI
   // Only the new arrival sees dawn, and nobody does at night: the weather
   // clears for them and the dark stays. The shared clock and the lake
   // simulation keep running. Turn into the live sky by the shorter arc.
   const clear=helm.arrival||0,dawn=helm.dark?0:clear
-  const angle=seconds<1580?Math.pow(Math.max(0,sin(arc)),.71)*1.16:-.74*sin((seconds-1580)/820*PI)
-  const altitude=lerp(angle,.32,dawn),bearingToSun=tau*(seconds-110)/2400
+  const angle=seconds<daylight?Math.pow(Math.max(0,sin(arc)),.71)*(1.16-.77*cold):-.74*sin((seconds-daylight)/night*PI)
+  const altitude=lerp(angle,.32,dawn),bearingToSun=tau*world/2400
   const azimuth=.151+bearingToSun-dawn*Math.atan2(sin(bearingToSun),cos(bearingToSun))
   sun.set(sin(azimuth)*cos(altitude),sin(altitude),-cos(azimuth)*cos(altitude))
-  const ma=-.44+tau*(seconds-1840)/2400
-  const mh=seconds<1580?-.75*sin(arc):.85*sin((seconds-1580)*PI/820)
+  const ma=-.44+tau*(seconds+360*cold-1840)/2400
+  const mh=seconds<daylight?-.75*sin(arc):.85*sin((seconds-daylight)*PI/night)
   moon.set(sin(ma)*cos(mh),sin(mh),-cos(ma)*cos(mh))
   const twilight=smoothstep(sun.y,-.22,.22)
   const day=u.day.value=smoothstep(sun.y,-.2,.31)
-  const gold=u.gold.value=smoothstep(sun.y,-.17,.11)*(1-smoothstep(sun.y,.35,.78))
-  const dusk=u.dusk.value=smoothstep(seconds,1050,1450)*(1-smoothstep(seconds,1580,1680))*gold
+  const gold=u.gold.value=smoothstep(sun.y,-.17,.11)*(1-smoothstep(sun.y,.35-.29*cold,.78-.6*cold))
+  const dusk=u.dusk.value=smoothstep(seconds,daylight*.665,daylight-130)*(1-smoothstep(seconds,daylight,daylight+100))*gold
   light.copy(moon).lerp(sun,twilight)
   light.y=Math.max(.2,light.y)
   light.normalize()
@@ -416,7 +418,7 @@ export function weather(scene,quality,renderer){
   u.aloft.value=smoothstep(camera.position.y,13,42)
   const shadow=shadeAt(u)
   const direct=u.lightLeak.value=(1-.62*shadow*(1-.9*u.aloft.value))*(1-.83*storm)*(1-.45*fog)*(1-.8*u.inside.value)
-  key.color.setHex(0xabcfff).lerp(tint.setHex(0xfff6df),twilight).lerp(tint.setHex(0xffb85f),gold)
+  key.color.setHex(0xabcfff).lerp(tint.setHex(0xfff6df).lerp(winterNoon,cold),twilight).lerp(tint.setHex(0xffb85f),gold)
   key.color.lerp(tint.setHex(0xff8649),dusk*.52)
   key.intensity=(.91*(1.-twilight)+smoothstep(sun.y,-.04,.36)*(3.68+1.35*gold))*direct
   u.radiance.value.copy(key.color).multiplyScalar(key.intensity*.55)

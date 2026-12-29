@@ -1,3 +1,4 @@
+import {snowOn} from './seasonView.js'
 import * as T from 'three'
 import {field,reserved,seedAt} from '../shared/grove.js'
 import {streetRandom} from '../shared/streets.js'
@@ -143,6 +144,7 @@ function fieldMaterial(map,clock,reach,sides,from=0,hashed=true,copse=0){
     '#include <normal_fragment_begin>\nnormal*=faceDirection;')
   }
  }
+ snowOn(base,true)
  return {base,depth}
 }
 

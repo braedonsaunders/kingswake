@@ -27,7 +27,7 @@ export function dateLine(w){
 const smooth=(x,a,b)=>{const t=Math.min(1,Math.max(0,(x-a)/(b-a)));return t*t*(3-2*t)}
 export function seasonAt(w){
  const d=dayOfYear(w),winter=d<72?d+yearDays:d
- const leaves=smooth(d,94,111)*(1-smooth(d,113,127))
+ const leaves=smooth(d,96,111)*(1-smooth(d,113,127))
  const bare=smooth(winter,112,128)*(1-smooth(winter,187,201))
  const snow=smooth(winter,122,139)*(1-smooth(winter,177,193))
  // The first and last thin ice is in sheltered bays. The open lake
