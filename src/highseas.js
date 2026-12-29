@@ -432,6 +432,10 @@ const fragment=shared+weatherGLSL+harbourGLSL+rigGLSL+echoGLSL+foamGLSL+chuteGLS
   foam=max(foam,.2*trail.r*(.56+.8*fine.r));
   vec3 bubbles=vec3(.47,.55,.56)*(.135+.865*day)*(1.-.42*storm)+radiance*sunlit*.196;
   colour=mix(colour,vec3(.06,.15,.14)*(.21+.79*day)*(1.-.6*storm),trail.r*.45);
+  // A heap of froth is never a sheet: it opens in holes and stands in little ridges.
+  float heap=smoothstep(.52,.95,foam)*(1.-smoothstep(120.,420.,range)),lace=fine.r*.6+cells.r*.4;
+  foam*=1.-heap*.62*smoothstep(.62,.3,lace);
+  bubbles*=1.-heap*(.3-.52*(fine.g*.65+cells.g*.35));
   // Thin froth lets the water through and is greyer than a heap of it.
   bubbles*=.62+.46*smoothstep(.12,.82,foam)*(.72+.42*fine.g);
   colour=mix(colour,bubbles,saturate(foam));
