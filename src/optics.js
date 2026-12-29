@@ -609,7 +609,7 @@ export function optics(renderer,camera,weather,quality){
    c=mix(each,mix(kept,vec3(curve(vec3(peak)).r),smoothstep(1.,14.,peak)),.38);
    c=mix(c*12.92,1.055*pow(max(c,vec3(0.)),vec3(1./2.4))-.055,vec3(greaterThan(c,vec3(.0031308))));
    float grain=kwDither(gl_FragCoord.xy*1.+17.*kwFrame)-.5;
-   c+=grain*(.0045+.012*(1.-kwDay)*(1.-smoothstep(.0,.35,lum)));
+   c+=grain*(.004+.0055*(1.-kwDay)*(1.-smoothstep(.0,.35,lum)));
    gl_FragColor=vec4(c,1.);
   }`,low?{EDGE_FILTER:1,LEVELS:3}:{LEVELS:6})
 
@@ -660,7 +660,7 @@ export function optics(renderer,camera,weather,quality){
  }
  const halton=(i,b)=>{let f=1,r=0;while(i>0){f/=b;r+=f*(i%b);i=Math.floor(i/b)}return r}
  const view=new T.Matrix4(),clipNow=new T.Matrix4(),clipWas=new T.Matrix4(),scratch=new T.Matrix4()
- const eyeWas=new T.Vector3(1e9,0,0)
+ const eyeWas=new T.Vector3(1e9,0,0),gone=new T.Vector3(),went=new T.Vector3();let wentIn=.016
  const vecTint=new T.Color()
  let turn=0,odd=0,W=0,H=0,w=0,h=0,stale=true,calls=0
  const near=[],shift=new T.Matrix4(),box=new T.Matrix4()
@@ -718,23 +718,27 @@ export function optics(renderer,camera,weather,quality){
   const w1=Math.max(1,Math.round(W*scale)),h1=Math.max(1,Math.round(H*scale))
   if(w1!==w||h1!==h){
    w=w1;h=h1
-   // Water reads the older of these before it is next drawn to. Allocate both
-   // at once, or its depth would keep the old size.
-   for(const t of world){t.setSize(w,h);renderer.initRenderTarget(t)}
    mixed.setSize(w,h)
    const a=Math.ceil(w/2),b=Math.ceil(h/2)
    lin.setSize(a,b)
    for(const t of shade)t.setSize(a,b)
    for(const t of air)t.setSize(Math.ceil(w/4),Math.ceil(h/4))
    drifts.setSize(Math.ceil(w/4),Math.ceil(h/4))
-   weather.echoReady.value=0
   }
+  // Each of the two takes the new size when its turn comes. The other is still
+  // the last picture, and is read as such: thrown away, every reflection and
+  // every glow behind a wall would blink whenever the size is changed.
   const front=world[odd],{x,y,z}=camera.position
+  if(front.width!==w||front.height!==h){front.setSize(w,h);renderer.initRenderTarget(front)}
   camera.updateMatrixWorld(true)
   // A teleport, a cut to another view or a swim through the surface shares
   // nothing with the last frame.
   const under=weather.submerged.value
-  if(eyeWas.distanceToSquared(camera.position)>25||calls!==under)stale=true
+  // Somebody flying fast goes just as far in a frame, but as far as the one
+  // before, and what they saw then is still good.
+  gone.copy(camera.position).sub(eyeWas);const jump=gone.distanceTo(went.multiplyScalar(dt/Math.max(.001,wentIn)))
+  if(jump>5+.6*went.length()||calls!==under)stale=true
+  if(stale)went.set(0,0,0);else went.copy(gone);wentIn=dt
   calls=under
   turn=(turn+1)%(scale<.75?24:12)
   const jx=low?0:halton(turn+1,2)-.5,jy=low?0:halton(turn+1,3)-.5

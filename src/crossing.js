@@ -6,6 +6,7 @@ import {lootOffer,lootModels} from './loot.js'
 import {trap,thrown} from '../shared/weapons.js'
 import {armedTool} from '../shared/arms.js'
 import {burden,pileDistance,carried,chestSize,nearby} from '../shared/goods.js'
+import {pocketLine} from './pocket.js'
 import {shore as empty} from '../shared/firstLight.js'
 import {behind as hidden,walled} from './sightline.js'
 import {silenced,hushed} from '../shared/manitou.js'
@@ -45,6 +46,7 @@ export async function crossing(g,view,api){
  const start=performance.now(),chart=realmLand(await loadAtlas(),g.earth)
  performance.measure('ship.atlas',{start})
  g.hold=view.hold
+ g.view=view
  const env=await province(view.renderer,chart,g,api)
  view.mount()
  g.scenery=env.scene
@@ -480,7 +482,7 @@ export async function crossing(g,view,api){
   write('quest',!story&&pin?.here?'<strong>'+pin.name+'</strong>Within a hundred metres of here. Watch the compass':story?'<strong>'+story.title+'</strong>'+story.text:pin?`<strong>${pin.name||plans[pin.kind].name} · ${distance(q,pin)<2000?Math.round(distance(q,pin))+' m':(distance(q,pin)/1000).toFixed(1)+' km'}</strong>${pin===g.lakePin?'Pinned in your lake book · J':pin.port?(v.encounters?.[pin.id]?.cleared?'Search the chest by the fire':'Approach with a weapon'):point.name+' · C to change waypoint'}`:`<strong>${name}</strong>${goal[1]}`)
   const home_=g.holds.here()
   write('bar',beltSlots(p))
-  write('goods',stock(carried(p))+(home_||g.players.length>1?`<span title="${home_?'Townspeople':'On the lake'}">${icon('people')}${home_?g.hearths[home_.id].folk.length:g.players.length}</span>`:''))
+  write('goods',pocketLine(w,p)+(home_||g.players.length>1?`<span title="${home_?'Townspeople':'On the lake'}">${icon('people')}${home_?g.hearths[home_.id].folk.length:g.players.length}</span>`:''))
   write('vitals',`<div class="stat">${icon('hp')}<div class="track"><i style="width:${p.hp}%"></i></div>${Math.floor(p.hp)}</div><div class="stat fare ${p.fed>w.time?'fed':p.food<25?'low':''}">${icon('food')}<div class="track"><i style="width:${p.food}%"></i></div>${p.fed>w.time?'Well fed':p.food<25?'Hungry':Math.ceil(p.food)}</div>`)
   const where=document.getElementById('coords'),fix=coords.lat.toFixed(4)+'° N &nbsp; '+(-coords.lon).toFixed(4)+'° W';if(where.kw!==fix)where.innerHTML=where.kw=fix
   write('keys',[['Tab','Journal'],['M','Map'],['J','Lake Book'],...(g.first.locked?[]:[['N',p.ship.active?'Ship':'Shipyard']]),['B','Build'],...(home_?[['G',home_.name]]:[]),['K','Fish'],['T','Spyglass'],...(p.keeps?.includes('lute')?[['U','Lute']]:[])].filter(([k])=>home_&&(k==='B'||k==='G')||g.hush.fresh(k)).map(([k,t])=>'<span><kbd>'+k+'</kbd> '+t+'</span>').join(''))

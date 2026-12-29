@@ -8,6 +8,8 @@ import {holdStage} from './hold.js'
 import {lend} from './easel.js'
 import {patience} from './late.js'
 import {zoom} from './zoom.js'
+import {graphics} from './gpu.js'
+import {pictureSize,strongChip} from './pictureSize.js'
 
 // The one canvas, and what is held in front of it.
 export function viewport(game){
@@ -23,8 +25,15 @@ export function viewport(game){
  renderer.localClippingEnabled=true
  // The picture resolves at up to two pixels per point. The world inside it
  // draws at a fraction of that, set by frameScale.
+ // A television has more than eight million of them. A chip that can keep up gets
+ // to fill it from the start, any other as soon as it has shown that it can.
+ const full=8300000,strong=strongChip(graphics().name)
+ let pixels=options.quality==='high'||options.quality==='balanced'&&strong?full:options.quality==='low'?1300000:5200000
+ // Unless somebody has said what they want: then it is the screen, point for
+ // point, and the world is drawn with all of them or with the share they chose.
+ const chosen=()=>({full:1,75:.75,50:.5})[options.resolution]||0
  const resize=()=>{
-  const pixels=options.quality==='high'?8300000:options.quality==='low'?1300000:4400000
+  if(chosen()){renderer.setPixelRatio(devicePixelRatio);renderer.setSize(innerWidth,innerHeight);return}
   renderer.setPixelRatio(Math.min(devicePixelRatio,Math.sqrt(pixels/Math.max(1,innerWidth*innerHeight)),options.quality==='low'?1:2*zoom()))
   renderer.setSize(innerWidth,innerHeight)
  }
@@ -73,31 +82,25 @@ export function viewport(game){
  function mount(){
   if(!canvas.isConnected)document.querySelector('#game').replaceChildren(canvas)
  }
- return {renderer,canvas,hold,mount}
+ const native=()=>innerWidth*innerHeight*Math.min(devicePixelRatio,2*zoom())**2
+ return {renderer,canvas,hold,mount,strong,chosen,refit:resize,finer(){if(chosen()||options.quality==='low'||pixels>=full||native()<=pixels*1.02)return false;pixels=full;resize();return true}}
 }
 
-// Adjust only the world image. The resolve, reticle and text keep native
-// resolution. Use several seconds of frame timing to avoid resize thrash.
-// Start from about two million world pixels, whatever the screen.
-export function frameScale(quality){
- const start=()=>{
-  const have=innerWidth*innerHeight*Math.min(devicePixelRatio,2*zoom())**2
-  return quality==='low'?.8:Math.max(.5,Math.min(1,Math.sqrt((quality==='high'?3900000:2150000)/have)))
- }
- let top=start(),scale=top,slow=0,samples=0,frameTime=0,dwell=1.6,width=0
+// How finely the world itself is drawn. The resolve, the sight and the text keep
+// the sharpness of the screen. See pictureSize.js for how it is settled.
+export function frameScale(quality,view){
+ const size=()=>view.canvas.width*view.canvas.height
+ let have=size(),pick=pictureSize({have,quality,strong:view.strong}),native=innerWidth*innerHeight
  return (dt,mode)=>{
   if(import.meta.env?.VITE_DIAG&&globalThis.kwScale)return globalThis.kwScale
-  if(width!==innerWidth*innerHeight){width=innerWidth*innerHeight;scale=top=start()}
-  if(mode!=='play'&&mode!=='nav'||dt>.15||dt<.002||document.hidden)return scale
-  if(dwell>0){dwell-=dt;return scale}
-  frameTime+=dt;samples++
-  if(dt>.0225)slow++
-  if(frameTime<1.65&&!(frameTime>.81&&frameTime/samples>.04))return scale
-  const old=scale
-  if(slow>samples*.4)scale=Math.max(top*.6,scale-top*.12)
-  else if(slow<samples*.03&&frameTime/samples<.018)scale=Math.min(top,scale+top*.12)
-  dwell=old===scale?0:4.5
-  slow=samples=frameTime=0
-  return scale
+  // How fast it has been going lately, for the page that offers the choice.
+  if(dt<.5&&dt>.001&&(mode==='play'||mode==='nav'||mode==='fly'))view.pace=(view.pace||dt)+(dt-(view.pace||dt))*.03
+  if(view.chosen())return view.chosen()
+  if(have!==size()){have=size();const seen=innerWidth*innerHeight;pick=pictureSize({have,quality,strong:view.strong,from:seen===native?pick.pixels:0});native=seen}
+  if(mode!=='play'&&mode!=='nav'&&mode!=='fly'||dt>.15||dt<.002||document.hidden)return pick.scale
+  const now=pick.step(dt)
+  // Everything it was allowed, and still not working hard: the screen can have all its points.
+  if(pick.easy&&view.finer())have=0
+  return now
  }
 }

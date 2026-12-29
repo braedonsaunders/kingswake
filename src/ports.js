@@ -136,6 +136,9 @@ function settlement(scene,chart,port,quality){
 }
 
 export function makePorts(scene,chart,quality='balanced'){
+ // Who in this town is being spoken to. A talk about a task is named after the
+ // town as well: west.market.
+ const spoken=(g,port)=>{const who=g?.mode==='dialog'?String(g.talking||''):'';return who.startsWith(port.id+'.')?who.slice(port.id.length+1):who||null}
  const sites=new Map(),{palette,clock}=pigments()
  // Keep a constant light count. The street's lanterns are on the lamp map, the
  // same from any distance. This one is the inn's fire by day, when that is out.
@@ -242,7 +245,7 @@ export function makePorts(scene,chart,quality='balanced'){
     }
     site.shelter??=makeShelter(d);site.shelter.look(g.w?.time??t)
     if(g.w){
-     const now=g.w.time,held=site.held??={},with_=g.mode==='dialog'?g.talking:null
+     const now=g.w.time,held=site.held??={},with_=spoken(g,port)
      if(with_)held[with_]??=now
      for(const k in held)if(k!==with_){held[k]+=dt*1.6;if(held[k]>=now||now-held[k]>240)delete held[k]}
      attend(d,now,g.first?.step===0&&port.id==='west'?'market':'',held)
@@ -257,7 +260,7 @@ export function makePorts(scene,chart,quality='balanced'){
       person.group.removeFromParent();person.dispose()
       person=people[i]=actor(site,i,palette,next)
      }
-     person.animate(t,seen,g.mode==='dialog'?g.talking:null,g)
+     person.animate(t,seen,spoken(g,port),g)
     }
     if(people.length===count){
      const want=share*(g.options?.crowd??100)/100

@@ -36,7 +36,7 @@ export function makeAdmirers(scene,chart,g,palette,{send=()=>{},modal=()=>{},res
   const quill=f.finish(palette),plume=new T.Group();quill.position.set(-.03,-.13,-.02);plume.add(quill);plume.scale.setScalar(.72);plume.position.set(.083,.232,-.02);plume.rotation.set(.75,0,-.12);b.head.add(plume)
   const lamp=new T.Group(),l=has('lantern')&&single('lantern');if(l){l.scale.setScalar(.62);l.position.y=-.34;lamp.add(l)}
   const glow=glowball(0xffb55f,.9);glow.position.y=-.2;glow.material.uniforms.power.value=.9;lamp.add(glow);lamp.visible=false;group.add(lamp)
-  const e={id:p.id,name:p.name,group,update,grasp,body,b,placard,plume,lamp,voice:new T.Vector3(),trail:[],x:0,y:0,z:0,yaw:0,speed:0,placed:false,seen:null,chat:g.clock+40,deck:[],mood:0,wave:0,state:''}
+  const e={id:p.id,name:p.name,group,update,grasp,body,b,placard,plume,lamp,voice:new T.Vector3(),trail:[],past:[],x:0,y:0,z:0,yaw:0,speed:0,placed:false,seen:null,chat:g.clock+40,deck:[],mood:0,wave:0,state:''}
   all.set(p.id,e);return e
  }
  function drop(e){e.group.removeFromParent();e.group.traverse(o=>{o.release?.()});e.body.skeleton.dispose();e.float?.removeFromParent();all.delete(e.id)}
@@ -70,11 +70,19 @@ export function makeAdmirers(scene,chart,g,palette,{send=()=>{},modal=()=>{},res
   let budget=e.speed*dt
   while(budget>1e-4&&e.trail.length&&hypot(at.x-e.x,at.z-e.z)>gap*.86){
    const to=e.trail[0],d=hypot(to.x-e.x,to.z-e.z)
-   if(d<.02){e.trail.shift();continue}
-   const s=min(d,budget);step(e,to,s/dt,dt,1e-3);budget-=s;if(s>=d-1e-3)e.trail.shift()
+   if(d<.02){e.past.push(e.trail.shift());continue}
+   const s=min(d,budget);step(e,to,s/dt,dt,1e-3);budget-=s;if(s>=d-1e-3){e.past.push(e.trail.shift());if(e.past.length>120)e.past.shift()}
    e.moved=e.speed
   }
   return true
+ }
+ // Off along the way they came, over ground that has been walked before.
+ function away(e,f,dt,chat,eye,camera){
+  if(chat){e.left=g.clock;return}
+  const d=hypot(e.x-eye.x,e.z-eye.z),dx=(e.x-eye.x)/(d||1),dz=(e.z-eye.z)/(d||1);camera.getWorldDirection(v)
+  const unseen=v.x*dx+v.z*dz<.35,to=e.past.at(-1)
+  if(!to||d>60||g.clock-(e.left??=g.clock)>14||unseen&&d>7){e.past.length=0;e.left=undefined;put(e,f);return}
+  if(step(e,to,4.6,dt,.12))e.past.pop()
  }
  // One look at the view, from right at the edge.
  function dunk(e,f,dt){
@@ -139,7 +147,11 @@ export function makeAdmirers(scene,chart,g,palette,{send=()=>{},modal=()=>{},res
    e.moved=0;e.go=undefined;e.face=undefined
    let here=true
    if(f.state==='wait'){
-    if(!e.placed||hypot(e.x-f.x,e.z-f.z)>12)put(e,f);else step(e,f,4.4,dt,.08)
+    const chat=g.parley?.on&&g.talking==='fan.fan'&&mine,far=hypot(e.x-f.x,e.z-f.z)
+    if(!e.placed)put(e,f)
+    // Sent home: hears it out, and goes back the way you both came until out of sight.
+    else if(far>12)away(e,f,dt,chat,eye,camera)
+    else if(!chat)step(e,f,4.4,dt,.08)
    }else if(f.state==='dunk'){here=e.placed&&dunk(e,f,dt)}
    else if(!at||mine&&g.p.flight){here=false;e.placed=false;e.trail.length=0}
    else here=follow(e,p,at,dt)
@@ -226,7 +238,8 @@ export function makeAdmirers(scene,chart,g,palette,{send=()=>{},modal=()=>{},res
    choices:last?[]:say.filter(s=>s[1]!==at).map(([say,op])=>({say,op}))}}},pick:c=>{
    const to=c.op
    if(to==='view'){send('fan',{op:'view',x:edge.x,z:edge.z,fx:edge.fx,fz:edge.fz});resume();return true}
-   if(['come','wait','home'].includes(to))send('fan',{op:to})
+   // They wait where they are standing, not where whoever asks is.
+   if(['come','wait','home'].includes(to))send('fan',to==='wait'?{op:to,x:e.x,z:e.z}:{op:to})
    talk(e,to);return true
   }})
  }

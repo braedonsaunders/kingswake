@@ -162,13 +162,15 @@ vec3 kwDome(vec3 d,float rough){
 }
 // Lamplight at a point: how much, and in w how far it leans on one direction.
 vec4 kwLampAt(vec2 p){
+ // Near and far are told apart by how far off the eye is, not by where the map
+ // happens to have been drawn, so that nothing changes when it is drawn again.
  vec2 u=(p-kw[6].xy)/${(lampSize*.5).toFixed(1)}+.5,rim=abs(u-.5);
- float edge=smoothstep(.45,.49,max(rim.x,rim.y));
+ float away=distance(p,cameraPosition.xz),edge=max(smoothstep(48.,66.,away),smoothstep(.47,.495,max(rim.x,rim.y)));
  vec4 a=vec4(0.);
  if(edge<1.)a=textureLod(kwLamps,vec2(u.x,clamp(u.y,.002,.998)*${(lampSize/lampRows).toFixed(6)}),0.)*(1.-edge);
  if(edge>0.){
   vec2 v=(p-kw[6].xy)/${(lampSize*2).toFixed(1)}+.5;rim=abs(v-.5);
-  a+=textureLod(kwLamps,vec2(v.x,(clamp(v.y,.002,.998)+1.)*${(lampSize/lampRows).toFixed(6)}),0.)*edge*(1.-smoothstep(.4,.49,max(rim.x,rim.y)));
+  a+=textureLod(kwLamps,vec2(v.x,(clamp(v.y,.002,.998)+1.)*${(lampSize/lampRows).toFixed(6)}),0.)*edge*(1.-max(smoothstep(225.,335.,away),smoothstep(.47,.495,max(rim.x,rim.y))));
  }
  return a;
 }

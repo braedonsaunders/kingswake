@@ -40,7 +40,9 @@ export function makeFarmFolk(root,chart,g,throng,h,others){
   loose();hens.update(dt,t,d)
   const e=g.walker,time=g.w.time,rain=(g.weather?.rain||0)>.42,shut=indoors(time)||rain
   for(const q of people){
-   const key=h.id+'.'+q.id,pos=farmAt(h,q.id,time,f)
+   // Whoever is spoken to on the way stops for it, and makes up the time after.
+   const key=h.id+'.'+q.id,held=g.talking===key&&g.mode==='dialog'&&q.seen;q.lag=held?(q.lag||0)+dt:max(0,(q.lag||0)-dt*.45)
+   const pos=farmAt(h,q.id,time-q.lag,f);if(held&&pos?.moving){pos.moving=false;pos.clip='idle'}
    q.inside=!pos||rain&&q.id!=='elder'
    if(d>118||q.inside||absent(g.w,key)){q.who.hide();q.seen=false;continue}
    const panic=reactionAt(g.w,key)
