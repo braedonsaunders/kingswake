@@ -220,6 +220,7 @@ const lower=(world,id)=>{world.w.province.enemies=world.w.province.enemies.filte
 const posts=[[0,-9.4,Y1],[3.9,12.4,Y1],[-3.9,2.4,Y1],[2.2,13.4,Y1],[-2.1,-16.4,Y0]],watchmen=['outrider','vanguard','outrider','captain']
 export function alarm(world,p,id,why){
  const {w}=world,b=page(w,id);if(b.alarm&&b.alarm.until>w.time){b.alarm.until=max(b.alarm.until,w.time+60);return}
+ delete b.passage
  const q=p.travel.deck;b.alarm={until:w.time+170,by:p.id,why};b.fear={at:w.time,x:round(q.x*10)/10,z:round(q.z*10)/10,y:q.y};delete b.held;b.angry=w.time+420;heave(world,id,120,why,p.id)
  const s=poseOf(world,id),many=b.white>w.time?0:(s.ship.round.id==='long'?4:3)-(b.wheel>w.time?1:0)
  const free_=posts.map(([x,z,y])=>[x,z,y,hypot(x-q.x,z-q.z)+abs(y-q.y)*4]).sort((a,b)=>b[3]-a[3]).filter(o=>o[3]>5)
@@ -267,7 +268,7 @@ function purse(world,p,a){
 // A sword out on a passenger deck. There is a moment to think better of it.
 function drawn(world,p,now){
  const d=deckOf(p),L=p.line??={};if(!armedTool(p.tool)){L.drawn=0;return}
- const b=page(world.w,d.id);if(b.alarm?.until>now)return
+ const b=page(world.w,d.id);if(b.passage||b.alarm?.until>now){L.drawn=0;return}
  if(!L.drawn){L.drawn=now;say(world,d.id,'steel',{by:p.id});return}
  if(now-L.drawn>5.5){L.drawn=0;alarm(world,p,d.id,'steel');wanted(world,p,1,'steamer')}
 }
@@ -295,7 +296,16 @@ export function steamAction(world,p,a){
   if(page(w,d.id).lost?.includes('captain'))return
   const c=crew.captain,b=page(w,d.id),now=w.time;if(!b.alarm||!armedTool(p.tool)&&b.alarm.by!==p.id||hypot(c.x-d.x,c.z-d.z)>3.6||abs(d.y-Y2)>1)return
   if(w.province.enemies.some(e=>e.group==='steam:'+d.id&&e.hp>0))return tell(world,p,'Not while the guards are up')
-  if(a.go===true){b.alarm.until=now-1;return say(world,d.id,'order',{by:p.id,go:true})}
+  if(a.go===true){
+   // The crew rig the spare paddle and resume the interrupted leg. A weapon
+   // already drawn during the takeover must not start the same alarm again.
+   b.alarm.until=now-1;b.passage=true
+   delete b.wheel;delete b.white;delete b.found
+   if(b.drive){delete b.drive.pilot;b.drive.returning=true}
+   if(b.at!=null)b.until=now
+   else delete b.until
+   return say(world,d.id,'order',{by:p.id,go:true})
+  }
   if((b.held||0)>=3)return say(world,d.id,'order',{by:p.id,no:true})
   b.held=(b.held||0)+1;b.alarm.until=max(b.alarm.until,now+180);b.until=max(b.until||0,b.alarm.until);return say(world,d.id,'order',{by:p.id})
  }
@@ -357,6 +367,7 @@ export function tickSteamers(world,dt=.1){
  for(const id in all){
   if(land.damageAtSea?.['s'+id]?.sunk!=null){lower(world,id);delete all[id];continue}
   const b=all[id],riders=[...world.active.values()].filter(p=>p.travel?.deck?.id===id)
+  if(b.passage&&(!riders.length||poseOf(world,id).port))delete b.passage
   if(b.lost){
    const s=poseOf(world,id)
    if(!s.port)b.leftPort=null
@@ -375,7 +386,7 @@ export function tickSteamers(world,dt=.1){
    if(!b.relief&&riders.length&&b.until-now<12&&b.alarm.until>now)b.until=now+12
    if(!riders.length&&!b.alarm.gone)b.alarm.gone=now
    if(riders.length)delete b.alarm.gone
-   if(now>b.alarm.until||b.alarm.gone&&now-b.alarm.gone>10){land.enemies=land.enemies.filter(e=>e.group!=='steam:'+id);delete b.alarm;delete b.held;if(b.fear)b.fear.end=now;b.until=max(b.relief||0,b.wheel>now?b.wheel:min(b.until||0,now+1));say(world,id,'calm',{to:poseOf(world,id).to})}
+   if(now>b.alarm.until||b.alarm.gone&&now-b.alarm.gone>10){land.enemies=land.enemies.filter(e=>e.group!=='steam:'+id);delete b.alarm;delete b.held;if(b.fear)b.fear.end=now;if(b.at!=null)b.until=max(b.relief||0,b.wheel>now?b.wheel:min(b.until||0,now+1));else delete b.until;say(world,id,'calm',{to:poseOf(world,id).to})}
   }
   if(b.fear&&(!b.alarm&&now-(b.fear.end??b.fear.at)>75))delete b.fear
   if(b.sent&&now>=b.sent.at){
@@ -386,7 +397,7 @@ export function tickSteamers(world,dt=.1){
   }
   if(b.at&&lagOf(b,now)===0&&now>b.until){delete b.at;delete b.until;delete b.lag}
   if(b.ahead&&lagOf(b,now)===0){delete b.ahead;delete b.from;delete b.rush}
-  if(!b.drive&&!b.lost&&!b.at&&!b.ahead&&!b.alarm&&!b.fear&&!b.found&&!b.sent&&!(b.mend>now)&&!(b.angry>now)&&!(b.hailed>now)&&!(b.seen>now-300)&&!(b.fell>now)&&b.box!==today(now)&&b.day!==today(now))delete all[id]
+  if(!b.passage&&!b.drive&&!b.lost&&!b.at&&!b.ahead&&!b.alarm&&!b.fear&&!b.found&&!b.sent&&!(b.mend>now)&&!(b.angry>now)&&!(b.hailed>now)&&!(b.seen>now-300)&&!(b.fell>now)&&b.box!==today(now)&&b.day!==today(now))delete all[id]
  }
  // Nobody stands on a deck that has gone.
  const lost=e=>e.deck&&!e.deck.hull&&!all[e.deck.id]?.alarm;if(land.enemies.some(lost))land.enemies=land.enemies.filter(e=>!lost(e))

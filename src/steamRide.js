@@ -119,7 +119,8 @@ export function makeSteamRide(g,{send,note,converse,modal,resume,dialog}){
   }
   if(!alarmed(d.id)&&!white){
    if(!(b?.fear&&g.p.line?.barred>now))return null
-   return {title:'The '+l.s.name+' is under way',text:(s.port?'She is at '+town(s.port):town(s.to)+' in '+soon(s.eta))+'. '+(own?own+' is tied alongside, on the port side':'You can go ashore there'),target:own?place(-6.4,plank.z,Y0):null}
+   const status=s.port?' is alongside':b?.drive?.returning?' is returning to the route':stopped(b,now)?' is stopped':Math.abs(s.speed)<.1?' is starting':' is under way'
+   return {title:'The '+l.s.name+status,text:(s.port?'She is at '+town(s.port):town(s.to)+' in '+soon(s.eta))+'. '+(own?own+' is tied alongside, on the port side':'You can go ashore there'),target:own?place(-6.4,plank.z,Y0):null}
   }
   const up=guardsUp(d.id),open=b?.box===today(now),purse=b?.day===today(now)?b.purse?.length||0:0
   const step=(done,text,at)=>({done,text,at}),steps=[
@@ -288,7 +289,7 @@ export function makeSteamRide(g,{send,note,converse,modal,resume,dialog}){
   if(m.op==='white'){if(close){blast(.7);blast(.5,.8)}if(l?.d<260)setTimeout(()=>sayAs('All right! All right! There are aunts aboard!','A deckhand','hand',3.4),1500);return}
   if(m.op==='calm'){
    if(close)blast(.9)
-   if(here){const own=g.p.ship?.tow===m.id;note('The '+name+' is under way again'+(m.to&&!l?.at.port?', for '+town(m.to):'')+(own?'  \u00b7  '+g.p.ship.name+' is tied alongside':''))}
+   if(here){const own=g.p.ship?.tow===m.id;note('The alarm on the '+name+' has ended'+(m.to&&!l?.at.port?'  ·  Next stop '+town(m.to):'')+(own?'  \u00b7  '+g.p.ship.name+' is tied alongside':''))}
    return
   }
   if(m.op==='missed'){if(me)note('Far behind you, a purser opens an empty box');return}

@@ -248,3 +248,33 @@ test('A slanting stick crosses both landings of every flight at walking pace',()
   }
  }
 })
+
+test('After a robbery the captain takes every size of tow to the next landing even with the sword still out',async()=>{
+ const {alarm,tickSteamers}=await import('../server/steamers.js'),{hulls,specs}=await import('../shared/navy.js')
+ const id='augusta'
+ for(const t of [640,2600,5100]){
+  const g=deck({t,sea:true}),{world,p}=g,w=world.w
+  assert.ok(!g.pose().port)
+  for(const key of Object.keys(hulls)){
+   w.time=t;w.province.steam={};p.ship.hull=key;p.ship.active=true;p.ship.hp=specs(p.ship).hp;p.travel=null;p.line={};p.gold=50
+   g.close();g.board()
+   p.tool='sword';alarm(world,p,id,'box')
+   w.province.enemies=[];w.time+=30;tickSteamers(world)
+   const b=w.province.steam[id],from=g.pose()
+   if(key==='packet')Object.assign(b,{wheel:t+580,white:t+580,until:t+580})
+   Object.assign(p.travel.deck,{x:0,z:-7.6,y:7.5})
+   g.act({type:'steam',op:'order',go:true})
+   for(let i=0;i<300;i++){w.time+=.1;tickSteamers(world)}
+   const next=g.pose()
+   assert.ok(!b.alarm&&Math.hypot(next.x-from.x,next.z-from.z)>40,key+' '+t)
+   const q=toShip(next,p.ship.x,p.ship.z)
+   assert.ok(Math.abs(q.x+8.1+specs(p.ship).B/2)<.01&&Math.abs(q.z-6)<.01)
+   for(let i=0;i<600&&!g.pose().port;i++){w.time+=5;tickSteamers(world)}
+   w.time+=6;tickSteamers(world)
+   assert.equal(g.pose().port,from.to)
+   Object.assign(p.travel.deck,{x:5.75,z:plank.z,y:Y0})
+   g.act({type:'steam',op:'leave',how:'plank'})
+   assert.ok(!p.travel.deck&&!p.ship.tow&&p.district===from.to)
+  }
+ }
+})
