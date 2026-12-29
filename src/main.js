@@ -153,7 +153,7 @@ function converse(site,mark,node){
  menuPage='talk'
  g.talking=site.id+'.'+mark.id
  const near=g.walker&&g.parley.face(mark.face||dweller(g.talking))
- modal(t.name,`${near?`<div class="pl"><section class="pl-said"><div class="pl-who"><strong>${t.name.split(', ')[0]}</strong><small>${t.name.includes(', ')?t.name.slice(t.name.indexOf(', ')+2):(t.tale?'':t.title)||site.name}</small>${t.tale?`<small class="pl-tale">${t.tale}</small>`:''}</div>`:''}<div class="${near?'pl-line':'letter'} talk">${page.text}</div>${page.tail?`<p class="pl-gain">${page.tail}</p>`:''}${near?'</section>':''}<div class="${near?'pl-answers ':''}replies">${list.map(c=>`<button class="secondary" data-say="${c.i}" ${c.op?`data-to="${c.op}"`:''} ${affords(c,g.p)&&!c.why?'':'disabled'}><span>${c.say}${c.extra||c.why?`<span class="desc">${c.extra||''}${c.why?`<em>${c.why}</em>`:''}</span>`:''}</span>${c.cost?stock(c.cost,carried(g.p),true):''}</button>`).join('')}${page.end||!list.some(c=>c.leave)?`<button class="secondary leave" data-say="x" data-to="x">${page.leave||'Take your leave'}</button>`:''}</div>${near?'</div>':''}`,t.title||site.name)
+ modal(t.name,`${near?`<div class="pl"><section class="pl-said"><div class="pl-who"><strong>${t.name.split(', ')[0]}</strong><small>${t.name.includes(', ')?t.name.slice(t.name.indexOf(', ')+2):(t.tale?'':t.title)||site.name}</small>${t.tale?`<small class="pl-tale">${t.tale}</small>`:''}</div>`:''}<div class="${near?'pl-line':'letter'} talk">${page.text}</div>${page.tail?`<p class="pl-gain">${page.tail}</p>`:''}${near?'</section>':''}<div class="${near?'pl-answers ':''}replies">${list.map(c=>`<button class="secondary${c.step?' step':''}" ${c.step?'title="Goes on with the quest"':''} data-say="${c.i}" ${c.op?`data-to="${c.op}"`:''} ${affords(c,g.p)&&!c.why?'':'disabled'}><span>${c.say}${c.extra||c.why?`<span class="desc">${c.extra||''}${c.why?`<em>${c.why}</em>`:''}</span>`:''}</span>${c.cost?stock(c.cost,carried(g.p),true):''}</button>`).join('')}${page.end||!list.some(c=>c.leave)?`<button class="secondary leave" data-say="x" data-to="x">${page.leave||'Take your leave'}</button>`:''}</div>${near?'</div>':''}`,t.title||site.name)
  $('dialog').classList.toggle('parley',!!near);if(!node)$('dialog').classList.add('fresh')
  $('dialog').firstChild.classList.add('talk-panel')
  $('dialog').querySelector('.talk').dataset.line=page.line||page.text
@@ -1222,7 +1222,7 @@ function frame(ms){
   if(g.mode==='dialog'&&menuPage==='pack')safe('pack',()=>g.inventory.render(g.clock))
   if(ms-lastHUD>48){safe('hud',hud);lastHUD=ms}
  }
- if(view&&!curtain&&!g.opening.active){safe('places',()=>g.places.update());safe('oddments',()=>g.odd.update(dt));safe('ferry',()=>g.ferry.update());safe('steam',()=>g.steam.update(dt));safe('youngsters',()=>g.youngsters.update(dt));safe('magpies',()=>g.magpies.update())}
+ if(view&&!curtain&&!g.opening.active){safe('places',()=>g.places.update());safe('oddments',()=>g.odd.update(dt));safe('ferry',()=>g.ferry.update());safe('steam',()=>g.steam.update(dt));safe('youngsters',()=>g.youngsters.update(dt));safe('strangers',()=>g.strangers.update());safe('magpies',()=>g.magpies.update())}
  if(view&&(!curtain||g.opening.active))safe('dogs',()=>g.dogs.update(dt))
  // Nobody is robbed or sunk while they read. With friends aboard the lake only
  // waits once everybody has a page open.

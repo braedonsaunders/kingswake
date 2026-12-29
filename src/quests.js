@@ -323,7 +323,7 @@ export function createQuests(g,api){
   const face=one?one.actor:who&&npc>=0?g.towns?.person(spot.port,npc)?.actor:null
   api.converse({id:spot.port,name:spot.area},{id:spot.role||'trail',face,
    talk:{name:who?who.name+', '+who.title.toLowerCase():one?.name||page.task,title:story.title,tale:story.title,nodes:{first:{text:page.text,leave:record?'Take your leave':'Not today',
-    choices:[...page.choices.map((c,i)=>({say:c.label,line:i,why:requirement(g.w,{...player(),tool:who?'hands':g.p.tool},entry,c),extra:offer(c)})),...(more?[{say:spot.role==='market'?'Buy or sell goods':'Something else',more:1}]:[])]}}},
+    choices:[...page.choices.map((c,i)=>({say:c.label,line:i,step:true,why:requirement(g.w,{...player(),tool:who?'hands':g.p.tool},entry,c),extra:offer(c)})),...(more?[{say:spot.role==='market'?'Buy or sell goods':'Something else',more:1}]:[])]}}},
    leave:()=>{if(!record)later.add(id)},
    pick:c=>{if(c.more){more();return true}if(c.line===undefined)return;choose(entry,c.line,more,face);return true}})
  }

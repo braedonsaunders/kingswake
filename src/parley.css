@@ -34,6 +34,9 @@
 #dialog.parley .pl-answers button{position:relative;width:100%;margin:0;padding:11px 16px 11px 46px;text-align:left;justify-content:flex-start;border:0;border-left:2px solid transparent;background:linear-gradient(90deg,#0c1b1fb8,#0c1b1f3d);font:400 clamp(17px,1.2vw,20px)/1.35 var(--body,Lora,serif);letter-spacing:0;text-transform:none;color:#ece6d3;display:flex;align-items:center;gap:10px;transition:background .16s,border-color .16s,padding .16s;box-shadow:none;clip-path:none}
 #dialog.parley .pl-answers button:before{counter-increment:n;content:counter(n);position:absolute;left:14px;top:12px;width:20px;height:20px;font:500 13px/19px var(--small);text-align:center;color:#d8b06a;border:1px solid #d8b06a66;border-radius:3px;inset-block-end:auto;transform:none;background:none}
 #dialog.parley .pl-answers button:after{display:none}
+/* What goes on with the quest, set apart from passing the time. */
+#dialog.parley .pl-answers button.step{border-left-color:#d8b06a8c}
+#dialog.parley .pl-answers button.step:after{display:block;content:'';flex:none;position:static;width:8px;height:8px;margin:0 5px;transform:rotate(45deg);background:var(--gold);border:0;opacity:1;box-shadow:0 0 0 3px #d8b06a2e}
 /* The pointer turns up wherever it was let go. It chooses nothing till it moves. */
 #dialog.parley:not(.fresh) .pl-answers button:hover:not(:disabled),#dialog.parley .pl-answers button:is(:focus-visible,.pad-at):not(:disabled){background:linear-gradient(90deg,#6b4522e0,#6b45222e);border-left-color:var(--gold);padding-left:52px;color:#fff6df;outline:0}
 #dialog.parley .pl-answers button:disabled{opacity:.5}
