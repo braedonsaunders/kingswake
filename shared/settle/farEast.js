@@ -255,10 +255,10 @@ export default [
     ],
     reward:{gold:16,pemmican:2},after:'Tight as a fiddle string. Tell Baptiste next time you see him that I’m docking his pie ration for making a traveller do it.',changes:{prop:'chute-mended'}},
    {id:'portage-landing.trout-sprint',giver:'henri',title:'The Portage Relay',kind:'race',
-    offer:'Think you’ve got wind in your chest? In eighty-two I ran the height-of-land carry from this landing down to the La Vase shore before a kettle could boil twice. Beat five minutes to the east shore marker and I’ll hand over my silver purse.',
+    offer:'Think you’ve got wind in your chest? In eighty-two I crossed the south bay from this landing and ran the ridge carry before a kettle could boil twice. Beat five minutes to the south ridge marker and I’ll hand over my silver purse.',
     ask:'Take Henri’s portage wager',
     steps:[
-     {do:'reach',x:37950,z:-480,r:35,within:320,log:'Reach the La Vase portage shore within 320 seconds.'}
+     {do:'reach',x:40600,z:-7100,r:45,within:300,log:'Reach the south Trout Lake portage ridge marker within 300 seconds.'}
     ],
     reward:{gold:20,oatcakes:2},after:'Ha! Still breathing, too! Don’t tell Lucette I paid out twenty gold on a footrace, she’ll hide my boots till October.'}
   ]
@@ -770,10 +770,10 @@ export default [
     ],
     reward:{gold:26,venison:2,oatcakes:2},after:'The calves can graze in peace again. Hamish even waited till six o’clock sharp to ring the bell this morning.'},
    {id:'clover-hollow.cream-run',giver:'hamish',title:'Before the Milk Sours',kind:'wager',
-    offer:'Tomas Koval’s ice barge clears Callander wharf before the sun turns sweet cream to buttermilk, and my spring-wagon wheel just split a felloe. Take two chilled cans north to Callander Ice Wharf in under nine minutes and I’ll pay double the creamery cartage.',
+    offer:'Tomas Koval’s ice barge clears Callander wharf before the sun turns sweet cream to buttermilk, and my spring-wagon wheel just split a felloe. Take two chilled cans north to Callander Ice Wharf in under eleven minutes and I’ll pay double the creamery cartage.',
     ask:'Run the sweet cream to Callander Ice Wharf',
     steps:[
-     {do:'reach',x:37010,z:3780,r:45,within:540,log:'Reach Callander Ice Wharf within nine minutes before the cream warms.'},
+     {do:'reach',x:37010,z:3780,r:45,within:660,log:'Reach Callander Ice Wharf within eleven minutes before the cream warms.'},
      {do:'carry',parcel:'two cans of sweet cream',to:'callander-ice-wharf.tomas',text:'Tomas Koval lifts a lid, smells the cold cream, and grins. "Still colder than the bay! Hamish’s cows beat the summer sun again. Tell him the cans come back on the morning timber wagon."',log:'Delivered the two cans of sweet cream to Tomas Koval at Callander Ice Wharf.'}
     ],
     reward:{gold:22,oatcakes:2},after:'Made the barge with the cream still sweet! Even Fiona couldn’t find fault with that time.'}
