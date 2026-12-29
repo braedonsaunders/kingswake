@@ -4,7 +4,7 @@ import {holdAt,manages} from './stores.js'
 const {sin,cos,PI,min,max,atan2}=Math
 export const ours=(v,p)=>v.berths?.filter(s=>s.owner===p.id)||[]
 export const controlsPier=(v,p,b)=>manages(holdAt(v,b.x,b.z),p)
-export const berthKey=s=>s.waiting||s.eta?s.id:s.port
+export const berthKey=s=>s.waiting||s.eta?s.id:s.second&&s.port==='west'?'west.second':s.port
 export const berthSize=s=>s.L<=16?'Small':s.L<=26?'Medium':'Large'
 export const floatable=(chart,q,h)=>{
  if(!(chart.height(q.x,q.z)<=-draught(h)))return false

@@ -584,7 +584,7 @@ export function survey(chart,port,bare=false){
  const slip=boats.filter(b=>abs(b.x)<5.5&&b.z>tip-7&&!b.front).sort((a,b)=>a.side-b.side)[0]||null
  if(slip)boats.splice(boats.indexOf(slip),1)
  // And the whole of its other side for ships. See pierside in shared/harbours.js.
- for(let i=boats.length;i--;){const b=boats[i];if(!b.front&&b.side===1&&abs(b.x-5.13)<.3)boats.splice(i,1)}
+ for(let i=boats.length;i--;){const b=boats[i];if(!b.front&&b.side===1&&(abs(b.x-5.13)<.3||id==='west'&&piers.some(p=>p.x>0&&abs(b.x-p.x-p.w/2-1.33)<.3)))boats.splice(i,1)}
  // Add the fences last so neither the survey seed nor existing addresses move.
  const pens=[]
  if(!bare)for(const [kind,x,z,platform] of yards[id]||[]){

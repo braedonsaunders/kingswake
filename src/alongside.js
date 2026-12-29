@@ -40,8 +40,8 @@ export function makeAlongside(scene,chart,g){
   const {D,h}=at
   hemp??=yard().hemp;const rope=new T.InstancedMesh(strand,hemp,2*bends);rope.castShadow=true;rope.frustumCulled=false;rope.instanceMatrix.setUsage(T.DynamicDrawUsage);root.add(rope)
   // The nearest post beyond each end of her.
-  const big=D.piers.filter(p=>!p.x),posts=big.flatMap(p=>moorings(p).map(t=>({z:p.front-t,y:p.y+.42+(p.end-p.y)*(t-.26)/p.d})))
-  const lines=[-1,1].map(e=>{const u=e*.8,z=at.lz+e*(h.L/2+1.2),p=posts.reduce((a,b)=>abs(a.z-z)<abs(b.z-z)?a:b),w=D.world(3.8-.23,p.z);return {from:new T.Vector3(-f.width(u)*.97,f.sheer(u)+f.wall(u)*.55,u*f.half),to:new T.Vector3(w.x,p.y,w.z)}})
+  const big=D.piers.filter(p=>p.x===at.centre),posts=big.flatMap(p=>moorings(p).map(t=>({z:p.front-t,y:p.y+.42+(p.end-p.y)*(t-.26)/p.d})))
+  const lines=[-1,1].map(e=>{const u=e*.8,z=at.lz+e*(h.L/2+1.2),p=posts.reduce((a,b)=>abs(a.z-z)<abs(b.z-z)?a:b),w=D.world(at.rim-.23,p.z);return {from:new T.Vector3(-f.width(u)*.97,f.sheer(u)+f.wall(u)*.55,u*f.half),to:new T.Vector3(w.x,p.y,w.z)}})
   scene.add(root);return {...rig,rope,lines}
  }
  function ladder(s){
@@ -56,7 +56,7 @@ export function makeAlongside(scene,chart,g){
   }
   const root=b.finish(holdPalette());scene.add(root);return {root}
  }
- const key=(id,s)=>id+':'+s.port+':'+s.hull+(s.waiting?':ladder':'')
+ const key=(id,s)=>id+':'+s.port+':'+s.hull+(s.second?':second':'')+(s.waiting?':ladder':'')
  return {
   begin(){for(const o of shown.values())o.seen=false},
   // model: her root, already where the water has put it this frame.

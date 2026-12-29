@@ -16,12 +16,12 @@ export function gangway(chart,v,s){
  if(!s||s.active||s.eta||s.hp<=0||v?.damageAtSea?.['m'+s.id]?.sunk!=null)return null
  let cache=plans.get(chart)
  if(!cache)plans.set(chart,cache=new Map())
- const key=(s.waiting?'ladder.'+s.id:s.port)+' '+s.hull,old=cache.get(key)
+ const key=(s.waiting?'ladder.'+s.id:s.port)+' '+s.hull+(s.second?' second':''),old=cache.get(key)
  if(old&&old.x===s.x&&old.z===s.z&&old.yaw===s.yaw)return old
  const port=chart.ports.find(o=>o.id===s.port)||harbour(v,s.port)
  if(!port)return null
  const at=!s.waiting&&!port.own&&pierside(chart,port,s),plan=hullPlan(s.hull),f=form(s.hull)
- const own=!s.waiting&&port.own,foot=own?{...jettyEnd(own,0,1.5),y:own.y}:at?{...at.D.world(2.25,at.foot),y:at.gate.y}:null
+ const own=!s.waiting&&port.own,foot=own?{...jettyEnd(own,0,1.5),y:own.y}:at?{...at.D.world(at.walk,at.foot),y:at.gate.y}:null
  const o=foot&&local(s,foot),side=o?Math.sign(o.x):-1,z=o?.z||0,t=z/f.half
  const rail=f.width(t)-.12,high=f.sheer(t)+f.wall(t)+.05
  // The nearest reachable patch inside this particular opening, clear of guns.

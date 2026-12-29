@@ -20,9 +20,23 @@ const dock=(world,s,port)=>{
  settled(s,mooring(port,s,world.atlas),port.id)
  delete s.waiting;delete s.rented
 }
+// Keep the same side on reconnect, including when the two captains
+// come back in the opposite order. Unsold, offline boats need no berth.
+export function westSlip(world,s,port){
+ if(port.id!=='west'||!world.atlas.source)return
+ const used=new Set()
+ for(const [p,o] of shipsOf(world)){
+  if(s===o||o.waiting||o.eta||unsold(p)&&!world.active.has(p.id))continue
+  if(!o.active&&o.port===port.id||o.pilotage?.port===port.id)used.add(!!o.second)
+ }
+ if(used.has(!!s.second)&&!used.has(!s.second)){
+  if(s.second)delete s.second
+  else s.second=true
+ }
+}
 export function vacant(world,s,port){
  for(const [p,o] of shipsOf(world)){
-  if(o===s||o===p.ship&&unsold(p))continue
+  if(o===s||o===p.ship&&unsold(p)&&!world.active.has(p.id)||port.id==='west'&&!!o.second!==!!s.second)continue
   if(o.destination===port.id||o.pilotage?.kind==='in'&&o.pilotage.port===port.id||!o.active&&!o.waiting&&!o.eta&&o.port===port.id)return false
  }
  return true
@@ -64,8 +78,8 @@ export function berths(world){
  const list=[]
  for(const [p,s] of shipsOf(world)){
   if(s===p.ship&&(world.active.has(p.id)||unsold(p)))continue
-  const {id,uid,x,z,yaw,port,fit,hull,hp,rig,crew,fire,speed,sail,canvas,heel,rudder,oars,trim,sway,turn,waiting,eta,name,mascot,rented,destination,active}=s
-  list.push({id,uid,x,z,yaw,port,fit,hull,hp,rig,crew,fire,speed,sail,canvas,heel,rudder,oars,trim,sway,turn,waiting,eta,name,mascot,rented,destination,active,owner:p.id})
+  const {id,uid,x,z,yaw,port,fit,hull,hp,rig,crew,fire,speed,sail,canvas,heel,rudder,oars,trim,sway,turn,waiting,eta,name,mascot,rented,destination,active,second}=s
+  list.push({id,uid,x,z,yaw,port,fit,hull,hp,rig,crew,fire,speed,sail,canvas,heel,rudder,oars,trim,sway,turn,waiting,eta,name,mascot,rented,destination,active,second,owner:p.id})
  }
  return list
 }
@@ -104,7 +118,10 @@ export function commission(world,p,d){
  const s=p.ship,port=portOf(world,s.port)
  const other=p.ships.find(o=>o.hull===d.hull)||build(p,d,port)
  if(d.name===s.name)d.name=other.name===s.name?hulls[d.hull].name:other.name
- const stored=changeShip(world,p,other)
+ const second=s.second,stored=changeShip(world,p,other)
+ if(second)s.second=true
+ else delete s.second
+ delete stored.second
  dock(world,s,port);park(world,p,stored,port)
 }
 export function prizeHull(world,p,e){

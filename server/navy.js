@@ -1,5 +1,5 @@
 import {fitsPier} from '../shared/flotilla.js'
-import {register,commissionError,commission,prizeHull,vacant} from './flotilla.js'
+import {register,commissionError,commission,prizeHull,vacant,westSlip} from './flotilla.js'
 import {seaShot,tickWrecks} from './marine.js'
 import {unsold,osricLine} from '../shared/firstLight.js'
 import {release,takeStation,stations,pace} from './stations.js'
@@ -73,7 +73,7 @@ export function joinNavy(world,p){
   pullUp(world,s,home)
   if(!p.travel||p.travel.aboard||p.travel.gang){p.travel=null;p.atYard=false}
  }
- if(!s.active&&!s.eta&&!s.waiting){const at=portOf(world,s.port);if(at)Object.assign(s,lie(world,at,s))}
+ if(!s.active&&!s.eta&&!s.waiting){const at=portOf(world,s.port);if(at){westSlip(world,s,at);Object.assign(s,lie(world,at,s))}}
 }
 function still(s){
  if(s.stations)for(const id of Object.values(s.stations))release(s,id)
@@ -137,6 +137,7 @@ function takeWheel(world,s,a){
 // Bring a ship to a pier without a voyage, a reward or a delivery.
 export function pullUp(world,s,port){
  if(s.eta)return
+ westSlip(world,s,port)
  delete s.rented;delete s.waiting
  still(s)
  Object.assign(s,{...lie(world,port,s),port:port.id,active:false,board:null,route:[],rev:(s.rev||0)+1})
@@ -206,7 +207,7 @@ function yard(world,p,a){
   Object.assign(s,{name,hull,fit})
   if(!other)supply(s)
   // A broader ship lies a little further off her own pier.
-  const at=portOf(world,s.port);if(at)Object.assign(s,lie(world,at,s))
+  const at=portOf(world,s.port);if(at){westSlip(world,s,at);Object.assign(s,lie(world,at,s))}
   msg(world,s,name+' ready for sea',other?'launch':'build')
  }else if(a.op==='exchange'){
   const stock=p.goods
@@ -242,7 +243,7 @@ function yard(world,p,a){
   const peers=combatants(world).filter(q=>q!==s),first=p.first?.s===1
   Object.assign(s,lie(world,port,s))
   const {plan,first:foe,late}=inTurn(world,s,port,(wait,foul)=>castOff(world.atlas,port,s,world.w.time,{still:first,wait,foul,taken:q=>peers.some(o=>range(o,q)<22)}))
-  if(first)plan.still=true
+  if(first&&plan)plan.still=true
   if(!plan){Object.assign(s,lie(world,port,s));return fail(coming(foe))}
   Object.assign(s,{port:port.id,active:true,x:plan.x,z:plan.z,yaw:plan.yaw,anchor:false,sail:0,canvas:0,
    speed:0,ambush:s.total+peace(s),grace:world.w.time+26,route:[],hitAt:0,pilotage:plan})
@@ -455,6 +456,7 @@ export function navyAction(world,p,a){
    if(range(s,port)>maxDock)return msg(world,s,'Approach within '+maxDock+' m of a harbour')
    if(Math.abs(s.speed)>13)return msg(world,s,'Take some way off her before docking')
    if(danger(world,s,240)&&!sheltered(world,s))return msg(world,s,'Nobody will take your lines with that behind you  ·  Sink it, board it or lose it')
+   westSlip(world,s,port)
    const {plan,first,late}=inTurn(world,s,port,(wait,foul)=>comeIn(world.atlas,port,s,now,{wait,foul}));if(!plan)return msg(world,s,coming(first));hold(s);s.anchor=false;s.pilotage=plan;s.route=[];s.grace=Math.max(s.grace||0,now+20)
    msg(world,s,'Coming in to '+port.name+(late?'  ·  '+giving(first):''),'bell-ship');break
   }
