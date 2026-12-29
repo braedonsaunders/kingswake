@@ -72,7 +72,9 @@ export function gunsight(scene,chart,wave){
      const d=range(from,to),high=loft(kind,d),reach=clear(from,to,y,high),hit=pick&&!far&&!wide&&reach===1
      good+=hit?1:0
      const c=far||wide||reach<1?never:hit?sure:ready
-     ribbon((t,v)=>{const u=t*reach;v.set(from.x+(to.x-from.x)*u,(y+4*high*u)*(1-u)+.12*u,from.z+(to.z-from.z)*u)},load<1?ready:c,{lit:load,rest:wait,beat:load>=1&&!far,alpha:1,width:.09,thin:.0024})
+     ribbon((t,v)=>{const u=t*reach;v.set(from.x+(to.x-from.x)*u,(y+4*high*u)*(1-u)+.12*u,from.z+(to.z-from.z)*u)},load<1?ready:c,{lit:load,rest:wait,beat:load>=1&&!far,
+      // Once they have gone off, look at the shot and not at the line of it.
+      alpha:load<1?.1+.6*load*load:1,width:.07,thin:.0019})
      const size=clamp(1+d*.011,1.3,3.6),x=from.x+(to.x-from.x)*reach,z=from.z+(to.z-from.z)*reach
      mark(x,z,size,load<1?wait:c,far||wide||reach<1?2:0)
     }

@@ -2,7 +2,7 @@ import {duties,dutyOf} from '../shared/stations.js'
 import {crowns} from '../shared/purse.js'
 import {distanceKm} from '../shared/realm.js'
 import {pad,cap,words} from './pad.js'
-import {spoils,hulls,kinds,fitKey,liveries,emblems,ammo,orders,orderInfo,clashTime,commands,tells,fittings,estimate,specs,range,travelCredit,gearNames,steamNames,loadTime,clamp} from '../shared/navy.js'
+import {spoils,hulls,kinds,fitKey,liveries,emblems,ammo,special,lockerRoom,missing,priceOf,refillCost,orders,orderInfo,clashTime,commands,tells,fittings,estimate,specs,range,travelCredit,gearNames,steamNames,loadTime,clamp} from '../shared/navy.js'
 import {degrees,depthAt,distanceLabel} from './navyChart.js'
 const icons={
  hp:'M16 27L5 16C-3 6 10 0 16 10 22 0 35 6 27 16Z',
@@ -36,7 +36,7 @@ function options(slot,table,s,d){
  const selected=slot==='hull'?d.hull:d.fit[slot]
  const rows=Object.entries(table).map(([id,v])=>{
   const owned=onboard(s,id,v),on=id===selected
-  const line=slot==='hull'?v.type+'<br>'+[v.L+' m',Math.round(v.speed*1.944)+' kn'+(v.steam?' steam':''),v.guns*2+' guns','cargo '+v.cargo].join(' &nbsp; · &nbsp; '):v.desc
+  const line=slot==='hull'?v.type+'<br>'+[v.L+' m',Math.round(v.speed*1.944)+' kn'+(v.steam?' steam':''),v.guns+(v.guns>1?' guns':' gun')+' a side','cargo '+v.cargo].join(' &nbsp; · &nbsp; '):v.desc
   return button('fit/'+slot+'/'+id,
    '<span class="nv-row"><b>'+v.name+'</b>'+(owned?'<small>'+(on?'◆':s.prizePart?.id===id?'Prize':'Owned')+'</small>':coin(v.cost))+'</span><span class="nv-summary">'+line+'</span>'+
    (s.prizePart?.id===id?'<small>Taken from '+esc(s.prizePart.from)+'</small>':'')+
@@ -47,6 +47,17 @@ function options(slot,table,s,d){
 }
 // Everything the yard can build, by what it is for.
 const fleet=(s,d)=>Object.entries(kinds).map(([k,name])=>'<h4>'+name+'</h4>'+options('hull',Object.fromEntries(Object.entries(hulls).filter(([,h])=>h.kind===k).sort((a,b)=>a[1].cost-b[1].cost)),s,d)).join('')
+// What is in the lockers, what fits, and what it costs to fill them.
+function lockers(s,stock){
+ const all=refillCost(s)
+ return '<h4 id="nv-part-shot">Shot lockers</h4><p>Round shot never runs out. The rest is counted in broadsides.</p>'+
+ special.map(k=>{
+  const have=s.mag[k]||0,room=lockerRoom(s,k),n=Math.min(ammo[k].lot,missing(s,k)),price=priceOf(k,n)
+  return button('shot/'+k,'<span class="nv-row"><b>'+icon(k)+ammo[k].name+'</b><small>'+have+' of '+room+'</small></span><span class="nv-summary">'+ammo[k].sold+'</span><span class="nv-row">'+gauge(have,room)+(n?'<small>+'+n+'</small>'+coin(price):'<small>Full</small>')+'</span>','nv-part nv-shot',!n||stock.gold<price)
+ }).join('')+
+ button('shot/all',all?'Fill every locker &nbsp; '+coin(all):'Every locker is full','nv-out',!all||stock.gold<1)+
+ button('refill',(s.refill?'◆':'◇')+' Fill them for me whenever I put in','nv-link')
+}
 function colors(d,s){
  const mine=([k])=>!spoils(k)||s?.owned.includes(k)
  return '<h4>Ship name</h4><input id="nv-name" value="'+esc(d.name)+'" autocomplete="off" aria-label="Ship name" maxlength="22">'+
@@ -78,8 +89,8 @@ export function launch(s,d,port,ports,lock,gold){
 }
 export function yardUI({s,d,tab,port,chart,ports=chart.ports,stock,pins,lock,friends=[]}){
  const h=specs(d)
- const list=tab==='hull'?fleet(s,d):tab==='paint'?colors(d,s):tab==='contract'?freight(s,chart,ports):
- ({rig:['rig','cloth'],gun:['battery','deck','stern'],deck:['frame','hold']}[tab]).map(slot=>options(slot,fittings[slot],s,d)).join('')
+ const list=(tab==='gun'?lockers(s,stock):'')+(tab==='hull'?fleet(s,d):tab==='paint'?colors(d,s):tab==='contract'?freight(s,chart,ports):
+ ({rig:['rig','cloth'],gun:['battery','deck','stern'],deck:['frame','hold']}[tab]).map(slot=>options(slot,fittings[slot],s,d)).join(''))
  const stats=[['Hull',h.hp,620],['Speed',Math.round(h.speed*1.944)+' kn',50],['Helm',h.turn.toFixed(0)+'°/s',52],['Broadside',h.guns*h.shot.dmg,250],['Hands',h.hands,38],['Cargo',h.cargo,44]]
  const at=ports.find(p=>p.id===port)||ports[0]
  return '<div class="nv-yard"><aside><header><div class="nv-row"><small>'+esc(at.name)+'</small>'+coin(crowns(stock.gold))+'</div><h2>'+icon('anchor')+(at.own?'Your own pier':'Shipyard')+'</h2></header>'+
@@ -87,7 +98,7 @@ export function yardUI({s,d,tab,port,chart,ports=chart.ports,stock,pins,lock,fri
  '<section>'+list+'</section><footer id="nv-invoice">'+invoice(s,d,stock)+'</footer></aside>'+
  '<div class="nv-preview"><div class="nv-inspect">'+button('camera/0','Profile')+button('camera/1','Deck')+button('camera/2','Stern')+button('pins',icon('wheel')+' Fittings',pins?'on':'')+'<span>'+(pad.on?cap('RS')+' Turn &nbsp; '+cap('LT')+cap('RT')+' Zoom':'Drag to turn &nbsp; · &nbsp; Scroll to zoom')+'</span></div>'+
  (pins?'<div id="nv-pins">'+Object.keys(pinTabs).map(k=>button('pin/'+k,'<i></i>'+labels[k],'nv-pin')).join('')+'</div>':'')+
- '<div class="nv-bill"><div><small>'+h.type+' &nbsp; / &nbsp; '+h.L+' m &nbsp; / &nbsp; '+h.guns*2+' guns</small><h2>'+h.name+'</h2><p>'+h.desc+'</p></div>'+
+ '<div class="nv-bill"><div><small>'+h.type+' &nbsp; / &nbsp; '+h.L+' m &nbsp; / &nbsp; '+h.guns+(h.guns>1?' guns':' gun')+' a side</small><h2>'+h.name+'</h2><p>'+h.desc+'</p></div>'+
  '<div class="nv-metrics">'+stats.map(([name,q,max])=>'<span>'+name+'<b>'+q+'</b>'+gauge(parseFloat(q),max)+'</span>').join('')+'</div>'+
  '<div class="nv-launch" id="nv-launch">'+launch(s,d,port,ports,lock,stock.gold)+'</div>'+(friends.length?'<div class="nv-friends">'+friends.map(q=>button('mate/'+q.id,icon('crew')+'<b>Sail with '+esc(q.name)+'</b><small>'+esc(q.ship)+' &nbsp; · &nbsp; one ship, two pairs of hands</small>')).join('')+'</div>':'')+'</div></div></div>'
 }
@@ -148,7 +159,7 @@ export const helmLine=({me,at,ask,asked,hand,away,job})=>(ask?'<button data-nav=
 export function guestUI(s,lead,at){
  const h=specs(s),who=esc(lead?.name||'Your friend')
  const stats=[['Hull',h.hp,620],['Speed',Math.round(h.speed*1.944)+' kn',50],['Helm',h.turn.toFixed(0)+'°/s',52],['Broadside',h.guns*h.shot.dmg,250],['Hands',h.hands,38],['Cargo',h.cargo,44]]
- return '<div class="nv-yard nv-guest"><div class="nv-preview"><div class="nv-inspect"></div><div class="nv-bill"><div><small>'+esc(at?.name||'')+' &nbsp; / &nbsp; '+h.type+' &nbsp; / &nbsp; '+h.guns*2+' guns</small><h2>'+esc(s.name)+'</h2><p>You sail with '+who+'. When '+who+' casts off you are aboard, wherever in town you have got to. You may take her out yourself, too.</p></div>'+
+ return '<div class="nv-yard nv-guest"><div class="nv-preview"><div class="nv-inspect"></div><div class="nv-bill"><div><small>'+esc(at?.name||'')+' &nbsp; / &nbsp; '+h.type+' &nbsp; / &nbsp; '+h.guns+(h.guns>1?' guns':' gun')+' a side</small><h2>'+esc(s.name)+'</h2><p>You sail with '+who+'. When '+who+' casts off you are aboard, wherever in town you have got to. You may take her out yourself, too.</p></div>'+
  '<div class="nv-metrics">'+stats.map(([name,q,max])=>'<span>'+name+'<b>'+q+'</b>'+gauge(parseFloat(q),max)+'</span>').join('')+'</div>'+
  '<div class="nv-launch">'+button('depart',key('Enter')+' Go aboard with '+who,'nv-gold')+button('ashore','Go ashore')+button('leave','Take your own ship')+'</div></div></div></div>'
 }

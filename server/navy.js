@@ -6,7 +6,7 @@ import {give as credit,pay as debit,reward as award,exchange,captain,prize as sp
 import {emptyGoods} from './goods.js'
 import {crowns} from '../shared/purse.js'
 import {
- ammo,boardable,grapple,clashTime,crossing,beach,bearing,clamp,damp,defaults,design,direction,drive,estimate,fittings,knownKey,loadTime,maxDock,muzzle,nearest,offset,orders,
+ ammo,special,missing,priceOf,boardable,grapple,clashTime,crossing,beach,bearing,clamp,damp,defaults,design,direction,drive,estimate,fittings,knownKey,loadTime,maxDock,muzzle,nearest,offset,orders,
  draught,channel,burst,loft,volley,pi,range,sailing,solution,specs,supply,tiedToPort,travelCredit,traverse,vessel,warpMax,wrap,beamOf
 } from '../shared/navy.js'
 import {distanceKm,isPort} from '../shared/realm.js'
@@ -162,8 +162,9 @@ function berth(world,s,port){
   reward+=s.bill.pay
   s.bill=null
  }
- credit(captain(world,s),{gold:reward})
- msg(world,s,(port.own?'Home  ·  ':fresh?'New port  ·  ':'Moored  ·  ')+port.name+(reward?'  ·  +'+crowns(reward):'  ·  Ship restored'),reward?'coin':'haul')
+ const owner=captain(world,s);credit(owner,{gold:reward})
+ const shot=s.refill&&buyShot(world,owner,s,'all')
+ msg(world,s,(port.own?'Home  ·  ':fresh?'New port  ·  ':'Moored  ·  ')+port.name+(reward?'  ·  +'+crowns(reward):'  ·  Ship restored')+(shot?.cost?'  ·  Lockers filled for '+crowns(shot.cost):''),reward?'coin':'haul')
 }
 function rescue(world,s,lost){
  const port=portOf(world,s.port)||closePort(world,s)
@@ -201,6 +202,13 @@ function yard(world,p,a){
   if(stock.wood<8||stock.ore<2)return fail('Requires 8 timber and 2 iron ore')
   exchange(p,{wood:8,ore:2},{gold:10})
   msg(world,s,'Timber and iron delivered  ·  +10 crowns','cargo')
+ }else if(a.op==='shot'&&(a.kind==='all'||special.includes(a.kind))){
+  if(!special.some(k=>(a.kind==='all'||a.kind===k)&&missing(s,k)))return fail('The lockers are full')
+  const {cost,text}=buyShot(world,p,s,a.kind)
+  if(!cost)return fail('Not enough crowns')
+  msg(world,s,text+'  ·  −'+crowns(cost),'cargo')
+ }else if(a.op==='refill'){
+  s.refill=!s.refill
  }else if(a.op==='charter'&&port&&!s.bill&&port.id!==s.port){
   const h=specs(s)
   if(loadOf(s.goods))return fail('Unload your goods before taking a freight charter.')
@@ -275,12 +283,31 @@ function clash(world,s,choice){
   b.stance=(b.stance+1+Math.floor(world.w.time*3)%2)%3
  }
 }
+// Shot out of somebody else's locker, as much as there is room for.
+function stow(s,add){
+ const got=special.map(k=>[k,Math.min(missing(s,k),add[k]||0)]).filter(([,n])=>n>0)
+ for(const [k,n] of got)s.mag[k]=(s.mag[k]||0)+n
+ return got.map(([k,n])=>'+'+n+' '+ammo[k].name.toLowerCase()).join(', ')
+}
+// One lot of a kind, or everything there is room and money for.
+function buyShot(world,p,s,kind){
+ let cost=0;const got={}
+ for(const k of special)while((kind==='all'||kind===k)&&missing(s,k)){
+  const n=Math.min(ammo[k].lot,missing(s,k)),price=priceOf(k,n)
+  if(p.gold-cost<price)break
+  cost+=price;s.mag[k]=(s.mag[k]||0)+n;got[k]=(got[k]||0)+n
+  if(kind!=='all')break
+ }
+ if(cost)debit(p,{gold:cost})
+ return {cost,text:Object.entries(got).map(([k,n])=>'+'+n+' '+ammo[k].name.toLowerCase()).join(', ')}
+}
 function loot(world,s){
  const f=world.w.fleet,q=nearest(s,f.wrecks)
  if(!q||range(s,q)>42)return msg(world,s,'Bring the wreck within 42 m')
  f.wrecks.splice(f.wrecks.indexOf(q),1)
  award(world,captain(world,s),{gold:q.pay,wood:4,ore:2});s.kits=Math.min(5,s.kits+1)
- msg(world,s,'Salvaged  ·  +'+q.pay+' crowns, 4 timber, 2 ore & repair kit','coin')
+ const shot=q.shot&&stow(s,{[q.shot]:3})
+ msg(world,s,'Salvaged  ·  +'+q.pay+' crowns, 4 timber, 2 ore & repair kit'+(shot?'  ·  '+shot:''),'coin')
 }
 export function canLand(world,p){
  return !!p.ship&&!danger(world,p.ship,300)&&beach(world.atlas,p.ship)
@@ -453,8 +480,9 @@ function mines(w,ships){
 function fire(world,s,bank,target,gunner){
  const deck=bank==='deck',npc=s.id<0,h=specs(s),f=world.w.fleet,now=world.w.time
  if(s.ready[bank]>now||s.brace>7||s.hp<=0)return
- const kind=deck?s.fit.deck:s.ammo
- if(!deck&&kind!=='round'&&!s.mag[kind])return msg(world,s,'Locker empty  ·  1 for round shot')
+ let kind=deck?s.fit.deck:s.ammo
+ // Nobody stands at an empty locker in a fight. There is always round shot.
+ if(!deck&&kind!=='round'&&!s.mag[kind]){msg(world,s,'No '+ammo[kind].name.toLowerCase()+(kind==='hot'?'':' shot')+' left  ·  Round shot loaded');s.ammo=kind='round'}
  const aim=volley(s,bank,target,h)
  if(Math.abs(aim.angle)>traverse(bank)+.45)return
  if(!deck&&kind!=='round')s.mag[kind]--
@@ -463,7 +491,7 @@ function fire(world,s,bank,target,gunner){
  s.ready[bank]=now+loadTime(s,bank,h)*(npc?1.5:(gunner&&s.stations?.[bank]===gunner ? .75 : 1))
  for(const {i,y,from,to} of aim.guns){
   const d=range(from,to),jitter=Math.sin(f.seq*8.42+i*2.71)
-  const yaw=bearing(from,to)+jitter*(npc?.034:deck?.002:kind==='grape'?.03:.007)
+  const yaw=bearing(from,to)+jitter*(npc?.04:deck?.002:kind==='grape'?.03:.007)
   const v=aim.weapon.v,travel=Math.max(.15,d/v)
   f.shots.push({id:s.id,gunner,n:++f.seq,bank,i,kind,...from,y,yaw,v,age:-i*.075,life:travel+.06,
    end:i?to:undefined,
@@ -479,7 +507,7 @@ export function defeat(w,e,killer,prize=false){
  const f=w.w.fleet,pay=7+specs(e).guns*3
  fx(w,e,prize?'prize':'sink')
  if(e.fat)spill(w,e,killer,prize)
- if(!prize)f.wrecks.push({x:e.x,z:e.z,id:e.id,until:w.w.time+210,pay})
+ if(!prize)f.wrecks.push({x:e.x,z:e.z,id:e.id,until:w.w.time+210,pay,shot:special[Math.abs(e.id)%special.length]})
  if(killer?.id>0){
   killer.victories++;killer.prizes+=Number(prize)
   const reward=prize?pay*2+8:6
@@ -487,6 +515,7 @@ export function defeat(w,e,killer,prize=false){
   let trophy=''
   if(prize){
    killer.crew=Math.min(specs(killer).hands,killer.crew+3)
+   const shot=stow(killer,Object.fromEntries(special.map(k=>[k,(e.mag?.[k]||0)+1])));if(shot)trophy='  ·  '+shot
    // An intact ship yields a working fitting. Repeated captures never
    // duplicate an owned part or charge again when it is installed.
    for(const slot of ['deck','battery','frame','rig','cloth']){
@@ -494,7 +523,7 @@ export function defeat(w,e,killer,prize=false){
     if(!item?.cost||killer.owned.includes(id))continue
     killer.owned.push(id)
     killer.prizePart={slot,id,from:e.name}
-    trophy='  ·  '+item.name
+    trophy='  ·  '+item.name+trophy
     break
    }
   }
@@ -508,7 +537,7 @@ function slate(w,s){
  const now=w.w.time;let q=tallies.get(s);if(!q||now-q.at>300)tallies.set(s,q={hull:{},crew:{},by:null,dealt:0,from:now,braced:0,shots:0});q.at=now;return q
 }
 const note=(q,k,part,n)=>{if(n>0)q[part][k]=(q[part][k]||0)+n}
-function hit(w,v,attacker,damage,kind,x=v.x,z=v.z){
+function hit(w,v,attacker,damage,kind,x=v.x,z=v.z,ball){
  const brace=v.brace>7?.38:1
  const n=Math.max(1,Math.round(damage*brace)),hands=v.crew
  v.hp-=n;v.hitAt=w.w.time;v.passage=false
@@ -524,7 +553,7 @@ function hit(w,v,attacker,damage,kind,x=v.x,z=v.z){
   const q=slate(w,v);note(q,kind==='rock'||kind==='ram'?kind:ammo[kind]?'guns':'bow','hull',n);note(q,kind==='grape'?'grape':'shot','crew',hands-v.crew)
   if(attacker?.id<0){q.shots++;if(brace<1)q.braced++;q.by={name:attacker.name,type:specs(attacker).type,guns:specs(attacker).guns,crew:attacker.crew}}
  }else if(attacker?.id>0)slate(w,attacker).dealt+=n
- fx(w,v,'hit',{x,z,damage:n,kindOf:kind})
+ fx(w,v,'hit',{x,z,damage:n,kindOf:kind,...ball&&{y:+ball.alt.toFixed(2)}})
  if(v.hp<=0&&v.id<0)defeat(w,v,attacker)
 }
 function ballistics(w,ships){
@@ -558,13 +587,13 @@ function ballistics(w,ships){
    if(b.id>0&&seaShot(w,b)){fx(w,b,'hit',{id:0,damage:b.dmg,kindOf:b.kind,by:b.id});return false}
    if(b.id>0&&struckSteamer(w,firer,b)){fx(w,b,'hit',{id:0,damage:b.dmg,kindOf:b.kind,by:b.id});return false}
    if(b.id>0&&struckRaid(w,firer,b)){fx(w,b,'hit',{id:0,damage:b.dmg,kindOf:b.kind,by:b.id});return false}
-   if(w.atlas.height(b.x,b.z)>0){fx(w,b,'splash');return false}
+   if(w.atlas.height(b.x,b.z)>0){fx(w,b,'splash',{kindOf:b.kind,land:1});return false}
    if(b.kind!=='pot'){
     for(const v of ships){
      if(v.hp<=0||v.id*b.id>=0||range(v,b)>21)continue
      const h=specs(v),a=bearing(v,b)-v.yaw,d=range(v,b)
      if(b.alt<h.H+2.4&&(d*Math.sin(a)/(h.B*.53+1.2))**2+(d*Math.cos(a)/(h.L*.52+1))**2<1){
-      hit(w,v,firer,b.dmg,b.kind,b.x,b.z);return false
+      hit(w,v,firer,b.dmg,b.kind,b.x,b.z,b);return false
      }
     }
    }
@@ -572,7 +601,7 @@ function ballistics(w,ships){
     if(b.kind==='pot'){
      for(const v of ships)if(v.id*b.id<0&&v.hp>0&&range(v,b)<14)hit(w,v,firer,b.dmg,'pot')
      fx(w,b,'burst')
-    }else{fx(w,b,'splash');if(b.id>0)shotAt(w,firer,b.x,b.z)}
+    }else{fx(w,b,'splash',{kindOf:b.kind});if(b.id>0)shotAt(w,firer,b.x,b.z)}
     return false
    }
   }

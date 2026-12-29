@@ -36,13 +36,16 @@ export function yard(){
  palette.gilt=new T.MeshStandardMaterial({vertexColors:true,name:'Ship · gilt',color:0xffffff,metalness:.55,roughness:.42})
  return stores=palette
 }
-function scarred(material,hurt,holed){
+function scarred(material,hurt,holed,shots){
  const m=material.clone()
  m.defines={...material.defines,...holed?{HOLED:1}:{}}
  m.onBeforeCompile=shader=>{
-  shader.uniforms.hurt=hurt
+  shader.uniforms.hurt=hurt;shader.uniforms.shots=shots
   shader.vertexShader='varying vec3 vShip;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvShip=position;')
   shader.fragmentShader=`uniform float hurt; varying vec3 vShip;
+   #ifdef HOLED
+   uniform vec4 shots[10];
+   #endif
    float char3(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
     vec4 a=fract(sin(vec4(dot(i,vec3(7.1,157.3,113.7)))+vec4(0.,157.3,113.7,271.))*43758.5);
     vec4 b=fract(sin(vec4(dot(i,vec3(7.1,157.3,113.7))+7.1)+vec4(0.,157.3,113.7,271.))*43758.5);
@@ -64,7 +67,20 @@ function scarred(material,hurt,holed){
       diffuseColor.rgb=mix(diffuseColor.rgb,raw,torn);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.006,.005,.005),gone);
      }
      #endif
-    }`)
+    }
+    #ifdef HOLED
+    // And the ones that were seen going in, where they went in, black round the
+    // edge with powder and still aglow for a moment if the shot was hot.
+    for(int i=0;i<10;i++){
+     vec4 q=shots[i];if(q.w==0.)continue;
+     vec3 o=q.xyz-vShip;if(abs(o.y)>1.5||abs(o.z)>1.5||q.x*vShip.x<0.)continue;
+     o.x=0.;o.z*=.8;float w=abs(q.w),jag=char3(vShip*vec3(8.,15.,6.)+q.w*9.)-.5,d=length(o)+jag*.2*w/.2;
+     vec3 raw=vec3(.66,.46,.27)*(.5+.8*char3(vShip*vec3(7.,46.,3.)));
+     diffuseColor.rgb*=1.-.6*(1.-smoothstep(w*1.6,w*5.,length(o)));
+     diffuseColor.rgb=mix(diffuseColor.rgb,raw,smoothstep(w*2.5,w*1.5,length(o*vec3(1.,1.35,.62))+jag*.3*w/.2));
+     diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.005,.004,.004),smoothstep(w*1.12,w*.88,d));
+    }
+    #endif`)
  }
  m.customProgramCacheKey=()=>'scarred'
  return m
@@ -1082,8 +1098,8 @@ function crewman(root,b,s,k){
 
 // --- The ship -------------------------------------------------------------------
 export function model(s,detail=true,lamps){
- const root=new T.Group(),k=lines(s),palette={...yard()},hurt={value:0},own=[]
- for(const name of ['hull','deck','oak'])own.push(palette[name]=scarred(palette[name],hurt,name==='hull'))
+ const root=new T.Group(),k=lines(s),palette={...yard()},hurt={value:0},shots={value:Array.from({length:10},()=>new T.Vector4())},own=[]
+ for(const name of ['hull','deck','oak'])own.push(palette[name]=scarred(palette[name],hurt,name==='hull',shots))
  // Candles behind the cabin glass once the light goes.
  const cabin=palette.cabin=glazing({name:'Ship · cabin',color:0x4a5658,emissive:0xff9a45,quarries:[3.3,2.9]})
  own.push(cabin)
@@ -1109,11 +1125,17 @@ export function model(s,detail=true,lamps){
  // Everything aboard moves with the hull, masts and all.
  const tallest=max(...k.masts.map(m=>m[1]))
  carry(root,max(k.B*1.3,tallest*.42)+.6,tallest+.8,k.L*.76+.8,-1)
- let pitch=0,roll=0,tears=0,pyre
+ let pitch=0,roll=0,tears=0,pyre,hole=0,blow=0,since=9,whole=true
  return {root,
   kick(bank,i,yaw){
    const g=guns.find(o=>o.bank===bank&&o.i===i)
    if(g){g.kick=1;g.aim=yaw+root.rotation.y}
+  },
+  // Struck from the side (x: -1 or 1) by so much, at y and z along her. She takes
+  // it over, comes back, and keeps the hole until somebody has mended her.
+  struck(x,y,z,force=1,size=0){
+   blow=clamp(blow*Math.exp(-since*2.4)*cos(since*7.5)+x*force*.05*(34/(16+k.mass))**.6,-.13,.13);since=0
+   if(size>0){shots.value[hole++%10].set(x,clamp(y,-.1,k.sheer(clamp(z/k.half,-1,1))+.35),clamp(z,-k.half*.92,k.half*.92),size);whole=false}
   },
   veil(k){
    if(!detail||abs(k-thin)<.004)return
@@ -1145,7 +1167,9 @@ export function model(s,detail=true,lamps){
    const calm=s.mascot==='wilson'?.58:1
    roll=damp(roll,s.heel*(.4+.6*calm)+calm*((right-left)*.46/k.B+.016*sin(t*1.47))+(abs(s.id)%2?1:-1)*(s.steady?.03:.1)*clamp((hurt.value-.55)/.45,0,1),5.6,dt)
    root.position.set(x,damp(root.position.y,(bow+stern+left+right)*.25+sin(t*1.87)*.031,5,dt),z)
-   root.rotation.set(pitch,-yaw,roll,'YXZ')
+   since+=dt;const shove=since<2.4?blow*Math.exp(-since*2.4)*cos(since*7.5):0
+   root.rotation.set(pitch,-yaw,roll+shove,'YXZ')
+   if(!whole&&s.hp>=k.hp){whole=true;for(const q of shots.value)q.w=0}
    if(lamp)lamp.intensity=(.94+.035*sin(t*12)+.027*cos(t*7))*(1-day*.96)*(22+k.L*1.5)
    if(glow){lamp.getWorldPosition(glow);lamps.move(glow.x,glow.y,glow.z,lamp.intensity,1)}
    sail(t,s,s.yard,helm,dt,worldTime);gear.update(s,t,dt);works?.update(s,t,dt,far);stow?.(s)

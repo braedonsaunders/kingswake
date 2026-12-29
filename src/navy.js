@@ -157,6 +157,8 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
    case 'apply':act('refit',{design:draft});return
    case 'reset':draft=design(s);paint();return
    case 'exchange':act('exchange');return
+   case 'shot':act('shot',{kind:k});sound('cargo');return
+   case 'refill':act('refill');return
    case 'charter':
     if(changed(s,draft))return note('Fit your changes or discard them before loading')
     departure=s.port;act('charter',{port:k});return
@@ -290,10 +292,12 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
   const near=q=>Math.abs(wrap(bearing(local,q)-viewYaw)),e=enemies().find(q=>q.id===locked)||enemies().filter(q=>near(q)<.3&&range(local,q)<460).sort((a,b)=>near(a)-near(b))[0]
   const yaw=e?bearing(local,e):viewYaw
   taught++
-  aim={source,yaw:viewYaw,wanted:yaw,range:e?range(local,e):120,zoom:1}
+  aim={source,yaw:viewYaw,wanted:yaw,range:e?range(local,e):120,zoom:1,close:1}
   drag=null;focus=null;nextHud=0
   ui.classList.add('nv-aim')
  }
+ // Bring the mark close, or let it go again.
+ function nearer(on=!aim?.near){if(aim){aim.near=on;pad.rumble(0,.18,40)}}
  function lower(){
   // Lowering the glass leaves the captain looking the same way.
   if(aim&&local){wantedAngle=angle=wrap(aim.yaw-local.yaw);manual=clock+4}
@@ -395,7 +399,7 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
   }
   if(e.code==='Enter'&&e.target.tagName==='BUTTON')return
   e.preventDefault()
-  if(!e.repeat){keys.add(e.code);press(e.code)}
+  if(!e.repeat){keys.add(e.code);if(aim&&e.code.startsWith('Shift'))nearer();else press(e.code)}
  }
  function startDrag(e){
   mouse=pointer(e)
@@ -430,7 +434,7 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
   if(aim){
    if(aim.source==='mouse'&&!(e.buttons&2)){lower();return}
    if(aim.source!=='pad'){
-    const scale=.0019*sensitivity*aim.zoom
+    const scale=.0019*sensitivity*aim.zoom*aim.close
     swivel(mx*scale,my*scale*2.6*flip)
    }
    return
@@ -470,7 +474,8 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
  }
  function wheel(e){
   if(aim){
-   aim.zoom=clamp(aim.zoom*Math.exp(e.deltaY*.001),.62,1.16)
+   // On past the end of the wheel's own reach is the close view.
+   if(e.deltaY<0&&aim.zoom<.64&&aim.near!==true)nearer(true);else if(e.deltaY>0&&aim.near)nearer(false);else aim.zoom=clamp(aim.zoom*Math.exp(e.deltaY*.001),.62,1.16)
    e.preventDefault();return
   }
   if(e.target.closest('aside,.nv-guide,.nv-wheel'))return
@@ -591,6 +596,7 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
   if(aim){
    if(across){const list=Object.keys(ammo);handle('ammo/'+list[(list.indexOf(ship().ammo)+across+list.length)%list.length])}
    const z=(pad.down(13)?1:0)-(pad.down(12)?1:0);if(z)aim.zoom=clamp(aim.zoom*Math.exp(z*dt*1.4),.62,1.16)
+   if(pad.hit(10))nearer()
   }else{
    if(across)press(across<0?'KeyM':'KeyR')
    for(const [i,code]of [[12,'KeyW'],[13,'KeyS']]){
@@ -601,7 +607,7 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
    }
   }
   if(!aim&&glass)g.scope.look(R.x*dt*1.5*quick,R.y*dt*flip*quick)
-  else if(aim)swivel(R.x*dt*1.9*aim.zoom*quick,R.y*flip*dt*2.8)
+  else if(aim)swivel(R.x*dt*1.9*aim.zoom*aim.close*quick,R.y*flip*dt*2.8*(.4+.6*aim.close))
   else if(R.d){locked=0;wantedAngle+=R.x*dt*2.5*quick;wantedTilt=clamp(wantedTilt+R.y*flip*dt*1.6,travel===1?(deck.pos?-1.35:-.5):.05,1.21);manual=clock+2.6}
   // Rowing takes a clear push. Nobody wants to row because they turned.
   // Forward and back are W and S. Only when there is no more sail to set, or none
@@ -621,7 +627,8 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
   const own=mine()
   const helm=own&&page==='helm'?clamp(val('KeyD')-val('KeyA')+(p.x||0),-1,1):0
   const oars=own&&page==='helm'?clamp(val('ArrowUp')-val('ArrowDown')+(p.oars||0),-1,1):0
-  burst=own&&page==='helm'&&!glass()&&!!(val('ShiftLeft')||val('ShiftRight')||pad.on&&pad.down(10))
+  // With a gun laid, the same finger brings the mark close instead.
+  burst=own&&page==='helm'&&!glass()&&!!(!aim&&(val('ShiftLeft')||val('ShiftRight'))||pad.on&&!aim&&pad.down(10))
   turning={helm,oars}
   const sig=helm+'/'+oars+'/'+burst
   if(deck.pos&&page==='helm'&&!aim&&!glass()&&!spokes.open){
@@ -746,6 +753,7 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
    if(aim.on===pick.id){aim.wanted+=wrap(a-aim.was);aim.range=clamp(aim.range+(d-aim.far),14,380)}
    aim.on=pick.id;aim.was=a;aim.far=d
   }else aim.on=0
+  aim.close=damp(aim.close??1,aim.near?.42:1,11,dt)
   aim.yaw+=wrap(aim.wanted-aim.yaw)*(1-Math.exp(-dt*26))
   if(aim.source==='post'){
    // Sight along the chosen carriage, with the rail just below the shot.
@@ -755,7 +763,7 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
    camera.position.copy(root.localToWorld(head));viewYaw=aim.yaw
    const pitch=Math.atan2(camera.position.y,aim.range)
    camera.rotation.set(-pitch+.026*punch,-viewYaw,s.heel*.12,'YXZ')
-   camera.fov=damp(camera.fov,clamp((g.options?.fov||72)*.8,46,66)*aim.zoom,14,dt)
+   camera.fov=damp(camera.fov,clamp((g.options?.fov||72)*.8,46,66)*aim.zoom*aim.close,14,dt)
    camera.near=.06;camera.updateProjectionMatrix();camera.updateMatrixWorld()
    return
   }
@@ -769,7 +777,7 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
   aim.pitch=damp(aim.pitch??pitch,pitch,20,dt)
   camera.position.set(from.x-Math.sin(yaw)*punch*.5,height+punch*.12,from.z+Math.cos(yaw)*punch*.5)
   camera.rotation.set(-aim.pitch+punch*.012,-yaw,s.heel*.12,'YXZ')
-  camera.fov=damp(camera.fov,clamp((g.options?.fov||72)*.74,46,62)*aim.zoom,12,dt)
+  camera.fov=damp(camera.fov,clamp((g.options?.fov||72)*.74,46,62)*aim.zoom*aim.close,12,dt)
   camera.updateProjectionMatrix();camera.updateMatrixWorld()
  }
  // While her own hands are bringing her off or in, the eye stands out on the
@@ -950,7 +958,7 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
   prudence(s,chart)
   const alert=aground?s.sail||s.oars?'Aground  ·  The hands are poling her off':'Aground  ·  Hold W to pole her off':s.speed>2&&chart.height(heading.x,heading.z)>-.8?'Shoals ahead  ·  Space to anchor':close?(tracked?'Tracking '+tracked.name+'  ·  T to release':foe.name+'  ·  T to track'):s.pilot?'Pilot steering  ·  P to cancel':''
   const escortPort=portByConvoy()
-  const tip=!mine()&&!aim&&!foe?clock-opened<14?pad.on?`${cap('LB')} ${cap('RB')} Broadsides &nbsp; Hold ${cap('LT')} Aim &nbsp; ${cap('Left')} Chart`:'Q E  Broadsides    ·    X  Bow gun    ·    Hold RMB  Aim    ·    K  Ask for the helm':'':aim?taught>4?'':(aim.source==='pad'?`${cap('RT')} Fire &nbsp; ${cap('Up')}${cap('Down')} Zoom &nbsp; ${cap('Left')}${cap('Right')} Shot &nbsp; Release ${cap('LT')} to lower`:'Click  Fire    ·    Scroll  Zoom    ·    Release '+(aim.source==='mouse'?'RMB':'G')+' to lower'):close?taught>3?'':pad.on?`Hold ${cap('LT')} to aim &nbsp; ${cap('LB')}${cap('RB')} Broadside &nbsp; ${cap('B')} Brace &nbsp; ${cap('Wheel')} Orders`:'Hold RMB or G to aim     ·     Q / E  Broadside     ·     Tab  Orders':escortPort?'The moth boats  ·  Escort to '+escortPort.name:clock-opened<9?pad.on?`${cap('LS')} Steer &nbsp; ${cap('Up')}${cap('Down')} Sail &nbsp; ${cap('A')} Anchor &nbsp; ${cap('Wheel')} Everything else`:'A D  Steer   ·   W S  Sail   ·   Hold Shift  All hands   ·   Space  Anchor':clock-opened<18?pad.on?`${cap('RS')} Look &nbsp; Hold ${cap('LT')} to aim &nbsp; ${cap('L3')} All hands`:'Mouse  Look   ·   Click  Fire that side   ·   Hold RMB  Aim   ·   N  Fast passage':near?'Space to anchor and dock':s.route.length&&!s.pilot?'P   Follow course':s.pilot&&!s.passage?'Shift   Fast passage':''
+  const tip=!mine()&&!aim&&!foe?clock-opened<14?pad.on?`${cap('LB')} ${cap('RB')} Broadsides &nbsp; Hold ${cap('LT')} Aim &nbsp; ${cap('Left')} Chart`:'Q E  Broadsides    ·    X  Bow gun    ·    Hold RMB  Aim    ·    K  Ask for the helm':'':aim?taught>4?'':(aim.source==='pad'?`${cap('RT')} Fire &nbsp; ${cap('L3')} Zoom &nbsp; ${cap('Left')}${cap('Right')} Shot &nbsp; Release ${cap('LT')} to lower`:'Click  Fire    ·    Shift  Zoom    ·    Release '+(aim.source==='mouse'?'RMB':'G')+' to lower'):close?taught>3?'':pad.on?`Hold ${cap('LT')} to aim &nbsp; ${cap('LB')}${cap('RB')} Broadside &nbsp; ${cap('B')} Brace &nbsp; ${cap('Wheel')} Orders`:'Hold RMB or G to aim     ·     Q / E  Broadside     ·     Tab  Orders':escortPort?'The moth boats  ·  Escort to '+escortPort.name:clock-opened<9?pad.on?`${cap('LS')} Steer &nbsp; ${cap('Up')}${cap('Down')} Sail &nbsp; ${cap('A')} Anchor &nbsp; ${cap('Wheel')} Everything else`:'A D  Steer   ·   W S  Sail   ·   Hold Shift  All hands   ·   Space  Anchor':clock-opened<18?pad.on?`${cap('RS')} Look &nbsp; Hold ${cap('LT')} to aim &nbsp; ${cap('L3')} All hands`:'Mouse  Look   ·   Click  Fire that side   ·   Hold RMB  Aim   ·   N  Fast passage':near?'Space to anchor and dock':s.route.length&&!s.pilot?'P   Follow course':s.pilot&&!s.passage?'Shift   Fast passage':''
   set('crew',crewLine(s))
   hudUI(set,s,depthAt(chart,s),g.w.time,flow,port,text,alert,focus.bank,tip,!!(close||aim||['left','right','deck'].some(k=>s.ready[k]>g.w.time)),g.p.waypoint||g.first?.sea(s)||g.lakePin,g.p.hp,!!deck.pos,deck.job)
   if(deck.pos){
@@ -1034,7 +1042,7 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
   }else if(was&&!deck.pos){lower();travel=0;wantedAngle=.2}
   if(page==='helm'&&local&&battery(deck.job)&&!aim){
    const yaw=local.yaw+(deck.job==='left'?-pi/2:deck.job==='right'?pi/2:0)
-   aim={source:'post',yaw,wanted:yaw,range:110,zoom:1};focus=null;ui.classList.add('nv-aim')
+   aim={source:'post',yaw,wanted:yaw,range:110,zoom:1,close:1};focus=null;ui.classList.add('nv-aim')
   }
   controls(dt)
   if(!enabled||suspended)return {...s,yard:true}
@@ -1074,7 +1082,7 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
   fx.group.visible=!yard
   if(yard||page!=='helm')guns.draw(cam,local,null,[],0,clock)
   const crewed=yard?[]:prizes(ships,local,dt)
-  const effects=yard?{labels:[],shake:0}:fx.update(dt,cam,local,clock,crewed.length?[...ships,...crewed]:ships)
+  const effects=yard?{labels:[],shake:0}:fx.update(dt,cam,local,clock,crewed.length?[...ships,...crewed]:ships,aim?.close)
   if(effects.shake>.001){
    const a=effects.shake*(aim?.16:travel===1?.56:1)
    cam.position.y+=Math.sin(clock*95)*a

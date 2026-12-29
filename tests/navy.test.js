@@ -4,8 +4,8 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {World} from '../server/world.js'
 import {loadAtlas} from '../server/atlas.js'
-import {canLand,initNavy,joinNavy,leaveNavy,navyAction,settle,tickNavy} from '../server/navy.js'
-import {design,estimate,range,draught,channel,plot,offset,vessel,specs,sailing,windAt,maxDock,boardable,hulls,liveries,muzzle,volley} from '../shared/navy.js'
+import {canLand,defeat,initNavy,joinNavy,leaveNavy,navyAction,settle,tickNavy} from '../server/navy.js'
+import {design,estimate,range,draught,channel,plot,offset,vessel,specs,sailing,windAt,maxDock,refillCost,boardable,hulls,liveries,muzzle,volley} from '../shared/navy.js'
 import {approach,depthAt} from '../src/navyChart.js'
 
 const pier={id:'west',x:0,z:0,yaw:0,name:'West'}
@@ -214,11 +214,11 @@ test('broadsides consume a volley, reload independently and sweep the moving hul
  act('fire',{bank:'top',target:e});act('fire',{bank:'left',target:e})
  act('fire',{bank:'right',target:{x:0,z:NaN}});assert.equal(f.shots.length,0)
  act('fire',{bank:'right',target:e});act('fire',{bank:'right',target:e})
- assert.equal(f.shots.length,specs(s).guns);assert.equal(s.mag.chain,3)
+ assert.equal(f.shots.length,specs(s).guns);assert.equal(s.mag.chain,11)
  assert.ok(s.sway<0&&s.heel>0)
- act('fire',{bank:'left'});assert.equal(s.mag.chain,2)
+ act('fire',{bank:'left'});assert.equal(s.mag.chain,10)
  assert.equal(e.rig,100)
- advance(w,12)
+ advance(w,8)
  assert.ok(e.rig<=34);assert.ok(e.hp<specs(e).hp)
  assert.equal(f.events.filter(q=>q.kind==='hit').length,2)
  assert.equal(s.hp,specs(s).hp)
@@ -233,7 +233,8 @@ test('cannonballs strike land, ordnance runs dry, friendly ships remain safe',()
  act('ammo',{ammo:'hot'});s.mag.hot=1
  act('fire',{bank:'right',target:e})
  advance(w,55);act('fire',{bank:'right',target:e})
- assert.equal(s.mag.hot,0);assert.equal(f.shots.length,0)
+ // The oven is cold, so she fires what she has.
+ assert.equal(s.mag.hot,0);assert.equal(s.ammo,'round');assert.ok(f.shots.length>0&&f.shots.every(b=>b.kind==='round'));f.shots=[]
  assert.equal(e.hp,specs(e).hp);assert.equal(friend.ship.hp,specs(friend.ship).hp)
  assert.equal(e.fire,0)
 })
@@ -550,4 +551,26 @@ test('the lookout marks shoals and the approach to a struck ship slows inside th
  assert.equal(s.spotted.ship,e.id);assert.ok(s.spotted.shoal.z< -94)
  s.yaw=Math.PI;advance(w,1);assert.ok(!s.approach)
  act(w,mate,'station',{job:'watch'});assert.ok(!s.spotted)
+})
+
+test('shot is counted, bought by the lot, filled on arrival and handed over with a prize',()=>{
+ const t=fixture(),{s,act,p,w}=t
+ assert.deepEqual(s.mag,{chain:12,grape:12,hot:9})
+ act('shot',{kind:'chain'});assert.equal(p.gold,28)
+ s.mag={chain:0,grape:12,hot:2}
+ act('shot',{kind:'round'});act('shot',{kind:'__proto__'});assert.equal(p.gold,28)
+ act('shot',{kind:'chain'});assert.equal(s.mag.chain,4);assert.equal(p.gold,25)
+ assert.equal(refillCost(s),6+9)
+ act('shot',{kind:'all'});assert.deepEqual(s.mag,{chain:12,grape:12,hot:9});assert.equal(p.gold,28-3-6-9)
+ // A short purse buys what it can, and nothing puts her in debt.
+ s.mag={chain:0,grape:0,hot:0};p.gold=7
+ act('shot',{kind:'all'});assert.ok(p.gold>=0&&p.gold<3&&s.mag.chain===8)
+ // What she carries she still has when she comes in, unless she was told to fill up.
+ launch(t);s.mag={chain:1,grape:1,hot:1};p.gold=100;s.active=false;s.port='west'
+ launch(t);assert.deepEqual(s.mag,{chain:1,grape:1,hot:1})
+ act('fire',{bank:'left'});s.ready={left:0,right:0,deck:0,stern:0}
+ const foe=enemy(t.f);foe.mag={chain:4,grape:0,hot:9};s.mag={chain:11,grape:3,hot:8}
+ defeat(w,foe,s,true);assert.deepEqual(s.mag,{chain:12,grape:4,hot:9})
+ // Another hull has the lockers of another hull, and the same shot in them.
+ s.fit.hold='locker';s.mag.chain=12;act('shot',{kind:'chain'})
 })

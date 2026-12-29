@@ -170,7 +170,7 @@ export function sight(canvas,camera,s,game,mouse,focus,view,labels){
    const stance=e.fouled?'FOULED  ·  '+Math.ceil(e.fouled)+'s':e.aimAt>game.w.time?(e.aimShot||'Firing')+'  ·  B TO BRACE':boardable(e)?'BOARDABLE':e.tactic
    if(stance)label(stance,x,y+21,boardable(e)?gold:cream)
    // What she is, what she carries, and how she is holding up.
-   if(target||d<260)label(eh.name+', '+eh.guns*2+' guns  ·  '+e.crew+' hands  ·  rig '+Math.round(e.rig)+'%',x,y+(stance?40:21),cream,14)
+   if(target||d<260)label(eh.name+', '+eh.guns+(eh.guns>1?' guns':' gun')+' a side  ·  '+e.crew+' hands  ·  rig '+Math.round(e.rig)+'%',x,y+(stance?40:21),cream,14)
   })
   if(focus.showArc&&focus.pick===e){
    const bank=focus.bank,aim=solution(s,bank,e),p=xy(e,eh.H,camera)
@@ -253,7 +253,7 @@ export function sight(canvas,camera,s,game,mouse,focus,view,labels){
   const n=deck?1:ship.guns
   for(let i=0;i<n;i++)circle(x+(i-(n-1)/2)*9,y+42,2.6,i<n*load?col:'#ffffff40')
   const name=deck?weapon.name:(bank==='left'?'Port':'Starboard')+'  ·  '+ammo[s.ammo].name
-  const status=empty?'Locker empty':braced?'Braced':load<1?'Loading':plan?.far?'Out of range':plan?.wide?'Bring her round':plan?.good?'On target':''
+  const status=empty?'None left, round shot next':braced?'Braced':load<1?'Loading':plan?.far?'Out of range':plan?.wide?'Bring her round':plan?.good?'On target':''
   label(name+'  ·  '+Math.round(plan?.distance||0)+' m',x,y+64,cream,16)
   if(status)label(status,x,y+83,col,17)
  }

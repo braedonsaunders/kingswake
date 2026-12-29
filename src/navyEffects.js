@@ -1,11 +1,12 @@
 import * as T from 'three'
-import {clamp,offset,range,specs,windAt,tau} from '../shared/navy.js'
+import {clamp,liveries,offset,range,specs,windAt,tau} from '../shared/navy.js'
 import {Mason,sides,iron} from './portsMason.js'
 import {yard,slab,ringed,dark,oiled,honey,cream} from './shipwright.js'
 import {dispose} from './boatwright.js'
 import {single} from './props.js'
 import {lay} from './cordage.js'
 import {FLASH,GLOW,SMOKE,WATER,vapour} from './vapour.js'
+import {shotwork} from './shotwork.js'
 
 // What a sea fight throws about: powder smoke that rolls downwind and thins,
 // columns of water, flying oak, round shot, and what is left afloat afterwards.
@@ -43,19 +44,23 @@ function wreckage(seed){
 }
 
 export function battleEffects(scene,g,marks){
- const group=new T.Group(),most=520
+ const group=new T.Group(),most=760,splinters=340,rags=150
  scene.add(group)
  const air=vapour(most+60);group.add(air.mesh)
- const matrix=new T.Object3D(),frame=new T.Matrix4(),unitX=new T.Vector3(),unitY=new T.Vector3(),unitZ=new T.Vector3(),scale3=new T.Vector3(),pivot=new T.Vector3(),unit=new T.Vector3(0,1,0),palette=yard()
- const chipsMesh=new T.InstancedMesh(splinter(),palette.hull,170)
- const shot=new T.InstancedMesh(new T.IcosahedronGeometry(.115,2),new T.MeshStandardMaterial({name:'Round shot',color:0x2a2827,roughness:.52,metalness:.55}),64)
- const streaks=new T.InstancedMesh(new T.CylinderGeometry(.05,.004,1,6,1,true).rotateX(Math.PI/2),new T.MeshBasicMaterial({color:0xe9ddc8,transparent:true,opacity:.34,depthWrite:false}),64)
+ const matrix=new T.Object3D(),hue=new T.Color(),frame=new T.Matrix4(),unitX=new T.Vector3(),unitY=new T.Vector3(),unitZ=new T.Vector3(),scale3=new T.Vector3(),pivot=new T.Vector3(),unit=new T.Vector3(0,1,0),palette=yard()
+ const chipsMesh=new T.InstancedMesh(splinter(),palette.hull,splinters)
+ chipsMesh.setColorAt(0,new T.Color(1,1,1));chipsMesh.instanceColor.setUsage(T.DynamicDrawUsage)
+ // Rags of sail and ends of line, which come down slower than oak does.
+ const torn=[[-.5,-.12],[-.31,-.33],[-.16,-.2],[.04,-.38],[.2,-.17],[.47,-.3],[.4,-.02],[.55,.16],[.26,.2],[.17,.39],[-.02,.19],[-.24,.36],[-.3,.1],[-.46,.17]]
+ const rag=new T.ShapeGeometry(new T.Shape(torn.map(([x,y])=>new T.Vector2(x,y)))),bent=rag.attributes.position;for(let i=0;i<bent.count;i++)bent.setZ(i,.17*sin(bent.getX(i)*6+bent.getY(i)*3));rag.computeVertexNormals()
+ const cloth=new T.InstancedMesh(rag,new T.MeshStandardMaterial({name:'Rags of sail',color:0xe6d9b8,roughness:.95,side:T.DoubleSide}),rags)
+ const flying=shotwork(group)
  const strand=new T.CylinderGeometry(.03,.03,1,7,1,true),uv=strand.attributes.uv
  for(let i=0;i<uv.count;i++)uv.setY(i,uv.getY(i)*Math.round(1.2/(lay*.03)))
  strand.setAttribute('color',new T.Float32BufferAttribute(new Float32Array(uv.count*3).fill(.9),3))
  const cable=new T.InstancedMesh(strand,palette.hemp,132)
  chipsMesh.castShadow=cable.castShadow=true;chipsMesh.receiveShadow=cable.receiveShadow=true
- for(const m of [chipsMesh,shot,streaks,cable]){m.frustumCulled=false;m.count=0;m.instanceMatrix.setUsage(T.DynamicDrawUsage);group.add(m)}
+ for(const m of [chipsMesh,cloth,cable]){m.frustumCulled=false;m.count=0;m.instanceMatrix.setUsage(T.DynamicDrawUsage);group.add(m)}
  const light={position:new T.Vector3(),intensity:0}
  // Wind made visible: long pale threads that only show when she is really moving.
  const threads=44,gust=new T.InstancedMesh(new T.PlaneGeometry(1,1,6,1).translate(0,0,0),new T.ShaderMaterial({name:'Speed',transparent:true,depthWrite:false,blending:T.AdditiveBlending,side:T.DoubleSide,uniforms:{k:{value:0},day:{value:1}},
@@ -81,7 +86,7 @@ export function battleEffects(scene,g,marks){
   gust.instanceMatrix.needsUpdate=true
  }
  const kegs=[],wrecks=new Map()
- let seen=0,dust=[],chips=[],labels=[],shake=0,last=0,lastSfx=0,snapshot,lag=0,trail=0
+ let seen=0,dust=[],chips=[],scraps=[],labels=[],shake=0,narrow=1,last=0,lastSfx=0,snapshot,lag=0,trail=0
  const white=[1,.98,.94],powder=[.93,.89,.82],soot=[.13,.12,.115],grey=[.5,.48,.45],spray=[1,1,1],ember=[2.6,.8,.12]
  const puff=(kind,x,y,z,vx,vy,vz,color,size,time,{alpha=1,heat=0,grow=1.6,drag=2.1,tall=1,fall=0,lift=0}={})=>
   dust.push({kind,x,y,z,vx,vy,vz,color,size,time,age:0,seed:random(),alpha,heat,grow,drag,tall,fall,lift})
@@ -89,12 +94,76 @@ export function battleEffects(scene,g,marks){
   for(let i=0;i<n;i++)chips.push({x:x+rnd(),y:y+rnd()*.6,z:z+rnd(),vx:rnd()*13*force,vy:(1.5+random()*8)*force,vz:rnd()*13*force,a:random()*6,b:random()*6,c:random()*6,sa:rnd()*15,sb:rnd()*15,
    size:.16+.75*random()**2.4,age:0,float:3+random()*5})
  }
+ // Oak coming off a ship: out of the hole, the way the ball came in, and up.
+ // (ox,oz) points away from her. Big pieces turn slowly and fall in the lake.
+ const shatter=(x,y,z,ox,oz,n,force,tint,big=0)=>{
+  for(let i=0;i<n;i++){
+   const large=i<big,v=(2+11*random()**1.6)*force*(large?.6:1),side=rnd()*11*force,paint=tint&&random()<.45
+   chips.push({x:x+rnd()*.5,y:y+rnd()*.5,z:z+rnd()*.5,vx:ox*v-oz*side,vy:(1.4+8*random()**1.3)*force,vz:oz*v+ox*side,a:random()*6,b:random()*6,c:random()*6,sa:rnd()*(large?7:21),sb:rnd()*(large?6:19),
+    size:large?1.15+.95*random():.2+.75*random()**1.8,age:0,float:large?9+random()*6:2.5+random()*5,tint:paint?tint:null,raw:!paint})
+  }
+ }
+ const tatters=(x,y,z,ox,oz,n,force=1)=>{for(let i=0;i<n;i++)scraps.push({x:x+rnd()*2.6,y:y+rnd()*2.2,z:z+rnd()*2.6,vx:ox*3*random()+rnd()*7*force,vy:1+3.5*random(),vz:oz*3*random()+rnd()*7*force,a:random()*6,b:random()*6,c:random()*6,sa:rnd()*9,sb:rnd()*7,size:.16+.62*random()**2,long:random()<.3?.12:1,seed:random()*6,age:0,life:4+random()*4})}
  // Shot in the lake: a column, a crown at its foot, and mist drifting off.
  const fountain=(x,z,k=1)=>{
   puff(WATER,x,.1,z,0,2.2*k,0,spray,1.05*k,1.15,{grow:1.5,tall:2.9,alpha:.96,fall:3,drag:1})
   puff(WATER,x+rnd()*.3,.1,z+rnd()*.3,rnd(),1.4*k,rnd(),spray,.75*k,1.35,{grow:1.8,tall:3.6,alpha:.8,fall:3,drag:1})
   for(let i=0;i<5;i++){const a=i*1.26+random();puff(WATER,x+cos(a)*.6*k,.05,z+sin(a)*.6*k,cos(a)*2.6*k,.8,sin(a)*2.6*k,spray,.62*k,.7+.3*random(),{grow:1.9,tall:1.15,alpha:.75,fall:2,drag:2.4})}
   for(let i=0;i<4;i++)puff(SMOKE,x+rnd()*1.4,.8+random()*1.6*k,z+rnd()*1.4,rnd()*1.2,.9,rnd()*1.2,white,.9*k,1.5+random(),{alpha:.22,grow:2.4})
+ }
+ // What came down in the water, by what it was.
+ function plunge(x,z,kind){
+  if(kind==='grape'){for(let i=0;i<11;i++){const a=random()*tau,r=5.6*Math.sqrt(random());puff(WATER,x+cos(a)*r,.05,z+sin(a)*r,rnd()*.4,1.1,rnd()*.4,spray,.24+.16*random(),.55+.3*random(),{grow:1.4,tall:2.7,alpha:.95,fall:3.4,drag:1})}return}
+  if(kind==='chain'){for(const e of [-1,1])fountain(x+e*.9,z+e*.5*rnd(),.62+.2*random());return}
+  if(kind==='bolt'){fountain(x,z,.32);return}
+  fountain(x,z,1.05+random()*.35)
+  puff(WATER,x,.1,z,0,4.6,0,spray,.6,1.5,{grow:1.3,tall:5.2,alpha:.95,fall:5,drag:.6})
+  // Iron out of the oven. The lake boils where it goes in.
+  if(kind==='hot')for(let i=0;i<9;i++)puff(SMOKE,x+rnd()*1.6,.4+random(),z+rnd()*1.6,rnd()*1.6,1.6+random()*2.2,rnd()*1.6,white,.8+random()*.5,2.2+random()*1.6,{alpha:.75,grow:3,lift:1.5})
+ }
+ // The shot that did it: how high it was, which way it went, and what it was.
+ const flown=new Map()
+ function which(e,mine){
+  let best=null,d=26
+  for(const [n,q] of flown){if(q.done||(mine?q.id!==e.id:q.id===e.id))continue;const r=hypot(q.x-e.x,q.z-e.z);if(r<d){d=r;best=q}}
+  if(best)best.done=true
+  return best
+ }
+ // Iron through oak. Every kind of shot does its own damage, and looks it.
+ function strike(e,mark,near,d){
+  const q=mark?.q,b=which(e,false),kind=e.kindOf||b?.kind||'round',h=q?specs(q):{B:5,H:1.6,L:18},yaw=q?.yaw??0
+  const dx=q?e.x-q.x:0,dz=q?e.z-q.z:0,across=q?dx*cos(yaw)+dz*sin(yaw):1,along=clamp(q?-dx*sin(yaw)+dz*cos(yaw):0,-h.L*.44,h.L*.44),side=across<0?-1:1
+  const ox=side*cos(yaw),oz=side*sin(yaw),tint=q?liveries[q.fit?.paint]?.[1]:null
+  const low=.25+h.H*(.15+.95*random()),y=kind==='chain'?h.H+4+random()*Math.max(3,h.L*.28):clamp(e.y??b?.y??low,.15,h.H+1.2)
+  const p=q?offset(q,side*h.B*(kind==='chain'?.1:.5),along):e,{x,z}=p,home=mark===marks.get(g.p?.ship?.id)
+  const weight=kind==='bolt'?.12:kind==='grape'?.4:kind==='chain'?.55:kind==='ram'||kind==='rock'?1.4:clamp((e.damage||20)/20,.6,1.7)
+  shake=max(shake,(home?.3:.12)*weight*near**4)
+  const holes=kind==='grape'||kind==='bolt'||kind==='chain'?0:kind==='ram'||kind==='rock'?.24:.13+.06*random()
+  mark?.model.struck?.(side,y,along,weight,holes)
+  if(kind==='chain'){
+   tatters(x,y,z,ox,oz,17);tatters(x,y-2,z,ox,oz,7,.6);shatter(x,y,z,ox,oz,11,.7,null,1)
+   for(let i=0;i<6;i++)puff(SMOKE,x+rnd()*2,y+rnd()*2,z+rnd()*2,rnd()*4,rnd()*2,rnd()*4,[.86,.8,.68],.6+random()*.5,1.4+random()*.6,{alpha:.45,grow:2.6});return
+  }
+  if(kind==='grape'){
+   for(let i=0;i<13;i++){
+    const w=clamp(along+rnd()*h.L*.55,-h.L*.46,h.L*.46),u=q?offset(q,side*h.B*(.5-.5*random()**2),w):{x:x+rnd()*6,z:z+rnd()*6},v=h.H*(.35+random())+.5*random()
+    puff(SMOKE,u.x,v,u.z,ox*(2+3*random())+rnd(),.6+random(),oz*(2+3*random())+rnd(),[.62,.5,.36],.2+.2*random(),.7+.5*random(),{grow:2.6,alpha:.7});shatter(u.x,v,u.z,ox,oz,3,.55,tint)
+    if(i%2)puff(GLOW,u.x,v,u.z,ox*4+rnd()*8,2+random()*4,oz*4+rnd()*8,ember,.055,.3+.2*random(),{fall:12,grow:.3,drag:1,alpha:3})
+   }
+   return
+  }
+  if(kind==='bolt'){shatter(x,y,z,ox,oz,5,.5,tint);puff(SMOKE,x,y,z,ox*2,.6,oz*2,[.62,.5,.36],.25,.8,{grow:2.4,alpha:.6});return}
+  const hot=kind==='hot'||kind==='pot',k=weight**.5
+  puff(FLASH,x+ox*.3,y,z+oz*.3,ox*3,0,oz*3,ember,1.15*k,.09,{grow:1.6});puff(GLOW,x+ox*.4,y,z+oz*.4,0,0,0,ember,(hot?6:3.4)*k,hot?.34:.15,{grow:1})
+  shatter(x+ox*.2,y,z+oz*.2,ox,oz,Math.round(34*k),1.05*k,tint,3)
+  // Some of it comes out over the deck on the other side.
+  shatter(q?q.x+dx*.2:x,h.H+1,q?q.z+dz*.2:z,-ox*.6,-oz*.6,11,.75,null,1)
+  for(let i=0;i<9;i++){const v=(3+i*1.5)*k;puff(SMOKE,x+ox*.3,y+rnd()*.4,z+oz*.3,ox*v+rnd()*3.4,.4+random()*2.4,oz*v+rnd()*3.4,hot&&i%2?soot:i<5?[.47,.36,.25]:grey,.42+random()*.4,1.5+random()*1.5,{heat:hot?1.1-.1*i:i<2?.4:0,grow:3.4,drag:3,alpha:.85,lift:hot?1.1:.2})}
+  for(let i=0;i<4;i++)puff(SMOKE,x+rnd()*1.6,y+random(),z+rnd()*1.6,rnd()*1.4,.7+random(),rnd()*1.4,hot?soot:[.4,.35,.29],.8+random()*.5,2+random()*1.2,{heat:hot?.4:0,grow:2.2,alpha:hot?.6:.34,lift:.8})
+  for(let i=0;i<(hot?26:7);i++)puff(GLOW,x+ox*.3,y,z+oz*.3,ox*(4+9*random())+rnd()*9,1+random()*8,oz*(4+9*random())+rnd()*9,ember,hot?.12:.06,.5+random()*(hot?1:.4),{fall:11,grow:.4,drag:.9,alpha:3})
+  if(d<90&&(hot||home)){light.position.set(x+ox*1.5,y+.6,z+oz*1.5);light.intensity=max(light.intensity,(hot?420:210)*(1-d/100))}
+  // Down her side goes a sheet of water when it was near the line.
+  if(y<h.H*.7)for(let i=0;i<4;i++)puff(WATER,x+ox*.7+rnd()*2,-.05,z+oz*.7+rnd()*2,ox*2+rnd(),1.1+random()*.6,oz*2+rnd(),spray,.28+.2*random(),.6+.3*random(),{grow:1.8,tall:1.1,alpha:.7,fall:3.4,drag:1.4})
  }
  function event(e,s,t){
   const d=range(e,s),near=clamp(1-d/420,.045,1),pan=clamp(((e.x-s.x)*cos(s.yaw)+(e.z-s.z)*sin(s.yaw))/24,-1,1)
@@ -113,11 +182,13 @@ export function battleEffects(scene,g,marks){
    if(bolt)return
    if(d<60){light.position.set(x+dx*1.6,e.y+.4,z+dz*1.6);light.intensity=max(light.intensity,420*(1-d/75))}
    shake=max(shake,.105*near**3)
-   puff(FLASH,x+dx*.9,e.y,z+dz*.9,dx*5,0,dz*5,ember,1.75,.1,{grow:1.5});puff(GLOW,x+dx,e.y,z+dz,0,0,0,ember,5.5,.16,{grow:1})
+   // Your own flash is at your elbow: brought close, it would be all there is to see.
+   const at=id===s.id?clamp((narrow-.42)/.58,0,1)*.6+.12:1
+   puff(FLASH,x+dx*.9,e.y,z+dz*.9,dx*5,0,dz*5,ember,1.75,.1,{grow:1.5,alpha:at});puff(GLOW,x+dx,e.y,z+dz,0,0,0,ember,5.5*(.4+.6*at),.16,{grow:1,alpha:at})
    // The jet out of the barrel, still burning, then the bank it leaves behind.
    for(let i=0;i<7;i++){
     const power=5+i*3.6
-    puff(SMOKE,x+dx*i*.22,e.y+rnd()*.15,z+dz*i*.22,power*dx+rnd()*1.7,.25+rnd()*1.1,power*dz+rnd()*1.7,powder,.55+i*.1,3+random()*2.4,{heat:.95-i*.09,grow:3.1,drag:2.5,alpha:.95,lift:.35})
+    puff(SMOKE,x+dx*i*.22,e.y+rnd()*.15,z+dz*i*.22,power*dx+rnd()*1.7,.25+rnd()*1.1,power*dz+rnd()*1.7,powder,.55+i*.1,3+random()*2.4,{heat:(.95-i*.09)*(.3+.7*at),grow:3.1,drag:2.5,alpha:.95*(.35+.65*at),lift:.35})
    }
    for(let i=0;i<5;i++)puff(SMOKE,x+dx*(1+i*.5)+rnd()*.7,e.y+rnd()*.5,z+dz*(1+i*.5)+rnd()*.7,dx*3+rnd()*2.2,.5+random()*.7,dz*3+rnd()*2.2,powder,1+random()*.6,4.4+random()*2.8,{grow:2.7,alpha:.8,lift:.3})
    for(let i=0;i<5;i++)puff(GLOW,x+dx,e.y,z+dz,dx*(12+random()*14)+rnd()*7,random()*4,dz*(12+random()*14)+rnd()*7,ember,.13,.5+random()*.5,{fall:9,grow:.4,drag:1.4,alpha:3})
@@ -133,21 +204,17 @@ export function battleEffects(scene,g,marks){
     }else labels.push({...e,hits:1,age:0})
    }
    play(blast?'cannon':'splinter')
-   shake=max(shake,(blast?.19:.13)*near**4)
-   debris(x,1.6,z,blast?22:12,blast?1.25:.85)
    if(blast){
+    shake=max(shake,.24*near**4);debris(x,1.6,z,30,1.35)
     if(d<120){light.position.set(x,3,z);light.intensity=max(light.intensity,520*(1-d/140))}
     puff(GLOW,x,2,z,0,1,0,ember,9,.34)
     for(let i=0;i<14;i++){const a=random()*tau,v=3+random()*6;puff(SMOKE,x+rnd()*2,1.2+random(),z+rnd()*2,cos(a)*v,2.4+random()*5,sin(a)*v,i%3?soot:grey,1.3+random(),2.6+random()*2.6,{heat:1.25-.03*i,grow:2.6,alpha:.96,lift:1.4})}
     for(let i=0;i<14;i++)puff(GLOW,x,1.6,z,rnd()*17,4+random()*9,rnd()*17,ember,.15,.7+random()*.8,{fall:11,grow:.4,drag:.8,alpha:3})
     fountain(x+rnd()*2,z+rnd()*2,1.5)
-   }else{
-    for(let i=0;i<5;i++)puff(SMOKE,x+rnd(),1.5+rnd()*.6,z+rnd(),rnd()*3.4,1+random()*2.2,rnd()*3.4,i<2?[.42,.31,.21]:grey,.6+random()*.4,1.5+random(),{heat:i<2?.5:0,grow:2.4,alpha:.72})
-    puff(GLOW,x,1.6,z,0,0,0,ember,2.4,.12)
-   }
+   }else strike(e,wreck,near,d)
   }else if(kind==='splash'){
    if(d<45&&t-lastSfx>.24){play(e.id<0?'whistle':'splash');lastSfx=t}
-   fountain(x,z,.95+random()*.35)
+   plunge(x,z,e.kindOf||which(e,true)?.kind)
   }else if(kind==='grapple')play('grapple')
  }
  // A ship going under: water down her sides and up through her hatches, the
@@ -166,7 +233,8 @@ export function battleEffects(scene,g,marks){
   if(t>5.8){for(let i=0;i<3;i++){const a=random()*tau,r=h.B*(.3+1.1*random());puff(WATER,m.x+cos(a)*r,-.05,m.z+sin(a)*r,cos(a)*1.3,.9+random(),sin(a)*1.3,spray,.7+.6*random(),1.3,{grow:2.4,tall:.6,alpha:.85,fall:1.6,drag:1.6})}}
   u.t=t
  }
- function update(dt,camera,s,time,ships){
+ function update(dt,camera,s,time,ships,close=1){
+  narrow=close
   const f=g.w.fleet
   if(snapshot!==g.w){snapshot=g.w;lag=0}
   else lag=min(.1,lag+dt)
@@ -243,12 +311,13 @@ export function battleEffects(scene,g,marks){
    const fade=p.kind===GLOW?1-u:p.kind===WATER?1-u**3:min(1,p.age*14)*(1-u**4)
    air.add(p.kind,p.x,p.kind===WATER?p.y+size*p.tall*.86:p.y,p.z,size,p.seed,u,p.alpha*fade,p.color,p.heat,p.tall)
   }
-  let k=0,m=0
+  let k=0
   const bit=(p,size)=>{
-   if(k>=170)return
+   if(k>=splinters)return
+   chipsMesh.setColorAt(k,p.tint?hue.set(p.tint).multiplyScalar(1.7):p.raw?hue.setRGB(1.75,1.6,1.35):hue.setRGB(1,1,1))
    matrix.position.set(p.x,p.y,p.z);matrix.rotation.set(p.a,p.b,p.c);matrix.scale.set(size,size*.9,size*(.45+.3*sin(p.sa)));matrix.updateMatrix();chipsMesh.setMatrixAt(k++,matrix.matrix)
   }
-  chips=chips.filter(p=>p.age<p.float).slice(-150)
+  chips=chips.filter(p=>p.age<p.float).slice(-splinters)
   for(const p of chips){
    p.age+=dt
    if(p.y>.03||p.vy>0){p.x+=p.vx*dt;p.z+=p.vz*dt;p.y+=p.vy*dt;p.vy-=13*dt;p.a+=p.sa*dt;p.b+=p.sb*dt;p.vx*=1-dt*.4;p.vz*=1-dt*.4
@@ -257,21 +326,35 @@ export function battleEffects(scene,g,marks){
    const distance=hypot(eye.x-p.x,eye.y-p.y,eye.z-p.z)
    if(distance>.9)bit(p,max(p.size,.0035*distance)*min(1,(p.float-p.age)*2))
   }
-  const smoky=(trail+=dt)>.035
-  if(smoky)trail=0
-  for(const b of f.shots){
-   if(b.age<0||m>=64)continue
-   const flight=b.life-.06,t=min(1,(b.age+lag)/flight),advance=max(0,flight*t-b.age)*b.v
-   const x=b.x+sin(b.yaw)*advance,z=b.z-cos(b.yaw)*advance,y=(b.y+4*b.arc*t)*(1-t),hot=b.kind==='hot'||b.kind==='pot'
-   const dist=hypot(eye.x-x,eye.y-y,eye.z-z),size=max(1,dist*.0085/.115)
-   matrix.position.set(x,y,z);matrix.rotation.set(0,0,0);matrix.scale.setScalar(size);matrix.updateMatrix();shot.setMatrixAt(m,matrix.matrix)
-   const long=min(b.v*.05,dist*.3)
-   matrix.scale.set(size*.9,size*.9,long)
-   matrix.rotation.set(Math.atan2(4*b.arc*(1-2*t)-b.y,flight*b.v),-b.yaw,0,'YXZ');matrix.translateZ(long*.5);matrix.updateMatrix()
-   streaks.setMatrixAt(m++,matrix.matrix)
-   if(hot)air.add(GLOW,x,y,z,1.5+dist*.02,.5,0,1,ember)
-   if(smoky&&dust.length<most-40)puff(SMOKE,x,y,z,rnd()*.4,.2,rnd()*.4,hot?soot:white,hot?.34:.16,hot?1.5:.6,{alpha:hot?.8:.2,heat:hot?.9:0,grow:2})
+  let c=0
+  scraps=scraps.filter(p=>p.age<p.life).slice(-rags)
+  for(const p of scraps){
+   p.age+=dt;const k=exp(-dt*1.9)
+   if(p.y>.05){
+    // It slides about on the air on its way down, and the wind has it.
+    p.vx=p.vx*k+(wx*wind.speed*.32+2.2*sin(p.age*3.1+p.seed))*(1-k);p.vz=p.vz*k+(wz*wind.speed*.32+2.2*cos(p.age*2.7+p.seed))*(1-k);p.vy=p.vy*k-(p.long<1?4.4:1.75)*(1-k)
+    p.x+=p.vx*dt;p.y=max(.05,p.y+p.vy*dt);p.z+=p.vz*dt;p.a+=p.sa*dt*.6;p.b+=p.sb*dt*.6
+   }else{p.a=Math.PI/2+.1*sin(time*1.7+p.seed);p.b*=.9;p.x+=wx*.3*dt;p.z+=wz*.3*dt}
+   matrix.position.set(p.x,p.y,p.z);matrix.rotation.set(p.a,p.b,p.c);const o=p.size*min(1,(p.life-p.age)*2);matrix.scale.set(o*(p.long<1?1.7:1),o*p.long,o);matrix.updateMatrix();cloth.setMatrixAt(c++,matrix.matrix)
   }
+  const smoky=(trail+=dt)>.028
+  if(smoky)trail=0
+  flying.begin();for(const [n,q] of flown)if(time-q.at>.9)flown.delete(n)
+  for(const b of f.shots){
+   if(b.age<0)continue
+   const flight=b.life-.06,t=min(1,(b.age+lag)/flight),advance=max(0,flight*t-b.age)*b.v
+   const x=b.x+sin(b.yaw)*advance,z=b.z-cos(b.yaw)*advance,y=(b.y+4*b.arc*t)*(1-t),hot=b.kind==='hot'||b.kind==='pot',rise=(4*b.arc*(1-2*t)-b.y)/flight
+   const dist=hypot(eye.x-x,eye.y-y,eye.z-z)
+   flying.draw(b,x,y,z,sin(b.yaw)*b.v,rise,-cos(b.yaw)*b.v,t,eye,g.day??1)
+   const past=flown.get(b.n);if(past)Object.assign(past,{x,y,z,at:time});else flown.set(b.n,{id:b.id,kind:b.kind,yaw:b.yaw,x,y,z,at:time})
+   if(!hot)continue
+   air.add(GLOW,x,y,z,(b.kind==='pot'?1.5:.75)+dist*.011,.5,0,1.3,ember)
+   if(smoky&&dust.length<most-60){
+    puff(SMOKE,x,y,z,rnd()*.5,.3,rnd()*.5,soot,b.kind==='pot'?.36:.2,1.5+random()*.6,{alpha:.7,heat:.9,grow:3,lift:.4})
+    puff(GLOW,x,y,z,rnd()*3+sin(b.yaw)*b.v*.2,rnd()*3,rnd()*3-cos(b.yaw)*b.v*.2,ember,.07,.35+random()*.4,{fall:7,grow:.3,drag:1.5,alpha:3})
+   }
+  }
+  flying.end()
   // Powder casks adrift, each with a slow match smouldering on its lid.
   let n=0
   for(const q of f.mines||[]){
@@ -296,12 +379,14 @@ export function battleEffects(scene,g,marks){
    w.children.forEach((c,i)=>{c.position.y=.05*sin(time*1.5+i*2.1);c.rotation.x=.05*sin(time*1.2+i);c.rotation.z=.06*sin(time*1.6+i*3)})
   }
   for(const [id,w] of wrecks)if(!live.has(id)){dispose(w);wrecks.delete(id)}
-  for(const [obj,n] of [[chipsMesh,k],[shot,m],[streaks,m],[cable,ropes]]){obj.count=n;obj.visible=n>0;obj.instanceMatrix.needsUpdate=true}
+  for(const [obj,n] of [[chipsMesh,k],[cloth,c],[cable,ropes]]){obj.count=n;obj.visible=n>0;obj.instanceMatrix.needsUpdate=true}
+  if(k)chipsMesh.instanceColor.needsUpdate=true
   return {labels,shake}
  }
  return {update,group,dispose(){
   for(const w of wrecks.values())dispose(w)
-  for(const mesh of [chipsMesh,shot,streaks,cable]){mesh.geometry.dispose();mesh.dispose()}
-  shot.material.dispose();streaks.material.dispose();air.dispose();group.removeFromParent()
+  flying.dispose();cloth.material.dispose()
+  for(const mesh of [chipsMesh,cloth,cable]){mesh.geometry.dispose();mesh.dispose()}
+  air.dispose();group.removeFromParent()
  }}
 }

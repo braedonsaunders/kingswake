@@ -65,20 +65,20 @@ export const fittings={
   iron:{name:'Iron girdle',cost:20,desc:'+35% hull strength. Heavy. Slower to accelerate.'},
   beak:{name:'Bronze ram',cost:16,desc:'Reinforced prow. Triple collision damage on a bow strike.'}},
  battery:{
-  saker:{name:'Lake saker',cost:0,reach:240,load:4.6,dmg:22,v:128,desc:'Balanced bronze gun with a broad firing arc.'},
-  drake:{name:'Short drake',cost:13,reach:150,load:3.8,dmg:32,v:108,desc:'A heavy close-range punch. Get alongside.'},
-  basilisk:{name:'Long basilisk',cost:24,reach:360,load:6.4,dmg:28,v:168,desc:'Long, accurate iron guns. Slow to reload.'}},
+  saker:{name:'Lake saker',cost:0,reach:240,load:4.6,dmg:22,v:205,desc:'Balanced bronze gun with a broad firing arc.'},
+  drake:{name:'Short drake',cost:13,reach:150,load:3.8,dmg:32,v:178,desc:'A heavy close-range punch. Get alongside.'},
+  basilisk:{name:'Long basilisk',cost:24,reach:360,load:6.4,dmg:28,v:268,desc:'Long, accurate iron guns. Slow to reload.'}},
  deck:{
-  bolt:{name:'Windlass bow',cost:0,reach:190,load:1.6,dmg:13,v:120,desc:'Fast swivel bow. Barbed bolts wound crew.'},
-  falcon:{name:'Falconet',cost:12,reach:300,load:3,dmg:23,v:176,desc:'Long-range solid shot. Aim ahead of a turning target.'},
-  pot:{name:'Pitch mortar',cost:20,reach:220,load:5.6,dmg:25,v:68,desc:'Lobs burning pitch in a high arc. Blast radius 14 m.'}},
+  bolt:{name:'Windlass bow',cost:0,reach:190,load:1.6,dmg:13,v:165,desc:'Fast swivel bow. Barbed bolts wound crew.'},
+  falcon:{name:'Falconet',cost:12,reach:300,load:3,dmg:23,v:275,desc:'Long-range solid shot. Aim ahead of a turning target.'},
+  pot:{name:'Pitch mortar',cost:20,reach:220,load:5.6,dmg:25,v:84,desc:'Lobs burning pitch in a high arc. Blast radius 14 m.'}},
  stern:{
   fog:{name:'Smoke rack',cost:0,load:28,desc:'Cast a smoke curtain. Evade pursuit for ten seconds or until you fire.'},
   keg:{name:'Fire casks',cost:14,load:14,desc:'Drop a floating powder charge. Detonates within 18 m of an enemy.'},
   claw:{name:'Chain claw',cost:19,load:18,desc:'Drag a pursuer within 145 m under a tangle of hooks. Breaks rigging.'}},
  hold:{
   shop:{name:'Field forge',cost:0,desc:'Three repair kits for each departure.'},
-  locker:{name:'Powder room',cost:10,desc:'Double special ordnance and 12% faster reload. One repair kit.'},
+  locker:{name:'Powder room',cost:10,desc:'Twice the room for chain, grape and hot shot, and 12% faster reload. One repair kit.'},
   hammocks:{name:'Marine berths',cost:13,desc:'Four more marines and two repair kits.'},
   racks:{name:'Freight racks',cost:14,desc:'Three more cargo spaces. Two repair kits.'}},
 }
@@ -94,12 +94,19 @@ export const liveries={
 }
 export const emblems={sun:'Rising sun',star:'North star',fir:'Pine bough',plain:'Plain',pie:'Magpie'}
 export const spoils=k=>k==='pie'
+// Round shot is ballast as much as anything, and there is always more of it.
+// The rest is counted in broadsides, and bought by the lot.
 export const ammo={
  round:{name:'Round',desc:'Hull shot',reach:1,dmg:1},
- chain:{name:'Chain',desc:'Cuts sails',reach:.8,dmg:.35},
- grape:{name:'Grape',desc:'Sweeps decks',reach:.52,dmg:.25},
- hot:{name:'Hot shot',desc:'Starts fires',reach:.92,dmg:.82}
+ chain:{name:'Chain',desc:'Cuts sails',reach:.8,dmg:.35,room:12,lot:4,cost:3,sold:'Two halves of a ball on a yard of chain. Brings down sails and slows her.'},
+ grape:{name:'Grape',desc:'Sweeps decks',reach:.52,dmg:.25,room:12,lot:4,cost:3,sold:'A bag of iron walnuts. Close in, it empties a deck before you board.'},
+ hot:{name:'Hot shot',desc:'Starts fires',reach:.92,dmg:.82,room:9,lot:3,cost:4,sold:'Round shot out of the oven. Sets her alight, and lights up the night.'}
 }
+export const special=Object.keys(ammo).filter(k=>ammo[k].lot)
+export const lockerRoom=(s,k)=>ammo[k].room*(s.fit.hold==='locker'?2:1)
+export const missing=(s,k)=>Math.max(0,lockerRoom(s,k)-(s.mag?.[k]||0))
+export const priceOf=(k,n)=>n?Math.max(1,Math.round(ammo[k].cost*n/ammo[k].lot)):0
+export const refillCost=s=>special.reduce((n,k)=>n+priceOf(k,missing(s,k)),0)
 export const orders={sheet:'Sailors',gun:'Gunners',pump:'Carpenters',steel:'Marines'}
 export const orderInfo={sheet:'+10% speed and stronger oars',gun:'25% faster reload',pump:'Fight fire and mend the hull',steel:'Twice as strong on boarding'}
 export const defaults={rig:'lug',cloth:'linen',frame:'cedar',battery:'saker',deck:'bolt',hold:'shop',stern:'fog',paint:'dawn',crest:'sun'}
@@ -148,8 +155,9 @@ export const tells=[
 export const grapple=70
 export const boardable=s=>s.hp>0&&(s.hp<=specs(s).hp*.38||s.crew<=specs(s).hands*.4||s.rig<=22)
 export const supply=s=>{
- const n=s.fit.hold==='locker'?2:1,h=specs(s)
- Object.assign(s,{hp:h.hp,rig:100,crew:h.hands,kits:h.kits,mag:{chain:4*n,grape:4*n,hot:3*n},ammo:'round',
+ // A new ship comes with her lockers full. After that they hold what was put in them.
+ const h=specs(s),mag=Object.fromEntries(special.map(k=>[k,s.id<0?ammo[k].lot:Math.min(lockerRoom(s,k),s.mag?.[k]??lockerRoom(s,k))]))
+ Object.assign(s,{hp:h.hp,rig:100,crew:h.hands,kits:h.kits,mag,ammo:'round',
   fire:0,repair:0,flood:0,breath:1,burst:false,ready:{left:0,right:0,deck:0,stern:0},shroud:0,fouled:0,board:null,brace:0})
 }
 export function vessel(id,port,hull='swift'){
