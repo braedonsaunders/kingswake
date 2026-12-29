@@ -25,7 +25,8 @@ export function perches(d){
  const fish=p=>p.local?['west','tarn'].includes(d.port.id):p.trader%8===2
  for(const p of d.lots.filter(p=>p.type==='stall').sort((a,b)=>Number(fish(b))-Number(fish(a)))){
   const n=map.near(p.x+2*sin(p.a)+cos(p.a),p.z+2*cos(p.a)-sin(p.a),2)
-  if(n&&add({...p,x:n.i*.75,z:n.j*.75,y:d.level(n.i*.75,n.j*.75)},0,0,0,'market'))break
+  // Where the sills are all taken by shop fronts, a second one waits at the market.
+  if(n&&add({...p,x:n.i*.75,z:n.j*.75,y:d.level(n.i*.75,n.j*.75)},0,0,0,'market')&&spots.length>2)break
  }
  return spots
 }

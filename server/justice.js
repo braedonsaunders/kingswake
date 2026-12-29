@@ -1,3 +1,4 @@
+import {openShop,shopPoint} from '../shared/shops.js'
 import {meet,timber,inArc} from './sword.js'
 import {streetTime} from '../shared/rounds.js'
 import {child,women} from '../shared/citizens.js'
@@ -946,7 +947,8 @@ export function scatter(post,source,kind,now){
   }
  }
  for(const b of crowd)reserve(b)
- for(const lot of d.lots)if(lot.inside&&!lot.shop||lot.type==='stall')cover.push({x:lot.x,z:lot.z+(lot.inside?lot.d/2-1.25:0),house:!!lot.inside})
+ // An open shop is as good a place to hide as a house.
+ for(const lot of d.lots)if(lot.shop?openShop(w.w,lot.shop):lot.inside||lot.type==='stall')cover.push({...lot.inside?shopPoint(lot,0,lot.d/2-1.25):{x:lot.x,z:lot.z},house:!!lot.inside})
  for(const prop of survey(d,true).plan.goods)if(prop[0]==='wheelbarrow')cover.push({x:prop[1],z:prop[3]})
  for(const g of post.guards)if(g.hp)cover.push({...d.local(g.x,g.z),watch:true})
  let brave=false
