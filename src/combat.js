@@ -1,3 +1,5 @@
+import {nearbyGrove} from '../shared/grove.js'
+import {barrel,shotResult} from '../shared/cover.js'
 import {sight} from './shotView.js'
 import {fieldView} from './field.js'
 import {weaponHand} from './armsHands.js'
@@ -504,7 +506,7 @@ function combatHUD(game) {
       coord.set(e.x,e.y+bodyHeight(e)*(raised?1.67:e.danger?e.size:1)+.21,e.z).project(camera)
       const active=e.target===p.id
       if(e.warn&&near.some(o=>o.target===p.id&&!o.warn))continue
-      if(active&&e.warn&&!warning)warning={side:Math.abs(off)<.8?'':Math.abs(off)>2.3?'BEHIND · ':off>0?'RIGHT · ':'LEFT · ',label:e.kind==='wolf'?'WOLVES · KEEP THEM IN SIGHT':e.name.toUpperCase()+' · BACK AWAY',color:accent}
+      if(active&&e.warn&&!warning)warning={side:'',label:e.kind==='wolf'?'WOLVES · KEEP THEM IN SIGHT':e.name.toUpperCase()+' · BACK AWAY',color:accent}
       const remain=e.wind-t,progress=clamp(1-remain/(e.duration||.8),0,1)
       const color=remain<=parryWindow?safe:e.move==='crush'?hazard:accent
       const aimed=active&&e.wind&&remain>-.04
@@ -657,6 +659,19 @@ function combatHUD(game) {
         cx+(boxes.some(b=>b.conflict)?108:0),cy-73-24*hit,color,label?19:17)
       ctx.globalAlpha=1
     }
+    if(isGun(p.tool)){
+      const recent=clock-(game.lastBall?.time??-9)<1.05
+      if(clock>=(draw.check??0)){
+        draw.check=clock+.065
+        const eye=camera.position,nodes=nearbyGrove(game.t.source,eye.x,eye.z,6).map(o=>o.type==='tree'?{...o,type:'pine'}:o)
+        draw.stop=barrel(game,eye,camera.getWorldDirection(coord),game.aim,nodes)
+      }
+      if(recent||draw.stop){
+        const result=recent?game.lastBall.label:'BARREL BLOCKED',y=cy-37
+        ctx.fillStyle='#120f0cea';ctx.fillRect(cx-79,y-17,158,24)
+        text(result,cx,y,result==='HIT'?safe:result==='MISS'?ivory:hazard,16)
+      }
+    }
     if(warning){
       ctx.fillStyle='#140e09ed';ctx.fillRect(cx-128,cy+69,256,27)
       text(warning.side+warning.label,cx,cy+88,warning.color,16)
@@ -713,6 +728,7 @@ export function makeCombat(scene,game) {
     if(m.kind==='burst')return fx.event(m)
     if(m.kind==='report'){
       const local=m.id===game.p.id
+      if(local&&m.what)game.lastBall={time:game.clock,label:shotResult(m)}
       // One's own shot was seen and heard when the trigger was pulled.
       if(!local||!game.gun?.answered())game.sound?.emit?.(guns[m.gun].sound,{at:local?undefined:m.at,rate:loud(m.gun)})
       return shooting.report(m,local?(muzzle(lastCamera,m.gun)||m.at):null)
@@ -838,7 +854,6 @@ export function makeCombat(scene,game) {
       shots=gun.shots;camera.updateMatrixWorld();const at=muzzle(camera,p.tool)||V().copy(camera.position)
       if(armed){
         shooting.blast(p.tool,at,camera.getWorldDirection(way),.35+.65*zoom)
-        if(gun.round?.sight)shooting.trail(gun.round,at)
       }
     }
     shooting.update(dt)

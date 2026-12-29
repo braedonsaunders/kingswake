@@ -1,0 +1,36 @@
+import {distance,structureCollision} from './rules.js'
+import {campObstacle} from './combat.js'
+const {abs,hypot}=Math
+export function obstacle(game,a,b,nodesAt=game.nodes){
+  const v={x:b.x-a.x,y:b.y-a.y,z:b.z-a.z}
+  const len=hypot(v.x,v.y,v.z)
+  if(len<.01)return null
+  const ground=game.t.ray(a,v,len)
+  const limit=ground?hypot(ground.x-a.x,ground.y-a.y,ground.z-a.z)/len:1
+  const nodes=nodesAt.filter(n=>!game.w.felled?.[n.id]&&
+    abs(n.x-a.x)<=abs(v.x)+1.2&&abs(n.z-a.z)<=abs(v.z)+1.2)
+  for(let i=1,n=Math.ceil(len/.18);i<=n&&i/n<=limit;i++){
+    const q={x:a.x+v.x*i/n,y:a.y+v.y*i/n,z:a.z+v.z*i/n}
+    if(game.w.builds?.some(b=>b.done&&structureCollision(b,q,.09))||campObstacle(game.w,q,game.t,true)||nodes.some(o=>q.y>=o.y-.1&&q.y<=o.y+(o.type==='pine'?5*o.s:o.height??.92*o.s)&&
+      distance(q,o)<(o.type==='pine'?.195:.69)*o.s)){
+      // What it was, for the dust that flies.
+      const node=nodes.find(o=>distance(q,o)<.72*o.s);q.what=node?.type==='rock'?'s':'w'
+      return q
+    }
+  }
+  return ground
+}
+
+// The bore is below the eye, especially at the hip. Join the sight line
+// beyond arm's reach so a long shot still strikes the point of aim.
+export const clearance=3.5
+export function barrel(game,eye,d,steady,nodes,limit=clearance){
+ const drop=steady?.065:.22,r=Math.min(limit,clearance)
+ return obstacle(game,{...eye,y:eye.y-drop},{x:eye.x+d.x*r,y:eye.y+d.y*r-drop*(1-r/clearance),z:eye.z+d.z*r},nodes)
+}
+export function shotResult({what,far}){
+ if(what.includes('b'))return 'HIT'
+ const i=far.findIndex((r,j)=>r<=clearance&&what[j]!=='-')
+ if(i>=0)return 'COVER · '+({s:'STONE',w:'WOOD',g:'GROUND'}[what[i]]||'BLOCKED')
+ return 'MISS'
+}

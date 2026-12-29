@@ -1,3 +1,4 @@
+import {obstacle,barrel} from '../shared/cover.js'
 import {incoming} from '../shared/exchange.js'
 import {ropeWalk} from '../shared/lakeside.js'
 import {DAY} from '../shared/skies.js'
@@ -81,25 +82,6 @@ function bodyBlocked(game,q){
 }
 // Sample construction and trunks along the actual line of fire. The ground
 // ray uses the volumetric lattice, including player-cut tunnels and banks.
-function obstacle(game,a,b){
-  const v={x:b.x-a.x,y:b.y-a.y,z:b.z-a.z}
-  const len=hypot(v.x,v.y,v.z)
-  if(len<.01)return null
-  const ground=game.t.ray(a,v,len)
-  const limit=ground?hypot(ground.x-a.x,ground.y-a.y,ground.z-a.z)/len:1
-  const nodes=game.nodes.filter(n=>!game.w.felled[n.id]&&
-    abs(n.x-a.x)<=abs(v.x)+1.2&&abs(n.z-a.z)<=abs(v.z)+1.2)
-  for(let i=1,n=Math.ceil(len/.18);i<=n&&i/n<=limit;i++){
-    const q={x:a.x+v.x*i/n,y:a.y+v.y*i/n,z:a.z+v.z*i/n}
-    if(solid(game,q)||campObstacle(game.w,q,game.t,true)||nodes.some(o=>q.y>=o.y-.1&&q.y<=o.y+(o.type==='pine'?5:.92)*o.s&&
-      distance(q,o)<(o.type==='pine'?.195:.69)*o.s)){
-      // What it was, for the dust that flies.
-      const node=nodes.find(o=>distance(q,o)<.72*o.s);q.what=node?.type==='rock'?'s':'w'
-      return q
-    }
-  }
-  return ground
-}
 export function visible(game,a,b){
   // A player's own deck is a hand of cards. Only a ship's has a name.
   if(a.deck?.id||b.deck?.id)return a.deck?.id===b.deck?.id&&(a.deck.hull?hullPlan(a.deck.hull).unwalled:unwalled)(a.deck,b.deck)
@@ -1000,7 +982,7 @@ const mark=(a,b)=>Math.round(hypot(b.x-a.x,b.y-a.y,b.z-a.z)*10)/10
 function discharge(game,shot){
  const {p,gun,origin,yaw,pitch,steady,seed}=shot,sighted=!!shot.poses
  if(game.active.get(p.id)!==p||game.away?.(p)||p.down)return
- const g=guns[gun],hits=new Map(),targets=targetsAt(game,opponents(game,p),shot),hitBoats=new Map(),skill=!!benefit(p,'aim'),far=[];let what=''
+ const g=guns[gun],hits=new Map(),targets=targetsAt(game,opponents(game,p),shot),hitBoats=new Map(),skill=!!benefit(p,'aim'),far=[],low=[];let what=''
  if(game.hunt)scatter(game,origin,52)
  for(const [across,over] of pellets(gun,seed,{steady,skill,sighted})){
   const h=yaw+across,v=pitch+over
@@ -1010,6 +992,11 @@ function discharge(game,shot){
    if(o.hp<=0||(p.deck?.id||o.deck?.id)&&!visible(game,p,o))continue
    const hit=bones?bodyHit(origin,end,bones):intercept(origin,end,at)
    if(hit&&(!best||hit.u<best.u)){best=hit;e=o}
+  }
+  const cover=barrel(game,origin,{x:sin(h)*cos(v),y:sin(v),z:-cos(h)*cos(v)},steady,game.nodes,best?.u*g.range||undefined)
+  if(cover){
+   low[far.length]=cover.y;far.push(mark(origin,cover));what+=cover.what||'g'
+   ignite(game,p,cover,impact,defend);continue
   }
   const boat=boatTrace(game.world,p,origin,best||end)
   if(boat&&boat.s.key!==e?.boat&&(!e||boat.u<.99)){
@@ -1028,7 +1015,7 @@ function discharge(game,shot){
   hits.set(e,{hit:prev?.head?prev.hit:best,head:head||prev?.head,n:(prev?.n||0)+g.damage*conditionFactor(p,gun)*(1-g.fall*best.u)*(head?1.6:1)})
  }
  // How far each ball got and what stopped it: b a body, g the ground, w wood, s stone, - nothing.
- emit(game,'report',{gun,id:p.id,at:origin,yaw,pitch,seed,steady,skill,sighted,far,what})
+ emit(game,'report',{gun,id:p.id,at:origin,yaw,pitch,seed,steady,skill,sighted,far,what,low:low.length?low:undefined})
  for(const {boat,n} of hitBoats.values())damageBoat(game.world,game.world.active.get(p.id),boat,n,false,n/.21)
  for(const [e,{hit,n,head}] of hits){
   const worth=Math.round(n)

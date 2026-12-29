@@ -41,16 +41,6 @@ export function gunEffects(scene,game,{puff,bits}){
   if(far<34)game.sound?.emit?.(kind==='g'?'arrow-earth':kind==='s'?'thump':'arrow-wood',{at:{x:q.x,y:q.y,z:q.z},v:k==='scatter'?.4:.8})
  }
  // own: where it left the barrel as it was seen, when it is one's own.
- function trail({k,seed,sight,steady,skill},from){
-  const {eye,yaw,pitch}=sight
-  for(const [a,b] of pellets(k,seed,{steady,skill,sighted:true})){
-   const h=yaw+a,v=pitch+b
-   d.set(sin(h)*cos(v),sin(v),-cos(h)*cos(v))
-   const end=V().copy(eye).addScaledVector(d,guns[k].range)
-   if(!game.reduceCombat)streaks.push({from:V().copy(from),end,t:0,far:from.distanceTo(end),thin:guns[k].pellets>1?.4:1})
-  }
-  if(streaks.length>24)streaks.splice(0,streaks.length-24)
- }
  function report(m,own){
   const g=guns[m.gun],at=m.at
   if(!g||hypot(at.x-game.p.x,at.z-game.p.z)>190)return
@@ -67,12 +57,13 @@ export function gunEffects(scene,game,{puff,bits}){
    let far=m.far[i]||g.range,kind=what
    // The lake is a floor as well, but not to the server.
    if(d.y<0&&at.y>0&&what!=='b'){const w=-at.y/d.y;if(w<=far+.6&&game.t.water(at.x+d.x*w,at.z+d.z*w)){far=w;kind='water'}}
-   if(what!=='b'&&(i%4===0)){
+   if(what!=='b'&&m.low?.[i]==null&&(i%4===0)){
     // Whatever furniture of the towns stands in the way, that only this side knows of.
     const hit=game.debris?.({at,yaw:h,pitch:v,reach:kind==='-'?g.range:far+.05});if(hit){far=hit;kind='-'}
    }
    const end=V().copy(at).addScaledVector(d,far)
-   if(!own&&!game.reduceCombat&&far>3)streaks.push({from,end,t:0,far:from.distanceTo(end),thin:g.pellets>1?.4:1})
+   if(m.low?.[i]!=null)end.y=m.low[i]
+   if(!game.reduceCombat&&far>3)streaks.push({from,end,t:0,far:from.distanceTo(end),thin:g.pellets>1?.4:1})
    if(kind!=='-'&&kind!=='b')land(kind,end,hypot(end.x-game.p.x,end.z-game.p.z),m.gun)
   })
   if(streaks.length>24)streaks.splice(0,streaks.length-24)
@@ -93,5 +84,5 @@ export function gunEffects(scene,game,{puff,bits}){
   streaks.length=lines.count=n;lines.visible=n>0
   if(n)lines.instanceMatrix.needsUpdate=lines.instanceColor.needsUpdate=true
  }
- return {blast,report,trail,update}
+ return {blast,report,update}
 }
