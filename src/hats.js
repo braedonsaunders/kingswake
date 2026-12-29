@@ -74,6 +74,7 @@ const dealt={
  captain:[4,'felt tricorne bonnet straw'],rover:[5,'felt fur tuque felt'],smith:[4,'felt bonnet straw'],goodwife:[4,'straw straw bonnet felt'],maid:[4,'straw bonnet straw tuque']
 },felts=[0x5a4c40,0x3c383a,0x5c6244,0x7a7668,0x6a4632,0x545046,0x4c4a58,0x8a7452,0x46343a],wools=[0x8c3a30,0x3a5688,0x6c7a56,0x9c7a54,0x5c5a56,0x7c3a4c,0x3e4c78,0xa8803c,0x5c7a78]
 export const rack=Object.keys(worn)
+export const fits=(kind,look)=>!big(faceOf(kind,look))
 export function hatFor(kind,look){
  const k=kinds[kind];if(!look||big(faceOf(kind,look)))return null
  if(k.hat)return {name:k.hat,tint:k.hat==='felt'?0x4a4634:null,lean:0}

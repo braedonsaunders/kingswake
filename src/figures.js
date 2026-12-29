@@ -4,7 +4,7 @@ import {tailored,rigOf,tidy,touch} from './tailorShop.js'
 import {fabric,fetchCloth,bringCloth} from './cloth.js'
 import {bringHeads} from './heads.js'
 import {complete,packed,outfit,asLook} from './wardrobe.js'
-import {capFor,hatOf,wearHat} from './hats.js'
+import {capFor,hatOf,fits,wearHat} from './hats.js'
 
 // The people of the lake. One body for everybody, given a shape of its own, a
 // face, and real clothes to wear (tailor.js makes it, cloth.js is what it is
@@ -39,6 +39,12 @@ export function dyed(kind,look){
 export function dressed(group,kind,look,who){
  const l=complete(kind,look),hat=l.hat||hatOf(who,kind,l);group.children[0].material=dyed(kind,hat?{...l,hat}:l)
  return hat?wearHat(group,kind,hat):null
+}
+// The same, for whoever is in charge: out of their own wardrobe, and never bareheaded.
+export function master(who,seed){
+ const body=who.group.children[0],kind=body.material.userData.kind;wear(who,seed)
+ const l=body.material.userData.look,hat={name:'tricorne',tint:null,lean:0};if(!fits(kind,l))return who
+ body.material=dyed(kind,{...l,hat});wearHat(who.group,kind,hat);return who
 }
 // Dresses somebody who has just walked on. The same seed is the same person.
 export function wear(who,seed,look){

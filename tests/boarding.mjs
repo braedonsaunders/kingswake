@@ -8,13 +8,14 @@ const fail=m=>{throw Error(m)}
 const v=await voyage('boarding',({p,w})=>{
  w.time=640;const s=p.ship;p.travel=null;p.atYard=false;p.first={s:9};p.god=true;p.quests={rev:0,track:'',open:{},done:{},stays:[]}
  Object.assign(s,{active:true,anchor:true,sail:0,canvas:0,x:-17000,z:1500,yaw:1.6,speed:0,grace:1e9,ambush:1e9,total:0})
- const e=vessel(-++w.fleet.seq,{x:s.x+30,z:s.z+12,yaw:1.2},HULL);Object.assign(e,{name:'The Test',company:1,rig:12,sail:0,speed:0});w.fleet.enemies.push(e)
 },{width:1000,height:600})
 const {page}=v;page.setDefaultTimeout(5000)
 const see=()=>v.state(),prompt=()=>page.evaluate(()=>document.getElementById('prompt').innerText)
 const press=async(k,ms)=>{await page.keyboard.down(k);await wait(ms);await page.keyboard.up(k)}
 try{
- await v.until(s=>s.mode==='nav',60000);await wait(2000);await v.key('KeyF',90)
+ await v.until(s=>s.mode==='nav',60000)
+ v.enemy(Object.assign(vessel(-900001,{x:-16970,z:1512,yaw:1.2},HULL),{name:'The Test',company:1,rig:12,sail:0,speed:0}))
+ await wait(2000);await v.key('KeyF',90)
  await page.waitForSelector('.nv-storm .nv-gold',{timeout:20000});await v.key('KeyE',90)
  let s=await v.until(s=>s.boarding&&!s.boarding.vault,15000);await v.snap('deck')
  const lake=(x,z)=>{const e=s.boarding.at;return {x:e.x+x*Math.cos(e.yaw)-z*Math.sin(e.yaw),z:e.z+x*Math.sin(e.yaw)+z*Math.cos(e.yaw)}}

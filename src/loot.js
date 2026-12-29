@@ -35,6 +35,8 @@ function pouch(){
  return o
 }
 export function lootOffer(g,chart,q){
+ // Nobody goes through pockets with a blade coming at them.
+ if(g.w.province?.enemies?.some(e=>e.hp>0&&e.target===g.p.id&&Math.hypot(e.x-q.x,e.z-q.z)<9&&Math.abs(e.y-q.y)<4))return
  const c=lootNear(g.w,q).find(o=>{
   const dx=o.bag.x-q.x,dz=o.bag.z-q.z
   return (o.d<1.1||dx*Math.sin(q.yaw)-dz*Math.cos(q.yaw)>0)&&

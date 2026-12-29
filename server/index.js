@@ -210,6 +210,9 @@ function load(){
  }
  const saved=readSave(file);if(saved)saved.people=byName(saved.people)
  const world=new World(saved,broadcast);world.standing=true
+ // A ship that is only there while somebody sails cannot be put into a save.
+ // The browser tests send it over once they are aboard.
+ if(dev&&process.send)process.on('message',m=>{if(m?.enemy)world.w.fleet.enemies.push(m.enemy)})
  // Populate the shipping lanes before a first shot at the starting pier.
  const west=world.atlas.ports.find(p=>p.id==='west')
  if(west)around(world.atlas,world.w.time,west.x,west.z,860)

@@ -6,7 +6,7 @@ import {looksLike} from '../shared/raids.js'
 import {distance} from '../shared/rules.js'
 import {makeCombat,dodgeStep} from './combat.js'
 import {makePerson} from './people.js'
-import {wear} from './figures.js'
+import {wear,master} from './figures.js'
 import {shouldered} from './throng.js'
 import {errand} from './errands.js'
 
@@ -53,7 +53,7 @@ export function road(scene,chart,g){
    if(!a){
     // In the middle of a jump, one new face at a time.
     if(g.vault&&fresh++)continue
-    a=wear(makePerson(e.kind),e.id,e.boss&&looksLike)
+    a=e.sailor&&e.as?master(makePerson(e.kind,e.as),e.id):wear(makePerson(e.kind),e.id,e.boss&&looksLike)
     actors.set(e.id,a);scene.add(a.group)
     a.group.position.set(e.x,e.y,e.z)
     a.group.rotation.y=e.angle
