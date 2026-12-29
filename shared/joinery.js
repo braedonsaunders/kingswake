@@ -434,13 +434,13 @@ export function doorDistance(b,slot,p){
   const dy=p.y-b.y-lift*Number(slot[1])
   return abs(dy)<1?hypot(u,v-1.5):Infinity
 }
-export function nearestDoor(builds,p){
+export function nearestDoor(builds,p,visible){
   let best=1.66,door
   for(const b of builds){
     if(!b.joinery||abs(p.x-b.x)>3.2||abs(p.z-b.z)>3.2)continue
     for(const key in b.joinery){
       const d=doorDistance(b,key,p)
-      if(d<best){best=d;door={b,slot:key}}
+      if(d<best&&(!visible||visible(p,b,key))){best=d;door={b,slot:key}}
     }
   }
   return door

@@ -3,13 +3,13 @@ import {suppliesAt,manages} from '../shared/goods.js'
 // Talking to the people of your town, the book it is kept in, and the page of
 // the survey that shows what can be built there and what the ground is like.
 import './holds.css'
-import {DAY,buildsOf,underRoof,lodging,grades,traits,wants,jobs,helper,goalsOf,census,partOf,holdAt,holdError,layOfLand,slotsOf,reach} from '../shared/holds.js'
-import {works,groups,roleOf,tentOf,hasDoor} from '../shared/works.js'
-import {doorway} from '../shared/foundation.js'
+import {DAY,buildsOf,underRoof,grades,traits,wants,jobs,helper,goalsOf,census,partOf,holdAt,holdError,layOfLand,slotsOf,reach} from '../shared/holds.js'
+import {works,groups,roleOf,tentOf} from '../shared/works.js'
+import {seesBed} from './fixtureSight.js'
 import {plans,distance,goods} from '../shared/rules.js'
 import {pieces} from '../shared/carpentry.js'
 import {work,times,news,replies,holdVoice} from '../shared/holdTalk.js'
-import {roomNews,stepOf} from '../shared/rooms.js'
+import {roomNews} from '../shared/rooms.js'
 import {nearbyGrove} from '../shared/grove.js'
 import {icon} from './icons.js'
 import {makeTownBook,safe,firstOf} from './townBook.js'
@@ -271,10 +271,8 @@ g.sound?.play('founded',1)??0;g.sound?.play('bell-ship',.7)}
  function bunk(){
   const q=g.walker,h=near();if(!q||q.swim||!h||!data(h.id)||partOf(g.w.time)==='work'||g.p.resting)return ''
   const buildings=buildsOf(g.w.province,h,chart())
-  if(buildings.some(b=>underRoof(b,q,-.1)))return 'Sleep until dawn'
+  if(buildings.some(b=>underRoof(b,q,-.1)))return buildings.some(b=>underRoof(b,q,-.1)&&seesBed(q,b))?'Sleep until dawn':''
   const s=sin(q.yaw),c=-cos(q.yaw),facing=(p,k)=>((p.x-q.x)*s+(p.z-q.z)*c)/max(.4,distance(p,q))>k
-  // Their own door, from the step.
-  if(!g.door())for(const b of buildings)if(lodging(b)&&(b.bays||hasDoor(b.kind))){const d=stepOf(b)||doorway(b,.5);if(distance(d,q)<1.9&&facing(d.in||b,.5))return 'Sleep until dawn'}
   const camp=g.w.province.builds.find(b=>b.kind==='camp'&&b.done&&distance(b,h)<2),tent=camp&&tentOf(camp)
   if(tent&&distance(tent,q)<3.3&&facing(tent,.72))return 'Lie down in the tent until dawn'
   return distance(h,q)<4.2&&facing(h,.62)?'Lie down by the fire until dawn':''

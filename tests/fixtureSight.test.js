@@ -1,0 +1,20 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {seesBed,seesDoor,seesPiece} from '../src/fixtureSight.js'
+import {nearestDoor} from '../shared/joinery.js'
+
+test('a bed must be under the sight, within reach and on this storey',()=>{
+ const q={x:0,y:3,z:0,yaw:0,pitch:-.72},f={kind:'bed',r:1,x:0,z:-1.5,y:3},room={things:[f]}
+ assert.ok(seesBed(q,room))
+ for(const change of [{pitch:0},{yaw:Math.PI},{z:2},{y:6}])assert.ok(!seesBed({...q,...change},room))
+ assert.ok(!seesBed(q,{things:[]}))
+ assert.ok(seesPiece(q,{...f,kind:'cot'},3))
+ assert.ok(!seesPiece({...q,yaw:Math.PI},{...f,kind:'chest'},3))
+ assert.ok(seesBed(q,{kind:'cottage',x:.9,y:3,z:0,r:0}))
+ assert.ok(seesBed(q,{kind:'cabin',x:1.12,y:3,z:-.25,r:1}))
+})
+test('a nearby panel door is silent behind the player',()=>{
+ const b={x:0,y:0,z:0,r:0,joinery:{e00:{kind:'door'}}},q={x:0,z:2.5,y:0,yaw:0,pitch:0}
+ assert.ok(nearestDoor([b],q,seesDoor))
+ assert.equal(nearestDoor([b],{...q,yaw:Math.PI},seesDoor),undefined)
+})

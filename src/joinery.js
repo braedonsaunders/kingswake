@@ -1,3 +1,4 @@
+import {seesDoor} from './fixtureSight.js'
 import {suppliesAt,manages,townHere} from '../shared/goods.js'
 import {panelAim,ownedEdge} from './buildAim.js'
 import {buildGhost} from './buildGhost.js'
@@ -10,7 +11,7 @@ import {groundUnder} from '../shared/lakeside.js'
 import {roomNews,nearHouse} from '../shared/rooms.js'
 import {houses} from './houseRooms.js'
 export function houseDoor(g,send){
-  const target=nearestDoor(g.w.province.builds,g.walker)
+  const target=nearestDoor(g.w.province.builds,g.walker,seesDoor)
   if(!target)return null
   const {b,slot}=target
   return [b.joinery[slot].open?'Close door':'Open door',()=>send('joinery',{id:b.id,rev:b.joinRev,slot,kind:'toggle'})]

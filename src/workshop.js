@@ -1,3 +1,4 @@
+import {seesPiece} from './fixtureSight.js'
 import {cabinBase,inRoom} from '../shared/cabins.js'
 import {localPlayer} from './cabinUse.js'
 import {product} from './workshopProduct.js'
@@ -315,7 +316,7 @@ export function createWorkshop(g,{send,note,pose,mode,resume}){
    if(!usable(b,f,a)||!atStation(f.kind).length&&furniture[f.kind].group!=='Storage')continue
    const dx=f.x-a.x,dz=f.z-a.z,d=distance(f,a)
    const facing=(dx*Math.sin(a.yaw)-dz*Math.cos(a.yaw))/(d||1)
-   if(facing<.55&&d>.86)continue
+   if(!seesPiece(a,f,b.y))continue
    const rank=d-facing*1.55
    if(rank<score){score=rank;best=[furniture[f.kind].name,()=>open(b,f)]}
   }
