@@ -1,3 +1,4 @@
+import {bearingIce,iceHeight} from '../shared/ice.js'
 import {tied} from '../shared/floatplane.js'
 import {ridePanel} from './ridePanel.js'
 import {floatplane} from './floatplane.js'
@@ -95,6 +96,7 @@ export function transport(g,{note,send}){
  }
  function draw(scene,chart,dt,eye){
   const visible=new Set()
+  const ground=(x,z)=>bearingIce(chart,x,z)?iceHeight:chart.height(x,z)
   ride=null
   if(!g.walker?.ride){handle=null;panel.hide()}
   for(const [o,m] of yards)if(distance(o,eye)>140){m.removeFromParent();yards.delete(o)}
@@ -123,24 +125,24 @@ export function transport(g,{note,send}){
    const base=plane?max(0,v.y+(v.vy||0)*late):v.y
    if(plane&&m.air&&!v.air)m.touch=min(1,abs(m.drop||0)*.18)
    m.touch=(m.touch||0)*Math.exp(-dt*3.8);m.drop=v.vy
-   const settle=plane&&!v.air?.075+.022*sin(g.clock*2.6)+.105*m.touch:0
+   const settle=plane&&!v.air?(v.onIce?.182:.075+.022*sin(g.clock*2.6)+.105*m.touch):0
    a.y+=(base+settle-a.y)*t
-   if(plane)a.y=max(a.y,.055)
+   if(plane)a.y=max(a.y,v.onIce?v.y+.182:.055)
    m.yaw+=wrap(v.yaw+v.turn*late-m.yaw)*t
    const u=sin(m.yaw)*.7,w=-cos(m.yaw)*.7
-   const grade=plane?v.pitch||0:Math.atan2(chart.height(a.x+u,a.z+w)-chart.height(a.x-u,a.z-w),1.4)
+   const grade=v.onIce?0:plane?v.pitch||0:Math.atan2(ground(a.x+u,a.z+w)-ground(a.x-u,a.z-w),1.4)
    m.grade=(m.grade||0)+(clamp(grade,-.38,.38)-(m.grade||0))*t
    const roll=plane?-(v.bank||0)*clamp((a.y-.1)/2,0,1):clamp(-v.turn*v.v*(v.kind==='horse'?.009:.004),-.12,.12)
    m.roll=((m.roll??roll)-roll)*Math.exp(-dt*(plane?9:10))+roll
    if(plane)m.roll=clamp(m.roll,-a.y*.47,a.y*.47)
-   const pitch=plane?clamp(m.grade,-a.y*.36,.04+a.y*.36)+.05*m.touch:m.grade
+   const pitch=v.onIce?0:plane?clamp(m.grade,-a.y*.36,.04+a.y*.36)+.05*m.touch:m.grade
    m.root.rotation.set(pitch,-m.yaw,m.roll,'YXZ')
    if(plane&&m.air&&!v.air&&d<100){
-    g.ripple?.(a.x,a.z,2.2,{wet:2})
-    g.sound.emit?.('splash',{v:.8,at:a})
+    if(!v.onIce)g.ripple?.(a.x,a.z,2.2,{wet:2})
+    g.sound.emit?.(v.onIce?'step-gravel':'splash',{v:.8,at:a})
    }
    m.air=v.air
-   m.update(player,g.clock,dt,v,mine?0:d,!plane&&moving&&track(a.x,a.z)&&!(g.weather?.rain>.1),g.day)
+   m.update(player,g.clock,dt,v,mine?0:d,!plane&&!v.onIce&&moving&&track(a.x,a.z)&&!(g.weather?.rain>.1),g.day)
    if(mine){
     ride=m;ride.dt=dt
     Object.assign(g.walker,{x:a.x,y:a.y+(plane?1:0),z:a.z,yaw:m.yaw})
@@ -163,7 +165,7 @@ export function transport(g,{note,send}){
  }
  function floats(){
   const v=current()
-  if(ride&&v?.kind==='plane'&&!v.air){
+  if(ride&&v?.kind==='plane'&&!v.air&&!v.onIce){
    const {x,z}=ride.root.position
    return {x,z,floats:true,yaw:ride.yaw,length:4.6,beam:2.56,speed:v.v}
   }

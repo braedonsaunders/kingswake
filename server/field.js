@@ -108,7 +108,7 @@ function checkTrail(game,f,now){
  const {w,t}=game,accept=catches[f.k]
  if(!accept||f.catch||f.ready>now)return
  for(const h of herds(t,f.x,f.z,80)){
-  if(!accept.includes(h.kind)||!awake(h.kind,isNight(now)))continue
+  if(!accept.includes(h.kind)||!awake(h.kind,isNight(now),game.world?.w))continue
   for(let k=0;k<h.n;k++){
    const id=h.id+'/'+k
    if(w.taken[id]>now)continue

@@ -36,3 +36,14 @@ export function seasonAt(w){
  const cold=smooth(winter,98,143)*(1-smooth(winter,157,207))
  return {leaves,bare,snow,ice,cold}
 }
+
+export const frozenFields=w=>{
+ if(w?.yearStart==null)return false
+ const d=dayOfYear(w)
+ return d>=129||d<44
+}
+export const southForWinter=w=>{
+ if(w?.yearStart==null)return false
+ const d=dayOfYear(w)
+ return d>=120||d<46
+}

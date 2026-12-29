@@ -1,3 +1,4 @@
+import {iceHut} from './iceHut.js'
 import * as T from 'three'
 import {clamp,species} from '../shared/angling.js'
 import {swimmingFish} from './anglingArt.js'
@@ -73,13 +74,13 @@ function rig(parent,own){
   const dt=clamp(t-lastTime,0,.1)
   lastTime=t
   const h=q.y+1.45
-  const Y=wave(f.x,f.z)
+  const Y=f.ice?.089:wave(f.x,f.z)
   target.set(f.x,Y,f.z)
   if(flight){
    const u=clamp(age/f.flight)
-   target.x=q.x+(f.x-q.x)*u
-   target.z=q.z+(f.z-q.z)*u
-   target.y=h*(1-u)+Y*u+u*(1-u)*Math.min(9,f.distance*.82)
+   target.x=f.ice?f.x:q.x+(f.x-q.x)*u
+   target.z=f.ice?f.z:q.z+(f.z-q.z)*u
+   target.y=f.ice?Y+.45*(1-u):h*(1-u)+Y*u+u*(1-u)*Math.min(9,f.distance*.82)
   }
   if(!last||flight||phase==='wait')position.copy(target)
   else position.lerp(target,1-Math.exp(-16*dt))
@@ -105,7 +106,7 @@ function rig(parent,own){
    for(const [k,m] of pool)m.visible=k===f.id
    const m=pool.get(f.id),s=species[f.id]
    const turn=(f.side||1),a=now-(f.turn||f.at)
-   const leap=surge?Math.max(0,sin(a*4.35))*(s.style==='jump'?.59:s.style==='dive'?.13:.32):0
+   const leap=surge&&!f.ice?Math.max(0,sin(a*4.35))*(s.style==='jump'?.59:s.style==='dive'?.13:.32):0
    const length=(f.cm||s.min*.66+s.max*.34)/100
    m.scale.setScalar(length)
    m.userData.beat.value=t*(surge?17:net?9:12)
@@ -127,8 +128,8 @@ function rig(parent,own){
    const r=rings[i],u=(age*(thrash?1.07:nibble?.85:.48)+i/3)%1
    r.visible=!flight
    const x=position.x*(1-u*.14)+x0*u*.14,z=position.z*(1-u*.14)+z0*u*.14
-   r.position.set(x,wave(x,z)+.021,z)
-   r.scale.setScalar(.07+u*(thrash?1.17:.66))
+   r.position.set(x,f.ice?.1:wave(x,z)+.021,z)
+   r.scale.setScalar(.07+u*(f.ice?.32:thrash?1.17:.66))
    r.material.opacity=(1-u)*(thrash?.81:.53)
   }
   drops.visible=thrash
@@ -148,18 +149,28 @@ function rig(parent,own){
  return {show,hide,top:end}
 }
 export function fishingView(focus){
- const root=new T.Group(),slots=[]
+ const root=new T.Group(),slots=[],huts=[]
  root.name='Anglers'
  let rod,net,mark,local,projected
  function draw(m,g,scene,camera,wave){
   const t=g.clock
   const visible=g.mode==='play'&&m.active&&!m.book&&m.phase!=='caught'
-  let count=0
+  let count=0,used=0
+  for(const hut of huts)hut.visible=false
+  function shelter(q,point){
+   if(!point?.ice)return
+   const hut=huts[used++]??=iceHut()
+   if(!hut.parent)root.add(hut)
+   hut.visible=true
+   hut.position.set(q.x,q.y,q.z)
+   hut.rotation.y=-Math.atan2(point.x-q.x,q.z-point.z)
+  }
   for(const p of g.players){
    const q=p.travel
    if(!p.fishing||p.id===g.p.id||!q||!Number.isFinite(p.fishing.x))continue
    if(Math.hypot(q.x-camera.position.x,q.z-camera.position.z)>80)continue
    const r=slots[count]??=rig(root,false)
+   shelter(q,p.fishing)
    r.show(q,p.fishing,t,wave,camera,g.w.time)
    count++
   }
@@ -171,19 +182,20 @@ export function fishingView(focus){
   g.floatTop=null
   if(!visible||!m.point){local?.hide();return}
   const {x,z}=m.point
-  const p=vec(x,wave(x,z),z).project(camera)
+  shelter(g.walker,m.point)
+  const p=vec(x,m.point.ice?.09:wave(x,z),z).project(camera)
   focus.style.left=(p.x+1)*50+'%'
   focus.style.top=(1-p.y)*50+'%'
   if(m.f&&Number.isFinite(m.f.x)&&m.phase===m.f.phase){
    local??=rig(root,true)
    projected=local.show(g.walker,m.f,t,wave,camera,m.time)
-   if(m.phase==='wait'&&m.f.tug==null)g.floatTop=local.top // somewhere for a dragonfly to sit
+   if(!m.f.ice&&m.phase==='wait'&&m.f.tug==null)g.floatTop=local.top // somewhere for a dragonfly to sit
    if(m.phase==='fight'||m.phase==='net')focus.style.left=(projected.x+1)*50+'%'
   }else{
    local?.hide()
    if(!['ready','lost','wind'].includes(m.phase))return
    mark??=createMark(root)
-   mark.aim.visible=true
+   mark.aim.visible=!m.point.ice
    mark.aim.position.set(x,wave(x,z)+.046,z)
    mark.aim.scale.setScalar(clamp(m.range/10,.62,1.67))
    mark.dial.rotation.y=t*.51
@@ -191,7 +203,7 @@ export function fishingView(focus){
    mark.hit.scale.setScalar(1+.17*sin(t*5))
    if(m.phase==='wind'&&m.hotspot){
     const {x,z}=m.hotspot
-    mark.feeding.visible=true
+    mark.feeding.visible=!m.point.ice
     mark.feeding.position.set(x,wave(x,z)+.036,z)
     mark.feeding.scale.setScalar(1+.16*sin(4*t))
    }

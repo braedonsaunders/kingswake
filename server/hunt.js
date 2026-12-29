@@ -69,7 +69,7 @@ export function survey(game,players){
  for(const id in w.taken)if(w.taken[id]<=now)delete w.taken[id]
  const nearby=new Map()
  for(const p of walking)for(const h of herds(t,p.x,p.z,175)){
-  if(quarry[h.kind]&&awake(h.kind,night))nearby.set(h.id,h)
+  if(quarry[h.kind]&&awake(h.kind,night,game.world?.w))nearby.set(h.id,h)
  }
  for(const [id,e] of Object.entries(hunt.animals)){
   if(e.hp<=0?now>e.fell+1.4:!walking.some(p=>distance(e,p)<112)||!nearby.has(e.group)&&!e.target&&!(e.flee>now)){

@@ -1,3 +1,4 @@
+import {frozenFields} from './season.js'
 // The people of the clay plain, what they say, and what they could do with a
 // hand with. Everybody on a farm is somebody, and nobody is there for a quest.
 import {lotHas,homeAt} from './farms.js'
@@ -87,7 +88,7 @@ export function pickings(land,h){
  const out=[];for(let i=h.i-1;i<=h.i+1;i++)for(const [k,t] of lotHas(land,i,h.j).things.entries())if((t[0]==='stook'||t[0]==='cock')&&hypot(t[1]-h.x,t[2]-h.z)<92)out.push({k:i+':'+k,x:t[1],z:t[2],y:t[3],kind:t[0]})
  out.sort((a,b)=>hypot(a.x-h.x,a.z-h.z)-hypot(b.x-h.x,b.z-h.z));near.set(h.id,l=out.slice(0,14));return l
 }
-export function jobOf(land,h,day){const can=pickings(land,h).length>=7;return can&&(h.seed+day)%5<3?'sheaves':'hens'}
+export function jobOf(land,h,day,w){if(frozenFields(w))return 'hens';const can=pickings(land,h).length>=7;return can&&(h.seed+day)%5<3?'sheaves':'hens'}
 export const mowPoint=h=>{const b=h.parts.barn;return {x:b.x+h.s*3.6,z:b.z+h.c*3.6,y:b.y}}
 export const hayBed=h=>{const b=h.parts.barn,u=-4.6,v=3.0;return {x:b.x+h.c*u+h.s*v,z:b.z-h.s*u+h.c*v,y:b.y}}
 // What a season of it comes to: farms helped, and what the plain thinks of you.

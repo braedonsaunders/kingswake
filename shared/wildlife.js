@@ -1,3 +1,4 @@
+import {southForWinter} from './season.js'
 import {siteCleared} from './sites.js'
 import banks from './pastures.js'
 import {deep,wide,lotEdge,roadGap} from './farmland.js'
@@ -180,4 +181,5 @@ export function roam(chart,h,k,time){
  return {x,z,yaw,speed:going?pace[h.kind]*(.65+2.1*f*(1-f)):0,rest:going?0:min(1,(t-leg.t)/3)*min(1,(leg.rest-(t-leg.t))/2)}
 }
 const late=new Set(['wolf','raccoon']),always=new Set(['loon','beaver','skunk','moose','fox','otter','heron','eagle'])
-export const awake=(kind,night)=>late.has(kind)?night:always.has(kind)||!night
+const away=new Set(['loon','heron','turtle'])
+export const awake=(kind,night,w)=>!(away.has(kind)&&southForWinter(w))&&(late.has(kind)?night:always.has(kind)||!night)

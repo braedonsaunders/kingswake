@@ -1,3 +1,4 @@
+import {iceState} from '../shared/ice.js'
 import {armedTool} from '../shared/arms.js'
 import {pad} from './pad.js'
 import './angling.css'
@@ -33,7 +34,7 @@ export function createAngling(g,{send,note,pose,chart,clear}){
   const a=q(),town=townAt(chart(),a.x,a.z)
   const atPier=town&&Math.hypot(a.x-town.spawn.x,a.z-town.spawn.z)<4
   const near=findLane(chart(),atPier?{...a,yaw:town.yaw+Math.PI}:a,rank(book.xp))
-  if(!near)return note('Fish from the bank or a jetty · move closer to water')
+  if(!near)return note('Move closer to open water or thicker ice')
   heading=a.yaw+wrap(near.yaw-a.yaw)
   origin={x:a.x,z:a.z}
   oldHP=g.p.hp
@@ -243,7 +244,7 @@ export function createAngling(g,{send,note,pose,chart,clear}){
   const targetYaw=ready||!Number.isFinite(f?.x)?heading:Math.atan2(f.x-a.x,a.z-f.z)
   a.yaw+=wrap(targetYaw-a.yaw)*(1-Math.exp(-dt*(ready?17:3.4)))
   if(ready){
-   const key=[a.yaw.toFixed(4),level,chart().version].join(',')
+   const key=[a.yaw.toFixed(4),level,chart().version,iceState(chart())?.second].join(',')
    if(aimKey!==key){lane=castLane(chart(),a,level);aimKey=key}
    model.mark=lane?seam(a,lane,f?.phase==='wind'?f.at:g.w.time):.5
    model.power=windAt?charge((now-windAt)*.001):model.mark

@@ -1,4 +1,4 @@
-import {exposure} from './seasonView.js'
+import {exposure,meadow} from './seasonView.js'
 import * as T from 'three'
 import {field,groveCell,groveOrigin,spacing} from '../shared/grove.js'
 import {crownAngles,crownWidth,crownWidth as widthOf,crownMid,crownLean} from './crowns.js'
@@ -53,12 +53,14 @@ const vertex=common+/* glsl */`
  varying float coverage,seed;
  uniform vec4 frost;
  #ifdef SCRUB
+ uniform float dryGrass;
  const float pales[16]=${list(paleness)};
  varying vec3 tuft;
  #endif
  void main(){
   float form=floor(kind.x*255.+.5);
   #ifdef SCRUB
+  float meadowGrass=step(63.5,form);form-=64.*meadowGrass;
   float blades=step(31.5,form);form-=32.*blades;
   float herb=step(15.5,form);form-=16.*herb;
   #endif
@@ -93,7 +95,9 @@ const vertex=common+/* glsl */`
    // Grass is not a small tree. A fan of blades with its feet on the ground.
    float w=W*s*1.1,h=9.8*s,up=h*cos(a)+w*1.5*sin(a);
    world=stand.xyz+vec3(0.,5.6*s-.04,0.)-cameraPosition+across*q.x*w+upward*(tuft.y*up-w*.75*sin(a));
-   ground=world.xz;high.x=mix(.42,.95,tuft.y);tint=dye.rgb*kind.z*1.6;tuft.z=fract(kind.y*7.+seed);
+   ground=world.xz;high.x=mix(.42,.95,tuft.y);tint=dye.rgb*kind.z*1.6;
+   if(meadowGrass>.5)tint*=mix(vec3(.49,1.13,.73),vec3(1.14,.93,.71),dryGrass);
+   tuft.z=fract(kind.y*7.+seed);
   }
   #else
   tint=vec3(kind.z*1.4)*mix(vec3(1.07,.98,.9),vec3(.92,1.03,1.02),kind.w);
@@ -201,6 +205,7 @@ const shadeVertex=common+/* glsl */`
  void main(){
   float form=floor(kind.x*255.+.5);
   #ifdef SCRUB
+  float meadowGrass=step(63.5,form);form-=64.*meadowGrass;
   float blades=step(31.5,form);form-=32.*blades;
   float herb=step(15.5,form);form-=16.*herb;
   #endif
@@ -263,7 +268,7 @@ export function scrubland(scene,chart,quality,from,{faces,corners,sunAt,shade}){
  const crowns=faces.crowns.clone(),shadows=faces.shadows.clone()
  for(const [m,o] of [[crowns,faces.crowns],[shadows,faces.shadows]]){
   m.defines={SCRUB:1,BLADES:quality==='high'?9:quality==='low'?5:7};m.name=o.name+' • scrub'
-  m.uniforms={...o.uniforms,aloft}
+  m.uniforms={...o.uniforms,aloft,dryGrass:meadow}
  }
  const tiles=new Map(),pending=[]
  let sx=Infinity,sz=Infinity
@@ -278,7 +283,7 @@ export function scrubland(scene,chart,quality,from,{faces,corners,sunAt,shade}){
    // Fewer than there are, so each stands for its neighbours as well.
    const more=1+.09*step,h=sprig.high*(spire?1.1:.95)*more*(herb?1.25:1),w=sprig.wide*more*(spire?1:herb?1.7:1.22),s=h/(spire?15.5:9.8),v=.86+.28*((a*7.3)%1)
    stand.push(x,y-(spire?.4:5.6)*s,z,s)
-   kind.push(form+(herb?16:0)+(bladed.has(k)?32:0),a*255,Math.min(255,sprig.light*(.82+.36*b)/1.6*255),b*255)
+   kind.push(form+(herb?16:0)+(bladed.has(k)?32:0)+(k<4||k===25?64:0),a*255,Math.min(255,sprig.light*(.82+.36*b)/1.6*255),b*255)
    dye.push(Math.min(255,c[0]*v*255),Math.min(255,c[1]*255),Math.min(255,c[2]*(1.9-v)*255),Math.min(255,Math.max(.35,w*.5/s/widthOf[form])/2.5*255))
    if(y<lo)lo=y;if(y+h>hi)hi=y+h
   }

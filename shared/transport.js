@@ -1,3 +1,4 @@
+import {bearingIce,iceHeight,iceMargin} from './ice.js'
 import {nearbyGrove,bulk} from './grove.js'
 import {aerodromes,planeSpec,planeState} from './floatplane.js'
 import {track,rails} from './roads.js'
@@ -63,11 +64,15 @@ export function fitsOnLand(chart,land,v,to,spawn=false){
 // the same arc. A saddle horse can turn on the spot.
 export function groundStep(chart,land,v,input,dt){
  const m=machines[v.kind],road=track(v.x,v.z),horse=v.kind==='horse',car=v.kind==='car'
- const pace=m.speed*(road?1:horse?.95:car?.71:.74)
+ const ice=v.y===iceHeight&&bearingIce(chart,v.x,v.z)
+ // Runners glide farther. Narrow tyres turn more gently on the lake
+ // and need a little more stopping distance than on a packed road.
+ const pace=m.speed*(ice?(horse?.86:car?.92:1.12):road?1:horse?.95:car?.71:.74)
  const speed=Math.abs(v.v),go=clamp(input.go||0,-1,1)
  const aim=input.brake?0:go*(go<0?(car?4.8:horse?3.6:3.1):pace*(input.fast?1:.64))
  const brake=input.brake||aim*v.v<0
- const rate=brake?(car?15:13):!aim?(car?3.6:7):car?8.9-3.6*speed/m.speed:horse?9:6.8
+ const grip=!ice?1:car?.56:horse?.89:.78
+ const rate=brake?grip*(car?15:13):!aim?(ice&&!horse?1.86:car?3.6:7):grip*(car?8.9-3.6*speed/m.speed:horse?9:6.8)
  v.v+=clamp(aim-v.v,-rate*dt,rate*dt)
  const lock=horse?1:car?.71/(1+.012*speed*speed):.68/(1+.009*speed*speed)
  const steer=clamp(input.turn||0,-1,1)*lock
@@ -75,7 +80,8 @@ export function groundStep(chart,land,v,input,dt){
  const axle=car?2.03:v.kind==='buggy'?1.28:2.13
  const rateTurn=horse?v.steer*(2.95-1.25*speed/m.speed):Math.tan(v.steer)*v.v/axle
  const limit=horse?3:car?Math.min(1.75,19/Math.max(speed,1)):1.62
- v.turn=clamp(rateTurn,-limit,limit)
+ const angular=clamp(rateTurn,-limit,limit)
+ v.turn=ice&&!horse&&speed>2?v.turn+(angular-v.turn)*(1-Math.exp(-dt*6)):angular
  if(!v.v&&Math.abs(v.turn)<.001){v.turn=0;return}
  const n=Math.max(1,Math.ceil((Math.abs(v.v)+Math.abs(v.turn)*m.front)*dt/.16))
  // If an outside corner meets a trunk, release the turn before stopping.
@@ -87,6 +93,8 @@ export function groundStep(chart,land,v,input,dt){
    const q={yaw,...ahead({x:v.x,z:v.z,yaw:v.yaw+delta*.5},step,horse?0:delta*axle*.41)}
    if(!fitsOnLand(chart,land,v,q))return false
    Object.assign(v,q)
+   if(q.y===iceHeight&&bearingIce(chart,q.x,q.z))v.onIce=true
+   else if(v.onIce)delete v.onIce
    return true
   }
   if(roll(angle))continue
@@ -95,6 +103,21 @@ export function groundStep(chart,land,v,input,dt){
   return false
  }
  return true
+}
+
+// Look a braking distance past the leading axle, including when
+// reversing. Channels aren't obstacles for an aircraft on floats.
+export function iceWarning(chart,v){
+ if(!v.onIce||v.kind==='plane')return ''
+ const spec=machines[v.kind],back=v.v<-.05
+ const edge=back?spec.back:spec.front
+ const look=3+Math.abs(v.v)*.7+v.v*v.v/(v.kind==='car'?16:20)
+ for(let d=edge;d<edge+look;d+=1){
+  const at=ahead(v,back?-d:d)
+  if(!chart.water(at.x,at.z))break
+  if(iceMargin(chart,at.x,at.z)<.04)return back?'Thin ice or open water behind you':'Thin ice or open water ahead'
+ }
+ return ''
 }
 
 export const prices={plane:145,horse:12,buggy:28,carriage:46,car:85}

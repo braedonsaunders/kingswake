@@ -39,7 +39,7 @@ test('leaves turn before the first snow, and the thaw reaches open water by May'
 })
 
 test('winter keeps the evergreens and sheds the hardwood crowns, and July drops the snow shader',async()=>{
- const {seasonView,exposure,naked,foliage}=await import('../src/seasonView.js')
+ const {seasonView,exposure,naked,foliage,meadow}=await import('../src/seasonView.js')
  const {MeshStandardMaterial}=await import('three')
  const material=new MeshStandardMaterial(),colour=exposure(material)
  seasonView(date(1,7))
@@ -51,7 +51,10 @@ test('winter keeps the evergreens and sheds the hardwood crowns, and July drops 
  seasonView(date(10,4))
  foliage((_,r,g)=>red=r/g,{form:6,angle:5},1,0)
  assert(red>3)
- seasonView(date(7))
+ seasonView(date(6,10));assert.equal(meadow.value,0)
+ seasonView(date(8,7));assert(meadow.value>0&&meadow.value<1)
+ seasonView(date(9,1));assert.equal(meadow.value,1)
+ seasonView(date(7,12));assert.equal(meadow.value,0)
  assert.equal(colour.value.z,0)
  assert(!Object.hasOwn(material.defines,'KW_FROST'))
  material.dispose()

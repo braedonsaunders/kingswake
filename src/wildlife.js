@@ -99,7 +99,7 @@ export function makeWildlife(scene,chart,g,quality,palette){
     builds=(g.w.province.builds||[]).filter(b=>abs(b.x-q.x)<far+125&&abs(b.z-q.z)<far+125)
     const want=[],keep=new Set()
     for(const h of near){
-     const out=!awake(h.kind,night)
+     const out=!awake(h.kind,night,g.w)
      if(out&&birds[h.kind])continue
      // Birds are seen from further off, and there are never many of them.
      if(birds[h.kind]){const id=h.id+'/0';if(hypot(h.x-q.x,h.z-q.z)<birds[h.kind]){keep.add(id);if(!live.has(id))live.set(id,enter(h,0))}continue}
@@ -125,7 +125,7 @@ export function makeWildlife(scene,chart,g,quality,palette){
     if(tracks[id]){tracked(a,tracks[id],clock,dt,q,camera);continue}
     if(taken[id]>w){drop(id,a);continue}
     const {h,k,body}=a,p=roam(chart,h,k,clock),kind=creatures[h.kind]
-    if(!awake(h.kind,night)){drop(id,a);continue}
+    if(!awake(h.kind,night,g.w)){drop(id,a);continue}
     if(quarry[h.kind]&&me&&!me.row&&!me.deck&&!me.swim&&g.w.province.tracks){
      if(!habitat(chart,h,p.x,p.z)){body.group.visible=false;a.at=null;continue}
      tracked(a,{...p,kind:h.kind,scale:beastScale(h,k),beast:true,hp:quarry[h.kind].hp},clock,dt,q,camera)

@@ -1,3 +1,4 @@
+import {seasonAt} from './season.js'
 import {weatherAt} from './skies.js'
 // What stands between a person and the world: four places to wear something,
 // and a shield. Every piece is made of one of four things. Steel keeps a blade
@@ -98,4 +99,8 @@ export function bite(time,q){
  return Math.min(100,(q.swim?70:(q.wade||0)>.45?38:0)+night*42+W.rain*34+W.storm*14)
 }
 // Where it settles, for somebody with these clothes on.
-export const coldFor=(time,q,p)=>Math.max(0,Math.min(100,bite(time,q)*(q.swim?1:1.25-wearing(p).warm/80)))
+export function coldFor(time,q,p,w,sheltered=false){
+ if(sheltered)return 0
+ const winter=w?.yearStart!=null?seasonAt(w).cold:0
+ return Math.max(0,Math.min(100,(bite(time,q)+winter*29)*(q.swim?1:1.25-wearing(p).warm/80)))
+}

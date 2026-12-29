@@ -1,4 +1,4 @@
-import {flyStep,moor,tied} from '../shared/floatplane.js'
+import {flyStep,moor,restFloats,tied} from '../shared/floatplane.js'
 import {priceOf,stockAt,clamp,vehicle,closeTo,travelSeat,ahead,groundStep,fitsOnLand} from '../shared/transport.js'
 import {pay} from './goods.js'
 import {townAt,walkable,pierLanding} from '../shared/lakeside.js'
@@ -10,11 +10,20 @@ const alert=(world,p,text)=>world.msg(text,'',p.id)
 function leave(world,p,v){
  const q=p.travel,land=world.w.province
  if(v.kind==='plane'){
-  moor(v)
+  moor(v);restFloats(world.atlas,v)
   const town=townAt(world.atlas,v.x,v.z)
   const at={x:v.x,y:-.59,z:v.z,swim:true,steps:0,pitch:0,yaw:v.yaw}
+  // Prefer standing on the ice, including at a channel lip with
+  // one float over water. Never drop a pilot underneath the sheet.
+  if(v.onIce)for(const [aft,offset] of [[2.26,2.1],[2.26,-2.1],[0,1.91],[0,-1.91],[0,0]]){
+   const to=ahead(v,-aft,offset),foot={...at,y:v.y,swim:false}
+   if(walkable(world.atlas,foot,to.x,to.z,land)&&!foot.swim){
+    Object.assign(at,foot,{yaw:Math.atan2(v.x-to.x,to.z-v.z)})
+    break
+   }
+  }
   // Try the edge of a pier on either side before climbing down a float.
-  for(let i=0;i<8;i++){
+  for(let i=0;at.swim&&i<8;i++){
    const yaw=v.yaw+i*Math.PI/4
    const spot={...at,...ahead({...v,yaw},1.68),yaw}
    if(world.atlas.height(spot.x,spot.z)>-.26)continue
@@ -47,7 +56,7 @@ export function transportAction(world,p,a){
   const v=list[q.ride]
   if(!v||v.owner!==p.id)return
   if(v.kind==='plane'&&a.op==='service'){
-   if(!tied(v))return alert(world,p,'Stop on the water first.')
+   if(!tied(v))return alert(world,p,'Land and stop first.')
    if(v.hp<100){
     if(!pay(p,{wood:2,ore:1}))return alert(world,p,'Repair needs 2 timber and 1 iron.')
     v.hp=100;return world.msg('Floatplane repaired.','hammer',p.id)
@@ -58,7 +67,7 @@ export function transportAction(world,p,a){
    return world.msg('Boiler fed. '+Math.ceil(v.fuel)+' seconds at full power.','valve',p.id)
   }
   if(a.op==='stop'){
-   if(v.kind==='plane'&&!tied(v))return alert(world,p,'Land and stop on the water to moor.')
+   if(v.kind==='plane'&&!tied(v))return alert(world,p,'Land on water or ice and stop first.')
    if(Math.abs(v.v)>1.7)return alert(world,p,'Brake before getting off.')
    return leave(world,p,v)
   }
@@ -96,7 +105,7 @@ export function tickTransport(world){
   const c=controls.get(p),input=c?.until>world.w.time&&!p.down?c:stopped
   if(v.kind==='plane'){
    const damage=flyStep(world.atlas,land,v,input,.1)
-   if(damage)world.msg('Impact. Floatplane condition '+v.hp+'%. Stop on water to repair.','hull-hit',p.id)
+   if(damage)world.msg('Impact. Floatplane condition '+v.hp+'%. Land and stop to repair.','hull-hit',p.id)
   }else groundStep(world.atlas,land,v,input,.1)
   Object.assign(q,travelSeat(v))
   p.district=townAt(world.atlas,q.x,q.z)?.port.id||''

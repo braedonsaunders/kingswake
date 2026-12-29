@@ -1,4 +1,4 @@
-import {snowOn} from './seasonView.js'
+import {snowOn,meadow} from './seasonView.js'
 import * as T from 'three'
 import {field,reserved,seedAt} from '../shared/grove.js'
 import {streetRandom} from '../shared/streets.js'
@@ -19,7 +19,7 @@ const vertex=/* glsl */`
  attribute vec4 spray;
  attribute vec4 panel;
  attribute float petal;
- uniform float sides;
+ uniform float sides,dryGrass;
  uniform vec3 eye;
  uniform float breeze;
  uniform vec2 heading;
@@ -106,7 +106,7 @@ function fieldMaterial(map,clock,reach,sides,from=0,hashed=true,copse=0){
   if(hashed&&m===base)m.defines.HASHED=1
   m.customProgramCacheKey=()=> 'Woodland • herbs'
   m.onBeforeCompile=shader=>{
-   Object.assign(shader.uniforms,{breeze:clock.time,eye:clock.contact,heading:clock.heading,paws:clock.paws,hush:clock.hush,reach:{value:new T.Vector3(reach,clock.grassRange.value.z,from)},sides:{value:sides},copse:{value:copse}})
+   Object.assign(shader.uniforms,{dryGrass:meadow,breeze:clock.time,eye:clock.contact,heading:clock.heading,paws:clock.paws,hush:clock.hush,reach:{value:new T.Vector3(reach,clock.grassRange.value.z,from)},sides:{value:sides},copse:{value:copse}})
    shader.vertexShader=vertex+shader.vertexShader
     .replace('#include <uv_vertex>',`#include <uv_vertex>
      // Stubble is the foot of the straw, and nothing above it.
@@ -117,7 +117,9 @@ function fieldMaterial(map,clock,reach,sides,from=0,hashed=true,copse=0){
      // No two of a kind are the same green, and some always go first.
      float own=fract(sin(dot(floor(stem.xz*7.),vec2(12.9898,78.233)))*43758.5453),drift_=.5+.5*sin(stem.x*.21+2.*sin(stem.z*.17));
      vColor.rgb*=mix(vec3(.72,.86,.92),vec3(1.16,1.04,.72),clamp(own*.65+drift_*.35,0.,1.))*(.78+.36*drift_);
-     if(mod(spray.z,32.)==26.)vColor.rgb*=vec3(1.1,.95,.72);`)
+     float variety=mod(spray.z,32.);
+     if(variety<4.||variety==25.)vColor.rgb*=mix(vec3(.43,1.19,.72),vec3(1.13,.93,.78),dryGrass);
+     if(variety==26.)vColor.rgb*=vec3(1.1,.95,.72);`)
     .replace('#include <begin_vertex>',growth)
    shader.fragmentShader='varying float keep;\nvarying float seed;\n'+stipple+shader.fragmentShader.replace('#include <alphatest_fragment>',`#include <alphatest_fragment>
     if(keep<1.&&stipple(gl_FragCoord.xy,seed)>=keep)discard;`)

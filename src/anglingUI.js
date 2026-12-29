@@ -21,9 +21,9 @@ function meter(m){
  if(phase==='ready'||phase==='wind'){
   if(!m.point)return ['Find open water','Turn with '+(m.pad?'right stick':'A / D or mouse'),'']
   const cast=phase==='wind'
-  return [cast?'Release in gold':'Hold to cast',cast?'A quiet landing draws larger fish':(m.pad?key('RT','hold'):key('Click','or Space'))+'<span>Release in gold</span>','<div class="fish-meter cast"><i></i><b></b></div>']
+  return [cast?'Release in gold':m.point.ice?'Lower the line':'Hold to cast',cast?(m.point.ice?'Lower the bait gently':'A quiet landing draws larger fish'):(m.pad?key('RT','hold'):key('Click','or Space'))+'<span>Release in gold</span>','<div class="fish-meter cast"><i></i><b></b></div>']
  }
- if(phase==='flight')return ['Casting…','Watch the float','']
+ if(phase==='flight')return [m.point?.ice?'Lowering bait…':'Casting…','Watch the float','']
  if(phase==='wait'){
   if(f.tug!=null)return [f.worked?'Good drift':'Line out',f.worked?'Better trophy chance · watch the float':'Let it settle · watch the float','']
   if(!f.tugAt||m.time>f.tugAt+.92)return ['Line out','Watch for the float to sink','']
@@ -100,7 +100,7 @@ export function makeFisheryUI(){
    if(art&&!art.firstChild)art.append(plate(art.dataset.fish))
    return
   }
-  const name=point&&g.w.province?.holds?.find(h=>Math.hypot(h.x-point.x,h.z-point.z)<150)?.name||point?.place||'Lake Nipissing',zone=point?.zone
+  const name=point&&g.w.province?.holds?.find(h=>Math.hypot(h.x-point.x,h.z-point.z)<150)?.name||point?.place||'Lake Nipissing',zone=point?.ice?'Ice fishing':point?.zone
   const ready=['ready','wind','lost'].includes(phase)
   const hint=point&&ready?species[feeding(point,m.lure)[0].id].name:null
   set(header,'<div class="fish-label">'+sunlight(now)+' · '+(zone||'Shore')+'</div><h3>'+name+'</h3><span>'+(point?point.depth.toFixed(1)+' m deep':'Face open water')+(hint?' · '+hint:'')+'</span>')

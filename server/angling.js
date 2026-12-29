@@ -94,7 +94,7 @@ function cast(world,p,a,line){
  const duration=Number.isFinite(a.held)?clamp(a.held,Math.max(0,held-.18),held+.18):held
  const power=charge(duration),mark=seam(q,lane,line.at)
  const target=spot(t,q,lane,power,time),accurate=Math.abs(mark-power)<=.104
- if(!openWater(t,target.x,target.z))return lose(world,p,'shore')
+ if(!openWater(t,target.x,target.z,!!lane.ice))return lose(world,p,'shore')
  const home=!target.level&&world.w.province?.holds?.find(h=>Math.hypot(h.x-target.x,h.z-target.z)<150);if(home)target.place=home.name
  const {lure}=line,rng=world.anglerRandom||Math.random
  const flight=.41+Math.sqrt(target.distance)*.117
@@ -210,7 +210,7 @@ function play(world,p,line,now){
  const lateral=f.side*Math.min(2.3,f.range*.26)*(f.run?.92:.29)+Math.sin(age*3)*.17
  const off=(line.off||0)+(lateral-(line.off||0))*.19
  const x=q.x+dx*f.range,z=q.z+dz*f.range
- line.off=openWater(t,x-dz*off,z+dx*off)?off:0
+ line.off=!line.lane.ice&&openWater(t,x-dz*off,z+dx*off)?off:0
  f.x=x-dz*line.off
  f.z=z+dx*line.off
 }
@@ -236,7 +236,7 @@ export function tickAngling(world){
   const f=p.fishing
   if(f.phase==='wind'){
    if(now-line.at>10)lose(world,p,'shore')
-  }else if(!openWater(world.atlas,f.x,f.z))lose(world,p,'shore')
+  }else if(!openWater(world.atlas,f.x,f.z,!!line.lane?.ice))lose(world,p,'shore')
   else if(f.phase==='fight')play(world,p,line,now)
   else if(f.phase==='net'){
    if(now>f.until)lose(world,p,'late')

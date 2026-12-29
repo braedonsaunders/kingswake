@@ -28,7 +28,7 @@ export function makeFarmFolk(root,chart,g,throng,h,others){
  const floorAt=q=>nearbyGround(chart,{x:q.x,y:q.y+.35,z:q.z},q.x,q.z,g.w.province)
  // --- the farm's own business ----------------------------------------------------
  const today=()=>floor(g.w.time/DAY),state=()=>{const s=g.w.province.farms?.[h.id];return s?.d===today()?s:null},busy=()=>g.p.farm?.id===h.id
- const kind=()=>state()?.kind||jobOf(land,h,today()),giver=()=>kind()==='sheaves'?'man':'wife'
+ const kind=()=>state()?.kind||jobOf(land,h,today(),g.w),giver=()=>kind()==='sheaves'?'man':'wife'
  const open=()=>!isNight(g.w.time)&&!state()?.over&&!busy()
  // Five who got out, on the field side of the yard and as far from each other as they could.
  function loose(){

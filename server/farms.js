@@ -17,7 +17,7 @@ export function farmAction(world,p,a){
  if(a.op==='help'){
   if(isNight(w.time))return fail('It is too dark to see your own feet')
   if(f?.over)return
-  if(!f){for(const k in all)if(all[k].d!==today)delete all[k];f=all[h.id]={d:today,kind:jobOf(land,h,today),n:0,at:w.time,crew:[],gone:[]}}
+  if(!f){for(const k in all)if(all[k].d!==today)delete all[k];f=all[h.id]={d:today,kind:jobOf(land,h,today,w),n:0,at:w.time,crew:[],gone:[]}}
   if(!f.crew.includes(p.id))f.crew.push(p.id)
   p.farm={id:h.id};return say('start',{kind:f.kind,by:p.id,n:f.n},null)
  }

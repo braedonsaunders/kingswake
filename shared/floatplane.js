@@ -1,3 +1,4 @@
+import {bearingIce,iceHeight} from './ice.js'
 // A fictional crewed lake flier inspired by Langley's 1896 steam Aerodrome.
 // The original was an unpiloted, catapult-launched experiment.
 // https://www.smithsonianmag.com/smithsonian-institution/odd-early-flying-machine-made-history-didnt-have-right-stuff-180977658/
@@ -27,10 +28,15 @@ export function aerodromes(chart){
 }
 export const planeState=()=>({fuel:95,hp:100,vy:0,air:false,bank:0,pitch:0,throttle:0})
 export const tied=v=>!v.air&&abs(v.v)<1.5
-function water(v){return {x:v.x,z:v.z,yaw:v.yaw}}
+function water(v){return {x:v.x,z:v.z,yaw:v.yaw,onIce:v.onIce}}
+export function restFloats(chart,v){
+ if(v.air)return
+ if(bearingIce(chart,v.x,v.z)){v.onIce=true;v.y=iceHeight}
+ else{delete v.onIce;v.y=0}
+}
 export function moor(v){
  if(v.air&&v.lastWater)Object.assign(v,v.lastWater)
- Object.assign(v,{air:false,stall:false,bank:0,pitch:0,y:0,vy:0,v:0,turn:0,throttle:0})
+ Object.assign(v,{air:false,stall:false,bank:0,pitch:0,y:v.onIce?iceHeight:0,vy:0,v:0,turn:0,throttle:0})
  delete v.lastWater
 }
 // Lift depends on airspeed, even if the engine has stopped. Losing the
@@ -49,9 +55,9 @@ export function flyStep(chart,land,v,c,dt){
  v.bank=clamp(v.bank+(targetBank-v.bank)*min(1,dt*2.4),-bankLimit,bankLimit)
  v.turn=v.air?v.bank*.55:c.turn*.76*clamp(v.v*.6,-1,1)
  v.yaw+=v.turn*dt
- const accel=6.4*v.throttle-(v.air?1.15:1.65)*min(1,v.v*.35)-v.v*v.v*.0029-12*sin(v.pitch)-(c.brake?6:0)
+ const accel=6.4*v.throttle-(v.air?1.15:v.onIce?.88:1.65)*min(1,v.v*.35)-v.v*v.v*.0029-12*sin(v.pitch)-(c.brake?6:0)
  v.v=reverse?max(-2.6,v.v-v.throttle*dt*3):v.v<0?min(0,v.v+dt*4):clamp(v.v+accel*dt,0,48)
- if(!v.air&&v.v>=17&&climb>.1&&v.hp>0){v.lastWater=water(v);v.air=true;v.vy=2}
+ if(!v.air&&v.v>=17&&climb>.1&&v.hp>0){v.lastWater=water(v);delete v.onIce;v.air=true;v.vy=2}
  v.stall=v.air&&v.v<(v.stall?16:13)
  if(v.air){
   let target=v.stall?-9:v.v*sin(v.pitch)-max(0,19-v.v)*.6-(throttle<.2?1.6:0)
@@ -63,14 +69,15 @@ export function flyStep(chart,land,v,c,dt){
   if(v.stall){v.pitch=min(-.19,v.pitch);v.v+=dt*2.9}
  }
  const impact=damage=>{
-  v.hp=max(0,v.hp-damage);moor(v)
+  v.hp=max(0,v.hp-damage);moor(v);restFloats(chart,v)
   return damage
  }
  const n=max(1,ceil(abs(v.v)*dt/.75)),bounds=chart.bounds
  for(let i=0;i<n;i++){
   const x=v.x+sin(v.yaw)*v.v*dt/n,z=v.z-cos(v.yaw)*v.v*dt/n,y=min(470,v.y+v.vy*dt/n)
   const ground=chart.height(x,z)
-  let blocked=x<bounds.minX||x>bounds.maxX||z<bounds.minZ||z>bounds.maxZ||ground>=max(0,y)-.26
+  const icy=y<.4&&bearingIce(chart,x,z),surface=icy?iceHeight:0
+  let blocked=x<bounds.minX||x>bounds.maxX||z<bounds.minZ||z>bounds.maxZ||ground>=max(surface,y)-(icy?.05:.26)
   if(!blocked&&ground>-.5&&ground>y-28){
    for(const o of nearbyGrove(chart.source||chart,x,z,4))if(!land.felled[o.id]&&o.y+o.height>y+.15&&distance(o,{x,z})<1.25+o.radius){blocked=true;break}
   }
@@ -87,8 +94,12 @@ export function flyStep(chart,land,v,c,dt){
    }
   }
   if(blocked)return impact(v.v>4||v.air?min(80,ceil(1.65*v.v+abs(v.vy)*3)):0)
-  v.x=x;v.z=z;v.y=max(0,y)
-  if(v.air&&y<=0){
+  // The same floats can slide across the lip into an open channel.
+  // Only a descent through the surface counts as a landing.
+  v.x=x;v.z=z;v.y=v.air?max(surface,y):surface
+  if(icy&&v.y===surface)v.onIce=true
+  else if(v.onIce)delete v.onIce
+  if(v.air&&y<=surface){
    const hard=v.stall||abs(v.vy)>4.6||abs(v.bank)>.5
    const descent=abs(v.vy),roll=abs(v.bank),crash=v.stall||descent>8.5||roll>.79
    v.air=v.stall=false;delete v.lastWater

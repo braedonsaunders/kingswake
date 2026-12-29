@@ -1,3 +1,4 @@
+import {frozenFields} from '../shared/season.js'
 import {workerKey,absent} from '../shared/citizens.js'
 import {collect,feed} from './livestock.js'
 import {manages} from '../shared/goods.js'
@@ -286,6 +287,12 @@ function open(world,h){
    else yield* c.bring(q,'fish','food',{food:round(3*(traits[q.t].fish||1))})
   },
   *grower(q,b){
+   if(frozenFields(w)){
+    if(b.crop?.at)b.crop.pause??=now()
+    yield* c.rest(q,24)
+    return
+   }
+   if(b.crop?.pause){b.crop.at+=now()-b.crop.pause;delete b.crop.pause}
    const [w0,d0]=size(b),spot=()=>({x:b.x+(random()-.5)*(w0-2),z:b.z+(random()-.5)*(d0-2)}),soil=soilAt(chart,b.x,b.z).yield,crop=b.crop
    if(!crop||!crop.at){
     for(let i=0;i<4;i++){yield* c.go(q,spot());yield* c.act(q,'hoe',6/c.craft(q),random()*6)}

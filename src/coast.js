@@ -1,4 +1,4 @@
-import {exposure} from './seasonView.js'
+import {exposure,meadow} from './seasonView.js'
 import {roadMap} from './roads.js'
 import * as T from 'three'
 import {earthGLSL,earthUniforms,period} from './earth.js'
@@ -46,6 +46,7 @@ function shoreMaterial(chart,firepit,roads){
  const frost=exposure(mat)
  mat.onBeforeCompile=shader=>{
   shader.uniforms.frost=frost
+  shader.uniforms.dryGrass=meadow
   Object.assign(shader.uniforms,stoneMaps(chart),earthUniforms(),trodden,roads.uniforms,{firepit:{value:firepit}})
   shader.vertexShader='attribute vec2 surface; attribute vec4 groundA,groundB;\n'+varying+shader.vertexShader.replace('#include <begin_vertex>',`
    #include <begin_vertex>
@@ -54,7 +55,7 @@ function shoreMaterial(chart,firepit,roads){
    grid=vec3(local.x+mod(modelMatrix[3].x,${period}.),bank.y,local.z+mod(modelMatrix[3].z,${period}.));
    bankNormal=normal;
    strata=surface;landA=groundA;landB=groundB;`)
-  shader.fragmentShader=varying+geology+earthGLSL+jointGLSL+treadGLSL+'uniform vec4 frost; uniform sampler2D roadbed; uniform vec2 roadCentre; uniform vec4 firepit;\n'+shader.fragmentShader
+  shader.fragmentShader=varying+geology+earthGLSL+jointGLSL+treadGLSL+'uniform float dryGrass; uniform vec4 frost; uniform sampler2D roadbed; uniform vec2 roadCentre; uniform vec4 firepit;\n'+shader.fragmentShader
    .replace('#include <color_fragment>',`
     vec3 landN=normalize(bankNormal),p=bank;
     // The bed is only known by its distance from shore, which leaves a crease
@@ -145,7 +146,8 @@ function shoreMaterial(chart,firepit,roads){
     soil(L_MUD,grid.xz,left*crop*mix(.3,.95,ploughed),mix(vec3(1.05,.86,.66),vec3(1.22,.98,.76),rows)*mix(1.,.72+.4*rows,ploughed));
     soil(L_GRASS,grid.xz,left*crop*(1.-ploughed*(1.-line))*mix(.62+.38*rows,.3+.7*rows,stubble),mix(mix(vec3(.86,.98,.46),vec3(1.72,1.45,.86),max(stubble,wheaten*.8)),vec3(.8,.95,.5),line));
     left*=1.-crop*.96;
-    soil(L_GRASS,grid.xz,left*lea*.95,mix(vec3(.95,1.02,.55),vec3(1.5,1.3,.68),smoothstep(.35,.65,mid.b)));
+    vec3 grassLight=mix(vec3(.53,1.13,.67),vec3(1.12,.97,.82),dryGrass);
+    soil(L_GRASS,grid.xz,left*lea*.95,mix(vec3(.95,1.02,.55),vec3(1.5,1.3,.68),smoothstep(.35,.65,mid.b))*grassLight);
     soil(L_TRAIL,grid.xz,left*lea*smoothstep(.62,.74,mid.r*.6+needles.a*.4)*.45,vec3(.58,.5,.38));
     left*=1.-lea*.94;
     soil(L_MUD,grid.xz,left*seep*.55,vec3(.5,.46,.36));
@@ -160,7 +162,7 @@ function shoreMaterial(chart,firepit,roads){
     // Cushions of moss lie in the damp shade between them.
     float cushion=smoothstep(.5,.64,mid.a*.5+needles.g*.28+broad.b*.22);
     soil(L_MOSS,grid.xz,left*cushion*(1.-.6*leafy)*1.1,vec3(.62,.86,.3));
-    soil(L_GRASS,grid.xz,left*(1.-litter*forest)*(1.-forest)*.9,vec3(.74,.84,.5));
+    soil(L_GRASS,grid.xz,left*(1.-litter*forest)*(1.-forest)*.9,grassLight*vec3(.74,.84,.5));
     soilEnd();
     if(turned>.01){
      float relief=clamp(1.+(crest-crest1)*clamp(abs(sunside.x),.35,1.6)*1.1,.35,1.7)*mix(.5,1.15,smoothstep(.05,.75,crest));
@@ -175,8 +177,8 @@ function shoreMaterial(chart,firepit,roads){
     float stoneAmount=steep;
     // Past the reach of the drawn blades the ground takes on their colour.
     float grown=mix(.17,1.,smoothstep(9.,58.,range))*(1.-steep)*(1.-beach)*(1.-bare)*uncut*(1.-min(1.,crop+dune))*(1.-bald);
-    vec3 sward=mix(vec3(.12,.145,.036),mix(vec3(.06,.088,.024),vec3(.115,.082,.028),leafy*smoothstep(.4,.6,mid.b)),forest);
-    sward=mix(mix(sward,mix(vec3(.1,.16,.036),vec3(.2,.19,.05),smoothstep(.4,.62,mid.b)),lea),mix(vec3(.085,.12,.032),vec3(.2,.168,.042),smoothstep(.4,.6,mid.b)),mire);
+    vec3 sward=mix(grassLight*vec3(.12,.145,.036),mix(vec3(.06,.088,.024),vec3(.115,.082,.028),leafy*smoothstep(.4,.6,mid.b)),forest);
+    sward=mix(mix(sward,grassLight*mix(vec3(.1,.16,.036),vec3(.2,.19,.05),smoothstep(.4,.62,mid.b)),lea),mix(vec3(.085,.12,.032),vec3(.2,.168,.042),smoothstep(.4,.6,mid.b)),mire);
     sward=mix(sward,mix(vec3(.105,.115,.05),vec3(.135,.095,.045),smoothstep(.45,.62,mid.b)),dome);
     soilC=mix(soilC,sward*(.45+1.1*mid.g)*(.7+.6*needles.g),grown*mix(.72,.94,smoothstep(40.,110.,range)));
     // Beyond the drawn trees the slope takes the colour of its canopy.
@@ -199,7 +201,7 @@ function shoreMaterial(chart,firepit,roads){
     field_=mix(mix(field_,vec3(.15,.1,.062),ploughed),vec3(.075,.11,.035),line*.8);
     distant=mix(distant,field_*(.8+.35*mid.g),crop);
     {float wide_=max(1.7,fwidth(p.z)*.8);distant=mix(distant,vec3(.235,.185,.125),crop*(1.-smoothstep(wide_*.8,wide_*1.7,road))*min(1.,2.6/wide_));}
-    distant=mix(distant,mix(vec3(.17,.185,.055),vec3(.25,.215,.085),mid.b),lea*.9);
+    distant=mix(distant,grassLight*mix(vec3(.17,.185,.055),vec3(.25,.215,.085),mid.b),lea*.9);
     distant=mix(distant,mix(vec3(.155,.135,.055),vec3(.095,.115,.04),smoothstep(.4,.6,mid.b))*(.7+.6*mid.r),mire);
     distant=mix(distant,mix(shield_,vec3(.085,.09,.05),crack*.6)*(.8+.4*mid.a),dome*.9);
     distant=mix(distant,vec3(.5,.41,.27),dune);

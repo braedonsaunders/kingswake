@@ -1,5 +1,6 @@
 // Metres, seconds, centimetres and whole grams. The player sees the same
 // soundings and casting lane the server will use to settle a cast.
+import {iceHeight,bearingIce,iceMargin} from './ice.js'
 import {townAt} from './lakeside.js'
 
 export const clamp=(n,lo=0,hi=1)=>Math.max(lo,Math.min(hi,n))
@@ -57,7 +58,8 @@ export function canStand(q){
 // consult the walking surface too. A bare atlas only covers the lake bed.
 // The level of the water to fish in here: the lake is nought, a pond its own.
 export const waterLevel=(t,x,z)=>t.water(x,z)?0:t.still?.(x,z)??null
-export function openWater(t,x,z){
+export function openWater(t,x,z,hole=false){
+ if(bearingIce(t,x,z)!==hole)return false
  if(!t.water(x,z)){
   const pool=t.still?.(x,z)??null
   return pool!==null&&t.floor(x,pool,z)<pool-.22
@@ -69,6 +71,12 @@ export function openWater(t,x,z){
 }
 export function castLane(t,q,level,yaw=q.yaw){
  const dx=Math.sin(yaw),dz=-Math.cos(yaw),max=ranks[level].reach
+ // A hole keeps the line vertical. Keep the same timing game for how
+ // gently the bait enters the water, without casting across the sheet.
+ if(!q.row&&Math.abs(q.y-iceHeight)<.02&&bearingIce(t,q.x,q.z)){
+  const d=1.45,x=q.x+dx*d,z=q.z+dz*d
+  return iceMargin(t,x,z)>.055&&openWater(t,x,z,true)?{ice:true,min:d,end:d,yaw,dx,dz}:null
+ }
  let min=0,end=0
  for(let i=1;i<=max*2;i++){
   const d=i*.5,x=q.x+dx*d,z=q.z+dz*d
@@ -89,7 +97,7 @@ export function findLane(t,q,level){
  for(let i=0;i<32;i++){
   const lane=castLane(t,q,level,q.yaw+(i%2?1:-1)*Math.ceil(i/2)*Math.PI/16)
   if(!lane)continue
-  if(lane.end>=lane.min+2)return lane
+  if(lane.ice||lane.end>=lane.min+2)return lane
   short??=lane
  }
  return short||null
@@ -112,7 +120,7 @@ export function spot(t,q,lane,power,time){
  const depth=sounding>.25?sounding:level-t.floor(x,level,z)
  const place=pond?pond.name||(pond.half?'A nameless creek':'A nameless '+(pond.kind||'water').toLowerCase()):t.nearest(x,z).name
  const zone=depth<1.6?'Shallows':depth<3.1?'Shelf':depth<4.7?'Drop-off':'Deep water'
- return {x,z,depth,distance,place,zone,light:sunlight(time),...level?{level,fish:pond?.fish||''}:{}}
+ return {x,z,depth,distance,place,zone,...lane.ice?{ice:true}:{},light:sunlight(time),...level?{level,fish:pond?.fish||''}:{}}
 }
 // Habitats use a continuous bed gradient and local cover that varies from
 // point to point. Neighbouring casts share the same feeding ground.

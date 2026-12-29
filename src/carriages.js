@@ -313,6 +313,28 @@ function trail(root,kind,hitch){
   dust.instanceMatrix.needsUpdate=true
  },dispose(){dust.dispose();material.dispose()}}
 }
+// The wheel hubs lift onto oak knees with a continuous iron shoe.
+function runners(wheels){
+ const root=new T.Group(),{rod,pipe,ring,box,finish}=shop(root)
+ root.name='Sleigh runners'
+ for(const side of [-1,1]){
+  const [front,back]=wheels.filter(w=>w.userData.side===side).map(w=>w.position)
+  const x=front.x,f=front.z,r=back.z
+  const rail=[[x,.53,f-.68],[x,.49,f-.81],[x,.26,f-.69],[x,.085,f-.38],[x,.079,f],[x,.079,r],[x,.084,r+.36],[x,.17,r+.52]]
+  pipe(oak,rail,.066)
+  pipe(iron,rail.map(([x,y,z])=>[x,y-.058,z]),.02)
+  for(const p of [front,back]){
+   for(const k of [-1,1])rod(wood,[x,.1,p.z+k*.25],[x,p.y,p.z],.062,.048)
+   box(iron,x,.133,p.z,.15,.046,.55)
+   ring(brass,x+side*.064,p.y,p.z,.078,.016,1)
+   rod(iron,[x*.8,p.y,p.z],[x+side*.1,p.y,p.z],.073)
+  }
+  rod(iron,[x,.11,f+.24],[x,.47,r],.022)
+  rod(brass,[x,.53,f-.68],[x,front.y,f],.021)
+ }
+ finish()
+ return root
+}
 export function coach(kind){
  const horse=kind==='horse',car=kind==='car',coach=kind==='carriage',m=machines[kind]
  const root=new T.Group(),animal=car?null:makeBeast('horse')
@@ -320,7 +342,7 @@ export function coach(kind){
  const base=horse?null:get(kind,()=>chassis(kind))
  if(base)root.add(base)
  const wheels=base?.children.filter(o=>o.name==='wheel')||[]
- let tack,lines
+ let tack,lines,sled
  const hitch=horse?0:coach?-2.64:-2.15
  if(animal){
   tack=get(horse?'saddle':'harness',()=>saddle(horse));root.add(tack)
@@ -354,7 +376,13 @@ export function coach(kind){
    tack.rotation.z=animal.bones.hips.rotation.z
    lines.visible=!!p
   }
+  if(m.team&&v.onIce&&!sled){
+   sled=get(kind+' runners',()=>runners(wheels));root.add(sled)
+  }
+  if(sled)sled.visible=!!v.onIce
   for(const w of wheels){
+   w.visible=!sled?.visible
+   if(!w.visible)continue
    const {r,side,front}=w.userData
    const axle=car?2.03:coach?2.13:1.28
    const path=1-side*.863*Math.tan(steering)/axle

@@ -1,4 +1,5 @@
 import {bearingIce,iceClock,iceState,iceHeight} from '../shared/ice.js'
+import {restFloats} from '../shared/floatplane.js'
 import {dayOfYear} from '../shared/season.js'
 import {district} from '../shared/streets.js'
 import {plot} from '../shared/navy.js'
@@ -14,6 +15,7 @@ function ashore(world,o,vehicle){
    if(y<.24||y>14||chart.water(x,z))continue
    const q={x,y,z,yaw:o.yaw}
    if(vehicle){
+    if(Object.values(land.vehicles).some(v=>v.id!==o.id&&Math.hypot(v.x-x,v.z-z)<5.6))continue
     if(fitsOnLand(chart,land,{...o,...q},q,true))return q
    }else if(walkable(chart,q,x,z,land)&&!q.swim&&q.y>=.18)return q
   }
@@ -44,11 +46,11 @@ export function checkIce(world){
  world.lastIce=Math.floor(w.time)
  world.checkThaw=false
  for(const v of Object.values(w.province.vehicles)){
-  if(v.kind==='plane')continue
-  if(bearingIce(chart,v.x,v.z)){v.onIce=true;v.y=iceHeight;continue}
+  if(v.kind==='plane'){restFloats(chart,v);continue}
+  if(v.y<=iceHeight&&bearingIce(chart,v.x,v.z)){v.onIce=true;v.y=iceHeight;continue}
   if(!v.onIce)continue
   delete v.onIce
-  if(!chart.water(v.x,v.z)||chart.height(v.x,v.z)>-.12)continue
+  if(!chart.water(v.x,v.z)){v.y=chart.height(v.x,v.z);continue}
   Object.assign(v,ashore(world,v,true),{turn:0,v:0})
   for(const p of world.active.values())if(p.travel?.ride===v.id){
    p.travel=travelSeat(v)

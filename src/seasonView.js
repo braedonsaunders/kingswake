@@ -6,6 +6,9 @@ import {dayOfYear,seasonAt} from '../shared/season.js'
 const surfaces=new Set()
 const colour={value:new Vector4()}
 export let weathering={leaves:0,bare:0,snow:0,cold:0,spring:0,revision:0}
+// Meadow grasses dry before the first maples turn. Cultivated wheat
+// has its own growth cycle and is deliberately excluded.
+export const meadow={value:0}
 let sample,offset,mode=false
 function switchTo(m,on){
  m.defines??={}
@@ -19,6 +22,7 @@ export function seasonView(w){
  if(sample===t&&w.yearStart===offset)return
  sample=t;offset=w.yearStart
  const d=dayOfYear(w),state=seasonAt(w)
+ meadow.value=Math.max(0,Math.min(1,(d-84)/12))
  const spring=1-Math.min(1,Math.abs(d-55)/13)
  const r=Math.round(state.leaves*26)+Math.round(state.bare*33)*40+Math.round(state.snow*24)*2000+Math.round(spring*12)*60000
  weathering={...state,spring,revision:r}

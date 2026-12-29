@@ -1,3 +1,4 @@
+import {frozenFields} from '../shared/season.js'
 import {workerKey,absent,reactionAt} from '../shared/citizens.js'
 import {makeLivestock} from './livestock.js'
 // The people of a town of one's own, on the ground and in their boats, and
@@ -93,7 +94,7 @@ export function makeHolds(scene,chart,g,throng,quality='balanced'){
  }
  // Rows of something green, further on every day.
  function crops(l,b,time){
-  const c=b.crop,f=c?.at?min(1,(time-c.at)/c.of):-1,stage=f<0?-1:f>=1?4:floor(f*4),key=b.id+':'+stage
+  const c=b.crop,f=c?.at&&!frozenFields(g.w)?min(1,(time-c.at)/c.of):-1,stage=f<0?-1:f>=1?4:floor(f*4),key=b.id+':'+stage
   const old=l.crops.get(b.id);if(old?.key===key)return
   clear(old?.root);const root=new T.Group();root.position.set(b.x,b.y,b.z);root.rotation.y=b.r*PI/2;scene.add(root);l.crops.set(b.id,{key,root})
   if(stage<0)return

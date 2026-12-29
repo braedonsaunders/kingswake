@@ -1,3 +1,4 @@
+import {iceState} from './ice.js'
 import {lanes} from './lanes.js'
 import {ends,aground} from './laneEnds.js'
 import {whereBarge} from './barges.js'
@@ -173,7 +174,7 @@ function onLane(o,time,out){
 export function around(chart,time,x,z,r,out=[],patience=Infinity){
  out.length=0;out.more=false
  const cells=memo(chart).cells,i=floor(x/size),j=floor(z/size),n=ceil(r/size),begin=globalThis.performance?.now()??0
- for(let k=0;k<=n;k++)for(let a=-k;a<=k;a++)for(let b=-k;b<=k;b++){
+ if(!(iceState(chart)?.level>.15))for(let k=0;k<=n;k++)for(let a=-k;a<=k;a++)for(let b=-k;b<=k;b++){
   if(max(abs(a),abs(b))!==k)continue
   if(!cells.has((i+a)*1000+j+b)&&k>0&&performance.now()-begin>patience){out.more=true;continue}
   for(const o of boatsOf(chart,i+a,j+b))out.push(o)
@@ -186,6 +187,7 @@ const at={}
 export function boatById(chart,id){
  if(!Number.isInteger(id))return null
  const lane=laneBoats(chart).find(o=>o.id===id)||memo(chart).own.find(o=>o.id===id);if(lane)return lane
+ if(iceState(chart)?.level>.15)return null
  // A square's number is a thousand times the column and the row.
  const cell=floor(id/100),i=round(cell/1000),j=cell-i*1000
  return abs(i)<80&&abs(j)<40?boatsOf(chart,i,j).find(o=>o.id===id)||null:null

@@ -1,3 +1,4 @@
+import {weathering} from './seasonView.js'
 import * as T from 'three'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 import {pools} from '../shared/wildlife.js'
@@ -37,7 +38,7 @@ export function quayDucks(site){
  site.root.add(flock)
  return {
   update(t,eye){
-   flock.visible=Math.hypot(p.x-eye.x,p.z-eye.z)<86
+   flock.visible=weathering.snow<.12&&Math.hypot(p.x-eye.x,p.z-eye.z)<86
    if(!flock.visible)return
    for(let i=0;i<4;i++){
     const a=t*.137+site.d.seed%6-i*.56,r=2.8+.43*Math.sin(i*7+t*.165)
