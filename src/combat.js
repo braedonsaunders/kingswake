@@ -299,6 +299,24 @@ function effects(scene,game) {
     const now=game.w.time,list=game.fighters?.()||[]
     if(!game.reduceCombat)wake(dt,list,now)
     for(const [e,who] of list){
+      if(e.danger&&distance(e,game.p)<24){
+        const slam=e.move==='crush'&&e.danger==='hammer'&&now-e.swung<.26&&who.slam!==e.swung
+        const foot=e.walk>.3&&!(who.footAt>game.clock)
+        if(foot||slam){
+          who.footAt=game.clock+.42
+          const x=e.x-(slam?sin(e.angle)*1.7:0),z=e.z-(slam?cos(e.angle)*1.7:0)
+          if(!e.deck)dirt(x,e.y,z,slam?1.5:.29)
+          game.sound?.emit?.(slam?'thud':'stamp',{at:{x,y:e.y,z},v:slam?1.2:.45})
+          if(slam){
+            who.slam=e.swung
+            const force=1-distance(e,game.p)/9
+            if(force>0&&!game.reduceCombat){
+              game.maulAt=game.clock;game.maulForce=force
+              pad.rumble(.56*force,.27*force,135)
+            }
+          }
+        }
+      }
       const left=e.wind-now,due=e.wind&&e.target===game.p.id&&e.move!=='arrow'&&left<parryWindow+.03&&left>.05
       if(!game.reduceCombat&&due&&e.move!=='shot'&&warned.get(e.id)!==e.wind&&who.edge?.(hilt,tip)){
         warned.set(e.id,e.wind);glint(who,tip,e.move==='crush');game.sound?.emit?.('glint',{v:e.move==='crush'?.75:.5,at:{x:e.x,y:e.y+1.4,z:e.z}})
@@ -779,6 +797,10 @@ export function makeCombat(scene,game) {
       const lean=given&&feedback.stop>.08&&age<.5?1-smoothstep(age,.06,.5):0,end=bodies.slow()
       punch=damp(punch,2.6*lean+(end>=0&&end<1.1?6.5*(1-smoothstep(end,.5,1.1)):0),18,dt)
       if(game.reduceCombat)punch=0
+      else if(clock-game.maulAt<.28){
+        const u=clock-game.maulAt
+        camera.rotation.x+=.021*game.maulForce*(1-u/.28)*sin(u*59)
+      }
       if(zoom>.001||punch>.01){
         if(glass)camera.fov+=(2*Math.atan(Math.tan(camera.fov*PI/360)/4.2)*180/PI-camera.fov)*zoom**3
         else camera.fov-=zoom*(armed?p.tool==='pistol'?13:p.tool==='scatter'?11:17:12+(game.sight||0))

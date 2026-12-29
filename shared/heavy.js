@@ -1,24 +1,36 @@
 // Captains keep their names and their crews. A second watch inherits
 // the post and the weapon, with a new name on the warrant.
 export const heavy={
- hammer:{kind:'mauler',as:'brute',weapon:'maul',scale:1.23,hp:174,title:'Maul',answer:'Dodge the overhead blow. Strike while the maul is down.'},
- axe:{kind:'vanguard',as:'captain',weapon:'boardingaxe',scale:1.16,hp:158,title:'Shield axe',answer:'Get behind the shield or break the guard with a heavy blow.'},
- marksman:{kind:'musketeer',as:'guard',scale:1.1,hp:112,title:'Sharpshooter',answer:'Move across the line of fire. Close in during the reload.'},
- blade:{kind:'captain',as:'lord',weapon:'claymore',scale:1.18,hp:160,title:'Long sword',answer:'Step away from the second cut. Counter after the lunge.'}
+ hammer:{kind:'mauler',as:'brute',weapon:'maul',scale:1.28,width:1.19,hp:196,title:'Maul',answer:'Dodge the overhead blow. Strike while the maul is down.'},
+ axe:{kind:'vanguard',as:'brute',weapon:'boardingaxe',scale:1.15,width:1.14,hp:184,title:'Shield axe',answer:'Get behind the shield or break the guard with a heavy blow.'},
+ marksman:{kind:'musketeer',as:'raider',scale:1.1,width:1.03,hp:168,title:'Sharpshooter',answer:'Move across the line of fire. Close in during the reload.'},
+ blade:{kind:'captain',as:'raider',weapon:'claymore',scale:1.18,width:1.07,hp:180,title:'Long sword',answer:'Step away from the second cut. Counter after the lunge.'}
 }
 const positions={gate:'hammer',keep:'blade',mine:'hammer',mill:'blade',post:'axe',crag:'marksman',quarry:'marksman'}
 export function armCaptain(e,role){
  const h=heavy[role]
- Object.assign(e,{danger:role,size:h.scale,kind:h.kind,hp:h.hp,full:h.hp})
+ Object.assign(e,{danger:role,size:h.scale,width:h.width,helm:true,plate:16,kind:h.kind,hp:h.hp,full:h.hp})
  if(role==='marksman')e.gun='musket'
 }
 export const captainRole=c=>positions[c.kind]
-export function damageAgainst(e,n,front,head,now){
+// A hit on the rivets spends force on the fastening. A flank or a
+// headshot bypasses the breastplate even while it is intact.
+export function damageAgainst(e,n,front,head,now,kind,gun){
  if(!e.danger)return n
- if(head)return Math.max(Math.ceil(n*1.55),112)
- if(e.open>now||front<.05)return Math.ceil(n*1.65)
- if(e.danger==='axe'&&front>.44&&!e.wind)return Math.ceil(n*.31)
- return n
+ if(head){
+  if(e.helm){e.helm=false;return 0}
+  return Math.max(Math.ceil(e.full*.55),Math.ceil(n*1.25))
+ }
+ if(front<.12)return Math.ceil(n*1.25)
+ const open=e.open>now,hard=kind==='break'||kind==='heavy'||kind==='smash'
+ if(e.plate>0){
+  e.plate=Math.max(0,e.plate-(hard||gun==='rifle'?3:open||gun?2:1))
+  if(!e.plate)e.open=now+.85
+  if(!open||gun)return 0
+ }
+ if(open)return Math.ceil(n*.42)
+ if(e.danger==='axe'&&!e.wind)return Math.ceil(n*.18)
+ return Math.ceil(n*(gun?.55:.27))
 }
 
 export const nightWatch=[

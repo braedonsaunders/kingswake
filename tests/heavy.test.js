@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {World} from '../server/world.js'
 import {tickMarches} from '../server/marches.js'
-import {nightWatch,heavy,captainRole,damageAgainst} from '../shared/heavy.js'
+import {nightWatch,heavy,armCaptain,captainRole,damageAgainst} from '../shared/heavy.js'
 import {hideouts} from '../shared/marches.js'
 import {takings,leader} from '../shared/outlaws.js'
 import {ports} from '../shared/harbors.js'
@@ -29,13 +29,17 @@ test('seven captains have a warrant, a larger prize and the right weapon',()=>{
   assert.ok(takings(c,0).marks>=44)
  }
 })
-test('the shield stops a frontal hit but leaves the back and head exposed',()=>{
- const e={danger:'axe'}
- assert.equal(damageAgainst(e,30,1,false,4),10)
- assert.equal(damageAgainst(e,30,-1,false,4),50)
- assert.ok(damageAgainst(e,30,1,true,4)>=112)
- e.open=5
- assert.equal(damageAgainst(e,30,1,false,4),50)
+test('plate catches frontal shots, comes loose under heavy blows and leaves the back exposed',()=>{
+ const e={}
+ armCaptain(e,'axe')
+ assert.equal(damageAgainst(e,30,1,false,4,'pierce','repeater'),0)
+ assert.ok(damageAgainst(e,30,-1,false,4)>30)
+ assert.equal(damageAgainst(e,180,1,true,4),0)
+ assert.equal(e.helm,false)
+ assert.ok(damageAgainst(e,180,1,true,4)>=e.full/2)
+ for(let i=0;i<5;i++)damageAgainst(e,30,1,false,4+i,'heavy')
+ assert.equal(e.plate,0)
+ assert.ok(damageAgainst(e,30,1,false,8)>damageAgainst(e,30,1,false,10))
 })
 test('road patrols stay away by day and until their return date',()=>{
  for(const c of nightWatch){
@@ -48,4 +52,34 @@ test('road patrols stay away by day and until their return date',()=>{
   w.time=1852;tickMarches(world);assert.ok(watch().walk)
   w.time=3100;tickMarches(world);assert.ok(!watch())
  }
+})
+
+import {makePerson} from '../src/people.js'
+import {outfitCaptain} from '../src/heavy.js'
+import {joints} from '../src/shotView.js'
+import {targetsAt} from '../server/shotPose.js'
+test('the server accepts shoulders, head and extended grips in motion at full scale',()=>{
+ for(const [role,h] of Object.entries(heavy)){
+  const e={id:300,x:0,y:0,z:0,walk:1,target:1,angle:0,beat:1}
+  armCaptain(e,role)
+  const who=makePerson(e.kind,h.as,false,h.weapon)
+  outfitCaptain(who,e)
+  for(let i=0;i<32;i++){
+   const t=1+i*.04
+   who.update(t,i<16?1:0,i<16?0:(i-16)/16,false,e,t)
+   who.group.updateMatrixWorld(true)
+   const row=joints(who.group.matrixWorld,who.bones,false,e.id)
+   const [target]=targetsAt({},[e],{poses:[row]})
+   assert.ok(target.bones,role+' '+i)
+  }
+ }
+})
+test('a wounded captain calls the surviving crew into the fight',()=>{
+ const c=hideouts.find(o=>o.kind==='mill')
+ const {world,v,p}=visit(c,32,700),crew=v.enemies.filter(o=>o.group===c.id)
+ const e=crew.find(o=>o.leader)
+ e.hp=50;e.plate=0
+ world.marches.hit(e,p.travel,12,'cut',{x:e.x,y:e.y+1,z:e.z})
+ assert.ok(e.lastStand)
+ assert.ok(crew.length>1&&crew.every(o=>o.target===p.id))
 })

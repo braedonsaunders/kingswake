@@ -8,6 +8,7 @@ import {camps as marches} from '../shared/marches.js'
 import {looksLike} from '../shared/raids.js'
 import {distance} from '../shared/rules.js'
 import {makeCombat,dodgeStep} from './combat.js'
+import {outfitCaptain} from './heavy.js'
 import {heavy} from '../shared/heavy.js'
 import {makePerson} from './people.js'
 import {wear,master} from './figures.js'
@@ -74,13 +75,14 @@ export function road(scene,chart,g){
    if(!a){
     // In the middle of a jump, one new face at a time.
     if(g.vault&&fresh++)continue
-    a=e.beast?makeDog({...dogOf('thorn'),name:e.name,size:1.08}):e.sailor&&e.as?master(makePerson(e.kind,e.as),e.id):wear(makePerson(e.kind,e.danger?heavy[e.danger].as:undefined,false,e.danger?heavy[e.danger].weapon:undefined),e.id,colours[e.command]||e.boss&&looksLike)
-    if(e.danger)a.group.scale.setScalar(heavy[e.danger].scale)
+    a=e.beast?makeDog({...dogOf('thorn'),name:e.name,size:1.08}):e.sailor&&e.as&&!e.danger?master(makePerson(e.kind,e.as),e.id):wear(makePerson(e.kind,e.danger?heavy[e.danger].as:undefined,false,e.danger?heavy[e.danger].weapon:undefined),e.id,colours[e.command]||e.boss&&looksLike)
+    if(e.danger)outfitCaptain(a,e)
     if(e.task==='torch')torch(a)
     a.group.shotId=e.id;actors.set(e.id,a);scene.add(a.group)
     a.group.position.set(e.x,e.y,e.z)
     a.group.rotation.y=e.angle
    }
+   a.armour?.(e,g.clock)
    const last=a.group.rotation.y
    const turn=e.angle-last
    a.group.rotation.y+=Math.atan2(Math.sin(turn),Math.cos(turn))*(1-Math.exp(-18*dt))
