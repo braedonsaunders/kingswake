@@ -189,7 +189,7 @@ const boomNarrows={
     rain:['My knee warned me at noon. Nobody listens to an old man’s knee until their roof leaks.'],
     winter:['When the ice locks in, I watch for wolves crossing the boom-sticks after Brigid’s chickens.'],
     known:['You walked right into the fog and sorted that mess out. Sit by my brazier anytime.'],
-    trouble:['The night the boom went loose, I heard steel scraping on the ring. Thought it was ice till the logs moved.','A dark skiff slipped south toward Kestrel Ferry ten minutes after. Never showed a lamp.'],
+    trouble:['The night the boom went loose, I heard steel scraping on the ring. Thought it was ice till the logs moved.','A dark skiff slipped east toward Kestrel Ferry ten minutes after. Never showed a lamp.'],
     about:['Hector Roy at Kestrel Ferry keeps his cable oiled so quiet you could float a ghost past him.','In ninety-one we caught a forty-pound pike right off this pier. Hormidas still insists it was thirty-nine.']
    }},
   {id:'celeste',name:'Céleste Ouellet',sex:'f',age:19,trade:'store clerk',looks:'charcoal smudge on her nose, apron pockets full of pencils, quick dark eyes',temper:'curious',
@@ -234,11 +234,11 @@ const boomNarrows={
  ],
  jobs:[
   {id:'boom-narrows.loose-boom',giver:'simone',title:'The Filed Boom Pin',kind:'mystery',
-   offer:'Forty white-pine logs drifted out in Tuesday’s fog. Paddy swears he heard a file on the chain-ring before a dark skiff slipped south. Look at the slip, ask Hector at Kestrel Ferry who passed, and check with Gérard at Amateewakea.',
+   offer:'Forty white-pine logs drifted out in Tuesday’s fog. Paddy swears he heard a file on the chain-ring before a dark skiff slipped east toward Kestrel Ferry. Check the boom slip, ask Hector two and a half miles east-southeast at Kestrel Ferry who passed, and check with Gérard nearly five miles west-northwest at Amateewakea.',
    ask:'Look into the cut boom',
    steps:[
     {do:'find',at:'boom-narrows',x:14,z:12,label:'Inspect the filed boom pin',text:'The iron shackle pin has bright fresh file marks on one cheek and a smear of pine tar on the collar.',log:'Fresh file marks on the boom shackle pin, with pine tar from a patched skiff.'},
-    {do:'ask',who:'kestrel-ferry.hector',text:'Hector wipes his palms on his trousers. “Aye, a patched cedar skiff slid under my cable after midnight, heading west toward Amateewakea. No lamp, rowing with wrapped oars. Looked like young Gilles, the fellow Gérard docked three weeks’ wages.”',log:'Hector saw a tar-patched skiff heading west toward Amateewakea after midnight.'},
+    {do:'ask',who:'kestrel-ferry.hector',text:'Hector wipes his palms on his trousers. “Aye, a patched cedar skiff slid under my cable after midnight, heading west-northwest toward Amateewakea. No lamp, rowing with wrapped oars. Looked like young Gilles, the fellow Gérard docked three weeks’ wages.”',log:'Hector saw a tar-patched skiff heading west-northwest toward Amateewakea after midnight.'},
     {do:'ask',who:'amateewakea-depot.gerard',text:'Gérard blinks over his ledger. “Gilles? He swore I owed him forty dollars and vanished before dawn with a fresh coil of rope. If you caught him cutting Simone’s boom, say the word and I will have the sheriff’s bailiff on him at Veilwater.”',log:'Gérard’s docked riverman Gilles fled after cutting the boom out of spite.'},
     {do:'choose',text:'You know who cut the boom and why. Tell Simone to send the bailiff after Gilles at Veilwater, or keep his name quiet and mend the boom shackle yourself?',
      options:[
@@ -260,12 +260,12 @@ const boomNarrows={
    ],
    reward:{gold:22,tools:1,sprucebeer:2},after:'Listen to that winch purr! Next time we haul her over a portage, you can ride up front by the whistle.',changes:{prop:'alligator-steaming'}},
   {id:'boom-narrows.channel-sprint',giver:'remi',title:'The Narrows Mail Clock',kind:'race',
-   offer:'Think you can beat the company mail-canoe clock? From our pier south through the channels to Chanter Reach landing in four minutes flat. Fifteen crowns if you touch their wharf before the sand runs out.',
+   offer:'Think you can beat the company mail-canoe clock? From our pier two and a third miles south-southeast through the channels to Chanter Reach wharf in eight minutes flat. Eighteen crowns if you touch their landing before the sand runs out.',
    ask:'Take Rémi’s channel wager',
    steps:[
-    {do:'reach',x:-34720,z:5000,r:35,within:240,log:'Touch Chanter Reach landing within four minutes.'}
+    {do:'reach',x:-34720,z:5000,r:35,within:480,log:'Touch Chanter Reach wharf within eight minutes.'}
    ],
-   reward:{gold:18,oatcakes:2},after:'Four minutes? Either you found a shortcut through the rocks or Aldéric’s boat is getting old. Fair coin, well won.'}
+   reward:{gold:18,oatcakes:2},after:'Under eight minutes? Either you found a cleaner cut through the rocks or Aldéric’s boat is getting old. Fair coin, well won.'}
  ]
 }
 
@@ -354,10 +354,10 @@ const graniteBench={
     hello:['Stamp the quarry grit off on the scraper before you cross my threshold. Soup is hot and the stove is drawing.','The Split Wedge Inn. Six beds upstairs, and only one of them slopes toward the wall.','Sit down, catch your breath. You look like you walked all the way from Veilwater against the wind.'],
     again:['More pie? Aristide swears the crust was thinner in eighty-seven, and he still eats two slices.','Leave your wet coat by the pipe. Just do not hang it over Eino’s mittens or you will smell of horse liniment.'],
     evening:['Lantern stays in the front pane till midnight for late teamsters. After that you sleep in the hay with the bay gelding.'],
-    rain:['A wet road fills my parlour faster than a fair day. Half the mud on the Veil-Thorn track ends up on my broom.'],
+    rain:['A wet road fills my parlour faster than a fair day. Half the mud on the Veilwater-Thornweir track ends up on my broom.'],
     winter:['In January we stack firewood to the porch ceiling and keep venison stew on the back burner round the clock.'],
     known:['You looked after my uncle like one of our own. Your bowl never goes empty in this house.'],
-    trouble:['Uncle Aristide is seventy-four and bound to walk six miles to Bouchard’s with his fiddle and a grudge.','Teamsters leave granite dust in every teacup. I swear I could build a chimney from my dishwater.'],
+    trouble:['Uncle Aristide is seventy-four and bound to walk three miles to Bouchard’s with his fiddle and a grudge.','Teamsters leave granite dust in every teacup. I swear I could build a chimney from my dishwater.'],
     about:['Old Jean-Louis Bouchard down on the Thornweir road has been arguing with Aristide about a fiddle tune since Confederation.','Maeve across the yard sells everything from lamp glass to horse liniment, and remembers what you owed her grandfather.']
    }},
   {id:'aristide',name:'Aristide Caron',sex:'m',age:74,trade:'retired fiddler',looks:'silver hair under a woollen cap, green baize fiddle bag, cane he refuses to lean on',temper:'cranky',
@@ -397,7 +397,7 @@ const graniteBench={
     winter:['Too cold to dress fine edges in January; the stone snaps off like glass. We split rough blocks instead.'],
     known:['You brought truth to a crooked deal. Gordon will not say thank you loud, so I will say it for him.'],
     trouble:['Somebody struck Gordon’s bell with a flat cold-chisel and notched the rim. Not a quarryman’s hand, too hasty.','A stranger in a torn company wool coat asked me last week where Gordon kept the boundary survey notes.'],
-    about:['My cousin Matteo is laying branch-line ballast up in the northwest bush with the navvies. Sends me news on tobacco paper.','Gordon Fraser is hard as the rock he quarries, but his word weighs exact.']
+    about:['My cousin Pietro is laying branch-line ballast up in the northwest bush with the navvies. Sends me news on tobacco paper.','Gordon Fraser is hard as the rock he quarries, but his word weighs exact.']
    }},
   {id:'maeve',name:'Maeve Dunn',sex:'f',age:49,craft:'storekeeper',looks:'plaid shawl pinned with brass, sharp green eyes, tidy shelves behind her',temper:'shrewd',
    day:[[7,'storecrates','opens shutters'],[9,'storebench','weighs flour'],[12,'storecrates','sorts stock'],[15,'storebench','trades goods'],[18,'storecrates','tallies'],[21,'store']],
@@ -509,13 +509,13 @@ const graniteBench={
  ],
  jobs:[
   {id:'granite-bench.bell-crack',giver:'gordon',title:'The Dulled Bell of St. Jude',kind:'mystery',
-   offer:'Somebody took a cold-chisel to my ridge boundary mark and deadened the hanging arch bell in the night. Check the split-boulder stop down the road for a dropped tool, show it to Lorenzo, and find who paid for the mischief.',
+   offer:'Somebody took a cold-chisel to my ridge boundary mark and deadened the hanging arch bell in the night. Check the split-boulder stop half a mile south-southeast down the road for a dropped tool, show it to Lorenzo, and find who paid for the mischief.',
    ask:'Trace the sabotaged bell',
    steps:[
     {do:'find',at:'split-boulder-tally',x:0,z:0,label:'Inspect the notched cold-chisel',text:'Wedged beside the split boulder sits a short steel cold-chisel stamped with a crooked V, still dusted with fresh brass filings from a bell rim.',log:'Found a cold-chisel stamped V with brass filings beside the split boulder.'},
-    {do:'ask',who:'granite-bench.lorenzo',text:'Lorenzo turns the chisel in his fingers. “Crooked V. That belongs to a Thornweir timber contractor’s man, Benoit, who used to work our pits before he fled debt into the south bush. Check the rocky hollow north of Monetville.”',log:'Lorenzo traced the chisel mark to Benoit, hiding in Hollow Rock Hideout.'},
-    {do:'ask',who:'hollow-rock-fugitive.benoit',text:'Benoit lowers his oar slowly. “Alright, keep your voice down. A Thornweir buyer paid me ten dollars to spoil Fraser’s stone test so he could buy the bench cheap. I never wanted to break the bell, only quiet it. If you tell Fraser, I am finished. Offer the buyer’s name instead, or make him pay for the chapel rafters.”',log:'Benoit confessed a Thornweir buyer paid him to sabotage Gordon Fraser’s bell and stone mark.'},
-    {do:'choose',text:'You hold the buyer’s chisel and Benoit’s confession. Expose the buyer and Benoit straight to Gordon Fraser for full quarry pay, or bargain quietly so the buyer pays for St. Jude’s unfinished chapel roof?',
+    {do:'ask',who:'granite-bench.lorenzo',text:'Lorenzo turns the chisel in his fingers. “Crooked V. That belongs to a Thornweir timber contractor’s man, Benoît, who used to work our pits before he fled debt into the bush. Check Hollow Rock Hideout, a little over two miles southwest of Chanter Reach beside a dark forest tarn.”',log:'Lorenzo traced the chisel mark to Benoît, hiding in Hollow Rock Hideout.'},
+    {do:'ask',who:'hollow-rock-fugitive.benoit',text:'Benoît lowers his oar slowly. “Alright, keep your voice down. A Thornweir buyer paid me ten dollars to spoil Fraser’s stone test so he could buy the bench cheap. I never wanted to break the bell, only quiet it. If you tell Fraser, I am finished. Offer the buyer’s name instead, or make him pay for the chapel rafters.”',log:'Benoît confessed a Thornweir buyer paid him to sabotage Gordon Fraser’s bell and stone mark.'},
+    {do:'choose',text:'You hold the buyer’s chisel and Benoît’s confession. Expose the buyer and Benoît straight to Gordon Fraser for full quarry pay, or bargain quietly so the buyer pays for St. Jude’s unfinished chapel roof?',
      options:[
       {say:'Give Gordon Fraser both names and the chisel',end:'saboteur-exposed',then:[
        {do:'ask',who:'granite-bench.gordon',text:'Gordon’s jaw locks tight. “So that is whose finger was in my granite. Keep your coin and take two blocks of dressed stone with my thanks. That buyer will not show his face on this road again.”',log:'Exposed the sabotage to Gordon Fraser.'}
@@ -527,17 +527,17 @@ const graniteBench={
    ],
    reward:{gold:26,cordial:2,leather:2},after:'The hanging keystone rings clean across the ridge again, loud enough to rattle cups at the inn.',changes:{prop:'bell-rung'}},
   {id:'granite-bench.winter-freight',giver:'delphine',title:'Uncle Aristide’s Fiddle Walk',kind:'escort',
-   offer:'My seventy-four-year-old uncle Aristide insists on walking east along the Thornweir road to Bouchard’s Three-Roof Farm to argue a fiddle tune with old Jean-Louis. Walk him there in one piece so I do not lose my mind.',
+   offer:'My seventy-four-year-old uncle Aristide insists on walking nearly three miles southeast along the Thornweir road to Bouchard’s Three-Roof Farm to argue a fiddle tune with old Jean-Louis. Walk him there in one piece so I do not lose my mind.',
    ask:'Escort Aristide to Bouchard’s farm',
    steps:[
     {do:'escort',who:'granite-bench.aristide',to:'bouchard-homestead',log:'Escort Aristide Caron safely to Bouchard’s Three-Roof Farm.'}
    ],
    reward:{gold:20,tourtiere:2,bannock:2},after:'He made it all the way there without dropping his fiddle or insulting a horse? Bless you. Sit down and eat.'},
   {id:'granite-bench.wolves-at-the-pit',giver:'eino',title:'Wolves on the Shingle Ridge',kind:'hunt',
-   offer:'Two bold timber wolves came right to my pasture rail at dusk and drove my bay yearling into the wire. Track them on the granite ridge northwest of the bench and drive them off for good.',
+   offer:'Two bold timber wolves came right to my pasture rail at dusk and drove my bay yearling into the wire. Track them on the granite ridge less than half a mile west-northwest of Granite Bench and drive them off for good.',
    ask:'Hunt the ridge wolves',
    steps:[
-    {do:'hunt',animal:'wolf',n:2,x:-30200,z:1100,r:240,log:'Hunt two timber wolves stalking the ridge west of Granite Bench.'}
+    {do:'hunt',animal:'wolf',n:2,x:-30200,z:1100,r:240,log:'Hunt two timber wolves stalking the ridge less than half a mile west-northwest of Granite Bench.'}
    ],
    reward:{gold:24,venison:2,grease:2},after:'The horses stood quiet all night. Here is your coin, and Delphine sent two jars of venison stew for your pack.'}
  ]
@@ -561,13 +561,13 @@ const chanterReach={
  props:[
   {id:'jetty',type:'jetty',x:0,z:17,to:[0,38]},
   {id:'scow',type:'bench',x:5,z:4,a:-.2},
-  {id:'marie-jeanne',type:'raft',custom:'marie-jeanne',x:0,z:2,a:.08},
+  {id:'marie-jeanne',type:'raft',custom:'marie-jeanne',x:0,z:2,a:.52},
   {type:'canoe',x:-6,z:15,a:.3},
   {type:'canoe',x:6,z:15,a:-.4},
   {type:'rowboat',x:10,z:16,a:.2},
   {id:'netrack',type:'nets',x:-7,z:10,a:.3},
   {id:'smoke',type:'fishrack',x:-13,z:2,a:.5},
-  {id:'greenfire',type:'fire',x:-5,z:3,a:0},
+  {id:'greenfire',type:'fire',x:-4,z:6,a:0},
   {id:'maplewood',type:'woodpile',x:18,z:-11,a:.2},
   {type:'woodpile',x:-16,z:-7,a:1.1},
   {id:'postbarrels',type:'barrels',x:-5,z:-6,a:.2},
@@ -725,7 +725,7 @@ const chanterReach={
     winter:['When the channels freeze I carve ash paddles by the hearth. Five days to balance one blade right.'],
     known:['You travel light and pay attention. You would have kept up with the brigades.'],
     trouble:['Folks forget the ledges south of Shanty Bay now. Three skiffs tore their bottoms out there last summer.','My hands stiffen in the damp, so Aldéric helps me heat the pine pitch now.'],
-    about:['In eighty-nine two Montreal clerks bet twenty silver crowns on a four-portage canoe race from Amateewakea to Shanty Bay. Left copper message tubes wired to cedars all along the route.','Keep well clear of Dokis land to the southeast and French River reserve down south. Those waters belong to their people.']
+    about:['In eighty-nine two Montreal clerks bet thirty gold crowns on a four-portage canoe race from Amateewakea to Shanty Bay. Left copper message tubes wired to cedars all along the route.','Keep well clear of Dokis land to the southeast and French River reserve down south. Those waters belong to their people.']
    }},
   {id:'marcel',name:'Marcel Aubin',sex:'m',age:27,trade:'portage runner',looks:'canvas tump-pack by his heel, mud on his gaiters, restless energy',temper:'restless',
    day:[[6,'scow','packs mail'],[9,'scow','sorts letters'],[12,'scow','seals pouch'],[15,'freight','loads canoe'],[18,'scow','plays cards'],[21,'cab3']],
@@ -765,16 +765,16 @@ const chanterReach={
     winter:['Every camp stove on the arm burns through its elbow pipe by January. Keeps me in bacon all winter.'],
     known:['Solange’s new stove curtains fit my tin hood like they were born together. Good work.'],
     trouble:['Uncle Gordon wrote me a two-page letter because I joked his hanging arch bell sounded like a cowbell.','Half my solder tin went into patching Aldéric’s steam box before he noticed the hole was in the lid.'],
-    about:['Gordon Fraser up at Granite Bench is the finest stubborn Scotsman on the lake. Do not tell him I said finest.','The travelling tin-peddler on the Veil-Thorn road sells cheap soldered pails that split on the first boil. Keeps me busy fixing them.']
+    about:['Gordon Fraser up at Granite Bench is the finest stubborn Scotsman on the lake. Do not tell him I said finest.','The travelling tin-peddler on the Veilwater-Thornweir road sells cheap soldered pails that split on the first boil. Keeps me busy fixing them.']
    }}
  ],
  jobs:[
   {id:'chanter-reach.cut-poachers',giver:'mathieu',title:'The Cut Skimmers',kind:'bandits',
-   offer:'Four armed skimmers have been slashing gill-nets and lifting fur bales below the Big Cut. Check my rifled crate on the shore below the wharf, then drive them off the rocky point south of the Cut.',
+   offer:'Four armed skimmers have been slashing gill-nets and lifting fur bales below the Big Cut. Check my rifled crate on the shore below the wharf, then drive them off the rocky point less than half a mile south-southwest of our wharf.',
    ask:'Drive off the Cut skimmers',
    steps:[
-    {do:'find',at:'chanter-reach',x:-16,z:14,label:'Inspect the rifled fur crate',text:'The lid is pried off with a boat-hook, leaving a scrap of tarred sailcloth and boot-tracks heading down the south shore toward the rocky point.',log:'Found tarred sailcloth and tracks leading south of the Big Cut.'},
-    {do:'clear',x:-35100,z:5620,n:4,grade:2,who:'the Cut skimmers',log:'Drive off the four armed skimmers camped on the rocky point south of Chanter Reach.'}
+    {do:'find',at:'chanter-reach',x:-16,z:14,label:'Inspect the rifled fur crate',text:'The lid is pried off with a boat-hook, leaving a scrap of tarred sailcloth and boot-tracks heading south-southwest toward the rocky point.',log:'Found tarred sailcloth and tracks leading south-southwest of our wharf.'},
+    {do:'clear',x:-35100,z:5620,n:4,grade:2,who:'the Cut skimmers',log:'Drive off the four armed skimmers camped on the rocky point south-southwest of Chanter Reach.'}
    ],
    reward:{gold:28,whitefish:4,shot:12},after:'That will teach them to bring knives near our nets. The whole cove owes you a hot plate of chowder.',changes:{prop:'buoy-lit'}},
   {id:'chanter-reach.scow-stove',giver:'solange',title:'Curtains for La Marie-Jeanne',kind:'delivery',
@@ -813,14 +813,15 @@ const kestrelFerry={
   {id:'cable',type:'stump',x:4,z:14,a:0},
   {type:'raft',x:-6,z:16,a:.1},
   {id:'ferrybench',type:'bench',x:4,z:2,a:-.1},
-  {id:'soupkettle',type:'kettle',x:-4,z:3,a:0},
+  {id:'soupkettle',type:'kettle',x:-2.5,z:3.5,a:0},
   {type:'sawhorse',x:-2,z:7,a:.25},
   {type:'crates',x:3,z:6,a:-.2},
   {type:'cart',x:-8,z:5,a:.4},
   {type:'woodpile',x:-11,z:-1,a:.8},
   {type:'sign',x:-5,z:12,a:.15},
   {type:'lantern',x:2,z:16,a:0},
-  {type:'barrels',x:5,z:1,a:.3}
+  {type:'barrels',x:5,z:1,a:.3},
+  {type:'barrels',x:4.5,z:11.5,a:.2}
  ],
  paths:[[0,-8,0,20,2.6],[-7,-6,7,-5,2.2],[0,4,10,7,2.0],[-8,5,0,6,1.8]],
  beasts:[{kind:'dog',x:-6,z:0,n:1},{kind:'hen',x:-12,z:-12,n:3}],
@@ -976,7 +977,7 @@ const stRochsFolly={
  ],
  jobs:[
   {id:'st-rochs-folly.pipe-organ',giver:'clement',title:'Too Much Roof for Six Pews',kind:'collection',
-   offer:'A bundle of flashing tin bounced off a freight wagon east down the road, and we need four straight timbers besides. Fetch the tin and bring four timber, then help us settle whether it goes onto St. Roch’s leaking roof or Barnabé’s hay-crib.',
+   offer:'A bundle of flashing tin bounced off a freight wagon a third of a mile east down the road by Quitting-Time Rock, and we need four straight timbers besides. Fetch the tin and bring four timber, then help us settle whether it goes onto St. Roch’s leaking roof or Barnabé’s hay-crib.',
    ask:'Fetch tin and timber for St. Roch’s',
    steps:[
     {do:'find',at:'quitting-time-rock',x:2,z:2,label:'Collect the fallen roof-tin bundle',text:'Half-buried in roadside bracken sits a wired bundle of bright galvanized roof tin with Clément Ouellet’s shipping chalk still readable.',log:'Recovered the fallen bundle of flashing tin by Quitting Time Rock.'},
@@ -1017,7 +1018,9 @@ const vermilionSawmill={
   {id:'millfire',type:'fire',x:-5,z:2,a:0},
   {id:'millbench',type:'bench',x:-7,z:9,a:.3},
   {type:'lantern',x:2,z:2,a:0},
-  {type:'stump',x:11,z:11,a:0}
+  {type:'stump',x:11,z:11,a:0},
+  {type:'stump',x:-2.5,z:13.5,a:0},
+  {type:'woodpile',x:2.5,z:13,a:-.25}
  ],
  paths:[[0,-8,0,22,3.8],[-11,2,11,2,3.2],[0,6,11,11,3.2],[-11,11,0,6,3.0]],
  beasts:[{kind:'ox',x:14,z:-8,n:2},{kind:'dog',x:-8,z:8,n:1}],
@@ -1051,7 +1054,7 @@ const vermilionSawmill={
     winter:['Once the flume freezes solid we haul finished boards out on ox-sledges to Veilwater.'],
     known:['Quiet woods and a happy cook make a fast mill. Thank you for settling that bear.'],
     trouble:['Beavers rebuild my milldam two feet higher every night. Admirable engineers, terrible neighbours.','A wooden cog cracked on the crown wheel; took all morning to carve a hard-maple tooth to match.'],
-    about:['Aldéric at Chanter Reach buys my clear white-cedar cants whenever he can spare a boat crew.','The hemlock-bark peelers east of here send us their stripped logs after they take the tanbark.']
+    about:['Aldéric at Chanter Reach buys my clear white-cedar cants whenever he can spare a boat crew.','The hemlock-bark peelers two miles northeast of here send us their stripped logs after they take the tanbark.']
    }},
   {id:'caleb',name:'Caleb Finch',sex:'m',age:33,trade:'sawyer',looks:'sawdust-dusted cap, sharp squint, strong forearms',temper:'dry',
    day:[[6,'millgrind','files blade'],[9,'millgrind','sets teeth'],[12,'millgrind','hones saw'],[15,'yard','saws pine'],[18,'millbench','smokes'],[21,'bunkhouse']],
@@ -1095,11 +1098,11 @@ const vermilionSawmill={
  ],
  jobs:[
   {id:'vermilion-sawmill.bear-in-the-larder',giver:'martha',title:'The Ham-Stealing Bear',kind:'hunt',
-   offer:'A shameless black bear walked straight through my kitchen screen, grabbed a cured ham and three tins of maple sugar, and trotted up the creek. Follow the sticky trail behind the cookhouse and hunt the thief before he comes back for my pies.',
+   offer:'A shameless black bear walked straight through my kitchen screen, grabbed a cured ham and three tins of maple sugar, and trotted a quarter mile northwest up the cedar creek. Follow the sticky trail behind the cookhouse and hunt the thief before he comes back for my pies.',
    ask:'Hunt the larder-raiding bear',
    steps:[
     {do:'find',at:'vermilion-sawmill',x:-14,z:-2,label:'Check the sticky pawprints',text:'Broad black-bear tracks coated in maple sugar and crushed ham rind lead northwest along the cedar creek bed.',log:'Followed sticky bear tracks northwest along Vermilion Creek.'},
-    {do:'hunt',animal:'bear',n:1,x:-31450,z:-3950,r:200,log:'Hunt the larder-raiding black bear along upper Vermilion Creek.'}
+    {do:'hunt',animal:'bear',n:1,x:-31450,z:-3950,r:200,log:'Hunt the larder-raiding black bear a quarter mile northwest up Vermilion Creek.'}
    ],
    reward:{gold:24,bearstew:2,sugar:3},after:'My screen door is patched, my pantry is quiet, and the oxen stopped staring at the woods. Eat up!'}
  ]
@@ -1169,7 +1172,7 @@ const bouchardHomestead={
    home:'house',
    trade:{sells:{grain:5,wood:4,food:4},buys:{tools:2,wedge:2,peg:6}},
    lines:{
-    hello:['Good day on the road? Pull your wagon into the shade if your team needs water from the trough.','Built the frame house so Father could keep his log cabin in peace. Best choice I ever made.','Farming west of Thornweir means picking stones every May like they are a cash crop.'],
+    hello:['Good day on the road? Pull your wagon into the shade if your team needs water from the trough.','Built the frame house so Father could keep his log cabin in peace. Best choice I ever made.','Farming east of Thornweir means picking stones every May like they are a cash crop.'],
     again:['Need dry grain or cordwood? Fair weight, no gravel at the bottom of the sack.','My boy Luc wants city wages; my girl Claire wants forty more acres of bush. Keeps supper lively.'],
     evening:['Last bucket to the cows, latch the barn door, then sit down with cold cider.'],
     rain:['Best day to mend trace-leather inside the barn and let the hayfields drink.'],
@@ -1188,8 +1191,8 @@ const bouchardHomestead={
     rain:['Just hung six clean sheets on the line when the grey cloud rolled off the bay. Always the way.'],
     winter:['Winter evenings we quilt and listen to Grand-père play reels till the stove cools.'],
     known:['Delphine will sleep easy tonight knowing her uncle arrived without mud on his fiddle case.'],
-    trouble:['A stray red ox ate two pies right off my windowsill last week and trotted south into the bush!','Crows keep pecking holes in my dish-towels on the drying line.'],
-    about:['If you find a fat ox wearing a brass bell somewhere in the granite hollows south of the road, ask him for my pie tin back!','Claire has a steadier hand with the oxen than any grown teamster on the road.']
+    trouble:['A stray red ox ate two pies right off my windowsill last week and trotted southwest into the bush!','Crows keep pecking holes in my dish-towels on the drying line.'],
+    about:['If you find a fat ox wearing a brass bell somewhere in the granite hollows southwest of here, ask him for my pie tin back!','Claire has a steadier hand with the oxen than any grown teamster on the road.']
    }},
   {id:'luc',name:'Luc Bouchard',sex:'m',age:21,trade:'farmhand',looks:'clean Sunday cap tilted back, restless hands, scuffed work boots',temper:'restless',
    day:[[7,'farmcart','loads cart'],[10,'farmcart','greases wheels'],[12,'farmcart','checks harness'],[15,'yard','chops wood'],[18,'farmcart','watches road'],[21,'house']],
@@ -1214,7 +1217,7 @@ const bouchardHomestead={
     rain:['Wet leather stains your palms brown, so I oil the yokes inside the barn when it pours.'],
     winter:['First real snow I am hitching the young pair to a light stone-boat to teach them straight lines.'],
     known:['Aristide promised to play a reel for me after supper if I show him my new ox-bows. Good trade.'],
-    trouble:['That runaway red ox chewed through a cedar rail before bolting south. Wish I had caught him!','A red fox tried digging under the henhouse sill last night. My hound chased him clear to the culvert.'],
+    trouble:['That runaway red ox chewed through a cedar rail before bolting southwest. Wish I had caught him!','A red fox tried digging under the henhouse sill last night. My hound chased him clear to the culvert.'],
     about:['Antoine up at Vermilion Creek Mill gave me my first lesson in yoking calves without twisting their horns.','Grand-père built that log cabin with an adze and a broad-axe. Not a milled board in it, and it still stands plum.']
    }}
  ]
@@ -1253,10 +1256,10 @@ const meridianCamp={
     hello:['Mind the tripod! Half an inch off plumb puts our township line straight through a barn ten miles east.','Running a true east-west base line across the burn. Granite ridges make honest geometry sweat.','Crown Survey, Division Four. Spot two stray chainmen south of Thornweir, tell them I am docking pay.'],
     again:['Compass jumps three degrees by the rust ridges west of here. Iron or nickel underneath, mark me.','Keep your hands dry near the linen map rolls.'],
     evening:['I ink our day’s angles by lantern light before the pencil smudges in the dew.'],
-    rain:['Canvass tents hold off a drizzle fine; mist on the transit lens stops the whole meridian cold.'],
+    rain:['Canvas tents hold off a drizzle fine; mist on the transit lens stops the whole meridian cold.'],
     winter:['Winter is prime survey weather. Frozen swamps carry a chain straight as a ruled line.'],
     known:['You have a sharp eye for terrain. Ever run a chain for the province?'],
-    trouble:['Two chainmen wandered off the south spur three days ago. Probably still arguing which rock is north.','Magnetic ore seams west of here pull our needles crazy; we have to sight everything by solar noon.'],
+    trouble:['Two chainmen wandered off the south spur three days ago. Probably still arguing which rock is north.','Magnetic ore seams north of here pull our needles wild; we have to sight everything by solar noon.'],
     about:['Our young draughtsman Leo keeps sketching red foxes and loons in the margins of official Crown maps. Ottawa will have a fit, though I secretly like them.','The rust-seam prospectors northwest of here keep asking where our needles dip hardest.']
    }},
   {id:'leo',name:'Léonard "Leo" Girard',sex:'m',age:24,craft:'draughtsman',looks:'india ink under his nails, folded linen map under his arm, bright observant eyes',temper:'whimsical',
@@ -1311,7 +1314,7 @@ const meridianCamp={
     winter:['When we break camp in November I pack five cast-iron pots on one toboggan and pray the ice holds.'],
     known:['Stop by the kettle anytime you cross the burn. Hot food beats cold pemmican.'],
     trouble:['A bold red fox stole two rashers of salt pork right off my cooling stone while I turned to stir the beans.','Chief MacAllister wants tea at four sharp even when we are camped on bare granite six miles from a spring.'],
-    about:['My aunt Mabel is the herbalist down at Granite Bench. She taught me to boil spruce tips for scurvy before I could reach the stove.','The Finnish loggers built a stone choir stage west of here in the burn. On still Sundays you can hear them singing clear across the tarn.']
+    about:['My aunt Mabel is the herbalist down at Granite Bench. She taught me to boil spruce tips for scurvy before I could reach the stove.','The Finnish loggers built a stone choir stage northwest of here in the burn. On still Sundays you can hear them singing clear across the tarn.']
    }}
  ]
 }
@@ -1338,8 +1341,8 @@ const amateewakeaDepot={
   {type:'woodpile',x:14,z:2,a:.2},
   {id:'depotfire',type:'fire',x:4,z:6,a:0},
   {type:'bench',x:-2,z:4,a:0},
-  {type:'sign',x:4,z:13,a:-.1},
-  {type:'lantern',x:-2,z:15,a:0},
+  {type:'sign',x:4.5,z:13,a:-.45},
+  {type:'lantern',x:-6,z:12,a:0},
   {type:'hitch',x:-12,z:12,a:.4}
  ],
  paths:[[0,-6,0,20,2.2],[-14,2,11,-5,1.8],[11,9,0,14,1.6]],
@@ -1373,7 +1376,7 @@ const amateewakeaDepot={
     winter:['Best time at the boom-head is February: crisp air, hard trails, and hot beans in the bunkhouse.'],
     known:['Good to see a face that knows its way past the narrows without scraping paint.'],
     trouble:['A porcupine chewed halfway through my best wooden barrel-skid last night. Left quills in the handle too.','The north warehouse roof needs ten bundles of cedar shingles before November snow hits.'],
-    about:['My cousin Hector runs Kestrel Cable Ferry back east. Tell him Narcisse still owes him a pipeful of tobacco.','Stranded on the granite reef just east of our bay sits a whole wooden piano crate. Nobody knows whose parlour missed it.']
+    about:['My cousin Hector runs Kestrel Cable Ferry back east. Tell him Narcisse still owes him a pipeful of tobacco.','Stranded on the granite reef a mile southeast of our bay sits a whole wooden piano crate. Nobody knows whose parlour missed it.']
    }},
   {id:'duncan',name:'Duncan Fraser',sex:'m',age:52,trade:'tug pilot',looks:'oilskin cap, squint from reading channel ripples, briar pipe clenched tight',temper:'gruff',
    day:[[6,'jetty','checks hull'],[9,'jetty','reads water'],[12,'jetty','caulks launch'],[15,'depotcasks','patches planking'],[18,'jetty','smokes'],[21,'bunkhouse']],
@@ -1484,7 +1487,7 @@ const copperNarrows={
     evening:['The loons sound remarkably like my uncle’s solicitor when a dividend is missed.'],
     rain:['I brought a fine silk umbrella from King Street. The west wind turned it inside out before I left the pier.'],
     winter:['Good heavens, I intend to be safely back beside a coal fireplace well before November!'],
-    known:['You actually drove off armed claim jumpers? My uncle will scarcely believe a word of my letter!'],
+    known:['You truly drove off armed claim jumpers? My uncle will scarcely believe a word of my letter!'],
     trouble:['My spare collars fell out of my valise into the bilge of Rory’s rowboat. They now smell strongly of whitefish.','Every mosquito on West Bay appears to prefer Toronto ankles to Finnish ones.'],
     about:['Rory is an excellent boatman, though he laughs far too readily when my hat blows off.','There is a gentleman from Toronto painting landscapes on Ochre Ledge! At least somebody else west of Veilwater owns a clean waistcoat.']
    }},
@@ -1505,12 +1508,12 @@ const copperNarrows={
  ],
  jobs:[
   {id:'copper-narrows.claim-jumpers',giver:'pekka',title:'The Stolen Assay Bag',kind:'mystery',
-   offer:'Three claim jumpers landed on my pier in the dark and stole my sealed nickel-ore samples and assay ledger. Check the tag they dropped by the jetty, ask the painter on Ochre Ledge which way the boat went, then clear them off the west island.',
+   offer:'Three claim jumpers landed on my pier in the dark and stole my sealed nickel-ore samples and assay ledger. Check the tag they dropped by the jetty, ask the painter five miles west on Ochre Ledge which way the boat went, then clear them off the west island.',
    ask:'Track the stolen nickel assays',
    steps:[
     {do:'find',at:'copper-narrows',x:4,z:14,label:'Pick up the torn ore-bag tag',text:'Hooked on a pier nail hangs a waxed canvas tag marked SALONEN #14, streaked with fresh grey skiff paint.',log:'Found a torn assay tag smeared with grey hull paint on Pekka’s jetty.'},
-    {do:'ask',who:'ochre-ledge-painters.arthur-v',text:'Arthur taps his brush against his easel. “Grey skiff, three rough men, rowing hard without a lamp? Passed my southern ledge an hour before dawn heading for the flat pine island half a mile west of Red-Rock.”',log:'Arthur Vance saw the grey skiff land on the island west of Red-Rock.'},
-    {do:'clear',x:-26499,z:2879,n:3,grade:2,who:'the claim jumpers',log:'Drive off the three claim jumpers camped on the island west of Red-Rock.'},
+    {do:'ask',who:'ochre-ledge-painters.arthur-v',text:'Arthur taps his brush against his easel. “Grey skiff, three rough men, rowing hard without a lamp? Passed my southern ledge an hour before dawn heading for the flat pine island three-quarters of a mile west of Red-Rock.”',log:'Arthur Vance saw the grey skiff land on the island west of Red-Rock.'},
+    {do:'clear',x:-26499,z:2879,n:3,grade:2,who:'the claim jumpers',log:'Drive off the three claim jumpers camped on the pine island three-quarters of a mile west of Red-Rock.'},
     {do:'choose',text:'You recovered Pekka Salonen’s nickel assay ledger and rich vein notes. Return everything straight to Pekka, or copy the outlying vein bearing for the struggling prospectors at Rust-Seam Camp first?',
      options:[
       {say:'Return the sealed ledger untouched to Pekka Salonen',end:'returned-to-pekka',then:[
@@ -1560,7 +1563,7 @@ const cedarPointTrappers = {
     winter:['By January we are forty miles north on snowshoes, sleeping in snow trenches with pine boughs under us.'],
     known:['Good to see a steady face come down the cedar point. Sit by the coals if you want tea.'],
     trouble:['Somebody ran a gill-net right across my otter slide east of the narrows and tangled two good pups.','Rust gets into trap springs overnight in this lake damp unless you boil them in hemlock bark.'],
-    about:['Gerard at Amateewakea Depot weighs furs honest, though he bargains like every penny comes out of his own teeth.','Do not go poking into the bush east of Shanty Bay; saw a nervous fellow hiding under a rowboat there last week.']
+    about:['Gérard at Amateewakea Depot weighs furs honest, though he bargains like every penny comes out of his own teeth.','Do not go poking into the bush west of Shanty Bay; saw a nervous fellow hiding under a rowboat there last week.']
    }},
   {id:'emile',name:'Émile Beaudoin',sex:'m',age:21,trade:'apprentice trapper',looks:'oversized wool cap, quick smile, birchbark whistle on a cord',temper:'eager',
    day:[[6,'canoe','checks sets'],[10,'trapcrates','oils traps'],[12,'trapcrates','eats bannock'],[15,'stretchers','scrapes hides'],[18,'fire','tells yarns'],[21,'leanto']],
@@ -1625,7 +1628,7 @@ const rustSeamProspectors = {
     winter:['Snow covers the rock ledges, which finally forces Seppo to stop chipping granite and cook a proper stew.'],
     known:['Good work out on West Bay! Honest men can sleep easier knowing those skiff thieves are gone.'],
     trouble:['A porcupine chewed halfway through my pick-handle last night just for the salt sweat on the hickory.','We are down to our last tin of lamp oil and ten miles from the nearest store.'],
-    about:['Our countrymen clearing the railway test grade northwest of here built a real stone bread-oven in the middle of the bush.','Arthur McKinnon’s survey crew south of us keeps yelling that our iron seams pull their compasses five degrees off north.']
+    about:['Our countrymen clearing the railway test grade northwest of here built a real stone bread-oven in the middle of the bush.','Arthur MacAllister’s survey crew south of us keeps yelling that our iron seams pull their compasses five degrees off north.']
    }},
   {id:'graham',name:'Graham Reid',sex:'m',age:48,trade:'camp cook & packer',looks:'greasy canvas apron, crooked pipe, thick forearms',temper:'practical',
    day:[[6,'samples','crushes quartz'],[10,'samples','pans dust'],[12,'prospbench','logs assays'],[15,'samples','labels bags'],[18,'fire','smokes'],[21,'tent2']],
@@ -1672,9 +1675,9 @@ const chainmenFlycamp = {
     evening:['We light a tall birch fire every night hoping somebody on the Thornweir road spots the smoke.'],
     rain:['All our red linen line-ribbons bled pink straight into my field ledger.'],
     winter:['If we are still lost in November I am marrying a beaver and living in a lodge.'],
-    known:['Thank heavens you know these hills! Mr. McKinnon will skin us, but we will arrive before our boots rot.'],
+    known:['Thank heavens you know these hills! Mr. MacAllister will skin us, but we will arrive before our boots rot.'],
     trouble:['Lost our brass tally-pin in an alder swamp two miles back and counted chains with pinecones.','Down to six stale oatcakes and half a tin of lukewarm tea.'],
-    about:['Arthur McKinnon runs Base-Line Survey Depot way up northwest of the lake. Brilliant engineer, terrifying temper.','Alec swears he heard an ox-bell ringing in the granite hollow east of here last night, though there is not a farm for two miles.']
+    about:['Arthur MacAllister runs Base-Line Survey Depot way up northwest of the lake. Brilliant engineer, terrifying temper.','Alec swears he heard an ox-bell ringing in the granite hollow east of here last night, though there is not a farm for two miles.']
    }},
   {id:'alec',name:'Alec MacPherson',sex:'m',age:27,trade:'rear chainman',looks:'rolled shirt-sleeves, bush hat full of spruce needles, dry grin',temper:'dry',
    day:[[6,'gear','checks tape'],[10,'gear','drives pickets'],[12,'chainbench','eats pork'],[15,'gear','coils chain'],[18,'fire','rests'],[21,'tent']],
@@ -1687,7 +1690,7 @@ const chainmenFlycamp = {
     winter:['Survey pay is fine until your brass chain freezes straight to your bare thumb.'],
     known:['Much obliged for the bearing north. I might even let Percy keep his compass till we hit the road.'],
     trouble:['My axe helve split right below the eye chopping dry tamarack for the fire.','Percy stepped in a hornets’ nest yesterday and sprinted two hundred yards still clutching his notebook.'],
-    about:['There is a tall beaver dam reinforced with cut cedar poles east of us where walkers cross the creek dry-shod.','Bouchard’s farm lies north-northeast past the Thornweir road if you are looking for real bread and fresh milk.']
+    about:['There is a tall beaver dam reinforced with cut cedar poles east of us where walkers cross the creek dry-shod.','Bouchard’s farm lies two miles northeast along the Thornweir road if you want real bread and fresh milk.']
    }}
  ]
 }
@@ -1725,14 +1728,14 @@ const ochreLedgePainters = {
     winter:['I take my oil sketches back to my King Street studio in November and paint big six-foot canvases from them while snow hits the skylight.'],
     known:['So the thieves really hid west of Red-Rock! Glad my late-night watching helped Mr. Salonen.'],
     trouble:['Wind tipped my wet oil sketch into the moss yesterday; now it has real lichen in the foreground.','Almost out of turpentine and clean linen rags.'],
-    about:['Young Nigel over at Red-Rock Assay Landing waved at us from his rowboat wearing a stiff collar in ninety percent humidity. Brave soul.','The timber-tug steam winch up at Boom Narrows would make a magnificent industrial study if the smoke ever cleared.']
+    about:['Young Nigel over at Red-Rock Assay Landing waved at us from his rowboat wearing a stiff collar in this steaming July calm. Brave soul.','The timber-tug steam winch up at Boom Narrows would make a magnificent industrial study if the smoke ever cleared.']
    }},
   {id:'felix',name:'Félix Desrosiers',sex:'m',age:34,trade:'canoe guide',looks:'red sash, sun-darkened forearms, amused half-smile',temper:'impatient',
    day:[[6,'fire','stokes kettle'],[9,'canoe','checks light'],[12,'paintbench','eats cheese'],[15,'easel','studies rock'],[18,'paintbench','cleans brushes'],[21,'leanto']],
    home:'leanto',
    lines:{
     hello:['Four dollars a day to paddle a man between crooked pines! Easy pay, if my legs did not fall asleep.','Watch your footing stepping off the water onto this ochre rock; wet lichen is slicker than tallow.','Mr. Vance pays fair, though once he leaned out sketching a loon and dunked all his blue paint.'],
-    again:['Want fried pickerel? Caught two off the drop-off while Mr. Vance was arguing with a cloud.','We move camp east toward Chanter Reach as soon as he finishes this red sunset study.'],
+    again:['Want fried pickerel? Caught two off the drop-off while Mr. Vance was arguing with a cloud.','We move camp south-southwest toward Chanter Reach once he finishes this red sunset study.'],
     evening:['Once the light dies Mr. Vance finally puts down his brushes and listens to me play cards by the lantern.'],
     rain:['I keep the canoe pulled high and tied to a cedar root before a west blow rolls up the Arm.'],
     winter:['Come freeze-up I drop Mr. Vance at the North Bay train and go back to guiding trappers on the French River.'],
@@ -1814,7 +1817,7 @@ const stumpRoadLoggers = {
     evening:['I keep the evening yarn going till Big Dan throws a pine knot at my shins and tells us to turn in.'],
     rain:['Nothing wets a man faster than brushing wet spruce boughs with your shoulders all morning.'],
     winter:['My wool mitts froze into two solid lobster claws after a January thaw. Had to thaw them over Sammy’s stove.'],
-    known:['Pull up a stump! Any traveler who knows these back roads is welcome at the Cutters’ fire.'],
+    known:['Pull up a stump! Any bushman who knows these back roads is welcome at the Cutters’ fire.'],
     trouble:['Snapped two links off our best skidding chain hauling out a forty-inch butt log.','Mice ate straight through my Sunday socks inside the big tent.'],
     about:['There is a fine cedar shaving-horse left standing half a mile up the tote-road where old fence-makers used to split rails.','Down south past Veilwater sits Granite Bench; those quarrymen swing heavier hammers than we do, God bless them.']
    }},
@@ -1828,7 +1831,7 @@ const stumpRoadLoggers = {
     evening:['Once the tin plates are scoured with sand and ash, I finally get ten minutes to sit down and eat my own supper.'],
     rain:['Trying to bake raised biscuits under a canvas fly in a gale teaches a boy fast footwork.'],
     winter:['In January the molasses barrel turns thick as tar and you have to slice it with a butter knife.'],
-    known:['Here, traveler, take the crisp corner piece off the bannock pan!'],
+    known:['Here, friend, take the crisp corner piece off the bannock pan!'],
     trouble:['A bold raccoon figured out how to lift the stone off my dried-apple bucket last night.','Running low on fresh venison or grouse; the crew is starting to glare at the salt-pork barrel.'],
     about:['Old Pierre’s farm down the Thornweir road makes the best maple sugar west of Veilwater.','Sometimes a peddler’s tin cart rattles past the south junction selling brass ladles and cinnamon drops.']
    }}
@@ -1864,7 +1867,7 @@ const ballastNavvies = {
    home:'tent1',
    trade:{sells:{bannock:5,stew:3,oil:2},buys:{grain:5,meat:4,berries:3}},
    lines:{
-    hello:['Smell that? Real wheat crust baked on hot granite stone, forty miles from the nearest locomotive!','Railway bosses forgot our cook-car on this test grade, so I built an Italian bread-oven from shield rock.','Sit by the dome, traveler. A man who walks this far into the northwest bush deserves warm bread.'],
+    hello:['Smell that? Real wheat crust baked on hot granite stone, forty miles from the nearest locomotive!','Railway bosses forgot our cook-car on this test grade, so I built an Italian bread-oven from shield rock.','Sit by the hearth, friend. Anyone who walks this far into the northwest bush deserves warm bread.'],
     again:['Enzo and Mikkel argue blasting all day, then go dead silent when I pull fresh loaves from the ash.','Bring flour or grain anytime and I will trade you hot bread straight off the paddle.'],
     evening:['We rake out the birch coals at dusk and roast salt beef and wild onions inside the warm stone mouth.'],
     rain:['Good clay chinking keeps the oven dry inside even in a cloudburst. Better roof than our tents!'],
@@ -1882,7 +1885,7 @@ const ballastNavvies = {
     evening:['After supper we play scopa on an upturned dynamite crate by lantern light.'],
     rain:['Wet rock makes the drill steel stick in the bore-hole. Nasty work.'],
     winter:['When frost locks the ground solid we pack our drills and head south to the rail yards until April.'],
-    known:['Hey! The traveler returns! Pull up a crate and share our wine-water and bread!'],
+    known:['Ah, our road-friend returns! Pull up a crate and share our wine-water and bread!'],
     trouble:['I tore the sole clean off my left hobnail boot kicking a jammed crowbar loose.','Blackflies up here must be cousins to the hornets back in Calabria.'],
     about:['Mikkel hardly talks while working, yet he spots a natural rock seam ten seconds before anyone else lifts a sledge.','If you head south toward the lake, Amateewakea Depot has dry boats and strong rope.']
    }},
@@ -1963,8 +1966,8 @@ const pickerelShoalCamp = {
     rain:['Rain keeps the flies off the fish rack, which is the one mercy it brings.'],
     winter:['Winter ice fishing pays double, though your knuckles crack open hauling wet twine at ten below.'],
     known:['Glad to see a straight shooter stepping ashore. Grab a smoked whitefish for the boat!'],
-    trouble:['A bold mink swam out from the mainland shore and stole three dressed pickerel right off my salting plank.','One of our tarred skiffs sprung a garboard seam bumping a sunken timber crib north of here.'],
-    about:['Look north across the water toward Submerged Crib Isle; old boom-men built a timber pier there twenty years ago and the ice pushed half of it under.','You can hear the quarry bells from Granite Bench carrying right across the water on a still foggy morning.']
+    trouble:['A bold mink swam out from the mainland shore and stole three dressed pickerel right off my salting plank.','One of our tarred skiffs sprung a garboard seam bumping a sunken timber crib south-southwest of here.'],
+    about:['Look south-southwest across the water toward Submerged Crib Isle; old boom-men built a timber pier there twenty years ago and the ice pushed half of it under.','You can hear the quarry bells from Granite Bench carrying right across the water on a still foggy morning.']
    }},
   {id:'boyd',name:'Boyd Henderson',sex:'m',age:22,trade:'net mender',looks:'bone netting shuttle behind ear, freckles, torn straw hat',temper:'chatty',
    day:[[6,'fire','brews tea'],[9,'boat','scales boat'],[12,'fire','cooks chowder'],[15,'rack','turns fillets'],[18,'boat','checks mooring'],[21,'tent']],
@@ -1973,7 +1976,7 @@ const pickerelShoalCamp = {
     hello:['Watch a bone shuttle fly once your fingers learn the knot! Half a mile of net mended by supper.','Angus says if I drop one more cork float overboard he is tying me to the anchor stone as a channel buoy.','See that osprey nest across the channel? That bird fishes better than all three of us combined.'],
     again:['Want to buy fresh pickerel? Or swap news from Thornweir? We have not seen a newspaper in three weeks.','Do not sit on the tarred float bucket; Réjean sat on it Sunday and left half his trousers behind.'],
     evening:['I keep the birch smudge burning low so the mosquitoes stay out on the water where they belong.'],
-    rain:['Mending dry nets under the cedar lean-to while rain hammers the lake is actually pretty cozy.'],
+    rain:['Mending dry nets under the cedar lean-to while rain hammers the lake keeps a man dry and cheery.'],
     winter:['Last January I hooked a twelve-pound lake trout through an eight-inch ice hole and nearly lost my mittens pulling him out.'],
     known:['Hey! Heard you sorted out those claim jumpers for Pekka Salonen! Good riddance to them.'],
     trouble:['Out of clean linen repair twine; had to unravel an old flour sack to patch the trap-net pocket.','My rowlock pin dropped straight through ten feet of clear water onto a granite ledge just out of arm’s reach.'],
@@ -2025,7 +2028,7 @@ const wagonFamilyCamp = {
     evening:['I hear the children’s spelling lessons by lantern light so the road does not turn them completely wild.'],
     rain:['Two layers of waxed canvas keep the bedding dry, even if the smoke blows sideways under the fly.'],
     winter:['We packed twelve jars of raspberry jam and six quilts specifically for our first northern winter.'],
-    known:['Bless your hands, traveler! Thomas is already hitching the traces. Take this salve and bannock for the road.'],
+    known:['Bless your good hands! Thomas is already hitching the traces. Take this salve and bannock for the road.'],
     trouble:['Broken wheel means we burned through four days of flour sitting still beside the ditch.','Toby went hunting the painted pocket-watch boulder and returned coated head to toe in pine pitch.'],
     about:['If you pass Veilwater, tell the storekeeper Mrs. McBride will be back in autumn to trade butter for coal oil.','A kind peddler stopped by yesterday morning and gave Clara a shiny tin whistle just to stop her fretting over the wagon.']
    }},
@@ -2058,12 +2061,12 @@ const wagonFamilyCamp = {
  ],
  jobs:[
   {id:'wagon-family-camp.broken-felloe',giver:'thomas',title:'The Broken Wheel Felloe',kind:'build',
-   offer:'Hit a buried granite frost-knob on the tote-road and split our rear wagon wheel clean through the felloe. Bring me three pieces of seasoned wood and two stout pegs and help me set the rim tight so my family can roll on to Noelville.',
+   offer:'Hit a buried granite frost-knob on the tote-road and split our rear wagon wheel clean through the felloe. Bring me three pieces of seasoned wood and two stout pegs and help me set the rim tight so my family can roll on to Noëlville.',
    ask:'Mend the McBrides’ broken wagon wheel',
    steps:[
     {do:'mend',at:'wagon-family-camp',x:0,z:3,good:{wood:3,peg:2},label:'Fit the new felloe and drive the pegs',text:'You brace the wagon axle, fit the shaped oak arc onto the spokes, and drive the cedar locking pegs flush while Thomas tightens the iron tire.',log:'Mended the McBride family’s broken wagon wheel.'}
    ],
-   reward:{gold:18,bannock:2,salve:1},after:'The McBrides’ rear wheel spins true again, and Thomas is hitching the mares for Noelville.'}
+   reward:{gold:18,bannock:2,salve:1},after:'The McBrides’ rear wheel spins true again, and Thomas is hitching the mares for Noëlville.'}
  ]
 }
 
@@ -2098,7 +2101,7 @@ const hollowRockFugitive = {
     winter:['If I have to winter out here I will dig into the granite bank and live on snared snowshoe hares.'],
     known:['You kept my hideout quiet and spoke fair. I will not forget that kindness, stranger.'],
     trouble:['Every time a twig snaps behind the pond I expect to see company constables with debt warrants.','Before I left Granite Bench I saw a crooked buyer pay to spoil Fraser’s stone mark and deaden his bell.'],
-    about:['My cousin works with the canoe guides down at Shanty Bay shore; he drops flour by the big flat stone when nobody is watching.','Do not trust company clerks who smile while adding up your winter gear bill. Check every figure twice.']
+    about:['My cousin works with the canoe guides down at Shanty Bay shore; he drops flour by the big flat stone when nobody is watching.','Do not trust company clerks who smile while adding up your winter outfit bill. Check every figure twice.']
    }}
  ]
 }
@@ -2134,9 +2137,9 @@ const portageGuideCamp = {
     evening:['I melt fresh pine resin with tallow over the embers every night so our hulls stay tight as drums.'],
     rain:['A tipped birchbark canoe makes a finer rain shelter than any tent, and takes three seconds to pitch.'],
     winter:['When the bays lock solid we haul freight down the river ice on narrow ash toboggans pulled by huskies.'],
-    known:['Good paddles to you, traveler. Any waterman who knows these narrows is welcome by our fire.'],
+    known:['Good paddles to you, comrade. Any waterman who knows these narrows is welcome by our fire.'],
     trouble:['High water washed out our lower portage skid-logs at the rocky carry south of here.','Spotted an old copper tube wired to a cedar on the islet northeast of here; never stopped to open it.'],
-    about:['My brother Félix is up on Ochre Ledge baby-sitting a Toronto painter who stares at sunsets like they owe him money.','East along the Big Cut shore stands the old deadman timber where the first hand-ferry tied its cable thirty years back.']
+    about:['My brother Félix is up on Ochre Ledge minding a Toronto painter who stares at sunsets like they owe him money.','Two miles northeast along the Big Cut shore stands the old deadman timber where the first hand-ferry tied its cable thirty years back.']
    }},
   {id:'gaston',name:'Gaston Desrosiers',sex:'m',age:37,trade:'bowman & packer',looks:'beaded moccasins, bright yellow kerchief, quick nimble stance',temper:'spirited',
    day:[[6,'canoe2','patches bark'],[10,'packs','cinches tumplines'],[12,'guidebench','eats pemmican'],[15,'canoe2','seals seams'],[18,'fire','tells stories'],[21,'leanto']],
@@ -2149,7 +2152,7 @@ const portageGuideCamp = {
     winter:['Nothing faster than running a crusted river trail at dawn when the snow sings under your moccasins.'],
     known:['Smooth water ahead, friend! Give us a hail if you spot us out on Big Cut.'],
     trouble:['A snapping turtle big as a wash-tub bit clean through my stringer and swam off with two fine bass.','Cousin Benoît fell crossways with a company clerk and went to ground in the bush hills west of here.'],
-    about:['Out on the Shanty Bay islet sits the end of an old 1889 canoe-wager trail; old-timers used to race from Amateewakea all the way down here for a silver pocket flask.','Ovide Lavoie at Chanter Reach runs the tightest boat landing on West Arm.']
+    about:['Out on the Shanty Bay islet sits the end of an old 1889 canoe-wager trail; old-timers used to race from Amateewakea all the way down here for thirty gold crowns.','Ovide Lavoie at Chanter Reach runs the tightest boat landing on West Arm.']
    }}
  ]
 }
@@ -2183,9 +2186,9 @@ const hemlockPeelers = {
     hello:['Smell fresh hemlock sap? May to July bark pops off clean as a peel; come August it sticks like glue.','Every boot sole from Toronto to Montreal tans in hemlock bark. Pine gets the songs; we keep shoes whole.','Stack the bark flesh-side down so a shower runs off the rough rind instead of washing the tannin out.'],
     again:['Got leather salve or bannock? Tannin stains your hands mahogany brown and cracks skin right quick.','Sixteen cords stacked dry; come winter the sled teams haul every slab out to the rail spur.'],
     evening:['Hemlock bark coals burn dull red and steady all night without throwing sparks onto the canvas.'],
-    rain:['A warm spring drizzle actually keeps the sap flowing loose under the rind, long as you cover the cured stacks.'],
+    rain:['A warm spring drizzle keeps the sap running loose under the rind, long as you cover the cured stacks.'],
     winter:['In January we come back with broad sleds and iron chains to haul out every cord we peeled in June.'],
-    known:['Good to see a traveler who respects honest bush work. Need hemlock or dry leather, just ask.'],
+    known:['Good to see a visitor who respects honest bush work. Need hemlock or dry leather, just ask.'],
     trouble:['Three young bears keep knocking over our outer bark ricks hunting fat white grubs underneath.','Delbert left his iron spud by a felled log and either a thief took it or a porcupine ate the handle.'],
     about:['There is a quiet canoe-building bed west of here beside a small beaver pond where old-timers bent white cedar ribs.','East of us along the north bush road sits Big Dan’s logging crew; they take our peeled trunks for pulpwood come winter.']
    }},
@@ -2200,7 +2203,7 @@ const hemlockPeelers = {
     winter:['Once peeling season ends in August I hire on for the autumn harvest down near Veilwater.'],
     known:['Safe footing through the blowdowns, friend!'],
     trouble:['Slipped off a peeled log yesterday and landed square in a patch of wild prickly brambles.','My whetstone broke in two right when the spud edge got nicked on a flint pebble.'],
-    about:['Head east past the ridges and you will find warm sun-baked granite ledges where an old herbalist used to dry yarrow and juniper.','Way north up on the high rock bluff somebody drove forged iron climbing rungs straight into the cliff for fire-spotting.']
+    about:['Head two miles north-northeast past the ridges and you will find warm sun-baked granite ledges where an old herbalist used to dry yarrow and juniper.','Way north up on the high rock bluff somebody drove forged iron climbing rungs straight into the cliff for fire-spotting.']
    }},
   {id:'raymond',name:'Raymond Côté',sex:'m',age:35,trade:'cord stacker',looks:'thick leather gauntlets, quiet smile, cedar twig behind ear',temper:'steady',
    day:[[6,'horse','curries mare'],[10,'peelcrates','bundles bark'],[12,'peelcrates','loads packs'],[15,'horse','waters team'],[18,'fire','plays jawharp'],[21,'leanto']],
@@ -2211,9 +2214,9 @@ const hemlockPeelers = {
     evening:['Nice quiet bush once the wind drops through the hemlock boughs at sunset.'],
     rain:['I lay wide overlapping slabs across the top of every rick like roof shingles before the first drops hit.'],
     winter:['Cold air snaps dry hemlock bark crisp as soda crackers when we toss it onto the sleigh racks.'],
-    known:['Glad you stopped by, traveler. Take a pinch of cured hemlock if you brew trail medicine.'],
+    known:['Glad you dropped by. Take a pinch of cured hemlock if you brew trail medicine.'],
     trouble:['A stubborn porcupine keeps gnawing the salt sweat right off our stacked leather gauntlets.','We are low on good stout canvas to patch the rain-fly over the drying rack.'],
-    about:['If you swing south-southwest toward Vermilion Creek you will hear Martha’s circular sawmill whining through pine bolts.','Old herbalists swear boiled hemlock bark stops a fresh cut bleeding faster than anything in an apothecary shop.']
+    about:['If you swing two miles southwest toward Vermilion Creek you will hear Martha’s circular sawmill whining through pine bolts.','Old herbalists swear boiled hemlock bark stops a fresh cut bleeding faster than anything in an apothecary shop.']
    }}
  ]
 }
@@ -2248,7 +2251,7 @@ const beaverMeadowBees = {
     evening:['Once the bees tuck in at dusk I render yellow wax over slow coals and listen to the hives hum like a small pipe organ.'],
     rain:['Bees stay indoors in rain and grow slightly cross if you lift their lids uninvited. Smart creatures.'],
     winter:['In November I haul all six hives into a dry cedar cellar near Noelville and pack them round with oat chaff till April.'],
-    known:['Blessings on a calm traveler! Take a taste of fireweed honey on your biscuit.'],
+    known:['Blessings on a quiet guest! Take a taste of fireweed honey on your biscuit.'],
     trouble:['A black bear tried tipping my blue hive at dawn till Gord banged wash-pans and chased him off.','My tin bellows-smoker sprung a leather leak and needs a fresh strip of moosehide.'],
     about:['If you walk north-northeast toward the creek, there is an old beaver dam somebody topped with flat cedar poles so travelers cross dry.','Bouchard’s homestead north of here buys two stone jugs of my fireweed honey every autumn for Marguerite’s cider cakes.']
    }},
@@ -2300,7 +2303,7 @@ const iceCuttersShanty = {
     winter:['January is our harvest! We mark the bay in neat twenty-inch squares, saw clear blocks, and slide them right up the shore chute before noon.'],
     known:['Steady travels, friend. Keep your food cool and your blades dry.'],
     trouble:['Spring high water washed half a wagonload of fresh sawdust out of our lower insulating trench.','Cracked the hickory handle off our biggest pike-pole fishing out a sunken driftwood log.'],
-    about:['Just south across the channel sits Pickerel Shoal Island; those fishermen buy half our summer ice.','Down at Range-Boards Point west of here the painted white-and-red channel marks are leaning ten degrees off true since the spring ice-shove.']
+    about:['Three-quarters of a mile east-southeast across the channel sits Pickerel Shoal Island; they buy half our ice.','Down at Range-Boards Point half a mile northwest of here the painted white-and-red channel marks are leaning ten degrees off true since the spring ice-shove.']
    }},
   {id:'herve',name:'Hervé Thibodeau',sex:'m',age:26,trade:'ice-sawyer',looks:'rolled wool sleeves, broad shoulders, mischievous laugh',temper:'playful',
    day:[[6,'sledge','checks tongs'],[10,'boat','checks shore'],[12,'icecrates','packs sawdust'],[15,'sledge','oils runners'],[18,'fire','drinks tea'],[21,'leanto']],
@@ -2313,7 +2316,7 @@ const iceCuttersShanty = {
     winter:['Worst job in January is falling knee-deep into a fresh saw-cut at fifteen below; you sprint to the shanty fire before your trousers freeze into stove-pipes!'],
     known:['Good seeing you again! Tell Angus we have twenty fresh cold blocks ready whenever his boat lands.'],
     trouble:['Broke two triangular files trying to dress a saw-tooth that hit a frozen gravel pebble in February.','A bold red squirrel moved straight into our dry sawdust bin and refuses to pay rent.'],
-    about:['If you take the shore east toward Thornweir you can see old timber cribs sticking out of the water where log-booms used to tie.','The painter over on Ochre Ledge rowed past last week asking if we had a blue bucket he could sketch; Papa offered him a block of ice instead.']
+    about:['A mile south-southeast across the shoals you can see old timber cribs sticking out of the water where log-booms used to tie.','The painter over on Ochre Ledge rowed past last week asking if we had a blue bucket he could sketch; Papa offered him a block of ice instead.']
    }}
  ]
 }
@@ -2360,7 +2363,7 @@ const tinPeddlerTurnout = {
     hello:['Uncle says a real peddler knows every pothole, barking dog, and good pie-maker on the road!','Look at how the kettles swing on leather loops instead of iron wire so they clink polite instead of denting!','My job is brushing Bella, shining tin, and never trading good copper for bent wire horseshoes again.'],
     again:['Want to test a tin whistle? Uncle still has four left after the washout!','Rolling south to Granite Bench at dawn; quarrymen always need fresh boot-grease and tobacco tins.'],
     evening:['At dusk I curry Bella down and feed her bruised oats while Uncle balances his little leather pocket-book.'],
-    rain:['Sitting under the cart axle with a wool blanket during a summer thunderstorm is actually pretty snug, long as Bella stays still.'],
+    rain:['Sitting under the cart axle with a wool blanket during a summer thunderstorm beats any leaky shanty roof, long as Bella stays still.'],
     winter:['Sleigh bells in winter sound ten times finer than rattling pots in July!'],
     known:['Good to see you back! Need oil, pegs, or fine cloth for the road?'],
     trouble:['Bella stepped straight on my lunch parcel while I was tying a bucket to the rear rail.','Uncle caught me reading adventure dime-novels inside the dry-goods crate instead of sorting nails.'],
@@ -2419,7 +2422,7 @@ const graniteTroughSpring = {
 const runawayOxCollar = {
  id:'runaway-ox-collar',size:'stop',kind:'Trail clue',on:'road',
  name:'Runaway Ox Collar',x:-29555,z:253,yaw:0.32,r:15,
- text:'A chewed birch ox-yoke hangs from a broken roadside fence-post with a pencilled apology nailed below: “If you find a fat red ox answering to Hector, he bolted east-southeast down the Thornweir road dragging half my split rails and a keg of cider. Do not shout; he prefers fiddle tunes.”',
+ text:'A chewed birch ox-yoke hangs from a broken roadside fence-post with a pencilled apology nailed below: “If you find a fat red ox answering to Hector, he bolted a mile and a half south-southeast down the Thornweir road dragging half my split rails and a keg of cider. Do not shout; he prefers fiddle tunes.”',
  props:[
   {type:'fence',x:-2,z:-1,a:.2},
   {type:'sign',x:1,z:0,a:-.1},
@@ -2427,7 +2430,7 @@ const runawayOxCollar = {
  ],
  paths:[[0,-2,0,10,1.0]],
  finds:[
-  {id:'ox-collar-strap',x:0,z:0,y:.5,label:'Unbuckle the frayed ox-yoke strap',text:'Beneath the pencilled note hangs a salvageable strip of oiled harness leather and a clear trail of hoofprints heading southeast toward the Thornweir road.',give:{leather:1}}
+  {id:'ox-collar-strap',x:0,z:0,y:.5,label:'Unbuckle the frayed ox-yoke strap',text:'Beneath the pencilled note hangs a salvageable strip of oiled harness leather and a clear trail of hoofprints heading south-southeast down the Thornweir road.',give:{leather:1}}
  ]
 }
 
@@ -2465,7 +2468,7 @@ const splitBoulderTally = {
 const runawayOxKeg = {
  id:'runaway-ox-keg',size:'stop',kind:'Trail clue',on:'road',
  name:'Runaway Ox’s Cider Keg',x:-29027,z:2566,yaw:-1.43,r:15,
- text:'An overturned oak cider keg wedged into the roadside moss, sticky with wasps, while broad cloven hoofprints veer off the road southeast into the quiet hardwoods. Chalked on a stave: “Hector drank half the keg and trotted southeast into the granite hollow.”',
+ text:'An overturned oak cider keg wedged into the roadside moss, sticky with wasps, while broad cloven hoofprints veer off the road south-southeast into the quiet hardwoods. Chalked on a stave: “Hector drank half the keg and trotted two miles south-southeast into the granite hollow.”',
  props:[
   {type:'barrels',x:0,z:0,a:.4},
   {type:'sign',x:2,z:-1,a:-.2},
@@ -2473,7 +2476,7 @@ const runawayOxKeg = {
  ],
  paths:[[0,-2,0,10,1.0]],
  finds:[
-  {id:'spared-bottles',x:1,z:1,y:.3,label:'Check the unbroken bottles under the keg',text:'Cradled dry inside the straw packing sit two intact stone bottles of spruce beer, with fresh ox tracks leading southeast toward the rocky hollow.',give:{sprucebeer:2}}
+  {id:'spared-bottles',x:1,z:1,y:.3,label:'Check the unbroken bottles under the keg',text:'Cradled dry inside the straw packing sit two intact stone bottles of spruce beer, with fresh ox tracks leading two miles south-southeast into the rocky hollow.',give:{sprucebeer:2}}
  ]
 }
 
@@ -2555,7 +2558,7 @@ const corduroyCulvert = {
 const threeWayMileRock = {
  id:'three-way-mile-rock',size:'stop',kind:'Roadside milepost',on:'road',
  name:'Three-Way Mile-Rock',x:-24156,z:-6733,yaw:1.61,r:15,
- text:'A pale junction boulder neatly stencilled in red barn paint: “VEILWATER 4 MI / THORNWEIR 5 MI / NOWHERE 0 MI,” with three flat stones set as a resting seat.',
+ text:'A pale junction boulder neatly stencilled in red barn paint: “VEILWATER 5 MI / THORNWEIR 7 MI / NOWHERE 0 MI,” with three flat stones set as a resting seat.',
  props:[
   {type:'stones',x:0,z:-1,a:.1},
   {type:'sign',x:2,z:0,a:-.2,text:'Nowhere 0 mi'},
@@ -2608,7 +2611,7 @@ const portageTube1 = {
  ],
  paths:[[0,-2,0,10,1.0]],
  finds:[
-  {id:'tube-slip-1',x:0,z:1,y:.5,label:'Unscrew the copper tube on the start cleat',text:'Inside on oiled linen: “1889 Canoe Wager, Leg 1 of 4. Beat the steam launch out of Amateewakea! Paddle east-southeast down the north channel to the cedar canoe yoke for Leg 2.” A cake of spruce gum seals the cap.',give:{gum:1}}
+  {id:'tube-slip-1',x:0,z:1,y:.5,label:'Unscrew the copper tube on the start cleat',text:'Inside on oiled linen: “1889 Canoe Wager, Leg 1 of 4. Beat the steam launch out of Amateewakea! Paddle two and a quarter miles east-northeast up the north channel to the cedar canoe yoke for Leg 2.” A cake of spruce gum seals the cap.',give:{gum:1}}
  ]
 }
 
@@ -2654,7 +2657,7 @@ const portageTube2 = {
  ],
  paths:[[0,-2,0,10,1.0]],
  finds:[
-  {id:'tube-slip-2',x:0,z:1,y:.4,label:'Unroll the birchbark scroll under the canoe yoke',text:'Charcoaled onto pale inner bark: “Leg 2 of 4. You have the wind! Cross West Arm southeast to the mossy beacon islet north of the ferry narrows for Leg 3. Keep clear of the shoal rock.” A tin of hull grease sits beneath.',give:{grease:1}}
+  {id:'tube-slip-2',x:0,z:1,y:.4,label:'Unroll the birchbark scroll under the canoe yoke',text:'Charcoaled onto pale inner bark: “Leg 2 of 4. You have the wind! Cross West Arm four and a half miles southeast to the mossy lantern islet just over a mile west of Kestrel Ferry, north of Big Cut, for Leg 3. Keep clear of the shoal rock.” A tin of hull grease sits beneath.',give:{grease:1}}
  ]
 }
 
@@ -2684,7 +2687,7 @@ const portageTube3 = {
  ],
  paths:[[0,-2,0,10,1.0]],
  finds:[
-  {id:'tube-slip-3',x:0,z:1,y:.4,label:'Read the bearing etched on the lantern glass',text:'Scratched neatly into the smoked glass: “Leg 3 of 4. One sprint left! Swing southwest past Big Cut into Shanty Bay to the pennanted pine islet off the east point. First bow ashore wins.” A flask of spruce cordial waits beside it.',give:{cordial:1}}
+  {id:'tube-slip-3',x:0,z:1,y:.4,label:'Read the bearing etched on the lantern glass',text:'Scratched neatly into the smoked glass: “Leg 3 of 4. One sprint left! Swing two and a half miles southwest past Big Cut into Shanty Bay to the pennanted pine islet off the east point. First bow ashore wins.” A flask of spruce cordial waits beside it.',give:{cordial:1}}
  ]
 }
 
@@ -2700,7 +2703,7 @@ const alligatorBoiler = {
  ],
  paths:[[0,-2,0,10,1.0]],
  finds:[
-  {id:'boiler-fittings',x:1,z:1,y:.5,label:'Unbolt the loose fittings by the firebox door',text:'Salvaged from the ashpan sit two heavy wrought-iron bars and a clean boiler-wrench tool kit.',give:{bar:2,tools:1}}
+  {id:'boiler-fittings',x:1,z:1,y:.5,label:'Unbolt the loose fittings by the firebox door',text:'Salvaged from the ashpan sit two heavy wrought-iron bars and a clean boiler-wrench roll.',give:{bar:2,tools:1}}
  ]
 }
 
@@ -2835,7 +2838,7 @@ const benchmarkDisc1 = {
  ],
  paths:[[0,-2,0,10,1.0]],
  finds:[
-  {id:'disc-note-1',x:0,z:1,y:.3,label:'Read the stamped brass disc beneath the tripod',text:'Scratched round the brass rim: “N.B.S. #1, 1891. Follow the red burn west-southwest three ridges to the squared witness stump where the twin pine splits the sky.” Beside it sits an unopened ink flask.',give:{ink:1,gold:4}}
+  {id:'disc-note-1',x:0,z:1,y:.3,label:'Read the stamped brass disc beneath the tripod',text:'Scratched round the brass rim: “N.B.S. #1, 1891. Follow the red burn nearly two miles west-southwest across three ridges to the squared witness stump where the twin pine splits the sky.” Beside it sits an unopened ink flask.',give:{ink:1,gold:4}}
  ]
 }
 
@@ -2850,7 +2853,7 @@ const benchmarkDisc2 = {
  ],
  paths:[[0,-2,0,10,1.0]],
  finds:[
-  {id:'disc-note-2',x:0,z:1,y:.3,label:'Inspect the scriber cuts in the witness stump',text:'Carved deep into the pitch-sealed face: “N.B.S. #2: Do not trust the needle near the rust iron; drop southwest toward the quiet granite beaver tarn and look for the compass stone.” A bright red garnet crystal rests in the kerf.',give:{garnet:1}}
+  {id:'disc-note-2',x:0,z:1,y:.3,label:'Inspect the scriber cuts in the witness stump',text:'Carved deep into the pitch-sealed face: “N.B.S. #2: Do not trust the needle near the rust iron; drop a mile and a half southwest toward the quiet granite beaver tarn and look for the compass stone.” A bright red garnet crystal rests in the kerf.',give:{garnet:1}}
  ]
 }
 
@@ -2865,7 +2868,7 @@ const benchmarkDisc3 = {
  ],
  paths:[[0,-2,0,10,1.0]],
  finds:[
-  {id:'disc-note-3',x:0,z:1,y:.3,label:'Unfold the nail-punched tin tag on the compass stone',text:'Stamped cleanly with a nail punch: “N.B.S. #3: Two miles west-by-south past the black spruce hollow, beside my winter core sledge and three pancake stones, lies the clean sample box. H.K.” A smooth lump of soapstone sits beneath.',give:{soapstone:1}}
+  {id:'disc-note-3',x:0,z:1,y:.3,label:'Unfold the nail-punched tin tag on the compass stone',text:'Stamped cleanly with a nail punch: “N.B.S. #3: A mile and a third west-by-north past the black spruce hollow, beside my winter core sledge and three pancake stones, lies the clean sample box. H.K.” A smooth lump of soapstone sits beneath.',give:{soapstone:1}}
  ]
 }
 
@@ -2994,7 +2997,7 @@ const leaningTableRock = {
 const abandonedRootCellar = {
  id:'abandoned-root-cellar',size:'stop',kind:'Ridge root cellar',on:'bush',
  name:'Old Ridge Root Cellar',x:-39400,z:9000,yaw:-1.34,r:15,
- text:'An intact dry-stone root cellar cut into a burnt sandy ridge north of Noelville, its heavy cedar plank door still latched tight with a carved maple toggle.',
+ text:'An intact dry-stone root cellar cut into a burnt sandy ridge north of Noëlville, its heavy cedar plank door still latched tight with a carved maple toggle.',
  props:[
   {type:'stones',x:0,z:-1,a:.1},
   {type:'barrels',x:-2,z:1,a:.2},
