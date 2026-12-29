@@ -1,3 +1,5 @@
+import {castOffDeck} from './decks.js'
+import {strideDeck} from '../shared/deckJump.js'
 import {paceCabin} from '../shared/cabins.js'
 import {crewDeck,inReach,runSpeed} from '../shared/crewDeck.js'
 import {duties,dutyOf} from '../shared/stations.js'
@@ -23,22 +25,29 @@ export function deckhand(w,p){
  if(!c.deck||c.deck.ship!==s.id||c.deck.hull!==s.hull){
   const {x,y,z}=crewDeck(s.hull).start
   c.deck={ship:s.id,hull:s.hull,x,y,z,yaw:0,seq:0}
-  c.paced=w.w.time;c.credit=1
+  c.paced=w.standing?performance.now()*.001:w.w.time;c.credit=1
  }
  return c.deck
 }
 export function pace(w,p,a){
  const q=deckhand(w,p),{dx,dz,yaw,seq}=a
  if(!q||![dx,dz,yaw].every(Number.isFinite)||!Number.isSafeInteger(seq)||seq<=q.seq)return
- const c=w.helms.get(p.id),now=w.w.time,n=Math.hypot(dx,dz)
- const budget=Math.min(2,c.credit+Math.max(0,now-c.paced)*runSpeed)
+ const c=w.helms.get(p.id),now=w.standing?performance.now()*.001:w.w.time,steps=a.steps
+ if(steps&&(!Array.isArray(steps)||steps.length>20||steps.some(r=>!Array.isArray(r)||r.length!==4||!r.slice(0,3).every(Number.isFinite)||r[2]<=0||r[2]>.1||Math.hypot(r[0],r[1])>runSpeed*r[2]+.0001)))return
+ const n=steps?steps.reduce((sum,r)=>sum+Math.hypot(r[0],r[1]),0):Math.hypot(dx,dz)
+ const budget=Math.min(4,c.credit+Math.max(0,now-c.paced)*runSpeed)
  const next=c.deck={...q,seq}
  if(n>budget+.001||n>1.2||Math.abs(yaw)>4)return
  c.credit=Math.max(0,budget-n);c.paced=now
- if(n){
+ if(n||steps?.length){
   const job=dutyOf(p.ship,p.id)
   if(job)release(p.ship,p.id)
-  paceCabin(q.hull,next,dx,dz,p.ship.cabinOpen,p.ship)
+  if(steps){
+   for(const step of steps){
+    const flight=strideDeck(p.ship,next,step)
+    if(flight)return castOffDeck(w,p,p.ship,{...next,yaw},flight)
+   }
+  }else paceCabin(q.hull,next,dx,dz,p.ship.cabinOpen,p.ship)
  }
  next.yaw=yaw
 }
@@ -69,7 +78,7 @@ export function stations(w,s,h,dt){
  }
  if(s.stations?.bail){
   const n=Math.min(s.flood||0,dt*1.8)
-  if(n){s.hp=Math.min(h.hp,s.hp+n);s.flood-=n}
+  if(n||steps?.length){s.hp=Math.min(h.hp,s.hp+n);s.flood-=n}
   s.fire=Math.max(0,s.fire-2*dt)
  }
  if(!s.stations?.watch||s.spotted?.next>w.w.time)return

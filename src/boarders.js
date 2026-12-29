@@ -19,15 +19,15 @@ const ease=t=>{t=min(1,max(0,t));return t*t*(3-2*t)}
 const many=['no one','one','two','three','four','five','six','seven','eight']
 export function makeBoarders(g,{send,note}){
  // held: her model, ours, and whatever has been thrown across.
- let held=null,last=null,off=-9,sent=-9,lowering=0,since=0,eye=null
+ let held=null,last=null,sent=-9,lowering=0,since=0,eye=null
  const V=new T.Vector3(),E=new T.Euler(0,0,0,'YXZ'),Q=new T.Quaternion()
  const deck=()=>g.walker?.deck?.hull?g.walker.deck:null
  const preyOf=id=>g.w?.fleet?.enemies?.find(e=>'e:'+e.id===id)
- const root=id=>held&&'e:'+held.id===id?held.foe?.root:g.hullRoot?.(+String(id).slice(2))
+ const root=id=>String(id).startsWith('p:')?g.drawnHull?.(+id.slice(2)):held&&'e:'+held.id===id?held.foe?.root:g.hullRoot?.(+String(id).slice(2))
  const board=()=>g.p?.ship?.board,clear=()=>!!board()?.clear
  const men=id=>(g.w.province?.enemies||[]).filter(e=>e.hp>0&&e.deck?.id===id)
  // --- Where things are --------------------------------------------------------------
- const poseOf=id=>{const e=preyOf(id);return e||held?.at||{x:0,z:0,yaw:0}}
+ const poseOf=id=>{const e=String(id).startsWith('p:')?g.players.find(p=>p.ship?.id===+id.slice(2))?.ship:preyOf(id);return e||held?.at||{x:0,z:0,yaw:0}}
  // A place on her planks, out on the lake, with the swell in it.
  function stand(id,x,y,z,out=V){
   const r=root(id);if(r)return out.set(x,y,z).applyEuler(E.set(r.rotation.x,r.rotation.y,r.rotation.z,'YXZ')).add(r.position)
@@ -114,11 +114,11 @@ export function makeBoarders(g,{send,note}){
  }
  function moved(m){
   const op=m.boarders?.op;if(!op)return
-  if(op==='over'){off=g.clock+1.6;holdTool(g.p,m.tool||'sword');return}
+  if(op==='over'){holdTool(g.p,m.tool||'sword');return}
   g.vault=null;last=null
-  if(op!=='wet'){holdTool(g.p,'hands');g.aim=false}
+  holdTool(g.p,'hands');g.aim=false
   // From where you stood, across, and up to where a captain sees the whole of it.
-  if(op!=='thrown'&&op!=='wet'&&eye)g.homeward={at:g.clock,secs:op==='back'?1.25:1.7,from:eye.position.clone(),turn:eye.quaternion.clone()}
+  if(op!=='thrown'&&eye)g.homeward={at:g.clock,secs:op==='back'?1.25:1.7,from:eye.position.clone(),turn:eye.quaternion.clone()}
   if(op==='back')g.sound?.play?.('wood',.8)
   if(op==='lost')note('She has gone out from under you')
  }
@@ -134,22 +134,20 @@ export function makeBoarders(g,{send,note}){
  // --- Riding her ----------------------------------------------------------------------
  function carry(dt,q){
   api.step.x=api.step.z=0
-  const h=ready(),d=q.deck;if(!h)return
+  const d=q.deck,h=d.visitor?{at:poseOf(d.id)}:ready();if(!h)return
   const yaw=h.at.yaw;if(last!=null)q.yaw+=wrap(yaw-last);else if(q.yaw===undefined)q.yaw=yaw+d.yaw
   last=yaw;d.yaw=wrap(q.yaw-yaw)
   const p=stand(d.id,d.x,d.y,d.z);q.x=p.x;q.z=p.z;q.y+=(p.y-q.y)*(1-exp(-dt*24));if(abs(p.y-q.y)>1.2)q.y=p.y;q.swim=false
  }
- function pace(q,dx,dz,jumped){
+ function pace(q,dx,dz){
   const d=q.deck,plan=hullPlan(d.hull),y=last||0,u=dx*cos(y)+dz*sin(y),v=dz*cos(y)-dx*sin(y),x=d.x,z=d.z
   if(g.vault||lowering)return 0
-  if(jumped&&plan.overside(d,sin(d.yaw),-cos(d.yaw))){over();return 0}
   if(u||v)plan.pacing(d,u,v)
   for(const e of [...men(d.id),...(held?.seats||[]).filter(o=>o.who).map(o=>({deck:o}))]){const a=d.x-e.deck.x,c=d.z-e.deck.z,r=hypot(a,c);if(r<.62&&r>.001&&abs(e.deck.y-d.y)<1)plan.pacing(d,a/r*min(.05,.62-r),c/r*min(.05,.62-r))}
   const p=stand(d.id,d.x,d.y,d.z);q.x=p.x;q.z=p.z
   return hypot(d.x-x,d.z-z)
  }
  const ask=(op,o)=>{if(g.clock-sent<.5)return;sent=g.clock;send('boarders',{op,...o})}
- function over(){if(g.clock<off)return;off=g.clock+1.2;ask('over')}
  // --- What E is for -------------------------------------------------------------------
  const side=()=>{const e=held?.at,s=g.p.ship;return e?sign(toShip(e,s.x,s.z).x)||1:1}
  function offer(q){
@@ -171,12 +169,7 @@ export function makeBoarders(g,{send,note}){
   return {text:'Climb back up the hooks',go:()=>ask('storm')}
  }
  function strike(){lowering=g.clock;g.sound?.play?.('haul',1);setTimeout(()=>g.sound?.play?.('haul',.8),620)}
- const rail=q=>{
-  const d=q.deck;if(!d||g.clock<off||lowering||g.vault)return false
-  const plan=hullPlan(d.hull);if(!plan.overside(d,sin(d.yaw),-cos(d.yaw)))return false
-  return sign(d.x||1)===side()&&abs(d.z)<plan.half*.72?'Back aboard '+g.p.ship.name:'Into the lake'
- }
- const where=q=>{const e=preyOf(q.deck.id),n=men(q.deck.id).length;return (e?.name||'Aboard')+'  ·  '+(clear()?'yours':n===1?'one left':many[n]+' left')}
+ const where=q=>{if(q.deck.visitor)return poseOf(q.deck.id).name||'Aboard';const e=preyOf(q.deck.id),n=men(q.deck.id).length;return (e?.name||'Aboard')+'  ·  '+(clear()?'yours':n===1?'one left':many[n]+' left')}
  // What there is to do, for the corner of the screen and the mark over it.
  function guide(){
   const d=deck(),e=d&&preyOf(d.id);if(!e)return null
@@ -220,15 +213,16 @@ export function makeBoarders(g,{send,note}){
   camera.position.lerpVectors(v.from,v.via,run)
   if(fly>0){const k=fly*fly*(3-2*fly)*.35+fly*.65;camera.position.lerp(end,k);camera.position.y+=1.05*sin(PI*k);if(!v.off){v.off=true;g.sound?.play?.('cloth',.9)}}
  }
- const api={step:{x:0,z:0},carry,pace,offer,where,rail,near,poseOf,stand,keep,give,leap,climb,moved,event,update,lean,pose,guide,holds:id=>held?.ownId===id&&!!held.own,men,get on(){return !!deck()},
+ const api={step:{x:0,z:0},carry,pace,offer,where,near,poseOf,stand,keep,give,leap,climb,moved,event,update,lean,pose,guide,holds:id=>held?.ownId===id&&!!held.own,men,get on(){return !!deck()},
   state(){const d=deck();return d?{id:d.id,hull:d.hull,x:+d.x.toFixed(2),z:+d.z.toFixed(2),y:+d.y.toFixed(2),yaw:+d.yaw.toFixed(2),men:men(d.id).map(e=>[e.kind,+e.deck.x.toFixed(1),+e.deck.z.toFixed(1),e.hp]),clear:clear(),vault:!!g.vault,at:(({x,z,yaw})=>({x,z,yaw}))(poseOf(d.id))}:null}}
  return api
 }
 // Two kinds of deck to stand on, and one door to both of them.
 export function anyDeck(g){
- const line=g.steam,ship=g.boarders,was={};for(const k of ['carry','pace','offer','where','rail','near'])was[k]=line[k]
+ const line=g.steam,ship=g.boarders,was={};for(const k of ['carry','pace','offer','where','near'])was[k]=line[k]
  for(const k in was)line[k]=(...a)=>(g.walker?.deck?.hull?ship:was)[k](...a)
- const pose=line.poseOf;line.poseOf=id=>String(id).startsWith('e:')?ship.poseOf(id):pose(id)
+ const deckId=id=>/^[ep]:/.test(id)
+ const pose=line.poseOf;line.poseOf=id=>deckId(id)?ship.poseOf(id):pose(id)
  // Where a spot on any deck is on the lake.
  line.stand=(deck,x,y,z,out=new T.Vector3())=>{if(deck.hull)return ship.stand(deck.id,x,y,z,out);const p=toWorld(pose(deck.id),x,z);return out.set(p.x,y,p.z)}
 }

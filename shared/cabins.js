@@ -112,9 +112,3 @@ export function ladderSide(s,q){
  if(abs(local.z)>f.half+2.8||abs(local.x)>f.width(max(-1,min(1,local.z/f.half)))+3.4)return 0
  return local.x<0?-1:1
 }
-export function jumpSide(s,q){
- if(!q||inRoom(s,q))return 0
- const f=form(s.hull),t=q.z/f.half
- if(f.width(t)-abs(q.x)>1.34&&t<.8&&t>-.76)return 0
- return q.x<0?-1:1
-}

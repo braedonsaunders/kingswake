@@ -1,8 +1,6 @@
 import {hullPlan} from '../shared/hullDeck.js'
-import {offset} from '../shared/navy.js'
 import {crewDeck} from '../shared/crewDeck.js'
-import {dutyOf} from '../shared/stations.js'
-import {cabinOf,cabinUse,shipLocal,ladderSide,jumpSide} from '../shared/cabins.js'
+import {cabinOf,cabinUse,shipLocal,ladderSide} from '../shared/cabins.js'
 import {deckhand} from './stations.js'
 import {helmsman,hands} from './mates.js'
 
@@ -11,7 +9,7 @@ export function cabinAction(world,p,{op}){
  if(!s||s.lost||s.board||p.hp<=0||p.fishing||p.resting||s.eta||s.pilotage)return
  if(op==='walk'){
   if(!s.active||helmsman(world,s)!==p.id||p.travel)return
-  Object.assign(s,{wheel:-1,asked:0,oars:0,turn:0,rudder:0,passage:false,pilot:false,leftWheel:w.time,coast:Math.max(0,s.speed)})
+  Object.assign(s,{wheel:-1,asked:0,oars:0,turn:0,rudder:0,passage:false,pilot:false})
   const q=deckhand(world,p),wheel=crewDeck(s.hull).posts.find(o=>o.job==='wheel')
   const z=Math.min(hullPlan(s.hull).half-.52,wheel.z+1.08)
   Object.assign(q,{x:wheel.at.x,y:wheel.at.y,z,level:1,yaw:0})
@@ -27,19 +25,6 @@ export function cabinAction(world,p,{op}){
   const q=deckhand(world,p)
   if(q)Object.assign(q,{...point,yaw:0})
   return world.emit({type:'expedition',only:p.id,travel:null,district:'',atYard:false,sailed:s})
- }
- if(op==='jump'){
-  if(p.travel||!s.active||dutyOf(s,p.id))return
-  const q=deckhand(world,p),side=jumpSide(s,q)
-  if(!side)return no('Move up to the rail to jump overboard.')
-  const f=cabinOf(s.hull).f,t=q.z/f.half
-  const at=offset(s,side*(f.width(t)+1.22),q.z)
-  if(world.atlas.height(at.x,at.z)>-.75)return no('The water is too shallow here.')
-  if(helmsman(world,s)==null)Object.assign(s,{anchor:true,sail:0,speed:0,turn:0,sway:0})
-  p.travel={...at,y:-.48,yaw:s.yaw-side*Math.PI/2,pitch:.2,swim:true,depth:0,steps:0}
-  p.walkAt=w.time;p.walkCredit=2;p.atYard=false;p.district=''
-  world.emit({type:'expedition',only:p.id,travel:p.travel,district:'',atYard:false,overSide:q.y})
-  return
  }
  const local=o=>o.travel?shipLocal(s,o.travel):deckhand(world,o)
  const q=local(p)

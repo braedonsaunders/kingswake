@@ -29,7 +29,7 @@ import {flotilla} from './navyEscort.js'
 import {approach,depthAt,mapTools} from './navyChart.js'
 import {makeMarines} from './marines.js'
 import {shipWorkshop} from './cabinUse.js'
-import {inRoom,jumpSide} from '../shared/cabins.js'
+import {inRoom} from '../shared/cabins.js'
 import {helmOf,shipmates,aboard,whereabouts,apart} from '../shared/crewmates.js'
 import {boarding,chartInfo,chartUI,guestUI,guide,helmLine,helmUI,hudUI,wheelUI,stationUI,yardUI,changed,pinTabs,invoice,launch} from './navyUI.js'
 import {lead,sight,targetAt,showPins} from './navySight.js'
@@ -406,7 +406,7 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
   if(!deck.pos&&mine()&&code==='KeyE'&&!aim&&!g.scope.on&&!keys.has('ShiftLeft')&&!keys.has('ShiftRight'))return send('cabin',{op:'walk'})
   if(deck.pos&&!g.scope.on){
    if(!deck.job&&['KeyB','KeyO'].includes(code)&&inRoom(s,deck.pos)){deck.flush(angle);return shipWorkshop(g,deck.pos)}
-   if(code==='Space'&&!deck.job){deck.flush(angle);return send('cabin',{op:'jump'})}
+   if(code==='Space'&&!deck.job){return deck.jump()}
    if(code==='KeyE'){if(!deck.use())note('Stand near a station and look at it. C lists all jobs.');return}
    if(code==='KeyW'||code==='KeyS')return
    if(code==='Escape'&&deck.job)return deck.use()
@@ -884,7 +884,7 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
    const q=deck.pos,root=marks.get(s.id).model.root
    angle+=wrap(wantedAngle-angle)*(1-Math.exp(-dt*28));tilt=damp(tilt,wantedTilt,26,dt)
    viewYaw=s.yaw+angle
-   head.set(q.x,q.y+1.64+.021*Math.sin(deck.step*3.6),q.z)
+   head.set(q.x,q.y+(q.lift||0)+1.64+.021*Math.sin(deck.step*3.6),q.z)
    camera.position.copy(root.localToWorld(head))
    camera.rotation.set(-tilt,-viewYaw,root.rotation.z*.28,'YXZ')
    camera.near=.055;camera.fov=g.scope.lens(dt,g.options?.fov||72)
@@ -1024,11 +1024,11 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
   prudence(s,chart)
   const alert=s.pilotage?'':aground?s.poled?'Crew poling off':'Aground · '+(pad.on?'Pull LS back':'Hold ↓')+' to reverse':s.speed>2&&chart.height(heading.x,heading.z)>-.8?'Shoals ahead  ·  Space to anchor':close?(tracked?'Tracking '+tracked.name+'  ·  T to release':foe.name+'  ·  T to track'):s.pilot?'Pilot steering  ·  P to cancel':''
   const escortPort=portByConvoy()
-  const context=aim?'aim':deck.pos?inRoom(s,deck.pos)?'cabin':jumpSide(s,deck.pos)?'rail':'walking':close?'combat':railReady(g.p)?'fish':s.route.length&&!s.pilot?'pilot':'helm'
+  const context=aim?'aim':deck.pos?inRoom(s,deck.pos)?'cabin':'walking':close?'combat':railReady(g.p)?'fish':s.route.length&&!s.pilot?'pilot':'helm'
   const rows={
    aim:[['Click','Fire','RT'],['Shift','Zoom','L3']],
    combat:[['RMB','Aim','LT'],['Tab','Orders','Wheel']],
-   cabin:[['B','Furnish cabin','B']],rail:[['Space','Jump overboard','A'],['K','Fish','Wheel']],
+   cabin:[['B','Furnish cabin','B']],
    walking:[['WASD','Move','LS'],['Shift','Run','L3']],
    fish:[['K','Fish at the rail','Wheel'],['Space','Raise anchor','A']],
    pilot:[['P','Follow course','Wheel']],

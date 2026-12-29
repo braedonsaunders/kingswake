@@ -1,3 +1,4 @@
+import {fallStep,headroom} from '../shared/deckJump.js'
 import {jump as leapUp} from '../shared/leap.js'
 import {rounds} from './firewood.js'
 import {bottleAt} from '../shared/treasure.js'
@@ -129,7 +130,6 @@ export async function crossing(g,view,api){
   Object.assign(g.p,{travel:m.travel,district:m.district,atYard:m.atYard,flight:m.flight||null})
   if(m.travel){
    const entering=!g.walker
-   if(entering&&m.overSide)g.climb={at:g.clock,secs:.8,from:env.camera.position.clone(),turn:env.camera.quaternion.clone(),jump:true}
    if(entering){if(m.docked)g.docked={at:g.clock,secs:2.2,from:env.camera.position.clone(),turn:env.camera.quaternion.clone()};const over=m.boarders?.op==='over';if(over)g.boarders.leap(m,env.camera);navy?.close(over?g.boarders.keep:null);env.camera.clearViewOffset()}
    if(!entering&&m.travel.swim&&g.swimmer?.active){
     g.swimmer.depth=m.travel.depth||0
@@ -401,7 +401,7 @@ export async function crossing(g,view,api){
  function pose(off){
   if(boarding>g.clock)return
   const {x,y,z,yaw,pitch,depth}=g.walker
-  move('move',{x,z,y,yaw,pitch,depth,posture:posture(g.walker),...g.footsteps.packet(g.walker),...g.walker.rung?{rung:g.walker.y,...typeof off==='string'?{off}:{}}:{},deck:g.walker.deck?{id:g.walker.deck.id,x:g.walker.deck.x,z:g.walker.deck.z,yaw:g.walker.deck.yaw}:undefined,tool:g.p.tool,guard:g.p.guard,aim:!!g.aim})
+  move('move',{x,z,y,yaw,pitch,depth,posture:posture(g.walker),...g.footsteps.packet(g.walker),...g.walker.rung?{rung:g.walker.y,...typeof off==='string'?{off}:{}}:{},deck:g.walker.deck?{id:g.walker.deck.id,x:g.walker.deck.x,z:g.walker.deck.z,yaw:g.walker.deck.yaw,velocity:g.walker.velocity}:undefined,tool:g.p.tool,guard:g.p.guard,aim:!!g.aim})
   last=g.clock
  }
  // Pushing and getting nowhere. Against a wall that is only fair. In a corner
@@ -438,6 +438,7 @@ export async function crossing(g,view,api){
  function walk(input,dt){
   const q=g.walker
   g.lean=input
+  if(q.fall){fallStep(q,dt);q.y=Math.max(-.59,q.y);return}
   if(q.ride){vx=vz=jump=0;return}
   if(q.deck&&g.steam.steer(input)){vx=vz=jump=0;g.pace=0;q.lift=0;if(g.clock-last>.1)pose();return}
   if(g.p.flight){vx=vz=jump=0;g.pace=0;if(g.clock-last>.12)pose();return}
@@ -474,10 +475,13 @@ export async function crossing(g,view,api){
   vz+=(speed*(input.right*s-input.fwd*c)-vz)*(1-Math.exp(-rate*dt))
   const sprung=spring>g.clock&&!q.airTime;if(sprung)spring=-9
   jump=leapUp(q,dt,sprung)
+  if(q.lift&&q.aboard)q.lift=Math.min(q.lift,headroom(g.p.ship.hull,shipLocal(g.p.ship,q)))
   g.leaping=jump
   const x=q.x,z=q.z,v=g.w.province
   if(q.deck){
-   const [u,w]=env.battle.step(vx,vz),step=g.steam.pace(q,u*dt,w*dt,sprung)
+   const [u,w]=env.battle.step(vx,vz),step=g.steam.pace(q,u*dt,w*dt),a=q.yaw-q.deck.yaw
+   q.velocity=[u*Math.cos(a)+w*Math.sin(a),w*Math.cos(a)-u*Math.sin(a)]
+   q.lift=Math.min(q.lift,headroom(q.deck.hull,q.deck))
    leaveWater(g,q);q.steps+=step;g.steps+=step*.21;g.pace=Math.min(1,step/(dt*5))
    if(q.steps>nextStep&&q.lift===0){g.sound.play('wood',.7);nextStep=q.steps+1.85}
    if(g.clock-last>(g.lunge&&g.clock-g.lunge.time<.28?.024:.074))pose()
@@ -568,7 +572,7 @@ export async function crossing(g,view,api){
   document.getElementById('quest').hidden=!grip&&now?.text===g.first.reason
   if(now?.errand)prompt=node?'<kbd>E</kbd> '+(node.type==='tree'?'Have '+now.errand.name+' take this one down':'Have '+now.errand.name+' break this up'):'Look at a tree or a rock for '+now.errand.name
   else if(now&&!(now.soft&&prompt))prompt=(now.still?'':'<kbd>E</kbd> ')+now.text
-  const over=deck&&!now&&g.steam.rail(q);if(over)prompt='<kbd>Space</kbd> '+(over===true?'Over the rail':over)
+
   if(!document.pointerLockElement&&!g.pace&&!pad.on)prompt='Click to look around &nbsp; · &nbsp; WASD move'
   const up=g.balloons.ends()
   if(up)prompt=g.clock-sleepy<4&&up.left>34?'<kbd>E</kbd> Again, to sleep until '+up.name:up.t<30&&up.t>9?'WASD lean out &nbsp; · &nbsp; <kbd>T</kbd> Spyglass':''

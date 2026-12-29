@@ -1,3 +1,4 @@
+import {landOnDeck} from './decks.js'
 import {launchSpeed,rise} from '../shared/leap.js'
 import {footPace,posture} from '../shared/posture.js'
 import {roomToRise} from '../shared/lakeside.js'
@@ -128,6 +129,8 @@ export function walkTo(world,p,a,locked){
   next=to
   if(Math.hypot(next.x-X,next.z-Z)>.08)return reject('gangway')
  }
+ if(arc&&arc.t>.38&&arc.t<.8&&!next.aboard&&!next.gang&&!next.swim&&
+  landOnDeck(world,p,{...next,y:arc.y+rise(arc.speed,arc.t),yaw,pitch}))return
  footing(chart,land,next,a.y,arc&&now-arc.start<1.6)
  if(ship!==p.ship&&(next.aboard||next.gang)&&(locked||!takeShip(world,p,ship)))return reject('gangway')
  if(arc&&now-arc.start<3)jumps.set(q,arc);else jumps.delete(q)

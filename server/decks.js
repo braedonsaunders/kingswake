@@ -1,6 +1,11 @@
 import {allowance,correct} from './footsteps.js'
 import {duel} from './combat.js'
-import {toWorld} from '../shared/steamDeck.js'
+import {deckhand} from './stations.js'
+import {hullPlan} from '../shared/hullDeck.js'
+import {ships,steamAt} from '../shared/steamers.js'
+import {walkable} from '../shared/lakeside.js'
+import {crossing,fallStep} from '../shared/deckJump.js'
+import {toShip,free,toWorld} from '../shared/steamDeck.js'
 // Fighting on something that floats. A deck is a plan with its own floors; the
 // ship under it may be going anywhere. Everybody aboard is kept in her frame
 // and worked out again on the lake every tick.
@@ -40,7 +45,7 @@ export function deckTick(world,e,s,nav){
  duel(world.marches,e,p.travel,{gap,same,chase,shift})
 }
 // Walking about on her. False if the word of the client cannot be right.
-export function deckStep(world,p,a,s,pacing){
+export function deckStep(world,p,a,s,pacing,leave){
  const q=p.travel,d=q.deck,k=a.deck;if(!k||k.id!==d.id)return true
  const reject=why=>{correct(world,p,a,why);return true}
  if(![k.x,k.z,k.yaw,a.pitch].every(Number.isFinite))return reject('invalid')
@@ -49,5 +54,65 @@ export function deckStep(world,p,a,s,pacing){
  const n={x:d.x,z:d.z,y:d.y};if(D>.001)pacing(n,dx,dz)
  if(hypot(n.x-k.x,n.z-k.z)>.6)return reject('deck collision')
  credit.spend(D)
- Object.assign(d,{x:n.x,z:n.z,y:n.y,yaw:k.yaw});Object.assign(q,{pitch:max(-1.45,min(1.45,a.pitch)),steps:q.steps+D});standOn(p,s);return true
+ Object.assign(d,{x:n.x,z:n.z,y:n.y,yaw:k.yaw});Object.assign(q,{pitch:max(-1.45,min(1.45,a.pitch)),steps:q.steps+D});standOn(p,s)
+ const flight=crossing(d,a)
+ if(flight){
+  if(leave)leave(flight)
+  else castOffDeck(world,p,s,d,flight)
+ }
+ return true
+}
+
+// Once clear of the rail the feet keep both the ship's speed and the stride.
+function transfer(world,p){
+ p.walkAt=world.w.time;p.walkCredit=2;p.district='';p.atYard=false
+ world.emit({type:'expedition',only:p.id,travel:p.travel,district:'',atYard:false})
+}
+export function castOffDeck(world,p,s,d,{vx,vz,vy}){
+ const at=toWorld(s,d.x,d.z),v=toWorld({x:0,z:0,yaw:s.yaw},vx+(s.sway||0)-d.z*(s.turn||0),vz-(s.speed||0)+d.x*(s.turn||0))
+ p.travel={...at,y:d.y+d.lift,yaw:s.yaw+d.yaw,pitch:p.travel?.pitch||0,steps:0,depth:0,fall:{vx:v.x,vz:v.z,vy,from:d.id??'p:'+s.id}}
+ if(s===p.ship&&s.wheel===-1)Object.assign(s,{anchor:true,sail:0,speed:0,turn:0,sway:0})
+ transfer(world,p)
+}
+export function landOnDeck(world,p,q,from){
+ const land=(s,id,hull)=>{
+  if(id===from||hypot(q.x-s.x,q.z-s.z)>40)return false
+  const {x,z}=toShip(s,q.x,q.z),floor=(hull?hullPlan(hull).free:free)(x,z,q.y)
+  if(!floor||q.y>floor[0]+.06)return false
+  const d={x,z,y:floor[0],yaw:q.yaw-s.yaw}
+  delete q.fall;delete q.gang;delete q.aboard;delete q.lift;p.travel=q
+  if(s===p.ship&&s.active&&!s.board&&(s.wheel===-1||!s.wheel&&p.id===s.id)){
+   if(s.tow){delete s.tow;s.rev++}
+   s.wheel=-1;p.travel=null
+   Object.assign(deckhand(world,p),d)
+  }else{
+   q.deck={...d,id,...hull?{hull,visitor:s.id}:{}}
+   standOn(p,s)
+  }
+  transfer(world,p);return true
+ }
+ for(const o of world.active.values()){
+  const s=o.ship
+  if(s?.active&&s.hp>0&&land(s,'p:'+s.id,s.hull))return true
+ }
+ if(world.atlas.source)for(const line of ships){
+  if(world.w.province.damageAtSea?.['s'+line.id]?.sunk!=null)continue
+  if(land(steamAt(world.atlas,line,world.w.time,world.w.province.steam?.[line.id]),line.id))return true
+ }
+ return false
+}
+export function falling(world,p){
+ const q=p.travel,f=q.fall
+ for(let i=0;i<5;i++){
+  fallStep(q,.02)
+  if(f.vy>0)continue
+  if(landOnDeck(world,p,q,f.from))return
+  const at={...q}
+  if(!walkable(world.atlas,at,q.x,q.z,world.w.province)){
+   if(q.y>-.59)continue
+   at.swim=true;at.y=-.59
+  }
+  if(q.y>at.y)continue
+  delete at.fall;p.travel=at;transfer(world,p);return
+ }
 }

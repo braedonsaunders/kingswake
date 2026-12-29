@@ -1007,9 +1007,9 @@ function company(root,s,k,deck,detail,wheel){
    const q=p.deckhand
    if(q){
     const g=o.group,v=g.position,far=!o.onDeck||Math.hypot(q.x-v.x,q.z-v.z)>2.5
-    const gap=far?0:Math.hypot(q.x-v.x,q.z-v.z),f=far?1:1-Math.exp(-dt*16)
-    v.set(v.x+(q.x-v.x)*f,v.y+(q.y-v.y)*f,v.z+(q.z-v.z)*f)
-    g.rotation.set(0,g.rotation.y+wrap(-q.yaw-g.rotation.y)*f,-roll*.35)
+    const gap=far?0:Math.hypot(q.x-v.x,q.z-v.z),f=far?1:Math.min(1,dt*6/(gap||.001)),ease=far?1:1-Math.exp(-dt*16)
+    v.set(v.x+(q.x-v.x)*f,v.y+(q.y+(q.lift||0)-v.y)*ease,v.z+(q.z-v.z)*f)
+    g.rotation.set(0,g.rotation.y+wrap(-q.yaw-g.rotation.y)*ease,-roll*.35)
     o.speed=damp(o.speed||0,Math.min(1,gap*2.8),12,dt);o.onDeck=true
     g.visible=!(first&&p.id===list.me)
     o.update(t,o.speed,0,false,{id:p.id,tool:'hands',gear:p.gear,skills:p.skills},t)

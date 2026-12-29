@@ -4,17 +4,16 @@ import {armedTool} from '../shared/arms.js'
 import {give as credit,pay as debit} from './goods.js'
 import {ships,shipOf,steamAt,stopped,lagOf,hastened,fare,stay,callsAt,wheelGone,givesIn,mended} from '../shared/steamers.js'
 import {headOf} from '../shared/ferries.js'
-import {lay,alongside,plank,office,aboard as spots,standing,unwalled,pacing,overside,overOwn,toWorld,toShip,free,Y0,Y1,Y2} from '../shared/steamDeck.js'
+import {lay,alongside,plank,office,aboard as spots,standing,unwalled,pacing,toWorld,toShip,free,Y0,Y1,Y2} from '../shared/steamDeck.js'
 import {numbers,inBox,purser,purses,crew,places,supper,today,DAY,whistles,roster} from '../shared/steamLife.js'
 import {whereabouts,boards,spot} from '../shared/steamFear.js'
 import {fighters} from '../shared/combat.js'
 import {specs} from '../shared/navy.js'
-import {walkable} from '../shared/lakeside.js'
 import {wellFed} from '../shared/keepers.js'
 import {leaveAngling} from './angling.js'
 import {stopRace} from './races.js'
 import {resetCombat} from './combat.js'
-import {deckTick,deckStep,standOn} from './decks.js'
+import {castOffDeck,deckTick,deckStep,standOn} from './decks.js'
 import {holdTool} from '../shared/kit.js'
 import {pullUp,chase} from './navy.js'
 import {hands,aboard} from './mates.js'
@@ -107,7 +106,7 @@ function ashore(world,p,s){
  resetCombat(world.marches,p);if(p.line)p.line.paid=null
  p.travel={x:q.x,z:q.z,y:D.level(.6,s.head.front-2.2),yaw:atan2(inn.x-q.x,q.z-inn.z),pitch:0,steps:0,swim:false,depth:0};p.district=s.port;p.walkAt=w.time;p.walkCredit=1
 }
-export function leave(world,p,how,jumped){
+export function leave(world,p,how){
  const d=deckOf(p);if(!d)return
  const {w}=world,s=poseOf(world,d.id),o=p.ship
  if(how==='plank'){
@@ -118,25 +117,22 @@ export function leave(world,p,how,jumped){
  }
  if(how==='ship'){
   if(!o?.tow||o.tow!==d.id)return
-  if(!jumped&&(d.y>Y0+1||hypot(d.x+GATE.x,d.z-GATE.z)>3.4))return
+  if(d.y>Y0+1||hypot(d.x+GATE.x,d.z-GATE.z)>3.4)return
   resetCombat(world.marches,p);const at=toWorld(s,side(o)-5,8);loose(o)
   Object.assign(o,{x:at.x,z:at.z,yaw:s.yaw,anchor:false,sail:2,canvas:.6,speed:max(0,s.speed||0)*.8,active:true,grace:w.time+6});p.travel=null;p.district=''
   if(p.line)p.line.paid=null
   return world.emit({type:'expedition',only:p.id,travel:null,district:'',atYard:false,steam:{id:d.id,op:'sail'}})
  }
- // Over the rail.
- const dir=[sin(d.yaw),-cos(d.yaw)];if(!overside(d,dir[0],dir[1]))return
- // Where one's own ship is lying alongside it is her deck that one lands on.
- if(o?.tow===d.id&&overOwn(d))return leave(world,p,'ship',true)
- const out=abs(d.z)>19&&abs(dir[1])>.5?[d.x*.6,Math.sign(d.z)*25.5]:[Math.sign(d.x||1)*(abs(d.z)<13?9.2:6.8),d.z],at=toWorld(s,out[0],out[1]),q={x:at.x,z:at.z,y:0,yaw:p.travel.yaw,pitch:0,steps:0,swim:true,depth:0}
- walkable(world.atlas,q,at.x,at.z,w.province)
+}
+function overRail(world,p,s,flight){
+ const {w}=world,d=deckOf(p),o=p.ship
  // Her own crew have seen it too, and come round to that side.
- if(o?.tow){
-  const e=Math.sign(out[0]||1),b=[[e*27,d.z],[e*30,d.z+16],[e*34,d.z-14],[-e*30,20]].map(([u,v])=>toWorld(s,u,v)).find(b=>world.atlas.height(b.x,b.z)<-2.6)||toWorld(s,-34,34)
+ if(o?.tow&&!(flight.vx<0&&d.x<0)){
+  const e=Math.sign(d.x||1),b=[[e*27,d.z],[e*30,d.z+16],[e*34,d.z-14],[-e*30,20]].map(([u,v])=>toWorld(s,u,v)).find(b=>world.atlas.height(b.x,b.z)<-2.6)||toWorld(s,-34,34)
   loose(o);Object.assign(o,{x:b.x,z:b.z,yaw:s.yaw,anchor:true,speed:0,sail:0,canvas:0})
  }
  resetCombat(world.marches,p);if(p.line)p.line.paid=null
- p.travel={...q,swim:true};p.walkAt=w.time;p.walkCredit=2;send(world,p,{steam:{id:d.id,op:'over'}});say(world,d.id,'over',{by:p.id})
+ castOffDeck(world,p,s,d,flight);say(world,d.id,'over',{by:p.id})
  // They stop for anybody who falls in, as long as it is somebody they would like back.
  const b=page(w,d.id);if(!s.port&&!b.alarm&&!(p.line?.barred>w.time)&&!(b.fell>w.time)){b.fell=w.time+300;heave(world,d.id,40,'over',p.id)}
 }
@@ -157,7 +153,9 @@ export function deckMove(world,p,a){
   if(Number.isFinite(a.pitch))p.travel.pitch=max(-1.5,min(1.5,a.pitch))
   return
  }
- if(!deckStep(world,p,a,poseOf(world,p.travel.deck.id),pacing))send(world,p)}
+ const s=poseOf(world,p.travel.deck.id)
+ if(!deckStep(world,p,a,s,pacing,flight=>overRail(world,p,s,flight)))send(world,p)
+}
 // --- Stop her ---------------------------------------------------------------------
 export function heave(world,id,secs,why,by){
  const {w}=world,s=poseOf(world,id),now=w.time;if(s.port)return false
@@ -352,7 +350,8 @@ export function tickSteamers(world){
  pilotTick(world)
  const {w}=world,now=w.time,all=book(w),land=w.province
  for(const p of world.active.values()){
-  const d=p.travel?.deck;if(!d){if(p.ship?.tow)loose(p.ship);continue}
+  const d=p.travel?.deck;if(!d&&p.travel?.fall&&p.ship?.tow){const at=poseOf(world,p.ship.tow);Object.assign(p.ship,toWorld(at,side(p.ship),6),{yaw:at.yaw});continue}
+  if(!d){if(p.ship?.tow)loose(p.ship);continue}
   if(d.hull)continue
   const lost=land.damageAtSea?.['s'+d.id]
   if(lost?.sunk!=null){

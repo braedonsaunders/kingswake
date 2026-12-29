@@ -1,4 +1,4 @@
-import {paceCabin} from '../shared/cabins.js'
+import {strideDeck} from '../shared/deckJump.js'
 import {cabinOffer} from './cabinUse.js'
 import {battery,crewDeck,facingPost,runSpeed} from '../shared/crewDeck.js'
 import {wrap} from '../shared/navy.js'
@@ -8,12 +8,12 @@ import {pad,cap} from './pad.js'
 // Predict in metres along the deck. The server acknowledges local steps,
 // never lake coordinates, so even an accelerated turn cannot throw us off.
 export function walkingDeck(g,act){
- const pace=(q,x,z)=>paceCabin(q.hull,q,x,z,g.p.ship.cabinOpen,g.p.ship)
+ let steps=[],pressed=false
  let pos,deck,seq,seen,stamp,dx,dz,last,role,post,walk=0
  const flush=yaw=>{
-  if(!pos||!dx&&!dz&&Math.abs(wrap(yaw-last))<.035)return
+  if(!pos||!steps.length&&Math.abs(wrap(yaw-last))<.035)return
   last=wrap(yaw)
-  const a={seq:++seq,dx,dz,yaw:last}
+  const a={seq:++seq,dx,dz,yaw:last,steps};steps=[]
   act('pace',a);pending.push(a);dx=dz=0;stamp=g.clock
  }
  const pending=[]
@@ -25,13 +25,13 @@ export function walkingDeck(g,act){
   const job=dutyOf(s,g.p.id)
   const fresh=!pos||pos.ship!==s.id||pos.hull!==s.hull||q.seq<seen
   if(fresh){
-   deck=crewDeck(s.hull);seq=q.seq;stamp=0;last=q.yaw;pending.length=dx=dz=0;walk=0
+   steps=[];pressed=false;deck=crewDeck(s.hull);seq=q.seq;stamp=0;last=q.yaw;pending.length=dx=dz=0;walk=0
   }
   if(fresh||q.seq!==seen||job!==role){
    pos={...q};seen=q.seq
    while(pending.length&&pending[0].seq<=seen)pending.shift()
-   for(const step of pending)pace(pos,step.dx,step.dz)
-   pace(pos,dx,dz)
+   for(const batch of pending)for(const step of batch.steps)strideDeck(s,pos,step)
+   for(const step of steps)strideDeck(s,pos,step)
   }
   const changed=fresh||job!==role;role=job
   if(changed)return q.yaw
@@ -40,7 +40,12 @@ export function walkingDeck(g,act){
   const len=Math.hypot(x,z),d=Math.min(dt,.1)*(run?runSpeed:3.45)/Math.max(1,len)
   const a=(x*Math.cos(yaw)-z*Math.sin(yaw))*d,b=(z*Math.cos(yaw)+x*Math.sin(yaw))*d
   const X=pos.x,Z=pos.z
-  if(len&&!role){pace(pos,a,b);dx+=a;dz+=b;walk+=Math.hypot(pos.x-X,pos.z-Z)}
+  if(dt>0&&!role&&(len||pressed||pos.airTime)){
+   const step=[a,b,Math.min(dt,.1),pressed]
+   steps.push(step);pressed=false;dx+=a;dz+=b
+   if(strideDeck(g.p.ship,pos,step)||steps.length>=20)flush(yaw)
+   walk+=Math.hypot(pos.x-X,pos.z-Z)
+  }
   pos.yaw=wrap(yaw)
   if(g.clock-stamp>.074||Math.hypot(dx,dz)>.52||!len&&(dx||dz))flush(yaw)
   post=role?null:cabinOffer(g,pos)||facingPost(deck,pos,yaw)
@@ -64,5 +69,5 @@ export function walkingDeck(g,act){
   if(post)return use+' '+(post.job==='wheel'?(g.p.ship.wheel===-1?'Take the helm':'Ask for the helm'):battery(post.job)?'Use '+duties[post.job][0].toLowerCase():duties[post.job][0])
   return ''
  }
- return {sync,move,use,label,flush,get pos(){return pos},get job(){return role},get post(){return post},get station(){return deck.posts[pos.post]},get step(){return walk}}
+ return {jump(){pressed=true},sync,move,use,label,flush,get pos(){return pos},get job(){return role},get post(){return post},get station(){return deck.posts[pos.post]},get step(){return walk}}
 }

@@ -111,6 +111,10 @@ export async function province(renderer,chart,g,api){
  const compose=optics(renderer,camera,sea.uniforms,quality)
  const lamps=g.lamps=makeLampfield(g)
  const models=new Map(),crew=new Map()
+ g.drawnHull=id=>{
+  const s=g.players.find(o=>o.ship?.id===id)?.ship
+  return g.hullOf?.(id)||s&&models.get(id+fitKey(s)+(s.mascot||''))?.root
+ }
  let plain=0,shadowAt=0,shadowFrom=new T.Vector3(1e5,0,1e5)
  // Somebody else's ship runs on between one word of her and the next.
  function glide(m,s,dt){
@@ -151,7 +155,7 @@ export async function province(renderer,chart,g,api){
    if(p.id===g.p.id||!p.travel||p.travel.ride||p.flight||Math.hypot(helm.x-p.travel.x,helm.z-p.travel.z)>150)continue
    visible.add(p.id)
    const deck=p.travel.deck,ship=deck&&g.steam.poseOf(deck.id),at=deck&&g.steam.stand,spot=deck&&crew.get(p.id)?.spot;if(deck&&spot){const s=tread(spot,deck,g.w);spot.x=s.x;spot.z=s.z}
-   const aboard=skiffs.seatOf(p),on=deck&&at(deck,(spot||deck).x,deck.y,(spot||deck).z),q=aboard||placed(p,deck?{...p.travel,x:on.x,y:on.y,z:on.z,yaw:ship.yaw+deck.yaw}:p.travel)
+   const aboard=skiffs.seatOf(p),on=deck&&at(deck,(spot||deck).x,deck.y+(deck.lift||0),(spot||deck).z),q=aboard||placed(p,deck?{...p.travel,x:on.x,y:on.y,z:on.z,yaw:ship.yaw+deck.yaw}:p.travel)
    const first=eldest(g.players,p);if(crew.has(p.id)&&!same(crew.get(p.id),p,first)){scene.remove(crew.get(p.id).group);crew.delete(p.id)}
    if(!crew.has(p.id)){
     const other=dressed(p,first)
@@ -251,6 +255,15 @@ export async function province(renderer,chart,g,api){
   g.safe('towns',()=>towns(dt,camera,g,helm))
   g.safe('boarders',()=>g.boarders?.update(dt,camera))
   g.safe('moorings',()=>moorings(dt,helm))
+  const walker=g.walker,d=walker?.deck
+  if(d&&helm.ashore&&!g.vault&&!g.climb&&!g.parley?.busy){
+   g.steam.stand(d,d.x,d.y+eyes(walker)+(walker.lift||0)+.029*Math.sin(walker.steps*2.02),d.z,camera.position)
+   if(d.visitor){
+    const root=g.drawnHull(d.visitor)
+    if(root)camera.rotation.y=root.rotation.y-d.yaw
+   }
+   camera.updateMatrixWorld()
+  }
   g.safe('self',()=>self.update(helm.rower??(helm.ashore&&g.walker?.row?skiffs.seatOf({travel:g.walker}):self.seated()?self.sit(camera):self.strumming()?self.stand(camera):null)))
   // A moving hull can travel many shadow texels in a single frame.
   // Keep the deck and water in sync with the current rig and hull pose.
@@ -309,7 +322,7 @@ export async function province(renderer,chart,g,api){
    if(t>=1||t<0)g.climb=null
    else{
     const up=T.MathUtils.smootherstep(t,0,.72),over=T.MathUtils.smootherstep(t,.3,1),{x,y,z}=camera.position,rise=y>from.y+.4
-    camera.position.set(T.MathUtils.lerp(from.x,x,over),T.MathUtils.lerp(from.y,y,rise?up:over)+(g.climb.jump?1.3:.16)*Math.sin(Math.PI*over),T.MathUtils.lerp(from.z,z,over))
+    camera.position.set(T.MathUtils.lerp(from.x,x,over),T.MathUtils.lerp(from.y,y,rise?up:over)+.16*Math.sin(Math.PI*over),T.MathUtils.lerp(from.z,z,over))
     camera.quaternion.slerp(turn,1-over)
    }
   }

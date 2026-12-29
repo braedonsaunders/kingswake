@@ -4,7 +4,7 @@ import {pad} from './pad.js'
 import {armedTool} from '../shared/arms.js'
 import './steamRide.css'
 import {ships,shipOf,callsAt,stopped,fare,line} from '../shared/steamers.js'
-import {pacing,meant,overside,overOwn,toWorld,toShip,alongside,plank,office,prom,unwalled,aboard as spots,Y0,Y1,Y2} from '../shared/steamDeck.js'
+import {pacing,meant,toWorld,toShip,alongside,plank,office,prom,unwalled,aboard as spots,Y0,Y1,Y2} from '../shared/steamDeck.js'
 import {temper} from '../shared/steamFear.js'
 import {captainOf,purserOf,lady,yarns,aunts,auntOf,clue,thinks,small,purses,panic,dry,cries,crew,places,aboard,supper,today,words as spelled} from '../shared/steamLife.js'
 import {shores} from '../shared/realm.js'
@@ -35,17 +35,14 @@ export function makeSteamRide(g,{send,note,converse,modal,resume,dialog}){
   const p=toWorld(s,d.x,d.z);q.x=p.x;q.z=p.z;q.y+=(d.y-q.y)*(1-Math.exp(-dt*22));if(abs(d.y-q.y)>1.2)q.y=d.y;q.swim=false
  }
  // A step. (vx,vz) is over the ground, as if she were lying still.
- function pace(q,dx,dz,jumped){
+ function pace(q,dx,dz){
   const d=q.deck,y=last?.yaw||0,u=dx*cos(y)+dz*sin(y),v=dz*cos(y)-dx*sin(y),x=d.x,z=d.z
-  // Nobody goes over the side by accident. It takes a second press.
-  if(jumped&&overside(d,sin(d.yaw),-cos(d.yaw))){if(g.clock-leapt<3.5){leapt=-9;over()}else{leapt=g.clock;g.sound?.play?.('tick',.5)}return 0}
   if(u||v)pacing(d,...meant(d,u,v))
   const c=line_()?.folk.crowding(d.id,d);if(c){const k=(.52-c.d)*.35/c.d;pacing(d,(d.x-c.x)*k,(d.z-c.z)*k)}
   const p=toWorld(last||poseOf(d.id),d.x,d.z);q.x=p.x;q.z=p.z
   return hypot(d.x-x,d.z-z)
  }
  const poseOf=id=>find(id)?.at||{x:0,z:0,yaw:0}
- const over=()=>{if(g.clock-off<1.5)return;off=g.clock;send('steam',{op:'leave',how:'over'})}
  // --- What E is for ---------------------------------------------------------------
  const town=id=>shores[id]?.name||id
  const near=(d,x,z,y,r)=>abs(d.y-y)<1.2&&hypot(d.x-x,d.z-z)<r
@@ -311,9 +308,8 @@ export function makeSteamRide(g,{send,note,converse,modal,resume,dialog}){
   if(o.op==='aboard'){welcome={id:o.id,at:g.clock+.5,wet:o.wet};boarded=g.clock;cot=false;g.sound?.play?.('step-board',.9)}
   if(o.op==='ashore')g.sound?.play?.('step-board',.8)
   if(o.op==='sail')note('Cast off from the '+name)
-  if(o.op==='over'){g.sound?.play?.('plunge',.8)}
  }
- let leapt=-9,called='',bell=-99,boarded=0,cot=false
+ let called='',bell=-99,boarded=0,cot=false
  function update(dt){
   const list=line_()?.list;if(!list)return
   if(boxed){if(!atBox())boxed=false;else if(g.clock-since>.25){since=g.clock;tick();const d=mine();if(!d||alarmed(d.id))shutBox()}}
@@ -343,11 +339,6 @@ export function makeSteamRide(g,{send,note,converse,modal,resume,dialog}){
  const band=()=>{const d=mine(),l=d&&find(d.id);if(!l||alarmed(d.id))return null;const h=hourOf(g.w.time);if(h<430||h>1560)return null;const a=toWorld(l.at,1.9,15.6);return {tracks:['tune-reel','tune-road','tune-lake','bench'],at:{x:a.x,y:Y1+1.2,z:a.z,r:46},v:.9}}
  // A line for the top of the picture.
  function where(q){const l=find(q.deck.id);if(!l)return '';if(state(q.deck.id)?.drive)return l.s.name+' · '+(state(q.deck.id).drive.pilot?'Under manual control':'Returning to route');const s=l.at,b=state(l.s.id);return 'The '+l.s.name+'  \u00b7  '+(alarmed(l.s.id)?'alarm':b?.until>g.w.time&&!s.port?'stopped':s.port?'at '+town(s.port)+(s.left<60?', away in '+ceil(max(0,s.left)/10)*10+' s':', leaving for '+town(s.to)):town(s.to)+' in '+soon(s.eta))}
- const rail=q=>{
-  if(!q.deck||!overside(q.deck,sin(q.deck.yaw),-cos(q.deck.yaw)))return false
-  const own=g.p.ship?.tow===q.deck.id&&overOwn(q.deck),sure=g.clock-leapt<3.5
-  return own?(sure?'Press again to jump aboard ':'Jump aboard ')+g.p.ship.name:sure?'Press again to go into the lake':'Over the rail, into the lake'
- }
  // Whether the ship in question is mine and on a line.
  const berthOf=s=>{const l=s?.tow&&find(s.tow);if(!l)return null;const h=specs(s);const p=toWorld(l.at,-(8.1+h.B/2),6);return {x:p.x,z:p.z,yaw:l.at.yaw}}
  // Whether a wall stands between two places on this deck, both given in the world.
@@ -356,7 +347,7 @@ export function makeSteamRide(g,{send,note,converse,modal,resume,dialog}){
   if(g.w.time-blown<2)return
   blown=g.w.time;send('steam',{op:'whistle'})
  }
- const api={steering,steer,whistle,sight,step:{x:0,z:0},carry,pace,offer,pier,verb,board,sea,times,event,moved,update,key,guide,noises,band,where,rail,berthOf,poseOf,town,get deck(){return mine()},get alarm(){const d=mine();return !!d&&alarmed(d.id)},near:(...a)=>line_()?.folk.near(...a)||[],
+ const api={steering,steer,whistle,sight,step:{x:0,z:0},carry,pace,offer,pier,verb,board,sea,times,event,moved,update,key,guide,noises,band,where,berthOf,poseOf,town,get deck(){return mine()},get alarm(){const d=mine();return !!d&&alarmed(d.id)},near:(...a)=>line_()?.folk.near(...a)||[],
   state(){const d=mine(),l=d&&find(d.id);return d?{ship:d.id,x:+d.x.toFixed(2),z:+d.z.toFixed(2),y:+d.y.toFixed(2),yaw:+d.yaw.toFixed(2),speed:+(l?.at.speed||0).toFixed(1),port:l?.at.port,to:l?.at.to,eta:l?.at.eta,left:l?.at.left,alarm:alarmed(d.id),box:boxed?[...dials]:null,notes:Object.keys(noted(d.id))}:null}}
  return api
 }

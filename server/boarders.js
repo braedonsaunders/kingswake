@@ -4,9 +4,8 @@ import {hullPlan,deckId} from '../shared/hullDeck.js'
 import {hulls,specs,beamOf,offset,range} from '../shared/navy.js'
 import {fighters} from '../shared/combat.js'
 import {toShip,toWorld} from '../shared/steamDeck.js'
-import {walkable} from '../shared/lakeside.js'
 import {holdTool} from '../shared/kit.js'
-import {chartDeck,deckTick,deckStep,standOn,onDeck} from './decks.js'
+import {falling,chartDeck,deckTick,deckStep,standOn,onDeck} from './decks.js'
 import {resetCombat,cover} from './combat.js'
 import {leaveAngling} from './angling.js'
 import {hands} from './mates.js'
@@ -105,14 +104,6 @@ export function boardersAction(world,p,a){
   if(!near(plan.way(ours(s,e)),3.4))return
   return home(world,p,'back')
  }
- if(a.op==='over'){
-  const dir=[Math.sin(d.yaw),-Math.cos(d.yaw)];if(!plan.overside(d,...dir))return
-  // On the side where the other ship lies there is no water to fall into.
-  const side=Math.sign(d.x||1);if(side===ours(s,e)&&abs(d.z)<plan.half*.72)return home(world,p,'back')
-  const at=toWorld(e,abs(d.z)>plan.half*.8&&abs(dir[1])>.5?0:side*(plan.B/2+1.5),abs(d.z)>plan.half*.8&&abs(dir[1])>.5?Math.sign(d.z)*(plan.half+1.6):d.z),q={x:at.x,z:at.z,y:0,yaw:p.travel.yaw,pitch:0,steps:0,swim:true,depth:0}
-  walkable(world.atlas,q,at.x,at.z,w.province);resetCombat(world.marches,p);p.travel={...q,swim:true};p.walkAt=w.time;p.walkCredit=2
-  return send(world,p,{boarders:{op:'wet'}})
- }
  if(a.op==='chest'){
   if(!s.board.clear)return tell(world,p,'Not while they are still at it')
   if(e.chest||!near(plan.chest,2.4))return
@@ -131,6 +122,12 @@ export function boardersAction(world,p,a){
  }
 }
 export function boardersMove(world,p,a){
+ const guest=p.travel.deck.visitor
+ if(guest){
+  const ship=world.active.get(guest)?.ship
+  if(ship)deckStep(world,p,a,ship,hullPlan(ship.hull).pacing)
+  return
+ }
  const e=preyOf(world,p.ship),d=over(p);if(!e||deckId(e)!==d.id)return home(world,p,'lost')
  if(!deckStep(world,p,a,e,hullPlan(d.hull).pacing))send(world,p)
 }
@@ -162,7 +159,14 @@ export function tickBoarders(world){
  const held=new Set()
  for(const p of world.active.values()){
   const s=p.ship,e=preyOf(world,s);if(s?.board&&e)held.add(group(e))
+  if(p.travel?.fall){falling(world,p);continue}
   const d=over(p);if(!d)continue
+  if(d.visitor){
+   const o=world.active.get(d.visitor)?.ship
+   if(o?.active&&o.hp>0)standOn(p,o)
+   else{delete p.travel.deck;Object.assign(p.travel,{swim:true,y:-.59});send(world,p)}
+   continue
+  }
   if(!e||deckId(e)!==d.id||!s.active)home(world,p,'lost');else standOn(p,e)
  }
  for(const s of new Set([...world.active.values()].map(p=>p.ship))){

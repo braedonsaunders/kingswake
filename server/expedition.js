@@ -115,6 +115,7 @@ export function expedition(world,p,a){
  if(!p.travel)return
  if(a.op==='stow'){holdTool(p,'hands');p.guard=p.aim=false;return}
  const q=p.travel,land=world.w.province
+ if(q.fall)return
  if(q.deck){
   if(a.op!=='move')return
   holdTool(p,a.tool);p.guard=a.guard===true&&melee(p.tool);p.aim=a.aim===true&&(p.tool==='bow'||isGun(p.tool)||isThrown(p.tool))

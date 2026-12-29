@@ -1,7 +1,12 @@
+import {falling} from '../server/decks.js'
+import {tickBoarders} from '../server/boarders.js'
+import {toShip} from '../shared/steamDeck.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {World} from '../server/world.js'
-import {deckhand} from '../server/stations.js'
+import {tickNavy} from '../server/navy.js'
+import {strideDeck} from '../shared/deckJump.js'
+import {deckhand,pace} from '../server/stations.js'
 import {hulls,vessel} from '../shared/navy.js'
 import {hullPlan} from '../shared/hullDeck.js'
 import {cabinOf,cabinBase,paceCabin,inRoom,cabinUse} from '../shared/cabins.js'
@@ -38,7 +43,7 @@ test('The vessel keeps her way with the helm unattended and can only be taken ba
  assert.equal(s.wheel,-1);assert.ok(hullPlan(s.hull).free(q.x,q.z,q.y))
  const z=s.z
  for(let i=0;i<15;i++)g.tick()
- assert.ok(z-s.z>4&&s.speed>8&&s.speed<=12&&!s.anchor&&s.sail===3)
+ assert.ok(z-s.z>4&&s.speed>8&&!s.anchor&&s.sail===3)
  const take=()=>g.action(p,{type:'navy',op:'wheel'})
  take();assert.equal(s.wheel,0)
  g.action(p,{type:'cabin',op:'walk'})
@@ -78,10 +83,57 @@ test('Cabins keep the actual workshop, store and cooking rules at sea, survive r
 })
 test('Jumping from a rail secures an unmanned ship and a swimmer can climb back onto her deck',()=>{
  const {g,p,s,q,use}=sailing()
- const plan=hullPlan(s.hull)
- Object.assign(q,plan.spots.find(o=>o.l===0&&plan.width(o.z/plan.half)-o.x<.97))
- use('jump')
+ Object.assign(q,hullPlan(s.hull).way(1))
+ for(let i=1;i<=7&&!p.travel;i++){
+  g.w.time+=.1
+  pace(g,p,{dx:.35,dz:0,steps:[[.35,0,.1,i===1]],yaw:0,seq:i})
+ }
+ assert.ok(p.travel?.fall&&s.anchor)
+ for(let i=0;i<15;i++)g.tick()
  assert.ok(p.travel?.swim&&s.anchor)
+ Object.assign(p.travel,{x:s.x+Math.cos(s.yaw)*5.8,z:s.z+Math.sin(s.yaw)*5.8})
  use('climb')
  assert.ok(!p.travel&&deckhand(g,p))
+})
+test('Standing and running along the rail land on deck. Only a high outward stride clears it',()=>{
+ const {s,c}=sailing('packet'),plan=hullPlan(s.hull)
+ for(const [vx,vz,press,out] of [[0,0,true,false],[0,-3,true,false],[4,0,false,false],[4,0,true,true]]){
+  const q={...plan.way(1),hull:s.hull}
+  let peak=0,flight
+  for(let i=0;i<60&&!flight;i++){
+   flight=strideDeck(s,q,[vx/60,vz/60,1/60,press&&!i])
+   peak=Math.max(peak,q.lift)
+  }
+  assert.equal(!!flight,out)
+  if(press&&!out){assert.ok(peak>1.2);assert.equal(q.lift,0)}
+ }
+ const q={x:0,z:c.centre,y:c.floor,hull:s.hull}
+ let peak=0
+ for(let i=0;i<60;i++){
+  strideDeck(s,q,[0,0,1/60,!i]);peak=Math.max(peak,q.lift)
+ }
+ assert.ok(peak>0&&peak<.5);assert.equal(q.lift,0)
+})
+test('Full steam for five minutes without a hand at the wheel, then stop before a shoal',()=>{
+ const {g,s}=sailing('packet'),z=s.z
+ Object.assign(s,{yaw:0,speed:24})
+ let shoal=-Infinity
+ g.atlas=Object.create(g.atlas,{height:{value:(x,Z)=>Z<shoal?-.6:-20},source:{value:null}})
+ const run=n=>{for(let i=0;i<n;i++){g.w.time+=.1;tickNavy(g)}}
+ run(3000)
+ assert.ok(z-s.z>6500&&s.speed>22&&s.sail===3&&!s.anchor)
+ shoal=s.z-120
+ run(150)
+ assert.ok(s.anchor&&s.speed===0&&s.z>shoal+hulls.packet.L/2&&s.z<shoal+25)
+})
+test('A jump onto a passing packet follows her deck through the next turn',()=>{
+ const {g,p,s}=sailing('packet'),guest=g.add('guest','Guest'),at=hullPlan(s.hull).way(1)
+ Object.assign(s,{yaw:0,speed:28})
+ guest.travel={x:s.x+at.x,z:s.z+at.z+.56,y:at.y+.06,yaw:0,steps:0,fall:{from:'pier',vx:0,vy:-4,vz:-28}}
+ falling(g,guest)
+ assert.equal(guest.travel.deck.visitor,s.id)
+ s.yaw=.8;s.x+=12;s.z-=14
+ tickBoarders(g)
+ const q=toShip(s,guest.travel.x,guest.travel.z)
+ assert.ok(Math.hypot(q.x-at.x,q.z-at.z)<1e-8)
 })

@@ -95,7 +95,6 @@ export function hullPlan(hull){
   }
   return moved
  }
- const overside=(q,dx,dz)=>{const l=hypot(dx,dz)||1;for(let d=.3;d<=1.4;d+=.2){const x=q.x+dx/l*d,z=q.z+dz/l*d;if(abs(z)>half||abs(x)>width(z/half)-.05)return true}return false}
  // Somebody up on the quarterdeck is out of reach of somebody in the waist.
  const unwalled=(a,b)=>abs(a.y-b.y)<=1.5
  // Every place anybody can walk to from the wheel, for choosing where to stand.
@@ -108,7 +107,7 @@ export function hullPlan(hull){
  // Over the side amidships, as near the rail as there is room.
  const way=side=>spots.filter(o=>o.l===0&&o.x*side>0).reduce((a,o)=>{const n=abs(o.z-L*.02)+(width(o.z/half)-abs(o.x))*2.4;return !a||n<a.n?{...o,n}:a},null)
  const chest={x:-(width(.76)-.95),z:half*.76,y:floorY+.03},colours={x:0,z:half-.62,y:floorY+.03}
- const plan={hull,L,B,half,width,start:way(1),floors,standing,free,pacing,overside,unwalled,spots,way,chest,colours,solid,floorY,deckY:sheer(0)+.05}
+ const plan={hull,L,B,half,width,start:way(1),floors,standing,free,pacing,unwalled,spots,way,chest,colours,solid,floorY,deckY:sheer(0)+.05}
  plans.set(hull,plan);return plan
 }
 // Where the plank goes: as near amidships as there is open deck behind the rail,

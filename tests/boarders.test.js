@@ -34,7 +34,7 @@ test('on every hull a boarder can reach the wheel, the chest and the colours',()
   }
   const near=(o,r)=>all.some(q=>hypot(q.x-o.x,q.z-o.z)<r&&abs(q.y-o.y)<.8)
   assert.ok(near(plan.chest,1.2),hull+' chest');assert.ok(near(plan.colours,1.2),hull+' colours')
-  for(const side of [1,-1]){const at=plan.way(side);assert.ok(near(at,.5),hull+' rail '+side);assert.ok(plan.overside(at,side,0),hull+' is too far from the rail '+side)}
+  for(const side of [1,-1]){const at=plan.way(side);assert.ok(near(at,.5),hull+' rail '+side)}
   const cut=plan.spots.filter(o=>!near(o,.6));assert.ok(cut.length<plan.spots.length*.03,hull+' has '+cut.length+' boards nobody can reach')
  }
 })
@@ -101,7 +101,8 @@ test('a lake that stops in the middle of it starts again at the helm',()=>{
 })
 test('over the side there is water, or your own deck',()=>{
  const t=hooked('brig'),{w,p,s,e,act}=t;ready(t);act(p,'storm');p.god=true;const side=Math.sign(toShip(e,s.x,s.z).x),far=hullPlan('brig').way(-side)
- go(t,p,far);p.travel.deck.yaw=side>0?-Math.PI/2:Math.PI/2;act(p,'over');assert.ok(p.travel.swim);assert.ok(!p.travel.deck);step(w,3);assert.ok(!s.board.foot);assert.ok(s.board)
+ go(t,p,far);p.travel.deck.yaw=side>0?-Math.PI/2:Math.PI/2;w.action(p,{type:'expedition',op:'move',pitch:0,air:.32,deck:{...p.travel.deck,x:far.x-side*.11,velocity:[-4*side,0]}})
+ assert.ok(p.travel.fall);step(w,12);assert.ok(p.travel.swim);assert.ok(!p.travel.deck);step(w,3);assert.ok(!s.board.foot);assert.ok(s.board)
  const men=alive(w,e).length;act(p,'storm');assert.ok(p.travel.deck,'up the hooks again');assert.equal(alive(w,e).length,men)
 })
 test('your own crew keep shooting from the rail while you are over there',()=>{

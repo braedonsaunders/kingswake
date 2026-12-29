@@ -6,7 +6,7 @@ import {boatById,whereAt,craft,day as seaDay} from '../shared/traffic.js'
 import {escapeTime} from '../shared/marine.js'
 import {reportCrime} from './reputation.js'
 import {hitsPier} from '../shared/pierStrike.js'
-import {barriers,fend,bruise} from '../shared/fending.js'
+import {barriers,fend,bruise,touching} from '../shared/fending.js'
 import {bearingIce} from '../shared/ice.js'
 import {fitsPier} from '../shared/flotilla.js'
 import {register,commissionError,commission,prizeHull,vacant,westSlip,slipFor,untangle,moored} from './flotilla.js'
@@ -45,7 +45,7 @@ const msg=(w,s,text,sound='')=>{w.msg(text,sound,s.id);if(s.id>0)for(const p of 
 const point=p=>Number.isFinite(p?.x)&&Number.isFinite(p.z)&&Math.abs(p.x)<100000&&Math.abs(p.z)<100000
 // A ship whose people have all gone up to look at the lake is left alone.
 // A ship whose captain has gone over the enemy's rail is still in the fight.
-const combatants=w=>[...new Set([...w.active.values()].filter(p=>(!p.travel||p.travel.deck?.hull||p.travel.swim&&p.ship?.board&&range(p.travel,p.ship)<90)&&!p.soar).map(p=>p.ship))].filter(s=>s?.active&&s.hp>0)
+const combatants=w=>[...new Set([...w.active.values()].filter(p=>(!p.travel||p.travel.deck?.hull||(p.travel.swim||p.travel.fall)&&p.ship?.board&&range(p.travel,p.ship)<90)&&!p.soar).map(p=>p.ship))].filter(s=>s?.active&&s.hp>0)
 const danger=(w,s,r=300)=>w.w.fleet.enemies.some(e=>e.hp>0&&!e.struck&&(e.pie===undefined||e.roused)&&range(e,s)<r)
 const closePort=(w,s)=>haven(w,s)
 function fx(world,s,kind,data={}){
@@ -893,6 +893,35 @@ function poleOff(w,s,h){
  if(to){s.x=to.x;s.z=to.z;s.poled+=dt}
  if(!to||s.poled>=4){s.poled=0;s.aground=false;hold(s);msg(w,s,'At anchor. Set sail when ready.')}
 }
+// Look along the actual track, including leeway. Leave enough room to
+// slow at four metres per second per second before the bow gets there.
+function lookout(w,s,h){
+ const v=Math.hypot(s.speed,s.sway),reach=6+v*v/8,chart=w.atlas,need=draught(h)
+ const others=[...new Set([...w.active.values()].map(o=>o.ship).concat(w.w.fleet.enemies))].filter(o=>o&&o!==s&&o.hp>0&&(o.active||o.id<0)).map(o=>({...specs(o),...o}))
+ if(chart.source&&w.w.province)others.push(...trafficNear(w,s))
+ const shore=barriers(chart,s,reach+h.L,w.w.province?.builds,moored(w,s))
+ const boats=barriers({},s,reach+h.L,null,others)
+ const along=v?s.speed/v:1,side=v?s.sway/v:0
+ for(let d=1;d<=reach;d++){
+  const at=offset(s,side*d,-along*d)
+  let why=touching(boats,at,h,s.yaw)?'another boat':touching(shore,at,h,s.yaw)?'the pier':null
+  for(const x of [0,-.3,.3]){
+   const bow=offset({...at,yaw:s.yaw},x*h.B,-Math.sign(along)*h.L*(x?.41:.5))
+   const y=chart.height(bow.x,bow.z)
+   if(y>-need){why=y>0?'land':'shallow water';break}
+   if(bearingIce(chart,bow.x,bow.z)){why='ice';break}
+  }
+  if(!why)continue
+  if(d<=5){
+   hold(s);s.speed=s.sway=s.turn=0
+   msg(w,s,'Stopped before '+why+'.','anchor')
+  }else{
+   const k=Math.min(1,Math.sqrt(8*(d-5))/v)
+   s.speed*=k;s.sway*=k
+  }
+  return
+ }
+}
 function step(w,s,h,helm){
  const ai=s.id<0,now=w.w.time,chart=w.atlas
  if(!ai&&s.aground){
@@ -904,10 +933,6 @@ function step(w,s,h,helm){
   s.poled=0;s.aground=false
  }
  const flow=sailing(s,now,h)
- if(!ai&&s.wheel===-1&&!s.anchor){
-  const elapsed=Math.max(0,now-(s.leftWheel??now))
-  flow.top=Math.min(flow.top,(s.coast??s.speed)*Math.max(.14,1-.022*elapsed))
- }
  let error=0
  if(s.pilot&&s.route.length){
   while(s.route.length){
@@ -987,6 +1012,10 @@ function step(w,s,h,helm){
   const limit=Math.min(flow.top*pace,s.route.length===1?2+.16*Math.max(0,d-32):Infinity)
   s.speed=Math.min(s.speed,Math.max(limit,priorSpeed-dt*(3+.6*Math.max(0,priorSpeed-limit))))
   Object.assign(next,offset(s,s.sway*dt*pace,-s.speed*dt))
+ }
+ if(!ai&&s.wheel===-1&&!s.anchor){
+  lookout(w,s,h)
+  Object.assign(next,offset(s,s.sway*dt,-s.speed*dt))
  }
  const dx=(next.x-s.x)*s.warp,dz=(next.z-s.z)*s.warp
  const n=Math.max(1,Math.ceil(Math.hypot(dx,dz)/1.8)),shore=barriers(chart,s,h.L/2+3+Math.hypot(dx,dz),w.w.province?.builds,moored(w,s))
