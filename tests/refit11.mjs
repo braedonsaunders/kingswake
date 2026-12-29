@@ -8,5 +8,9 @@ try{
  await click('tab/gun');await page.locator('[data-nav="fit/battery/drake"]').scrollIntoViewIfNeeded()
  await wait(500);await snap('guns')
  assert.match(await page.locator('[data-nav="fit/battery/drake"]').innerText(),/32 damage/i)
+ assert.equal(await page.locator('[data-nav="fit/battery/drake"] del').count(),4)
+ await click('fit/battery/drake')
+ assert.match(await page.locator('.nv-metrics').innerText(),/Repair kits/i)
+ await snap('drake')
  assert.deepEqual(v.errors,[])
 }finally{await v.close()}

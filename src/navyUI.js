@@ -38,11 +38,13 @@ function options(slot,table,s,d){
  const selected=slot==='hull'?d.hull:d.fit[slot]
  const rows=Object.entries(table).map(([id,v])=>{
   const owned=onboard(s,id,v),on=id===selected
+  const old=table[s.fit[slot]]
+  const compare=(k,unit)=>old&&v[k]!==old[k]?'<del>'+old[k]+'</del> → '+v[k]+unit:v[k]+unit
   const line=slot==='hull'?v.type+'<br>'+[v.L+' m',Math.round(v.speed*1.944)+' kn'+(v.steam?' steam':''),v.guns+(v.guns>1?' guns':' gun')+' a side','cargo '+v.cargo].join(' &nbsp; · &nbsp; '):v.desc
   return button('fit/'+slot+'/'+id,
    '<span class="nv-row"><b>'+v.name+'</b>'+(owned?'<small>'+(on?'◆':s.prizePart?.id===id?'Prize':'Owned')+'</small>':coin(v.cost))+'</span><span class="nv-summary">'+line+'</span>'+
    (s.prizePart?.id===id?'<small>Taken from '+esc(s.prizePart.from)+'</small>':'')+
-   (v.reach?'<small>'+v.dmg+' damage &nbsp; · &nbsp; '+v.reach+' m &nbsp; · &nbsp; '+v.load+' s reload</small>':''),
+   (v.reach?'<small>'+compare('dmg',' damage')+' · '+compare('reach',' m')+' · '+compare('load',' s reload')+' · '+compare('v',' m/s')+'</small>':v.load?'<small>'+compare('load',' s reload')+'</small>':''),
    'nv-part'+(on?' on':''))
  }).join('')
  return (labels[slot]?'<h4 id="nv-part-'+slot+'">'+labels[slot]+'</h4>':'')+rows
@@ -89,7 +91,7 @@ export function launch(s,d,port,ports,lock,gold){
  return (edit?'<small>Preview</small>':(lock?'<small>'+lock+'</small>':'')+'<select id="nv-port" aria-label="Departure port" disabled>'+ports.filter(q=>q.id===s.port).map(q=>'<option value="'+q.id+'" '+(q.id===port?'selected':'')+'>'+q.name+'</option>').join('')+'</select>')+
  button('depart',(edit?bill?'Buy &amp; board &nbsp; '+coin(bill):'Fit &amp; board':'Go aboard')+' &nbsp; ›','nv-gold',edit&&(bill==null||bill>gold))
 }
-const metrics=h=>[['Hull',h.hp,620],['Speed',Math.round(h.speed*1.944)+' kn',50],['Helm',h.turn.toFixed(0)+'°/s',52],['Broadside',h.guns*h.shot.dmg,250],['Hands',h.hands,38],['Cargo',h.cargo,44]]
+const metrics=h=>[['Hull',h.hp,620],['Speed',Math.round(h.speed*1.944)+' kn',50],['Helm',h.turn.toFixed(0)+'°/s',52],['Broadside',h.guns*h.shot.dmg,250],['Hands',h.hands,38],['Cargo',h.cargo,44],['Repair kits',h.kits,3]]
 export function yardUI({s,d,tab,port,chart,ports=chart.ports,stock,pins,lock,friends=[]}){
  const h=specs(d)
  const list=(tab==='gun'?lockers(s,stock):'')+(tab==='hull'?fleet(s,d):tab==='paint'?colors(d,s):tab==='contract'?freight(s,chart,ports):
