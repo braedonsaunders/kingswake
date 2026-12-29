@@ -8,7 +8,7 @@
 import * as T from 'three'
 
 export const rooms=6,movers=4,lampSize=384
-const moving=13+rooms*3,count=moving+movers
+const moving=13+rooms*3,deck=moving+movers,count=deck+2,deckRows=192,lampRows=lampSize*2+deckRows
 const data=new Float32Array(count*4)
 data[0]=1e-6
 const set=(i,x,y,z,w)=>{data[i*4]=x;data[i*4+1]=y;data[i*4+2]=z;if(w!==undefined)data[i*4+3]=w}
@@ -52,10 +52,13 @@ function shadowTarget(size){
 }
 const near=shadowTarget(2048),far=shadowTarget(2048)
 // Lamplight about the eye, drawn by lampfield.js: fine below, coarse above.
-export const lampMap=share(new T.DataTexture(new Uint16Array(lampSize*lampSize*8),lampSize,lampSize*2,T.RGBAFormat,T.HalfFloatType))
+export const lampMap=share(new T.DataTexture(new Uint16Array(lampSize*lampRows*4),lampSize,lampRows,T.RGBAFormat,T.HalfFloatType))
 lampMap.minFilter=lampMap.magFilter=T.LinearFilter;lampMap.needsUpdate=true
 export function setLamps(x=1e6,z=1e6,k=0,n=0){set(6,x,z,k,n)}
 setLamps()
+// Below both of them, the decks of one steamer in her own frame, side by side.
+export const deckMap={across:96,along:deckRows,wide:32,long:64,row:lampSize*2,width:lampSize,data:lampMap.image.data,changed(){lampMap.needsUpdate=true}}
+export function setDeck(x=0,z=0,yaw=0,k=0){set(deck,x,z,Math.cos(yaw),Math.sin(yaw));set(deck+1,k,0,0,0)}
 export function setMover(i,x,y,z,w){set(moving+i,x,y,z,w)}
 const shared={kw:{value:data},kwGrain:{value:grain()},kwLamps:{value:lampMap},sunDepth:{value:near.depthTexture},farDepth:{value:far.depthTexture}}
 export const lightUniforms=()=>({...shared})
@@ -162,12 +165,21 @@ vec4 kwLampAt(vec2 p){
  vec2 u=(p-kw[6].xy)/${(lampSize*.5).toFixed(1)}+.5,rim=abs(u-.5);
  float edge=smoothstep(.45,.49,max(rim.x,rim.y));
  vec4 a=vec4(0.);
- if(edge<1.)a=textureLod(kwLamps,vec2(u.x,clamp(u.y,.002,.998)*.5),0.)*(1.-edge);
+ if(edge<1.)a=textureLod(kwLamps,vec2(u.x,clamp(u.y,.002,.998)*${(lampSize/lampRows).toFixed(6)}),0.)*(1.-edge);
  if(edge>0.){
   vec2 v=(p-kw[6].xy)/${(lampSize*2).toFixed(1)}+.5;rim=abs(v-.5);
-  a+=textureLod(kwLamps,vec2(v.x,clamp(v.y,.002,.998)*.5+.5),0.)*edge*(1.-smoothstep(.4,.49,max(rim.x,rim.y)));
+  a+=textureLod(kwLamps,vec2(v.x,(clamp(v.y,.002,.998)+1.)*${(lampSize/lampRows).toFixed(6)}),0.)*edge*(1.-smoothstep(.4,.49,max(rim.x,rim.y)));
  }
  return a;
+}
+// The same from the lamps a steamer carries. The way to them was written down in
+// her frame, and is turned back into the world's.
+vec4 kwDeckAt(vec3 p){
+ vec4 s=kw[${deck}];vec2 o=p.xz-s.xy,l=vec2(o.x*s.z+o.y*s.w,o.y*s.z-o.x*s.w);
+ if(abs(l.x)>15.6||abs(l.y)>31.6||p.y>13.)return vec4(0.);
+ float f=p.y<4.6?0.:p.y<7.4?1.:2.;
+ vec4 a=textureLod(kwLamps,vec2(((l.x/32.+.5)+f)*${(96/lampSize).toFixed(6)},${(lampSize*2/lampRows).toFixed(6)}+(l.y/64.+.5)*${(deckRows/lampRows).toFixed(6)}),0.)*kw[${deck+1}].x;
+ return vec4(a.r,a.g*s.z-a.b*s.w,a.g*s.w+a.b*s.z,a.a);
 }
 // How much open sky reaches a point. Rooms are boxes turned about y, some with
 // a gable on top. What comes in at big windows is told apart in kwPane.
@@ -242,6 +254,7 @@ chunk.lights_fragment_maps=chunk.lights_fragment_maps+`
    kwDusk*=mix(1.75,1.,kwSky);
    vec3 at=cameraPosition-vViewPosition*mat3(viewMatrix),Nw=geometryNormal*mat3(viewMatrix);
    vec4 q=kwLampAt(at.xz);
+   if(kw[${deck+1}].x>.004)q+=kwDeckAt(at);
    vec3 glow=vec3(0.);
    // In a room the walls hand it on.
    float fill=.1+.2*(1.-kwSky);
@@ -442,14 +455,17 @@ export function sunShadow(renderer,key,{span=30,reach=150,depth=222}={}){
   data.set(m4.elements,32)
  }
  // Snap in light space so texels stay put on the ground as the eye moves.
- const xAxis=new T.Vector3(),yAxis=new T.Vector3(),up=new T.Vector3(0,1,0),centre=new T.Vector3()
+ const xAxis=new T.Vector3(),yAxis=new T.Vector3(),up=new T.Vector3(0,1,0),centre=new T.Vector3(),stone=new T.Vector3()
  const at=new T.Vector3(1e6,0,0),dir=new T.Vector3()
  let due=true
  function place(light,focus,sun,half,back){
   const cell=half*2/2048
+  // Counted from a stone close by. Counted from the middle of the map, a
+  // hair's turn of the sun would shift the whole grid at every redrawing.
+  stone.set(Math.round(focus.x/96)*96,0,Math.round(focus.z/96)*96)
   centre.copy(focus)
   for(const axis of [xAxis,yAxis]){
-   const d=centre.dot(axis)
+   const d=axis.dot(centre)-axis.dot(stone)
    centre.addScaledVector(axis,Math.round(d/cell)*cell-d)
   }
   light.target.position.copy(centre)

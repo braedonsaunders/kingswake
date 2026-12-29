@@ -40,7 +40,7 @@ import {loadProps,detail} from './props.js'
 import {dressFigures,watchFrom} from './figures.js'
 import {loadPlants} from './foliage.js'
 import {model} from './shipwright.js'
-import {fitKey,windAt} from '../shared/navy.js'
+import {fitKey,windAt,specs} from '../shared/navy.js'
 import {woodland} from './woodland.js'
 import {stillWater} from './stillwater.js'
 import {whitewater} from './whitewater.js'
@@ -56,6 +56,7 @@ import {dressed,same,eldest,ship as shipCompany} from './dress.js'
 export async function province(renderer,chart,g,api){
  const scene=new T.Scene()
  const camera=new T.PerspectiveCamera(68,innerWidth/innerHeight,.18,18000)
+ if(import.meta.env?.VITE_DIAG)window.kwCam=()=>camera
  const quality=g.options.quality
  await loadSurfaces(renderer)
  detail(quality)
@@ -88,6 +89,7 @@ export async function province(renderer,chart,g,api){
  const holds=g.holds=makeHolds(scene,chart,g,towns.throng,quality),farms=g.farms=makeFarms(scene,chart,g,sites.palette,quality,towns.throng);g.seaWave=sea.wave;g.shore=chart
  const traffic=g.traffic=makeTraffic(scene,chart,g,towns.throng,quality,sea.uniforms)
  traffic.ferries.call=(...a)=>g.ferry?.call(...a)
+ g.trails=sea.trails
  const line=g.steamers=makeSteamships(scene,chart,g,towns.throng,quality,sea.uniforms)
  const indoors=eye=>[...(towns.rooms?.(eye)||[]),...sites.rooms(eye),...farms.rooms(eye),...line.rooms(eye)]
  const dusk=sea.uniforms.dusk={value:0},echoes=g.echoes=makeEchoes(scene,chart,g,sites.palette,quality,{...api,wave:sea.wave,dusk,hush:forests.hush})
@@ -124,7 +126,7 @@ export async function province(renderer,chart,g,api){
      const m=model(s,false)
      scene.add(m.root);models.set(id,m)
     }
-    if(!drawn)models.get(id).update(glide(models.get(id),s,dt),g.clock,dt,sea.wave,null,false,g.day,g.w.time,shipCompany(g,s))
+    if(!drawn){const q=glide(models.get(id),s,dt);models.get(id).update(q,g.clock,dt,sea.wave,null,false,g.day,g.w.time,shipCompany(g,s));if(helm.ashore&&Math.abs(q.speed||0)>.3){const h=specs(s);sea.trails.pass('s'+s.id,q.x,q.z,q.yaw,q.speed,h.L,h.B)}}
     if(!drawn&&!s.active&&helm.ashore)fast.tie(id,s,models.get(id).root)
    }
    if(p.id===g.p.id||!p.travel||p.flight||Math.hypot(helm.x-p.travel.x,helm.z-p.travel.z)>150)continue

@@ -1,8 +1,9 @@
+import {damageBoat} from './marine.js'
 import {armedTool} from '../shared/arms.js'
 import {give as credit,pay as debit} from './goods.js'
 import {ships,shipOf,steamAt,stopped,lagOf,hastened,fare,stay,callsAt,wheelGone,givesIn,mended} from '../shared/steamers.js'
 import {headOf} from '../shared/ferries.js'
-import {lay,alongside,plank,office,aboard as spots,standing,unwalled,pacing,overside,toWorld,toShip,free,Y0,Y1,Y2} from '../shared/steamDeck.js'
+import {lay,alongside,plank,office,aboard as spots,standing,unwalled,pacing,overside,overOwn,toWorld,toShip,free,Y0,Y1,Y2} from '../shared/steamDeck.js'
 import {numbers,inBox,purser,purses,crew,places,supper,today,DAY,whistles} from '../shared/steamLife.js'
 import {fighters} from '../shared/combat.js'
 import {specs} from '../shared/navy.js'
@@ -45,7 +46,7 @@ function board(world,p,a){
   const q=p.travel
   if(q.swim){
    if(alongside(s,q)>9||abs(s.speed)>1.2)return tell(world,p,'She is moving too fast to catch hold')
-   const side=toShip(s,q.x,q.z).x>0?1:-1;settle(world,p,a.id,side*GATE.x,GATE.z,side*-.45);send(world,p,{steam:{id:a.id,op:'aboard',wet:true}})
+   const side=toShip(s,q.x,q.z).x>0?1:-1;settle(world,p,a.id,side*GATE.x,GATE.z,side*-.45);fetch(world,p,s);send(world,p,{steam:{id:a.id,op:'aboard',wet:true}})
    if(L.barred>w.time||st?.angry>w.time)return alarm(world,p,a.id,'known')
    if(L.paid!==a.id)ticket(world,p,a.id);return
   }
@@ -90,6 +91,12 @@ function hail(world,p,a){
 function tow(world,p,s){
  const o=p.ship,at=toWorld(s,side(o),6);Object.assign(o,{x:at.x,z:at.z,yaw:s.yaw,speed:0,sway:0,turn:0,rudder:0,sail:0,canvas:0,anchor:true,pilot:false,passage:false,route:[],tow:s.ship.id,rev:(o.rev||0)+1})
 }
+// Whoever is aboard with a ship of their own lying off: her crew bring her in
+// and make her fast, so that a steamer never goes away without her.
+function fetch(world,p,s){
+ const o=p.ship;if(!o?.active||o.tow||o.board||o.hp<=0||p.mate||hypot(o.x-s.x,o.z-s.z)>220||hands(world,o).some(k=>k!==p&&aboard(k)))return false
+ tow(world,p,s);tell(world,p,'Your crew have brought '+o.name+' alongside and made her fast');return true
+}
 function loose(o){if(!o)return;delete o.tow;o.rev=(o.rev||0)+1}
 function ashore(world,p,s){
  const {w}=world,D=s.head.D,q=D.world(.6,s.head.front-2.2),inn=D.world(0,-30),o=p.ship
@@ -98,7 +105,7 @@ function ashore(world,p,s){
  resetCombat(world.marches,p);if(p.line)p.line.paid=null
  p.travel={x:q.x,z:q.z,y:D.level(.6,s.head.front-2.2),yaw:atan2(inn.x-q.x,q.z-inn.z),pitch:0,steps:0,swim:false,depth:0};p.district=s.port;p.walkAt=w.time;p.walkCredit=1
 }
-export function leave(world,p,how){
+export function leave(world,p,how,jumped){
  const d=deckOf(p);if(!d)return
  const {w}=world,s=poseOf(world,d.id),o=p.ship
  if(how==='plank'){
@@ -109,7 +116,7 @@ export function leave(world,p,how){
  }
  if(how==='ship'){
   if(!o?.tow||o.tow!==d.id)return
-  if(d.y>Y0+1||hypot(d.x+GATE.x,d.z-GATE.z)>3.4)return
+  if(!jumped&&(d.y>Y0+1||hypot(d.x+GATE.x,d.z-GATE.z)>3.4))return
   resetCombat(world.marches,p);const at=toWorld(s,side(o)-5,8);loose(o)
   Object.assign(o,{x:at.x,z:at.z,yaw:s.yaw,anchor:false,sail:2,canvas:.6,speed:max(0,s.speed||0)*.8,active:true,grace:w.time+6});p.travel=null;p.district=''
   if(p.line)p.line.paid=null
@@ -117,9 +124,15 @@ export function leave(world,p,how){
  }
  // Over the rail.
  const dir=[sin(d.yaw),-cos(d.yaw)];if(!overside(d,dir[0],dir[1]))return
+ // Where one's own ship is lying alongside it is her deck that one lands on.
+ if(o?.tow===d.id&&overOwn(d))return leave(world,p,'ship',true)
  const out=abs(d.z)>19&&abs(dir[1])>.5?[d.x*.6,Math.sign(d.z)*25.5]:[Math.sign(d.x||1)*(abs(d.z)<13?9.2:6.8),d.z],at=toWorld(s,out[0],out[1]),q={x:at.x,z:at.z,y:0,yaw:p.travel.yaw,pitch:0,steps:0,swim:true,depth:0}
  walkable(world.atlas,q,at.x,at.z,w.province)
- if(o?.tow){const b=toWorld(s,-34,34);loose(o);Object.assign(o,{x:b.x,z:b.z,anchor:true,speed:0})}
+ // Her own crew have seen it too, and come round to that side.
+ if(o?.tow){
+  const e=Math.sign(out[0]||1),b=[[e*27,d.z],[e*30,d.z+16],[e*34,d.z-14],[-e*30,20]].map(([u,v])=>toWorld(s,u,v)).find(b=>world.atlas.height(b.x,b.z)<-2.6)||toWorld(s,-34,34)
+  loose(o);Object.assign(o,{x:b.x,z:b.z,yaw:s.yaw,anchor:true,speed:0,sail:0,canvas:0})
+ }
  resetCombat(world.marches,p);if(p.line)p.line.paid=null
  p.travel={...q,swim:true};p.walkAt=w.time;p.walkCredit=2;send(world,p,{steam:{id:d.id,op:'over'}});say(world,d.id,'over',{by:p.id})
  // They stop for anybody who falls in, as long as it is somebody they would like back.
@@ -177,7 +190,7 @@ export function struckSteamer(world,firer,b){
  if(!world.w.province||!world.atlas)return false
  const now=world.w.time;if(berths.at!==now||berths.world!==world){berths.at=now;berths.world=world;berths.list=ships.map(o=>poseOf(world,o.id)).filter(s=>[...world.active.values()].some(p=>p.ship?.active&&hypot(s.x-p.ship.x,s.z-p.ship.z)<900))}
  if(b.alt>9.5)return false
- for(const s of berths.list){if(abs(s.x-b.x)+abs(s.z-b.z)>40)continue;const l=toShip(s,b.x,b.z);if(abs(l.x)<(abs(l.z)<9?7.3:4.6)&&abs(l.z)<22.5){shotAt(world,firer,b.x,b.z);wound(world,firer,s,b);return true}}
+ for(const s of berths.list){if(world.w.province.damageAtSea?.['s'+s.ship.id]?.sunk!=null)continue;if(abs(s.x-b.x)+abs(s.z-b.z)>40)continue;const l=toShip(s,b.x,b.z);if(abs(l.x)<(abs(l.z)<9?7.3:4.6)&&abs(l.z)<22.5){shotAt(world,firer,b.x,b.z);wound(world,firer,s,b);return true}}
  return false
 }
 // She weighs four hundred tons and she has a timetable. Anything smaller that is
@@ -212,6 +225,8 @@ export function brush(world,s,h){
 // Every ball that goes home is written down. She gives in long before she sinks.
 function wound(world,firer,s,ball){
  const {w}=world,p=[...world.active.values()].find(q=>q.ship===firer);if(!p)return
+ const target={...s,type:'steamer',key:'s'+s.ship.id,id:s.ship.id,L:46,B:12,name:s.ship.name,crew:12}
+ damageBoat(world,world.active.get(ball.gunner)||p,{s:target,x:ball.x,z:ball.z},ball.dmg,ball.kind==='hot'||ball.kind==='pot')
  const id=s.ship.id,b=page(w,id);if(!(b.mend>w.time))Object.assign(b,{hurt:0,wheel:0,white:0})
  b.side=toShip(s,ball.x,ball.z).x>0?1:-1;b.hurt=min(400,(b.hurt||0)+ball.dmg);b.mend=w.time+mended;if(s.port)return
  if(!b.wheel&&b.hurt>=wheelGone){b.wheel=b.mend;b.until=max(b.until||0,b.wheel);say(world,id,'wheel',{by:p.id});tell(world,p,'Her paddle wheel is matchwood  ·  The '+s.ship.name+' is not going anywhere','success')}
@@ -284,6 +299,7 @@ export function putOff(world,p){
 }
 export function steamAction(world,p,a){
  const d=deckOf(p),{w}=world
+ if(w.province.damageAtSea?.['s'+a.id]?.sunk!=null)return tell(world,p,'That steamer has sunk.')
  if(a.op==='board')return board(world,p,a)
  if(a.op==='hail')return hail(world,p,a)
  if(!d||p.hp<=0)return
@@ -317,6 +333,7 @@ export function tickSteamers(world){
   if(!shipOf.has(d.id)){delete p.travel.deck;continue}
   const s=place(world,p);p.district=''
   if(p.ship?.tow){if(p.ship.tow!==d.id)loose(p.ship);else{const at=toWorld(s,side(p.ship),6);Object.assign(p.ship,{x:at.x,z:at.z,yaw:s.yaw,speed:0,active:true,anchor:true})}}
+  if(!s.port&&p.ship?.active&&!p.ship.tow)fetch(world,p,s)
   drawn(world,p,now)
   // Freight is put off at the first town.
   if(p.line?.stow&&s.port&&s.at>7&&s.left>4){p.line.stow=false;ashore(world,p,s);send(world,p,{steam:{id:d.id,op:'ashore',port:s.port}});tell(world,p,'The purser sees you down the plank himself')}
@@ -328,6 +345,7 @@ export function tickSteamers(world){
  }
  for(const p of world.active.values())if(p.asked&&!p.travel?.aboard)delete p.asked
  for(const id in all){
+  if(land.damageAtSea?.['s'+id]?.sunk!=null){lower(world,id);delete all[id];continue}
   const b=all[id],riders=[...world.active.values()].filter(p=>p.travel?.deck?.id===id)
   if(b.found&&now>=b.found.at){
    const p=world.active.get(b.found.by);delete b.found;const L=p&&(p.line??={});if(L){L.barred=now+DAY;wanted(world,p,2,'steamer')}

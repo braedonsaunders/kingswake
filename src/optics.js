@@ -1,5 +1,6 @@
 import * as T from 'three'
 import {echoUniforms,lightUniforms} from './light.js'
+import {lampSight} from './flames.js'
 import {sway,swayed} from '../shared/fog.js'
 
 // Depth values below this belong to the player's own hands. They are drawn
@@ -534,7 +535,8 @@ export function optics(renderer,camera,weather,quality){
    }
    float light=exp(sum/n);
    float want=clamp(pow(.215/light,.52),.74,2.3);
-   want=mix(min(want,1.3),want,kwDay);
+   // By night it hardly moves: a lit wall must not go darker for walking up to it.
+   want=mix(clamp(want,.92,1.2),want,kwDay);
    // When the day is put out on purpose the eye does not go looking for it.
    want=mix(want,mix(1.2,.86,kwDay),dusk);
    float was=texture2D(meter,vec2(.5)).r;
@@ -699,6 +701,7 @@ export function optics(renderer,camera,weather,quality){
  }
  // Water traces last frame's picture for its reflections.
  for(const [name,value]of Object.entries(echoUniforms()))weather[name]??=value
+ lampSight(weather,camera.position)
 
  const develop=(scene,scale=1,dt=.016,hold=null)=>{
   renderer.getDrawingBufferSize(size)

@@ -93,9 +93,10 @@ export function trunkMaterial(map,clock,reach,leaves=false){
     .replace('#include <worldpos_vertex>',T.ShaderChunk.worldpos_vertex
      .replace('worldPosition = instanceMatrix * worldPosition;', '$&\nworldPosition.xyz+=bend;'))
    // Sun gets through a wood in flecks. A gap has to line up through every
-   // layer of leaves, so it is cut along the sun's own ray, in the plane the
-   // shadow is drawn in, and lies still while you walk.
-   if(m===depth&&leaves)shader.vertexShader='varying vec2 ray;\n'+shader.vertexShader.replace('mvPosition.xyz+=bend;','mvPosition.xyz+=bend;\nray=(viewMatrix*vec4(mvPosition.xyz,0.)).xy;')
+   // layer of leaves, so it is cut along the sun's own ray. It is told by where
+   // that ray comes down at the foot of the tree: ground that keeps its place
+   // while the sun goes round, however far from the middle of the map it lies.
+   if(m===depth&&leaves)shader.vertexShader='varying vec2 ray;\n'+shader.vertexShader.replace('mvPosition.xyz+=bend;','mvPosition.xyz+=bend;\nvec3 toSun=vec3(viewMatrix[0].z,viewMatrix[1].z,viewMatrix[2].z);\nray=mvPosition.xz-bend.xz-toSun.xz/max(toSun.y,.2)*(mvPosition.y-bend.y-root.y);')
    shader.fragmentShader=varying+stipple+shader.fragmentShader.replace('#include <alphatest_fragment>',`
     #include <alphatest_fragment>
     if(thinning>0.&&stipple(gl_FragCoord.xy,seed)<thinning)discard;`)

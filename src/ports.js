@@ -153,8 +153,8 @@ function settlement(scene,chart,port,quality){
 
 export function makePorts(scene,chart,quality='balanced'){
  const sites=new Map(),{palette,clock}=pigments()
- // Keep a constant light count. The nearest lantern illuminates the
- // visitor and its surroundings, even on a moonless landing.
+ // Keep a constant light count. The street's lanterns are on the lamp map, the
+ // same from any distance. This one is the inn's fire by day, when that is out.
  const lamp=new T.PointLight(0xffab5c,0,12)
  lamp.name='Lantern pool'
  scene.add(lamp)
@@ -275,10 +275,11 @@ export function makePorts(scene,chart,quality='balanced'){
     site.shadow??=softShadows(site.root,d,count+100)
     site.shadow.update(site.bustle?[...people,...site.bustle.feet(eye)]:people)
     for(const fire of site.lamps){
+     if(fire.type!=='hearth')continue
      const range=hypot(eye.x-fire.x,eye.z-fire.z)
      if(range<lightRange){
       lightRange=range
-      lightTarget={...d.world(fire.x,fire.z),y:fire.y+(fire.standard?3.26:fire.type==='lamp'?2.5:2),inn:fire.type==='hearth'}
+      lightTarget={...d.world(fire.x,fire.z),y:fire.y+2}
      }
     }
    }else{
@@ -291,7 +292,7 @@ export function makePorts(scene,chart,quality='balanced'){
   throng.update(dt,camera,t)
   if(lightTarget){
    lamp.position.set(lightTarget.x,lightTarget.y,lightTarget.z)
-   lamp.intensity=(1-T.MathUtils.smoothstep(lightRange,7,14))*(lightTarget.inn?5:1+(1-day.value)*7)*(1+.09*sin(11*t)+.03*cos(22*t))
+   lamp.intensity=(1-T.MathUtils.smoothstep(lightRange,7,14))*5*(1-(g.lamps?.dark||0))*(1+.09*sin(11*t)+.03*cos(22*t))
   }else lamp.intensity=0
   jobs.sort((a,b)=>a.priority-b.priority)
   for(const {w} of jobs){

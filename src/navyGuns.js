@@ -100,6 +100,8 @@ export function gunsight(scene,chart,wave){
    }
    return done
   },
+  // Nobody is laying a gun, so nothing is drawn of where it would fall.
+  hide(){group.visible=false},
   dispose(){scene.remove(group);g.dispose();plate.dispose();lines.material.dispose();marks.material.dispose()}
  }
  return out

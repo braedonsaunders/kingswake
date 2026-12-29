@@ -30,29 +30,6 @@ function farMaterial(){
  }
  m.customProgramCacheKey=()=>'far boats';return m
 }
-// Her wake, laid on the lake but never swallowed by it.
-function wakes(u){
- const g=new T.PlaneGeometry(1,1,1,1).rotateX(-PI/2).translate(0,0,.5),m=new T.ShaderMaterial({name:'Boat wakes',transparent:true,depthWrite:false,uniforms:{time:u.time,day:u.day,density:{value:0},haze:{value:new T.Color()}},
-  vertexShader:`attribute vec4 way;varying vec2 q;varying vec4 k;varying float far;void main(){q=vec2(position.x*2.,position.z);k=way;vec4 e=modelViewMatrix*instanceMatrix*vec4(position,1.);far=-e.z;float L=length(e.xyz);e.xyz*=1.-min(1.8,.012*L)/max(1.,L);gl_Position=projectionMatrix*e;}`,
-  fragmentShader:`uniform float time,day,density;varying vec2 q;varying vec4 k;varying float far;
-   float h(vec2 p){p=fract(p*vec2(.1031,.1130));p+=dot(p,p.yx+33.33);return fract((p.x+p.y)*p.x);}
-   float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+1.),f.x),f.y);}
-   void main(){
-    // k: half width of the sheet, its length, half her beam, how fast.
-    vec2 p=vec2(q.x*k.x,q.y*k.y);float a=q.y,x=abs(p.x);
-    float grain=n(p*vec2(1.6,.7)+vec2(k.z*7.,-time*.35))*.5+n(p*vec2(3.7,2.1)-time*.2)*.3+n(p*vec2(11.,7.3)+vec2(0.,time*.3))*.2;
-    float arm=k.z*.95+p.y*.23,w=.16+.05*p.y;
-    float v=exp(-pow((x-arm)/w,2.))*(1.-smoothstep(.1,1.,a))*smoothstep(0.,.03,a);
-    float mid=(1.-smoothstep(k.z*.2,k.z*.85+p.y*.05,x))*pow(1.-a,1.7)*smoothstep(0.,.07,a);
-    float foam=smoothstep(.4,.82,grain+.22*v)*v+mid*smoothstep(.5,.8,grain+.1)*.8;
-    float alpha=clamp(foam*k.w,0.,.85)*exp(-pow(density*far,2.));
-    if(alpha<.004)discard;
-    gl_FragColor=vec4(mix(vec3(.05,.07,.1),vec3(.86,.93,.95),.12+.88*day),alpha);
-    #include <tonemapping_fragment>
-    #include <colorspace_fragment>
-   }`})
- const mesh=new T.InstancedMesh(g,m,cap);mesh.geometry.setAttribute('way',new T.InstancedBufferAttribute(new Float32Array(cap*4),4).setUsage(T.DynamicDrawUsage));mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);mesh.frustumCulled=false;mesh.renderOrder=-8;mesh.name='Boat wakes';return mesh
-}
 // A lamp a mile off is a point with a glow round it, and under it a broken
 // yellow road across the water towards whoever is looking.
 function lanterns(u){
@@ -79,7 +56,7 @@ function lanterns(u){
 export function makeTraffic(scene,chart,g,throng,quality,u){
  const low=quality==='low',high=quality==='high',reach=low?1500:high?3000:2300,fine=low?90:high?190:140,folk=low?12:high?46:30,close=low?3:high?9:6
  const root=new T.Group();root.name='Traffic';scene.add(root)
- const cloths=new Map(),far=new Map(),stuff=farMaterial(),wake=wakes(u),lamps=lanterns(u),live=new Map();root.add(wake,lamps.mesh)
+ const cloths=new Map(),far=new Map(),stuff=farMaterial(),lamps=lanterns(u),live=new Map();root.add(lamps.mesh)
  const tinted=i=>{let m=cloths.get(i);if(!m){const c=model('yawl',0).root.children.find(o=>o.userData.canvas).material;m=c.clone();m.defines={...c.defines};m.onBeforeCompile=c.onBeforeCompile;m.customProgramCacheKey=c.customProgramCacheKey;m.color.multiply(dyes[i]);cloths.set(i,m)}return m}
  // The oars and paddles that are really in somebody's hands.
  const shaft=(L,o,flip)=>{const b=new Mason();oar(b,[0,0,0],[0,0,L],o);return b.batches.oak.geometry()}
@@ -168,7 +145,7 @@ export function makeTraffic(scene,chart,g,throng,quality,u){
   for(const q of g.steamers?.list||[])if(q.d<2600)hulls.push({x:q.at.x,z:q.at.z,yaw:q.at.yaw+(q.at.way<0?Math.PI:0),speed:abs(q.at.speed||0),length:47,beam:15})
   if(hulls.length>1)knot();else knots.length=0
   for(const m of far.values())m.count=0
-  let nw=0,nl=0;const near=[],way=wake.geometry.attributes.way
+  let nl=0;const near=[]
   for(const o of list){
    const l=of(o);l.seen=t;whereAt(o,time,l.s);const s=l.s,c=craft[o.k]
    if(o.line){o.line.leg_=s.leg;const v=laden(o);if(v!==l.variant){l.variant=v;if(l.rig)strip(l)}}
@@ -186,10 +163,9 @@ export function makeTraffic(scene,chart,g,throng,quality,u){
     if(l.d<R){ball.center.set(l.x,3,l.z);ball.radius=c.L*.9;if(frustum.intersectsSphere(ball)){
      const m=crowdOf(o.k);if(m.count<64){E.set(0,-l.yaw,.03*sin(t*.9+l.lift)+(o.v>3?.05*s.way:0),'YXZ');M.makeRotationFromEuler(E);const k=1+.55*smooth(l.d,350,1700);M.scale(Q.set(k,k,k));M.setPosition(l.x,.04*sin(t*1.3+l.lift),l.z);m.setMatrixAt(m.count,M);m.geometry.attributes.dye.setXYZ(m.count++,l.dye.r,l.dye.g,l.dye.b)}}}
    }
-   const w=smooth(l.v,.7,4.4);if(w>.04&&nw<cap&&l.d<R*.8){const len=c.L*1.1+l.v*8.5,wide=c.B*.5+len*.29+1;M.compose(P.set(l.x-sin(l.yaw)*c.L*.4,0,l.z+cos(l.yaw)*c.L*.4),quat.setFromAxisAngle(up.set(0,1,0),-l.yaw),Q.set(wide*2,1,len));wake.setMatrixAt(nw,M);way.setXYZW(nw++,wide,len,c.B*.5,w*(l.d<fine?.8:1))}
+   if(l.v>.3&&l.d<980){l.now=time;g.trails?.pass('t'+o.id,l.x,l.z,l.yaw,l.v,c.L,c.B,{past:l.past??=(age,out)=>{whereAt(o,l.now-age,out);out.x+=l.ox;out.z+=l.oz}})}
    if(dark>.01&&nl<cap&&(o.seed%5||s.stop||!o.sails)){const h=l.rig?.proto.lamp||[0,o.k==='trader'?4.2:o.k==='canoe'?1.1:1.9,c.L*.4],q=cos(l.yaw),e=sin(l.yaw);for(let i=0;i<2;i++)lamps.site.setXYZW(nl*2+i,l.x+q*h[0]-e*h[2],h[1]+.05,l.z+e*h[0]+q*h[2],(o.seed%97)/97);nl++}
   }
-  wake.count=nw;wake.visible=nw>0;if(nw){wake.instanceMatrix.needsUpdate=true;way.needsUpdate=true}wake.material.uniforms.density.value=fogged
   lamps.mesh.geometry.instanceCount=nl*2;lamps.mesh.visible=nl>0;if(nl)lamps.site.needsUpdate=true;lamps.material.uniforms.power.value=dark;lamps.material.uniforms.density.value=fogged
   for(const m of far.values()){m.visible=m.count>0;if(m.count){m.instanceMatrix.needsUpdate=true;m.geometry.attributes.dye.needsUpdate=true}}
   close_(near,dt,camera,t,time,day);ferries.update(dt,camera,time,live,root)
@@ -247,8 +223,6 @@ export function makeTraffic(scene,chart,g,throng,quality,u){
   else{there(hands[0],A);there(hands[1],B);A.add(B).multiplyScalar(.5);B.set(...w.pin).applyMatrix4(r.matrixWorld);lay(held.sweep,A,B,6.4)}
  }
  const api={update:draw,near:[],live,list,root,hail:null,ferries,
-  // The moving boats close by, for whatever paints the wakes.
-  wakes(x,z){return api.near.filter(l=>l.v>.3&&hypot(l.x-x,l.z-z)<200).slice(0,5).map(l=>({id:'t'+l.o.id,boat:true,x:l.x,z:l.z,yaw:l.yaw,speed:l.v*1.3,length:craft[l.o.k].L,beam:craft[l.o.k].B}))},
   find(kind,x,z,time){const all=around(chart,time,x,z,6000,[]);let best=null,d=1e9;for(const o of all)if(o.k===kind){const s=whereAt(o,time),r=hypot(s.x-x,s.z-z);if(r<d){d=r;best={o,s}}}return best}
  }
  return api

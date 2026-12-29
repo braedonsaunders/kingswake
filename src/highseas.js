@@ -4,7 +4,8 @@ import * as T from 'three'
 import {waveCount,waveTrain,excavations} from './highseasFields.js'
 import {weather,weatherGLSL} from './highseasSky.js'
 import {floodMask} from './flood.js'
-import {fleetWake,fleetGLSL} from './highseasFleet.js'
+import {strikes,strikesGLSL} from './highseasFleet.js'
+import {makeTrails,trailsGLSL} from './trails.js'
 import {harbour,harbourGLSL} from './highseasHarbour.js'
 import {spray,lakeSteam} from './highseasSpray.js'
 import {openShoals} from './submerged.js'
@@ -40,7 +41,7 @@ function surfaceGrid(quality){
  return mesh
 }
 
-const shared=fleetGLSL+`
+const shared=strikesGLSL+trailsGLSL+`
  #include <common>
  uniform float time,drive,energy;
  uniform vec2 wind,size,pattern,driftUV,gustDrift;
@@ -274,7 +275,7 @@ const fragment=shared+weatherGLSL+harbourGLSL+rigGLSL+echoGLSL+foamGLSL+chuteGLS
   vec4 eddy=texture2D(turbulence,uv/32.+time*vec2(-.00390625,.0078125));
   vec2 twist=(eddy.gb-.5)*1.87+(cells.rg-.5)*.82;
   vec2 trail=washAt(p+twist);
-  vec2 fleet=fleetAt(p+twist);
+  vec4 fleet=trailsAt(p+twist*.3);
   vec2 blast=cannonWash(p+.19*twist);
   trail.r=max(trail.r,fleet.r);
   float fetch=smoothstep(.0,3.8,depth);
@@ -298,6 +299,7 @@ const fragment=shared+weatherGLSL+harbourGLSL+rigGLSL+echoGLSL+foamGLSL+chuteGLS
   float obstacle=min(hull,(.757-quayMask.r)*1.154);
   float contact=1.-smoothstep(-.04,.76,obstacle);
   float flicker=sin(17.*obstacle-PI2*(163./256.)*time+cells.g*2.);
+  slope-=fleet.yz*(1.-smoothstep(500.,1200.,r));
   slope+=(.44*blow+.13*contact)*(cells.gb-.5);
   slope+=vec2(-ship.w,ship.z)*sign(local.x)*(.45*bow.y*bow.x+.067*contact*flicker);
   // At grazing incidence a back-facing facet reflects the adjacent
@@ -390,7 +392,7 @@ const fragment=shared+weatherGLSL+harbourGLSL+rigGLSL+echoGLSL+foamGLSL+chuteGLS
   colour+=radiance*glitter;
   colour*=1.-.54*contact;
   colour*=1.-.56*quayMask.g;
-  colour*=1.-.78*fleet.g;
+  colour*=1.-.78*min(1.,fleet.a);
   float lamp=lampLight(vec3(reflectedDir.x,reflected.y,reflectedDir.y),-local-vec2(.0,size.x),size.y*1.24);
   colour+=vec3(.92,.37,.067)*lamp*(1.-day)*(.61+.61*cells.g);
 
@@ -512,7 +514,7 @@ export function highSeas(scene,chart,quality='balanced',renderer){
  const banks=floodMask(chart,u)
  const cuts=excavations(chart,u)
  const landing=harbour(scene,chart,u,quality)
- const ships=fleetWake(quality,u)
+ const hits=strikes(u),trails=makeTrails(renderer,quality,u)
  const trail=sternWake(quality,u)
  const drops=spray(scene,u,quality,field.wave)
  const mist=lakeSteam(scene,u,quality)
@@ -551,11 +553,13 @@ export function highSeas(scene,chart,quality='balanced',renderer){
   u.calm.value=still_(camera.position)
   cuts(camera)
   landing(camera)
-  ships(t,camera,g,helm)
+  hits(t,camera,g,helm)
+  if(!helm.ashore&&!helm.yard)for(const q of (helm.ships||[]).slice(1))trails.pass('s'+q.id,q.x,q.z,q.yaw,q.speed,q.length,q.beam)
+  trails.update(t,camera.position)
   // The shipyard supplies the live draft. Ashore only the saved,
   // moored ship is present.
   trail(t,camera,helm,helm.ashore?g.p?.ship:helm.vessel??g.p?.ship)
   drops(dt,camera,helm)
  }
- return {uniforms:u,update,wave:field.wave,cast:sky.cast}
+ return {uniforms:u,update,trails,wave:field.wave,cast:sky.cast}
 }

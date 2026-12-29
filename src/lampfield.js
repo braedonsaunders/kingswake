@@ -16,15 +16,15 @@ const soft=1.3,levels=[{cell:.5,row:0,walls:true},{cell:2,row:N,walls:false}]
 export const strength=halo=>min(150,3.3*halo*halo)
 export function makeLampfield(g){
  const field=levels.map(()=>new Float32Array(N*N*4)),shut=new Uint8Array(N*N),out=lampMap.image.data
- let off=false,took=0,runs=0,centre=null,job=null,known=[],next=0,ready=false,first=true
+ let dusk=0,off=false,took=0,runs=0,centre=null,job=null,known=[],next=0,ready=false,first=true
  const seen=new WeakMap(),v=new T.Vector3()
  // Every light standing still within reach of the eye, in world metres.
  function gather(ex,ez,reach){
   const list=[]
   for(const m of fires()){
    if(!m.geometry?.attributes?.site)continue
-   let root=m,on=m.visible;while(root.parent){root=root.parent;if(!root.visible)on=false}
-   if(!root.isScene||!on||root!==g.scenery)continue
+   let root=m,on=m.visible,afloat=false;while(root.parent){root=root.parent;if(!root.visible)on=false;if(root.userData.adrift)afloat=true}
+   if(!root.isScene||!on||afloat||root!==g.scenery)continue
    const {array:s}=m.geometry.attributes.site,{array:h}=m.geometry.attributes.habit,e=m.matrixWorld.elements
    // A lamp on a boat goes about. Those are not for a map that is drawn once.
    const was=seen.get(m)||[e[12],e[14],0];seen.set(m,was)
@@ -120,10 +120,15 @@ export function makeLampfield(g){
   // A light that goes about: a watchman's lantern, a lamp on a boat.
   // day: how much of it is still worth having under a roof at noon.
   move(x,y,z,I,day=0){going.push({x,y,z,I,day})},
-  set off(v){off=v},get ready(){return ready},info:()=>({centre,n:known.length,busy:!!job,took,runs}),
+  set off(v){off=v},get ready(){return ready},
+  // How much the map shines just now, and whether a flame standing here is on it.
+  // A lamp that is needs no light of its own: it would brighten as one came near.
+  get dark(){return off||!ready?0:dusk},
+  lit(x,y,z){for(const l of known)if(abs(l.x-x)<2.6&&abs(l.z-z)<2.6&&abs(l.y-y)<3)return true;return false},
+info:()=>({centre,n:known.length,busy:!!job,took,runs}),
   update(eye,day,indoors){
    if(off)return setLamps()
-   const dark=min(1,max(0,1-day))**1.6,want=dark>.004||indoors
+   const dark=dusk=min(1,max(0,1-day))**1.6,want=dark>.004||indoors
    if(going.length>movers)going.sort((a,b)=>hypot(a.x-eye.x,a.z-eye.z)-hypot(b.x-eye.x,b.z-eye.z))
    for(let i=0;i<movers;i++){const q=going[i];setMover(i,q?.x||0,q?.y||0,q?.z||0,q?q.I*max(dark,q.day||0):0)}
    setLamps(ready?centre.x:1e6,ready?centre.z:1e6,ready?dark:0,min(going.length,movers));going.length=0

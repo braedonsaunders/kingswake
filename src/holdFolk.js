@@ -275,7 +275,7 @@ export function makeHolds(scene,chart,g,throng,quality='balanced'){
   }
   indoors.sweep()
   for(const id of live.keys())if(!holds.some(h=>h.id===id))drop(id)
-  if(light){const k=(1-T.MathUtils.smoothstep(best,8,15))*(1-.93*(g.day??1))*light[3];lamp.position.set(light[0],(light[2]<2.2&&light[3]>1.2?chart.height(light[0],light[1])+1.15:light[2]),light[1]);lamp.intensity=k*46*(1+.07*sin(11*t)+.04*cos(23*t))}else lamp.intensity=0
+  if(light){const y=light[2]<2.2&&light[3]>1.2?chart.height(light[0],light[1])+1.15:light[2],k=(1-T.MathUtils.smoothstep(best,8,15))*(1-.93*(g.day??1))*light[3]*(g.lamps?.lit(light[0],y,light[1])?1-g.lamps.dark:1);lamp.position.set(light[0],y,light[1]);lamp.intensity=k*46*(1+.07*sin(11*t)+.04*cos(23*t))}else lamp.intensity=0
   tick++
  }
  function drop(id){const l=live.get(id);if(!l)return;live.delete(id);indoors.drop(l.builds);for(const f of l.folk.values())f.who.leave();if(l.boat){for(const w of l.boat.crew)w.who.leave();l.boat.root.removeFromParent();dispose(l.boat.root)}clear(l.piles);clear(l.sign);clear(l.gifts);for(const c of l.crops.values())clear(c.root);l.smoke?.removeFromParent();l.smoke?.geometry?.dispose()}

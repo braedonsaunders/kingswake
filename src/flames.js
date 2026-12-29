@@ -8,21 +8,42 @@ import {lightUniforms} from './light.js'
 // behind it. The shader animates everything from the shared clock.
 const kinds={cresset:-1,flame:0,wick:1,spark:2,smoke:3,halo:4}
 let material
+// Whether a lamp can be seen from here at all, asked of the last picture's
+// depth. Its glow hangs in the air as a flat sheet: a floor or a wall in front
+// of the lamp hides all of it, and one beside it never cuts it across.
+const sight={echoDepth:{value:null},echoFrom:{value:new T.Matrix4()},echoClip:{value:new T.Vector2(.1,1)},echoReady:{value:0},eyeNow:{value:new T.Vector3(1e9,0,0)}}
+export function lampSight(u,eye){
+ for(const k of ['echoDepth','echoFrom','echoClip','echoReady'])sight[k]=u[k]
+ sight.eyeNow.value=eye;if(material)Object.assign(material.uniforms,sight)
+}
 function substance(){
  if(material)return material
  const kw=lightUniforms()
  material=new T.ShaderMaterial({
   name:'Fire and smoke',
-  uniforms:{kw:kw.kw,kwGrain:kw.kwGrain,sheet:{value:plate('flame')}},
+  uniforms:{kw:kw.kw,kwGrain:kw.kwGrain,sheet:{value:plate('flame')},...sight},
   transparent:true,depthWrite:false,side:T.DoubleSide,
   blending:T.CustomBlending,blendEquation:T.AddEquation,blendSrc:T.OneFactor,blendDst:T.OneMinusSrcAlphaFactor,
   vertexShader:`
    attribute vec4 site;
    attribute vec4 habit;
    uniform vec4 kw[6];
+   uniform highp sampler2D echoDepth;uniform mat4 echoFrom;uniform vec2 echoClip;uniform float echoReady;uniform vec3 eyeNow;
    varying vec2 st;
    varying vec4 look;
    varying vec3 dye;
+   float seenFrom(vec3 p){
+    if(echoReady<.5||distance(cameraPosition,eyeNow)>.02)return 1.;
+    vec4 a=echoFrom*vec4(p-cameraPosition,1.);if(a.w<.3)return 1.;
+    vec2 at=a.xy/a.w*.5+.5;float n=0.,r=.085/a.w;
+    for(int i=0;i<8;i++){
+     float k=float(i)*2.4,s=sqrt((float(i)+.5)/8.)*r;vec2 uv=at+vec2(cos(k)*.6,sin(k))*s;
+     if(uv.x<.002||uv.y<.002||uv.x>.998||uv.y>.998){n+=1.;continue;}
+     float z=textureLod(echoDepth,uv,0.).r,d=z<.02?1e5:echoClip.x*echoClip.y/(echoClip.y-z*(echoClip.y-echoClip.x));
+     n+=step(a.w-.42-.004*a.w,d);
+    }
+    return smoothstep(0.,.8,n/8.);
+   }
    void main(){
     float kind=habit.x,seed=habit.y,u=habit.z,t=kw[3].w+seed*17.3;
     vec3 p=site.xyz;
@@ -67,6 +88,11 @@ function substance(){
       q=mat2(cos(r),sin(r),-sin(r),cos(r))*q;
      }else w*=.97+.035*sin(t*8.3)+.03*sin(t*13.1);
      mv.xy+=q*w;
+     if(kind>3.5){fade*=seenFrom((modelMatrix*vec4(p,1.)).xyz);
+      // Nobody sees the glow they are standing in: it is round a lamp further off.
+      fade*=smoothstep(.35*w,1.5*w+.8,away);
+      mv.xyz*=1.-min(.45*w,away*.4)/max(away,.01);
+     }
      fade*=1.-smoothstep(116.,395.,away);
     }
     gl_Position=projectionMatrix*mv;

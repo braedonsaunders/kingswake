@@ -17,7 +17,7 @@ export const stacks=[[-1.35,-5.55],[1.35,-5.55]],stackR=.66
 // foot, head: [z, y]; x0, x1 how wide.
 export const stairs=[
  {x0:-.62,x1:.62,foot:-15.9,head:-12.2,y0:sheer(-15.9),y1:Y1},
- {x0:-.62,x1:.62,foot:20.7,head:17,y0:sheer(20.7),y1:Y1},
+ {x0:-.62,x1:.62,foot:19.5,head:17,y0:sheer(19.5),y1:Y1},
  {x0:-3.95,x1:-2.95,foot:16.5,head:12.7,y0:Y1,y1:Y2}
 ]
 export const tables=[[1.85,3.1,9.5],[-1.85,3.1,9.5]] // x, from z, to z
@@ -111,6 +111,8 @@ export function overside(q,dx,dz){
  for(let d=.3;d<=1.3;d+=.2){const x=q.x+dx/l*d,z=q.z+dz/l*d;if(level.some(([a,b,c,e])=>x>a&&x<b&&z>c&&z<e))return false;if(!floors(x,z,0).length&&(abs(x)>half(z)||abs(z)>21.5))return true}
  return false
 }
+// One's own ship, on a line, lies off this part of the rail.
+export const overOwn=q=>q.x<0&&q.z>-14&&q.z<17
 export const toWorld=(s,x,z)=>({x:s.x+x*cos(s.yaw)-z*sin(s.yaw),z:s.z+x*sin(s.yaw)+z*cos(s.yaw)})
 export const toShip=(s,x,z)=>{const u=x-s.x,v=z-s.z;return {x:u*cos(s.yaw)+v*sin(s.yaw),z:v*cos(s.yaw)-u*sin(s.yaw)}}
 // Where people come aboard, and where the engine-room bell, the captain and the box are.

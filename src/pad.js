@@ -42,11 +42,12 @@ function sample(){
   if(!on&&b[i]){lastHeld[i]=now-since[i];if(!spent[i]&&!stale[i])tapped[i]=now;stale[i]=false}
   b[i]=on
  }
+ const w=pad.map.wheel,k=b[w]&&!stale[w]&&!spent[w]?min(1,(now-since[w])/holdFor):0;if(k!==ring){ring=k;document.documentElement.style.setProperty('--held',k.toFixed(2))}
  pad.L=stick(a[0],a[1],1.25);pad.R=stick(a[2],a[3],1.75)
  return busy
 }
 const id=k=>typeof k==='number'?k:pad.map[k]
-let quake={until:0,s:0},listeners=[],context=()=>'foot',lastContext=''
+let ring=0,quake={until:0,s:0},listeners=[],context=()=>'foot',lastContext=''
 export const pad={
  on:false,pressed:false,L:{x:0,y:0,d:0},R:{x:0,y:0,d:0},map:layout,
  get live(){return !!device},
@@ -55,7 +56,7 @@ export const pad={
  down:k=>b[id(k)]&&!stale[id(k)],value:k=>stale[id(k)]?0:value[id(k)],
  // Gone down just now, and nobody has answered it yet.
  hit(k){const i=id(k);if(stale[i]||spent[i]||now-since[i]>260)return false;spent[i]=true;return true},
- tap(k,longest=230){const i=id(k);if(now-tapped[i]>260)return false;tapped[i]=-1e9;return lastHeld[i]<longest},
+ tap(k,longest=holdFor){const i=id(k);if(now-tapped[i]>260)return false;tapped[i]=-1e9;return lastHeld[i]<longest},
  held:k=>{const i=id(k);return b[i]&&!stale[i]&&!spent[i]?now-since[i]:0},
  take(k){spent[id(k)]=true},
  // Which of the sixteen went down, for the page where they are chosen.
@@ -90,6 +91,8 @@ function swap(on){
 // --- which button stands for which key
 // Keys with no button of their own are on the wheel.
 const W='Wheel'
+// How long a button is held before it means more than a tap.
+export const holdFor=250
 const keys={
  foot:{E:'X',Space:'A',Shift:'L3',V:'B',T:'R3',J:'View',M:'Left',B:'Down',I:'Right',Q:'Up',0:'Y',P:'Left',X:'RT',A:'LS',D:'LS',Y:'Y',Esc:'Menu',N:W,L:W,C:W,K:W,O:W,U:W,G:W,H:W,R:'Up','[':'Left',']':'Right'},
  helm:{Space:'A',B:'B',F:'X',E:'RB',Q:'LB',X:'RT',G:'LT',RMB:'LT',Click:'RT',L:'View',V:W,T:'R3',W:'LS',S:'LS',M:'Left',R:'Right',P:W,Shift:'L3',Tab:W,C:W,J:'View',Z:W,H:W,N:W,Y:'Y',U:W,Esc:'Menu',A:'LS',D:'LS'},
@@ -107,13 +110,14 @@ export function glyph(n){
  if(arms[n])return `<svg viewBox="0 0 24 24"><path class="q" d="M9 2.4h6V9h6.6v6H15v6.6H9V15H2.4V9H9z"/><path class="z" d="${arms[n]}"/></svg>`
  if(n==='Pad')return '<svg viewBox="0 0 24 24"><path class="q" d="M9 2.4h6V9h6.6v6H15v6.6H9V15H2.4V9H9z"/></svg>'
  // What an Xbox pad calls its sticks when they are pushed in, and what has to be held.
- if(n===W)return '<i>Hold</i> Y'
+ // The ring round it fills for as long as it is held down.
+ if(n===W)return 'Y'
  if(n==='L3'||n==='R3')return '<i>Press</i> '+n[0]+'S'
  if(n==='View')return '<svg viewBox="0 0 24 24"><circle class="q" cx="12" cy="12" r="10"/><path class="l" d="M7.4 7.4h6.4v5.6H7.4zM10.4 13v3.4h6.4v-5.6h-3"/></svg>'
  if(n==='Menu')return '<svg viewBox="0 0 24 24"><circle class="q" cx="12" cy="12" r="10"/><path class="l" d="M7.4 8.4h9.2M7.4 12h9.2M7.4 15.6h9.2"/></svg>'
  return n
 }
-const kind=n=>n===W?'pb-y pb-w':/^[LR]3$/.test(n)?'pb-t pb-w':/^[ABXY]$/.test(n)?'pb-'+n.toLowerCase():arms[n]||['View','Menu','Pad'].includes(n)?'pb-i':/^[LR][3S]$/.test(n)?'pb-s':'pb-t'
+const kind=n=>n===W?'pb-y pb-ring':/^[LR]3$/.test(n)?'pb-t pb-w':/^[ABXY]$/.test(n)?'pb-'+n.toLowerCase():arms[n]||['View','Menu','Pad'].includes(n)?'pb-i':/^[LR][3S]$/.test(n)?'pb-s':'pb-t'
 export const cap=n=>`<kbd class="pb ${kind(n)}" data-pad="${n}">${glyph(n)}</kbd>`
 function label(el){
  if(el.dataset.pad)return

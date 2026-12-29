@@ -3,42 +3,16 @@ import * as T from 'three'
 import {ships,steamAt,lagOf,stopped,hull,line,wheelGone} from '../shared/steamers.js'
 import {windAt,apparentWind} from '../shared/navy.js'
 import {Y0,Y1,Y2,stacks,saloon,office,main,plank,aboard,toWorld,toShip} from '../shared/steamDeck.js'
-import {steamship,assemble,nameplate,glows,BEAM,ensign,truck} from './steamship.js'
+import {steamship,assemble,nameplate,BEAM,ensign,truck} from './steamship.js'
 import {wheel} from '../shared/steamDeck.js'
 import {carry} from './optics.js'
 import {makeSteamFolk} from './steamFolk.js'
+import {lightDecks} from './deckLamps.js'
 import {timeBoard} from './steamBoard.js'
 
 // The nineteen steamers, wherever the clock has got them to. A few miles off
 // there is a smear of smoke; then a white shape; then paddles, bunting, people.
 const {sin,cos,PI,abs,min,max,hypot,exp,floor}=Math,smooth=T.MathUtils.smoothstep,puffs=132,steamers=5,wounds=70
-// Two beaten roads behind the wheels and the long arms of her wash, bent the
-// way she came.
-const steps=34,wakes=3
-function wash(u){
- const g=new T.BufferGeometry(),n=wakes*(steps+1)*2,p=new T.BufferAttribute(new Float32Array(n*3),3).setUsage(T.DynamicDrawUsage),w=new T.BufferAttribute(new Float32Array(n*4),4).setUsage(T.DynamicDrawUsage),idx=[]
- for(let s=0;s<wakes;s++)for(let i=0;i<steps;i++){const a=(s*(steps+1)+i)*2;idx.push(a,a+2,a+1,a+1,a+2,a+3)}
- g.setAttribute('position',p);g.setAttribute('way',w);g.setIndex(idx)
- const m=new T.ShaderMaterial({name:'Steamer wash',transparent:true,depthWrite:false,side:T.DoubleSide,uniforms:{time:u.time,day:u.day,density:{value:0}},
-  vertexShader:`attribute vec4 way;varying vec4 k;varying float far;void main(){k=way;vec4 e=modelViewMatrix*vec4(position,1.);float L=length(e.xyz);far=L;e.xyz*=1.-min(2.2,.014*L)/max(1.,L);gl_Position=projectionMatrix*e;}`,
-  fragmentShader:`uniform float time,day,density;varying vec4 k;varying float far;
-   float h(vec2 p){p=fract(p*vec2(.1031,.1130));p+=dot(p,p.yx+33.33);return fract((p.x+p.y)*p.x);}
-   float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+1.),f.x),f.y);}
-   void main(){
-    // k: across in metres, how old, how strong, the metre of lake it is on.
-    float x=abs(k.x),a=k.y;vec2 p=vec2(k.x,k.w);
-    float g=n(p*vec2(.9,.45))*.45+n(p*vec2(2.3,1.3)+time*.12)*.33+n(p*vec2(7.,4.6)-time*.2)*.22;
-    float road=exp(-pow((x-6.2-a*3.)/(1.25+a*5.),2.))*pow(1.-a,1.25);
-    float mid=exp(-pow(x/(4.+a*7.),2.))*pow(1.-a,2.2)*.55;
-    float arm=exp(-pow((x-7.-a*46.)/(.7+a*2.6),2.))*(1.-smoothstep(.35,1.,a))*.8;
-    float f=smoothstep(.5,.9,g+.36*road)*road*1.1+smoothstep(.45,.85,g+.2*mid)*mid+smoothstep(.45,.8,g+.2*arm)*arm;
-    float alpha=clamp(f*k.z*smoothstep(0.,.035,a),0.,.86)*exp(-pow(density*far,2.));if(alpha<.004)discard;
-    gl_FragColor=vec4(mix(vec3(.05,.07,.1),vec3(.88,.94,.95),.1+.9*day)*(.82+.24*g),alpha);
-    #include <tonemapping_fragment>
-    #include <colorspace_fragment>
-   }`})
- const mesh=new T.Mesh(g,m);mesh.frustumCulled=false;mesh.renderOrder=-7;mesh.name='Steamer wash';g.setDrawRange(0,0);return {mesh,p,w,m}
-}
 // What goes up the pole when a passenger ship has had enough. It was to hand.
 function tablecloth(){
  const o=new T.Group(),c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d');x.fillStyle='#f3ecdc';x.fillRect(0,0,64,64)
@@ -85,7 +59,7 @@ function colours(colour){
 }
 export function makeSteamships(scene,chart,g,throng,quality,u){
  const low=quality==='low',root=new T.Group();root.name='Steamers';scene.add(root)
- const smoke=reek(u,puffs*steamers+wounds),foam=wash(u);root.add(smoke.mesh,foam.mesh)
+ const smoke=reek(u,puffs*steamers+wounds);root.add(smoke.mesh)
  const list=ships.map(s=>({s,at:{},turn:0,d:1e9,far:null,near:null,rooms:null,shown:false})),past={},v=new T.Vector3()
  const folk=makeSteamFolk(g,throng,quality),times=timeBoard(root,chart,g)
  let kit=null,clock=null,told=false
@@ -107,6 +81,7 @@ export function makeSteamships(scene,chart,g,throng,quality,u){
    o.planks=[-1,1].map(f=>{const p=assemble(kit.plank,c,{shadow:!low});p.position.set(f*(plank.x-.35),Y0+.03,plank.z);p.rotation.set(0,f*PI/2,0,'YXZ');p.rails=assemble(kit.rails,c,{shadow:!low});p.add(p.rails);o.add(p);return p});o.blinds=assemble(kit.blinds,c,{shadow:false});o.add(o.blinds)
    carry(o,8.2,Y2+9,24.5,-1)
   }else{o.add(assemble(kit.rooms,c));o.box=assemble(kit.box,c);o.box.position.set(aboard.box.x-.1,Y0,aboard.box.z);o.box.rotation.y=PI/2;o.lid=assemble(kit.lid,c);o.lid.position.set(-.4,.1,.38);o.box.add(o.lid,assemble(kit.loot,c));o.add(o.box)}
+  o.userData.adrift=true
   const name=new T.Mesh(kit.letters,lead(l));if(k!=='rooms')o.add(name)
   if(k!=='rooms')o.add(o.colours=colours(c))
   root.add(o);return o
@@ -115,9 +90,9 @@ export function makeSteamships(scene,chart,g,throng,quality,u){
  function draw(dt,camera){
   const time=told?clock:now(dt),{x:ex,y:ey,z:ez}=camera.position,reach=low?1700:ey>120?5200:3200
   told=false;kit??=steamship()
-  foam.m.uniforms.density.value=smoke.m.uniforms.density.value=scene.fog?.density||0
+  smoke.m.uniforms.density.value=scene.fog?.density||0
   for(const l of list){steamAt(chart,l.s,time,state(l.s),l.at);l.d=hypot(l.at.x-ex,l.at.z-ez)}
-  const order=list.slice().sort((a,b)=>a.d-b.d),ns_=min(steamers,list.filter(l=>l.d<(low?5000:12000)).length);let ns=0,nw=0,nh=0
+  const order=list.slice().sort((a,b)=>a.d-b.d),ns_=min(steamers,list.filter(l=>l.d<(low?5000:12000)).length);let ns=0,nh=0
   order.forEach((l,i)=>{
    const {at}=l,near=l.d<(l.near?215:190)&&i<2,far=!near&&l.d<reach
    l.turn+=dt*(at.speed||0)/3.35
@@ -168,27 +143,13 @@ export function makeSteamships(scene,chart,g,throng,quality,u){
    }
    if(b?.white>time&&(near||far)){l.cloth??=root.add(tablecloth()).children.at(-1);const p=toWorld(at,-2.7,-10);l.cloth.visible=true;l.cloth.position.set(p.x,Y2,p.z);l.cloth.rotation.y=PI/2-windAt(time).yaw;if(near)l.cloth.wave(time)}
    else if(l.cloth)l.cloth.visible=false
-   if(nw<wakes&&l.d<1700&&(abs(at.speed)>.4||l.wet>.02)){
-    l.wet=T.MathUtils.damp(l.wet??0,min(1,abs(at.speed)/7),.6,dt);const life=26
-    for(let j=0;j<=steps;j++){
-     const a=(j/steps)**1.4,t0=time-a*life;steamAt(chart,l.s,t0,state(l.s),past);const W=9+a*48,o=(nw*(steps+1)+j)*2
-     const back=j?0:3
-     for(const f of [0,1]){const q=toWorld(past,(f?1:-1)*W,back+(past.way>0?1:-1)*0),i=(o+f);foam.p.array[i*3]=q.x;foam.p.array[i*3+1]=.06;foam.p.array[i*3+2]=q.z;foam.w.array[i*4]=(f?1:-1)*W;foam.w.array[i*4+1]=a;foam.w.array[i*4+2]=min(1,abs(past.speed)/6)*(j===steps?0:1);foam.w.array[i*4+3]=(past.gone||0)*(past.way||1)}
-    }
-    nw++
-   }
+   if(abs(at.speed||0)>.3&&l.d<1050){const f=at.way<0?PI:0;l.now=time;g.trails?.pass('p'+l.s.id,at.x,at.z,at.yaw+f,at.speed,47,14.4,{wheels:1,past:l.past??=(age,out)=>{steamAt(chart,l.s,l.now-age,state(l.s),out);if(out.way<0)out.yaw+=PI}})}
   })
   // Her lamps go where she goes, so they are not in anybody's map of the town.
-  const by=order[0];if(by.near?.visible&&by.d<70&&g.lamps){
-   const e=toShip(by.at,ex,ez),in_=abs(e.x)<saloon.x&&e.z>saloon.z0&&e.z<saloon.z1&&ey>Y1&&ey<Y2?'saloon':abs(e.x)<main.x&&e.z>office.z0&&e.z<office.z1&&ey<Y1?'office':abs(e.x)<1.7&&e.z>-9.8&&e.z<-6.8&&ey>Y2?'house':'',fl=1+.03*sin(time*11)
-   const from=(room,n)=>glows.filter(q=>q[4]===room).map(q=>[hypot(q[0]-e.x,(q[1]-ey)*1.4,q[2]-e.z),q]).sort((a,b)=>a[0]-b[0]).slice(0,n)
-   // From outside, the nearest lamp behind the windows counts as well.
-   const best=in_?from(in_,4):[...from('',3),...from(ey<Y1?'office':'saloon',1)]
-   for(const [d,q] of best){const p=toWorld(by.at,q[0],q[2]);g.lamps.move(p.x,q[1],p.z,q[3]*fl,in_?.55:0)}
-  }
+  // They are on a map of her own, and all of them burn whoever is looking.
+  const by=order[0],seen=by&&(by.near?.visible||by.far?.visible);lightDecks(seen?by.at:null,seen?(1-smooth(by.d,250,330))*(1+.025*sin(time*11)):0)
   folk.update(dt,list,time,camera);times.update(ex,ez,time)
   smoke.mesh.geometry.instanceCount=ns*puffs+(nh?wounds:0);smoke.site.needsUpdate=smoke.habit.needsUpdate=true
-  foam.mesh.geometry.setDrawRange(0,nw*steps*6);foam.p.needsUpdate=foam.w.needsUpdate=true
  }
  const rooms=eye=>{
   const out=[];for(const l of list)if(l.rooms?.visible){const a=-l.at.yaw,add=(x,z,w,d,y0,y1)=>{const p=toWorld(l.at,x,z);out.push({x:p.x,z:p.z,a,w,d,y0,y1})};add(0,(saloon.z0+saloon.z1)/2,saloon.x,(saloon.z1-saloon.z0)/2,Y1-.1,Y2-.1);add(0,(office.z0+office.z1)/2,main.x,(office.z1-office.z0)/2,Y0-.1,Y1-.1)}

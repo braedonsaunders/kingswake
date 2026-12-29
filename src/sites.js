@@ -62,14 +62,17 @@ export function makeSites(scene,chart,g,quality){
    entry.moves?.update?.({dt,t:g.clock,g,camera,d,eye,day:g.day??1,night:1-(g.day??1),state:state(),read:id=>state().state[s.id+'.'+id]??s.marks.find(m=>m.id===id)?.start??0,open:k=>!!state().open[s.id+'.'+k],found:k=>state().found[s.id+'.'+k]})
    for(const l of entry.lights){
     const gap=Math.hypot(l.x-eye.x,l.z-eye.z,l.y+s.y-camera.position.y)
-    if(gap<24&&(l.on?.(g)??true))lit.push({l,s,v:(l.power||9)/(gap*gap+9)})
+    if(gap>24||!(l.on?.(g)??true))continue
+    // One on the lamp map shines from there after dark, the same from any distance.
+    const p=markAt(s,l),k=(1-T.MathUtils.smoothstep(gap,12,24))*(g.lamps?.lit(p.x,p.y,p.z)?1-g.lamps.dark:1)
+    if(k>.01)lit.push({l,s,k,v:k*(l.power||9)/(gap*gap+9)})
    }
   }
   first=false
   lit.sort((a,b)=>b.v-a.v);lit.length=Math.min(lit.length,3)
   for(const q of lamps){
    const mine=q.at&&lit.find(o=>o.l===q.at.l)
-   if(mine)lit.splice(lit.indexOf(mine),1)
+   if(mine){lit.splice(lit.indexOf(mine),1);q.at=mine}
    q.keep=!!mine
   }
   for(const q of lamps){
@@ -78,7 +81,7 @@ export function makeSites(scene,chart,g,quality){
    if(!q.at||!q.k){q.l.intensity=0;continue}
    const {s,l}=q.at,p=markAt(s,l),b=g.clock+q.at.l.x
    q.l.position.set(p.x,p.y,p.z);q.l.color.setHex(l.colour||0xffb066)
-   q.l.intensity=q.k*(l.power||9)*(1+.06*Math.sin(b*11)+.03*Math.cos(b*23))
+   q.l.intensity=q.k*q.at.k*(l.power||9)*(1+.06*Math.sin(b*11)+.03*Math.cos(b*23))
   }
  }
  // What the player could put a hand to from here.

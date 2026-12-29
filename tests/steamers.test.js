@@ -95,9 +95,21 @@ test('a passenger without a crown is freight as far as the next town',()=>{
 test('wave and she stops; go over the side and she stops for that too',()=>{
  const g=deck({t:640,sea:true});g.act({type:'steam',op:'hail',id:'augusta'});g.run(20);assert.ok(Math.abs(g.pose().speed)<.01);assert.equal(g.ops()[0],'hove')
  g.close();g.board();g.run(120);assert.ok(g.pose().speed>5,'never got going again')
- const d=g.p.travel.deck;Object.assign(d,{x:-6.4,z:-9,yaw:-PI/2});g.act({type:'steam',op:'leave',how:'over'});assert.ok(g.p.travel.swim&&!g.p.travel.deck);assert.ok(g.p.ship.active&&g.p.ship.anchor&&!g.p.ship.tow)
+ const d=g.p.travel.deck;Object.assign(d,{x:6.4,z:-9,yaw:PI/2});g.act({type:'steam',op:'leave',how:'over'});assert.ok(g.p.travel.swim&&!g.p.travel.deck);assert.ok(g.p.ship.active&&g.p.ship.anchor&&!g.p.ship.tow)
+ const off=Math.hypot(g.p.ship.x-g.p.travel.x,g.p.ship.z-g.p.travel.z);assert.ok(off>8&&off<40,'her own ship lies '+off.toFixed(0)+' m from her')
  g.run(20);assert.ok(Math.abs(g.pose().speed)<.01,'left a passenger in the lake')
  const s=g.pose(),q=toWorld(s,-9,0);Object.assign(g.p.travel,{x:q.x,z:q.z});g.board();assert.equal(g.p.travel.deck?.id,'augusta')
+ assert.equal(g.p.ship.tow,'augusta','her own ship was left behind')
+ g.run(150);const at=g.pose();assert.ok(Math.hypot(g.p.ship.x-at.x,g.p.ship.z-at.z)<20,'she steamed off without it')
+ // Over the side where one's own ship lies is not a way into the water.
+ Object.assign(g.p.travel.deck,{x:-6.4,z:-9,yaw:-PI/2});g.act({type:'steam',op:'leave',how:'over'});assert.equal(g.p.travel,null);assert.ok(g.p.ship.active&&!g.p.ship.tow)
+})
+test('there is room to walk round to the foot of both the big stairs, and up them',()=>{
+ for(const [x,z,to] of [[2.6,21,17],[1.9,-17,-12.2]]){
+  const q={x,z,y:standing(x,z,2.4)[0]},s=stairs.find(s=>s.head===to),way=Math.sign(s.head-s.foot)
+  for(const [X,Z] of [[0,s.foot-way*.9],[0,s.head+way*1.2]])for(let i=0;i<400&&Math.hypot(X-q.x,Z-q.z)>.12;i++){const l=Math.hypot(X-q.x,Z-q.z);pacing(q,(X-q.x)/l*.06,(Z-q.z)/l*.06)}
+  assert.ok(Math.abs(q.y-Y1)<.05,'stopped at '+q.x.toFixed(1)+' '+q.z.toFixed(1)+' '+q.y.toFixed(1))
+ }
 })
 test('the box opens to the day’s three numbers while the purser is out, and he is not out for long',()=>{
  const g=deck({t:640,sea:true});g.board();const id='augusta',at=()=>Object.assign(g.p.travel.deck,{x:-2.45,z:-6.6,y:1.9}),open=code=>g.act({type:'steam',op:'box',code})

@@ -35,10 +35,10 @@ export const gestures={
 }
 // Who is likely to do what. Somebody with both hands full can still nod.
 const manners={
- child:'wave wave little laugh nods curtsy',lady:'curtsy little nod wave heart nods laugh',sir:'brim bow nod heart brim',rough:'chin nod brim little shrug wave chin',plain:'wave little nod brim nods shrug laugh away',
+ child:'wave wave little laugh nods chin',lass:'wave little laugh nods curtsy',lady:'curtsy little nod wave heart nods laugh',sir:'brim bow nod heart brim',rough:'chin nod brim little shrug wave chin',plain:'wave little nod brim nods shrug laugh away',
  old:'brim nods away nod heart shrug',guard:'nod chin nods',angler:'hush nod little hush'
 },ladies=new Set(['goodwife','maid','crone','deckhand','abbess','lass'])
-export function mannerOf({as='',child,job}={}){return job==='angler'?'angler':job==='guard'?'guard':child?'child':as==='elder'||as==='crone'?'old':['lord','clerk','merchant','abbess'].includes(as)?ladies.has(as)?'lady':'sir':['docker','sailor','rover','smith','deckhand'].includes(as)?'rough':ladies.has(as)?'lady':'plain'}
+export function mannerOf({as='',child,job}={}){return job==='angler'?'angler':job==='guard'?'guard':child?as==='lass'?'lass':'child':as==='elder'||as==='crone'?'old':['lord','clerk','merchant','abbess'].includes(as)?ladies.has(as)?'lady':'sir':['docker','sailor','rover','smith','deckhand'].includes(as)?'rough':ladies.has(as)?'lady':'plain'}
 // Which one it is this time, never the one they did last. hands: how many are free.
 export function chooseGesture(manner,hands,last,luck=Math.random()){
  const all=(manners[manner]||manners.plain).split(' '),fit=all.filter(n=>gestures[n][1]<=hands&&n!==last),list=fit.length?fit:['nod','nods','chin'].filter(n=>n!==last)

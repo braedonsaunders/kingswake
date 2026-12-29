@@ -544,7 +544,7 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
   if(!enabled)return
   if(camera?.view?.enabled)camera.clearViewOffset()
   blur();enabled=false;events.abort()
-  ui.hidden=true;ui.replaceChildren();fx.group.visible=false
+  ui.hidden=true;ui.replaceChildren();fx.group.visible=false;guns.hide();aim=null
   for(const [id,m] of marks)if(!keep?.(id,m.model))m.model.dispose()
   marks.clear()
   convoy.reset()
