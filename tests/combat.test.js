@@ -709,7 +709,8 @@ test('buckshot does not create extra casualties out of walkers culled from the s
  const {tickCombat}=await import('../server/combat.js')
  const {joints}=await import('../src/shotView.js')
  const {game,p,w,move,tick}=party()
- tick(1)
+ p.tool='scatter';p.gear.scatter=true;p.loaded={scatter:true};p.aim=true
+ tick(4)
  const {x,y,z}=p.travel
  const who=makePerson('settler','goodwife')
  who.group.position.set(x,y,z-6)
@@ -719,10 +720,9 @@ test('buckshot does not create extra casualties out of walkers culled from the s
   const person={x:t.x,y,z:t.z,key:'street.west.'+(i+1),as:'goodwife'}
   game.watch.contacts.set(t.id,{t:person,list:[person]})
  }
- p.tool='scatter';p.gear.scatter=true;p.loaded={scatter:true};p.aim=true
  const row=joints(who.group.matrixWorld,who.bones,false,'street.west.1')
  const sight={eye:{x,y:y+1.67,z},yaw:0,pitch:0,time:game.w.time,poses:[row]}
- move('attack',{seed:43,sight})
+ move('attack',{seed:5,sight})
  tickCombat(game.marches)
  assert.deepEqual(w.bodies?.map(b=>b.actor),['street.west.1'])
 })
