@@ -195,6 +195,7 @@ export async function crossing(g,view,api){
  // be carried away is asked of the server.
  function handle({site,mark}){
   if(site.small&&!site.way&&g.odd.use(site,mark))return
+  if(site.settle&&mark.talk&&g.jobs?.talkPerson(site.id,mark.id,mark.face,()=>api.converse(site,mark)))return
   if(mark.talk)return api.converse(site,mark)
   // Something listened to is told while one stands there and hears it.
   if(mark.hear){
@@ -309,7 +310,7 @@ export async function crossing(g,view,api){
   const fixture=g.door()||g.workshop.interact()
   if(fixture)add(1.9,null,{text:fixture[0],go:fixture[1]})
   const sideJob=g.jobs?.offer?.()
-  if(sideJob)add(.88,sideJob.at,{focus:sideJob.focus,text:sideJob.text,go:sideJob.go})
+  if(sideJob)add(.98,sideJob.at,{focus:sideJob.focus,text:sideJob.text,go:sideJob.go})
   const spot=g.sites.at()
   if(spot)add(.95,spot.at,{focus:true,text:(typeof spot.mark.label==='function'?spot.mark.label(g):spot.mark.label)+(spot.mark.steps&&spot.site.winds?` <span class="hint">facing ${spot.site.winds[g.w.province.sites?.state[spot.site.id+'.'+spot.mark.id]||0]}</span>`:''),go:()=>handle(spot)})
   const shopOffer=g.shops.offer()

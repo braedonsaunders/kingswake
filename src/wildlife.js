@@ -168,7 +168,7 @@ export function makeWildlife(scene,chart,g,quality,palette){
      if(keep.has(id)||e.hp<=0)continue
      if(e.jobSpawn&&hypot(e.x-q.x,e.z-q.z)<far+40){
       keep.add(id)
-      if(!live.has(id)){const a=enter({id:e.group,kind:e.kind,x:e.x,z:e.z,r:30,n:1,seed:(e.index||0)+1},e.index||0);if(a)live.set(id,a)}
+      if(!live.has(id)){const k=e.index||0,a=enter({id:e.group,kind:e.kind,x:e.x,z:e.z,r:30,n:k+1,seed:k+1},k);if(a){a.prints=[{x:e.x,z:e.z,yaw:e.yaw||0}];a.side=1;live.set(id,a)}}
       continue
      }
      if(!floats(e.kind)||hypot(e.x-q.x,e.z-q.z)>(zoom?815:465))continue

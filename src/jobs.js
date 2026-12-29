@@ -4,7 +4,10 @@ import {distance} from '../shared/rules.js'
 import {absent} from '../shared/citizens.js'
 import {roadThreat} from '../shared/marches.js'
 import {machines,ahead} from '../shared/transport.js'
+import {settleSites} from '../shared/settle/index.js'
 import {makePerson} from './people.js'
+import {dressed,present} from './figures.js'
+import {likeness} from './visages.js'
 import {
  emptyJobs,getPlaces,allJobs,jobsForPerson,readJob,stepCost,stepTarget,
  locateJob,stepTask,guideLine,personMark,personSpot,resolvePerson,
@@ -12,12 +15,19 @@ import {
 } from '../shared/jobs.js'
 
 const {sin,cos,atan2,hypot,abs,max}=Math
+const women=new Set(['captain','goodwife','crone','deckhand','maid','abbess'])
 
 export function createJobs(g,api){
  const blank=emptyJobs()
  const state=()=>g.p?.jobs||blank
  const player=()=>g.walker?{...g.p,travel:g.walker}:g.p
+ const siteById=new Map((settleSites||[]).map(s=>[s.id,s]))
  let waiting=null
+
+ function moreFor(placeId,personId){
+  const s=siteById.get(placeId),m=s?.marks?.find(o=>o.id===personId&&o.talk)
+  return m?()=>api.converse(s,m):null
+ }
 
  function trackedEntry(){
   const b=state()
@@ -204,10 +214,10 @@ export function createJobs(g,api){
   const b=state()
   let best=null,score=9
   const consider=(v,at,item)=>{
-   const d=hypot(at.x-q.x,at.z-q.z)
-   const turn=abs(atan2(sin(atan2(at.x-q.x,q.z-at.z)-q.yaw),cos(atan2(at.x-q.x,q.z-at.z)-q.yaw)))
+   const d=at?hypot(at.x-q.x,at.z-q.z):0
+   const turn=at?abs(atan2(sin(atan2(at.x-q.x,q.z-at.z)-q.yaw),cos(atan2(at.x-q.x,q.z-at.z)-q.yaw))):0
    const s=v+d+turn*.9
-   if(d>1&&turn>1.35||s>=score)return
+   if(at&&(d>1&&turn>1.35)||s>=score)return
    score=s;best={at,...item}
   }
   // Dropped parcels belonging to the player or a nearby company/clan friend.
@@ -221,15 +231,19 @@ export function createJobs(g,api){
   for(const id of Object.keys(b.open||{})){
    const e=readJob(id,b);if(!e?.step)continue
    const t=stepTarget(e,w?.time,w,p.id)
-   if(!t||t.anywhere)continue
+   if(!t||t.anywhere||t.hidden)continue
    const d=hypot(t.x-q.x,t.z-q.z)
    if(d>max(t.r||4.5,3.5))continue
    if(t.kind==='find'||t.kind==='mend'){
     consider(.8,t,{focus:true,text:'<em class="tale">'+(e.step.label||(t.kind==='mend'?'Mend':'Look closely'))+'</em>',go:()=>showStep(e,null,null)})
    }else if(t.kind==='reachRetry'){
     consider(.7,t,{focus:true,text:'<em class="tale">Try again  ·  '+e.job.title+'</em>',go:()=>sendOp(id,'retry')})
+   }else if(t.kind==='carryPlace'||t.kind==='bringPlace'){
+    const act=t.kind==='carryPlace'?'Deliver '+(e.step.parcel||'parcel'):'Bring '+bundleText(stepCost(e.step))
+    consider(.95,null,{focus:false,text:act+'  ·  <em class="tale">'+e.job.title+'</em>',go:()=>showStep(e,null,null)})
    }else if(['ask','bring','carry','choose','escortStart'].includes(t.kind)&&t.personKey&&!absent(w,t.personKey)){
-    consider(.9,t,{focus:true,text:t.name+'  ·  <em class="tale">'+e.job.title+'</em>',go:()=>showStep(e,null,null)})
+    const [pl,pe]=t.personKey.split('.')
+    consider(.9,t,{focus:true,text:t.name+'  ·  <em class="tale">'+e.job.title+'</em>',go:()=>showStep(e,null,moreFor(pl,pe))})
    }
   }
   for(const place of getPlaces()){
@@ -238,9 +252,9 @@ export function createJobs(g,api){
     const mark=personMark(place.id,person.id,b,w,p.id)
     if(mark!=='offer')continue
     const spot=personSpot(place,person,w?.time)
-    if(!spot||hypot(spot.x-q.x,spot.z-q.z)>4.2||absent(w,spot.key))continue
+    if(!spot||spot.hidden||hypot(spot.x-q.x,spot.z-q.z)>4.2||absent(w,spot.key))continue
     const j=jobsForPerson(place.id,person.id).find(o=>!b.open?.[o.id]&&!b.done?.[o.id])
-    if(j)consider(1.0,spot,{focus:true,text:person.name+'  ·  <em class="tale">'+j.title+'</em>',go:()=>showOffer(place,person,j,null,null)})
+    if(j)consider(1.0,spot,{focus:true,text:person.name+'  ·  <em class="tale">'+j.title+'</em>',go:()=>showOffer(place,person,j,null,moreFor(place.id,person.id))})
    }
   }
   return best
@@ -333,14 +347,15 @@ export function makeJobMarks(scene,chart,g){
   }
   const want=new Map(),t=g.clock||0,vehicles=w.province?.vehicles||{}
 
-  // Active step spots (find, mend, reach)
+  // Active step spots (find, mend, reach, settlement drop-offs)
   for(const id of Object.keys(b?.open||{})){
    const e=readJob(id,b);if(!e?.step)continue
    const tgt=stepTarget(e,w.time,w,g.p?.id||0)
    if(!tgt||tgt.anywhere||hypot(tgt.x-q.x,tgt.z-q.z)>120)continue
-   if(tgt.kind==='find'||tgt.kind==='mend'||tgt.kind==='reach'||tgt.kind==='reachRetry'){
-    const y=chart.height(tgt.x,tgt.z)+(tgt.kind==='reach'||tgt.kind==='reachRetry'?1.8:.9)
-    want.set('s:'+id,{kind:tgt.kind==='reach'||tgt.kind==='reachRetry'?'step':'spot',x:tgt.x,y,z:tgt.z})
+   if(tgt.kind==='find'||tgt.kind==='mend'||tgt.kind==='reach'||tgt.kind==='reachRetry'||tgt.kind==='carryPlace'||tgt.kind==='bringPlace'){
+    const high=tgt.kind==='reach'||tgt.kind==='reachRetry'||tgt.kind==='carryPlace'||tgt.kind==='bringPlace'
+    const y=chart.height(tgt.x,tgt.z)+(high?1.8:.9)
+    want.set('s:'+id,{kind:high?'step':'spot',x:tgt.x,y,z:tgt.z})
    }
   }
 
@@ -349,12 +364,12 @@ export function makeJobMarks(scene,chart,g){
    if(bag.dropped){
     if(hypot(bag.x-q.x,bag.z-q.z)>120)continue
     const y=chart.height(bag.x,bag.z)
-    want.set('bag:'+pid,{kind:'parcel',x:bag.x,y,z:bag.z,yaw:bag.yaw||0})
+    want.set('bag:'+pid,{kind:'parcel',x:bag.x,y,z:bag.z,yaw:-(bag.yaw||0)})
    }else if(bag.vehicle&&vehicles[bag.vehicle]){
     const v=vehicles[bag.vehicle]
     if(hypot(v.x-q.x,v.z-q.z)>120)continue
     const at=ahead(v,-(machines[v.kind]?.back||1.1)*.72,0)
-    want.set('bag:'+pid,{kind:'pack',x:at.x,y:(v.y||chart.height(at.x,at.z))+.86,z:at.z,yaw:v.yaw||0})
+    want.set('bag:'+pid,{kind:'pack',x:at.x,y:(v.y||chart.height(at.x,at.z))+.86,z:at.z,yaw:-(v.yaw||0)})
    }else if(bag.carrier){
     const cp=findCarrierPose(bag.carrier)
     if(!cp||hypot(cp.x-q.x,cp.z-q.z)>110)continue
@@ -363,7 +378,7 @@ export function makeJobMarks(scene,chart,g){
     if(selfFirst)continue
     const yaw=cp.yaw||0
     const back=ahead({x:cp.x,z:cp.z,yaw},-.28,0)
-    want.set('bag:'+pid,{kind:'pack',x:back.x,y:(cp.y??chart.height(cp.x,cp.z))+1.12,z:back.z,yaw})
+    want.set('bag:'+pid,{kind:'pack',x:back.x,y:(cp.y??chart.height(cp.x,cp.z))+1.12,z:back.z,yaw:-yaw})
    }
   }
 
@@ -374,8 +389,9 @@ export function makeJobMarks(scene,chart,g){
     const kind=personMark(place.id,person.id,b,w,g.p?.id||0)
     if(!kind)continue
     const spot=personSpot(place,person,w.time)
-    if(!spot||hypot(spot.x-q.x,spot.z-q.z)>95||absent(w,spot.key))continue
-    const y=chart.height(spot.x,spot.z)+2.35
+    if(!spot||spot.hidden||hypot(spot.x-q.x,spot.z-q.z)>95||absent(w,spot.key))continue
+    if(g.mode==='dialog')continue
+    const y=(spot.y??chart.height(spot.x,spot.z))+2.18
     want.set('p:'+spot.key,{kind,x:spot.x,y,z:spot.z})
    }
   }
@@ -387,9 +403,12 @@ export function makeJobMarks(scene,chart,g){
    seenEsc.add(eid)
    let a=escorts.get(eid)
    if(!a){
-    a=makePerson('settler',esc.as||'clerk')
+    const role=esc.as||'clerk',as=present(role,women.has(role))
+    a=makePerson('settler',as)
+    dressed(a.group,as,likeness(esc.name||eid,as),esc.name||eid)
+    a.group.scale.setScalar(women.has(role)?.95:1)
     a.group.position.set(esc.x,esc.y,esc.z)
-    a.group.rotation.y=esc.yaw||0
+    a.group.rotation.y=-(esc.yaw||0)
     root.add(a.group)
     escorts.set(eid,a)
    }
@@ -399,13 +418,13 @@ export function makeJobMarks(scene,chart,g){
    a.group.position.x+=(esc.x-a.group.position.x)*lag
    a.group.position.y+=(ty-(esc.state==='scared'?.22:0)-a.group.position.y)*lag
    a.group.position.z+=(esc.z-a.group.position.z)*lag
-   const turn=(esc.yaw||0)-a.group.rotation.y
+   const turn=-(esc.yaw||0)-a.group.rotation.y
    a.group.rotation.y+=atan2(sin(turn),cos(turn))*lag
    a.update(t,esc.walk||0,0,false,{},w.time,chart)
-   want.set('e:'+eid,{kind:'step',x:a.group.position.x,y:a.group.position.y+2.35,z:a.group.position.z})
+   if(g.mode!=='dialog')want.set('e:'+eid,{kind:'step',x:a.group.position.x,y:a.group.position.y+2.18,z:a.group.position.z})
   }
   for(const [eid,a] of escorts){
-   if(!seenEsc.has(eid)){a.group.removeFromParent();a.dispose?.();escorts.delete(eid)}
+   if(!seenEsc.has(eid)){a.group.traverse(o=>o.release?.());a.group.children[0]?.skeleton?.dispose?.();a.group.removeFromParent();escorts.delete(eid)}
   }
 
   for(const [k,m] of items){
@@ -424,7 +443,7 @@ export function makeJobMarks(scene,chart,g){
 
  function dispose(){
   for(const m of items.values())m.removeFromParent()
-  for(const a of escorts.values()){a.group.removeFromParent();a.dispose?.()}
+  for(const a of escorts.values()){a.group.traverse(o=>o.release?.());a.group.children[0]?.skeleton?.dispose?.();a.group.removeFromParent()}
   items.clear();escorts.clear();root.removeFromParent()
   for(const g of [geoDiamond,geoBar,geoDot,geoSpot,geoParcel,geoStrap])g.dispose()
   for(const m of [matOffer,matStep,matSpot,matParcel,matStrap])m.dispose()

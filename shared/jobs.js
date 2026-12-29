@@ -1,6 +1,8 @@
 import {cargoNames,carried} from './goods.js'
 import {distance} from './rules.js'
 import {ours,clanOf} from './clans.js'
+import {places as settlePlaces,settleSites} from './settle/index.js'
+import {personAt} from './settle/kit.js'
 
 // Side quests written in the region files. Both sides read the same plan;
 // only compact progress (job id, step index, branch choices) goes in the save.
@@ -23,13 +25,17 @@ export const jobKinds={
 }
 
 // Registry of places from shared/settle/* (or test fixtures).
-let list=[],byPlace=new Map(),byJob=new Map()
+let list=[],byPlace=new Map(),byJob=new Map(),bySite=new Map()
+for(const s of settleSites||[])if(s?.id)bySite.set(s.id,s)
 
-export function setPlaces(places=[]){
+const dearGoods=new Set(['bar','nsteel','tools','gunparts','powder','shot','oil','salve','tonic','cordial','laudanum','surgeon'])
+
+export function setPlaces(places=[],opts={level:false}){
  list=[];byPlace=new Map();byJob=new Map()
- addPlaces(places)
+ addPlaces(places,opts)
 }
-export function addPlaces(places=[]){
+export function addPlaces(places=[],opts={level:false}){
+ const added=[]
  for(const p of places){
   if(!p?.id)continue
   if(byPlace.has(p.id))list=list.filter(o=>o.id!==p.id)
@@ -37,7 +43,19 @@ export function addPlaces(places=[]){
   for(const j of p.jobs||[]){
    if(!j?.id)continue
    const [gp,gi]=String(j.giver||'').includes('.')?j.giver.split('.'):[p.id,j.giver||'']
-   byJob.set(j.id,{...j,_place:p.id,_giver:{place:gp,id:gi}})
+   const rawGold=normalizeBundle(j.reward).gold||0
+   const entry={...j,_place:p.id,_giver:{place:gp,id:gi},_rawGold:rawGold}
+   byJob.set(j.id,entry)
+   added.push(entry)
+  }
+ }
+ if(opts?.level){
+  // Second pass after all places are indexed so cross-place distances resolve cleanly.
+  for(const j of added){
+   const eff=jobEffort(j)
+   j._effort=eff
+   const base=normalizeBundle(j.reward)
+   j.reward={...base,gold:eff.gold}
   }
  }
 }
@@ -70,12 +88,19 @@ export function spotInPlace(p,target){
 }
 export function personSpot(p,person,time=0){
  if(!p||!person)return null
+ const site=bySite.get(p.id)
+ if(site&&site.settle===p){
+  const loc=personAt(site,person,time)
+  const at=placeWorld(p,loc.x||0,loc.z||0)
+  const y=site._ground&&loc.y!=null?(site.y||0)+loc.y:undefined
+  return {...at,y,act:loc.act||'',hidden:!!loc.hidden,placeId:p.id,placeName:p.name,personId:person.id,name:person.name,key:p.id+'.'+person.id,person,place:p}
+ }
  const h=clockHour(time),day=person.day||[]
  let pick=day[day.length-1]||null
  for(const row of day)if(row[0]<=h)pick=row
  const dest=pick?pick[1]==='home'?person.home:pick[1]:person.home
  const at=dest?spotInPlace(p,dest):placeWorld(p,0,0)
- return {...at,act:pick?.[2]||'',placeId:p.id,placeName:p.name,personId:person.id,name:person.name,key:p.id+'.'+person.id,person,place:p}
+ return {...at,act:pick?.[2]||'',hidden:false,placeId:p.id,placeName:p.name,personId:person.id,name:person.name,key:p.id+'.'+person.id,person,place:p}
 }
 export function resolvePerson(ref,homePlace='',time=0){
  if(!ref||typeof ref!=='string')return null
@@ -86,6 +111,7 @@ export function resolvePerson(ref,homePlace='',time=0){
 }
 export function stepWorldPos(job,step){
  const p=step.at?byPlace.get(step.at):job?byPlace.get(job._place):null
+ if(step.at&&!p)return null
  if(step.at&&p){
   if(step.x==null&&step.z==null)return {x:p.x,z:p.z,area:p.name}
   const local=hypot(step.x,step.z)<=max((p.r||60)*2.5,400)
@@ -120,7 +146,7 @@ export function goodName(k,n=1){
  if(k==='gold'||k==='marks')return n===1?'crown':'crowns'
  const base=cargoNames[k]||k
  if(n===1)return base
- if(base.endsWith('s')||base==='timber'||base==='stone'||base==='iron'||base==='cloth'||base==='grain'||base==='fish'||base==='furs'||base==='maple sugar'||base==='stew'||base==='beacon oil'||base==='leather'||base==='charcoal'||base==='gum'||base==='soapstone'||base==='powder'||base==='shot'||base==='grease'||base==='ink'||base==='laudanum'||base==='spirit'||base==='yarrow'||base==='juniper'||base==='hemlock'||base==='willow'||base==='game meat'||base==='blueberries')return base
+ if(base.endsWith('s')||base.endsWith('fish')||base.endsWith('trout')||base.endsWith('grease')||base==='pemmican'||base==='hard maple'||base==='timber'||base==='stone'||base==='iron'||base==='cloth'||base==='grain'||base==='fish'||base==='furs'||base==='maple sugar'||base==='stew'||base==='beacon oil'||base==='leather'||base==='charcoal'||base==='gum'||base==='soapstone'||base==='powder'||base==='shot'||base==='grease'||base==='ink'||base==='laudanum'||base==='spirit'||base==='yarrow'||base==='juniper'||base==='hemlock'||base==='willow'||base==='game meat'||base==='blueberries')return base
  return base+'s'
 }
 export const bundleText=bundle=>{
@@ -222,6 +248,67 @@ export function allBranches(job){
  return paths.length?paths:[[]]
 }
 
+// Estimate time (minutes), danger, material cost, and strictly monotonic levelled pay.
+export function jobEffort(job){
+ const home=byPlace.get(job._place)
+ const g=resolvePerson(job.giver,job._place,600)||home||{x:0,z:0}
+ let best={mins:0,danger:0,mat:0,dist:0,score:0}
+ const travelSecs=(d,escort)=>escort?d/5.5:d<150?d/4.5:d<4000?d/16:250+(d-4000)/24
+ for(const b of allBranches(job)){
+  const flat=flattenSteps(job.steps,b)
+  let cur={x:g.x,z:g.z},secs=30,danger=0,dist=0,mat=0
+  for(const st of flat.list){
+   let to=null
+   if(st.do==='find'||st.do==='mend'||st.do==='hunt'||st.do==='clear'||st.do==='reach'){
+    const at=stepWorldPos(job,st)
+    if(at)to=at;else{dist+=1500;secs+=travelSecs(1500,false)}
+   }else if(st.do==='ask'){
+    const who=resolvePerson(st.who,job._place,600)
+    if(who)to=who;else{dist+=1600;secs+=travelSecs(1600,false)}
+   }else if(st.do==='bring'||st.do==='carry'){
+    const who=resolvePerson(st.to,job._place,600)||byPlace.get(st.to)
+    if(who)to=who;else{dist+=1800;secs+=travelSecs(1800,false)}
+   }else if(st.do==='escort'){
+    const who=resolvePerson(st.who,job._place,600)
+    if(who){const d0=distance(cur,who);dist+=d0;secs+=d0/5;cur=who}
+    const dest=byPlace.get(st.to)||resolvePerson(st.to,job._place,600)||(st.x!=null?{x:st.x,z:st.z}:null)
+    if(dest)to=dest;else{dist+=2200;secs+=travelSecs(2200,true)}
+   }
+   if(to){
+    const d=distance(cur,to)
+    dist+=d;secs+=travelSecs(d,st.do==='escort');cur=to
+   }
+   if(st.do==='find'||st.do==='ask'||st.do==='choose')secs+=20
+   if(st.do==='bring'||st.do==='mend'){
+    const c=stepCost(st)
+    for(const [k,v] of Object.entries(c)){mat+=v*(dearGoods.has(k)?4:2);secs+=12*v}
+    secs+=30
+   }
+   if(st.do==='carry')secs+=35
+   if(st.do==='reach')secs+=min(st.within||120,240)*.2
+   if(st.do==='hunt'){
+    const n=st.n||1,big=/bear|moose/i.test(st.animal||'')?3.5:/wolf/i.test(st.animal||'')?2.0:1.0
+    danger+=n*big;secs+=60+n*45
+   }
+   if(st.do==='clear'){
+    const n=st.n||1,gr=st.grade||1
+    danger+=n*(1.2+gr*.8);secs+=75+n*40
+   }
+   if(st.do==='escort'){danger+=2.0;secs+=60}
+  }
+  const mins=secs/60
+  const score=mins*2.2+danger*2.8+mat*.7
+  if(score>best.score)best={mins,danger,mat,dist,score}
+ }
+ const gold=max(10,Math.round(10+best.score*1.05))
+ return {
+  mins:Math.round(best.mins*10)/10,
+  danger:Math.round(best.danger*10)/10,
+  mat:best.mat,dist:Math.round(best.dist),
+  score:Math.round(best.score*10)/10,gold
+ }
+}
+
 export function parcelOf(w,playerId,jobId){
  const all=w?.province?.jobs?.parcels||{}
  return Object.values(all).find(o=>o.owner===playerId&&o.jobId===jobId)||null
@@ -247,7 +334,7 @@ export function stepTarget(entry,time=0,w=null,playerId=0){
  const {job,step}=entry
  if(!step){
   const g=resolvePerson(job.giver,job._place,time)
-  return g?{x:g.x,z:g.z,r:5.5,name:g.name,area:g.placeName,who:g.person,personKey:g.key,kind:'giver'}:null
+  return g?{x:g.x,z:g.z,r:5.5,name:g.name,area:g.placeName,who:g.person,personKey:g.key,hidden:!!g.hidden,kind:'giver'}:null
  }
  if(step.do==='find'||step.do==='mend'){
   const at=stepWorldPos(job,step)
@@ -255,22 +342,26 @@ export function stepTarget(entry,time=0,w=null,playerId=0){
  }
  if(step.do==='ask'){
   const g=resolvePerson(step.who,job._place,time)
-  return g?{x:g.x,z:g.z,r:5.5,name:g.name,area:g.placeName,who:g.person,personKey:g.key,kind:'ask'}:null
+  return g?{x:g.x,z:g.z,r:5.5,name:g.name,area:g.placeName,who:g.person,personKey:g.key,hidden:!!g.hidden,kind:'ask'}:null
  }
  if(step.do==='bring'){
   const g=resolvePerson(step.to,job._place,time)
-  return g?{x:g.x,z:g.z,r:5.5,name:g.name,area:g.placeName,who:g.person,personKey:g.key,kind:'bring'}:null
+  if(g)return {x:g.x,z:g.z,r:5.5,name:g.name,area:g.placeName,who:g.person,personKey:g.key,hidden:!!g.hidden,kind:'bring'}
+  const dp=byPlace.get(step.to)
+  return dp?{x:dp.x,z:dp.z,r:step.r||max(12,(dp.r||40)*.4),name:dp.name,area:dp.name,kind:'bringPlace'}:null
  }
  if(step.do==='carry'){
   const bag=playerId&&parcelOf(w,playerId,job.id)
   if(bag?.dropped)return {x:bag.x,z:bag.z,r:3.5,name:step.parcel||'Parcel',area:byPlace.get(job._place)?.name||'Ground',kind:'parcel',parcel:bag}
   const g=resolvePerson(step.to,job._place,time)
-  return g?{x:g.x,z:g.z,r:5.5,name:g.name,area:g.placeName,who:g.person,personKey:g.key,kind:'carry'}:null
+  if(g)return {x:g.x,z:g.z,r:5.5,name:g.name,area:g.placeName,who:g.person,personKey:g.key,hidden:!!g.hidden,kind:'carry'}
+  const dp=byPlace.get(step.to)
+  return dp?{x:dp.x,z:dp.z,r:step.r||max(14,(dp.r||40)*.45),name:dp.name,area:dp.name,kind:'carryPlace'}:null
  }
  if(step.do==='choose'){
   if(step.who){
    const g=resolvePerson(step.who,job._place,time)
-   return g?{x:g.x,z:g.z,r:5.5,name:g.name,area:g.placeName,who:g.person,personKey:g.key,kind:'choose'}:null
+   return g?{x:g.x,z:g.z,r:5.5,name:g.name,area:g.placeName,who:g.person,personKey:g.key,hidden:!!g.hidden,kind:'choose'}:null
   }
   if(step.at||step.x!=null){
    const at=stepWorldPos(job,step)
@@ -299,7 +390,7 @@ export function stepTarget(entry,time=0,w=null,playerId=0){
   const esc=playerId&&escortOf(w,playerId,job.id)
   if(!esc){
    const g=resolvePerson(step.who,job._place,time)
-   return g?{x:g.x,z:g.z,r:5.5,name:g.name,area:g.placeName,who:g.person,personKey:g.key,kind:'escortStart'}:null
+   return g?{x:g.x,z:g.z,r:5.5,name:g.name,area:g.placeName,who:g.person,personKey:g.key,hidden:!!g.hidden,kind:'escortStart'}:null
   }
   const destPlace=byPlace.get(step.to)
   if(destPlace)return {x:destPlace.x,z:destPlace.z,r:step.r||max(16,(destPlace.r||40)*.5),name:destPlace.name,area:destPlace.name,kind:'escort'}
@@ -335,13 +426,13 @@ export function stepTask(entry,p,w){
    return 'Talk to '+(g?.name||step.who)
   }
   case 'bring':{
-   const g=resolvePerson(step.to,job._place,w?.time),cost=stepCost(step)
+   const g=resolvePerson(step.to,job._place,w?.time)||byPlace.get(step.to),cost=stepCost(step)
    return 'Bring '+bundleText(cost)+' to '+(g?.name||step.to)
   }
   case 'carry':{
    const bag=p?.id&&parcelOf(w,p.id,job.id)
    if(bag?.dropped)return 'Pick up '+(step.parcel||'the parcel')
-   const g=resolvePerson(step.to,job._place,w?.time)
+   const g=resolvePerson(step.to,job._place,w?.time)||byPlace.get(step.to)
    return 'Carry '+(step.parcel||'the parcel')+' to '+(g?.name||step.to)
   }
   case 'hunt':{
@@ -393,3 +484,6 @@ export function personMark(placeId,personId,book,w,playerId=0){
  }
  return ''
 }
+
+// Register all region settlements and level pay on load.
+setPlaces(settlePlaces,{level:true})

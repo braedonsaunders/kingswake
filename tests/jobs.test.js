@@ -3,9 +3,10 @@ import assert from 'node:assert/strict'
 import {World} from '../server/world.js'
 import {hitAnimal} from '../server/hunt.js'
 import {tickJobs,hurtEscort} from '../server/jobs.js'
-import {carried} from '../shared/goods.js'
+import {carried,cargoNames} from '../shared/goods.js'
+import {places as settlePlaces} from '../shared/settle/index.js'
 import {
- setPlaces,getPlaces,jobById,readJob,allBranches,locateJob,stepTarget,
+ setPlaces,getPlaces,allJobs,jobById,readJob,allBranches,flattenSteps,locateJob,stepTarget,jobEffort,normalizeBundle,resolvePerson,placeById,stepWorldPos,
  guideLine,personMark,emptyJobs,bundleText,stepCost,parcelOf,escortOf,placeChanges,hasChange,sameCompany
 } from '../shared/jobs.js'
 
@@ -707,4 +708,154 @@ test('Company/clan friends help clear camps and hunt quarry, share results once,
  assert.equal(third.jobs.done.test_clear,1)
  assert.equal(third.gold,35)
  assert.equal(b.gold,35) // unchanged: no double-dipping!
+})
+
+test('All region jobs in shared/settle/index.js validate, level pay monotonically, and play through every branch',()=>{
+ setPlaces(settlePlaces,{level:true})
+ const jobs=allJobs()
+ assert(jobs.length>0,'expected region jobs from shared/settle/index.js')
+ const validGood=k=>k==='gold'||k==='marks'||Object.hasOwn(cargoNames,k)
+ const totalGood=(p,k)=>(carried(p)[k]||0)+(p.ship?.goods?.[k]||0)+(p.held?.[k]||0)
+ const resolvedStep=(job,st)=>{
+  if(st.do==='ask')return !!resolvePerson(st.who,job._place,600)
+  if(st.do==='bring'||st.do==='carry')return !!(resolvePerson(st.to,job._place,600)||placeById(st.to))
+  if(st.do==='find'||st.do==='mend'||st.do==='hunt'||st.do==='clear'||st.do==='reach')return !!stepWorldPos(job,st)
+  if(st.do==='choose'){
+   if(st.who)return !!resolvePerson(st.who,job._place,600)
+   if(st.at||st.x!=null)return !!stepWorldPos(job,st)
+   return true
+  }
+  if(st.do==='escort'){
+   const who=resolvePerson(st.who,job._place,600)
+   const to=placeById(st.to)||resolvePerson(st.to,job._place,600)||(st.x!=null&&st.z!=null?{x:st.x,z:st.z}:null)
+   return !!(who&&to)
+  }
+  return false
+ }
+
+ // 1. Validate every job's giver, goods, and strictly monotonic levelled pay.
+ const ranked=[]
+ for(const job of jobs){
+  assert(resolvePerson(job.giver,job._place,600),'missing giver for '+job.id+': '+job.giver)
+  for(const k of Object.keys(normalizeBundle(job.reward)))assert(validGood(k),'unknown reward good '+k+' in '+job.id)
+  const eff=jobEffort(job)
+  assert.equal(job.reward.gold,eff.gold,'levelled gold mismatch on '+job.id)
+  assert(eff.gold>=10,'gold floor on '+job.id)
+  ranked.push({id:job.id,score:eff.score,gold:eff.gold})
+  for(const b of allBranches(job)){
+   const flat=flattenSteps(job.steps,b)
+   if(flat.reward)for(const k of Object.keys(normalizeBundle(flat.reward)))assert(validGood(k),'unknown branch reward good '+k+' in '+job.id)
+   for(const st of flat.list){
+    for(const k of Object.keys(stepCost(st)))assert(validGood(k),'unknown cost good '+k+' in '+job.id)
+   }
+  }
+ }
+ ranked.sort((a,b)=>a.score-b.score||a.gold-b.gold)
+ for(let i=1;i<ranked.length;i++){
+  assert(ranked[i].gold>=ranked[i-1].gold,
+   `pay inversion: ${ranked[i-1].id} (score ${ranked[i-1].score} -> ${ranked[i-1].gold}) vs ${ranked[i].id} (score ${ranked[i].score} -> ${ranked[i].gold})`)
+ }
+
+ // 2. Play every currently resolved job on every branch from accept to done.
+ const game=new World()
+ game.w.time=600 // midday so all villagers are awake and outside
+ const p=game.add('runner','Runner')
+ let playedJobs=0,playedBranches=0
+ for(const job of jobs){
+  const branches=allBranches(job)
+  const playable=branches.every(b=>flattenSteps(job.steps,b).list.every(st=>resolvedStep(job,st)))
+  if(!playable)continue
+  playedJobs++
+  for(const branch of branches){
+   playedBranches++
+   p.jobs=emptyJobs()
+   p.goods={};p.held={};p.gold=500
+   if(p.ship)p.ship.goods={}
+   game.w.province.jobs={changes:{},parcels:{},escorts:{}}
+   game.w.province.enemies=[]
+   game.w.time=600
+   const expectedReward=normalizeBundle(flattenSteps(job.steps,branch).reward||job.reward)
+
+   // Accept at giver.
+   const offerTgt=stepTarget(readJob(job.id,p.jobs),game.w.time,game.w,p.id)
+   assert(offerTgt,'expected offer target for '+job.id)
+   standAt(p,offerTgt)
+   game.action(p,pkt(p,job.id,'accept'))
+   assert(p.jobs.open[job.id]||p.jobs.done[job.id],'failed to accept '+job.id)
+
+   let bi=0,guard=0
+   const totalDebited={}
+   while(p.jobs.open[job.id]&&guard++<30){
+    const entry=readJob(job.id,p.jobs)
+    const st=entry.step
+    assert(st,'missing step while open on '+job.id)
+    const tgt=stepTarget(entry,game.w.time,game.w,p.id)
+    assert(tgt,'missing step target on '+job.id+' step '+entry.index)
+    if(!tgt.anywhere)standAt(p,tgt)
+
+    if(st.do==='find'||st.do==='ask'){
+     game.action(p,pkt(p,job.id,'step'))
+    }else if(st.do==='bring'||st.do==='mend'){
+     const cost=stepCost(st)
+     for(const [k,v] of Object.entries(cost)){
+      if(k==='gold')p.gold+=v;else p.goods[k]=(p.goods[k]||0)+v
+      totalDebited[k]=(totalDebited[k]||0)+v
+     }
+     const before={}
+     for(const k of Object.keys(cost))before[k]=k==='gold'?p.gold:totalGood(p,k)
+     const isLast=entry.index+1>=entry.total
+     game.action(p,pkt(p,job.id,'step'))
+     if(!isLast){
+      for(const [k,v] of Object.entries(cost)){
+       const after=k==='gold'?p.gold:totalGood(p,k)
+       assert.equal(after,before[k]-v,'cost debit mismatch on '+job.id+' good '+k)
+      }
+     }
+    }else if(st.do==='carry'){
+     const bag=parcelOf(game.w,p.id,job.id)
+     assert(bag&&!bag.dropped,'expected carried parcel on '+job.id)
+     game.action(p,pkt(p,job.id,'step'))
+     assert.equal(parcelOf(game.w,p.id,job.id),null,'parcel not cleared on '+job.id)
+    }else if(st.do==='choose'){
+     const choice=branch[bi++]
+     game.action(p,pkt(p,job.id,'step',{choice}))
+    }else if(st.do==='hunt'){
+     tickJobs(game)
+     const spawned=Object.values(game.marches.hunt.animals).filter(e=>e.jobSpawn?.owner===p.id&&e.jobSpawn.jobId===job.id)
+     assert.equal(spawned.length,st.n||1,'expected hunt spawns on '+job.id)
+     for(const a of spawned)hitAnimal(game.marches,a,p,9999)
+    }else if(st.do==='clear'){
+     tickJobs(game)
+     const foes=game.w.province.enemies.filter(e=>e.jobSpawn?.owner===p.id&&e.jobSpawn.jobId===job.id)
+     assert.equal(foes.length,st.n||1,'expected clear spawns on '+job.id)
+     for(const foe of foes)game.marches.strike(foe,p,9999)
+    }else if(st.do==='reach'){
+     tickJobs(game)
+    }else if(st.do==='escort'){
+     let esc=escortOf(game.w,p.id,job.id)
+     if(!esc){
+      game.action(p,pkt(p,job.id,'step'))
+      esc=escortOf(game.w,p.id,job.id)
+     }
+     assert(esc,'expected live escort on '+job.id)
+     const dest=stepTarget(readJob(job.id,p.jobs),game.w.time,game.w,p.id)
+     assert(dest&&dest.kind==='escort','expected escort destination on '+job.id)
+     esc.x=dest.x;esc.z=dest.z
+     standAt(p,dest)
+     tickJobs(game)
+    }else{
+     assert.fail('unhandled step type '+st.do+' in '+job.id)
+    }
+   }
+   assert(!p.jobs.open[job.id],'job did not finish: '+job.id)
+   assert(p.jobs.done[job.id],'job not recorded done: '+job.id)
+   assert.equal(p.gold,500+(expectedReward.gold||0),'gold reward mismatch on '+job.id+' branch '+JSON.stringify(branch))
+   for(const [k,v] of Object.entries(expectedReward)){
+    if(k==='gold')continue
+    assert.equal(totalGood(p,k),v,'good reward mismatch '+k+' on '+job.id)
+   }
+  }
+ }
+ assert(playedJobs>=25,'expected >=25 playable region jobs, got '+playedJobs)
+ assert(playedBranches>=30,'expected >=30 playable branches, got '+playedBranches)
 })

@@ -345,7 +345,7 @@ export function createQuests(g,api){
    const about=ids.filter(id=>{const s=quests[id];return s.kind==='Encounter'&&s.requires&&!b.done[id]&&!b.open[id]&&unlocked(s,b,g.p,g.w)})
    const fresh=word&&about.find(id=>!word.has(id));word??=new Set(about)
    if(fresh){word.add(fresh);lastHint=g.clock;api.note('A new rumour  ·  '+quests[fresh].title+'  ·  L');return}
-   const near=pages().Nearby.find(e=>e.spot.here&&!heard.has(e.id)&&!e.record&&!impediment(g.w,player(),e.spot))
+   const near=pages().Nearby.find(e=>!e.isJob&&e.spot.here&&!heard.has(e.id)&&!e.record&&!impediment(g.w,player(),e.spot))
    if(near&&g.first?.step!==1&&(near.spot.port==='field'||!b.track&&!g.jobs?.state?.().track)){
     heard.add(near.id);lastHint=g.clock
     const one=g.questFolk?.of(near)
@@ -391,7 +391,7 @@ export function createQuests(g,api){
  function ready(role=null){
   if(g.clock-seen.at>.3){
    const b=state()
-   seen={at:g.clock,list:g.p?.justice?.level||g.p?.hp<=0?[]:pages().Nearby.filter(e=>e.spot.here&&!(g.first?.step===1&&!e.record&&!inPerson(e))&&(e.spot.port!=='field'||e.record&&b.track===e.id&&e.page.choices.some(c=>!requirement(g.w,player(),e,c)))&&(e.spot.role!=='road'||!impediment(g.w,player(),e.spot)))}
+   seen={at:g.clock,list:g.p?.justice?.level||g.p?.hp<=0?[]:pages().Nearby.filter(e=>!e.isJob&&e.spot.here&&!(g.first?.step===1&&!e.record&&!inPerson(e))&&(e.spot.port!=='field'||e.record&&b.track===e.id&&e.page.choices.some(c=>!requirement(g.w,player(),e,c)))&&(e.spot.role!=='road'||!impediment(g.w,player(),e.spot)))}
   }
   return seen.list.find(e=>(e.spot.who?e.spot.role:null)===role&&(e.record||!later.has(e.id)||g.questFolk?.of(e)?.actor)&&(!g.questFolk||g.questFolk.near(e)))
  }
@@ -442,6 +442,6 @@ export function createQuests(g,api){
  function bed(){const id=bedHere();return id&&(g.p.hp<100||g.p.food<90)&&!impediment(g.w,{...player(),tool:'hands'},position(current()+'.inn'))?id:null}
  const sleep=id=>{api.stow?.();setTimeout(()=>api.send('quest',{id,op:'stay',rev:state().rev}),180)}
  // Who in this town could do with a hand, for anybody who asks at the bar.
- const leads=()=>pages().Nearby.filter(e=>!e.record&&e.page.at!=='field').map(e=>{const {who,name,area}=e.spot,one=g.questFolk?.of(e);return {title:e.story.title,who:who?.name||one?.name||'',where:who||one?area:name,at:one?.at||e.spot}})
+ const leads=()=>pages().Nearby.filter(e=>!e.isJob&&!e.record&&e.page.at!=='field').map(e=>{const {who,name,area}=e.spot,one=g.questFolk?.of(e);return {title:e.story.title,who:who?.name||one?.name||'',where:who||one?area:name,at:one?.at||e.spot}})
  return {current:currently,why:whyNot,settle,read:key=>{const e=currently(key);if(e)talk(e)},open,refresh,guide,state,pinned:()=>!!state().track,ready,talk,bed,sleep,leads,kindnesses:()=>pages().Resolved.length}
 }

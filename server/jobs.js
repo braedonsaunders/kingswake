@@ -8,6 +8,7 @@ import {creatures} from '../shared/wildlife.js'
 import {floats} from '../shared/flush.js'
 import {machines,seats,travelSeat,ahead} from '../shared/transport.js'
 import {have,pay,reward as award} from './goods.js'
+import {roleOf} from '../shared/settle/kit.js'
 import {
  emptyJobs,jobById,readJob,flattenSteps,stepCost,stepTarget,locateJob,
  bundleText,parcelOf,escortOf,resolvePerson,missingText,sameCompany
@@ -44,16 +45,7 @@ function clearRoster(grade=1){
  return ['bandit','bandit','archer']
 }
 function figureFor(person){
- const t=String(person?.craft||person?.role||(typeof person?.trade==='string'?person.trade:'')).toLowerCase()
- if(t.includes('smith')||t.includes('cooper')||t.includes('carpenter'))return 'smith'
- if(t.includes('guard')||t.includes('watch'))return 'guard'
- if(t.includes('merchant')||t.includes('trader')||t.includes('store'))return 'merchant'
- if(t.includes('elder')||t.includes('mayor')||t.includes('reeve'))return 'elder'
- if(t.includes('cook')||t.includes('baker')||t.includes('inn'))return 'cook'
- if(t.includes('sailor')||t.includes('ferry')||t.includes('fisher'))return 'sailor'
- if(t.includes('abbess')||t.includes('priest')||t.includes('healer'))return 'abbess'
- if(t.includes('dock')||t.includes('wharf'))return 'docker'
- return 'clerk'
+ return person?roleOf(person):'clerk'
 }
 function findSpawnSpot(world,cx,cz,rMin,rMax,seed,water=false){
  const {atlas}=world
@@ -662,7 +654,7 @@ function tickEscorts(world,store){
     const away=atan2(esc.x-threat.x,esc.z-threat.z)
     const nx=esc.x+sin(away)*.16,nz=esc.z+cos(away)*.16
     const ny=atlas?.height?.(nx,nz)??esc.y
-    if(ny>.15){esc.x=r1(nx);esc.z=r1(nz);esc.y=r1(ny);esc.yaw=away;esc.walk=.45}
+    if(ny>.15){esc.x=r1(nx);esc.z=r1(nz);esc.y=r1(ny);esc.yaw=atan2(sin(away),-cos(away));esc.walk=.45}
    }
   }
 
@@ -707,7 +699,7 @@ function tickEscorts(world,store){
     const dir=atan2(p.travel.x-esc.x,p.travel.z-esc.z)
     const nx=esc.x+sin(dir)*stepDist,nz=esc.z+cos(dir)*stepDist
     const ny=atlas?.height?.(nx,nz)??esc.y
-    if(ny>.12||p.travel.y>.12){esc.x=r1(nx);esc.z=r1(nz);esc.y=r1(ny>.12?ny:p.travel.y);esc.yaw=dir;esc.walk=d>8?1.2:.85;esc.state='follow'}
+    if(ny>.12||p.travel.y>.12){esc.x=r1(nx);esc.z=r1(nz);esc.y=r1(ny>.12?ny:p.travel.y);esc.yaw=atan2(sin(dir),-cos(dir));esc.walk=d>8?1.2:.85;esc.state='follow'}
    }else{
     esc.walk=0;esc.state='follow'
    }
