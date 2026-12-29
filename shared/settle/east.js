@@ -439,7 +439,7 @@ const villages=[
    },
    {
     id:'cedar-slip.bay-run',giver:'brennan',title:'Beat the Noon Whistle',kind:'race',
-    offer:'Think your boat or your legs can outrun an old lake packet? Set off from my jetty right now and touch the ferry landing on Goose Island, five miles and a bit northeast, inside thirteen minutes, and I’ll buy your supper in gold!',
+    offer:'Think your boat or your legs can outrun an old lake packet? Set off from my jetty right now and touch Duncan’s wharf on Goose Island, five and a half miles northeast across the bay, inside thirteen minutes, and I’ll buy your supper in gold!',
     ask:'Take Toby’s Goose Island wager',
     steps:[
      {do:'reach',x:15240,z:-1140,r:40,within:780,log:'Make the run across the open water to Goose Island Landing inside thirteen minutes.'}
@@ -1119,7 +1119,7 @@ const villages=[
       'Drop that before I roll you like a spruce butt!'
      ],
      about:[
-      'Henri Bélanger acts cool, then bets his whole week’s tobacco on me falling in.',
+      'Henri Bélanger acts calm as ice, then bets his whole week’s tobacco on me falling in.',
       'Fergus McRae broke a jam on the French River single-handed in eighty-six. Nobody argues with him twice.'
      ]
     }
@@ -1294,7 +1294,7 @@ const villages=[
       'Slow down there, friend. Nothing worth bleeding over in a timber yard.'
      ],
      about:[
-      'The ferry crew over on South Bay are good folk, always keep the lantern trimmed.',
+      'The ferry crew over at South Bay Ferry Landing are good folk, always keep the lantern trimmed.',
       'Silas still jumps whenever a hawser creaks loud.'
      ]
     }
@@ -1336,23 +1336,23 @@ const villages=[
   jobs:[
    {
     id:'boomhead.jam-pirates',giver:'fergus',title:'Cutters on the South Bay Boom',kind:'bandits',
-    offer:'Three nights running somebody has cut our boom-chains and floated branded white pine out into a hidden cove north of here. Look at the cut link down by our barrel stack, then follow the shore north a good half mile to the cove and drive those river-rats off.',
+    offer:'Three nights running somebody has cut our boom-chains and floated branded white pine into a hidden cove just over half a mile north of here, beside Whirlpool Point where the river meets the bay. Check the cut link down by our barrel stack, then head north to that cove and drive those river-rats off.',
     ask:'Drive off the timber thieves',
     steps:[
-     {do:'find',at:'boomhead',x:10,z:16,label:'Inspect the cut boom-chain',text:'The heavy iron link was sawed half through with a cold chisel and snapped with a lever. Muddy boot tracks lead northwest toward the cove.',log:'Boom-chain was chiseled cleanly; tracks lead northwest to the cove.'},
-     {do:'clear',x:24350,z:11450,n:4,grade:2,who:'the timber thieves',log:'Drive off the four timber thieves hiding in the cove northwest of Boomhead.'}
+     {do:'find',at:'boomhead',x:10,z:16,label:'Inspect the cut boom-chain',text:'The heavy iron link was sawed half through with a cold chisel and snapped with a lever. Muddy boot tracks lead north along the bank toward Whirlpool Point.',log:'Boom-chain was chiseled cleanly; tracks lead north toward the cove by Whirlpool Point.'},
+     {do:'clear',x:24350,z:11450,n:4,grade:2,who:'the timber thieves',log:'Drive off the four timber thieves hiding in the cove just over half a mile north of Boomhead.'}
     ],
     reward:{gold:42,bar:2,venison:2},
     after:'That’ll keep our pine inside the boom till the tugs arrive! You earned every penny of that silver, and Shamus has welded a double link on the chain.',
     changes:{prop:'boom-chained'}
    },
    {
-    id:'boomhead.river-mail-east',giver:'fergus',title:'The Tally for Pinefast',kind:'delivery',
-    offer:'Our spring drive tally has to reach the South River before the Pinefast office closes the books. Take this sealed parcel a mile and a half southeast along the road to the river crossing, have it stamped at the toll post there and come back to me.',
-    ask:'Carry the drive tally to the South River',
+    id:'boomhead.river-mail-east',giver:'fergus',title:'The South Bay Drive Tally',kind:'delivery',
+    offer:'Our spring drive tally has to reach Marcel Robitaille at South Bay Ferry Landing, three miles east along the shore road, before the Pinefast packet pulls off. Carry this sealed oilskin pouch to Marcel for his ferryman’s stamp and bring the receipt back to me.',
+    ask:'Carry the drive tally east to South Bay Ferry Landing',
     steps:[
-     {do:'reach',x:26500,z:13600,r:24,log:'Take the tally southeast along the Pinefast road to the South River crossing.'},
-     {do:'ask',who:'boomhead.fergus',text:'Stamped and signed at the river! Good timing. Now head office can’t dock our drivers a single day’s wages.',log:'Reported back to Fergus McRae with the stamped tally.'}
+     {do:'carry',parcel:'Fergus McRae’s sealed drive tally',to:'south-bay-ferry.marcel',text:'Marcel wipes pine resin off his thumb, stamps the wax seal and hands back a signed slip. "Tell Fergus the packet takes it on to Pinefast at sundown."',log:'Delivered the drive tally to Marcel Robitaille at South Bay Ferry Landing.'},
+     {do:'ask',who:'boomhead.fergus',text:'Stamped by Robitaille before the packet pulled out! Good timing. Now head office can’t dock our drivers a single day’s wages.',log:'Returned Marcel Robitaille’s receipt to Fergus McRae at Boomhead.'}
     ],
     reward:{gold:34,sprucebeer:2,bannock:2},
     after:'Fast legs and dry paper. Next time the east-shore dispatch needs a runner, I’m calling you first.'
@@ -1868,7 +1868,7 @@ const clusters=[
   jobs:[
    {
     id:'mcivor-homestead.runaway-boy',giver:'morag',title:'Bring Callum Off the Road',kind:'escort',
-    offer:'My foolish grandson Callum ran off east at dawn to join the railway navvies, hitched a ride with the cattle drovers at Salt-Rook Drovers’ Camp three quarters of a mile east of here, and twisted his ankle jumping a rail fence. Go fetch the boy from their camp and escort him safely back to my yard before the wolves smell a limping lad.',
+    offer:'My foolish grandson Callum ran off east at dawn to join the railway navvies, hitched a ride with the cattle drovers camped three-quarters of a mile east along the clay road, and twisted his ankle jumping a rail fence. Go fetch the boy at Salt-Rook Drovers’ Camp and escort him safely back to my yard before the wolves smell a limping lad.',
     ask:'Escort Callum back to McIvor Homestead',
     steps:[
      {do:'ask',who:'drovers-rest-camp.callum',text:'Oh Lord, Gran sent you? My ankle’s swelled twice its size and the drovers won’t let me ride the packhorse. Alright, alright, help me limp back to the homestead.',log:'Found Callum McIvor nursing a twisted ankle at the drovers’ camp.'},
@@ -2064,7 +2064,7 @@ const clusters=[
   jobs:[
    {
     id:'chain-camp.missing-compass',giver:'holloway',title:'The Bear with the Compass',kind:'hunt',
-    offer:'A shameless black bear walked into my tent at two in the morning and carried off my leather satchel with my brass sighting compass inside! Track the bear through the bush, not half a mile north of camp, then bring my instrument back.',
+    offer:'A shameless black bear walked into my tent at two in the morning and carried off my leather satchel with my brass sighting compass inside! Follow its tracks just under half a mile straight north into the bush behind camp, hunt the beast down, and bring my instrument back.',
     ask:'Hunt the bear and recover the compass',
     steps:[
      {do:'hunt',animal:'bear',n:1,x:21500,z:-15100,r:200,log:'Track and hunt the black bear north of the Dominion Survey Party.'},
@@ -2376,7 +2376,7 @@ const clusters=[
     home:'slip',
     lines:{
      hello:[
-      'Wait till you see the steam launch when she comes back from refit! Mahogany trim and a copper boiler!',
+      'You ought to see the steam launch when she returns from refit! Mahogany trim and a copper boiler!',
       'Mr. Bramwell lets me steer her clear of the shoals whenever the guests aren’t watching.',
       'See that blue ridge across the water? That’s Callander Bay right over there!'
      ],
@@ -2563,7 +2563,7 @@ const clusters=[
   jobs:[
    {
     id:'manitou-lime.scow-raiders',giver:'angus',title:'Raiders on Little Manitou',kind:'bandits',
-    offer:'Three scow-raiders have squatted on the northwest point of the island, ten minutes’ walk from here, and been holding up our lime boats. Drive those three off the island, then carry our sealed lime tally over the water to Duncan MacAllister at Goose Island Landing.',
+    offer:'Three scow-raiders have squatted less than half a mile north-northwest of here on the rocky west point of Little Manitou and been holding up our lime boats. Drive those three off the point, then carry our sealed lime tally west across the water to Duncan MacAllister at Goose Island Landing.',
     ask:'Clear the scow-raiders and deliver the tally',
     steps:[
      {do:'clear',x:24625,z:-2195,n:3,grade:2,who:'the scow-raiders',log:'Drive off the three scow-raiders camped on the west point of Little Manitou.'},
@@ -2715,7 +2715,7 @@ const camps=[
     home:'tent',
     lines:{
      hello:[
-      'Do not jostle the blowpipe table. One spilled drop of nitric acid ruins both my ledger and your trousers.',
+      'Mind your elbow by the blowpipe table. One drop of nitric acid ruins both my ledger and your trousers.',
       'Trevor sees a fortune in every rusty cobble. My job is telling him when it’s iron pyrites and when it’s wages.',
       'This ridge carries fair garnet and a whisper of nickel, though I’ll not swear on the tonnage yet.'
      ],
@@ -2766,7 +2766,7 @@ const camps=[
     home:'bigtent',
     lines:{
      hello:[
-      'Please tell me you aren’t from Chain-Camp! Chief Holloway thinks we’re two miles further east by now!',
+      'Please tell me you aren’t from Holloway’s survey post! The Chief thinks we’re two miles further east!',
       'Sixty-six feet of tempered iron links, sunk straight into four feet of black beaver-sludge!',
       'If Holloway finds out we dropped his spare Gunter chain, he’ll make us pace the whole township in our boots!'
      ],
@@ -2783,7 +2783,7 @@ const camps=[
       'Back off! Paddy’s got a brush-axe and terrible aim!'
      ],
      about:[
-      'Chief Holloway at Chain-Camp can tell if a line is half a link short just by squinting down the trees.',
+      'Chief Holloway up on the north road can tell if a line is half a link short just by squinting down the trees.',
       'Kenneth’s been tallying every scrap of wire we drag up like it’s Crown treasure.'
      ]
     }
@@ -3656,7 +3656,7 @@ const camps=[
      hello:[
       'Thought I saw funnel smoke behind the Manitous ten minutes ago, turned out to be lime-kiln haze.',
       'Soon as a tug bumps the gravel, we run two planks out and heave cordwood till our shirts steam.',
-      'One more season loading wood and I’m signing on as fireman aboard the big paddle-wheeler.'
+      'Come autumn I’m trading this birch hook for a fireman’s shovel aboard the big paddle-wheeler.'
      ],
      again:[
       'Flag’s hanging limp today. Means flat water and easy rowing if you’re crossing to Manitou Lime.',
@@ -3709,7 +3709,7 @@ const camps=[
      hello:[
       'Morning, officer! Or traveller, whichever you be. Nothing brewing here save pure cedar-oil hoof liniment.',
       'Why does horse liniment smell like sweet corn and rye? Why, a proud draught horse appreciates bouquet, friend!',
-      'Keep your pipe three paces back from the drip spout unless you want your eyebrows trimmed for free.'
+      'Keep your embers three paces back from the copper worm unless you want your eyebrows trimmed for free.'
      ],
      again:[
       'Excise man came snooping last April. We rubbed a drop on his mare’s hoof and sent him home singing praises.',
@@ -3916,7 +3916,7 @@ const camps=[
      winter:['Come November I trade cattle driving for hauling hay sleds into the lumber camps.'],
      known:['Still riding the north bush road? Keep an eye out for wolves near the McIvor clearing.'],
      trouble:[
-      'Easy, tough guy! You’re outnumbered three drovers and one angry sheepdog!',
+      'Hold on, hothead! You’re outnumbered three drovers and one angry sheepdog!',
       'Take your quarrel down the trail!'
      ],
      about:[
@@ -4002,7 +4002,7 @@ const stops=[
   ],
   paths:[[0,-4,0,6,1.1]],
   finds:[
-   {id:'baron-clue-1',x:0,z:1,label:'Lift the hollow milepost cap',text:'Tucked inside the tin cap sits a waxed paymaster’s note: "Two and a half miles due west to the ridge with the twin-blazed hemlock. Count seven paces off the mossy boulder." Beside it rattle three silver coins and an ink vial.',give:{gold:3,ink:1}}
+   {id:'baron-clue-1',x:0,z:1,label:'Lift the hollow milepost cap',text:'Tucked inside the tin cap sits a waxed paymaster’s note: "Two and a half miles straight west from this post to the twin-blazed hemlock ridge past the mica prospectors’ camp; look for my red survey rag on a pole beside the mossy boulder." Beside it rattle three silver coins and an ink vial.',give:{gold:3,ink:1}}
   ]
  },
  {
@@ -4012,11 +4012,12 @@ const stops=[
   props:[
    {type:'stump',x:0,z:0,a:.2},
    {type:'stones',x:-3,z:2,a:.6},
-   {type:'crates',x:2,z:1,a:-.3}
+   {type:'crates',x:2,z:1,a:-.3},
+   {type:'flag',x:-2,z:-1,a:0}
   ],
-  paths:[[0,-4,0,6,1.1]],
+  paths:[[0,-4,0,6,1.3]],
   finds:[
-   {id:'baron-clue-2',x:2,z:1,label:'Open the rusted ledger tin',text:'Inside lies a pencil scrap from the Baron’s clerk: "Too many timber cruisers on this ridge. Carried the heavy iron box north, near three miles, to the grey ballast cairn by the water, short of Tarnmouth." An iron wedge and four coins lie beneath.',give:{gold:4,wedge:1}}
+   {id:'baron-clue-2',x:2,z:1,label:'Open the rusted ledger tin',text:'Inside lies a pencil scrap from the Baron’s clerk: "Too many timber cruisers on this ridge. Carried the heavy iron box two and three-quarter miles north-northwest down to the grey ballast cairn on the south shore, just east of the piled buoys, where I stuck a pole rag in the stones." An iron wedge and four coins lie beneath.',give:{gold:4,wedge:1}}
   ]
  },
  {
@@ -4026,11 +4027,12 @@ const stops=[
   props:[
    {type:'stones',x:0,z:0,a:0},
    {type:'woodpile',x:-3,z:2,a:.4},
-   {type:'barrels',x:3,z:-1,a:.1}
+   {type:'barrels',x:3,z:-1,a:.1},
+   {type:'flag',x:0,z:-2,a:0}
   ],
-  paths:[[0,-4,0,6,1.1]],
+  paths:[[0,-4,0,6,1.3]],
   finds:[
-   {id:'baron-clue-3',x:0,z:1,label:'Shift the cairn capstone',text:'Under the flat capstone sits an oilcloth dispatch: "Steamer spotted my smoke! Rowed four miles straight north to the low cedar shore at the west end of Goose Island. Hid the payroll box under flat slabs." A flask of oil and rye remain.',give:{oil:1,spirit:1}}
+   {id:'baron-clue-3',x:0,z:1,label:'Shift the cairn capstone',text:'Under the flat capstone sits an oilcloth dispatch: "Steamer spotted my smoke! Rowed four miles north-northwest across the narrows to the low cedar shore on the west end of Goose Island, a mile west of Duncan’s wharf. Hid the payroll box under flat slabs beside a red cedar canoe." A flask of oil and rye remain.',give:{oil:1,spirit:1}}
   ]
  },
  {
@@ -4058,7 +4060,7 @@ const stops=[
   ],
   paths:[[0,-4,0,6,1.1]],
   finds:[
-   {id:'survey-clue-1',x:0,z:1,label:'Unscrew the copper message tube',text:'A damp parchment reads: "Meridian Station 14. Left the brass transit box four and a half miles west along the north road, at the clay witness post, during the September squall." Two brass tally-pins and charcoal sit inside.',give:{peg:2,charcoal:1}}
+   {id:'survey-clue-1',x:0,z:1,label:'Unscrew the copper message tube',text:'A damp parchment reads: "Meridian Station 14. Left the brass transit box four and a half miles west-southwest along the north road at the tall cedar witness post, just over a mile east of Claybank, during the September squall." Two brass tally-pins and charcoal sit inside.',give:{peg:2,charcoal:1}}
   ]
  },
  {
@@ -4072,7 +4074,7 @@ const stops=[
   ],
   paths:[[0,-4,0,6,1.1]],
   finds:[
-   {id:'survey-clue-2',x:0,z:1,label:'Read the wired copper tag',text:'Scratched on a copper tag behind the post: "Creek washed over the road. Stashed the transit case two and a half miles northwest, under the dry spruce ledge above the bog." Spare tools and ink lie tucked at the base.',give:{tools:1,ink:1}}
+   {id:'survey-clue-2',x:0,z:1,label:'Read the wired copper tag',text:'Scratched on a copper tag behind the post: "Creek washed over the road. Stashed the transit case two and a half miles west-northwest under a mossy boulder ledge overlooking the tamarack bog north of Claybank, marked by a red survey flag and a lantern post." Spare tools and ink lie tucked at the base.',give:{tools:1,ink:1}}
   ]
  },
  {
@@ -4102,7 +4104,7 @@ const stops=[
   ],
   paths:[[0,-4,0,6,1.1]],
   finds:[
-   {id:'wager-clue-1',x:-2,z:2,label:'Read the carved wager paddle',text:'Benoit’s 1884 spring drive challenge reads: "No man dares cache a keg where the chute boils. Follow the shore northwest for a mile to Whirlpool Point and haul the tethered float." Good billets and a wedge sit below.',give:{wood:3,wedge:1}}
+   {id:'wager-clue-1',x:-2,z:2,label:'Read the carved wager paddle',text:'Benoit’s 1884 spring drive challenge reads: "No man dares cache a keg where the chute boils. Follow the shore a mile northwest to Whirlpool Point, just over half a mile north of Boomhead, and haul the tarred keg chained below my red jam-flag." Good billets and a wedge sit below.',give:{wood:3,wedge:1}}
   ]
  },
  {
@@ -4112,11 +4114,12 @@ const stops=[
   props:[
    {type:'barrels',x:0,z:0,a:.1},
    {type:'stump',x:-2,z:-1,a:0},
-   {type:'raft',x:3,z:3,a:-.3}
+   {type:'raft',x:3,z:3,a:-.3},
+   {type:'flag',x:1,z:-2,a:0}
   ],
-  paths:[[0,-4,0,6,1.1]],
+  paths:[[0,-4,0,6,1.3]],
   finds:[
-   {id:'wager-clue-2',x:0,z:1,label:'Pull the waxed bung from the keg',text:'Inside the dry float sits a note wrapped in oiled canvas: "Too easy! Hauled the real pot inland, near three miles west, up the birch crest to the double-notched wager stump. First man up takes the silver!" Two jugs of spruce beer and tallow remain.',give:{sprucebeer:2,cloth:1,grease:1}}
+   {id:'wager-clue-2',x:0,z:1,label:'Pull the waxed bung from the keg',text:'Inside the dry float sits a note wrapped in oiled canvas: "Too easy! Hauled the real pot two and three-quarter miles west-southwest inland from Whirlpool Point up the birch crest to the double-notched wager stump, flying my red driver’s sash on a pole. First man up takes the silver!" Two jugs of spruce beer and tallow remain.',give:{sprucebeer:2,cloth:1,grease:1}}
   ]
  },
  {
@@ -4126,7 +4129,8 @@ const stops=[
   props:[
    {type:'stump',x:0,z:0,a:0},
    {type:'barrels',x:2,z:2,a:.3},
-   {type:'crates',x:-2,z:1,a:-.2}
+   {type:'crates',x:-2,z:1,a:-.2},
+   {type:'flag',x:0,z:-2,a:0}
   ],
   paths:[[0,-4,0,6,1.1]],
   finds:[
@@ -4144,7 +4148,7 @@ const stops=[
   ],
   paths:[[0,-4,0,6,1.1]],
   finds:[
-   {id:'painter-clue-1',x:0,z:1,label:'Lift the weighted sketchbook page',text:'A torn page reads: "Curse that one-eyed crow! Watched him fly straight northeast over the open water, all the way to the driftwood on the Grand Manitou, with my silver palette knife!" Ink and linseed oil remain.',give:{ink:1,oil:1}}
+   {id:'painter-clue-1',x:0,z:1,label:'Lift the weighted sketchbook page',text:'A torn page reads: "Curse that one-eyed crow! Watched him fly seven and a half miles northeast across the open water toward the driftwood stack and red canoe on the western shore of Great Manitou Island with my silver palette knife!" Ink and linseed oil remain.',give:{ink:1,oil:1}}
   ]
  },
  {
@@ -4158,7 +4162,7 @@ const stops=[
   ],
   paths:[[0,-4,0,6,1.1]],
   finds:[
-   {id:'painter-clue-2',x:1,z:1,label:'Examine the chewed paint cap',text:'A bright trail of red vermilion smudges points off the driftwood straight back southwest, over the water, toward the rocky cedar point east of Durrell Point! Clean primed canvas and a garnet pebble sit beside it.',give:{cloth:2,garnet:1}}
+   {id:'painter-clue-2',x:1,z:1,label:'Examine the chewed paint cap',text:'A bright trail of red vermilion smudges points off the driftwood nearly eight miles south-southwest across the water, straight back to the rocky cedar point half a mile east of Durrell Point Easel, where a lone lantern post marks a hollow stump! Clean primed canvas and a garnet pebble sit beside it.',give:{cloth:2,garnet:1}}
   ]
  },
  {
