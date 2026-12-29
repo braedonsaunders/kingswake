@@ -1,7 +1,7 @@
 import {inRoom,inEngine,shipLocal} from '../shared/cabins.js'
 import {atWheel} from '../shared/gangway.js'
 import {pad} from './pad.js'
-import {unsold,osricLine,waiting,shore,lotTalk,hail,done,whyNot,dryClearing,nearClearing,recommendedShore} from '../shared/firstLight.js'
+import {unsold,osricLine,waiting,shore,lotTalk,hail,done,whyNot,dryClearing,nearClearing,recommendedShore,emptyShore} from '../shared/firstLight.js'
 // Walks somebody through the first quarter of an hour without ever stopping them
 // from doing something else: one line in the corner, one marker, one voice.
 const {hypot,round}=Math,span=d=>d<950?round(d/10)*10+' m':(d/1000).toFixed(1)+' km'
@@ -15,16 +15,21 @@ export function makeFirst(g,{converse,send,note,chart}){
   if(!pin||!to||pin.x!==to.x||pin.z!==to.z)g.lakePin=to&&{...to}
   marked=!!to
  }
- // One verified dry, walkable shore shared by skiff, ship, chart and journal.
- function across(from){
-  if(g.clock-checked>5||!bay){
+ // Oars are slow: whoever rows is sent to the nearest shore that will do, and
+ // keeps it after stepping out. A ship has the wind, and goes to the good one
+ // across the bay. Either way the place has been looked at first: dry, empty,
+ // and with a way up from the water.
+ let near=null
+ function across(from,sailing=false){
+  const c=chart(),v=g.w.province,q=g.walker,rowing=!!q?.row&&!sailing
+  if(g.clock-checked>5||!(rowing?near:near||bay)){
    checked=g.clock
-   const c=chart(),v=g.w.province
-   if(!bay||!dryClearing(c,v,bay.x,bay.z))bay=recommendedShore(c,v,from||g.walker||shore)
+   if(near&&!dryClearing(c,v,near.x,near.z))near=null
+   if(rowing&&!near){const o=emptyShore(c,v,from||q);near=o&&{...o,name:shore.name}}
+   if(!rowing&&!near&&(!bay||!dryClearing(c,v,bay.x,bay.z)))bay=recommendedShore(c,v,from||q||shore)
   }
-  return bay
+  return rowing?near:near||bay
  }
- // Skiff, ship and journal all point to the same verified landing.
  function destination(){
   return across(g.walker)
  }
@@ -103,7 +108,8 @@ export function makeFirst(g,{converse,send,note,chart}){
   // And at the helm, where the log line says how far it still is.
   sea(s){
    if(step()!==1)return null
-   const to=across(s);mark(to)
+   if(near){near=null;checked=-9}
+   const to=across(s,true);mark(to)
    if(!to||g.lakePin?.name!==shore.name)return null
    const d=hypot(to.x-s.x,to.z-s.z)
    return {...to,tip:!s.sail&&(s.speed||0)<1?(pad.on?'D-pad up sets the sails. The left stick steers':'W sets the sails. A and D steer'):d<520?'Bring her in close and step ashore':d<1500?'Dry empty shore '+span(d)+' ahead — land and press B':'Empty shore '+span(d)+' ahead across Keith’s Bay'}

@@ -65,8 +65,9 @@ export function rooms(builds,{wet=()=>false,ground}={}){
   const ready=!gaps&&!open&&doors.some(d=>d.ok),wetness=list.some(b=>wet(b.x,b.z)||dirs.some(([dx,dz])=>wet(b.x+dx*8,b.z+dz*8)))
   const as=Object.keys(uses).find(k=>{const u=uses[k];return u.from.some(f=>kinds.has(f))&&(!u.water||wetness)&&(!u.seats||things.filter(f=>seats.includes(f.kind)).length>=u.seats)})
   const u=uses[as],comfort=min(12,[...kinds].reduce((s,k)=>s+(furniture[k]?.comfort||0),0))
+  const lodge=hasBed&&list.length>=8&&beds+ownBeds>=4
   const xs=list.map(b=>b.x),zs=list.map(b=>b.z)
-  out.push({id,kind:'room',as:as||(hasBed?'cottage':''),name:u?.name||(hasBed?(list.length>4?'House':'Cottage'):'Empty house'),bays:list,gaps,open,doors,things,ready,done:ready&&!!(hasBed||u),x,z,y:list[0].y,r:0,
+  out.push({id,kind:'room',as:as||(lodge?'lodge':hasBed?'cottage':''),lodge,name:lodge?'Lodge':(u?.name||(hasBed?(list.length>4?'House':'Cottage'):'Empty house')),bays:list,gaps,open,doors,things,ready,done:ready&&!!(hasBed||u),x,z,y:list[0].y,r:0,
    w:max(...xs)-min(...xs)+3,d:max(...zs)-min(...zs)+3,beds,ownBeds,comfort,role:{group:u?.group||'home',beds,job:u?.job,jobs:u?.jobs||0,comfort:round(comfort/3)+(u?.comfort||0)}})
  }
  return out
@@ -139,3 +140,17 @@ export function stationsOf(o){
 // The step outside, for any building with a door.
 export const stepOf=o=>{const d=o.doors?.find(d=>d.ok)||o.doors?.[0];return d?{x:d.x,z:d.z,a:d.a,in:d.in}:null}
 export const nearHouse=(list,p,r=3)=>list.map(o=>({o,d:min(...o.bays.map(b=>hypot(b.x-p.x,b.z-p.z)))})).filter(q=>q.d<r).sort((a,b)=>a.d-b.d)[0]?.o
+const compass16=['north','north-northeast','northeast','east-northeast','east','east-southeast','southeast','south-southeast','south','south-southwest','southwest','west-southwest','west','west-northwest','northwest','north-northwest']
+// One-line direction to a player-built lodge near a roadside stop, live from the save.
+export function nearbyLodge(builds,at,opts={}){
+ if(!builds?.length||!at)return null
+ const far=opts.range??500;let best=null
+ for(const o of rooms(builds,opts)){
+  if(!o.done||!o.lodge)continue
+  const d=hypot(o.x-at.x,o.z-at.z)
+  if(d<=far&&(!best||d<best.d))best={room:o,d}
+ }
+ if(!best)return null
+ const o=best.room,b=atan2(o.x-at.x,-(o.z-at.z)),dir=compass16[((round(b*8/Math.PI)%16)+16)%16],m=max(20,round(best.d/10)*10)
+ return {room:o,distance:best.d,dir,line:`If it’s the big lodge you’re looking for, it’s about ${m} m ${dir} from here — mine is just the griddle.`}
+}

@@ -41,7 +41,7 @@ import {whileAway} from './homecoming.js'
 import {justiceKey} from './justice.js'
 import {tunes} from '../shared/keeps.js'
 import {shipWorkshop} from './cabinUse.js'
-import {roomMap,buildName} from '../shared/rooms.js'
+import {roomMap,buildName,nearbyLodge} from '../shared/rooms.js'
 import {layOn,buildOverlay,buildHUD,buildKey,samplePiece,pinPlan} from './buildView.js'
 import {housePanel,houseHUD,houseClick,houseCommand,houseDoor} from './joinery.js'
 import {initKit,owns,supplies,title,holdTool} from '../shared/kit.js'
@@ -170,7 +170,12 @@ async function converse(site,mark,node){
   try{await ensureSiteText(site)}catch{return}
   if(req!==talkReq)return
  }
- const night=isNight(g.w.time),t=mark.talk,at=node||opening(t,g.p,g.w,site,night),page=!node&&g.dealers?g.dealers.greet(site,mark,t.nodes[at]):t.nodes[at]
+ const night=isNight(g.w.time),t=mark.talk,at=node||opening(t,g.p,g.w,site,night)
+ let page=!node&&g.dealers?g.dealers.greet(site,mark,t.nodes[at]):t.nodes[at]
+ if(!node&&site?.id==='land.bearpan'&&mark?.id==='keeper'){
+  const ch=ocean?.chart,lodge=nearbyLodge(g.w.province?.builds,site,ch?{ground:(x,z)=>ch.height(x,z),wet:(x,z)=>ch.height(x,z)<-.45}:{})
+  if(lodge)page={...page,text:page.text+'<br><br>“'+lodge.line+'”',line:(page.line?page.line+' ':'')+lodge.line}
+ }
  if(!node||g.talking!==site.id+'.'+mark.id){gone=new Set();hub=node||at}
  let list=choices(site,mark,at,g.p,g.w,night),from=at
  // An answer with nothing to say to it is not the end of the conversation. The

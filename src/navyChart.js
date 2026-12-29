@@ -242,9 +242,11 @@ export function mapTools(chart){
     if(view.zoom<2.4&&!town){for(const [r,ink] of [[(been?3.4:2.8)*grow+1.3,'#0f1c1d'],[(been?3.4:2.8)*grow,tints[kind]]]){c.fillStyle=ink;c.beginPath();c.arc(x,y,r,0,7);c.fill()};continue}
     const r=badge(c,kind,x,y,been,Math.round((view.zoom<4?.9:view.zoom<7?1.1:1.3)*grow*20)/20)
     rects.push({x,y:y+5,w:r,h:r-9,wonder:s})
-    if(town?view.zoom>1.7:view.zoom>6&&(been||p?.heard?.includes(s.id))){
+    const nearHold=s.land?.big&&(game.w.province?.holds||[]).some(h=>(h.x-s.x)**2+(h.z-s.z)**2<400**2)
+    if(town?view.zoom>1.7:nearHold?view.zoom>2.5:view.zoom>6&&(been||p?.heard?.includes(s.id))){
      const font=(town?'600 18px':'500 17px')+' "Barlow Condensed"';c.font=font;const w=c.measureText(s.name).width/2
-     if(room(x,y+r+15,w)){text(s.name,x,y+r+15,town?'#ffe2ab':'#f0d9b0',font);rects.push({x,y:y+r+15,w,wonder:s})}
+     const dy=[r+15,-r-7,r+32].find(d=>room(x,y+d,w))
+     if(dy!=null){text(s.name,x,y+dy,town?'#ffe2ab':'#f0d9b0',font);rects.push({x,y:y+dy,w,wonder:s})}
     }
     continue
    }
@@ -568,21 +570,23 @@ export function mapTools(chart){
    text(h.name,tx,ty,gold,own);rects.push({x:tx,y:ty,w,home:h},{x,y:y+5,w:R,h:R-9,home:h})
   }
   const allBuilds=game.w.province?.builds||[],byBay=roomMap(allBuilds,{ground:(x,z)=>chart.height(x,z),wet:(x,z)=>chart.height(x,z)<-.45})
-  const siteName=s=>byBay.get(s.id)?.name||plans[s.kind]?.name||'Outpost'
-  const groups=[]
+  const siteName=s=>{const rm=byBay.get(s.id);if(rm?.lodge){const h=homes.find(o=>(o.x-rm.x)**2+(o.z-rm.z)**2<reach**2);return h?h.name+' Lodge':'Lodge'}return rm?.name||plans[s.kind]?.name||'Outpost'}
+  const groups=[],seenLodges=new Set()
   for(const site of allBuilds){
-   if(site.id!==game.shorePin&&homes.some(h=>(h.x-site.x)**2+(h.z-site.z)**2<reach**2))continue
-   const x=sx(site.x),y=sz(site.z)
+   const rm=byBay.get(site.id),lodge=!!rm?.lodge
+   if(lodge){if(seenLodges.has(rm.id))continue;seenLodges.add(rm.id)}
+   else if(site.id!==game.shorePin&&homes.some(h=>(h.x-site.x)**2+(h.z-site.z)**2<reach**2))continue
+   const px=lodge?rm.x:site.x,pz=lodge?rm.z:site.z,x=sx(px),y=sz(pz)
    if(x<0||x>width||y<0||y>height)continue
-   const rId=byBay.get(site.id)?.id??site.id
-   const cluster=groups.find(q=>(q.x-x)**2+(q.y-y)**2<24**2)
+   const rId=rm?.id??site.id
+   const cluster=!lodge&&groups.find(q=>!q.lodge&&(q.x-x)**2+(q.y-y)**2<24**2)
    if(cluster){
     if(!cluster.ids.has(rId)){cluster.ids.add(rId);cluster.count++}
     if(site.id===game.shorePin)Object.assign(cluster,{x,y,site,name:siteName(site)})
-   }else groups.push({x,y,site,name:siteName(site),count:1,ids:new Set([rId])})
+   }else groups.push({x,y,site:lodge?{...site,x:px,z:pz}:site,name:siteName(site),lodge,count:1,ids:new Set([rId])})
   }
   if(!mini)sites=groups
-  for(const {x,y,site,name,count} of groups){
+  for(const {x,y,site,name,lodge,count} of groups){
    const pin=site.id===game.shorePin
    const col=pin?gold:site.done?teal:cream
    c.save();c.translate(x,y);c.scale(mini?.57:1.55*grow,mini?.57:1.55*grow)
@@ -590,10 +594,13 @@ export function mapTools(chart){
    c.beginPath();c.moveTo(-7,6);c.lineTo(-7,-2);c.lineTo(0,-9);c.lineTo(7,-2);c.lineTo(7,6);c.closePath();c.fill();c.stroke()
    c.fillStyle=col;c.fillRect(-1.6,0,3.2,6)
    c.restore()
-   if(!mini&&(pin||map.zoom>5)){
+   if(!mini&&(pin||(lodge&&map.zoom>2.5)||map.zoom>5)){
     const label=name+(count>1?'  +'+(count-1):'')
-    text(label,x,y+32,col)
-    rects.push({x,y:y+32,w:label.length*4.3,site,siteName:name})
+    const font='600 18px "Barlow Condensed"';c.font=font;const w=c.measureText(label).width/2+3
+    const spots=[[x,y+28],[x,y-20],[x-w-18,y+6],[x+w+18,y+6],[x,y+46]],free=([tx,ty])=>!rects.some(r=>Math.abs(r.y-ty)<19+(r.h||0)&&Math.abs(r.x-tx)<r.w+w)
+    const [tx,ty]=spots.find(free)||[x,y+28]
+    text(label,tx,ty,col,font)
+    rects.push({x:tx,y:ty,w,site,siteName:name})
    }
   }
   // A place someone has marked in the lake book shows on every chart.
