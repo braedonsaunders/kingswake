@@ -6,8 +6,10 @@ const {PI,min}=Math
 // A school slate in its frame. The face looks along -z, as people do. What is
 // chalked on it: a line that starts with ~ has been wiped with a cuff.
 export function slate(lines=[],w=.3,h=.225){
- const root=new T.Group(),wood=new T.MeshStandardMaterial({color:0x8a6238,roughness:.8}),c=document.createElement('canvas');c.width=320;c.height=240
- const x=c.getContext('2d');x.fillStyle='#262b30';x.fillRect(0,0,320,240)
+ const root=new T.Group(),wood=new T.MeshStandardMaterial({color:0x8a6238,roughness:.8}),c=typeof document==='undefined'?null:document.createElement('canvas')
+ // Nothing is chalked up where there is no paper to draw on (the tests).
+ const x=c?.getContext('2d');if(x){c.width=320;c.height=240
+ x.fillStyle='#262b30';x.fillRect(0,0,320,240)
  for(let i=0;i<26;i++){x.fillStyle=`rgba(190,200,205,${.012+.02*((i*.37)%1)})`;x.beginPath();x.ellipse((i*97)%320,(i*61)%240,60,16,i*.7,0,7);x.fill()}
  x.textAlign='center';x.textBaseline='middle';const size=min(74,200/lines.length)
  lines.forEach((l,i)=>{
@@ -15,7 +17,7 @@ export function slate(lines=[],w=.3,h=.225){
   x.save();x.translate(160,y);x.rotate(.05*((i%2)*2-1));x.font=`italic ${size}px "Bradley Hand","Segoe Print",Georgia,serif`;x.fillStyle=rubbed?'rgba(232,232,222,.3)':'rgba(238,238,228,.92)';x.fillText(l,0,0,290)
   if(rubbed){x.fillStyle='rgba(200,205,205,.13)';for(const f of [-1,1]){x.beginPath();x.ellipse(f*34,f*5,96,size*.42,-.12,0,7);x.fill()}}
   x.restore()
- })
+ })}
  const map=new T.CanvasTexture(c);map.colorSpace=T.SRGBColorSpace;map.anisotropy=4
  const face=new T.Mesh(new T.PlaneGeometry(w,h).rotateY(PI),new T.MeshStandardMaterial({map,roughness:.95}));face.position.z=-.005;root.add(face)
  const bar=(a,b,X,Y)=>{const m=new T.Mesh(new T.BoxGeometry(a,b,.018),wood);m.position.set(X,Y,0);m.castShadow=true;root.add(m)}
