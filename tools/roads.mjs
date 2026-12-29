@@ -9,7 +9,7 @@
 // Usage: node tools/roads.mjs [save.json]   A save only lends the places to avoid.
 import {writeFileSync,readFileSync} from 'node:fs'
 import {loadAtlas} from '../server/atlas.js'
-import {planner,ease,widen,even,thin,radius,cellOf,midOf,G} from './lib/roadPlan.mjs'
+import {planner,ease,widen,even,thin,radius,openBend,cellOf,midOf,G} from './lib/roadPlan.mjs'
 import {roadLines as before} from '../shared/roads.js'
 import {dealers} from '../shared/dealers.js'
 import {siteById} from '../shared/sites.js'
@@ -141,6 +141,7 @@ const dm=v=>round(v*10),deltas=(list,f)=>{const out=[];let was=null;for(const q 
 const out=roads.map(r=>{
  const marks=new Set(r.bridges.flatMap(b=>[b.s,b.e])),cuts=[0,...[...marks].sort((p,q)=>p-q),r.p.length-1].filter((v,i,l)=>!i||v!==l[i-1]);let p=[],where=new Map()
  for(let i=1;i<cuts.length;i++){const part=thin(r.p.slice(cuts[i-1],cuts[i]+1));if(p.length)p.pop();where.set(cuts[i-1],p.length);p.push(...part);where.set(cuts[i],p.length-1)}
+ openBend(r.from,r.to,p)
  return [r.from||'',r.to,r.w,deltas(p,q=>[dm(q[0]),dm(q[1])]),deltas(p,q=>[round(q[2]*100)]),r.bridges.map(b=>[where.get(b.s),where.get(b.e),round(b.level*100)/100]),r.end?'':'open']
 })
 console.log('points',out.reduce((n,r)=>n+r[4].length,0),'km',round(total.reduce((n,S)=>n+S.at(-1),0)/1000),'posts',posts.length)

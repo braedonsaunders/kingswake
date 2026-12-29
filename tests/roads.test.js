@@ -52,3 +52,15 @@ test('a vehicle clears its own team and stops at other bodies, walls and rails',
  assert(!free(stock.find(o=>o.id==='west-buggy'),from))
  assert(!free(toWorld(stable,1,2),from))
 })
+
+test('the bends near Veilwater, Elm and West Reach have at least 35 metres of radius',async()=>{
+ const {radius}=await import('../tools/lib/roadPlan.mjs')
+ for(const [from,to,x,z] of [['veil','thorn',-28644,390],['thorn','elm',-15109,1529],['west','cairn',-21927,-1315]]){
+  const [,,,line]=roadLines.find(([a,b])=>a===from&&b===to)
+  let tight=Infinity
+  for(let i=2;i<line.length-2;i+=2)if(Math.hypot(line[i]-x,line[i+1]-z)<65){
+   tight=Math.min(tight,radius(line.slice(i-2,i),line.slice(i,i+2),line.slice(i+2,i+4)))
+  }
+  assert(Number.isFinite(tight)&&tight>=35,from+' to '+to+' radius '+tight)
+ }
+})
