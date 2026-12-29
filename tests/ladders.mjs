@@ -2,7 +2,7 @@
 // rampart, about the top, a shot over the rail, and down again.
 import assert from 'node:assert/strict'
 process.env.VITE_DIAG='1'
-const {voyage,wait}=await import('./harness.mjs')
+const {voyage,wait}=await import('./harness.mjs'),{nearbyGrove}=await import('../shared/grove.js')
 const only=process.argv[2]?.split(',')||['watchtower','beacon','wall']
 const spots={}
 const v=await voyage('ladders',({world,p,w,ashore})=>{
@@ -12,9 +12,10 @@ const v=await voyage('ladders',({world,p,w,ashore})=>{
  let best=null
  for(let i=0;i<4000;i++){const x=-21420+(i%64)*14-448,z=-2930+Math.floor(i/64)*14-434;let lo=1e9,hi=-1e9;for(let a=-14;a<=14;a+=7)for(let c=-8;c<=8;c+=8){const y=atlas.height(x+a,z+c);lo=Math.min(lo,y);hi=Math.max(hi,y)}if(lo>1.5&&hi<30&&(!best||hi-lo<best.d))best={x:Math.round(x),z:Math.round(z),y:hi,d:hi-lo}}
  for(const [kind,dx] of [['watchtower',-10],['beacon',0],['wall',9]]){const b={id:++w.serial,kind,x:best.x+dx,z:best.z,y:best.y+.1,r:0,owner:p.id,done:true,paid:{},cost:{},count:1,total:1,baseDepth:3};w.province.builds.push(b);spots[kind]=b}
- p.goods={...p.goods,wood:20}
- const b=spots[only[0]];ashore(b.x,b.z+11,atlas.height(b.x,b.z+11),0)
-})
+ for(const n of nearbyGrove(atlas.source||atlas,best.x,best.z,32))w.province.felled[n.id]=-1
+ p.goods={...p.goods,wood:20};p.belt=['bow','axe','hammer','pick','shovel',null,null,null];p.skills.fighting=3;p.gear.bow=2;p.goods.broadhead=20
+ const b=spots[only[0]];ashore(b.x+3,b.z+15,atlas.height(b.x+3,b.z+15),-.2)
+},{init:()=>{const W=WebSocket;window.WebSocket=class extends W{constructor(...a){super(...a);this.addEventListener('message',e=>{if(typeof e.data!=='string'||!e.data.includes('"stick"'))return;const find=o=>o&&typeof o==='object'&&(o.move==='stick'||o.op==='stick'||o.type==='stick'||o.kind==='stick'||o.event==='stick'?o.at:Object.values(o).map(find).find(Boolean)),at=find(JSON.parse(e.data));if(at)(window.kwStick??=[]).push(at)})}}}})
 const {state,snap,key,page}=v,at=(b,u,w)=>[b.x+u,b.z+w]
 const gaze=async(yaw,pitch)=>{for(let i=0;i<5;i++)await v.look(yaw,pitch)}
 const text=async()=>(await page.locator('#prompt').textContent())?.trim()
@@ -37,6 +38,13 @@ try{
   await snap(kind+'-3-top-arrived')
   const out={watchtower:[[1.2,-1.3],[1.3,1.2],[0,1.3]],beacon:[[0,.4],[0,2]],wall:[]}[kind];for(const p of out)await v.walk(...at(b,...p),{near:.25,t:9000})
   await gaze(Math.PI,-.12);await snap(kind+'-4-view');await gaze(Math.PI,-.75);await snap(kind+'-5-over-the-rail')
+  // An arrow from up here clears the rail and comes down well out in the clearing.
+  if(kind==='watchtower'){
+   await gaze(Math.PI,-.3);await key('Digit1');await wait(700);await page.mouse.down({button:'right'});await wait(1300);await snap(kind+'-5b-drawn')
+   await page.mouse.down();await wait(80);await page.mouse.up();await wait(260);await snap(kind+'-5c-shot');await page.mouse.up({button:'right'});await wait(1500)
+   const hit=await page.evaluate(()=>window.kwStick?.at(-1)),far=hit&&Math.hypot(hit.x-b.x,hit.z-b.z);console.log(' arrow came down',far?.toFixed(1),'m out');assert.ok(far>8,'the arrow cleared the rail')
+   await key('Digit2');await wait(300)
+  }
   // The hatch from above.
   if(kind!=='wall')await v.walk(...at(b,0,.35),{near:.25,t:9000})
   await gaze(kind==='wall'?0:0,kind==='wall'?-1:-.95);await wait(300);console.log(' top prompt',await text());await snap(kind+'-6-hole');assert.match(await text(),/Climb down/)
