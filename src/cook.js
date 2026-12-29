@@ -1,12 +1,14 @@
-import {cookFire} from '../shared/cookFire.js'
-import {benefits,dishes,browned,roastTime} from '../shared/meals.js'
+import {cookFire,cookPantry} from '../shared/cookFire.js'
+import {benefits,dishes,browned,roastTime,cookable} from '../shared/meals.js'
+import {cargoNames} from '../shared/goods.js'
 import {pad,buttonNames,stickName} from './pad.js'
 import {pan} from './meals.js'
 import {guardNames} from '../shared/medicine.js'
 import './cook.css'
 
 const timer=s=>Math.floor(s/60)+':'+String(s%60).padStart(2,'0')
-export function cook(g,send){
+const costText=cost=>Object.entries(cost).map(([k,n])=>n+' '+(cargoNames[k]||k)).join(', ')
+export function cook(g,send,{modal,dialog,resume,page}={}){
  const watch=document.createElement('div'),rail=document.createElement('div')
  watch.id='roasting';rail.id='meal-times'
  watch.hidden=rail.hidden=true
@@ -21,7 +23,8 @@ export function cook(g,send){
   if(mesh){mesh.removeFromParent();mesh.children[0].material.dispose()}
   pans.delete(id)
  }
- let job,other=false,last='',near=-1
+ let job,last='',near=-1,spot=null,held=null
+ const start=k=>send('roast',{op:'start',key:k})
  function event(m){
   if(m.type==='eat'){
    if(m.end)g.bite=null
@@ -44,13 +47,62 @@ export function cook(g,send){
   job=m.end?null:m
   if(job){label.textContent=dishes[job.k].name;g.sound.play('sizzle',.55)}
  }
- function tick(guard){
+ function openChoice(){
+  if(!spot||!modal||!dialog||g.mode!=='play'||job)return false
+  const {fire}=spot,{goods,chests,fromChest}=cookPantry(g.w,g.p,fire),list=cookable(goods)
+  if(!list.length)return false
+  const sub=chests.length?(fire.label||'Fire')+' · Pack and house chests':(fire.label||'Fire')+' · From your pack'
+  const btns=list.map((k,i)=>{
+   const d=dishes[k],from=fromChest(d.cost)?' · from chest':''
+   const desc='+'+d.fill+' food · '+benefits[d.effect][0]+' ('+d.seconds/60+'m) · '+costText(d.cost)+from
+   return `<button class="secondary" data-cook="${k}"><span>${d.name}${i===0?' · Best':''}</span><span class="desc">${desc}</span></button>`
+  }).join('')
+   +(fire.kind==='pot'&&fire.base?`<button class="secondary" data-cook="workshop"><span>Open Copper range</span><span class="desc">Craft range recipes or arrange furniture</span></button>`:'')
+   +`<button class="secondary leave" data-cook="x"><span>Step back.</span></button>`
+  page?.('cook')
+  modal('Cook',`<div class="letter talk">Choose what to put on the fire.</div><div class="replies">${btns}</div>`,sub)
+  dialog().firstChild.classList.add('talk-panel')
+  dialog().querySelector('.replies button:not(:disabled)')?.focus({preventScroll:true})
+  dialog().querySelector('.replies').onclick=e=>{
+   const btn=e.target.closest('[data-cook]');if(!btn||btn.disabled)return
+   const op=btn.dataset.cook
+   g.sound?.play('page',.5)
+   resume?.()
+   if(op==='x')return
+   if(op==='workshop'&&fire.base){g.workshop?.open(fire.base,fire);return}
+   if(Object.hasOwn(dishes,op))start(op)
+  }
+  return true
+ }
+ function cookKey(code){
+  if(!dialog)return false
+  const list=[...dialog().querySelectorAll('.replies [data-cook]')]
+  if(!list.length)return false
+  if(/^(Digit|Numpad)[1-9]$/.test(code)){const b=list[+code.at(-1)-1];if(b&&!b.disabled)b.click();return true}
+  if(code==='KeyE'){const b=document.activeElement?.matches('[data-cook]')?document.activeElement:list.find(o=>!o.disabled);if(b&&!b.disabled)b.click();return true}
+  return false
+ }
+ function hold(o){
+  if(g.holding?.()){held={at:performance.now(),o};return}
+  o.go()
+ }
+ function up(){
+  if(!held)return
+  const o=held.o;held=null
+  if(g.mode==='play'&&!job)o.go()
+ }
+ function tick(){
   for(const [id,p] of pans){
    const elapsed=g.w.time-p.at
    if(elapsed>roastTime+.2||elapsed<-.5){remove(id);continue}
    p.mesh.children[0].material.color.setRGB(1,.88-.074*elapsed,.75-.081*elapsed)
   }
-  other=guard||pad.down('guard')
+  if(held){
+   if(g.mode!=='play'||job)held=null
+   else if(!g.holding?.()){const o=held.o;held=null;o.go()}
+   else if(performance.now()-held.at>=350){const o=held.o;held=null;o.choose()}
+  }
+  if(pad.hit('guard')&&g.clock-near<.25&&g.mode==='play'&&!job)openChoice()
   const show=g.mode==='play'&&!g.clean&&!g.opening.active
   // Good meals and medicines at work, and how long each has left.
   const p=g.p,active=p&&[...(p.eating&&p.eating.until>g.w.time?[{k:p.eating.k,name:'Eating',left:Math.max(1,Math.ceil(p.eating.until-g.w.time))}]:[]),...(p.heal?[{k:'poultice',name:'Healing',left:Math.ceil(p.heal.left/p.heal.rate)}]:[]),...Object.entries(p.guards||{}).filter(([k])=>guardNames[k]).map(([k,left])=>({k:guardNames[k][1],name:guardNames[k][0],left:Math.ceil(left)})),...(p.dishes||[]).map(d=>({k:d.k,name:benefits[dishes[d.k].effect][0],left:d.left}))]
@@ -73,15 +125,17 @@ export function cook(g,send){
   }
  }
  function offer(chart,q,add){
-  const {meat,fish}=g.p.goods
-  if(!meat&&!fish)return
   const fire=cookFire(chart,g.w.province,q)
   if(!fire)return
-  if(meat&&fish)near=g.clock
-  const key=meat&&(!fish||!other)?'meat':'fish'
-  const alt=meat&&fish&&!other?' · Hold '+(pad.on?stickName(buttonNames[pad.map.guard]):'right mouse')+' for fish':''
-  add(fire.kind==='pot'?.6:2.4,fire,{ahead:true,text:'Roast '+key+alt,go:()=>send('roast',{op:'start',key})})
+  const {goods,chests,fromChest}=cookPantry(g.w,g.p,fire),list=cookable(goods)
+  if(!list.length)return
+  near=g.clock;spot={fire,list,goods,chests,fromChest}
+  const best=list[0],d=dishes[best]
+  const keyName=pad.on?stickName(buttonNames[pad.map.interact]):'E'
+  const altBtn=pad.on?stickName(buttonNames[pad.map.guard]):'right-click'
+  const more=list.length>1?' · Hold '+keyName+' or '+altBtn+' to choose':fire.kind==='pot'?' · Hold '+keyName+' or '+altBtn+' for choices':''
+  add(2.45,fire,{ahead:true,cook:true,text:'Cook '+d.name+more,go:()=>start(best),choose:openChoice})
  }
  const finish=()=>job?{still:true,text:'',go:()=>send('roast',{op:'finish',at:job.at})}:null
- return {event,tick,offer,finish,get choice(){return g.clock-near<.25}}
+ return {event,tick,offer,finish,hold,up,openChoice,cookKey,get choice(){return g.clock-near<.25}}
 }

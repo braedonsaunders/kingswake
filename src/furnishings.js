@@ -139,7 +139,7 @@ const make={
   m.box('plain',0x090504,0,.15,.0,.42,.36,.004)
   for(let i=0;i<9;i++){const a=PI*i/9+.02,c=PI*(i+1)/9-.02,p=(t,R,z)=>[R*cos(t),.32+R*sin(t),z];m.face('brick',i%2?0xc98468:0xa8634c,p(a,.21,.03),p(a,.29,.03),p(c,.29,.03),p(c,.21,.03));m.face('brick',0x8d5240,p(a,.29,.03),p(a,.29,-.02),p(c,.29,-.02),p(c,.29,.03),.8)}
   for(const f of sides)m.box('brick',0xa8634c,f*.25,.08,.012,.08,.25,.036)
-  goods(m,['embers',0,.1,.05,0,.6]);m.fire(0,.14,.03,.26,.24,{n:4,sparks:false,halo:1.6})
+  goods(m,['embers',0,.1,.05,0,.6]);m.fire(0,.14,.03,.26,.24,{n:4,sparks:false,halo:3.6})
   b.box('stone',granite,0,.06,.38,.6,.05,.1)
   // The big copper, half full.
   lathe(b,'brass',copper,-.18,.77,-.02,[[.0001,0],[.17,.01],[.235,.06],[.255,.15],[.24,.24],[.215,.275],[.245,.3],[.25,.312],[.232,.312],[.205,.275]],28)
@@ -331,7 +331,7 @@ const make={
  },
  brazen(b){
   const [w,h,d]=has('brazier')?size('brazier'):[.7,1.09,.74]
-  goods(b,['brazier',0,0,0,.3,[.66/w,.84/h,.66/d]]);b.fire(0,.68,0,.34,.36,{n:6,halo:2.6})
+  goods(b,['brazier',0,0,0,.3,[.66/w,.84/h,.66/d]]);b.fire(0,.68,0,.34,.36,{n:6,halo:4.2})
  },
  pine(b){
   goods(b,['planter',0,0,0,0,1.55]);lathe(b,'plain',0x2a1d14,0,.3,0,[[.19,0],[.0001,.012]],16)

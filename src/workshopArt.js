@@ -1,5 +1,6 @@
 import * as T from 'three'
-import {furniture,limit} from '../shared/workshop.js'
+import {furniture,limit,storeysOf} from '../shared/workshop.js'
+import {panelHearths} from '../shared/cookFire.js'
 import {Mason} from './portsMason.js'
 import {burning} from './flames.js'
 import {yard} from './shipwright.js'
@@ -19,7 +20,7 @@ const flames=fx=>Object.entries(fx).flatMap(([kind,list])=>list.map(([x,y,z,r,h=
 // The halos also feed the lighting map. Upstairs and downstairs share it.
 export function roomFires(fx){
  const fires=flames(fx)
- for(const f of fires)if(f[0]==='halo')f[4]*=.62
+ for(const f of fires)if(f[0]==='halo')f[4]*=f[4]>=3.4?.84:.62
  return fires
 }
 export function release(root){
@@ -58,30 +59,38 @@ export function drawFurniture(g,aim){
  return function draw(scene,camera){
   if(!g.w)return
   if(!scenes.has(scene)){
-   const light=scene.userData?.roomLamp||new T.PointLight(0xffd6a2,0,5,2),placer=makePlacer()
+   const light=scene.userData?.roomLamp||new T.PointLight(0xffbe74,0,12,2),placer=makePlacer()
+   light.color.setHex(0xffbe74);light.distance=12
    if(!light.parent)scene.add(light)
    scene.add(placer.root)
-   scenes.set(scene,{light,placer,cells:new Map(),groups:new Map(),flame:[0,0,0]})
+   scenes.set(scene,{light,placer,cells:new Map(),groups:new Map(),flame:[0,0,0],power:0})
   }
   const st=scenes.get(scene),{light,placer,cells,groups}=st,eye=camera.position
   for(const c of groups.values()){c.list.length=0;c.sig.length=0}
-  let nearest=10,hasFlame=false
+  let nearest=12,hasFlame=false
+  const consider=(x,y,z,power)=>{
+   const d=Math.hypot(x-eye.x,y-eye.y,z-eye.z)
+   if(d<nearest){nearest=d;st.flame[0]=x;st.flame[1]=y;st.flame[2]=z;st.power=power;hasFlame=true}
+  }
   for(const b of g.w.province.builds){
-   if(!b.furniture?.length)continue
    const dx=b.x-eye.x,dz=b.z-eye.z
    if(dx*dx+dz*dz>3600)continue
+   // Built panel fireplaces and fires on any storey cast warm light to see by.
+   if(b.done&&dx*dx+dz*dz<256){
+    for(const h of panelHearths(b))consider(h.x,h.y+.75,h.z,18)
+    for(const s of storeysOf(b))for(const f of s.furniture||[]){
+     if(f.kind==='brazen')consider(f.x,s.y+1.05,f.z,15)
+     else if(f.kind==='pot')consider(f.x,s.y+.95,f.z,11)
+     else if(furniture[f.kind].group==='Lighting')consider(f.x,s.y+1.28,f.z,7)
+    }
+   }
+   if(!b.furniture?.length)continue
    const ci=Math.floor(b.x/CELL),cj=Math.floor(b.z/CELL),ck=ci+8192*cj
    let gr=groups.get(ck)
    if(!gr)groups.set(ck,gr={cx:(ci+.5)*CELL,cz:(cj+.5)*CELL,list:[],sig:[]})
    const lift=b.y+(b.joinery?.floor?.032:.004)
    gr.list.push(b);gr.sig.push(b.id,lift,b.furniture.length)
-   for(const f of b.furniture){
-    gr.sig.push(f.kind,f.x,f.z,f.r)
-    if(furniture[f.kind].group==='Lighting'){
-     const d=Math.hypot(f.x-eye.x,b.y-eye.y,f.z-eye.z)
-     if(d<nearest){nearest=d;st.flame[0]=f.x;st.flame[1]=b.y+1.28;st.flame[2]=f.z;hasFlame=true}
-    }
-   }
+   for(const f of b.furniture)gr.sig.push(f.kind,f.x,f.z,f.r)
   }
   let built=0
   const start=performance.now()
@@ -105,8 +114,13 @@ export function drawFurniture(g,aim){
    }
   }
   for(const [ck,cell] of cells)if(!groups.get(ck)?.list.length){scene.remove(cell.root);release(cell.root);cells.delete(ck)}
-  if(hasFlame)light.position.set(st.flame[0],st.flame[1],st.flame[2])
-  light.intensity=hasFlame?(1.9+.1*Math.sin(8*g.clock))*(1-.65*(g.day??0))*(1-nearest/10):0
+  if(hasFlame){
+   light.position.set(st.flame[0],st.flame[1],st.flame[2])
+   const flicker=1+.06*Math.sin(10*g.clock)+.03*Math.cos(23*g.clock)
+   const fade=1-nearest/12,dark=1-.62*(g.day??0)
+   const mapOff=g.lamps?.lit(st.flame[0],st.flame[1],st.flame[2])?1-.55*g.lamps.dark:1
+   light.intensity=st.power*flicker*dark*fade*mapOff
+  }else light.intensity=0
   const p=aim?.(camera)
   if(p&&p.base){
    const b=p.base,lift=b.y+(b.joinery?.floor?.032:.004),spec=furniture[p.kind]

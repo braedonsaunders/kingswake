@@ -1,7 +1,8 @@
 import {newItem} from '../shared/kit.js'
-import {dishes,benefits,isMeal,benefit,browned,roastTime} from '../shared/meals.js'
-import {cookFire} from '../shared/cookFire.js'
-import {pay,reward} from './goods.js'
+import {dishes,benefits,isMeal,benefit,browned,roastTime,canMake,bestDish} from '../shared/meals.js'
+import {cookFire,cookPantry,houseChests} from '../shared/cookFire.js'
+import {chestSize} from '../shared/goods.js'
+import {pack,pay,reward} from './goods.js'
 import {tickEating} from './kit.js'
 
 export function eat(world,p,k,spend=()=>pay(p,{[k]:1})){
@@ -21,14 +22,16 @@ export function eat(world,p,k,spend=()=>pay(p,{[k]:1})){
  return true
 }
 const cooks=new WeakMap()
+const pantryAccounts=(w,p,fire)=>[pack(p),...houseChests(w,p,fire).map(b=>({goods:b.goods,weighted:chestSize(b)}))]
 export function roast(world,p,a){
  const now=world.w.time,fail=text=>world.msg(text,'',p.id)
  const fire=cookFire(world.atlas,world.w.province,p.travel)
  if(p.down||p.hp<=0||!fire)return fail('Stand closer to a fire.')
  if(a.op==='start'){
   if(cooks.has(p))return
-  const k=a.key==='fish'?'spitfish':a.key==='meat'?'roast':null
-  if(!k||!(p.goods[a.key]>0))return fail('You need meat or fish in your pack.')
+  const {goods}=cookPantry(world.w,p,fire)
+  const k=a.key==='fish'?'spitfish':a.key==='meat'?'roast':a.key&&Object.hasOwn(dishes,a.key)?a.key:(!a.key||a.key==='best')?bestDish(goods):null
+  if(!k||!canMake(goods,k))return fail('You need ingredients to cook.')
   const job={k,at:now,x:p.travel.x,z:p.travel.z}
   cooks.set(p,job)
   const {x,y,z}=fire
@@ -41,7 +44,8 @@ export function roast(world,p,a){
 function serve(world,p,c){
  cooks.delete(p)
  const q=p.travel,dt=world.w.time-c.at,d=dishes[c.k]
- const ok=q&&!p.down&&p.hp>0&&Math.hypot(q.x-c.x,q.z-c.z)<=3&&cookFire(world.atlas,world.w.province,q)&&pay(p,d.cost)
+ const fire=q&&!p.down&&p.hp>0&&Math.hypot(q.x-c.x,q.z-c.z)<=3&&cookFire(world.atlas,world.w.province,q)
+ const ok=fire&&pay(pantryAccounts(world.w,p,fire),d.cost)
  if(ok){
   const n=browned(Math.round(dt*10)/10)?2:1
   reward(world,p,{[c.k]:n});newItem(p,c.k)

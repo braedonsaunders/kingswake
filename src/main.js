@@ -219,7 +219,7 @@ g.opening=makeOpening(g)
 g.footsteps=footsteps(g)
 g.pens=makePenBook(g,{send,modal,resume,began(){menuPage='pen'}})
 g.quick=makeQuickArms(g,{send,select,note,pose})
-g.cook=cook(g,send)
+g.cook=cook(g,send,{modal,dialog:()=>$('dialog'),resume,page:p=>{menuPage=p}})
 g.inventory=makeInventory(g,{modal,send,select,resume,note,stock,began(){menuPage='pack'}})
 g.first=makeFirst(g,{converse,send,note,chart:()=>ocean.chart})
 g.keeper=makeKeeper(g,{converse,send,note,resume,names:innNames})
@@ -1021,7 +1021,7 @@ function pressed(e){
  // With a rod in hand a click is for the rod, which has heard about it already.
  if(g.angling?.active)return
  if(e.button===0){mouseDown=true;attack()}
- if(e.button===2){guard=true;if(melee(g.p.tool)&&!g.swim&&!(g.p.stagger>g.w.time))raiseGuard();if(g.p.tool==='shovel'&&!g.cook.choice)attack(true)}
+ if(e.button===2){if(g.cook.choice&&g.cook.openChoice())return;guard=true;if(melee(g.p.tool)&&!g.swim&&!(g.p.stagger>g.w.time))raiseGuard();if(g.p.tool==='shovel')attack(true)}
 }
 const released=e=>{if(e.button===0){mouseDown=laying=false;grab=false}if(e.button===2)guard=false}
 document.addEventListener('pointerdown',e=>{touch=e.pointerType!=='mouse';if(touch)pressed(e)})
@@ -1098,6 +1098,7 @@ function press(k){
  if(k==='Escape'){if(g.mode==='dialog'&&menuPage==='lakebook'&&g.book.shut())return;if(g.mode==='play')pause();else if(g.mode!=='menu')back();return}
  if(g.mode==='dialog'){
   if(menuPage==='bed'&&g.workshop.bedKey(k))return
+  if(menuPage==='cook'&&g.cook.cookKey(k))return
   if(g.parley.key(k))return
   if(g.steam.key(k))return
   if(ledger.key(k))return
@@ -1205,7 +1206,7 @@ window.addEventListener('keydown',e=>{
  if(!e.repeat){keys.add(e.code);if(e.code==='Space')g.tapped=g.clock;press(e.code)}
  if(g.mode==='play'||g.mode==='fly'||g.mode==='survey'||ledger.on&&e.code==='Tab')e.preventDefault()
 })
-window.addEventListener('keyup',e=>{if(g.quick.up(e))press('KeyR');keys.delete(e.code);if(e.code==='KeyT')g.scope.key(false)})
+window.addEventListener('keyup',e=>{if(g.quick.up(e))press('KeyR');keys.delete(e.code);if(e.code==='KeyE')g.cook.up();if(e.code==='KeyT')g.scope.key(false)})
 window.addEventListener('blur',()=>{g.scope.set(false);keys.clear();guard=mouseDown=false})
 warmStone()
 if(location.protocol==='https:')navigator.serviceWorker?.register('/sw.js').catch(()=>{})

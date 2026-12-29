@@ -47,5 +47,11 @@ export const mealNames=Object.fromEntries(Object.entries(items).map(([k,d])=>[k,
 export const mealWeights=Object.fromEntries(Object.entries(items).map(([k,d])=>[k,d.weight??.5]))
 export const isMeal=k=>Object.hasOwn(dishes,k)
 export const benefit=(p,effect)=>!!p.dishes?.some(d=>d.left>0&&dishes[d.k]?.effect===effect)
+// Best dish first: highest food restore, then longest effect, then richer recipe.
+const sumCost=c=>Object.values(c).reduce((a,b)=>a+b,0)
+export const dishOrder=Object.keys(dishes).sort((a,b)=>dishes[b].fill-dishes[a].fill||dishes[b].seconds-dishes[a].seconds||sumCost(dishes[b].cost)-sumCost(dishes[a].cost))
+export const canMake=(stock,k)=>!!stock&&Object.hasOwn(dishes,k)&&Object.entries(dishes[k].cost).every(([g,n])=>(stock[g]||0)>=n)
+export const cookable=stock=>dishOrder.filter(k=>canMake(stock,k))
+export const bestDish=stock=>cookable(stock)[0]||null
 export const roastTime=4
 export const browned=t=>t>=2.2&&t<=3.15

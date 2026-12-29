@@ -12,6 +12,7 @@ import {voiceNumber,holdVoice} from '../shared/holdTalk.js'
 import {roleOf,spotsOf,works,logsOf,logRing} from '../shared/works.js'
 import {seatsFrom} from './seats.js'
 import {homes} from '../shared/homes.js'
+import {panelHearths,fireFurniture} from '../shared/cookFire.js'
 import {distance,seeded,inside,structureCollision} from '../shared/rules.js'
 import {enlist} from '../shared/traffic.js'
 import {vesselOf} from '../shared/barges.js'
@@ -322,7 +323,7 @@ export function makeHolds(scene,chart,g,throng,quality='balanced'){
     l.builds=buildsOf(g.w.province,h,chart);piles(l,h,l.builds);sign(l,h,d);gifts(l,h,d,l.builds,time);hearths(l,h,l.builds,time)
     for(const b of l.builds)if(b.kind==='garden'&&b.done)crops(l,b,time)
     for(const [id,c] of l.crops)if(!l.builds.some(b=>b.id===id&&b.done)){clear(c.root);l.crops.delete(id)}
-    l.lamps=[[h.x,h.z,1.1,1.35]];for(const b of l.builds)if(b.done){if(b.kind==='lamp'){const p=ground(b,0,.47);l.lamps.push([p[0],p[2],2.5+p[1],1])}else if(b.kind==='cabin'){const p=ground(b,1.0,2.35);l.lamps.push([p[0],p[2],b.y+1.9,.7])}else if(b.kind==='tavern'){const p=ground(b,0,3.4);l.lamps.push([p[0],p[2],b.y+2.1,1])}else if(b.kind==='store'){const p=ground(b,-1.7,1.9);l.lamps.push([p[0],p[2],p[1]+2.1,.8])}else if(b.kind==='kitchen'){const p=ground(b,-.6,.3);l.lamps.push([p[0],p[2],p[1]+1.4,.9])}}
+    l.lamps=[[h.x,h.z,1.1,1.35]];for(const b of l.builds)if(b.done){if(b.kind==='lamp'){const p=ground(b,0,.47);l.lamps.push([p[0],p[2],2.5+p[1],1])}else if(b.kind==='cabin'){const p=ground(b,1.0,2.35);l.lamps.push([p[0],p[2],b.y+1.9,.7])}else if(b.kind==='tavern'){const p=ground(b,0,3.4);l.lamps.push([p[0],p[2],b.y+2.1,1])}else if(b.kind==='store'){const p=ground(b,-1.7,1.9);l.lamps.push([p[0],p[2],p[1]+2.1,.8])}else if(b.kind==='kitchen'){const p=ground(b,-.6,.3);l.lamps.push([p[0],p[2],p[1]+1.4,.9])}for(const q of panelHearths(b))l.lamps.push([q.x,q.z,q.y+.8,1.15]);for(const q of fireFurniture(b))l.lamps.push([q.x,q.z,q.y+.95,q.f.kind==='brazen'?.95:.8])}
     if(l.strung?.length)l.lamps.push(...l.strung)
     l.fresh=false
    }

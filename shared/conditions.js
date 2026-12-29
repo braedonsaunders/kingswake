@@ -1,5 +1,6 @@
 import {chilled} from './armour.js'
 import {shelter} from './combat.js'
+import {nearWarmFire} from './cookFire.js'
 // What can be the matter with somebody, and for how long.
 export const ILLS={
  // A cut runs for twenty seconds a level, unless somebody ties it up.
@@ -19,5 +20,5 @@ export const warmAt=(w,p)=>{
  const q=p.travel;if(!q)return true
  if(q.swim)return false
  if(q.room||p.district||shelter(w.province,q))return true
- return w.province.builds.some(b=>b.done&&b.kind==='camp'&&Math.hypot(b.x-q.x,b.z-q.z)<7)
+ return nearWarmFire(w.province,q)
 }

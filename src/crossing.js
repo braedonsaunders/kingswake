@@ -410,7 +410,7 @@ export async function crossing(g,view,api){
    if(g.clock-sleepy<4)return send('flight',{op:'sleep'})
    sleepy=g.clock;return
   }
-  offer(roadThreat(g.w,g.walker))?.go?.()
+  const o=offer(roadThreat(g.w,g.walker));if(o?.cook)g.cook.hold(o);else o?.go?.()
  }
  // Two people on the same stretch of floor: the one looked at is the one meant.
  const barkeep=one=>{const k=g.keeper.near(),q=g.walker,f=k&&one&&g.questFolk?.of(one)?.at;if(!f)return k;const dx=f.x-q.x,dz=f.z-q.z;return k.aim>(dx*Math.sin(q.yaw)-dz*Math.cos(q.yaw))/Math.hypot(dx,dz)?k:null}
