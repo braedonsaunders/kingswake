@@ -93,6 +93,7 @@ export function pigments(){
  // the light they let fall across the room.
  palette.stained=new T.MeshBasicMaterial({name:'Port · stained',vertexColors:true})
  palette.shaft=new T.MeshBasicMaterial({name:'Port · shaft',vertexColors:true,transparent:true,blending:T.AdditiveBlending,depthWrite:false,side:T.DoubleSide,fog:false})
+ palette.clearPane=glazing({name:'Port · inn casements',clear:true})
  palette.pane=glazing({name:'Port · pane'})
  palette.lit=glazing({name:'Port · lit',color:0x6a675c})
  palette.brick=skin(new T.MeshStandardMaterial({vertexColors:true,name:'Port · brick'}),...scans.brick)
@@ -209,7 +210,7 @@ export class Mason{
   for(const [name,b] of Object.entries(this.batches)){
    const m=new T.Mesh(b.geometry(),palette[name])
    m.name=palette[name].name
-   m.castShadow=!['flag','lit','fire','pane','spring','glass','stained','shaft'].includes(name)
+   m.castShadow=!['flag','lit','fire','pane','clearPane','spring','glass','stained','shaft'].includes(name)
    m.receiveShadow=true
    root.add(m)
   }

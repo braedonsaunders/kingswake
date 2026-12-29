@@ -23,6 +23,12 @@ const v=await voyage('townDays',({w,p,world,ashore})=>{
  let r
  do r=job.next();while(!r.done)
  const list=r.value.list
+ if(what==='glass'){
+  const p=d.lots.find(l=>l.room),f=-p.room.endWall||1
+  const x=p.x+f*(p.w/2-.38)
+  for(const [name,t] of [['day',630],['night',1900]])shot(name,t,x-f*1.68,p.y+1.62,p.z+1.1,x,p.y+1.66,p.z+1.33)
+  shot('slant',630,x-f*1.67,p.y+1.62,p.z-.12,x,p.y+1.66,p.z+1.33)
+ }
  if(what==='curfew'){
   const pier=d.piers.find(p=>p.x&&p.y===p.end)
   for(const [label,t] of [['day',680],['night',1620]]){

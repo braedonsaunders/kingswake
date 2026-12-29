@@ -41,19 +41,22 @@ const body=`
 `
 const clock={value:0}
 export const glassTime=t=>{clock.value=t%3600}
-export function glazing({name,color=0xffffff,emissive=0,quarries=[5.6,3.7]}){
+export function glazing({name,color=0xffffff,emissive=0,clear=false,quarries=[5.6,3.7]}){
  const m=new T.MeshStandardMaterial({name,color,emissive,vertexColors:true,roughness:.08,metalness:0})
+ if(clear){m.transparent=true;m.side=T.DoubleSide;m.forceSinglePass=true;m.depthWrite=false}
  // In the text of the shader, because a copy of a material forgets its defines.
  const pane='vec2('+quarries.map(v=>v.toFixed(3))+')'
  m.onBeforeCompile=shader=>{
   shader.uniforms.paneTime=clock
+  if(clear)shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>',
+   'diffuseColor.a=mix(.12+.12*clamp(paneTone-.7,0.,1.),1.,paneLead);\n#include <opaque_fragment>')
   shader.vertexShader='varying vec2 vPane;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvPane=uv;')
   shader.fragmentShader=head+shader.fragmentShader
    .replace('#include <normal_fragment_maps>','#include <normal_fragment_maps>\n'+body.replace('PANE',pane))
    .replace('#include <emissivemap_fragment>','totalEmissiveRadiance*=paneGlow*vColor.rgb;')
    .replace('#include <lights_physical_fragment>','#include <lights_physical_fragment>\nmaterial.specularColor=mix(vec3(.105),vec3(.2),paneLead);')
  }
- m.customProgramCacheKey=()=>'glazing'+pane
+ m.customProgramCacheKey=()=>'glazing'+pane+clear
  return m
 }
 

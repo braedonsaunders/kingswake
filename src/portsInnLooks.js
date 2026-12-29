@@ -26,10 +26,17 @@ export const lookOf=id=>kinds[homes[id]]||kinds.cabin
 
 // One side of the room, wide across, drawn on its own z=0. Gaps are windows.
 const gaps=[[-2.09,-.57],[.57,2.09]]
-export function facing(m,look,wide,z,ceiling,l,{windows=false,rng}={}){
+// The same opening all the way through the stone, lining and glazing.
+export function wallSections(w,base,top,open,put){
+ if(!open){put(0,base,w,top-base);return}
+ put(0,base,w,1.03-base)
+ put(0,2.43,w,top-2.43)
+ for(const [a,b] of [[-w/2,-1.875],[-.785,.785],[1.875,w/2]])put((a+b)/2,1.03,b-a,1.4)
+}
+export function facing(m,look,wide,z,ceiling,l,{windows=false,open=false,rng}={}){
  const top=ceiling-.09
  if(look.wall==='log'){
-  m.panel('lime',look.chalk,0,.02,z-.02,wide,top-.02,.8)
+  wallSections(wide,.02,top,open,(x,y,w,h)=>m.panel('lime',look.chalk,x,y,z-.02,w,h,.8))
   const pitch=.262,round_=[[0,-.125],[.045,-.1],[.066,-.05],[.072,0],[.066,.05],[.045,.1],[0,.125]]
   for(let i=0,y=.14;y<top-.1;i++,y+=pitch){
    const cuts=windows&&y>.86&&y<2.62?[-wide/2,...gaps.flat(),wide/2]:[-wide/2,wide/2],c=[0xa87a4e,0x9a6d44,0xb08457][i*7%3]
@@ -38,7 +45,7 @@ export function facing(m,look,wide,z,ceiling,l,{windows=false,rng}={}){
   return true
  }
  if(look.wall==='stone'||look.wall==='brick'){
-  m.panel(look.wall,look.wall==='brick'?look.brick||0xd9a68c:pale(l.rock),0,.02,z-.01,wide,top-.02,1.08)
+  wallSections(wide,.02,top,open,(x,y,w,h)=>m.panel(look.wall,look.wall==='brick'?look.brick||0xd9a68c:pale(l.rock),x,y,z-.01,w,h,1.08))
   // A course that stands proud, to put a candle on.
   for(const [p,q] of windows?[[-wide/2,-gaps[1][1]],[gaps[1][1],wide/2]]:[[-wide/2,wide/2]])
    moulding(m,look.wall,look.wall==='brick'?0xc98f74:pale(granite),[[p,.92,z],[q,.92,z]],[0,0,1],[[-.02,-.05],[.05,-.05],[.07,-.02],[.07,.05],[-.02,.05]])

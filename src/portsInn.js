@@ -5,7 +5,7 @@ import {fielded} from './portsTrades.js'
 import {wrought,worn} from './portsIronwork.js'
 import {moulding,lathe,scale} from './timbers.js'
 import {rug} from './prints.js'
-import {lookOf,facing,ground,hanging,between} from './portsInnLooks.js'
+import {lookOf,facing,wallSections,ground,hanging,between} from './portsInnLooks.js'
 import {has,high,size} from './props.js'
 import {keepsakes,taken,kept,clear} from './portsInnKeepsakes.js'
 
@@ -19,7 +19,8 @@ export function shell(b,l,{w,d,door,ceiling,endWall},look,stage){
   const wing=X-door*.5
   b.box('stone',l.rock,0,base,-Z+.173,w,ceiling-base,.346,.51)
   for(const f of sides){
-   b.box('stone',l.rock,f*(X-.171),base,0,.342,ceiling-base,d-.66,.55)
+   wallSections(d-.66,base,ceiling,endWall!=null&&endWall!==f,(z,y,len,h)=>
+    b.box('stone',l.rock,f*(X-.171),y,z,.342,h,len,.55))
    b.box('stone',l.rock,f*(X-wing/2),base,Z-.173,wing,ceiling-base,.346,.51)
   }
   b.box('stone',l.rock,0,2.61,Z-.173,door,ceiling-2.61,.346)
@@ -55,8 +56,9 @@ export function shell(b,l,{w,d,door,ceiling,endWall},look,stage){
  b.box('plain',0x17100c,0,.0,0,w-.7,.006,inside)
  const chalk=look.chalk
  const panelling=(m,wide,z,skip=()=>false,windows=false)=>{
-  if(facing(m,look,wide,z,ceiling,l,{windows}))return
-  m.panel('lime',chalk,0,.86,z-.022,wide,ceiling-.95)
+  const open=windows&&endWall!=null
+  if(facing(m,look,wide,z,ceiling,l,{windows,open}))return
+  wallSections(wide,.86,ceiling-.09,open,(x,y,w,h)=>m.panel('lime',chalk,x,y,z-.022,w,h))
   m.panel('oak',look.cap?look.wain:walnut,0,0,z,wide,.88)
   const n=max(2,round(wide/.82)),step=wide/n
   for(let i=0;i<n;i++){const x=(i+.5)*step-wide/2;if(!skip(x))fielded(m,look.wain,x-step*.42,x+step*.42,.2,.77,z+.004,.06)}
@@ -68,12 +70,20 @@ export function shell(b,l,{w,d,door,ceiling,endWall},look,stage){
   const wing=X-door*.5-.36
   panelling(b.at(f*(door/2+wing/2+.06),0,0,PI),wing-.1,-Z+.372)
   const side=b.at(f*(X-.356),0,0,-f*PI/2)
-  panelling(side,inside,.012,undefined,true)
+  panelling(side,inside,.012,undefined,f!==endWall)
   if(f===endWall)continue
   for(const s of sides){
    const x=1.33*s
-   side.panel('oak',soot,x,.94,.02,1.3,1.62)
-   side.panel('lit',0xe9ab63,x,1.03,.03,1.09,1.4)
+   if(endWall==null){
+    side.panel('oak',soot,x,.94,.02,1.3,1.62)
+    side.panel('lit',0xe9ab63,x,1.03,.03,1.09,1.4)
+   }else{
+    side.panel('clearPane',0xc9e0db,x,1.03,.03,1.09,1.4)
+    for(const k of sides){
+     side.box('oak',walnut,x+k*.57,1.02,-.16,.06,1.42,.4)
+     side.box('oak',walnut,x,1.7+k*.7,-.16,1.16,.06,.4)
+    }
+   }
    for(const k of sides)moulding(side,'oak',oak,[[x+k*.6,.98,.03],[x+k*.6,2.5,.03]],[0,0,1],scale(cap,.9),{up:[-k,0,0]})
    moulding(side,'oak',oak,[[x-.72,2.52,.03],[x+.72,2.52,.03]],[0,0,1],scale(cap,1.5))
    moulding(side,'oak',honey,[[x-.76,.96,.03],[x+.76,.96,.03]],[0,0,1],[[-.02,-.05],[.13,-.04],[.15,-.015],[.15,.02],[.13,.03],[-.02,.03]])

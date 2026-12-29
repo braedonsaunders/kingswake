@@ -229,6 +229,15 @@ export function house(b,p,l,stage){
    const main=k===0&&j===0
    for(let i=0;i<n;i++){
     const x=dx*(i+.5-n/2),lit=rng()<.32||main&&!!p.inside
+    if(p.room&&!j&&k%2&&p.room.endWall!==(k===1?1:-1)){
+     if(!detailed){
+      const a=Math.sign(x)*1.33
+      m.panel('oak',oak,a,.94,z+.031,1.36,.1)
+      m.panel('oak',soot,a,2.43,z+.031,1.36,.12)
+      for(const f of sides)m.panel('oak',oak,a+f*.59,1.03,z+.03,.1,1.4)
+     }
+     continue
+    }
     if(main&&Math.abs(x)<(warehouse?2.1:p.inside?1.96:1.49))continue
     if(!detailed&&i>0)m.panel('oak',soot,x-dx*.5,y-.04,zf+.074,.151,floorH)
     if(j>0&&(i===0||i===n-1)&&n>=4&&!warehouse&&k!==0){

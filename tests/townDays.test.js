@@ -79,3 +79,17 @@ test('after curfew only a few late walkers, the watch and inn guests are still o
   assert.ok(v.filter(q=>q.angler).every(q=>atPost(q,720)))
  }
 })
+
+import {wallSections} from '../src/portsInnLooks.js'
+test('inn glazing passes all the way through the masonry, leaving the sill, centre and lintel solid',()=>{
+ for(const d of towns){
+  const l=d.lots.find(p=>p.room)
+  const body=[]
+  wallSections(l.d-.66,-.12,l.room.ceiling,true,(x,y,w,h)=>body.push({x,y,w,h}))
+  const blocked=(u,v)=>body.some(({x,y,w,h})=>Math.abs(x-u)<w/2&&v>y&&v<y+h)
+  for(const x of [-1.33,1.33]){
+   assert.ok(!blocked(x,1.7)&&blocked(x,.9)&&blocked(x,2.6))
+  }
+  assert.ok(blocked(0,1.7))
+ }
+})
