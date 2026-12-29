@@ -1,3 +1,4 @@
+import {harbourNotes,wares} from '../shared/market.js'
 import './realm.css'
 import {marketPage} from './marketBook.js'
 import {loadAtlas} from './atlas.js'
@@ -446,8 +447,12 @@ function portsPage(w,p,s){
   const signed=r.seals[key],visited=a.seen.includes(key)
   return listItem((signed?positive('◆ '):visited?'◇ ':'')+name(key),towns[key].ware+' · '+(key===id?'Here':rank(regard(r,key))),'port '+key,k===key)
  }).join('')
+ const log=harbourNotes(p,k)
+ const quotes=rows=>rows.map(({k,n})=>wares[k].name+(n==null?'':' <b>'+n+'</b>')).join(' · ')
+ const trade=log?aside(tag('Day '+(log.day+1)+' · Crowns per crate')+
+  copy('<b>Buys dear</b> · '+quotes(log.buys))+copy('<b>Sells cheap</b> · '+quotes(log.offers))):''
  const detail=chip(h)+(isPort(id)?' · '+road(id,k):'')
- const body=row(tag(detail),pin(a,'port-'+k,'Mark port'))+title(name(k))+mapOf(id,k)+
+ const body=row(tag(detail),pin(a,'port-'+k,'Mark port'))+title(name(k))+trade+mapOf(id,k)+
   note('Select a shore · Sailing distance above · Line shows bearing only')+row(tag(t.bench),r.seals[k]?positive('Seal held'):dim(bundle(t.cost)))+
   copy(t.court.name+' · '+t.work)+
   row(tag(t.ware),dim(counter(w,p,k).order.name))+copy('Buyers in '+name(t.near)+' and '+name(t.far)+'.')+

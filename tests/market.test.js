@@ -138,3 +138,18 @@ test('the counter refuses what no honest screen would send',async()=>{
  p.district=null;marketAction(world,p,{op:'sell',k:'food',n:4});p.district='west';p.hp=0;marketAction(world,p,{op:'sell',k:'food',n:4})
  assert.equal(JSON.stringify({...p,district:'west',hp:100}),was);assert.ok(!w.market)
 })
+
+import {harbourNotes,manifest} from '../shared/market.js'
+test('Ports quotes come from the last visit, with both outbound and returning cargo in the chart label',()=>{
+ const p={},w=lake(5100)
+ assert.equal(harbourNotes(p,'west'),null)
+ remember(p,w,'west')
+ const seen=harbourNotes(p,'west')
+ assert.equal(seen.offers.find(o=>o.k==='wood').n,costs(w,'west','wood',100))
+ assert.equal(seen.buys.find(o=>o.k==='fish').n,pays(w,'west','fish',100))
+ strike(w,'west','wood',400,1)
+ assert.deepEqual(harbourNotes(p,'west'),seen)
+ assert.equal(manifest({load:{k:'wood',n:17},got:{k:'fish',n:4}}),'17 timber · 4 fish')
+ assert.equal(manifest({got:{k:'folk',n:1}}),'1 passenger')
+ assert.equal(manifest({}),'Empty')
+})

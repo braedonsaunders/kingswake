@@ -146,11 +146,13 @@ export function remember(p,w,id){
  if(!trades[id])return
  // Most hundred-unit quotes fit two digits. Escape unusually high prices.
  const quote=n=>n<1296?n.toString(36).padStart(2,'0'):'!'+n.toString(36)+'.'
- ;(p.prices??={})[id]='~'+dayOf(w.time).toString(36)+'.'+wareKeys.map(k=>quote(pays(w,id,k,lot))).join('')
+ ;(p.prices??={})[id]='~'+dayOf(w.time).toString(36)+'.'+wareKeys.map(k=>quote(pays(w,id,k,lot))).join('')+
+  '/'+wareKeys.filter(k=>sells(id,k)).map(k=>quote(costs(w,id,k,lot))).join('')
 }
 function prices(value){
  if(Array.isArray(value))return value
  if(!value.startsWith('~'))return value.split('.').map(n=>parseInt(n,36))
+ value=value.split('/')[0]
  let i=value.indexOf('.')
  const row=[parseInt(value.slice(1,i++),36)]
  while(i<value.length){
@@ -160,6 +162,21 @@ function prices(value){
   i=end+(long?1:0)
  }
  return row
+}
+// Retain the actual asking prices, including shortages and the effect
+// of other cargoes. Older observations only contain the buying side.
+export function harbourNotes(p,id){
+ const value=p.prices?.[id]
+ if(!value||!trades[id])return null
+ const row=prices(value),extra=typeof value==='string'&&value.split('/')[1]
+ const asks=extra?prices('~0.'+extra):[]
+ const buys=[],offers=[]
+ let n=1
+ for(const [i,k] of wareKeys.entries()){
+  if(sells(id,k))offers.push({k,n:asks[n++]})
+  else if(role(id,k)==='wants'&&row[i+1]!=null)buys.push({k,n:row[i+1]})
+ }
+ return {day:row[0],buys,offers}
 }
 // The best price for this good in the other harbours they have been to.
 export function best(p,k,not){
@@ -173,3 +190,7 @@ export function best(p,k,not){
 }
 export const about=id=>{const [m,n]=trades[id],s=l=>l.map(k=>wares[k].name.toLowerCase()).join(', ').replace(/, ([^,]*)$/,' and $1');return {makes:s(m),wants:s(n)}}
 
+
+export function manifest(line){
+ return [line.load,line.got].filter(c=>c?.n>0).map(({n,k})=>n+' '+(k==='folk'?(n===1?'passenger':'passengers'):wares[k]?.name.toLowerCase()||k)).join(' · ')||'Empty'
+}

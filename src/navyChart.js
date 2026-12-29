@@ -1,3 +1,4 @@
+import {manifest} from '../shared/market.js'
 import {trace} from './resourceChart.js'
 import {aerodromes} from '../shared/floatplane.js'
 import {townAt} from '../shared/lakeside.js'
@@ -509,7 +510,14 @@ export function mapTools(chart){
    for(const [wharf,l] of Object.entries(game.hearths?.[h.id]?.lines||{}))if(l.to&&l.go){
     c.save();c.strokeStyle=mini?'#7fd8c855':'#7fd8c888';c.lineWidth=mini?1:1.4;c.setLineDash([2,5]);c.beginPath();for(let i=0;i<l.go.length;i+=2)c[i?'lineTo':'moveTo'](sx(l.go[i]),sz(l.go[i+1]));c.stroke();c.restore()
     const q=whereBarge(l,game.w.time,barge),bx=sx(q.x),by=sz(q.z)
-    if(q.leg!=='home'){contact(q,l.name,'barge',wharf,h.id);vessel(bx,by,q.yaw,mini?.9:1.5*grow,'#e9f6ef');if(!mini&&map.zoom>2.4)text(l.name,bx,by+30,teal,'italic 500 18px "Barlow Condensed"')}
+    if(q.leg!=='home'){contact(q,l.name,'barge',wharf,h.id);vessel(bx,by,q.yaw,mini?.9:1.5*grow,'#e9f6ef');if(!mini&&map.zoom>2.4){
+     const label=l.name+' · '+manifest(l),font='italic 500 18px "Barlow Condensed"'
+     c.font=font
+     const w=c.measureText(label).width/2+5,tx=clamp(bx,w,width-w),ty=by+34>height-14?by-23:by+34
+     if(bx>=0&&bx<=width&&by>=0&&by<=height){
+      text(label,tx,ty,teal,font);rects.push({x:tx,y:ty-6,w,h:12})
+     }
+    }}
    }
    if(x<-40||x>width+40||y<-20||y>height+20)continue
    if(!mini)dot(x,y+1.5,22*grow,'#0610138c');const H=mini?.6:1.65*grow;c.save();c.translate(x,y);c.scale(H,H);c.fillStyle='#0b2a2c';c.strokeStyle=gold;c.lineWidth=1.6;c.beginPath();c.moveTo(-9,7);c.lineTo(-9,-2);c.lineTo(-3,-9);c.lineTo(3,-2);c.lineTo(3,-5);c.lineTo(7,-9);c.lineTo(11,-5);c.lineTo(11,7);c.closePath();c.fill();c.stroke();c.fillStyle=gold;c.fillRect(-4.6,1,3.2,6);c.fillRect(5.6,-1,2.6,2.6);c.restore()

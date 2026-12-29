@@ -1,3 +1,4 @@
+import {remember} from '../shared/market.js'
 import {mendName} from './reputation.js'
 import {give as credit,pay as debit,reward as award} from './goods.js'
 import {
@@ -10,9 +11,11 @@ export function initRealm(game){
  return game.w.realm??=openRealmState()
 }
 const ashore=p=>isPort(p.district)&&p.hp>0
-function collect(p,r){
+const visited=new WeakMap()
+function collect(p,r,w){
  const a=p.realm??=traveler(),id=p.district
- if(!ashore(p))return
+ if(!ashore(p)){visited.delete(p);return}
+ if(visited.get(p)!==id){remember(p,w,id);visited.set(p,id)}
  if(!a.seen.includes(id))a.seen.push(id)
  if(r.moths?.at(-1)?.from===id)a.leg=fleetLeg(r)
  // A second player can always recover an outgoing letter at its origin,
@@ -25,7 +28,7 @@ function collect(p,r){
 }
 export function tickRealm(game){
  const r=initRealm(game)
- for(const p of game.active.values())collect(p,r)
+ for(const p of game.active.values())collect(p,r,game.w)
 }
 const name=id=>shores[id].name
 const record=(r,line)=>{
@@ -37,7 +40,7 @@ export function realmAction(game,p,a){
  const w=game.w,r=initRealm(game),id=p.district,op=a.op,k=a.key
  const fail=line=>game.msg(line,'',p.id)
  if(a.rev!==r.rev)return fail('Terms changed · Check the latest entry')
- collect(p,r)
+ collect(p,r,w)
  const me=p.realm
  if(op==='track'){
   if(typeof k!=='string'||k.length>16||k&&!objectiveFor(w,p,k))return
