@@ -159,7 +159,12 @@ export function makeOutposts(scene,chart){
     if(!b.done)obj.userData.grow=construction(obj,b)
     obj.userData.done=b.done;obj.userData.level=b.level||0;obj.userData.stage=!!b.stage
     obj.position.set(b.x,b.y,b.z);obj.rotation.y=b.r*Math.PI/2
-    if(b.done&&b.kind==='deck')field.add(b.id,obj,g.clock*1000);else scene.add(obj)
+    // Batch all finished static structures into panelField cells, not only decks.
+    if(b.done&&!b.goods&&b.kind!=='cabin'&&b.kind!=='cottage')field.add(b.id,obj,g.clock*1000)
+    else{
+     if(b.done&&!b.goods){obj.updateMatrix();obj.matrixAutoUpdate=false}
+     scene.add(obj)
+    }
     entries.set(b.id,obj)
    }
    obj.userData.entrance?.(b.entry)

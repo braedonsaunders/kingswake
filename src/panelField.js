@@ -2,12 +2,12 @@ import {angle,swing} from '../shared/swing.js'
 import * as T from 'three'
 
 // A house laid bay by bay is hundreds of small models, and a pier is no better.
-// Whatever has stood untouched for a moment is laid together, twelve metres at a
-// time, with one mesh for each material and one for the shadow of them all. A bay
-// that is being worked on steps out of it and is drawn by itself again.
-const size=12,near=48,rest=1500
+// Whatever has stood untouched for a moment is laid together, twenty-four metres
+// at a time, with one mesh for each material and one for the shadow of them all.
+// A bay that is being worked on steps out of it and is drawn by itself again.
+const size=24,near=54,rest=1500
 const hidden=new T.MeshBasicMaterial({colorWrite:false,depthWrite:false,depthTest:false,name:'Shadow of a house'})
-const solid=m=>m.isMesh&&!m.isInstancedMesh&&!m.isBatchedMesh&&!m.isSkinnedMesh&&!Array.isArray(m.material)&&!m.userData.burning&&m.geometry?.attributes.color?.itemSize===3&&m.geometry.attributes.uv
+const solid=m=>m.isMesh&&!m.isInstancedMesh&&!m.isBatchedMesh&&!m.isSkinnedMesh&&!Array.isArray(m.material)&&!m.userData.burning&&m.geometry?.attributes.color?.itemSize===3&&m.geometry.attributes.uv&&!m.geometry.attributes.wind&&!m.geometry.attributes.warmth&&!m.geometry.attributes.snowCoord
 export function panelField(scene){
  const cells=new Map(),home=new Map()
  let limit=Infinity
@@ -33,7 +33,6 @@ export function panelField(scene){
   if(live.userData.any){
    const list=[];obj.traverse(m=>{if(m!==obj&&m.isMesh&&!solid(m)&&!list.some(q=>q.has(m)))list.push(new Set([m]))})
    for(const [m] of list){const at=m.matrixWorld.clone();m.removeFromParent();at.decompose(m.position,m.quaternion,m.scale);live.add(m)}
-
   }
   if(live.children.length)scene.add(live)
   c.bays.set(id,{obj,parts,pins,live:live.children.length?live:null,baked:false});home.set(id,c)
@@ -51,7 +50,7 @@ export function panelField(scene){
  function remove(id,now){
   const c=home.get(id);if(!c)return
   const o=c.bays.get(id);if(o.baked&&!o.out)strike(c,id)
-  o.obj.removeFromParent();if(o.live){o.live.traverse(m=>{if(m.userData.localGeometry)m.geometry.dispose()});o.live.removeFromParent()}
+  o.obj.removeFromParent();if(o.live){o.live.traverse(m=>{if(m.release&&m.name==='Goods'&&!m.isGoods)m.release();if(m.userData.localGeometry)m.geometry.dispose()});o.live.removeFromParent()}
   c.bays.delete(id);home.delete(id);c.dirty=true;c.due=now+rest
  }
  function clear(c){for(const q of c.meshes)q.mesh.geometry.dispose();c.group?.removeFromParent();c.meshes=[];c.group=null}
@@ -96,7 +95,8 @@ export function panelField(scene){
     P[k]=e[0]*x+e[4]*y+e[8]*z+x0;P[k+1]=e[1]*x+e[5]*y+e[9]*z+e[13];P[k+2]=e[2]*x+e[6]*y+e[10]*z+z0
     if(bare)continue
     const a=normal.getX(i),b=normal.getY(i),d=normal.getZ(i),j=(v+i)*4
-    N[j]=127*(e[0]*a+e[4]*b+e[8]*d);N[j+1]=127*(e[1]*a+e[5]*b+e[9]*d);N[j+2]=127*(e[2]*a+e[6]*b+e[10]*d)
+    const nx=e[0]*a+e[4]*b+e[8]*d,ny=e[1]*a+e[5]*b+e[9]*d,nz=e[2]*a+e[6]*b+e[10]*d,il=127/(Math.hypot(nx,ny,nz)||1)
+    N[j]=nx*il;N[j+1]=ny*il;N[j+2]=nz*il
     U[(v+i)*2]=uv.getX(i);U[(v+i)*2+1]=uv.getY(i)
     C[j]=Math.min(65535,color.getX(i)*65535);C[j+1]=Math.min(65535,color.getY(i)*65535);C[j+2]=Math.min(65535,color.getZ(i)*65535);C[j+3]=65535
    }
@@ -140,7 +140,10 @@ export function panelField(scene){
     pin.visible=band<=limit
     if(pin.visible)pin.rotation.y=base-side*angle*swing(part.open,part.motion)
    }
-   for(const q of c.meshes)if(q.fine)q.mesh.visible=d<near
+   for(const q of c.meshes){
+    if(q.fine)q.mesh.visible=d<near
+    else if(q.shade)q.mesh.castShadow=d<210
+   }
    if(c.dirty&&now>c.due&&d<best&&![...c.bays.keys()].includes(out)){best=d;next=c}
   }
   // One stretch at a time, so that nobody sees the work.
