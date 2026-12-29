@@ -4,7 +4,7 @@ import {medicines,herbs} from './medicine.js'
 import {dishes,benefits} from './meals.js'
 import {finds} from './materials.js'
 import {clerk} from './shopTalk.js'
-import {guns} from './arms.js'
+import {guns,gunGoodsDesc} from './arms.js'
 import {arms,expendables} from './weapons.js'
 
 // Left and right from the lake. Zero is the outer house on the quay.
@@ -51,7 +51,7 @@ export function locked(town,p,x,z,land){
  return false
 }
 const prices={musket:18,pistol:26,scatter:32,repeater:46,rifle:62,bayonet:8,powder:4,shot:4,gunparts:6,bow:9,sword:6,steel:13,axe:10,boardingaxe:14,spear:10,knife:6,maul:16,throwknife:4,firepot:4,smokepot:3,grenade:12,snare:3,deadfall:7,spikes:4,tripbell:5,broadhead:5,bodkin:7,hemlockarrow:9,firearrow:7}
-const notes={powder:'Each round takes one powder and one shot.',shot:'Each round takes one powder and one shot.',gunparts:'Use these to make firearms and grenades.',bayonet:'Fit it to a musket for a close thrust.',bow:'Shoot plain arrows without limit or use special arrows.',sword:'Parry and chain three cuts.',steel:'Replace the cutlass blade with steel.',axe:'Cut timber with a hardwood axe.'}
+const notes={...gunGoodsDesc,bayonet:'Fit it to a musket for a close thrust.',bow:'Shoot plain arrows without limit or use special arrows.',sword:'Parry and chain three cuts.',steel:'Replace the cutlass blade with steel.',axe:'Cut timber with a hardwood axe.'}
 const extras=['scatter','repeater','rifle','maul','hemlockarrow','grenade','deadfall','firepot','tripbell','bodkin','smokepot','firearrow','spikes']
 function armoury(s){
  const list=[]

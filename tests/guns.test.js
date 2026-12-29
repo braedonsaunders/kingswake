@@ -107,3 +107,17 @@ test('a spring comes back without swinging past',()=>{
  const s=spring();s.hit(1,12);let top=0,low=0;for(let i=0;i<120;i++){const x=s.step(1/60,12);top=Math.max(top,x);low=Math.min(low,x)}
  assert.ok(top>.7&&top<1.05);assert.ok(low>-.02);assert.equal(s.x,0)
 })
+
+test('gun parts, powder and shot explain in plain words what they are for, what guns they fit, and where to use them',async()=>{
+ const {gunGoodsDesc}=await import('../shared/arms.js')
+ assert.ok(gunGoodsDesc,'expected gunGoodsDesc export')
+ for(const k of ['gunparts','powder','shot']){
+  const text=gunGoodsDesc[k]||''
+  assert.match(text,/musket|revolver|shotgun|rifle/i,k+' names firearms')
+  assert.match(text,/gunsmith/i,k+' names where to do it')
+ }
+ assert.match(gunGoodsDesc.gunparts,/bench/i)
+ assert.match(gunGoodsDesc.gunparts,/town gunsmith/i)
+ assert.match(gunGoodsDesc.powder,/1 powder and 1 shot/i)
+ assert.match(gunGoodsDesc.shot,/1 shot and 1 powder/i)
+})

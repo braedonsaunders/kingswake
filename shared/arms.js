@@ -13,6 +13,11 @@ export const guns={
 }
 export const isGun=k=>typeof k==='string'&&Object.hasOwn(guns,k)
 export const gunGoods={powder:'Powder',shot:'Shot',gunparts:'Gun parts'}
+export const gunGoodsDesc={
+ gunparts:'Parts for building firearms: Flintlock musket (2 parts, 2 timber), Cap revolver (3 parts, 1 timber), Double shotgun (3 parts, 1 iron bar, 1 timber), Lever rifle or Long-range rifle (5 parts, 2 iron bars, 2 timber), or Socket bayonet. Assemble at a Gunsmith’s bench at your camp (research Gunsmithing in Workshop), or buy finished guns at any town Gunsmith (7 AM to 9 PM).',
+ powder:'Black powder for firing any gun: Flintlock musket, Cap revolver, Double shotgun, Lever rifle, or Long-range rifle. Each round uses 1 powder and 1 shot from your pack (press R with a gun in hand to reload). Buy at any town Gunsmith (7 AM to 9 PM) or make at a Gunsmith’s bench.',
+ shot:'Lead shot for firing any gun: Flintlock musket, Cap revolver, Double shotgun, Lever rifle, or Long-range rifle. Each round uses 1 shot and 1 powder from your pack (press R with a gun in hand to reload). Buy at any town Gunsmith (7 AM to 9 PM) or make at a Gunsmith’s bench.'
+}
 export const armedTool=k=>melee(k)||isThrown(k)||k==='bow'||isGun(k)
 export const bayonet=p=>p.tool==='musket'&&p.gear?.bayonet
 
