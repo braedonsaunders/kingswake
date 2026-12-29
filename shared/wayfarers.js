@@ -5,6 +5,52 @@ import {weatherAt} from './skies.js'
 import {seeded} from './rules.js'
 const {sin,cos,hypot,min,max,round,floor,atan2,PI,abs}=Math
 const mod=(v,n)=>(v%n+n)%n
+// Party, speaker, voice, conveyance, business, greeting, call from the road.
+const roster=`mail|Ada Muir|f|44|businesslike|carriage|Mail coach|Letters up top, people inside. I’ll give you a shout before we start.|The post won’t wait for either of us.
+pair|Bruno Costa|m|26|amused|horse|Brothers|My brother’s been on that horse since dawn. He’s forgotten how to get off.|Room for two, please!
+hay|Louis Côté|m|58|dry|buggy|Hay cart|Good second cut. I lost the first one to three weeks of August rain.|The mare eats my profit while we wait.
+doctor|Dr Esther Lowe|f|39|urgent|horse|Doctor|A baby on the way at the sawmill. Please, which turn for the cottages?|Let me through, it’s a confinement!
+proud|Nora Bain|f|32|delighted|car|Steam enthusiast|Listen to her idle. I fitted that valve myself with a pair of kitchen tongs.|Would you mind stepping clear of my paint?
+nerves|Gus Kean|m|51|alarmed|car|New motorist|My daughter showed me how to start it. I wish she’d stayed for the rest.|I’m standing on the brake!
+pedlar|Alma Lehto|f|41|brisk|buggy|Peddler|Needle through the cuff, see? That’s how close this cloth is woven.|I’ve a market to catch.
+timber|Eino Harju|m|45|calm|buggy|Timber hauler|Every stick has a blue end. Count them if you like, the foreman will.|Mind the ends of those poles.
+cattle|Mick Reilly|m|24|weary|horse|Cattle drover|Two miles back they got a taste for cabbage. I owe a woman a garden.|Give the red one a little room.
+flock|Aino Mäkelä|f|33|gentle|walk|Shepherd|They’ll follow that bell even through a kitchen door.|Stand still till the last one passes.
+pack|Jos Martin|m|22|hopeful|walk|Prospector|Quartz in the sack and a letter to the assay office tucked in my boot.|I can’t see my feet under all this.
+school|Ida Mills|f|11|curious|walk|Schoolchildren|We’re measuring the lake in spelling books. I said we’d need more than six.|The big bell’s about to go!
+wedding|Alice Gray|f|25|elated|carriage|Wedding|See the blue ribbon? My sister sent it all the way from Montréal.|The groom’s waiting on the church steps!
+funeral|Ruth Denis|f|56|solemn|carriage|Funeral procession|His old team knew the way. We haven’t touched the reins all morning.|Please stop and let us go by.
+band|Tony Bellini|m|33|breathless|walk|Brass band|We missed the train. They’ve started the parade without a single horn.|Make way for the cornet section!
+patrol|Constable Ward|m|40|watchful|horse|Mounted patrol|Lost a green trunk? There’s one in the ditch with a wedding dress in it.|Keep the middle of the road clear.
+tramp|Will Cotton|m|64|wry|walk|Tramp|I mend umbrellas on wet days. On dry days I mend my boots.|Which side do you fancy?
+hunter|Leona Page|f|38|practical|horse|Deer hunter|A clean shot and a long drag uphill. Pass me that end of the rope.|Easy there, she’s carrying a buck.
+axle|Gordon Mills|m|36|frustrated|buggy|Split axle|That wheel’s loose again. A block of timber would hold it till town.|Careful, that wheel could come right off.
+bolted|Pearl Woods|f|29|shaken|horse|Runaway mare|She heard a whistle and took the bit between her teeth. Hold her a moment?|Take her bridle if you can!
+fish|Claude Blais|m|47|cheery|buggy|Fishmonger|Wrap it in wet newsprint and it’ll keep till you get home.|I’m running out of ice here.
+eggs|Ellen Horne|f|48|anxious|buggy|Egg carrier|Eight dozen left. That last rut cost me breakfast for a family of five.|One sudden stop and that’s an omelette!
+survey|Mr Greene|m|37|precise|walk|Survey crew|That red stake’s the township line. We’ve been arguing over half an inch.|Just past the chain, if you please.
+milk|Jean Duval|m|20|sleepy|buggy|Milk run|First round’s for the hotel. Their cook sets her clock by the churns.|The cream’s turning in the sun.
+seam|Nellie Carr|f|54|confiding|walk|Dressmaker|It took me a week to sew those pearls on. Today she wants them off.|A little space for the train, please.
+wire|Hector Stone|m|29|laconic|horse|Line repairer|Somewhere up here a poplar’s sitting on six miles of telegraph wire.|Line down. Stay to one side.
+honey|Fiona Grant|f|61|warm|buggy|Beekeeper|Have a spoonful. You can taste the basswood in this batch.|The bees are getting restless.
+rails|Sandro Vita|m|34|tired|walk|Track gang|The cook’s promised hot pie if we’re back before the eastbound freight.|Let the gang through to supper.
+lumber|Pat Dunn|m|21|eager|walk|Camp recruit|New boots, new axe. My father packed six pairs of socks.|Leave a gap for my kit.
+racer|Kit Brodie|f|27|competitive|horse|Fair rider|I took second in the hurdles. Today we’re practising the turn for home.|Hold the line, I’m coming past!
+clock|Emil Stern|m|55|meticulous|buggy|Clock repairer|Put your ear to the box. Seven clocks and every tick together.|Gently now, the springs are wound.
+priest|Father Paul|m|59|kind|horse|Visiting priest|Mrs Auld’s expecting me for tea and a very thorough game of draughts.|May I pass on your left?
+quilt|Mae Ford|f|35|pleased|walk|Quilting circle|All these scraps came from Sunday dresses. There’s a whole parish in this bag.|Mind the bundle, it’s pinned.
+news|Owen Hale|m|17|loud|horse|Newspapers|Extra edition! They found the missing payroll under a bench.|Hot off the press, coming through!
+rover|Mabel Orr|f|42|quiet|horse|Lake rider|See the white mark on that birch? That’s where the snow came up to in March.|My horse likes a wide berth.
+cab|Clarence Kent|m|46|sociable|car|Hotel driver|I’ve a guest who paid to see a moose. We’re on our fourth lap.|Hotel car coming through!
+coach|Rose Boyle|f|49|no nonsense|carriage|Stage driver|Left a hat on the stage? I’ve got three under my seat.|Stand back from the traces.
+laundry|Bea Pratt|f|31|laughing|buggy|Laundry cart|Hotel sheets. I could sail to the other shore on this lot.|Don’t splash the linen!
+baker|Pietro Rossi|m|43|generous|buggy|Bread round|I wrapped the warm ones in a blanket. There’s a heel going spare.|The second batch is in the oven.
+guide|Ed Roy|m|53|observant|horse|Fishing guide|Look for swallows skimming low. That’s where the trout will rise.|Watch the line tied to my saddle.`.split('\n').map(row=>{
+ const [role,name,sex,age,temper,kind,title,hello,blocked]=row.split('|')
+ return {role,name,sex,age:+age,temper,kind,title,hello,blocked}
+})
+export const travellers=new Map(roster.map(o=>[o.role,o]))
+export const wares={pedlar:['cloth',3],fish:['fish',2],honey:['food',2],baker:['food',1],clock:['tools',6]}
 export const journeys=[],byRoad=new Map(),byId=new Map()
 const map=new Map(),cell=n=>floor(n/320)
 export const roadsHere=q=>map.get(cell(q.x)+cell(q.z)*2048)||[]
@@ -22,18 +68,40 @@ for(const [road,r] of roadLines.entries()){
  }
  const n=max(1,round(length/815))
  for(let i=0;i<n;i++){
-  const id=-(road*100+i),roll=random(),kind=road>=47?'horse':roll<.12&&[33,34,38,39,40,41,42,43,44].includes(road)?'car':roll<.46?'buggy':roll<.56?'carriage':'horse'
-  const speed=({car:12,horse:6,buggy:4,carriage:5})[kind]*(.86+.34*random())
-  const j={id,road,length,kind,speed,phase:2*length*random(),seed:floor(random()*100000),duty:random()}
+  const id=-(road*100+i),roll=random(),rich=[33,34,38,39,40,41,42,43,44].includes(road)
+  const folk=road>=47?roster.filter(o=>o.kind==='walk'||o.role==='rover'):roster.filter(o=>o.role!=='mail'&&(rich||o.kind!=='car'))
+  const who=road<47&&!i?travellers.get('mail'):folk[floor(roll*folk.length)]
+  const {kind,role}=who
+  const slow=role==='funeral'||role==='flock'||role==='cattle'
+  const speed=(slow?1.6:role==='doctor'?10:({walk:1.52,car:12,horse:6,buggy:4,carriage:5})[kind])*(.86+.34*random())
+  const j={id,road,length,role,kind,speed,phase:2*length*random(),seed:floor(random()*100000),duty:role==='mail'?0:random()}
+  if(role==='mail'||wares[role]){
+   // Five game hours between mail stops, including a twenty minute stay.
+   j.stop=role==='mail'?20:36
+   j.leg=length/max(1,round(length/(role==='mail'?1450:640)))
+   j.period=role==='mail'?300:200
+   j.speed=j.leg/(j.period-j.stop)
+   j.phase=role==='mail'?0:floor(j.phase/j.leg)*j.leg
+  }
   list.push(j);journeys.push(j);byId.set(id,j)
  }
 }
 export function travelling(j,t,p){
  const hour=mod(t,2400)
+ if(j.role==='school'&&!(hour<290||hour>=810&&hour<1090))return false
  if(j.duty>(hour>1400&&hour<2300?.16:1))return false
  return j.duty<=1-.68*weatherAt(t,p.x,p.z).storm
 }
-export const progress=(j,t,delay=0)=>mod(j.phase+(t-delay)*j.speed,j.length*2)
+export function elapsed(j,t){
+ if(!j.period)return t
+ return t-min(j.stop,mod(t,j.period))-floor(t/j.period)*j.stop
+}
+export const progress=(j,t,delay=0)=>mod(j.phase+elapsed(j,t-delay)*j.speed,j.length*2)
+export const waiting=(j,t)=>j.period?max(0,j.stop-mod(t,j.period)):0
+export function roadClock(t){
+ const m=floor(mod(t+620,2400)*.6+.001)
+ return (floor(m/60)%12||12)+':'+String(m%60).padStart(2,'0')+(m>=720?' pm':' am')
+}
 function point(r,d,out){
  const S=r.S,line=r[3]
  let l=0,h=S.length-1

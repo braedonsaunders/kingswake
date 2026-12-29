@@ -1,13 +1,18 @@
+import {exchange} from './goods.js'
+import {seasonAt} from '../shared/season.js'
+import {travellers,wares,waiting,elapsed} from '../shared/wayfarers.js'
+import {travelSeat} from '../shared/transport.js'
 import {byRoad,roadsHere,progress,station,travelling,livery} from '../shared/wayfarers.js'
 import {machines,wrap} from '../shared/transport.js'
 import {overlap} from '../shared/bodies.js'
 import {siteBlocked} from '../shared/sites.js'
 const {abs,sin,cos,hypot,min,max,sqrt}=Math
 const near=(p,q,r)=>abs(p.x-q.x)<r&&abs(p.z-q.z)<r&&(p.x-q.x)**2+(p.z-q.z)**2<r*r
-const blocked=(v,others,skip)=>others.some(o=>o!==skip&&o!==v&&near(v,o,10)&&abs(v.y-o.y)<3&&overlap(v,o,.08))
+const body=v=>v.kind==='walk'?{...v,kind:'horse'}:v
+const blocked=(v,others,skip)=>others.some(o=>o!==skip&&o!==v&&near(v,o,10)&&abs(v.y-o.y)<3&&overlap(body(v),body(o),.08))
 export function start(j,t,delay=0){
  const phase=progress(j,t,delay),v=station(j,phase)
- Object.assign(v,{id:j.id,kind:j.kind,look:livery(j),v:j.speed,turn:0})
+ Object.assign(v,{id:j.id,kind:j.kind,look:livery(j),v:waiting(j,t-delay)?0:j.speed,stop:waiting(j,t-delay),turn:0})
  return {j,v,phase,delay,lane:1,pass:0}
 }
 export const traffic=world=>Array.from(world.traffic?.values()||[],a=>a.v)
@@ -43,7 +48,15 @@ function scout(world,eyes,vehicles){
 }
 const ahead={},next={}
 export function advance(a,others,feet,w,dt){
- const {v,j}=a,s=sin(v.yaw),c=cos(v.yaw),spec=machines[v.kind]
+ const {v,j}=a,s=sin(v.yaw),c=cos(v.yaw),spec=machines[v.kind]||machines.horse
+ const local=w.time-dt-a.delay
+ const wait=waiting(j,local)
+ v.stop=wait
+ if(wait>.001||a.pause>w.time){
+  v.turn=v.v=0
+  if(wait<=.001)a.delay+=dt
+  return
+ }
  station(j,a.phase+max(9,v.v*1.6),1,ahead)
  let speed=j.speed*min(v.bridge||ahead.bridge?.68:1,.29+v.end*.08,1/(1+1.9*abs(wrap(ahead.yaw-v.yaw))))
  let clear=true,slower=false,room=Infinity,shy=false
@@ -70,7 +83,7 @@ export function advance(a,others,feet,w,dt){
  }
  speed=min(speed,sqrt(max(0,room)*6))
  const pace=max(0,v.v+min(2*dt,max(-5*dt,speed-v.v)))
- const d=min(pace*dt,max(0,room)),side=a.lane+min(1.35*dt,max(-1.35*dt,lane-a.lane))
+ const d=min(pace*dt,max(0,room),j.period?max(0,elapsed(j,local+dt)-elapsed(j,local))*j.speed:Infinity),side=a.lane+min(1.35*dt,max(-1.35*dt,lane-a.lane))
  station(j,a.phase+d,side,next)
  next.kind=v.kind
  if(blocked(next,others,v)||siteBlocked(next.x,next.y,next.z,w.province.sites)){
@@ -96,4 +109,29 @@ export function tickTraffic(world){
  }
  for(const a of live.values())advance(a,vehicles,feet,w,.1)
  if(world.beats%5===0)scout(world,eyes,vehicles)
+ const snow=seasonAt(w).snow>.55
+ for(const {v,j} of live.values()){
+  v.onIce=snow&&!!machines[v.kind]?.team
+  v.snow=snow
+ }
+ for(const p of world.active.values())if(p.travel?.ride<0){
+  const v=live.get(p.travel.ride)?.v
+  if(v)Object.assign(p.travel,travelSeat(v,p.travel.passenger))
+  else{delete p.travel.ride;delete p.travel.passenger}
+ }
+}
+
+export function wayAction(world,p,m){
+ const a=world.traffic?.get(m.id),q=p.travel
+ if(!a||!q||p.down||q.ride||q.swim||p.hp<=0||p.flight||p.soar||!near(a.v,q,6)||abs(q.y-a.v.y)>3)return
+ const {v,j}=a,w=world.w,who=travellers.get(j.role)
+ if(m.op==='talk'){
+  if(j.role!=='mail')a.pause=w.time+9
+  return
+ }
+ if(m.op==='buy'&&wares[j.role]&&v.v<.3){
+  const [item,gold]=wares[j.role]
+  if(!exchange(p,{gold},{[item]:1}))return world.msg('Check your purse and pack.','',p.id)
+  world.msg(who.name+' · '+item+' · −'+gold+' crowns','coin',p.id)
+ }
 }

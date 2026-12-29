@@ -1,16 +1,141 @@
-import {byId} from '../shared/wayfarers.js'
+import * as T from 'three'
+import {byId,travellers,wares,roadClock} from '../shared/wayfarers.js'
+import {roadLines} from '../shared/roads.js'
 import {tidyLook} from '../shared/looks.js'
 import {piece,stock} from './props.js'
+import {makeBeast} from './beasts.js'
+import {makePerson} from './people.js'
+import {dressed} from './figures.js'
+import {likeness} from './visages.js'
+import {coach} from './carriages.js'
 const cloth=[0x784532,0x394755,0x516040,0x67445d,0xbc9864,0x903b32,0x33635b,0xe0cfaf]
+function outfit(j,extra=0){
+ const seed=j.seed+extra,n=seed%8,who=travellers.get(j.role),woman=extra?false:who.sex==='f'
+ const face=(woman?['w04','w11','w08']:['m23','m16','m15'])[seed%3]
+ const uniform=j.role==='patrol',smart=['proud','cab','wedding','funeral'].includes(j.role)
+ const top=uniform?0x202f47:j.role==='wedding'?0xffedce:j.role==='funeral'?0x232127:cloth[n]
+ const look=tidyLook({face,sex:woman?'w':'m',body:{age:Math.max(0,(who.age-22)/48),weight:(n-4)*.12},hat:{name:uniform?'peaked':smart?'topper':['felt','tuque','peaked','straw'][n%4],tint:smart?0x2c2120:uniform?top:cloth[(n+2)%8]},wear:[woman?'blouse':n%2?'gansey':'shirt','trousers','boots',n%2?'coat':'bodice'],top,bottom:cloth[(n+1)%8],second:top})
+ return {id:j.id-extra*10000,look}
+}
 export function driver(m,v){
  if(m.local)return m.local
- const {id,seed}=byId.get(v.id),n=seed%8,woman=n%3===0
- const face=(woman?['w04','w11','w08']:['m23','m16','m15'])[seed%3]
- const look=tidyLook({face,sex:woman?'w':'m',body:{age:(seed%48)/60,weight:(n-4)*.12},hat:{name:v.kind==='car'?'topper':['felt','tuque','peaked','straw'][n%4],tint:cloth[(n+2)%8]},wear:[woman?'blouse':n%2?'gansey':'shirt','trousers','boots',n%2?'coat':'bodice'],top:cloth[n],bottom:cloth[(n+1)%8],second:cloth[(n+4)%8]})
- m.local={id,look}
+ const j=byId.get(v.id),role=j.role
+ m.local=outfit(j)
+ const load=[]
+ if(v.kind==='horse'||v.kind==='walk'){
+  const lamp=m.lamp=new T.Group()
+  lamp.position.set(.4,v.kind==='walk'?.84:1.23,v.kind==='walk'?-.12:.31)
+  const glass=new T.Mesh(new T.CylinderGeometry(.059,.061,.15,8),new T.MeshBasicMaterial({color:0xffc46b}))
+  glass.position.y=.155
+  m.lantern=stock([piece('lantern',0,0,0,0,.62)])
+  lamp.add(glass,m.lantern);m.root.add(lamp)
+ }
  if(v.kind==='buggy'){
-  const load=[piece('crate',0,.84,.95,.04,.72),piece('sack',.2,1.33,.98,-.14,.58)]
-  m.load=stock(load);m.root.add(m.load)
+  if(role==='timber'){
+   const bark=new T.MeshStandardMaterial({color:0x523927,roughness:1}),heart=new T.MeshStandardMaterial({color:0xce9c62})
+   const poles=m.poles=new T.InstancedMesh(new T.CylinderGeometry(.105,.12,2.36,9),[bark,heart,heart],9)
+   for(let i=0;i<9;i++)poles.setMatrixAt(i,new T.Matrix4().makeRotationX(Math.PI/2).setPosition(i<5?i*.24-.48:(i-5)*.24-.36,i<5?1.1:1.3,1.87+.055*Math.sin(i)))
+   m.root.add(poles)
+  }else if(role==='hay')for(let i=0;i<3;i++)load.push(piece('hay',0,.94+i*.45,1.22,i*.07,1.18))
+  else if(role==='milk'||role==='fish')for(const x of [-.29,.29])load.push(piece('barrel',x,.9,.92,0,.75))
+  else load.push(piece('crate',0,.9,.96,.04,.81),piece('sack',.2,1.45,.98,-.14,.66))
+ }
+ if(role==='mail')load.push(piece('sack',.14,2.55,.75,0,.82))
+ if(role==='wedding'||role==='funeral'){
+  m.guests=[1,2].map(i=>({...outfit(j,i),travel:{ride:v.id,passenger:i+1}}))
+  for(const s of [-1,1])for(let i=0;i<7;i++)load.push(piece('flowers',s*.86,2.24-.06*Math.sin(i*.5),.12+i*.23,0,.67,role==='wedding'?0xffefdb:0x36312e))
+ }
+ if(load.length){m.load=stock(load);m.root.add(m.load)}
+ if(role==='pair'||role==='patrol'){
+  const friend=coach('horse'),other=outfit(j,1)
+  friend.root.position.set(-.62,0,3.8);m.root.add(friend.root)
+  m.company={update:(t,dt,v,d,day)=>friend.update(other,t,dt,v,d,day,false),dispose:()=>friend.dispose()}
+ }
+ if(role==='cattle'||role==='flock'||role==='hunter'){
+  const deer=role==='hunter',animals=[]
+  for(let i=0;i<(deer?1:3);i++){
+   const beast=makeBeast(deer?'buck':role==='flock'?'sheep':'cow',{scale:deer?.58:.9,seed:(i+1)*.17})
+   m.root.add(beast.group);animals.push(beast)
+   if(deer){beast.group.rotation.set(.1,Math.PI/2,Math.PI/2);beast.group.position.set(0,1.66,.78)}
+   else beast.group.position.set(i%2?.34:-.35,0,2.9+i*(role==='flock'?1.6:2.7))
+  }
+  m.company={update(t,dt,v,d){for(const [i,b] of animals.entries())b.update(deer?1:t+i,dt,deer?0:v.v,{graze:0,sit:deer?1:0},d)},dispose(){for(const b of animals)b.dispose()}}
  }
  return m.local
+}
+export function unload(m){
+ m.company?.dispose();m.load?.release()
+ if(m.lamp){
+  const glass=m.lamp.children[0]
+  glass.geometry.dispose();glass.material.dispose();m.lantern.release()
+ }
+ if(m.poles){
+  m.poles.dispose();m.poles.geometry.dispose()
+  for(const material of m.poles.material)material.dispose()
+ }
+}
+export function onFoot(v){
+ const root=new T.Group(),j=byId.get(v.id),who=travellers.get(j.role),school=j.role==='school',band=j.role==='band'
+ const parts=[],count=school||band||j.role==='rails'?3:j.role==='quilt'||j.role==='survey'?2:1
+ for(let i=0;i<count;i++){
+  const as=school?i%2?'lad':'lass':band?'guard':i%2?'docker':who.sex==='f'?'goodwife':who.age>60?'elder':'deckhand'
+  const person=makePerson('settler',as),{group,bones}=person
+  const hat=dressed(group,as,school?cloth[(i+2)%8]:likeness(who.name+i,as,band?0x862c23:cloth[(j.seed+i)%8]),who.name)
+  group.position.set(i%2?-.55:0,0,i*1.25);group.scale.setScalar(school?.78:1);root.add(group)
+  const pack=stock([piece(school?'books':'backpack',0,-.17,.24,0,school?.75:.82)])
+  bones.chest.add(pack)
+  let horn
+  if(band){
+   horn=new T.Group()
+   const brass=new T.MeshStandardMaterial({color:0xd79a36,metalness:.56,roughness:.3})
+   for(const [r,R,l,z] of [[.025,.025,.42,-.31],[.16,.026,.19,-.6]]){
+    const tube=new T.Mesh(new T.CylinderGeometry(r,R,l,16,1,true),brass)
+    tube.position.z=z;tube.rotation.x=-Math.PI/2;horn.add(tube)
+   }
+   horn.position.y=.39;bones.chest.add(horn)
+  }
+  parts.push({person,hat,pack,horn})
+ }
+ return {root,update(p,t,dt,v,d){
+  if(d>75&&t-(this.last||0)<.09)return
+  const elapsed=t-(this.last??t)
+  this.last=t
+  for(const [i,q] of parts.entries()){
+   const {bones}=q.person,speed=Math.abs(v.v)
+   q.person.beat((q.step=(q.step||i*1.7)+speed*elapsed*5.2))
+   q.person.update(t,Math.min(1,speed*.56),0,false,{id:v.id-i,tool:'hands'})
+   if(band)for(const side of [-1,1]){bones['arm'+side].rotation.x=.84;bones['elbow'+side].rotation.x=1.26}
+  }
+ },dispose(){for(const q of parts){q.pack.release();q.hat?.release?.();q.horn?.traverse(o=>{o.geometry?.dispose();o.material?.dispose()})}root.removeFromParent()}}
+}
+export function offerRoad(g,q,send){
+ let current,score=6
+ for(const v of g.w.traffic||[]){
+  const x=v.x-q.x,z=v.z-q.z,d=Math.hypot(x,z)
+  if(d<score&&Math.abs(q.y-v.y)<2.8&&(d<1||x*Math.sin(q.yaw)-z*Math.cos(q.yaw)>.8*d)){
+   current=v;score=d
+  }
+ }
+ if(!current)return
+ const {id,stop}=current,j=byId.get(id),person=travellers.get(j.role),mail=j.role==='mail'
+ const tell=op=>send('wayfarer',{id,op})
+ function talk(){
+  tell('talk')
+  const choices=[],line=person.hello
+  let tail=person.title
+  if(mail){
+   const road=roadLines[j.road],name=k=>g.shore.ports.find(p=>p.id===k)?.name||k
+   tail=name(road[0])+' to '+name(road[1])+' · '+(stop?'Leaves at '+roadClock(g.w.time+stop):'Board at a scheduled stop')
+   if(stop)choices.push({say:'Climb aboard',op:'board'})
+  }
+  const offer=wares[j.role]
+  if(offer)choices.push({say:'Buy '+offer[0]+' · '+offer[1]+' crowns',op:'buy'})
+  g.converse({id:'road'+id,name:person.title},{id:'speaker',talk:{name:person.name,voice:person.name,nodes:{first:{text:'“'+line+'”',line,tail,choices}}},pick(c){
+   g.resume()
+   if(c.op==='board')send('transport',{op:'passenger',id})
+   else tell(c.op)
+   return true
+  }})
+ }
+ return {text:'Talk to '+person.name+' · '+person.title+(mail&&stop?' · Board':' '),go:talk}
 }

@@ -1,4 +1,4 @@
-import {tickTraffic,traffic,saveTraffic} from './wayfarers.js'
+import {tickTraffic,traffic,saveTraffic,wayAction} from './wayfarers.js'
 import {shopClock} from '../shared/shops.js'
 import {checkIce,safeThaw} from './ice.js'
 import {yearStartFor} from '../shared/season.js'
@@ -177,6 +177,7 @@ export class World{
   if(pilotOf(this,p)&&!(a.type==='steam'&&['steer','release','whistle'].includes(a.op)||a.type==='expedition'&&a.op==='move'))return
   if(a.type==='cabin')return cabinAction(this,p,a)
   if(a.type==='transport')return transportAction(this,p,a)
+  if(a.type==='wayfarer')return wayAction(this,p,a)
   if(a.type==='dealer')return dealerAction(this,p,a)
   if(a.type==='doing')return doingAction(this,p,a)
   if(a.type==='sign')return signAction(this,p,a)

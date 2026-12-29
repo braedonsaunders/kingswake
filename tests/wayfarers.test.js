@@ -19,7 +19,7 @@ test('a day on every road, including the five spurs, never leaving the carriagew
     assert.ok(!siteBlocked(v.x,v.y,v.z,{}))
     if(travelling(j,t,v)){if(t<1400)people++;else night++}
     const a=start(j,t)
-    advance(a,[a.v],[],{time:t,province:{sites:{}}},.1)
+    advance(a,[a.v],[],{time:t+.1,province:{sites:{}}},.1)
     assert.ok(gap(a.v,placement(j,t+.1,a.delay))<.001)
    }
   }
@@ -39,7 +39,7 @@ test('a stopped car in the lane is never driven through',()=>{
  }
 })
 test('a traveller held up by a walker hands back at the same point and survives a save',()=>{
- const world=new World(),p=world.add('aa','Anne'),j=journeys[0]
+ const world=new World(),p=world.add('aa','Anne'),j=journeys.find(o=>o.kind==="horse")
  world.w.time=700;world.w.roadTime={[j.id]:700+(j.phase-300)/j.speed}
  p.travel=station(j,315);world.beats=0
  tickTraffic(world)
@@ -50,4 +50,36 @@ test('a traveller held up by a walker hands back at the same point and survives 
  assert.ok(!world.traffic.size)
  const saved=new World(structuredClone(world.save()))
  assert.ok(gap(a.v,placement(j,saved.w.time,saved.w.roadTime[j.id]))<.001)
+})
+
+function waitingFor(role){
+ const world=new World(),p=world.add('test','Lynn'),j=journeys.find(j=>j.role===role)
+ world.w.time=605;world.beats=5
+ const v=placement(j,605)
+ p.first={s:9};p.travel={...v,x:v.x+1.9};p.gold=20
+ tickTraffic(world)
+ return {world,p,j,a:world.traffic.get(j.id)}
+}
+test('only the stopped mail takes passengers, and carries them into the next stretch',()=>{
+ const {world,p,a,j}=waitingFor('mail')
+ assert.ok(a.v.stop>0)
+ const board=()=>world.action(p,{type:'transport',op:'passenger',id:j.id})
+ board()
+ assert.ok(p.travel.passenger)
+ const first={...p.travel}
+ for(let i=0;i<230;i++){
+  world.w.time=605+(i+1)/10;world.beats++;tickTraffic(world)
+ }
+ assert.ok(gap(first,p.travel)>10)
+ assert.ok(gap(p.travel,a.v)<1.2)
+ world.action(p,{type:'transport',op:'stop'})
+ assert.ok(!p.travel.ride)
+ board();assert.ok(!p.travel.ride)
+})
+test('a stopped peddler charges exactly the posted price and refuses distant orders',()=>{
+ const {world,p,j,a}=waitingFor('pedlar')
+ assert.ok(a.v.stop)
+ const order=()=>world.action(p,{type:'wayfarer',op:'buy',id:j.id})
+ order();assert.equal(p.gold,17);assert.equal(p.goods.cloth,1)
+ p.travel.x+=100;order();assert.equal(p.gold,17)
 })

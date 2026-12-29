@@ -1,3 +1,4 @@
+import {byId} from '../shared/wayfarers.js'
 import {ours} from '../shared/clans.js'
 import {moor,restFloats,tied,water} from '../shared/floatplane.js'
 import {stockAt,clamp,vehicle,closeTo,travelSeat,spare,driverOf,ahead,fitsOnLand} from '../shared/transport.js'
@@ -92,7 +93,7 @@ export function transportAction(world,p,a){
  if(!q||q.row||q.aboard||q.deck||q.rung||q.gang||p.flight||p.soar||p.down||p.hp<=0)return
  const list=land.vehicles??={}
  if(q.ride){
-  const v=list[q.ride]
+  const v=list[q.ride]||world.traffic?.get(q.ride)?.v
   if(q.passenger){
    if(a.op==='stop'&&v)return leave(world,p,v)
    return
@@ -122,6 +123,10 @@ export function transportAction(world,p,a){
  const wet=q.swim||q.wade>.3
  let v=Number.isSafeInteger(a.id)&&list[a.id]
  if(a.op==='passenger'){
+  if(byId.get(a.id)?.role==='mail'){
+   v=world.traffic?.get(a.id)?.v
+   if(!v?.stop)return alert(world,p,'Wait for a scheduled stop.')
+  }
   if(!v||wet||ours(v.owner,p)&&!driverOf(v,world.active.values())||!closeTo(q,v))return
   const seat=spare(v,world.active.values())
   if(!seat)return alert(world,p,'No free seat or still moving.')
@@ -147,7 +152,7 @@ export function transportAction(world,p,a){
  p.travel=travelSeat(v);meters.delete(p);pose(world,p)
 }
 export function parkRide(world,p){
- const v=world.w.province.vehicles?.[p.travel?.ride]
+ const v=world.w.province.vehicles?.[p.travel?.ride]||world.traffic?.get(p.travel?.ride)?.v
  if(v){if(!p.travel.passenger)v.v=v.turn=0;meters.delete(p);leave(world,p,v)}
 }
 // Whoever falls silent at the reins stands still for everybody else.

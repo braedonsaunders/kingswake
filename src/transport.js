@@ -1,4 +1,4 @@
-import {driver} from './wayfarers.js'
+import {driver,onFoot,offerRoad,unload} from './wayfarers.js'
 import {ours} from '../shared/clans.js'
 import {rideInput} from './rideInput.js'
 import {rideSurface} from './rideSurface.js'
@@ -32,7 +32,7 @@ export function transport(g,{note,send}){
  const drawn=new Map(),panel=ridePanel(g),chase=rideCamera(g),sound=rideSound(g)
  let told=-10,harm=0,mine=null,world=null,ride=null,pending=null,tracks,marks,dust,scenery,leaving=0,bumped=-9,skidded=-9
  const list=()=>Object.values(g.w.province.vehicles||{})
- const current=()=>g.w.province.vehicles?.[g.walker?.ride]
+ const current=()=>g.w.province.vehicles?.[g.walker?.ride]||g.w.traffic?.find(v=>v.id===g.walker?.ride)
  const take=id=>send('transport',{op:'take',id})
  function hold(){
   if(!pending)return
@@ -47,7 +47,7 @@ export function transport(g,{note,send}){
   // Whoever has their back to it means something else.
   const facing=o=>{const d=distance(q,o);return d<1.5||((o.x-q.x)*sin(q.yaw)-(o.z-q.z)*cos(q.yaw))/d>.3}
   const v=[...list(),...stockAt(g.w,q,5.2).filter(o=>o.find)].filter(o=>closeTo(q,o)&&facing(o)&&(o.kind==='plane'?tied(o):!q.swim)).sort((a,b)=>score(a)-score(b))[0]
-  if(!v)return
+  if(!v)return offerRoad(g,q,send)
   const name=called(v),trunk=trunkHere(q,v)
   if(trunk)return {text:'Open '+trunk.name.toLowerCase(),go:()=>g.inventory.open(trunk)}
   if(ours(v.owner,g.p)&&!driverOf(v,g.players))return {vehicle:true,text:(v.kind==='plane'?'Pilot · ':'Ride · ')+name,go:()=>take(v.id)}
@@ -177,7 +177,7 @@ export function transport(g,{note,send}){
    visible.add(v.id)
    let m=drawn.get(v.id)
    if(!m){
-    m=plane?floatplane():coach(v.kind,v.look);dressUp(m,v);m.root.name='vehicle-'+v.id;scene.add(m.root);drawn.set(v.id,m)
+    m=v.kind==='walk'?onFoot(v):plane?floatplane():coach(v.kind,v.look);dressUp(m,v);m.root.name='vehicle-'+v.id;scene.add(m.root);drawn.set(v.id,m)
     m.at={x:v.x,y:v.y,z:v.z,yaw:v.yaw,pitch:0,roll:0}
     if(v.led&&g.w.time-v.led[1]<4){const way=wayOut(v.led[0],v);if(way){m.led={way,i:1};m.root.position.set(way[0].x,v.y,way[0].z);m.yaw=v.yaw+(v.kind==='horse'?1.57:0)}}
    }
@@ -189,7 +189,7 @@ export function transport(g,{note,send}){
    const a=m.at,see=m.see,player=v.id<0?driver(m,v):own?g.p:driverOf(v,g.players)||undefined
    m.root.position.set(a.x,a.y+a.lift,a.z);m.root.rotation.set(a.pitch,-a.yaw,a.roll,'YXZ');m.yaw=a.yaw
    const moving=abs(see.v)>.05
-   if(player&&d<range&&(moving||v.kind==='car'||see.throttle)){
+   if(player&&v.kind!=='walk'&&d<range&&(moving||v.kind==='car'||see.throttle)){
     const r=hypot(a.x-eye.x,a.y-eye.y,a.z-eye.z)
     if(r<range){heard=m;range=r}
    }
@@ -200,7 +200,13 @@ export function transport(g,{note,send}){
    if(see.onIce&&moving&&d<60)(tracks??=snowTracks(scene)).pass(m,see,g.clock)
    else if(!see.onIce||d>=60)m.track=null
    m.update(player,g.clock,dt,see,own?0:d,g.day,own&&chase.inside)
-   m.passengers?.(g.players,g.clock,v.id,aboard&&!own&&chase.inside?g.p.id:null)
+   m.company?.update(g.clock,dt,see,d,g.day)
+   m.passengers?.(m.guests||g.players,g.clock,v.id,aboard&&!own&&chase.inside?g.p.id:null)
+   if(m.lamp){
+    m.lamp.visible=g.day<.42
+    if(m.lamp.visible&&d<28)g.lamps.move(a.x,a.y+1.23,a.z,5)
+   }
+   if(v.kind==='walk')continue
    if(g.day<.42&&d<38&&!plane&&v.kind!=='horse')beam(a,v.kind,!!player,chart)
    if(!plane&&moving&&d<90)kick(m,a,see,dt,chart)
    else m.leftMark=m.rightMark=null
@@ -217,7 +223,7 @@ export function transport(g,{note,send}){
   tracks?.finish(g.clock);marks?.finish(g.clock);dust?.update(dt,g.day)
   const source=ride||heard
   sound.update(dt,source?(ride&&mine?mine.s:{...source.see,u:source.see.v,power:source.see.throttle}):null,source,ride?1:.68*(1-range/38)**2)
-  for(const [id,m] of drawn)if(!visible.has(id)){m.load?.release();m.dispose();drawn.delete(id)}
+  for(const [id,m] of drawn)if(!visible.has(id)){unload(m);m.dispose();drawn.delete(id)}
  }
  // Lamps show the way ahead of a cart, and further ahead of a car.
  function beam(a,kind,driven,chart){
