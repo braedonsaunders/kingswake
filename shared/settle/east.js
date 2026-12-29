@@ -2706,7 +2706,7 @@ const camps=[
  {
   id:'surveyors-south-line',size:'camp',kind:'Survey chainmen’s camp',on:'bush',
   name:'South Line Chainmen',x:22405,z:14050,yaw:-0.59,r:16,
-  text:'Three junior Crown survey chainmen camped off the southern township line, frantically fishing a muskeg creek with a willow pole after losing Chief Hollis’s spare sixty-six-foot Gunter chain.',
+  text:'Three junior Crown survey chainmen camped off the southern township line, frantically fishing a muskeg creek with a willow pole after losing Chief Holloway’s spare sixty-six-foot Gunter chain.',
   buildings:[
    {id:'bigtent',type:'bigtent',x:0,z:-4,a:0,name:'Chainmen’s Tent',seed:74,open:true}
   ],
@@ -2727,9 +2727,9 @@ const camps=[
     home:'bigtent',
     lines:{
      hello:[
-      'Please tell me you aren’t from Chain-Camp! Chief Hollis thinks we’re two miles further east by now!',
+      'Please tell me you aren’t from Chain-Camp! Chief Holloway thinks we’re two miles further east by now!',
       'Sixty-six feet of tempered iron links, sunk straight into four feet of black beaver-sludge!',
-      'If Hollis finds out we dropped his spare Gunter chain, he’ll make us pace the whole township in our boots!'
+      'If Holloway finds out we dropped his spare Gunter chain, he’ll make us pace the whole township in our boots!'
      ],
      again:[
       'Paddy hooked a sunken barrel hoop and shouted so loud I nearly fell off the log.',
@@ -2738,13 +2738,13 @@ const camps=[
      evening:['Too dark to dredge the creek now. Tomorrow at first light we’re wading in up to our ribs.'],
      rain:['Rain makes the creek rise six inches, which puts that blasted chain six inches further from our fingers.'],
      winter:['If it freezes into the creek bottom before we fish it out, I’m emigrating to Manitoba.'],
-     known:['You haven’t breathed a word to Chief Hollis, have you? Bless you, friend.'],
+     known:['You haven’t breathed a word to Chief Holloway, have you? Bless you, friend.'],
      trouble:[
       'Don’t start a brawl here! I’ve already got enough disaster for one government season!',
       'Back off! Paddy’s got a brush-axe and terrible aim!'
      ],
      about:[
-      'Chief Hollis at Chain-Camp can tell if a line is half a link short just by squinting down the trees.',
+      'Chief Holloway at Chain-Camp can tell if a line is half a link short just by squinting down the trees.',
       'Kenneth’s been tallying every scrap of wire we drag up like it’s Crown treasure.'
      ]
     }
@@ -2773,7 +2773,7 @@ const camps=[
       'Try anything crooked and three chainmen will sit on you till you’re flat!'
      ],
      about:[
-      'Walter takes Hollis way too seriously. Nobody ever died of a muddy survey chain.',
+      'Walter takes Holloway way too seriously. Nobody ever died of a muddy survey chain.',
       'Boomhead’s only a short haul east if we run short of flour.'
      ]
     }
@@ -2787,7 +2787,7 @@ const camps=[
      hello:[
       'One hundred links make one chain, and right now zero of our hundred links are dry.',
       'I told Walter not to swing the chain over a mossy deadfall. Did anyone listen to the rodman? Never.',
-      'At least our sighting stakes are straight to a quarter-degree. Hollis can’t fault the line itself.'
+      'At least our sighting stakes are straight to a quarter-degree. Holloway can’t fault the line itself.'
      ],
      again:[
       'We still have nine of the ten brass tally-pins, though I’m sure the tenth rolled near the flag.',
@@ -2854,7 +2854,7 @@ const camps=[
       'Touch my paintbox and I’ll blind you with raw umber!'
      ],
      about:[
-      'Father Ambrose down at All Saints has a lovely chapel, if only he’d stop ringing that cannon of a bell at four in the morning.',
+      'Reverend Finch down at All Saints has a lovely chapel, if only he’d stop ringing that cannon of a bell at four in the morning.',
       'The fishermen at Shoal Point laugh at my canvases until I sketch their boats in charcoal.'
      ]
     }
@@ -3049,7 +3049,7 @@ const camps=[
       'Start a fight with grade-men and you’ll meet four oak pick-handles!'
      ],
      about:[
-      'Seamus curses the muskeg every hour, yet he knows gravel grade better than the company engineers.',
+      'Cormac curses the muskeg every hour, yet he knows gravel grade better than the company engineers.',
       'Lorenzo sends half his wages home to Piedmont and spends the rest on accordion reeds.'
      ]
     }
@@ -3066,7 +3066,7 @@ const camps=[
       'Listen to the road crews whistle along when I strike up a fast tarantella!'
      ],
      again:[
-      'Even gruff old Seamus taps his heel when he thinks nobody is watching.',
+      'Even gruff old Cormac taps his heel when he thinks nobody is watching.',
       'Bellows leather needs a little tallow before the autumn cold cracks the folds.'
      ],
      evening:['Hear that? Two bars of music and a bush camp feels like a piazza!'],
@@ -3084,7 +3084,7 @@ const camps=[
     }
    },
    {
-    id:'seamus',name:'Seamus Doyle',sex:'m',age:41,trade:'grade foreman',
+    id:'cormac',name:'Cormac Gallagher',sex:'m',age:41,trade:'grade foreman',
     looks:'clay-caked boots, brass pocket watch, bristling red sideburns',temper:'gruff',
     day:[[6,'barrows','inspects culvert fill'],[12,'messtent','checks time-book'],[14,'barrows','paces grade stakes'],[21,'messtent']],
     home:'messtent',
@@ -3132,11 +3132,11 @@ const camps=[
      winter:['In frost we boil tea instead of hauling cold buckets, which suits my ears fine.'],
      known:['Back again! Wait till you hear how far east we pushed the gravel since you passed!'],
      trouble:[
-      'Hey! Seamus! Got a troublemaker poking around the kegs!',
+      'Hey! Cormac! Got a troublemaker poking around the kegs!',
       'Leave off! I’ll swing this tin pail right at your ears!'
      ],
      about:[
-      'Seamus barks like a bulldog, yet he always slips extra bacon onto my plate.',
+      'Cormac barks like a bulldog, yet he always slips extra bacon onto my plate.',
       'The cutters over in Birch Hollow trade us cedar kindling for blasting scraps.'
      ]
     }
@@ -3841,7 +3841,7 @@ const camps=[
      ],
      again:[
       'Good pasture strip right beside this bend, and clean water in the ditch. Cattle gain half a stone just resting.',
-      'If you’re passing Flora McIvor’s yard west of here, tell her we’re keeping her grandson fed till someone fetches him.'
+      'If you’re passing Morag McIvor’s yard west of here, tell her we’re keeping her grandson fed till someone fetches him.'
      ],
      evening:['Cattle settle down once the crows roost. Dog keeps watch better than two hired men.'],
      rain:['Droving in mud is slow misery. Better to wait an hour under canvas than lame a good steer.'],
@@ -3898,7 +3898,7 @@ const camps=[
       'Three men and four head of cattle to keep in order, and somehow the cattle give me less lip.'
      ],
      again:[
-      'Flora McIvor is going to tan that boy’s ears when he gets home, right after she feeds him two plates of pie.',
+      'Morag McIvor is going to tan that boy’s ears when he gets home, right after she feeds him two plates of pie.',
       'Salt-Rook Road needs half a dozen new culvert planks before the autumn rains wash it out.'
      ],
      evening:['Soup kettle’s scraped clean and the bread tin’s buckled shut. Night shift belongs to the dog.'],
@@ -3939,7 +3939,7 @@ const camps=[
       'Roderick! Help!'
      ],
      about:[
-      'Gran Flora acts tough as hickory, yet she’s kept our whole homestead standing since Grandpa passed.',
+      'Gran Morag acts tough as hickory, yet she’s kept our whole homestead standing since Grandpa passed.',
       'Gideon’s a good rider, even if he wouldn’t lend me his packhorse.'
      ]
     }
@@ -3955,7 +3955,7 @@ const stops=[
  {
   id:'stop-baron-signpost',size:'stop',kind:'Paymaster’s milepost',on:'road',
   name:'The Baron’s Milepost',x:20775,z:8575,yaw:2.55,r:8,
-  text:'A leaning cedar milepost left by Baron McAllister’s fleeing paymaster in 1883, its hollow tin cap rattled loose by autumn wind.',
+  text:'A leaning cedar milepost left by Baron Bramwell’s fleeing paymaster in 1883, its hollow tin cap rattled loose by autumn wind.',
   props:[
    {type:'sign',x:0,z:0,a:.1},
    {type:'stones',x:-2,z:1,a:.4},
@@ -4001,7 +4001,7 @@ const stops=[
    {type:'canoe',x:3,z:3,a:-.4}
   ],
   finds:[
-   {id:'baron-payroll',x:0,z:1,label:'Pry open the iron strongbox',text:'Inside the Baron’s lost strongbox gleam thirty-eight silver coins, two sealed bottles of cordial, an iron bar, and a crisp receipt proving Claybank’s cheese debt was paid twice over!',give:{gold:38,cordial:2,bar:1}}
+   {id:'baron-payroll',x:0,z:1,label:'Pry open the iron strongbox',text:'Inside the Baron’s lost strongbox gleam thirty-eight silver coins, two sealed bottles of cordial, an iron bar, and a crisp receipt proving Claybank’s hay debt was paid twice over!',give:{gold:38,cordial:2,bar:1}}
   ]
  },
  {
