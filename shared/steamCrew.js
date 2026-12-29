@@ -21,6 +21,7 @@ export function relief(b,key,t){
 }
 export function station(id,m,b,t){
  if(m.role==='purser')return {...purser(id,b?.fear&&!b.fear.end?b.fear.at:t),l:0}
+ if(b?.drive?.pilot&&(m.role==='captain'||relief(b,m.key,t)))return {...crew.captain,x:-1.02,z:-8.35,a:-.36}
  return relief(b,m.key,t)?crew.captain:m.at
 }
 export function passengerAt(id,p,b,time){

@@ -1,3 +1,4 @@
+import {pilotOf} from './paddle.js'
 import {pauseWarrant} from './reputation.js'
 import {waypointAction,tickWaypoints} from './waypoint.js'
 import {tickMeals,roast} from './meals.js'
@@ -85,6 +86,7 @@ export class World{
   initRealm(this)
   this.earth=saved?.earth||[]
   initNavy(this,realmLand(loadAtlas(),this.earth))
+  this.steamTracks=saved?.steamTracks||{}
   initMarches(this)
   initAngling(this)
   initPlaces(this)
@@ -93,7 +95,7 @@ export class World{
  // Tests want to hear about it when something breaks. A lake with people on it
  // is given a guard instead.
  safe(name,fn){return fn()}
- save(){syncStorage(this,true);return {version:goodsVersion,w:this.w,people:this.people,earth:this.earth,ghosts:this.ghosts,said:this.said}}
+ save(){syncStorage(this,true);return {version:goodsVersion,steamTracks:this.steamTracks,w:this.w,people:this.people,earth:this.earth,ghosts:this.ghosts,said:this.said}}
  add(key,name){
   const fresh=!Object.hasOwn(this.people,key)
   if(fresh){
@@ -143,6 +145,7 @@ export class World{
   if(a.type==='fallen')return fallenAction(this,p,a)
   if(p.down&&p.travel&&a.type==='expedition'&&a.op==='move'){for(const k of ['yaw','pitch'])if(Number.isFinite(a[k]))p.travel[k]=a[k];return}
   if(helpless(p,a))return
+  if(pilotOf(this,p)&&!(a.type==='steam'&&['steer','release','whistle'].includes(a.op)||a.type==='expedition'&&a.op==='move'))return
   if(a.type==='doing')return doingAction(this,p,a)
   if(a.type==='sign')return signAction(this,p,a)
   if(a.type==='look'){const l=tidyLook(a);if(l)p.look=l;return}

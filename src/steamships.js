@@ -1,3 +1,6 @@
+import {helm} from './errands.js'
+import {single} from './props.js'
+import {house} from '../shared/steamDeck.js'
 import {founder} from '../shared/marine.js'
 import {reek} from './reek.js'
 import * as T from 'three'
@@ -79,6 +82,8 @@ export function makeSteamships(scene,chart,g,throng,quality,u){
   if(k==='far'){o.add(assemble(kit.far,c,{shadow:false}));o.engine=engine(l,false);o.add(o.engine)}
   else if(k==='near'){
    o.add(assemble(kit.near,c,{shadow:!low}));o.engine=engine(l,true);o.add(o.engine)
+   o.helm=new T.Group();o.helm.position.set(0,Y2+helm.y,house.z0+.62);o.add(o.helm)
+   const rim=single('helm',{close:true});rim.scale.setScalar(helm.k);rim.position.y=-.58*helm.k;o.helm.add(rim)
    o.planks=[-1,1].map(f=>{const p=assemble(kit.plank,c,{shadow:!low});p.position.set(f*(plank.x-.35),Y0+.03,plank.z);p.rotation.set(0,f*PI/2,0,'YXZ');p.rails=assemble(kit.rails,c,{shadow:!low});p.add(p.rails);o.add(p);return p});o.blinds=assemble(kit.blinds,c,{shadow:false});o.add(o.blinds)
    carry(o,8.2,Y2+9,24.5,-1)
   }else{o.add(assemble(kit.rooms,c));o.box=assemble(kit.box,c);o.box.position.set(aboard.box.x-.1,Y0,aboard.box.z);o.box.rotation.y=PI/2;o.lid=assemble(kit.lid,c);o.lid.position.set(-.4,.1,.38);o.box.add(o.lid,assemble(kit.loot,c));o.add(o.box)}
@@ -102,6 +107,7 @@ export function makeSteamships(scene,chart,g,throng,quality,u){
   order.forEach((l,i)=>{
    const {at}=l,near=l.d<(l.near?215:190)&&i<2,far=!near&&l.d<reach
    l.turn+=dt*(at.speed||0)/3.35
+   if(l.near)l.near.helm.rotation.z+=(-(state(l.s)?.drive?.rudder||0)*2.1-l.near.helm.rotation.z)*(1-exp(-dt*9))
    if(near&&!l.near)l.near=build(l,'near');if(far&&!l.far)l.far=build(l,'far')
    if(l.near&&!near&&(l.d>400||i>2))drop(l,'near');if(l.far&&l.d>reach+900)drop(l,'far')
    const inside=near&&l.d<62;if(inside&&!l.rooms)l.rooms=build(l,'rooms');if(l.rooms&&!inside)l.d>120?drop(l,'rooms'):l.rooms.visible=false

@@ -48,7 +48,7 @@ export function makeSteamFolk(g,throng,quality){
      put(e,e.px,e.pz,y,facing(e,e.late?atan2(-(k.x-e.px),-(k.z-e.pz)):k.a,dt),k.walks||e.late?'walk':k.in?'tally':'gaze',k.walks||e.late?(e.way+=e.late?dt*1.5:0):t,k.in?undefined:null);continue
     }
     const at=station(l.s.id,e,st,time),y=at.l===0?max(Y0,sheer(at.z)):floorY[at.l],r=apart(at.x,at.z,y);let clip=relief(st,e.key,time)?'wheel':e.clip,a=at.a,x=at.x,z=at.z,prop
-    if(e.role==='captain'&&abs(s.speed)<.2)clip='gaze'
+    if(e.role==='captain'&&(st?.drive?.pilot||abs(s.speed)<.2))clip='gaze'
     if((e.role==='fiddler'||e.role==='player')&&(hour<430||hour>1560)){e.who.hide();e.gone=true;continue}
     e.gone=false
     const told=fear&&!fear.end&&time>fear.at+.4+r*.03,held=armed&&r<5.5&&seen(at.x,at.z,y)

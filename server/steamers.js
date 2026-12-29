@@ -1,3 +1,4 @@
+import {steamHelm,pilotTick,pilotOf} from './paddle.js'
 import {damageBoat} from './marine.js'
 import {armedTool} from '../shared/arms.js'
 import {give as credit,pay as debit} from './goods.js'
@@ -149,7 +150,14 @@ function cabin(world,p,a){
  p.hp=min(100,p.hp+25);send(world,p,{ferried:{from,to:a.to,steam:d.id}})
 }
 // --- Walking about -----------------------------------------------------------------
-export function deckMove(world,p,a){if(!deckStep(world,p,a,poseOf(world,p.travel.deck.id),pacing))send(world,p)}
+export function deckMove(world,p,a){
+ if(pilotOf(world,p)){
+  const d=p.travel.deck
+  if(Number.isFinite(a.deck?.yaw))d.yaw=atan2(sin(a.deck.yaw),cos(a.deck.yaw))
+  if(Number.isFinite(a.pitch))p.travel.pitch=max(-1.5,min(1.5,a.pitch))
+  return
+ }
+ if(!deckStep(world,p,a,poseOf(world,p.travel.deck.id),pacing))send(world,p)}
 // --- Stop her ---------------------------------------------------------------------
 export function heave(world,id,secs,why,by){
  const {w}=world,s=poseOf(world,id),now=w.time;if(s.port)return false
@@ -309,6 +317,7 @@ export function steamAction(world,p,a){
  if(a.op==='hail')return hail(world,p,a)
  if(!d||p.hp<=0)return
  if(a.op==='leave')return leave(world,p,a.how)
+ if(['pilot','steer','release'].includes(a.op))return steamHelm(world,p,a)
  if(a.op==='cabin')return cabin(world,p,a)
  if(a.op==='box')return box(world,p,a)
  if(a.op==='purse')return purse(world,p,a)
@@ -340,6 +349,7 @@ export function steamAction(world,p,a){
 // --- The guards, on their own decks --------------------------------------------------
 export const guardTick=(world,e)=>deckTick(world,e,poseOf(world,e.deck.id),boards)
 export function tickSteamers(world){
+ pilotTick(world)
  const {w}=world,now=w.time,all=book(w),land=w.province
  for(const p of world.active.values()){
   const d=p.travel?.deck;if(!d){if(p.ship?.tow)loose(p.ship);continue}
@@ -396,7 +406,7 @@ export function tickSteamers(world){
   }
   if(b.at&&lagOf(b,now)===0&&now>b.until){delete b.at;delete b.until;delete b.lag}
   if(b.ahead&&lagOf(b,now)===0){delete b.ahead;delete b.from;delete b.rush}
-  if(!b.lost&&!b.at&&!b.ahead&&!b.alarm&&!b.fear&&!b.found&&!b.sent&&!(b.mend>now)&&!(b.angry>now)&&!(b.hailed>now)&&!(b.seen>now-300)&&!(b.fell>now)&&b.box!==today(now)&&b.day!==today(now))delete all[id]
+  if(!b.drive&&!b.lost&&!b.at&&!b.ahead&&!b.alarm&&!b.fear&&!b.found&&!b.sent&&!(b.mend>now)&&!(b.angry>now)&&!(b.hailed>now)&&!(b.seen>now-300)&&!(b.fell>now)&&b.box!==today(now)&&b.day!==today(now))delete all[id]
  }
  // Nobody stands on a deck that has gone.
  const lost=e=>e.deck&&!e.deck.hull&&!all[e.deck.id]?.alarm;if(land.enemies.some(lost))land.enemies=land.enemies.filter(e=>!lost(e))

@@ -257,7 +257,7 @@ function wheelhouse(b,near){
  for(const f of sides){b.box('white',f<0?0x8c2a20:0x2c7048,f*(x+.24),Y2+1.5,z0+.3,.3,.5,.05);b.round('fire',f<0?0xff3a24:0x38f08a,f*(x+.24),Y2+1.62,z0+.18,.07,.2,.07,10);b.round('brass',brass,f*(x+.24),Y2+1.82,z0+.18,.11,.1,.03,10)}
  if(!near)return
  // The handles either side of the top one are where the captain's hands are: see wheel() in errands.js.
- b.put('helm',0,Y2+helm.y-.58*helm.k,z0+.62,0,helm.k);b.box('oak',WALNUT,0,Y2,z0+.5,.22,helm.y+.09,.16);b.put('binnacle',.95,Y2,z0+.55,0,1)
+ b.box('oak',WALNUT,0,Y2,z0+.5,.22,helm.y+.09,.16);b.put('binnacle',.95,Y2,z0+.55,0,1)
  for(const [i,x] of [-1.15,-.98].entries()){b.tube('brass',GOLD,[[x,Y2,z0+.3],[x,Y2+1.15+i*.1,z0+.3],[x+.05,Y2+1.28+i*.1,z0+.4]],.03,8);lathe(b.at(x+.05,Y2+1.27+i*.1,z0+.4),'brass',GOLD,0,0,0,[[.03,0],[.08,.08],[.085,.1],[.03,.09]],12)}
  rug(b,'faded',0,Y2+.01,mid+.35,1.5,1.7);b.put('stool',-1.05,Y2,z1-.5,.4,1.15);b.put('scrolls',1.15,Y2+.96,mid+.2,.3,.6);b.box('oak',WALNUT,1.2,Y2,mid+.2,.5,.95,1.0)
  b.lamp(0,Y2+2.42,mid+.2,.8,{glow:2.4})

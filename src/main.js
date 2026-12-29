@@ -655,6 +655,7 @@ function cycle(dir){
  select(available[((i<0&&dir<0?0:i)+dir+available.length)%available.length])
 }
 function attack(fill=false,special=false){
+ if(g.steam?.steering())return g.steam.whistle()
  if(g.quick.active)return
  if(g.scope.on||g.mode!=='play'||g.swim||g.haul||g.walker?.rung||detained()||g.clock<nextHit)return
  // Nobody stands there with empty hands while somebody swings at them.

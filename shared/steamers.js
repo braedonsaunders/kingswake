@@ -1,3 +1,4 @@
+import {driven} from './paddle.js'
 import {ways} from './steamWays.js'
 import {headOf} from './ferries.js'
 // The Thripp Line. Old Barnaby Thripp borrowed the money from his nineteen
@@ -90,6 +91,7 @@ const pace=(w,now)=>{if(!w?.until||now<w.at)return w?.ahead?1-(lagOf(w,now+.5)-l
 // --- Where she is ------------------------------------------------------------
 const phase=(s,t)=>{const r=routeOf(s.round);return mod(t-s.round.late+s.i*every,r.P)}
 export function steamAt(chart,s,now,w,out={}){
+ if(w?.drive)return driven(out,s,w.drive,now)
  const r=routeOf(s.round),q=phase(s,now-lagOf(w,now));let a=0,b=r.parts.length-1;while(b>a){const m=a+b+1>>1;if(r.parts[m].t<=q)a=m;else b=m-1}
  const k=r.parts[a],t=q-k.t;out.ship=s;out.port=null;out.way=1
  if(k.port){const o=berthOf(chart,k.port);out.x=o.x;out.z=o.z;out.yaw=o.yaw;out.speed=0;out.port=k.port;out.at=t;out.left=k.T-t;out.to=k.to;out.head=o.head;out.eta=0;return out}
@@ -106,6 +108,7 @@ export function steamAt(chart,s,now,w,out={}){
 export function callsAt(id,now,state={},many=4){
  const list=[]
  for(const s of ships){
+  if(state[s.id]?.drive)continue
   const r=routeOf(s.round),q=phase(s,now-lagOf(state[s.id],now))
   for(const c of r.calls)if(c.port===id){let d=c.at-q;if(d<-stay)d+=r.P;for(let n=0;n<many&&(n<1||d+n*r.P<many*every);n++)list.push({ship:s,at:now+d+n*r.P,to:c.to})}
  }

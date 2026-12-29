@@ -1,3 +1,5 @@
+import {atHelm} from '../shared/paddle.js'
+import {pad} from './pad.js'
 import {armedTool} from '../shared/arms.js'
 import './steamRide.css'
 import {ships,shipOf,callsAt,stopped,fare,line} from '../shared/steamers.js'
@@ -52,10 +54,26 @@ export function makeSteamRide(g,{send,note,converse,modal,resume,dialog}){
   const l=find(q.deck.id),s=l?.at;if(!s?.port||s.at<4||s.left<2||q.deck.y<Y0+1||alarmed(q.deck.id))return null
   return {v:0,text:'Go down and ashore at '+town(s.port),go:()=>send('steam',{op:'leave',how:'plank'})}
  }
+ const steering=()=>state(mine()?.id)?.drive?.pilot===g.p?.id&&!!mine()
+ let ordered=-1,prior=''
+ function steer(input){
+  if(!steering())return false
+  const stop=!!input.jump||g.mode!=='play'
+  const fwd=stop?0:Math.round((input.fwd||0)*32)/32,right=stop?0:Math.round((input.right||0)*32)/32
+  const order=[fwd,right,stop].join()
+  if(g.clock-ordered>(order===prior?.19:.055)){
+   send('steam',{op:'steer',right,fwd,stop});prior=order;ordered=g.clock
+  }
+  return true
+ }
  function about(q){
   const d=q.deck,l=find(d.id);if(!l)return null
   const s=l.at,loud=alarmed(d.id),b=state(d.id),folk=line_().folk,o=folk.of(d.id),armed=armedTool(g.p.tool),clear=(x,z)=>unwalled(d,{x,z,y:d.y});let best=null
   const add=(v,x,z,o)=>{const dx=x-d.x,dz=z-d.z,r=hypot(dx,dz),aim=r<.35?1:(dx*sin(d.yaw)-dz*cos(d.yaw))/r;v+=aim*2-r*.35;if(aim<.1&&r>.8)return;if(!best||v>best.v)best={...o,v}}
+  if(steering())return {text:'Leave the wheel',go:()=>send('steam',{op:'release'})}
+  if(atHelm(d)&&!b?.drive?.pilot&&(!loud||!guardsUp(d.id))){
+   add(q.pitch>-.08||Math.cos(d.yaw-Math.atan2(-d.x,d.z+9.08))<.9?.5:3.5,0,-9.08,{focus:true,text:'Pilot the '+l.s.name,go:()=>{g.stowTool?.();send('steam',{op:'pilot'})}})
+  }
   if(s.port&&s.at>4&&s.left>2&&near(d,5.75,plank.z,Y0,2.6)&&clear(6,plank.z))add(1,6.4,plank.z,{text:'Go ashore at '+town(s.port),go:()=>send('steam',{op:'leave',how:'plank'})})
   if(g.p.ship?.tow===d.id&&near(d,-5.75,plank.z,Y0,3)&&clear(-6,plank.z))add(1,-6.4,plank.z,{text:'Back aboard '+g.p.ship.name,go:()=>send('steam',{op:'leave',how:'ship'})})
   if(near(d,spots.box.x,spots.box.z,Y0,2.1)&&clear(spots.box.x,spots.box.z)){
@@ -95,6 +113,12 @@ export function makeSteamRide(g,{send,note,converse,modal,resume,dialog}){
   const d=mine(),l=d&&find(d.id);if(!l)return null
   const b=state(d.id),s=l.at,now=g.w.time,own=g.p.ship?.tow===d.id?g.p.ship.name:'',white=b?.white>now
   const place=(x,z,y)=>({...toWorld(s,x,z),y}),mmss=t=>{t=max(0,ceil(t));return floor(t/60)+':'+String(t%60).padStart(2,'0')}
+  if(steering()){
+   const h=b.drive,heading=(Math.round(h.yaw*180/PI)%360+360)%360
+   const speed=Math.abs(h.v*1.944).toFixed(1)+' kn'+(h.v<-.1?' astern':'')
+   const help=pad.on?'Left stick to steer and set speed · Hold Space to stop · E to leave · RT whistle':'W / S ahead and reverse · A / D steer · Space to stop · E to leave · Click to whistle'
+   return {title:l.s.name+' · '+speed+' · '+heading+'°',text:h.shallow?'Shallow water. Reverse or turn away.':help}
+  }
   if(!alarmed(d.id)&&!white){
    if(!(b?.fear&&g.p.line?.barred>now))return null
    return {title:'The '+l.s.name+' is under way',text:(s.port?'She is at '+town(s.port):town(s.to)+' in '+soon(s.eta))+'. '+(own?own+' is tied alongside, on the port side':'You can go ashore there'),target:own?place(-6.4,plank.z,Y0):null}
@@ -142,13 +166,13 @@ export function makeSteamRide(g,{send,note,converse,modal,resume,dialog}){
   }
   o.talk=e.role;page(l,e,name,actor,'first')
  }
- const next=l=>l.at.port?`We lie at ${town(l.at.port)}. ${l.at.left>12?'Off again in '+soon(l.at.left)+', for ':'We are just off, for '}${town(l.at.to)}.`:`${town(l.at.to)} in ${soon(l.at.eta)}.`
+ const next=l=>state(l.s.id)?.drive?'The steamer is off its scheduled route.':l.at.port?`We lie at ${town(l.at.port)}. ${l.at.left>12?'Off again in '+soon(l.at.left)+', for ':'We are just off, for '}${town(l.at.to)}.`:`${town(l.at.to)} in ${soon(l.at.eta)}.`
  function lore(l,e){
   const id=l.s.id,q=g.walker,n=noted(id),t=g.w.time
   if(e.role==='captain'){
    const place=g.shore?.nearest?.(q.x,q.z),side=place&&place.id!==l.at.port?`That is ${place.name} ${wrap(atan2(place.x-q.x,q.z-place.z)-l.at.yaw)>0?'to starboard':'to port'}, ${(hypot(place.x-q.x,place.z-q.z)/1000).toFixed(1)} kilometres. `:''
    return {first:{text:aboard.captain.first,tail:l.s.name,choices:[
-     {say:'Where are we?',to:'where'},{say:'Tell me something about the lake.',to:'yarn'},{say:'Who is Barnaby Thripp?',to:'thripp'},{say:'May I blow the whistle?',extra:t-blown<20?'when she has her breath back':'“Go on, then.”',whistle:true}],leave:'Leave the wheelhouse to its work'},
+     ...(atHelm(q.deck)&&!state(id)?.drive?.pilot?[{say:'I’ll take the wheel.',pilot:true}]:[]),{say:'Where are we?',to:'where'},{say:'Tell me something about the lake.',to:'yarn'},{say:'Who is Barnaby Thripp?',to:'thripp'},{say:'May I blow the whistle?',extra:t-blown<20?'when she has her breath back':'“Go on, then.”',whistle:true}],leave:'Leave the wheelhouse to its work'},
     where:{text:aboard.captain.where,tail:side+next(l),choices:[{say:'And after that?',to:'round'},{say:'Thank you.',to:'first'}]},
     round:{text:aboard.captain.round,tail:l.s.round.stops.map(town).join('  ·  ')+'  ·  and '+town(l.s.round.stops[0])+' again',choices:[{say:'Thank you.',to:'first'}]},
     yarn:{text:`“${yarns[yarn%yarns.length]}”`,tail:'This one is true',choices:[{say:'Another?',more:true},{say:'I will look at the water differently.',to:'first'}]},
@@ -175,6 +199,7 @@ export function makeSteamRide(g,{send,note,converse,modal,resume,dialog}){
   const nodes=lore(l,e),id=l.s.id;if(!nodes)return
   if(nodes[node].note)noted(id)[nodes[node].note]=true
   converse({id:'steam-'+id,name:l.s.name},{id:e.role,face:actor,talk:{name:name+', the '+l.s.name,title:name,tale:line.name,voice:e.role==='captain'?masters[ships.findIndex(q=>q.id===id)%2]:e.role==='purser'?clerks[+lady(id)]:'',nodes},leave(){const o=line_().folk.of(id);if(o)o.talk=null},pick:c=>{
+   if(c.pilot){resume();g.stowTool?.();send('steam',{op:'pilot'});return true}
    if(c.whistle){resume();if(g.w.time-blown<20){note('One at a time. She has only the one breath');return true}blown=g.w.time;send('steam',{op:'whistle'});return true}
    if(c.more){yarn++;page(l,e,name,actor,'yarn');return true}
    if(c.supper){resume();send('steam',{op:'supper'});return true}
@@ -316,7 +341,7 @@ export function makeSteamRide(g,{send,note,converse,modal,resume,dialog}){
  // The tune the band is at.
  const band=()=>{const d=mine(),l=d&&find(d.id);if(!l||alarmed(d.id))return null;const h=hourOf(g.w.time);if(h<430||h>1560)return null;const a=toWorld(l.at,1.9,15.6);return {tracks:['tune-reel','tune-road','tune-lake','bench'],at:{x:a.x,y:Y1+1.2,z:a.z,r:46},v:.9}}
  // A line for the top of the picture.
- function where(q){const l=find(q.deck.id);if(!l)return '';const s=l.at,b=state(l.s.id);return 'The '+l.s.name+'  \u00b7  '+(alarmed(l.s.id)?'alarm':b?.until>g.w.time&&!s.port?'stopped':s.port?'at '+town(s.port)+(s.left<60?', away in '+ceil(max(0,s.left)/10)*10+' s':', leaving for '+town(s.to)):town(s.to)+' in '+soon(s.eta))}
+ function where(q){const l=find(q.deck.id);if(!l)return '';if(state(q.deck.id)?.drive)return l.s.name+' · '+(state(q.deck.id).drive.pilot?'Under manual control':'Returning to route');const s=l.at,b=state(l.s.id);return 'The '+l.s.name+'  \u00b7  '+(alarmed(l.s.id)?'alarm':b?.until>g.w.time&&!s.port?'stopped':s.port?'at '+town(s.port)+(s.left<60?', away in '+ceil(max(0,s.left)/10)*10+' s':', leaving for '+town(s.to)):town(s.to)+' in '+soon(s.eta))}
  const rail=q=>{
   if(!q.deck||!overside(q.deck,sin(q.deck.yaw),-cos(q.deck.yaw)))return false
   const own=g.p.ship?.tow===q.deck.id&&overOwn(q.deck),sure=g.clock-leapt<3.5
@@ -326,7 +351,11 @@ export function makeSteamRide(g,{send,note,converse,modal,resume,dialog}){
  const berthOf=s=>{const l=s?.tow&&find(s.tow);if(!l)return null;const h=specs(s);const p=toWorld(l.at,-(8.1+h.B/2),6);return {x:p.x,z:p.z,yaw:l.at.yaw}}
  // Whether a wall stands between two places on this deck, both given in the world.
  const sight=(a,b)=>{const d=mine();if(!d)return true;const s=poseOf(d.id),p=toShip(s,a.x,a.z),q=toShip(s,b.x,b.z);return unwalled({...p,y:d.y},{...q,y:d.y})}
- const api={sight,step:{x:0,z:0},carry,pace,offer,pier,verb,board,sea,times,event,moved,update,key,guide,noises,band,where,rail,berthOf,poseOf,town,get deck(){return mine()},get alarm(){const d=mine();return !!d&&alarmed(d.id)},near:(...a)=>line_()?.folk.near(...a)||[],
+ function whistle(){
+  if(g.w.time-blown<2)return
+  blown=g.w.time;send('steam',{op:'whistle'})
+ }
+ const api={steering,steer,whistle,sight,step:{x:0,z:0},carry,pace,offer,pier,verb,board,sea,times,event,moved,update,key,guide,noises,band,where,rail,berthOf,poseOf,town,get deck(){return mine()},get alarm(){const d=mine();return !!d&&alarmed(d.id)},near:(...a)=>line_()?.folk.near(...a)||[],
   state(){const d=mine(),l=d&&find(d.id);return d?{ship:d.id,x:+d.x.toFixed(2),z:+d.z.toFixed(2),y:+d.y.toFixed(2),yaw:+d.yaw.toFixed(2),speed:+(l?.at.speed||0).toFixed(1),port:l?.at.port,to:l?.at.to,eta:l?.at.eta,left:l?.at.left,alarm:alarmed(d.id),box:boxed?[...dials]:null,notes:Object.keys(noted(d.id))}:null}}
  return api
 }
