@@ -2323,4 +2323,645 @@ const tinPeddlerTurnout = {
  ]
 }
 
-export default [boomNarrows,graniteBench,chanterReach,kestrelFerry,stRochsFolly,vermilionSawmill,bouchardHomestead,meridianCamp,amateewakeaDepot,copperNarrows,cedarPointTrappers,rustSeamProspectors,chainmenFlycamp,ochreLedgePainters,stumpRoadLoggers,ballastNavvies,pickerelShoalCamp,wagonFamilyCamp,hollowRockFugitive,portageGuideCamp,hemlockPeelers,beaverMeadowBees,iceCuttersShanty,tinPeddlerTurnout]
+// ── STOPS (45: 15 road, 15 shore/island, 15 bush) ────────────────────────────
+
+const quittingTimeRock = {
+ id:'quitting-time-rock',size:'stop',on:'road',
+ name:'Quitting-Time Rock',x:-25263,z:-798,yaw:0.17,r:8,
+ text:'A shoulder-high roadside boulder painted in white lime like an open pocket watch whose hands are stuck permanently at 4:15, signed by three generations of tired road-crews.',
+ props:[
+  {type:'stones',x:0,z:-1,a:.2},
+  {type:'sign',x:2,z:-1,a:-.1},
+  {type:'bench',x:-2,z:1,a:.1}
+ ],
+ finds:[
+  {id:'quitting-chalk',x:-2,z:0,y:.4,label:'Check the crevice below the painted dial',text:'Tucked behind a loose flake of granite sit a dry oatcake wrapped in waxed paper and four copper coins left for the watch-painter.',give:{oatcakes:1,gold:4}}
+ ]
+}
+
+const liarsStump = {
+ id:'liars-stump',size:'stop',on:'road',
+ name:'Liar’s Stump',x:-26304,z:-532,yaw:0.32,r:8,
+ text:'A tall sun-bleached white-pine snag notched up its flank with the claimed lengths of West Arm pike, the highest axe-mark grinning nine feet above the moss.',
+ props:[
+  {type:'stump',x:0,z:0,a:0},
+  {type:'sign',x:2,z:1,a:-.2},
+  {type:'bench',x:-2,z:1,a:.2}
+ ],
+ finds:[
+  {id:'liars-lure',x:1,z:-1,y:.5,label:'Lift the carved cedar lure hung on the top nail',text:'Dangling from a bent shingle nail is a hand-carved wooden pike plug beside a stout peg and a packet of salted fish.',give:{fish:1,peg:1}}
+ ]
+}
+
+const graniteTroughSpring = {
+ id:'granite-trough-spring',size:'stop',on:'road',
+ name:'Granite Trough Spring',x:-27358,z:-98,yaw:0.47,r:8,
+ text:'A clear cold spring bubbling out of a pink granite seam and piped along a split cedar spout into a hollowed horse trough beside the Veilwater road.',
+ props:[
+  {type:'trough',x:0,z:0,a:0},
+  {type:'stones',x:0,z:-2,a:.3},
+  {type:'bench',x:3,z:0,a:-.2}
+ ],
+ finds:[
+  {id:'spring-herbs',x:-2,z:-1,y:.3,label:'Gather wild herbs beside the spring overflow',text:'Thick tufts of fresh yarrow and sweet willow grow right in the cool splash of the cedar spout.',give:{yarrow:2,willowtea:1}}
+ ]
+}
+
+const runawayOxCollar = {
+ id:'runaway-ox-collar',size:'stop',on:'road',
+ name:'Runaway Ox Collar',x:-29555,z:253,yaw:0.32,r:8,
+ text:'A chewed birch ox-yoke hangs from a broken roadside fence-post with a pencilled apology nailed below: “If you find a fat red ox answering to Hector, he bolted east-southeast down the Thornweir road dragging half my split rails and a keg of cider. Do not shout; he prefers fiddle tunes.”',
+ props:[
+  {type:'fence',x:-2,z:-1,a:.2},
+  {type:'sign',x:1,z:0,a:-.1},
+  {type:'stump',x:2,z:-2,a:0}
+ ],
+ finds:[
+  {id:'ox-collar-strap',x:0,z:0,y:.5,label:'Unbuckle the frayed ox-yoke strap',text:'Beneath the pencilled note hangs a salvageable strip of oiled harness leather and a clear trail of hoofprints heading southeast toward the Thornweir road.',give:{leather:1}}
+ ]
+}
+
+const haircutStump = {
+ id:'haircut-stump',size:'stop',on:'road',
+ name:'Haircut Stump',x:-29821,z:849,yaw:-1.27,r:8,
+ text:'A flat-topped cedar block beside a roadside pine where bush teamsters nailed a cracked looking-glass and a tin rainwater cup to shave before riding into Thornweir.',
+ props:[
+  {type:'stump',x:0,z:0,a:0},
+  {type:'bench',x:-2,z:1,a:.2},
+  {type:'barrels',x:2,z:-1,a:0},
+  {type:'sign',x:1,z:-2,a:-.1}
+ ],
+ finds:[
+  {id:'barber-salve',x:0,z:1,y:.6,label:'Inspect the tin shelf under the cracked mirror',text:'Left beside a worn razor hone sit a clean linen shaving cloth and a jar of soothing spruce salve.',give:{salve:1,cloth:1}}
+ ]
+}
+
+const splitBoulderTally = {
+ id:'split-boulder-tally',size:'stop',on:'road',
+ name:'Split-Boulder Tally',x:-29360,z:2094,yaw:-1.23,r:8,
+ text:'A house-sized granite boulder crowding the road shoulder with seven bent iron wedges jammed fast in one hairline seam and tall white letters painted across its flank: “ROCK 7, MEN 0.”',
+ props:[
+  {type:'stones',x:0,z:-2,a:.1},
+  {type:'sign',x:2,z:-1,a:-.2},
+  {type:'crates',x:-2,z:1,a:.3}
+ ],
+ finds:[
+  {id:'eighth-wedge',x:-2,z:2,y:.3,label:'Pick up the eighth iron wedge in the ferns',text:'Dropped ten feet back where some exasperated road-builder finally quit swearing lie two clean iron splitting wedges.',give:{wedge:2}}
+ ]
+}
+
+const runawayOxKeg = {
+ id:'runaway-ox-keg',size:'stop',on:'road',
+ name:'Runaway Ox’s Cider Keg',x:-29027,z:2566,yaw:-1.43,r:8,
+ text:'An overturned oak cider keg wedged into the roadside moss, sticky with wasps, while broad cloven hoofprints veer off the road southeast into the quiet hardwoods. Chalked on a stave: “Hector drank half the keg and trotted southeast into the granite hollow.”',
+ props:[
+  {type:'barrels',x:0,z:0,a:.4},
+  {type:'sign',x:2,z:-1,a:-.2},
+  {type:'stones',x:-2,z:-1,a:.2}
+ ],
+ finds:[
+  {id:'spared-bottles',x:1,z:1,y:.3,label:'Check the unbroken bottles under the keg',text:'Cradled dry inside the straw packing sit two intact stone bottles of spruce beer, with fresh ox tracks leading southeast toward the rocky hollow.',give:{sprucebeer:2}}
+ ]
+}
+
+const squirrelCabin = {
+ id:'squirrel-cabin',size:'stop',on:'road',
+ name:'Squirrel Cabin',x:-27562,z:3740,yaw:-0.15,r:8,
+ text:'A knee-high miniature log cabin notched out of cedar billets, complete with split roof shingles and a condensed-milk-tin chimney, built on a roadside stump for a fiercely territorial red squirrel.',
+ props:[
+  {type:'stump',x:0,z:0,a:0},
+  {type:'crates',x:2,z:-1,a:.2},
+  {type:'sign',x:-2,z:0,a:.1}
+ ],
+ finds:[
+  {id:'squirrel-hoard',x:0,z:1,y:.5,label:'Peek through the tiny cedar doorway',text:'Alongside a hoard of dried berries sit five shiny coins the red squirrel apparently levied as road toll.',give:{berries:2,gold:5}}
+ ]
+}
+
+const quoitsShelf = {
+ id:'quoits-shelf',size:'stop',on:'road',
+ name:'Quoits Shelf',x:-26757,z:3765,yaw:0,r:8,
+ text:'A flat table of roadside granite where an iron pin stands leaded in a crack, ringed by four heavy draft-horseshoes cemented permanently into the stone after an unresolved teamsters’ wager.',
+ props:[
+  {type:'stones',x:0,z:0,a:.1},
+  {type:'bench',x:-3,z:0,a:.2},
+  {type:'sign',x:2,z:-1,a:-.1}
+ ],
+ finds:[
+  {id:'quoit-iron',x:1,z:1,y:.2,label:'Lift the loose spare shoe-bar by the bench',text:'Under the moss beside the bench lies a straight bar of forge-ready horseshoe iron.',give:{bar:1}}
+ ]
+}
+
+const unfinishedMillstone = {
+ id:'unfinished-millstone',size:'stop',on:'road',
+ name:'Unfinished Millstone',x:-26319,z:3908,yaw:2.82,r:8,
+ text:'A four-foot grey granite millstone dressed three-quarters round before a hidden frost-vein cracked it clean through the center eye, abandoned beside its timber pry-skids.',
+ props:[
+  {type:'stones',x:0,z:0,a:.2},
+  {type:'sawhorse',x:2,z:-1,a:-.2},
+  {type:'woodpile',x:-2,z:-1,a:.3}
+ ],
+ finds:[
+  {id:'dresser-tools',x:1,z:1,y:.4,label:'Gather the mason’s leftover stone and wedge',text:'Left beside the split runner-stone sit a sharp iron wedge and three chunks of fine dressed granite.',give:{wedge:1,stone:3}}
+ ]
+}
+
+const wildAppleCores = {
+ id:'wild-apple-cores',size:'stop',on:'road',
+ name:'Teamsters’ Apple Grove',x:-25264,z:4220,yaw:-0.32,r:8,
+ text:'A gnarled little thicket of wild seedling apple trees sprouted from twenty summers of teamsters pitching lunch cores into the sunny ditch.',
+ props:[
+  {type:'bench',x:0,z:0,a:.1},
+  {type:'fence',x:-2,z:-2,a:.2},
+  {type:'crates',x:2,z:1,a:-.2}
+ ],
+ finds:[
+  {id:'roadside-apples',x:1,z:-1,y:.5,label:'Fill a pocket from the low branches',text:'Tart red-streaked wild apples and sweet roadside berries hang thick within easy reach.',give:{berries:3,food:1}}
+ ]
+}
+
+const corduroyCulvert = {
+ id:'corduroy-culvert',size:'stop',on:'road',
+ name:'Corduroy Culvert',x:-24802,z:4347,yaw:-3.14,r:8,
+ text:'An old cedar-log culvert laid side by side across a damp hollow where a heavy skidding chain still hangs tangled around a protruding sleeper timber.',
+ props:[
+  {type:'woodpile',x:-1,z:0,a:.2},
+  {type:'stones',x:2,z:-1,a:.1},
+  {type:'sign',x:-2,z:2,a:-.2}
+ ],
+ finds:[
+  {id:'snagged-chain',x:0,z:1,y:.3,label:'Unloop the greased chain link off the cedar beam',text:'Beside the culvert timber lie a stout bar of chain iron and a tin of axle grease dropped from a sled box.',give:{bar:1,grease:1}}
+ ]
+}
+
+const threeWayMileRock = {
+ id:'three-way-mile-rock',size:'stop',on:'road',
+ name:'Three-Way Mile-Rock',x:-24156,z:-6733,yaw:1.61,r:8,
+ text:'A pale junction boulder neatly stencilled in red barn paint: “VEILWATER 4 MI / THORNWEIR 5 MI / NOWHERE 0 MI,” with three flat stones set as a resting seat.',
+ props:[
+  {type:'stones',x:0,z:-1,a:.1},
+  {type:'sign',x:2,z:0,a:-.2},
+  {type:'bench',x:-2,z:1,a:.2}
+ ],
+ finds:[
+  {id:'mile-rock-tin',x:0,z:1,y:.4,label:'Open the weatherproof tin tucked under the bench',text:'Inside a painted biscuit tin sit dry charcoal kindling and a half-flask of clean lamp oil left for night travelers.',give:{oil:1,charcoal:2}}
+ ]
+}
+
+const cedarRailHorse = {
+ id:'cedar-rail-horse',size:'stop',on:'road',
+ name:'Cedar Rail-Horse',x:-24458,z:-7806,yaw:1.63,r:8,
+ text:'A sturdy split-cedar shaving horse standing in a sunny turnout along the north bush road, knee-deep in fragrant white curls and stacked fence rails.',
+ props:[
+  {type:'sawhorse',x:0,z:0,a:.1},
+  {type:'woodpile',x:-2,z:-1,a:.3},
+  {type:'fence',x:2,z:-1,a:-.2}
+ ],
+ finds:[
+  {id:'rail-pegs',x:1,z:1,y:.5,label:'Untie the bundle of hand-shaved cedar pegs',text:'Bound neatly with bark strips sit three tapered cedar pegs and two clean lengths of split timber.',give:{peg:3,wood:2}}
+ ]
+}
+
+const charcoalPitRing = {
+ id:'charcoal-pit-ring',size:'stop',on:'road',
+ name:'Charcoal Pit Ring',x:-24547,z:-8452,yaw:-1.5,r:8,
+ text:'A wide blackened ring of raked turf where a bush collier burned white birch under sod last autumn, leaving a tidy stack of dry billets and black ringing coals.',
+ props:[
+  {type:'stones',x:0,z:0,a:0},
+  {type:'woodpile',x:-2,z:-2,a:.3},
+  {type:'barrels',x:2,z:1,a:.1}
+ ],
+ finds:[
+  {id:'birch-charcoal',x:2,z:0,y:.5,label:'Scoop from the covered blacksmith’s charcoal cask',text:'Dry, shiny black birch charcoal fills the lidded oak cask, ready for any smithy hearth.',give:{charcoal:4}}
+ ]
+}
+
+const portageTube1 = {
+ id:'portage-tube-1',size:'stop',on:'shore',
+ name:'Copper Tube #1 (Amateewakea)',x:-41520,z:-990,yaw:0,r:8,
+ text:'A green-tarnished copper message tube wired tightly to a wind-twisted shoreline cedar overlooking the far west end of West Arm.',
+ props:[
+  {type:'sign',x:0,z:0,a:0},
+  {type:'stones',x:-2,z:-1,a:.2},
+  {type:'woodpile',x:2,z:-1,a:-.3}
+ ],
+ finds:[
+  {id:'tube-slip-1',x:0,z:1,y:.5,label:'Unscrew Copper Message Tube #1',text:'Inside on oiled linen: “1889 Canoe Wager, Tube 1 of 4. Beat the steam launch out of Amateewakea! Paddle east-southeast down the narrow north channel to the leaning shore birch for Tube 2.” A cake of spruce gum seals the cap.',give:{gum:1}}
+ ]
+}
+
+const pianoCrateReef = {
+ id:'piano-crate-reef',size:'stop',on:'island',
+ name:'Piano-Crate Reef',x:-41052,z:-465,yaw:1.96,r:9,
+ text:'An upright parlour piano and its broken pine shipping crate stranded high on a granite reef, stencilled “BEETHOVEN PIANO CO., FOR THORNWEIR HALL” after sliding off a wet barge in 1892.',
+ props:[
+  {type:'piano',x:0,z:0,a:.2},
+  {type:'crates',x:-2,z:1,a:.4},
+  {type:'stones',x:2,z:-1,a:-.2}
+ ],
+ finds:[
+  {id:'piano-bench-pouch',x:1,z:1,y:.5,label:'Lift the warped lid of the piano keyboard',text:'Inside the felt-lined keybed lie a dry roll of linen cloth and ten silver coins from the Thornweir hall deposit.',give:{gold:10,cloth:1}}
+ ]
+}
+
+const spyglassTripod = {
+ id:'spyglass-tripod',size:'stop',on:'island',
+ name:'Spyglass Tripod',x:-38026,z:-1709,yaw:0.79,r:8,
+ text:'A crooked cedar tripod lashed with wire holding a weathered brass spyglass aimed across West Arm squarely at a rival lumber company’s cordwood landing.',
+ props:[
+  {type:'telescope',x:0,z:0,a:0},
+  {type:'bench',x:-2,z:-1,a:.2},
+  {type:'crates',x:2,z:-1,a:-.3}
+ ],
+ finds:[
+  {id:'watchman-slate',x:2,z:0,y:.5,label:'Check the watchman’s tally box beside the tripod',text:'Next to a pencilled log of rival boom rafts sit a pocket bottle of ink and a warm flask of cordial.',give:{cordial:1,ink:1}}
+ ]
+}
+
+const portageTube2 = {
+ id:'portage-tube-2',size:'stop',on:'shore',
+ name:'Copper Tube #2 (Channel Birch)',x:-38240,z:-2520,yaw:1.57,r:8,
+ text:'A second copper wager tube hung with copper wire from a shoreward granite cairn beside a leaning white birch on the north channel narrows.',
+ props:[
+  {type:'stones',x:0,z:0,a:.1},
+  {type:'sign',x:2,z:-1,a:-.2},
+  {type:'woodpile',x:-2,z:-1,a:.3}
+ ],
+ finds:[
+  {id:'tube-slip-2',x:0,z:1,y:.4,label:'Unscrew Copper Message Tube #2',text:'Inside the dry brass threads: “Tube 2 of 4. You have the wind! Cross the open Arm southeast to the small mossy islet north of the ferry narrows for Tube 3. Keep clear of the shoal rock.” A tin of hull grease sits wired beneath.',give:{grease:1}}
+ ]
+}
+
+const pitchKettleCove = {
+ id:'pitch-kettle-cove',size:'stop',on:'shore',
+ name:'Pitch-Kettle Cove',x:-35020,z:-3020,yaw:1.57,r:8,
+ text:'A sheltered granite pocket on the north shore where a squat black iron pine-pitch kettle rests on three soot-dark flat stones for passing canoe crews patching bark seams.',
+ props:[
+  {type:'kettle',x:0,z:0,a:0},
+  {type:'stones',x:0,z:-1,a:.2},
+  {type:'fire',x:1,z:0,a:0},
+  {type:'woodpile',x:-2,z:-1,a:.3}
+ ],
+ finds:[
+  {id:'spruce-gum-cakes',x:-1,z:1,y:.3,label:'Pry up the cooled pitch cakes beside the kettle',text:'Wrapped in dry cedar bark sit three clean cakes of pine spruce-gum and a dollop of tallow grease.',give:{gum:3,grease:1}}
+ ]
+}
+
+const portageTube3 = {
+ id:'portage-tube-3',size:'stop',on:'island',
+ name:'Copper Tube #3 (Narrows Islet)',x:-33500,z:3049,yaw:4.71,r:8,
+ text:'A moss-ringed granite islet north of Big Cut holding the third copper wager tube bolted cleanly to an iron pin above the high-water lichen line.',
+ props:[
+  {type:'stones',x:0,z:0,a:.2},
+  {type:'sign',x:-2,z:0,a:.1},
+  {type:'lantern',x:2,z:-1,a:0}
+ ],
+ finds:[
+  {id:'tube-slip-3',x:0,z:1,y:.4,label:'Unscrew Copper Message Tube #3',text:'On crisp oiled paper: “Tube 3 of 4. One fast sprint left! Swing southwest past Big Cut into Shanty Bay and land on the lone pine islet off the east point. First canoe home takes the wager purse.” A sip of spruce cordial waits beside it.',give:{cordial:1}}
+ ]
+}
+
+const alligatorBoiler = {
+ id:'alligator-boiler',size:'stop',on:'shore',
+ name:'Stranded Alligator Boiler',x:-33240,z:-3020,yaw:0.39,r:9,
+ text:'The riveted iron boiler of an 1880s steam warping-tug hauled high onto a bare granite shore like a rusting iron whale, its brass whistle long since claimed by loggers.',
+ props:[
+  {type:'barrels',x:0,z:0,a:.2},
+  {type:'stones',x:-2,z:-1,a:.3},
+  {type:'crates',x:2,z:1,a:-.2},
+  {type:'sign',x:2,z:-2,a:.1}
+ ],
+ finds:[
+  {id:'boiler-fittings',x:1,z:1,y:.5,label:'Unbolt the loose fittings by the firebox door',text:'Salvaged from the ashpan sit two heavy wrought-iron bars and a clean boiler-wrench tool kit.',give:{bar:2,tools:1}}
+ ]
+}
+
+const stiltsPortage = {
+ id:'stilts-portage',size:'stop',on:'shore',
+ name:'Stilts Portage',x:-31550,z:2730,yaw:2.36,r:8,
+ text:'A rack of notched cedar mud-stilts propped beside a swampy canoe carry under a hand-lettered board reading “SHORT MEN TAKE THE BLUE PAIR.”',
+ props:[
+  {type:'sign',x:0,z:-1,a:0},
+  {type:'woodpile',x:-2,z:0,a:.2},
+  {type:'canoe',x:2,z:2,a:-.3}
+ ],
+ finds:[
+  {id:'portage-lunch',x:-1,z:1,y:.5,label:'Check the waterproof pack hung on the stilt-post',text:'Left high and dry out of the mud sit two loaves of trail bannock and a bar of dried pemmican.',give:{bannock:2,pemmican:1}}
+ ]
+}
+
+const echoAmphitheatre = {
+ id:'echo-amphitheatre',size:'stop',on:'island',
+ name:'Echo Amphitheatre',x:-32190,z:2920,yaw:5.11,r:9,
+ text:'A curved natural theatre of pale West Arm granite where a shout across the narrows returns three clear voices off the facing shore cliff.',
+ props:[
+  {type:'stones',x:0,z:-2,a:.1},
+  {type:'bench',x:0,z:1,a:0},
+  {type:'lantern',x:2,z:0,a:0}
+ ],
+ finds:[
+  {id:'echo-horn',x:1,z:1,y:.4,label:'Inspect the tin megaphone resting on the stone seat',text:'Tucked behind a weathered speaking-horn sit six bright coins and a small bottle of clear spirit left by celebrating rivermen.',give:{gold:6,spirit:1}}
+ ]
+}
+
+const boomRingPoint = {
+ id:'boom-ring-point',size:'stop',on:'shore',
+ name:'Boom-Ring Point',x:-29430,z:2570,yaw:3.53,r:8,
+ text:'A massive hand-forged iron boom-chain ring leaded deep into shoreline bedrock, rubbed bright as silver by twenty springs of white-pine rafts snubbing round the point.',
+ props:[
+  {type:'stones',x:0,z:0,a:.2},
+  {type:'woodpile',x:-2,z:-1,a:.3},
+  {type:'sign',x:2,z:-1,a:-.2}
+ ],
+ finds:[
+  {id:'boom-shackle',x:1,z:1,y:.3,label:'Lift the spare iron toggle beside the granite ring',text:'Beside the leaded eye lie a forged steel bar and a heavy timber-splitting wedge.',give:{bar:1,wedge:1}}
+ ]
+}
+
+const rangeBoardsPoint = {
+ id:'range-boards-point',size:'stop',on:'shore',
+ name:'Range-Boards Point',x:-28000,z:810,yaw:0.39,r:8,
+ text:'Tall white-and-red painted channel range-boards canted noticeably off plumb since the spring ice-shove, still marking the deep cut into inner West Bay.',
+ props:[
+  {type:'sign',x:0,z:-1,a:.1},
+  {type:'lantern',x:2,z:0,a:0},
+  {type:'stones',x:-2,z:0,a:.2}
+ ],
+ finds:[
+  {id:'range-lamp-jug',x:1,z:1,y:.4,label:'Check the beacon-tender’s locker stone',text:'Sheltered behind the lower range post sit two flasks of beacon oil and a spare cedar pin.',give:{oil:2,peg:1}}
+ ]
+}
+
+const submergedCribIsle = {
+ id:'submerged-crib-isle',size:'stop',on:'island',
+ name:'Submerged Crib Isle',x:-26753,z:3221,yaw:0.39,r:8,
+ text:'A half-drowned rock-filled cedar timber crib jutting from a low West Bay shoal, crowned with sun-bleached pine driftwood stacked dry above the waves.',
+ props:[
+  {type:'woodpile',x:0,z:0,a:.2},
+  {type:'stones',x:-2,z:-1,a:.1},
+  {type:'crates',x:2,z:0,a:-.2}
+ ],
+ finds:[
+  {id:'crib-driftwood',x:1,z:1,y:.4,label:'Gather sound cedar from the bleached crib deck',text:'Three clean lengths of seasoned cedar timber and a coiled hand-line with dried fish wait atop the dry crib stones.',give:{wood:3,fish:1}}
+ ]
+}
+
+const heronGraniteShelf = {
+ id:'heron-granite-shelf',size:'stop',on:'island',
+ name:'Heron Granite Shelf',x:-24551,z:2512,yaw:0,r:8,
+ text:'A low sun-warmed slab of pink granite on the eastern edge of West Bay where a bleached wooden decoy and one weathered ash oar rest lashed to a twisted jackpine.',
+ props:[
+  {type:'rowboat',x:1,z:2,a:.3},
+  {type:'stones',x:-2,z:-1,a:.1},
+  {type:'crates',x:2,z:-1,a:-.2}
+ ],
+ finds:[
+  {id:'heron-tackle',x:2,z:0,y:.4,label:'Open the waxed tackle tin under the oar blade',text:'Inside sit two smoked fillets of perch and a tin of waterproofing tallow grease.',give:{fish:2,grease:1}}
+ ]
+}
+
+const deadmanFerryPost = {
+ id:'deadman-ferry-post',size:'stop',on:'shore',
+ name:'Deadman Ferry Post',x:-34310,z:4780,yaw:0.39,r:8,
+ text:'A thick cedar deadman timber iron-bolted into Big Cut bedrock where the first hand-hauled cable ferry tied off thirty years ago before moving upriver to Kestrel Point.',
+ props:[
+  {type:'stump',x:0,z:0,a:0},
+  {type:'stones',x:-2,z:-1,a:.2},
+  {type:'sign',x:2,z:-1,a:-.1}
+ ],
+ finds:[
+  {id:'deadman-wrench',x:1,z:1,y:.4,label:'Check the oiled pouch wired to the cable bolt',text:'Wrapped against lake spray sit a solid set of rigging tools and a tin of cable grease.',give:{tools:1,grease:1}}
+ ]
+}
+
+const portageTube4 = {
+ id:'portage-tube-4',size:'stop',on:'island',
+ name:'1889 Wager Cache (Tube #4)',x:-36257,z:6158,yaw:5.89,r:9,
+ text:'A lone white-pine islet in Shanty Bay where a soldered brass biscuit tin lies tucked beneath a flat granite slab, completing the 1889 Amateewakea-to-Shanty Bay canoe wager.',
+ props:[
+  {type:'stones',x:0,z:0,a:.1},
+  {type:'crates',x:-2,z:1,a:.2},
+  {type:'sign',x:2,z:-1,a:-.2}
+ ],
+ finds:[
+  {id:'wager-purse-1889',x:0,z:1,y:.4,label:'Unlatch the 1889 canoe-wager biscuit tin',text:'Inside beneath a pewter plaque reading “FASTEST PADDLE ON WEST ARM, 1889” lie thirty sovereign gold coins, two bars of trail pemmican, and two sealed flasks of spruce cordial.',give:{gold:30,pemmican:2,cordial:2}}
+ ]
+}
+
+const benchmarkDisc1 = {
+ id:'benchmark-disc-1',size:'stop',on:'bush',
+ name:'Survey Benchmark Disc #1',x:-32580,z:-12000,yaw:-1.98,r:8,
+ text:'A heavy brass survey disc bolted flush into a high northwest granite crest, ringed by three stacked quartz sighting stones.',
+ props:[
+  {type:'stones',x:0,z:0,a:.1},
+  {type:'sign',x:2,z:-1,a:-.2}
+ ],
+ finds:[
+  {id:'disc-note-1',x:0,z:1,y:.3,label:'Read the stamped collar on Survey Disc #1',text:'Scratched round the brass rim: “N.B.S. #1, 1891. Follow the red burn west-southwest three ridges to #2, where the twin pine splits the sky.” Beside it sits an unopened ink flask.',give:{ink:1,gold:4}}
+ ]
+}
+
+const benchmarkDisc2 = {
+ id:'benchmark-disc-2',size:'stop',on:'bush',
+ name:'Survey Benchmark Disc #2',x:-35480,z:-11000,yaw:-2.7,r:8,
+ text:'A second brass survey benchmark pinned into bare gneiss high above the northwest burn, its bronze rim scarred by compass scratches.',
+ props:[
+  {type:'stones',x:0,z:0,a:.2},
+  {type:'sign',x:-2,z:0,a:.1}
+ ],
+ finds:[
+  {id:'disc-note-2',x:0,z:1,y:.3,label:'Read the scratched bearing on Survey Disc #2',text:'Etched beside the crosshairs: “N.B.S. #2: Do not trust the needle near the rust iron; drop southwest toward the quiet granite beaver tarn for #3.” A bright red garnet crystal rests in the cairn niche.',give:{garnet:1}}
+ ]
+}
+
+const benchmarkDisc3 = {
+ id:'benchmark-disc-3',size:'stop',on:'bush',
+ name:'Survey Benchmark Disc #3',x:-37340,z:-9460,yaw:-0.58,r:8,
+ text:'A third brass survey disc set into a flat mossy rock beside a quiet beaver tarn in the northwest spruce hollows, with a tiny tin tag wired beneath its bolt.',
+ props:[
+  {type:'stones',x:0,z:0,a:.1},
+  {type:'woodpile',x:-2,z:-1,a:.3}
+ ],
+ finds:[
+  {id:'disc-note-3',x:0,z:1,y:.3,label:'Unfold the tin tag wired under Survey Disc #3',text:'Stamped cleanly with a nail punch: “N.B.S. #3: Two miles west-by-south past the black spruce hollow, under three flat stones stacked like pancakes, lies my clean sample box. H.K.” A smooth lump of soapstone sits beneath.',give:{soapstone:1}}
+ ]
+}
+
+const benchmarkCache = {
+ id:'benchmark-cache',size:'stop',on:'bush',
+ name:'Prospector’s Cairn Cache',x:-39420,z:-9780,yaw:-2.94,r:9,
+ text:'Three broad flat granite slabs stacked neatly like pancakes beside a quiet burnt-ridge pond, hiding the waxed canvas sample box promised by the three brass survey discs.',
+ props:[
+  {type:'stones',x:0,z:0,a:.2},
+  {type:'crates',x:2,z:0,a:-.1},
+  {type:'lantern',x:-2,z:1,a:0}
+ ],
+ finds:[
+  {id:'hk-sample-cache',x:1,z:1,y:.4,label:'Lift the capstone off H.K.’s sample cache',text:'Dry and untouched inside oiled canvas lie three rich chunks of nickel ore, two pink garnets, a forged steel bar, and twenty-five gold coins from the 1891 syndicate.',give:{gold:25,nickel:3,garnet:2,bar:1}}
+ ]
+}
+
+const runawayOxHollow = {
+ id:'runaway-ox-hollow',size:'stop',on:'bush',
+ name:'Runaway Ox’s Hollow',x:-27620,z:5580,yaw:0.34,r:9,
+ text:'A sheltered sunlit granite hollow deep in the hardwoods where flattened bracken, a polished brass ox-bell, and an untouched meat-pie tin mark where Hector the runaway ox finally slept off his cider spree.',
+ props:[
+  {type:'stones',x:0,z:-1,a:.2},
+  {type:'barrels',x:-2,z:1,a:.3},
+  {type:'crates',x:2,z:1,a:-.2}
+ ],
+ finds:[
+  {id:'hector-bell-cache',x:0,z:1,y:.4,label:'Pick up the brass ox-bell and intact pie tin',text:'Beside Hector’s shed brass collar-bell lie two warm-spiced tourtières sealed in tin, a strip of harness leather, and a sixteen-coin reward purse dropped in the moss.',give:{gold:16,tourtiere:2,leather:1}}
+ ]
+}
+
+const finnishChoirStage = {
+ id:'finnish-choir-stage',size:'stop',on:'bush',
+ name:'Finnish Choir Stage',x:-42600,z:-10600,yaw:-3.14,r:10,
+ text:'A semi-circular dry-stone terrace stacked by homesick Finnish loggers against a resonant granite ridge in the far northwest bush for Sunday four-part harmony.',
+ props:[
+  {type:'stones',x:0,z:-2,a:0},
+  {type:'bench',x:-2,z:2,a:.2},
+  {type:'bench',x:2,z:2,a:-.2},
+  {type:'fire',x:0,z:3,a:0},
+  {type:'lantern',x:0,z:-1,a:0}
+ ],
+ finds:[
+  {id:'choir-songbook-tin',x:0,z:0,y:.5,label:'Open the choir-master’s tin on the stone ledge',text:'Wrapped carefully beside hand-copied Kalevala hymn sheets sit a bottle of ink and a celebratory flask of berry cordial.',give:{cordial:1,ink:1}}
+ ]
+}
+
+const canoeBuildingBed = {
+ id:'canoe-building-bed',size:'stop',on:'bush',
+ name:'Canoe-Building Bed',x:-30620,z:-6860,yaw:-1.14,r:9,
+ text:'A flat sandy clearing beside a quiet northern tarn ringed with twenty driven white-cedar bending stakes where bush builders shaped birchbark hulls from clear winter trees.',
+ props:[
+  {type:'woodpile',x:-2,z:-1,a:.2},
+  {type:'sawhorse',x:2,z:0,a:-.3},
+  {type:'stones',x:0,z:2,a:.1}
+ ],
+ finds:[
+  {id:'canoe-rib-bundle',x:0,z:0,y:.4,label:'Gather the seasoned cedar ribs and spruce gum',text:'Left weighted under flat stones sit two clean lengths of split cedar and two cakes of strained spruce gum.',give:{gum:2,wood:2}}
+ ]
+}
+
+const ironRungOutcrop = {
+ id:'iron-rung-outcrop',size:'stop',on:'bush',
+ name:'Iron-Rung Fire Bluff',x:-31300,z:-10560,yaw:0.86,r:9,
+ text:'A high bald granite bluff overlooking miles of black spruce where timber fire-watchers leaded hand-forged iron climbing rungs straight up the cliff face to a wind-scoured lookout cairn.',
+ props:[
+  {type:'stones',x:0,z:0,a:.1},
+  {type:'sign',x:2,z:-1,a:-.2},
+  {type:'lantern',x:-2,z:1,a:0}
+ ],
+ finds:[
+  {id:'firewatch-ration',x:1,z:1,y:.4,label:'Open the lookout’s dry signal locker',text:'Protected from snowmelt inside an iron tin sit a bar of trail pemmican and two flasks of signal-lantern oil.',give:{pemmican:1,oil:2}}
+ ]
+}
+
+const blueberryBarren = {
+ id:'blueberry-barren',size:'stop',on:'bush',
+ name:'Burnt-Ridge Blueberry Barren',x:-41400,z:-7400,yaw:-0.06,r:9,
+ text:'An open sun-baked granite ridge swept clean by an old bush fire and carpeted waist-low in heavy blue wild berries, with two woven ash picking baskets resting on a flat rock.',
+ props:[
+  {type:'crates',x:0,z:0,a:.2},
+  {type:'stones',x:-2,z:-1,a:.1},
+  {type:'bench',x:2,z:1,a:-.2}
+ ],
+ finds:[
+  {id:'berry-baskets',x:0,z:1,y:.4,label:'Harvest the ripe berries beside the ash baskets',text:'Plump, sun-warmed lowbush blueberries fill your pack by the handful in under a minute.',give:{berries:5}}
+ ]
+}
+
+const herbalistStones = {
+ id:'herbalist-stones',size:'stop',on:'bush',
+ name:'Herbalist’s Drying Ledges',x:-27200,z:-8600,yaw:2.62,r:8,
+ text:'Broad sun-heated slabs of grey shield rock north of Oakmere ringed with wild white yarrow, pungent juniper brush, and tied cedar herb-drying hurdles.',
+ props:[
+  {type:'stones',x:0,z:0,a:.1},
+  {type:'bench',x:-2,z:1,a:.2},
+  {type:'crates',x:2,z:-1,a:-.2}
+ ],
+ finds:[
+  {id:'dried-simples',x:1,z:1,y:.4,label:'Collect the cured herb bundles off the warm ledge',text:'Neatly tied with basswood twine sit crisp bundles of wild yarrow, juniper berries, and willow-bark tea.',give:{yarrow:3,juniper:2,willowtea:1}}
+ ]
+}
+
+const leaningTableRock = {
+ id:'leaning-table-rock',size:'stop',on:'bush',
+ name:'Leaning Table Rock',x:-41800,z:2500,yaw:-0.5,r:9,
+ text:'A massive ice-shoved glacial erratic balanced dry on three fieldstone cobbles, forming a natural stone shelter packed neat underneath with split birch firewood.',
+ props:[
+  {type:'stones',x:0,z:-1,a:.2},
+  {type:'woodpile',x:-1,z:1,a:.1},
+  {type:'fire',x:2,z:2,a:0}
+ ],
+ finds:[
+  {id:'erratic-shelter-cache',x:0,z:1,y:.4,label:'Reach beneath the dry granite overhang',text:'Kept bone-dry under the giant boulder sit three armloads of seasoned birch wood and a waxed parcel of bannock.',give:{wood:3,bannock:1}}
+ ]
+}
+
+const abandonedRootCellar = {
+ id:'abandoned-root-cellar',size:'stop',on:'bush',
+ name:'Old Ridge Root Cellar',x:-39400,z:9000,yaw:-1.34,r:9,
+ text:'An intact dry-stone root cellar cut into a burnt sandy ridge north of Noelville, its heavy cedar plank door still latched tight with a carved maple toggle.',
+ props:[
+  {type:'stones',x:0,z:-1,a:.1},
+  {type:'barrels',x:-2,z:1,a:.2},
+  {type:'crates',x:2,z:1,a:-.2}
+ ],
+ finds:[
+  {id:'cellar-crocks',x:0,z:1,y:.4,label:'Lift the cool stone crocks inside the cellar door',text:'Stored cool out of the summer heat sit three tins of preserved trail food and two jars of granulated maple sugar.',give:{food:3,sugar:2}}
+ ]
+}
+
+const mapleArchStones = {
+ id:'maple-arch-stones',size:'stop',on:'bush',
+ name:'Maple-Sugar Arch',x:-31800,z:8000,yaw:-2.46,r:9,
+ text:'A U-shaped dry-stone boiling arch standing quiet among tall sugar maples, with a black syrup kettle and a wire ring of rusted iron sap-spiles hanging from a beech branch.',
+ props:[
+  {type:'stones',x:0,z:0,a:.1},
+  {type:'kettle',x:0,z:1,a:0},
+  {type:'woodpile',x:-2,z:-1,a:.3}
+ ],
+ finds:[
+  {id:'sugarbush-tin',x:2,z:0,y:.4,label:'Open the waxed sugar-maker’s syrup tin',text:'Sealed tight with beeswax inside a birchbark box sit dark amber maple syrup and two bricks of maple sugar.',give:{maple:2,sugar:2}}
+ ]
+}
+
+const sluiceGateCreek = {
+ id:'sluice-gate-creek',size:'stop',on:'bush',
+ name:'Splash-Dam Sluice',x:-33000,z:13600,yaw:0.18,r:9,
+ text:'A weathered squared-timber log-drive splash dam straddling a rocky tributary above the French River, its iron gate-ratchet still bolted tight to the hemlock sill.',
+ props:[
+  {type:'footbridge',x:0,z:0,a:0},
+  {type:'woodpile',x:-2,z:-1,a:.2},
+  {type:'stones',x:2,z:1,a:-.1}
+ ],
+ finds:[
+  {id:'sluice-iron',x:1,z:-1,y:.4,label:'Check the river-driver’s iron spike box',text:'Wedged behind the timber sill sit a forged iron log-wedge and two stout oak sluice pegs.',give:{wedge:1,peg:2}}
+ ]
+}
+
+const beaverFootCrossing = {
+ id:'beaver-foot-crossing',size:'stop',on:'bush',
+ name:'Beaver-Dam Foot Crossing',x:-25820,z:6780,yaw:2.62,r:8,
+ text:'A broad, solid old beaver dam across a mossy creek south of Thornweir, crowned with two flat-adzed cedar walking poles laid by bush travelers to keep boots dry.',
+ props:[
+  {type:'footbridge',x:0,z:0,a:.1},
+  {type:'woodpile',x:-2,z:-1,a:.2},
+  {type:'stones',x:2,z:1,a:-.2}
+ ],
+ finds:[
+  {id:'crossing-pouch',x:1,z:1,y:.4,label:'Retrieve the oilskin pouch caught on the cedar pole',text:'Hung dry on a snagged branch sit a tin of healing salve and two clean cakes of spruce gum.',give:{salve:1,gum:2}}
+ ]
+}
+
+export default [
+ boomNarrows,graniteBench,chanterReach,
+ kestrelFerry,stRochsFolly,vermilionSawmill,bouchardHomestead,meridianCamp,amateewakeaDepot,copperNarrows,
+ cedarPointTrappers,rustSeamProspectors,chainmenFlycamp,ochreLedgePainters,stumpRoadLoggers,ballastNavvies,pickerelShoalCamp,wagonFamilyCamp,hollowRockFugitive,portageGuideCamp,hemlockPeelers,beaverMeadowBees,iceCuttersShanty,tinPeddlerTurnout,
+ quittingTimeRock,liarsStump,graniteTroughSpring,runawayOxCollar,haircutStump,splitBoulderTally,runawayOxKeg,squirrelCabin,quoitsShelf,unfinishedMillstone,wildAppleCores,corduroyCulvert,threeWayMileRock,cedarRailHorse,charcoalPitRing,
+ portageTube1,pianoCrateReef,spyglassTripod,portageTube2,pitchKettleCove,portageTube3,alligatorBoiler,stiltsPortage,echoAmphitheatre,boomRingPoint,rangeBoardsPoint,submergedCribIsle,heronGraniteShelf,deadmanFerryPost,portageTube4,
+ benchmarkDisc1,benchmarkDisc2,benchmarkDisc3,benchmarkCache,runawayOxHollow,finnishChoirStage,canoeBuildingBed,ironRungOutcrop,blueberryBarren,herbalistStones,leaningTableRock,abandonedRootCellar,mapleArchStones,sluiceGateCreek,beaverFootCrossing
+]
