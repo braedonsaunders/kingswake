@@ -1,12 +1,13 @@
+import {dockTarget} from '../shared/harbours.js'
 import {iceLanding} from '../shared/navy.js'
 import {alongside} from '../shared/steamDeck.js'
 import {Vector3} from 'three'
-import {range,grapple,maxDock,beach} from '../shared/navy.js'
+import {range,grapple,beach} from '../shared/navy.js'
 import {district} from '../shared/streets.js'
 import {walled} from './sightline.js'
 const {sin,cos,abs,hypot,PI}=Math
 const eye=new Vector3()
-export const helmRange={hail:36,steam:70,whistle:95,echo:38,beach:43,board:grapple,salvage:42,approach:110,pier:90}
+export const helmRange={hail:36,steam:70,whistle:95,echo:38,beach:43,board:grapple,salvage:42,approach:110}
 
 // Project from the camera, but measure bearing and distance from the hull.
 // Otherwise the chase camera offers boats behind the player and boats
@@ -41,11 +42,12 @@ export function shoreAhead(s,chart,yaw,look){
 }
 // Keep the target with the prompt. An input sampled between redraws must
 // never go to the next thing which has come into range.
-export function helmPrompt({g,s,chart,camera,yaw,port,foe,wreck,beaten,captain,putting,leaving}){
+export function helmPrompt({g,s,chart,camera,yaw,port,foe,wreck,beaten,captain,putting,leaving,dock=port&&dockTarget(chart,s,[port])}){
  const look=looking(s,camera,chart,yaw),options=[]
  function offer(op,text,at,score,id,go){
   if(Number.isFinite(score))options.push({op,text:labelled(text,range(s,at)),score,id,go})
  }
+ if(captain&&dock?.near)return {op:'dock',text:'Dock at '+dock.port.name+' · '+Math.round(dock.distance)+' m',id:dock.port.id}
  const danger=foe?range(s,foe):Infinity
  if(beaten){
   const off=range(s,beaten),name=beaten.name.replace(/^The /,'the ')
@@ -54,10 +56,6 @@ export function helmPrompt({g,s,chart,camera,yaw,port,foe,wreck,beaten,captain,p
  }
  if(wreck)offer('loot','Recover salvage',wreck,look(wreck,helmRange.salvage,.45,34)-.16,wreck.id??wreck.x)
  if(!leaving){
-  if(port&&captain&&range(s,port)<=maxDock&&abs(s.speed)<13){
-   const town=port.own?null:district(chart,port),pier=town?town.world(0,town.tip):port
-   offer('dock','Dock at '+port.name,pier,look(pier,helmRange.pier,1.35,37)-.14,port.id)
-  }
   if(danger>=200){
    const liner=!s.board&&g.steam?.sea(s,look)
    if(liner)offer('steam',liner.text,liner.l.at,liner.score+(liner.by?-.22:.24),liner.l.s.id,liner.go)

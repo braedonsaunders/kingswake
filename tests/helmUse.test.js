@@ -21,7 +21,7 @@ test('the ship, chase camera and a headland all matter when looking at a target'
  const lens=camera.clone();lens.zoom=8;lens.updateProjectionMatrix()
  assert.equal(looking(s,lens,chart,0)(at(31,13),36),Infinity)
 })
-test('only a visible wreck, dock, struck ship, echo or shore can take the use key',()=>{
+test('only a visible wreck, struck ship, echo or shore can take the use key',()=>{
  assert.equal(prompt({wreck:at(42)}).text,'Recover salvage · 42 m')
  assert.equal(prompt({wreck:at(43)}),undefined)
  assert.equal(prompt({beaten:at(69)}).op,'board')
@@ -29,7 +29,8 @@ test('only a visible wreck, dock, struck ship, echo or shore can take the use ke
  assert.equal(prompt({beaten:at(129)}),undefined)
  assert.equal(prompt({port:{...at(83),own:{}}}).op,'dock')
  assert.equal(prompt({port:{...at(91),own:{}}}),undefined)
- for(const key of ['beaten','wreck','port'])assert.equal(prompt({[key]:{...at(-26),own:{}}}),undefined)
+ assert.equal(prompt({port:{...at(-26),own:{}}}).op,'dock')
+ for(const key of ['beaten','wreck'])assert.equal(prompt({[key]:{...at(-26),own:{}}}),undefined)
  const echo=z=>({echoes:{at:()=>({sx:0,sz:z,id:3}),verb:()=> 'Listen'}})
  assert.equal(prompt({g:echo(-35)}).op,'echo')
  assert.equal(prompt({g:echo(10)}),undefined)

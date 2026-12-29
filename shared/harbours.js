@@ -1,6 +1,6 @@
 import {berthOf,jettyEnd} from './works.js'
 import {holdAt} from './holds.js'
-import {specs,beamOf} from './navy.js'
+import {specs,beamOf,maxDock} from './navy.js'
 import {district} from './streets.js'
 // A town of one's own with a ship pier is a port like any other: somewhere to tie
 // up, to be refitted and to sail from. It is not in the atlas, because the atlas
@@ -47,3 +47,17 @@ export function planks(port){const b=port.own,e=jettyEnd(b,1.2,1.7);return {x:e.
 // Who ties up, and what it costs them.
 export const traders=['Fat Goose','Sunday Best','Sorry Business','Hired Help','No Hurry','Wet Boots','Cheaper by Water','Little Consequence','Borrowed Oars','Second Opinion','Good Riddance']
 export const duesOf=(grade,folk)=>1+grade+Math.floor(folk/6)
+
+// The chart marks the deep-water approach. A short hull may lie much
+// farther in. Honour either end and report distance to the actual berth.
+export function dockTarget(chart,s,ports){
+ let best
+ for(const port of ports){
+  const d=Math.hypot(port.x-s.x,port.z-s.z)
+  if(d>400||!Number.isFinite(d))continue
+  const at=chart.source&&s.hull?mooring(port,s,chart):port
+  const distance=Math.hypot(at.x-s.x,at.z-s.z),off=Math.min(distance,d)
+  if(!best||off<best.off)best={port,at,distance,off,near:off<=maxDock}
+ }
+ return best
+}

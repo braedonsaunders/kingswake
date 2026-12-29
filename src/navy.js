@@ -17,7 +17,7 @@ import {
  pi,range,sailing,solution,specs,tiedToPort,traverse,windAt,wrap
 } from '../shared/navy.js'
 import {district} from '../shared/streets.js'
-import {harbour,harbours,mooring} from '../shared/harbours.js'
+import {harbour,harbours,mooring,dockTarget} from '../shared/harbours.js'
 import {pose as piloted,canvasOf,free,berthed,lasts} from '../shared/pilotage.js'
 import {dispose,slip,yardBerth} from './boatwright.js'
 import {model,lookout} from './shipwright.js'
@@ -218,7 +218,12 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
    case 'clear':selected=null;routePreview=[];planOrigin=null;act('route',{route:[]});paint();return
    case 'use':{
     const s=local||ship(),now=interaction(s,nearest(s,havens()))
-    if(!helmOffer||!now||now.op!==helmOffer.op||now.id!==helmOffer.id)return
+    if(now?.op==='dock')return act('dock',{port:now.id})
+    if(!now){
+     const dock=dockTarget(chart,s,havens())
+     return note(dock?dock.near?'Take the helm to dock.':'Move within '+maxDock+' m of '+dock.port.name+' or its chart marker.':'Nothing within reach.')
+    }
+    if(!helmOffer||now.op!==helmOffer.op||now.id!==helmOffer.id)return note('The target changed. Try again.')
     if(now.go)return now.go()
     if(interact==='land')putIn()
     else if(interact==='chased')note('They would follow you up the beach. Outrun them, sink them, or make for a harbour: its guns will see them off')
@@ -958,7 +963,7 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
  function interaction(s,port){
   if(s.pilotage)return {op:'piloted',text:(s.pilotage.kind==='off'?'Casting off':'Coming in to '+port.name)+(mine()&&free(s.pilotage,piloted(s.pilotage,g.w.time+g.line.lag()))?'  ·  Take the wheel':'')}
   if(aim||deck.pos||s.board)return
-  return helmPrompt({g,s,chart,camera,yaw:viewYaw,port,foe:nearby(),captain:mine(),putting,leaving:clock-opened<4&&s.speed>1,
+  return helmPrompt({g,s,chart,camera,yaw:viewYaw,port,dock:dockTarget(chart,s,havens()),foe:nearby(),captain:mine(),putting,leaving:clock-opened<4&&s.speed>1,
    wreck:nearest(s,g.w.fleet.wrecks),beaten:nearest(s,enemies().filter(boardable))})
  }
  // One key for the lot: anchor down, way off her, and over the side.
@@ -989,14 +994,13 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
   interact=op
   const close=foe&&range(s,foe)<320
   const flow=sailing(s,g.w.time,h),aground=s.aground
-  const near=range(s,port)<=maxDock
   const heading=offset(s,0,-Math.max(48,s.speed*5))
   prudence(s,chart)
-  const alert=aground?s.sail||s.oars?'Aground  ·  The hands are poling her off':'Aground  ·  Hold W to pole her off':s.speed>2&&chart.height(heading.x,heading.z)>-.8?'Shoals ahead  ·  Space to anchor':close?(tracked?'Tracking '+tracked.name+'  ·  T to release':foe.name+'  ·  T to track'):s.pilot?'Pilot steering  ·  P to cancel':''
+  const alert=s.pilotage?'':aground?s.sail||s.oars?'Aground  ·  The hands are poling her off':'Aground  ·  Hold W to pole her off':s.speed>2&&chart.height(heading.x,heading.z)>-.8?'Shoals ahead  ·  Space to anchor':close?(tracked?'Tracking '+tracked.name+'  ·  T to release':foe.name+'  ·  T to track'):s.pilot?'Pilot steering  ·  P to cancel':''
   const escortPort=portByConvoy()
   // The pilot is offered when a course is laid and whenever he is sent away. Then he waits to be asked.
   const laid=(s.pilot?'p':'')+s.route.length+'/'+(s.route.at(-1)?.x|0);if(laid!==course){course=laid;pilotTip=clock+14}
-  const tip=!mine()&&!aim&&!foe?clock-opened<14?pad.on?`${cap('LB')} ${cap('RB')} Broadsides &nbsp; Hold ${cap('LT')} Aim &nbsp; ${cap('Left')} Chart`:'Q E  Broadsides    ·    X  Bow gun    ·    Hold RMB  Aim    ·    '+(ownsRail(g.p)?'Shift K':'K')+'  Ask for the helm':'':aim?taught>4?'':(aim.source==='pad'?`${cap('L3')} Zoom &nbsp; ${cap('Left')}${cap('Right')} Shot &nbsp; Release ${cap('LT')} to lower`:'Click  Fire    ·    Shift  Zoom    ·    Release '+(aim.source==='mouse'?'RMB':'G')+' to lower'):close?taught>3?'':pad.on?`Hold ${cap('LT')} to aim &nbsp; ${cap('LB')}${cap('RB')} Broadside &nbsp; ${cap('B')} Brace`:'Hold RMB or G to aim     ·     Q / E  Broadside     ·     Tab  Orders':escortPort?'The moth boats  ·  Escort to '+escortPort.name:clock-opened<9?pad.on?`${cap('LS')} Steer &nbsp; ${cap('Up')}${cap('Down')} Sail &nbsp; ${cap('A')} Anchor`:'A D  Steer   ·   W S  Sail   ·   Hold Shift  All hands   ·   Space  Anchor':clock-opened<18?pad.on?`${cap('RS')} Look &nbsp; Hold ${cap('LT')} to aim &nbsp; ${cap('L3')} All hands`:'Mouse  Look   ·   Click  Fire that side   ·   Hold RMB  Aim   ·   N  Fast passage':near?'Space to anchor and dock':pad.on?'':s.route.length&&!s.pilot&&clock<pilotTip?'P   Follow course':s.pilot&&!s.passage?'N   Fast passage':''
+  const tip=!mine()&&!aim&&!foe?clock-opened<14?pad.on?`${cap('LB')} ${cap('RB')} Broadsides &nbsp; Hold ${cap('LT')} Aim &nbsp; ${cap('Left')} Chart`:'Q E  Broadsides    ·    X  Bow gun    ·    Hold RMB  Aim    ·    '+(ownsRail(g.p)?'Shift K':'K')+'  Ask for the helm':'':aim?taught>4?'':(aim.source==='pad'?`${cap('L3')} Zoom &nbsp; ${cap('Left')}${cap('Right')} Shot &nbsp; Release ${cap('LT')} to lower`:'Click  Fire    ·    Shift  Zoom    ·    Release '+(aim.source==='mouse'?'RMB':'G')+' to lower'):close?taught>3?'':pad.on?`Hold ${cap('LT')} to aim &nbsp; ${cap('LB')}${cap('RB')} Broadside &nbsp; ${cap('B')} Brace`:'Hold RMB or G to aim     ·     Q / E  Broadside     ·     Tab  Orders':escortPort?'The moth boats  ·  Escort to '+escortPort.name:clock-opened<9?pad.on?`${cap('LS')} Steer &nbsp; ${cap('Up')}${cap('Down')} Sail &nbsp; ${cap('A')} Anchor`:'A D  Steer   ·   W S  Sail   ·   Hold Shift  All hands   ·   Space  Anchor':clock-opened<18?pad.on?`${cap('RS')} Look &nbsp; Hold ${cap('LT')} to aim &nbsp; ${cap('L3')} All hands`:'Mouse  Look   ·   Click  Fire that side   ·   Hold RMB  Aim   ·   N  Fast passage':pad.on?'':s.route.length&&!s.pilot&&clock<pilotTip?'P   Follow course':s.pilot&&!s.passage?'N   Fast passage':''
   set('crew',crewLine(s))
   hudUI(set,s,depthAt(chart,s),g.w.time,flow,port,text,alert,focus.bank,tip,!!(close||aim||['left','right','deck'].some(k=>s.ready[k]>g.w.time)),g.p.waypoint||g.first?.sea(s)||g.lakePin,g.p.hp,!!deck.pos,deck.job)
   if(deck.pos){

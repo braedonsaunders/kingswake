@@ -168,7 +168,7 @@ export function vessel(id,port,hull='swift'){
  supply(s)
  return s
 }
-export const maxDock=105
+export const maxDock=85
 export function escort(w,p){
  if(!w.realm?.moths?.length)return null
  const leg=convoyStep(w.realm,p)

@@ -13,7 +13,7 @@ import {
  draught,channel,burst,loft,volley,pi,range,sailing,solution,specs,supply,tiedToPort,travelCredit,traverse,vessel,warpMax,wrap,beamOf
 } from '../shared/navy.js'
 import {distanceKm,isPort} from '../shared/realm.js'
-import {harbours,harbour,mooring,isOwn} from '../shared/harbours.js'
+import {harbours,harbour,mooring,isOwn,dockTarget} from '../shared/harbours.js'
 import {inTurn} from './fairway.js'
 import {castOff,comeIn,pose,free,canvasOf} from '../shared/pilotage.js'
 import {gangway,atWheel} from '../shared/gangway.js'
@@ -448,14 +448,16 @@ export function navyAction(world,p,a){
    else msg(world,s,'Seek open water for a duel')
    break
   case 'dock':{
-   let port=closePort(world,s)
+   const dock=dockTarget(world.atlas,s,havens(world))
+   if(!dock?.near)return msg(world,s,'Move within '+maxDock+' m of a berth or its chart marker.')
+   if(a.port&&a.port!==dock.port.id)return msg(world,s,'The nearest berth changed. Try again.')
+   let port=dock.port
    if(port.own){
-    const options=harbours(world.w.province).filter(o=>o.hold===port.hold&&range(s,o)<=maxDock&&vacant(world,s,o)&&fitsPier(world.atlas,o,s))
+    const options=harbours(world.w.province).filter(o=>o.hold===port.hold&&dockTarget(world.atlas,s,[o])?.near&&vacant(world,s,o)&&fitsPier(world.atlas,o,s))
     if(!options.length)return msg(world,s,'No empty berth here fits this ship. Build another ship pier in deeper water.')
     port=nearest(s,options)
    }
-   if(range(s,port)>maxDock)return msg(world,s,'Approach within '+maxDock+' m of a harbour')
-   if(Math.abs(s.speed)>13)return msg(world,s,'Take some way off her before docking')
+   if(Math.abs(s.speed)>13)return msg(world,s,'Slow to 25 knots or less to dock.')
    if(danger(world,s,240)&&!sheltered(world,s))return msg(world,s,'Nobody will take your lines with that behind you  ·  Sink it, board it or lose it')
    westSlip(world,s,port)
    const {plan,first,late}=inTurn(world,s,port,(wait,foul)=>comeIn(world.atlas,port,s,now,{wait,foul}));if(!plan)return msg(world,s,coming(first));hold(s);s.anchor=false;s.pilotage=plan;s.route=[];s.grace=Math.max(s.grace||0,now+20)
@@ -836,7 +838,8 @@ function step(w,s,h,helm){
    s.leg=s.route.shift()
   }
   if(!s.route.length){
-   hold(s);msg(w,s,'On station  ·  Anchor down','anchor')
+   const dock=dockTarget(chart,s,havens(w))
+   hold(s);msg(w,s,dock?.near?dock.port.name+' pier · '+Math.round(dock.distance)+' m · Ready to dock':'On station  ·  Anchor down','anchor')
   }else{
    const drift=flow.steam?0:Math.atan2(.5*Math.sin(flow.rel)*s.canvas,Math.max(s.speed,2))
    // Correct cross-track drift long before the end of an open-water
