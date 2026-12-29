@@ -51,10 +51,11 @@ export function shelter(w,p) {
 // Props use the same coordinates as the authored tent, cache and fire.
 // Standing actors have a shoulder radius. Arrows can skim over a chest
 // or the fire, but not through the pitched canvas or its closed back.
-export function campObstacle(w,p,terrain,projectile=false){
+export const campReach=c=>c.kind==='toll'?24:c.radius?c.radius*1.45:4
+export function campObstacle(w,p,terrain,projectile=false,camps=terrain.camps){
   if(blockedFort(p.x,p.z,w)&&(!projectile||p.y<5))return true
-  for(const c of terrain.camps){
-    const r=c.kind==='toll'?24:c.radius?c.radius*1.45:4
+  for(const c of camps){
+    const r=campReach(c)
     if(Math.abs(p.x-c.x)>r||Math.abs(p.z-c.z)>r||w.encounters?.[c.id]?.retired)continue
     const dx=p.x-c.x,dz=p.z-c.z
     const u=dx*Math.cos(c.facing)-dz*Math.sin(c.facing)

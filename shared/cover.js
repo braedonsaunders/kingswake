@@ -1,5 +1,5 @@
 import {distance,structureCollision} from './rules.js'
-import {campObstacle} from './combat.js'
+import {campObstacle,campReach} from './combat.js'
 const {abs,hypot}=Math
 export function obstacle(game,a,b,nodesAt=game.nodes){
   const v={x:b.x-a.x,y:b.y-a.y,z:b.z-a.z}
@@ -7,15 +7,15 @@ export function obstacle(game,a,b,nodesAt=game.nodes){
   if(len<.01)return null
   const ground=game.t.ray(a,v,len)
   const limit=ground?hypot(ground.x-a.x,ground.y-a.y,ground.z-a.z)/len:1
-  const nodes=nodesAt.filter(n=>!game.w.felled?.[n.id]&&
-    abs(n.x-a.x)<=abs(v.x)+1.2&&abs(n.z-a.z)<=abs(v.z)+1.2)
+  const across=(o,r)=>abs(o.x-a.x)<=abs(v.x)+r&&abs(o.z-a.z)<=abs(v.z)+r
+  const nodes=nodesAt.filter(n=>across(n,1.2)&&!game.w.felled?.[n.id])
+  const camps=game.t.camps.filter(c=>across(c,campReach(c)))
   // Test the whole segment against a generous box once. Long landings
   // and staging extend beyond the footprint, even over open water.
-  const builds=game.w.builds?.filter(o=>o.done&&(o.jetty||o.stage||
-    abs(o.x-a.x)<=abs(v.x)+20&&abs(o.z-a.z)<=abs(v.z)+20))
+  const builds=game.w.builds?.filter(o=>o.done&&across(o,20+(o.jetty||(o.stage?30:0))))
   for(let i=1,n=Math.ceil(len/.18);i<=n&&i/n<=limit;i++){
     const q={x:a.x+v.x*i/n,y:a.y+v.y*i/n,z:a.z+v.z*i/n}
-    if(builds?.some(b=>structureCollision(b,q,.09))||campObstacle(game.w,q,game.t,true)||nodes.some(o=>q.y>=o.y-.1&&q.y<=o.y+(o.type==='pine'?5*o.s:o.height??.92*o.s)&&
+    if(builds?.some(b=>structureCollision(b,q,.09))||campObstacle(game.w,q,game.t,true,camps)||nodes.some(o=>q.y>=o.y-.1&&q.y<=o.y+(o.type==='pine'?5*o.s:o.height??.92*o.s)&&
       distance(q,o)<(o.type==='pine'?.195:.69)*o.s)){
       // What it was, for the dust that flies.
       const node=nodes.find(o=>distance(q,o)<.72*o.s);q.what=node?.type==='rock'?'s':node?.type==='pine'?'t':'w'

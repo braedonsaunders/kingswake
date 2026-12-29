@@ -81,8 +81,8 @@ function stance(game,p){
 }
 const solid=(game,q)=>game.w.builds.some(b=>b.done&&(b.jetty||b.stage||abs(q.x-b.x)<20&&abs(q.z-b.z)<20)&&structureCollision(b,q,.09))
 function bodyBlocked(game,q){
-  return solid(game,q)||game.nodes.some(n=>!game.w.felled[n.id]&&
-    abs(n.x-q.x)<1.45&&abs(n.y-q.y)<1.5&&distance(q,n)<(n.type==='pine'?.45:.88)*n.s)
+  return solid(game,q)||game.nodes.some(n=>abs(n.x-q.x)<1.45&&abs(n.y-q.y)<1.5&&
+    !game.w.felled[n.id]&&distance(q,n)<(n.type==='pine'?.45:.88)*n.s)
 }
 // Sample construction and trunks along the actual line of fire. The ground
 // ray uses the volumetric lattice, including player-cut tunnels and banks.
@@ -729,7 +729,7 @@ export function fight(game,e,c,players){
     const {x,z}=e.wound;e.angle=atan2(-x,-z)
     move(game,e,x*.24,z*.24);return
   }
-  const allowed=p=>p&&p.hp>0&&!shelter(w,p)&&distance(p,c)<(e.post?94:e.sore>now?52:14)
+  const allowed=p=>p&&p.hp>0&&distance(p,c)<(e.post?94:e.sore>now?52:14)&&!shelter(w,p)
   let p=players.find(q=>q.id===e.target)
   if(!allowed(p)||now>e.alert){e.target=0;e.wind=0;p=null}
   if(e.limp>now&&p&&distance(e,p)<1.69&&!e.wind){
