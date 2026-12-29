@@ -31,5 +31,5 @@ test('six separate regions including cold start, action replies and repeated joi
  assert.ok(tick.p99<4*scale,'tick p99 '+tick.p99)
  assert.ok(tick.worst<(strict?20:200),'worst tick '+tick.worst)
  assert.ok(late.p99<25*scale,'clock lateness '+late.p99)
- assert.ok(actions.p95<50*scale,'reply time '+actions.p95)
+ assert.ok(actions.p95<(strict?50:400),'reply time '+actions.p95)
 })

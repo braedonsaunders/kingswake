@@ -197,9 +197,11 @@ function ensureHuntSpawns(world,p,id,entry,rec){
  if(live.length>=need)return
  const kind=normalizeAnimal(step.animal),water=floats(kind),info=quarry[kind]
  const herd={id:group,kind,x:tgt.x,z:tgt.z,r:min(step.r||60,55),n:need,seed:(p.id*17+id.length*31)%997}
- for(let k=0;live.length<need&&k<need+6;k++){
+ // One already shot today keeps its name for the day, and nothing answering to
+ // that name can be hurt: whoever takes its place is called something else.
+ for(let k=0;live.length<need&&k<need+40;k++){
   const aid=group+'/'+k
-  if(hunt.animals[aid])continue
+  if(hunt.animals[aid]||world.w.province.taken?.[aid]>world.w.time)continue
   const spot=findSpawnSpot(world,tgt.x,tgt.z,6,min(step.r||45,42),k*1.7+p.id,water)
   const e={
    id:aid,group,index:k,beast:true,kind,name:creatures[kind]?.name||kind,

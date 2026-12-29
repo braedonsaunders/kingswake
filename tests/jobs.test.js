@@ -438,6 +438,19 @@ test('Hunt spawns quarry on approach, cleans up on leave, counts kills and compl
  assert.equal(Object.values(game.marches.hunt.animals).filter(e=>e.jobSpawn).length,0)
 })
 
+test('Whoever shoots one wolf, walks away and comes back finds only wolves that can still be shot',()=>{
+ const {game,p}=fixture(),pack=()=>Object.values(game.marches.hunt.animals).filter(e=>e.jobSpawn?.jobId==='test_hunt'&&e.hp>0)
+ moveToJob(game,p,'test_hunt')
+ game.action(p,pkt(p,'test_hunt','accept'))
+ standAt(p,{x:-22150,z:-445});tickJobs(game)
+ hitAnimal(game.marches,pack()[0],p,999)
+ standAt(p,{x:0,z:0});tickJobs(game)
+ standAt(p,{x:-22150,z:-445});tickJobs(game)
+ assert.equal(pack().length,2)
+ for(const e of pack())hitAnimal(game.marches,e,p,999)
+ assert.equal(p.jobs.done.test_hunt,1)
+})
+
 test('Clear spawns armed enemies on approach, cleans up on leave, counts combat kills and records changes',()=>{
  const {game,p,w}=fixture()
  const startGold=p.gold
