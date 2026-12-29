@@ -80,7 +80,7 @@ export const bank={
  build:b('hammer',.4,52,{air:.35}),hammer:b('hammer',.4,52,{air:.35}),saw:b('saw',.32,36),rotary:b('rotary',.4,30),
  'cannon-near':b('cannon-near',.92,420,{air:.25,late:1}),'cannon-far':b('cannon-far',.62,2600,{late:1}),cannon:b('cannon-near',.8,420,{late:1}),
  cast:b('bolt',.52,220),bolt:b('bolt',.52,220),'ball-splash':b('ball-splash',.55,240),whistle:b('ball-by',.6,60),'ball-by':b('ball-by',.6,60),
- 'hull-hit':b('hull-hit',.78,360,{air:.2}),splinter:b('hull-hit',.72,360,{air:.2}),'mast-crack':b('mast-crack',.8,360,{late:1}),
+ 'hull-hit':b('hull-hit',.78,360,{air:.2}),'hull-smash':b('hull-smash',.95,420,{air:.12}),'grape-hit':b('grape-hit',.7,260,{air:.12}),'sail-tear':b('sail-tear',.72,300,{air:.12}),'chain-fly':b('chain-fly',.5,120),'hot-quench':b('hot-quench',.55,200),splinter:b('hull-hit',.72,360,{air:.2}),'mast-crack':b('mast-crack',.8,360,{late:1}),
  sail:b('sail',.5,120,{late:1}),furl:b('furl',.4,90,{late:1}),canvas:b('furl',.3,40),rope:b('rope',.22,26),luff:b('luff',.34,60),
  'anchor-drop':b('anchor-drop',.55,90,{late:1}),'anchor-raise':b('anchor-raise',.42,70,{late:1}),anchor:b('rope',.24,40),
  groan:b('groan',.3,40,{late:1}),grapple:b('grapple',.55,160),'run-aground':b('run-aground',.7,120,{late:1}),
@@ -116,7 +116,7 @@ export const bank={
 export const sets={
  foot:['step-grass','step-forest','step-wood','step-stone','step-gravel','page','swing'],
  fight:['draw-cut', 'draw-heavy', 'draw-point', 'draw-false', 'draw-shove', 'draw-pair', 'lock-cock', 'paper-charge', 'powder-pour', 'rod-seat', 'pistol-fire', 'musket-fire', 'scatter-fire', 'rifle-fire','clash','parry','block','flesh','armor','swing-heavy','thump','collapse','bow-loose','arrow-wood','arrow-earth','arrow-flesh','arrow-by','last-blow','glint','sword-drop','heartbeat'],
- sea:['cannon-near','cannon-far','ball-splash','ball-by','hull-hit','bolt']
+ sea:['cannon-near','cannon-far','ball-splash','ball-by','hull-hit','hull-smash','grape-hit','sail-tear','chain-fly','hot-quench','bolt']
 }
 
 // ---- Music ---------------------------------------------------------------

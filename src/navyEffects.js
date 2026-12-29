@@ -129,6 +129,7 @@ export function battleEffects(scene,g,marks){
   if(best)best.done=true
   return best
  }
+ const told={grape:'grape-hit',chain:'sail-tear',bolt:'arrow-wood',rock:'splinter',ram:'splinter'}
  // Iron through oak. Every kind of shot does its own damage, and looks it.
  function strike(e,mark,near,d){
   const q=mark?.q,b=which(e,false),kind=e.kindOf||b?.kind||'round',h=q?specs(q):{B:5,H:1.6,L:18},yaw=q?.yaw??0
@@ -142,7 +143,7 @@ export function battleEffects(scene,g,marks){
   mark?.model.struck?.(side,y,along,weight,holes)
   if(kind==='chain'){
    tatters(x,y,z,ox,oz,17);tatters(x,y-2,z,ox,oz,7,.6);shatter(x,y,z,ox,oz,11,.7,null,1)
-   for(let i=0;i<6;i++)puff(SMOKE,x+rnd()*2,y+rnd()*2,z+rnd()*2,rnd()*4,rnd()*2,rnd()*4,[.86,.8,.68],.6+random()*.5,1.4+random()*.6,{alpha:.45,grow:2.6});return
+   for(let i=0;i<6;i++)puff(SMOKE,x+rnd()*2,y+rnd()*2,z+rnd()*2,rnd()*4,rnd()*2,rnd()*4,[.86,.8,.68],.6+random()*.5,1.4+random()*.6,{alpha:.45,grow:2.6});return kind
   }
   if(kind==='grape'){
    for(let i=0;i<13;i++){
@@ -150,9 +151,9 @@ export function battleEffects(scene,g,marks){
     puff(SMOKE,u.x,v,u.z,ox*(2+3*random())+rnd(),.6+random(),oz*(2+3*random())+rnd(),[.62,.5,.36],.2+.2*random(),.7+.5*random(),{grow:2.6,alpha:.7});shatter(u.x,v,u.z,ox,oz,3,.55,tint)
     if(i%2)puff(GLOW,u.x,v,u.z,ox*4+rnd()*8,2+random()*4,oz*4+rnd()*8,ember,.055,.3+.2*random(),{fall:12,grow:.3,drag:1,alpha:3})
    }
-   return
+   return kind
   }
-  if(kind==='bolt'){shatter(x,y,z,ox,oz,5,.5,tint);puff(SMOKE,x,y,z,ox*2,.6,oz*2,[.62,.5,.36],.25,.8,{grow:2.4,alpha:.6});return}
+  if(kind==='bolt'){shatter(x,y,z,ox,oz,5,.5,tint);puff(SMOKE,x,y,z,ox*2,.6,oz*2,[.62,.5,.36],.25,.8,{grow:2.4,alpha:.6});return kind}
   const hot=kind==='hot'||kind==='pot',k=weight**.5
   puff(FLASH,x+ox*.3,y,z+oz*.3,ox*3,0,oz*3,ember,1.15*k,.09,{grow:1.6});puff(GLOW,x+ox*.4,y,z+oz*.4,0,0,0,ember,(hot?6:3.4)*k,hot?.34:.15,{grow:1})
   shatter(x+ox*.2,y,z+oz*.2,ox,oz,Math.round(34*k),1.05*k,tint,3)
@@ -164,6 +165,7 @@ export function battleEffects(scene,g,marks){
   if(d<90&&(hot||home)){light.position.set(x+ox*1.5,y+.6,z+oz*1.5);light.intensity=max(light.intensity,(hot?420:210)*(1-d/100))}
   // Down her side goes a sheet of water when it was near the line.
   if(y<h.H*.7)for(let i=0;i<4;i++)puff(WATER,x+ox*.7+rnd()*2,-.05,z+oz*.7+rnd()*2,ox*2+rnd(),1.1+random()*.6,oz*2+rnd(),spray,.28+.2*random(),.6+.3*random(),{grow:1.8,tall:1.1,alpha:.7,fall:3.4,drag:1.4})
+  return kind
  }
  function event(e,s,t){
   const d=range(e,s),near=clamp(1-d/420,.045,1),pan=clamp(((e.x-s.x)*cos(s.yaw)+(e.z-s.z)*sin(s.yaw))/24,-1,1)
@@ -180,6 +182,7 @@ export function battleEffects(scene,g,marks){
    marks.get(id)?.model.kick(e.bank,e.i,yaw)
    play(bolt?'cast':'cannon',e.bank==='deck'?1:.77)
    if(bolt)return
+   if(e.weapon==='chain'&&e.i===0)play('chain-fly',.7)
    if(d<60){light.position.set(x+dx*1.6,e.y+.4,z+dz*1.6);light.intensity=max(light.intensity,420*(1-d/75))}
    shake=max(shake,.105*near**3)
    // Your own flash is at your elbow: brought close, it would be all there is to see.
@@ -203,18 +206,20 @@ export function battleEffects(scene,g,marks){
      salvo.age=min(.47,salvo.age)
     }else labels.push({...e,hits:1,age:0})
    }
-   play(blast?'cannon':'splinter')
    if(blast){
+    play('cannon');play('hull-smash',.8)
     shake=max(shake,.24*near**4);debris(x,1.6,z,30,1.35)
     if(d<120){light.position.set(x,3,z);light.intensity=max(light.intensity,520*(1-d/140))}
     puff(GLOW,x,2,z,0,1,0,ember,9,.34)
     for(let i=0;i<14;i++){const a=random()*tau,v=3+random()*6;puff(SMOKE,x+rnd()*2,1.2+random(),z+rnd()*2,cos(a)*v,2.4+random()*5,sin(a)*v,i%3?soot:grey,1.3+random(),2.6+random()*2.6,{heat:1.25-.03*i,grow:2.6,alpha:.96,lift:1.4})}
     for(let i=0;i<14;i++)puff(GLOW,x,1.6,z,rnd()*17,4+random()*9,rnd()*17,ember,.15,.7+random()*.8,{fall:11,grow:.4,drag:.8,alpha:3})
     fountain(x+rnd()*2,z+rnd()*2,1.5)
-   }else strike(e,wreck,near,d)
+   }else play(told[strike(e,wreck,near,d)]||'hull-smash')
   }else if(kind==='splash'){
    if(d<45&&t-lastSfx>.24){play(e.id<0?'whistle':'splash');lastSfx=t}
-   plunge(x,z,e.kindOf||which(e,true)?.kind)
+   const kind=e.kindOf||which(e,true)?.kind
+   if(e.land){debris(x,.6,z,3,.5);for(let i=0;i<6;i++)puff(SMOKE,x+rnd(),e.y??.8,z+rnd(),rnd()*4,2+random()*3,rnd()*4,[.42,.36,.27],.5+random()*.4,1.4+random(),{grow:2.6,alpha:.8,fall:2})}
+   else{plunge(x,z,kind);if(kind==='hot')play('hot-quench')}
   }else if(kind==='grapple')play('grapple')
  }
  // A ship going under: water down her sides and up through her hatches, the
