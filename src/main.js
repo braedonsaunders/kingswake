@@ -21,6 +21,7 @@ import {carried,manages,suppliesAt} from '../shared/goods.js'
 import {quickFood} from '../shared/consume.js'
 import {mayBuild} from '../shared/stores.js'
 import {makeClan} from './clan.js'
+import {makeBarter} from './barter.js'
 import {makeLine} from './line.js'
 import {makeLedger} from './ledger.js'
 import {sayAt} from './throng.js'
@@ -488,6 +489,7 @@ function watchStatus(){
 const escaped=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))
 g.transport=transport(g,{note,send})
 g.clan=makeClan(g,{modal,btn,send,note,escaped,began(){menuPage='clan'},open:()=>g.mode==='dialog'&&menuPage==='clan'})
+g.barter=makeBarter(g,{modal,resume,note,send,dialog:key=>menuPage=key})
 g.fleet=fleetMenu(g,{modal,resume,note,send,escaped,btn,embark})
 function crewList(){
  const me=whereabouts(g.p),list=mates(g)
@@ -500,6 +502,7 @@ function crewList(){
   const here=by?escaped(o.name)+' is aboard with you':d<30&&escaped(o.name)+' is right here with you'
   // One ship for the two of you, if they are anywhere near the water.
   const sign=!same&&lead&&lead.id!==g.p.id&&whereabouts(lead)?btn('Sail with '+escaped(o.name)+`<span class="desc">one ship, two pairs of hands · ${escaped(lead.ship.name)}</span>`,'mate-'+lead.id):''
+  const tradeBtn=me?.foot&&at?.foot&&d<=12?btn((g.barter?.incomingFrom(o.id)?'Accept trade with ':'Trade with ')+escaped(o.name)+'<span class="desc">Hand goods or crowns over and agree on the same terms.</span>','barter-'+o.id):''
   const bout=g.p.spar===o.id?btn('End sparring','spar-'+o.id):!g.p.spar&&me?.foot&&at?.foot&&d<=12?
    btn((g.p.challenge?.id===o.id?'Accept sparring invitation from ':'Invite to spar · ')+escaped(o.name)+'<span class="desc">No injuries. First to 100 damage wins.</span>','spar-'+o.id):''
   const share=track?btn('Share '+escaped(rumours[track].title)+' with '+escaped(o.name),'lead-'+o.id+'-'+track):''
@@ -507,7 +510,7 @@ function crewList(){
    btn('Free '+escaped(o.name)+' from the stocks','free-'+o.id+'-'+j.until):
    j.level?btn('Pay the fine for '+escaped(o.name)+' · '+j.fine+' crowns','cover-'+o.id+'-'+j.fine):'':''
   const ask=g.clan.canAsk(o.id)?btn('Invite '+escaped(o.name)+' to your clan<span class="desc">share towns, buildings and vehicles</span>','clan-invite-'+o.id):''
-  return (here?'<p class="with">'+here+'</p>':btn('Join '+escaped(o.name)+`<span class="desc">${o.flight?'up in a balloon':!at?'on the way':(at.foot?'ashore':at.yard?'in the shipyard':'at sea')+(d<Infinity?' · '+apart(d)+' away':'')}</span>`,'rejoin-'+o.id))+help+bout+sign+share+ask
+  return (here?'<p class="with">'+here+'</p>':btn('Join '+escaped(o.name)+`<span class="desc">${o.flight?'up in a balloon':!at?'on the way':(at.foot?'ashore':at.yard?'in the shipyard':'at sea')+(d<Infinity?' · '+apart(d)+' away':'')}</span>`,'rejoin-'+o.id))+help+tradeBtn+bout+sign+share+ask
  }).join('')+(g.p.mate?btn('Take your own ship<span class="desc">it is laid alongside</span>','mate-leave'):'')+'</div>'
 }
 async function rejoined(m){
@@ -625,6 +628,7 @@ function back(){
   if(talkStack.length){const prev=talkStack.pop();converse(prev.site,prev.mark,prev.node,{back:true});return}
   const leave=talkNow?.mark?.leave;resume();leave?.();return
  }
+ if(menuPage==='barter'){g.barter.cancel();return}
  if(menuPage==='pack'&&g.inventory.guideBack())return
  if(menuPage==='bind'){pads.cancel();options()}
  else if(menuPage==='guide'&&guideFrom==='settings')options()
@@ -988,6 +992,8 @@ function trigger(k){
   }
   resume()
  }else if(k.startsWith('rejoin-')){send('rejoin',{id:+k.slice(7)});resume()
+ }else if(k==='barter-cancel'){g.barter.cancel()
+ }else if(k.startsWith('barter-')){const id=+k.slice(7);resume();if(g.barter.incomingFrom(id))g.barter.accept();else g.barter.open(id)
  }else if(k.startsWith('spar-')){resume();send('still',{value:false});send('combat',{move:'spar',id:+k.slice(5)})
  }else if(k.startsWith('mate-')){const to=k.slice(5);send('mate',to==='leave'?{op:'leave'}:{op:'join',id:+to});resume()
  }else if(k==='back-now')comeBack()
@@ -1642,6 +1648,7 @@ async function start(){
    if(m.text==='Move closer and face a resource'||m.text==='Aim at earth within reach')g.lastHint=g.clock
    note(m.text);sound.play(m.sound)
   }
+  if(m.type==='barter')g.barter.event(m)
   if(['say','point','sign'].includes(m.type))g.company.hear(m)
   if(m.type==='swing')g.swings[m.id]=g.clock
   if(m.type==='struck')g.crowd?.struck(m)

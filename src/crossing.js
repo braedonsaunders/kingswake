@@ -360,6 +360,16 @@ export async function crossing(g,view,api){
   const sale=g.dealers.at();if(sale)add(.9,sale.at,{focus:true,...sale})
   const echo=g.echoes.at()
   if(echo)add(2.35,null,{focus:true,text:g.echoes.verb(echo),go:()=>g.echoes.use(echo)})
+  if(!danger&&!q.swim&&!q.row&&g.barter){
+   const pending=g.barter.pending()
+   for(const o of g.players||[]){
+    if(o.id===g.p.id||!o.travel||o.down||!(o.hp>0))continue
+    if((o.travel.deck?.id||null)!==(q.deck?.id||null))continue
+    const d=distance(o.travel,q),inc=pending?.other===o.id
+    if(inc&&d<=12)add(2.6,o.travel,{text:'Accept trade with '+o.name,go:()=>g.barter.accept()})
+    else if(d<=5)add(1.15,o.travel,{focus:true,text:'Trade with '+o.name,go:()=>g.barter.open(o.id)})
+   }
+  }
   const who=talk()
   if(who){
    const first=g.first.meets(who),tale=!first&&told(who.role)

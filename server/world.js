@@ -37,6 +37,7 @@ import {rejoin} from './rejoin.js'
 import {mateAction} from './mates.js'
 import {doingAction,tickDoing} from './doing.js'
 import {sayAction,pointAction,signAction,tickCompany} from './company.js'
+import {initBarter,barterAction,leaveBarter,tickBarter} from './barter.js'
 import {tidyLook} from '../shared/looks.js'
 import {fallenAction,tickFallen,helpless} from './fallen.js'
 import {expedition,workOutposts,shelterCrew,ashore} from './expedition.js'
@@ -116,7 +117,7 @@ export class World{
   this.checkThaw=true;checkIce(this)
   initAngling(this)
   initPlaces(this);initJobs(this);initDealers(this,saved)
-  initRaces(this,saved?.ghosts);initArchery(this);initThieves(this)
+  initRaces(this,saved?.ghosts);initArchery(this);initThieves(this);initBarter(this)
  }
  // Tests want to hear about it when something breaks. A lake with people on it
  // is given a guard instead.
@@ -145,7 +146,7 @@ export class World{
   seenBy(this,p,()=>safeThaw(this,p,true))
   return p
  }
- remove(p){parkRide(this,p);seenBy(this,p,()=>safeThaw(this,p));pauseWarrant(p);this.openChests.delete(p.id);farewell(this,p);leaveJobs(this,p);leaveAngling(this,p);leaveRoad(this,p);leaveNavy(this,p);this.active.delete(p.id);this.still.delete(p.id);this.cool.delete(p.id)}
+ remove(p){leaveBarter(this,p);parkRide(this,p);seenBy(this,p,()=>safeThaw(this,p));pauseWarrant(p);this.openChests.delete(p.id);farewell(this,p);leaveJobs(this,p);leaveAngling(this,p);leaveRoad(this,p);leaveNavy(this,p);this.active.delete(p.id);this.still.delete(p.id);this.cool.delete(p.id)}
  // What a person has seen and carries home is theirs. It travels on its own.
  tell(p){tell(this,p)}
  // Who lives in a town and what they are at is told once, when it changes.
@@ -223,6 +224,7 @@ export class World{
   if(a.type==='great')return greatAction(this,p,a)
   if(a.type==='farm')return farmAction(this,p,a)
   if(a.type==='swap')return tradeAction(this,p,a)
+  if(a.type==='barter')return barterAction(this,p,a)
   if(a.type==='hold')return holdAction(this,p,a)
   if(a.type==='tune')return tuneAction(this,p)
   if(a.type==='market')return marketAction(this,p,a)
@@ -313,7 +315,7 @@ export class World{
   checkIce(this)
   this.safe('shops',()=>tickShops(this))
   if(!(++this.beats%10))this.safe('farms',()=>tidyFarms(this))
-  for(const part of [tickSoar,tickTransport,tickTraffic,underway,tickNavy,tickRealm,workOutposts,tickHolds,tickSteamers,tickBoarders,tickMarches,tickAngling,tickFlights,tickCards,tickPlaces,tickJobs,tickManitou,tickDrift,tickRaces,tickArchery,tickThieves,tickSkies,tickTunes,tickFallen,tickDoing,tickCompany,tickSkiffs,tickCaves,tickBody,tickMeals,tickWaypoints])this.safe(part.name,()=>part(this))
+  for(const part of [tickSoar,tickTransport,tickTraffic,underway,tickNavy,tickRealm,workOutposts,tickHolds,tickSteamers,tickBoarders,tickMarches,tickAngling,tickFlights,tickCards,tickPlaces,tickJobs,tickManitou,tickDrift,tickRaces,tickArchery,tickThieves,tickSkies,tickTunes,tickFallen,tickDoing,tickCompany,tickBarter,tickSkiffs,tickCaves,tickBody,tickMeals,tickWaypoints])this.safe(part.name,()=>part(this))
   syncStorage(this)
  }
 }
