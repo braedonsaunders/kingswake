@@ -487,3 +487,54 @@ test('buildTalk voice openings: first meeting hello[0], return again[0] with 1/3
  })
  assert.deepEqual(fairOpens,['again','again','again'])
 })
+
+test('Shared fire, table, jetty and doorway stations spread occupants radially without overlap',()=>{
+ const place=sampleVillage({
+  id:'shared-stations',
+  paths:[],
+  props:[
+   {id:'fire',type:'fire',x:4,z:4,a:0},
+   {id:'tbl',type:'table',x:-6,z:6,a:.3},
+   {id:'dock',type:'jetty',x:0,z:18,to:[0,26]}
+  ],
+  people:[
+   {id:'p1',name:'One',sex:'m',age:30,home:'cabin',day:[[8,'fire','sits by fire'],[12,'tbl','eats lunch'],[15,'dock','angles'],[18,'cabin','rests']],lines:{hello:['Hi.']}},
+   {id:'p2',name:'Two',sex:'f',age:31,home:'cabin',day:[[8,'fire','sits by fire'],[12,'tbl','eats lunch'],[15,'dock','angles'],[18,'cabin','rests']],lines:{hello:['Hi.']}},
+   {id:'p3',name:'Three',sex:'m',age:32,home:'cabin',day:[[8,'fire','sits by fire'],[12,'tbl','eats lunch'],[15,'dock','angles'],[18,'cabin','rests']],lines:{hello:['Hi.']}}
+  ],
+  finds:[],jobs:[]
+ })
+ const s=planPlace(place)
+ seatSite(s,()=>5)
+ const dry={rain:0,storm:0}
+ // At 08:30 (t=230), all 3 share the campfire -> spread radially ~1.65 m around (4,4), >2 m apart.
+ const fire=s.settle.props.find(o=>o.id==='fire')
+ const fireSpots=s.settle.people.map(p=>personAt(s,p,230,dry))
+ for(let i=0;i<fireSpots.length;i++){
+  assert.ok(Math.abs(Math.hypot(fireSpots[i].x-fire.x,fireSpots[i].z-fire.z)-1.65)<.05,'stands at fire ring radius')
+  for(let j=i+1;j<fireSpots.length;j++){
+   assert.ok(Math.hypot(fireSpots[i].x-fireSpots[j].x,fireSpots[i].z-fireSpots[j].z)>2.5,'fire occupants well separated')
+  }
+ }
+ // At 12:30 (t=630), all 3 share the table -> spread radially around (-6,6), >2 m apart.
+ const tblSpots=s.settle.people.map(p=>personAt(s,p,630,dry))
+ for(let i=0;i<tblSpots.length;i++){
+  for(let j=i+1;j<tblSpots.length;j++){
+   assert.ok(Math.hypot(tblSpots[i].x-tblSpots[j].x,tblSpots[i].z-tblSpots[j].z)>2.2,'table occupants well separated')
+  }
+ }
+ // At 15:30 (t=930), all 3 share the jetty -> spread along jetty length, >1.5 m apart.
+ const dockSpots=s.settle.people.map(p=>personAt(s,p,930,dry))
+ for(let i=0;i<dockSpots.length;i++){
+  for(let j=i+1;j<dockSpots.length;j++){
+   assert.ok(Math.hypot(dockSpots[i].x-dockSpots[j].x,dockSpots[i].z-dockSpots[j].z)>1.5,'jetty occupants spread along planks')
+  }
+ }
+ // At 18:30 (t=1230), all 3 share closed cabin front -> spread laterally >1 m apart.
+ const doorSpots=s.settle.people.map(p=>personAt(s,p,1230,dry))
+ for(let i=0;i<doorSpots.length;i++){
+  for(let j=i+1;j<doorSpots.length;j++){
+   assert.ok(Math.hypot(doorSpots[i].x-doorSpots[j].x,doorSpots[i].z-doorSpots[j].z)>1.0,'doorway occupants separated')
+  }
+ }
+})

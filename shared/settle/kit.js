@@ -657,11 +657,38 @@ function planYards(place,clear,dirt,solids){
  }
 }
 
+function scheduledTarget(p,hour){
+ if(!p?.day?.length)return p?.home??null
+ const sorted=[...p.day].sort((a,b)=>a[0]-b[0])
+ let idx=sorted.length-1
+ for(let i=0;i<sorted.length;i++)if(sorted[i][0]<=hour)idx=i
+ const t=sorted[idx][1]
+ return t==='home'?p.home:t
+}
+
+// Deterministic slot among everyone sharing the same station at this hour.
+function stationSlot(place,person,key,hour){
+ const people=place?.people||[]
+ let slot=-1,count=0
+ for(const o of people){
+  const t=scheduledTarget(o,hour)
+  const k=Array.isArray(t)?t[0]+','+t[1]:t
+  if(k!==key)continue
+  if(o.id===person.id)slot=count
+  count++
+ }
+ return slot<0?{slot:0,count:1}:{slot,count}
+}
+
 // Resolve a station target (building id, prop id, 'home', or [x,z]) in local coords.
 function stationSpot(site,person,target,hour,wet){
  const place=site.settle,buildings=place.buildings||[],props=place.props||[]
  if(Array.isArray(target)){
-  const [x,z]=target
+  const [x,z]=target,{slot,count}=stationSlot(place,person,x+','+z,hour)
+  if(count>1){
+   const ang=slot/count*PI*2,px=x+sin(ang)*.95,pz=z+cos(ang)*.95
+   return {x:px,z:pz,y:site._ground?.(px,pz)??0,a:ang+PI,indoors:false,hidden:false}
+  }
   return {x,z,y:site._ground?.(x,z)??0,a:0,indoors:false,hidden:false}
  }
  const id=target==='home'?person.home:target
@@ -678,7 +705,9 @@ function stationSpot(site,person,target,hour,wet){
    const p=from({x:b.x,z:b.z,a},sx,sz)
    return {x:p.x,z:p.z,y:by+(sp.pavilion?.45:.08),a,indoors:!sp.pavilion,elevated:true,hidden:false,building:b.id}
   }
-  const doorAt=from({x:b.x,z:b.z,a},0,sp.d/2+sp.porch+1.15)
+  const {slot,count}=stationSlot(place,person,id,hour)
+  const sx=count>1?(slot-(count-1)/2)*min(1.15,max(.8,sp.w*.6/(count-1))):0
+  const doorAt=from({x:b.x,z:b.z,a},sx,sp.d/2+sp.porch+1.15)
   if(sleeping||wet&&target==='home'){
    return {x:doorAt.x,z:doorAt.z,y:site._ground?.(doorAt.x,doorAt.z)??by,a,indoors:true,hidden:true,building:b.id}
   }
@@ -687,13 +716,16 @@ function stationSpot(site,person,target,hour,wet){
  }
  const pr=props.find(o=>o.id===id)
  if(pr){
-  const a=pr.a||0
+  const a=pr.a||0,{slot,count}=stationSlot(place,person,id,hour)
   if(pr.type==='jetty'&&Array.isArray(pr.to)){
-   const mx=(pr.x+pr.to[0])*.5,mz=(pr.z+pr.to[1])*.5
+   const u=count===1?.5:.28+.44*(slot/(count-1))
+   const mx=pr.x+(pr.to[0]-pr.x)*u,mz=pr.z+(pr.to[1]-pr.z)*u
    return {x:mx,z:mz,y:pr._y??.45,a:atan2(pr.to[0]-pr.x,pr.to[1]-pr.z),indoors:false,elevated:true,hidden:false}
   }
-  const p=from({x:pr.x,z:pr.z,a},0,1.35)
-  return {x:p.x,z:p.z,y:site._ground?.(p.x,p.z)??0,a:a+PI,indoors:false,hidden:false}
+  const r=pr.type==='fire'?1.65:pr.type==='table'?1.55:count>1?1.5:1.35
+  const ang=a+(count>1?slot/count*PI*2:0)
+  const p=from({x:pr.x,z:pr.z,a:ang},0,r)
+  return {x:p.x,z:p.z,y:site._ground?.(p.x,p.z)??0,a:ang+PI,indoors:false,hidden:false}
  }
  // Fallback: home or center.
  if(person.home&&target!=='home')return stationSpot(site,person,'home',hour,wet)
