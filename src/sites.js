@@ -30,10 +30,14 @@ export function makeSites(scene,chart,g,quality){
    // Anything with its own movement gets its own Mason and its own group.
    part(draw,x=0,y=0,z=0,a=0){const m=new Mason();draw(m);const o=m.finish(palette);o.position.set(x,y,z);o.rotation.y=a;root.add(o);return o}}
   entry.moves=yield* builders[s.build||s.id](kit)
+  yield
   const walls=b.finish(palette)
   root.add(walls)
   freeze(walls)
-  for(const air of atmosphere(b.fx))root.add(air)
+  if(b.fx.length){
+   yield
+   for(const air of atmosphere(b.fx))root.add(air)
+  }
   root.traverse(o=>{if(o.isMesh&&!o.isGoods&&!o.userData.moves){o.updateMatrix()}})
  }
  function drop(s,entry){
@@ -77,6 +81,7 @@ export function makeSites(scene,chart,g,quality){
     continue
    }
    if(!entry){
+    if(!first&&performance.now()-start>=1.6)continue
     const root=new T.Group()
     root.name=s.name;root.position.set(s.x,s.y,s.z);root.rotation.y=s.yaw||0;root.updateMatrix();root.matrixAutoUpdate=false
     scene.add(root);root.updateMatrixWorld(true)
@@ -85,7 +90,7 @@ export function makeSites(scene,chart,g,quality){
      const m=new Mason()
      if(s.settle)distantSettle(m,s);else distant(m,s)
      entry.far=m.finish(palette)
-     entry.near=new T.Group();entry.near.updateMatrix();entry.near.matrixAutoUpdate=false
+     entry.near=new T.Group();entry.near.visible=false;entry.near.updateMatrix();entry.near.matrixAutoUpdate=false
      root.add(entry.far,entry.near);entry.near.updateMatrixWorld(true);freeze(entry.far)
     }
     entry.job=raise(s,entry)
