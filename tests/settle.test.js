@@ -537,4 +537,20 @@ test('Shared fire, table, jetty and doorway stations spread occupants radially w
    assert.ok(Math.hypot(doorSpots[i].x-doorSpots[j].x,doorSpots[i].z-doorSpots[j].z)>1.0,'doorway occupants separated')
   }
  }
+ // Open building (inn) with 7 occupants including 2 keepers: all 7 get distinct positions.
+ const crowdPlace=sampleVillage({
+  id:'busy-inn',paths:[],
+  people:Array.from({length:7},(_,i)=>({
+   id:'g'+i,name:'Guest '+i,sex:i%2?'f':'m',age:25+i,home:'inn',
+   trade:i<2?{sells:{tea:2}}:undefined,
+   day:[[19,'inn','supper']],lines:{hello:['Hi.']}
+  })),finds:[],jobs:[]
+ })
+ const cs=planPlace(crowdPlace);seatSite(cs,()=>5)
+ const innSpots=cs.settle.people.map(p=>personAt(cs,p,1330,dry))
+ for(let i=0;i<innSpots.length;i++){
+  for(let j=i+1;j<innSpots.length;j++){
+   assert.ok(Math.hypot(innSpots[i].x-innSpots[j].x,innSpots[i].z-innSpots[j].z)>.8,'inn occupants separated')
+  }
+ }
 })

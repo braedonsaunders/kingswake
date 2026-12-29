@@ -697,11 +697,13 @@ function stationSpot(site,person,target,hour,wet){
   const sp=buildingSpec(b),by=b._y||0,a=b.a||0
   const sleeping=(target==='home'||id===person.home)&&(hour>=21||hour<5.5)
   if(sp.open&&!sp.tower){
-   // Spread multiple people inside an open building so nobody stacks on the same spot.
-   const idx=max(0,(place.people||[]).findIndex(o=>o.id===person.id))
-   const keeper=!!(person.trade&&typeof person.trade==='object')
-   const sx=keeper?0:((idx%3)-1)*min(1.5,sp.w*.22)
-   const sz=keeper?(b.type==='store'?-sp.d*.28:-sp.d*.16):(-sp.d*.12+(floor(idx/3)%2-.5)*min(1.4,sp.d*.22))
+   // Spread multiple people inside an open building by active slot so nobody stacks.
+   const {slot,count}=stationSlot(place,person,id,hour)
+   const keeper=!!(person.trade&&typeof person.trade==='object')&&person.home===b.id
+   const cols=max(2,min(3,count)),rows=max(1,Math.ceil(count/cols))
+   const col=slot%cols,row=floor(slot/cols)
+   const sx=keeper&&count===1?0:(col-(cols-1)/2)*min(1.5,sp.w*.55/max(1,cols-1))
+   const sz=keeper?(b.type==='store'?-sp.d*.28:-sp.d*.18):(rows===1?.15*sp.d:(row/(rows-1)-.5)*min(2.2,sp.d*.45))
    const p=from({x:b.x,z:b.z,a},sx,sz)
    return {x:p.x,z:p.z,y:by+(sp.pavilion?.45:.08),a,indoors:!sp.pavilion,elevated:true,hidden:false,building:b.id}
   }
