@@ -1,3 +1,4 @@
+import {months} from '../shared/season.js'
 import {bottleAt} from '../shared/treasure.js'
 import {transport} from './transport.js'
 import {gesture,posture} from '../shared/posture.js'
@@ -477,10 +478,13 @@ function options(){
  <div class="hint" id="quality-hint"></div><label class="pick"><span>Resolution</span><select id="resolution"><option value="auto">Automatic</option><option value="full">Full, no upscaling</option><option value="75">75%</option><option value="50">50%</option></select></label>
  <div class="hint" id="resolution-hint"></div><label class="pick"><span>Text and buttons</span><select id="uiSize"><option value="80">Smaller</option><option value="100">Normal</option><option value="120">Larger</option><option value="145">Largest</option></select></label>${bar(['fov','Field of view',55,95])+bar(['crowd','People in the towns',0,100])+tick('hudFull','Always show gear, stores and keys')+tick('blood','Blood')+btn(fullLabel(),'fullscreen')}
  <h3>For looking round</h3>${tick('flying','Flying and god mode')}
+ <div id="preview-month" ${settings.flying?'':'hidden'}><label class="pick"><span>Preview month</span><select id="preview"><option value="0">Lake time</option>${months.map((name,i)=>`<option value="${i+1}">${name}</option>`).join('')}</select></label>
+ <div class="hint">Scenery only. Fly to preview ice. The lake calendar stays the same.</div></div>
  </div>
  <div><h3>Mouse &amp; controller</h3>${[['sensitivity','Mouse speed',20,220],['padSpeed','Stick speed',20,220]].map(bar).join('')+tick('invert','Invert look')+tick('vibration','Controller vibration')}
  <h3>Sound</h3>${[['volume','Everything',0,100],['music','Music',0,100],['voice','Voices',0,100]].map(bar).join('')+tick('subtitles','Subtitles')}<label class="pick"><span>Describe sounds</span><select id="captions"><option value="muted">When muted</option><option value="on">Always</option><option value="off">Never</option></select></label>
  <h3>Buttons &amp; keys</h3>${btn('Controller buttons','bind')+btn('Controls & guide','guide')}${view&&g.mode!=='nav'&&g.walker&&!g.walker.deck?btn('Stuck? Move me to open ground','free'):''}</div></div>${btn('Done','back','action')}`,'Kingswake',true)
+ $('preview').value=settings.preview||'0'
  $('quality').value=settings.quality;$('captions').value=settings.captions||'muted';$('uiSize').value=settings.uiSize||100;$('resolution').value=settings.resolution||'auto'
  const chip=graphics(),hint=()=>{$('quality-hint').innerHTML=(view&&settings.quality!==view.drawn?btn('Restart with this setting','redraw','small'):'')+`Drawn by ${chip.name||'an unknown chip'}. ${chip.rank?'Performance prioritizes frame rate.':switchOver(chip)}`}
  // What is really being drawn, in points, so that nobody has to guess.
@@ -497,7 +501,7 @@ function options(){
   if(el.id==='quality')hint()
   if(el.id==='resolution'){view?.refit();if(view)view.pace=0;drawn()}
   if(el.id==='uiSize'){save();if(inside)parent.kwFit()}
-  save();sound.volume();if(el.id==='flying')wings()
+  save();sound.volume();if(el.id==='flying'){wings();$('preview-month').hidden=!settings.flying}
   if(el.id==='vibration')pad.rumble(.5,.6,200)
  })
 }

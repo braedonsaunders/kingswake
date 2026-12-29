@@ -1,5 +1,5 @@
 import {Vector4} from 'three'
-import {dayOfYear,seasonAt} from '../shared/season.js'
+import {dayOfYear,seasonAt,yearStartFor} from '../shared/season.js'
 // A lake has one sky, shared by the terrain, timber and both tree distances.
 // Keep the summer shaders intact. Only change program at the start or end
 // of the cold season, and update the colours of stationary stands in steps.
@@ -15,6 +15,13 @@ function switchTo(m,on){
  if(on)m.defines.KW_FROST=1
  else delete m.defines.KW_FROST
  m.needsUpdate=true
+}
+// Only rendering sees a substituted epoch. Travel, physics, fishing,
+// discoveries and the season on the wire always read the shared clock.
+export function scenic(g){
+ const month=Number(g.options?.preview),w=g.w
+ if(!g.options?.flying||!Number.isInteger(month)||month<1||month>12||!w)return w
+ return {time:w.time,yearStart:yearStartFor(w.time,month,7),province:w.province}
 }
 export function seasonView(w){
  if(!w)return

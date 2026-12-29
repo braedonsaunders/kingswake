@@ -1,3 +1,4 @@
+import {scenic} from './seasonView.js'
 import {dateLine} from '../shared/season.js'
 import {flightMark} from './waypoint.js'
 import './soar.css'
@@ -114,7 +115,7 @@ export function makeSoar(g,h){
   // The strip of compass at the top.
   ctx.font='500 15px "Barlow Condensed"'
   for(let i=0;i<24;i++){const d=atan2(sin(i*PI/12-body.yaw),cos(i*PI/12-body.yaw));if(abs(d)<1.1){ctx.globalAlpha=1-abs(d)/1.25;ctx.fillStyle=i%3?'#e9e2d0':'#ffd58c';ctx.fillText(i%3?'·':wind[i/3],W/2+d*W*.24,30)}}
-  ctx.globalAlpha=1;ctx.fillStyle='#ffe5b1';ctx.fillText(dateLine(g.w),W/2,51)
+  ctx.globalAlpha=1;ctx.fillStyle='#ffe5b1';ctx.fillText((scenic(g)===g.w?'':'Preview · ')+dateLine(scenic(g)),W/2,51)
   if(names){
    const seen=[],p=camera.position,high=max(1,(p.y-60)/500)
    for(const m of list()){

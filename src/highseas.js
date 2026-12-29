@@ -1,3 +1,4 @@
+import {scenic} from './seasonView.js'
 import {iceMap,iceUniforms,iceVertex,iceSurface,iceColour} from './ice.js'
 // Native-scale water for the open chart. The waterline remains at y=0.
 // This scene never recursively renders terrain, ships or the local bay.
@@ -570,7 +571,7 @@ export function highSeas(scene,chart,quality='balanced',renderer){
  const openLake=surface.geometry
  let winterLake
  function update(dt,camera,g,helm){
-  if(frost(g.w,camera))surface.geometry=winterLake??=surfaceGrid(quality,true)
+  if(frost(g.soar?.on?scenic(g):g.w,camera))surface.geometry=winterLake??=surfaceGrid(quality,true)
   else surface.geometry=openLake
   const t=g.clock
   u.time.value=t%256

@@ -1,4 +1,4 @@
-import {seasonView} from './seasonView.js'
+import {seasonView,scenic} from './seasonView.js'
 import {eyes} from '../shared/posture.js'
 import {berthKey} from '../shared/flotilla.js'
 import {flood} from './foundering.js'
@@ -176,7 +176,7 @@ export async function province(renderer,chart,g,api){
   for(const [key,m] of crew)if(!visible.has(key)){scene.remove(m.group);crew.delete(key)}
  }
  function render(dt,helm){
-  seasonView(g.w)
+  seasonView(scenic(g))
   renderer.info.reset()
   if(camera.aspect!==innerWidth/innerHeight){
    camera.aspect=innerWidth/innerHeight

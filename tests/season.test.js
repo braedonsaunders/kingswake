@@ -60,3 +60,16 @@ test('winter keeps the evergreens and sheds the hardwood crowns, and July drops 
  assert(!Object.hasOwn(material.defines,'KW_FROST'))
  material.dispose()
 })
+
+test('month preview substitutes a rendering clock and leaves the lake in summer',async()=>{
+ const {scenic}=await import('../src/seasonView.js')
+ const w=Object.freeze({time:32345,yearStart:yearStartFor(32345,7),province:{builds:[]}})
+ const options={preview:'1'},g={w,options}
+ assert.equal(scenic(g),w)
+ options.flying=true
+ assert.equal(calendar(scenic(g)).month,1)
+ assert.equal(calendar(w).month,7)
+ assert.equal(scenic(g).time,w.time)
+ options.preview=0
+ assert.equal(scenic(g),w)
+})
