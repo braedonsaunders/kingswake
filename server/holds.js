@@ -564,7 +564,7 @@ function open(world,h){
   }
  }
  // Up, whatever the hour. What they were doing is put down first.
- c.rouse=(q,what)=>{c.minds.get(q)?.run.return?.();delete q.held;c.minds.set(q,{run:(function*(){yield* what;yield* c.life(q)})(),e:now()})}
+ c.rouse=(q,what)=>{c.minds.get(q)?.run.return?.();delete q.held;c.minds.set(q,{run:(function*(){yield* what;yield* q.kid?play(world,c,q):c.life(q)})(),e:now()})}
  c.row=clear=>{const way=clear?seaway(chart,h,null,barriers(chart,h,440,world.w.province.builds,moored(world,null)))||(c.way??=seaway(chart,h)):c.way??=seaway(chart,h);return way&&iced(chart,way.p)?null:way}
  c.start=q=>{q.x??=h.x+2;q.z??=h.z+2;c.minds.set(q,{run:q.kid?play(world,c,q):c.life(q),e:0})}
  c.arrive=(n,at)=>arrive(world,c,n,at);sweep(world,h);if(d.boat?.k==='raid'||d.boat?.out)beach(world,h,d)

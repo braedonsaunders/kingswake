@@ -7,6 +7,7 @@ import {tickHolds,hearths} from '../server/holds.js'
 import {recover} from '../server/callers.js'
 import {outpostError} from '../shared/lakeside.js'
 import {whereIs,DAY,span} from '../shared/holds.js'
+import {homes} from '../shared/homes.js'
 import {matterById} from '../shared/townLife.js'
 const X=-18390,Z=2271,{sin,cos,PI,round,hypot}=Math
 function town(o={}){
@@ -67,6 +68,17 @@ test('after the second time they want to know what is to be done about it',()=>{
  t.world.action(t.p,{type:'hold',op:'settle',hold:t.h.id,n:0});assert.equal(t.d.bear.pact,'fish');assert.ok(matterById.get('bear').only)
  t.night();assert.ok(t.run(300,()=>t.call()?.tame));assert.ok(t.run(220,()=>!t.call()));assert.ok(t.stock.food>30);assert.equal(t.d.bear.n,2)
  assert.ok(!JSON.stringify(t.v).includes('"nerve"'))
+})
+test('a child who has to make room for a new building goes back to playing, not to work',()=>{
+ const t=town();t.d.callAt=1e12;const A=t.d.folk[0],k={id:7001,kid:1,n:'Wren Small',k:'lass',s:5,of:[A.id],x:X+4,z:Z+4,at:t.world.w.time,a:'idle',c:0};(t.d.kids??=[]).push(k)
+ const day=()=>{const s=span(t.world.w.time);if(s>500||s<150)t.world.w.time+=(300-s+DAY)%DAY};day();t.run(3)
+ for(let n=0;n<4;n++){
+  day();assert.ok(t.run(600,()=>k.a!=='sleep'&&!whereIs(k,t.world.w.time).walking))
+  // The side wall goes up right where the child is standing.
+  const b={id:++t.world.w.serial,kind:'cabin',x:k.x+homes.cabin.w/2-.1,z:k.z,y:t.world.atlas.height(k.x,k.z),r:0,done:true,count:1,total:1,paid:{}};t.v.builds.push(b)
+  t.run(150,()=>{t.stock.wood=t.stock.stone=0;t.stock.food=40;assert.ok(!['chop','pick','hammer','saw','split','angle'].includes(k.a),'a child was put to work: '+k.a)})
+  t.v.builds.splice(t.v.builds.indexOf(b),1);t.run(2)
+ }
 })
 test('children come with their people, play tag, sleep at home and leave when they do',()=>{
  const t=town();t.d.callAt=1e12;for(const q of t.d.folk)q.h||=t.v.builds.find(b=>b.kind==='cabin').id
