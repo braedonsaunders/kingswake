@@ -3,8 +3,8 @@
 export const homes = {
   cottage:    { w: 5, d: 5, wall: .37, door: 1.68, lintel: 2.32, ceiling: 2.94, top: 5.38 },
   smithy:     { w: 6, d: 5, wall: .38, door: 4.2, lintel: 2.73, ceiling: 3.1, top: 5.32 },
-  watchtower: { w: 4, d: 4, wall: .46, door: 1.5, lintel: 2.35, ceiling: 3, top: 10.9 },
-  beacon:     { w: 5, d: 5, wall: .54, door: 1.6, lintel: 2.4, ceiling: 3.12, top: 17 },
+  watchtower: { w: 4, d: 4, wall: .46, door: 1.5, lintel: 2.35, ceiling: 3, top: 11.5 },
+  beacon:     { w: 5, d: 5, wall: .54, door: 1.6, lintel: 2.4, ceiling: 3.12, top: 18.6 },
   keep:       { w: 16, d: 12, wall: .82, door: 3, lintel: 3.15, ceiling: Infinity, top: 4.2 },
   wall:       { w: 4, d: 1, top: 3.28 },
   cabin:      { w: 5, d: 4, wall: .3, door: 1.3, lintel: 2.12, ceiling: 2.55, top: 4.5 },
@@ -50,12 +50,12 @@ export const fittings = {
     billets: [.36, -1.78, 1.96, .55, .85],
   },
   watchtower: {
-    ladder: [0, -1.32, .88, .45, 3],
+    ladder: [0, -1.21, .88, .7, 3],
     arms: [-1.31, -.15, .43, 1.85, 2.12],
     desk: [1.14, -.54, .7, 1.69, .85],
   },
   beacon: {
-    ladder: [0, -1.75, .86, .46, 3.12],
+    ladder: [0, -1.46, .86, 1.02, 3.12],
     table: [-1.48, -.44, .8, 2, .88],
     casks: [1.48, -1.21, .85, 1.41, 1.13],
     bunk: [1.44, .66, .87, 2.16, .74],
@@ -70,7 +70,36 @@ export const fittings = {
   },
 };
 
-export function homeFloor(b, x, z) {
+// The floors overhead that a ladder goes up to, and the line it is climbed on.
+// `at` is where the climber hangs, `off` where they step away from the top of
+// it. Nobody walks into the hatch by mistake: `hatch` is x0, x1, z0, z1.
+export const lofts = {
+  watchtower: { y: 7.04, at: [0, -.5], off: [0, -1.32], face: [0, -1], half: 1.69, head: 2.19, hatch: [-.5, .5, -1, -.06] },
+  beacon: { y: 13.64, at: [0, -.52], off: [0, .52], face: [0, -1], round: 2.42, head: 2.19, house: [1.27, 1.47], door: .47, hatch: [-.5, .5, -1.27, -.04] },
+  wall: { y: 2.674, at: [0, -.92], off: [0, -.26], face: [0, 1], back: true },
+};
+export const railTop = .95;
+
+function aloft(kind, u, v, foot, pad) {
+  const loft = lofts[kind], up = foot - loft.y, a = Math.abs(u);
+  // Between the crenels and the drop there is room for one behind the other.
+  if (kind === 'wall') return v > .02 - pad && foot < homes.wall.top || v < -.5 + pad * .4 && up < .3;
+  // The boards themselves, and the roof over whoever stands on them.
+  if (up < -.05 || up > loft.head) return foot < homes[kind].top;
+  const [x0, x1, z0, z1] = loft.hatch;
+  if (up < 2 && u > x0 - pad && u < x1 + pad && v > z0 - pad && v < z1 + pad) return true;
+  if (loft.half) { const far = Math.max(a, Math.abs(v)); return up < railTop && far > loft.half - pad && far < loft.half + .1 + pad; }
+  const r = Math.hypot(u, v), [inner, outer] = loft.house;
+  if (r > loft.round - pad) return up < railTop + .1 && r < loft.round + .12 + pad;
+  return r > inner - pad && r < outer + pad && !(v > 0 && a < loft.door - pad);
+}
+
+export function homeFloor(b, x, z, feet = -Infinity) {
+  const loft = Object.hasOwn(lofts, b.kind) && feet > b.y + lofts[b.kind].y - .62 ? lofts[b.kind] : null;
+  if (loft) {
+    const { w, d } = homes[b.kind], u = Math.abs(b.r & 1 ? z - b.z : x - b.x), v = Math.abs(b.r & 1 ? x - b.x : z - b.z);
+    return u <= w / 2 && v <= d / 2 ? b.y + loft.y : -Infinity;
+  }
   if (!Object.hasOwn(homes, b.kind) || b.kind === 'wall') return -Infinity;
   const { w, d } = homes[b.kind];
   const dx = Math.abs(x - b.x), dz = Math.abs(z - b.z);
@@ -97,6 +126,7 @@ export function homeCollision(b, x, y, z, pad = 0) {
   const v = r === 1 ? dx : r === 2 ? -dz : r === 3 ? -dx : dz;
   const a = Math.abs(u), c = Math.abs(v);
   if (a >= plan.w / 2 + pad || c >= plan.d / 2 + pad || foot + 1.72 <= -3) return false;
+  if (foot > (lofts[b.kind]?.y ?? Infinity) - .6) return a < plan.w / 2 && c < plan.d / 2 + (b.kind === 'wall' ? pad : 0) && aloft(b.kind, u, v, foot, pad);
   if (b.kind === 'wall') return foot < plan.top;
   if (foot + 1.72 <= -.36) return false;
   if (foot < -.53 || shell(plan, a, v, foot, pad)) return true;

@@ -186,10 +186,12 @@ test('edge ladders climb onto the deck from water and cliff feet',()=>{
  const q=p.travel=point(b,0,0)
  for(let r=0;r<4;r++){
   const axis=frame(b,r)
-  Object.assign(q,point(axis,0,2,-4.55))
+  Object.assign(q,point(axis,0,2,-4.55));Object.assign(q,{y:-.59,swim:true})
   edit(w,p,b,'e0'+r,'ladder',{drop:1000})
   assert.equal(b.joinery['e0'+r].drop,7)
   w.action(p,{type:'expedition',op:'climb'})
+  assert.ok(q.rung&&q.y<b.y-3)
+  for(let i=0;q.rung&&i<200;i++){w.w.time+=.1;const y=Math.min(q.rung.y1,q.y+.2);w.action(p,{type:'expedition',op:'move',x:q.x,z:q.z,yaw:0,pitch:0,rung:y,off:y===q.rung.y1?'top':undefined})}
   assert.deepEqual({x:q.x,y:q.y,z:q.z},point(axis,0,1.36))
   assert.equal(structureCollision(b,q),false)
   assert.equal(floorAt(b,q.x,q.z),q.y)

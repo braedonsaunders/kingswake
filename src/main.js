@@ -656,7 +656,7 @@ function cycle(dir){
 }
 function attack(fill=false,special=false){
  if(g.quick.active)return
- if(g.scope.on||g.mode!=='play'||g.swim||g.haul||detained()||g.clock<nextHit)return
+ if(g.scope.on||g.mode!=='play'||g.swim||g.haul||g.walker?.rung||detained()||g.clock<nextHit)return
  // Nobody stands there with empty hands while somebody swings at them.
  if(g.p.tool==='hands'){
   if(!g.fight)return
@@ -1112,10 +1112,10 @@ function tick(dt){
  }
  if(g.mode==='play'){
   turn((held('ArrowRight')-held('ArrowLeft'))*dt*2,(held('ArrowUp')-held('ArrowDown'))*dt*1.45)
-  const raised=!g.swim&&!!(guard||c.guard)&&melee(g.p.tool)
+  const raised=!g.swim&&!g.walker?.rung&&!!(guard||c.guard)&&melee(g.p.tool)
   if(raised!==g.p.guard){g.p.guard=raised;pose()}
-  g.aim=!g.swim&&!!(guard||c.guard)&&(g.p.tool==='bow'||isGun(g.p.tool)||isThrown(g.p.tool))
-  if(g.swim)g.dodgeKey=false
+  g.aim=!g.swim&&!g.walker?.rung&&!!(guard||c.guard)&&(g.p.tool==='bow'||isGun(g.p.tool)||isThrown(g.p.tool))
+  if(g.swim||g.walker?.rung)g.dodgeKey=false
   if(g.dodgeKey){
    g.dodgeKey=false
    pose();send('combat',{move:'dodge',fwd:input.fwd,right:input.right})

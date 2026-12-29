@@ -183,6 +183,7 @@ export class World{
   if(a.type==='angling')return anglingAction(this,p,a)
   if(a.type==='realm')return realmAction(this,p,a)
   if(a.type==='field'&&a.op==='take')return takeField(this,p,a.id)
+  if(p.travel?.rung&&(a.type==='combat'||a.op==='attack'))return
   if(a.type==='combat'&&p.travel)return marchAction(this,p,a)
   if(a.type==='expedition'||a.type==='navy'&&a.op==='depart'){
    if(a.type==='navy')a={op:'cast',rev:a.rev}

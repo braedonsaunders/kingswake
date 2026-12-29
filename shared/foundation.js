@@ -1,6 +1,5 @@
 import {homes, homeFloor} from './homes.js'
 import {pieces,pieceHeight,pieceFloor} from './carpentry.js'
-import {frameCoords,houseCollision} from './joinery.js'
 import {works,isWork,lie,moorage,jettyCost,wharfFloor,onStaging,isPier} from './works.js'
 
 // Coordinates in a plan's local frame. Front is positive Z. Matching quarter
@@ -21,7 +20,7 @@ export function doorway(b,gap=.68){
 export const supportsStilts=kind=>['cottage','smithy','watchtower','beacon','canopy','deck','window','rail','arch','trophy','cabin','tavern'].includes(kind)
 export function floorAt(b,x,z,feet){
  if(b.stage&&onStaging(b.stage,x,z))return b.stage[4]
- return pieces[b.kind]?pieceFloor(b,x,z,feet):isPier(b.kind)?wharfFloor(b,x,z):homeFloor(b,x,z)
+ return pieces[b.kind]?pieceFloor(b,x,z,feet):isPier(b.kind)?wharfFloor(b,x,z):homeFloor(b,x,z,feet)
 }
 function groundTop(b,t,w,d){
  let high=-Infinity
@@ -78,26 +77,6 @@ export function hitsPost(b,x,y,z,pad=.16){
  const [u,v]=local(b,{x,z}),{w,d}=homes[b.kind]||pieces[b.kind]
  return Math.abs(Math.abs(u)-w/2+.25)<.13+pad&&Math.abs(Math.abs(v)-d/2+.25)<.13+pad
 }
-export function nearestLadder(w,p){
- for(const b of w.builds){
-  if(!b.done)continue
-  if(b.kind==='deck'&&b.joinery&&p.y<b.y-.4&&Math.max(Math.abs(p.x-b.x),Math.abs(p.z-b.z))<3){
-   for(let i=0;i<4;i++){
-    const rung=b.joinery['e0'+i]
-    if(rung?.kind!=='ladder'||p.y<b.y-rung.drop-1)continue
-    const [u,v]=frameCoords(b,p.x,p.z,i)
-    if(Math.abs(u)>.88||v<1.41||v>2.78)continue
-    const entry={...b,ladderEdge:i},exit=doorway(entry)
-    if(!houseCollision(b,exit.x,b.y,exit.z))return entry
-   }
-  }
-  if(!b.ladder)continue
-  const q=doorway(b,.89)
-  if(Math.hypot(q.x-p.x,q.z-p.z)<1.55&&p.y<b.y-.4&&p.y>=b.y-b.ladder-1)return b
- }
- return null
-}
-
 // Tie a trestle bay to a neighbouring floor, even when the rock below
 // drops away. The server resolves the plan ID and remeasures every pile.
 export function tieFloor(b,builds,id){

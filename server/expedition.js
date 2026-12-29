@@ -13,7 +13,8 @@ import {canBuild,materials,have,give,pay,gather,emptyGoods,spillChest} from './g
 import {district} from '../shared/streets.js'
 import {findBeach} from '../shared/expedition.js'
 import {townAt,walkable,outpostError,pierLanding} from '../shared/lakeside.js'
-import {footing,nearestLadder,doorway,tieFloor} from '../shared/foundation.js'
+import {footing,doorway,tieFloor} from '../shared/foundation.js'
+import {nearestLadder,mount} from '../shared/ladders.js'
 import {holdTool} from '../shared/kit.js'
 import {nearbyGrove,aimGrove} from '../shared/grove.js'
 import {aimLog,treeStrikes,rockStrikes,settleTime} from '../shared/woods.js'
@@ -110,6 +111,7 @@ export function expedition(world,p,a){
   holdTool(p,a.tool);p.guard=a.guard===true&&melee(p.tool);p.aim=a.aim===true&&(p.tool==='bow'||isGun(p.tool)||isThrown(p.tool))
   return q.deck.hull?boardersMove(world,p,a):deckMove(world,p,a)
  }
+ if(q.rung&&['attack','haul','climb','free'].includes(a.op))return
  if(q.row){
   if(a.op==='move')return rideSkiff(world,p,a)
   if(['attack','haul','climb'].includes(a.op))return
@@ -193,9 +195,9 @@ export function expedition(world,p,a){
  }
  if(a.op==='free')return stepClear(world,p,a,notify,send)
  if(a.op==='climb'){
-  const stair=nearestLadder(land,q)
-  if(stair){Object.assign(q,doorway(stair,.42),{y:stair.y});send()}
-  return
+  const l=p.hp>0&&!p.down&&nearestLadder(land,chart,q)
+  if(l){mount(q,l);p.guard=p.aim=false}
+  return send()
  }
  if(a.op==='attack')return workShore(world,p,a,notify)
  if(a.op!=='move')return

@@ -48,13 +48,21 @@ function afloat(o,b,t,{oars:m}){
 // Where the figure should be put, before it is posed: a seat is not where the
 // feet were, and the boards hold a person by the neck.
 export const placed=(p,q)=>{const d=p.doing;return d&&!p.down&&['sit','sleep'].includes(d.k)?{...q,x:d.x,z:d.z,yaw:d.yaw}:q}
+// Hand over hand up a ladder, going by how high they are.
+function climbing(o,b,y){
+ const s=sin(y*5.2),[[tr,cr,fr],[tl,cl,fl]]=b.legs
+ b.chest.rotation.set(.06,0,.05*s);b.head.rotation.set(.3,0,0);b.hips.rotation.set(0,0,-.05*s)
+ tr.rotation.x=.75+.5*s;cr.rotation.x=-1.05-.55*s;fr.rotation.x=.2;tl.rotation.x=.75-.5*s;cl.rotation.x=-1.05+.55*s;fl.rotation.x=.2
+ b.armR.rotation.set(2.15-.42*s,0,-.06);b.elbR.rotation.set(.62+.4*s,0,0);b.armL.rotation.set(2.15+.42*s,0,.06);b.elbL.rotation.set(.62-.4*s,0,0);o.grasp(-1,.9);o.grasp(1,.9)
+}
 export function posture(o,p,t,q,thief){
  const b=handles(o),d=p.doing
  o.tale??={k:'',at:t}
- const k=p.down?'down':o.aboard?'row':p.lifting?'help':p.justice?.boards?'boards':d?.k||(p.tuneEnd>(o.time??0)?'lute':p.sign?'sign'+p.sign.n:'')
+ const k=p.down?'down':q?.rung?'climb':o.aboard?'row':p.lifting?'help':p.justice?.boards?'boards':d?.k||(p.tuneEnd>(o.time??0)?'lute':p.sign?'sign'+p.sign.n:'')
  if(k!==o.tale.k){o.tale={k,at:t};if(o.lute)o.lute.visible=false}
  const since=t-o.tale.at
- if(k==='down')down(o,b,t,since*1.4,o.help=(o.help||0)+((p.down.by?.35+.65*p.down.k:0)-(o.help||0))*.12)
+ if(k==='climb')climbing(o,b,o.group.position.y)
+ else if(k==='down')down(o,b,t,since*1.4,o.help=(o.help||0)+((p.down.by?.35+.65*p.down.k:0)-(o.help||0))*.12)
  else if(k==='help')kneel(o,b,t,step(since,0,.35))
  else if(k==='boards')thief?.lock({group:o.group,b,grasp:o.grasp,get bend(){return o.bend},set bend(v){o.bend=v},hit:-9},t)
  else if(k==='sit'){poses.sit(b,t+p.id*3);b.hips.position.y=max(.2,d.y-q.y+.09);if(d.table){b.chest.rotation.x=-.16;b.armL.rotation.x=.85;b.armR.rotation.x=.8;b.elbL.rotation.x=.75;b.elbR.rotation.x=.8}}

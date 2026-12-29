@@ -1,6 +1,7 @@
 import {gangway,dockStep} from '../shared/gangway.js'
 import {townAt,walkable} from '../shared/lakeside.js'
 import {burden} from '../shared/goods.js'
+import {rungOf,climb,dismount} from '../shared/ladders.js'
 import {welcomeAboard} from './firstLight.js'
 
 // A late server tick must not slow down a player. Use one clock per session,
@@ -31,10 +32,22 @@ export function correct(world,p,a,reason,boat){
  world.emit({type:'expedition',only:p.id,travel:p.travel,district:p.district,atYard:p.atYard,
   correction:reason,seq,boat})
 }
+// On a ladder there is only up and down.
+function rung(world,p,a){
+ const q=p.travel,land=world.w.province,chart=world.atlas,l=rungOf(land,chart,q)
+ if(!l){delete q.rung;return correct(world,p,a,'ladder')}
+ if(![a.rung,a.yaw,a.pitch].every(Number.isFinite))return correct(world,p,a,'ladder')
+ const credit=allowance(world,p,3.6),d=Math.abs(a.rung-q.y);if(d>credit.limit+.3)return correct(world,p,a,'speed')
+ credit.spend(d);p.guard=p.aim=false;climb(q,a.rung-q.y)
+ Object.assign(q,{yaw:a.yaw,pitch:Math.max(-1.45,Math.min(1.45,a.pitch)),steps:q.steps+d})
+ if(a.off==='top'&&q.y>l.y1-.06||a.off==='foot'&&q.y<l.y0+.06)dismount(chart,land,q,l,a.off)
+}
 // A curved stride around a post or over the lip of a gangplank cannot always
 // be replaced by the chord between consecutive network positions. Validate
 // every tread, including depth and height, then commit the move atomically.
 export function walkTo(world,p,a,locked){
+ if(p.travel.rung)return rung(world,p,a)
+ if(a.rung!==undefined)return correct(world,p,a,'ladder')
  const q=p.travel,{x,z,yaw,pitch,path=[]}=a,land=world.w.province,chart=world.atlas
  const reject=k=>correct(world,p,a,k)
  if(![x,z,yaw,pitch].every(Number.isFinite)||!Array.isArray(path)||path.length>10)return reject('invalid')

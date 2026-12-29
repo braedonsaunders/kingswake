@@ -229,7 +229,7 @@ function open(world,h){
   carpenter:(q,s)=>[[s[0],any(['saw','hammer']),17],[s[0],'tally',5]],fisher:(q,s)=>[[any(s),'mend',12]]
  }
  // What there is to do in the plans that come whole: where to stand, at what.
- const fixtures={smithy:[[-.4,1.15,-1.23,1.19,'hammer',18],[-.42,-.7,-1.7,-.8,'tend',7]],tavern:[[.3,.1,0,-2,'sweep',12],[1.3,-1.02,1.3,-1.65,'tend',10]],watchtower:[[.5,-.3,1.2,-.3,'tally',9]]}
+ const fixtures={smithy:[[-.4,1.15,-1.23,1.19,'hammer',12],[-.42,-.7,-1.7,-.8,'tend',4]],tavern:[[.3,.1,0,-2,'sweep',12],[1.3,-1.02,1.3,-1.65,'tend',10]],watchtower:[[.5,-.3,1.2,-.3,'tally',9]]}
  const chores=b=>(fixtures[b.kind]||[]).map(([u,v_,x,z,a,secs])=>[{...placed(b,u,v_),to:placed(b,x,z)},a,secs])
  const trades={
   *herder(q,b){
@@ -343,7 +343,7 @@ function open(world,h){
   *keeper(q,b){(d.table??={}).ale=round(now());yield* c.indoors(q,b,b.kind==='room'?inside_.keeper(q,stationsOf(b)):chores(b));const s=door(b,1);yield* c.go(q,s);yield* c.act(q,'sweep',14,atan2(b.x-s.x,b.z-s.z));yield* c.rest(q,8)},
   *smith(q,b){if(yield* c.indoors(q,b,b.kind==='room'?inside_.smith(q,stationsOf(b)):chores(b)));else{const s=doorway(b,.9);yield* c.go(q,s);yield* c.act(q,'hammer',18,b)}
    if(madeAt(b)==='tools'&&spare(d,'ore')&&spare(d,'wood')&&!c.full('tools')){
-    yield* c.act(q,'hammer',10,b)
+    yield* c.act(q,'hammer',b.kind==='room'?10:5,b)
     if(spare(d,'wood')&&spare(d,'ore')&&exchange(store(w,h),{ore:1,wood:1},{tools:1})){
      yield* c.rest(q,6);return
     }

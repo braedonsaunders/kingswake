@@ -1,6 +1,8 @@
 import {resetCombat} from './combat.js'
 import {carry} from './marches.js'
 import {hold,reach,call,arm,spent} from '../shared/fallen.js'
+import {letGo} from '../shared/ladders.js'
+import {correct} from './footsteps.js'
 
 // Nobody who goes down within a shout of a friend has to be carried home by a
 // stranger. They lie where they fell and keep an eye on the clock, and the
@@ -21,6 +23,7 @@ export function goDown(world,p){
  if(!helper(world,p))return false
  resetCombat(world.marches,p.travel)
  p.hp=0;p.guard=p.aim=false;p.stamina=100;p.down={at:world.w.time,until:world.w.time+hold,k:0,by:0};delete p.lifting
+ if(letGo(p.travel))correct(world,p,{},'ladder')
  world.emit({type:'fallen',op:'down',id:p.id,name:p.name})
  return true
 }

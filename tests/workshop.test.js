@@ -4,7 +4,8 @@ import {World} from '../server/world.js'
 import {treeStrikes,rockStrikes,settleTime} from '../shared/woods.js'
 import {nearbyGrove} from '../shared/grove.js'
 import {outpostError} from '../shared/lakeside.js'
-import {approachFloor,at,doorway,footing,floorAt,nearestLadder,hitsPost} from '../shared/foundation.js'
+import {approachFloor,at,doorway,footing,floorAt,hitsPost} from '../shared/foundation.js'
+import {nearestLadder} from '../shared/ladders.js'
 import {plans} from '../shared/rules.js'
 
 const act=(g,p,type,props={})=>g.action(p,{type,...props})
@@ -87,8 +88,11 @@ test('trestles price their actual depth and allow air and water beneath a hall o
  assert.equal(hitsPost(b,b.x,1,b.z),false)
  assert.equal(floorAt(b,b.x,b.z),b.y)
  const me=Object.assign(p.travel,doorway(b,.92),{y:-.55})
- assert.equal(nearestLadder(land,me),b)
+ me.yaw=nearestLadder(land,g.atlas,{...me,yaw:undefined}).yaw
+ assert.equal(nearestLadder(land,g.atlas,me).b,b)
  shore(g,p,'climb')
+ assert.ok(me.rung&&me.y<b.y-1,'on the ladder, not on the floor')
+ for(let i=0;me.rung&&i<200;i++){g.w.time+=.1;const y=Math.min(me.rung.y1,me.y+.2);shore(g,p,'move',{x:me.x,z:me.z,yaw:0,pitch:0,rung:y,off:y===me.rung.y1?'top':undefined})}
  assert.equal(me.y,b.y)
  assert.equal(approachFloor(b,me.x,me.z),b.y)
  shore(g,p,'salvage',{id:b.id})

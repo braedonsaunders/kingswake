@@ -21,7 +21,7 @@ import {loadAtlas} from './atlas.js'
 import {distance,inside,plans,strokes,brushAt,reach,underMallet} from '../shared/rules.js'
 import {realmLand,townAt,walkable} from '../shared/lakeside.js'
 import {realmNPC,realmObjective} from '../shared/realm.js'
-import {nearestLadder} from '../shared/foundation.js'
+import {nearestLadder,rungOf,climb,dismount,pace as climbing} from '../shared/ladders.js'
 import {partOf} from '../shared/holds.js'
 import {aimLog,settleTime,treeStrikes,rockStrikes} from '../shared/woods.js'
 import {aimGrove} from '../shared/grove.js'
@@ -106,6 +106,7 @@ export async function crossing(g,view,api){
   const gone=boarding>g.clock&&!m.haul&&g.walker&&m.travel?Math.hypot(m.travel.x-g.walker.x,m.travel.z-g.walker.z):0
   if(gone)g.climb={at:g.clock,secs:Math.min(2.3,.75+gone*.05),from:env.camera.position.clone(),turn:env.camera.quaternion.clone()}
   boarding=0
+  if(m.travel?.rung&&g.walker&&!g.walker.rung){g.grip={from:env.camera.position.clone(),at:g.clock,secs:.5,held:true};g.sound.play('wood',.6)}
   g.haul=m.haul&&g.walker?{x:g.walker.x,z:g.walker.z,at:g.clock,t:0}:null
   Object.assign(g.p,{travel:m.travel,district:m.district,atYard:m.atYard,flight:m.flight||null})
   if(m.travel){
@@ -205,7 +206,9 @@ export async function crossing(g,view,api){
   if(grubb)return {text:g.raids.label(grubb),go:()=>g.raids.talk(grubb)}
   const rogue=g.thief.near()
   if(rogue)return {text:g.thief.prompt(rogue),go:()=>g.thief.use(rogue)}
-  if(nearestLadder(g.w.province,q))return {text:'Climb ladder',go:()=>move('climb')}
+  if(q.rung)return {still:true,text:pad.on?'Left stick up or down to climb':'<kbd>W</kbd> Climb up &nbsp; <kbd>S</kbd> Climb down',go:()=>{}}
+  const ladder=nearestLadder(g.w.province,chart,q)
+  if(ladder)return {text:ladder.down?'Climb down the ladder':'Climb the ladder',go:()=>{transfer('climb')}}
   const peal=g.toll.near();if(peal&&!peal.bell)return peal.busy?null:{text:g.toll.verb(peal),go:()=>g.toll.use(peal)}
   const job=g.handiwork.near();if(job?.busy||job?.v>=3)return job.busy?null:{...job,text:job.text+(job.hint?' <span class="hint">'+job.hint+'</span>':'')}
   const hall=g.halls.near();if(hall?.busy||hall?.v>=3)return hall.busy?null:hall
@@ -341,10 +344,10 @@ export async function crossing(g,view,api){
  // A mystery somebody has begun comes before the day's business. One they have
  // never heard of waits until the parcels are handed over.
  function told(role){const t=g.quests.ready(role);return t&&(t.record||g.quests.state().track===t.id||g.first.step!==0&&!realmBook.business(g,role))?t:null}
- function pose(){
+ function pose(off){
   if(boarding>g.clock)return
   const {x,z,yaw,pitch,depth}=g.walker
-  move('move',{x,z,yaw,pitch,depth,...g.footsteps.packet(g.walker),deck:g.walker.deck?{id:g.walker.deck.id,x:g.walker.deck.x,z:g.walker.deck.z,yaw:g.walker.deck.yaw}:undefined,tool:g.p.tool,guard:g.p.guard,aim:!!g.aim})
+  move('move',{x,z,yaw,pitch,depth,...g.footsteps.packet(g.walker),...g.walker.rung?{rung:g.walker.y,...typeof off==='string'?{off}:{}}:{},deck:g.walker.deck?{id:g.walker.deck.id,x:g.walker.deck.x,z:g.walker.deck.z,yaw:g.walker.deck.yaw}:undefined,tool:g.p.tool,guard:g.p.guard,aim:!!g.aim})
   last=g.clock
  }
  // Pushing and getting nowhere. Against a wall that is only fair. In a corner
@@ -356,6 +359,27 @@ export async function crossing(g,view,api){
   if(shove<1.1)return
   if(gone<.16&&wedged(chart,g.walker,g.w.province))send('expedition',{op:'free',auto:true})
   shove=gone=0
+ }
+ // Hand over hand. The eyes come round to the rungs once and are then their own.
+ let rungs=0
+ function scale(q,input,dt){
+  vx=vz=jump=0;g.pace=0;q.lift=0;leaveWater(g,q);wasJump=input.jump
+  const l=rungOf(g.w.province,chart,q),grip=g.grip
+  if(!l){pose();return}
+  const t=grip?g.clock-grip.at:9
+  if(grip&&t<grip.secs){const k=1-Math.exp(-9*dt);q.yaw+=wrap(l.yaw-q.yaw)*k;q.pitch+=((q.y>l.y1-1?-.42:.24)-q.pitch)*k}
+  // The key that brought them here does not carry them straight off again.
+  let want=Math.max(-1,Math.min(1,input.fwd));if(grip?.held){if(Math.abs(want)<.2)grip.held=false;else if(want>0===q.y>(l.y0+l.y1)/2)want=0;else grip.held=false}
+  if(t>.3&&Math.abs(want)>.15){
+   const y=q.y,end=climb(q,want*(input.run?climbing.run:climbing.walk)*dt),d=Math.abs(q.y-y);q.steps+=d;g.pace=Math.min(1,d/dt/3)
+   if((rungs+=d)>.6){rungs=0;g.sound.play('wood',.34)}
+   if(end){
+    pose(end);dismount(chart,g.w.province,q,l,end)
+    if(end==='top')g.grip={from:env.camera.position.clone(),at:g.clock,secs:.55}
+    nextStep=q.steps+1.2;g.sound.play('wood',.55);return
+   }
+  }
+  if(g.clock-last>.074)pose()
  }
  function walk(input,dt){
   const q=g.walker
@@ -376,6 +400,7 @@ export async function crossing(g,view,api){
    vx=vz=0;g.pace=0;return
   }
   if(q.row){leaveWater(g,q);vx=vz=jump=0;g.skiffs.step(input,dt);return}
+  if(q.rung)return scale(q,input,dt)
   const {slow}=burden(g.p)
   if(slow)input={...input,run:false,jump:input.jump&&(q.swim||!!q.deck)}
   const pace=(q.swim?swimSpeed(g,q,input,dt):(input.run?8.1:4.8)*wading(q))*(1-slow*.5)

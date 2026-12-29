@@ -47,7 +47,7 @@ export function footsteps(g){
   // Keep the live camera direction, jump arc and controls. Only the server
   // chooses a replacement floor and horizontal position.
   const {yaw,pitch,lift}=q
-  for(const k of ['gang','aboard','deck'])if(!t[k])delete q[k]
+  for(const k of ['gang','aboard','deck','rung'])if(!t[k])delete q[k]
   Object.assign(q,t,{yaw,pitch,lift})
   if(m.boat&&g.skiffs?.boat)Object.assign(g.skiffs.boat,{x:m.boat.x,z:m.boat.z,yaw:m.boat.yaw,vx:0,vz:0})
   if(g.swimmer&&t.swim)g.swimmer.depth=t.depth||0

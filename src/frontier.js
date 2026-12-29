@@ -9,7 +9,7 @@ import { band, moulding, lathe } from './timbers.js';
 import { on, prints } from './prints.js';
 import { litGlass } from './glazing.js';
 import { lamplit } from './lamplit.js';
-import { homes, council, turret, fittings } from '../shared/homes.js';
+import { homes, council, turret, fittings, lofts } from '../shared/homes.js';
 import { holdHomes } from './holdHomes.js';
 
 // Kingswake's player-built district. +Z is the street, Y=0 is the finished
@@ -1124,13 +1124,34 @@ function smithy(b) {
 
 
 // Dress the curved shafts in the same courses as the rectangular walls.
-function drum(b,y,h,base,top,c,count=12) {
-  const g = new T.CylinderGeometry(top,base,h,count).rotateY(PI/count);
+function drum(b,y,h,base,top,c,open=false,count=12) {
+  const g = new T.CylinderGeometry(top,base,h,count,1,open).rotateY(PI/count);
   const uv = g.attributes.uv;
   for (let i=0; i<uv.count; i++) {
     uv.setXY(i,uv.getX(i)*Math.round(PI*(base+top)/3.2),(uv.getY(i)*h+y)/2.4);
   }
   b.add('ashlar',g,c,0,y+h/2,0);
+}
+
+// Its inside face, for whoever is on the ladder, and the rings laid round it.
+function lining(b,y,h,base,top,c,count=12) {
+  const g = new T.CylinderGeometry(top,base,h,count,1,true).rotateY(PI/count), {uv,normal:n} = g.attributes;
+  for (let i=0; i<uv.count; i++) {
+    uv.setXY(i,uv.getX(i)*Math.round(PI*(base+top)/3.2),(uv.getY(i)*h+y)/2.4);
+    n.setXYZ(i,-n.getX(i),-n.getY(i),-n.getZ(i));
+  }
+  const at = g.index.array;for (let i=0; i<at.length; i+=3) [at[i],at[i+1]] = [at[i+1],at[i]];
+  b.add('ashlar',g,c,0,y+h/2,0);
+}
+function collar(b,type,c,y,r,h,base,inner,count=12) {
+  const g = new T.CylinderGeometry(r,base,h,count,1,true).rotateY(PI/count), {uv} = g.attributes;
+  const round = Math.max(1,Math.round((r+base)*PI*(type==='wood' ? b.grain : 1)));
+  for (let i=0; i<uv.count; i++) type==='wood' ? uv.setXY(i,uv.getY(i)*h*.56,uv.getX(i)*round) : uv.setXY(i,uv.getX(i)*round,uv.getY(i)*h);
+  b.add(type,g,c,0,y,0);
+  for (const s of sides) {
+    const lip = new T.RingGeometry(inner,s>0 ? r : base,count,1).rotateX(-s*Q).rotateY(PI/count);
+    b.add(type,lip,c,0,y+s*h/2,0);
+  }
 }
 
 function slit(b,x,y,z,w=.36,h=.83,lit=true) {
@@ -1142,21 +1163,39 @@ function slit(b,x,y,z,w=.36,h=.83,lit=true) {
   b.wood(walnut,x,y+.104,z+.119,w,.054,.041);
 }
 
-function ladder(b,location,height) {
-  const [x,z,w] = location;
-  const n = Math.ceil(height/.31);
-  b.at(x,0,z,0,()=>{
-    for (const s of sides) {
-      b.wood(oak,s*(w/2-.08),height/2,0,.093,height,.122,0,-.095);
-      b.metal(iron,s*(w/2-.08),.22,.121,.104,.112,.145);
-    }
-    for (let i=1; i<n; i++) {
-      const y = i*height/n;
-      b.cyl('wood',pine,0,y,(height/2-y)*.095,.036,w-.075,.036,8,Q);
-    }
-    b.wood(tar,0,height-.035,0,w+.22,.053,.584);
-    for (const s of sides) b.wood(oak,s*(w/2+.072),height-.088,0,.092,.145,.641);
-  });
+// A ladder that is climbed: plumb, clear of the wall for a boot, and with its
+// stiles carried on past the hatch for a hand to hold while stepping off.
+function ladder(b,z,foot,top,wall,w=.78) {
+  const n = Math.round((top-foot)/.3), reach = top+1.02;
+  for (const s of sides) {
+    b.wood(oak,s*w/2,(foot+reach)/2,z,.082,reach-foot,.098);
+    b.metal(iron,s*w/2,reach-.03,z,.096,.075,.112);
+    for (let y=foot+.9; y<top-.4; y+=1.9) b.metal(iron,s*w/2,y,(z+wall)/2,.047,.053,Math.abs(wall-z));
+  }
+  for (let i=1; i<n; i++) b.cyl('wood',i%4 ? pine : 0xb9834f,0,foot+i*(top-foot)/n,z,.0205,w,.0205,8,Q);
+}
+
+// Boards or flags laid round an opening. x0, x1, z0, z1 is the hole in them.
+function holed(b,type,c,y,h,w,d,[x0,x1,z0,z1]) {
+  b.box(type,c,0,y,(z0-d/2)/2,w,h,z0+d/2);
+  b.box(type,c,0,y,(z1+d/2)/2,w,h,d/2-z1);
+  b.box(type,c,(x0-w/2)/2,y,(z0+z1)/2,x0+w/2,h,z1-z0);
+  b.box(type,c,(x1+w/2)/2,y,(z0+z1)/2,w/2-x1,h,z1-z0);
+}
+
+// The trimmed edge of a hatch, and its rail on the sides nobody steps off by.
+function hatch(b,y,[x0,x1,z0,z1],open,thick=.24) {
+  for (const x of [x0,x1]) b.wood(walnut,x,y-thick/2+.012,(z0+z1)/2,.07,thick+.03,z1-z0+.07);
+  for (const z of [z0,z1]) b.wood(walnut,0,y-thick/2+.012,z,x1-x0+.07,thick+.03,.07);
+  const posts = [[x0,z0],[x1,z0],[x0,z1],[x1,z1]];
+  for (const [x,z] of posts) {
+    b.wood(oak,x,y+.49,z,.075,.98,.075);
+    b.cyl('iron',bronze,x,y+1,z,.034,.05,.05,8);
+  }
+  for (const up of [.46,.9]) {
+    for (const x of [x0,x1]) b.wood(up>.5 ? oak : walnut,x,y+up,(z0+z1)/2,.05,.062,z1-z0);
+    b.wood(up>.5 ? oak : walnut,0,y+up,open<0 ? z1 : z0,x1-x0,.062,.05);
+  }
 }
 
 function weaponRack(b) {
@@ -1259,7 +1298,6 @@ function watchtower(b) {
   const plan = homes.watchtower, f = fittings.watchtower;
   floor(b,plan,true);
   room(b,plan);
-  ladder(b,f.ladder,plan.ceiling);
   b.at(f.arms[0],0,f.arms[1],Q,()=>weaponRack(b));
   b.at(f.desk[0],0,f.desk[1],-Q,()=>{
     table(b,f.desk[3],f.desk[2],f.desk[4]);
@@ -1268,36 +1306,52 @@ function watchtower(b) {
     if (!b.put('mug',.46,.85,.1,2)) vessel(b,.51,.85,.04,.097,.136,lake);
     b.put('inkwell',-.26,.85,-.16,1,.6);b.put('scrolls',.62,.85,-.12,.4,.8);
   });
-  b.wood(walnut,0,3.097,0,3.99,.19,3.99);
-  b.bond(granite,0,4.91,0,2.74,3.524,2.74);
+  // One ladder from the guardroom floor, up through the shaft to the lookout.
+  const {y:deck,hatch:hole} = lofts.watchtower;
+  holed(b,'wood',walnut,3.097,.19,3.99,3.99,hole);
+  for (const s of sides) {
+    b.bond(granite,0,4.91,s*1.205,2.74,3.524,.33);
+    b.bond(granite,s*1.205,4.91,0,.33,3.524,2.08);
+  }
+  ladder(b,-.88,0,deck,-1.04);
+  lantern(b,.78,4.94,.72);b.metal(iron,.78,5.21,.86,.035,.035,.36);
   for (let i=0; i<4; i++) b.at(0,0,0,i*Q,()=>{
     for (const s of sides) {
       b.wood(walnut,s*1.356,4.988,1.393,.185,3.7,.206);
       b.strut(oak,[s*1.27,3.283,1.447],[0,4.61,1.447],.169,.146);
       b.strut(walnut,[s*1.313,5.954,1.447],[s*1.749,6.853,1.786],.164);
       b.strut(oak,[s*.942,6.858,1.886],[s*1.29,6.024,1.442],.13);
-      b.wood(oak,s*1.724,7.764,1.721,.146,1.99,.148);
-      b.strut(oak,[s*1.69,8.169,1.717],[s*1.07,8.714,1.717],.126);
+      b.wood(oak,s*1.724,8.074,1.721,.146,2.61,.148);
+      b.strut(oak,[s*1.69,8.789,1.717],[s*1.07,9.334,1.717],.126);
     }
     b.wood(walnut,0,4.67,1.41,2.93,.171,.19);
     slit(b,0,5.589,1.388,.38,.788);
+    b.wood(tar,0,5.589,1.036,.5,.93,.03);b.box('glass',0xffc070,0,5.589,1.018,.34,.74,.022);
+    b.wood(walnut,0,5.589,1.004,.045,.74,.03);b.rock(lime,0,5.1,1.01,.6,.09,.14);
     b.wood(walnut,0,7.901,1.73,3.53,.14,.159);
     for (let j=-4; j<=4; j++) b.wood(oak,j*.342,7.431,1.74,.077,.854,.071);
     if (!(i%2)) colours(b,0,7.883,1.866,.832,1.68);
   });
-  b.wood(oak,0,6.934,0,3.924,.215,3.924);
-  b.wood(walnut,0,8.746,0,3.828,.268,3.828);
-  b.metal(iron,0,8.414,0,.03,.461,.03);
-  lantern(b,0,7.902,0);
-  towerRoof(b,8.859,2.71,1.882,4);
-  flag(b,11.273,1.356);
+  holed(b,'wood',walnut,6.9,.147,3.924,3.924,hole);
+  // Boards over the joists, cut short where the hatch is.
+  for (let i=0; i<14; i++) {
+    const z = (i+.5)*.28-1.96, c = b.pick(boards), cut = z>hole[2]-.1 && z<hole[3]+.1;
+    if (cut) for (const s of sides) b.wood(c,s*(1.962+.5)/2,deck-.033,z,1.462,.066,.272);
+    else b.wood(c,0,deck-.033,z,3.924,.066,.272);
+  }
+  hatch(b,deck,hole,-1);
+  b.wood(walnut,0,9.366,0,3.828,.268,3.828);
+  // The lamp hangs in the corner, out of the way of anybody's head.
+  b.metal(iron,1.34,9.11,1.34,.028,.3,.028);
+  lantern(b,1.34,8.71,1.34);
+  towerRoof(b,9.479,2.71,1.882,4);
+  flag(b,11.893,1.356);
 }
 
 function beacon(b) {
   const plan = homes.beacon, f = fittings.beacon;
   floor(b,plan,true);
   room(b,plan);
-  ladder(b,f.ladder,plan.ceiling);
   b.at(f.bunk[0],0,f.bunk[1],0,()=>bed(b,f.bunk[2],f.bunk[3]));
   for (const s of sides) cask(b,1.48,-1.21+s*.341,.329,s<0?1.113:.868);
   b.at(f.table[0],0,f.table[1],Q,()=>{
@@ -1312,7 +1366,9 @@ function beacon(b) {
     if (!b.put('jug',.505,.88,.108,1)) vessel(b,.505,.88,.108,.13,.259,lake,.41);
     b.put('compass',.3,.93,-.2,.4,1.1);b.put('scrolls',-.12,.88,-.24,1.4,.7);
   });
-  b.rock(lime,0,3.21,0,4.98,.18,4.98);
+  const {y:deck,hatch:hole} = lofts.beacon;
+  holed(b,'stone',lime,3.21,.18,4.98,4.98,hole);
+  holed(b,'wood',walnut,3.1,.045,3.96,3.96,hole);
   for (let i=0; i<4; i++) b.at(0,0,0,i*Q,()=>{
     b.wood(lake,0,3.331,2.33,4.952,.125,.245);
     for (const s of sides) {
@@ -1320,34 +1376,61 @@ function beacon(b) {
       b.cyl('iron',bronze,s*2.213,3.915,2.227,.304,.206,.367,4);
     }
   });
-  drum(b,3.293,9.787,2.139,1.52,lime);
+  // The tower is a hollow pipe with the ladder up the back of it.
+  drum(b,3.293,9.787,2.139,1.52,lime,true);
+  lining(b,3.3,deck-3.36,1.93,1.33,stone);
+  ladder(b,-.93,0,deck,-1.28);
   for (let i=0; i<4; i++) {
     const y = 3.508+i*2.419, r = 2.207-i*.155;
-    b.cyl('stone',lime,0,y,0,r,.241,r+.06,12);
-    b.cyl('wood',lake,0,y+.285,0,r-.016,.383,r-.003,12);
-    b.cyl('iron',bronze,0,y+.491,0,r-.01,.045,r,12);
-    for (const s of sides) b.at(0,0,0,i*PI/3+(s<0 ? PI : 0),()=>slit(b,0,y+1.396,(r-.182)*.967,.405,.944,i%2===0));
+    collar(b,'stone',lime,y,r,.241,r+.06,r-.12);
+    collar(b,'wood',lake,y+.285,r-.016,.383,r-.003,r-.12);
+    collar(b,'iron',bronze,y+.491,r-.01,.045,r,r-.12);
+    for (const s of sides) b.at(0,0,0,i*PI/3+(s<0 ? PI : 0),()=>{
+      const z = (r-.182)*.967, m = z-.262;
+      slit(b,0,y+1.396,z,.405,.944,i%2===0);
+      if (s>0 || i) {
+        b.wood(tar,0,y+1.396,m+.02,.53,1.09,.05);b.box('glass',0xffc070,0,y+1.396,m-.012,.36,.88,.022);
+        b.wood(walnut,0,y+1.396,m-.03,.045,.88,.03);
+      }
+    });
+    if (i) b.at(0,0,0,.95+i*2.1,()=>{ const z = r-.62;lantern(b,0,y-.2,z);b.metal(iron,0,y+.1,z+.13,.034,.034,.36); });
   }
-  b.cyl('stone',stone,0,13.16,0,2.34,.566,1.651,12);
-  b.cyl('stone',lime,0,13.526,0,2.371,.216,2.349,12);
+  collar(b,'stone',stone,13.16,2.52,.566,1.651,1.34);
+  collar(b,'stone',lime,13.526,2.592,.216,2.56,1.34);
+  // The floor of the watch room.
+  for (let i=0; i<9; i++) {
+    const z = (i-4)*.296, half = Math.sqrt(1.36**2-Math.max(0,Math.abs(z)-.06)**2), c = b.pick(boards);
+    if (z>hole[2]-.1 && z<hole[3]+.1) for (const s of sides) b.wood(c,s*(half+.5)/2,deck-.05,z,half-.5,.1,.288);
+    else b.wood(c,0,deck-.05,z,half*2,.1,.288);
+  }
+  hatch(b,deck,hole,1,.16);
   for (let i=0; i<12; i++) b.at(0,0,0,i*PI/6,()=>{
-    b.strut(walnut,[0,12.127,1.446],[0,13.408,2.256],.141);
-    b.metal(iron,0,14.105,2.241,.061,1.013,.063);
-    b.cyl('iron',brass,0,14.644,2.241,.066,.096);
-    b.metal(iron,0,14.936,1.227,.109,2.413,.103);
-    for (const y of [14.084,14.536]) b.at(.561,y,2.091,PI/12,()=>b.metal(iron,0,0,0,1.19,.057,.059));
+    b.strut(walnut,[0,12.127,1.446],[0,13.408,2.4],.141);
+    b.metal(iron,0,14.105,2.47,.061,1.013,.063);
+    b.cyl('iron',brass,0,14.644,2.47,.066,.096);
+    for (const y of [14.084,14.536]) b.at(.6175,y,2.3046,PI/12,()=>b.metal(iron,0,0,0,1.3,.057,.059));
+    // A glazed cage stands on the breast wall, all but where the door is.
+    b.at(0,0,0,PI/12,()=>{ if (i && i<11) b.metal(iron,0,15.92,1.36,.085,3.06,.09); });
+    if (i) for (const y of [15.2,16.3]) b.metal(iron,0,y,1.33,.715,.045,.045);
   });
-  // Leave the upper part of the cage open where the rotating beam originates.
-  b.cyl('wood',lake,0,13.89,0,1.36,.508,1.436,12);
-  b.cyl('iron',bronze,0,14.165,0,1.328,.085,1.392,12);
-  b.cyl('iron',iron,0,14.45,0,.472,.521,.662,12);
-  b.oval('iron',0xffc95d,0,15.089,0,.748,.68,.748);
-  for (const y of [14.671,14.905,15.133,15.367,15.593]) {
+  for (let i=2; i<30; i++) b.at(0,0,0,(i+.5)*PI/16,()=>{
+    b.wood(i%2 ? lake : 0x2b6f74,0,14.0,1.37,.274,.73,.14);
+    b.wood(walnut,0,14.375,1.37,.285,.07,.22);
+    b.rock(lime,0,deck+.05,1.37,.285,.12,.2);
+  });
+  for (const s of sides) b.wood(walnut,s*.555,14.72,1.262,.1,2.17,.16);
+  b.wood(walnut,0,15.79,1.262,1.3,.13,.17);
+  // The lamp turns overhead on two irons, with room to stand below it.
+  b.metal(iron,0,15.86,0,2.68,.07,.08);b.metal(iron,0,15.86,0,.08,.07,2.68);
+  b.cyl('iron',iron,0,15.93,0,.44,.13,.56,12);
+  b.oval('iron',0xffc95d,0,16.639,0,.748,.68,.748);
+  b.light(0,16.1,0,1.1);
+  for (const y of [16.221,16.455,16.683,16.917,17.143]) {
     b.cyl('iron',brass,0,y,0,.902,.097,.768,12);
   }
-  b.cyl('iron',iron,0,16.018,0,1.472,.223,1.344,12);
-  towerRoof(b,16.144,1.612,1.256,12);
-  flag(b,17.884,1.37);
+  b.cyl('iron',iron,0,17.568,0,1.472,.223,1.344,12);
+  towerRoof(b,17.694,1.612,1.256,12);
+  flag(b,19.434,1.37);
 }
 
 function merlons(b,width,y,z) {
@@ -1372,10 +1455,7 @@ function wall(b) {
     for (let i=0; i<5; i++) b.rock(stone,s*1.594,.78+i*.292,0,.385,.259,.94);
   }
   colours(b,0,2.406,.45,.783,1.42);
-  b.at(0,0,-.418,PI,()=>{
-    for (let i=0; i<7; i++) b.wood(oak,0,.388+i*.299,0,.669,.066,.072);
-    for (const s of sides) b.wood(walnut,s*.337,1.372,0,.071,2.26,.084);
-  });
+  ladder(b,-.575,-1.33,2.674,-.42,.7);
 }
 
 

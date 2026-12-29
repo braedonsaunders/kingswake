@@ -1,0 +1,73 @@
+// Ladders are climbed, rung by rung, by whoever holds the stick forward. Both
+// ends of the wire ask this where one stands, how high it goes and what is at
+// the top of it, so that nobody is ever simply somewhere else.
+import {at,doorway} from './foundation.js'
+import {homes,lofts} from './homes.js'
+import {structureCollision} from './rules.js'
+import {nearbyGround,walkable} from './lakeside.js'
+const {hypot,abs,max,min,atan2,sin,cos}=Math
+export const pace={walk:1.9,run:2.8}
+const facing=(b,u,v)=>{const o=at(b,0,0),p=at(b,u,v);return atan2(p.x-o.x,o.z-p.z)}
+// Every ladder on one building, without saying yet how far down it reaches.
+function rungs(b){
+ const list=[]
+ if(!b.done)return list
+ const loft=Object.hasOwn(lofts,b.kind)&&lofts[b.kind]
+ if(loft)list.push({b,e:'loft',...at(b,...loft.at),top:at(b,...loft.off),yaw:facing(b,...loft.face),y1:b.y+loft.y,...loft.back?{drop:2}:{y0:b.y}})
+ if(b.ladder)list.push({b,e:'step',...at(b,0,homes[b.kind].d/2+1.14),top:doorway(b,.42),yaw:facing(b,0,-1),y1:b.y,drop:b.ladder})
+ if(b.kind==='deck'&&b.joinery)for(let i=0;i<4;i++){
+  const part=b.joinery['e0'+i];if(part?.kind!=='ladder')continue
+  const side={...b,r:(b.r+i)%4};list.push({b,e:'e0'+i,...at(side,0,1.86),top:at(side,0,1.36),yaw:facing(side,0,-1),y1:b.y,drop:part.drop})
+ }
+ return list
+}
+// Where its foot is: the ground, somebody else's boards, or the lake.
+function foot(l,chart,w,y){
+ if(l.y0===undefined){
+  const h=nearbyGround(chart,{y:min(y,l.y1-.8)},l.x,l.z,w);l.y0=h<-.59&&chart.water(l.x,l.z)?-.59:h
+  if(l.y0<l.y1-l.drop-1||l.y1-l.y0<.7)return null
+ }
+ return l
+}
+export function rungOf(w,chart,q){
+ const b=q?.rung&&w.builds.find(b=>b.id===q.rung.id),l=b&&rungs(b).find(l=>l.e===q.rung.e)
+ return l&&hypot(l.x-q.x,l.z-q.z)<.1?Object.assign(l,{y0:q.rung.y0}):null
+}
+const faced=(q,x,z)=>{const dx=x-q.x,dz=z-q.z,d=hypot(dx,dz);return q.yaw===undefined||d<.3||(dx*sin(q.yaw)-dz*cos(q.yaw))/d>.35}
+// The ladder somebody is standing at, at its foot or over its top.
+export function nearestLadder(w,chart,q){
+ if(q.rung||q.row||q.deck||q.aboard||q.gang)return null
+ let best=null,least=1e9
+ for(const b of w.builds){
+  if(!b.done||abs(b.x-q.x)>9||abs(b.z-q.z)>9||!b.ladder&&!b.joinery&&!Object.hasOwn(lofts,b.kind))continue
+  for(const l of rungs(b)){
+   const low=hypot(l.x-q.x,l.z-q.z),high=hypot(l.top.x-q.x,l.top.z-q.z)
+   if(abs(q.y-l.y1)<.5&&(high<1.05||low<1.05)){
+    // Down is for whoever looks at the hole, not for all who pass it.
+    if(!faced(q,l.x,l.z))continue
+    if(high<least&&foot(l,chart,w,q.y)){least=high;best={...l,down:true}}
+   }else if(q.y<l.y1-.5&&low<1.3&&low<least&&(q.swim||faced(q,l.x+.45*sin(l.yaw),l.z-.45*cos(l.yaw)))&&foot(l,chart,w,q.y)&&q.y>l.y0-.9&&q.y<l.y0+.9&&!structureCollision(b,{...l.top,y:l.y1},.12)){least=low;best={...l,down:false}}
+  }
+ }
+ return best
+}
+export function mount(q,l){
+ Object.assign(q,{x:l.x,z:l.z,y:l.down?l.y1-.02:l.y0+.02,swim:false,depth:0,rung:{id:l.b.id,e:l.e,y0:l.y0,y1:l.y1}})
+ return q
+}
+// Hand over hand. Says 'top' or 'foot' when there is no more of it that way.
+export function climb(q,dy){
+ const {y0,y1}=q.rung,y=q.y+dy;q.y=max(y0,min(y1,y))
+ return dy>0&&y>=y1?'top':dy<0&&y<=y0?'foot':''
+}
+export function dismount(chart,w,q,l,end){
+ delete q.rung
+ if(end==='top'){Object.assign(q,{x:l.top.x,z:l.top.z,y:l.y1});return q}
+ q.y=l.y0;const p={...q};if(walkable(chart,p,q.x,q.z,w))Object.assign(q,p)
+ return q
+}
+// Whoever loses their hold is found at the bottom.
+export function letGo(q){
+ if(!q?.rung)return false
+ q.y=q.rung.y0;delete q.rung;return true
+}

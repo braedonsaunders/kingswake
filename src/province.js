@@ -249,7 +249,7 @@ export async function province(renderer,chart,g,api){
   g.safe('lamps',()=>{const under=indoors(camera.position).length>0||!!g.fog?.inside;burnLamps(g.day,under);lamps.update(camera.position,g.day,under)})
   daylight(sea.uniforms,dt,g.clock,{albedo:0x6b6a4e,indoor:indoors(camera.position)})
   compose.lens=g.parley?.lens
-  compose(scene,g.renderScale,dt,helm.ashore&&!helm.arrival&&g.mode==='play'&&!g.night?.aloft&&!g.parley?.busy&&!g.wounds?.busy()&&!g.party?.helping&&g.scope.k<.3&&!balloons.riding&&!g.odd?.busy&&!g.thief?.pinned()&&!(g.vault?.t<.5)&&dusk.value<.4?g.hold?.(dt,camera,sea.uniforms):null)
+  compose(scene,g.renderScale,dt,helm.ashore&&!helm.arrival&&g.mode==='play'&&!g.night?.aloft&&!g.parley?.busy&&!g.wounds?.busy()&&!g.party?.helping&&g.scope.k<.3&&!balloons.riding&&!g.odd?.busy&&!g.walker?.rung&&!g.thief?.pinned()&&!(g.vault?.t<.5)&&dusk.value<.4?g.hold?.(dt,camera,sea.uniforms):null)
   g.scope.draw(camera)
  }
  let eye=-1000
@@ -274,6 +274,9 @@ export async function province(renderer,chart,g,api){
   }
   if(q.row)g.skiffs.pose(camera,q)
   g.footsteps?.ease(camera)
+  // A hand on each stile: the weight goes from one side to the other.
+  if(q.rung){const s=Math.sin(q.y*5.2);camera.rotation.z+=.016*s;camera.position.y+=.02*Math.abs(s)}
+  if(g.grip){const t=(g.clock-g.grip.at)/g.grip.secs;if(t>=0&&t<1){const s=1-t*t*(3-2*t),p=g.grip.from;camera.position.x+=(p.x-camera.position.x)*s;camera.position.y+=(p.y-camera.position.y)*s;camera.position.z+=(p.z-camera.position.z)*s}else if(!q.rung)g.grip=null}
   // The lines are fast. Down from the air to where one is standing, by the wheel.
   if(g.docked){
    const t=(g.clock-g.docked.at)/g.docked.secs
