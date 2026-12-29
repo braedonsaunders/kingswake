@@ -19,7 +19,7 @@ export default [
   ],
   props:[
    {id:'jetty',type:'jetty',x:0,z:34,to:[0,54]},
-   {id:'chute',type:'sledge',x:-8,z:26,a:0},
+   {id:'chute',type:'sledge',custom:'ice-chute',x:-8,z:26,a:0},
    {type:'sledge',x:-15,z:20,a:.3},
    {type:'cart',x:6,z:-10,a:.4},
    {type:'canoe',x:-5,z:33,a:1.3},
@@ -280,11 +280,12 @@ export default [
   ],
   props:[
    {id:'jetty',type:'jetty',x:0,z:26,to:[0,56]},
+   {type:'sign',custom:'parasol-arch',x:0,z:24,a:0},
    {id:'garden1',type:'garden',x:-18,z:-18,a:0},
    {id:'garden2',type:'garden',x:-4,z:-22,a:0},
    {type:'garden',x:12,z:-18,a:0},
-   {id:'bench1',type:'bench',x:-6,z:12,a:.2},
-   {id:'bench2',type:'bench',x:7,z:12,a:-.2},
+   {id:'bench1',type:'bench',custom:'parasol-stand',paint:0x2f5f8f,x:-6,z:12,a:.2},
+   {id:'bench2',type:'bench',custom:'parasol-stand',paint:0xc44e43,x:7,z:12,a:-.2},
    {type:'bench',x:-2,z:20,a:0},
    {id:'tea',type:'table',x:4,z:-2,a:0},
    {type:'table',x:12,z:2,a:-.3},
@@ -544,7 +545,8 @@ export default [
   ],
   props:[
    {id:'well',type:'well',x:0,z:2,a:0},
-   {id:'springtrough',type:'trough',x:2,z:-14,a:0},
+   {id:'springtrough',type:'trough',custom:'milk-trough',x:2,z:-14,a:0},
+   {id:'belfry',type:'sign',custom:'creamery-belfry',x:1,z:-6,a:0},
    {type:'trough',x:-12,z:-20,a:.2},
    {type:'cart',x:-2,z:12,a:.15},
    {type:'cart',x:14,z:-2,a:-.4},
