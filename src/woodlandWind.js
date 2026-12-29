@@ -1,3 +1,4 @@
+import {needles} from './needles.js'
 import {exposure} from './seasonView.js'
 import * as T from 'three'
 import {pruning} from './canopy.js'
@@ -43,7 +44,7 @@ export const stipple=/* glsl */`
  // Use the same small gaps for overlapping leaves and twigs on one tree.
  bool atEye(float d2,float seed){
   if(d2>=2.56)return false;
-  return stipple(gl_FragCoord.xy,seed+.61)<1.-smoothstep(.42,1.6,sqrt(d2));
+  return d2<.55;
  }
 `
 
@@ -148,6 +149,10 @@ export function trunkMaterial(map,clock,reach,leaves=false,{tuck=[1e4,2e4],dim=1
      diffuseColor.rgb=mix(diffuseColor.rgb,treeLight*vec3(.82,1.45,.36),min(1.,2.7*frost.w));
      diffuseColor.rgb=mix(diffuseColor.rgb,treeLight*vec3(.55,1.08,.8)+.54*smoothstep(.06,.26,treeLight),frost.z);`)
    }
+   if(m===base&&leaves){
+    shader.uniforms.needleTile={value:needles()}
+    shader.fragmentShader='uniform sampler2D needleTile;\n'+shader.fragmentShader
+   }
    if(m===base&&leaves)shader.fragmentShader=shader.fragmentShader
     .replace('#include <map_fragment>',`#include <map_fragment>
      // Scanned sprays include leaves that had begun to turn. Preserve
@@ -156,12 +161,18 @@ export function trunkMaterial(map,clock,reach,leaves=false,{tuck=[1e4,2e4],dim=1
      diffuseColor.rg+=vec2(-.88,.63)*turning;
      float d2=dot(vViewPosition,vViewPosition);
      // Only what is right in the eye gives way. The tree stays where it is.
-     if(atEye(d2,seed))discard;
+     if(d2<100.&&vMapUv.x<.25&&vMapUv.y<.5){
+      vec2 pineUV=fract(vMapUv*4.);
+      vec4 fan=texture2D(needleTile,pineUV);
+      diffuseColor=mix(fan,diffuseColor,smoothstep(9.,100.,d2));
+     }
+     // Thin actual edges in texture space. No grey screen-door over the sky.
+     if(d2<2.56)diffuseColor.a*=smoothstep(.16,2.56,d2);
      // Close by, a bough seen along its edge is a loose green dash in the sky.
      if(d2<784.){
       vec3 flat_=cross(dFdx(vViewPosition),dFdy(vViewPosition));
       float edge=abs(dot(flat_,vViewPosition))/max(1e-9,length(flat_)*sqrt(d2)),slim=(1.-smoothstep(.06,.2,edge))*(1.-smoothstep(256.,784.,d2));
-      if(slim>0.&&stipple(gl_FragCoord.xy,seed+.37)<slim)discard;
+      diffuseColor.a*=1.-slim;
      }`)
     .replace('#include <normal_fragment_begin>','#include <normal_fragment_begin>\nnormal*=faceDirection;')
   }
