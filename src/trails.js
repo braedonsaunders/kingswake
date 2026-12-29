@@ -38,7 +38,8 @@ export function makeTrails(renderer,quality,u){
     float open=side*.92+.335*max(0.,d-.06*L),wave=clamp(.427*v*v,.45,26.),thick=.16+.2*wave+.05*open;
     float off=(x-open)/thick,arm=off>0.?bell(off):bell(off*.42),fade=(1.-smoothstep(.25,1.,d/reach))*smoothstep(-.02,.1,d/L);
     float turn=6.2832/wave;
-    float feather=sin(turn*(x*.578-d*.816)+1.1),follow=sin(turn*.667*(d-.3*x*x/max(d,4.))-.6);
+    float ripple=noise((at+grain)*.48)*2.8;
+    float feather=sin(turn*(x*.578-d*.816)+ripple),follow=sin(turn*.667*(d-.3*x*x/max(d,4.))-.6+ripple);
     float lift=min(1.5*pow(hb,.7)*pow(drive,1.25),.42/turn);
     float seen=smoothstep(2.2,4.6,wave/texel);
     float h=lift*fade*seen*(arm*feather+.42*follow*(1.-smoothstep(.45,1.,x/max(open,.1)))*smoothstep(L*.7,L*1.3,d));
@@ -56,7 +57,14 @@ export function makeTrails(renderer,quality,u){
      froth+=drive*2.2*road*exp(-t/10.)*(.12+1.5*lump*lump+.5*fine*lump);h+=.09*drive*road*sin(after*1.35)*exp(-t/5.)*seen;
     }
     // Two waves that meet do not make a wall.
-    colour=vec4(min(froth*end,1.4),dFdx(h*end)/texel,dFdy(h*end)/texel,d<L*1.02?(1.-smoothstep(side*.8,side+.55,x))*smoothstep(-.02,.06,d/L):0.);
+    // Feather the stern shadow. A hard end to the last strip used to
+    // print a rectangle even under a stationary paddle boat.
+    float shade=(1.-smoothstep(.78,1.,d/L))*(1.-smoothstep(side*.55,side+.95,x))*smoothstep(.0,.16,d/L);
+    // A wake should only tilt a facet by a few degrees. In a turn the
+    // strip folds over itself and screen derivatives can grow unbounded.
+    vec2 slope=vec2(dFdx(h*end),dFdy(h*end))/texel;
+    slope*=.29*(.42+.82*lump)/(1.+length(slope)*2.);
+    colour=vec4(min(froth*end,1.4),slope,shade);
    }`})
  const mesh=new T.Mesh(g,m);mesh.frustumCulled=false
  const scene=new T.Scene();scene.add(mesh);scene.matrixWorldAutoUpdate=false

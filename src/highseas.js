@@ -189,7 +189,8 @@ const fragment=shared+weatherGLSL+harbourGLSL+rigGLSL+echoGLSL+foamGLSL+chuteGLS
    float b=texture2DCompare(directionalShadowMap[0],uv+vec2(pixel.x,0.),z);
    float c=texture2DCompare(directionalShadowMap[0],uv+vec2(0.,pixel.y),z);
    float d=texture2DCompare(directionalShadowMap[0],uv+pixel,z);
-   return mix(1.,mix(mix(a,b,f.x),mix(c,d,f.x),f.y),key.shadowIntensity);
+   vec2 rim=abs(p.xy-.5);
+   return mix(1.,mix(mix(a,b,f.x),mix(c,d,f.x),f.y),key.shadowIntensity*(1.-smoothstep(.42,.495,max(rim.x,rim.y))));
   #else
    return getShadowMask();
   #endif
@@ -326,7 +327,7 @@ const fragment=shared+weatherGLSL+harbourGLSL+rigGLSL+echoGLSL+foamGLSL+chuteGLS
   float obstacle=min(hull,(.757-quayMask.r)*1.154);
   float contact=1.-smoothstep(-.04,.76,obstacle);
   float flicker=sin(17.*obstacle-PI2*(163./256.)*time+cells.g*2.);
-  slope-=fleet.yz*(1.-smoothstep(500.,1200.,r));
+  slope-=fleet.yz/(1.+6.*length(fleet.yz))*(1.-smoothstep(500.,1200.,r));
   slope+=(.44*blow+.13*contact)*(cells.gb-.5);
   slope+=vec2(-ship.w,ship.z)*sign(local.x)*(.45*bow.y*bow.x+.067*contact*flicker);
   // At grazing incidence a back-facing facet reflects the adjacent
@@ -359,7 +360,7 @@ const fragment=shared+weatherGLSL+harbourGLSL+rigGLSL+echoGLSL+foamGLSL+chuteGLS
   vec3 mirror=reflection(reflected,eye,range,cells.g);
   if(harbourFade>.0)mirror=waterfront(mirror,landing,reflected,cells.g);
   float sunlit=1.;
-  if(r<86.)sunlit=lakeShadow();
+  if(r<86.)sunlit=mix(lakeShadow(),1.,smoothstep(66.,86.,r));
   sunlit*=exposed;
   float cloud=texture2D(turbulence,clouds+p*vec2(.000164,.000215)+cloudPoint(sunDir)).r;
   sunlit*=1.-.62*smoothstep(50.,390.,range)*smoothstep(.54,.69,cloud);
