@@ -7,7 +7,7 @@ import {FLASH,GLOW,SMOKE,WATER} from './vapour.js'
 const {sin,cos,min,max,hypot,random}=Math,V=(x,y,z)=>new T.Vector3(x,y,z),rnd=()=>random()-.5
 const size={pistol:.62,repeater:.8,musket:1.15,rifle:1.05,scatter:1.25},length={pistol:.75,scatter:1.15,repeater:1.2,rifle:1.35,musket:1.5}
 const earth=[.58,.39,.21],bark=[.5,.38,.26],stone=[.62,.6,.56],spray=[.86,.92,.95]
-export function gunEffects(scene,game,{puff,bits}){
+export function gunEffects(scene,game,{puff,bits,drops}){
  const lights=[],streaks=[],o=V(),d=V(),p=V(),dummy=new T.Object3D(),tint=new T.Color()
  const lines=new T.InstancedMesh(new T.BoxGeometry(1,1,1),new T.MeshBasicMaterial({transparent:true,depthWrite:false,blending:T.AdditiveBlending}),24)
  lines.name='Shots in flight';lines.frustumCulled=false;lines.count=0;lines.visible=false;lines.instanceMatrix.setUsage(T.DynamicDrawUsage)
@@ -37,8 +37,20 @@ export function gunEffects(scene,game,{puff,bits}){
    const lift=soil?1.3+2.7*random():.35+.7*random(),width=soil?.14:.05
    puff(SMOKE,q.x,q.y+.06,q.z,[-d.x*.9+1.6*rnd(),lift,-d.z*.9+1.6*rnd()],tone,(width+.07*random())*s,.55+.4*random(),{alpha:soil?.86:.5,grow:3.4,drag:3.4})
   }
-  if(kind!=='g'&&close)bits(o.set(q.x,q.y,q.z),{x:-d.x,z:-d.z},kind==='s'?9:4,kind==='s'?4.6:2.6)
-  if(far<34)game.sound?.emit?.(kind==='g'?'arrow-earth':kind==='s'?'thump':'arrow-wood',{at:{x:q.x,y:q.y,z:q.z},v:k==='scatter'?.4:.8})
+  if(!game.reduceCombat&&close){
+   if(kind==='s')bits(o.set(q.x,q.y,q.z),{x:-d.x,z:-d.z},5,4.6)
+   if(kind==='t'&&k!=='scatter')for(let j=0;j<6&&drops.length<75;j++){
+    const leaf=q.clone();leaf.y+=2.6+random();leaf.x+=rnd()*1.6;leaf.z+=rnd()*1.6
+    drops.push({p:leaf,v:V(rnd(),0,rnd()),life:2.3,size:.032,aspect:1.7,flat:.2,tint:j%2?0x819339:0x61742e,leaf:true})
+   }
+   const wood=kind==='w'||kind==='t',size=(wood?.012:.024)*s
+   for(let i=0;i<(k==='scatter'?3:10)&&drops.length<80;i++){
+    const v=V(rnd()*4-d.x,1+random()*3,rnd()*4-d.z)
+    drops.push({p:q.clone().addScaledVector(d,-.06),v,life:.72,size:size*(.65+random()),aspect:wood?5:1.3,flat:.61,
+     tint:wood?0xe2b076:soil?0x663d21:0xbeb5a6})
+   }
+  }
+  if(far<34)game.sound?.emit?.(kind==='g'?'arrow-earth':kind==='s'?'thump':'splinter',{at:{x:q.x,y:q.y,z:q.z},v:k==='scatter'?.4:.8})
  }
  // own: where it left the barrel as it was seen, when it is one's own.
  function report(m,own){
@@ -63,6 +75,15 @@ export function gunEffects(scene,game,{puff,bits}){
    }
    const end=V().copy(at).addScaledVector(d,far)
    if(m.low?.[i]!=null)end.y=m.low[i]
+   // A ball that passes close enough to hear, before it reaches any wall.
+   if(!i&&what!=='b')for(const [e,actor] of game.fighters?.()||[]){
+    if(e.beast||!e.hp||e.wind||e.id===m.id||e.stun>game.w.time)continue
+    o.set(e.x,e.y+1.44,e.z).sub(at)
+    const along=o.dot(d)
+    if(along<1||along>far||o.addScaledVector(d,-along).length()>1.12)continue
+    actor.startleUntil=game.clock+.34
+    game.sound?.emit?.('arrow-by',{at:e,rate:1.6,v:.7})
+   }
    if(!game.reduceCombat&&far>3)streaks.push({from,end,t:0,far:from.distanceTo(end),thin:g.pellets>1?.4:1})
    if(kind!=='-'&&kind!=='b')land(kind,end,hypot(end.x-game.p.x,end.z-game.p.z),m.gun)
   })

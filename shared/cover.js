@@ -14,7 +14,7 @@ export function obstacle(game,a,b,nodesAt=game.nodes){
     if(game.w.builds?.some(b=>b.done&&structureCollision(b,q,.09))||campObstacle(game.w,q,game.t,true)||nodes.some(o=>q.y>=o.y-.1&&q.y<=o.y+(o.type==='pine'?5*o.s:o.height??.92*o.s)&&
       distance(q,o)<(o.type==='pine'?.195:.69)*o.s)){
       // What it was, for the dust that flies.
-      const node=nodes.find(o=>distance(q,o)<.72*o.s);q.what=node?.type==='rock'?'s':'w'
+      const node=nodes.find(o=>distance(q,o)<.72*o.s);q.what=node?.type==='rock'?'s':node?.type==='pine'?'t':'w'
       return q
     }
   }
@@ -29,8 +29,6 @@ export function barrel(game,eye,d,steady,nodes,limit=clearance){
  return obstacle(game,{...eye,y:eye.y-drop},{x:eye.x+d.x*r,y:eye.y+d.y*r-drop*(1-r/clearance),z:eye.z+d.z*r},nodes)
 }
 export function shotResult({what,far}){
- if(what.includes('b'))return 'HIT'
- const i=far.findIndex((r,j)=>r<=clearance&&what[j]!=='-')
- if(i>=0)return 'COVER · '+({s:'STONE',w:'WOOD',g:'GROUND'}[what[i]]||'BLOCKED')
- return 'MISS'
+ if(what.includes('b'))return 'hit'
+ return far.some((r,j)=>r<=clearance&&what[j]!=='-')?'cover':'miss'
 }

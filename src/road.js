@@ -95,7 +95,7 @@ export function road(scene,chart,g){
    if(!e.load!==!a.sack){if(e.load){a.sack=shouldered();const b=a.group.getObjectByName('chest');a.sack&&b?.add(a.sack);a.lug??=errand(a.group)}else{a.sack.removeFromParent();a.sack=null}}
    const cut=Math.max(0,1-(g.w.time-(e.swung??-5))/.52)
    if(e.beast)a.update(g.clock,dt,e.walk*4,{bow:e.wind?1:0,lie:e.stun>g.w.time?.6:0},distance(e,p))
-   else a.update(g.clock,e.walk||0,cut?1-cut:0,e.guard,e,g.w.time,chart)
+   else a.update(g.clock,e.walk||0,cut?1-cut:0,e.guard,a.startleUntil>g.clock&&!e.wind?{...e,startled:true}:e,g.w.time,chart)
    if(a.sack&&!e.fall){a.grasp(1,.2);a.lug.do('sling',1,g.clock,{since:g.clock})}
    if(a.torch)a.torch.parent.getWorldQuaternion(a.torch.quaternion).invert()
    live.push([e,a])

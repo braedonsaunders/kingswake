@@ -1528,7 +1528,7 @@ export function makePerson(kind, as, aboard, carries) {
       leg.tilt=THREE.MathUtils.damp(leg.tilt,THREE.MathUtils.clamp((edge-h)*4,-.28,.28),18,dt);
       low=min(low,leg.ground);
     }
-    const lowPose=posture(actor.travel||actor)
+    const lowPose=actor.startled?1:posture(actor.travel||actor)
     const settle=1-Math.exp(-dt*15)
     duck+=((lowPose?1:0)-duck)*settle
     crawl+=((lowPose===2?1:0)-crawl)*settle

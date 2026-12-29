@@ -199,7 +199,7 @@ function effects(scene,game) {
     return m
   }
   const sparks=many(new T.OctahedronGeometry(1),new T.MeshBasicMaterial({transparent:true,depthWrite:false,blending:T.AdditiveBlending}),170,'Sparks')
-  const wet=many(new T.IcosahedronGeometry(1,1),new T.MeshStandardMaterial({color:0x4c0705,roughness:.22}),90,'Drops')
+  const wet=many(new T.IcosahedronGeometry(1,1),new T.MeshStandardMaterial({roughness:.42}),90,'Drops')
   const air=vapour(90,{close:true});scene.add(air.mesh)
   const wake=wakes(scene),shine=star(),glints=[]
   const dummy=new T.Object3D(),color=new T.Color(),d=V(),eye=V()
@@ -356,15 +356,17 @@ function effects(scene,game) {
     for(const b of drops){
       b.life-=dt
       if(b.life<=0)continue
-      b.p.addScaledVector(b.v,dt);b.v.y-=dt*9.8
+      if(b.leaf){b.v.x+=dt*5*cos(b.life*10);b.v.y=-1.55}
+      else b.v.y-=dt*9.8
+      b.p.addScaledVector(b.v,dt)
       if(b.p.y<game.t.height(b.p.x,b.p.z))continue
       const l=b.v.length()
-      dummy.position.copy(b.p);dummy.scale.set(b.size,b.size*(1+l*.42),b.size)
+      dummy.position.copy(b.p);dummy.scale.set(b.size,b.size*(b.aspect||1+l*.42),b.size*(b.flat||1))
       dummy.quaternion.setFromUnitVectors(up,d.copy(b.v).normalize());dummy.updateMatrix()
-      wet.setMatrixAt(n,dummy.matrix);drops[n++]=b
+      wet.setMatrixAt(n,dummy.matrix);wet.setColorAt(n,color.setHex(b.tint??0x4c0705));drops[n++]=b
     }
     drops.length=wet.count=n;wet.visible=!!n
-    if(n)wet.instanceMatrix.needsUpdate=true
+    if(n)wet.instanceColor.needsUpdate=wet.instanceMatrix.needsUpdate=true
     n=0
     for(const p of dust){
       if((p.age+=dt)>=p.time)continue
@@ -393,7 +395,7 @@ function effects(scene,game) {
     }
     return threat
   }
-  return {event,update,incoming,dirt,puff,shower}
+  return {event,update,incoming,dirt,puff,shower,drops}
 }
 
 const ivory='#f9ecc7',hazard='#ff9259',accent='#ffc56b',safe='#84e0cc'
@@ -662,17 +664,22 @@ function combatHUD(game) {
       ctx.globalAlpha=1
     }
     if(isGun(p.tool)){
-      const recent=clock-(game.lastBall?.time??-9)<1.05
+      const elapsed=clock-(game.lastBall?.time??-9)
       if(clock>=(draw.check??0)){
         draw.check=clock+.065
         const eye=camera.position,nodes=nearbyGrove(game.t.source,eye.x,eye.z,6).map(o=>o.type==='tree'?{...o,type:'pine'}:o)
         draw.stop=barrel(game,eye,camera.getWorldDirection(coord),game.aim,nodes)
       }
-      if(recent||draw.stop){
-        const result=recent?game.lastBall.label:'BARREL BLOCKED',y=cy-37
-        ctx.fillStyle='#120f0cea';ctx.fillRect(cx-79,y-17,158,24)
-        text(result,cx,y,result==='HIT'?safe:result==='MISS'?ivory:hazard,16)
+      if(elapsed<.55&&game.lastBall.label==='hit'){
+        ctx.globalAlpha=1-smoothstep(elapsed,.2,.55)
+        for(let i=0;i<4;i++)arc(13,i*PI/2+.6,i*PI/2+.97,ivory,3)
+        ctx.globalAlpha=1
       }
+      if(!draw.hinted&&(draw.stop||elapsed<.3&&game.lastBall.label==='cover')){
+        draw.hinted=true;draw.hintUntil=clock+1.5
+      }
+      if(draw.hintUntil>clock)text('Barrel blocked',cx,cy-37,hazard,16)
+      if(draw.stop)arc(9,0,2*PI,hazard,2)
     }
     if(bell)drawBell(ctx,game,bell,camera,cx,cy,text)
     if(warning){
@@ -692,7 +699,7 @@ export function makeCombat(scene,game) {
   const reduced=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)')
   const heard=new Map()
   let shots=game.gun?.shots||0
-  const fx=effects(scene,game),draw=combatHUD(game),shooting=gunEffects(scene,game,{puff:fx.puff,bits:fx.shower}),tip=V(),way=V()
+  const fx=effects(scene,game),draw=combatHUD(game),shooting=gunEffects(scene,game,{puff:fx.puff,bits:fx.shower,drops:fx.drops}),tip=V(),way=V()
   const ring=foley(game),bodies=fallen(game)
   const camps=[],visible=new Set(),tally=draw.tally
   // Money is counted at the belt it goes into.

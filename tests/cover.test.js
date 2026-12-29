@@ -12,7 +12,7 @@ test('the pistol clears the granite west of The Last Hand when the muzzle rises'
  assert.equal(aim(0),null)
 })
 test('the whole discharge gets one answer, even for a mixed pattern',()=>{
- assert.equal(shotResult({what:'-g',far:[0,13]}),'MISS')
- assert.equal(shotResult({what:'s',far:[2]}),'COVER · STONE')
- assert.equal(shotResult({what:'wsb',far:[1,2,9]}),'HIT')
+ assert.equal(shotResult({what:'-g',far:[0,13]}),'miss')
+ assert.equal(shotResult({what:'s',far:[2]}),'cover')
+ assert.equal(shotResult({what:'wsb',far:[1,2,9]}),'hit')
 })
