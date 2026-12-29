@@ -32,7 +32,7 @@ function homes(world,p,s){
 }
 // One actual ship per pier. The rent for an outside mooring is included
 // in the price of the hull. Unattended ships never run up a bill.
-function park(world,p,s,base){
+export function park(world,p,s,base){
  const near=nearest(base,homes(world,p,s))
  if(near){dock(world,s,near);return}
  const port=nearest(base,world.atlas.ports)

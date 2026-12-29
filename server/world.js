@@ -1,3 +1,4 @@
+import {resettle} from './resettle.js'
 import {register,berths,fleetAction,underway} from './flotilla.js'
 import {pilotOf} from './paddle.js'
 import {pauseWarrant} from './reputation.js'
@@ -91,6 +92,7 @@ export class World{
   for(const p of Object.values(this.people))register(this,p)
   this.steamTracks=saved?.steamTracks||{}
   initMarches(this)
+  resettle(this,saved)
   initAngling(this)
   initPlaces(this)
   initRaces(this,saved?.ghosts);initArchery(this);initThieves(this)
@@ -98,7 +100,7 @@ export class World{
  // Tests want to hear about it when something breaks. A lake with people on it
  // is given a guard instead.
  safe(name,fn){return fn()}
- save(){syncStorage(this,true);return {version:goodsVersion,deliveries:this.deliveries,steamTracks:this.steamTracks,w:this.w,people:this.people,earth:this.earth,ghosts:this.ghosts,said:this.said}}
+ save(){syncStorage(this,true);return {version:goodsVersion,towns:this.towns,deliveries:this.deliveries,steamTracks:this.steamTracks,w:this.w,people:this.people,earth:this.earth,ghosts:this.ghosts,said:this.said}}
  add(key,name){
   const fresh=!Object.hasOwn(this.people,key)
   if(fresh){
