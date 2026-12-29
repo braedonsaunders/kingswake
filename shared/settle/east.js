@@ -434,13 +434,13 @@ const villages=[
    },
    {
     id:'cedar-slip.bay-run',giver:'brennan',title:'Beat the Noon Whistle',kind:'race',
-    offer:'Think your boat or your legs can outrun an old lake packet? Set off from my jetty right now and touch the Goose Island shore at 15240, -1140 inside four minutes, and I’ll buy your supper in gold!',
+    offer:'Think your boat or your legs can outrun an old lake packet? Set off from my jetty right now and touch the Goose Island shore at 15240, -1140 inside thirteen minutes, and I’ll buy your supper in gold!',
     ask:'Take Toby’s Goose Island wager',
     steps:[
-     {do:'reach',x:15240,z:-1140,r:40,within:240,log:'Make the run across the open water to Goose Island Landing inside four minutes.'}
+     {do:'reach',x:15240,z:-1140,r:40,within:780,log:'Make the run across the open water to Goose Island Landing inside thirteen minutes.'}
     ],
     reward:{gold:32,sprucebeer:2,chowder:1},
-    after:'Four minutes flat! By thunder, you’ve got more steam in you than the old Inter-Ocean on dry tamarack!'
+    after:'Under thirteen minutes! By thunder, you’ve got more steam in you than the old Inter-Ocean on dry tamarack!'
    },
    {
     id:'cedar-slip.oakum-fetch',giver:'mairi',title:'Gum and Canvas for the Transom',kind:'delivery',
@@ -1056,7 +1056,7 @@ const villages=[
     trade:{sells:{bar:84,wedge:44,tools:74},buys:{ore:35,wood:18,stone:24}},
     lines:{
      hello:[
-      'I forge peavey hooks, boom dogs and chain links. Half the drivers use them to pry boulders and blame my temper.',
+      'I forge peavey hooks and boom chains. Half the drivers pry boulders with them and blame my temper.',
       'Hear that ring? Good Swedish iron. Bend that on a white pine and I’ll eat your mitten.',
       'Mind the hot spikes by the door. Pete stepped on one yesterday and jumped six feet.'
      ],
@@ -1086,7 +1086,7 @@ const villages=[
     lines:{
      hello:[
       'Put two dollars on the table and I’ll spin a wet cedar stick faster than a mill saw!',
-      'Left three markers down toward South Bay just to prove I beat Henri’s crew by an hour. Go find them if you doubt me.',
+      'Left three markers down toward South Bay to prove I beat Henri’s crew by an hour. Go check yourself.',
       'Nothing feels finer than a whitewater chute under thirty iron calks.'
      ],
      again:[
@@ -1530,7 +1530,7 @@ const clusters=[
  },
 
  {
-  id:'goose-ferry',size:'cluster',kind:'Island ferry landing',on:'island',
+  id:'goose-island-landing',size:'cluster',kind:'Island ferry landing',on:'island',
   name:'Goose Island Landing',x:15240,z:-1140,yaw:3.4,r:26,
   text:'A low granite shelf right in the middle of Lake Nipissing, stacked six feet deep with dry steamer cordwood. The iron bell on the wharf calls the scow from either shore.',
   buildings:[
@@ -1815,7 +1815,7 @@ const clusters=[
     lines:{
      hello:[
       'Don’t flap your arms near the white boxes. My clover bees are polite until you swing at them.',
-      'Callum left me a dramatic note saying he’s going to build the transcontinental railway. He can’t even nail a hen-coop straight.',
+      'Callum left a note saying he’ll build the railway. The boy can’t even nail a hen-coop straight.',
       'Beeswax and spruce gum make the finest salve on the north shore.'
      ],
      again:[
@@ -1891,7 +1891,7 @@ const clusters=[
     lines:{
      hello:[
       'Do not jostle the tripod! I have spent three mornings aligning this meridian to the quarter-minute!',
-      'A provincial colonization road must run straight as a ruler, whether there’s a farm meadow or a cedar bog in the way.',
+      'A Crown road runs straight as a ruler, whether a farm meadow or a cedar bog lies in the way.',
       'Some monstrous black bear walked straight through camp last night and stole my leather compass satchel!'
      ],
      again:[
@@ -1920,12 +1920,12 @@ const clusters=[
     trade:{sells:{ink:84,tools:70,tonic:58},buys:{peg:16,leather:170,garnet:850}},
     lines:{
      hello:[
-      'Arthur’s ruler-straight line runs through six hundred yards of waist-deep tamarack bog and right across Claybank’s best pasture.',
+      'Arthur’s straight line cuts through waist-deep tamarack bog and right across Claybank’s best pasture.',
       'Ten chains north there’s solid granite gravel. Dry all April. Try telling a man with a brass transit that.',
       'If you track down that bear and get the compass back, come talk to me before you hand it over.'
      ],
      again:[
-      'Three benchmark stakes planted up on the north ridge, and the junior crew south of the lake still lost their chain.',
+      'Three benchmarks set on the north ridge, and the junior crew south of the lake still lost their chain.',
       'Need spare ink or a brass plumb-line? I’ve got extras in the supply box.'
      ],
      evening:['Best view in Nipissing from this bench when the mist rises off the north bush.'],
@@ -1950,7 +1950,7 @@ const clusters=[
     lines:{
      hello:[
       'Sixty-six feet to a chain, eighty chains to a mile, and about four thousand blackflies to an ear.',
-      'Bear came right through the tent flap at two in the morning, sniffed the bacon, and took the chief’s compass instead!',
+      'Bear came through the tent flap at two a.m., sniffed the bacon, and took the chief’s compass instead!',
       'Even the bears up here know Arthur’s bearings are crooked.'
      ],
      again:[
@@ -2007,7 +2007,7 @@ const clusters=[
     home:'mess',
     lines:{
      hello:[
-      'Stand on one stump for two hours holding a striped pole while two surveyors argue over half a degree. Glorious career.',
+      'Stand on a stump for two hours holding a striped pole while two surveyors argue half a degree. Glorious.',
       'At least nobody shoots at the flagman. Mostly.',
       'If you climb the granite shelf behind us, you can see clear over Nipissing to the Manitou Islands.'
      ],
@@ -2088,7 +2088,7 @@ const clusters=[
     lines:{
      hello:[
       'Welcome! We have seating for six hundred and forty, and four regular parishioners plus one marmalade cat.',
-      'The bishop sent me here expecting a booming lumber town. The mill packed up for Callander six weeks before my wagon arrived.',
+      'The bishop expected a booming mill town. The mill left for Callander six weeks before my wagon arrived.',
       'Someone climbed the belfry Tuesday night and made off with our iron bell clapper. Poor Barnaby is heartbroken.'
      ],
      again:[
@@ -2117,7 +2117,7 @@ const clusters=[
     lines:{
      hello:[
       'EH? SPEAK UP A HAIR! BLASTED ROCK FOR THE RAILWAY IN EIGHTY-THREE AND LEFT MY EARS BEHIND!',
-      'Pulled the rope at four this morning like always and the bell went "thud" instead of "bong!" Somebody stole her tongue!',
+      'Pulled the rope at four sharp and the bell went "thud" instead of "bong!" Somebody stole her tongue!',
       'Finest bronze bell south of North Bay! Used to wake the whole shore clear to Durrell Point!'
      ],
      again:[
@@ -2146,12 +2146,12 @@ const clusters=[
     trade:{sells:{willowtea:38,poultice:40,bannock:42},buys:{yarrow:36,willow:34,berries:42}},
     lines:{
      hello:[
-      'I’ll tell you a secret: half the south shore slept till six for the first time in two years after that clapper went missing.',
-      'We’re too stubborn to close the church just because the lumbermen left. Somebody has to keep a roof dry on this road.',
+      'Here’s a secret: half the south shore slept till six for the first time in two years without that clapper.',
+      'We’re too stubborn to close the church just because the mill left. Someone must keep a roof dry here.',
       'Take a cup of willow tea if your knees ache from the hills.'
      ],
      again:[
-      'Barnaby means well, poor dear, he just thinks the bell whispers when it actually rattles teacups two miles away.',
+      'Barnaby means well, poor dear, though his "whispering" bell rattles teacups two miles down the coast.',
       'If you muffle the clapper with cloth when you fix it, Barnaby gets his ring and the shore gets its sleep.'
      ],
      evening:['Quiet dusk along the pines. Nice when the steeple doesn’t shake the squirrels down.'],
@@ -2175,13 +2175,13 @@ const clusters=[
     home:'manse',
     lines:{
      hello:[
-      'Built this steeple seventy feet tall so loggers could spot it through the pines. Now I’m the only one climbing up to patch it.',
-      'Found boot mud with a dab of bright red paint on the belfry ladder Wednesday morning. Funny kind of thief uses vermilion.',
+      'Built this steeple seventy feet high for the loggers. Now I’m the only one climbing up to patch it.',
+      'Found muddy prints with bright red paint on the belfry ladder Wednesday. Odd thief who uses vermilion.',
       'Hitch your horse by the shed if you’re stopping. Water trough’s full.'
      ],
      again:[
       'Three loose floorboards fixed, ninety to go.',
-      'Tell that painter down by the point I’m not mad, just want the iron back before Barnaby tries ringing it with a stove poker.'
+      'Tell that shore painter I’m not mad, just bring the iron back before Barnaby uses a stove poker.'
      ],
      evening:['Tools put up dry. Even a big church has to sleep sometime.'],
      rain:['Rain finds every nail hole I missed. Keeps me humble.'],
@@ -2407,8 +2407,8 @@ const clusters=[
     trade:{sells:{stone:24,bar:80,charcoal:45},buys:{wood:20,food:22,oil:42}},
     lines:{
      hello:[
-      'Don’t breathe downwind of the kiln! We’re burning four-hundred-million-year-old seashells into mortar for the North Bay railway.',
-      'See those little curved shells in the buff rock? Whole sea floor sat right here before the pines ever thought of growing.',
+      'Stay upwind of the kiln! We’re burning ancient stone seashells into mortar for the North Bay railway.',
+      'See those curved shells in the buff rock? A whole sea floor sat here before the first pine sprouted.',
       'Three river-pirates have camped on the west point of this island and keep robbing our lime scows!'
      ],
      again:[
@@ -2466,7 +2466,7 @@ const clusters=[
     lines:{
      hello:[
       'Roll a three-hundred-pound lime barrel down a rocky path without bouncing it into the lake. Builds character.',
-      'Those three raiders on the point pinched two casks of lime and my spare oars Tuesday. Hope it rains on their boat!',
+      'Those three raiders pinched two casks of lime and my spare oars Tuesday. Hope it rains on their boat!',
       'If a scow takes water with quicklime aboard, you jump first and think later.'
      ],
      again:[
@@ -2528,7 +2528,7 @@ const clusters=[
     ask:'Clear the scow-raiders and deliver the tally',
     steps:[
      {do:'clear',x:24625,z:-2195,n:3,grade:2,who:'the scow-raiders',log:'Drive off the three scow-raiders camped on the west point of Little Manitou.'},
-     {do:'carry',parcel:'a wax-sealed lime tally',to:'goose-ferry.duncan',text:'Manitou’s clear and the tally’s dry! Good work, friend. I’ll signal the freight tug tomorrow morning.',log:'Carried the lime tally safely to Duncan MacAllister at Goose Island Landing.'}
+     {do:'carry',parcel:'a wax-sealed lime tally',to:'goose-island-landing.duncan',text:'Manitou’s clear and the tally’s dry! Good work, friend. I’ll signal the freight tug tomorrow morning.',log:'Carried the lime tally safely to Duncan MacAllister at Goose Island Landing.'}
     ],
     reward:{gold:40,stone:4,oil:2},
     after:'Channel’s open again and the railway mortar’s moving! Here’s your silver, clean of lime dust.'
@@ -2756,7 +2756,7 @@ const camps=[
     home:'bigtent',
     lines:{
      hello:[
-      'Afternoon! Care to try your luck fishing for government iron? So far I’ve landed two horseshoes and a tin boot-heel.',
+      'Afternoon! Care to fish for Crown iron? So far I’ve landed two horseshoes and a rusty tin boot-heel.',
       'Walter’s sweating like a horse in July, all over a chain we’ll have back by supper.',
       'Best part of bush surveying is nobody sees when you sit on a stump for twenty minutes.'
      ],
@@ -2837,13 +2837,13 @@ const camps=[
     trade:{sells:{ink:22,cloth:18},buys:{oil:32,berries:12,bannock:10}},
     lines:{
      hello:[
-      'Shoo! Get out of here, you feathered thieves! Oh, pardon me, I thought you were the crow that stole my Prussian blue.',
+      'Shoo, you feathered thieves! Oh, pardon me, I thought you were the crow that stole my Prussian blue.',
       'Stand two paces left, please. You’re blocking the exact reflection of the pine headland.',
-      'People in Toronto think Nipissing is all grey timber. Have they ever seen this shore burn orange at six in the morning?'
+      'Toronto thinks Nipissing is all grey timber. Have they ever seen this shore burn orange at dawn?'
      ],
      again:[
-      'That big ragged crow has already pecked a hole straight through my lead tube of vermilion. Red footprints all over my bench!',
-      'At least it’s peaceful here at dawn now. For a whole week some lunatic down the coast hammered an iron bell before sun-up!'
+      'That ragged crow pecked right through my vermilion tube. Bright red footprints all over my bench!',
+      'Peaceful at dawn now, at least. All week some madman down the coast hammered an iron bell before sun-up!'
      ],
      evening:['Cobalt twilight lasts eleven minutes flat. Do not ask me directions while the sky is turning violet.'],
      rain:['Rain on Nipissing turns the water pure pewter. Impossible to mix without fresh linseed oil.'],
@@ -2925,7 +2925,7 @@ const camps=[
       'Got any spare tallow? Nothing sings like a greased blade in cold pitch.'
      ],
      again:[
-      'Telesphore bet me half a plug of tobacco he can drop a ninety-foot pine right onto a wooden peg. He’s already missed twice.',
+      'Telesphore bet half a plug he can drop a ninety-foot pine onto a peg. He’s already missed twice.',
       'My uncle Mikko said four words all Tuesday, which was a regular speech for him.'
      ],
      evening:['Nothing beats hot pea soup when your shoulders ache from the saw-pit.'],
@@ -3038,7 +3038,7 @@ const camps=[
      ],
      again:[
       'Six more chains of ballast and the rail-laying gang can bring the iron right past this bend.',
-      'My brother Lorenzo plays better than half the dance halls in Montreal when his fingers aren’t cramped from the shovel.'
+      'My brother Lorenzo plays better than half Montreal’s dance halls when the shovel hasn’t cramped his hands.'
      ],
      evening:['When the whistle blows at six, the granite can wait till morning. Bring a cup to the fire.'],
      rain:['Wet powder misfires and kills good men. We tarpaulin the kegs before we cover our own beds.'],
@@ -3061,7 +3061,7 @@ const camps=[
     home:'sleeptent',
     lines:{
      hello:[
-      'Buon giorno, traveller! Sit on the bench and rest your boots. I play a lively tune as soon as the kettle sings.',
+      'Buon giorno, traveller! Rest your boots. I’ll play a lively tune as soon as the kettle sings.',
       'All day I push granite barrows uphill, so at evening I push only bellows and buttons.',
       'Listen to the road crews whistle along when I strike up a fast tarantella!'
      ],
@@ -3091,8 +3091,8 @@ const camps=[
     lines:{
      hello:[
       'If you’re looking for the pay-car, you’re three days early and standing on my fresh gravel.',
-      'We dumped forty barrowloads of broken granite into that bog sinkhole yesterday and the mud ate every pebble by sunrise.',
-      'Company engineer sits in North Bay drawing straight ink lines over sixty-foot muskeg. Let him push a barrow once!'
+      'We dumped forty barrows of granite into that bog sinkhole yesterday and the mud ate every stone by dawn.',
+      'Company engineer sits in North Bay drawing lines over sixty-foot muskeg. Let him push a barrow once!'
      ],
      again:[
       'Keep your horse off the fresh ballast shoulder. Took four men all morning to tamp that edge.',
@@ -3120,7 +3120,7 @@ const camps=[
     lines:{
      hello:[
       'Cold spring water, right off the rock! Cost you nothing if you’ve got news from the lake!',
-      'Heard a lad from McIvor Homestead tried running off to join our crew this morning, only he never made it past the drovers.',
+      'Heard a McIvor lad ran off to join our crew at dawn, only he never made it past the cattle drovers.',
       'Next spring I’m graduating from water pails to spiking ties. Twice the pay and half the running!'
      ],
      again:[
@@ -3230,7 +3230,7 @@ const camps=[
     home:'shelter',
     lines:{
      hello:[
-      'Don’t believe Gordon when he grins. Tuesday a sturgeon big as a cedar canoe dragged me halfway to Goose Island!',
+      'Don’t mind Gordon’s grin. Tuesday a sturgeon big as a canoe dragged me halfway to Goose Island!',
       'Pointer-boat handles Nipissing chop better than any fancy skiff, long as you keep the bow into the swell.',
       'Need a crossing? Can’t leave the nets today, though I’ll show you where the hidden sandbars lie.'
      ],
@@ -3284,7 +3284,7 @@ const camps=[
     lines:{
      hello:[
       'Hit a buried granite boulder right at the culvert and snapped our singletree clean in two.',
-      'Good straight white ash grows right in the ditch here. Give me two more hours with the drawknife and we’ll roll again.',
+      'Straight white ash grows right in this ditch. Give me two hours with the drawknife and we’ll roll again.',
       'We’re claiming a hundred acres west past Sturgeon Falls, God willing and the wheels holding.'
      ],
      again:[
@@ -3423,7 +3423,7 @@ const camps=[
     lines:{
      hello:[
       'Ah! Please tell me you are neither a timber scaler from Cedar Slip nor the captain of the Nipissing Belle.',
-      'A gentleman takes a modest retreat on a scenic islet to let a small misunderstanding over cribbage pegs cool down.',
+      'A gentleman takes a quiet island retreat to let a small cribbage misunderstanding cool down.',
       'I may be sleeping on cedar boughs, friend, yet I refuse to let pine sap ruin honest burgundy velvet.'
      ],
      again:[
@@ -3479,7 +3479,7 @@ const camps=[
       'Try a dipper before you buy. One sip cures trail dust and bad humour together.'
      ],
      again:[
-      'Keep your horse away from the cooling troughs. A grey mare drank half a gallon last week and trotted sideways to Callander.',
+      'Keep horses off the cooling troughs. A grey mare drank half a gallon and trotted sideways to Callander.',
       'Bring me wild berries if you pass a burn-patch. Celeste turns them into cordial worth its weight in brass.'
      ],
      evening:['Nothing smells sweeter at dusk than maple smoke drifting under hard-maple boughs.'],
@@ -3504,7 +3504,7 @@ const camps=[
     lines:{
      hello:[
       'Pick only the tender pale-green spruce tips, never the old woody needles, or the beer turns bitter as pitch.',
-      'Most folks walk right past wintergreen and wild chokecherry without knowing supper’s medicine grows at their ankles.',
+      'Folks walk straight past wintergreen and chokecherry without knowing good medicine grows at their boots.',
       'Take a breath of this maple air. Clears the lungs faster than any bottle from a city chemist.'
      ],
      again:[
@@ -3558,11 +3558,11 @@ const camps=[
     lines:{
      hello:[
       'Four feet high, eight feet long, split clean so a fireman can heave it straight through the furnace door!',
-      'Steamer burns six cords from Callander to French River. Without beach wooders, every paddlewheel on Nipissing stops dead!',
+      'A tug burns six cords to French River. Without beach wooders, every paddlewheel on Nipissing stops dead!',
       'Keep your shoulder clear of the birch rick unless you mean to help stack!'
      ],
      again:[
-      'Captains try paying two dollars a cord when their bunkers are half full, and four dollars when they’re burning deck-planks!',
+      'Captains offer two dollars a cord with half bunkers, and four dollars once they’re burning deck-planks!',
       'Dry white birch throws a bright quick flame; tamarack holds the coals through a headwind.'
      ],
      evening:['Flag comes down when the last tug whistle fades past Manitou Islands.'],
@@ -3587,7 +3587,7 @@ const camps=[
     lines:{
      hello:[
       'Two cords before noon, one more before supper, and never a blister left on my palms!',
-      'You hear a tug blow two long and one short? That means she’s hungry for fuel and steering straight into our cove.',
+      'Hear a tug blow two long and one short? Means she’s hungry for fuel and steering straight into our cove.',
       'Birch splits clean as butter if you hit the frost-crack right down the heart.'
      ],
      again:[
@@ -3668,12 +3668,12 @@ const camps=[
     trade:{sells:{spirit:32,tonic:28,grease:20},buys:{grain:18,sugar:24,wood:16}},
     lines:{
      hello:[
-      'Good morning, officer! Or traveller, whichever you happen to be. Nothing brewing here save pure cedar-oil hoof liniment.',
+      'Morning, officer! Or traveller, whichever you be. Nothing brewing here save pure cedar-oil hoof liniment.',
       'Why does horse liniment smell like sweet corn and rye? Why, a proud draught horse appreciates bouquet, friend!',
       'Keep your pipe three paces back from the drip spout unless you want your eyebrows trimmed for free.'
      ],
      again:[
-      'Excise man came snooping up the creek last April. We rubbed a spoonful on his mare’s pastern and sent him home praising our ointment.',
+      'Excise man came snooping last April. We rubbed a drop on his mare’s hoof and sent him home singing praises.',
       'Bring me clean dry grain or dark sugar and I’ll trade you the finest tonic on the north shore.'
      ],
      evening:['We burn only dry dead cedar under the kettle. Makes no black smoke for busybodies on the road to spy.'],
@@ -3698,7 +3698,7 @@ const camps=[
     lines:{
      hello:[
       'If you’re from the revenue office, show your warrant. If you’re buying liniment, show your silver.',
-      'I dare any magistrate in Ontario to drink two fingers of this batch and still claim his horse doesn’t trot straighter.',
+      'I dare any Ontario magistrate to drink two fingers of this batch and say his horse won’t trot straighter.',
       'Clean oak staves and cold spring water, that’s the whole secret. No swamp-water rotgut leaves my shed.'
      ],
      again:[
@@ -3840,8 +3840,8 @@ const camps=[
       'Picked up a limping young runaway from McIvor Homestead this morning. Boy’s ankle looks like a boiled turnip.'
      ],
      again:[
-      'Good pasture strip right beside this bend, and clean water in the ditch. Cattle gain half a stone just resting.',
-      'If you’re passing Morag McIvor’s yard west of here, tell her we’re keeping her grandson fed till someone fetches him.'
+      'Good grass by this bend and clean ditch water. The cattle put on half a stone just resting.',
+      'Passing Morag McIvor’s yard west of here? Tell her we’re keeping her grandson fed till she sends for him.'
      ],
      evening:['Cattle settle down once the crows roost. Dog keeps watch better than two hired men.'],
      rain:['Droving in mud is slow misery. Better to wait an hour under canvas than lame a good steer.'],
@@ -3865,11 +3865,11 @@ const camps=[
     lines:{
      hello:[
       'Never seen a lad clear four rails so gracefully and land so badly as young Callum over there.',
-      'Salt-Rook Road looks quiet till a black bear wanders out of the alders and scatters your steers into three counties.',
+      'Salt-Rook Road looks quiet till a black bear steps from the alders and scatters your steers three ways.',
       'My mare’s got more sense than half the town folk in North Bay, and twice the manners.'
      ],
      again:[
-      'Callum begged to ride my packhorse east to the railway grade. Told him my horse carries salt pork, not runaway grandsons.',
+      'Callum begged to ride my packhorse to the rail grade. Told him she carries salt pork, not runaways.',
       'Moonshine Hollow lies just north in the cedars if your horse ever needs, ah, hoof liniment.'
      ],
      evening:['Tighten the hobbles, throw birch on the coals, and listen to the wolves complain two ridges away.'],
@@ -3894,7 +3894,7 @@ const camps=[
     lines:{
      hello:[
       'Pour yourself a tin of coffee if you’ve got a clean cup, and mind you don’t wake the lame boy.',
-      'Wrapped Callum’s swollen ankle in cold creek cloth twice already. Stubborn lad still pretends he can walk ten miles.',
+      'Wrapped Callum’s swollen ankle in cold cloth twice already. Stubborn lad still swears he can walk ten miles.',
       'Three men and four head of cattle to keep in order, and somehow the cattle give me less lip.'
      ],
      again:[

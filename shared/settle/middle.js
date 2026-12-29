@@ -206,11 +206,11 @@ export default [
     ],
     reward:{gold:15,wedge:1,peasoup:2},after:'Not a creak out of that culvert since you pinned it.',changes:{prop:'culvert-mended'}},
    {id:'cinder-switch.eastbound-ledger',giver:'mireille',title:'The Misrouted Payroll Pouch',kind:'delivery',
-    offer:'A sleepy caboose clerk tossed Rookhaven’s sealed payroll pouch onto my gravel by mistake. Carry it east past Section Fourteen across the region line to the eastbound drop on the Rookhaven road, then bring me back the tally receipt.',
-    ask:'Carry the payroll pouch east into Region D',
+    offer:'A sleepy caboose clerk tossed Rookhaven’s sealed payroll pouch onto my gravel by mistake. Carry it east across the region line to Reeve Hamish MacLeod at Claybank so the eastbound stage takes it on, then bring me back his tally receipt.',
+    ask:'Carry the payroll pouch east to Claybank',
     steps:[
-     {do:'reach',x:10400,z:-14264,r:24,log:'Delivered the sealed payroll pouch at the Rookhaven post road drop across the Region D line and pocketed the wax tally receipt.'},
-     {do:'ask',who:'cinder-switch.mireille',text:'Mireille breaks the receipt seal and laughs. "Rookhaven’s clerk just tapped THANK YOU three times in a row. Never seen him waste a word before."',log:'Returned the eastbound receipt to Mireille.'}
+     {do:'carry',parcel:'the sealed Rookhaven payroll pouch',to:'claybank.hamish',text:'Hamish checks the wax seal and slips it into his iron post box. "Glad someone with good boots caught this before Friday. Take my signed tally slip back to Mireille."',log:'Handed the sealed payroll pouch to Reeve Hamish MacLeod at Claybank in Region D.'},
+     {do:'ask',who:'cinder-switch.mireille',text:'Mireille breaks the receipt seal and laughs. "Rookhaven’s clerk just tapped THANK YOU three times in a row. Never seen him waste a word before."',log:'Returned Hamish’s receipt to Mireille.'}
     ],
     reward:{gold:20,ink:2,tonic:1},after:'Every pay packet accounted for, and Phipps didn’t even get to open a file.'}
   ]

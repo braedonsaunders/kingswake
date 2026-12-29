@@ -9,8 +9,9 @@ const {sin,cos,PI}=Math
 
 // Boom Narrows: the Crawling Pike, an amphibious alligator warping tug hauled
 // halfway up greased skids beside a timber boom-sorting gantry.
-export function crawlingPike({b,ground}){
- const m=b.at(14,ground(14,12),12,.15)
+export function crawlingPike({b,ground},pr){
+ const px=pr?.x??12,pz=pr?.z??10,pa=pr?.a??.15
+ const m=b.at(px,ground(px,pz),pz,pa)
  // Greased cedar skids sloping toward the water (+Z)
  for(const f of sides){
   m.beam('oak',0x5c4734,[f*1.35,.15,-5.2],[f*1.35,-.35,5.6],.28,.22)
@@ -52,7 +53,7 @@ export function crawlingPike({b,ground}){
  for(const f of sides)for(const z of [-2.9,.9])m.box('oak',0x5a412c,f*1.4,1.4,z,.13,2.2,.13)
  roofZ(m,[[1.65,3.5],[0,4.15]],-3.1,1.1,{seed:41,colours:[0x5a4c3f,0x4e4135,0x645547]})
  // Timber boom-sorting gantry spanning the cove mouth beside the jetty
- const g=b.at(-3,ground(-3,14),14,0)
+ const g=b.at(-3,ground(-3,12),12,0)
  for(const f of sides){
   log(g,[f*3.8,-.2,0],[f*3.4,5.4,0],.22,{tint:0x6d5640,sides:8})
   log(g,[f*4.5,-.2,-1.6],[f*3.4,4.8,0],.16,{tint:0x5d4a36,sides:7})
@@ -65,8 +66,9 @@ export function crawlingPike({b,ground}){
 
 // Granite Bench: a tall timber tripod derrick suspending a four-ton carved
 // granite arch keystone with a foundry bell hung right inside its opening.
-export function keystoneBell({b,ground}){
- const m=b.at(0,ground(0,18),18,0)
+export function keystoneBell({b,ground},pr){
+ const px=pr?.x??0,pz=pr?.z??14,pa=pr?.a??0
+ const m=b.at(px,ground(px,pz),pz,pa)
  // Dressed granite curb and workblocks scattered around the yard
  for(const [x,z,w,h,d,a] of [[-3.8,1.4,1.5,.7,.9,.2],[3.9,.8,1.6,.65,.85,-.35],[-2.6,-2.9,1.4,.55,.8,.15],[3.2,-2.6,1.2,.6,.75,-.2]]){
   const s=m.at(x,0,z,a);s.box('stone',granite,0,0,0,w,h,d,.85)
@@ -105,8 +107,9 @@ export function keystoneBell({b,ground}){
 
 // Chanter Reach: La Marie-Jeanne, a 40-ft York freight scow hoisted onto cedar
 // cribbing in the village green, roofed with cedar shakes as hall & post counter.
-export function marieJeanne({b,ground}){
- const m=b.at(0,ground(0,2),2,.08)
+export function marieJeanne({b,ground},pr){
+ const px=pr?.x??0,pz=pr?.z??2,pa=pr?.a??.08
+ const m=b.at(px,ground(px,pz),pz,pa)
  // Stacked cedar log cribbing holding the scow 0.9 m off the granite
  for(const z of [-4.2,-1.4,1.4,4.2]){
   for(const y of [.12,.42,.72]){
