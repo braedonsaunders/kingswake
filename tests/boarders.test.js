@@ -124,3 +124,32 @@ test('a loaded rifle stays equipped over the rail and hits a boarder on a moving
  assert.ok(heard.some(m=>m.kind==='report'&&m.id===p.id))
  assert.ok(o.hp<before)
 })
+
+test('after any boarding, one plain line reports hands lost and what became of the ship',()=>{
+ // 1. Repulsed boarding: explains hands lost, remaining foes, and that she is still afloat
+ const r=hooked('mackinaw');ready(r);r.act(r.p,'storm');step(r.w,2)
+ const foes=alive(r.w,r.e);foes[0].hp=0;step(r.w,2)
+ r.heard.length=0;r.p.hp=0;r.p.travel.safe=r.p.safe=0
+ r.w.marches.rescue(r.w.marches.active.get(r.p.id));step(r.w,2)
+ const repulse=r.heard.filter(m=>m.type==='chat'||m.text).map(m=>m.text||'').find(t=>/thrown back|rail/i.test(t))
+ assert.ok(repulse,'expected repulse summary line')
+ assert.match(repulse,/2 hands lost/i)
+ assert.match(repulse,/still afloat/i)
+ assert.equal(r.e.crew,r.e.men+(r.e.headless?0:1),'ship HUD hand count matches remaining deck hands')
+ // 2. Capturing an enemy-only hull (plover): explains hands lost and that she was stripped and scuttled
+ const t=hooked('swift');ready(t);t.act(t.p,'storm');t.p.god=true;step(t.w,2)
+ kill(t);t.heard.length=0
+ go(t,t.p,hullPlan('swift').colours);t.act(t.p,'colours')
+ const scuttled=t.heard.filter(m=>m.text).map(m=>m.text).find(x=>/Prize taken/i.test(x))
+ assert.ok(scuttled,'expected capture summary line')
+ assert.match(scuttled,/no hands lost/i)
+ assert.match(scuttled,/stripped and scuttled/i)
+ // 3. Capturing a keepable hull (brig): explains hands lost and that she was added to your ships
+ const k=hooked('brig');ready(k);k.act(k.p,'storm');k.p.god=true;step(k.w,2)
+ kill(k);k.heard.length=0
+ go(k,k.p,hullPlan('brig').colours);k.act(k.p,'colours')
+ const kept=k.heard.filter(m=>m.text).map(m=>m.text).find(x=>/Prize taken/i.test(x))
+ assert.ok(kept,'expected kept-hull capture summary line')
+ assert.match(kept,/no hands lost/i)
+ assert.match(kept,/added to your ships/i)
+})

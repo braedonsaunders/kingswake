@@ -103,13 +103,19 @@ function letGo(world,s,e,wait=0){
 function dismiss(world,e){const land=world.w.province;if(e&&land.enemies.some(o=>o.group===group(e)))land.enemies=land.enemies.filter(o=>o.group!==group(e))}
 // Beaten. They do not kill anybody: they pick you up and throw you back.
 export function thrownBack(world,p){
- const s=p.ship,e=preyOf(world,s);p.hp=55;p.safe=world.w.time+3
+ const s=p.ship,e=preyOf(world,s),had=s?s.crew:0;p.hp=55;p.safe=world.w.time+3
  if(s)s.crew=max(1,s.crew-2)
- if(e){const left=crewOf(world,e);e.men=max(1,left.filter(o=>o.kind!=='captain').length);e.headless=!left.some(o=>o.kind==='captain')}
- home(world,p,'thrown',{name:e?.name,left:e?e.men+(e.headless?0:1):0})
+ const lost=had-(s?s.crew:0)
+ let rem=0
+ if(e){const left=crewOf(world,e);e.men=max(1,left.filter(o=>o.kind!=='captain').length);e.headless=!left.some(o=>o.kind==='captain');rem=e.men+(e.headless?0:1);e.crew=max(1,min(e.crew,rem))}
+ home(world,p,'thrown',{name:e?.name,left:rem})
  const left=across(world,s).find(q=>q.down)
  if(left)tell(world,p,left.name+' is still down over there. Climb back over to help.','toll')
- if(e&&!across(world,s).length){letGo(world,s,e,9);tell(world,p,'They throw you back over the rail  ·  '+(e.men+(e.headless?0:1))+' of them left','toll')}
+ if(e&&!across(world,s).length){
+  letGo(world,s,e,9)
+  const handsNote=lost?lost+(lost===1?' hand lost':' hands lost')+' ('+s.crew+' left)':'no hands lost'
+  tell(world,p,'Thrown back from '+e.name+'  ·  '+handsNote+'  ·  '+rem+' left aboard her, still afloat (9 s to re-grapple)','toll')
+ }
 }
 // What was in the captain's chest, for whoever has her.
 export function open(world,s,e,p,brought=false){

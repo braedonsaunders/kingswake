@@ -359,12 +359,15 @@ function clash(world,s,choice){
   b.clear=true
   // They bring the chest along with the ship.
   if(!e.chest)openChest(world,s,e,null,true)
+  const lost=Math.max(0,b.sent-b.men)
   s.board=null
-  defeat(world,e,s,true)
+  defeat(world,e,s,true,false,lost)
  }else if(b.men<=Math.floor(b.sent*.25)){
   // Enough. Whoever is left comes home over the lines, and the lines go.
+  const lost=Math.max(0,b.sent-b.men)
   s.board=null;e.lock=0;e.anchor=false;s.hooks=world.w.time+9
-  msg(world,s,'Your hands are thrown back  ·  '+e.crew+' of them left aboard, and '+s.crew+' of you','toll')
+  const handsNote=lost?lost+(lost===1?' hand lost':' hands lost')+' ('+s.crew+' left)':'no hands lost'
+  msg(world,s,'Thrown back from '+e.name+'  ·  '+handsNote+'  ·  '+e.crew+' left aboard her, still afloat (9 s to re-grapple)','toll')
  }else{
   b.until=world.w.time+clashTime+1
   b.stance=(b.stance+1+Math.floor(world.w.time*3)%2)%3
@@ -622,7 +625,7 @@ function fire(world,s,bank,target,gunner,lower=false){
  s.sway-=side*(deck?.16:.92);s.heel+=side*(deck?.025:.085)
  s.speed-=Math.cos(aim.yaw-s.yaw)*(deck?.18:.5)
 }
-export function defeat(w,e,killer,prize=false,sailed=false){
+export function defeat(w,e,killer,prize=false,sailed=false,lost=0){
  if(e.dead)return
  e.dead=true;e.hp=0
  const f=w.w.fleet,pay=7+specs(e).guns*3
@@ -636,7 +639,8 @@ export function defeat(w,e,killer,prize=false,sailed=false){
    if(prize){
     const trader=e.hull==='trader'
     award(w,captain(w,killer),trader?{cloth:8,tools:3,food:4}:{wood:18,grain:10})
-    msg(w,killer,trader?'Cargo taken · 8 cloth, 3 tools and 4 rations':'Cargo taken · 18 timber and 10 grain','haul')
+    const handsNote=lost?lost+(lost===1?' hand lost':' hands lost'):'no hands lost'
+    msg(w,killer,(trader?'Cargo taken · 8 cloth, 3 tools and 4 rations':'Cargo taken · 18 timber and 10 grain')+'  ·  '+handsNote+'  ·  '+e.name+' left adrift','haul')
    }
   }
   return
@@ -651,7 +655,9 @@ export function defeat(w,e,killer,prize=false,sailed=false){
   splitPrize(w,killer,reward+(prize?3:0))
   let trophy=''
   if(prize){
+   const before=killer.crew
    killer.crew=Math.min(specs(killer).hands,killer.crew+3)
+   const joined=killer.crew-before
    const shot=stow(killer,Object.fromEntries(special.map(k=>[k,(e.mag?.[k]||0)+1])));if(shot)trophy='  ·  '+shot
    // An intact ship yields a working fitting. Repeated captures never
    // duplicate an owned part or charge again when it is installed.
@@ -663,7 +669,9 @@ export function defeat(w,e,killer,prize=false,sailed=false){
     trophy='  ·  '+item.name+trophy
     break
    }
-   if(!sailed)trophy+=prizeHull(w,w.active.get(killer.id),e)
+   const handsNote=(lost?lost+(lost===1?' hand lost':' hands lost'):'no hands lost')+(joined?', +'+joined+' joined ('+killer.crew+' aboard)':'')
+   const fate=sailed?'  ·  sailed off as your ship':prizeHull(w,w.active.get(killer.id),e)||'  ·  '+e.name+' stripped and scuttled'
+   trophy+='  ·  '+handsNote+fate
   }
   msg(w,killer,(prize?'Prize taken':'Ship sunk  ·  Close to salvage')+'  ·  +'+crowns(reward)+trophy,'success')
  }
