@@ -48,6 +48,9 @@ import {initKit,owns,supplies,title,holdTool} from '../shared/kit.js'
 import {supportsStilts} from '../shared/foundation.js'
 import {holdAt} from '../shared/holds.js'
 import {ports} from '../shared/harbors.js'
+import {role as portRole} from '../shared/market.js'
+import {buildingNeeds} from '../shared/checklists.js'
+import {survey as resourceSurvey} from './resourceChart.js'
 import {placeAt} from '../shared/gazetteer.js'
 import {icon} from './icons.js'
 import {Sound} from './audio.js'
@@ -155,6 +158,30 @@ function openBook(which,view){
  g.book.fetch().then(b=>{if(req===bookReq&&menuPage==='lakebook'&&g.mode!=='menu'&&g.mode!=='loading')b.open(which,view)},()=>{if(req===bookReq&&menuPage==='lakebook')resume()})
 }
 g.openBook=openBook
+g.goChecklist=function(act){
+ if(!act)return
+ if(act.op==='build'){if(g.mode==='dialog')resume();survey(true,act.kind);return}
+ if(act.op==='book'){if(g.mode==='survey')resume();g.town.book(act.hold,act.tab||'town',act.focus||0);return}
+ if(act.op==='map'){
+  if(act.buildId)g.shorePin=act.buildId
+  openBook(null,{focus:{x:act.x,z:act.z,key:act.key,name:act.name,kindName:act.kindName,zoom:act.zoom}})
+  return
+ }
+ if(act.op==='material'){
+  const me=g.walker||g.p?.ship||{x:0,z:0},far=q=>Math.hypot(q.x-me.x,q.z-me.z)
+  const rk=act.key==='stone'?'ore':act.key
+  const site=resourceSurvey.filter(q=>q.k===rk).sort((a,b)=>far(a)-far(b))[0]
+  if(site)return openBook('resources',{resourceKey:site.key})
+  if(act.key==='food'){
+   const port=ports.filter(t=>portRole(t.id,'food')==='makes').sort((a,b)=>far(a)-far(b))[0]
+   if(port)return openBook(null,{focus:{key:'h.'+port.id,x:port.x,z:port.z,name:port.name}})
+  }
+  if(act.key==='gold')return journal('Bounties')
+  return openBook('resources')
+ }
+ if(act.op==='mallet'){if(g.mode==='dialog')resume();select('hammer');return}
+ if(act.op==='journal')return journal(act.tab||'Settlement')
+}
 // The town you are making yourself: who lives there and what it is short of.
 g.night=makeNight(g,{send,after:()=>g.town.morning()})
 g.town=makeHoldBook(g,{modal,resume,note,send,mode,btn,stock,chart:()=>ocean?.chart,dialog:key=>menuPage=key})
@@ -642,10 +669,13 @@ function shoreLedger(){
  const v=w.province,at=b=>holdAt(v,b.x,b.z),far=q=>{const d=distance(q,walker);return d>=1000?(d/1000).toFixed(1)+' km':Math.round(d)+' m'},halls=jobs.filter(b=>b.kind==='cottage'&&b.done).length
  const card=b=>{
   const r=byBay.get(b.id)
+  const needs=!b.done?buildingNeeds(b,suppliesAt(w,p,b)):null
   const pin=btn(g.shorePin===b.id?'Unpin':'Locate','locate-'+b.id,'small')
+  const go=needs?btn(needs.action.label,'need-'+b.id,'small'):''
   const order=b.done?'':btn('Prioritize','priority-'+b.id,'small')
   const remove=mayBuild(v,p,b)?btn(b.done?'Dismantle':'Withdraw',(b.done?'salvage-':'cancel-')+b.id,'small'):''
-  return `<div class="card"><strong>${nameOf(b)} · ${b.done?'Complete':b.count+' / '+b.total}</strong><span class="desc">${far(b)}${r&&r.bays.length>1?' · '+r.bays.length+' bays':''}${b.posts?' · Trestles':''}${b.short&&!b.done?' · Needs '+goods[b.short]:''}</span><div class="row">${pin+order+remove}</div></div>`
+  const mats=needs?`<span class="desc jl-mats">${needs.summary}${needs.missingText?' · '+needs.missingText:''}</span>`:''
+  return `<div class="card"><strong>${nameOf(b)} · ${b.done?'Complete':b.count+' / '+b.total}</strong><span class="desc">${far(b)}${r&&r.bays.length>1?' · '+r.bays.length+' bays':''}${b.posts?' · Trestles':''}</span>${mats}<div class="row">${go+pin+order+remove}</div></div>`
  }
  const group=(name,note,rows,town='')=>{
   const open=rows.filter(b=>!b.done),done=rows.filter(b=>b.done),tally=new Map();for(const b of done){const n=nameOf(b);tally.set(n,(tally.get(n)||0)+1)}
@@ -678,19 +708,20 @@ function journal(which=tab){
 }
 const pack=()=>g.inventory.open(g.transport?.trunk())
 let lastPlan=null
-function survey(first=true){
+function survey(first=true,pickKind=null){
  const q=g.walker
  first=first&&!q.row&&!q.swim&&!g.swim
- g.survey={first,palette:false,x:q.x,z:q.z,zoom:33,kind:g.town.first(),r:0,trestle:false,rise:0,snap:true,bearing:-q.yaw,mx:innerWidth*.62,my:innerHeight*.5}
+ g.survey={first,palette:false,x:q.x,z:q.z,zoom:33,kind:pickKind||g.town.first(),r:0,trestle:false,rise:0,snap:true,bearing:-q.yaw,mx:innerWidth*.62,my:innerHeight*.5}
  // Harbours reserve the land around them. A freestanding deck can
  // still be laid where a founding fire is forbidden.
  const port=g.shore.nearest(q.x,q.z),nearPort=Math.hypot(port.landX-q.x,port.landZ-q.z)<(port.kind==='capital'?660:390)
- if(g.survey.kind==='camp'&&nearPort)g.survey.kind='deck'
+ if(!pickKind&&g.survey.kind==='camp'&&nearPort)g.survey.kind='deck'
  const hasTown=(g.w.province.holds||[]).some(h=>manages(h,g.p))
  const nearDeck=g.w.province.builds.some(b=>b.kind==='deck'&&Math.hypot(b.x-q.x,b.z-q.z)<=43)
  const foundFirst=!hasTown&&!g.town.near()&&!nearDeck&&g.survey.kind==='camp'
  mode('survey')
- if(foundFirst&&!lastPlan){renderPlans();if(first)lock()}
+ if(pickKind){lastPlan=pickKind==='camp'?null:{kind:pickKind};renderPlans();if(first)lock()}
+ else if(foundFirst&&!lastPlan){renderPlans();if(first)lock()}
  else if(lastPlan?.kind&&!(lastPlan.kind==='camp'&&(nearPort||g.town.near()))){g.survey.kind=lastPlan.kind;renderPlans();if(first)lock()}
  else if(first||lastPlan?.house){trigger('house');if(first)lock()}
  else renderPlans()
@@ -923,6 +954,8 @@ function trigger(k){
  else if(k==='site-map')ledger.open('map')
  else if(k==='ledger')ledger.open()
  else if(k==='realm')ocean.realm()
+ else if(k==='next-step')g.goChecklist?.(g.nextAction)
+ else if(k.startsWith('need-')){const b=g.w.province.builds.find(b=>b.id===+k.slice(5));if(b)g.goChecklist?.(buildingNeeds(b,suppliesAt(g.w,g.p,b)).action)}
  else if(k.startsWith('townbook-'))g.town.book(+k.slice(9))
  else if(k==='settings')options()
  else if(k==='guide'||k.startsWith('guide-'))guide(k.slice(6))
@@ -1171,6 +1204,7 @@ function press(k){
  if(k==='KeyC'){journal();return}
  if(k==='KeyN'){toShip();return}
  if(k==='KeyM')return openBook()
+ if(k==='KeyP'&&g.mode==='play'&&g.nextAction)return g.goChecklist(g.nextAction)
  if(k==='KeyG'){if(!g.town.book())ocean.realm();return}
  if(k==='Tab'&&g.mode==='play')return ledger.open()
  if(k==='KeyI'||k==='Tab'){pack();return}

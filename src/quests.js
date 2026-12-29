@@ -10,6 +10,7 @@ import {portFinds,diveBed} from '../shared/dives.js'
 import {distance} from '../shared/rules.js'
 import {armed} from '../shared/justice.js'
 import {icon} from './icons.js'
+import {firstLightAction} from '../shared/checklists.js'
 import {pad} from './pad.js'
 import {panorama} from './questsArt.js'
 
@@ -73,10 +74,13 @@ export function createQuests(g,api){
  function errands(){
   const out=[],w=g.w,p=g.p,r=w.realm||openRealmState(),a=p.realm||traveler(),b=state(),jt=g.jobs?.state?.().track||"",me=g.walker||p.ship,s=g.first?.step??p.first?.s
   const far=o=>o&&Number.isFinite(o.x)?Math.hypot(o.x-me.x,o.z-me.z):Infinity
-  if(s===0)out.push({id:'~lot',kind:'Encounter',tag:'West Reach',title:'A boat for a button',text:'Osric Grey is selling something on the pier. There are no other bidders.',on:!b.track&&!jt})
+  if(s===0){
+   const port=api.chart()?.ports?.find(p=>p.id==='west')
+   out.push({id:'~lot',kind:'Encounter',tag:'West Reach',title:'A boat for a button',text:'Osric Grey is selling something on the pier. There are no other bidders.',on:!b.track&&!jt,action:firstLightAction({step:0,osric:port})})
+  }
   if(s===1){
    const to=g.first.destination()
-   out.push({id:'~light',kind:'Survival',tag:to===empty?'Across Keith’s Bay':'By skiff',title:'First light',text:'Take the boat to a shore with nobody on it, light a fire, and see who comes. Any empty shore will do.',range:far(to),on:!b.track&&!jt,pin:to&&{...to}})
+   out.push({id:'~light',kind:'Survival',tag:to===empty?'Across Keith’s Bay':'By skiff',title:'First light',text:'Take the boat to a shore with nobody on it, light a fire, and see who comes. Any empty shore will do.',range:far(to),on:!b.track&&!jt,pin:to&&{...to},action:firstLightAction({step:1,destination:to})})
   }
   const full={...w,realm:r},one={...p,realm:a}
   for(const k of new Set(['wake','bale',...(r.moths?['moths']:[]),...Object.keys(r.tales),a.track])){
@@ -92,14 +96,15 @@ export function createQuests(g,api){
    const todo=g.town?.short(h)||[]
    const asks=(d.asks||[]).filter(o=>o.seen).length
    out.push({id:'~h'+h.id,kind:'Survival',tag:grades[h.grade]?.name||'Camp',title:h.name,text:todo.length?'To grow, it needs '+todo.map(o=>o.text.toLowerCase()+(o.of>1?' ('+o.n+' of '+o.of+')':'')).join(', ')+'.':grades[h.grade]?.line||'',
-    more:[d.folk.length+(d.folk.length===1?' person lives here.':' people live here.'),d.matter?'They have something to settle, and are waiting for you.':'',asks?asks+(asks===1?' of them has asked you for something.':' of them have asked you for something.'):''].filter(Boolean).join(' '),range:far(h),pin:{x:h.x,z:h.z,name:h.name}})
+    more:[d.folk.length+(d.folk.length===1?' person lives here.':' people live here.'),d.matter?'They have something to settle, and are waiting for you.':'',asks?asks+(asks===1?' of them has asked you for something.':' of them have asked you for something.'):''].filter(Boolean).join(' '),range:far(h),pin:{x:h.x,z:h.z,name:h.name},action:{op:'book',hold:h.id,tab:'town',label:'Open Town Book'}})
   }
   return out
  }
  function errandPage(o){
   const near=Number.isFinite(o.range)?o.range<60?'Here':metres(o.range)+' away':''
   const track=o.realm?btn('follow '+o.realm,pin()+(o.on?'Tracking':'Track'),'q-track',false,'aria-pressed="'+!!o.on+'"'):o.pin&&o.range>80?btn('pin',pin()+(g.lakePin?.name===o.pin.name?'Marked':'Mark on the chart'),'q-track',false,'aria-pressed="'+(g.lakePin?.name===o.pin.name)+'"'):''
-  return `<div class="q-hero q-plain">${icon(glyph[o.kind])}<div>${tag(o.tag)}<h3>${o.title}</h3></div></div><div class="q-body"><div class="q-goal"><div>${tag(near)}<h4>${o.text}</h4></div>${track}</div>${o.more?'<p>'+o.more+'</p>':''}</div>`
+  const go=o.action?btn('go',o.action.label,'q-alt'):''
+  return `<div class="q-hero q-plain">${icon(glyph[o.kind])}<div>${tag(o.tag)}<h3>${o.title}</h3></div></div><div class="q-body"><div class="q-goal"><div>${tag(near)}<h4>${o.text}</h4></div>${track}</div>${go}${o.more?'<p>'+o.more+'</p>':''}</div>`
  }
  function jobPage(row){
   const e=row.entry,J=g.jobs,jb=J.state(),k=J.kindInfo(e.job.kind),pay=J.bundleText(e.reward)
@@ -207,6 +212,10 @@ export function createQuests(g,api){
    api.send('realm',{op:'track',at:g.p.district,rev:g.w.realm?.rev,key:arg});g.lakePin=null;g.hunt='';g.shorePin=null;g.picked=true;api.note('Following  ·  '+(errands().find(o=>o.realm===arg)?.title||'the crown'));return
   }
   // What is put on the chart is what the corner of the screen is about from then on.
+  if(cmd==='go'){
+   const o=errands().find(o=>o.id===selected)
+   if(o?.action){g.goChecklist?.(o.action);return}
+  }
   if(cmd==='pin'){
    const o=errands().find(o=>o.id===selected);g.lakePin=g.lakePin?.name===o?.pin?.name?null:o?.pin||null
    if(g.lakePin){const b=state();if(b.track)api.send('quest',{id:b.track,op:'track',rev:b.rev});g.hunt='';g.shorePin=null;g.picked=false}

@@ -15,7 +15,9 @@ import {matter} from '../shared/conditions.js'
 import {lootOffer,lootModels} from './loot.js'
 import {trap,thrown} from '../shared/weapons.js'
 import {armedTool} from '../shared/arms.js'
-import {burden,pileDistance,carried,chestSize,nearby} from '../shared/goods.js'
+import {burden,pileDistance,carried,chestSize,nearby,suppliesAt} from '../shared/goods.js'
+import {buildingNeeds} from '../shared/checklists.js'
+import {owns} from '../shared/kit.js'
 import {pocketLine} from './pocket.js'
 import {shore as empty} from '../shared/firstLight.js'
 import {behind as hidden,walled} from './sightline.js'
@@ -620,13 +622,24 @@ export async function crossing(g,view,api){
   // Somebody you have asked after comes before anywhere you meant to go.
   const seek=!danger&&g.town.seeking(),chosen=g.first.step>0&&(g.hunt||g.shorePin||g.picked||g.quests.pinned()||g.jobs?.pinned?.()||g.lakePin&&g.lakePin.name!==empty.name)
   if(chosen&&g.lakePin?.name===empty.name)g.lakePin=null
+  const bSite=q.row?null:underMallet(v.builds,q)
+  let malletCard=null
+  if(bSite&&!danger){
+   const needs=buildingNeeds(bSite,suppliesAt(w,p,bSite))
+   const act=needs.shortKey?needs.action:p.tool!=='hammer'&&owns(p,'hammer')?{op:'mallet',label:'Take mallet'}:needs.action
+   malletCard={title:(bSite.block?'Foundation':plans[bSite.kind].name)+' · '+bSite.count+'/'+bSite.total,text:'<ol class="steps">'+needs.rows.map(r=>`<li class="${r.done?'done':r.short?'now':''}">${r.name} · ${r.paid}/${r.need}${r.short?`<small>Short ${r.short} ${r.word}</small>`:''}</li>`).join('')+'</ol>',target:bSite,action:act}
+  }
   const begin=(q.aboard||q.gang)&&g.first.guide()||g.boarders.guide()||g.steam.guide()||g.raids.guide()||!danger&&g.farms.guide()||!danger&&!seek&&!chosen&&g.first.guide(),pin=!begin&&!seek&&(site||v.builds.find(b=>b.id===g.shorePin)||(g.hunt&&hunt)||g.lakePin)
-  const clue=!pin&&!danger&&(g.jobs?.guide?.()||g.quests.guide()),home=seek||!pin&&!danger&&!g.quests.pinned?.()&&!g.jobs?.pinned?.()&&g.town.guide(),story=begin||home||clue,person=!!seek||!!clue?.person
+  const clue=!pin&&!danger&&(g.jobs?.guide?.()||g.quests.guide()),home=seek||!pin&&!danger&&!g.quests.pinned?.()&&!g.jobs?.pinned?.()&&g.town.guide(),story=malletCard||begin||home||clue,person=!!seek||!!clue?.person
+  const pinNeeds=pin&&pin.kind&&!pin.done?buildingNeeds(pin,suppliesAt(w,p,pin)):null
+  const nextAct=story?.action||pinNeeds?.action||(pin&&pin.x!=null?{op:'map',x:pin.x,z:pin.z,name:pin.name||(pin.kind?plans[pin.kind]?.name:'Marked spot'),buildId:pin.kind?pin.id:undefined,label:'Show on map'}:null)
+  g.nextAction=nextAct
+  const goBtn=nextAct?`<button type="button" class="q-go" data-do="next-step"><kbd>P</kbd> ${nextAct.label}</button>`:''
   const steps=q.swim&&town&&{...town.world(0,town.tip+4.3),y:0}
   const grip=(q.swim||q.wade>0||q.y<.55)&&!q.aboard&&!q.deck&&!q.row&&pierLanding(town,q,g.w.province,chart)
   const target=q.swim?(grip?null:steps):g.youngsters.goal()||(pin?pin.here?null:pin:story?story.target:goal[2])
   const coords=chart.lonlat(q.x,q.z)
-  write('quest',!story&&pin?.here?'<strong>'+pin.name+'</strong>Within a hundred metres of here. Watch the compass':story?'<strong>'+story.title+'</strong>'+story.text:pin?`<strong>${pin.name||(pin.kind==='deck'?buildName(v.builds,pin,plans,{ground:(x,z)=>chart.height(x,z),wet:(x,z)=>chart.height(x,z)<-.45}):plans[pin.kind].name)} · ${distance(q,pin)<2000?Math.round(distance(q,pin))+' m':(distance(q,pin)/1000).toFixed(1)+' km'}</strong>${pin===g.lakePin?'Pinned in your lake book · J':pin.port?(v.encounters?.[pin.id]?.cleared?pin.chest?'Search the strongroom':'Search the chest by the fire':v.encounters?.[pin.id]?.runner&&v.encounters[pin.id].hunt>g.w.time&&!v.encounters[pin.id].rang&&!v.encounters[pin.id].silent?'Stop the bell runner':pin.radius?pin.story:'Approach with a weapon'):point.name+' · C to change waypoint'}`:`<strong>${name}</strong>${goal[1]}`)
+  write('quest',(!story&&pin?.here?'<strong>'+pin.name+'</strong>Within a hundred metres of here. Watch the compass':story?'<strong>'+story.title+'</strong>'+story.text:pin?`<strong>${pin.name||(pin.kind==='deck'?buildName(v.builds,pin,plans,{ground:(x,z)=>chart.height(x,z),wet:(x,z)=>chart.height(x,z)<-.45}):plans[pin.kind].name)} · ${distance(q,pin)<2000?Math.round(distance(q,pin))+' m':(distance(q,pin)/1000).toFixed(1)+' km'}</strong>${pinNeeds?pinNeeds.summary+(pinNeeds.missingText?' · '+pinNeeds.missingText:''):pin===g.lakePin?'Pinned in your lake book · J':pin.port?(v.encounters?.[pin.id]?.cleared?pin.chest?'Search the strongroom':'Search the chest by the fire':v.encounters?.[pin.id]?.runner&&v.encounters[pin.id].hunt>g.w.time&&!v.encounters[pin.id].rang&&!v.encounters[pin.id].silent?'Stop the bell runner':pin.radius?pin.story:'Approach with a weapon'):point.name+' · C to change waypoint'}`:`<strong>${name}</strong>${goal[1]}`)+goBtn)
   const home_=g.holds.here()
   write('bar',beltSlots(p))
   write('goods',pocketLine(w,p)+(home_||g.players.length>1?`<span title="${home_?'Townspeople':'On the lake'}">${icon('people')}${home_?g.hearths[home_.id].folk.length:g.players.length}</span>`:''))

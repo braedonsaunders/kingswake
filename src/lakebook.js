@@ -252,7 +252,7 @@ export function makeLakebook(g,{modal,resume,note,chart}){
   canvas.frame={left:drawer?RAIL+DRAWER:RAIL,top:TOP,bottom:18,brief:drawer&&canvas.clientWidth<1400}
   tools.draw(canvas,{...s,x:me.x,z:me.z,yaw:me.yaw,route:g.navPaused?s.route:[]},g,false,chosen?.x!==undefined?{x:chosen.x,z:chosen.z,id:1}:null,null,peek||pad.on?null:hover)
   // How wide the paper is only shows once it has been drawn.
-  if(home){home=false;Object.assign(m,over(me,m.zoom))}
+  if(home){const to=typeof home==="object"?home:me;home=false;Object.assign(m,over(to,m.zoom))}
   card(canvas);prompts(canvas)
  }
  // The named thing under a point of the glass, if there is one.
@@ -374,6 +374,16 @@ export function makeLakebook(g,{modal,resume,note,chart}){
    tools.map.width=el('map').clientWidth;whole()
    // Give the controller the selected row on the very first paint.
    if(view?.resourceKey)pick(view.resourceKey)
+  }else if(view?.focus){
+   const f=view.focus
+   if(f.key){
+    tools.map.width=el('map').clientWidth;whole();pick(f.key,true)
+   }else if(Number.isFinite(f.x)&&Number.isFinite(f.z)){
+    chosen={...f,kindName:f.kindName||'Target'}
+    const zoom=Math.max(8,f.zoom||view?.zoom||m.zoom)
+    home=m.scale?false:chosen
+    Object.assign(m,over(chosen,zoom),{scale:(m.scale||0)/m.zoom*zoom})
+   }
   }
   // It opens where you are, every time, as close as it was last looked at.
   else{const zoom=Math.max(8,view?.zoom||m.zoom);home=!m.scale;Object.assign(m,over(self(),zoom),{scale:(m.scale||0)/m.zoom*zoom})}

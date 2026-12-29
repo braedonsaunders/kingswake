@@ -67,6 +67,11 @@
 .hb-staff,.hb-site,.hb-goal:not(:has(>i)){grid-template-columns:1fr auto}
 .hb-staff.ok>span{color:#f4efdf}
 .hb-site em{font:500 14px var(--small);font-style:normal;color:var(--gold);margin-left:4px}
+.hb-goal-end{display:flex;align-items:center;gap:6px;justify-content:flex-end}
+.hb-mats{display:flex;flex-wrap:wrap;gap:4px 8px;margin-top:2px}
+.hb-mat{margin-left:0!important;font:500 13px var(--small)!important;color:#dfd6be!important}
+.hb-mat.done{color:#9fd6a8!important}
+.hb-mat.short{color:#f0a16b!important}
 .hb-sure{display:flex;align-items:center;gap:6px;font:500 15px var(--small);color:#f0a16b}
 
 .hb-how{display:grid;grid-template-columns:24px 1fr;gap:12px;align-items:start;padding:6px 0;font:500 16.5px/1.3 var(--small);color:#f4efdf}

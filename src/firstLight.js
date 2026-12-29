@@ -2,6 +2,7 @@ import {inRoom,inEngine,shipLocal} from '../shared/cabins.js'
 import {atWheel} from '../shared/gangway.js'
 import {pad} from './pad.js'
 import {unsold,osricLine,waiting,shore,lotTalk,hail,done,whyNot,dryClearing,nearClearing,recommendedShore,emptyShore} from '../shared/firstLight.js'
+import {firstLightAction} from '../shared/checklists.js'
 // Walks somebody through the first quarter of an hour without ever stopping them
 // from doing something else: one line in the corner, one marker, one voice.
 const {hypot,round}=Math,span=d=>d<950?round(d/10)*10+' m':(d/1000).toFixed(1)+' km'
@@ -64,46 +65,51 @@ export function makeFirst(g,{converse,send,note,chart}){
     const dock=g.dock(),helm=dock?.helm
     const pos=shipLocal(g.p.ship,q)
     if(inRoom(g.p.ship,pos)||inEngine(g.p.ship,pos))return null
-    if(helm)return {title:g.p.ship.name,text:atWheel(dock,q)?'Cast off when you’re ready.':'Go up the steps to the wheel to cast off, or press '+(pad.on?'X':'E')+(dock.distant?' to row back to the pier.':' to go ashore.'),target:helm}
+    const to=s===1?destination():null
+    const act=s===1?firstLightAction({step:1,aboard:true,helm,destination:to}):null
+    if(helm)return {title:g.p.ship.name,text:atWheel(dock,q)?'Cast off when you’re ready.':'Go up the steps to the wheel to cast off, or press '+(pad.on?'X':'E')+(dock.distant?' to row back to the pier.':' to go ashore.'),target:helm,action:act}
    }
    if(!q||s===undefined||s>1)return null
    if(s===0){
-    if(!west()||q.row||q.swim)return {title:'A boat for a button',text:'Return to Osric Grey on the West Reach pier to finish the deal.'}
-    const o=spot();if(!o)return null
+    const port=chart()?.ports?.find(p=>p.id==='west'),o=spot()
+    const act=firstLightAction({step:0,west:west(),osric:o||port})
+    if(!west()||q.row||q.swim)return {title:'A boat for a button',text:'Return to Osric Grey on the West Reach pier to finish the deal.',action:act}
+    if(!o)return null
     if(g.opening?.quiet){called=1;return null}
     since??=g.clock
     if(!called&&g.clock-since>6&&hypot(o.x-q.x,o.z-q.z)>2.6){called=1;g.sound?.say?.(hail,{voice:'Osric Grey',at:{x:o.x,y:o.y+1.6,z:o.z},rank:3})}
-    return {title:'A boat for a button',text:page||g.p.first.page?'Osric Grey is waiting. Speak to him to finish the deal.':'Osric Grey is waving at you',target:o}
+    return {title:'A boat for a button',text:page||g.p.first.page?'Osric Grey is waiting. Speak to him to finish the deal.':'Osric Grey is waving at you',target:o,action:act}
    }
    const to=destination()
+   const mapAct=firstLightAction({step:1,west:west(),destination:to,clearing,shipSide:west()?g.shipSide?.():null})
    if(q.row){
     mark(to)
-    if(!to)return {title:'First light',text:'Any dry shore with nobody on it will do'}
+    if(!to)return {title:'First light',text:'Any dry shore with nobody on it will do',action:mapAct}
     const d=hypot(to.x-q.x,to.z-q.z)
-    return {title:'First light',text:d>45?'Empty dry shore '+span(d)+' off. Row over and light the fire':'Step ashore here, and press B to light the fire',target:{...to,y:chart().height(to.x,to.z)+1.5}}
+    return {title:'First light',text:d>45?'Empty dry shore '+span(d)+' off. Row over and light the fire':'Step ashore here, and press B to light the fire',target:{...to,y:chart().height(to.x,to.z)+1.5},action:mapAct}
    }
    mark(to)
-   if(q.swim)return {title:'First light',text:g.canBoard?.()?'Climb aboard '+g.p.ship.name+' or swim back to the pier.':west()?'Swim to the side of the pier and pull yourself up':'Swim for the shore'}
-   if(q.gang)return {title:'First light',text:'Walk up the plank and follow the steps to the wheel.',target:g.dock()?.helm}
+   if(q.swim)return {title:'First light',text:g.canBoard?.()?'Climb aboard '+g.p.ship.name+' or swim back to the pier.':west()?'Swim to the side of the pier and pull yourself up':'Swim for the shore',action:mapAct}
+   if(q.gang)return {title:'First light',text:'Walk up the plank and follow the steps to the wheel.',target:g.dock()?.helm,action:mapAct}
    if(west()){
     const sh=g.p.ship,side=sh.active||sh.port!=='west'?null:g.shipSide()
-    if(!side)return {title:'First light',text:sh.name+(sh.active?' is out on the water':sh.port==='west'?' lies off the end of the pier':' is lying at another town  ·  N')+'. The skiff at the pier will do'}
-    if(g.dock()?.distant)return {title:'First light',text:'Row out to '+sh.name+' from the end of the pier.',target:side}
-    return {title:'First light',text:sh.name+(g.moored()?' is waiting. Walk up the plank, or take the skiff to the empty shore.':' lies at the end of the pier'),target:side}
+    if(!side)return {title:'First light',text:sh.name+(sh.active?' is out on the water':sh.port==='west'?' lies off the end of the pier':' is lying at another town  ·  N')+'. The skiff at the pier will do',action:mapAct}
+    if(g.dock()?.distant)return {title:'First light',text:'Row out to '+sh.name+' from the end of the pier.',target:side,action:mapAct}
+    return {title:'First light',text:sh.name+(g.moored()?' is waiting. Walk up the plank, or take the skiff to the empty shore.':' lies at the end of the pier'),target:side,action:mapAct}
    }
    const t=g.townAt?.()
-   if(t)return {title:'First light',text:t.port.name+' has a fire already. Find a dry shore with nobody on it'}
+   if(t)return {title:'First light',text:t.port.name+' has a fire already. Find a dry shore with nobody on it',action:mapAct}
    if(g.clock-felt>.8){
     felt=g.clock
     const c=chart(),v=g.w.province
     reason=whyNot(c,v,q.x,q.z)
     clearing=reason?(nearClearing(c,v,q)||to):null
    }
-   if(!reason)return {title:'First light',text:'Dry ground with nobody on it. Press B and choose where the fire goes'}
+   if(!reason)return {title:'First light',text:'Dry ground with nobody on it. Press B and choose where the fire goes',action:firstLightAction({step:1,onDryGround:true})}
    const aim=clearing||to
-   if(!aim)return {title:'First light',text:reason+'. Find dry level ground and press B'}
+   if(!aim)return {title:'First light',text:reason+'. Find dry level ground and press B',action:firstLightAction({step:1})}
    const d=hypot(aim.x-q.x,aim.z-q.z)
-   return {title:'First light',text:reason+'. Nearest good clearing is '+span(d)+' away',target:{...aim,y:chart().height(aim.x,aim.z)+1.5}}
+   return {title:'First light',text:reason+'. Nearest good clearing is '+span(d)+' away',target:{...aim,y:chart().height(aim.x,aim.z)+1.5},action:firstLightAction({step:1,clearing:aim,destination:to})}
   },
   // And at the helm, where the log line says how far it still is.
   sea(s){

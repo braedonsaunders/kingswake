@@ -132,7 +132,7 @@ export function makeHoldBook(g,{modal,resume,note,send,mode,btn,stock,chart,dial
  const towns_=()=>(g.w.province.holds||[]).filter(q=>data(q.id)&&manages(q,g.p))
  // Away from all of them, the book opens at the nearest.
  const closest=()=>{const q=g.walker||g.p.ship;return towns_().reduce((a,b)=>hypot(a.x-q.x,a.z-q.z)<=hypot(b.x-q.x,b.z-q.z)?a:b).id}
- function book(id,page_){const h=hold(id??near()?.id??(id===undefined&&!g.p.district&&towns_().length?closest():undefined));if(!h)return false;open=h.id;page='book';last='';if(page_)tab=page_;pages.reset();pageIs('hold');mode('dialog');draw(true);return true}
+ function book(id,page_,who){const h=hold(id??near()?.id??(id===undefined&&!g.p.district&&towns_().length?closest():undefined));if(!h)return false;open=h.id;page='book';last='';if(page_)tab=page_;pages.reset();if(who)pages.focus(who);pageIs('hold');mode('dialog');draw(true);return true}
  function draw(force){
   if(page==='morning')return
   const h=hold(open),d=data(open);if(!h||!d)return resume()
@@ -252,18 +252,18 @@ g.sound?.play('founded',1)??0;g.sound?.play('bell-ship',.7)}
   const h=near();if(!h||!data(h.id))return null
   const caller=g.callers.pin(h);if(caller)return {name:h.name,target:caller,title:caller.name,text:caller.text}
   const it=data(h.id).kids?.find(q=>q.tag?.by===g.p.id);if(it){const f=g.holds.live.get(h.id)?.folk.get(it.id);return {name:h.name,target:f?.seen?{x:f.x,z:f.z,y:f.y+1.5}:null,title:'Tag',text:'Catch '+firstOf(it)}}
-  const t=state(h),d=data(h.id),s=townSteps(h,d,t)
+  const t=state(h),d=data(h.id),s=townSteps(h,d,t,suppliesAt(g.w,g.p,h))
   let text=''
   if(d.folk.length&&h.stock.food<1)text='Nobody has anything to eat'
   else if(d.matter)text='Something to settle  ·  <kbd>G</kbd>'
   else{const o=(d.asks||[]).find(o=>o.seen)||(floor(g.clock/14)%2?d.asks?.[floor(g.clock/28)%d.asks.length]:null),q=o&&d.folk.find(q=>q.id===o.q);if(q)text=firstOf(q)+': '+(o.seen?o.k==='tale'?'tell it at the fire tonight':'they are waiting to hear':o.hint)}
   const ship=d.boat&&!d.boat.ok&&g.holds.live.get(h.id)?.boat
   const boat=ship&&ship.x!==undefined?{x:ship.x,z:ship.z,y:7.6}:null
-  if(!s)return {name:h.name,target:boat,title:h.name+' · '+grades[h.grade].name,text:text||grades[h.grade].line}
+  if(!s)return {name:h.name,target:boat,title:h.name+' · '+grades[h.grade].name,text:text||grades[h.grade].line,action:{op:'book',hold:h.id,tab:'town',label:'Open Town Book'}}
   // One more thing ticked off is worth a small sound.
   const key=h.id+'/'+h.grade+'/';if(ticks.key===key&&s.left<ticks.left)g.sound?.play('page',.55);ticks={key,left:s.left}
   const f=s.at&&(s.at.kind?s.at:g.holds.live.get(h.id)?.folk.get(s.at.id)),at=f&&f.x!==undefined?{x:f.x,z:f.z,y:(f.y||0)+(s.at.kind?1.4:1.9)}:null
-  return {name:h.name,target:boat||at,title:s.title,text:stepsHTML(s,text)}
+  return {name:h.name,target:boat||at,title:s.title,text:stepsHTML(s,text),action:s.action}
  }
 
  // ---- Turning in -----------------------------------------------------------
