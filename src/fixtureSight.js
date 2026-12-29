@@ -22,6 +22,7 @@ export function seesPiece(q,f,y){
 }
 export function seesBed(q,b){
  if(b.things)return b.things.some(f=>sleepable(f)&&Math.abs(q.y-f.y)<1&&seesPiece(q,f,f.y))
+ if(b.kind==='cottage'&&b.furniture)return b.furniture.some(f=>sleepable(f)&&seesPiece(q,f,b.y))
  const plan=fittings[b.kind]
  if(!plan||Math.abs(q.y-b.y)>1)return false
  return [plan.bed,plan.bunk].some(piece=>{

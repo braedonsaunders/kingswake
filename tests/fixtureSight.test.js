@@ -18,3 +18,9 @@ test('a nearby panel door is silent behind the player',()=>{
  assert.ok(nearestDoor([b],q,seesDoor))
  assert.equal(nearestDoor([b],{...q,yaw:Math.PI},seesDoor),undefined)
 })
+test('a refurnished cottage loses its original bed',()=>{
+ const b={kind:'cottage',x:.9,z:0,r:0,y:3,furniture:[]},q={x:0,y:3,z:0,yaw:0,pitch:-.72}
+ assert.ok(!seesBed(q,b))
+ b.furniture.push({kind:'cot',x:0,z:-1.5,r:0})
+ assert.ok(seesBed(q,b))
+})
