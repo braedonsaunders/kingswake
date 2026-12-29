@@ -407,7 +407,7 @@ export class Sound{
   // A cry never writes over somebody who is telling something.
   if(this.captioned&&this.captioned!==item&&this.captioned.rank>item.rank)return
   clearTimeout(this.subTimer);this.captioned=item
-  const name=title(c.who)&&(item.by||title(c.who)),rows=captions(c.text,c.seconds),started=performance.now()
+  const name=item.by||title(c.who),rows=captions(c.text,c.seconds),started=performance.now()
   const show=i=>{
    if(this.captioned!==item)return
    sub.textContent=(name&&!rows[0].text.startsWith(name)?name+': ':'')+rows[i].text;sub.hidden=this.options.subtitles===false
