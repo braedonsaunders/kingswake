@@ -159,7 +159,7 @@ const gloves = {
 // Where the forearm enters each glove, in that glove's own frame.
 export const heels = { grip: V(.02, -.8, .27), open: V(.13, -.03, .62), swim: V(.13, -.03, .62), hook: V(.52, -.25, 1.02) };
 function glove(pose) {
-  const g = new THREE.Group(), [name, scale, at, yaw] = gloves[pose], m = single(name, { close: true });
+  const g = new THREE.Group(), [name, scale, at, yaw] = gloves[pose], m = single(name, { close: true, own: 'hide' });
   m.scale.setScalar(scale);
   m.position.set(...at);
   g.add(m);

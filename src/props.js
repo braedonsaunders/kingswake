@@ -87,6 +87,36 @@ const sleeved=()=>{
  return worn
 }
 
+// One's own gloves are what one looks at all day. Buckskin that has been wet and
+// dried a good many times: pale where it rubs, dark in the creases, no shine.
+let gloved
+const buckskin=()=>{
+ if(gloved)return gloved
+ gloved=new T.MeshStandardMaterial({name:'Own gloves',metalness:1})
+ gloved.onBeforeCompile=shader=>{
+  material.onBeforeCompile(shader)
+  shader.vertexShader='varying vec3 vHide;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvHide=position*100.;')
+  shader.fragmentShader=`varying vec3 vHide;
+   float hideAt(vec3 p){p=fract(p*vec3(.1031,.1030,.0973));p+=dot(p,p.yxz+33.33);return fract((p.x+p.y)*p.z);}
+   float hide(vec3 p){vec3 i=floor(p),f=p-i;f*=f*(3.-2.*f);vec2 o=vec2(0.,1.);
+    return mix(mix(mix(hideAt(i),hideAt(i+o.yxx),f.x),mix(hideAt(i+o.xyx),hideAt(i+o.yyx),f.x),f.y),mix(mix(hideAt(i+o.xxy),hideAt(i+o.yxy),f.x),mix(hideAt(i+o.xyy),hideAt(i+o.yyy),f.x),f.y),f.z);}
+   float grainOf(vec3 p){return hide(p*9.)*.5+hide(p*23.)*.5;}
+`+shader.fragmentShader
+   .replace('diffuseColor.rgb*=goods.rgb;',`
+    float l=dot(goods.rgb,vec3(.2126,.7152,.0722)),worn=hide(vHide*.55)*.6+hide(vHide*1.7)*.4,grain=grainOf(vHide);
+    vec3 skin=mix(vec3(.13,.058,.024),vec3(.43,.255,.125),smoothstep(.01,.12,l+.05*(worn-.5)));
+    diffuseColor.rgb*=skin*(.82+.24*grain)*(.8+.42*worn);`)
+   .replace('#include <roughnessmap_fragment>','float roughnessFactor=.82-.14*grain;')
+   .replace('#include <metalnessmap_fragment>','float metalnessFactor=0.;')
+   .replace('#include <lights_physical_fragment>',`
+    {vec3 q0=dFdx(-vViewPosition),q1=dFdy(-vViewPosition);float h0=dFdx(grain),h1=dFdy(grain);vec3 R1=cross(q1,normal),R2=cross(normal,q0);float det=dot(q0,R1);
+     normal=normalize(abs(det)*normal-sign(det)*(h0*R1+h1*R2)*.0007);}
+    #include <lights_physical_fragment>`)
+ }
+ gloved.customProgramCacheKey=()=>'own gloves'
+ return gloved
+}
+
 // Read by every batch, written by whichever camera drew the picture last.
 const eye=new T.Vector3(),local=new T.Vector3(),inverse=new T.Matrix4(),clip=new T.Matrix4()
 const frustum=new T.Frustum(),sphere=new T.Sphere(),corner=new T.Vector3(),half=new T.Vector3()
@@ -237,7 +267,7 @@ export function single(name,{close=false,lit=false,above=null,own=false}={}){
    g.userData.shared=true
    cuts.set(key,g)
   }
-  const m=new T.Mesh(g,lit?inHand():own?sleeved():material)
+  const m=new T.Mesh(g,lit?inHand():own==='hide'?buckskin():own?sleeved():material)
   m.castShadow=m.receiveShadow=true
   root.add(m)
  }
