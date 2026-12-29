@@ -5,6 +5,7 @@ import {cargoKeys} from '../shared/goods.js'
 import {tools} from '../shared/rules.js'
 import {supplies} from '../shared/kit.js'
 import {armourKeys} from '../shared/armour.js'
+import {guns} from '../shared/arms.js'
 const dir=process.env.OUT||'public/art/gear'
 mkdirSync(dir,{recursive:true})
 const browser=await chromium.launch({channel:'chrome',headless:true,args:['--ignore-gpu-blocklist']})
@@ -12,26 +13,27 @@ try{
  const page=await browser.newPage()
  await page.route('**/blank*',r=>r.fulfill({contentType:'text/html',body:'<body></body>'}))
  await page.goto((process.env.URL||'http://127.0.0.1:4181/')+'blank')
- const items=await page.evaluate(async keys=>{
+ const items=await page.evaluate(async ([keys,size,guns])=>{
   const {viewport}=await import('/src/viewport.js'),{renderer}=viewport({options:{quality:'medium'},p:{},clean:true})
   const {loadProps}=await import('/src/props.js'),{loadSurfaces}=await import('/src/surfaces.js'),{loadPlants}=await import('/src/foliage.js')
   const {dressFigures}=await import('/src/figures.js');dressFigures(renderer)
   await Promise.all([loadProps(renderer),loadSurfaces(renderer),loadPlants(renderer)])
+  const {dressGuns}=await import('/src/firearms.js');await dressGuns(renderer,guns)
   const {turntable}=await import('/src/pack.js')
   const stage=turntable(),output={},c=document.createElement('canvas'),g=c.getContext('2d')
-  c.width=c.height=192
+  c.width=c.height=size
   // Once over to call for every picture, then again when they have come.
   for(const pass of [0,1]){if(pass)await new Promise(r=>setTimeout(r,7000));for(const kind of keys){
    const canvas=stage.attach(document.body,kind==='steel'?'sword':kind==='oak'?'axe':kind,{steel:kind==='steel',axe:kind==='oak'},{look:{sex:'m'}})
    stage.render(.28)
-   g.clearRect(0,0,192,192)
+   g.clearRect(0,0,size,size)
    g.imageSmoothingQuality='high'
    g.filter='brightness(1.12) saturate(1.08)'
-   g.drawImage(canvas,0,0,192,192)
+   g.drawImage(canvas,0,0,size,size)
    output[kind]=c.toDataURL('image/webp',.95).split(',')[1]
    canvas.remove()
   }}
   return output
- },process.env.ONLY?.split(',')||[...tools,...Object.keys(supplies),...cargoKeys,'glass','bayonet','gold','fed','rest','both','edge','steel','oak',...armourKeys,'peg','bar','leather','spirit','ink'])
+ },[process.env.ONLY?.split(',')||[...tools,...Object.keys(supplies),...cargoKeys,'glass','bayonet','gold','fed','rest','both','edge','steel','oak',...armourKeys,'peg','bar','leather','spirit','ink'],+process.env.SIZE||192,Object.keys(guns)])
  for(const [key,data] of Object.entries(items))writeFileSync(dir+'/'+key+'.webp',Buffer.from(data,'base64'))
 }finally{await browser.close()}

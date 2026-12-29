@@ -14,7 +14,7 @@ import './pack.css'
 const laid={gold:.68,rest:.34,fed:.14,glass:.08,maple:.42,garnet:.4,soapstone:.4,nickel:.42,nsteel:.5,moosehide:.6,bearskin:.62,surgeon:.95,salve:.3,gum:.6,poultice:.62,grease:.3,willowtea:.3,bar:.55,leather:.5,ink:.25,gunparts:.76,stew:.55,food:.62,sugar:.62,furs:.9,fish:.95,cloth:.4,tools:1.1,wood:.32,stone:.36,ore:.42,grain:.3}
 // Things put together from the prop library are framed by hand: every prop shares
 // one buffer, so its box says nothing about its size. [scale, x, y]
-const framed={gunparts:[1.39,0,.01],fish:[1.62,0,.02],food:[1.38,0,.3],furs:[1.25,0,.3],grain:[1.38,-.05,.37],tools:[2.6,0,0]}
+const framed={bayonet:[4.2,-.72,0],gunparts:[1.39,0,.01],fish:[1.62,0,.02],food:[1.38,0,.3],furs:[1.25,0,.3],grain:[1.38,-.05,.37],tools:[2.6,0,0]}
 export function turntable(){
  const {canvas,scene,paint}=easel(),camera=new T.OrthographicCamera(-1.07,1.07,1.03,-1.03,.05,20)
  camera.position.set(0,0,6)

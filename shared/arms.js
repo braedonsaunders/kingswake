@@ -1,13 +1,37 @@
 import {melee,isThrown} from './weapons.js'
-// A charge is one round in the pack. Damage and timing are in game units.
+// The guns of the lake, about 1850 to 1880. holds: rounds it takes. reload: seconds
+// to fill it, or with each, seconds for every single round. delay: seconds between
+// two shots. wide and true: how far a shot strays from the mark, in radians, from the
+// hip and down the sights. fall: how much of the damage is lost at the full range.
+// rest is what somebody else needs between shots; they are not in such a hurry.
 export const guns={
- pistol:{name:'Flintlock pistol',range:25,damage:57,spread:.055,reload:2.8,pellets:1,sound:'pistol-fire',desc:'A quick sidearm. Fire once, then draw your sword.'},
- musket:{name:'Infantry musket',range:46,damage:84,spread:.041,reload:4.6,pellets:1,sound:'musket-fire',desc:'A hard opening shot. Fit a bayonet for close quarters.'},
- scatter:{name:'Blunderbuss',range:14,damage:15,spread:.18,reload:4.1,pellets:7,sound:'scatter-fire',desc:'Seven pellets from one charge. Best up close.'},
- rifle:{name:'Hunting rifle',range:78,damage:96,spread:.012,reload:5.8,pellets:1,sound:'rifle-fire',desc:'A long sight and a narrow spread. The slowest to reload.'}
+ musket:{name:'Flintlock musket',holds:1,range:55,damage:88,wide:.042,true:.009,fall:.3,reload:2.4,delay:.35,rest:4.6,pellets:1,sound:'musket-fire',desc:'Cheap, and it hits hard. Fit a bayonet for close quarters.'},
+ pistol:{name:'Cap revolver',holds:6,range:32,damage:31,wide:.036,true:.010,fall:.4,reload:2.2,delay:.34,rest:2.8,pellets:1,sound:'pistol-fire',desc:'Six quick shots at the hip. Reloading swaps the whole cylinder.'},
+ scatter:{name:'Double shotgun',holds:2,range:20,damage:14,wide:.078,true:.056,fall:.62,reload:1.9,delay:.26,rest:4.1,pellets:9,sound:'scatter-fire',desc:'Two barrels of buckshot. Nothing hits harder close up.'},
+ repeater:{name:'Lever rifle',holds:10,range:70,damage:42,wide:.04,true:.0055,fall:.34,reload:.36,each:true,delay:.56,rest:3.2,pellets:1,sound:'repeater-fire',desc:'Ten rounds, loaded one at a time. You can fire at any moment while you load.'},
+ rifle:{name:'Long-range rifle',holds:1,range:150,damage:128,wide:.05,true:.0011,fall:.16,reload:1.7,delay:.35,rest:5.8,pellets:1,sound:'rifle-fire',scope:true,desc:'One shot through a telescope. For deer, and for people a long way off.'}
 }
 export const isGun=k=>typeof k==='string'&&Object.hasOwn(guns,k)
 export const gunGoods={powder:'Powder',shot:'Shot',gunparts:'Gun parts'}
 export const armedTool=k=>melee(k)||isThrown(k)||k==='bow'||isGun(k)
 export const bayonet=p=>p.tool==='musket'&&p.gear?.bayonet
-export const loadStages=[[0,'paper-charge','Opening charge'],[.2,'powder-pour','Loading'],[.51,'rod-seat','Seating shot'],[.86,'lock-cock','Cocking']]
+
+// Rounds in the gun. Older saves only know loaded or not: that counts as full.
+export const rounds=(p,k=p.tool)=>{const g=isGun(k)&&guns[k],n=p.loaded?.[k];return !g?0:n===true?g.holds:Math.min(g.holds,Math.max(0,Math.floor(+n)||0))}
+export const spare=p=>Math.min(p.goods?.powder||0,p.goods?.shot||0)
+// Opening the gate and closing it again, for a gun that is fed round by round.
+export const opening=.28
+export const loadTime=(k,first=true)=>guns[k].reload+(guns[k].each&&first?opening:0)
+export const loadText=k=>guns[k].each?guns[k].reload+' s for each round':guns[k].reload+' s to reload'
+
+// The same seed gives the same shot to whoever fired it, to the server that
+// counts it and to everybody who sees the dust fly.
+const hash=n=>{n=Math.imul(n^n>>>15,2246822519);n=Math.imul(n^n>>>13,3266489917);return ((n^n>>>16)>>>0)/4294967296}
+export function pellets(k,seed,{steady=false,skill=false}={}){
+ const g=guns[k],stray=(steady?g.true:g.wide)*(skill?.6:1),turn=hash(seed|0)*Math.PI*2
+ return Array.from({length:g.pellets},(_,i)=>{
+  // Buckshot lies round its middle in rings, so that no two shots leave the same hole.
+  const a=turn+i*2.39996+hash(seed*31+i)*.7,r=stray*(g.pellets>1?Math.sqrt((i+.25)/g.pellets)*(.8+.35*hash(seed*17+i)):Math.sqrt(hash(seed*7+3)))
+  return [Math.sin(a)*r,Math.cos(a)*r]
+ })
+}

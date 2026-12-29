@@ -1,8 +1,11 @@
 import * as T from 'three'
+import {firearm} from './firearms.js'
 
 // The pack turntable and the workshop share the same objects and lighting.
 export function smallGoods(k){
- if(!['glass','bayonet','gold','fed','rest','both','edge'].includes(k))return
+ // The bayonet is the very one that goes on the musket.
+ if(k==='bayonet'){const m=firearm('musket'),o=new T.Group(),b=m.parts.blade;b.visible=true;b.position.set(0,0,0);b.rotation.y=-Math.PI/2;o.add(b);return o}
+ if(!['glass','gold','fed','rest','both','edge'].includes(k))return
  const group=new T.Group(),brass=0xe39d3a,steel=0x9fb2bc,oak=0x603424
  const put=(geo,color,x,y,z,metalness=.1)=>{
   const o=new T.Mesh(geo,new T.MeshStandardMaterial({color,metalness,roughness:.39}))
@@ -34,24 +37,18 @@ export function smallGoods(k){
   for(const x of [.06,.13])cloth(x,.36,0,.022,.295,.553,0xe4b575)
   group.rotation.y=.48
  }else{
-  function blade(x,angle,socket){
+  function blade(x,angle){
    const start=group.children.length
    put(new T.CylinderGeometry(.064,.115,1.14,4),steel,x,.49,0,.36)
    put(new T.ConeGeometry(.064,.29,4),steel,x,1.205,0,.32)
-   if(socket){
-    cyl(0x596576,x+.14,-.27,0,.109,.44)
-    for(const y of [-.45,-.17])cyl(brass,x+.14,y,0,.118,.036)
-    cyl(steel,x+.07,-.08,0,.118,.09).scale.x=1.4
-   }else{
-    cyl(brass,x,-.08,0,.083,.49).rotation.z=1.57
-    cyl(oak,x,-.3,0,.064,.38)
-    for(let i=0;i<6;i++)cyl(i===5?brass:0x311f1b,x,-.15-i*.068,0,.071,.018)
-    cyl(brass,x,-.54,0,.08,.09)
-   }
+   cyl(brass,x,-.08,0,.083,.49).rotation.z=1.57
+   cyl(oak,x,-.3,0,.064,.38)
+   for(let i=0;i<6;i++)cyl(i===5?brass:0x311f1b,x,-.15-i*.068,0,.071,.018)
+   cyl(brass,x,-.54,0,.08,.09)
    for(const o of group.children.slice(start)){o.rotation.z+=angle;o.position.applyAxisAngle(new T.Vector3(0,0,1),angle)}
   }
-  blade(0,k==='both'?-.46:0,k==='bayonet')
-  if(k==='both')blade(-.06,.5,false)
+  blade(0,k==='both'?-.46:0)
+  if(k==='both')blade(-.06,.5)
   if(k==='edge')put(new T.BoxGeometry(.27,.64,.21),0x727267,.29,.18,.22).rotation.z=.26
  }
  return group

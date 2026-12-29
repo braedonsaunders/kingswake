@@ -1,5 +1,5 @@
 import {starter} from './equipment.js'
-import {guns,isGun} from './arms.js'
+import {guns,isGun,loadText} from './arms.js'
 import {suppliesAt} from './stores.js'
 import {tools,names,built,afford} from './rules.js'
 import {supplies as meals} from './meals.js'
@@ -15,7 +15,7 @@ export const supplies={
 }
 export const toolUse={
  ...Object.fromEntries(Object.entries({...arms,...thrown}).map(([k,o])=>[k,o.use])),
- ...Object.fromEntries(Object.entries(guns).map(([k,g])=>[k,['Fighting',g.desc+' '+g.range+' m range. '+g.reload+' s reload. Uses one powder and one shot.']])),
+ ...Object.fromEntries(Object.entries(guns).map(([k,g])=>[k,['Fighting',g.desc+' '+(g.holds>1?'Holds '+g.holds+' rounds. ':'')+g.range+' m range, '+loadText(k)+'. Each round uses one powder and one shot.']])),
  axe:['Logging','Set the fall with your final stroke. Wait for the trunk to settle, then split it for timber.'],
  pick:['Mining','Break ironstone to stock your crew with stone and iron. Wedges speed the work.'],
  shovel:['Mining','Cut into a slope. Right click or hold Z to raise the ground or dam a channel for one stone per load.'],

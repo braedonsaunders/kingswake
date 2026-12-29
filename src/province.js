@@ -60,6 +60,7 @@ import {dimPlans} from './foundation.js'
 import {makeTraffic} from './traffic.js'
 import {makeEchoes} from './echoes.js'
 import {posture,placed} from './posture.js'
+import {dressGuns} from './firearms.js'
 import {makeOwnBody} from './ownBody.js'
 import {dressed,same,eldest,ship as shipCompany} from './dress.js'
 
@@ -72,7 +73,9 @@ export async function province(renderer,chart,g,api){
  detail(quality)
  dressFigures(renderer)
  await loadProps(renderer)
- await loadPlants(renderer)
+ // The guns somebody owns are brought before the first step ashore, the rest in quiet moments.
+ const carried=dressGuns(renderer,Object.keys(g.p?.gear||{}).filter(k=>g.p.gear[k]))
+ await Promise.all([loadPlants(renderer),carried])
  g.scene=scene
  const sea=highSeas(scene,chart,quality,renderer),coast=coasts(scene,chart,quality)
  const inland=stillWater(scene,chart,sea.uniforms,quality),rapids=whitewater(scene,chart,quality,sea.uniforms)

@@ -23,6 +23,7 @@ try{
  await snap('hit')
  const result=await page.evaluate(()=>{const {w,p}=window.kw;return {sea:w.province.damageAtSea,level:p.justice?.level,tool:p.tool,loaded:p.loaded}})
  console.log(result)
+ assert.equal(result.loaded.pistol,5)
  assert.ok(result.sea['pwest.0'].sunk);assert.equal(result.level,3)
  await wait(1350);await snap('sinking');await wait(7550);await snap('salvage')
  assert.equal(v.errors.length,0)

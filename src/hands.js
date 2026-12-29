@@ -6,7 +6,8 @@ import {dressArm} from './cuffs.js'
 import {fitting} from './people.js'
 const carried=k=>Object.hasOwn(arms,k)||isThrown(k)
 import {isGun} from '../shared/arms.js'
-import {firearm,presentGun} from './firearms.js'
+import {firearm} from './firearms.js'
+import {makeGunView} from './gunView.js'
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { chainWindow } from '../shared/combat.js';
@@ -366,7 +367,7 @@ function assemble(kind,mats) {
     const group=weaponHand(kind);group.scale.setScalar(trap(kind)?3.4:10);
     return {group};
   }
-  if(isGun(kind))return firearm(kind);
+  if(isGun(kind))return {group:new THREE.Group()};
   if(kind==='hands')return {group:new THREE.Group()};
   const p = new Part(mats);
   const parts = tools[kind](p, mats);
@@ -388,10 +389,11 @@ export function makeTool(kind,gear={}) {
   }
   if(kind==='steel') {kind='sword';gear={...gear,steel:true}}
   if(isGun(kind)){
+    // Whatever is only seen while loading stays out of the picture and out of its frame.
     const model=firearm(kind);
     model.blade.visible=kind==='musket'&&!!gear.bayonet;
-    if(!model.blade.visible)model.blade.removeFromParent();
-    model.charge.removeFromParent();
+    for(const part of Object.values(model.parts))if(!part.visible)part.removeFromParent();
+    model.group.scale.setScalar(10);
     model.group.rotation.y=-Math.PI/2;
     const root=new THREE.Group();root.add(model.group);return root;
   }
@@ -426,8 +428,8 @@ export function makeHands() {
   let yawLag=0,pitchLag=0,stop=0,contactTime=-10;
   // A wrist only bends so far. Where the elbow would ask for more, given the
   // way the glove's cuff points, the forearm follows the hand instead.
-  const lead=V(.12,-.8,.59).normalize(),cuff=V(),bend=new THREE.Quaternion(),turn=new THREE.Quaternion();
-  function reach(sleeve,heel,x,y,z,hand,side=1,limit=.95){
+  const grasped=V(.12,-.8,.59).normalize(),cuff=V(),bend=new THREE.Quaternion(),turn=new THREE.Quaternion();
+  function reach(sleeve,heel,x,y,z,hand,side=1,limit=.95,lead=grasped){
     sleeve.position.copy(heel);
     elbow.set(x,y,z).sub(heel).normalize();
     if(hand){
@@ -444,6 +446,9 @@ export function makeHands() {
   // independent of the rigid batch, and can lag or move through the grip.
   const cache = new Map();
   let equipped, model, transition = 1, walk = 0, phase = 0;
+  const guns=makeGunView(scene,pool,[arm,support],reach),idle={left:()=>1,fired:-9,shots:0,lean:0,gun:{x:0}};
+  // What a gun needs to know of the body that carries it. Filled in every frame.
+  const bearing={};
   function equip(kind) {
     if (model) grip.remove(model.group);
     combo=0;lastSwing=0;lastCut=-10;
@@ -473,6 +478,7 @@ export function makeHands() {
     const breath = sin(time*1.87);
     const {p={},feedback={}}=game;
     flame.value=game.isle?.flame??1;
+    if(!isGun(equipped)){guns.hide();pool.color.setHex(0xff9c3f);}
     pool.intensity=equipped==='lantern'?((p.lamp>game.w?.time?22:13.2)+1.2*sin(12*time))*.04*flame.value:0;
     const yaw=p.yaw||0,view=p.pitch||0;
     const damp=THREE.MathUtils.damp;
@@ -481,7 +487,7 @@ export function makeHands() {
     yawLag=clamp(damp(yawLag,0,10,dt)+Math.atan2(sin(dy),cos(dy)),-.24,.24);
     pitchLag=clamp(damp(pitchLag,0,11,dt)+view-(lastPitch??view),-.21,.21);
     lastYaw=yaw;lastPitch=view;
-    run=damp(run,smooth(Math.hypot(game.vx||0,game.vz||0),5.1,7.6),9,dt);
+    run=damp(run,game.lean?.run?smooth(speed,.65,1):0,9,dt);
     fall=damp(fall,clamp((game.vy||0)*.036,-.27,.21),10,dt);
     dressArm(arm,plates,p);dressArm(support,otherPlates,p);
     const which=wornOf(p,'shield');
@@ -594,11 +600,9 @@ export function makeHands() {
         reach(support,pivot,-x-1.19,-4.24-6*lower,-2.94,left.quaternion,-1,1.24);
       }else if(shieldOut(p)&&melee(equipped)&&equipped!=='spear')raiseShield(sin(PI*bash));
     }else if(isGun(equipped)){
-      left.visible=support.visible=true;
-      model.group.rotation.y=0;
-      presentGun(model,equipped,grip,left,p,game.w?.time||0,focus,x,lower,.054*sway+.021*breath,game.reduceCombat);
-      heel('grip').applyQuaternion(left.quaternion).add(left.position);
-      reach(support,pivot,-x-1.38,-3.36-6.2*lower,-3.11,left.quaternion,-1);
+      hand.visible=left.visible=false;
+      guns.update(dt,game,game.gun||idle,Object.assign(bearing,{kind:equipped,aim:game.aim,x,lower,sway,step,breath,yawLag,pitchLag,fall,
+        running:run>.45&&!game.aim,calm:game.reduceCombat,hidden:game.gun?.scoped>.9}));
     }else if(free){
       // Empty hands hang at your sides, and come into sight when you run.
       const drop=lower*5.5+fall+.31*pitchLag+1.55*(1-Math.min(1,run*1.25));
@@ -714,7 +718,7 @@ export function makeHands() {
         left.quaternion.copy(grip.quaternion);left.rotateY(-.62);
       }
     }
-    followThrough(model,equipped,grip,left,game,s);
+    if(!isGun(equipped))followThrough(model,equipped,grip,left,game,s);
     if(left.visible&&equipped!=='bow'){
       heel('grip').applyQuaternion(left.quaternion).add(left.position);
       reach(support,pivot,-x-1.19,-4.24-6*lower,-2.94,left.quaternion,-1,1.24);
@@ -731,9 +735,10 @@ export function makeHands() {
     scene.rotation.z=(slip?.r||0)*duck*.18;
     trace(grip,glow);
     // Reaching out, more of the sleeve comes into sight.
-    support.scale.y=1+clamp((-left.position.z-7.6)*.13,0,.7);
-    arm.scale.y=isBow?1:1+clamp((-grip.position.z-7.6)*.13,0,.7);
-    if(!isBow){
+    support.scale.x=support.scale.z=arm.scale.x=arm.scale.z=isGun(equipped)?.8:1;
+    support.scale.y=isGun(equipped)?1.15:1+clamp((-left.position.z-7.6)*.13,0,.7);
+    arm.scale.y=isBow?1:isGun(equipped)?1.15:1+clamp((-grip.position.z-7.6)*.13,0,.7);
+    if(!isBow&&!isGun(equipped)){
       pivot.copy(free?heels.open:wrist).applyQuaternion(grip.quaternion).add(grip.position);
       reach(arm,pivot,x+1.53,-3.28-6.2*lower,-2.89,free?null:grip.quaternion);
     }
@@ -746,5 +751,5 @@ export function makeHands() {
   }
   // One arm by itself, with its hand made to hold something, or to swim.
   const arm_=pose=>{const a=swimArm();if(pose==='swim')return a;a.hand=glove(pose);a.heel=heels[pose];return a;};
-  return { scene, camera, update, swimArm, arm:arm_, track: grip };
+  return { scene, camera, update, swimArm, arm:arm_, guns, get track(){return isGun(equipped)?guns.mount:grip} };
 }

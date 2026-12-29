@@ -47,6 +47,7 @@ import {icon} from './icons.js'
 import {Sound} from './audio.js'
 import {warmStone} from './wildStone.js'
 import {viewport} from './viewport.js'
+import {gunPlay} from './gunPlay.js'
 import {makeWounds} from './wounds.js'
 import {makeFoundered} from './foundered.js'
 import {marches,byRoad} from '../shared/marches.js'
@@ -125,6 +126,7 @@ g.quests=createQuests(g,{send,note,pose,modal,resume,converse,stow:()=>stow(fals
 g.places=makeAnnouncer(g)
 watchLoading($('loading'))
 g.scope=makeSpyglass(g)
+g.gun=gunPlay(g,{send,aim:pose})
 g.book=makeLakebook(g,{modal,resume,note,chart:()=>ocean?.chart})
 function openBook(which,view){
  g.scope.set(false)
@@ -445,10 +447,10 @@ const thumbs=[
  ['Sailing','D-pad up and down raise and reef the sails. The left stick steers. A drops anchor. Press the left stick in and hold it for a burst of speed. Hold LT to lay the guns, then RT to fire. Look over a rail for a broadside, or use LB and RB. X docks, boards and salvages. Hold Y for the pilot, fast passage and your crew.'],
  ['Fishing','Fish is on the wheel. Hold RT and let go in the gold to cast. A tempts a trophy. RT sets the hook, then reel with it and lean against the fish with the left stick. Ease off before the line snaps. You will feel it.'],
  ['Port life','Read local rumours and answer strangers under Quests. People startle when you draw a weapon, so tap Y to stow it. If the watch charges you, pay with D-pad left, or give yourself up with View and stand in the stocks. A warrant follows you across the lake.'],
- ['Combat','With a sword, hold LT to guard and strike with RT. Tap B to dodge. Hold to crouch, hold longer to lie down. Tap again to stand. Press the right stick for a heavy attack. Strike while guarding to shove, or bash at rank 2. With a gun, use LT to aim and RT to load or fire. Press the right stick to thrust with a fitted bayonet. Time your guard to parry. Chain three strikes against shields. With a bow, hold LT to steady and pull RT to shoot. With anything else in hand LT raises the spyglass.']]
+ ['Combat','With a sword, hold LT to guard and strike with RT. Tap B to dodge. Hold to crouch, hold longer to lie down. Tap again to stand. Press the right stick for a heavy attack. Strike while guarding to shove, or bash at rank 2. With a gun, hold LT to look down the sights and pull RT to fire. X reloads, and so does pulling the trigger when it is empty. Firing stops a reload. Press the right stick to thrust with a fitted bayonet. Time your guard to parry. Chain three strikes against shields. With a bow, hold LT to steady and pull RT to shoot. With anything else in hand LT raises the spyglass.']]
 // Everything there is to know about the hands. One subject at a time.
 const lessons={
- 'On foot':{keys:[['W A S D','Walk'],['Shift','Run'],['Space','Jump'],['E','Talk, open, sit, pick up'],['1 – 8','Take out a tool'],['R','Put it away, or draw it again'],['Tab','Map, quests, gear, skills'],['J','Lake Book'],['T','Spyglass, tap or held'],['N','Open the shipyard or return to your ship at sea'],['Z','Wave, cheer, clap or dance'],['Enter','Write to everybody on the lake'],['Middle click or .','Mark a spot for the others'],['F4','Fly over the lake']],
+ 'On foot':{keys:[['W A S D','Walk'],['Shift','Run'],['Space','Jump'],['E','Talk, open, sit, pick up'],['1 – 8','Take out a tool'],['R','Put it away, or draw it again. Reloads a gun'],['0','Put a gun away'],['Tab','Map, quests, gear, skills'],['J','Lake Book'],['T','Spyglass, tap or held'],['N','Open the shipyard or return to your ship at sea'],['Z','Wave, cheer, clap or dance'],['Enter','Write to everybody on the lake'],['Middle click or .','Mark a spot for the others'],['F4','Fly over the lake']],
   text:[['On foot','Look with the mouse or the arrow keys. Select a thing in your gear and press 1–8 to give it a slot. Walk under the striped awning beside a port’s gate to enter the inn. G opens the Town Book in a town of your own.'],
    ['Gather','Face a pine or rock and hold left click or X with the axe or pick. Split fallen trunks with the axe. Press K near water to fish. Hold a click or Space and release to cast. Eat with Q. C is crafting, Tab the journal.'],
    ['Port life','Press L to read local rumours, answer a stranger or track a quest. Visit an inn after helping its port. People startle when you draw a weapon. Press R to put it away. If the watch charges you, press P to put it away and pay, or Y to give yourself up and stand in the stocks. A warrant follows you across the lake.']]},
@@ -460,8 +462,8 @@ const lessons={
  'Water':{keys:[['W S','More sail, less sail'],['A D','Steer'],['Space','Anchor'],['V','Change the view'],['F','Dock, land, board, salvage'],['R','Repair'],['M','Chart and course'],['Shift','All hands: a burst of speed'],['Click','Fire the side you look at'],['RMB','Lay the guns'],['N','Fast passage']],
   text:[['Waterways','Walk in at a beach to swim. Shift for a fast stroke, X to dive and Space to surface. Look for treasure beneath floating markers. Press E close to a find. Your last breath is reserved for the swim back up. Use the centre steps or face the side of a low pier and press E to pull up. Train with the spade, then craft a crank borer and cut through rock. Advance between cuts. R cycles spade presets. Grade levels a path at your feet. Shift and scroll or use the bracket keys to change the diameter in 5 cm steps. Right click or hold Z with the spade to build a bank. Each rise costs one stone.'],
    ['Sailing','W and S raise and reef sails. A and D steer. Space drops anchor. Drag with the left button to look. V changes view. Hold right mouse or G to raise the sight, then click to fire. Aim over a rail for a broadside. T tracks a ship without aiming. H opens the captain’s controls. Escape opens the menu.']]},
- 'Fighting':{keys:[['Right click','Guard, or steady the bow'],['Left click','Strike, or shoot'],['X','Heavy strike or bayonet'],['V','Dodge'],['P','Pay the watch'],['Y','Give yourself up']],
-  text:[['Combat','Equip a sword. Hold right mouse to guard. Tap V to dodge. Hold to crouch, hold longer to lie down. Tap again to stand. Press X for a heavy attack. Attack while guarding to shove, or bash at rank 2. With a gun, right click to aim and left click to load or fire. Press X to thrust with a fitted bayonet. Time your guard to parry. Chain three strikes against shields. Equip a bow, hold right to steady and click to shoot.'],
+ 'Fighting':{keys:[['Right click','Guard, or steady the bow'],['Left click','Strike, or shoot'],['X','Heavy strike or bayonet'],['R','Reload'],['V','Dodge'],['P','Pay the watch'],['Y','Give yourself up']],
+  text:[['Combat','Equip a sword. Hold right mouse to guard. Tap V to dodge. Hold to crouch, hold longer to lie down. Tap again to stand. Press X for a heavy attack. Attack while guarding to shove, or bash at rank 2. With a gun, hold right click to look down the sights and click to fire. R reloads, and so does clicking when it is empty. Firing stops a reload. Press X to thrust with a fitted bayonet. Time your guard to parry. Chain three strikes against shields. Equip a bow, hold right to steady and click to shoot.'],
    ['Weapons','Hold R or LB for the equipment wheel. Use the mouse or stick and release to equip. With a bow, press X or click the right stick to change arrows. With a spear, hold guard and use heavy attack to throw it.'],
    ['Wildlife','Back away from a warning bear or moose. Step sideways once it commits to a charge. Wolves hunt together at night. Parry a pounce, then counter. Move slowly to approach deer. A fully drawn bow does extra damage before an animal reacts. The hunter receives rations or furs.']]}
 }
@@ -693,7 +695,9 @@ function cycle(dir){
  const i=available.indexOf(g.p.tool)
  select(available[((i<0&&dir<0?0:i)+dir+available.length)%available.length])
 }
-function attack(fill=false,special=false){
+// The watch wants to see it put away: then that is what R does.
+const putAway=()=>!!(g.p.justice&&(g.p.justice.heat>.2||g.p.justice.level))
+function attack(fill=false,special=false,load=false){
  if(g.steam?.steering())return g.steam.whistle()
  if(g.quick.active)return
  if(g.scope.on||g.mode!=='play'||g.swim||g.haul||g.walker?.rung||detained()||g.clock<nextHit)return
@@ -703,22 +707,21 @@ function attack(fill=false,special=false){
   select(owns(g.p,'sword')?'sword':'bow');nextHit=g.clock+.34;return
  }
  const k=g.p.tool,power=special&&melee(k)
+ // A gun keeps its own time, so that a shot never waits for the clock of a sword.
+ if(isGun(k)&&(load||!(special&&bayonet(g.p))))return special?g.gun.reload():g.gun.trigger()
  if(k==='bow'&&special)return g.quick.cycle()
- nextHit=g.clock+(isGun(k)?.44:k==='bow'?.8:weaponDelay(k,power))
+ nextHit=g.clock+(isGun(k)?.6:k==='bow'?.8:weaponDelay(k,power))
  pose()
  if(isThrown(k)||k==='spear'&&power&&g.p.guard){
   g.swing=.001;g.toss=true;g.power=false;send('combat',{move:'throw'});return
  }
  g.toss=false
  if(!g.p.guard&&(melee(k)||special&&bayonet(g.p)))lunge(k,power)
+ if(isGun(k)){g.gun.thrust();send('combat',{move:'bayonet'});return}
  if(arms[k]){
   g.power=power;g.swing=.001
   send('combat',{move:power?'heavy':g.p.guard?'shove':'attack'})
   sound.play(arms[k].sound,.9)
-  return
- }
- if(isGun(g.p.tool)){
-  send('combat',{move:special&&bayonet(g.p)?'bayonet':special?'reload':'attack'})
   return
  }
  g.power=power
@@ -922,7 +925,7 @@ document.addEventListener('mousedown',e=>{if(!touch)pressed(e)})
 document.addEventListener('mouseup',e=>{if(!touch)released(e)})
 function turn(dx,dy){
  if(g.opening.active)return
- const q=g.walker,ease=g.scope.turn()*(g.sight&&g.aim&&g.p.tool==='bow'?.42:1)
+ const q=g.walker,ease=g.scope.turn()*(g.sight&&g.aim&&g.p.tool==='bow'?.42:1)*(1-.72*g.gun.scoped)
  dx*=ease;dy*=ease
  if(q.ride)return g.transport.turn(dx,dy*(settings.invert?-1:1))
  q.yaw+=dx
@@ -1034,7 +1037,8 @@ function press(k){
  // Nought always puts it away. R puts it away or takes it up again, but never
  // draws on a watchman who has just asked.
  if(k==='Digit0'||k==='Numpad0')return stow(false)
- if(k==='KeyY'||k==='KeyR'&&g.p.tool!=='shovel')return stow(!(g.p.justice&&(g.p.justice.heat>.2||g.p.justice.level)))
+ if(k==='KeyR'&&isGun(g.p.tool)&&!putAway())return attack(false,true,true)
+ if(k==='KeyY'||k==='KeyR'&&g.p.tool!=='shovel')return stow(!putAway())
  if(/^Digit[1-8]$/.test(k)){
   const at=g.p.belt[+k.at(-1)-1]
   // The same number again puts it away.

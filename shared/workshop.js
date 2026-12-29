@@ -1,3 +1,4 @@
+import {guns,isGun,loadText} from './arms.js'
 import {refined} from './refining.js'
 import {suppliesAt} from './stores.js'
 import {furnishingClear,houseCollision} from './joinery.js'
@@ -39,7 +40,7 @@ const catalog=[
  ['table','Crafting table','Stations','roots',1.5,.8,1.15,0,4,{wood:2,stone:1},'Pin, bind and shape timber. Start here to learn new trades.'],
  ['kiln','Bellows furnace','Stations','fire',1.1,1,1.72,0,6,{stone:3,wood:1},'Smelt iron into steel billets for the weapons bench.'],
  ['bench','Weapons bench','Stations','forge',1.6,.8,1.53,1,8,{wood:2,bar:1,peg:1},'Hone blades and tune bows. Forge personal arms and armour.'],
- ['gunsmith','Gunsmith’s bench','Stations','locks',1.65,.8,1.48,1,12,{wood:3,bar:1,peg:1},'Make ammunition, gun parts and firearms. Mastery unlocks the hunting rifle and bayonet.'],
+ ['gunsmith','Gunsmith’s bench','Stations','locks',1.65,.8,1.48,1,12,{wood:3,bar:1,peg:1},'Make ammunition, gun parts and firearms. Mastery unlocks the lever rifle, the long-range rifle and the bayonet.'],
  ['pot','Copper range','Stations','salt',1,.8,1.37,1,5,{stone:2,peg:1},'Cook provisions for the road or serve a hot meal here.'],
  ['loom','Birch loom','Stations','fibre',1.2,.6,1.68,1,5,{wood:2,peg:1},'Weave flax linen for fine furnishings, bandages and armour.'],
  ['tanner','Tanner’s frame','Stations','hides',1.5,.8,1.75,1,6,{wood:3,peg:2},'Turn furs into leather. Sew leather and fur armour here.'],
@@ -88,10 +89,7 @@ export const recipes={
  parts:['gunsmith','Gun parts','locks',{bar:1,peg:1},'gunparts',3,'Trade them or use them here to make a gun.'],
  powder:['gunsmith','Powder','locks',{gold:2},'powder',10,'Prepare ten charges from imported powder.'],
  shot:['gunsmith','Shot','locks',{ore:1},'shot',10,'Ten rounds for any firearm.'],
- pistol:['gunsmith','Flintlock pistol','locks',{gunparts:2,wood:1},'pistol',1,'Quick to draw. 25 m range, 2.8 s reload.'],
- musket:['gunsmith','Infantry musket','locks',{gunparts:3,wood:2},'musket',1,'Strong opening shot. 46 m range, 4.6 s reload.'],
- scatter:['gunsmith','Blunderbuss','locks',{gunparts:3,bar:1},'scatter',1,'Seven pellets in a wide cone. 14 m range, 4.1 s reload.'],
- rifle:['gunsmith','Hunting rifle','master',{gunparts:5,bar:2,wood:2},'rifle',1,'Precise up to 78 m. Allow 5.8 seconds to reload.'],
+ ...Object.fromEntries([['musket','locks',{gunparts:2,wood:2}],['pistol','locks',{gunparts:3,wood:1}],['scatter','locks',{gunparts:3,bar:1,wood:1}],['repeater','master',{gunparts:5,bar:2,wood:2}],['rifle','master',{gunparts:5,bar:2,wood:2}]].map(([k,tech,cost])=>[k,['gunsmith',guns[k].name,tech,cost,k,1,guns[k].desc+' '+(guns[k].holds>1?guns[k].holds+' rounds, ':'')+guns[k].range+' m range, '+loadText(k)+'.']])),
  bayonet:['gunsmith','Socket bayonet','master',{bar:1,gunparts:1},'bayonet',1,'Adds a thrust to your musket, even when empty.'],
  serve:['pot','Serve chowder','salt',{food:1},'meal',1,'Restore 60 health and fill your hunger.'],
  preserve:['pot','Hunter’s stew','salt',{food:2},'stew',2,'Pack two stews for hunger and endurance.'],
@@ -123,7 +121,7 @@ export function useError(w,p,b,id){
  const [,,,,key,n]=recipes[id],need=needOf(p,id),cost=costOf(p,id)
  if(gradeIn(p,id)>=BEST)return 'This is as good as it gets'
  if(!learned(w.workshop,need))return 'Study '+tech[need].name
- if(['axe','drill','pistol','musket','scatter','rifle','bayonet'].includes(key)&&p.gear[key])return 'Already equipped'
+ if((['axe','drill','bayonet'].includes(key)||isGun(key))&&p.gear[key])return 'Already equipped'
  if(key==='rest'&&p.workshop?.rest>w.time)return 'Rest again in '+Math.ceil(p.workshop.rest-w.time)+'s'
  if(key==='meal'&&p.hp>=100&&p.food>=100)return 'Already full'
  const until=w.time+duration(b,n)-5

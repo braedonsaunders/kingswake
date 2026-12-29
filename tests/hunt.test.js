@@ -139,11 +139,11 @@ test('one quiet arrow leaves meat and hide at the carcass, even across a restart
 test('shots must intersect the low body, loud misses scatter prey and farm animals are excluded',()=>{
  for(const kind of ['fox','hare','raccoon']){
   const {p,e,w,tick,move,aim,q}=hunt(kind,9)
-  p.gear.rifle=true;p.loaded={rifle:true};p.tool='rifle'
+  p.gear.rifle=true;p.loaded={rifle:true};p.tool='rifle';p.aim=true;tick(5)
   aim();q.pitch=.1;move('attack');tick()
   assert.equal(e.hp,quarry[kind].hp);assert.ok(e.flee>w.time)
   const fresh=hunt(kind,9)
-  fresh.p.gear.rifle=true;fresh.p.loaded={rifle:true};fresh.p.tool='rifle'
+  fresh.p.gear.rifle=true;fresh.p.loaded={rifle:true};fresh.p.tool='rifle';fresh.p.aim=true;fresh.tick(5)
   fresh.aim();fresh.move('attack');fresh.tick()
   assert.equal(fresh.e.hp,0,kind)
  }

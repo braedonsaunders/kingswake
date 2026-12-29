@@ -11,6 +11,7 @@ import {stride} from '../shared/lakeside.js'
 import {dodgeStep} from '../src/combat.js'
 import {makeHands,makeTool} from '../src/hands.js'
 import {makePerson} from '../src/people.js'
+import {guns,rounds,loadTime,pellets} from '../shared/arms.js'
 
 // The level ground beside the camp near Ash, with the trees down. Nobody is
 // at the fire unless a test asks for them.
@@ -37,6 +38,7 @@ function opponent(kind='bandit',meters=1.9){
   w.enemies.push(e)
   return {...setup,e}
 }
+const ticksOf=s=>Math.ceil(s*10-1e-6)
 // Somebody who only stands there.
 const dummy=(game,p,ahead,more={})=>{const {x,z}=p.travel,e={id:++game.w.serial,x,z:z-ahead,y:game.atlas.height(x,z-ahead),hp:120,next:99,wind:0,...more};game.w.province.enemies.push(e);return e}
 const wall=(p,ahead,y=p.travel.y)=>({id:900,kind:'wall',x:p.travel.x,z:p.travel.z-ahead,y,r:0,done:true})
@@ -396,7 +398,7 @@ test('an archer puts away the bow for a knife and a musketeer commits to a line'
  tick(12);p.travel.x+=1.4;tick(4)
  assert.ok(events.some(m=>m.kind==='report'&&m.gun==='musket'))
  assert.equal(p.hp,100)
- assert.ok(e.gunReady>5)
+ assert.ok(e.gunReady>guns.musket.rest)
 })
 test('a heavy attack has a wind-up, costs stamina and breaks guard. A step cancels it',()=>{
  const {game,p,tick,move}=party(),q=dummy(game,p,2,{angle:Math.PI,guard:true})
@@ -407,36 +409,105 @@ test('a heavy attack has a wind-up, costs stamina and breaks guard. A step cance
  tick(5);move('heavy');tick(1);move('dodge',{fwd:-1,right:0});tick(7)
  assert.equal(q.hp,72)
 })
-test('every firearm pays once on finishing the reload and a shot only hits the first target',()=>{
- for(const [k,ticks] of Object.entries({pistol:28,musket:46,rifle:58,scatter:41})){
+test('every gun is paid for round by round, counted by the server, and a ball stops in the first body',()=>{
+ for(const [k,g] of Object.entries(guns)){
   const {game,p,tick,move,attack,events}=party()
-  p.tool=k
-  Object.assign(p.goods,{shot:2,powder:2})
-  move('reload');assert.ok(!p.reload)
+  p.tool=k;Object.assign(p.goods,{shot:30,powder:30})
+  move('reload');assert.ok(!p.reload,'nobody loads what they do not have')
   p.gear[k]=true
-  attack();tick(ticks-1)
-  assert.ok(!p.loaded?.[k])
-  assert.equal(p.goods.shot,2)
+  attack()
+  assert.equal(p.reload.k,k,'an empty gun is loaded by the trigger')
+  const first=ticksOf(loadTime(k))
+  tick(first-1)
+  assert.equal(rounds(p,k),0);assert.equal(p.goods.shot,30)
   tick(2)
-  assert.ok(p.loaded[k])
-  assert.equal(p.goods.powder,1);assert.equal(p.goods.shot,1)
+  assert.equal(rounds(p,k),g.each?1:g.holds);assert.equal(p.goods.powder,30-rounds(p,k))
+  tick(ticksOf(g.reload)*g.holds+2)
+  assert.equal(rounds(p,k),g.holds);assert.equal(p.goods.shot,30-g.holds);assert.ok(!p.reload)
+  move('reload');assert.ok(!p.reload,'a full gun is full')
   const a=dummy(game,p,1.65),b=dummy(game,p,3.6)
+  p.aim=true;tick(8);const n=events.length
   attack();attack();tick(1)
-  assert.equal(events.filter(m=>m.kind==='report').length,1)
-  assert.ok(!p.loaded[k]&&a.hp<70,k)
-  assert.equal(b.hp,120)
+  const shots=events.slice(n).filter(m=>m.kind==='report')
+  assert.equal(shots.length,1,'the next shot has to wait')
+  assert.equal(shots[0].far.length,g.pellets);assert.equal(shots[0].what,'b'.repeat(g.pellets))
+  assert.equal(rounds(p,k),g.holds-1)
+  assert.ok(a.hp<=120-g.damage*.9,k);assert.equal(b.hp,120)
  }
+})
+test('no gun takes longer than two and a half seconds, and the lever rifle fires in the middle of loading',()=>{
+ for(const k in guns)assert.ok(loadTime(k)<=2.5,k)
+ const {p,tick,move,attack,events}=party()
+ p.tool='repeater';p.gear.repeater=true;Object.assign(p.goods,{shot:9,powder:9})
+ move('reload');tick(ticksOf(loadTime('repeater')+guns.repeater.reload*2)+1)
+ const had=rounds(p);assert.ok(had>=2&&had<10&&p.reload,'it goes on by itself')
+ attack();tick(1)
+ assert.equal(rounds(p),had-1);assert.ok(!p.reload);assert.equal(p.goods.shot,9-had)
+ assert.equal(events.filter(m=>m.kind==='report').length,1)
+ tick(20);assert.equal(rounds(p),had-1,'and stays interrupted')
+ move('reload');tick(120)
+ assert.equal(rounds(p),had-1+9-had);assert.equal(p.goods.shot,0);assert.ok(!p.reload)
+})
+test('walking, running, jumping and dodging go on while a gun is loaded',()=>{
+ for(const k in guns){
+  const {game,p,tick,move}=party(),q=p.travel
+  p.tool=k;p.gear[k]=true;Object.assign(p.goods,{shot:12,powder:12})
+  const from={...q};move('reload')
+  for(let i=0;i<8;i++){
+   game.action(p,{type:'expedition',op:'move',x:q.x+.2,z:q.z,y:q.y,yaw:0,pitch:0,tool:k,...i===2?{jump:true}:{}})
+   tick(1)
+  }
+  assert.ok(q.x>from.x+1.2,k);assert.equal(p.reload?.k||(rounds(p,k)&&k),k)
+  move('dodge',{fwd:-1,right:0});tick(1)
+  assert.ok(p.reload||rounds(p,k),k+' is still being loaded after a step aside')
+ }
+})
+test('the same number gives the same shot, tighter down the sights than from the hip',()=>{
+ for(const [k,g] of Object.entries(guns)){
+  assert.deepEqual(pellets(k,77,{steady:true}),pellets(k,77,{steady:true}))
+  assert.equal(pellets(k,5).length,g.pellets)
+  let hip=0,sights=0
+  for(let i=0;i<400;i++){
+   for(const [x,y] of pellets(k,i*7919)){assert.ok(Math.hypot(x,y)<=g.wide*1.16);hip+=Math.hypot(x,y)}
+   for(const [x,y] of pellets(k,i*7919,{steady:true})){assert.ok(Math.hypot(x,y)<=g.true*1.16);sights+=Math.hypot(x,y)}
+  }
+  assert.ok(sights<hip*.8,k)
+ }
+})
+test('a ball in the head counts for more',()=>{
+ const hit=pitch=>{
+  const {game,p,tick,attack,events}=party(),e=dummy(game,p,6)
+  p.tool='repeater';p.gear.repeater=true;p.loaded={repeater:10};p.aim=true;tick(8)
+  const at=e.y+pitch-p.travel.y-1.61;p.travel.pitch=Math.atan2(at,6)
+  attack();tick(1)
+  return {lost:120-e.hp,...events.find(m=>m.kind==='pierce')}
+ }
+ const head=hit(1.68),chest=hit(1.2)
+ assert.ok(head.head&&!chest.head);assert.ok(head.lost>chest.lost*1.4)
+})
+test('guns from an old save still work, loaded or not, and odd counts are put right',()=>{
+ const {game,p}=party()
+ Object.assign(p.gear,{musket:true,rifle:true,pistol:true,scatter:true})
+ p.loaded={rifle:true,musket:false,pistol:true,scatter:true};p.tool='rifle'
+ const again=new World(JSON.parse(JSON.stringify(game.save()))),q=again.add('crew','Kestrel')
+ assert.deepEqual(['musket','rifle','pistol','scatter','repeater'].map(k=>rounds(q,k)),[0,1,6,2,0])
+ for(const [n,want] of [[-3,0],['x',0],[99,6],[2.7,2],[null,0],[undefined,0]])assert.equal(rounds({loaded:{pistol:n}},'pistol'),want)
+ assert.equal(rounds({},'musket'),0);assert.equal(rounds({loaded:{musket:true}},'constructor'),0)
+ const at={x:p.travel.x,z:p.travel.z}
+ q.travel={...at,y:again.atlas.height(at.x,at.z),yaw:0,pitch:0,steps:0};q.district=''
+ again.action(q,{type:'expedition',op:'attack'});again.tick()
+ assert.equal(q.loaded.rifle,0)
 })
 test('switching weapons, losing a charge and leaving during a reload do not spend or create ammunition',()=>{
  const {game,p,tick,move}=party()
  p.tool='rifle';p.gear.rifle=true
  Object.assign(p.goods,{shot:1,powder:1})
  move('reload');tick(4);p.tool='sword';tick(60)
- assert.equal(p.goods.shot,1);assert.ok(!p.loaded?.rifle&&!p.reload)
- p.tool='rifle';move('reload');tick(40);p.goods.shot=0;tick(20)
- assert.equal(p.goods.powder,1);assert.ok(!p.loaded?.rifle)
- p.goods.shot=1;move('reload');tick(34);game.remove(p);tick(30)
- assert.ok(!p.loaded?.rifle&&!p.reload);assert.equal(p.goods.shot,1)
+ assert.equal(p.goods.shot,1);assert.ok(!rounds(p,'rifle')&&!p.reload)
+ p.tool='rifle';move('reload');tick(9);p.goods.shot=0;tick(12)
+ assert.equal(p.goods.powder,1);assert.ok(!rounds(p,'rifle'))
+ p.goods.shot=1;move('reload');tick(9);game.remove(p);tick(30)
+ assert.ok(!rounds(p,'rifle')&&!p.reload);assert.equal(p.goods.shot,1)
 })
 test('shot cannot pass a finished wall and a fitted bayonet works without ammunition',()=>{
  const {game,p,tick,move,attack,w}=party()
@@ -444,7 +515,7 @@ test('shot cannot pass a finished wall and a fitted bayonet works without ammuni
  p.gear.musket=true;p.loaded={musket:true};p.tool='musket'
  w.builds.push(wall(p,1.2))
  attack();tick(5)
- assert.equal(q.hp,120);assert.equal(p.loaded.musket,false)
+ assert.equal(q.hp,120);assert.equal(p.loaded.musket,0)
  w.builds.length=0;move('bayonet');tick(4)
  assert.equal(q.hp,120)
  p.gear.bayonet=true;move('bayonet');tick(4)

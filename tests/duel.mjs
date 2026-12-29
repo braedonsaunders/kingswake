@@ -5,6 +5,7 @@ import {voyage,wait} from './harness.mjs'
 import {fakePad,thumbs} from './gamepad.mjs'
 import {byRoad} from '../shared/marches.js'
 import {nearbyGrove} from '../shared/grove.js'
+import {loadTime} from '../shared/arms.js'
 import {fighters} from '../shared/combat.js'
 process.env.VITE_DIAG='1'
 const camp=byRoad.get('road-ash'),kind=process.env.FOE||'captain',latency=Number(process.env.DELAY??150)
@@ -28,21 +29,21 @@ try{
  await pad.down('LT',0);await wait(160)
  await key('Digit5');await wait(400)
  console.log(await read())
- await page.mouse.click(640,360)
- await wait(1380);await snap('load')
+ await page.mouse.down();await page.mouse.up()
+ await wait(loadTime('pistol')*500);await snap('load')
  console.log(await read())
  await page.waitForFunction(()=>window.kw.p.loaded?.pistol,null,{timeout:9000})
- assert.ok((await read()).loaded)
+ assert.equal((await read()).loaded,3)
  await page.mouse.down({button:'right'})
  await v.face((await read()).yaw,-.125)
  await wait(340);await snap('sight')
- await page.mouse.click(640,360)
+ await page.mouse.down();await page.mouse.up()
  await wait(latency+135);await snap('fire')
  await page.mouse.up({button:'right'});await wait(240)
  const after=await read()
  console.log(after)
- assert.equal(after.shot,2)
- assert.equal(after.loaded,false)
+ assert.equal(after.shot,0)
+ assert.equal(after.loaded,2)
  assert.ok(after.foe<fighters[kind].hp)
  await key('Digit4');await wait(380)
  let guard=false,heavy=false,sawParry=false,returned=false
@@ -65,7 +66,7 @@ try{
    await pad.press('R3',220)
   }else if(heavy&&s.heavy&&s.time-s.heavy>1){
    if(s.d>2.75)await key('KeyW',170)
-   await page.mouse.click(640,360)
+   await page.mouse.down();await page.mouse.up()
   }
   if(!s.remaining&&s.d>1)await v.face(s.yaw,-.13)
   await wait(48)

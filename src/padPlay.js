@@ -93,7 +93,8 @@ export function makePad(g,h){
    else g.scope.set(!g.scope.on)
   }
   if(!swim&&pad.hit('dodge'))glass?g.scope.set(false):h.press('KeyV')
-  if(pad.hit('interact'))h.press('KeyE')
+  // With nothing before you to use, the same button fills the gun.
+  if(pad.hit('interact')){if(!isGun(tool)||swim||g.offered||g.party.near?.()||!g.gun.reload())h.press('KeyE')}
   if(!swim&&!glass&&pad.held('prev')>195){pad.take('prev');g.quick.open('pad');return}
   for(const [k,d]of [['prev',-1],['next',1]])if(k==='prev'&&!glass?pad.tap(k,195):pad.hit(k))glass?g.scope.zoom(d):swim||h.cycle(d)
   if(pad.hit('menu'))glass?g.scope.set(false):h.press('Escape')

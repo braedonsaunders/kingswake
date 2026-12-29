@@ -18,7 +18,7 @@ export function impacts(scene,g){
  }
  function strike(m){
   const {at,yaw,pitch,reach}=m,q=g.walker
-  if(!q||Math.hypot(at.x-q.x,at.z-q.z)>reach+48)return
+  if(!q||Math.hypot(at.x-q.x,at.z-q.z)>reach+48)return 0
   ray.ray.origin.copy(at)
   ray.ray.direction.set(Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch),-Math.cos(yaw)*Math.cos(pitch))
   ray.near=.26;ray.far=reach
@@ -43,8 +43,8 @@ export function impacts(scene,g){
     if(h)hit(h.point,o.material.name,o,h.faceIndex)
    }
   })
-  if(g.dogs?.startle(ray.ray,ray.far))return
-  if(!best)return
+  if(g.dogs?.startle(ray.ray,ray.far))return 0
+  if(!best)return 0
   const {p,name,o,i}=best,isGlass=glass.test(name),hard=stone.test(name)
   burst(p,isGlass?pane:hard?grit:wood)
   g.sound.emit(isGlass?'shatter':hard?'thump':'splinter',{at:p,v:.85})
@@ -56,6 +56,7 @@ export function impacts(scene,g){
    for(let j=a+1;j<Math.min(a+6,index.count);j++)index.setX(j,index.getX(a))
    index.needsUpdate=true
   }
+  return ray.far
  }
  function update(dt){
   for(const [o,end] of gone){

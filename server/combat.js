@@ -9,7 +9,7 @@ import {afflict} from './conditions.js'
 import {guarded} from '../shared/medicine.js'
 import {hitAnimal,scatter,survey,tickHunt,leaveHunt} from './hunt.js'
 import {quarry,bodyHeight} from '../shared/hunt.js'
-import {guns,isGun,bayonet} from '../shared/arms.js'
+import {guns,isGun,bayonet,rounds,spare,loadTime,pellets} from '../shared/arms.js'
 import {blows,choice,windUp} from '../shared/combat.js'
 import {arc,bowVelocity,bowRange,campObstacle,chainWindow,costs,fighters,focusTime,gravity,mastery,parryWindow,shelter} from '../shared/combat.js'
 import {marches,byRoad} from '../shared/marches.js'
@@ -81,7 +81,11 @@ function obstacle(game,a,b){
   for(let i=1,n=Math.ceil(len/.18);i<=n&&i/n<=limit;i++){
     const q={x:a.x+v.x*i/n,y:a.y+v.y*i/n,z:a.z+v.z*i/n}
     if(solid(game,q)||campObstacle(game.w,q,game.t,true)||nodes.some(o=>q.y>=o.y-.1&&q.y<=o.y+(o.type==='pine'?5:.92)*o.s&&
-      distance(q,o)<(o.type==='pine'?.195:.69)*o.s))return q
+      distance(q,o)<(o.type==='pine'?.195:.69)*o.s)){
+      // What it was, for the dust that flies.
+      const node=nodes.find(o=>distance(q,o)<.72*o.s);q.what=node?.type==='rock'?'s':'w'
+      return q
+    }
   }
   return ground
 }
@@ -108,12 +112,12 @@ function rouse(game,e,p){
 }
 // One of them at a time, and somebody new to it is given time to breathe.
 const breath=p=>(p.skills?.fighting||0)<3?1.6:(p.skills?.fighting||0)<6?.75:.35
-function impact(game,e,p,n,kind,at,force=0){
+function impact(game,e,p,n,kind,at,force=0,head){
   if(e.hp<=0)return
   if(e.beast){
     if(kind==='pierce'&&p.tool==='bow'&&!e.target&&!(e.flee>game.w.time)&&n>=35)n+=14
     hitAnimal(game,e,p,n,p.tool==='knife'&&['cut','counter','heavy'].includes(kind))
-    emit(game,kind,{id:p.id,enemy:e.id,beast:true,at,n,fatal:e.hp<=0})
+    emit(game,kind,{id:p.id,enemy:e.id,beast:true,at,n,gun:kind==='pierce'&&isGun(p.tool)?p.tool:undefined,fatal:e.hp<=0})
     return
   }
   if(e.wild&&!e.deck&&p?.id)rouse(game,e,p)
@@ -129,7 +133,7 @@ function impact(game,e,p,n,kind,at,force=0){
     e.pushZ=(e.z-p.z)*force/d
   }
   game.strike(e,p,n)
-  emit(game,kind,{id:p.id,enemy:e.id,at,n,gun:kind==='pierce'&&isGun(p.tool)?p.tool:undefined,fatal:e.hp<=0})
+  emit(game,kind,{id:p.id,enemy:e.id,at,n,gun:kind==='pierce'&&isGun(p.tool)?p.tool:undefined,head:head||undefined,fatal:e.hp<=0})
   if(e.hp<=0){
     const level=mastery.find(m=>m.rank===p.skills.fighting)
     if(level)game.msg(level.name+'  ·  '+level.effect,'success',p.id)
@@ -569,7 +573,7 @@ function release(game,e,p,stats){
   rhythm.previous=e.id
   e.wind=0;e.next=now+blows[e.move][1]*(e.kind==='duelist'?.76:e.kind==='mauler'?1.22:1);e.swung=now
   if(e.move==='shot'){
-    e.gunReady=now+guns[e.gun].reload
+    e.gunReady=now+guns[e.gun].rest
     emit(game,'report',{id:e.id,at:point(e,1.46),gun:e.gun,yaw:-e.angle,pitch:0})
     rhythm.pause=now+.55
     if(distance(e,p)<guns[e.gun].range&&distance(p,{x:e.aimX,z:e.aimZ})<.74&&visible(game,e,p))defend(game,p,e,22,'shot')
@@ -814,40 +818,53 @@ function maintain(game,p){
  if(p.spar&&!partner(game,p))endSpar(game,p)
  if(p.challenge?.until<now)p.challenge=null
  if(!r)return
- if(r.k!==p.tool||p.swim||p.down||p.stagger>now||!p.gear[r.k])p.reload=null
- else if(r.end<=now){
-  p.reload=null
-  if(!game.load(p))return game.msg('Carry powder and shot to reload.','',p.id)
-  p.loaded={...p.loaded,[r.k]:true}
- }
+ if(r.k!==p.tool||p.swim||p.down||p.stagger>now||!p.gear[r.k]){p.reload=null;return}
+ // A tick can be longer than one round takes. None of them is lost for it.
+ while(p.reload&&p.reload.end<=now)seat(game,p)
+}
+// A round goes in when the hand has finished with it, and is paid for then.
+function seat(game,p){
+ const {k,end}=p.reload,g=guns[k],have=rounds(p,k),want=g.each?1:g.holds-have
+ let n=0
+ while(n<want&&game.load(p))n++
+ p.reload=null
+ if(!n)return
+ p.loaded={...p.loaded,[k]:have+n}
+ if(g.each&&have+n<g.holds&&spare(p))p.reload={k,start:end,end:end+loadTime(k,false),on:true}
+}
+function startLoading(game,p,k,now){
+ if(!spare(p))return game.msg('Carry powder and shot to reload.','',p.id)
+ p.reload={k,start:now,end:now+loadTime(k)}
 }
 function gunAction(game,p,state,a){
- const k=p.tool,g=guns[k],now=game.w.time
- if(!p.gear[k]||p.reload||p.swim||p.row)return
- if(!p.loaded?.[k]){
-  if(!(p.goods.powder&&p.goods.shot))return game.msg('Carry powder and shot to reload.','',p.id)
-  p.reload={k,start:now,end:now+g.reload}
+ const k=p.tool,g=guns[k],now=game.w.time,have=rounds(p,k)
+ // Whoever fired has shown the shot already, and waits to hear that it was counted.
+ if(a.move==='attack'&&Number.isSafeInteger(a.shot))p.shot=a.shot
+ if(!p.gear[k]||p.swim||p.row)return
+ if(a.move==='reload'){
+  if(!p.reload&&have<g.holds)startLoading(game,p,k,now)
   return
  }
- if(a.move==='reload')return
- p.loaded={...p.loaded,[k]:false}
+ if(!have){if(!p.reload)startLoading(game,p,k,now);return}
+ // With a round in the barrel the rest can wait.
+ p.reload=null
+ p.loaded={...p.loaded,[k]:have-1}
  p.gunAt=now
- game.cool.set(p.id,now+.42)
- const steady=p.aim&&state.aimAt!=null&&now-state.aimAt>.32
- state.aimAt=null
- game.combat.cuts.push({p,gun:k,at:now,origin:point(p,1.61),yaw:p.yaw,pitch:p.pitch,steady})
+ // A little less than it takes, since no two messages travel equally fast.
+ game.cool.set(p.id,now+g.delay*.7)
+ const steady=p.aim&&state.aimAt!=null&&now-state.aimAt>.16
+ // The ball flies in this very tick, once the people of a town have been put in its way.
+ game.combat.cuts.push({p,gun:k,at:now,origin:point(p,1.61),yaw:p.yaw,pitch:p.pitch,steady,seed:Number.isSafeInteger(a.seed)?a.seed:Math.floor(Math.random()*2**31)})
 }
-// The server draws one cone and resolves the nearest cylinder on each ray.
-// Pellets landing on the same person count as one impact.
-function discharge(game,{p,gun,origin,yaw,pitch,steady}){
+const mark=(a,b)=>Math.round(hypot(b.x-a.x,b.y-a.y,b.z-a.z)*10)/10
+// One ray for every pellet, and each stops at the first thing it meets. Pellets
+// that land on the same body count as one hit.
+function discharge(game,{p,gun,origin,yaw,pitch,steady,seed}){
  if(game.active.get(p.id)!==p||game.away?.(p)||p.down)return
- const g=guns[gun],hits=new Map(),targets=opponents(game,p),hitBoats=new Map()
- emit(game,'report',{gun,id:p.id,at:origin,yaw,pitch})
+ const g=guns[gun],hits=new Map(),targets=opponents(game,p),hitBoats=new Map(),skill=!!benefit(p,'aim'),far=[];let what=''
  if(game.hunt)scatter(game,origin,52)
- const phase=Math.random()*Math.PI*2
- for(let i=0;i<g.pellets;i++){
-  const a=phase+i*2.4,r=g.spread*(benefit(p,'aim')?.5:1)*(g.pellets>1?Math.sqrt(i/6):(steady?.23:1)*Math.sqrt(Math.random()))
-  const h=yaw+sin(a)*r,v=pitch+cos(a)*r
+ for(const [across,over] of pellets(gun,seed,{steady,skill})){
+  const h=yaw+across,v=pitch+over
   const end={x:origin.x+sin(h)*cos(v)*g.range,y:origin.y+sin(v)*g.range,z:origin.z-cos(h)*cos(v)*g.range}
   let best,e
   for(const o of targets){
@@ -861,17 +878,22 @@ function discharge(game,{p,gun,origin,yaw,pitch,steady}){
     const previous=hitBoats.get(boat.s.key)
     hitBoats.set(boat.s.key,{boat,n:(previous?.n||0)+g.damage*.21*conditionFactor(p,gun)})
    }
+   far.push(mark(origin,boat));what+='w'
    continue
   }
-  if(!e||obstacle(game,origin,best))continue
-  const prev=hits.get(e),n=Math.round(g.damage*conditionFactor(p,gun)*(1-.36*best.u))
-  hits.set(e,{hit:best,n:n+(prev?.n||0)})
+  const stop=obstacle(game,origin,e?best:end)
+  if(!e||stop){far.push(stop?mark(origin,stop):0);what+=stop?stop.what||'g':'-';continue}
+  far.push(mark(origin,best));what+='b'
+  const prev=hits.get(e),head=g.pellets===1&&!e.beast&&best.y-e.y>1.5*(e.spar?stature(e)/1.9:1)
+  hits.set(e,{hit:best,head:head||prev?.head,n:(prev?.n||0)+g.damage*conditionFactor(p,gun)*(1-g.fall*best.u)*(head?1.6:1)})
  }
- if(!hits.size&&!hitBoats.size&&game.world)emit(game,'surface',{id:p.id,at:origin,yaw,pitch,reach:g.range})
+ // How far each ball got and what stopped it: b a body, g the ground, w wood, s stone, - nothing.
+ emit(game,'report',{gun,id:p.id,at:origin,yaw,pitch,seed,steady,skill,far,what})
  for(const {boat,n} of hitBoats.values())damageBoat(game.world,game.world.active.get(p.id),boat,n,false,n/.21)
- for(const [e,{hit,n}] of hits){
-  if(e.spar===p.id){sparHit(game,p,e,n,'shot');continue}
-  if(e.wild)stun(e,game.w.time,.54)
-  impact(game,e,p,n,'pierce',hit,.37)
+ for(const [e,{hit,n,head}] of hits){
+  const worth=Math.round(n)
+  if(e.spar===p.id){sparHit(game,p,e,worth,'shot');continue}
+  if(e.wild)stun(e,game.w.time,head?.85:.54)
+  impact(game,e,p,worth,'pierce',hit,.2+.5*min(1,worth/100),head)
  }
 }

@@ -1170,6 +1170,10 @@ const casting={player:'rover',guard:'guard',raider:'raider',bandit:'cutthroat',a
 const armed={guard:'broadsword',vanguard:'broadsword',raider:'falchion',bandit:'falchion',outrider:'falchion',captain:'claymore'};
 
 /** A figure in its own pose. The caller owns the root transform. */
+// How each gun sits in a fist, seen from over there. tilt: how far the thumb points above
+// the barrel. work: how it is held to be loaded, muzzle up by, hands down by, and where along it the
+// other hand is busy.
+const holds={musket:{tilt:.42,work:[1.05,.24,.62]},pistol:{tilt:1.16,work:[.55,.3,.12]},scatter:{tilt:.45,work:[-.3,.26,.13]},repeater:{tilt:.5,work:[.12,.24,.15]},rifle:{tilt:.45,work:[.1,.24,.1]}};
 export function makePerson(kind, as, aboard, carries) {
   const dress=fighters[kind]?.dress;
   kind=fighters[kind]?.body||kind;
@@ -1210,7 +1214,7 @@ export function makePerson(kind, as, aboard, carries) {
   }));
   const phase = Object.keys(wardrobe).indexOf(kind)*1.617;
 
-  const reachHand=reachSolver(), palm=V(), direction=V(), key=V();
+  const reachHand=reachSolver(), palm=V(), direction=V(), key=V(), barrel=V(), rise=V(), knuckles=V();
   const toolRotation=new THREE.Quaternion(), forwardAxis=V(0,0,-1);
   const over=o.player&&flip?-1:1;
   const right=bones['hand'+-over], left=bones['hand'+over];
@@ -1219,7 +1223,7 @@ export function makePerson(kind, as, aboard, carries) {
   const knife=o.archer||o.bandit ? fitting('knife') : null;
   if(buckler){left.add(buckler);buckler.position.y=-.07;}
   if(knife){(o.bandit?bones[offHand]:right).add(knife);knife.position.y=-.07;}
-  let longarm,level=0,paceX,paceZ,across=0,along=1;
+  let longarm,loading=0,level=0,paceX,paceZ,across=0,along=1;
   let lastServer=-1,timeAtSnapshot=0;
   // What a player has on that does not bend: plates on the shins, the forearms and the backs of the hands.
   const plates={};
@@ -1373,15 +1377,13 @@ export function makePerson(kind, as, aboard, carries) {
     const gun=o.player&&isGun(tool)?tool:hostile&&isGun(actor.gun)&&actor.move==='shot'&&(actor.wind||now-actor.swung<.61)?actor.gun:null;
     if(gun&&longarm?.group.name!==gun){
       longarm?.group.removeFromParent();
-      longarm=firearm(gun);
-      const m=longarm.group;
-      m.scale.setScalar(.1);m.position.y=-.07;
-      bones[swordHand].add(m);
+      longarm=firearm(gun,{far:true});
+      longarm.group.position.y=-.07;longarm.group.rotation.x=-holds[gun].tilt;
+      bones[swordHand].add(longarm.group);
     }
     if(longarm){
       longarm.group.visible=!!gun;
       longarm.blade.visible=!!bayonet(actor);
-      longarm.hammer.rotation.x=actor.wind||actor.loaded?.[gun] ? .64:0;
     }
     const hasBow=o.archer&&!close||o.player&&tool==='bow';
     const sword=o.player&&['steel','sword'].includes(tool);
@@ -1494,9 +1496,9 @@ export function makePerson(kind, as, aboard, carries) {
     const shotPitch=actor.aimY!=null?Math.atan2(actor.aimY-actor.y-1.5,
       Math.hypot(actor.aimX-actor.x,actor.aimZ-actor.z))+.096:.08;
     const aim=draw*(o.archer?shotPitch:actor.pitch||0);
-    const turn = (reverse?-1:twoHands?.17:crush?.36:1)*(.48*wind-.57*cut)-.23*block+.26*poised+.47*draw+.34*pain*(actor.hitSide<0?-1:1)-.33*fake+.31*level;
-    const lean = -.022-.097*walk-.12*block+.072*wind-.27*cut-.071*poised+.18*pain+.31*stagger-.31*dodge-.18*bash;
-    const spread = (.16*block+.16*wind+.245*cut+.172*poised+.12*draw)*(1-.65*walk);
+    const turn = (reverse?-1:twoHands?.17:crush?.36:1)*(.48*wind-.57*cut)-.23*block+.26*poised+.47*draw+.34*pain*(actor.hitSide<0?-1:1)-.33*fake+(gun&&gun!=='pistol'?.56:.31)*level;
+    const lean = -.022-.097*walk-.12*block+.072*wind-.27*cut-.071*poised+.18*pain+.31*stagger-.31*dodge-.18*bash-.05*level;
+    const spread = (.16*block+.16*wind+.245*cut+.172*poised+.12*draw+.13*level)*(1-.65*walk);
     const travel = walk*.306*stride*(1-.18*swing*swing);
     // Track the soles on a slope instead of tilting the whole skeleton.
     // Reject discontinuities across ledges, decks and tunnel ceilings.
@@ -1599,20 +1601,38 @@ export function makePerson(kind, as, aboard, carries) {
       hand.rotation.set(wrist,s*(armed ? .115 : .025),s*.065,'YXZ');
     }
     if(gun){
-      // Solve both grips against the same axis, then mirror the finished pose.
-      const high=level,reload=actor.reload,age=now-(hostile?actor.swung:actor.gunAt)
+      // Solve both grips on the same gun, then mirror the finished pose.
+      const high=level,short=gun==='pistol',{tilt,work}=holds[gun],{fore}=longarm.points,reload=actor.reload,age=now-(hostile?actor.swung:actor.gunAt)
       const recoil=age>=0?1-smoothstep(age,0,.41):0
-      const lift=reload?sin(PI*THREE.MathUtils.clamp((now-reload.start)/(reload.end-reload.start),0,1)):0
+      // Loading, as it looks from over there: the gun comes up or down for it, and the
+      // other hand goes to the belt and back to wherever this kind is fed.
+      const load=reload?THREE.MathUtils.clamp((now-reload.start)/(reload.end-reload.start),0,1):0
+      loading=THREE.MathUtils.damp(loading,reload?1:0,13,dt)
+      const up=max(high,loading),pump=gun==='musket'?loading*max(0,sin(load*PI*5))*smoothstep(load,.4,.5):0
+      const fetch=loading*(gun==='repeater'?1-sin(PI*load):smoothstep(load,.16,.3)*(1-smoothstep(load,.38,.54)))
+      const {barrels,lever,rod}=longarm.parts
+      if(barrels)barrels.rotation.x=reload?-.68*smoothstep(load,.08,.2)*(1-smoothstep(load,.72,.8)):0
+      if(lever)lever.rotation.x=age>=0?smoothstep(age,.08,.24)*(1-smoothstep(age,.28,.46)):0
+      if(rod)rod.position.z=rod.userData.home.z-.5*pump
       const jab=bayonet(actor)?sin(PI*smoothstep(now-(actor.thrustAt??-3),.06,.46)):0
-      const pitch=(actor.pitch||0)*high-.45*(1-high)+.15*recoil+.87*lift
-      palm.set(-.2,lerp(1.11,1.38,high)+.03*recoil-.11*lift,-.29+.08*recoil-.22*jab)
-      direction.set(.25*(1-high),sin(pitch),-cos(pitch)).normalize()
-      key.copy(direction).multiplyScalar(gun==='pistol'?.085:.346)
-      reachHand.limit(limbs[0],hips,chest,palm,direction)
-      reachHand.limit(limbs[1],hips,chest,palm.add(key),direction)
-      reachHand(limbs[0],hips,chest,palm.sub(key),direction,1)
-      palm.add(key);palm.y+=.17*lift
-      reachHand(limbs[1],hips,chest,palm,direction,1)
+      const rest=(1-high)*(1-loading),pitch=(actor.pitch||0)*high*(1-loading)-(short?.95:.5)*rest+(short?.36:.16)*recoil+loading*work[0]
+      if(short)palm.set(lerp(-.27,-.055,up),lerp(.99,1.525,up),lerp(-.2,-.5,up));
+      else palm.set(lerp(-.2,-.125,up),lerp(1.1,1.485,up),lerp(-.25,-.3,up));
+      palm.y+=.03*recoil-work[1]*loading+.012*walk*swing;palm.z+=(short?.05:.075)*recoil-.24*jab+.06*loading;
+      barrel.set((short?.1:.42)*rest+.1*loading,sin(pitch),-cos(pitch)).normalize();
+      rise.set(0,1,0).addScaledVector(barrel,-barrel.y).normalize();
+      direction.copy(barrel).multiplyScalar(cos(tilt)).addScaledVector(rise,sin(tilt));
+      knuckles.copy(barrel).multiplyScalar(sin(tilt)).addScaledVector(rise,-cos(tilt));
+      // Where the other hand belongs: round the first one, or under the wood with the palm up.
+      if(short)key.set(.024,-.012,-.022);
+      else key.copy(barrel).multiplyScalar(lerp(-fore.z,work[2]+.16*pump,loading)).addScaledVector(rise,fore.y+.012);
+      reachHand.limit(limbs[0],hips,chest,palm,direction);
+      if(!short)reachHand.limit(limbs[1],hips,chest,palm.add(key),direction),palm.sub(key);
+      reachHand(limbs[0],hips,chest,palm,direction,1,knuckles);
+      palm.add(key);palm.x+=.1*fetch;palm.y-=.34*fetch;palm.z+=.16*fetch;
+      if(!short){direction.copy(barrel);direction.x+=.5;knuckles.set(-.85,-.3,-.45);grasp(over,.72);}
+      reachHand(limbs[1],hips,chest,palm,direction,short?up:1,knuckles);
+      head.rotation.x-=(short?.06:.2)*high*(1-loading)+.3*loading;head.rotation.z+=(short?.05:.24)*high*(1-loading);
     }else if(hasBow){
       for(const limb of limbs){
         const l=limb.s>0;

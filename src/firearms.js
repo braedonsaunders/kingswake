@@ -1,115 +1,93 @@
-// Local -Z is the sight line. The inspection model, the hands and the
-// fighting rig share the same brasswork and articulated lock.
+// The guns themselves. Written by tools/guns/build.py from openly licensed models,
+// see public/guns/CREDITS.md. Each is in metres, points down -z, and has its
+// origin where the right hand holds it. Pieces that move hang on their own pins.
 import * as T from 'three'
-import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js'
-import {guns,bayonet} from '../shared/arms.js'
+import cast from './gunCast.js'
+import {transcoder,adopt} from './surfaces.js'
+import {isGun} from '../shared/arms.js'
 
-export function firearm(k){
- const short=k==='pistol',bell=k==='scatter',fine=k==='rifle'
- const length=short?3.55:bell?6.4:fine?10.7:9.5
- const group=new T.Group(),rod=new T.Group(),hammer=new T.Group(),charge=new T.Group()
- const finish=(color,metalness,roughness)=>new T.MeshStandardMaterial({color,metalness,roughness})
- const gold=finish(0xe2ab55,.68,.3),iron=finish(0x535861,.67,.34),black=finish(0x191a1b,.13,.58)
- const walnut=finish(fine?0x743521:bell?0x633521:0x8e4d2a,.045,.46),pale=finish(0xefcc8e,0,.8)
- const metal=bell?gold:iron
- group.name=k
- group.add(rod,hammer,charge)
- function piece(geo,m,x,y,z,parent=group){
-  const t=new T.Mesh(geo,m)
-  parent.add(t);t.position.set(x,y,z)
-  return t
- }
- const block=(m,x,y,z,w,h,d,parent)=>piece(new RoundedBoxGeometry(w,h,d,2,.22*Math.min(w,h,d)),m,x,y,z,parent)
- function shaft(m,x,y,z,r,l,r2=r,parent){
-  const t=piece(new T.CylinderGeometry(r,r2,l,fine?8:20),m,x,y,z,parent)
-  t.rotation.x=-Math.PI/2
-  return t
- }
- // Curved wrist, butt plate, swept cheek and a contrasting inlaid spine.
- block(walnut,0,.02,0,.48,1.7,.56).rotation.x=short?-.36:-.65
- block(gold,0,-.73,short?.28:.52,.51,.18,.59).rotation.x=-.35
- if(!short){
-  const stock=block(walnut,0,-.25,1.77,.54,1.05,2.8);stock.rotation.x=.14
-  block(gold,0,-.44,3.14,.56,1.12,.13).rotation.x=.14
-  for(const side of [-1,1]){
-   block(iron,side*.265,-.25,2,.04,.48,1.8).rotation.x=.14
-   block(gold,side*.283,-.25,2,.042,.18,.18).rotation.x=Math.PI/4
-  }
- }
- const end=length*(bell?.74:.89)
- block(walnut,0,.39,-end/2+.05,.5,.52,end+.62)
- shaft(metal,0,.715,-length/2,.189,length)
- shaft(gold,0,.715,-.24,.205,.54)
- if(bell)shaft(gold,0,.715,-length+.73,.43,1.48,.18)
- const rim=bell?.445:.2
- shaft(gold,0,.715,-length,rim,.09)
- shaft(black,0,.715,-length-.05,rim*.8,.02)
- for(const z of [-.65,-end*.64,-end+.16]){
-  block(gold,0,.43,z,.52,.59,.11)
-  shaft(gold,0,.71,z,.194,.12)
- }
- for(const z of [-.15,-length+.31])block(gold,0,.935,z,.055,.14,.11)
- if(fine){
-  for(const x of [-.105,.105])block(iron,x,1,-.13,.085,.21,.13)
-  // Brass patch box and a raised folding sight distinguish the long rifle.
-  for(const x of [-.29,.29]){
-   block(gold,x,-.31,2.21,.044,.54,1.31).rotation.x=.14
-   block(walnut,x*1.1,-.31,2.21,.039,.23,.68).rotation.x=.14
-   block(gold,x*1.17,-.31,2.21,.02,.111,.111).rotation.x=.79
-  }
-  block(iron,0,.98,-3,.18,.46,.084).rotation.x=.28
-  block(gold,0,1.16,-2.95,.19,.039,.1)
- }
- for(const x of [-.246,.246]){
-  block(gold,x,.45,-.49,.079,.295,1.34)
-  for(const z of [-1,-.14])block(iron,x*1.2,.45,z,.043,.109,.109).rotation.x=.67
- }
- const loop=piece(new T.TorusGeometry(.31,.037,8,24),gold,0,.02,-.59)
- loop.rotation.y=Math.PI/2;loop.scale.x=1.46
- block(iron,0,.027,-.53,.065,.29,.085).rotation.x=.25
- hammer.position.set(.32,.55,-.21)
- block(iron,0,.26,.02,.139,.64,.127,hammer).rotation.x=.26
- block(gold,0,.555,.077,.185,.12,.382,hammer)
- block(black,0,.5,-.12,.155,.09,.26,hammer)
- block(iron,.32,.77,-.76,.149,.38,.163).rotation.x=-.42
- shaft(gold,0,.132,-end/2,.042,end,.042,rod)
- shaft(iron,0,.132,-.19,.069,.29,.069,rod)
- shaft(pale,0,0,0,.109,.78,.109,charge)
- shaft(gold,0,0,.24,.112,.08,.112,charge)
- charge.visible=false
- const blade=shaft(iron,.2,.53,-length-1.25,.004,3,.166)
- blade.scale.x=.43;blade.visible=false
- return {group,hammer,charge,rod,blade,length}
+const page=typeof document!=='undefined',racks=new Map(),V=a=>new T.Vector3(...a)
+// Seen from further off only these still move by themselves.
+const loose=new Set(['round','charge','shelll','shellr']),moving=new Set(['blade','rod','lever','barrels','cylinder',...loose])
+let gpu
+function blank(srgb){
+ const t=new T.CompressedTexture([{data:new Uint8Array(srgb?[90,72,60,120]:[128,128,128,128]),width:1,height:1}],1,1,T.RGBAFormat,T.UnsignedByteType)
+ t.magFilter=T.LinearFilter;t.minFilter=T.LinearMipmapLinearFilter;t.anisotropy=8
+ if(srgb)t.colorSpace=T.SRGBColorSpace
+ t.needsUpdate=true
+ return t
 }
-
-// Track the server's load in four overlapping motions. The hand follows
-// the charge and then the rammer, returning to the lock on the last beat.
-export function presentGun(model,k,grip,left,p,now,focus,x,lower,bob,reduce){
- const {smoothstep:s,lerp}=T.MathUtils
- const t=p.reload?.k===k?(now-p.reload.start)/guns[k].reload:0
- const up=s(t,0,.18)*(1-s(t,.82,1)),push=s(t,.16,.4)*(1-s(t,.41,.51))
- const ram=s(t,.43,.56)*(1-s(t,.74,.86)),pull=ram*(1-s(t,.56,.74))
- const cock=s(t,.74,.89)*(1-s(t,.93,1)),aim=focus*(1-up)
- const recoil=(reduce?.14:1)*(1-s(now-(p.gunAt??-5),0,.39))
- const stab=bayonet(p)?Math.sin(Math.PI*s(now-(p.thrustAt??-5),.08,.46)):0
- const pistol=k==='pistol',lift=pistol?.9:.52
- grip.position.set(lerp(Math.min(x*.86,1.83)+bob,.0,aim)-.68*up,
-  lerp(-1.75+bob,-1.021,aim)-6*lower-.28*up+.12*recoil,
-  (pistol?-6.8:-4.85)-stab*2.18+recoil*.8-.58*aim)
- grip.rotation.set(.056*(1-aim)+lift*up+.265*recoil-lower,.147*(1-aim)+.25*up,-.061*(1-aim)+.45*up,'YXZ')
- model.blade.visible=!!bayonet(p)
- model.hammer.rotation.x=(p.loaded?.[k]||t>.92)?.62:-.32
- model.rod.position.set(-.16*ram,.58*ram,-ram*(model.length-1.12)-1.9*pull)
- model.charge.visible=t>.08&&t<.44
- const z=pistol?-.63:-3.39
- const hand=-1.19*up+.97*push+.84*ram
- const atMuzzle=-model.length-.17
- left.position.set(-.155+hand,.12+1.53*up-.88*push-.87*ram,
-  lerp(z,atMuzzle,up)-.47*pull+ram*.31)
-
- left.position.set(lerp(left.position.x,-.18,cock),lerp(left.position.y,1.24,cock),lerp(left.position.z,-.52,cock))
- model.charge.position.copy(left.position);model.charge.position.x+=.3;model.charge.position.z-=.28
- model.charge.rotation.x=-.99+.86*push
- left.position.applyQuaternion(grip.quaternion).add(grip.position)
- left.quaternion.copy(grip.quaternion);left.rotateZ(-1.38+up);left.rotateY(-.28)
+function finish(k){
+ const map=blank(true),normalMap=blank(false),metalnessMap=blank(false),m=new T.MeshStandardMaterial({name:'Gun · '+k,map,normalMap,metalnessMap,metalness:1,roughness:1})
+ m.normalScale.set(1,-1);m.defines={...m.defines,KW_PACKED:1}
+ m.onBeforeCompile=shader=>{
+  shader.fragmentShader=shader.fragmentShader
+   .replace('#include <metalnessmap_fragment>','vec4 kwGun=texture2D(metalnessMap,vMetalnessMapUv);float metalnessFactor=metalness*kwGun.r;')
+   // Corners do not mirror the open sky.
+   .replace('#include <lights_fragment_end>','radiance*=kwGun.a*kwGun.a;irradiance*=.55+.45*kwGun.a;\n#include <lights_fragment_end>')
+ }
+ m.customProgramCacheKey=()=>'gun'
+ return m
+}
+function rack(k){
+ let r=racks.get(k)
+ if(r)return r
+ const {parts,box,low,high}=cast[k],ball=new T.Sphere(V(low).add(V(high)).multiplyScalar(.5),V(high).distanceTo(V(low))/2),bounds=new T.Box3(V(box[0]),V(box[1])),nothing=new T.Box3(new T.Vector3(),new T.Vector3())
+ const empty=firm=>{const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(new Float32Array(9),3));g.boundingSphere=ball;g.boundingBox=firm?bounds:nothing;g.userData.shared=true;return g}
+ r={material:finish(k),near:{},far:{},ready:false,waiting:[]}
+ for(const name in parts){r.near[name]=empty(name==='body');if(name==='body'||moving.has(name))r.far[name]=empty(name==='body')}
+ racks.set(k,r)
+ if(gpu)bring(k)
+ return r
+}
+function bring(k){
+ const r=rack(k),{count,low,high,parts}=cast[k]
+ return r.coming??=(async()=>{
+  const ktx=transcoder(gpu),[raw,...sheets]=await Promise.all([
+   fetch('/guns/'+k+'.bin').then(q=>{if(!q.ok)throw Error(q.status);return q.arrayBuffer()}),
+   ...['c','n','m'].map(s=>ktx.loadAsync('/guns/'+k+'.'+s+'.ktx2'))])
+  ;['map','normalMap','metalnessMap'].forEach((s,i)=>adopt(r.material[s],sheets[i]))
+  const total=new Uint32Array(raw,4,1)[0],whole=new Uint16Array(raw,8,count*8),signed=new Int16Array(raw,8,count*8),index=new Uint16Array(raw,8+count*16,total)
+  const position=new Float32Array(count*3),normal=new Int16Array(count*3),uv=new Uint16Array(count*2)
+  for(let i=0;i<count;i++){
+   for(let c=0;c<3;c++){position[i*3+c]=low[c]+(high[c]-low[c])*whole[i*8+c]/65535;normal[i*3+c]=signed[i*8+3+c]}
+   uv[i*2]=whole[i*8+6];uv[i*2+1]=whole[i*8+7]
+  }
+  const shared={position:new T.BufferAttribute(position,3),normal:new T.BufferAttribute(normal,3,true),uv:new T.BufferAttribute(uv,2,true)}
+  const fill=(g,cuts)=>{
+   for(const a in shared)g.setAttribute(a,shared[a])
+   const list=new Uint16Array(cuts.reduce((n,c)=>n+c[1],0));let at=0
+   for(const [from,n] of cuts){list.set(index.subarray(from,from+n),at);at+=n}
+   g.setIndex(new T.BufferAttribute(list,1))
+  }
+  for(const name in parts)fill(r.near[name],[parts[name].near])
+  for(const name in r.far)fill(r.far[name],name==='body'?Object.keys(parts).filter(q=>!r.far[q]||q==='body').map(q=>parts[q].far):[parts[name].far])
+  r.ready=true
+  for(const f of r.waiting.splice(0))f()
+ })().catch(e=>console.warn('No '+k,e.message))
+}
+// Whatever is carried comes at once, the rest when there is nothing better to do.
+export function dressGuns(renderer,own=[]){
+ gpu=renderer
+ const first=own.filter(isGun),rest=Object.keys(cast).filter(k=>!first.includes(k)),idle=f=>(globalThis.requestIdleCallback||(g=>setTimeout(g,300)))(f,{timeout:4000})
+ const next=()=>{const k=rest.shift();if(k)bring(k).then(()=>idle(next))}
+ return Promise.all(first.map(bring)).then(()=>{setTimeout(()=>idle(next),2500)})
+}
+export const whenGun=(k,f)=>{const r=rack(k);if(r.ready)f();else r.waiting.push(f)}
+export const gunReady=k=>rack(k).ready
+export const gunMaterial=k=>rack(k).material
+export const gunPiece=(k,name)=>rack(k).near[name]
+// far: what somebody else carries, a fifth of the triangles and few draws.
+export function firearm(k,{far=false}={}){
+ const r=rack(k),{parts,points,box}=cast[k],group=new T.Group(),pieces={},meshes=[]
+ group.name=k
+ for(const name in far?r.far:r.near){
+  const pin=new T.Group(),mesh=new T.Mesh((far?r.far:r.near)[name],r.material),at=parts[name].at
+  pin.name=name;pin.position.set(...at);mesh.position.set(-at[0],-at[1],-at[2]);mesh.castShadow=mesh.receiveShadow=far;mesh.frustumCulled=far
+  pin.userData.home=pin.position.clone();pin.add(mesh);group.add(pin);pieces[name]=pin;meshes.push(mesh)
+  if(loose.has(name)||name==='blade')pin.visible=false
+  // The jaws of the flintlock were modelled for thicker fingers than ours.
+  if(name==='cock'||name==='frizzen')pin.scale.set(.74,.9,.9)
+ }
+ return {k,group,parts:pieces,meshes,points:Object.fromEntries(Object.entries(points).map(([q,p])=>[q,V(p)])),length:box[1][2]-box[0][2],blade:pieces.blade||new T.Group()}
 }

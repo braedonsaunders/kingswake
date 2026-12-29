@@ -2,6 +2,7 @@ import {pad} from './pad.js'
 import {owns,title} from '../shared/kit.js'
 import {tools} from '../shared/rules.js'
 import {arms,arrows,arrowName,ammo,isThrown,trap,weaponGrade} from '../shared/weapons.js'
+import {isGun} from '../shared/arms.js'
 import './quickArms.css'
 
 export function makeQuickArms(g,{send,select,pose,note}){
@@ -29,7 +30,7 @@ export function makeQuickArms(g,{send,select,pose,note}){
   const own=tools.filter(k=>owns(p,k)),gear=own.filter(k=>!isThrown(k)),shots=own.filter(isThrown)
   const group=(name,a)=>a.length?[[name,a]]:[]
   pages=[...group('Belt',[...new Set(p.belt.filter(k=>own.includes(k)))]),
-   ...group('Weapons',gear.filter(k=>arms[k]||['sword','bow','pistol','musket','scatter','rifle'].includes(k))),
+   ...group('Weapons',gear.filter(k=>arms[k]||isGun(k)||k==='sword'||k==='bow')),
    ...group('Throws and traps',shots),...group('Arrows',owns(p,'bow')?available():[]),
    ...group('Tools',gear.filter(k=>['axe','pick','shovel','hammer','drill','lantern'].includes(k)))]
   el.hidden=false
