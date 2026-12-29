@@ -69,7 +69,7 @@ try{
  })
  if(WALK){
   await page.keyboard.down('KeyW')
-  try{await page.waitForFunction(()=>JSON.parse(window.render_game_to_text()).travel?.aboard,null,{timeout:2800})}finally{await page.keyboard.up('KeyW')}
+  try{await page.waitForFunction(()=>window.render_game_to_text&&JSON.parse(window.render_game_to_text()).travel?.aboard,null,{timeout:2800})}finally{await page.keyboard.up('KeyW')}
  }
  else if(PAD)await pad.press('X')
  else await key('KeyE')

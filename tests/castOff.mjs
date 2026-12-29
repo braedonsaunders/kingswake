@@ -2,7 +2,7 @@
 import {skipOpening} from './skipOpening.mjs'
 import {offset} from '../shared/navy.js'
 const state=page=>page.evaluate(()=>JSON.parse(window.render_game_to_text()))
-const onFoot=page=>page.waitForFunction(()=>JSON.parse(window.render_game_to_text()).mode==='play',null,{timeout:90000})
+const onFoot=page=>page.waitForFunction(()=>window.render_game_to_text&&JSON.parse(window.render_game_to_text()).mode==='play',null,{timeout:90000})
 export async function sale(page,yard=false){
  await onFoot(page);await skipOpening(page);await onFoot(page)
  const p=(await state(page)).player
@@ -12,12 +12,12 @@ export async function sale(page,yard=false){
   await page.keyboard.press('KeyE')
   for(const re of [/a button for it/,/do with a boat/,/will light it/,/Goodbye, Osric/])await page.locator('.replies button').filter({hasText:re}).click()
   await onFoot(page)
-  await page.waitForFunction(()=>JSON.parse(window.render_game_to_text()).player.first.s===1)
+  await page.waitForFunction(()=>window.render_game_to_text&&JSON.parse(window.render_game_to_text()).player.first.s===1)
  }
  if(yard)await page.keyboard.press('KeyN')
 }
 export async function castOff(page,v,watch=false){
- await page.waitForFunction(()=>JSON.parse(window.render_game_to_text()).travel?.aboard,null,{timeout:8000})
+ await page.waitForFunction(()=>window.render_game_to_text&&JSON.parse(window.render_game_to_text()).travel?.aboard,null,{timeout:8000})
  if(!await page.evaluate(()=>!!document.pointerLockElement))await page.mouse.click(500,360)
  const s=(await state(page)).player.ship
  // Around the engine house and then up the stairs.
@@ -32,7 +32,7 @@ export async function castOff(page,v,watch=false){
   finally{await page.keyboard.up('KeyW')}
  }
  await page.keyboard.press('KeyE')
- await page.waitForFunction(()=>JSON.parse(window.render_game_to_text()).nav?.page==='helm')
+ await page.waitForFunction(()=>window.render_game_to_text&&JSON.parse(window.render_game_to_text()).nav?.page==='helm')
  // Her own hands take her off the pier. What comes after begins when they are done.
- if(!watch)await page.waitForFunction(()=>!JSON.parse(window.render_game_to_text()).player.ship.pilotage,null,{timeout:40000})
+ if(!watch)await page.waitForFunction(()=>window.render_game_to_text&&!JSON.parse(window.render_game_to_text()).player.ship.pilotage,null,{timeout:40000})
 }

@@ -30,7 +30,7 @@ try{
   const pad=thumbs(page,()=>{})
   const snap=name=>page.screenshot({path:out+'/'+name+'.jpg',quality:92})
   const state=()=>page.evaluate(()=>JSON.parse(window.render_game_to_text()))
-  const arrive=()=>page.waitForFunction(()=>document.getElementById('loading').hidden&&['play','dialog'].includes(JSON.parse(window.render_game_to_text()).mode))
+  const arrive=()=>page.waitForFunction(()=>window.render_game_to_text&&document.getElementById('loading').hidden&&['play','dialog'].includes(JSON.parse(window.render_game_to_text()).mode))
   const visible=id=>page.evaluate(id=>{
    const el=document.getElementById(id),s=getComputedStyle(el)
    return !!el.getClientRects().length&&s.visibility==='visible'&&+s.opacity>.5

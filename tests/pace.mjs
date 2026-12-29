@@ -38,12 +38,12 @@ try{
   await page.fill('#name','Pace'+Date.now()%1e6);await page.fill('#pass','red canoe')
   const loading=Date.now()
   await page.click('#start-btn')
-  await page.waitForFunction(()=>['nav','play'].includes(JSON.parse(window.render_game_to_text()).mode),null,{timeout:40000})
+  await page.waitForFunction(()=>window.render_game_to_text&&['nav','play'].includes(JSON.parse(window.render_game_to_text()).mode),null,{timeout:40000})
   if(where==='land')await skipOpening(page);else await sale(page,true)
   if(where==='sail'){
    await page.click('[data-nav="depart"]');await castOff(page)
    await page.keyboard.press('w')
-   await page.waitForFunction(()=>JSON.parse(window.render_game_to_text()).player.ship.speed>2)
+   await page.waitForFunction(()=>window.render_game_to_text&&JSON.parse(window.render_game_to_text()).player.ship.speed>2)
   }
   console.log(where,'ready',Date.now()-loading,'ms')
   const result=await page.evaluate(async modes=>{

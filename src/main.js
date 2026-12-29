@@ -246,7 +246,7 @@ g.youngsters=makeYoungsters(g,{send,note,converse,resume})
 g.stowTool=()=>stow(false)
 g.hush=quiet(g,settings);g.purse=makePurse(g);g.wounds=makeWounds(g);g.company=makeCompany(g,{send,note,page:()=>ocean?.state()?.page,chart:()=>ocean?.chart});g.party=makeParty(g,{send,note,held:k=>keys.has(k)||k==='Space'&&!!pads.out?.jump,place:whereAt});
 g.mirror=later(()=>import('./mirror.js').then(m=>m.makeMirror(g,{send,modal,resume,page:k=>menuPage=k,renderer:()=>view?.renderer})),{values:['on','look'],
- rest:{open(){g.mirror.fetch().then(m=>{if(!m.open()){resume();note('Not just now')}},()=>resume());return true}}})
+ rest:{open(o){const not=()=>{resume();o?.then?.()};g.mirror.fetch().then(m=>{if(!m.open(o)){not();note('Not just now')}},not);return true}}})
 g.sunk=makeFoundered(g)
 g.parley=makeParley(g)
 g.workshop=later(()=>import('./workshop.js').then(m=>m.createWorkshop(g,{send,note,pose,mode,resume,modal,dialog:()=>$('dialog'),page:p=>{menuPage=p}})),{waits:['open','openBed']})
