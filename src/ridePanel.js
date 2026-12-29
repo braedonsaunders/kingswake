@@ -1,0 +1,73 @@
+import './ridePanel.css'
+import {Vector3} from 'three'
+import {cap,pad,buttonNames} from './pad.js'
+import {track} from '../shared/roads.js'
+import {machines} from '../shared/transport.js'
+import {tied} from '../shared/floatplane.js'
+import {sites} from '../shared/sites.js'
+import {places} from '../shared/gazetteer.js'
+
+const {abs,hypot,round,min,max}=Math
+const key=(kb,button,action)=>'<span>'+(pad.on?cap(button):'<kbd>'+kb+'</kbd>')+' '+action+'</span>'
+const name=k=>buttonNames[pad.map[k]]
+const heading=yaw=>String((round(yaw*180/Math.PI)%360+360)%360).padStart(3,'0')+'°'
+const meter=(label,text,k)=>'<div class="ride-meter"><span>'+label+'</span><i><b style="width:'+max(0,min(100,round(100*k)))+'%"></b></i><strong>'+text+'</strong></div>'
+const put=(el,text)=>{if(el.content!==text){el.content=text;el.innerHTML=text}}
+
+export function ridePanel(g){
+ const panel=document.createElement('div'),pos=new Vector3(),pins=[]
+ panel.id='ride-ui';panel.hidden=true
+ document.getElementById(panel.id)?.remove()
+ panel.innerHTML='<div class="ride-readout"></div><div class="ride-help"></div><div class="ride-advice"></div>'
+ const [readout,help,advice]=panel.children
+ document.body.append(panel)
+ let landmarks
+ function names(cam,chart,active){
+  const picked=[]
+  if(active){
+   landmarks??=[...chart.ports.map(o=>({x:o.landX,z:o.landZ,name:o.name,town:true})),...sites.filter(o=>!o.small),...places.filter(o=>o.weight>=2)]
+   const q=cam.position,seen=[]
+   cam.updateMatrixWorld()
+   for(const o of [...(g.w.province.holds||[]),...landmarks]){
+    const d=hypot(o.x-q.x,o.z-q.z),town=o.town||o.grade!=null
+    if(d<15||d>(town?13500:3400)||!o.name)continue
+    pos.set(o.x,max(0,o.y??chart.height(o.x,o.z))+min(48,8+d*.012),o.z).project(cam)
+    if(pos.z<0||pos.z>1||abs(pos.x)>.83||pos.y>.73||pos.y<-.52)continue
+    seen.push({x:(pos.x+1)*innerWidth/2,y:(1-pos.y)*innerHeight/2,town,d,text:o.name})
+   }
+   seen.sort((a,b)=>a.d/(a.town?3:1)-b.d/(b.town?3:1))
+   for(const p of seen){
+    if(picked.length===6)break
+    if(picked.some(o=>o.text===p.text||abs(o.x-p.x)<155&&abs(o.y-p.y)<44))continue
+    let el=pins[picked.length]
+    if(!el){
+     el=document.createElement('div');el.className='ride-mark'
+     el.innerHTML='<b></b><small></small>';panel.append(el);pins.push(el)
+    }
+    el.hidden=false;el.classList.toggle('town',p.town)
+    el.style.transform='translate('+round(p.x)+'px,'+round(p.y)+'px) translate(-50%,-100%)'
+    if(el.title!==p.text)el.firstChild.textContent=el.title=p.text
+    const text=p.d<1000?round(p.d/5)*5+' m':(p.d/1000).toFixed(1)+' km'
+    if(el.lastChild.textContent!==text)el.lastChild.textContent=text
+    picked.push(p)
+   }
+  }
+  for(let i=picked.length;i<pins.length;i++)pins[i].hidden=true
+ }
+ function draw(v,cam,chart){
+  panel.hidden=!v||g.clean||g.mode!=='play'
+  if(panel.hidden)return
+  const plane=v.kind==='plane',car=v.kind==='car',horse=v.kind==='horse',speed=abs(v.v),km=round(speed*3.6)
+  const state=plane?(v.air?round(v.y)+' m altitude':speed>=17?'Ready to lift off':'On water'):v.v<-.05?'Reverse':car?(track(v.x,v.z)?'Road':'Off road'):speed<.1?'Still':speed<3?'Walk':speed<6?'Trot':'Gallop'
+  const info=plane?meter('Boiler',Math.ceil(v.fuel)+' s',v.fuel/240)+meter('Hull',v.hp+'%',v.hp/100):''
+  put(readout,'<div class="ride-main"><div><small>'+machines[v.kind].name+'</small><span>'+heading(v.yaw)+' · '+state+'</span></div><strong>'+km+' <small>km/h</small></strong></div>'+info)
+  const action=plane?key('A D','LS','Steer')+(pad.on?'<span>Pull back to climb</span>':key('Space','LS','Climb')+key('X','LS','Descend')):key('A D','LS','Steer')
+  const engine=key('W','RT',plane?'Power':car?'Accelerate':'Ride')+key('S','LT','Brake / reverse')
+  const stop=plane?(tied(v)?key('R',name('wheel'),v.hp<100?'Repair':'Feed boiler')+key('E',name('interact'),'Moor'):''):key('Space',name('jump'),'Brake')+key('E',name('interact'),horse?'Dismount':'Park')
+  put(help,action+engine+(!plane&&!pad.on?key('Shift','','Faster'):'')+stop)
+  const line=plane?(v.stall?'Stall · Lower the nose and add power':!v.hp?'Stop on water to repair':!v.air&&speed<17?'Lift off at 62 km/h':v.air&&v.vy<-2&&v.y<14?'Level the wings for landing':''):''
+  if(advice.textContent!==line)advice.textContent=line
+  names(cam,chart,plane&&v.air)
+ }
+ return {draw,hide(){panel.hidden=true}}
+}

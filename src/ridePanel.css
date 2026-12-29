@@ -1,0 +1,20 @@
+#ride-ui{position:fixed;inset:0;pointer-events:none;z-index:2;color:#fff3d7;font:500 17px/1.2 var(--small);text-shadow:0 1px 3px #020708;letter-spacing:.02em}
+#ride-ui[hidden],#ride-ui [hidden]{display:none}
+.ride-readout{position:absolute;right:2.3%;bottom:4%;min-width:212px;padding:10px 12px;background:linear-gradient(105deg,#06161c80,#06161ce6);border-right:2px solid #e6b669;font-variant-numeric:tabular-nums}
+.ride-main{display:flex;align-items:center;gap:18px;justify-content:space-between}
+.ride-main span,.ride-main small{display:block}
+.ride-main small{color:#e8c98e;text-transform:uppercase;font-size:14px;letter-spacing:.105em}
+.ride-main strong{font-size:33px;line-height:1;text-align:right;font-weight:500}
+.ride-main strong small{font-size:12px;letter-spacing:.04em}
+.ride-meter{display:grid;grid-template-columns:48px 1fr 44px;gap:7px;align-items:center;margin-top:7px;font-size:15px}
+.ride-meter strong{font-weight:500;text-align:right}
+.ride-meter i{height:6px;background:#0008;box-shadow:0 0 0 1px #ffe8b04d}
+.ride-meter b{display:block;height:100%;background:linear-gradient(90deg,#b17642,#efcf83)}
+.ride-meter:last-child b{background:linear-gradient(90deg,#438781,#8bd3c9)}
+.ride-help,.ride-advice{position:absolute;left:50%;transform:translateX(-50%);width:max-content;max-width:calc(100% - 550px);bottom:4%;display:flex;gap:8px 15px;align-items:center;justify-content:center;flex-wrap:wrap;padding:7px 13px;background:#071319c7;border-top:1px solid #e8be6e69}
+.ride-help span{white-space:nowrap}.ride-help kbd:not(.pb){font:500 14px var(--small);padding:1px 5px;border:1px solid #c2d1c685;border-radius:3px}
+.ride-advice{bottom:18%;color:#ffe2ad}.ride-advice:empty{display:none}
+.ride-mark{position:absolute;left:0;top:0;text-align:center;width:max-content;filter:drop-shadow(0 1px 3px #061019)}
+.ride-mark b{font-weight:600}.ride-mark.town b{color:#ffdf9e;font-size:19px}.ride-mark small{display:block;font-size:14px}
+.ride-mark:after{content:"";display:block;width:5px;height:5px;margin:4px auto;background:#fff0d3;transform:rotate(45deg)}
+@media(max-width:1100px){.ride-help{font-size:15px;gap:6px 10px;max-width:calc(100% - 476px)}.ride-advice{max-width:80%}.ride-readout{right:1%}}

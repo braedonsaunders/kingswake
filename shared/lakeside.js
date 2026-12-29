@@ -261,7 +261,7 @@ export function stride(chart,q,dx,dz,dt,w,{leap=false,settle=false}={}){
 }
 const round=[0,1,2,3,4,5,6,7].map(i=>[.42*Math.sin(i*Math.PI/4),.42*Math.cos(i*Math.PI/4)])
 const shy=(town,x,z,y)=>{for(const [a,b] of round)if(town.reserved(x+a,z+b)&&town.ground(x+a,z+b)>y)return true;return false}
-export function walkable(chart,p,x,z,w){
+export function walkable(chart,p,x,z,w,checkGrove=true){
  if(Math.abs(x)>50000||Math.abs(z)>22000)return false
  const town=townAt(chart,x,z)
  if(town?.blocked(x,z))return false
@@ -304,7 +304,7 @@ export function walkable(chart,p,x,z,w){
    if(distance(q,e)<gap&&distance(q,e)<distance(p,e))return false
   }
   for(const b of w.builds)if(b.done&&distance(q,b)<12&&structureCollision(b,q,.19)&&!structureCollision(b,p,.19))return false
-  for(const o of nearbyGrove(chart.source,x,z,3)){
+  if(checkGrove)for(const o of nearbyGrove(chart.source,x,z,3)){
    if(w.felled[o.id]||Math.abs(o.y-y)>1.3)continue
    if(distance(q,o)<bulk(o)&&distance(q,o)<distance(p,o))return false
   }

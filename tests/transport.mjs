@@ -38,6 +38,12 @@ for(const kind of process.env.KINDS?.split(',')||Object.keys(machines)){
   console.log(kind,dist,start.x,start.z,at.yaw,await page.evaluate(()=>Object.values(window.kw.w.province.vehicles).map(v=>v.v)))
   await pad.push('R',.89,-.12,620)
   await snap(kind+'-side')
+  const ui=await page.evaluate(()=>({
+   icons:document.querySelectorAll('#ride-ui .pb').length,
+   readout:document.querySelector('.ride-readout').innerText,
+   gap:document.querySelector('.ride-readout').getBoundingClientRect().left-document.querySelector('.ride-help').getBoundingClientRect().right
+  }))
+  assert(ui.gap>0&&ui.icons>=4&&/km.h/i.test(ui.readout),JSON.stringify(ui))
   await pad.down('RT',0);await page.keyboard.up('KeyW');await page.keyboard.up('ShiftLeft')
   await pad.press('A',1290)
   await pad.press('X')

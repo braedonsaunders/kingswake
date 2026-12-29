@@ -42,7 +42,10 @@ export function flyStep(chart,land,v,c,dt){
  v.fuel=max(0,v.fuel-v.throttle*dt)
  const climb=clamp(c.climb||0,-1,1)
  v.pitch+=clamp((v.air?climb*(climb>0?.35:.28):v.v>14?max(0,climb)*.18:0)-v.pitch,-.67*dt,.67*dt)
- const targetBank=v.air?clamp(c.turn,-1,1)*bankLimit:0
+ // A shallow flare as the floats approach water. Do not give a stalled
+ // wing lift or rescue a dive that began too low to recover.
+ const clearance=clamp((v.y-.14)/5,0,1)
+ const targetBank=v.air?clamp(c.turn,-1,1)*bankLimit*(.12+.88*clearance):0
  v.bank=clamp(v.bank+(targetBank-v.bank)*min(1,dt*2.4),-bankLimit,bankLimit)
  v.turn=v.air?v.bank*.55:c.turn*.76*clamp(v.v*.6,-1,1)
  v.yaw+=v.turn*dt
@@ -51,8 +54,12 @@ export function flyStep(chart,land,v,c,dt){
  if(!v.air&&v.v>=17&&climb>.1&&v.hp>0){v.lastWater=water(v);v.air=true;v.vy=2}
  v.stall=v.air&&v.v<(v.stall?16:13)
  if(v.air){
-  const target=v.stall?-9:v.v*sin(v.pitch)-max(0,19-v.v)*.6-(throttle<.2?1.6:0)
-  v.vy+=(target-v.vy)*min(1,dt*2.45)
+  let target=v.stall?-9:v.v*sin(v.pitch)-max(0,19-v.v)*.6-(throttle<.2?1.6:0)
+  if(!v.stall&&v.y<5&&target<0&&v.vy>-8){
+   target=max(target,-.72-clearance*5)
+   v.pitch+=max(0,.065-v.pitch)*(1-clearance)*min(1,dt*3.3)
+  }
+  v.vy+=(target-v.vy)*min(1,dt*(v.y<5?4:2.45))
   if(v.stall){v.pitch=min(-.19,v.pitch);v.v+=dt*2.9}
  }
  const impact=damage=>{
@@ -82,10 +89,17 @@ export function flyStep(chart,land,v,c,dt){
   if(blocked)return impact(v.v>4||v.air?min(80,ceil(1.65*v.v+abs(v.vy)*3)):0)
   v.x=x;v.z=z;v.y=max(0,y)
   if(v.air&&y<=0){
-   const hard=abs(v.vy)>3.8||abs(v.bank)>.38||v.v>32
+   const hard=v.stall||abs(v.vy)>4.6||abs(v.bank)>.5
+   const descent=abs(v.vy),roll=abs(v.bank),crash=v.stall||descent>8.5||roll>.79
    v.air=v.stall=false;delete v.lastWater
-   if(hard)return impact(min(85,ceil(abs(v.vy)*4+v.v*.57+abs(v.bank)*20)))
-   v.vy=v.bank=v.pitch=0;v.v*=.74
+   if(crash)return impact(min(85,ceil(descent*4+v.v*.57+roll*20)))
+   // The floats plane on the surface with most of their momentum intact.
+   v.vy=0;v.v*=hard?.7:.94
+   if(hard){
+    const loss=ceil(descent*1.65+roll*9)
+    v.hp=max(0,v.hp-loss)
+    return loss
+   }
    return 0
   }
  }

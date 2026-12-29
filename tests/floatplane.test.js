@@ -113,3 +113,16 @@ test('a second player receives only the moving aircraft, with the right pilot',(
  assert(after.w.province.vehicles[v.id].air)
  assert.equal(after.w.province.vehicles[v.id].y,v.y)
 })
+
+test('a quick shallow approach flares, levels and runs out on the floats without a reset',()=>{
+ const {world,v}=hangar()
+ Object.assign(v,{v:34,air:true,y:3,bank:.22,pitch:-.11,vy:-4})
+ for(let i=0;i<40&&v.air;i++){
+  flyStep(world.atlas,world.w.province,v,{go:0,turn:0,climb:-.5},.1)
+  assert(v.y>=0)
+ }
+ assert(!v.air)
+ assert.equal(v.hp,100)
+ assert(v.v>25)
+ assert(Math.abs(v.bank)<.06)
+})

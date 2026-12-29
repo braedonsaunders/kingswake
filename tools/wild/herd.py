@@ -43,7 +43,7 @@ class Hide:
 
 def sculpt(name):
  pig=name=='pig';goat=name=='goat';ox=name=='ox';horse=name=='horse';cow=name=='cow'
- h=Hide(.006 if pig or goat else .009)
+ h=Hide(.006 if pig or goat else .0068 if horse else .009)
  oval,stem=h.oval,h.stem
  # Coordinates of the eyes, muzzle, pelvis, shoulders and feet.
  if pig:
@@ -76,8 +76,30 @@ def sculpt(name):
   oval(0,1.69,1.111,.105,.114,.277,.042,-.87)
   eyes=(.132,1.866,1.039);nose=(1.502,1.266,.114,.09);hip,front,top,low,w,r=-.716,.475,1.127,.82,.166,.048
   for s in (-1,1):stem([(.083*s,1.963,.888,.045),(.106*s,2.084,.86,.036),(.124*s,2.149,.894,.009)],.012)
-  stem([(0,1.54,.255,.095),(.017,1.762,.491,.097),(.031,1.942,.728,.087),(.015,2.013,.881,.071)],.018)
+  # Sloping shoulders, split breast, gaskins and a narrower throat latch.
+  for s in (-1,1):
+   oval(.201*s,1.269,-.727,.154,.241,.244,.042,.28)
+   oval(.19*s,1.119,-.848,.11,.301,.132,.043,-.35)
+   oval(.184*s,1.072,.504,.108,.282,.151,.03,-.48)
+   oval(.093*s,1.166,.611,.122,.188,.142,.04,.25)
+   oval(.166*s,1.376,.436,.123,.116,.295,.04,-.9)
+   oval(.098*s,1.773,.942,.077,.122,.121,.027,-.65)
+   oval(.119*s,1.902,1.033,.041,.021,.059,.007,-.26)
+   oval(.09*s,2.062,.878,.02,.071,.026,-.004,.23)
+   stem([(.146*s,1.191,.639,.026),(.135*s,1.55,.733,.045),(.095*s,1.77,.887,.039)],.034)
+  stem([(0,1.54,.255,.072),(.017,1.762,.491,.072),(.023,1.942,.728,.07),(.015,2.013,.881,.057)],.018)
+  # Layered locks down the crest and forelock instead of a smooth ridge.
+  for j in range(30):
+   k=j/30;d=.072*np.sin(j*8.4)
+   y=1.548+.463*np.sin(k*1.46);z=.27+.619*k
+   stem([(.006,y,z,.038),(.065,y-.008,z-.052,.035),(.126,y-.096+d*.25,z-.058,.025),(.155,y-.201+d,z-.081+d*.37,.006)],.005)
+  for j in range(8):
+   a=.014*(j-3)
+   stem([(a,2.02,.89,.022),(a+.016,2.01,.984,.02),(a+.023,1.938+j*.005,1.06,.008)],.005)
   stem([(0,1.424,-.918,.069),(0,1.186,-1.07,.086),(.021,.81,-1.165,.112),(.061,.545,-1.164,.076),(.048,.333,-1.22,.017)])
+  for j in range(12):
+   a=2*np.pi*j/12
+   stem([(0,1.416,-.937,.058),(.072*np.sin(a),1.1,-1.089+.055*np.cos(a),.043),(.027+.11*np.sin(a),.684,-1.146+.092*np.cos(a),.033),(.055+.096*np.sin(a*1.7),.31+.15*(j%4)/4,-1.231+.095*np.cos(a),.009)],.006)
   tail=[(1.424,-.918),(1.186,-1.07),(.81,-1.165),(.333,-1.22)]
  else:
   h.sections([(-1.04,1.07,.03,.14),(-.961,1.042,.218,.317),(-.728,1.08,.34,.388),(-.532,1.049,.317,.381),(-.21,1.013,.366,.427),(.1,1.018,.354,.422),(.35,1.034,.314,.43),(.59,1.061,.279,.359),(.722,1.08,.087,.199)],.05)
@@ -106,6 +128,9 @@ def sculpt(name):
    stem(leg,r*.52)
    x,_,v,_=leg[-1]
    oval(x,r*.89,v+.37*r,r*1.24,r,r*1.62,r*.22,-.25)
+   if horse:
+    oval(x,r*.89,v+.45*r,r*1.37,r*1.032,r*1.82,r*.11,-.15)
+    oval(x,r*3,v-.1*r,r*1.04,r*1.48,r*1.12,r*.23,-.25)
    if not horse:oval(x,r*.28,v+r*1.88,r*.14,r*.96,r*.94,-.004)
  y,z,a,b=nose
  oval(0,y,z,a,b,a*.65,.009)
@@ -120,6 +145,7 @@ def sculpt(name):
  root=top+.06
  e=dict(tall=size,hips=point(root,hip),chest=point(root,front*.7),neck=point(root*1.05,front*1.08),head=point(eyes[1],eyes[2]-.092),nose=point(y,z),tail=[point(*p) for p in tail],
   shoulder=point(top,front),hip=point(top,hip),knee=point(low,hip+low*.19),elbow=point(low,front-low*.19),hock=(low*.63/size,-.04),wrist=(low*.54/size,-.045),belly=low/size,girth=.215 if pig else .153,low=.165,soft=3,tris=10700,keep=.0002)
+ if horse:e.update(tris=23800,px=1536)
  def paint(p,n,c):
   x,y,z=(p*size+shift).T
   rng=np.random.default_rng(519)
@@ -143,7 +169,14 @@ def sculpt(name):
    dye((y>1.061),[104,85,61]);dye((y<.842)&(z>.46),[49,35,26])
   elif horse:
    dye(True,[126,62,31]);dye((z<-1.024)|(y<.49)|((y>1.55)&(z<.43+(y-1.55)*.78)),[42,30,24])
-   dye((X<.025+.01*fleck)&(z>1.08),[236,218,196]);dye((y<.33)&(x*z>0),[214,202,173])
+   # A bay with deep dappling over the rump and lighter flanks.
+   dapple=np.clip(noise(38)+.31*noise(84),0,1)*np.clip(-z*2,0,1)
+   color*=np.clip(1+.13*mottle+.15*dapple+.16*(y-1.1),.66,1.5)[:,None]
+   dye((X<.029+.006*fleck)&(z>1.07)&(y>1.53),[233,219,191])
+   dye((y<.28+.056*fleck)&(x*z>0),[214,202,173])
+   dye((y<.085),[58,52,46])
+   dye(((y>1.942)&(z<1.072))|((x>.055)&(y>1.295+z*.674+.028*fleck)&(z<.89)),[37,24,19])
+   dye((y>2.03)&(z>.88)&(X>.062),[131,81,61])
   else:
    dye(True,[155,78,39]);dye((y>1.27)&(z>1.05)&(X<.15),[174,101,57])
   if ox or cow:

@@ -82,3 +82,50 @@ test('tracks follow dry terrain and leave the lake and town heights unchanged',(
   }
  }
 })
+
+test('a narrow tree between wheel tracks stops the whole chassis and a previously trapped car can back out',()=>{
+ const {w}=start(),land=w.w.province,chart=w.atlas
+ const q={x:-19667.13553,z:-760.03743,yaw:.252804}
+ const v=vehicle(1,'car',1,{...q,y:chart.height(q.x,q.z)})
+ const tree=nearbyGrove(chart.source,q.x,q.z,3).find(o=>distance(o,q)<.5)
+ assert(tree)
+ for(let i=0;i<15;i++)groundStep(chart,land,v,{go:-1},.1)
+ assert(distance(v,q)>4)
+ for(let i=0;i<30;i++)groundStep(chart,land,v,{go:1,fast:true},.1)
+ assert.equal(v.v,0)
+ assert(distance(v,tree)>1.5)
+ const at={...v}
+ for(let i=0;i<10;i++)groundStep(chart,land,v,{go:-1,turn:1},.1)
+ assert(distance(at,v)>2)
+})
+test('the horse pivots at rest, a roadster steers while moving and brakes before reversing',()=>{
+ const {w}=start(),chart=w.atlas,land=w.w.province,q=stands[0]
+ const spawn=kind=>vehicle(1,kind,1,{...q,y:chart.height(q.x,q.z)})
+ const h=spawn('horse'),v=spawn('car')
+ for(let i=0;i<5;i++)for(const o of [h,v])groundStep(chart,land,o,{turn:1},.1)
+ assert(Math.abs(h.yaw-q.yaw)>1)
+ assert.equal(distance(h,q),0)
+ assert.equal(v.yaw,q.yaw)
+ for(let i=0;i<8;i++)groundStep(chart,land,v,{turn:.3,go:1,fast:true},.1)
+ assert(v.v>4&&v.yaw>q.yaw+.1)
+ for(let i=0;i<7;i++)groundStep(chart,land,v,{brake:true},.1)
+ assert.equal(v.v,0)
+ groundStep(chart,land,v,{go:-1},.1)
+ assert(v.v<0)
+})
+test('steering angles differ inside and outside a bend and all four axles stay horizontal through a complete revolution',async()=>{
+ const {coach}=await import('../src/carriages.js')
+ const {Vector3}=await import('three')
+ for(const kind of ['car','carriage','buggy']){
+  const rig=coach(kind),wheels=[]
+  rig.root.traverse(o=>{if(o.name==='wheel')wheels.push(o)})
+  assert.equal(wheels.length,4)
+  for(let i=0;i<60;i++){
+   rig.update(null,i/60,1/60,{steer:.6,v:7},1,true,1)
+   for(const w of wheels)assert(Math.abs(new Vector3(1,0,0).applyQuaternion(w.quaternion).y)<1e-6)
+  }
+  const turns=wheels.filter(w=>w.userData.front).map(w=>w.rotation.y)
+  assert(turns.every(a=>a<-.2)&&Math.abs(turns[0]-turns[1])>.07)
+  rig.dispose()
+ }
+})

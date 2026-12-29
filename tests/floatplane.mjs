@@ -34,14 +34,34 @@ try{
  await pad.press('Y')
  await stage('boiler',q=>q.fuel>140,3000)
  await pad.down('RT')
- await pad.stick('L',0,-1)
+ await pad.stick('L',0,1)
  await stage('takeoff run',q=>q.v>7)
  await snap('run')
  await stage('airborne',q=>q.air&&q.y>6)
- await pad.stick('L',.65,-.8)
+ await page.evaluate(()=>{
+  const o=kw.scenery.getObjectByName('vehicle-'+kw.walker.ride)
+  window.banking=[]
+  const start=performance.now()
+  function record(){
+   banking.push([performance.now()-start,o.rotation.z,o.position.y])
+   if(performance.now()-start<900)requestAnimationFrame(record)
+  }
+  record()
+ })
+ await pad.stick('L',.85,.6)
  await snap('climb')
  await pad.push('R',.78,.21,460)
  await snap('bank')
+ await page.waitForFunction(()=>banking.at(-1)[0]>=900)
+ const result=await page.evaluate(()=>({
+  frames:banking.length,
+  changes:banking.filter((q,i)=>i&&Math.abs(q[1]-banking[i-1][1])>.00001).length,
+  icons:document.querySelectorAll('#ride-ui .pb').length,
+  places:document.querySelectorAll('.ride-mark:not([hidden])').length
+ }))
+ console.log('banking',result)
+ assert(result.icons>=3&&result.places>0)
+ assert(result.changes>result.frames*.45,'banking should advance between network packets')
  await pad.stick('L',0,0)
  await pad.down('RT',0)
  await pad.down('LT')
