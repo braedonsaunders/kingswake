@@ -21,7 +21,7 @@ const guests={
  finds:q=>[{id:'guest',name:'A visitor',as:'merchant',dye:0x6b5a3a,x:q.f*1.2,z:1.05,a:PI,turns:true}]
 }
 export function makeQuayRooms(scene,chart,g){
- let on=null,talking=null,look=-9,hand=-9
+ let on=null,talking=null,look=-8.8,hand=-9,scanX=1e9,scanY=1e9,scanZ=1e9
  const card=document.body.appendChild(Object.assign(document.createElement('div'),{id:'fingerpost'}))
  const show=o=>{if(!o)return void(card.className='');card.className='on';card.innerHTML=`<small>${o.kind||'&nbsp;'}</small><strong>${o.name}</strong>${o.line?`<p>${o.line}</p>`:''}<i>${o.note}</i>`}
  const send=(type,o)=>g.report(type,o),note=t=>g.note(t),say=(title,line,o)=>g.places.say(title,line,{now:true,urgent:true,...o})
@@ -41,9 +41,18 @@ export function makeQuayRooms(scene,chart,g){
  function update(dt,camera,night=0){
   const t=g.clock,eye=camera.position
   if(t-look>.4){
-   look=t;let best=null,d=74;for(const s of halls){const k=hypot(s.x-eye.x,s.z-eye.z);if(k<d+130&&k<204){const town=district(chart.source||chart,s.port),l=town.lots.find(l=>l.hall);if(!l)continue;const p=town.world(l.x,l.z),e=hypot(p.x-eye.x,p.z-eye.z);if(e<d&&abs(eye.y-l.y)<30){d=e;best=s.port}}}
-   if(on&&(!best||best.id!==on.id)&&(best||hypot(on.o.x-eye.x,on.o.z-eye.z)>86))close()
-   if(!on&&best&&d<40)on=open(best)
+   look=t
+   if(hypot(eye.x-scanX,eye.z-scanZ)>2||abs(eye.y-scanY)>2){
+    scanX=eye.x;scanY=eye.y;scanZ=eye.z;let best=null,d=74
+    for(const s of halls){
+     const k=hypot(s.x-eye.x,s.z-eye.z);if(k>=d+130||k>=204)continue
+     if(s.lot===undefined){const town=district(chart.source||chart,s.port),l=town.lots.find(l=>l.hall);s.lot=l?{...town.world(l.x,l.z),y:l.y}:null}
+     const p=s.lot;if(!p)continue
+     const e=hypot(p.x-eye.x,p.z-eye.z);if(e<d&&abs(eye.y-p.y)<30){d=e;best=s.port}
+    }
+    if(on&&(!best||best.id!==on.id)&&(best||hypot(on.o.x-eye.x,on.o.z-eye.z)>86))close()
+    if(!on&&best&&d<40)on=open(best)
+   }
   }
   if(!on)return
   on.folk.update({t,g,camera,night});const q=g.walker,far=hypot(on.o.x-eye.x,on.o.z-eye.z)

@@ -19,7 +19,7 @@ const lute=[[1,'lute',.05,-.12,-.06,PI*.5,.2,1.2,1]]
 const make=(g,draw)=>{const b=new Mason({},{});draw(b);const o=b.finish(g.sites.palette);return [o,()=>{o.removeFromParent();o.traverse(m=>{if(m.isMesh&&m.geometry&&!m.geometry.userData.shared)m.geometry.dispose()})}]}
 const word=['No','One','Two','Three','Four','Five','Six','Seven','Eight','Nine','Ten','Eleven','Twelve']
 export function makeGreatHalls(scene,chart,g){
- let on=null,look=-9,been=new Set(),asked=-9
+ let on=null,look=-9,been=new Set(),asked=-9,scanX=1e9,scanY=1e9,scanZ=1e9
  const send=(op,o={})=>g.report('great',{op,...o}),tell=(text,o)=>g.sound?.words(text,o)
  const turns={},next=(k,list)=>list[(turns[k]=(turns[k]??-1)+1)%list.length]
  const places=chart.ports.map(p=>({port:p,x:p.landX??p.x,z:p.landZ??p.z})),today=()=>floor((g.w.time||0)/DAY)
@@ -77,10 +77,18 @@ export function makeGreatHalls(scene,chart,g){
  function update(dt,camera,night=0){
   const t=g.clock,eye=camera.position
   if(t-look>.4){
-   look=t;let best=null,d=100
-   for(const s of places){if(hypot(s.x-eye.x,s.z-eye.z)>420)continue;const town=district(chart.source||chart,s.port),l=town.lots.find(l=>l.great);if(!l)continue;const p=town.world(l.x,l.z),e=hypot(p.x-eye.x,p.z-eye.z);if(e<d&&abs(eye.y-l.y)<30){d=e;best=s.port}}
-   if(on&&(!best||best.id!==on.id)&&(best||hypot(on.o.x-eye.x,on.o.z-eye.z)>105))close()
-   if(!on&&best&&d<95)on=open(best)
+   look=t
+   if(hypot(eye.x-scanX,eye.z-scanZ)>2||abs(eye.y-scanY)>2){
+    scanX=eye.x;scanY=eye.y;scanZ=eye.z;let best=null,d=100
+    for(const s of places){
+     if(hypot(s.x-eye.x,s.z-eye.z)>420)continue
+     if(s.lot===undefined){const town=district(chart.source||chart,s.port),l=town.lots.find(l=>l.great);s.lot=l?{...town.world(l.x,l.z),y:l.y}:null}
+     const p=s.lot;if(!p)continue
+     const e=hypot(p.x-eye.x,p.z-eye.z);if(e<d&&abs(eye.y-p.y)<30){d=e;best=s.port}
+    }
+    if(on&&(!best||best.id!==on.id)&&(best||hypot(on.o.x-eye.x,on.o.z-eye.z)>105))close()
+    if(!on&&best&&d<95)on=open(best)
+   }
   }
   if(!on)return
   on.folk.update({t,g,camera,night});on.drift?.(t)

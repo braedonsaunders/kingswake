@@ -1444,7 +1444,7 @@ function frame(ms){
   }
   if(g.survey?.due&&g.mode==='survey'&&!--g.survey.due)safe('plan',plan)
   if(g.mode==='dialog'&&menuPage==='pack')safe('pack',()=>g.inventory.render(g.clock))
-  if(ms-lastHUD>48){safe('hud',hud);lastHUD=ms}
+  if(ms-lastHUD>(g.shadowRan?96:48)){safe('hud',hud);lastHUD=ms}
  }
  if(view&&!curtain&&!g.opening.active){safe('places',()=>g.places.update());safe('oddments',()=>g.odd.update(dt));safe('ferry',()=>g.ferry.update());safe('steam',()=>g.steam.update(dt));safe('youngsters',()=>g.youngsters.update(dt));safe('strangers',()=>{g.strangers.update();g.audience.update()});safe('magpies',()=>g.magpies.update())}
  if(view&&(!curtain||g.opening.active))safe('dogs',()=>{g.dogs.update(dt);g.cats.update(dt)})

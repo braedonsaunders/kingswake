@@ -283,7 +283,7 @@ function settlement(scene,chart,port,quality){
  return site
 }
 
-export function makePorts(scene,chart,quality='balanced'){
+export function makePorts(scene,chart,quality='balanced',renderer=null){
  // Who in this town is being spoken to. A talk about a task is named after the
  // town as well: west.market.
  const spoken=(g,port)=>{const who=g?.mode==='dialog'?String(g.talking||''):'';return who.startsWith(port.id+'.')?who.slice(port.id.length+1):who||null}
@@ -294,7 +294,7 @@ export function makePorts(scene,chart,quality='balanced'){
  lamp.name='Lantern pool'
  scene.add(lamp)
  const budget=quality==='low'?1.6:2.1,day={value:1}
- const bodies=[],throng=makeThrong(scene,{quality})
+ const bodies=[],feetBuf=[],throng=makeThrong(scene,{quality,renderer})
  // Everybody within arm's reach or so, for whoever is walking there.
  const near=(x,z,r=3)=>{
   bodies.length=0
@@ -311,7 +311,7 @@ export function makePorts(scene,chart,quality='balanced'){
  let now=0
  const struck=m=>{const s=site(m.port),q=s?.people[m.index];if(!q?.group.visible)return null;const done=q.strike(s.d.local(m.from.x,m.from.z),m.tool,now,m.wound);return done&&{done,women:q.women,...person(m.port,m.index)}}
  const update=(dt,camera,g,helm)=>{
-  const {x,z}=camera.position,t=g.clock
+  const {x,z}=camera.position,t=g.clock,defer=!!update.defer
   clock.value=t%3600;now=t
   day.value=g.day??1
   // Candlelight pales against a bright day, and has the windows to itself at night.
@@ -401,7 +401,7 @@ export function makePorts(scene,chart,quality='balanced'){
    }else if(site.fleet&&distance>720)disposeWharf(site)
    if(distance<165||port.kind==='capital'&&distance<435){
     const count=d.npc.length+d.paths.length+site.vendors.length
-    if(wards[0].done&&(first||performance.now()-start<budget)){
+    if(wards[0].done&&(first||!defer&&performance.now()-start<budget)){
      const target=first?count:Math.min(count,people.length+1)
      while(people.length<target)people.push(actor(site,people.length,palette))
     }
@@ -444,7 +444,12 @@ export function makePorts(scene,chart,quality='balanced'){
      for(const h of site.bustle.here)h.who.shotId=h.key
     }
     site.shadow??=softShadows(site.root,d,count+100)
-    site.shadow.update(site.bustle?[...people,...site.bustle.feet(eye)]:people)
+    if(site.bustle){
+     feetBuf.length=0
+     for(let i=0;i<people.length;i++)feetBuf.push(people[i])
+     site.bustle.feet(eye,feetBuf)
+     site.shadow.update(feetBuf)
+    }else site.shadow.update(people)
     for(const fire of site.lamps){
      if(fire.type!=='hearth')continue
      const range=hypot(eye.x-fire.x,eye.z-fire.z)
@@ -460,17 +465,19 @@ export function makePorts(scene,chart,quality='balanced'){
    mergeStatic(site)
   }
   wearTown(closest);lightStreet(least<360?closest:null,g.w?.time??t)
-  throng.update.hurry=!!helm?.firstLanding
+  throng.update.hurry=!!helm?.firstLanding;throng.update.defer=defer
   throng.update(dt,camera,g.w?.time??t,null,g.w?.province?.casualties)
   if(lightTarget){
    lamp.position.set(lightTarget.x,lightTarget.y,lightTarget.z)
    lamp.intensity=(1-T.MathUtils.smoothstep(lightRange,7,14))*(lightTarget.shop?12:5*(1-(g.lamps?.dark||0)))*(1+.09*sin(11*t)+.03*cos(22*t))
   }else lamp.intensity=0
-  jobs.sort((a,b)=>a.priority-b.priority)
-  for(const {w} of jobs){
-   while(!w.done){
-    if(performance.now()-start>budget)return
-    w.done=w.job.next().done
+  if(!defer){
+   jobs.sort((a,b)=>a.priority-b.priority)
+   for(const {w} of jobs){
+    while(!w.done){
+     if(performance.now()-start>budget)return
+     w.done=w.job.next().done
+    }
    }
   }
  }

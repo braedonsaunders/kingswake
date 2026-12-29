@@ -55,7 +55,7 @@ function lanterns(u){
     #include <tonemapping_fragment>
     #include <colorspace_fragment>
    }`})
- const mesh=new T.Mesh(g,m);mesh.frustumCulled=false;mesh.renderOrder=6;mesh.name='Boat lanterns';return {mesh,site,material:m}
+ const mesh=new T.Mesh(g,m);mesh.frustumCulled=false;mesh.matrixAutoUpdate=false;mesh.matrixWorldAutoUpdate=false;mesh.renderOrder=6;mesh.name='Boat lanterns';return {mesh,site,material:m}
 }
 // Laid up for the winter: nobody aboard, no lamp, and the ice holds her still.
 const frozen=s=>s.laid&&!s.speed
@@ -67,10 +67,10 @@ export function makeTraffic(scene,chart,g,throng,quality,u){
  // The oars and paddles that are really in somebody's hands.
  const shaft=(L,o,flip)=>{const b=new Mason();oar(b,[0,0,0],[0,0,L],o);return b.batches.oak.geometry()}
  const blades={pair:[shaft(2.75,{r:.021,wide:.075}),2.75],paddle:[shaft(1.62,{r:.017,wide:.1}),1.62],sweep:[shaft(6.4,{r:.04,wide:.17}),6.4]},held={}
- for(const [k,[geo]] of Object.entries(blades)){const m=held[k]=new T.InstancedMesh(geo,yard().oak,48);m.count=0;m.frustumCulled=false;m.castShadow=!low;m.instanceMatrix.setUsage(T.DynamicDrawUsage);m.name='Oars · '+k;root.add(m)}
+ for(const [k,[geo]] of Object.entries(blades)){const m=held[k]=new T.InstancedMesh(geo,yard().oak,48);m.count=0;m.frustumCulled=false;m.matrixAutoUpdate=false;m.matrixWorldAutoUpdate=false;m.castShadow=!low;m.instanceMatrix.setUsage(T.DynamicDrawUsage);m.name='Oars · '+k;root.add(m)}
  function crowdOf(k){
   let m=far.get(k);if(m)return m
-  const geo=silhouette(k);m=new T.InstancedMesh(geo,stuff,64);geo.setAttribute('dye',new T.InstancedBufferAttribute(new Float32Array(192),3).setUsage(T.DynamicDrawUsage));m.instanceMatrix.setUsage(T.DynamicDrawUsage);m.frustumCulled=false;m.count=0;m.name='Far · '+k;root.add(m);far.set(k,m);return m
+  const geo=silhouette(k);m=new T.InstancedMesh(geo,stuff,64);geo.setAttribute('dye',new T.InstancedBufferAttribute(new Float32Array(192),3).setUsage(T.DynamicDrawUsage));m.instanceMatrix.setUsage(T.DynamicDrawUsage);m.frustumCulled=false;m.matrixAutoUpdate=false;m.matrixWorldAutoUpdate=false;m.count=0;m.name='Far · '+k;root.add(m);far.set(k,m);return m
  }
  const survivors=rescue(root,g,throng)
  const ferries=makeFerries(g,chart,throng);ferries.use(model)
@@ -145,7 +145,8 @@ export function makeTraffic(scene,chart,g,throng,quality,u){
   const R=reach*(ey>120?1.5:1)
   frustum.setFromProjectionMatrix(M.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse))
   wait-=dt
-  if(wait<0||list.more||hypot(ex-cx,ez-cz)>150){around(chart,time,ex,ez,R,list,hypot(ex-cx,ez-cz)>1500?24:2.5);wait=.7;cx=ex;cz=ez}
+  const farJump=hypot(ex-cx,ez-cz)>1500
+  if((farJump||!g.shadowDue)&&(wait<0||list.more||hypot(ex-cx,ez-cz)>150)){around(chart,time,ex,ez,R,list,farJump?24:1);wait=.7;cx=ex;cz=ez}
   // A boat waiting by an obstruction can be outside the cell she
   // would otherwise have reached according to the timetable.
   const yields=g.p?.preview?null:g.w?.province?.yielding
@@ -205,7 +206,7 @@ export function makeTraffic(scene,chart,g,throng,quality,u){
   near.sort((a,b)=>a.d-b.d)
   // Two boats with the same idea keep off one another.
   for(let i=0;i<near.length;i++)for(let j=0;j<i;j++){const a=near[i],b=near[j];if(floor(a.o.id/8)===floor(b.o.id/8)||a.s.laid||b.s.laid)continue;const dx=a.x-b.x,dz=a.z-b.z,D=hypot(dx,dz)||1,want=(craft[a.o.k].L+craft[b.o.k].L)*.46+1.5;if(D<want){const k=min(1,want-D)*dt*1.4/D;a.ox+=dx*k;a.oz+=dz*k;b.ox-=dx*k;b.oz-=dz*k;a.shy=b.shy=2}}
-  let built=0,people=0;for(const m of Object.values(held))m.count=0
+  let built=g.shadowDue?1:0,people=0;for(const m of Object.values(held))m.count=0
   near.forEach((l,i)=>{
    const {o,s}=l,c=craft[o.k];if(i>=close+(l.rig?1:0)){if(l.rig)strip(l);far_(l,t);return}
    if(!l.rig){if(built++){far_(l,t);return}rig(l)}

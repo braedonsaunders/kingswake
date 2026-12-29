@@ -479,15 +479,18 @@ export function sunShadow(renderer,key,{span=30,reach=150,depth=222}={}){
  if(!shadows.kwBase){
   shadows.kwBase=shadows.render
   shadows.render=(lights,scene,camera)=>{
+   const nearRan=shadows.needsUpdate
    shadows.kwBase(lights,scene,camera)
-   if(lights.includes(owner?.key))owner.finish(scene,camera)
+   if(lights.includes(owner?.key))owner.finish(scene,camera,nearRan)
   }
  }
  // Runs with three's shadow pass, whether or not the near map was due. The
  // matrices are the ones the two maps were really drawn with.
- function finish(scene,camera){
-  if(due){
-   due=false
+ function finish(scene,camera,nearRan){
+  // Defer far-cascade redraws by one frame when the near shadow map already ran
+  // this frame so the two 2048^2 passes never stack into a double spike.
+  if(due&&(!nearRan||forceWide)){
+   due=forceWide=false
    const on=[]
    for(const m of extra)if(m.parent&&!m.castShadow){m.castShadow=true;on.push(m)}
    shadows.needsUpdate=true
@@ -500,7 +503,7 @@ export function sunShadow(renderer,key,{span=30,reach=150,depth=222}={}){
  // Snap in light space so texels stay put on the ground as the eye moves.
  const xAxis=new T.Vector3(),yAxis=new T.Vector3(),up=new T.Vector3(0,1,0),centre=new T.Vector3(),stone=new T.Vector3()
  const at=new T.Vector3(1e6,0,0),dir=new T.Vector3()
- let due=true
+ let due=true,forceWide=true
  function place(light,focus,sun,half,back){
   const cell=half*2/2048
   // Counted from a stone close by. Counted from the middle of the map, a
@@ -523,7 +526,7 @@ export function sunShadow(renderer,key,{span=30,reach=150,depth=222}={}){
     Object.assign(s.camera,{left:-half,right:half,top:half,bottom:-half,near:1,far:depth})
     s.camera.updateProjectionMatrix()
    }
-   if(owner!==self){owner=self;due=shadows.needsUpdate=true}
+   if(owner!==self){owner=self;due=forceWide=shadows.needsUpdate=true}
    xAxis.crossVectors(up,sun).normalize()
    yAxis.crossVectors(sun,xAxis)
    place(key,focus,sun,half,depth/2)

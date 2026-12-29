@@ -194,7 +194,8 @@ class Goods extends T.BatchedMesh{
   this._geometryInitialized=true
   this.sortObjects=false
   this.castShadow=this.receiveShadow=true
-  this.frustumCulled=false
+  // Bounding sphere covers every item with margin; let main and shadow passes cull distant batches.
+  this.frustumCulled=true
   const balls=this.balls=new Float32Array(list.length*4)
   const {data:array}=this._matricesTexture.image
   this.lods=list.map(p=>props[p.name].lods)

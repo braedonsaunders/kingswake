@@ -39,18 +39,25 @@ function stocks(palette){
  m.box('oak',0x7a5c3e,0,1.38,0,W+.42,.07,.26);m.box('oak',0x70543a,0,1.45,0,W+.3,.04,.17)
  const g=m.finish(palette)
  // Wrapped round with leather, where it would rub.
- pad??=new T.MeshStandardMaterial({name:'Stock leather',color:0x3a2417,roughness:.72})
- for(const [x,r] of holes)for(const f of [-1,1]){const o=new T.Mesh(new T.TorusGeometry(r+.006,.021,7,26),pad);o.position.set(x,.98,f*.045);o.scale.z=1.25;g.add(o)}
+ if(!pad){
+  pad=new T.MeshStandardMaterial({name:'Stock leather',color:0x3a2417,roughness:.72})
+  const parts=[];let vc=0,ic=0
+  for(const [x,r] of holes)for(const f of [-1,1]){const t=new T.TorusGeometry(r+.006,.021,7,26);t.scale(1,1,1.25);t.translate(x,.98,f*.045);parts.push(t);vc+=t.attributes.position.count;ic+=t.index.count}
+  const P=new Float32Array(vc*3),N=new Float32Array(vc*3),I=new Uint16Array(ic);let vo=0,io=0
+  for(const t of parts){P.set(t.attributes.position.array,vo*3);N.set(t.attributes.normal.array,vo*3);for(let i=0;i<t.index.count;i++)I[io++]=t.index.array[i]+vo;vo+=t.attributes.position.count;t.dispose()}
+  padGeo=new T.BufferGeometry();padGeo.setAttribute('position',new T.BufferAttribute(P,3));padGeo.setAttribute('normal',new T.BufferAttribute(N,3));padGeo.setIndex(new T.BufferAttribute(I,1));padGeo.computeBoundingSphere();padGeo.userData.shared=true
+ }
+ g.add(new T.Mesh(padGeo,pad))
  return g
 }
-let pad=null
+let pad=null,padGeo=null
 
 export function makeThieves(scene,chart,g,palette,{send=()=>{},modal=()=>{},resume=()=>{}}={}){
  const all=new Map(),v=new T.Vector3(),pears=[],drops=[],o=new T.Object3D()
  const mark=document.createElement('div');mark.id='thief';mark.innerHTML=purse+'<b></b>';document.body.append(mark)
  // What falls out of a purse that is being carried at a run.
- const coins=new T.InstancedMesh(new T.CylinderGeometry(.034,.034,.009,14),new T.MeshStandardMaterial({name:'Crown',color:0xf0c258,metalness:.7,roughness:.28,emissive:0x5a3c08}),40);coins.count=0;coins.frustumCulled=false;coins.name='Dropped coins';scene.add(coins)
- let boards=null,town=null,prisoner=null,page=null,chatAt=0,term=null,vacant=false
+ const coins=new T.InstancedMesh(new T.CylinderGeometry(.034,.034,.009,14),new T.MeshStandardMaterial({name:'Crown',color:0xf0c258,metalness:.7,roughness:.28,emissive:0x5a3c08}),40);coins.count=0;coins.visible=false;coins.frustumCulled=false;coins.matrixAutoUpdate=false;coins.matrixWorldAutoUpdate=false;coins.name='Dropped coins';scene.add(coins)
+ let boards=null,town=null,prisoner=null,page=null,chatAt=0,term=null,vacant=false,wasShow=false
  const voice=who=>rogues[who].name
  const cry=(who,k,at,o={})=>{const line=any(cries[who][k]||[]);return line&&g.sound?.say(line[0],{voice:voice(who),at:{x:at.x,y:at.y+1.5,z:at.z},rank:3,wait:2,...o})}
  // Somebody the town has put there itself, for the day.
@@ -132,10 +139,10 @@ export function makeThieves(scene,chart,g,palette,{send=()=>{},modal=()=>{},resu
   let n=0;for(let i=drops.length-1;i>=0;i--){const c=drops[i];c.t+=dt;if(c.t>24){drops.splice(i,1);continue}
    if(c.y>c.floor){c.vy-=9.8*dt;c.y=max(c.floor,c.y+c.vy*dt);c.x+=c.vx*dt;c.z+=c.vz*dt;if(c.y<=c.floor&&c.vy<-1){c.vy*=-.38;c.y=c.floor+.001;c.vx*=.6;c.vz*=.6}}
    const flat=c.y<=c.floor+.004;o.position.set(c.x,c.y,c.z);o.rotation.set(flat?0:c.t*13+c.a,c.a,flat?.04:c.t*9);o.scale.setScalar(1.25*min(1,(24-c.t)*.8));o.updateMatrix();coins.setMatrixAt(n++,o.matrix)}
-  coins.count=n;coins.visible=!!n;coins.instanceMatrix.needsUpdate=true
+  coins.count=n;coins.visible=!!n;if(n)coins.instanceMatrix.needsUpdate=true
   api.running=runner&&runner.d<70?runner.r.who:null
   // --- where they have got to
-  const show=runner&&q&&g.mode==='play'&&runner.d<95;mark.classList.toggle('on',!!show);document.body.classList.toggle('chasing',!!show)
+  const show=!!(runner&&q&&g.mode==='play'&&runner.d<95);if(show!==wasShow){wasShow=show;mark.classList.toggle('on',show);document.body.classList.toggle('chasing',show)}
   if(show){
    v.copy(runner.e.group.position);v.y+=2.25;v.project(camera)
    let x=v.x,y=v.y;const out=v.z>1||abs(x)>.9||abs(y)>.82
@@ -145,7 +152,7 @@ export function makeThieves(scene,chart,g,palette,{send=()=>{},modal=()=>{},resu
   }
   // --- the boards in the square
   const near=q&&townAt(chart,q.x,q.z),at=near?.boards&&hypot(near.boards.x-q.x,near.boards.z-q.z)<130?near:null
-  if(at!==town){town=at;boards?.removeFromParent();boards=null;if(town){boards=stocks(palette);const w=town.boards;boards.position.set(w.x,w.y,w.z);boards.rotation.y=-w.yaw;boards.traverse(m=>{if(m.isMesh)m.castShadow=m.receiveShadow=true});scene.add(boards)}}
+  if(at!==town){town=at;boards?.removeFromParent();boards=null;if(town){boards=stocks(palette);const w=town.boards;boards.position.set(w.x,w.y,w.z);boards.rotation.y=-w.yaw;boards.traverse(m=>{if(m.isMesh)m.castShadow=m.receiveShadow=true});scene.add(boards);boards.updateMatrixWorld(true);boards.traverse(m=>{m.matrixAutoUpdate=false;m.matrixWorldAutoUpdate=false})}}
   const mine=pinned()
   if(mine){serve(dt,t);vacant=true}else if(term)term=null
   // Nobody else is put in while one is still rubbing one's neck beside it.

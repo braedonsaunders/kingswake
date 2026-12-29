@@ -109,7 +109,7 @@ export async function province(renderer,chart,g,api){
  const lamp=new T.PointLight(0xffbb65,0,16);scene.add(lamp);let shade=1
  // Keep Three's light count fixed before late.prepare so lazy workshopArt does not recompile the scene.
  const roomLamp=new T.PointLight(0xffd6a2,0,5,2);roomLamp.name='Room lamp';scene.add(roomLamp);scene.userData.roomLamp=roomLamp
- const forests=woodland(scene,chart,quality),towns=makePorts(scene,chart,quality);g.towns=towns
+ const forests=woodland(scene,chart,quality),towns=makePorts(scene,chart,quality,renderer);g.towns=towns
  const holds=g.holds=makeHolds(scene,chart,g,towns.throng,quality),farms=g.farms=makeFarms(scene,chart,g,sites.palette,quality,towns.throng);g.seaWave=sea.wave;g.shore=chart
  const traffic=g.traffic=makeTraffic(scene,chart,g,towns.throng,quality,sea.uniforms)
  traffic.ferries.call=(...a)=>g.ferry?.call(...a)
@@ -277,8 +277,14 @@ export async function province(renderer,chart,g,api){
    g.safe('forests',()=>forests(dt,camera,g,helm,sea.uniforms))
    // Before the towns: the crowd they share is drawn at the end of theirs.
    dimPlans(g.day??1);g.safe('holds',()=>holds.update(dt,camera,g.clock))
+   // Predict whether this frame will refresh the near shadow map so traffic, towns
+   // and throng avoid stacking streaming, rigging or clip baking onto a shadow frame.
+   const sailing=g.walker?.row||g.walker?.deck&&Math.abs(g.steam.poseOf(g.walker.deck.id).speed||0)>.15||!helm.ashore&&!helm.yard&&(!helm.vessel?.anchor||Math.abs(helm.speed)>.15)||!!g.transport?.moving
+   const moved0=shadowFrom.distanceToSquared(camera.position)
+   const shadowDue=g.shadowDue=renderer.shadowMap.enabled&&(moved0>64||(sailing?shadowGap+1>=(dt>.024?2:1):shadowGap+1>=(dt>.024?4:1)&&(g.clock>=shadowAt||moved0>16)))
    g.safe('traffic',()=>traffic.update(dt,camera,g.clock,g.w.time,helm))
    g.safe('steamers',()=>line.update(dt,camera,helm))
+   towns.defer=shadowDue
    g.safe('towns',()=>towns(dt,camera,g,helm))
    g.safe('boarders',()=>g.boarders?.update(dt,camera))
    g.safe('moorings',()=>moorings(dt,helm))
@@ -309,11 +315,11 @@ export async function province(renderer,chart,g,api){
   // A moving hull can travel many shadow texels in a single frame.
   // Keep the deck and water in sync with the current rig and hull pose.
   shadowGap++
-  const sailing=g.walker?.row||g.walker?.deck&&Math.abs(g.steam.poseOf(g.walker.deck.id).speed||0)>.15||!helm.ashore&&!helm.yard&&(!helm.vessel?.anchor||Math.abs(helm.speed)>.15)||!!g.transport?.moving
   const moved=shadowFrom.distanceToSquared(camera.position)
   // Under load, skip a frame or three so shadow passes cannot lock in a slow-frame spiral.
   const wantShadow=moved>64||(sailing?shadowGap>=(dt>.024?2:1):shadowGap>=(dt>.024?4:1)&&(g.clock>=shadowAt||moved>16))
-  if(renderer.shadowMap.enabled&&wantShadow){
+  g.shadowRan=renderer.shadowMap.enabled&&wantShadow
+  if(g.shadowRan){
    renderer.shadowMap.needsUpdate=true
    shadowAt=g.clock+.09
    shadowGap=0
