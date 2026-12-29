@@ -218,6 +218,7 @@ ws.on('connection',c=>{
     // Reserve the berth but keep the player out of fights and snapshots
     // until the save is durable. A second tab waits for this one.
     world.active.delete(player.id)
+    world.scout([player])
     const saved=room.save();joining.set(key,saved)
     const ok=await saved
     joining.delete(key)

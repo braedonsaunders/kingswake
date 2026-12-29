@@ -22,7 +22,7 @@ export function prepare(world){
  // Street furniture away from a landing can be surveyed a street at
  // a time. The schedule and its ground graph are already complete.
  function streets(){
-  if(survey(towns[0]).plan)towns.shift()
+  if(world.safe('streets',()=>!!survey(towns[0]).plan)!==false)towns.shift()
   if(towns.length)setImmediate(streets)
  }
  if(towns.length)setImmediate(streets)
@@ -35,8 +35,16 @@ export function prepare(world){
   if(q)preparePlace(world,q)
  }
 }
-export function preparePlace({atlas,w},q){
- around(atlas,w.time,q.x,q.z,860)
+// around() visits all adjacent cells. Include both sides of an edge
+// even when the saved boat is only a fraction of a metre from crossing.
+function* channels(atlas,x,z,margin){
+ for(let i=Math.floor((x-margin)/size)-1;i<=Math.floor((x+margin)/size)+1;i++)
+  for(let j=Math.floor((z-margin)/size)-1;j<=Math.floor((z+margin)/size)+1;j++){
+   boatsOf(atlas,i,j);yield
+  }
+}
+function preparePlace({atlas},q){
+ for(const _ of channels(atlas,q.x,q.z,120)){}
  herds(atlas,q.x,q.z,650)
  nearbyGrove(atlas.source,q.x,q.z,60)
 }
@@ -77,7 +85,7 @@ export function scouting(world){
   const start=performance.now()
   while(queue.length){
    const it=queue[0]
-   if(it.next().done)queue.shift()
+   if(world.safe('scouting',()=>it.next().done)!==false)queue.shift()
    if(performance.now()-start>=.7)break
   }
   if(queue.length)setImmediate(step)
@@ -87,13 +95,10 @@ export function scouting(world){
   for(let a=-800;a<=800;a+=400)for(let b=-800;b<=800;b+=400){
    herds(atlas,x+a,z+b,0);yield
   }
-  for(let i=Math.floor((x-1100)/size);i<=Math.floor((x+1100)/size);i++)
-   for(let j=Math.floor((z-1100)/size);j<=Math.floor((z+1100)/size);j++){
-    boatsOf(atlas,i,j);yield
-   }
+  yield* channels(atlas,x,z,200)
  }
- return ()=>{
-  for(const p of world.active.values()){
+ return (people=world.active.values())=>{
+  for(const p of people){
    const q=p.travel||p.ship,old=last.get(p)
    if(!q||old&&Math.hypot(q.x-old.x,q.z-old.z)<110)continue
    last.set(p,{x:q.x,z:q.z})
