@@ -520,7 +520,7 @@ const villages=[
   ],
   people:[
    {
-    id:'hamish',name:'Hamish MacLeod',sex:'m',age:57,trade:'reeve and cheesemaker',
+    id:'hamish',name:'Dugald MacLeod',sex:'m',age:57,trade:'reeve and cheesemaker',
     looks:'red-cheeked, heavy wool vest, white curd-stain on both cuffs',temper:'blunt',
     day:[[6,'dairy','presses curds'],[11,'bell-tripod','watches road'],[17,'store','checks books'],[22,'house2']],
     home:'house2',
@@ -573,8 +573,8 @@ const villages=[
       'Try robbing a hay broker and see how fast the teamsters lock the gate.'
      ],
      about:[
-      'Hamish rings that bell loud enough to curdle milk, but it does make the contractors nervous.',
-      'Gordy and Émile have been fighting over that bent ploughshare since snowmelt.'
+      'Dugald rings that bell loud enough to curdle milk, but it does make the contractors nervous.',
+      'Gordy and Bastien have been fighting over that bent ploughshare since snowmelt.'
      ]
     }
    },
@@ -646,11 +646,11 @@ const villages=[
     lines:{
      hello:[
       'Salt’s in the barrel, calico’s on the top shelf, and gossip is free if you buy a pound of tea.',
-      'Wipe your boots on the scraper. Hamish tracks enough blue clay in here for three households.',
+      'Wipe your boots on the scraper. Dugald tracks enough blue clay in here for three households.',
       'Need poultice or spruce salve? Half the road crews come in here with split knuckles.'
      ],
      again:[
-      'Back so soon? Did you forget the salt or did Hamish send you for twine?',
+      'Back so soon? Did you forget the salt or did Dugald send you for twine?',
       'Postbag went out at nine. Next one leaves when the teamster sobers up.'
      ],
      evening:['Shutters go up at dusk. Buy what you need before I bolt the door.'],
@@ -691,7 +691,7 @@ const villages=[
       'Shame on you! Put that nonsense away.'
      ],
      about:[
-      'Hamish thinks he invented that dinner bell. We used to bang a sawblade with a bolt.',
+      'Dugald thinks he invented that dinner bell. We used to bang a sawblade with a bolt.',
       'Margot turns a finer cheese than anyone north of Orillia.'
      ]
     }
@@ -704,7 +704,7 @@ const villages=[
     lines:{
      hello:[
       'You lend a man a straight iron ploughshare and he brings it back shaped like a horseshoe.',
-      'Émile claims there’s a boulder in his north furrow that moves at night. Likely story.',
+      'Bastien claims there’s a boulder in his north furrow that moves at night. Likely story.',
       'Tell Bouchard I was here before the drover if you step inside.'
      ],
      again:[
@@ -720,13 +720,13 @@ const villages=[
       'Back off! I’ve been pulling stumps since six and I’m in a mood!'
      ],
      about:[
-      'Émile Tremblay talks fast enough to sell ice in February, don’t believe a word about that boulder.',
+      'Bastien Desrosiers talks fast enough to sell ice in February, don’t believe a word about that boulder.',
       'Timber wolves came right up to our back rail last night. Lost a heifer last month.'
      ]
     }
    },
    {
-    id:'emile',name:'Émile Tremblay',sex:'m',age:36,trade:'farmhand',
+    id:'emile',name:'Bastien Desrosiers',sex:'m',age:36,trade:'farmhand',
     looks:'checkered flannel, grin under a dark cap, clay up to his knees',temper:'cheeky',
     day:[[6,'barn2','feeds stock'],[11,'bell-tripod','teases Gordy'],[16,'store','buys tobacco'],[21,'house3']],
     home:'house3',
@@ -768,7 +768,7 @@ const villages=[
      ],
      again:[
       'Churn’s singing nicely today. Butter came in twenty minutes flat.',
-      'Tell Hamish the curing cellar needs two more cedar shelves before July.'
+      'Tell Dugald the curing cellar needs two more cedar shelves before July.'
      ],
      evening:['Cellar’s cool and every wheel’s turned. I can finally untie my apron.'],
      rain:['Cows don’t mind a soft rain, and the clover comes up twice as sweet after.'],
@@ -796,7 +796,7 @@ const villages=[
       'Tell me, is the road west toward Rookhaven dried out yet? My tailor is weeping.'
      ],
      again:[
-      'Hard bargainers up here. Hamish wants Montreal prices for a steer that’s still chewing clover.',
+      'Hard bargainers up here. Dugald wants Montreal prices for a steer that’s still chewing clover.',
       'If you pass my drovers camped west of here, tell them not to let the brindle bull loose.'
      ],
      evening:['A glass of spruce beer and a dry hearth, that’s all a travelling buyer asks.'],
@@ -868,7 +868,7 @@ const villages=[
      ],
      about:[
       'Aino Salonen down at Boomhead learned her bread from me, though she puts more pepper in the pork.',
-      'Hamish MacLeod pretends to be gruff, then sneaks my oatcakes to the schoolkids.'
+      'Dugald MacLeod pretends to be gruff, then sneaks my oatcakes to the schoolkids.'
      ]
     }
    }
@@ -1637,7 +1637,7 @@ const clusters=[
      ],
      about:[
       'Duncan pretends he’s retired from steamboats, then jumps three feet every time a whistle sounds off Tarnmouth.',
-      'Sven and Colin on the woodpile never miss a tug landing.'
+      'Sven and Neil on the woodpile never miss a tug landing.'
      ]
     }
    },
@@ -1665,13 +1665,13 @@ const clusters=[
       'Put that down before you regret it.'
      ],
      about:[
-      'Colin watches the horizon like a hawk. Spots tug smoke five miles before I do.',
+      'Neil watches the horizon like a hawk. Spots tug smoke five miles before I do.',
       'Duncan’s lantern saved two lost skiffs in last October’s fog.'
      ]
     }
    },
    {
-    id:'colin',name:'Colin Fraser',sex:'m',age:25,trade:'deckhand',
+    id:'colin',name:'Neil Carmichael',sex:'m',age:25,trade:'deckhand',
     looks:'sunburned cheeks, rolled canvas trousers, spyglass in his pocket',temper:'eager',
     day:[[6,'jetty','watches tugs'],[11,'slip','piles wood'],[16,'jetty','fishes'],[21,'slip']],
     home:'slip',
@@ -3064,7 +3064,7 @@ const camps=[
   paths:[[0,-4,0,14,1.6]],
   people:[
    {
-    id:'marco',name:'Marco Bellini',sex:'m',age:34,craft:'rock-driller',
+    id:'marco',name:'Bruno Marchetti',sex:'m',age:34,craft:'rock-driller',
     looks:'granite dust in his hair, rolled linen sleeves, brass watch-chain',temper:'proud',
     day:[[6,'barrows','checks drill steels'],[12,'fire','eats polenta and pork'],[14,'barrows','packs powder tamping'],[21,'sleeptent']],
     home:'sleeptent',
@@ -3077,24 +3077,24 @@ const camps=[
      ],
      again:[
       'Six more chains of ballast and the rail-laying gang can bring the iron right past this bend.',
-      'My brother Lorenzo plays better than half Montreal’s dance halls when the shovel hasn’t cramped his hands.'
+      'My brother Aldo plays better than half Montreal’s dance halls when the shovel hasn’t cramped his hands.'
      ],
      evening:['When the whistle blows at six, the granite can wait till morning. Bring a cup to the fire.'],
      rain:['Wet powder misfires and kills good men. We tarpaulin the kegs before we cover our own beds.'],
      winter:['Frost helps split the rock seams, though a cold iron sledge stings straight to the elbow.'],
-     known:['Good shoulders on you! If you ever want two dollars a day on the rock cut, ask for Marco.'],
+     known:['Good shoulders on you! If you ever want two dollars a day on the rock cut, ask for Bruno.'],
      trouble:[
       'Back off! One wrong spark near my powder boxes and nobody walks away!',
       'Start a fight with grade-men and you’ll meet four oak pick-handles!'
      ],
      about:[
       'Cormac curses the muskeg every hour, yet he knows gravel grade better than the company engineers.',
-      'Lorenzo sends half his wages home to Piedmont and spends the rest on accordion reeds.'
+      'Aldo sends half his wages home to Piedmont and spends the rest on accordion reeds.'
      ]
     }
    },
    {
-    id:'lorenzo',name:'Lorenzo Conti',sex:'m',age:26,trade:'barrow-man and accordionist',
+    id:'lorenzo',name:'Aldo Marchetti',sex:'m',age:26,trade:'barrow-man and accordionist',
     looks:'dark curls, red wool vest, battered button accordion on lap',temper:'warm',
     day:[[6,'barrows','greases wheel axles'],[12,'fire','boils garlic broth'],[14,'barrows','hauls crushed gravel'],[20,'fire','plays evening tunes'],[22,'sleeptent']],
     home:'sleeptent',
@@ -3117,8 +3117,8 @@ const camps=[
       'We are peaceful working men! Take your anger down the grade!'
      ],
      about:[
-      'Marco drilled through the toughest spur west of Mattawa without snapping a single steel.',
-      'Declan brings us fresh spring water and all the gossip from every station agent on the line.'
+      'Bruno drilled through the toughest spur west of Mattawa without snapping a single steel.',
+      'Ronan brings us fresh spring water and all the gossip from every station agent on the line.'
      ]
     }
    },
@@ -3146,13 +3146,13 @@ const camps=[
       'We’ve got no room for road-toughs in a working camp!'
      ],
      about:[
-      'Marco’s the steadiest powder-man on the whole division.',
-      'Declan’s quick on his feet, though he talks ten words to every bucket of water.'
+      'Bruno’s the steadiest powder-man on the whole division.',
+      'Ronan’s quick on his feet, though he talks ten words to every bucket of water.'
      ]
     }
    },
    {
-    id:'declan',name:'Declan Byrne',sex:'m',age:22,trade:'camp water-boy',
+    id:'declan',name:'Ronan Duffy',sex:'m',age:22,trade:'camp water-boy',
     looks:'tin yoke across shoulders, freckled grin, battered cap',temper:'bright',
     day:[[6,'fire','fills water pails'],[12,'messtent','dishes out stew'],[14,'barrows','carries dippers to crew'],[21,'messtent']],
     home:'messtent',
@@ -3163,8 +3163,8 @@ const camps=[
       'Next spring I’m graduating from water pails to spiking ties. Twice the pay and half the running!'
      ],
      again:[
-      'Every time Marco shouts FIRE IN THE HOLE, the crows scatter for three miles.',
-      'Lorenzo’s teaching me two chords on the accordion after supper.'
+      'Every time Bruno shouts FIRE IN THE HOLE, the crows scatter for three miles.',
+      'Aldo’s teaching me two chords on the accordion after supper.'
      ],
      evening:['Last pail hauled and my shoulders feel two inches taller without the yoke.'],
      rain:['Only day nobody yells for the water-boy is when the sky dumps it straight down their necks.'],
