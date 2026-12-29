@@ -1,3 +1,4 @@
+import {followRide} from './rideMotion.js'
 import {snowTracks} from './snowTracks.js'
 import {bearingIce,iceHeight} from '../shared/ice.js'
 import {tied} from '../shared/floatplane.js'
@@ -184,7 +185,7 @@ export function transport(g,{note,send}){
     if(!own&&!v.v&&lead(m,v,dt,chart.height,d))continue
     m.led=null
    }
-   if(own)same(m,mine.s,v);else other(m,v,chart,dt)
+   if(own)same(m,mine.s,v);else followRide(m,v,chart,dt,g.clock)
    const a=m.at,see=m.see,player=own?g.p:g.players.find(p=>p.travel?.ride===v.id)
    m.root.position.set(a.x,a.y+a.lift,a.z);m.root.rotation.set(a.pitch,-a.yaw,a.roll,'YXZ');m.yaw=a.yaw
    const moving=abs(see.v)>.05
@@ -225,22 +226,6 @@ export function transport(g,{note,send}){
   Object.assign(a,{x:s.x,y:s.y,z:s.z,yaw:s.yaw,pitch:s.pitch,roll:plane?-s.roll:s.roll,lift:plane&&!s.air?(s.onIce?.311:0):0})
   if(plane)a.lift=m.lift=(m.lift??a.lift)+(a.lift-(m.lift??a.lift))*.12
   m.see=Object.assign(m.see||{},{id:v.id,kind:s.kind,v:s.u,turn:s.r,steer:s.steer,onIce:plane?s.onIce:s.y<=iceHeight+.12&&bearingIce(g.shore,s.x,s.z),wheels:s.wheels,skid:s.skid,spin:s.spin,air:s.air,throttle:s.power,lift:s.lift||0,bank:s.roll,pitch:s.pitch,vy:s.vy})
- }
- // Somebody else's: carried on from what was last heard, and drawn after that.
- function other(m,v,chart,dt){
-  const plane=v.kind==='plane',a=m.at
-  if(m.x!==v.x||m.z!==v.z||m.heading!==v.yaw){m.x=v.x;m.z=v.z;m.heading=v.yaw;m.age=0}else m.age=min(.25,(m.age||0)+dt)
-  const t=1-exp(-dt*13),late=abs(v.v)>.05?min(.25,m.age+.05):0,yaw=v.yaw+v.turn*late*.5
-  const X=v.x+sin(yaw)*v.v*late,Z=v.z-cos(yaw)*v.v*late,far=hypot(X-a.x,Z-a.z)>12,k=far?1:t
-  a.x+=(X-a.x)*k;a.z+=(Z-a.z)*k;a.y+=(v.y+(v.vy||0)*late-a.y)*k;a.yaw+=wrap(v.yaw+v.turn*late-a.yaw)*k
-  let pitch=v.pitch,roll=plane?-(v.bank||0):v.roll
-  // One that has never been driven stands as the ground lies.
-  if(pitch==null||roll==null){
-   if(!m.lie){const h=(l,f)=>chart.height(v.x+sin(v.yaw)*l+cos(v.yaw)*f,v.z-cos(v.yaw)*l+sin(v.yaw)*f);m.lie=v.onIce?[0,0]:[atan2(h(1,0)-h(-1,0),2),atan2(h(0,.8)-h(0,-.8),1.6)]}
-   [pitch,roll]=m.lie}
-  a.pitch+=(pitch-a.pitch)*k;a.roll+=(roll-a.roll)*k
-  a.lift=plane&&!v.air?(v.onIce?.311:.022*sin(g.clock*2.6+v.x)):0
-  m.see=v
  }
  function camera(cam,chart){
   if(!ride)return panel.hide()

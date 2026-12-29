@@ -21,7 +21,7 @@ export const wait=ms=>new Promise(done=>setTimeout(done,ms))
 export async function known(page,url,name){
  const r=await page.request.post(new URL('/me/new',url).href,{data:{name,password:'red canoe'}});if(!r.ok())throw Error(name+' was not let in: '+await r.text())
 }
-export async function voyage(name,setup,{width=1440,height=860,quality='balanced',options={},dpr=1,framed=false,init,before,network,headed=false,nativeFrames=false}={}){
+export async function voyage(name,setup,{width=1440,height=860,quality='balanced',options={},dpr=1,framed=false,init,before,network,preload,headed=false,nativeFrames=false}={}){
  const out=resolve(process.env.OUT||'output/'+name)
  mkdirSync(out,{recursive:true})
  const data=mkdtempSync(out+'/saves-')
@@ -34,7 +34,7 @@ export async function voyage(name,setup,{width=1440,height=860,quality='balanced
  }
  await setup({world,p,w:world.w,ashore,at})
  writeFileSync(data+'/lake.json',JSON.stringify(world.save()))
- const server=spawn(process.execPath,process.env.BUILT?[process.env.BUILT+'/server/index.js']:['server/index.js','--dev'],{env:{...process.env,...(process.env.BUILT?{KINGSWAKE_BUILD:process.env.BUILT+'/dist'}:{}),PORT:'0',KINGSWAKE_DATA:data},stdio:['ignore','pipe','inherit',...(process.env.BUILT?[]:['ipc'])]})
+ const server=spawn(process.execPath,process.env.BUILT?[process.env.BUILT+'/server/index.js']:[...(preload?['--import',preload]:[]),'server/index.js','--dev'],{env:{...process.env,...(process.env.BUILT?{KINGSWAKE_BUILD:process.env.BUILT+'/dist'}:{}),PORT:'0',KINGSWAKE_DATA:data},stdio:['ignore','pipe','inherit',...(process.env.BUILT?[]:['ipc'])]})
  // A run that is cut short must not leave its server behind.
  for(const sig of ['SIGTERM','SIGINT','SIGALRM'])process.once(sig,()=>{server.kill();setTimeout(()=>process.exit(143),1500).unref()})
  process.once('exit',()=>server.kill())
@@ -85,7 +85,7 @@ export async function voyage(name,setup,{width=1440,height=860,quality='balanced
   while(Date.now()<end){s=await state();if(test(s))return s;await wait(90)}
   throw Error('Timeout '+test+' '+JSON.stringify([s.mode,s.travel,s.prompt,errors]))
  }
- const v={page,frame,out,errors,state,until,wait,
+ const v={page,frame,out,errors,state,until,wait,fixture:m=>server.send(m),
   // Puts an enemy ship on the water, now that there is somebody for her to meet.
   enemy:e=>server.send({enemy:e}),
   async snap(n){await page.screenshot({path:out+'/'+n+'.jpg',quality:92})},
