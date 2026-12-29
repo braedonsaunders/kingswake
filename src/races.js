@@ -14,7 +14,11 @@ const RED=0xc8321f,GREEN=0x1f7a4c,IVORY=0xf1e6cc,GOLD=0xe8b23a
 
 // A cage of laths on a float, with a flag on it. Cones are red and go to
 // starboard. Cans are green, and somebody has left them out in all weathers.
-function buoy(palette,right,big){
+const buoyBodies=new WeakMap()
+let pennantMat=null
+function buoyParts(palette,right,big){
+ let map=buoyBodies.get(palette);if(!map)buoyBodies.set(palette,map=new Map())
+ const key=(right?2:0)|(big?1:0),hit=map.get(key);if(hit)return hit
  const b=new Mason(),c=right?RED:GREEN,k=big?2:1.5
  lathe(b,'oak',0x3b2a1e,0,-.75,0,[[.35,0],[.92,.25],[1.02,.62],[.98,.95],[.7,1.12],[.2,1.16]].map(p=>p.map(v=>v*k)),18)
  for(const y of [.36,.82])b.round('plain',0x23211f,0,(-.75+y)*k,0,1.035*k,.09*k,1.035*k,18)
@@ -26,15 +30,24 @@ function buoy(palette,right,big){
  for(let i=0;i<n;i++){const a=i*tau/n,q=a+.17,s=x=>[x*sin(a),x*cos(a),x*sin(q),x*cos(q)],[ax,az,bx,bz]=s(r0),[cx,cz,dx,dz]=s(r1);const col=i%2?IVORY:c
   b.face('oak',col,[ax,lo,az],[bx,lo,bz],[dx,hi,dz],[cx,hi,cz],.9);b.face('oak',col,[bx,lo,bz],[ax,lo,az],[cx,hi,cz],[dx,hi,dz],.6)}
  b.round('oak',c,0,lo-.05,0,r0+.03,.1*k,r0+.03,16);if(!right)b.round('oak',c,0,hi-.05,0,r0+.03,.1*k,r0+.03,16)
- const root=new T.Group();root.add(b.finish(palette))
+ const parts=b.finish(palette).children.filter(m=>m.isMesh).map(m=>({geometry:m.geometry,material:m.material,receiveShadow:m.receiveShadow}))
+ map.set(key,parts);return parts
+}
+function buoy(palette,right,big){
+ const k=big?2:1.5,root=new T.Group(),hull=[]
+ for(const part of buoyParts(palette,right,big)){
+  const m=new T.Mesh(part.geometry,part.material)
+  m.receiveShadow=part.receiveShadow;m.castShadow=false;m.userData.shared=true
+  root.add(m);hull.push(m)
+ }
  // The pennant is cut fine enough to blow about.
  const L=big?3.6:2.4,H=big?1.7:1,g=new T.PlaneGeometry(L,H,12,2),p=g.attributes.position,col=[]
  for(let i=0;i<p.count;i++){const u=(p.getX(i)+L/2)/L,v=p.getY(i)/H;p.setXYZ(i,.05+u*L,(4.9*k-H/2-.02)+v*H*(1-(big?.0:.82)*u),0);const w=big?((floor(u*6-1e-4)+floor((v+.5)*3-1e-4))%2?.055:.85):1,t=new T.Color(big?0xffffff:right?0xe23a22:0x2f9c63);col.push(t.r*w,t.g*w,t.b*w)}
  g.setAttribute('color',new T.Float32BufferAttribute(col,3));g.userData.rest=p.array.slice()
- const cloth=new T.Mesh(g,new T.MeshStandardMaterial({name:'Pennant',vertexColors:true,side:T.DoubleSide,roughness:.85}));cloth.castShadow=false;root.add(cloth)
+ pennantMat??=new T.MeshStandardMaterial({name:'Pennant',vertexColors:true,side:T.DoubleSide,roughness:.85})
+ const cloth=new T.Mesh(g,pennantMat);cloth.castShadow=false;root.add(cloth)
  const glow=glowball(right?0xff5a35:0x5dffa8,big?3.4:2.6);glow.position.y=3.05*k;root.add(glow)
- root.traverse(o=>{if(o.isMesh&&o!==cloth&&o!==glow)o.castShadow=true})
- return {root,cloth,glow,L,right}
+ return {root,cloth,glow,hull,cast:false,L,right}
 }
 // Light standing on the water between two buoys, so that it can be found
 // across a mile of it.
@@ -76,7 +89,7 @@ export function makeRaces(scene,chart,g,palette){
   const folk=makeFolk(kit,[{id:'one',x:0,z:-.45,y:.3,a:-PI/2,as:['crone','elder','docker','goodwife'][site.index],dye:[0x7b2f25,0x2f5a50,0x3f5a6b,0x6b4a7a][site.index],pose:'sit',far:240},{id:'two',x:0,z:.75,y:.3,a:-PI/2,as:['clerk','maid','cook','elder'][site.index],dye:[0x3f5a6b,0x7a5a26,0x7b2f25,0x4d6b3a][site.index],pose:'sit',far:240}])
   const e={r,root,list,boat,folk,cheer:0};built.set(r.id,e);return e
  }
- function drop(e){e.folk.dispose();e.root.traverse(o=>{if(o.isGoods||o.userData.shared)return;o.geometry?.dispose();if(['Pennant','Far light'].includes(o.material?.name))o.material.dispose()});e.root.removeFromParent();built.delete(e.r.id)}
+ function drop(e){e.folk.dispose();e.root.traverse(o=>{if(o.isGoods||o.userData.shared)return;o.geometry?.dispose();if(o.material?.name==='Far light')o.material.dispose()});e.root.removeFromParent();built.delete(e.r.id)}
  // The best anybody has done, sailing the way they sailed it.
  function haunt(q,course){
   lay();if(!q?.path?.length)return
@@ -139,6 +152,7 @@ export function makeRaces(scene,chart,g,palette){
    const next=r?.id===e.r.id?r.g%e.r.gates.length:0
    for(const b of e.list){
     const d=hypot(b.at.x-eye.x,b.at.z-eye.z);b.root.visible=d<1500;if(!b.root.visible)continue
+     const cast=d<160;if(b.cast!==cast){b.cast=cast;for(const m of b.hull)m.castShadow=cast}
     const on=b.gate===next;b.root.position.y=(wave?wave(b.at.x,b.at.z,t):.05*sin(t*1.4+b.seed))-.08
     b.root.rotation.x=.07*sin(t*1.25+b.seed);b.root.rotation.z=.08*sin(t*1.05+b.seed*1.7)
     b.cloth.rotation.y=PI/2-wind-b.root.rotation.y
