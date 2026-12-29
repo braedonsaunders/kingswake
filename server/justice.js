@@ -67,7 +67,21 @@ function help(w,p,a){
  w.msg('You paid '+j.fine+' crowns for '+other.name+'.','coin',p.id)
  w.msg(p.name+' paid your fine.','',other.id)
 }
+function greet(w,p,key){
+ if(!active(w,p)||held(w,p)||typeof key!=='string')return
+ const d=jurisdiction(w,p.travel),law=w.w.province.justice,now=w.w.time
+ if(!d||law.flights?.[key])return
+ const prev=law.stops?.[key]
+ if(prev?.until>now&&(prev.by!==p.id||prev.until>now+2))return
+ const t=streetPeople(d,w.w,[],true).find(t=>t.key===key)
+ if(!t||!t.walk&&!(t.index<d.npc.length+d.paths.length)||distance(t,p.travel)>4.2||abs(t.y-p.travel.y)>1.6)return
+ const a=atan2(t.x-p.travel.x,t.z-p.travel.z)+d.yaw
+ if(prev?.until>now){prev.until=now+5;return}
+ const resume=streetTime(law,key,now)
+ ;(law.stops??={})[key]={at:now,until:now+5,resume,by:p.id,a}
+}
 export function justiceAction(w,p,a){
+ if(a?.op==='greet')return greet(w,p,a.key)
  if(a?.op==='free'||a?.op==='cover')return help(w,p,a)
  if(!active(w,p)||!p.justice?.level||held(w,p)||!['pay','surrender'].includes(a?.op))return
  const town=jurisdiction(w,p.travel)||!p.travel.swim&&[...w.watch.posts.values()].find(post=>post.hunts.has(p.id)&&post.guards.some(g=>g.hp&&g.target===p.id&&distance(g,p.travel)<16))?.d
@@ -894,6 +908,10 @@ export function finishJustice(w){
  const now=w.w.time,{guards,alerts}=w.w.province.justice
  guards.length=alerts.length=0
  const law=w.w.province.justice,{flights}=law
+ for(const key in law.stops){
+  const o=law.stops[key]
+  if(flights?.[key]||now>=o.until+(o.until-o.resume)/.32)delete law.stops[key]
+ }
  for(const key in law.late)if(law.late[key]<now)delete law.late[key]
  for(const key in flights){
   const f=flights[key],back=f.until+f.len/1.12

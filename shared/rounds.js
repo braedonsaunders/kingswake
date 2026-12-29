@@ -243,6 +243,13 @@ export function flightAt(f,now,out){
 
 // A missed errand waits. Make up the time gradually on the next round.
 export function streetTime(law,key,now){
+ const stop=law?.stops?.[key]
+ if(stop&&now>=stop.at)return now-max(0,min(now,stop.until)-stop.resume-max(0,now-stop.until)*.32)
  const late=law?.late?.[key]
  return late?now-max(0,(late-now)*.32):now
+}
+
+export function stopped(law,key,time){
+ const o=law?.stops?.[key]
+ return o&&time>=o.at&&time<o.until?o:null
 }

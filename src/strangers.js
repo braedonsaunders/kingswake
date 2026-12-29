@@ -55,6 +55,9 @@ export function makeStrangers(g,{send,note}){
  }
  async function speak(b,line,o,voice,luck,rank=3){
   const {text}=line,by=called(o),secs=max(2.8,1.4+text.length/13),sour=['steel','wanted'].includes(line.heap)
+  const key=b.who.key,stop=g.w.province?.justice?.stops?.[key]
+  if(stop?.until>g.w.time&&stop.by!==g.p.id){note('Already speaking to somebody.');return true}
+  if(key)send('justice',{op:'greet',key})
   // One of them nods, the next one waves. Nobody lets it go by.
   b.who.hail?.(secs,g.clock,{off:hypot(b.x-g.walker.x,b.z-g.walker.z),manner:mannerOf(o),smile:sour?0:o.job==='guard'?.25:.45+luck*.5,...sour?{gesture:'shrug'}:{}})
   const at={x:b.x,y:b.y+1.5,z:b.z}

@@ -10,12 +10,13 @@ import {dressed,dyed,present} from './figures.js'
 import {streetRandom as seeded} from '../shared/streets.js'
 import {outfit as clothes} from './wardrobe.js'
 import {makePerson} from './people.js'
-import {rounds,flightAt,streetTime} from '../shared/rounds.js'
+import {errandPose} from '../shared/streetPose.js'
+import {rounds,flightAt,stopped} from '../shared/rounds.js'
 import {fist,keeps} from './handy.js'
 import {atPost} from '../shared/attend.js'
 import {errand,put} from './errands.js'
 import {acting} from './stageDirections.js'
-import {attend,partsOf,chooseGesture,gestures,backOff} from './greetings.js'
+import {attend,partsOf,chooseGesture,gestures} from './greetings.js'
 import {visage,likeness} from './visages.js'
 
 const {hypot,sin,cos,min,max,atan2,PI}=Math
@@ -157,28 +158,11 @@ function angling(group,palette,station){
   thread.quaternion.setFromUnitVectors(up,tip.normalize())
  }
 }
-// Immediate response to a drawn weapon bridges the time until the next
-// town report. Use travel coordinates for other crew, never their yard pose.
 function danger(d,at,g){
  if(!g?.w)return null
  const world=d.world(at.x,at.z)
  let target=reaction(g.w.province,d.port.id,world.x,world.z,g.w.time)
  let strength=target?.state==='panic'?1:target?.state==='afraid'?.79:target?.state==='wary'?.36:0
- function consider(p,q,aim,swing){
-  if(!q||!p||p.hp<=0||!armedTool(p.tool))return
-  const dx=world.x-q.x,dz=world.z-q.z,range=hypot(dx,dz)
-  if(range>17||Math.abs(q.y-at.y)>4)return
-  const facing=dx*sin(q.yaw)-dz*cos(q.yaw)
-  const drawn=aim&&p.tool!=='sword'&&facing>.9*range&&Math.abs(q.pitch||0)<.91
-  const attack=(swing&&range<8)||(drawn&&facing>.975*range)
-  const severity=attack?1:(drawn||range<4&&p.guard)?.72:range<2.5?.53:range<6?.31:0
-  if(severity>strength){
-   target=q
-   strength=severity
-  }
- }
- consider(g.p,g.walker,g.aim,g.swing>0)
- for(const p of g.players||[])if(p.id!==g.p?.id)consider(p,p.travel,p.aim,g.clock-(g.swings?.[p.id]??-50)<.46)
  if(!target)return null
  const local=d.local(target.x,target.z)
  const relief=target.state==='relief'?Math.max(0,g.w.time-target.at):null
@@ -240,7 +224,7 @@ export function actor(site,i,palette,successor=0){
  const chest=group.getObjectByName('chest'),head=group.getObjectByName('head')
  const carry=group.getObjectByName('arm1'),wrist=group.getObjectByName('hand1'),forearm=group.getObjectByName('elbow1')
  const hand=group.getObjectByName('arm-1'),elbow=group.getObjectByName('elbow-1')
- let pivot=0,stride=0,watching=false,last=-1,angle=group.rotation.y,lastStep=-1,vx=0,vz=0
+ let stride=0,last=-1,angle=group.rotation.y
  group.shotId=townKey(d.port.id,i)
  group.name=profile.name||kind
  const guest=!!stall?.guest
@@ -270,12 +254,12 @@ export function actor(site,i,palette,successor=0){
  const day=path?rounds(d):null
  const k=i-d.npc.length,habit=errand(group)
  group.scale.setScalar(profile.size)
- const data={id:i+1},wetter={}
+ const data={id:i+1}
  const terrain={height:d.level}
- let heard=0,toward=0,held=null,lag=0,clocked,seenAt=0,regard=null,parts=null,waved=''
- let fear=0,bearing=0,startled=-10,busy=0,doing='',side=1,blow=null,sore=-99,pace=.74,px=0,pz=0
+ let heard=0,toward=0,held=null,seenAt=0,regard=null,parts=null,waved=''
+ let fear=0,bearing=0,startled=-10,busy=0,doing='',side=1,blow=null,sore=-99
  const lady=women.has(profile.as),key=townKey(d.port.id,i),flight={},home=group.position.clone()
- return {group,successor,speak,guest,dispose(){rag?.material.dispose();token?.traverse(o=>{for(const q of o.userData.own||[])q.dispose()});dispose()},index:i,women:lady,role:npc?'npc':stall?.host?'host':stall?.rival?'rival':'',hail:(secs,at,o={})=>{
+ return {group,key,successor,speak,guest,dispose(){rag?.material.dispose();token?.traverse(o=>{for(const q of o.userData.own||[])q.dispose()});dispose()},index:i,women:lady,role:npc?'npc':stall?.host?'host':stall?.rival?'rival':'',hail:(secs,at,o={})=>{
    // Whoever is minding a line, a pot or a spear does it with the hand that is left.
    const free=fishing||guest||stall?1:loaded||kind==='guard'?1:2;waved=o.gesture||chooseGesture(kind==='guard'?'guard':fishing?'angler':o.manner,kind==='guard'?0:free,waved,undefined,o.off)
    regard={secs,smile:o.smile??.6,k:regard?.k||0,side:free<2?-1:1,gesture:waved};held={secs,left:secs,busy:o.hears?secs:gestures[waved][0]+.2,far:o.far||4.6}},as:profile.as,voice:(lady?3:0)+i%3,
@@ -303,145 +287,55 @@ export function actor(site,i,palette,successor=0){
    group.visible=false
    return
   }
-  let walk=0,turning=9
+  let walk=0
   const now=g?.w?.time??t
   const shop=stall?.shop&&g.w.shops?.[stall.shop],robbery=shop?.alarm,heldUp=robbery&&now-robbery.at<3.6
   if(stall&&(!atPost(stall,now)||stall.shop&&(!site.open?.has(stall.shop)||shop?.until>now&&!heldUp))){
    group.visible=false;return
   }
   const beat=max(0,min(.1,t-seenAt));seenAt=t
-  if(held&&((held.left-=beat)<0||hypot(eye.x-group.position.x,eye.z-group.position.z)>held.far))held=null
-  const gone=min(3,max(0,now-(clocked??now)));clocked=now
-  lag=held?lag+gone:max(0,lag-gone*.35)
+  held=stopped(g?.w?.province?.justice,key,now)
   const f=g?.w?.province?.justice?.flights?.[key],escape=flightAt(f,now,flight)
   if(escape){
-   held=null;busy=0;regard=null;lastStep=-1
+   held=null;busy=0;regard=null
    group.position.set(escape.x,d.level(escape.x,escape.z),escape.z)
    group.rotation.y=escape.a
    walk=escape.clip==='run'?1.5:escape.clip==='walk'?.74:0
   }else if(stall)group.position.copy(home)
-  let p=path&&!escape?day.at(k,streetTime(g?.w?.province?.justice,key,now)-lag,g?.w?.shops):null
-  // Rain sends them under something. The watch has a hood for it.
-  if(p&&!guard&&site.shelter&&(site.shelter.wet||wetter.cover)){
-   const o=site.shelter.seek(wetter,p,now,t=>day.at(k,t,g?.w?.shops),{key:i*5.3+2,slow:profile.as==='elder'||profile.as==='crone',seen:group.visible,held:held?gone:0})
-   if(o!==p)p=o&&{...o,act:o.covered?'gaze':'',walk:o.covered?0:1,nx:o.covered?0:-sin(o.a),nz:o.covered?0:-cos(o.a),n:0}
-  }
+  const p=path&&!escape?errandPose(d,g.w,key,day,k,i,profile.as,guard):null
   if(path&&!p&&!escape){group.visible=false;return}
-  // Stopped by somebody who wants a word.
-  if(p&&held&&group.visible)p={...p,x:group.position.x,z:group.position.z,walk:0,act:held.secs-held.left>held.busy&&held.left>.9&&!loaded?'chat':'',a:atan2(group.position.x-eye.x,group.position.z-eye.z)}
   if(p){
-   let {x,z}=p
-   // Look along the route before reaching a visitor. A purely radial
-   // correction flips direction in one frame when passing head-on.
-   const {nx=0,nz=0}=p
-   const shift=(X,Z,rise)=>{const at=d.world(X,Z);if(!d.blocked(at.x,at.z)&&Math.abs(d.level(x,z)-d.level(X,Z))<rise){x=X;z=Z}}
-   const approach=(a,b,r)=>{
-    const dx=x-a,dz=z-b,dot=nx*dx+nz*dz
-    if(!p.walk||Math.abs(dot)>=r)return
-    const along=Math.abs(nx*dz-nz*dx)
-    if(along>2*r)return
-    const step=((dot<0?-r:r)-dot)*(1-T.MathUtils.smoothstep(along,r*.42,2*r))
-    shift(x+nx*step,z+nz*step,.32)
-   }
-   // When two people arrive together, try both sides of the counter.
-   const steer=(a,b,r)=>{
-    const dx=x-a,dz=z-b,dd=dx*dx+dz*dz
-    if(dd>=r*r)return
-    const from=dd>.0004?atan2(dx,dz):i*2.4,X=x,Z=z
-    for(const o of [0,.6,-.6,1.2,-1.2,1.9,-1.9]){shift(a+sin(from+o)*r,b+cos(from+o)*r,.3);if(x!==X||z!==Z)return}
-   }
-   // Scatter away from a threat across the path, then ease back to
-   // the normal route. Never flee over the edge of a dock or through a
-   // stall, and keep the walker inside the server's contact radius.
-   if(fear>.41&&kind!=='guard'){
-    const away=p.walk?nx*sin(bearing)+nz*cos(bearing):1
-    const dodge=.74*away*T.MathUtils.smoothstep(fear,.41,.87)
-    shift(x+(p.walk?nx:-sin(bearing))*dodge,z+(p.walk?nz:-cos(bearing))*dodge,.29)
-   }
-   approach(eye.x,eye.z,1.1)
-   steer(eye.x,eye.z,p.walk?.89:held?max(.6,backOff(hypot(x-eye.x,z-eye.z),beat)):.66)
-   for(let j=0;j<i;j++){
-    const other=site.people[j].group
-    if(other.visible){
-     approach(other.position.x,other.position.z,.731)
-     steer(other.position.x,other.position.z,.693)
-    }
-   }
-   const dt=t-lastStep,near=group.visible&&lastStep>=0&&dt>=0&&dt<1.2
-   if(blow&&t-blow.at<blow.held){x=blow.x;z=blow.z}
-   let dx=x-group.position.x,dz=z-group.position.z,dist=hypot(dx,dz)
-   if(near&&dist>dt*2.65){
-    const f=dt*2.65/dist
-    const X=group.position.x+dx*f,Z=group.position.z+dz*f,at=d.world(X,Z)
-    if(!d.blocked(at.x,at.z)&&Math.abs(d.level(X,Z)-group.position.y)<.37){x=X;z=Z}
-    else{
-     // The short chord can cross a corner even when both ends are open.
-     const old=group.position
-     x=old.x;z=old.z
-     shift(X,old.z,.37)
-     if(x===old.x)shift(old.x,Z,.37)
-    }
-   }
-   // When the free side changes, brake before going the other way.
-   // Otherwise a pair can trade sides on successive frames.
-   if(near&&dt>.001){
-    const X=group.position.x,Z=group.position.z
-    const u=(x-X)/dt,v=(z-Z)/dt
-    if(u*vx+v*vz<-.25){
-     x=X;z=Z;vx=vz=0
-    }else{vx=u;vz=v}
-   }else vx=vz=0
-   lastStep=t
-   // Feet go at the speed the ground does.
-   if(near&&dt>.001){
-    const v=hypot(x-group.position.x,z-group.position.z)/dt;pace=T.MathUtils.damp(pace,v,9,dt)
-    if(v>.25){px=T.MathUtils.damp(px,group.position.x-x,8,dt);pz=T.MathUtils.damp(pz,group.position.z-z,8,dt)}
-   }else{pace=p.walk?1.1:0;px=-nx;pz=-nz}
-   group.position.set(x,d.level(x,z),z)
-   walk=pace<.12?0:min(1,.32+.4*pace)
-   // Whoever walks into a wall of people looks where they are going, not where they meant to.
-   group.rotation.y=pace>.3&&hypot(px,pz)>1e-4?atan2(px,pz):p.a
-   turning=pace>.3?6.5:4.2
+   group.position.set(p.x,d.level(p.x,p.z),p.z)
+   walk=p.walk
+   group.rotation.y=p.a
    if(p.act!==doing&&busy<.02){doing=p.act;side=(p.n+i)%2?1:-1}
   }
-  else if(escape)turning=14
-  else if(guest||fishing){
+  else if(!escape&&(guest||fishing)){
    group.rotation.y=stall.a
-  }else if(stall){
+  }else if(!escape&&stall){
    // Whoever is spoken to over the bar leaves the glasses alone for a minute.
-   group.rotation.y=stall.a+PI+(rag?0:.32*sin(t*.7+i))
-  }else{
-   const {x,z}=d.local(npc.x,npc.z),dx=x-eye.x,dz=z-eye.z
+   group.rotation.y=stall.a+PI+(rag?0:.32*sin(now*.7+i))
+  }else if(!escape){
+   const {x,z}=d.local(npc.x,npc.z)
    const elapsed=t-last
    const y=last<0||elapsed>.3||elapsed<0?npc.y:group.position.y+T.MathUtils.clamp(npc.y-group.position.y,-elapsed*1.8,elapsed*1.8)
    group.position.set(x,y,z)
    const gait=npc.walk?min(1,.32+.4*npc.walk):0
    stride=elapsed>.25||elapsed<0?gait:T.MathUtils.damp(stride,gait,17,elapsed)
    walk=stride<.01?0:stride
-   // Once someone has our attention, a step back needn't turn us round.
-   watching=!npc.walk&&hypot(dx,dz)<(npc.act==='warm'?3.4:5)+(watching?.38:0)
-   group.rotation.y=watching?atan2(dx,dz):d.yaw-npc.yaw
-   if(npc.walk)turning=6
+   group.rotation.y=d.yaw-npc.yaw
   }
   const dist=hypot(eye.x-group.position.x,eye.z-group.position.z)
-  // Squeezing past somebody is not a look at their insides.
-  group.visible=dist>.46&&dist<(npc?91:guest?16:stall?42:51)&&!(g?.parley?.on&&g.parley.apart(group.position.x,group.position.z))
+  group.visible=dist<130
   if(!group.visible){fear=0;return}
-  const threat=dist<36?danger(d,group.position,g):null
   const dt=t-last
-  const murderer=g?.p?.justice?.towns?.[d.port.id]?.murder>now&&dist<7
-  if((escape||murderer)&&dist<15){
+  if(escape&&dist<15){
    const pos=group.position,c=cos(d.yaw),s=sin(d.yaw)
    crowdVoice(g,d.port.id,f,now,d.port.landX+c*pos.x-s*pos.z,pos.y,d.port.landZ+s*pos.x+c*pos.z,lady)
   }
-  const target=escape?walk?.16:.84:murderer?.58:threat?.strength||0
-  if(threat)bearing=threat.heading
-  if(murderer&&!escape){
-   const pos=group.position
-   bearing=atan2(pos.x-eye.x,pos.z-eye.z)
-   const step=min(.65,max(0,3-dist)),x=pos.x+sin(bearing)*step,z=pos.z+cos(bearing)*step,q=d.world(x,z)
-   if(!d.blocked(q.x,q.z)&&Math.abs(d.level(x,z)-pos.y)<.3)pos.set(x,d.level(x,z),z)
-  }
+  const threat=danger(d,group.position,g)
+  const target=escape?walk?.16:.84:heldUp?1:threat?.strength||0
+  bearing=escape?.a??threat?.heading??group.rotation.y
   if(target>.61&&fear<.56&&t-startled>1.5)startled=t
   fear=dt>.4||dt<0?target:T.MathUtils.damp(fear,target,target>fear?12:2.15,dt)
   if(fear<.004)fear=0
@@ -453,15 +347,7 @@ export function actor(site,i,palette,successor=0){
   }
   if(walk&&!guard&&cos(group.rotation.y-bearing)<0)walk=min(1,walk+.25*cover)
   body.castShadow=dist<33
-  const delta=group.rotation.y-angle
-  const turnBy=atan2(sin(delta),cos(delta))
-  if(last<0||dt<0||dt>.5){angle+=turnBy;pivot=0}
-  else if(npc){
-   // Slow through a change of direction, including the turn at a doorway.
-   pivot=T.MathUtils.damp(pivot,T.MathUtils.clamp(turnBy*turning,-4.6,4.6),26,dt)
-   angle+=pivot*dt
-  }else angle+=turnBy*(1-Math.exp(-dt*turning))
-  group.rotation.y=angle
+  angle=group.rotation.y
   const hurt=blow&&felt(t)
   update(t+i*.33,walk,0,guard&&fear>.43,data,t,terrain)
   last=t

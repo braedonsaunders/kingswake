@@ -12,7 +12,6 @@ import {hall} from './portsHalls.js'
 import {deck,prop,hoist} from './portsQuay.js'
 import {gate,wall,tower,monument} from './portsLandmarks.js'
 import {centrepiece,engrave} from './portsSquare.js'
-import {makeShelter} from './shelter.js'
 import {attend,stallsOpen} from '../shared/attend.js'
 import {atmosphere,softShadows,gulls} from './portsAir.js'
 import {moor} from './portsFleet.js'
@@ -179,7 +178,7 @@ export function makePorts(scene,chart,quality='balanced'){
  lamp.name='Lantern pool'
  scene.add(lamp)
  const budget=quality==='low'?1.6:2.1,day={value:1}
- const bodies=[],throng=makeThrong(scene,{quality}),share=quality==='low'?.5:1
+ const bodies=[],throng=makeThrong(scene,{quality})
  // Everybody within arm's reach or so, for whoever is walking there.
  const near=(x,z,r=3)=>{
   bodies.length=0
@@ -288,13 +287,13 @@ export function makePorts(scene,chart,quality='balanced'){
      const target=first?count:Math.min(count,people.length+1)
      while(people.length<target)people.push(actor(site,people.length,palette))
     }
-    site.shelter??=makeShelter(d);site.shelter.look(g.w?.time??t)
     if(g.w){
-     const now=g.w.time,held=site.held??={},with_=spoken(g,port)
-     if(with_)held[with_]??=now
-     for(const k in held)if(k!==with_){held[k]+=dt*1.6;if(held[k]>=now||now-held[k]>240)delete held[k]}
-     attend(d,now,g.first?.step===0&&port.id==='west'?'market':'',held)
-     if(with_){const n=d.npc.find(n=>n.role===with_);if(n)n.walk=0}
+     const now=g.w.time,role=spoken(g,port),index=role?d.npc.findIndex(n=>n.role===role):-1
+     if(index>=0&&(!(site.greet>now)||index!==site.listener)){
+      g.report?.('justice',{op:'greet',key:townKey(port.id,index)})
+      site.listener=index;site.greet=now+3.5
+     }
+     attend(d,now,'',g.w.province?.justice)
     }
     const seen=g.parley?.busy?d.local(g.parley.eyes.x,g.parley.eyes.z):eye
     for(let i=0;i<people.length;i++){
@@ -321,10 +320,8 @@ export function makePorts(scene,chart,quality='balanced'){
      }
     }
     if(people.length===count){
-     const want=share*(g.options?.crowd??100)/100
-     if(site.bustle&&site.bustle.share!==want){site.bustle.dispose();site.bustle=null}
      if(d.spring)site.well??=waterWell(site,palette)
-     site.bustle??=makeBustle(site,throng,want)
+     site.bustle??=makeBustle(site,throng)
      site.bustle.update(dt,g.w?.time??t,seen,first,g)
      for(const h of site.bustle.here)h.who.shotId=h.key
     }

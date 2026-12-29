@@ -13,9 +13,11 @@ import {people,keyOf,spot} from '../shared/questPeople.js'
 import {readQuest,unlocked,emptyJournal} from '../shared/quests.js'
 import {vendorsOf,profileOf,child,streetKey,townKey,workerKey,absent,reactionAt} from '../shared/citizens.js'
 import {whereIs,DAY} from '../shared/holds.js'
-import {rounds,flightAt,streetTime} from '../shared/rounds.js'
+import {rounds,flightAt} from '../shared/rounds.js'
 import {atPost} from '../shared/attend.js'
-import {streetPlan,whereabouts,dash} from '../shared/streetLife.js'
+import {errandPose,streetPose} from '../shared/streetPose.js'
+import {attend} from '../shared/attend.js'
+import {streetPlan} from '../shared/streetLife.js'
 import {leaveLoot} from './loot.js'
 import {reportCrime} from './reputation.js'
 
@@ -44,11 +46,12 @@ export function survey(d,finish=false){
 }
 export function streetPeople(d,w,players=[],crowd=false){
  const {profiles,day,shops,plan}=survey(d,true),now=w.time,out=[]
- for(const [i,n] of d.npc.entries())out.push({...profiles[i],x:n.x,y:n.y,z:n.z,angle:n.a})
+ attend(d,now,'',w.province.justice)
+ for(const [i,n] of d.npc.entries())out.push({...profiles[i],x:n.x,y:n.y,z:n.z,angle:-n.yaw})
  for(const {index,k,kind} of day.who){
   if(kind==='guard')continue
-  const key=profiles[index].key,f=w.province.justice?.flights?.[key]
-  const p=day.at(k,f?.resume??streetTime(w.province.justice,key,now),w.shops)
+  const key=profiles[index].key
+  const p=errandPose(d,w,key,day,k,index,profiles[index].as)
   if(p)out.push({...profiles[index],...d.world(p.x,p.z),y:d.level(p.x,p.z),angle:p.a-d.yaw})
  }
  const inn=d.lots.find(p=>p.room)
@@ -61,12 +64,12 @@ export function streetPeople(d,w,players=[],crowd=false){
  }
  for(const [i,q] of plan.list.entries()){
   if(!crowd&&child(q)||q.kind==='champ')continue
-  const key=streetKey(d.port.id,i),f=w.province.justice?.flights?.[key],clock=f?.resume??streetTime(w.province.justice,key,now)
-  const at=q.go?dash(q,clock):whereabouts(q,clock)
+  const key=streetKey(d.port.id,i)
+  const at=streetPose(d,w,key,q,i)
   if(!at)continue
   const p=d.world(at.x,at.z),run=reactionAt(w,key)
   if(run){p.x+=run.x;p.z+=run.z}
-  out.push({...p,key,y:d.level(at.x,at.z)+(at.rise||0),as:q.as,kid:child(q),drink:at.clip==='sup',angle:at.a-d.yaw,walk:true})
+  out.push({...p,key,y:d.level(at.x,at.z)+(at.rise||0),as:q.as,kid:child(q),drink:at.clip==='sup',angle:run?.a??at.a-d.yaw,walk:true})
  }
  const lot=d.lots.find(b=>b.great)
  if(lot)for(const [id,name,as,,x,z,lx,lz,,,more={}] of company[d.port.id]||[]){

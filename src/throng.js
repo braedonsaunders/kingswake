@@ -310,7 +310,7 @@ export function makeThrong(scene,{quality='balanced',room=160,close=quality==='l
    if(prop!==undefined)q.prop=prop
    clip=carry(clips[clip]?clip:'idle',q.prop);learn(kind,clip)
    if(clip!==q.clip){q.last=q.clip;q.lastRun=q.run;q.left=q.shown?1:0;q.clip=clip;q.since=0}
-   q.x=(q.bx=x)+q.ox;q.y=y;q.z=(q.bz=z)+q.oz;q.a=a;q.run=run;q.shown=true
+   q.x=q.bx=x;q.y=y;q.z=q.bz=z;q.a=a;q.run=run;q.shown=true
   }
   q.hide=()=>{q.shown=false}
   // Good day to you too. manner: how such people answer; smile: how gladly.
@@ -358,33 +358,6 @@ export function makeThrong(scene,{quality='balanced',room=160,close=quality==='l
   if(q.flat&&d.bones.lids)d.bones.lids.scale.x=2
   d.fresh=false
  }
- // Somebody on their back is the same person, tipped over.
- // Nobody walks through anybody. Whoever is on their way goes round, and two who
- // were given the same spot to stand on share it.
- const still=new Set(['idle','chat','hear']),close2=[]
- function jostle(dt,ex,ez){
-  close2.length=0
-  for(const q of people)if(q.shown&&!q.flat&&hypot(q.bx-ex,q.bz-ez)<48)close2.push(q)
-  const n=close2.length,ease=min(1,dt*4.5)
-  for(let i=0;i<n;i++){
-   const q=close2[i]
-   if(q.street)continue // streetSpace already resolved these before the feet and shadows were placed.
-   const go=clips[q.clip].walk;let x=0,z=0
-   if(go||still.has(q.clip))for(let j=0;j<n;j++){
-    const o=close2[j];if(o===q||Math.abs(o.y-q.y)>.9)continue
-    const reach=go?1.25:.62,dx=q.bx-o.bx,dz=q.bz-o.bz;if(Math.abs(dx)>reach||Math.abs(dz)>reach)continue
-    const d=hypot(dx,dz);if(d>=reach||!go&&(clips[o.clip].walk||q.mate&&q.mate===o.mate))continue
-    let k=min(1,(reach-d)/(reach-.45))
-    if(go){
-     // Two abreast going the same way are walking together.
-     const both=clips[o.clip].walk;if(both&&Math.cos(q.a-o.a)>.7&&d>.5)continue
-     const rx=Math.cos(q.a),rz=-Math.sin(q.a),side=dx*rx+dz*rz;k*=k*(3-2*k)*(both?.32:.52)*(Math.abs(side)<.04?1:Math.sign(side));x+=rx*k;z+=rz*k
-    }else{const a=q.offset+o.offset,ux=d>.05?dx/d:Math.sin(a)*(i<j?1:-1),uz=d>.05?dz/d:Math.cos(a)*(i<j?1:-1);x+=ux*(reach-d)*.5;z+=uz*(reach-d)*.5}
-   }
-   const l=hypot(x,z);if(l>.55){x*=.55/l;z*=.55/l}
-   q.ox+=(x-q.ox)*ease;q.oz+=(z-q.oz)*ease;q.x=q.bx+q.ox;q.z=q.bz+q.oz
-  }
- }
  const chosen=new Set(),shining=[],carried=makeCarried(root,(x,y,z,k)=>glow.add?.(x,y,z,k)),near=[],lying=new T.Matrix4().makeRotationX(PI/2)
  function write(m,i,q,place){
   m.setMatrixAt(i,here)
@@ -403,7 +376,6 @@ export function makeThrong(scene,{quality='balanced',room=160,close=quality==='l
   spot.setFromMatrixPosition(camera.matrixWorld);root.worldToLocal(spot);const ex=spot.x,ey=spot.y,ez=spot.z
   for(const m of bodies.values())m.count=0;for(const m of crowns)if(m)m.count=0;for(const q of things.values())if(q.mesh)q.mesh.count=0
   near.length=0;carried.start();for(const q of shining)carried.add(q,t);shining.length=0
-  jostle(dt,ex,ez)
   for(const q of people){
    if(q.taper)q.taper.visible=false
    q.far=q.shown&&!aside.test?.(q.x,q.z,q)?hypot(q.x-ex,(q.y+1.2-ey)*1.2,q.z-ez):1e9

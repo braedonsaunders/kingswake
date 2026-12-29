@@ -2,7 +2,8 @@
 // rains they are not fools, and at night they are where anybody would be. The
 // clock and the sky decide it, so everybody finds them in the same place.
 import {shopHours} from './shops.js'
-import {rounds,way} from './rounds.js'
+import {townKey} from './citizens.js'
+import {rounds,way,streetTime,stopped} from './rounds.js'
 import {weatherAt} from './skies.js'
 const {hypot,atan2,max,min,floor,ceil,cos,sin}=Math,DAY=2400
 const plans=new WeakMap(),step=4,easy=1.3,brisk=2.3
@@ -89,13 +90,14 @@ function journey(p,one,time,i,X,Z){
  }
  return one.trips
 }
-// Puts everybody where they are at this moment. stay: the one who is waiting for you.
-export function attend(d,clock,stay='',held=null){
- if(d.attended===clock)return d
+// Resolve named residents on the same delayed clock as street walkers.
+export function attend(d,clock,stay='',law=null){
+ if(d.attended===clock&&d.attendedLaw===law)return d
+ d.attendedLaw=law
  d.attended=clock
  const p=plan(d),{landX:X,landZ:Z}=d.port
  d.npc.forEach((n,i)=>{
-  const time=held?.[n.role]??clock,one=p[i]
+  const key=townKey(d.port.id,i),time=streetTime(law,key,clock),one=p[i],stop=stopped(law,key,clock)
   let {x,z,a,act}=n.role===stay?one.spots.post:one.spots.night,walk=0
   if(n.role!==stay)for(const {start,end,to,pace,r} of journey(p,one,time,i,X,Z)){
    if(time<start)break
@@ -104,6 +106,7 @@ export function attend(d,clock,stay='',held=null){
    const f=(c-len[j-1])/max(.001,len[j]-len[j-1]),[ax,az]=points[j-1],[bx,bz]=points[j]
    x=ax+(bx-ax)*f;z=az+(bz-az)*f;a=atan2(ax-bx,az-bz);walk=pace;act='';break
   }
+  if(stop){walk=0;a=stop.a;act='chat'}
   const w=d.world(x,z);n.x=w.x;n.z=w.z;n.y=d.level(x,z);n.yaw=d.yaw-a;n.act=act;n.walk=walk
  })
  return d

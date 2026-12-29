@@ -32,3 +32,34 @@ test('two people wound the same villager',()=>{
  }
  assert.ok(hit>=3,hit+' villages with somebody to hit')
 })
+
+import {district} from '../shared/streets.js'
+import {streetPeople} from '../server/citizens.js'
+import {justiceAction,jurisdiction,finishJustice} from '../server/justice.js'
+import {streetTime,stopped} from '../shared/rounds.js'
+
+test('a greeting freezes one schedule for both observers and the watch, then expires',()=>{
+ const {world,a,b}=pair(),w=world.w,law=w.province.justice
+ w.time=700
+ const d=district(world.atlas,world.atlas.ports.find(p=>p.id==='west'))
+ const t=streetPeople(d,w).find(t=>t.walk&&jurisdiction(world,t))
+ assert.ok(t)
+ const hail=p=>justiceAction(world,p,{op:'greet',key:t.key})
+ a.travel={...t,x:t.x+10};hail(a);assert.ok(!law.stops)
+ a.travel={...t,x:t.x+.5};b.travel={...t,x:t.x-.5}
+ hail(a);hail(b)
+ const stop=stopped(law,t.key,w.time)
+ assert.equal(stop.by,a.id)
+ w.time+=3
+ const remote=JSON.parse(JSON.stringify({time:w.time,province:{justice:law},shops:w.shops}))
+ for(const state of [w,remote]){
+  const still=streetPeople(d,state).find(o=>o.key===t.key)
+  assert.deepEqual([still.x,still.z],[t.x,t.z])
+  assert.equal(streetTime(state.province.justice,t.key,w.time),700)
+ }
+ assert.equal(streetTime(law,t.key,stop.until),700)
+ assert.ok(streetTime(law,t.key,stop.until+.1)>700)
+ w.time+=23;finishJustice(world)
+ assert.ok(!law.stops[t.key])
+ assert.equal(streetTime(law,t.key,w.time),w.time)
+})
