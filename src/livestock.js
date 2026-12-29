@@ -33,13 +33,15 @@ function yard(scene,chart,g,throng,b){
  const site=typeof b.id==='string',root=new T.Group(),a=b.a??b.r*PI/2,c=cos(a),s=sin(a),kind=b.kind
  const X=(x,z)=>b.x+c*x+s*z,Z=(x,z)=>b.z-s*x+c*z
  const ground=b.platform!==undefined?()=>0:(x,z)=>chart.height(X(x,z),Z(x,z))-b.y
- root.name='Livestock · '+b.id;root.position.set(b.x,b.y,b.z);root.rotation.y=a;scene.add(root)
+ root.name='Livestock · '+b.id;root.position.set(b.x,b.y,b.z);root.rotation.y=a;root.updateMatrix();root.matrixAutoUpdate=false;scene.add(root);root.updateWorldMatrix(true,false)
  let fixtures,goods,keeper,voice=4,anim=0
  const birds=!b.run&&(kind==='henHouse'||kind==='goose')&&penBirds(root,kind==='henHouse'?'hen':'goose')
  const animals=[],rnd=seeded(Math.round(b.x*15+b.z*37))
  if(site&&!b.run){
   const model=workModel({...b,id:Math.floor(rnd()*8901)},ground)
   fixtures=model.root;goods=stock(model.goods);root.add(fixtures,goods)
+  fixtures.updateWorldMatrix(true,true);fixtures.traverse(m=>{m.matrixAutoUpdate=false;m.matrixWorldAutoUpdate=false})
+  goods.updateWorldMatrix(true,false);goods.matrixAutoUpdate=false;goods.matrixWorldAutoUpdate=false
  }
  let frame=0
  const remove=()=>{const q=animals.pop();q.body.dispose();q.body.group.removeFromParent()}
@@ -67,7 +69,7 @@ function yard(scene,chart,g,throng,b){
    if(!open||d>78){
     keeper?.hide()
     if(!open&&d<32&&!sign){
-     sign=notice(seller);sign.position.y+=ground(1.65,4.96);root.add(sign)
+     sign=notice(seller);sign.position.y+=ground(1.65,4.96);root.add(sign);sign.updateWorldMatrix(true,false);sign.matrixAutoUpdate=false;sign.matrixWorldAutoUpdate=false
     }
     return
    }
@@ -96,7 +98,8 @@ function yard(scene,chart,g,throng,b){
   if(!root.visible)root.visible=true
   if(n!==animals.length||young!==root.userData.young){populate(n,young);root.userData.young=young}
   anim+=dt
-  if(d>34&&anim<(d>65?.22:.083))return
+  if(d>34&&anim<(d>65?.22:.083)){root.matrixWorldAutoUpdate=false;return}
+  root.matrixWorldAutoUpdate=n>0&&!birds
   dt=anim;anim=0
   frame++;visit(t,d,dt)
   if(n&&d<56&&(voice-=dt)<0){
@@ -134,7 +137,7 @@ function yard(scene,chart,g,throng,b){
   }
   if(birds)birds.show(n)
  }
- return {root,animals,update,hide(){if(birds)birds.show(0);keeper?.hide();for(const q of animals)q.body.group.visible=false},show(){for(const q of animals)q.body.group.visible=true},
+ return {root,animals,update,hide(){root.matrixWorldAutoUpdate=false;if(birds)birds.show(0);keeper?.hide();for(const q of animals)q.body.group.visible=false},show(){for(const q of animals)q.body.group.visible=true},
   dispose(){if(birds)birds.dispose();while(animals.length)remove();keeper?.leave();sign?.geometry.dispose();sign?.material.map.dispose();sign?.material.dispose();goods?.release();fixtures?.traverse(o=>o.geometry?.dispose());root.removeFromParent()}}
 }
 const travelSlope=x=>x*(1-x)

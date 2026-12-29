@@ -2,7 +2,7 @@ import {Mason,sides,soot,oak,honey,iron,brass,lime,granite,gilt} from './portsMa
 import {streetRandom} from '../shared/streets.js'
 import {finishes,joinery} from './portsJoinery.js'
 import {harborMark} from './portsRoofscape.js'
-import {leaves,shutter,awning,shopSign} from './portsIronwork.js'
+import {leaves,doorstep,shutter,awning,shopSign} from './portsIronwork.js'
 import {towns} from '../shared/realm.js'
 const {PI,sin,cos,max,min,floor}=Math
 
@@ -139,13 +139,14 @@ export function entry(b,x,z,w,h,stage,colour=oak,home){
   if(home){
    // A dark recess stays behind the hinged leaf. The chain keeps it ajar.
    const hinge=b.at(x-w/2,0,z+.04),homes=b.fx.homes??=new Map()
-   if(!homes.has(colour)){
+   if(!homes.has('home')){
     const leaf=new Mason()
-    leaf.box('oak',colour,w/2,0,0,w,h,.074,.64)
-    leaves(leaf,w/2,-.028,w,h,colour,x+w)
-    homes.set(colour,{leaf,list:[]})
+    leaf.box('oak',0xffffff,w/2,0,0,w,h,.074,.64)
+    leaves(leaf,w/2,-.028,w,h,0xffffff,0,false)
+    homes.set('home',{leaf,list:[]})
    }
-   homes.get(colour).list.push({home,x:hinge.x,y:hinge.y,z:hinge.z,a:hinge.a})
+   homes.get('home').list.push({home,colour,x:hinge.x,y:hinge.y,z:hinge.z,a:hinge.a})
+   doorstep(b,x,z+.012,w)
    b.panel('plain',0x140e0b,x,0,z+.009,w,h)
    b.box('oak',soot,x+w*.45,.03,z+.018,.075,h-.04,.017)
    for(let i=0;i<6;i++)b.box('brass',brass,x+w*.41+i*.026,1.54-.025*sin(i*.65),z+.033,.029,.019,.017)

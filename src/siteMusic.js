@@ -88,7 +88,7 @@ export function* music(kit){
   b.cord([[x-1.9*sin(a)*1.1,.5,z-1.9*cos(a)*1.1],[x-3.2*sin(a),-1.2,z-3.2*cos(a)],[x-4*sin(a),-3,z-4*cos(a)]],.012,0xb9a983,5)
   return o
  })
- const lanterns=paperLights();root.add(lanterns)
+ const lanterns=paperLights();root.add(lanterns);lanterns.updateWorldMatrix(true,false);lanterns.matrixAutoUpdate=false;lanterns.matrixWorldAutoUpdate=false
  // The shine round each of them, all in one draw.
  const shine=new T.BufferGeometry();shine.setAttribute('position',new T.BufferAttribute(new Float32Array(most*3),3));shine.setAttribute('color',new T.Float32BufferAttribute(Array.from({length:most},(_,i)=>new T.Color(paper[i%5]).toArray()).flat(),3))
  const shining=new T.ShaderMaterial({name:'Paper shine',transparent:true,depthWrite:false,blending:T.AdditiveBlending,vertexColors:true,uniforms:{power:{value:0}},
@@ -97,7 +97,7 @@ export function* music(kit){
    #include <tonemapping_fragment>
    #include <colorspace_fragment>
   }`})
- const glow=new T.Points(shine,shining);glow.frustumCulled=false;glow.renderOrder=6;root.add(glow)
+ const glow=new T.Points(shine,shining);glow.frustumCulled=false;glow.renderOrder=6;root.add(glow);glow.updateWorldMatrix(true,false);glow.matrixAutoUpdate=false;glow.matrixWorldAutoUpdate=false
  yield
  // --- the band, the bank, and whoever is still upright
  const lute=has('lute')?[[1,'lute',.05,-.12,-.06,PI*.5,.2,1.2,1]]:[]
@@ -115,7 +115,7 @@ export function* music(kit){
    // Small moored rowboats are invisible beyond ~650 m; hide them and skip shadow casting past shadow reach.
    const showBoats=o.d<650,castBoats=o.d<210
    for(const f of out){
-    f.visible=showBoats
+    f.visible=showBoats;f.matrixWorldAutoUpdate=showBoats
     if(!showBoats)continue
     if(f.userData.cast!==castBoats){f.userData.cast=castBoats;for(const c of f.children)if(c.isMesh)c.castShadow=castBoats}
     if(o.d<500)f.bob(o.t)

@@ -20,8 +20,9 @@ export function waterWell(site,palette){
  // A driving wheel on the face of the windlass, clear of the hanging line.
  b.tube('plain',iron,[[.27,1.44,.07],[.27,1.44,.44]],.036,10)
  b.box('oak',oak,.27,1.38,0,.72,.12,.16)
- const root=b.finish(palette)
- root.position.set(x,y,z);root.rotation.y=a;site.root.add(root)
+ const root=b.finish(palette),staticMeshes=[...root.children]
+ root.position.set(x,y,z);root.rotation.y=a;root.updateMatrix();root.matrixAutoUpdate=false;site.root.add(root)
+ root.updateWorldMatrix(true,true);root.traverse(m=>{m.matrixAutoUpdate=false;m.matrixWorldAutoUpdate=false})
  const part=fn=>{const m=new Mason();fn(m);const g=m.finish(palette);root.add(g);return g}
  const handle=part(m=>{
   m.tube('plain',iron,[[0,0,0],[0,-.15,0],[0,-.15,.14]],.023,7)
@@ -41,9 +42,11 @@ export function waterWell(site,palette){
   line.scale.y=1.34-pail.position.y
   line.visible=t<14
   pail.visible=t<15.3;full.visible=t>6&&pail.visible;full.position.copy(pail.position)
+  for(const o of [handle,line,pail,full])o.updateWorldMatrix(false,true)
  }
  pose(0)
  return {
+  root,staticMeshes,
   rest(){if(!active&&last>=0){pose(0);last=-1}active=false},
   turn(t,g,d){
    if(last>=0&&last<5.65&&t>=5.65&&t<6.5)g.sound?.emit('splash',{at:{...d.world(x,z),y:y+.55},v:.42})

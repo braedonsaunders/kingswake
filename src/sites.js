@@ -1,6 +1,7 @@
 import {absent} from '../shared/citizens.js'
 import * as T from 'three'
 import {Mason,pigments} from './portsMason.js'
+import {glazing} from './glazing.js'
 import {atmosphere} from './portsAir.js'
 import {distant} from './land.js'
 import {distantSettle} from './settle/index.js'
@@ -17,6 +18,7 @@ import {prefetchSiteText,prefetchPortText} from './dialogueStream.js'
 // returns what has to move, burn or be looked at from across the lake.
 export function makeSites(scene,chart,g,quality){
  const live=new Map(),voicePrefetched=new Set(),{palette,clock}=pigments()
+ palette.lit=glazing({name:'Site · lit',color:0x6a675c})
  // Three real lights follow the player from flame to flame. One that is no
  // longer among the brightest goes out before it is carried to the next.
  const lamps=[0,1,2].map(()=>{const l=new T.PointLight(0xffb066,0,20,1.5);l.name='Site lamp';scene.add(l);return {l,at:null,k:0}})

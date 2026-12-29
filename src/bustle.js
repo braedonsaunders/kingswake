@@ -19,8 +19,8 @@ export function makeBustle(site,throng,share=1){
  const doors=refuge(site),{d}=site,here=[],bodies=[];const pots=[],c=cos(d.yaw),s=sin(d.yaw);let plan=known.get(d),job=plan?null:survey(d),goods=null,ready=false
  const citizen=(q,look)=>q.kind==='lamps'?throng.add({as:q.as,look:{...look,style:3,top:0xd5bc8f,second:0x285066,bottom:0x483627},hat:{name:'tuque',tint:0x983625,lean:0}}):throng.add({as:q.as,look,size:q.size})
  const lots=()=>{
-  goods=stock(plan.goods.map(([n,x,y,z,a,s,p])=>piece(n,x,y,z,a,s,null,p)));site.root.add(goods)
-  for(const [x,y,z,a] of plan.pots||[]){const pot=stewpot(),fire=kindled(x,y,z);pot.position.set(x,y,z);pot.rotation.y=a;fire.visible=false;site.root.add(pot,fire);pots.push({pot,fire,x,y,z})}
+  goods=stock(plan.goods.map(([n,x,y,z,a,s,p])=>piece(n,x,y,z,a,s,null,p)));site.root.add(goods);goods.updateWorldMatrix(true,false);goods.matrixAutoUpdate=false;goods.matrixWorldAutoUpdate=false
+  for(const [x,y,z,a] of plan.pots||[]){const pot=stewpot(),fire=kindled(x,y,z);pot.position.set(x,y,z);pot.rotation.y=a;fire.visible=false;site.root.add(pot,fire);pot.updateWorldMatrix(true,true);pot.traverse(m=>{m.matrixAutoUpdate=false;m.matrixWorldAutoUpdate=false});fire.updateWorldMatrix(true,false);fire.matrixAutoUpdate=false;fire.matrixWorldAutoUpdate=false;pots.push({pot,fire,x,y,z})}
   plan.list.forEach((q,i)=>{here.push({q,flight:{},key:streetKey(d.port.id,i),who:citizen(q,q.look),x:0,y:0,z:0,a:0,seen:false,voice:i%3+(women.has(q.as)?3:0)});const h=here.at(-1);h.who.street=true;throng.prepareFlight?.(h.who);h.group={visible:true,position:h};h.hail=(secs,at,o={})=>h.who.greet({secs,...o});h.nudge=()=>{}});ready=true
  }
  function update(dt,time,eye,busy,g){
@@ -88,30 +88,34 @@ export function makeBustle(site,throng,share=1){
    if(far<6)bodies.push({x:w.x,z:w.z,y,r:.3,who:h})
   }
  }
- return {update,here,share,feet:eye=>here.filter(h=>h.seen&&hypot(h.x-eye.x,h.z-eye.z)<46).slice(0,96),near(x,z,r){const list=bodies.filter(b=>hypot(b.x-x,b.z-z)<r);if(plan){const q=d.local(x,z);for(const b of plan.bodies)if(hypot(b.x-q.x,b.z-q.z)<r+b.r)list.push({...d.world(b.x,b.z),y:d.level(b.x,b.z),r:b.r,still:true})}return list},get ready(){return ready},count:()=>here.filter(h=>h.seen).length,
+ return {update,here,pots,share,feet:eye=>here.filter(h=>h.seen&&hypot(h.x-eye.x,h.z-eye.z)<46).slice(0,96),near(x,z,r){const list=bodies.filter(b=>hypot(b.x-x,b.z-z)<r);if(plan){const q=d.local(x,z);for(const b of plan.bodies)if(hypot(b.x-q.x,b.z-q.z)<r+b.r)list.push({...d.world(b.x,b.z),y:d.level(b.x,b.z),r:b.r,still:true})}return list},get ready(){return ready},count:()=>here.filter(h=>h.seen).length,
   dispose(){doors.dispose();for(const h of here)h.who.leave();here.length=0;for(const p of pots){for(const o of [p.pot,p.fire]){o.removeFromParent();o.traverse(m=>{if(m.isMesh&&!m.geometry.userData.shared)m.geometry.dispose()})}}pots.length=0;if(goods){goods.release?.();goods.removeFromParent()}goods=null;ready=false}}
 }
 export {whereabouts}
 export function survey(d){return streetPlan(d,{outfit,size,high})}
 // The inn door yields from either side. Anyone stepping up to it can
 // still get in, even with a room full of frightened customers.
+let refugeWood,refugeIron
 function refuge(site){
  const {d}=site,doors=[]
+ refugeWood??=new T.MeshStandardMaterial({name:'Refuge wood',color:0x60351b})
+ refugeIron??=new T.MeshStandardMaterial({name:'Refuge iron',color:0x312b24})
  for(const l of d.lots)if(l.inside?.door&&!l.shop){
   const width=l.inside.door/2,z=l.z+l.d/2
-  const wood=new T.MeshStandardMaterial({color:0x60351b}),iron=new T.MeshStandardMaterial({color:0x312b24})
   const leaves=[]
   for(const side of [-1,1]){
    const hinge=new T.Group()
    hinge.position.set(l.x+side*width,l.y,z-.12)
    for(let i=0;i<7;i++){
-    const plank=i<5,mesh=new T.Mesh(new T.BoxGeometry(plank?width/5-.008:width-.1,plank?2.48:.093,plank?.086:.126),plank?wood:iron)
+    const plank=i<5,mesh=new T.Mesh(new T.BoxGeometry(plank?width/5-.008:width-.1,plank?2.48:.093,plank?.086:.126),plank?refugeWood:refugeIron)
     mesh.position.set(-side*width*(plank?(i+.5)/5:.5),plank?1.25:i===5?.4:2.1,0)
+    mesh.updateMatrix();mesh.matrixAutoUpdate=false
     hinge.add(mesh)
    }
+   hinge.visible=false;hinge.matrixWorldAutoUpdate=false
    site.root.add(hinge);leaves.push(hinge)
   }
-  doors.push({leaves,x:l.x,z,at:d.world(l.x,z),shut:0,wood,iron})
+  doors.push({leaves,x:l.x,z,at:d.world(l.x,z),shut:0})
  }
  return {update(dt,time,eye,law){
   for(const door of doors){
@@ -127,15 +131,12 @@ function refuge(site){
    door.shut=max(0,min(1,door.shut+(shut?2.6:-6)*dt))
    for(let i=0;i<2;i++){
     const leaf=door.leaves[i]
-    leaf.visible=door.shut>0
-    leaf.rotation.y=(i?1:-1)*(1-door.shut)*PI*.5
+    leaf.visible=door.shut>0;leaf.matrixWorldAutoUpdate=leaf.visible
+    if(leaf.visible)leaf.rotation.y=(i?1:-1)*(1-door.shut)*PI*.5
    }
   }
  },dispose(){
-  for(const door of doors){
-   for(const leaf of door.leaves){leaf.removeFromParent();for(const m of leaf.children)m.geometry.dispose()}
-   door.wood.dispose();door.iron.dispose()
-  }
+  for(const door of doors)for(const leaf of door.leaves){leaf.removeFromParent();for(const m of leaf.children)m.geometry.dispose()}
  }}
 }
 

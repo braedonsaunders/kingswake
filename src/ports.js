@@ -3,6 +3,7 @@ import * as T from 'three'
 import {windAt} from '../shared/navy.js'
 import {district} from '../shared/streets.js'
 import {Mason,pigments} from './portsMason.js'
+import {stock} from './props.js'
 import {candles} from './glazing.js'
 import {livery,house} from './portsStreet.js'
 import {shopPoint} from '../shared/shops.js'
@@ -79,24 +80,137 @@ function* bake(group,d,parts,stage,materials,fx){
  if(parts[0]?.great)made.traverse(m=>{m.castShadow=false})
  const {wares,covers,homes,...lights}=fx
  if(homes){
-  const rows=new Map(),matrix=new T.Matrix4()
+  const rows=new Map(),matrix=new T.Matrix4(),tint=new T.Color()
   for(const {leaf,list} of homes.values()){
    const parts=leaf.finish(materials).children.map(m=>{
     const mesh=new T.InstancedMesh(m.geometry,m.material,list.length)
     mesh.castShadow=mesh.receiveShadow=true;mesh.release=()=>{mesh.dispose();mesh.geometry.dispose()}
     group.add(mesh);mesh.updateWorldMatrix(true,false);mesh.matrixAutoUpdate=false;mesh.matrixWorldAutoUpdate=false;return mesh
    })
-   list.forEach(({home,x,y,z,a},i)=>{
+   list.forEach(({home,colour,x,y,z,a},i)=>{
+    for(const mesh of parts)if(mesh.material===materials.oak)mesh.setColorAt(i,tint.setHex(colour))
     const turn=angle=>{
      matrix.makeRotationY(a-angle).setPosition(x,y,z)
      for(const mesh of parts){mesh.setMatrixAt(i,matrix);mesh.instanceMatrix.needsUpdate=true}
     }
     turn(0);rows.set(home.seed,turn)
    })
+   for(const mesh of parts)if(mesh.instanceColor)mesh.instanceColor.needsUpdate=true
   }
   fx.homes=rows
  }
- for(const air of atmosphere(lights)){group.add(air);air.updateWorldMatrix(true,true);air.traverse(m=>{m.matrixAutoUpdate=false;m.matrixWorldAutoUpdate=false})}
+ const airs=atmosphere(lights)
+ fx.made=made;fx.goods=b.goods;fx.lights=lights;fx.air=airs
+ for(const air of airs){group.add(air);air.updateWorldMatrix(true,true);air.traverse(m=>{m.matrixAutoUpdate=false;m.matrixWorldAutoUpdate=false})}
+}
+const mergeV=new T.Vector3(),mergeN=new T.Vector3()
+function mergeGeo(entries){
+ let vCount=0,iCount=0,hasSnow=false
+ for(const {mesh} of entries){
+  const g=mesh.geometry
+  vCount+=g.attributes.position.count;iCount+=g.index.count
+  if(g.attributes.snowCoord)hasSnow=true
+ }
+ const verts=new Float32Array(vCount*11),idx=vCount<65535?new Uint16Array(iCount):new Uint32Array(iCount)
+ const snow=hasSnow?new Float32Array(vCount*2):null
+ let vo=0,io=0,minX=Infinity,minY=Infinity,minZ=Infinity,maxX=-Infinity,maxY=-Infinity,maxZ=-Infinity
+ for(const {mesh,mat} of entries){
+  const g=mesh.geometry,pos=g.attributes.position,nor=g.attributes.normal,uv=g.attributes.uv,col=g.attributes.color,sc=g.attributes.snowCoord,ind=g.index
+  const n=pos.count,e=mat?.elements
+  for(let i=0;i<n;i++){
+   let x=pos.getX(i),y=pos.getY(i),z=pos.getZ(i),nx=nor.getX(i),ny=nor.getY(i),nz=nor.getZ(i)
+   if(e){
+    mergeV.set(x,y,z).applyMatrix4(mat);x=mergeV.x;y=mergeV.y;z=mergeV.z
+    mergeN.set(nx,ny,nz).transformDirection(mat);nx=mergeN.x;ny=mergeN.y;nz=mergeN.z
+   }
+   if(x<minX)minX=x;if(y<minY)minY=y;if(z<minZ)minZ=z
+   if(x>maxX)maxX=x;if(y>maxY)maxY=y;if(z>maxZ)maxZ=z
+   const o=(vo+i)*11
+   verts[o]=x;verts[o+1]=y;verts[o+2]=z;verts[o+3]=nx;verts[o+4]=ny;verts[o+5]=nz
+   verts[o+6]=uv.getX(i);verts[o+7]=uv.getY(i)
+   verts[o+8]=col.getX(i);verts[o+9]=col.getY(i);verts[o+10]=col.getZ(i)
+   if(snow){const so=(vo+i)*2;snow[so]=sc?sc.getX(i):12;snow[so+1]=sc?sc.getY(i):12}
+  }
+  const srcIdx=ind.array
+  for(let i=0;i<ind.count;i++)idx[io++]=srcIdx[i]+vo
+  vo+=n
+ }
+ const g=new T.BufferGeometry(),ib=new T.InterleavedBuffer(verts,11)
+ for(const [attr,offset,size] of [['position',0,3],['normal',3,3],['uv',6,2],['color',8,3]])
+  g.setAttribute(attr,new T.InterleavedBufferAttribute(ib,size,offset))
+ if(snow)g.setAttribute('snowCoord',new T.Float32BufferAttribute(snow,2))
+ g.setIndex(new T.BufferAttribute(idx,1))
+ g.boundingBox=new T.Box3(new T.Vector3(minX,minY,minZ),new T.Vector3(maxX,maxY,maxZ))
+ g.boundingSphere=g.boundingBox.getBoundingSphere(new T.Sphere())
+ return g
+}
+function unmerge(site){
+ if(site.mergeHidden){for(const m of site.mergeHidden)m.visible=true;site.mergeHidden=null}
+ if(site.merged){
+  site.merged.traverse(m=>{
+   if(m.isGoods)m.release()
+   else if(m.release)m.release()
+   else m.geometry?.dispose()
+  })
+  site.merged.removeFromParent();site.merged=null
+ }
+ site.mergeKey=''
+}
+function mergeStatic(site){
+ const active=site.wards.filter(w=>!w.inner&&w.done&&w.group.visible)
+ const pots=site.bustle?.pots?.length||0
+ const key=active.map(w=>w.group.id).join(',')+'|'+(site.charter?.id||0)+'|'+(site.well?.root?.id||0)+'|'+pots
+ if(site.mergeKey===key)return
+ unmerge(site);site.mergeKey=key
+ if(!active.length)return
+ const buckets=new Map(),goodsWards=[],airWards=[]
+ const addMesh=(m,mat)=>{
+  if(!m.isMesh||m.isGoods||m.isInstancedMesh||m.isSkinnedMesh)return
+  const g=m.geometry
+  if(!g?.index||!g.attributes.position||!g.attributes.normal||!g.attributes.uv||!g.attributes.color)return
+  const k=m.material.id+'|'+(m.castShadow?1:0)+'|'+(g.attributes.snowCoord?1:0)
+  let list=buckets.get(k);if(!list)buckets.set(k,list=[])
+  list.push({mesh:m,mat})
+ }
+ for(const w of active){
+  const made=w.fx.made;if(!made)continue
+  for(const m of made.children){
+   if(m.isGoods&&w.fx.goods?.length)goodsWards.push({mesh:m,goods:w.fx.goods})
+   else addMesh(m,null)
+  }
+  if(w.fx.air?.length&&w.fx.lights)airWards.push({air:w.fx.air,lights:w.fx.lights})
+ }
+ if(site.charter)for(const m of site.charter.children)addMesh(m,site.charter.matrix)
+ if(site.well?.staticMeshes)for(const m of site.well.staticMeshes)addMesh(m,site.well.root.matrix)
+ if(site.bustle?.pots)for(const p of site.bustle.pots)for(const m of p.pot.children)addMesh(m,p.pot.matrix)
+ const merged=new T.Group(),hidden=[]
+ merged.name='Merged town';merged.matrixAutoUpdate=false;merged.matrixWorldAutoUpdate=false
+ site.root.add(merged);merged.updateWorldMatrix(true,false)
+ for(const list of buckets.values()){
+  if(list.length<2)continue
+  const first=list[0].mesh
+  const m=new T.Mesh(mergeGeo(list),first.material)
+  m.name=first.material.name;m.castShadow=first.castShadow;m.receiveShadow=true
+  m.matrixAutoUpdate=false;m.matrixWorldAutoUpdate=false
+  merged.add(m);m.updateWorldMatrix(true,false)
+  for(const {mesh} of list){mesh.visible=false;hidden.push(mesh)}
+ }
+ if(goodsWards.length>=2){
+  const all=[]
+  for(const {mesh,goods} of goodsWards){for(const q of goods)all.push(q);mesh.visible=false;hidden.push(mesh)}
+  const g=stock(all);g.matrixAutoUpdate=false;g.matrixWorldAutoUpdate=false
+  merged.add(g);g.updateWorldMatrix(true,false)
+ }
+ if(airWards.length>=2){
+  const all={}
+  for(const {air,lights} of airWards){
+   for(const [k,v] of Object.entries(lights))(all[k]??=[]).push(...v)
+   for(const a of air){a.visible=false;hidden.push(a)}
+  }
+  for(const a of atmosphere(all)){merged.add(a);a.updateWorldMatrix(true,true);a.traverse(m=>{m.matrixAutoUpdate=false;m.matrixWorldAutoUpdate=false})}
+ }
+ if(merged.children.length){site.merged=merged;site.mergeHidden=hidden}
+ else merged.removeFromParent()
 }
 function clear(group){
  group.traverse(m=>{
@@ -108,7 +222,7 @@ function clear(group){
  group.clear()
 }
 function ward(site,parts,stage,range){
- const group=new T.Group();group.matrixAutoUpdate=false
+ const group=new T.Group();group.matrixAutoUpdate=false;group.matrixWorldAutoUpdate=false
  const center=new T.Box2()
  for(const p of parts){
   const r=Math.abs(cos(p.a||0)),s=Math.abs(sin(p.a||0))
@@ -117,12 +231,14 @@ function ward(site,parts,stage,range){
   center.expandByPoint({x:p.x+w,y:p.z+h})
  }
  const point=new T.Vector2()
- site.root.add(group)
+ site.root.add(group);group.updateWorldMatrix(true,false)
  const w={group,parts,stage,range,center,point,fx:{}};site.wards.push(w);return w
 }
 function disposeWharf(site){
+ unmerge(site)
  for(const shop of site.shops||[])shop.dispose()
  site.shops=null
+ site.shopDoors?.release();site.shopDoors=null
  site.well?.dispose();site.well=null
  for(const p of site.people){p.dispose();p.group.removeFromParent()}
  site.people.length=0
@@ -139,7 +255,7 @@ function settlement(scene,chart,port,quality){
  const d=district(chart.source||chart,port)
  const root=new T.Group()
  root.name=port.name;root.position.set(port.landX,0,port.landZ);root.rotation.y=-d.yaw;root.updateMatrix();root.matrixAutoUpdate=false
- scene.add(root)
+ scene.add(root);root.updateWorldMatrix(true,false)
  const site={d,root,quality,wards:[],people:[],l:livery(d),
   lamps:d.lots.filter(p=>p.type==='fire'||p.type==='lamp'),
   vendors:vendorsOf(d)}
@@ -156,13 +272,13 @@ function settlement(scene,chart,port,quality){
   if(capital&&(stage===2||low)){
    // The causeway is long and its detail is all in the middle tier.
    // Counting it twice keeps the wharf's fittings resident at the palace.
-   const parts=stage===2?street.filter(p=>p.type!=='bridge'&&!p.standard):street
-   ward(site,parts.filter(p=>p.z>-120),stage,range)
-   ward(site,parts.filter(p=>p.z<=-120),stage,range)
+   const list=stage===2?(!low?parts:street).filter(p=>p.type!=='bridge'&&!p.standard):street
+   ward(site,list.filter(p=>p.z>-120),stage,range)
+   ward(site,list.filter(p=>p.z<=-120),stage,range)
   }else ward(site,!low&&outskirts.length?parts:street,stage,range)
   // The great hall is only furnished for whoever can see in at the doors.
   ward(site,inner,stage,stage===1?(low?85:120):(low?22:34)).inner=true
-  if((capital&&(stage===2||low)||low)&&outskirts.length&&!(low&&stage===2))ward(site,outskirts,stage,stage===1?(low?210:525):62)
+  if(low&&stage===1&&outskirts.length)ward(site,outskirts,stage,210)
  }
  return site
 }
@@ -212,8 +328,9 @@ export function makePorts(scene,chart,quality='balanced'){
    const distance=hypot(port.landX-x,port.landZ-z)
    let site=sites.get(port)
    if(distance>4600){
-    if(site)site.root.visible=false
+    if(site){site.root.visible=false;site.root.matrixWorldAutoUpdate=false}
     if(site&&distance>4900){
+     unmerge(site)
      for(const w of site.wards)clear(w.group)
      disposeWharf(site)
      scene.remove(site.root)
@@ -226,7 +343,7 @@ export function makePorts(scene,chart,quality='balanced'){
     sites.set(port,site)
    }
    const {d,wards,people}=site
-   site.root.visible=true
+   site.root.visible=true;site.root.matrixWorldAutoUpdate=true
    if(distance<least){least=distance;closest=d}
    const eye=d.local(x,z)
    // On first entry the loading screen is still up. Finish the visible
@@ -250,6 +367,7 @@ export function makePorts(scene,chart,quality='balanced'){
      if(w.fx.covers)w.fx.covers.visible=!open
     }
     if(!active&&delta>w.range*1.35&&w.job){
+     unmerge(site)
      clear(w.group);w.ajar=null;w.job=null;w.done=false;w.fx={}
     }
     if(active&&!w.done){
@@ -299,7 +417,7 @@ export function makePorts(scene,chart,quality='balanced'){
     for(let i=0;i<people.length;i++){
      const key=townKey(port.id,i),c=g.w?.province?.casualties?.[key],next=g.w?.province?.successors?.[key]||0
      let person=people[i]
-     if(c&&absent(g.w,key)&&(!c.saved||g.w.time>c.at+3.5)){person.group.visible=false;continue}
+     if(c&&absent(g.w,key)&&(!c.saved||g.w.time>c.at+3.5)){person.group.visible=false;person.group.matrixWorldAutoUpdate=false;continue}
      if(person.successor!==next){
       person.group.removeFromParent();person.dispose()
       person=people[i]=actor(site,i,palette,next)
@@ -336,9 +454,10 @@ export function makePorts(scene,chart,quality='balanced'){
      }
     }
    }else{
-    for(const person of people)person.group.visible=false
+    for(const person of people){person.group.visible=false;person.group.matrixWorldAutoUpdate=false}
     if(site.shadow){site.shadow.dispose();site.shadow=null}
    }
+   mergeStatic(site)
   }
   wearTown(closest);lightStreet(least<360?closest:null,g.w?.time??t)
   throng.update.hurry=!!helm?.firstLanding

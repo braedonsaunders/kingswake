@@ -24,24 +24,25 @@ export function shopFront(b,p,l,k){
  b.lamp(1.73,2.48,Z+.41,1.1,{glow:1.3})
  b.beam('brass',brass,[1.73,2.54,Z],[1.73,2.54,Z+.42],.06)
 }
-function leaves(l,palette){
- const root=new T.Group(),w=l.shop.door/2
- for(const f of sides){
-  const b=new Mason(),x=-f*w/2
-  b.box('oak',soot,x,.02,0,w,2.5,.09)
-  for(const side of sides){
-   const m=b.at(0,0,0,side<0?PI:0)
-   for(const y of [.19,1.22])fielded(m,oak,side*x-w*.4,side*x+w*.4,y,y+(y>1?1.1:.82),.05,.09)
-   for(const y of [.12,1.08,2.36])m.box('oak',honey,x*side,y,.055,w,.082,.052)
-   m.box('oak',gilt,side*x*1.66,.91,.074,.105,.27,.06)
-   m.round('oak',brass,side*x*1.66,1,.16,.064,.09,.064,10)
-  }
-  const leaf=b.finish(palette)
-  leaf.traverse(m=>m.castShadow=false)
-  leaf.position.set(f*w,0,l.d/2-.11)
-  root.add(leaf)
+const doorBase=new T.Matrix4(),doorSwing=new T.Matrix4()
+function shopDoors(site,w,palette){
+ if(site.shopDoors)return site.shopDoors
+ const b=new Mason(),x=w/2
+ b.box('oak',soot,x,.02,0,w,2.5,.09)
+ for(const side of sides){
+  const m=b.at(0,0,0,side<0?PI:0)
+  for(const y of [.19,1.22])fielded(m,oak,side*x-w*.4,side*x+w*.4,y,y+(y>1?1.1:.82),.05,.09)
+  for(const y of [.12,1.08,2.36])m.box('oak',honey,x*side,y,.055,w,.082,.052)
+  m.box('oak',gilt,side*x*1.66,.91,.074,.105,.27,.06)
+  m.round('oak',brass,side*x*1.66,1,.16,.064,.09,.064,10)
  }
- return root
+ const src=b.finish(palette).children[0]
+ const mesh=new T.InstancedMesh(src.geometry,src.material,Math.max(2,site.d.shops.length*2))
+ mesh.name='Shop doors';mesh.castShadow=false;mesh.receiveShadow=true
+ mesh.release=()=>{mesh.removeFromParent();mesh.dispose();mesh.geometry.dispose()}
+ site.root.add(mesh);mesh.updateWorldMatrix(true,false);mesh.matrixAutoUpdate=false;mesh.matrixWorldAutoUpdate=false
+ mesh.userData.next=0
+ return site.shopDoors=mesh
 }
 function dresser(b,w,look){
  const n=round(w/.41)
@@ -234,23 +235,33 @@ function release(root){
  root.removeFromParent()
 }
 export function storefront(site,l,palette){
- const root=new T.Group(),door=leaves(l,palette),step=shopPoint(l,0,l.d/2)
+ const root=new T.Group(),w=l.shop.door/2,doors=shopDoors(site,w,palette),slot=doors.userData.next,step=shopPoint(l,0,l.d/2)
+ doors.userData.next+=2
  root.name=l.shop.id
  root.position.set(l.x,l.y,l.z)
  root.rotation.y=l.a
- root.add(door)
- site.root.add(root)
- let swing=0,room
+ root.updateMatrix();root.matrixAutoUpdate=false
+ site.root.add(root);root.updateWorldMatrix(true,false);root.matrixWorldAutoUpdate=false
+ const hinges=sides.map(f=>new T.Matrix4().makeTranslation(f*w,0,l.d/2-.11).premultiply(root.matrix))
+ const place=s=>{
+  for(let i=0;i<2;i++){
+   doorSwing.makeRotationY((i?PI:0)+(i?-1:1)*s*PI*.5)
+   doors.setMatrixAt(slot+i,doorBase.copy(hinges[i]).multiply(doorSwing))
+  }
+  doors.instanceMatrix.needsUpdate=true
+ }
+ place(0)
+ let swing=0,prev=0,room
  return {
   update(dt,eye,w){
    const dist=hypot(step.x-eye.x,step.z-eye.z),p=inShop(l,eye)
    const inside=abs(p.x)<l.w/2&&abs(p.z)<l.d/2
    const pass=inside||openShop(w,l.shop)&&(dist<2.65||site.people.some(o=>o.group.visible&&hypot(o.group.position.x-step.x,o.group.position.z-step.z)<2.15))
    swing=max(0,min(1,swing+dt*(pass?3.5:-2)))
-   for(const [i,m] of door.children.entries())m.rotation.y=(i?1:-1)*-swing*PI*.5
+   if(swing!==prev){place(swing);prev=swing}
    if(!room&&(inside||dist<5)){
     room=furnish(l,site,palette)
-    root.add(room)
+    root.add(room);room.updateWorldMatrix(true,true)
    }
    if(room){
     room.visible=inside||swing>0
@@ -265,6 +276,7 @@ export function storefront(site,l,palette){
      room=null
     }
    }
+   root.matrixWorldAutoUpdate=!!(room&&room.visible)
    return inside||swing>0
   },
   dispose(){release(root)}

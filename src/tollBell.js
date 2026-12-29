@@ -13,10 +13,11 @@ import {right} from '../shared/knocks.js'
 const {sin,cos,hypot,abs,min,max,exp,PI}=Math
 export function makeTollBell(scene,chart,g){
  const port=chart.ports.find(p=>p.id==='west'),town=district(chart.source||chart,port)
- const root=new T.Group();root.name='Toll bell';root.position.set(port.x,0,port.z);root.visible=false;scene.add(root)
+ const root=new T.Group();root.name='Toll bell';root.position.set(port.x,0,port.z);root.visible=false;root.updateMatrix();root.matrixAutoUpdate=false;root.matrixWorldAutoUpdate=false;scene.add(root)
  // Everything is laid out in the town's own metres.
  const inner=new T.Group();root.add(inner)
- {const o=town.world(0,0),x=town.world(1,0);inner.position.set(o.x-port.x,0,o.z-port.z);inner.rotation.y=-Math.atan2(x.z-o.z,x.x-o.x)}
+ {const o=town.world(0,0),x=town.world(1,0);inner.position.set(o.x-port.x,0,o.z-port.z);inner.rotation.y=-Math.atan2(x.z-o.z,x.x-o.x);inner.updateMatrix();inner.matrixAutoUpdate=false}
+ root.updateWorldMatrix(true,true)
  const at=(x,y,z)=>({...town.world(x,z),y})
  const gate=town.lots.find(l=>l.type==='gate'),floor=gate.y,beam=floor+4.59,HANG=[-1.15,floor+3.82,gate.z+.2]
  const pull=[HANG[0]+.02,floor+1.3,HANG[2]],pile=[-3.62,1.29,37.2],under=at(-1.2,.55,36.6)
@@ -31,18 +32,21 @@ export function makeTollBell(scene,chart,g){
  const cord=new T.Mesh(ropeGeometry([[0,-.17,0],[.01,-1.3,.012],[.02,-2.5,0]],.014,7),rope),knot=new T.Mesh(new T.SphereGeometry(.038,10,8),rope);knot.position.set(.02,-2.52,0)
  {const n=knot.geometry.attributes.position.count;knot.geometry.setAttribute('color',new T.BufferAttribute(new Float32Array(n*3).fill(.9),3))}
  swing.add(cup,yoke,strap,tongue,cord,knot)
- for(const e of [-1,1]){const m=new T.Mesh(new T.BoxGeometry(.045,beam-HANG[1]+.09,.016),dark);m.position.set(HANG[0]+e*.27,(beam+HANG[1]-.05)/2,HANG[2]+.075);m.castShadow=true;inner.add(m)}
+ for(const e of [-1,1]){const m=new T.Mesh(new T.BoxGeometry(.045,beam-HANG[1]+.09,.016),dark);m.position.set(HANG[0]+e*.27,(beam+HANG[1]-.05)/2,HANG[2]+.075);m.castShadow=true;inner.add(m);m.updateWorldMatrix(true,false);m.matrixAutoUpdate=false;m.matrixWorldAutoUpdate=false}
  // --- The string, with a cork here and a bit of tin there ---------------------
  const posts=[[HANG[0],HANG[1]-.1,HANG[2]],[-2.76,floor+2.98,gate.z+1.95],[-3.72,floor+1.72,6.3],[-3.72,2.05,10.4],[-3.68,1.95,15.2],[-3.66,1.92,22],[-3.66,1.9,28.7],[-3.66,1.86,33.6],pile,[-3.7,.2,37.25]],lines=new T.Group(),tags=[]
+ const corkGeo=new T.CylinderGeometry(.022,.022,.055,8),tinGeo=new T.CylinderGeometry(.034,.034,.004,12)
+ const corkMat=new T.MeshStandardMaterial({name:'Cork',color:0xa57d4e,roughness:.95}),tinMat=new T.MeshStandardMaterial({name:'Tin tag',color:0xb9bdbd,roughness:.35,metalness:.9})
+ inner.add(lines);lines.matrixAutoUpdate=false;lines.updateWorldMatrix(true,false)
  for(let i=0;i<posts.length-1;i++){
-  const last=i===posts.length-2,pts=hang(posts[i],posts[i+1],last?0:.11,8),m=new T.Mesh(ropeGeometry(pts,.0065,4,[1,.93,.8]),rope);lines.add(m)
+  const last=i===posts.length-2,pts=hang(posts[i],posts[i+1],last?0:.11,8),m=new T.Mesh(ropeGeometry(pts,.0065,4,[1,.93,.8]),rope);lines.add(m);m.updateWorldMatrix(true,false);m.matrixAutoUpdate=false;m.matrixWorldAutoUpdate=false
   if(last)continue
   for(const k of [3,5]){
-   const p=pts[k],cork=(i*2+k)%3,t=new T.Mesh(cork?new T.CylinderGeometry(.022,.022,.055,8):new T.CylinderGeometry(.034,.034,.004,12),cork?new T.MeshStandardMaterial({name:'Cork',color:0xa57d4e,roughness:.95}):new T.MeshStandardMaterial({name:'Tin tag',color:0xb9bdbd,roughness:.35,metalness:.9}))
+   const p=pts[k],cork=(i*2+k)%3,t=new T.Mesh(cork?corkGeo:tinGeo,cork?corkMat:tinMat)
    t.position.set(p[0],p[1]-.045,p[2]);t.rotation.set(cork?PI/2:PI/2+.2,0,cork?0:.4);lines.add(t);tags.push({t,y:p[1]-.045,f:i*2+k})
   }
  }
- inner.add(lines);lines.visible=false
+ lines.visible=false;lines.matrixWorldAutoUpdate=false
  for(const o of [cup,yoke,rod,ball])o.castShadow=true
  // --- Under the boards ----------------------------------------------------------
  let punt=null
@@ -127,11 +131,12 @@ export function makeTollBell(scene,chart,g){
   }
   if(step&&!step.wait&&(!g.walker||g.walker.swim||hypot(g.walker.x-step.from.x,g.walker.z-step.from.z)>5||g.mode!=='play'&&g.mode!=='nav')){done.delete('toll/slate');stop()}
   const eye=camera.position,near=hypot(eye.x-port.x,eye.z-port.z)<190
-  root.visible=near;if(!near)return watch(t)
+  root.visible=near;if(!near){root.matrixWorldAutoUpdate=false;return watch(t)}
   spin+=(-sway*21-spin*.62)*dt;sway+=spin*dt;swing.rotation.x=max(-.8,min(.8,sway));tongue.rotation.x=-swing.rotation.x*1.15
   tongue.visible=whole()
-  tremble*=exp(-dt*2.4);lines.visible=(begun()||whole())&&!cut()
-  for(const q of tags){q.t.position.y=q.y+.012*sin(t*31+q.f*2)*tremble+.004*sin(t*1.3+q.f);q.t.rotation.y=.5*sin(t*1.7+q.f)+tremble*sin(t*27+q.f)}
+  tremble*=exp(-dt*2.4);lines.visible=(begun()||whole())&&!cut();lines.matrixWorldAutoUpdate=lines.visible
+  if(lines.visible)for(const q of tags){q.t.position.y=q.y+.012*sin(t*31+q.f*2)*tremble+.004*sin(t*1.3+q.f);q.t.rotation.y=.5*sin(t*1.7+q.f)+tremble*sin(t*27+q.f)}
+  root.matrixWorldAutoUpdate=lines.visible||!!punt?.r.visible||Math.abs(sway)>1e-4||Math.abs(spin)>1e-4
   // The boat comes out once the thing has been talked over, and stays about.
   const here=((q=>q?.[0]===1&&q.length>1)(book()?.open?.toll?.path)||whole())&&night<.6&&!step
   if((here||punt)&&!punt)boat()

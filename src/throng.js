@@ -248,7 +248,7 @@ export function makeThrong(scene,{quality='balanced',room=160,close=quality==='l
    m.geometry.setAttribute('palm',new T.InterleavedBufferAttribute(buf,1,8))
    m.userData.dyn=buf
   }
-  m.instanceMatrix.setUsage(T.DynamicDrawUsage);root.add(m);return m
+  m.instanceMatrix.setUsage(T.DynamicDrawUsage);root.add(m);m.updateWorldMatrix(true,false);m.matrixWorldAutoUpdate=false;return m
  }
  // Two cuts of each figure in each of its outfits: the middle one near by and the least far away.
  function body(kind,style,level){
@@ -336,7 +336,7 @@ export function makeThrong(scene,{quality='balanced',room=160,close=quality==='l
   q.leave=()=>{people.delete(q);q.cloth=null;drop(q);if(q.taper){q.taper.removeFromParent();q.taper.geometry.dispose()}}
   people.add(q);placeOf(kind);cutOf(kind,q.style);return q
  }
- function drop(q){const d=doubles.get(q);if(!d)return;doubles.delete(q);d.man.group.visible=false;if(d.hand)d.hand.removeFromParent();d.hand=null;d.other?.removeFromParent();d.other=null;bare(d);spare.push(d);if(spare.length>9){const o=spare.shift();o.man.group.removeFromParent();o.man.group.children[0].skeleton.dispose()}}
+ function drop(q){const d=doubles.get(q);if(!d)return;doubles.delete(q);d.man.group.visible=false;d.man.group.matrixWorldAutoUpdate=false;if(d.hand)d.hand.removeFromParent();d.hand=null;d.other?.removeFromParent();d.other=null;bare(d);spare.push(d);if(spare.length>9){const o=spare.shift();o.man.group.removeFromParent();o.man.group.children[0].skeleton.dispose()}}
  const bare=d=>{if(d.hat){d.hat.removeFromParent();d.hat.release?.();d.hat=null}}
  // Somebody only steps out of the crowd when their own clothes are ready.
  const sewn=q=>{const m=q.cloth??=dyed(q.kind,q.hat&&!q.flat?{...q.look,hat:q.hat}:q.look);return m.userData.cut.ready}
@@ -350,7 +350,7 @@ export function makeThrong(scene,{quality='balanced',room=160,close=quality==='l
   }
   const {man,habit}=d,{group}=man,clip=doing(q),c=clips[clip],walking=c.walk
   group.shotId=q.shotId
-  group.visible=true;group.position.set(q.x,q.y,q.z);group.rotation.set(q.flat?PI/2:0,q.a,0,'YXZ');group.scale.setScalar(q.size)
+  group.visible=true;group.matrixWorldAutoUpdate=true;group.position.set(q.x,q.y,q.z);group.rotation.set(q.flat?PI/2:0,q.a,0,'YXZ');group.scale.setScalar(q.size)
   if(walking)man.beat(q.run/(c.step||step)*2*PI)
   man.update(t+q.offset,walking?c.gait||gait:0,0,false,{id:q.offset*10|0,wound:q.wound},t)
   if(walking&&q.wound?.part==='leg')d.bones.hips.position.y-=.074*max(0,Math.sin((t-q.wound.time)*6))

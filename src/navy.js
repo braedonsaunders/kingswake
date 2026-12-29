@@ -733,7 +733,7 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
   const s=ship()
   if(marks.has(s.id))return
   const start=performance.now(),m=model(s,true,g.lamps)
-  m.root.visible=false
+  m.root.visible=false;m.root.matrixWorldAutoUpdate=false
   scene.add(m.root)
   marks.set(s.id,{model:m,key:fitKey(s)+(s.mascot||'')+'*',x:s.x,z:s.z,yaw:s.yaw})
   performance.measure('ship.model',{start})
@@ -756,7 +756,7 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
    scene.add(m.root);mark={model:m,key,x:q.x,z:q.z,yaw:q.yaw}
    marks.set(q.id,mark)
   }
-  mark.model.root.visible=true
+  mark.model.root.visible=true;mark.model.root.matrixWorldAutoUpdate=true
   // Leaving a pier or coming in to one, she is wherever the plan says by now.
   if(q.pilotage){
    const now=g.w.time+g.line.lag(),to=piloted(q.pilotage,now),near=range(mark,to)<6,k=near?1-Math.exp(-dt*9):1

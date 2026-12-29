@@ -91,7 +91,16 @@ export function shutter(b,x,y,z,w,h,colour,f){
 }
 // The leaf or leaves of a street door inside a w × h opening whose boards
 // already stand .065 proud of z. Wide openings get a pair.
-export function leaves(b,x,z,w,h,colour,seed=0){
+export function doorstep(b,x,z,w){
+ // A worn stone step and an iron boot scraper beside it.
+ const s=.34,q=[]
+ for(let i=0;i<=8;i++){const t=i/8-.5;q.push([x+t*(w+.5),-.02-.018*cos(t*PI),z+.36])}
+ moulding(b,'stone',lime,q,[0,0,1],[[-s,-.1],[s*.92,-.1],[s,-.07],[s,.05],[s*.94,.085],[s*.8,.1],[-s,.1]],{size:4.7,shade:.86})
+ const k=x+w/2+.33
+ for(const f of sides)b.tube('brass',wrought,[[k+f*.12,-.02,z+.3],[k+f*.12,.12,z+.3],[k+f*.13,.19,z+.3],[k+f*.095,.215,z+.3],[k+f*.08,.18,z+.3]],.009,5)
+ b.box('brass',wrought,k,.1,z+.3,.235,.034,.007)
+}
+export function leaves(b,x,z,w,h,colour,seed=0,step=true){
  const pair=w>2,n=pair?2:1,lw=w/n
  for(let i=0;i<n;i++){
   const f=pair?(i?-1:1):1,u=x+(i-(n-1)/2)*lw,hinge=u-f*lw/2
@@ -104,13 +113,7 @@ export function leaves(b,x,z,w,h,colour,seed=0){
   for(let j=0;j<5;j++)for(const v of [.32,.66])stud(b,u+(j-2)*lw*.19,h*v,z+.092,.017)
   handle(b,hinge+f*lw*.86,1.12,z+.092,pair?.09:.072)
  }
- // A worn stone step and an iron boot scraper beside it.
- const s=.34,q=[]
- for(let i=0;i<=8;i++){const t=i/8-.5;q.push([x+t*(w+.5),-.02-.018*cos(t*PI),z+.36])}
- moulding(b,'stone',lime,q,[0,0,1],[[-s,-.1],[s*.92,-.1],[s,-.07],[s,.05],[s*.94,.085],[s*.8,.1],[-s,.1]],{size:4.7,shade:.86})
- const k=x+w/2+.33
- for(const f of sides)b.tube('brass',wrought,[[k+f*.12,-.02,z+.3],[k+f*.12,.12,z+.3],[k+f*.13,.19,z+.3],[k+f*.095,.215,z+.3],[k+f*.08,.18,z+.3]],.009,5)
- b.box('brass',wrought,k,.1,z+.3,.235,.034,.007)
+ if(step)doorstep(b,x,z,w)
 }
 // Lead rainwater goods: a square head with a moulded lip, collars and a shoe.
 export function downpipe(b,h,floors,step,to){

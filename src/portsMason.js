@@ -33,7 +33,9 @@ const scans={
  rock:['cliff',{unit:4,tone:[.52,.5,.47],own:.3,bump:1.5}],
  moss:['cliff',{unit:4,tone:[.52,.5,.47],own:.3,bump:1.5}],
 }
+let shared
 export function pigments(){
+ if(shared)return {palette:{...shared.palette},clock:shared.clock}
  const palette={}
  const clock={value:0}
  for(const [key,r,g,b,bump] of [
@@ -49,6 +51,7 @@ export function pigments(){
   if(scans[key])skin(m,...scans[key])
   if(key==='flag'){
    m.side=T.DoubleSide
+   m.customProgramCacheKey=()=>'port flag'
    m.onBeforeCompile=shader=>{
     shader.uniforms.portTime=clock
     shader.vertexShader='uniform float portTime;\n'+shader.vertexShader.replace('#include <begin_vertex>',`
@@ -100,6 +103,7 @@ export function pigments(){
  palette.bark=skin(new T.MeshStandardMaterial({vertexColors:true,name:'Port · bark'}),...scans.bark)
  for(const k of ['rock','moss'])palette[k]=skin(new T.MeshStandardMaterial({vertexColors:true,name:'Port · '+k}),...scans[k])
  // Moss lies on the flat of a rock and in its hollows, and thins out down the sides.
+ palette.moss.customProgramCacheKey=()=>'port moss'
  palette.moss.onBeforeCompile=s=>{
   s.vertexShader='varying vec3 vRock;varying float vFlat;\n'+s.vertexShader.replace('#include <beginnormal_vertex>','#include <beginnormal_vertex>\nvFlat=normal.y;vRock=position;')
   s.fragmentShader='varying vec3 vRock;varying float vFlat;\n'+s.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
@@ -112,6 +116,7 @@ export function pigments(){
  palette.bough=leafy(new T.MeshLambertMaterial({name:'Port · bough',map:plate('sprays'),vertexColors:true,side:T.DoubleSide,alphaTest:.42}))
  // Leaves and flowers cut from pictures. They stir more towards their tips.
  const green=palette.green=leafy(new T.MeshLambertMaterial({name:'Port · green',map:plate('garden'),vertexColors:true,side:T.DoubleSide,alphaTest:.42}))
+ green.customProgramCacheKey=()=>'port green'
  green.onBeforeCompile=shader=>{
   shader.uniforms.portTime=clock
   shader.vertexShader='uniform float portTime;\n'+shader.vertexShader.replace('#include <begin_vertex>',`
@@ -139,7 +144,8 @@ export function pigments(){
  palette.boardwood.name='Port · dock boards'
  palette.boardwood.onBeforeCompile=palette.oak.onBeforeCompile
  for(const key of ['slate','pave','boardwood'])snowOn(palette[key],false,key)
- return {palette,clock}
+ shared={palette,clock}
+ return {palette:{...palette},clock}
 }
 
 // Compact indexed batches per material and ward. Vertices remain in the

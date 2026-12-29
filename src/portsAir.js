@@ -91,7 +91,7 @@ export function softShadows(root,d,actors){
 export function gulls(site,clock,day){
  const {cos,sin}=Math,n=site.d.port.kind==='capital'?15:10,birds=flock(n,clock)
  birds.mesh.boundingSphere=new T.Sphere(new T.Vector3(0,18,45),85)
- site.root.add(birds.mesh)
+ site.root.add(birds.mesh);birds.mesh.updateWorldMatrix(true,false);birds.mesh.matrixAutoUpdate=false;birds.mesh.matrixWorldAutoUpdate=false
  const shift=site.d.seed%127
  return {
   update(t,eye){

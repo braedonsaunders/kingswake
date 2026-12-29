@@ -14,8 +14,8 @@ const {PI,sin,cos}=Math
 // instances of two boats, and each has its own gear aboard.
 export function moor(site,palette,l){
  const list=[]
- const master=new T.Group()
- site.root.add(master)
+ const master=new T.Group();master.matrixAutoUpdate=false
+ site.root.add(master);master.updateWorldMatrix(true,false);master.matrixWorldAutoUpdate=false
  // Take each warp to the nearest actual piling on this side of its
  // berth. Both ends of the yawl move with the same transform as the hull.
  const posts=[],piles=[]
@@ -43,7 +43,7 @@ export function moor(site,palette,l){
  rope.castShadow=false;rope.frustumCulled=false
  rope.instanceMatrix.setUsage(T.DynamicDrawUsage)
  rope.name='Hemp lines'
- master.add(rope)
+ master.add(rope);rope.updateWorldMatrix(true,false);rope.matrixAutoUpdate=false;rope.matrixWorldAutoUpdate=false
  const pin=new T.Vector3(),up=new T.Vector3(0,1,0)
  const a=new T.Vector3(),b=new T.Vector3(),delta=new T.Vector3(),line=new T.Object3D()
  let warp=0
@@ -75,7 +75,7 @@ export function moor(site,palette,l){
    mesh.castShadow=mesh.receiveShadow=true
    mesh.name=rig?'Lake lateens':'Ferry boats'
    mesh.instanceMatrix.setUsage(T.DynamicDrawUsage)
-   meshes.push(mesh);master.add(mesh)
+   meshes.push(mesh);master.add(mesh);mesh.updateWorldMatrix(true,false);mesh.matrixAutoUpdate=false;mesh.matrixWorldAutoUpdate=false
   }
   list.push({meshes,boats,keys:boats.map(q=>'p'+site.d.port.id+'.'+site.d.boats.indexOf(q)),goods:b.goods,loads:[]})
  }
@@ -87,9 +87,9 @@ export function moor(site,palette,l){
   update(t,eye,w){
    const dist=Math.hypot(eye.x,eye.z)
    master.visible=dist<580
-   if(!master.visible){last=-1;return}
-   if(last>=0&&dist>90&&t>=last&&t-last<.05)return
-   last=t
+   if(!master.visible){master.matrixWorldAutoUpdate=false;last=-1;return}
+   if(last>=0&&dist>90&&t>=last&&t-last<.05){master.matrixWorldAutoUpdate=false;return}
+   last=t;let anyLoad=false
    const cast=dist<190
    rope.visible=Math.hypot(eye.x,eye.z-31)<128&&ends.size>0
    warp=0
@@ -120,11 +120,12 @@ export function moor(site,palette,l){
       const load=loads[i]=lading(rig,i,goods)
       load.matrixAutoUpdate=false;master.add(load)
      }
-     if(loads[i]){loads[i].visible=near;loads[i].matrix.copy(p.matrix);loads[i].matrixWorldNeedsUpdate=true}
+     if(loads[i]){loads[i].visible=near;loads[i].matrixWorldAutoUpdate=near;if(near){anyLoad=true;loads[i].matrix.copy(p.matrix);loads[i].matrixWorldNeedsUpdate=true}}
      for(const mesh of meshes)mesh.setMatrixAt(i,mesh.material===palette.flag?stream:p.matrix)
     }
     for(const mesh of meshes){mesh.castShadow=cast;mesh.instanceMatrix.needsUpdate=true}
    }
+   master.matrixWorldAutoUpdate=anyLoad
    rope.count=warp;if(rope.visible)rope.instanceMatrix.needsUpdate=true
   },
   dispose(){

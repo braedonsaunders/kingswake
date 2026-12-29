@@ -36,7 +36,7 @@ export function makeFolk(kit,list){
  const all=list.map((o,i)=>{
   const as=present(o.as,women.has(o.as)),{group,update,grasp,speak}=makePerson(o.kind||'settler',as,false,o.carries)
   kit.root.add(group)
-  group.visible=false;group.children[0].castShadow=false
+  group.visible=false;group.matrixWorldAutoUpdate=false;group.children[0].castShadow=false
   group.position.set(o.x,o.y||0,o.z);group.rotation.y=(o.a||0)+PI;group.name=o.name||o.as
   group.scale.setScalar(o.size||(women.has(o.as)?.95:1))
   const body=group.children[0],bone=n=>group.getObjectByName(n)
@@ -80,10 +80,11 @@ export function makeFolk(kit,list){
     const wx=eye.x,wz=eye.z
     const p=kit.toWorld(o.x,o.z),d=hypot(p.x-wx,p.z-wz)
     group.visible=on&&d<max(90,o.far||95)&&(!g.w||!absent(g.w,q.key))
-    if(!group.visible)continue
+    if(!group.visible){group.matrixWorldAutoUpdate=false;q.last=-1;continue}
     anyShown=true
     q.body.castShadow=d<30&&!o.ghost;if(q.veil)q.veil.geometry=q.body.geometry
-    if(d>30&&t-q.last<.05)continue
+    if(d>30&&q.last>=0&&t-q.last<.05){group.matrixWorldAutoUpdate=false;continue}
+    group.matrixWorldAutoUpdate=true
     q.last=t
     const time=g.w?.time??t,wound=g.w?.province?.casualties?.[q.key]?.wound
     const k=time+i*2.7

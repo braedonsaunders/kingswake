@@ -308,17 +308,16 @@ export function actor(site,i,palette,successor=0){
    group.matrixWorldAutoUpdate=false
    return false
   }
-  group.matrixWorldAutoUpdate=true
   const guard=kind==='guard'
   if(guard&&g?.w?.province?.justice?.guards?.some(a=>a.port===d.port.id)){
-   group.visible=false;last=-1;nextAt=0
+   group.visible=false;group.matrixWorldAutoUpdate=false;last=-1;nextAt=0
    return false
   }
   let walk=0
   const now=g?.w?.time??t
   const shop=stall?.shop&&g.w.shops?.[stall.shop],robbery=shop?.alarm,heldUp=robbery&&now-robbery.at<3.6
   if(stall&&(!atPost(stall,now)||stall.shop&&(!site.open?.has(stall.shop)||shop?.until>now&&!heldUp))){
-   group.visible=false;last=-1;nextAt=0;return false
+   group.visible=false;group.matrixWorldAutoUpdate=false;last=-1;nextAt=0;return false
   }
   const beat=max(0,min(.1,t-seenAt));seenAt=t
   held=stopped(g?.w?.province?.justice,key,now)
@@ -330,7 +329,7 @@ export function actor(site,i,palette,successor=0){
    walk=escape.clip==='run'?1.5:escape.clip==='walk'?.74:0
   }else if(stall)group.position.copy(home)
   const p=path&&!escape?errandPose(d,g.w,key,day,k,i,profile.as,guard):null
-  if(path&&!p&&!escape){group.visible=false;last=-1;nextAt=0;return false}
+  if(path&&!p&&!escape){group.visible=false;group.matrixWorldAutoUpdate=false;last=-1;nextAt=0;return false}
   if(p){
    group.position.set(p.x,d.level(p.x,p.z),p.z)
    walk=p.walk
@@ -354,7 +353,8 @@ export function actor(site,i,palette,successor=0){
   }
   const dist=hypot(eye.x-group.position.x,eye.z-group.position.z)
   group.visible=dist<130
-  if(!group.visible){fear=0;last=-1;nextAt=0;return false}
+  if(!group.visible){group.matrixWorldAutoUpdate=false;fear=0;last=-1;nextAt=0;return false}
+  group.matrixWorldAutoUpdate=true
   const dt=t-last
   if(escape&&dist<15){
    const pos=group.position,c=cos(d.yaw),s=sin(d.yaw)
