@@ -527,7 +527,7 @@ export function sunShadow(renderer,key,{span=30,reach=150,depth=222}={}){
    xAxis.crossVectors(up,sun).normalize()
    yAxis.crossVectors(sun,xAxis)
    place(key,focus,sun,half,depth/2)
-   if(at.distanceToSquared(focus)>144||dir.dot(sun)<.99996){
+   if(at.distanceToSquared(focus)>900||dir.dot(sun)<.99996){
     at.copy(focus);dir.copy(sun)
     place(wide,focus,sun,reach,320)
     due=true

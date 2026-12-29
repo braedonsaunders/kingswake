@@ -390,11 +390,12 @@ export function coasts(scene,chart,quality,sky){
  roads.uniforms.rutWet={value:0}
  const mat=shoreMaterial(chart,firepit,roads,sky)
  const root=new T.Group()
- root.name='Canadian Shield';root.matrixAutoUpdate=false
- scene.add(root)
+ root.name='Canadian Shield';root.matrixAutoUpdate=false;root.matrixWorldAutoUpdate=false
+ scene.add(root);root.updateMatrixWorld(true)
+ const attach=m=>{m.visible=false;root.add(m);m.updateMatrixWorld(true);m.matrixAutoUpdate=false;m.matrixWorldAutoUpdate=false}
  const store=new Map(),draw=[]
  let far=12288
- const lod=quality==='high'?.88:quality==='low'?.5:.68
+ const lod=quality==='high'?.88:quality==='low'?.46:.56
  let cx=Infinity,cz=Infinity,revision=0,budget=0,pending=false,urgent=false,lastVersion=0
  function visit(x,z,size){
   const dx=Math.max(0,x-cx,cx-x-size),dz=Math.max(0,z-cz,cz-z-size)
@@ -412,7 +413,7 @@ export function coasts(scene,chart,quality,sky){
    tile.last=revision
    if(performance.now()<=budget){
     const out=tile.job(budget)
-    if(out){tile.job=null;tile.mesh=out.mesh;tile.canCast=out.canCast;if(out.mesh){out.mesh.visible=false;root.add(out.mesh)}}
+    if(out){tile.job=null;tile.mesh=out.mesh;tile.canCast=out.canCast;if(out.mesh)attach(out.mesh)}
    }
    if(tile.job){pending=true;if(dist<14400)urgent=true;return false}
   }
@@ -421,13 +422,13 @@ export function coasts(scene,chart,quality,sky){
    if(edits){
     const mesh=bankTile(chart,mat,x,z,edits)
     tile={mesh,canCast:true,revision:stamp,last:revision};store.set(key,tile)
-    if(mesh){mesh.visible=false;root.add(mesh)}
+    if(mesh)attach(mesh)
    }else{
     const job=shoreTileJob(chart,mat,x,z,size,n,net)
     const out=job(budget)
     if(out){
      tile={mesh:out.mesh,canCast:out.canCast,revision:stamp,last:revision};store.set(key,tile)
-     if(out.mesh){out.mesh.visible=false;root.add(out.mesh)}
+     if(out.mesh)attach(out.mesh)
     }else{
      tile={mesh:null,job,canCast:false,revision:stamp,last:revision};store.set(key,tile)
      pending=true;if(dist<14400)urgent=true;return false
@@ -449,7 +450,7 @@ export function coasts(scene,chart,quality,sky){
    show=!ready
   }
   if(show&&tile.mesh){
-   tile.mesh.castShadow=tile.canCast&&dist<38025
+   tile.mesh.castShadow=tile.canCast&&dist<25600
    draw.push(tile.mesh)
   }
   return true
