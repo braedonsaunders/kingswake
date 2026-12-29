@@ -89,7 +89,7 @@ export function mapTools(chart){
  const contacts=[]
  const land_=(chart.source||chart).country
  const tiles=chartTiles(chart),memo=new Map(),berths=new Map()
- let grow=1,paths,ponds=[],brooks=[],names=[],cache,labels=[],sites=[],piers=[],clock=0,ease=1,beat=0,flock=0
+ let grow=1,paths,roads=[],ponds=[],brooks=[],names=[],cache,miniCache,labels=[],sites=[],piers=[],clock=0,ease=1,beat=0,flock=0
  function survey(){
   if(paths)return
   const start=performance.now()
@@ -102,6 +102,11 @@ export function mapTools(chart){
    }
    path.closePath()
    return {path,x0,x1,z0,z1}
+  })
+  roads=roadLines.map(([,,wide,path])=>{
+   let x0=Infinity,x1=-Infinity,z0=Infinity,z1=-Infinity
+   for(let i=0;i<path.length;i+=2){const x=path[i],z=path[i+1];if(x<x0)x0=x;if(x>x1)x1=x;if(z<z0)z0=z;if(z>z1)z1=z}
+   return {wide,path,x0,x1,z0,z1}
   })
   if(!land_)return
   ponds=land_.waters.filter(w=>!w.gone).map(w=>{
@@ -350,38 +355,55 @@ export function mapTools(chart){
    ease=1-Math.exp(-Math.min(.1,(now-clock)/1000)*11);if(now-clock>400)ease=1;clock=now;beat++
    if(cache?.key!==key||!cache.still){tiles.work(tiles.tiles.size<8?24:7);lay=tiles.plan(a,b,scale)}
   }
-  function coast(){
-   if(mini){c.fillStyle='#514c3d';c.fillRect(0,0,width,height)}
-   else{c.fillStyle='#424a32';c.fillRect(0,0,width,height);lay(c,'dry',sx,sz)}
-   c.save();c.scale(scale,scale);c.translate(-a.x,-a.z)
+  function coastBase(ctx,w,h,va,vb,fx,fz,isMini){
+   if(isMini){ctx.fillStyle='#514c3d';ctx.fillRect(0,0,w,h)}
+   else{ctx.fillStyle='#424a32';ctx.fillRect(0,0,w,h);lay(ctx,'dry',fx,fz)}
+   ctx.save();ctx.scale(scale,scale);ctx.translate(-va.x,-va.z)
    const field=new Path2D()
-   for(const p of paths)if(p.x0<b.x&&p.x1>a.x&&p.z0<b.z&&p.z1>a.z)field.addPath(p.path)
-   if(!mini){c.lineJoin='round';for(const [weight,col]of [[15,'#0a14101c'],[8,'#0a141030'],[4,'#0a141060']]){c.lineWidth=weight/scale;c.strokeStyle=col;c.stroke(field)}}
-   const wash=c.createLinearGradient(0,a.z,0,b.z)
+   for(const p of paths)if(p.x0<vb.x&&p.x1>va.x&&p.z0<vb.z&&p.z1>va.z)field.addPath(p.path)
+   if(!isMini){ctx.lineJoin='round';for(const [weight,col]of [[15,'#0a14101c'],[8,'#0a141030'],[4,'#0a141060']]){ctx.lineWidth=weight/scale;ctx.strokeStyle=col;ctx.stroke(field)}}
+   const wash=ctx.createLinearGradient(0,va.z,0,vb.z)
    wash.addColorStop(0,'#1c4851');wash.addColorStop(.5,'#10313e');wash.addColorStop(1,'#194654')
-   c.fillStyle=wash;c.fill(field,'evenodd')
-   c.clip(field,'evenodd');c.lineJoin='round'
-   if(!mini&&chart.sounding){
-    c.save();c.setTransform(ratio,0,0,ratio,0,0);lay(c,'wet',sx,sz);c.restore()
+   ctx.fillStyle=wash;ctx.fill(field,'evenodd')
+   ctx.clip(field,'evenodd');ctx.lineJoin='round'
+   if(!isMini&&chart.sounding){
+    ctx.save();ctx.setTransform(ratio,0,0,ratio,0,0);lay(ctx,'wet',fx,fz);ctx.restore()
    }
-   for(const [weight,col] of mini?[[26,'#68a6a318'],[12,'#75b7ad20'],[4,'#afd4bb38'],[1.5,'#c2ceacba']]:[[22,'#a8e0d012'],[11,'#b4e6d61c'],[4.5,'#d2f0dc30'],[1.3,'#f1e7c4d0']]){
-    c.lineWidth=weight/scale;c.strokeStyle=col;c.stroke(field)
+   for(const [weight,col] of isMini?[[26,'#68a6a318'],[12,'#75b7ad20'],[4,'#afd4bb38'],[1.5,'#c2ceacba']]:[[22,'#a8e0d012'],[11,'#b4e6d61c'],[4.5,'#d2f0dc30'],[1.3,'#f1e7c4d0']]){
+    ctx.lineWidth=weight/scale;ctx.strokeStyle=col;ctx.stroke(field)
    }
-   c.restore()
-   if(land_)inland(c,view,a,b,ratio,mini)
+   ctx.restore()
+   if(land_)inland(ctx,view,va,vb,ratio,isMini)
    // Pack trails are dashed. Wagon routes carry two fine shoulders.
-   c.save();c.lineJoin=c.lineCap='round'
-   for(const [,,wide,path] of roadLines){
-    if(wide<3&&scale<.12)continue
-    c.beginPath()
-    for(let i=0;i<path.length;i+=2)c.lineTo(sx(path[i]),sz(path[i+1]))
-    c.setLineDash(wide<3?[3,4]:[])
-    c.strokeStyle='#20150699';c.lineWidth=wide<3?2:3.4;c.stroke()
-    c.strokeStyle=wide<3?'#d8c6a4':'#efbf83';c.lineWidth=wide<3?1:1.55;c.stroke()
+   ctx.save();ctx.lineJoin=ctx.lineCap='round'
+   for(const r of roads){
+    if(r.wide<3&&scale<.12||r.x1<va.x||r.x0>vb.x||r.z1<va.z||r.z0>vb.z)continue
+    ctx.beginPath()
+    for(let i=0;i<r.path.length;i+=2)ctx.lineTo(fx(r.path[i]),fz(r.path[i+1]))
+    ctx.setLineDash(r.wide<3?[3,4]:[])
+    ctx.strokeStyle='#20150699';ctx.lineWidth=r.wide<3?2:3.4;ctx.stroke()
+    ctx.strokeStyle=r.wide<3?'#d8c6a4':'#efbf83';ctx.lineWidth=r.wide<3?1:1.55;ctx.stroke()
    }
-   c.restore()
-   margin(c,width,height,sx,sz,scale)
-   if(mini)return
+   ctx.restore()
+   margin(ctx,w,h,fx,fz,scale)
+  }
+  function coastMini(){
+   // Pan across a 2x offscreen tile instead of re-stroking every coast and road at 12 Hz.
+   const ok=miniCache&&miniCache.width===width&&miniCache.height===height&&miniCache.scale===scale&&miniCache.ratio===ratio&&Math.abs(view.x-miniCache.x)*scale<width*.45&&Math.abs(view.z-miniCache.z)*scale<height*.45
+   if(!ok){
+    const mw=width*2,mh=height*2,pw=Math.floor(mw*ratio),ph=Math.floor(mh*ratio)
+    const img=miniCache?.image||document.createElement('canvas')
+    if(img.width!==pw||img.height!==ph){img.width=pw;img.height=ph}
+    const mc=img.getContext('2d'),ma={x:view.x-mw/(2*scale),z:view.z-mh/(2*scale)},mb={x:view.x+mw/(2*scale),z:view.z+mh/(2*scale)}
+    mc.setTransform(ratio,0,0,ratio,0,0)
+    coastBase(mc,mw,mh,ma,mb,x=>(x-ma.x)*scale,z=>(z-ma.z)*scale,true)
+    miniCache={image:img,x:view.x,z:view.z,ax:ma.x,az:ma.z,width,height,scale,ratio}
+   }
+   const ox=(a.x-miniCache.ax)*scale*ratio,oy=(a.z-miniCache.az)*scale*ratio
+   c.drawImage(miniCache.image,ox,oy,width*ratio,height*ratio,0,0,width,height)
+  }
+  function coast(){
+   coastBase(c,width,height,a,b,sx,sz,false)
    if(scale>.24)for(const port of chart.ports)if(!port.own&&port.landX!=null&&sx(port.landX)>-260*scale&&sx(port.landX)<width+260*scale&&sz(port.landZ)>-260*scale&&sz(port.landZ)<height+260*scale)streets(c,district(chart.source||chart,port),sx,sz,scale)
    const shade=c.createRadialGradient(width*.47,height*.5,20,width*.5,height*.5,width*.6)
    shade.addColorStop(0,'#06131d00');shade.addColorStop(.62,'#04161714');shade.addColorStop(1,'#010a0ea8')
@@ -434,7 +456,8 @@ export function mapTools(chart){
    image.getContext('2d').drawImage(canvas,0,0)
   }
   c.setTransform(ratio,0,0,ratio,0,0)
-  if(!mini&&!lay)c.drawImage(cache.image,0,0,width,height)
+  if(mini)coastMini()
+  else if(!lay)c.drawImage(cache.image,0,0,width,height)
   else coast()
   const route=preview?.length?preview:s.route
   if(route.length){

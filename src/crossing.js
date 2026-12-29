@@ -676,7 +676,7 @@ export async function crossing(g,view,api){
    }else if(near<14){note('Here it is  ·  '+mark.name);g.lakePin=null}
    g.safe('crowd',crowd.listen);env.onFoot(dt,g.walker);g.safe('names',()=>g.town.drift(env.camera,floating));g.safe('hail',g.hail.watch)
   }else if(navy&&g.mode==='nav'){
-   const helm=g.helm=navy.update(dt,env.camera)
+   const helm=g.helm=g.safe('navy',()=>navy.update(dt,env.camera))
    behind+=dt
    // Nobody can see much of the lake past the chart of it.
    if(helm&&(behind>.15||navy.page()!=='map')){env.render(Math.min(.1,behind),helm);behind=0;g.safe('hail',g.hail.watch)}
