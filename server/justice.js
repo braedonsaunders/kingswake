@@ -925,7 +925,7 @@ export function scatter(post,source,kind,now){
   }
  }
  for(const b of crowd)reserve(b)
- for(const lot of d.lots)if(lot.inside||lot.type==='stall')cover.push({x:lot.x,z:lot.z+(lot.inside?lot.d/2-1.25:0),house:!!lot.inside})
+ for(const lot of d.lots)if(lot.inside&&!lot.shop||lot.type==='stall')cover.push({x:lot.x,z:lot.z+(lot.inside?lot.d/2-1.25:0),house:!!lot.inside})
  for(const prop of survey(d,true).plan.goods)if(prop[0]==='wheelbarrow')cover.push({x:prop[1],z:prop[3]})
  for(const g of post.guards)if(g.hp)cover.push({...d.local(g.x,g.z),watch:true})
  let brave=false
@@ -977,7 +977,7 @@ export function scatter(post,source,kind,now){
     let y=d.level(x,z),len=0
     for(let r=.28;r<=span;r+=.28){
      const X=x+s*r,Z=z+c*r,q=d.world(X,Z),Y=d.level(X,Z)
-     if(Y<.05||abs(Y-y)>.32||d.blocked(q.x,q.z)||!d.reserved(q.x,q.z))break
+     if(Y<.05||abs(Y-y)>.32||d.runner(q.x,q.z)||!d.reserved(q.x,q.z))break
      let blocked=false
      const near=cells.get(Math.floor(X/2)+Math.floor(Z/2)*1024)
      if(near)for(const b of near){

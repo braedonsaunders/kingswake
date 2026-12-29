@@ -31,6 +31,7 @@ export function profileOf(d,npc,kind,i,stall){
   const at=folk[d.port.id].split(' ')[roles.indexOf(npc.role)]||'sailor'
   return {name:realmNPC(d.port.id,npc.role).name,kind:'settler',as:at,size:women.has(at)?.95:1}
  }
+ if(stall?.keeper)return {...stall.keeper,kind:'merchant',size:women.has(stall.keeper.as)?.97:1}
  const host=stall?.host&&keeperOf(d.port.id)
  if(host)return {name:host.name,kind:'merchant',as:host.as,size:women.has(host.as)?.97:1.02,dye:host.dye}
  if(stall?.rival)return {name:stall.rival.name,kind:'settler',as:stall.rival.as,size:stall.rival.id==='bell'?1.09:women.has(stall.rival.as)?.95:1,dye:stall.rival.dye}
@@ -64,6 +65,9 @@ export function vendorsOf(d){
    vendors.push({guest:true,supper:side,x:inn.x+table.x-side*(table.w/2-.38),
     z:inn.z+table.z+side*.904,y:inn.y,a:side<0?Math.PI:0})
   }
+ }
+ for(const l of d.shops||[])for(const c of l.shop.counters){
+  vendors.push({...c,...c.at,shop:l.shop.id})
  }
  return vendors
 }

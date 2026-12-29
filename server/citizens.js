@@ -53,7 +53,7 @@ export function streetPeople(d,w,players=[],crowd=false){
  }
  const inn=d.lots.find(p=>p.room)
  for(const [i,s] of shops.entries()){
-  if(!atPost(s,now))continue
+  if(!atPost(s,now)||s.shop&&w.shops?.[s.shop]?.until>now)continue
   const bar=s.host&&inn.room.bar,table=s.guest&&inn.room.table
   const counter=bar?{...bar,x:inn.x+bar.x,z:inn.z+bar.z,d:.81}:table?{...table,x:inn.x+table.x,z:inn.z+table.z,d:2.13,a:0}:s.angler?null:s
   const shift=counter===s||s.host ? .51 : 0

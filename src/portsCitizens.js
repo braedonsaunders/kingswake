@@ -111,7 +111,7 @@ function outfit(site,group,i,look,npc,palette,stall,successor){
  const dye=npc?.role==='market'&&site.d.port.id==='crown'?0x203a68:
   look.kind==='guard'?site.l.dye:npc&&i<1?null:[null,site.l.dye,site.l.trim,0xd59241,0x5a788c,0xa4422a,0x77873e][(i*3+Math.abs(site.d.seed))%7]
  // Whoever has a name keeps the clothes they are known by.
- const hat=dressed(group,look.as,npc?visage(look.name,look.as):stall?.rival||stall?.host?likeness(look.name,look.as,look.dye):look.kind==='guard'?dye:clothes(look.as,seeded((Math.abs(site.d.seed)*31+i*977+13+successor)>>>0)),npc||stall?.host||stall?.rival?look.name:'')
+ const hat=dressed(group,look.as,npc?visage(look.name,look.as):stall?.rival||stall?.host||stall?.keeper?likeness(look.name,look.as,look.dye):look.kind==='guard'?dye:clothes(look.as,seeded((Math.abs(site.d.seed)*31+i*977+13+successor)>>>0)),npc||stall?.keeper||stall?.host||stall?.rival?look.name:'')
  if(stall?.rival)holdCards(group)
  else if(stall?.guest){const m=fist(['tankard','mug'].find(has),{left:true});if(m)group.getObjectByName('hand1').add(m)}
  if(work)tradeTool(group,work,dye??site.l.dye,palette)
@@ -304,7 +304,7 @@ export function actor(site,i,palette,successor=0){
   }
   let walk=0,turning=9
   const now=g?.w?.time??t
-  if(stall&&!atPost(stall,now)){
+  if(stall&&(!atPost(stall,now)||stall.shop&&(!site.open?.has(stall.shop)||g.w.shops?.[stall.shop]?.until>now))){
    group.visible=false;return
   }
   const beat=max(0,min(.1,t-seenAt));seenAt=t

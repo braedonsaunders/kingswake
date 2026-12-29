@@ -141,7 +141,7 @@ export function survey(d){return streetPlan(d,{outfit,size,high})}
 // still get in, even with a room full of frightened customers.
 function refuge(site){
  const {d}=site,doors=[]
- for(const l of d.lots)if(l.inside?.door){
+ for(const l of d.lots)if(l.inside?.door&&!l.shop){
   const width=l.inside.door/2,z=l.z+l.d/2
   const wood=new T.MeshStandardMaterial({color:0x60351b}),iron=new T.MeshStandardMaterial({color:0x312b24})
   const leaves=[]

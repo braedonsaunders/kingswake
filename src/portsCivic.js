@@ -14,7 +14,7 @@ const {sin,cos,PI}=Math
 export function lettering(site){
  if(typeof document==='undefined')return
  const canvas=document.createElement('canvas')
- const H=1488
+ const H=2048
  canvas.width=768;canvas.height=H
  const ctx=canvas.getContext('2d')
  const {d,l}=site
@@ -69,6 +69,30 @@ export function lettering(site){
  }
  const hall=d.lots.find(p=>p.hall)
  if(hall)draw(hall.x,hall.y+2.667,hall.z+hall.d/2+.266,2.42,.255,1190,1271)
+ for(const [i,l] of d.shops.entries()){
+  const z=l.d/2+1.192,y=2.945,t=1488+144*i,w=Math.min(l.w-.55,4.36)/2,m=signs.at(l.x,l.y,l.z,l.a)
+  ctx.fillStyle=['#173c39','#622520','#20344b'][['gun','general','cloth'].indexOf(l.shop.kind)]
+  ctx.fillRect(0,t,768,136)
+  ctx.strokeStyle='#dda655'
+  ctx.lineWidth=3
+  ctx.strokeRect(8,t+7,752,121)
+  ctx.fillStyle='#fff1b7'
+  ctx.font='bold 59px Georgia, serif'
+  ctx.fillText(l.shop.name.toUpperCase(),384,t+51,710)
+  ctx.font='bold 31px Georgia, serif'
+  ctx.fillText(({gun:'GUNSMITH',general:'GENERAL STORE & DRUGS',cloth:'OUTFITTER'})[l.shop.kind]+'   ·   7 AM TO 9 PM',384,t+102,704)
+  const v=(H-t-136)/H,u=(H-t)/H
+  m.face('boards',0xffffff,[-w,y-.32,z],[w,y-.32,z],[w,y+.32,z],[-w,y+.32,z],1,[0,v,1,v,1,u,0,u])
+ }
+ const quay=d.shops.some(l=>l.row.endsWith('0'))
+ ctx.fillStyle='#352018'
+ ctx.fillRect(0,1920,768,128)
+ ctx.fillStyle='#ffe0a0'
+ ctx.font='bold 42px Georgia, serif'
+ ctx.fillText('GUNS  ·  PROVISIONS  ·  DRUGS',384,1959,706)
+ ctx.font='bold 34px Georgia, serif'
+ ctx.fillText((quay?'ON THE QUAY':'UP THE STREET')+'     /     CLOTHIERS IN THE SQUARE',384,2010,715)
+ draw(gate.x,gate.y+gate.h-(gate.style==='timber'?1.55:gate.style==='castle'?3:1.58),gate.z+2.07,4.25,.68,1920,2048)
  const board=new T.Mesh(signs.batches.boards.geometry(),material)
  board.name=d.port.name+' • '+towns[d.port.id].bench
  board.receiveShadow=true

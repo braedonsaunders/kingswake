@@ -481,6 +481,7 @@ export function mapTools(chart){
   // livery, a wheel at each motor works and the player's own parked vehicles.
   const stables=dealers.filter(d=>!siteById.get(d.id).gone).map(d=>({x:d.x,z:d.z,name:d.name,kind:{livery:'horse',motor:'car',hangar:'plane'}[d.kind]}))
   const foot=game.walker||s,town=scale>.22&&townAt(chart,foot.x,foot.z),bar=town&&town.lots.find(l=>l.room)
+  if(town)for(const l of town.shops)stables.push({...town.world(l.x,l.z),name:l.shop.name,kind:l.shop.kind,shop:true})
   if(bar)stables.push({...town.world(bar.x,bar.z),kind:'inn',name:'The inn'})
   const parked=Object.values(game.w.province?.vehicles||{}).filter(v=>ours(v.owner,game.p)&&v.id!==game.walker?.ride)
   for(const v of [...parked,...(scale>.22?stables:[])]){
@@ -490,7 +491,12 @@ export function mapTools(chart){
    dot(x,y,r+2,'#201914');dot(x,y,r,col);dot(x,y,r-1.5,'#2c2619')
    if(mini)continue
    c.save();c.lineWidth=2.2;c.strokeStyle=col;c.beginPath()
-   if(v.kind==='inn'){
+   if(v.shop){
+    c.fillStyle=col
+    c.textAlign='center'
+    c.font='bold '+Math.round(r*1.45)+'px Georgia'
+    c.fillText(({gun:'G',general:'+',cloth:'C'})[v.kind],x,y+.46*r)
+   }else if(v.kind==='inn'){
     c.rect(x-r*.46,y-r*.4,r*.68,r*.92);c.moveTo(x+r*.22,y-r*.18);c.bezierCurveTo(x+r*.68,y-r*.2,x+r*.68,y+r*.32,x+r*.22,y+r*.3);c.moveTo(x-r*.2,y-r*.12);c.lineTo(x-r*.2,y+r*.28)
    }else if(v.kind==='plane'){
     c.moveTo(x,y-r*.7);c.lineTo(x,y+r*.63);c.moveTo(x-r*.64,y-.2*r);c.lineTo(x+r*.64,y-.2*r);c.moveTo(x-r*.28,y+.46*r);c.lineTo(x+r*.28,y+.46*r)

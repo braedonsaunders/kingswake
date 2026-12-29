@@ -1,0 +1,164 @@
+import * as T from 'three'
+import {Mason,sides,oak,soot,honey,gilt,brass} from './portsMason.js'
+import {shell} from './portsInn.js'
+import {lookOf} from './portsInnLooks.js'
+import {fielded} from './portsTrades.js'
+import {atmosphere} from './portsAir.js'
+import {firearm} from './firearms.js'
+import cast from './gunCast.js'
+import {size} from './props.js'
+import {shopPoint,inShop,openShop} from '../shared/shops.js'
+
+const {PI,min,max,round,hypot,abs}=Math
+export function shopFront(b,p,l,k){
+ const {shop:s,w,d}=p
+ if(!k)shell(b,l,{w,d,...s},lookOf(l.port.id),0)
+ if(k!==1)return
+ const Z=d/2
+ b.box('oak',soot,0,2.61,Z+1.13,min(w-.5,4.4),.67,.11)
+ for(const f of sides){
+  b.box('oak',oak,f*(s.door/2+.06),0,Z,.18,2.65,.39)
+  b.box('stone',l.rock,f*(s.door/2+.06),0,Z,.28,.29,.46)
+ }
+ b.lamp(1.73,2.48,Z+.41,1.1,{glow:1.3})
+ b.beam('brass',brass,[1.73,2.54,Z],[1.73,2.54,Z+.42],.06)
+}
+function leaves(l,palette){
+ const root=new T.Group(),w=l.shop.door/2
+ for(const f of sides){
+  const b=new Mason(),x=-f*w/2
+  b.box('oak',soot,x,.02,0,w,2.5,.09)
+  for(const side of sides){
+   const m=b.at(0,0,0,side<0?PI:0)
+   for(const y of [.19,1.22])fielded(m,oak,side*x-w*.4,side*x+w*.4,y,y+(y>1?1.1:.82),.05,.09)
+   for(const y of [.12,1.08,2.36])m.box('oak',honey,x*side,y,.055,w,.082,.052)
+   m.box('oak',gilt,side*x*1.66,.91,.074,.105,.27,.06)
+   m.round('oak',brass,side*x*1.66,1,.16,.064,.09,.064,10)
+  }
+  const leaf=b.finish(palette)
+  leaf.traverse(m=>m.castShadow=false)
+  leaf.position.set(f*w,0,l.d/2-.11)
+  root.add(leaf)
+ }
+ return root
+}
+function dresser(b,w,look){
+ const n=round(w/.41)
+ for(let j=0;j<n;j++)b.box('oak',look.shelf,(j+.5-n/2)*w/n,.04,-.18,w/n-.005,2.54,.08)
+ for(const f of sides)b.box('oak',oak,f*(w/2-.04),.04,0,.09,2.57,.45)
+ for(const y of [.56,1.04,1.54,2.04,2.61]){
+  b.box('oak',honey,0,y-.065,0,w,.065,.46)
+  b.box('brass',brass,0,y-.054,.234,w,.012,.012)
+ }
+}
+function counter(b,w,look,gun){
+ const n=max(2,round(w/.78)),bay=w/n,h=gun?.89:1.04
+ b.box('oak',soot,0,.014,0,w,h-.055,.76)
+ for(let j=0;j<n;j++)fielded(b,look.bar,(j-n/2+.09)*bay,(j-n/2+.91)*bay,.14,h-.15,.389,.066)
+ b.box('oak',honey,0,h-.07,0,w+.07,.07,.86)
+ b.box('oak',oak,0,.04,0,w+.03,.09,.83)
+ b.box('brass',brass,0,h-.057,.431,w,.015,.009)
+ if(!gun)return
+ b.box('canvas',0x27544a,0,h,0,w-.09,.013,.76)
+ for(const f of sides){
+  b.box('oak',oak,0,h,f*.4,w,.078,.053)
+  b.box('oak',oak,f*(w/2-.035),h,0,.07,.078,.8)
+ }
+}
+function guns(root,b,l){
+ const {displays,f,counters,side}=l.shop,Z=l.d/2
+ const rack=displays.filter(o=>!o.flat&&!o.side),x=rack[0].x
+ b.box('oak',soot,x,1,-Z+.458,2.1,1.66,.09)
+ b.box('canvas',0x475443,x,1.05,-Z+.508,2,1.56,.02)
+ for(const j of sides)b.box('oak',honey,x+j*.96,1,-Z+.54,.06,1.64,.07)
+ for(const o of displays){
+  if(o.side)continue
+  const {group}=firearm(o.k,{far:true}),[lo,hi]=cast[o.k].box
+  const mid=(hi[2]+lo[2])/2
+  group.rotation.set(0,-PI/2,o.flat?-PI/2:0,'YXZ')
+  group.position.set(o.x+mid,o.flat?.905+hi[0]:o.y,o.z)
+  group.traverse(m=>m.castShadow=false)
+  root.add(group)
+  if(!o.flat)for(const j of sides)b.round('brass',brass,o.x+j*.31,o.y-.038,o.z,.026,.024,.026,8)
+ }
+ const m=b.at(side.x,0,side.z,-f*PI/2)
+ for(const [j,y] of [.56,1.04,1.54,2.04].entries()){
+  const k=['keg','quiver','keg','quiver'][j],scale=min(.39/size(k)[1],.33/size(k)[0])
+  for(const i of [-1,0,1])m.put(k,i*side.d*.23,y,0,.1*i,scale)
+ }
+ const c=counters[0],bench=f*min(l.w/2-1.36,2.14)
+ b.box('oak',oak,bench,.02,-Z+.84,1.7,.79,.76)
+ b.box('oak',honey,bench,.81,-Z+.84,1.79,.095,.81)
+ b.put('vice',bench,.905,-Z+.99)
+ b.put('keg',bench+f*.5,.905,-Z+.72,0,.54)
+ for(const i of [-1,0,1]){
+  b.put('sword',bench+i*.44,1.44,-Z+.59,0,.77)
+  b.box('brass',brass,bench+i*.44,1.64,-Z+.49,.21,.05,.22)
+ }
+ b.lamp(x,2.95,-Z+1.05,.77,{glow:1.4})
+ b.beam('brass',brass,[x,2.9,-Z+.4],[x,2.96,-Z+1.05],.04)
+ b.put('ledger',c.x+f*(c.w/2-.42),.91,c.z,-.17,.73)
+}
+function furnish(l,site,palette){
+ const b=new Mason(),{shop:s,w,d}=l,{counters,side,f}=s,Z=d/2,look=lookOf(site.d.port.id)
+ shell(b,site.l,{w,d,...s},look,1)
+ for(const c of counters)counter(b.at(c.x,0,c.z),c.w,look,s.kind==='gun')
+ for(const j of sides){
+  const last=counters.find(c=>c.x*j>0)||counters[0],end=last.x+j*last.w/2,gap=w/2-.34-j*end
+  if(gap>.05){
+   b.box('oak',oak,end+j*gap/2,.045,last.z,gap,.79,.16)
+   b.box('oak',honey,end+j*gap/2,.83,last.z,gap,.05,.23)
+  }
+ }
+ dresser(b.at(side.x,0,side.z,-f*PI/2),side.d,look)
+ const z=counters[0].z+1.28
+ b.round('brass',brass,0,2.57,z,.015,s.ceiling-2.57,.015,7)
+ b.lamp(0,2.6,z,1.16,{glow:2})
+ const root=new T.Group()
+ if(s.kind==='gun')guns(root,b,l)
+ else{
+  for(const c of counters){
+   const m=b.at(c.x,0,-Z+.68)
+   dresser(m,c.w,look)
+   m.put('ledger',0,1.04,c.z+Z-.68,0,.7)
+  }
+ }
+ const made=b.finish(palette)
+ made.traverse(m=>m.castShadow=false)
+ root.add(made,...atmosphere(b.fx))
+ return root
+}
+function release(root){
+ root.traverse(m=>{
+  if(!m.isGoods&&!m.geometry?.userData.shared)m.geometry?.dispose()
+  if(m.release)m.release()
+ })
+ root.removeFromParent()
+}
+export function storefront(site,l,palette){
+ const root=new T.Group(),door=leaves(l,palette),step=shopPoint(l,0,l.d/2)
+ root.position.set(l.x,l.y,l.z)
+ root.rotation.y=l.a
+ root.add(door)
+ site.root.add(root)
+ let swing=0,room
+ return {
+  update(dt,eye,w){
+   const dist=hypot(step.x-eye.x,step.z-eye.z),p=inShop(l,eye)
+   const inside=abs(p.x)<l.w/2&&abs(p.z)<l.d/2
+   const pass=inside||openShop(w,l.shop)&&(dist<2.65||site.people.some(o=>o.group.visible&&hypot(o.group.position.x-step.x,o.group.position.z-step.z)<2.15))
+   swing=max(0,min(1,swing+dt*(pass?3.5:-2)))
+   for(const [i,m] of door.children.entries())m.rotation.y=(i?1:-1)*-swing*PI*.5
+   if(!room&&(inside||dist<5)){
+    room=furnish(l,site,palette)
+    root.add(room)
+   }
+   if(room){
+    room.visible=inside||swing>0
+    if(!inside&&dist>9){release(room);room=null}
+   }
+   return inside||swing>0
+  },
+  dispose(){release(root)}
+ }
+}

@@ -91,6 +91,10 @@ function reasons(d,map){
   else if(s.type==='planter')add('tend',...at(0,s.d/2+.75),s.x,s.z,1)
   else if(s.type==='charter')add('read',...at(0,s.d/2+.9),s.x,s.z,1.2,{trade:1})
   else if(s.type==='crane')add('tally',...at(0,s.d/2+.9),s.x,s.z,1,{work:1})
+  else if(s.shop){
+   const q=s.shop.counters[0]
+   add('browse',...at(q.x,q.z+1.55),...at(q.x,q.z),5,{trade:1,shop:s.shop.id})
+  }
   else if(s.type==='house'&&s.use!=='outskirts')add('knock',...at(0,s.d/2+.72),...at(0,0),s.use==='inn'?1.3:.75)
  }
  // Enough of them to be embarrassing, and room in the middle for a pear.
@@ -115,7 +119,7 @@ export function rounds(d){
  const talk=home?mid.filter(p=>way(map,home,p)):[]
  for(const [k,path] of d.paths.entries()){
   const index=d.npc.length+k,[x,z]=path.points[0],speed=1.02+.075*(index*7%6)
-  const near=ok.map(p=>({p,n:hypot(p.x-x,p.z-z)+(path.kind==='guard'&&p.act!=='gaze'?6:0)})).sort((a,b)=>a.n-b.n)
+  const near=ok.filter(p=>!p.shop).map(p=>({p,n:hypot(p.x-x,p.z-z)+(path.kind==='guard'&&p.act!=='gaze'?6:0)})).sort((a,b)=>a.n-b.n)
   who.push({k,index,kind:path.kind,speed,shift:(index*13.7)%17,home:near[k%3]?.p||near[0]?.p,legs:new Map()})
  }
  const reach=(slot-9)*1.02/1.3
@@ -127,7 +131,7 @@ export function rounds(d){
   for(let s=0;s<errands;s++){
    const hour=(lap*(errands+1)+s)*slot%2400,taste=hour>1440&&hour<2280?late:early
    const last=k=>s?rows[k][s-1]:who[k].home,left=(errands-s)*reach
-   const fit=(k,p)=>hypot(p.x-last(k).x,p.z-last(k).z)<reach&&hypot(p.x-who[k].home.x,p.z-who[k].home.z)<left&&!busy[s].has(p)
+   const fit=(k,p)=>(!p.shop||hour>=90&&hour<1200&&who[k].kind!=='guard')&&hypot(p.x-last(k).x,p.z-last(k).z)<reach&&hypot(p.x-who[k].home.x,p.z-who[k].home.z)<left&&!busy[s].has(p)
    const free=who.filter(w=>w.home&&w.kind!=='guard').map(w=>w.k)
    for(const m of talk){
     if(rnd()>.34)continue

@@ -168,7 +168,7 @@ export async function crossing(g,view,api){
   if(!town||!stallsOpen(g.w.time)||g.first.step===0)return null
   const from=town.npc.length+town.paths.length
   for(const [i,v] of vendorsOf(town).entries()){
-   if(v.angler||v.host||v.guest||absent(g.w,townKey(town.port.id,from+i)))continue
+   if(v.shop||v.angler||v.host||v.guest||absent(g.w,townKey(town.port.id,from+i)))continue
    const at=town.world(v.x,v.z);if(distance(q,at)<2.9&&Math.abs(q.y-v.y)<1.2)return {x:at.x,z:at.z,y:v.y}
   }
   return null
@@ -309,6 +309,8 @@ export async function crossing(g,view,api){
   if(fixture)add(1.9,null,{text:fixture[0],go:fixture[1]})
   const spot=g.sites.at()
   if(spot)add(.95,spot.at,{focus:true,text:(typeof spot.mark.label==='function'?spot.mark.label(g):spot.mark.label)+(spot.mark.steps&&spot.site.winds?` <span class="hint">facing ${spot.site.winds[g.w.province.sites?.state[spot.site.id+'.'+spot.mark.id]||0]}</span>`:''),go:()=>handle(spot)})
+  const shopOffer=g.shops.offer()
+  if(shopOffer)return shopOffer
   const sale=g.dealers.at();if(sale)add(.9,sale.at,{focus:true,...sale})
   const echo=g.echoes.at()
   if(echo)add(2.35,null,{focus:true,text:g.echoes.verb(echo),go:()=>g.echoes.use(echo)})

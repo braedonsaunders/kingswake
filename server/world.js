@@ -1,3 +1,4 @@
+import {shopClock} from '../shared/shops.js'
 import {checkIce,safeThaw} from './ice.js'
 import {yearStartFor} from '../shared/season.js'
 import {tickTransport,transportAction,parkRide} from './transport.js'
@@ -58,6 +59,7 @@ import {boardersAction,tickBoarders} from './boarders.js'
 import {skiffAction,tickSkiffs} from './skiffs.js'
 import {tickBody} from './body.js'
 import {clanAction,kinfolk,roll} from './clans.js'
+import {shopAction,tickShops} from './shops.js'
 import {innAction} from './keepers.js'
 import {deckhand} from './stations.js'
 import {built} from './townLife.js'
@@ -93,6 +95,7 @@ export class World{
   this.openChests=new Map();this.active=new Map();this.still=new Set();this.cool=new Map();this.beats=0
   this.w.province??={builds:[],logs:{},felled:{},damage:{}}
   this.w.province.piles??=[]
+  shopClock(this.w)
   this.w.province.vehicles??={}
   if(saved)fillBalances(this.people,this.w.province)
   refit(this.w.province.builds)
@@ -200,6 +203,7 @@ export class World{
   if(a.type==='fleet')return fleetAction(this,p,a,()=>expedition(this,p,{op:'board',rev:p.ship.rev}))
   if(a.type==='boarders')return boardersAction(this,p,a)
   if(a.type==='skiff')return skiffAction(this,p,a)
+  if(a.type==='shop')return shopAction(this,p,a)
   if(a.type==='inn')return innAction(this,p,a)
   if(a.type==='hall')return hallAction(this,p,a)
   if(a.type==='great')return greatAction(this,p,a)
@@ -290,6 +294,7 @@ export class World{
   }
   w.time=Math.round((w.time+stepTime)*10)/10
   checkIce(this)
+  if(!(this.beats%10))this.safe('shops',()=>tickShops(this))
   if(!(++this.beats%10))this.safe('farms',()=>tidyFarms(this))
   for(const part of [tickSoar,tickTransport,underway,tickNavy,tickRealm,workOutposts,tickHolds,tickSteamers,tickBoarders,tickMarches,tickAngling,tickFlights,tickCards,tickPlaces,tickManitou,tickDrift,tickRaces,tickArchery,tickThieves,tickSkies,tickTunes,tickFallen,tickDoing,tickCompany,tickSkiffs,tickBody,tickMeals,tickWaypoints])this.safe(part.name,()=>part(this))
   syncStorage(this)

@@ -1,0 +1,14 @@
+.shop-head,.shop-row,.shop-row button{display:flex;align-items:center;gap:12px}
+.shop-head{justify-content:space-between;margin:0 0 12px;padding-bottom:12px;border-bottom:1px solid #f5cc8066}
+.shop-said{font:italic 16px Lora,serif;color:#f1dab2}
+.shop-money{white-space:nowrap;color:#ffd78b;font-size:21px}
+.shop-list{overflow:auto;max-height:56vh;padding:0 9px 0 0;scrollbar-color:#8b7654 transparent}
+.shop-row{padding:8px 4px;border-bottom:1px solid #e3bc7c33;text-align:left}
+.shop-row>img{width:65px;height:65px;object-fit:contain}
+.shop-row>div{flex:1;font-size:20px;color:#f7dfac}
+.shop-row small{display:block;font-size:16px;line-height:1.25;color:#d8cbae}
+.shop-row aside{white-space:nowrap;font-size:15px}
+#dialog .shop-row button{width:auto;min-width:95px;justify-content:center;margin:0;padding:11px 8px;gap:5px}
+.shop-row button b,.shop-row .icon{color:#ffda89}
+.shop-row .icon{width:18px;height:18px}
+@media(max-width:680px){.shop-row{flex-wrap:wrap}.shop-row>div{min-width:55%}.shop-row>img{width:45px;height:45px}.shop-row small{font-size:14px}}

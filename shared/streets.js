@@ -1,3 +1,4 @@
+import {shopPlan,shopPoint,shopRow} from './shops.js'
 import {taproom} from './taproom.js'
 import {ward} from './wards.js'
 // Harbour plans, in metres. The same survey drives the meshes, the server's
@@ -92,10 +93,10 @@ export function survey(chart,port,bare=false){
   if(p.round)return dx*dx+dz*dz<(p.u+pad)**2
   return abs(dx*p.ca-dz*p.sa)<=p.u+pad&&abs(dx*p.sa+dz*p.ca)<=p.v+pad
  }
- function test(X,Z,solid){
+ function test(X,Z,solid,pad=.31){
   const x=(X-landX)*c+(Z-landZ)*s,z=(Z-landZ)*c-(X-landX)*s
   const list=cells.get(key(x,z))
-  if(list)for(const p of list)if((!solid||p.solid)&&inside(p,x,z,solid?.31:3.25))return true
+  if(list)for(const p of list)if((!solid||p.solid)&&inside(p,x,z,solid?pad:3.25))return true
   return false
  }
  function level(x,z){
@@ -139,6 +140,7 @@ export function survey(chart,port,bare=false){
   decks.push(p);walks.push(p);plot(x,z,w,d,false,p,o.a||0,!!o.round)
   return p
  }
+ const shops=[],addresses=[]
  function lot(type,x,z,y,w,d,a=0,options={},collision=true){
   const item={type,x,z,y,w,d,a,seed:floor(random()*4294967296),...options}
   if(type==='house'&&options.use==='inn'&&!a&&z>-5){
@@ -167,7 +169,8 @@ export function survey(chart,port,bare=false){
   }else if(collision){
    // A round tower stands on a wider foot than its walls.
    const foot=type==='tower'?1.15:1
-   plot(x,z,w*foot,d*foot,true,null,a,type==='tower'||type==='well'||type==='fire'||type==='elder')
+   const block=plot(x,z,w*foot,d*foot,true,null,a,type==='tower'||type==='well'||type==='fire'||type==='elder')
+   if(options.row)addresses.push({item,block})
   }
   item.inside=item.room||item.hall||null
   lots.push(item)
@@ -275,7 +278,7 @@ export function survey(chart,port,bare=false){
   for(let j=0;j<n;j++){
    const w=space/n-1.25,x=f*(start+(j+.5)*space/n)
    const use=j?'house':f===side?'inn':'warehouse'
-   house(x,-1.15+random()*.4,quay,w,6.3,0,use==='house'?stories:max(2,stories),use)
+   house(x,-1.15+random()*.4,quay,w,6.3,0,use==='house'?stories:max(2,stories),use,j?{row:f>0?'R0':'L0'}:{})
   }
  }
  // Arcaded spans have real openings down to the water. Houses sit on
@@ -320,7 +323,7 @@ export function survey(chart,port,bare=false){
    const x=f*(square+d*.5+random()*.6),z=street-1-stride*(i+.5)
    // Keep the draw order. A house seed is also the address in a deed.
    const h=wardPlan?.row(f,i,n)||{x,z,w:stride-1.31,d,a:-f*PI/2}
-   house(h.x,h.z,court,h.w,h.d,h.a,stories+(random()<.38?1:0),i===0?'shop':i===1?'inn':'house')
+   house(h.x,h.z,court,h.w,h.d,h.a,stories+(random()<.38?1:0),i===0?'shop':i===1?'inn':'house',{row:(f>0?'R':'L')+(i+1)})
    if((i===0&&f===side||i===n-1&&f!==side||kind==='market'||capital)&&!(bridge&&i===0&&square<14)){
     const t=wardPlan?.stall(f,i,n)||{x:f*(square-2.15),z,a:-f*PI/2}
     lot('stall',t.x,t.z,court,3.84,2.12,t.a,{local:i===0&&f===side,trader:i+(f===side?0:n)+Math.abs(seed)%8})
@@ -665,7 +668,32 @@ export function survey(chart,port,bare=false){
    break
   }
  }
- return {watches,spring,square:wardPlan,pens,slip,yard,port,great,seed,yaw,world,local,level,height,spawn,npc,emissary,ground,boards,finger,front,walks,paved,
-  blocked:(x,z)=>test(x,z,true),reserved:(x,z)=>test(x,z,false),
+ // Open the shops after the survey. The rest of the town keeps its addresses.
+ for(const {item:l,block} of addresses){
+  if(!shopRow(port,l.row))continue
+  const porch=shopPoint(l,0,l.d/2+1.65)
+  const front=world(porch.x,porch.z)
+  if(test(front.x,front.z,true)){
+   const cut=min(1.65,l.d-5.6)
+   Object.assign(l,shopPoint(l,0,-cut/2))
+   l.d-=cut
+  }
+  const s=l.shop=l.inside=shopPlan(port,l,l.row),X=l.w/2,Z=l.d/2,wing=X-s.door/2
+  block.solid=false
+  const wall=(x,z,w,d)=>{
+   const q=shopPoint(l,x,z)
+   plot(q.x,q.z,w,d,true,null,l.a)
+  }
+  wall(0,-Z+.173,l.w,.346)
+  for(const f of [-1,1]){
+   wall(f*(X-.17),0,.34,l.d)
+   wall(f*(X-wing/2),Z-.173,wing+.14,.46)
+  }
+  for(const q of s.solid)wall(q.x,q.z,q.w,q.d)
+  for(const c of s.counters)Object.assign(c,{a:l.a,y:l.y,at:shopPoint(l,c.x,c.z)})
+  shops.push(l)
+ }
+ return {shops,watches,spring,square:wardPlan,pens,slip,yard,port,great,seed,yaw,world,local,level,height,spawn,npc,emissary,ground,boards,finger,front,walks,paved,
+  blocked:(x,z)=>test(x,z,true),runner:(x,z)=>test(x,z,true,.45),reserved:(x,z)=>test(x,z,false),
   lots,decks,piers,boats,paths,lanes,side,q,r,street,back,high,tip,quay,court,top,landmark}
 }

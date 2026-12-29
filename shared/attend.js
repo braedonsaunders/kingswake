@@ -1,6 +1,7 @@
 // The three people with a name in every town keep their posts by day. When it
 // rains they are not fools, and at night they are where anybody would be. The
 // clock and the sky decide it, so everybody finds them in the same place.
+import {shopHours} from './shops.js'
 import {rounds,way} from './rounds.js'
 import {weatherAt} from './skies.js'
 const {hypot,atan2,max,min,floor,ceil,cos,sin}=Math,DAY=2400
@@ -13,6 +14,7 @@ export const stallsOpen=time=>{const h=hourOf(time);return h>=-20&&h<1530}
 // witnesses and the people drawn by the client. The innkeeper stays.
 export function atPost(s,time){
  const h=hourOf(time)
+ if(s.shop)return shopHours(time)
  if(s.angler)return h>=-40&&h<1320
  if(s.supper)return h>=1210+s.supper*40&&h<=1850+s.supper*60
  return s.host||s.guest||stallsOpen(time)

@@ -1,0 +1,96 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {World} from '../server/world.js'
+import {district} from '../shared/streets.js'
+import {rounds,way} from '../shared/rounds.js'
+import {walkable} from '../shared/lakeside.js'
+import {shopPoint,openShop,cost,remaining} from '../shared/shops.js'
+import {guns,gunGoods} from '../shared/arms.js'
+import {arms,expendables} from '../shared/weapons.js'
+import {books} from '../server/shops.js'
+import {give} from '../server/goods.js'
+
+const world=new World(undefined,()=>{}),a=world.atlas,towns=a.ports.map(p=>district(a,p))
+const point=(d,l,x,z)=>{
+ const q=shopPoint(l,x,z)
+ return {...d.world(q.x,q.z),y:l.y,yaw:d.yaw-l.a,pitch:0,steps:0}
+}
+test('from the landing to every shop counter, with room for a customer',()=>{
+ assert.equal(towns.length,18)
+ world.w.time=700
+ const keepers=new Set(),stock=new Set()
+ for(const d of towns){
+  assert.deepEqual(d.shops.map(l=>l.shop.kind).sort(),['cloth','general','gun'])
+  const r=rounds(d)
+  for(const l of d.shops){
+   const s=l.shop,target=r.ok.find(q=>q.shop===s.id)
+   assert.ok(target&&way(r.map,{x:0,z:2},target),s.id)
+   for(const c of s.counters){
+    keepers.add(c.keeper.name)
+    assert.ok(c.keeper.lines.length>=12)
+   }
+   for(const o of s.list)stock.add(o.k)
+   let q=point(d,l,0,l.d/2+.82)
+   for(let z=l.d/2+.72;z>s.counters[0].z+.84;z-=.1){
+    const to=point(d,l,0,z)
+    assert.ok(walkable(a,q,to.x,to.z,world.w.province),s.id+' '+z)
+    Object.assign(q,to)
+   }
+  }
+ }
+ assert.equal(keepers.size,72)
+ for(const k of [...Object.keys({...guns,...gunGoods,...arms,...expendables}),'bow','steel','sword','axe','bayonet'])assert.ok(stock.has(k),k)
+})
+const d=towns[0],l=d.shops.find(l=>l.shop.kind==='gun'),s=l.shop,c=s.counters[0]
+function visit(p){
+ p.travel=point(d,l,c.x,c.z+1.3)
+ world.w.time=700
+ return (op,k)=>world.action(p,{type:'shop',id:s.id,op,k,gold:-999})
+}
+test('purse and till balance through purchases, returns, repairs, refusals and saves',()=>{
+ const p=world.add('iris','Iris'),act=visit(p),book=books(world.w,s),o=s.list.find(o=>o.k==='powder')
+ give(p,{gold:400})
+ const total=p.gold+book.gold
+ act('buy','musket')
+ assert.equal(p.gear.musket,1)
+ const paid=p.gold
+ act('buy','musket')
+ assert.equal(p.gold,paid)
+ p.condition={musket:22}
+ act('repair','musket')
+ assert.equal(p.condition.musket,100)
+ act('buy','powder')
+ assert.equal(p.goods.powder,6)
+ assert.equal(p.gold,paid-3-cost(s,o))
+ act('sell','powder')
+ assert.equal(p.goods.powder,0)
+ const money=p.gold
+ act('sell','powder')
+ assert.equal(p.gold,money)
+ const stock=remaining(world.w,s,o)
+ for(let i=0;i<stock+2;i++)act('buy','powder')
+ assert.equal(p.goods.powder,stock*6)
+ assert.equal(remaining(world.w,s,o),0)
+ assert.equal(total,p.gold+book.gold)
+ const saved=new World(JSON.parse(JSON.stringify(world.save())))
+ assert.equal(saved.people.iris.gold+saved.w.shops[s.id].gold,total)
+ assert.equal(remaining(saved.w,s,o),0)
+})
+test('closed doors stop entry and trading, never an exit',()=>{
+ const p=world.add('reed','Reed'),act=visit(p)
+ give(p,{gold:100})
+ for(const t of [0,79,1480,2399]){
+  world.w.time=t
+  assert.ok(!openShop(world.w,s))
+  act('buy','pistol')
+  assert.equal(p.gold,100)
+  const step=l.d/2,out=point(d,l,0,step+.32),door=point(d,l,0,step+.18)
+  assert.ok(!walkable(a,out,door.x,door.z,world.w.province))
+  assert.ok(!walkable(a,out,door.x,door.z,Object.create(world.w.province)))
+  assert.ok(walkable(a,door,out.x,out.z,world.w.province))
+ }
+ world.w.time=80
+ p.travel=point(d,l,0,l.d/2+1)
+ act('buy','pistol')
+ assert.equal(p.gold,100)
+})

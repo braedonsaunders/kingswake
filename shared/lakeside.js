@@ -8,6 +8,7 @@ import {supportsStilts,footing,floorAt,approachFloor,doorway} from './foundation
 import {jettyBox,airOf,gapOf,hasDoor,isPier,climb} from './works.js'
 import {pieces,pieceError} from './carpentry.js'
 import {nearbyGrove,bulk} from './grove.js'
+import {locked} from './shops.js'
 import {district} from './streets.js'
 import {camps} from './marches.js'
 import {bridgeFloor} from './outlaws.js'
@@ -290,7 +291,7 @@ const shy=(town,x,z,y)=>{for(const [a,b] of round)if(town.reserved(x+a,z+b)&&tow
 export function walkable(chart,p,x,z,w,checkGrove=true){
  if(x< -50000||x>50000&&x>easternLimit(z,50000)||Math.abs(z)>22000)return false
  const town=townAt(chart,x,z)
- if(town?.blocked(x,z))return false
+ if(town&&(town.blocked(x,z)||locked(town,p,x,z,w)))return false
  if(town&&p.swim){
   // Hold a swimmer's shoulders off the timber. When leaving the pier
   // allow travel out through the same margin without pressing into it.

@@ -164,7 +164,7 @@ export function house(b,p,l,stage){
  const highBank=['cairn','bell','crown','elm','west','pine','ash','tarn','white'].includes(id)?1:-1
  const tall=use==='shop'||use==='inn'&&!p.inside||use==='hall'
  const floors=p.floors+(tall&&bank===highBank?1:0)
- const shop=use==='shop'||use==='inn',warehouse=use==='warehouse'
+ const shop=p.shop||use==='shop'||use==='inn',warehouse=use==='warehouse'
  const floorH=2.83+.44*rng(),h=1+floors*floorH
  const col=rng()<.38?l.tile:l.roof
  const timber=(l.rustic&&rng()<.69)||warehouse&&!['arch','step','guard'].includes(l.finish)
@@ -176,7 +176,7 @@ export function house(b,p,l,stage){
  const chimneyX=(rng()<.5?1:-1)*w*.27,chimneyZ=d*(rng()-.5)*.67
  if(use!=='outskirts'||(p.seed>>>3)%5<3)joinery(b,p,l,h,rise,hip,floorH,floors,stage)
  if(stage===0){
-  const wall=floors>1?floorH+.39:.9
+  const wall=p.shop?p.shop.ceiling:floors>1?floorH+.39:.9
   if(!p.inside)b.box('stone',l.rock,0,base,0,w,wall-base,d,.48)
   b.box(timber?'oak':'lime',paint,0,wall,0,w+.21,h-wall,d+.21,.77)
   for(const f of sides){
@@ -282,7 +282,7 @@ export function house(b,p,l,stage){
  if(!p.inside)entry(b,0,front+(floors===1?.1:0),warehouse?2.97:1.64,warehouse?2.97:2.43,stage,warehouse?oak:shade,warehouse?null:p)
  if(!detailed){
   if(!hip)light(b,0,h+.36,front+.24,.85,min(1.37,rise*.44),warehouse,stage)
-  if(use==='inn'||use==='warehouse'){
+  if(!p.shop&&(use==='inn'||use==='warehouse')){
    const sign=d/2+.33
    for(const f of sides){
     miter(b,f,w,sign,h,rise,hip)
@@ -293,7 +293,7 @@ export function house(b,p,l,stage){
    const n=max(2,floor(w/2.43)),bay=(w-.34)/n,piers=n%2?[1.5*bay,.5*bay]:[bay]
    awning(b,0,3.18,front,min(5,w-.6),shade,1.12,.5,piers.find(v=>v<w/2-.25)??piers.at(-1))
    // The name goes on the front of the awning, where it can be read from the street.
-   if(p.inside&&use==='inn'){b.box('oak',0x2a1b13,0,2.7,front+1.13,2.72,.36,.05);for(const f of sides)b.box('oak',0x4a3426,f*1.36,2.66,front+1.13,.07,.44,.075)}
+   if(p.inside&&!p.shop&&use==='inn'){b.box('oak',0x2a1b13,0,2.7,front+1.13,2.72,.36,.05);for(const f of sides)b.box('oak',0x4a3426,f*1.36,2.66,front+1.13,.07,.44,.075)}
   }
   if(warehouse){
    b.box('oak',soot,0,h+.48,front+1.16,.23,.21,2.6)
@@ -302,14 +302,15 @@ export function house(b,p,l,stage){
   }
   return
  }
- if(shop)shopSign(b,w*.37,3.95,front,shade,use==='inn'?'inn':['cloth','book','trade'][p.seed%3])
+ if(p.shop)shopSign(b,w*.39,4.08,front,l.trim,p.shop.kind)
+ else if(shop)shopSign(b,w*.37,3.95,front,shade,use==='inn'?'inn':['cloth','book','trade'][p.seed%3])
  if(p.hall)shopSign(b,w*.37,3.95,front,shade,{scales:'trade',press:'book'}[p.hall.kind]||p.hall.kind)
  if(outer)return
  if(floors>1)for(let i=0;i<=floor(w/1.45);i++){
   const x=(i/floor(w/1.45)-.5)*(w-.66)
   b.beam('oak',oak,[x,floorH-.19,front],[x,floorH+.31,front+.47],.16)
  }
- if(use==='inn'){
+ if(use==='inn'&&!p.shop){
   const width=w*.76
   b.box('oak',oak,0,rail-1.74,front+.56,width,.22,1.26)
   b.box('oak',honey,0,rail-.74,front+1.15,width,.12,.14)

@@ -5,6 +5,8 @@ import {district} from '../shared/streets.js'
 import {Mason,pigments} from './portsMason.js'
 import {candles} from './glazing.js'
 import {livery,house} from './portsStreet.js'
+import {shopPoint} from '../shared/shops.js'
+import {shopFront,storefront} from './shopRooms.js'
 import {taproom} from './portsInn.js'
 import {hall} from './portsHalls.js'
 import {deck,prop,hoist} from './portsQuay.js'
@@ -35,6 +37,7 @@ function draw(b,p,l,k,d){
  switch(p.type){
   case 'house':
    house(m,p,l,k)
+   if(p.shop)shopFront(m,p,l,k)
    if(p.room)taproom(m,p,l,k)
    if(p.hall)hall(m,p,l,k)
    if(k&&p.use==='outskirts')yard(m,p,l,k,d)
@@ -119,6 +122,8 @@ function ward(site,parts,stage,range){
  const w={group,parts,stage,range,center,point,fx:{}};site.wards.push(w);return w
 }
 function disposeWharf(site){
+ for(const shop of site.shops||[])shop.dispose()
+ site.shops=null
  site.well?.dispose();site.well=null
  for(const p of site.people){p.dispose();p.group.removeFromParent()}
  site.people.length=0
@@ -302,6 +307,19 @@ export function makePorts(scene,chart,quality='balanced'){
      }
      person.animate(t,seen,spoken(g,port),g)
     }
+    if(g.w&&distance<165){
+     site.shops??=d.shops.map(l=>storefront(site,l,palette))
+     site.open??=new Set()
+     site.open.clear()
+     for(const [i,o] of site.shops.entries()){
+      const l=d.shops[i],seen=o.update(dt,eye,g.w)
+      if(!seen)continue
+      site.open.add(l.shop.id)
+      const q=shopPoint(l,0,l.shop.counters[0].z+1.28)
+      lightRange=0
+      lightTarget={...d.world(q.x,q.z),y:l.y+2.28,shop:true}
+     }
+    }
     if(people.length===count){
      const want=share*(g.options?.crowd??100)/100
      if(site.bustle&&site.bustle.share!==want){site.bustle.dispose();site.bustle=null}
@@ -330,7 +348,7 @@ export function makePorts(scene,chart,quality='balanced'){
   throng.update(dt,camera,t)
   if(lightTarget){
    lamp.position.set(lightTarget.x,lightTarget.y,lightTarget.z)
-   lamp.intensity=(1-T.MathUtils.smoothstep(lightRange,7,14))*5*(1-(g.lamps?.dark||0))*(1+.09*sin(11*t)+.03*cos(22*t))
+   lamp.intensity=(1-T.MathUtils.smoothstep(lightRange,7,14))*(lightTarget.shop?12:5*(1-(g.lamps?.dark||0)))*(1+.09*sin(11*t)+.03*cos(22*t))
   }else lamp.intensity=0
   jobs.sort((a,b)=>a.priority-b.priority)
   for(const {w} of jobs){

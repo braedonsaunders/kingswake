@@ -1,0 +1,98 @@
+import {rounds,streetTime} from '../shared/rounds.js'
+import {barter,pack,good,move} from './goods.js'
+import {townAt} from '../shared/lakeside.js'
+import {fits} from '../shared/goods.js'
+import {stowable,hasGear} from '../shared/equipment.js'
+import {newItem} from '../shared/kit.js'
+import {vendorsOf,absent,townKey} from '../shared/citizens.js'
+import {shopHours,shopAt,openShop,cost,buyingPrice,shopDay,remaining,counterAt} from '../shared/shops.js'
+
+// Only the count sold has to travel with the lake. A delivery at seven
+// replenishes the shelves. The till carries over, even when it is empty.
+export function books(w,s){
+ const all=w.shops??={},day=shopDay(w.time)
+ const book=all[s.id]??={gold:s.large?240:120}
+ if(day!==book.day)Object.assign(book,{day,sold:{}})
+ return book
+}
+export function shopAction(world,p,a){
+ const {w}=world,q=p.travel
+ if(!q||q.swim||q.deck||q.ride||p.flight||p.hp<=0||p.down||p.justice?.until>w.time)return
+ const town=townAt(world.atlas,q.x,q.z),here=shopAt(town,q)
+ if(!here||here.s.id!==a.id||Math.abs(q.y-here.l.y)>.8)return
+ const {s,x,z}=here
+ if(!openShop(w,s))return world.msg('The shop is closed.','',p.id)
+ const o=s.list.find(o=>o.k===a.k),c=counterAt(s,x,z)
+ const shelf=a.op==='buy'&&s.displays.find(d=>d.k===a.k&&Math.hypot(x-d.x,z-d.z)<6.5)
+ if(!shelf&&!c)return world.msg('Come up to the counter.','',p.id)
+ const seller=s.counters.find(b=>b.role===(o?.role??a.role))||c||s.counters[0]
+ const index=town.npc.length+town.paths.length+vendorsOf(town).findIndex(v=>v.keeper===seller.keeper)
+ if(absent(w,townKey(town.port.id,index)))return world.msg('The keeper is away.','',p.id)
+ const reply=(line,text='')=>world.emit({type:'shop',only:p.id,id:s.id,by:seller.keeper.name,line:seller.keeper.lines[line],text})
+ const visits=p.shopVisits??={},key=s.id+seller.role,n=visits[key]||0
+ if(a.op==='hello'){
+  visits[key]=Math.min(999,n+1)
+  return reply(p.justice?.level?4:!n?0:w.time%2400>=1180?2:n>1?3:1)
+ }
+ if(!o)return
+ const {k,qty=1}=o,book=books(w,s),till={coins:book,goods:{},limit:Infinity}
+ const price=cost(s,o),equipment=stowable(k)
+ if(a.op==='repair'){
+  if(!equipment||!hasGear(p,k)||!(p.condition?.[k]<100))return
+  if(!move(p,till,{gold:3}))return reply(9)
+  p.condition[k]=100
+  return reply(5,'Repaired')
+ }
+ if(a.op==='sell'){
+  if(!good(k)||p.goods[k]<qty)return
+  const gold=buyingPrice(s,o)
+  if(!barter([pack(p)],{[k]:qty},{gold},till))return world.msg('The till is short.','',p.id)
+  if(book.sold[k])book.sold[k]--
+  return reply(7+n%2,'Received '+gold+' crowns')
+ }
+ if(a.op!=='buy'||o.onlySell)return
+ if(remaining(w,s,o)<=0)return world.msg('Sold out until tomorrow.','',p.id)
+ if(equipment&&hasGear(p,k)&&!(k==='axe'&&!p.gear.axe))return world.msg('You have one already.','',p.id)
+ if(p.gold<price)return reply(9)
+ if(fits(p,k)<qty)return world.msg('No room in your pack.','',p.id)
+ if(equipment){
+  if(!move(p,till,{gold:price}))return
+  p.gear[k]=1
+ }else{
+  if(!good(k))return
+  till.goods[k]=qty
+  if(!barter([pack(p)],{gold:price},{[k]:qty},till))return
+ }
+ newItem(p,k==='steel'?'sword':k)
+ book.sold[k]=(book.sold[k]||0)+1
+ return reply(5+book.sold[k]%2,'Paid '+price+' crowns')
+}
+
+// Count a regular's purchase once, near the end of their stop. Leave
+// the last of anything on the shelf for a traveller.
+export function tickShops(world){
+ const {w}=world
+ if(!shopHours(w.time))return
+ const seen=new Set()
+ for(const p of world.active.values()){
+  const q=p.travel,d=q&&townAt(world.atlas,q.x,q.z)
+  if(!d||seen.has(d))continue
+  seen.add(d)
+  const r=rounds(d)
+  for(const {k,index} of r.who){
+   const key=townKey(d.port.id,index),law=w.province.justice
+   const a=r.at(k,streetTime(law,key,w.time))
+   if(!a?.errand?.shop||a.walk||a.left>4||a.since<2||absent(w,key)||law?.flights?.[key]?.until>w.time)continue
+   const s=d.shops.find(l=>l.shop.id===a.errand.shop).shop
+   if(!openShop(w,s)||!s.list.length)continue
+   const book=books(w,s),receipt=a.n+':'+k
+   if(book.receipt===receipt)continue
+   const o=s.list.find(o=>!o.onlySell&&o.base<=10&&remaining(w,s,o)>1)
+   if(!o)continue
+   const purse=book.neighbours??={gold:72},gold=cost(s,o)
+   if(!move({coins:purse,goods:{},limit:0},{coins:book,goods:{},limit:0},{gold}))continue
+   book.receipt=receipt
+   book.sold[o.k]=(book.sold[o.k]||0)+1
+  }
+ }
+}

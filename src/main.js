@@ -1,3 +1,4 @@
+import {shopClock} from '../shared/shops.js'
 import {syncDoors} from '../shared/swing.js'
 import {chainWindow,costs} from '../shared/combat.js'
 import {months} from '../shared/season.js'
@@ -71,6 +72,7 @@ import {makePurse} from './purse.js'
 import {makeParley} from './parley.js'
 import {makeFirst} from './firstLight.js'
 import {makeKeeper} from './keeper.js'
+import {makeShops} from './shopBook.js'
 import {makeDoors} from './doorstep.js'
 import {makeStrangers} from './strangers.js'
 import {makeAudience} from './audience.js'
@@ -204,6 +206,7 @@ g.cook=cook(g,send)
 g.inventory=makeInventory(g,{modal,send,select,resume,note,stock,began(){menuPage='pack'}})
 g.first=makeFirst(g,{converse,send,note,chart:()=>ocean.chart})
 g.keeper=makeKeeper(g,{converse,send,note,resume,names:innNames})
+g.shops=makeShops(g,{send,note,modal,page:()=>menuPage='shop',active:()=>menuPage==='shop'&&g.mode==='dialog'})
 g.doorstep=makeDoors(g,{send,note,show:showNotices})
 function showNotices(name,{trade,steamer,jobs}){
  menuPage='letter'
@@ -1157,6 +1160,7 @@ const soar=g.soar=makeSoar(g,{send,note,modal,btn,mode,lock,pause,resume,fullscr
  release(){keys.clear();mouseDown=guard=false;g.aim=false}})
 watchPrompts()
 function hud(){
+ if(menuPage==='shop')g.shops.update()
  if(g.opening.active)return
  if(g.mode==='fly')return
  if(g.navPaused){
@@ -1356,6 +1360,7 @@ async function start(){
  function told(){
   const {w}=heard;g.w={...w,province:{...w.province},stamp:w.time};g.players=heard.players.map(p=>({...p}))
   g.line.hear(w.time)
+  shopClock(g.w)
   const p=g.players.find(x=>x.id===g.p.id)
   if(!p)return
   if(p.hp<g.p.hp)pad.rumble(.9,.6,230)
@@ -1427,6 +1432,7 @@ async function start(){
   if(m.type==='place'||m.type==='sight'||m.type==='creature')g.places.event(m)
   if(m.type==='site'){g.sites?.event(m);g.places.event(m)}
   if(m.type==='stockkeeper')g.pens.event(m)
+  if(m.type==='shop')g.shops.event(m)
   if(m.type==='dealer')g.dealers.event(m)
   if(m.type==='way')g.places.event(m)
   if(['site','odd','fell','cooled'].includes(m.type))g.odd.event(m)
