@@ -22,15 +22,18 @@ const someone=(p,near,far,up=1.6)=>{const a=random()*2*PI,d=between(near,far);re
 // wildlife, the mood of the score and who has something to say. It only
 // reads. Everything it needs is in the shared game object.
 // Frogs live in the reeds, not in the middle of eleven miles of water.
-// Waves break on a beach, and out on the lake there is none. How near one is, and
-// how much of the water round about has frozen over and has nothing to say.
+// Waves break on a beach, and nowhere else. How many metres it is to where the
+// water begins, or from out in it to where it ends, and how much of the water
+// round about has frozen over and has nothing to say.
+const rings=[1.2,2.5,4,6,9,13,20,32,48]
 export function lakeBy(chart,p){
- let near=0,wet=0,hard=0
- if(chart)for(const [r,v]of [[30,1],[80,.5],[150,.2]])for(let i=0;i<8;i++){
-  const x=p.x+r*sin(i*PI/4),z=p.z+r*cos(i*PI/4),h=chart.height(x,z)
-  if(h>.1)near=max(near,v);else if(h<-.3){wet++;if(bearingIce(chart,x,z))hard++}
+ let edge=99,wet=0,hard=0
+ if(chart){
+  const h=(x,z)=>chart.height(x,z),dry=h(p.x,p.z)>-.05
+  for(const r of rings){for(let i=0;i<12&&edge>r;i++){const x=p.x+r*sin(i*PI/6),z=p.z+r*cos(i*PI/6);if(h(x,z)>-.05!==dry&&(!dry||!chart.water||chart.water(x,z)))edge=r}if(edge<99)break}
+  for(const r of [30,80,150])for(let i=0;i<8;i++){const x=p.x+r*sin(i*PI/4),z=p.z+r*cos(i*PI/4);if(h(x,z)<-.3){wet++;if(bearingIce(chart,x,z))hard++}}
  }
- return {near,ice:wet?hard/wet:0}
+ return {edge,dry:!chart||chart.height(p.x,p.z)>-.05,ice:wet?hard/wet:0}
 }
 const reeds=(chart,p)=>{if(!chart)return 0;let n=0;for(let i=0;i<8;i++)if(chart.height(p.x+90*Math.sin(i*Math.PI/4),p.z+90*Math.cos(i*Math.PI/4))>-.4)n++;return n?Math.min(.5,.15+n*.1):0}
 export class Director{
@@ -68,7 +71,7 @@ export class Director{
   }
   const {walker,p:own,day=1}=g,ship=!walker&&g.helm&&g.mode==='nav'?g.helm:null,p=walker||ship,chart=ocean?.chart
   // On the way from one deck to another, or with a page open at sea.
-  if(!p){Object.assign(plan,{shore:.4,birds:.06});return {plan,spots,mood:'calm',level:1}}
+  if(!p){plan.birds=.06;return {plan,spots,mood:'calm',level:1}}
   const {province}=g.w,{rain=0,storm=0,flash=0}=g.weather||{},night=1-day
   const submerged=!!g.swimmer?.submerged
   const town=this.town=chart?townAt(chart,p.x,p.z):null
@@ -83,13 +86,17 @@ export class Director{
   const outdoors=!roofed&&!tunnel&&!submerged,open=tunnel?.1:roofed?.2:1
   const land=chart?(chart.source||chart).country:null,pond=land&&!ship&&p.y>1?land.nearWater(p.x,p.z):99
   // Out on the water there is nobody in the trees, because there are none.
-  const afloat=!!(ship||walker?.deck),wet=afloat?1:Math.max(clamp(1-(p.y||0)/4.5),clamp(1-pond/40)*.8)
+  const afloat=!!(ship||walker?.deck||walker?.row||walker?.aboard)
+  if(!this.by||now>this.byAt||away(this.byP,p)>max(1,min(25,this.by.edge*.3))){this.by=lakeBy(chart,p);this.byAt=now+3;this.byP={x:p.x,z:p.z}}
+  const by=this.by,loose=this.loose=1-by.ice,off=hypot(by.dry?by.edge:0,max(0,(p.y||0)-2))
+  const wet=afloat?1:Math.max(clamp(1-off/45),clamp(1-pond/40)*.8)
   const put=(k,v,at,sure)=>{if(sure||v>(plan[k]||0)){plan[k]=v;if(at)spots[k]=at}}
   this.surface={walker,ship,town,local,inInn,inHall:inHall&&hall.hall,inGreat,home,chart,tunnel}
 
-  if(!this.by||now>this.byAt||away(this.byP,p)>25){this.by=lakeBy(chart,p);this.byAt=now+3;this.byP={x:p.x,z:p.z}}
-  const by=this.by,loose=this.loose=1-by.ice
-  put('shore',(.1+.3*wet)*open*loose*(afloat?by.near*(ship?.75-.55*clamp(abs(ship.speed||0)/9):.6):1))
+  // A few feet from the edge it can be heard, ten paces up the beach it cannot.
+  // Aboard anything that floats there is no beach under her at all.
+  const beach=afloat?0:clamp(1-(hypot(by.edge,max(0,(p.y||0)-2))-1.2)/6.5)
+  put('shore',.3*beach*beach*open*loose)
   const trees=afloat?.12:1;put('pines',(.09+.15*day)*(1-wet*.8)*open*trees);put('canopy',(.05+.4*storm+.12*rain)*(1-wet*.7)*open*trees)
   put('birds',(town?.09:.26)*clamp((day-.25)*1.6)*(1-wet*.6)*(1-rain)*open*(afloat?.25:1))
   put('crickets',.15*clamp(night*1.5-.4)*(1-rain)*(1-storm)*open*(afloat?0:1))
@@ -113,7 +120,7 @@ export class Director{
   if(town&&!submerged){
    const quay=clamp(1-(local.z+(ship?40:-8))/-70)
    put('harbour',.2*(.25+.75*day)*(ship&&!ship.yard?.5:1)*(1-storm*.5)*open*max(wet,quay*.6))
-   put('lap',.2*wet*open*loose)
+   put('lap',.12*(afloat?1:clamp(1-off/9))*open*loose)
    if(ship?.yard)put('dockyard',.2)
    const m=town.emissary
    if(walker&&m)put('market',.42*(.12+.88*day)*(1-rain*.6)*open,{x:m.x,y:m.y+1.2,z:m.z,r:62})
@@ -198,7 +205,7 @@ export class Director{
  helm(g,ship,put,now,{storm,rain,night,town}){
   const s=this.sound,q=g.p.ship,v=abs(ship.speed||0),speed=clamp(v/17),rush=clamp((v-15)/13),yard=ship.yard
   const L=(ship.length||16)*.5,yaw=ship.yaw||0,part=(x,z,y=1.5)=>({x:ship.x+x*cos(yaw)-z*sin(yaw),z:ship.z+x*sin(yaw)+z*cos(yaw),y})
-  put('lap',.3*(1-speed)*(1-storm*.7)*this.loose);put('timbers',(.08+.14*speed+.2*storm)*(yard?.5:1))
+  put('lap',.12*(1-speed)*(1-storm*.7)*this.loose);put('timbers',(.08+.14*speed+.2*storm)*(yard?.5:1))
   put('rigging',yard?.07:.08+.12*speed+.1*storm)
   // She lifts and settles, and the water along her comes and goes with it. The
   // wind and the timbers are louder than the lake until she is really moving.

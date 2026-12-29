@@ -154,7 +154,12 @@ test('under way the water never drowns the ship, and no beach is heard in the mi
  try{
  const at=speed=>{g.helm={...g.helm,speed};let most={};for(let i=0;i<40;i++){clock+=430;const {plan}=d.look(g,deep);for(const k in plan)most[k]=Math.max(most[k]||0,plan[k])}return most}
  for(const speed of [3,7,12,17,26]){const p=at(speed);assert.ok(!p.shore,'surf at '+speed);assert.ok((p.bow||0)+(p.wash||0)<.37,speed+' '+JSON.stringify(p));if(speed<13)assert.ok(p.bow+p.wash<p.timbers+p.rigging)}
- g.helm.speed=0;assert.ok(new Director(sound).look(g,{chart:{...sea,height:x=>x>20?2:-9}}).plan.shore>.1,'a beach at thirty paces is')
+ const bank=x=>({chart:{...sea,height:u=>u>x?2:-9,water:u=>u<=x}}),hears=o=>new Director(sound).look(g,o).plan
+ g.helm.speed=0;assert.ok(!hears(bank(3)).shore,'nor from a deck that lies against one')
+ // On foot it is there within a few steps of the edge. It used to follow anybody over low ground.
+ g.mode='play';g.helm=null;g.walker={x:0,y:.4,z:0,yaw:0}
+ assert.ok(hears(bank(-1)).shore>.15);assert.ok((hears(bank(-5)).shore||0)<.1)
+ for(const far of [-9,-30,-90])assert.ok(!hears(bank(far)).shore,'surf '+-far+' m from the water')
  }finally{performance.now=real}
 })
 test('bandits notice, fight and fall, and the watch speaks with its own voice',()=>{

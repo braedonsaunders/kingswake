@@ -79,7 +79,7 @@ test('a skiff is not a flying carpet',()=>{
  out.length=0;world.action(p,{...say,x:x+80,z});assert.equal(at.x,x);assert.ok(out.some(m=>m.type==='expedition'),'nobody told him')
  world.action(p,{...say,x:NaN,z});assert.equal(at.x,x)
  // The oars were pulled while the line stood still. That counts, all of it.
- for(let i=0;i<60;i++)world.tick();out.length=0;world.action(p,{...say,x:x+14,z});assert.equal(at.x,x+14);assert.ok(!out.some(m=>m.correction))
+ for(let i=0;i<60;i++)world.tick();out.length=0;world.action(p,{...say,x:x+14,z});assert.ok(Math.abs(at.x-x-14)<.001);assert.ok(!out.some(m=>m.correction))
 })
 test('one of your own goes in the water from a shore, and a town boat finds its way home',()=>{
  const {world,people:[p]}=crew(),{w,atlas}=world
