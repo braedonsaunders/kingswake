@@ -799,7 +799,6 @@ const kestrelFerry={
   {id:'cable',type:'stump',x:4,z:14,a:0},
   {type:'raft',x:-6,z:16,a:.1},
   {type:'bench',x:6,z:2,a:0},
-  {type:'fire',x:-4,z:4,a:0},
   {type:'kettle',x:-4,z:4,a:0},
   {type:'woodpile',x:-14,z:-2,a:.8},
   {type:'sign',x:-3,z:15,a:0},
@@ -1209,7 +1208,6 @@ const meridianCamp={
  ],
  props:[
   {id:'transit',type:'telescope',x:2,z:10,a:.2},
-  {type:'fire',x:6,z:4,a:0},
   {type:'kettle',x:6,z:4,a:0},
   {type:'table',x:-4,z:6,a:0},
   {type:'crates',x:-10,z:8,a:.3},
@@ -1561,7 +1559,7 @@ const rustSeamProspectors = {
  ],
  props:[
   {id:'fire',type:'fire',x:0,z:2,a:0},
-  {id:'kettle',type:'kettle',x:1,z:3,a:0},
+  {id:'kettle',type:'kettle',x:2,z:4,a:0},
   {id:'samples',type:'crates',x:-5,z:4,a:.4},
   {type:'stones',x:6,z:4,a:0},
   {type:'woodpile',x:8,z:-1,a:.2},
@@ -1956,11 +1954,12 @@ const wagonFamilyCamp = {
   {id:'fire',type:'fire',x:-5,z:3,a:0},
   {type:'crates',x:5,z:2,a:-.1},
   {type:'barrels',x:6,z:-1,a:0},
-  {type:'trough',x:-6,z:6,a:.2},
+  {type:'trough',x:-9,z:8,a:.2},
   {type:'woodpile',x:-7,z:-1,a:.4},
   {type:'lantern',x:1,z:0,a:0}
  ],
- beasts:[{kind:'horse',x:-6,z:5,n:2},{kind:'dog',x:2,z:4,n:1}],
+ paths:[[0,-4,0,12,1.2]],
+ beasts:[{kind:'horse',x:-9,z:7,n:2},{kind:'dog',x:2,z:4,n:1}],
  people:[
   {id:'thomas',name:'Thomas McBride',sex:'m',age:38,trade:'homesteader',looks:'rolled gingham shirt, spoke-shave in hand, tired determined eyes',temper:'steadfast',
    day:[[6,'wagon','checks wheel'],[9,'wagon','shapes oak'],[13,'fire','eats lunch'],[15,'wagon','jacks axle'],[19,'fire','tends horses'],[22,'tent']],
@@ -2282,7 +2281,7 @@ const tinPeddlerTurnout = {
  ],
  props:[
   {id:'cart',type:'cart',x:3,z:2,a:-.3},
-  {id:'kettle',type:'kettle',x:-2,z:3,a:0},
+  {id:'kettle',type:'kettle',x:-1,z:5,a:0},
   {id:'fire',type:'fire',x:-2,z:2,a:0},
   {id:'wares',type:'crates',x:6,z:-1,a:.2},
   {type:'lantern',x:2,z:0,a:0},
@@ -2331,7 +2330,7 @@ const quittingTimeRock = {
  text:'A shoulder-high roadside boulder painted in white lime like an open pocket watch whose hands are stuck permanently at 4:15, signed by three generations of tired road-crews.',
  props:[
   {type:'stones',x:0,z:-1,a:.2},
-  {type:'sign',x:2,z:-1,a:-.1},
+  {type:'sign',x:2,z:-1,a:-.1,text:'4:15 Quitting Time'},
   {type:'bench',x:-2,z:1,a:.1}
  ],
  finds:[
@@ -2345,7 +2344,7 @@ const liarsStump = {
  text:'A tall sun-bleached white-pine snag notched up its flank with the claimed lengths of West Arm pike, the highest axe-mark grinning nine feet above the moss.',
  props:[
   {type:'stump',x:0,z:0,a:0},
-  {type:'sign',x:2,z:1,a:-.2},
+  {type:'sign',x:2,z:1,a:-.2,text:'Liar’s Stump: 9 ft'},
   {type:'bench',x:-2,z:1,a:.2}
  ],
  finds:[
@@ -2402,7 +2401,7 @@ const splitBoulderTally = {
  text:'A house-sized granite boulder crowding the road shoulder with seven bent iron wedges jammed fast in one hairline seam and tall white letters painted across its flank: “ROCK 7, MEN 0.”',
  props:[
   {type:'stones',x:0,z:-2,a:.1},
-  {type:'sign',x:2,z:-1,a:-.2},
+  {type:'sign',x:2,z:-1,a:-.2,text:'Rock 7, Men 0'},
   {type:'crates',x:-2,z:1,a:.3}
  ],
  finds:[
@@ -2500,7 +2499,7 @@ const threeWayMileRock = {
  text:'A pale junction boulder neatly stencilled in red barn paint: “VEILWATER 4 MI / THORNWEIR 5 MI / NOWHERE 0 MI,” with three flat stones set as a resting seat.',
  props:[
   {type:'stones',x:0,z:-1,a:.1},
-  {type:'sign',x:2,z:0,a:-.2},
+  {type:'sign',x:2,z:0,a:-.2,text:'Nowhere 0 mi'},
   {type:'bench',x:-2,z:1,a:.2}
  ],
  finds:[
@@ -2598,8 +2597,7 @@ const pitchKettleCove = {
  text:'A sheltered granite pocket on the north shore where a squat black iron pine-pitch kettle rests on three soot-dark flat stones for passing canoe crews patching bark seams.',
  props:[
   {type:'kettle',x:0,z:0,a:0},
-  {type:'stones',x:0,z:-1,a:.2},
-  {type:'fire',x:1,z:0,a:0},
+  {type:'stones',x:2,z:-1,a:.2},
   {type:'woodpile',x:-2,z:-1,a:.3}
  ],
  finds:[
@@ -2641,7 +2639,7 @@ const stiltsPortage = {
  name:'Stilts Portage',x:-31550,z:2730,yaw:2.36,r:8,
  text:'A rack of notched cedar mud-stilts propped beside a swampy canoe carry under a hand-lettered board reading “SHORT MEN TAKE THE BLUE PAIR.”',
  props:[
-  {type:'sign',x:0,z:-1,a:0},
+  {type:'sign',x:0,z:-1,a:0,text:'Blue Pair: Short Men'},
   {type:'woodpile',x:-2,z:0,a:.2},
   {type:'canoe',x:2,z:2,a:-.3}
  ],
@@ -2824,7 +2822,7 @@ const finnishChoirStage = {
   {type:'bench',x:-2,z:2,a:.2},
   {type:'bench',x:2,z:2,a:-.2},
   {type:'fire',x:0,z:3,a:0},
-  {type:'lantern',x:0,z:-1,a:0}
+  {type:'lantern',x:3,z:0,a:0}
  ],
  finds:[
   {id:'choir-songbook-tin',x:0,z:0,y:.5,label:'Open the choir-master’s tin on the stone ledge',text:'Wrapped carefully beside hand-copied Kalevala hymn sheets sit a bottle of ink and a celebratory flask of berry cordial.',give:{cordial:1,ink:1}}
@@ -2921,7 +2919,7 @@ const mapleArchStones = {
  text:'A U-shaped dry-stone boiling arch standing quiet among tall sugar maples, with a black syrup kettle and a wire ring of rusted iron sap-spiles hanging from a beech branch.',
  props:[
   {type:'stones',x:0,z:0,a:.1},
-  {type:'kettle',x:0,z:1,a:0},
+  {type:'kettle',x:0,z:2,a:0},
   {type:'woodpile',x:-2,z:-1,a:.3}
  ],
  finds:[
