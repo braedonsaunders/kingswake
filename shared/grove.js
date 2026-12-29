@@ -23,7 +23,7 @@ const {floor,min,max,imul,hypot}=Math
 // How thick each kind is drawn at the chest, against its height, and for those that
 // are green to the ground: how high the lowest boughs hang and how far they reach.
 const bole=[.383,.192,.336,.25,.383,.192,.336,.25,.26,.2,.36,.27,.34,.24,.4,.22]
-const skirts={3:[2.5,2.3,.5],7:[1.6,3.1,.5],8:[4,2.2,.4],11:[.7,2,.55],15:[1.8,2,.4]}
+export const skirts={3:[2.5,2.3,.5],7:[1.6,3.1,.5],8:[4,2.2,.4],11:[.7,2,.55],15:[1.8,2,.4]}
 // How near to the middle of it anybody gets. A trunk stops you at the bark, with
 // room for a face. Young fir and cedar stop you half way in, where the boughs are.
 export function bulk(n){
@@ -217,6 +217,18 @@ export function groveOrigin(id){
 // Bounded cache for the local simulation and reticle. Rendering streams
 // much larger strips directly through groveCell and never evicts this set.
 const caches=new WeakMap()
+export function groveAt(chart,i,j){
+ let cache=caches.get(chart)
+ if(!cache)caches.set(chart,cache=new Map())
+ const key=i+j*32768
+ let n=cache.get(key)
+ if(n===undefined){
+  n=groveCell(chart,i,j)
+  if(cache.size>=4096)cache.delete(cache.keys().next().value)
+  cache.set(key,n)
+ }
+ return n
+}
 export function nearbyGrove(chart,x,z,radius=6){
  let cache=caches.get(chart)
  if(!cache)caches.set(chart,cache=new Map())

@@ -109,8 +109,8 @@ export const manners={
 }
 const bow={horse:1.55,goat:1.55,cow:1.37,ox:1.37,pig:1.03,moose:1.05,buck:1.4,doe:1.4,sheep:1.4}
 const mix=(a,b,t)=>a+(b-a)*t,soft=t=>t<=0?0:t>=1?1:t*t*(3-2*t)
-let plume,white
-export function makeBeast(kind,{scale=1,seed=0,index=0,palette}={}) {
+let plume,white,preyGeo,preyMat
+export function makeBeast(kind,{scale=1,seed=0,index=0,palette,prey}={}) {
  if(kind==='eagle'||kind==='heron'){
   const bird=makeBird(kind,{scale})
   return {...bird,update(t,dt,speed,want,d){bird.draw(dt,d)}}
@@ -142,6 +142,12 @@ export function makeBeast(kind,{scale=1,seed=0,index=0,palette}={}) {
   white??=new T.MeshStandardMaterial({color:0xfff8eb,roughness:1})
   flag=new T.Mesh(plume,white);flag.position.set(0,-.107,.032)
   bones.tail0.add(flag)
+ }
+ if(kind==='fox'&&prey&&bones.head){
+  preyGeo??=new T.SphereGeometry(1,8,6).scale(.11,.045,.052)
+  preyMat??=new T.MeshStandardMaterial({color:0x6b5340,roughness:.95})
+  const catchMesh=new T.Mesh(preyGeo,preyMat);catchMesh.position.set(0,-.03,-.105);catchMesh.rotation.z=.22
+  bones.head.add(catchMesh)
  }
  const lift=way.tail||(deer?[[0,2.42]]:[]),reach=joints.hips[2],tails=Object.keys(bones).filter(k=>k.startsWith('tail')).map(k=>bones[k])
  // In the stance half of a walk the sole travels back at exactly
@@ -225,6 +231,15 @@ export function makeBeast(kind,{scale=1,seed=0,index=0,palette}={}) {
    for(let i=0;i<tails.length;i++){
     const b=tails[i]
     b.rotation.set(.07*sin(t*.9+i)-(lift[i]?.[0]||0)-run*(lift[i]?.[1]||.08),(.16+.1*i)*sin(t*(1.4+run*2)+seed*4-i*.8)*(1-mood.sleep*.8),0)
+   }
+   if(kind==='bear'&&want.forage>.05&&mood.rear<.1&&!want.move){
+    const fg=soft(want.forage),dig=sin(t*4.2+seed)
+    bones.neck.rotation.x-=.55*fg;bones.head.rotation.x-=.25*fg;bones.head.rotation.y+=.22*fg*dig
+    bones.chest.rotation.y+=.12*fg*dig
+    for(const q of legs)if(q.f==='f'){
+     const p=max(0,q.s*dig)*fg
+     q.u.rotation.x+=.78*p;q.l.rotation.x-=.52*p
+    }
    }
    if(mood.rear>.01){
     // Up on the hind legs to have a proper look.

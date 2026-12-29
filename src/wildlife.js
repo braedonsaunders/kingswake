@@ -9,17 +9,33 @@ import {makeHeron,makeEagle} from './wildfowl.js'
 import {herds,herdById,roam,perchHeight,activeHerd,creatures,habitat,roomForAnimal} from '../shared/wildlife.js'
 import {nearbyGrove} from '../shared/grove.js'
 import {walled} from './sightline.js'
+import {clearSight,visualHeight,pixelHeight} from '../shared/sight.js'
+import {undergrowth,plant} from './undergrowth.js'
+import {seasonAt} from '../shared/season.js'
 
-const {sin,cos,PI,hypot,atan2,min,max,abs}=Math
+const {sin,cos,PI,hypot,atan2,min,max,abs,floor}=Math
 const wrap=a=>atan2(sin(a),cos(a))
 const voices={loon:'loon',woodpecker:'woodpecker',chickadee:'songbird',squirrel:'chitter',chipmunk:'chitter',mallard:'duck',merganser:'duck',grouse:'wings',hare:'step-grass',moose:'moose',deer:'step-forest',fox:'fox'}
 const birds={heron:550,eagle:700,osprey:400,cormorant:400}
+const _v=new T.Vector3(),_p=new T.Vector3(),_d=new T.Vector3()
 // Puts the nearest animals on the ground and lets them notice you.
 export function makeWildlife(scene,chart,g,quality,palette){
- const live=new Map(),splash=(x,z,size)=>g.ripple?.(x,z,size),ground=(x,z)=>chart.height(x,z),limit=quality==='low'?7:15,seen=new Map()
- let nextScan=-1,near=[],builds=[],nextBleat=0,zoom=false
+ const live=new Map(),splash=(x,z,size)=>g.ripple?.(x,z,size),ground=(x,z)=>chart.height(x,z),limit=quality==='low'?12:26,seen=new Map()
+ let nextScan=-1,scanned=false,near=[],builds=[],nextBleat=0,zoom=false
  const root=new T.Group();root.name='Wildlife';scene.add(root)
- const prints=signs(root,chart),logs=new Map()
+ const prints=signs(root,chart),logs=new Map(),country=chart.source?.country||chart.country
+ // Zero-alloc undergrowth height estimate matching woodlandFloor density.
+ function brushAt(x,z,y,snow){
+  if(!country||snow>.65)return 0
+  let maxH=0
+  for(let s=0;s<3;s++){
+   const u=(((Math.imul(floor(x*2)+s*37,2654435761)^Math.imul(floor(z*2)-s*19,2246822519))>>>0)/4294967296)
+   const v=(((Math.imul(floor(z*2)+s*53,2654435761)^Math.imul(floor(x*2)+s*11,2246822519))>>>0)/4294967296)
+   const r=(((Math.imul(floor(x+z)+s*71,2654435761))>>>0)/4294967296)
+   if(undergrowth(country,x,z,y,s===0,u,v,r)&&plant.high>maxH)maxH=plant.high
+  }
+  return maxH*(1-snow*.6)
+ }
  function enter(h,k){
   let body
   if(birds[h.kind]){
@@ -27,21 +43,29 @@ export function makeWildlife(scene,chart,g,quality,palette){
    root.add(fowl.group);return {body:fowl,fowl,h,k,ox:0,oz:0,scare:0}
   }
   const kind=h.kind==='deer'?k?'doe':'buck':h.kind,scale=beastScale(h,k)
-  body=makeBeast(kind,{seed:h.seed*10+k,scale,index:k})
+  body=makeBeast(kind,{seed:h.seed*10+k,scale,index:k,prey:h.prey})
   if(!body)return null
   body.group.shotBones=body.bones;body.group.shotId=h.id+'/'+k
   root.add(body.group)
   return {body,h,k,scale:body.group.scale.x,ox:0,oz:0,vx:0,vz:0,scare:0,yaw:null,pitch:0,y:null}
  }
  const drop=(id,a)=>{a.body.group.removeFromParent();a.body.dispose();live.delete(id)}
+ // Never pop an animal out of view while the player can clearly see it.
+ function inSight(a,q,camera,snow){
+  if(!a.at||a.at.d>64||!a.body?.group?.visible)return false
+  const vh=visualHeight(a.h.kind,beastScale(a.h,a.k))
+  _v.set(a.at.x,a.at.y+vh*.6,a.at.z).project(camera)
+  if(abs(_v.z)>1||abs(_v.x)>1.02||abs(_v.y)>1.02)return false
+  return clearSight(chart,q.x,q.y,q.z,a.at.x,a.at.y,a.at.z,vh,g.w.province.felled,builds,brushAt,snow)
+ }
  // The same skeleton as a browsing animal. Interpolate the last server
  // steps and play the anticipation, contact and follow-through locally.
- function tracked(a,e,clock,dt,q,camera){
+ function tracked(a,e,clock,dt,q,camera,snow){
   const {body,h,k}=a,G=body.group,move=attacks[e.move]
   const alert=e.listen>clock,aim=!!(alert||e.target||e.flee>clock||e.flush),lag=1-Math.exp(-dt*(e.running?32:16))
   const at=g.w.province.tracks?.[G.shotId]===e?actorStep(a,e,g.w):e
   const {x,z}=at,d=hypot(x-q.x,z-q.z),wet=floats(h.kind),aloft=e.phase==='fly'||e.phase==='land'
-  const level=e.flush||e.passage?e.y:wet?0:perchHeight(chart,h,x,z)
+  const level=e.flush||e.passage||h.trunk||h.perch?e.y:wet?0:perchHeight(chart,h,x,z)
   const wave=wet&&!aloft?g.seaWave?.(x,z,clock)||0:0
   const y=level+wave+(h.kind==='beaver'?-.208:h.kind==='otter'?-.398:0)
   if(e.phase!==a.phase&&wet){
@@ -65,8 +89,8 @@ export function makeWildlife(scene,chart,g,quality,palette){
   }
   a.yaw=at.angle??e.yaw
   const u=sin(a.yaw)*.55,v=cos(a.yaw)*.55
-  const slope=wet||aloft||h.log?0:atan2(ground(x+u,z-v)-ground(x-u,z+v),1.1)
-  a.pitch+=(max(-.5,min(.5,slope))-a.pitch)*min(1,dt*8)
+  const targetPitch=h.trunk?(e.climb<0?-1.35:1.32):wet||aloft||h.log||h.perch?0:max(-.5,min(.5,atan2(ground(x+u,z-v)-ground(x-u,z+v),1.1)))
+  a.pitch+=(targetPitch-a.pitch)*min(1,dt*8)
   const fraction=t=>min(1,max(0,t)),warning=!!e.warn
   const wind=e.wind?fraction(1-(e.launch-clock)/move.wind):0
   const swing=e.swung?fraction(1-(clock-e.swung)/.48):0
@@ -78,16 +102,16 @@ export function makeWildlife(scene,chart,g,quality,palette){
    G.scale.setScalar(a.scale*size)
    if(!size){G.visible=false;a.at={x,y,z,d};return}
   }
-  G.visible=wet||aloft||roomForAnimal(builds,x,z)
+  G.visible=wet||aloft||!!h.trunk||!!h.perch||roomForAnimal(builds,x,z)
   const hit=e.wound,jolt=flinch*(hit?.hard?.26:.13)
   a.y=a.y==null||abs(a.y-y)>4?y:a.y+(y-a.y)*lag
   G.position.set(x,a.y,z)
   G.rotation.set(a.pitch,-a.yaw,jolt*(hit?.side||0),'YXZ')
   const bear=e.kind==='bear',rear=bear?(warning?1:e.move==='maul'?wind:0):0
   body.update(clock+k*3,dt,e.speed,{
-   rear,beat:e.flush||e.passage?e.beat:0,dive:e.phase==='dive'?1:0,swim:wet?1:0,graze:aim?0:e.rest,up:aim&&!warning?.72:0,wind,swing,move:e.move,side:e.beat%2?1:-1,
+   rear,beat:e.flush||e.passage||h.perch?e.beat:0,dive:e.phase==='dive'?1:0,swim:wet?1:0,graze:aim?0:e.rest,up:aim&&!warning?.72:0,wind,swing,move:e.move,side:e.beat%2?1:-1,
    run:e.running?fraction((clock-e.running+.1)/.28):0,flinch,fall,part:hit?.part,
-   tired:e.open>clock?fraction((e.open-clock)*2):0,alert:warning||alert?1:0
+   tired:e.open>clock?fraction((e.open-clock)*2):0,alert:warning||alert?1:0,forage:aim?0:e.forage||0
   },d)
   const cue=warning?e.warn:e.wind
   if(cue&&cue!==a.cue&&d<36){
@@ -106,15 +130,15 @@ export function makeWildlife(scene,chart,g,quality,palette){
    a.blow=clock+9;g.sound?.near('blow',{x,y:y+1,z},q)
   }
   a.scare=0;a.ox=a.oz=a.vx=a.vz=0
-  a.at={x,y,z,d,speed:e.speed,height:bodyHeight(e)}
-  if(e.hp>0&&y>-.5&&e.phase!=='below'&&body.mesh.visible&&G.visible)spot(h,x,y,z,d,camera,dt)
+  a.at={x,y:a.y,z,d,speed:e.speed,height:bodyHeight(e)}
+  if(e.hp>0&&a.y>-.5&&e.phase!=='below'&&body.mesh.visible&&G.visible)spot(h,k,x,a.y,z,d,camera,dt,snow)
  }
  let clock=null
  return {live,
   // Whether anything that bites is about, within r metres.
   fierce(x,z,r){for(const a of live.values())if(quarry[a.h?.kind]?.warn&&a.at&&!a.scare&&hypot(a.at.x-x,a.at.z-z)<r)return true;return false},
   update(dt,camera){
-   const w=g.w.time,{tracks={},taken={}}=g.w.province
+   const w=g.w.time,{tracks={},taken={}}=g.w.province,snow=seasonAt(g.w).snow
    clock=w
    const q=camera.position,me=g.walker,far=me?230:430
    if(g.clock>nextScan||zoom!==!!g.scope?.on){
@@ -139,7 +163,7 @@ export function makeWildlife(scene,chart,g,quality,palette){
       banks.add(h.id)
       if(!logs.has(h.id))logs.set(h.id,baskingLog(root,h,palette))
      }
-     if(gap>(water?crossing?1700:1010:h.woods?(g.scope?.on?700:148):far+(h.local?24:85)))continue
+     if(gap>(water?crossing?1700:1010:h.woods?(g.scope?.on?700:168):far+(h.local?24:85)))continue
      for(let k=0;k<h.n;k++){
       const id=h.id+'/'+k,e=tracks[id]
       if(!e&&(out||taken[id]>w))continue
@@ -155,7 +179,7 @@ export function makeWildlife(scene,chart,g,quality,palette){
       }
       const p=e||roam(chart,h,k,clock)
       const d=hypot(p.x-q.x,p.z-q.z)
-      if(roomForAnimal(builds,p.x,p.z))want.push([e?.target&&d<38?d-100:d,h,k])
+      if(h.trunk||h.perch||roomForAnimal(builds,p.x,p.z))want.push([e?.target&&d<38?d-100:d,h,k])
      }
     }
     // A boat can follow a diving loon over several cell boundaries.
@@ -179,23 +203,31 @@ export function makeWildlife(scene,chart,g,quality,palette){
     let n=0
     for(const [d,h,k] of want){
      if(d>far&&!g.scope?.on)break
-     if(n++>=limit&&d>82&&!tracks[h.id+'/'+k])continue
+     if(n++>=limit&&d>105&&!tracks[h.id+'/'+k])continue
      const id=h.id+'/'+k;keep.add(id)
-     if(!live.has(id)){const a=enter(h,k);if(a)live.set(id,a)}
+     if(!live.has(id)){
+      // Avoid popping a newly-entered animal right in front of the player at close range.
+      if(scanned&&d<20&&!tracks[id]){
+       const p=roam(chart,h,k,clock),ay=p.y??perchHeight(chart,h,p.x,p.z)
+       if(clearSight(chart,q.x,q.y,q.z,p.x,ay,p.z,visualHeight(h.kind,beastScale(h,k)),g.w.province.felled,builds,brushAt,snow))continue
+      }
+      const a=enter(h,k);if(a)live.set(id,a)
+     }
     }
-    for(const [id,a] of live)if(!keep.has(id))drop(id,a)
+    for(const [id,a] of live)if(!keep.has(id)&&a.scare<=0&&!inSight(a,q,camera,snow))drop(id,a)
+    scanned=true
    }
    prints(live,q,clock)
    for(const [id,a] of live){
     if(tracks[id]?.fell!=null){drop(id,a);continue}
-    if(!a.fowl&&tracks[id]){tracked(a,tracks[id],clock,dt,q,camera);continue}
+    if(!a.fowl&&tracks[id]){tracked(a,tracks[id],clock,dt,q,camera,snow);continue}
     if(taken[id]>w){drop(id,a);continue}
     const {h,k,body}=a,p=tracks[id]||roam(chart,h,k,clock),kind=creatures[h.kind]
-    if(!activeHerd(h,g.w)&&!tracks[id]&&!floats(h.kind)){drop(id,a);continue}
+    if(!activeHerd(h,g.w)&&!tracks[id]&&!floats(h.kind)){if(!inSight(a,q,camera,snow))drop(id,a);continue}
     if(quarry[h.kind]&&!a.fowl){
      if(!floats(h.kind)&&!habitat(chart,h,p.x,p.z)){body.group.visible=false;a.at=null;continue}
      const crossing=passage(chart,h,k,p,g.w,taken[id])
-     tracked(a,{...crossing||p,kind:h.kind,scale:beastScale(h,k),beast:true,hp:quarry[h.kind].hp},clock,dt,q,camera)
+     tracked(a,{...crossing||p,kind:h.kind,scale:beastScale(h,k),beast:true,hp:quarry[h.kind].hp},clock,dt,q,camera,snow)
      continue
     }
     if(!a.fowl&&!roomForAnimal(builds,p.x,p.z)){body.group.visible=false;a.at=null;continue}
@@ -214,7 +246,7 @@ export function makeWildlife(scene,chart,g,quality,palette){
     // The pebble hums to them. So does a lute, if it is not the reel.
     if(a.fowl){
      const e=a.fowl.tend(p,foe,gap,(kind.shy||12)*loud,clock,dt,q,ground);a.at=e
-     if(!e.hidden)spot(h,e.x,e.y-.3,e.z,e.d,camera,dt)
+     if(!e.hidden)spot(h,k,e.x,e.y-.3,e.z,e.d,camera,dt,snow)
      continue
     }
     const shy=kind.shy*loud*(closest?.keeps?.includes('chord')?.45:1)*(closest?.tuneEnd>g.w.time&&closest.tune!=='tune-reel'?.4:1)
@@ -254,30 +286,35 @@ export function makeWildlife(scene,chart,g,quality,palette){
     body.update(clock+k*3,a.skip&&d>90?a.skip:dt,speed,{graze:!aware&&rest*(sin(clock*.23+h.seed*20+k)>-.3?1:0),look:aware?max(-1,min(1,bearing/1.1)):0,up:aware?.3:0},d)
     a.skip=0
     a.at={x,y:a.y,z,d,speed}
-    if(body.mesh?.visible!==false)spot(h,x,a.y,z,d,camera,dt)
+    if(body.mesh?.visible!==false)spot(h,k,x,a.y,z,d,camera,dt,snow)
    }
   }
  }
- // Seen properly: close by, unobstructed and in view, never during a fight.
- function spot(h,x,y,z,d,camera,dt){
+ // Seen properly: on screen, recognisable size, unobstructed by terrain/walls/brush, held ~1 s, never during a fight.
+ function spot(h,k,x,y,z,d,camera,dt,snow){
   if(['menu','loading','dialog'].includes(g.mode)||g.opening?.quiet||g.fight||g.wounds?.on||g.mode==='nav'&&g.helm?.combat)return
   const at=g.walker||g.p?.ship
   if(at&&g.w?.province?.enemies?.some(e=>e.hp>0&&!e.calm&&e.target===g.p?.id&&hypot(e.x-at.x,e.z-at.z)<48))return
   const scope=!!g.scope?.on
-  if(g.p.beasts?.includes(h.kind)||d>(scope?700:20))return
-  const target=new T.Vector3(x,y+(creatures[h.kind].wet?.21:.56),z)
-  const v=target.clone().project(camera)
-  if(v.z<0||v.z>1||abs(v.x)>(scope?.25:.66)||abs(v.y)>(scope?.35:.7))return
-  const dir=target.clone().sub(camera.position),dist=dir.length()
-  if(dist>.5&&chart.ray?.(camera.position,dir,dist-.35))return
+  if(g.p.beasts?.includes(h.kind)||d>(scope?700:88))return
+  const vh=visualHeight(h.kind,beastScale(h,k))
+  const px=pixelHeight(vh,d,camera.fov||68,typeof window!=='undefined'?window.innerHeight||1080:1080)
+  if(px<(scope?14:20))return
+  _v.set(x,y+vh*.55,z)
+  _p.copy(_v).project(camera)
+  if(_p.z<0||_p.z>1||abs(_p.x)>(scope?.25:.78)||abs(_p.y)>.8)return
+  const q=camera.position
+  _d.copy(_v).sub(q);const dist=_d.length()
+  if(dist>.5&&chart.ray?.(q,_d,dist-.35))return
   const town=g.townAt?.()
-  if(town&&walled(town,camera.position,target))return
+  if(town&&walled(town,q,_v))return
+  if(!clearSight(chart,q.x,q.y,q.z,x,y,z,vh,g.w.province.felled,builds,scope?null:brushAt,snow))return
   // Members of the same flock count only once in a frame.
   const prev=seen.get(h.kind)
   if(prev?.at===g.clock)return
   const t=(prev&&g.clock-prev.at<.26&&g.clock>prev.at?prev.t:0)+dt
   seen.set(h.kind,{t,at:g.clock})
-  if(t>.8&&t-dt<=.8)g.report?.('spot',{herd:h.id,scope});else if(t>3)seen.delete(h.kind)
+  if(t>=1&&t-dt<1)g.report?.('spot',{herd:h.id,scope});else if(t>3.5)seen.delete(h.kind)
  }
 }
 export {dressBeasts}

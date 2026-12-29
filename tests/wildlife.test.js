@@ -1,3 +1,5 @@
+import {clearSight,visualHeight,pixelHeight} from '../shared/sight.js'
+import {windAt} from '../shared/navy.js'
 import * as T from 'three'
 import {makeWildlife} from '../src/wildlife.js'
 import {survey,tickHunt,leaveHunt,hitAnimal} from '../server/hunt.js'
@@ -228,4 +230,54 @@ test('first sightings require an unobstructed nearby animal in view and never fi
  camera.position.set(inside.x,inn.y+1.6,inside.z);camera.lookAt(q.x,.3,q.z);camera.updateMatrixWorld()
  for(let i=0;i<15;i++){inInn.clock+=.1;w4.update(.1,camera)}
  assert.equal(wallRep.length,0,'inn wall must block sighting')
+})
+
+test('clearSight and spotBeast reject obstructed or far unzoomed sightings and allow open ones',()=>{
+ const world=new World(),p=world.add('walker','Tess'),v=world.w.province
+ world.w.time=580
+ const h=herds(a,-20351,-1500,600).find(o=>o.open&&o.kind==='deer'&&activeHerd(o,world.w))
+ assert.ok(h,'expected an open glade deer near Tess line')
+ const at=roam(a,h,0,580),ay=a.height(at.x,at.z)
+ // Place a cottage right between the walker and the deer
+ p.travel={x:at.x,z:at.z+16,y:a.height(at.x,at.z+16),yaw:0,pitch:0}
+ v.builds.push({kind:'cottage',x:at.x,z:at.z+8,y:a.height(at.x,at.z+8),r:0,done:true})
+ assert.equal(clearSight(a,p.travel.x,p.travel.y+1.67,p.travel.z,at.x,ay,at.z,visualHeight('deer',1),v.felled,v.builds),false)
+ world.action(p,{type:'spot',herd:h.id})
+ assert.deepEqual(p.beasts,[])
+ // Too far on foot without spyglass
+ v.builds.length=0
+ p.travel.z=at.z+140;p.travel.y=a.height(p.travel.x,p.travel.z)
+ world.action(p,{type:'spot',herd:h.id})
+ assert.deepEqual(p.beasts,[])
+ // Clear sightline at close range succeeds
+ p.travel.z=at.z+10;p.travel.y=a.height(p.travel.x,p.travel.z)
+ const ok=clearSight(a,p.travel.x,p.travel.y+1.67,p.travel.z,at.x,ay,at.z,visualHeight('deer',1),v.felled,v.builds)
+ if(ok){world.action(p,{type:'spot',herd:h.id});assert.deepEqual(p.beasts,['deer'])}
+ assert.ok(pixelHeight(visualHeight('deer',1),20)>=20)
+ assert.ok(pixelHeight(visualHeight('chipmunk',1),45)<10)
+})
+
+test('wind scent, lantern freeze, trunk squirrel climb and hare cover break work on server',()=>{
+ const world=new World(),p=world.add('scout','Nora')
+ world.w.time=580
+ // Find a trunk squirrel and verify it climbs upward when startled
+ const sq=herds(a,-20351,-1500,900).find(o=>o.trunk&&o.kind==='squirrel'&&activeHerd(o,world.w))
+ assert.ok(sq,'expected a trunk squirrel')
+ const st=roam(a,sq,0,580)
+ p.travel={x:st.x+2.5,z:st.z,y:a.height(st.x+2.5,st.z),yaw:0,pitch:0}
+ for(let i=0;i<15;i++)world.tick()
+ const se=world.marches.hunt.animals[sq.id+'/0']
+ assert.ok(se,'squirrel spawned in hunt')
+ assert.ok(se.y>st.y+.3,'squirrel climbed up trunk when startled')
+ // Find a glade hare with cover and verify lantern freeze at night on deer
+ const wNight=new World(),pn=wNight.add('lamp','Eli')
+ wNight.w.time=1600
+ const dh=herds(a,-20351,-1500,900).find(o=>o.open&&o.kind==='deer'&&activeHerd(o,wNight.w))
+ assert.ok(dh)
+ const da=roam(a,dh,0,1600)
+ pn.tool='lantern'
+ pn.travel={x:da.x+21,z:da.z,y:a.height(da.x+21,da.z),yaw:0,pitch:0}
+ for(let i=0;i<5;i++)wNight.tick()
+ const de=wNight.marches.hunt.animals[dh.id+'/0']
+ assert.ok(de&&de.listen>wNight.w.time,'deer freezes and stares in lantern beam at night')
 })

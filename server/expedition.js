@@ -380,6 +380,7 @@ function workShore(world,p,a,notify){
  if(!tree&&p.wedge)p.wedge--
  v.damage[n.id]=hits
  impact(n,tree?(done?'fall':'chop'):(done?'shatter':'metal'))
+ world.marches?.hunt?.scatter?.(q,done?46:30)
  if(!done)return
  v.felled[n.id]=time+600
  delete v.damage[n.id]

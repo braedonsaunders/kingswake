@@ -79,7 +79,7 @@ function small(o,k){
  }
  if(!frog)o(0x482324,0,.14,-.193,.026,.021,.025)
 }
-const sizes={grouse:.84,woodpecker:.36,chickadee:.29,squirrel:.84,chipmunk:.56,frog:.34,merganser:1.17}
+const sizes={grouse:.96,woodpecker:.42,chickadee:.44,squirrel:.96,chipmunk:.74,frog:.34,merganser:1.17}
 export function little(kind,scale,k=0){
  const group=new T.Group(),hen=k%2!==0,wet=floats(kind),wings=[]
  let mesh,tail

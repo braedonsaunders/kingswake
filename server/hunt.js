@@ -7,18 +7,30 @@ import {distance} from '../shared/rules.js'
 import {shelter} from '../shared/combat.js'
 import {DAY} from '../shared/holds.js'
 import {onJobHuntKill} from './jobs.js'
+import {windAt} from '../shared/navy.js'
+import {posture} from '../shared/posture.js'
+import {isNight} from '../shared/talk.js'
 
-const {abs,min,max,cos,sin,atan2,hypot}=Math
+const {abs,min,max,cos,sin,atan2,hypot,PI}=Math
 const heading=(e,p)=>atan2(p.x-e.x,e.z-p.z)
 const calm=e=>{e.wind=e.launch=e.running=e.target=e.warn=e.alert=0}
 const waterside=k=>floats(k)||k==='heron'
 const living=p=>p.hp>0&&!p.down&&!p.swim&&!p.row&&!p.deck&&!p.aboard
+const duskOrDark=now=>{const t=(now%2400+2400)%2400;return isNight(now)||t<180||t>1150}
+// Wind blows downwind along [sin(yaw), -cos(yaw)]. If the walker stands upwind
+// of the animal, their scent carries straight to it; downwind lets them creep closer.
+function windScent(e,p,now,d){
+ if(d<2)return 1
+ const w=windAt(now),dot=((e.x-p.x)*sin(w.yaw)-(e.z-p.z)*cos(w.yaw))/d
+ return dot>.35?1.22:dot<-.35?.78:1
+}
+const crouchFactor=p=>[1,.68,.48][posture(p)]
 export function initHunt(game){
  // A trail position and a half-finished attack expire with the session.
  // Only the time before each animal returns has to survive a restart.
  game.w.tracks={}
  game.w.taken??={}
- game.hunt={animals:{},herds:new Map(),feet:new Map(),next:0}
+ game.hunt={animals:{},herds:new Map(),feet:new Map(),next:0,scatter:(p,r)=>scatter(game,p,r)}
 }
 export function leaveHunt(game,id){
  game.hunt.feet.delete(id)
@@ -32,9 +44,9 @@ export function bolt(e,p,now){
  calm(e)
  e.flee=now+4.5
  e.awayX=p.x;e.awayZ=p.z
+ delete e.coverStop
 }
-// A shot startles even a herd that it missed. An arrow only scatters
-// the herd it hits, so a patient bow hunter can stay quiet.
+// A shot, falling tree or loud blow startles nearby game.
 export function scatter(game,p,radius){
  for(const e of Object.values(game.hunt.animals)){
   if(e.hp>0&&!quarry[e.kind].warn&&distance(e,p)<radius)bolt(e,p,game.w.time)
@@ -67,7 +79,7 @@ export function hitAnimal(game,e,p,n,knife=false){
 // the renderer, right down to which doe in a herd the player aimed at.
 export function survey(game,players){
  const {w,t,hunt}=game,now=w.time
- const walking=players.filter(living),reach=p=>p.tool==='rifle'?208:96
+ const walking=players.filter(living),reach=p=>p.tool==='rifle'?208:112
  const boats=[]
  for(const p of game.world.active.values())if(!p.travel&&p.ship?.active)boats.push(p.ship)
  hunt.boats=[...boats,...players.filter(p=>!living(p)&&p.hp>0)]
@@ -85,7 +97,7 @@ export function survey(game,players){
   if(e.jobSpawn)continue
   const eyes=waterside(e.kind)?watching:walking
   if(e.hp>0&&(e.flush||waterside(e.kind)&&w.tracks[id])&&eyes.some(p=>distance(e,p)<850||e.flush&&distance(e.flush.start,p)<850))continue
-  if(e.hp<=0?now>e.fell+1.4:!eyes.some(p=>distance(e,p)<reach(p)+16)||!nearby.has(e.group)&&!e.target&&!(e.flee>now)){
+  if(e.hp<=0?now>e.fell+1.4:!eyes.some(p=>distance(e,p)<reach(p)+18)||!nearby.has(e.group)&&!e.target&&!(e.flee>now)){
    delete hunt.animals[id];delete w.tracks[id];hunt.herds.delete(id)
   }
  }
@@ -116,6 +128,11 @@ function stride(game,e,yaw,amount,straight=false){
 }
 function trail(game,e,h){
  const at=roam(game.t,h,e.index,game.w.time),d=distance(e,at)
+ if(h.trunk||h.log?.kind==='moss'){
+  Object.assign(e,at,{y:at.y??game.t.height(at.x,at.z)})
+  if(e.hp===quarry[e.kind].hp)delete game.w.tracks[e.id]
+  return
+ }
  if(d>.23){
   if(!stride(game,e,heading(e,at),min(.21,d)))e.rest=1
  }else if(clear(game,h,at.x,at.z,e.jobSpawn)){
@@ -193,10 +210,12 @@ function startled(game,e,h,players){
  const crossing=passage(t,h,e.index,at,game.world.w,w.taken[e.id])
  if(!e.flush&&crossing){Object.assign(e,crossing);return}
  if(e.passage){delete e.passage;e.phase='rest';e.beat=0}
- if(!e.flush&&!(e.settle>now)&&foe&&(near<creatures[e.kind].shy||e.flee>now)){
+ const pace=foe?hunt.feet.get(foe.id)?.pace||0:0
+ const shy=creatures[e.kind].shy*(foe&&!wet?quietClothes(foe)*crouchFactor(foe)*min(1.5,.62+pace*.14)*(foe.tool==='lantern'&&duskOrDark(now)?1.22:1):1)
+ if(!e.flush&&!(e.settle>now)&&foe&&(near<shy||e.flee>now)){
   const f=e.flush=flush(t,e,foe,now,(h.seed*11+e.index*.23+now*.017)%1)
   const end=roam(t,h,e.index,now+f.span)
-  f.home={x:end.x,y:wet?0:t.height(end.x,end.z),z:end.z}
+  f.home={x:end.x,y:end.y??(wet?0:t.height(end.x,end.z)),z:end.z}
   e.flee=0
  }
  const f=e.flush
@@ -216,14 +235,39 @@ function startled(game,e,h,players){
   }
   e.y=0;w.tracks[e.id]=e
  }else{
-  Object.assign(e,at,{y:wet?0:t.height(at.x,at.z)})
+  Object.assign(e,at,{y:at.y??(wet?0:t.height(at.x,at.z))})
   if(e.hp===quarry[e.kind].hp)delete w.tracks[e.id]
+ }
+}
+// Squirrel climbs straight up its trunk into canopy cover when startled.
+function fleeTrunk(e,h,foe,now){
+ const tr=h.trunk,top=tr.y+tr.top
+ const away=foe?atan2(tr.x-foe.x,tr.z-foe.z):tr.face+PI
+ const curA=atan2(e.x-tr.x,e.z-tr.z),diff=atan2(sin(away-curA),cos(away-curA))
+ const ang=curA+max(-.28,min(.28,diff))
+ const r=tr.r+.04
+ e.x=tr.x+sin(ang)*r;e.z=tr.z+cos(ang)*r
+ if(e.y<top-.15){e.y=min(top,e.y+.34);e.speed=3.4;e.climb=1}
+ else{e.speed=0;e.climb=0;e.rest=1}
+ e.yaw=-ang
+}
+// Chipmunk darts to the far end of its mossy log and freezes there.
+function fleeLog(e,h,foe){
+ const {yaw}=h.log,side=((foe.x-h.x)*cos(yaw)+(foe.z-h.z)*sin(yaw))>=0?-1:1
+ const tx=h.x+side*1.08*cos(yaw),tz=h.z+side*1.08*sin(yaw)
+ const dx=tx-e.x,dz=tz-e.z,d=hypot(dx,dz)
+ if(d>.14){
+  const step=min(d,.34)
+  e.x+=dx/d*step;e.z+=dz/d*step;e.y=h.log.y+.36
+  e.yaw=atan2(dx,-dz);e.speed=step*10
+ }else{
+  e.y=h.log.y+.36;e.yaw=heading(e,foe);e.speed=0;e.rest=1
  }
 }
 function respond(game,e,players,refs,pack){
  const {hunt,w}=game,now=w.time,s=quarry[e.kind],h=hunt.herds.get(e.id)
  if(!h||e.hp<=0)return
- e.speed=e.rest=0
+ e.speed=e.rest=0;e.climb=0;e.forage=0
  if(h.fishing||h.kind==='eagle'){Object.assign(e,roam(game.t,h,0,now));return}
  if(floats(e.kind)||flies(e.kind))return startled(game,e,h,players)
  if(!clear(game,h,e.x,e.z,e.jobSpawn)){delete hunt.animals[e.id];delete w.tracks[e.id];hunt.herds.delete(e.id);return}
@@ -241,20 +285,39 @@ function respond(game,e,players,refs,pack){
  }
  if(!s.warn&&foe){
   const pace=hunt.feet.get(foe.id)?.pace||0
-  const quiet=quietClothes(foe)*(foe.keeps?.includes('chord')?.45:1)*(foe.tuneEnd>now&&foe.tune!=='tune-reel'?.4:1)
-  const gap=creatures[e.kind].shy*quiet*min(1.6,.46+pace*.136)
+  const quiet=quietClothes(foe)*crouchFactor(foe)*(foe.keeps?.includes('chord')?.45:1)*(foe.tuneEnd>now&&foe.tune!=='tune-reel'?.4:1)
+  const scent=windScent(e,foe,now,nearest)
+  const lamp=foe.tool==='lantern'&&duskOrDark(now)
+  const gap=creatures[e.kind].shy*quiet*scent*min(1.8,.46+pace*.145)*(lamp?1.15:1)
+  // A lantern at dusk or night briefly holds deer, hare and fox in a freeze before they bolt.
+  if(lamp&&nearest<min(26,gap*1.5)&&nearest>gap*.72&&!(e.flee>now)&&['deer','hare','fox'].includes(e.kind)){
+   e.listen=now+1.35;e.yaw=heading(e,foe)
+   return
+  }
   if(nearest<gap&&nearest<70)bolt(e,foe,now)
-  else if(nearest<Math.max(8,gap*1.7)&&!(e.flee>now)){
+  else if(nearest<max(8,gap*1.7)&&!(e.flee>now)){
    e.listen=now+.85
    e.yaw=heading(e,foe)
    return
   }
  }
  if(e.flee>now){
+  if(h.trunk)return fleeTrunk(e,h,foe,now)
+  if(h.log?.kind==='moss'&&foe)return fleeLog(e,h,foe)
+  // Snowshoe hare breaks across the clearing toward cover, then stops at the edge.
+  if(h.kind==='hare'&&h.cover&&foe&&nearest>6.5){
+   const dc=distance(e,h.cover)
+   if(dc<2.4){e.flee=0;e.listen=now+2.2;e.yaw=heading(e,foe);e.coverStop=now+4;return}
+   const toCover=heading(e,h.cover),toFoe=heading(e,foe)
+   if(cos(toCover-toFoe)<.35)return stride(game,e,toCover,s.run*.1)
+  }
   const a=nearest<40?heading(foe,e):atan2(e.x-e.awayX,e.awayZ-e.z)
   return stride(game,e,a,s.run*.1)
  }
- if(!s.warn||!foe||!e.target&&(nearest>s.warn*quietClothes(foe)||e.next>now||shelter(w,foe)||!refs.visible(game,e,foe)))return trail(game,e,h)
+ if(e.coverStop>now&&foe&&nearest<18){e.listen=now+.8;e.yaw=heading(e,foe);return}
+ // Lanterns make wolves and bears keep a slightly wider margin unless pushed close.
+ const lampWary=foe&&foe.tool==='lantern'&&duskOrDark(now)&&!e.target&&(e.kind==='wolf'||e.kind==='bear')
+ if(!s.warn||!foe||!e.target&&(nearest>(lampWary?s.stand*1.35:s.warn)*quietClothes(foe)*crouchFactor(foe)||e.next>now||shelter(w,foe)||!refs.visible(game,e,foe)))return trail(game,e,h)
  if(!e.target){
   e.target=foe.id;e.warn=now+(wolf?1.48+e.index*.21:1.94);e.yaw=heading(e,foe)
  }

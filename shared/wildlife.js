@@ -5,7 +5,8 @@ import {siteCleared} from './sites.js'
 import banks from './pastures.js'
 import {deep,wide,lotEdge,roadGap} from './farmland.js'
 import {homeAt,yardAt} from './farms.js'
-import {reserved} from './grove.js'
+import {reserved,field,nearbyGrove} from './grove.js'
+import {roadAt} from './roads.js'
 import {inside} from './rules.js'
 import {overBoards} from './works.js'
 import {marches,camps} from './marches.js'
@@ -96,7 +97,7 @@ export const roomForAnimal=(builds,x,z)=>!builds?.some(b=>{
  return inside(b,{x,z},.98)||overBoards(b,x,z)
 })
 export function habitat(chart,h,x,z){
- if(h.fishing||h.kind==='eagle')return true
+ if(h.fishing||h.kind==='eagle'||h.trunk)return true
  if(!fits[h.kind](chart.height(x,z)))return false
  const c=chart.source||chart
  if(reserved(c,x,z,.65)||yardAt(c,x,z,1))return false
@@ -140,6 +141,120 @@ function woods(chart,i,j,out){
   if(u>=.54)add(pick(7)<.5?'hare':'raccoon','dark')
  }
 }
+// Open-sightline forest placements: glades, edges, ponds, trails, ridges and
+// log ends where animals can be recognised by eye before the book logs them.
+function flatLog(chart,x,z,y,seed,span=1.25){
+ for(let a=0;a<8;a++){
+  const yaw=seed*PI+a*PI/8,dx=span*cos(yaw),dz=span*sin(yaw)
+  if(abs(y-chart.height(x+dx,z+dz))<.24&&abs(y-chart.height(x-dx,z-dz))<.24)return yaw
+ }
+ return null
+}
+function bestClearing(chart,i,j,N,k,baseSalt,trials){
+ const c=chart.country
+ let best=null
+ for(let t=0;t<trials;t++){
+  const x=(i+(k%N+.1+.8*roll(i,j,baseSalt+t*2))/N)*cell
+  const z=(j+(floor(k/N)+.1+.8*roll(i,j,baseSalt+t*2+1))/N)*cell
+  const y=chart.height(x,z)
+  if(y<1.1||c&&c.still(x,z)!==null)continue
+  if(siteCleared(x,z,18)||reserved(chart,x,z,3.5)||yardAt(chart,x,z,5))continue
+  if(chart.ports.some(p=>hypot(p.landX-x,p.landZ-z)<135)||camps.some(o=>hypot(o.x-x,o.z-z)<58)||marches.some(o=>hypot(o.x-x,o.z-z)<70))continue
+  const cover=.52*field(x*.012,z*.012)+.48*field(x*.049,z*.049)
+  const shut=c?c.forest(x,z).shut:.58
+  const nearW=c?c.nearWater(x,z):99
+  const road=roadAt(x,z,24),trail=!!(road&&road.edge>3.2&&road.edge<18)
+  const ridge=y-.25*(chart.height(x+22,z)+chart.height(x-22,z)+chart.height(x,z+22)+chart.height(x,z-22))
+  const lk=c?c.kind(x,z):0,openLand=lk===6||lk===8||lk===10||lk===7
+  let crowd=0
+  for(const n of nearbyGrove(chart,x,z,6.5))if(n.type==='tree')crowd++
+  const patch=field(x*.49,z*.47),damp=field(x*.129-z*.084,z*.119+x*.058)
+  const score=(1-cover)*1.9+(1-patch)*1.35+(1-damp)*.45+(1-shut)*1.15+(nearW<26?1.35:0)+(trail?1.2:0)+max(0,min(1.4,ridge*.55))+(openLand?1.1:0)-crowd*.36
+  if(!best||score>best.score)best={x,z,y,score,cover,nearW,trail,ridge,openLand}
+ }
+ return best
+}
+function nearCover(chart,x,z,seed){
+ let best=null,bestScore=-1
+ for(let a=0;a<8;a++){
+  const ang=seed*tau+a*tau/8,d=13+(a%2)*4
+  const cx=x+sin(ang)*d,cz=z-cos(ang)*d
+  if(chart.height(cx,cz)<1.1||reserved(chart,cx,cz,2)||yardAt(chart,cx,cz,3))continue
+  const sc=.52*field(cx*.012,cz*.012)+.48*field(cx*.049,cz*.049)
+  if(sc>bestScore){bestScore=sc;best={x:cx,z:cz}}
+ }
+ return best
+}
+function openings(chart,i,j,out){
+ // 1. Big game in clear habitats (rarer): glades, pond edges, trails, ridges.
+ const B=4
+ for(let k=0;k<B*B;k++){
+  const salt=12007+29*k,pick=n=>roll(i,j,salt+n)
+  if(pick(22)>.48)continue
+  const best=bestClearing(chart,i,j,B,k,salt,5)
+  if(!best||best.score<.72)continue
+  const {x,z,y,nearW,trail,ridge}=best
+  const seed=pick(15),u=pick(16),safe=hypot(x+19638,z+774)<1400
+  let kind
+  if(nearW<26)kind=u<.42?'moose':u<.76?'deer':'fox'
+  else kind=u<.46?'deer':u<.72?'fox':u<.87?'bear':'wolf'
+  if(safe&&(kind==='bear'||kind==='wolf'||kind==='moose'))kind=kind==='wolf'?'fox':'deer'
+  if(!fits[kind](y))continue
+  const [lo,hi]=creatures[kind].n
+  const n=kind==='deer'?1+floor(pick(17)*2):lo+floor(pick(17)*(hi-lo+1))
+  const h={id:i+'.'+j+'.glade'+k,kind,n,x,z,seed,woods:true,open:true,
+   site:nearW<26?'water':trail?'trail':ridge>1.1?'ridge':'glade',activity:pick(18)}
+  if(kind==='fox'&&pick(19)<.55)h.prey=true
+  else if(kind==='bear'){
+   const yaw=flatLog(chart,x,z,y,seed,1.5)
+   if(yaw!==null){
+    const lx=x+sin(yaw)*1.55,lz=z-cos(yaw)*1.55,ly=chart.height(lx,lz)
+    if(abs(ly-y)<.45)h.log={yaw,y:ly,kind:'rotten',lx,lz}
+   }
+  }
+  out.push(h)
+ }
+ // 2. Small woodland creatures (more frequent): squirrels on trunks, chickadees
+ // in branches, grouse on edges, hares breaking across clearings, chipmunks on logs.
+ const S=10
+ for(let k=0;k<S*S;k++){
+  const salt=18013+23*k,pick=n=>roll(i,j,salt+n)
+  if(pick(20)>.84)continue
+  const best=bestClearing(chart,i,j,S,k,salt,5)
+  if(!best||best.score<.55)continue
+  const {x,z,y,nearW,trail,ridge}=best
+  const seed=pick(15),u=pick(16)
+  let kind=u<.26?'squirrel':u<.48?'chickadee':u<.68?'hare':u<.85?'grouse':'chipmunk'
+  if(!fits[kind](y))kind='chickadee'
+  const [lo,hi]=creatures[kind].n
+  const n=kind==='chickadee'?3+floor(pick(17)*2):1
+  const h={id:i+'.'+j+'.small'+k,kind,n,x,z,seed,woods:true,open:true,
+   site:nearW<26?'water':trail?'trail':ridge>1.1?'ridge':'glade',activity:pick(18)}
+  if(kind==='squirrel'){
+   let tree=null,bestD=12
+   for(const tr of nearbyGrove(chart,x,z,11)){
+    if(tr.type!=='tree'||tr.radius<.14||tr.height<7||reserved(chart,tr.x,tr.z,2))continue
+    const d=hypot(tr.x-x,tr.z-z)
+    if(d<bestD){bestD=d;tree=tr}
+   }
+   if(tree){
+    // Face the trunk side toward the clearing where the squirrel was picked.
+    const face=atan2(x-tree.x,z-tree.z)
+    h.x=tree.x;h.z=tree.z
+    h.trunk={x:tree.x,y:tree.y,z:tree.z,r:tree.radius,top:min(tree.height*.5,5.8),face,id:tree.id}
+   }else{h.kind='hare';h.cover=nearCover(chart,x,z,seed)}
+  }else if(kind==='chipmunk'){
+   const yaw=flatLog(chart,x,z,y,seed,1.2)
+   if(yaw!==null)h.log={yaw,y,kind:'moss'}
+   else{h.kind='hare';h.cover=nearCover(chart,x,z,seed)}
+  }else if(kind==='chickadee'){
+   h.perch=1.45+.65*pick(19)
+  }else if(kind==='hare'){
+   h.cover=nearCover(chart,x,z,seed)
+  }
+  out.push(h)
+ }
+}
 function settle(chart,i,j){
  const out=[]
  for(let slot=0;slot<4;slot++){
@@ -157,6 +272,7 @@ function settle(chart,i,j){
   }
  }
  woods(chart,i,j,out)
+ openings(chart,i,j,out)
  fishingSites(chart,i,j,cell,out)
  neighbours(chart,i,j,out)
  return out
@@ -180,18 +296,20 @@ export function herdById(chart,id){
  return herds(chart,(i+.5)*cell,(j+.5)*cell,cell*.71).find(h=>h.id===id)
 }
 // Some of them like to stay where they are.
-const patient={heron:3.4,turtle:9,sheep:1.8,otter:.5,hare:1.3}
+const patient={heron:3.4,turtle:9,sheep:1.8,otter:.5,hare:1.3,bear:1.5,deer:1.25}
 // A round of a few stops, walked over and over with a rest at each.
 const pace={moose:1.2,bear:.95,deer:1.1,fox:1.1,wolf:1.5,skunk:.46,beaver:.8,loon:.55,heron:.28,eagle:1,otter:1.1,turtle:.09,hare:1.3,raccoon:.7,porcupine:.36,sheep:.5},range={moose:34,bear:46,deer:42,fox:40,wolf:70,skunk:22,beaver:40,loon:60,heron:13,eagle:20,otter:34,turtle:3,hare:26,raccoon:24,porcupine:22,sheep:20}
 Object.assign(pace,{squirrel:1.3,chipmunk:1.16,grouse:.58,chickadee:1.65,woodpecker:.46,frog:.38,mallard:.68,merganser:.79})
-Object.assign(range,{squirrel:9,chipmunk:7,grouse:12,chickadee:7,woodpecker:4,frog:2,mallard:22,merganser:29})
+Object.assign(range,{squirrel:9,chipmunk:7,grouse:12,chickadee:9,woodpecker:4,frog:2,mallard:22,merganser:29})
 const short={mallard:3,otter:8,beaver:5,sheep:6,hare:8,deer:10,fox:14,heron:5,turtle:2,loon:8,raccoon:9}
 function round(chart,h){
  if(h.route)return h.route
  const stops=[[h.x,h.z]],r=h.local?short[h.kind]:range[h.kind],gap=min(5,r*.3)
  const clear=(a,b)=>{for(let k=1;k<=8;k++){const x=a[0]+(b[0]-a[0])*k/8,z=a[1]+(b[1]-a[1])*k/8;if(!habitat(chart,h,x,z))return false}return true}
- for(let k=1,t=0;k<7&&t<40;t++){
+ for(let k=1,t=0;k<7&&t<48;t++){
   const a=(h.seed*7+t*.618+k*.21)*tau,d=r*(.35+.65*((h.seed*97+t*.317)%1)),p=[h.x+d*sin(a),h.z+d*cos(a)]
+  // Glade-sited herds prefer stops in open light and along cover edges.
+  if(h.open&&t<28&&k<5&&.52*field(p[0]*.012,p[1]*.012)+.48*field(p[0]*.049,p[1]*.049)>.56)continue
   if(clear(stops.at(-1),p)&&hypot(p[0]-stops.at(-1)[0],p[1]-stops.at(-1)[1])>gap){stops.push(p);k++}
  }
  // Home again only if the way is clear; otherwise back along the same trail.
@@ -218,17 +336,42 @@ function round(chart,h){
  }
  return h.route={legs,total:t||1,offsets}
 }
-const apart={deer:3.6,turtle:.62,otter:1.5,hare:2,raccoon:1.1,sheep:1.9}
+const apart={deer:3.6,turtle:.62,otter:1.5,hare:2,raccoon:1.1,sheep:1.9,wolf:2.4,chickadee:1.2}
 export function perchHeight(chart,h,x,z){
  const y=chart.height(x,z)
- if(!h.log)return y
+ if(h.trunk)return h.trunk.y+1.4
+ if(h.perch)return y+h.perch
+ if(!h.log||h.log.kind==='rotten')return y
  const {yaw}=h.log,dx=x-h.x,dz=z-h.z
  const side=abs(dx*sin(yaw)-dz*cos(yaw)),end=abs(dx*cos(yaw)+dz*sin(yaw))
- return max(y,h.log.y+.11-max(0,side-.04,end-1.12)*.92)
+ const lift=h.log.kind==='moss'?.36:.11
+ return max(y,h.log.y+lift-max(0,side-.06,end-1.18)*.92)
 }
 // Member k of a herd at a time: where it is, which way it faces, how fast it goes.
 export function roam(chart,h,k,time){
- if(h.log){
+ if(h.trunk){
+  const tr=h.trunk,cyc=24+10*h.seed,t=((time+h.seed*400)%cyc+cyc)%cyc,u=t/cyc
+  const base=tr.face??h.seed*tau
+  // Pause alertly at eye level on the open side, scamper up, spiral around, descend.
+  let up,ang,speed=0,climb=0
+  if(u<.3){up=1.4+.45*h.seed;ang=base}
+  else if(u<.48){const f=(u-.3)/.18;up=1.4+.45*h.seed+f*1.7;ang=base+f*1.4;speed=1.3;climb=1}
+  else if(u<.74){up=3.1+.45*h.seed;ang=base+1.4}
+  else{const f=(u-.74)/.26;up=3.1+.45*h.seed-f*1.7;ang=base+1.4-f*1.4;speed=1.1;climb=-1}
+  const r=tr.r+.04,x=tr.x+sin(ang)*r,z=tr.z+cos(ang)*r
+  return {x,z,y:tr.y+up,yaw:climb<0?PI-ang:-ang,speed,rest:speed?0:1,climb}
+ }
+ if(h.log&&h.log.kind==='moss'){
+  const {yaw}=h.log,cyc=16+8*h.seed,t=((time+h.seed*300)%cyc+cyc)%cyc,u=t/cyc
+  let pos,dir=1,speed=0
+  if(u<.34){pos=-.82}
+  else if(u<.52){const f=(u-.34)/.18;pos=-.82+1.64*(f*f*(3-2*f));speed=1.05;dir=1}
+  else if(u<.84){pos=.82;dir=-1}
+  else{const f=(u-.84)/.16;pos=.82-1.64*(f*f*(3-2*f));speed=1.15;dir=-1}
+  const x=h.x+pos*cos(yaw),z=h.z+pos*sin(yaw)
+  return {x,z,y:h.log.y+.36,yaw:atan2(dir*cos(yaw),-dir*sin(yaw)),speed,rest:speed?0:1}
+ }
+ if(h.log&&!h.log.kind){
   const {yaw}=h.log,r=(k-(h.n-1)*.5)*.49
   const x=h.x+r*cos(yaw),z=h.z+r*sin(yaw)
   return {x,z,y:perchHeight(chart,h,x,z),yaw:yaw+.36*sin(k*3+h.seed),speed:0,rest:1}
@@ -247,7 +390,17 @@ export function roam(chart,h,k,time){
   const back=.83*k
   x-=sin(yaw)*back;z+=cos(yaw)*back
  }else if(k){x+=offsets[k][0];z+=offsets[k][1];yaw+=.5*sin(k*5+h.seed*9)*(going?.2:1)}
- return {x,z,yaw,speed:going?pace[h.kind]*(.65+2.1*f*(1-f)):0,rest:going?0:min(1,(t-leg.t)/3)*min(1,(leg.rest-(t-leg.t))/2)}
+ const rest=going?0:min(1,(t-leg.t)/3)*min(1,(leg.rest-(t-leg.t))/2)
+ const out={x,z,yaw,speed:going?pace[h.kind]*(.65+2.1*f*(1-f)):0,rest}
+ if(h.perch){
+  out.y=(chart.source||chart).height(x,z)+h.perch+.38*sin(time*1.3+k*2.1+h.seed*7)+(going?.35*sin(PI*f):0)
+  if(going)out.beat=.85
+ }
+ if(h.log?.kind==='rotten'&&!going&&leg.k===0){
+  out.yaw=atan2(h.log.lx-x,z-h.log.lz)
+  out.forage=rest
+ }
+ return out
 }
 const late=new Set(['wolf','raccoon']),always=new Set(['loon','beaver','skunk','moose','fox','otter','heron','eagle'])
 const away=new Set(['loon','heron','turtle','chipmunk','frog','mallard','merganser','osprey','cormorant'])
@@ -256,10 +409,15 @@ export function awake(kind,night,w){
  return late.has(kind)?night:always.has(kind)||!night||['hare','deer','porcupine','frog','mallard','merganser'].includes(kind)
 }
 export function activeHerd(h,w){
- const night=isNight(w.time)
+ const night=isNight(w.time),t=(w.time%2400+2400)%2400,edge=t<180||t>1150&&t<1530||t>2180
+ // Wolves also move along ridges and timber openings at dusk, dawn and winter mornings.
+ if(h.open&&h.kind==='wolf'){
+  if(!night&&!edge&&!(w&&southForWinter(w)))return false
+  return h.activity<(edge||w&&southForWinter(w)?.95:.8)
+ }
  if(!awake(h.kind,night,w))return false
+ if(h.open)return h.activity<(edge||w&&southForWinter(w)?1:.88)
  if(!h.woods)return true
- const t=(w.time%2400+2400)%2400,edge=t<160||t>1170&&t<1530||t>2180
  if(!night&&h.id.includes('.dark'))return false
  return h.bank||h.activity<(edge?1:night?.65:.75)
 }

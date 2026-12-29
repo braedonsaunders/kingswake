@@ -7,7 +7,10 @@ import {shopHours} from '../shared/shops.js'
 import {wanted} from './justice.js'
 import {newItem,initKit} from '../shared/kit.js'
 import {roadThreat} from '../shared/marches.js'
-import {herdById,roam,activeHerd,habitat,roomForAnimal} from '../shared/wildlife.js'
+import {herdById,roam,perchHeight,activeHerd,habitat,roomForAnimal} from '../shared/wildlife.js'
+import {clearSight,visualHeight} from '../shared/sight.js'
+import {beastScale} from '../shared/hunt.js'
+import {eyes} from '../shared/posture.js'
 import {grantMap} from './drift.js'
 import {takeOff} from './flight.js'
 import {enterShoot} from './archery.js'
@@ -244,13 +247,19 @@ export function spotBeast(world,p,a){
  if(!h||p.beasts.includes(h.kind)||!activeHerd(h,world.w)||p.travel&&roadThreat(world.w,p.travel))return
  // Reconstruct the walk from the survey. The glass sees 700 m.
  // Allow for a dash away from the player or the arc of a bird in flight.
- const reach=a.scope===false?40:h.kind==='eagle'?1100:h.kind==='heron'?930:765
+ const onFoot=!!p.travel&&!a.scope
+ const reach=onFoot?95:a.scope===false?40:h.kind==='eagle'?1100:h.kind==='heron'?930:765
+ const ey=(q.y??world.atlas.height(q.x,q.z))+eyes(q)
  let found=false
  for(let k=0;k<h.n;k++){
   const id=h.id+'/'+k,v=world.w.province
   if(v.taken?.[id]>world.w.time)continue
-  const {x,z}=v.tracks?.[id]||roam(world.atlas,h,k,world.w.time)
-  if(Math.hypot(x-q.x,z-q.z)<=reach&&(v.tracks?.[id]?.flush||habitat(world.atlas,h,x,z))&&roomForAnimal(world.w.province.builds,x,z)){found=true;break}
+  const tr=v.tracks?.[id],at=tr||roam(world.atlas,h,k,world.w.time)
+  const {x,z}=at,d=Math.hypot(x-q.x,z-q.z)
+  if(d>reach||!(tr?.flush||habitat(world.atlas,h,x,z))||!roomForAnimal(v.builds,x,z))continue
+  const ay=at.y??perchHeight(world.atlas,h,x,z),vh=visualHeight(h.kind,beastScale(h,k))
+  if(onFoot&&d>2&&!clearSight(world.atlas,q.x,ey,q.z,x,ay,z,vh,v.felled,v.builds))continue
+  found=true;break
  }
  if(!found)return
  p.beasts.push(h.kind)
