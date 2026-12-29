@@ -421,7 +421,7 @@ function combatHUD(game) {
     const t=w.time
     const cx=innerWidth/2,cy=innerHeight/2
     const hit=clock-(feedback?.time??-20)
-    const near=w.enemies.concat(threats(w),Object.values(w.tracks||{}).filter(e=>!e.target&&e.hp>0&&e.hp<quarry[e.kind].hp)).filter(e=>distance(e,p)<18&&e.hp>0&&!e.calm)
+    const near=w.enemies.concat(threats(w),Object.values(w.tracks||{}).filter(e=>!e.target&&e.hp>0&&e.hp<quarry[e.kind].hp)).filter(e=>distance(e,p)<(e.danger?45:18)&&e.hp>0&&!e.calm)
     const shown=game.mode==='play'&&(tally.length||p.stamina<100||near.length||isGun(p.tool)||isThrown(p.tool)||p.tool==='bow'||hit<.73||incoming)
     canvas.hidden=!shown
     // The sights are the mark then, and the dot would only lie on top of them.
@@ -484,7 +484,7 @@ function combatHUD(game) {
     for(const e of near){
       const d=distance(e,p)
       const raised=e.beast&&e.kind==='bear'&&(e.warn||e.move==='maul'&&e.wind)
-      coord.set(e.x,e.y+bodyHeight(e)*(raised?1.67:1)+.21,e.z).project(camera)
+      coord.set(e.x,e.y+bodyHeight(e)*(raised?1.67:e.danger?e.size:1)+.21,e.z).project(camera)
       const active=e.target===p.id
       if(e.warn&&near.some(o=>o.target===p.id&&!o.warn))continue
       if(active&&e.warn&&!warning)warning={label:e.kind==='wolf'?'WOLVES · KEEP THEM IN SIGHT':e.name.toUpperCase()+' · BACK AWAY',color:accent}
@@ -497,14 +497,14 @@ function combatHUD(game) {
       const x=(1+coord.x)*cx
       let y=(1-coord.y)*cy
       const maxHP=e.full||quarry[e.kind]?.hp||fighters[e.kind]?.hp||80
-      if(d>10&&!e.target&&e.hp>=maxHP)continue
+      if(d>(e.danger?45:10)&&!e.target&&e.hp>=maxHP)continue
       if(game.t.ray(camera.position,coord.set(e.x,e.y+(e.beast?bodyHeight(e)*.8:1.44),e.z).sub(camera.position),coord.length()-.36))continue
       for(let i=0;i<3&&boxes.some(q=>Math.abs(q.x-x)<111&&Math.abs(q.y-y)<44);i++)y-=46
       if(y<61||y>cy*1.76)continue
       boxes.push({x,y})
       const alarm=w.encounters?.[e.group]
       const runner=alarm?.runner===e.id&&!alarm.rang
-      text(runner?'BELL RUNNER':e.name,x,y-7,runner?hazard:ivory,15)
+      text(runner?'BELL RUNNER':e.danger?'Dangerous · '+e.name:e.name,x,y-7,runner?hazard:ivory,15)
       const width=clamp(cy*.26,58,102)*min(1,11/d)
       const tail=damp(lag.get(e.id)??e.hp,e.hp,4.4,dt)
       lag.set(e.id,tail)

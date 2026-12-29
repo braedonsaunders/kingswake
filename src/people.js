@@ -1244,12 +1244,12 @@ export function makePerson(kind, as, aboard, carries) {
     if(slung)slung.visible=!armed&&!actor.shown;
   }
   let weapon=null;
-  if(figure&&armed[kind]){const m=weapon=fitting(pole?'halberd':armed[kind]);bones[swordHand].add(m);m.position.y=-.07;}
+  if(figure&&armed[kind]){const m=weapon=carries==='boardingaxe'||carries==='maul'?weaponHand(carries):fitting(pole?'halberd':armed[kind]);bones[swordHand].add(m);m.position.y=-.07;}
   if(figure&&shield)shield.add(fitting(o.vanguard?'shield of the watch':'shield'));
   // On an ordinary day the sword is in its scabbard and the shield is on the back.
   let stowed=null, alert=0;
   if(figure&&o.guard&&!o.captain&&!pole&&weapon){
-    const sword=fitting(armed[kind]), sheath=fitting('scabbard'), hung=fitting(o.vanguard?'shield of the watch':'shield'), belt=new THREE.Group();
+    const sword=carries==='boardingaxe'?weaponHand(carries):fitting(armed[kind]), sheath=fitting('scabbard'), hung=fitting(o.vanguard?'shield of the watch':'shield'), belt=new THREE.Group();
     belt.position.set(-.205,.015,-.075);
     belt.quaternion.setFromUnitVectors(V(0,0,-1),V(-.1,-.72,.68).normalize());
     belt.add(sword,sheath);hips.add(belt);
@@ -1375,7 +1375,7 @@ export function makePerson(kind, as, aboard, carries) {
     const unarmed=o.player&&tool==='hands';
     if(unarmed){attack=0;guard=false;}
     const close=o.archer&&(actor.close||actor.move!=='arrow'&&(actor.wind||now-actor.swung<.76));
-    const gun=o.player&&isGun(tool)?tool:hostile&&isGun(actor.gun)&&actor.move==='shot'&&(actor.wind||now-actor.swung<.61)?actor.gun:null;
+    const gun=o.player&&isGun(tool)?tool:hostile&&isGun(actor.gun)&&(actor.danger==='marksman'&&!actor.target||actor.move==='shot'&&(actor.wind||now-actor.swung<.61))?actor.gun:null;
     if(gun&&longarm?.group.name!==gun){
       longarm?.group.removeFromParent();
       longarm=firearm(gun,{far:true});

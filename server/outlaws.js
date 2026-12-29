@@ -19,6 +19,7 @@ export function notice(e,p,now,rain,clear){
  return d<reach&&dot>.34*d&&clear(e,p)
 }
 const call=(game,c,key,at)=>game.emit({type:'outlaw',camp:c.id,key,at:{x:at.x,y:at.y??game.t.height(at.x,at.z),z:at.z}})
+import {armCaptain,captainRole,heavy} from '../shared/heavy.js'
 function add(game,c,state,i,point){
  const {w}=game,kind=i===c.members.length?'wolf':c.members[i],a=kind==='wolf'?{hp:42,name:'Yard dog'}:fighters[kind],post=kind==='wolf'?duty({posts:[c.dog]},0,0):duty(c,i,state.round)
  const boss=i===0
@@ -34,6 +35,7 @@ function add(game,c,state,i,point){
   }
  }
  if(kind==='wolf')Object.assign(e,{beast:true,scale:.8,yaw:-e.angle})
+ if(boss&&captainRole(c))armCaptain(e,captainRole(c))
  e.full=e.hp
  w.enemies.push(e)
  return e
@@ -173,6 +175,11 @@ export function occupy(game,c,players,ops){
  }
  if(!s.discovered&&range<54){s.discovered=true;game.msg(c.name+'  ·  '+sizes[c.size],'toll',q.id)}
  s.round??=0
+ const role=captainRole(c)
+ if(role&&!s.warned&&!s.cleared&&range<62){
+  s.warned=true
+  game.msg('Dangerous · '+leader(c,s.round)+' · '+heavy[role].title+' · '+c.members.length+' fighters. '+heavy[role].answer,'toll',q.id)
+ }
  if(!s.spawned){
   if(s.retry>now)return
   const joining=inFight(game,c),spots=[]

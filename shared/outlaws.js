@@ -54,6 +54,7 @@ export const outlawPlaces=[
 ]
 const names=['Kit Glover','Hester Bale','Seth Crow','Bea Scriven','Abel Flint','Nell Pike','Miles Tasker','Beth March','Walt Kerr','Jem Vane','Will Crimp','May Lowe','Isaac Penn','Tom Leek','Hugh Fenn','Molly Locke','Nate Dow','Elsie Bray','Gus Hart','Bess Cray','Alfred King','Mara Stubbs','Albin Carr']
 export const leader=(c,round=0)=>names[(c.number+round*7)%names.length]
+import {captainRole} from './heavy.js'
 export function takings(c,round=0){
  const i=c.seed+round,n=c.size+1
  const goods={...c.reward,powder:n+1+i%3,shot:3*n+i%4}
@@ -61,7 +62,7 @@ export function takings(c,round=0){
  goods[extra]=(goods[extra]||0)+n
  if(c.kind==='lantern')goods.cloth=5
  const rare=i%4===2||c.size===2
- return {goods,marks:9+4*c.rank+5*c.size+i%5,weapon:rare?['knife','maul','boardingaxe','steel','spear'][(i+c.number)%5]:null}
+ return {goods,marks:9+(captainRole(c)?35:0)+4*c.rank+5*c.size+i%5,weapon:rare?['knife','maul','boardingaxe','steel','spear'][(i+c.number)%5]:null}
 }
 export function campSite(row,at,ports){
  const [kind,size,name,story,prize,trade,party,objects,posts]=row

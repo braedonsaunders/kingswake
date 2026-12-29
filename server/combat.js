@@ -1,4 +1,7 @@
 import {ropeWalk} from '../shared/lakeside.js'
+import {DAY} from '../shared/skies.js'
+import {nightWatch,armCaptain,damageAgainst} from '../shared/heavy.js'
+import {isNight as afterDark} from '../shared/talk.js'
 import {remember,cameraRay,targetsAt,bodyHit} from './shotPose.js'
 import {meet,timber,withdraw,inArc} from './sword.js'
 import {inFight,unseen} from './relief.js'
@@ -122,7 +125,8 @@ const breath=p=>(p.skills?.fighting||0)<3?1.6:(p.skills?.fighting||0)<6?.75:.35
 function impact(game,e,p,n,kind,at,force=0,gun){
   if(e.hp<=0)return
   const wound=reaction(e,p,at,n,kind,game.w.time,!!gun)
-  const head=gun&&wound.part==='head'
+  const head=gun&&(e.danger?(at.part?at.part==='head':at.y-e.y>1.5*e.size):wound.part==='head')
+  if(e.danger)n=damageAgainst(e,n,dot(e,p,e.angle),head||kind==='head',game.w.time)
   if(head&&distance(e,p)<9&&!e.beast)n=max(154,n)
   if(!e.contact)recoil(e,wound,game.w.time)
   if(e.beast){
@@ -147,6 +151,10 @@ function impact(game,e,p,n,kind,at,force=0,gun){
   game.strike(e,p,n)
   emit(game,kind,{id:p.id,enemy:e.id,at,n,gun,head:head||undefined,wound,fatal:e.hp<=0})
   if(e.hp<=0){
+    if(e.danger&&nightWatch.some(c=>c.id===e.group)){
+      game.w.encounters[e.group]={back:time+3*DAY}
+      game.spoils({id:e.group,name:e.name,rank:3},p,{marks:42,goods:{powder:3,shot:5}})
+    }
     const level=mastery.find(m=>m.rank===p.skills.fighting)
     if(level)game.msg(level.name+'  ·  '+level.effect,'success',p.id)
     if(e.kind==='captain'){
@@ -231,7 +239,7 @@ function strike(game,cut){
       e.braced=w.time+.19
       continue
     }
-    if(counter)e.open=0
+    if(counter&&!e.danger)e.open=0
     if(weapon==='spear'&&(power||distance(p,e)>2.45)&&(e.wild||e.beast)){
       stun(e,w.time,power?1.24:.58);e.open=e.stun
     }
@@ -239,7 +247,7 @@ function strike(game,cut){
       stun(e,w.time,heavy?1.36:.73);e.open=e.stun
     }
     if(e.wild&&!arm){
-      if(heavy||!e.wind&&e.kind!=='captain'&&e.kind!=='vanguard')stun(e,w.time,heavy?.66:.27)
+      if(heavy||!e.danger&&!e.wind&&e.kind!=='captain'&&e.kind!=='vanguard')stun(e,w.time,heavy?.66:.27)
     }
     impact(game,e,p,damage,counter?'counter':blocked?'break':heavy?'heavy':'cut',at,heavy?.41:.15)
   }
@@ -358,6 +366,7 @@ export function combatAction(game,p,a){
 // A body is a vertical cylinder swept against a segment each server tick.
 // Test nearest contact first, even if multiple targets line up in one tick.
 function intercept(a,b,target){
+  if(target.danger)return cylinder(a,b,target,.385*target.size,.385*target.size,.08,1.9*target.size,0)
   if(!target.beast)return cylinder(a,b,target,.385,posture(target)===2?.93:.385,.08,posture(target)?stature(target):1.9,target.yaw||0)
   // Project into the animal's frame. A broadside and a head-on shot
   // should not present the same target. A standing bear exposes its chest.
@@ -419,7 +428,7 @@ function advance(game,shot){
   if(victim.spar===source.id)sparHit(game,source,victim,shot.damage,'arrow')
   else if(source.wild)defend(game,victim,source,shot.damage,'arrow',pos)
   else{
-    const head=!victim.beast&&hit.y-victim.y>eyes(victim)-.16&&shot.damage>21
+    const head=!victim.beast&&hit.y-victim.y>eyes(victim)*(victim.danger?victim.size:1)-.16&&shot.damage>21
     const armored=['vanguard','captain'].includes(victim.kind)
     if(shot.arrow!=='bodkin'&&victim.guard&&dot(victim,pos,victim.angle)>0&&!head){
       emit(game,'deflect',{id:source.id,enemy:victim.id,at:hit})
@@ -454,6 +463,7 @@ function defend(game,p,e,damage,move,from=e){
   }
   if(p.safe>game.w.time)return
   if(move==='shove'&&!steady(p))p.stagger=now+.48
+  if(move==='crush'&&e.danger==='hammer'){p.stagger=now+.9;p.stamina=0;p.guard=false}
   const n=Math.ceil((move==='shove'?6:damage)*(block?.4:1)*soak(p,e.beast?'bite':damageKind(move))*(guarded(p,'pain')?.85:1))
   const wound=reaction(p,from,at,n,move,now,move==='shot')
   interrupt(game,p,wound)
@@ -474,6 +484,32 @@ export function place(game,c,i){
     const a=i*2.1+j*2.4,r=1.35+j*.12
     const q=ground(game,c.x+r*cos(a),c.z+r*sin(a))
     if(q&&game.w.enemies.every(e=>distance(q,e)>.96)&&crew(game).every(p=>distance(q,p)>1.45))return q
+  }
+}
+function roadsAtNight(game,players){
+  const {w}=game
+  for(const c of nightWatch){
+    const near=players.find(p=>!p.deck&&distance(c,p)<112)
+    const e=w.enemies.find(o=>o.group===c.id)
+    const state=w.encounters[c.id]??={}
+    if(!near||!afterDark(w.time)&&(!e||players.every(p=>distance(p,e)>65))){
+      if(e)w.enemies.splice(w.enemies.indexOf(e),1)
+      continue
+    }
+    if(!e&&!(state.back>w.time)&&distance(near,c)>55&&players.every(p=>distance(p,c)>55)){
+      const q=place(game,c,0)
+      if(!q)continue
+      const man={...q,wild:true,id:++w.serial,group:c.id,index:0,name:c.name,walk:0,wind:0,beat:0,next:w.time+1,angle:0}
+      armCaptain(man,c.role);w.enemies.push(man)
+    }
+    if(e&&e.hp>0){
+      e.sore=w.time+2
+      fight(game,e,c,players)
+      if(!e.target&&!(e.stun>w.time)){
+        const f=Math.sin(w.time*.2)
+        approach(game,e,{x:c.x+c.dx*f,z:c.z+c.dz*f},2)
+      }
+    }
   }
 }
 function encountersTick(game,players){
@@ -554,6 +590,9 @@ export function approach(game,e,dest,speed,turn=true){
 // React to a visible habit only between attacks. A parry or dodge during
 // the wind-up cannot change the move that was already shown.
 function readGuard(e,p,d,now){
+  if(e.danger==='hammer')return e.beat%3===2?'shove':'crush'
+  if(e.danger==='axe')return p.guard||e.beat%2?'shove':'cut'
+  if(e.danger==='blade')return e.move==='return'||e.move==='shot'?'thrust':'pair'
   if(e.command==='gate')return d>2.1?'thrust':e.beat%3===1?'crush':'shove'
   if(e.command==='keep')return e.move==='shot'||d>2?'thrust':e.beat%2?'feint':'pair'
   const base=choice(e)
@@ -569,10 +608,10 @@ function planAttack(game,e,p,d,clear){
   if(!p.guard)e.guarded=null
   else e.guarded??=game.w.time
   const now=game.w.time,archer=e.kind==='archer',bow=archer&&d>3.75
-  const shot=e.gun&&d>4&&d<18&&!(e.gunReady>now)
+  const shot=e.gun&&d>4&&d<(e.danger==='marksman'?28:18)&&!(e.gunReady>now)
   const second=e.follow>now&&d<2.28
   const move=shot?'shot':bow?'arrow':second?e.second:readGuard(e,p,d,now)
-  const reach=shot?18:archer&&!bow?1.78:fighters[e.kind].reach
+  const reach=shot?e.danger==='marksman'?28:18:archer&&!bow?1.78:fighters[e.kind].reach
   // Yield the next opening to a different attacker. A blocked or
   // stranded ally can only hold the turn for six simulation steps.
   const rhythm=stance(game,p)
@@ -584,6 +623,7 @@ function planAttack(game,e,p,d,clear){
     e.follow=0
     if(!second&&!shot&&!bow&&move!==choice(e))e.adapt=now+4.5
     windUp(e,move,now)
+    if(e.danger==='hammer'&&move==='crush'){e.duration+=.24;e.wind+=.24}
     if(second)e.beat--
     aimAt(e,p)
     return null
@@ -608,12 +648,15 @@ function release(game,e,p,stats){
   const rhythm=stance(game,p)
   rhythm.previous=e.id
   e.wind=0;e.next=now+blows[e.move][1]*(e.kind==='duelist'?.76:e.kind==='mauler'?1.22:1);e.swung=now
+  if(e.danger==='hammer'&&e.move==='crush'){e.open=now+1.45;e.next=now+2.35}
+  if(e.danger==='blade'&&e.move==='thrust'){e.next=now+1.75;e.open=now+.94}
   if(e.move==='shot'){
+    if(e.danger==='marksman'){e.shift=now+1.55;e.open=now+1.25}
     if(e.limp>now)e.aimX+=sin(e.id*17+e.beat)*.68
     e.gunReady=now+guns[e.gun].rest
     emit(game,'report',{id:e.id,at:point(e,1.46),gun:e.gun,yaw:-e.angle,pitch:0})
     rhythm.pause=now+.55
-    if(distance(e,p)<guns[e.gun].range&&distance(p,{x:e.aimX,z:e.aimZ})<(e.limp>now?.28:.74)&&visible(game,e,p))defend(game,p,e,22,'shot')
+    if(distance(e,p)<guns[e.gun].range&&distance(p,{x:e.aimX,z:e.aimZ})<(e.limp>now?.28:.74)&&visible(game,e,p))defend(game,p,e,e.danger==='marksman'?46:22,'shot')
     return
   }
   rhythm.pause=now+(e.move==='arrow'?.5:breath(p))
@@ -633,9 +676,10 @@ function release(game,e,p,stats){
     emit(game,'miss',{enemy:e.id,at:point(e,1.35)})
     return
   }
-  defend(game,p,e,knife?8:stats.damage+(crush?10:0),e.move)
-  if(e.command==='gate'&&e.move==='shove'&&e.target===p.id&&!(now<e.open)){
-    e.follow=now+1.42;e.second='crush';e.next=now+.42
+  const damage=e.danger==='hammer'?56:e.danger==='axe'?37:e.danger==='blade'?34:knife?8:stats.damage+(crush?10:0)
+  defend(game,p,e,damage,e.move)
+  if((e.command==='gate'||e.danger==='axe')&&e.move==='shove'&&e.target===p.id&&!(now<e.open)){
+    e.follow=now+1.42;e.second=e.danger==='axe'?'cut':'crush';e.next=now+.42
   }
   // A cutthroat follows a successful cut with the off hand at close
   // quarters. Parrying, dodging or backing off breaks the sequence.
@@ -683,13 +727,13 @@ export function fight(game,e,c,players){
   let best=p?distance(e,p)-2:Infinity
   for(const other of players){
     const d=distance(e,other)
-    if(e.post||other===p||d>=best||!allowed(other)||d>9.3)continue
+    if(e.post||other===p||d>=best||!allowed(other)||d>(e.danger==='marksman'?24:9.3))continue
     if(d>5&&dot(e,other,e.angle)<-.23)continue
     if(!visible(game,e,other))continue
     best=d;p=other
   }
   if(!p){
-    if(e.post||c.still)return
+    if(e.post||c.still||c.role)return
     if(distance(c,e)>7||players.some(o=>distance(c,o)<33))patrol(game,e,c)
     return
   }
@@ -704,6 +748,11 @@ export function fight(game,e,c,players){
   const d=distance(e,p),clear=visible(game,e,p)
   if(clear)e.alert=now+3
   e.angle=bearing(e,p)
+  if(e.shift>now&&d>2){
+    const side=e.beat%2?1:-1
+    move(game,e,cos(e.angle)*side*.35+sin(e.angle)*.16,-sin(e.angle)*side*.35+cos(e.angle)*.16)
+    return
+  }
   const action=planAttack(game,e,p,d,clear)
   if(!action)return
   const {reach,occupied,ranged}=action
@@ -775,6 +824,7 @@ export function tickCombat(game){
     tickHunt(game,players,{stance,visible,defend})
   }
   encountersTick(game,players)
+  roadsAtNight(game,players)
   outlawTick(game,players,outlawOps)
   for(const e of w.enemies){
     if(e.hp<=0||e.contact)continue

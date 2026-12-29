@@ -36,7 +36,7 @@ function rewind(frames,id,time,e){
 }
 const parts=['arm','arm','leg','leg']
 function shape(row,e){
- const beast=e.beast&&quarry[e.kind],s=beast?e.scale||1:1
+ const beast=e.beast&&quarry[e.kind],s=beast?e.scale||1:e.danger?e.size||1:1
  const pts=[]
  for(let i=5;i<50;i+=3){
   if(!row.slice(i,i+3).every(Number.isInteger))return
@@ -44,14 +44,14 @@ function shape(row,e){
   if(hypot(x,z)>(beast?2.4:1.45)*s||y<-.65*s||y>(beast?3:2.25)*s)return
   pts.push({x:row[2]+x,y:row[3]+y,z:row[4]+z})
  }
- const [head,hips,chest]=pts,r=beast?beast.body[0]*s:.2
- if(!beast&&(gap(head,hips)>1.04||gap(head,chest)>.89||gap(hips,chest)>.62))return
- const out=[[head,head,beast?beast.head[2]*s:.158,'head'],[hips,chest,r,'chest']]
+ const [head,hips,chest]=pts,r=beast?beast.body[0]*s:.2*s
+ if(!beast&&(gap(head,hips)>1.04*s||gap(head,chest)>.89*s||gap(hips,chest)>.62*s))return
+ const out=[[head,head,beast?beast.head[2]*s:.158*s,'head'],[hips,chest,r,'chest']]
  const neck=beast?chest:{x:(pts[3].x+pts[6].x)/2,y:(pts[3].y+pts[6].y)/2,z:(pts[3].z+pts[6].z)/2}
  out.push([chest,neck,r,'chest'])
  for(let i=3;i<15;i+=3){
-  const part=beast?'leg':parts[i/3-1],w=beast?r*.34:i<9?.087:.112
-  if(!beast&&(gap(pts[i],pts[i+1])>.65||gap(pts[i+1],pts[i+2])>.68||gap(pts[i],i<9?neck:hips)>.49))return
+  const part=beast?'leg':parts[i/3-1],w=beast?r*.34:(i<9?.087:.112)*s
+  if(!beast&&(gap(pts[i],pts[i+1])>.65*s||gap(pts[i+1],pts[i+2])>.68*s||gap(pts[i],i<9?neck:hips)>.49*s))return
   out.push([pts[i],pts[i+1],w,part],[pts[i+1],pts[i+2],w*.84,part])
  }
  return out
