@@ -627,7 +627,7 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
   }
   if(pad.hit(4)&&!battery(deck.job))glass?g.scope.zoom(-1):press('KeyQ')
   if(pad.hit(5)&&!battery(deck.job))glass?g.scope.zoom(1):handle('fire/right')
-  if(pad.hit(8))press('KeyJ')
+  if(pad.hit('book')){g.aside(()=>{g.navPaused=true;g.inventory.open()});return {}}
   if(pad.hit(11))glass?g.scope.set(false):press('KeyT')
   if(pad.tap(3))strike('KeyY')
   if(pad.hit(9)){if(glass)g.scope.set(false);else{press('Escape');return {}}}

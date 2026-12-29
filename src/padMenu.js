@@ -39,9 +39,9 @@ function toward(list,from,dx,dy){
 }
 // The main button, unless getting to it would scroll the page out from under you.
 const showing=(root,o)=>{const p=o.el.closest('.panel');return !p||o.r.bottom<=p.getBoundingClientRect().bottom+2}
-const first=(root,list)=>(root.id==='planner'&&list.find(o=>o.el.matches('.card.active,.jh-parts [aria-pressed=true]')))||list.find(o=>o.el.matches('[autofocus],.action,.lb-card .row button')&&showing(root,o))||list.find(o=>!o.el.matches('.close,[aria-label="Close"]'))||list[0]
+const first=(root,list)=>list.find(o=>o.el.matches('[data-grid=pack] [data-cell]:not(.iv-empty)'))||list.find(o=>o.el.matches('[data-grid=pack] [data-cell],.q-row[aria-pressed=true],.lr-sel'))||(root.id==='planner'&&list.find(o=>o.el.matches('.card.active,.jh-parts [aria-pressed=true]')))||list.find(o=>o.el.matches('[autofocus],.action,.lb-card .row button')&&showing(root,o))||list.find(o=>!o.el.matches('.close,[aria-label="Close"]'))||list[0]
 const tabs=root=>{
- const strip=document.getElementById('ledger');if(strip&&!strip.hidden)return [...strip.querySelectorAll('button')].filter(seen)
+ const strip=document.getElementById('ledger');if(strip&&!strip.hidden)return [...strip.querySelectorAll('[data-leaf]')].filter(seen)
  for(const n of root.querySelectorAll('[role=tablist],.tabs,nav:not(#menu)')){const l=[...n.querySelectorAll('button')].filter(seen);if(l.length>1)return l}
  return null
 }
@@ -72,8 +72,19 @@ export function driveMenu(root,dt,{back,skip={}}={}){
  if(!dot.parentNode)document.body.append(dot)
  if(keysUp)root=keysUp.box
  const time=performance.now()
- let list=all(root);if(!list.length&&!root.querySelector('canvas')){if(pad.hit('menu')||pad.hit(1))back?.();return}
  const chart=root.querySelector('#lb-map,#nv-map')
+ const strip=root.id==='dialog'&&document.querySelector('#ledger:not([hidden])')
+ // hit consumes the edge. Route it before either map focus mode or a text field
+ // gets a chance to claim it. An open collection has its own bumper choices.
+ if(strip&&!chart?.drawer){
+  const dir=Number(pad.hit(5))-Number(pad.hit(4))
+  if(dir){
+   const l=[...strip.querySelectorAll('[data-leaf]')]
+   leaveMenu();going='';l[(current(l)+dir+l.length)%l.length]?.click();pad.rumble(0,.2,40);return
+  }
+  if(pad.hit('book')){leaveMenu();return strip.querySelector('[data-exit]')?.click()}
+ }
+ let list=all(root);if(!list.length&&!root.querySelector('canvas')){if(pad.hit('menu')||pad.hit(1))back?.();return}
  let at=list.find(o=>o.el===document.activeElement)
  if(chart?.chartPan){
   const dpad=[12,13,14,15].some(i=>pad.hit(i)),was=chart.buttons
@@ -87,10 +98,11 @@ export function driveMenu(root,dt,{back,skip={}}={}){
    if(at){at.el.classList.remove('pad-at');at.el.blur()}
    if(pad.hit(0))chart.chartPress()
    if(pad.hit(1)||pad.hit(9))back?.()
-   if(!pad.hit(4)&&!pad.hit(5))return
+   return
   }
  }
  if(page!==root){page=root;free=false;dot.hidden=true;last=root.id==='pad-keys'?null:last;at=null}
+ if(at&&!at.el.classList.contains('pad-at')&&pad.on)focus(at)
  if(!at&&pad.on&&list.length){
   // The page was drawn again underneath. Stay where we were.
   const again=last&&list.find(o=>name(o.el)===last.name)
@@ -131,8 +143,8 @@ export function driveMenu(root,dt,{back,skip={}}={}){
   if(pad.hit(3))return keysUp.type(' ')
   if(pad.hit(9)||pad.hit(1))return keysUp.type('done')
  }
- const l=chart?.drawer?null:tabs(root),turn=l?(pad.hit(5)?1:0)-(pad.hit(4)?1:0):0
- pages=!!l;looking=!!canvas&&!skip.look&&!chart
+ const l=chart?.drawer||strip?null:tabs(root),turn=l?(pad.hit(5)?1:0)-(pad.hit(4)?1:0):0
+ pages=!!l||!!strip;looking=!!canvas&&!skip.look&&!chart
  if(turn){const t=l[(current(l)+turn+l.length)%l.length];focus(t);t.click();if(root.id==='planner')last=null;pad.rumble(0,.2,40)}
  if(free&&grip&&!pad.down(0)){send(grip,'pointerup',cursor.x,cursor.y);send(grip,'mouseup',cursor.x,cursor.y);send(grip,'click',cursor.x,cursor.y);grip=null}
  if(pad.hit(0)){

@@ -3,7 +3,7 @@ import {pad,cap} from './pad.js'
 // Everything that can be read or looked through, on one strip along the top.
 // The menu that stops the game is another thing, and a short one.
 export function makeLedger(g,h){
- const bar=document.createElement('nav');bar.id='ledger';bar.hidden=true;document.body.append(bar)
+ const bar=document.createElement('nav');bar.id='ledger';bar.setAttribute('aria-label','Game pages');bar.hidden=true;document.body.append(bar)
  let list=[],now='',sign='',last='quests'
  const all={
   map:['Map',()=>h.map()],quests:['Quests',()=>g.quests.open()],gear:['Inventory',()=>h.pack()],crafting:['Crafting',()=>h.journal('Crafting')],skills:['Skills',()=>h.journal('Skills')],
@@ -22,16 +22,16 @@ export function makeLedger(g,h){
  function update(){
   now=leaf();const s=now+'|'+(now?where().join():'')+pad.on
   if(s===sign)return
-  sign=s;bar.hidden=!now;document.body.classList.toggle('ledger-on',!!now)
+  sign=s;bar.hidden=!now;document.body.dataset.leaf=now;document.body.classList.toggle('ledger-on',!!now)
   if(!now)return
   // M is for the map. The journal opens where it was left, and never on the map.
   if(now!=='map')last=now
   list=where()
   const k=(p,t)=>'<span class="turn">'+(pad.on?cap(p):'<kbd>'+t+'</kbd>')+'</span>'
-  bar.innerHTML=k('LB','Q')+list.map(id=>`<button data-leaf="${id}" class="${id===now?'active':''}">${all[id][0]}</button>`).join('')+k('RB','E')
+  bar.innerHTML=k('LB','Q')+list.map(id=>`<button data-leaf="${id}" aria-current="${id===now?'page':'false'}" class="${id===now?'active':''}">${all[id][0]}</button>`).join('')+k('RB','E')+`<button data-exit aria-label="Close" title="Close">${pad.on?cap('B'):'×'}</button>`
  }
  const go=id=>{all[id][1]();g.sound.play('page',.6);update()}
- bar.addEventListener('click',e=>{const b=e.target.closest('[data-leaf]');if(b)go(b.dataset.leaf)})
+ bar.addEventListener('click',e=>{if(e.target.closest('[data-exit]'))return h.resume();const b=e.target.closest('[data-leaf]');if(b)go(b.dataset.leaf)})
  const turn=way=>{if(!now||list.length<2)return false;go(list[(list.indexOf(now)+way+list.length)%list.length]);return true}
  const letters={KeyM:'map',KeyJ:'map',KeyL:'quests',KeyI:'gear',KeyC:'crafting',KeyG:'realm'}
  return {update,turn,get on(){return !!now},open(id=last){go(where().includes(id)?id:'map')},

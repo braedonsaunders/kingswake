@@ -142,7 +142,7 @@ export function makeSoar(g,h){
   const here=port?.port.name||places.filter(q=>hypot(q.x-body.x,q.z-body.z)<q.r).sort((a,b)=>a.r-b.r)[0]?.name||'Near '+near.name
   const html=`<b>${here}</b><i>${ll.lat.toFixed(4)}° N &nbsp; ${(-ll.lon).toFixed(4)}° W</i><br><i>${above<950?round(above)+' m':(above/1000).toFixed(2)+' km'} up</i><i>${v0<1?'still':v0<300?round(v0*3.6)+' km/h':(v0/1000).toFixed(1)+' km/s'}</i><i>speed ×${quick<1?quick.toFixed(2):quick.toFixed(1)}</i>${g.p.god?'<i>God mode</i>':''}`
   if(at.kw!==html)at.innerHTML=at.kw=html
-  const line=(pad.on?[['LS','Fly'],['RS','Look'],['RT LT','Up, down'],['LB RB','Slower, faster'],['View','Chart'],['B X','Set down here'],['Menu','More']]:[['W A S D','Fly where you look'],['Space C','Up, down'],['Shift','Fast'],['Wheel','Speed'],['M','Chart, go anywhere'],['L','Names'],['Enter','Set down here'],['F4','Back to where I was'],['F2','Hide all this']])
+  const line=(pad.on?[['LS','Fly'],['RS','Look'],['RT LT','Up, down'],['LB RB','Slower, faster'],['View','Inventory'],['Left','Chart'],['B X','Set down here'],['Menu','More']]:[['W A S D','Fly where you look'],['Space C','Up, down'],['Shift','Fast'],['Wheel','Speed'],['M','Chart, go anywhere'],['L','Names'],['Enter','Set down here'],['F4','Back to where I was'],['F2','Hide all this']])
    .map(([k,t])=>'<span>'+(pad.on?k.split(' ').map(cap).join(''):k.length>7||!k.includes(' ')?'<kbd>'+k+'</kbd>':k.split(' ').map(k=>'<kbd>'+k+'</kbd>').join(''))+' '+t+'</span>').join('')
   if(keys.kw!==line)keys.innerHTML=keys.kw=line
  }
@@ -152,7 +152,7 @@ export function makeSoar(g,h){
   if(R.d)turn(R.x*dt*2.6*quickly,-R.y*dt*1.9*quickly)
   Object.assign(out,{fwd:-L.y,right:L.x,run:pad.down('run'),jump:pad.value(7)>.2,dive:pad.value(6)>.2})
   const s=(pad.down(5)?1:0)-(pad.down(4)?1:0);if(s)quick=clamp(quick*exp(s*dt*1.6),.08,12)
-  if(pad.hit(1)||pad.hit(2))land();if(pad.hit(8)||pad.hit('map'))h.book();if(pad.hit(3))names=!names;if(pad.hit(9))menu()
+  if(pad.hit(1)||pad.hit(2))land();if(pad.hit('book'))return g.inventory.open();if(pad.hit('map'))h.book();if(pad.hit(3))names=!names;if(pad.hit(9))menu()
  }
  return {start,stop,land,go,step,press,trigger,wheel,draw,hands,leave,get on(){return on},get body(){return body}}
 }

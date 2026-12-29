@@ -72,6 +72,7 @@ export function makePad(g,h){
   if(L.d<.2)running=false
   Object.assign(out,{fwd:-L.y,right:L.x,run:running,jump:pad.down('jump'),guard:!glass&&(armed||spade)&&pad.down('guard'),dive:swim&&(pad.down('dodge')||pad.down('attack'))})
   out.attack=!swim&&(tool==='bow'||isGun(tool)||isThrown(tool)?pad.hit('attack'):pad.down('attack'))
+  if(pad.hit('book')){g.scope.set(false);return h.press('KeyI')}
   if(g.walker?.ride){
    out.attack=out.guard=false
    if(pad.hit('wheel'))g.transport.service()
@@ -92,7 +93,6 @@ export function makePad(g,h){
   if(pad.hit('interact'))h.press('KeyE')
   if(!swim&&!glass&&pad.held('prev')>195){pad.take('prev');g.quick.open('pad');return}
   for(const [k,d]of [['prev',-1],['next',1]])if(k==='prev'&&!glass?pad.tap(k,195):pad.hit(k))glass?g.scope.zoom(d):swim||h.cycle(d)
-  if(pad.hit('book'))h.press(p.justice?.level&&p.justice.pursuit?'KeyY':'KeyJ')
   if(pad.hit('menu'))glass?g.scope.set(false):h.press('Escape')
   if(pad.hit('food'))h.press(spade?'KeyR':'KeyQ')
   if(pad.hit('map'))h.press(p.justice?.level?'KeyP':spade?'BracketLeft':'KeyM')
@@ -192,6 +192,15 @@ export function makePad(g,h){
   if(panel&&pad.hit(8)){panel=false;leaveMenu();return}
   const root=g.mode==='menu'?$('front'):g.mode==='survey'?$('planner'):g.mode==='nav'?$('navy'):g.cards.shown?$('ct-end')||g.cards.root:$('dialog')
   if(!root)return
+  if(root.querySelector('.iv')&&!menuHas().keys&&pad.hit(2)){
+   const at=document.activeElement
+   if(at.closest('.iv-do'))root.querySelector('.iv-cell.on')?.focus()
+   else{
+    if(at.matches('.iv-cell:not(.on)'))at.click()
+    root.querySelector('.iv-do .iv-act:enabled,.iv-do button:enabled')?.focus()
+   }
+   return
+  }
   if(root.querySelector('.loot-all')&&pad.hit(3))return root.querySelector('.loot-all').click()
   driveMenu(root,dt,{skip:{look:deck==='yard'},back:g.mode==='survey'?()=>{panel=false}:g.mode==='nav'?()=>strike('Escape'):g.cards.shown?()=>g.cards.key('Escape'):()=>h.press('Escape')})
  }
@@ -206,8 +215,8 @@ export function makePad(g,h){
    a=hint(glass?[['LB RB','Zoom'],[name('interact'),'Pin it'],['B','Lower the glass']]:[
     t==='bow'&&[name('scope'),'Arrows'],isThrown(t)&&[name('attack'),'Use'],isGun(t)&&[name('attack'),'Load / fire'],bayonet(g.p)&&[name('scope'),'Thrust'],melee(t)&&[name('scope'),'Heavy'],
     (t==='bow'||isGun(t))&&[name('guard'),'Aim'],t==='bow'&&[name('attack'),'Shoot'],melee(t)&&[name('guard'),'Guard'],melee(t)&&[name('attack'),'Strike'],g.walker&&!g.walker.row&&[name('dodge'),g.walker.posture?'Stand':'Dodge / hold to crouch'],
-    ...(t==='shovel'?[[name('attack'),'Dig'],[name('guard'),'Fill'],[name('food'),'Shape'],['Left Right','Size']]:[!melee(t)&&t!=='bow'&&!bayonet(g.p)&&[name('scope'),'Spyglass'],[name('map'),'Map'],[name('survey'),'Build'],[name('pack'),'Gear']]),
-    [name('prev'),'Hold for gear'],[name('book'),'Lake Book'],['Wheel','More']])
+    ...(t==='shovel'?[[name('attack'),'Dig'],[name('guard'),'Fill'],[name('food'),'Shape'],['Left Right','Size']]:[!melee(t)&&t!=='bow'&&!bayonet(g.p)&&[name('scope'),'Spyglass'],[name('map'),'Map'],[name('survey'),'Build'],[name('pack'),'Inventory']]),
+    [name('prev'),'Hold for gear'],[name('book'),'Inventory'],['Wheel','More']])
   }else if(at==='survey'&&!g.survey.first){
    const part=g.survey.house&&!g.survey.house.base
    a=hint([['A','Place'],['R3','On foot'],['X','Turn'],['Y',part?'Cutaway':'Trestles'],(g.survey.trestle||g.survey.house?.kind==='block')&&['Up Down','Height'],['LB RB','Category'],['Left Right','Plan'],['LT RT','Zoom'],['View','Plans'],['B','Done']])
@@ -216,7 +225,8 @@ export function makePad(g,h){
   else if(at==='workshop'&&g.workshop.state()?.ghost)b=hint([['Pad','Move'],['X','Turn'],['A','Place'],['B','Cancel']])
   else if(at==='menu'&&g.mode==='nav'&&g.deck?.()==='board')b=g.p.ship?.board?.how!=='marines'?hint([['A','Over the rail'],['X','Marines'],['B','Cut loose']]):hint([['X','Volley'],['Y','Shields'],['B','Rush'],['A','Go over yourself']])
   else if(at==='menu'&&document.querySelector('#lb-map,#nv-map'))b=''
-  else if((at==='menu'||at==='workshop')&&g.mode!=='loading'){const m=menuHas();b=m.keys?'':hint([['A','Choose'],g.mode!=='menu'&&['B','Back'],m.tabs&&['LB RB','Pages'],m.cursor&&['RS','Point'],m.cursor&&['LT RT','Zoom']])}
+  else if(at==='menu'&&document.querySelector('#dialog:not([hidden]) .iv-grid')&&!menuHas().keys)b=hint([['Pad','Move'],['A','Select / place'],['X','Actions'],document.querySelector('.loot-all')&&['Y','Take all']])
+  else if((at==='menu'||at==='workshop')&&g.mode!=='loading'){const m=menuHas();b=m.keys?'':hint([['A','Choose'],g.mode!=='menu'&&!document.body.classList.contains('ledger-on')&&['B','Back'],m.tabs&&!document.body.classList.contains('ledger-on')&&['LB RB','Pages'],m.cursor&&['RS','Point'],m.cursor&&['LT RT','Zoom']])}
   if(a!==shown){shown=a;line.innerHTML=a}
   if(b!==told){told=b;help.innerHTML=b;help.hidden=!b}
  }

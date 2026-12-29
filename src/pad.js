@@ -2,7 +2,7 @@
 // a button goes down, and every prompt on the screen changes to suit.
 const {min,max,abs,hypot}=Math
 export const layout={jump:0,dodge:1,interact:2,wheel:3,prev:4,next:5,guard:6,attack:7,book:8,menu:9,run:10,scope:11,food:12,survey:13,map:14,pack:15}
-export const actions={jump:'Jump',dodge:'Dodge',interact:'Use, talk',wheel:'Wheel  ·  tap for hands',prev:'Previous tool',next:'Next tool',guard:'Aim, guard, look closer',attack:'Strike, shoot, work',book:'Lake Book',menu:'Pause',run:'Run',scope:'Spyglass',food:'Eat',survey:'Build',map:'Map',pack:'Gear'}
+export const actions={jump:'Jump',dodge:'Dodge',interact:'Use, talk',wheel:'Wheel  ·  tap for hands',prev:'Previous tool',next:'Next tool',guard:'Aim, guard, look closer',attack:'Strike, shoot, work',book:'Inventory',menu:'Pause',run:'Run',scope:'Spyglass',food:'Eat',survey:'Build',map:'Map',pack:'Gear'}
 export const stickName=n=>n==='L3'?'LS':n==='R3'?'RS':n
 export const buttonNames=['A','B','X','Y','LB','RB','LT','RT','View','Menu','L3','R3','Up','Down','Left','Right']
 let settings={},now=0,index=-1,device=null,moved=0,travel=0,travelAt=0

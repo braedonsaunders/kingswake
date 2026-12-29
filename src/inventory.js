@@ -380,7 +380,7 @@ ${grid('pack',5)}${c?.at==='chest'?strip('mine',gearOf(g.p),'Your weapons and ar
    else{find=e.target.value.trim().toLowerCase();for(const el of root.querySelectorAll('.iv-cell[data-cell]:not(.iv-empty)')){const c=parse(el);el.classList.toggle('dim',!!find&&!nameOf(side(c.at).lay[c.i][0]).toLowerCase().includes(find))}}
   })
   // A slider that keeps the keys to itself would swallow the next F.
-  root.addEventListener('change',e=>{if(e.target.type==='range')e.target.blur()})
+  root.addEventListener('change',e=>{if(e.target.type==='range'&&!pad.on)e.target.blur()})
   paint()
  }
  addEventListener('pointermove',drag);addEventListener('pointerup',finish);addEventListener('pointercancel',finish)

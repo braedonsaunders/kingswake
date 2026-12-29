@@ -43,7 +43,8 @@ try{
  await push('R',1,0,500);const turned=(await state()).travel;console.log('turned',(turned.yaw-after.yaw).toFixed(2));assert.ok(turned.yaw-after.yaw>.6)
  await push('R',0,-.7,300);await push('R',0,.7,300)
  await press('LB');console.log('tool',(await state()).player?.tool);await snap('tool')
- await press('View');await until(s=>s.page==='lakebook');await wait(900);await snap('book')
+ await press('View');await until(s=>s.page==='pack');await press('B');await until(s=>s.mode==='play')
+ await press('Left');await until(s=>s.page==='lakebook');await wait(900);await snap('book')
  for(let i=0;i<5;i++){await press('RB');await wait(450);await snap('book-'+i)}
  await press('B');await until(s=>s.mode==='play')
  await press('Menu');await until(s=>s.mode==='dialog');await wait(300);await snap('pause');await press('B');await until(s=>s.mode==='play')

@@ -431,7 +431,7 @@ function pause(){
 }
 // The same pages for somebody with a controller in their hands.
 const thumbs=[
- ['On foot','Left stick walks and the right looks. Press the left stick in to run. A jumps. X talks, opens and picks up. LB and RB change what you are holding. Tap Y to free your hands. Hold Y for the wheel, which has your ship, your quests, fishing, the workshop and the journal.'],
+ ['On foot','View opens Inventory. D-pad left opens the map. LB and RB switch pages. Left stick walks and the right looks. Press the left stick in to run. A jumps. X talks, opens and picks up. LB and RB change what you are holding. Tap Y to free your hands. Hold Y for the wheel, which has your ship, your quests, fishing, the workshop and the journal.'],
  ['Gather','Face a pine or rock and hold RT with the axe or pick. Split fallen trunks with the axe. Eat with the D-pad. The journal on the wheel has crafting and skills.'],
  ['Build','D-pad down opens the builder on foot. Press RS for aerial view. Left stick moves the view and the right stick moves the mark. A places, X turns, LB and RB change category, D-pad left and right change plan, the triggers zoom. For a cliff cabin press Y for trestles, then D-pad up and down for the height. View jumps to the panel. The arrow marks the door.'],
  ['Build on foot','Press the right stick to switch views. Hold Y and lean a stick for house pieces. View opens all plans. A jumps, LT slows your hand, RT places. Press the left stick to pin the preview. Use X to turn or move to the next edge. Nudge a pinned foundation with the D-pad. For panels, D-pad left changes material, right switches storeys, and down copies the piece. In either view, press D-pad up to remove a blueprint. Hold it to remove a building or panel. B finishes.'],
@@ -554,18 +554,26 @@ function shoreLedger(){
  }
  const own=[...(v.holds||[])].sort((a,b)=>distance(a,walker)-distance(b,walker)).map(h=>[h,list.filter(b=>at(b)===h)]).filter(([,rows])=>rows.length)
  const loose=new Map();for(const b of list)if(!at(b)){const k=ocean.chart.nearest(b.x,b.z).name;loose.set(k,[...(loose.get(k)||[]),b])}
- const overview=`<div class="card"><strong>Lake outposts</strong><p class="desc">${jobs.filter(b=>b.done).length} complete · ${many(g.earth.length,'earthwork')}</p><span class="hint">${many(1+Math.min(4,halls),'crew')} at work · Build a hall to settle another crew</span></div>`
+ if(!jobs.length)return `<section class="jl-empty"><img src="/art/plans/camp.webp" alt=""><div><h3>Found your first outpost</h3><p>Choose a place on shore. Open the builder, select a camp and place the fire to start your town.</p>${btn('Find a site on the map','site-map','small')}</div></section>`
+ const overview=`<div class="card jl-summary"><strong>Lake outposts</strong><p class="desc">${jobs.filter(b=>b.done).length} complete · ${many(g.earth.length,'earthwork')}</p><span class="hint">${many(1+Math.min(4,halls),'crew')} at work · Build a hall to settle another crew</span></div>`
  return overview+own.map(([h,rows])=>group(h.name,`${many(rows.length,'building')} · ${far(h)}`,rows,h.id)).join('')+[...loose].map(([name,rows])=>group('Near '+name,many(rows.length,'building'),rows)).join('')
 }
 function journal(which=tab){
  menuPage='journal';tab=which
  const {p,w}=g
- const list=which==='Crafting'?Object.entries(crafts).map(([k,c])=>{
-  const done=p.gear[k==='order'?'steel':k]
-  return `<button class="card" data-do="craft-${k}" ${done?'disabled':''}><strong>${c.name} ${done?'✓':''}</strong><span class="desc">${c.desc}</span>${stock(c.cost,suppliesAt(g.w,g.p),true)}</button>`
- }).join(''):which==='Skills'?Object.entries(talents).map(([k,[name,desc,s,r]])=>`<button class="card" data-do="talent-${k}" ${p.perks[k]?'disabled':''}><strong>${name} ${p.perks[k]?'✓':''}</strong><div class="hint">${s.toUpperCase()}   ${p.skills[s]} / ${r}</div><span class="desc">${desc}</span></button>`).join(''):
- which==='Bounties'?warrants():shoreLedger()
- modal(which==='Settlement'?'Outposts':which,`${stock(suppliesAt(g.w,g.p))}<div class="grid">${list}</div><div class="hint">${which==='Bounties'?'Walk to the chest after clearing the camp. The crew shares everything it brings home.':which==='Skills'?'Practice each skill to unlock its perk. Select a perk to learn it.':which==='Crafting'?'Tools and armour, made once and yours to keep. Materials come from what you carry and the town store. A workshop (O) makes the same gear from worked iron, plus dressings, stews, lantern oil and sharper edges.':'Your crew spends materials one piece at a time. Plans can wait for supplies.'}</div>`,'Lake Nipissing',true)
+ const carried=suppliesAt(w,p),skill=which==='Skills',make=which==='Crafting',outpost=which==='Settlement'
+ const list=make?Object.entries(crafts).map(([k,c])=>{
+  const done=p.gear[k==='order'?'steel':k],image={order:'steel',meal:'food',glass:'lantern'}[k]||k
+  const art=k==='skiff'?icon('compass'):k==='glass'?icon('lantern'):`<img alt="" src="/art/gear/${image}.webp">`
+  return `<button class="card jl-craft" data-do="craft-${k}" ${done?'disabled':''}><i>${art}</i><div><strong>${c.name}</strong><span class="desc">${c.desc}</span>${done?'<small>Owned</small>':stock(c.cost,carried,true)}</div></button>`
+ }).join(''):skill?Object.entries(talents).map(([k,[name,desc,s,r]])=>{
+  const done=p.perks[k],level=p.skills[s],art={logger:'axe',mason:'pick',guard:'sword',sailor:'compass',artisan:'hammer'}[k]
+  return `<button class="card jl-skill" data-do="talent-${k}" ${done?'disabled':''}>${icon(art)}<div><small>${s}</small><strong>${name}</strong></div><span class="desc">${desc}</span><div class="jl-progress"><small>${done?'Learned':level>=r?'Ready to learn':'Level '+level+' / '+r}</small><i style="--rank:${Math.min(100,level*100/r)}%"></i></div></button>`
+ }).join(''):which==='Bounties'?warrants():shoreLedger()
+ const title=outpost?'Outposts':which
+ const hint=skill?'Practice a skill to unlock its perk. Select an unlocked perk to learn it.':make?'Use materials from your pack and nearby town stores. Visit a workshop for advanced recipes.':outpost?'Locate a building or change the order of construction.':'Track a camp, defeat the fighters and collect the reward from their chest.'
+ const summary=make?stock(carried):skill?Object.keys(talents).filter(k=>p.perks[k]).length+' / '+Object.keys(talents).length+' learned':outpost?many(w.province.builds.length,'building'):marches.filter(c=>!w.province.encounters?.[c.id]?.looted).length+' rewards remaining'
+ modal(title,`<section class="jl"><header><div><h2>${title}</h2><span>${hint}</span></div><aside>${summary}</aside></header><div class="grid">${list}</div></section>`,'',true)
  modalKey=registerKey()
 }
 const pack=()=>g.inventory.open()
@@ -776,6 +784,7 @@ function trigger(k){
  else if(k==='out')account.out()
  else if(k==='embark')embark()
  else if(k==='ship')toShip()
+ else if(k==='site-map')ledger.open('map')
  else if(k==='ledger')ledger.open()
  else if(k==='realm')ocean.realm()
  else if(k.startsWith('townbook-'))g.town.book(+k.slice(9))
@@ -988,7 +997,7 @@ function press(k){
  if(g.mode==='play'&&g.walker?.ride){
   if(k==='KeyE')return g.transport.stop()
   if(k==='KeyR')return g.transport.service()
-  if(k!=='KeyM'&&k!=='KeyF')return
+  if(k!=='KeyM'&&k!=='KeyI'&&k!=='KeyF')return
  }
  if(g.mode==='play'&&!g.p.down&&justiceKey(g,k,send))return
  if(detained()&&['KeyN','KeyB','KeyO','KeyE','KeyV','AltLeft'].includes(k))return
