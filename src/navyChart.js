@@ -1,3 +1,4 @@
+import {margin,surveyEnds} from './chartMargin.js'
 import {manifest} from '../shared/market.js'
 import {trace} from './resourceChart.js'
 import {aerodromes} from '../shared/floatplane.js'
@@ -342,6 +343,7 @@ export function mapTools(chart){
     c.strokeStyle=wide<3?'#d8c6a4':'#efbf83';c.lineWidth=wide<3?1:1.55;c.stroke()
    }
    c.restore()
+   margin(c,width,height,sx,sz,scale)
    if(mini)return
    if(scale>.24)for(const port of chart.ports)if(!port.own&&port.landX!=null&&sx(port.landX)>-260*scale&&sx(port.landX)<width+260*scale&&sz(port.landZ)>-260*scale&&sz(port.landZ)<height+260*scale)streets(c,district(chart.source||chart,port),sx,sz,scale)
    const shade=c.createRadialGradient(width*.47,height*.5,20,width*.5,height*.5,width*.6)
@@ -663,7 +665,7 @@ export function mapTools(chart){
    map.x=(Math.max(...xs)+Math.min(...xs))/2;map.z=(Math.max(...zs)+Math.min(...zs))/2;map.zoom=clamp(.72*Math.min((maxX-minX)/w,(maxZ-minZ)/h),1,60)}
  }
  function pan(dx,dz){
-  map.x=clamp(map.x-dx/map.scale,minX,maxX);map.z=clamp(map.z-dz/map.scale,minZ,maxZ)
+  map.x=clamp(map.x-dx/map.scale,Math.min(minX,surveyEnds.west),maxX);map.z=clamp(map.z-dz/map.scale,minZ,Math.max(maxZ,surveyEnds.south))
  }
  function select(x,y){
   const p=point(map,x,y),port=nearest(p,chart.ports),pier=piers.find(q=>Math.hypot(q.landX-p.x,q.landZ-p.z)*map.scale<hand()||range(q,p)*map.scale<hand())

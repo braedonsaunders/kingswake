@@ -81,3 +81,13 @@ test('map names follow the delta, settlement and island, with only one McDonald 
  assert.ok(!atlas.water(village.x,village.z))
  assert.deepEqual(places.filter(p=>p.name.includes('McDonald')).map(p=>p.id),['littlemanitouisland'])
 })
+
+import {surveyEnds} from '../src/chartMargin.js'
+test('chart fades at the clipped survey edges before Canoe Passage',()=>{
+ let west=Infinity,south=-Infinity
+ for(const ring of atlas.coast)for(const [x,z] of ring){
+  west=Math.min(west,x);south=Math.max(south,z)
+ }
+ assert.deepEqual(surveyEnds,{west,south})
+ assert.ok(places.find(p=>p.id==='canoepassage').z>south)
+})
