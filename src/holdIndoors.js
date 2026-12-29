@@ -95,10 +95,15 @@ export function entrance(root,kind){
   const pin=hinge()[-s].clone()
   pin.position.set(s*plan.door/2,.03,plan.d/2+.055)
   pin.scale.set(plan.door/1.3,(plan.lintel-.1)/2.02,1)
+  pin.matrixAutoUpdate=false
   pins.push(pin);root.add(pin)
  }
+ let last=NaN
  return entry=>{
   const a=entry?angle*swing(entry.open,entry.motion):angle
-  pins[0].rotation.y=-a;pins[1].rotation.y=a
+  if(a===last)return
+  last=a
+  pins[0].rotation.y=-a;pins[0].updateMatrix();pins[0].updateMatrixWorld(true)
+  pins[1].rotation.y=a;pins[1].updateMatrix();pins[1].updateMatrixWorld(true)
  }
 }

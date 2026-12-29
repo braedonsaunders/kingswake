@@ -150,20 +150,24 @@ export function makeOutposts(scene,chart){
    if(b.fit&&fits.get(b.id)?.[0]!==b.fit)fits.set(b.id,[b.fit,JSON.stringify(b.fit)])
    const cut=b.fit&&fits.get(b.id)[1]
    if(!obj||obj.userData.done!==b.done||obj.userData.level!==(b.level||0)||obj.userData.stage!==!!b.stage||obj.userData.joinRev!==(b.joinRev||0)||obj.userData.fit!==cut||obj.userData.custom!==custom){
-    if(obj){field.remove(b.id,g.clock*1000);disposeBuild(obj)}
+    if(obj){obj.userData.doors?.removeFromParent();field.remove(b.id,g.clock*1000);disposeBuild(obj)}
     obj=structure(b,(x,z)=>chart.height(x,z))
-    if(b.done&&(b.kind==='cabin'||b.kind==='cottage'))obj.userData.entrance=entrance(obj,b.kind)
     if(b.goods&&b.done)obj.userData.lid=obj.getObjectByName('Chest lid')
     obj.userData.custom=custom
     obj.userData.joinRev=b.joinRev||0;obj.userData.fit=cut
     if(!b.done)obj.userData.grow=construction(obj,b)
     obj.userData.done=b.done;obj.userData.level=b.level||0;obj.userData.stage=!!b.stage
     obj.position.set(b.x,b.y,b.z);obj.rotation.y=b.r*Math.PI/2
-    // Batch all finished static structures into panelField cells, not only decks.
-    if(b.done&&!b.goods&&b.kind!=='cabin'&&b.kind!=='cottage')field.add(b.id,obj,g.clock*1000)
+    if(b.done&&(b.kind==='cabin'||b.kind==='cottage')){
+     const doors=new T.Group();doors.name='Entrance';doors.position.set(b.x,b.y,b.z);doors.rotation.y=b.r*Math.PI/2
+     doors.updateMatrix();doors.matrixAutoUpdate=false;doors.matrixWorldAutoUpdate=false;doors.updateMatrixWorld(true)
+     scene.add(doors);obj.userData.doors=doors;obj.userData.entrance=entrance(doors,b.kind)
+    }
+    // Batch all finished static structures (including cabins/cottages) into panelField cells.
+    if(b.done&&!b.goods)field.add(b.id,obj,g.clock*1000)
     else{
-     if(b.done&&!b.goods){obj.updateMatrix();obj.matrixAutoUpdate=false}
      scene.add(obj)
+     if(b.done){obj.updateMatrixWorld(true);obj.traverse(m=>{m.matrixAutoUpdate=false})}
     }
     entries.set(b.id,obj)
    }
@@ -175,10 +179,10 @@ export function makeOutposts(scene,chart){
     const dt=g.clock-(lid.userData.time??g.clock)
     lid.userData.time=g.clock
     const gap=target-lid.rotation.x
-    if(gap)lid.rotation.x=Math.abs(gap)<.002?target:target-gap*Math.exp(-12*dt)
+    if(gap){lid.rotation.x=Math.abs(gap)<.002?target:target-gap*Math.exp(-12*dt);lid.updateMatrix();lid.updateMatrixWorld(true)}
    }
   }
-  for(const [id,obj]of entries)if(!seen.has(id)){field.remove(id,g.clock*1000);disposeBuild(obj);entries.delete(id);fits.delete(id)}
+  for(const [id,obj]of entries)if(!seen.has(id)){obj.userData.doors?.removeFromParent();field.remove(id,g.clock*1000);disposeBuild(obj);entries.delete(id);fits.delete(id)}
   field.update(camera,g.clock*1000);above(g,camera.position)
  }
  return {update,inspect}
