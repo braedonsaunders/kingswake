@@ -223,3 +223,22 @@ test('nobody greets a stranger like an old friend',()=>{
   assert.ok(allowed(n,p,w,s,night),s.id+'.'+m.id+' opens with '+id)
  }
 })
+
+test('the bottle stays visible for a wader, swimmer or rower and is taken once, by hand',()=>{
+ for(const mode of [{y:.2},{swim:true,y:-.55},{row:'skiff',y:.1}]){
+  const {w,p,q,v,events}=party()
+  const at={x:-12000,z:-2000}
+  Object.assign(p.ship,at,{active:true,anchor:true})
+  p.travel={...at,...mode};q.travel={...at,...mode}
+  const o={id:'drifter',k:'bottle',...at,z:at.z-(mode.row?4:2),t:w.w.time-1}
+  v.drift=[o];w.w.time=Math.ceil(w.w.time)
+  tickDrift(w)
+  const take=who=>w.action(who,{type:'bottle',id:o.id})
+  q.travel.z+=12;take(q)
+  q.travel.z=at.z
+  assert.equal(v.drift.length,1)
+  take(p);take(q)
+  assert.equal(v.drift.length,0)
+  assert.deepEqual(events.filter(e=>e.type==='fished'||e.type==='map').map(e=>e.only),[p.id])
+ }
+})

@@ -1,3 +1,4 @@
+import {bottleAt} from '../shared/treasure.js'
 import {transport} from './transport.js'
 import {gesture,posture} from '../shared/posture.js'
 import {roomToRise} from '../shared/lakeside.js'
@@ -1025,6 +1026,7 @@ function press(k){
    if(plane?.vehicle)return plane.go()
    const site=g.diveFind()
    if(site)send('dive',{id:site.id})
+   else if(bottleAt(g.w.province.drift,g.walker))ocean.interact()
    else if(g.swimmer.depth<.6)ocean.haul()
    return
   }

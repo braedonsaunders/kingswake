@@ -55,3 +55,15 @@ export const strays=[
 export const adrift={
  bottle:{near:32,odds:5,name:'A bottle, with something in it'},crate:{near:32,odds:3,name:'Cargo, adrift'},stray:{near:30,odds:2.4,name:'Somebody sitting on a boat that is upside down'},lantern:{near:12,odds:5,night:true,name:'A paper lantern, still lit'}
 }
+
+// Select one reachable bottle. A skiff's bow is well ahead of its oarsman.
+export function bottleAt(list,q){
+ if(!list?.length||!q||q.aboard||q.deck||q.ride||q.gang||Math.abs(q.y)>2.1||q.depth>1.25)return
+ let near=q.row?4.6:2.65,found
+ for(const o of list){
+  if(o.k!=='bottle')continue
+  const d=Math.hypot(o.x-q.x,o.z-q.z)
+  if(d<near){found=o;near=d}
+ }
+ return found
+}

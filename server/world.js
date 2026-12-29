@@ -43,7 +43,7 @@ import {fallOff} from './curios.js'
 import {marbleAction} from './youngsters.js'
 import {joinManitou,tickManitou} from './manitou.js'
 import {initPlaces,joinPlaces,tickPlaces,siteAction,spotBeast,tell} from './places.js'
-import {tickDrift} from './drift.js'
+import {tickDrift,takeBottle} from './drift.js'
 import {initRaces,tickRaces} from './races.js'
 import {initArchery,tickArchery} from './archery.js'
 import {initThieves,tickThieves,thiefAction} from './cutpurse.js'
@@ -164,6 +164,7 @@ export class World{
   if(a.type==='doing')return doingAction(this,p,a)
   if(a.type==='sign')return signAction(this,p,a)
   if(a.type==='look'){const l=tidyLook(a);if(l)p.look=l;return}
+  if(a.type==='bottle')return takeBottle(this,p,a.id)
   if(a.type==='dive')return diveAction(this,p,a)
   if(a.type==='quest')return questAction(this,p,a)
   if(a.type==='site')return siteAction(this,p,a)

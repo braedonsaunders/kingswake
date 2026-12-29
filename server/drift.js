@@ -1,5 +1,5 @@
 import {give as credit,reward as award} from './goods.js'
-import {adrift,hoards,hoardIds,letters,wishes,strays} from '../shared/treasure.js'
+import {bottleAt,adrift,hoards,hoardIds,letters,wishes,strays} from '../shared/treasure.js'
 import {siteById,sites} from '../shared/sites.js'
 import {isNight} from '../shared/talk.js'
 import {townAt} from '../shared/lakeside.js'
@@ -45,11 +45,16 @@ export function tickDrift(world){
  const {w,atlas}=world,v=w.province,t=w.time
  const list=v.drift??=[],whole=floor(t)!==floor(t-.1)
  if(!whole&&!list.length)return
- if(whole)for(let i=list.length;i--;)if(list[i].t<t)list.splice(i,1)
+ if(whole)for(let i=list.length;i--;){
+  const o=list[i]
+  if(o.t>=t)continue
+  if(o.k==='bottle'&&[...world.active.values()].some(p=>p.travel&&Math.hypot(o.x-p.travel.x,o.z-p.travel.z)<18))continue
+  list.splice(i,1)
+ }
  for(const p of world.active.values()){
-  const s=p.ship,boat=s?.active&&!s.yard?s:null
-  // A bottle can be swum out to, or rowed to.
-  const q=p.travel;if(!boat&&q&&(q.swim||q.row)&&p.hp>0)for(const o of list.slice())if(o.k!=='stray'&&hypot(o.x-q.x,o.z-q.z)<(q.row?9:4.5))meet(world,p,o)
+  // A ship left at anchor cannot collect a swimmer's bottle.
+  const s=p.ship,q=p.travel,boat=!q&&s?.active&&!s.yard?s:null
+  if(q&&(q.swim||q.row)&&p.hp>0)for(const o of list.slice())if(o.k!=='stray'&&o.k!=='bottle'&&hypot(o.x-q.x,o.z-q.z)<(q.row?9:4.5))meet(world,p,o)
   if(!boat||p.hp<=0)continue
   for(const o of list.slice())if(hypot(o.x-boat.x,o.z-boat.z)<adrift[o.k].near+(boat.length||16)*.3)meet(world,p,o)
   if(!whole)continue
@@ -66,6 +71,12 @@ export function tickDrift(world){
   }
   s.driftAt=t+190+random()*170
  }
+}
+export function takeBottle(world,p,id){
+ if(p.hp<=0)return
+ const o=bottleAt(world.w.province.drift,p.travel)
+ if(!o||o.id!==id)return world.msg('That bottle is out of reach.','',p.id)
+ meet(world,p,o)
 }
 function meet(world,p,o){
  const {w}=world,list=w.province.drift
