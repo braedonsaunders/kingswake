@@ -1,3 +1,4 @@
+import {transport} from './transport.js'
 import {gesture,posture} from '../shared/posture.js'
 import {roomToRise} from '../shared/lakeside.js'
 import {fleetMenu} from './flotilla.js'
@@ -381,6 +382,7 @@ function watchStatus(){
 }
 // Everybody else in this world, and the way to them.
 const escaped=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))
+g.transport=transport(g,{note,send})
 g.fleet=fleetMenu(g,{modal,resume,note,send,escaped,btn,embark})
 function crewList(){
  const me=whereabouts(g.p),list=mates(g)
@@ -860,6 +862,7 @@ document.addEventListener('pointerlockchange',()=>{
 let touch=false
 function pressed(e){
  if(e.target!==view?.canvas)return
+ if(g.walker?.ride){lock();return}
  if(g.mode==='survey'){
   if(g.survey.first){
    if(e.button===2||g.survey.palette)return trigger('build-menu')
@@ -891,6 +894,7 @@ function turn(dx,dy){
  if(g.opening.active)return
  const q=g.walker,ease=g.scope.turn()*(g.sight&&g.aim&&g.p.tool==='bow'?.42:1)
  dx*=ease;dy*=ease
+ if(q.ride)return g.transport.turn(dx,dy*(settings.invert?-1:1))
  q.yaw+=dx
  q.pitch=clamp(q.pitch+dy*(settings.invert?-1:1),-1.38,1.38)
 }
@@ -965,6 +969,10 @@ function press(k){
   return
  }
  if(!view)return
+ if(g.mode==='play'&&g.walker?.ride){
+  if(k==='KeyE')return g.transport.stop()
+  if(k!=='KeyM'&&k!=='KeyF')return
+ }
  if(g.mode==='play'&&!g.p.down&&justiceKey(g,k,send))return
  if(detained()&&['KeyN','KeyB','KeyO','KeyE','KeyV','AltLeft'].includes(k))return
  if(g.mode==='play'&&k==='KeyL')return g.quests.open()
@@ -1122,6 +1130,8 @@ function tick(dt){
  }
  if(g.mode==='play'){
   turn((held('ArrowRight')-held('ArrowLeft'))*dt*2,(held('ArrowUp')-held('ArrowDown'))*dt*1.45)
+  if(g.walker?.ride){g.transport.drive(input,dt);return}
+  g.transport.hold()
   const raised=!g.swim&&!g.walker?.rung&&!!(guard||c.guard)&&melee(g.p.tool)
   if(raised!==g.p.guard){g.p.guard=raised;pose()}
   g.aim=!g.swim&&!g.walker?.rung&&!!(guard||c.guard)&&(g.p.tool==='bow'||isGun(g.p.tool)||isThrown(g.p.tool))

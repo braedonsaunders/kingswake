@@ -1,3 +1,5 @@
+import {roadLines,rails} from '../shared/roads.js'
+import {machines} from '../shared/transport.js'
 import {chartAim} from './waypoint.js'
 import {races,raceById} from '../shared/races.js'
 import {awake,eras} from '../shared/echoes.js'
@@ -321,6 +323,17 @@ export function mapTools(chart){
    }
    c.restore()
    if(land_)inland(c,view,a,b,ratio,mini)
+   // Pack trails are dashed. Wagon routes carry two fine shoulders.
+   c.save();c.lineJoin=c.lineCap='round'
+   for(const [,,wide,path] of roadLines){
+    if(wide<3&&scale<.12)continue
+    c.beginPath()
+    for(let i=0;i<path.length;i+=2)c.lineTo(sx(path[i]),sz(path[i+1]))
+    c.setLineDash(wide<3?[3,4]:[])
+    c.strokeStyle='#20150699';c.lineWidth=wide<3?2:3.4;c.stroke()
+    c.strokeStyle=wide<3?'#d8c6a4':'#efbf83';c.lineWidth=wide<3?1:1.55;c.stroke()
+   }
+   c.restore()
    if(mini)return
    const shade=c.createRadialGradient(width*.47,height*.5,20,width*.5,height*.5,width*.6)
    shade.addColorStop(0,'#06131d00');shade.addColorStop(.62,'#04161714');shade.addColorStop(1,'#010a0ea8')
@@ -427,6 +440,29 @@ export function mapTools(chart){
   // Names keep off whoever is sailing about: one's own ship, the Magpies, and the roofs of one's own towns.
   const pies=game.magpies?.now(),thieves=pies&&!(game.p.first?.s<2)?pies:null
   if(!mini)for(const [q,r] of [[s,16],[thieves,18],...(game.w.province?.holds||[]).map(h=>[h,20])])if(q)rects.push({x:sx(q.x),y:sz(q.z)+5,w:r,mark:true})
+  // A horseshoe at each trading yard and the player's own parked vehicles.
+  const stables=rails.filter(v=>v.kind==='horse').map(v=>({...v,name:'Stables'}))
+  const parked=Object.values(game.w.province?.vehicles||{}).filter(v=>v.owner===game.p.id&&v.id!==game.walker?.ride)
+  for(const v of [...parked,...(scale>.22?stables:[])]){
+   const x=sx(v.x),y=sz(v.z),r=mini?4:11*grow,col=v.owner?teal:gold
+   if(x<edge+r||y<brow+r||x>width-r||y>height-r)continue
+   if(!mini&&rects.some(o=>Math.abs(o.x-x)<o.w+r&&Math.abs(o.y-y)<r+(o.h||0)+7))continue
+   dot(x,y,r+2,'#201914');dot(x,y,r,col);dot(x,y,r-1.5,'#2c2619')
+   if(mini)continue
+   c.save();c.lineWidth=2.2;c.strokeStyle=col;c.beginPath()
+   if(v.owner){
+    c.arc(x,y,r*.56,0,tau)
+    for(let j=0;j<6;j++){c.moveTo(x,y);c.lineTo(x+r*.56*Math.sin(j*pi/3),y+r*.56*Math.cos(j*pi/3))}
+   }else{c.moveTo(x-r*.4,y-r*.5);c.bezierCurveTo(x-r*.83,y+r*.9,x+r*.83,y+r*.9,x+r*.4,y-r*.5)}
+   c.stroke();c.restore()
+   const place={x:v.x,z:v.z,name:v.name||machines[v.kind].name}
+   rects.push({x,y:y+6,w:hand(),h:r-8,place})
+   const font='600 18px "Barlow Condensed"'
+   c.font=font
+   const w=c.measureText(place.name).width/2+3
+   const dy=[r+22,-r-10].find(d=>!rects.some(o=>o.place!==place&&Math.abs(o.x-x)<o.w+w&&Math.abs(o.y-y-d)<19+(o.h||0)))
+   if(dy){text(place.name,x,y+dy,col,font);rects.push({x,y:y+dy,w,h:1,place})}
+  }
   // The badges first, the ones nobody has been to underneath, and then every name on top.
   for(const {x,y,r,col,open}of [...tags].sort((a,b)=>a.open-b.open))open?harbour(x,y,r,col,'#fff7e2','#1d2a2a'):harbour(x,y,r*.9,'#1b2f30',col,'#e2c08c')
   const step=18+clamp(Math.log2(view.zoom)*.9,0,3)

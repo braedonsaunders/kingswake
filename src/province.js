@@ -137,7 +137,7 @@ export async function province(renderer,chart,g,api){
      if(d?.sunk==null&&!s.eta)fast.tie(id,s,hull)
     }
    }
-   if(p.id===g.p.id||!p.travel||p.flight||Math.hypot(helm.x-p.travel.x,helm.z-p.travel.z)>150)continue
+   if(p.id===g.p.id||!p.travel||p.travel.ride||p.flight||Math.hypot(helm.x-p.travel.x,helm.z-p.travel.z)>150)continue
    visible.add(p.id)
    const deck=p.travel.deck,ship=deck&&g.steam.poseOf(deck.id),at=deck&&g.steam.stand,spot=deck&&crew.get(p.id)?.spot;if(deck&&spot){const s=tread(spot,deck,g.w);spot.x=s.x;spot.z=s.z}
    const aboard=skiffs.seatOf(p),on=deck&&at(deck,(spot||deck).x,deck.y,(spot||deck).z),q=aboard||placed(p,deck?{...p.travel,x:on.x,y:on.y,z:on.z,yaw:ship.yaw+deck.yaw}:p.travel)
@@ -177,6 +177,7 @@ export async function province(renderer,chart,g,api){
    camera.aspect=innerWidth/innerHeight
    camera.updateProjectionMatrix()
   }
+  if(!helm.ashore)g.transport.draw(scene,chart,dt,camera.position)
   g.safe('outposts',()=>outposts.inspect(g,camera))
   g.safe('battle',()=>battle.update(dt,camera))
   g.safe('outposts',()=>outposts.update(g,camera))
@@ -304,6 +305,8 @@ export async function province(renderer,chart,g,api){
   if(g.parley?.busy)g.parley.pose(camera,dt,q)
   isle.pose(camera,dt);if(q.deck?.hull)g.boarders.lean(camera);g.boarders?.pose(camera)
   if(g.night?.pose(camera))eye=-1000
+  g.transport.draw(scene,chart,dt,q)
+  if(q.ride)g.transport.camera(camera,chart)
   const arrival=g.opening?.camera(camera)||0
   camera.updateProjectionMatrix()
   render(dt,{arrival,dark:g.opening?.night,x:q.x,z:q.z,yaw:q.yaw,wind:windAt(g.w.time).yaw,speed:0,ashore:true,firstLanding,oars:q.row&&g.skiffs.under()||null})

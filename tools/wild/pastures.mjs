@@ -3,7 +3,7 @@
 import {writeFileSync} from 'node:fs'
 import {loadAtlas} from '../../server/atlas.js'
 import {district} from '../../shared/streets.js'
-import {nearbyGrove} from '../../shared/grove.js'
+import {nearbyGrove,reserved} from '../../shared/grove.js'
 import {siteCleared} from '../../shared/sites.js'
 import {marches} from '../../shared/marches.js'
 const atlas=loadAtlas(),banks={},tau=Math.PI*2
@@ -16,7 +16,7 @@ for(const p of atlas.ports){
  const picks=[]
  for(let v=-Math.max(280,-d.high+205);v<=156;v+=2)for(let u=-260;u<=260;u+=2){
   const {x,z}=d.world(u,v),y=atlas.height(x,z)
-  if(y< -8||!free(x,z))continue
+  if(y< -8||!free(x,z)||reserved(atlas,x,z,.8))continue
   picks.push({u,v,x,z,y})
  }
  // Find the closest suitable habitat, preferring a clearing for sheep

@@ -179,6 +179,8 @@ export async function crossing(g,view,api){
  function offer(danger){
   const q=g.walker
   if(!q||g.odd.busy)return null
+  const ride=g.transport.offer(q)
+  if(ride)return ride
   const serving=g.cook.finish()
   if(serving)return serving
   const hurt=g.party?.near();if(hurt)return {text:g.party.label(hurt)+g.party.meter(),go:()=>g.party.help()}
@@ -387,6 +389,7 @@ export async function crossing(g,view,api){
  function walk(input,dt){
   const q=g.walker
   g.lean=input
+  if(q.ride){vx=vz=jump=0;return}
   if(q.deck&&g.steam.steer(input)){vx=vz=jump=0;g.pace=0;q.lift=0;if(g.clock-last>.1)pose();return}
   if(g.p.flight){vx=vz=jump=0;g.pace=0;if(g.clock-last>.12)pose();return}
   if(g.mode==='play'&&g.odd.step(input,dt)){vx=vz=jump=0;g.pace=0;q.lift=0;return}
@@ -510,6 +513,8 @@ export async function crossing(g,view,api){
   if(!document.pointerLockElement&&!g.pace&&!pad.on)prompt='Click to look around &nbsp; · &nbsp; WASD move'
   const up=g.balloons.ends()
   if(up)prompt=g.clock-sleepy<4&&up.left>34?'<kbd>E</kbd> Again, to sleep until '+up.name:up.t<30&&up.t>9?'WASD lean out &nbsp; · &nbsp; <kbd>T</kbd> Spyglass':''
+  document.getElementById('prompt').style.top=q.ride?'84%':''
+  if(q.ride){write('bar','');write('keys','');write('tool','');prompt=g.transport.controls()}
   write('prompt',g.odd.seat?.free?g.seats.line():g.haul||g.odd.busy||g.youngsters.racing()?'':q.swim&&g.diveFind?.()?'<kbd>E</kbd> '+g.diveFind().label:grip?'<kbd>E</kbd> Pull up onto pier':q.swim?now?(now.still?'':'<kbd>E</kbd> ')+now.text:'':prompt)
   write('swimkeys',q.swim&&g.mode==='play'&&!g.haul?swimPrompt(g):'')
   const mark=document.getElementById('marker')

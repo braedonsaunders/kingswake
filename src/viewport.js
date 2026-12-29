@@ -41,7 +41,7 @@ export function viewport(game){
   else{
    hands??=makeHands()
    // In a boat one has the whole of oneself. See ownBody.js.
-   if(game.walker?.row||game.p.tuneEnd>game.w.time&&!game.swimmer?.active)return null
+   if(game.walker?.ride||game.walker?.row||game.p.tuneEnd>game.w.time&&!game.swimmer?.active)return null
    if(game.swimmer?.active||game.haul){
     own=swimming??=makeSwimHands(hands.swimArm)
     swimming.update(dt,game,innerWidth/innerHeight)

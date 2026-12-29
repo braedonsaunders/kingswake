@@ -1,3 +1,4 @@
+import {roadMap} from './roads.js'
 import * as T from 'three'
 import {earthGLSL,earthUniforms,period} from './earth.js'
 import {bankTile} from './bank.js'
@@ -38,11 +39,11 @@ const jointGLSL=`
 `
 // The survey is projected in real metres. Near the camera evaluate against
 // exact island rings. Beyond the breakers the 20 m raster is sufficient.
-function shoreMaterial(chart,firepit){
+function shoreMaterial(chart,firepit,roads){
  const mat=new T.MeshStandardMaterial({roughness:1})
  const varying='varying vec3 bank, bankNormal, grid; varying vec2 strata; varying vec4 landA,landB;\n'
  mat.onBeforeCompile=shader=>{
-  Object.assign(shader.uniforms,stoneMaps(chart),earthUniforms(),trodden,{firepit:{value:firepit}})
+  Object.assign(shader.uniforms,stoneMaps(chart),earthUniforms(),trodden,roads.uniforms,{firepit:{value:firepit}})
   shader.vertexShader='attribute vec2 surface; attribute vec4 groundA,groundB;\n'+varying+shader.vertexShader.replace('#include <begin_vertex>',`
    #include <begin_vertex>
    vec3 local=mat3(modelMatrix)*position;
@@ -50,7 +51,7 @@ function shoreMaterial(chart,firepit){
    grid=vec3(local.x+mod(modelMatrix[3].x,${period}.),bank.y,local.z+mod(modelMatrix[3].z,${period}.));
    bankNormal=normal;
    strata=surface;landA=groundA;landB=groundB;`)
-  shader.fragmentShader=varying+geology+earthGLSL+jointGLSL+treadGLSL+'uniform vec4 firepit;\n'+shader.fragmentShader
+  shader.fragmentShader=varying+geology+earthGLSL+jointGLSL+treadGLSL+'uniform sampler2D roadbed; uniform vec2 roadCentre; uniform vec4 firepit;\n'+shader.fragmentShader
    .replace('#include <color_fragment>',`
     vec3 landN=normalize(bankNormal),p=bank;
     // The bed is only known by its distance from shore, which leaves a crease
@@ -215,6 +216,11 @@ function shoreMaterial(chart,firepit){
      soilC*=mix(1.,clamp(1.+swell*min(3.4,1.5/max(.2,sunW.y)),.25,1.9)*mix(.55,1.2,hollow),lumpy);
     }
     #endif
+    vec2 trackUV=(p.xz-roadCentre+(needles.gb-.5)*.33)/256.+.5;
+    vec2 cart=texture2D(roadbed,trackUV).rg;
+    float way=smoothstep(.12,.9,cart.x+.22*(mid.r-.5))*(1.-smoothstep(.32,.48,max(abs(trackUV.x-.5),abs(trackUV.y-.5))))*uncut;
+    vec3 cartDirt=mix(vec3(.245,.161,.083),vec3(.094,.048,.024),smoothstep(.14,.82,cart.y));
+    soilC=mix(soilC,cartDirt*(.59+.82*needles.g)*(.75+.5*mid.g),way*.94);
     float damp=max((1.-smoothstep(.02,.33,p.y+.2*(needles.r-.5)))*(1.-min(1.,sunk*30.)),max(mire*.45*smoothstep(.62,.4,mid.g),seep*.5));
     // Pond water is weak tea.
     if(sunk>.004)soilC*=mix(1.,.62,min(1.,sunk*14.))*exp(-sunk*vec3(.8,1.15,2.1))*(1.-.4*away);
@@ -301,7 +307,7 @@ function shoreTile(chart,mat,x,z,size,n,net){
 export function coasts(scene,chart,quality='balanced'){
  const n=quality==='high'?32:quality==='low'?16:24
  const firepit=new T.Vector4(1e5,1e5,1,0)
- const net=topology(n),mat=shoreMaterial(chart,firepit)
+ const roads=roadMap(),net=topology(n),mat=shoreMaterial(chart,firepit,roads)
  const root=new T.Group()
  root.name='Canadian Shield'
  scene.add(root)
@@ -344,6 +350,7 @@ export function coasts(scene,chart,quality='balanced'){
  }
  function refresh(x,z,initial=false,up=0){
   if(!pending&&chart.version===lastVersion&&Math.abs(x-cx)+Math.abs(z-cz)<7)return
+  roads.update(x,z)
   const camp=chart.camps?.find(c=>Math.abs(c.x-x)<180&&Math.abs(c.z-z)<180)
   if(camp)firepit.set(camp.x,camp.z,Math.cos(camp.facing),Math.sin(camp.facing))
   else firepit.set(1e5,1e5,1,0)

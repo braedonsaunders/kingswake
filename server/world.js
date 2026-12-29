@@ -1,3 +1,4 @@
+import {tickTransport,transportAction,parkRide} from './transport.js'
 import {resettle} from './resettle.js'
 import {register,berths,fleetAction,underway} from './flotilla.js'
 import {pilotOf} from './paddle.js'
@@ -122,7 +123,7 @@ export class World{
   ashore(this,p)
   return p
  }
- remove(p){pauseWarrant(p);this.openChests.delete(p.id);farewell(this,p);leaveAngling(this,p);leaveRoad(this,p);leaveNavy(this,p);this.active.delete(p.id);this.still.delete(p.id);this.cool.delete(p.id)}
+ remove(p){parkRide(this,p);pauseWarrant(p);this.openChests.delete(p.id);farewell(this,p);leaveAngling(this,p);leaveRoad(this,p);leaveNavy(this,p);this.active.delete(p.id);this.still.delete(p.id);this.cool.delete(p.id)}
  // What a person has seen and carries home is theirs. It travels on its own.
  tell(p){tell(this,p)}
  // Who lives in a town and what they are at is told once, when it changes.
@@ -144,6 +145,7 @@ export class World{
   // The people with names are wherever the hour and the weather have sent them.
   const near=p.travel&&townAt(this.atlas,p.travel.x,p.travel.z);if(near)attend(near,w.time,waiting(p)&&near.port.id==='west'?'market':'')
   if(a.type==='cards')return cardAction(this,p,a)
+  if(p.travel?.ride&&!['transport','still','look'].includes(a.type))return
   if(flightAction(this,p,a))return
   if(a.type==='justice')return justiceAction(this,p,a)
   if(justiceBlocked(this,p,a))return
@@ -151,6 +153,7 @@ export class World{
   if(p.down&&p.travel&&a.type==='expedition'&&a.op==='move'){for(const k of ['yaw','pitch'])if(Number.isFinite(a[k]))p.travel[k]=a[k];return}
   if(helpless(p,a))return
   if(pilotOf(this,p)&&!(a.type==='steam'&&['steer','release','whistle'].includes(a.op)||a.type==='expedition'&&a.op==='move'))return
+  if(a.type==='transport')return transportAction(this,p,a)
   if(a.type==='doing')return doingAction(this,p,a)
   if(a.type==='sign')return signAction(this,p,a)
   if(a.type==='look'){const l=tidyLook(a);if(l)p.look=l;return}
@@ -265,7 +268,7 @@ export class World{
   }
   w.time=Math.round((w.time+stepTime)*10)/10
   if(!(++this.beats%10))this.safe('farms',()=>tidyFarms(this))
-  for(const part of [tickSoar,underway,tickNavy,tickRealm,workOutposts,tickHolds,tickSteamers,tickBoarders,tickMarches,tickAngling,tickFlights,tickCards,tickPlaces,tickManitou,tickDrift,tickRaces,tickArchery,tickThieves,tickSkies,tickTunes,tickFallen,tickDoing,tickCompany,tickSkiffs,tickBody,tickMeals,tickWaypoints])this.safe(part.name,()=>part(this))
+  for(const part of [tickSoar,tickTransport,underway,tickNavy,tickRealm,workOutposts,tickHolds,tickSteamers,tickBoarders,tickMarches,tickAngling,tickFlights,tickCards,tickPlaces,tickManitou,tickDrift,tickRaces,tickArchery,tickThieves,tickSkies,tickTunes,tickFallen,tickDoing,tickCompany,tickSkiffs,tickBody,tickMeals,tickWaypoints])this.safe(part.name,()=>part(this))
   syncStorage(this)
  }
 }

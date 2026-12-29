@@ -69,6 +69,13 @@ export function makePad(g,h){
   if(L.d<.2)running=false
   Object.assign(out,{fwd:-L.y,right:L.x,run:running,jump:pad.down('jump'),guard:!glass&&(armed||spade)&&pad.down('guard'),dive:swim&&(pad.down('dodge')||pad.down('attack'))})
   out.attack=!swim&&(tool==='bow'||isGun(tool)||isThrown(tool)?pad.hit('attack'):pad.down('attack'))
+  if(g.walker?.ride){
+   out.attack=out.guard=false
+   if(pad.hit('interact'))h.press('KeyE')
+   if(pad.hit('map'))h.press('KeyM')
+   if(pad.hit('menu'))h.press('Escape')
+   return
+  }
   if(!armed&&!spade&&!swim&&!g.cook?.choice){
    if(pad.hit('guard')){lifted=true;g.scope.set(true)}
   }
@@ -188,7 +195,8 @@ export function makePad(g,h){
  const hint=(list)=>list.filter(Boolean).map(([k,t])=>`<span>${k.split(' ').map(cap).join('')} ${t}</span>`).join('')
  function hints(at){
   let a='',b=''
-  if(at==='foot'){
+  if(at==='foot'&&g.walker?.ride)a=''
+  else if(at==='foot'){
    const t=g.p?.tool,name=k=>buttonNames[pad.map[k]]
    const glass=g.scope.on
    a=hint(glass?[['LB RB','Zoom'],[name('interact'),'Pin it'],['B','Lower the glass']]:[
@@ -244,7 +252,7 @@ export function makePad(g,h){
   }
   if(at!=='menu'&&at!=='workshop')leaveMenu()
   if(at!=='survey'&&at!=='menu')panel=false
-  if(['foot','swim','helm'].includes(at)&&!g.scope.on&&pad.held('wheel')>=holdFor){pad.take('wheel');wheel.show(at==='helm'?aboard():ashore());return}
+  if(!g.walker?.ride&&['foot','swim','helm'].includes(at)&&!g.scope.on&&pad.held('wheel')>=holdFor){pad.take('wheel');wheel.show(at==='helm'?aboard():ashore());return}
   if(at==='foot'||at==='swim')walk(dt,at==='swim')
   else if(at==='fly')g.soar.hands(dt,out,h.turn,(settings.padSpeed??100)/100)
   else if(at==='survey')lay(dt)
