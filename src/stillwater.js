@@ -130,7 +130,7 @@ export function stillWater(scene,chart,uniforms,quality='balanced'){
   defines:quality==='low'?{}:{ECHO_STEPS:quality==='high'?18:12},vertexShader:vertex,fragmentShader:fragment,
   transparent:true,depthWrite:false,side:T.DoubleSide,forceSinglePass:true})
  const root=new T.Group();root.name='Inland waters';root.matrixAutoUpdate=false;root.matrixWorldAutoUpdate=false;scene.add(root);root.updateMatrixWorld(true)
- const span=1536,reach=quality==='low'?5200:quality==='high'?11000:8000,near=quality==='low'?520:quality==='high'?1100:800
+ const span=3072,reach=quality==='low'?5200:quality==='high'?11000:8000,near=quality==='low'?520:quality==='high'?1100:800
  const tiles=new Map(),big=[]
  const tile=(x,z)=>{
   const i=Math.floor(x/span),j=Math.floor(z/span),k=i+4096*j
@@ -152,6 +152,7 @@ export function stillWater(scene,chart,uniforms,quality='balanced'){
    if(i===s.levels.length-1||tile(p[2*i],p[2*i+1])!==t){t.brooks.push([s,from,i]);from=i}
   }
  }
+ const all=[...tiles.values(),...big]
  function* ponds(t){
   const points=[],flow=[],index=[]
   for(const w of t.ponds){
@@ -195,8 +196,8 @@ export function stillWater(scene,chart,uniforms,quality='balanced'){
   const {x,z}=camera.position
   if(Math.abs(x-px)+Math.abs(z-pz)>60){
    px=x;pz=z
-   for(const t of [...tiles.values(),...big]){
-    const d=Math.hypot(t.x-x,t.z-z)-(t.r||span*.6)
+   for(const t of all){
+    const d=Math.hypot(t.x-x,t.z-z)-(t.r||span*.71)
     if(d<reach){if(!t.mesh&&!t.busy&&t.ponds.length){t.busy=true;work.push({t,key:'mesh',d,run:ponds(t)})}}
     else if(d>reach*1.15)drop(t,'mesh')
     if(d<near){if(!t.runs&&!t.on&&t.brooks.length){t.on=true;work.push({t,key:'runs',d:d-400,run:brooks(t)})}}
