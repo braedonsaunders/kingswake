@@ -13,6 +13,7 @@ test('Land stops have a source or a model, a working lead or known goods',()=>{
  assert.equal(all.size,landPlaces.length)
  for(const t of landPlaces){
   assert.ok(t.text&&t.name&&(t.invented?t.model:t.year)&&t.action.label,t.id)
+  if(t.action.type==='work')for(const k of Object.keys(t.action.need))assert.ok(!t.action.give[k],t.id+' pays in its own input')
   if(t.action.target)assert.ok(all.has(t.action.target),t.id)
   for(const k of Object.keys({...t.action.give,...t.action.need}))assert.ok(k==='gold'||cargoNames[k],k)
  }
@@ -23,6 +24,9 @@ test('Dry approaches, clear plots, no reserve or road under a stop',()=>{
  for(const s of sites.filter(s=>s.land)){
   assert.equal(!!plan.claimed(s.x,s.z,s.r),false,s.id+' '+plan.claimed(s.x,s.z,s.r))
   plan.take(s.id,s,s.r,5)
+  assert.ok(Math.abs(atlas.height(s.x,s.z)-s.y)<.08,s.id+' is off the ground')
+  for(const o of s.solids)assert.ok([o.x,o.z,o.top].every(Number.isFinite),s.id)
+  for(const m of s.marks)if(m.talk)for(const page of Object.values(m.talk.nodes))assert.ok(page.text,s.id)
   const {w,d}=s.shape[0]
   for(let i=-4;i<=4;i++)for(let j=-4;j<=4;j++){
    const {x,z}=toWorld(s,i*w/8,j*d/8)

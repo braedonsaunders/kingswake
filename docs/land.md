@@ -134,7 +134,7 @@ Wallace and Son made bricks here. Thirty years after they stopped, Gravell fired
 
 Uncertainty. Precise inventory point. Kiln layout invented. Game spot 10 m from the pin.
 
-In play. Lettie Bayliss, brickmaker. “Every brick with a thumb in it comes off my pay. Lend me a mould.” Fire the clay around one stone mould (stone → 3 × stone).
+In play. Lettie Bayliss, brickmaker. “Every brick with a thumb in it comes off my pay. Bring me dry wood.” Fire three bricks with a stick of dry wood (wood → 3 × stone).
 
 - <https://www.geologyontario.mndm.gov.on.ca/mndmfiles/mdi/data/records/MDI31L06SW00003.html>
 
