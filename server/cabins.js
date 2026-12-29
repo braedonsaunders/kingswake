@@ -11,7 +11,7 @@ export function cabinAction(world,p,{op}){
  if(!s||s.lost||s.board||p.hp<=0||p.fishing||p.resting||s.eta||s.pilotage)return
  if(op==='walk'){
   if(!s.active||helmsman(world,s)!==p.id||p.travel)return
-  Object.assign(s,{wheel:-1,asked:0,oars:0,turn:0,rudder:0,passage:false,pilot:false,leftWheel:w.time})
+  Object.assign(s,{wheel:-1,asked:0,oars:0,turn:0,rudder:0,passage:false,pilot:false,leftWheel:w.time,coast:Math.max(0,s.speed)})
   const q=deckhand(world,p),wheel=crewDeck(s.hull).posts.find(o=>o.job==='wheel')
   const z=Math.min(hullPlan(s.hull).half-.52,wheel.z+1.08)
   Object.assign(q,{x:wheel.at.x,y:wheel.at.y,z,level:1,yaw:0})

@@ -38,7 +38,7 @@ test('The vessel keeps her way with the helm unattended and can only be taken ba
  assert.equal(s.wheel,-1);assert.ok(hullPlan(s.hull).free(q.x,q.z,q.y))
  const z=s.z
  for(let i=0;i<15;i++)g.tick()
- assert.ok(z-s.z>4&&s.speed>8&&!s.anchor&&s.sail===3)
+ assert.ok(z-s.z>4&&s.speed>8&&s.speed<=12&&!s.anchor&&s.sail===3)
  const take=()=>g.action(p,{type:'navy',op:'wheel'})
  take();assert.equal(s.wheel,0)
  g.action(p,{type:'cabin',op:'walk'})

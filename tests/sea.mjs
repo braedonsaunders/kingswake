@@ -96,7 +96,7 @@ try{
  await page.waitForSelector('body.clean-view')
  await snap('voyage')
  await key('F2')
- await key('q');await key('e')
+ await key('q');await key('Shift+e')
  await snap('guns')
  const guns=await state()
  assert.ok(guns.player.ship.ready.left&&guns.player.ship.ready.right)

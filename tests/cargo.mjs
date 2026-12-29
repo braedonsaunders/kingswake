@@ -29,7 +29,7 @@ try{
  await page.click('[data-nav="depart"]');await castOff(page)
  const active=s=>s.mode==='nav'&&s.nav?.page==='helm'&&s.player.ship.active
  await until(active);await wait(1300)
- await key('KeyE');await check('aboard')
+ await page.keyboard.press('Shift+KeyE');await check('aboard')
  await page.locator('[data-grid="side"] [aria-label="Beacon oil, 7"]').click({modifiers:['Shift']})
  await until(s=>s.player.ship.goods.oil===0&&s.player.goods.oil===7)
  await key('KeyI');await until(active)
