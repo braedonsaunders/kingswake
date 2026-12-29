@@ -80,7 +80,7 @@ export function createWorkshop(g,{send,note,pose,mode,resume,modal,dialog,page})
  }
  function catalog(b){
   const options=items()
-  const filter=`<nav class="wk-groups">${list(groups,k=>button('group:'+k,k,k===group?'wk-on':''))}</nav>`
+  const filter=`<div class="wk-groups">${list(groups,k=>button('group:'+k,k,k===group?'wk-on':''))}</div>`
   const cards=list(options,f=>button('design:'+f.id,
    `<small>${!available(f.need)?icon('lock'):g.p.stores[f.id]?'× '+g.p.stores[f.id]:''}</small>${image(f.id)}<strong>${f.name}</strong><span>${available(f.need)?icon('gold')+' '+f.price:tech[f.need].name}</span>`,'wk-card '+(f.id===kind?'wk-on':'')))
   const left=`<div class="wk-list">${filter}<div class="wk-grid">${cards||'<p>Pack a piece in Arrange to store it. Reuse it here or across the lake at no cost.</p>'}</div></div>`
@@ -103,8 +103,8 @@ export function createWorkshop(g,{send,note,pose,mode,resume,modal,dialog,page})
   if(ghost){
    const purchase=source==='buy'?costs({gold:type.price}):source==='make'?costs(type.cost):''
    return left+details(type.name,tag(source==='stores'?'From stores':source==='move'?'Reposition':'Confirm placement')+purchase+
-    `<div class="wk-position"></div><div class="wk-actions">${button('rotate','Rotate  ·  R','wk-secondary')}${aboard()?'':button('inroom:'+source,'Place in room','wk-secondary')}${button('cancel','Cancel','wk-secondary')}</div>
-    <div class="wk-verdict" role="status"></div>${button('confirm',({buy:'Buy & place',make:'Build & place',stores:'Place',move:'Move'})[source]+'  ·  Enter','wk-primary')}
+    `<div class="wk-position"></div><div class="wk-actions">${button('rotate',pad.on?'Rotate':'Rotate  ·  R','wk-secondary')}${aboard()?'':button('inroom:'+source,'Place in room','wk-secondary')}${button('cancel','Cancel','wk-secondary')}</div>
+    <div class="wk-verdict" role="status"></div>${button('confirm',({buy:'Buy & place',make:'Build & place',stores:'Place',move:'Move'})[source]+(pad.on?'':'  ·  Enter'),'wk-primary')}
     ${message('The short bar marks the front. Blue discs mark the crew.'+(pad.on?'':' Hold Shift to nudge by 25 cm.'))}
     ${b.kind==='cottage'&&!b.furniture?message('Your first piece replaces the hall’s starter furnishings. The fireplace stays.'):''}`)
   }
@@ -196,7 +196,7 @@ export function createWorkshop(g,{send,note,pose,mode,resume,modal,dialog,page})
   const select=aboard()?'Ship cabin':b?`<select aria-label="Floor">${list(bases,j=>`<option value="${j.id}" ${j===b?'selected':''}>${stationName(g,j)} #${j.id} · ${distance(j,q()).toFixed(1)} m</option>`)}</select> <span>◆ &nbsp; Comfort ${comfort(b)} / 12</span>`:'No floor nearby'
   root.innerHTML=`<div class="wk-shell">
    <header><div><img src="/seal.svg" alt=""><h2>Workshop</h2></div><div class="wk-stock">${summary}</div>${button('close','×','wk-close')}</header>
-   <div class="wk-bar"><nav>${list(tabs,k=>button('tab:'+k,k,tab===k?'wk-on':''))}</nav><div>${select}</div></div>
+   <div class="wk-bar"><nav role="tablist">${list(tabs,k=>`<button data-wk="tab:${k}" role="tab" aria-selected="${tab===k}" class="${tab===k?'wk-on active':''}">${k}</button>`)}</nav><div>${select}</div></div>
    <div class="wk-main ${tab==='Research'?'wk-wide':''}">${({Furnish:catalog,Arrange:arrange,Craft:craft,Research:research})[tab](b)}</div>
    <footer><div>${stock}</div><span class="wk-effects">${effects()}</span><span class="by-hand">Esc &nbsp; ${ghost?'Cancel':'Close'}</span></footer></div>`
   $('.wk-close').setAttribute('aria-label','Close workshop')
@@ -206,7 +206,9 @@ export function createWorkshop(g,{send,note,pose,mode,resume,modal,dialog,page})
   if($('.wk-product'))art.display($('.wk-product'),tab==='Craft'?fixture(b)?.kind||'table':kind)
   if(tab==='Arrange')drawPlan()
   scrolls.forEach((s,i)=>{if($(s))$(s).scrollTop=prev[i]})
-  if(focus)root.querySelectorAll('[data-wk]').forEach(el=>{if(el.dataset.wk===focus)el.focus({preventScroll:true})})
+  let target=focus&&!(pad.on&&focus.startsWith('tab:'))?[...root.querySelectorAll('[data-wk]')].find(el=>el.dataset.wk===focus&&!el.disabled):null
+  if(!target&&pad.on&&!ghost)target=root.querySelector('.wk-card.wk-on,.wk-line.wk-on,.wk-tree .wk-on,.wk-piece.wk-on')||root.querySelector('.wk-bar .active')
+  if(target){target.focus({preventScroll:true});if(pad.on){for(const q of document.querySelectorAll('.pad-at'))if(q!==target)q.classList.remove('pad-at');target.classList.add('pad-at')}}
   signature=stamp()
  }
  function stamp(){
@@ -228,7 +230,7 @@ export function createWorkshop(g,{send,note,pose,mode,resume,modal,dialog,page})
   const [op,key]=value.split(':'),b=selected(),item=fixture(b)
   if(op==='close'){close();return}
   if(pending)return
-  if(op==='rotate'&&ghost){ghost.r=(ghost.r+1)%4;drawPlan();return}
+  if(op==='rotate'&&ghost){ghost.r=(ghost.r+1)%4;if(b){const [u,v]=extents(ghost),mx=Math.max(0,Math.floor((limit(b)-u)*20)/20),mz=Math.max(0,Math.floor((limit(b)-v)*20)/20);ghost.x=snap(Math.max(b.x-mx,Math.min(b.x+mx,ghost.x)));ghost.z=snap(Math.max(b.z-mz,Math.min(b.z+mz,ghost.z)))}drawPlan();return}
   if(op==='confirm'&&ghost){
    if(!b||placementError(b,ghost,crew()))return
    pending={...ghost,ids:b.furniture?.map(f=>f.id)||[]};expires=performance.now()+1500
@@ -238,6 +240,7 @@ export function createWorkshop(g,{send,note,pose,mode,resume,modal,dialog,page})
   ghost=null
   if(op==='tab')tab=key
   if(op==='group'){group=key;kind=items()[0]?.id}
+  const jumpAside=pad.on&&op==='design'&&key===kind
   if(op==='design'){if(tab==='Furnish'&&group==='Stores')kind=key;else choose(key)}
   if(op==='trade'){tab='Research';trade=key}
   if(op==='pick'){current=Number(key);tab='Arrange'}
@@ -268,6 +271,7 @@ export function createWorkshop(g,{send,note,pose,mode,resume,modal,dialog,page})
   if(op==='move'&&item){ghost={...item};source='move'}
   g.sound?.play('page',.45)
   render()
+  if(jumpAside){const btn=root.querySelector('aside .wk-primary:enabled,aside button:enabled');if(btn){btn.focus({preventScroll:true});for(const q of document.querySelectorAll('.pad-at'))if(q!==btn)q.classList.remove('pad-at');btn.classList.add('pad-at')}}
   if(['tab','group','trade','source','pattern','station'].includes(op)){
    for(const s of ['.wk-grid','.wk-scroll','aside'])if($(s))$(s).scrollTop=0
   }

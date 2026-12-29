@@ -12,6 +12,7 @@ import {furniture,extents} from '../shared/workshop.js'
 import {groundUnder} from '../shared/lakeside.js'
 import {roomNews,nearHouse} from '../shared/rooms.js'
 import {houses} from './houseRooms.js'
+import {pad} from './pad.js'
 export function houseDoor(g,send){
   const target=nearestDoor(g.w.province.builds,g.walker,seesDoor)
   if(!target)return null
@@ -196,7 +197,7 @@ export function housePanel(g,{btn,stock}){
    ${storeyed(h)&&!s.first?'<div class="jh-options"><span>Storey</span>'+storeyNames.slice(0,group==='loft'?storeys-1:storeys).map((n,i)=>button(n,'join-level-'+i,h.level===i)).join('')+'</div>':''}
    <div class="jh-options">${h.base?button('Snap '+(s.snap?'on':'off'),'snap',s.snap)+(s.trestle||h.kind==='block'?button('−','lower')+'<b>+'+(s.rise*.5).toFixed(1)+' m</b>'+button('+','raise'):''):
      (s.first||['roof','trim'].includes(group)?'':button('Cutaway','join-cut',h.cut))}
-    ${h.base||turned(h.kind)?button('R · '+(group==='roof'&&!h.turned?'By itself':s.r*90+'°'),'rotate'):''}</div>
+    ${h.base||turned(h.kind)?button((pad.on?'Turn · ':'R · ')+(group==='roof'&&!h.turned?'By itself':s.r*90+'°'),'rotate'):''}</div>
    <div id="jh-quote"></div><div id="jh-room"></div>
    <div class="jh-hint">${directions[h.kind]||directions[group]}</div>
    <div class="jh-foot">${btn('Workshop · O','workshop','small')+btn('Queue','queue','small')}</div>
