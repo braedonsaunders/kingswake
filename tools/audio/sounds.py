@@ -179,8 +179,9 @@ SOUNDS = {
     # Beds
     'shore': loop('Small calm waves rolling onto a pebble shore of a big lake, slow and regular, gentle fizz of water running back over the stones' + FAR, 24),
     'lap': loop('Small lake waves lapping gently against a wooden boat hull and pier posts, close, calm' + FAR),
-    'wash': loop('Fast rushing water along the hull of a sailing ship at full speed, bow wave hiss and foam, steady' + FAR),
-    'bow': loop('The bow of a wooden sailing ship cuts through lake water at a steady speed, rush of water and foam along the planks, close' + FAR),
+    # Water under way is low and uneven. Left alone the recordings hiss like a tap, so 'soft' takes the top off.
+    'wash': loop('Water streams along the side of a wooden sailing boat moving fast across a lake, recorded from the deck, natural burbling wake with uneven swells, watery, no engine, no hum' + FAR, takes=6, soft=1500),
+    'bow': loop('Lake water gurgles and burbles gently along the wooden planks of a slow sailing boat, low round bubbling and soft slaps, uneven, quiet, no hiss' + FAR, takes=4, soft=2600),
     'timbers': loop('Below deck of an old wooden sailing ship under way, slow regular creaking of timber beams, soft water behind the planks' + FAR, 24),
     'rigging': loop('On the deck of a sailing ship in a steady breeze, ropes tapping on the wooden mast, light flutter of canvas, soft wind' + FAR),
     'gale': loop('Strong gale wind howling through the rigging of a sailing ship, canvas straining, steady' + FAR),
@@ -437,6 +438,15 @@ def seamless(w, over=1.6):
     return out
 
 
+def rounded(w, corner):
+    """Falls away gently above the corner and below the reach of a small speaker. It still goes round."""
+    f = np.fft.rfftfreq(len(w), 1 / RATE)
+    w = np.fft.irfft(np.fft.rfft(w) / np.sqrt(1 + (f / corner) ** 2) * (f / np.hypot(f, 90)) ** 2, len(w))
+    # One loud slap in twenty seconds is heard as a loop. It is held to the rest.
+    most = 5 * np.sqrt((w ** 2).mean())
+    return most * np.tanh(w / most)
+
+
 def encode(w, path, quality='5', rate=RATE):
     path.parent.mkdir(parents=True, exist_ok=True)
     subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'f32le', '-ar', str(RATE), '-ac', '1', '-i', '-', '-map_metadata', '-1',
@@ -470,6 +480,7 @@ def build(key, all=False):
         if all: return [trimmed(load(f, RATE), 12) for f in files]
         if pick: files = [files[i] for i in pick['keep']]
         w = seamless(trimmed(given[0] if given else load((files + old)[0], RATE), 60))
+        if s.get('soft'): w = rounded(w, s['soft'])
         r = frames(w, 4410)
         w *= min(.11 / np.sqrt((r ** 2).mean()), .8 / np.abs(w).max())
         edge = int(.1 * RATE)

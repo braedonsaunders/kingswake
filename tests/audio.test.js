@@ -148,6 +148,12 @@ test('the crew answers orders and reports what happens',()=>{
  assert.ok(plan['rain-canvas']&&plan.gale&&plan.swell&&!plan['rain-roof']);assert.ok(log(sound,'emit').some(k=>k.startsWith('thunder')))
 })
 const log=(sound,kind)=>sound.log.filter(e=>e[0]===kind).map(e=>e[1])
+test('under way the water never drowns the ship, and no beach is heard in the middle of the lake',()=>{
+ const sound=ear(),d=new Director(sound),g=voyage(),sea={nearest:()=>({x:9e4,z:9e4,d:9e4}),water:()=>true,height:()=>-9},deep={chart:sea};sound.game=g
+ const at=speed=>{g.helm={...g.helm,speed};let most={};for(let i=0;i<6;i++){const {plan}=d.look(g,deep);for(const k in plan)most[k]=Math.max(most[k]||0,plan[k])}return most}
+ for(const speed of [3,7,12,17,26]){const p=at(speed);assert.ok(!p.shore,'surf at '+speed);assert.ok((p.bow||0)+(p.wash||0)<.32,speed+' '+JSON.stringify(p));if(speed<13)assert.ok(p.bow+p.wash<p.timbers+p.rigging)}
+ g.helm.speed=0;assert.ok(new Director(sound).look(g,{chart:{...sea,height:x=>x>20?2:-9}}).plan.shore>.1,'a beach at thirty paces is')
+})
 test('bandits notice, fight and fall, and the watch speaks with its own voice',()=>{
  const sound=ear(),d=new Director(sound),g=voyage()
  sound.game=g

@@ -6,6 +6,7 @@ import {hulls} from '../shared/navy.js'
 import {tavern,watchVoice,fierce} from './soundbank.js'
 import {quarry} from '../shared/hunt.js'
 import {hearPlaces} from './audioPlaces.js'
+import {bearingIce} from '../shared/ice.js'
 
 const {abs,cos,hypot,max,min,PI,random,sin}=Math
 const clamp=(x,a=0,b=1)=>max(a,min(b,x)),away=(a,b)=>hypot(a.x-b.x,a.z-b.z),between=(a,b)=>a+random()*(b-a)
@@ -20,6 +21,16 @@ const someone=(p,near,far,up=1.6)=>{const a=random()*2*PI,d=between(near,far);re
 // wildlife, the mood of the score and who has something to say. It only
 // reads. Everything it needs is in the shared game object.
 // Frogs live in the reeds, not in the middle of eleven miles of water.
+// Waves break on a beach, and out on the lake there is none. How near one is, and
+// how much of the water round about has frozen over and has nothing to say.
+export function lakeBy(chart,p){
+ let near=0,wet=0,hard=0
+ if(chart)for(const [r,v]of [[30,1],[80,.5],[150,.2]])for(let i=0;i<8;i++){
+  const x=p.x+r*sin(i*PI/4),z=p.z+r*cos(i*PI/4),h=chart.height(x,z)
+  if(h>.1)near=max(near,v);else if(h<-.3){wet++;if(bearingIce(chart,x,z))hard++}
+ }
+ return {near,ice:wet?hard/wet:0}
+}
 const reeds=(chart,p)=>{if(!chart)return 0;let n=0;for(let i=0;i<8;i++)if(chart.height(p.x+90*Math.sin(i*Math.PI/4),p.z+90*Math.cos(i*Math.PI/4))>-.4)n++;return n?Math.min(.5,.15+n*.1):0}
 export class Director{
  constructor(sound){this.sound=sound;this.at={};this.reset()}
@@ -62,7 +73,9 @@ export class Director{
   const put=(k,v,at,sure)=>{if(sure||v>(plan[k]||0)){plan[k]=v;if(at)spots[k]=at}}
   this.surface={walker,ship,town,local,inInn,inHall:inHall&&hall.hall,inGreat,home,chart,tunnel}
 
-  put('shore',(.1+.3*wet)*open*(ship?1-.75*clamp(abs(ship.speed||0)/9):1))
+  if(!this.by||now>this.byAt||away(this.byP,p)>25){this.by=lakeBy(chart,p);this.byAt=now+3;this.byP={x:p.x,z:p.z}}
+  const by=this.by,loose=this.loose=1-by.ice
+  put('shore',(.1+.3*wet)*open*loose*(afloat?by.near*(ship?.75-.55*clamp(abs(ship.speed||0)/9):.6):1))
   const trees=afloat?.12:1;put('pines',(.09+.15*day)*(1-wet*.8)*open*trees);put('canopy',(.05+.4*storm+.12*rain)*(1-wet*.7)*open*trees)
   put('birds',(town?.09:.26)*clamp((day-.25)*1.6)*(1-wet*.6)*(1-rain)*open*(afloat?.25:1))
   put('crickets',.15*clamp(night*1.5-.4)*(1-rain)*(1-storm)*open*(afloat?0:1))
@@ -86,7 +99,7 @@ export class Director{
   if(town&&!submerged){
    const quay=clamp(1-(local.z+(ship?40:-8))/-70)
    put('harbour',.2*(.25+.75*day)*(ship&&!ship.yard?.5:1)*(1-storm*.5)*open*max(wet,quay*.6))
-   put('lap',.2*wet*open)
+   put('lap',.2*wet*open*loose)
    if(ship?.yard)put('dockyard',.2)
    const m=town.emissary
    if(walker&&m)put('market',.42*(.12+.88*day)*(1-rain*.6)*open,{x:m.x,y:m.y+1.2,z:m.z,r:62})
@@ -168,8 +181,12 @@ export class Director{
  helm(g,ship,put,now,{storm,rain,night,town}){
   const s=this.sound,q=g.p.ship,v=abs(ship.speed||0),speed=clamp(v/17),rush=clamp((v-15)/13),yard=ship.yard
   const L=(ship.length||16)*.5,yaw=ship.yaw||0,part=(x,z,y=1.5)=>({x:ship.x+x*cos(yaw)-z*sin(yaw),z:ship.z+x*sin(yaw)+z*cos(yaw),y})
-  put('lap',.3*(1-speed)*(1-storm*.7));put('timbers',(.08+.14*speed+.2*storm)*(yard?.5:1))
-  put('rigging',yard?.07:.08+.12*speed+.1*storm);put('bow',.3*Math.sqrt(speed)*(1-.4*speed));put('wash',.3*speed*speed+.03*speed+.34*rush)
+  put('lap',.3*(1-speed)*(1-storm*.7)*this.loose);put('timbers',(.08+.14*speed+.2*storm)*(yard?.5:1))
+  put('rigging',yard?.07:.08+.12*speed+.1*storm)
+  // She lifts and settles, and the water along her comes and goes with it. The
+  // wind and the timbers are louder than the lake until she is really moving.
+  const surge=1+.24*sin(now*.83)+.14*sin(now*.47+1.3)
+  put('bow',.1*Math.sqrt(speed)*(1-.35*speed)*surge);put('wash',(.13*speed*speed+.012*speed+.1*rush)*(.6+.4*surge))
   // A steamer is heard before anything else on her is.
   const steam=!!hulls[q.hull]?.steam
   const plant=hulls[q.hull]?.plant
