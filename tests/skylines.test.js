@@ -22,3 +22,19 @@ test('the cloud over the sun casts its shadow at the camera, even over the textu
   }
  }
 })
+
+import {groveTops} from '../src/groveTops.js'
+test('far crown patches have a solid centre, gaps, prefiltering and clear borders',()=>{
+ const map=groveTops(),{width:n,data}=map.image,s=n/2
+ assert.equal(map.generateMipmaps,true)
+ for(let j=0;j<4;j++){
+  let filled=0
+  for(let y=0;y<s;y++)for(let x=0;x<s;x++){
+   const a=data[4*((y+(j>>1)*s)*n+x+(j%2)*s)+3]
+   if(x===0||y===0||x===s-1||y===s-1)assert.equal(a,0)
+   if(a)filled++
+  }
+  assert.ok(filled>s*s*.33&&filled<s*s*.7)
+ }
+ map.dispose()
+})

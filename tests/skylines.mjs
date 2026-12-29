@@ -7,7 +7,7 @@ const v=await voyage('skylines',({ashore,w,p})=>{
  p.first={s:9};w.time=570
 },{width:1600,height:900,quality:'high',options:{resolution:'full',fov:76}})
 const views={
- bay:[-21106,4,378,1,.27,1],water:[0,2,0,1,.22,.5],
+ west:[q.x,q.y+1.68,q.z,1,.26,1],bay:[-21106,4,378,1,.27,1],water:[0,2,0,1,.22,.5],
  woods:[-18100,1530,-5500,-.2,-.94,-.35],high:[-18100,2980,-5500,-.2,-.7,-.65]
 }
 try{

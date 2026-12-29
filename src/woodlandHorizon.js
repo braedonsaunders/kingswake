@@ -1,3 +1,4 @@
+import {groveTops} from './groveTops.js'
 import {exposure} from './seasonView.js'
 import * as T from 'three'
 import {field,groveCell,reserved,seedAt,spacing} from '../shared/grove.js'
@@ -17,6 +18,10 @@ const vertex=/* glsl */`
  uniform vec4 frost;
  attribute vec4 portrait;
  varying vec2 leafUV;
+ #ifdef GROVE
+ varying vec4 overhead;
+ varying vec2 lightAxis;
+ #endif
  varying vec3 pigment;
  varying float coverage;
  varying float seed;
@@ -78,6 +83,25 @@ const vertex=/* glsl */`
   float down=clamp(-delta.y/max(1.,range),0.,1.5),lie=min(.92,down*1.15)*smoothstep(26.,90.,-delta.y)*(1.-aloft.x),rise=h*(y-foot);
   world.y+=rise*sqrt(1.-lie*lie*.72);
   world.xz+=normalize(delta.xz+vec2(1e-4))*rise*lie;
+  #ifdef GROVE
+   // Far groves are side portraits. At steep angles their projected
+   // height collapses to a stripe. Roll them back into a crown patch.
+   float top=islet?0.:smoothstep(.1,.37,down)*aloft.x;
+   vec2 radial=vec2(right.z,-right.x);
+   float width=abs(portrait.y);
+   vec3 canopy=delta+right*(sx*width);
+   canopy.xz+=radial*(y-.5)*width;
+   canopy.y+=h*.42;
+   world=mix(world,canopy,top);
+   vec3 sunlight=vec3(.0,1.,.0);
+   #if NUM_DIR_LIGHTS > 0
+    sunlight=directionalLights[0].direction*mat3(viewMatrix);
+   #endif
+   vec2 slant=vec2(dot(sunlight,right),dot(sunlight.xz,radial));
+   float clump=floor(seed*4.);
+   overhead=vec4((vec2(sx+.5,y)+vec2(mod(clump,2.),floor(clump*.5)))*.5,top,portrait.x);
+   lightAxis=slant;
+  #endif
   vec4 mvPosition=vec4(mat3(viewMatrix)*world,1.);
   gl_Position=projectionMatrix*mvPosition;
   if(inner<=0.||outer<=0.||h<=0.)gl_Position=vec4(0.,0.,2.,1.);
@@ -95,7 +119,11 @@ const vertex=/* glsl */`
     light+=directionalLights[i].color*(.12+max(0.,a)*.81);
    }
   #endif
-  pigment=light*.3183*portrait.w*mix(vec3(.46,.55,.61),vec3(1.31,1.34,1.17),y);
+  float face=y;
+  #ifdef GROVE
+   face=mix(y,.76,top);
+  #endif
+  pigment=light*.3183*portrait.w*mix(vec3(.46,.55,.61),vec3(1.31,1.34,1.17),face);
   #ifdef KW_FROST
    float species=mod(portrait.x,4.);
    if(species==1.||species==2.){
@@ -107,8 +135,15 @@ const vertex=/* glsl */`
  }`
 const fragment=/* glsl */`
  uniform sampler2D sheet;
+ #ifdef GROVE
+ uniform sampler2D treeTops;
+ #endif
  uniform vec4 frost;
  varying vec2 leafUV;
+ #ifdef GROVE
+ varying vec4 overhead;
+ varying vec2 lightAxis;
+ #endif
  varying vec3 pigment;
  varying float coverage;
  varying float seed;
@@ -120,6 +155,14 @@ const fragment=/* glsl */`
   vec4 texel=texture2D(sheet,leafUV,-.4);
   vec2 dx=dFdx(leafUV*vec2(4096.,3072.)),dy=dFdy(leafUV*vec2(4096.,3072.));
   float lod=.5*log2(max(1.,max(dot(dx,dx),dot(dy,dy))));
+  #ifdef GROVE
+   if(overhead.z>0.){
+    vec4 crown=texture2D(treeTops,overhead.xy);
+    vec3 hue=mix(vec3(.033,.1,.037),vec3(.082,.176,.031),step(.5,mod(overhead.w,4.))*step(mod(overhead.w,4.),2.5));
+    float tone=max(.12,1.34*crown.r/max(.2,crown.a)-.16+.58*dot(crown.gb-.5*crown.a,lightAxis));
+    texel=mix(texel,vec4(hue*tone,crown.a),overhead.z);
+   }
+  #endif
   if(texel.a*(1.+.2*lod)<.42||coverage<1.&&stipple(gl_FragCoord.xy,seed)>=coverage)discard;
   float turning=max(0.,texel.r-.69*texel.g);
   texel.rg+=vec2(-.88,.63)*turning;
@@ -142,6 +185,7 @@ function material(map,limits,aloft,group,clock){
   lights:true,fog:true,side:T.DoubleSide,
   defines:group?{GROVE:1}:{},vertexShader:vertex,fragmentShader:fragment
  })
+ if(group)m.uniforms.treeTops={value:groveTops()}
  m.uniforms.frost=exposure(m)
  return m
 }
