@@ -1,6 +1,6 @@
 import {berthOf,jettyEnd} from './works.js'
 import {holdAt} from './holds.js'
-import {specs,beamOf,maxDock} from './navy.js'
+import {specs,beamOf,maxDock,offset} from './navy.js'
 import {district} from './streets.js'
 // A town of one's own with a ship pier is a port like any other: somewhere to tie
 // up, to be refitted and to sail from. It is not in the atlas, because the atlas
@@ -41,7 +41,14 @@ export function pierside(chart,port,ship){
  return {x:at.x,z:at.z,yaw:D.yaw,D,h,centre,rim,walk,lx:x,lz:z,foot:foot??z,gate:{x:g.x,z:g.z,y:D.level(rim-.9,foot??z)},clear:foot!==null}
 }
 // Alongside, with her fenders against the planks however broad she is.
-export const mooring=(port,ship,chart)=>{if(!port.own)return chart?.source&&pierside(chart,port,ship)||port;const q=berthOf(port.own,beamOf(specs(ship))+.9);return {x:q.x,z:q.z,yaw:q.yaw}}
+// A finger starts at the crosswalk. Leave clearance behind the rudder
+// even on the longest hull and carry the plank forward with the waist.
+export const leadAt=(b,h)=>b.finger?Math.max(0,h.L*.56+2.5-13):0
+export const mooring=(port,ship,chart)=>{
+ if(!port.own)return chart?.source&&pierside(chart,port,ship)||port
+ const h=specs(ship),q=berthOf(port.own,beamOf(h)+.9)
+ return {...offset(q,0,-leadAt(port.own,h)),yaw:q.yaw}
+}
 // Where whoever comes down the gangplank is standing.
 export function planks(port){const b=port.own,e=jettyEnd(b,1.2,1.7);return {x:e.x,z:e.z,y:b.y,yaw:Math.atan2(b.x-e.x,e.z-b.z)}}
 // Who ties up, and what it costs them.

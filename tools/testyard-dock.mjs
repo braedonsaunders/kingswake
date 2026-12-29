@@ -16,7 +16,7 @@ export function testDock(world,p){
  if(!home||p.name!=='Wayfarer')throw Error('Only Wayfarer at Bear Landing')
  const existing=v.builds.filter(b=>b.yardDock)
  if(existing.length){
-  if(existing.filter(b=>b.finger).length!==Object.keys(hulls).length)throw Error('Partial dock')
+  if(existing.filter(b=>b.finger&&!b.reserve).length!==Object.keys(hulls).length)throw Error('Partial dock')
   return existing
  }
  const start=v.builds.find(b=>b.id===30&&b.kind==='deck'&&b.done&&b.owner===p.id)
@@ -52,4 +52,32 @@ export function testDock(world,p){
  south.forEach((key,i)=>park(key,-99+18*i,65.5,1))
  east.forEach((key,i)=>park(key,89.5,-66+18*i,0))
  return row
+}
+
+// Operates on the stopped Mac lake or a copy. Retain hull identities, stores,
+// selected hull and the exact position of anyone already aboard.
+export function clearYard(world,p){
+ const {atlas,w}=world,v=w.province
+ const fingers=v.builds.filter(b=>b.yardDock&&b.finger&&b.owner===p.id)
+ if(p.name!=='Wayfarer'||!v.holds.some(h=>h.name==='Bear Landing'&&h.owner===p.id)||fingers.length<14)throw Error('Not the Mac yard')
+ const selected=p.own||p.ship,used=new Set(),moved=[]
+ const boats=[selected,...p.ships].filter(s=>!s.active&&!s.waiting&&!s.eta&&!s.pilotage&&fingers.some(b=>s.port==='own.'+b.id))
+ for(const s of boats.sort((a,b)=>Number(!!b.yardHull)-Number(!!a.yardHull))){
+  if(used.has(s.port)){
+   if(s.yardHull||fingers.some(b=>b.reserve))throw Error('The spare berth is in use')
+   const start=v.builds.find(b=>b.id===30&&b.kind==='deck')
+   const b={...fingers.find(b=>b.r===1),x:start.x+27,z:start.z+65.5,reserve:true,id:++w.serial}
+   if(v.builds.some(o=>Math.hypot(o.x-b.x,o.z-b.z)<3))throw Error('Spare berth blocked')
+   v.builds.push(b);fingers.push(b);s.port='own.'+b.id
+   if(!selected.known.includes(s.port))selected.known.push(s.port)
+  }
+  used.add(s.port)
+  const port=harbourOf(v,fingers.find(b=>s.port==='own.'+b.id))
+  if(!port||!fitsPier(atlas,port,s))throw Error('No clearance for '+s.name)
+  const at=mooring(port,s,atlas),dx=at.x-s.x,dz=at.z-s.z
+  if(Math.hypot(dx,dz)<.001)continue
+  if(s===p.ship&&(p.travel?.aboard||p.travel?.gang)){p.travel.x+=dx;p.travel.z+=dz}
+  Object.assign(s,at);moved.push([s.name,Math.hypot(dx,dz).toFixed(2)])
+ }
+ return moved
 }

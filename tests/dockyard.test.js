@@ -1,7 +1,7 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {World} from '../server/world.js'
-import {testDock} from '../tools/testyard-dock.mjs'
+import {testDock,clearYard} from '../tools/testyard-dock.mjs'
 import {harbour} from '../shared/harbours.js'
 import {hulls,offset,specs,beamOf} from '../shared/navy.js'
 import {gangway,besidePier} from '../shared/gangway.js'
@@ -30,6 +30,8 @@ export function inspect(world,p){
   walk(g.foot.x,g.foot.z)
   assert.equal(besidePier(t,v,p,q,ships).id,s.id)
   const trip=castOff(t,a,s,0),h=specs(s)
+  const stern=offset(s,0,h.L*.56)
+  for(const b of v.builds)if(b.kind==='deck')assert(Math.hypot(stern.x-b.x,stern.z-b.z)>3.9,s.name+' rudder')
   for(let time=0;time<=lasts(trip)+.1;time+=.15){
    const now=pose(trip,time)
    for(const along of [-.49,0,.49])for(const side of [-.5,0,.5]){
@@ -40,6 +42,7 @@ export function inspect(world,p){
      const other=specs(o)
      assert.ok(Math.abs(dx*c+dz*d)>beamOf(other)/2||Math.abs(dx*d-dz*c)>other.L/2,s.name+' near '+o.name)
     }
+    for(const b of v.builds)if(b.yardDock&&b.kind==='deck')assert(Math.abs(e.x-b.x)>1.5||Math.abs(e.z-b.z)>1.5,s.name+' stern at '+b.id)
     for(const b of v.builds)if(b.finger)assert(!onWharf(b,e.x,e.z),s.name+' near pier '+b.id)
    }
   }
@@ -55,4 +58,11 @@ test('walk to all fourteen ships, cast off clear of the next berth and keep the 
  assert.equal(p.ship.name,'Daybreak')
  assert.deepEqual(p.ship.goods,keep)
  inspect(game,p)
+ const a=p.ships.at(-1),u=a.x
+ a.x-=10
+ p.ship.port=p.ships[3].port;p.ship.active=false
+ assert.equal(clearYard(game,p).length,2)
+ assert.equal(a.x,u)
+ assert.equal(clearYard(game,p).length,0)
+ assert.equal(new Set([p.ship,...p.ships].map(s=>s.port)).size,15)
 })
