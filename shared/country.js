@@ -12,15 +12,21 @@ const nx=5120,nz=2304,step=20,hx=nx*step/2,hz=nz*step/2
 const cell=96,coarse=960,reach=40
 const ease=t=>t<=0?0:t>=1?1:t*t*(3-2*t)
 
-export function decodeCountry(buffer){
- const [magic,size]=new Uint32Array(buffer,0,2)
- if(magic!==0x4e414c4b)throw Error('Unrecognized land survey')
- const head=JSON.parse(new TextDecoder().decode(new Uint8Array(buffer,8,size)))
- let at=8+size
- const block={}
- for(const [k,n] of Object.entries(head.layout)){block[k]=at;at+=n}
- const cover=new Uint8Array(buffer,block.cover,nx*nz)
- const canopy=new Uint8Array(buffer,block.canopy,5*(nx>>2)*(nz>>2)),plane=(nx>>2)*(nz>>2)
+export function decodeCountry(buffer,tiled=null){
+ let head,block,cover,canopy
+ const plane=(nx>>2)*(nz>>2)
+ if(tiled){
+  ({head,block,cover,canopy}=tiled)
+ }else{
+  const [magic,size]=new Uint32Array(buffer,0,2)
+  if(magic!==0x4e414c4b)throw Error('Unrecognized land survey')
+  head=JSON.parse(new TextDecoder().decode(new Uint8Array(buffer,8,size)))
+  let at=8+size
+  block={}
+  for(const [k,n] of Object.entries(head.layout)){block[k]=at;at+=n}
+  cover=new Uint8Array(buffer,block.cover,nx*nz)
+  canopy=new Uint8Array(buffer,block.canopy,5*plane)
+ }
  // Rings and streams share one layout: a start, then strides in quarter metres.
  function paths(name,n){
   const counts=new Uint32Array(buffer,block[name+'Count'],n),start=new Int32Array(buffer,block[name+'Start'],2*n)
@@ -308,7 +314,16 @@ export function decodeCountry(buffer){
   wood.leaf=layer(3,0,u,v);wood.tall=30*layer(3,1,u,v);wood.shut=layer(4,0,u,v)
   return wood
  }
- const land={coarse:false,waters,streams,settle,strand,shape,still,waterAt,nearWater,brookNear,mix,forest,
+ function stampTile(tx,ty,tw,th,tCov,tCan){
+  const x0=tx*tw,y0=ty*th
+  for(let y=0;y<th;y++)cover.set(tCov.subarray(y*tw,(y+1)*tw),(y0+y)*nx+x0)
+  const cnx=nx>>2,ctw=tw>>2,cth=th>>2,ctPlane=ctw*cth,cx0=x0>>2,cy0=y0>>2
+  for(let p=0;p<5;p++)for(let y=0;y<cth;y++){
+   canopy.set(tCan.subarray(p*ctPlane+y*ctw,p*ctPlane+(y+1)*ctw),p*plane+(cy0+y)*cnx+cx0)
+  }
+  sx=NaN
+ }
+ const land={coarse:false,waters,streams,settle,strand,stampTile,shape,still,waterAt,nearWater,brookNear,mix,forest,
   // The bare survey, square edges and all, for drawing charts from.
   survey:(x,z)=>code(x,z)&15,
   cover:(x,z)=>covers[spot(x,z)&15],kind:(x,z)=>spot(x,z)&15,soil:(x,z)=>soils[spot(x,z)>>4]}

@@ -2,36 +2,55 @@ import * as T from 'three'
 import {KTX2Loader} from 'three/examples/jsm/loaders/KTX2Loader.js'
 import book from './materials.js'
 import {asset} from './asset.js'
+import {loadKtx2Progressive} from './ktxStream.js'
+import {PRI} from './streamQueue.js'
 
 // Photo-scanned surfaces. Every use gets its own pair of textures, because
 // three keeps the tiling on the texture, but they all share one upload. Until
 // a file arrives the pair holds the surface's mean colour, so nothing waits.
 const sets=new Map()
+const urgentUploads=[]
 const uploadQueue=[]
+const BUDGET_MS=3.5
 let uploadScheduled=false,slicing=false
-// Once the player is walking, slice arriving GPU texture uploads across frames
-// so a burst of decoded KTX2 surfaces never hitches a frame.
+const uploadStats={slices:0,jobs:0,maxMs:0,maxLabel:'',over8ms:0,lastMs:0}
+if(typeof window!=='undefined')window.__kwUploads=()=>({...uploadStats,queued:urgentUploads.length+uploadQueue.length})
+// Once the player is walking, budget arriving GPU texture uploads per frame
+// (tiny low-res textures share a 3.5 ms budget; heavy hi-res uploads get a
+// dedicated frame) so a burst of decoded KTX2 surfaces never hitches (> 8 ms).
 export function sliceUploads(on=true){slicing=on}
 function drainUploads(){
  uploadScheduled=false
- const start=performance.now()
- let count=0
- while(uploadQueue.length&&count<2&&(count===0||performance.now()-start<2.5)){
-  const fn=uploadQueue.shift()
-  try{fn()}catch{}
-  count++
+ if(!urgentUploads.length&&!uploadQueue.length)return
+ const frameStart=performance.now()
+ let lastLabel='',ran=0
+ while(urgentUploads.length||uploadQueue.length){
+  const q=urgentUploads.length?urgentUploads:uploadQueue
+  if(ran>0&&q[0].heavy)break
+  const item=q.shift()
+  lastLabel=item.label
+  try{item.fn()}catch(e){console.warn('Upload failed '+item.label,e)}
+  ran++
+  uploadStats.jobs++
+  if(item.heavy||performance.now()-frameStart>=BUDGET_MS)break
  }
- if(uploadQueue.length){uploadScheduled=true;requestAnimationFrame(drainUploads)}
+ const dt=performance.now()-frameStart
+ uploadStats.slices++
+ uploadStats.lastMs=+dt.toFixed(2)
+ if(dt>uploadStats.maxMs){uploadStats.maxMs=+dt.toFixed(2);uploadStats.maxLabel=lastLabel}
+ if(dt>8)uploadStats.over8ms++
+ if(urgentUploads.length||uploadQueue.length){uploadScheduled=true;requestAnimationFrame(drainUploads)}
 }
-function queueUpload(fn){
+export function queueUpload(fn,label='',{urgent=false,heavy=false}={}){
  if(!slicing||typeof requestAnimationFrame!=='function')return fn()
- uploadQueue.push(fn)
+ const q=urgent?urgentUploads:uploadQueue
+ q.push({fn,label,heavy})
  if(!uploadScheduled){uploadScheduled=true;requestAnimationFrame(drainUploads)}
 }
 const flat=(r,g,b,a,srgb)=>{
  const t=new T.CompressedTexture([{data:new Uint8Array([r,g,b,a]),width:1,height:1}],1,1,T.RGBAFormat,T.UnsignedByteType)
  t.wrapS=t.wrapT=T.RepeatWrapping
- t.magFilter=T.LinearFilter;t.minFilter=T.LinearMipmapLinearFilter
+ t.magFilter=t.LinearFilter;t.minFilter=t.LinearMipmapLinearFilter
  t.anisotropy=8
  if(srgb)t.colorSpace=T.SRGBColorSpace
  t.needsUpdate=true
@@ -47,7 +66,7 @@ export function adopt(t,real){
 }
 function set(name){
  let s=sets.get(name)
- if(!s)sets.set(name,s={uses:[],real:null})
+ if(!s)sets.set(name,s={uses:[],real:null,full:false})
  return s
 }
 export const known=name=>!!book[name]
@@ -66,7 +85,7 @@ export function pair(name,unit=1){
 }
 // Dress a standard material. Its vertex or base colours keep their meaning:
 // tone is what white comes out as, and own is how much of the scan's hue stays.
-export function skin(m,name,{unit=1,tone=[.6,.6,.6],own=.35,bump=1,rough=1}={}){
+export function skin(m,name,{unit=1,tone=[.6,.6,.6],own=.35,bump=1,rough=1}={}) {
  if(typeof document==='undefined')return m
  const [colour,normal]=pair(name,unit),{mean}=book[name]
  const grey=mean[0]*.2126+mean[1]*.7152+mean[2]*.0722
@@ -83,6 +102,14 @@ export function skin(m,name,{unit=1,tone=[.6,.6,.6],own=.35,bump=1,rough=1}={}){
  return m
 }
 
+// Pier, harbour frontage, terrain soils, and nearby hillside barks upgrade first.
+const NEAR_SURFACES=new Set([
+ 'planks','boards','timber','cobble','flags','cottage','slate',
+ 'grass','forest','leaves','mud','trail','sand','pebbles','gravel','cliff','moss'
+])
+// Surfaces not seen on the West Reach pier wait until the curtain lifts.
+const LATE_SURFACES=new Set(['brick','leather'])
+
 let loader,ready
 export function transcoder(renderer){
  if(!loader){
@@ -94,27 +121,45 @@ export function transcoder(renderer){
  }
  return loader
 }
+function applySurface(name,real,isFull){
+ queueUpload(()=>{
+  const s=set(name)
+  if(s.full&&!isFull)return
+  s.real=real;s.full=isFull
+  for(const pair of s.uses)pair.forEach((t,i)=>adopt(t,real[i]))
+  const cbs=waiting.get(name)?.slice()
+  if(isFull)waiting.delete(name)
+  if(cbs?.length)queueMicrotask(()=>{for(const f of cbs)f(real,isFull)})
+ },'surf:'+name,{urgent:!isFull,heavy:isFull})
+}
 export function loadSurfaces(renderer){
  if(typeof document==='undefined')return
  transcoder(renderer)
- ready??=Promise.all(Object.keys(book).map(async name=>{
+ const ordered=Object.keys(book).sort((a,b)=>(NEAR_SURFACES.has(b)?1:0)-(NEAR_SURFACES.has(a)?1:0))
+ ready??=Promise.all(ordered.map(async name=>{
   try{
-   const real=await Promise.all(['c','n'].map(k=>loader.loadAsync('/materials/'+name+'.'+k+'.ktx2')))
-   queueUpload(()=>{
-    const s=set(name)
-    s.real=real
-    for(const pair of s.uses)pair.forEach((t,i)=>adopt(t,real[i]))
-    for(const f of waiting.get(name)||[])f(real)
-   })
+   const late=LATE_SURFACES.has(name)
+   const priFull=NEAR_SURFACES.has(name)?PRI.NEAR:PRI.TOWN
+   const [rc,rn]=await Promise.all(['c','n'].map(k=>loadKtx2Progressive(loader,'/materials/'+name+'.'+k+'.ktx2',{
+    priorityLow:late?PRI.TOWN:PRI.NEAR,priorityFull:priFull,afterCurtainLow:late,afterCurtainFull:true
+   })))
+   const bothFull=rc.full&&rn.full
+   applySurface(name,[rc.tex,rn.tex],bothFull)
+   if(!bothFull){
+    Promise.all([rc.upgrade,rn.upgrade]).then(([hc,hn])=>{
+     applySurface(name,[hc,hn],true)
+    })
+   }
   }catch(e){console.warn('Surface '+name+' is missing',e.message)}
  }))
- // Start with the real thing when it is quick, and never wait on a slow line.
- return Promise.race([ready,new Promise(r=>setTimeout(r,3500))])
+ // Already started alongside loadAtlas; don't stall scene construction waiting on remaining worker decodes.
+ return Promise.race([ready,new Promise(r=>setTimeout(r,300))])
 }
 const waiting=new Map()
 export function whenLoaded(name,f){
  const s=sets.get(name)
- if(s?.real)return f(s.real)
+ if(s?.real)f(s.real,s.full)
+ if(s?.full)return
  if(!waiting.has(name))waiting.set(name,[])
  waiting.get(name).push(f)
 }
@@ -122,30 +167,51 @@ export function whenLoaded(name,f){
 export function sheaf(count,srgb,wrap=T.RepeatWrapping){
  const t=new T.CompressedArrayTexture([{data:new Uint8Array(4*count).fill(128),width:1,height:1}],1,1,count,T.RGBAFormat,T.UnsignedByteType)
  t.wrapS=t.wrapT=wrap
- t.magFilter=T.LinearFilter;t.minFilter=T.LinearMipmapLinearFilter
+ t.magFilter=t.LinearFilter;t.minFilter=t.LinearMipmapLinearFilter
  t.anisotropy=8
  if(srgb)t.colorSpace=T.SRGBColorSpace
  t.needsUpdate=true
  return t
 }
-export function bind(t,pages){
- const first=pages[0]
- t.dispose()
- t.mipmaps=first.mipmaps.map((m,level)=>{
+// Pack mip arrays off the GPU upload slice so the frame callback stays sub-millisecond.
+export function packPages(pages){
+ const minW=Math.min(...pages.map(p=>p.image.width))
+ const slices=pages.map(p=>{
+  const idx=p.mipmaps.findIndex(m=>m.width<=minW)
+  return idx>0?p.mipmaps.slice(idx):p.mipmaps
+ })
+ const first=pages[0],nMips=Math.min(...slices.map(s=>s.length)),mips=slices[0].slice(0,nMips)
+ const packed=mips.map((m,level)=>{
   const data=new Uint8Array(m.data.byteLength*pages.length)
-  pages.forEach((p,j)=>data.set(p.mipmaps[level].data,j*m.data.byteLength))
+  slices.forEach((s,j)=>data.set(s[level].data,j*m.data.byteLength))
   return {data,width:m.width,height:m.height}
  })
- t.image={width:first.image.width,height:first.image.height,depth:pages.length}
- t.format=first.format;t.type=first.type
+ return {mipmaps:packed,image:{width:mips[0].width,height:mips[0].height,depth:pages.length},format:first.format,type:first.type}
+}
+export function applyPacked(t,p){
+ t.dispose()
+ t.mipmaps=p.mipmaps
+ t.image=p.image
+ t.format=p.format;t.type=p.type
  t.needsUpdate=true
 }
+export function bind(t,pages){
+ applyPacked(t,packPages(pages))
+}
 export function layers(names){
- const out=[sheaf(names.length,true),sheaf(names.length,false)],got=[]
- let left=names.length
+ const out=[sheaf(names.length,true),sheaf(names.length,false)],got=new Array(names.length).fill(null)
+ let boundW=0
  names.forEach((name,i)=>whenLoaded(name,real=>{
   got[i]=real
-  if(!--left)out.forEach((t,k)=>queueUpload(()=>bind(t,got.map(g=>g[k]))))
+  if(got.some(g=>!g))return
+  const minW=Math.min(...got.map(g=>g[0].image.width))
+  if(minW<=boundW)return
+  boundW=minW
+  const snap=got.slice()
+  out.forEach((t,k)=>{
+   const p=packPages(snap.map(g=>g[k]))
+   queueUpload(()=>applyPacked(t,p),'layers:'+k,{urgent:minW<=256,heavy:minW>256})
+  })
  }))
  return out
 }

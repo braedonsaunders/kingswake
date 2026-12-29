@@ -14,7 +14,7 @@ RUN DIST=/dist node /press.mjs
 
 FROM deps AS game
 COPY index.html vite.config.mjs ./
-COPY tools/press.mjs tools/assetPlugin.mjs tools/streamPlugin.mjs tools/voicePlugin.mjs tools/
+COPY tools/press.mjs tools/assetPlugin.mjs tools/packPlugin.mjs tools/streamPlugin.mjs tools/voicePlugin.mjs tools/
 COPY shared shared
 COPY src src
 # The game names every picture and sound by its contents, so it is built with the

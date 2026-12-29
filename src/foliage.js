@@ -1,5 +1,7 @@
 import * as T from 'three'
-import {transcoder,adopt} from './surfaces.js'
+import {transcoder,adopt,queueUpload} from './surfaces.js'
+import {loadKtx2Progressive} from './ktxStream.js'
+import {PRI} from './streamQueue.js'
 
 // Boughs, herbs and whole trees cut from pictures, stored foot first so that
 // v is zero at the root. There is one upload of each sheet. Nothing is drawn
@@ -34,14 +36,25 @@ export const foamGLSL=`
  }
 `
 const folders={flame:'effects',foam:'effects'}
+const NEAR_PLANTS=new Set(['sprays'])
 export function loadPlants(renderer){
  if(typeof document==='undefined')return
+ const ktx=transcoder(renderer)
  ready??=Promise.all(['sprays','herbs','garden','portraits','crowns.c','crowns.n','flame','foam'].map(async name=>{
   const t=plate(name)
-  try{adopt(t,await transcoder(renderer).loadAsync('/'+(folders[name]||'forest')+'/'+name+'.ktx2'))}
-  catch(e){console.warn('Picture sheet '+name+' is missing',e.message)}
+  const path='/'+(folders[name]||'forest')+'/'+name+'.ktx2'
+  try{
+   await loadKtx2Progressive(ktx,path,{
+    priorityLow:PRI.NEAR,
+    priorityFull:NEAR_PLANTS.has(name)?PRI.NEAR:PRI.TOWN,
+    afterCurtainLow:false,
+    afterCurtainFull:true,
+    onLow:tex=>queueUpload(()=>adopt(t,tex),'plant-lo:'+name),
+    onFull:tex=>queueUpload(()=>adopt(t,tex),'plant-hi:'+name)
+   })
+  }catch(e){console.warn('Picture sheet '+name+' is missing',e.message)}
  }))
- return ready
+ return Promise.race([ready,new Promise(r=>setTimeout(r,300))])
 }
 
 // Sixteen boughs in rows of four: white pine, birch, maple and spruce, then

@@ -1,6 +1,7 @@
 import * as T from 'three'
 import {transcoder} from './surfaces.js'
 import {asset} from './asset.js'
+import {enqueue,PRI} from './streamQueue.js'
 import {carry} from './optics.js'
 import {burning} from './flames.js'
 // The car, the carts and the floatplane as they were built. The models are made
@@ -56,7 +57,8 @@ function part(mesh,scene,{z,y,pivot,horse,hook,spread,lift},lod){
  front.applyMatrix4(mesh.matrixWorld);front.position.z-=pivot;node.add(front);mesh.geometry=own(lots[0]);scene.add(node)
 }
 async function open(kind,i){
- const {scene}=await(await loader()).loadAsync('/rides/'+kind+names[i]),bodies=[]
+ const run=async()=>(await loader()).loadAsync('/rides/'+kind+names[i])
+ const {scene}=await (typeof document==='undefined'?run():enqueue({key:'ride:'+kind+':'+i,priority:PRI.TOWN,afterCurtain:true,track:false,run})),bodies=[]
  scene.traverse(o=>{
   if(!o.isMesh)return
   const glass=o.material.name==='glass';o.castShadow=!glass;o.receiveShadow=true;o.isGoods=true;o.renderOrder=glass?3:0

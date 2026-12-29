@@ -75,13 +75,13 @@ export async function province(renderer,chart,g,api){
  const camera=new T.PerspectiveCamera(68,innerWidth/innerHeight,.18,18000)
  if(import.meta.env?.VITE_DIAG)window.kwCam=()=>camera
  const quality=g.options.quality
- await loadSurfaces(renderer)
  detail(quality)
  dressFigures(renderer)
- await loadProps(renderer)
- // The guns somebody owns are brought before the first step ashore, the rest in quiet moments.
+ // Pipeline surfaces, props, foliage and owned guns while scene construction runs in parallel.
+ const surfacesReady=loadSurfaces(renderer)
+ const propsReady=loadProps(renderer)
+ const plantsReady=loadPlants(renderer)
  const carried=dressGuns(renderer,Object.keys(g.p?.gear||{}).filter(k=>g.p.gear[k]))
- await Promise.all([loadPlants(renderer),carried])
  g.scene=scene
  const sea=highSeas(scene,chart,quality,renderer),coast=coasts(scene,chart,quality,sea.uniforms)
  const inland=stillWater(scene,chart,sea.uniforms,quality),rapids=whitewater(scene,chart,quality,sea.uniforms)
@@ -367,6 +367,7 @@ export async function province(renderer,chart,g,api){
   camera.updateProjectionMatrix()
   render(dt,{arrival,tender:!!rowing,rower:rowing?.seat,dark:g.opening?.night,x:q.x,z:q.z,yaw:q.yaw,wind:windAt(g.w.time).yaw,speed:0,ashore:true,firstLanding,oars:rowing||(q.row?g.skiffs.under():q.ride?g.transport.floats():null)})
  }
+ await Promise.all([surfacesReady,propsReady,plantsReady,carried])
  return {scene,camera,render,onFoot,sea,coast,battle}
 }
 export {T as engine}

@@ -5,6 +5,7 @@ import {bank,captions,fade,openAir,fierce,lineKey,Lru,patience,plain,sets,speake
 import {Score} from './audioScore.js'
 import {Director} from './audioDirector.js'
 import {asset,checkStale} from './asset.js'
+import {beginUrgent,endUrgent,isCurtain} from './streamQueue.js'
 
 const root='/sound/',clamp=(x,a=0,b=1)=>Math.max(a,Math.min(b,x)),pick=(a,b)=>a+Math.random()*(b-a)
 // Filled at build time by tools/voicePlugin.mjs with the tiny immutable manifest URL.
@@ -80,7 +81,7 @@ export class Sound{
  }
  index(k){
   if(k==='voice'&&this.voiceManifestUrl){
-   return (this.lists??={}).voice??=fetch(this.voiceManifestUrl).then(r=>{
+   return (this.lists??={}).voice??=(beginUrgent(),fetch(this.voiceManifestUrl).then(r=>{
     checkStale(r)
     if(!r.ok)throw Error(r.status)
     return r.json()
@@ -90,7 +91,7 @@ export class Sound{
     const live=this.voiceList??={lines:{},barks:{}}
     Object.assign(live.lines,m.story||{})
     return live
-   }).catch(()=>{setTimeout(()=>delete this.lists.voice,20000);return null})
+   }).catch(()=>{setTimeout(()=>delete this.lists.voice,20000);return null}).finally(endUrgent))
   }
   return (this.lists??={})[k]??=fetch(asset(root+k+'/index.json')).then(r=>{
    checkStale(r)
@@ -103,6 +104,7 @@ export class Sound{
   if(!h)return Promise.resolve(this.voiceList)
   let job=this.voiceBuckets.get(b)
   if(job)return job
+  beginUrgent()
   job=fetch(this.voiceBase()+`l.${b}.${h}.json`).then(r=>{
    checkStale(r)
    if(!r.ok)throw Error(r.status)
@@ -112,7 +114,7 @@ export class Sound{
    Object.assign(live.lines,d.lines||{})
    Object.assign(this.voiceHashes,d.hashes||{})
    return live
-  }).catch(()=>{setTimeout(()=>this.voiceBuckets.delete(b),15000);return this.voiceList})
+  }).catch(()=>{setTimeout(()=>this.voiceBuckets.delete(b),15000);return this.voiceList}).finally(endUrgent)
   this.voiceBuckets.set(b,job)
   return job
  }
@@ -143,6 +145,7 @@ export class Sound{
   let job=this.barkShards.get(who)
   if(!job){
    const [slug,h]=entry
+   beginUrgent()
    job=fetch(this.voiceBase()+`b.${slug}.${h}.json`).then(r=>{
     checkStale(r)
     if(!r.ok)throw Error(r.status)
@@ -151,7 +154,7 @@ export class Sound{
     Object.assign(live.barks,d.barks||{})
     Object.assign(this.voiceHashes,d.hashes||{})
     return live.barks[who]||null
-   }).catch(()=>{setTimeout(()=>this.barkShards.delete(who),15000);return null})
+   }).catch(()=>{setTimeout(()=>this.barkShards.delete(who),15000);return null}).finally(endUrgent)
    this.barkShards.set(who,job)
   }
   return job
@@ -172,8 +175,8 @@ export class Sound{
     const barks=await this.ensureBarkSpeaker(who)
     if(!barks)return
     const greet=barks.meet||barks.greet||barks.patrol||barks.again
-    if(greet?.length)for(const c of greet.slice(0,2))add('f:'+c[0],3,()=>this.buffer('voice/'+c[0]).catch(()=>{}))
-    if(barks.again?.length&&barks.again!==greet)add('f:'+barks.again[0][0],1,()=>this.buffer('voice/'+barks.again[0][0]).catch(()=>{}))
+    if(greet?.length)for(const c of greet.slice(0,2))add('f:'+c[0],3,()=>this.buffer('voice/'+c[0],undefined,false).catch(()=>{}))
+    if(barks.again?.length&&barks.again!==greet)add('f:'+barks.again[0][0],1,()=>this.buffer('voice/'+barks.again[0][0],undefined,false).catch(()=>{}))
    })
   }
   for(const entry of lines){
@@ -185,13 +188,13 @@ export class Sound{
    add('l:'+k,priority,async()=>{
     const words=await this.ensureVoiceLines(text,voice)
     const clips=this.spoken(words?.lines[k]||words?.lines[lineKey(text)]||[])
-    if(clips.length)add('f:'+clips[0][0],priority,()=>this.buffer('voice/'+clips[0][0]).catch(()=>{}))
+    if(clips.length)add('f:'+clips[0][0],priority,()=>this.buffer('voice/'+clips[0][0],undefined,false).catch(()=>{}))
    })
   }
   this.drainPrefetch()
  }
  drainPrefetch(){
-  if(!this.master||this.talking||!this.preQueue.length)return
+  if(!this.master||this.talking||isCurtain()||!this.preQueue.length)return
   while(this.preInFlight<this.preMax&&this.preQueue.length&&!this.talking){
    let best=0
    for(let i=1;i<this.preQueue.length;i++)if(this.preQueue[i].p>this.preQueue[best].p)best=i
@@ -203,18 +206,22 @@ export class Sound{
    })
   }
  }
- async decode(file,rate){
+ async decode(file,rate,urgent=true){
   const url=file.startsWith('voice/')?this.voiceUrl(file.slice(6)):asset(root+file+'.mp3')
-  const r=await fetch(url)
-  checkStale(r)
-  if(!r.ok)throw Error(r.status)
-  const data=await r.arrayBuffer()
-  return (rate?new OfflineAudioContext(1,1,rate):this.ctx).decodeAudioData(data)
+  const yieldBg=urgent&&file.startsWith('voice/')
+  if(yieldBg)beginUrgent()
+  try{
+   const r=await fetch(url)
+   checkStale(r)
+   if(!r.ok)throw Error(r.status)
+   const data=await r.arrayBuffer()
+   return (rate?new OfflineAudioContext(1,1,rate):this.ctx).decodeAudioData(data)
+  }finally{if(yieldBg)endUrgent()}
  }
- buffer(file,rate){
+ buffer(file,rate,urgent=true){
   const old=this.store.get(file)
   if(old)return old
-  const job=this.decode(file,rate)
+  const job=this.decode(file,rate,urgent)
   this.store.put(file,job)
   job.then(b=>{
    const bytes=(b?.length||0)*(b?.numberOfChannels||1)*4

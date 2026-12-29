@@ -30,9 +30,13 @@ import {nearbyGround,pierLanding} from '../shared/lakeside.js'
 import {wedged,clearSpot} from '../shared/unstuck.js'
 import {roadThreat,byRoad,camps as marches} from '../shared/marches.js'
 import {Vector3} from 'three'
-import {has,single} from './props.js'
+import {has,single,loadProps} from './props.js'
+import {loadSurfaces} from './surfaces.js'
+import {loadPlants} from './foliage.js'
+import {dressFigures} from './figures.js'
 import {province} from './province.js'
 import {loadAtlas} from './atlas.js'
+import {ports as knownPorts} from '../shared/harbors.js'
 import {distance,inside,plans,strokes,brushAt,reach,underMallet} from '../shared/rules.js'
 import {digCheck} from '../shared/digging.js'
 import {buildName} from '../shared/rooms.js'
@@ -60,7 +64,11 @@ const minutes=n=>Math.floor(n/60)+':'+String(n%60).padStart(2,'0')
 export async function crossing(g,view,api){
  const {mode,send,note,resume,dialog,write,stock}=api
  const targetPoint=new Vector3()
- const start=performance.now(),chart=realmLand(await loadAtlas(),g.earth)
+ const port0=g.p?.ship?.port&&knownPorts.find(p=>p.id===g.p.ship.port)
+ const startX=g.p?.travel?.x??port0?.landX??-22152,startZ=g.p?.travel?.z??port0?.landZ??-445
+ const start=performance.now(),atlasP=loadAtlas(startX,startZ)
+ dressFigures(view.renderer);loadProps(view.renderer);loadSurfaces(view.renderer);loadPlants(view.renderer)
+ const chart=realmLand(await atlasP,g.earth)
  performance.measure('ship.atlas',{start})
  g.hold=view.hold
  g.view=view
@@ -81,7 +89,7 @@ export async function crossing(g,view,api){
  g.shipSide=()=>{const dock=g.dock();return dock?.foot?{...dock.foot,y:dock.low+1}:dock?.distant}
  g.solid=(x,z)=>townAt(chart,x,z)?.blocked(x,z)
  const move=(op,data={})=>send('expedition',{op,...data}),crowd=g.crowd=makeCrowd(g),hulls=makeHulls(g);g.shoves=hulls.shove
- let navy,navyLoad,navPending=false,book,bookLoad,vx=0,vz=0,last=-1,nextStep=0,jump=0,wasJump=false,rising=false,spring=-9
+ let navy,navyLoad,navPending=false,book,bookLoad,realmReq=0,openSeq=0,vx=0,vz=0,last=-1,nextStep=0,jump=0,wasJump=false,rising=false,spring=-9
  function prepareNavy(){
   if(navy)return Promise.resolve(navy)
   return navyLoad??=(async()=>{
@@ -89,9 +97,9 @@ export async function crossing(g,view,api){
    navy=makeNavy(env.scene,g,chart,{send,note,pause:api.pause,ashore:port=>move('land',{port}),wave:env.sea.wave})
    performance.measure('ship.navigation',{start})
    return navy
-  })()
+  })().catch(e=>{navyLoad=null;throw e})
  }
- const loadRealm=()=>book?Promise.resolve(book):bookLoad??=import('./realm.js').then(m=>book=m)
+ const loadRealm=()=>book?Promise.resolve(book):bookLoad??=import('./realm.js').then(m=>book=m,e=>{bookLoad=null;throw e})
  // Foot positions sent after taking the ladder would put the player
  // straight back in the water when the round trip takes more than a frame.
  let boarding=0
@@ -111,8 +119,10 @@ export async function crossing(g,view,api){
   if(navPending||g.tender.active)return
   if(row&&yard&&g.walker&&g.tender.start(g.walker,()=>open(true,false)))return
   navPending=true
+  const seq=++openSeq
   try{
    await prepareNavy()
+   if(seq!==openSeq||g.mode==='menu')return
    // From the wheel one goes up and out over the water, not somewhere else.
    if(!yard&&g.walker)g.homeward={at:g.clock,secs:2.6,from:env.camera.position.clone(),turn:env.camera.quaternion.clone()}
    leaveWater(g);g.walker=null
@@ -127,8 +137,18 @@ export async function crossing(g,view,api){
   const q=g.walker
   if(pierLanding(townAt(chart,q.x,q.z),q,g.w.province,chart))transfer('haul');else interact()
  }
+ let posSeq=0
  function position(m){
   if(m.refused){boarding=0;return}
+  if(m.travel&&chart.hasAt&&!chart.hasAt(m.travel.x,m.travel.z,200)){
+   const seq=++posSeq
+   chart.ensureAt(m.travel.x,m.travel.z,1500).then(()=>{if(seq===posSeq)applyPosition(m)},()=>{if(seq===posSeq)applyPosition(m)})
+   return
+  }
+  posSeq++
+  applyPosition(m)
+ }
+ function applyPosition(m){
   if(m.placed)g.placed=m.placed
   if(g.footsteps?.correct(m))return
   // Up a ladder or over a rail there is a way between the two places.
@@ -164,13 +184,16 @@ export async function crossing(g,view,api){
  }
  // Over a stall there is only the counter to read, and nobody's life story.
  async function realm(role,stall=false){
-  const town=!stall&&role&&townAt(chart,g.walker.x,g.walker.z),i=town?town.npc.findIndex(n=>n.role===role):-1
+  const town=!stall&&role&&g.walker&&townAt(chart,g.walker.x,g.walker.z),i=town?town.npc.findIndex(n=>n.role===role):-1
   const stop=i>=0&&g.w.province.justice?.stops?.[townKey(town.port.id,i)]
   if(stop?.until>g.w.time&&stop.by!==g.p.id)return note('Already speaking to somebody.')
+  const req=++realmReq
   g.talking=stall?null:role
   if(i>=0)g.parley.face(g.towns.person(town.port.id,i)?.actor)
   const need=new Set([town?.port?.id,g.p?.district,...Object.keys(g.p?.realm?.letters||{})].filter(k=>isPort(k)))
-  await Promise.all([loadRealm(),...need].map(p=>typeof p==='string'?ensurePortText(p).catch(()=>{}):p))
+  try{await Promise.all([loadRealm(),...need].map(p=>typeof p==='string'?ensurePortText(p).catch(()=>{}):p))}
+  catch{if(req===realmReq)g.talking=null;return}
+  if(req!==realmReq||g.mode==='menu'||g.mode==='loading'){if(req===realmReq)g.talking=null;return}
   dialog('realm')
   book.openRealm(g,api,role)
  }
@@ -520,8 +543,13 @@ export async function crossing(g,view,api){
    if(g.clock-last>(g.lunge&&g.clock-g.lunge.time<.28?.024:.074))pose()
    return
   }
+  chart.prefetchNear?.(q.x,q.z,3600)
   const motion=env.battle.step(vx,vz)
   const [dx,dz]=q.aboard||q.gang?motion:crowd.step(...motion)
+  if(chart.hasAt&&!chart.hasAt(q.x+dx*dt,q.z+dz*dt,80)){
+   chart.ensureAt(q.x+dx*dt,q.z+dz*dt,1500).catch(()=>{})
+   vx=vz=0;g.pace=0;return
+  }
   g.footsteps.advance(chart,q,dx,dz,dt,v,{leap:q.lift>0||input.jump,settle:q.bed!==chart.version})
   if(q.swim){
    hulls.fend(q)
@@ -700,5 +728,5 @@ export async function crossing(g,view,api){
  return {chart,render,prepare:()=>{
   view.renderer.late.prepare(env.scene,env.camera)
  },preloadIdle,open,haul,battle:env.battle,walk,pose,interact,hud,position,realm,move,
-  unpause:guide=>navy?.unpause(guide),disconnect:()=>{g.tender.cancel();navy?.close()},state:()=>navy?.state(),refresh:()=>book?.refreshRealm(g)}
+  unpause:guide=>navy?.unpause(guide),disconnect:()=>{openSeq++;realmReq++;g.tender.cancel();navy?.close()},state:()=>navy?.state(),refresh:()=>book?.refreshRealm(g)}
 }

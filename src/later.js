@@ -15,7 +15,8 @@ export function later(load,{values=[],waits=[],rest={}}={}){
    if(k==='fetch')return fetch
    if(k==='ready')return !!real
    if(real)return real[k]
-   if(typeof k==='symbol'||k==='then'||flat.has(k))return undefined
+   if(typeof k==='symbol'||k==='then')return undefined
+   if(flat.has(k))return rest[k]
    if(wait.has(k))return (...a)=>fetch().then(r=>r[k](...a))
    return rest[k]||(()=>undefined)
   },

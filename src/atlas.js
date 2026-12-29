@@ -1,13 +1,119 @@
-import {decodeAtlas} from '../shared/atlas.js'
+import {decodeAtlas,decodeTiledAtlas} from '../shared/atlas.js'
 import {decodeCountry} from '../shared/country.js'
 import {asset,checkStale} from './asset.js'
+import {enqueue,PRI,withUrgent} from './streamQueue.js'
+
+const TX=8,TZ=4,NX=5120,NZ=2304,STEP=20,TW=NX/TX,TH=NZ/TZ,HX=NX*STEP/2,HZ=NZ*STEP/2
 let atlas
-async function read(name){
+
+function tilesFor(x,z,margin=1800){
+ const gx0=Math.max(0,Math.floor(((x-margin)+HX)/STEP/TW))
+ const gx1=Math.min(TX-1,Math.floor(((x+margin)+HX)/STEP/TW))
+ const gy0=Math.max(0,Math.floor(((z-margin)+HZ)/STEP/TH))
+ const gy1=Math.min(TZ-1,Math.floor(((z+margin)+HZ)/STEP/TH))
+ const out=[]
+ for(let ty=gy0;ty<=gy1;ty++)for(let tx=gx0;tx<=gx1;tx++)out.push([tx,ty])
+ return out
+}
+
+async function readGzip(name){
  const r=checkStale(await fetch(asset('/lake/'+name)))
  if(!r.ok)throw Error('The coastal chart failed to load')
  return new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()
 }
-export function loadAtlas(){
- return atlas??=Promise.all([read('shore.bin'),read('land.bin')])
-  .then(([lake,land])=>decodeAtlas(lake,decodeCountry(land))).catch(e=>{atlas=undefined;throw e})
+
+async function readBin(path){
+ const r=checkStale(await fetch(asset(path)))
+ if(!r.ok)throw Error('The coastal chart tile failed to load: '+path)
+ return r.arrayBuffer()
+}
+
+// Loads either the spatially tiled survey (built game) or falls back to monolithic
+// shore.bin + land.bin (dev server / tests). When tiled, the starting square(s)
+// around (startX, startZ) are fetched in parallel with lake/base.bin so physics
+// and heights are 100% identical to the server before the curtain lifts.
+export function loadAtlas(startX=-22152,startZ=-445){
+ return atlas??=(async()=>{
+  const hasTiled=asset('/lake/base.bin').startsWith('/v/')
+  if(!hasTiled){
+   const [lake,land]=await Promise.all([readGzip('shore.bin'),readGzip('land.bin')])
+   const chart=decodeAtlas(lake,decodeCountry(land))
+   return Object.assign(chart,{
+    hasAt:()=>true,
+    ensureAt:()=>Promise.resolve(),
+    prefetchNear:()=>{},
+    streamAround:()=>{}
+   })
+  }
+
+  const initial=tilesFor(startX,startZ,2000)
+  const [baseBuf,...tileBufs]=await withUrgent(()=>Promise.all([
+   enqueue({key:'lake:base',priority:PRI.URGENT,run:()=>readBin('/lake/base.bin')}),
+   ...initial.map(([tx,ty])=>enqueue({
+    key:`lake:t_${tx}_${ty}`,priority:PRI.URGENT,
+    run:()=>readBin(`/lake/t_${tx}_${ty}.bin`)
+   }))
+  ]))
+
+  const chart=decodeTiledAtlas(baseBuf)
+  for(const tb of tileBufs)chart.applyTile(tb,false)
+  chart._reseat()
+
+  const tilePromises=new Map()
+  for(const [tx,ty] of initial)tilePromises.set(`${tx}_${ty}`,Promise.resolve())
+
+  function fetchTile(tx,ty,priority=PRI.TOWN,afterCurtain=false,urgent=false){
+   const id=`${tx}_${ty}`
+   if(chart.tileLoaded[ty*TX+tx])return Promise.resolve()
+   if(tilePromises.has(id)){
+    if(priority<=PRI.NEAR){
+     // Promote queued tile if player moved/teleported toward it
+     enqueue({key:'lake:t_'+id,priority,afterCurtain:false,run:()=>readBin(`/lake/t_${id}.bin`)})
+    }
+    return tilePromises.get(id)
+   }
+   const load=()=>enqueue({
+    key:'lake:t_'+id,priority,afterCurtain,track:afterCurtain,
+    run:()=>readBin(`/lake/t_${id}.bin`)
+   })
+   const p=(urgent?withUrgent(load):load()).then(buf=>{
+    if(!chart.tileLoaded[ty*TX+tx])chart.applyTile(buf,true)
+   }).catch(e=>{
+    tilePromises.delete(id)
+    throw e
+   })
+   tilePromises.set(id,p)
+   return p
+  }
+
+  function ensureAt(x,z,margin=1500){
+   const need=chart.tilesFor(x,z,margin).filter(([tx,ty])=>!chart.tileLoaded[ty*TX+tx])
+   if(!need.length)return Promise.resolve()
+   return Promise.all(need.map(([tx,ty])=>fetchTile(tx,ty,PRI.URGENT,false,true))).then(()=>{})
+  }
+
+  function prefetchNear(x,z,margin=3600){
+   for(const [tx,ty] of chart.tilesFor(x,z,margin)){
+    if(!chart.tileLoaded[ty*TX+tx])fetchTile(tx,ty,PRI.NEAR,false,false).catch(()=>{})
+   }
+  }
+
+  function streamAround(x,z){
+   const all=[]
+   for(let ty=0;ty<TZ;ty++){
+    for(let tx=0;tx<TX;tx++){
+     if(chart.tileLoaded[ty*TX+tx])continue
+     const cx=(tx+.5)*TW*STEP-HX,cz=(ty+.5)*TH*STEP-HZ
+     all.push({tx,ty,d:Math.hypot(cx-x,cz-z)})
+    }
+   }
+   all.sort((a,b)=>a.d-b.d)
+   for(const t of all){
+    const pri=t.d<24000?PRI.TOWN:PRI.BG
+    fetchTile(t.tx,t.ty,pri,true,false).catch(()=>{})
+   }
+  }
+
+  return Object.assign(chart,{ensureAt,prefetchNear,streamAround})
+ })().catch(e=>{atlas=undefined;throw e})
 }

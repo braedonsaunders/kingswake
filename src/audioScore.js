@@ -1,5 +1,6 @@
 import {moods,takesOver,fierce} from './soundbank.js'
 import {asset} from './asset.js'
+import {isCurtain} from './streamQueue.js'
 
 const between=([a,b])=>a+Math.random()*(b-a)
 
@@ -57,7 +58,7 @@ export class Score{
    else this.next=now+(m.rest?between(m.rest):0)
    d.end(now,m.rest?1:4);d=this.deck=null
   }
-  if(!d&&m.tracks.length&&level>0&&now>=this.next)d=this.deck=new Deck(this.sound,this.pick(m.tracks),this.sound.music)
+  if(!d&&!isCurtain()&&m.tracks.length&&level>0&&now>=this.next)d=this.deck=new Deck(this.sound,this.pick(m.tracks),this.sound.music)
   d?.to(level*m.level*(this.dip>now?.35:1),now,d.v?m.ease*.6:m.ease)
  }
  // The band in the inn plays in the room, not in the score.
@@ -69,7 +70,7 @@ export class Score{
    this.bandNext=now+(band&&over?band.soon?3+Math.random()*5:6+Math.random()*14:band?1.2:0)
   }
   if(!band||level<=0)return
-  if(!d&&now>=(this.bandNext||0)){
+  if(!d&&!isCurtain()&&now>=(this.bandNext||0)){
    d=this.band=new Deck(this.sound,this.pick(band.tracks))
    d.spot=this.sound.place(d.gain,band.at,{r:band.at.r,air:0,near:false,to:this.sound.beds,shut:band.at.shut})
   }

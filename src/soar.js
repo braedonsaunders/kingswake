@@ -68,11 +68,20 @@ const godly=document.createElement('div');godly.id='god-mode';godly.textContent=
  }
  // Down at once, whatever the line is doing. A word that got lost is said again.
  const ask=()=>h.send('soar',{op:'land',x:body.x,z:body.z,yaw:body.yaw})
- const land=()=>{if(!on||down)return;down={at:performance.now(),n:1};vx=vy=vz=0;h.sound('gust');ask()}
+ const land=()=>{
+  if(!on||down)return
+  down={at:performance.now(),n:1,waitingTile:false};vx=vy=vz=0;h.sound('gust')
+  const c=chart()
+  if(c.hasAt&&!c.hasAt(body.x,body.z,200)){
+   down.waitingTile=true
+   c.ensureAt(body.x,body.z,1500).then(()=>{if(on&&down){down.waitingTile=false;down.at=performance.now();ask()}},()=>{if(on&&down){down.waitingTile=false;ask()}})
+  }else ask()
+ }
  const refused=()=>{down=null}
  // Straight there, and looking at it.
  function go(p){
   if(p.landX!==undefined)p={...p,x:p.landX,z:p.landZ}
+  chart().prefetchNear?.(p.x,p.z,3600)
   const high=p.place&&p.r?clamp(p.r*.55,60,900):p.landX!==undefined?70:46,yaw=body.yaw,back=high*1.9,y=floor(p.x,p.z)
   Object.assign(body,{x:p.x-sin(yaw)*back,z:p.z+cos(yaw)*back,y:y+high,pitch:-.42});vx=vy=vz=0
   h.sound('page')
@@ -81,7 +90,7 @@ const godly=document.createElement('div');godly.id='god-mode';godly.textContent=
   if(!on)return
   if(down){
    const g0=max(chart().still(body.x,body.z)??0,floor(body.x,body.z));body.y=max(g0,body.y-(body.y-g0)*(1-exp(-dt*3.2))-dt*3)
-   if(performance.now()-down.at>1500*down.n){if(down.n++<4)ask();else{down=null;h.note('The server has not answered. Try setting down again.')}}
+   if(!down.waitingTile&&performance.now()-down.at>1500*down.n){if(down.n++<4)ask();else{down=null;h.note('The server has not answered. Try setting down again.')}}
    return
   }
   const cp=cos(body.pitch),sp=sin(body.pitch),s=sin(body.yaw),c=cos(body.yaw),above=max(0,body.y+1.6-floor(body.x,body.z))
@@ -91,6 +100,7 @@ const godly=document.createElement('div');godly.id='god-mode';godly.textContent=
   const k=1-exp(-dt*5.5),w=[pace*(input.fwd*s*cp+input.right*c)/n,pace*(input.fwd*sp+up)/n,pace*(input.right*s-input.fwd*c*cp)/n]
   vx+=(w[0]-vx)*k;vy+=(w[1]-vy)*k;vz+=(w[2]-vz)*k
   body.z=clamp(body.z+vz*dt,-20500,20500);body.x=clamp(body.x+vx*dt,-47000,easternLimit(body.z,47000))
+  chart().prefetchNear?.(body.x,body.z,3600)
   const low=max((chart().still(body.x,body.z)??0)-.8,floor(body.x,body.z)-(floor(body.x,body.z)>.05?.9:.2));body.y=clamp(body.y+vy*dt,low,3600);if(body.y===low&&vy<0)vy=0
   if(g.clock-reported>=.095){reported=g.clock;h.send('soar',{op:'view',x:body.x,z:body.z})}
  }

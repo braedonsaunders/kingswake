@@ -1,12 +1,15 @@
 // Squeeze whatever in dist gains from it, and write a hash manifest so the
 // server can boot without re-hashing every file. Run by npm run build.
 import {createHash} from 'node:crypto'
-import {readdirSync,readFileSync,statSync,writeFileSync} from 'node:fs'
+import {existsSync,mkdirSync,readdirSync,readFileSync,statSync,writeFileSync} from 'node:fs'
 import {join,extname,relative,sep} from 'node:path'
 import {brotliCompressSync,constants} from 'node:zlib'
 const root=process.env.DIST||new URL('../dist',import.meta.url).pathname,worth=new Set(['.js','.css','.html','.svg','.bin','.wasm','.json'])
 // What was pressed before, in another place, keeps its hashes: KNOWN is that list.
 const files=[],hashes=process.env.KNOWN?JSON.parse(readFileSync(process.env.KNOWN,'utf8')):{}
+const nmDir=new URL('../node_modules',import.meta.url).pathname
+const brCache=!process.env.DIST&&existsSync(nmDir)?join(nmDir,'.cache','kw-br'):null
+if(brCache)mkdirSync(brCache,{recursive:true})
 for(const entry of readdirSync(root,{recursive:true,withFileTypes:true})){
  if(!entry.isFile()||entry.name.endsWith('.br')||entry.name.startsWith('.'))continue
  const path=join(entry.parentPath,entry.name),key='/'+relative(root,path).split(sep).join('/')
@@ -33,8 +36,18 @@ for(const f of files){
  if(!worth.has(f.ext)||f.raw.length<1200)continue
  const done=statSync(f.path+'.br',{throwIfNoEntry:false})
  if(done&&done.mtimeMs>=statSync(f.path).mtimeMs)continue
- const small=brotliCompressSync(f.raw,{params:{[constants.BROTLI_PARAM_QUALITY]:f.raw.length>4e6?9:11,[constants.BROTLI_PARAM_LGWIN]:22,[constants.BROTLI_PARAM_SIZE_HINT]:f.raw.length}})
- if(small.length>f.raw.length*.93)continue
+ const h=hashes[f.key]
+ const cached=brCache?join(brCache,`${h}_${f.raw.length}.br`):null
+ const skipMark=brCache?join(brCache,`${h}_${f.raw.length}.skip`):null
+ if(skipMark&&existsSync(skipMark))continue
+ let small
+ if(cached&&existsSync(cached)){
+  small=readFileSync(cached)
+ }else{
+  small=brotliCompressSync(f.raw,{params:{[constants.BROTLI_PARAM_QUALITY]:f.raw.length>4e6?9:11,[constants.BROTLI_PARAM_LGWIN]:22,[constants.BROTLI_PARAM_SIZE_HINT]:f.raw.length}})
+  if(small.length>f.raw.length*.93){if(skipMark)writeFileSync(skipMark,'');continue}
+  if(cached)writeFileSync(cached,small)
+ }
  writeFileSync(f.path+'.br',small);from+=f.raw.length;to+=small.length
 }
 writeFileSync(join(root,'.hashes.json'),JSON.stringify(hashes))

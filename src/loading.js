@@ -1,4 +1,3 @@
-import first from './ahead.json'
 import {asset,rawAsset} from './asset.js'
 // What to look at while the lake comes down the wire. The bar is honest: it
 // counts what has arrived against what it took the last time.
@@ -10,17 +9,22 @@ const words=[
  'If a boat is going round in circles, there is probably a story.','Put the plug in.','Anything floating is worth turning round for.',
  'Three skunks. Single file. Let them finish.','You can hear the lake booming in winter from up on the cliffs.','The best place in the camp is not on the sign.'
 ]
-const usual=143e6
+const usual=22e6
 // Somebody is reading the title and thinking of a name, which takes a quarter of
-// a minute. The town may as well be on its way. What came last time is
-// remembered; for the first time there is the list tools/ahead.mjs wrote down.
+// a minute. Only warm the lean startup binaries — never full-res KTX2s or full
+// shore/land/props blobs, which are Range-streamed and tiled on demand.
+const leanCore=[
+ '/basis/basis_transcoder.js',
+ '/basis/basis_transcoder.wasm',
+ '/lake/base.bin',
+ '/props/props.lo.bin',
+ '/folk/body.bin'
+]
 let under=false
 function ahead(){
- let list=first;try{list=JSON.parse(localStorage.kwAhead||'null')||first}catch{}
- // Voice index is split into per-speaker shards and never fetched whole.
- list=list.filter(u=>u!=='/sound/voice/index.json')
+ const list=leanCore.filter(u=>asset(u).startsWith('/v/')||u.startsWith('/basis/')||u==='/folk/body.bin')
  const one=()=>{const u=!under&&list.shift();if(u)fetch(asset(u),{priority:'low'}).then(r=>r.ok&&r.arrayBuffer()).catch(()=>{}).then(one)}
- for(let i=0;i<6;i++)one()
+ for(let i=0;i<3;i++)one()
 }
 export function watchLoading(el){
  const p=el.querySelector('p'),bar=el.querySelector('.line'),tip=document.createElement('em');el.append(tip)
@@ -31,7 +35,7 @@ export function watchLoading(el){
  let since=0,on=false
  function tick(){
   if(el.hidden){timer=0;return}
-  let full=usual;try{full=+localStorage.kwWeight||usual}catch{}
+  let full=usual;try{const saved=+localStorage.kwWeight;if(saved>=8e6&&saved<=60e6)full=saved}catch{}
   // Never quite there until it is, and never backwards.
   shown=Math.max(shown,shown+(Math.min(.97,got/full)-shown)*.12)
   bar.style.setProperty('--k',shown.toFixed(4))
@@ -40,7 +44,7 @@ export function watchLoading(el){
  }
  new MutationObserver(()=>{
   if(!el.hidden&&!timer){on=under=true;since=performance.now()-5200;timer=requestAnimationFrame(tick)}
-  else if(el.hidden&&on&&got>4e7)try{localStorage.kwWeight=Math.round(got);localStorage.kwAhead=JSON.stringify([...files].filter(([u,n])=>n>4e4&&!/^\/(assets|sound|art)/.test(u)).sort((a,b)=>b[1]-a[1]).map(a=>a[0]).slice(0,200))}catch{}
+  else if(el.hidden&&on&&got>8e6)try{localStorage.kwWeight=Math.round(got)}catch{}
  }).observe(el,{attributes:true,attributeFilter:['hidden']})
  if(el.hidden)setTimeout(ahead,1200)
  return {say:t=>p.textContent=t}

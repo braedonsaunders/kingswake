@@ -100,7 +100,7 @@ export function makeOpening(g){
   if(!active||skipped)return 0
   // Sample the actual view on foot, then work back down the course as
   // the renderer warms. Keep the first picture still through the fade.
-  const time=playing?(performance.now()-started)*.001:Math.max(0,duration-pass++*.5)
+  const time=playing?(performance.now()-started)*.001:Math.max(0,duration-pass++*1.25)
   if(time>=duration){if(playing)finish();return 0}
   if(playing){
    if(time>=1.25&&time<6)narrate()
@@ -130,5 +130,5 @@ export function makeOpening(g){
   document.body.classList.toggle('pier-hint',called&&(skipped||!sound.talking))
  }
  return {prepare,camera,skip,update,get active(){return active},get quiet(){return quiet},get night(){return night},
-  get warming(){return active&&!skipped&&(pass<=duration*2||!loaded)}}
+  get warming(){return active&&!skipped&&(pass<=12||!loaded)}}
 }

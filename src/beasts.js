@@ -1,7 +1,8 @@
 import * as T from 'three'
 import book from './wildCast.js'
-import {transcoder,adopt} from './surfaces.js'
-import {asset} from './asset.js'
+import {transcoder,adopt,queueUpload} from './surfaces.js'
+import {asset,checkStale} from './asset.js'
+import {enqueue,PRI} from './streamQueue.js'
 import {carry} from './optics.js'
 import {little} from './quayDucks.js'
 import {makeBird} from './wildfowl.js'
@@ -68,10 +69,17 @@ export function beast(kind){
  return p
 }
 async function load(kind,p,colour,normal){
- const ktx=transcoder(gpu),[raw,c,n]=await Promise.all([
-  fetch(asset('/wild/'+kind+'.bin')).then(r=>{if(!r.ok)throw Error(r.status);return r.arrayBuffer()}),
-  ktx.loadAsync('/wild/'+kind+'.c.ktx2'),ktx.loadAsync('/wild/'+kind+'.n.ktx2')])
- adopt(colour,c);adopt(normal,n);unpack(raw,book[kind],p.levels)
+ const [raw,c,n]=await enqueue({
+  key:'beast:'+kind,priority:kind==='wolf'?PRI.NEAR:PRI.TOWN,afterCurtain:true,track:false,
+  run:()=>{
+   const ktx=transcoder(gpu)
+   return Promise.all([
+    fetch(asset('/wild/'+kind+'.bin')).then(r=>{checkStale(r);if(!r.ok)throw Error(r.status);return r.arrayBuffer()}),
+    ktx.loadAsync('/wild/'+kind+'.c.ktx2'),ktx.loadAsync('/wild/'+kind+'.n.ktx2')])
+  }
+ })
+ queueUpload(()=>{adopt(colour,c);adopt(normal,n)})
+ unpack(raw,book[kind],p.levels)
  const {low,high}=book[kind],size=new T.Vector3(...high).sub(new T.Vector3(...low)).length()
  for(const g of p.levels)g.boundingSphere=new T.Sphere(new T.Vector3((low[0]+high[0])/2,(low[1]+high[1])/2,(low[2]+high[2])/2),size*.62)
  p.ready=true

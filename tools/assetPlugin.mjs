@@ -20,7 +20,7 @@ function scanPublic(publicDir){
  return map
 }
 
-export function assetPlugin(){
+export function assetPlugin(extraHashes=null){
  let hashes={},isBuild=false
  const toUrl=p=>hashes[p]?`/v/${hashes[p]}${p}`:p
 
@@ -29,7 +29,10 @@ export function assetPlugin(){
   enforce:'pre',
   configResolved(cfg){
    isBuild=cfg.command==='build'
-   if(isBuild)hashes=scanPublic(cfg.publicDir)
+   if(isBuild){
+    hashes=scanPublic(cfg.publicDir)
+    if(extraHashes)Object.assign(hashes,extraHashes)
+   }
   },
   configureServer(server){
    server.middlewares.use((req,res,next)=>{

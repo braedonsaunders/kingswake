@@ -103,6 +103,8 @@ import {inside} from './zoom.js'
 import {watchVersion} from './asset.js'
 import {ensureSiteText,hydratePlayerJobs} from './dialogueStream.js'
 import {sliceUploads} from './surfaces.js'
+import {setCurtain} from './streamQueue.js'
+setCurtain(true)
 import {later} from './later.js'
 const meter=frameMeter()
 
@@ -142,12 +144,15 @@ g.places=makeAnnouncer(g)
 watchLoading($('loading'))
 g.scope=makeSpyglass(g)
 g.gun=gunPlay(g,{send,aim:pose})
-g.book=later(()=>import('./lakebook.js').then(m=>m.makeLakebook(g,{modal,resume,note,chart:()=>ocean?.chart})),{values:['tab','drawer'],waits:['open'],rest:{tally:()=>''}})
+g.book=later(()=>import('./lakebook.js').then(m=>m.makeLakebook(g,{modal,resume,note,chart:()=>ocean?.chart})),{values:['tab','drawer'],waits:['open','show','pick'],rest:{tally:()=>'',tab:'places'}})
+let bookReq=0
 function openBook(which,view){
  g.scope.set(false)
  if(g.mode==='nav')g.navPaused=true
  menuPage='lakebook'
- g.book.open(which,view)
+ if(g.book.ready)return g.book.open(which,view)
+ const req=++bookReq
+ g.book.fetch().then(b=>{if(req===bookReq&&menuPage==='lakebook'&&g.mode!=='menu'&&g.mode!=='loading')b.open(which,view)},()=>{if(req===bookReq&&menuPage==='lakebook')resume()})
 }
 g.openBook=openBook
 // The town you are making yourself: who lives there and what it is short of.
@@ -251,8 +256,11 @@ g.magpies=makeMagpies(g,{note})
 g.youngsters=makeYoungsters(g,{send,note,converse,resume})
 g.stowTool=()=>stow(false)
 g.hush=quiet(g,settings);g.purse=makePurse(g);g.wounds=makeWounds(g);g.company=makeCompany(g,{send,note,page:()=>ocean?.state()?.page,chart:()=>ocean?.chart});g.party=makeParty(g,{send,note,held:k=>keys.has(k)||k==='Space'&&!!pads.out?.jump,place:whereAt});
+let mirrorWait=null
 g.mirror=later(()=>import('./mirror.js').then(m=>m.makeMirror(g,{send,modal,resume,page:k=>menuPage=k,renderer:()=>view?.renderer})),{values:['on','look'],
- rest:{open(o){const not=()=>{resume();o?.then?.()};g.mirror.fetch().then(m=>{if(!m.open(o)){not();note('Not just now')}},not);return true}}})
+ rest:{open(o){if(mirrorWait){if(o?.then&&!mirrorWait.then)mirrorWait.then=o.then;return true}
+  mirrorWait={o:o||{},then:o?.then||null};const not=()=>{const w=mirrorWait;mirrorWait=null;resume();w?.then?.()}
+  g.mirror.fetch().then(m=>{const w=mirrorWait;mirrorWait=null;if(!w||!g.p||g.mode==='menu'||g.mode==='loading')return w?.then?.();const arg=w.then?{...w.o,then:w.then}:w.o;if(!m.open(arg)){resume();w.then?.();note('Not just now')}},not);return true}}})
 g.sunk=makeFoundered(g)
 g.parley=makeParley(g)
 g.workshop=later(()=>import('./workshop.js').then(m=>m.createWorkshop(g,{send,note,pose,mode,resume,modal,dialog:()=>$('dialog'),page:p=>{menuPage=p}})),{waits:['open','openBed']})
@@ -317,7 +325,9 @@ function unveil(ms){
  setTimeout(()=>{
   el.classList.remove('lifting');if(g.mode==='loading'||veiled)return
   el.hidden=true;curtain=false;document.body.classList.remove('veiled')
-  sliceUploads(true);preloadDeferred()
+  sliceUploads(true);setCurtain(false);preloadDeferred()
+  const pos=g.walker||g.p?.travel||g.p?.ship
+  if(pos&&ocean?.chart?.streamAround)ocean.chart.streamAround(pos.x??-22152,pos.z??-445)
   g.hush.wake();landed?.();landed=null
  },420)
 }
@@ -332,7 +342,7 @@ function mode(k){
  if(k!=='play'&&g.mode==='play'&&g.walker&&!g.walker.deck&&g.p?.district&&armedTool(g.p.tool)&&!g.fight&&!g.p.justice?.level){stow(false);send('expedition',{op:'stow'})}
  if(k!=='dialog')g.parley.leave()
  if(g.clean)cleanView(false)
- if(k==='loading')veiled=0
+ if(k==='loading'){veiled=0;setCurtain(true)}
  else if(g.mode==='loading'&&view?.renderer){curtain=true;document.body.classList.add('veiled');veiled=performance.now();calm=0;asked=false;view.renderer.late.all=true}
  g.mode=k
  show('hud',k==='play');show('planner',k==='survey');show('dialog',k==='dialog');show('front',!view&&k!=='loading');film.show(!view&&k!=='loading');show('loading',k==='loading'||!!veiled)
@@ -1152,7 +1162,7 @@ function press(k){
  if(g.walker?.deck&&g.mode==='play'&&['KeyB','KeyO','KeyN','KeyK','KeyG','AltLeft'].includes(k))return note(g.walker.deck.hull?'Not from somebody else’s deck':'Not from the deck of a steamer')
  if(g.p.down)return
  if(k==='KeyE'&&g.mode==='play'&&g.party.help())return
- if(k==='KeyK'&&g.mode==='play'&&!g.angling.ready)return g.angling.enter()
+ if(k==='KeyK'&&g.mode==='play'&&!g.angling.ready){if(!g._anglingWait){g._anglingWait=true;g.angling.enter().catch(()=>{}).finally(()=>{g._anglingWait=false})}return}
  if(k==='KeyJ')return openBook()
  if(k==='KeyU'&&g.mode==='play'&&g.p.keeps?.includes('lute'))return send('tune')
  if(k==='KeyT'&&g.mode==='play')return g.scope.key(true)
@@ -1241,7 +1251,9 @@ const soar=g.soar=later(()=>import('./soar.js').then(m=>m.makeSoar(g,{send,note,
 let deferredQueued=false
 function preloadDeferred(){
  if(deferredQueued)return;deferredQueued=true
- const steps=[()=>ocean?.preloadIdle?.(),g.workshop.fetch,g.book.fetch,g.cards.fetch,g.angling.fetch,g.mirror.fetch,soar.fetch]
+ if(g.p?.god||g.p?.preview)soar.fetch().catch(()=>{})
+ if(g.w?.province?.builds?.some(b=>b.furniture?.length))g.workshop.fetch().catch(()=>{})
+ const steps=[()=>ocean?.preloadIdle?.(),g.workshop.fetch,g.cards.fetch,g.book.fetch,g.angling.fetch,g.mirror.fetch,soar.fetch]
  const next=i=>{
   if(i>=steps.length)return
   const run=()=>{Promise.resolve().then(steps[i]).catch(()=>{}).finally(()=>setTimeout(()=>next(i+1),600))}

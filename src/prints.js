@@ -1,5 +1,6 @@
 import * as T from 'three'
-import {transcoder} from './surfaces.js'
+import {transcoder,queueUpload} from './surfaces.js'
+import {enqueue,PRI} from './streamQueue.js'
 
 // Rugs, hangings and charts share one sheet. Name, picture, and x, y, w, h.
 // The charts are the lake itself: tools/wallcharts.py.
@@ -16,10 +17,13 @@ export function prints(){
  if(typeof document==='undefined')return material
  sheet=new T.DataTexture(new Uint8Array([120,96,80,255]),1,1);sheet.colorSpace=T.SRGBColorSpace;sheet.needsUpdate=true
  material.map=sheet
- transcoder().loadAsync('/materials/prints.ktx2').then(t=>{
+ enqueue({
+  key:'materials:prints',priority:PRI.TOWN,afterCurtain:true,track:true,
+  run:()=>transcoder().loadAsync('/materials/prints.ktx2')
+ }).then(t=>queueUpload(()=>{
   t.colorSpace=T.SRGBColorSpace;t.anisotropy=8
   material.map=t;material.needsUpdate=true;sheet.dispose()
- },e=>console.warn('No prints',e.message))
+ }),e=>console.warn('No prints',e.message))
  return material
 }
 // A picture hung flat: x, y its middle, z the wall.

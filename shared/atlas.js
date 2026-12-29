@@ -4,10 +4,11 @@ import {mould,sitesNear,sites} from './sites.js'
 import {clearings} from './clearings.js'
 import {grade} from './roads.js'
 import {seatSettle} from './settle/kit.js'
+import {decodeCountry} from './country.js'
 
 // The beaches people drive to: the whole waterfront of the east shore, down to
 // the mouth of the La Vase, the lighthouse beach, and the two islands of sand.
-const beaches=[{x:34050,z:-7300,r:900},{x:35000,z:-5900,r:1200},{x:35900,z:-4000,r:1300},{x:36700,z:-2100,r:1100},{x:37665,z:5006,r:480},{x:1371,z:801,r:1700,wide:46},{x:5342,z:2004,r:560}]
+export const beaches=[{x:34050,z:-7300,r:900},{x:35000,z:-5900,r:1200},{x:35900,z:-4000,r:1300},{x:36700,z:-2100,r:1100},{x:37665,z:5006,r:480},{x:1371,z:801,r:1700,wide:46},{x:5342,z:2004,r:560}]
 // UTM 17 N in metres, origin E584000 N5122000. Keep Z increasing south, the
 // same convention as the on-foot camera. Centre meridian of zone 17 is 81°W.
 function lonlat(x,z){
@@ -25,7 +26,7 @@ function lonlat(x,z){
 // Precompute short strips of coast segments. A contour winding test is
 // only needed in the cells next to a shoreline. The coarse field handles
 // open water and distant terrain, with every island ring retained up close.
-export function decodeAtlas(buffer,country=null){
+export function decodeAtlas(buffer,country=null,tiled=null){
  const [version,nx,nz,step,n]=new Uint32Array(buffer,0,5)
  if(version!==1||nx!==5120||nz!==2304||step!==20||n<1038||n>4000)throw Error('Unrecognized shore survey')
  const hx=nx*step/2,hz=nz*step/2
@@ -59,10 +60,10 @@ export function decodeAtlas(buffer,country=null){
   for(let i=0;i<samples.length;i+=nx)for(let j=i+1;j<i+nx;j++)samples[j]+=samples[j-1]
   return samples
  }
- const clearance=grid(index)
+ const clearance=tiled?tiled.clearance:grid(index)
  // Older cached charts have only the clearance band. Their pilot grid
  // still works while the browser fetches a revised shoreline survey.
- const bed=index+clearance.byteLength<buffer.byteLength?grid(index+clearance.byteLength):null
+ const bed=tiled?tiled.bed:(index+clearance.byteLength<buffer.byteLength?grid(index+clearance.byteLength):null)
  function sample(field,x,z){
   const fx=Math.min(nx-1.001,Math.max(0,(x+hx)/step-.5)),fz=Math.min(nz-1.001,Math.max(0,(z+hz)/step-.5))
   const u=fx|0,v=fz|0,i=u+v*nx,tx=fx-u,tz=fz-v
@@ -155,7 +156,7 @@ export function decodeAtlas(buffer,country=null){
   }
   return winner
  }
- country?.strand(coast,beaches)
+ if(!tiled?.skipStrand)country?.strand(coast,beaches)
  country?.settle([...ports.map(p=>({x:p.landX,z:p.landZ,r:p.kind==='capital'?500:255})),...sites.map(s=>({x:s.x,z:s.z,r:s.settled})),...Object.values(clearings).map(([x,z])=>({x,z,r:13}))])
  // Only now does the ground lie as it will. A place seated before this floats.
  seatSettle(country?(x,z)=>grade(x,z,country.shape(x,z,height(x,z))):(x,z)=>grade(x,z,height(x,z)))
@@ -165,6 +166,122 @@ export function decodeAtlas(buffer,country=null){
  const shaped=(x,z)=>grade(x,z,raw(x,z))
  // The water of ponds, rivers above the lake and brooks. Null on dry land.
  const still=(x,z)=>country?country.still(x,z):null
+ const baseGround=country?(x,z)=>grade(x,z,country.shape(x,z,height(x,z))):(x,z)=>grade(x,z,height(x,z))
  return {ports,coast,country,still,height:shaped,raw,fast:(x,z)=>x>49960&&z>-10700&&z<-4400?shaped(x,z):mould(x,z,fast(x,z)),sounding:(x,z)=>sitesNear(x,z).length?Math.max(0,-mould(x,z,-sounding(x,z)||fast(x,z))):sounding(x,z),
-  water:(x,z)=>sitesNear(x,z).some(s=>s.shape.length)?(shaped(x,z)||(water(x,z)?-1:1))<0:water(x,z),nearest,lonlat,bounds:{minX:-44000,maxX:44000,minZ:-16000,maxZ:16000}}
+  water:(x,z)=>sitesNear(x,z).some(s=>s.shape.length)?(shaped(x,z)||(water(x,z)?-1:1))<0:water(x,z),nearest,lonlat,bounds:{minX:-44000,maxX:44000,minZ:-16000,maxZ:16000},
+  _reseat:()=>seatSettle(baseGround)}
+}
+
+// Decodes lake/base.bin and stamps spatial tiles (lake/t_<tx>_<ty>.bin) into
+// exact bit-for-bit raster grids on demand.
+export function decodeTiledAtlas(baseBuf){
+ const dv=new DataView(baseBuf)
+ if(dv.getUint32(0,true)!==0x4B574C42)throw Error('Unrecognized tiled shore survey')
+ const metaLen=dv.getUint32(4,true)
+ const meta=JSON.parse(new TextDecoder().decode(new Uint8Array(baseBuf,8,metaLen)))
+ const {nx,nz,step,tx:TX,tz:TZ,co:CO,hasBed,ringsBytes,landHeadLen,nonRasterLayout,portPatches}=meta
+ const pad4=n=>(n+3)&~3,pad8=n=>(n+7)&~7
+ let at=pad8(8+metaLen)
+ const ringsBuf=baseBuf.slice(at,at+ringsBytes);at+=pad4(ringsBytes)
+ const landHead=JSON.parse(new TextDecoder().decode(new Uint8Array(baseBuf,at,landHeadLen)));at+=pad4(landHeadLen)
+ const block={}
+ for(const [k,n] of Object.entries(nonRasterLayout)){block[k]=at;at+=n}
+
+ // Decode 8x coarse overview and expand into full-sized typed arrays
+ const ox=nx/CO,oz=nz/CO,ocLen=ox*oz
+ const decodeRowDelta=(off,w,h)=>{
+  const src=new Int16Array(baseBuf,off,w*h),out=new Int16Array(w*h)
+  for(let y=0;y<h;y++){
+   let acc=0,row=y*w
+   for(let x=0;x<w;x++){acc+=src[row+x];out[row+x]=acc}
+  }
+  return out
+ }
+ const oc=decodeRowDelta(at,ox,oz);at+=ocLen*2
+ const ob=decodeRowDelta(at,ox,oz);at+=ocLen*2
+ const ocov=new Uint8Array(baseBuf,at,ocLen);at+=ocLen
+ const cox=ox>>2,coz=oz>>2,coPlane=cox*coz
+ const ocan=new Uint8Array(baseBuf,at,5*coPlane);at+=pad4(5*coPlane)
+
+ const clearance=new Int16Array(nx*nz)
+ const bed=hasBed?new Int16Array(nx*nz):null
+ const cover=new Uint8Array(nx*nz)
+ for(let y=0;y<nz;y++){
+  const oy=Math.min(oz-1,Math.floor(y/CO))*ox,row=y*nx
+  for(let x=0;x<nx;x++){
+   const si=oy+Math.min(ox-1,Math.floor(x/CO))
+   clearance[row+x]=oc[si]
+   if(bed)bed[row+x]=ob[si]
+   cover[row+x]=ocov[si]
+  }
+ }
+ // Stamp exact high-res patches around all 18 ports so district(), headOf(),
+ // and berthOf() match the server atlas before distant tiles arrive.
+ if(portPatches){
+  for(const [x0,y0,pw,ph] of portPatches){
+   const pn=pw*ph
+   const pc=new Int16Array(baseBuf,at,pn);at+=pn*2
+   const pb=new Int16Array(baseBuf,at,pn);at+=pn*2
+   const pcov=new Uint8Array(baseBuf,at,pn);at+=pad4(pn)
+   for(let y=0;y<ph;y++){
+    let ac=0,ab=0,sRow=y*pw,dRow=(y0+y)*nx+x0
+    for(let x=0;x<pw;x++){
+     ac+=pc[sRow+x];clearance[dRow+x]=ac
+     if(bed){ab+=pb[sRow+x];bed[dRow+x]=ab}
+     cover[dRow+x]=pcov[sRow+x]
+    }
+   }
+  }
+ }
+ const cnx=nx>>2,cnz=nz>>2,cPlane=cnx*cnz
+ const canopy=new Uint8Array(5*cPlane)
+ for(let p=0;p<5;p++){
+  for(let y=0;y<cnz;y++){
+   const oy=Math.min(coz-1,Math.floor(y/CO))*cox,row=p*cPlane+y*cnx
+   for(let x=0;x<cnx;x++)canopy[row+x]=ocan[p*coPlane+oy+Math.min(cox-1,Math.floor(x/CO))]
+  }
+ }
+
+ const country=decodeCountry(baseBuf,{head:landHead,block,cover,canopy})
+ const chart=decodeAtlas(ringsBuf,country,{clearance,bed,skipStrand:true})
+ const tw=nx/TX,th=nz/TZ,hx=nx*step/2,hz=nz*step/2
+ const loaded=new Uint8Array(TX*TZ)
+
+ function tilesFor(x,z,margin=1800){
+  const gx0=Math.max(0,Math.floor(((x-margin)+hx)/step/tw))
+  const gx1=Math.min(TX-1,Math.floor(((x+margin)+hx)/step/tw))
+  const gy0=Math.max(0,Math.floor(((z-margin)+hz)/step/th))
+  const gy1=Math.min(TZ-1,Math.floor(((z+margin)+hz)/step/th))
+  const out=[]
+  for(let ty=gy0;ty<=gy1;ty++)for(let tx=gx0;tx<=gx1;tx++)out.push([tx,ty])
+  return out
+ }
+
+ function applyTile(tileBuf,reseat=true){
+  const tdv=new DataView(tileBuf)
+  if(tdv.getUint32(0,true)!==0x4B574C54)throw Error('Unrecognized lake tile')
+  const tx=tdv.getUint32(4,true),ty=tdv.getUint32(8,true),w=tdv.getUint32(12,true),h=tdv.getUint32(16,true)
+  const x0=tx*w,y0=ty*h,n=w*h
+  let p=20
+  const tc=new Int16Array(tileBuf,p,n);p+=n*2
+  const tb=new Int16Array(tileBuf,p,n);p+=n*2
+  const tcov=new Uint8Array(tileBuf,p,n);p+=n
+  const tcan=new Uint8Array(tileBuf,p,5*(w>>2)*(h>>2))
+  for(let y=0;y<h;y++){
+   let ac=0,ab=0,sRow=y*w,dRow=(y0+y)*nx+x0
+   for(let x=0;x<w;x++){
+    ac+=tc[sRow+x];clearance[dRow+x]=ac
+    if(bed){ab+=tb[sRow+x];bed[dRow+x]=ab}
+   }
+  }
+  country.stampTile(tx,ty,w,h,tcov,tcan)
+  loaded[ty*TX+tx]=1
+  if(reseat)chart._reseat()
+  return [tx,ty]
+ }
+
+ return Object.assign(chart,{
+  tiled:true,tx:TX,tz:TZ,tileLoaded:loaded,tilesFor,applyTile,
+  hasAt:(x,z,margin=120)=>tilesFor(x,z,margin).every(([tx,ty])=>loaded[ty*TX+tx]===1)
+ })
 }
