@@ -20,14 +20,20 @@ export function softShadows(root,d,actors){
  const mat=new T.ShaderMaterial({
   depthWrite:false,transparent:true,
   vertexShader:`
+   attribute vec4 rim;
    varying vec2 st;
+   varying vec4 off;
    void main(){
     st=uv*2.-1.;
+    vec4 on=instanceMatrix*vec4(position,1.);
+    off=vec4(on.xz-rim.xy,rim.zw-on.xz);
     gl_Position=projectionMatrix*modelViewMatrix*instanceMatrix*vec4(position,1.);
    }`,
   fragmentShader:`
    varying vec2 st;
+   varying vec4 off;
    void main(){
+    if(min(min(off.x,off.y),min(off.z,off.w))<0.)discard;
     float a=max(0.,1.-dot(st,st));
     gl_FragColor=vec4(.025,.012,.006,.56*a*a);
    }`
@@ -43,6 +49,12 @@ export function softShadows(root,d,actors){
  const m=new T.InstancedMesh(geo,mat,actors+sites.length)
  m.name='Ground occlusion'
  const p=new T.Object3D()
+ // A shadow ends where the floor does. Hung out over the water beside a pier it
+ // looks like more pier.
+ const rims=new Float32Array((actors+sites.length)*4)
+ for(let i=0;i<rims.length;i++)rims[i]=i%4<2?-1e4:1e4
+ geo.setAttribute('rim',new T.InstancedBufferAttribute(rims,4))
+ const rim=(x,z,u,v,reach)=>{let was=d.level(x,z),s=.1;for(;s<reach;s+=.1){const y=d.level(x+u*s,z+v*s);if(Math.abs(y-was)>.3)return s-.1;was=y}return 1e4}
  m.frustumCulled=false
  m.renderOrder=1
  root.add(m)
@@ -52,6 +64,8 @@ export function softShadows(root,d,actors){
   p.rotation.set(0,a,0)
   p.scale.set(2+w*1.76,1,2+d*1.76)
   p.updateMatrix()
+  const X=1+w*.88,Z=1+d*.88,R=a?Math.hypot(X,Z):0
+  rims.set([x-rim(x,z,-1,0,R||X),z-rim(x,z,0,-1,R||Z),x+rim(x,z,1,0,R||X),z+rim(x,z,0,1,R||Z)],i*4)
   m.setMatrixAt(i++,p.matrix)
  }
  const start=i
