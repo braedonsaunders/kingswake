@@ -267,9 +267,10 @@ export function distantBuilding(b,bldg,y=0,place=null){
   if(w>5)m.panel('lit',0xe5c78f,X*.45,h*.36,Z+.04,.7,.9)
  }
  if(bldg.type==='chapel'){
-  m.box(wallMat,wallCol,0,h+ridge*.4,Z*.35,1.5,3.2,1.5,.9)
-  m.face(roofMat,roofCol,[-.8,h+ridge*.4+3.2,.8+Z*.35],[.8,h+ridge*.4+3.2,.8+Z*.35],[0,h+ridge*.4+6.0,Z*.35])
-  m.face(roofMat,roofCol,[.8,h+ridge*.4+3.2,-.8+Z*.35],[-.8,h+ridge*.4+3.2,-.8+Z*.35],[0,h+ridge*.4+6.0,Z*.35])
+  const by0=h+ridge*.65,bh=ridge*.35+2.6,top=by0+bh,bz=Z*.42
+  m.box(wallMat,wallCol,0,by0,bz,1.55,bh,1.55,.9)
+  m.face(roofMat,roofCol,[-.85,top,.85+bz],[.85,top,.85+bz],[0,top+2.6,bz])
+  m.face(roofMat,roofCol,[.85,top,-.85+bz],[-.85,top,-.85+bz],[0,top+2.6,bz])
  }
 }
 
@@ -1199,9 +1200,10 @@ export function* drawBuilding(kit,b,y=0){
   m.box('oak',trim,0,h+fh-.22,Z+.14,w+.18,.08,.24,.88)
  }
  if(belfry){
-  // Roof belfry / mission steeple with brass bell
-  const bx=0,bz=Z*.42,by=h+ridge*.55,bw=b.type==='chapel'?1.55:1.2,bh=b.type==='chapel'?2.3:1.45
-  m.box(wallStyle==='plaster'?'lime':'oak',wallCol,bx,by-1.1,bz,bw,1.15,bw,.86)
+  // Roof belfry / mission steeple seated into the front-gable ridge slope with open chamber above ridge
+  const bx=0,bz=Z*.42,baseY=h+ridge*.62,by=h+ridge+.32,bw=b.type==='chapel'?1.55:1.2,bh=b.type==='chapel'?2.15:1.35
+  m.box(wallStyle==='plaster'?'lime':'oak',wallCol,bx,baseY,bz,bw,by-baseY+.06,bw,.86)
+  m.box('oak',trim,bx,by-.06,bz,bw+.18,.12,bw+.18,.92)
   for(const fx of sides)for(const fz of sides)m.box('oak',trim,bx+fx*(bw/2-.1),by,bz+fz*(bw/2-.1),.13,bh,.13,.9)
   m.put('bell',bx,by+bh*.48,bz,0,b.type==='chapel'?1.2:.9)
   const spH=b.type==='chapel'?2.6:1.3,pk=[bx,by+bh+spH,bz],e=bw/2+.22
