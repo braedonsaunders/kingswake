@@ -227,11 +227,15 @@ export function optics(renderer,camera,weather,quality){
      float dt1=reach*(2.*f+.02)/float(TAPS);
      vec3 q=(a+d*t).xyz;
      vec2 rim=abs(q.xy-.5);
-     float lit;
-     if(max(rim.x,rim.y)<.49)lit=texture(sunDepth,vec3(q.xy,q.z-.0004));
-     else{
+     // Keep both shadow cascades in step with the surfaces in light.js.
+     // Feather the last few metres as the beam leaves each map.
+     float edge=max(rim.x,rim.y),lit=1.;
+     if(edge<.495)lit=texture(sunDepth,vec3(q.xy,q.z-.0004));
+     if(edge>.44){
       vec4 w=wide*vec4(q,1.);
-      lit=all(lessThan(abs(w.xy-.5),vec2(.49)))?texture(farDepth,vec3(w.xy,w.z-.001)):1.;
+      float farEdge=max(abs(w.x-.5),abs(w.y-.5));
+      float distant=farEdge<.495?texture(farDepth,vec3(w.xy,w.z-.001)):1.;
+      lit=mix(lit,mix(distant,1.,smoothstep(.42,.495,farEdge)),smoothstep(.44,.495,edge));
      }
      vec3 at=eyeAt+out1*t;
      float dust=exp(-max(0.,at.y-2.)*.05)*(.7+.6*texture2D(kwGrain,fract(at.xz/37.+kwTime*.004)).r);

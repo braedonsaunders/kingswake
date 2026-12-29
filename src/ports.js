@@ -176,8 +176,8 @@ export function makePorts(scene,chart,quality='balanced'){
   clock.value=t%3600;now=t
   day.value=g.day??1
   // Candlelight pales against a bright day, and has the windows to itself at night.
-  const candle=1-.95*day.value
-  palette.lit.emissive.setRGB(2.9*candle,2.35*candle,1.7*candle)
+  const candle=1-T.MathUtils.smoothstep(day.value,.12,.71)
+  palette.lit.emissive.setRGB(3.5*candle,1.55*candle,.48*candle)
   // Coloured glass is only ever as bright as the day behind it.
   const sky=day.value*(1-.45*(g.weather?.storm||0)),bright=.035+1.5*sky**1.4;palette.stained.color.setRGB(bright,bright*.985,bright*.95);palette.shaft.color.setScalar(max(0,sky-.12)*1.15*(1-.6*(g.weather?.rain||0)))
   candles(day.value,t)

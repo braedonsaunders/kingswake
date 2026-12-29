@@ -101,12 +101,19 @@ export function makeAnnouncer(g){
  function update(){
   // The lake can introduce itself when nobody is trying to kill you, or beat
   // you to the next buoy.
+  // A discovery still goes into the book. Suppress both fresh and queued
+  // bay titles under a town sign, including one already on its way in.
+  if((shown?.kind===kinds.bay||queue.some(o=>o.kind===kinds.bay))&&g.walker&&g.townAt?.()){
+   for(let i=queue.length-1;i>=0;i--)if(queue[i].kind===kinds.bay)queue.splice(i,1)
+   if(shown?.kind===kinds.bay){until=0;shown=null;el.classList.remove('on');document.body.classList.remove('titled')}
+  }
   const busy=g.angling?.active||g.fight||g.aim||Object.values(g.w?.province?.tracks||{}).some(e=>e.warn&&e.target===g.p?.id)||g.halls?.free||g.wounds?.on||g.mode==='nav'&&(g.helm?.combat||g.p?.race||g.p?.ship?.lost),pressing=busy&&queue.findIndex(o=>o.urgent)
   if(pressing>0)queue.unshift(...queue.splice(pressing,1))
   if(busy&&!(shown?.urgent)&&!(pressing>=0)){if(el.classList.contains('on')){el.classList.remove('on');document.body.classList.remove('titled');until=performance.now()+900}shown=null;return}
   visit()
   const quiet=g.opening?.quiet||g.first?.hush||g.sound?.talking||g.mode==='dialog'||g.mode==='nav'&&(g.desk||g.charted?.())||g.mode==='loading'||g.mode==='menu'||g.mode==='survey'||g.clean||document.body.classList.contains('asleep')
   el.hidden=quiet
+  if(queue[0]?.kind===kinds.bay&&g.townAt?.())queue.shift()
   if(quiet){if(until)until+=16;return}
   if(performance.now()<until)return
   if(el.classList.contains('on')){el.classList.remove('on');document.body.classList.remove('titled');until=performance.now()+(queue[0]?.urgent?200:700);shown=null;return}

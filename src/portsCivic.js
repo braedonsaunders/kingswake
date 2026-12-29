@@ -14,7 +14,7 @@ const {sin,cos,PI}=Math
 export function lettering(site){
  if(typeof document==='undefined')return
  const canvas=document.createElement('canvas')
- const H=1296
+ const H=1488
  canvas.width=768;canvas.height=H
  const ctx=canvas.getContext('2d')
  const {d,l}=site
@@ -59,6 +59,11 @@ export function lettering(site){
  draw(gate.x,gate.y+gate.h-(gate.style==='timber'?.74:gate.style==='castle'?2.19:.77),gate.z+2.065,4.5,.956,0,160)
  const inn=d.lots.find(p=>p.room)
  if(inn){
+  const bays=Math.max(2,Math.floor(inn.w/2.43)),x=inn.x+(inn.w-.34)*(.5/bays-.5)
+  ctx.fillStyle='#28160e';ctx.fillRect(0,1300,768,172)
+  ctx.strokeStyle='#ce9f58';ctx.lineWidth=6;ctx.strokeRect(8,1309,752,153)
+  ctx.fillStyle='#ffe1a1';ctx.font='bold 78px Georgia, serif';ctx.fillText('GUEST ROOMS',384,1387,696)
+  draw(x,inn.y+1.66,inn.z+inn.d/2+.35,.98,.218,1300,1472)
   draw(inn.x,inn.y+1.899,inn.z-2.588,1.71,1.461,192,822)
   draw(inn.x,inn.y+2.88,inn.z+inn.d/2+1.184,2.6,.311,836,928)
  }

@@ -45,6 +45,11 @@ const young=['lad','cub','lass','lad','lass','cub']
 export function* streetPlan(d,{outfit=blank,size=k=>propSize[k]||[.6,.5,.6],high=()=>crateTop}={}){
  const {map,ok,talk}=rounds(d);yield;const rnd=seeded((d.seed^0x5bd1e995)>>>0),taken=[...ok.map(p=>[p.x,p.z,.55]),...talk.map(p=>[p.x,p.z,1])],open=[]
  for(const n of d.npc){const q=d.local((n.day||n).x,(n.day||n).z);taken.push([q.x,q.z,1.5])}
+ // A clear, full-width approach to the hall, including its top landing.
+ for(const p of d.lots)if(p.great||p.hall){
+  const door=(p.great||p.hall).door
+  for(let i=0;i<=5;i++)taken.push([p.x,p.z+p.d/2+i,door/2+.4])
+ }
  // Whoever comes off the packet walks up to the inn, and nobody sets up shop on the way.
  const packet=wayDown(pierOf(d));yield
  for(let i=1;i<packet.length;i++){const p=packet[i-1],q=packet[i],n=max(1,round(hypot(q.lx-p.lx,q.lz-p.lz)/.7));for(let k=0;k<=n;k++)taken.push([p.lx+(q.lx-p.lx)*k/n,p.lz+(q.lz-p.lz)*k/n,.4])}

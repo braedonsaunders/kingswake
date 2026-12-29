@@ -116,8 +116,7 @@ export function roof(b,y,w,d,rise,col,hip=0){
 export function light(b,x,y,z,w,h,lit,stage,shutters){
  if(stage===1){
   b.panel('plain',0x291d19,x,y-.12,z,w+.32,h+.26)
-  const amber=sin(3.91*x+5.17*y)
-  b.panel(lit?'lit':'pane',lit?(amber>.33?0xffd68c:amber<-.36?0xf09a48:0xffad52):0x496370,x,y,z+.027,w,h,.45)
+  b.panel(lit?'lit':'pane',lit?0xc0d5de:0x496370,x,y,z+.027,w,h,.45)
   b.panel('oak',oak,x,y-.16,z+.075,w+.48,.13)
   b.panel('oak',soot,x,y+h+.02,z+.055,w+.37,.16)
  }else if(stage===2){
@@ -229,6 +228,21 @@ export function house(b,p,l,stage){
    const main=k===0&&j===0
    for(let i=0;i<n;i++){
     const x=dx*(i+.5-n/2),lit=rng()<.32||main&&!!p.inside
+    if(p.room&&main&&i===0){
+     // The stairs to the rooms have a separate street entrance.
+     if(!detailed){
+      m.box('oak',soot,x,0,z+.19,1.5,2.5,.17)
+      for(let j=0;j<7;j++)m.box('oak',j%2?0x74502f:0x805638,x+(j-3)*.16,.1,z+.29,.155,2.18,.06)
+      for(const f of sides){
+       m.box('oak',oak,x+f*.64,0,z+.3,.14,2.42,.2)
+       m.box('oak',honey,x,1.14+f*.91,z+.33,1.11,.115,.04)
+       m.box('plain',iron,x-.35,1.14+f*.91,z+.36,.51,.056,.028)
+      }
+      m.box('stone',granite,x,-.04,z+.34,1.59,.14,.44)
+      m.box('brass',brass,x+.41,1,z+.38,.084,.11,.09)
+     }
+     continue
+    }
     if(p.room&&!j&&k%2&&p.room.endWall!==(k===1?1:-1)){
      if(!detailed){
       const a=Math.sign(x)*1.33

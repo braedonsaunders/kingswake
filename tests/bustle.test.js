@@ -63,3 +63,13 @@ test('children are called in before dusk, porters and anglers go home, the watch
   assert.ok(list.filter(q=>whereabouts(q,1580)).length<=10,p.id)
  }
 })
+
+test('the approach to a public doorway is free of market tables and stools',()=>{
+ for(const {d,goods} of towns)for(const o of d.lots)if(o.great||o.hall){
+  const half=(o.great||o.hall).door/2
+  for(const [k,x,,z] of goods)if(['table','stool','bench'].includes(k)){
+   const ahead=z-o.z-o.d/2
+   assert.ok(ahead<0||ahead>5||Math.abs(x-o.x)>half+.35,d.port.id+' '+k)
+  }
+ }
+})
