@@ -23,7 +23,7 @@ import {homes} from '../shared/homes.js'
 import {landings,linesOut,setRoute,cargoFor,canLoad,loadBarrow,castOff,tickLines} from './routes.js'
 import {load,barrow,spare,madeAt,makeError,passing,priceOf,setPrice} from '../shared/routes.js'
 import {wares,wareKeys} from '../shared/market.js'
-import {berthOf,jettyEnd,jetty,isPier,stageFor,stagingSpot} from '../shared/works.js'
+import {berthOf,jettyBox,jettyEnd,jetty,isPier,stageFor,stagingSpot} from '../shared/works.js'
 import {ownId,traders,duesOf} from '../shared/harbours.js'
 import {specs,beamOf} from '../shared/navy.js'
 import {maple,layOfLand,buildsOf,DAY,reach,hours,span,partOf,grades,traits,wants,newcomer,census,goalsOf,slotsOf,placeName,shoreFrom,soilAt,wornBy,lengthOf,whereIs,jobs} from '../shared/holds.js'
@@ -369,7 +369,15 @@ function open(world,h){
    // Keep one line on the stage. Every other catch the first hand
    // takes the skiff, if the water beyond the stage is clear.
    const launch=b.stage&&!k&&!d.folk.some(o=>o.cast?.stage===b.id)&&!frozenFields(w)&&(q.offshore=!q.offshore)
-   const cast=launch&&fishingCast(b.stage,chart,(x,z)=>!c.near().some(o=>o!==b&&inside(o,{x,z},.25)))
+   // Check the physical buildings, including the part of a pier that
+   // projects over water. Room jobs are already inside the deck footprint.
+   let cast
+   if(launch){
+    const close=v.builds.filter(o=>o!==b&&distance(o,s)<(o.jetty||0)+44)
+    const docks=close.filter(o=>o.jetty).map(jettyBox)
+    cast=fishingCast(b.stage,chart,(x,z)=>!close.some(o=>inside(o,{x,z},.25))&&
+     !docks.some(o=>x>o.x0&&x<o.x1&&z>o.z0&&z<o.z1))
+   }
    if(cast){
     cast.stage=b.id
     c.set(q,{a:'skiff',cast})
