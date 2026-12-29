@@ -228,3 +228,23 @@ test('whoever is upstairs when she ties up can go ashore from there, but not at 
  // Below, one still has to be at the plank.
  const low=deck();low.board();low.run(180);low.run(low.pose().eta+8);Object.assign(low.p.travel.deck,{x:0,z:-16.5});assert.ok(!off(low))
 })
+
+test('A slanting stick crosses both landings of every flight at walking pace',()=>{
+ for(const s of stairs)for(const up of [1,-1])for(const off of [-.75,-.4,0,.4,.75]){
+  const dir=Math.sign(s.head-s.foot)*up,from=up>0?s.foot:s.head,to=up>0?s.head:s.foot
+  for(let deg=-60;deg<=60;deg+=10)for(const stride of [.025,.075,.15]){
+   const a=deg*Math.PI/180,q={x:(s.x0+s.x1)/2+off,z:from-dir*1.1,y:up>0?s.y0:s.y1}
+   assert.ok(free(q.x,q.z,q.y))
+   const server={...q}
+   for(let i=0;i<8/stride&&(q.z-to)*dir<.38;i++){
+    const step=meant(q,stride*Math.sin(a),dir*stride*Math.cos(a))
+    assert.ok(pacing(q,...step),JSON.stringify({from,off,deg,stride,q}))
+    if(i%4===3||(q.z-to)*dir>=.38){
+     pacing(server,q.x-server.x,q.z-server.z)
+     assert.ok(Math.hypot(server.x-q.x,server.z-q.z,server.y-q.y)<.01)
+    }
+   }
+   assert.ok((q.z-to)*dir>=.38&&Math.abs(q.y-(up>0?s.y1:s.y0))<.12)
+  }
+ }
+})

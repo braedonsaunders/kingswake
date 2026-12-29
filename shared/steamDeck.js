@@ -18,7 +18,7 @@ export const stacks=[[-1.35,-5.55],[1.35,-5.55]],stackR=.66
 export const stairs=[
  {x0:-.62,x1:.62,foot:-15.9,head:-12.2,y0:sheer(-15.9),y1:Y1},
  {x0:-.62,x1:.62,foot:19.5,head:17,y0:sheer(19.5),y1:Y1},
- {x0:-3.95,x1:-2.95,foot:16.5,head:12.7,y0:Y1,y1:Y2}
+ {x0:-4.07,x1:-2.83,foot:prom.z1-1.65,head:roof.z1,y0:Y1,y1:Y2}
 ]
 export const tables=[[1.85,3.1,9.5],[-1.85,3.1,9.5]] // x, from z, to z
 // Under a stair there is a stair. The first few treads are left out of it: those
@@ -38,7 +38,7 @@ export const solid=[
   ...[saloon.z0,saloon.z1].flatMap(z=>[across(z,-saloon.x,-saloon.door),across(z,saloon.door,saloon.x)]),
   [-.85,.85,-1.35,1.35],...stacks.map(([x,z])=>[x-stackR,x+stackR,z-stackR,z+stackR]),
   ...tables.map(([x,a,b])=>[x-.42,x+.42,a,b]),[-3.05,-2.0,-3.9,-1.0],[-2.35,-1.05,-8.0,-6.9],[2.2,3.05,-8.3,-6.9],[2.2,3.05,-3.6,-2.6],
-  [1.2,3.6,14.9,16.6],under(stairs[2],.2),...[-1,1].flatMap(f=>[[f<0?-4.75:2.4,f<0?-2.4:4.75,-12.2,-11.7]])
+  [1.2,3.6,14.9,16.6],under(stairs[2]),...[-1,1].flatMap(f=>[[f<0?-4.75:2.4,f<0?-2.4:4.75,-12.2,-11.7]])
  ],
  [ // The roof: wheelhouse, funnels, the beam, boats and the skylight.
   wall(-house.x,house.z0,house.z1),wall(house.x,house.z0,house.z1),across(house.z0,-house.x,house.x),across(house.z1,-house.x,-house.door),across(house.z1,house.door,house.x),[-.6,.6,-9.6,-8.75],
@@ -52,7 +52,7 @@ function floors(x,z,pad){
  if(z>-21.9&&z<22.1-pad&&abs(x)<w||abs(x)<guardX-pad-.05&&abs(x)>3&&guards.some(([a,b])=>z>a+pad&&z<b-pad))out.push([abs(x)<4.4?sheer(z):Y0,0])
  if(abs(x)<prom.x-pad-.1&&z>prom.z0+pad&&z<prom.z1-pad)out.push([Y1,1])
  if(abs(x)<roof.x-pad-.1&&z>roof.z0+pad&&z<roof.z1-pad)out.push([Y2,2])
- stairs.forEach((s,i)=>{const k=(z-s.foot)/(s.head-s.foot);if(x>s.x0+pad*.6&&x<s.x1-pad*.6&&k>-.02&&k<1.12)out.push([s.y0+(s.y1-s.y0)*max(0,min(1,k)),i<2?.5:1.5])})
+ stairs.forEach((s,i)=>{const k=(z-s.foot)/(s.head-s.foot);if(x>s.x0+pad*.6&&x<s.x1-pad*.6&&k>-.02&&k<1+(pad+.15)/abs(s.head-s.foot))out.push([s.y0+(s.y1-s.y0)*max(0,min(1,k)),i<2?.5:1.5])})
  return out
 }
 // What somebody at height y would be standing on, or null.
@@ -93,8 +93,15 @@ export function meant(q,dx,dz){
  const pull=off=>abs(off)<.03||abs(off)>1.05?0:max(-.6*l,min(.6*l,off))
  for(const s of stairs){
   const up=s.head>s.foot?1:-1,c=(s.x0+s.x1)/2
-  if(dz*up>.6*l&&abs(q.y-s.y0)<.5){const d=(s.foot-q.z)*up;if(d>-.4&&d<1.5)return [dx+pull(c-q.x),dz]}
-  if(dz*up<-.6*l&&abs(q.y-s.y1)<.5){const d=(q.z-s.head)*up;if(d>-.4&&d<1.5)return [dx+pull(c-q.x),dz]}
+  const along=(q.z-s.foot)*up,run=abs(s.head-s.foot),off=c-q.x
+  if(abs(off)>1.06||abs(dz)<.45*l)continue
+  const entering=dz*up>0?along>=-1.45&&along<=.4&&abs(q.y-s.y0)<.55:
+   along<=run+1.45&&along>=run-.4&&abs(q.y-s.y1)<.55
+  const on=along>=0&&along<=run&&abs(off)<(s.x1-s.x0)/2&&abs(q.y-s.y0-(s.y1-s.y0)*along/run)<.18
+  if(!entering&&!on)continue
+  // Guide a diagonal stride into the opening, then along the flight. Preserve stick speed.
+  const side=max(-.8*l,min(.8*l,off))
+  return [side,Math.sign(dz)*Math.sqrt(l*l-side*side)]
  }
  for(const [x,z,way,y] of doors){
   if(abs(q.y-y)>.5)continue

@@ -99,7 +99,7 @@ const edge=(b,x0,x1,z0,z1,y,h=.26)=>{for(const f of sides){b.box('white',WHITE,(
 function lace(b,x,z0,z1,y,f){const n=round((z1-z0)/.42);for(let i=0;i<n;i++){const z=z0+(i+.5)*(z1-z0)/n,r=(z1-z0)/n/2;let last=null;for(let k=0;k<=6;k++){const a=k/6*PI,p=[x,y-.0-r*.85*sin(a),z-r*cos(a)];if(last)f>0?b.face('white',WHITE,[x,y,last[2]],[x,y,p[2]],p,last,1):b.face('white',WHITE,last,p,[x,y,p[2]],[x,y,last[2]],1);last=p}}}
 function steps(b,s,{near=true,back=false}={}){
  const n=13,w=s.x1-s.x0,x=(s.x0+s.x1)/2,dz=s.head-s.foot,f=Math.sign(dz),dy=s.y1-s.y0
- for(let i=1;i<=n;i++){const t=(i-.5)/n;b.box('deck',DECK,x,s.y0+dy*i/n-.05,s.foot+dz*t,w,.05,abs(dz)/n+.05);if(near)b.box('white',WHITE,x,s.y0+dy*(i-1)/n,s.foot+dz*(i-1)/n+f*.03,w,dy/n,.02)}
+ for(let i=1;i<=n;i++){const t=(i-.5)/n;b.box('deck',DECK,x,s.y0+dy*i/n-.05,s.foot+dz*t,w,.05,abs(dz)/n+.05);if(near||i===1)b.box('white',WHITE,x,s.y0+dy*(i-1)/n-(i===1?.08:0),s.foot+dz*(i-1)/n+f*.015,w,dy/n+(i===1?.08:0),.04)}
  for(const e of sides){const q=x+e*(w/2+.03);b.beam('sash',WHITE,[q,s.y0-.05,s.foot],[q,s.y1-.12,s.head],.06,.3)
   if(near){
    // A bead along the top and the bottom of the board, a gold line, and a bolt to every other step.
@@ -107,7 +107,7 @@ function steps(b,s,{near=true,back=false}={}){
    run('white',WHITE,.012,.15,.1,.05);run('white',WHITE,.012,-.14,.085,.04);run('gilt',GOLD,.031,.085,.008,.014);run('gilt',GOLD,.031,-.085,.008,.014)
    for(let i=1;i<n;i+=2){const t=i/n;b.box('brass',GOLD,q+e*.034,s.y0-.075+(dy-.07)*t,s.foot+dz*t,.016,.032,.032)}
   }
-  rail(b,[[q,s.y0+.05,s.foot+f*.05],[q,s.y1,s.head]],{near,every:.24})}
+  rail(b,[[q,s.y0+.05,s.foot],[q,s.y1,s.head]],{near,every:.24})}
 }
 function bentwood(b,x,y,z,a){
  const v=b.at(x,y,z,a);v.round('oak',WALNUT,0,.43,0,.19,.04,.2,16)
