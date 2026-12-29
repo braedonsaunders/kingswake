@@ -15,6 +15,12 @@ export function model(kind,lit=true){
  return root
 }
 const flames=fx=>Object.entries(fx).flatMap(([kind,list])=>list.map(([x,y,z,r,h=0])=>[kind,x,y,z,r,h]))
+// The halos also feed the lighting map. Upstairs and downstairs share it.
+export function roomFires(fx){
+ const fires=flames(fx)
+ for(const f of fires)if(f[0]==='halo')f[4]*=.62
+ return fires
+}
 export function release(root){
  root.traverse(m=>{if(m.isMesh&&!m.isGoods&&!m.geometry.userData?.shared)m.geometry.dispose()})
  for(const m of [...root.children])m.release?.()
@@ -27,7 +33,7 @@ export function drawFurniture(g){
  return function draw(scene,camera){
   if(!g.w)return
   if(!scenes.has(scene)){
-   const light=new T.PointLight(0xffb060,0,5,2)
+   const light=new T.PointLight(0xffd6a2,0,5,2)
    scene.add(light)
    scenes.set(scene,{light,rooms:new Map()})
   }
@@ -44,7 +50,7 @@ export function drawFurniture(g){
     if(room){scene.remove(room.root);release(room.root)}
     const m=new Mason()
     for(const f of b.furniture)furnish(m.at(f.x-b.x,0,f.z-b.z,f.r*Math.PI/2),f.kind)
-    const root=m.finish(yard()),fires=flames(m.fx)
+    const root=m.finish(yard()),fires=roomFires(m.fx)
     if(fires.length)root.add(burning(fires))
     root.name='Furniture';root.position.set(b.x,lift,b.z);root.updateMatrixWorld(true)
     scene.add(root);rooms.set(b.id,room={root,key})
@@ -56,6 +62,6 @@ export function drawFurniture(g){
   }
   for(const [id,{root}] of rooms)if(!keep.has(id)){scene.remove(root);release(root);rooms.delete(id)}
   if(flame)light.position.set(...flame)
-  light.intensity=flame?(3.1+.19*Math.sin(8*g.clock))*(1-nearest/10):0
+  light.intensity=flame?(1.9+.1*Math.sin(8*g.clock))*(1-.65*(g.day??0))*(1-nearest/10):0
  }
 }

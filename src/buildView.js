@@ -11,7 +11,7 @@ const key=(k,label)=>`<span><kbd>${k}</kbd> ${label}</span>`
 const tool=k=>`<svg aria-hidden="true" viewBox="0 0 33 24"><path d="${icons[k]}"/></svg>`
 // One place on the bar for each trade, showing the piece last taken from it.
 const trade=k=>trades.findIndex(t=>t.includes(k)),held=(h,i)=>h?.last?.[i]||trades[i][0]
-export const panelWheel=trades.map((t,i)=>({name:tradeNames[i],icon:tool(t[0]),code:'Digit'+(i+1),note:t.length>1?t.length+' pieces':''}))
+export const panelWheel=trades.map((t,i)=>({name:tradeNames[i],icon:tool(t[0]),choices:t.map(k=>({name:panelName(k),icon:tool(k),kind:k}))}))
 const buttons=trades.map((t,i)=>`<div data-part="${i}"><small>${i+1}</small><i>${tool(t[0])}</i>${t.length>1?'<em>'+'<b></b>'.repeat(t.length)+'</em>':''}</div>`).join('')
 const type=h=>h&&!h.base&&panels[h.kind][1]
 const finish=h=>h?.kind==='ladder'||h?.kind==='steps'?null:({edge:'wall',roof:'roof',trim:'paint'})[type(h)]

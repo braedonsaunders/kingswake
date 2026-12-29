@@ -411,7 +411,7 @@ export function surface(k,kind){
  else if(kind==='pine')for(let i=0;i<14;i++)board('wood',pine[(i*2+3)%5],-1.5,1.5,-1.5+i*3/14+.003,-1.5+(i+1)*3/14-.003,true,i*.61)
  else for(let i=0;i<5;i++)for(let j=0;j<5;j++)for(let q=0;q<4;q++){
   // Squares of four strips, turned about.
-  const x=-1.5+i*.6,z=-1.5+j*.6,a=q*.15+.002,b=(q+1)*.15-.002,c=[0x9c6638,0x8a5730,0xa8713f,0x7b4d2b,0x945f35][(i*3+j*5+q*2)%5]
+  const x=-1.5+i*.6,z=-1.5+j*.6,a=q*.15+.002,b=(q+1)*.15-.002,c=[0x846f5a,0x745d47,0x907b64,0x695340,0x806750][(i*3+j*5+q*2)%5]
   if((i+j)%2)board('wood',c,x,x+.6,z+a,z+b,true,i+j*2+q);else board('wood',c,x+a,x+b,z,z+.6,false,i*2+j+q)
  }
 }

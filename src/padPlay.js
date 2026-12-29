@@ -261,7 +261,10 @@ export function makePad(g,h){
     if(at!=='survey'||!g.survey.first){wheel.shut();return}
     const q=wheel.drive(3)
     if(!wheel.open)centring=true
-    if(q)h.press(q.code)
+    if(q){
+     if(!g.survey.house)h.trigger('house')
+     h.trigger('join-tool-'+q.kind)
+    }
    }else{
     const q=wheel.drive('wheel')
     if(q)q.code==='fleet'?g.fleet.open():strike(q.code)

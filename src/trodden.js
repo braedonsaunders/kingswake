@@ -18,7 +18,7 @@ export function wearIn(h,worn,builds){
  // Round every door and every yard the ground is bare from the first day.
  for(const b of builds){
   if(!b.done||!roleOf(b)||b.kind==='garden')continue
-  const drawn=b.kind==='room',[w,d]=drawn?[b.w,b.d]:size(b),fire=b.kind==='camp',a=w/2,e=d/2,pad=fire?1.6:b.kind==='lamp'?.2:.35,fade=fire?3.2:1.9,f=drawn?[Math.round(Math.sin(b.doors[0]?.a||0)),Math.round(Math.cos(b.doors[0]?.a||0))]:[[0,1],[1,0],[0,-1],[-1,0]][b.r&3],home_=drawn||roleOf(b).beds||b.kind==='tavern'
+  const drawn=b.kind==='room',[w,d]=drawn?[b.w,b.d]:size(b),fire=b.kind==='camp',a=w/2,e=d/2,pad=fire?1.6:b.kind==='footpath'?-.25:b.kind==='lamp'?.2:.35,fade=fire?3.2:b.kind==='footpath'?.88:1.9,f=drawn?[Math.round(Math.sin(b.doors[0]?.a||0)),Math.round(Math.cos(b.doors[0]?.a||0))]:[[0,1],[1,0],[0,-1],[-1,0]][b.r&3],home_=drawn||roleOf(b).beds||b.kind==='tavern'
   const x0=b.x-h.x+R,z0=b.z-h.z+R,r=Math.ceil(max(a,e)+pad+fade+2)
   for(let i=-r;i<=r;i++)for(let j=-r;j<=r;j++){
    const X=Math.round(x0+i),Z=Math.round(z0+j),dx=X-x0,dz=Z-z0

@@ -55,3 +55,9 @@ body.pad .by-hand{display:none!important}
 body.pad:has(#dialog:not([hidden])) #subtitle,body.pad:has(#workshop:not([hidden])) #subtitle{visibility:hidden}
 body.pad[data-pad=cards] #padhelp{left:auto;right:22px;bottom:18px;transform:none;flex-direction:column;gap:7px;padding:12px 16px;border-radius:8px}
 #angling .fish-input kbd.pb,#angling .fish-exit kbd.pb{margin-right:.35em}
+
+#pad-wheel .wheel-pieces{position:absolute;top:min(230px,calc(50vh - 85px));left:0;transform:translateX(-50%);display:flex;align-items:center;gap:5px;background:#0c191bef;border-radius:9px;padding:6px 10px;max-width:96vw}
+#pad-wheel .wheel-pieces:empty{display:none}
+#pad-wheel .wheel-pieces span{display:grid;justify-items:center;align-items:center;min-width:min(76px,9vw);padding:5px;font-size:13px;text-align:center;line-height:1.1}
+#pad-wheel .wheel-pieces svg{width:26px;height:24px;fill:none;stroke:currentColor;stroke-width:1.6}
+#pad-wheel .wheel-pieces .picked{background:#a36723;color:white;border-radius:5px}

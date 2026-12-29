@@ -8,6 +8,7 @@ import {readSave} from '../server/readSave.js'
 import {feet} from '../shared/holds.js'
 import {grading} from '../shared/foundation.js'
 import {drawings,place} from '../lab/gifts/lodge.mjs'
+import {furnishLodge,grounds,hall} from '../lab/gifts/grounds.mjs'
 import {cottage} from '../lab/gifts/cottage.mjs'
 
 function lake(){
@@ -70,4 +71,37 @@ test('a foundation cuts four small beds within the server save limit',t=>{
  }
  assert.ok(read(2.16))
  assert.throws(()=>read(2.16001),/could not load/)
+})
+
+
+test('the second gift only appends furniture and outdoor plans and stops at an edited site',()=>{
+ const saved=JSON.parse(JSON.stringify(cottage(lake()))),before=JSON.stringify(saved)
+ const out=furnishLodge(saved),v=out.w.province,old=saved.w.province.builds
+ assert.equal(JSON.stringify(saved),before)
+ assert.throws(()=>furnishLodge(out),/already laid out/)
+ const plans=v.builds.splice(old.length)
+ assert.equal(plans.length,grounds.length)
+ assert.ok(plans.every(b=>b.done&&b.owner===v.holds[0].owner))
+ assert.equal(out.w.serial,saved.w.serial+grounds.length+hall.length)
+ const restored=v.builds.map((b,i)=>{
+  if(b===old[i])return b
+  const {furniture,...rest}=b
+  assert.deepEqual(furniture.slice(0,old[i].furniture?.length||0),old[i].furniture||[])
+  return old[i].furniture?{...rest,furniture:old[i].furniture}:rest
+ })
+ assert.deepEqual({...out,w:{...out.w,serial:saved.w.serial,province:{...v,builds:restored}}},saved)
+ const changed=(mutate,error)=>{
+  const s=structuredClone(saved)
+  mutate(s,s.w.province)
+  const prior=JSON.stringify(s)
+  assert.throws(()=>furnishLodge(s),error)
+  assert.equal(JSON.stringify(s),prior)
+ }
+ const at=(v,i,j)=>v.builds.find(b=>b.x===place(i,j).x&&b.z===place(i,j).z)
+ changed((s,v)=>at(v,2,4).furniture[0].rev++,/changed/)
+ changed((s,v)=>at(v,3,0).joinRev++,/changed/)
+ changed((s,v)=>at(v,3,3).joinRev++,/changed/)
+ changed((s,v)=>v.builds.push({...grounds[5],kind:'deck'}),/no longer free/)
+ changed((s,v)=>v.vehicles[55]={...grounds[2],kind:'buggy'},/no longer free/)
+ changed(s=>s.earth.push({...grounds[0],y:1,r:1}),/no longer free/)
 })

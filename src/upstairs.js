@@ -2,14 +2,14 @@ import {Mason} from './portsMason.js'
 import {burning} from './flames.js'
 import {yard} from './shipwright.js'
 import {furnish} from './furnishings.js'
-import {release} from './workshopArt.js'
+import {release,roomFires} from './workshopArt.js'
 import {lift} from '../shared/joinery.js'
 
 // What people have carried up the stairs. Everything within a few rooms of each
 // other is one object, made again when somebody moves a chair.
 const size=12,near=56,rest=.3
 export function upstairs(scene){
- const cells=new Map(),flames=fx=>Object.entries(fx).flatMap(([kind,list])=>list.map(([x,y,z,r,h=0])=>[kind,x,y,z,r,h]))
+ const cells=new Map()
  let due=0
  const drop=(k,c)=>{scene.remove(c.root);release(c.root);cells.delete(k)}
  return function update(g,eye){
@@ -28,7 +28,8 @@ export function upstairs(scene){
   if(!next||!next[1].list.length)return
   const [k,c]=next,m=new Mason();if(cells.has(k))drop(k,cells.get(k))
   for(const [f,y] of c.list)furnish(m.at(f.x-c.x,y,f.z-c.z,f.r*Math.PI/2),f.kind)
-  const root=m.finish(yard()),fires=flames(m.fx);if(fires.length)root.add(burning(fires))
+  const root=m.finish(yard()),fires=roomFires(m.fx)
+  if(fires.length)root.add(burning(fires))
   root.name='Furniture upstairs';root.position.set(c.x,c.y,c.z);root.updateMatrixWorld(true);scene.add(root);cells.set(k,{root,key:c.key})
  }
 }

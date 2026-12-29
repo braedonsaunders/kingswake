@@ -3,6 +3,7 @@
 // cabin and the tavern, which have an inside, are in holdHomes.js.
 import * as T from 'three'
 import {Mason,pigments,sides,brass,iron,lime,tau} from './portsMason.js'
+import {plant} from './portsGreens.js'
 import {flag} from './portsStreet.js'
 import {awning} from './portsIronwork.js'
 import {burning} from './flames.js'
@@ -267,6 +268,48 @@ function span(m,g,rnd,b){
  }
 }
 const make={
+ gardenBench(m,g){
+  const y=max(g(-.8,0),g(.8,0))
+  for(const x of [-.77,.77]){
+   for(const s of sides)m.beam('oak',dark,[x,g(x,s*.24)-.14,s*.24],[x,y+.44,s*.18],.095,.095)
+   m.beam('oak',old,[x,y+.38,-.29],[x,y+.38,.3],.08,.09)
+   m.beam('oak',old,[x,y+.39,-.21],[x,y+.97,-.33],.075,.08)
+   m.box('oak',ash,x,y+.68,0,.105,.045,.61)
+   m.box('oak',old,x,y+.54,.2,.065,.28,.07)
+  }
+  for(const z of [-.18,0,.18])m.box('oak',ash,0,y+.45,z,1.97,.055,.167)
+  for(const h of [.68,.86])m.box('oak',0x537572,0,y+h,-.23-(h-.68)*.2,1.96,.15,.057)
+  m.seat(0,y+.49,.05,0,1.55,'bench')
+ },
+ cordwood(m,g,rnd){
+  const y=max(g(-1,0),g(1,0))
+  for(const x of [-1,1])for(const z of [-.36,.36])trunk(m,[x,g(x,z)-.14,z],[x,y+1.17,z],.061,rnd,{peeled:true})
+  for(const z of [-.31,.31])m.box('oak',dark,0,y+.05,z,2.15,.1,.1)
+  for(let j=0;j<6;j++)for(let i=0;i<10-j%2;i++){
+   const x=(i-4.5+j%2*.5)*.18,h=y+.19+j*.159,d=.42+rnd()*.065
+   trunk(m,[x,h,-d],[x,h,d],.083+rnd()*.01,rnd,{end:pick([ash,raw,old],rnd)})
+  }
+ },
+ flowerbed(m,g,rnd){
+  const y=max(g(-1.2,0),g(1.2,0),g(0,0))+.24
+  m.box('plain',0x3f3026,0,y-.23,0,2.78,.44,.81)
+  for(const s of sides){
+   for(let i=0;i<4;i++)m.box('oak',i===3?ash:old,0,y-.505+i*.15,s*.44,2.95,.146,.066)
+   m.box('oak',old,s*1.42,y-.28,0,.072,.6,.82)
+   for(const x of [-1.38,0,1.38])m.box('oak',dark,x,y-.26,s*.5,.082,.68,.09)
+  }
+  for(let i=0;i<42;i++){
+   const x=i%14*.19-1.24+rnd()*.08,z=floor(i/14)*.25-.28+rnd()*.06
+   plant(m,pick([9,3,4,0,2,5,10],rnd),x,y-.02,z,.36+rnd()*.27-z*.55,.33,rnd()*tau,{lean:.12,shade:.94,cross:true})
+  }
+ },
+ footpath(m,g,rnd){
+  // Low, broken stones along the margins. The earth shows through the middle.
+  for(const s of sides)for(let i=0;i<7;i++){
+   const x=s*(.68+rnd()*.17),z=-1.28+i*.42+rnd()*.07
+   m.at(x,g(x,z)-.082,z,rnd()*.66-.33).box('rock',pick(rock,rnd),0,0,0,.12+rnd()*.08,.19+rnd()*.04,.18+rnd()*.15)
+  }
+ },
  balcony:span,coveredBridge:span,
  dockCrane(m,g,rnd){
   const y=g(0,0)+.3,tip=[0,y+4.3,1.92]

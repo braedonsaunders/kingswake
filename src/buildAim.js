@@ -98,7 +98,7 @@ export function panelAim(builds,{origin:o,direction:d},group,storeyOf,previous){
   }
   if(abs(d.y)<.0001)continue
   // Floors are solid as well, from either side.
-  if(j)for(let i=0;i<3;i++)if(j[floors[i]]?.kind==='loft'){const t=(b.y+lift*(i+1)-(d.y>0?.2:0)-o.y)/d.y;if(t>.15&&t<block&&abs(u+x*t)<1.5&&abs(v+z*t)<1.5)block=t}
+  if(j)for(let i=0;i<3;i++)if(j[floors[i]]?.kind==='loft'&&!(edge&&d.y>0&&n===i+1)){const t=(b.y+lift*(i+1)-(d.y>0?.2:0)-o.y)/d.y;if(t>.15&&t<block&&abs(u+x*t)<1.5&&abs(v+z*t)<1.5)block=t}
   // For roof and upper-floor tools, the underside can also be targeted.
   const planes=group==='loft'?[b.y+n*lift,b.y+lift*(n+1)]:[y]
   if(group==='roof'){planes[0]=b.y+lift*max(0,storeyBelow(b,o.y));planes.push(b.y+lift*roofTop(b))}

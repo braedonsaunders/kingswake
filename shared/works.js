@@ -84,6 +84,10 @@ export const works={
  well:{name:'Well',group:'comfort',w:3,d:3,cost:{stone:8,wood:2},grade:2,comfort:7,
   desc:'Clean water, and the one place where everybody meets by accident.',
   solids:[[0,0,1.5,1.5,2.3]],spots:[[0,1.15,3.142,'draw'],[1.15,0,1.571,'chat'],[-1.15,.1,-1.571,'chat']]},
+ gardenBench:{clear:.24,name:'Garden bench',group:'comfort',w:2.2,d:1,cost:{wood:2},desc:'A cedar seat for two, facing the front of the plan.',solids:[[0,0,1.95,.55,.95]]},
+ cordwood:{clear:.24,name:'Woodpile',group:'comfort',w:2.3,d:1.1,cost:{wood:3},desc:'A stack of firewood held between four posts.',solids:[[0,0,2.1,.92,1.15]]},
+ flowerbed:{clear:.24,name:'Flower bed',group:'comfort',w:3,d:1.1,cost:{wood:1,food:1},desc:'A raised bed of wildflowers in a cedar frame.',solids:[[0,0,2.92,1,.35]]},
+ footpath:{clear:.24,name:'Worn path',group:'comfort',w:1.8,d:3,cost:{stone:1},desc:'A three metre stretch of bare earth edged with fieldstone.',solids:[]},
  lamp:{name:'Lamp post',group:'comfort',w:1,d:1,cost:{wood:1,ore:1},comfort:2,most:3,
   desc:'Lit at dusk by whoever passes. People sleep better with one outside the door.',
   solids:[[0,0,.26,.26,3]],spots:[]},
@@ -124,7 +128,7 @@ export function betterment(b){
 }
 export const gains=b=>{const r=roleOf(b.kind);return r?.beds?'one more bed':b.kind==='store'?'room for half as much again':r?.jobs?'work goes a quarter faster':'people like it better'}
 // Trees this close to a wall are taken down before anybody builds.
-export const clearing=b=>roleOf(b)?(b.kind==='lamp'?.5:1.5):.38
+export const clearing=b=>works[b.kind]?.clear??(roleOf(b)?(b.kind==='lamp'?.5:1.5):.38)
 // An outcrop goes by where its edge is, not its middle.
 export const swath=(b,n)=>clearing(b)+(n.type==='rock'?n.s+.12:0)
 // The air a building wants round it: eaves, log ends, and room for somebody to

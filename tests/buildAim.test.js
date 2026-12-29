@@ -111,3 +111,9 @@ test('deck, solid foundation and trestle share one level from either view across
  assert.deepEqual([gap.x,gap.z,gap.datum],[-8.5,1,2])
  for(const height of [1.7,30])assert.deepEqual(extension([deck],ray([0,height,0],[0,-height,3.94]),60),{x:0,z:3,id:1})
 })
+
+test('aiming at the wall above sees through the floor hidden by the preview',()=>{
+ const b={...deck,joinery:{loft:{kind:'loft'}}}
+ const sight=ray([0,1.6,.63],[0,.9,-1])
+ assert.equal(panelAim([b],sight,'edge',1).slot,'e12')
+})
