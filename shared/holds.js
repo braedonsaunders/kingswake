@@ -88,6 +88,7 @@ export const wants={
  harbour:{needs:'harbour',ask:'I want to see a ship come in here on purpose. Not lost. Not sinking. Coming here.',hint:'A ship pier',thanks:'She came straight in and threw us a rope. I caught it. Me.',test:t=>t.count('harbour')>0}
 }
 export const jobs={
+ sawyer:{name:'Sawyer',verb:'cuts wooden pins'},smoker:{name:'Fish smoker',verb:'smokes whitefish'},
  militia:{name:'Militia',verb:'mans the gun · 6 crowns to hire once'},
  herder:{name:'Animal keeper',verb:'feeds the animals'},
  miner:{name:'Miner',verb:'mines the seam'},woodcutter:{name:'Woodcutter',verb:'fells timber'},mason:{name:'Mason',verb:'breaks stone'},fisher:{name:'Fisher',verb:'fishes the bay'},grower:{name:'Gardener',verb:'keeps the garden'},
@@ -180,7 +181,7 @@ export function census(v,hold,folk,stock,chart){
  const beds=done.reduce((n,b)=>n+(roleOf(b)?.beds||0),0)
  return {builds,done,count,beds,folk:folk.length,stock,granted:folk.filter(q=>q.g).length,working:folk.filter(q=>q.j).length,
   shore:(x,z)=>shoreFrom(chart,x,z,40),tree:(x,z,r)=>nearbyGrove(chart.source||chart,x,z,r).some(n=>n.type==='tree'&&!v.felled[n.id]),
-  pier:()=>done.some(b=>b.kind==='deck'&&chart.height(b.x,b.z)<-.4)}
+  pier:()=>done.some(b=>(b.kind==='deck'||b.kind==='balcony')&&chart.height(b.x,b.z)<-.4)}
 }
 export function goalsOf(t,grade){
  return (ladder[grade]||[]).map(g=>{const of=typeof g.of==='function'?g.of(t):g.of,n=min(of,floor(g.done(t)));return {id:g.id,kind:g.kind,text:g.text,n,of,ok:n>=of&&of>0}})

@@ -1,3 +1,6 @@
+import {holdAt,manages} from '../shared/stores.js'
+import {store} from './goods.js'
+import {spare} from '../shared/routes.js'
 import {merchant} from '../shared/afloat.js'
 import {boatById,whereAt,craft,day as seaDay} from '../shared/traffic.js'
 import {escapeTime} from '../shared/marine.js'
@@ -474,6 +477,17 @@ export function navyAction(world,p,a){
   case 'repair':
    if(s.repair>0)return msg(world,s,'The carpenters are already at it  ·  '+Math.ceil(s.repair)+'s')
    if(s.hp>=specs(s).hp&&s.rig>=100&&!s.fire)return msg(world,s,'Nothing to mend  ·  Hull and rigging are sound')
+   if(s.anchor&&Math.abs(s.speed)<.5){
+    const v=world.w.province
+    for(const b of v.builds)if(b.done&&b.kind==='slipway'&&range(b,s)<=45){
+     const h=holdAt(v,b.x,b.z)
+     if(!manages(h,p))continue
+     const d=v.hearths[h.id]
+     if(spare(d,'wood')<2||!debit(store(world.w,h),{wood:2}))continue
+     s.repair=7;s.fire=0
+     return msg(world,s,'Repairing at the slipway · 2 timber from '+h.name,'build')
+    }
+   }
    if(!s.kits)return msg(world,s,'No repair kits left  ·  Dock for a fresh set, or salvage a beaten ship')
    s.kits--;s.repair=7;s.fire=0
    msg(world,s,'Carpenters at work  ·  Fire out','build')

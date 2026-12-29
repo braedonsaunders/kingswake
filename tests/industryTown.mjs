@@ -56,5 +56,5 @@ export function industryTown(world,p,ridge=false){
  const crew=[mine,foundry,wharf,lumber]
  d.folk.forEach((q,i)=>order('assign',{id:q.id,to:crew[i]?.id||0}))
  w.time=500;run(world,1)
- return {h,d,mine,foundry,lumber,wharf,order}
+ return {h,d,mine,foundry,lumber,wharf,order,yard}
 }

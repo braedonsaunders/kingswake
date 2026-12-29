@@ -284,19 +284,20 @@ function open(world,h){
   const [,,,cost,k,n]=r,goods={[k]:n},spots=spotsOf(b)
   const ready=()=>room(goods)&&Object.entries(cost).every(([key,m])=>spare(d,key,d.folk.length)>=m)
   if(!ready()){yield* c.rest(q,9);return}
-  const wood=b.kind==='woodyard'
+  const wood=b.kind==='woodyard'||b.kind==='sawpit',fish=b.kind==='smokeShed'
   if(!(yield* c.go(q,spots[0])))return
   yield* c.act(q,wood?'chop':'tend',8/c.craft(q),spots[0].a)
   if(!(yield* c.go(q,spots[1])))return
-  yield* c.act(q,wood?'saw':'hammer',14/c.craft(q),spots[1].a)
+  yield* c.act(q,wood?'saw':fish?'tend':'hammer',14/c.craft(q),spots[1].a)
   // Settle only at completion. A player or another workshop can use
   // the inputs during the animation, or change the order entirely.
   if(q.j!==b.id||!v.builds.includes(b)||!b.done||madeAt(b)!==mode||!ready())return
   if(!exchange(store(w,h),cost,goods))return
-  sound(b,wood?'wood':'metal')
+  if(!fish)sound(b,wood?'wood':'metal')
   world.emit({type:'hold',op:'brought',id:h.id,q:q.id,goods,x:r1(q.x),z:r1(q.z)})
  }
  const trades={
+  sawyer:processBatch,smoker:processBatch,
   *herder(q,b){
    if(!b.herd){yield* helping(q);return}
    const s=spotsOf(b)[0]

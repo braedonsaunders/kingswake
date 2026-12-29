@@ -101,7 +101,8 @@ export function canLoad(world,c,l,k){
 }
 export function loadBarrow(world,c,b,l,k){
  if(c.d.lines[b.id]!==l||!canLoad(world,c,l,k))return false
- const on=l.load?.n||0,n=min(barrow,load-on,packed(k,spare(c.d,k,c.d.folk.length)))
+ const crane=c.near().some(o=>o.kind==='dockCrane'&&o.done&&Math.hypot(o.x-b.x,o.z-b.z)<=24)
+ const on=l.load?.n||0,n=min(crane?2*barrow:barrow,load-on,packed(k,spare(c.d,k,c.d.folk.length)))
  if(!pay(store(world.w,c.h),{[k]:n}))return false
  l.load={k,n:on+n};l.last=world.w.time
  tell(world,c,b.id)

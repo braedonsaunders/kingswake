@@ -8,6 +8,26 @@ import {pens} from './pens.js'
 const {abs,min,max,sin,cos}=Math
 export const works={
  ...pens,
+ slipway:{name:'Slipway',group:'work',w:5,d:7,cost:{wood:14,stone:4,ore:3},needs:'shore',grade:1,
+  desc:'Anchor within 45 m and order a repair. Uses two spare timber from your town instead of a kit.',
+  solids:[[0,-2.3,3.8,1.15,1.35],[-1.85,0,.27,5.8,.52],[1.85,0,.27,5.8,.52]]},
+ dockCrane:{name:'Dock crane',group:'work',w:4,d:4,cost:{wood:10,stone:3,ore:5},needs:'shore',grade:1,
+  desc:'Bargemen load twice as much each trip to a landing within 24 m.',solids:[[0,0,2.6,2.6,2.1]]},
+ coveredBridge:{name:'Covered bridge',group:'work',w:4,d:12,cost:{wood:22,stone:4,ore:2},span:true,grade:1,
+  desc:'A sheltered 12 m crossing. Join the open ends to the bank, another span or a deck.',
+  solids:[[-1.87,0,.22,12,2.8],[1.87,0,.22,12,2.8]]},
+ balcony:{name:'Balcony',group:'comfort',w:4,d:3,cost:{wood:6,ore:1},span:true,comfort:3,
+  desc:'A lookout and fishing platform. The open side goes against the bank or a deck.',
+  solids:[[-1.9,0,.16,3,1],[1.9,0,.16,3,1],[0,1.4,4,.16,1]]},
+ sawpit:{name:'Sawpit',group:'work',w:5,d:5,cost:{wood:7,ore:2},jobs:1,job:'sawyer',
+  desc:'A sawyer cuts timber into wooden pins, or uses maple for a larger batch.',
+  solids:[[0,0,1.68,4,1.35],[1.78,0,.92,3,.7]],spots:[[-1.32,-1,1.57,'chop'],[-1.32,1,1.57,'saw']]},
+ smokeShed:{name:'Smoke shed',group:'work',w:5,d:4,cost:{wood:10,stone:5},jobs:1,job:'smoker',grade:1,
+  desc:'After Preserving, a worker smokes two fish over one timber to make smoked whitefish.',
+  solids:[[-.6,-.45,3,2.6,3.4],[1.61,-.6,1,1.6,1.2]],spots:[[1.6,.95,3.14,'tend'],[-.6,1.38,3.14,'tend']]},
+ rootCellar:{name:'Root cellar',group:'work',w:5,d:5,cost:{wood:6,stone:10},grade:1,
+  desc:'Move provisions below ground to make room for 250 more of each good in the town store.',
+  solids:[[0,-.35,4.4,3.8,2.3],[0,1.8,2,1,1.65]]},
  shoreGun:{name:'Shore gun',group:'guard',w:5,d:5,cost:{wood:12,stone:8,ore:8},jobs:2,job:'militia',needs:'shore',grade:1,
   desc:'Hire militia in the Town Book for 6 crowns each. Fires on raiders and hostile ships within 330 m. A second gunner reloads faster.',
   solids:[[0,0,1.7,2.6,1.65],[-1.9,-1.65,.8,.8,.95],[1.9,-1.65,.8,.8,.95]],
@@ -109,7 +129,7 @@ export const clearing=b=>roleOf(b)?(b.kind==='lamp'?.5:1.5):.38
 export const swath=(b,n)=>clearing(b)+(n.type==='rock'?n.s+.12:0)
 // The air a building wants round it: eaves, log ends, and room for somebody to
 // walk past with a plank. What has none may stand against anything.
-const air={henHouse:.5,pigsty:.5,sheepfold:.5,byre:.5,camp:.5,cabin:.5,cottage:.5,store:.5,woodyard:.25,mine:.25,smelter:.25,masonry:.25,fishery:.5,garden:.25,kitchen:.5,well:.5,table:.25,market:.5,tavern:.75,smithy:.5,watchtower:.5,beacon:.5,keep:1}
+const air={sawpit:.35,smokeShed:.5,rootCellar:.35,dockCrane:.25,slipway:.25,henHouse:.5,pigsty:.5,sheepfold:.5,byre:.5,camp:.5,cabin:.5,cottage:.5,store:.5,woodyard:.25,mine:.25,smelter:.25,masonry:.25,fishery:.5,garden:.25,kitchen:.5,well:.5,table:.25,market:.5,tavern:.75,smithy:.5,watchtower:.5,beacon:.5,keep:1}
 export const airOf=k=>air[k]||0
 export const gapOf=(a,b)=>air[a.kind]&&air[b.kind]?airOf(a.kind)+airOf(b.kind):0
 export const hasDoor=k=>['cabin','cottage','tavern','smithy','keep'].includes(k)

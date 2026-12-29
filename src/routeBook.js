@@ -9,12 +9,12 @@ import {keepOf} from '../shared/townLife.js'
 import {reach,layOfLand} from '../shared/holds.js'
 import {load,parcel,packed,berths,townId,isTown,townOf,sendable,fetchable,purseLeft,spare,routeError,loadOf,reckon,bounds,priceOf,asksFor,givesFor,forSale,wantedNow,makes,makeError,madeAt} from '../shared/routes.js'
 import {runs,whereBarge,farthest,pace,stay} from '../shared/barges.js'
-import {holdHere} from '../shared/goods.js'
+import {holdHere,cargoNames} from '../shared/goods.js'
 import {icon} from './icons.js'
 import {purseLine,dealButton,spaceFor} from './marketBook.js'
 const {max,min,round,floor,hypot,atan2,PI}=Math
 const safe=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))
-const word=k=>wares[k].name.toLowerCase()
+const word=k=>wares[k]?.name.toLowerCase()??cargoNames[k]
 const crowns=n=>`${n} ${n===1?'crown':'crowns'}`
 const mins=s=>{const n=max(1,round(s/60));return n===1?'1 minute':n+' minutes'}
 const b_=(k,text,cls='',extra='')=>`<button class="hb-b ${cls}" data-hb="${k}" ${extra}>${text}</button>`

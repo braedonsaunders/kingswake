@@ -19,6 +19,10 @@ export function doorway(b,gap=.68){
 }
 export const supportsStilts=kind=>['cottage','smithy','watchtower','beacon','canopy','deck','window','rail','arch','trophy','cabin','tavern'].includes(kind)
 export function floorAt(b,x,z,feet){
+ if(works[b.kind]?.span){
+  const [u,v]=local(b,{x,z}),{w,d}=works[b.kind]
+  return Math.abs(u)<=w/2+.02&&Math.abs(v)<=d/2+.02?b.y:-Infinity
+ }
  if(b.stage&&onStaging(b.stage,x,z))return b.stage[4]
  return pieces[b.kind]?pieceFloor(b,x,z,feet):isPier(b.kind)?wharfFloor(b,x,z):homeFloor(b,x,z,feet)
 }
@@ -48,6 +52,11 @@ export function footing(b,t,plan){
   }
   if(tied&&y<high+.065)site.error=buried
   return site
+ }
+ if(works[b.kind]?.span){
+  const high=groundTop(b,t,w,d),{low}=lie(b,t)
+  const y=.33+.2*Math.max(0,Math.ceil((high-.25)/.2))
+  return {y,cost,error:y-low>9?'Too deep for the posts here.':''}
  }
  if(isPier(b.kind)){const m=moorage(b,t);return {...m,cost:jettyCost(b,m.jetty||0)}}
  if(isWork(b.kind)&&!works[b.kind].floor){

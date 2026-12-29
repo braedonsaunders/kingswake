@@ -16,4 +16,4 @@ export function suppliesAt(w,p,at=p?.travel){
  return all
 }
 export const roomFor=(k,stores)=>k==='gold'?Infinity:100+500*stores
-export const storesOf=(v,h)=>v.builds.reduce((n,b)=>n+(b.done&&b.kind==='store'&&(!h||holdAt(v,b.x,b.z)?.id===h.id)?1+(b.level||0)*.5:0),0)
+export const storesOf=(v,h)=>v.builds.reduce((n,b)=>n+(b.done&&(b.kind==='store'||b.kind==='rootCellar')&&(!h||holdAt(v,b.x,b.z)?.id===h.id)?(b.kind==='rootCellar'?.5:1+(b.level||0)*.5):0),0)

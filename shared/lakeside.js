@@ -165,7 +165,7 @@ export function outpostError(w,chart,b){
   if(w.builds.some(q=>{if(!q.jetty)return false;const e=jettyBox(q);return e.x0-6<o.x1&&e.x1+6>o.x0&&e.z0-6<o.z1&&e.z1+6>o.z0}))return 'Two landings side by side would be in each other’s way'
  }
  for(const q of w.builds)if(q.jetty){const o=jettyBox(q);if(b.x+sx/2>o.x0&&b.x-sx/2<o.x1&&b.z+sz/2>o.z0&&b.z-sz/2<o.z1)return q.kind==='wharf'?'The barge needs that water':'The ship needs that water'}
- if(!b.trestle){
+ if(!b.trestle&&!plans[b.kind].span){
   if(pieces[b.kind]){
    const reason=pieceError(chart,b)
    if(reason)return reason+' · Press T for trestles'

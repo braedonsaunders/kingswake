@@ -234,7 +234,127 @@ function rails(m,g,rnd,b){
  m.put('bucket',-1.64,g(-1.64,4.16),4.16,.58,.96)
 }
 
+// Both spans use the same flush deck and cross-braced pile frame.
+function span(m,g,rnd,b){
+ const bridge=b.kind==='coveredBridge',d=works[b.kind].d,n=bridge?4:1
+ for(let i=0;i<d*4;i++)m.box('oak',pick([ash,old,ash],rnd),0,-.13,-d/2+.125+i*.25,4,.13,.244,.88+rnd()*.12)
+ for(const s of sides){
+  const x=s*1.86,len=d-.3
+  m.box('oak',old,x,-.36,0,.22,.27,d)
+  for(let j=0;j<=n;j++){
+   const z=len*(j/n-.5)
+   trunk(m,[x,g(x,z)-.2,z],[x,-.13,z],.15,rnd,{peeled:true})
+   m.box('oak',bridge?0x973e2d:ash,x,0,z,.19,bridge?2.72:1.03,.19)
+   if(bridge&&s>0){
+    m.box('oak',ash,0,2.55,z,4,.18,.19)
+    for(const t of sides)m.beam('oak',old,[t*1.85,1.94,z],[t*1.1,2.6,z],.14,.14)
+   }
+   if(!j)continue
+   const a=z-len/n
+   if(bridge){
+    for(const t of sides)m.beam('oak',0x963425,[x,.34,t===1?a:z],[x,2.54,t===1?z:a],.105,.13)
+   }else for(let i=1;i<9;i++)m.box('oak',old,x,0,a+i*len/9,.06,.9,.06)
+   m.box('oak',ash,x,.9,(a+z)/2,.23,.11,len/n)
+   m.box('oak',old,x,.16,(a+z)/2,.12,.11,len/n)
+  }
+  if(bridge)shingles(m,[s*2.16,2.66,-6.18],[s*2.16,2.66,6.18],[0,3.75,6.18],[0,3.75,-6.18],rnd)
+ }
+ if(bridge)m.box('oak',dark,0,3.73,0,.22,.11,12.39)
+ else{
+  for(let i=-6;i<=6;i++)m.box('oak',old,.263*i,0,1.36,.065,.9,.065)
+  m.box('oak',ash,0,.9,1.36,3.72,.11,.22)
+  m.put('fishbasket',1.4,0,.8,.2,.88)
+ }
+}
 const make={
+ balcony:span,coveredBridge:span,
+ dockCrane(m,g,rnd){
+  const y=g(0,0)+.3,tip=[0,y+4.3,1.92]
+  for(let j=0;j<10;j++)m.box('oak',old,0,y-.2,j*.26-1.17,2.6,.2,.25)
+  for(const x of sides)for(const z of sides){
+   trunk(m,[x,g(x,z)-.4,z],[x,y,z],.21,rnd)
+   m.beam('oak',ash,[x,y,z],[0,y+1.9,0],.14,.16)
+  }
+  trunk(m,[0,y,0],[0,y+4.78,0],.19,rnd,{peeled:true})
+  m.beam('oak',old,[0,y+3.4,-1.45],tip,.23,.22)
+  m.beam('oak',ash,[0,y+1.71,0],tip,.19,.21)
+  m.cord([[0,y+1.15,0],[0,y+3.4,-1.45],[0,y+4.78,0],tip,[0,y+1.66,1.92]],.033)
+  m.put('block',0,y+1.72,1.92,0,1.3)
+  for(const x of sides){
+   const u=.35*x
+   m.cord([[0,y+1.64,1.92],[u,y+.64,1.63],[u,y+.61,2.21],[0,y+1.64,1.92]],.025)
+   m.tube('plain',iron,[[u,y+1,0],[u+.06*x,y+1,0]],.45,16)
+  }
+  m.put('crate',0,y+.67,1.91,0,.84)
+  m.put('coil',-.68,y,.35,.2,.88)
+ },
+ slipway(m,g,rnd){
+  const y=max(g(0,-2.5),g(0,0))+.24
+  for(let i=0;i<15;i++){
+   const z=-2.45+i*.4
+   m.box('oak',old,0,y-.21-z*.096,z,3.92,.16,.22)
+   if(i%3===0)for(const x of sides)trunk(m,[x*1.45,g(x*1.45,z)-.36,z],[x*1.45,y-.14-z*.096,z],.14,rnd)
+  }
+  for(const x of sides){
+   m.beam('oak',ash,[x*1.69,y+.34,-2.55],[x*1.69,y-.23,3.22],.23,.24)
+   m.box('oak',old,x*1.36,y,-2.29,.26,1.41,.28)
+   m.beam('oak',ash,[x*1.36,y+1.26,-2.29],[x*1.36,y+.06,-1],.11,.11)
+   m.put('barrel',x*1.99,g(x*1.99,-2.5),-2.5,0,.77)
+  }
+  m.tube('oak',dark,[[-1.7,y+.98,-2.29],[1.7,y+.98,-2.29]],.18,12)
+  for(let j=-6;j<=6;j++)m.tube('oak',raw,[[.105*j,y+.98,-2.29],[.105*j+.094,y+.98,-2.29]],.26,12)
+  m.cord([[0,y+1.22,-2.29],[0,y+.14,1.77],[.13,y-.04,2.1]],.046)
+  m.put('coil',.12,y-.2,2.14,.23,1.33)
+ },
+ sawpit(m,g,rnd){
+  const y=g(0,0)+.11
+  m.box('plain',0x241b16,0,y-.15,0,1.6,.18,3.89)
+  for(const s of sides){
+   m.box('oak',old,s*.76,y-.23,0,.24,.51,4)
+   for(const x of sides)m.beam('oak',ash,[x*.81,y-.13,s*1.34],[x*.44,y+1.2,s*1.34],.18,.17)
+   m.box('oak',old,0,y+.75,s*1.34,1.62,.18,.19)
+  }
+  trunk(m,[0,y+1.21,-2.1],[0,y+1.21,2.1],.296,rnd)
+  m.beam('plain',iron,[-.1,y+.12,.3],[-.1,y+2.32,.58],.035,.23)
+  pole(m,[-.53,y+2.3,.58],[.36,y+2.3,.58],.05,dark)
+  for(let i=0;i<5;i++)for(let j=0;j<3;j++)m.box('oak',i%2?ash:raw,1.38+j*.284,y+i*.103,0,.269,.092,3.25-rnd()*.23)
+  m.put('sack',1.36,g(1.36,1.99),1.99,.4,.72)
+ },
+ smokeShed(m,g,rnd){
+  const y=g(-.6,0),x=-.6
+  rubble(m,x,y-.3,-.45,2.83,.86,2.35,rnd)
+  for(const s of sides){
+   for(let j=0;j<13;j++)m.box('oak',pick(shake,rnd),x+s*1.378,y+.5,j*.19-1.6,.12,1.88,.178)
+   m.box('oak',old,x+s*.93,y+.54,.69,.98,1.86,.13)
+  }
+  m.box('oak',dark,x,y+.5,-1.59,2.8,1.88,.13)
+  m.box('plain',0x30201a,x,y+.5,-.29,2.69,1.91,.24)
+  for(let j=-1;j<=1;j++){
+   m.cord([[x+j*.26,y+1.93,.52],[x+j*.26,y+1.56,.52]],.009)
+   m.put(j?'trout':'pike',x+j*.26,y+1.41,.52,0,.8,null,0,PI/2)
+  }
+  for(const v of [.77,1.91])pole(m,[-1.2,y+v,.51],[0,y+v,.51])
+  gable(m,x,-.45,3.22,2.95,y+2.34,.7,rnd)
+  rubble(m,-1.31,y+2.36,-.48,.57,1.45,.59,rnd)
+  m.put('fishbasket',1.58,g(1.58,.04),.04,.4,.97)
+  m.put('woodpile',1.57,g(1.57,-.88),-.88,1.59,.8)
+ },
+ rootCellar(m,g,rnd){
+  const y=g(0,1.3)
+  m.round('rock',sod,0,y-.52,-.25,2.57,1.38,2.06,15)
+  m.round('rock',sod,0,y+.86,-.25,2.06,.81,1.49,15)
+  m.round('rock',sod,0,y+1.67,-.25,1.49,.54,.68,15)
+  m.round('rock',sod,0,y+2.21,-.25,.68,.18,.01,15)
+  m.round('rock',dark,.52,y+1.87,-.67,.133,.78,.13)
+  m.round('plain',iron,.52,y+2.65,-.67,.23,.07,.24)
+  rubble(m,0,y-.22,1.42,2.21,1.92,1.28,rnd)
+  for(let j=-5;j<=5;j++)m.box('oak',pick(shake,rnd),j*.139,y-.09,2.14,.135,1.73,.095)
+  for(const v of [.34,1.29])m.box('plain',iron,0,y+v,2.2,1.47,.073,.04)
+  m.round('plain',brass,.53,y+.82,2.28,.08,.08,.08,9)
+  gable(m,0,1.49,2.57,1.92,y+1.68,.57,rnd)
+  m.put('sack',1.45,g(1.45,1.47),1.47,.2,.87)
+  m.put('barrel',-1.38,g(-1.38,1.36),1.36,.78,.75)
+ },
  shoreGun(m,g,rnd){
   const y=max(g(0,0),g(0,1))+.09
   for(let i=-6;i<=6;i++)m.at(0,y-.08,i*.31).box('oak',old,0,0,0,3.7,.15,.30,.8+rnd()*.2)

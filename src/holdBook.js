@@ -295,7 +295,7 @@ g.sound?.play('founded',1)??0;g.sound?.play('bell-ship',.7)}
  }
 
  // ---- The survey ------------------------------------------------------------
- const order=['camp','cabin','cottage','smallChest','largeChest','store','woodyard','fishery','masonry','mine','smelter','garden','henHouse','pigsty','sheepfold','byre','wharf','harbour','kitchen','smithy','market','lamp','table','well','tavern','wall','watchtower','shoreGun','beacon','keep']
+ const order=['camp','cabin','cottage','smallChest','largeChest','store','rootCellar','woodyard','sawpit','fishery','smokeShed','masonry','mine','smelter','garden','henHouse','pigsty','sheepfold','byre','wharf','dockCrane','harbour','slipway','coveredBridge','balcony','kitchen','smithy','market','lamp','table','well','tavern','wall','watchtower','shoreGun','beacon','keep']
  for(const k of Object.keys(works))if(!order.includes(k))order.push(k)
  const groupOf=k=>roleOf(k)?.group||'home'
  const at=()=>{const s=g.survey,q=g.walker;return q&&(holdAt(g.w.province,s?.ghost?.x??q.x,s?.ghost?.z??q.z)||near())}
