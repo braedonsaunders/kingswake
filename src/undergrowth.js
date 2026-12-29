@@ -1,5 +1,6 @@
 import {field} from '../shared/grove.js'
 import {lotAt,lotEdge,roadGap,mown} from '../shared/farmland.js'
+import {siteLawn} from '../shared/sites.js'
 
 // Which plant grows on which ground, by what really grows there: cattail and
 // wild rice in the river mouths, leatherleaf and cottongrass on the bogs,
@@ -40,6 +41,7 @@ export function undergrowth(c,x,z,y,bush,pick,scale,roll){
   if(depth<1.15&&near>.4&&colony>.5)return say(rice,depth+1.1+.5*scale,1.5+.5*scale,light*1.08)
   return false
  }
+ if(siteLawn(x,z))return !bush&&pick<.46&&say(pick<.35?grass:fescue,.07+.1*scale,.45+.24*scale,.92+.2*patch)
  const nearWater=depth>-1.2||m[0]>.5&&damp<.35?c.nearWater(x,z):99
  // Along a brook, whatever the country is.
  if(nearWater<4.5&&pick<.5&&kind!==5){

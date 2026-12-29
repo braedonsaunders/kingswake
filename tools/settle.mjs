@@ -479,11 +479,13 @@ export function validatePlaces(entries,{atlas,baseHeight,onlyRegion=null,allEntr
   }
 
   // 11. Foot reachability to every open:true door and inside
-  const openBuildings=(place.buildings||[]).filter(b=>BUILDING_TYPES.has(b.type)&&buildingSpec(b).open&&!buildingSpec(b).tower)
-  if(openBuildings.length){
+  const openRaw=(place.buildings||[]).filter(b=>BUILDING_TYPES.has(b.type)&&buildingSpec(b).open&&!buildingSpec(b).tower)
+  if(openRaw.length){
    const site=planPlace(place)
    seatSite(site,baseH)
-   const canReach=reachableSet(site,place,a,baseH)
+   const planned=site.settle||place
+   const openBuildings=(planned.buildings||[]).filter(b=>BUILDING_TYPES.has(b.type)&&buildingSpec(b).open&&!buildingSpec(b).tower)
+   const canReach=reachableSet(site,planned,a,baseH)
    for(const b of openBuildings){
     const sp=buildingSpec(b),o={x:b.x,z:b.z,a:b.a||0}
     const outside=from(o,0,sp.d/2+sp.porch+.95)

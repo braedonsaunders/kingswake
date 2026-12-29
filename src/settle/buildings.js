@@ -15,14 +15,48 @@ const {sin,cos,PI,min,max,abs,floor,ceil,round,hypot}=Math
 const LOG_TINTS=[
  [0xb28a5c,0xa47c50,0xbc9668,0x96724a],
  [0x94897c,0x867c70,0xa19688,0x7a7166],
- [0x7d6148,0x6e543e,0x8a6d52,0x634b37]
+ [0x8d6e52,0x7f6248,0x997a5d,0x745941]
 ]
 const BATTEN_TINTS=[
- [0x8b3e30,0x7e372a,0x964637,0x753226],
- [0x968c7e,0x898073,0xa3998a,0x7c7468],
- [0x7a654f,0x6d5945,0x87715a,0x63503d],
- [0x4c5d50,0x435347,0x556859,0x3c4a40]
+ [0x8f4334,0x823b2d,0x9b4b3b,0x793629],
+ [0x9a9082,0x8d8477,0xa79d8e,0x80786c],
+ [0x826d57,0x75614d,0x8f7962,0x6b5845],
+ [0x586b5c,0x4f6153,0x627666,0x48584c]
 ]
+
+// Lift overly dark or tarred wall colours so buildings never read as black holes from afar.
+function liftWall(col){
+ let r=(col>>16)&255,g=(col>>8)&255,bl=col&255
+ const lum=.299*r+.587*g+.114*bl
+ if(lum<116){
+  const boost=116-lum
+  r=min(255,round(r+boost*1.04))
+  g=min(255,round(g+boost*.98))
+  bl=min(255,round(bl+boost*.90))
+ }
+ return (r<<16)|(g<<8)|bl
+}
+function scaleCol(col,f){
+ const r=min(255,max(0,round(((col>>16)&255)*f)))
+ const g=min(255,max(0,round(((col>>8)&255)*f)))
+ const bl=min(255,max(0,round((col&255)*f)))
+ return (r<<16)|(g<<8)|bl
+}
+function varyTints(col){
+ const c=liftWall(col)
+ return [c,scaleCol(c,.93),scaleCol(c,1.07),scaleCol(c,.88)]
+}
+// Vary roof pitch naturally by building type and seed (shared by near & distant stand-ins).
+function roofPitch(bldg,sp,seed){
+ if(bldg.ridge!=null)return sp.ridge
+ const t=bldg.type,u=hash(seed,19)
+ if(t==='chapel')return sp.ridge*(1.14+.22*u)
+ if(t==='house'||t==='cabin'||t==='inn')return sp.ridge*(.82+.44*u)
+ if(t==='school'||t==='station')return sp.ridge*(.96+.28*u)
+ if(t==='barn'||t==='stable')return sp.ridge*(1.05+.22*u)
+ if(t==='store'||t==='cookhouse'||t==='depot')return sp.ridge*(.76+.28*u)
+ return sp.ridge*(.86+.3*u)
+}
 const CLAP_SCHEMES=[
  {wall:0xece1cc,trim:0x365947,door:0x8c3429,roof:0x6f5f50},
  {wall:0xd5b172,trim:0xede3cf,door:0x38543d,roof:0x625a52},
@@ -39,9 +73,9 @@ const hashSeed=b=>Array.from(String(b.id||b.type)).reduce((n,c)=>(n*31+c.charCod
 // Cheap 1..3-material stand-in for distant rendering (keeps far draws <= 4).
 export function distantBuilding(b,bldg,y=0){
  const sp=buildingSpec(bldg),m=b.at(bldg.x,y,bldg.z,bldg.a||0)
- const {w,d,h,ridge}=sp,X=w/2,Z=d/2,seed=hashSeed(bldg)
- const wallCol=bldg.paint||(bldg.type==='barn'||bldg.type==='school'?0x8c3f30:bldg.type==='chapel'||bldg.type==='house'||bldg.type==='inn'?0xe2d6be:0x886c4e)
- const roofCol=bldg.type==='tent'||bldg.type==='bigtent'?0xcfc2a3:0x5d534a
+ const {w,d,h}=sp,X=w/2,Z=d/2,seed=hashSeed(bldg),ridge=roofPitch(bldg,sp,seed)
+ const wallCol=liftWall(bldg.paint||(bldg.type==='barn'||bldg.type==='school'?0x8c3f30:bldg.type==='chapel'||bldg.type==='house'||bldg.type==='inn'?0xe2d6be:0x8d7254))
+ const roofCol=bldg.type==='tent'||bldg.type==='bigtent'?0xcfc2a3:0x62584f
  if(sp.tower){
   for(const fx of sides)for(const fz of sides)m.box('oak',0x7a5c3d,fx*(X-.25),0,fz*(Z-.25),.3,h,.3,.8)
   m.box('oak',wallCol,0,h,0,w,2.2,d,.9)
@@ -51,7 +85,9 @@ export function distantBuilding(b,bldg,y=0){
   m.face('slate',roofCol,[-X-.3,h+2.2,-Z-.3],[-X-.3,h+2.2,Z+.3],[0,h+2.2+ridge,0])
   return
  }
- m.box('oak',wallCol,0,-.8,0,w,h+.8,d,.85)
+ if(!sp.shore)m.box('rock',STONE_TONES[seed%4],0,-.8,0,w+.24,1.22,d+.24,.84)
+ m.box('oak',wallCol,0,sp.shore?-.8:.36,0,w,h-(sp.shore?-.8:.36),d,.88)
+ m.box('oak',0xebe1cc,0,h-.12,0,w+.16,.14,d+.16,.92)
  // Gable ends + pitched roof (slate material -> snow in winter).
  const fg=d>w||['chapel','school','boathouse','netshed','privy'].includes(bldg.type)
  const rm=fg?m.at(0,0,0,PI/2):m,rX=fg?Z:X,rZ=fg?X:Z
@@ -99,28 +135,32 @@ function foundation(m,w,d,mode='stone',seed=1){
   m.box('oak',0x5a4633,0,-.08,0,w+.06,.16,d+.06,.7)
   return
  }
- // Continuous laid fieldstone skirting with slightly varied stone courses.
- for(const [x,z,W,D] of [[0,Z,w+.24,.36],[0,-Z,w+.24,.36],[X,0,.36,d+.24],[-X,0,.36,d+.24]]){
-  m.box('rock',STONE_TONES[seed%4],x,-1.25,z,W,1.35,D,.82)
+ // Continuous laid fieldstone footing rising visibly to a bevelled water-table sill.
+ for(const [x,z,W,D] of [[0,Z,w+.28,.38],[0,-Z,w+.28,.38],[X,0,.38,d+.28],[-X,0,.38,d+.28]]){
+  m.box('rock',STONE_TONES[seed%4],x,-1.25,z,W,1.59,D,.84)
  }
- m.box('rock',0x8d8476,0,.04,0,w+.28,.09,d+.28,.9)
+ // Projecting corner quoins and stone water-table cap
+ for(const fx of sides)for(const fz of sides)m.box('rock',STONE_TONES[(seed+1)%4],fx*(X+.08),-.25,fz*(Z+.08),.34,.62,.34,.9)
+ m.box('rock',0x9a9182,0,.31,0,w+.34,.08,d+.34,.92)
 }
 
 // Multi-pane framed window with sill, lintel, mullions, optional shutters and night glow.
 function windowAt(at,x,y,z,w,h,{trim=0x523b29,shutter=null,lit=true,open=false,lancet=false}={}){
  const pane=open?'clearPane':(lit?'lit':'pane')
  const col=pane==='lit'?0xf0c988:0x6d848d
- // Outer sill & lintel
- at.box('oak',trim,x,y-.08,z+.02,w+.22,.08,.18,.88)
- at.box('oak',trim,x,y+h,z+.02,w+.24,.1,.16,.92)
- for(const f of sides)at.box('oak',trim,x+f*(w/2+.05),y,z+.01,.09,h,.12,.85)
- // Glazing (front and back if open so visible from inside)
- at.panel(pane,col,x,y,z+.02,w,h)
- if(open)at.at(0,0,0,PI).panel(pane,col,-x,y,-z+.02,w,h)
- // Mullions
- at.box('oak',trim,x,y,z+.04,.035,h,.04,.82)
- at.box('oak',trim,x,y+h*.5-.02,z+.04,w,.035,.04,.82)
- if(h>1.15)at.box('oak',trim,x,y+h*.75-.02,z+.04,w,.028,.035,.82)
+ // Deep recessed window reveal: projecting sill, drip hood, deep side casings & shadowed jambs.
+ at.box('oak',trim,x,y-.09,z+.06,w+.28,.095,.24,.9)
+ at.box('oak',trim,x,y+h,z+.06,w+.3,.11,.22,.94)
+ at.box('oak',trim,x,y+h+.09,z+.09,w+.34,.055,.12,.78)
+ for(const f of sides)at.box('oak',trim,x+f*(w/2+.055),y,z+.02,.105,h,.2,.86)
+ if(!open)at.box('oak',0x2a241e,x,y,z-.075,w+.02,h+.02,.05,.4)
+ // Recessed glazing (front and back if open so visible from inside)
+ at.panel(pane,col,x,y,z-.045,w,h)
+ if(open)at.at(0,0,0,PI).panel(pane,col,-x,y,-z+.045,w,h)
+ // Crisp mullions sitting in front of the recessed pane
+ at.box('oak',trim,x,y,z-.025,.04,h,.045,.86)
+ at.box('oak',trim,x,y+h*.5-.02,z-.025,w,.04,.045,.86)
+ if(h>1.15)at.box('oak',trim,x,y+h*.75-.02,z-.025,w,.032,.04,.86)
  if(lancet){
   at.face('oak',trim,[x-w/2-.06,y+h,z+.06],[x+w/2+.06,y+h,z+.06],[x,y+h+.42,z+.06],undefined,.9)
   at.face(lit?'lit':pane,lit?0xd99b4e:col,[x-w/2,y+h,z+.03],[x+w/2,y+h,z+.03],[x,y+h+.32,z+.03],undefined,1)
@@ -189,17 +229,18 @@ function buildWall(at,L,h,depth,style,opts){
  const {holes=[],tints,wallCol,trim,seed=1,stoneBase=0}=opts
  const yStart=stoneBase
  if(stoneBase>0){
-  // Fieldstone lower wall around holes
+  // Fieldstone lower wall around doorways, staying solid beneath windows.
   let runs=[[-L/2,L/2]]
   for(const o of holes)if(o.y0<stoneBase)runs=runs.flatMap(([p,q])=>[[p,min(q,o.at-o.w/2)],[max(p,o.at+o.w/2),q]].filter(([u,v])=>v-u>.08))
   for(const [p,q] of runs)at.box('rock',STONE_TONES[seed%4],(p+q)/2,0,depth,q-p,stoneBase,.28,.85)
+  for(const o of holes)if(o.y0<stoneBase&&o.y0>.25)at.box('rock',STONE_TONES[seed%4],o.at,0,depth,o.w+.04,o.y0,.28,.85)
  }
  if(style==='log'||style==='squared'){
   const r=style==='log'?.13:.125,rows=max(4,ceil((h-yStart)/(r*1.82))),step=(h-yStart)/rows
   for(let j=0;j<rows;j++){
    const y=yStart+(j+.5)*step
    let runs=[[-L/2-(style==='log'?.22:.08),L/2+(style==='log'?.22:.08)]]
-   for(const o of holes)if(y+r*.85>o.y0&&y-r*.85<o.y1){
+   for(const o of holes)if(y>o.y0+.02&&y<o.y1-.02){
     runs=runs.flatMap(([p,q])=>[[p,min(q,o.at-o.w/2)],[max(p,o.at+o.w/2),q]].filter(([u,v])=>v-u>.12))
    }
    const c=tints[(j*3+seed)%tints.length]
@@ -234,21 +275,23 @@ function buildWall(at,L,h,depth,style,opts){
   for(const f of sides)at.box('oak',trim,f*(L/2+.02),yStart,depth+.02,.15,h-yStart,.24,.85)
   return
  }
- // Clapboard: horizontal overlapping lapped courses with corner trim.
- const rows=max(8,round((h-yStart)/.21)),sh=(h-yStart)/rows
+ // Clapboard: textured overlapping horizontal boards with lap shadows, water-table & corner trim.
+ const rows=max(8,round((h-yStart)/.22)),sh=(h-yStart)/rows
  for(let j=0;j<rows;j++){
-  const y=yStart+j*sh,k=.88+.12*hash(j,seed)
+  const y=yStart+j*sh,k=.80+.20*hash(j,seed),cc=tints[(j*3+seed)%tints.length]
   let runs=[[-L/2,L/2]]
-  for(const o of holes)if(y+sh>o.y0&&y<o.y1){
+  for(const o of holes)if(y+sh*.5>o.y0&&y+sh*.5<o.y1){
    runs=runs.flatMap(([p,q])=>[[p,min(q,o.at-o.w/2)],[max(p,o.at+o.w/2),q]].filter(([u,v])=>v-u>.06))
   }
   for(const [p,q] of runs){
-   at.box('plain',wallCol,(p+q)/2,y,depth,q-p,sh+.012,.22,k)
-   at.face('plain',wallCol,[p,y,depth+.125],[q,y,depth+.125],[q,y+sh,depth+.105],[p,y+sh,depth+.105],k)
+   at.box('oak',cc,(p+q)/2,y,depth,q-p,sh+.012,.22,k)
+   at.face('oak',cc,[p,y,depth+.135],[q,y,depth+.135],[q,y+sh,depth+.105],[p,y+sh,depth+.105],k)
+   at.face('oak',cc,[p,y-.012,depth+.105],[q,y-.012,depth+.105],[q,y,depth+.135],[p,y,depth+.135],k*.52)
   }
  }
- at.box('oak',trim,0,h-.12,depth+.03,L+.08,.13,.25,.9)
- for(const f of sides)at.box('oak',trim,f*(L/2+.02),yStart,depth+.02,.15,h-yStart,.25,.88)
+ if(yStart>0)at.box('oak',trim,0,yStart-.02,depth+.04,L+.12,.09,.28,.88)
+ at.box('oak',trim,0,h-.14,depth+.04,L+.12,.15,.28,.92)
+ for(const f of sides)at.box('oak',trim,f*(L/2+.03),yStart,depth+.03,.19,h-yStart,.27,.9)
 }
 
 // Fill triangular gable end (at local +X and -X when ridge runs along X).
@@ -283,9 +326,9 @@ function buildGables(m,w,d,h,ridge,style,opts){
    for(let j=0;j<rows;j++){
     const y0=h+j*ridge/rows,y1=h+(j+1)*ridge/rows,a=halfAt(y0),b=halfAt(y1)
     if(a<.06)break
-    const k=.88+.1*hash(j,seed+f)
-    at.face('plain',wallCol,[-a,y0,X+.11],[a,y0,X+.11],[b,y1,X+.09],[-b,y1,X+.09],k)
-    at.face('plain',wallCol,[a,y0,X-.08],[-a,y0,X-.08],[-b,y1,X-.08],[b,y1,X-.08],.65)
+    const k=.82+.18*hash(j,seed+f),cc=tints[(j*3+seed+f)%tints.length]
+    at.face('oak',cc,[-a,y0,X+.12],[a,y0,X+.12],[b,y1,X+.09],[-b,y1,X+.09],k)
+    at.face('oak',cc,[a,y0,X-.08],[-a,y0,X-.08],[-b,y1,X-.08],[b,y1,X-.08],.65)
    }
   }
   // Small gable attic louver or window on bigger buildings
@@ -843,7 +886,7 @@ function drawCellar(kit,m,b,sp,v,seed){
 export function* drawBuilding(kit,b,y=0){
  const sp=buildingSpec(b),m=kit.b.at(b.x,y,b.z,b.a||0)
  const seed=hashSeed(b),v=(b.style??(seed%3))%3
- const {w,d,h,ridge,open}=sp,X=w/2,Z=d/2
+ const {w,d,h,open}=sp,X=w/2,Z=d/2,ridge=roofPitch(b,sp,seed)
 
  // Special shapes first
  if(b.type==='tent'||b.type==='bigtent'){drawTent(kit,m,b,sp,v,seed);yield;return}
@@ -985,9 +1028,14 @@ export function* drawBuilding(kit,b,y=0){
    break
  }
  if(b.paint){
-  wallCol=b.paint
-  if(wallStyle==='batten')tints=[b.paint,b.paint,b.paint,b.paint]
+  wallCol=liftWall(b.paint)
+  if(wallStyle==='batten'||wallStyle==='clapboard')tints=varyTints(b.paint)
+ }else{
+  wallCol=liftWall(wallCol)
+  if(wallStyle==='clapboard')tints=varyTints(wallCol)
+  else tints=tints.map(liftWall)
  }
+ if(!sp.shore&&!['privy','henhouse'].includes(b.type))stoneBase=max(stoneBase,.36)
 
  // 1. Foundation
  foundation(m,w,d,sp.shore?'crib':(b.type==='privy'||b.type==='henhouse'?'piers':'stone'),seed)
@@ -1051,7 +1099,7 @@ export function* drawBuilding(kit,b,y=0){
  if(falseFront){
   // Western/northern Ontario false-front facade rising above the roof
   const fh=ridge*.82
-  m.box('plain',wallCol,0,h,Z+.05,w+.12,fh,.22,.92)
+  m.box('oak',wallCol,0,h,Z+.05,w+.12,fh,.22,.9)
   m.box('oak',trim,0,h+fh,Z+.12,w+.32,.18,.32,.95)
   m.box('oak',trim,0,h+fh-.22,Z+.14,w+.18,.08,.24,.88)
  }
@@ -1139,8 +1187,8 @@ export function* drawBuilding(kit,b,y=0){
 
  // Painted wooden signboard if building has a name
  if(b.name){
-  const sy=falseFront?h+ridge*.45:(sp.porch?min(sp.h-.05,2.62):h-.15)
-  const sz=Z+(sp.porch?sp.porch+.02:.18)
+  const sy=falseFront?h+ridge*.45:(sp.porch?min(sp.h-.05,2.62):min(h-.44,2.52))
+  const sz=Z+(sp.porch?sp.porch+.02:.22)
   const pt=m.point(0,sy,sz)
   const sw=min(w*.78,max(1.8,b.name.length*.13+.5))
   sign(kit,b.name,{x:pt[0],y:pt[1],z:pt[2],a:b.a||0,w:sw,h:.48,double:false})

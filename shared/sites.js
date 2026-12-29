@@ -222,17 +222,33 @@ export function siteBlocked(x,y,z,state){
 }
 // Nothing grows, and nobody builds, on ground that is spoken for.
 // A lawn keeps the trees off and lets the grass come back.
+function inClear(o,p,k){
+ if(o.x1!==undefined){const dx=o.x1-o.x0,dz=o.z1-o.z0,t=min(1,max(0,((p.x-o.x0)*dx+(p.z-o.z0)*dz)/(dx*dx+dz*dz||1)));return hypot(p.x-o.x0-t*dx,p.z-o.z0-t*dz)<o.r+k}
+ if(o.w){
+  const dx=p.x-o.x,dz=p.z-o.z
+  if(o.a){const c=cos(o.a),n=sin(o.a);return abs(c*dx-n*dz)<o.w/2+k&&abs(n*dx+c*dz)<o.d/2+k}
+  return abs(dx)<o.w/2+k&&abs(dz)<o.d/2+k
+ }
+ return hypot(p.x-o.x,p.z-o.z)<o.r+k
+}
 export function siteCleared(x,z,pad=0,low=false){
  for(const s of sitesNear(x,z)){
   const p=toLocal(s,x,z)
   for(const o of s.clear){
    if(low&&o.lawn)continue
-   const k=o.path?Math.min(pad,.6):pad
-   if(o.x1!==undefined){const dx=o.x1-o.x0,dz=o.z1-o.z0,t=min(1,max(0,((p.x-o.x0)*dx+(p.z-o.z0)*dz)/(dx*dx+dz*dz||1)));if(hypot(p.x-o.x0-t*dx,p.z-o.z0-t*dz)<o.r+k)return s;continue}
-   if(o.w?abs(p.x-o.x)<o.w/2+k&&abs(p.z-o.z)<o.d/2+k:hypot(p.x-o.x,p.z-o.z)<o.r+k)return s
+   if(inClear(o,p,o.path?Math.min(pad,.6):pad))return s
   }
  }
  return null
+}
+// Settlement lawns stop crops and tall weeds at the yard fence, leaving short grass.
+export function siteLawn(x,z,list=sitesNear(x,z)){
+ for(const s of list){
+  if(!s.settle)continue
+  const p=toLocal(s,x,z)
+  for(const o of s.clear)if(o.lawn&&inClear(o,p,0))return true
+ }
+ return false
 }
 // Ground that feet and hoofs have worn bare about a place, in strokes.
 export function* trodden(x,z,r){

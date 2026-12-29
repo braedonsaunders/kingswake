@@ -259,6 +259,326 @@ function samplePolyline(pts,travel){
  return {x:last[0],z:last[1],a:0,len}
 }
 
+
+// Distance & closest point from (px,pz) to segment (x0,z0)-(x1,z1).
+function segClosest(px,pz,x0,z0,x1,z1){
+ const dx=x1-x0,dz=z1-z0,l2=dx*dx+dz*dz
+ const t=l2>1e-6?max(0,min(1,((px-x0)*dx+(pz-z0)*dz)/l2)):0
+ const cx=x0+dx*t,cz=z0+dz*t
+ return {d:hypot(px-cx,pz-cz),x:cx,z:cz,t}
+}
+
+// Oriented rectangle overlap check with extra margin.
+function bldgOverlap(a,b,pad=0){
+ const sat=(p,q)=>{
+  const ca=cos(p.a||0),sa=sin(p.a||0)
+  for(const [ux,uz,half] of [[ca,-sa,p.w/2+pad/2],[sa,ca,p.d/2+pad/2]]){
+   const dc=abs((q.x-p.x)*ux+(q.z-p.z)*uz)
+   const cb=cos(q.a||0),sb=sin(q.a||0)
+   const proj=abs(cb*ux-sb*uz)*(q.w/2+pad/2)+abs(sb*ux+cb*uz)*(q.d/2+pad/2)
+   if(dc>=half+proj)return false
+  }
+  return true
+ }
+ return sat(a,b)&&sat(b,a)
+}
+
+// Pull overly sparse village/cluster plans inward so houses read as a street (~12-14 m spacing)
+// while keeping shore buildings, jetties, road approaches and axis landmarks intact.
+function tightenPlan(place){
+ const buildings=place.buildings||[]
+ const landB=buildings.filter(b=>!buildingSpec(b).shore)
+ if(landB.length<3)return place
+ const nns=landB.map((b,i)=>{
+  let best=1e9
+  for(let j=0;j<landB.length;j++)if(i!==j)best=min(best,hypot(b.x-landB[j].x,b.z-landB[j].z))
+  return best
+ }).sort((a,b)=>a-b)
+ const medNN=nns[floor(nns.length/2)],p75=nns[min(nns.length-1,floor(nns.length*.75))]
+ const refNN=max(medNN,p75*.88)
+ if(medNN<=13.5&&p75<=15.5)return place
+ let cx=0,cz=0
+ for(const b of landB){cx+=b.x;cz+=b.z}
+ cx/=landB.length;cz/=landB.length
+ if(abs(cx)<6)cx=0
+ if(abs(cz)<6)cz=0
+ const want=max(.68,min(.92,13.0/refNN))
+ const specs=buildings.map(b=>buildingSpec(b))
+ const fits=scale=>{
+  const boxes=buildings.map((b,i)=>{
+   const sp=specs[i],shore=!!sp.shore
+   const nx=shore?b.x:(b.custom&&abs(b.x)<=2?b.x:cx+(b.x-cx)*scale)
+   const nz=shore?b.z:cz+(b.z-cz)*scale
+   return {x:nx,z:nz,a:b.a||0,w:sp.w,d:sp.d+(sp.porch||0)}
+  })
+  for(let i=0;i<boxes.length;i++)for(let j=i+1;j<boxes.length;j++){
+   if(bldgOverlap(boxes[i],boxes[j],2.8))return false
+  }
+  return true
+ }
+ let k=1
+ for(let s=want;s<.96;s+=.02){if(fits(s)){k=s;break}}
+ if(k>=.96)return place
+ const movePt=(x,z)=>[cx+(x-cx)*k,cz+(z-cz)*k]
+ const deltas=new Map()
+ const newB=buildings.map((b,i)=>{
+  const sp=specs[i]
+  if(sp.shore)return {...b,_src:b}
+  const nx=b.custom&&abs(b.x)<=2?b.x:cx+(b.x-cx)*k
+  const nz=cz+(b.z-cz)*k
+  deltas.set(b.id,[nx-b.x,nz-b.z,b.x,b.z,max(sp.w,sp.d)/2+4])
+  return {...b,x:nx,z:nz,_src:b}
+ })
+ const newBoxes=newB.map((b,i)=>({x:b.x,z:b.z,a:b.a||0,w:specs[i].w,d:specs[i].d+(specs[i].porch||0)}))
+ const inAnyBldg=(x,z,pad=1.2)=>newBoxes.some(o=>bldgOverlap(o,{x,z,a:0,w:pad*2,d:pad*2},0))
+ const newProps=(place.props||[]).map(pr=>{
+  if(pr.type==='jetty'||pr.type==='footbridge')return {...pr}
+  const nx=pr.custom&&abs(pr.x)<=2?pr.x:cx+(pr.x-cx)*k
+  const nz=cz+(pr.z-cz)*k
+  let out={...pr,x:nx,z:nz}
+  if(Array.isArray(pr.to)){const [tx,tz]=movePt(pr.to[0],pr.to[1]);out.to=[tx,tz]}
+  if(inAnyBldg(out.x,out.z,.9)&&!pr.custom){
+   const ang=atan2(out.x-cx,out.z-cz)
+   for(let step=1;step<=6;step++){
+    const tx=out.x+sin(ang)*step*.9,tz=out.z+cos(ang)*step*.9
+    if(!inAnyBldg(tx,tz,.9)){out.x=tx;out.z=tz;break}
+   }
+  }
+  return out
+ })
+ const newFinds=(place.finds||[]).map(f=>{
+  for(const [dx,dz,ox,oz,rad] of deltas.values()){
+   if(hypot(f.x-ox,f.z-oz)<rad)return {...f,x:f.x+dx,z:f.z+dz}
+  }
+  const [nx,nz]=movePt(f.x,f.z)
+  return {...f,x:nx,z:nz}
+ })
+ const newBeasts=(place.beasts||[]).map(bs=>{
+  const [nx,nz]=movePt(bs.x,bs.z)
+  return {...bs,x:nx,z:nz}
+ })
+ const jetties=newProps.filter(pr=>pr.type==='jetty'||pr.type==='footbridge')
+ const r=place.r||45
+ const keepOuter=(x,z)=>hypot(x,z)>r*.72||jetties.some(j=>hypot(x-j.x,z-j.z)<7)
+ const newPaths=(place.paths||[]).map(([x0,z0,x1,z1,hw])=>{
+  const [a0,b0]=keepOuter(x0,z0)?[x0,z0]:movePt(x0,z0)
+  const [a1,b1]=keepOuter(x1,z1)?[x1,z1]:movePt(x1,z1)
+  return [a0,b0,a1,b1,hw]
+ })
+ const newPeople=(place.people||[]).map(p=>({
+  ...p,
+  day:(p.day||[]).map(d=>Array.isArray(d[1])?[d[0],movePt(d[1][0],d[1][1]),...d.slice(2)]:d)
+ }))
+ return {...place,buildings:newB,props:newProps,finds:newFinds,beasts:newBeasts,paths:newPaths,people:newPeople,_tightened:k}
+}
+
+// Compute deterministic outdoor street & pair-chat spots along a settlement's main paths.
+function streetSpots(site){
+ if(site._streetSpots)return site._streetSpots
+ const place=site.settle,paths=place.paths||[],buildings=place.buildings||[]
+ const boxes=buildings.map(b=>{const sp=buildingSpec(b);return {x:b.x,z:b.z,a:b.a||0,w:sp.w+2.2,d:sp.d+2.2+(sp.porch||0)}})
+ const clearSpot=(x,z)=>!boxes.some(o=>bldgOverlap(o,{x,z,a:0,w:1.2,d:1.2},0))&&hypot(x,z)<(place.r||45)-3
+ const spots=[]
+ const sorted=[...paths].sort((a,b)=>hypot(b[2]-b[0],b[3]-b[1])-hypot(a[2]-a[0],a[3]-a[1]))
+ for(const [x0,z0,x1,z1,hw] of sorted.slice(0,4)){
+  const dx=x1-x0,dz=z1-z0,L=hypot(dx,dz)
+  if(L<4)continue
+  const ux=dx/L,uz=dz/L,nx=-uz,nz=ux,off=min(2.6,hw+.95)
+  const count=max(2,min(5,floor(L/8)))
+  for(let i=0;i<count;i++){
+   const t=.18+(i+.5)/count*.64,bx=x0+dx*t,bz=z0+dz*t,side=i%2?1:-1
+   const sx=bx+nx*side*off,sz=bz+nz*side*off
+   if(!clearSpot(sx,sz))continue
+   if(spots.length<6&&spots.length%2===0){
+    const px=sx+ux*1.75,pz=sz+uz*1.75
+    if(clearSpot(px,pz)){
+     spots.push({x:sx,z:sz,a:atan2(px-sx,pz-sz),pair:true,act:'chats in the street',pose:'stand'})
+     spots.push({x:px,z:pz,a:atan2(sx-px,sz-pz),pair:true,act:'chats in the street',pose:'stand'})
+     continue
+    }
+   }
+   spots.push({x:sx,z:sz,a:atan2(-nx*side,-nz*side),pair:false,act:'tends the yard',pose:i%3===0?'sweep':'stand'})
+  }
+ }
+ if(spots.length<4){
+  for(const b of buildings){
+   const sp=buildingSpec(b),p=from({x:b.x,z:b.z,a:b.a||0},sp.w*.35,sp.d/2+sp.porch+1.6)
+   if(clearSpot(p.x,p.z))spots.push({x:p.x,z:p.z,a:b.a||0,pair:false,act:'sweeps the walk',pose:'sweep'})
+  }
+ }
+ return site._streetSpots=spots
+}
+
+// Automatically give every building a yard: lawn clearing (stops crops & tall weeds),
+// door-to-street dirt path, fence/hedge on 2-3 sides, woodpile, privy, garden, laundry & tools.
+function planYards(place,clear,dirt,solids){
+ const buildings=place.buildings||[],props=place.props||[],paths=place.paths||[],finds=place.finds||[]
+ const r=place.r||45
+ const boxes=buildings.map(b=>{const sp=buildingSpec(b);return {b,sp,x:b.x,z:b.z,a:b.a||0,w:sp.w,d:sp.d+(sp.porch||0)}})
+ for(const [x0,z0,x1,z1,hw] of paths){
+  clear.push({x0,z0,x1,z1,r:hw+2.8,lawn:true,path:true})
+ }
+ if(paths.length){
+  const p0=paths[0],farEnd=hypot(p0[0],p0[1])>hypot(p0[2],p0[3])?[p0[0],p0[1]]:[p0[2],p0[3]]
+  for(const lm of [...buildings.filter(b=>b.custom||['chapel','bandstand','mill','lookout'].includes(b.type)),...props.filter(pr=>pr.custom)]){
+   clear.push({x0:farEnd[0],z0:farEnd[1],x1:lm.x,z1:lm.z,r:4.2,lawn:true})
+  }
+ }
+ const doorPaths=[]
+ const DOMESTIC=new Set(['house','cabin','hut','bunkhouse','cookhouse','inn'])
+ const NO_FENCE=new Set(['tent','bigtent','leanto','bandstand','lookout','boathouse','netshed','privy','cellar'])
+ const YARD_CIVIC=new Set(['store','school','chapel','station','depot'])
+ const YARD_FARM=new Set(['barn','stable','henhouse'])
+ for(const entry of boxes){
+  const {b,sp}=entry,a=b.a||0,o={x:b.x,z:b.z,a}
+  const ca=cos(a),sa=sin(a)
+  const bSeed=seedOf(place.id+'.'+b.id+'.yard')
+  const rng=(k)=>{const v=sin(bSeed*17.3+k*91.7)*43758.5453;return v-floor(v)}
+  const doorOut=from(o,0,sp.d/2+sp.porch+.45)
+  const apronL=from(o,-.7,sp.d/2+sp.porch+.8),apronR=from(o,.7,sp.d/2+sp.porch+.8)
+  dirt.push([apronL.x,apronL.z,apronR.x,apronR.z,1.35])
+  if(paths.length){
+   let best=null
+   for(const [x0,z0,x1,z1] of paths){
+    const c=segClosest(doorOut.x,doorOut.z,x0,z0,x1,z1)
+    if(!best||c.d<best.d)best=c
+   }
+   if(best&&best.d>1.0&&best.d<26){
+    dirt.push([doorOut.x,doorOut.z,best.x,best.z,.9])
+    clear.push({x0:doorOut.x,z0:doorOut.z,x1:best.x,z1:best.z,r:1.7,lawn:true,path:true})
+    doorPaths.push([doorOut.x,doorOut.z,best.x,best.z,1.1])
+   }
+  }
+  if(NO_FENCE.has(b.type)||sp.shore){
+   clear.push({x:b.x,z:b.z,a,w:sp.w+5.5,d:sp.d+5.5+(sp.porch||0),lawn:true})
+   continue
+  }
+  let left=3.2+rng(1)*1.5,right=3.2+rng(2)*1.5,back=3.8+rng(3)*1.8,front=sp.porch+2.6+rng(4)*1.1
+  for(const ob of boxes){
+   if(ob.b===b)continue
+   const dx=ob.x-b.x,dz=ob.z-b.z
+   const lx=ca*dx-sa*dz,lz=sa*dx+ca*dz
+   const orad=hypot(ob.w,ob.d)/2+1.2
+   if(abs(lz)<sp.d/2+back+orad){
+    if(lx<0)left=min(left,max(.9,-lx-sp.w/2-orad))
+    if(lx>0)right=min(right,max(.9,lx-sp.w/2-orad))
+   }
+   if(abs(lx)<sp.w/2+max(left,right)+orad){
+    if(lz<0)back=min(back,max(1.0,-lz-sp.d/2-orad))
+    if(lz>0)front=min(front,max(sp.porch+.9,lz-sp.d/2-orad))
+   }
+  }
+  for(const [x0,z0,x1,z1,hw] of paths){
+   for(const [dir,isX,sign] of [['left',true,-1],['right',true,1],['back',false,-1],['front',false,1]]){
+    const cur=dir==='left'?left:dir==='right'?right:dir==='back'?back:front
+    const pt=from(o,isX?sign*(sp.w/2+cur):0,isX?0:sign*(sp.d/2+cur))
+    const c=segClosest(pt.x,pt.z,x0,z0,x1,z1)
+    if(c.d<hw+.9){
+     const shrink=max(.8,cur-(hw+1.0-c.d))
+     if(dir==='left')left=shrink;else if(dir==='right')right=shrink;else if(dir==='back')back=shrink;else front=max(sp.porch+.8,shrink)
+    }
+   }
+  }
+  const yw=sp.w+left+right,yd=sp.d+back+front
+  const yc=from(o,(right-left)/2,(front-back)/2)
+  clear.push({x:yc.x,z:yc.z,a,w:yw+1.8,d:yd+1.8,lawn:true})
+  clear.push({x:b.x,z:b.z,a,w:sp.w+2.0,d:sp.d+2.0+(sp.porch||0)})
+
+  const taken=[]
+  const spotFree=(lx,lz,rad=1.2)=>{
+   const p=from(o,lx,lz)
+   if(hypot(p.x,p.z)>r-2.5)return false
+   if(abs(lx)<max(1.5,sp.door*.85)&&lz>sp.d/2-.2&&lz<sp.d/2+front+2.4)return false
+   for(const ob of boxes){
+    if(ob.b===b)continue
+    if(bldgOverlap(ob,{x:p.x,z:p.z,a:0,w:rad*2+1.2,d:rad*2+1.2},0))return false
+   }
+   for(const pr of props)if(hypot(p.x-pr.x,p.z-pr.z)<rad+1.05)return false
+   for(const f of finds)if(hypot(p.x-f.x,p.z-f.z)<rad+1.1)return false
+   for(const [x0,z0,x1,z1,hw] of paths)if(segClosest(p.x,p.z,x0,z0,x1,z1).d<hw+rad+.15)return false
+   for(const [x0,z0,x1,z1,hw] of doorPaths)if(segClosest(p.x,p.z,x0,z0,x1,z1).d<hw+rad)return false
+   for(const t of taken)if(hypot(lx-t[0],lz-t[1])<rad+t[2]+.25)return false
+   return true
+  }
+  const claim=(lx,lz,rad)=>{taken.push([lx,lz,rad])}
+
+  const domestic=DOMESTIC.has(b.type),civic=YARD_CIVIC.has(b.type),farm=YARD_FARM.has(b.type)
+  const style=b.type==='chapel'||(domestic&&rng(5)<.24)?'hedge':(civic||(b.type==='house'||b.type==='inn')&&rng(6)<.55)?'pale':'rail'
+  const yard={
+   x0:-sp.w/2-left,x1:sp.w/2+right,z0:-sp.d/2-back,z1:sp.d/2+front,
+   left,right,back,front,style,
+   sides:{back:back>=1.8,left:left>=1.6&&(rng(7)<.82||!civic),right:right>=1.6&&(rng(8)<.82||!civic),front:front>=sp.porch+2.4&&!farm&&rng(9)<(civic?.45:.65)},
+   gateW:max(2.4,sp.door+1.2),
+   woodpile:null,privy:null,garden:null,washing:null,tools:[]
+  }
+  const hasWood=props.some(pr=>pr.type==='woodpile'&&hypot(pr.x-b.x,pr.z-b.z)<10)
+  if(!hasWood&&!farm&&b.type!=='chapel'){
+   for(const side of rng(10)<.5?[-1,1]:[1,-1]){
+    const wx=side*(sp.w/2+1.05),wz=-sp.d*.15
+    if((side<0?left:right)>=2.0&&spotFree(wx,wz,1.25)){
+     yard.woodpile={x:wx,z:wz,side}
+     claim(wx,wz,1.35);break
+    }
+   }
+  }
+  const hasPrivy=buildings.some(ob=>ob.type==='privy'&&hypot(ob.x-b.x,ob.z-b.z)<15)
+  if(domestic&&!hasPrivy&&back>=2.2){
+   for(const side of rng(11)<.5?[-1,1]:[1,-1]){
+    const px=side*(sp.w/2+min(side<0?left:right,2.3)-.65),pz=-sp.d/2-back+1.05
+    if(spotFree(px,pz,1.05)){
+     yard.privy={x:px,z:pz,a:side<0?.35:-.35}
+     claim(px,pz,1.1)
+     const wp=from(o,px,pz)
+     solids.push({x:wp.x,z:wp.z,r:.62,y:0,top:2.2,_y0:0,_h:2.2,_b:b})
+     break
+    }
+   }
+  }
+  const hasGarden=props.some(pr=>pr.type==='garden'&&hypot(pr.x-b.x,pr.z-b.z)<10)
+  if((domestic||b.type==='school')&&!hasGarden){
+   if(back>=2.3&&spotFree(0,-sp.d/2-1.7,1.25)){
+    yard.garden={x:0,z:-sp.d/2-1.7,w:min(3.5,sp.w*.5),d:1.85}
+    claim(0,-sp.d/2-1.7,1.35)
+   }else{
+    for(const side of rng(12)<.5?[1,-1]:[-1,1]){
+     const gx=side*(sp.w/2+1.75),gz=-sp.d*.1
+     if((side<0?left:right)>=2.5&&spotFree(gx,gz,1.2)){
+      yard.garden={x:gx,z:gz,w:1.8,d:2.6}
+      claim(gx,gz,1.3);break
+     }
+    }
+   }
+  }
+  const hasWash=props.some(pr=>pr.type==='washing'&&hypot(pr.x-b.x,pr.z-b.z)<11)
+  if(domestic&&!hasWash&&rng(13)<.72){
+   for(const side of rng(14)<.5?[1,-1]:[-1,1]){
+    if((side<0?left:right)>=1.9){
+     const lx=side*(sp.w/2+min(side<0?left:right,2.5)-.45)
+     const zA=-sp.d/2-min(back-.4,1.1),zB=sp.d*.25
+     if(zB-zA>=2.1&&spotFree(lx,(zA+zB)/2,.85)&&spotFree(lx,zA,.55)&&spotFree(lx,zB,.55)){
+      yard.washing={x0:lx,z0:zA,x1:lx,z1:zB}
+      claim(lx,(zA+zB)/2,.85);break
+     }
+    }
+   }
+  }
+  const f=rng(15)<.5?1:-1
+  const tryTool=(kind,lx,lz,ta=0,rad=.65)=>{
+   if(spotFree(lx,lz,rad)){yard.tools.push({kind,x:lx,z:lz,a:ta});claim(lx,lz,rad)}
+  }
+  tryTool('barrel',f*(sp.w/2-.2),sp.d/2+sp.porch+.55,0,.55)
+  if(rng(16)<.65)tryTool('bucket',f*(sp.w/2-.95),sp.d/2+sp.porch+.6,0,.4)
+  if(domestic||civic)tryTool('bench',-f*(sp.w*.32),sp.d/2+sp.porch+.7,0,.75)
+  if(domestic&&rng(17)<.55)tryTool('wheelbarrow',-f*(sp.w/2+1.25),sp.d*.2,f*.7,.8)
+  if(farm||b.type==='smithy'||b.type==='mill'){
+   tryTool('trough',f*(sp.w/2+1.2),sp.d*.1,PI/2,.8)
+   tryTool('hay',-f*(sp.w/2+1.3),-sp.d*.2,rng(18)*3,.9)
+  }
+  if(domestic&&rng(19)<.5)tryTool('basket',-f*(sp.w*.45),sp.d/2+sp.porch+.65,0,.4)
+  b._yard=yard
+ }
+}
+
 // Resolve a station target (building id, prop id, 'home', or [x,z]) in local coords.
 function stationSpot(site,person,target,hour,wet){
  const place=site.settle,buildings=place.buildings||[],props=place.props||[]
@@ -272,9 +592,12 @@ function stationSpot(site,person,target,hour,wet){
   const sp=buildingSpec(b),by=b._y||0,a=b.a||0
   const sleeping=target==='home'&&(hour>=21||hour<5.5)
   if(sp.open&&!sp.tower){
-   // Stand cleanly inside, slightly back from the door so they never block entry.
-   const off=b.type==='store'?-sp.d*.30:-sp.d*.12
-   const p=from({x:b.x,z:b.z,a},0,off)
+   // Spread multiple people inside an open building so nobody stacks on the same spot.
+   const idx=max(0,(place.people||[]).findIndex(o=>o.id===person.id))
+   const keeper=!!(person.trade&&typeof person.trade==='object')
+   const sx=keeper?0:((idx%3)-1)*min(1.5,sp.w*.22)
+   const sz=keeper?(b.type==='store'?-sp.d*.28:-sp.d*.16):(-sp.d*.12+(floor(idx/3)%2-.5)*min(1.4,sp.d*.22))
+   const p=from({x:b.x,z:b.z,a},sx,sz)
    return {x:p.x,z:p.z,y:by+(sp.pavilion?.45:.08),a,indoors:!sp.pavilion,elevated:true,hidden:false,building:b.id}
   }
   const doorAt=from({x:b.x,z:b.z,a},0,sp.d/2+sp.porch+1.15)
@@ -322,12 +645,44 @@ export function personAt(site,person,time=600,weather){
  const [,target,act='']=cur
  // Shelter indoors during rain/storm if scheduled outdoors.
  const rawSpot=stationSpot(site,person,target,hour,false)
+ // Guarantee ~1/3 of residents are outdoors on the main street / in talking pairs by day.
+ let streetPick=null
+ const folk=site.settle?.people||[]
+ if(!wet&&hour>=7&&hour<19&&folk.length>=3&&rawSpot.indoors&&!(person.trade&&typeof person.trade==='object')){
+  const sSpots=streetSpots(site)
+  if(sSpots.length){
+   const blockIdx=floor(hour/2)+seedOf(site.id||'s')
+   const wantOut=Math.ceil(folk.length/3)
+   let alreadyOut=0
+   const eligible=[]
+   for(const fp of folk){
+    const fday=fp.day?.length?[...fp.day].sort((a,b)=>a[0]-b[0]):null
+    let ft='home'
+    if(fday){let fi=fday.length-1;for(let j=0;j<fday.length;j++)if(fday[j][0]<=hour)fi=j;ft=fday[fi][1]}
+    const fs=stationSpot(site,fp,ft,hour,false)
+    if(!fs.indoors&&!fs.hidden)alreadyOut++
+    else if(!(fp.trade&&typeof fp.trade==='object'))eligible.push(fp)
+   }
+   const minPair=folk.length>=6?2:0
+   const need=max(minPair,wantOut-alreadyOut)
+   if(need>0&&eligible.length){
+    const rot=blockIdx%eligible.length
+    for(let j=0;j<min(need,eligible.length);j++){
+     if(eligible[(rot+j)%eligible.length].id===person.id){
+      const sp=sSpots[j%sSpots.length]
+      streetPick={x:sp.x,z:sp.z,y:site._ground?.(sp.x,sp.z)??0,a:sp.a,indoors:false,hidden:false,pair:sp.pair,act:sp.act,pose:sp.pose}
+      break
+     }
+    }
+   }
+  }
+ }
  const shelterId=wet&&!rawSpot.indoors?shelterTarget(site,person):null
  const shelter=!!shelterId
- const spot=shelter?stationSpot(site,person,shelterId,hour,true):stationSpot(site,person,target,hour,wet)
- const baseAct=shelter?'shelters from the storm':act
- const pose=shelter?'sit':poseOf(baseAct)
- const tool=shelter?null:toolOf(baseAct,pose)
+ const spot=streetPick||(shelter?stationSpot(site,person,shelterId,hour,true):stationSpot(site,person,target,hour,wet))
+ const baseAct=streetPick?streetPick.act:(shelter?'shelters from the storm':act)
+ const pose=streetPick?streetPick.pose:(shelter?'sit':poseOf(baseAct))
+ const tool=streetPick?toolOf(baseAct,pose):(shelter?null:toolOf(baseAct,pose))
 
  // Smooth transition along settlement paths when moving from previous station to current.
  if(!shelter&&sorted.length>1&&prev[1]!==target){
@@ -350,7 +705,7 @@ export function personAt(site,person,time=600,weather){
 
  // Gentle deterministic mid-shift stroll along the nearest path for outdoor folk
  // so a village feels lived-in even between scheduled hour changes.
- if(!shelter&&!spot.indoors&&!spot.hidden&&!['sit','fiddle','lute','sing','read','angle'].includes(pose)){
+ if(!shelter&&!spot.indoors&&!spot.hidden&&!spot.pair&&!['sit','fiddle','lute','sing','read','angle'].includes(pose)){
   const g=pathGraph(site),near=g.nodes.length>=2?nearestPathNode(g,spot.x,spot.z):null
   if(near&&near.d<11&&g.edges[near.i].length){
    const pSeed=seedOf((site.id||'')+'.'+person.id)
@@ -457,7 +812,8 @@ export function settlePeople(site,ground,time=600,weather){
 const seatedSites=[]
 
 // Turn one settlement definition into a shared/sites.js site plan.
-export function planPlace(place,{register=false}={}) {
+export function planPlace(rawPlace,{register=false}={}) {
+ const place=tightenPlan(rawPlace)
  const seed=seedOf(place.id),buildings=place.buildings||[],props=place.props||[],people=place.people||[],finds=place.finds||[]
  const shape=[],clear=[],floors=[],solids=[],rooms=[],marks=[],sounds=[],dirt=(place.paths||[]).map(p=>[...p])
  let tall=5
@@ -546,6 +902,8 @@ export function planPlace(place,{register=false}={}) {
    solids.push({x:pr.x,z:pr.z,r:1.0,y:0,top:1.1,_prop:pr})
   }
  }
+ // Automatic house yards: lawn clearings, door-to-street paths, fences/hedges, woodpiles, privies, gardens, laundry, tools.
+ planYards(place,clear,dirt,solids)
  // Gentle daytime village murmur for populated places (read by src/audioPlaces.js).
  if(place.size==='village'||people.length>=5){
   sounds.push({key:'crowd',x:0,z:0,y:1.6,r:min(68,(place.r||45)+14),v:place.size==='village'?.22:.14,when:'day'})
@@ -568,6 +926,24 @@ export function planPlace(place,{register=false}={}) {
     r:bs.r??(bs.kind==='hen'||bs.kind==='duck'?4.5:bs.kind==='dog'?7:3.5),
     coat:bs.coat,size:bs.size
    })
+  }
+ }
+ // Guarantee villages and settled clusters have a dog and backyard hens even if unauthored.
+ if(place.size==='village'||(place.size==='cluster'&&buildings.length>=3)){
+  if(!settleBeasts.some(bs=>bs.kind==='dog')){
+   const p0=place.paths?.[0]
+   const dx=p0?(p0[0]+p0[2])*.5:2,dz=p0?(p0[1]+p0[3])*.5:4
+   settleBeasts.push({kind:'dog',x:dx,z:dz,a:0,r:8})
+  }
+  if(!settleBeasts.some(bs=>bs.kind==='hen')){
+   const home=buildings.find(b=>['house','cabin','barn','inn','cookhouse'].includes(b.type))
+   if(home){
+    const sp=buildingSpec(home),hp=from({x:home.x,z:home.z,a:home.a||0},sp.w/2+1.8,-sp.d*.15)
+    for(let hk=0;hk<4;hk++){
+     const ang=hk*1.57+.4
+     settleBeasts.push({kind:'hen',x:hp.x+sin(ang)*1.2,z:hp.z+cos(ang)*1.2,a:ang,r:4.5})
+    }
+   }
   }
  }
  const view={village:660,cluster:520,camp:380,stop:340}[place.size]||480
@@ -610,6 +986,7 @@ export function seatSite(s,baseHeight){
   const sp=buildingSpec(b),[wx,wz]=world(b.x,b.z)
   const h=baseHeight(wx,wz)
   b._y=(sp.shore?max(.4,h):h)-s.y
+  if(b._src)b._src._y=b._y
  }
  for(const sh of s.shape)if(sh._b)sh.y=s.y+(sh._b._y||0)-.02
  for(const f of s.floors){

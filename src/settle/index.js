@@ -8,6 +8,7 @@ import './east.js'
 import {register as farEast} from './farEast.js'
 import {straw} from '../farmYard.js'
 import {drawBuilding,distantBuilding} from './buildings.js'
+import {drawYard} from './yards.js'
 import {drawProp} from './props.js'
 import {makeSettleLife} from './life.js'
 
@@ -37,6 +38,12 @@ export function* settle(kit){
   }else{
    yield* drawBuilding(kit,bldg,y)
   }
+ }
+ let yn=0
+ for(const bldg of place.buildings||[]){
+  if(!bldg._yard)continue
+  drawYard(kit,bldg,bldg._y??bldg.y??ground(bldg.x,bldg.z))
+  if(++yn%2===0)yield
  }
  let n=0
  for(const pr of place.props||[]){

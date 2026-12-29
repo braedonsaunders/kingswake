@@ -4,7 +4,7 @@ import {loadAtlas} from '../server/atlas.js'
 import {World} from '../server/world.js'
 import {give} from '../server/goods.js'
 import {purse} from '../shared/stores.js'
-import {sites,siteById,markAt} from '../shared/sites.js'
+import {sites,siteById,markAt,siteLawn} from '../shared/sites.js'
 import {sitePeople} from '../shared/sitePeople.js'
 import {siteAction} from '../server/places.js'
 import {ports} from '../shared/harbors.js'
@@ -194,6 +194,51 @@ test('Smooth walking along paths, hand work poses/tools, ambient sounds and gunf
  w.time=480+SHOT_MEMORY+5
  assert.equal(siteShaken('birch-bend',w),false)
  assert.equal(mMark.talk.nodes.shaken.when({},w),false)
+})
+
+test('Automatic house yards, lawn clipping, plan tightening and daytime street life',()=>{
+ const sparse=sampleVillage({
+  id:'sparse-street',
+  r:60,
+  buildings:[
+   {id:'h1',type:'house',x:-24,z:-12,a:0,open:true},
+   {id:'h2',type:'cabin',x:0,z:-12,a:0,open:true},
+   {id:'h3',type:'house',x:24,z:-12,a:0,open:true},
+   {id:'h4',type:'store',x:-12,z:12,a:Math.PI,open:true}
+  ],
+  props:[],
+  paths:[[-30,0,30,0,1.6]],
+  beasts:[],
+  people:Array.from({length:9},(_,i)=>({
+   id:'p'+i,name:'Folk '+i,sex:i%2?'f':'m',age:30+i,trade:'farmer',
+   home:i%2?'h1':'h2',
+   day:[[7,i%2?'h1':'h2','keeps house'],[22,'home']],
+   lines:{hello:['Good day.']}
+  })),
+  finds:[],jobs:[]
+ })
+ const s=planPlace(sparse)
+ seatSite(s,()=>5)
+ // Sparse >14 m street plan is pulled inward automatically.
+ assert.ok((s.settle._tightened||1)<.95,'sparse street tightened')
+ const b0=s.settle.buildings[0],b1=s.settle.buildings[1]
+ assert.ok(Math.hypot(b0.x-b1.x,b0.z-b1.z)<24,'gap between houses closed')
+ // Houses get automatic yards + door-to-street dirt paths + lawn clearings.
+ assert.ok(s.settle.buildings.every(b=>b._yard),'every house has automatic yard')
+ assert.ok(s.settle.buildings.some(b=>b._yard.privy||b._yard.garden||b._yard.woodpile),'yards get outbuildings/gardens/woodpiles')
+ assert.ok(s.dirt.length>sparse.paths.length,'door-to-street paths added to dirt')
+ // Site lawn clearing stops crops & tall weeds inside yards.
+ assert.equal(siteLawn(s.x+b0.x,s.z+b0.z,[s]),true,'yard ground is clipped lawn')
+ assert.equal(siteLawn(s.x+200,s.z+200,[s]),false,'distant wilderness is not clipped lawn')
+ // Daytime outdoor promotion puts >= 1/3 residents outdoors including a talking pair.
+ const noon=600
+ const spots=s.settle.people.map(p=>personAt(s,p,noon,{rain:0,storm:0}))
+ const outdoors=spots.filter(at=>!at.indoors&&!at.hidden)
+ assert.ok(outdoors.length>=Math.ceil(s.settle.people.length/3),'at least 1/3 outdoors by day')
+ assert.ok(outdoors.filter(at=>at.pair).length>=2,'at least one street talking pair')
+ // Unauthored village automatically gets a dog and hens.
+ assert.ok(s.beasts.some(b=>b.kind==='dog'),'village gets a dog')
+ assert.ok(s.beasts.filter(b=>b.kind==='hen').length>=3,'village gets hens')
 })
 
 test('Server trade, inn bed and per-traveller finds work end to end',()=>{
