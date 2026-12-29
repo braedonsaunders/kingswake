@@ -1,3 +1,4 @@
+import {soaked} from '../shared/lakeside.js'
 import {reward,give as credit} from './goods.js'
 import {curioRanks,lureTree,chessGame} from '../shared/curios.js'
 import {toWorld,siteById} from '../shared/sites.js'
@@ -94,7 +95,7 @@ export function tickCurios(world,p){
  const {w}=world,q=p.travel
  if(p.birl&&(!q||p.hp<=0||w.time-p.birl.at>240||Math.hypot(q.x-siteById.get(p.birl.site).x,q.z-siteById.get(p.birl.site).z)>40)){if(q&&p.hp>0)fallOff(world,p);else p.birl=null}
  if(p.hot&&w.time>p.hot)p.hot=0
- if(p.hot&&q?.swim){
+ if(p.hot&&soaked(q)){
   p.hot=0;p.hp=100
   const first=!p.tales.includes('sauna');if(first){p.tales.push('sauna');if(p.ship)credit(p,{gold:4})}
   world.emit({type:'cooled',id:p.id,first})

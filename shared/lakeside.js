@@ -203,10 +203,17 @@ export function nearbyGround(chart,p,x,z,w){
  }
  return y
 }
+// Feet keep to the bottom until the water is at the chest. Whoever is afloat
+// already stands up a little sooner than they had to start swimming.
+export const afloatAt=1.2,standAt=1
+// Whoever is up to the waist or deeper, on their feet or off them.
+export const soaked=q=>!!q&&(q.swim||(q.wade||0)>.45)
 // Nobody walks off the edge of a quay without meaning to. Along it, yes. Off
 // it is a jump. Takes a velocity and gives back one that keeps its feet dry.
 export function dryshod(chart,q,dx,dz,dt,w){
  const speed=Math.hypot(dx,dz);if(speed<1e-6)return [0,0]
+ // Whoever is wading has wet feet as it is.
+ if(q.wade>.2)return [dx,dz]
  const over=(a,b,t)=>{const x=q.x+a*t,z=q.z+b*t,y=nearbyGround(chart,q,x,z,w),fall=q.y-y;return fall>2.7||fall>.6&&y<-.3&&chart.water(x,z)}
  // Where the foot goes, and where the next one would.
  const sheer=(a,b)=>over(a,b,dt)||over(a,b,Math.max(dt,.3/speed))
@@ -274,7 +281,7 @@ export function walkable(chart,p,x,z,w){
  if(y>p.y+step&&!(y<=nearbyGround(chart,p,p.x,p.z,w)+.05)||chart.solid(x,p.y+1.56,z)||chart.solid(x,p.y+.71,z))return false
  // Room for a pair of shoulders beside a quay, or the eye goes into the stone.
  if(town&&shy(town,x,z,p.y+step)&&!shy(town,p.x,p.z,p.y+step))return false
- const head=p.swim?.95:1.72,under=Math.max(y,p.swim?-.59:y)
+ const head=p.swim?.95:1.72,under=Math.max(y,p.swim?(p.pool||0)-.59:y)
  if(siteOver(x,z,under+.62,under+head)&&!siteOver(p.x,p.z,p.y+.62,p.y+head))return false
  if(chart.map.size&&(chart.solid(x,y+1.64,z)||chart.solid(x,y+.77,z)))return false
  if(w){
@@ -299,22 +306,24 @@ export function walkable(chart,p,x,z,w){
  // A pond, or a river above the lake, has a level of its own.
  const lake=y<-.01&&chart.water(x,z),pool=lake?null:chart.still?.(x,z)??null
  const level=pool??0,wet=lake||pool!==null&&y<pool-.01
- p.swim=wet&&y<level-.59
+ p.swim=wet&&y<level-(p.swim?p.depth>.08?.75:standAt:afloatAt)
  p.pool=p.swim&&pool!==null?pool:0
  p.depth=p.swim&&!p.pool?Math.max(0,Math.min(10,p.depth||0,-.59-y)):0
- p.x=x;p.z=z;p.y=wet?Math.max(level-.59-p.depth,y):y
+ p.x=x;p.z=z;p.y=p.swim?Math.max(level-.59-p.depth,y):y
+ if(wet&&!p.swim)p.wade=Math.round((level-y)*100)/100;else delete p.wade
  return true
 }
 
+const low=q=>q.swim?!(q.depth>.08)&&q.y>=-.69:q.wade>.55
 // A swimmer can pull up on the open side of a low pier. Test the same
 // landing on both peers. Cargo, posts and rails require a clear approach.
 export function pierLanding(town,q,w){
+ if(!low(q))return null
  if(!town){
-  if(!w||!q.swim||q.depth>.08||q.y<-.69)return null
+  if(!w)return null
   for(const b of w.builds)if(b.jetty&&Math.abs(b.x-q.x)<16+b.jetty&&Math.abs(b.z-q.z)<16+b.jetty){const to=climb(b,q);if(to)return to}
   return null
  }
- if(!q.swim||q.depth>.08||q.y<-.69)return null
  // A post or a crate in the way is no reason to drown: along the edge there is
  // room for two hands within an arm's reach or two.
  const at=town.local(q.x,q.z)

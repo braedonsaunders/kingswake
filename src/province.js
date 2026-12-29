@@ -253,7 +253,9 @@ export async function province(renderer,chart,g,api){
   const floor=q.y
   const swim=g.swimmer?.active?g.swimmer:null
   const h=swim?swim.eye:floor+1.67+(q.lift||0)
-  eye=Math.abs(h-eye)>2||g.mode==='fly'||g.soar?.on?h:T.MathUtils.damp(eye,h,24,dt)
+  // In the water the plunge has its own weight; out of it one stands up, and is not put up.
+  eye=swim?.active&&eye>-900&&Math.abs(h-eye)<12?h:Math.abs(h-eye)>2||g.mode==='fly'||g.soar?.on?h:T.MathUtils.damp(eye,h,g.clock-(g.wetAt??-9)<.7?6.5:24,dt)
+  g.viewEye=eye
   camera.near=swim?.04:q.row?.07:g.soar?.on?T.MathUtils.clamp((h-chart.height(q.x,q.z))*.02,.18,14):.18
   camera.position.set(q.x,swim?eye:eye+.029*Math.sin(q.steps*2.02),q.z)
   camera.rotation.set(q.pitch,-q.yaw,swim?.roll||0,'YXZ')

@@ -9,7 +9,7 @@ import {silenced,hushed} from '../shared/manitou.js'
 import {pad,cap} from './pad.js'
 import {gangway,atWheel,canBoard} from '../shared/gangway.js'
 import {plank,toWorld} from '../shared/steamDeck.js'
-import {swimSpeed,swimDepth,leaveWater,swimPrompt} from './swimming.js'
+import {swimSpeed,swimDepth,leaveWater,swimPrompt,wading} from './swimming.js'
 import {nearbyGround,pierLanding} from '../shared/lakeside.js'
 import {wedged} from '../shared/unstuck.js'
 import {roadThreat,byRoad,marches} from '../shared/marches.js'
@@ -368,16 +368,17 @@ export async function crossing(g,view,api){
   if(q.row){leaveWater(g,q);vx=vz=jump=0;g.skiffs.step(input,dt);return}
   const {slow}=burden(g.p)
   if(slow)input={...input,run:false,jump:input.jump&&(q.swim||!!q.deck)}
-  const pace=(q.swim?swimSpeed(g,q,input,dt):input.run?8.1:4.8)*(1-slow*.5)
+  const pace=(q.swim?swimSpeed(g,q,input,dt):(input.run?8.1:4.8)*wading(q))*(1-slow*.5)
   const rate=q.swim?6.4:22
   const c=Math.cos(q.yaw),s=Math.sin(q.yaw),speed=pace/Math.max(1,Math.hypot(input.fwd,input.right))
   vx+=(speed*(input.fwd*s+input.right*c)-vx)*(1-Math.exp(-rate*dt))
   vz+=(speed*(input.right*s-input.fwd*c)-vz)*(1-Math.exp(-rate*dt))
-  if(!slow&&input.jump&&!wasJump&&q.lift<=0&&!q.swim)jump=5.8
+  if(!slow&&input.jump&&!wasJump&&q.lift<=0&&!q.swim)jump=5.8*(1-.55*Math.min(1,q.wade||0))
   const sprung=input.jump&&!wasJump;wasJump=input.jump
   jump-=dt*18
   q.lift=Math.max(0,q.lift+jump*dt)
   if(q.lift===0)jump=0
+  g.leaping=jump
   const x=q.x,z=q.z,v=g.w.province
   if(q.deck){
    const [u,w]=env.battle.step(vx,vz),step=g.steam.pace(q,u*dt,w*dt,sprung)
@@ -405,6 +406,7 @@ export async function crossing(g,view,api){
   if(q.steps>nextStep&&q.lift===0&&!q.swim){
    const town=townAt(chart,x,z)
    const pool=chart.still(q.x,q.z)
+   const wade=q.wade||0;if(wade>.1)g.ripple?.(q.x+vx*.05,q.z+vz*.05,.3+.5*Math.min(1,wade),{y:q.y+wade,wet:wade<.7?.8:.3})
    g.sound.play(q.y<-.09&&chart.water(q.x,q.z)||pool!==null&&q.y<pool-.04?'splash':q.gang||q.aboard||town?.reserved(x,z)?'wood':q.y<.6?'gravel':'step',.87);g.isle?.step()
    nextStep=q.steps+1.85
   }
@@ -428,7 +430,7 @@ export async function crossing(g,view,api){
   const begin=(q.aboard||q.gang)&&g.first.guide()||g.boarders.guide()||g.raids.guide()||!danger&&g.farms.guide()||!danger&&!seek&&!chosen&&g.first.guide(),pin=!begin&&!seek&&(site||v.builds.find(b=>b.id===g.shorePin)||(g.hunt&&hunt)||g.lakePin)
   const clue=!pin&&!danger&&g.quests.guide(),home=seek||!pin&&!danger&&!g.quests.pinned?.()&&g.town.guide(),story=begin||home||clue,person=!!seek
   const steps=q.swim&&town&&{...town.world(0,town.tip+4.3),y:0}
-  const grip=q.swim&&pierLanding(town,q,g.w.province)
+  const grip=(q.swim||q.wade>.55)&&pierLanding(town,q,g.w.province)
   const target=q.swim?(grip?null:steps):g.youngsters.goal()||(pin?pin.here?null:pin:story?story.target:goal[2])
   const coords=chart.lonlat(q.x,q.z)
   write('quest',!story&&pin?.here?'<strong>'+pin.name+'</strong>Within a hundred metres of here. Watch the compass':story?'<strong>'+story.title+'</strong>'+story.text:pin?`<strong>${pin.name||plans[pin.kind].name} · ${distance(q,pin)<2000?Math.round(distance(q,pin))+' m':(distance(q,pin)/1000).toFixed(1)+' km'}</strong>${pin===g.lakePin?'Pinned in your lake book · J':pin.port?(v.encounters?.[pin.id]?.cleared?'Search the chest by the fire':'Approach with a weapon'):point.name+' · C to change waypoint'}`:`<strong>${name}</strong>${goal[1]}`)
@@ -468,7 +470,8 @@ export async function crossing(g,view,api){
   if(!document.pointerLockElement&&!g.pace&&!pad.on)prompt='Click to look around &nbsp; · &nbsp; WASD move'
   const up=g.balloons.ends()
   if(up)prompt=g.clock-sleepy<4&&up.left>34?'<kbd>E</kbd> Again, to sleep until '+up.name:up.t<30&&up.t>9?'WASD lean out &nbsp; · &nbsp; <kbd>T</kbd> Spyglass':''
-  write('prompt',g.odd.seat?.free?g.seats.line():g.haul||g.odd.busy||g.youngsters.racing()?'':q.swim&&g.diveFind?.()?swimPrompt(g):grip?'<kbd>E</kbd> Pull up onto pier':q.swim?now?(now.still?'':'<kbd>E</kbd> ')+now.text:swimPrompt(g):prompt)
+  write('prompt',g.odd.seat?.free?g.seats.line():g.haul||g.odd.busy||g.youngsters.racing()?'':q.swim&&g.diveFind?.()?'<kbd>E</kbd> '+g.diveFind().label:grip?'<kbd>E</kbd> Pull up onto pier':q.swim?now?(now.still?'':'<kbd>E</kbd> ')+now.text:'':prompt)
+  write('swimkeys',q.swim&&g.mode==='play'&&!g.haul?swimPrompt(g):'')
   const mark=document.getElementById('marker')
   mark.hidden=true
   const range=target?distance(q,target):Infinity

@@ -83,7 +83,7 @@ import {makeAccount} from './account.js'
 const meter=frameMeter()
 
 const $=id=>document.getElementById(id)
-const write=(id,html)=>{if(pad.on)html=id==='prompt'?prompted(html):id==='quest'||id==='plan-msg'?words(html):html;const el=$(id);if(el.kw!==html){el.kw=html;el.innerHTML=html;g.hush?.touch(id)}}
+const write=(id,html)=>{if(pad.on)html=id==='prompt'||id==='swimkeys'?prompted(html):id==='quest'||id==='plan-msg'?words(html):html;const el=$(id);if(el.kw!==html){el.kw=html;el.innerHTML=html;g.hush?.touch(id)}}
 const show=(id,v)=>$(id).hidden=!v
 const clamp=(n,min,max)=>Math.max(min,Math.min(max,n))
 const settings={quality:suits(graphics()),volume:75,music:48,voice:100,subtitles:true,mute:false,fov:72,crowd:100,sensitivity:100,invert:false,blood:true,vibration:true,padSpeed:100,flying:false,buttons:{},...JSON.parse(localStorage.kwOptions||'{}')}

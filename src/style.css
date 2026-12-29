@@ -218,7 +218,10 @@ body:has(#dialog:not([hidden]),#workshop:not([hidden]),#navy .nv-overlay,#navy .
 .clean-view,.clean-view *{cursor:none!important}
 
 
-#swimming{position:absolute;bottom:14%;left:50%;transform:translateX(-50%);padding:7px 19px;color:#e6fff7;letter-spacing:.11em;text-transform:uppercase;text-align:center;background:linear-gradient(90deg,transparent,#001b2ace 16%,#001b2ace 84%,transparent);min-width:190px;font:500 15px var(--small);white-space:nowrap;font-variant-numeric:tabular-nums}
+#swimming{position:absolute;bottom:4.5%;left:50%;transform:translateX(-50%);padding:7px 19px;color:#e6fff7;letter-spacing:.11em;text-transform:uppercase;text-align:center;background:linear-gradient(90deg,transparent,#001b2ace 16%,#001b2ace 84%,transparent);min-width:190px;font:500 15px var(--small);white-space:nowrap;font-variant-numeric:tabular-nums}
+#swimming small{display:block;margin-top:8px;font:400 14px var(--small);letter-spacing:.03em;text-transform:none;color:#d9efe9}
+#swimming small:empty{display:none}
+#swimming small kbd{margin-right:3px}
 #swimming i{display:block;margin-top:5px;height:3px;background:linear-gradient(to right,#8bf1d7 var(--level),#dffafa44 var(--level))}
 #swimming.low{color:#ffe097}
 #swimming.low i{background:linear-gradient(to right,#ffac6c var(--level),#dffafa44 var(--level))}

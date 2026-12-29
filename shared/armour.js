@@ -95,7 +95,7 @@ export const chilled=p=>(p.chill||0)>=COLD
 // How cold it is where somebody stands, from 0, a summer's day, to 100.
 export function bite(time,q){
  const s=time%2400,night=s>1500?Math.min(1,(s-1500)/200):s<240?1-s/240:0,W=weatherAt(time,q.x,q.z)
- return Math.min(100,(q.swim?70:0)+night*42+W.rain*34+W.storm*14)
+ return Math.min(100,(q.swim?70:(q.wade||0)>.45?38:0)+night*42+W.rain*34+W.storm*14)
 }
 // Where it settles, for somebody with these clothes on.
 export const coldFor=(time,q,p)=>Math.max(0,Math.min(100,bite(time,q)*(q.swim?1:1.25-wearing(p).warm/80)))

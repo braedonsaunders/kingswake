@@ -1,3 +1,4 @@
+import {walkable} from '../shared/lakeside.js'
 import {helm} from './helm.js'
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
@@ -85,6 +86,26 @@ test('swimming obeys the bottom, reserves air to return, and restores dry motion
  assert.equal(p.depth,0)
  leaveWater(g,p)
  assert.equal(g.swimmer.active,false)
+})
+test('off a pier it is a plunge and up again, and from a wade it is a push off the bottom',()=>{
+ const input={right:0,fwd:0},go=(viewEye,floor,pool=0)=>{
+  const q={pool},g={clock:0,p:{perks:{}},viewEye:viewEye+pool,leaping:0},eyes=[]
+  for(let i=0;i<240;i++){g.clock+=1/60;swimSpeed(g,q,input,1/60);swimDepth(g,q,input,1/60,floor+pool);eyes.push(g.swimmer.eye-pool)}
+  return eyes
+ }
+ for(const [eye,floor] of [[2.9,-6],[2.9,-1.5],[6,-8],[1.9,-3]]){
+  const e=go(eye,floor),low=Math.min(...e);assert.ok(e[0]>eye-.2&&low<-.1&&low>floor+.3,[eye,floor,e[0],low].join())
+  assert.ok(e.every((y,i)=>!i||Math.abs(y-e[i-1])<.24));assert.ok(Math.abs(e.at(-1)-.42)<.12)
+ }
+ for(const pool of [0,9]){const e=go(.55,-1.3,pool);assert.ok(e.every((y,i)=>y>.3&&(!i||Math.abs(y-e[i-1])<.02)))}
+})
+test('wading comes before swimming, and standing up again before the far bank',()=>{
+ const t=new World().atlas,a=[Math.sin(.8)*.12,-Math.cos(.8)*.12],x=-22391.6-a[0]*108,z=4042.6-a[1]*108,q={x,z,y:t.height(x,z)},seen=[]
+ for(let i=0;i<220;i++){assert.ok(walkable(t,q,q.x+a[0],q.z+a[1]));seen.push([q.swim,q.wade||0,q.y,t.height(q.x,q.z)])}
+ const first=seen.findIndex(s=>s[0]),last=seen.findLastIndex(s=>s[0]);assert.ok(first>0&&last>first)
+ assert.ok(seen[first-1][1]>1.05&&seen[last+1][1]<1.02&&seen[last+1][1]>.8)
+ assert.ok(seen.slice(first,last+1).every(s=>s[0])&&!seen.at(-1)[1])
+ assert.ok(seen.every(s=>s[2]>=s[3]-1e-6),'nobody is under the bed')
 })
 test('lake depth is validated at the server before the next dive and landing',()=>{
  const game=new World(),p=game.add('test','Scout')

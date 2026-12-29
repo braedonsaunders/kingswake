@@ -2,12 +2,14 @@
 // distance below a surface swimmer's resting pose, in metres.
 const clamp=(n,a,b)=>Math.min(b,Math.max(a,n))
 const approach=(x,target,rate,dt)=>target+(x-target)*Math.exp(-rate*dt)
-const resting=()=>({active:false,pace:0,phase:0,air:20,energy:1,depth:0,vertical:0,submerged:false})
+const resting=()=>({active:false,pace:0,phase:0,air:20,energy:1,depth:0,vertical:0,submerged:false,fall:0,drop:0})
 export function swimSpeed(g,q,input,dt){
  const s=g.swimmer??=resting()
  if(!s.active){
-  Object.assign(s,resting(),{active:true,entered:g.clock,depth:q.depth||0})
-  g.sound?.play('splash',.88)
+  // From a wade it is a push off the bottom. From a height it is a plunge.
+  const above=q.depth?0:Math.min(9,Math.max(0,(g.viewEye??-99)-(q.pool||0)-.42)),far=above>.5
+  Object.assign(s,resting(),{active:true,entered:g.clock,depth:q.depth||0,fall:above,drop:far?Math.max(-9,g.leaping||-1):0,high:far?above:0})
+  if(!far)g.sound?.play('splash',.42)
   g.aim=g.p.guard=g.dodgeKey=false;g.swing=0
  }
  const moving=Math.min(1,Math.hypot(input.right,input.fwd))
@@ -42,22 +44,44 @@ export function swimDepth(g,q,input,dt,floor){
  s.depth=q.depth=clamp(s.depth+s.vertical*dt,0,max)
  q.y=level-.59-s.depth;s.pond=!!level
  if(s.depth===0||s.depth===max)s.vertical=0
+ sink(g,s,q,dt,level,max)
  const was=s.submerged
  const wave=Math.sin(2*Math.PI*s.phase)
  const bob=(.042+.032*s.pace)*wave*Math.max(0,1-s.depth*4)
- s.eye=.42+bob-s.depth
+ s.eye=level+.42+bob-s.depth+s.fall
  s.roll=Math.sin(s.phase*Math.PI*2)*s.pace*(s.sprint?.035:.014)
- s.submerged=s.eye<0
+ s.submerged=s.eye<level
  if(was!==s.submerged)g.sound?.play(was?'splash':'plop',.67)
  s.air=clamp(s.air+dt*(s.submerged?(s.sprint?-1.47:-1):5),0,20)
  if(s.air<5&&s.submerged&&g.clock>(s.warn||0)){
   s.warn=g.clock+1.4;g.sound?.play('plop',.58)
  }
 }
+// Down through the air, under with the weight of it, and up again like a cork.
+function sink(g,s,q,dt,level,max){
+ if(!s.fall&&!s.drop)return
+ for(let left=dt;left>0;left-=1/120){
+  const h=Math.min(left,1/120)
+  if(!s.high){s.fall=approach(s.fall,0,7,h);continue}
+  if(s.fall>0&&s.high>0&&!s.wet)s.drop-=18*h
+  else{
+   if(!s.wet){s.wet=true;s.drop*=.82;const hard=Math.min(1,s.high/2.6);g.sound?.play(hard>.55?'plunge':'splash',.5+.5*hard);g.ripple?.(q.x,q.z,.7+1.5*hard,{wet:1+1.3*hard,...(level?{y:level}:{})})}
+   s.drop+=(-s.fall*13-s.drop*5)*h
+  }
+  s.fall+=s.drop*h
+  const low=level?-.3:-Math.max(.12,max)
+  if(s.fall<low){s.fall=low;s.drop=Math.max(0,s.drop)}
+ }
+ if((!s.high||s.wet)&&Math.abs(s.fall)<.006&&Math.abs(s.drop)<.05)s.fall=s.drop=s.high=0
+}
+// How much of their pace somebody keeps with the water at their knees, at
+// their waist, at their chest.
+export const wading=q=>1-.6*clamp(((q.wade||0)-.18)/.95,0,1)
 export function leaveWater(g,q){
  const s=g.swimmer
  if(s?.active){
   if(g.clock-s.entered>.4)g.sound?.play('splash',.42)
+  g.wetAt=g.clock
   Object.assign(s,resting(),{tired:false,recover:false})
  }
  if(q){q.depth=q.pool=0;q.swim=false}
@@ -66,13 +90,11 @@ export function leaveWater(g,q){
 export function swimPrompt(g){
  const s=g.swimmer
  if(!s?.active)return ''
- const site=g.diveFind?.()
- if(site)return '<kbd>E</kbd> '+site.label
  if(s.recover)return s.submerged?'Out of breath  ·  Surfacing':'Catch your breath'
  if(s.pond)return s.sprint?'':'<kbd>Shift</kbd> Swim faster'
  if(s.diving&&s.floor<.55)return 'Shallows  ·  Swim farther out to dive'
  if(s.submerged)return '<kbd>Space</kbd> Surface &nbsp; · &nbsp; <kbd>X</kbd> Dive'
- return '<kbd>X</kbd> Hold to dive &nbsp; · &nbsp; <kbd>Shift</kbd> Swim faster'
+ return '<kbd>X</kbd> Dive &nbsp; · &nbsp; <kbd>Shift</kbd> Swim faster'
 }
 export function waterHUD(g){
  const s=g.swimmer,el=document.getElementById('swimming')
