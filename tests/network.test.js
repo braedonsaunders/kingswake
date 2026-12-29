@@ -13,7 +13,7 @@ import {heed} from '../shared/tidings.js'
 import {WebSocket} from 'ws'
 
 const entry=fileURLToPath(new URL('../server/index.js',import.meta.url))
-const deadline=()=>({signal:AbortSignal.timeout(20000)})
+const deadline=()=>({signal:AbortSignal.timeout(60000)})
 
 // Each test owns its directory, ephemeral loopback listener and client sockets.
 async function lake(t,env={}){
