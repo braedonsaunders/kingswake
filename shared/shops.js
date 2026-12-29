@@ -9,15 +9,15 @@ import {arms,expendables} from './weapons.js'
 
 // Left and right from the lake. Zero is the outer house on the quay.
 const rows={
- west:['R1','L1','L2'],oak:['L0','R0','R2'],veil:['L1','R1','L2'],thorn:['L1','R1','R2'],
+ west:['R1','L1','L2'],oak:['L0','R0','R2','R3'],veil:['L1','R1','L2'],thorn:['L1','R1','R2'],
  cairn:['R0','L0','R2'],elm:['L0','R0','L2'],lamp:['R0','L0','L1'],saint:['R1','L1','R2'],
  salt:['L0','R0','L2'],kiln:['L1','R1','R2'],rook:['R0','L0','L1'],white:['L0','R0','R1'],
- crown:['R0','L0','R2'],bell:['R1','L1','L2'],pine:['R1','L2','R2'],tarn:['R1','R0','R2'],
+ crown:['R0','L0','R2','R3'],bell:['R1','L1','L2'],pine:['R1','L2','R2'],tarn:['R1','R0','R2'],
  drift:['L1','R1','R2'],ash:['R1','L1','R2']
 }
 export const shopRow=(port,row)=>rows[port.id]?.includes(row)
-const kinds=['gun','general','cloth'],{sin,cos,min,max,abs}=Math
-export const sign={gun:'Gunsmith',general:'General store',cloth:'Outfitter'}
+const kinds=['gun','general','cloth','hardware'],{sin,cos,min,max,abs}=Math
+export const sign={gun:'Gunsmith',general:'General store',cloth:'Outfitter',hardware:'Hardware'}
 export const hours='7 AM to 9 PM'
 export const shopHours=time=>time%2400>=80&&time%2400<1480
 export const openShop=(w,s)=>shopHours(w.time)&&!(w.shops?.[s.id]?.until>w.time)
@@ -85,6 +85,18 @@ function groceries(s){
  for(const [k,sell] of Object.entries(bought))list.push({k,sell,qty:k==='fish'||k==='berries'?3:k==='meat'?2:1,role:1,onlySell:true,desc:'The store buys these from travellers.'})
  return list
 }
+function hardware(s){
+ const list=[
+  ['wood',5,10,'Build walls and floors or feed the fire.'],
+  ['peg',2,8,'Join timbers and fit handles.'],
+  ['bar',4,3,'Forge armour and tools from steel.'],
+  ['stone',4,6,'Build a hearth or a stone wall.'],
+  ['drill',14,1,'Bore a passage through rock.'],
+  ['wedge',3],['hammer',6],['pick',6],['shovel',5],['tools',3],['oil',3],['lantern',8]
+ ]
+ if(s.large)list.push(['nsteel',9,1,'Improve a steel weapon or a piece of armour.'])
+ return list.map(([k,base,qty,desc])=>({k,base,qty,desc:desc||provisions[k][1]}))
+}
 const hatNames=['Felt hat','Straw hat','Tricorne','Top hat','Tuque','Flat cap','Peaked cap','Sou’wester','Fur hat','Iron hat']
 const dyes=[0x385668,0x516038,0x286759,0x893934,0x4a4e69,0x37483c,0x9d642e,0x485268,0x416379,0x974931,0x323237,0xaba08e,0x682e49,0x365659,0x2f5348,0x725442,0x764636,0x54454b]
 function clothes(s,port){
@@ -140,13 +152,13 @@ export function shopPlan(port,l,row){
  const X=l.w/2,Z=l.d/2,f=(n+i)%2?1:-1,grocery=i===1
  const door=2.72,z=-Z+2.52+min(.9,(l.d-6)*.25)+(n%3)*.13
  const solid=[],counters=[],width=min(grocery?7.8:5.6,l.w-1.25)
- for(const role of grocery?[1,2]:[i?3:0]){
+ for(const role of grocery?[1,2]:[i?i+1:0]){
   const keeper=clerk(port.id,role,n),w=grocery?width/2-.09:width,x=grocery?(role===1?f:-f)*width/4:f*min(.82,(l.w-1.25-width)*.46)
-  counters.push({x,z,w,d:.86,reach:.79,keeper,role})
+  counters.push({x,z,w,d:.86,reach:.79,armed:(n+role*2)%5===0,keeper,role})
  }
- const name=counters[0].keeper.name.split(' ')[1]+[' Arms',' & Co.',' Clothiers'][i]
+ const name=counters[0].keeper.name.split(' ')[1]+[' Arms',' & Co.',' Clothiers',' Hardware'][i]
  const s={id:port.id+'.'+kind,kind,name,n,large,door,ceiling:3.22,solid,counters,f,displays:[]}
- s.list=i===0?armoury(s):grocery?groceries(s):clothes(s,port)
+ s.list=i===0?armoury(s):grocery?groceries(s):i===3?hardware(s):clothes(s,port)
  // A rail across each end keeps the space behind the till private.
  solid.push({x:0,z:(z+.43-Z)/2,w:l.w,d:z+.43+Z})
  const side=s.side={x:f*(X-.72),z:(z+Z)/2+.14,w:.6,d:min(3.2,Z-z-1.18)}
@@ -158,6 +170,13 @@ export function shopPlan(port,l,row){
    s.displays.push({k:drug?'tonic':'bannock',x:c.x+Math.sign(c.x)*c.w*.26,y:1.18,z:c.z})
   }
   for(const [i,k] of ['rope','bannock','oil','cordial'].entries())for(const j of [-1,0,1])s.displays.push({k,x:side.x,y:.7+i*.5,z:side.z+f*j*side.d*.23,side:true})
+ }
+ if(i===3){
+  for(const [j,k] of ['oil','hammer','peg','lantern'].entries())for(const h of [-1,0,1]){
+   s.displays.push({x:side.x,y:[.56,1.04,1.54,2.04][j]+.15,z:side.z+f*h*side.d*.28,k,side:true})
+  }
+  for(const [j,k] of ['pick','shovel','pick','shovel'].entries())s.displays.push({x:(j-1.5)*.73,y:1.61,z:-Z+.62,k,rack:true})
+  s.displays.push({x:counters[0].x-f*1.17,y:1.17,z,k:'oil'})
  }
  if(i===2){
   for(const [j,k] of [s.list[0].k,'wear.gansey','furCoat'].entries()){
@@ -187,6 +206,15 @@ export function remaining(w,s,o){
  return shelfCount(s,o)-(a?.day===shopDay(w.time)?a.sold[o.k]||0:0)
 }
 export const buyingPrice=(s,o)=>o.sell??max(1,Math.floor(cost(s,o)*.48))
+// The barrel must be pointing over the counter at the keeper.
+export function threatened(here,town,q){
+ if(!here)return
+ const {s,l,x,z}=here,yaw=q.yaw-town.yaw+l.a
+ return s.counters.find(c=>{
+  const dx=c.x-x,dz=c.z-c.reach-z,r=dx*sin(yaw)-dz*cos(yaw)
+  return z>c.z+.53&&r>.75&&r<4.2&&abs(dx*cos(yaw)+dz*sin(yaw))<.42&&abs(1.61+Math.tan(q.pitch)*r-1.42)<.4
+ })
+}
 export function counterAt(s,x,z){
  return s.counters.find(c=>abs(c.x-x)<=c.w/2+.06&&z>=c.z&&z-c.z<3.2)
 }

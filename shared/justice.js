@@ -30,7 +30,7 @@ export const armed=p=>isGun(p.tool)&&!!p.gear?.[p.tool]||p.tool==='sword'||p.too
 export const recoveryTime=18
 export const decisionTime=9
 export const sentence=level=>8+level*2
-export const charges={piracy:'Attacking a vessel',sinking:'Sinking a vessel',killing:'Killing a civilian',vandalism:'Property damage',brandish:'Brandishing',threat:'Armed threat',assault:'Assault',resist:'Striking the watch',steamer:'Trouble aboard a steamer'}
+export const charges={robbery:'Armed robbery',piracy:'Attacking a vessel',sinking:'Sinking a vessel',killing:'Killing a civilian',vandalism:'Property damage',brandish:'Brandishing',threat:'Armed threat',assault:'Assault',resist:'Striking the watch',steamer:'Trouble aboard a steamer'}
 export const reach={relief:13,wary:11,afraid:17,panic:26}
 const weight={relief:1,wary:2,afraid:3,panic:4}
 

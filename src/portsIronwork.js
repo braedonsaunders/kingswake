@@ -188,6 +188,9 @@ function emblem(b,trade){
    b.beam('brass',gilt,[-f*.31,-.18,.007],[f*.34,.2,.007],.038)
    b.beam('brass',gilt,[-f*.31,-.22,.007],[-f*.12,-.08,.007],.087)
   }
+ }else if(trade==='hardware'){
+  b.beam('brass',gilt,[-.16,-.24,.01],[.12,.17,.01],.06)
+  b.beam('brass',gilt,[-.08,.29,.01],[.29,.04,.01],.11)
  }else if(trade==='general'){
   for(const [w,h] of [[.13,.49],[.49,.13]])b.box('brass',gilt,0,-h/2,.008,w,h,.01)
  }else if(trade==='inn'){

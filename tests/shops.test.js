@@ -20,7 +20,9 @@ test('from the landing to every shop counter, with room for a customer',()=>{
  world.w.time=700
  const keepers=new Set(),stock=new Set()
  for(const d of towns){
-  assert.deepEqual(d.shops.map(l=>l.shop.kind).sort(),['cloth','general','gun'])
+  const types=['cloth','general','gun']
+  if(['oak','crown'].includes(d.port.id))types.push('hardware')
+  assert.deepEqual(d.shops.map(l=>l.shop.kind).sort(),types)
   const r=rounds(d)
   for(const l of d.shops){
    const s=l.shop,target=r.ok.find(q=>q.shop===s.id)
@@ -38,7 +40,7 @@ test('from the landing to every shop counter, with room for a customer',()=>{
    }
   }
  }
- assert.equal(keepers.size,72)
+ assert.equal(keepers.size,74)
  for(const k of [...Object.keys({...guns,...gunGoods,...arms,...expendables}),'bow','steel','sword','axe','bayonet'])assert.ok(stock.has(k),k)
 })
 const d=towns[0],l=d.shops.find(l=>l.shop.kind==='gun'),s=l.shop,c=s.counters[0]
@@ -161,4 +163,90 @@ test('every garment fits somebody, and the mirror keeps their original belonging
  assert.equal(total,p.gold+b.gold)
  const saved=new World(JSON.parse(JSON.stringify(world.save())))
  assert.ok(saved.people.cloth.closet['wear.gansey'])
+})
+test('a loaded gun trained on a keeper raises the watch and shuts the shop for a day',()=>{
+ for(const kind of ['general','gun']){
+  const game=new World(null,()=>{}),w=game.w,p=game.add('outlaw','Joe')
+  const town=district(game.atlas,game.atlas.ports[0]),lot=town.shops.find(l=>l.shop.kind===kind),shop=lot.shop,keeper=shop.counters[0]
+  w.time=500
+  const b=books(w,shop),total=b.gold+p.gold
+  p.travel=point(town,lot,keeper.x,keeper.z+1.55)
+  p.gear.pistol=1
+  p.tool='pistol'
+  p.loaded={pistol:0}
+  const rob=()=>game.action(p,{type:'shop',op:'rob',id:shop.id,role:2})
+  p.aim=true
+  rob()
+  assert.ok(openShop(w,shop))
+  p.loaded.pistol=2
+  p.travel.yaw+=Math.PI
+  rob()
+  assert.ok(openShop(w,shop))
+  p.travel.yaw-=Math.PI
+  p.aim=false
+  rob()
+  assert.ok(openShop(w,shop))
+  p.aim=true
+  rob()
+  assert.equal(p.justice?.charge,'robbery',kind)
+  assert.ok(p.justice.level>=2&&p.justice.pursuit)
+  assert.ok(!openShop(w,shop))
+  assert.equal(b.until,2900)
+  rob()
+  for(let i=0;i<24;i++)game.tick()
+  assert.equal(p.gold+b.gold,total)
+  if(keeper.armed){
+   assert.ok(p.hp<100)
+   assert.equal(p.gold,0)
+  }else{
+   assert.equal(p.gold,total)
+   assert.equal(b.gold,0)
+  }
+  const saved=new World(JSON.parse(JSON.stringify(game.save())))
+  saved.w.time=2899
+  assert.ok(!openShop(saved.w,shop))
+  saved.w.time++
+  assert.ok(openShop(saved.w,shop))
+  assert.equal(books(saved.w,shop).gold,b.gold)
+ }
+})
+test('a traveller can pay for every weapon and ammunition bundle, and for building supplies',()=>{
+ const game=new World(null,()=>{}),p=game.add('gear','Eli')
+ game.w.time=700
+ give(p,{gold:1800})
+ // Their starter tools are already in a chest.
+ p.issued={}
+ const port=game.atlas.ports.find(t=>t.id==='crown'),town=district(game.atlas,port)
+ for(const kind of ['gun','hardware']){
+  const lot=town.shops.find(l=>l.shop.kind===kind),shop=lot.shop,b=books(game.w,shop)
+  const c=shop.counters[0]
+  p.travel=point(town,lot,c.x,c.z+1.7)
+  const total=p.gold+b.gold
+  for(const o of shop.list){
+   const cash=p.gold
+   game.action(p,{type:'shop',op:'buy',id:shop.id,k:o.k})
+   assert.equal(p.gold,cash-cost(shop,o),o.k)
+   assert.ok(p.gear[o.k]||p.goods[o.k]>=(o.qty||1),o.k)
+  }
+  assert.equal(p.gold+b.gold,total)
+ }
+})
+test('a pre-shop save retains gear, pack, purse and held stock',()=>{
+ const game=new World(null,()=>{}),p=game.add('old','Fran')
+ give(p,{gold:31,food:4,cloth:7})
+ p.gear.rifle=2
+ p.condition={rifle:54}
+ p.held.surgeon=3
+ const file=JSON.parse(JSON.stringify(game.save()))
+ for(const k of ['tonic','laudanum']){
+  delete file.people.old.goods[k]
+  delete file.people.old.held[k]
+ }
+ delete file.w.shops
+ const loaded=new World(file),old=loaded.people.old
+ assert.equal(old.gold,p.gold)
+ assert.deepEqual(old.goods,p.goods)
+ assert.deepEqual(old.held,p.held)
+ assert.deepEqual(old.gear,p.gear)
+ assert.equal(old.condition.rifle,54)
 })

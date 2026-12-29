@@ -16,7 +16,8 @@ const only=(mesh,keep)=>{
 }
 // Gives back a group, and says when it is finished: a coat takes a moment to cut.
 export function garment(k,sex='m',outfit){
- const a=outfit?{at:'body',show:{wear:outfit.wear}}:armour[k],group=new T.Group();group.name=k
+ const a=outfit?{at:'body',show:{wear:outfit.wear}}:armour[k],group=new T.Group()
+ group.name=k
  if(a.at==='shield'){const o=fitting(k);group.add(o);group.ready=Promise.resolve(group);return group}
  // A hat is a thing by itself already. [half its width, the middle of it]
  if(a.at==='head'){group.add(stock([piece('hat_'+a.show.hat,0,0,0,0,1,a.show.tint)]));group.box=new T.Box3(new T.Vector3(-.19,-.13,-.19),new T.Vector3(.19,.19,.19));group.ready=Promise.resolve(group);return group}

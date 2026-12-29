@@ -48,7 +48,7 @@ export function streetPeople(d,w,players=[],crowd=false){
  for(const {index,k,kind} of day.who){
   if(kind==='guard')continue
   const key=profiles[index].key,f=w.province.justice?.flights?.[key]
-  const p=day.at(k,f?.resume??streetTime(w.province.justice,key,now))
+  const p=day.at(k,f?.resume??streetTime(w.province.justice,key,now),w.shops)
   if(p)out.push({...profiles[index],...d.world(p.x,p.z),y:d.level(p.x,p.z),angle:p.a-d.yaw})
  }
  const inn=d.lots.find(p=>p.room)
@@ -143,7 +143,7 @@ function alarm(world,t,q,d,now){
  }
  return c
 }
-function witnesses(world,p,t,d,list,clear){
+export function witnesses(world,p,t,d,list,clear){
  const sees=o=>near(o,t,26)&&(!d||clear(d,o,t))&&(!t.deck||o.deck?.id===t.deck.id&&unwalled(t.deck,o.deck))
  for(const other of world.active.values())if(other!==p&&other.travel&&sees(other.travel))return true
  let seen=false

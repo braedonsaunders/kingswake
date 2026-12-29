@@ -85,7 +85,7 @@ export function joinery(b,p,l,h,rise,hip,floorH,floors,stage){
  const {w,d,use}=p,style=l.finish
  const rng=streetRandom(p.seed^20142),z=d/2+.17
  const gatehouse=use==='warehouse',inn=!!p.room
- const shop=use==='shop'||use==='inn',face=b.at(0,0,z)
+ const shop=p.shop||use==='shop'||use==='inn',face=b.at(0,0,z)
  const grand=style==='arch'||style==='step'
  const galleryHouse=!shop&&!gatehouse&&floors>1&&(style==='jetty'||style==='knee'||style==='reed')
  if(!stage){
@@ -148,9 +148,10 @@ export function joinery(b,p,l,h,rise,hip,floorH,floors,stage){
  }
  if(!gatehouse){
   for(const f of sides){
-   lamp(face.at(f*(shop?2.92:1.21),3.14,0),l.port.id==='lamp'?0x6cd397:0xffab47)
+   lamp(face.at(f*(shop?min(2.92,w/2-.41):1.21),3.14,0),l.port.id==='lamp'?0x6cd397:0xffab47)
    if((inn||shop||grand)&&floors>=2&&!galleryHouse){
-    windowBox(face.at(f*w*.29,use==='inn'?h-2.93:floorH+.63,use==='inn'?1.06:.24),rng,l,min(2,w*.285))
+    const rail=use==='inn'&&!p.shop
+    windowBox(face.at(f*w*.29,rail?h-2.93:floorH+.63,rail?1.06:.24),rng,l,min(2,w*.285))
    }
   }
  }

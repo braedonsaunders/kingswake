@@ -128,6 +128,30 @@ function general(b,s){
   b.put(c.role===1?'scale':'herbs',c.x-f*c.w*.32,1.044,c.z,0,.72)
  }
 }
+function hardware(b,l){
+ const {displays,counters,f}=l.shop,c=counters[0],Z=l.d/2
+ b.box('oak',oak,0,.03,-Z+.8,c.w,.81,.81)
+ b.box('oak',honey,0,.84,-Z+.8,c.w+.1,.082,.84)
+ b.box('oak',soot,0,1.98,-Z+.47,3.04,.18,.094)
+ b.put('vice',c.x+f*c.w*.32,1.04,c.z)
+ b.put('woodpile',-1.25,.93,-Z+.89,0,.66)
+ b.put('woodpile',1.25,.93,-Z+.89,0,.66)
+ for(const d of displays){
+  const {k,x,y,z}=d,m=b.at(x,y-.15,z,d.side?-f*PI/2:0)
+  if(d.rack){
+   b.put(k==='pick'?k:'spade',x,1.07,z)
+   for(const h of sides)b.round('brass',brass,x+h*.063,2.03,z,.026,.04)
+  }else if(k==='peg'){
+   for(let j=-3;j<=3;j++)m.round('oak',j%2?honey:oak,j*.041,0,0,.019,.26,.014)
+   for(const a of [.04,.19])m.box('canvas',0x86412e,0,a,0,.3,.032,.051)
+  }else if(k==='hammer'){
+   for(const j of [-1,0,1]){
+    m.put('hammer',j*.16,0,0)
+    m.box('oak',oak,j*.16,0,0,.14,.052,.12)
+   }
+  }else m.put(k==='oil'?'jug':k,0,.004,0,0,k==='oil'?1:.37/size(k)[1])
+ }
+}
 function cloth(root,b,l){
  const s=l.shop,z0=-l.d/2+.84,span=min(4.8,l.w-1)
  b.box('oak',oak,0,.032,z0,span,.16,.89)
@@ -149,7 +173,7 @@ function cloth(root,b,l){
   const cut=garment(k,'m',o.wear&&{wear:o.wear,tint:o.tint||0x9a4737})
   cut.ready.then(()=>{
    const shown=cut.userData.shown
-   if(root.userData.gone){shown.geometry.dispose();return}
+   if(root.userData.gone)return shown.geometry.dispose()
    shown.castShadow=false
    cut.position.set(x,.085,z)
    cut.rotation.y=PI
@@ -174,6 +198,7 @@ function furnish(l,site,palette){
  b.lamp(0,2.6,z,1.16,{glow:2})
  const root=new T.Group()
  if(s.kind==='gun')guns(root,b,l)
+ else if(s.kind==='hardware')hardware(b,l)
  else if(s.kind==='cloth')cloth(root,b,l)
  else{
   for(const c of counters){
@@ -183,6 +208,15 @@ function furnish(l,site,palette){
   }
  }
  if(s.kind==='general')general(b,s)
+ const armed=counters.find(c=>c.armed)
+ if(armed){
+  const {group}=firearm('scatter',{far:true})
+  group.traverse(m=>m.castShadow=false)
+  group.name='Under the till'
+  group.rotation.y=PI
+  group.position.set(armed.x+.15,.69,armed.z-.52)
+  root.add(group)
+ }
  root.name='Shop interior'
  const made=b.finish(palette)
  made.traverse(m=>m.castShadow=false)
@@ -220,7 +254,16 @@ export function storefront(site,l,palette){
    }
    if(room){
     room.visible=inside||swing>0
-    if(!inside&&dist>9){release(room);room=null}
+    const shot=room.getObjectByName('Under the till')
+    if(shot){
+     const a=w.shops?.[l.shop.id]?.alarm,elapsed=a?w.time-a.at:10
+     shot.visible=elapsed<3.6&&l.shop.counters.some(c=>c.armed&&c.role===a.role)
+     if(shot.visible)shot.position.y=.72+.56*T.MathUtils.smoothstep(elapsed,0,.63)
+    }
+    if(!inside&&dist>9){
+     release(room)
+     room=null
+    }
    }
    return inside||swing>0
   },

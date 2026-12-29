@@ -1,7 +1,7 @@
 // In order along the row: arms, provisions, medicines and clothes.
 const roll={
  west:[['Ira Vale',24,'m','dry'],['Nell Crow',40,'w','kind'],['Edith Bell',56,'w','brisk'],['Jules Roy',28,'m','wary']],
- oak:[['Finn Nash',31,'m','cheerful'],['Leah Pike',47,'w','particular'],['Alan Reed',63,'m','quiet'],['Mabel Sharp',35,'w','dry']],
+ oak:[['Finn Nash',31,'m','cheerful'],['Leah Pike',47,'w','particular'],['Alan Reed',63,'m','quiet'],['Mabel Sharp',35,'w','dry'],['Gus Doyle',48,'m','particular']],
  veil:[['Rose Webb',38,'w','kind'],['Isaac Drew',54,'m','brisk'],['Maud Kerr',26,'w','wary'],['Tom Hume',42,'m','cheerful']],
  thorn:[['Arthur Moss',45,'m','particular'],['Ruth Hare',61,'w','quiet'],['Peter Cole',33,'m','dry'],['Ida Lake',49,'w','kind']],
  cairn:[['Cora Ash',52,'w','brisk'],['Fred Leigh',24,'m','wary'],['Elsie Booth',40,'w','cheerful'],['Hugh Dale',56,'m','particular']],
@@ -12,7 +12,7 @@ const roll={
  kiln:[['Albert Finch',43,'m','kind'],['Dora Wood',59,'w','brisk'],['Leon Hart',31,'m','wary'],['Faye Frost',47,'w','cheerful']],
  rook:[['Sarah York',50,'w','particular'],['Victor Grey',66,'m','quiet'],['Lena Cook',38,'w','dry'],['Jack Dyke',54,'m','kind']],
  white:[['Owen Dean',57,'m','brisk'],['Stella Jay',29,'w','wary'],['John Boyd',45,'m','cheerful'],['Beth Rush',61,'w','particular']],
- crown:[['Mina Stone',64,'w','quiet'],['Paul Shaw',36,'m','dry'],['Grace Beck',52,'w','kind'],['Edwin Price',24,'m','brisk']],
+ crown:[['Mina Stone',64,'w','quiet'],['Paul Shaw',36,'m','dry'],['Grace Beck',52,'w','kind'],['Edwin Price',24,'m','brisk'],['Helen Fry',52,'w','cheerful']],
  bell:[['Walter Fox',27,'m','wary'],['Flora Lee',43,'w','cheerful'],['Hugo Watt',59,'m','particular'],['Ellen Parks',31,'w','quiet']],
  pine:[['Agnes Snow',34,'w','dry'],['Ezra Green',50,'m','kind'],['Olive Mills',66,'w','brisk'],['Bert Ray',38,'m','wary']],
  tarn:[['Robert Brown',41,'m','cheerful'],['Pearl Howe',57,'w','particular'],['Noel Long',29,'m','quiet'],['Emma Lamb',45,'w','dry']],
@@ -32,10 +32,11 @@ const welcome=[
  ['I cut the stocks myself.','I test every barrel out on the ice.','Leave your loads outside and we’ll talk.','The long guns are my own work.'],
  ['Bread comes in on the first boat.','Put your pack down and tell me what you need.','I’ll buy what you brought back from the bush.','There’s a fresh pot on the stove.'],
  ['Tell me where it hurts.','Leave the corks in till you need them.','I keep the poison on a shelf of its own.','You’ll find the bitter ones work quickest.'],
- ['Let me see the set of your shoulders.','If it pinches, try another.','We’ll get you warm before you leave.','The glass shows every stitch.']
+ ['Let me see the set of your shoulders.','If it pinches, try another.','We’ll get you warm before you leave.','The glass shows every stitch.'],
+ ['You’ll need a borer for that rock.','Mind the shavings on the floor.']
 ]
 export function clerk(id,i,n){
- const [name,age,sex,temper]=roll[id][i],as=age>=60?sex==='w'?'crone':'elder':sex==='w'?['deckhand','goodwife','maid','goodwife'][i]:['smith','merchant','clerk','lord'][i]
- const lines=['I’m '+name+'. '+welcome[i][n%4],...voices[temper]]
+ const [name,age,sex,temper]=roll[id][i],as=age>=60?sex==='w'?'crone':'elder':sex==='w'?['deckhand','goodwife','maid','goodwife','goodwife'][i]:['smith','merchant','clerk','lord','smith'][i]
+ const lines=['I’m '+name+'. '+welcome[i][n%welcome[i].length],...voices[temper]]
  return {name,age,sex,temper,as,lines,dye:[0x2d5865,0x6e3031,0x4c5941,0x73523c,0x374063,0x83512c,0x483650][(n+i)%7]}
 }

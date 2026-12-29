@@ -501,7 +501,7 @@ export function mapTools(chart){
     c.fillStyle=col
     c.textAlign='center'
     c.font='bold '+Math.round(r*1.45)+'px Georgia'
-    c.fillText(({gun:'G',general:'+',cloth:'C'})[v.kind],x,y+.46*r)
+    c.fillText(({gun:'G',general:'+',cloth:'C',hardware:'H'})[v.kind],x,y+.46*r)
    }else if(v.kind==='inn'){
     c.rect(x-r*.46,y-r*.4,r*.68,r*.92);c.moveTo(x+r*.22,y-r*.18);c.bezierCurveTo(x+r*.68,y-r*.2,x+r*.68,y+r*.32,x+r*.22,y+r*.3);c.moveTo(x-r*.2,y-r*.12);c.lineTo(x-r*.2,y+r*.28)
    }else if(v.kind==='plane'){

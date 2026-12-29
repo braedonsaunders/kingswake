@@ -77,7 +77,7 @@ export function soak(p,kind='cut'){
  const o=wearing(p);return 1-Math.min(.75,(flying.has(kind)?o.shot:o.guard)/100)
 }
 // How quickly breath comes back under all that, and what a move costs.
-export const breathing=p=>{const o=wearing(p);return Math.max(.7,1-Math.max(0,o.weight-14)/190)*(chilled(p)?.75:1)*(p.guards?.energy>0?1.35:1)}
+export const breathing=p=>Math.max(.7,1-Math.max(0,wearing(p).weight-14)/190)*(chilled(p)?.75:1)*(p.guards?.energy>0?1.35:1)
 export const dodgeShare=p=>setOf(p)==='quilt'?.67:1
 export const blockShare=p=>!shieldOut(p)?1:piecePower(wornOf(p,'shield'),gradeOf(p,wornOf(p,'shield'))).breath
 export const blockWidth=p=>shieldOut(p)?armour[wornOf(p,'shield')].wide:.12

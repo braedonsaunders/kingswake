@@ -9,7 +9,7 @@ import {leaveLoot} from './loot.js'
 import {soak} from '../shared/armour.js'
 import {isGun} from '../shared/arms.js'
 import {pay as debit} from './goods.js'
-import {harm,streetPeople,neighbours,tickCitizens,survey} from './citizens.js'
+import {witnesses,harm,streetPeople,neighbours,tickCitizens,survey} from './citizens.js'
 import {armed,heft,watches,watchCalls,sentence,charges,decisionTime} from '../shared/justice.js'
 import {holdTool} from '../shared/kit.js'
 import {inBoughs} from '../shared/grove.js'
@@ -150,7 +150,7 @@ export function callWatch(w,p,event,preferred,port=p.justice.port){
 }
 function charge(w,p,d,crime){
  const now=w.w.time,id=d.port.id,j=p.justice??={level:0,fine:0}
- const violent=crime==='assault'||crime==='resist'
+ const violent=crime==='robbery'||crime==='assault'||crime==='resist'
  // A single heavy swing can touch two bodies. Bound escalation to one
  // count for that swing and never replace a violent offence with a lesser one.
  if(j.offenseAt===now&&j.level>=2)return
@@ -180,6 +180,27 @@ export function wanted(w,p,n,crime){
  j.port=port;j.charge=crime;j.offenseAt=now;j.record=(j.record||0)+1
  j.level=max(j.level||0,n);j.fine=debt?.fine||j.fine;j.warning=false;j.heat=0
  w.msg(charges[crime]+'  ·  Every town will have heard','toll',p.id)
+}
+// The keeper can report a robbery even on a quiet morning.
+export function raiseAlarm(w,p,d,key){
+ const post=station(w,d),crowd=streetPeople(d,w.w,[p]),t=crowd.find(o=>o.key===key)
+ if(!t||t.counter?.shop==null||!clear(d,p.travel,t))return
+ const seen=witnesses(w,p,t,d,[...crowd,...post.guards],clear)
+ post.alarm={at:point(p.travel),kind:'cry'}
+ charge(w,p,d,'robbery')
+ if(seen)w.msg('Someone saw the hold-up.','toll',p.id)
+ return t
+}
+export function fireBack(w,p,d,t){
+ const q=p.travel,now=w.w.time,at=point(q,1.3)
+ const n=min(p.hp-1,Math.ceil(39*soak(p,'shot')))
+ station(w,d).alarm={at:point(t),kind:'shot'}
+ w.emit({type:'combat',shore:true,kind:'report',at:point(t,1.33),gun:'scatter',yaw:atan2(q.x-t.x,t.z-q.z),pitch:0})
+ const wound=reaction(q,t,at,n,'shot',now,true)
+ interrupt(w.marches,p,wound)
+ p.hp-=n
+ w.emit({type:'combat',shore:true,kind:'hurt',n,id:p.id,at,from:point(t),move:'shot',wound})
+ if(p.hp<=9)settle(w,p,d,'caught')
 }
 function startWarning(w,p,d,now){
  const j=p.justice??={level:0,fine:0}

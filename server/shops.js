@@ -1,3 +1,6 @@
+import {rounds as loaded,isGun} from '../shared/arms.js'
+import {DAY} from '../shared/holds.js'
+import {raiseAlarm,fireBack} from './justice.js'
 import {rounds,streetTime} from '../shared/rounds.js'
 import {barter,pack,good,move} from './goods.js'
 import {townAt} from '../shared/lakeside.js'
@@ -6,7 +9,7 @@ import {stowable,hasGear} from '../shared/equipment.js'
 import {newItem} from '../shared/kit.js'
 import {vendorsOf,absent,townKey} from '../shared/citizens.js'
 import {isArmour} from '../shared/armour.js'
-import {clothesOf,ownsClothes,tryOn,shopHours,shopAt,openShop,cost,buyingPrice,shopDay,remaining,counterAt} from '../shared/shops.js'
+import {threatened,clothesOf,ownsClothes,tryOn,shopHours,shopAt,openShop,cost,buyingPrice,shopDay,remaining,counterAt} from '../shared/shops.js'
 
 // Only the count sold has to travel with the lake. A delivery at seven
 // replenishes the shelves. The till carries over, even when it is empty.
@@ -15,6 +18,28 @@ export function books(w,s){
  const book=all[s.id]??={gold:s.large?240:120}
  if(day!==book.day)Object.assign(book,{day,sold:{}})
  return book
+}
+const alarms=new WeakMap()
+const raised=p=>p.aim&&isGun(p.tool)&&hasGear(p,p.tool)&&loaded(p)&&!p.reload
+function holdUp(world,p,town,s,c,key,reply){
+ const {w}=world,t=raiseAlarm(world,p,town,key)
+ if(!t)return
+ const book=books(w,s)
+ book.until=w.time+DAY
+ book.alarm={at:w.time,role:c.role,by:p.id}
+ reply(c.armed?12:10)
+ if(!alarms.has(world))alarms.set(world,[])
+ alarms.get(world).push(()=>{
+  if(w.time<book.alarm.at+1.4)return true
+  book.alarm.done=true
+  const q=p.travel
+  if(!q||world.active.get(p.id)!==p||p.hp<=0||p.down||absent(w,key)||!raised(p))return
+  if(threatened(shopAt(town,q),town,q)!==c)return
+  if(c.armed)return void fireBack(world,p,town,t)
+  const gold=book.gold
+  if(gold&&!move({coins:book,goods:{},limit:0},p,{gold}))return
+  reply(11,gold?gold+' crowns':'The till is empty.')
+ })
 }
 export function shopAction(world,p,a){
  const {w}=world,q=p.travel
@@ -25,11 +50,15 @@ export function shopAction(world,p,a){
  if(!openShop(w,s))return world.msg('The shop is closed.','',p.id)
  const o=s.list.find(o=>o.k===a.k),c=counterAt(s,x,z)
  const shelf=a.op==='buy'&&s.displays.find(d=>d.k===a.k&&Math.hypot(x-d.x,z-d.z)<6.5)
- if(!shelf&&!c)return world.msg('Come up to the counter.','',p.id)
- const seller=s.counters.find(b=>b.role===(o?.role??a.role))||c||s.counters[0]
+ const rob=a.op==='rob'
+ const target=rob&&raised(p)&&threatened(here,town,q)
+ if(rob&&!target)return
+ if(!shelf&&!c&&!target)return world.msg('Come up to the counter.','',p.id)
+ const seller=target||s.counters.find(b=>b.role===(o?.role??a.role))||c||s.counters[0]
  const index=town.npc.length+town.paths.length+vendorsOf(town).findIndex(v=>v.keeper===seller.keeper)
  if(absent(w,townKey(town.port.id,index)))return world.msg('The keeper is away.','',p.id)
  const reply=(line,text='')=>world.emit({type:'shop',only:p.id,id:s.id,by:seller.keeper.name,line:seller.keeper.lines[line],text})
+ if(rob)return holdUp(world,p,town,s,target,townKey(town.port.id,index),reply)
  const visits=p.shopVisits??={},key=s.id+seller.role,n=visits[key]||0
  if(a.op==='hello'){
   visits[key]=Math.min(999,n+1)
@@ -101,7 +130,9 @@ export function shopAction(world,p,a){
 // the last of anything on the shelf for a traveller.
 export function tickShops(world){
  const {w}=world
- if(!shopHours(w.time))return
+ const pending=alarms.get(world)
+ if(pending?.length)alarms.set(world,pending.filter(f=>f()))
+ if(world.beats%10||!shopHours(w.time))return
  const seen=new Set()
  for(const p of world.active.values()){
   const q=p.travel,d=q&&townAt(world.atlas,q.x,q.z)
@@ -110,7 +141,7 @@ export function tickShops(world){
   const r=rounds(d)
   for(const {k,index} of r.who){
    const key=townKey(d.port.id,index),law=w.province.justice
-   const a=r.at(k,streetTime(law,key,w.time))
+   const a=r.at(k,streetTime(law,key,w.time),w.shops)
    if(!a?.errand?.shop||a.walk||a.left>4||a.since<2||absent(w,key)||law?.flights?.[key]?.until>w.time)continue
    const s=d.shops.find(l=>l.shop.id===a.errand.shop).shop
    if(!openShop(w,s)||!s.list.length)continue

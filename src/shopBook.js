@@ -1,11 +1,12 @@
 import './shopBook.css'
 import {gearName,hasGear,stowable} from '../shared/equipment.js'
 import {cargoNames} from '../shared/goods.js'
+import {rounds,isGun} from '../shared/arms.js'
 import {paintCards} from './wearCards.js'
 import {turntable} from './pack.js'
 import {hats} from '../shared/looks.js'
 import {isArmour} from '../shared/armour.js'
-import {clothesOf,ownsClothes,tryOn,shopAt,openShop,sign,cost,remaining,buyingPrice,counterAt,hours} from '../shared/shops.js'
+import {threatened,clothesOf,ownsClothes,tryOn,shopAt,openShop,sign,cost,remaining,buyingPrice,counterAt,hours} from '../shared/shops.js'
 import {tackle} from './anglingUI.js'
 import {icon} from './icons.js'
 
@@ -114,8 +115,21 @@ export function makeShops(g,{send,modal,note,page,active}){
    const town=g.townAt(),q=g.walker,here=shopAt(town,q,1.8)
    if(!here)return
    const {l,s,x,z}=here
+   const book=g.w.shops?.[s.id]
+   if(book?.until>g.w.time){
+    const a=book.alarm
+    if(a?.by===g.p.id&&!a.done&&g.w.time-a.at<1.5)return {still:true,text:'<span class="holdup">Keep aiming for the till</span>',go:()=>{}}
+    const left=Math.ceil((book.until-g.w.time)/100)
+    const text=s.name+'  ·  Closed after a hold-up  ·  '+left+(left===1?' hour':' hours')+' left'
+    return {soft:true,text,go:()=>note(text)}
+   }
    if(!openShop(g.w,s))return {soft:true,text:s.name+'  ·  Closed  ·  '+hours,go:()=>note('Open '+hours)}
    if(z>=l.d/2)return
+   if(g.aim&&isGun(g.p.tool)){
+    const target=threatened(here,town,q)
+    if(target&&rounds(g.p))return {text:'<span class="holdup">Hold up '+target.keeper.name+'</span>',go:()=>send('shop',{op:'rob',id:s.id})}
+    return
+   }
    const c=counterAt(s,x,z),yaw=q.yaw-town.yaw+l.a
    let best=.145,hit
    for(const d of s.displays){
@@ -127,7 +141,9 @@ export function makeShops(g,{send,modal,note,page,active}){
      const t=(z-b.z+b.reach)/-dz
      return t>0&&t<1&&Math.abs(x+t*dx-b.x)<.24&&1.61+t*(d.y-1.61)<1.78
     })
-    if(!blocked){best=delta;hit=d}
+    if(blocked)continue
+    best=delta
+    hit=d
    }
    if(hit){
     const o=s.list.find(o=>o.k===hit.k)

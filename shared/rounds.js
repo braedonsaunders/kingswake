@@ -93,7 +93,9 @@ function reasons(d,map){
   else if(s.type==='crane')add('tally',...at(0,s.d/2+.9),s.x,s.z,1,{work:1})
   else if(s.shop){
    const q=s.shop.counters[0]
-   add('browse',...at(q.x,q.z+1.55),...at(q.x,q.z),5,{trade:1,shop:s.shop.id})
+   const [x,z]=at(0,s.d/2+1.4),step=map.near(x,z,1.5)
+   const porch=step&&{x:step.i*cell,z:step.j*cell,a,act:'read'}
+   add('browse',...at(q.x,q.z+1.55),...at(q.x,q.z),5,{trade:1,shop:s.shop.id,porch})
   }
   else if(s.type==='house'&&s.use!=='outskirts')add('knock',...at(0,s.d/2+.72),...at(0,0),s.use==='inn'?1.3:.75)
  }
@@ -152,17 +154,24 @@ export function rounds(d){
   return p
  }
  // The errand somebody is on at a moment: what it is, and how to get to it.
- function leg(w,n){
-  let l=w.legs.get(n);if(l)return l
-  const lap=floor(n/(errands+1)),s=n-lap*(errands+1),to=plan(lap)[w.k][s],from=s?plan(lap)[w.k][s-1]:w.home
+ // After a robbery the next customers stop outside to read the sign.
+ function stop(p,start,shops){
+  const b=p.shop&&shops?.[p.shop]
+  return p.porch&&b?.until>start&&b.alarm?.at<=start?p.porch:p
+ }
+ function leg(w,n,shops){
+  const lap=floor(n/(errands+1)),s=n-lap*(errands+1),row=plan(lap)[w.k],start=n*slot+w.shift
+  const to=stop(row[s],start,shops),from=s?stop(row[s-1],start-slot,shops):w.home
+  let l=w.legs.get(n)
+  if(l&&l.from===from&&l.to===to)return l
   const route=to===from?null:way(map,from,to),pace=route?max(w.speed,route.length/(slot-4)):0
   l={to,from,route,pace,walk:route?route.length/pace+1.1:0}
   w.legs.set(n,l);for(const k of w.legs.keys())if(abs(k-n)>1)w.legs.delete(k)
   return l
  }
- function errand(k,now){
+ function errand(k,now,shops){
    const w=who[k];if(!w?.home)return null
-   const t=now-w.shift,n=floor(t/slot),s=t-n*slot,l=leg(w,n)
+   const t=now-w.shift,n=floor(t/slot),s=t-n*slot,l=leg(w,n,shops)
    if(!l.route||s>=l.walk)return {x:l.to.x,z:l.to.z,a:l.to.a,walk:0,act:l.to.act,errand:l.to,since:s-l.walk,left:slot-s,n}
    // Off slowly, and slower again for the last step.
    const u=s-1.1*(1-Math.exp(-s*1.7))*.65,run=min(l.route.length,max(0,u*l.pace*l.route.length/max(.01,(l.walk-1.1*.65)*l.pace)))
@@ -172,7 +181,7 @@ export function rounds(d){
  }
  const doors=ok.filter(p=>p.act==='knock')
  r={who,ok,talk,map,slot,lap:slot*(errands+1),
-  at(k,now){
+  at(k,now,shops){
    const w=who[k];if(!w?.home)return null
    const hour=((now+155)%2400+2400)%2400-155,off=1240+k*47%145
    if(w.kind==='guard'){
@@ -180,13 +189,13 @@ export function rounds(d){
     if(hour>1300&&!p.walk)p.act=p.act==='warm'?'warm':'gaze'
     return p
    }
-   if(hour<=off)return errand(k,now)
+   if(hour<=off)return errand(k,now,shops)
    if(hour>1550)return null
    // Walk from the actual end of the shift, even when it ends halfway
    // along a leg. Reuse the path on every subsequent frame that night.
    const evening=floor((now+155)/2400)
    if(w.evening!==evening){
-    const a=errand(k,evening*2400+off),gap=b=>hypot(b.x-a.x,b.z-a.z)
+    const a=errand(k,evening*2400+off,shops),gap=b=>hypot(b.x-a.x,b.z-a.z)
     w.back=null;for(const q of [...doors].sort((p,q)=>gap(p)-gap(q)).slice(0,6)){const r=way(map,a,q);if(r?.length){w.back=r;break}}
     w.stop=a;w.evening=evening
    }

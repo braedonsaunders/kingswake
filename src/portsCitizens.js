@@ -305,7 +305,8 @@ export function actor(site,i,palette,successor=0){
   }
   let walk=0,turning=9
   const now=g?.w?.time??t
-  if(stall&&(!atPost(stall,now)||stall.shop&&(!site.open?.has(stall.shop)||g.w.shops?.[stall.shop]?.until>now))){
+  const shop=stall?.shop&&g.w.shops?.[stall.shop],robbery=shop?.alarm,heldUp=robbery&&now-robbery.at<3.6
+  if(stall&&(!atPost(stall,now)||stall.shop&&(!site.open?.has(stall.shop)||shop?.until>now&&!heldUp))){
    group.visible=false;return
   }
   const beat=max(0,min(.1,t-seenAt));seenAt=t
@@ -319,10 +320,10 @@ export function actor(site,i,palette,successor=0){
    group.rotation.y=escape.a
    walk=escape.clip==='run'?1.5:escape.clip==='walk'?.74:0
   }else if(stall)group.position.copy(home)
-  let p=path&&!escape?day.at(k,streetTime(g?.w?.province?.justice,key,now)-lag):null
+  let p=path&&!escape?day.at(k,streetTime(g?.w?.province?.justice,key,now)-lag,g?.w?.shops):null
   // Rain sends them under something. The watch has a hood for it.
   if(p&&!guard&&site.shelter&&(site.shelter.wet||wetter.cover)){
-   const o=site.shelter.seek(wetter,p,now,t=>day.at(k,t),{key:i*5.3+2,slow:profile.as==='elder'||profile.as==='crone',seen:group.visible,held:held?gone:0})
+   const o=site.shelter.seek(wetter,p,now,t=>day.at(k,t,g?.w?.shops),{key:i*5.3+2,slow:profile.as==='elder'||profile.as==='crone',seen:group.visible,held:held?gone:0})
    if(o!==p)p=o&&{...o,act:o.covered?'gaze':'',walk:o.covered?0:1,nx:o.covered?0:-sin(o.a),nz:o.covered?0:-cos(o.a),n:0}
   }
   if(path&&!p&&!escape){group.visible=false;return}
@@ -480,6 +481,16 @@ export function actor(site,i,palette,successor=0){
    if(busy)habit.do('warm',busy,t+i*2.3,{side:1,loaded,g,dist})
   }
   if(rag){const o=atan2(group.position.x-eye.x,group.position.z-eye.z)-angle;toward=T.MathUtils.damp(toward,serving(talking)?T.MathUtils.clamp(atan2(sin(o),cos(o)),-1.45,1.45):0,5,max(0,min(.1,beat)))}
+  if(heldUp&&!hurt){
+   const loaded=stall.armed&&robbery.role===stall.role,up=T.MathUtils.smoothstep(now-robbery.at,0,.64)
+   hand.rotation.x+=up*(loaded?1.12:2.22)
+   hand.rotation.z+=up*(loaded?.14:.48)
+   carry.rotation.z-=up*(loaded?.14:.48)
+   carry.rotation.x+=up*(loaded?1.26:2.22)
+   elbow.rotation.x+=up*(loaded?.76:.51)
+   forearm.rotation.x+=up*.51
+   return
+  }
   activity(t,dist,talking)
   if(hurt)reel(t)
   if(threat?.relief!=null&&threat.relief<1.55){

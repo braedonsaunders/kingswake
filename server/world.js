@@ -294,7 +294,7 @@ export class World{
   }
   w.time=Math.round((w.time+stepTime)*10)/10
   checkIce(this)
-  if(!(this.beats%10))this.safe('shops',()=>tickShops(this))
+  this.safe('shops',()=>tickShops(this))
   if(!(++this.beats%10))this.safe('farms',()=>tidyFarms(this))
   for(const part of [tickSoar,tickTransport,underway,tickNavy,tickRealm,workOutposts,tickHolds,tickSteamers,tickBoarders,tickMarches,tickAngling,tickFlights,tickCards,tickPlaces,tickManitou,tickDrift,tickRaces,tickArchery,tickThieves,tickSkies,tickTunes,tickFallen,tickDoing,tickCompany,tickSkiffs,tickBody,tickMeals,tickWaypoints])this.safe(part.name,()=>part(this))
   syncStorage(this)

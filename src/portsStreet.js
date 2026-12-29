@@ -293,7 +293,10 @@ export function house(b,p,l,stage){
    const n=max(2,floor(w/2.43)),bay=(w-.34)/n,piers=n%2?[1.5*bay,.5*bay]:[bay]
    awning(b,0,3.18,front,min(5,w-.6),shade,1.12,.5,piers.find(v=>v<w/2-.25)??piers.at(-1))
    // The name goes on the front of the awning, where it can be read from the street.
-   if(p.inside&&!p.shop&&use==='inn'){b.box('oak',0x2a1b13,0,2.7,front+1.13,2.72,.36,.05);for(const f of sides)b.box('oak',0x4a3426,f*1.36,2.66,front+1.13,.07,.44,.075)}
+   if(p.inside&&!p.shop&&use==='inn'){
+    b.box('oak',0x2a1b13,0,2.7,front+1.13,2.72,.36,.05)
+    for(const f of sides)b.box('oak',0x4a3426,f*1.36,2.66,front+1.13,.07,.44,.075)
+   }
   }
   if(warehouse){
    b.box('oak',soot,0,h+.48,front+1.16,.23,.21,2.6)
