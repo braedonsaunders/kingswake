@@ -18,6 +18,7 @@ import {melee,isThrown,arms,arrows,edgeFactor,conditionFactor} from '../shared/w
 import {obscured,placeField,onFire} from './field.js'
 import {afflict} from './conditions.js'
 import {interruptEating} from './kit.js'
+import {breakFree} from './justice.js'
 import {guarded} from '../shared/medicine.js'
 import {hitAnimal,scatter,survey,tickHunt,leaveHunt} from './hunt.js'
 import {quarry,bodyHeight} from '../shared/hunt.js'
@@ -281,7 +282,9 @@ function activeMove(game,p,state,a){
   if(!dodge&&(!melee(p.tool)||!p.guard||a.move==='bash'&&p.skills.fighting<2))return
   if(dodge&&(p.y<-.28||state.dodgeReady>now||state.bashUntil>now))return
   if(!dodge&&(state.bashReady>now||game.cool.get(p.id)>now))return
+  const real=game.world?.active?.get(p.id),grabbed=dodge&&!!real?.justice?.grab
   const cost=costs[a.move]*(dodge?dodgeShare(p):1)
+  if(grabbed&&p.stamina<cost)p.stamina=cost
   if(p.stamina<cost){
     if(!(state.warn>now)){
       game.msg('Recover stamina','',p.id)
@@ -301,6 +304,7 @@ function activeMove(game,p,state,a){
     state.aimAt=null
     state.step=p.chain=0
     game.combat.cuts=game.combat.cuts.filter(c=>c.p!==p)
+    if(grabbed)breakFree(game.world,real)
     game.cool.set(p.id,max(game.cool.get(p.id)||0,now+.25))
     p.dodgeAt=now
     emit(game,'dodge',{id:p.id,x,z,r})
@@ -328,7 +332,7 @@ export function combatAction(game,p,a){
     return
   }
   if(a.move==='spar')return challenge(game,p,a.id)
-  if(p.stagger>now)return
+  if(p.stagger>now&&!(a.type==='combat'&&a.move==='dodge'&&game.world?.active?.get(p.id)?.justice?.grab))return
   const power=a.move==='heavy',pointed=a.move==='bayonet'&&bayonet(p)
   if(a.type==='combat'){
     if(a.move==='dodge'||a.move==='bash'||a.move==='shove'){interruptEating(game.world,p,'act');return activeMove(game,p,state,a)}

@@ -390,3 +390,31 @@ test('being let out of the stocks leaves you with enough health to run',()=>{
  assert.ok(p.hp>=60,'expected at least 60 HP on release, got '+p.hp)
  assert.ok(!p.ills?.bleeding,'bleeding should not follow out of the stocks')
 })
+
+test('arrest is a visible move you can break free of with dodge or distance before the stocks',()=>{
+ const group=crew(),{w,p,v}=group
+ assault(group)
+ // Drive player down until a guard initiates the arrest move
+ until(w,()=>p.justice.grab||p.justice.how==='caught',230)
+ assert.ok(p.justice.grab,'expected visible arrest grab before instant capture')
+ assert.ok(!p.justice.boards&&p.justice.how!=='caught','must not teleport to stocks before grab finishes')
+ const grabber=v.justice.guards.find(g=>g.id===p.justice.grab.by)
+ assert.ok(grabber&&grabber.move==='arrest'&&grabber.wind>w.w.time,'guard telegraphs arrest move')
+ // Dodge breaks free even at low stamina
+ p.stamina=0
+ w.action(p,{type:'combat',move:'dodge',right:1,fwd:0})
+ assert.ok(!p.justice.grab,'dodge breaks free of arrest grab')
+ assert.ok(!p.justice.boards&&p.justice.how!=='caught','still free after breaking grab')
+ tick(w)
+ const after=v.justice.guards.find(g=>g.id===grabber.id)
+ assert.ok(after.stun>w.w.time,'breaking free staggers the arresting guard')
+
+ // Pulling out of reach also breaks a fresh arrest grab
+ p.justice.grabCool=0;p.hp=8
+ for(const g of w.watch.posts.get('west').guards){g.stun=0;g.next=0}
+ until(w,()=>p.justice.grab,80)
+ assert.ok(p.justice.grab)
+ p.travel.x+=5
+ tick(w,2)
+ assert.ok(!p.justice.grab&&!p.justice.boards,'moving away breaks free before capture')
+})

@@ -7,7 +7,7 @@ import {makePerson} from './people.js'
 import {dyed} from './figures.js'
 import {softShadows} from './portsAir.js'
 import {parryWindow} from '../shared/combat.js'
-import {watches,charges,sentence,armed,decisionTime} from '../shared/justice.js'
+import {watches,charges,sentence,armed,decisionTime,arrestMoveTime} from '../shared/justice.js'
 import './justice.css'
 
 export function justiceKey(g,key,send){
@@ -78,6 +78,11 @@ function panel(g,status,voice,now,sea){
    hint=j.boards?'It is very good for the back  ·  Your gear is safe':'Serving time  ·  Gear safe'
    progress=(j.until-now)/j.duration
    tone='held'
+  }else if(wanted&&j.grab?.until>now){
+   label='Arresting  ·  '+left(j.grab.until)
+   hint='<kbd>V</kbd> Break free or pull away'
+   progress=(j.grab.until-now)/arrestMoveTime
+   tone='arrest'
   }else if(wanted){
    label='Wanted  ·  '+charges[j.charge]
    const stow=armed(p)
@@ -186,7 +191,7 @@ export function makeJustice(scene,g){
    tag.style.left=(50+screen.x*50)+'%'
    tag.style.top=(50-screen.y*50)+'%'
    const parry=striking&&e.move!=='shot'&&e.wind-time<=parryWindow+.07&&g.p.tool==='sword'
-   const line=parry?'Parry':striking?(e.move==='shot'?'Shot · Dodge':tells[e.move]?.[4]||'Strike'):e.open>now?'Open':e.stun>now?'Staggered':e.block?'Braced':''
+   const line=e.move==='arrest'&&striking?'Arrest · Dodge':parry?'Parry':striking?(e.move==='shot'?'Shot · Dodge':tells[e.move]?.[4]||'Strike'):e.open>now?'Open':e.stun>now?'Staggered':e.block?'Braced':''
    if(line!==tag.last){
     tag.firstChild.textContent=line
     tag.classList.toggle('strike',striking)

@@ -12,7 +12,7 @@ import {soak} from '../shared/armour.js'
 import {isGun} from '../shared/arms.js'
 import {pay as debit} from './goods.js'
 import {witnesses,harm,streetPeople,neighbours,tickCitizens,survey} from './citizens.js'
-import {armed,heft,watches,watchCalls,sentence,charges,decisionTime} from '../shared/justice.js'
+import {armed,heft,watches,watchCalls,sentence,charges,decisionTime,arrestMoveTime} from '../shared/justice.js'
 import {holdTool} from '../shared/kit.js'
 import {inBoughs} from '../shared/grove.js'
 import {posture} from '../shared/posture.js'
@@ -92,6 +92,24 @@ export function jurisdiction(w,q,margin=0){
  return null
 }
 
+function beginGrab(w,post,g,p,now,until=now+arrestMoveTime){
+ const j=p.justice
+ j.grab={by:g.id,at:now,until}
+ g.move='arrest';g.wind=until;g.duration=max(.1,until-now);g.block=false;g.target=p.id
+ callWatch(w,p,'arrest',null,post.d.port.id)
+ w.msg('Watch closing in to arrest. Dodge (V) or pull away to break free.','toll',p.id)
+}
+export function breakFree(w,target){
+ const p=w?.active?.get(target?.id)||target,j=p?.justice,now=w?.w?.time||0
+ if(!j?.grab)return false
+ const by=j.grab.by
+ j.grab=null;j.arrest=0;j.grabCool=now+3.2
+ for(const post of w.watch.posts.values())for(const g of post.guards)if(g.id===by){
+  g.wind=0;g.move=null;g.stun=max(g.stun||0,now+1.4);g.next=max(g.next||0,now+1.7)
+ }
+ w.msg('Broke free of the watch!','page',p.id)
+ return true
+}
 function settle(w,p,d,how){
  const now=w.w.time,j=p.justice,paid=how==='pay'
  const duration=paid?0:sentence(j.level)+(how==='caught'?3:0)
@@ -384,10 +402,10 @@ function track(w,post,p,inside,now){
  const {d,hunts}=post,j=p.justice,q=p.travel
  let h=hunts.get(p.id)
  const fresh=!q.swim&&j.offenseAt>now-.21&&j.port===d.port.id
- if(!h&&!inside&&!fresh){j.pursuit=false;j.arrest=0;return}
+ if(!h&&!inside&&!fresh){j.pursuit=false;j.arrest=0;j.grab=null;return}
  if(!active(w,p)||p.down||w.still.has(p.id)||q.deck||distance(post.gate,q)>320+120*j.level){
   if(h&&!w.still.has(p.id)&&!p.down)callWatch(w,p,'abandon',null,d.port.id)
-  hunts.delete(p.id);j.pursuit=false;j.arrest=0;return
+  hunts.delete(p.id);j.pursuit=false;j.arrest=0;j.grab=null;return
  }
  if(!h){
   h={x:q.x,y:q.y,z:q.z,seen:now,look:p.look,started:now}
@@ -415,7 +433,7 @@ function track(w,post,p,inside,now){
   if(!h.search&&post.guards.some(g=>g.hp&&distance(g,h)<4&&clear(d,g,h)))h.search=now
   if(now-h.seen>17+4*j.level&&(h.search&&now-h.search>9||now-h.seen>46)){
    if(!h.cold)callWatch(w,p,'abandon',null,d.port.id)
-   h.cold=true;j.pursuit=false;j.arrest=0;return
+   h.cold=true;j.pursuit=false;j.arrest=0;j.grab=null;return
   }
   if(h.cold)return
  }
@@ -532,7 +550,7 @@ function duel(w,post,g,p,now){
  p.hp-=n
  interruptEating(w,p,'hit')
  event(block?'crack':'hurt',n,wound)
- if(p.hp<=9)settle(w,p,post.d,'caught')
+ if(p.hp<=9&&!p.justice?.grab&&!(p.justice?.grabCool>now))beginGrab(w,post,g,p,now)
 }
 function swordHeld(w,p,now){
  const s=w.marches.combat.stances.get(p.id)
@@ -596,6 +614,20 @@ function patrol(w,post,g,now,engaged){
  engaged.set(p.id,(engaged.get(p.id)||0)+1)
  g.target=p.id
  const h=post.hunts.get(p.id)
+ if(j.grab){
+  if(g.id!==j.grab.by){g.wind=0;return}
+  if(h?.lost||q.swim||r>3.2||abs(q.y-g.y)>1.8||g.stun>now||!g.hp){
+   j.grab=null;j.arrest=0;j.grabCool=now+2;g.wind=0;g.move=null
+   w.msg('Broke free of the watch!','page',p.id)
+   return
+  }
+  g.angle=facing(g,q);g.move='arrest';g.wind=j.grab.until;g.block=false
+  if(now>=j.grab.until){
+   j.grab=null;g.wind=0;g.move=null
+   settle(w,p,post.d,'caught')
+  }
+  return
+ }
  if(h?.lost){
   g.wind=0
   if(!h.search)approach(post,g,h,4.35,now)
@@ -621,10 +653,15 @@ function patrol(w,post,g,now,engaged){
  }
  if(now<g.swung+.37)return
  const close=r<2.23&&abs(q.y-g.y)<1.55&&sight(post,g,q)
+ if(j.pursuit&&!q.swim&&close&&p.hp<=9&&!(j.grabCool>now)){
+  beginGrab(w,post,g,p,now)
+  return
+ }
  if(j.pursuit&&!q.swim&&!armed(p)&&close){
+  if(j.grabCool>now)return
   if(!j.arrest)j.arrest=now+decisionTime
   j.withWatch=now
-  if(now>=j.arrest)settle(w,p,post.d,'caught')
+  if(j.arrest-now<=arrestMoveTime)beginGrab(w,post,g,p,now,j.arrest)
   return
  }
  if(q.swim&&j.level>=2)g.gun='pistol'
@@ -688,7 +725,7 @@ export function initJustice(w){
 export function leaveJustice(w,p){
  pauseWarrant(p)
  if(p.justice){
-  p.justice.pursuit=false;p.justice.warning=false;p.justice.arrest=0
+  p.justice.pursuit=false;p.justice.warning=false;p.justice.arrest=0;p.justice.grab=null
  }
  for(const post of w.watch.posts.values())for(const g of post.guards)if(g.target===p.id)standDown(g)
 }
@@ -719,7 +756,7 @@ export function prepareJustice(w){
    }
   }
   if(!d&&!followed&&p.justice){
-   relax(w,p,now);p.justice.pursuit=false;p.justice.arrest=0
+   relax(w,p,now);p.justice.pursuit=false;p.justice.arrest=0;p.justice.grab=null
   }
  }
  const {shots,cuts}=w.marches.combat
@@ -749,7 +786,7 @@ export function prepareJustice(w){
    if(inside&&inside!==d){post.hunts.delete(p.id);continue}
    if(j?.level)track(w,post,p,inside,now)
    else if(!inside){
-    if(j){j.pursuit=false;j.arrest=0;relax(w,p,now)}
+    if(j){j.pursuit=false;j.arrest=0;j.grab=null;relax(w,p,now)}
    }else if(armed(p))checkWeapon(w,p,post,now)
    else relax(w,p,now)
   }
@@ -900,6 +937,7 @@ export function finishJustice(w){
    const j=p.justice
    if(!j)continue
    if(j.arrest&&j.withWatch!==now)j.arrest=0
+   if(j.grab&&!post.guards.some(g=>g.id===j.grab.by&&g.hp>0&&g.target===p.id))j.grab=null
    const state=j.shock>now&&j.charge!=='brandish'?'panic':
     j.pursuit||j.warning&&(p.aim||p.guard||j.heat>4)?'afraid':
     j.warning?'wary':j.relief>now||j.settled>now-2?'relief':null
