@@ -201,6 +201,9 @@ test('a harbour sale and purchase move the same prices as a player at its counte
 })
 
 test('six independent barges sail at once and each uses her own berth and crew',t=>{
+ // Another lake first, so the ticks below are the work and not node compiling it.
+ const early=lake();for(const c of early.towns)for(const b of c.wharves)early.route(c,early.towns.find(t=>t!==c),'ore','grain',b)
+ for(let i=0;i<1500;i++){early.w.time=Math.round((early.w.time+.1)*10)/10;tickHolds(early.world)}
  const {world,w,v,towns,route,sail}=lake()
  const ids=new Set(),lines=[]
  for(const c of towns){
