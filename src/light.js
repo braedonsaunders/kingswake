@@ -288,9 +288,17 @@ chunk.lights_fragment_maps=chunk.lights_fragment_maps+`
      shine+=E*bright*pow(saturate(dot(Rw,L)),keen);
     #endif
    }
-   irradiance+=glow*vec3(1.,.56,.24);
+   // The eye gets used to lamplight once it is in a room, and faces are the first to
+   // come right again. Out in the street at night a lamp stays as yellow as it is.
+   vec3 tallow=mix(vec3(.87,.625,.4),vec3(1.,.56,.24),kwSky);
+   #ifdef KW_FIGURE
+    tallow=mix(tallow,vec3(.8,.645,.49),.55);
+    // Under a whole hall of lamps a face still has its own light and shade.
+    glow/=1.+.16*max(0.,glow.r-1.2);
+   #endif
+   irradiance+=glow*tallow;
    #if defined( RE_IndirectSpecular ) && defined( STANDARD )
-    radiance+=shine*vec3(1.,.6,.28);
+    radiance+=shine*(tallow+vec3(0.,.04,.04));
    #endif
   }
   irradiance+=kwFill;
