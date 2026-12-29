@@ -30,7 +30,7 @@
 #navy .nv-yard nav svg{width:25px;height:25px}
 .nv-yard section::-webkit-scrollbar{width:7px}.nv-yard section::-webkit-scrollbar-thumb{background:#d1a469a8;border-radius:4px}.nv-yard section::-webkit-scrollbar-track{background:#ffffff0d;border-radius:4px}
 .nv-yard section{overflow:auto;padding:0 7px 7px;margin:0 -8px}
-#navy .nv-part{display:block;text-align:left;width:100%;padding:clamp(11px,1.9vh,21px) 12px;border:1px solid transparent;border-bottom-color:#c5b99b30}
+#navy .nv-part{display:block;scroll-margin-block:30px;text-align:left;width:100%;padding:clamp(11px,1.9vh,21px) 12px;border:1px solid transparent;border-bottom-color:#c5b99b30}
 #navy .nv-part.on{border-color:#edc28787;background:linear-gradient(100deg,#c99c5240,#dcb5740a);box-shadow:inset 3px 0 var(--brass)}
 .nv-part b,.nv-orders b,.nv-wheel b,.nv-map #nv-selection b{font:500 18px/1.3 var(--title);color:var(--cream)}
 #navy .nv-part small{font-size:13px;letter-spacing:.085em}
@@ -54,11 +54,11 @@
 #navy .nv-pin i:after{content:"";position:absolute;right:-4px;top:-4px;width:9px;height:9px;box-sizing:border-box;background:#f3ca84;border-radius:50%;box-shadow:0 0 0 3px #081e23,0 0 0 4px #ffe2b3}
 #navy .nv-pin:is(:hover,:focus-visible):before{background:#694923}
 #navy .nv-pin:is(:hover,:focus-visible) i:after{background:white;transform:scale(1.4)}
-.nv-bill{width:100%;padding:16px clamp(23px,3vw,58px) 4vh;display:grid;grid-template-columns:1.1fr 1fr minmax(166px,.56fr);align-items:end;gap:clamp(21px,2vw,44px);cursor:default}
+.nv-bill{width:100%;padding:16px clamp(23px,3vw,58px) 4vh;display:grid;grid-template-columns:1.1fr 1fr minmax(222px,.56fr);align-items:end;gap:clamp(21px,2vw,44px);cursor:default}
 #navy .nv-bill h2{font-size:clamp(31px,3.7vw,63px);margin:0}
 .nv-launch{flex-direction:column;align-items:stretch}
 .nv-launch small{text-align:center}
-.nv-launch .nv-gold{white-space:nowrap;padding-inline:12px}
+#navy .nv-launch .nv-gold{white-space:nowrap;padding-inline:12px}
 .nv-metrics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 20px}
 .nv-metrics>span{color:#dedccd;font-size:16px}
 .nv-metrics b{float:right;color:#ffedcd}
@@ -167,6 +167,8 @@
 }
 @media(max-height:750px){
  #navy .nv-part{padding-block:9px}
+ #navy .nv-yard section:has(#nv-part-hold) .nv-part{padding-block:6px}
+ #navy .nv-yard section:has(#nv-part-hold) h4{margin-block:7px 4px}
  .nv-yard aside{padding-top:13px}
  #navy .nv-yard nav button{padding-block:6px}
  #navy .nv-yard nav svg{width:21px;height:21px}

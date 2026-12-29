@@ -162,7 +162,10 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
      const stored=s.plans?.[v]
      draft={hull:v,fit:{...draft.fit,...stored?.fit},name:v===s.hull?s.name:stored?.name||hulls[v].name}
     }else draft.fit[k]=v
-    paint();sound('wood');return
+    paint()
+    // The refit bill can grow upward over the row just chosen.
+    ui.querySelector('[data-nav="fit/'+k+'/'+v+'"]')?.scrollIntoView({block:'nearest'})
+    sound('wood');return
    case 'apply':act('refit',{design:draft});return
    case 'reset':draft=design(s);paint();return
    case 'exchange':act('exchange');return
