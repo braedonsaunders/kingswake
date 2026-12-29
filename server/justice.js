@@ -1,3 +1,4 @@
+import {leaveLoot} from './loot.js'
 import {melee} from '../shared/weapons.js'
 import {soak,blockShare,blockWidth} from '../shared/armour.js'
 import {isGun} from '../shared/arms.js'
@@ -547,7 +548,7 @@ export function justiceEvent(w,msg){
  t.flash=now+.17;t.open=0
  if(breaks){t.stun=now+.82;t.wind=0}
  if(!t.hp){
-  t.down=now;standDown(t)
+  leaveLoot(w,t);t.down=now;standDown(t)
   speak(p,now,'Watchman down! Bring a litter!')
  }
  return msg
@@ -580,7 +581,7 @@ export function strikeBody(w,p){
  if(best.block&&!(best.open>now)&&cos(best.angle-facing(best,q))>0){best.braced=now+.18;event('deflect');return true}
  best.hp=max(0,best.hp-n);best.flash=now+.17;best.open=0
  if(p.tool==='hammer'||p.tool==='pick'){best.stun=now+.6;best.wind=0}
- if(!best.hp){best.down=now;standDown(best);speak(p,now,'Watchman down! Bring a litter!')}
+ if(!best.hp){leaveLoot(w,best);best.down=now;standDown(best);speak(p,now,'Watchman down! Bring a litter!')}
  event('heavy');return true
 }
 export function finishJustice(w){

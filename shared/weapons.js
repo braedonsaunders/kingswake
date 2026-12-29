@@ -41,7 +41,11 @@ export const isThrown=k=>Object.hasOwn(thrown,k)
 export const trap=k=>isThrown(k)&&thrown[k].tech==='traps'
 export const weaponGrade=(p,k)=>Math.min(3,+p.gear?.[k]||0)
 export const weaponCost=(p,k,cost)=>{const g=weaponGrade(p,k);return g?Object.fromEntries(Object.entries(cost).map(([m,n])=>[m,Math.ceil(n*(.5+.5*g))])):cost}
-export const edgeFactor=(p,k)=>1+.16*Math.max(0,weaponGrade(p,k==='sword'&&p.gear?.steel?'steel':k)-1)
+export const conditionFactor=(p,k)=>.65+.0035*(p.condition?.[k]??100)
+export function edgeFactor(p,k){
+ if(k==='sword'&&p.gear?.steel)k='steel'
+ return conditionFactor(p,k)*(1+.16*Math.max(0,weaponGrade(p,k)-1))
+}
 export const weaponDelay=(k,heavy)=>arms[k]?.[heavy?'power':'delay']||(isThrown(k)?.8:heavy?.93:.57)
 export const arrowName=k=>ammo[k]?.brief||'Plain'
 export function trapSite(q){

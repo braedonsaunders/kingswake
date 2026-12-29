@@ -1,7 +1,7 @@
 import {melee,isThrown} from '../shared/weapons.js'
 import {isGun,armedTool,bayonet} from '../shared/arms.js'
 import './pad.css'
-import {pad,strike,cap,actions,layout,buttonNames} from './pad.js'
+import {pad,strike,cap,actions,layout,buttonNames,holdFor} from './pad.js'
 import {driveMenu,leaveMenu,menuHas,point} from './padMenu.js'
 import {wheel} from './padWheel.js'
 import {signs,diagram} from './padArt.js'
@@ -181,6 +181,7 @@ export function makePad(g,h){
   if(panel&&pad.hit(8)){panel=false;leaveMenu();return}
   const root=g.mode==='menu'?$('front'):g.mode==='survey'?$('planner'):g.mode==='nav'?$('navy'):g.cards.shown?$('ct-end')||g.cards.root:$('dialog')
   if(!root)return
+  if(pad.hit(3)&&root.querySelector('.loot-all'))return root.querySelector('.loot-all').click()
   driveMenu(root,dt,{skip:{look:deck==='yard'},back:g.mode==='survey'?()=>{panel=false}:g.mode==='nav'?()=>strike('Escape'):g.cards.shown?()=>g.cards.key('Escape'):()=>h.press('Escape')})
  }
  // --- what is written at the foot of the screen
@@ -242,7 +243,7 @@ export function makePad(g,h){
   }
   if(at!=='menu'&&at!=='workshop')leaveMenu()
   if(at!=='survey'&&at!=='menu')panel=false
-  if(['foot','swim','helm'].includes(at)&&!g.scope.on&&pad.held('wheel')>190){pad.take('wheel');wheel.show(at==='helm'?aboard():ashore());return}
+  if(['foot','swim','helm'].includes(at)&&!g.scope.on&&pad.held('wheel')>=holdFor){pad.take('wheel');wheel.show(at==='helm'?aboard():ashore());return}
   if(at==='foot'||at==='swim')walk(dt,at==='swim')
   else if(at==='fly')g.soar.hands(dt,out,h.turn,(settings.padSpeed??100)/100)
   else if(at==='survey')lay(dt)

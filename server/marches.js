@@ -1,7 +1,8 @@
+import {leaveLoot,tickLoot} from './loot.js'
 import {tickField} from './field.js'
 import {bolt} from './hunt.js'
 import {initHunt,leaveHunt} from './hunt.js'
-import {pay,give,reward} from './goods.js'
+import {pay,reward} from './goods.js'
 import {initJustice,leaveJustice,prepareJustice,finishJustice,brandish,justiceEvent} from './justice.js'
 import {holdTool} from '../shared/kit.js'
 import {nearbyGrove} from '../shared/grove.js'
@@ -22,7 +23,7 @@ import {doorway} from '../shared/foundation.js'
 
 // Gear, injuries, timing and progression belong to the person. The pose is
 // where they stand on the lake, and that is what collides and takes hits.
-const linked=['id','name','hp','guard','aim','tool','gear','arrowKind','guards','skills','perks','stamina','keeps','bashAt','cutAt','dodgeAt','chain','workshop','loaded','reload','gunAt','thrustAt','spar','challenge','stagger','exposed','heavyAt','worn','chill','ills','dishes','fed','tune','tuneEnd','goods','down']
+const linked=['id','name','hp','guard','aim','tool','gear','condition','arrowKind','guards','skills','perks','stamina','keeps','bashAt','cutAt','dodgeAt','chain','workshop','loaded','reload','gunAt','thrustAt','spar','challenge','stagger','exposed','heavyAt','worn','chill','ills','dishes','fed','tune','tuneEnd','goods','down']
 function avatar(p){
  const q=p.travel
  if(!Object.hasOwn(q,'skills')){
@@ -57,9 +58,9 @@ export function initMarches(world){
    e.hp-=n;e.flash=w.time+.18
    // Some of them know when they have had enough.
    if(e.boss&&e.hp<=0){e.hp=1;e.yield=true}
-   if(q.ally)return
    if(e.hp<=0){
-    give(world.active.get(q.id),{gold:3});q.skills.fighting++
+    leaveLoot(world,e)
+    if(!q.ally)q.skills.fighting++
    }
   },
   // One thing to be told, for everybody who was there.
@@ -121,6 +122,7 @@ export function marchAction(world,p,a){
  if(combat.cuts.length>cuts||combat.shots.length>shots)brandish(world,p,combat.shots.length>shots||!!combat.cuts.at(-1)?.gun)
 }
 export function tickMarches(world){
+ tickLoot(world)
  const area=world.marches,{w}=area
  for(const p of world.active.values()){
   if(p.travel&&!p.flight)area.active.set(p.id,avatar(p))

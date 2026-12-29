@@ -1,6 +1,6 @@
 import {benefit} from '../shared/meals.js'
 import {soak,steady,breathing,blockShare,dodgeShare,blockWidth} from '../shared/armour.js'
-import {melee,isThrown,arms,arrows,edgeFactor} from '../shared/weapons.js'
+import {melee,isThrown,arms,arrows,edgeFactor,conditionFactor} from '../shared/weapons.js'
 import {obscured,placeField,onFire} from './field.js'
 import {afflict} from './conditions.js'
 import {hitAnimal,scatter,survey,tickHunt,leaveHunt} from './hunt.js'
@@ -833,7 +833,7 @@ function discharge(game,{p,gun,origin,yaw,pitch,steady}){
    if(hit&&(!best||hit.u<best.u)){best=hit;e=o}
   }
   if(!e||obstacle(game,origin,best))continue
-  const prev=hits.get(e),n=Math.round(g.damage*(1-.36*best.u))
+  const prev=hits.get(e),n=Math.round(g.damage*conditionFactor(p,gun)*(1-.36*best.u))
   hits.set(e,{hit:best,n:n+(prev?.n||0)})
  }
  for(const [e,{hit,n}] of hits){

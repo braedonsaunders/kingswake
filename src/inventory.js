@@ -6,13 +6,13 @@ import {eldest} from './dress.js'
 import {nearby,burden,cargoKeys,fits as fitInPack} from '../shared/goods.js'
 import {wares} from '../shared/market.js'
 import {supplies,toolUse,title,owns,needs} from '../shared/kit.js'
-import {tools} from '../shared/rules.js'
+import {tools,names} from '../shared/rules.js'
 import {settle,arrange,place,lift,sorted,weightOf,across,rowsFor,half} from '../shared/slots.js'
 // What you carry, square by square, and beside it whatever stands open in front
 // of you. Drag with the left button for a whole stack and the right for half.
 // The lake decides what really happens; this shows it a moment early.
 const {round,max,min}=Math
-export const nameOf=k=>wares[k]?.name||supplies[k]?.name||k
+export const nameOf=k=>k==='gold'?'Crowns':k==='steel'?'Steel blade':wares[k]?.name||supplies[k]?.name||names[k]||k
 const about=k=>supplies[k]?.desc||({wood:'For building, and for the fire.',stone:'For walls, footings and forts.',ore:'For tools, nails and guns.',food:'What people live on. Eat it when you are hungry.',grain:'Feeds a town, or fetches a price where the soil is thin.',fish:'Caught in the lake. Every harbour away from good water wants it.',sugar:'Maple sugar, moulded in cakes. Dear in the forts and the capital.',cloth:'By the bolt. Everybody wears out their elbows.',furs:'From the back country. The capital pays best.',shot:'Carry shot and powder in your pack to load a firearm.',powder:'For firearms. Trade it at a market or make it at a gunsmith’s bench.',gunparts:'Trade or use at a gunsmith’s bench to make a firearm.',tools:'Saws, hammers and hatchets from a forge.'})[k]||''
 const line={sort:'M5 8H27M5 16H20M5 24H13',drop:'M16 4V20M9 14L16 21 23 14M5 27H27',give:'M5 11H25M19 5L25 11 19 17M27 23H7',take:'M27 11H7M13 5L7 11 13 17M5 23H25',find:'M20 13A7 7 0 1 1 6 13 7 7 0 0 1 20 13M18 18L27 27',lock:'M8 14H24V27H8ZM11 14V9A5 5 0 0 1 21 9V14',open:'M8 14H24V27H8ZM11 14V9A5 5 0 0 1 20 7'}
 const sign=k=>`<svg class="icon" viewBox="0 0 32 32" aria-hidden="true"><path d="${line[k]}"/></svg>`
@@ -59,6 +59,11 @@ export function makeInventory(g,{modal,send,select,resume,note,stock,began}){
    g.sound?.play('set',.5);return show({[from]:{goods:a.goods,lay}})
   }
   const c=other(),b=side(to);if(!c||!b)return
+  if(c.at==='loot'){
+   if(to!=='pack')return note('You can only take things from a loot bag.')
+   act('move',{from:'loot',to:'pack',key:k,n,cell:i})
+   sel=null;amount=0;g.sound?.play('lift',.65);return
+  }
   if(to!=='pack'&&c.at==='held')return note('Only rewards go here.')
   if(from!=='pack'&&c.mayTake===false)return note('Only the people who run this place can take from it.')
   const fits=min(n,room(to,k))
@@ -93,16 +98,17 @@ export function makeInventory(g,{modal,send,select,resume,note,stock,began}){
  const matching=at=>{const a=side(at);return find?[...new Set(a.lay.filter(s=>s&&nameOf(s[0]).toLowerCase().includes(find)).map(s=>s[0]))]:null}
  function all(from){
   const c=other();if(!c)return
+  if(c.at==='loot'&&from==='pack')return
   if(c.at==='held'&&from==='pack')return note('Only rewards go here.')
   const keys=matching(from);act('all',{from:address(from),to:address(from==='pack'?'side':'pack'),...(keys?{keys}:{})});sel=null;g.sound?.play(from==='pack'?'set':'lift',.8)
  }
  // ---- Drawing ----------------------------------------------------------------
- const stamp=()=>{const c=other();return JSON.stringify([g.p.goods,g.p.lay,g.p.belt,g.p.tool,g.p.gear,g.p.gold,round(g.p.hp),round(g.p.food),places().map(c=>[c.at,c.id,c.hold,c.name]),c&&[c.goods,c.lay,c.locked,c.mayTake]])}
+ const stamp=()=>{const c=other();return JSON.stringify([g.p.goods,g.p.lay,g.p.belt,g.p.tool,g.p.gear,g.p.condition,g.p.gold,round(g.p.hp),round(g.p.food),places().map(c=>[c.at,c.id,c.hold,c.name]),c&&[c.goods,c.lay,c.locked,c.mayTake]])}
  const cell=(at,s,i)=>{
   const mine=sel?.at===at&&sel.i===i
   if(!s)return `<button class="iv-cell iv-empty${mine?' on':''}" data-cell="${at}/${i}" aria-label="Empty square"></button>`
-  const [k,n]=s,dim=find&&!nameOf(k).toLowerCase().includes(find),pin=at==='pack'?g.p.belt.indexOf(k):-1
-  return `<button class="iv-cell${mine?' on':''}${dim?' dim':''}" data-cell="${at}/${i}" aria-label="${nameOf(k)}, ${n}"><img alt="" draggable="false" src="/art/gear/${k}.webp"><b>${n>1?'×'+n:''}</b><i>${num(n*weightOf(k))}</i>${pin>=0?`<u>${pin+1}</u>`:''}<span>${nameOf(k)}</span></button>`
+  const [k,n]=s,weapon=at!=='pack'&&other()?.weapon,dim=find&&!nameOf(k).toLowerCase().includes(find),pin=at==='pack'?g.p.belt.indexOf(k):-1
+  return `<button class="iv-cell${mine?' on':''}${dim?' dim':''}" data-cell="${at}/${i}" aria-label="${nameOf(k)}, ${n}">${k==='gold'?'<span class="iv-coins">'+icon('gold')+'</span>':'<img alt="" draggable="false" src="/art/gear/'+k+'.webp">'}<b>${n>1?'×'+n:''}</b><i>${weapon?.key===k?weapon.condition+"%":num(n*weightOf(k))}</i>${pin>=0?`<u>${pin+1}</u>`:''}<span>${nameOf(k)}</span></button>`
  }
  const grid=(at,least)=>{const l=side(at).lay,rows=rowsFor(l,least);return `<div class="iv-grid" data-grid="${at}">${Array.from({length:rows*across},(_,i)=>cell(at,l[i],i)).join('')}</div>`}
  const tool=(op,label,name,off)=>`<button class="iv-tool" data-iv="${op}" ${off?'disabled':''} title="${name}" aria-label="${name}">${sign(label)}</button>`
@@ -113,6 +119,7 @@ export function makeInventory(g,{modal,send,select,resume,note,stock,began}){
  }
  const fill=c=>{
   const A=side('side'),n=cargoKeys.reduce((t,k)=>t+(A.goods[k]||0),0);let w=0;for(const k in A.goods)w+=(A.goods[k]||0)*weightOf(k)
+  if(c.at==='loot')return {text:'Loot bag',part:null}
   if(c.weight)return {text:num(w)+' of '+c.weight+' weight',part:w/c.weight}
   if(Number.isFinite(c.limit))return {text:n+' of '+c.limit+' pieces',part:c.limit?n/c.limit:1}
   if(c.at==='store')return {text:'Room for '+(c.room?round((A.goods.wood||0)+c.room('wood')):'plenty')+' of each',part:null}
@@ -122,7 +129,7 @@ export function makeInventory(g,{modal,send,select,resume,note,stock,began}){
   const f=fill(c),list=places()
   return `<header><div class="iv-tabs">${list.map((o,i)=>`<button data-iv="open/${i}" class="${same(o,c)?'on':''}">${esc(o.name)}</button>`).join('')}</div></header>
 <div class="iv-bar"><div class="iv-load"><span><b>${f.text}</b>${c.mayTake===false?'<em>You can put things in here, but not take them out</em>':''}</span>${f.part!=null?`<i><s style="width:${min(100,f.part*100)}%"></s></i>`:''}</div>
-${tool('all/side','take','Take everything',c.mayTake===false||!A_(c))}${tool('sort/side','sort','Sort',c.mayTake===false)}${c.at==='chest'&&c.mine?tool('lock',c.locked?'lock':'open',c.locked?'Locked. Press to unlock':'Unlocked. Press to lock'):''}</div>${grid('side',5)}`
+${c.at==='loot'?'<button class="iv-act loot-all" data-iv="all/side">'+(pad.on?'Y · ':'')+'Take all</button>':tool('all/side','take','Take everything',c.mayTake===false||!A_(c))}${tool('sort/side','sort','Sort',c.mayTake===false)}${c.at==='chest'&&c.mine?tool('lock',c.locked?'lock':'open',c.locked?'Locked. Press to unlock':'Unlocked. Press to lock'):''}</div>${grid('side',5)}`
  }
  const A_=c=>Object.values(c.goods).some(n=>n>0)
  const meter=(name,v,most,kind)=>`<div class="iv-meter ${kind}"><span>${name}</span><b>${round(v)}</b><i><s style="width:${max(0,min(100,v/most*100))}%"></s></i></div>`
@@ -133,20 +140,20 @@ ${tool('all/side','take','Take everything',c.mayTake===false||!A_(c))}${tool('so
 <div class="iv-you"><div class="iv-dial" id="turntable"></div><div class="iv-stats">${meter('Health',p.hp,100,'hp')}${meter('Food',p.food,100,'food')}
 ${Object.entries(p.skills).map(([k,n])=>`<div class="iv-skill"><span>${k[0].toUpperCase()+k.slice(1)}</span><b>${n}</b></div>`).join('')}${worn.length?`<p>${worn.join(' · ')}</p>`:''}</div></div>
 <h4>Tools</h4><div class="iv-kit">${kit.map(k=>`<button class="iv-cell${on(k)?' on':''}${p.tool===k?' held':''}" data-kit="${k}" aria-label="${title(p,k)}">${kitIcon(k,p)}${p.belt.includes(k)?`<u>${p.belt.indexOf(k)+1}</u>`:''}<span>${title(p,k)}</span></button>`).join('')}</div>
-<h4>Make</h4><div class="iv-kit">${Object.keys(supplies).filter(k=>!supplies[k].station).map(k=>`<button class="iv-cell iv-make${on(k)?' on':''}${needs(g.w,p,k)?' short':''}" data-kit="${k}" aria-label="Make ${supplies[k].name}"><img alt="" draggable="false" src="/art/gear/${k}.webp"><b>+${supplies[k].batch}</b><span>${supplies[k].name}</span></button>`).join('')}</div>`
+<h4>Make</h4><div class="iv-kit">${Object.keys(supplies).filter(k=>!supplies[k].station).map(k=>`<button class="iv-cell iv-make${on(k)?' on':''}${needs(g.w,p,k)?' short':''}" data-kit="${k}" aria-label="Make ${supplies[k].name}">${k==='gold'?'<span class="iv-coins">'+icon('gold')+'</span>':'<img alt="" draggable="false" src="/art/gear/'+k+'.webp">'}<b>+${supplies[k].batch}</b><span>${supplies[k].name}</span></button>`).join('')}</div>`
  }
  function detail(){
   const p=g.p,key=t=>pad.on?'':`<kbd>${t}</kbd>`
   if(sel?.kit){
    const k=sel.kit,r=supplies[k]
    if(r){const why=needs(g.w,p,k);return `<div class="iv-what"><b>${r.name}</b><p>${r.desc}</p></div><div class="iv-do">${stock(r.cost)}<button class="iv-act" data-iv="make/${k}" ${why?'disabled':''}>Make ${r.batch}</button>${why?`<small>${why}</small>`:''}</div>`}
-   return `<div class="iv-what"><b>${title(p,k)}</b><p>${toolUse[k]?.[1]||''}</p></div><div class="iv-do"><button class="iv-act" data-iv="wear/${k}">${p.tool===k?'Put away':'Take in hand'}</button></div>`
+   return `<div class="iv-what"><b>${title(p,k)}</b><p>${p.condition?.[k]?'Condition '+p.condition[k]+'% · ':''}${toolUse[k]?.[1]||''}</p></div><div class="iv-do"><button class="iv-act" data-iv="wear/${k}">${p.tool===k?'Put away':'Take in hand'}</button></div>`
   }
   const s=sel&&side(sel.at)?.lay[sel.i],c=other()
   if(!s)return `<div class="iv-what iv-help">${pad.on?'<p>Choose a stack to split it, move it or put it down.</p>':`<p><kbd>Drag</kbd> move a stack <kbd>Right drag</kbd> move half <kbd>F</kbd> ${c?'other side':'use'} <kbd>X</kbd> split <kbd>G</kbd> drop <kbd>1–8</kbd> quick slot</p>`}</div>`
   const [k,n]=s;if(!(amount>=1&&amount<=n))amount=n
-  const mine=sel.at==='pack',blocked=!mine&&c?.mayTake===false
-  return `<div class="iv-what"><b>${nameOf(k)}</b><p>${about(k)}</p></div>
+  const mine=sel.at==='pack',blocked=mine?c?.at==='loot':c?.mayTake===false
+  return `<div class="iv-what"><b>${nameOf(k)}</b><p>${k==='gold'?'Goes into your purse.':c?.weapon?.key===k?'Condition '+c.weapon.condition+'%. A worn weapon does less damage. Spare weapons give tools or gun parts.':about(k)}</p></div>
 <div class="iv-do">${n>1?`<label class="iv-amount"><button data-iv="less" aria-label="Fewer">−</button><input type="range" min="1" max="${n}" value="${amount}" aria-label="How many"><button data-iv="more" aria-label="More">+</button><output>${amount} of ${n}</output></label>`:''}
 <span>${c?`<button class="iv-act" data-iv="go" ${blocked?'disabled':''}>${mine?'Put in':'Take'}${key('F')}</button>`:supplies[k]&&mine?`<button class="iv-act" data-iv="use">Use${key('F')}</button>`:''}${n>1?`<button class="iv-act" data-iv="split" ${blocked?'disabled':''}>Split${key('X')}</button>`:''}${mine?`<button class="iv-act" data-iv="drop">Drop${key('G')}</button>`:''}</span></div>`
  }
@@ -155,7 +162,7 @@ ${Object.entries(p.skills).map(([k,n])=>`<div class="iv-skill"><span>${k[0].toUp
   const c=other();if(want&&!c){want=null;sel=null}
   const keep=[...root.querySelectorAll('.iv-grid')].map(e=>[e.dataset.grid,e.scrollTop]),focus=document.activeElement?.dataset?.cell,typing=document.activeElement?.matches?.('.iv-find input')
   root.innerHTML=`<section class="iv-side"><header><h3>Inventory</h3><span class="iv-gold">${icon('gold')}<b>${g.p.gold}</b></span></header>
-<div class="iv-bar">${load()}<label class="iv-find">${sign('find')}<input type="text" value="${esc(find)}" placeholder="Search" aria-label="Search" maxlength="20"></label>${tool('sort/pack','sort','Sort')}${tool('drop','drop','Drop the chosen stack',!(sel?.at==='pack'&&side('pack').lay[sel.i]))}${tool('all/pack','give',c?'Put everything in':'Open a chest or a store first',!c)}</div>
+<div class="iv-bar">${load()}<label class="iv-find">${sign('find')}<input type="text" value="${esc(find)}" placeholder="Search" aria-label="Search" maxlength="20"></label>${tool('sort/pack','sort','Sort')}${tool('drop','drop','Drop the chosen stack',!(sel?.at==='pack'&&side('pack').lay[sel.i]))}${tool('all/pack','give',c?'Put everything in':'Open a chest or a store first',!c||c.at==='loot')}</div>
 ${grid('pack',5)}</section><section class="iv-side iv-right">${c?storage(c):you()}</section>
 <footer><div class="iv-detail">${detail()}</div><div class="iv-belt" id="edit-belt">${beltSlots(g.p,true)}</div></footer>`
   for(const [k,y] of keep){const e=root.querySelector(`[data-grid="${k}"]`);if(e)e.scrollTop=y}
@@ -179,7 +186,7 @@ ${grid('pack',5)}</section><section class="iv-side iv-right">${c?storage(c):you(
    if(Math.hypot(e.clientX-held.x,e.clientY-held.y)<6||!held.s&&!held.kit)return
    held.moved=true;ghost=document.createElement('div');ghost.className='iv-ghost'
    const k=held.kit||held.s[0],n=held.s&&(held.half?half(held.s[1]):held.s[1])
-   ghost.innerHTML=`<img alt="" src="/art/gear/${k}.webp">${n>1?`<b>×${n}</b>`:''}`;document.body.append(ghost);root.classList.add('dragging')
+   ghost.innerHTML=k==='gold'?icon(k):`<img alt="" src="/art/gear/${k}.webp">${n>1?`<b>×${n}</b>`:''}`;document.body.append(ghost);root.classList.add('dragging')
   }
   ghost.style.transform=`translate(${e.clientX}px,${e.clientY}px)`
   const under=document.elementFromPoint(e.clientX,e.clientY),t=under?.closest('[data-cell],[data-slot]');if(over!==t){over?.classList.remove('over');over=t&&root.contains(t)?t:null;over?.classList.add('over')}

@@ -51,6 +51,7 @@ function produce(world,p,b,id){
   const {at}=armour[key];p.gear[key]=gradeOf(p,key)+1;p.worn??={};if(!p.worn[at])p.worn[at]=key
  }else{
   p.gear[key]=isWeapon(key)?weaponGrade(p,key)+1:true
+  if(p.condition)delete p.condition[key]
   newItem(p,key)
  }
  if(!ws.made[id])p.skills.building++

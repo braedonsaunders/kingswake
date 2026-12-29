@@ -228,7 +228,7 @@ function star(){
 }
 
 function effects(scene,game) {
-  const arrows=new Map(),bits=[],drops=[],dust=[],coins=[],work=workshop()
+  const arrows=new Map(),bits=[],drops=[],dust=[],work=workshop()
   work.timber(V(0,-.77,0),V(0,0,0),.009,0xc08e4d)
   work.timber(V(0,-.058,0),V(0,.034,0),.027,iron,.001)
   for(const s of [-1,1])work.box(s*.012,-.716,0,.025,.106,.006,0xe4c99e,s*-.115)
@@ -240,7 +240,6 @@ function effects(scene,game) {
   }
   const sparks=many(new T.OctahedronGeometry(1),new T.MeshBasicMaterial({transparent:true,depthWrite:false,blending:T.AdditiveBlending}),170,'Sparks')
   const wet=many(new T.IcosahedronGeometry(1,1),new T.MeshStandardMaterial({color:0x4c0705,roughness:.22}),90,'Drops')
-  const gold=many(new T.CylinderGeometry(.017,.017,.0045,14),new T.MeshStandardMaterial({color:0xffc04a,roughness:.28,metalness:1}),24,'Coins')
   const air=vapour(90,{close:true});scene.add(air.mesh)
   const wake=wakes(scene),shine=star(),glints=[]
   const dummy=new T.Object3D(),color=new T.Color(),d=V(),eye=V()
@@ -272,7 +271,6 @@ function effects(scene,game) {
     puff(FLASH,o.x,o.y,o.z,[0,0,0],[1,1,1],.28*k,.09,{alpha:.55,grow:.8})
     puff(GLOW,o.x,o.y,o.z,[0,0,0],warm?[1.5,.7,.2]:[.7,.8,1],1.1*k,.13,{alpha:.5,grow:.4})
   }
-  function purse(o,n){for(let i=0;i<n;i++)coins.push({p:V(o.x,o.y,o.z),v:V(rnd()*2.4,2.6+Math.random()*1.4,rnd()*2.4),age:-i*.05,worth:!i,spin:Math.random()*9});if(coins.length>24)coins.splice(0,coins.length-24)}
   function event(m){
     if(m.kind==='burst'){
       if(game.reduceCombat||distance(game.p,m.at)>62)return
@@ -327,7 +325,6 @@ function effects(scene,game) {
         puff(SMOKE,origin.x,origin.y,origin.z,[way.x*.9,.2,way.z*.9],[.62,.55,.45],heavy?.15:.1,.4,{alpha:.13,grow:2})
         if(heavy)flash(origin,.7)
       }
-      if(m.fatal&&!m.beast&&m.id===game.p.id)purse(origin,3)
     }
   }
   // The instant to answer is written on the blade.
@@ -400,26 +397,6 @@ function effects(scene,game) {
     }
     drops.length=wet.count=n;wet.visible=!!n
     if(n)wet.instanceMatrix.needsUpdate=true
-    // What he had on him comes to whoever earned it.
-    n=0
-    for(const c of coins){
-      c.age+=dt
-      if(c.age>0){
-        const p=game.p
-        if(c.age>.62){
-          d.set(p.x+.22*cos(p.yaw),p.y+1.05,p.z+.22*sin(p.yaw)).sub(c.p)
-          const l=d.length();if(l<.34){if(c.worth){game.tally?.('+3 crowns');game.sound?.play?.('coin',.9)}continue}
-          c.v.lerp(d.multiplyScalar((6+9*(c.age-.62))/l),min(1,dt*11))
-        }else c.v.y-=dt*9.8
-        c.p.addScaledVector(c.v,dt)
-        const g=game.t.height(c.p.x,c.p.z)+.02
-        if(c.p.y<g){c.p.y=g;c.v.y=Math.abs(c.v.y)*.4;c.v.x*=.6;c.v.z*=.6}
-      }
-      dummy.position.copy(c.p);dummy.scale.setScalar(c.age>0?1:.001);dummy.rotation.set(c.spin+c.age*13,c.age*5,0);dummy.updateMatrix()
-      gold.setMatrixAt(n,dummy.matrix);coins[n++]=c
-    }
-    coins.length=gold.count=n;gold.visible=!!n
-    if(n)gold.instanceMatrix.needsUpdate=true
     n=0
     for(const p of dust){
       if((p.age+=dt)>=p.time)continue

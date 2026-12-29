@@ -61,3 +61,6 @@
 @media(min-width:1500px) and (min-height:860px){.panel.iv-shell{width:1345px}.iv{zoom:1.15}}
 @media(min-width:1700px) and (min-height:960px){.panel.iv-shell{width:1500px}.iv{zoom:1.3}}
 @media(min-width:2300px) and (min-height:1250px){.panel.iv-shell{width:1900px}.iv{zoom:1.65}}
+.iv-cell span.iv-coins{inset:8% 12% 20%;color:#ffce72;background:none;pointer-events:none}
+.iv-coins .icon{width:100%;height:100%;filter:drop-shadow(0 2px 4px #0009)}
+.iv-bar .loot-all{white-space:nowrap;font-size:16px;padding:4px 12px}

@@ -1,3 +1,4 @@
+import {takeLoot} from './loot.js'
 // A player has a purse and a pack. Stores, holds and unclaimed rewards use
 // the same transactions. An account never comes from a network message.
 import {settle as layoutFor,sorted,lift,place,arrange,square} from '../shared/slots.js'
@@ -236,6 +237,7 @@ function operate(world,p,a,fail){
   return
  }
  const list=nearby(w,p)
+ if(a.from==='loot'||a.at==='loot')return takeLoot(world,p,a,list,give,fail)
  const at=kind=>endpoint(world,p,a,kind,list)
  const missing='That container is no longer available. Move closer and try again.'
  const refused='The owner has not shared this town with you.'

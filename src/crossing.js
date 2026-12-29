@@ -1,3 +1,4 @@
+import {lootOffer,lootModels} from './loot.js'
 import {trap,thrown} from '../shared/weapons.js'
 import {armedTool} from '../shared/arms.js'
 import {burden,pileDistance,carried,chestSize,nearby} from '../shared/goods.js'
@@ -168,6 +169,7 @@ export async function crossing(g,view,api){
   const serving=g.cook.finish()
   if(serving)return serving
   const hurt=g.party?.near();if(hurt)return {text:g.party.label(hurt)+g.party.meter(),go:()=>g.party.help()}
+  const bag=lootOffer(g,chart,q);if(bag)return bag
   if(q.deck)return g.steam.offer(q)
   if(q.aboard){
    const dock=g.dock()
@@ -495,6 +497,7 @@ export async function crossing(g,view,api){
   if(lean){const d=wrap(Math.atan2(lean.x-q.x,q.z-lean.z)-yaw)*180/Math.PI+3*Math.sin(g.clock*.7);html+='<b class="lean" style="left:'+Math.max(5,Math.min(95,50+d*.79))+'%">✦</b>'}
   write('heading',html+crewBearings(g,q)+pointBearings(g,q))
  }
+ const drawLoot=lootModels(g,env.scene)
  const bundles=new Map()
  function drawPiles(){
   const seen=new Set()
@@ -508,6 +511,7 @@ export async function crossing(g,view,api){
   for(const [id,m] of bundles)if(!seen.has(id)){m.removeFromParent();bundles.delete(id)}
  }
  function render(dt){
+  drawLoot()
   if(g.w.province.piles.length||bundles.size)drawPiles()
   if(g.walker){
    g.safe('balloon',()=>g.balloons.carry(dt,g.walker));g.safe('steam',()=>g.steam.carry(dt,g.walker))

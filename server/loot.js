@@ -1,0 +1,121 @@
+import {fighters} from '../shared/combat.js'
+import {newItem} from '../shared/kit.js'
+import {shipOf,steamAt} from '../shared/steamers.js'
+import {free,toWorld} from '../shared/steamDeck.js'
+import {hullPlan,shipOfDeck} from '../shared/hullDeck.js'
+import {walkable} from '../shared/lakeside.js'
+import {DAY} from '../shared/holds.js'
+import {settle,sorted,arrange} from '../shared/slots.js'
+import {fits} from '../shared/goods.js'
+
+const {hypot,cos,sin}=Math
+const gearOf=e=>e.gun||fighters[e.kind]?.gun||(e.kind==='archer'?e.close?'knife':'bow':e.kind==='mauler'?'maul':e.kind==='captain'||e.kind==='vanguard'?'steel':e.kind==='brute'?'boardingaxe':'sword')
+const odds={archer:['broadhead','bodkin','berries'],watch:['dressing','stew','food'],crew:['fish','cloth','oil'],captain:['gunparts','oil','tools'],civilian:['sugar','berries','grain','food','cloth'],bandit:['throwknife','wedge','food','furs']}
+function spoils(e,id){
+ // Draw once, on the lake. Reopening a bag cannot reroll it.
+ let seed=Math.imul(id,2654435761)
+ const roll=n=>Math.floor((((seed=Math.imul(seed,1664525)+1013904223)>>>0)/4294967296)*n)
+ const rank=e.kind==='captain'?3:e.maxHp||e.kind==='vanguard'||e.gun?2:1
+ const k=e.civilian?null:gearOf(e),goods={gold:rank*2+roll(4*rank)}
+ const pool=k==='pistol'||k==='musket'?['powder','shot']:odds[e.civilian?'civilian':e.kind==='captain'?'captain':e.deck?'crew':e.maxHp?'watch':e.kind==='archer'?'archer':'bandit']
+ const i=roll(pool.length)
+ goods[pool[i]]=1+roll(rank)
+ if(rank>1||roll(2))goods[pool[(i+1)%pool.length]]=1+roll(rank)
+ let weapon
+ if(k&&roll(5)){
+  weapon={key:k,grade:rank===3?2:1,condition:46+rank*10+roll(23)}
+  goods[k]=1
+ }
+ return {goods,weapon}
+}
+
+function deckPose(world,d){
+ if(d.hull)return shipOfDeck(world.w.fleet,d.id)
+ const s=shipOf.get(d.id)
+ return s&&steamAt(world.atlas,s,world.w.time,world.w.province.steam?.[d.id])
+}
+function place(world,e,bags){
+ const d=e.deck,base=d||e,stand=d&&(d.hull?hullPlan(d.hull).free:free)
+ const pose=d&&deckPose(world,d)
+ let fallback
+ for(let i=0;i<52;i++){
+  const r=i===51?0:.37*Math.sqrt(i+2),x=base.x+r*sin(i*2.4),z=base.z+r*cos(i*2.4)
+  let pos
+  if(d&&pose){
+   const f=stand(x,z,d.y)
+   if(!f)continue
+   pos={...toWorld(pose,x,z),y:f[0],deck:{id:d.id,hull:d.hull,x,z,y:f[0]}}
+  }else{
+   const q={x:e.x,y:e.y,z:e.z}
+   if(!walkable(world.atlas,q,x,z,world.w.province))continue
+   pos={x,z,y:q.swim?q.pool:q.y,wet:q.swim}
+  }
+  fallback??=pos
+  if(!bags.some(b=>hypot(pos.x-b.x,pos.y-b.y,pos.z-b.z)<.65))return pos
+ }
+ return fallback||{x:e.x,y:e.y,z:e.z}
+}
+export function leaveLoot(world,e){
+ const {w}=world,bags=w.province.loot??=[],id=++w.serial
+ const bag={id,by:e.name||fighters[e.kind]?.name||'Watchman',until:w.time+DAY,...place(world,e,bags),...spoils(e,id)}
+ bags.push(bag)
+ return bag
+}
+export function tickLoot(world){
+ const {w}=world,bags=w.province.loot
+ if(!bags?.length)return
+ for(let i=bags.length-1;i>=0;i--){
+  const b=bags[i],d=b.deck
+  if(world.alone)b.until+=.1
+  if(b.until<=w.time){bags.splice(i,1);continue}
+  if(!d)continue
+  const s=deckPose(world,d)
+  if(s)Object.assign(b,toWorld(s,d.x,d.z))
+  else{delete b.deck;b.y=0;b.wet=true}
+ }
+}
+
+// A purse and a recovered weapon occupy ordinary cells while in the bag.
+// They go to the purse and gear slots, never into the cargo ledger.
+export function takeLoot(world,p,a,list,give,fail){
+ const bags=world.w.province.loot,b=bags?.find(o=>o.id===a.id)
+ if(!b||!list.some(c=>c.at==='loot'&&c.id===a.id))return fail('The bag is empty or out of reach.')
+ const items=b.goods,lay=settle(b.lay,items)
+ if(a.op==='sort'){b.lay=sorted(items);return}
+ if(a.op==='arrange'){
+  if(lay[a.from]?.[0]===a.key&&arrange(lay,a.from,a.to,a.n))b.lay=lay
+  return
+ }
+ if(a.from!=='loot'||a.to!=='pack'||!['move','all'].includes(a.op))return
+ const all=a.op==='all',keys=all?a.keys:[a.key]
+ if(keys!==undefined&&!Array.isArray(keys))return
+ const stale='Somebody already took that.'
+ if(!all&&(!Number.isSafeInteger(a.n)||a.n<1||!Object.hasOwn(items,a.key)||a.n>items[a.key]||
+    a.cell!=null&&(lay[a.cell]?.[0]!==a.key||lay[a.cell][1]<a.n)))return fail(stale)
+ let left=false
+ for(const k of Object.keys(items)){
+  if(keys&&!keys.includes(k))continue
+  const n=all?items[k]:a.n
+  if(b.weapon?.key===k){
+   const {grade,condition}=b.weapon,old=+p.gear[k]||(k==='sword'?1:0)
+   if(grade>old||grade===old&&condition>(p.condition?.[k]??100)){
+    p.gear[k]=grade;(p.condition??={})[k]=condition;newItem(p,k)
+   }else{
+    const part=k==='musket'||k==='pistol'?'gunparts':'tools'
+    if(!give(p,{[part]:1})){left=true;continue}
+    world.msg('You already have a better weapon. You recovered '+(part==='tools'?'tools':'gun parts')+'.','',p.id)
+   }
+   delete b.weapon
+  }else{
+   const count=all&&k!=='gold'?Math.min(n,fits(p,k)):n
+   if(!count||!give(p,{[k]:count})){left=true;continue}
+   if(count<n)left=true
+   items[k]-=count
+   if(items[k])continue
+  }
+  delete items[k]
+ }
+ b.lay=settle(lay,items)
+ if(!b.lay.length)bags.splice(bags.indexOf(b),1)
+ if(left)fail('Your pack is full. The rest is still in the bag.')
+}

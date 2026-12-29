@@ -1,3 +1,4 @@
+import {unwalled} from './steamDeck.js'
 import {mealNames,mealWeights,benefit} from './meals.js'
 import {gearNames,gearWeights} from './weapons.js'
 import {gunGoods} from './arms.js'
@@ -53,9 +54,22 @@ export function chestAccess(w,p,b){
  const town=townHere(w,p,b)
  return !town||manages(town,p)
 }
+export function lootNear(w,q){
+ if(!q)return []
+ const here=[]
+ for(const b of w.province.loot||[]){
+  if(b.deck?.id!==q.deck?.id)continue
+  const d=pileDistance(q.deck||q,b.deck||b)
+  if(d>2.65||q.deck&&!q.deck.hull&&!unwalled(q.deck,b.deck))continue
+  here.push({at:'loot',id:b.id,name:'Loot · '+b.by,d,goods:b.goods,weapon:b.weapon,lay:b.lay,room:()=>0,mayTake:true,bag:b})
+ }
+ return here.sort((a,b)=>a.d-b.d)
+}
 export function nearby(w,p){
- const q=p.travel,v=w.province,here=[]
- if(!(p.hp>0)||p.flight||q?.swim||q?.row||q?.deck)return here
+ const q=p.travel,v=w.province
+ if(!(p.hp>0)||p.flight||p.soar)return []
+ const here=lootNear(w,q)
+ if(q?.swim||q?.row||q?.deck)return here
  const add=(at,name,goods,d,info={})=>here.push({at,name,goods,d,mayTake:true,room:()=>Infinity,...info})
  const {ship:s,goodsQuay:quay}=p
  if(s&&!p.mate){
