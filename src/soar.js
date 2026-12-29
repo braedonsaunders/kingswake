@@ -1,3 +1,4 @@
+import {flightMark} from './waypoint.js'
 import './soar.css'
 import {Vector3} from 'three'
 import {pad,cap} from './pad.js'
@@ -123,6 +124,7 @@ export function makeSoar(g,h){
    }
   }
   ctx.globalAlpha=1
+  flightMark(g,body,camera,floor,v,ctx,W,H)
   if(g.clock-asked<.12)return
   asked=g.clock
   const c=chart(),near=c.nearest(body.x,body.z),port=townAt(c,body.x,body.z),ll=c.lonlat(body.x,body.z),above=body.y+1.67-floor(body.x,body.z),v0=hypot(vx,vy,vz)
@@ -139,7 +141,7 @@ export function makeSoar(g,h){
   if(R.d)turn(R.x*dt*2.6*quickly,-R.y*dt*1.9*quickly)
   Object.assign(out,{fwd:-L.y,right:L.x,run:pad.down('run'),jump:pad.value(7)>.2,dive:pad.value(6)>.2})
   const s=(pad.down(5)?1:0)-(pad.down(4)?1:0);if(s)quick=clamp(quick*exp(s*dt*1.6),.08,12)
-  if(pad.hit(1)||pad.hit(2))land();if(pad.hit(8))h.book();if(pad.hit(3))names=!names;if(pad.hit(9))menu()
+  if(pad.hit(1)||pad.hit(2))land();if(pad.hit(8)||pad.hit('map'))h.book();if(pad.hit(3))names=!names;if(pad.hit(9))menu()
  }
  return {start,stop,land,go,step,press,trigger,wheel,draw,hands,leave,get on(){return on},get body(){return body}}
 }

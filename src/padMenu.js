@@ -73,7 +73,20 @@ export function driveMenu(root,dt,{back,skip={}}={}){
  if(keysUp)root=keysUp.box
  const time=performance.now()
  let list=all(root);if(!list.length&&!root.querySelector('canvas')){if(pad.hit('menu')||pad.hit(1))back?.();return}
+ const chart=root.querySelector('#lb-map,#nv-map')
  let at=list.find(o=>o.el===document.activeElement)
+ if(chart?.chartPan){
+  const dpad=[12,13,14,15].some(i=>pad.hit(i))
+  if(chart.chartPan(dt))chart.buttons=false
+  if(dpad)chart.buttons=true
+  free=false;grip=null;dot.hidden=true;looking=false
+  if(!chart.buttons){
+   if(at){at.el.classList.remove('pad-at');at.el.blur()}
+   if(pad.hit(0))chart.chartPress()
+   if(pad.hit(1)||pad.hit(9))back?.()
+   if(!pad.hit(4)&&!pad.hit(5))return
+  }
+ }
  if(page!==root){page=root;free=false;dot.hidden=true;last=root.id==='pad-keys'?null:last;at=null}
  if(!at&&pad.on&&list.length){
   // The page was drawn again underneath. Stay where we were.
@@ -81,7 +94,7 @@ export function driveMenu(root,dt,{back,skip={}}={}){
   at=again||first(root,list);focus(at);at=list.find(o=>o.el===document.activeElement)||at
  }
  const D=k=>pad.hit(k)||pad.down(k)
- const dx=(D(15)?1:0)-(D(14)?1:0)||(abs(pad.L.x)>.5&&abs(pad.L.x)>abs(pad.L.y)?sign(pad.L.x):0),dy=(D(13)?1:0)-(D(12)?1:0)||(abs(pad.L.y)>.5&&abs(pad.L.y)>=abs(pad.L.x)?sign(pad.L.y):0)
+ const dx=(D(15)?1:0)-(D(14)?1:0)||(!chart&&abs(pad.L.x)>.5&&abs(pad.L.x)>abs(pad.L.y)?sign(pad.L.x):0),dy=(D(13)?1:0)-(D(12)?1:0)||(!chart&&abs(pad.L.y)>.5&&abs(pad.L.y)>=abs(pad.L.x)?sign(pad.L.y):0)
  const way=dx||dy?dx+','+dy:''
  if(!way)going=''
  else if(way!==going||time>next){
@@ -95,7 +108,7 @@ export function driveMenu(root,dt,{back,skip={}}={}){
  const spinner=root.querySelector('canvas[data-spin]'),canvas=!spinner&&[...root.querySelectorAll('canvas')].find(c=>{const r=c.getBoundingClientRect();return r.width>220&&r.height>160&&c.checkVisibility?.()!==false})
  if(spinner&&abs(pad.R.x)>.05){spin+=pad.R.x*dt*420;if(!turning){turning=true;spin=0;send(spinner,'pointerdown',0,0,{buttons:1})}send(spinner,'pointermove',spin,0,{buttons:1})}
  else if(turning){turning=false;if(spinner)send(spinner,'pointerup',spin,0)}
- if(skip.look){}
+ if(skip.look||chart){}
  else if(canvas){
   if(pad.R.d>.05){
    const r=canvas.getBoundingClientRect();cursor??={x:r.x+r.width/2,y:r.y+r.height/2};if(!free&&(cursor.x<r.x||cursor.x>r.right||cursor.y<r.y||cursor.y>r.bottom))cursor={x:r.x+r.width/2,y:r.y+r.height/2}
@@ -116,7 +129,7 @@ export function driveMenu(root,dt,{back,skip={}}={}){
   if(pad.hit(9)||pad.hit(1))return keysUp.type('done')
  }
  const l=tabs(root),turn=l?(pad.hit(5)?1:0)-(pad.hit(4)?1:0):0
- pages=!!l;looking=!!canvas&&!skip.look
+ pages=!!l;looking=!!canvas&&!skip.look&&!chart
  if(turn){const t=l[(current(l)+turn+l.length)%l.length];focus(t);t.click();if(root.id==='planner')last=null;pad.rumble(0,.2,40)}
  if(free&&grip&&!pad.down(0)){send(grip,'pointerup',cursor.x,cursor.y);send(grip,'mouseup',cursor.x,cursor.y);send(grip,'click',cursor.x,cursor.y);grip=null}
  if(pad.hit(0)){

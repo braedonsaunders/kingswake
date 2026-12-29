@@ -1,0 +1,48 @@
+import {shipOf,steamAt} from '../shared/steamers.js'
+import {whereabouts} from '../shared/crewmates.js'
+import {whereBarge} from '../shared/barges.js'
+
+// Only ships and crew already shown on the chart can be followed.
+// If one leaves the lake, keep its last known position.
+function tracked(world,mark){
+ const {w}=world,id=mark.id
+ switch(mark.track){
+  case 'steamer':return shipOf.has(id)&&steamAt(world.atlas,shipOf.get(id),w.time,w.province.steam?.[id])
+  case 'enemy':return w.fleet.enemies.find(e=>e.id===id)
+  case 'mate':{const o=world.active.get(id);return o&&whereabouts(o)}
+  case 'barge':{
+   const l=w.province.hearths?.[mark.town]?.lines?.[id]
+   return l?.go&&whereBarge(l,w.time,{})
+  }
+ }
+}
+
+export function waypointAction(world,p,a){
+ if(a.op==='clear'){p.waypoint=null;return}
+ const {minX,maxX,minZ,maxZ}=world.atlas.bounds
+ const {x,z}=a
+ if(a.op!=='set'||!Number.isFinite(x)||!Number.isFinite(z)||x<minX||x>maxX||z<minZ||z>maxZ)return
+ const name=typeof a.name==='string'&&a.name.slice(0,56).replace(/[<>\x00-\x1f]/g,'').trim()
+ const mark={x,z,name:name||'Waypoint'}
+ if(a.track&&(Number.isSafeInteger(a.id)||typeof a.id==='string'&&a.id.length<=48)){
+  const ref={track:a.track,id:a.id}
+  if(a.track==='barge'&&Number.isSafeInteger(a.town))ref.town=a.town
+  const q=tracked(world,ref)
+  if(q&&Math.hypot(q.x-x,q.z-z)<120)Object.assign(mark,ref)
+ }
+ p.waypoint=mark
+}
+export function tickWaypoints(world){
+ for(const p of world.active.values()){
+  const m=p.waypoint
+  if(!m)continue
+  if(m.track){
+   const q=tracked(world,m)
+   if(q){m.x=q.x;m.z=q.z}
+   else{delete m.track;delete m.id;delete m.town}
+  }
+  // Free flight is a local camera. Only its owner can clear the mark there.
+  const at=!p.soar&&whereabouts(p)
+  if(at&&Math.hypot(at.x-m.x,at.z-m.z)<(at.ship?35:14))p.waypoint=null
+ }
+}

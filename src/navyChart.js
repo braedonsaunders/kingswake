@@ -1,3 +1,4 @@
+import {chartAim} from './waypoint.js'
 import {races,raceById} from '../shared/races.js'
 import {awake,eras} from '../shared/echoes.js'
 import {clamp,range,nearest,plot,draught,hulls,channel,tau,pi,windAt,apparentWind,specs,ammo} from '../shared/navy.js'
@@ -64,6 +65,7 @@ export function approach(chart,site,s){
 }
 export function mapTools(chart){
  const {minX,maxX,minZ,maxZ}=chart.bounds
+ const contacts=[]
  const land_=(chart.source||chart).country
  const tiles=chartTiles(chart),memo=new Map(),berths=new Map()
  let paths,ponds=[],brooks=[],names=[],cache,labels=[],sites=[],piers=[],clock=0,ease=1,beat=0,flock=0
@@ -371,6 +373,10 @@ export function mapTools(chart){
    })
   }
   const rects=[],tags=[]
+  if(!mini)contacts.length=0
+  function contact(q,name,track,id,town){
+   if(!mini)contacts.push({x:sx(q.x),y:sz(q.z),target:{x:q.x,z:q.z,name,track,id,town}})
+  }
   for(const port of chart.ports){
    const current=chosen?.id===port.id,unlocked=s.known.includes(port.id),to=s.bill?.to===port.id||game.p.realm?.bale?.to===port.id
    const x=sx(port.x),y=sz(port.z),col=to?teal:current?gold:unlocked?cream:'#c49c6d'
@@ -402,6 +408,7 @@ export function mapTools(chart){
   const liners=game.steamers
   if(liners)for(const l of liners.list){
    const q=l.at,x=sx(q.x),y=sz(q.z);if(!(x>-20&&x<width+20&&y>-20&&y<height+20))continue
+   contact(q,l.s.name,'steamer',l.s.id)
    const k=mini?.8:clamp(.62+view.zoom*.12,.7,1.25);c.save();c.translate(x,y);c.rotate(q.yaw);c.scale(k,k);c.strokeStyle='#071b20';c.lineWidth=1
    c.fillStyle='#f6efe0';c.beginPath();c.moveTo(0,-10);c.quadraticCurveTo(4,-4,3,9);c.lineTo(-3,9);c.quadraticCurveTo(-4,-4,0,-10);c.fill();c.stroke()
    c.fillStyle='#'+l.s.round.sash.toString(16).padStart(6,'0');c.fillRect(-5.4,-3,2.8,6);c.fillRect(2.6,-3,2.8,6);c.strokeRect(-5.4,-3,2.8,6);c.strokeRect(2.6,-3,2.8,6);c.restore()
@@ -411,16 +418,16 @@ export function mapTools(chart){
   const homes=game.w.province?.holds||[];piers=harbours(game.w.province)
   for(const h of homes){
    const x=sx(h.x),y=sz(h.z)
-   for(const l of Object.values(game.hearths?.[h.id]?.lines||{}))if(l.to&&l.go){
+   for(const [wharf,l] of Object.entries(game.hearths?.[h.id]?.lines||{}))if(l.to&&l.go){
     c.save();c.strokeStyle=mini?'#7fd8c855':'#7fd8c888';c.lineWidth=mini?1:1.4;c.setLineDash([2,5]);c.beginPath();for(let i=0;i<l.go.length;i+=2)c[i?'lineTo':'moveTo'](sx(l.go[i]),sz(l.go[i+1]));c.stroke();c.restore()
     const q=whereBarge(l,game.w.time,barge),bx=sx(q.x),by=sz(q.z)
-    if(q.leg!=='home'){c.save();c.translate(bx,by);c.rotate(q.yaw);c.fillStyle='#e9f6ef';c.strokeStyle='#071b20';c.lineWidth=1;c.beginPath();c.moveTo(0,-7);c.quadraticCurveTo(4.5,-1,3,6);c.lineTo(-3,6);c.quadraticCurveTo(-4.5,-1,0,-7);c.fill();c.stroke();c.restore();if(!mini&&map.zoom>2.4)text(l.name,bx,by+20,teal,'italic 500 13px "Barlow Condensed"')}
+    if(q.leg!=='home'){contact(q,l.name,'barge',wharf,h.id);c.save();c.translate(bx,by);c.rotate(q.yaw);c.fillStyle='#e9f6ef';c.strokeStyle='#071b20';c.lineWidth=1;c.beginPath();c.moveTo(0,-7);c.quadraticCurveTo(4.5,-1,3,6);c.lineTo(-3,6);c.quadraticCurveTo(-4.5,-1,0,-7);c.fill();c.stroke();c.restore();if(!mini&&map.zoom>2.4)text(l.name,bx,by+20,teal,'italic 500 13px "Barlow Condensed"')}
    }
    if(x<-40||x>width+40||y<-20||y>height+20)continue
    c.save();c.translate(x,y);if(mini)c.scale(.6,.6);c.fillStyle='#0b2a2c';c.strokeStyle=gold;c.lineWidth=1.6;c.beginPath();c.moveTo(-9,7);c.lineTo(-9,-2);c.lineTo(-3,-9);c.lineTo(3,-2);c.lineTo(3,-5);c.lineTo(7,-9);c.lineTo(11,-5);c.lineTo(11,7);c.closePath();c.fill();c.stroke();c.fillStyle=gold;c.fillRect(-4.6,1,3.2,6);c.fillRect(5.6,-1,2.6,2.6);c.restore()
    if(mini)continue
    c.font='600 16px "Barlow Condensed"';const w=c.measureText(h.name).width/2+2,free=([tx,ty])=>!rects.some(r=>Math.abs(r.y-ty)<16&&Math.abs(r.x-tx)<r.w+w),[tx,ty]=[[x,y-17],[x,y+24],[x+w+15,y+5],[x-w-15,y+5],[x,y+40]].find(free)||[x,y-17]
-   text(h.name,tx,ty,gold,'600 16px "Barlow Condensed"');rects.push({x:tx,y:ty,w})
+   text(h.name,tx,ty,gold,'600 16px "Barlow Condensed"');rects.push({x:tx,y:ty,w,home:h},{x,y:y+5,w:10,home:h})
   }
   const groups=[]
   for(const site of game.w.province?.builds||[]){
@@ -449,8 +456,9 @@ export function mapTools(chart){
    }
   }
   // A place someone has marked in the lake book shows on every chart.
-  if(game.lakePin){
-   const x=sx(game.lakePin.x),y=sz(game.lakePin.z)
+  const pin=game.p?.waypoint||game.lakePin
+  if(pin&&!game.p?.waypoint){
+   const x=sx(pin.x),y=sz(pin.z)
    c.strokeStyle='#241509';c.fillStyle=red;c.lineWidth=1.5
    c.beginPath();c.moveTo(x,y);c.lineTo(x-6,y-12);c.arc(x,y-15,6.6,pi*.85,pi*2.15);c.closePath();c.fill();c.stroke()
    dot(x,y-15,2.3,'#ffe8c4')
@@ -492,11 +500,12 @@ export function mapTools(chart){
     }
    }
   }
-  for(const enemy of game.w.fleet.enemies)dot(sx(enemy.x),sz(enemy.z),4,red)
+  for(const enemy of game.w.fleet.enemies){dot(sx(enemy.x),sz(enemy.z),4,red);contact(enemy,enemy.name,'enemy',enemy.id)}
   for(const q of game.w.fleet.wrecks)dot(sx(q.x),sz(q.z),3,gold)
   for(const o of mates(game)){
    const at=whereabouts(o);if(!at)continue
    const x=sx(at.x),y=sz(at.z)
+   contact(at,at.ship?o.ship.name:o.name,'mate',o.id)
    dot(x,y,mini?4:5.5,'#08201f');dot(x,y,mini?3:4,teal)
    if(!mini&&x>-20&&y>-20&&x<width+20&&y<height+20)text(o.name,x,y+21,'#bdf5e6','600 16px "Barlow Condensed"')
   }
@@ -524,9 +533,21 @@ export function mapTools(chart){
     c.restore()
    }
   }
+  if(game.p?.waypoint){
+   const dx=sx(pin.x)-width/2,dy=sz(pin.z)-height/2
+   const ratio=mini?Math.min(1,(width/2-17)/Math.hypot(dx,dy)):1
+   const x=width/2+dx*ratio,y=height/2+dy*ratio
+   c.save();c.translate(x,y);if(mini)c.rotate(Math.atan2(dy,dx)+pi/2)
+   c.fillStyle=gold;c.strokeStyle='#201509';c.lineWidth=2;c.beginPath()
+   if(mini){c.moveTo(0,-9);c.lineTo(6,6);c.lineTo(0,3);c.lineTo(-6,6)}
+   else{c.moveTo(0,0);c.arc(0,-16,8,pi*.85,pi*2.15)}
+   c.closePath();c.fill();c.stroke();c.restore()
+   if(!mini){dot(x,y-16,3,'#483219');text(pin.name+' · '+distanceLabel(range(s,pin)),clamp(x,86,width-86),Math.max(18,y-32),gold,'600 16px "Barlow Condensed"')}
+  }
   c.save();c.translate(sx(s.x),sz(s.z));c.rotate(s.yaw)
   c.strokeStyle='#0d1718';c.fillStyle=teal;c.lineWidth=2
   c.beginPath();c.moveTo(0,-11);c.lineTo(7,8);c.lineTo(0,5);c.lineTo(-7,8);c.closePath();c.stroke();c.fill();c.restore()
+  if(!mini&&canvas.chartPress)chartAim(c,canvas,width,height,!!marked(width/2,height/2,game.p?.waypoint))
  }
  function zoom(x,y,d){
   const p=point(map,x,y),z=map.zoom
@@ -560,5 +581,21 @@ export function mapTools(chart){
   return path.length&&path.length<=48?path:[]
  }
  const named=(x,y)=>labels.find(r=>Math.abs(x-r.x)<r.w&&Math.abs(y-r.y+6)<11)
- return {draw,survey,pan,zoom,select,route,center,map,named,at:(x,y)=>point(map,x,y)}
+ function marked(x,y,m){
+  if(!m)return false
+  const dx=x-map.width/2-(m.x-map.x)*map.scale,dy=y-map.height/2-(m.z-map.z)*map.scale
+  return Math.hypot(dx,dy)<8||Math.hypot(dx,dy+16)<9
+ }
+ function target(x,y){
+  const raw=point(map,x,y),hit=named(x,y)
+  const ship=contacts.findLast(o=>Math.hypot(x-o.x,y-o.y)<9)
+  if(ship)return ship.target
+  const site=hit?.site||sites.find(o=>Math.hypot(o.x-x,o.y-y)<10)?.site
+  if(site)return {x:site.x,z:site.z,name:plans[site.kind]?.name||'Outpost',site}
+  if(hit?.echo)return {x:hit.echo.sx,z:hit.echo.sz,name:hit.echo.name}
+  const q=hit?.place||hit?.wonder||hit?.port||hit?.home
+  if(q)return {name:q.name,x:q.x,z:q.z}
+  return {name:'Waypoint',x:clamp(raw.x,minX,maxX),z:clamp(raw.z,minZ,maxZ)}
+ }
+ return {draw,survey,pan,zoom,select,route,center,map,named,target,marked,at:(x,y)=>point(map,x,y)}
 }

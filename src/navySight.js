@@ -202,9 +202,10 @@ export function sight(canvas,camera,s,game,mouse,focus,view,labels){
  for(const q of game.w.province?.drift||[])if(range(s,q)<420)marker(q,3.4,gold,adrift[q.k].name+'  ·  '+distanceLabel(range(s,q)))
  const goal=s.route[0]
  // One name for one place: a course that ends at the pin is called by the name of the pin.
- const pinned=game.lakePin,same=goal&&pinned&&s.route.length<2&&range(goal,pinned)<Math.max(60,range(s,pinned)*.06)
+ const pinned=game.p.waypoint||game.lakePin,same=goal&&pinned&&s.route.length<2&&range(goal,pinned)<Math.max(60,range(s,pinned)*.06)
  if(goal&&!same)marker(goal,8,gold,(s.pilot?'Pilot':'Course')+'  ·  '+distanceLabel(range(s,goal)))
- if(pinned&&range(s,pinned)>90)marker(pinned,10,gold,pinned.name+'  ·  '+distanceLabel(range(s,pinned)))
+ if(game.p.waypoint)diamond(mid+clamp(wrap(bearing(s,pinned)-view)/1.42,-1,1)*scale,top,gold)
+ if(pinned&&(game.p.waypoint||range(s,pinned)>90))marker(pinned,10,gold,pinned.name+'  ·  '+distanceLabel(range(s,pinned)))
  const lean=game.drift?.pull(s)
  if(lean&&range(s,lean)>260)marker(lean,14,'#8fdcff','✦')
  if(!goal&&!game.p.race&&!document.body.classList.contains('titled')&&range(s,focus.port)<1100&&range(s,focus.port)>65)marker(focus.port,8,cyan,focus.port.name+'  ·  '+distanceLabel(range(s,focus.port)))
