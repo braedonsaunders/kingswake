@@ -34,10 +34,10 @@ const shots={
  wilds:{port:'west',seek:[90,2.5,40],yaw:-.7,pitch:.02,clock:420,tool:'axe'},
  beach:{port:'west',seek:[80,.25,.9],yaw:0,pitch:-.12,clock:420,tool:'hands'},
  camp:{camp:0,clock:420,tool:'sword'},
- divechest:{raw:[-21167.8,374.7],dive:1,clock:420,tool:'hands'},
- diveshell:{raw:[-26899.8,939.7],dive:1,clock:420,tool:'hands'},
- divechapel:{raw:[-7937.4,-12349.4],dive:1,off:3.4,eye:1.6,look:1.1,clock:420,tool:'hands'},
- diveopen:{raw:[-21167.8,374.7],dive:1,clock:420,tool:'hands',open:'west'},
+ divechest:{raw:'west',dive:1,clock:420,tool:'hands'},
+ diveshell:{raw:'oak',dive:1,clock:420,tool:'hands'},
+ divechapel:{raw:'saint',dive:1,off:3.4,eye:1.6,look:1.1,clock:420,tool:'hands'},
+ diveopen:{raw:'west',dive:1,clock:420,tool:'hands',open:'west'},
  campa:{camp:0,clock:420,tool:'hands',off:[3.2,3.6],pitch:-.16},
  campb:{camp:1,clock:900,tool:'hands',off:[-3.4,3.4],pitch:-.16},
  campc:{camp:2,clock:1500,tool:'hands',off:[3.4,-3.4],pitch:-.16},
@@ -220,7 +220,7 @@ async function open(url){
    }else if(q.land){
     x=q.land[0];z=q.land[1];yaw=q.yaw;const pool=chart.still(x,z);y=Math.max(chart.water(x,z)?0:-9,pool??-9,chart.height(x,z))+q.land[2]
    }else if(q.raw){
-    const site=dives.portFinds.find(f=>Math.abs(f.x-q.raw[0])<1),back=q.off||2.2,a=site.yaw+(q.turn??.35),bed=chart.height(site.x,site.z)
+    const site=dives.portFinds.find(f=>f.id===q.raw),back=q.off||2.2,a=site.yaw+(q.turn??.35),bed=chart.height(site.x,site.z)
     x=site.x+Math.sin(a)*back;z=site.z+Math.cos(a)*back;yaw=Math.atan2(site.x-x,z-site.z);y=bed
     const eye=bed+(q.eye??1.25)
     g.swimmer={active:true,submerged:true,eye,roll:0}

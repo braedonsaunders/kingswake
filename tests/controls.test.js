@@ -1,3 +1,4 @@
+import {portFinds} from '../shared/dives.js'
 import {walkable} from '../shared/lakeside.js'
 import {helm} from './helm.js'
 import {test} from 'node:test'
@@ -113,7 +114,7 @@ test('lake depth is validated at the server before the next dive and landing',()
  move('land',{port:'west'})
  assert.ok(p.travel)
  const q=p.travel
- Object.assign(q,{x:-21167.8,z:374.7,swim:true,y:-.59,depth:0})
+ Object.assign(q,{x:portFinds[0].x,z:portFinds[0].z,swim:true,y:-.59,depth:0})
  const dive=depth=>move('move',{x:q.x,z:q.z,tool:'hands',yaw:0,pitch:0,depth})
  dive(100)
  assert.equal(q.depth,0)
@@ -127,7 +128,7 @@ test('lake depth is validated at the server before the next dive and landing',()
 
 test('a submerged player cannot swing, parry or dodge',()=>{
  const events=[],game=new World(null,m=>events.push(m)),p=game.add('lee','Lee'),q=p.travel
- Object.assign(q,{x:-21167.8,z:374.7,swim:true,y:-.59,depth:0});p.district=''
+ Object.assign(q,{x:portFinds[0].x,z:portFinds[0].z,swim:true,y:-.59,depth:0});p.district=''
  game.action(p,{type:'expedition',op:'move',x:q.x,z:q.z,tool:'sword',guard:true,yaw:0,pitch:0,depth:1.9})
  assert.ok(q.swim&&q.depth>1)
  assert.equal(p.tool,'sword')

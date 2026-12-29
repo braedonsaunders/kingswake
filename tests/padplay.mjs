@@ -1,4 +1,5 @@
 // Cards, fishing, archery, swimming, building and a talk, all with a controller.
+import {townSpot} from './townSpot.mjs'
 import assert from 'node:assert/strict'
 import {voyage,wait} from './harness.mjs'
 import {fakePad,thumbs} from './gamepad.mjs'
@@ -60,9 +61,9 @@ const runs={
   }catch(e){await v.snap('failed');throw e}finally{await v.close()}
  },
  async fish(){
-  const {v,down,press,stick,lean,look}=await begin('fish',({world,ashore,p})=>{const t=townAt(world.atlas,-21167,389);ashore(-21167.7,389.1,1.29,1.32);p.angling&&(p.angling.xp=0)})
+  const {v,down,press,stick,lean,look}=await begin('fish',({world,ashore,p})=>{const q=townSpot('west',0,36.4);ashore(q.x,q.z,q.y,q.yaw);p.angling&&(p.angling.xp=0)})
   try{
-   await wait(1500);await look(1.32+Math.PI,-.2);await lean('Fish');await wait(700);await v.snap('ready')
+   await wait(1500);await look(townSpot('west',0,36.4).yaw+Math.PI,-.2);await lean('Fish');await wait(700);await v.snap('ready')
    assert.ok(await v.page.evaluate(()=>document.body.classList.contains('is-fishing')))
    const phase=()=>v.page.evaluate(()=>document.querySelector('#angling').dataset.phase)
    let landed=false,casts=0

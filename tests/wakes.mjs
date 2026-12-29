@@ -3,7 +3,7 @@
 process.env.VITE_DIAG='1'
 const {voyage,wait}=await import('./harness.mjs'),{sin,cos}=Math
 const only=(process.env.ONLY||'yawl,racer,skiff,trader,steamer').split(','),quality=process.env.QUALITY||'balanced'
-const v=await voyage('wakes',o=>{o.w.time=+(process.env.HOUR||700);o.p.god=true;o.ashore(-21132,380,undefined,0)},{quality,width:1440,height:860}),{page}=v
+const v=await voyage('wakes',o=>{o.w.time=+(process.env.HOUR||700);o.p.god=true;const q=townSpot('west',0,0);o.ashore(q.x,q.z,q.y,0)},{quality,width:1440,height:860}),{page}=v
 try{
  await wait(3500);await page.keyboard.press('F4');await wait(1000);await page.keyboard.press('F2')
  const where=k=>page.evaluate(k=>{const g=window.kw,b=window.kw.soar.body;if(k==='steamer'){const l=g.steamers.list.filter(l=>Math.abs(l.at.speed)>3).sort((a,b)=>a.d-b.d)[0];return l&&{x:l.at.x,z:l.at.z,yaw:l.at.yaw+(l.at.way<0?Math.PI:0),v:l.at.speed,L:47}}

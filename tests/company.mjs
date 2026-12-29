@@ -1,10 +1,11 @@
+import {townSpot} from './townSpot.mjs'
 import {castOff} from './castOff.mjs'
 // Two people on a quay: a message, a wave, a place pointed at, and all three
 // again from the helm. node tests/company.mjs
 import assert from 'node:assert/strict'
 import {voyage,known,pulse,wait} from './harness.mjs'
 import {townAt} from '../shared/lakeside.js'
-const spot={x:-21070,z:358}
+const spot=townSpot('west',-2.3,-23.7)
 const v=await voyage('company',({world,p,w,ashore})=>{
  const q=world.add('iris','Iris'),town=townAt(world.atlas,spot.x,spot.z),y=(x,z)=>town?.ground(x,z)??world.atlas.height(x,z);w.time=700
  for(const [o,x,yaw] of [[p,0,Math.PI/2],[q,4.2,-Math.PI/2]]){if(o.first)o.first.s=9;o.travel={x:spot.x+x,z:spot.z,y:y(spot.x+x,spot.z),yaw,pitch:-.04,steps:0};o.district='west';o.tool='hands'}

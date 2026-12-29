@@ -1,12 +1,13 @@
 // The counter of a harbour and the squares of a pack, in the game itself.
 //  OUT=dir SIZE=1280x720 VITE_DIAG=1 node tests/counter.mjs
+import {townSpot} from './townSpot.mjs'
 import assert from 'node:assert/strict'
 import {voyage} from './harness.mjs'
 import {townAt} from '../shared/lakeside.js'
 import {attend} from '../shared/attend.js'
 const [width,height]=(process.env.SIZE||'1280x720').split('x').map(Number);let at
 const v=await voyage('counter',({world,p,w,ashore})=>{
- w.time=760;const t=townAt(world.atlas,-21132,380);attend(t,w.time);at=t.npc.find(n=>n.role==='market')
+ w.time=760;const t=townSpot('west',0,-.3).town;attend(t,w.time);at=t.npc.find(n=>n.role==='market')
  const l=t.local(at.x,at.z),q=t.world(l.x,l.z-1.9);ashore(q.x,q.z,at.y||undefined,Math.atan2(at.x-q.x,q.z-at.z))
  p.first={s:9};p.gold=200;Object.assign(p.goods,{wood:60,fish:24,food:12,stone:8});Object.assign(p.ship,{port:'west',active:false})
 },{width,height})

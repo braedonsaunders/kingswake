@@ -1,7 +1,8 @@
 // Whoever opens a page stops the clock, ashore and at the helm. A real browser.
+import {townSpot} from './townSpot.mjs'
 import assert from 'node:assert/strict'
 import {voyage} from './harness.mjs'
-const v=await voyage('pause',({ashore,w})=>{ashore(-21110,372,undefined,1.4);w.time=700},{width:960,height:540,quality:'low'})
+const v=await voyage('pause',({ashore,w})=>{const q=townSpot('west',-2.3,-23.7,.08);ashore(q.x,q.z,q.y,q.yaw);w.time=700},{width:960,height:540,quality:'low'})
 const t=async()=>(await v.state()).time,runs=async ms=>{const a=await t();await v.wait(ms);return (await t())-a}
 await v.until(s=>s.mode==='play'&&s.travel);await v.wait(2500)
 assert.ok(await runs(900)>.5,'the lake runs')

@@ -1,6 +1,7 @@
 // Things people walk right up to. PART=mallet|rod|osric|child|inn|spot, each on its own server.
 // spot: AT=x,z,yaw,pitch;x,z,… anywhere on the chart, with TOOL in hand.
 // inn: PORT_ID=west, and AT=x,z,yaw,pitch;x,z,… in the room's own metres.
+import {townSpot} from './townSpot.mjs'
 import {voyage,wait} from './harness.mjs'
 import {ports} from '../shared/harbors.js'
 import {townAt} from '../shared/lakeside.js'
@@ -10,10 +11,10 @@ let inn
 const spots=(process.env.AT||'').split(';').filter(Boolean).map(a=>a.split(',').map(Number))
 const v=await voyage('close-'+part,({world,p,w,ashore})=>{
  w.time=+(process.env.T||620);Object.assign(p.goods,{wood:60,stone:40,ore:8,food:20});p.gold=40;p.ship.active=false
- if(part==='osric'){ashore(-21166,391);return}
+ if(part==='osric'){const q=townSpot('west',2.2,35.3);ashore(q.x,q.z,q.y);return}
  if(part==='spot'){ashore(spots[0][0],spots[0][1]);p.district='';p.tool=process.env.TOOL||'hands';return}
  if(part==='inn'){const id=process.env.PORT_ID||'west',q=world.atlas.ports.find(a=>a.id===id),town=townAt(world.atlas,q.landX,q.landZ),lot=town.lots.find(l=>l.room);inn={lot,yaw:town.yaw,at:(x,z)=>town.world(lot.x+x,lot.z+z)};const o=inn.at(.2,lot.d/2+3);ashore(o.x,o.z,lot.y+.1);p.district=id;return}
- if(part==='child'){ashore(-21112,376,2.2);p.district='west';return}
+ if(part==='child'){const q=townSpot('west',1,-20.8);ashore(q.x,q.z,q.y);p.district='west';return}
  ashore(-18390,2300);p.district='';p.gear={...p.gear,sheathed:true};p.tool='axe'
  if(part==='rod')for(let r=1;r<90;r++)for(let i=0;i<40;i++){const a=i*Math.PI/20,x=-18390+r*Math.sin(a),z=2300+r*Math.cos(a);if(world.atlas.height(x,z)>.25&&world.atlas.height(x+7*Math.sin(a),z+7*Math.cos(a))<-.9){ashore(x,z,undefined,Math.PI-a);r=99;break}}
 },{quality:process.env.QUALITY||'high',options:{god:true},width:1280,height:720})
