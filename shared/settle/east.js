@@ -41,7 +41,12 @@ const villages=[
    {type:'hitch',x:-19,z:-11,a:.2},
    {type:'trough',x:-19,z:-7,a:.2},
    {type:'nets',x:22,z:25,a:-.3},
-   {type:'fire',x:-4,z:-22,a:0}
+   {type:'fire',x:-4,z:-22,a:0},
+   {type:'barrels',x:-5,z:4,a:.2},
+   {type:'crates',x:5,z:3,a:-.25},
+   {type:'woodpile',x:-7,z:-1,a:.35},
+   {type:'bench',x:6,z:1,a:-.3},
+   {type:'sawhorse',x:-6,z:1,a:.2}
   ],
   paths:[
    [0,-24,0,44,2],
@@ -493,7 +498,13 @@ const villages=[
    {type:'lantern',x:-2,z:24,a:0},
    {type:'lantern',x:-13,z:12,a:0},
    {type:'lantern',x:13,z:12,a:0},
-   {type:'pump',x:4,z:-8,a:0}
+   {type:'pump',x:4,z:-8,a:0},
+   {type:'barrels',x:-6,z:12,a:.15},
+   {type:'crates',x:6,z:11,a:-.2},
+   {type:'woodpile',x:-8,z:17,a:.25},
+   {type:'bench',x:-5,z:15,a:.15},
+   {type:'trough',x:7,z:19,a:-.1},
+   {type:'lantern',x:4,z:18,a:0}
   ],
   paths:[
    [0,-24,0,80,2.2],
@@ -944,7 +955,13 @@ const villages=[
    {type:'lantern',x:-3,z:28,a:0},
    {type:'lantern',x:0,z:-8,a:0},
    {type:'lantern',x:12,z:5,a:0},
-   {type:'canoe',x:-9,z:23,a:.3}
+   {type:'canoe',x:-9,z:23,a:.3},
+   {type:'woodpile',x:-7,z:12,a:.2},
+   {type:'barrels',x:7,z:13,a:-.15},
+   {type:'crates',x:-6,z:16,a:.15},
+   {type:'sawhorse',x:6,z:8,a:-.25},
+   {type:'bench',x:6,z:18,a:-.2},
+   {type:'lantern',x:4,z:17,a:0}
   ],
   paths:[
    [0,-24,0,44,2.2],
@@ -1542,14 +1559,18 @@ const clusters=[
    {id:'jetty',type:'jetty',x:0,z:25,a:0,to:[0,68]},
    {type:'canoe',x:9,z:20,a:.4},
    {type:'rowboat',x:-9,z:21,a:-.3},
-   {type:'woodpile',x:-12,z:10,a:.1},
-   {type:'woodpile',x:12,z:9,a:-.1},
+   {type:'woodpile',x:-9,z:12,a:.15},
+   {type:'woodpile',x:9,z:12,a:-.15},
    {type:'fishrack',x:-16,z:6,a:.4},
    {type:'fire',x:5,z:1,a:0},
    {type:'lantern',x:2,z:24,a:0},
    {type:'lantern',x:9,z:-3,a:0},
+   {type:'lantern',x:-3,z:15,a:0},
    {type:'sign',x:-3,z:23,a:0},
-   {type:'barrels',x:7,z:14,a:0}
+   {type:'barrels',x:7,z:14,a:0},
+   {type:'barrels',x:-6,z:15,a:.2},
+   {type:'crates',x:6,z:16,a:-.25},
+   {type:'bench',x:-5,z:18,a:.2}
   ],
   paths:[
    [0,-8,0,25,1.8],
@@ -1689,32 +1710,36 @@ const clusters=[
   name:'McIvor Homestead',x:9625,z:-14195,yaw:3.14,r:28,
   text:'Three generations of McIvors under one long shingled roof on the Salt-Rook clay flats. Grandmother Morag still sits beside the first log wall her husband notched in seventy-eight.',
   buildings:[
-   {id:'home',type:'house',x:0,z:-8,a:0,name:'McIvor House',paint:0x7e6b54,seed:47,open:true},
-   {id:'barn',type:'barn',x:15,z:4,a:-.35,name:'McIvor Dairy Barn',paint:0x863b2c,seed:48,open:false},
-   {id:'cellar',type:'cellar',x:-14,z:-4,a:.25,paint:0x5e5850,seed:49,open:false},
-   {id:'coop',type:'henhouse',x:-14,z:9,a:.4,paint:0x75644e,seed:50,open:false}
+   {id:'home',type:'house',x:0,z:-2,a:0,name:'McIvor House',paint:0x7e6b54,seed:47,open:true},
+   {id:'barn',type:'barn',x:11,z:6,a:-.4,name:'McIvor Dairy Barn',paint:0x863b2c,seed:48,open:false},
+   {id:'cellar',type:'cellar',x:-10,z:0,a:.25,paint:0x5e5850,seed:49,open:false},
+   {id:'coop',type:'henhouse',x:-10,z:9,a:.4,paint:0x75644e,seed:50,open:false}
   ],
   props:[
-   {id:'well',type:'well',x:5,z:3,a:0},
-   {type:'garden',x:-10,z:15,a:0},
-   {type:'fence',x:14,z:15,a:-.2},
-   {type:'washing',x:-7,z:-12,a:.2},
-   {type:'woodpile',x:11,z:-11,a:-.2},
-   {type:'cart',x:8,z:14,a:.3},
-   {type:'beehives',x:-19,z:2,a:.1},
-   {type:'bench',x:-3,z:-2,a:0},
-   {type:'lantern',x:2,z:16,a:0},
-   {type:'sign',x:-3,z:22,a:0}
+   {id:'well',type:'well',x:4,z:5,a:0},
+   {type:'garden',x:-6,z:13,a:0},
+   {type:'fence',x:11,z:15,a:-.25},
+   {type:'washing',x:-6,z:4,a:.2},
+   {type:'woodpile',x:9,z:-2,a:-.2},
+   {type:'cart',x:6,z:12,a:.3},
+   {type:'beehives',x:-14,z:4,a:.1},
+   {type:'bench',x:-3,z:3,a:.1},
+   {type:'barrels',x:-4,z:8,a:.2},
+   {type:'trough',x:7,z:8,a:-.2},
+   {type:'crates',x:4,z:15,a:-.15},
+   {type:'lantern',x:2,z:15,a:0},
+   {type:'lantern',x:-2,z:5,a:0},
+   {type:'sign',x:-3,z:18,a:0}
   ],
   paths:[
-   [0,-8,0,69,1.8],
-   [-12,6,14,4,1.3]
+   [0,-2,0,69,1.8],
+   [-10,7,11,6,1.4]
   ],
   beasts:[
-   {kind:'cow',x:18,z:14,n:2},
-   {kind:'horse',x:12,z:12,n:1},
-   {kind:'hen',x:-12,z:13,n:6},
-   {kind:'dog',x:1,z:6,n:1}
+   {kind:'cow',x:14,z:15,n:2},
+   {kind:'horse',x:9,z:14,n:1},
+   {kind:'hen',x:-8,z:12,n:6},
+   {kind:'dog',x:1,z:8,n:1}
   ],
   people:[
    {
@@ -1860,27 +1885,30 @@ const clusters=[
   name:'Dominion Survey Party',x:21525,z:-14380,yaw:-.32,r:26,
   text:'Canvas wall-tents pitched high on the granite bench off Rook-Crown, surrounded by red survey pickets and blazed cedar stakes. A brass transit sits aimed straight at a bog.',
   buildings:[
-   {id:'hq',type:'bigtent',x:0,z:-6,a:0,name:'Chief Surveyor’s Tent',paint:0xd8cfb8,seed:51,open:true},
-   {id:'mess',type:'tent',x:-12,z:4,a:.4,paint:0xc8bfa6,seed:52,open:false},
-   {id:'shed',type:'leanto',x:12,z:4,a:-.4,paint:0x6d5841,seed:53,open:false}
+   {id:'hq',type:'bigtent',x:0,z:-1,a:0,name:'Chief Surveyor’s Tent',paint:0xd8cfb8,seed:51,open:true},
+   {id:'mess',type:'tent',x:-8,z:5,a:.45,paint:0xc8bfa6,seed:52,open:false},
+   {id:'shed',type:'leanto',x:8,z:5,a:-.45,paint:0x6d5841,seed:53,open:false}
   ],
   props:[
-   {id:'transit',type:'telescope',x:0,z:7,a:.1},
-   {type:'table',x:5,z:2,a:-.2},
-   {type:'fire',x:-5,z:6,a:0},
-   {type:'crates',x:10,z:-2,a:.2},
-   {type:'sign',x:0,z:20,a:0},
-   {type:'woodpile',x:-11,z:-5,a:.3},
-   {type:'lantern',x:2,z:4,a:0},
-   {type:'flag',x:-6,z:12,a:0}
+   {id:'transit',type:'telescope',x:0,z:10,a:.1},
+   {type:'table',x:4,z:6,a:-.2},
+   {type:'fire',x:-3,z:8,a:0},
+   {type:'crates',x:6,z:10,a:.2},
+   {type:'barrels',x:5,z:2,a:-.15},
+   {type:'woodpile',x:-7,z:11,a:.3},
+   {type:'bench',x:-1,z:6,a:.1},
+   {type:'lantern',x:2,z:9,a:0},
+   {type:'lantern',x:-3,z:14,a:0},
+   {type:'flag',x:-5,z:14,a:0},
+   {type:'sign',x:3,z:16,a:-.1}
   ],
   paths:[
-   [0,-6,3,64,1.6],
-   [-11,4,11,4,1.2]
+   [0,-1,3,64,1.6],
+   [-8,5,8,5,1.3]
   ],
   beasts:[
-   {kind:'horse',x:14,z:-6,n:2},
-   {kind:'dog',x:-3,z:9,n:1}
+   {kind:'horse',x:10,z:11,n:2},
+   {kind:'dog',x:-2,z:11,n:1}
   ],
   people:[
    {
@@ -2223,28 +2251,33 @@ const clusters=[
   name:'West Callander Wharf',x:20690,z:7890,yaw:3.93,r:38,
   text:'Fresh white clapboard and varnished cedar railing where a timber baron moors his private steam yacht, looking east across the water toward Callander Bay.',
   buildings:[
-   {id:'lodge',type:'house',x:0,z:-8,a:0,name:'Bramwell Summer Lodge',paint:0xd2c9b4,seed:57,open:true},
-   {id:'slip',type:'boathouse',x:14,z:6,a:-.3,name:'Yacht Slip',paint:0x4b5c69,seed:58,open:false},
-   {id:'kitchen',type:'cookhouse',x:-14,z:4,a:.35,paint:0x765c45,seed:59,open:false}
+   {id:'lodge',type:'house',x:0,z:-2,a:0,name:'Bramwell Summer Lodge',paint:0xd2c9b4,seed:57,open:true},
+   {id:'slip',type:'boathouse',x:10,z:6,a:-.35,name:'Yacht Slip',paint:0x4b5c69,seed:58,open:false},
+   {id:'kitchen',type:'cookhouse',x:-10,z:5,a:.4,paint:0x765c45,seed:59,open:false}
   ],
   props:[
    {id:'jetty',type:'jetty',x:0,z:24,a:0,to:[0,56]},
-   {type:'canoe',x:10,z:18,a:.3},
+   {type:'canoe',x:9,z:18,a:.3},
    {type:'rowboat',x:-9,z:19,a:-.4},
-   {type:'bench',x:-5,z:4,a:.2},
-   {type:'bench',x:5,z:4,a:-.2},
-   {type:'table',x:0,z:1,a:0},
-   {type:'flag',x:-8,z:14,a:0},
+   {type:'bench',x:-4,z:6,a:.25},
+   {type:'bench',x:4,z:6,a:-.25},
+   {type:'table',x:0,z:4,a:0},
+   {type:'garden',x:-6,z:11,a:.1},
+   {type:'barrels',x:6,z:11,a:-.2},
+   {type:'crates',x:7,z:2,a:.15},
+   {type:'flag',x:-5,z:15,a:0},
+   {type:'lantern',x:-3,z:13,a:0},
+   {type:'lantern',x:3,z:13,a:0},
    {type:'lantern',x:2,z:22,a:0},
-   {type:'lantern',x:-2,z:-3,a:0},
-   {type:'woodpile',x:-16,z:-4,a:.2}
+   {type:'lantern',x:-2,z:1,a:0},
+   {type:'woodpile',x:-12,z:-1,a:.2}
   ],
   paths:[
-   [0,-8,0,24,1.8],
-   [-13,4,13,6,1.3]
+   [0,-2,0,24,1.8],
+   [-10,5,10,6,1.4]
   ],
   beasts:[
-   {kind:'dog',x:3,z:-2,n:1}
+   {kind:'dog',x:2,z:7,n:1}
   ],
   people:[
    {
@@ -2388,8 +2421,14 @@ const clusters=[
    {type:'crates',x:12,z:2,a:.1},
    {type:'woodpile',x:-12,z:-1,a:.3},
    {type:'sledge',x:0,z:6,a:.2},
+   {type:'stones',x:-5,z:6,a:.3},
+   {type:'stones',x:6,z:8,a:-.4},
+   {type:'barrels',x:5,z:2,a:.2},
+   {type:'barrels',x:-5,z:2,a:-.2},
+   {type:'cart',x:-3,z:11,a:.25},
    {type:'lantern',x:-2,z:8,a:0},
-   {type:'sign',x:4,z:14,a:0}
+   {type:'lantern',x:3,z:9,a:0},
+   {type:'sign',x:4,z:11,a:-.25}
   ],
   paths:[
    [0,-6,0,22,1.6],
@@ -4041,13 +4080,15 @@ const stops=[
   name:'Lost Transit Case',x:13000,z:-16525,yaw:2.59,r:15,
   text:'A leather-strapped mahogany instrument crate wedged bone-dry beneath a mossy boulder ledge overlooking the tamarack bog.',
   props:[
-   {type:'crates',x:0,z:0,a:.15},
-   {type:'telescope',x:2,z:1,a:-.4},
-   {type:'stones',x:-2,z:-2,a:.2}
+   {type:'crates',x:0,z:2,a:.15},
+   {type:'telescope',x:2,z:3,a:-.4},
+   {type:'stones',x:-2,z:0,a:.2},
+   {type:'flag',x:-2,z:3,a:0},
+   {type:'lantern',x:1,z:4,a:0}
   ],
-  paths:[[0,-4,0,6,1.1]],
+  paths:[[0,-3,0,8,1.6]],
   finds:[
-   {id:'survey-cache',x:0,z:1,label:'Unbuckle the mahogany transit case',text:'Inside the velvet-lined case rest fine steel tools, a billet of nickel-steel, two brass survey pins, and a crisp Crown bounty voucher worth twenty-eight silver coins.',give:{gold:28,tools:1,nsteel:1,peg:2}}
+   {id:'survey-cache',x:0,z:2,label:'Unbuckle the mahogany transit case',text:'Inside the velvet-lined case rest fine steel tools, a billet of nickel-steel, two brass survey pins, and a crisp Crown bounty voucher worth twenty-eight silver coins.',give:{gold:28,tools:1,nsteel:1,peg:2}}
   ]
  },
  {
@@ -4363,13 +4404,16 @@ const stops=[
   name:'Cedar Bee-Yard',x:11790,z:-15395,yaw:-0.25,r:15,
   text:'Three weathered whitewashed beehives set in a sunny raspberry clearing where wild clover blooms knee-high beside an old cedar windbreak.',
   props:[
-   {type:'beehives',x:0,z:0,a:0},
-   {type:'fence',x:-3,z:-2,a:.2},
-   {type:'bench',x:3,z:2,a:-.3}
+   {type:'beehives',x:0,z:2,a:0},
+   {type:'beehives',x:-2,z:1,a:.15},
+   {type:'fence',x:0,z:-2,a:.05},
+   {type:'bench',x:3,z:1,a:-.4},
+   {type:'barrels',x:2,z:3,a:.2},
+   {type:'lantern',x:-1,z:4,a:0}
   ],
-  paths:[[0,-4,0,6,1.1]],
+  paths:[[0,-3,0,8,1.6]],
   finds:[
-   {id:'apiary-wax',x:0,z:1,label:'Lift the spare honey super',text:'Inside the clean top super sit three jars of golden clover honey-sugar and a tin of beeswax healing salve.',give:{sugar:3,salve:1}}
+   {id:'apiary-wax',x:0,z:2,label:'Lift the spare honey super',text:'Inside the clean top super sit three jars of golden clover honey-sugar and a tin of beeswax healing salve.',give:{sugar:3,salve:1}}
   ]
  },
  {
