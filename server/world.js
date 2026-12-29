@@ -165,6 +165,11 @@ export class World{
   if(a.type==='waypoint')return waypointAction(this,p,a)
   if(a.type==='clan')return clanAction(this,p,a)
   if(a.type==='season')return seasonAction(this,p,a)
+  if(a.type==='prefs'){
+   if(typeof a.autoRefill==='boolean'){p.autoRefill=a.autoRefill;if(!p.autoRefill){p.refillBuy=false;if(p.ship&&!p.mate)p.ship.refill=false}}
+   if(typeof a.refillBuy==='boolean'){p.refillBuy=a.refillBuy;if(p.refillBuy)p.autoRefill=true;if(p.ship&&!p.mate)p.ship.refill=p.refillBuy}
+   return
+  }
   // The people with names are wherever the hour and the weather have sent them.
   const near=p.travel&&townAt(this.atlas,p.travel.x,p.travel.z);if(near)attend(near,w.time,waiting(p)&&near.port.id==='west'?'market':'')
   if(a.type==='cards')return cardAction(this,p,a)

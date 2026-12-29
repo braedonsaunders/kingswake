@@ -539,6 +539,7 @@ function options(){
  modal('Settings',`<div class="two settings-grid"><div><h3>Picture</h3><label class="pick"><span>Graphics</span><select id="quality"><option value="high">High</option><option value="balanced">Balanced</option><option value="low">Performance</option></select></label>
  <div class="hint" id="quality-hint"></div><label class="pick"><span>Resolution</span><select id="resolution"><option value="auto">Automatic</option><option value="full">Full, no upscaling</option><option value="75">75%</option><option value="50">50%</option></select></label>
  <div class="hint" id="resolution-hint"></div><label class="pick"><span>Text and buttons</span><select id="uiSize"><option value="80">Smaller</option><option value="100">Normal</option><option value="120">Larger</option><option value="145">Largest</option></select></label>${bar(['fov','Field of view',55,95])+bar(['crowd','People in the towns',0,100])+tick('hudFull','Always show gear, stores and keys')+tick('blood','Blood')+btn(fullLabel(),'fullscreen')}
+ <h3>Coming alongside</h3><label class="tick"><span>Refill supplies from hold and stores on docking</span><input type="checkbox" id="autoRefill" ${(g.p?g.p.autoRefill!==false:settings.autoRefill!==false)?'checked':''}></label><label class="tick"><span>Spend crowns to buy missing supplies and shot on docking</span><input type="checkbox" id="refillBuy" ${(g.p?!!(g.p.refillBuy??g.p.ship?.refill):!!settings.refillBuy)?'checked':''}></label>
  <h3>For looking round</h3>${tick('flying','Flying and god mode')}
  <div id="preview-month" ${settings.flying?'':'hidden'}><label class="pick"><span>Preview month</span><select id="preview"><option value="0">Lake time</option>${months.map((name,i)=>`<option value="${i+1}">${name}</option>`).join('')}</select></label>
  <div class="hint">${view?'Only you see this month, in the air and on the ground. You can walk on its ice. The date of the lake stays the same for everybody.':'You can choose a month once you are on the lake.'}</div></div>
@@ -559,6 +560,13 @@ function options(){
  hint();drawn()
  $('dialog').querySelectorAll('input,select').forEach(el=>el.oninput=()=>{
   if(el.id==='preview')return send('season',{op:'preview',month:+el.value})
+  if(el.id==='autoRefill'||el.id==='refillBuy'){
+   const v=el.checked
+   if(el.id==='autoRefill'){settings.autoRefill=v;if(!v){settings.refillBuy=false;$('refillBuy').checked=false}}
+   else{settings.refillBuy=v;if(v){settings.autoRefill=true;$('autoRefill').checked=true}}
+   save();if(view)send('prefs',{autoRefill:settings.autoRefill!==false,refillBuy:!!settings.refillBuy})
+   return
+  }
   settings[el.id]=el.type==='checkbox'?el.checked:el.type==='range'?+el.value:el.value
   if($('val'+el.id))$('val'+el.id).value=el.value
   if(el.id==='volume')settings.mute=false

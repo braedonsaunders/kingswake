@@ -1,7 +1,9 @@
 import {strikeBattery,train} from './harbourBattery.js'
 import {silent} from '../shared/harbourBattery.js'
 import {holdAt,manages} from '../shared/stores.js'
-import {store} from './goods.js'
+import {store,hold as cargoHold,pack,move} from './goods.js'
+import {guns} from '../shared/arms.js'
+import {alongsideKeys,alongsideTargets,alongsidePrice,maxAffordSupply,alongsideLine} from '../shared/alongside.js'
 import {spare} from '../shared/routes.js'
 import {merchant} from '../shared/afloat.js'
 import {boatById,whereAt,craft,day as seaDay} from '../shared/traffic.js'
@@ -24,7 +26,7 @@ import {swept} from '../shared/ram.js'
 import {abandon,seaShot,tickWrecks,trafficNear,damageBoat} from './marine.js'
 import {unsold,osricLine} from '../shared/firstLight.js'
 import {release,takeStation,stations,pace} from './stations.js'
-import {holdLimit,shipLoad} from '../shared/goods.js'
+import {holdLimit,shipLoad,fits,burden} from '../shared/goods.js'
 import {give as credit,pay as debit,reward as award,exchange,captain,prize as splitPrize} from './goods.js'
 import {emptyGoods} from './goods.js'
 import {crowns} from '../shared/purse.js'
@@ -204,9 +206,13 @@ function berth(world,s,port){
   s.bill=null
  }
  const owner=captain(world,s);credit(owner,{gold:reward})
- const shot=s.refill&&buyShot(world,owner,s,'all')
- if(receipt)return receipt+(shot?.cost?' · Lockers filled for '+crowns(shot.cost):'')
- msg(world,s,(port.own?'Home  ·  ':fresh?'New port  ·  ':'Moored  ·  ')+port.name+(reward?'  ·  +'+crowns(reward):'  ·  Ship restored')+(shot?.cost?'  ·  Lockers filled for '+crowns(shot.cost):''),reward?'coin':'haul')
+ const restock=restockAlongside(world,owner,s,port)
+ if(receipt){
+  if(restock)world.msg(restock.text,restock.cost?'coin':'cargo',owner.id)
+  return receipt
+ }
+ msg(world,s,(port.own?'Home  ·  ':fresh?'New port  ·  ':'Moored  ·  ')+port.name+(reward?'  ·  +'+crowns(reward):'  ·  Ship restored'),reward?'coin':'haul')
+ if(restock)world.msg(restock.text,restock.cost?'coin':'cargo',owner.id)
 }
 function rescue(world,s,lost){
  const port=portOf(world,s.port)||closePort(world,s)
@@ -256,7 +262,10 @@ function yard(world,p,a){
   if(!cost)return fail('Not enough crowns')
   msg(world,s,text+'  ·  −'+crowns(cost),'cargo')
  }else if(a.op==='refill'){
-  s.refill=!s.refill
+  s.refill=!s.refill;p.refillBuy=s.refill;if(s.refill)p.autoRefill=true
+ }else if(a.op==='autoRefill'){
+  p.autoRefill=p.autoRefill===false
+  if(!p.autoRefill){p.refillBuy=false;s.refill=false}
  }else if(a.op==='charter'&&port&&!s.bill&&port.id!==s.port){
   const h=specs(s)
   if(shipLoad(s))return fail('Unload your goods before taking a freight charter.')
@@ -378,6 +387,41 @@ function stow(s,add){
  const got=special.map(k=>[k,Math.min(missing(s,k),add[k]||0)]).filter(([,n])=>n>0)
  for(const [k,n] of got)s.mag[k]=(s.mag[k]||0)+n
  return got.map(([k,n])=>'+'+n+' '+ammo[k].name.toLowerCase()).join(', ')
+}
+// Coming alongside: top up food, lamp oil, powder and shot from own hold/stores,
+// and only buy missing supplies or cannon shot when spending is explicitly allowed.
+export function restockAlongside(world,owner,s,port){
+ if(!owner?.goods||owner.autoRefill===false)return null
+ const buyOn=!!(owner.refillBuy??s.refill)
+ const taken={},bought={}
+ let fromHold=false,fromStores=false,cost=0
+ const shipHold=s.goods&&cargoHold(s)
+ const h=port?.own&&world.w.province?.holds?.find(x=>x.id===port.hold)
+ const homeStore=h&&manages(h,owner)&&world.w.province.hearths?.[h.id]?store(world.w,h):null
+ const ownerPack=pack(owner)
+ const hasGun=Object.keys(guns).some(k=>owner.gear?.[k])
+ for(const k of alongsideKeys){
+  let need=Math.max(0,alongsideTargets[k]-(owner.goods[k]||0))
+  need=Math.min(need,fits(owner,k,burden(owner).free))
+  if(need>0&&shipHold){
+   const n=Math.min(need,shipHold.goods[k]||0)
+   if(n>0&&move(shipHold,ownerPack,{[k]:n})){taken[k]=(taken[k]||0)+n;need-=n;fromHold=true}
+  }
+  if(need>0&&homeStore){
+   const avail=Math.max(0,(homeStore.goods[k]||0)-(homeStore.kept?.[k]||0))
+   const n=Math.min(need,avail)
+   if(n>0&&move(homeStore,ownerPack,{[k]:n})){taken[k]=(taken[k]||0)+n;need-=n;fromStores=true}
+  }
+  if(need>0&&buyOn&&!port?.own&&(k==='food'||k==='oil'||hasGun)){
+   const n=maxAffordSupply(k,Math.min(need,fits(owner,k,burden(owner).free)),owner.gold||0)
+   const price=alongsidePrice(k,n)
+   if(n>0&&price>0&&exchange(owner,{gold:price},{[k]:n})){bought[k]=(bought[k]||0)+n;cost+=price}
+  }
+ }
+ const shot=buyOn&&buyShot(world,owner,s,'all')
+ if(shot?.cost)cost+=shot.cost
+ const text=alongsideLine({taken,bought,shotText:shot?.text||'',cost,fromHold,fromStores})
+ return text?{text,cost,taken,bought,shot}:null
 }
 // One lot of a kind, or everything there is room and money for.
 function buyShot(world,p,s,kind){

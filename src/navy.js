@@ -94,7 +94,7 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
    lock=tiedToPort(g.w,g.p)
    if(lock)departure=s.port
    offered=friends().map(q=>q.id+q.ship).join()
-   html=g.p.mate?guestUI(s,g.players.find(p=>p.id===g.p.mate),port(s.port)):yardUI({friends:friends(),s,d:draft,tab,port:departure,ports:havens(),chart,stock:carried(g.p),pins,lock,ws:g.w.workshop})
+   html=g.p.mate?guestUI(s,g.players.find(p=>p.id===g.p.mate),port(s.port)):yardUI({friends:friends(),s,d:draft,tab,port:departure,ports:havens(),chart,stock:carried(g.p),pins,lock,ws:g.w.workshop,autoRefill:g.p.autoRefill!==false,refillBuy:!!(g.p.refillBuy??s.refill)})
   }else if(page==='map')html=chartUI(s,aimed(),goal(),sites().length,g.book.tally)
   else if(page==='guide')html=guide(s,confirm)
   else if(page==='orders')html=wheelUI(s,!mine())
@@ -175,6 +175,7 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
    case 'exchange':act('exchange');return
    case 'shot':act('shot',{kind:k});sound('cargo');return
    case 'refill':act('refill');return
+   case 'autoRefill':act('autoRefill');return
    case 'charter':
     if(changed(s,draft))return note('Fit your changes or discard them before loading')
     departure=s.port;act('charter',{port:k});return

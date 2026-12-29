@@ -54,7 +54,7 @@ function options(slot,table,s,d){
 // Everything the yard can build, by what it is for.
 const fleet=(s,d)=>Object.entries(kinds).map(([k,name])=>'<h4>'+name+'</h4>'+options('hull',Object.fromEntries(Object.entries(hulls).filter(([,h])=>h.kind===k).sort((a,b)=>a[1].cost-b[1].cost)),s,d)).join('')
 // What is in the lockers, what fits, and what it costs to fill them.
-function lockers(s,stock){
+function lockers(s,stock,autoRefill=true,refillBuy=!!s.refill){
  const all=refillCost(s)
  return '<h4 id="nv-part-shot">Shot lockers</h4><p>Round shot never runs out. The rest is counted in broadsides.</p>'+
  special.map(k=>{
@@ -62,7 +62,8 @@ function lockers(s,stock){
   return button('shot/'+k,'<span class="nv-row"><b>'+icon(k)+ammo[k].name+'</b><small>'+have+' of '+room+'</small></span><span class="nv-summary">'+ammo[k].sold+'</span><span class="nv-row">'+gauge(have,room)+(n?'<small>+'+n+'</small>'+coin(price):'<small>Full</small>')+'</span>','nv-part nv-shot',!n||stock.gold<price)
  }).join('')+
  button('shot/all',all?'Fill every locker &nbsp; '+coin(all):'Every locker is full','nv-out',!all||stock.gold<1)+
- button('refill',(s.refill?'◆':'◇')+' Fill them for me whenever I put in','nv-link')
+ button('autoRefill',(autoRefill?'◆':'◇')+' Refill supplies from hold and stores on docking','nv-link')+
+ button('refill',(refillBuy?'◆':'◇')+' Spend crowns to buy missing supplies and shot on docking','nv-link')
 }
 function colors(d,s){
  const mine=([k])=>!spoils(k)||s?.owned.includes(k)
@@ -95,9 +96,9 @@ export function launch(s,d,port,ports,lock,gold,ws){
  button('depart',(edit?bill?'Buy &amp; board &nbsp; '+coin(bill):'Fit &amp; board':'Go aboard')+' &nbsp; ›','nv-gold',edit&&(bill==null||bill>gold||!!buildLock(ws,s,d)))
 }
 const metrics=h=>[['Hull',h.hp,620],['Speed',Math.round(h.speed*1.944)+' kn',50],['Helm',h.turn.toFixed(0)+'°/s',52],['Broadside',h.guns*h.shot.dmg,250],['Hands',h.hands,38],['Cargo',h.cargo,44],['Repair kits',h.kits,3]]
-export function yardUI({s,d,tab,port,chart,ports=chart.ports,stock,pins,lock,ws,friends=[]}){
+export function yardUI({s,d,tab,port,chart,ports=chart.ports,stock,pins,lock,ws,friends=[],autoRefill=true,refillBuy=!!s.refill}){
  const h=specs(d)
- const list=(tab==='gun'?lockers(s,stock):'')+(tab==='hull'?fleet(s,d):tab==='paint'?colors(d,s):tab==='contract'?freight(s,chart,ports):
+ const list=(tab==='gun'?lockers(s,stock,autoRefill,refillBuy):'')+(tab==='hull'?fleet(s,d):tab==='paint'?colors(d,s):tab==='contract'?freight(s,chart,ports):
  ({rig:['rig','cloth'],gun:['battery','deck','stern'],deck:['frame','hold']}[tab]).map(slot=>options(slot,fittings[slot],s,d)).join(''))
  const stats=metrics(h),old=metrics(specs(s))
  const at=ports.find(p=>p.id===port)||ports[0]
