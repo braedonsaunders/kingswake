@@ -6,6 +6,7 @@ import {roleOf,betterment,gains,finer} from '../shared/works.js'
 import {matterById,fill,asks,gifts,feelings,tableOf,meals,fuelOf,edgeOf,hone,keepOf,roomFor,storesOf,party,invite,dietOf,dayOf} from '../shared/townLife.js'
 import {plans,goods,distance} from '../shared/rules.js'
 import {placeById} from '../shared/gazetteer.js'
+import {cargoNames} from '../shared/goods.js'
 import {wares} from '../shared/market.js'
 import {ownId} from '../shared/harbours.js'
 import {icon} from './icons.js'
@@ -100,9 +101,9 @@ export function makeTownBook({g,send,slots,called,jobName,arrivals,trade,seek}){
   const n=storesOf(g.w.province,h),fuel=fuelOf(t.done,d.folk),was=d.stood||{},sell=t.count('market')
   const names=new Set([...h.with,...g.players.filter(p=>p.id!==g.p.id).map(p=>p.name)])
   const share=h.owner!==g.p.id?'':`<section><h3>Share this town</h3><p>Shared players can build and take goods from the store.</p>${[...names].map(name=>h.with.includes(name)?b_('unshare/'+safe(name),'Stop sharing with '+safe(name)):b_('share/'+safe(name),'Share with '+safe(name))).join('')||'Other players appear here when they join.'}</section>`
-  return `${share}<div class="hb-stock">${Object.entries(h.stock).filter(([k,v])=>goods[k]||v>0&&wares[k]).map(([k,v])=>{
+  return `${share}<div class="hb-stock">${Object.entries(h.stock).filter(([k,v])=>goods[k]||v>0&&(wares[k]||cargoNames[k])).map(([k,v])=>{
    const room=roomFor(k,n),full=v>=room-.5,change=was[k]===undefined?0:floor(v-was[k])
-   return `<div class="${full?'full':''}">${icon(k)}<strong>${goods[k]||wares[k].name}</strong><b>${floor(v)}${Number.isFinite(room)?'<small> / '+round(room)+'</small>':''}</b>${Number.isFinite(room)?`<i style="--f:${min(100,v/room*100)}%"></i>`:'<i class="none"></i>'}<span>${change?(change>0?'+':'−')+Math.abs(change)+' since dawn':'The same as at dawn'}${full?' · <u>No room for more</u>':''}</span>${Object.hasOwn(wares,k)?`<div class="hb-keep"><small>Keep at least</small>${b_('keep/'+k+'/-10','−','round')}<b>${keepOf(d,k)}</b>${b_('keep/'+k+'/10','+','round')}</div>`:''}</div>`}).join('')}</div>
+   return `<div class="${full?'full':''}">${icon(k)}<strong>${goods[k]||wares[k]?.name||cargoNames[k]}</strong><b>${floor(v)}${Number.isFinite(room)?'<small> / '+round(room)+'</small>':''}</b>${Number.isFinite(room)?`<i style="--f:${min(100,v/room*100)}%"></i>`:'<i class="none"></i>'}<span>${change?(change>0?'+':'−')+Math.abs(change)+' since dawn':'The same as at dawn'}${full?' · <u>No room for more</u>':''}</span>${Object.hasOwn(wares,k)?`<div class="hb-keep"><small>Keep at least</small>${b_('keep/'+k+'/-10','−','round')}<b>${keepOf(d,k)}</b>${b_('keep/'+k+'/10','+','round')}</div>`:''}</div>`}).join('')}</div>
    <div class="hb-two"><section><h3>What the fires take</h3>${fuel.map(f=>`<div class="hb-goal"><span>${f.name}</span><b>${f.n} a day</b></div>`).join('')||'<p>Nothing is burning.</p>'}</section>
    <section><h3>Room</h3><p>${n?'Every storeyard makes room for more. Doing one up makes room for half as much again.':'A heap by the fire does not hold much. Build a storeyard.'}</p><p>${sell?'Traders call at the stall and take what is above the line.':'With a market stall and somebody in it, passing boats buy what is above the line.'}</p></section></div>`
  }

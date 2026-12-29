@@ -703,8 +703,15 @@ export function tickHolds(world){
    const list=[];for(const k in d.wear){const n=wornBy(d.wear[k]);if(n!==(c.told[k]||0)){c.told[k]=n;list.push(+k,n)}}
    if(list.length)world.emit({type:'hold',op:'worn',id:h.id,list})
   }
-  if(c.dirty.size){world.emit({type:'hold',op:'folk',id:h.id,list:[...c.dirty]});c.dirty.clear()}
+  sendFolk(world,c)
  }
+}
+// In solo play an open town book pauses the clock. Show staffing changes
+// (including both sides of a swap) without waiting for the next tick.
+function sendFolk(world,c){
+ if(!c.dirty.size)return
+ world.emit({type:'hold',op:'folk',id:c.h.id,list:[...c.dirty]})
+ c.dirty.clear()
 }
 // A ship of ours has come in. Whoever has a moment goes down to the pier to say so.
 function greet(world,c){
@@ -767,13 +774,14 @@ export function holdAction(world,p,a){
  if(a.op==='tag')return tagAction(world,p,a,c)
  if(a.op==='shoo')return shoo(world,p,c,!!a.hit)
  if(a.op==='raid')return raidAction(world,p,c,a)
- if(lifeAction(world,p,a,c))return
+ if(lifeAction(world,p,a,c)){sendFolk(world,c);return}
  if(!q)return
  if(a.op==='assign'){
   const b=a.to?c.near().find(b=>b.id===a.to&&b.done&&roleOf(b)?.jobs):null;if(a.to&&!b)return
   if(!enlist(world,p,c,q,b))return
   if(b){const has=d.folk.filter(o=>o.j===b.id&&o!==q);if(has.length>=roleOf(b).jobs){has[0].j=q.militia&&!has[0].militia&&c.near().some(u=>u.id===q.j&&u.kind==='shoreGun')?0:q.j;c.dirty.add(has[0])}}
   q.j=b?.id||0;q.own=b?0:1;c.dirty.add(q)
+  sendFolk(world,c)
   // They finish what they are carrying and then go.
   world.emit({type:'hold',op:'given',id:h.id,q:q.id,only:p.id,job:b?roleOf(b).job:''});return
  }

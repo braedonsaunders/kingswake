@@ -35,3 +35,28 @@ test('a paid militia member walks to the gun, fires at an enemy and respects the
  for(let i=0;i<12;i++)tickNavy(world)
  assert.equal(w.fleet.shots.length,0)
 })
+
+test('the town book gets both sides of a job change while the clock is paused',()=>{
+ const world=new World(),p=world.add('book','Hart')
+ const {h,d,order,yard}=industryTown(world,p),gun=yard('shoreGun')
+ run(world,2)
+ world.still.add(p.id)
+ const jobs=new Map()
+ world.emit=m=>{
+  if(m.type==='hold'&&m.op==='folk'&&m.id===h.id)
+   for(const q of m.list)jobs.set(q.id,q.j)
+ }
+ order('staff',{to:gun.id,n:1})
+ const gunner=d.folk.find(q=>q.j===gun.id)
+ assert.equal(jobs.get(gunner.id),gun.id)
+ order('staff',{to:gun.id,n:-1})
+ assert.equal(jobs.get(gunner.id),0)
+ const shed=yard('smokeShed'),a=d.folk[0],b=d.folk[1]
+ order('assign',{id:a.id,to:shed.id})
+ assert.equal(jobs.get(a.id),shed.id)
+ const prior=b.j
+ jobs.clear()
+ order('assign',{id:b.id,to:shed.id})
+ assert.equal(jobs.get(b.id),shed.id)
+ assert.equal(jobs.get(a.id),prior)
+})
