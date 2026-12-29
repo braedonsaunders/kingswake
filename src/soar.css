@@ -5,6 +5,7 @@
 #soar .at b{display:block;font:500 25px/1.15 Fraunces,"Cormorant Garamond",Georgia,serif;letter-spacing:.01em;color:#ffe2a8}
 #soar .at i{font-style:normal;opacity:.82;margin-right:14px}
 #soar .keys{position:absolute;left:50%;bottom:3.2%;transform:translateX(-50%);display:flex;flex-wrap:wrap;justify-content:center;gap:6px 18px;font-size:14px;padding:9px 18px;background:linear-gradient(90deg,#0000,#04101499 12%,#04101499 88%,#0000)}
+#soar .keys[hidden]{display:none}
 #soar .keys kbd{margin-right:5px}
 body.clean-view #soar :is(.at,.keys),#soar.busy :is(.at,.keys){display:none}
 body.soaring :is(#hud,#reticle){display:none!important}

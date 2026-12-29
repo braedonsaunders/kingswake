@@ -5,6 +5,7 @@ import {flightMark} from './waypoint.js'
 import './soar.css'
 import {Vector3} from 'three'
 import {pad,cap} from './pad.js'
+import {hints} from './controlHints.js'
 import {places} from '../shared/gazetteer.js'
 import {sites} from '../shared/sites.js'
 import {townAt} from '../shared/lakeside.js'
@@ -176,9 +177,9 @@ const godly=document.createElement('div');godly.id='god-mode';godly.textContent=
   const here=port?.port.name||places.filter(q=>hypot(q.x-body.x,q.z-body.z)<q.r).sort((a,b)=>a.r-b.r)[0]?.name||'Near '+near.name
   const html=`<b>${here}</b><i>${ll.lat.toFixed(4)}° N &nbsp; ${(-ll.lon).toFixed(4)}° W</i><br><i>${above<950?round(above)+' m':(above/1000).toFixed(2)+' km'} up</i><i>${v0<1?'still':v0<300?round(v0*3.6)+' km/h':(v0/1000).toFixed(1)+' km/s'}</i><i>speed ×${quick<1?quick.toFixed(2):quick.toFixed(1)}</i>${g.p.god?'<i>God mode</i>':''}`
   if(at.kw!==html)at.innerHTML=at.kw=html
-  const line=(pad.on?[['LS','Fly'],['RS','Look'],['RT LT','Up, down'],['LB RB','Slower, faster'],['View','Inventory'],['Left','Chart'],['B','Set down here'],['Menu','More']]:[['W A S D','Fly where you look'],['Space C','Up, down'],['Shift','Fast'],['Wheel','Speed'],['M','Chart, go anywhere'],['L','Names'],['Enter','Set down here'],['F4','Back to where I was'],['F2','Hide all this']])
-   .map(([k,t])=>'<span>'+(pad.on?k.split(' ').map(cap).join(''):k.length>7||!k.includes(' ')?'<kbd>'+k+'</kbd>':k.split(' ').map(k=>'<kbd>'+k+'</kbd>').join(''))+' '+t+'</span>').join('')
-  if(keys.kw!==line)keys.innerHTML=keys.kw=line
+  const rows=pad.on?[['RT LT','Up, down'],['B','Set down here']]:[['Space C','Up, down'],['Enter','Set down here']]
+  const line=hints(g,'fly/'+pad.on,rows).map(([k,t])=>'<span>'+(pad.on?k.split(' ').map(cap).join(''):k.split(' ').map(k=>'<kbd>'+k+'</kbd>').join(''))+' '+t+'</span>').join('')
+  if(keys.kw!==line){keys.innerHTML=keys.kw=line;keys.hidden=!line}
  }
  // The controller's half of it.
  function hands(dt,out,turn,quickly){

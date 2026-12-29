@@ -79,10 +79,10 @@ export function ridePanel(g){
   const steer=['A D','Steer','LS']
   const drive=['W',plane?'Power':car?'Accelerate':'Ride','RT']
   const rows=service?[['R',v.hp<100?'Repair':'Feed boiler',name('wheel')],drive]:
-   plane?pad.on?[steer,drive,['Space','Climb',name('jump')],['X','Descend',name('dodge')]]:[steer,['Space','Climb','LS']]:
+   plane?pad.on?(v.air?[['Space','Climb',name('jump')],['X','Descend',name('dodge')]]:[drive,['Space','Climb',name('jump')]]):[steer,['Space','Climb','LS']]:
    still?[drive,['E',horse?'Dismount':'Get off',name('interact')],['I',trunks[v.kind].name,name('book')]]:
-   horse?[['Alt','Walk','RT ½'],['E','Stop & dismount',name('interact')]]:[['S','Brake / reverse','LT'],['E','Stop & get off',name('interact')]]
-  put(help,hints(g,'ride/'+v.kind+'/'+pad.on+'/'+(service?'service':still?'park':'move'),rows).map(([k,t,b])=>key(k,b,t)).join(''))
+   horse?[['Alt',pad.on?'Walk (half)':'Walk','RT'],['E','Stop & dismount',name('interact')]]:[['S','Brake / reverse','LT'],['E','Stop & get off',name('interact')]]
+  put(help,hints(g,'ride/'+v.kind+'/'+pad.on+'/'+(service?'service':plane&&v.air?'air':still?'park':'move'),rows).map(([k,t,b])=>key(k,b,t)).join(''))
   help.hidden=!help.content
   const line=plane?(v.stall?'Stall · Lower the nose and add power':!v.hp?'Land and stop to repair':!v.air&&speed<17?'Lift off at 62 km/h':v.air&&v.vy<-2&&v.y<14?'Level the wings for landing':''):warning(chart,v)||(v.leaving?(horse?'Stopping to dismount':'Stopping to get off'):'')
   if(advice.textContent!==line)advice.textContent=line
