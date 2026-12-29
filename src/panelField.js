@@ -8,7 +8,7 @@ import * as T from 'three'
 // A bay that is being worked on steps out of it and is drawn by itself again.
 const size=160,near=140,rest=1500
 const hidden=new T.MeshBasicMaterial({colorWrite:false,depthWrite:false,depthTest:false,name:'Shadow of a house'})
-const solid=m=>m.isMesh&&!m.isInstancedMesh&&!m.isBatchedMesh&&!m.isSkinnedMesh&&!Array.isArray(m.material)&&!m.userData.burning&&m.geometry?.attributes.color?.itemSize===3&&m.geometry.attributes.uv&&!m.geometry.attributes.wind&&!m.geometry.attributes.warmth&&!m.geometry.attributes.snowCoord
+const solid=m=>m.isMesh&&!m.isInstancedMesh&&!m.isBatchedMesh&&!m.isSkinnedMesh&&!Array.isArray(m.material)&&!m.userData.burning&&m.geometry?.attributes.color?.itemSize===3&&m.geometry.attributes.uv
 export function panelField(scene){
  const cells=new Map(),home=new Map()
  let limit=Infinity
@@ -138,11 +138,12 @@ export function panelField(scene){
  function merge(list,c,bare){
   let verts=0,total=0
   for(const {m} of list){const g=m.geometry;verts+=g.attributes.position.count;total+=g.index?g.index.count:g.attributes.position.count}
-  const P=new Float32Array(verts*3),N=bare?null:new Int8Array(verts*4),U=bare?null:new Float32Array(verts*2),C=bare?null:new Uint16Array(verts*4),I=new Uint32Array(total)
+  const hasWind=!bare&&list.some(o=>o.m.geometry.attributes.wind),hasWarm=!bare&&list.some(o=>o.m.geometry.attributes.warmth),hasSnow=!bare&&list.some(o=>o.m.geometry.attributes.snowCoord)
+  const P=new Float32Array(verts*3),N=bare?null:new Int8Array(verts*4),U=bare?null:new Float32Array(verts*2),C=bare?null:new Uint16Array(verts*4),W=hasWind?new Float32Array(verts):null,H=hasWarm?new Float32Array(verts):null,S=hasSnow?new Float32Array(verts*2):null,I=new Uint32Array(total)
   const spans=new Map(),bands=[]
   let v=0,n=0
   for(const {m,band,id,closed} of list){
-   const g=m.geometry,{position:p,normal,uv,color}=g.attributes,e=(closed||m.matrixWorld).elements,count=p.count,x0=e[12]-c.x,z0=e[14]-c.z
+   const g=m.geometry,{position:p,normal,uv,color,wind,warmth,snowCoord:snow}=g.attributes,e=(closed||m.matrixWorld).elements,count=p.count,x0=e[12]-c.x,z0=e[14]-c.z
    for(let i=0;i<count;i++){
     const x=p.getX(i),y=p.getY(i),z=p.getZ(i),k=(v+i)*3
     P[k]=e[0]*x+e[4]*y+e[8]*z+x0;P[k+1]=e[1]*x+e[5]*y+e[9]*z+e[13];P[k+2]=e[2]*x+e[6]*y+e[10]*z+z0
@@ -152,6 +153,7 @@ export function panelField(scene){
     N[j]=nx*il;N[j+1]=ny*il;N[j+2]=nz*il
     U[(v+i)*2]=uv.getX(i);U[(v+i)*2+1]=uv.getY(i)
     C[j]=Math.min(65535,color.getX(i)*65535);C[j+1]=Math.min(65535,color.getY(i)*65535);C[j+2]=Math.min(65535,color.getZ(i)*65535);C[j+3]=65535
+    if(W&&wind)W[v+i]=wind.getX(i);if(H&&warmth)H[v+i]=warmth.getX(i);if(S&&snow){S[(v+i)*2]=snow.getX(i);S[(v+i)*2+1]=snow.getY(i)}
    }
    const start=n,ix=g.index
    if(ix)for(let i=0;i<ix.count;i++)I[n++]=v+ix.getX(i);else for(let i=0;i<count;i++)I[n++]=v+i
@@ -161,7 +163,7 @@ export function panelField(scene){
   }
   const geometry=new T.BufferGeometry()
   geometry.setAttribute('position',new T.BufferAttribute(P,3))
-  if(!bare){geometry.setAttribute('normal',new T.BufferAttribute(N,4,true));geometry.setAttribute('uv',new T.BufferAttribute(U,2));geometry.setAttribute('color',new T.BufferAttribute(C,4,true))}
+  if(!bare){geometry.setAttribute('normal',new T.BufferAttribute(N,4,true));geometry.setAttribute('uv',new T.BufferAttribute(U,2));geometry.setAttribute('color',new T.BufferAttribute(C,4,true));if(W)geometry.setAttribute('wind',new T.BufferAttribute(W,1));if(H)geometry.setAttribute('warmth',new T.BufferAttribute(H,1));if(S)geometry.setAttribute('snowCoord',new T.BufferAttribute(S,2))}
   geometry.setIndex(new T.BufferAttribute(I,1).setUsage(T.DynamicDrawUsage));geometry.computeBoundingSphere()
   return {geometry,index:I.slice(),spans,bands,total}
  }
