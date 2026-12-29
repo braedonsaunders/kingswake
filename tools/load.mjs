@@ -1,5 +1,8 @@
 // node tools/load.mjs [seconds per lake] [people] [save to copy]
-// node tools/load.mjs --cross   fly the full 88 km at 60 m/s
+// The ordinary matrix crosses 88 km in free flight. For a full floatplane
+// crossing at 60 m/s with extra fuel, use node tools/load.mjs --cross (~25 min).
+// LARGE=1 adds 2.6 MB of saved race records. Rates count compressed wire bytes.
+// KINGSWAKE_STRICT=1 node --test tests/load.test.js checks the Mac budgets.
 import {spawn} from 'node:child_process'
 import {once} from 'node:events'
 import {mkdtempSync,readFileSync,writeFileSync,rmSync} from 'node:fs'
