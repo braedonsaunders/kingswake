@@ -541,6 +541,11 @@ export async function crossing(g,view,api){
    if(v.damage[node.id])prompt+=' <span class="hint">'+v.damage[node.id]+' / '+hits+'</span>'
   }
   if(log)prompt=w.time-log.at<settleTime?'Stand clear':p.tool==='axe'?(log.hits?'Hold to split trunk':'Hold to remove branches'):'<span class="aside">Fallen trunk · '+reach(p,'axe')+'</span>'
+  // The tool is out and there is something for it, but a step too far off.
+  if(!node&&!log&&!boating&&(p.tool==='axe'||p.tool==='pick')){
+   const far=p.tool==='axe'&&aimLog(v,q,chart,1.9),beyond=far?null:aimGrove(chart.source,q,v.felled,1.3)
+   if(far||beyond&&(beyond.type==='tree')===(p.tool==='axe'))prompt='<span class="aside">'+(far?'Fallen trunk':called(beyond))+' &nbsp; · &nbsp; Step closer</span>'
+  }
   if(p.tool==='shovel')prompt='<kbd>R</kbd> '+strokes[g.stroke].name+' &nbsp; <kbd>[</kbd> '+(brushAt(g.stroke,g.width).r*2).toFixed(2)+' m <kbd>]</kbd> &nbsp; '+(pad.on?cap('RT')+' Dig &nbsp; '+cap('LT')+' Fill':'Left dig &nbsp; Right fill')
   const b=boating?null:underMallet(v.builds,q)
   if(b)prompt=(b.block?'Foundation':plans[b.kind].name)+' · '+b.count+'/'+b.total+(b.short?' · Needs '+b.short:' · Use mallet')
@@ -573,6 +578,8 @@ export async function crossing(g,view,api){
    }
   }
   g.ready=!!(danger||log||node||b)
+  const tree=node?.type==='tree',able=p.tool==='axe'?log||tree:p.tool==='pick'?node&&!tree:p.tool==='hammer'&&b
+  g.work=danger||!able?null:p.tool==='hammer'?{plan:b}:{node,log:p.tool==='axe'?log:null}
   document.getElementById('reticle').classList.toggle('focus',!danger&&!!(now?.focus||log||node))
   // On some islands the needle has opinions.
   let html='';const yaw=q.yaw+(g.isle?.heading()||0)

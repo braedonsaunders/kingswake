@@ -8,6 +8,7 @@ import {block,weathered,rockMaterial,studs,studStuff,seamTint} from './wildRocks
 import {seams,seamAt,richPocket} from '../shared/materials.js'
 import {treeStrikes,rockStrikes,settleTime} from '../shared/woods.js'
 import {streetRandom} from '../shared/streets.js'
+import {axeCuts,kerf} from './axeCut.js'
 
 const {sin,cos,min,max,abs,sqrt}=Math
 const Y=new T.Vector3(0,1,0)
@@ -68,6 +69,13 @@ export function pool(root,quality){
  return {group,begin,end}
 }
 
+// Who stands at a tree with an axe: the one who is nearest to it.
+function whose(g,n){
+ let best=null,d=9
+ for(const p of [g.walker,...(g.players||[]).map(p=>p.travel)])if(p){const k=(p.x-n.x)**2+(p.z-n.z)**2;if(k<d)best=p,d=k}
+ return best
+}
+
 function ringMap(){
  const r=streetRandom(851)
  const map=paint(256,256,c=>{
@@ -91,8 +99,7 @@ function ringMap(){
 
 // The falling tree rotates about the saw kerf. At impact the lower
 // sawlog remains where the server put it, aligned with the last stroke.
-function timber(group,models,chart){
- const wood=ringMap()
+function timber(group,models,chart,wood){
  const ends=group('Heartwood',new T.CircleGeometry(1,18).rotateX(-Math.PI/2),wood,512)
  const shell=new T.CylinderGeometry(.97,1.075,1,18,1,true)
  shell.setAttribute('color',new T.Float32BufferAttribute(new Float32Array(shell.attributes.position.count*3).fill(1),3))
@@ -111,10 +118,11 @@ function timber(group,models,chart){
   n.chipGround??=[]
   const r=streetRandom(n.form+537)
   for(let j=0;j<count;j++){
-   const a=tau*r(),dist=n.radius+.09+r()*.64
+   // Most of them fly back at whoever swings.
+   const a=n.cut==null?tau*r():Math.PI/2-n.cut+(r()-.5)*2.7,dist=n.radius+.09+r()*.64
    const t=min(1,(j<settled?99:age)*(1.15+.65*r()))
    const ground=n.chipGround[j]??=chart.height(n.x+dist*cos(a),n.z+dist*sin(a))
-   p.position.set(n.x+t*dist*cos(a),ground+.018+(n.y-ground+1.05)*(1-t)+1.87*t*(1-t),n.z+t*dist*sin(a))
+   p.position.set(n.x+t*dist*cos(a),ground+.018+(n.y-ground+kerf*n.s)*(1-t)+1.87*t*(1-t),n.z+t*dist*sin(a))
    p.rotation.set(.26*r(),a+2*t,.48*r())
    p.scale.set(.071+.098*r(),.014+.033*r(),.019+.027*r())
    p.updateMatrix()
@@ -125,11 +133,8 @@ function timber(group,models,chart){
   const {x,y,z,s,radius}=n
   const r=radius*1.025
   const material=n.form%4===1?birch:pine
-  const split=y+.74*s
+  const split=y+kerf*s
   if(hits){
-   const depth=hits/treeStrikes(n)
-   barrel(cut,x,y+1.05,z,r*1.09,.042+.19*depth)
-   barrel(cut,x,y+1.05,z,r*1.15,.026+.09*depth)
    const age=(g.clock-n.struck)*1.76
    chips(n,hits*3,age,(hits-1)*3)
    return age<1
@@ -233,7 +238,7 @@ export function nearTrees(root,chart,map,clock,quality,reach){
  // next before it is swapped for it, so none of these edges can be seen.
  const close=low?15:high?32:25,clearing=low?34:high?60:50,copse=low?11:high?20:16
  const models=treeModels(map,clock,group,reach,wide.group,{close,clearing}),young=saplings(map,clock,group,{out:copse,close:high?11:8})
- const showLog=timber(group,models,chart)
+ const rings=ringMap(),showLog=timber(group,models,chart,rings),cuts=axeCuts(root,models.sections,rings.map,quality!=='low')
  const stone=rockMaterial()
  const flakes=quarry(group,chart,stone)
  // Six stones, each as fine as it is near.
@@ -307,7 +312,7 @@ export function nearTrees(root,chart,map,clock,quality,reach){
   last=state;previous=stands.revision;cx=x;cz=z
   moving=false
   leaves.twigs.length=0
-  begin()
+  begin();cuts.begin()
   for(const tile of stands.cache.values()){
    if(!tile.nodes||abs(tile.x-x)>tile.span*.5+bank||abs(tile.z-z)>tile.span*.5+bank)continue
    for(const n of tile.nodes){
@@ -344,6 +349,7 @@ export function nearTrees(root,chart,map,clock,quality,reach){
     }
     if(distance<14**2&&(n.form%4===1||n.form%4===2))leaves.twigs.push(n)
     if(n.out===stamp||distance>(clearing+7)**2)continue
+    if(hits&&n.cut==null){const by=whose(g,n);n.cut=by?Math.atan2(by.x-n.x,by.z-n.z):n.angle}
     if(n.hits!==hits){n.struck=n.hits==null&&distance>7**2?-99:g.clock;n.hits=hits}
     if(hits&&showLog(n,null,hits,g,distance))moving=true
     pose(n)
@@ -352,13 +358,13 @@ export function nearTrees(root,chart,map,clock,quality,reach){
     const fine=distance<close*close,plain=models.levels[1][n.form]
     if(rear||fine){plain[0].shade(n.pose,n.prune);if(!naked(n))plain[1].shade(n.pose,n.prune);if(rear)continue}
     const [bole,crown]=fine?models.levels[0][n.form]:plain
-    bole(n.pose,n.tone,n.tone,n.tone,n.prune)
+    if(hits&&fine)cuts.show(n,hits);else bole(n.pose,n.tone,n.tone,n.tone,n.prune)
     const amber=n.amber??=sin(n.angle*4)
     foliage(crown,n,n.tone,amber)
    }
   }
   copsed(x,z,brush,ground)
-  end()
+  end();cuts.end()
   leaves.frame(g)
  }
  return {update,stone,copse}

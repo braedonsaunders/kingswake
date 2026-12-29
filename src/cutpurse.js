@@ -220,7 +220,7 @@ export function makeThieves(scene,chart,g,palette,{send=()=>{},modal=()=>{},resu
    if(e.r.state==='down'&&e.r.by===g.p.id&&d<3.6)return {who:e.who,kind:'down'}
   }
   const w=town?.boards;if(!w)return null
-  const d=hypot(w.x-q.x,w.z-q.z);if(d>2.7||abs(wrap(atan2(w.x-q.x,q.z-w.z)-q.yaw))>.55)return null
+  const d=hypot(w.x-q.x,w.z-q.z);if(d>3.7||abs(wrap(atan2(w.x-q.x,q.z-w.z)-q.yaw))>.55)return null
   return {who:held(g.w.province.thieves,town.port.id,g.w.time),kind:'boards',local:prisoner?.local}
  }
  const prompt=e=>e.local?e.local.name+'  ·  In the stocks':e.kind==='run'?'Grab hold of '+rogues[e.who].name:e.kind==='down'?rogues[e.who].name+'  ·  Decide':e.who?rogues[e.who].name+'  ·  In the stocks':'The stocks'

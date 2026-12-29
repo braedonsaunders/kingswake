@@ -1,3 +1,4 @@
+import {leanIn} from './strikePoint.js'
 import {seasonView,scenic} from './seasonView.js'
 import {eyes} from '../shared/posture.js'
 import {berthKey} from '../shared/flotilla.js'
@@ -306,6 +307,7 @@ export async function province(renderer,chart,g,api){
   if(g.odd?.busy)g.odd.pose(camera,q,dt)
   g.thief?.pose(camera,q)
   g.dogs?.lean(camera,dt)
+  leanIn(g,camera,q,dt)
   if(g.wounds?.on)g.wounds.pose(camera,floor)
   camera.fov=g.scope.lens(dt,g.options.fov)-7*(g.odd?.seat?.k||0)
   if(g.parley?.busy)g.parley.pose(camera,dt,q)

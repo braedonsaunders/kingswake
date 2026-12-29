@@ -232,13 +232,14 @@ export function nearbyGrove(chart,x,z,radius=6){
  return nodes
 }
 
-export function aimGrove(chart,p,felled={}){
+// As far as an axe or a pick comes with a lean behind it. more: how much further to look.
+export function aimGrove(chart,p,felled={},more=0){
  const c=Math.cos(p.yaw),s=Math.sin(p.yaw)
  let best=null,score=Infinity
  for(const n of nearbyGrove(chart,p.x,p.z,6)){
   if(felled[n.id]||Math.abs(n.y-p.y)>3)continue
   const dx=n.x-p.x,dz=n.z-p.z,forward=dx*s-dz*c,side=Math.abs(dx*c+dz*s)
-  if(forward<-.12||forward>3.65+n.radius||side>n.radius+.37+forward*.136)continue
+  if(forward<-.12||forward>(n.type==='rock'?2.1:2.4)+n.radius+more||side>n.radius+.37+forward*.136)continue
   const value=max(0,side-n.radius)*2.3+max(0,forward-n.radius)*.52
   if(value>=score)continue
   score=value;best=n

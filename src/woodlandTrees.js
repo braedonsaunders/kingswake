@@ -284,7 +284,7 @@ export function treeModels(map,clock,group,reach,further,{close=18,clearing=44}=
   const near=level===2,[needles,rough,pale]=near?finest:finer,[wood,sprays]=shape(form,level),label=treeNames[form]
   if(near){
    const material=form%4===1?birch:pine
-   sections.push({
+   sections.push({wood,material,
     base:group(label+' • stump',wood.userData.base,material,96,true),
     top:group(label+' • felled',wood.userData.top,material,12,true)
    })

@@ -730,6 +730,9 @@ export function makeHands() {
     scene.position.set(-(slip?.r||0)*.64*duck-.35*calm,-.65*duck-1.15*calm,-1.5*calm);
     scene.rotation.z=(slip?.r||0)*duck*.18;
     trace(grip,glow);
+    // Reaching out, more of the sleeve comes into sight.
+    support.scale.y=1+clamp((-left.position.z-7.6)*.13,0,.7);
+    arm.scale.y=isBow?1:1+clamp((-grip.position.z-7.6)*.13,0,.7);
     if(!isBow){
       pivot.copy(free?heels.open:wrist).applyQuaternion(grip.quaternion).add(grip.position);
       reach(arm,pivot,x+1.53,-3.28-6.2*lower,-2.89,free?null:grip.quaternion);

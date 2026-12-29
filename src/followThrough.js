@@ -1,5 +1,6 @@
-import {Vector3,Quaternion,Matrix4,MathUtils} from 'three'
-import {edgeOf,impactTime,swingTime} from '../shared/reach.js'
+import {Vector3,Quaternion,Matrix4} from 'three'
+import {edgeOf,swingTime} from '../shared/reach.js'
+import {landing,stretch} from './strikePoint.js'
 
 // Cache the working end in the grip's frame. Different blades share a hilt.
 // Nothing is rescaled during a blow. Both gloves turn with the implement.
@@ -22,24 +23,28 @@ function tip(model,variant){
  })
  return cache[variant]=point
 }
-const v=new Vector3(),to=new Vector3(),turn=new Quaternion(),identity=new Quaternion(),axis=new Vector3(),start=new Vector3()
-const {smoothstep}=MathUtils
+const v=new Vector3(),to=new Vector3(),turn=new Quaternion(),identity=new Quaternion(),axis=new Vector3(),start=new Vector3(),hands=new Vector3(3.1,-5.3,-6.2)
 export function followThrough(model,key,grip,left,game,s){
  const p=game.p,stab=key==='musket'&&p?.gear?.bayonet
  if(!p||game.toss||!edgeOf(key,p)||key==='hands'||key==='musket'&&!stab)return
  const heavy=!stab&&game.power,t=stab?game.w.time-p.thrustAt:s*swingTime(key,heavy)
- const at=impactTime(key,heavy),span=Math.min(.135,at*.77)
- if(!(t>at-span&&t<at+.19))return
- const f=smoothstep(t,at-span,at-.02)*(1-smoothstep(t,at+.064,at+.19))
+ const f=landing(key,heavy,t/swingTime(key,heavy))
+ if(!f)return
  v.copy(tip(model,key==='sword'&&p.gear?.steel?'steel':key)).applyQuaternion(model.group.quaternion).applyQuaternion(grip.quaternion)
  const length=v.length()
  if(!length)return
  start.copy(grip.position)
  // Lead slightly to the right so the edge is visible across the reticle.
- axis.set(-.115,.085,-1).normalize()
+ const far=10*edgeOf(key,p),mark=game.strike
+ if(mark){
+  // At work: from where the hands naturally are, onto the thing itself.
+  to.copy(mark).setLength(Math.min(mark.length(),far*stretch))
+  axis.copy(to).sub(hands).normalize()
+ }else axis.set(-.115,.085,-1).normalize()
  turn.setFromUnitVectors(v.normalize(),axis)
  turn.slerp(identity,1-f)
- to.set(.15,-.62,-10*edgeOf(key,p)).addScaledVector(axis,-length)
+ if(!mark)to.set(.15,-.62,-far)
+ to.addScaledVector(axis,-length)
  grip.position.lerp(to,f);grip.quaternion.premultiply(turn)
  if(left.visible){
   left.position.sub(start).applyQuaternion(turn).add(grip.position)

@@ -9,6 +9,7 @@ import {lend} from './easel.js'
 import {patience} from './late.js'
 import {zoom} from './zoom.js'
 import {graphics} from './gpu.js'
+import {inHand} from './strikePoint.js'
 import {pictureSize,strongChip} from './pictureSize.js'
 
 // The one canvas, and what is held in front of it.
@@ -40,7 +41,7 @@ export function viewport(game){
  addEventListener('resize',resize)
  resize()
  let hands,swimming,petting,eating,carrying
- const stage=holdStage()
+ const stage=holdStage(),aim=new T.Vector3()
  // What the player is holding this frame, ready to draw into the world's
  // own picture. It stands in front of the eye, turned with it.
  function hold(dt,eye,u){
@@ -65,6 +66,7 @@ export function viewport(game){
     petting.update(game,innerWidth/innerHeight)
    }else{
     own=hands
+    game.strike=inHand(aim,game,game.walker,eye,hands.camera)
     hands.update(dt,game.clock,game.halls?.free?'hands':game.p.tool,game.swing,game.pace,innerWidth/innerHeight,game)
    }
   }
