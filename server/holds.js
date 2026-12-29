@@ -674,6 +674,13 @@ export function granted(world,p,event){
 export const finishing=(world,b,p)=>dress(world,holdOf(world,b)&&open(world,holdOf(world,b)),b,p)
 
 // ---- The clock -------------------------------------------------------------
+export function prepareHolds(world){
+ for(const h of world.w.province.holds||[]){
+  const c=open(world,h)
+  c.near()
+  c.trees=nearbyGrove(world.atlas.source,h.x,h.z,reach-8).filter(n=>n.radius>.09)
+ }
+}
 export function tickHolds(world){
  const {w}=world,v=w.province,now=w.time;if(!v.holds?.length)return
  const second=floor(now)!==floor(now-.1),slow=second&&floor(now)%5===0

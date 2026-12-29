@@ -124,7 +124,7 @@ export async function load(n,seconds,{file,cross=false,large=false,roles=sets[n]
    }else{
     const busy=role==='build'||role==='camp'
     send({type:'expedition',op:'move',x:q.x+(busy?0:Math.sin(t)*2),z:q.z+(busy?0:Math.sin(t/2)*4),pitch:0,yaw:busy?0:t,tool:busy?p.tool:'hands'})
-    if(busy&&i%5===0)send({type:'expedition',op:'attack'})
+    if(busy&&i%5===0&&(role==='build'||checks.has('camp')))send({type:'expedition',op:'attack'})
    }
   }
   await Promise.all(players.map(async(p,i)=>{
