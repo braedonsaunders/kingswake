@@ -55,7 +55,7 @@ const records=[
  ["Cache Bay","bay",3,-7438,-12120,1500,"Traders hid their goods in the reeds here. Most of them came back for them."],
  ["Bev Island","isle",1,-7552,-10955,267],
  ["Ferris Point","cape",1,-6743,-10222,420],
- ["Sturgeon River","river",3,-4522,-7827,900,"Fish older than the crown come up this river in spring. The largest on record weighed as much as two oarsmen."],
+ ["Sturgeon River","river",2,-4940,-9080,780,"Fish older than the crown come up this river in spring. The largest on record weighed as much as two oarsmen."],
  ["Dutrisac’s Bay","bay",1,-923,-9897,700],
  ["Delorme’s Rock","rock",1,-2293,-8397,260],
  ["Dokis Point","cape",2,5223,-6341,620],
@@ -128,6 +128,7 @@ const records=[
  ["Callander Bay","bay",3,40280,3064,1700,"Row across it and you are crossing the mouth of a volcano. It has been quiet for five hundred million years. So far."],
  ["Smith Island","isle",1,37721,3885,1004],
  ["East Morrison Island","isle",1,41828,2293,170],
+ ["Garden Village","village",2,2732,-8466,520],
  ["Wasi Falls","falls",3,41461,4569,480,"The Wasi River lets go of the hills all at once."],
  ["French River","stream",3,-12500,10500,1300,"The old road to the west. For two hundred years, whatever moved between Montreal and the prairies moved through here on somebody’s back."],
  ["Trout Lake","lake",2,40300,-7600,2600,"Clear, cold and frightfully deep. One low ridge of rock keeps it from being part of Nipissing."],
@@ -138,11 +139,13 @@ const records=[
  ["Number One Lake","lake",1,-14300,5150,900,"There is a Number Two, a Number Three and a Number Four. The surveyor was getting tired."],
  ["Chaudière Rapids","falls",2,-8662,13784,520,"The kettle. The water has ground round holes into the rock, and everybody going west has carried a canoe past them."]
 ]
+// McDonald is another name for Little Manitou, not Calder to the east.
+// https://northbay.ca/our-community/arts-heritage-culture/heritage-sites-in-north-bay/heritage-site/?siteKey=cy5EOLmI3UGyVGmWdDFlWg
 export const places=records.map(([name,kind,weight,x,z,r,note],i)=>({
- id:name.normalize('NFD').replace(/[^A-Za-z]/g,'').toLowerCase(),name,kind,weight,x,z,r,note
+ id:name.normalize('NFD').replace(/[^A-Za-z]/g,'').toLowerCase(),name:name==='Little Manitou Island'?'Little Manitou (McDonald Island)':name,kind,weight,x,z,r,note
 }))
 export const placeById=new Map(places.map(p=>[p.id,p]))
-export const kinds={isle:'Island',bay:'Bay',cape:'Point',rock:'Shoal',river:'River mouth',falls:'Falls',narrows:'Narrows',cliff:'Cliff',beach:'Beach',stream:'River',lake:'Lake'}
+export const kinds={isle:'Island',bay:'Bay',cape:'Point',rock:'Shoal',river:'River mouth',falls:'Falls',narrows:'Narrows',cliff:'Cliff',beach:'Beach',stream:'River',lake:'Lake',village:'Village'}
 
 // The smallest feature around a point names it. A rock inside a bay inside
 // a bigger bay is announced as the rock.

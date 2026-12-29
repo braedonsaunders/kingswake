@@ -72,3 +72,12 @@ test('surveyed rapids lie on water and the lots repeat exactly',()=>{
  assert.equal(new Set(places.map(p=>p.id)).size,places.length)
  for(const k of ['French River','Trout Lake','Veuve River'])assert.ok(places.find(p=>p.name===k))
 })
+
+test('map names follow the delta, settlement and island, with only one McDonald discovery',()=>{
+ const st=places.find(p=>p.id==='sturgeonriver')
+ assert.ok(atlas.water(st.x,st.z))
+ for(const f of [-1,1])assert.ok(!atlas.water(st.x+f*180,st.z))
+ const village=places.find(p=>p.id==='gardenvillage')
+ assert.ok(!atlas.water(village.x,village.z))
+ assert.deepEqual(places.filter(p=>p.name.includes('McDonald')).map(p=>p.id),['littlemanitouisland'])
+})

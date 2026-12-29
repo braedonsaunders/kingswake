@@ -31,7 +31,7 @@ const pick={
  'Goulais Point':[,2,'cape',560],'Garden Island':[,1,'isle'],'Pickerel Rock':[,1,'rock',240],
  // North shore
  'Cache Bay':[,3,'bay',1500,'Traders hid their goods in the reeds here. Most of them came back for them.'],'Bev Island':[,1,'isle'],
- 'Ferris Point':[,1,'cape',420],'Sturgeon River':[,3,'river',900,'Fish older than the crown come up this river in spring. The largest on record weighed as much as two oarsmen.'],
+ 'Ferris Point':[,1,'cape',420],'Sturgeon River':[,2,'river',900,'Fish older than the crown come up this river in spring. The largest on record weighed as much as two oarsmen.'],
  "Dutrisac's Bay":['Dutrisac’s Bay',1,'bay',700],"Delorme's Rock":['Delorme’s Rock',1,'rock',260],
  'Dokis Point':[,2,'cape',620],'Cockburn Island':[,1,'isle'],"Toba's Little Islands":['Toba’s Little Islands',1,'isle'],
  'Jocko Point':[,3,'cape',800,'The last shelter before the Great North Bay. Good captains stop. Great captains stop sooner.'],
@@ -71,6 +71,7 @@ const pick={
  'Lighthouse Beach':[,1,'beach',420],'The Narrows':['Callander Narrows',2,'narrows',420],'Darling Island':[,1,'isle'],
  'Callander Bay':[,3,'bay',1700,'Row across it and you are crossing the mouth of a volcano. It has been quiet for five hundred million years. So far.'],
  'Smith Island':[,1,'isle'],'East Morrison Island':[,1,'isle'],
+ 'Garden Village':[,2,'village',520],
  'Wasi Falls':[,3,'falls',480,'The Wasi River lets go of the hills all at once.']
 }
 const used=[],out=[]
@@ -80,6 +81,9 @@ for(const [key,[title,weight,kind,radius,note]] of Object.entries(pick)){
  if(!all.length)throw Error('No official record for '+key)
  const n=all[0]
  let r=radius,x=n.x,z=n.z
+ // CGNDB locates the mouth at the outer edge of the delta. Anchor
+ // the label on the last unbranched reach in our shoreline survey.
+ if(name==='Sturgeon River'){x=-4940;z=-9080;r=780}
  if(kind==='isle'){
   // The nearest closed shoreline gives an island its true extent.
   let best=Infinity,ring
@@ -112,11 +116,13 @@ ${out.join(',\n')},
  ["Number One Lake","lake",1,-14300,5150,900,"There is a Number Two, a Number Three and a Number Four. The surveyor was getting tired."],
  ["Chaudière Rapids","falls",2,-8662,13784,520,"The kettle. The water has ground round holes into the rock, and everybody going west has carried a canoe past them."]
 ]
+// McDonald is another name for Little Manitou, not Calder to the east.
+// https://northbay.ca/our-community/arts-heritage-culture/heritage-sites-in-north-bay/heritage-site/?siteKey=cy5EOLmI3UGyVGmWdDFlWg
 export const places=records.map(([name,kind,weight,x,z,r,note],i)=>({
- id:name.normalize('NFD').replace(/[^A-Za-z]/g,'').toLowerCase(),name,kind,weight,x,z,r,note
+ id:name.normalize('NFD').replace(/[^A-Za-z]/g,'').toLowerCase(),name:name==='Little Manitou Island'?'Little Manitou (McDonald Island)':name,kind,weight,x,z,r,note
 }))
 export const placeById=new Map(places.map(p=>[p.id,p]))
-export const kinds={isle:'Island',bay:'Bay',cape:'Point',rock:'Shoal',river:'River mouth',falls:'Falls',narrows:'Narrows',cliff:'Cliff',beach:'Beach',stream:'River',lake:'Lake'}
+export const kinds={isle:'Island',bay:'Bay',cape:'Point',rock:'Shoal',river:'River mouth',falls:'Falls',narrows:'Narrows',cliff:'Cliff',beach:'Beach',stream:'River',lake:'Lake',village:'Village'}
 
 // The smallest feature around a point names it. A rock inside a bay inside
 // a bigger bay is announced as the rock.

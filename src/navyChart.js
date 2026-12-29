@@ -242,14 +242,14 @@ export function mapTools(chart){
    for(const [key,q]of first(places.filter(q=>q.weight===rank&&!(twins.has(q.id)&&seen.includes(twins.get(q.id)))).map(q=>['p.'+q.id,q]))){
     const X=sx(q.x),Y=sz(q.z)
     if(X<edge+20||X>width-20||Y<brow+20||Y>height-20)continue
-    const wet=!['isle','cape','cliff','falls','rock','beach'].includes(q.kind),big=rank===3
+    const mouth=q.kind==='river',wet=!['village','isle','cape','cliff','falls','rock','beach'].includes(q.kind),big=rank===3&&!mouth
     const label=big&&wet?q.name.toUpperCase():q.name,size=big?Math.min(25,17+dense*.12):rank===2?18.5:17
     const font=(wet?'italic ':'')+size+'px Lora, Georgia, serif',gap=big&&wet?'3px':'0px'
     c.font=font;c.letterSpacing=gap;const w=c.measureText(label).width/2+2
     c.letterSpacing='0px'
     const been=known.includes(q.id)
     const at=hang(key,{x:q.x,z:q.z,X,Y,
-     spots:big&&wet?[[0,5],[0,24],[0,-17],[0,43],[0,-36],[-w*.7,5],[w*.7,5],[-w*.7,26],[w*.7,26],[-w*.7,-19],[w*.7,-19],[0,62],[0,-55]]:[[0,5],[0,23],[0,-14],[w+10,6],[-w-10,6],[0,40],[0,-31]],
+     spots:mouth?[[0,4],[0,-17],[0,-31]]:big&&wet?[[0,5],[0,24],[0,-17],[0,43],[0,-36],[-w*.7,5],[w*.7,5],[-w*.7,26],[w*.7,26],[-w*.7,-19],[w*.7,-19],[0,62],[0,-55]]:[[0,5],[0,23],[0,-14],[w+10,6],[-w-10,6],[0,40],[0,-31]],
      at:([dx,dy])=>[clamp(X+dx,edge+w+16,width-w-16),clamp(Y+dy,brow+24,height-14)],
      write:(x,y,k)=>{c.globalAlpha=k*(been?1:.66);c.letterSpacing=gap;text(label,x,y,wet?been?'#d6fbf1':'#a9d6cf':been?'#ffedc8':'#dfcda3',font);c.letterSpacing='0px'}},(x,y)=>room(x,y,w,size*.6))
     if(at)rects.push({x:at.x,y:at.y,w,place:q})
