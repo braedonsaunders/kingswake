@@ -3,7 +3,7 @@ import {inside,plans,size,structureCollision,distance} from './rules.js'
 import {supportsStilts,footing,floorAt,approachFloor,doorway} from './foundation.js'
 import {jettyBox,airOf,gapOf,hasDoor,isPier,climb} from './works.js'
 import {pieces,pieceError} from './carpentry.js'
-import {nearbyGrove} from './grove.js'
+import {nearbyGrove,bulk} from './grove.js'
 import {district} from './streets.js'
 import {marches} from './marches.js'
 import {campObstacle} from './combat.js'
@@ -303,7 +303,7 @@ export function walkable(chart,p,x,z,w){
   for(const b of w.builds)if(b.done&&distance(q,b)<12&&structureCollision(b,q,.19)&&!structureCollision(b,p,.19))return false
   for(const o of nearbyGrove(chart.source,x,z,3)){
    if(w.felled[o.id]||Math.abs(o.y-y)>1.3)continue
-   if(distance(q,o)<o.radius+.11&&distance(q,o)<distance(p,o))return false
+   if(distance(q,o)<bulk(o)&&distance(q,o)<distance(p,o))return false
   }
  }
  if(siteBlocked(x,y,z,w?.sites)&&!siteBlocked(p.x,p.y,p.z,w?.sites))return false

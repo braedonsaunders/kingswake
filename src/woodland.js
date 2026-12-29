@@ -91,13 +91,15 @@ export function woodland(scene,chart,quality='balanced'){
  const clock={time:{value:0},contact:{value:new T.Vector3()},grassRange:{value:new T.Vector3(0,0,quality==='low'?0:quality==='high'?15:12.5)}}
  clock.paws={value:Array.from({length:4},()=>new T.Vector3())}
  clock.heading={value:new T.Vector2(1,0)}
+ // Which way whoever is walking is going, for what has to make room.
+ clock.walk={value:new T.Vector2(0,-1)}
  clock.survey={value:new T.Vector3()};clock.hush={value:new T.Vector4()}
  const forest=horizon(source,map,reach,quality,clock)
  const low=new T.Group(),pictures=new T.Group(),close=new T.Group()
  root.add(low,pictures,close)
  const above=forestAloft(root,chart,quality,reach,forest.mid)
  const near=nearTrees(close,chart,plate('sprays'),clock,quality,reach)
- const plants=understory(chart,quality,clock)
+ const plants=understory(chart,quality,clock,near.copse)
  const scrub=scrubland(root,chart,quality,plants.band,above.parts)
  const ground=ring(low,plants.span,plants.reach,plants.seed)
  const brush=ring(low,60,plants.band,plants.thickets),sward=ring(low,plants.wide,plants.out,plants.meadow)
@@ -321,6 +323,7 @@ export function woodland(scene,chart,quality='balanced'){
   pictures.visible=close.visible=above.air<1
   const start=performance.now()
   const delta=(x-lastX)**2+(z-lastZ)**2
+  if(delta>1e-5&&delta<4){const w=clock.walk.value,l=Math.sqrt(delta),k=Math.min(1,l*2.2);w.set(w.x+((x-lastX)/l-w.x)*k,w.y+((z-lastZ)/l-w.y)*k);const n=w.length();n>.01?w.divideScalar(n):w.set((x-lastX)/l,(z-lastZ)/l)}
   const sprint=!helm?.ashore&&delta>6.25&&delta<1600
   lastX=x;lastZ=z
   for(const stream of rings)stream.scan(x,z,stream!==ground||!sprint)
@@ -341,7 +344,7 @@ export function woodland(scene,chart,quality='balanced'){
   clearPlants(sward,x,z)
   clearTrees()
   clearRidge()
-  near.update(camera,g,stands,excluded,revision)
+  near.update(camera,g,stands,excluded,revision,brush,ground)
   scatter(x,z,ground,bare,revision)
  }
  update.above=above;update.scrub=scrub

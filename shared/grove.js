@@ -17,6 +17,27 @@ export const treeNames=['Eastern white pine','Paper birch','Sugar maple','Black 
 const tall=[1.5,.97,1.1,1.05,1.55,1.05,.95,1.08,.95,1.12,1.0,.8,1.35,.8,1.2,1.0]
 const stout=[.383,.192,.336,.25,.42,.24,.3,.25,.26,.2,.36,.27,.34,.24,.4,.24]
 const {floor,min,max,imul,hypot}=Math
+// How thick each kind is drawn at the chest, against its height, and for those that
+// are green to the ground: how high the lowest boughs hang and how far they reach.
+const bole=[.383,.192,.336,.25,.383,.192,.336,.25,.26,.2,.36,.27,.34,.24,.4,.22]
+const skirts={3:[2.5,2.3,.5],7:[1.6,3.1,.5],8:[4,2.2,.4],11:[.7,2,.55],15:[1.8,2,.4]}
+// How near to the middle of it anybody gets. A trunk stops you at the bark, with
+// room for a face. Young fir and cedar stop you half way in, where the boughs are.
+export function bulk(n){
+ if(n.type==='rock')return n.radius+.11
+ if(n.bulk)return n.bulk
+ const s=n.s,k=skirts[n.form],trunk=max(n.radius,bole[n.form]*s)+.3
+ return n.bulk=k?max(trunk,k[1]*k[2]*s*min(1,max(0,(1.5-k[0]*s)/.8))+.1):trunk
+}
+// How deep in the boughs of a tree somebody is, from 0 to 1.
+export function inBoughs(chart,q,felled={}){
+ let most=0
+ for(const n of nearbyGrove(chart,q.x,q.z,3)){
+  const k=skirts[n.form];if(n.type==='rock'||!k||felled[n.id]||Math.abs(n.y-q.y)>1.5)continue
+  const deep=min(1,max(0,(1.6-k[0]*n.s)/.8)),reach=k[1]*n.s,d=hypot(n.x-q.x,n.z-q.z);if(deep&&d<reach)most=max(most,deep*min(1,(reach-d)/(reach*.4)))
+ }
+ return most
+}
 export function seedAt(i,j){
  let n=imul(i,0x7feb352d)^imul(j,0x846ca68b)^0x275b2c37
  n=imul(n^(n>>>16),0x21f0aaad)

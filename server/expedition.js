@@ -16,7 +16,7 @@ import {townAt,walkable,outpostError,pierLanding} from '../shared/lakeside.js'
 import {footing,doorway,tieFloor} from '../shared/foundation.js'
 import {nearestLadder,mount} from '../shared/ladders.js'
 import {holdTool} from '../shared/kit.js'
-import {nearbyGrove,aimGrove} from '../shared/grove.js'
+import {nearbyGrove,aimGrove,bulk} from '../shared/grove.js'
 import {aimLog,treeStrikes,rockStrikes,settleTime} from '../shared/woods.js'
 import {digHoard} from './drift.js'
 import {inside,distance,plans,reach,digTarget,fillTarget,spoilFor,structureCollision,underMallet} from '../shared/rules.js'
@@ -340,7 +340,7 @@ export function shelterCrew(world,b){
    next.x=point.x;next.z=point.z
    next.y=Math.max(-.59,t.height(next.x,next.z))
    if(v.builds.some(o=>o.done&&structureCollision(o,next,.25)))return false
-   if(nearbyGrove(t.source,next.x,next.z,4).some(n=>!v.felled[n.id]&&distance(next,n)<n.radius+.25))return false
+   if(nearbyGrove(t.source,next.x,next.z,4).some(n=>!v.felled[n.id]&&distance(next,n)<bulk(n)+.02))return false
    return walkable(t,next,next.x,next.z,v)
   }
   let moved=clear(doorway(b,1.1))

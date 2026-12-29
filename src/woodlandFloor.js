@@ -7,6 +7,7 @@ import {weathered} from './wildRocks.js'
 import {lowGrowth,litter} from './woodlandLitter.js'
 import {pool} from './woodlandNear.js'
 import {wrack} from './woodlandWrack.js'
+import {parting,stipple} from './woodlandWind.js'
 import {undergrowth,plant} from './undergrowth.js'
 import {lotAt} from '../shared/farmland.js'
 
@@ -24,6 +25,10 @@ const vertex=/* glsl */`
  uniform vec3 reach;
  uniform vec4 hush;
  uniform vec3 paws[4];
+ uniform float copse;
+ varying float keep;
+ varying float seed;
+ ${parting}
 `
 const growth=/* glsl */`
  vec3 transformed=stem.xyz;
@@ -49,6 +54,9 @@ const growth=/* glsl */`
  // The meadow beyond comes up where the plants at your feet leave off.
  if(reach.z>0.)growth*=smoothstep(reach.z*(k>=8.?.68:.56),reach.z*(k>=8.?1.:.86),range);
  if(spray.z>31.5)growth*=smoothstep(17.,25.,range);
+ // Young trees have a model of their own from here in.
+ keep=k==14.||k==15.?smoothstep(copse-4.,copse,length(away)):1.;seed=fract(dot(stem.xz,vec2(.5271,.3263)));
+ if(keep<=0.)growth=0.;
  vec2 across=vec2(side.y,-side.x);
  vec3 card=vec3(position.x,position.y,position.z);
  vec2 axis=panel.xy,shift=panel.zw;
@@ -61,21 +69,25 @@ const growth=/* glsl */`
   card=vec3(axis.x*u*.74,position.y*mix(.66,1.,mid),axis.y*u*.74);
   shift=away_*(.22-.14*position.y);
  }else if(petal>sides-.5)growth=0.;
+ // A young tree has one stem, and the pictures of it cross there.
+ else if(k==14.||k==15.){card=vec3(axis.x,0.,axis.y)*(uv.x-.5)*1.12;card.y=position.y;shift=vec2(0.);}
  vec2 dx=(card.x*side+card.z*across)*mix(.16,1.,growth);
  if(!cushion)dx*=mix(.77,1.14,position.y);
  // A card seen along its edge is a line. Fold it away before it becomes one.
  vec2 along=normalize(axis.x*side+axis.y*across);
  float facing=abs(along.x*away.y-along.y*away.x)/max(.05,length(away));
- float fold=mix(1.,smoothstep(.05,.3,facing),smoothstep(.4,1.2,range)*(cushion?.0:1.));
+ float fold=mix(1.,smoothstep(.02,.15,facing),smoothstep(.4,1.2,range)*(cushion?.0:1.));
  dx*=fold;
  dx+=(shift.x*side+shift.y*across)*growth;
  vec2 phase=stem.xz*.53;
  float wave=.5+.5*sin(dot(phase,vec2(.72,-.46))-breeze*1.47+sin(phase.y*.49+breeze*.65));
  float ripple=sin(3.21*phase.x+phase.y-breeze*3.25);
- float clearance=smoothstep(.15,1.74,range);
- float tip=card.y*growth*smoothstep(0.,.45,fold)*mix(clearance,1.,1.-smoothstep(.69,1.2,h));
+ // What comes up to the chest is walked through, not over: it leans out of the way.
+ float tall=smoothstep(.69,1.2,h);
+ float tip=card.y*growth*smoothstep(0.,.3,fold);
  transformed.xz+=dx+tip*tip*h*(.071*heading*wave+.027*vec2(heading.y,-heading.x)*ripple);
- float push=tip*(1.-smoothstep(.15,.97,range));
+ float push=tip*(1.-smoothstep(.15,.97,range))*(1.-tall);
+ if(tall>0.)transformed.xz+=parted(stem.xz,tip*h)*tall;
  transformed.xz+=away*push;
  // Looked down on, a plant leans back to show its face.
  float dive=smoothstep(.42,.9,(eye.y-stem.y)/max(1.,length(stem.xyz-eye)))*smoothstep(6.,14.,range);
@@ -85,7 +97,7 @@ const growth=/* glsl */`
  if(h<=0.||growth<=0.)transformed=stem.xyz-vec3(0.,.3,0.);
 `
 
-function fieldMaterial(map,clock,reach,sides,from=0,hashed=true){
+function fieldMaterial(map,clock,reach,sides,from=0,hashed=true,copse=0){
  const base=new T.MeshLambertMaterial({map,alphaTest:.36,side:T.DoubleSide,vertexColors:true})
  const depth=new T.MeshDepthMaterial({depthPacking:T.RGBADepthPacking,map,alphaTest:.36,side:T.DoubleSide})
  for(const m of [base,depth]){
@@ -93,7 +105,7 @@ function fieldMaterial(map,clock,reach,sides,from=0,hashed=true){
   if(hashed&&m===base)m.defines.HASHED=1
   m.customProgramCacheKey=()=> 'Woodland • herbs'
   m.onBeforeCompile=shader=>{
-   Object.assign(shader.uniforms,{breeze:clock.time,eye:clock.contact,heading:clock.heading,paws:clock.paws,hush:clock.hush,reach:{value:new T.Vector3(reach,clock.grassRange.value.z,from)},sides:{value:sides}})
+   Object.assign(shader.uniforms,{breeze:clock.time,eye:clock.contact,heading:clock.heading,paws:clock.paws,hush:clock.hush,reach:{value:new T.Vector3(reach,clock.grassRange.value.z,from)},sides:{value:sides},copse:{value:copse}})
    shader.vertexShader=vertex+shader.vertexShader
     .replace('#include <uv_vertex>',`#include <uv_vertex>
      // Stubble is the foot of the straw, and nothing above it.
@@ -106,8 +118,12 @@ function fieldMaterial(map,clock,reach,sides,from=0,hashed=true){
      vColor.rgb*=mix(vec3(.72,.86,.92),vec3(1.16,1.04,.72),clamp(own*.65+drift_*.35,0.,1.))*(.78+.36*drift_);
      if(mod(spray.z,32.)==26.)vColor.rgb*=vec3(1.1,.95,.72);`)
     .replace('#include <begin_vertex>',growth)
+   shader.fragmentShader='varying float keep;\nvarying float seed;\n'+stipple+shader.fragmentShader.replace('#include <alphatest_fragment>',`#include <alphatest_fragment>
+    if(keep<1.&&stipple(gl_FragCoord.xy,seed)>=keep)discard;`)
    if(m===base)shader.fragmentShader=shader.fragmentShader
     .replace('#include <map_fragment>',`#include <map_fragment>
+     float d2=dot(vViewPosition,vViewPosition);
+     if(d2<.64&&stipple(gl_FragCoord.xy,seed+.61)<1.-smoothstep(.2,.64,d2))discard;
      // Retain the fine tips of distant rushes as the mip footprint widens.
      float distant=smoothstep(12.,43.,length(vViewPosition));
      #ifdef HASHED
@@ -154,7 +170,7 @@ function tuftGeometry(stems,sprays,tile,lo,hi,sides,cards){
  return geo
 }
 
-export function understory(chart,quality,clock){
+export function understory(chart,quality,clock,copse=0){
  // Generate the same native cover before and after a tile is unloaded.
  // Excavation and foundations mask it separately in clearPlants().
  const native=chart.source||chart,country=native.country
@@ -163,11 +179,11 @@ export function understory(chart,quality,clock){
  const count=low?17:high?28:24
  const map=plate('herbs')
  const sides=country&&!low?3:2
- const {base,depth}=fieldMaterial(map,clock,reach,sides,0,!low)
+ const {base,depth}=fieldMaterial(map,clock,reach,sides,0,!low,copse)
  // Nothing but moss takes root in the face of a cliff.
  const wall=(x,z,y)=>abs(native.height(x+.6,z)-y)>.72||abs(native.height(x,z+.6)-y)>.72
  const band=high?171:low?96:135
- const shrubs=fieldMaterial(map,clock,band,sides,0,!low)
+ const shrubs=fieldMaterial(map,clock,band,sides,0,!low,copse)
  // Between the two: fewer and broader tufts of just the same plants, so that a
  // hillside is as green across the bay as it is underfoot.
  const wide=30,out=high?118:low?52:88,rare=low?20:high?31:27,far=fieldMaterial(map,clock,out,2,reach,!low)

@@ -1,7 +1,7 @@
 import * as T from 'three'
 import {canopyBuffer,trimTree} from './canopy.js'
 import {bedding,leafFall} from './woodlandLitter.js'
-import {treeModels} from './woodlandTrees.js'
+import {treeModels,saplings} from './woodlandTrees.js'
 import {paint,tau,stroke} from './wildPlants.js'
 import {block,weathered,rockMaterial} from './wildRocks.js'
 import {treeStrikes,rockStrikes,settleTime} from '../shared/woods.js'
@@ -32,18 +32,27 @@ export function pool(root,quality){
   root.add(mesh)
   mesh.count=0
   batches.push(mesh)
+  // Some are only here for the shade they throw. They come after the others.
+  const unseen=mesh.userData.unseen=[]
+  mesh.onBeforeShadow=()=>{mesh.count=mesh.userData.all};mesh.onAfterShadow=()=>{mesh.count=mesh.userData.seen}
   const room=material.userData.prune?canopyBuffer(geometry,capacity):null
-  return (matrix,r=1,g=r,b=r,prune)=>{
+  const put=(matrix,r=1,g=r,b=r,prune)=>{
    if(room&&mesh.count<capacity)trimTree(room,mesh.count,prune)
    if(mesh.count>=capacity)return
    mesh.setMatrixAt(mesh.count,matrix)
    mesh.setColorAt(mesh.count,color.setRGB(r,g,b))
    return mesh.count++
   }
+  mesh.userData.put=put
+  put.shade=mesh.castShadow?(matrix,prune)=>{unseen.push(matrix,prune)}:()=>{}
+  return put
  }
- function begin(){for(const m of batches)m.count=0}
+ function begin(){for(const m of batches){m.count=0;m.userData.unseen.length=0}}
  function end(){
   for(const m of batches){
+   const {unseen}=m.userData,seen=m.userData.seen=m.count
+   for(let i=0;i<unseen.length;i+=2)m.userData.put(unseen[i],1,1,1,unseen[i+1])
+   m.userData.all=m.count
    m.visible=m.count>0
    if(!m.visible)continue
    for(const a of [m.instanceMatrix,m.instanceColor]){
@@ -51,6 +60,7 @@ export function pool(root,quality){
     a.addUpdateRange(0,m.count*a.itemSize)
     a.needsUpdate=true
    }
+   m.count=seen
   }
  }
  return {group,begin,end}
@@ -159,7 +169,7 @@ function timber(group,models,chart){
    p.scale.setScalar(s)
    p.updateMatrix()
    models.sections[n.form].top(p.matrix,n.tone)
-   models.levels[0][n.form][1](p.matrix,n.tone)
+   models.levels[0][n.form][1](p.matrix,n.tone);models.levels[1][n.form][1].shade(p.matrix.clone())
    barrel(ends,x+offset*dx,baseY,z+offset*dz,r,1,p.quaternion)
    return true
   }
@@ -214,7 +224,11 @@ export function nearTrees(root,chart,map,clock,quality,reach){
  const {group,begin,end}=pool(root,quality),wide=pool(root,quality)
  const soil=bedding(group,chart)
  const leaves=leafFall(pool(root,quality),clock,quality)
- const models=treeModels(map,clock,group,reach,wide.group)
+ const high=quality==='high',low=quality==='low'
+ // The fine model close by, the plainer one across the clearing. Each turns into the
+ // next before it is swapped for it, so none of these edges can be seen.
+ const close=low?15:high?32:25,clearing=low?34:high?60:50,copse=low?11:high?20:16
+ const models=treeModels(map,clock,group,reach,wide.group,{close,clearing}),young=saplings(map,clock,group,{out:copse,close:high?11:8})
  const showLog=timber(group,models,chart)
  const stone=rockMaterial()
  const flakes=quarry(group,chart,stone)
@@ -225,8 +239,6 @@ export function nearTrees(root,chart,map,clock,quality,reach){
   const broken=rockMaterial(damage)
   return slabs.map(g=>group('Fractured granite',g,broken,24,true))
  })
- const high=quality==='high',low=quality==='low'
- const close=low?10:high?24:18,clearing=low?30:high?52:44
  const bank=low?63:high?114:97
  const distant=stones(1).map(g=>group('Erratics',g,stone,400))
  const temp=new T.Object3D()
@@ -236,6 +248,22 @@ export function nearTrees(root,chart,map,clock,quality,reach){
  // The trees across the clearing. Which of them are out there is settled here, and
  // the finer pool draws whatever is left. It only needs doing now and then.
  let ox=Infinity,oz=Infinity,hx=0,hz=0,seenAt='',stamp=0
+ const pose=n=>{if(!n.pose){temp.position.set(n.x,n.y,n.z);temp.rotation.set(0,n.angle,0);temp.scale.setScalar(n.s);temp.updateMatrix();n.pose=temp.matrix.clone();n.poseY=n.y}else if(n.poseY!==n.y)n.pose.elements[13]=n.poseY=n.y;return n.pose}
+ // Whatever is young and green in the brush and is close enough to be looked at.
+ function copsed(x,z,...rings){
+  for(const ring of rings)for(const t of ring.cache.values()){
+   if(!t.mesh||abs(t.x-x)>t.span*.5+copse||abs(t.z-z)>t.span*.5+copse)continue
+   const {stem,spray}=t.mesh.geometry.attributes
+   if(!t.young){t.young=[];for(let i=0;i<spray.count;i++){const k=spray.getZ(i);if(k===14||k===15)t.young.push({i,kind:k-14,angle:tau*((spray.getX(i)*7.31+i*.37)%1),tone:spray.getW(i)})}}
+   for(const o of t.young){
+    const h=stem.getW(o.i),X=stem.getX(o.i),Z=stem.getZ(o.i),d=(X-x)**2+(Z-z)**2;if(h<=0||d>(copse+1.2)**2)continue
+    if(!o.pose){const s=h/14.2;temp.position.set(X,stem.getY(o.i)-.04,Z);temp.rotation.set(0,o.angle,0);temp.scale.setScalar(s);temp.updateMatrix();o.pose=temp.matrix.clone()}
+    const near=d<(high?11:8)**2,[bole,crown]=young[near?0:1][o.kind]
+    const k=o.tone;bole(o.pose,k);crown(o.pose,k*(o.kind?1.7:2.05),k*(o.kind?1.68:2.2),k*(o.kind?1.2:1.3))
+    if(near){young[1][o.kind][0].shade(o.pose);young[1][o.kind][1].shade(o.pose)}
+   }
+  }
+ }
  function across(x,z,stands,excluded,revision,felled){
   const key=revision+'/'+stands.revision,l=Math.hypot(look.x,look.z)||1,ax=look.x/l,az=look.z/l
   if(key===seenAt&&(x-ox)**2+(z-oz)**2<20&&ax*hx+az*hz>.93)return
@@ -250,8 +278,7 @@ export function nearTrees(root,chart,map,clock,quality,reach){
     if(d<clearing*clearing||d>reach*reach||n.buried||felled[n.id]||excluded(n))continue
     n.out=stamp
     if(!steep&&dx*ax+dz*az<.02*sqrt(d))continue
-    if(!n.pose){temp.position.set(n.x,n.y,n.z);temp.rotation.set(0,n.angle,0);temp.scale.setScalar(n.s);temp.updateMatrix();n.pose=temp.matrix.clone();n.poseY=n.y}
-    else if(n.poseY!==n.y){n.pose.elements[13]=n.poseY=n.y}
+    pose(n)
     const [bole,crown]=models.beyond[n.form],amber=n.amber??=sin(n.angle*4)
     bole(n.pose,n.tone,n.tone,n.tone,n.prune)
     // No shadow falls this far out, so the leaves carry their own.
@@ -261,12 +288,12 @@ export function nearTrees(root,chart,map,clock,quality,reach){
   }
   wide.end()
  }
- function update(camera,g,stands,excluded,revision){
+ function update(camera,g,stands,excluded,revision,brush,ground){
   const {x,z}=camera.position
   look.set(0,0,-1).applyQuaternion(camera.quaternion)
   const {damage={},logs={},felled={}}=g.w?.province??{}
   across(x,z,stands,excluded,revision,felled)
-  const state=stamp+'|'+revision+'|'+JSON.stringify(damage)+'|'+Object.values(logs).map(o=>o.id+o.hits).join('/')
+  const state=stamp+'|'+brush.revision+'/'+ground.revision+'|'+revision+'|'+JSON.stringify(damage)+'|'+Object.values(logs).map(o=>o.id+o.hits).join('/')
   if(!moving&&(look.x-fx)**2+(look.z-fz)**2<.035&&state===last&&previous===stands.revision&&(x-cx)**2+(z-cz)**2<1.21){
    leaves.frame(g)
    return
@@ -311,19 +338,20 @@ export function nearTrees(root,chart,map,clock,quality,reach){
     if(n.out===stamp||distance>(clearing+7)**2)continue
     if(n.hits!==hits){n.struck=n.hits==null&&distance>7**2?-99:g.clock;n.hits=hits}
     if(hits&&showLog(n,null,hits,g,distance))moving=true
-    const detail=!rear&&distance<(close+n.shift*.54)**2?0:1
-    const [bole,crown]=models.levels[detail][n.form]
-    temp.position.set(n.x,n.y,n.z)
-    temp.rotation.set(0,n.angle,0)
-    temp.scale.setScalar(n.s)
-    temp.updateMatrix()
-    bole(temp.matrix,n.tone,n.tone,n.tone,n.prune)
-    const amber=sin(n.angle*4)
-    crown(temp.matrix,n.tone*(1+.28*amber),n.tone*(1+.13*amber),n.tone*(1-.19*amber),n.prune)
+    pose(n)
+    // What is behind one's back only throws its shade, and so does the plain
+    // model of a tree that is looked at in the fine one.
+    const fine=distance<close*close,plain=models.levels[1][n.form]
+    if(rear||fine){plain[0].shade(n.pose,n.prune);plain[1].shade(n.pose,n.prune);if(rear)continue}
+    const [bole,crown]=fine?models.levels[0][n.form]:plain
+    bole(n.pose,n.tone,n.tone,n.tone,n.prune)
+    const amber=n.amber??=sin(n.angle*4)
+    crown(n.pose,n.tone*(1+.28*amber),n.tone*(1+.13*amber),n.tone*(1-.19*amber),n.prune)
    }
   }
+  copsed(x,z,brush,ground)
   end()
   leaves.frame(g)
  }
- return {update,stone}
+ return {update,stone,copse}
 }

@@ -20,7 +20,7 @@ export const wait=ms=>new Promise(done=>setTimeout(done,ms))
 export async function known(page,url,name){
  const r=await page.request.post(new URL('/me/new',url).href,{data:{name,password:'red canoe'}});if(!r.ok())throw Error(name+' was not let in: '+await r.text())
 }
-export async function voyage(name,setup,{width=1440,height=860,quality='balanced',options={},dpr=1,init,network}={}){
+export async function voyage(name,setup,{width=1440,height=860,quality='balanced',options={},dpr=1,init,before,network}={}){
  const out=resolve(process.env.OUT||'output/'+name)
  mkdirSync(out,{recursive:true})
  const data=mkdtempSync(out+'/saves-')
@@ -46,6 +46,7 @@ export async function voyage(name,setup,{width=1440,height=860,quality='balanced
  page.on('pageerror',e=>{if(/WebSocket closed/.test(e.message))return;console.log(e.stack.slice(0,900));errors.push(e.message)})
  page.on('console',m=>{if(m.type()==='error'&&!/vite|24678/.test(m.text())){console.log(m.text().slice(0,900));errors.push(m.text().slice(0,200))}})
  page.on('response',r=>{if(r.status()===404)console.log('404',r.url())})
+ await before?.(page)
  await page.addInitScript(pulse)
  if(init)await page.addInitScript(init)
  await page.addInitScript(({quality,options})=>{

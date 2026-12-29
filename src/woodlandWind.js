@@ -26,7 +26,7 @@ export const shelter=/* glsl */`
  }
 `
 export function movingAir(clock){
- return {survey:clock.survey,eye:clock.contact,heading:clock.heading,breeze:clock.time}
+ return {survey:clock.survey,eye:clock.contact,heading:clock.heading,breeze:clock.time,walk:clock.walk??{value:new T.Vector2(0,-1)}}
 }
 
 // A shuffled 2 x 2 threshold pattern. Every quartet keeps the desired
@@ -41,18 +41,35 @@ export const stipple=/* glsl */`
  }
 `
 
+// Whoever pushes through a thicket parts it. What stands in the way leans off to
+// the side it is on already, and comes back up behind.
+export const parting=/* glsl */`
+ uniform vec2 walk;
+ vec2 parted(vec2 point,float height){
+  vec2 off=point-eye.xz,cross_=vec2(-walk.y,walk.x);
+  float side=dot(off,cross_),close=1.-smoothstep(.25,1.45,length(off));
+  return cross_*(side<0.?-1.:1.)*smoothstep(0.,.12,abs(side))*max(0.,1.02-abs(side))*close*smoothstep(.05,1.5,height);
+ }
+`
+
 // Displace the silhouette before both projection and shadow projection.
 // Wind bends the crown as one piece. Higher-frequency motion runs from
 // the woody midrib out to the free end of each spray.
 const motion=/* glsl */`
  vec3 root=instanceMatrix[3].xyz;
  seed=fract(dot(root.xz,vec2(.5271,.3263)));
+ float range=distance(root.xz,eye.xz);
+ // On its way out to where the plainer model stands, this one becomes it.
+ float tight=smoothstep(tuckAt.x,tuckAt.y,range);
+ transformed+=tuck.xyz*tight;
+ #ifdef USE_COLOR
+  vColor.rgb*=mix(1.,tuck.w*dim,tight);
+ #endif
  vec3 samplePoint=(instanceMatrix*vec4(transformed,1.)).xyz;
  float height=max(0.,samplePoint.y-root.y);
  vec2 dir=instanceMatrix[0].xz/max(.001,length(instanceMatrix[0].xz));
- float shift=-6.*dir.x*dir.y;
- float range=distance(root.xz,eye.xz);
- thinning=smoothstep(woodRange-5.5,woodRange-1.25,range+shift);
+ thinning=smoothstep(goneAt.x,goneAt.y,range-6.*dir.x*dir.y*goneAt.z);
+ thinning=max(thinning,smoothstep(castAt.x,castAt.y,range));
  float masked=surveyCut(root.xz);
  #ifdef SPRAYS
   // Large spreading pines can lean over a plan from a full lot away.
@@ -69,12 +86,15 @@ const motion=/* glsl */`
   drift+=tip*tip*.092*(gust*heading+vec2(heading.y,-heading.x)*flicker*.53);
  #endif
  vec3 bend=vec3(drift.x,-dot(drift,drift)*.14,drift.y);
+ if(limber>0.){vec2 part=parted(root.xz,height);bend.xz+=part;bend.y-=dot(part,part)*.34;}
  bend.xz+=prune(samplePoint.xz+drift-root.xz);
 `
 // Scanned bark for boles and limbs, whose uv runs once around and .25 a metre
 // up. Crowns are handed their sheet of boughs instead of a name.
 const barks={pine:{tone:[.2,.16,.125],own:.6,bump:1.3},birch:{tone:[.46,.42,.36],own:.7,bump:1.1}}
-export function trunkMaterial(map,clock,reach,leaves=false){
+// tuck: between how far and how far it folds into the plainer model, dim: how dark
+// its leaves are by then, cast: where its shade gives out, gone: where it does.
+export function trunkMaterial(map,clock,reach,leaves=false,{tuck=[1e4,2e4],dim=1,cast=[1e4,2e4],gone=[reach-5.5,reach-1.25,1],limber=0}={}){
  const base=leaves?new T.MeshLambertMaterial({map,vertexColors:true,side:T.DoubleSide,alphaTest:.42}):
   skin(new T.MeshStandardMaterial({vertexColors:true}),map,{unit:[scale(map)[0]*(map==='pine'?2:1),4],...barks[map]})
  const depth=new T.MeshDepthMaterial({depthPacking:T.RGBADepthPacking})
@@ -85,9 +105,9 @@ export function trunkMaterial(map,clock,reach,leaves=false){
   if(leaves)leafy(m).defines.SPRAYS=1
   m.customProgramCacheKey=()=>leaves?'Nipissing sprays':'Nipissing wood'
   m.onBeforeCompile=shader=>{
-   Object.assign(shader.uniforms,movingAir(clock),{woodRange:{value:reach}})
+   Object.assign(shader.uniforms,movingAir(clock),{goneAt:{value:new T.Vector3(...gone)},tuckAt:{value:new T.Vector2(...tuck)},castAt:{value:new T.Vector2(...(m===depth?cast:[1e4,2e4]))},dim:{value:leaves?dim:1},limber:{value:limber}})
    const varying='varying float thinning;\nvarying float seed;\n'
-   shader.vertexShader=varying+pruning+shelter+'uniform float woodRange;\n'+shader.vertexShader
+   shader.vertexShader=varying+pruning+shelter+parting+'attribute vec4 tuck;\nuniform vec3 goneAt;\nuniform vec2 tuckAt,castAt;\nuniform float dim,limber;\n'+shader.vertexShader
     .replace('#include <project_vertex>',motion+T.ShaderChunk.project_vertex
      .replace('mvPosition = instanceMatrix * mvPosition;', '$&\nmvPosition.xyz+=bend;'))
     .replace('#include <worldpos_vertex>',T.ShaderChunk.worldpos_vertex
@@ -109,8 +129,8 @@ export function trunkMaterial(map,clock,reach,leaves=false){
    if(m===base&&leaves)shader.fragmentShader=shader.fragmentShader
     .replace('#include <map_fragment>',`#include <map_fragment>
      float d2=dot(vViewPosition,vViewPosition);
-     // A bough against your nose is a blade the size of a door. Let it part.
-     if(d2<4.&&stipple(gl_FragCoord.xy,seed+.61)<1.-smoothstep(1.3,4.,d2))discard;
+     // Only what is right in the eye gives way. The tree stays where it is.
+     if(d2<1.&&stipple(gl_FragCoord.xy,seed+.61)<1.-smoothstep(.3,1.,d2))discard;
      // Close by, a bough seen along its edge is a loose green dash in the sky.
      if(d2<784.){
       vec3 flat_=cross(dFdx(vViewPosition),dFdy(vViewPosition));

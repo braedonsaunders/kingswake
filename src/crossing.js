@@ -24,7 +24,7 @@ import {realmNPC,realmObjective} from '../shared/realm.js'
 import {nearestLadder,rungOf,climb,dismount,pace as climbing} from '../shared/ladders.js'
 import {partOf} from '../shared/holds.js'
 import {aimLog,settleTime,treeStrikes,rockStrikes} from '../shared/woods.js'
-import {aimGrove} from '../shared/grove.js'
+import {aimGrove,inBoughs} from '../shared/grove.js'
 import {beltSlots,toolLine} from './pack.js'
 import {title} from '../shared/kit.js'
 import {icon} from './icons.js'
@@ -404,7 +404,7 @@ export async function crossing(g,view,api){
   if(q.rung)return scale(q,input,dt)
   const {slow}=burden(g.p)
   if(slow)input={...input,run:false,jump:input.jump&&(q.swim||!!q.deck)}
-  const pace=(q.swim?swimSpeed(g,q,input,dt):(input.run?8.1:4.8)*wading(q))*(1-slow*.5)
+  const pace=(q.swim?swimSpeed(g,q,input,dt):(input.run?8.1:4.8)*wading(q)*(q.deck||q.lift?1:1-.4*inBoughs(chart.source||chart,q,g.w.province?.felled)))*(1-slow*.5)
   const rate=q.swim?6.4:22
   const c=Math.cos(q.yaw),s=Math.sin(q.yaw),speed=pace/Math.max(1,Math.hypot(input.fwd,input.right))
   vx+=(speed*(input.fwd*s+input.right*c)-vx)*(1-Math.exp(-rate*dt))
