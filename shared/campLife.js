@@ -2,7 +2,7 @@ import {campPoint} from './combat.js'
 import {isNight} from './talk.js'
 import {DAY} from './skies.js'
 
-const {sin,cos,PI,atan2,floor,min,max}=Math
+const {sin,cos,PI,atan2,floor,min,max,hypot}=Math
 
 const hash=s=>[...String(s||'')].reduce((a,c)=>(a*31+c.charCodeAt(0))%10007,17)
 
@@ -35,6 +35,29 @@ export function campBunks(c){
 export function faceLocal(c,u1,v1,u2,v2){
  const a=campPoint(c,u1,v1),b=campPoint(c,u2,v2)
  return atan2(a.x-b.x,a.z-b.z)
+}
+
+// Candidate cover points behind solid camp props on the far side from threat p.
+const coverKinds=new Set(['cover','logs','wall','ruin','rock','ale','cart','still','kennel'])
+export function coverSpots(c,p){
+ if(!c?.objects?.length||!p)return []
+ const out=[]
+ for(const o of c.objects){
+  if(!coverKinds.has(o[0]))continue
+  const at=campPoint(c,o[1],o[2])
+  const dx=at.x-p.x,dz=at.z-p.z,d=hypot(dx,dz)
+  if(d<.6)continue
+  const pad=max(o[3]||1.4,o[4]||1.2)*.5+.88
+  out.push({x:at.x+dx/d*pad,z:at.z+dz/d*pad})
+ }
+ return out
+}
+
+export function prisonerPoint(c){
+ if(!c?.prisoner)return null
+ const [u,v,name,line]=c.prisoner
+ const at=campPoint(c,u,v)
+ return {...at,u,v,name,line,angle:(c.facing||0)+PI}
 }
 
 const layouts=new WeakMap()

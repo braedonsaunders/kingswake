@@ -52,6 +52,25 @@ export const outlawPlaces=[
   [...fort(-1),['tower',-11,10,3.4,3.4,4.6],['mill',11,3,4.8,12,2],['cart',-10,-6,2,1,1],['cart',-11,1,2,1,1],['awning',-8,5,4,2,1.2],['cover',-7,-3,1.8,1,1.1],['cover',6,6,1.8,1,1.1],['cover',-5,11,1.8,1,1.1],['ale',8,-8,2,1,1],['tent',-11.5,-10.5,0,0,1.57],['tent',.2,8.8,0,0,Math.PI],['tent',7.2,-11.5,0,0,-.4]],
   [[0,-9,0,-7],[3,-10,3,-7],[-3,-8,-4,-10],[0,-4,4,-4],[-7,-4,-8,-2,'cover'],[-6,1,-4,3,'torch'],[-11,6,-9,3],[2,5,6,3],[6,5,5,4,'cover'],[3,12,2,8],[-5,10,-3,9,'cover'],[-4,18,5,17,'lookout']]]
 ]
+const campDogs={
+ refuge:[3,4,-3,6],
+ farm:[2,5,-1,6],
+ stakes:[-2,2,3,2],
+ mill:[1,4,-2,3],
+ gate:[3,9,-2,9],
+ keep:[2,10,-2,10]
+}
+const campPrisoners={
+ blind:[-2.6,-2.6,'Trapper','Good timing. My wrists were numb.'],
+ farm:[-5.2,2.2,'Miller’s lad','They took my flour sack and tied me to the fence post!'],
+ stakes:[2.2,-5.8,'Survey clerk','My ledger’s still in their chest. Much obliged!'],
+ mine:[-3.2,4.2,'Assayer','They wanted the vein map. Didn’t get it.'],
+ mill:[1.8,-3.2,'Timber scaler','Thought they’d keep me till freeze-up. Thank you!'],
+ post:[4.5,-2.6,'Factor’s runner','Half the shelf stock is still stacked by the hearth.'],
+ crag:[-4.2,-4.6,'Mail carrier','Thank heavens. I hate heights and I hate rope.'],
+ gate:[-7.5,-2.5,'Pay courier','They ambushed the mail boat two nights back.'],
+ keep:[-5.5,-7.2,'Mine clerk','Watch the vault captain, he carries a pistol!']
+}
 const names=['Kit Glover','Hester Bale','Seth Crow','Bea Scriven','Abel Flint','Nell Pike','Miles Tasker','Beth March','Walt Kerr','Jem Vane','Will Crimp','May Lowe','Isaac Penn','Tom Leek','Hugh Fenn','Molly Locke','Nate Dow','Elsie Bray','Gus Hart','Bess Cray','Alfred King','Mara Stubbs','Albin Carr','Rory Vance','Cora Whelm','Jude Cramp','Tessa Ward','Owen Rigg','Mabel Thorn','Gideon Pike','Ruth Finch','Paddy Moss','Lydia Croft','Silas Reed','Hannah Drake','Caleb Sloat','Nora Bent','Jonas Weir','Tamsin Holt','Ezra Rook']
 export const leader=(c,round=0)=>names[(c.number+round*7)%names.length]
 import {captainRole} from './heavy.js'
@@ -72,10 +91,11 @@ export function campSite(row,at,ports){
  const seed=[...kind].reduce((s,k)=>s*31%10007+k.charCodeAt(0),7)
  const members=party.split(' '),bell=[-4.2,2.4],reserve=Math.min(size+1,members.length-2)
  const open=size>0||['cards','farm','still','river','toll','lantern'].includes(kind)
- const dog=kind==='refuge'?[3,4,-3,6]:null
+ const dog=campDogs[kind]||null
+ const prisoner=campPrisoners[kind]||null
  const chest=size===2?[0,-11.5]:null
  const number=Math.max(0,outlawPlaces.indexOf(row))
- return {number,chest,dog,open,id:'den-'+kind,kind,size,name,story,prize,port,rank,seed,members,bell,reserve,objects,posts,
+ return {number,chest,dog,prisoner,open,id:'den-'+kind,kind,size,name,story,prize,port,rank,seed,members,bell,reserve,objects,posts,
   x,z,facing,radius,effect:'Recovered goods sell at the harbour',reward:{[trade]:3+rank+size}}
 }
 export function blockedBy(c,u,v,y,shot,state){

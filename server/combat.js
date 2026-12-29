@@ -27,9 +27,9 @@ import {quarry,bodyHeight} from '../shared/hunt.js'
 import {guns,isGun,bayonet,rounds,spare,loadTime,pellets} from '../shared/arms.js'
 import {blows,choice,windUp,replyTime} from '../shared/combat.js'
 import {arc,bowVelocity,bowRange,campObstacle,campPoint,chainWindow,costs,fighters,focusTime,gravity,mastery,shelter} from '../shared/combat.js'
-import {campTask} from '../shared/campLife.js'
+import {campTask,coverSpots} from '../shared/campLife.js'
 import {waypoint} from '../shared/bell.js'
-import {outlawTick,ignite,cutRope} from './outlaws.js'
+import {outlawTick,ignite,cutRope,alarm,checkMorale,freePrisoner} from './outlaws.js'
 import {camps,marches,byRoad} from '../shared/marches.js'
 import {distance,inside,structureCollision} from '../shared/rules.js'
 import {unwalled} from '../shared/steamDeck.js'
@@ -185,6 +185,8 @@ function impact(game,e,p,n,kind,at,force=0,gun){
     }
     const level=mastery.find(m=>m.rank===p.skills.fighting)
     if(level)game.msg(level.name+'  ·  '+level.effect,'success',p.id)
+    const enc=e.group&&game.w.encounters?.[e.group]
+    if(enc&&!e.beast){enc.losses=(enc.losses||0)+1;if(e.kind==='captain'||e.leader||e.command)enc.leaderDown=true}
     if(e.kind==='captain'){
       for(const ally of game.w.enemies){
         if(ally.hp>0&&ally.group===e.group)stun(ally,time,1.6)
@@ -367,6 +369,7 @@ export function combatAction(game,p,a){
     return
   }
   if(a.move==='spar')return challenge(game,p,a.id)
+  if(a.move==='free')return freePrisoner(game,p,a.camp)
   if(p.stagger>now&&!(a.type==='combat'&&a.move==='dodge'&&game.world?.active?.get(p.id)?.justice?.grab))return
   const power=a.move==='heavy',pointed=a.move==='bayonet'&&bayonet(p)
   if(a.type==='combat'){
@@ -656,16 +659,30 @@ function encountersTick(game,players){
         }else q=place(game,c,i)
         if(!q||joining&&!unseen(game,q))break
         const {name,hp}=fighters[kind]
-        const e={...q,id:++w.serial,wild:true,kind,group:c.id,index:i,name,hp,
+        const e={...q,id:++w.serial,wild:true,kind,group:c.id,index:i,name,hp,full:hp,
           gun:fighters[kind].gun,angle:plan.act==='sleep'?plan.angle:c.facing+Math.PI,walk:0,wind:0,next:now+1+i*.32,beat:0}
         if(plan.act==='sleep'){e.act='sleep';e.bunk=plan.bunk}
         w.enemies.push(e)
       }
-      if(w.enemies.length===start+c.members.length)state.spawned=true
+      let want=c.members.length
+      if(c.dog&&w.enemies.length===start+want){
+        const at=campPoint(c,...c.dog),dq=ground(game,at.x,at.z)
+        if(dq){want++;w.enemies.push({...dq,id:++w.serial,wild:true,beast:true,scale:.8,kind:'wolf',group:c.id,index:c.members.length,name:'Yard dog',hp:42,full:42,angle:c.facing+Math.PI,yaw:-(c.facing+Math.PI),walk:0,wind:0,next:now+1,beat:0})}
+      }
+      if(w.enemies.length===start+want){state.spawned=true;state.sent=0}
       else{w.serial-=w.enemies.length-start;w.enemies.splice(start);state.retry=now+5}
     }
     if(!state.spawned)continue
-    if(!state.cleared&&!w.enemies.some(e=>e.group===c.id&&e.hp>0)){
+    const groupCrew=w.enemies.filter(e=>e.group===c.id&&e.hp>0)
+    if(!state.cleared){
+      checkMorale(game,c,groupCrew,state,now)
+      const foe=groupCrew.find(e=>e.target)?.target
+      if(c.bell&&(state.due||foe)){
+        const target=players.find(p=>p.id===foe)||players[0]
+        if(target)alarm(game,c,state,groupCrew,target,outlawOps)
+      }
+    }
+    if(!state.cleared&&!groupCrew.some(e=>!e.fled&&!e.surrendered)&&!state.due){
       state.cleared=true;state.still=now+2.6;state.back=now+3*DAY
       game.msg(c.name+' cleared  ·  Recover supplies by the fire','success')
     }
@@ -806,6 +823,40 @@ function release(game,e,p,stats){
 // goes on with it as soon as there is nobody to fight.
 export function fight(game,e,c,players){
   const {w}=game,now=w.time,stats=fighters[e.kind]
+  if(e.surrendered){e.act='surrender';e.target=e.wind=e.walk=0;return}
+  if(e.fled){
+    e.wind=0;e.target=0;e.act='';e.lamp=false;e.load=false
+    approach(game,e,{x:e.x+(e.x-c.x||1)*3,z:e.z+(e.z-c.z||1)*3},4.4)
+    if(distance(c,e)>56&&unseen(game,e))w.enemies=w.enemies.filter(o=>o!==e)
+    return
+  }
+  if(e.beast){
+    e.walk=0;e.yaw=-e.angle
+    if(now<e.stun)return
+    const p=players.find(q=>q.id===e.target&&q.hp>0&&!shelter(w,q)&&distance(q,c)<42)||players.find(q=>q.hp>0&&!shelter(w,q)&&distance(e,q)<12&&visible(game,e,q))
+    if(!p){
+      e.target=e.wind=0
+      const at=c.dog?campPoint(c,...c.dog):c
+      if(distance(e,at)>1.2)approach(game,e,at,1.6)
+      else e.angle=c.facing+Math.PI+.4*sin(now+e.id)
+      return
+    }
+    if(e.target!==p.id){
+      e.target=p.id;e.alert=now+9
+      for(const o of w.enemies)if(o.group===e.group&&!o.target&&!o.fled&&!o.surrendered&&distance(o,e)<22){
+        wake(o,now);o.target=p.id;o.alert=o.sore=now+10
+      }
+      game.emit({type:'outlaw',camp:c.id,key:'dog',at:{x:e.x,y:e.y,z:e.z}})
+    }
+    const d=distance(e,p);e.angle=bearing(e,p)
+    if(e.wind){
+      if(now>=e.wind){e.wind=0;e.swung=now;e.next=now+1.7;if(d<1.67&&visible(game,e,p))defend(game,p,e,10,'knife')}
+    }else if(d>1.34)approach(game,e,p,5)
+    else if(now>e.next){e.move='knife';e.duration=.54;e.wind=now+.54}
+    return
+  }
+  const campState=w.encounters?.[c.id]
+  if(!e.post&&campState?.runner===e.id&&!campState.silent&&!campState.rang&&e.target)return
   e.walk=0;e.guard=false
   const y=max(game.t.height(e.x,e.z),ropeWalk(game.t,w,e.x,e.z,e.y))
   if(y<.05||shelter(w,e)||solid(game,e)){
@@ -841,18 +892,29 @@ export function fight(game,e,c,players){
   }
   let best=p?distance(e,p)-2:Infinity
   for(const other of players){
-    const d=distance(e,other)
-    const reach=e.danger==='marksman'?24:e.act==='sleep'?3.2:9.3
+    const d=distance(e,other),low=posture(other),dark=afterDark(now)&&other.tool!=='lantern'
+    const baseReach=e.danger==='marksman'?24:e.act==='sleep'?3.2:13.2*[1,.68,.42][low]*(dark?.62:1)
+    const reach=max(e.act==='sleep'?2.4:3.2,baseReach)
     if(e.post||other===p||d>=best||!allowed(other)||d>reach)continue
     if(d>5&&dot(e,other,e.angle)<-.23)continue
     if(!visible(game,e,other))continue
     best=d;p=other
   }
   if(!p){
+    if(e.challenged&&now>(e.challengeUntil||0)+1.5){e.challenged=0;e.challengeUntil=0;if(e.act==='warn')e.act=''}
     if(e.post||c.still||c.role)return
     const count=c.members?.length||1,round=w.encounters?.[c.id]?.round||0
     if(distance(c,e)>7||players.some(o=>distance(c,o)<65))campRoutine(game,e,c,count,round)
     return
+  }
+  // Sentry warning challenge at the edge of march/cove camps before aggro.
+  if(!e.post&&!e.target&&!e.danger&&distance(e,p)>=10&&!(p.gunAt>now-1.6)&&!(p.cutAt>now-.6)&&!w.enemies.some(o=>o.group===e.group&&o.target)){
+    if(e.challenged!==p.id){
+      e.challenged=p.id;e.challengeUntil=now+2.6;e.act='warn';e.angle=bearing(e,p)
+      game.emit({type:'outlaw',camp:c.id,key:'challenge',at:{x:e.x,y:e.y,z:e.z}})
+      return
+    }
+    if(now<e.challengeUntil){e.act='warn';e.angle=bearing(e,p);return}
   }
   if(e.act==='sleep'){wake(e,now)}
   if(e.wakeUntil>now){
@@ -881,12 +943,26 @@ export function fight(game,e,c,players){
     move(game,e,cos(e.angle)*side*.35+sin(e.angle)*.31,-sin(e.angle)*side*.35+cos(e.angle)*.31)
     return
   }
+  // Ranged march/cove fighters step behind camp cover while reloading or under fire.
+  const isRanged=!!e.gun||e.kind==='archer'
+  if(!e.post&&isRanged&&!e.wind&&d>5&&(e.gunReady>now||p.aim&&(isGun(p.tool)||p.tool==='bow'))){
+    if(!(e.coverUntil>now)){
+      const spots=coverSpots(c,p).filter(q=>distance(q,e)>1.5&&distance(q,e)<14&&ground(game,q.x,q.z))
+      e.coverUntil=now+2.2;e.cover=spots.sort((a,b)=>distance(a,e)-distance(b,e))[0]||null
+    }
+    if(e.cover&&distance(e,e.cover)>.6){approach(game,e,e.cover,3.2);return}
+  }
   const action=planAttack(game,e,p,d,clear)
   if(!action)return
   const {reach,occupied,ranged}=action
   if(!clear||!ranged&&d>reach-.42&&(!occupied||d>3.5)||ranged&&d>reach){
     const rate=e.lastStand?4.9:e.danger&&d>4?4.25:e.command==='keep'&&e.move==='shot'?4.6:stats.speed
-    approach(game,e,p,rate*(e.limp>now?.56:1)*(e.guard?.7:1),false)
+    const mates=!ranged&&clear&&d>2.5&&d<12&&!e.lastStand?w.enemies.filter(o=>o.hp>0&&o.target===p.id&&!o.fled&&!o.surrendered&&!o.beast&&!o.gun&&o.kind!=='archer').sort((a,b)=>a.id-b.id):[]
+    const slot=mates.indexOf(e)
+    if(slot>0){
+      const side=slot%2?1:-1,a=bearing(e,p)+side*(.85+.25*(slot>>1))
+      approach(game,e,{x:p.x+sin(a)*max(2.1,d*.6),z:p.z+cos(a)*max(2.1,d*.6)},rate*(e.limp>now?.56:1)*(e.guard?.7:1),false)
+    }else approach(game,e,p,rate*(e.limp>now?.56:1)*(e.guard?.7:1),false)
   }else{
     // Flank the guard, or fall back to shooting distance after a knife cut.
     const orbit=e.index%2?1:-1
@@ -964,7 +1040,7 @@ export function tickCombat(game){
     }
     if(!e.wild||e.post)continue
     const c=byRoad.get(e.group)||(e.jobSpawn&&{id:e.group,x:e.jobSpawn.cx,z:e.jobSpawn.cz,radius:e.jobSpawn.r||36,facing:0})
-    if(c&&fighters[e.kind]&&players.some(p=>distance(p,c)<70))fight(game,e,c,players)
+    if(c&&(fighters[e.kind]||e.beast)&&players.some(p=>distance(p,c)<70))fight(game,e,c,players)
   }
   remember(game)
 }

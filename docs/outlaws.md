@@ -6,10 +6,16 @@ The camps are invented. The companies are poachers, deserters, smugglers, thieve
 
 The following barks use subtitles only. A bell uses the existing bell recording.
 
-- Sentry on contact — “There! By the trees!”
-- Lookout calling for help — “Get to the bell!”
-- Defender after the runner falls — “The rope! Who’s left to pull it?”
-- Bell runner — “To arms! Bring the reserve!”
-- Thief carrying the pay book — “I’ll take the book to the others!”
-- Captain at the Iron Toll — “Shields up! Hold the pay chest!”
-- Captain at the Company Vault — “Give them a volley! I’ll take the door!”
+- Sentry on contact: “There! By the trees!”
+- Sentry warning challenge: “Hold right there! One more step and we fire!”
+- Lookout calling for help: “Get to the bell!”
+- Defender after the runner falls: “The rope! Who’s left to pull it?”
+- Bell runner: “To arms! Bring the reserve!”
+- Runner fetching the captain: “Fetch the captain! Trouble at the gate!”
+- Surrendering outlaw: “Hands up! Don’t shoot, I’m done!”
+- Fleeing outlaw: “Leave the chest! Back to the bush!”
+- Yard dog raising the alarm: “Quiet, hound! Somebody’s in the yard!”
+- Freed prisoner: “Thank you, friend. Take what they missed in my coat.”
+- Thief carrying the pay book: “I’ll take the book to the others!”
+- Captain at the Iron Toll: “Shields up! Hold the pay chest!”
+- Captain at the Company Vault: “Give them a volley! I’ll take the door!”

@@ -85,6 +85,7 @@ function applyCampAct(a,e,t){
  if(e.act==='water'){a.lug.do(e.walk>.05?'pail':'draw',1,t,o);return}
  if(e.act==='warm'){a.lug.do('warm',1,t,o);return}
  if(e.act==='sentry'&&!(e.walk>.05)){a.lug.do('watch',1,t,o);return}
+ if(e.act==='warn'){a.lug.do('shout',1,t,{...o,first:true});return}
  if(e.act==='surrender'){a.lug.do('surrender',1,t,o);return}
  if(e.act==='bound'){a.lug.do('crouch',1,t,o);return}
 }

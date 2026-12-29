@@ -8,6 +8,9 @@ import {yard} from './shipwright.js'
 import {has} from './props.js'
 import {box,lid,hoard,chest} from './relics.js'
 import {campPoint} from '../shared/combat.js'
+import {makePerson} from './people.js'
+import {wear} from './figures.js'
+import {errand} from './errands.js'
 import {distance,inside,seeded} from '../shared/rules.js'
 
 // Outlaw camps. A ridge tent pitched to the lie of the ground, a kettle over
@@ -226,8 +229,19 @@ function* pitch(scene,game,c){
  cover.position.set(0,.04+chest.H,-chest.D);coffer.add(small.finish(palette),cover,loot)
  coffer.position.set(hx,hy+.01,hz);coffer.scale.setScalar(s);root.add(coffer);coffer.visible=!c.fort
  yield
- const cord=c.reserve&&line?.finish(palette)
+ const cord=c.bell&&line?.finish(palette)
  if(cord)root.add(cord)
+ let captive,capLug,freedLocal=null
+ if(c.prisoner){
+  const [bx,bz]=c.prisoner,by=ground(bx,bz)
+  b.tube('bark',0x6e523a,[[bx,by-.2,bz],[bx,by+1.55,bz]],.085,8)
+  for(let k=0;k<4;k++)b.cord([[bx-.1,by+.55+k*.08,bz],[bx,by+.55+k*.08,bz+.1],[bx+.1,by+.55+k*.08,bz],[bx,by+.55+k*.08,bz-.1],[bx-.1,by+.55+k*.08,bz]],.016,0xd8be8b)
+  const seed=c.id.split('').reduce((a,ch)=>a*31+ch.charCodeAt(0),7)
+  captive=wear(makePerson('settler'),seed)
+  captive.group.position.set(bx,by,bz+.32);captive.group.rotation.y=0
+  capLug=errand(captive.group)
+  root.add(captive.group)
+ }
  let kegs
  const powder=c.objects?.find(o=>o[0]==='powder')
  if(powder){
@@ -260,8 +274,27 @@ function* pitch(scene,game,c){
   if(cord)cord.visible=!state.cut
   if(kegs)kegs.visible=!state.blown
   flames.visible=!state.cleared
+  if(captive){
+   if(!state.freed){
+    freedLocal=null;captive.group.visible=true
+    const [bx,bz]=c.prisoner
+    captive.group.position.set(bx,ground(bx,bz),bz+.32)
+    captive.update(w.time,0,0,false,{act:'bound'},w.time)
+    capLug.do('crouch',1,clock,{since:clock})
+   }else{
+    freedLocal??=seen?clock:-99
+    const gone=clock-freedLocal
+    captive.group.visible=gone>=0&&gone<6
+    if(captive.group.visible){
+     const [bx,bz]=c.prisoner,nx=bx+gone*.6,nz=bz+.32+gone*1.45
+     captive.group.position.set(nx,ground(nx,nz),nz);captive.group.rotation.y=.38
+     captive.update(w.time,1,0,false,{},w.time)
+    }
+   }
+  }
  }
  run.dispose=()=>{
+  captive?.dispose?.()
   scene.remove(root)
   root.traverse(o=>{if(o.geometry)o.geometry.dispose()})
   bannerTex.dispose();wind.material.dispose()

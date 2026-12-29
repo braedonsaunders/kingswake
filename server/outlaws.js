@@ -1,14 +1,17 @@
 import {campPoint,fighters,shelter} from '../shared/combat.js'
-import {campTask} from '../shared/campLife.js'
+import {campTask,coverSpots,prisonerPoint} from '../shared/campLife.js'
 import {rope} from '../shared/bell.js'
 import {duty,leader,sizes,takings} from '../shared/outlaws.js'
-import {hideouts} from '../shared/marches.js'
+import {hideouts,marches,byRoad} from '../shared/marches.js'
+import {coves} from '../shared/anchorages.js'
 import {distance,inside} from '../shared/rules.js'
 import {weatherAt,DAY} from '../shared/skies.js'
 import {isNight} from '../shared/talk.js'
 import {posture,eyes} from '../shared/posture.js'
 import {inFight,unseen} from './relief.js'
 import {reserveAt} from '../shared/reserves.js'
+import {armCaptain,captainRole,heavy} from '../shared/heavy.js'
+import {isGun} from '../shared/arms.js'
 
 const {sin,cos}=Math
 export function notice(e,p,now,rain,clear){
@@ -21,8 +24,7 @@ export function notice(e,p,now,rain,clear){
  const reach=(e.task==='lookout'?45:e.task==='cards'||e.act==='cards'?13:31)*[1,.65,.36][low]*(dark?.56:1)*(1-.36*rain)
  return d<reach&&dot>.34*d&&clear(e,p)
 }
-const call=(game,c,key,at)=>game.emit({type:'outlaw',camp:c.id,key,at:{x:at.x,y:at.y??game.t.height(at.x,at.z),z:at.z}})
-import {armCaptain,captainRole,heavy} from '../shared/heavy.js'
+const call=(game,c,key,at,more)=>game.emit({type:'outlaw',camp:c.id,key,at:{x:at.x,y:at.y??game.t.height(at.x,at.z),z:at.z},...more})
 function add(game,c,state,i,point){
  const {w}=game,kind=i===c.members.length?'wolf':c.members[i],a=kind==='wolf'?{hp:42,name:'Yard dog'}:fighters[kind],post=kind==='wolf'?duty({posts:[c.dog]},0,0):duty(c,i,state.round)
  const boss=i===0
@@ -45,32 +47,74 @@ function add(game,c,state,i,point){
 }
 // An alarm can fail for good. The runner has to get to the rope, stand
 // up and pull. A survivor cannot ring on behalf of a dead runner.
-export function cutRope(game,p,reach,clear,camps=hideouts){
+export function cutRope(game,p,reach,clear,camps=[...hideouts,...marches,...coves]){
  for(const c of camps){
   const s=game.w.encounters?.[c.id]
-  if(!c.reserve||!s?.spawned||s.retired||s.silent||s.rang||s.cleared||distance(p,c)>10)continue
+  if(!c.bell||!s?.spawned||s.retired||s.silent||s.rang||s.cleared||distance(p,c)>14)continue
   const q=rope(c),d=distance(p,q)
   if(d>reach||d>.45&&((q.x-p.x)*sin(p.yaw)-(q.z-p.z)*cos(p.yaw))<d*.76)continue
   q.y=game.t.height(q.x,q.z)
   if(Math.abs(p.y-q.y)>1.55||!clear(game,p,q))continue
   s.silent=s.cut=true;s.pull=0;s.changed=game.w.time
-  game.msg('Bell rope cut · No reserves','cloth',p.id)
+  game.msg(c.berths?'Bell rope cut · Ships won’t be warned':'Bell rope cut · No reserves','cloth',p.id)
   return true
  }
 }
-function alarm(game,c,state,crew,p,ops){
- if(state.silent)return
+// Untie a camp prisoner: synced across clients via w.encounters[c.id].freed.
+export function freePrisoner(game,p,campId){
+ const c=byRoad.get(campId)
+ if(!c?.prisoner)return false
+ const s=game.w.encounters?.[c.id]
+ if(!s?.spawned||s.retired||s.freed)return false
+ const at=prisonerPoint(c)
+ if(!at||distance(p,at)>3.4)return false
+ s.freed=true;s.freedAt=game.w.time;s.changed=game.w.time
+ const marks=12+(c.rank||1)*6
+ const real=game.world?.active?.get(p.id)
+ if(real){
+  real.gold=(real.gold||0)+marks
+  real.goods??={};real.goods.dressing=(real.goods.dressing||0)+1
+ }
+ call(game,c,'freed',at,{name:at.name,line:at.line})
+ game.msg(at.name+' freed · +'+marks+' crowns and a dressing','success',p.id)
+ return true
+}
+// When the leader falls and the fight is clearly lost, surviving rank-and-file break:
+// half surrender with hands up, half flee to the woods.
+export function checkMorale(game,c,crew,state,now){
+ if(!crew.length||state.cleared)return
+ const live=crew.filter(e=>!e.beast&&!e.fled&&!e.surrendered)
+ if(!live.length)return
+ const hadLeader=c.members?.includes('captain')||c.size>=1||c.fort
+ const leaderAlive=live.some(e=>e.leader||e.kind==='captain'||e.danger)
+ const total=c.members?.length||live.length
+ const lostFight=hadLeader?(!!state.leaderDown&&!leaderAlive&&live.length<=Math.max(2,Math.floor(total/2))):((state.losses||0)>=Math.max(1,total-1)&&live.length===1&&total>=3&&live[0].hp<=(live[0].full||live[0].hp)*.65)
+ if(!lostFight)return
+ for(const e of live){
+  if(e.leader||e.kind==='captain'||e.danger||e.moraleChecked||e.stun>now)continue
+  e.moraleChecked=true
+  if((e.id+(c.seed||0))%2===0){
+   e.surrendered=true;e.act='surrender';e.target=0;e.wind=0;e.walk=0;e.guard=false;e.lamp=false;e.load=false
+   call(game,c,'yield',e)
+  }else{
+   e.fled=true;e.act='';e.target=0;e.wind=0;e.guard=false;e.lamp=false;e.load=false
+   call(game,c,'flee',e)
+  }
+ }
+}
+export function alarm(game,c,state,crew,p,ops){
+ if(state.silent||!c.bell)return
  const now=game.w.time,bell=rope(c)
  bell.y=game.t.height(bell.x,bell.z)
  if(!state.runner&&c.reserve){
-  const e=crew.filter(e=>!e.beast&&!e.leader&&(!e.squad||e.target)&&!e.wind&&e.task!=='coward').sort((a,b)=>distance(b,bell)-distance(a,bell))[0]
+  const e=crew.filter(e=>!e.beast&&!e.leader&&!e.fled&&!e.surrendered&&(!e.squad||e.target)&&!e.wind&&e.task!=='coward').sort((a,b)=>distance(b,bell)-distance(a,bell))[0]
   if(!e)return
   ops.wake?.(e,now)
   state.runner=e.id;state.ringer=e.name;call(game,c,'run',e)
  }
  if(!state.runner)return
  if(!state.rang){
-  const e=crew.find(e=>e.id===state.runner)
+  const e=crew.find(e=>e.id===state.runner&&!e.fled&&!e.surrendered)
   if(!e){call(game,c,'quiet',c);state.silent=true;state.changed=now;state.pull=0;return}
   if(e.stun>now){state.pull=0;return}
   if(distance(e,bell)>1.1){state.pull=0;ops.approach(game,e,bell,3.1);return}
@@ -89,7 +133,14 @@ function alarm(game,c,state,crew,p,ops){
   const a=c.facing+state.round+2.4*k,r=55+k%4*5
   const q=ops.ground(game,c.x+r*sin(a),c.z+r*cos(a))
   if(!q||!unseen(game,q)||reserveAt(q.x,q.z)||game.w.enemies.some(o=>distance(q,o)<2))continue
-  const e=add(game,c,state,c.members.length-c.reserve+state.sent++,q)
+  let e
+  if(c.posts){
+   e=add(game,c,state,c.members.length-c.reserve+state.sent++,q)
+  }else{
+   const kind=c.members[c.members.length-1]||'bandit',fa=fighters[kind]
+   e={...q,id:++game.w.serial,wild:true,kind,group:c.id,index:c.members.length+state.sent++,name:fa.name,hp:fa.hp,full:fa.hp,gun:fa.gun,angle:c.facing+Math.PI,walk:0,wind:0,next:now+.7,beat:0}
+   game.w.enemies.push(e)
+  }
   e.alert=e.sore=now+42;e.target=p.id;e.relief=now+45
   const side=Math.round(Math.atan2(q.x-c.x,q.z-c.z)*4/Math.PI)&7
   ;(state.entries??=[]).push(['N','NE','E','SE','S','SW','W','NW'][side])
@@ -101,28 +152,74 @@ function alarm(game,c,state,crew,p,ops){
 function watch(game,c,state,crew,players,ops){
  const now=game.w.time,rain=weatherAt(now,c.x,c.z).rain
  const alert=(e,p)=>{
+  if(e.fled||e.surrendered)return
   ops.wake?.(e,now)
+  e.challenged=0;e.challengeUntil=0
   e.target=p.id;e.alert=now+9;e.sore=now+10
  }
  for(const e of crew){
   e.walk=0
+  if(e.surrendered){e.act='surrender';e.target=e.wind=0;continue}
+  if(e.fled){
+   e.wind=0;e.target=0;e.act='';e.lamp=false;e.load=false
+   const away={x:e.x+(e.x-c.x||1)*3,z:e.z+(e.z-c.z||1)*3}
+   ops.approach(game,e,away,4.4)
+   if(distance(c,e)>56&&unseen(game,e))game.w.enemies=game.w.enemies.filter(o=>o!==e)
+   continue
+  }
   const closeEnough=p=>!e.squad||e.squad==='gate'||e.relief||distance(e,p)<(e.squad==='vault'?13:22)||state.rang&&now>state.rang+(e.squad==='vault'?14:6)
   const p=players.find(p=>e.target===p.id&&e.alert>now)||players.find(p=>closeEnough(p)&&notice(e,p,now,rain,(a,b)=>ops.sight(game,a,b,eyes(b))))
-  if(!p){e.target=e.wind=0;continue}
+  if(!p){
+   if(e.challenged&&now>(e.challengeUntil||0)+1.5){e.challenged=0;e.challengeUntil=0;if(e.act==='warn')e.act=''}
+   e.target=e.wind=0;continue
+  }
+  // Warning challenge before full alarm when spotted at outer range (never delaying close ambush or gunshots).
+  const d=distance(e,p),loud=p.gunAt>now-1.6||p.cutAt>now-.6||d<14||e.beast||e.target===p.id||state.hunt>now
+  if(!loud){
+   if(e.challenged!==p.id){
+    e.challenged=p.id;e.challengeUntil=now+2.8;e.act='warn'
+    e.angle=Math.atan2(e.x-p.x,e.z-p.z)
+    call(game,c,'challenge',e)
+    continue
+   }
+   if(now<e.challengeUntil){
+    e.act='warn';e.angle=Math.atan2(e.x-p.x,e.z-p.z)
+    continue
+   }
+  }
   if(e.target!==p.id||e.alert<=now)alert(e,p)
-  if(e.command&&!state.order){
+  if(e.beast&&!(state.barkAt>now)){
+   state.barkAt=now+6;call(game,c,'dog',e)
+  }else if(e.command&&!state.order){
    state.order=true;call(game,c,e.command,e)
   }else if(!state.hunt||state.hunt<=now)call(game,c,'seen',e)
   state.hunt=now+6;state.foe=p.id
-  // A shout carries across the camp (and wakes sleepers in nearby tents).
-  for(const o of crew)if(!o.target&&o.squad===e.squad&&distance(o,e)<(e.beast?16:12))alert(o,p)
+  // A shout or dog bark carries across the camp and wakes sleepers in nearby tents.
+  for(const o of crew)if(!o.target&&!o.fled&&!o.surrendered&&(o.squad===e.squad||e.beast&&o.squad!=='vault')&&distance(o,e)<(e.beast?22:16))alert(o,p)
  }
+ checkMorale(game,c,crew,state,now)
  const target=players.find(p=>p.id===state.foe)
  if(state.due||target&&state.hunt>now)alarm(game,c,state,crew,target||players[0],ops)
- const liveCount=crew.filter(e=>!e.beast).length
+ // Fetch the captain when the outer yard is attacked and the captain has not yet engaged.
+ const captain=crew.find(e=>(e.command||e.leader&&c.size>=1)&&!e.target&&!e.fled&&!e.surrendered)
+ if(captain&&target&&state.hunt>now&&distance(captain,target)>13&&!state.caller){
+  const runner=crew.find(e=>e.target&&!e.beast&&!e.leader&&!e.fled&&!e.surrendered&&e.id!==state.runner&&e.task!=='coward')
+  if(runner){state.caller=runner.id;call(game,c,'fetch',runner)}
+ }
+ if(state.caller){
+  const caller=crew.find(e=>e.id===state.caller&&!e.fled&&!e.surrendered)
+  if(!caller||!captain||captain.target)state.caller=0
+  else if(distance(caller,captain)<4.2){
+   alert(captain,target||players[0])
+   for(const o of crew)if(!o.target&&!o.fled&&!o.surrendered&&distance(o,captain)<11)alert(o,target||players[0])
+   state.caller=0
+  }else ops.approach(game,caller,captain,4.1)
+ }
+ const liveCount=crew.filter(e=>!e.beast&&!e.fled&&!e.surrendered).length
  for(const e of crew){
   if(e.beast)e.yaw=-e.angle
-  if(e.stun>now||e.id===state.runner&&!state.silent&&!state.rang&&target&&state.hunt>now)continue
+  if(e.surrendered||e.fled||e.act==='warn')continue
+  if(e.stun>now||e.id===state.caller||e.id===state.runner&&!state.silent&&!state.rang&&target&&state.hunt>now)continue
   const p=players.find(p=>p.id===e.target)
   if(e.relief&&distance(e,c)>c.radius+10&&e.relief>now){
    ops.approach(game,e,c,4.3);continue
@@ -187,15 +284,17 @@ function watch(game,c,state,crew,players,ops){
   }
   if(e.act){e.act='';e.bunk=null}
   e.lamp=false;e.load=false
-  if(!e.command&&e.gun&&e.swung>now-2.4&&e.move==='shot'&&!e.wind&&distance(p,e)>5){
-   if(e.movingFrom!==e.swung){
-    const posts=c.posts.filter(o=>o[4]==='cover')
-    const points=posts.map(o=>campPoint(c,...o)).filter(q=>distance(q,e)>2)
-    e.movingFrom=e.swung
-    e.cover=points[(e.beat+e.index)%points.length]||campPoint(c,e.x<c.x?4:-4,-3)
+  // Seek cover behind camp objects during ranged reloads or under fire.
+  const ranged=!!e.gun||e.kind==='archer'
+  const seekingCover=!e.command&&ranged&&!e.wind&&distance(p,e)>5&&(e.swung>now-2.4&&(e.move==='shot'||e.move==='arrow')||e.gunReady>now||p.aim&&(isGun(p.tool)||p.tool==='bow'))
+  if(seekingCover){
+   if(e.movingFrom!==e.swung&&!(e.coverUntil>now)){
+    const posts=c.posts.filter(o=>o[4]==='cover').map(o=>campPoint(c,...o))
+    const spots=[...coverSpots(c,p),...posts].filter(q=>distance(q,e)>1.5&&distance(q,e)<16&&ops.ground(game,q.x,q.z))
+    e.movingFrom=e.swung;e.coverUntil=now+2.2
+    e.cover=spots.sort((a,b)=>distance(a,e)-distance(b,e))[0]||campPoint(c,e.x<c.x?4:-4,-3)
    }
-   const q=e.cover
-   ops.approach(game,e,q,3.3);continue
+   if(e.cover&&distance(e,e.cover)>.6){ops.approach(game,e,e.cover,3.4);continue}
   }
   ops.fight(game,e,c,players)
  }
@@ -265,7 +364,7 @@ export function occupy(game,c,players,ops){
   s.spawned=true;s.sent=0
  }
  const crew=w.enemies.filter(e=>e.group===c.id&&e.hp>0)
- if(!s.cleared&&!crew.some(e=>!e.fled)&&!s.due){
+ if(!s.cleared&&!crew.some(e=>!e.fled&&!e.surrendered)&&!s.due){
   s.cleared=true;s.still=now+1.3;s.back=now+(3+c.size)*DAY
   game.msg(c.name+' taken  ·  '+(c.chest?'Search the strongroom':'Search the chest by the fire'),'success',q.id)
  }

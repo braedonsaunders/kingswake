@@ -6,7 +6,8 @@ import {isNight} from '../shared/talk.js'
 import {byRoad} from '../shared/marches.js'
 import {campPoint,fighters} from '../shared/combat.js'
 import {campTask} from '../shared/campLife.js'
-import {place} from './combat.js'
+import {place,outlawOps} from './combat.js'
+import {checkMorale} from './outlaws.js'
 import {reward,prize} from './goods.js'
 import {bearingIce} from '../shared/ice.js'
 import {unsold} from '../shared/firstLight.js'
@@ -40,19 +41,25 @@ function muster(world,c,state){
    }else at=place(area,c,index)
    if(!at){v.enemies.splice(start);return}
    const {name,hp,gun}=fighters[kind]
-   const e={...at,id:++w.serial,wild:true,kind,group:c.id,index,name:index?name:'Lookout',hp,gun,
+   const e={...at,id:++w.serial,wild:true,kind,group:c.id,index,name:index?name:'Lookout',hp,full:hp,gun,
     angle:plan.act==='sleep'?plan.angle:c.yaw,walk:0,wind:0,next:w.time+2,beat:0}
    if(plan.act==='sleep'){e.act='sleep';e.bunk=plan.bunk}
    v.enemies.push(e)
   }
+  if(c.dog){
+   const dp=campPoint(c,...c.dog),dq=outlawOps.ground(area,dp.x,dp.z)
+   if(dq)v.enemies.push({...dq,id:++w.serial,wild:true,beast:true,scale:.8,kind:'wolf',group:c.id,index:c.members.length,name:'Yard dog',hp:42,full:42,angle:c.yaw,yaw:-c.yaw,walk:0,wind:0,next:w.time+2,beat:0})
+  }
   mark.spawned=true
  }
  const crew=v.enemies.filter(e=>e.group===c.id&&e.hp>0)
- if(crew.some(e=>e.target||e.hp<fighters[e.kind].hp)&&!mark.fought){
+ if(!mark.cleared)checkMorale(area,c,crew,mark,w.time)
+ // Cutting the cove's bell rope silences the shore-to-ship alarm.
+ if(crew.some(e=>!e.fled&&!e.surrendered&&(e.target||e.hp<(e.full||fighters[e.kind]?.hp||42)))&&!mark.fought){
   mark.fought=true
-  ring(world,c.id)
+  if(!mark.cut&&!mark.silent)ring(world,c.id)
  }
- if(crew.length)return
+ if(crew.some(e=>!e.fled&&!e.surrendered))return
  if(!mark.cleared){
   mark.cleared=true
   for(const p of world.active.values())if(range(coast(p),c)<90)world.msg(c.fort?'The guns are silent. Take the payroll from the black timber house.':'The camp is clear. Collect the chest beside the fire.','success',p.id)

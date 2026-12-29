@@ -2,6 +2,7 @@ import './places.css'
 import {words} from './pad.js'
 import {placeAt,placeById,places,ranks,nextRank,rankFor} from '../shared/places.js'
 import {byRoad} from '../shared/marches.js'
+import {havenById} from '../shared/anchorages.js'
 import {cargoNames} from '../shared/goods.js'
 import {goods,names} from '../shared/rules.js'
 import {isGun} from '../shared/arms.js'
@@ -84,8 +85,8 @@ export function makeAnnouncer(g){
   if(m.type==='outlaw'){
    const q=g.walker
    if(!q||Math.hypot(q.x-m.at.x,q.z-m.at.z)>65)return
-   const line={keep:'Give them a volley! I’ll take the door!',gate:'Shields up! Hold the pay chest!',trail:'I’ll take the book to the others!',seen:'There! By the trees!',run:'Get to the bell!',quiet:'The rope! Who’s left to pull it?',bell:'To arms! Bring the reserve!'}[m.key]
-   if(line)g.sound?.words?.(line,{by:byRoad.get(m.camp)?.name})
+   const line=m.key==='freed'?(m.line||'Thank you, friend. Take what they missed in my coat.'):{keep:'Give them a volley! I’ll take the door!',gate:'Shields up! Hold the pay chest!',trail:'I’ll take the book to the others!',seen:'There! By the trees!',challenge:'Hold right there! One more step and we fire!',run:'Get to the bell!',quiet:'The rope! Who’s left to pull it?',bell:'To arms! Bring the reserve!',fetch:'Fetch the captain! Trouble at the gate!',yield:'Hands up! Don’t shoot, I’m done!',flee:'Leave the chest! Back to the bush!',dog:'Quiet, hound! Somebody’s in the yard!'}[m.key]
+   if(line)g.sound?.words?.(line,{by:m.name||(byRoad.get(m.camp)||havenById.get(m.camp))?.name})
    return
   }
   if(m.type==='gunFind'){

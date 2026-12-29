@@ -29,6 +29,8 @@ import {swimSpeed,swimDepth,leaveWater,swimPrompt,wading} from './swimming.js'
 import {nearbyGround,pierLanding} from '../shared/lakeside.js'
 import {wedged,clearSpot} from '../shared/unstuck.js'
 import {roadThreat,byRoad,camps as marches} from '../shared/marches.js'
+import {coves} from '../shared/anchorages.js'
+import {prisonerPoint} from '../shared/campLife.js'
 import {Vector3} from 'three'
 import {has,single,loadProps} from './props.js'
 import {loadSurfaces} from './surfaces.js'
@@ -371,6 +373,15 @@ export async function crossing(g,view,api){
   if(lying)add(2.4,null,{soft:true,text:'Row out to '+lying.name,go:()=>api.board()})
   const rungs=dry?null:hulls.ladder(q)
   if(rungs)add(2.6,null,boardingOffer('Climb aboard '+rungs.name))
+  if(dry){
+   for(const c of [...marches,...coves]){
+    if(!c.prisoner)continue
+    const st=g.w.province?.encounters?.[c.id]
+    if(!st?.spawned||st.retired||st.freed||distance(q,c)>28)continue
+    const at=prisonerPoint(c)
+    if(at&&distance(q,at)<2.8)add(1.1,at,{focus:true,text:'Untie '+at.name,go:()=>send('combat',{move:'free',camp:c.id})})
+   }
+  }
   const skiff=g.skiffs.entry(q);if(skiff)add(dry?1.6:3.2,dry?skiff:null,skiff)
   if(danger||!dry)return best
   const board=g.steamers?.times.near(q)

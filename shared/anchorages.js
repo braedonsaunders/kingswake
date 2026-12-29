@@ -10,6 +10,10 @@ const shoreGear=[
  [['skiff',4.2,-2.4],['cover',-3.8,2.8,1.8,1,1.1],['lamps',3.6,2.6],['tent',-4.6,-2,0,0,1.1]],
  [['awning',4.2,-2.4,3.6,2,1.2],['cover',-3.8,3,1.8,1,1.1],['cover',3.8,3,1.8,1,1.1],['tent',-4.8,-2,0,0,1.1]]
 ]
+const covePrisoners={
+ hook:[2.8,-2.8,'Schooner mate','They grabbed me off the skiff at dawn. Much obliged!'],
+ gallows:[-2.8,-2.8,'Canal pilot','Cut their signal rope if you can. Thank you!']
+}
 export const coves=[
  ['lampblack','Lampblack Bay',-17956,-2128,.7854,['mackinaw','swift','scow'],['Enoch Pin','Polly Reeve'],'The smugglers go ashore after dark. Take the cutter while they eat.'],
  ['thimble','The Thimble',-25256,-364,4.31969,['swift','heron','mackinaw'],['Kit Ferry','Ruth Hob'],'Two deserters keep watch over the channel. Their pay is in the tent.'],
@@ -21,7 +25,8 @@ export const coves=[
 ].map(([id,name,x,z,yaw,hulls,names,story],i)=>{
  const rank=Math.floor(i/2),members=['archer','bandit','corsair','musketeer','captain'].slice(0,2+rank)
  const seed=[...id].reduce((s,k)=>s*31%10007+k.charCodeAt(0),23)
- const c={id:'haven-'+id,name,x,z,yaw,facing:-yaw,hulls,names,story,rank,seed,members,bounty:18+i*9,objects:shoreGear[i]}
+ const c={id:'haven-'+id,name,x,z,yaw,facing:-yaw,hulls,names,story,rank,seed,members,bounty:18+i*9,objects:shoreGear[i],
+  bell:i>=4?[-3.6,2.2]:null,prisoner:covePrisoners[id]||null}
  c.berths=(i<4?[[-20,61],[19,78]]:[[-29,62],[8,86],[36,56]]).map(([u,v])=>({...offset(c,u,-v),yaw}))
  return c
 })

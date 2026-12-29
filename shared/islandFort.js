@@ -4,6 +4,8 @@ import {offset} from './navy.js'
 export const fort={id:'haven-mortice',name:'Fort Mortice',x:27619,z:5780,yaw:3.53429,facing:-3.53429,rank:3,seed:771,fort:true,
  members:['musketeer','corsair','vanguard','musketeer','captain','duelist'],
  names:['Ellen Grubb','August Reed'],hulls:['brig','gunscow','schooner'],bounty:135,
+ bell:[-2.8,-4.4],dog:[2.2,-1.5,-1.5,-1.5],
+ prisoner:[-4.2,6.2,'Lightkeeper','Grubb’s men locked me off the point. Thank you!'],
  objects:[['tent',6.8,-1.8,0,0,-1.57],['tent',6.8,3.6,0,0,-1.57],['cover',1.2,-3.8,1.8,1,1.1],['ale',5.6,-.6,2,1,1.1]],
  story:'Grubb’s payroll is in the black timber house on Lonely Island. Break the boom and put out both guns.'}
 fort.berths=[-59,52].map(x=>({...offset(fort,x,-81),yaw:fort.yaw}))

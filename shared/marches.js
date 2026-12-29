@@ -53,18 +53,34 @@ const campGear={
  drift:[['skiff',3.8,-1.8],['logs',-3.6,2.6,3,.66,.78]],
  ash:[['rack',-3.8,-1.8,3,.7,2],['logs',3.8,2.6,3,.66,.78],['tent',4.2,-2,0,0,-1.0]]
 }
+const marchDogs={
+ oak:[2.4,3.4,-1.8,3.8],
+ crown:[2.2,3.6,-2.2,3.6]
+}
+const marchPrisoners={
+ thorn:[-2.4,-2.4,'Watchman’s clerk','They jumped me at dusk for the gate keys. Obliged!'],
+ elm:[2.6,1.6,'Pedlar','Never thought I’d see a friendly face in these pines.'],
+ salt:[2.6,-2.2,'Salt carter','My wagon’s down the road. Thank you kindly!'],
+ rook:[2.8,2.4,'Dispatch rider','My coat’s gone, but my bones are whole. Much obliged!'],
+ crown:[2.4,-2.8,'Pay clerk','They took the strongbox and left me tied to the stake.'],
+ drift:[-2.6,-2.4,'Ferry hand','They took my boat at dawn. You saved my neck!']
+}
 export const marches=ports.map(port=>{
  const [name,story,prize,rank]=records[port.id],[x,z,facing]=clearings[port.id]
  const reward=[{food:6,wood:7,gold:4},{ore:4,wood:12,gold:6},{ore:6,stone:10,gold:10},{ore:9,stone:14,gold:18}][rank]
  const members=companies[port.id]||parties[rank],objects=campGear[port.id]||[]
  const seed=[...port.id].reduce((s,k)=>s*31%10007+k.charCodeAt(0),11)
+ const hasBell=rank>=2||port.id==='saint'
  return {id:'road-'+port.id,x,z,facing,name,story,prize,port,rank,seed,reward,members,objects,
-  bell:rank>=2||port.id==='saint'?[-4.2,2.4]:null,
+  bell:hasBell?[-4.2,2.4]:null,
+  reserve:hasBell&&port.id!=='ash'?1:0,
+  dog:marchDogs[port.id]||null,
+  prisoner:marchPrisoners[port.id]||null,
   effect:'Road secured at '+port.name}
 })
 export const byRoad=new Map(marches.map(c=>[c.id,c]))
 export function roadThreat(w,p,radius=15){
- return threats(w?.province).some(e=>!e.warn&&Math.hypot(e.x-p.x,e.z-p.z)<radius)||w?.province?.enemies?.some(e=>e.hp>0&&!e.calm&&Math.hypot(e.x-p.x,e.z-p.z)<radius)
+ return threats(w?.province).some(e=>!e.warn&&Math.hypot(e.x-p.x,e.z-p.z)<radius)||w?.province?.enemies?.some(e=>e.hp>0&&!e.calm&&!e.surrendered&&Math.hypot(e.x-p.x,e.z-p.z)<radius)
 }
 
 import {campSite,outlawPlaces} from './outlaws.js'
