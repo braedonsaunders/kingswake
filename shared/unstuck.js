@@ -13,12 +13,12 @@ export function ways(chart,q,w,reach=.55){
 }
 export const wedged=(chart,q,w)=>!q.swim&&!q.deck&&ways(chart,q,w,.3)<4
 // The nearest such place, at least `from` away.
-export function clearSpot(chart,q,w,{from=.4,far=16}={}){
+export function clearSpot(chart,q,w,{from=.4,far=16,room=[13,9]}={}){
  for(let r=from;r<=far;r+=r<4?.5:1)for(let i=0,n=r<2?12:20;i<n;i++){
   const a=i/n*2*PI+r,x=q.x+sin(a)*r,z=q.z+cos(a)*r,town=townAt(chart,x,z);if(town?.blocked(x,z))continue
   const y=nearbyGround(chart,{x,z,y:q.y+.6},x,z,w),c={x,z,y,swim:false,depth:0,pitch:0,steps:0}
   if(abs(y-q.y)>1.4+r*.25||y<.02||!walkable(chart,c,x,z,w)||c.swim)continue
-  if(ways(chart,c,w)>=13&&ways(chart,c,w,1.6)>=9)return {x,z,y:c.y}
+  if(ways(chart,c,w)>=room[0]&&ways(chart,c,w,1.6)>=room[1])return {x,z,y:c.y}
  }
  return null
 }

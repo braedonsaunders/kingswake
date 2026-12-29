@@ -88,6 +88,7 @@ export function transport(g,{note,send}){
  function event(m){
   if(m.op==='impact'&&mine?.id===m.id)return crash(mine.s,m.force,m.material)
   if(m.op!=='back'||!mine||mine.id!==m.id)return
+  if(m.placed)g.placed=m.placed
   const v=current();if(!v)return
   Object.assign(v,m.at,{v:0,turn:0});const {s}=mine,near=hypot(s.x-m.at.x,s.z-m.at.z)<6
   if(near&&['way','vehicle','fence'].includes(m.why))crash(s,abs(s.u),m.why==='way'?'wall':m.why)

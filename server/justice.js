@@ -689,7 +689,7 @@ export function prepareJustice(w){
   }
   let followed=false
   for(const post of posts.values())if(post.d!==d){
-   if(post.hunts.has(p.id)||post.guards.some(g=>distance(g,p.travel)<155)){
+   if(post.hunts.has(p.id)||post.guards.some(g=>distance(g,p.travel)<215)){
     post.people.push(p);followed||=post.hunts.has(p.id)
    }
   }
@@ -751,7 +751,8 @@ export function justiceEvent(w,msg){
  const ranged=msg.kind==='pierce'||msg.kind==='head'
  const origin=ranged&&!msg.gun?w.watch.shot?.pos:p.travel
  if(!origin||d&&!clear(d,ranged&&!msg.gun?point(origin,-1.61):origin,t))return
- if(d)station(w,d).alarm??={at:point(p.travel),kind:msg.gun?'shot':'cry'}
+ const post=d&&w.watch.posts.get(d.port.id)
+ if(post)post.alarm??={at:point(p.travel),kind:msg.gun?'shot':'cry'}
  if(!t.id){
   const c=harm(w,p,t,msg.n,d,contact.list,clear,msg)
   if(c)return {...msg,wound:c.wound,n:c.hp==null?0:msg.n,fatal:!!c.back&&!c.saved}
@@ -867,7 +868,7 @@ export function finishJustice(w){
   for(const g of post.guards)if(g.arrival!==now)patrol(w,post,g,now,engaged)
   for(const g of post.guards){
    const {id,x,y,z,angle,gun,walk,target,port,hp,maxHp,wind,duration,move,swung,stun,flash,block,braced,down}=g
-   if(!post.people.some(p=>distance(g,p.travel)<155)&&![...w.active.values()].some(p=>p.ship&&distance(g,p.ship)<155))continue
+   if(!post.people.some(p=>distance(g,p.travel)<215)&&![...w.active.values()].some(p=>p.ship&&distance(g,p.ship)<215))continue
    guards.push({id,x,y,z,open:g.open,stride:g.stride,arrival:g.arrival,officer:g.officer,wound:g.wound,angle,gun,walk,target:target||null,port,hp,maxHp,wind,duration,move,swung,stun,flash,block,braced,down})
   }
   for(const p of post.people){

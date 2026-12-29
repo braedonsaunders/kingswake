@@ -1,58 +1,30 @@
 import {moor,restFloats,tied,water} from '../shared/floatplane.js'
-import {inTheWay} from '../shared/flying.js'
 import {stockAt,clamp,vehicle,closeTo,travelSeat,ahead,fitsOnLand} from '../shared/transport.js'
 import {restockYards,clearWalkers} from './dealers.js'
-import {roadBlocked} from '../shared/roads.js'
-import {crowded} from '../shared/bodies.js'
 import {pay} from './goods.js'
 import {bearingIce} from '../shared/ice.js'
-import {townAt,walkable,nearbyGround,pierLanding} from '../shared/lakeside.js'
+import {townAt,walkable,pierLanding} from '../shared/lakeside.js'
 import {holdTool} from '../shared/kit.js'
 // Whoever drives works out on their own machine how she goes (shared/driving.js,
-// shared/flying.js) and says so a dozen times a second. Here it is only asked
-// whether that can be true: how fast, how high, and whether there is room.
+// shared/flying.js) and says so a dozen times a second. That is where she is:
+// nobody is put back for a rail or a hedge the two of them saw differently.
 const top={car:29,horse:16,buggy:13,carriage:12,plane:62},meters=new WeakMap()
 const n3=v=>Math.round(v*1e3)/1e3,n2=v=>Math.round(v*100)/100
 function ration(world,p,v){
- const now=world.standing?performance.now()*.001:world.w.time,m=meters.get(p),rate=top[v.kind]
- const left=m?.id===v.id?Math.min(rate*1.7,m.left+Math.max(0,now-m.at)*rate):rate*.5+2
+ const now=world.standing?performance.now()*.001:world.w.time,m=meters.get(p),rate=top[v.kind]*1.5
+ const left=m?.id===v.id?Math.min(rate*60,m.left+Math.max(0,now-m.at)*rate):rate+4
  return {left,dt:m?.id===v.id?Math.min(1,Math.max(0,now-m.at)):.08,spend(d){meters.set(p,{id:v.id,at:now,left:left-d,tick:world.w.time})}}
 }
 const put=(world,p,v,why)=>world.emit({type:'transport',op:'back',only:p.id,id:v.id,why,at:{x:v.x,y:v.y,z:v.z,yaw:v.yaw}})
-// Nobody drives through a house, over a cliff that is not there or into the deep.
-function denied(world,v,a){
- const chart=world.atlas,land=world.w.province
- if(v.kind==='plane'){
-  if(a.y<-1.2||a.y>480)return 'height'
-  return inTheWay(chart,land,a.x,a.z,Math.max(a.y,.06),.1)===2&&inTheWay(chart,land,v.x,v.z,Math.max(v.y,.06),.1)!==2?'way':''
- }
- const from={x:a.x,y:a.y+.3,z:a.z,ride:v.id},g=nearbyGround(chart,from,a.x,a.z,land),at={x:v.x,y:g,z:v.z,ride:v.id}
- if(a.y<g-.9||a.y>g+9)return 'height'
- return !walkable(chart,at,a.x,a.z,land,false)||at.swim||at.wade>.85?'way':''
-}
 function move(world,p,v,a){
- if(![a.x,a.y,a.z,a.yaw,a.v].every(Number.isFinite))return put(world,p,v,'invalid')
+ if(![a.x,a.y,a.z,a.yaw,a.v].every(Number.isFinite))return
  const m=ration(world,p,v),d=Math.hypot(a.x-v.x,a.z-v.z),chart=world.atlas
  if(d>m.left+.2)return put(world,p,v,'speed')
- if(d>.004||Math.abs(a.y-v.y)>.2){const why=denied(world,v,a);if(why){
-  // Somebody who is already stuck may always get out.
-  if(!denied(world,v,v))return put(world,p,v,why)}}
- if(d>.004||a.yaw!==v.yaw){
-  const to={...v,x:a.x,y:a.y,z:a.z,yaw:a.yaw,air:v.kind==='plane'&&a.air===true}
-  // A single report can span a rail or a parked horse.
-  if(!to.air){
-   const steps=Math.max(1,Math.ceil(d/.3)),was=roadBlocked(v.x,v.z,v.y)
-   for(let i=1;i<=steps;i++){
-    const t=i/steps,q=i===steps?to:{x:v.x+(a.x-v.x)*t,y:v.y+(a.y-v.y)*t,z:v.z+(a.z-v.z)*t,yaw:a.yaw}
-    if(!was&&roadBlocked(q.x,q.z,q.y))return put(world,p,v,'fence')
-    if(crowded(world.w.province,v,q))return put(world,p,v,'vehicle')
-   }
-  }
-  if(!clearWalkers(world,v,to))return put(world,p,v,'way')
- }
+ // Whoever is in the way steps aside. In a corner, where they cannot, she stops.
+ if((d>.004||a.yaw!==v.yaw)&&!clearWalkers(world,v,{...v,x:a.x,y:a.y,z:a.z,yaw:a.yaw,air:v.kind==='plane'&&a.air===true}))return put(world,p,v,'way')
  m.spend(d)
  const num=(k,lo,hi)=>Number.isFinite(a[k])?n3(clamp(a[k],lo,hi)):0
- const was=v.air;Object.assign(v,{x:n3(a.x),y:n3(a.y),z:n3(a.z),yaw:n3(Math.atan2(Math.sin(a.yaw),Math.cos(a.yaw))),v:n2(clamp(a.v,-12,64)),turn:num('turn',-4,4),steer:num('steer',-1,1),pitch:num('pitch',-1,1),roll:num('roll',-1,1)})
+ const was=v.air;Object.assign(v,{x:n3(a.x),y:n3(clamp(a.y,-3,480)),z:n3(a.z),yaw:n3(Math.atan2(Math.sin(a.yaw),Math.cos(a.yaw))),v:n2(clamp(a.v,-12,64)),turn:num('turn',-4,4),steer:num('steer',-1,1),pitch:num('pitch',-1,1),roll:num('roll',-1,1)})
  if(v.y<=.6&&bearingIce(chart,v.x,v.z))v.onIce=true;else delete v.onIce
  if(v.kind==='plane'){
   v.bank=v.roll;delete v.roll;v.vy=num('vy',-60,30);v.throttle=v.hp>0&&v.fuel>0?num('throttle',0,1):0;v.air=a.air===true&&v.y>-.2

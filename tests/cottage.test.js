@@ -99,8 +99,8 @@ test('the second gift only appends furniture and outdoor plans and stops at an e
  }
  const at=(v,i,j)=>v.builds.find(b=>b.x===place(i,j).x&&b.z===place(i,j).z)
  changed((s,v)=>at(v,2,4).furniture[0].rev++,/changed/)
- changed((s,v)=>at(v,3,0).joinRev++,/changed/)
- changed((s,v)=>at(v,3,3).joinRev++,/changed/)
+ changed((s,v)=>{const b=at(v,3,0);b.joinRev=1},/changed/)
+ changed((s,v)=>{const b=at(v,3,2);delete b.joinery[Object.keys(b.joinery)[0]];b.joinRev++},/changed/)
  changed((s,v)=>v.builds.push({...grounds[5],kind:'deck'}),/no longer free/)
  changed((s,v)=>v.vehicles[55]={...grounds[2],kind:'buggy'},/no longer free/)
  changed(s=>s.earth.push({...grounds[0],y:1,r:1}),/no longer free/)

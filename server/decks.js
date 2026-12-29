@@ -44,15 +44,15 @@ export function deckTick(world,e,s,nav){
  if(now<e.stun)return
  duel(world.marches,e,p.travel,{gap,same,chase,shift})
 }
-// Walking about on her. False if the word of the client cannot be right.
+// Walking about on her, by the word of whoever does the walking.
 export function deckStep(world,p,a,s,pacing,leave){
  const q=p.travel,d=q.deck,k=a.deck;if(!k||k.id!==d.id)return true
- const reject=why=>{correct(world,p,a,why);return true}
- if(![k.x,k.z,k.yaw,a.pitch].every(Number.isFinite))return reject('invalid')
+ if(![k.x,k.z,k.yaw,a.pitch].every(Number.isFinite))return true
  const now=world.w.time,dx=k.x-d.x,dz=k.z-d.z,D=hypot(dx,dz),credit=allowance(world,p,p.dodgeAt>now-.4?13:10)
- if(D>credit.limit+.12)return reject('deck speed')
+ if(D>credit.limit+.12){correct(world,p,'deck speed');return true}
  const n={x:d.x,z:d.z,y:d.y};if(D>.001)pacing(n,dx,dz)
- if(hypot(n.x-k.x,n.z-k.z)>.6)return reject('deck collision')
+ // Their own feet know the planks. Where ours could not follow, they stand all the same.
+ if(hypot(n.x-k.x,n.z-k.z)>.05)Object.assign(n,{x:k.x,z:k.z,y:Number.isFinite(k.y)?k.y:n.y})
  credit.spend(D)
  Object.assign(d,{x:n.x,z:n.z,y:n.y,yaw:k.yaw});Object.assign(q,{pitch:max(-1.45,min(1.45,a.pitch)),steps:q.steps+D});standOn(p,s)
  const flight=crossing(d,a)

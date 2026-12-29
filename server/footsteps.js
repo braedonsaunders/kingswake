@@ -1,7 +1,6 @@
 import {landOnDeck} from './decks.js'
 import {launchSpeed,rise} from '../shared/leap.js'
 import {footPace,posture} from '../shared/posture.js'
-import {roomToRise} from '../shared/lakeside.js'
 import {takeShip} from './flotilla.js'
 import {gangway,dockStep,besidePier} from '../shared/gangway.js'
 import {townAt,walkable,nearbyGround} from '../shared/lakeside.js'
@@ -9,52 +8,49 @@ import {burden} from '../shared/goods.js'
 import {rungOf,climb,dismount} from '../shared/ladders.js'
 import {welcomeAboard} from './firstLight.js'
 
-// A late server tick must not slow down a player. Use one clock per session,
-// never client timestamps, and carry any small rounding debt forward. Once a
-// tick catches up, the seconds already credited cannot be spent again.
-const clocks=new WeakMap()
+// Whoever walks knows where they are. Their own browser has the ground, the
+// walls and the trees, and draws them on every frame without waiting for
+// anybody, so what it says is so. The lake works out the floor, the water and
+// the district from it, and tells everybody else. Nobody is ever put back for
+// being late, for a message that got lost or for a tree the two saw differently.
+//
+// What is left is how far anybody could have run since they were last heard,
+// with half as much again on top. It counts every second, however long the
+// line or the lake itself stood still. Only a page that makes places up is
+// further than that.
+const clocks=new WeakMap(),standstill=60,slack=8
 export function allowance(world,p,rate,boat=false){
- const now=world.w.time,cap=boat?9:14
- const real=world.standing?performance.now()*.001:now
- const before=clocks.get(p)
+ const now=world.w.time,real=world.standing?performance.now()*.001:now
+ const before=clocks.get(p),pace=rate*1.5,had=boat?p.rowCredit:p.walkCredit
  const same=before&&before.q===p.travel&&before.boat===boat&&before.tick===p.walkAt
  const dt=same?Math.max(0,real-before.at):Math.max(0,now-(p.walkAt??now))
- const limit=Math.min(cap,dt*rate+(boat?p.rowCredit??2:p.walkCredit??3))
+ const limit=Math.min(pace*standstill,dt*pace+(same?had??slack:Math.max(had??0,slack)))
  return {limit,spend(d){
   clocks.set(p,{q:p.travel,at:real,tick:now,boat})
   p.walkAt=now
-  if(boat)p.rowCredit=Math.min(2.5,limit-d)
+  if(boat)p.rowCredit=limit-d
   else p.walkCredit=limit-d
  }}
 }
-const corrections=new WeakMap()
-export function correct(world,p,a,reason,boat){
- // Outstanding moves from before a hard correction can all fail at once.
- // Reply once until a fresh pose has had a chance to come back.
- const last=corrections.get(p),seq=Number.isSafeInteger(a.seq)?a.seq:0
- if(seq&&last&&p.travel===last.q&&last.seq>(a.ack||0)&&world.w.time-last.at<.55)return
- corrections.set(p,{q:p.travel,seq,at:world.w.time})
- world.emit({type:'expedition',only:p.id,travel:p.travel,district:p.district,atYard:p.atYard,
-  correction:reason,seq,boat})
+// The page starts again from here. What it had already sent from somewhere else
+// is thrown away at the door, see server/index.js.
+export function correct(world,p,reason,boat){
+ world.emit({type:'expedition',only:p.id,travel:p.travel,district:p.district,atYard:p.atYard,correction:reason,boat})
 }
 // On a ladder there is only up and down.
 function rung(world,p,a){
  const q=p.travel,land=world.w.province,chart=world.atlas,l=rungOf(land,chart,q)
- if(!l){delete q.rung;return correct(world,p,a,'ladder')}
- if(![a.rung,a.yaw,a.pitch].every(Number.isFinite))return correct(world,p,a,'ladder')
- const credit=allowance(world,p,3.6),d=Math.abs(a.rung-q.y);if(d>credit.limit+.3)return correct(world,p,a,'speed')
+ if(!l){delete q.rung;return correct(world,p,'ladder')}
+ if(![a.rung,a.yaw,a.pitch].every(Number.isFinite))return
+ const credit=allowance(world,p,3.6),d=Math.abs(a.rung-q.y);if(d>credit.limit+.3)return correct(world,p,'speed')
  credit.spend(d);p.guard=p.aim=false;climb(q,a.rung-q.y)
  Object.assign(q,{yaw:a.yaw,pitch:Math.max(-1.45,Math.min(1.45,a.pitch)),steps:q.steps+d})
  if(a.off==='top'&&q.y>l.y1-.06||a.off==='foot'&&q.y<l.y0+.06)dismount(chart,land,q,l,a.off)
 }
-// A curved stride around a post or over the lip of a gangplank cannot always
-// be replaced by the chord between consecutive network positions. Validate
-// every tread, including depth and height, then commit the move atomically.
-//
-// The browser has walked before the server hears of it, and the two never step
-// on quite the same spots: frames differ, messages come late and all at once.
-// So nobody is put back for being late, and a step that fails is looked at
-// again, closer, before anybody is: a wall stops every try.
+// Follow them step by step, with depth and height, the way they went: up a
+// gangplank, over a lip, into the water. A curved stride around a post is not
+// the chord between two messages, so a step that fails is looked at again,
+// closer. Where the lake cannot follow at all, see `stand`.
 const jumps=new WeakMap(),pace=.19,closer=.06
 function tread(dock,chart,land,from,X,Z,toDepth,locked,stride,up=0){
  const q={...from},u=q.x,v=q.z,depth=q.depth||0
@@ -81,36 +77,42 @@ function round(dock,chart,land,from,X,Z,depth,locked,up){
  return null
 }
 // Which floor: a jump that ended on a step for the one may end beside it for
-// the other. The browser's floor counts if there is one there, within reach.
-function footing(chart,land,q,y,leapt){
- if(!Number.isFinite(y)||q.swim||q.gang||q.aboard)return
- const up=y-q.y
- if(Math.abs(up)<.04||up>(leapt?1.4:.7)||up<-1.4)return
+// the other. The browser's floor counts wherever there is one.
+function footing(chart,land,q,y){
+ if(!Number.isFinite(y)||q.swim||q.gang||q.aboard||Math.abs(y-q.y)<.04)return
  const at={...q,y,lift:0}
  if(Math.abs(nearbyGround(chart,at,q.x,q.z,land)-y)<.04&&walkable(chart,at,q.x,q.z,land)&&!at.swim)Object.assign(q,{y:at.y,wade:at.wade})
  if(q.wade===undefined)delete q.wade
 }
+// Our feet could not follow theirs. They are there all the same. Only what is
+// under them has to be worked out.
+function stand(chart,land,q,X,Z,y,depth,on){
+ const at={...q,x:X,z:Z,y:Number.isFinite(y)?Math.max(-12,Math.min(200,y)):q.y,depth,lift:0}
+ delete at.gang;delete at.aboard
+ if(on)return Object.assign(at,{gang:on==='gang',aboard:on==='aboard',swim:false,depth:0})
+ walkable(chart,at,X,Z,land)
+ return at
+}
 export function walkTo(world,p,a,locked){
- if(p.travel.rung)return rung(world,p,a)
- if(a.rung!==undefined)return correct(world,p,a,'ladder')
- const q=p.travel,{x,z,yaw,pitch,path=[]}=a,chart=world.atlas
+ const q=p.travel,{x,z,yaw,pitch}=a,chart=world.atlas
+ if(![x,z,yaw,pitch].every(Number.isFinite))return
+ if(q.rung){if(a.rung!==undefined)return rung(world,p,a);delete q.rung}
+ else if(a.rung!==undefined)return correct(world,p,'ladder')
  // The animals have moved on since the browser stepped round them.
  const land=Object.create(world.w.province,{tracks:{value:{}}})
- const reject=k=>correct(world,p,a,k)
- if(![x,z,yaw,pitch].every(Number.isFinite)||!Array.isArray(path)||path.length>24)return reject('invalid')
- const target=posture({...q,posture:a.posture})
- if(target<posture(q)&&!roomToRise(chart,land,q,target))return reject('ceiling')
- const {slow}=burden(p),rate=target?footPace({posture:target})*1.2:slow>=.5?4.8*(1-slow*.5)*1.2:10*(1-slow*.45)
+ const way=(Array.isArray(a.path)?a.path.slice(0,24):[]).filter(e=>Array.isArray(e)&&Number.isFinite(e[0])&&Number.isFinite(e[1]))
+ way.push([x,z,a.depth,a.air])
+ const target=posture({...q,posture:a.posture}),{slow}=burden(p)
+ const rate=target?footPace({posture:target})*1.2:slow>=.5?4.8*(1-slow*.5)*1.2:10*(1-slow*.45)
  const credit=allowance(world,p,p.dodgeAt>world.w.time-.4?13:rate)
+ let d=0,from=q;for(const e of way){d+=Math.hypot(e[0]-(from.x??from[0]),e[1]-(from.z??from[1]));from=e}
+ if(d>credit.limit+.12)return correct(world,p,'speed')
  let next={...q,posture:target}
- const ship=besidePier(chart,land,p,q,p.ships),dock=gangway(chart,land,ship)
+ const ship=besidePier(chart,land,p,q,p.ships),dock=gangway(chart,land,ship),on=ship&&['gang','aboard'].includes(a.on)?a.on:''
  const now=world.standing?performance.now()*.001:world.w.time
- let arc=jumps.get(q),d=0
- for(let j=0;j<=path.length;j++){
-  const entry=j===path.length?[x,z,a.depth??0,a.air??0]:path[j]
-  if(!Array.isArray(entry)||entry.length>4||!entry.every(n=>n===null||Number.isFinite(n))||!Number.isFinite(entry[0])||!Number.isFinite(entry[1]))return reject('invalid')
-  const X=entry[0],Z=entry[1],h=entry[2]??0,t=entry[3]??0
-  if(t<0||t>.8)return reject('jump')
+ let arc=jumps.get(q)
+ for(const [X,Z,h,air] of way){
+  const t=Math.max(0,Math.min(.8,Number.isFinite(air)?air:0))
   if(t>0&&!target&&!next.swim){
    // Seconds since the feet left the ground, by the clock of whoever jumped.
    // Less than before is another jump. The height is worked out here, always
@@ -119,20 +121,19 @@ export function walkTo(world,p,a,locked){
    arc={...arc,t}
    next.lift=Math.max(0,arc.y+rise(arc.speed,t)-next.y)
   }else{next.lift=0;if(arc)arc={...arc,t:1}}
-  d+=Math.hypot(X-next.x,Z-next.z)
-  if(d>credit.limit+.12)return reject('speed')
-  const toDepth=next.swim?Math.min(10,Math.max(0,h)):0
-  if(toDepth-(q.depth||0)>credit.limit+.6)return reject('depth')
+  const depth=next.swim&&Number.isFinite(h)?Math.min(10,Math.max(0,h)):0
   const up=arc&&now-arc.start<1.6?.16:0
-  const to=tread(dock,chart,land,next,X,Z,toDepth,locked,pace)||tread(dock,chart,land,next,X,Z,toDepth,locked,closer,up)||round(dock,chart,land,next,X,Z,toDepth,locked,up)
-  if(!to)return reject('collision')
-  next=to
-  if(Math.hypot(next.x-X,next.z-Z)>.08)return reject('gangway')
+  const to=tread(dock,chart,land,next,X,Z,depth,locked,pace)||tread(dock,chart,land,next,X,Z,depth,locked,closer,up)||round(dock,chart,land,next,X,Z,depth,locked,up)
+  if(to&&Math.hypot(to.x-X,to.z-Z)<=.08){next=to;continue}
+  next=stand(chart,land,next,x,z,a.y,depth,on);break
  }
+ // On the ship or beside her: they are standing on it, we are only reckoning.
+ if(typeof a.on==='string'&&(next.aboard?'aboard':next.gang?'gang':'')!==on)next=stand(chart,land,next,x,z,a.y,next.depth,on)
  if(arc&&arc.t>.38&&arc.t<.8&&!next.aboard&&!next.gang&&!next.swim&&
   landOnDeck(world,p,{...next,y:arc.y+rise(arc.speed,arc.t),yaw,pitch}))return
- footing(chart,land,next,a.y,arc&&now-arc.start<1.6)
- if(ship!==p.ship&&(next.aboard||next.gang)&&(locked||!takeShip(world,p,ship)))return reject('gangway')
+ footing(chart,land,next,a.y)
+ // Whose ship she is, is for the lake to say.
+ if(ship!==p.ship&&(next.aboard||next.gang)&&(locked||!takeShip(world,p,ship)))return correct(world,p,'gangway')
  if(arc&&now-arc.start<3)jumps.set(q,arc);else jumps.delete(q)
  delete next.lift
  credit.spend(d)

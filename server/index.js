@@ -94,7 +94,7 @@ async function label(){
 const vite=dev?await (await import('vite')).createServer({server:{middlewareMode:true,hmr:false,ws:false},appType:'spa'}):null
 // Most of what the lake says ten times a second is a few names and numbers over
 // and over.
-const ws=new WebSocketServer({noServer:true,maxPayload:2048,perMessageDeflate:open&&{threshold:512,clientNoContextTakeover:true,serverMaxWindowBits:15,zlibDeflateOptions:{level:2,memLevel:8}}})
+const ws=new WebSocketServer({noServer:true,maxPayload:8192,perMessageDeflate:open&&{threshold:512,clientNoContextTakeover:true,serverMaxWindowBits:15,zlibDeflateOptions:{level:2,memLevel:8}}})
 // Who is calling, as far as the proxy knows. Somebody on this side of it, or a
 // proxy that does not say, is nobody in particular.
 function caller(req){
@@ -120,6 +120,9 @@ const quiet=c=>Date.now()-c.heard>(c.loading?18e4:c.room?6e4:2e4)
 // Whoever has moved or done something lately. An open page nobody sits at may
 // be given a new version.
 const playing=()=>[...ws.clients].filter(c=>c.room&&Date.now()-c.stirred<6e5).length
+// Said while they were still on their way to where they have been put. If the
+// page never owns up to having heard of it, it is believed again after a while.
+const elsewhere=(c,a)=>a.op==='move'&&['expedition','skiff','transport'].includes(a.type)&&a.placed!==undefined&&a.placed!==c.placed&&Date.now()-c.placedAt<12e3
 function cut(c,why){c.why??=why;c.terminate()}
 function send(c,m,state=false){
  if(c.readyState!==1)return false
@@ -171,7 +174,12 @@ function load(){
  const clients=new Set()
  const broadcast=m=>{
   const str=JSON.stringify(m)
-  for(const c of clients)if(!m.only||m.only===c.p.id)send(c,str)
+  for(const c of clients)if(!m.only||m.only===c.p.id){
+   // Somebody has been put somewhere. What their page says about where they
+   // are does not count until it has heard so.
+   if(m.only&&(m.type==='expedition'&&m.travel||m.type==='transport'&&m.op==='back')){c.placed++;c.placedAt=Date.now();send(c,{...m,placed:c.placed})}
+   else send(c,str)
+  }
  }
  const saved=readSave(file);if(saved)saved.people=byName(saved.people)
  const world=new World(saved,broadcast);world.standing=true
@@ -186,13 +194,13 @@ function load(){
 }
 ws.on('connection',c=>{
  let bucket=0,stamp=Date.now()
- c.born=c.heard=c.stirred=Date.now();c.said={}
+ c.born=c.heard=c.stirred=Date.now();c.said={};c.placed=c.placedAt=0
  c.on('pong',()=>c.heard=Date.now())
  c.on('error',err=>cut(c,err.code||err.message))
  c.on('message',data=>{
   c.heard=Date.now()
   if(Date.now()-stamp>1000){stamp=Date.now();bucket=0}
-  if(++bucket>85)return
+  if(++bucket>400)return
   let a
   try{a=JSON.parse(data)}catch{return}
   if(c.readyState!==1||!a||typeof a.type!=='string')return
@@ -224,7 +232,7 @@ ws.on('connection',c=>{
     room.clients.add(c)
     send(c,{type:'welcome',doorTime:Date.now(),id:c.p.id,release,fresh,rev:c.rev,earth:room.world.earth,lore:lore(c.p),hearths:hearths(room.world),...all,news,said:room.world.said.slice(-30).map(({id,name,text})=>({id,name,text}))})
     room.broadcast({type:'notice',text:name+' came ashore'})
-   }else c.room.world.action(c.p,a)
+   }else if(!elsewhere(c,a))c.room.world.action(c.p,a)
   }catch(err){
    console.error('Game request failed',err.message)
    send(c,{type:'error',text:!c.room?err.message:'Could not complete that action.'})

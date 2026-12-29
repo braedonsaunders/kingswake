@@ -342,9 +342,16 @@ chunk.lights_physical_fragment=`
  if(kwWet>.004){
   vec3 kwN=normal*mat3(viewMatrix);
   float soak=kwWet*kwSky*smoothstep(-.35,.5,kwN.y);
+  #ifdef KW_DRAINED
+   float pool=0.;
+  #else
   float pool=texture2D(kwGrain,fract(kwAt.xz/19.)).b;
   // Water lies between the stones first, and only then over them.
   pool=smoothstep(.56,.68,pool+.1*kwWet-.42*(dot(diffuseColor.rgb,vec3(.3,.6,.1))-.2))*smoothstep(.965,.99,(nonPerturbedNormal*mat3(viewMatrix)).y)*soak;
+  #ifdef KW_BANK
+   pool*=smoothstep(0.,.18,bank.y)*(1.-smoothstep(0.,.04,sunk));
+  #endif
+  #endif
   diffuseColor.rgb*=mix(1.,.5,soak*(1.-metalnessFactor));
   roughnessFactor=mix(roughnessFactor,min(roughnessFactor,.36),soak*.8);
   roughnessFactor=mix(roughnessFactor,.05,pool);

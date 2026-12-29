@@ -38,7 +38,7 @@ import {deckMove} from './steamers.js'
 import {boardersMove} from './boarders.js'
 import {leaveSkiff,rideSkiff} from './skiffs.js'
 import {harbour,planks} from '../shared/harbours.js'
-import {clearSpot,wedged} from '../shared/unstuck.js'
+import {clearSpot} from '../shared/unstuck.js'
 
 const atlasFull=(chart,e)=>chart.map.get(Math.floor(e.x/16)+Math.floor(e.z/16)*16384)?.length>440
 const hinted=new WeakMap()
@@ -241,19 +241,17 @@ export function expedition(world,p,a){
  return walkTo(world,p,a,locked)
 }
 
-// Out of a corner. By itself only for somebody who truly cannot move. When asked
-// for, a few steps, and further every time they ask again.
+// Out of a corner, when asked for: a few steps, and further every time they ask
+// again. Whoever is only wedged is eased out by their own page, src/crossing.js.
 function stepClear(world,p,a,notify,send){
  const q=p.travel,land=world.w.province,now=world.w.time,chart=world.atlas
- if(p.hp<=0||p.down||p.flight||p.justice?.until>now||now<(p.freeAt??-1e9)+(a.auto===true?1:2.5))return
+ if(p.hp<=0||p.down||p.flight||p.justice?.until>now||now<(p.freeAt??-1e9)+2.5)return
  p.freeAt=now
- const auto=a.auto===true
- if(auto&&!wedged(chart,q,land))return
- if(!auto&&roadThreat(world.w,q))return notify('Not with somebody after you')
+ if(roadThreat(world.w,q))return notify('Not with somebody after you')
  const asked=p.freed?.at>now-90?p.freed.n+1:0
- if(!auto)p.freed={at:now,n:asked}
+ p.freed={at:now,n:asked}
  const town=townAt(chart,q.x,q.z)
- const to=asked<3&&clearSpot(chart,q,land,auto?{}:{from:1.2+asked*4,far:10+asked*8})||town&&{...town.spawn}||beside(world,q)
+ const to=asked<3&&clearSpot(chart,q,land,{from:1.2+asked*4,far:10+asked*8})||town&&{...town.spawn}||beside(world,q)
  if(!to)return notify('There is nowhere better to stand')
  delete q.gang;delete q.aboard
  Object.assign(q,{x:to.x,z:to.z,y:to.y,swim:false,depth:0});p.guard=p.aim=false;p.walkAt=now;p.walkCredit=3

@@ -33,6 +33,8 @@ function* finger(kit,[X,Z,arms]){
 }
 export function makeWayMarks(scene,chart,palette){
  const boardwood=palette.oak.clone();boardwood.onBeforeCompile=palette.oak.onBeforeCompile
+ // Rain drains between the boards instead of pooling on the deck.
+ boardwood.defines={...boardwood.defines,KW_DRAINED:1}
  snowOn(boardwood,false,'bridge');palette={...palette,boardwood}
  const all=[...bridges.map(o=>({x:o.x,y:0,z:o.z,far:900+o.long/2,build:k=>bridge(k,o)})),...posts.map(p=>({x:p[0],z:p[1],y:null,far:260,build:k=>finger(k,p)}))],live=new Map()
  function drop(o,e){e.root.traverse(m=>{if(m.isGoods)return;if(m.release)return void m.release();m.geometry?.dispose()});e.root.removeFromParent();live.delete(o)}

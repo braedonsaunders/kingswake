@@ -58,7 +58,8 @@ function shoreMaterial(chart,firepit,roads,sky){
    grid=vec3(local.x+mod(modelMatrix[3].x,${period}.),bank.y,local.z+mod(modelMatrix[3].z,${period}.));
    bankNormal=normal;
    strata=surface;landA=groundA;landB=groundB;`)
-  shader.fragmentShader=varying+geology+earthGLSL+jointGLSL+treadGLSL+roadGLSL+'uniform vec3 sunDir,moonDir,horizon,zenith; uniform float gold,storm,day,rutWet;\n'+vaultGLSL+'uniform float dryGrass; uniform vec4 frost; uniform vec4 firepit;\n'+shader.fragmentShader
+  // A submerged lake or river bed cannot catch a second reflection of the sun.
+  shader.fragmentShader='#define KW_BANK\n'+varying+geology+earthGLSL+jointGLSL+treadGLSL+roadGLSL+'uniform vec3 sunDir,moonDir,horizon,zenith; uniform float gold,storm,day,rutWet;\n'+vaultGLSL+'uniform float dryGrass; uniform vec4 frost; uniform vec4 firepit;\n'+shader.fragmentShader
    .replace('#include <color_fragment>',`
     vec3 landN=normalize(bankNormal),p=bank;
     // The bed is only known by its distance from shore, which leaves a crease

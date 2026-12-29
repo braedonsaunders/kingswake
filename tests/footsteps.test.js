@@ -16,36 +16,34 @@ function pier(){
  const send=(x,z,data={})=>walkTo(w,p,{x,z,yaw:0,pitch:0,...data},false)
  return {D,w,p,v:w.w.province,events,send}
 }
-test('under a stalled server clock a runner spends real elapsed time once, without a per-packet speed bonus',t=>{
+test('every second counts once however long the clock or the line stands still',t=>{
  const {w,p}=pier()
  let now=10
  t.mock.method(performance,'now',()=>now*1000)
  w.standing=true;p.walkCredit=0;p.walkAt=w.w.time
- allowance(w,p,10).spend(0)
+ allowance(w,p,10).spend(8)
  now+=.3
  const r=allowance(w,p,10)
- assert.ok(Math.abs(r.limit-3)<.0001)
- r.spend(3.08)
+ assert.ok(Math.abs(r.limit-4.5)<.0001)
+ r.spend(4.6)
  w.w.time+=.3
- assert.ok(allowance(w,p,10).limit<0)
- now+=12
- assert.equal(allowance(w,p,10).limit,14)
+ assert.ok(allowance(w,p,10).limit<0,'a tick does not hand out the same seconds again')
+ now+=25
+ assert.ok(allowance(w,p,10).limit>8.1*25,'nobody runs further than this in a stall of twenty-five seconds')
 })
-test('a short movement towards the same side of a post does not authorise crossing it or exceeding the budget',()=>{
+test('nobody is further off than they could have run, and they are told where they are once',()=>{
  const {D,p,send,events}=pier()
- const start={...p.travel},end=D.world(0,27)
- send(end.x,end.z,{seq:1})
- assert.equal(events.at(-1).correction,'speed')
+ const start={...p.travel},end=D.world(0,-400)
+ send(end.x,end.z)
+ assert.equal(events.length,1);assert.equal(events[0].correction,'speed')
  assert.equal(p.travel.z,start.z)
- for(let i=2;i<=4;i++)send(end.x,end.z,{seq:i})
- assert.equal(events.length,1)
- send(start.x,start.z,{seq:5,ack:1,path:[[end.x,end.z]]})
+ send(start.x,start.z,{path:[[end.x,end.z]]})
  assert.equal(events.at(-1).correction,'speed')
- send(start.x,start.z,{seq:6,ack:5,path:[[NaN,0]]})
- assert.equal(events.at(-1).correction,'invalid')
- assert.equal(p.travel.x,start.x)
+ for(const bad of [{path:[[NaN,0]]},{path:'x'},{air:NaN,y:null},{depth:'deep'}])send(start.x,start.z,bad)
+ send(NaN,start.z)
+ assert.equal(events.length,2,'nonsense is passed over');assert.equal(p.travel.x,start.x)
 })
-test('an actual West Reach bollard stops a walker even with forged intermediate positions',()=>{
+test('where the lake cannot follow a walker they stand all the same, on the floor they say',()=>{
  const {w,p,D,v,events,send}=pier()
  let hit
  for(let z=18;z<39&&!hit;z+=.1)for(let x=.4;x<3.7;x+=.1){
@@ -53,11 +51,13 @@ test('an actual West Reach bollard stops a walker even with forged intermediate 
   if(D.blocked(b.x,b.z)&&walkable(w.atlas,{...p.travel},a.x,a.z,v)){hit={a,b};break}
  }
  assert.ok(hit)
- const {a,b}=hit
- Object.assign(p.travel,a);p.walkCredit=6
- send(b.x,b.z,{path:[[(a.x+b.x)/2,(a.z+b.z)/2]]})
- assert.equal(events.at(-1).correction,'collision')
- assert.equal(p.travel.z,a.z)
+ const {a,b}=hit;Object.assign(p.travel,a)
+ // One saw a bollard there and the other did not. Neither of them is thrown about for it.
+ send(b.x,b.z,{y:p.travel.y,path:[[(a.x+b.x)/2,(a.z+b.z)/2]]})
+ assert.deepEqual([p.travel.x,p.travel.z],[b.x,b.z])
+ send(a.x,a.z,{y:p.travel.y})
+ assert.deepEqual([p.travel.x,p.travel.z],[a.x,a.z]);assert.equal(!!p.travel.swim,false)
+ assert.deepEqual(events.filter(e=>e.correction),[])
 })
 test('walk, run, jump, turn on the pier and climb the plank at a range of packet boundaries',()=>{
  const {w,p,D,v,send,events}=pier()
@@ -84,18 +84,16 @@ test('walk, run, jump, turn on the pier and climb the plank at a range of packet
  }
  assert.deepEqual(events.filter(e=>e.correction),[])
 })
-test('small corrections blend the eye for 180 ms and ignore duplicates without cancelling a jump or turn',()=>{
+test('small corrections blend the eye for 180 ms without cancelling a jump or turn',()=>{
  const g={walker:{x:1,y:0,z:1,yaw:2,pitch:.4,lift:.35},clock:1,p:{}},f=footsteps(g)
- const m={travel:{x:0,y:0,z:1,yaw:0},seq:3,correction:'collision'}
- assert.ok(f.correct(m));assert.equal(g.walker.x,0)
+ assert.ok(f.correct({travel:{x:0,y:0,z:1,yaw:0},correction:'speed'}));assert.equal(g.walker.x,0)
  for(const [t,expected] of [[0,1],[.09,.5],[.18,0]]){
   g.clock=1+t
   const camera={position:{x:0,z:1}}
   f.ease(camera)
   assert.ok(Math.abs(camera.position.x-expected)<.001)
  }
- g.walker.x=.8;f.correct(m)
- assert.equal(g.walker.x,.8);assert.equal(g.walker.yaw,2);assert.equal(g.walker.lift,.35)
+ assert.equal(g.walker.yaw,2);assert.equal(g.walker.lift,.35)
 })
 
 import {jump} from '../shared/leap.js'
@@ -164,11 +162,32 @@ test('running jumps over open country are never put back, on any screen or conne
   assert.ok(hops>30)
  }
 })
-test('a claimed floor counts only where there is one, and a wall stops every try',()=>{
+test('a claimed floor counts only where there is one, and a wall the two saw differently throws nobody back',()=>{
  const {p,send,events,w}=pier(),q=p.travel,y=q.y
- send(q.x,q.z,{y:y+1.2,seq:1});assert.equal(p.travel.y,y)
+ send(q.x,q.z,{y:y+1.2});assert.equal(p.travel.y,y)
  const at={...p.travel};w.w.province.builds.push({x:at.x,z:at.z-1.2,y:at.y,kind:'wall',r:0,done:true})
- p.walkCredit=6;const n=events.length
- send(at.x,at.z-2.4,{seq:2,air:.3,y:at.y})
- assert.equal(events.length,n+1);assert.equal(p.travel.z,at.z)
+ send(at.x,at.z-2.4,{y:at.y})
+ assert.equal(p.travel.z,at.z-2.4);assert.equal(p.travel.y,y);assert.deepEqual(events.filter(e=>e.correction),[])
+})
+test('a runner is where they are after the line has stood still, for four seconds or for forty',()=>{
+ for(const still of [1,4,40])for(const fps of [30,144]){
+  const events=[],w=new World(null,e=>events.push(structuredClone(e))),p=w.add('w','Walker'),v=w.w.province,chart=w.atlas
+  w.action(p,{type:'expedition',op:'land',port:'west'});p.first={s:1}
+  let seed=still*97+fps;const roll=()=>(seed=(seed*1664525+1013904223)>>>0)/4294967296
+  let q=null
+  while(!q){const c=chart.ports[0],x=c.x+(roll()-.5)*1800,z=c.z+(roll()-.5)*1800,at={x,z,y:chart.height(x,z),yaw:0,pitch:0,steps:0};if(at.y>1.5&&walkable(chart,at,x+.1,z,v)&&!at.swim)q=at}
+  for(const k of ['gang','aboard','posture'])delete p.travel[k]
+  Object.assign(p.travel,{x:q.x,z:q.z,y:q.y,swim:false,depth:0,wade:0});events.length=0
+  const g={walker:q,clock:0,p,first:{},dock:()=>null},f=footsteps(g),post=[],dt=1/fps;let yaw=roll()*6.28,last=0
+  for(let i=0;i<fps*(still+6);i++){
+   g.clock+=dt;w.w.time+=dt;if(roll()<dt)yaw+=roll()*2-1
+   jump(q,dt,!q.airTime&&roll()<dt)
+   const x=q.x,z=q.z;f.advance(chart,q,8.1*Math.sin(yaw),-8.1*Math.cos(yaw),dt,v,{leap:q.lift>0});f.mark(q)
+   if(Math.hypot(q.x-x,q.z-z)<dt)yaw+=1.3
+   if(g.clock-last>.074){last=g.clock;post.push({x:q.x,z:q.z,y:q.y,yaw:0,pitch:0,depth:q.depth,...f.packet(q)})}
+   if(g.clock<2||g.clock>2+still)while(post.length)walkTo(w,p,JSON.parse(JSON.stringify(post.shift())),false)
+  }
+  assert.deepEqual(events.filter(e=>e.correction),[],still+' s at '+fps)
+  assert.ok(Math.hypot(p.travel.x-q.x,p.travel.z-q.z)<1);assert.ok(Math.abs(p.travel.y-q.y)<.6)
+ }
 })

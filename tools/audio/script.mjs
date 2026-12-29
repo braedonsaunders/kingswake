@@ -29,6 +29,7 @@ import {awake} from '../../shared/echoes.js'
 import {lotTalk,hail} from '../../shared/firstLight.js'
 import {holdScript,calls as holdCalls} from '../../shared/holdTalk.js'
 import {people} from './people.mjs'
+import {pending as watch} from './watch.mjs'
 import {greetings} from '../../shared/strangers.js'
 
 export const cast=JSON.parse(readFileSync(new URL('./cast.json',import.meta.url)))
@@ -174,6 +175,8 @@ export function script(){
  const how={night:'[quietly] ',angler:'[hushed] ',child:'[bright] ',loaded:'[out of breath] ',storm:'[over the wind] ',rough:'[amused, a little impressed] ',landed:'[bright, friendly] '}
  for(const q of greetings())add('hello.'+q.voice.replace(/[^\w-]+/g,'_')+'.'+q.id,q.text,q.voice,q.voice,q.text,how[q.id.split('-')[0]]||'')
  for(const [id,text,voices] of holdScript())for(const v of voices)add('hold.'+v+'.'+id,text,v,v)
+ // The watch at work, and whoever is in the street when it comes to blows.
+ list.push(...watch())
  return list
 }
 export function shouts(){

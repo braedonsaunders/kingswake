@@ -122,7 +122,7 @@ const save=()=>localStorage.kwOptions=JSON.stringify(settings)
 const wings=()=>document.body.classList.toggle('flying',!!settings.flying)
 wings()
 const grounded=()=>{if(settings.flying||g.p?.god)return false;note('Flying is off. Turn it on under Settings.');return true}
-const send=(type,extra={})=>{if(ws?.readyState===1)ws.send(JSON.stringify({type,...extra}))}
+const send=(type,extra={})=>{if(ws?.readyState===1)ws.send(JSON.stringify({type,...extra,...extra.op==='move'&&['expedition','skiff','transport'].includes(type)?{placed:g.placed}:{}}))}
 const shelf=Object.keys(goods)
 const stock=(cost,s={},check=false,named='')=>`<div class="stock ${named}">${Object.entries(cost).filter(([k])=>shelf.includes(k)).sort(([a],[b])=>shelf.indexOf(a)-shelf.indexOf(b)).map(([k,n])=>`<span title="${goods[k]}" class="${check&&s[k]<n?'short':''}">${icon(k)}${n}</span>`).join('')}</div>`
 const btn=(name,action,cls='secondary')=>`<button class="${cls}" data-do="${action}">${typeof name==='string'?name.replace(/\s+·\s+[A-Z]$/,'<span class="hk">$&</span>'):name}</button>`
@@ -1355,6 +1355,7 @@ async function start(){
   }
   if(m.type==='welcome'&&view)return welcomeBack(m)
   if(m.type==='welcome'){
+   g.placed=0
    // This is going to take a while, and a busy page does not answer. Say so.
    g.reading=g.waiting=true;send('still',{value:true,loading:true});g.release=m.release
    newcomer=m.fresh===true
@@ -1490,8 +1491,13 @@ async function welcomeBack(m){
  const q={...m.players.find(p=>p.id===m.id),...m.lore}
  for(const k in g.p)if(!(k in q))delete g.p[k]
  Object.assign(g.p,q);initKit(g.p);g.w=m.w;g.players=m.players;g.hearths=m.hearths||{}
- menuPage='';mode('loading')
- if(q.travel){g.walker=null;ocean.position(g.p)}else await embark()
+ // The line was gone, their legs were not. They go on from where they stand.
+ const was=g.walker,away=(performance.now()-(g.lostAt||0))/1000,t=q.travel,plain=o=>o&&!['deck','row','ride','rung','aboard','gang','fall'].some(k=>o[k])
+ g.placed=0;menuPage='';mode('loading')
+ if(t){
+  g.walker=null;ocean.position(g.p)
+  if(plain(was)&&plain(t)&&away<60&&!q.down&&Math.hypot(was.x-t.x,was.z-t.z)<8+away*10)Object.assign(g.walker,{x:was.x,y:was.y,z:was.z,swim:was.swim,depth:was.depth,yaw:was.yaw,pitch:was.pitch,posture:was.posture})
+ }else await embark()
  note('Reconnected')
  if(m.news&&['play','nav'].includes(g.mode)){g.navPaused=g.mode==='nav';letter('While you were away',whileAway(m.news),'Lake Nipissing')}
 }
@@ -1504,6 +1510,7 @@ function comeBack(){
  location.reload()
 }
 function offline(){
+ g.lostAt=performance.now()
  g.navPaused=false
  ocean?.disconnect()
  menuPage='lost'

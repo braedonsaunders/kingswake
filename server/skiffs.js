@@ -62,21 +62,14 @@ export function skiffAction(world,p,a){
   return world.emit({type:'skiff',op:'launch',id,x:s.x,z:s.z,by:p.id})
  }
 }
-// The oarsman says where she is. No faster than two arms can do it, and never
-// over anything she could not have crossed.
+// The oarsman says where she is, and no faster than two arms could do it.
 function move(world,p,a){
- const q=p.travel,s=skiffs(world)[q.row],now=world.w.time,back=why=>correct(world,p,a,why,s)
+ const q=p.travel,s=skiffs(world)[q.row],now=world.w.time
  if(!s)return
  const {x,z,yaw}=a
- if(![x,z,yaw,a.look,a.pitch].every(Number.isFinite))return back('invalid')
+ if(![x,z,yaw,a.look,a.pitch].every(Number.isFinite))return
  const d=Math.hypot(x-s.x,z-s.z),credit=allowance(world,p,top,true)
- if(d>credit.limit+.15)return back('row speed')
- if(d>.01&&!s.y&&bearingIce(world.atlas,x,z)&&!bearingIce(world.atlas,s.x,s.z))return back('ice')
- const to={x,z,yaw,y:s.y||0},was=aground(world.atlas,world.w.province,s).n
- for(let i=1,n=Math.max(1,Math.ceil(d/1.2));i<=n;i++){
-  const k=i/n,at={x:s.x+(x-s.x)*k,z:s.z+(z-s.z)*k,yaw:s.yaw+Math.atan2(Math.sin(yaw-s.yaw),Math.cos(yaw-s.yaw))*k,y:to.y}
-  if(aground(world.atlas,world.w.province,at).n>Math.max(2,was))return back('aground')
- }
+ if(d>credit.limit+.15)return correct(world,p,'row speed',s)
  credit.spend(d)
  const arm=v=>Number.isFinite(v)?Math.round(Math.max(-1,Math.min(1,v))*10)/10:0
  Object.assign(s,{x:tidy(x),z:tidy(z),yaw:tidy(Math.atan2(Math.sin(yaw),Math.cos(yaw))),v:Number.isFinite(a.v)?Math.round(Math.max(-4,Math.min(top,a.v))*10)/10:0,l:arm(a.l),r:arm(a.r),at:now})

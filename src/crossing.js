@@ -24,7 +24,7 @@ import {gangway,atWheel,canBoard} from '../shared/gangway.js'
 import {plank,toWorld} from '../shared/steamDeck.js'
 import {swimSpeed,swimDepth,leaveWater,swimPrompt,wading} from './swimming.js'
 import {nearbyGround,pierLanding} from '../shared/lakeside.js'
-import {wedged} from '../shared/unstuck.js'
+import {wedged,clearSpot} from '../shared/unstuck.js'
 import {roadThreat,byRoad,camps as marches} from '../shared/marches.js'
 import {Vector3} from 'three'
 import {has,single} from './props.js'
@@ -120,6 +120,7 @@ export async function crossing(g,view,api){
  }
  function position(m){
   if(m.refused){boarding=0;return}
+  if(m.placed)g.placed=m.placed
   if(g.footsteps?.correct(m))return
   // Up a ladder or over a rail there is a way between the two places.
   const gone=boarding>g.clock&&!m.haul&&g.walker&&m.travel?Math.hypot(m.travel.x-g.walker.x,m.travel.z-g.walker.z):0
@@ -401,17 +402,20 @@ export async function crossing(g,view,api){
  function pose(off){
   if(boarding>g.clock)return
   const {x,y,z,yaw,pitch,depth}=g.walker
-  move('move',{x,z,y,yaw,pitch,depth,sprint:!!g.sprinting,posture:posture(g.walker),...g.footsteps.packet(g.walker),...g.walker.rung?{rung:g.walker.y,...typeof off==='string'?{off}:{}}:{},deck:g.walker.deck?{id:g.walker.deck.id,x:g.walker.deck.x,z:g.walker.deck.z,yaw:g.walker.deck.yaw,velocity:g.walker.velocity}:undefined,tool:g.p.tool,guard:g.p.guard,aim:!!g.aim})
+  move('move',{x,z,y,yaw,pitch,depth,sprint:!!g.sprinting,posture:posture(g.walker),...g.footsteps.packet(g.walker),...g.walker.rung?{rung:g.walker.y,...typeof off==='string'?{off}:{}}:{},deck:g.walker.deck?{id:g.walker.deck.id,x:g.walker.deck.x,z:g.walker.deck.z,y:g.walker.deck.y,yaw:g.walker.deck.yaw,velocity:g.walker.velocity}:undefined,tool:g.p.tool,guard:g.p.guard,aim:!!g.aim})
   last=g.clock
  }
  // Pushing and getting nowhere. Against a wall that is only fair. In a corner
- // with no way out of it, somebody gives them a hand.
- let shove=0,gone=0
+ // with no way out of it they squeeze past, an arm's length or two and no more.
+ let shove=0,gone=0,slip=null
  function budge(input,step,dt){
   if(Math.hypot(input.fwd,input.right)<.3||g.walker.swim){shove=gone=0;return}
   shove+=dt;gone+=step
   if(shove<1.1)return
-  if(gone<.16&&wedged(chart,g.walker,g.w.province))send('expedition',{op:'free',auto:true})
+  if(gone<.16&&wedged(chart,g.walker,g.w.province)){
+   const q=g.walker,to=clearSpot(chart,q,g.w.province,{from:.15,far:2.4,room:[6,3]})
+   if(to)slip={q,to,from:{x:q.x,y:q.y,z:q.z},at:g.clock,secs:.25+.12*Math.hypot(to.x-q.x,to.z-q.z)}
+  }
   shove=gone=0
  }
  // Hand over hand. The eyes come round to the rungs once and are then their own.
@@ -440,6 +444,12 @@ export async function crossing(g,view,api){
   g.lean=input
   if(q.fall){fallStep(q,dt);q.y=Math.max(-.59,q.y);return}
   if(q.ride){vx=vz=jump=0;return}
+  if(slip){
+   const {to,from}=slip,t=Math.min(1,(g.clock-slip.at)/slip.secs),k=t*t*(3-2*t)
+   if(slip.q!==q||g.mode!=='play'){slip=null;return}
+   for(const i of ['x','y','z'])q[i]=from[i]+(to[i]-from[i])*k
+   vx=vz=jump=0;q.lift=0;g.pace=0;if(t>=1)slip=null;if(g.clock-last>.074)pose();return
+  }
   if(q.deck&&g.steam.steer(input)){vx=vz=jump=0;g.pace=0;q.lift=0;if(g.clock-last>.1)pose();return}
   if(g.p.flight){vx=vz=jump=0;g.pace=0;if(g.clock-last>.12)pose();return}
   if(g.mode==='play'&&g.odd.step(input,dt)){vx=vz=jump=0;g.pace=0;q.lift=0;return}

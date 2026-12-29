@@ -57,18 +57,18 @@ test('nothing drawn is in the climber’s way, and there is a floor all round th
  }
 })
 
-test('the server climbs with the player, hears the last step, and is not told lies',()=>{
+test('the server climbs with the player, hears the last step, and does not hold on to somebody who has let go',()=>{
  const g=new World(),p=g.add('qa','Climber'),told=[];g.emit=m=>told.push(m)
  const x=p.travel?.x??0;const spot=(()=>{for(let i=0;i<4e4;i++){const a=i*.7,r=i*.05,c={x:x+Math.sin(a)*r,z:Math.cos(a)*r},y=g.atlas.height(c.x,c.z);if(y>4&&y<60&&!g.atlas.water(c.x,c.z))return {...c,y}}})()
  const b={id:++g.w.serial,kind:'watchtower',...spot,r:1,owner:p.id,done:true,paid:{},count:1,total:1};g.w.province.builds.push(b)
  const l=at(b,0,.1),q=p.travel={x:l.x,z:l.z,y:b.y,yaw:-Math.PI/2,pitch:0,steps:0}
  const send=a=>{g.w.time+=.1;g.action(p,{type:'expedition',tool:'hands',...a})}
  send({op:'climb'});assert.ok(q.rung);assert.equal(told.at(-1).travel,q)
- send({op:'move',x:q.x,z:q.z,yaw:0,pitch:0,rung:b.y+7.04,off:'top'});assert.ok(q.rung&&q.y<b.y+1,'no leaping to the top');assert.equal(told.at(-1).correction,'speed')
- send({op:'move',x:q.x+1,z:q.z,yaw:0,pitch:0});assert.ok(q.rung,'a late step on foot does not count')
  for(let i=0;i<60&&q.rung;i++){const y=Math.min(q.rung.y1,q.y+.19);send({op:'move',x:q.x,z:q.z,yaw:0,pitch:0,rung:y,off:y===q.rung.y1?'top':undefined})}
  assert.ok(!q.rung);assert.equal(q.y,b.y+7.04)
  const top=at(b,...lofts.watchtower.off);assert.ok(Math.hypot(q.x-top.x,q.z-top.z)<1e-9)
+ // The last word from the ladder was lost. They are off it all the same.
+ q.rung={y0:0,y1:1};send({op:'move',x:q.x,z:q.z,y:q.y,yaw:0,pitch:0});assert.ok(!q.rung);assert.equal(q.y,b.y+7.04)
  const u=at(b,1.1,-1.3),n=told.length;send({op:'move',x:u.x,z:u.z,yaw:0,pitch:0});assert.equal(told.length,n);assert.equal(q.y,b.y+7.04)
  // From the rail they have a clear line to somebody on the ground, and from the deck below it none.
  const game={w:g.w.province,t:g.atlas,nodes:[]};let clear=0,shut=0

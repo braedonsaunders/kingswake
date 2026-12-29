@@ -1,5 +1,4 @@
-// Pending takes. node tools/audio/watch.mjs > watch.json
-// Keep out of the installed voice index until the owner records them.
+// What the six watches and the street say in trouble. script.mjs takes them from here.
 import {pathToFileURL} from 'node:url'
 import {watchCalls,streetCalls} from '../../shared/justice.js'
 import {lineKey,watchVoice} from '../../src/soundbank.js'
