@@ -53,7 +53,7 @@ export const duchesnay={
   ...brook.slice(0,-1).flatMap(([x,z],i)=>{const [u,v]=brook[i+1],L=Math.hypot(u-x,v-z),n=Math.ceil(L/3.4);return Array.from({length:n},(_,k)=>{const t=k/n;return {x:x+(u-x)*t+1.6*sin((i+t)*4.1),z:z+(v-z)*t,r:1.7,fall:2.6,y:1.2-(i+t)*.13,mode:'cut'}})})],
  clear:[{x:0,z:-56,w:9,d:36},{x:0,z:-24,w:22,d:30},{x:0,z:3,w:26,d:26},...brook.map(([x,z])=>({x,z,r:4.4})),...brook.slice(1).map(([x,z],i)=>({x:(x+brook[i][0])/2,z:(z+brook[i][1])/2,r:4.4}))],
  floors:[{x:0,z:-6.9,w:15,d:5.4,y:2.35},{x:0,z:-9.5,w:21,d:8,y:7.02},{x:-8.6,z:-3.4,w:5,d:3,a:.6,y:2.3}],
- solids:[{x:-9.5,z:-9,w:2.4,d:5,y:0,top:7},{x:9.5,z:-9,w:2.4,d:5,y:0,top:7}],
+ solids:[{x:-9.5,z:-9,w:2.4,d:5,y:0,top:7},{x:9.5,z:-9,w:2.4,d:5,y:0,top:7},{x:0,z:-11,w:17,d:1.5,y:0,top:7}],
  sounds:[{key:'falls',x:0,z:-4,y:3,r:120,v:1},{key:'falls',x:0,z:-22,y:9,r:90,v:.7},{key:'brook',x:20,z:40,y:2,r:34,v:.7}],
  marks:[
   {id:'painter',x:11.4,z:9.6,y:2.1,reach:3.4,label:'Talk to Juniper',talk:{name:'Juniper, who is painting it',nodes:{

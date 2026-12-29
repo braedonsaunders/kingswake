@@ -48,8 +48,8 @@
 .pl-answers .leave{color:#cfc8b2}
 body.pad #dialog.parley .pl-answers button:before{display:none}
 body.pad #dialog.parley .pl-answers button{padding-left:18px}
-#dialog.parley~#subtitle{display:none}
-#dialog.parley~#notices{top:7.4vh;bottom:auto;left:10px;transform:none;text-align:left}
+#dialog.parley:not([hidden])~#subtitle{display:none}
+#dialog.parley:not([hidden])~#notices{top:7.4vh;bottom:auto;left:10px;transform:none;text-align:left}
 @media(max-width:900px){.pl-said{width:88vw;bottom:auto;top:8vh}.pl-answers{width:88vw;right:6vw}}
 #dialog .pl-tale{order:4;margin-left:auto;color:var(--lit);letter-spacing:.08em}
 #dialog .pl-tale:before{content:'◆';font-size:10px;margin-right:8px;vertical-align:2px;color:var(--gold)}

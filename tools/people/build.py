@@ -43,15 +43,16 @@ def i16(a,span=None):
  span=span or float(np.abs(a).max()) or 1.;return (np.asarray(a)/span*32767).round().clip(-32767,32767).astype(np.int16),span
 u8=lambda a:(np.clip(a,0,1)*255).round().astype(np.uint8);u16=lambda a:(np.clip(a,0,1)*65535).round().astype(np.uint16)
 def fewer(P,N,U,T,count,packer,work,tag):return RB.fewer(dict(p=P,n=N,t=U),T,count,packer,work,tag)
-def thin(P,N,U,T,want,most,work,tag,picture=.05,round_=.004,open_=None):
+def thin(P,N,U,T,want,most,work,tag,picture=.05,round_=.004,open_=None,shade=None):
  """The same surface with about want triangles, no point of it more than most metres
  off, and the picture still where it was: no eye may slide down a cheek. open_ says
- which of the points at an open edge have to stay where they are."""
+ which of the points at an open edge have to stay where they are, and shade how much
+ light reaches each point, or one dark corner would blacken a whole panel."""
  if len(T)<=want:return T
- use,q=np.unique(T,return_inverse=True);q=q.reshape(-1,3);P,N,U=P[use],N[use],U[use];lock=np.zeros(len(use),np.uint8)
+ use,q=np.unique(T,return_inverse=True);q=q.reshape(-1,3);P,N,U=P[use],N[use],U[use];L=np.zeros(len(use)) if shade is None else shade[use];lock=np.zeros(len(use),np.uint8)
  if open_ is not None:
   _,w=np.unique((P*2e5).round().astype(int),axis=0,return_inverse=True);w=w.ravel();e=np.stack([q,np.roll(q,-1,1)],2).reshape(-1,2);_,back,cnt=np.unique(np.sort(w[e],1),axis=0,return_inverse=True,return_counts=True);rim=np.zeros(len(use),bool);rim[e[cnt[back.ravel()]==1]]=True;lock[rim&open_(P)]=1
- src,dst=work/(tag+'.in'),work/(tag+'.out');src.write_bytes(struct.pack('<4if',len(P),q.size,5,int(want)*3,most)+P.astype('<f4').tobytes()+np.c_[U,N].astype('<f4').tobytes()+np.array([picture,picture,round_,round_,round_],'<f4').tobytes()+q.astype('<u4').tobytes()+lock.tobytes())
+ src,dst=work/(tag+'.in'),work/(tag+'.out');src.write_bytes(struct.pack('<4if',len(P),q.size,6,int(want)*3,most)+P.astype('<f4').tobytes()+np.c_[U,N,L].astype('<f4').tobytes()+np.array([picture,picture,round_,round_,round_,.008],'<f4').tobytes()+q.astype('<u4').tobytes()+lock.tobytes())
  subprocess.run(['node',str(root/'tools/people/fewer.mjs'),str(src),str(dst)],check=True,stdout=subprocess.DEVNULL,env={'KW_MESHOPT':str(work.parents[1]/'simp'),**os.environ});o=np.frombuffer(dst.read_bytes(),'<u4').reshape(-1,3).astype(int);src.unlink();dst.unlink();return use[o]
 class Body:
  def __init__(s,ws):
@@ -328,7 +329,21 @@ def garment(job):
  helpers=np.setdiff1d(np.arange(len(V)),bodyv);tree=cKDTree(V[bodyv]);hid[helpers]=hid[bodyv[tree.query(V[helpers])[1]]]
  gn=cN[at];sf=np.vstack([O,dense(V,B.Tall[~hid[B.Tall].all(1)],160000)]);ao=looks(C[at]+gn*.004,gn,sf,48);area3=np.linalg.norm(np.cross(C[at[T[:,1]]]-C[at[T[:,0]]],C[at[T[:,2]]]-C[at[T[:,0]]]),axis=1).sum();e1,e2=uv[T[:,1]]-uv[T[:,0]],uv[T[:,2]]-uv[T[:,0]];area2=abs(e1[:,0]*e2[:,1]-e1[:,1]*e2[:,0]).sum();span={}
  arr=dict(on=con[at].astype(np.uint16));arr['w'],span['w']=i16(cw[at]);arr['off'],span['off']=i16(coff[at]);arr['uv']=((uv%1 if g.get('wrap') else uv).clip(-3.99,3.99)/4*32767).round().astype(np.int16);arr['weld']=weld.astype(np.uint16);arr['slot']=sl.astype(np.uint8);arr['ao']=u8(ao);arr['hide']=np.packbits(hid,bitorder='little');arr['dim']=u8(np.where(hid,1,seen)[:13380]);arr['room']=room8;arr['by']=bodyv[tree.query(C[at])[1]].astype(np.uint16)
- for l,q in enumerate((None,.30,.10)):arr['t%d'%l]=(T if q is None else thin(C[at],cN[at],uv,T,max(90,int(len(T)*q)),.007*l,work,f'{name}{l}')).astype(np.uint16)
+ # Two layers of cloth are a few millimetres apart: close by nothing may move further than that, and a hem keeps every stitch.
+ # The lining, which looks inwards with cloth just outside it, would come through all the same. From there nobody can see that it is gone.
+ mid=C[at[T]].mean(1);tn=np.cross(C[at[T[:,1]]]-C[at[T[:,0]]],C[at[T[:,2]]]-C[at[T[:,0]]]);tn/=np.maximum(np.linalg.norm(tn,axis=1),1e-12)[:,None];nb=NB[bodyv[tree.query(mid)[1]]];face=(tn*nb).sum(1)
+ facing=np.repeat(face,24);bary=np.random.default_rng(7).dirichlet((1,1,1),(len(T),24));shell=(C[at[T]][:,None]*bary[...,None]).sum(2).reshape(-1,3)[facing>.25];st=cKDTree(shell) if len(shell) else None;lining=np.zeros(len(T),bool)
+ if st is not None:
+  for d in np.arange(.001,.0335,.0025):lining|=(face<(-.25 if d<.0135 else -.6))&(st.query(mid+nb*d)[0]<.004)
+  # So would a dress under its own jacket, or a tunic under its own belt.
+  Q=at[T];piece=connected_components(coo_matrix((np.ones(Q.size),(Q.ravel(),np.roll(Q,-1,1).ravel())),(len(C),len(C))))[1][Q[:,0]];sp=np.repeat(piece,24)[facing>.25];under=np.ones(len(T),bool)
+  for p in (mid,*(C[at[T[:,k]]]*.9+mid*.1 for k in range(3))):
+   hit=np.zeros(len(T),bool)
+   for d in (*np.arange(.002,.016,.003),*np.arange(.017,g.get('loose',.02)+.001,.004)):dd_,ii=st.query(p+nb*d,k=6,distance_upper_bound=.0045);hit|=(np.isfinite(dd_)&(sp[np.minimum(ii,len(sp)-1)]!=piece[:,None])).any(1)
+   under&=hit
+  lining|=under
+ Tf=T[~lining]
+ for l,(q,far) in enumerate(((None,0),(.42,.003),(.10,.012))):arr['t%d'%l]=(T if q is None else thin(C[at],cN[at],uv,Tf,max(90,int(len(T)*q)),far,work,f'{name}{l}',open_=(lambda P:np.ones(len(P),bool)) if l==1 else None,shade=ao)).astype(np.uint16)
  sc=[[*map(int,c.scale[a][:2]),c.scale[a][2]*.1] if a in c.scale else None for a in 'xyz'];dens=float(np.sqrt(area3/max(area2,1e-9)));bundle(out/(name+'.bin'),dict(id=name,layer=layer,span=span,scale=sc,density=dens,lift=g.get('lift',0)),arr)
  # KW_SHAPES=1: the pictures are as they were, only the cut has changed.
  if layer is not None and not (os.environ.get('KW_SHAPES') and (out/f'{name}.n.ktx2').exists()):

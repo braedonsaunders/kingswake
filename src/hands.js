@@ -703,6 +703,16 @@ export function makeHands() {
       pivot.copy(heels.hook).applyQuaternion(pluck.quaternion).add(pluck.position);
       reach(arm,pivot,x+1.25,-2.56-6*lower,-.66);
     }
+    // Nobody breaks stone or fells a tree with one hand: the other comes to the foot of the haft for the blow.
+    if((equipped==='pick'||equipped==='axe')&&!left.visible&&!shieldOut(p)){
+      const both=smooth(s,0,.13)*(1-smooth(s,.74,1));
+      if(both>.003){
+        left.visible=support.visible=true;
+        left.position.set(0,-1.12,0).applyQuaternion(model.group.quaternion).applyQuaternion(grip.quaternion).add(grip.position);
+        left.position.x-=3.2*(1-both);left.position.y-=3*(1-both);
+        left.quaternion.copy(grip.quaternion);left.rotateY(-.62);
+      }
+    }
     followThrough(model,equipped,grip,left,game,s);
     if(left.visible&&equipped!=='bow'){
       heel('grip').applyQuaternion(left.quaternion).add(left.position);

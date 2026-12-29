@@ -154,10 +154,11 @@ export function table(b,x,z,w,d,{h=.76,c=honey,a=0,y=0}={}){
 }
 // A flat shape with some thickness, gilt round its edge. pts go counter-clockwise.
 export function board(b,m,c,pts,z,thick,{edge=gilt,r=.022,centre=[0,0]}={}){
- const [X,Y]=centre
+ // Sawn from one plank: the grain runs up it, whatever its outline.
+ const [X,Y]=centre,up=(...q)=>q.flatMap(([x,y])=>[y/2.8+.13,x/2.8+.31])
  for(let i=0;i<pts.length;i++){
   const p=pts[i],q=pts[(i+1)%pts.length]
-  b.face(m,c,[p[0],p[1],z],[q[0],q[1],z],[X,Y,z],null,.92);b.face(m,c,[q[0],q[1],z-thick],[p[0],p[1],z-thick],[X,Y,z-thick],null,.7)
+  b.face(m,c,[p[0],p[1],z],[q[0],q[1],z],[X,Y,z],null,1,up(p,q,[X,Y]));b.face(m,c,[q[0],q[1],z-thick],[p[0],p[1],z-thick],[X,Y,z-thick],null,.8,up(q,p,[X,Y]))
   b.face(m,c,[p[0],p[1],z-thick],[q[0],q[1],z-thick],[q[0],q[1],z],[p[0],p[1],z],.75)
  }
  if(edge)b.tube('brass',edge,[...pts,pts[0]].map(([x,y])=>[x,y,z+.004]),r,6)

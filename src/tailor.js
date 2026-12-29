@@ -130,7 +130,7 @@ export class Tailor{
   // room that there is under what is worn above it, and so does the skin.
   const under=Array.from({length:cut.length+1},()=>null);let least=null
   for(let c=cut.length-1;c>=0;c--){
-   const {g,rank}=cut[c],r=g.a.room,up=g.lift+rank*.0012-(c===laced?.0065:.0024),n0=r.length;least=least?least.slice():new Float32Array(n0).fill(9)
+   const {g,rank}=cut[c],r=g.a.room,up=g.lift+rank*.0012-(c===laced?.0065:g.meta?.wide&&g.meta.kind!=='over'?.0062:.0024),n0=r.length;least=least?least.slice():new Float32Array(n0).fill(9)
    for(let v=0;v<n0;v++)if(r[v]<127)least[v]=min(least[v],r[v]*.0005+up);under[c]=least
   }
   for(let c=0;c<cut.length-1;c++){
@@ -174,6 +174,8 @@ export class Tailor{
   const palm=v=>{let t=0;for(let k=v*4;k<v*4+4;k++){const j=a.joint[k];if(j>7&&j<11||j>15)t+=a.weight[k]}return t>50}
   for(const {g} of cut){const h=g.a.hide,d=g.a.dim;for(let v=0;v<n;v++)if(lost(h,v)&&!palm(v))cover[v]++;for(let v=0;v<13380;v++)dim[v]*=.35+.65*d[v]/255}
   const over=cut.map(({g},i)=>{const o=new Uint8Array(n);for(let j=i+1;j<cut.length;j++){const h=cut[j].g.a.hide;for(let v=0;v<n;v++)if(lost(h,v)&&!(g.meta?.wide&&V[v*3+1]<.3))o[v]=1}return o})
+  // Whatever nobody sees keeps well clear of what covers it: seen from further off, both have fewer corners.
+  cut.forEach(({g:{a:{on}},P,m},c)=>{const o=over[c];if(c<cut.length-1)for(let i=0;i<m;i++){const v=on[i*3];if(o[v]&&o[on[i*3+1]]&&o[on[i*3+2]])for(let k=0;k<3;k++)P[i*3+k]-=N[v*3+k]*.009}})
   let count=a.at.length;const starts=cut.map(c=>{const s=count;count+=c.m;return s}),headAt=count;if(head)count+=head.a.on.length/3
   const pos=new Float32Array(count*3),nor=new Int8Array(count*4),uv=new Float32Array(count*2),ji=new Uint8Array(count*4),jw=new Uint8Array(count*4),part=new Uint8Array(count*4),blink=new Int8Array(count*4),open=new Int8Array(count*4)
   const face=(i,x,y,z)=>{nor[i*4]=round(x*127);nor[i*4+1]=round(y*127);nor[i*4+2]=round(z*127)}

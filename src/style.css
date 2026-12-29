@@ -191,6 +191,8 @@ kbd{display:inline-block;background:#091313ce;border:1px solid #f1dcad87;border-
 #dialog:not([hidden])~#subtitle{top:auto;bottom:5px;font-size:15px;max-width:90vw;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
 /* With a page open they go to the one corner that no page uses. */
 #dialog:not([hidden])~#notices,body:has(#navy .nv-overlay) #notices{top:auto;bottom:9px;left:50%;right:auto;transform:translateX(-50%);width:max-content;max-width:min(62vw,760px);max-height:58px;overflow:hidden;text-align:center}
+/* One above the other when somebody is talking as well. */
+#dialog:not([hidden])~#subtitle:not([hidden])~#notices{bottom:44px}
 #dialog:not([hidden])~#notices div,body:has(#navy .nv-overlay) #notices div{border:1px solid #cfac7066;background:#0a1619f2;padding:5px 16px 6px;margin:0;font-size:15px;line-height:1.25}
 #dialog:not([hidden])~#notices div:not(:last-child),body:has(#navy .nv-overlay) #notices div:not(:last-child){display:none}
 body:has(#dialog:not([hidden]),#workshop:not([hidden]),#navy .nv-overlay,#navy .nv-yard) #heard{visibility:hidden}

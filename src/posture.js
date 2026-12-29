@@ -65,7 +65,9 @@ export function posture(o,p,t,q,thief){
  else if(k==='down')down(o,b,t,since*1.4,o.help=(o.help||0)+((p.down.by?.35+.65*p.down.k:0)-(o.help||0))*.12)
  else if(k==='help')kneel(o,b,t,step(since,0,.35))
  else if(k==='boards')thief?.lock({group:o.group,b,grasp:o.grasp,get bend(){return o.bend},set bend(v){o.bend=v},hit:-9},t)
- else if(k==='sit'){poses.sit(b,t+p.id*3);b.hips.position.y=max(.2,d.y-q.y+.09);if(d.table){b.chest.rotation.x=-.16;b.armL.rotation.x=.85;b.armR.rotation.x=.8;b.elbL.rotation.x=.75;b.elbR.rotation.x=.8}}
+ else if(k==='sit'){poses.sit(b,t+p.id*3);b.hips.position.y=max(.2,d.y-q.y+.09);if(d.table){b.chest.rotation.x=-.16;b.armL.rotation.x=.85;b.armR.rotation.x=.8;b.elbL.rotation.x=.75;b.elbR.rotation.x=.8}
+  // A hand on either knee.
+  else if(o.hold){o.group.updateMatrixWorld(true);for(const [e,n] of [[-1,0],[1,1]]){b.legs[n][1].getWorldPosition(at);o.group.worldToLocal(at);at.y+=.122;at.z+=.05;o.hold(e,at,way.set(-e,.05,.12),1,knuckles.set(-e*.12,-.3,-.94));o.grasp(e,.18)}}}
  else if(k==='row')afloat(o,b,t,o.aboard)
  else if(p.sign&&k==='sign'+p.sign.n){
   // Up out of whatever they stood like, and back down into it.

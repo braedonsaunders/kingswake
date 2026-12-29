@@ -16,7 +16,7 @@ try{
   const floor=new T.Mesh(new T.CircleGeometry(3,40).rotateX(-Math.PI/2),new T.MeshStandardMaterial({color:0x7d7a70}));floor.receiveShadow=true;s.add(floor)
   const wait=async f=>{for(let n=0;n<240&&!f();n++)await new Promise(y=>setTimeout(y,50))},notes=[]
   for(const [i,o] of list.entries()){
-   const spec=o.kind?K.measure(o.kind,o.look):{sex:o.sex||'m',shape:o.shape||{},wear:K.dress(o.wear||[]),head:o.head};const cut=shop.tailored(spec);C.fetchCloth([spec.sex==='m'?'m':'w',...spec.wear]);await wait(()=>cut.ready);if(spec.head){const f=C.faceMaps(spec.head);await wait(()=>f.ready)}
+   const spec=o.kind?K.measure(o.kind,o.look):o.crowd?K.together(o.crowd,o.style||0):{sex:o.sex||'m',shape:o.shape||{},wear:K.dress(o.wear||[]),head:o.head};const cut=shop.tailored(spec);C.fetchCloth([spec.sex==='m'?'m':'w',...spec.wear]);await wait(()=>cut.ready);if(spec.head){const f=C.faceMaps(spec.head);await wait(()=>f.ready)}
    const m=C.fabric({face:spec.head,dyes:o.dyes||{},sex:spec.sex}),mesh=new T.SkinnedMesh(cut.levels[o.level||0],m);mesh.castShadow=mesh.receiveShadow=true;mesh.frustumCulled=false
    const rig=shop.rigOf(spec.sex),bones={};for(const [n,[up,x,y,z]] of Object.entries(rig)){const b=bones[n]=new T.Bone();b.name=n;const [,a,c,d]=up?rig[up]:[0,0,0,0];b.position.set((x-a)*.01,(y-c)*.01,(z-d)*.01);(bones[up]||mesh).add(b)}
    mesh.bind(new T.Skeleton(Object.values(bones),cut.inverses),new T.Matrix4());if(!o.stiff)for(const s2 of [-1,1]){bones['arm'+s2].rotation.z=s2*.14;bones['curl'+s2].rotation.z=-s2*.25;bones['tip'+s2].rotation.z=-s2*.3;bones['elbow'+s2].rotation.x=.16}

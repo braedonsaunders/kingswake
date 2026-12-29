@@ -29,17 +29,18 @@ export const kinds={
  abbess:{sex:'w',shape:{age:.6,weight:.05},ages:[2,3],styles:['robe clogs'],dyes:{top:[0x3a3230]}},
  lad:{sex:'c',shape:{},ages:[0],heads:['c02','c03','c06'],styles:['shirt trousers boots','smock breeches shoes','gansey trousers boots']},
  cub:{sex:'c',shape:{weight:.12},ages:[0],heads:['c03','c06','c02'],styles:['stripes trousers shoes','shirt breeches boots']},
- lass:{sex:'c',shape:{weight:-.05},ages:[0],heads:['c01','c04','c05'],styles:['frockdress clogs','dress clogs']}
+ lass:{sex:'c',shape:{weight:-.05},ages:[0],heads:['c01','c04','c05'],styles:['peasant skirt clogs','dress clogs']}
 }
 export const figured=kind=>Object.hasOwn(kinds,kind)
 export const heads=book.heads,garments=book.wear
 const number=new Map(heads.map((h,i)=>[h.id,i]))
 export const headNo=id=>number.get(id)??-1
 const pools=new Map()
-// Who may be cast as this.
+// Who may be cast as this. One of them has soot on his face, and it does not come off.
+const grimy=new Set(['smith','docker','cutthroat'])
 export function facesFor(kind){
  let p=pools.get(kind);if(p)return p
- const k=kinds[kind];pools.set(kind,p=k.heads||heads.filter(h=>h.sex===k.sex&&k.ages.includes(h.age)).map(h=>h.id));return p
+ const k=kinds[kind];pools.set(kind,p=k.heads||heads.filter(h=>h.sex===k.sex&&k.ages.includes(h.age)&&(h.id!=='m06'||grimy.has(kind))).map(h=>h.id));return p
 }
 export const choices=sex=>heads.filter(h=>h.sex===sex).map(h=>h.id)
 const first={rover:'m23',captain:'w14',clerk:'m07',docker:'m12',maid:'w04',deckhand:'w08',goodwife:'w10',sailor:'m10'}

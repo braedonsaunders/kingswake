@@ -8,3 +8,5 @@
 #soar .keys kbd{margin-right:5px}
 body.clean-view #soar :is(.at,.keys),#soar.busy :is(.at,.keys){display:none}
 body.soaring :is(#hud,#reticle){display:none!important}
+/* The keys take the foot of the screen, so what is said goes to the head of it. */
+body.soaring #subtitle{top:12%;bottom:auto}

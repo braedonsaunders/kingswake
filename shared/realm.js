@@ -37,7 +37,7 @@ export const towns={
   ['Kit Gannet','First pilot','braid silver 1 cap'],
   ['Osric Grey','Beach auctioneer','fork black 2 hat'],
   ['Nell Hake','Ferry cook','coil copper 0 scarf'],
-  'See those oars standing up in the gravel? One for every boat still missing out of Corvenne. I turn them blade down when I hear good news.',
+  'See those oars along the wall? One for every boat still missing out of Corvenne. I turn them blade down when I hear good news.',
   'Raise a board for the missing',{wood:4},'hall','Three families have chalked their new berths beside the old ones.',
   ['Cedar bailers',{food:2},'wood','cairn','lamp','Take one in either hand. A man bailing hard puts a fine price on a good handle.'],'dressing'),
  oak:town('keel','The Coppice',

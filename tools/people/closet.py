@@ -24,7 +24,7 @@ CLOSET=dict(
  bodice=dict(src='toigo_bodice-style_top',fit='w',kind='over',slot='second',weave='wool',flat=1,plain=1,smooth=4,rounds=8,ease=3,snug=.011,iron=(.6,-.3),label='Bodice',lift=.005,sex='w'),
  dress=dict(src='punkduck_medieval_dress',fit='w',kind='gown',slot='bottom',weave='wool',pic=_sewn,label='Festival dress',sex='w'),
  gown=dict(src='mindfront_f_dress_09',fit='w',kind='gown',slot='bottom',weave='wool',label='Gown',most=6500,sex='w'),
- frockdress=dict(src='mindfront_f_dress_03',fit='w',kind='gown',slot='bottom',weave='linen',pic='grey',single=.012,fall=(.12,1.72),label='Day dress',most=6500,sex='w'),
+ frockdress=dict(loose=.008,src='mindfront_f_dress_03',fit='w',kind='gown',slot='bottom',weave='linen',pic='grey',single=.012,fall=(.12,1.72),label='Day dress',most=6500,sex='w'),
  wintercoat=dict(src='punkduck_winter_coat',fit='w',kind='coat',slot='second',weave='wool',flat=1,label='Belted coat',lift=.008,sex='w'),
  skirt=dict(src='toigo_long_full_skirt',fit='w',kind='legs',slot='bottom',weave='wool',pic='none',label='Full skirt',lift=.004,sex='w'),
  # Sewn double and with a frill. One layer of it does, and nobody at an anvil has a frill.

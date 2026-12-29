@@ -113,8 +113,8 @@ export function sight(canvas,camera,s,game,mouse,focus,view,labels){
  label(dateLine(game.w),mid,top+38,cream,15)
  // A nameplate stands clear of the ship it belongs to, and of the other plates.
  const plates=[]
- if(crewLine===undefined||game.clock-crewAt>.5){crewAt=game.clock;const r=document.getElementById('nv-crew')?.getBoundingClientRect();crewLine=r?.width?{x:r.x+r.width/2,y:r.y+r.height/2+10,w:r.width/2}:null}
- if(crewLine)plates.push(crewLine)
+ if(crewLine===undefined||game.clock-crewAt>.5){crewAt=game.clock;crewLine=['nv-crew','race'].flatMap(id=>{const r=document.getElementById(id)?.getBoundingClientRect();return r?.width&&r.height&&(id!=='race'||document.getElementById(id).classList.contains('on'))?[{x:r.x+r.width/2,y:r.y+r.height/2+10,w:r.width/2,sign:1}]:[]})}
+ plates.push(...crewLine||[])
  const edges=[]
  const marker=(q,y,col,text,extra)=>{
   const dx=wrap(bearing(s,q)-view)
@@ -131,7 +131,7 @@ export function sight(canvas,camera,s,game,mouse,focus,view,labels){
    label(far,x-side*(20+far.length*3.4),y+16,cream,14)
    return
   }
-  const inset=Math.min(w*.38,text.length*3.9+8)
+  const inset=Math.min(w*.38,Math.max(extra?112:0,text.length*3.9+8))
   p.x=clamp(p.x,inset,w-inset)
   // A close rival can have its masthead above the camera. Keep its
   // name and health below the compass, on the bearing of the hull.
@@ -139,9 +139,12 @@ export function sight(canvas,camera,s,game,mouse,focus,view,labels){
   p.y=Math.max(p.y,(Math.abs(p.x-mid)<scale+inset?96:110)+lift)
   let up=p.y-lift
   if(extra){
-   const half=Math.max(inset,96)
-   for(const r of plates)if(Math.abs(r.x-p.x)<r.w+half&&Math.abs(r.y-up)<54)up=r.y-54<74?r.y+54:r.y-54
+   const half=inset
+   for(const r of plates)if(Math.abs(r.x-p.x)<r.w+half&&Math.abs(r.y-up)<54)up=r.sign||r.y-54<74?r.y+54:r.y-54
    plates.push({x:p.x,y:up,w:half});if(up<p.y-lift-8)line(p.x,up+38,p.x,p.y-8,col,1)
+  }else{
+   for(const r of plates)if(Math.abs(r.x-p.x)<r.w+inset&&Math.abs(r.y-up+6)<34)up=p.y=r.y+44
+   plates.push({x:p.x,y:up,w:inset})
   }
   diamond(p.x,p.y,col)
   label(text,p.x,up-12,col,17)
@@ -205,12 +208,13 @@ export function sight(canvas,camera,s,game,mouse,focus,view,labels){
  const goal=s.route[0]
  // One name for one place: a course that ends at the pin is called by the name of the pin.
  const pinned=game.p.waypoint||game.lakePin,same=goal&&pinned&&s.route.length<2&&range(goal,pinned)<Math.max(60,range(s,pinned)*.06)
- if(goal&&!same)marker(goal,8,gold,(s.pilot?'Pilot':'Course')+'  ·  '+distanceLabel(range(s,goal)))
+ const titled=document.body.classList.contains('titled')
+ if(goal&&!same&&!titled)marker(goal,8,gold,(s.pilot?'Pilot':'Course')+'  ·  '+distanceLabel(range(s,goal)))
  if(game.p.waypoint)diamond(mid+clamp(wrap(bearing(s,pinned)-view)/1.42,-1,1)*scale,top,gold)
  if(pinned&&(game.p.waypoint||range(s,pinned)>90))marker(pinned,10,gold,pinned.name+'  ·  '+distanceLabel(range(s,pinned)))
  const lean=game.drift?.pull(s)
  if(lean&&range(s,lean)>260)marker(lean,14,'#8fdcff','✦')
- if(!goal&&!game.p.race&&!document.body.classList.contains('titled')&&range(s,focus.port)<1100&&range(s,focus.port)>65)marker(focus.port,8,cyan,focus.port.name+'  ·  '+distanceLabel(range(s,focus.port)))
+ if(!goal&&!game.p.race&&!titled&&range(s,focus.port)<1100&&range(s,focus.port)>65)marker(focus.port,8,cyan,focus.port.name+'  ·  '+distanceLabel(range(s,focus.port)))
  for(const l of labels){
   const p=xy(l,4+l.age*4,camera)
   if(p.visible){

@@ -1,5 +1,6 @@
 #planner>.kw-house{width:clamp(314px,28vw,378px);padding:17px 18px 12px;border:1px solid #cdaa7059;border-top:2px solid #d2ad6f;background:radial-gradient(ellipse at top left,#284444f7,#10242af7 55%,#081317fa);font-size:16px}
-#planner .kw-house .tabs{justify-content:space-between;gap:6px;margin-bottom:4px}
+#planner>.kw-house{overflow-x:clip}
+#planner .kw-house .tabs{justify-content:space-between;flex-wrap:wrap;gap:6px;margin-bottom:4px}
 #planner .kw-house .tabs button{padding-inline:0}
 #planner .kw-house:not(.in-town) .tabs button{font-size:16px}
 .kw-house .close{top:3px;right:8px}
