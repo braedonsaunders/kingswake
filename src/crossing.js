@@ -333,6 +333,7 @@ export async function crossing(g,view,api){
    g.pens?.near(q,add)
    if(!danger)g.cook.offer(chart,q,add)
    if(!danger)g.herbs?.offer(q,add,send)
+   if(!danger)g.wild?.offer?.(q,add)
    const list=nearby(g.w,{...g.p,travel:q})
    for(const c of list){
     const open=()=>g.inventory.open(c)

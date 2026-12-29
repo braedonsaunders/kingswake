@@ -1,5 +1,6 @@
 import {actorStep} from './tread.js'
 import {signs,baskingLog} from './animalTracks.js'
+import {makeWildSigns} from './wildSigns.js'
 import {makeFisher} from './fishingBirds.js'
 import {beastScale,attacks,bodyHeight,quarry} from '../shared/hunt.js'
 import * as T from 'three'
@@ -23,7 +24,7 @@ export function makeWildlife(scene,chart,g,quality,palette){
  const live=new Map(),splash=(x,z,size)=>g.ripple?.(x,z,size),ground=(x,z)=>chart.height(x,z),limit=quality==='low'?12:26,seen=new Map()
  let nextScan=-1,scanned=false,near=[],builds=[],nextBleat=0,zoom=false
  const root=new T.Group();root.name='Wildlife';scene.add(root)
- const prints=signs(root,chart),logs=new Map(),country=chart.source?.country||chart.country
+ const prints=signs(root,chart),fieldSigns=makeWildSigns(root,chart,g),logs=new Map(),country=chart.source?.country||chart.country
  // Zero-alloc undergrowth height estimate matching woodlandFloor density.
  function brushAt(x,z,y,snow){
   if(!country||snow>.65)return 0
@@ -137,6 +138,7 @@ export function makeWildlife(scene,chart,g,quality,palette){
  return {live,
   // Whether anything that bites is about, within r metres.
   fierce(x,z,r){for(const a of live.values())if(quarry[a.h?.kind]?.warn&&a.at&&!a.scare&&hypot(a.at.x-x,a.at.z-z)<r)return true;return false},
+  offer(q,add){fieldSigns.offer(q,add,live,prints.near(),clock??g.w.time)},
   update(dt,camera){
    const w=g.w.time,{tracks={},taken={}}=g.w.province,snow=seasonAt(g.w).snow
    clock=w
@@ -217,7 +219,8 @@ export function makeWildlife(scene,chart,g,quality,palette){
     for(const [id,a] of live)if(!keep.has(id)&&a.scare<=0&&!inSight(a,q,camera,snow))drop(id,a)
     scanned=true
    }
-   prints(live,q,clock)
+   prints(live,q,clock,snow)
+   fieldSigns.update(q,clock)
    for(const [id,a] of live){
     if(tracks[id]?.fell!=null){drop(id,a);continue}
     if(!a.fowl&&tracks[id]){tracked(a,tracks[id],clock,dt,q,camera,snow);continue}

@@ -1,3 +1,5 @@
+import {signsAround,describeSign,compass} from '../shared/wildSigns.js'
+import {reserveAt} from '../shared/reserves.js'
 import {clearSight,visualHeight,pixelHeight} from '../shared/sight.js'
 import {windAt} from '../shared/navy.js'
 import * as T from 'three'
@@ -280,4 +282,20 @@ test('wind scent, lantern freeze, trunk squirrel climb and hare cover break work
  for(let i=0;i<5;i++)wNight.tick()
  const de=wNight.marches.hunt.animals[dh.id+'/0']
  assert.ok(de&&de.listen>wNight.w.time,'deer freezes and stares in lantern beam at night')
+})
+
+test('field signs cover all sign types, stay outside reserves and point accurately to live wildlife',()=>{
+ const list=signsAround(a,-20351,-1700,1500)
+ const types=new Set(list.map(o=>o.type))
+ for(const t of ['droppings','bed','feathers','rub','beaver_stump'])assert.ok(types.has(t),'missing sign type '+t)
+ for(const o of list)assert.equal(reserveAt(o.x,o.z),'','sign inside reserve '+o.id)
+ assert.equal(compass(0,-10),'north')
+ assert.equal(compass(10,0),'east')
+ assert.equal(compass(-10,10),'south-west')
+ const sample=list.find(o=>o.type==='bed'&&o.herdId)
+ const h=herdById(a,sample.herdId),at=roam(a,h,0,580)
+ const line=describeSign(sample,at,0)
+ assert.ok(/bed/i.test(line)&&/(north|south|east|west)/.test(line),line)
+ const trLine=describeSign({type:'tracks',kind:'deer',x:0,z:0,yaw:0,mud:false},{x:0,z:-25},.8)
+ assert.ok(/snow/.test(trLine)&&/north/.test(trLine),trLine)
 })

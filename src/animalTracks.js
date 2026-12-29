@@ -51,31 +51,54 @@ export function baskingLog(root,h,palette){
  return log
 }
 
-// A single draw for all the impressions near the eye. Follow the actual
-// steps of a fleeing herd, and use the past route for the first approach.
-const size={deer:1,moose:1.42,bear:1.64,wolf:1.13,fox:.71}
+// A single draw for all animal prints in mud, loam and snow. Longer persistent
+// trails follow the animal's real route and flee path right up to where it is.
+const size={deer:1.12,moose:1.58,bear:1.72,wolf:1.18,fox:.82,hare:.74}
+const colMud=new T.Color(0x281c14),colSnow=new T.Color(0x4d6078),colMix=new T.Color()
 export function signs(root,chart){
- let bed,shade,next=0
- const stamp=new T.Object3D()
- return (live,eye,now)=>{
+ let bed,shade,next=0,nearTrack=null
+ const stamp=new T.Object3D(),country=chart.source?.country||chart.country
+ const update=(live,eye,now,snow=0)=>{
   if(now<next&&now>next-1)return
   next=now+.18
-  let n=0,m=0
-  function hoof(p,side,big,split){
-   const a=p.yaw,c=cos(a),s=sin(a),dx=side*.11*big
+  let n=0,m=0,bestD=3.2
+  nearTrack=null
+  const boost=snow>.25?1.45:1.12,lift=snow>.25?.045:.022
+  if(bed){
+   colMix.copy(colMud).lerp(colSnow,Math.min(1,snow*1.4))
+   bed.material.color.copy(colMix)
+   bed.material.opacity=snow>.25?.84:.72
+  }
+  function hoof(p,side,big,kind){
+   const a=p.yaw,c=cos(a),s=sin(a),dx=side*.115*big
    const x=p.x+c*dx,z=p.z+s*dx,y=chart.height(x,z)
-   if(y<=0||n>250)return
+   if(y<=0||n>756)return
    if(!bed){
-    const coat=new T.MeshBasicMaterial({color:0x31241c,transparent:true,opacity:.61,depthWrite:false})
-    bed=new T.InstancedMesh(new T.CircleGeometry(1,9).rotateX(-Math.PI/2),coat,256)
+    const coat=new T.MeshBasicMaterial({color:0x281c14,transparent:true,opacity:.68,depthWrite:false})
+    bed=new T.InstancedMesh(new T.CircleGeometry(1,9).rotateX(-Math.PI/2),coat,768)
     bed.frustumCulled=false;bed.name='Animal tracks';root.add(bed)
    }
    const slope=atan2(chart.height(x+s*.08,z-c*.08)-y,.08)
    const roll=atan2(chart.height(x+c*.08,z+s*.08)-y,.08)
+   const split=kind==='deer'||kind==='moose',hare=kind==='hare'
+   if(hare){
+    // Snowshoe hare: twin wide hind prints ahead of staggered foreprints.
+    for(const j of [-1,1]){
+     stamp.position.set(p.x+c*j*.075+s*.08,y+lift,p.z+s*j*.075-c*.08)
+     stamp.rotation.set(slope,-a+j*.14,roll,'YXZ')
+     stamp.scale.set(.034*boost,1,.082*boost)
+     stamp.updateMatrix();bed.setMatrixAt(n++,stamp.matrix)
+    }
+    stamp.position.set(p.x-s*.06,y+lift,p.z+c*.06)
+    stamp.rotation.set(slope,-a,roll,'YXZ')
+    stamp.scale.set(.026*boost,1,.042*boost)
+    stamp.updateMatrix();bed.setMatrixAt(n++,stamp.matrix)
+    return
+   }
    for(const j of split?[-1,1]:[0]){
-    stamp.position.set(x+c*j*.026*big,y+.017,z+s*j*.026*big)
-    stamp.rotation.set(slope,-a+j*.12,roll,'YXZ')
-    stamp.scale.set((split?.021:.047)*big,1,.068*big)
+    stamp.position.set(x+c*j*.03*big,y+lift,z+s*j*.03*big)
+    stamp.rotation.set(slope,-a+j*.16,roll,'YXZ')
+    stamp.scale.set((split?.026:.056)*big*boost,1,.082*big*boost)
     stamp.updateMatrix();bed.setMatrixAt(n++,stamp.matrix)
    }
   }
@@ -101,28 +124,39 @@ export function signs(root,chart){
   for(const a of live.values()){
    shadow(a)
    const {h,k,at}=a,big=size[h.kind]
-   if(!big||!at||at.d>60)continue
+   if(!big||!at||at.d>105)continue
    if(!a.prints){
     a.prints=[]
-    for(let i=32;i>=0;i--){
-     const p=roam(chart,h,k,now-i*.75),prev=a.prints.at(-1)
-     if(!prev||hypot(p.x-prev.x,p.z-prev.z)>.51)a.prints.push(p)
+    for(let i=72;i>=0;i--){
+     const p=roam(chart,h,k,now-i*.85),prev=a.prints.at(-1)
+     if(!prev||hypot(p.x-prev.x,p.z-prev.z)>.62)a.prints.push(p)
     }
     a.side=1
    }
-   const list=a.prints,last=list.at(-1),gap=hypot(at.x-last.x,at.z-last.z)
-   if(gap>.58){
-    if(gap>3)list.length=0
+   const list=a.prints,last=list.at(-1),gap=last?hypot(at.x-last.x,at.z-last.z):9
+   if(gap>.62){
+    if(gap>4)list.length=0
     list.push({x:at.x,z:at.z,yaw:a.yaw})
-    if(list.length>32){list.shift();a.side*=-1}
+    if(list.length>72){list.shift();a.side*=-1}
    }
    let side=a.side
    for(const p of list){
     side=-side
-    if(abs(eye.x-p.x)<22&&abs(eye.z-p.z)<22)hoof(p,side,big,h.kind==='deer'||h.kind==='moose')
+    const dx=abs(eye.x-p.x),dz=abs(eye.z-p.z)
+    if(dx<34&&dz<34){
+     hoof(p,side,big,h.kind)
+     const d=hypot(dx,dz)
+     if(d<bestD){
+      bestD=d
+      const mud=country?country.nearWater(p.x,p.z)<14||country.kind(p.x,p.z)<=3:false
+      nearTrack={type:'tracks',kind:h.kind,herdId:h.id,x:p.x,y:chart.height(p.x,p.z),z:p.z,yaw:p.yaw,mud}
+     }
+    }
    }
   }
   if(shade){shade.count=m;shade.visible=m>0;shade.instanceMatrix.needsUpdate=!!m}
   if(bed){bed.count=n;bed.visible=n>0;bed.instanceMatrix.needsUpdate=!!n}
  }
+ update.near=()=>nearTrack
+ return update
 }
