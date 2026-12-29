@@ -1,4 +1,4 @@
-import {ours,berthSize,controlsPier} from '../shared/flotilla.js'
+import {ours,berthSize,controlsPier,recallBlock} from '../shared/flotilla.js'
 import {specs,range} from '../shared/navy.js'
 import {gangway,canBoard} from '../shared/gangway.js'
 import {harbour,harbours} from '../shared/harbours.js'
@@ -33,8 +33,9 @@ export function fleetMenu(g,{modal,resume,note,send,escaped,btn,embark}){
    const sunk=s.hp<=0||damage?.sunk!=null
    const location=s.eta?'Arriving in '+Math.ceil(Math.max(0,s.eta-g.w.time))+' s':s.rented?'Rented berth · '+port?.name:s.waiting?'Ladder down':s.active?'At sea':port?.name
    const name=escaped(s.name),act=(label,k)=>btn(label,'fleet-'+k+'-'+s.uid,'secondary small')
+   const why=!sunk&&!s.eta&&!accessible(s)?recallBlock(g.w,g.p,s,g.w.time,{at:here}):''
    const actions=sunk?(s.hp<=0?'Raised at '+escaped(port?.name)+' for up to 8 crowns.':'Free salvage here within two minutes.'):s.eta?'':accessible(s)?act('Take out '+name,'take'):act('Send for '+name,'send')
-   return '<article><div><strong>'+name+'</strong><small>'+h.type+' · '+berthSize(h)+' · Hull '+Math.round(s.hp/h.hp*100)+'%</small><small>'+escaped(location)+' · '+distance+'</small></div><div>'+actions+act('Mark on map','mark')+'</div></article>'
+   return '<article><div><strong>'+name+'</strong><small>'+h.type+' · '+berthSize(h)+' · Hull '+Math.round(s.hp/h.hp*100)+'%</small><small>'+escaped(location)+' · '+distance+'</small>'+(why?'<small class="warn">'+escaped(why)+'</small>':'')+'</div><div>'+actions+act('Mark on map','mark')+'</div></article>'
   }).join('')
   const piers=harbours(v).filter(o=>controlsPier(v,g.p,o.own)&&range(o,here)<215)
   const berth=piers.length?piers.map(o=>{const ship=[...ships,...v.berths||[],...g.players.map(p=>p.ship)].find(s=>s.destination===o.id||(!s.active&&!s.waiting&&!s.eta&&s.port===o.id));return berthSize({L:o.own.span||40})+' berth · '+(ship?escaped(ship.name):'Available')}).join('<br>'):'Build a ship pier in your town for each ship. Harbour rent is included with the hull.'

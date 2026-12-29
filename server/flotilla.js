@@ -5,7 +5,7 @@ import {canBoard,gangway} from '../shared/gangway.js'
 import {unsold,osricLine} from '../shared/firstLight.js'
 import {roadThreat} from '../shared/marches.js'
 import {emptyGoods} from './goods.js'
-import {fitsPier,controlsPier,rendezvous,delivery,passage,pilotLeg,soundings} from '../shared/flotilla.js'
+import {fitsPier,controlsPier,rendezvous,delivery,passage,pilotLeg,recallBlock,soundings} from '../shared/flotilla.js'
 
 const portOf=(world,id)=>harbour(world.w.province,id)||world.atlas.ports.find(o=>o.id===id)
 export function* shipsOf(world){
@@ -206,16 +206,18 @@ export function fleetAction(world,p,a,board){
  if(p.mate||p.hp<=0||p.down||p.flight||!q||q.deck||q.gang||q.aboard)return fail('Go ashore or into the water first.')
  if(unsold(p))return fail(osricLine)
  const s=[p.ship,...p.ships].find(o=>o.uid===a.uid)
- if(!s||s.eta||!['take','send'].includes(a.op))return
+ if(!s||!['take','send'].includes(a.op))return
+ if(s.eta)return fail(s.name+' is already on the way ('+Math.ceil(Math.max(0,s.eta-now))+' s).')
  if(s.hp<=0||damage(world,s)?.sunk!=null)return fail(s.hp<=0?'Your crew will raise her at '+portOf(world,s.port).name+' for up to 8 crowns.':'Your crew will raise her here for free within two minutes.')
- if(busy(world,p)||s.pilotage||s.tow||s.board||s.active&&!s.anchor)return fail('Wait until the ship is anchored and everyone has gone ashore.')
+ if(busy(world,p)||s.pilotage||s.tow||s.board||s.active&&!s.anchor)return fail('Wait until '+s.name+' is anchored and everyone has gone ashore.')
  if(a.op==='take'){
   if(!canBoard(gangway(world.atlas,w.province,s),q,s))return fail('Move closer to the ship.')
   if(!takeShip(world,p,s))return fail('Dock or anchor your current ship and finish any delivery first.')
   return board()
  }
- if(roadThreat(w,q,30)||p.justice?.pursuit||w.fleet.enemies.some(e=>e.hp>0&&(range(e,q)<240||range(e,s)<240))||s.hitAt>now-12&&s.hitAt>0)return fail('You cannot send for a ship while enemies are close.')
- if(s.bill||tiedToPort(w,p))return fail('Finish your voyage before sending for a ship.')
+ const why=recallBlock(w,p,s,now)
+ if(why)return fail(why)
+ if(tiedToPort(w,p))return fail('Finish your voyage before sending for '+s.name+'.')
  if(p.requestAfter>now)return fail('Wait a moment before sending for another ship.')
  p.requestAfter=now+2
  const to=destination(world,p,s,q)

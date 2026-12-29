@@ -75,3 +75,39 @@ test('a ship waits off if another captain takes her place on the way',async()=>{
   assert.equal(touching(barriers(w.atlas,s,55,[],[{...specs(other.ship),...other.ship}]),s,specs(s)),0)
  }
 })
+
+test('ship recall that is not possible says why for chase, search, custody and already underway',async()=>{
+ const {recallBlock}=await import('../shared/flotilla.js')
+ assert.ok(recallBlock,'expected recallBlock export')
+ const notices=[],w=new World(undefined,m=>{if(m.type==='notice')notices.push(m.text)})
+ const p=w.add('captain','Rowan'),[west,oak]=w.atlas.ports,s=p.ship
+ p.first={s:3};w.w.fleet.enemies=[]
+ const start=mooring(west,s,w.atlas)
+ Object.assign(s,{port:west.id,x:start.x,z:start.z,yaw:start.yaw})
+ p.travel={x:oak.landX,z:oak.landZ,y:1,yaw:0,steps:0}
+ const send=()=>{const n=notices.length;w.action(p,{type:'fleet',op:'send',uid:s.uid});return notices.slice(n).at(-1)||''}
+
+ p.justice={level:2,fine:8,pursuit:true,searching:false}
+ const chasedMsg=send()
+ assert.match(chasedMsg,/watch.*chasing/i)
+ assert.equal(recallBlock(w.w,p,s,w.w.time),chasedMsg)
+
+ p.justice={level:2,fine:8,pursuit:true,searching:true}
+ const searchMsg=send()
+ assert.match(searchMsg,/watch.*searching/i)
+ assert.equal(recallBlock(w.w,p,s,w.w.time),searchMsg)
+
+ p.justice={level:0,until:w.w.time+10,duration:10}
+ const custodyMsg=send()
+ assert.match(custodyMsg,/custody/i)
+
+ // Once search is over (only unpaid fine remains), recall works
+ p.justice={level:2,fine:8,pursuit:false,searching:false}
+ assert.equal(recallBlock(w.w,p,s,w.w.time),'')
+ const okMsg=send()
+ assert.ok(s.eta,'recall succeeds after search ends: '+okMsg)
+
+ // Sending again while already underway says why instead of failing silently
+ const etaMsg=send()
+ assert.match(etaMsg,/already on the way/i)
+})

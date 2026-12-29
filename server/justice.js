@@ -34,6 +34,7 @@ export function justiceBlocked(w,p,a){
  const j=p.justice
  if(held(w,p)){
   if(a.type==='belt'||a.type==='realm'&&a.op==='track')return false
+  if(a.type==='fleet')w.msg('Cannot send for a ship while in custody.','',p.id)
   if(a.type==='expedition'&&a.op==='move'&&a.tool==='hands')holdTool(p,'hands')
   return true
  }

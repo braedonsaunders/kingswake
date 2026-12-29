@@ -3,11 +3,28 @@ import {barriers,touching} from './fending.js'
 import {castOff,comeIn,end,lasts,pose} from './pilotage.js'
 import {harbour,mooring} from './harbours.js'
 import {holdAt,manages} from './stores.js'
+import {roadThreat} from './marches.js'
 const {sin,cos,PI,min,max,atan2}=Math
 export const ours=(v,p)=>v.berths?.filter(s=>s.owner===p.id)||[]
 export const controlsPier=(v,p,b)=>manages(holdAt(v,b.x,b.z),p)
 export const berthKey=s=>s.waiting||s.eta?s.id:s.second&&s.port==='west'?'west.second':s.port
 export const berthSize=s=>s.L<=16?'Small':s.L<=26?'Medium':'Large'
+export function recallBlock(w,p,s,now=w?.time||0,opts={}){
+ const q=opts.at||p?.travel,name=s?.name||'your ship'
+ if(p?.justice?.until>now)return 'Cannot send for '+name+' while in custody.'
+ if(p?.mate)return 'You are sailing with another captain.'
+ if(p?.hp<=0||p?.down)return 'Get back on your feet first.'
+ if(p?.flight)return 'Not while flying.'
+ if(!q||q.deck||q.gang||q.aboard)return 'Go ashore or into the water first.'
+ if(s?.eta)return name+' is already on the way ('+Math.ceil(Math.max(0,s.eta-now))+' s).'
+ if(s?.pilotage||s?.tow||s?.board||s?.active&&!s?.anchor)return 'Wait until '+name+' is anchored and everyone has gone ashore.'
+ if(p?.justice?.pursuit)return p.justice.searching?'Cannot send for '+name+' while the watch is still searching for you.':'Cannot send for '+name+' while the watch is chasing you.'
+ if(roadThreat(w,q,30))return 'Cannot send for '+name+' while enemies are close.'
+ if(w?.fleet?.enemies?.some(e=>e.hp>0&&range(e,q)<240))return 'Cannot send for '+name+' with hostile ships close by.'
+ if(w?.fleet?.enemies?.some(e=>e.hp>0&&range(e,s)<240)||s?.hitAt>now-12&&s?.hitAt>0)return 'Cannot send for '+name+' while she is under threat.'
+ if(s?.bill)return 'Finish your voyage before sending for '+name+'.'
+ return ''
+}
 export const floatable=(chart,q,h)=>{
  if(!(chart.height(q.x,q.z)<=-draught(h)))return false
  for(const l of [-.46,-.24,0,.24,.46])for(const b of [-1,1]){
