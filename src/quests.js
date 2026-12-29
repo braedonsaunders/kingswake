@@ -346,7 +346,7 @@ export function createQuests(g,api){
    const fresh=word&&about.find(id=>!word.has(id));word??=new Set(about)
    if(fresh){word.add(fresh);lastHint=g.clock;api.note('A new rumour  ·  '+quests[fresh].title+'  ·  L');return}
    const near=pages().Nearby.find(e=>e.spot.here&&!heard.has(e.id)&&!e.record&&!impediment(g.w,player(),e.spot))
-   if(near&&g.first?.step!==1&&(near.spot.port==='field'||!b.track&&!jt)){
+   if(near&&g.first?.step!==1&&(near.spot.port==='field'||!b.track&&!g.jobs?.state?.().track)){
     heard.add(near.id);lastHint=g.clock
     const one=g.questFolk?.of(near)
     api.note(near.spot.who||one?(one?.thing?near.page.task:(one?.name||near.spot.name)+' has something on their mind'):near.spot.port==='field'?'L  ·  On the trail  ·  '+near.story.title:near.page.task)
@@ -361,7 +361,7 @@ export function createQuests(g,api){
  }
  function guide(){
   const b=state()
-  if(!b.track&&!jt)return null
+  if(!b.track)return null
   const entry=readQuest(b.track,b),{story,page}=entry
   const spot=position(page.at)
   // A crew recovery immediately retargets the next unclaimed buoy. Never

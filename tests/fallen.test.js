@@ -46,8 +46,10 @@ test('nothing of it is kept in a save',()=>{
 test('death text fits how you went down and never says A long way down on flat ground',()=>{
  const els=[]
  const origDoc=globalThis.document
+ const hud={append(){}}
  globalThis.document={
-  createElement:()=>{const e={id:'',innerHTML:'',hidden:false,style:{setProperty(){}},setAttribute(){}};els.push(e);return e},
+  querySelector:()=>hud,
+  createElement:()=>{const e={id:'',innerHTML:'',hidden:false,style:{setProperty(){}},setAttribute(){},append(){},firstChild:{append(){}}};els.push(e);return e},
   body:{append(){},classList:{add(){},remove(){}}}
  }
  try{
