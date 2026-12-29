@@ -197,7 +197,8 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
     if(page==='map')return show('helm')
     routePreview=[];hover=null;planOrigin=null;selected=s.route.at(-1)||null
     if(g.p.waypoint){const q=g.p.waypoint;selected={...q,dry:!chart.water(q.x,q.z)};planOrigin={x:s.x,z:s.z};if(!selected.dry)routePreview=map.route(s,q)}
-    map.center(null,g.p.race);show('map');sound('page');return
+    // Opens on the ship. In a race, on the course.
+    map.center(g.p.race?null:s,g.p.race);show('map');sound('page');return
    case 'guide':case 'orders':show(page===op?'helm':op);sound('page');return
    case 'plot':case 'follow':
     if(selected&&planOrigin){

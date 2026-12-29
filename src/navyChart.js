@@ -1,3 +1,4 @@
+import {badge,iconOf,tints} from './placeIcons.js'
 import {ours} from '../shared/clans.js'
 import {hideouts} from '../shared/marches.js'
 import {sizes} from '../shared/outlaws.js'
@@ -231,22 +232,27 @@ export function mapTools(chart){
   const dense=view.scale*1000
   for(const s of wonders){
    if(s.small){
-    // A small ring where something odd was. No name until the chart is close.
-    if(s.gone||s.trade||view.zoom<2.4||!all&&!visited(p,s)&&!(s.land&&p?.heard?.includes(s.id)))continue
+    if(s.gone||s.trade)continue
     const x=sx(s.x),y=sz(s.z);if(x<10||x>width-10||y<24||y>height-10)continue
-    if(s.way){c.save();c.translate(x,y);c.scale(grow,grow);c.lineWidth=1.7;c.strokeStyle='#1b1108';c.fillStyle='#e9c58c';c.beginPath();c.moveTo(-6.5,6);c.lineTo(-6.5,-1.5);c.lineTo(0,-8);c.lineTo(6.5,-1.5);c.lineTo(6.5,6);c.closePath();c.fill();c.stroke();c.fillStyle='#4a2f10';c.fillRect(-1.7,.6,3.4,5.4);c.restore()
-     rects.push({x,y:y+3,w:8*grow,wonder:s});if(view.zoom>6){const font='500 17px "Barlow Condensed"';c.font=font;const w=c.measureText(s.name).width/2;if(room(x,y+21*grow,w)){text(s.name,x,y+21*grow,'#f0d9b0',font);rects.push({x,y:y+21*grow,w,wonder:s})}}continue}
-    c.save();c.fillStyle='#f3d79a';c.strokeStyle='#1b1108';c.lineWidth=1.8;c.beginPath();c.arc(x,y,6.2*grow,0,7);c.fill();c.stroke();c.fillStyle='#4a2f10';c.beginPath();c.arc(x,y,2*grow,0,7);c.fill();c.restore()
+    const kind=iconOf(s),been=!!all||visited(p,s),town=kind==='village'
+    // The whole lake at once is a scatter of dots. The pictures come as you close in.
+    if(view.zoom<2.4&&!town){for(const [r,ink] of [[(been?3.4:2.8)*grow+1.3,'#0f1c1d'],[(been?3.4:2.8)*grow,tints[kind]]]){c.fillStyle=ink;c.beginPath();c.arc(x,y,r,0,7);c.fill()};continue}
+    const r=badge(c,kind,x,y,been,Math.round((view.zoom<4?.9:view.zoom<7?1.1:1.3)*grow*20)/20)
+    rects.push({x,y:y+5,w:r,h:r-9,wonder:s})
+    if(town?view.zoom>1.7:view.zoom>6&&(been||p?.heard?.includes(s.id))){
+     const font=(town?'600 18px':'500 17px')+' "Barlow Condensed"';c.font=font;const w=c.measureText(s.name).width/2
+     if(room(x,y+r+15,w)){text(s.name,x,y+r+15,town?'#ffe2ab':'#f0d9b0',font);rects.push({x,y:y+r+15,w,wonder:s})}
+    }
     continue
    }
-   if(!seen.includes(s.id))continue
-   const x=sx(s.x),y=sz(s.z)
+   if(s.gone)continue
+   const x=sx(s.x),y=sz(s.z),met=seen.includes(s.id)
    if(x<10||x>width-10||y<24||y>height-10)continue
    c.save();c.translate(x,y)
-   c.fillStyle='#ffd98f';c.strokeStyle='#1b1108';c.lineWidth=1.4;c.beginPath()
+   c.fillStyle=met?'#ffd98f':'#15292bee';c.strokeStyle=met?'#1b1108':'#ffd98f';c.lineWidth=1.4;c.beginPath()
    for(let i=0;i<16;i++){const r=(i%2?5:i%4?9.5:15.5)*grow,a=i*pi/8;c.lineTo(r*Math.sin(a),-r*Math.cos(a))}
    c.closePath();c.fill();c.stroke();c.restore();rects.push({x,y:y+5,w:11*grow,h:2,wonder:s})
-   if(view.zoom>1.6||s.big){
+   if(met&&(view.zoom>1.6||s.big)){
     const font='600 19px "Barlow Condensed"';c.font=font;const w=c.measureText(s.name).width/2
     const at=hang('s.'+s.id,{x:s.x,z:s.z,X:x,Y:y,spots:[17*grow+17,-17*grow-5],at:d=>[x,y+d],write:(x,y,k)=>{c.globalAlpha=k;text(s.name,x,y,'#ffe0a3',font)}},(x,y)=>!rects.some(r=>r.wonder!==s&&Math.abs(r.y-y)<18+(r.h||0)&&Math.abs(r.x-x)<r.w+w+5))
     if(at)rects.push({x,y:at.y,w,wonder:s})

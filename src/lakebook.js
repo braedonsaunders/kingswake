@@ -1,3 +1,4 @@
+import {placeKinds,badgeSign} from './placeIcons.js'
 import {frenchDams} from './frenchDams.js'
 import {resources,survey} from './resourceChart.js'
 import './lakemap.css'
@@ -65,7 +66,7 @@ const hex=n=>'#'+n.toString(16).padStart(6,'0')
 // and whatever you carried home. The chart is the whole screen. The book lies
 // over the left edge of it for as long as somebody is reading.
 export function makeLakebook(g,{modal,resume,note,chart}){
- let tab='places',drawer=false,tools,chosen=null,hover=null,drag=null,raf=0,glide=null,peek=null,peeking=null,peekAt=0,shown=null,keysNow=''
+ let tab='places',drawer=false,tools,chosen=null,hover=null,drag=null,raf=0,glide=null,peek=null,peeking=null,peekAt=0,shown=null,keysNow='',home=false
  const self=()=>g.soar?.body&&g.soar.on?g.soar.body:g.walker||g.p.ship
  const stamp=()=>JSON.stringify([tab,drawer,pad.on,chosen?.quay||chosen?.track?Math.floor((g.w?.time||0)/5):0,g.p.places?.length,g.p.sights?.length,g.p.odd?.length,g.p.echoes?.length,g.p.keeps?.length,g.p.heard?.length,g.p.maps?.length,g.p.beasts?.length,g.p.skies?.length,g.p.cups&&Object.keys(g.p.cups).length,g.p.marbles?.length,g.p.noses?.length,Object.keys(g.p.dogs||{}).length,g.p.hauled?.length,g.p.returned?.length,tab==='skies'?Math.floor((g.w?.time||0)/20):0,g.p.cards?.length,g.p.beat?.length,g.players?.length,g.p.waypoint?.x,chosen?.name,chosen?.key])
  let last=''
@@ -160,11 +161,12 @@ export function makeLakebook(g,{modal,resume,note,chart}){
    sign('<path d="M0 12L-8 -2A8 8 0 1 1 8 -2Z" fill="#ffd18a" stroke="#201509" stroke-width="2"/><circle cy="-5" r="3" fill="#483219"/>','Waypoint','Also shown in the world')+
    sign('<path d="M-13 6L0 -4 13 2" fill="none" stroke="#ffd18a" stroke-width="2" stroke-dasharray="5 4"/>','Your course')+sign(dot(5,'#85f4e3','#08201f'),'Another player')+
    '<h3>Towns</h3>'+sign(anchor('#f2e6cc','#fff7e2','#1d2a2a'),'Town','You have been here')+sign(anchor('#1b2f30','#c49c6d','#e2c08c'),'Town','Not visited yet')+sign(anchor('#85f4e3','#fff7e2','#1d2a2a'),'Town','Your cargo is for here')+
-   sign('<path d="M-10 8V-2L-3 -9 3 -2V-5L7 -9 11 -5V8Z" fill="#0b2a2c" stroke="#ffd18a" stroke-width="1.7"/>','A town players built')+sign(house('#071b20','#85f4e3'),'Outpost')+sign(house('#e9c58c','#1b1108'),'House on the road','Shown once you have been there')+sign('<circle r="11" fill="#ffd18a" stroke="#201914" stroke-width="2"/><circle r="9" fill="#2c2619"/><path d="M-4 -5C-8 7 8 7 4 -5" fill="none" stroke="#ffd18a" stroke-width="2"/>','Livery stable','Horses and carriages for sale')+
+   sign('<path d="M-10 8V-2L-3 -9 3 -2V-5L7 -9 11 -5V8Z" fill="#0b2a2c" stroke="#ffd18a" stroke-width="1.7"/>','A town players built')+sign(house('#071b20','#85f4e3'),'Outpost')+sign('<circle r="11" fill="#ffd18a" stroke="#201914" stroke-width="2"/><circle r="9" fill="#2c2619"/><path d="M-4 -5C-8 7 8 7 4 -5" fill="none" stroke="#ffd18a" stroke-width="2"/>','Livery stable','Horses and carriages for sale')+
    '<h3>On the water</h3>'+rounds.map(r=>sign(`<path d="M0 -12Q5 -5 4 11H-4Q-5 -5 0 -12Z" fill="#f6efe0" stroke="#071b20"/><path d="M-7 -3h3v7h-3zM4 -3h3v7h-3z" fill="${hex(r.sash)}" stroke="#071b20" stroke-width=".7"/>`,'Steamer',r.name.replace(/^The /,''))).join('')+
    sign('<path d="M0 -12Q7.500 -1.500 5 10.500H-5Q-7.500 -1.500 0 -12Z" fill="#ff7654" stroke="#071b20" stroke-width="1.5"/>','Hostile ship')+sign('<path d="M-7 -7L7 7M7 -7L-7 7" stroke="#1d1206" stroke-width="6"/><path d="M-7 -7L7 7M7 -7L-7 7" stroke="#ffd18a" stroke-width="3"/>','Wreck or cargo adrift')+sign('<circle r="11" fill="#e9e3d2" stroke="#0b0d10" stroke-width="2"/><path d="M7 -2L1 -2 -6 -7 -3 0 -8 5 -1 2 4 0Z" fill="#14171c"/>','The Magpies','Thieves')+
    sign('<path d="M-5 11V-10" stroke="#1b1108" stroke-width="3"/><path d="M-4 -10h12v9h-12z" fill="#fff3dc" stroke="#1b1108"/><path d="M-4 -10h4v4.500h-4zM4 -10h4v4.500h-4zM0 -5.500h4v4.500h-4z" fill="#1b1108"/>','Start of a race')+
-   '<h3>Found on the way</h3>'+sign('<path d="M0 -11L2.600 -2.600 11 0 2.600 2.600 0 11 -2.600 2.600 -11 0 -2.600 -2.600Z" fill="#ffd98f" stroke="#1b1108"/>','Wonder')+sign(dot(4,'#f3d79a','#1b1108',1.2),'Odd thing')+
+   '<h3>Places on land</h3>'+Object.keys(placeKinds).map(k=>sign(badgeSign(k,true),placeKinds[k].name)).join('')+sign(badgeSign('camp',false),'Dark badge','Not visited yet')+
+   '<h3>Found on the way</h3>'+sign('<path d="M0 -11L2.600 -2.600 11 0 2.600 2.600 0 11 -2.600 2.600 -11 0 -2.600 -2.600Z" fill="#ffd98f" stroke="#1b1108"/>','Wonder')+
    Object.values(eras).map(e=>sign(`<path d="M-1.300 -10L-5 -8 -7 7 -2 9ZM1.300 -10L5 -8 7 7 2 9Z" fill="${hex(e.tint)}" stroke="#150f08"/>`,'Echo',e.name)).join('')+
    '<h3>With a list open</h3>'+sign(dot(6,'#ffd18a','#1a1208'),'In your book')+sign(dot(5,'#0c2226','#ecd9b0'),'Not found yet')+sign('<circle r="11" fill="#ffcf8622" stroke="#ffcf86" stroke-width="2" stroke-dasharray="4 4"/>','Search around here')
  }
@@ -174,7 +176,7 @@ export function makeLakebook(g,{modal,resume,note,chart}){
   const p=g.p,known=p.places||[],out=[],put=(o,been,vague,tint)=>o&&out.push({x:o.x,z:o.z,key:o.key,been,vague,tint})
   if(tab==='resources')for(const q of survey)out.push({...q,been:true,resource:true})
   if(tab==='places')for(const q of places)put({...q,key:'p.'+q.id},known.includes(q.id))
-  if(tab==='wonders')for(const s of sites){const met=visited(p,s);if(!s.gone&&(met||(!s.small||s.land)&&p.heard?.includes(s.id)))put({...(met||s.land?s:hunt(s.x,s.z)),key:'s.'+s.id},met,!met&&!s.land)}
+  if(tab==='wonders')for(const s of sites){const met=visited(p,s);if(!s.gone&&(met||(!s.small||s.land)&&p.heard?.includes(s.id)))put({...s,key:'s.'+s.id},met)}
   if(tab==='echoes')for(const e of awake){const met=p.echoes?.includes(e.id),sure=met||p.heard?.includes('~'+e.id);put({...(sure?{x:e.sx,z:e.sz}:hunt(e.sx,e.sz)),key:'e.'+e.id},met,!sure,hex(eras[e.era].tint))}
   if(tab==='races')for(const r of races)put({x:r.gates[0][0],z:r.gates[0][1],key:'r.'+r.id},!!p.cups?.[r.id])
   if(tab==='friends')for(const k in dogs)put({...chart().ports.find(q=>q.id===k),key:'d.'+k},!!p.dogs?.[k])
@@ -189,7 +191,7 @@ export function makeLakebook(g,{modal,resume,note,chart}){
  function told(o,inline,bare){
   const known=g.p.places||[],been=o.place&&known.includes(o.id)||o.site&&visited(g.p,o)
   const at=o.x===undefined?'':`<small>${o.kindName||''} · ${far(o)} ${heading(self(),o)} of you</small>`,pin=sameMark(g.p.waypoint,o)
-  const text=o.quay?(g.p.ship?.known?.includes(o.id)?'You have been here.':'You have not been here yet.'):o.track==='steamer'?liner(o.id):o.race?o.note:o.place?been?o.note||'You have been here.':'You have not been here yet.':o.site?been?o.line:o.land?'Marked from directions on the road.':o.rumour||o.line:o.text||''
+  const text=o.quay?(g.p.ship?.known?.includes(o.id)?'You have been here.':'You have not been here yet.'):o.track==='steamer'?liner(o.id):o.race?o.note:o.place?been?o.note||'You have been here.':'You have not been here yet.':o.site?been?o.line:g.p.heard?.includes(o.id)?o.land?'Marked from directions on the road.':o.rumour||o.line:'You have not been here yet.':o.text||''
   return (inline?'':`<strong>${say(o.name)}</strong>`)+at+(text?`<em>${text}</em>`:'')+(o.quay?calls(o.id):'')+(o.html||'')+(bare?'':(o.echo&&!o.echo.kept?'<div class="row"><button class="secondary small" data-lb="hear">Hear it again</button></div>':'')+
    (o.x===undefined?'':`<div class="row"><button class="secondary small" autofocus data-lb="pin">${pin?'Clear waypoint':'Set waypoint'}</button>${o.resource?'<button class="secondary small" data-lb="uses">Uses</button>':g.walker&&!g.walker.deck&&!g.first.locked?'<button class="secondary small" data-lb="ships">Send for a ship</button>':''}${o.faint?'':(g.navPaused?'<button class="secondary small" data-lb="sail">Plot a course</button>':'')+'<button class="secondary small" data-lb="fly">'+(g.soar.on?'Fly here':'Fly over it')+'</button>'+(g.players.length>1?'<button class="secondary small" data-lb="show">Show the others</button>':'')}</div>`))
  }
@@ -244,6 +246,8 @@ export function makeLakebook(g,{modal,resume,note,chart}){
   }
   canvas.frame={left:drawer?RAIL+DRAWER:RAIL,top:TOP,bottom:18,brief:drawer&&canvas.clientWidth<1400}
   tools.draw(canvas,{...s,x:me.x,z:me.z,yaw:me.yaw,route:g.navPaused?s.route:[]},g,false,chosen?.x!==undefined?{x:chosen.x,z:chosen.z,id:1}:null,null,peek||pad.on?null:hover)
+  // How wide the paper is only shows once it has been drawn.
+  if(home){home=false;Object.assign(m,over(me,m.zoom))}
   card(canvas);prompts(canvas)
  }
  // The named thing under a point of the glass, if there is one.
@@ -270,9 +274,9 @@ export function makeLakebook(g,{modal,resume,note,chart}){
   if(kind==='p'){const q=places.find(q=>q.id===id);chosen={...q,place:true,kindName:kinds[q.kind]}}
   if(kind==='s'){
    const s=sites.find(s=>s.id===id),been=g.reveal||visited(g.p,s)||s.land&&g.p.heard?.includes(s.id)
-   // A rumour points at a stretch of water, never at the thing itself.
-   const near=been?s:places.filter(q=>q.weight>1).sort((a,b)=>Math.hypot(a.x-s.x,a.z-s.z)-Math.hypot(b.x-s.x,b.z-s.z))[0]
-   chosen={...s,...(been?{x:s.x,z:s.z}:hunt(s.x,s.z)),name:been?s.name:s.talk||'A story',site:true,faint:!been,kindName:been?s.kind:'Somewhere near '+near.name}
+   // Where it stands is on the chart. What it is called you learn by going there.
+   const named=been||s.settle?.size==='village'
+   chosen={...s,x:s.x,z:s.z,name:named?s.name:s.kind,site:true,faint:!been,kindName:named?s.kind:'Not visited yet'}
   }
   if(kind==='e'){
    const e=echoById.get(id),been=e.kept||g.p.echoes?.includes(id),told=g.reveal||g.p.heard?.includes('~'+id),q=e.kept?null:been||told?{x:e.sx,z:e.sz}:hunt(e.sx,e.sz)
@@ -350,13 +354,14 @@ export function makeLakebook(g,{modal,resume,note,chart}){
   panel.classList.add('lakebook');panel.querySelector('.close').dataset.do='resume'
   last=keysNow='';glide=peek=peeking=shown=null;chosen=marked();hover=null
   tools.map.inset=0
-  if(view&&!view.resourceKey)Object.assign(tools.map,view)
+  const m=tools.map
   if(which==='resources'){
    tools.map.width=el('map').clientWidth;whole()
    // Give the controller the selected row on the very first paint.
    if(view?.resourceKey)pick(view.resourceKey)
   }
-  else if(tools.map.zoom<1)whole()
+  // It opens where you are, every time, as close as it was last looked at.
+  else{const zoom=Math.max(8,view?.zoom||m.zoom);home=!m.scale;Object.assign(m,over(self(),zoom),{scale:(m.scale||0)/m.zoom*zoom})}
   panel.onclick=async e=>{
    const b=e.target.closest('[data-lb]')
    if(!b)return
