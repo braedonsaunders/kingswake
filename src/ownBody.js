@@ -20,6 +20,7 @@ export function makeOwnBody(scene,g){
   pose();me.group.updateMatrixWorld(true);me.bones.head.getWorldPosition(neck);want.copy(seat.neck);me.group.position.add(want.sub(neck));pose()
   // Somebody with a rod in their hands is drawn holding it, on the stage in front.
   const fishing=!!g.angling?.active;for(const s of [-1,1])me.bones['arm'+s].scale.setScalar(fishing?.001:1)
+  if(seat.sit)g.seats?.eat(me)
   me.bones.head.scale.setScalar(.001);me.group.updateMatrixWorld(true)
   return me
  }

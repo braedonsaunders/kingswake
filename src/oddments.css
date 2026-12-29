@@ -10,7 +10,7 @@
 #birl .pin{fill:#ffe6a8;stroke:none}
 #birl b{display:block;margin-top:-34px;font:500 34px/1 var(--title)}
 #birl span{font:500 14px var(--small);letter-spacing:.06em;opacity:.85}
-body.resting #hud,body.resting #reticle,body.resting #tool,body.resting #bar,body.resting #keys,body.resting #goods,body.resting #vitals,body.resting #quest,body.resting #heading,body.resting #prompt{opacity:0;transition:opacity 1.6s}
+body.resting #hud,body.resting #reticle,body.resting #tool,body.resting #bar,body.resting #keys,body.resting #goods,body.resting #vitals,body.resting #quest,body.resting #heading{opacity:0;transition:opacity 1.6s}
 #dialog .chess-panel{width:min(860px,94vw);max-width:none}
 .game{display:grid;grid-template-columns:minmax(260px,400px) 1fr;gap:34px;align-items:center}
 .game .board{display:grid;grid-template-columns:repeat(8,1fr);aspect-ratio:1;border:12px solid #3b2617;border-radius:5px;box-shadow:0 0 0 1px #8b6236,0 16px 40px #000a,inset 0 0 22px #0008}

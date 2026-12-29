@@ -10,7 +10,7 @@ import * as realm from '../../shared/realm.js'
 import {quests} from '../../shared/questsStories.js'
 import {sites} from '../../shared/sites.js'
 import {rivals} from '../../shared/rivals.js'
-import {keepers,dry,barTalk,cardTalk} from '../../shared/keepers.js'
+import {keepers,dry,barTalk,cardTalk,hisChair} from '../../shared/keepers.js'
 import {asks} from '../../shared/handiwork.js'
 import {homes,places} from '../../shared/doors.js'
 import {squares} from '../../shared/squares.js'
@@ -139,6 +139,7 @@ export function script(){
   const v='inn-'+k.id,r=rivals.find(r=>r.id===k.id)
   for(const [i,t] of dry.entries())tell('inn.'+k.id+'.dry-'+(i+1),t,{quote:k.name},v)
   for(const [o,t] of Object.entries(barTalk))tell('inn.'+k.id+'.bar-'+o,t,{quote:k.name},v)
+  if(k.id==='west')for(const [i,t] of hisChair.entries())tell('inn.west.his-'+(i+1),t,{quote:k.name},v)
   if(r)tell('inn.'+k.id+'.cards',cardTalk(r),{quote:k.name},v)
  }
  for(const [k,o] of Object.entries({...homes,...places}))[...o.lines,o.night].forEach((t,i)=>{const q=(t.match(/“/g)||[]).length;add('door.'+k+'-'+(i+1),t,q?Array.isArray(o.voice)?[...Array(q)].map((_,j)=>o.voice[j%2]):{quote:o.voice}:n)})

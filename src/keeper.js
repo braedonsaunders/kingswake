@@ -1,5 +1,5 @@
 import {absent,townKey} from '../shared/citizens.js'
-import {keeperOf,prices,dry,barTalk,cardTalk} from '../shared/keepers.js'
+import {keeperOf,prices,dry,barTalk,cardTalk,hisChair} from '../shared/keepers.js'
 import {rivalAt} from '../shared/rivals.js'
 import {siteById} from '../shared/sites.js'
 import {echoById,hearsay} from '../shared/echoes.js'
@@ -7,7 +7,7 @@ import {hospitality} from '../shared/quests.js'
 // The one behind the bar: something hot, a bed until whenever you like, and
 // what people have been saying.
 const songs=['Much obliged. The next one’s about you. It’s short.','For that, I’ll do the sad one. No? The other one, then.','Bless you. I only know four, but I know them twice.']
-const {hypot,sin,cos,atan2,round,floor,PI}=Math,site=id=>({id:'inn-'+id,name:innName(id)})
+const {hypot,sin,cos,atan2,round,floor,min,PI}=Math,site=id=>({id:'inn-'+id,name:innName(id)})
 let innName=()=>''
 export function makeKeeper(g,{converse,send,note,resume,names}){
  innName=id=>names[id]
@@ -34,8 +34,15 @@ export function makeKeeper(g,{converse,send,note,resume,names}){
    news:page(told,{choices:[{say:'Anything else?',op:'news'},...back]}),dry:page(dry[floor(g.w.time/97)%dry.length]),
    round:page(k.round+(told?'<br><br>And then, since you are buying, somebody leans over. '+told:'')),
    cards:page(rival?cardTalk(rival):''),
-   lead:page(lead?`“${lead.who?lead.who+'. '+(lead.woman===undefined?'':'')+'Has been asking for somebody with two good hands. ':'Somebody ought to have a look. '}${lead.where}. They are calling it <i>${lead.title}.</i> I would start there.”`:barTalk.calm)
+   lead:page(lead?`“${lead.who?lead.who+'. '+(lead.woman===undefined?'':'')+'Has been asking for somebody with two good hands. ':'Somebody ought to have a look. '}${lead.at?.x!==undefined&&hypot(lead.at.x-g.walker.x,lead.at.z-g.walker.z)<16?'Over there, look, in this very room':lead.where}. They are calling it <i>${lead.title}.</i> I would start there.”`:barTalk.calm)
   }}}
+ }
+ // The one chair in the room that is taken, by somebody who is not in it.
+ let warned=0
+ function sat(s){
+  const b=s.kind==='his'&&bar();if(!b)return
+  setTimeout(()=>g.places.say('His','Paid until spring.',{kind:'On the card',time:4.5}),500)
+  setTimeout(async()=>{if(!g.odd.seat)return;const text=hisChair[min(warned++,2)],by=keeperOf('west').name;if(!await g.sound?.say(text,{voice:'inn-west',at:{x:b.x,y:b.y+1.5,z:b.z},rank:3,wait:2,by}))g.sound?.words?.(text,{by,secs:3})},2600)
  }
  const show=node=>{const k=on;if(k)converse(site(k.id),mark(k),node)}
  function pick(c){
@@ -67,5 +74,5 @@ export function makeKeeper(g,{converse,send,note,resume,names}){
   if(!on||g.mode!=='dialog'||!/keeper$/.test(g.talking||''))return
   last=barTalk.more;show({meal:'eat',news:'news',dry:'dry',round:'round'}[m.op])
  }
- return {near,talk,event,prompt:k=>`${k.name}  ·  Innkeeper`}
+ return {near,talk,event,sat,prompt:k=>`${k.name}  ·  Innkeeper`}
 }

@@ -36,7 +36,7 @@ const own={
   for(const x of [-.62,.34])b.tube('brass',wrought,[[x,y+.06,.05],[x,y+.02,z-.02],[x,y-.045,z+.02],[x,y-.01,z+.05]],.009,6)
   b.box('brass',brass,-.14,y-.2,.055,.34,.12,.012);card(b,-.14,y-.14,.069,.3,.09,0xe2b768)
   const s=b.at(fire.out*1.62,0,1.05,-fire.out*1.9);s.put('chair',0,0,0,0,1.03);s.put('candlestick',.52,.62,.05,1,.8);s.put('stool',.52,0,.05,0,1);s.put('tankard',.4,.62,.12,2,1)
-  card(s,0,.79,.245,.17,.11)
+  card(s,0,.79,.245,.17,.11);s.seat(0,.48,.03,0,.5,'his')
  },
  // She walked in out of the woods the day they opened.
  oak(b,{fire}){

@@ -5,7 +5,7 @@ import {Vector3,Quaternion,Euler} from 'three'
 import {prices} from '../shared/keepers.js'
 import {stock,piece} from './props.js'
 import {provision} from './supplies.js'
-const {hypot,sin,cos,abs,atan2,min,max,PI}=Math
+const {hypot,sin,cos,abs,atan2,min,max,floor,PI}=Math
 const book=new Set(),sources=new Set()
 // list: x, y of the seat itself, z, the way it faces, how long it is, and what sort.
 export function seated(root,list){if(list?.length)book.add({root:new WeakRef(root),list})}
@@ -54,22 +54,41 @@ export function makeSeats(g,{send,note}){
   const q=g.walker
   // Something without a back is sat on from whichever side one comes.
   let yaw=atan2(sin(s.a),-cos(s.a));if(s.kind==='log'||s.kind==='stool'&&!s.fixed){const to=atan2(q.x-s.x,s.z-q.z);yaw=s.kind==='stool'?to:cos(to-yaw)<0?yaw+PI:yaw}
-  g.stowTool?.();g.odd.sit({x:s.x,z:s.z,top:s.y,yaw,table:s.kind==='table',done:clear});g.great?.sat(s);found=null;return true
+  g.stowTool?.();g.odd.sit({x:s.x,z:s.z,top:s.y,yaw,table:s.kind==='table',done:clear});g.great?.sat(s);g.keeper?.sat(s);found=null;return true
  }
  // --- supper
  // A table at an inn is served. One's own table has what one brought to it.
  const table=()=>{const s=g.odd.seat;return s?.table&&!s.up?s:null}
  const inn=()=>{const q=g.walker,t=table()&&g.townAt?.(),l=t?.lots.find(l=>l.room);if(!l)return null;const p=t.local(q.x,q.z);return abs(p.x-l.x)<l.w/2&&abs(p.z-l.z)<l.d/2&&abs(q.y-l.y)<2?l:null}
- let plate=null
- const clear=()=>{const p=plate;plate=null;p?.removeFromParent();p?.release?.()}
- function supper(){if(!inn())return false;send('inn',{op:'meal'});return true}
+ let plate=null,dish=null
+ const clear=()=>{const p=plate;plate=null;p?.removeFromParent();p?.release?.();dish=null}
+ const meal=()=>{const h=(g.w.time/60%24+24)%24;return h>=4&&h<11?'Breakfast':h>=11&&h<16?'Lunch':'Supper'}
+ function supper(){if(!inn())return false;if(dish)return true;send('inn',{op:'meal'});return true}
  function serve(){
   const s=table();if(!s)return
   clear();const X=sin(s.yaw),Z=-cos(s.yaw),at=(f,u,h=0)=>[s.x+X*f-Z*u,s.top+.39+h,s.z+Z*f+X*u],a=-s.yaw
   plate=stock([piece('tankard',...at(.6,.27),a+2.2,1),piece('batard',...at(.6,-.22),a+.9,.6)])
   const bowl=provision('stew');bowl.position.set(...at(.52,0,.1));bowl.rotation.y=a+.9;bowl.scale.setScalar(.235);plate.add(bowl);g.scenery?.add(plate)
   g.walker.pitch=min(g.walker.pitch,-.38)
+  // Set down first, and looked at, and then taken up in both hands. What goes
+  // back on the table is the bowl.
+  const scraped=stock([piece('bowl',...at(.52,0),a,.72)]);scraped.visible=false;plate.add(scraped)
+  dish={at:g.clock+1.2,bowl,scraped,sips:0,rest:bowl.position.clone(),turn:a+.9}
  }
- const line=()=>g.odd.seat?.free?(inn()?`<kbd>Q</kbd> Supper · ${prices.meal} crowns &nbsp; `:table()?'<kbd>Q</kbd> Eat something &nbsp; ':'')+'<kbd>E</kbd> Stand up':''
- return {near,use,supper,serve,line,clear,verb:s=>g.great?.verb(s)||(s.kind==='table'?'Sit down at the table':'Sit down for a while'),count:()=>book.size}
+ // Three goes at it, with one's own two hands, and a look at the fire in between.
+ const smooth=(t,a,b)=>{const k=max(0,min(1,(t-a)/(b-a)));return k*k*(3-2*k)},palm=new Vector3(),thumb=new Vector3(),nails=new Vector3()
+ function eat(me){
+  const o=dish,s=table();if(!o||!s)return
+  const t=g.clock-o.at,n=3,each=2.5,u=(t-.7)/each,i=max(0,min(n-1,floor(u))),f=(u-i)*each,up=u<0||u>=n?0:smooth(f,0,.75)*(1-smooth(f,1.55,2.3)),on=smooth(t,0,.6)*(1-smooth(t,.7+n*each,1.2+n*each)),X=sin(s.yaw),Z=-cos(s.yaw)
+  if(t>.7+n*each&&o.bowl.visible){o.bowl.visible=false;o.scraped.visible=true}
+  if(t>1.2+n*each){dish=null;return}
+  if(up>.9&&o.sips===i){o.sips=i+1;g.sound?.play('munch',.5)}
+  const tip=.62*smooth(up,.55,1),b=o.bowl
+  b.position.set(o.rest.x+(s.x+X*.33-o.rest.x)*up,o.rest.y+(s.y+.78-o.rest.y)*up,o.rest.z+(s.z+Z*.33-o.rest.z)*up)
+  b.rotation.set(0,0,0);b.rotateY(-s.yaw);b.rotateX(tip);b.rotateY(o.turn+s.yaw)
+  for(const e of [-1,1]){palm.set(e*.152,-.024,.012).applyAxisAngle(side,tip).applyAxisAngle(over,-s.yaw).add(b.position);me.group.worldToLocal(palm);me.hold(e,palm,thumb.set(-e*.3,.85,.35),on,nails.set(-e*.42,-.3,-.85));me.grasp(e,.42*on)}
+ }
+ const side=new Vector3(1,0,0),over=new Vector3(0,1,0)
+ const line=()=>g.odd.seat?.free?(inn()?dish?'':`<kbd>Q</kbd> ${meal()} · ${prices.meal} crowns &nbsp; `:table()&&!dish?'<kbd>Q</kbd> Eat something &nbsp; ':'')+'<kbd>E</kbd> Stand up':''
+ return {near,use,supper,serve,eat,line,clear,verb:s=>g.great?.verb(s)||(s.kind==='his'?'Sit in the chair with the card on it':s.kind==='table'?'Sit down at the table':'Sit down for a while'),count:()=>book.size}
 }

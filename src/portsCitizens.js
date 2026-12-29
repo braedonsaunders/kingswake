@@ -111,7 +111,7 @@ function outfit(site,group,i,look,npc,palette,stall,successor){
  // Whoever has a name keeps the clothes they are known by.
  const hat=dressed(group,look.as,npc?visage(look.name,look.as):stall?.rival||stall?.host?likeness(look.name,look.as,look.dye):look.kind==='guard'?dye:clothes(look.as,seeded((Math.abs(site.d.seed)*31+i*977+13+successor)>>>0)),npc||stall?.host||stall?.rival?look.name:'')
  if(stall?.rival)holdCards(group)
- else if(stall?.guest)carry(group,1,['tankard','mug'].find(has),0,-.15,-.06,{a:PI/2})
+ else if(stall?.guest){const m=fist(['tankard','mug'].find(has),{left:true});if(m)group.getObjectByName('hand1').add(m)}
  if(work)tradeTool(group,work,dye??site.l.dye,palette)
  if(npc?.role==='market')carry(group,1,'ledger',-.036,-.165,-.012,{pitch:.1})
  return {freeHand:look.kind!=='guard',dispose(){
@@ -247,7 +247,7 @@ export function actor(site,i,palette,successor=0){
  let heard=0,toward=0,held=null,lag=0,seenAt=0,regard=null,parts=null,waved=''
  let fear=0,bearing=0,startled=-10,busy=0,doing='',side=1,blow=null,sore=-99,pace=.74,px=0,pz=0
  const lady=women.has(profile.as)
- return {group,successor,speak,dispose(){rag?.material.dispose();token?.traverse(o=>{for(const q of o.userData.own||[])q.dispose()});dispose()},index:i,women:lady,role:npc?'npc':stall?.host?'host':stall?.rival?'rival':'',hail:(secs,at,o={})=>{
+ return {group,successor,speak,guest,dispose(){rag?.material.dispose();token?.traverse(o=>{for(const q of o.userData.own||[])q.dispose()});dispose()},index:i,women:lady,role:npc?'npc':stall?.host?'host':stall?.rival?'rival':'',hail:(secs,at,o={})=>{
    // Whoever is minding a line, a pot or a spear does it with the hand that is left.
    const free=fishing||guest||stall?1:loaded||kind==='guard'?1:2;waved=o.gesture||chooseGesture(kind==='guard'?'guard':fishing?'angler':o.manner,kind==='guard'?0:free,waved)
    regard={secs,smile:o.smile??.6,k:regard?.k||0,side:free<2?-1:1,gesture:waved};held={secs,left:secs,busy:o.hears?secs:gestures[waved][0]+.2,far:o.far||4.6}},as:profile.as,voice:(lady?3:0)+i%3,
@@ -516,9 +516,8 @@ export function actor(site,i,palette,successor=0){
     calf.rotation.x=-1.422
     foot.rotation.x=.041
    }
-   carry.rotation.set(.361+.388*sip,-.09,.071)
-   forearm.rotation.set(1.22+.737*sip,-.34,0)
-   wrist.rotation.set(-1.446-.702*sip,0,0)
+   // The mug stands on the table with a hand round it, and goes up to the mouth and back.
+   put(resting,1,[.21-.12*sip,.87+.43*sip,-.42+.2*sip],{on:null,way:[-.72-.1*sip,-.12+.1*sip,-.68],thumb:[0,1-.45*sip,.12+.75*sip],elbow:[.75,-.65,.1]})
    head.rotation.x=.041+.23*sip
    head.rotation.y+=.29*sin(t*.56+i)
    hand.rotation.x=.251+.17*sin(.63*t+i)

@@ -257,8 +257,11 @@ export async function crossing(g,view,api){
    if(at){
     const dx=at.x-q.x,dz=at.z-q.z,d=Math.hypot(dx,dz),facing=d<.35?1:(dx*Math.sin(q.yaw)-dz*Math.cos(q.yaw))/d
     // A ship is a big thing to do by mistake with one's back to it.
-    if(o.ahead&&d>1.2&&facing<.15)return
-    v+=facing*2-d*.35
+    if(o.ahead&&d>1.2&&facing<.5)return
+    // Nobody is offered whom one cannot see, and what the middle of the screen is
+    // on comes before what is only near it.
+    if(o.focus&&d>1&&facing<.7)return
+    v+=facing*2-d*.35+(d>.6&&facing>.965?.6:0)
    }
    if(!best||v>best.v)best={...o,v}
   }
@@ -282,7 +285,7 @@ export async function crossing(g,view,api){
     }else if(c.at==='held')add(2.3,g.p.goodsQuay.market,{text:'Collect waiting goods',go:open})
     else if(c.at==='hold'&&g.first.step!==0){
      const at=g.p.goodsQuay?.pier||berth()
-     if(at&&distance(q,at)<3.6)add(1.55,at,{ahead:true,text:'Open ship’s hold',go:open})
+     if(at&&distance(q,at)<3.6)add(1.05,at,{ahead:true,text:'Open ship’s hold',go:open})
     }
    }
    for(const b of g.w.province.builds)if(b.locked&&chestSize(b)&&b.owner!==g.p.id&&pileDistance(q,b)<=3){
@@ -354,7 +357,7 @@ export async function crossing(g,view,api){
   // What somebody has set out to do here comes before their own boat, which will wait.
   const due=g.quests.ready();if(due?.record&&!g.questFolk?.of(due))add(2.55,null,{text:due.page.task,go:()=>g.quests.talk(due)})
   const seat=g.seats.near()
-  if(seat&&(seat.kind==='throne'||!hidden(town,q,seat)))add(-.25,seat,{soft:true,text:g.seats.verb(seat),go:()=>g.seats.use(seat)})
+  if(seat&&(seat.kind==='throne'||!hidden(town,q,seat)))add(-.5,seat,{soft:true,text:g.seats.verb(seat),go:()=>g.seats.use(seat)})
   if(best)return best
   const boat=g.hail?.near()
   if(boat)return {soft:true,text:g.hail.verb(boat),go:()=>g.hail.hail(boat)}

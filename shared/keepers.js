@@ -107,4 +107,6 @@ export const keepers=list,keeperOf=id=>list.find(k=>k.id===id)
 export const dry=['“You know more than I do. You’ve <i>been</i> there. Pull up a chair, and tell me.”','“That’s all of it. The rest is about people, and I have to live here.”','“Quiet, this week. Come back when somebody has done something.”']
 // What any of them might say, each in their own voice.
 export const barTalk={guest:'“Put that away. After what you did for us? The good room, and there is supper with it.”',calm:'“Everybody’s fine. It’s unsettling.”',more:'“Will there be anything else?”'}
+// To whoever sits down in the chair with the card on it: the first time, the second, and from then on.
+export const hisChair=['“Not that one.”','“I did say. Not that one.”','“Well. You are keeping it warm for him, at least.”']
 export const cardTalk=r=>`“${r.name}. ${r.nerve<.2?'Goes easy on people.':r.nerve<.5?'Knows what to do with a bad hand.':'Do not play for anything that you would miss.'} Same seat, every night. You cannot miss it.”`

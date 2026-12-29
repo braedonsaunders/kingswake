@@ -16,7 +16,9 @@ try{
  await wait(2500);let ok=false
  // Whichever table is free just now.
  for(const s of tables){for(const yaw of [0,1.57,3.14,4.71]){if(!yaw){await go({...s,yaw});await wait(700)}await v.look(yaw,-.35);await wait(230);if(/at the table/.test(await prompt())){ok=true;break}}if(ok)break}
- assert(ok,'no free table');await v.key('KeyE');await wait(1800);assert.match(await prompt(),/Supper/);await v.key('KeyQ');await wait(1800);await v.snap('supper')
+ assert(ok,'no free table');await v.key('KeyE');await wait(1800);assert.match(await prompt(),/Breakfast|Lunch|Supper/);await v.key('KeyQ');await wait(700);await v.snap('served');await wait(1300);await v.snap('taken');await wait(850);await v.snap('supper')
+ // The way back up is there however long one sits, and what is left is the bowl.
+ await wait(8200);await v.snap('eaten');assert.match(await prompt(),/Stand up/);assert.equal(await page.evaluate(()=>getComputedStyle(document.getElementById('prompt')).opacity),'1','the way up has faded')
  await v.key('KeyE');await wait(1800);const a=await picture();await v.snap('up')
  const q=(await v.state()).travel;await v.face(q.yaw+1.6,-.1);await wait(600);const b=await picture();await v.snap('turned')
  assert.deepEqual(v.errors,[]);assert.notEqual(a,b,'the picture has stopped');console.log('supper ok')
