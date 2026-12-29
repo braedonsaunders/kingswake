@@ -8,7 +8,7 @@ export function footsteps(g){
  function mark(q){
   if(q!==last){path=[];last=q}
   const end=path.at(-1)
-  if(path.length<10&&(!end||end[0]!==q.x||end[1]!==q.z||end[2]!== (q.depth||0)))path.push([q.x,q.z,q.depth||0])
+  if(path.length<10&&(!end||end[0]!==q.x||end[1]!==q.z||end[2]!== (q.depth||0)))path.push(q.airTime?[q.x,q.z,q.depth||0,q.airTime]:[q.x,q.z,q.depth||0])
  }
  function advance(chart,q,dx,dz,dt,v,options){
   const ship=besidePier(chart,v,g.p,q,v.berths),dock=ship===g.p.ship?g.dock():gangway(chart,v,ship),n=Math.max(1,Math.ceil(Math.hypot(dx,dz)*dt/.18))
@@ -20,11 +20,11 @@ export function footsteps(g){
  function packet(q){
   // An idle player's repeated pose must be byte-identical for the server's idle check.
   if(q.x!==wasX||q.z!==wasZ||q.y!==wasY){seq++;wasX=q.x;wasZ=q.z;wasY=q.y}
-  const msg={seq,...(ack?{ack}:{})}
+  const msg={seq,...(q.airTime?{air:q.airTime}:{}),...(ack?{ack}:{})}
   if(last===q&&path.length>1&&!q.row&&!q.deck){
    path.pop()
    const [x,z]=path[0],dx=q.x-x,dz=q.z-z
-   if(q.swim||q.gang||q.aboard||g.townAt?.()||path.some(([u,v,h])=>h||Math.abs((u-x)*dz-(v-z)*dx)>.00001))
+   if(q.airTime||path.some(e=>e[3])||q.swim||q.gang||q.aboard||g.townAt?.()||path.some(([u,v,h])=>h||Math.abs((u-x)*dz-(v-z)*dx)>.00001))
     msg.path=path
   }
   path=[]

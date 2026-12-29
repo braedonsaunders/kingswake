@@ -85,6 +85,17 @@ export function dockStep(g,q,x,z,locked){
   // Keep the part past the lip, subject to the same guns and railings.
   Object.assign(a,inside)
  }else if(!q.aboard)return false
+ // Jumping outward at the bulwark leaves the ship. Keep walking on
+ // deck until both feet clear the rail, then let the normal shore or
+ // swimming checks take over at the outside edge.
+ if(q.aboard&&q.lift>.78&&abs(b.z)<g.plan.half&&abs(b.x)>abs(a.x)){
+  const t=b.z/g.plan.half,f=form(g.plan.hull),w=f.width(t)
+  if(abs(b.x)>w-.66&&q.y+q.lift>=f.sheer(t)+f.wall(t)-.04){
+   if(abs(b.x)<w+.03)return put(u,b.z,q.y,true)
+   delete q.aboard;delete q.gang
+   return false
+  }
+ }
  g.plan.pacing(a,b.x-a.x,b.z-a.z)
  return put(a.x*side,a.z,a.y,true)
 }

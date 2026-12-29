@@ -281,8 +281,9 @@ export function walkable(chart,p,x,z,w,checkGrove=true){
    if(Math.abs(town.local(p.x,p.z).x-span.x)>gap+span.w/2+.0001)return false
   }
  }
- const y=nearbyGround(chart,p,x,z,w)
- const step=p.swim&&!(p.depth>.08)?1.14:.64
+ const lift=p.swim?0:p.lift||0
+ const y=nearbyGround(chart,lift?{...p,y:p.y+lift}:p,x,z,w)
+ const step=p.swim&&!(p.depth>.08)?1.14:Math.max(.64,lift+.04)
  // Whoever is somehow underneath a floor already is let up through it.
  if(y>p.y+step&&!(y<=nearbyGround(chart,p,p.x,p.z,w)+.05)||chart.solid(x,p.y+(p.swim?1:stature(p)-.16),z)||chart.solid(x,p.y+Math.min(.71,stature(p)*.57),z))return false
  // Room for a pair of shoulders beside a quay, or the eye goes into the stone.
@@ -298,7 +299,8 @@ export function walkable(chart,p,x,z,w,checkGrove=true){
  // A swimmer who can fit beneath a lip may not be able to stand there.
  if(swims?low(Math.max(level-.59-(p.depth||0),y),1):low(y,stature(p)-.08))return false
  if(w){
-  const q={x,y,z,posture:posture(p)}
+  const q={x,y:lift?Math.max(y,p.y+lift):y,z,posture:posture(p)}
+  if(lift&&chart.solid(x,q.y+head-.08,z))return false
   if(campObstacle(w,q,chart)&&!campObstacle(w,p,chart))return false
   // Keep the camera out of a bear's head without trapping somebody
   // already inside its reach. A dodge across its path stays free.
@@ -310,12 +312,12 @@ export function walkable(chart,p,x,z,w,checkGrove=true){
   }
   for(const b of w.builds)if(b.done&&distance(q,b)<12&&structureCollision(b,q,.19)&&!structureCollision(b,p,.19))return false
   if(checkGrove)for(const o of nearbyGrove(chart.source,x,z,3)){
-   if(w.felled[o.id]||Math.abs(o.y-y)>1.3)continue
+   if(w.felled[o.id]||Math.abs(o.y-y)>1.3||o.type==='rock'&&q.y>o.y+o.height)continue
    if(distance(q,o)<bulk(o)&&distance(q,o)<distance(p,o))return false
   }
  }
- if(siteBlocked(x,y,z,w?.sites)&&!siteBlocked(p.x,p.y,p.z,w?.sites))return false
- if(farmBlocked(chart.source||chart,x,z,y,w)&&!farmBlocked(chart.source||chart,p.x,p.z,p.y,w))return false
+ if(siteBlocked(x,lift?Math.max(y,p.y+lift):y,z,w?.sites)&&!siteBlocked(p.x,p.y,p.z,w?.sites))return false
+ if(farmBlocked(chart.source||chart,x,z,lift?Math.max(y,p.y+lift):y,w)&&!farmBlocked(chart.source||chart,p.x,p.z,p.y,w))return false
  p.swim=swims
  p.pool=p.swim&&pool!==null?pool:0
  p.depth=p.swim&&!p.pool?Math.max(0,Math.min(10,p.depth||0,-.59-y)):0

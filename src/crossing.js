@@ -1,3 +1,4 @@
+import {jump as leapUp} from '../shared/leap.js'
 import {rounds} from './firewood.js'
 import {bottleAt} from '../shared/treasure.js'
 import {tender} from './tender.js'
@@ -454,11 +455,8 @@ export async function crossing(g,view,api){
   const c=Math.cos(q.yaw),s=Math.sin(q.yaw),speed=pace/Math.max(1,Math.hypot(input.fwd,input.right))
   vx+=(speed*(input.fwd*s+input.right*c)-vx)*(1-Math.exp(-rate*dt))
   vz+=(speed*(input.right*s-input.fwd*c)-vz)*(1-Math.exp(-rate*dt))
-  if(!slow&&input.jump&&!wasJump&&q.lift<=0&&!q.swim)jump=5.8*(1-.55*Math.min(1,q.wade||0))
   const sprung=input.jump&&!wasJump;wasJump=input.jump
-  jump-=dt*18
-  q.lift=Math.max(0,q.lift+jump*dt)
-  if(q.lift===0)jump=0
+  jump=leapUp(q,dt,!slow&&sprung)
   g.leaping=jump
   const x=q.x,z=q.z,v=g.w.province
   if(q.deck){

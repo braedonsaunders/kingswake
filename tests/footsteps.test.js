@@ -97,3 +97,34 @@ test('small corrections blend the eye for 180 ms and ignore duplicates without c
  g.walker.x=.8;f.correct(m)
  assert.equal(g.walker.x,.8);assert.equal(g.walker.yaw,2);assert.equal(g.walker.lift,.35)
 })
+
+import {jump} from '../shared/leap.js'
+test('jump clears a 1.06 m rail on both peers, at walking pace and running, but never a tall wall',()=>{
+ for(const speed of [4.8,8.1])for(const high of [false,true]){
+  const {w,p,D,v,send,events}=pier(),a=D.world(0,26)
+  Object.assign(p.travel,a,{y:D.level(0,26),swim:false})
+  const q={...p.travel},f=footsteps({walker:q})
+  v.builds.push({x:a.x,z:a.z-speed*.38,y:q.y+(high?.9:0),kind:'rail',r:0,done:true})
+  for(let i=0;i<53;i++){
+   jump(q,1/60,i===0)
+   stride(w.atlas,q,0,-speed,1/60,v,{leap:q.lift>0})
+   f.mark(q);w.w.time+=1/60
+   if(i%5===2)send(q.x,q.z,f.packet(q))
+  }
+  assert.deepEqual(events.filter(e=>e.correction),[])
+  assert.equal(p.travel.z<v.builds.at(-1).z,!high)
+  assert.equal(q.lift,0)
+ }
+})
+test('a jump leaves a moored deck over the side, walking does not',()=>{
+ const {w,p,v}=pier(),d=gangway(w.atlas,v,p.ship)
+ for(const leap of [false,true]){
+  const a=d.plan.way(-d.side),q={...offset(p.ship,a.x,a.z),y:a.y,aboard:true}
+  for(let i=1;i<24;i++){
+   const to=offset(p.ship,a.x-d.side*i*.1,a.z)
+   q.lift=leap?1.29:0
+   if(!dockStep(d,q,to.x,to.z,false))break
+  }
+  assert.equal(!!q.aboard,!leap)
+ }
+})

@@ -1,3 +1,4 @@
+import {launchSpeed,rise} from '../shared/leap.js'
 import {footPace,posture} from '../shared/posture.js'
 import {roomToRise} from '../shared/lakeside.js'
 import {takeShip} from './flotilla.js'
@@ -48,6 +49,7 @@ function rung(world,p,a){
 // A curved stride around a post or over the lip of a gangplank cannot always
 // be replaced by the chord between consecutive network positions. Validate
 // every tread, including depth and height, then commit the move atomically.
+const jumps=new WeakMap()
 export function walkTo(world,p,a,locked){
  if(p.travel.rung)return rung(world,p,a)
  if(a.rung!==undefined)return correct(world,p,a,'ladder')
@@ -59,11 +61,23 @@ export function walkTo(world,p,a,locked){
  const {slow}=burden(p),pace=target?footPace({posture:target})*1.2:slow?4.8*(1-slow*.5)*1.2:10
  const credit=allowance(world,p,p.dodgeAt>world.w.time-.4?13:pace)
  const next={...q,posture:target},ship=besidePier(chart,land,p,q,p.ships),dock=gangway(chart,land,ship)
- let d=0
+ const now=world.standing?performance.now()*.001:world.w.time
+ let arc=jumps.get(q),d=0
  for(let j=0;j<=path.length;j++){
-  const entry=j===path.length?[x,z,a.depth??0]:path[j]
-  if(!Array.isArray(entry)||entry.length>3||!Number.isFinite(entry[0])||!Number.isFinite(entry[1])||!Number.isFinite(entry[2]??0))return reject('invalid')
-  const [X,Z,h=0]=entry,u=next.x,v=next.z,depth=next.depth||0
+  const entry=j===path.length?[x,z,a.depth??0,a.air??0]:path[j]
+  if(!Array.isArray(entry)||entry.length>4||!Number.isFinite(entry[0])||!Number.isFinite(entry[1])||!Number.isFinite(entry[2]??0))return reject('invalid')
+  const [X,Z,h=0,t=0]=entry,u=next.x,v=next.z,depth=next.depth||0
+  if(!Number.isFinite(t)||t<0||t>.77)return reject('jump')
+  if(t>0&&!target&&!slow&&!next.swim){
+   if(!arc||t<arc.t&&now-arc.start>.52||now-arc.start>1.05){
+    if(t>.36)return reject('jump')
+    arc={start:now-t,y:next.y,speed:launchSpeed(next),t:0}
+   }
+   // Allow for bunching of network packets, but not an extended hover.
+   if(t<arc.t||Math.abs(now-arc.start-t)>.34)return reject('jump')
+   arc={...arc,t}
+   next.lift=Math.max(0,arc.y+rise(arc.speed,t)-next.y)
+  }else next.lift=0
   const dx=X-u,dz=Z-v,part=Math.hypot(dx,dz)
   d+=part
   if(d>credit.limit+.12)return reject('speed')
@@ -78,6 +92,8 @@ export function walkTo(world,p,a,locked){
   if(Math.hypot(next.x-X,next.z-Z)>.08)return reject('gangway')
  }
  if(ship!==p.ship&&(next.aboard||next.gang)&&(locked||!takeShip(world,p,ship)))return reject('gangway')
+ if(arc)jumps.set(q,arc)
+ delete next.lift
  credit.spend(d)
  if(!next.gang&&!next.aboard){delete q.gang;delete q.aboard}
  if(next.aboard)welcomeAboard(world,p)
