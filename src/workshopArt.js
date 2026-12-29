@@ -58,8 +58,9 @@ export function drawFurniture(g,aim){
  return function draw(scene,camera){
   if(!g.w)return
   if(!scenes.has(scene)){
-   const light=new T.PointLight(0xffd6a2,0,5,2),placer=makePlacer()
-   scene.add(light,placer.root)
+   const light=scene.userData?.roomLamp||new T.PointLight(0xffd6a2,0,5,2),placer=makePlacer()
+   if(!light.parent)scene.add(light)
+   scene.add(placer.root)
    scenes.set(scene,{light,placer,cells:new Map(),groups:new Map(),flame:[0,0,0]})
   }
   const st=scenes.get(scene),{light,placer,cells,groups}=st,eye=camera.position

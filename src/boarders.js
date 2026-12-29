@@ -77,7 +77,7 @@ export function makeBoarders(g,{send,note}){
   held??={id:e.id}
   held.at={x:e.x,z:e.z,yaw:e.yaw,speed:0}
   if(!held.foe){held.foe=model({...e},false);g.scene.add(held.foe.root)}
-  if(!held.own){held.own=model({...s},true);held.ownId=s.id;g.scene.add(held.own.root)}
+  if(!held.own){held.own=model({...s},true,g.lamps);held.ownId=s.id;g.scene.add(held.own.root)}
   if(!held.gear)rig(e,s)
   return held
  }
