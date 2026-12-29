@@ -1,10 +1,52 @@
-import {flyStep,moor,restFloats,tied} from '../shared/floatplane.js'
-import {priceOf,stockAt,clamp,vehicle,closeTo,travelSeat,ahead,groundStep,fitsOnLand} from '../shared/transport.js'
+import {moor,restFloats,tied,water} from '../shared/floatplane.js'
+import {inTheWay} from '../shared/flying.js'
+import {priceOf,stockAt,clamp,vehicle,closeTo,travelSeat,ahead,fitsOnLand} from '../shared/transport.js'
 import {pay} from './goods.js'
-import {townAt,walkable,pierLanding} from '../shared/lakeside.js'
+import {bearingIce} from '../shared/ice.js'
+import {townAt,walkable,nearbyGround,pierLanding} from '../shared/lakeside.js'
 import {holdTool} from '../shared/kit.js'
-const controls=new WeakMap()
-const stopped={go:0,turn:0,brake:true}
+// Whoever drives works out on their own machine how she goes (shared/driving.js,
+// shared/flying.js) and says so a dozen times a second. Here it is only asked
+// whether that can be true: how fast, how high, and whether there is room.
+const top={car:29,horse:16,buggy:13,carriage:12,plane:62},meters=new WeakMap()
+const n3=v=>Math.round(v*1e3)/1e3,n2=v=>Math.round(v*100)/100
+function ration(world,p,v){
+ const now=world.standing?performance.now()*.001:world.w.time,m=meters.get(p),rate=top[v.kind]
+ const left=m?.id===v.id?Math.min(rate*1.7,m.left+Math.max(0,now-m.at)*rate):rate*.5+2
+ return {left,dt:m?.id===v.id?Math.min(1,Math.max(0,now-m.at)):.08,spend(d){meters.set(p,{id:v.id,at:now,left:left-d,tick:world.w.time})}}
+}
+const put=(world,p,v,why)=>world.emit({type:'transport',op:'back',only:p.id,id:v.id,why,at:{x:v.x,y:v.y,z:v.z,yaw:v.yaw}})
+// Nobody drives through a house, over a cliff that is not there or into the deep.
+function denied(world,v,a){
+ const chart=world.atlas,land=world.w.province
+ if(v.kind==='plane'){
+  if(a.y<-1.2||a.y>480)return 'height'
+  return inTheWay(chart,land,a.x,a.z,Math.max(a.y,.06),.1)===2&&inTheWay(chart,land,v.x,v.z,Math.max(v.y,.06),.1)!==2?'way':''
+ }
+ const from={x:a.x,y:a.y+.3,z:a.z},g=nearbyGround(chart,from,a.x,a.z,land),at={x:a.x,y:g,z:a.z}
+ if(a.y<g-.9||a.y>g+9)return 'height'
+ return !walkable(chart,at,a.x,a.z,land,false)||at.swim||at.wade>.85?'way':''
+}
+function move(world,p,v,a){
+ if(![a.x,a.y,a.z,a.yaw,a.v].every(Number.isFinite))return put(world,p,v,'invalid')
+ const m=ration(world,p,v),d=Math.hypot(a.x-v.x,a.z-v.z),chart=world.atlas
+ if(d>m.left+.2)return put(world,p,v,'speed')
+ if(d>.004||Math.abs(a.y-v.y)>.2){const why=denied(world,v,a);if(why){
+  // Somebody who is already stuck may always get out.
+  if(!denied(world,v,v))return put(world,p,v,why)}}
+ m.spend(d)
+ const num=(k,lo,hi)=>Number.isFinite(a[k])?n3(clamp(a[k],lo,hi)):0
+ const was=v.air;Object.assign(v,{x:n3(a.x),y:n3(a.y),z:n3(a.z),yaw:n3(Math.atan2(Math.sin(a.yaw),Math.cos(a.yaw))),v:n2(clamp(a.v,-12,64)),turn:num('turn',-4,4),steer:num('steer',-1,1),pitch:num('pitch',-1,1),roll:num('roll',-1,1)})
+ if(v.y<=.6&&bearingIce(chart,v.x,v.z))v.onIce=true;else delete v.onIce
+ if(v.kind==='plane'){
+  v.bank=v.roll;delete v.roll;v.vy=num('vy',-60,30);v.throttle=v.hp>0&&v.fuel>0?num('throttle',0,1):0;v.air=a.air===true&&v.y>-.2
+  if(v.air&&!was)v.lastWater=water({...v,onIce:v.onIce});if(!v.air)delete v.lastWater
+  v.fuel=n2(Math.max(0,v.fuel-v.throttle*m.dt))
+  const harm=Number.isFinite(a.harm)?Math.round(clamp(a.harm,0,85)):0
+  if(harm){v.hp=Math.max(0,v.hp-harm);world.msg('Impact. Floatplane condition '+v.hp+'%. Land and stop to repair.','hull-hit',p.id)}
+ }
+ Object.assign(p.travel,travelSeat(v));p.district=townAt(chart,v.x,v.z)?.port.id||''
+}
 const pose=(world,p)=>world.emit({type:'expedition',only:p.id,travel:p.travel,district:p.district,atYard:false})
 const alert=(world,p,text)=>world.msg(text,'',p.id)
 function leave(world,p,v){
@@ -35,14 +77,14 @@ function leave(world,p,v){
    if(walkable(world.atlas,at,to.x,to.z,land))break
   }
   p.travel=at;p.district=town?.port.id||''
-  controls.delete(p);pose(world,p);return true
+  meters.delete(p);pose(world,p);return true
  }
  for(const d of [1.53,2.2,3])for(const a of [1,-1,2,-2,3]){
   const to=ahead({...v,yaw:v.yaw+a*Math.PI/2},d),at={x:v.x,y:v.y,z:v.z,yaw:v.yaw,pitch:0,steps:q.steps}
   let valid=true
   for(let j=1;j<=12;j++)if(!walkable(world.atlas,at,v.x+(to.x-v.x)*j/12,v.z+(to.z-v.z)*j/12,land)){valid=false;break}
   if(!valid||at.swim)continue
-  controls.delete(p);p.travel=at;v.v=v.turn=0
+  meters.delete(p);p.travel=at;v.v=v.turn=0
   p.district=townAt(world.atlas,at.x,at.z)?.port.id||''
   pose(world,p);return true
  }
@@ -71,7 +113,7 @@ export function transportAction(world,p,a){
    if(Math.abs(v.v)>1.7)return alert(world,p,'Brake before getting off.')
    return leave(world,p,v)
   }
-  if(a.op==='drive'&&Number.isFinite(a.go)&&Number.isFinite(a.turn))controls.set(p,{until:w.time+.55,climb:Number.isFinite(a.climb)?clamp(a.climb,-1,1):0,go:clamp(a.go,-1,1),turn:clamp(a.turn,-1,1),brake:a.brake===true,fast:a.fast===true})
+  if(a.op==='move')return move(world,p,v,a)
   return
  }
  if(a.op!=='take'||q.depth>.2)return
@@ -91,23 +133,18 @@ export function transportAction(world,p,a){
   ;(land.sold??={})[item.id]=w.time+1800
  }
  holdTool(p,'hands');p.guard=p.aim=false
- p.travel=travelSeat(v);controls.delete(p);pose(world,p)
+ p.travel=travelSeat(v);meters.delete(p);pose(world,p)
 }
 export function parkRide(world,p){
  const v=world.w.province.vehicles?.[p.travel?.ride]
- if(v){v.v=v.turn=0;controls.delete(p);leave(world,p,v)}
+ if(v){v.v=v.turn=0;meters.delete(p);leave(world,p,v)}
 }
+// Whoever falls silent at the reins stands still for everybody else.
 export function tickTransport(world){
  const land=world.w.province
  for(const p of world.active.values()){
-  const q=p.travel,v=land.vehicles?.[q?.ride]
+  const v=land.vehicles?.[p.travel?.ride]
   if(!v||v.owner!==p.id)continue
-  const c=controls.get(p),input=c?.until>world.w.time&&!p.down?c:stopped
-  if(v.kind==='plane'){
-   const damage=flyStep(world.atlas,land,v,input,.1)
-   if(damage)world.msg('Impact. Floatplane condition '+v.hp+'%. Land and stop to repair.','hull-hit',p.id)
-  }else groundStep(world.atlas,land,v,input,.1)
-  Object.assign(q,travelSeat(v))
-  p.district=townAt(world.atlas,q.x,q.z)?.port.id||''
+  if((v.v||v.turn)&&!(world.w.time-(meters.get(p)?.tick??-9)<1.3))v.v=v.turn=0
  }
 }

@@ -5,6 +5,7 @@ import {cap,pad,buttonNames} from './pad.js'
 import {track} from '../shared/roads.js'
 import {machines,iceWarning} from '../shared/transport.js'
 import {tied} from '../shared/floatplane.js'
+import {trunks} from '../shared/trunks.js'
 import {sites} from '../shared/sites.js'
 import {places} from '../shared/gazetteer.js'
 
@@ -67,7 +68,7 @@ export function ridePanel(g){
   const drive=['W',plane?'Power':car?'Accelerate':'Ride','RT']
   const rows=service?[['R',v.hp<100?'Repair':'Feed boiler',name('wheel')],drive]:
    plane?[steer,pad.on?drive:['Space','Climb','LS']]:
-   still?[drive,['E',horse?'Dismount':'Park',name('interact')]]:[steer,['S','Brake / reverse','LT']]
+   still?[drive,['E',horse?'Dismount':'Get off',name('interact')],['I',trunks[v.kind].name,name('book')]]:[steer,['S','Brake / reverse','LT']]
   put(help,hints(g,'ride/'+v.kind+'/'+pad.on+'/'+(service?'service':still?'park':'move'),rows).map(([k,t,b])=>key(k,b,t)).join(''))
   help.hidden=!help.content
   const line=plane?(v.stall?'Stall · Lower the nose and add power':!v.hp?'Land and stop to repair':!v.air&&speed<17?'Lift off at 62 km/h':v.air&&v.vy<-2&&v.y<14?'Level the wings for landing':''):iceWarning(chart,v)

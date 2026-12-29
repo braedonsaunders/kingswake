@@ -3,7 +3,11 @@ import assert from 'node:assert/strict'
 import {World} from '../server/world.js'
 import {rails,roadLines,track,stands} from '../shared/roads.js'
 import {nearbyGrove,bulk} from '../shared/grove.js'
-import {vehicle,groundStep,priceOf,stockAt} from '../shared/transport.js'
+import {vehicle,machines,priceOf,stockAt} from '../shared/transport.js'
+import {country,driveStep,park} from '../shared/driving.js'
+import {nearby} from '../shared/goods.js'
+import {lidOf,trunks} from '../shared/trunks.js'
+import {driver} from './driver.mjs'
 import {distance} from '../shared/rules.js'
 const take=(w,p,id)=>w.action(p,{type:'transport',op:'take',id})
 function start(){
@@ -37,38 +41,104 @@ test('range, payment, owner and double purchase are checked on the server',()=>{
 test('a rider uses the road, cannot steer with forged walk packets, parks on leave and returns after a save',()=>{
  const {w,p}=start(),at=rails[0]
  p.gold=20;stand(w,p,at);take(w,p,at.id)
- const id=p.travel.ride,v=w.w.province.vehicles[id]
- for(let i=0;i<40;i++){
-  w.action(p,{type:'transport',op:'drive',turn:i<7?-1:0,go:4,fast:true})
-  w.tick()
- }
- assert(distance(at,v)>15)
- assert(v.v<=11)
+ const id=p.travel.ride,me=driver(w,p),{v}=me
+ for(let i=0;i<40;i++)me.go({turn:i<7?-.4:0,go:1,fast:true})
+ assert(distance(at,v)>15,'went '+distance(at,v))
+ assert(v.v<=machines[v.kind].speed+.5)
+ assert(distance(me.s,v)<.01)
  w.action(p,{type:'expedition',op:'move',x:0,y:30,z:0,yaw:1,pitch:0})
- assert.equal(p.travel.x,v.x)
+ assert.equal(p.travel.ride,id);assert(distance(p.travel,v)<1)
  const parked=[v.x,v.z]
  w.remove(p)
  assert.equal(v.v,0)
  const after=new World(JSON.parse(JSON.stringify(w.save()))),r=after.add('rowan','Rowan')
- assert.deepEqual([v.x,v.z],parked)
  const o=after.snap().w.province.vehicles[id]
  assert.deepEqual([o.x,o.z],parked)
  take(after,r,id);assert.equal(r.travel.ride,id)
  assert.equal(r.gold,8)
 })
-test('wheels and hoofs stop at the same trees and walls as a person',()=>{
- const {w}=start(),land=w.w.province,chart=w.atlas
- const q=stands[0],v=vehicle(1,'horse',1,{...q,y:chart.height(q.x,q.z)})
- const input={go:1,turn:0,fast:true}
- land.builds.push({kind:'wall',done:true,r:1,x:q.x-9,z:q.z,y:chart.height(q.x-9,q.z)})
- for(let i=0;i<40;i++)groundStep(chart,land,v,input,.1)
- assert(distance(v,q)>3&&distance(v,q)<9&&v.v===0)
- land.builds=[]
- const tree=nearbyGrove(chart.source,v.x,v.z,48).filter(n=>n.type==='tree').sort((a,b)=>distance(a,v)-distance(b,v))[0]
- assert(tree)
- v.yaw=Math.atan2(tree.x-v.x,v.z-tree.z)
- for(let i=0;i<40;i++)groundStep(chart,land,v,input,.1)
- assert(distance(v,tree)>bulk(tree)&&v.v===0)
+// A field without anything in it, and what is put there.
+const field=(rocks=[],bite=.8)=>({chart:{},land:{builds:[]},sky:{},road:()=>false,height:()=>0,iced:()=>false,bite:()=>bite,near:()=>rocks,free:()=>true})
+const at0={x:0,z:0,y:0,yaw:0}
+const run=(world,kind,c,seconds,s=park(world,{kind,...at0}))=>{for(let t=0;t<seconds-1e-6;t+=1/60)driveStep(world,s,typeof c==='function'?c(t,s):c,1/60);return s}
+test('every one of them gathers way, has weight and comes to a stand when braked',()=>{
+ for(const kind of ['car','buggy','carriage','horse']){
+  const world=field(),s=run(world,kind,{go:1,fast:true},1),early=s.u
+  assert(early>.4&&early<machines[kind].speed*.6,kind+' leaps to '+early)
+  run(world,kind,{go:1,fast:true},9,s)
+  assert(s.u>machines[kind].speed*.55&&s.u<machines[kind].speed*1.15,kind+' goes '+s.u)
+  const from=-s.z,fast=s.u;run(world,kind,{},.5,s)
+  assert(s.u>fast*.55,kind+' keeps going when let go')
+  let t=0;while(Math.abs(s.u)>.1&&t<8){run(world,kind,{brake:true},.1,s);t+=.1}
+  assert(t>.6&&t<5,kind+' stops in '+t+' s')
+  assert(-s.z-from>3)
+  run(world,kind,{go:-1},2.5,s);assert(s.u<-.6,kind+' backs up')
+ }
+})
+test('what is run into takes the speed that was aimed at it and no more',()=>{
+ for(const kind of ['car','buggy']){
+  const tree={x:.95,z:-22,y:0,radius:.4,height:9,type:'tree',R:.3}
+  let hit=0,least=99;const s=run(field([tree]),kind,(t,s)=>{if(s.knock){hit=Math.max(hit,s.knock)}if(hit)least=Math.min(least,Math.hypot(s.u,s.w));return {go:1,fast:true}},8)
+  assert(hit>.5,kind+' touched it')
+  assert(least>1.2,kind+' stopped dead at a glancing blow: '+least)
+  assert(s.z<-26,kind+' went on past it to '+s.z)
+ }
+ const wall={x:0,z:-22,y:0,radius:.9,height:9,type:'tree',R:.9}
+ let deepest=0;run(field([wall]),'car',(t,s)=>{deepest=Math.max(deepest,-s.z);return {go:1,fast:true}},5)
+ assert(deepest<22-.9-1.4,'went into the trunk '+deepest)
+})
+test('small stones are ridden over, and a horse takes a rock in its stride',()=>{
+ const stone={x:0,z:-14,y:0,radius:.6,height:.42,type:'rock'},rock={...stone,z:-26,radius:.7,height:.95}
+ for(const kind of ['car','buggy','carriage','horse']){
+  const s=run(field([stone]),kind,{go:1,fast:true},8)
+  assert(s.z<-30,kind+' was held up by a stone at '+s.z)
+ }
+ let top=0;const h=run(field([rock]),'horse',(t,s)=>{top=Math.max(top,s.y);return {go:1,fast:true}},5)
+ assert(h.z<-34&&top>.7,'jumped '+top+' and got to '+h.z)
+})
+test('a car slides with the hand brake on and holds the road without it',()=>{
+ const road=()=>field([],1.02),grip=run(road(),'car',t=>({go:1,fast:true,turn:t>3?.5:0}),5)
+ let most=0;run(road(),'car',(t,s)=>{most=Math.max(most,Math.abs(s.w));return {go:t<3?1:0,fast:true,turn:t>3?1:0,hand:t>3&&t<4}},5)
+ assert(Math.abs(grip.w)<1.6&&most>2,grip.w+' against '+most)
+ assert(Math.abs(grip.yaw)>.3)
+})
+test('the same drive comes out the same at sixty and at twenty pictures a second',()=>{
+ for(const kind of ['car','carriage','horse']){
+  const go=n=>{const w=field(),s=park(w,{kind,...at0});for(let i=0;i<5*n;i++)driveStep(w,s,{go:1,fast:true,turn:i>2*n?.25:0},1/n);return s}
+  const a=go(60),b=go(20);assert(Math.hypot(a.x-b.x,a.z-b.z)<1.2,kind+' '+Math.hypot(a.x-b.x,a.z-b.z))
+ }
+})
+test('the lake believes a drive, and sends back a jump, a wall and a place in the deep',()=>{
+ const {w,p}=start(),at=rails.find(o=>o.kind==='horse');p.gold=200;stand(w,p,at);take(w,p,at.id)
+ const me=driver(w,p),{v}=me;me.go({go:1},12);assert.equal(me.back,null)
+ const was={x:v.x,z:v.z};me.tell({x:v.x+90});assert.deepEqual([v.x,v.z],[was.x,was.z]);assert.equal(me.back.why,'speed')
+ w.tick();me.back=null;me.tell({y:v.y+40,x:v.x+.3});assert.equal(me.back.why,'height');assert.equal(v.x,was.x)
+ me.back=null;me.tell({x:NaN});assert.equal(me.back.why,'invalid')
+ for(let i=0;i<20;i++)w.tick();me.back=null
+ const far=w.atlas.water(v.x-12,v.z);if(far){me.tell({x:v.x-12});assert(me.back)}
+ // Nobody else can drive it, and somebody who says nothing stands still.
+ const q=w.add('two','Two');q.travel={...p.travel};w.action(q,{type:'transport',op:'move',id:v.id,x:v.x+1,y:v.y,z:v.z,yaw:0,v:3});assert.equal(v.x,was.x)
+ me.again().go({go:1},8);assert(v.v>1);for(let i=0;i<16;i++)w.tick();assert.equal(v.v,0)
+})
+test('every kind has a trunk its owner can fill, lock and drive off with',()=>{
+ const {w,p}=start(),land=w.w.province,friend=w.add('two','Two'),at=stands[0]
+ for(const [i,kind] of ['horse','buggy','carriage','car'].entries()){
+  const y=w.atlas.height(at.x,at.z),v=land.vehicles[900+i]=vehicle(900+i,kind,p.id,{...at,y}),send=(who,o)=>w.action(who,{type:'goods',...o})
+  const lid=lidOf(v),beside=who=>who.travel={x:lid.x,z:lid.z,y,yaw:0,pitch:0,steps:0}
+  beside(p);beside(friend);p.goods.wood=20
+  const mine=nearby(w.w,p).find(c=>c.vehicle);assert.equal(mine.id,v.id);assert.equal(mine.name,trunks[kind].name)
+  assert(!nearby(w.w,friend).some(c=>c.vehicle),'private until unlocked')
+  send(p,{op:'move',from:'pack',to:'chest',id:v.id,key:'wood',n:12});assert.equal(land.trunks[v.id].goods.wood,12);assert.equal(p.goods.wood,8)
+  send(friend,{op:'move',from:'chest',to:'pack',id:v.id,key:'wood',n:2});assert.equal(land.trunks[v.id].goods.wood,12)
+  send(friend,{op:'lock',at:'chest',id:v.id,locked:false});assert.equal(land.trunks[v.id].locked,true)
+  send(p,{op:'lock',at:'chest',id:v.id,locked:false});send(friend,{op:'move',from:'chest',to:'pack',id:v.id,key:'wood',n:2});assert.equal(land.trunks[v.id].goods.wood,10)
+  // No more than it holds.
+  p.goods.wood=9999;send(p,{op:'move',from:'pack',to:'chest',id:v.id,key:'wood',n:2000});assert.equal(land.trunks[v.id].goods.wood,10);p.goods.wood=0
+  // In the seat it is always at hand, and from the road it is not once it drives.
+  Object.assign(v,{x:at.x+30,v:3});p.travel={x:v.x,z:v.z,y,yaw:0,ride:v.id};assert(nearby(w.w,p).some(c=>c.vehicle));assert(!nearby(w.w,friend).some(c=>c.vehicle))
+  const back=new World(JSON.parse(JSON.stringify(w.save())));assert.equal(back.w.province.trunks[v.id].goods.wood,10)
+  p.travel={x:0,z:0,y:0,yaw:0};delete land.vehicles[v.id];friend.goods.wood=0
+ }
 })
 test('tracks follow dry terrain and leave the lake and town heights unchanged',()=>{
  const {w}=start()
@@ -83,49 +153,11 @@ test('tracks follow dry terrain and leave the lake and town heights unchanged',(
  }
 })
 
-test('a narrow tree between wheel tracks stops the whole chassis and a previously trapped car can back out',()=>{
- const {w}=start(),land=w.w.province,chart=w.atlas
- const q={x:-19667.13553,z:-760.03743,yaw:.252804}
- const v=vehicle(1,'car',1,{...q,y:chart.height(q.x,q.z)})
- const tree=nearbyGrove(chart.source,q.x,q.z,3).find(o=>distance(o,q)<.5)
- assert(tree)
- for(let i=0;i<15;i++)groundStep(chart,land,v,{go:-1},.1)
- assert(distance(v,q)>4)
- for(let i=0;i<30;i++)groundStep(chart,land,v,{go:1,fast:true},.1)
- assert.equal(v.v,0)
- assert(distance(v,tree)>1.5)
- const at={...v}
- for(let i=0;i<10;i++)groundStep(chart,land,v,{go:-1,turn:1},.1)
- assert(distance(at,v)>2)
-})
-test('the horse pivots at rest, a roadster steers while moving and brakes before reversing',()=>{
- const {w}=start(),chart=w.atlas,land=w.w.province,q=stands[0]
- const spawn=kind=>vehicle(1,kind,1,{...q,y:chart.height(q.x,q.z)})
- const h=spawn('horse'),v=spawn('car')
- for(let i=0;i<5;i++)for(const o of [h,v])groundStep(chart,land,o,{turn:1},.1)
- assert(Math.abs(h.yaw-q.yaw)>1)
- assert.equal(distance(h,q),0)
- assert.equal(v.yaw,q.yaw)
- for(let i=0;i<8;i++)groundStep(chart,land,v,{turn:.3,go:1,fast:true},.1)
- assert(v.v>4&&v.yaw>q.yaw+.1)
- for(let i=0;i<7;i++)groundStep(chart,land,v,{brake:true},.1)
- assert.equal(v.v,0)
- groundStep(chart,land,v,{go:-1},.1)
- assert(v.v<0)
-})
-test('steering angles differ inside and outside a bend and all four axles stay horizontal through a complete revolution',async()=>{
- const {coach}=await import('../src/carriages.js')
- const {Vector3}=await import('three')
- for(const kind of ['car','carriage','buggy']){
-  const rig=coach(kind),wheels=[]
-  rig.root.traverse(o=>{if(o.name==='wheel')wheels.push(o)})
-  assert.equal(wheels.length,4)
-  for(let i=0;i<60;i++){
-   rig.update(null,i/60,1/60,{steer:.6,v:7},1,true,1)
-   for(const w of wheels)assert(Math.abs(new Vector3(1,0,0).applyQuaternion(w.quaternion).y)<1e-6)
-  }
-  const turns=wheels.filter(w=>w.userData.front).map(w=>w.rotation.y)
-  assert(turns.every(a=>a<-.2)&&Math.abs(turns[0]-turns[1])>.07)
-  rig.dispose()
+test('steering angles differ inside and outside a bend, and nothing turns under the seat that should not',async()=>{
+ const {fits}=await import('../src/rides.js'),{makes,wheelsOf}=await import('../shared/driving.js')
+ // The picture and the sums stand on the same wheels.
+ for(const kind of ['car','buggy','carriage'])for(const [i,[l,f]] of wheelsOf(makes[kind]).entries()){
+  const [x,,z,side]=fits[kind].wheels[i]
+  assert.equal(Math.sign(f),side);assert(Math.abs(z+l)<.03,kind+' '+i);assert(Math.abs(Math.abs(x)-makes[kind].half)<.06,kind+' '+i)
  }
 })

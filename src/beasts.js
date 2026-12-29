@@ -2,6 +2,7 @@ import * as T from 'three'
 import book from './wildCast.js'
 import {transcoder,adopt} from './surfaces.js'
 import {carry} from './optics.js'
+import {gaits} from './gaits.js'
 
 // Animals and great statues, written by tools/wild/build.py. Everyone of a kind
 // shares one skin and one pair of pictures, fetched when the first is needed.
@@ -44,7 +45,8 @@ export function beast(kind){
  if(p)return p
  const colour=blank(true),normal=blank(false),material=new T.MeshStandardMaterial({name:'Beast · '+kind,map:colour,normalMap:normal,metalness:0,roughness:1})
  material.normalScale.set(1,-1)
- material.defines={...material.defines,KW_PACKED:1}
+ material.defines={...material.defines,KW_PACKED:1,...(manners[kind]?{KW_COAT:1}:{})}
+ if(kind==='horse')material.color.setRGB(.37,.5,.55)
  if(manners[kind]&&!['beaver','otter','turtle'].includes(kind)){
   material.onBeforeCompile=shader=>{
    // The very dark undercoat picks up blue sky even on the shadow side.
@@ -87,7 +89,7 @@ export function statue(kind,h,{near=130,far=420,tint}={}){
 export const manners={
  cow:{walk:.92,run:4,swing:.39,roll:.042,heavy:.9},ox:{walk:.84,run:4,swing:.37,roll:.051,heavy:1},
  pig:{walk:.68,run:3.6,swing:.46,roll:.069,heavy:.67},goat:{walk:.94,run:5,swing:.49,roll:.025,heavy:.34},
- horse:{walk:1.4,run:8,swing:.43,roll:.028,heavy:.87},
+ horse:{walk:1.4,run:8,swing:.43,roll:.028,heavy:.87,tail:[[.26,.3],[-.06,.08],[-.12,-.14]],gaits:1},
  bear:{walk:1.0,run:7,swing:.42,roll:.05,heavy:1},wolf:{walk:1.5,run:8,swing:.5,roll:.02,heavy:.4},fox:{walk:1.1,run:7,swing:.52,roll:.015,heavy:.2},
  moose:{walk:1.4,run:8,swing:.42,roll:.03,heavy:.9},buck:{walk:1.2,run:9,swing:.46,roll:.015,heavy:.3},doe:{walk:1.2,run:9,swing:.46,roll:.015,heavy:.3},sheep:{walk:.8,run:4,swing:.4,roll:.03,heavy:.5},turtle:{walk:.1,run:.5,swing:.5,roll:.03,heavy:.2},skunk:{walk:.5,run:2,swing:.5,roll:.07,heavy:.3},
  beaver:{walk:.45,run:1.6,swing:.55,roll:.08,heavy:.6},otter:{walk:.8,run:4,swing:.55,roll:.06,heavy:.3,arch:1},raccoon:{walk:.6,run:4,swing:.48,roll:.06,heavy:.4},
@@ -106,10 +108,11 @@ export function makeBeast(kind,{scale=1,seed=0}={}){
  }
  mesh.bind(new T.Skeleton(Object.values(bones)))
  mesh.boundingSphere=new T.Sphere(new T.Vector3(0,.5*(joints.hips[2]),0),4)
- group.add(mesh);group.scale.setScalar(scale);carry(group,.6,joints.hips[2]*1.5,1)
+ group.add(mesh);group.scale.setScalar(scale);const {low,high}=book[kind];carry(group,high[0]+.28,high[1]+.25,max(high[2],-low[2])+(way.gaits?.55:.2))
  const articulation=Object.values(bones)
  const base=bones.hips.position.clone(),legs=[['b',1,0],['f',1,.25],['b',-1,.5],['f',-1,.75]].map(([f,s,at])=>({f,s,at,u:bones[f+'u'+s],l:bones[f+'l'+s],e:bones[f+'f'+s]}))
- const reach=joints.hips[2],tails=Object.keys(bones).filter(k=>k.startsWith('tail')).map(k=>bones[k])
+ // A tail hangs clear of the legs, and streams out behind at a run.
+ const lift=way.tail||[],reach=joints.hips[2],tails=Object.keys(bones).filter(k=>k.startsWith('tail')).map(k=>bones[k])
  // In the stance half of a walk the sole travels back at exactly
  // ground speed. Correct the last few cm for haunch height, roll and
  // the individual lengths of the four scanned legs.
@@ -134,8 +137,9 @@ export function makeBeast(kind,{scale=1,seed=0}={}){
   k.position.addScaledVector(delta,.56)
   e.position.addScaledVector(delta.applyQuaternion(inv.copy(k.quaternion).invert()),.44)
  }
+ const walker=way.gaits&&gaits({bones,joints,mesh,legs,way})
  let phase=seed%1,gait=0,mood={graze:0,rear:0,sit:0,swim:0,look:0,alert:0,tired:0}
- return {group,mesh,bones,kind,way,
+ return {group,mesh,bones,kind,way,rest:base,
   dispose(){mesh.skeleton.dispose()},
   // speed in m/s over the ground. want: graze, rear, swim, look (-1..1), up (head).
   update(t,dt,speed=0,want={},d=0){
@@ -151,6 +155,8 @@ export function makeBeast(kind,{scale=1,seed=0}={}){
    phase=(phase+dt*speed/max(.05,stride*scale))%1
    const breath=sin(t*(1.7+run*4)+seed*9),w=phase*tau
    for(const b of articulation)b.rotation.set(0,0,0)
+   if(walker)walker.step(t,dt,speed/scale,want,mood,breath,seed)
+   else{
    for(const q of legs){
     // A walk is four beats. A run gathers the pairs together.
     const at=mix(q.at,q.f==='b'?(q.s>0?0:.1):(q.s>0?.5:.6),run),a=w+at*tau,s=sin(a),lift=max(0,cos(a))*go
@@ -169,7 +175,8 @@ export function makeBeast(kind,{scale=1,seed=0}={}){
    bones.neck.rotation.x=-.03*breath-.05*sin(2*w)*go-run*.18-mood.graze*(bow[kind]??.62)
    bones.head.rotation.x=.04*sin(2*w+.8)*go+.02*breath-mood.graze*.28+mood.graze*.05*sin(t*5+seed)+(want.up||0)*.4
    bones.neck.rotation.y=mood.look*.45+.06*sin(t*.4+seed*5)*(1-go);bones.head.rotation.y=mood.look*.5+.05*sin(t*.63+seed*3)*(1-go)
-   tails.forEach((b,i)=>{b.rotation.y=(.16+.1*i)*sin(t*(1.4+run*2)+seed*4-i*.8);b.rotation.x=.1*sin(t*.9+i)+run*.25})
+   }
+   tails.forEach((b,i)=>{b.rotation.y=(.16+.1*i)*sin(t*(1.4+run*2)+seed*4-i*.8);b.rotation.x=.07*sin(t*.9+i)-(lift[i]?.[0]||0)-run*(lift[i]?.[1]||.08)})
    if(mood.rear>.01){
     // Up on the hind legs to have a proper look.
     const r=soft(mood.rear),k=1.12*r
@@ -187,7 +194,7 @@ export function makeBeast(kind,{scale=1,seed=0}={}){
      q.e.rotation.x+=sign*.76*rest
     }
    }
-   if(mood.sit<.01&&d<56&&run<1&&mood.rear<.1&&!want.swim){
+   if(!walker&&mood.sit<.01&&d<56&&run<1&&mood.rear<.1&&!want.swim){
     for(const q of legs)if(q.contact>0)plant(q,q.contact*(1-run)*(1-mood.rear*10))
    }
    if(want.move||want.flinch||want.fall||mood.alert>.01){

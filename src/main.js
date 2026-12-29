@@ -578,7 +578,7 @@ function journal(which=tab){
  modal(title,`<section class="jl"><header><div><h2>${title}</h2><span>${hint}</span></div><aside>${summary}</aside></header><div class="grid">${list}</div></section>`,'',true)
  modalKey=registerKey()
 }
-const pack=()=>g.inventory.open()
+const pack=()=>g.inventory.open(g.transport?.trunk())
 function survey(first=true){
  const q=g.walker
  first=first&&!q.row&&!q.swim&&!g.swim
@@ -999,6 +999,7 @@ function press(k){
  if(g.mode==='play'&&g.walker?.ride){
   if(k==='KeyE')return g.transport.stop()
   if(k==='KeyR')return g.transport.service()
+  if(k==='KeyV')return g.transport.view()
   if(k!=='KeyM'&&k!=='KeyI'&&k!=='KeyF')return
  }
  if(g.mode==='play'&&!g.p.down&&justiceKey(g,k,send))return
@@ -1366,6 +1367,7 @@ async function start(){
   if(m.type==='hold'){g.holds?.event(m);g.town.event(m)}
   if(m.type==='rest')g.night.event(m)
   if(m.type==='skiff')g.skiffs?.event(m)
+  if(m.type==='transport')g.transport.event(m)
   if(m.type==='hailed')g.hail.event(m)
   if(m.type==='inn')m.op==='dog'?g.dogs.event(m):g.keeper.event(m)
   if(m.type==='hall')g.halls?.event(m)

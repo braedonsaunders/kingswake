@@ -1,6 +1,6 @@
 // Imported only by the Mac test yard. No filesystem access or live-world hook.
 import {vehicle,ahead,fitsOnLand} from '../shared/transport.js'
-import {flyStep} from '../shared/floatplane.js'
+import {flyStep,trimmed} from '../shared/flying.js'
 import {distance} from '../shared/rules.js'
 import {hulls} from '../shared/navy.js'
 import {shipsOf} from '../server/flotilla.js'
@@ -30,7 +30,7 @@ export function vehicles(world,p,spots){
  const blocked=q=>others.some(v=>distance(q,v)<(v.kind==='plane'?8:5.4))
  const wet=(x,z)=>atlas.height(x,z)<-.65&&atlas.water(x,z)
  function launch(at){
-  const q=vehicle(0,'plane',p.id,at)
+  const q=trimmed(vehicle(0,'plane',p.id,at))
   for(let i=0;i<=100;i+=3){
    for(const side of [-5,0,5]){
     const a=ahead(at,i,side)
@@ -41,7 +41,7 @@ export function vehicles(world,p,spots){
     }
    }
   }
-  for(let i=0;i<62;i++)flyStep(atlas,land,q,{go:1,climb:1,turn:0},.1)
+  for(let i=0;i<620;i++)flyStep(atlas,land,q,{go:1,climb:i>300?.6:0,turn:0},1/50)
   return q.air&&q.y>2&&q.hp===100
  }
  function usable(kind,at){

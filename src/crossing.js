@@ -285,7 +285,8 @@ export async function crossing(g,view,api){
     if(c.at==='pile'){
      const pile=g.w.province.piles.find(o=>o.id===c.id)
      add(2.1,pile,pile.timber&&pile.goods.wood?{text:'Pick up timber · '+pile.goods.wood,go:()=>send('goods',{op:'take',id:pile.id})}:{text:'Open pile',go:open})
-    }else if(c.at==='chest'){
+    }else if(c.vehicle)continue
+    else if(c.at==='chest'){
      const b=g.w.province.builds.find(o=>o.id===c.id)
      add(2.4,b,{ahead:true,text:'Open '+c.name.toLowerCase(),go:open})
     }else if(c.at==='store'){

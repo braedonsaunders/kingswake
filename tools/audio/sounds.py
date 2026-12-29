@@ -304,6 +304,16 @@ SOUNDS = {
     'engine-bell': each('ring of a small brass engine room bell pulled by a wire, bright ding', 1.4, 5, 1.3, keep=3),
     'valve': one('Steam is let off through the safety valve of an old boiler, strong rushing hiss that fades out' + FAR, 3, 3, most=3),
     'tug-whistle': one('One short cheerful toot of a small steam tug whistle, close by on a lake' + FAR, 2, 4, most=2),
+    # On the road, and off the water
+    'ride-steam': loop('Close beside the engine of a small 1905 steam motor car driving steadily, quick soft regular chuffing puffs, light burner hiss, small gears purr, no horn, no whistle' + FAR, 14, 3, keep=1, like=('Steam', 'Engine', 'Train', 'Chug', 'Hiss', 'Light engine (high frequency)'), never=('Speech', 'Music', 'Train horn', 'Whistle', 'Bird')),
+    'ride-wheels': loop('Narrow solid rubber tyres of an old car roll fast along a dry gravel road, steady gritty rolling, small stones tick on the mudguards, no engine' + FAR, 14, 3, keep=1, like=('Gravel', 'Crushing', 'Vehicle', 'Crunch', 'Car'), never=('Speech', 'Music', 'Engine')),
+    'ride-wagon': loop('Wooden carriage with iron tyres rolls along a dirt road, wheels rumble and rattle, wood creaks, leather harness and buckles jingle softly, no horse hooves, no voices' + FAR, 14, 3, keep=1, like=('Rattle', 'Vehicle', 'Creak', 'Jingle, tinkle', 'Wood', 'Cart'), never=('Speech', 'Music', 'Horse', 'Clip-clop')),
+    'ride-prop': loop('Early 1912 biplane in flight heard from the open cockpit, wooden propeller beats steadily, slow even engine drone, wind in the wires, constant speed' + FAR, 16, 3, keep=1, like=('Propeller, airscrew', 'Aircraft', 'Fixed-wing aircraft, airplane', 'Aircraft engine', 'Engine'), never=('Speech', 'Music', 'Jet engine', 'Helicopter', 'Chainsaw')),
+    'ride-crash': each('old wooden and brass motor car bumps hard into a tree trunk, crunch of wood, clank of a mudguard, parts rattle', 1.6, 10, 1.4, keep=5, like=('Crushing', 'Smash, crash', 'Thump, thud', 'Wood', 'Clang', 'Bang'), never=('Explosion', 'Gunshot, gunfire', 'Glass', 'Shatter')),
+    'ride-bump': each('wooden cart wheel drops over a stone, short dull wooden knock and a rattle of springs', .9, 10, .7, keep=5, like=('Thump, thud', 'Knock', 'Thunk', 'Wood', 'Rattle'), never=('Explosion', 'Gunshot, gunfire', 'Glass')),
+    'ride-skid': each('car tyres slide sideways on loose gravel, short scrape and spray of small stones', 1.1, 10, .9, keep=5, like=('Gravel', 'Crushing', 'Skidding', 'Crunch', 'Scrape'), never=('Tire squeal', 'Speech', 'Glass')),
+    'hoof': each('hoof of a horse hits firm earth, one low soft thud', .5, 16, .35, keep=8, like=('Clip-clop', 'Horse', 'Thump, thud', 'Walk, footsteps', 'Thunk'), never=('Coin (dropping)', 'Glass', 'Speech', 'Door')),
+    'hoof-road': each('iron shod hoof of a horse strikes a gravel road, one crisp clop', .5, 16, .35, keep=8, like=('Clip-clop', 'Horse', 'Walk, footsteps', 'Thunk', 'Knock'), never=('Coin (dropping)', 'Glass', 'Speech', 'Door')),
     # Hands and goods
     'tools': each('Tools rattling in a wooden toolbox, hammer and chisels', 1.2, 14, 1.1, plain=True, keep=5),
     'lift': each('Picking up a canvas bag, cloth rustle', .7, 16, .5, plain=True, keep=6),

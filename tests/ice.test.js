@@ -8,7 +8,8 @@ import {plot} from '../shared/navy.js'
 import {berthOf} from '../shared/works.js'
 import {ways} from '../shared/steamWays.js'
 import {lanes} from '../shared/lanes.js'
-import {vehicle,groundStep} from '../shared/transport.js'
+import {vehicle,travelSeat} from '../shared/transport.js'
+import {driver} from './driver.mjs'
 import {launch,glide,landing} from '../shared/skiffs.js'
 const floe={x:-21760,z:400,y:iceHeight,yaw:Math.PI,pitch:0,steps:0}
 function winter(){
@@ -54,16 +55,25 @@ test('shoals freeze before open water, and adding or removing a pier updates its
  assert(bearingIce(chart,q.x,q.z))
 })
 test('one surface for walking, riding and stepping off a frozen boat',()=>{
- const {land,chart}=winter(),q={...floe}
+ const {world,land,chart}=winter(),q={...floe}
  for(let i=0;i<80;i++)assert(walkable(chart,q,q.x,q.z+.14,land)&&!q.swim)
  assert.equal(q.y,iceHeight)
- const horse=vehicle(1,'horse',1,floe)
- for(let i=0;i<20;i++)groundStep(chart,land,horse,{go:1},.1)
- assert(horse.z>floe.z+7)
+ const p=world.add('rider','Rider'),horse=land.vehicles[42]=vehicle(42,'horse',p.id,floe)
+ p.travel=travelSeat(horse)
+ const me=driver(world,p).go({go:1},30)
+ assert.equal(me.back,null)
+ assert(horse.onIce&&horse.z>floe.z+7&&Math.abs(horse.y-iceHeight)<.02)
  const s=launch(floe.x,floe.z,0)
  s.vz=3;glide(s,.1,chart,land)
  assert.equal(s.z,floe.z)
  assert.equal(landing(chart,land,s,0)?.y,iceHeight)
+})
+test('a walker goes into the water where the ice stops bearing',()=>{
+ const {chart,ice,land}=winter(),q={...floe}
+ ice.level=freezeAt(chart,ice,q.x,q.z)+.001
+ assert(walkable(chart,q,q.x,q.z,land)&&!q.swim)
+ ice.level-=.002
+ assert(walkable(chart,q,q.x,q.z,land)&&q.swim&&q.y<0)
 })
 test('a player and an unattended horse return to dry ground after a thaw, including across a restart',()=>{
  const {world,land}=winter(),p=world.add('alice','Alice')

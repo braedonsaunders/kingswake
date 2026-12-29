@@ -50,7 +50,7 @@ function shelf(born){
  }
 }
 // These are many, and few of them change. The rest goes by the name it has.
-const many=['felled','picked','logs','damage','tracks','taken','vehicles']
+const many=['felled','picked','logs','damage','tracks','taken','vehicles','trunks']
 export function tidings(){
  const w=shelf(0),v=shelf(0),builds=shelf(0),heaps=Object.fromEntries(many.map(k=>[k,shelf(0)])),people=new Map()
  let rev=0,from=0,order=[],turned=0,now=null,said=new Map()

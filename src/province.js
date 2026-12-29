@@ -16,6 +16,7 @@ import {makeSites} from './sites.js'
 import {makeArchery} from './archery.js'
 import {makeFarms} from './farms.js'
 import {makeWildlife,dressBeasts} from './wildlife.js'
+import {bringRides} from './rides.js'
 import {makeSkiffs} from './skiffs.js'
 import {makeAlongside} from './alongside.js'
 import {pose as piloted,canvasOf,berthed,loose} from '../shared/pilotage.js'
@@ -78,7 +79,7 @@ export async function province(renderer,chart,g,api){
  const dives=diveSites(scene,chart)
  g.ports=chart.ports
  const sites=g.sites=makeSites(scene,chart,g,quality)
- dressBeasts(renderer)
+ dressBeasts(renderer);bringRides(renderer)
  const splashes=makeSplashes(scene,sea.wave,quality),flies=makeDragonflies(scene,chart,g,quality)
  g.ripple=(x,z,size,o)=>splashes.at(x,z,size,o)
  const skiffs=g.skiffs=makeSkiffs(scene,chart,g,{wave:sea.wave,send:api.send})
@@ -249,7 +250,7 @@ export async function province(renderer,chart,g,api){
   g.safe('self',()=>self.update(helm.rower??(helm.ashore&&g.walker?.row?skiffs.seatOf({travel:g.walker}):self.seated()?self.sit(camera):self.strumming()?self.stand(camera):null)))
   // A moving hull can travel many shadow texels in a single frame.
   // Keep the deck and water in sync with the current rig and hull pose.
-  const sailing=g.walker?.row||g.walker?.deck&&Math.abs(g.steam.poseOf(g.walker.deck.id).speed||0)>.15||!helm.ashore&&!helm.yard&&(!helm.vessel?.anchor||Math.abs(helm.speed)>.15)
+  const sailing=g.walker?.row||g.walker?.deck&&Math.abs(g.steam.poseOf(g.walker.deck.id).speed||0)>.15||!helm.ashore&&!helm.yard&&(!helm.vessel?.anchor||Math.abs(helm.speed)>.15)||!!g.transport?.moving
   if(renderer.shadowMap.enabled&&(sailing||g.clock>=shadowAt||shadowFrom.distanceToSquared(camera.position)>16)){
    renderer.shadowMap.needsUpdate=true
    shadowAt=g.clock+.09

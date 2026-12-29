@@ -117,6 +117,7 @@
 
 .iv-tabs button.on{flex:none;max-width:56%}
 .iv-tabs button:not(.on){min-width:0}
+.iv-tabs button:only-child{max-width:none}
 .iv-tabs button:is(:hover,:focus-visible){flex-shrink:0;max-width:55%}
 body.ledger-on #dialog:has(.iv-shell):not([hidden])~#notices{bottom:calc(var(--foot) + 89px);left:25%}
 .iv-grid .iv-cell span{font-size:clamp(12px,1vw,16px)}

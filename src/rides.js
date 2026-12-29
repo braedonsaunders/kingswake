@@ -1,0 +1,95 @@
+import * as T from 'three'
+import {transcoder} from './surfaces.js'
+import {carry} from './optics.js'
+import {burning} from './flames.js'
+// The car, the carts and the floatplane as they were built. The models are made
+// after free ones, and public/rides/CREDITS.md says whose. Everything here is
+// measured on the model itself, in metres from its middle on the ground, or for
+// the floatplane from the water she sits on. Forward is -z.
+export const fits={
+ car:{box:[1.1,2.05,1.95],
+  wheels:[[-.821,.404,-1.255,-1],[.817,.404,-1.255,1],[-.82,.404,1.254,-1],[.816,.404,1.254,1]],
+  hip:[-.24,1.19,.28],thigh:1.36,calf:-.98,helm:{at:[-.222,1.395,-.053],tilt:.8203,r:.158},
+  lamps:[[-.41,.895,-1.44,2.6],[.41,.895,-1.44,2.6],[-.42,.65,1.58,.7]],vent:[.34,.36,1.62]},
+ buggy:{box:[1,2.4,1.5],
+  wheels:[[-.722,.526,-.761,-1],[.722,.526,-.761,1],[-.722,.563,.76,-1],[.722,.563,.76,1]],
+  hip:[.21,1.375,.29],thigh:1.42,calf:-1.02,hands:[[.12,1.56,-.12],[.3,1.56,-.12]],over:[0,1.4,-.83],
+  shafts:{z:-.805,y:9,pivot:-.761,horse:-2.3},lamps:[[-.418,1.13,-.69,1.7],[.418,1.13,-.69,1.7]]},
+ carriage:{box:[1.1,3.4,2.1],
+  wheels:[[-.665,.623,-1.254,-1],[.665,.623,-1.254,1],[-.73,.76,1.256,-1],[.73,.76,1.256,1]],
+  hip:[.3,2.01,-.72],thigh:1.38,calf:-1.0,hands:[[.2,2.19,-1.12],[.4,2.19,-1.12]],over:[0,2.14,-1.8],
+  shafts:{z:-1.78,y:1.1,pivot:-1.254,horse:-3.2},lamps:[[-.61,2.36,-.44,2.2],[.61,2.36,-.44,2.2]]},
+ plane:{box:[5.2,3.4,5.9],hip:[0,1.89,1.58],thigh:1.25,calf:-.62,stick:[0,2.13,1.27],lever:[-.285,2.11,1.23],vent:[0,3.2,.05]}
+}
+const names=['.glb','.1.glb','.2.glb'],shelves=new Map()
+let gpu,reader
+export const bringRides=renderer=>{gpu=renderer}
+const loader=()=>reader??=Promise.all([import('three/addons/loaders/GLTFLoader.js'),import('three/addons/libs/meshopt_decoder.module.js')]).then(([{GLTFLoader},{MeshoptDecoder}])=>new GLTFLoader().setKTX2Loader(transcoder(gpu)).setMeshoptDecoder(MeshoptDecoder))
+// The shafts belong to the front axle and turn with it. They are the pieces of
+// the body that lie wholly ahead of a line.
+function part(mesh,scene,{z,y,pivot}){
+ const g=mesh.geometry,p=g.attributes.position,index=g.index.array,n=p.count,up=new Uint32Array(n),same=new Map(),v=new T.Vector3()
+ mesh.updateWorldMatrix(true,false)
+ const find=i=>{while(up[i]!==i)i=up[i]=up[up[i]];return i},far=new Float32Array(n).fill(-1e9),high=new Float32Array(n).fill(-1e9)
+ for(let i=0;i<n;i++){v.fromBufferAttribute(p,i);const key=v.x+','+v.y+','+v.z,at=same.get(key);if(at==null)same.set(key,i);up[i]=at??i}
+ for(let i=0;i<index.length;i+=3){const a=find(index[i]);up[find(index[i+1])]=a;up[find(index[i+2])]=a}
+ for(let i=0;i<n;i++){const r=find(i);v.fromBufferAttribute(p,i).applyMatrix4(mesh.matrixWorld);far[r]=Math.max(far[r],v.z);high[r]=Math.max(high[r],v.y)}
+ const lots=[[],[]];for(let i=0;i<index.length;i+=3){const r=find(index[i]);lots[+(far[r]<z&&high[r]<y)].push(index[i],index[i+1],index[i+2])}
+ if(!lots[1].length)return
+ const own=list=>{const o=new T.BufferGeometry();for(const k in g.attributes)o.setAttribute(k,g.attributes[k]);o.setIndex(new T.BufferAttribute(new Uint32Array(list),1));o.computeBoundingSphere();return o}
+ const node=new T.Group(),front=new T.Mesh(own(lots[1]),mesh.material);node.name='shafts';node.position.z=pivot
+ front.applyMatrix4(mesh.matrixWorld);front.position.z-=pivot;node.add(front);mesh.geometry=own(lots[0]);scene.add(node)
+}
+async function open(kind,i){
+ const {scene}=await(await loader()).loadAsync('/rides/'+kind+names[i]),bodies=[]
+ scene.traverse(o=>{
+  if(!o.isMesh)return
+  const glass=o.material.name==='glass';o.castShadow=!glass;o.receiveShadow=true;o.isGoods=true;o.renderOrder=glass?3:0
+  if(!glass){for(const k of ['map','normalMap','roughnessMap','aoMap'])if(o.material[k])o.material[k].anisotropy=i?4:8;if(o.parent?.name==='body'||o.parent?.parent?.name==='body')bodies.push(o)}
+  else{o.material.depthWrite=false;o.material.opacity=.055;o.material.roughness=.03}
+ })
+ const {shafts}=fits[kind];if(shafts)for(const m of bodies)part(m,scene,shafts)
+ return scene
+}
+// Every copy of a model shares it. A level is fetched when somebody first comes
+// near enough to need it, and the next best stands in for it meanwhile.
+function level(kind,i){
+ const key=kind+i;let s=shelves.get(key)
+ if(!s){s={scene:null};shelves.set(key,s);if(gpu)open(kind,i).then(o=>s.scene=o,e=>console.warn('No '+kind,e.message))}
+ return s.scene
+}
+const ready=(kind,i)=>shelves.get(kind+i)?.scene
+export function ride(kind){
+ const root=new T.Group(),own=[],{box:[x,y,z],lamps}=fits[kind];let shown=-1,nodes={},glow
+ carry(root,x,y,z,kind==='plane'?-.4:-.05)
+ level(kind,2)
+ return {root,get ready(){return shown>=0},
+  // d: how far the eye is. Puts out the finest level that has come.
+  near(d,dark=0){
+   const want=d<17?0:d<62?1:2;level(kind,want)
+   const i=[want,want+1,want+2,want-1,want-2].find(k=>k>=0&&k<3&&ready(kind,k))
+   if(i!=null&&i!==shown){
+    if(!own[i]){own[i]=shelves.get(kind+i).scene.clone();root.add(own[i])}
+    for(const [k,o] of own.entries())if(o)o.visible=k===i
+    shown=i;nodes=own[i].kin??=Object.fromEntries(['shafts','helm','prop','rudder','elevator','aileron_l','aileron_r','wheel_fl','wheel_fr','wheel_rl','wheel_rr'].map(k=>[k,own[i].getObjectByName(k)]).filter(([,o])=>o))
+   }
+   if(lamps&&dark&&!glow){glow=burning(lamps.map(([x,y,z,w])=>['halo',x,y,z,w]));glow.userData.moves=true;root.add(glow)}
+   if(glow)glow.visible=!!dark
+  },
+  turn(name,f){const o=nodes[name];if(o)f(o)},
+  dispose(){glow?.geometry.dispose();root.removeFromParent()}}
+}
+// Sits somebody down. at: where the hips go. Everything a hand takes hold of
+// is given where it is on the vehicle.
+const P=new T.Vector3(),D=new T.Vector3(),M=new T.Matrix4()
+export function sit(person,at,{thigh=1.48,calf=-1.31,apart=.12,lean=0,roll=0,first=false}={}){
+ const {group,bones:b}=person,size=person.size||1
+ // From the driver's own seat there are arms and knees, and no back of a head.
+ b.head.scale.setScalar(first?.001:1)
+ group.rotation.set(lean,0,roll);P.set(0,-.93*size,0).applyEuler(group.rotation);group.position.set(at[0]+P.x,at[1]+P.y,at[2]+P.z);group.updateMatrix()
+ for(const s of [-1,1]){b['thigh'+s].rotation.set(thigh,0,s*apart);b['calf'+s].rotation.x=calf;b['foot'+s].rotation.x=.08}
+}
+export function take(person,s,at,way=[0,0,-1],w=1){
+ M.copy(person.group.matrix).invert();P.set(...at).applyMatrix4(M);D.set(...way).transformDirection(M)
+ person.hold(s,P,D,w)
+}

@@ -12,6 +12,7 @@ import numpy as np
 from PIL import Image
 from scipy.spatial import cKDTree as KD
 from scipy.sparse import coo_matrix
+from scipy.sparse.csgraph import dijkstra
 root=Path(__file__).resolve().parents[2];sys.path.insert(0,str(root/'tools/props'));sys.path.insert(0,str(Path(__file__).parent));sys.path.insert(0,str(root/'tools'))
 from scene import Scene,setup
 from remake import remake,coarser,unit,weld
@@ -104,7 +105,7 @@ def pieces(name,e):
  size=got[0][4]['colour'].size;side=lambda key:Image.fromarray(np.hstack([np.asarray(g[4][key].convert('RGB').resize(size)) for g in got]))
  at=np.cumsum([0]+[len(g[0]) for g in got]);p=np.vstack([g[0] for g in got])/e['tall']
  return p,np.vstack([g[1] for g in got]),np.vstack([g[2] for g in got]),np.vstack([g[3]+o for g,o in zip(got,at)]),dict(colour=side('colour'),orm=side('orm'))
-def whole(name,e,rigid):
+def source_mesh(name,e,rigid):
  s=Scene(models/(name+'.glb'));(_,m,v,n,uv,k),=s.parts();maps=s.maps(m);p,n=turned(v,n,e) if not rigid or 'turn' in e else (((v-[(v[:,0].min()+v[:,0].max())/2,v[:,1].min(),(v[:,2].min()+v[:,2].max())/2])/np.ptp(v[:,1])),n)
  if 'lay' in e:p,n=lay(p,n,e)
  return p,n,uv,k,maps
@@ -115,7 +116,7 @@ def build(name,e,rigid):
   p,n,k,e,painter=sculpt(name)
   uv=None;maps=dict(colour=None,orm=None)
  elif 'of' in e:p,n,uv,k,maps=pieces(name,e)
- else:p,n,uv,k,maps=whole(name,e,rigid)
+ else:p,n,uv,k,maps=source_mesh(name,e,rigid)
  tris,px=e.get('tris',9000),e.get('px',1024)
  (P,N,T,K),c,b,o=remake(p,n,uv,k,maps['colour'],maps['orm'],tris,px,crease=e.get('crease',100),keep=e.get('keep',.003),cache=work,tag=name,painter=painter)
  if rigid:w=np.ones((len(P),1));names=['root'];J={'root':np.zeros(3)};up={'root':None}
@@ -123,6 +124,17 @@ def build(name,e,rigid):
   J,up,ends=skeleton(p,e);w,names=weights(P,J,up,ends,e)
   pv,pk=weld(P,K,1e-4);_,back=KD(pv).query(P);A=coo_matrix((np.ones(len(pk)*6),(pk[:,[0,1,2,1,2,0]].ravel(),pk[:,[1,2,0,0,1,2]].ravel())),shape=(len(pv),)*2).tocsr();A=A.multiply(1/np.maximum(A.sum(1),1)).tocsr()
   pw=np.zeros((len(pv),len(names)));pw[back]=w
+  if e.get('apart'):
+   # A tail that hangs behind the legs is close to them and not part of them. How
+   # far it is along the skin tells the two from each other.
+   u,v=pk[:,[0,1,2]].ravel(),pk[:,[1,2,0]].ravel();net=coo_matrix((np.linalg.norm(pv[u]-pv[v],axis=1)+1e-7,(u,v)),shape=(len(pv),)*2).tocsr()
+   tip=np.array([e.get('mid',0),*e['tail'][-1][:2]]);far=lambda seeds:dijkstra(net,False,indices=seeds,min_only=True)
+   dt,dh=far(np.argsort(np.linalg.norm(pv-tip-[0,.06,0],axis=1))[:40]),far(np.where(pv[:,1]<.012)[0])
+   tail=np.clip((dh-dt)/.06+.5,0,1);low=np.clip((e['hip'][0]+.02-pv[:,1])/.08,0,1)
+   for i,n in enumerate(names):
+    if n.startswith('tail'):pw[:,i]*=1-low*(1-tail)
+    elif n[0]=='b' and n[1:2] in 'ulf':pw[:,i]*=1-low*tail
+   pw/=pw.sum(1,keepdims=True)
   for _ in range(e.get('soft',5)):pw=.5*pw+.5*(A@pw)
   w=pw[back]
   if e.get('plumb'):P,N,J=square(P,N,w,names,J,ends,e)
@@ -149,7 +161,11 @@ def build(name,e,rigid):
  print(f'{name:11}',*[l[1]//3 for l in lods],'tris',(hi-lo).round(2),'m',(out/(name+'.bin')).stat().st_size>>10,'KB',flush=True)
  r=lambda x:[round(float(a),4) for a in x]
  return dict(low=r(lo),high=r(hi),lods=lods,joints={k:[up[k],*r(J[k]*F)] for k in names})
-livestock=['cow','ox','goat','pig','horse']
+# Mint, Brown Horse (CC0), save as horse.glb in the models folder.
+# https://mint.gg/free-3d-models/download/brown-horse.glb
+# sha256 4e583bef94d0a9c7b3135c60adb87abd22f8c68356f0592c4252c26111c092c5
+BEASTS['horse']=dict(tall=2.29,turn=0,tris=22000,px=1536,hips=(.52,-.325),chest=(.52,.1),neck=(.60,.164),head=(.845,.326),nose=(.735,.515),shoulder=(.509,.15),elbow=(.37,.126),wrist=(.18,0),hip=(.5,-.335),knee=(.37,-.30),hock=(.223,-.008),tail=[(.64,-.421),(.51,-.499),(.32,-.48),(.10,-.49)],belly=.39,girth=.119,rough=172,soft=5,low=.085,plumb=False,apart=True)
+livestock=['cow','ox','goat','pig']
 BEASTS.update({name:dict(sculpt=True) for name in livestock})
 book_=root/'src/wildCast.js';book=json.loads(book_.read_text().split('export default ',1)[1]) if book_.exists() else {}
 for name in (sys.argv[4].split(',') if len(sys.argv)>4 else [*BEASTS,*STATUES]):

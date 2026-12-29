@@ -375,7 +375,10 @@ edit('map_fragment','diffuseColor *= sampledDiffuseColor;',`
  #ifdef KW_PACKED
   float kwRough=sampledDiffuseColor.a;
   sampledDiffuseColor.a=1.;
-  #if defined( KW_LIT ) && !defined( KW_FIGURE )
+  #if defined( KW_LIT ) && defined( KW_COAT )
+   // An animal takes its own markings along. Those of the ground stay behind.
+   sampledDiffuseColor.rgb*=.76+.3*texture2D(kwGrain,vMapUv*1.7).r+.2*texture2D(kwGrain,vMapUv*vec2(19.,31.)).g;
+  #elif defined( KW_LIT ) && !defined( KW_FIGURE )
    {
     vec3 at=cameraPosition-vViewPosition*mat3(viewMatrix);
     vec2 uv=fract((at.xz+at.y*vec2(.63,-.41))/23.);

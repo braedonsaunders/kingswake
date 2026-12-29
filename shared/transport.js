@@ -1,16 +1,16 @@
 import {bearingIce,iceHeight,iceMargin} from './ice.js'
 import {nearbyGrove,bulk} from './grove.js'
 import {aerodromes,planeSpec,planeState} from './floatplane.js'
-import {track,rails} from './roads.js'
+import {rails} from './roads.js'
 import {walkable,nearbyGround} from './lakeside.js'
 import {distance} from './rules.js'
 
 export const machines={
  plane:planeSpec,
- horse:{name:'Saddle horse',speed:11,width:.34,front:1,back:.85,seat:1.54},
- buggy:{name:'Horse and buggy',speed:9.5,width:.86,front:3.27,back:1.08,seat:1.16,team:true},
- carriage:{name:'Mail carriage',speed:8.5,width:.96,front:3.73,back:1.65,seat:1.35,team:true},
- car:{name:'Steam roadster',speed:17,width:.91,front:1.47,back:1.5,seat:1.03}
+ horse:{name:'Saddle horse',speed:13,width:.34,front:1,back:.85,seat:1.54},
+ buggy:{name:'Horse and buggy',speed:10.5,width:.84,front:3.65,back:1.33,seat:1.38,team:true},
+ carriage:{name:'Mail carriage',speed:9.4,width:.9,front:4.55,back:2,seat:2.01,team:true},
+ car:{name:'Steam roadster',speed:24,width:.92,front:1.66,back:1.75,seat:1.19}
 }
 export const clamp=(v,l,h)=>Math.max(l,Math.min(h,v))
 export const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a))
@@ -19,7 +19,7 @@ export function vehicle(id,kind,owner,q){
  return {id,kind,owner,...(kind==='plane'?planeState():{}),x:q.x,z:q.z,y:kind==='plane'?0:q.y,yaw:q.yaw,v:0,turn:0}
 }
 export function travelSeat(v){
- return {...ahead(v,v.kind==='car'?.05:v.kind==='carriage'?.66:0),y:v.y+(v.kind==='plane'?1:0),yaw:v.yaw,pitch:0,posture:0,steps:0,ride:v.id}
+ return {...ahead(v,v.kind==='car'?-.28:v.kind==='carriage'?.72:v.kind==='buggy'?-.29:0),y:v.y+(v.kind==='plane'?1:0),yaw:v.yaw,pitch:0,posture:0,steps:0,ride:v.id}
 }
 export const closeTo=(q,v)=>distance(q,v)<3.75&&Math.abs(q.y-v.y)<2.45
 // A trunk is a circle against the whole chassis, not just the wheel
@@ -59,52 +59,6 @@ export function fitsOnLand(chart,land,v,to,spawn=false){
  }
  return true
 }
-// Wheel angle is independent of speed and spin. Use a rear axle at low
-// speeds, progressively less steering lock at speed, and reverse along
-// the same arc. A saddle horse can turn on the spot.
-export function groundStep(chart,land,v,input,dt){
- const m=machines[v.kind],road=track(v.x,v.z),horse=v.kind==='horse',car=v.kind==='car'
- const ice=v.y===iceHeight&&bearingIce(chart,v.x,v.z)
- // Runners glide farther. Narrow tyres turn more gently on the lake
- // and need a little more stopping distance than on a packed road.
- const pace=m.speed*(ice?(horse?.86:car?.92:1.12):road?1:horse?.95:car?.71:.74)
- const speed=Math.abs(v.v),go=clamp(input.go||0,-1,1)
- const aim=input.brake?0:go*(go<0?(car?4.8:horse?3.6:3.1):pace*(input.fast?1:.64))
- const brake=input.brake||aim*v.v<0
- const grip=!ice?1:car?.56:horse?.89:.78
- const rate=brake?grip*(car?15:13):!aim?(ice&&!horse?1.86:car?3.6:7):grip*(car?8.9-3.6*speed/m.speed:horse?9:6.8)
- v.v+=clamp(aim-v.v,-rate*dt,rate*dt)
- const lock=horse?1:car?.71/(1+.012*speed*speed):.68/(1+.009*speed*speed)
- const steer=clamp(input.turn||0,-1,1)*lock
- v.steer=(v.steer||0)+(steer-(v.steer||0))*(1-Math.exp(-dt*(steer?13:18)))
- const axle=car?2.03:v.kind==='buggy'?1.28:2.13
- const rateTurn=horse?v.steer*(2.95-1.25*speed/m.speed):Math.tan(v.steer)*v.v/axle
- const limit=horse?3:car?Math.min(1.75,19/Math.max(speed,1)):1.62
- const angular=clamp(rateTurn,-limit,limit)
- v.turn=ice&&!horse&&speed>2?v.turn+(angular-v.turn)*(1-Math.exp(-dt*6)):angular
- if(!v.v&&Math.abs(v.turn)<.001){v.turn=0;return}
- const n=Math.max(1,Math.ceil((Math.abs(v.v)+Math.abs(v.turn)*m.front)*dt/.16))
- // If an outside corner meets a trunk, release the turn before stopping.
- // Backing away then retraces the last clear track even with the stick held.
- for(let i=0;i<n;i++){
-  const step=v.v*dt/n,angle=v.turn*dt/n
-  const roll=delta=>{
-   const yaw=wrap(v.yaw+delta)
-   const q={yaw,...ahead({x:v.x,z:v.z,yaw:v.yaw+delta*.5},step,horse?0:delta*axle*.41)}
-   if(!fitsOnLand(chart,land,v,q))return false
-   Object.assign(v,q)
-   if(q.y===iceHeight&&bearingIce(chart,q.x,q.z))v.onIce=true
-   else if(v.onIce)delete v.onIce
-   return true
-  }
-  if(roll(angle))continue
-  if(angle&&step&&(roll(angle*.35)||roll(0))){v.turn*=.35;continue}
-  v.v=v.turn=0
-  return false
- }
- return true
-}
-
 // Look a braking distance past the leading axle, including when
 // reversing. Channels aren't obstacles for an aircraft on floats.
 export function iceWarning(chart,v){

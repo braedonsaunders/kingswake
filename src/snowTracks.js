@@ -44,7 +44,7 @@ export function snowTracks(scene){
   if(d<.25)return
   const plane=v.kind==='plane',car=v.kind==='car',horse=v.kind==='horse'
   if(!horse)for(const k of [-1,1]){
-   const s=k*(plane?1.12:.86)
+   const s=k*({plane:1.16,car:.82,buggy:.72,carriage:.7}[v.kind]||.82)
    const X=p.x+s*Math.cos(p.a),Z=p.z+s*Math.sin(p.a)
    const u=x+s*Math.cos(a)-X,r=z+s*Math.sin(a)-Z
    put(X+u*.5,Z+r*.5,Math.atan2(u,-r),plane?.32:car?.17:.14,Math.hypot(u,r)+.012,0,.27,t)
@@ -54,7 +54,7 @@ export function snowTracks(scene){
    p.pace+=d
    while(p.pace>=stride){
     p.pace-=stride
-    const s=(p.step++%2?1:-1)*.156,h=horse?0:v.kind==='buggy'?2.15:2.64
+    const s=(p.step++%2?1:-1)*.156,h=horse?0:v.kind==='buggy'?2.3:3.2
     put(x+(p.x-x)*p.pace/d+s*Math.cos(a)+h*Math.sin(a),z+(p.z-z)*p.pace/d+s*Math.sin(a)-h*Math.cos(a),a,.155,.216,1,.53,t)
    }
   }

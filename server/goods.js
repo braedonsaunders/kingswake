@@ -4,6 +4,7 @@ import {takeLoot} from './loot.js'
 // the same transactions. An account never comes from a network message.
 import {settle as layoutFor,sorted,lift,place,arrange,square} from '../shared/slots.js'
 import {cargoKeys,cargoNames,holdLimit,loadOf,manages,fits,burden,pileDistance,chestSize,chestAccess,nearby,townHere,holdHere} from '../shared/goods.js'
+import {trunkAccess} from '../shared/trunks.js'
 import {roomFor,storesOf} from '../shared/townLife.js'
 import {district} from '../shared/streets.js'
 import {aboard} from '../shared/crewmates.js'
@@ -189,10 +190,11 @@ export function syncStorage(world,saving=false){
   sync(p);sync(p,p.held,'heldLay');sync(p.ship)
   if(p.own)sync(p.own)
   const id=world.openChests.get(p.id)
-  if(id&&(!(p.hp>0)||p.flight||p.travel?.swim||p.travel?.deck||p.travel?.row||!chestAccess(world.w,p,v.builds.find(b=>b.id===id))))world.openChests.delete(p.id)
+  if(id&&(!(p.hp>0)||p.flight||p.travel?.swim||p.travel?.deck||p.travel?.row||!(v.vehicles?.[id]?trunkAccess(v,p,v.vehicles[id]):chestAccess(world.w,p,v.builds.find(b=>b.id===id)))))world.openChests.delete(p.id)
  }
  for(const d of Object.values(v.hearths||{}))sync(d,d.stock)
  for(const b of v.builds)if(b.goods)sync(b)
+ for(const t of Object.values(v.trunks||{})){for(const k in t.goods)if(!t.goods[k])delete t.goods[k];sync(t)}
  for(const o of v.piles)sync(o)
 }
 const noPile='There are too many piles. Use an existing pile.'
@@ -231,11 +233,11 @@ function endpoint(world,p,a,kind,list){
   if(kind==='hold'){owner=p.ship;account=hold(owner)}
   if(kind==='held'){field='heldLay';account=waiting(p)}
   if(kind==='store'){owner=w.province.hearths[ref.hold];account=store(w,townHere(w,p))}
-  if(kind==='chest'){owner=w.province.builds.find(b=>b.id===ref.id);account={goods:owner.goods,weighted:ref.weight,rack:owner.rack}}
+  if(kind==='chest'){owner=ref.vehicle?(w.province.trunks??={})[ref.id]??={goods:{},lay:[],locked:true}:w.province.builds.find(b=>b.id===ref.id);account={goods:owner.goods,weighted:ref.weight,rack:owner.rack}}
   if(kind==='pile'){owner=w.province.piles.find(o=>o.id===ref.id);account={goods:owner.goods,limit:Infinity}}
  }
  const lay=sync(owner,account.goods,field)
- return {owner,account,lay,field,mayTake}
+ return {owner,account,lay,field,mayTake,id:kind==='chest'?a.id:0}
 }
 const validN=n=>Number.isSafeInteger(n)&&n>0
 const matches=(lay,i,k,n)=>square(i)&&lay[i]?.[0]===k&&lay[i][1]>=n
@@ -276,10 +278,11 @@ function operate(world,p,a,fail){
   a={...a,op:'move',from:put?'pack':'chest',to:put?'chest':'pack',n:1}
  }
  if(a.op==='open'||a.op==='lock'){
-  const chest=at('chest')?.owner
+  const found=at('chest'),chest=found?.owner
   if(!chest)return fail(missing)
-  if(a.op==='open'){world.openChests.set(p.id,chest.id);return}
-  if(chest.owner!==p.id)return fail('Only the player who placed this chest can lock it.')
+  if(a.op==='open'){world.openChests.set(p.id,found.id);return}
+  const v=w.province.vehicles[found.id]
+  if((v||chest).owner!==p.id)return fail(v?'Only the owner of this vehicle can lock it.':'Only the player who placed this chest can lock it.')
   if(typeof a.locked==='boolean')chest.locked=a.locked
   return
  }

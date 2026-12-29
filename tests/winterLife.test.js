@@ -4,8 +4,8 @@ import {World} from '../server/world.js'
 import {yearStartFor,frozenFields} from '../shared/season.js'
 import {checkIce} from '../server/ice.js'
 import {bearingIce,iceHeight,iceMargin,iceState,freezeAt} from '../shared/ice.js'
-import {ahead,iceWarning,machines,vehicle,groundStep} from '../shared/transport.js'
-import {flyStep} from '../shared/floatplane.js'
+import {ahead,iceWarning,machines,vehicle,travelSeat} from '../shared/transport.js'
+import {driver} from './driver.mjs'
 import {coldFor} from '../shared/armour.js'
 import {awake} from '../shared/wildlife.js'
 import {jobOf} from '../shared/farmFolk.js'
@@ -24,25 +24,32 @@ function lake(){
 }
 const mounts=['car','horse','buggy','carriage']
 test('all four road vehicles cross deep frozen water, stop short of open channels and back away',()=>{
- const {chart,land}=lake()
  for(const kind of mounts){
-  const v=vehicle(10,kind,1,floe)
+  const {world,p,chart,land}=lake()
+  const v=land.vehicles[10]=vehicle(10,kind,p.id,floe)
+  p.travel=travelSeat(v)
+  const me=driver(world,p)
   assert(chart.height(v.x,v.z)<-1)
-  for(let i=0;i<490;i++)if(groundStep(chart,land,v,{go:1,fast:true},.1)===false)break
-  assert(v.onIce&&v.z>floe.z+40&&v.v===0,JSON.stringify(v))
-  const rim=ahead(v,machines[kind].front+.28),z=v.z
+  for(let i=0;i<490&&me.s.knock<1;i++)me.go({go:1,fast:true})
+  assert.equal(me.back,null)
+  assert(v.onIce&&v.z>floe.z+40&&me.s.knock>1&&v.v<3,JSON.stringify(v))
+  const rim=ahead(v,machines[kind].front+.6),z=v.z
   assert(!bearingIce(chart,rim.x,rim.z),kind)
+  me.go({brake:true},12)
+  assert(Math.abs(v.v)<.2,kind)
   assert.match(iceWarning(chart,v),/open water ahead/)
-  for(let i=0;i<20;i++)groundStep(chart,land,v,{go:-1},.1)
-  assert(v.z<z-4&&v.y===iceHeight,kind)
+  me.go({go:-1},55)
+  assert(v.z<z-4&&v.onIce&&Math.abs(v.y-iceHeight)<.04,kind)
  }
 })
 test('the roadster can drive off the bank beside Bear Landing and back up on dry ground',()=>{
- const {chart,land}=lake(),x=-19625.9693,z=-765.4011
- const v=vehicle(40,'car',1,{x,z,y:chart.height(x,z),yaw:Math.PI})
- for(let i=0;i<45;i++)groundStep(chart,land,v,{go:1},.1)
- assert(v.z>z+25&&v.onIce&&v.y===iceHeight)
- for(let i=0;i<105;i++)groundStep(chart,land,v,{go:-1},.1)
+ const {world,p,chart,land}=lake(),x=-19625.9693,z=-765.4011
+ const v=land.vehicles[40]=vehicle(40,'car',p.id,{x,z,y:chart.height(x,z),yaw:Math.PI})
+ p.travel=travelSeat(v)
+ const me=driver(world,p).go({go:1},51)
+ assert(v.z>z+25&&v.onIce&&Math.abs(v.y-iceHeight)<.04)
+ me.go({go:-1},155)
+ assert.equal(me.back,null)
  assert(!v.onIce&&v.y>.2&&!chart.water(v.x,v.z),JSON.stringify(v))
 })
 test('a driver is warned of a weak surface before reaching open water',()=>{
@@ -61,20 +68,34 @@ test('a floatplane lands, parks, is serviced from ice, takes off again and skims
  const {world,p,chart,land}=lake()
  const v=land.vehicles[150]=vehicle(150,'plane',p.id,floe)
  Object.assign(v,{z:337,v:21,y:3,vy:-1,air:true})
- for(let i=0;i<70&&v.air;i++)flyStep(chart,land,v,{go:0,turn:0,climb:-.2},.1)
- assert(!v.air&&v.onIce&&v.v>7&&v.y===iceHeight&&v.hp===100,JSON.stringify(v))
- for(let i=0;i<40;i++)flyStep(chart,land,v,{brake:true,turn:0,go:0},.1)
+ p.travel=travelSeat(v)
+ const me=driver(world,p)
+ for(let i=0;i<70&&v.air;i++)me.go({go:-1,climb:-.2})
+ assert(!v.air&&v.onIce&&v.v>7&&Math.abs(v.y-iceHeight)<.02&&v.hp===100,JSON.stringify(v))
+ for(let i=0;i<120&&v.v>1;i++)me.go({go:-1,brake:true})
  const act=(op,data)=>world.action(p,{type:'transport',op,...data})
- p.travel={...floe,x:v.x-2,z:v.z}
+ act('stop');assert(!p.travel.swim&&!p.travel.ride&&p.travel.y===iceHeight)
  act('take',{id:v.id});assert.equal(p.travel.ride,v.id)
  p.goods.wood=1;act('service');assert(v.fuel>150)
  act('stop');assert(!p.travel.swim&&!p.travel.ride&&p.travel.y===iceHeight)
  act('take',{id:v.id})
- for(let i=0;i<65;i++){act('drive',{go:1,climb:1,turn:0});world.tick()}
+ me.again().go({go:1,climb:1},65)
  assert(v.air&&!v.onIce&&v.y>4&&v.hp===100,JSON.stringify(v))
  Object.assign(v,{...floe,z:642,air:false,v:7,vy:0,pitch:0,onIce:true})
- for(let i=0;i<20;i++)flyStep(chart,land,v,{go:.5,turn:0},.1)
- assert.equal(v.y,0);assert(!v.onIce&&!v.air&&v.hp===100)
+ me.again().go({go:.5},20)
+ assert.equal(me.back,null)
+ assert(!bearingIce(chart,v.x,v.z)&&Math.abs(v.y)<.2);assert(!v.onIce&&!v.air&&v.hp===100)
+})
+test('thaw takes a moving car and its driver ashore together',()=>{
+ const {world,w,p,chart,land}=lake()
+ const v=land.vehicles[41]=vehicle(41,'car',p.id,floe)
+ p.travel=travelSeat(v)
+ const me=driver(world,p).go({go:1},30)
+ assert(v.onIce&&v.v>1&&!me.back)
+ w.yearStart=yearStartFor(w.time,6,1);checkIce(world)
+ assert.equal(me.back.why,'thaw')
+ assert(!v.onIce&&!chart.water(v.x,v.z)&&v.v===0)
+ assert.deepEqual(p.travel,travelSeat(v))
 })
 test('an unattended fleet survives thaw across a restart, and the floatplane stays afloat at the same place',()=>{
  const {world,p,land}=lake()

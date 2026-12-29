@@ -47,7 +47,8 @@ export function checkIce(world){
  world.checkThaw=false
  for(const v of Object.values(w.province.vehicles)){
   if(v.kind==='plane'){restFloats(chart,v);continue}
-  if(v.y<=iceHeight&&bearingIce(chart,v.x,v.z)){v.onIce=true;v.y=iceHeight;continue}
+  // A driver's springs lift her a little, which is not leaving the ice.
+  if(v.y<=iceHeight+(v.onIce||v.v?.5:0)&&bearingIce(chart,v.x,v.z)){v.onIce=true;if(!v.v)v.y=iceHeight;continue}
   if(!v.onIce)continue
   delete v.onIce
   if(!chart.water(v.x,v.z)){v.y=chart.height(v.x,v.z);continue}
@@ -55,6 +56,7 @@ export function checkIce(world){
   for(const p of world.active.values())if(p.travel?.ride===v.id){
    p.travel=travelSeat(v)
    world.emit({type:'expedition',only:p.id,travel:p.travel,district:'',atYard:false})
+   world.emit({type:'transport',op:'back',only:p.id,id:v.id,why:'thaw',at:{x:v.x,y:v.y,z:v.z,yaw:v.yaw}})
   }
  }
  const day=dayOfYear(w),warning=ice&&(day>=129&&day<145?'The lake is freezing. Use the open shipping channels.':day>28&&day<48?'The ice is melting. Move to shore.':'')

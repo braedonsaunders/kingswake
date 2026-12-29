@@ -11,6 +11,7 @@ export {manages,townHere,stockOf,purse,carried,suppliesAt} from './stores.js'
 import {carriedWeight,gearWeight,racked} from './equipment.js'
 import {works,jettyEnd} from './works.js'
 import {specs} from './navy.js'
+import {trunks,trunkOf,trunkAccess,lidOf} from './trunks.js'
 
 export const crateSize=100
 export const cargoNames={...mealNames,...medicineNames,...findNames,...gearNames,wood:'timber',stone:'stone',ore:'iron',food:'rations',fish:'fish',furs:'furs',sugar:'maple sugar',grain:'grain',cloth:'cloth',tools:'tools',dressing:'linen dressing',stew:'stew',wedge:'splitting wedge',oil:'beacon oil',...Object.fromEntries(Object.entries(gunGoods).map(([k,v])=>[k,v.toLowerCase()])),...refinedNames}
@@ -74,8 +75,13 @@ export function nearby(w,p){
  const q=p.travel,v=w.province
  if(!(p.hp>0)||p.flight||p.soar)return []
  const here=lootNear(w,q)
- if(q?.swim||q?.row||q?.deck)return here
  const add=(at,name,goods,d,info={})=>here.push({at,name,goods,d,mayTake:true,room:()=>Infinity,...info})
+ // A trunk is a chest that goes about.
+ for(const b of Object.values(v.vehicles||{}))if(trunkAccess(v,p,b)){
+  const t=trunkOf(v,b)||{goods:{},lay:[]},{name,weight}=trunks[b.kind]
+  add('chest',name,t.goods,q.ride===b.id?0:Math.hypot(lidOf(b).x-q.x,lidOf(b).z-q.z),{id:b.id,vehicle:true,lay:t.lay,rack:t.rack,mine:b.owner===p.id,locked:t.locked!==false,weight,room:k=>fits(t,k,weight)})
+ }
+ if(q?.swim||q?.row||q?.deck)return here.sort((a,b)=>a.d-b.d)
  const {ship:s,goodsQuay:quay}=p
  if(s&&(!s.waiting||q?.aboard)&&!s.eta&&!p.mate){
   const own=q&&!quay&&s.port?.startsWith('own.')&&v.builds.find(b=>'own.'+b.id===s.port)

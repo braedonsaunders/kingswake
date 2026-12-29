@@ -29,7 +29,7 @@ const port=Number(process.env.PORT||4179),host=process.env.HOST||'127.0.0.1'
 const open=process.env.KINGSWAKE_PUBLIC==='1',origin=process.env.KINGSWAKE_ORIGIN||''
 const release=process.env.KINGSWAKE_RELEASE||'local'
 const dev=process.argv.includes('--dev')
-const types={'.ktx2':'image/ktx2','.json':'application/json','.bin':'application/octet-stream','.m':'application/octet-stream','.html':'text/html','.js':'text/javascript','.css':'text/css','.woff2':'font/woff2','.webp':'image/webp','.jpg':'image/jpeg','.mp4':'video/mp4','.webm':'video/webm','.mp3':'audio/mpeg','.png':'image/png','.wasm':'application/wasm','.glb':'model/gltf-binary','.svg':'image/svg+xml','.ico':'image/x-icon'}
+const types={'.ktx2':'image/ktx2','.json':'application/json','.bin':'application/octet-stream','.glb':'model/gltf-binary','.m':'application/octet-stream','.html':'text/html','.js':'text/javascript','.css':'text/css','.woff2':'font/woff2','.webp':'image/webp','.jpg':'image/jpeg','.mp4':'video/mp4','.webm':'video/webm','.mp3':'audio/mpeg','.png':'image/png','.wasm':'application/wasm','.glb':'model/gltf-binary','.svg':'image/svg+xml','.ico':'image/x-icon'}
 const httpServer=http.createServer((req,res)=>{
  // A new release waits until nobody is out on the water.
  if(req.url==='/health'){res.setHeader('Cache-Control','no-store');res.setHeader('X-Kingswake',release);res.setHeader('X-Kingswake-Playing',playing());return res.end('Kingswake')}
@@ -190,6 +190,7 @@ function readSave(file){
   if(saved.version!==goodsVersion||
      !Object.values(people).every(p=>coins(p)&&validGoods(p.goods)&&validGoods(p.held)&&validGoods(p.ship?.goods)&&(!p.own||validGoods(p.own.goods)))||
      !w.province?.builds?.every(b=>!chestSize(b)||validGoods(b.goods))||
+     !Object.values(w.province.trunks||{}).every(t=>validGoods(t.goods))||
      !w.province?.piles?.every(o=>validGoods(o.goods)&&[o.x,o.y,o.z].every(Number.isFinite))||
      !Object.values(w.province.hearths||{}).every(d=>coins(d.stock)&&validGoods(d.stock)))
    throw Error('Invalid goods')
