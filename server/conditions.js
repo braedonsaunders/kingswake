@@ -27,7 +27,9 @@ export function tickConditions(game,p,sec,clock){
  for(const k in p.ills||{}){
   const ill=ILLS[k];if(!ill){delete p.ills[k];continue}
   const n=p.ills[k],hurt=ill.hurt(n)*sec
-  if(p.hp>ill.floor)p.hp=two(max(ill.floor,p.hp-hurt))
+  const hp=p.hp
+  if(hp>ill.floor)p.hp=two(max(ill.floor,hp-hurt))
+  if(p.hp<hp)game.emit?.({type:'exchange',only:p.id,kind:k,n:two(hp-p.hp),fatal:p.hp<=0})
   const left=two(n-ill.fades*sec);if(left>0)p.ills[k]=left;else{delete p.ills[k];game.msg(ill.over,'page',p.id)}
  }
  if(p.heal){const n=min(p.heal.left,p.heal.rate*sec);p.hp=two(min(100,p.hp+n));p.heal.left=two(p.heal.left-n);if(!(p.heal.left>0)||p.hp>=100)delete p.heal}

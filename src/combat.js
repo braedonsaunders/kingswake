@@ -490,12 +490,11 @@ function combatHUD(game) {
         const x=cx+(R+22)*cos(bearing),y=cy+(R+22)*sin(bearing)
         ctx.save();ctx.translate(x,y);ctx.rotate(bearing);ctx.fillStyle=color
         ctx.beginPath();ctx.moveTo(-9,-13);ctx.lineTo(10,0);ctx.lineTo(-9,13);ctx.closePath();ctx.fill();ctx.restore()
-        if(move!=='arrow')text(off>2.3||off<-2.3?'BEHIND YOU':off>0?'ON YOUR RIGHT':'ON YOUR LEFT',cx,cy+min(cx,cy)*.36,color,17)
       }
       if(remaining>=deadline)return
       deadline=remaining
       const label=(attacks[move]?.label||tells[move]?.[4]||'').toUpperCase()
-      warning={label:move==='shot'||!melee(p.tool)?label+' · DODGE':p.stamina<costs.block?'STEP CLEAR':timed?(label?label+' · ':'')+'PARRY':label,color}
+      warning={side:Math.abs(off)<.8?'':Math.abs(off)>2.3?'BEHIND · ':off>0?'RIGHT · ':'LEFT · ',label:move==='shot'||!melee(p.tool)?label+' · DODGE':p.stamina<costs.block?'STEP CLEAR':timed?(label?label+' · ':'')+'PARRY':label,color}
     }
     if(incoming)warn(incoming.pos,incoming.remain,'arrow',69,1-clamp(incoming.remain,0,1))
     near.sort((a,b)=>distance(a,p)-distance(b,p))
@@ -505,7 +504,7 @@ function combatHUD(game) {
       coord.set(e.x,e.y+bodyHeight(e)*(raised?1.67:e.danger?e.size:1)+.21,e.z).project(camera)
       const active=e.target===p.id
       if(e.warn&&near.some(o=>o.target===p.id&&!o.warn))continue
-      if(active&&e.warn&&!warning)warning={label:e.kind==='wolf'?'WOLVES · KEEP THEM IN SIGHT':e.name.toUpperCase()+' · BACK AWAY',color:accent}
+      if(active&&e.warn&&!warning)warning={side:Math.abs(off)<.8?'':Math.abs(off)>2.3?'BEHIND · ':off>0?'RIGHT · ':'LEFT · ',label:e.kind==='wolf'?'WOLVES · KEEP THEM IN SIGHT':e.name.toUpperCase()+' · BACK AWAY',color:accent}
       const remain=e.wind-t,progress=clamp(1-remain/(e.duration||.8),0,1)
       const color=remain<=parryWindow?safe:e.move==='crush'?hazard:accent
       const aimed=active&&e.wind&&remain>-.04
@@ -537,7 +536,6 @@ function combatHUD(game) {
         if(d<9&&e.open>t)text('OPEN',x,y+22,safe,13)
       }
     }
-    if(warning)text(warning.label,cx,cy+88,warning.color,14)
     if(hit<.73){
       // Leave clear air around the floating hit result.
       for(const box of boxes)if(Math.abs(box.x-cx)<98&&Math.abs(box.y-cy+79)<37)box.conflict=true
@@ -658,6 +656,10 @@ function combatHUD(game) {
       if(label||kind==='hurt'&&n)text(label||'-'+n,
         cx+(boxes.some(b=>b.conflict)?108:0),cy-73-24*hit,color,label?19:17)
       ctx.globalAlpha=1
+    }
+    if(warning){
+      ctx.fillStyle='#140e09ed';ctx.fillRect(cx-128,cy+69,256,27)
+      text(warning.side+warning.label,cx,cy+88,warning.color,16)
     }
   }
   draw.tally=tally

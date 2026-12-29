@@ -1,6 +1,7 @@
 // What it costs to be hit, and what happens when it costs too much. The edges of
 // the sight redden, the heart can be heard, and a beaten man goes down on his
 // side, is carried off in the dark, and wakes where his crew put him.
+import {incoming} from '../shared/exchange.js'
 import {pad} from './pad.js'
 import {holdTool} from '../shared/kit.js'
 const {min,max,sin,PI,random}=Math
@@ -9,8 +10,7 @@ const waking=[
  ['They left you for dead','Your crew had other ideas. You wake at {port} with a sore head and all your gear.'],
  ['Down, but not finished','A fisherman found your boots sticking out of the ferns. The rest of you was attached.'],
  ['The lake keeps its own','Two of the crew carried you to {port}. They have agreed not to say who dropped you.'],
- ['Not today','Somebody at {port} knows how to stitch. Nothing was lost but the argument.'],
- ['A long way down','You remember the sky, and then the quay at {port}. Your purse is still on your belt.']
+ ['Not today','Somebody at {port} knows how to stitch. Nothing was lost but the argument.']
 ]
 // However many of them are left, it is enough.
 let turn=0
@@ -20,6 +20,21 @@ export function makeWounds(g){
  const red=document.createElement('div'),dark=document.createElement('div')
  red.id='wounds';dark.id='beaten';dark.setAttribute('role','status');dark.hidden=true
  document.body.append(red,dark)
+ const log=document.createElement('div'),rows=[]
+ log.id='exchange';document.querySelector('#hud').append(log)
+ function record(m){
+  const tick=m.type==='exchange'
+  if(!tick&&(!m.from||!['hurt','block','parry','crack'].includes(m.kind)))return
+  const watch=!m.blow&&!tick&&g.w.province?.justice?.guards?.find(e=>e.id===m.enemy)
+  const {who,weapon,side,blocked}=m.blow||(tick?{}:incoming({...m.at,yaw:g.walker?.yaw??g.p.yaw},
+   {...m.from,gun:watch?.gun,name:watch?.name||(m.enemy===-990?'Impact':'Watch')},m.move))
+  const prev=rows.at(-1),n=(m.n||0)+(tick&&prev?.kind===m.kind&&g.clock-prev.time<3?rows.pop().n:0)
+  const label=tick?m.kind:who+' · '+weapon+' · '+side
+  const result=(blocked?'blocked '+blocked:['parry','block'].includes(m.kind)?m.kind:'')+(n?' −'+(+n.toFixed(2)):'')
+  rows.push({kind:m.kind,n,time:g.clock,fatal:m.fatal,line:label+'   '+result})
+  if(rows.length>3)rows.shift()
+  log.textContent=rows.map(r=>r.line).join('\n')
+ }
  let lying=null,rise=0,stoop=0
  let t=-1,land=null,from=0,shown=-1,beat=0,last=0,felt
  function begin(m,done){
@@ -27,6 +42,13 @@ export function makeWounds(g){
   t=lying?.95:0;land=done;from=lying?.from||(random()<.5?-1:1);lying=null
   const [a,b]=m.boarders?['Thrown back',tossed(m.boarders.left)]:m.steam?['Put ashore','You wake on a mail sack at {port}, with a label tied to your button. It says NOT WANTED ON VOYAGE.'+(m.steam.back?' The Line has taken its '+m.steam.back+' crowns back.':'')]:waking[last=(last+1+(random()*3|0))%waking.length]
   dark.innerHTML='<div><h2>'+a+'</h2><p>'+b.replace('{port}',m.fell||'the landing')+'</p></div>'
+  const defeat=rows.at(-1)
+  if(defeat?.fatal||defeat&&m.boarders&&g.clock-defeat.time<1){
+   const recap=document.createElement('div')
+   recap.className='recap';recap.textContent=rows.map(r=>(r===defeat?'Final blow   ':'')+r.line).join('\n')
+   dark.firstChild.append(recap)
+  }
+  log.textContent='';rows.length=0
   dark.hidden=false;document.body.classList.add('down')
   g.feedback=undefined
  }
@@ -36,6 +58,9 @@ export function makeWounds(g){
  function fall(){lying={at:g.clock,from:random()<.5?-1:1};g.feedback=undefined;g.sound?.play?.('collapse',.8);pad.rumble(.9,.8,340)}
  function up(){if(!lying)return;rise=1;stoop=0;from=lying.from;lying=null;g.sound?.play?.('cloth',.7)}
  function tick(dt){
+  if(rows.length&&!lying&&g.clock-rows[0].time>8){
+   rows.shift();log.textContent=rows.map(r=>r.line).join('\n')
+  }
   if(t<0)return
   t+=dt
   if(t>1.65&&land){const go=land;land=null;go();if(g.p.tool!=='hands')holdTool(g.p,'hands')}
@@ -78,5 +103,5 @@ export function makeWounds(g){
   const k=playing?min(1,.72*(1-step(age,.03,.55))*min(1,.4+(hit?.n||8)/28)+low*(.24+.2*max(0,sin(PI*min(1,beat*2.6))))):0
   if(Math.abs(k-shown)>.004){red.style.opacity=k;shown=k}
  }
- return {begin,tick,pose,update,fall,up,get down(){return !!lying},get on(){return t>=0||!!lying||rise>0||stoop>.002},busy,skip(){if(t>2.4&&t<4.4)t=4.4}}
+ return {record,begin,tick,pose,update,fall,up,get down(){return !!lying},get on(){return t>=0||!!lying||rise>0||stoop>.002},busy,skip(){if(t>2.4&&t<4.4)t=4.4}}
 }

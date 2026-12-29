@@ -1,3 +1,4 @@
+import {incoming} from '../shared/exchange.js'
 import {ropeWalk} from '../shared/lakeside.js'
 import {DAY} from '../shared/skies.js'
 import {nightWatch,armCaptain,damageAgainst} from '../shared/heavy.js'
@@ -473,7 +474,7 @@ function defend(game,p,e,damage,move,from=e){
   const result=meet(p,state,now,move,dot(p,from,-p.yaw)),parry=result==='parry',block=result==='crack'
   const at=point(p,1.32)
   if(parry||result==='block'){
-    emit(game,result,{id:p.id,enemy:e.id,at,from:point(from),move,wood:timber(p,result)})
+    emit(game,result,{id:p.id,enemy:e.id,at,blow:incoming(p,e,move,damage),from:point(from),move,wood:timber(p,result)})
     if(parry&&move!=='arrow'){
       stun(e,now,1.22)
       e.open=e.stun
@@ -488,14 +489,14 @@ function defend(game,p,e,damage,move,from=e){
   const pierce=e.danger==='blade'?(move==='thrust'?.75:e.lastStand?.52:.31):
     e.danger==='axe'?(move==='crush'||e.lastStand?.42:.2):
     e.danger==='marksman'?(move==='shot'?.75:e.lastStand?.6:0):0
-  const n=Math.ceil((move==='shove'?6:damage)*(block?.4:1)*(1-protection*(1-pierce))*(guarded(p,'pain')?.85:1))
+  const raw=(move==='shove'?6:damage)*(1-protection*(1-pierce))*(guarded(p,'pain')?.85:1),n=Math.ceil(raw*(block?.4:1))
   const wound=reaction(p,from,at,n,move,now,move==='shot')
   interrupt(game,p,wound)
   p.hp-=n
   if(!block&&n>=15&&(e.beast?e.kind==='wolf'||e.kind==='bear':['knife','cut','pair','thrust'].includes(move)))afflict(game,p,'bleeding',1)
   // One bandit archer in five dips the heads in water hemlock.
   if(!block&&move==='arrow'&&e.kind==='archer'&&!e.sailor&&e.id%5===2)afflict(game,p,'poison',34)
-  emit(game,block?'crack':'hurt',{id:p.id,enemy:e.id,at,from:point(from),n,move,wound,fatal:p.hp<=0})
+  emit(game,block?'crack':'hurt',{id:p.id,enemy:e.id,at,blow:incoming(p,e,move,block?Math.ceil(raw)-n:0),from:point(from),n,move,wound,fatal:p.hp<=0})
   if(p.hp<=0&&!game.fallen(p))game.rescue(p)
 }
 
