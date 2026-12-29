@@ -73,13 +73,13 @@ const tone={
 }
 export function script(){
  const list=[],seen=new Set()
- function add(id,text,who,voice='',aloud=text,how=''){
+ function add(id,text,who,voice='',aloud=text,how='',shared=''){
   const key=lineKey(text,voice)
   if(seen.has(key))throw Error('Said twice: '+id)
   seen.add(key)
   const clips=parts(aloud,who).map(([name,line],i,all)=>{
    if(!cast[name])throw Error('No voice for '+name+' in '+id)
-   return {file:id.replaceAll('.','/')+(all.length>1?'-'+(i+1):''),who:name,text:line,direct:tone[id+(all.length>1?'.'+i:'')]||how}
+   return {file:shared||id.replaceAll('.','/')+(all.length>1?'-'+(i+1):''),who:name,text:line,direct:tone[id+(all.length>1?'.'+i:'')]||how}
   })
   list.push({id,key,clips})
  }

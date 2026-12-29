@@ -15,6 +15,7 @@ const rows={
  crown:['R0','L0','R2','R3'],bell:['R1','L1','L2'],pine:['R1','L2','R2'],tarn:['R1','R0','R2'],
  drift:['L1','R1','R2'],ash:['R1','L1','R2']
 }
+export const shopTowns=Object.keys(rows)
 export const shopRow=(port,row)=>rows[port.id]?.includes(row)
 const kinds=['gun','general','cloth','hardware'],{sin,cos,min,max,abs}=Math
 export const sign={gun:'Gunsmith',general:'General store',cloth:'Outfitter',hardware:'Hardware'}
