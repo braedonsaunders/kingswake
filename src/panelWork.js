@@ -88,17 +88,17 @@ function field(k,mat,cut,holes,{level=0,paint,inside=true}){
  }
  if(cut)return
  const d=2*t+.05
- k.box('wood',dark,0,.09,0,3,.18,d,'lrd');k.box('wood',dark,0,lift-.12,0,3,.16,d,'lru')
+ if(holes.some(o=>o.lo(0)===0)){for(const s of sides)k.box('wood',dark,s*1.125,.09,0,.75,.18,d,'lrd')}else k.box('wood',dark,0,.09,0,3,.18,d,'lrd');k.box('wood',dark,0,lift-.12,0,3,.16,d,'lru')
  if(!holes.length)for(const side of sides)for(const s of sides)k.beam('wood',oak,[s*1.36,.2,side*(t+.004)],[s*.28,lift-.22,side*(t+.004)],.035,.13,1,false)
 }
 // The frame that covers the raw edges of an opening.
 function casing(k,t,[x0,x1,y0,y1],color,{sill=true,w=.1,lintel=false}={}){
- const d=2*t+.05,h=y1-y0,m=(x0+x1)/2
+ const d=2*t+.06,h=y1-y0,m=(x0+x1)/2
  for(const [x,s] of [[x0,-1],[x1,1]])k.box('wood',color,x+s*(w/2-.012),(y0+y1)/2,0,w,h,d,'ud')
  if(lintel)k.box('stone',0xf2e6d0,m,y1+.12,0,x1-x0+2*w+.16,.26,d+.02)
  else{k.box('wood',color,m,y1+.06,0,x1-x0+2*w+.03,.13,d+.012);k.box('wood',color,m,y1+.142,0,x1-x0+2*w+.1,.035,d+.09)}
  if(sill){k.box(lintel?'stone':'wood',lintel?0xf2e6d0:color,m,y0-.035,.045,x1-x0+2*w+.08,.075,d+.13)}
- else k.box('wood',oak,m,.012,0,x1-x0,.024,d,'d')
+ else if(!y0)k.box('wood',oak,m,.012,0,x1-x0-.024,.024,d+.012,'d')
 }
 // One sheet of glass. Lit from behind at night, and clear to whoever stands inside.
 function pane(k,a,b,c,d,seed=0){
@@ -111,7 +111,7 @@ function pane(k,a,b,c,d,seed=0){
 function sashes(k,x0,x1,y0,y1,z,color,seed=0,bars=1){
  const w=x1-x0,h=y1-y0,x=(x0+x1)/2,y=(y0+y1)/2,s=.045
  for(const e of sides)k.box('wood',color,x+e*(w-s)/2,y,z,s,h,.05,'ud')
- for(const e of sides)k.box('wood',color,x,y+e*(h-s)/2,z,w,s+.015,.05,'lr')
+ for(const e of sides)k.box('wood',color,x,y+e*(h-s)/2,z,w-2*s,s+.015,.05,'lr')
  k.box('wood',color,x,y,z,w,.05,.062,'lr')
  for(let i=1;i<=bars;i++)k.box('wood',color,x0+w*i/(bars+1),y,z,.022,h,.034,'ud')
  for(let i=0;i<=bars;i++)for(const [a,b] of [[y0,y],[y,y1]])pane(k,[x0+w*i/(bars+1),a,z],[x0+w*(i+1)/(bars+1),a,z],[x0+w*(i+1)/(bars+1),b,z],[x0+w*i/(bars+1),b,z],seed+i*3+a)
@@ -132,7 +132,7 @@ function leaf(k,x,color,trim,seed){
  for(const [y,q] of [[.13,.22],[1.02,.16],[h-.045,.13]])k.box('wood',color,x,y,0,w-.22,q,.056,'lr')
  k.box('wood',color,x,.58,0,w-.22,.74,.024,'lrud',.88);k.box('wood',color,x,.58,0,.05,.74,.05,'ud')
  for(const y of [1.36,1.62,1.88])k.box('wood',color,x,y,0,w-.22,.026,.036,'lr')
- k.box('wood',color,x,1.6,0,.026,1,.036,'ud')
+ k.box('wood',color,x,1.6,0,.026,1,.041,'ud')
  for(const [i,a] of [x-w/2+.11,x].entries())for(const [j,y] of [1.1,1.36,1.62,1.88].entries())pane(k,[a,y,0],[a+w/2-.11,y,0],[a+w/2-.11,y+.26,0],[a,y+.26,0],seed+i+j*2)
 }
 const latch=(k,x,z)=>{const s=k.detail;for(const e of sides){s.box('metal',brass,x,1.03,z+e*.034,.05,.2,.008);s.lathe('metal',brass,x,1.05,z+e*.05,[[.012,-.012],[.028,0],[.026,.016],[0,.026]],7)}}
@@ -144,12 +144,12 @@ function hearth(k,{t,stack,breast,drop}){
  // Two cheeks, an arch of cut stone and the wall above it, up to the top.
  for(const s of sides)fieldstone(k,s*.8,.52,z-.29,.66,1.04,.58,'fd')
  const h=max(1.7,breast),narrow=breast>2.9?.84:1.02
- fieldstone(k,0,1.36,z-.27,2.26,.66,.54,'fd')
- for(let i=0;i<7;i++){const a=(i-3)*.21,x=sin(a)*.62,y=.44+cos(a)*.6;k.at(0,0,0).box('stone',i===3?0xf2e3c8:stones[i%5],x,y+.05,z-.59,.17,.26-.02*abs(i-3),.06,'f')}
+ fieldstone(k,0,1.36,z-.27,2.25,.66,.54,'fd')
+ for(let i=0;i<7;i++){const a=(i-3)*.21,x=sin(a)*.62,y=.44+cos(a)*.6;k.at(0,0,0).box('stone',i===3?0xf2e3c8:stones[i%5],x,y+.05,z-.59-.004*(i%2),.17,.26-.02*abs(i-3),.06,'f')}
  fieldstone(k,0,(h+1.69)/2,z-.23,2*narrow,h-1.69,.46,'fd')
  // Firebox, lined with soot.
  k.box('stone',ash,0,.5,z-.06,.98,1.02,.02,'',.45)
- for(const s of sides)k.face('stone',ash,s>0?[[.47,0,z-.58],[.47,0,z],[.47,1.04,z],[.47,1.04,z-.58]]:[[-.47,0,z],[-.47,0,z-.58],[-.47,1.04,z-.58],[-.47,1.04,z]],null,.6)
+ for(const s of sides)k.face('stone',ash,s>0?[[.466,0,z-.58],[.466,0,z],[.466,1.04,z],[.466,1.04,z-.58]]:[[-.466,0,z],[-.466,0,z-.58],[-.466,1.04,z-.58],[-.466,1.04,z]],null,.6)
  k.face('stone',ash,[[-.5,1.02,z],[-.5,1.02,z-.58],[.5,1.02,z-.58],[.5,1.02,z]].reverse(),null,.4)
  k.box('stone',0xc9bba3,0,.035,z-.55,2.3,.09,1.1,'d')
  // The mantel is one squared log on two corbels.
@@ -183,10 +183,10 @@ function oriel(k,t,paint,mat){
   const [a,b]=[plan[i],plan[i+1]],dx=b[0]-a[0],dz=b[1]-a[1],n=hypot(dx,dz),q=k.at(a[0],0,a[1],-atan2(dz,dx))
   // Facing out: x runs along this side, z away from the room.
   const skinOf=mat==='stone'?['stone',0xffffff]:mat==='lime'?['plaster',0xffffff]:['wood',mat==='log'?0x8f6037:body]
-  q.box(skinOf[0],skinOf[1],n/2,.17,-.03,n,1.02,.06,'lrd')
+  q.box(skinOf[0],skinOf[1],n/2,.17,-.03,n,1.02,.06,'lrdu')
   if(mat==='batten')for(let x=.12;x<n-.05;x+=.24)q.box('wood',body,x,.17,.01,.045,1.02,.022,'bd')
   for(const x of [0,n])q.box('wood',trim,x,1.36,-.03,.11,1.5,.11,'ud')
-  q.box('wood',trim,n/2,.7,-.01,n+.06,.07,.16);q.box('wood',trim,n/2,2.18,-.02,n+.06,.16,.12);q.box('wood',trim,n/2,2.28,.01,n+.14,.05,.2)
+  q.box('wood',trim,n/2,.7,-.01,n+.06,.07+.008*(i%2),.16);q.box('wood',trim,n/2,2.18,-.02,n+.06,.16+.008*(i%2),.12);q.box('wood',trim,n/2,2.28,.01,n+.14,.05+.008*(i%2),.2)
   if(i===1)for(const e of [0,1])sashes(q,.06+e*(n/2-.02),n/2-.02+e*(n/2-.04),.735,2.1,-.03,trim,i*7+e)
   else sashes(q,.06,n-.06,.735,2.1,-.03,trim,i*7)
   if(i===1)q.box('wood',trim,n/2,1.42,-.02,.07,1.36,.08,'ud')
@@ -212,9 +212,9 @@ function oriel(k,t,paint,mat){
  // The seat, with a cushion and a pair of pillows.
  const seat=[[-W,-t-.1],[W,-t-.1],[W,o],[w,o+D-.05],[-w,o+D-.05],[-W,o]]
  k.face('wood',honey,seat.map(([x,z])=>[x,.47,z]).reverse(),p=>[p[0],p[2]])
- k.box('wood',trim,0,.235,-t-.08,2*W,.47,.03,'fd')
+ k.box('wood',trim,0,.235,-t-.08,2*W,.47,.03,'fdu')
  for(const x of [-.8,0,.8])k.box('wood',trim,x,.23,-t-.1,.6,.3,.02,'fd',.93)
- k.box('plaster',cloth,0,.51,o+.28,1.5,.09,.86,'d')
+ k.box('plaster',cloth,0,.51,o+.297,1.5,.09,.86,'d')
  for(const s of sides)k.at(s*.62,.66,o+.5,s*.5).box('plaster',s>0?0xe8dcc2:cloth,0,0,0,.4,.3,.13)
  // The ceiling of the window and the wall on either side of the way in.
  k.face('wood',trim,seat.map(([x,z])=>[x,2.17,z]),p=>[p[0],p[2]],.95)
@@ -238,8 +238,8 @@ export function wall(k,part,{level=0,cut=0,paint,stack=0,breast=0,drop=.6}){
    const f=[[x0,y0,d/2],[x1,y1,d/2],[x1,y1,-d/2],[x0,y0,-d/2]];k.face('wood',trim,cut>0?f:f.reverse(),null,.85)
    const g=[[u0,v0,d/2],[u1,v1,d/2],[u1,v1,-d/2],[u0,v0,-d/2]];k.face('wood',trim,cut>0?g.reverse():g)
   }
-  k.box('wood',trim,q.x+cut*.03,q.y+q.r/2,0,.1,q.r+.14,d,'d');k.box('wood',trim,q.x-cut*q.r/2,q.y-.03,.03,q.r+.2,.08,d+.06)
-  for(const a of [PI/6,PI/3])k.beam('wood',trim,[q.x,q.y,0],[...at(a,q.r),0],.03,.026,1,false)
+  k.box('wood',trim,q.x+cut*.03,q.y+q.r/2,0,.1,q.r+.14,d,'d');k.box('wood',trim,q.x-cut*q.r/2,q.y-.03,.03,q.r+.2,.08,d+.074)
+  for(const a of [PI/6,PI/3])k.beam('wood',trim,[q.x,q.y,0],[...at(a,q.r),0],a<1?.03:.038,.026,1,false)
   for(let i=0;i<3;i++){const A=i*PI/6,B=(i+1)*PI/6,p=[[q.x,q.y,0]];for(let j=0;j<=3;j++)p.push([...at(A+(B-A)*j/3,q.r),0]);k.face('glass',0xffffff,cut>0?p.reverse():p,v=>[(9.5+(v[0]-q.x)*.5+i*2)/9,(4+(v[1]-q.y)*.4)/6])}
   return
  }
@@ -248,9 +248,9 @@ export function wall(k,part,{level=0,cut=0,paint,stack=0,breast=0,drop=.6}){
   const top=topOf(cut),sill=.34,on=cut&&cut*(3*(sill+.13)/lift-1.5),hole={xs:cut?[on,cut*1.5].sort((a,b)=>a-b):[-1.5,1.5],lo:()=>sill,hi:()=>lift}
   field(k,mat,cut,[hole],o)
   const w=.72,d=2*t+.04,at=[-1.44,-.72,0,.72,1.44],head=x=>max(0,top(x)-(cut?.1:.12)),rows=[sill,2.02,lift]
-  k.box(lintel?'stone':'wood',lintel?0xf2e6d0:trim,cut?(on+cut*1.5)/2:0,sill-.03,.03,cut?abs(cut*1.5-on):3,.08,d+.1,cut?'':'lr')
+  k.box(lintel?'stone':'wood',lintel?0xf2e6d0:trim,cut?(on+cut*1.5)/2:0,sill-.03,.03,cut?abs(cut*1.5-on)+.014:3,.08,d+.1,cut?'':'lr')
   for(const [i,x] of at.entries()){const h=head(x*(cut?.985:1));if(h>sill+.04){const m=i===2?.11:i%4?.075:.12;k.box('wood',trim,x,(sill+h)/2,0,m,h-sill+(cut?.05:0),i%4?.13:.17,'ud')}}
-  if(cut){const a=on,b=cut*1.5;k.beam('wood',trim,[a,top(a)-.05,0],[b,top(b)-.05,0],.17,.13,1,false)}
+  if(cut){const a=on,b=cut*1.5;k.beam('wood',trim,[a,top(a)-.05,0],[b,top(b)-.05,0],.18,.13,1,false)}
   else k.box('wood',trim,0,lift-.07,0,3,.14,.19,'lr')
   for(let i=0;i<4;i++)for(let j=0;j<2;j++){
    // Every light is cut off where the rafters are.
@@ -268,7 +268,7 @@ export function wall(k,part,{level=0,cut=0,paint,stack=0,breast=0,drop=.6}){
  if(kind==='window'){
   // Open to the air, with a pair of shutters folded back.
   field(k,mat,0,[rect(-.72,.72,.9,2.12)],o);casing(k,t,[-.72,.72,.9,2.12],mat==='timber'||mat==='lime'?dark:trim,{lintel})
-  for(const x of [-.24,.24])k.box('wood',dark,x,1.51,0,.045,1.22,.06,'ud');k.box('wood',dark,0,1.62,0,1.44,.045,.06,'lr')
+  for(const x of [-.24,.24])k.box('wood',dark,x,1.51,0,.045,1.22,.06,'ud');k.box('wood',dark,0,1.62,0,1.44,.045,.068,'lr')
   for(const s of sides)shutter(k,s*1.11,.88,2.14,t+.032,.52,shut)
   return
  }
@@ -418,7 +418,7 @@ export function surface(k,kind){
 export function storey(k,part,paint){
  const flight=part.kind==='stairs',[,trim]=paint,y=lift
  // Beams on the lines between bays, joists across, boards over them.
- for(const s of sides){k.box('wood',oak,0,y-.2,s*1.5,3,.2,.22,'lru');k.box('wood',oak,s*1.5,y-.2,0,.22,.2,3,'fbu')}
+ for(const s of sides){k.box('wood',oak,0,y-.2,s*1.5,3,.2,.22,'lru');k.box('wood',oak,s*1.5,y-.2,0,.22,.2,2.78,'fbu')}
  for(let i=0;i<5;i++){const x=-1.2+i*.6;if(flight&&x<0)k.box('wood',oak,x,y-.15,1.12,.08,.12,.62,'fbu');else k.box('wood',oak,x,y-.15,0,.08,.12,2.86,'fbu')}
  for(let i=0;i<15;i++){
   const z=-1.4+i*.2,x0=flight&&i<11?-.08:-1.5,m=(x0+1.5)/2
@@ -430,7 +430,7 @@ export function storey(k,part,paint){
   const h=.25*(i+1),z=-1.14+.2*i
   k.box('wood',pine[(i+2)%5],-.76,h-.03,z,1.3,.06,.24,'');k.box('wood',trim,-.76,h-.155,z-.085,1.24,.19,.024,'ud')
  }
- for(const x of [-1.38,-.14])k.beam('wood',oak,[x,.04,-1.2],[x,2.5,.82],.06,.26)
+ for(const x of [-1.38,-.14])k.beam('wood',oak,[x,.04,-1.2],[x,2.5,.82],.068,.26)
  for(let i=0;i<10;i++)k.box('wood',trim,-.1,.25*i+.7,-1.14+.2*i,.036,.92,.036,'ud')
  k.beam('wood',honey,[-.1,1.1,-1.2],[-.1,3.5,.78],.075,.075)
  k.box('wood',honey,-.08,y+.88,-.35,.08,.07,2.3,'');for(let i=0;i<11;i++)k.box('wood',trim,-.08,y+.42,-1.4+i*.2,.034,.86,.034,'ud')
@@ -438,7 +438,7 @@ export function storey(k,part,paint){
 }
 export function trimming(k,paint){
  // A fascia right round the edge of the deck.
- for(let r=0;r<4;r++){const q=k.at(0,0,0,r*PI/2);q.box('wood',paint[1],0,-.13,1.47,3,.2,.05,'lru');q.box('wood',paint[2],0,-.24,1.465,3,.03,.06,'lr')}
+ for(let r=0;r<4;r++){const q=k.at(0,0,0,r*PI/2);q.box('wood',paint[1],0,-.13,1.47,r%2?2.89:2.99,.2,.05,'lru');q.box('wood',paint[2],0,-.24,1.465,r%2?2.856:3.004,.03,.074,'lr')}
 }
 
 // ---- Roofs -----------------------------------------------------------------
@@ -531,7 +531,7 @@ function gablet(k,mat,seed,paint,{F,peak,low,half}){
  const put=(a,b,c,d)=>{f.slice('wood',body,[a,b,c,c,d(a),d(b)],0,false,{grain:true});f.slice('wood',pine[1],[a,b,c,c,d(a),d(b)],-.06,true,{grain:true})}
  put(-w,-.42,y0-.1,top);put(.42,w,y0-.1,top);put(-.42,.42,y0-.1,()=>sill)
  f.face('wood',body,[[-.42,1.88,0],[.42,1.88,0],[.42,top(.42),0],[0,peak,0],[-.42,top(.42),0]],p=>[p[1],p[0]]);f.face('wood',pine[1],[[.42,1.88,-.06],[-.42,1.88,-.06],[-.42,top(.42),-.06],[0,peak,-.06],[.42,top(.42),-.06]],p=>[p[1],p[0]])
- f.box('wood',trim,0,sill-.02,.03,1,.06,.16);f.box('wood',trim,0,1.92,0,1,.1,.1);for(const s of sides){f.box('wood',trim,s*.45,(sill+1.9)/2,0,.09,1.9-sill,.1,'ud');f.box('wood',trim,s*(w-.03),(y0+low)/2-.02,-.02,.1,low-y0+.1,.1,'ud')}
+ f.box('wood',trim,0,sill-.02,.03,1,.06,.174);f.box('wood',trim,0,1.92,0,1,.1,.114);for(const s of sides){f.box('wood',trim,s*.45,(sill+1.9)/2,0,.09,1.9-sill,.1,'ud');f.box('wood',trim,s*(w-.03),(y0+low)/2-.02,-.02,.1,low-y0+.1,.1,'ud')}
  sashes(f,-.41,.41,sill,1.88,-.01,trim,seed+3)
  for(const s of sides){
   // Cheek: from the front back to where the eaves run into the slope.
@@ -551,7 +551,7 @@ function gablet(k,mat,seed,paint,{F,peak,low,half}){
  }
  for(const s of sides){
   const e=low-(peak-low)*.17/w,p=[[s*wide,e,fr],[0,peak,fr],[0,peak,1.5-3*peak/lift-.14],[s*wide,e,1.5-3*e/lift-.14]];k.face('wood',0xd9c7a4,s>0?p:p.reverse(),q=>[q[2],q[0]],.9)
-  k.beam('wood',trim,[s*(wide+.02),low-.06,fr+.01],[0,peak+.02,fr+.01],.035,.15,1)
+  k.beam('wood',trim,[s*(wide+.02),low-.06,fr+.01],[0,peak+.02,fr+.01],s>0?.043:.035,.15,1)
  }
  k.lathe('wood',trim,0,peak-.12,fr+.01,[[0,0],[.045,.04],[.03,.12],[.03,.3],[.05,.34],[.02,.4],[.035,.5],[0,.6]],7)
 }
@@ -616,7 +616,7 @@ export function lantern(k,x,y,z){
 // Roofs of one bay: a small gable, a pyramid, a lean-to and the spire of a tower.
 export function cap(k,part,{o=0,seed=0,paint}){
  const {kind,mat}=part,[body,trim]=paint,base=.12
- k.box('wood',trim,0,.03,1.44,3,.17,.1);k.box('wood',trim,0,.03,-1.44,3,.17,.1);k.box('wood',trim,1.44,.03,0,.1,.17,2.8);k.box('wood',trim,-1.44,.03,0,.1,.17,2.8)
+ k.box('wood',trim,0,.03,1.44,2.988,.17,.094);k.box('wood',trim,0,.03,-1.44,2.988,.17,.094);k.box('wood',trim,1.44,.03,0,.094,.17,2.786);k.box('wood',trim,-1.44,.03,0,.094,.17,2.786)
  if(kind==='hip'||kind==='spire'){
   // A bell-cast foot, and then up.
   const tall=kind==='spire'?4.6:1.64,rows=kind==='spire'?18:9,out=o===15?.22:0
@@ -625,14 +625,14 @@ export function cap(k,part,{o=0,seed=0,paint}){
    const q=k.at(0,0,0,r*PI/2)
    for(let i=0;i<rows;i++){const a=i/rows,b=(i+1)/rows;shakes(q,mat,i,[R(a),H(a),-R(a),R(a)],[R(b),H(b),-R(b),R(b)],seed+r)
     soffit(q,-R(a),R(a),R(a),-R(b),R(b),R(b),v=>v===R(a)?H(a)-.05:H(b)-.05,pine[i%5],.8)}
-   q.box('wood',trim,0,H(0)-.03,R(0)-.01,2*R(0),.09,.03)
-   for(let i=0;i<4;i++){const a=i/4,b=(i+1)/4;q.beam(mat==='slate'?'slate':'roof',tiles[mat][2],[R(a),H(a)+.035,R(a)],[R(b),H(b)+.035,R(b)],.13,.03,1,false)}
+   q.box('wood',trim,0,H(0)-.03,R(0)-.01,2*R(0)-.052,.09,.026)
+   for(let i=0;i<4;i++){const a=i/4,b=(i+1)/4;q.beam(mat==='slate'?'slate':'roof',tiles[mat][2],[R(a),H(a)+.035,R(a)],[R(b),H(b)+.035,R(b)], .13+.008*(i%2)+.004*(r>>1),.03,1,false)}
   }
   const top=H(1)
   k.lathe('metal',brass,0,top-.12,0,[[.14,0],[.1,.1],[.04,.18],[.04,.34],[.1,.44],[.1,.52],[.035,.62],[.022,1.5],[0,1.62]],10)
   if(kind==='spire'){
    // A loon over four iron points.
-   for(let i=0;i<4;i++)k.at(0,top+.82,0,i*PI/2).beam('metal',iron,[0,0,0],[0,0,.36],.02,.02)
+   for(let i=0;i<4;i++)k.at(0,top+.82,0,i*PI/2).beam('metal',iron,[0,0,0],[0,0,.36],.02,i%2?.026:.02)
    const p=[[-.34,0],[-.1,-.07],[.18,-.05],[.3,.08],[.36,.2],[.5,.2],[.37,.27],[.28,.24],[.2,.1],[-.05,.09],[-.3,.08]].map(([a,b])=>[a,top+1.28+b])
    for(const s of sides){const tri=(...i)=>k.face('metal',brass,(s>0?i:i.reverse()).map(j=>[...p[j],s*.01]));tri(0,1,9,10);tri(1,2,8,9);tri(2,3,7,8);tri(3,4,6,7);tri(4,5,6)}
   }
@@ -648,10 +648,10 @@ export function cap(k,part,{o=0,seed=0,paint}){
   // The ends, boarded up to the slope. A lean-to has them on its flanks.
   const q=shed?k.at(0,0,0,PI/2):k
   for(const [a,b] of shed?[[-1.5,1.5]]:[[-1.5,0],[0,1.5]]){const f=x=>shed?h(-x*-1):h(x);for(const p of split([a,b,.05,.05,f(a),f(b)],shed?15:8)){const i=round((p[0]+1.5)*5);q.slice('wood',body,p,s*1.44,s<0,{grain:true,v:i*.3,k:.92+.1*dice(i)});q.slice('wood',pine[i%5],p,s*1.4,s>0,{grain:true,v:i*.3})}}
-  for(const [a,b] of shed?[[-1.5,1.5]]:[[-1.5,0],[1.5,0]])q.beam('wood',trim,[a,h(a)+.02,s*1.47],[b,h(b)+.02,s*1.47],.05,.16,1,false)
+  for(const [a,b] of shed?[[-1.5,1.5]]:[[-1.5,0],[1.5,0]])q.beam('wood',trim,[a,h(a)+.02,s*1.47],[b,h(b)+.02,s*1.47],a<0?.05:.06,.16,1,false)
  }
- if(shed){k.box('wood',body,0,base+rise/2-.03,-1.44,3,rise,.06,'');k.box('wood',trim,0,base+rise+.02,-1.44,3,.08,.16)}
- else k.at(0,0,0,PI/2).box('roof',tiles[mat][2],0,base+rise+.03,0,3,.06,.16,'d')
+ if(shed){k.box('wood',body,0,base+rise/2-.03,-1.44,2.986,rise,.064,'');k.box('wood',trim,0,base+rise+.02,-1.44,3,.08,.17)}
+ else k.at(0,0,0,PI/2).box('roof',tiles[mat][2],0,base+rise+.03,0,3.014,.06,.16,'d')
 }
 
 // ---- The book itself -------------------------------------------------------
