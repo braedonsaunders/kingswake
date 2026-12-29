@@ -128,7 +128,7 @@ const save=()=>localStorage.kwOptions=JSON.stringify(settings)
 const wings=()=>document.body.classList.toggle('flying',!!settings.flying)
 wings()
 const grounded=()=>{if(settings.flying||g.p?.god)return false;note('Flying is off. Turn it on under Settings.');return true}
-const send=(type,extra={})=>{if(ws?.readyState===1)ws.send(JSON.stringify({type,...extra,...extra.op==='move'&&['expedition','skiff','transport'].includes(type)?{placed:g.placed}:{}}))}
+const send=(type,extra={})=>{if(g.waking&&type!=='still'&&type!=='awake')return;if(ws?.readyState===1)ws.send(JSON.stringify({type,...extra,...extra.op==='move'&&['expedition','skiff','transport'].includes(type)?{placed:g.placed}:{}}))}
 const shelf=Object.keys(goods)
 const stock=(cost,s={},check=false,named='')=>`<div class="stock ${named}">${Object.entries(cost).filter(([k])=>shelf.includes(k)).sort(([a],[b])=>shelf.indexOf(a)-shelf.indexOf(b)).map(([k,n])=>`<span title="${goods[k]}" class="${check&&s[k]<n?'short':''}">${icon(k)}${n}</span>`).join('')}</div>`
 const btn=(name,action,cls='secondary')=>`<button class="${cls}" data-do="${action}">${typeof name==='string'?name.replace(/\s+·\s+[A-Z]$/,'<span class="hk">$&</span>'):name}</button>`
@@ -698,6 +698,7 @@ function plan(){
 }
 let oiled=-1e9
 function select(k){
+ if(g.waking)return
  if(g.skiffs?.mine())return k==='hands'?0:note('Both your hands are on the oars')
  if(!k||k==='hands')return stow(false)
  if(g.p.farm?.carry&&!g.fight)return note('Your arms are full')
@@ -749,6 +750,7 @@ function cutlass(power,reply){
  sound.play(power?'swing-heavy':'swing')
 }
 function attack(fill=false,special=false,load=false){
+ if(g.waking)return
  if(g.p.stagger>g.w.time)return
  if(g.steam?.steering())return g.steam.whistle()
  if(g.quick.active)return
@@ -1204,15 +1206,27 @@ function hud(){
   write('plan-msg',(s.error?'<b class="warn">'+s.error+'</b>':(pad.on?cap('A'):'<kbd>Click</kbd>')+' '+(s.kind==='camp'&&!g.hearths?.length?'Light the fire':'Place '+plans[s.kind].name.toLowerCase())+(s.kind==='harbour'&&s.site?.span?' · Berth up to '+s.site.span+' m':'')+(s.clears?' &nbsp; · &nbsp; Clears '+s.clears:''))+(pad.on?'':' &nbsp; · &nbsp; WASD pan &nbsp; · &nbsp; Q E orbit &nbsp; · &nbsp; Scroll zoom &nbsp; · &nbsp; B exit'))
  }
 }
+function releaseFight(){
+ keys.clear();pad.clear();g.quick.cancel();g.scope.set(false)
+ g.aim=mouseDown=guard=laying=g.dodgeKey=g.p.guard=false
+ g.swing=nextHit=0;g.cut=g.lunge=g.bite=g.gun.load=null
+ holdTool(g.p,'hands')
+}
+// Consume the press here, before the belt, dialogue and mouse handlers.
+// Key repeat and the controller's stale buttons still require a release.
+for(const name of ['keydown','keyup','pointerdown','mousedown','click','wheel'])window.addEventListener(name,e=>{
+ if(!g.waking)return
+ e.stopImmediatePropagation();if(e.cancelable)e.preventDefault()
+},{capture:true,passive:false})
 function tick(dt){
  if(g.navPaused){if(g.mode==='workshop')g.workshop.update(dt);return}
  g.clock+=dt
  if(g.opening.active||g.tender?.active)return
  if(g.night.on){g.aim=guard=mouseDown=g.dodgeKey=false;g.swing=0;if(g.walker)ocean.walk(still,dt);return}
  if(g.workshop.update(dt))return
- g.cook.tick(guard||pads.out.guard)
  g.wounds.tick(dt)
- if(g.wounds.busy()){g.aim=guard=mouseDown=g.dodgeKey=false;g.p.guard=false;g.swing=0;return}
+ if(g.waking||g.wounds.busy()){g.aim=guard=mouseDown=g.dodgeKey=false;g.p.guard=false;g.swing=0;return}
+ g.cook.tick(guard||pads.out.guard)
  if(detained()){
   holdTool(g.p,'hands');g.aim=guard=mouseDown=g.dodgeKey=false
   g.swing=0
@@ -1315,6 +1329,10 @@ function frame(ms){
   else if(!g.cards.shown&&(g.mode!=='dialog'||g.parley.busy||ms-lastWorld>85)){safe('world',()=>paintWorld(dt));lastWorld=ms}
   removeAimed();layOn(g,laying||pad.down(7),plan)
   if(veiled)unveil(ms)
+  if(g.waking&&!curtain&&!g.wounds.busy()&&(g.mode==='play'||g.mode==='nav')){
+   if(g.woke){releaseFight();send('awake',{waking:g.waking});g.waking=0}
+   else g.woke=true
+  }
   if(g.survey?.due&&g.mode==='survey'&&!--g.survey.due)safe('plan',plan)
   if(g.mode==='dialog'&&menuPage==='pack')safe('pack',()=>g.inventory.render(g.clock))
   if(ms-lastHUD>48){safe('hud',hud);lastHUD=ms}
@@ -1383,7 +1401,7 @@ async function start(){
   }
   if(m.type==='welcome'&&view)return welcomeBack(m)
   if(m.type==='welcome'){
-   g.placed=0
+   g.placed=g.waking=0
    // This is going to take a while, and a busy page does not answer. Say so.
    g.reading=g.waiting=true;send('still',{value:true,loading:true});g.release=m.release
    newcomer=m.fresh===true
@@ -1412,7 +1430,10 @@ async function start(){
   if(m.type==='mending'){g.mending=true;note('The game is about to update. It pauses for a few seconds, and your progress is saved.')}
   if(m.type==='expedition'){
    // Whoever is carried back to town wakes up with empty hands.
-   if(m.fell){holdTool(g.p,'hands');g.aim=mouseDown=guard=false;g.swing=0}
+   if(m.fell||m.boarders?.op==='thrown'){
+    g.waking=m.waking||m.placed||1;g.woke=false;releaseFight()
+    if(g.walker&&g.mode!=='play'){g.navPaused=false;g.talking=null;mode('play')}
+   }
    if(m.soared)soar.leave();if(m.ferried)g.ferry.arrived(m)
    // Off a steamer and back to one's own helm, without a yard in between.
    if(m.sailed){Object.assign(g.p,{travel:null,district:'',atYard:false,ship:m.sailed});ocean?.open(false)}

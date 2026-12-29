@@ -85,6 +85,7 @@ export function initMarches(world){
 export function carry(world,p){
  if(!p)return
  const {atlas}=world,q=p.travel
+ p.ills={};delete p.heal
  if(!q){p.hp=75;p.food=70;return}
  if(q.deck)return q.deck.hull?thrownBack(world,p):putOff(world,p)
  const bed=ownBed(world,q);if(bed)return comeRound(world,p,bed)

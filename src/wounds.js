@@ -31,7 +31,7 @@ export function makeWounds(g){
   g.feedback=undefined
  }
  // Seconds in which nothing can be done about it.
- const busy=()=>t>=0&&t<5.1||!!lying
+ const busy=()=>t>=0||!!lying
  // Down, but not gone: sat in the dirt, watching for somebody.
  function fall(){lying={at:g.clock,from:random()<.5?-1:1};g.feedback=undefined;g.sound?.play?.('collapse',.8);pad.rumble(.9,.8,340)}
  function up(){if(!lying)return;rise=1;stoop=0;from=lying.from;lying=null;g.sound?.play?.('cloth',.7)}

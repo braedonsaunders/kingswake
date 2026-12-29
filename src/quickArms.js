@@ -81,7 +81,7 @@ export function makeQuickArms(g,{send,select,pose,note}){
  addEventListener('mousedown',e=>{if(device){e.stopImmediatePropagation();if(e.button===2)end()}},true)
  addEventListener('blur',()=>end())
  return {
-  cycle,open,
+  cycle,open,cancel:()=>end(),
   get active(){return !!device},
   down(e){
    if(device){if(e.code==='Escape')end();return true}

@@ -72,7 +72,7 @@ export function makePad(g,h){
   if(R.d)h.turn(R.x*dt*2.8*speed,-R.y*dt*1.9*speed)
   if(pad.hit('run'))running=!running
   if(L.d<.2)running=false
-  Object.assign(out,{fwd:-L.y,right:L.x,run:running,jump:pad.down('jump'),guard:!glass&&(isGun(tool)?pad.holding('guard'):(armed||spade)&&pad.down('guard')),dive:swim&&(pad.down('dodge')||pad.down('attack'))})
+  Object.assign(out,{fwd:-L.y,right:L.x,run:running,jump:pad.down('jump'),guard:!glass&&(isGun(tool)?pad.down('guard'):(armed||spade)&&pad.down('guard')),dive:swim&&(pad.down('dodge')||pad.down('attack'))})
   out.attack=!swim&&(tool==='bow'||isGun(tool)||isThrown(tool)?pad.hit('attack'):pad.down('attack'))
   if(pad.hit('book')){g.scope.set(false);return h.press('KeyI')}
   if(g.walker?.ride){
@@ -230,6 +230,7 @@ export function makePad(g,h){
  function update(dt){
   pad.poll()
   Object.assign(out,{fwd:0,right:0,run:false,jump:false,attack:false,guard:false,dive:false})
+  if(g.waking){pad.clear();return}
   if(g.tender?.active){
    if(pad.live&&pad.pressed){pad.clear();g.tender.skip()}
    return
@@ -243,7 +244,7 @@ export function makePad(g,h){
   if(g.quick.tick())return
   if(!pad.on){
    // A belt key changes the prompts, but the trigger is still held.
-   if(g.mode==='play'&&isGun(g.p?.tool)&&!g.scope.on&&!g.walker?.ride)out.guard=pad.holding('guard')
+   if(g.mode==='play'&&isGun(g.p?.tool)&&!g.scope.on&&!g.walker?.ride)out.guard=pad.down('guard')
    if(g.mode==='survey')g.survey.menu=false
    return
   }

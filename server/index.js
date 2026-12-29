@@ -177,7 +177,10 @@ function load(){
   for(const c of clients)if(!m.only||m.only===c.p.id){
    // Somebody has been put somewhere. What their page says about where they
    // are does not count until it has heard so.
-   if(m.only&&(m.type==='expedition'&&m.travel||m.type==='transport'&&m.op==='back')){c.placed++;c.placedAt=Date.now();send(c,{...m,placed:c.placed})}
+   if(m.only&&m.type==='expedition'&&(m.fell||m.boarders?.op==='thrown')){
+    c.waking=++c.placed;c.placedAt=Date.now();send(c,{...m,placed:c.placed,waking:c.waking})
+   }
+   else if(m.only&&(m.type==='expedition'&&m.travel||m.type==='transport'&&m.op==='back')){c.placed++;c.placedAt=Date.now();send(c,{...m,placed:c.placed})}
    else send(c,str)
   }
  }
@@ -204,6 +207,11 @@ ws.on('connection',c=>{
   let a
   try{a=JSON.parse(data)}catch{return}
   if(c.readyState!==1||!a||typeof a.type!=='string')return
+  // A packet already in flight when the player died belongs to the old fight.
+  if(c.waking&&a.type!=='still'){
+   if(a.type==='awake'&&a.waking===c.waking)c.waking=0
+   return
+  }
   if(a.type==='still')c.loading=a.loading===true
   // The same thing over and over is a page left open, not somebody playing.
   else{const text=String(data);if(c.said[a.type]!==text){if(Object.keys(c.said).length>40)c.said={};c.said[a.type]=text;c.stirred=c.heard}}
