@@ -152,6 +152,11 @@ function* yard(kit){
   wheel.tube('plain',0xe7af51,[[0,0,-.09],[0,0,.09]],.42,16)
   for(const f of sides)wheel.box('plain',iron,.24*f,.18,-.12,.035,.41,.045)
  }
+ if(s.land.id==='the-yellow-flag'||s.land.id==='the-black-bag'){
+  m.put('bell',1.27,1.76,Z+.22,0,.84)
+  m.box('oak',oak,1.22,2,Z+.17,.06,1.91,.08)
+  m.box('canvas',0xe8b340,1.81,3.11,Z+.19,1.19,.71,.04)
+ }
  if(s.land.id==='five-oclock-house'){
   wheelOff(m,0,2.9,Z+.14,.59,{tone:0xeadcb1,spokes:12})
   m.beam('plain',iron,[0,3.5,Z+.28],[.18,3.23,Z+.28],.07)
@@ -169,7 +174,11 @@ function* yard(kit){
  work(b,s)
  yield
  const n=b.at(5.3,0,-3.6)
- if(k==='dairy'){
+ if(s.land.id==='twelve-axes'){
+  frame(n,0,0,5.61,2.12,oak)
+  n.box('oak',grey[1],0,1,0,5.62,.19,.15)
+  each(11,i=>n.put('axe',(i-5)*.45,1.06,.13,0,.87,null,0,.31))
+ }else if(k==='dairy'){
   for(const f of sides){
    table(n,1.43*f,0,2.46)
    each(3,i=>n.round('plain',0xd59c44,1.44*f+.72*(i-1),.85,0,.33,.25,.33,14))
@@ -235,9 +244,10 @@ function* yard(kit){
  return living(kit)
 }
 function wagon(b,s){
+ const id=s.land.id,broken=id==='the-red-wheel'||id==='the-limping-coach',bare=id==='the-stage-left-early'
  for(const f of sides){
   b.box('oak',grey[0],f*1.06,.54,0,.16,.16,1.7)
-  for(const q of sides)if(f!==1||q!==1)wheelOff(b,f*1.06,0,q*.84,.62,{tone:s.dye})
+  for(const q of sides)if(!bare&&(!broken||f!==1||q!==1))wheelOff(b,f*1.06,0,q*.84,.62,{tone:s.dye})
   b.box('oak',oak,0,.65,f*.56,3.22,.13,.12)
   each(3,i=>b.box('oak',grey[(i+s.seed)%4],0,.84+i*.19,f*.64,3.22,.174,.09))
   for(const q of sides)b.box('oak',s.dye,f*1.33,.69,q*.7,.13,.86,.1)
@@ -245,7 +255,23 @@ function wagon(b,s){
  each(6,i=>b.box('oak',peeled[i%4],0,.76,(i-2.5)*.21,3.24,.08,.202))
  b.put('sack',.65,.85,0,0,1)
  b.put('crate',-.64,.85,0,.2,1)
- wheelOff(b,1.51,0,1.26,.58,{lie:1.56,tone:0xae3c2a})
+ if(broken)wheelOff(b,1.51,0,1.26,.58,{lie:1.56,tone:0xae3c2a})
+ if(id==='camp-on-wheels'||id==='freight-only'){
+  for(const f of sides){
+   frame(b.at(1.38*f,0,0,Math.PI/2),0,0,1.21,2.13,oak)
+   b.beam('canvas',0xe8dbb9,[0,2.04,.82*f],[0,2.56,0],3.41,.065)
+  }
+  b.round('plain',iron,.86,1.44,-.22,.11,1.72,.11,9)
+  b.round('plain',iron,.86,3.16,-.22,.17,.09,.17,8)
+ }else if(id==='the-last-passenger'){
+  b.box('canvas',s.dye,-.64,1.5,0,.48,.61,.39)
+  b.round('canvas',0xdcb27b,-.64,2.12,0,.21,.36,.21,9)
+  b.put('hat_straw',-.64,2.44,0,.2,1.21)
+ }else if(id==='the-tinkers-cart'){
+  frame(b,0,0,2.72,2.23,oak)
+  each(9,i=>b.put('mug',(i-4)*.29,1.94,.07,.15,1))
+ }else if(id==='check-the-brake')boulder(b,-.41,.13,.84,.57,.44,.48,{seed:s.seed})
+ else if(id==='the-broken-yoke')b.beam('oak',oak,[1.33,.71,0],[2.12,2.11,0],.12)
 }
 function antler(b){
  const points=[[-.17,.35,0],[.22,.65,.03],[.66,.67,.06],[1.08,.85,0],[1.32,1.27,.06]]
@@ -335,7 +361,16 @@ function sled(b,s){
 
 function roadside(kit){
  const {b,ground,site:s}=kit,{seed,dye,land:t}=s,k=t.kind
- if(k==='frame'){
+ if(k==='hide'){
+  for(const f of sides){
+   b.box('oak',grey[1],f*1.31,0,0,.12,2.16,1.62)
+   b.box('oak',grey[3],0,f>0?0:1.71,-.78,2.68,f>0?1.35:.46,.12)
+   b.box('oak',grey[2],f*.9,0,.78,.83,1.34,.12)
+  }
+  lean(b,[-1.61,2.43,-1.1],[1.61,2.09,1.1],{seed})
+  bench(b,0,0,.15,Math.PI,1.85)
+  b.put('mug',.91,1.34,.78,.1,.73)
+ }else if(k==='frame'){
   frame(b,0,0,3.74,2.58,dye)
   each(7,i=>b.box('oak',grey[i%4],(i-3)*.61,0,0,.09,2.46,.13))
   each(3,i=>b.box('oak',oak,0,i*.92+.42,0,3.67,.1,.1))

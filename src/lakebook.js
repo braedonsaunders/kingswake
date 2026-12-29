@@ -94,9 +94,9 @@ export function makeLakebook(g,{modal,resume,note,chart}){
    return [...groups].map(([k,a])=>`<h3>${k} · ${a.filter(q=>known.includes(q.id)).length} / ${a.length}</h3>`+a.sort((a,b)=>b.weight-a.weight||a.name.localeCompare(b.name)).map(q=>row({name:q.name,key:'p.'+q.id},known.includes(q.id),kinds[q.kind])).join('')).join('')
   }
   if(tab==='wonders'){
-   const met=sites.filter(s=>!s.small&&seen.includes(s.id)),told=sites.filter(s=>!s.small&&!seen.includes(s.id)&&heard.includes(s.id)),small=sites.filter(s=>s.small&&!s.way),road=sites.filter(s=>s.way&&!s.gone),odd=small.filter(s=>p.odd?.includes(s.id))
+   const met=sites.filter(s=>!s.small&&seen.includes(s.id)),told=sites.filter(s=>(!s.small||s.land&&!s.gone)&&!visited(p,s)&&heard.includes(s.id)),small=sites.filter(s=>s.small&&!s.way),road=sites.filter(s=>s.way&&!s.gone),odd=small.filter(s=>p.odd?.includes(s.id))
    return `<h3>Seen with your own eyes · ${met.length}</h3>`+(met.map(s=>row({name:s.name,key:'s.'+s.id},true,s.kind)).join('')||'<p class="desc">Nothing yet. The lake keeps its best things a little out of the way.</p>')+
-    `<h3>Only heard about · ${told.length}</h3>`+(told.map(s=>row({name:s.talk||'A story',key:'s.'+s.id},false,'Rumour')).join('')||'<p class="desc">Ask people what they have seen. Someone always has a story.</p>')+
+    `<h3>Only heard about · ${told.length}</h3>`+(told.map(s=>row({name:s.land?s.name:s.talk||'A story',key:'s.'+s.id},false,'Rumour')).join('')||'<p class="desc">Ask people what they have seen. Someone always has a story.</p>')+
     `<h3>Odd things · ${odd.length} / ${small.length}</h3>`+(odd.map(s=>row({name:s.name,key:'s.'+s.id},true,'Odd')).join('')||'<p class="desc">Walk out of any town, along the shore, and keep looking at the trees.</p>')+
     `<h3>Along the roads · ${road.filter(s=>visited(p,s)).length} / ${road.length}</h3>`+(road.filter(s=>visited(p,s)).map(s=>row({name:s.name,key:'s.'+s.id},true,s.kind)).join('')||'<p class="desc">Every road goes somewhere, and people live beside all of them.</p>')
   }
@@ -174,7 +174,7 @@ export function makeLakebook(g,{modal,resume,note,chart}){
   const p=g.p,known=p.places||[],out=[],put=(o,been,vague,tint)=>o&&out.push({x:o.x,z:o.z,key:o.key,been,vague,tint})
   if(tab==='resources')for(const q of survey)out.push({...q,been:true,resource:true})
   if(tab==='places')for(const q of places)put({...q,key:'p.'+q.id},known.includes(q.id))
-  if(tab==='wonders')for(const s of sites){const met=visited(p,s);if(met||!s.small&&p.heard?.includes(s.id))put({...(met?s:hunt(s.x,s.z)),key:'s.'+s.id},met,!met)}
+  if(tab==='wonders')for(const s of sites){const met=visited(p,s);if(!s.gone&&(met||(!s.small||s.land)&&p.heard?.includes(s.id)))put({...(met||s.land?s:hunt(s.x,s.z)),key:'s.'+s.id},met,!met&&!s.land)}
   if(tab==='echoes')for(const e of awake){const met=p.echoes?.includes(e.id),sure=met||p.heard?.includes('~'+e.id);put({...(sure?{x:e.sx,z:e.sz}:hunt(e.sx,e.sz)),key:'e.'+e.id},met,!sure,hex(eras[e.era].tint))}
   if(tab==='races')for(const r of races)put({x:r.gates[0][0],z:r.gates[0][1],key:'r.'+r.id},!!p.cups?.[r.id])
   if(tab==='friends')for(const k in dogs)put({...chart().ports.find(q=>q.id===k),key:'d.'+k},!!p.dogs?.[k])
@@ -189,7 +189,7 @@ export function makeLakebook(g,{modal,resume,note,chart}){
  function told(o,inline,bare){
   const known=g.p.places||[],been=o.place&&known.includes(o.id)||o.site&&visited(g.p,o)
   const at=o.x===undefined?'':`<small>${o.kindName||''} · ${far(o)} ${heading(self(),o)} of you</small>`,pin=sameMark(g.p.waypoint,o)
-  const text=o.quay?(g.p.ship?.known?.includes(o.id)?'You have been here.':'You have not been here yet.'):o.track==='steamer'?liner(o.id):o.race?o.note:o.place?been?o.note||'You have been here.':'You have not been here yet.':o.site?been?o.line:o.rumour||o.line:o.text||''
+  const text=o.quay?(g.p.ship?.known?.includes(o.id)?'You have been here.':'You have not been here yet.'):o.track==='steamer'?liner(o.id):o.race?o.note:o.place?been?o.note||'You have been here.':'You have not been here yet.':o.site?been?o.line:o.land?'Marked from directions on the road.':o.rumour||o.line:o.text||''
   return (inline?'':`<strong>${say(o.name)}</strong>`)+at+(text?`<em>${text}</em>`:'')+(o.quay?calls(o.id):'')+(o.html||'')+(bare?'':(o.echo&&!o.echo.kept?'<div class="row"><button class="secondary small" data-lb="hear">Hear it again</button></div>':'')+
    (o.x===undefined?'':`<div class="row"><button class="secondary small" autofocus data-lb="pin">${pin?'Clear waypoint':'Set waypoint'}</button>${o.resource?'<button class="secondary small" data-lb="uses">Uses</button>':g.walker&&!g.walker.deck&&!g.first.locked?'<button class="secondary small" data-lb="ships">Send for a ship</button>':''}${o.faint?'':(g.navPaused?'<button class="secondary small" data-lb="sail">Plot a course</button>':'')+'<button class="secondary small" data-lb="fly">'+(g.soar.on?'Fly here':'Fly over it')+'</button>'+(g.players.length>1?'<button class="secondary small" data-lb="show">Show the others</button>':'')}</div>`))
  }
@@ -269,7 +269,7 @@ export function makeLakebook(g,{modal,resume,note,chart}){
   if(kind==='h'){const q=chart().ports.find(q=>q.id===id);chosen={id,name:q.name,x:q.x,z:q.z,quay:true,kindName:'Town'}}
   if(kind==='p'){const q=places.find(q=>q.id===id);chosen={...q,place:true,kindName:kinds[q.kind]}}
   if(kind==='s'){
-   const s=sites.find(s=>s.id===id),been=g.reveal||visited(g.p,s)
+   const s=sites.find(s=>s.id===id),been=g.reveal||visited(g.p,s)||s.land&&g.p.heard?.includes(s.id)
    // A rumour points at a stretch of water, never at the thing itself.
    const near=been?s:places.filter(q=>q.weight>1).sort((a,b)=>Math.hypot(a.x-s.x,a.z-s.z)-Math.hypot(b.x-s.x,b.z-s.z))[0]
    chosen={...s,...(been?{x:s.x,z:s.z}:hunt(s.x,s.z)),name:been?s.name:s.talk||'A story',site:true,faint:!been,kindName:been?s.kind:'Somewhere near '+near.name}
