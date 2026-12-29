@@ -257,6 +257,15 @@ export function dryshod(chart,q,dx,dz,dt,w,strict){
 // slid along, then round anything narrow enough to step round, such as a post.
 export function stride(chart,q,dx,dz,dt,w,{leap=false,settle=false}={}){
  const x=q.x,z=q.z
+ // Filter buildings once per step so dryshod and wall-slide probes don't rescan whole towns.
+ if(w?.builds?.length>24){
+  const reach=Math.max(2,Math.hypot(dx,dz)*dt+2),near=[]
+  for(const b of w.builds){
+   const span=14+reach+(b.jetty||(b.stage?30:0))
+   if(Math.abs(b.x-x)<=span&&Math.abs(b.z-z)<=span)near.push(b)
+  }
+  w={...w,builds:near}
+ }
  if(!q.swim&&!leap)[dx,dz]=dryshod(chart,q,dx,dz,dt,w)
  // The whole step if it is free. Else what is left of it on either axis, with
  // the same care for the edge.
@@ -332,7 +341,7 @@ export function walkable(chart,p,x,z,w,checkGrove=true){
    const gap=e.kind==='moose'?1.58:e.kind==='bear'?1.29:.91
    if(distance(q,e)<gap&&distance(q,e)<distance(p,e))return false
   }
-  for(const b of w.builds)if(b.done&&distance(q,b)<12&&structureCollision(b,q,.19)&&!structureCollision(b,p,.19))return false
+  for(const b of w.builds)if(b.done&&Math.abs(q.x-b.x)<12&&Math.abs(q.z-b.z)<12&&distance(q,b)<12&&structureCollision(b,q,.19)&&!structureCollision(b,p,.19))return false
   if(checkGrove)for(const o of nearbyGrove(chart.source,x,z,3)){
    if(w.felled[o.id]||Math.abs(o.y-y)>1.3||o.type==='rock'&&q.y>o.y+o.height)continue
    if(distance(q,o)<bulk(o)&&distance(q,o)<distance(p,o))return false
