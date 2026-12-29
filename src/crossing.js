@@ -71,7 +71,8 @@ export async function crossing(g,view,api){
  function transfer(op){
   if(boarding>g.clock)return
   boarding=g.clock+3
-  move(op,{rev:g.p.ship.rev})
+  const q=g.walker
+  move(op,op==='haul'?{x:q.x,z:q.z,yaw:q.yaw}:{rev:g.p.ship.rev})
  }
  const board=()=>{
   if(g.first.locked)return note(g.first.reason)
@@ -99,7 +100,11 @@ export async function crossing(g,view,api){
   if(pierLanding(townAt(chart,q.x,q.z),q,g.w.province))transfer('haul');else interact()
  }
  function position(m){
+  if(m.refused){boarding=0;return}
   if(g.footsteps?.correct(m))return
+  // Up a ladder or over a rail there is a way between the two places.
+  const gone=boarding>g.clock&&!m.haul&&g.walker&&m.travel?Math.hypot(m.travel.x-g.walker.x,m.travel.z-g.walker.z):0
+  if(gone)g.climb={at:g.clock,secs:Math.min(2.3,.75+gone*.05),from:env.camera.position.clone(),turn:env.camera.quaternion.clone()}
   boarding=0
   g.haul=m.haul&&g.walker?{x:g.walker.x,z:g.walker.z,at:g.clock,t:0}:null
   Object.assign(g.p,{travel:m.travel,district:m.district,atYard:m.atYard,flight:m.flight||null})

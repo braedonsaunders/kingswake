@@ -181,8 +181,13 @@ export function expedition(world,p,a){
   return world.msg(p.name+' planned a '+plans[b.kind].name.toLowerCase()+''+(holdAt(land,b.x,b.z)?' in '+holdAt(land,b.x,b.z).name:' near '+chart.nearest(q.x,q.z).name),'build')
  }
  if(a.op==='haul'){
-  const target=pierLanding(townAt(chart,q.x,q.z),q,land)
-  if(!target||p.hp<=0)return send()
+  // A hand on the edge is where the swimmer says it is, if that is a stroke or
+  // less from where they were last heard of. Not there: they swim on, and nobody
+  // is put back.
+  const at={...q}
+  if([a.x,a.z,a.yaw].every(Number.isFinite)&&Math.hypot(a.x-q.x,a.z-q.z)<1.4&&(a.x===q.x&&a.z===q.z||walkable(chart,at,a.x,a.z,land)))at.yaw=a.yaw
+  const target=p.hp>0&&pierLanding(townAt(chart,at.x,at.z),at,land)
+  if(!target)return world.emit({type:'expedition',only:p.id,refused:true})
   Object.assign(q,target,{depth:0,swim:false})
   return send(true)
  }

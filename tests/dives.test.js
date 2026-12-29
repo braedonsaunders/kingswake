@@ -138,3 +138,17 @@ test('all 18 piers have open grips, unusable underwater or from beyond reach, an
   }
  }
 })
+
+test('a hand on the pier counts where the swimmer is, and a miss puts nobody back',()=>{
+ const said=[],w=new World(undefined,m=>said.push(m)),p=w.add('sam','Sam'),port=w.atlas.ports[0],t=townAt(w.atlas,port.landX,port.landZ)
+ const wall={...t.world(0,t.tip+.6),y:-.59,swim:true,depth:0,yaw:t.yaw,pitch:0,steps:0}
+ const heard=()=>said.splice(0).filter(m=>m.type==='expedition'&&m.only==='sam')
+ // The server last heard of them half a metre further out, looking the other way.
+ p.travel={...wall,...t.world(0,t.tip+1.4),yaw:t.yaw+2.4};heard()
+ w.action(p,{type:'expedition',op:'haul',x:wall.x,z:wall.z,yaw:wall.yaw});let m=heard()[0]
+ assert.equal(m.haul,true);assert.equal(p.travel.swim,false);assert.ok(p.travel.y>1)
+ // Too far off to be a stroke, or nothing to hold on to: they stay in the water where they are.
+ p.travel={...wall,...t.world(0,t.tip+9)};const was={...p.travel};heard()
+ w.action(p,{type:'expedition',op:'haul',x:wall.x,z:wall.z,yaw:wall.yaw});m=heard()[0]
+ assert.equal(m.refused,true);assert.equal(m.travel,undefined);assert.deepEqual(p.travel,was)
+})

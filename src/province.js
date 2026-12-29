@@ -280,6 +280,16 @@ export async function province(renderer,chart,g,api){
    if(t>=1||t<0)g.docked=null
    else{const k=1-t*t*(3-2*t);camera.position.lerp(g.docked.from,k);camera.quaternion.slerp(g.docked.turn,k)}
   }
+  // Up first and then across, as anybody gets over a ship's rail.
+  if(g.climb){
+   const t=(g.clock-g.climb.at)/g.climb.secs,{from,turn}=g.climb
+   if(t>=1||t<0)g.climb=null
+   else{
+    const up=T.MathUtils.smootherstep(t,0,.72),over=T.MathUtils.smootherstep(t,.3,1),{x,y,z}=camera.position,rise=y>from.y+.4
+    camera.position.set(T.MathUtils.lerp(from.x,x,over),T.MathUtils.lerp(from.y,y,rise?up:over)+.16*Math.sin(Math.PI*over),T.MathUtils.lerp(from.z,z,over))
+    camera.quaternion.slerp(turn,1-over)
+   }
+  }
   if(g.odd?.busy)g.odd.pose(camera,q,dt)
   g.thief?.pose(camera,q)
   g.dogs?.lean(camera,dt)
