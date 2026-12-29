@@ -58,7 +58,10 @@ export function giveWay(chart,c,s,prev,blocks,dt){
 export function steerTraffic(world,ships,dt){
  const {atlas,w}=world,v=w.province
  if(!v||!atlas?.ports)return
- const obstacles=new Set(ships)
+ // A patrol two kilometres from shore is already on its timetable.
+ // Only start detours where someone could see or shoot the local traffic.
+ const eyes=Array.from(world.active.values(),p=>p.travel||p.ship)
+ const obstacles=new Set(ships.filter(s=>s.id>0||!s.hunt&&!s.haven||s.lock||eyes.some(q=>q&&range(s,q)<1150)))
  for(const p of world.active.values())if(p.ship?.active&&p.ship.anchor)obstacles.add(p.ship)
  const blocks=groups(obstacles),seen=new Set(),old=v.yielding
  let next

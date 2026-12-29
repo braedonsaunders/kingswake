@@ -1,6 +1,6 @@
 import {writer} from './save.js'
 import {pace,local} from './pace.js'
-import {prepare,paths} from './prepare.js'
+import {prepare,paths,scouting} from './prepare.js'
 import http from 'node:http'
 import {fileURLToPath} from 'node:url'
 import {resolve,extname,sep} from 'node:path'
@@ -171,7 +171,7 @@ function load(){
  // A ship that is only there while somebody sails cannot be put into a save.
  // The browser tests send it over once they are aboard.
  if(dev&&process.send)process.on('message',m=>{if(m?.enemy)world.w.fleet.enemies.push(m.enemy)})
- prepare(world);world.paths=paths(world)
+ prepare(world);world.paths=paths(world);world.scout=scouting(world)
  world.safe=meter.guard(guard((name,e)=>console.error('Part of the lake failed',name,e?.stack||e)))
  room={world,clients,broadcast,file,joining:new Map(),tale:tidings(roadThreat)}
  room.save=writer(room,()=>ending?Infinity:due-performance.now())
@@ -279,6 +279,7 @@ function clock(){
   for(;turns--;)for(let n=hurry(room.world);n--;)room.world.safe('tick',()=>room.world.tick())
   if(ticks%10===0)for(const p of room.world.active.values())room.world.safe('ashore',()=>ashore(room.world,p))
   room.world.safe('tell',tell)
+  room.world.scout()
  }else if(room)for(;turns--;)room.world.safe('tick',()=>room.world.tick())
  // Written down as it goes along, less often when there is a great deal of it
  // and less often still while nobody is looking.

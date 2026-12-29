@@ -1,4 +1,4 @@
-import {iceState,previewing} from './ice.js'
+import {iceState,previewing,yearOf} from './ice.js'
 import {lanes} from './lanes.js'
 import {ends,aground} from './laneEnds.js'
 import {whereBarge} from './barges.js'
@@ -148,10 +148,10 @@ export function laneBoats(chart){
   const p=[];for(let i=0;i<flat.length;i+=2)p.push([flat[i],flat[i+1]])
   // Long straights are cut up, so that a heading is a local matter.
   const q=[p[0]];for(let i=1;i<p.length;i++){const D=hypot(p[i][0]-p[i-1][0],p[i][1]-p[i-1][1]),c=max(1,round(D/220));for(let j=1;j<=c;j++)q.push([p[i-1][0]+(p[i][0]-p[i-1][0])*j/c,p[i-1][1]+(p[i][1]-p[i-1][1])*j/c])}
-  const loop=path(q),many=max(2,round(loop.L*2/apart))
+  const loop=path(q),sides={},many=max(2,round(loop.L*2/apart))
   for(let i=0;i<many;i++){
    const k=i%3===2?'trader':i%3===1&&n%2?'barge':'packet',c=craft[k],v=c.v,run=loop.L/v+gather,stay=k==='packet'?visit.all:wait,P=2*(run+stay)
-   list.push({id:-(1e8+n*100+i),k,lane:true,chart,a,b,loop,v,run,stay,P,start:i/many*P+(k==='packet'?0:260*(i%2?1:-1)),seed:n*131+i*17+5,side:room(chart,loop,k==='packet'?15:k==='trader'?30:42,c),cut:ends[a+'>'+b]?.[k]||[0,0],calls:ends[a+'>'+b]?.call||[0,0],sails:true})
+   list.push({id:-(1e8+n*100+i),k,lane:true,chart,a,b,loop,v,run,stay,P,start:i/many*P+(k==='packet'?0:260*(i%2?1:-1)),seed:n*131+i*17+5,side:sides[k]??=room(chart,loop,k==='packet'?15:k==='trader'?30:42,c),cut:ends[a+'>'+b]?.[k]||[0,0],calls:ends[a+'>'+b]?.call||[0,0],sails:true})
   }
  })
  return list
@@ -200,7 +200,17 @@ export function around(chart,time,x,z,r,out=[],patience=Infinity){
   for(const o of boatsOf(chart,i+a,j+b))if(!late||hauled(o)>late)out.push(o)
  }
  for(const o of memo(chart).own){whereAt(o,time,at);if(abs(at.x-x)<r&&abs(at.z-z)<r)out.push(o)}
- for(const o of laneBoats(chart)){whereAt(o,time,at);if(!at.gone&&abs(at.x-x)<r&&abs(at.z-z)<r)out.push(o)}
+ // Every lookout asks about the same lanes on the same clock.
+ const m=memo(chart),year=yearOf(chart),preview=previewing(chart)
+ const fresh=time!==m.time||m.year!==year||m.preview!==preview
+ m.time=time;m.year=year;m.preview=preview
+ const positions=m.positions??=[]
+ let iLane=0
+ for(const o of laneBoats(chart)){
+  const q=positions[iLane++]??={}
+  if(fresh)whereAt(o,time,q)
+  if(!q.gone&&abs(q.x-x)<r&&abs(q.z-z)<r)out.push(o)
+ }
  return out
 }
 const at={}

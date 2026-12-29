@@ -109,7 +109,7 @@ function audience(id,threat){
    const mine=b=>near(b)||b.id===me.ship?.id||b.by===me.ship?.id
    const chart=new Map()
    const enemies=f.enemies.map(e=>{
-    if(near(e)||e.id===me.ship?.board?.enemy||e.lock===me.ship?.id)return e
+    if(near(e)||eye&&Math.hypot(e.x-eye.x,e.z-eye.z)<2500||e.id===me.ship?.board?.enemy||e.lock===me.ship?.id)return e
     const {id,name,hull,fit,post,iced,haven,hunt,fat,hp,x,z,yaw,quiet}=e
     const mark=!second&&contacts.get(id)||{id,name,hull,fit,post,iced,haven,hunt,fat,hp,x,z,yaw,quiet}
     chart.set(id,mark);return mark
