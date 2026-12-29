@@ -1,14 +1,18 @@
 // Settlement renderer entry point: near builder (generator) and far stand-in.
 // Region helpers may register one-off building/prop models via registerBuilding/registerProp.
+import {customBuildings,customProps,registerBuilding,registerProp} from './registry.js'
+import './farWest.js'
+import './west.js'
+import './middle.js'
+import './east.js'
+import {register as farEast} from './farEast.js'
 import {straw} from '../farmYard.js'
 import {drawBuilding,distantBuilding} from './buildings.js'
 import {drawProp} from './props.js'
 import {makeSettleLife} from './life.js'
 
-const customBuildings=new Map()
-const customProps=new Map()
-export const registerBuilding=(name,fn)=>customBuildings.set(name,fn)
-export const registerProp=(name,fn)=>customProps.set(name,fn)
+export {registerBuilding,registerProp}
+farEast(registerProp)
 
 // Cheap distant stand-in for a whole settlement (drawn into one Mason -> <= 3 draws).
 export function distantSettle(b,s){
