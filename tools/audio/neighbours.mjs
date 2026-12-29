@@ -5,6 +5,7 @@ import {shopTowns} from '../../shared/shops.js'
 import {clerk} from '../../shared/shopTalk.js'
 import {voices as yards} from '../../shared/yardTalk.js'
 import {travellers} from '../../shared/wayfarers.js'
+import {places} from '../../shared/settle/index.js'
 
 const pool={
  child:['young-1','young-3','young-2'],
@@ -31,6 +32,15 @@ export function neighbours(add,lend){
  }
  for(const o of travellers.values()){
   const who=lend(o.name,voiceFor(o));add('road.'+o.role+'.hello',o.hello,who,who)
+ }
+ // In the villages, hamlets and camps: how they greet somebody new, what they
+ // call out in passing, and what they say to a face they know. The rest is read.
+ for(const p of places){
+  const taken=new Set()
+  for(const o of p.people||[]){
+   const who=lend(o.name,voiceFor(o,taken,p.id)),L=o.lines||{}
+   for(const [key,text] of [['hello',L.hello?.[0]],['pass',L.hello?.[1]],['again',L.again?.[0]]])if(text)add('settle.'+p.id+'.'+o.id+'.'+key,text,who,who)
+  }
  }
  // What anybody of one temper would say is said once by each of two actors.
  shopTowns.forEach((id,town)=>{
