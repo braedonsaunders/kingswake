@@ -1,5 +1,6 @@
 import * as T from 'three'
 import {transcoder} from './surfaces.js'
+import {asset} from './asset.js'
 import {relief,onTable,offTable,flagged} from '../shared/quayRooms.js'
 import {placeAt,places} from '../shared/gazetteer.js'
 import {sites} from '../shared/sites.js'
@@ -11,7 +12,7 @@ const {hypot,sin,cos,round,abs,max,min,atan2,PI}=Math,Y=.915
 const flags={haven:0x4f87a8,wood:0x5f8a45,marsh:0x8a9a5a,fort:0xa03a34,market:0xd39a3a,glass:0x4fb0a4,abbey:0xe8e2d0,forge:0xc2622e,capital:0x7a3f8a}
 let picture,shape
 async function load(){
- const read=async()=>{const r=await fetch('/lake/model.bin');if(!r.ok)throw Error('no model');return new Uint8Array(await r.arrayBuffer())}
+ const read=async()=>{const r=await fetch(asset('/lake/model.bin'));if(!r.ok)throw Error('no model');return new Uint8Array(await r.arrayBuffer())}
  picture??=transcoder().loadAsync('/lake/model.ktx2').then(t=>{t.colorSpace=T.SRGBColorSpace;t.anisotropy=8;return t})
  shape??=read()
  return Promise.all([picture,shape])

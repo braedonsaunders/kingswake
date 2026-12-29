@@ -1,4 +1,5 @@
 import {pad} from './pad.js'
+import {asset} from './asset.js'
 import {harbourNotes,wares} from '../shared/market.js'
 import './realm.css'
 import {marketPage} from './marketBook.js'
@@ -531,4 +532,4 @@ function seal(h){
  <path d="${heraldry[h]}" transform="translate(8 7) scale(.92)" fill="none" stroke="#f5d699" stroke-width="1.6" stroke-linejoin="round"/></svg>`
 }
 // Everybody with a name as they are met on the quay. tools/people/portraits.mjs takes the pictures.
-const portrait=(id,role)=>`<img src="/folk/portraits/${id}-${role}.webp" alt="${realmNPC(id,role).name}" width="660" height="840" decoding="sync">`
+const portrait=(id,role)=>`<img src="${asset(`/folk/portraits/${id}-${role}.webp`)}" alt="${realmNPC(id,role).name}" width="660" height="840" decoding="sync">`

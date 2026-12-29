@@ -1,6 +1,7 @@
 import * as T from 'three'
 import {RIG,BUILD} from './rig.js'
 import {garments,tall,wide} from './kinds.js'
+import {prefixHashes} from './asset.js'
 // The front of the shop: takes an order, hands it to the tailor in the back,
 // and keeps what was made for whoever comes in wanting the same again.
 const parents={hips:null,chest:'hips',head:'chest',thigh:'hips',calf:'thigh',foot:'calf',arm:'chest',elbow:'arm',hand:'elbow',curl:'hand',tip:'curl'}
@@ -21,7 +22,7 @@ export function rigOf(sex){
 let worker,asked=0,inline
 const waiting=new Map(),page=typeof document!=='undefined'
 function hand(job){
- if(!worker&&!inline){try{worker=new Worker(new URL('./tailorWorker.js',import.meta.url),{type:'module'});worker.onmessage=({data:{id,r,e}})=>{const w=waiting.get(id);waiting.delete(id);e?w[1](Error(e)):w[0](r)};worker.onerror=e=>{worker=null;inline=import('./tailorWorker.js');for(const [id,[ok,no,j]] of waiting){waiting.delete(id);inline.then(m=>m.sew(j)).then(ok,no)}}}catch{inline=import('./tailorWorker.js')}}
+ if(!worker&&!inline){try{worker=new Worker(new URL('./tailorWorker.js',import.meta.url),{type:'module'});worker.postMessage({hashes:prefixHashes('/folk/')});worker.onmessage=({data:{id,r,e}})=>{const w=waiting.get(id);waiting.delete(id);e?w[1](Error(e)):w[0](r)};worker.onerror=e=>{worker=null;inline=import('./tailorWorker.js');for(const [id,[ok,no,j]] of waiting){waiting.delete(id);inline.then(m=>m.sew(j)).then(ok,no)}}}catch{inline=import('./tailorWorker.js')}}
  if(inline)return inline.then(m=>m.sew(job))
  return new Promise((ok,no)=>{waiting.set(++asked,[ok,no,job]);worker.postMessage({id:asked,job})})
 }

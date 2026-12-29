@@ -4,6 +4,7 @@ import {seasonAt} from '../shared/season.js'
 import {bank,captions,fade,openAir,fierce,lineKey,Lru,patience,plain,sets,speakerOf,Stage,story,title,Turns} from './soundbank.js'
 import {Score} from './audioScore.js'
 import {Director} from './audioDirector.js'
+import {asset} from './asset.js'
 
 const root='/sound/',clamp=(x,a=0,b=1)=>Math.max(a,Math.min(b,x)),pick=(a,b)=>a+Math.random()*(b-a)
 // Beds are dull and long. Decoding them at a lower rate keeps them small.
@@ -64,13 +65,13 @@ export class Sound{
 
  // ---- Files --------------------------------------------------------------
  index(k){
-  return (this.lists??={})[k]??=fetch(root+k+'/index.json').then(r=>{
+  return (this.lists??={})[k]??=fetch(asset(root+k+'/index.json')).then(r=>{
    if(!r.ok)throw Error(r.status)
    return r.json()
   }).then(v=>(this[k+'List']=v)).catch(()=>{setTimeout(()=>delete this.lists[k],20000);return null})
  }
  async decode(file,rate){
-  const r=await fetch(root+file+'.mp3')
+  const r=await fetch(asset(root+file+'.mp3'))
   if(!r.ok)throw Error(r.status)
   const data=await r.arrayBuffer()
   return (rate?new OfflineAudioContext(1,1,rate):this.ctx).decodeAudioData(data)

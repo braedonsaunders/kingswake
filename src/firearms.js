@@ -4,6 +4,7 @@
 import * as T from 'three'
 import cast from './gunCast.js'
 import {transcoder,adopt} from './surfaces.js'
+import {asset} from './asset.js'
 import {isGun} from '../shared/arms.js'
 
 const page=typeof document!=='undefined',racks=new Map(),V=a=>new T.Vector3(...a)
@@ -44,7 +45,7 @@ function bring(k){
  const r=rack(k),{count,low,high,parts}=cast[k]
  return r.coming??=(async()=>{
   const ktx=transcoder(gpu),[raw,...sheets]=await Promise.all([
-   fetch('/guns/'+k+'.bin').then(q=>{if(!q.ok)throw Error(q.status);return q.arrayBuffer()}),
+   fetch(asset('/guns/'+k+'.bin')).then(q=>{if(!q.ok)throw Error(q.status);return q.arrayBuffer()}),
    ...['c','n','m'].map(s=>ktx.loadAsync('/guns/'+k+'.'+s+'.ktx2'))])
   ;['map','normalMap','metalnessMap'].forEach((s,i)=>adopt(r.material[s],sheets[i]))
   const total=new Uint32Array(raw,4,1)[0],whole=new Uint16Array(raw,8,count*8),signed=new Int16Array(raw,8,count*8),index=new Uint16Array(raw,8+count*16,total)

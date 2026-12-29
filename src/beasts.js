@@ -1,6 +1,7 @@
 import * as T from 'three'
 import book from './wildCast.js'
 import {transcoder,adopt} from './surfaces.js'
+import {asset} from './asset.js'
 import {carry} from './optics.js'
 import {little} from './quayDucks.js'
 import {makeBird} from './wildfowl.js'
@@ -68,7 +69,7 @@ export function beast(kind){
 }
 async function load(kind,p,colour,normal){
  const ktx=transcoder(gpu),[raw,c,n]=await Promise.all([
-  fetch('/wild/'+kind+'.bin').then(r=>{if(!r.ok)throw Error(r.status);return r.arrayBuffer()}),
+  fetch(asset('/wild/'+kind+'.bin')).then(r=>{if(!r.ok)throw Error(r.status);return r.arrayBuffer()}),
   ktx.loadAsync('/wild/'+kind+'.c.ktx2'),ktx.loadAsync('/wild/'+kind+'.n.ktx2')])
  adopt(colour,c);adopt(normal,n);unpack(raw,book[kind],p.levels)
  const {low,high}=book[kind],size=new T.Vector3(...high).sub(new T.Vector3(...low)).length()

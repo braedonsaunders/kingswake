@@ -8,6 +8,7 @@ import {dressed,same} from './dress.js'
 import {garment,around} from './garment.js'
 import {isArmour,armour} from '../shared/armour.js'
 import {title} from '../shared/kit.js'
+import {asset} from './asset.js'
 import './pack.css'
 
 // How far each is tipped towards whoever is looking.
@@ -80,7 +81,7 @@ export function turntable(){
 }
 export const kitIcon=(k,p)=>{
  const key=k==='axe'&&p.gear.axe?'oak':k==='sword'&&p.gear.steel?'steel':k
- return `<img alt="" class="gear-picture" draggable="false" src="/art/gear/${key}.webp">`
+ return `<img alt="" class="gear-picture" draggable="false" src="${asset(`/art/gear/${key}.webp`)}">`
 }
 export function beltSlots(p,edit=false){
  return p.belt.map((k,i)=>{

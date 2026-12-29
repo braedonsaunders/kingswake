@@ -2,6 +2,7 @@ import {seated} from './seats.js'
 import * as T from 'three'
 import library from './library.js'
 import {transcoder,sheaf,bind} from './surfaces.js'
+import {asset} from './asset.js'
 import {lamplit,kindled,lampGLSL} from './lamplit.js'
 import {hatCut,trimHat} from './hatCut.js'
 
@@ -198,7 +199,7 @@ export function loadProps(renderer){
  return loading??=(async()=>{
   const ktx=transcoder(renderer),pages=Array.from({length:library.sheets},(_,i)=>i)
   const [raw,c,n]=await Promise.all([
-   fetch('/props/props.bin').then(r=>{if(!r.ok)throw Error('props '+r.status);return r.arrayBuffer()}),
+   fetch(asset('/props/props.bin')).then(r=>{if(!r.ok)throw Error('props '+r.status);return r.arrayBuffer()}),
    Promise.all(pages.map(i=>ktx.loadAsync('/props/'+i+'.c.ktx2'))),
    Promise.all(pages.map(i=>ktx.loadAsync('/props/'+i+'.n.ktx2')))
   ])

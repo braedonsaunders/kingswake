@@ -1,4 +1,5 @@
 import {moods,takesOver,fierce} from './soundbank.js'
+import {asset} from './asset.js'
 
 const between=([a,b])=>a+Math.random()*(b-a)
 
@@ -7,7 +8,7 @@ class Deck{
  constructor(sound,name,out){
   const {ctx}=sound
   this.name=name;this.v=0
-  const audio=this.audio=new Audio('/sound/music/'+name+'.mp3')
+  const audio=this.audio=new Audio(asset('/sound/music/'+name+'.mp3'))
   audio.preload='auto';audio.onerror=()=>{this.dead=true}
   this.node=ctx.createMediaElementSource(audio);this.gain=ctx.createGain();this.gain.gain.value=0
   this.node.connect(this.gain);if(out)this.gain.connect(out)

@@ -1,6 +1,7 @@
 import * as T from 'three'
 import {KTX2Loader} from 'three/examples/jsm/loaders/KTX2Loader.js'
 import book from './materials.js'
+import {asset} from './asset.js'
 
 // Photo-scanned surfaces. Every use gets its own pair of textures, because
 // three keeps the tiling on the texture, but they all share one upload. Until
@@ -64,7 +65,10 @@ export function skin(m,name,{unit=1,tone=[.6,.6,.6],own=.35,bump=1,rough=1}={}){
 let loader,ready
 export function transcoder(renderer){
  if(!loader){
-  loader=new KTX2Loader().setTranscoderPath('/basis/').setWorkerLimit(Math.min(4,navigator.hardwareConcurrency||2))
+  T.DefaultLoadingManager.setURLModifier(asset)
+  const manager=new T.LoadingManager()
+  manager.setURLModifier(asset)
+  loader=new KTX2Loader(manager).setTranscoderPath('/basis/').setWorkerLimit(Math.min(4,navigator.hardwareConcurrency||2))
   loader.detectSupport(renderer)
  }
  return loader

@@ -3,11 +3,9 @@ import {pace,local} from './pace.js'
 import {prepare,paths,scouting} from './prepare.js'
 import http from 'node:http'
 import {fileURLToPath} from 'node:url'
-import {resolve,extname,sep} from 'node:path'
-import {readFileSync,renameSync,existsSync,createReadStream,mkdirSync,statSync} from 'node:fs'
-import {readFile,readdir} from 'node:fs/promises'
+import {resolve} from 'node:path'
+import {readFileSync,renameSync,existsSync,mkdirSync} from 'node:fs'
 import {isIPv4} from 'node:net'
-import {createHash} from 'node:crypto'
 import {WebSocketServer} from 'ws'
 import {hurry} from './townLife.js'
 import {World} from './world.js'
@@ -21,6 +19,7 @@ import {roadThreat} from '../shared/marches.js'
 import {tidings} from '../shared/tidings.js'
 import {guard} from '../shared/guard.js'
 import {readSave} from './readSave.js'
+import {makeLibrary} from './library.js'
 
 const root=process.env.KINGSWAKE_BUILD?resolve(process.env.KINGSWAKE_BUILD):fileURLToPath(new URL('../dist',import.meta.url))
 const dir=resolve(process.env.KINGSWAKE_DATA||'data')
@@ -30,8 +29,8 @@ const port=Number(process.env.PORT||4179),host=process.env.HOST||'127.0.0.1'
 const open=process.env.KINGSWAKE_PUBLIC==='1',origin=process.env.KINGSWAKE_ORIGIN||''
 const release=process.env.KINGSWAKE_RELEASE||'local'
 const dev=process.argv.includes('--dev')
-const types={'.ktx2':'image/ktx2','.json':'application/json','.bin':'application/octet-stream','.glb':'model/gltf-binary','.m':'application/octet-stream','.html':'text/html','.js':'text/javascript','.css':'text/css','.woff2':'font/woff2','.webp':'image/webp','.jpg':'image/jpeg','.mp4':'video/mp4','.webm':'video/webm','.mp3':'audio/mpeg','.png':'image/png','.wasm':'application/wasm','.glb':'model/gltf-binary','.svg':'image/svg+xml','.ico':'image/x-icon'}
 const meter=pace(process.env.KINGSWAKE_PROFILE==='1')
+const library=makeLibrary({root,release})
 const httpServer=http.createServer((req,res)=>{
  if(req.url==='/metrics'){
   if(!local(req)){res.writeHead(404);return res.end()}
@@ -45,61 +44,8 @@ const httpServer=http.createServer((req,res)=>{
  if(accounts.stops(req,res))return
  if(open){if(req.method!=='GET'&&req.method!=='HEAD'){res.writeHead(405);return res.end()}}
  if(vite)return vite.middlewares(req,res)
- // People have spaces in their names, and so do the folders their voices are in.
- let name=(req.url||'/').split('?')[0]
- try{name=decodeURIComponent(name)}catch{}
- const path=resolve(root,'.'+(name==='/'?'/index.html':name))
- let file
- if(path.startsWith(root+sep)&&types[extname(path)]){
-  try{file=statSync(path,{throwIfNoEntry:false})}catch{}
- }
- if(!file?.isFile()){
-  res.writeHead(404);return res.end('Not found')
- }
- // Pictures and models keep their names from one build to the next, so the
- // browser asks whether they have changed and is mostly told that they have not.
- const tag='"'+(tags.get(path)||file.size.toString(36)+'-'+Math.round(file.mtimeMs).toString(36))+'"'
- res.setHeader('Cache-Control',name.startsWith('/assets/')?'public, max-age=31536000, immutable':'no-cache')
- res.setHeader('ETag',tag)
- res.setHeader('Vary','Accept-Encoding')
- if(req.headers['if-none-match']?.includes(tag)){res.writeHead(304);return res.end()}
- res.setHeader('Content-Type',types[extname(path)])
- let from=path,size=file.size
- if(/\bbr\b/.test(req.headers['accept-encoding']||'')){
-  const small=statSync(path+'.br',{throwIfNoEntry:false})
-  if(small?.isFile()&&small.mtimeMs>=file.mtimeMs){from=path+'.br';size=small.size;res.setHeader('Content-Encoding','br')}
- }
- if(name==='/'||name==='/index.html'){res.setHeader('Content-Length',size);return front(req,res,path)}
- // Film and music are asked for piece by piece, and Safari plays nothing else.
- let part
- if(from===path&&/^(video|audio)/.test(types[extname(path)])){
-  res.setHeader('Accept-Ranges','bytes')
-  const m=/^bytes=(\d*)-(\d*)$/.exec(req.headers.range||'')
-  if(m&&(m[1]||m[2])){
-   const start=m[1]?+m[1]:Math.max(0,size-m[2]),end=m[1]&&m[2]?Math.min(+m[2],size-1):size-1
-   if(start>end){res.writeHead(416,{'Content-Range':'bytes */'+size});return res.end()}
-   part={start,end};res.statusCode=206;res.setHeader('Content-Range',`bytes ${start}-${end}/${size}`);size=end-start+1
-  }
- }
- res.setHeader('Content-Length',size)
- if(req.method==='HEAD')return res.end()
- createReadStream(from,part).on('error',()=>res.destroy()).pipe(res)
+ return library.serve(req,res)
 })
-// Whoever is sent the link sees a picture of the place first, and for that the
-// picture has to say where it is.
-function front(req,res,path){
- const host=String(req.headers['x-forwarded-host']||req.headers.host||''),at=/^[\w.:-]+$/.test(host)?(/^https\b/.test(req.headers['x-forwarded-proto']||'')?'https://':'http://')+host:''
- const page=Buffer.from(readFileSync(path,'utf8').replace('content="/art/','content="'+at+'/art/'))
- res.removeHeader('Content-Encoding');res.setHeader('Content-Length',page.length);res.end(req.method==='HEAD'?undefined:page)
-}
-// The same file is the same file, whenever and wherever it was copied. A new
-// release only sends people what is new in it.
-const tags=new Map()
-async function label(){
- const list=(await readdir(root,{recursive:true,withFileTypes:true})).filter(e=>e.isFile()&&!e.name.endsWith('.br')).map(e=>resolve(e.parentPath,e.name))
- const next=async()=>{for(let f;f=list.pop();)tags.set(f,createHash('sha256').update(await readFile(f)).digest('base64url').slice(0,16))}
- await Promise.all([next(),next(),next(),next()])
-}
 const vite=dev?await (await import('vite')).createServer({server:{middlewareMode:true,hmr:false,ws:false},appType:'spa'}):null
 // Most of what the lake says ten times a second is a few names and numbers over
 // and over.
@@ -325,7 +271,7 @@ for(const sig of ['SIGINT','SIGTERM'])process.on(sig,()=>{
  room.broadcast({type:'mending',in:10})
  setTimeout(end,1e4)
 })
-if(!dev&&existsSync(root))await label()
+if(!dev)await library.ready()
 // If it cannot be read it is left alone, and whoever wants to join is told so.
 try{load()}catch(err){console.error('The lake did not open',err.message)}
 meter.start();due=performance.now()+100;setTimeout(clock,100)

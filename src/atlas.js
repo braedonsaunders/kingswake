@@ -1,8 +1,9 @@
 import {decodeAtlas} from '../shared/atlas.js'
 import {decodeCountry} from '../shared/country.js'
+import {asset,checkStale} from './asset.js'
 let atlas
 async function read(name){
- const r=await fetch('/lake/'+name)
+ const r=checkStale(await fetch(asset('/lake/'+name)))
  if(!r.ok)throw Error('The coastal chart failed to load')
  return new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()
 }

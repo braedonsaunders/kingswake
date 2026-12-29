@@ -1,4 +1,5 @@
 import first from './ahead.json'
+import {asset,rawAsset} from './asset.js'
 // What to look at while the lake comes down the wire. The bar is honest: it
 // counts what has arrived against what it took the last time.
 const words=[
@@ -16,13 +17,15 @@ const usual=143e6
 let under=false
 function ahead(){
  let list=first;try{list=JSON.parse(localStorage.kwAhead||'null')||first}catch{}
- list=[...list];const one=()=>{const u=!under&&list.shift();if(u)fetch(u,{priority:'low'}).then(r=>r.ok&&r.arrayBuffer()).catch(()=>{}).then(one)}
+ // Voice index is split into per-speaker shards and never fetched whole.
+ list=list.filter(u=>u!=='/sound/voice/index.json')
+ const one=()=>{const u=!under&&list.shift();if(u)fetch(asset(u),{priority:'low'}).then(r=>r.ok&&r.arrayBuffer()).catch(()=>{}).then(one)}
  for(let i=0;i<6;i++)one()
 }
 export function watchLoading(el){
  const p=el.querySelector('p'),bar=el.querySelector('.line'),tip=document.createElement('em');el.append(tip)
  let got=0,at=Math.floor(Math.random()*words.length),shown=0,timer=0
- const files=new Map(),sum=list=>{for(const e of list){const u=new URL(e.name).pathname;if(files.has(u))continue;files.set(u,e.encodedBodySize||0);got+=e.encodedBodySize||0}}
+ const files=new Map(),sum=list=>{for(const e of list){const u=rawAsset(new URL(e.name).pathname);if(files.has(u))continue;files.set(u,e.encodedBodySize||0);got+=e.encodedBodySize||0}}
  try{new PerformanceObserver(l=>sum(l.getEntries())).observe({type:'resource',buffered:true})}catch{}
  const next=()=>{at=(at+1)%words.length;tip.style.opacity=0;setTimeout(()=>{tip.textContent=words[at];tip.style.opacity=1},260)}
  let since=0,on=false

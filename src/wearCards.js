@@ -2,8 +2,9 @@
 // in: what is there with every dye black, and on top of it what each dye adds.
 import {wardrobe,dyeCells} from '../shared/looks.js'
 import {vatsFor} from './cloth.js'
+import {asset} from './asset.js'
 const S=176,cells=dyeCells(),names=Object.keys(wardrobe),kept=new Map(),lin=Float32Array.from({length:256},(_,i)=>(i/255)**2.2),half=.3
-const sheets={},open=n=>sheets[n]??=new Promise((yes,no)=>{const i=new Image();i.onload=()=>yes(i);i.onerror=no;i.src='/folk/'+n+'.webp'})
+const sheets={},open=n=>sheets[n]??=new Promise((yes,no)=>{const i=new Image();i.onload=()=>yes(i);i.onerror=no;i.src=asset('/folk/'+n+'.webp')})
 const pencil=document.createElement('canvas');pencil.width=pencil.height=S
 const ink=pencil.getContext('2d',{willReadFrequently:true})
 const cut=(sheet,i,nx,size)=>{ink.clearRect(0,0,S,S);ink.drawImage(sheet,i%nx*size,Math.floor(i/nx)*size,size,size,0,0,S,S);return ink.getImageData(0,0,S,S)}

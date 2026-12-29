@@ -105,6 +105,7 @@ import {harbour} from '../shared/harbours.js'
 import {heed} from '../shared/tidings.js'
 import {makeAccount} from './account.js'
 import {inside} from './zoom.js'
+import {watchVersion} from './asset.js'
 const meter=frameMeter()
 
 const $=id=>document.getElementById(id)
@@ -124,6 +125,7 @@ let hear=null
 // mended behind it, and an old page cannot read a new lake.
 for(const k of ['kwLake','kwLakes','kwToken','kwShared'])localStorage.removeItem(k)
 const born=fetch('/health',{cache:'no-store'}).then(r=>r.headers.get('x-kingswake'),()=>null)
+watchVersion(()=>{menuPage='stale';modal('New version of Kingswake',`<p>There is a new version of Kingswake. Reload the page to get it. Your progress is saved.</p>${btn('Reload page','back-now','action')}`)})
 let ws,view,serverError='',mouseDown=false,nextHit=0,guard=false,tab='Crafting',lastHUD=0,menuPage='',modalKey='',grab=false,ignoreLoss=0
 const save=()=>localStorage.kwOptions=JSON.stringify(settings)
 // Flying is for looking round and for building. It is not part of the voyage, so

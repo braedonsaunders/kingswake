@@ -1,5 +1,6 @@
 import * as T from 'three'
 import {transcoder,adopt} from './surfaces.js'
+import {asset} from './asset.js'
 import {heads,facesFor} from './kinds.js'
 import {unfold} from './tailor.js'
 import {complexion,vertexHead,clothes} from './cloth.js'
@@ -11,7 +12,7 @@ const blank=()=>{const t=new T.CompressedTexture([{data:new Uint8Array([150,118,
 export function bringHeads(renderer){gpu=renderer}
 export function askHeads(){
  if(parcel||!gpu)return
- sheet=blank();parcel=Promise.all([fetch('/folk/heads/all.bin').then(r=>{if(!r.ok)throw Error(r.status);return unfold(r)}),transcoder(gpu).loadAsync('/folk/heads/all.c.ktx2')]).then(([b,c])=>{far=b;adopt(sheet,c);for(const f of waiting.splice(0))f()}).catch(e=>console.warn('Nobody in the crowd has a face',e.message))
+ sheet=blank();parcel=Promise.all([fetch(asset('/folk/heads/all.bin')).then(r=>{if(!r.ok)throw Error(r.status);return unfold(r)}),transcoder(gpu).loadAsync('/folk/heads/all.c.ktx2')]).then(([b,c])=>{far=b;adopt(sheet,c);for(const f of waiting.splice(0))f()}).catch(e=>console.warn('Nobody in the crowd has a face',e.message))
 }
 export const headsReady=()=>!!far
 const LONG=3072,CROWD=[1310,430],lists=[null,null]
