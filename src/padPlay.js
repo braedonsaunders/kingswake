@@ -202,6 +202,10 @@ export function makePad(g,h){
    }
    return
   }
+  if(root.querySelector('#q-book')&&!menuHas().keys){
+   if(pad.hit(2)){const b=root.querySelector('#q-book .q-track');if(b&&!b.disabled){b.click();pad.rumble(.05,.2,35);return}}
+   if(pad.hit(1)){const k=root.querySelector('#q-book .q-abandon [data-q="keep"]');if(k){k.click();pad.rumble(0,.12,24);return}}
+  }
   if(root.querySelector('.loot-all')&&pad.hit(3))return root.querySelector('.loot-all').click()
   driveMenu(root,dt,{skip:{look:deck==='yard'},back:g.mode==='survey'?()=>{panel=false}:g.mode==='nav'?()=>strike('Escape'):g.cards.shown?()=>g.cards.key('Escape'):()=>h.press('Escape')})
  }
@@ -221,6 +225,7 @@ export function makePad(g,h){
   else if(at==='workshop'&&g.workshop.state()?.ghost)b=hint([['Pad','Move'],['X','Turn'],['A','Place'],['B','Cancel']])
   else if(at==='menu'&&g.mode==='nav'&&g.deck?.()==='board')b=g.p.ship?.board?.how!=='marines'?hint([['A','Over the rail'],['X','Marines'],['B','Cut loose']]):hint([['X','Volley'],['Y','Shields'],['B','Rush'],['A','Go over yourself']])
   else if(at==='menu'&&document.querySelector('#lb-map,#nv-map'))b=''
+  else if(at==='menu'&&document.querySelector('#dialog:not([hidden]) #q-book')&&!menuHas().keys){const tr=document.querySelector('#q-book .q-track'),ab=document.querySelector('#q-book .q-abandon');b=hint([['A','Choose'],tr&&['X',tr.getAttribute('aria-pressed')==='true'?'Untrack':'Track'],ab&&['B','Keep']])}
   else if(at==='menu'&&document.querySelector('#dialog:not([hidden]) .iv-grid')&&!menuHas().keys)b=hint([['Pad','Move'],['A','Select / place'],['X',g.inventory.quickUse(document.activeElement)||'Actions'],document.querySelector('.loot-all')&&['Y','Take all']])
   else if((at==='menu'||at==='workshop')&&g.mode!=='loading'){const m=menuHas();b=m.keys?'':hint([['A','Choose'],g.mode!=='menu'&&!document.body.classList.contains('ledger-on')&&['B','Back'],m.tabs&&!document.body.classList.contains('ledger-on')&&['LB RB','Pages'],m.cursor&&['RS','Point'],m.cursor&&['LT RT','Zoom']])}
   if(a!==shown){shown=a;line.innerHTML=a}

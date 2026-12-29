@@ -10,6 +10,7 @@ import {portFinds,diveBed} from '../shared/dives.js'
 import {distance} from '../shared/rules.js'
 import {armed} from '../shared/justice.js'
 import {icon} from './icons.js'
+import {pad} from './pad.js'
 import {panorama} from './questsArt.js'
 
 const tabs=['Nearby','Active','Rumours','Resolved']
@@ -30,7 +31,7 @@ function direction(spot){
 
 export function createQuests(g,api){
  const blank=emptyJournal(),heard=new Set()
- boat=()=>{const q=g.walker,s=g.p?.ship;if(!q||!s)return '';const at=s.active?s:shores[s.port]?{x:shores[s.port].landX,z:shores[s.port].landZ}:harbour(g.w.province,s.port);return at&&distance(at,q)<700?'N · ':''}
+ boat=()=>{if(pad.on)return '';const q=g.walker,s=g.p?.ship;if(!q||!s)return '';const at=s.active?s:shores[s.port]?{x:shores[s.port].landX,z:shores[s.port].landZ}:harbour(g.w.province,s.port);return at&&distance(at,q)<700?'N · ':''}
  let root,selected,tab,confirm=false,stamp='',pending=null,lastCheck=-1,lastHint=-10,unheard=0,word=null
  const state=()=>g.p?.quests||blank
  const player=()=>g.walker?{...g.p,travel:g.walker}:g.p
@@ -139,6 +140,13 @@ export function createQuests(g,api){
   api.modal('Quest journal','<div id="q-book"></div>','Kingswake',true)
   root=document.getElementById('q-book')
   root.addEventListener('click',click)
+ root.addEventListener('focusin',e=>{
+  if(!pad.on||pending)return
+  const row=e.target.closest('.q-row[data-q^="read "]')
+  if(!row)return
+  const id=row.dataset.q.slice(5)
+  if(id&&id!==selected){selected=id;confirm=false;paint(pages(),false)}
+ })
   root.addEventListener('keydown',e=>{
    const area=e.target.closest('nav,aside')
    if(!area||!['ArrowUp','ArrowLeft','ArrowDown','ArrowRight'].includes(e.key))return
@@ -214,6 +222,8 @@ export function createQuests(g,api){
    return
   }
   paint(pages(),true)
+  if(cmd==='confirm')root.querySelector('.q-abandon .q-risk,.q-abandon button')?.focus({preventScroll:true})
+  else if(cmd==='keep')root.querySelector('[data-q="confirm"]')?.focus({preventScroll:true})
  }
  function transcript(history){
   if(!history.length)return ''

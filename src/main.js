@@ -94,6 +94,7 @@ import {affords,choices,followUp,isNight,opening} from '../shared/talk.js'
 import {makeSpyglass} from './spyglass.js'
 import {pad,words,prompted,cap,watchPrompts} from './pad.js'
 import {makePad} from './padPlay.js'
+import {leaveMenu} from './padMenu.js'
 import {makeWheel} from './wheelStep.js'
 import {harbour} from '../shared/harbours.js'
 import {heed} from '../shared/tidings.js'
@@ -161,8 +162,8 @@ g.note=note
 // Whether the hand is still on it.
 g.holding=()=>keys.has('KeyE')||pad.down('interact')
 // A person at a landmark. Their page changes with what you have done and seen.
-let gone=new Set(),hub='',talkReq=0
-async function converse(site,mark,node){
+let gone=new Set(),hub='',talkReq=0,talkStack=[],talkNow=null
+async function converse(site,mark,node,opts={}){
  const req=++talkReq,stop=g.w.province.justice?.stops?.[site.id+'.'+mark.id]
  if(!node&&stop?.until>g.w.time&&stop.by!==g.p.id)return note('Already speaking to somebody.')
  if(mark.talk?._slim||site?.settle?._h&&!site.settle._loaded||site?.land?._h&&!site.land._loaded){
@@ -176,6 +177,8 @@ async function converse(site,mark,node){
   const ch=ocean?.chart,lodge=nearbyLodge(g.w.province?.builds,site,ch?{ground:(x,z)=>ch.height(x,z),wet:(x,z)=>ch.height(x,z)<-.45}:{})
   if(lodge)page={...page,text:page.text+'<br><br>“'+lodge.line+'”',line:(page.line?page.line+' ':'')+lodge.line}
  }
+ const inTalk=g.mode==='dialog'&&menuPage==='talk'
+ if(!opts.back){if(!inTalk)talkStack=[];else if(talkNow&&!opts.reset)talkStack.push(talkNow)}
  if(!node||g.talking!==site.id+'.'+mark.id){gone=new Set();hub=node||at}
  let list=choices(site,mark,at,g.p,g.w,night),from=at
  // An answer with nothing to say to it is not the end of the conversation. The
@@ -184,6 +187,8 @@ async function converse(site,mark,node){
   const more=followUp(site,mark,hub,at,gone,g.p,g.w,night)
   if(more.length){list=more;from=hub}
  }
+ if(!list.length&&!opts.back)talkStack=[]
+ talkNow={site,mark,node:at}
  menuPage='talk'
  g.talking=site.id+'.'+mark.id
  const near=g.walker&&g.parley.face(mark.face||dweller(g.talking))
@@ -191,6 +196,7 @@ async function converse(site,mark,node){
  $('dialog').classList.toggle('parley',!!near);if(!node)$('dialog').classList.add('fresh')
  $('dialog').firstChild.classList.add('talk-panel')
  $('dialog').querySelector('.talk').dataset.line=page.line||page.text
+ pad.clear();leaveMenu()
  if(near)g.parley.page($('dialog').querySelector('.pl-line'),$('dialog').querySelector('.pl-line').textContent,!!page.tail)
  if(page.lead){
   const lead=document.createElement('span')
@@ -351,7 +357,7 @@ function returnToHelm(guide=false){
  ocean.unpause(guide)
 }
 function resume(){
- g.talking=null
+ g.talking=null;talkStack=[];talkNow=null
  if(g.navPaused)return returnToHelm()
  if(!view){mode('menu');return}
  if(soar.on){mode('fly');lock();return}
@@ -578,6 +584,10 @@ function options(){
  })
 }
 function back(){
+ if(menuPage==='talk'){
+  if(talkStack.length){const prev=talkStack.pop();converse(prev.site,prev.mark,prev.node,{back:true});return}
+  const leave=talkNow?.mark?.leave;resume();leave?.();return
+ }
  if(menuPage==='pack'&&g.inventory.guideBack())return
  if(menuPage==='bind'){pads.cancel();options()}
  else if(menuPage==='guide'&&guideFrom==='settings')options()
