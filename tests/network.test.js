@@ -149,6 +149,9 @@ test('two peers transfer harvests, plans and cuts, then reconnect independently 
   const split=await b.wait('state',m=>m.w.province.logs[tree.id]?.hits===1)
   await a.wait('state',m=>m.w.time>=split.w.time+.4)
   a.send('expedition',{op:'attack'})
+  const stack=await b.wait('state',m=>m.w.province.piles.some(o=>o.timber))
+  assert.equal(stack.players.find(p=>p.id===id).goods.wood,0)
+  a.send('goods',{op:'take',id:stack.w.province.piles.find(o=>o.timber).id})
   let stone
   for(const peer of [a,b]){
     const {players}=await peer.wait('state',m=>m.players.some(p=>p.goods.wood===6)&&m.players.some(p=>p.goods.stone>0))

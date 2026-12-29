@@ -114,7 +114,7 @@ function timber(group,models,chart){
    const a=tau*r(),dist=n.radius+.09+r()*.64
    const t=min(1,(j<settled?99:age)*(1.15+.65*r()))
    const ground=n.chipGround[j]??=chart.height(n.x+dist*cos(a),n.z+dist*sin(a))
-   p.position.set(n.x+t*dist*cos(a),ground+.018+(n.y-ground+.74*n.s)*(1-t)+1.87*t*(1-t),n.z+t*dist*sin(a))
+   p.position.set(n.x+t*dist*cos(a),ground+.018+(n.y-ground+1.05)*(1-t)+1.87*t*(1-t),n.z+t*dist*sin(a))
    p.rotation.set(.26*r(),a+2*t,.48*r())
    p.scale.set(.071+.098*r(),.014+.033*r(),.019+.027*r())
    p.updateMatrix()
@@ -127,7 +127,9 @@ function timber(group,models,chart){
   const material=n.form%4===1?birch:pine
   const split=y+.74*s
   if(hits){
-   barrel(cut,x,split,z,r*1.012,.028+.195*s*hits/treeStrikes(n))
+   const depth=hits/treeStrikes(n)
+   barrel(cut,x,y+1.05,z,r*1.09,.042+.19*depth)
+   barrel(cut,x,y+1.05,z,r*1.15,.026+.09*depth)
    const age=(g.clock-n.struck)*1.76
    chips(n,hits*3,age,(hits-1)*3)
    return age<1
@@ -158,11 +160,11 @@ function timber(group,models,chart){
   if(!log)return false
   const {dx,dz}=log,slope=n.slope
   const length=4.25*sqrt(1+slope*slope)
-  const recoil=max(0,sin((t-.676)*37))
+  const recoil=t>=1?0:max(0,sin((t-.676)*37))*(1-smoothstep(t,.76,1))
   const height=log.y+r*.83+.092*abs(sin((t-.676)*37))*(1-smoothstep(t,.676,1))
-  if(t<.81){
+  if(!log.hits&&distance<50**2){
    const u=min(t/.676,1),contact=smoothstep(t,.57,.676)
-   const angle=(Math.PI/2-Math.atan(slope))*(u*u*.82+.18*u)-.056*recoil+smoothstep(t,.72,.81)*.095
+   const angle=(Math.PI/2-Math.atan(slope))*(u*u*.82+.18*u)-.056*recoil
    axis.set(dz,0,-dx)
    p.quaternion.setFromAxisAngle(axis,angle).multiply(q.setFromAxisAngle(Y,n.angle))
    const baseY=split+contact*(height-2.125*slope-split)
@@ -173,7 +175,7 @@ function timber(group,models,chart){
    models.sections[n.form].top(p.matrix,n.tone)
    models.levels[0][n.form][1](p.matrix,n.tone);models.levels[1][n.form][1].shade(p.matrix.clone())
    barrel(ends,x+offset*dx,baseY,z+offset*dz,r,1,p.quaternion)
-   return true
+   return t<1
   }
   axis.set(dx,slope,dz).normalize()
   q.setFromUnitVectors(Y,axis)

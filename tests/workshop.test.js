@@ -41,6 +41,7 @@ test('tree damage survives reload, another player fells and splits it only after
  g=reload(g)
  const owner=g.add('a','Emil')
  doWork(g,owner,n)
+ g.action(owner,{type:'goods',op:'take',id:v(g).piles.find(o=>o.timber).id})
  assert.equal(owner.goods.wood,6)
  assert.equal(v(g).logs[n.id],undefined)
  assert.equal(owner.skills.logging,1)

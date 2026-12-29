@@ -115,6 +115,7 @@ test('shore trees settle, split once and share timber with a partner in town, gr
    ticks(w,23)
    for(let i=0;i<2;i++){act(w,p,'attack');ticks(w,4)}
    assert.ok(!v.logs[n.id])
+   w.action(p,{type:'goods',op:'take',id:v.piles.find(o=>o.timber).id})
    assert.equal(p.goods.wood,6)
   }else{
    assert.equal(p.goods.stone,5)

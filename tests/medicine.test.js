@@ -71,6 +71,7 @@ test('splitting a spruce gives gum, and splitting a birch does not',async()=>{
   const n=trees.find(n=>n.form===form);if(!n)continue
   const v=w.province;v.logs.t={id:'t',at:0,dx:0,dz:-1,x:p.travel.x,y:p.travel.y,z:p.travel.z-1.5,hits:9,wood:6,...(gum?{gum:2}:{})}
   p.tool='axe';p.goods.gum=0;p.goods.wood=0;world.cool.clear();w.time+=30;world.action(p,{type:'expedition',op:'attack'})
+  world.action(p,{type:'goods',op:'take',id:v.piles.find(o=>o.timber).id})
   assert.equal(p.goods.wood,6);assert.equal(p.goods.gum,gum?2:0)
  }
 })

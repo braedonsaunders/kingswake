@@ -1,3 +1,4 @@
+import {rounds} from './firewood.js'
 import {bottleAt} from '../shared/treasure.js'
 import {tender} from './tender.js'
 import {dateLine} from '../shared/season.js'
@@ -266,7 +267,7 @@ export async function crossing(g,view,api){
     const open=()=>g.inventory.open(c)
     if(c.at==='pile'){
      const pile=g.w.province.piles.find(o=>o.id===c.id)
-     add(2.1,pile,{text:'Open pile',go:open})
+     add(2.1,pile,pile.timber&&pile.goods.wood?{text:'Pick up timber · '+pile.goods.wood,go:()=>send('goods',{op:'take',id:pile.id})}:{text:'Open pile',go:open})
     }else if(c.at==='chest'){
      const b=g.w.province.builds.find(o=>o.id===c.id)
      add(2.4,b,{ahead:true,text:'Open '+c.name.toLowerCase(),go:open})
@@ -531,7 +532,7 @@ export async function crossing(g,view,api){
    if(ready||v.damage[node.id]||dx*s-dz*c<node.radius+1.25&&Math.abs(dx*c+dz*s)<node.radius+.15)prompt=ready?called(node)+' &nbsp; · &nbsp; '+(tree?'Hold to chop':'Hold to mine'):'<span class="aside">'+called(node)+' &nbsp; · &nbsp; '+reach(p,need)+'</span>'
    if(v.damage[node.id])prompt+=' <span class="hint">'+v.damage[node.id]+' / '+hits+'</span>'
   }
-  if(log)prompt=w.time-log.at<settleTime?'Stand clear':p.tool==='axe'?'Fallen trunk · Hold to split':'<span class="aside">Fallen trunk · '+reach(p,'axe')+'</span>'
+  if(log)prompt=w.time-log.at<settleTime?'Stand clear':p.tool==='axe'?(log.hits?'Hold to split trunk':'Hold to remove branches'):'<span class="aside">Fallen trunk · '+reach(p,'axe')+'</span>'
   if(p.tool==='shovel')prompt='<kbd>R</kbd> '+strokes[g.stroke].name+' &nbsp; <kbd>[</kbd> '+(brushAt(g.stroke,g.width).r*2).toFixed(2)+' m <kbd>]</kbd> &nbsp; '+(pad.on?cap('RT')+' Dig &nbsp; '+cap('LT')+' Fill':'Left dig &nbsp; Right fill')
   const b=boating?null:underMallet(v.builds,q)
   if(b)prompt=(b.block?'Foundation':plans[b.kind].name)+' · '+b.count+'/'+b.total+(b.short?' · Needs '+b.short:' · Use mallet')
@@ -587,8 +588,13 @@ export async function crossing(g,view,api){
   for(const o of g.w.province.piles){
    if(!g.walker||distance(g.walker,o)>100)continue
    seen.add(o.id)
-   if(bundles.has(o.id)||!has('sack'))continue
-   const model=single('sack');model.scale.setScalar(.55);model.rotation.y=o.id
+   const logs=!!(o.timber&&o.goods.wood)
+   if(bundles.get(o.id)?.userData.logs===logs||!logs&&!has('sack'))continue
+   bundles.get(o.id)?.removeFromParent()
+   const model=logs?rounds():single('sack')
+   if(!logs)model.scale.setScalar(.55)
+   model.userData.logs=logs
+   model.rotation.y=o.id
    model.position.set(o.x,o.y,o.z);env.scene.add(model);bundles.set(o.id,model)
   }
   for(const [id,m] of bundles)if(!seen.has(id)){m.removeFromParent();bundles.delete(id)}

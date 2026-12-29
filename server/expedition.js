@@ -290,15 +290,23 @@ function workShore(world,p,a,notify){
    if(time-log.at<settleTime)return
    const amount=log.wood+(p.perks.logger?6:0)+(benefit(p,'log')?2:0)
    const {gum,maple}=log
-   if(log.hits+(p.gear.axe?2:1)>=2&&!gather(world,p,{wood:amount,...gum&&{gum},...maple&&{maple}}))return
-   log.hits+=p.gear.axe?2:1
-   impact(log,log.hits>=2?'split':'chop')
-   if(log.hits>=2){
-    p.skills.logging++
-    delete v.logs[log.id]
-    if(maple)learn(world,p,'maple')
-    notify('+'+amount+' timber'+(gum?'  ·  +'+log.gum+' spruce gum':'')+(maple?'  ·  +'+log.maple+' hard maple':'')+'  ·  Split log')
+   if(!log.hits){
+    log.hits=1
+    impact(log,'chop')
+    return notify('Branches removed. Split the trunk.')
    }
+   if(v.piles.length>=400)return notify('Collect a pile before splitting this log.')
+   // Stack the rounds at the end that was worked, accessible from either side.
+   const along=Math.max(-2,Math.min(2,(q.x-log.x)*log.dx+(q.z-log.z)*log.dz))
+   const side=along<-1.2?((q.x-log.x)*log.dz-(q.z-log.z)*log.dx>=0?.88:-.88):0
+   const x=log.x+along*log.dx+side*log.dz,z=log.z+along*log.dz-side*log.dx
+   const goods={...emptyGoods(),wood:amount,...gum&&{gum},...maple&&{maple}}
+   v.piles.push({id:++w.serial,x,z,y:Math.max(0,atlas.height(x,z)),by:p.name,timber:true,goods,lay:[]})
+   impact(log,'split')
+   p.skills.logging++
+   delete v.logs[log.id]
+   if(maple)learn(world,p,'maple')
+   notify('Pick up '+amount+' timber'+(gum?' and spruce gum':'')+(maple?' and hard maple':'')+'.')
    return
   }
  }

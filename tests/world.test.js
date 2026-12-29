@@ -29,6 +29,7 @@ function gather(game,p,node){
  tick(game,22)
  for(let i=0;i<2&&v.logs[node.id];i++)swing(game,p,tool)
  assert.ok(!v.logs[node.id],'split the downed timber')
+ act(game,p,'goods',{op:'take',id:v.piles.find(o=>o.timber).id})
 }
 function plan(game,p,kind,x,z,r=0){
  const {builds}=game.w.province,n=builds.length
