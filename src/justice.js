@@ -7,7 +7,7 @@ import {makePerson} from './people.js'
 import {dyed} from './figures.js'
 import {softShadows} from './portsAir.js'
 import {parryWindow} from '../shared/combat.js'
-import {watches,charges,sentence,armed,recoveryTime,decisionTime} from '../shared/justice.js'
+import {watches,charges,sentence,armed,decisionTime} from '../shared/justice.js'
 import './justice.css'
 
 export function justiceKey(g,key,send){
@@ -143,7 +143,7 @@ export function makeJustice(scene,g){
   const visible=new Set();standing.length=0
   for(const e of v?.guards||[]){
    const r=hypot(helm.x-e.x,helm.z-e.z)
-   if(r>60||e.down&&g.w.province.bodies?.some(o=>o.actor===e.id))continue
+   if(e.down||r>(e.arrival?145:76))continue
    visible.add(e.id)
    let a=actors.get(e.id)
    if(!a){
@@ -157,8 +157,7 @@ export function makeJustice(scene,g){
    group.position.copy(at)
    group.rotation.y=at.angle??e.angle
    group.children[0].castShadow=r<29
-   const actor=e.down?{...e,fall:max(0,min(1,(time-e.down)/.84,(e.down+recoveryTime-time)/.9))}:e
-   a.update(g.clock,a.gait(group.position,dt),0,e.block,actor,now)
+   a.update(g.clock,a.gait(group.position,dt),0,e.block,e,now)
    if(!e.down)standing.push([e,a])
    a.relax(e,dt,now,g.clock)
    // Do not float hostile bars over peaceful guards or bystanders.

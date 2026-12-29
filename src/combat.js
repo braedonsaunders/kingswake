@@ -676,6 +676,11 @@ export function makeCombat(scene,game) {
     return tip.set(at.x,at.y,.5).unproject(camera).sub(camera.position).normalize().multiplyScalar(reach[k]).add(camera.position)
   }
   function event(m){
+    if(m.kind==='alarm'){
+      if(m.bell)game.sound?.emit?.('bell-alarm',{at:m.at})
+      else game.sound?.bark?.('watch-fort','strike',{at:m.at,rank:3})
+      return
+    }
     if(m.kind==='burst')return fx.event(m)
     if(m.kind==='report'){
       const local=m.id===game.p.id

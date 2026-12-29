@@ -1,3 +1,4 @@
+import {muster} from './relief.js'
 import {reaction,recoil,interrupt} from './reactions.js'
 import {edgeOf,gap} from '../shared/reach.js'
 import {paidOff,recordOffence,tickReputation,pauseWarrant} from './reputation.js'
@@ -7,7 +8,7 @@ import {soak,blockShare,blockWidth} from '../shared/armour.js'
 import {isGun} from '../shared/arms.js'
 import {pay as debit} from './goods.js'
 import {harm,streetPeople,neighbours,tickCitizens,survey} from './citizens.js'
-import {armed,heft,watches,sentence,charges,recoveryTime,decisionTime} from '../shared/justice.js'
+import {armed,heft,watches,sentence,charges,decisionTime} from '../shared/justice.js'
 import {holdTool} from '../shared/kit.js'
 import {townAt} from '../shared/lakeside.js'
 import {byRoad} from '../shared/marches.js'
@@ -386,10 +387,7 @@ function duel(w,post,g,p,now){
 }
 function patrol(w,post,g,now,engaged){
  g.walk=0;g.block=false
- if(!g.hp){
-  if(g.down+recoveryTime>now)return
-  g.hp=g.maxHp;g.down=0;g.next=now+1.6
- }
+ if(!g.hp)return
  if(g.stun>now)return
  if(g.retreat>now&&g.wound){
   const {x,z}=g.wound
@@ -400,7 +398,7 @@ function patrol(w,post,g,now,engaged){
  for(const p of post.people){
   if(p.down||w.still.has(p.id))continue
   const j=p.justice,r=distance(g,p.travel)
-  if(!j?.pursuit&&!j?.warning||r>(j.level?64:18))continue
+  if(!j?.pursuit&&!j?.warning||r>(j.level?g.arrival?145:64:18))continue
   const count=engaged.get(p.id)||0
   if(count>=(j.level>1?3:j.level?2:1))continue
   const s=j.level*15-r+(p.id===g.target?5:0)-count*20
@@ -445,7 +443,27 @@ function patrol(w,post,g,now,engaged){
   g.aimX=q.x;g.aimZ=q.z;j.nextBlow=g.wind+.36
   return
  }
- if(j.level&&!close||!j.level&&r>3.7)approach(post,g,q,g.limp>now?2.3:j.level?4.65:2.2,now)
+ if(j.level&&!close||!j.level&&r>3.7){
+  let goal=q
+  if(g.flank&&hostile&&r<11&&r>3){
+   const side=g.flank,c=cos(g.angle),s=sin(g.angle)
+   const t={x:q.x+side*1.45*c,z:q.z-side*1.45*s,y:q.y}
+   if(passable(post.d,q,t.x,t.z)&&straight(post.d,g,t))goal=t
+  }
+  // A pistol steps sideways behind the nearest corner between shots.
+  if(g.gun&&hostile&&r>6&&r<17&&g.gunReady>now+1){
+   if(!g.cover||g.cover.until!==g.gunReady){
+    g.cover={until:g.gunReady}
+    for(let i=0;i<12;i++){
+     const a=g.angle+1.55*(i%2?-1:1),step=1+(i>>1)*.65
+     const t={x:g.x+step*sin(a),z:g.z+step*cos(a),y:g.y}
+     if(straight(post.d,g,t)&&!clear(post.d,t,q)){g.cover.at=t;break}
+    }
+   }
+   goal=g.cover.at||g
+  }
+  approach(post,g,goal,g.limp>now?2.3:j.level?4.65:2.2,now)
+ }
  g.block=!!(j.level&&armed(p)&&r<7&&!(g.open>now)&&!(g.swung>now-.7))
 }
 
@@ -496,7 +514,7 @@ export function prepareJustice(w){
  for(const p of w.active.values())if(p.travel&&fighting(p))register(null,neighbours(w,p.travel))
  for(const [id,post] of posts){
   const {d,people,guards}=post
-  if(!people.length){posts.delete(id);continue}
+  if(!people.length)continue
   const contact=shots.some(s=>!s.source.wild&&people.some(p=>p.id===s.source.id))||
    cuts.some(c=>c.at<=now&&people.some(p=>p.id===c.p.id))
   const list=post.targets=guards.filter(g=>g.hp>0)
@@ -584,12 +602,18 @@ export function finishJustice(w){
  guards.length=alerts.length=0
  w.watch.contacts.clear();w.watch.shot=null
  for(const post of w.watch.posts.values()){
+  if(!post.people.length)continue
+  muster(w,post,now,(d,a,b)=>{
+   if(straight(d,a,b))return []
+   const path=detour(d,a,b)
+   return path.length?path:null
+  })
   const engaged=new Map()
   for(const p of post.people)if(p.justice&&armed(p))p.justice.arrest=0
-  for(const g of post.guards)patrol(w,post,g,now,engaged)
+  for(const g of post.guards)if(g.arrival!==now)patrol(w,post,g,now,engaged)
   for(const g of post.guards){
    const {id,x,y,z,angle,gun,walk,target,port,hp,maxHp,wind,duration,move,swung,stun,flash,block,braced,down}=g
-   guards.push({id,x,y,z,wound:g.wound,angle,gun,walk,target:target||null,port,hp,maxHp,wind,duration,move,swung,stun,flash,block,braced,down})
+   guards.push({id,x,y,z,arrival:g.arrival,officer:g.officer,wound:g.wound,angle,gun,walk,target:target||null,port,hp,maxHp,wind,duration,move,swung,stun,flash,block,braced,down})
   }
   for(const p of post.people){
    const j=p.justice

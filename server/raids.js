@@ -1,3 +1,4 @@
+import {inFight,unseen} from './relief.js'
 import {reaction} from './reactions.js'
 import {store,give,pay,deliver} from './goods.js'
 // Grubb & Company, by appointment. A boat in daylight, a word on the shore, and
@@ -140,9 +141,22 @@ export function landed(world,c){
  const mark={x:s.x+(h.x-s.x)*f,z:s.z+(h.z-s.z)*f},mid=c.feet.stand(mark.x,mark.z,5)||s
  call.mark=mid
  const rowed=crewAfloat(world,c),hurt=rowed?.struck
+ // The rowers are already visible on their boat. If they would join
+ // an ongoing fight, bring the party up a side path out of sight.
+ const joining=hurt||inFight(area,s),landing=[]
+ if(joining){
+  for(let j=0;j<128&&landing.length<call.size;j++){
+   const theta=j*2.4,r=j<8?2+j*.73:46+(j%17)*1.4
+   const x=s.x+sin(theta)*r,z=s.z+cos(theta)*r,t={x,z,y:area.t.height(x,z)}
+   if(t.y<.12||!unseen(area,t)||!c.feet.free(x,z)||landing.some(o=>distance(o,t)<1))continue
+   if(c.feet.way(t,mid,2))landing.push(t)
+  }
+  if(landing.length<call.size){call.tryLand=w.time+2;return}
+  delete call.tryLand
+ }
  crewOf(call.size).forEach((kind,i)=>{
   const hp=rowed?rowed.men[i].hp:fighters[kind].hp;if(!(hp>0))return void call.down++
-  const q=place(area,s,i)||{x:s.x+(i%3)*.8,z:s.z+floor(i/3)*.8,y:max(.05,world.atlas.height(s.x,s.z))}
+  const q=landing[i]||place(area,s,i)||{x:s.x+(i%3)*.8,z:s.z+floor(i/3)*.8,y:max(.05,world.atlas.height(s.x,s.z))}
   const e={...q,id:++w.serial,wild:true,calm:true,kind,group:'raid:'+h.id,index:i,name:i?names[kind]:captain,hp,angle:a,walk:0,wind:0,next:0,beat:0,...i?{}:{boss:true}}
   const row=floor((i-1)/3),side=((i-1)%3-1)*1.7,ux=sin(a),uz=cos(a),spot=i?c.feet.stand(mid.x+ux*(2.6+row*1.8)+uz*side,mid.z+uz*(2.6+row*1.8)-ux*side,3)||mid:mid
   v.enemies.push(e);call.men.push({e,hp,spot:{x:spot.x,z:spot.z},kind})
@@ -206,6 +220,7 @@ function aboard(world,c,m){m.aboard=true;c.call.home++;const l=world.w.province;
 function step(world,c,now){
  const {w}=world,{h,d,call}=c,area=world.marches
  if(call.ring&&now>=call.ring){call.ring=0;if(!call.rung)ring(world,c)}
+ if(call.tryLand&&now>=call.tryLand&&call.st==='sail')return landed(world,c)
  if(['sail','over','away'].includes(call.st))return void(call.st==='over'&&(!d.boat||d.raid.over)&&end(world,c))
  const boss=call.men[0],near=[...area.active.values()].filter(p=>p.hp>0&&!p.down&&!p.swim&&!p.deck&&distance(p,h)<130)
  for(const m of call.men)if(!m.fell&&!m.aboard&&m.e.hp<=0){m.fell=true;call.down++;drop(world,c,m);w.province.enemies=w.province.enemies.filter(e=>e!==m.e);tell(world,c)}

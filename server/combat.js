@@ -1,3 +1,4 @@
+import {inFight,unseen} from './relief.js'
 import {reaction,recoil,interrupt} from './reactions.js'
 import {eyes,posture,stature} from '../shared/posture.js'
 import {edgeOf,gap,impactTime} from '../shared/reach.js'
@@ -473,11 +474,15 @@ function encountersTick(game,players){
       state.discovered=true
       game.msg(c.name+'  ·  Bandit camp','toll')
     }
-    if(!state.spawned&&!(state.retry>w.time)&&range<25){
+    if(!state.spawned&&!(state.retry>w.time)&&range<102){
+      // Put the camp in place before the canvas comes into view. A crew
+      // arriving in the middle of a fight waits for a hidden entrance.
+      const joining=inFight(game,c)
+      if(joining&&range<53){state.retry=w.time+3;continue}
       const start=w.enemies.length
       for(const [i,kind] of c.members.entries()){
         const q=place(game,c,i)
-        if(!q)break
+        if(!q||joining&&!unseen(game,q))break
         const {name,hp}=fighters[kind]
         w.enemies.push({...q,id:++w.serial,wild:true,kind,group:c.id,index:i,name,hp,
           gun:fighters[kind].gun,angle:c.facing+Math.PI,walk:0,wind:0,next:w.time+1+i*.32,beat:0})
@@ -621,7 +626,7 @@ export function fight(game,e,c,players){
   const y=game.t.height(e.x,e.z)
   if(y<.05||shelter(w,e)||solid(game,e)){
     const q=place(game,c,e.index)
-    if(q)Object.assign(e,q)
+    if(q&&unseen(game,q))Object.assign(e,q)
     e.wind=0;e.next=now+2
     return
   }

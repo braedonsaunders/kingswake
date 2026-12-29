@@ -45,10 +45,12 @@ const wall=(p,ahead,y=p.travel.y)=>({id:900,kind:'wall',x:p.travel.x,z:p.travel.
 
 test('a party keeps to its own fire until somebody comes near',()=>{
   const {game,p,tick,place,w}=party(false)
-  place(camp.x-40,camp.z);tick(5)
+  place(camp.x-120,camp.z);tick(5)
   assert.equal(w.enemies.length,0)
-  place(camp.x-24,camp.z);tick(1)
+  place(camp.x-91,camp.z);tick(1)
   assert.equal(w.enemies.length,camp.members.length)
+  assert.ok(w.enemies.every(e=>Math.hypot(e.x-p.travel.x,e.z-p.travel.z)>75))
+  place(camp.x-24,camp.z)
   const seen=w.enemies.map(e=>[e.x,e.z])
   for(let i=0;i<550;i++){
     tick(1)
