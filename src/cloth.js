@@ -7,7 +7,7 @@ import {heads,garments,headNo} from './kinds.js'
 // ends where the garment ends. Up close the threads are drawn as well.
 let gpu
 export const bringCloth=renderer=>{gpu=renderer}
-const names=Object.keys(garments),LAYERS=2+Math.max(...Object.values(garments).map(w=>w.layer??1))-1,weaves=['','linen','wool','twill','coarse','knit','leather']
+const names=Object.keys(garments),LAYERS=2+Math.max(...Object.values(garments).map(w=>w.layer??1))-1,weaves=['','linen','wool','twill','coarse','knit','leather','mail','quilt','fur']
 // For each garment: where its picture is, how it is woven, and how many metres go into the picture.
 const table=[new T.Vector4(0,0,1,0),new T.Vector4(1,0,1,0),...names.map(n=>{const w=garments[n];return new T.Vector4(w.layer??-1,weaves.indexOf(w.weave),w.density,0)})]
 const stack=()=>{const t=new T.CompressedArrayTexture([{data:new Uint8Array(4*LAYERS).fill(110),width:1,height:1}],1,1,LAYERS,T.RGBAFormat,T.UnsignedByteType);t.wrapS=t.wrapT=T.RepeatWrapping;t.magFilter=T.LinearFilter;t.minFilter=T.LinearMipmapLinearFilter;t.anisotropy=8;t.needsUpdate=true;return t}
@@ -66,9 +66,9 @@ export const pressing=`
 // The part of the light's work that is the same for one person and for a crowd.
 export const fragmentHead=many=>`
  precision highp sampler2DArray;
- uniform sampler2DArray cloth,weft;uniform vec4 cloths[${table.length}];uniform sampler2D clothHas,face,faceBump;uniform vec4 singe;${many?'flat varying vec4 vMane;':'uniform vec4 mane;'}
+ uniform sampler2DArray cloth,weft;uniform vec4 cloths[${table.length}];uniform sampler2D clothHas,face,faceBump;uniform vec4 singe;${many?'flat varying vec4 vMane;':'uniform vec4 mane,glove;'}
  varying vec2 vWeave;varying vec3 vRest;varying float vLight;flat varying vec4 vPart,vVat;
- float folkSkin=0.,folkWet=0.,folkNap=0.,folkGloss=0.,folkDeep=1.;vec2 folkTilt=vec2(0.);
+ float folkSkin=0.,folkWet=0.,folkNap=0.,folkGloss=0.,folkDeep=1.,folkSteel=0.;vec2 folkTilt=vec2(0.);
  float folkFleck(vec3 p){p=fract(p*vec3(.1031,.1030,.0973));p+=dot(p,p.yxz+33.33);return fract((p.x+p.y)*p.z);}
  float folkMottle(vec3 p){vec3 i=floor(p),f=p-i;f*=f*(3.-2.*f);vec2 o=vec2(0.,1.);
   return mix(mix(mix(folkFleck(i),folkFleck(i+o.yxx),f.x),mix(folkFleck(i+o.xyx),folkFleck(i+o.yyx),f.x),f.y),mix(mix(folkFleck(i+o.xxy),folkFleck(i+o.yxy),f.x),mix(folkFleck(i+o.xyy),folkFleck(i+o.yyy),f.x),f.y),f.z);}
@@ -78,6 +78,12 @@ export const fragmentHead=many=>`
   if(w==1||w==4){vec2 c=floor(q),f=fract(q)-.5;float o=mod(c.x+c.y,2.);vec2 h=cos(f*2.9)*vec2(mix(.55,1.,o),mix(1.,.55,o))*(.82+.36*vec2(folkFleck(vec3(c.x,floor(c.y*.2),3.)),folkFleck(vec3(floor(c.x*.2),c.y,7.))));return max(h.x,h.y);}
   if(w==3){float d=fract((q.x+q.y)*.5)-.5;return .5+.5*cos(d*6.283);}
   if(w==5){float x=fract(q.x)-.5,a=abs(x),l=max(0.,1.-pow((a-.25)*4.,2.)),y=fract(q.y*1.25+a*1.7);return l*(.45+.55*sin(y*3.1416));}
+ // Rings, each through four others.
+  if(w==7){float r=0.;for(int k=0;k<2;k++){vec2 c=q+float(k)*.5,f=fract(c)-.5;r=max(r,(1.-smoothstep(.05,.17,abs(length(f*vec2(1.,1.12))-.4)))*(k==0?1.:.86-.3*step(0.,f.x)));}return r;}
+  // Wool between two linens, sewn down in long channels and once across every so often.
+  if(w==8){float f=abs(fract(q.x+.03*sin(q.y*1.7))-.5)*2.,tack=.12*pow(f,6.)*sin(q.y*34.);return sqrt(max(0.,1.-f*f*f*.985))*.9+.1*folkGrit(q*vec2(9.,5.))-tack;}
+  // Locks of it, lying downwards but never quite the same way, and the hairs in them.
+  if(w==9){float lean=folkGrit(q*vec2(.11,.07))*4.+folkGrit(q*vec2(.4,.13)+7.)*1.1;float a=folkGrit(vec2(q.x*.62+lean,q.y*.17)),b=folkGrit(vec2(q.x*1.7+lean*1.7,q.y*.3+4.)),c=folkGrit(vec2(q.x*4.4+lean*2.6,q.y*.55+9.));return smoothstep(.12,.88,a*.5+b*.32+c*.18);}
   return folkGrit(q)*.65+folkGrit(q*2.3+5.)*.35;
  }
 `
@@ -95,15 +101,17 @@ export const paint=(fine,many)=>`
   }else{
    vec4 of=cloths[int(vPart.x+.5)];bool pic=of.x>=0.&&texelFetch(clothHas,ivec2(int(of.x+.5),0),0).r>.5;
    tex=pic?textureGrad(cloth,vec3(vWeave,of.x),dx,dy):vec4(vec3(.22),vPart.y<.5?0.:1.);
-   if(vPart.y<.5){diffuseColor.rgb=pic?tex.rgb*vVat.rgb:vVat.rgb*.4;folkSkin=1.;}
+   if(vPart.y<.5){diffuseColor.rgb=pic?tex.rgb*vVat.rgb:vVat.rgb*.4;folkSkin=1.;${many?'':`
+    // A glove: what is underneath it still says where the fingers are.
+    if(glove.w>.5&&vPart.w>.5){float g=folkMottle(vRest*70.)*.6+folkMottle(vRest*310.)*.4;diffuseColor.rgb=glove.rgb*(.62+.7*g);folkSkin=0.;folkGloss=glove.w>1.5?1.6:.7;folkSteel=glove.w>1.5?1.:0.;}`}}
    else{
-    vec3 dyed=tex.rgb/.22*vVat.rgb;diffuseColor.rgb=mix(tex.rgb*vVat.rgb,dyed,min(1.,tex.a*1.03));int w=int(of.y+.5);folkNap=w==2?1.:w==5?.9:w==6?0.:.4;folkGloss=w==6?1.:0.;
+    vec3 dyed=tex.rgb/.22*vVat.rgb;diffuseColor.rgb=mix(tex.rgb*vVat.rgb,dyed,min(1.,tex.a*1.03));int w=int(of.y+.5);folkNap=w==2?1.:w==5?.9:w==6||w==7?0.:w==9?2.6:.4;folkGloss=w==6?1.:w==7?1.5:0.;folkSteel=w==7?1.:0.;
     if(vPart.y>4.5&&vPart.y<5.5&&vVat.a>.5)diffuseColor.rgb=vVat.rgb*clamp(dot(tex.rgb,vec3(.33))/.07,.25,2.2);
     if(pic){vec2 b=textureGrad(weft,vec3(vWeave,of.x),dx,dy).ra*2.-1.;folkTilt=vec2(b.x,-b.y);}
     // Nobody washes that often.
     float worn=folkMottle(vRest*9.)*.6+folkMottle(vRest*31.)*.4;diffuseColor.rgb*=.88+.24*worn;
-    ${fine?`float thick=w==1?.0011:w==2?.0016:w==3?.0019:w==4?.0024:w==5?.0058:.0035;vec2 q=vWeave*of.z/thick;float foot=max(length(dFdx(q)),length(dFdy(q))),near=1.-smoothstep(.22,.62,foot);
-    if(near>.01&&w>0){float h=folkThread(w,q),e=.18;vec2 g=vec2(folkThread(w,q+vec2(e,0.)),folkThread(w,q+vec2(0.,e)))-h;float deep=w==5?.55:w==4?.42:w==6?.2:.3;folkTilt-=g/e*deep*.5*near;diffuseColor.rgb*=mix(1.,.72+.42*h,near*(w==6?.35:.8));}`:''}
+    ${fine?`float thick=w==1?.0011:w==2?.0016:w==3?.0019:w==4?.0024:w==5?.0058:w==7?.0105:w==8?.05:w==9?.0075:.0035;vec3 out_=abs(cross(dFdx(vRest),dFdy(vRest)));vec2 q=w>6?vec2(out_.x>out_.z?vRest.z:vRest.x,vRest.y)/thick:vWeave*of.z/thick;float foot=max(length(dFdx(q)),length(dFdy(q))),near=1.-smoothstep(.22,.62,foot);
+    if(near>.01&&w>0){float h=folkThread(w,q),e=.18;vec2 g=vec2(folkThread(w,q+vec2(e,0.)),folkThread(w,q+vec2(0.,e)))-h;float deep=w==5?.55:w==4?.42:w==6?.2:w==7?.5:w==8?.8:w==9?.6:.3;folkTilt-=g/e*deep*.5*near;diffuseColor.rgb*=mix(1.,w==7?.34+.95*h:w==9?.42+1.15*h:w==8?.62+.42*h:.72+.42*h,near*(w==6?.35:w>6?1.:.8));}`:''}
    }
   }
   // No light but what comes in at the lips.
@@ -120,6 +128,7 @@ export function complexion(s,{fine=true,many=false}={}){
  s.fragmentShader=fragmentHead(many)+s.fragmentShader
   .replace('#include <map_fragment>',paint(fine,many))
   .replace('#include <roughnessmap_fragment>','float roughnessFactor=folkWet>.5?.07:folkSkin>.5?.5-folkGloss*.2:mix(.9,.52,folkGloss);')
+  .replace('#include <metalnessmap_fragment>','float metalnessFactor=folkSteel*.55;')
   .replace('#include <normal_fragment_maps>',fine?`
    {vec2 tilt=vPart.x>254.5?(texture2D(faceBump,vWeave).ra*2.-1.)*.9:folkTilt;
     if(dot(tilt,tilt)>1e-6){vec3 eye=-vViewPosition,q0=dFdx(eye),q1=dFdy(eye);vec2 s0=dFdx(vWeave),s1=dFdy(vWeave);vec3 a=cross(q1,normal),b=cross(normal,q0),t=a*s0.x+b*s1.x,u=a*s0.y+b*s1.y;float det=max(dot(t,t),dot(u,u)),k=det==0.?0.:inversesqrt(det);
@@ -135,11 +144,11 @@ export function complexion(s,{fine=true,many=false}={}){
 }
 // The whole of somebody: cut is from the tailor, dyes from the wardrobe.
 const none={capAt:new T.Vector4(0,9,0,0),capRoom:new T.Vector4(1,1,1,0)}
-export function fabric({face,dyes={},tan=0,singed=false,name=''}){
+export function fabric({face,dyes={},tan=0,singed=false,glove=null,name=''}){
  const h=heads[headNo(face)],f=face?faceMaps(face):{map:nobody[0],normal:nobody[1]},mane=h?.mane
  // The side in the light casts the shadow: cast from the far side it starts too late, and light creeps in under every chin.
  const m=new T.MeshStandardMaterial({name:'Figure · '+name,metalness:0,shadowSide:T.FrontSide}),vats=vatsFor(dyes,h?.skin||[1,1,1],tan),sun=new T.Vector4(...sunned(tan),1)
- const own={...clothes,face:{value:f.map},faceBump:{value:f.normal},vats:{value:vats},sun:{value:sun},mane:{value:new T.Vector4(...(mane||[.1,.1,.1]),mane?1:0)},singe:{value:new T.Vector4(0,9,0,singed?1:0)},lidBone:{value:20},capAt:{value:none.capAt},capRoom:{value:none.capRoom},capLow:{value:.01},capTop:{value:99}}
+ const own={...clothes,face:{value:f.map},faceBump:{value:f.normal},vats:{value:vats},sun:{value:sun},mane:{value:new T.Vector4(...(mane||[.1,.1,.1]),mane?1:0)},singe:{value:new T.Vector4(0,9,0,singed?1:0)},glove:{value:new T.Vector4(...(glove==null?[0,0,0]:lin(glove).toArray()),glove==null?0:1)},lidBone:{value:20},capAt:{value:none.capAt},capRoom:{value:none.capRoom},capLow:{value:.01},capTop:{value:99}}
  m.defines={...m.defines,KW_FIGURE:1};m.userData.uniforms=own;m.userData.vats=vats
  m.onBeforeCompile=s=>{
   Object.assign(s.uniforms,own)

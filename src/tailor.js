@@ -178,7 +178,7 @@ export class Tailor{
   const pos=new Float32Array(count*3),nor=new Int8Array(count*4),uv=new Float32Array(count*2),ji=new Uint8Array(count*4),jw=new Uint8Array(count*4),part=new Uint8Array(count*4),blink=new Int8Array(count*4),open=new Int8Array(count*4)
   const face=(i,x,y,z)=>{nor[i*4]=round(x*127);nor[i*4+1]=round(y*127);nor[i*4+2]=round(z*127)}
   let sole=9
-  for(let i=0;i<a.at.length;i++){const v=a.at[i];for(let k=0;k<3;k++)pos[i*3+k]=skin[v*3+k];face(i,N[v*3],N[v*3+1],N[v*3+2]);uv[i*2]=a.uv[i*2]/65535;uv[i*2+1]=a.uv[i*2+1]/65535;for(let k=0;k<4;k++){ji[i*4+k]=a.joint[v*4+k];jw[i*4+k]=a.weight[v*4+k]}part[i*4]=sex==='m'?0:1;part[i*4+1]=0;part[i*4+2]=255*dim[v]}
+  for(let i=0;i<a.at.length;i++){const v=a.at[i];for(let k=0;k<3;k++)pos[i*3+k]=skin[v*3+k];face(i,N[v*3],N[v*3+1],N[v*3+2]);uv[i*2]=a.uv[i*2]/65535;uv[i*2+1]=a.uv[i*2+1]/65535;for(let k=0;k<4;k++){ji[i*4+k]=a.joint[v*4+k];jw[i*4+k]=a.weight[v*4+k]}part[i*4]=sex==='m'?0:1;part[i*4+1]=0;part[i*4+2]=255*dim[v];part[i*4+3]=palm(v)?1:0}
   for(let v=0;v<13380;v++)if(this.used[v])sole=min(sole,V[v*3+1])
   // A garment moves with whatever it hangs from.
   const sum=new Float32Array(32),hipY=V[this.b.marks.thigh1[0]*3+1]+.02,kneeY=this.mark(V,'calf1')[1],LEFT=3,RIGHT=11

@@ -1,4 +1,5 @@
 import {isGun,bayonet} from '../shared/arms.js'
+import {wornOf,shieldOut} from '../shared/armour.js'
 import {fighters} from '../shared/combat.js'
 import {firearm} from './firearms.js'
 import * as THREE from 'three';
@@ -919,13 +920,24 @@ function fitting(name) {
       m.cord(harness,[[0,0,7],[0,0,-7]],1.54);
       m.box(iron,0,0,-6.7,3,11,2.36);
       m.cord(steel,[[0,0,-7],[0,0,-17],[0,0,-34,.06]],2.42,.77,[0,1,0]);
-    }else if (name === 'coat') {
-      for(let i=0;i<5;i++){
-        const y=i*5;
-        m.loft(i%2 ? steel : iron,[[y,18+i*.7,14+i*.49],[y+1,18.1+i*.7,14.3+i*.49],
-          [y+6,18+i*.7,14+i*.46]],20,(p,a)=>{p[1]-=2*cos(a);p[2]-=max(0,cos(a))**8;});
-        for(const s of sides) m.oval(gold,10*s,y+2,-12.7-.6*i,.72,.66,.54);
-      }
+    }else if(name==='targe'){
+      // Hide over oak, studded in two rings, with a boss to turn a point.
+      m.oval(harness,0,0,-6,21,21,3,30,8);m.oval(0x6a4629,0,0,-8,20,20,4.4,30,8);
+      for(const [r,n,z] of [[17.4,18,-10.1],[11.2,12,-11.8]])for(let i=0;i<n;i++)m.oval(gold,r*cos(i*tau/n),r*sin(i*tau/n),z,.8,.8,.7,6,4);
+      m.oval(bronze,0,0,-11.6,5.6,5.6,2.6,13,7);m.cord(steel,[[0,0,-13,1.1],[0,0,-19,.06]],1.5);
+    }else if(name==='heater'){
+      shield(m,0,{});for(let i=1;i<m.positions.length;i+=3)m.positions[i]-=.81;
+    }else if(name==='greave'||name==='vambrace'){
+      // One plate in front, hinged round, with a ridge down the middle. Down the bone, from its joint.
+      const leg=name==='greave',rows=leg?[[-3,8.2],[-9,8.9],[-17,8.7],[-27,7.4],[-35,6.6]]:[[-3,6],[-9,6.2],[-16,5.6],[-22,4.9]];
+      const around=(i,r,y)=>{const a=(i/12-.5)*4.1;return [(r)*sin(a),y,-r*cos(a)*(1+.13*Math.exp(-a*a*14))+(leg?1.1:0)];};
+      m.grid((i)=>i===6?rim:steel,13,rows.length,(i,j)=>around(12-i,rows[j][1],rows[j][0]));
+      for(const [y,r] of [rows[0],rows[rows.length-1]])m.cord(gold,Array.from({length:13},(_,i)=>around(i,r+.2,y)),.46);
+      for(const s of sides)for(const y of leg?[-9,-25]:[-7,-18])m.oval(gold,s*(leg?7.6:5.2),y,leg?-3.2:-2,.8,.8,.8,6,4);
+    }else if(name==='sabaton'){
+      for(let i=0;i<4;i++)m.grid(i%2?iron:steel,9,3,(k,j)=>{const a=(.5-k/8)*2.7,r=5.6-.46*i;return [r*sin(a),-3+r*.86*cos(a)-.5*i,-3-3.6*i-2.2*j];});
+    }else if(name==='knuckles'){
+      for(let i=0;i<3;i++)m.grid(i%2?iron:steel,9,3,(k,j)=>{const a=(.5-k/8)*2.4;return [4.9*sin(a),-1.2-2.5*i-1.6*j,-(3.9-.25*i)*cos(a)];});
     } else if (name === 'bow') {
       for (const s of sides){
         const limb=[[0,0],[12,0],[25,-2],[42,3],[55,12],[62,13],[66,11]]
@@ -1191,14 +1203,28 @@ export function makePerson(kind, as, aboard, carries) {
   const over=o.player&&flip?-1:1;
   const right=bones['hand'+-over], left=bones['hand'+over];
   const bow=o.archer||o.player ? archeryRig(group,left,right,over) : null;
-  const plate=o.player ? fitting('coat') : null;
-  const buckler=o.player ? fitting('buckler') : null;
+  let buckler=o.player ? fitting('buckler') : null, slung=null;
   const knife=o.archer||o.bandit ? fitting('knife') : null;
   if(buckler){left.add(buckler);buckler.position.y=-.07;}
   if(knife){(o.bandit?bones[offHand]:right).add(knife);knife.position.y=-.07;}
   let longarm,level=0,paceX,paceZ,across=0,along=1;
   let lastServer=-1,timeAtSnapshot=0;
-  if(plate)chest.add(plate);
+  // What a player has on that does not bend: plates on the shins, the forearms and the backs of the hands.
+  const plates={};
+  function bolt(at,on,list){
+    if(on&&!plates[at])plates[at]=list.flatMap(([name,bone,turn=0])=>sides.map(s=>{const m=fitting(name);m.rotation.y=-s*turn;bones[bone+s].add(m);return m;}));
+    if(plates[at])for(const m of plates[at])m.visible=on;
+  }
+  function harnessed(actor,armed){
+    bolt('feet',wornOf(actor,'feet')==='greaves',[['greave','calf'],['sabaton','foot']]);
+    bolt('hands',wornOf(actor,'hands')==='plates',[['vambrace','elbow'],['knuckles','hand',PI/2]]);
+    const name=wornOf(actor,'shield');
+    if(buckler.name!==name){left.remove(buckler);buckler=fitting(name);buckler.position.y=-.07;left.add(buckler);if(slung)chest.remove(slung);slung=null;}
+    buckler.visible=armed&&shieldOut(actor);
+    // A shield worth making is carried on the back in between.
+    if(name!=='buckler'&&!slung){slung=fitting(name);slung.position.set(-.02,.2,.13);slung.rotation.set(.1,PI,.16);chest.add(slung);}
+    if(slung)slung.visible=!armed;
+  }
   let weapon=null;
   if(figure&&armed[kind]){const m=weapon=fitting(pole?'halberd':armed[kind]);bones[swordHand].add(m);m.position.y=-.07;}
   if(figure&&shield)shield.add(fitting(o.vanguard?'shield of the watch':'shield'));
@@ -1347,7 +1373,7 @@ export function makePerson(kind, as, aboard, carries) {
     const twoHands=o.player&&(tool==='drill'||tool==='shovel');
     if(knife)knife.visible=!gun&&!!(o.bandit||close);
     if(close)grasp(-1,1);
-    if(buckler)buckler.visible=!!sword&&actor.skills?.fighting>=2;
+    if(o.player)harnessed(actor,!!sword);
     if(!hasBow&&bow)bow(false);
     if(o.player){
       for(const s of sides){
@@ -1355,7 +1381,6 @@ export function makePerson(kind, as, aboard, carries) {
         grip[s]=open?THREE.MathUtils.damp(grip[s],0,27,dt):1;
         grasp(s*over,grip[s]);
       }
-      plate.visible=!!actor.gear?.coat;
       if(unarmed&&held){right.remove(held);held=null;}
       if(held?.name!==tool&&!hasBow&&!gun&&!unarmed){
         if(held)right.remove(held);

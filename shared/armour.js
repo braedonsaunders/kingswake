@@ -17,11 +17,11 @@ export const makes={
 const part={head:.2,body:.45,hands:.15,feet:.2}
 const piece=(at,make,name,desc,cost,bench,need,show)=>({at,make,name,desc,cost,bench,need,show})
 export const armour={
- quiltCap:piece('head','quilt','Quilted cap','Wool between two layers of linen. It fits under anything, and over any thought.',{cloth:1},'loom','fibre',{hat:'tuque',tint:0x8a7a5c}),
+ quiltCap:piece('head','quilt','Lined tuque','Red wool outside, and three layers of linen where it matters.',{cloth:1},'loom','fibre',{hat:'tuque',tint:0xa3382a}),
  quiltJack:piece('body','quilt','Quilted jack','Thirty layers of linen, stitched until they stand up by themselves.',{cloth:4},'loom','fibre',{wear:'jack',dye:0x9c8a66}),
  quiltMitts:piece('hands','quilt','Stitched gloves','A padded back, and the palm left thin enough to hold a rope.',{cloth:1},'loom','fibre',{glove:0x85754f}),
  quiltBoots:piece('feet','quilt','Felt boots','Two pairs of socks that grew up.',{cloth:2},'loom','fibre',{wear:'anklets',dye:0x7d6d4e}),
- hideCap:piece('head','hide','Leather cap','Boiled in wax, and hammered over somebody’s head who was very patient.',{leather:1},'tanner','hides',{hat:'felt',tint:0x5b3d26}),
+ hideCap:piece('head','hide','Leather hat','Boiled in wax, and shaped over the head of somebody very patient.',{leather:1},'tanner','hides',{hat:'felt',tint:0x5b3d26}),
  jerkin:piece('body','hide','Leather jerkin','Hard at the front, laced at the side. It creaks when you bow.',{leather:4,peg:1},'tanner','hides',{wear:'tunic',dye:0x6a4629}),
  hideGloves:piece('hands','hide','Leather gauntlets','Cuffs to the elbow. Good for rope, brambles and bad dogs.',{leather:1},'tanner','hides',{glove:0x54371f}),
  hideBoots:piece('feet','hide','Riding boots','They keep the lake on the outside.',{leather:2},'tanner','hides',{wear:'riding',dye:null}),
@@ -32,9 +32,9 @@ export const armour={
  helm:piece('head','mail','Kettle helm','A steel hat with a brim. It keeps off rain, arrows and conversation.',{bar:2,leather:1},'bench','arms',{hat:'kettle'}),
  coat:piece('body','mail','Riveted coat','Four thousand rings, each one closed by hand.',{bar:4,cloth:1},'bench','arms',{wear:'mail',dye:0x8b9197}),
  plates:piece('hands','mail','Steel gauntlets','Eleven plates to a hand.',{bar:2,leather:1},'bench','arms',{glove:0x7f868c,steel:true}),
- greaves:piece('feet','mail','Steel-shod boots','Good leather with a plate over the shin and another over the toes.',{bar:2,leather:1},'bench','arms',{wear:'greaves',dye:0x4a4d50}),
+ greaves:piece('feet','mail','Steel-shod boots','Good leather with a plate over the shin and another over the toes.',{bar:2,leather:1},'bench','arms',{wear:'riding',dye:0x33363a,steel:true}),
  // A shield counts only when it is up. breath: how much of the usual breath a block takes.
- buckler:{at:'shield',name:'Oak shield',desc:'Everybody on the lake has one behind the door.',breath:1,wide:.12,weight:0,free:true},
+ buckler:{at:'shield',name:'Round shield',desc:'Everybody on the lake has one behind the door. You can use it from fighting rank 2.',breath:1,wide:.12,weight:0,free:true},
  targe:{at:'shield',name:'Leather targe',desc:'Hide over oak, with a boss in the middle. Light on the arm, and blocks take a quarter less breath.',cost:{wood:2,leather:2,peg:1},bench:'tanner',need:'hides',breath:.75,wide:.12,weight:5},
  heater:{at:'shield',name:'Steel shield',desc:'Faced and rimmed with steel. Blocks take half the breath, and it covers more of your side.',cost:{wood:2,bar:3,leather:1},bench:'bench',need:'arms',breath:.5,wide:-.12,weight:11}
 }
@@ -76,8 +76,10 @@ export function soak(p,kind='cut'){
 // How quickly breath comes back under all that, and what a move costs.
 export const breathing=p=>{const o=wearing(p);return Math.max(.7,1-Math.max(0,o.weight-14)/190)*(chilled(p)?.75:1)}
 export const dodgeShare=p=>setOf(p)==='quilt'?.67:1
-export const blockShare=p=>piecePower(wornOf(p,'shield'),gradeOf(p,wornOf(p,'shield'))).breath
-export const blockWidth=p=>armour[wornOf(p,'shield')].wide
+export const blockShare=p=>!shieldOut(p)?1:piecePower(wornOf(p,'shield'),gradeOf(p,wornOf(p,'shield'))).breath
+export const blockWidth=p=>shieldOut(p)?armour[wornOf(p,'shield')].wide:.12
+// Whoever has made a shield uses it; the round one takes a second rank in fighting to be any use.
+export const shieldOut=p=>wornOf(p,'shield')!=='buckler'||p.skills?.fighting>=2
 export const steady=p=>setOf(p)==='mail'
 export const hunger=p=>setOf(p)==='fur'?.5:1
 export const quiet=p=>setOf(p)==='hide'?.5:1

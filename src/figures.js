@@ -15,7 +15,7 @@ export {figured}
 export const frame=kind=>({...rigOf(kinds[kind].sex)})
 export const present=(kind,woman)=>figured(kind)?kind:woman?'goodwife':'sailor'
 export const dressFigures=renderer=>{bringCloth(renderer);bringHeads(renderer)}
-const keyOf=l=>[l.sex,l.face,l.skin,l.style,l.wear,l.top,l.bottom,l.second,l.hair,l.fixed,l.tan,l.shape,l.girth,l.body&&JSON.stringify(l.body),l.hat?.name,l.hat?.tint,l.singed?1:0].join('|')
+const keyOf=l=>[l.sex,l.face,l.skin,l.style,l.wear,l.top,l.bottom,l.second,l.hair,l.fixed,l.tan,l.shape,l.girth,l.body&&JSON.stringify(l.body),l.hat?.name,l.hat?.tint,l.singed?1:0,l.glove].join('|')
 // The same people from another vat. A number is a dye for whatever shows most,
 // and an outfit from the wardrobe says what everything looks like.
 // What one can see the inside of.
@@ -25,7 +25,7 @@ export function dyed(kind,look){
  const l=complete(kind,look),key=kind+keyOf(l);let m=rail.get(key)
  if(m){rail.delete(key);rail.set(key,m);return m}
  const spec=measure(kind,l),cut=tailored(spec);fetchCloth([spec.sex==='m'?'m':'w',...spec.wear])
- const make=()=>{const q=fabric({face:spec.head,dyes:l,tan:l.tan,singed:l.singed,name:kind});if(spec.wear.some(open)){q.side=q.shadowSide=T.DoubleSide};Object.assign(q.userData,{cut,kind,look:l,remake:make});if(l.hat)capFor(q,l.hat);return q}
+ const make=()=>{const q=fabric({face:spec.head,dyes:l,tan:l.tan,singed:l.singed,glove:l.glove,name:kind});if(spec.wear.some(open)){q.side=q.shadowSide=T.DoubleSide};Object.assign(q.userData,{cut,kind,look:l,remake:make});if(l.hat)capFor(q,l.hat);return q}
  rail.set(key,m=make());if(rail.size>MOST){const [k,o]=rail.entries().next().value;rail.delete(k);o.dispose()}
  return m
 }
