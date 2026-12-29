@@ -124,7 +124,7 @@ export function makeDogs(g,{send,note}){
  const known=()=>g.p.dogs?.[on?.c.id]
  function use(){
   if(!on||petting)return false
-  g.stowTool?.();{const q=g.walker,me=on.t.local(q.x,q.z),dx=on.x-me.x,dz=on.z-me.z,d=hypot(dx,dz)||1,gap=.86+.22*(on.c.size||1),x=on.c&&d>.25?dx/d:-sin(0),z=d>.25?dz/d:-1;petting={at:g.clock,for:4.2,x:me.x+x*gap,z:me.z+z*gap}};on.heel=g.clock;on.mode='sit';on.path=null;on.idle=g.clock
+  g.stowTool?.();{const q=g.walker,me=on.t.local(q.x,q.z),dx=on.x-me.x,dz=on.z-me.z,d=hypot(dx,dz)||1,gap=.72+.19*(on.c.size||1),x=on.c&&d>.25?dx/d:-sin(0),z=d>.25?dz/d:-1;petting={at:g.clock,for:4.2,x:me.x+x*gap,z:me.z+z*gap}};on.heel=g.clock;on.mode='sit';on.path=null;on.idle=g.clock
   g.sound?.play('cloth',.5);if(on.rnd()<.7)setTimeout(()=>on&&sound('dog-whine',.5),500);setTimeout(()=>on&&sound('dog-pant',.55),1500)
   send('inn',{op:'pet'});return true
  }
@@ -140,11 +140,24 @@ export function makeDogs(g,{send,note}){
   bent+=(k-bent)*(1-exp(-dt*7));if(bent<.004)return
   const w=on&&at();if(!w)return
   camera.position.y-=(1.02-.24*(on.c.size||1))*bent
+  // Kneel over the near shoulder. If the dog cannot come through a fence,
+  // leave the hand down until it is actually close enough.
+  const d=hypot(w.x-camera.position.x,w.z-camera.position.z)
+  const lean=bent*min(.24,max(0,d-.7))
+  if(d>.01){
+   camera.position.x+=(w.x-camera.position.x)*lean/d
+   camera.position.z+=(w.z-camera.position.z)*lean/d
+  }
   if(petting){const q=g.walker,dx=w.x-camera.position.x,dz=w.z-camera.position.z,to=atan2(dx,-dz),p=atan2(on.y+.56*(on.c.size||1)-camera.position.y,hypot(dx,dz));q.yaw+=wrap(to-q.yaw)*(1-exp(-dt*6));q.pitch+=(p-q.pitch)*(1-exp(-dt*6))}
  }
  let bent=0
  // For the hand: how far it has come, how long it has been there, and how far off the head is.
- const hand=()=>{if(!petting)return null;const t=g.clock-petting.at,k=min(1,max(0,(t-.75)*2.6))*min(1,max(0,(petting.for-.25-t)*3));return k>0?{k:k*k*(3-2*k),t,far:max(.55,on.d-.16),size:on.c.size||1}:null}
+ const hand=()=>{
+  if(!petting)return null
+  const t=g.clock-petting.at,k=min(1,max(0,(t-.75)*2.6))*min(1,max(0,(petting.for-.25-t)*3))
+  const reach=k*min(1,max(0,(1.18-on.d)/.18))
+  return reach>0?{k:reach*reach*(3-2*reach),t,far:min(.76,max(.58,on.d-.21)),size:on.c.size||1}:null
+ }
  return {update,near,use,hand,event,lean,leave,startle(ray,range){
    if(!on||!on.dog.group.visible)return false
    const p=at(),v=ray.origin.clone().set(p.x,on.y+.46,p.z)

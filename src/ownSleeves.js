@@ -130,3 +130,16 @@ export function cutSleeve(arm,quilt,p){
  if(kind){const m=cloth(kind);m.color.setHex(want.dye??0xb9ab8c);if(kind==='knit')m.userData.band.value.set(plain.r,plain.g,plain.b,want.band?1:0)}
  return kind
 }
+
+// Decimetres. All the hand cameras share the eye's pitch and roll. Keep the
+// shoulder end (including the widest coat) below the lower edge of their lens.
+// Rotate towards the body only as far as necessary, never stretch the cloth.
+const inward=new T.Vector3(),across=new T.Vector3()
+export function tuckSleeve(heel,axis,fov=58){
+ const a=fov*PI/360
+ inward.set(0,-cos(a),sin(a))
+ const need=(1.04-heel.dot(inward))/6.6,dot=axis.dot(inward)
+ if(dot>=need)return
+ across.copy(axis).addScaledVector(inward,-dot).normalize()
+ axis.copy(inward).multiplyScalar(min(1,need)).addScaledVector(across,Math.sqrt(max(0,1-need*need)))
+}

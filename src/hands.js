@@ -1,3 +1,4 @@
+import {tuckSleeve} from './ownSleeves.js';
 import {followThrough,tip as workingEnd} from './followThrough.js'
 import {arms,melee,trap,isThrown,isAmmo} from '../shared/weapons.js'
 import {shieldOut,wornOf} from '../shared/armour.js'
@@ -440,6 +441,7 @@ export function makeHands() {
       const angle=cuff.angleTo(elbow);
       if(angle>limit)elbow.applyQuaternion(bend.setFromUnitVectors(elbow,cuff).slerp(turn.identity(),limit/angle));
     }
+    tuckSleeve(heel,elbow,Math.max(58,camera.fov));
     across.set(elbow.y,-elbow.x,0).normalize();
     outward.crossVectors(across,elbow);
     sleeve.quaternion.setFromRotationMatrix(frame.makeBasis(across,elbow,outward));
@@ -759,10 +761,7 @@ export function makeHands() {
     scene.position.set(-(slip?.r||0)*.64*duck-.35*calm,-.65*duck-1.15*calm,-1.5*calm);
     scene.rotation.z=(slip?.r||0)*duck*.18;
     trace(grip,glow,model);
-    // Reaching out, more of the sleeve comes into sight.
     support.scale.x=support.scale.z=arm.scale.x=arm.scale.z=isGun(equipped)?.8:1;
-    support.scale.y=isGun(equipped)?1.15:1+clamp((-left.position.z-7.6)*.13,0,.7);
-    arm.scale.y=isBow?1:isGun(equipped)?1.15:1+clamp((-grip.position.z-7.6)*.13,0,.7);
     if(!isBow&&!isGun(equipped)){
       pivot.copy(free?heels.open:wrist).applyQuaternion(grip.quaternion).add(grip.position);
       reach(arm,pivot,x+1.53,-3.28-6.2*lower,-2.89,free?null:grip.quaternion,1,slash?1.56:.95);
