@@ -380,7 +380,7 @@ export class Sound{
  }
  written(text,{by='',secs=1.2+text.length/14,rank=2}={}){
   const sub=globalThis.document?.getElementById('subtitle');if(!sub||this.options.subtitles===false||this.captioned&&this.captioned.rank>rank)return false
-  clearTimeout(this.subTimer);const item=this.captioned={rank};sub.textContent=(by?by+': ':'')+plain(text);sub.hidden=false
+  clearTimeout(this.subTimer);const item=this.captioned={rank};sub.textContent=(by&&!plain(text).startsWith(by)?by+': ':'')+plain(text);sub.hidden=false
   this.subTimer=setTimeout(()=>{if(this.captioned===item){this.captioned=null;sub.hidden=true}},secs*1000)
   return true
  }
@@ -402,13 +402,15 @@ export class Sound{
    if(this.captioned===item){clearTimeout(this.subTimer);this.captioned=null;this.subTimer=setTimeout(()=>{sub.hidden=true},280)}
    return
   }
+  // Whatever is called in the street stays out of a book that is being read.
+  if(item.rank<3&&globalThis.document?.querySelector('#dialog:not([hidden]):not(.parley)'))return
   // A cry never writes over somebody who is telling something.
   if(this.captioned&&this.captioned!==item&&this.captioned.rank>item.rank)return
   clearTimeout(this.subTimer);this.captioned=item
   const name=title(c.who)&&(item.by||title(c.who)),rows=captions(c.text,c.seconds),started=performance.now()
   const show=i=>{
    if(this.captioned!==item)return
-   sub.textContent=(name?name+': ':'')+rows[i].text;sub.hidden=this.options.subtitles===false
+   sub.textContent=(name&&!rows[0].text.startsWith(name)?name+': ':'')+rows[i].text;sub.hidden=this.options.subtitles===false
    if(rows[i+1])this.subTimer=setTimeout(()=>show(i+1),rows[i+1].at*1000-(performance.now()-started))
   }
   show(0)

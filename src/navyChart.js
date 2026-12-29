@@ -1,4 +1,6 @@
 import {aerodromes} from '../shared/floatplane.js'
+import {townAt} from '../shared/lakeside.js'
+import {district} from '../shared/streets.js'
 import {roadLines,rails} from '../shared/roads.js'
 import {machines} from '../shared/transport.js'
 import {chartAim} from './waypoint.js'
@@ -336,6 +338,7 @@ export function mapTools(chart){
    }
    c.restore()
    if(mini)return
+   if(scale>.24)for(const port of chart.ports)if(!port.own&&port.landX!=null&&sx(port.landX)>-260*scale&&sx(port.landX)<width+260*scale&&sz(port.landZ)>-260*scale&&sz(port.landZ)<height+260*scale)streets(c,district(chart.source||chart,port),sx,sz,scale)
    const shade=c.createRadialGradient(width*.47,height*.5,20,width*.5,height*.5,width*.6)
    shade.addColorStop(0,'#06131d00');shade.addColorStop(.62,'#04161714');shade.addColorStop(1,'#010a0ea8')
    c.fillStyle=shade;c.fillRect(0,0,width,height)
@@ -441,9 +444,12 @@ export function mapTools(chart){
   // Names keep off whoever is sailing about: one's own ship, the Magpies, and the roofs of one's own towns.
   const pies=game.magpies?.now(),thieves=pies&&!(game.p.first?.s<2)?pies:null
   if(!mini)for(const [q,r] of [[s,16],[thieves,18],...(game.w.province?.holds||[]).map(h=>[h,20])])if(q)rects.push({x:sx(q.x),y:sz(q.z)+5,w:r,mark:true})
-  // A horseshoe at each trading yard and the player's own parked vehicles.
+  // A tankard over the inn of whichever town one is in, a horseshoe at each
+  // trading yard and the player's own parked vehicles.
   const stables=rails.filter(v=>v.kind==='horse').map(v=>({...v,name:'Stables'}))
   stables.push(...aerodromes(chart))
+  const foot=game.walker||s,town=scale>.22&&townAt(chart,foot.x,foot.z),bar=town&&town.lots.find(l=>l.room)
+  if(bar)stables.push({...town.world(bar.x,bar.z),kind:'inn',name:'The inn'})
   const parked=Object.values(game.w.province?.vehicles||{}).filter(v=>v.owner===game.p.id&&v.id!==game.walker?.ride)
   for(const v of [...parked,...(scale>.22?stables:[])]){
    const x=sx(v.x),y=sz(v.z),r=mini?4:11*grow,col=v.owner?teal:gold
@@ -452,7 +458,9 @@ export function mapTools(chart){
    dot(x,y,r+2,'#201914');dot(x,y,r,col);dot(x,y,r-1.5,'#2c2619')
    if(mini)continue
    c.save();c.lineWidth=2.2;c.strokeStyle=col;c.beginPath()
-   if(v.kind==='plane'){
+   if(v.kind==='inn'){
+    c.rect(x-r*.46,y-r*.4,r*.68,r*.92);c.moveTo(x+r*.22,y-r*.18);c.bezierCurveTo(x+r*.68,y-r*.2,x+r*.68,y+r*.32,x+r*.22,y+r*.3);c.moveTo(x-r*.2,y-r*.12);c.lineTo(x-r*.2,y+r*.28)
+   }else if(v.kind==='plane'){
     c.moveTo(x,y-r*.7);c.lineTo(x,y+r*.63);c.moveTo(x-r*.64,y-.2*r);c.lineTo(x+r*.64,y-.2*r);c.moveTo(x-r*.28,y+.46*r);c.lineTo(x+r*.28,y+.46*r)
    }else if(v.owner){
     c.arc(x,y,r*.56,0,tau)
@@ -677,4 +685,34 @@ export function mapTools(chart){
   return {name:'Waypoint',x:clamp(raw.x,minX,maxX),z:clamp(raw.z,minZ,maxZ)}
  }
  return {draw,survey,pan,zoom,hand,select,route,center,map,named,target,marked,at:(x,y)=>point(map,x,y)}
+}
+// A town from straight above, once one is close enough to walk about in it:
+// quays, piers, and every roof with the sun on its north-west side.
+const roofs={inn:'#a4472f',hall:'#4f6d74',shop:'#7b6a86',warehouse:'#8a7658',barracks:'#6d6a5c',outskirts:'#8d5f41',house:'#96583a'}
+function streets(c,d,sx,sz,scale){
+ const at=(x,z)=>{const p=d.world(x,z);return [sx(p.x),sz(p.z)]}
+ const box=(o,u0,v0,u1,v1,fill,edge)=>{
+  const a=o.a||0,s=Math.sin(a),k=Math.cos(a);c.beginPath()
+  for(const [u,v] of [[u0,v0],[u1,v0],[u1,v1],[u0,v1]])c.lineTo(...at(o.x+u*k+v*s,o.z-u*s+v*k))
+  c.closePath();c.fillStyle=fill;c.fill();if(edge){c.strokeStyle=edge;c.stroke()}
+ }
+ const ring=(x,z,r,fill,edge)=>{c.beginPath();c.arc(...at(x,z),Math.max(1,r*scale),0,tau);c.fillStyle=fill;c.fill();if(edge){c.strokeStyle=edge;c.stroke()}}
+ c.save();c.lineWidth=clamp(scale*.5,.6,1.6);c.lineJoin='round'
+ for(const q of d.decks)if(!['slip','knee'].includes(q.type))box({...q,x:q.x,z:(q.front+q.back)/2||q.z},-q.w/2,-(q.front-q.back)/2||-q.d/2,q.w/2,(q.front-q.back)/2||q.d/2,/pier|jetty/.test(q.type)?'#8b6b48':'#b3a78d','#2a211799')
+ for(const l of d.lots){
+  if(l.great){
+   for(const [x,z,r] of l.great.towers||[])ring(l.x+x,l.z+z,r*1.15,'#56707a','#1c1712')
+   box(l,-l.w/2,-l.d/2,l.w/2,l.d/2,'#c5b792','#1c1712');box(l,-l.w/2+1.4,-l.d/2+1.4,l.w/2-1.4,0,'#6f8a92');box(l,-l.w/2+1.4,0,l.w/2-1.4,l.d/2-1.4,'#4c666f')
+   for(const [x,z,r] of l.great.towers||[])ring(l.x+x,l.z+z,r*.8,'#7c97a0','#1c1712')
+  }else if(l.type==='house'){
+   const tone=roofs[l.use]||roofs.house,long=l.w>=l.d
+   box(l,-l.w/2,-l.d/2,l.w/2,l.d/2,tone,'#1c1712')
+   // The slope that looks away from the light.
+   c.globalAlpha=.3;if(long)box(l,-l.w/2,0,l.w/2,l.d/2,'#0c0a08');else box(l,0,-l.d/2,l.w/2,l.d/2,'#0c0a08');c.globalAlpha=1
+  }else if(l.type==='tower'||l.type==='well'||l.type==='monument')ring(l.x,l.z,l.type==='tower'?(l.w||5)/2:l.type==='well'?1.3:1.7,l.type==='tower'?'#7b8a8c':'#d8c79c','#1c1712')
+  else if(l.type==='gate'||l.type==='wall')box(l,-l.w/2,-l.d/2,l.w/2,l.d/2,'#a89c80','#1c1712')
+  else if(l.type==='stall'||l.type==='cart')box(l,-1.6,-1.1,1.6,1.1,'#c9a24f','#1c171288')
+  else if(l.type==='planter')box(l,-(l.w||2)/2,-(l.d||2)/2,(l.w||2)/2,(l.d||2)/2,'#6f8a4c')
+ }
+ c.restore()
 }

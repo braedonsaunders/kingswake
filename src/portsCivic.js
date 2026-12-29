@@ -60,7 +60,6 @@ export function lettering(site){
  const inn=d.lots.find(p=>p.room)
  if(inn){
   draw(inn.x,inn.y+1.899,inn.z-2.588,1.71,1.461,192,822)
-  draw(inn.x,inn.y+2.667,inn.z+3.416,2.217,.223,836,928)
   draw(inn.x,inn.y+2.88,inn.z+inn.d/2+1.184,2.6,.311,836,928)
  }
  const hall=d.lots.find(p=>p.hall)

@@ -563,7 +563,10 @@ function slate(w,s){
  const now=w.w.time;let q=tallies.get(s);if(!q||now-q.at>300)tallies.set(s,q={hull:{},crew:{},by:null,dealt:0,from:now,braced:0,shots:0});q.at=now;return q
 }
 const note=(q,k,part,n)=>{if(n>0)q[part][k]=(q[part][k]||0)+n}
+// A ship is safe from every gun for as long as somebody is fighting on her deck.
+const boarded=(w,v)=>{for(const p of w.active.values())if(p.ship?.board?.foot&&p.ship.board.enemy===v.id)return true}
 function hit(w,v,attacker,damage,kind,x=v.x,z=v.z,ball){
+ if(v.id<0&&boarded(w,v))return
  const brace=v.brace>7?.38:1
  const n=Math.max(1,Math.round(damage*brace)),hands=v.crew
  v.hp-=n;v.hitAt=w.w.time;v.passage=false

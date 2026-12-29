@@ -259,6 +259,8 @@ export function makeThrong(scene,{quality='balanced',room=160,close=quality==='l
   }
   fill();return null
  }
+ // Nobody holds out their arms for something that has not been fetched yet.
+ const doing=q=>!q.prop||!grips[q.prop]||!firm.has(q.clip)||thing(q.prop)?q.clip:clips[q.clip].walk?'walk':'idle'
  // Somebody. put() says where they are and what they are at; the rest follows.
  function add({as='sailor',look=null,size=1,thing:prop=null,hat}={}){
   const kind=present(as,women.has(as));look=complete(kind,look);const colour=packed(kind,look);if(hat===undefined)hat=hatFor(kind,look)
@@ -290,14 +292,14 @@ export function makeThrong(scene,{quality='balanced',room=160,close=quality==='l
    if(!d){const man=makePerson('settler',q.kind);d={kind:q.kind,man,habit:errand(man.group),bones:man.bones};root.add(man.group)}
    bare(d);d.man.group.children[0].material=q.cloth;if(q.hat&&!q.flat)d.hat=wearHat(d.man.group,q.kind,q.hat);d.fresh=true;d.prop=null;doubles.set(q,d)
   }
-  const {man,habit}=d,{group}=man,c=clips[q.clip],walking=c.walk
+  const {man,habit}=d,{group}=man,clip=doing(q),c=clips[clip],walking=c.walk
   group.visible=!(hypot(q.x-spot.x,q.z-spot.z)<.36&&spot.y-q.y>.2&&spot.y-q.y<1.95);group.position.set(q.x,q.y,q.z);group.rotation.set(q.flat?PI/2:0,q.a,0,'YXZ');group.scale.setScalar(q.size)
   if(walking)man.beat(q.run/(c.step||step)*2*PI)
   man.update(t+q.offset,walking?c.gait||gait:0,0,false,{id:q.offset*10|0},t)
-  const act=q.clip==='walk'||q.clip==='run'||q.clip==='idle'?'':q.clip==='hear'?'chat':q.clip
-  fingers(man,q.clip,q.prop)
+  const act=clip==='walk'||clip==='run'||clip==='idle'?'':clip==='hear'?'chat':clip
+  fingers(man,clip,clip===q.clip?q.prop:null)
   // At the same point of it as the same person in the crowd.
-  if(act)habit.do(act,walking?1:min(1,q.since*3),q.run+(walking||apart.has(q.clip)?0:q.offset),{since:q.run,first:q.clip==='chat'})
+  if(act)habit.do(act,walking?1:min(1,q.since*3),q.run+(walking||apart.has(clip)?0:q.offset),{since:q.run,first:clip==='chat'})
   if(d.prop!==q.prop){
    d.hand?.removeFromParent();d.hand=null;const g=grips[q.prop],m=g&&piece(q.prop);d.prop=m||!g?q.prop:null;d.other?.removeFromParent();d.other=g?.also&&m?piece(g.also):null
    if(d.other){d.other.matrixAutoUpdate=false;d.other.matrix.copy(grasped(g.also));d.bones[['hand1','hand-1','chest'][grips[g.also].on||0]].add(d.other)}
@@ -361,7 +363,7 @@ export function makeThrong(scene,{quality='balanced',room=160,close=quality==='l
   for(const q of people){
    q.far=q.shown&&!aside.test?.(q.x,q.z,q)?hypot(q.x-ex,(q.y+1.2-ey)*1.2,q.z-ez):1e9
    if(q.far>reach){if(doubles.has(q))drop(q);continue}
-   const knows=placeOf(q.kind).knows,name=knows.has(q.clip)?q.clip:clips[q.clip].walk?'walk':'idle',c=q.seen=clips[name];q.since+=dt;q.left=max(0,q.left-dt*3.6)
+   const knows=placeOf(q.kind).knows,at=doing(q),name=knows.has(at)?at:clips[at].walk?'walk':'idle',c=q.seen=clips[name];q.since+=dt;q.left=max(0,q.left-dt*3.6)
    q.phase=((c.walk?q.run/(c.step||step):(q.run+(apart.has(q.clip)?0:q.offset))/c.secs)%1+1)%1
    if(q.last)q.lastPhase=((clips[q.last].walk?q.lastRun/(clips[q.last].step||step):(q.lastRun+(apart.has(q.last)?0:q.offset))/clips[q.last].secs)%1+1)%1
    if(q.far<close+1.5)near.push(q)

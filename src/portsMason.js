@@ -122,6 +122,18 @@ export function pigments(){
   `)
   shader.fragmentShader=shader.fragmentShader.replace('#include <normal_fragment_begin>','#include <normal_fragment_begin>\n#ifdef DOUBLE_SIDED\nnormal*=faceDirection;\n#endif')
  }
+ // Linen on a line: held at the pegs, and freer the further it hangs from them.
+ const linen=palette.washing=palette.canvas.clone(),woven=palette.canvas.onBeforeCompile
+ linen.name='Port · washing'
+ linen.customProgramCacheKey=()=>'port washing'
+ linen.onBeforeCompile=(shader,...rest)=>{
+  woven?.call(linen,shader,...rest);shader.uniforms.portTime=clock
+  shader.vertexShader='uniform float portTime;\n'+shader.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
+   {float hang=clamp(uv.y*.9,0.,1.1);hang*=hang;
+    float gust=.55+.45*sin(dot(position.xz,vec2(.23,-.31))-portTime*.7);
+    float beat=sin(dot(position,vec3(1.9,1.1,2.3))-portTime*2.6)+.4*sin(dot(position,vec3(4.7,3.,-5.1))-portTime*5.3);
+    transformed+=vec3(.075,.018,-.045)*hang*gust*(.45+.7*beat);}`)
+ }
  palette.boardwood=palette.oak.clone()
  palette.boardwood.name='Port · dock boards'
  palette.boardwood.onBeforeCompile=palette.oak.onBeforeCompile
@@ -158,7 +170,7 @@ class Batch{
   return g
  }
 }
-const tile={brick:2.6,stone:4.7,marble:4.7,oak:2.8,boardwood:2.8,bark:1,slate:3.7,pave:4.3,canvas:2.5,lime:4,pane:1,lit:1}
+const tile={brick:2.6,stone:4.7,marble:4.7,oak:2.8,boardwood:2.8,bark:1,slate:3.7,pave:4.3,canvas:2.5,washing:2.5,lime:4,pane:1,lit:1}
 export class Mason{
  constructor(batches={},fx={},x=0,y=0,z=0,a=0,goods=[]){
   Object.assign(this,{batches,fx,x,y,z,a,goods,c:cos(a),s:sin(a)})

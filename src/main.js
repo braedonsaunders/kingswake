@@ -1418,6 +1418,7 @@ async function welcomeBack(m){
  menuPage='';mode('loading')
  if(q.travel){g.walker=null;ocean.position(g.p)}else await embark()
  note('Reconnected')
+ if(m.news&&['play','nav'].includes(g.mode)){g.navPaused=g.mode==='nav';letter('While you were away',whileAway(m.news),'Lake Nipissing')}
 }
 // Straight back into the same lake. Not for ever: three goes, then the menu.
 function comeBack(){

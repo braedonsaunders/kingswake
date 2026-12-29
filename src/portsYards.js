@@ -44,11 +44,11 @@ function washing(b,line,L,rng){
      for(let i=0;i<=cols;i++){
       const x=x0+(x1-x0)*i/cols,p=point(x,y),u=point(x+.02,y),v=point(x,y+.02),A=[u[0]-p[0],u[1]-p[1],u[2]-p[2]],B=[v[0]-p[0],v[1]-p[1],v[2]-p[2]]
       const N=[A[1]*B[2]-A[2]*B[1],A[2]*B[0]-A[0]*B[2],A[0]*B[1]-A[1]*B[0]],len=hypot(...N)*-side
-      row.push(b.vertex('canvas',dye,[p[0]+N[0]/len*.004,p[1],p[2]+N[2]/len*.004],N.map(q=>q/len),x*1.1+n,y*1.1,(side>0?.93:.86)-.13*side*sin(pleats*x+phase+y*.8)*min(1,.3+y)))
+      row.push(b.vertex('washing',dye,[p[0]+N[0]/len*.004,p[1],p[2]+N[2]/len*.004],N.map(q=>q/len),x*1.1+n,y*1.1,(side>0?.93:.86)-.13*side*sin(pleats*x+phase+y*.8)*min(1,.3+y)))
      }
      rows.push(row)
     }
-    for(let r=1;r<rows.length;r++)for(let i=1;i<=cols;i++){const o=rows[r-1][i-1],p=rows[r-1][i],q=rows[r][i],t=rows[r][i-1];const k=side>0?[o,t,q,o,q,p]:[o,p,q,o,q,t];b.link('canvas',k[0],k[1],k[2]);b.link('canvas',k[3],k[4],k[5])}
+    for(let r=1;r<rows.length;r++)for(let i=1;i<=cols;i++){const o=rows[r-1][i-1],p=rows[r-1][i],q=rows[r][i],t=rows[r][i-1];const k=side>0?[o,t,q,o,q,p]:[o,p,q,o,q,t];b.link('washing',k[0],k[1],k[2]);b.link('washing',k[3],k[4],k[5])}
    }
   }
   for(const x of half>.4?[-half+.04,0,half-.04]:[-.17,.17]){const c=point(x,0);b.box('oak',honey,c[0],c[1]-.035,c[2],.014,.07,.022)}

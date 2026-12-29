@@ -135,7 +135,8 @@ const records=[
  ["Bass Lake","lake",1,8700,13450,900],
  ["Sand Lake","lake",1,18000,15000,1500],
  ["Jack Lake","lake",1,-37500,4600,900],
- ["Number One Lake","lake",1,-14300,5150,900,"There is a Number Two, a Number Three and a Number Four. The surveyor was getting tired."]
+ ["Number One Lake","lake",1,-14300,5150,900,"There is a Number Two, a Number Three and a Number Four. The surveyor was getting tired."],
+ ["Chaudière Rapids","falls",2,-8662,13784,520,"The kettle. The water has ground round holes into the rock, and everybody going west has carried a canoe past them."]
 ]
 export const places=records.map(([name,kind,weight,x,z,r,note],i)=>({
  id:name.normalize('NFD').replace(/[^A-Za-z]/g,'').toLowerCase(),name,kind,weight,x,z,r,note

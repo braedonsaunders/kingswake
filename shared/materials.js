@@ -4,12 +4,12 @@ import {lakeDay} from './season.js'
 // The rocks are the lake's own: garnet gneiss to the north of it, soapstone to
 // the south, and nickel out toward Sudbury.
 export const finds={
- maple:{name:'Hard maple',base:62,weight:2,from:'Splitting a sugar maple'},
- garnet:{name:'Garnet',base:130,weight:.5,from:'Rock with red crystals, mostly north of the lake'},
- soapstone:{name:'Soapstone',base:85,weight:2,from:'Pale green rock, mostly south of the lake'},
- nickel:{name:'Nickel ore',base:150,weight:3,from:'Rust-red rock, mostly west of the lake'},
- moosehide:{name:'Moose hide',base:260,weight:3,from:'Hunting moose'},
- bearskin:{name:'Bear skin',base:340,weight:4,from:'Hunting bears'}
+ maple:{name:'Hard maple',base:240,weight:2,from:'Splitting a sugar maple'},
+ garnet:{name:'Garnet',base:900,weight:.5,from:'Rock with red crystals, mostly north of the lake'},
+ soapstone:{name:'Soapstone',base:420,weight:2,from:'Pale green rock, mostly south of the lake'},
+ nickel:{name:'Nickel ore',base:640,weight:3,from:'Rust-red rock, mostly west of the lake'},
+ moosehide:{name:'Moose hide',base:780,weight:3,from:'Hunting moose'},
+ bearskin:{name:'Bear skin',base:1100,weight:4,from:'Hunting bears'}
 }
 export const findNames=Object.fromEntries(Object.entries(finds).map(([k,o])=>[k,o.name.toLowerCase()]))
 export const findWeights=Object.fromEntries(Object.entries(finds).map(([k,o])=>[k,o.weight]))

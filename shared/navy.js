@@ -228,7 +228,7 @@ export function drive(s,h,flow,helm,dt){
  const push=(s.fouled>0?.15:1)*flow.top*s.canvas+(row>0?row*3.4*k/(1+Math.max(v,0)*.15):row*3.6*k)
  // Stopping is a matter of anchors and oars. Getting going is a matter of
  // weight: canvas can only pull so hard, however much of it there is.
- const accel=anchor?(!s.board&&Math.abs(v)>1.6?.9*k+.55:2.4*k+.7):row<0?1.25*k+.45:s.burst?.6*k+.2:push>v?.3*k+.08:.42*k+.13
+ const accel=anchor?(s.board||Math.abs(v)<1.2?2.4*k+.7:.5*k+.3):row<0?1.25*k+.45:s.burst?.6*k+.2:push>v?.3*k+.08:.42*k+.13
  const drag=1/(1+.42*Math.abs(s.turn)+.03*Math.abs(s.sway))
  const to=damp(v,anchor?0:push*drag,accel,dt)
  s.speed=v>=0&&to>v?Math.min(to,v+(s.burst?2.4:1.3)*k*dt):to

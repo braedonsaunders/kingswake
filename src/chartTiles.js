@@ -41,7 +41,7 @@ function make(chart){
  function* paint(t){
   const k=2**t.L,x0=t.i*side(t.L)-k,z0=t.j*side(t.L)-k,noise=woods()
   const dry=new ImageData(E,E),wet=chart.sounding?new ImageData(E,E):null,D=dry.data,W=wet?.data
-  const row=new Float32Array(E),line=new Uint8Array(E),rise=1.5/Math.pow(k,.72),grove=Math.max(26,k*.9)
+  const row=new Float32Array(E),line=new Uint8Array(E),rise=1.5/Math.pow(k,.72),near=k<9,grove=Math.max(26,k*.9)
   const at=(x,z,s,o)=>noise[((x/s+o+4096)&255)+((z/s+o*3+4096)&255)*256]
   const at2=(x,z,s,o)=>noise[((x*.79+z*.61)/s+o+4096&255)+((z*.79-x*.61)/s+o*3+4096&255)*256]
   let some=false,sea=false
@@ -53,7 +53,10 @@ function make(chart){
      if(y>-3){
       // Hills lit from the north-west with the forest laid over them.
       some=true
-      const light=clamp(((h-last)+(h-row[i]))*rise,-.52,.62),a=at(x,z,grove*4,0),q=at(x,z,grove,37),wide=at2(x,z,grove*6.7,11)*.55+at2(x,z,grove*1.9,57)*.45,fall=clamp((wide-.55)*6,0,1)*(.12+q*.5)
+      // The heights are known on a grid. Close to, the slope is taken across a whole
+      // square of it, or every square of it would have a light of its own.
+      const lean=near?(Math.max(0,sample(fold(x+13,edgeX),fold(z+13,edgeZ)))-Math.max(0,sample(fold(x-13,edgeX),fold(z-13,edgeZ))))*k/26:(h-last)+(h-row[i])
+      const light=clamp(lean*rise,-.52,.62),a=at(x,z,grove*4,0),q=at(x,z,grove,37),wide=at2(x,z,grove*6.7,11)*.55+at2(x,z,grove*1.9,57)*.45,fall=clamp((wide-.55)*6,0,1)*(.12+q*.5)
       const high=Math.min(1,h/170),lum=(1+light)*(.82+q*.34)
       let r=58+26*a+44*fall+18*high,g=68+17*a+4*fall+10*high,b=48+5*a-7*fall+12*high
       // The survey is in squares. Nothing that grows is.

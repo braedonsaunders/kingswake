@@ -86,7 +86,7 @@ export function carry(world,p){
  const point=p.ship.active&&findBeach(atlas,p.ship)||(port.own?planks(port):district(atlas.source,port).spawn)
  resetCombat(world.marches,p)
  Object.assign(q,point,{pitch:0,swim:false,depth:0,steps:0})
- p.hp=75;p.food=70;holdTool(p,'hands')
+ p.hp=75;p.food=70;holdTool(p,'hands');p.safe=world.w.time+8
  p.district=townAt(atlas,point.x,point.z)?.port.id||''
  world.emit({type:'expedition',only:p.id,travel:q,district:p.district,atYard:false,fell:port.name})
 }

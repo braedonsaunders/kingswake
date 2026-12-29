@@ -44,7 +44,7 @@ try{
   assert.equal(await page.locator('#opening').count(),test==='Reduced'?0:1)
   if(test!=='Reduced'){
    await page.waitForTimeout(1600)
-   for(const id of ['quest','bar','subtitle','keys','prompt','landfall'])assert.equal(await visible(id),false,id)
+   for(const id of ['quest','bar','keys','prompt','landfall'])assert.equal(await visible(id),false,id)
   }
   if(test==='Key')await page.keyboard.press('e')
   if(test==='Click')await page.mouse.click(590,430)

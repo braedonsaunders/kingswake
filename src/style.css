@@ -322,3 +322,4 @@ body.veiled #plate,.clean-view #plate{visibility:hidden}
 /* See boot.js. */
 html.framed,html.framed body{margin:0;height:100%;overflow:hidden;background:#0b1719}
 html.framed iframe{position:fixed;left:0;top:0;border:0;transform-origin:0 0;background:#0b1719}
+img.icon{object-fit:contain}

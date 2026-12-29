@@ -1,3 +1,4 @@
+import {cargoNames} from '../shared/goods.js'
 const paths={
  axe:'M9 28L20 6M11 5Q23 10 26 16L30 9 14 2Z M10 8L17 11 10 19 4 14ZM15 15L22 20Q19 24 15 23L12 20',
  pick:'M5 28L20 6M7 3Q23 1 29 20L20 10 15 8Z',
@@ -52,4 +53,5 @@ const paths={
  cold:'M16 3V29M4.700 9.500L27.300 22.500M4.700 22.500L27.300 9.500M12.500 5L16 8.500 19.500 5M12.500 27L16 23.500 19.500 27',
  tools:'M6 28L18 12M13 7L24 15 21 19 10 11ZM26 28L18 19M9 9L4 4 3 9 7 13'
 }
-export const icon=(name)=>`<svg class="icon" viewBox="0 0 32 32" aria-hidden="true"><path d="${paths[name]||paths.compass}"/></svg>`
+// Goods nobody has drawn a sign for are shown as they are.
+export const icon=name=>!paths[name]&&cargoNames[name]?`<img class="icon" alt="" draggable="false" src="/art/gear/${name}.webp">`:`<svg class="icon" viewBox="0 0 32 32" aria-hidden="true"><path d="${paths[name]||paths.compass}"/></svg>`

@@ -337,6 +337,7 @@ export class Director{
     }
    }else if(!(r.silence>g.w.time))this[key]=null
    if(q.id===own&&!r.level)this.rang=false
+   if(q.id===own&&(r.level||r.until>g.w.time))this.freed=now+60
   }
   for(const e of j?.guards||[]){
    const d=away(e,p),old=this.guards.get(e.id)
@@ -344,7 +345,7 @@ export class Director{
    if(d>40||e.down||!old)continue
    const kind=watchVoice[e.port]||voice,id=number(e.id)
    if(e.target===own&&e.wind&&!old.wind)s.bark(kind,'strike',{id,at:e,chance:.6,r:50,wait:0})
-   else if(!e.target&&!chased&&d<9&&this.due('patrol',now,24,70))s.bark(kind,'patrol',{id,at:e,r:22})
+   else if(!e.target&&!chased&&d<9&&now>(this.freed||0)&&this.due('patrol',now,24,70))s.bark(kind,'patrol',{id,at:e,r:22})
   }
   // A watchman with his stick up is a fight as well, whoever began it.
   const struck=(j?.guards||[]).some(e=>!e.down&&e.target===own&&e.wind>g.w.time&&away(e,p)<9)

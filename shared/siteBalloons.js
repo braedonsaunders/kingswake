@@ -10,7 +10,8 @@ const base=o=>({
  clear:[{x:0,z:21,w:16,d:20},{x:0,z:1,w:4,d:9,path:true}],
  beacon:{x:0,z:22,y:6.4,colour:0xffa050,size:9,flame:true,night:true},
  floors:[{x:0,z:7,w:2,d:15,y:.45,to:.62},{x:barge.x,z:barge.z,w:barge.w,d:barge.d,y:barge.y},{x:0,z:32.5,w:1.7,d:8,y:.62},{x:raft.x,z:raft.z,w:raft.w,d:raft.d,y:raft.y},{x:0,z:-2.2,w:2,d:4,y:.3,to:.45}],
- solids:[{x:0,z:22,w:2.7,d:2.7,y:0,top:2.4},{x:-4.6,z:26.2,w:2.6,d:3,y:0,top:2.6},{x:4.9,z:18.3,w:1.4,d:3.4,y:0,top:2},{x:4.6,z:27,r:.9,y:0,top:2.4}]
+ // The hand lines on either side of the gangway hold whoever leans on them.
+ solids:[...[-1.12,1.12].map(x=>({x,z:7.3,w:.1,d:11.6,y:0,top:1.7})),{x:0,z:22,w:2.7,d:2.7,y:0,top:2.4},{x:-4.6,z:26.2,w:2.6,d:3,y:0,top:2.6},{x:4.9,z:18.3,w:1.4,d:3.4,y:0,top:2},{x:4.6,z:27,r:.9,y:0,top:2.4}]
 })
 const up=(to,say,first)=>[{say:say+' (The first one is free.)',need:{not:'flown'},flag:'flown',fly:to,sound:'burner'},{say:say,need:{flag:'flown',lacks:'wing'},cost:{gold:6},fly:to,sound:'burner'},{say:say,need:{keep:'wing'},fly:to,sound:'burner'}]
 const board=o=>({id:'board',x:1.8,z:20.2,y:.62,reach:1.5,label:'Look into the basket',read:['The basket',o]})

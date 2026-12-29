@@ -122,6 +122,7 @@ export function tidy(w){
  for(const id in w.market||{}){for(const k in w.market[id])if(Math.abs(push(w,id,k))<.004)delete w.market[id][k];if(!Object.keys(w.market[id]).length)delete w.market[id]}
 }
 // ---- The board ----------------------------------------------------------------
+// The cargoes a town lives by come first, and what one shop has after them.
 export function board(w,id){
  if(!trades[id])return []
  const {short,glut}=news(w.time),order={makes:0,wants:1,takes:2}
@@ -130,7 +131,7 @@ export function board(w,id){
   return {k,role:r,buy:costs(w,id,k,lot),sell:pays(w,id,k,lot),news:short.id===id&&short.k===k?'short':glut.id===id&&glut.k===k?'glut':'',
    // Which way the price has been pushed, once it is enough to notice.
    lean:p>.08?1:p<-.08?-1:0}
- }).sort((a,b)=>order[a.role]-order[b.role]||wares[b.k].base-wares[a.k].base)
+ }).sort((a,b)=>order[a.role]-order[b.role]||!!specialist[a.k]-!!specialist[b.k]||wares[b.k].base-wares[a.k].base)
 }
 // ---- What somebody remembers --------------------------------------------------
 // The last prices a player saw in a harbour. Keep the day and all crate

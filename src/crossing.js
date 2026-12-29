@@ -1,6 +1,7 @@
 import {dateLine} from '../shared/season.js'
 import {footPace,posture} from '../shared/posture.js'
-import {townKey,absent} from '../shared/citizens.js'
+import {townKey,absent,vendorsOf} from '../shared/citizens.js'
+import {hourOf} from '../shared/attend.js'
 import {footMark} from './waypoint.js'
 import {matter} from '../shared/conditions.js'
 import {lootOffer,lootModels} from './loot.js'
@@ -135,13 +136,24 @@ export async function crossing(g,view,api){
    }
   }
  }
- async function realm(role){
+ // Over a stall there is only the counter to read, and nobody's life story.
+ async function realm(role,stall=false){
   book=realmBook
-  g.talking=role
-  const town=role&&townAt(chart,g.walker.x,g.walker.z),i=town?town.npc.findIndex(n=>n.role===role):-1
+  g.talking=stall?null:role
+  const town=!stall&&role&&townAt(chart,g.walker.x,g.walker.z),i=town?town.npc.findIndex(n=>n.role===role):-1
   if(i>=0)g.parley.face(g.towns.person(town.port.id,i)?.actor)
   dialog('realm')
   book.openRealm(g,api,role)
+ }
+ // A stall on the square, with whoever keeps it behind the counter.
+ function stand(town,q){
+  const hour=hourOf(g.w.time);if(!town||hour>1310||hour<-40||g.first.step===0)return null
+  const from=town.npc.length+town.paths.length
+  for(const [i,v] of vendorsOf(town).entries()){
+   if(v.angler||v.host||v.guest||absent(g.w,townKey(town.port.id,from+i)))continue
+   const at=town.world(v.x,v.z);if(distance(q,at)<2.9&&Math.abs(q.y-v.y)<1.2)return {x:at.x,z:at.z,y:v.y}
+  }
+  return null
  }
  function talk(){
   const q=g.walker,town=townAt(chart,q.x,q.z)
@@ -298,6 +310,8 @@ export async function crossing(g,view,api){
   if(packet)add(.9,g.ferry.at(packet),{text:g.ferry.verb(packet),go:()=>g.ferry.board(packet)})
   const settler=g.holds.at()
   if(settler)add(1.2,settler.f,{focus:true,text:settler.q.n.split(' ')[0]+'  ·  '+g.holds.titleOf(settler.q),go:()=>g.town.talk(settler)})
+  const counter=who?null:stand(town,q)
+  if(counter)add(1.3,counter,{ahead:true,text:'Buy or sell goods  ·  '+town.port.name+' market',go:()=>realm('market',true)})
   const stall=g.town.stall()
   if(stall)add(settler?1.5:1.1,stall,{text:'Buy or sell goods  ·  '+stall.name,go:()=>g.town.counter(stall.hold)})
   const kid=g.youngsters.at()
@@ -491,7 +505,9 @@ export async function crossing(g,view,api){
   const wrong=matter(p);if(wrong.length!==ailing)document.body.style.setProperty('--ills',ailing=wrong.length)
   write('vitals',wrong.map(o=>`<div class="ill ${o.key}">${icon(o.key)}<b>${o.name}</b>${o.left==null?'':`<i>${minutes(Math.ceil(o.left))}</i>`}<span>${o.help}</span></div>`).join('')+`<div class="stat">${icon('hp')}<div class="track"><i style="width:${p.hp}%"></i></div>${Math.floor(p.hp)}</div><div class="stat fare ${p.fed>w.time?'fed':p.food<25?'low':''}">${icon('food')}<div class="track"><i style="width:${p.food}%"></i></div>${p.fed>w.time?'Well fed':p.food<25?'Hungry':Math.ceil(p.food)}</div>`)
   const where=document.getElementById('coords'),fix=coords.lat.toFixed(4)+'° N &nbsp; '+(-coords.lon).toFixed(4)+'° W';if(where.kw!==fix)where.innerHTML=where.kw=fix
-  write('keys',[['Tab','Journal'],['M','Map'],['J','Lake Book'],...(g.first.locked?[]:[['N',p.ship.active?'Ship':'Shipyard']]),['B','Build'],...(home_?[['G',home_.name]]:[]),['K','Fish'],['T','Spyglass'],...(p.keeps?.includes('lute')?[['U','Lute']]:[])].filter(([k])=>home_&&(k==='B'||k==='G')||g.hush.fresh(k)).map(([k,t])=>'<span><kbd>'+k+'</kbd> '+t+'</span>').join(''))
+  // Somebody who has only just arrived is told how to walk before how to read.
+  if(g.first.step===0)write('keys',[['W A S D','Walk'],['Shift','Run'],['Space','Jump'],['E','Talk'],['H','All controls']].map(([k,t])=>'<span><kbd>'+k+'</kbd> '+t+'</span>').join(''))
+  else write('keys',[['Tab','Journal'],['M','Map'],['J','Lake Book'],...(g.first.locked?[]:[['N',p.ship.active?'Ship':'Shipyard']]),['B','Build'],...(home_?[['G',home_.name]]:[]),['K','Fish'],['T','Spyglass'],...(p.keeps?.includes('lute')?[['U','Lute']]:[])].filter(([k])=>home_&&(k==='B'||k==='G')||g.hush.fresh(k)).map(([k,t])=>'<span><kbd>'+k+'</kbd> '+t+'</span>').join(''))
   const aloft=g.balloons.ends()
   if(q.deck)write('keys',[['Tab','Journal'],['M','Map'],['T','Spyglass']].map(([k,t])=>'<span><kbd>'+k+'</kbd> '+t+'</span>').join(''))
   if(aloft)write('keys',(aloft.t>6&&aloft.left>40?`<span><kbd>E</kbd> Sleep · ${Math.ceil(aloft.left/60)} min to ${aloft.name}</span>`:'')+'<span><kbd>T</kbd> Spyglass</span><span><kbd>J</kbd> Lake book</span>')

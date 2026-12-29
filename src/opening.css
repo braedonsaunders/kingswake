@@ -1,4 +1,4 @@
-body.prologue> :not(#game,#loading,#opening){visibility:hidden!important}
+body.prologue> :not(#game,#loading,#opening,#subtitle){visibility:hidden!important}
 body.prologue,body.prologue *{cursor:none!important}
 #opening{position:fixed;inset:0;z-index:3;pointer-events:none;opacity:0;display:grid;place-items:center;color:#fff1d5;background:radial-gradient(ellipse,#17120626 0%,transparent 66%)}
 #opening h1{background:none;color:#fff1cf;font:500 clamp(38px,4.6vw,90px)/1.2 var(--title);letter-spacing:.15em;text-indent:.15em;text-shadow:0 2px 5px #150f0e,0 3px 26px #0a0d0e;margin:0 0 68vh}

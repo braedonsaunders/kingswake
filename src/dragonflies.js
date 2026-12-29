@@ -2,7 +2,7 @@ import * as T from 'three'
 
 // Dragonflies over the shallows on a warm day: they hang in the air, think, and
 // are somewhere else. One of them will sit on your float if you keep still.
-const {sin,cos,PI,hypot,atan2,random,min,max,exp}=Math
+const {sin,cos,PI,abs,hypot,atan2,random,min,max,exp}=Math
 const dyes=[0x2f7fd0,0x3fae6a,0xc23a2c,0xd09a2a,0x3aa7b8]
 let bodies,sails
 function shapes(){
@@ -47,7 +47,8 @@ export function makeDragonflies(scene,chart,g,quality){
  wing.renderOrder=6
  const all=Array.from({length:N},(_,i)=>{body.setColorAt(i,c.set(dyes[i%dyes.length]));return {x:0,y:-99,z:0,tx:0,ty:0,tz:0,wait:random()*3,yaw:random()*6,out:true,rest:0,size:1.25+.35*random()}})
  // Over the shallows or the reeds, never far up the bank.
- function spot(q,reach){for(let t=0;t<9;t++){const a=random()*2*PI,r=2+reach*random(),x=q.x+r*sin(a),z=q.z+r*cos(a),y=chart.height(x,z);if(y>-2.2&&y<.95)return [x,max(0,y)+.35+1.1*random()*random()+(y>.1?.35:0),z]}return null}
+ const timber=(x,z)=>{const d=g.townAt?.(),p=d?.local(x,z);return !!p&&d.piers.some(b=>abs(p.x-b.x)<b.w/2+1.2&&p.z>b.back-1&&p.z<b.front+1)}
+ function spot(q,reach){for(let t=0;t<9;t++){const a=random()*2*PI,r=2+reach*random(),x=q.x+r*sin(a),z=q.z+r*cos(a),y=chart.height(x,z);if(y>-2.2&&y<.95&&!timber(x,z))return [x,max(0,y)+.35+1.1*random()*random()+(y>.1?.35:0),z]}return null}
  let next=0,here=0
  return {root,all,update(dt,camera,out){
   clock.value=(clock.value+dt)%1000

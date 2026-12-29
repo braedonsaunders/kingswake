@@ -55,7 +55,7 @@ export function makeOpening(g){
  function narrate(){
   if(!active||!loaded||spoken)return
   spoken=true
-  sound.say(text,{voice,group:'crossing',subtitle:false,rank:4,wait:0,keep:true})
+  sound.say(text,{voice,group:'crossing',rank:4,wait:0,keep:true})
  }
  function prepare(){
   town=g.townAt?.()
@@ -127,7 +127,7 @@ export function makeOpening(g){
    const o=town.npc.find(n=>n.role==='market')
    if(o&&Math.hypot(o.x-q.x,o.z-q.z)>2.6)sound.say(hail,{voice:'Osric Grey',at:{x:o.x,y:o.y+1.6,z:o.z},group:'auction',rank:3,wait:0})
   }
-  document.body.classList.toggle('pier-hint',called&&!sound.talking)
+  document.body.classList.toggle('pier-hint',called&&(skipped||!sound.talking))
  }
  return {prepare,camera,skip,update,get active(){return active},get quiet(){return quiet},get night(){return night},
   get warming(){return active&&!skipped&&(pass<=duration*2||!loaded)}}

@@ -232,7 +232,7 @@ function tops(b,near){
   for(const h of [4.2,5.5])b.round('gilt',GOLD,x,y+h,z,.67,.08,.67,n,false,1);b.round('gilt',GOLD,x,y+.42,z,.72,.09,.7,n,false,1)
   // A crown of leaves, because she can.
   const k=near?18:9;for(let i=0;i<k;i++){const a=i*tau/k,d=tau/k*.46,at=(e,r,h)=>[x+r*sin(a+e),y+h,z+r*cos(a+e)];for(const s of sides){const q=[at(-d,.99,7.5),at(d,.99,7.5),at(d*.75,1.16,7.86),at(0,1.3,8.12)],q2=[at(-d*.75,1.16,7.86)];s>0?(b.face('gilt',GOLD,q[0],q[1],q[2],q2[0]),b.face('gilt',GOLD,q2[0],q[2],q[3])):(b.face('gilt',GOLD,q2[0],q[2],q[1],q[0]),b.face('gilt',GOLD,q[3],q[2],q2[0]))}}
-  for(const [dx,dz] of [[3.0,-3.6],[3.0,4.4],[-.2,-4.4]])b.cord([[x*1+Math.sign(x)*(x+Math.sign(x)*dx>0?dx:dx),y+.05,z+dz],[x+Math.sign(x)*.55,y+6.3,z+Math.sign(dz)*.15]],.018,0x4a4640,4)
+  for(const [dx,dz] of [[3.0,-1.1],[3.0,4.4]])b.cord([[x*1+Math.sign(x)*(x+Math.sign(x)*dx>0?dx:dx),y+.05,z+dz],[x+Math.sign(x)*.55,y+6.3,z+Math.sign(dz)*.15]],.018,0x4a4640,4)
  }
  b.tube('plain',BLACK,[[stacks[0][0]+.6,Y2+5.0,stacks[0][1]],[stacks[1][0]-.6,Y2+5.0,stacks[1][1]]],.05,8);b.tube('plain',BLACK,[[stacks[0][0]+.6,Y2+6.1,stacks[0][1]],[stacks[1][0]-.6,Y2+6.1,stacks[1][1]]],.05,8)
  // The whistle, polished by whoever is in trouble.

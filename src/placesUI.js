@@ -62,7 +62,6 @@ export function makeAnnouncer(g){
    const p=placeById.get(m.id)
    if(!p)return
    seen.set(p.id,g.clock)
-   if(g.opening?.quiet&&m.n===1)return
    say(p.name,p.note,{kind:kinds[p.kind],note:m.n+' of '+places.length+' waters named',spot:true})
    if(m.rank)say(m.rank,'You know '+m.n+' names on the lake. That is worth something to a crew.',{big:true,kind:'Lake knowledge',note:'+'+(m.gold+m.marks)+' crowns',time:6})
    g.sound?.play(m.rank?'success':'page',.7)
