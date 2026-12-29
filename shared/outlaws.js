@@ -21,7 +21,19 @@ export const outlawPlaces=[
  ['lantern',0,'The False Beacon','Thieves have hung a line of lamps to lure people off the road. The gunman moves between the crates.','The lamplighter’s stock','oil','musketeer duelist corsair bandit',
   [['lamps',4,4],['lamps',-4,6],['lamps',2,-4],['cover',4,1,1.8,1,1.1],['cover',-4,-2,1.8,1,1.1]],[[4,-.4,5,-2,'cover'],[-4,-3,-5,-4,'cover'],[2,6,-5,6,'torch']]],
  ['river',0,'The Salt Carriers','Smugglers have an armed escort. They watch the road from both ends of the baggage train.','Confiscated salt fish','fish','vanguard musketeer corsair mauler',
-  [['ale',0,-4,2,1,1.2],['cart',4,-3,2,1,1],['awning',-4,-3,3,2,1.2],['cover',5,3,1.8,1,1.1],['cover',-3,6,1.8,1,1.1]],[[0,7,5,6],[5,2,6,-2,'cover'],[-3,5,-2,3,'cover']]]
+  [['ale',0,-4,2,1,1.2],['cart',4,-3,2,1,1],['awning',-4,-3,3,2,1.2],['cover',5,3,1.8,1,1.1],['cover',-3,6,1.8,1,1.1]],[[0,7,5,6],[5,2,6,-2,'cover'],[-3,5,-2,3,'cover']]],
+ ['stakes',1,'Crow’s Fence','Deserters hold a stockade. The tower watches the gate. The north wall has a gap behind the tent.','A pay clerk’s ledger','cloth','vanguard musketeer bandit outrider corsair bandit',
+  [['tower',6,6,3.4,3.4,4.6],['pale',-5.8,9,8.4,.45,2.4],['pale',5.8,9,8.4,.45,2.4],['pale',10,0,.45,18,2.4],['pale',-10,0,.45,18,2.4],['pale',3,-9,14,.45,2.4],['pale',-8.5,-9,3,.45,2.4],['cover',-3,6,1.8,1,1.1],['cover',5,-5,1.8,1,1.1]],[[1,7,3,5],[-3,5,-3,4,'cover'],[-6,-6,4,-6,'torch'],[3,11,-4,11,'lookout'],[5,-6,4,-7,'cover']]],
+ ['mine',1,'The Second Shaft','Smugglers use an abandoned mine. Cut through the back shaft or take the yard from the cart track.','A smuggler’s assay box','tools','mauler musketeer bandit duelist bandit corsair archer',
+  [['adit',0,-8],['rock',-5,-8,6,8,4],['rock',5,-8,6,8,4],['cart',5,1,2,1,1],['cover',4,6,1.8,1,1.1],['cover',-7,2,1.8,1,1.1]],[[0,-6,0,-11,'torch'],[4,5,6,4,'cover'],[-5,7,4,8],[7,-2,4,-2],[-7,1,-6,-2,'cover']]],
+ ['mill',1,'The Night Shift','Smugglers hide guns under the boards. Take the long shed or work along the log piles.','Unmarked gun locks','gunparts','duelist musketeer bandit mauler archer outrider corsair bandit',
+  [['mill',6,-2,4.8,12,2],['logs',-7,-6,7,.66,.78],['logs',-7,0,7,.66,.78],['logs',-7,6,7,.66,.78],['cover',2,8,1.8,1,1.1],['cover',-6,-3,1.8,1,1.1],['cart',-3,7,2,1,1]],[[2,-5,-4,-4],[2,7,3,6,'cover'],[-9,9,3,10,'torch'],[-7,3,-4,3],[-6,-4,-9,-4,'cover'],[10,-6,10,6]]],
+ ['post',1,'Cinder House','Thieves stripped the trading post after the fire. The shop door and a breach in the rear lead into the ruins.','Silver from the till','furs','vanguard musketeer duelist bandit corsair archer mauler outrider',
+  [['char',-6,7,8,.54,2.8],['char',6,7,8,.54,2.8],['char',-10,0,.48,14,2.6],['char',10,0,.48,14,2.8],['char',-4,-7,12,.48,2.6],['char',8,-7,4,.48,2.3],['chimney',-7,-4,2,2,5],['cover',3,4,1.8,1,1.1],['cover',-5,4,1.8,1,1.1],['ale',6,-4,2,1,1]],[[4,-5,4,1],[3,3,6,4,'cover'],[0,9,5,10],[-6,1,-7,4,'torch'],[-5,3,-4,1,'cover'],[-1,-5,3,-4]]],
+ ['crag',1,'The Rope Walk','Poachers string a footbridge over the rocks. Cross above their heads or circle the foot of the ridge.','Illicit hides','leather','outrider archer musketeer mauler duelist bandit bandit corsair',
+  [['bridge',6,0],['rock',3.6,0,2,8,2.2],['rock',8.5,0,2,8,2.2],['awning',-7,-4,4,3,1.2],['cover',-5,5,1.8,1,1.1],['cover',6,-7,1.8,1,1.1],['rack',-9,1,3,.7,2]],[[6,8,6,11,'lookout'],[3,-7,1,-5,'cover'],[-5,4,-6,3,'cover'],[-3,-4,-4,-1],[-8,6,-9,4],[1,-8,-5,-8,'torch']]],
+ ['quarry',1,'The Red Kegs','Grubb & Company keep blasting powder by the crane. Shoot a red keg from clear of the pit.','Quarry wages','tools','vanguard musketeer bandit mauler duelist musketeer outrider bandit corsair',
+  [['powder',4,4,1.8,1,1.15],['crane',6,1,1,1,5],['rock',-8,0,3,9,3],['rock',8,-5,4,6,2.6],['rock',-2,-8,8,3,2.3],['cart',-4,-4,2,1,1],['cover',-4,6,1.8,1,1.1],['cover',5,-4,1.8,1,1.1]],[[3,2,4,0],[-4,5,-3,3,'cover'],[4,6,5,8,'torch'],[6,4,6,7],[-5,0,-4,-2],[5,-5,3,-6,'cover'],[0,10,-6,10,'lookout']]]
 ]
 const names=['Kit Glover','Hester Bale','Seth Crow','Bea Scriven','Abel Flint','Nell Pike','Miles Tasker','Beth March','Walt Kerr','Jem Vane','Will Crimp','May Lowe','Isaac Penn','Tom Leek','Hugh Fenn','Molly Locke','Nate Dow','Elsie Bray','Gus Hart','Bess Cray','Alfred King','Mara Stubbs','Albin Carr']
 export const leader=(c,round=0)=>names[(c.seed+round*7)%names.length]
@@ -56,4 +68,15 @@ export function blockedBy(c,u,v,y,shot,state){
 export function duty(c,index,round){
  const at=c.posts[(index+round)%c.posts.length]
  return {x:at[0],z:at[1],toX:at[2]??at[0],toZ:at[3]??at[1],task:at[4]}
+}
+
+export const bridgeRise=t=>Math.max(0,Math.abs(t)<5?2.22+.019*t*t:(11.24-Math.abs(t))*.432)
+export function bridgeFloor(chart,c,x,z,y){
+ if(!c||Math.abs(x-c.x)>15||Math.abs(z-c.z)>15)return -Infinity
+ const dx=x-c.x,dz=z-c.z,a=Math.cos(c.facing),b=Math.sin(c.facing)
+ if(Math.abs(dx*a-dz*b-6)>1.02)return -Infinity
+ const t=dx*b+dz*a
+ if(Math.abs(t)>11.24)return -Infinity
+ const h=chart.height(c.x+6*a,c.z-6*b)+bridgeRise(t)
+ return h<=y+.62?h:-Infinity
 }

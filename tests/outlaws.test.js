@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import {World} from '../server/world.js'
-import {notice,occupy} from '../server/outlaws.js'
+import {notice,occupy,ignite} from '../server/outlaws.js'
 import {outlawOps} from '../server/combat.js'
 import {campSite,takings,leader} from '../shared/outlaws.js'
 import {ports} from '../shared/harbors.js'
@@ -93,4 +93,40 @@ test('a stolen horse can be ridden away, only once',()=>{
  w.action(p,{type:'transport',op:'take',id:v.id})
  assert.ok(p.travel.ride)
  assert.ok(!stockAt(w.w,q,5).includes(v))
+})
+
+import {walkable} from '../shared/lakeside.js'
+import {tickMarches} from '../server/marches.js'
+test('the stockade is within reach of Bear Landing, and a player can cross the rope bridge',()=>{
+ const c=hideouts.find(c=>c.kind==='crag'),a=new World().marches
+ assert.ok(hideouts.some(o=>o.size===1&&distance(o,{x:-19638,z:-774})<4000))
+ const q=campPoint(c,6,11.5)
+ q.y=a.t.height(q.x,q.z)
+ const base=q.y
+ for(let v=11.25;v>=-11.5;v-=.25){
+  const at=campPoint(c,6,v)
+  assert.ok(walkable(a.t,q,at.x,at.z,a.w),'bridge '+v)
+  Object.assign(q,at)
+  if(v===0)assert.ok(q.y>base+2)
+ }
+ assert.ok(Math.abs(q.y-base)<.5)
+})
+test('a ball hitting the powder kegs clears the obstruction, harms the nearby crew and cannot detonate twice',()=>{
+ const c=hideouts.find(c=>c.kind==='quarry'),{w,p,q,a}=field()
+ Object.assign(q,campPoint(c,4,24));q.y=a.t.height(q.x,q.z);p.district=''
+ occupy(a,c,[q],outlawOps)
+ const s=a.w.encounters[c.id],at=campPoint(c,4,4)
+ assert.ok(s.spawned&&!outlawOps.ground(a,at.x,at.z))
+ const victim=a.w.enemies.find(e=>e.group===c.id&&e.index===2)
+ const hp=victim.hp
+ const start=campPoint(c,9,3)
+ Object.assign(q,start,{y:a.t.height(start.x,start.z)})
+ q.yaw=Math.atan2(at.x-q.x,q.z-at.z);q.pitch=Math.atan2(a.t.height(at.x,at.z)-q.y-1,distance(q,at))
+ p.tool='repeater';p.gear.repeater=2;p.loaded={repeater:5};p.aim=true
+ w.action(p,{type:'combat',move:'attack',seed:341})
+ w.w.time+=.1;tickMarches(w)
+ assert.ok(s.blown&&outlawOps.ground(a,at.x,at.z))
+ assert.ok(victim.hp<hp)
+ const again=()=>assert.fail('powder already spent')
+ ignite(a,q,{...at,y:a.t.height(at.x,at.z)+.5},again,again)
 })

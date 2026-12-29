@@ -2,6 +2,7 @@
 // collision, the lake decides range, shots, alarm, parries, wounds and loot.
 import {World} from '../server/world.js'
 import {tickMarches} from '../server/marches.js'
+import {waypoint} from '../server/outlaws.js'
 import {visible} from '../server/combat.js'
 import {hideouts,byRoad} from '../shared/marches.js'
 import {campPoint} from '../shared/combat.js'
@@ -30,7 +31,7 @@ function run(c,armed){
  if(!state.spawned)throw Error('No garrison at '+c.id)
  let count=0,next=0
  for(let t=0;t<1100&&p.hp>0&&!p.down&&!state.looted&&distance(q,c)<100;t++){
-  const near=v.enemies.filter(e=>e.hp&&e.group===c.id).sort((l,r)=>distance(q,l)-distance(q,r))
+  const near=v.enemies.filter(e=>!e.fled&&e.hp&&e.group===c.id).sort((l,r)=>distance(q,l)-distance(q,r))
   count=Math.max(count,near.length)
   const foe=near.find(e=>e.id===state.runner&&!state.rang&&distance(e,q)<5)||near[0]
   const target=foe||campPoint(c,...(c.chest||[-.94,.28]))
@@ -43,11 +44,13 @@ function run(c,armed){
    if(t>=next){act('attack');next=t+7}
   }else{
    p.aim=false;p.tool='sword';q.pitch=-.14
-   if(d>1.84){
+   if(d>1.84||Math.abs(q.y-target.y)>1.7){
+    const to=waypoint(q,c,target)
+    const angle=atan2(to.x-q.x,q.z-to.z)
     for(const turn of [0,.6,-.6,1.24,-1.24,1.7]){
-     const x=q.x+.36*sin(q.yaw+turn),z=q.z-.36*cos(q.yaw+turn)
+     const x=q.x+.36*sin(angle+turn),z=q.z-.36*cos(angle+turn)
      if(!walkable(a.t,q,x,z,v))continue
-     Object.assign(q,{x,z,y:a.t.height(x,z)});break
+     Object.assign(q,{x,z});break
     }
    }
    if(foe&&d<2.4&&t>=next&&!p.guard&&(!foe.wind||foe.wind-now>.6)){

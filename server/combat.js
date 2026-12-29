@@ -1,3 +1,4 @@
+import {ropeWalk} from '../shared/lakeside.js'
 import {meet,timber,withdraw,inArc} from './sword.js'
 import {inFight,unseen} from './relief.js'
 import {reaction,recoil,interrupt} from './reactions.js'
@@ -15,7 +16,7 @@ import {quarry,bodyHeight} from '../shared/hunt.js'
 import {guns,isGun,bayonet,rounds,spare,loadTime,pellets} from '../shared/arms.js'
 import {blows,choice,windUp,replyTime} from '../shared/combat.js'
 import {arc,bowVelocity,bowRange,campObstacle,chainWindow,costs,fighters,focusTime,gravity,mastery,shelter} from '../shared/combat.js'
-import {outlawTick} from './outlaws.js'
+import {outlawTick,ignite,waypoint} from './outlaws.js'
 import {camps,marches,byRoad} from '../shared/marches.js'
 import {distance,inside,structureCollision} from '../shared/rules.js'
 import {unwalled} from '../shared/steamDeck.js'
@@ -463,8 +464,8 @@ function defend(game,p,e,damage,move,from=e){
   if(p.hp<=0&&!game.fallen(p))game.rescue(p)
 }
 
-function ground(game,x,z){
-  const q={x,y:game.t.height(x,z),z}
+function ground(game,x,z,level=Infinity){
+  const q={x,y:max(game.t.height(x,z),ropeWalk(game.t,game.w,x,z,level)),z}
   return q.y>.08&&!campObstacle(game.w,q,game.t)&&!shelter(game.w,q)&&!bodyBlocked(game,q)?q:null
 }
 export function place(game,c,i){
@@ -529,7 +530,7 @@ function move(game,e,dx,dz,avoid=true){
   const side=e.side||1
   for(const offset of avoid?[0,.52,-.52,1,-1,1.49,-1.49,1.8,-1.8]:[0]){
     const a=side*offset,x=e.x+dx*cos(a)-dz*sin(a),z=e.z+dz*cos(a)+dx*sin(a)
-    const q=ground(game,x,z)
+    const q=ground(game,x,z,e.y)
     if(!q||abs(q.y-e.y)>.47)continue
     const collides=o=>e!==o&&o.hp>0&&distance(o,q)<.77&&distance(o,q)<distance(o,e)
     if(game.w.enemies.some(collides)||crew(game).some(collides))continue
@@ -542,6 +543,7 @@ function move(game,e,dx,dz,avoid=true){
   return false
 }
 export function approach(game,e,dest,speed,turn=true){
+  if(e.post)dest=waypoint(e,byRoad.get(e.group),dest)
   const d=distance(e,dest)
   if(d<.17)return
   const rate=min(d,speed*.1)/d
@@ -641,7 +643,7 @@ function release(game,e,p,stats){
 export function fight(game,e,c,players){
   const {w}=game,now=w.time,stats=fighters[e.kind]
   e.walk=0;e.guard=false
-  const y=game.t.height(e.x,e.z)
+  const y=max(game.t.height(e.x,e.z),ropeWalk(game.t,w,e.x,e.z,e.y))
   if(y<.05||shelter(w,e)||solid(game,e)){
     const q=place(game,c,e.index)
     if(q&&unseen(game,q))Object.assign(e,q)
@@ -921,6 +923,7 @@ function discharge(game,{p,gun,origin,yaw,pitch,steady,seed}){
    continue
   }
   const stop=obstacle(game,origin,e?best:end)
+  if(stop)ignite(game,p,stop,impact,defend)
   if(!e||stop){far.push(stop?mark(origin,stop):0);what+=stop?stop.what||'g':'-';continue}
   far.push(mark(origin,best));what+='b'
   const prev=hits.get(e),head=g.pellets===1&&!e.beast&&best.y-e.y>1.5*(e.spar?stature(e)/1.9:1)

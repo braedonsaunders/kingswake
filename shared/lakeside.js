@@ -10,6 +10,7 @@ import {pieces,pieceError} from './carpentry.js'
 import {nearbyGrove,bulk} from './grove.js'
 import {district} from './streets.js'
 import {camps} from './marches.js'
+import {bridgeFloor} from './outlaws.js'
 import {coves} from './anchorages.js'
 import {campObstacle} from './combat.js'
 import {siteAt,siteFloor,siteOver,siteBlocked,siteCleared} from './sites.js'
@@ -205,9 +206,14 @@ export function outpostError(w,chart,b){
 }
 // How many buildings there can be on the whole lake, whoever put them there.
 export const room=5000
+const ridge=camps.find(c=>c.kind==='crag')
+export function ropeWalk(chart,w,x,z,y){
+ return ridge&&!w?.encounters?.[ridge.id]?.retired?bridgeFloor(chart,ridge,x,z,y):-Infinity
+}
 export function nearbyGround(chart,p,x,z,w){
  const town=townAt(chart,x,z)
  let y=town?.reserved(x,z)?town.ground(x,z):chart.floor(x,p.y,z)
+ y=Math.max(y,ropeWalk(chart,w,x,z,p.y))
  if(inReach(x,z))y=Math.max(y,shelfHeight(x,z))
  if(y<iceHeight&&p.y>=-.7&&bearingIce(chart,x,z))y=iceHeight
  y=Math.max(y,siteFloor(x,z,p.y,p.y<0?1.1:.62),farmFloor(chart.source||chart,x,z,p.y),roadFloor(x,z,p.y,p.y<0?1.1:.62))

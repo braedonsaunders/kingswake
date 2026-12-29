@@ -215,6 +215,18 @@ function* pitch(scene,game,c){
  cover.position.set(0,.04+chest.H,-chest.D);coffer.add(small.finish(palette),cover,loot)
  coffer.position.set(hx,hy+.01,hz);coffer.scale.setScalar(s);root.add(coffer)
  yield
+ let kegs
+ const powder=c.objects?.find(o=>o[0]==='powder')
+ if(powder){
+  const [,u,v]=powder,rack=new Mason()
+  for(const f of [-1,1]){
+   const x=u+f*.42,y=ground(x,v)
+   rack.put('barrel',x,y,v,0,1.25,0xb62d1c)
+   for(const h of [.24,.73])rack.round('plain',0xed3d1c,x,y+h,v,.45,.18,.45,14)
+   rack.cord([[x,y+1.07,v],[x+.03,y+1.25,v],[x+.2,y+1.29,v+.15]],.026,0x36281b)
+  }
+  kegs=rack.finish(palette);root.add(kegs)
+ }
  root.add(b.finish(palette))
  const lights=blaze(fx,fy+.1,fz,.92,.95,{n:7,smoke:c.radius?1.38:.42,halo:c.radius?5.2:3.4})
  if(c.radius)for(const [type,spots] of Object.entries(b.fx))for(const spot of spots)lights.push([type,...spot])
@@ -232,6 +244,7 @@ function* pitch(scene,game,c){
   seen=true;loot.visible=opened!=null&&clock-opened<5
   banner.position.y=damp(banner.position.y,py+(state.cleared?1.24:3.13),3,dt)
   wind.clock.value=clock%3600
+  if(kegs)kegs.visible=!state.blown
   flames.visible=!state.cleared
  }
 }
