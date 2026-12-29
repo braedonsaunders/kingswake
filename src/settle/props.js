@@ -234,10 +234,10 @@ export function drawProp(kit,pr,boats){
   }
   case 'sign':{
    log(m,[0,-.18,0],[0,2.15,0],.065,{tint:grey[1],sides:7})
-   m.beam('oak',0x5c422a,[0,2.08,0],[1.56,2.08,0],.068)
-   m.beam('oak',0x5c422a,[0,1.62,0],[.46,2.08,0],.05)
-   for(const hx of [.38,1.28])m.box('plain',iron,hx,1.94,0,.025,.14,.025,.7)
-   const pt=m.point(.84,1.7,0)
+   m.beam('oak',0x5c422a,[0,2.08,0],[1.68,2.08,0],.068)
+   m.beam('oak',0x5c422a,[0,1.76,0],[.24,2.08,0],.045)
+   for(const hx of [.5,1.42])m.box('plain',iron,hx,1.94,0,.025,.14,.025,.7)
+   const pt=m.point(.96,1.7,0)
    sign(kit,pr.text||pr.label||site.name,{x:pt[0],y:pt[1],z:pt[2],a,w:1.36,h:.46})
    break
   }
