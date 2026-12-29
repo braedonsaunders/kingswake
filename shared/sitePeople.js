@@ -1,4 +1,4 @@
-import {villagePoses} from './villager.js'
+import {villagePoses,villageChildSpec,villageChildAt} from './villager.js'
 // Placement and daily appearance belong to the simulation. The display
 // supplies the optional hand props, which never affect contact.
 import {boathouse as B,fry,dockTop} from './siteCamp.js'
@@ -89,6 +89,11 @@ export function travellers(world,q){
     if(at.hidden)continue
     out.push({...toWorld(site,at.x,at.z),y:site.y+(at.elevated&&at.y!=null?at.y:G(at.x,at.z)),
      angle:(at.a||0)+PI+(site.yaw||0),as:roleOf(p),name:p.name,walk:true,key:site.id+'.'+p.id,saved:true})
+   }
+   const kid=villageChildSpec(site),cat=kid&&villageChildAt(site,world.w)
+   if(cat&&!cat.hidden){
+    out.push({...toWorld(site,cat.x,cat.z),y:site.y+G(cat.x,cat.z),
+     angle:(cat.a||0)+PI+(site.yaw||0),as:kid.as,name:kid.name,size:kid.size,kid:true,walk:true,key:site.id+'.'+kid.id})
    }
    continue
   }

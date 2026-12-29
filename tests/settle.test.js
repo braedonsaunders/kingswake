@@ -5,7 +5,10 @@ import {World} from '../server/world.js'
 import {give} from '../server/goods.js'
 import {purse} from '../shared/stores.js'
 import {sites,siteById,markAt,siteLawn} from '../shared/sites.js'
-import {sitePeople} from '../shared/sitePeople.js'
+import {sitePeople,travellers} from '../shared/sitePeople.js'
+import {villagePoses,villageChildSpec,villageChildAt} from '../shared/villager.js'
+import {child} from '../shared/citizens.js'
+import {neighbours,harm} from '../server/citizens.js'
 import {opening,isNight} from '../shared/talk.js'
 import {yearStartFor} from '../shared/season.js'
 import {weatherAt} from '../shared/skies.js'
@@ -553,4 +556,61 @@ test('Shared fire, table, jetty and doorway stations spread occupants radially w
    assert.ok(Math.hypot(innSpots[i].x-innSpots[j].x,innSpots[i].z-innSpots[j].z)>.8,'inn occupants separated')
   }
  }
+})
+
+test('Shared villager pairing and pure lake-time running child agree across observers and child is never a target',()=>{
+ const site=siteById.get('riviere-aux-joncs')
+ assert.ok(site?.settle?.size==='village')
+ const spec=villageChildSpec(site)
+ assert.ok(spec,'village gets a child spec')
+ assert.equal(child(spec),true,'shared/citizens child() recognises village child')
+ // Find a dry noon time for this village.
+ let tNoon=580
+ while(weatherAt(tNoon,site.x,site.z).rain>.45)tNoon+=2400
+ const wA={time:tNoon,province:{sites:{state:{}}}}
+ const wB=JSON.parse(JSON.stringify(wA))
+ // Pure lake time: running legs and end pauses agree identically between observers.
+ let sawRun=false,sawPause=false
+ for(let dt=0;dt<30;dt+=.5){
+  const a=villageChildAt(site,{...wA,time:tNoon+dt})
+  const b=villageChildAt(site,{...wB,time:tNoon+dt})
+  assert.deepEqual(a,b,'two observers see identical village child pose')
+  assert.equal(a.hidden,false)
+  if(a.moving)sawRun=true
+  else{sawPause=true;assert.equal(a.pose,'gaze')}
+ }
+ assert.ok(sawRun&&sawPause,'village child both runs along street and pauses at ends')
+ // Night hides child indoors.
+ const atNight=villageChildAt(site,{time:tNoon+900,province:{sites:{state:{}}}})
+ assert.equal(atNight.hidden,true,'child is indoors at 21:00')
+ // Gunfire makes child run home to door and hide.
+ const shotW={time:tNoon+10,province:{sites:{state:{[site.id+'.shot']:tNoon}}}}
+ const fleeing=villageChildAt(site,{...shotW,time:tNoon+1.5})
+ assert.equal(fleeing.panic,true)
+ const tucked=villageChildAt(site,{...shotW,time:tNoon+12})
+ assert.equal(tucked.hidden,true,'child reaches house door and shelters after gunfire')
+ // Shared villagePoses pairs street-pair and neighbour villagers identically for both observers.
+ const tChat=tNoon+(42-(tNoon%42))%42+5
+ const wChatA={time:tChat,province:{sites:{state:{}}}},wChatB=JSON.parse(JSON.stringify(wChatA))
+ const posesA=villagePoses(site,wChatA),posesB=villagePoses(site,wChatB)
+ for(const [id,pa] of posesA)assert.deepEqual(pa,posesB.get(id))
+ const chatted=[...posesA.values()].filter(o=>o.chat)
+ assert.ok(chatted.length>=2&&chatted.length%2===0,'at least one talking pair in shared villagePoses')
+ assert.ok(chatted.every(o=>o.pose==='chat'&&o.tool===null))
+ // Permanent pair-spot village (claybank) pairs even outside the periodic chat window.
+ const clay=siteById.get('claybank')
+ let tOff=580+25;while(weatherAt(tOff,clay.x,clay.z).rain>.45)tOff+=2400
+ const clayChat=[...villagePoses(clay,{time:tOff,province:{sites:{state:{}}}}).values()].filter(o=>o.chat)
+ assert.ok(clayChat.length>=2&&clayChat.length%2===0,'street pair spots stay paired outside periodic window')
+ // Server travellers includes child for census, but neighbours() filters child out and harm() refuses.
+ const world=new World(null,()=>{})
+ world.w.time=tNoon
+ const p=world.add('tester','Tester')
+ p.travel={x:site.x,z:site.z,y:world.atlas.height(site.x,site.z),yaw:0,pitch:0,steps:0}
+ const allTr=travellers(world,p.travel)
+ const kidTr=allTr.find(o=>o.key===site.id+'.child0')
+ assert.ok(kidTr&&child(kidTr),'travellers includes village child marked as child')
+ const targets=neighbours(world,p.travel)
+ assert.ok(!targets.some(o=>o.key===site.id+'.child0'),'server neighbours never targets village child')
+ assert.equal(harm(world,p,kidTr,50,null,targets,()=>true),undefined,'harm() refuses village child')
 })

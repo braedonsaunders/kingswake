@@ -773,10 +773,11 @@ function intention(site,person,hour,wet){
    const need=max(minPair,wantOut-alreadyOut)
    if(need>0&&eligible.length){
     const rot=blockIdx%eligible.length
-    for(let j=0;j<min(need,eligible.length);j++){
+    const count=min(need,eligible.length),loneSpot=sSpots.find(sp=>!sp.pair)||sSpots[0]
+    for(let j=0;j<count;j++){
      if(eligible[(rot+j)%eligible.length].id===person.id){
-      const sp=sSpots[j%sSpots.length]
-      streetPick={x:sp.x,z:sp.z,y:site._ground?.(sp.x,sp.z)??0,a:sp.a,indoors:false,hidden:false,pair:sp.pair,act:sp.act,pose:sp.pose}
+      const sp=count<2?loneSpot:sSpots[j%sSpots.length]
+      streetPick={x:sp.x,z:sp.z,y:site._ground?.(sp.x,sp.z)??0,a:sp.a,indoors:false,hidden:false,pair:count>=2&&sp.pair,act:sp.act,pose:sp.pose}
       break
      }
     }

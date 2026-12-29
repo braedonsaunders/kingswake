@@ -3,7 +3,7 @@
 // chats, gunfire reaction and memory, swinging doors, chimney smoke, domestic
 // animals, night lamps, a running village child, and ambient village sounds.
 import {settlePeople,roleOf,personAt,hourOf,siteShaken} from '../../shared/settle/kit.js'
-import {villagePoses} from '../../shared/villager.js'
+import {villagePoses,villageChildSpec,villageChildAt} from '../../shared/villager.js'
 import {grazeAt} from '../../shared/paddock.js'
 import {seasonAt} from '../../shared/season.js'
 import {weatherAt} from '../../shared/skies.js'
@@ -17,29 +17,12 @@ import {penBirds} from '../penBirds.js'
 import {single,has} from '../props.js'
 import {burning} from '../flames.js'
 
-const {sin,cos,PI,hypot,atan2,min,max}=Math
+const {sin,PI,hypot,min,max}=Math
 const LIVE_BEASTS=new Set(['horse','ox','cow','sheep','goat','pig'])
-const BUSY_WORK=new Set(['chop','hammer','saw','dig','reap','fiddle','lute','sing','angle'])
 const WORK_SOUND={chop:'axe',hammer:'hammer',saw:'saw'}
 const BEAST_SOUND={horse:'horse',cow:'moo',ox:'moo',sheep:'baa',goat:'goat',pig:'pig'}
 // The day on which each of them last called out, also when the village has been put away in between.
 const hailed=new Map()
-
-// Pure lake-time position & heading for a village child running along the main street.
-function childAt(c,time){
- const runLeg=max(4,c.span)/2.35,pause=2.0,half=runLeg+pause,cycle=half*2
- const ph=(((time+c.seed*3.7)%cycle)+cycle)%cycle
- let u,dir,running
- if(ph<runLeg){u=ph/runLeg;dir=1;running=true}
- else if(ph<half){u=1;dir=1;running=false}
- else if(ph<half+runLeg){u=1-(ph-half)/runLeg;dir=-1;running=true}
- else{u=0;dir=-1;running=false}
- const w=sin(u*PI*3)*.65,dw=cos(u*PI*3)*PI*3*.65
- const x=c.ax+(c.bx-c.ax)*u+c.nx*w
- const z=c.az+(c.bz-c.az)*u+c.nz*w
- const dx=(c.bx-c.ax+c.nx*dw)*dir,dz=(c.bz-c.az+c.nz*dw)*dir
- return {x,z,a:atan2(dx,dz),speed:running?1.45:0,pose:running?undefined:'gaze'}
-}
 
 export function* makeSettleLife(kit,boats=[]){
  const {site:s,ground,lights,root,doors=[],chimneys=[]}=kit
@@ -60,27 +43,20 @@ export function* makeSettleLife(kit,boats=[]){
   allFolk.push(...u.all)
   yield
  }
- // Add one playful village child driven purely by lake time so all players agree.
+ // Add one playful village child driven purely by lake time in shared/villager.js.
+ const kidSpec=villageChildSpec(s)
  let child=null,childUnit=null
- if(place.size==='village'&&(place.paths||[]).length){
-  const best=[...place.paths].sort((a,b)=>hypot(b[2]-b[0],b[3]-b[1])-hypot(a[2]-a[0],a[3]-a[1]))[0]
-  const dx=best[2]-best[0],dz=best[3]-best[1],L=hypot(dx,dz)
-  if(L>=6){
-   const ux=dx/L,uz=dz/L,nx=-uz,nz=ux
-   const ax=best[0]+dx*.16,az=best[1]+dz*.16,bx=best[0]+dx*.84,bz=best[1]+dz*.84
-   const spec={ax,az,bx,bz,nx,nz,span:hypot(bx-ax,bz-az),seed:s.seed||7}
-   const init=childAt(spec,600)
-   const childEntry={
-    id:'child0',name:s.seed%2?'Village lad':'Village lass',
-    x:init.x,z:init.z,y:ground(init.x,init.z),a:init.a,
-    as:s.seed%2?'lad':'lass',size:.74,
-    dye:[0x8c3a2c,0x355b63,0x45633c,0x9c6b2f][s.seed%4],
-    turns:false,far:90,walk:true
-   }
-   childUnit=makeFolk(kit,[childEntry])
-   child={...spec,q:childUnit.all[0]}
-   yield
+ if(kidSpec){
+  const init=villageChildAt(s,{time:600})
+  const childEntry={
+   id:kidSpec.id,name:kidSpec.name,kid:true,
+   x:init.x,z:init.z,y:ground(init.x,init.z),a:init.a,
+   as:kidSpec.as,size:kidSpec.size,dye:kidSpec.dye,
+   turns:false,far:90,walk:true
   }
+  childUnit=makeFolk(kit,[childEntry])
+  child={spec:kidSpec,q:childUnit.all[0]}
+  yield
  }
  const folk={
   all:allFolk,
@@ -191,20 +167,8 @@ export function* makeSettleLife(kit,boats=[]){
    const shot=g.w?.province?.sites?.state?.[s.id+'.shot']??-Infinity
    const alarmOn=time-shot<26,wary=siteShaken(s.id,g.w)
    if(shot>lastServerShot&&alarmOn){lastServerShot=shot;triggerAlarm(t,0,0,g)}
-   // Pair street-pair villagers and periodic idle neighbours from lake time alone.
-   const poses=[...villagePoses(s,g.w).values()]
-   const mates=new Map()
-   if(!alarmOn&&!wet&&!night){
-    for(const [i,a] of poses.entries()){
-     if(mates.has(i)||a.hidden||a.moving||a.panic||a.held||BUSY_WORK.has(a.pose))continue
-     for(let j=i+1;j<poses.length;j++){
-      const b=poses[j],gap=hypot(a.x-b.x,a.z-b.z)
-      if(mates.has(j)||b.hidden||b.moving||b.panic||b.held||BUSY_WORK.has(b.pose))continue
-      if(a.pair&&b.pair&&gap>1.0&&gap<3.4){mates.set(i,j);mates.set(j,i);break}
-      if(time%42<14&&gap>1.1&&gap<4.4){mates.set(i,j);mates.set(j,i);break}
-     }
-    }
-   }
+
+   const poses=villagePoses(s,g.w||{time})
    const occupied=new Set()
    let bestWorker=null,bestWorkDist=42
    for(const [i,q] of folk.all.entries()){
@@ -213,9 +177,8 @@ export function* makeSettleLife(kit,boats=[]){
     if(g.talking===q.key&&g.mode==='dialog'&&!(q.called>time)){
      g.report('justice',{op:'greet',key:q.key});q.called=time+3.5
     }
-    const at=poses[i],{held,panic}=at
+    const at=poses.get(p.id),{held,panic,chat,first}=at
     if(at.building&&(at.indoors||at.hidden))occupied.add(at.building)
-    q.chatWith=poses[mates.get(i)];q.chatFirst=i<mates.get(i)
     q.o.when=()=>!at.hidden
     if(at.hidden){
      q.o.speed=0;setTool(q,null)
@@ -223,31 +186,26 @@ export function* makeSettleLife(kit,boats=[]){
     }
 
     const tx=at.x,tz=at.z,moving=at.moving
-    let ta=at.a||0,pose=moving?undefined:at.pose,tool=at.tool
+    const ta=at.a||0,pose=moving?undefined:at.pose,tool=at.tool
     const speed=moving?panic?1.4:.74:0
-    let first=false
 
-    if(q.chatWith&&!held&&!panic&&!moving){
-     ta=atan2(q.chatWith.x-tx,q.chatWith.z-tz)
-     pose='chat';tool=null;first=q.chatFirst
-     if(eye&&q.chatFirst&&t>nextChatBark&&g.mode!=='dialog'&&hypot(tx-eye.x,tz-eye.z)<11){
-      nextChatBark=t+18
-      const wp=kit.toWorld(tx,tz)
-      g.sound?.bark('folk','talk',{id:q.voice,at:{x:wp.x,y:s.y+(at.y??ground(tx,tz))+1.5,z:wp.z},rank:1,chance:.55,rest:20})
-     }
+    if(chat&&first&&eye&&t>nextChatBark&&g.mode!=='dialog'&&hypot(tx-eye.x,tz-eye.z)<11){
+     nextChatBark=t+18
+     const wp=kit.toWorld(tx,tz)
+     g.sound?.bark('folk','talk',{id:q.voice,at:{x:wp.x,y:s.y+(at.y??ground(tx,tz))+1.5,z:wp.z},rank:1,chance:.55,rest:20})
     }
 
     const ty=at.elevated?(at.y??ground(tx,tz)):ground(tx,tz)
     q.o.x=tx;q.o.z=tz;q.o.y=ty
-    q.o.a=ta;q.o.pose=pose;q.o.speed=speed;q.o.first=first;q.o.indoors=at.indoors
-    q.o.turns=!moving&&!panic&&!q.chatWith
+    q.o.a=ta;q.o.pose=pose;q.o.speed=speed;q.o.first=!!first;q.o.indoors=at.indoors
+    q.o.turns=!moving&&!panic&&!chat
     const pd=eye?hypot(q.o.x-eye.x,q.o.z-eye.z):99
     setTool(q,pd<34?tool:null)
     q.free=tool||pose==='fiddle'||pose==='lute'?0:pose?1:2
     q.group.position.set(q.o.x,q.o.y,q.o.z)
 
     // Greet approaching player when calm (wave/hat-touch/nod + occasional voice bark).
-    if(eye&&!wary&&!moving&&!panic&&!held&&!q.chatWith&&g.mode!=='dialog'){
+    if(eye&&!wary&&!moving&&!panic&&!held&&!chat&&g.mode!=='dialog'){
      if(pd<8&&pd>1.6&&t>q.greetAt){
       q.greetAt=t+42+(i*5)%17
       q.hail(2.4,eye,{manner:mannerOf({as:q.o.as}),off:pd})
@@ -270,17 +228,17 @@ export function* makeSettleLife(kit,boats=[]){
     }
    }
 
-   // Deterministic running village child driven solely by lake time and shared state.
+   // Running village child from shared/villager.js (pure lake time + shared shot state).
    if(child){
-    const out=!wet&&!alarmOn&&hour>=7&&hour<19
+    const ca=villageChildAt(s,g.w||{time})
     const cq=child.q
-    cq.o.when=()=>out
-    if(out){
-     const ca=childAt(child,time)
+    cq.o.when=()=>!!ca&&!ca.hidden
+    if(ca&&!ca.hidden){
      cq.o.x=ca.x;cq.o.z=ca.z;cq.o.y=ground(ca.x,ca.z)
      cq.o.a=ca.a;cq.o.speed=ca.speed;cq.o.pose=ca.pose;cq.o.turns=false
      cq.group.position.set(cq.o.x,cq.o.y,cq.o.z)
     }
+    if(ca?.building&&ca.hidden)occupied.add(ca.building)
    }
 
    folk.update(env)
