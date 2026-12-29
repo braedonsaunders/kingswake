@@ -207,9 +207,16 @@ try{
   const {x,z,yaw,speed,sail,active}=await page.evaluate(()=>kw.p.ship)
   if(!active)break
   const d=Math.hypot(x-west.x,z-west.z)
-  if(d<100&&Math.abs(speed)<13){await page.evaluate(()=>kwSend('navy',{op:'dock',rev:kw.p.ship.rev}));await wait(1300);break}
+  if(d<100&&Math.abs(speed)<13){
+   await page.waitForFunction(()=>/Dock at/.test(document.getElementById('nv-use')?.textContent||''),null,{timeout:4000})
+   await key('KeyF')
+   await page.waitForFunction(()=>kw.mode==='play'&&!kw.p.ship.active,null,{timeout:40000})
+   await wait(1600)
+   break
+  }
   const a=Math.atan2(west.x-x,z-west.z)-yaw,off=Math.atan2(Math.sin(a),Math.cos(a))
-  if(sail<2)await key('KeyW')
+  if(d<170&&Math.abs(speed)>11){if(sail>0)await key('KeyS')}
+  else if(sail<2)await key('KeyW')
   if(Math.abs(off)>.15)await hold(off>0?'KeyD':'KeyA',Math.min(770,Math.abs(off)*460))
   else await wait(360)
  }
