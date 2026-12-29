@@ -5,5 +5,6 @@ import {voicePlugin} from './tools/voicePlugin.mjs'
 // In a file of its own the browser keeps it from one release to the next.
 export default {
  plugins:[assetPlugin(),streamPlugin(),voicePlugin()],
- build:{rollupOptions:{output:{manualChunks(id){if(/shared\/settle\/(farWest|west|middle|east|farEast)\.js/.test(id))return 'places'}}}}
+ // In the image the art is a layer of its own and is not copied again.
+ build:{copyPublicDir:!process.env.ART_APART,rollupOptions:{output:{manualChunks(id){if(/shared\/settle\/(farWest|west|middle|east|farEast)\.js/.test(id))return 'places'}}}}
 }

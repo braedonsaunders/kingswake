@@ -5,7 +5,8 @@ import {readdirSync,readFileSync,statSync,writeFileSync} from 'node:fs'
 import {join,extname,relative,sep} from 'node:path'
 import {brotliCompressSync,constants} from 'node:zlib'
 const root=process.env.DIST||new URL('../dist',import.meta.url).pathname,worth=new Set(['.js','.css','.html','.svg','.bin','.wasm','.json'])
-const files=[],hashes={}
+// What was pressed before, in another place, keeps its hashes: KNOWN is that list.
+const files=[],hashes=process.env.KNOWN?JSON.parse(readFileSync(process.env.KNOWN,'utf8')):{}
 for(const entry of readdirSync(root,{recursive:true,withFileTypes:true})){
  if(!entry.isFile()||entry.name.endsWith('.br')||entry.name.startsWith('.'))continue
  const path=join(entry.parentPath,entry.name),key='/'+relative(root,path).split(sep).join('/')

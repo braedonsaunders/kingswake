@@ -14,10 +14,12 @@ RUN DIST=/dist node /press.mjs
 
 FROM deps AS game
 COPY index.html vite.config.mjs ./
-COPY tools/press.mjs tools/press.mjs
+COPY tools/press.mjs tools/assetPlugin.mjs tools/streamPlugin.mjs tools/voicePlugin.mjs tools/
 COPY shared shared
 COPY src src
-RUN npx vite build && DIST=/src/dist node tools/press.mjs
+# The game names every picture and sound by its contents, so it is built with the
+# art in sight. The art itself stays in its own layer.
+RUN --mount=type=bind,from=art,source=/dist,target=/src/public ART_APART=1 npx vite build && DIST=/src/dist KNOWN=/src/public/.hashes.json node tools/press.mjs
 
 FROM node:24-slim
 ENV NODE_ENV=production HOST=0.0.0.0 PORT=8080 KINGSWAKE_DATA=/data KINGSWAKE_PUBLIC=1
