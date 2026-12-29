@@ -44,18 +44,23 @@ test('braking locks the rear wheels and leaves a pair of short fading marks',()=
  driveStep(world,s,{},.02);assert.ok(!s.locked)
 })
 
-test('left stick steers, RT accelerates and LT brakes through a stop without reversing',async()=>{
+test('left stick steers, RT accelerates, LT or the stick pulled back is S',async()=>{
  const {rideInput}=await import('../src/rideInput.js')
- const pad={on:true,L:{x:.7,y:-1},down:()=>false,value:k=>k===7?.75:0}
+ const none=()=>0,S=k=>Number(k==='KeyS'),pad={on:true,L:{x:0,y:0},down:()=>false,value:()=>0},off={...pad,on:false}
  for(const kind of ['car','carriage','buggy','horse','plane']){
-  const read=()=>rideInput(kind,{},()=>0,pad)
-  const c=read()
-  assert.equal(c.go,.75);assert.ok(c.turn>0)
-  pad.L.y=1;assert.deepEqual(read(),c)
-  pad.value=k=>k===6?.8:0
-  assert.ok(read().brake)
-  if(kind!=='plane')assert.equal(read().go,0)
-  else assert.equal(read().climb,0)
-  pad.L.y=-1;pad.value=k=>k===7?.75:0
+  const read=()=>rideInput(kind,{},none,pad),key=rideInput(kind,{},S,off)
+  pad.L={x:.7,y:-1};pad.value=k=>k===7?.75:0
+  assert.equal(read().go,.75);assert.ok(read().turn>0)
+  pad.L={x:.7,y:.9};assert.equal(read().go,.75,'the throttle wins over a stick that slips back')
+  pad.value=none;pad.L={x:.9,y:.5};assert.equal(read().go,0,'steering hard is not reversing')
+  pad.L={x:0,y:-1};assert.equal(read().go,0,'a stick pushed forward is no throttle')
+  for(const press of [()=>{pad.L={x:0,y:1};pad.value=none},()=>{pad.L={x:0,y:0};pad.value=k=>Number(k===6)}]){
+   press();const c=read();assert.equal(c.go,-1);assert.deepEqual([c.go,!!c.brake],[key.go,!!key.brake])
+   if(kind==='plane')continue
+   // From speed to a stop and on backwards, as far as S goes in the same time.
+   const world={height:()=>0,iced:()=>false,bite:()=>.8,road:()=>true,free:()=>true,near:()=>[]},run=c=>{const s=park(world,{kind,x:0,z:0,y:0,yaw:0,v:6});for(let i=0;i<360;i++)driveStep(world,s,c,1/60);return s}
+   const a=run(c),b=run(key);assert.ok(a.u<-.8,kind+' '+a.u);assert.ok(Math.abs(a.u-b.u)<.05)
+  }
+  pad.value=none;pad.L={x:0,y:0}
  }
 })
