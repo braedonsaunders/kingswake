@@ -6,7 +6,7 @@ import {paintCar} from './dealers.js'
 import {makeBeast} from './beasts.js'
 import {machines} from '../shared/transport.js'
 import {dressed} from './dress.js'
-import {fits,ride,sit,take} from './rides.js'
+import {fits,ride,sit,take,dressHorse,harnessPoint} from './rides.js'
 const {sin,cos,PI,abs}=Math
 const oak=0x874123,wood=0x552b1a,hide=0x482019,iron=0x24252a,brass=0xe5b45d,paint=0x164340,rim=0xa15224
 const body=new T.MeshStandardMaterial({vertexColors:true,roughness:.67})
@@ -55,44 +55,6 @@ export function shop(parent){
  return {box,oval,rod,ring,finish,pipe,shaped}
 }
 const models=new Map()
-function saddle(ride){
- const root=new T.Group(),{box,oval,rod,ring,finish,shaped,pipe}=shop(root)
- for(const side of [-1,1]){
-  const x=side*.354
-  rod(hide,[0,1.52,-.28],[x,1.22,-.28],.05)
-  rod(hide,[x,1.22,-.28],[x*.74,.92,-.28],.046)
-  if(!ride){
-   rod(hide,[side*.15,1.53,-.59],[side*.337,1.16,-.68],.071)
-   rod(wood,[side*.337,1.16,-.68],[side*.31,.92,-.51],.063)
-   rod(hide,[side*.31,.92,-.51],[0,.89,-.38],.054)
-   rod(hide,[x,1.22,-.28],[side*.41,1.12,.67],.036)
-   ring(brass,side*.38,1.18,-.63,.076,.017,1)
-   ring(brass,side*.398,1.12,.49,.058,.012,1)
-  }
-  if(ride){
-   shaped(0x772d26,x,1.285,.095,.059,.444,.77,.029)
-   for(const u of [-.23,.407])rod(brass,[x*1.095,1.072,u],[x*1.095,1.486,u],.008)
-   pipe(hide,[[x*.45,1.58,.28],[x*.95,1.4,.214],[x*1.08,1.11,.039],[x*.85,.94,-.077]],.026)
-   box(brass,x*1.09,1.07,.1,.016,.022,.78)
-   rod(hide,[x,1.53,.05],[x*1.18,.86,-.12],.033)
-   ring(brass,x*1.17,.85,-.12,.086,.014)
-   shaped(wood,x,1.264,.49,.19,.34,.306,.07)
-   shaped(0x713822,1.115*x,1.328,.49,.135,.21,.33,.058)
-   for(const u of [.411,.566]){
-    box(hide,1.307*x,1.251,u,.021,.244,.041)
-    box(brass,1.34*x,1.213,u,.022,.039,.048)
-   }
-  }
- }
- if(ride){
-  oval(hide,0,1.525,.105,.373,.122,.41)
-  oval(wood,0,1.596,.39,.332,.149,.105)
-  rod(0x405444,[-.43,1.55,.58],[.43,1.55,.58],.116)
-  for(const x of [-.25,.25])ring(hide,x,1.55,.58,.119,.018,1)
- }
- finish()
- return root
-}
 // Exhaust puffs expand and drift back along the slipstream.
 export function exhaust(root,x,y,z){
  // The same turbulent, soft-edged billboards as the steamers. Leave
@@ -130,23 +92,59 @@ export function exhaust(root,x,y,z){
 const leather=new T.CylinderGeometry(.0085,.0085,1,6)
 const reinMat=new T.MeshStandardMaterial({color:hide})
 const start=vector(),end=vector(),a=vector(),b=vector(),up=vector(0,1,0),joint=new T.Object3D()
-function rein(root,lines,s,head,hand){
- root.worldToLocal(head.localToWorld(start.set(s*.126,-.315,-.272)))
- root.worldToLocal(hand.localToWorld(end.set(0,-.044,0)))
+const hame=vector(),pad=vector()
+function rein(root,lines,s,animal,hand,over){
+ root.worldToLocal(animal.bones.head.localToWorld(start.set(s*.082,-.193,-.31)))
+ root.worldToLocal(hand.localToWorld(end.set(0,-.083,0)))
+ if(over){
+  root.worldToLocal(harnessPoint(animal,hame,s*.27,1.723,-.358))
+  root.worldToLocal(harnessPoint(animal,pad,s*.133,1.601,.062))
+ }
  a.copy(start)
  for(let j=0;j<5;j++){
   const t=(j+1)/5
-  b.lerpVectors(start,end,t)
-  b.y-=.063*sin(t*PI)
-  b.x+=s*(end.z-start.z>2?.313:.154)*sin(t*PI)
+  if(over){
+   if(j<2){b.lerpVectors(start,hame,(j+1)/2);if(!j)b.x+=s*.056}
+   else if(j===2)b.copy(pad)
+   else if(j===3){
+    b.lerpVectors(pad,end,T.MathUtils.clamp((over[2]-pad.z)/(end.z-pad.z),0,1))
+    b.y=Math.max(over[1],b.y-.018)
+   }else b.copy(end)
+  }else{
+   b.lerpVectors(start,end,t)
+   b.y-=.063*sin(t*PI);b.x+=s*.154*sin(t*PI)
+  }
   joint.position.lerpVectors(a,b,.5)
-  joint.scale.y=b.distanceTo(a)
+  joint.scale.set(1,b.distanceTo(a),1)
   joint.quaternion.setFromUnitVectors(up,a.subVectors(b,a).normalize())
   joint.updateMatrix()
   lines.setMatrixAt((s===1?5:0)+j,joint.matrix)
   a.copy(b)
  }
  lines.instanceMatrix.needsUpdate=true
+}
+// Keep the sockets fixed on the turning axle. The shafts rise and sway
+// from there to the tugs, with the traces going back to the two hooks.
+const tug=vector(),shift=vector()
+function draw(team,animal,shafts,traces,o,swing){
+ const {hook:[x,y,z],horse,pivot}=shafts
+ team.worldToLocal(harnessPoint(animal,tug,0,1.01,.06))
+ shift.set(0,1.01,horse+.06-pivot)
+ const length=shift.z
+ shift.subVectors(tug,shift).divideScalar(length)
+ o.matrixAutoUpdate=false
+ o.matrix.makeTranslation(0,0,pivot).multiply(joint.matrix.makeRotationY(swing))
+ o.matrix.multiply(joint.matrix.set(1,0,shift.x,0,0,1,shift.y,0,0,0,1+shift.z,0,0,0,0,1))
+ o.matrixWorldNeedsUpdate=true
+ for(const s of [-1,1]){
+  team.worldToLocal(harnessPoint(animal,a,s*.352,.975,.54))
+  b.set(s*x,y,z-pivot).addScaledVector(shift,z-pivot)
+  joint.position.lerpVectors(a,b,.5)
+  joint.scale.set(1.65,b.distanceTo(a),1.65)
+  joint.quaternion.setFromUnitVectors(up,a.subVectors(b,a).normalize())
+  joint.updateMatrix();traces.setMatrixAt((s+1)/2,joint.matrix)
+ }
+ traces.instanceMatrix.needsUpdate=true
 }
 // The wheel hubs lift onto oak knees with a continuous iron shoe.
 function runners(wheels){
@@ -177,27 +175,16 @@ export function coach(kind,look){
  const root=new T.Group(),animal=car?null:makeBeast('horse')
  const get=(k,f)=>{if(!models.has(k))models.set(k,f());return models.get(k).clone()}
  const base=horse?null:ride(kind,look?.paint?o=>paintCar(o,look.paint):null);if(base)root.add(base.root)
- let tack,lines,sled
+ let tack,lines,traces,sled
  // The team stands on the front axle and swings round with it.
  const team=new T.Group(),hitch=horse?0:spec.shafts?spec.shafts.horse-spec.shafts.pivot:0
  if(animal){
   root.add(team);team.position.z=spec?.shafts?.pivot||0
-  // Whatever is strapped to the back goes where the back goes.
-  tack=get(horse?'saddle':'harness',()=>saddle(horse));tack.position.copy(animal.rest).negate();animal.bones.hips.add(tack)
+  tack=dressHorse(animal,horse)
   animal.group.position.z=hitch;team.add(animal.group)
-  const bridle=get('bridle',()=>{
-   const root=new T.Group(),{ring,rod,pipe,finish}=shop(root)
-   rod(iron,[-.126,-.315,-.272],[.126,-.315,-.272],.014)
-   for(const side of [-1,1]){
-    ring(brass,side*.126,-.315,-.272,.042,.009,1)
-    pipe(hide,[[side*.126,-.315,-.272],[side*.149,-.129,-.066],[side*.165,-.074,.042],[side*.112,.105,.062],[0,.132,.061]],.015)
-    pipe(hide,[[side*.126,-.315,-.272],[side*.09,-.236,-.292],[0,-.219,-.322]],.016)
-    ring(brass,side*.165,-.074,.042,.033,.007,1)
-    rod(brass,[side*.158,-.131,-.059],[side*.163,-.11,-.035],.019)
-   }
-   finish();return root
-  })
-  animal.bones.head.add(bridle)
+  if(!horse){
+   traces=new T.InstancedMesh(leather,reinMat,2);traces.frustumCulled=false;team.add(traces)
+  }
   lines=new T.InstancedMesh(leather,reinMat,10);lines.frustumCulled=false;root.add(lines)
  }
  const steam=car?exhaust(root,...spec.vent):null,spun=[0,0,0,0],names=['wheel_fl','wheel_fr','wheel_rl','wheel_rr']
@@ -212,13 +199,13 @@ export function coach(kind,look){
   if(animal){
    if(!horse)team.rotation.y=swing
    animal.update(t,dt,v.v,{look:speed<.1&&abs(v.turn||0)<.1?sin(t*.53)*.47:-steering*.32,air:horse&&v.air,turn:v.turn},d)
-   lines.visible=!!p
+   tack(d);lines.visible=!!p
   }
   if(base){
    base.near(d,p&&day<.42?1:0)
    if(machines[kind].team&&v.onIce&&!sled){sled=get(kind+' runners',()=>runners(spec.wheels));root.add(sled)}
    if(sled)sled.visible=!!v.onIce
-   base.turn('shafts',o=>{o.rotation.y=swing})
+   base.turn('shafts',o=>draw(team,animal,spec.shafts,traces,o,swing))
    for(const [i,[x,y,,side]] of spec.wheels.entries()){
     const front=i<2,path=1-side*abs(x)*Math.tan(steering)/axle
     const angle=!front?0:car?Math.atan2(Math.tan(steering),path):-swing
@@ -235,18 +222,21 @@ export function coach(kind,look){
   const b=person.bones;leaning+=((horse?-steering*.064:-(v.turn||0)*speed*.012)-leaning)*(1-Math.exp(-dt*6))
   if(horse){
    // In the saddle: wherever it is just now, and a little forward at a gallop.
-   const h=animal.bones.hips;h.updateMatrix();seat.set(0,1.71-animal.rest.y,.12-animal.rest.z).applyMatrix4(h.matrix);rise.copy(seat)
+   const h=animal.bones.hips;h.updateMatrix();seat.set(0,1.74-animal.rest.y,.17-animal.rest.z).applyMatrix4(h.matrix);rise.copy(seat)
   }
-  sit(person,horse?[seat.x,seat.y,seat.z]:spec.hip,horse?{first,thigh:.73,calf:-.87,apart:.66,lean:-.16*Math.min(1,speed*.1)+.5*animal.bones.hips.rotation.x,roll:.6*animal.bones.hips.rotation.z+leaning}:{first,thigh:spec.thigh,calf:spec.calf,roll:leaning})
+  sit(person,horse?[seat.x,seat.y,seat.z]:spec.hip,horse?{first,thigh:.62,calf:-.84,apart:.66,lean:animal.bones.hips.rotation.x,roll:animal.bones.hips.rotation.z}:{first,thigh:spec.thigh,calf:spec.calf,roll:leaning})
   b.chest.rotation.x=(horse?-.13-.014*speed:-.03)-.04*stride*(horse?1:.4);b.head.rotation.x=.09
+  if(horse)b.chest.rotation.z+=leaning
   if(car){
    // Hands stay on the rim and go round with it as far as an arm will.
    const {at,tilt,r}=spec.helm,a=Math.max(-1.1,Math.min(1.1,steering*2.6))
    for(const s of [-1,1]){const u=s*PI/2-.32*s+a,x=sin(u)*r,f=cos(u)*r;take(person,s,[at[0]+x,at[1]+f*sin(tilt)+.012,at[2]-f*cos(tilt)+.02],[0,-.35,-1])}
   }else for(const s of [-1,1]){
    const at=horse?[s*.1,rise.y+.22,rise.z-.42]:spec.hands[(s+1)/2]
-   take(person,s,at,[0,-.1,-1]);rein(root,lines,s,animal.bones.head,b['hand'+s])
+   if(horse){b['calf'+s].rotation.z=-s*.28;b['foot'+s].rotation.z=-s*.32}
+   take(person,s,at,[0,-.1,-1]);person.grasp(s,1)
+   rein(root,lines,s,animal,b['hand'+s],spec?.over)
   }
  }
- return {root,update,dispose(){base?.dispose();steam?.dispose();animal?.dispose();lines?.dispose();root.removeFromParent()}}
+ return {root,update,dispose(){base?.dispose();steam?.dispose();animal?.dispose();lines?.dispose();traces?.dispose();root.removeFromParent()}}
 }

@@ -14,11 +14,11 @@ export const fits={
  buggy:{box:[1,2.4,1.5],
   wheels:[[-.722,.526,-.761,-1],[.722,.526,-.761,1],[-.722,.563,.76,-1],[.722,.563,.76,1]],
   hip:[.21,1.375,.29],thigh:1.42,calf:-1.02,hands:[[.12,1.56,-.12],[.3,1.56,-.12]],over:[0,1.4,-.83],
-  shafts:{z:-.805,y:9,pivot:-.761,horse:-2.3},lamps:[[-.418,1.13,-.69,1.7],[.418,1.13,-.69,1.7]]},
+  shafts:{z:-.805,y:9,pivot:-.761,horse:-2.3,hook:[.261,.714,-1.294],spread:.0655,lift:[.012,.013,0]},lamps:[[-.418,1.13,-.69,1.7],[.418,1.13,-.69,1.7]]},
  carriage:{box:[1.1,3.4,2.1],
   wheels:[[-.665,.623,-1.254,-1],[.665,.623,-1.254,1],[-.73,.76,1.256,-1],[.73,.76,1.256,1]],
   hip:[.3,2.01,-.72],thigh:1.38,calf:-1.0,hands:[[.2,2.19,-1.12],[.4,2.19,-1.12]],over:[0,2.14,-1.8],
-  shafts:{z:-1.78,y:1.1,pivot:-1.254,horse:-3.2},lamps:[[-.61,2.36,-.44,2.2],[.61,2.36,-.44,2.2]]},
+  shafts:{z:-1.78,y:1.1,pivot:-1.254,horse:-3.2,hook:[.299,1.007,-2.303],spread:.0205,lift:[-.02,-.02,-.02]},lamps:[[-.61,2.36,-.44,2.2],[.61,2.36,-.44,2.2]]},
  plane:{box:[5.2,3.4,5.9],hip:[0,1.89,1.58],thigh:1.25,calf:-.62,stick:[0,2.13,1.27],lever:[-.285,2.11,1.23],vent:[0,3.2,.05]}
 }
 const names=['.glb','.1.glb','.2.glb'],shelves=new Map()
@@ -27,7 +27,7 @@ export const bringRides=renderer=>{gpu=renderer}
 const loader=()=>reader??=Promise.all([import('three/addons/loaders/GLTFLoader.js'),import('three/addons/libs/meshopt_decoder.module.js')]).then(([{GLTFLoader},{MeshoptDecoder}])=>new GLTFLoader().setKTX2Loader(transcoder(gpu)).setMeshoptDecoder(MeshoptDecoder))
 // The shafts belong to the front axle and turn with it. They are the pieces of
 // the body that lie wholly ahead of a line.
-function part(mesh,scene,{z,y,pivot}){
+function part(mesh,scene,{z,y,pivot,horse,hook,spread,lift},lod){
  const g=mesh.geometry,p=g.attributes.position,index=g.index.array,n=p.count,up=new Uint32Array(n),same=new Map(),v=new T.Vector3()
  mesh.updateWorldMatrix(true,false)
  const find=i=>{while(up[i]!==i)i=up[i]=up[up[i]];return i},far=new Float32Array(n).fill(-1e9),high=new Float32Array(n).fill(-1e9)
@@ -36,6 +36,20 @@ function part(mesh,scene,{z,y,pivot}){
  for(let i=0;i<n;i++){const r=find(i);v.fromBufferAttribute(p,i).applyMatrix4(mesh.matrixWorld);far[r]=Math.max(far[r],v.z);high[r]=Math.max(high[r],v.y)}
  const lots=[[],[]];for(let i=0;i<index.length;i+=3){const r=find(index[i]);lots[+(far[r]<z&&high[r]<y)].push(index[i],index[i+1],index[i+2])}
  if(!lots[1].length)return
+ // Open out the curved shafts to pass through the leather tugs. Keep the
+ // crossbar, swingletree and all their fittings in their original positions.
+ const inv=mesh.matrixWorld.clone().invert(),fit=new T.BufferAttribute(new Float32Array(n*3),3)
+ for(let i=0;i<n;i++){
+  const r=find(i);v.fromBufferAttribute(p,i)
+  if(far[r]<z&&high[r]<y){
+   v.applyMatrix4(mesh.matrixWorld)
+   const w=T.MathUtils.smoothstep(hook[2]-.05-v.z,0,hook[2]-horse-.25)
+   v.x+=Math.sign(v.x)*spread*w;v.y+=lift[lod]*w
+   v.applyMatrix4(inv)
+  }
+  fit.setXYZ(i,v.x,v.y,v.z)
+ }
+ g.setAttribute('position',fit)
  const own=list=>{const o=new T.BufferGeometry();for(const k in g.attributes)o.setAttribute(k,g.attributes[k]);o.setIndex(new T.BufferAttribute(new Uint32Array(list),1));o.computeBoundingSphere();return o}
  const node=new T.Group(),front=new T.Mesh(own(lots[1]),mesh.material);node.name='shafts';node.position.z=pivot
  front.applyMatrix4(mesh.matrixWorld);front.position.z-=pivot;node.add(front);mesh.geometry=own(lots[0]);scene.add(node)
@@ -48,7 +62,7 @@ async function open(kind,i){
   if(!glass){for(const k of ['map','normalMap','roughnessMap','aoMap'])if(o.material[k])o.material[k].anisotropy=i?4:8;if(o.parent?.name==='body'||o.parent?.parent?.name==='body')bodies.push(o)}
   else{o.material.depthWrite=false;o.material.opacity=.055;o.material.roughness=.03}
  })
- const {shafts}=fits[kind];if(shafts)for(const m of bodies)part(m,scene,shafts)
+ const shafts=fits[kind]?.shafts;if(shafts)for(const m of bodies)part(m,scene,shafts,i)
  return scene
 }
 // Every copy of a model shares it. A level is fetched when somebody first comes
@@ -59,6 +73,86 @@ function level(kind,i){
  return s.scene
 }
 const ready=(kind,i)=>shelves.get(kind+i)?.scene
+function best(kind,d){
+ const want=d<17?0:d<62?1:2;level(kind,want)
+ return [want,want+1,want+2,want-1,want-2].find(k=>k>=0&&k<3&&ready(kind,k))
+}
+// The two halves of the leatherwork meet over the shoulder. Blend across
+// that join like the horse skin so neither end pulls free at a gallop.
+const skins=new WeakMap()
+function fitPoint(v,w,saddle){
+ const shoulder=.86*T.MathUtils.smoothstep(-v.z,-.18,.41)
+ const collar=shoulder*T.MathUtils.smoothstep(v.y,1.35,1.72)
+ w.set(1-shoulder,shoulder-collar,collar)
+ // Give the coat room below the breeching and shorten the stirrup leathers.
+ v.x*=1+.024*T.MathUtils.smoothstep(.39-Math.abs(v.x),0,.09)
+ const tread=saddle?T.MathUtils.smoothstep(Math.abs(v.x),.245,.345):0
+ v.y+=T.MathUtils.lerp((v.y-1.24)*.022*(1-T.MathUtils.smoothstep(Math.abs(v.x),.32,.365)),.15*T.MathUtils.smoothstep(1.24-v.y,0,.34),tread)
+ v.z+=.055*T.MathUtils.smoothstep(v.z,.76,1.02)*T.MathUtils.smoothstep(1.42-v.y,0,.24)
+}
+const point=new T.Vector3(),weightsAt=new T.Vector3(),partPoint=new T.Vector3()
+export function harnessPoint(animal,target,x,y,z){
+ const sk=animal.mesh.skeleton
+ point.set(x,y,z);fitPoint(point,weightsAt,false)
+ target.setScalar(0)
+ for(let j=0;j<3;j++){
+  const weight=weightsAt.getComponent(j)
+  if(!weight)continue
+  const bone=sk.bones[j]
+  target.addScaledVector(bone.localToWorld(partPoint.copy(point).applyMatrix4(sk.boneInverses[j])),weight)
+ }
+ return target
+}
+function fitted(o,animal,saddle){
+ const skeleton=animal.mesh.skeleton
+ let g=skins.get(o.geometry)
+ if(!g){
+  g=o.geometry.clone()
+  const p=g.attributes.position,n=p.count,v=new T.Vector3()
+  const pos=new T.BufferAttribute(new Float32Array(n*3),3),ids=new T.Uint16BufferAttribute(new Uint16Array(n*4),4),weights=new T.Float32BufferAttribute(new Float32Array(n*4),4)
+  const [hips,chest,neck]=['hips','chest','neck'].map(k=>skeleton.bones.indexOf(animal.bones[k]))
+  for(let j=0;j<n;j++){
+   v.fromBufferAttribute(p,j).applyMatrix4(o.matrixWorld)
+   fitPoint(v,weightsAt,saddle)
+   ids.setXYZW(j,hips,chest,neck,0);weights.setXYZW(j,weightsAt.x,weightsAt.y,weightsAt.z,0)
+   pos.setXYZ(j,v.x,v.y,v.z)
+  }
+  g.setAttribute('position',pos);g.setAttribute('skinIndex',ids);g.setAttribute('skinWeight',weights)
+  g.computeBoundingSphere();skins.set(o.geometry,g)
+ }
+ const m=new T.SkinnedMesh(g,o.material)
+ m.bind(skeleton,animal.mesh.bindMatrix);m.castShadow=m.receiveShadow=m.isGoods=true
+ m.boundingSphere=animal.mesh.boundingSphere
+ return m
+}
+export function dressHorse(animal,ridden){
+ const pieces=['bridle',ridden?'saddle':'harness'].map(kind=>{
+  const levels=[];let shown
+  level(kind,2)
+  return d=>{
+   const i=best(kind,d)
+   if(i==null||shown===i)return
+   if(!levels[i]){
+    const scene=ready(kind,i),group=levels[i]=new T.Group()
+    group.name=kind
+    if(kind==='bridle'){
+     for(const name of ridden?['bridle']:['bridle','blinkers']){
+      const node=scene.getObjectByName(name).clone()
+      node.position.set(0,0,0);group.add(node)
+     }
+     animal.bones.head.add(group)
+    }else{
+     scene.updateMatrixWorld()
+     scene.traverse(o=>{if(o.isMesh)group.add(fitted(o,animal,kind==='saddle'))})
+     animal.mesh.add(group)
+    }
+   }
+   if(shown!=null)levels[shown].visible=false
+   levels[i].visible=true;shown=i
+  }
+ })
+ return d=>{for(const show of pieces)show(d)}
+}
 export function ride(kind,finish){
  const root=new T.Group(),own=[],{box:[x,y,z],lamps}=fits[kind];let shown=-1,nodes={},glow
  carry(root,x,y,z,kind==='plane'?-.4:-.05)
@@ -66,8 +160,7 @@ export function ride(kind,finish){
  return {root,get ready(){return shown>=0},
   // d: how far the eye is. Puts out the finest level that has come.
   near(d,dark=0){
-   const want=d<17?0:d<62?1:2;level(kind,want)
-   const i=[want,want+1,want+2,want-1,want-2].find(k=>k>=0&&k<3&&ready(kind,k))
+   const i=best(kind,d)
    if(i!=null&&i!==shown){
     if(!own[i]){own[i]=shelves.get(kind+i).scene.clone();finish?.(own[i]);root.add(own[i])}
     for(const [k,o] of own.entries())if(o)o.visible=k===i

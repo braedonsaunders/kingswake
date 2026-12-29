@@ -6,6 +6,7 @@ All of them are [Creative Commons Attribution 4.0](https://creativecommons.org/l
 
 | In the game | Original | Author | What was used |
 |---|---|---|---|
+| Riding saddle | [Western Horse Saddle](https://sketchfab.com/3d-models/8bde6991ce9a4be5994499df9aa0dc89) | sirenorseraph (CC-BY 4.0) | saddle, fenders and stirrups; bent to the horse, ornaments removed, new textures |
 | Steam roadster | [Ford T](https://sketchfab.com/3d-models/c6eae474b2844dc8a899ca17a850bada) | [badmacpanda](https://sketchfab.com/badmacpanda) | whole car, without its roof |
 | Steam floatplane | [Hansa Brandenburg KDW Seaplane](https://sketchfab.com/3d-models/357918e4c1b0453da44f60537045d34f) | [derlich](https://sketchfab.com/Derlich) | whole aircraft, without its machine guns and markings; the cockpit fittings (seat, dials, stick, rudder bar, walls) are new |
 | Horse and buggy | [Rural Free Delivery wagon](https://sketchfab.com/3d-models/73c59f9eded94cdea8cc1237ecde53c8) | [Aldemona](https://sketchfab.com/Aldemona) | axles, springs, reach, steps, clips and bolts |
