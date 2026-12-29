@@ -262,11 +262,20 @@ function leave(c,back=false){
 // The lake keeps real time. When the computer is busy a timer comes late, and
 // a tick that is left out moves every ship back from where its captain has it.
 let ticks=0,due
+// Time asleep is extra simulation between reports. Yield after every step
+// so waking, joining or a slow step can end the rush immediately.
+function night(world,rest,left,beat){
+ if(ending||beat!==ticks||!rest||world.rest!==rest||due-performance.now()<8||hurry(world)===1)return
+ const start=performance.now()
+ world.safe('tick',()=>world.tick())
+ meter.extra(start)
+ if(left>1)setImmediate(night,world,rest,left-1,beat)
+}
 function clock(){
  if(ending)return
  const now=performance.now(),expected=due
  if(now<due)return setTimeout(clock,Math.ceil(due-now))
- let turns=1+Math.max(0,Math.floor((now-due)/100));due+=turns*100
+ let turns=1+Math.floor((now-due)/100);due+=100
  // After a long stop there is nothing to catch up with. Go on from here.
  if(turns>150){turns=1;due=now+100}
  // After a short one everything goes on to where it would have been by now, so
@@ -275,12 +284,15 @@ function clock(){
  if(turns>8&&room)for(const p of room.world.active.values())p.safe=Math.max(p.safe||0,room.world.w.time+turns*.1+1)
  ticks++
  if(room?.clients.size){
-  // A night slept through goes by in a dozen seconds.
-  for(;turns--;)for(let n=hurry(room.world);n--;)room.world.safe('tick',()=>room.world.tick())
+  const {world}=room,steps=hurry(world)
+  world.safe('tick',()=>world.tick())
+  if(steps>1)setImmediate(night,world,world.rest,steps-1,ticks)
   if(ticks%10===0)for(const p of room.world.active.values())room.world.safe('ashore',()=>ashore(room.world,p))
-  room.world.safe('tell',tell)
+  // After a stall, let the socket breathe between steps. Publish once
+  // the ships have caught up, as usual.
+  if(turns===1)room.world.safe('tell',tell)
   room.world.scout()
- }else if(room)for(;turns--;)room.world.safe('tick',()=>room.world.tick())
+ }else if(room)room.world.safe('tick',()=>room.world.tick())
  // Written down as it goes along, less often when there is a great deal of it
  // and less often still while nobody is looking.
  if(room&&ticks%(!room.clients.size?600:room.size>1e6?100:20)===0)room.save()

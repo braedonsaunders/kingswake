@@ -22,7 +22,7 @@ function samples(n=600){
 }
 export function pace(profile){
  const span=profile?18000:600
- const tick=samples(span),late=samples(span),gc=samples(span),parts=new Map(),rate=samples(60)
+ const tick=samples(span),sleep=samples(span),late=samples(span),gc=samples(span),parts=new Map(),rate=samples(60)
  let delay,bytes=0,start,over50=0
  return {
   start(){
@@ -40,6 +40,11 @@ export function pace(profile){
    const n=c._socket.bytesWritten
    bytes+=n-(c.written??n);c.written=n
   },
+  extra(start){
+   const dt=performance.now()-start
+   sleep.add(dt)
+   if(dt>50)over50++
+  },
   record(now,due){
    late.add(Math.max(0,now-due))
    const end=performance.now()
@@ -50,7 +55,7 @@ export function pace(profile){
   read(people){
    const ms=n=>+(n/1e6).toFixed(3)
    const loop={n:delay.count,p50:ms(delay.percentile(50)),p95:ms(delay.percentile(95)),p99:ms(delay.percentile(99)),worst:ms(delay.max)}
-   return {people,tick:tick.read(),over50,late:late.read(),loop,gc:gc.read(),memory:process.memoryUsage(),bytesPerSecond:rate.read(),parts:Object.fromEntries(Array.from(parts,([k,v])=>[k,v.read()]))}
+   return {people,tick:tick.read(),sleep:sleep.read(),over50,late:late.read(),loop,gc:gc.read(),memory:process.memoryUsage(),bytesPerSecond:rate.read(),parts:Object.fromEntries(Array.from(parts,([k,v])=>[k,v.read()]))}
   }
  }
 }
