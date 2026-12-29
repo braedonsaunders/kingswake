@@ -63,11 +63,12 @@ export function exhaust(root,x,y,z){
  const light={value:1},n=40,{mesh,habit,site,m}=reek({day:light},n)
  const from=new T.Vector3(),now=new T.Vector3(),trail=[],life=.86
  m.uniforms.nearFade.value=5.7
+ mesh.matrixAutoUpdate=false;mesh.matrixWorldAutoUpdate=false
  root.add(mesh)
  let at=0,serial=0
  return {update(t,speed,day=1){
   light.value=day
-  if(!speed&&!trail.length){mesh.visible=false;at=0;return}
+  if(!speed&&!trail.length){mesh.visible=false;at=0;return false}
   root.updateMatrixWorld()
   now.set(x,y,z).applyMatrix4(root.matrixWorld)
   if(!at||t-at>.24){at=t-.025;from.copy(now)}
@@ -88,6 +89,7 @@ export function exhaust(root,x,y,z){
    habit.setXYZ(i,.32+.66*a,(o.id*.618)%1,.34*(1-a)**1.55)
   }
   habit.needsUpdate=site.needsUpdate=true
+  return mesh.visible
  },dispose(){m.dispose();mesh.geometry.dispose()}}
 }
 const leather=new T.CylinderGeometry(.0085,.0085,1,6)
@@ -163,10 +165,11 @@ function runners(wheels){
    ring(brass,x+side*.064,p.y,p.z,.078,.016,1)
    rod(iron,[x*.8,p.y,p.z],[x+side*.1,p.y,p.z],.073)
   }
-  rod(iron,[x,.11,f+.24],[x,.47,r],.022)
+  rod(iron,[x,.11,f+.24],[x*.47,r],.022)
   rod(brass,[x,.53,f-.68],[x,front.y,f],.021)
  }
  finish()
+ root.traverse(o=>{o.updateMatrix();o.matrixAutoUpdate=false})
  return root
 }
 // Everything that goes on land. The machine is a model (rides.js), and this is
@@ -180,13 +183,13 @@ export function coach(kind,look){
  // The team stands on the front axle and swings round with it.
  const team=new T.Group(),hitch=horse?0:spec.shafts?spec.shafts.horse-spec.shafts.pivot:0
  if(animal){
-  root.add(team);team.position.z=spec?.shafts?.pivot||0
+  root.add(team);team.position.z=spec?.shafts?.pivot||0;team.updateMatrix();team.matrixAutoUpdate=false
   tack=dressHorse(animal,horse)
-  animal.group.position.z=hitch;team.add(animal.group)
+  animal.group.position.z=hitch;animal.group.updateMatrix();animal.group.matrixAutoUpdate=false;team.add(animal.group)
   if(!horse){
-   traces=new T.InstancedMesh(leather,reinMat,2);traces.frustumCulled=false;team.add(traces)
+   traces=new T.InstancedMesh(leather,reinMat,2);traces.frustumCulled=false;traces.matrixAutoUpdate=false;team.add(traces)
   }
-  lines=new T.InstancedMesh(leather,reinMat,10);lines.frustumCulled=false;root.add(lines)
+  lines=new T.InstancedMesh(leather,reinMat,10);lines.frustumCulled=false;lines.matrixAutoUpdate=false;lines.visible=false;lines.matrixWorldAutoUpdate=false;root.add(lines)
  }
  // Passengers share the exact chassis transform, including the springs.
  const places=seats[kind]?.map(hip=>({hip}))
@@ -203,8 +206,10 @@ export function coach(kind,look){
      root.add(model.group)
      carry(model.group,.32,1.87,.44,.28)
     }
+    still=0;root.matrixWorldAutoUpdate=true
    }
    if(!p)continue
+   still=0;root.matrixWorldAutoUpdate=true
    const model=seat.model
    model.update(t,0,0,false,{...p,tool:'hands',travel:null})
    sit(model,seat.hip,{first:inside===p.id,thigh:spec.thigh,calf:spec.calf,roll:leaning})
@@ -214,33 +219,59 @@ export function coach(kind,look){
  const steam=car?exhaust(root,...spec.vent):null,spun=[0,0,0,0],names=['wheel_fl','wheel_fr','wheel_rl','wheel_rr']
  const axle=spec?.wheels&&spec.wheels[2][2]-spec.wheels[0][2]
  const seat=vector(),rise=vector()
- let person,steering=0,leaning=0
+ let person,steering=0,leaning=0,still=0,lastSwing=NaN
+ let lx=NaN,ly=NaN,lz=NaN,lrx=NaN,lry=NaN,lrz=NaN
  function update(p,t,dt,v,d,day,first){
   const speed=abs(v.v),stride=sin(t*10)*Math.min(1,speed*.16)
-  steam?.update(t,p?Math.max(.4,speed):0,day)
+  const steaming=steam?.update(t,p?Math.max(.4,speed):0,day)
   steering+=((v.steer||0)-steering)*(1-Math.exp(-dt*17))
+  if(abs(steering)<1e-5&&!(v.steer||0))steering=0
   const swing=car?0:-.8*steering
+  let dirty=!!p||!!steaming||speed>.01||abs(steering)>1e-4||!!(horse&&v.air)||!!places?.some(s=>s.model)
+  if(root.position.x!==lx||root.position.y!==ly||root.position.z!==lz||root.rotation.x!==lrx||root.rotation.y!==lry||root.rotation.z!==lrz){
+   lx=root.position.x;ly=root.position.y;lz=root.position.z;lrx=root.rotation.x;lry=root.rotation.y;lrz=root.rotation.z
+   dirty=true
+  }
+  let stepped=false
   if(animal){
-   if(!horse)team.rotation.y=swing
-   animal.update(t,dt,v.v,{look:speed<.1&&abs(v.turn||0)<.1?sin(t*.53)*.47:-steering*.32,air:horse&&v.air,turn:v.turn},d)
-   tack(d);lines.visible=!!p
+   if(!horse&&swing!==lastSwing){team.rotation.y=swing;team.updateMatrix();lastSwing=swing;dirty=true}
+   stepped=animal.update(t,dt,v.v,{look:speed<.1&&abs(v.turn||0)<.1?sin(t*.53)*.47:-steering*.32,air:horse&&v.air,turn:v.turn},d)!==false
+   if(stepped)dirty=true
+   if(tack(d))dirty=true
+   const showLines=!!p
+   if(lines.visible!==showLines){lines.visible=showLines;lines.matrixWorldAutoUpdate=showLines;dirty=true}
   }
   if(base){
-   base.near(d,day<.42&&d<90)
-   if(machines[kind].team&&v.onIce&&!sled){sled=get(kind+' runners',()=>runners(spec.wheels));root.add(sled)}
-   if(sled)sled.visible=!!v.onIce
-   base.turn('shafts',o=>draw(team,animal,spec.shafts,traces,o,swing))
+   const baseChanged=base.near(d,day<.42&&d<90)
+   if(baseChanged)dirty=true
+   if(machines[kind].team&&v.onIce&&!sled){sled=get(kind+' runners',()=>runners(spec.wheels));root.add(sled);dirty=true}
+   if(sled){
+    const onIce=!!v.onIce
+    if(sled.visible!==onIce){sled.visible=onIce;sled.matrixWorldAutoUpdate=onIce;dirty=true}
+   }
+   if(dirty||stepped||baseChanged)base.turn('shafts',o=>draw(team,animal,spec.shafts,traces,o,swing))
    for(const [i,[x,y,,side]] of spec.wheels.entries()){
     const front=i<2,path=1-side*abs(x)*Math.tan(steering)/axle
     const angle=!front?0:car?Math.atan2(Math.tan(steering),path):-swing
     if(front||!v.locked)spun[i]=(spun[i]-v.v*dt*path*(v.spin&&!front?1+v.spin*1.5:1)/(y*cos(angle)))%(2*PI)
+    const vis=!sled?.visible,wy=y+(v.wheels?.[i]?.drop||0),rz=v.broken&&i===3?.32:0
     // Each wheel goes up and down with its own bit of road.
-    base.turn(names[i],o=>{o.visible=!sled?.visible;o.position.y=y+(v.wheels?.[i]?.drop||0);o.rotation.set(spun[i],-angle,v.broken&&i===3?.32:0,'YXZ')})
+    base.turn(names[i],o=>{
+     if(o.visible!==vis||o.position.y!==wy||o.rotation.x!==spun[i]||o.rotation.y!==-angle||o.rotation.z!==rz){
+      o.visible=vis;o.matrixWorldAutoUpdate=vis;o.position.y=wy;o.rotation.set(spun[i],-angle,rz,'YXZ');dirty=true
+     }
+    })
    }
-   if(spec.helm)base.turn('helm',o=>{o.rotation.y=-steering*2.6})
+   if(spec.helm)base.turn('helm',o=>{const ry=-steering*2.6;if(o.rotation.y!==ry){o.rotation.y=ry;dirty=true}})
   }
-  if(person&&!p){person.hat?.release?.();person.group.removeFromParent();person=null}
-  if(!p)return
+  if(person&&!p){person.hat?.release?.();person.group.removeFromParent();person=null;dirty=true}
+  if(!p){
+   // Parked vehicles whose pose and horse bones did not change skip matrix walks.
+   still=dirty?0:still+1
+   root.matrixWorldAutoUpdate=still<2
+   return
+  }
+  still=0;root.matrixWorldAutoUpdate=true
   if(!person){person=dressed(p,false);root.add(person.group)}
   person.update(t,0,0,false,{...p,tool:'hands',travel:null})
   const b=person.bones;leaning+=((horse?-steering*.064:-(v.turn||0)*speed*.012)-leaning)*(1-Math.exp(-dt*6))

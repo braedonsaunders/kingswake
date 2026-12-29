@@ -174,35 +174,47 @@ function rigging(b){
 }
 export const burning=t=>t<1?0:t<13?min(1,(t-1)*3)*(t<11.5?1:max(0,1-(t-11.5)/.5)):((q)=>q<2.6?min(1,q*4)*min(1,(2.6-q)*3):0)(t%15.5)
 // One whole balloon. It stands at its own origin, on the floor of the basket.
-export function makeBalloon(id,palette,{own=false}={}){
+export function makeBalloon(id,palette,{own=false}={}) {
  const root=new T.Group();root.name='Balloon'
  shared.near??=bag(gores*6,44);shared.far??=bag(gores*2,14)
  const map=silk(id),coat=side=>new T.MeshStandardMaterial({name:'Silk',map,bumpMap:creases(),bumpScale:3,roughness:.72,side,emissive:0xffffff,emissiveMap:map,emissiveIntensity:0,color:0xffffff})
  const skin=coat(T.FrontSide),lining=coat(T.BackSide)
  const outer=new T.Mesh(shared.near,skin),inner=new T.Mesh(shared.near,lining),far=new T.Mesh(shared.far,skin)
- for(const m of [outer,far]){m.castShadow=true;m.receiveShadow=false}
- inner.receiveShadow=false
+ for(const m of [outer,far]){m.castShadow=true;m.receiveShadow=false;m.matrixAutoUpdate=false}
+ inner.receiveShadow=false;inner.matrixAutoUpdate=false
  // The hem that hangs below the bag, cut in points.
  shared.hem??=(()=>{const P=[],U=[],I=[],n=gores*4;for(let i=0;i<=n;i++){const a=i*tau/n,z=abs((i%4)-2)/2;P.push(1.33*sin(a),mouth+.86,1.33*cos(a),(1.17+.05*z)*sin(a),mouth+.02-.0+.26*z,(1.17+.05*z)*cos(a));U.push(i/n,.07,i/n,.02);if(i){const k=i*2;I.push(k-2,k-1,k+1,k-2,k+1,k)}}const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(P,3));g.setAttribute('uv',new T.Float32BufferAttribute(U,2));g.setIndex(I);g.computeVertexNormals();return g})()
  const basket=new T.Group(),weave=new T.Mesh(basketShell(),wicker());weave.castShadow=weave.receiveShadow=true
  if(!shared.rig){const b=new Mason();rigging(b);shared.rig=b.finish(palette)}
  const rig=shared.rig.clone();basket.add(weave,rig)
  const lamp=has('shiplamp')&&single('shiplamp');if(lamp){lamp.scale.setScalar(.6);lamp.position.set(-wide+.3,1.62,deep-.3);rig.add(lamp)}
- const flame=flameMesh();flame.position.y=burnerY+.1
- const halo=glowball(0xffb060,7);halo.position.y=burnerY+1.2
- const bagHalo=glowball(0xff9040,30);bagHalo.position.y=mouth+8
+ basket.traverse(m=>{m.updateMatrix();m.matrixAutoUpdate=false})
+ const flame=flameMesh();flame.position.y=burnerY+.1;flame.updateMatrix();flame.matrixAutoUpdate=false
+ const halo=glowball(0xffb060,7);halo.position.y=burnerY+1.2;halo.updateMatrix();halo.matrixAutoUpdate=false
+ const bagHalo=glowball(0xff9040,30);bagHalo.position.y=mouth+8;bagHalo.updateMatrix();bagHalo.matrixAutoUpdate=false
  const top=new T.Group();top.add(outer,inner,far);root.add(top,basket,flame,halo,bagHalo)
+ let cast=true
  return {root,basket,top,flame,
   // k is the burner from 0 to 1, day the same for the sun, d metres away.
   update({t,k,day,d,night=1-day}){
    const near=d<260
-   outer.visible=near;inner.visible=near&&d<120;far.visible=!near;basket.visible=d<900;rig.visible=d<420
+   outer.visible=outer.matrixWorldAutoUpdate=near
+   inner.visible=inner.matrixWorldAutoUpdate=near&&d<120
+   far.visible=far.matrixWorldAutoUpdate=!near
+   basket.visible=basket.matrixWorldAutoUpdate=d<900
+   rig.visible=rig.matrixWorldAutoUpdate=d<420
+   const wantCast=d<165
+   if(wantCast!==cast){
+    cast=wantCast
+    outer.castShadow=far.castShadow=weave.castShadow=cast
+    rig.traverse(m=>{if(m.isMesh){if(m.userData.casts===undefined)m.userData.casts=m.castShadow;if(m.userData.casts)m.castShadow=cast}})
+   }
    const f=k*(1+.1*sin(t*31)+.07*sin(t*19))
    skin.emissiveIntensity=.05*day+f*(.1+.85*night)+.05*night
    lining.emissiveIntensity=.34*day+f*(.3+.75*night)+.03*night
-   flame.visible=k>.01&&d<900;flame.material.uniforms.power.value=f;flame.material.uniforms.time.value=t%600
-   halo.material.uniforms.power.value=f*(.12+.5*night)*(d<12?.25:1);halo.visible=k>.01
-   bagHalo.visible=night>.3&&d>60;bagHalo.material.uniforms.power.value=(.1+f*.6)*night
+   flame.visible=flame.matrixWorldAutoUpdate=k>.01&&d<900;flame.material.uniforms.power.value=f;flame.material.uniforms.time.value=t%600
+   halo.material.uniforms.power.value=f*(.12+.5*night)*(d<12?.25:1);halo.visible=halo.matrixWorldAutoUpdate=k>.01
+   bagHalo.visible=bagHalo.matrixWorldAutoUpdate=night>.3&&d>60;bagHalo.material.uniforms.power.value=(.1+f*.6)*night
    // The bag leans a little after the basket does.
    top.rotation.x=.012*sin(t*.41);top.rotation.z=.014*sin(t*.33+1)
   },

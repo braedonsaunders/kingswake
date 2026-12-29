@@ -41,7 +41,9 @@ export function shipCabin(root,b,s,palette){
   door.box('brass',gilt,2*w-.16,1.04,a*.092,.17,.036,.074)
  }
  const pivot=door.finish(palette)
- pivot.position.set(L,sill,z-.09);root.add(pivot)
+ pivot.position.set(L,sill,z-.09)
+ pivot.traverse(o=>{o.updateMatrix();o.matrixAutoUpdate=false})
+ root.add(pivot)
  const steps=Math.ceil((sill-floor)/.18)
  for(let i=0;i<steps;i++){
   const y=c.height(z+i*run/steps)
@@ -76,10 +78,12 @@ export function shipCabin(root,b,s,palette){
   pane.box('oak',maple,0,0,.03,.031,.72,.045)
  }
  b.box('oak',maple,0,floor+.89,end-.088,2*wide,.055,.21)
- let contents,last
+ let contents,last,rot=0
  return (ship,dt,far)=>{
-  pivot.rotation.y=angle*swing(ship.cabinOpen,ship.cabinMotion)
-  if(far>48)return
+  const want=angle*swing(ship.cabinOpen,ship.cabinMotion)
+  if(want!==rot){rot=want;pivot.rotation.y=want;pivot.updateMatrix()}
+  if(far>48){if(contents)contents.visible=contents.matrixWorldAutoUpdate=false;return}
+  if(contents)contents.visible=contents.matrixWorldAutoUpdate=true
   const list=cabinBase(ship).furniture,key=list.map(f=>f.id+'/'+f.rev).join(',')
   if(last===key)return
   last=key
@@ -92,6 +96,8 @@ export function shipCabin(root,b,s,palette){
   furnish(m.at(c.box.x,floor,c.box.z),'chest')
   if(c.span>=1.3)furnish(m.at(0,floor,c.centre),'runner')
   for(const f of list)furnish(m.at(f.x,floor,f.z,f.r*Math.PI/2),f.kind)
-  contents=m.finish(palette);root.add(contents)
+  contents=m.finish(palette)
+  contents.traverse(o=>{o.updateMatrix();o.matrixAutoUpdate=false})
+  root.add(contents)
  }
 }

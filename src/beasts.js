@@ -80,7 +80,7 @@ async function load(kind,p,colour,normal){
 // A copy that still knows how its normal map is packed; three forgets.
 export const another=p=>{const m=p.material.clone();m.defines={...p.material.defines};return m}
 // One of the great statues, standing on its own origin, h metres tall.
-export function statue(kind,h,{near=130,far=420,tint}={}){
+export function statue(kind,h,{near=130,far=420,tint}={}) {
  const p=beast(kind),m=new T.LOD(),tall=book[kind].high[1]-book[kind].low[1]
  const material=tint?another(p):p.material
  if(tint){material.color.set(tint);material.map=p.material.map;material.normalMap=p.material.normalMap}
@@ -102,7 +102,7 @@ export const manners={
 const bow={horse:1.55,goat:1.55,cow:1.37,ox:1.37,pig:1.03,moose:1.05,buck:1.4,doe:1.4,sheep:1.4}
 const mix=(a,b,t)=>a+(b-a)*t,soft=t=>t<=0?0:t>=1?1:t*t*(3-2*t)
 let plume,white
-export function makeBeast(kind,{scale=1,seed=0,index=0,palette}={}){
+export function makeBeast(kind,{scale=1,seed=0,index=0,palette}={}) {
  if(kind==='eagle'||kind==='heron'){
   const bird=makeBird(kind,{scale})
   return {...bird,update(t,dt,speed,want,d){bird.draw(dt,d)}}
@@ -115,7 +115,7 @@ export function makeBeast(kind,{scale=1,seed=0,index=0,palette}={}){
  if(!known(kind))return little(kind,scale,index)
  const p=beast(kind),{joints}=book[kind],way=manners[kind]||manners.fox
  const group=new T.Group(),mesh=new T.SkinnedMesh(p.levels[1],p.material),bones={}
- group.name=kind;mesh.castShadow=mesh.receiveShadow=true;mesh.isGoods=true
+ group.name=kind;mesh.castShadow=mesh.receiveShadow=true;mesh.isGoods=true;mesh.matrixAutoUpdate=false
  for(const [name,[up,x,y,z]] of Object.entries(joints)){
   const b=bones[name]=new T.Bone(),u=up&&joints[up]
   b.name=name;b.position.set(x-(u?u[1]:0),y-(u?u[2]:0),z-(u?u[3]:0));b.rotation.order='YXZ'
@@ -171,7 +171,7 @@ export function makeBeast(kind,{scale=1,seed=0,index=0,palette}={}){
    // Distant animals do not need 60 Hz bone updates or bone-texture uploads.
    if(posed&&p.ready&&d>38&&!want.move&&!want.flinch&&!want.fall&&!want.air&&!want.swim){
     const gap=(d>75?(speed<.1?.25:.1):(speed<.1?.12:.05))+stagger
-    if(carryDt+dt<gap){carryDt=min(1,carryDt+dt);return}
+    if(carryDt+dt<gap){carryDt=min(1,carryDt+dt);return false}
     dt+=carryDt;carryDt=0;stagger=0
    }else if(carryDt){dt+=carryDt;carryDt=0}
    if(p.ready)posed=true
@@ -268,6 +268,7 @@ export function makeBeast(kind,{scale=1,seed=0,index=0,palette}={}){
     bones.chest.rotation.x*=1-r
     tails.forEach((b,i)=>{b.rotation.y=.35*sin(t*2.4-i)*r})
    }
+   return true
   }
  }
 }

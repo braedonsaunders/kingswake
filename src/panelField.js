@@ -1,5 +1,6 @@
 import {angle,swing} from '../shared/swing.js'
 import {stock} from './props.js'
+import {mergeFires} from './flames.js'
 import * as T from 'three'
 
 // A house laid bay by bay is hundreds of small models, and a pier is no better.
@@ -15,15 +16,19 @@ export function panelField(scene){
  function add(id,obj,now){
   const {x,z}=obj.position,i=Math.floor(x/size),j=Math.floor(z/size),key=i+','+j
   let c=cells.get(key)
-  if(!c)cells.set(key,c={x:(i+.5)*size,z:(j+.5)*size,bays:new Map(),meshes:[],group:null,goods:null,due:0,dirty:false})
+  if(!c)cells.set(key,c={x:(i+.5)*size,z:(j+.5)*size,bays:new Map(),meshes:[],group:null,goods:null,fire:null,due:0,dirty:false})
   obj.updateMatrixWorld(true)
-  const parts=[],live=new T.Group(),pins=[],goods=[],skip=new Set()
+  const parts=[],live=new T.Group(),pins=[],goods=[],fires=[],skip=new Set()
   obj.traverse(m=>{
    if(m.userData.hinge)pins.push(m)
    // Collect stock() prop groups so all static Goods in a cell batch into one BatchedMesh.
    if(m.name==='Goods'&&m.userData.goods&&!m.isGoods){
     goods.push({list:m.userData.goods,world:m.matrixWorld.clone()})
     m.traverse(q=>skip.add(q))
+   }
+   // Collect static hearth/lantern fires so all fires in a cell merge into one batch.
+   if(m.userData.burning&&m.geometry?.attributes?.site&&m.geometry?.attributes?.habit){
+    fires.push(m);skip.add(m)
    }
   })
   for(const pin of pins){
@@ -33,10 +38,11 @@ export function panelField(scene){
    frame.add(pin);live.add(frame)
    const pp=[];let ok=true
    pin.traverse(m=>{if(m.isMesh){if(solid(m))pp.push(m);else ok=false}})
-   const yaw=pin.rotation.y
+   const s=swing(h.part.open,h.part.motion),posed=s===1?1:0,yaw=pin.rotation.y
    if(ok&&pp.length){
-    pin.rotation.y=h.base;pin.updateMatrix();pin.updateMatrixWorld(true)
-    h.parts=pp.map(m=>({m,band:h.band,closed:m.matrixWorld.clone()}));h.live=true
+    // Bake doors at their resting state (closed or open) so idle open doors cost no live draws.
+    pin.rotation.y=h.base-h.side*angle*posed;pin.updateMatrix();pin.updateMatrixWorld(true)
+    h.parts=pp.map(m=>({m,band:h.band,closed:m.matrixWorld.clone()}));h.rest=posed;h.live=true
    }
    pin.rotation.y=yaw;pin.updateMatrix();pin.updateMatrixWorld(true);h.yaw=yaw
    pin.traverse(m=>{m.matrixAutoUpdate=false})
@@ -47,7 +53,7 @@ export function panelField(scene){
    let band=0;for(let p=m;p&&p!==obj;p=p.parent)if(p.userData.band!==undefined){band=p.userData.band;break}
    parts.push({m,band})
   })
-  // Fires and wind-animated foliage stay out of static batches, with frozen transforms.
+  // Non-static meshes stay out of static batches, with frozen transforms.
   if(live.userData.any){
    const list=[];obj.traverse(m=>{if(m!==obj&&m.isMesh&&!skip.has(m)&&!solid(m)&&!list.some(q=>q.has(m)))list.push(new Set([m]))})
    for(const [m] of list){
@@ -58,7 +64,7 @@ export function panelField(scene){
    live.name='House · live'
   }
   if(live.children.length){live.matrixAutoUpdate=false;live.matrixWorldAutoUpdate=false;live.updateMatrixWorld(true);scene.add(live)}
-  c.bays.set(id,{obj,parts,pins,goods,live:live.children.length?live:null,baked:false});home.set(id,c)
+  c.bays.set(id,{obj,parts,pins,goods,fires,live:live.children.length?live:null,baked:false});home.set(id,c)
   scene.add(obj);c.dirty=true;c.due=now+rest
  }
  // Take a bay out of the drawing without laying the rest again.
@@ -69,6 +75,16 @@ export function panelField(scene){
    for(const [start,count] of list){if(back)index.array.set(q.index.subarray(start,start+count),start);else index.array.fill(0,start,start+count);index.addUpdateRange(start,count)}
    index.needsUpdate=true
   }
+  const fl=c.fire?.spans.get(id)
+  if(fl){
+   const s=c.fire.mesh.geometry.attributes.site,h=c.fire.mesh.geometry.attributes.habit
+   for(const [start,count] of fl){
+    const a=start*4,b=(start+count)*4
+    if(back){s.array.set(c.fire.site.subarray(a,b),a);h.array.set(c.fire.habit.subarray(a,b),a)}
+    else for(let k=a;k<b;k+=4){s.array[k+3]=0;h.array[k]=-1;h.array[k+3]=0}
+   }
+   s.needsUpdate=h.needsUpdate=true
+  }
  }
  function remove(id,now){
   const c=home.get(id);if(!c)return
@@ -77,12 +93,13 @@ export function panelField(scene){
    if(!o.out)strike(c,id)
    for(const pin of o.pins)if(pin.userData.hinge.parts&&!pin.userData.hinge.live)strike(c,pin)
   }
+  for(const m of o.fires)if(m.userData.localGeometry)m.geometry.dispose()
   o.obj.removeFromParent();if(o.live){o.live.traverse(m=>{if(m.release&&m.name==='Goods'&&!m.isGoods)m.release();if(m.userData.localGeometry)m.geometry.dispose()});o.live.removeFromParent()}
   c.bays.delete(id);home.delete(id);c.dirty=true;c.due=now+rest
  }
- function clear(c){c.goods?.release?.();c.goods=null;for(const q of c.meshes)q.mesh.geometry.dispose();c.group?.removeFromParent();c.meshes=[];c.group=null}
+ function clear(c){c.goods?.release?.();c.goods=null;c.fire?.mesh.geometry.dispose();c.fire=null;for(const q of c.meshes)q.mesh.geometry.dispose();c.group?.removeFromParent();c.meshes=[];c.group=null}
  function bake(c){
-  const lots=new Map(),allGoods=[]
+  const lots=new Map(),allGoods=[],allFires=[]
   const put=(m,band,id,closed)=>{if(!lots.has(m.material))lots.set(m.material,[]);lots.get(m.material).push({m,band,id,closed})}
   for(const [id,o] of c.bays){
    for(const {m,band} of o.parts)put(m,band,id,null)
@@ -92,6 +109,7 @@ export function panelField(scene){
     matrix.elements[12]-=c.x;matrix.elements[14]-=c.z
     allGoods.push({name:p.name,matrix,tint:p.tint})
    }
+   for(const m of o.fires)allFires.push({m,id})
   }
   clear(c);c.dirty=false
   if(!c.bays.size){for(const [k,v] of cells)if(v===c)cells.delete(k);return}
@@ -114,6 +132,7 @@ export function panelField(scene){
    c.meshes.push(q);c.group.add(mesh)
   }
   if(allGoods.length){c.goods=stock(allGoods);c.group.add(c.goods)}
+  if(allFires.length){c.fire=mergeFires(allFires,c.x,c.z);if(c.fire)c.group.add(c.fire.mesh)}
   for(const [id,o] of c.bays){
    o.baked=true;const keep=id===out||o.held;o.out=!!keep
    if(keep){strike(c,id,false);if(!o.obj.parent)scene.add(o.obj)}else o.obj.removeFromParent()
@@ -121,7 +140,7 @@ export function panelField(scene){
    for(const pin of o.pins){
     const h=pin.userData.hinge
     if(!h.parts){if(pin.visible)anyLive=true;continue}
-    const open=swing(h.part.open,h.part.motion)!==0
+    const open=swing(h.part.open,h.part.motion)!==h.rest
     h.live=open
     if(open)strike(c,pin,false)
     pin.visible=open&&h.band<=limit
@@ -203,17 +222,16 @@ export function panelField(scene){
     if(!bay.pins.length)continue
     let anyLive=false
     for(const pin of bay.pins){
-     const h=pin.userData.hinge,s=swing(h.part.open,h.part.motion)
+     const h=pin.userData.hinge,s=swing(h.part.open,h.part.motion),was=pin.visible
      if(bay.baked&&h.parts){
-      const want=s!==0
+      const want=s!==h.rest
       if(want!==h.live){h.live=want;strike(c,pin,!want)}
       pin.visible=want&&h.band<=limit
      }else pin.visible=h.band<=limit
-     if(pin.visible){
-      anyLive=true
-      const yaw=h.base-h.side*angle*s
-      if(yaw!==h.yaw){h.yaw=yaw;pin.rotation.y=yaw;pin.updateMatrix();pin.updateMatrixWorld(true)}
-     }
+     if(pin.visible)anyLive=true
+     const yaw=h.base-h.side*angle*s
+     if(yaw!==h.yaw){h.yaw=yaw;pin.rotation.y=yaw;if(pin.visible){pin.updateMatrix();pin.updateMatrixWorld(true)}}
+     else if(pin.visible&&!was){pin.updateMatrix();pin.updateMatrixWorld(true)}
     }
     if(bay.live&&!bay.live.userData.any)bay.live.visible=anyLive
    }

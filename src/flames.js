@@ -186,12 +186,47 @@ export function burning(list){
  if(list.some(q=>q[0]==='halo'))lit.push(new WeakRef(m))
  return m
 }
+// Merge static burning() meshes into one cell-local batch with per-bay spans.
+export function mergeFires(list,ox=0,oz=0){
+ let total=0
+ for(const {m} of list)total+=m.geometry.instanceCount
+ if(!total)return null
+ const site=new Float32Array(total*4),habit=new Float32Array(total*4)
+ const box=new T.Box3(),p=new T.Vector3(),spans=new Map()
+ let n=0,hasHalo=false
+ for(const {m,id} of list){
+  const s=m.geometry.attributes.site.array,h=m.geometry.attributes.habit.array
+  const count=m.geometry.instanceCount,e=m.matrixWorld.elements,start=n
+  for(let i=0;i<count;i++,n++){
+   const k=i*4,o=n*4,x=s[k],y=s[k+1],z=s[k+2],w=s[k+3]
+   const wx=e[0]*x+e[4]*y+e[8]*z+e[12]-ox,wy=e[1]*x+e[5]*y+e[9]*z+e[13],wz=e[2]*x+e[6]*y+e[10]*z+e[14]-oz
+   site[o]=wx;site[o+1]=wy;site[o+2]=wz;site[o+3]=w
+   habit[o]=h[k];habit[o+1]=h[k+1];habit[o+2]=h[k+2];habit[o+3]=h[k+3]
+   const kind=h[k],hh=h[k+3]
+   if(kind===4)hasHalo=true
+   const r=kind===3?9+5*w:kind===4?w*.5:Math.max(w,hh)
+   box.expandByPoint(p.set(wx-r,wy-(kind===4?r:.1),wz-r)).expandByPoint(p.set(wx+r,wy+(kind===3?9+4*w:r*1.4),wz+r))
+  }
+  const prev=spans.get(id)
+  if(prev)prev.push([start,count]);else spans.set(id,[[start,count]])
+ }
+ const g=new T.InstancedBufferGeometry()
+ g.index=quad.index;g.attributes={...quad.attributes}
+ g.setAttribute('site',new T.InstancedBufferAttribute(site,4))
+ g.setAttribute('habit',new T.InstancedBufferAttribute(habit,4))
+ g.instanceCount=total
+ g.boundingBox=box;g.boundingSphere=box.getBoundingSphere(new T.Sphere())
+ const m=new T.Mesh(g,substance())
+ m.name='Fire';m.renderOrder=5;m.userData.burning=true
+ if(hasHalo)lit.push(new WeakRef(m))
+ return {mesh:m,site:site.slice(),habit:habit.slice(),spans}
+}
 // Whatever is alight anywhere, for the light it throws.
 const lit=[]
 export function* fires(){for(let i=lit.length-1;i>=0;i--){const m=lit[i].deref();if(m&&m.geometry.attributes.site)yield m;else lit.splice(i,1)}}
 
 // A wood fire: tongues rooted in a round bed of width w, reaching height h.
-export function blaze(x,y,z,w,h,{n=5,depth=1,sparks=true,smoke=0,halo=0,street=false}={}){
+export function blaze(x,y,z,w,h,{n=5,depth=1,sparks=true,smoke=0,halo=0,street=false}={}) {
  const list=[]
  for(let i=0;i<n;i++){
   const a=i*2.4,r=i?w*.36*Math.sqrt(i/n):0,tall=h*(i?.55+.35*Math.abs(Math.sin(i*5.1)):1)

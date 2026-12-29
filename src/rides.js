@@ -123,7 +123,7 @@ function fitted(o,animal,saddle){
  }
  const m=new T.SkinnedMesh(g,o.material)
  m.bind(skeleton,animal.mesh.bindMatrix);m.castShadow=m.receiveShadow=m.isGoods=true
- m.boundingSphere=animal.mesh.boundingSphere
+ m.boundingSphere=animal.mesh.boundingSphere;m.matrixAutoUpdate=false
  return m
 }
 export function dressHorse(animal,ridden){
@@ -132,7 +132,7 @@ export function dressHorse(animal,ridden){
   level(kind,2)
   return d=>{
    const i=best(kind,d)
-   if(i==null||shown===i)return
+   if(i==null||shown===i)return false
    if(!levels[i]){
     const scene=ready(kind,i),group=levels[i]=new T.Group()
     group.name=kind
@@ -147,12 +147,14 @@ export function dressHorse(animal,ridden){
      scene.traverse(o=>{if(o.isMesh)group.add(fitted(o,animal,kind==='saddle'))})
      animal.mesh.add(group)
     }
+    group.traverse(o=>{o.updateMatrix();o.matrixAutoUpdate=false})
    }
-   if(shown!=null)levels[shown].visible=false
-   levels[i].visible=true;shown=i
+   if(shown!=null){levels[shown].visible=false;levels[shown].matrixWorldAutoUpdate=false}
+   levels[i].visible=true;levels[i].matrixWorldAutoUpdate=true;shown=i
+   return true
   }
  })
- return d=>{for(const show of pieces)show(d)}
+ return d=>{let changed=false;for(const show of pieces)if(show(d))changed=true;return changed}
 }
 // Glass stays bright even when the camera is inside the halo. All lenses
 // on one vehicle share a draw. They never enter either sun shadow pass.
@@ -160,26 +162,39 @@ const lens=new T.SphereGeometry(.072,10,6),lit=new T.MeshBasicMaterial({color:0x
 function lanterns(lamps){
  const glass=new T.InstancedMesh(lens,lit,lamps.length),at=new T.Matrix4()
  lamps.forEach(([x,y,z],i)=>glass.setMatrixAt(i,at.makeTranslation(x,y,z)))
- glass.name='Lantern glass'
+ glass.name='Lantern glass';glass.matrixAutoUpdate=false
  const glow=burning(lamps.map(([x,y,z,w])=>['halo',x,y,z,w]))
- glow.userData.moves=true;glow.add(glass)
+ glow.userData.moves=true;glow.matrixAutoUpdate=false;glow.add(glass)
  return glow
 }
+const kinNames=['shafts','helm','prop','rudder','elevator','aileron_l','aileron_r','wheel_fl','wheel_fr','wheel_rl','wheel_rr']
 export function ride(kind,finish){
  const root=new T.Group(),own=[],{box:[x,y,z],lamps}=fits[kind];let shown=-1,nodes={},glow
+ root.matrixAutoUpdate=false
  carry(root,x,y,z,kind==='plane'?-.4:-.05)
  level(kind,2)
  return {root,get ready(){return shown>=0},
   // d: how far the eye is. Puts out the finest level that has come.
   near(d,dark=0){
+   let changed=false
    const i=best(kind,d)
    if(i!=null&&i!==shown){
-    if(!own[i]){own[i]=shelves.get(kind+i).scene.clone();finish?.(own[i]);root.add(own[i])}
-    for(const [k,o] of own.entries())if(o)o.visible=k===i
-    shown=i;nodes=own[i].kin??=Object.fromEntries(['shafts','helm','prop','rudder','elevator','aileron_l','aileron_r','wheel_fl','wheel_fr','wheel_rl','wheel_rr'].map(k=>[k,own[i].getObjectByName(k)]).filter(([,o])=>o))
+    if(!own[i]){
+     const copy=own[i]=shelves.get(kind+i).scene.clone();finish?.(copy)
+     const kin=copy.kin=Object.fromEntries(kinNames.map(k=>[k,copy.getObjectByName(k)]).filter(([,o])=>o))
+     const moving=new Set(Object.values(kin))
+     copy.traverse(o=>{if(!moving.has(o)){o.updateMatrix();o.matrixAutoUpdate=false}})
+     root.add(copy)
+    }
+    for(const [k,o] of own.entries())if(o){o.visible=k===i;o.matrixWorldAutoUpdate=k===i}
+    shown=i;nodes=own[i].kin;changed=true
    }
-   if(lamps&&dark&&!glow){glow=lanterns(lamps);root.add(glow)}
-   if(glow)glow.visible=!!dark
+   if(lamps&&dark&&!glow){glow=lanterns(lamps);root.add(glow);changed=true}
+   if(glow){
+    const on=!!dark
+    if(glow.visible!==on){glow.visible=on;glow.matrixWorldAutoUpdate=on;changed=true}
+   }
+   return changed
   },
   turn(name,f){const o=nodes[name];if(o)f(o)},
   dispose(){glow?.children[0].dispose();glow?.geometry.dispose();root.removeFromParent()}}
@@ -187,7 +202,7 @@ export function ride(kind,finish){
 // Sits somebody down. at: where the hips go. Everything a hand takes hold of
 // is given where it is on the vehicle.
 const P=new T.Vector3(),D=new T.Vector3(),M=new T.Matrix4()
-export function sit(person,at,{thigh=1.48,calf=-1.31,apart=.12,lean=0,roll=0,first=false}={}){
+export function sit(person,at,{thigh=1.48,calf=-1.31,apart=.12,lean=0,roll=0,first=false}={}) {
  const {group,bones:b}=person,size=person.size||1
  // From the driver's own seat there are arms and knees, and no back of a head.
  b.head.scale.setScalar(first?.001:1)

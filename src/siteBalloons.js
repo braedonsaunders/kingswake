@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 import {tau,brass} from './portsMason.js'
 import {log,dock,sign,peeled,grey} from './backwoods.js'
 import {hash} from './timbers.js'
@@ -46,7 +47,12 @@ export function* balloon(kit){
  // The berth: a ring of padded chocks, a painted circle, and lines to hold it.
  b.round('oak',0x6b5038,0,B.y,berth.z,1.75,.1,1.72,30);b.round('oak',0xa58a66,0,B.y+.1,berth.z,1.62,.02,1.62,30)
  for(let i=0;i<8;i++){const a=(i+.5)*tau/8;b.at(1.72*sin(a),B.y+.06,berth.z+1.72*cos(a),a).box('canvas',i%2?c.a:c.b,0,0,0,.72,.26,.24)}
- const paint=new T.Mesh(new T.RingGeometry(2.6,2.86,64),new T.MeshStandardMaterial({color:c.b,roughness:.9,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}));paint.rotation.x=-PI/2;paint.position.set(0,B.y+.006,berth.z);paint.receiveShadow=true;root.add(paint)
+ // Merge the berth circle and the spare raft cross into one static deck-paint draw.
+ const ringGeo=new T.RingGeometry(2.6,2.86,64).rotateX(-PI/2).translate(0,B.y+.006,berth.z)
+ const marks=[ringGeo,...[PI/4,-PI/4].map(a=>new T.PlaneGeometry(.34,4.2).rotateZ(a).rotateX(-PI/2).translate(0,R.y+.006,41))]
+ const paintGeo=mergeGeometries(marks);for(const m of marks)m.dispose()
+ const paint=new T.Mesh(paintGeo,new T.MeshStandardMaterial({color:c.b,roughness:.9,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}))
+ paint.receiveShadow=true;root.add(paint);paint.updateWorldMatrix(true,false);paint.matrixAutoUpdate=false;paint.matrixWorldAutoUpdate=false
  const cleats=[[-4.9,15.6],[4.9,15.6],[-5.6,24.2],[5.6,24.2],[-3.2,28.4],[3.2,28.4]]
  for(const [x,z] of cleats){b.box('oak',0x5a4330,x,B.y,z,.3,.09,.16);b.tube('plain',0x3a3535,[[x-.2,B.y+.2,z],[x,B.y+.15,z],[x+.2,B.y+.2,z]],.028,7);b.round('plain',0x3a3535,x,B.y+.08,z,.035,.08,.035,8);b.at(x+.45,B.y,z).round('hemp',0xc0aa7c,0,0,0,.2,.05,.19,16)}
  yield
@@ -63,12 +69,12 @@ export function* balloon(kit){
  log(b,[4.6,B.y-.1,27],[4.6,B.y+6.2,27],.09,{top:.05,tint:0xe2d8c4});b.round('brass',brass,4.6,B.y+6.2,27,.07,.12,.02,10);b.lamp(4.6,B.y+2.35,26.72,.8);lights.push({x:4.6,y:B.y+2.2,z:26.6,power:9})
  for(const f of [-1,1])b.cord([[4.6,B.y+5.6,27],[4.6+f*1.3,B.y,27+1.7]],.012,0xcdbd97,5)
  const sock=new T.Group();sock.position.set(4.6,B.y+5.9,27);root.add(sock)
- const segs=[];for(let i=0;i<5;i++){const r0=.26-.034*i,r1=r0-.034,q=new T.Group(),m=new T.Mesh(new T.CylinderGeometry(r0,r1,.46,14,1,true).rotateX(-PI/2).translate(0,0,.23),new T.MeshStandardMaterial({color:i%2?c.b:c.a,roughness:.9,side:T.DoubleSide}));m.castShadow=true;q.add(m);q.position.z=i?.45:.12;(segs.at(-1)||sock).add(q);segs.push(q)}
+ const sockMats=[c.a,c.b].map(color=>new T.MeshStandardMaterial({color,roughness:.9,side:T.DoubleSide}))
+ const segs=[],sockMeshes=[];for(let i=0;i<5;i++){const r0=.26-.034*i,r1=r0-.034,q=new T.Group(),m=new T.Mesh(new T.CylinderGeometry(r0,r1,.46,14,1,true).rotateX(-PI/2).translate(0,0,.23),sockMats[i%2]);m.castShadow=true;m.matrixAutoUpdate=false;q.add(m);q.position.z=i?.45:.12;(segs.at(-1)||sock).add(q);segs.push(q);sockMeshes.push(m)}
  // The spare raft, for visitors. It is further away than it needs to be.
  scow(b,R,1,3,0x5d4a3a,0xd9cdb0);for(const [x,z] of [[-3.3,36.4],[3.3,36.4],[-3.3,43.7],[3.3,43.7]]){bollard(b,x,R.y,z);b.lamp(x,R.y+1.35,z,.7);b.round('oak',0x57412e,x,R.y+.4,z,.045,1,.04,9)}
  for(let i=0;i<6;i++)b.box('oak',grey[i%4],-.72+i*.288,.56,32.5,.27,.06,8.2);for(const f of [-1,1])b.box('oak',grey[2],f*.6,.42,32.5,.12,.14,8)
  lights.push({x:-3,y:1.8,z:37,power:6},{x:3,y:1.8,z:43,power:6})
- for(const a of [PI/4,-PI/4]){const m=new T.Mesh(new T.PlaneGeometry(.34,4.2),paint.material);m.rotation.set(-PI/2,0,a);m.position.set(0,R.y+.006,41);m.receiveShadow=true;root.add(m)}
  yield
  // His name, at the head of the gangway.
  for(const f of [-1,1]){log(b,[f*1.35,-.6,-1.2],[f*1.35,3.1,-1.2],.09,{top:.08,tint:peeled[1]})}log(b,[-1.7,3.05,-1.2],[1.7,3.05,-1.2],.08,{tint:peeled[0]})
@@ -78,31 +84,60 @@ export function* balloon(kit){
  yield
  // And the thing itself.
  const o=makeBalloon(site.id,palette);root.add(o.root)
- // Mooring lines, slack enough to creak.
- const lines=cleats.map(([x,z])=>{const n=12,geo=new T.BufferGeometry();geo.setAttribute('position',new T.BufferAttribute(new Float32Array((n+1)*3*4),3));const I=[];for(let i=1;i<=n;i++)for(let k=0;k<4;k++){const p=(i-1)*4+k,q=(i-1)*4+(k+1)%4;I.push(p,q,p+4,q,q+4,p+4)}geo.setIndex(I);geo.boundingSphere=new T.Sphere(new T.Vector3(0,8,22),16);const m=new T.Mesh(geo,rope);root.add(m);return {x,z,n,geo,m}})
- const pull=(top)=>{for(const l of lines){
-  const a=atan2(l.x,l.z-berth.z),p=new T.Vector3(5.55*sin(a),mouth+7.6,5.55*cos(a)).applyMatrix4(top),P=l.geo.attributes.position,q=[l.x,B.y+.18,l.z]
-  for(let i=0;i<=l.n;i++){const t=i/l.n,sag=1.1*t*(1-t),x=q[0]+(p.x-q[0])*t,y=q[1]+(p.y-q[1])*t-sag,z=q[2]+(p.z-q[2])*t;for(let k=0;k<4;k++){const e=k*PI/2;P.setXYZ(i*4+k,x+.017*cos(e),y+.004*sin(e),z+.017*sin(e))}}
-  P.needsUpdate=true;l.geo.computeVertexNormals()
- }}
+ // Mooring lines, slack enough to creak, merged into one geometry.
+ const segN=12,perLine=(segN+1)*4,lineGeo=new T.BufferGeometry()
+ lineGeo.setAttribute('position',new T.BufferAttribute(new Float32Array(cleats.length*perLine*3),3))
+ const I=[]
+ for(let cIdx=0;cIdx<cleats.length;cIdx++){
+  const base=cIdx*perLine
+  for(let i=1;i<=segN;i++)for(let k=0;k<4;k++){const p=base+(i-1)*4+k,q=base+(i-1)*4+(k+1)%4;I.push(p,q,p+4,q,q+4,p+4)}
+ }
+ lineGeo.setIndex(I);lineGeo.boundingSphere=new T.Sphere(new T.Vector3(0,8,22),16)
+ const lineMesh=new T.Mesh(lineGeo,rope)
+ root.add(lineMesh);lineMesh.updateWorldMatrix(true,false);lineMesh.matrixAutoUpdate=false;lineMesh.matrixWorldAutoUpdate=false
+ const pt=new T.Vector3()
+ const pull=top=>{
+  const P=lineGeo.attributes.position
+  for(let cIdx=0;cIdx<cleats.length;cIdx++){
+   const [lx,lz]=cleats[cIdx],base=cIdx*perLine,a=atan2(lx,lz-berth.z)
+   pt.set(5.55*sin(a),mouth+7.6,5.55*cos(a)).applyMatrix4(top)
+   const qy=B.y+.18
+   for(let i=0;i<=segN;i++){
+    const t=i/segN,sag=1.1*t*(1-t),x=lx+(pt.x-lx)*t,y=qy+(pt.y-qy)*t-sag,z=lz+(pt.z-lz)*t
+    for(let k=0;k<4;k++){const e=k*PI/2;P.setXYZ(base+i*4+k,x+.017*cos(e),y+.004*sin(e),z+.017*sin(e))}
+   }
+  }
+  P.needsUpdate=true;lineGeo.computeVertexNormals()
+ }
  const away=()=>g.balloons?.away(site.id),folk=makeFolk(kit,[{...who,id:'pilot',x:stand.x,z:stand.z,y:stand.y,a:PI,turns:true,when:()=>!away()}])
  const at=new T.Matrix4(),sway=new T.Matrix4()
+ let pulled=false,sockInit=false,sockCast=true
  return {
   update(k){
    const h=g.balloons?.height(site.id)??0,t=k.t,on=h<400,still=h<.05
-   o.root.visible=on;for(const l of lines)l.m.visible=still&&k.d<260
+   o.root.visible=o.root.matrixWorldAutoUpdate=on
+   lineMesh.visible=still&&k.d<260
    if(on){
     // Tied down, it leans about on the breeze and thinks about leaving.
     const w=site.index
     o.root.position.set(.05*sin(t*.4+w)+(h>1?h*.16*sin(h*.02):0),berth.y+(still?.025*sin(t*.7+w):h),berth.z+.05*cos(t*.33+w));o.root.rotation.set(.016*sin(t*.37+w),0,.018*sin(t*.29+w))
     const puff=still?.42*max(0,sin(t*.16+w))**40:.7*(sin(t*1.1)>.2)
     o.update({t,k:puff,day:k.day,d:hypot(k.d,h)})
-    if(still&&k.d<120){o.root.updateMatrix();o.top.updateMatrix();pull(at.copy(o.root.matrix).multiply(sway.copy(o.top.matrix)))}
+    if(still&&(k.d<120||!pulled)){o.root.updateMatrix();o.top.updateMatrix();pull(at.copy(o.root.matrix).multiply(sway.copy(o.top.matrix)));pulled=true}
    }
-   const wind=(g.w?.time||0)*.004+w0;sock.rotation.y=wind+.2*sin(t*.5);for(const [i,q] of segs.entries())q.rotation.x=(i?.1:.26)+.05*sin(t*3.1-i*.8);if(sock.visible)for(const [i,q] of segs.entries())q.rotation.y=.09*sin(t*2.3-i*.9)
+   const wantCast=k.d<150
+   if(wantCast!==sockCast){sockCast=wantCast;for(const m of sockMeshes)m.castShadow=sockCast}
+   const sockNear=k.d<140
+   if(sockNear||!sockInit){
+    const wind=(g.w?.time||0)*.004+w0;sock.rotation.y=wind+.2*sin(t*.5)
+    for(const [i,q] of segs.entries()){q.rotation.x=(i?.1:.26)+.05*sin(t*3.1-i*.8);if(sock.visible)q.rotation.y=.09*sin(t*2.3-i*.9)}
+    if(!sockNear)sock.updateWorldMatrix(true,true)
+    sockInit=true
+   }
+   sock.matrixWorldAutoUpdate=sockNear
    folk.update(k)
   },
-  dispose(){folk.dispose();o.dispose();paint.material.dispose()}
+  dispose(){folk.dispose();o.dispose();paintGeo.dispose();paint.material.dispose();lineGeo.dispose();for(const m of sockMats)m.dispose()}
  }
 }
 const w0=.7,rope=new T.MeshStandardMaterial({name:'Mooring line',color:0xcdbd97,roughness:.95})

@@ -17,13 +17,14 @@ import {timeBoard} from './steamBoard.js'
 // The nineteen steamers, wherever the clock has got them to. A few miles off
 // there is a smear of smoke; then a white shape; then paddles, bunting, people.
 const {sin,cos,PI,abs,min,max,hypot,exp,floor}=Math,smooth=T.MathUtils.smoothstep,puffs=132,steamers=5,wounds=70
+const still=o=>{o.traverse(m=>{m.updateMatrix();m.matrixAutoUpdate=false});return o}
 // What goes up the pole when a passenger ship has had enough. It was to hand.
 function tablecloth(){
  const o=new T.Group(),c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d');x.fillStyle='#f3ecdc';x.fillRect(0,0,64,64)
  x.fillStyle='#b8343455';for(let i=0;i<64;i+=16){x.fillRect(i,0,8,64);x.fillRect(0,i,64,8)}
  const map=new T.CanvasTexture(c);map.colorSpace=T.SRGBColorSpace;map.wrapS=map.wrapT=T.RepeatWrapping;map.repeat.set(1.5,1);map.anisotropy=4
  const pole=new T.Mesh(new T.CylinderGeometry(.04,.065,5.4,7).translate(0,2.7,0),new T.MeshStandardMaterial({color:0x7a5634,roughness:.8})),g=new T.PlaneGeometry(3.3,2.1,16,8).translate(1.7,4.25,0)
- const cloth=new T.Mesh(g,new T.MeshStandardMaterial({map,side:T.DoubleSide,roughness:.9}));cloth.castShadow=pole.castShadow=true;const rest=g.attributes.position.array.slice()
+ const cloth=new T.Mesh(g,new T.MeshStandardMaterial({map,side:T.DoubleSide,roughness:.9}));cloth.castShadow=pole.castShadow=true;pole.matrixAutoUpdate=cloth.matrixAutoUpdate=false;const rest=g.attributes.position.array.slice()
  o.add(pole,cloth);o.wave=t=>{const p=g.attributes.position;for(let i=0;i<p.count;i++){const X=rest[i*3],Y=rest[i*3+1],k=X/3.35;p.setXYZ(i,X*(1-.06*k),Y-.16*k*k+.05*k*sin(t*5+X*3),k*.24*sin(t*6.4-X*3.4+Y)+k*.1*sin(t*3.1+Y*2))}p.needsUpdate=true;g.computeVertexNormals()}
  return o
 }
@@ -46,7 +47,7 @@ function bolt(colour){
  bolts.set(colour,m=new T.MeshStandardMaterial({name:'Steamer · colours',map,alphaTest:.5,side:T.DoubleSide,roughness:.86}));return m
 }
 function colours(colour){
- const o=new T.Group(),list=[];o.name='Colours'
+ const o=new T.Group(),list=[];o.name='Colours';o.matrixAutoUpdate=false
  for(const [at,L,H,n] of [[ensign,3.3,1.8,18],[truck,2.9,.62,14]]){
   const g=new T.PlaneGeometry(L,H,n,5).translate(L/2,-H/2,0),m=new T.Mesh(g,bolt(colour));m.name='Cloth';m.position.set(0,at.y,at.z);o.add(m);list.push({m,g,L,rest:g.attributes.position.array.slice()})
  }
@@ -62,8 +63,8 @@ function colours(colour){
  return o
 }
 export function makeSteamships(scene,chart,g,throng,quality,u){
- const low=quality==='low',root=new T.Group();root.name='Steamers';scene.add(root)
- const smoke=reek(u,puffs*steamers+wounds);root.add(smoke.mesh)
+ const low=quality==='low',root=new T.Group();root.name='Steamers';root.matrixAutoUpdate=false;scene.add(root)
+ const smoke=reek(u,puffs*steamers+wounds);smoke.mesh.matrixAutoUpdate=false;smoke.mesh.matrixWorldAutoUpdate=false;root.add(smoke.mesh)
  const list=ships.map(s=>({s,at:{},turn:0,d:1e9,far:null,near:null,rooms:null,shown:false,hist:null,histRef:null})),past={},v=new T.Vector3()
  const folk=makeSteamFolk(g,throng,quality),times=timeBoard(root,chart,g)
  let kit=null,clock=null,told=false
@@ -75,19 +76,23 @@ export function makeSteamships(scene,chart,g,throng,quality,u){
  // Where she is in the picture about to be drawn, for whoever stands on her.
  const pose=(id,dt)=>{if(!told){now(dt);told=true}const l=list.find(l=>l.s.id===id);return l&&g.w?.province.damageAtSea?.['s'+id]?.sunk==null?steamAt(chart,l.s,clock,state(l.s),l.at):null}
  function engine(l,near){
-  const e=new T.Group();e.matrixAutoUpdate=false;const w=assemble(near?kit.wheel:kit.wheelFar,l.s.round.sash,{shadow:near&&!low});w.position.set(0,wheel.y,wheel.z);const b=assemble(kit.beam,l.s.round.sash,{shadow:near&&!low});b.position.set(0,BEAM.y,BEAM.z);e.add(w,b);const rods=near?[-1,1].map(f=>{const r=assemble(f>0?kit.piston:kit.rod,0);e.add(r);return r}):[]
+  const e=new T.Group();e.matrixAutoUpdate=false
+  const w=assemble(near?kit.wheel:kit.wheelFar,l.s.round.sash,{shadow:near&&!low});w.position.set(0,wheel.y,wheel.z);for(const c of w.children)still(c)
+  const b=assemble(kit.beam,l.s.round.sash,{shadow:near&&!low});b.position.set(0,BEAM.y,BEAM.z);for(const c of b.children)still(c)
+  e.add(w,b)
+  const rods=near?[-1,1].map(f=>{const r=assemble(f>0?kit.piston:kit.rod,0);for(const c of r.children)still(c);e.add(r);return r}):[]
   return Object.assign(e,{wheel:w,beam:b,rods})
  }
  function build(l,k){
   const c=l.s.round.sash,o=new T.Group();o.name=l.s.name+' · '+k
-  if(k==='far'){o.add(assemble(kit.far,c,{shadow:false}));o.engine=engine(l,false);o.add(o.engine)}
+  if(k==='far'){o.add(still(assemble(kit.far,c,{shadow:false})));o.engine=engine(l,false);o.add(o.engine)}
   else if(k==='near'){
-   o.add(assemble(kit.near,c,{shadow:!low}));o.engine=engine(l,true);o.add(o.engine)
+   o.add(still(assemble(kit.near,c,{shadow:!low})));o.engine=engine(l,true);o.add(o.engine)
    o.helm=new T.Group();o.helm.position.set(0,Y2+helm.y,house.z0+.62);o.add(o.helm)
-   const rim=single('helm',{close:true});rim.scale.setScalar(helm.k);rim.position.y=-.58*helm.k;o.helm.add(rim)
-   o.planks=[-1,1].map(f=>{const p=assemble(kit.plank,c,{shadow:!low});p.position.set(f*(plank.x-.35),Y0+.03,plank.z);p.rotation.set(0,f*PI/2,0,'YXZ');p.rails=assemble(kit.rails,c,{shadow:!low});p.add(p.rails);o.add(p);return p});o.blinds=assemble(kit.blinds,c,{shadow:false});o.add(o.blinds)
+   const rim=single('helm',{close:true});rim.scale.setScalar(helm.k);rim.position.y=-.58*helm.k;still(rim);o.helm.add(rim)
+   o.planks=[-1,1].map(f=>{const p=assemble(kit.plank,c,{shadow:!low});for(const ch of p.children)still(ch);p.position.set(f*(plank.x-.35),Y0+.03,plank.z);p.rotation.set(0,f*PI/2,0,'YXZ');p.rails=still(assemble(kit.rails,c,{shadow:!low}));p.add(p.rails);o.add(p);return p});o.blinds=still(assemble(kit.blinds,c,{shadow:false}));o.add(o.blinds)
    carry(o,8.2,Y2+9,24.5,-1)
-  }else{o.add(assemble(kit.rooms,c));o.box=assemble(kit.box,c);o.box.position.set(aboard.box.x-.1,Y0,aboard.box.z);o.box.rotation.y=PI/2;o.lid=assemble(kit.lid,c);o.lid.position.set(-.4,.1,.38);o.box.add(o.lid,assemble(kit.loot,c));o.add(o.box)}
+  }else{o.add(still(assemble(kit.rooms,c)));o.box=assemble(kit.box,c);for(const ch of o.box.children)still(ch);o.box.position.set(aboard.box.x-.1,Y0,aboard.box.z);o.box.rotation.y=PI/2;o.box.updateMatrix();o.box.matrixAutoUpdate=false;o.lid=assemble(kit.lid,c);for(const ch of o.lid.children)still(ch);o.lid.position.set(-.4,.1,.38);o.box.add(o.lid,still(assemble(kit.loot,c)));o.add(o.box)}
   o.userData.adrift=true
   if(k!=='rooms'){const name=new T.Mesh(kit.letters,lead(l));name.matrixAutoUpdate=false;o.add(o.nameplate=name)}
   if(k!=='rooms')o.add(o.colours=colours(c))
@@ -111,8 +116,17 @@ export function makeSteamships(scene,chart,g,throng,quality,u){
    if(l.near)l.near.helm.rotation.z+=(-(state(l.s)?.drive?.rudder||0)*2.1-l.near.helm.rotation.z)*(1-exp(-dt*9))
    if(near&&!l.near)l.near=build(l,'near');if(far&&!l.far)l.far=build(l,'far')
    if(l.near&&!near&&(l.d>400||i>2))drop(l,'near');if(l.far&&l.d>reach+900)drop(l,'far')
-   const inside=near&&l.d<62;if(inside&&!l.rooms)l.rooms=build(l,'rooms');if(l.rooms&&!inside)l.d>120?drop(l,'rooms'):l.rooms.visible=false
-   if(l.near)l.near.visible=near;if(l.far){l.far.visible=far;if(far){l.far.nameplate.visible=l.d<480;l.far.colours.visible=l.d<900;l.far.engine.visible=l.d<750}}if(l.rooms&&inside)l.rooms.visible=true
+   const inside=near&&l.d<62;if(inside&&!l.rooms)l.rooms=build(l,'rooms');if(l.rooms&&!inside){if(l.d>120)drop(l,'rooms');else l.rooms.visible=l.rooms.matrixWorldAutoUpdate=false}
+   if(l.near)l.near.visible=l.near.matrixWorldAutoUpdate=near
+   if(l.far){
+    l.far.visible=l.far.matrixWorldAutoUpdate=far
+    if(far){
+     l.far.nameplate.visible=l.far.nameplate.matrixWorldAutoUpdate=l.d<480
+     l.far.colours.visible=l.far.colours.matrixWorldAutoUpdate=l.d<900
+     l.far.engine.visible=l.far.engine.matrixWorldAutoUpdate=l.d<750
+    }
+   }
+   if(l.rooms&&inside)l.rooms.visible=l.rooms.matrixWorldAutoUpdate=true
    for(const o of [l.near,l.far,l.rooms])if(o?.visible){const a=founder(l.damage,time,10);o.position.set(at.x,-a.drop,at.z);o.rotation.set(0,-at.yaw,a.roll,'YXZ')}
    // Past a kilometre a flag is four dots, and four dots do not flap.
    const cloth=(near?l.near:far?l.far:null)?.colours;const step=l.d<220?0:l.d<500?.06:.14;if(cloth&&cloth.visible&&(l.d<900||!cloth.set)&&(!cloth.set||abs(time-(cloth.last||0))>=step)){cloth.fly(time,at);cloth.set=true;cloth.last=time}
@@ -125,9 +139,9 @@ export function makeSteamships(scene,chart,g,throng,quality,u){
    }
    if(near){
     const out=at.port&&at.at>4&&at.left>9;l.gang=T.MathUtils.damp(l.gang??(out?1:0),out?1:0,2.2,dt)
-    l.near.planks.forEach((p,j)=>{const k=j?l.gang:0;p.rotation.x=(1-k)*-1.42+k*.2;p.rails.visible=k>.6})
+    l.near.planks.forEach((p,j)=>{const k=j?l.gang:0;p.rotation.x=(1-k)*-1.42+k*.2;p.rails.visible=p.rails.matrixWorldAutoUpdate=k>.6})
     // Beyond a stone's throw nobody has furnished the office.
-    l.near.blinds.visible=!(l.rooms&&inside)
+    l.near.blinds.visible=l.near.blinds.matrixWorldAutoUpdate=!(l.rooms&&inside)
    }
    // Smoke.
    if(ns<steamers&&l.d<(low?5000:12000)){
@@ -166,8 +180,8 @@ export function makeSteamships(scene,chart,g,throng,quality,u){
      smoke.habit.array[h]=.02+.42*k;smoke.habit.array[h+1]=r;smoke.habit.array[h+2]=k0*Math.pow(1-k,1.15)*min(1,age*2.6)
     }
    }
-   if(b?.white>time&&(near||far)){l.cloth??=root.add(tablecloth()).children.at(-1);const p=toWorld(at,-2.7,-10);l.cloth.visible=true;l.cloth.position.set(p.x,Y2,p.z);l.cloth.rotation.y=PI/2-windAt(time).yaw;if(near)l.cloth.wave(time)}
-   else if(l.cloth)l.cloth.visible=false
+   if(b?.white>time&&(near||far)){l.cloth??=root.add(tablecloth()).children.at(-1);const p=toWorld(at,-2.7,-10);l.cloth.visible=l.cloth.matrixWorldAutoUpdate=true;l.cloth.position.set(p.x,Y2,p.z);l.cloth.rotation.y=PI/2-windAt(time).yaw;if(near)l.cloth.wave(time)}
+   else if(l.cloth)l.cloth.visible=l.cloth.matrixWorldAutoUpdate=false
    if(abs(at.speed||0)>.3&&l.d<1050){const f=at.way<0?PI:0;l.now=time;g.trails?.pass('p'+l.s.id,at.x,at.z,at.yaw+f,at.speed,47,14.4,{wheels:1,past:l.past??=(age,out)=>{steamAt(chart,l.s,l.now-age,state(l.s),out);if(out.way<0)out.yaw+=PI}})}
   })
   // Her lamps go where she goes, so they are not in anybody's map of the town.
