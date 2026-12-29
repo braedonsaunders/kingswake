@@ -53,7 +53,7 @@ function drawPineBandstand(kit,bldg,y){
   }
   if(i%2===0){
    const lx=px*.92,lz=pz*.92
-   m.lamp(lx,eaveY-.35,lz,.82)
+   m.lamp(lx,eaveY-.35,lz,.82,{glow:.85})
    pushLight(lights,x,y,z,a,lx,eaveY-.55,lz,14,0xffb357)
   }
  }
@@ -183,9 +183,9 @@ function drawMudhenDrydock(kit,pr){
   const t=r/7,rx=lx+.45-.8*t,ry=-.05+2.6*t
   log(m,[rx,ry,lz-.28],[rx,ry,lz+.28],.028,{tint:peeled[2],sides:5})
  }
- m.lamp(1.85,3.25,2.45,.88)
+ m.lamp(1.85,3.25,2.45,.88,{glow:.85})
  pushLight(lights,x,y,z,a,1.85,3.0,2.45,15,0xffad52)
- m.lamp(-1.65,3.25,-2.35,.82)
+ m.lamp(-1.65,3.25,-2.35,.82,{glow:.85})
  pushLight(lights,x,y,z,a,-1.65,3.0,-2.35,12,0xffad52)
 }
 
@@ -222,7 +222,7 @@ function drawSawdustMountain(kit,pr){
  }
  m.face('plain',0xf0d58c,[5.6,1.82,-.34],[.45,5.68,-.34],[.45,5.68,.34],[5.6,1.82,.34],.95)
 
- m.lamp(.45,5.05,.65,.85)
+ m.lamp(.45,5.05,.65,.85,{glow:.85})
  pushLight(lights,x,y,z,a,.45,4.8,.65,14,0xffb454)
 }
 
@@ -310,7 +310,7 @@ function drawSturgeonGallows(kit,pr){
  // Weathered wooden plaque board mounted on the main post + warm landing lantern
  m.box('oak',0x7a6248,-.38,1.15,.08,1.08,.56,.09,.88)
  m.box('lime',0xe4dac4,-.38,1.21,.13,.94,.42,.03,.92)
- m.lamp(1.38,3.45,0,.88)
+ m.lamp(1.38,3.45,0,.88,{glow:.85})
  pushLight(lights,x,y,z,a,1.38,3.2,0,15,0xffb357)
 }
 

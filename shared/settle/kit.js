@@ -1066,7 +1066,7 @@ export function planPlace(rawPlace,{register=false}={}) {
   shape,clear,dirt,floors,solids,rooms,marks,sounds,folk:[],beasts:settleBeasts,
   beacon:place.size==='village'||place.size==='cluster'?[(()=>{
    const lm=props.find(pr=>pr.type==='fire'||pr.type==='lantern')||buildings.find(b=>b.type==='inn'||b.type==='store'||b.type==='chapel')||buildings[0]
-   return {x:lm?.x||0,z:lm?.z||0,y:lm?.type==='fire'?1.2:2.8,colour:0xffaa55,size:place.size==='village'?4.5:3.2,night:true,far:true}
+   return {x:lm?.x||0,z:lm?.z||0,y:lm?.type==='fire'?1.2:2.8,colour:0xffaa55,size:place.size==='village'?2.8:2.0,night:true,far:true}
   })()]:null
  }
  // People marks: dynamic position from personAt(site, person, time).

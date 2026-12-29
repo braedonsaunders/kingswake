@@ -11,18 +11,50 @@ import {wheel} from '../farmYard.js'
 
 const {sin,cos,PI,min,max,abs,floor,ceil,round,hypot}=Math
 
-// Palettes matching 1880-1910 northern Ontario settlements.
-const LOG_TINTS=[
- [0xb28a5c,0xa47c50,0xbc9668,0x96724a],
- [0x94897c,0x867c70,0xa19688,0x7a7166],
- [0x8d6e52,0x7f6248,0x997a5d,0x745941]
-]
-const BATTEN_TINTS=[
- [0x8f4334,0x823b2d,0x9b4b3b,0x793629],
- [0x9a9082,0x8d8477,0xa79d8e,0x80786c],
- [0x826d57,0x75614d,0x8f7962,0x6b5845],
- [0x586b5c,0x4f6153,0x627666,0x48584c]
-]
+// Palettes matching 1880-1910 northern Ontario settlements: painted clapboard,
+// lime-washed plaster with timber framing, barn-painted board-and-batten, peeled &
+// squared logs, and varied cedar, slate, painted-tin, bark and sod roofs.
+const LOG_SCHEMES={
+ honey:{group:'honey',wall:0xc09662,tints:[0xc29864,0xb48a57,0xcc9f6c,0xa57d4f],trim:0x4f3825,door:0x325240},
+ silverLog:{group:'silver',wall:0xa39a8e,tints:[0xa49b8f,0x968e82,0xb0a79a,0x8a8277],trim:0x473a2d,door:0x86362b},
+ chestnut:{group:'chestnut',wall:0x9c7250,tints:[0x9e7452,0x8f6748,0xa97f5c,0x835d40],trim:0x3f2d1e,door:0x344e61}
+}
+const LOG_TINTS=[LOG_SCHEMES.honey.tints,LOG_SCHEMES.silverLog.tints,LOG_SCHEMES.chestnut.tints]
+const BATTEN_SCHEMES={
+ red:{group:'red',wall:0x9b3e30,tints:[0x9b3e30,0x8d372a,0xa84637,0x813125],trim:0xf0e6d0,door:0x2d4a3a},
+ green:{group:'green',wall:0x4b6b57,tints:[0x4b6b57,0x42604d,0x557762,0x3c5645],trim:0xefe5ce,door:0x82362a},
+ silver:{group:'silver',wall:0xa9a194,tints:[0xa9a194,0x9c9487,0xb5ada0,0x90897d],trim:0x4c3a2a,door:0x2f4b61},
+ ochre:{group:'ochre',wall:0xc89a52,tints:[0xc89a52,0xbb8d48,0xd4a65e,0xad8140],trim:0x483423,door:0x2e4a3b},
+ slateBlue:{group:'blue',wall:0x5f7785,tints:[0x5f7785,0x556b78,0x6a8392,0x4c606c],trim:0xf0e8d6,door:0x7d352a}
+}
+const CLAP_SCHEMES={
+ cream:{group:'cream',wall:0xf0e5ce,trim:0x315642,door:0x8e3429},
+ ochre:{group:'ochre',wall:0xe0b96e,trim:0xf2ead6,door:0x2f503e},
+ blue:{group:'blue',wall:0x95aebc,trim:0xf2ece0,door:0x2c4358},
+ sage:{group:'green',wall:0x94aa90,trim:0xf0e8d6,door:0x7e392b},
+ terracotta:{group:'red',wall:0xcc7d5e,trim:0xf2e7d2,door:0x2b4538},
+ dove:{group:'silver',wall:0xc8cbc6,trim:0x3e4f5c,door:0x7f3128}
+}
+const PLASTER_SCHEMES={
+ whitewash:{group:'cream',wall:0xf0eadb,trim:0x493524,door:0x325442},
+ biscuit:{group:'ochre',wall:0xe6d6b5,trim:0x573e28,door:0x334d63},
+ sandstone:{group:'ochre',wall:0xddc495,trim:0x4b3625,door:0x84352a},
+ putty:{group:'silver',wall:0xd1d1c8,trim:0x334a3d,door:0x86402e}
+}
+const ROOF_PALETTES={
+ cedar:{key:'cedar',style:'shingle',mat:'boardwood',col:0x8c6e50,tones:[0x8c6e50,0x7d6145,0x997a5a,0x71573d,0x84674a]},
+ silverShingle:{key:'silverShingle',style:'shingle',mat:'boardwood',col:0x8a8780,tones:[0x8a8780,0x7d7a73,0x96938b,0x706d67,0x838079]},
+ slateShingle:{key:'slateShingle',style:'shingle',mat:'boardwood',col:0x54595e,tones:[0x54595e,0x494e53,0x5f646a,0x41464b,0x4f5459]},
+ galvTin:{key:'galvTin',style:'tin',mat:'slate',col:0x859096,tones:[0x859096,0x788389,0x929da3,0x6d787e]},
+ redTin:{key:'redTin',style:'tin',mat:'slate',col:0x873b30,tones:[0x873b30,0x7a342a,0x944337,0x6e2e25]},
+ greenTin:{key:'greenTin',style:'tin',mat:'slate',col:0x42614f,tones:[0x42614f,0x395545,0x4c6e5a,0x334c3d]},
+ bark:{key:'bark',style:'bark',mat:'boardwood',col:0x5e4b3c,tones:[0x5e4b3c,0x524134,0x695544,0x493a2e]},
+ sod:{key:'sod',style:'sod',mat:'rock',col:0x5f7146,tones:[0x5f7146,0x54653e]}
+}
+const SHINGLE_TONES=ROOF_PALETTES.cedar.tones
+const TIN_TONES=ROOF_PALETTES.galvTin.tones
+const BARK_TONES=ROOF_PALETTES.bark.tones
+const STONE_TONES=[0xa9a091,0x9a9183,0xb6ad9d,0x8d8578]
 
 // Lift overly dark or tarred wall colours so buildings never read as black holes from afar.
 function liftWall(col){
@@ -46,6 +78,19 @@ function varyTints(col){
  const c=liftWall(col)
  return [c,scaleCol(c,.93),scaleCol(c,1.07),scaleCol(c,.88)]
 }
+// Recognise intentional non-brown paint (whitewash, barn red, spruce green, lake blue, ochre)
+// while refusing to let generic dark-brown defaults flatten whole villages into one shade.
+function paintIntent(col){
+ if(col==null)return null
+ const r=(col>>16)&255,g=(col>>8)&255,bl=col&255
+ const lum=.299*r+.587*g+.114*bl
+ if(lum>180)return 'cream'
+ if(r>g*1.38&&r>bl*1.38&&r>105)return 'red'
+ if(g>=r&&g>bl+8&&g>70)return 'green'
+ if(bl>r&&bl>=g&&bl>75)return 'blue'
+ if(r>165&&g>125&&bl<105)return 'ochre'
+ return null
+}
 // Vary roof pitch naturally by building type and seed (shared by near & distant stand-ins).
 function roofPitch(bldg,sp,seed){
  if(bldg.ridge!=null)return sp.ridge
@@ -57,57 +102,175 @@ function roofPitch(bldg,sp,seed){
  if(t==='store'||t==='cookhouse'||t==='depot')return sp.ridge*(.76+.28*u)
  return sp.ridge*(.86+.3*u)
 }
-const CLAP_SCHEMES=[
- {wall:0xece1cc,trim:0x365947,door:0x8c3429,roof:0x6f5f50},
- {wall:0xd5b172,trim:0xede3cf,door:0x38543d,roof:0x625a52},
- {wall:0xbfc9c8,trim:0xefe8d8,door:0x2f4960,roof:0x58635a},
- {wall:0xc47a5b,trim:0xebe0c8,door:0x293d35,roof:0x6b5e50}
-]
-const SHINGLE_TONES=[0x7d6b58,0x6e5e4d,0x8a7763,0x635547,0x756451]
-const TIN_TONES=[0x6d7477,0x636b6e,0x777e81,0x586063]
-const BARK_TONES=[0x5c4a3c,0x504034,0x685444,0x48392e]
-const STONE_TONES=[0xa9a091,0x9a9183,0xb6ad9d,0x8d8578]
 
 const hashSeed=b=>Array.from(String(b.id||b.type)).reduce((n,c)=>(n*31+c.charCodeAt(0))%65521,b.seed||7)
+const SPECIAL_SHAPES=new Set(['tent','bigtent','leanto','lookout','bandstand','cellar'])
+
+// Era-authentic wall + colour + roof candidates per building type.
+function typeCandidates(type){
+ const C=CLAP_SCHEMES,P=PLASTER_SCHEMES,B=BATTEN_SCHEMES,L=LOG_SCHEMES
+ switch(type){
+  case 'house':return [
+   ['clapboard',C.cream,'slateShingle'],['plaster',P.whitewash,'cedar'],['clapboard',C.ochre,'greenTin'],
+   ['clapboard',C.blue,'silverShingle'],['plaster',P.biscuit,'redTin'],['batten',B.red,'silverShingle'],
+   ['clapboard',C.sage,'cedar'],['squared',L.honey,'greenTin'],['clapboard',C.terracotta,'slateShingle'],
+   ['batten',B.green,'galvTin'],['plaster',P.putty,'redTin'],['clapboard',C.dove,'cedar']
+  ]
+  case 'cabin':return [
+   ['log',L.honey,'cedar'],['plaster',P.whitewash,'bark'],['log',L.silverLog,'sod'],
+   ['squared',L.honey,'greenTin'],['batten',B.red,'silverShingle'],['plaster',P.biscuit,'cedar'],
+   ['batten',B.green,'bark'],['log',L.chestnut,'silverShingle'],['clapboard',C.ochre,'slateShingle']
+  ]
+  case 'store':return [
+   ['clapboard',C.cream,'redTin'],['clapboard',C.ochre,'slateShingle'],['batten',B.red,'galvTin'],
+   ['plaster',P.whitewash,'greenTin'],['clapboard',C.blue,'silverShingle'],['batten',B.green,'cedar'],
+   ['clapboard',C.terracotta,'galvTin'],['plaster',P.sandstone,'slateShingle']
+  ]
+  case 'inn':return [
+   ['plaster',P.biscuit,'slateShingle'],['clapboard',C.cream,'greenTin'],['clapboard',C.terracotta,'cedar'],
+   ['squared',L.honey,'redTin'],['batten',B.green,'silverShingle'],['plaster',P.whitewash,'redTin'],
+   ['clapboard',C.ochre,'galvTin']
+  ]
+  case 'chapel':return [
+   ['plaster',P.whitewash,'slateShingle'],['clapboard',C.cream,'greenTin'],
+   ['plaster',P.biscuit,'redTin'],['log',L.honey,'cedar']
+  ]
+  case 'school':return [
+   ['batten',B.red,'silverShingle'],['clapboard',C.cream,'greenTin'],['plaster',P.whitewash,'slateShingle'],
+   ['clapboard',C.ochre,'redTin'],['log',L.honey,'cedar']
+  ]
+  case 'cookhouse':return [
+   ['plaster',P.whitewash,'redTin'],['batten',B.ochre,'slateShingle'],['log',L.honey,'cedar'],
+   ['clapboard',C.cream,'greenTin'],['batten',B.red,'galvTin'],['clapboard',C.sage,'silverShingle']
+  ]
+  case 'bunkhouse':return [
+   ['log',L.honey,'silverShingle'],['batten',B.green,'galvTin'],['squared',L.honey,'redTin'],
+   ['batten',B.silver,'greenTin'],['plaster',P.biscuit,'slateShingle'],['batten',B.ochre,'cedar'],
+   ['log',L.chestnut,'bark']
+  ]
+  case 'depot':case 'station':return [
+   ['clapboard',C.ochre,'slateShingle'],['batten',B.red,'galvTin'],['clapboard',C.cream,'greenTin'],
+   ['plaster',P.whitewash,'redTin'],['batten',B.slateBlue,'silverShingle'],['squared',L.honey,'cedar']
+  ]
+  case 'smithy':return [
+   ['plaster',P.sandstone,'slateShingle'],['squared',L.silverLog,'galvTin'],['log',L.chestnut,'redTin'],
+   ['batten',B.slateBlue,'slateShingle'],['plaster',P.putty,'cedar'],['batten',B.red,'galvTin']
+  ]
+  case 'barn':case 'stable':return [
+   ['batten',B.red,'silverShingle'],['batten',B.silver,'redTin'],['batten',B.green,'galvTin'],
+   ['squared',L.silverLog,'cedar'],['batten',B.ochre,'slateShingle'],['log',L.honey,'bark']
+  ]
+  case 'boathouse':case 'netshed':return [
+   ['clapboard',C.blue,'silverShingle'],['batten',B.silver,'greenTin'],['batten',B.red,'galvTin'],
+   ['log',L.silverLog,'cedar'],['plaster',P.whitewash,'slateShingle'],['batten',B.slateBlue,'cedar']
+  ]
+  case 'mill':return [
+   ['plaster',P.whitewash,'slateShingle'],['batten',B.red,'galvTin'],['batten',B.silver,'redTin'],
+   ['clapboard',C.ochre,'greenTin'],['squared',L.honey,'cedar']
+  ]
+  case 'icehouse':case 'smokehouse':case 'sugarshack':return [
+   ['batten',B.silver,'cedar'],['plaster',P.putty,'galvTin'],['log',L.chestnut,'bark'],
+   ['batten',B.green,'silverShingle'],['squared',L.silverLog,'redTin'],['batten',B.red,'slateShingle']
+  ]
+  default:return [
+   ['log',L.honey,'bark'],['batten',B.silver,'cedar'],['plaster',P.whitewash,'sod'],
+   ['batten',B.red,'silverShingle'],['clapboard',C.sage,'galvTin'],['batten',B.slateBlue,'cedar']
+  ]
+ }
+}
+
+const lookCache=new WeakMap()
+function makeLook(b,wallStyle,scheme,roofKey){
+ const roof=ROOF_PALETTES[roofKey]||ROOF_PALETTES.cedar
+ const wallCol=liftWall(scheme.wall)
+ const tints=scheme.tints?scheme.tints.map(liftWall):varyTints(wallCol)
+ return {
+  wallStyle,colorGroup:scheme.group,wallCol,tints,trim:scheme.trim,doorCol:scheme.door,
+  roof,roofKey:roof.key,roofStyle:roof.style,x:b.x||0,z:b.z||0
+ }
+}
+// Deterministic neighbour-aware look planner so no two adjacent buildings look alike.
+function planLooks(place){
+ if(!place||!Array.isArray(place.buildings))return null
+ if(lookCache.has(place))return lookCache.get(place)
+ const map=new Map(),assigned=[]
+ for(const b of place.buildings){
+  if(SPECIAL_SHAPES.has(b.type))continue
+  const seed=hashSeed(b),cands=typeCandidates(b.type),intent=paintIntent(b.paint)
+  // Collect already-assigned neighbours within 32 m (or nearest 2 within 55 m).
+  let near=assigned.filter(nb=>hypot(nb.x-(b.x||0),nb.z-(b.z||0))<32)
+  if(!near.length&&assigned.length){
+   near=assigned.map(nb=>({nb,d:hypot(nb.x-(b.x||0),nb.z-(b.z||0))})).filter(o=>o.d<55).sort((a,c)=>a.d-c.d).slice(0,2).map(o=>o.nb)
+  }
+  let best=cands[seed%cands.length],bestScore=1e9
+  for(let i=0;i<cands.length;i++){
+   const [ws,sc,rk]=cands[i],rf=ROOF_PALETTES[rk]
+   let score=hash(seed,i*17+3)*4
+   if(intent&&sc.group===intent)score-=18
+   for(const nb of near){
+    const d=hypot(nb.x-(b.x||0),nb.z-(b.z||0)),wt=d<14?1.6:d<24?1.15:.75
+    if(nb.wallStyle===ws&&nb.colorGroup===sc.group)score+=160*wt
+    if(nb.colorGroup===sc.group)score+=80*wt
+    if(nb.wallStyle===ws)score+=48*wt
+    if(nb.roofKey===rk)score+=34*wt
+    if(nb.roofStyle===rf.style)score+=12*wt
+   }
+   if(score<bestScore){bestScore=score;best=cands[i]}
+  }
+  const look=makeLook(b,best[0],best[1],best[2])
+  map.set(b,look);assigned.push(look)
+ }
+ lookCache.set(place,map)
+ return map
+}
+export function buildingLook(place,bldg){
+ const map=planLooks(place)
+ if(map&&map.has(bldg))return map.get(bldg)
+ const seed=hashSeed(bldg),cands=typeCandidates(bldg.type),intent=paintIntent(bldg.paint)
+ const pick=(intent&&cands.find(([,sc])=>sc.group===intent))||cands[seed%cands.length]
+ return makeLook(bldg,pick[0],pick[1],pick[2])
+}
 
 // Cheap 1..3-material stand-in for distant rendering (keeps far draws <= 4).
-export function distantBuilding(b,bldg,y=0){
+export function distantBuilding(b,bldg,y=0,place=null){
  const sp=buildingSpec(bldg),m=b.at(bldg.x,y,bldg.z,bldg.a||0)
  const {w,d,h}=sp,X=w/2,Z=d/2,seed=hashSeed(bldg),ridge=roofPitch(bldg,sp,seed)
- const wallCol=liftWall(bldg.paint||(bldg.type==='barn'||bldg.type==='school'?0x8c3f30:bldg.type==='chapel'||bldg.type==='house'||bldg.type==='inn'?0xe2d6be:0x8d7254))
- const roofCol=bldg.type==='tent'||bldg.type==='bigtent'?0xcfc2a3:0x62584f
+ const look=buildingLook(place,bldg)
+ const wallMat=look.wallStyle==='plaster'?'lime':'oak'
+ const wallCol=bldg.type==='tent'||bldg.type==='bigtent'?0xd4c6a5:look.wallCol
+ const roofMat=bldg.type==='tent'||bldg.type==='bigtent'?'oak':look.roof.mat
+ const roofCol=bldg.type==='tent'||bldg.type==='bigtent'?0xcfc2a3:look.roof.col
  if(sp.tower){
   for(const fx of sides)for(const fz of sides)m.box('oak',0x7a5c3d,fx*(X-.25),0,fz*(Z-.25),.3,h,.3,.8)
   m.box('oak',wallCol,0,h,0,w,2.2,d,.9)
-  m.face('slate',roofCol,[-X-.3,h+2.2,Z+.3],[X+.3,h+2.2,Z+.3],[0,h+2.2+ridge,0])
-  m.face('slate',roofCol,[X+.3,h+2.2,-Z-.3],[-X-.3,h+2.2,-Z-.3],[0,h+2.2+ridge,0])
-  m.face('slate',roofCol,[X+.3,h+2.2,Z+.3],[X+.3,h+2.2,-Z-.3],[0,h+2.2+ridge,0])
-  m.face('slate',roofCol,[-X-.3,h+2.2,-Z-.3],[-X-.3,h+2.2,Z+.3],[0,h+2.2+ridge,0])
+  m.face(roofMat,roofCol,[-X-.3,h+2.2,Z+.3],[X+.3,h+2.2,Z+.3],[0,h+2.2+ridge,0])
+  m.face(roofMat,roofCol,[X+.3,h+2.2,-Z-.3],[-X-.3,h+2.2,-Z-.3],[0,h+2.2+ridge,0])
+  m.face(roofMat,roofCol,[X+.3,h+2.2,Z+.3],[X+.3,h+2.2,-Z-.3],[0,h+2.2+ridge,0])
+  m.face(roofMat,roofCol,[-X-.3,h+2.2,-Z-.3],[-X-.3,h+2.2,Z+.3],[0,h+2.2+ridge,0])
   return
  }
  if(!sp.shore)m.box('rock',STONE_TONES[seed%4],0,-.8,0,w+.24,1.22,d+.24,.84)
- m.box('oak',wallCol,0,sp.shore?-.8:.36,0,w,h-(sp.shore?-.8:.36),d,.88)
- m.box('oak',0xebe1cc,0,h-.12,0,w+.16,.14,d+.16,.92)
- // Gable ends + pitched roof (slate material -> snow in winter).
+ m.box(wallMat,wallCol,0,sp.shore?-.8:.36,0,w,h-(sp.shore?-.8:.36),d,.88)
+ m.box('oak',look.trim,0,h-.12,0,w+.16,.14,d+.16,.92)
+ // Gable ends + pitched roof (boardwood/slate -> snow in winter).
  const fg=d>w||['chapel','school','boathouse','netshed','privy'].includes(bldg.type)
  const rm=fg?m.at(0,0,0,PI/2):m,rX=fg?Z:X,rZ=fg?X:Z
  for(const f of sides){
   const g=rm.at(0,0,0,f*PI/2)
-  g.face('oak',wallCol,[-rZ,h,rX],[rZ,h,rX],[0,h+ridge,rX],undefined,.9)
+  g.face(wallMat,wallCol,[-rZ,h,rX],[rZ,h,rX],[0,h+ridge,rX],undefined,.9)
   const z0=f*(rZ+.35),y0=h-.15
-  if(f>0)rm.face('slate',roofCol,[-rX-.3,y0,z0],[rX+.3,y0,z0],[rX+.3,h+ridge,0],[-rX-.3,h+ridge,0],.88)
-  else rm.face('slate',roofCol,[rX+.3,y0,z0],[-rX-.3,y0,z0],[-rX-.3,h+ridge,0],[rX+.3,h+ridge,0],.88)
+  if(f>0)rm.face(roofMat,roofCol,[-rX-.3,y0,z0],[rX+.3,y0,z0],[rX+.3,h+ridge,0],[-rX-.3,h+ridge,0],.88)
+  else rm.face(roofMat,roofCol,[rX+.3,y0,z0],[-rX-.3,y0,z0],[-rX-.3,h+ridge,0],[rX+.3,h+ridge,0],.88)
  }
  if(!['barn','privy','cellar','henhouse','tent','bigtent','leanto'].includes(bldg.type)){
   m.panel('lit',0xe5c78f,-X*.45,h*.36,Z+.04,.7,.9)
   if(w>5)m.panel('lit',0xe5c78f,X*.45,h*.36,Z+.04,.7,.9)
  }
  if(bldg.type==='chapel'){
-  m.box('oak',wallCol,0,h+ridge*.4,Z*.35,1.5,3.2,1.5,.9)
-  m.face('slate',roofCol,[-.8,h+ridge*.4+3.2,.8+Z*.35],[.8,h+ridge*.4+3.2,.8+Z*.35],[0,h+ridge*.4+6.0,Z*.35])
-  m.face('slate',roofCol,[.8,h+ridge*.4+3.2,-.8+Z*.35],[-.8,h+ridge*.4+3.2,-.8+Z*.35],[0,h+ridge*.4+6.0,Z*.35])
+  m.box(wallMat,wallCol,0,h+ridge*.4,Z*.35,1.5,3.2,1.5,.9)
+  m.face(roofMat,roofCol,[-.8,h+ridge*.4+3.2,.8+Z*.35],[.8,h+ridge*.4+3.2,.8+Z*.35],[0,h+ridge*.4+6.0,Z*.35])
+  m.face(roofMat,roofCol,[.8,h+ridge*.4+3.2,-.8+Z*.35],[-.8,h+ridge*.4+3.2,-.8+Z*.35],[0,h+ridge*.4+6.0,Z*.35])
  }
- void seed
 }
 
 // --- Architectural primitives ---
@@ -256,6 +419,36 @@ function buildWall(at,L,h,depth,style,opts){
   }
   return
  }
+ if(style==='plaster'){
+  // Limewashed plaster panels framed by exposed dark timber posts, sill, plate & corner braces.
+  const rows=max(4,round((h-yStart)/.55)),sh=(h-yStart)/rows
+  for(let j=0;j<rows;j++){
+   const y=yStart+j*sh,k=.88+.10*hash(j,seed)
+   let runs=[[-L/2,L/2]]
+   for(const o of holes)if(y+sh*.5>o.y0&&y+sh*.5<o.y1){
+    runs=runs.flatMap(([p,q])=>[[p,min(q,o.at-o.w/2)],[max(p,o.at+o.w/2),q]].filter(([u,v])=>v-u>.06))
+   }
+   for(const [p,q] of runs)at.box('lime',wallCol,(p+q)/2,y,depth,q-p,sh+.01,.21,k)
+  }
+  // Exposed timber frame: sill, top plate, corner posts, intermediate bays & corner braces.
+  if(yStart>0)at.box('oak',trim,0,yStart-.02,depth+.035,L+.1,.11,.26,.86)
+  at.box('oak',trim,0,h-.14,depth+.035,L+.1,.15,.26,.9)
+  for(const f of sides){
+   at.box('oak',trim,f*(L/2+.02),yStart,depth+.03,.18,h-yStart,.26,.88)
+   const bx=f*(L/2-.48)
+   if(!holes.some(o=>abs(o.at-bx)<o.w/2+.35&&o.y1>h-.85)){
+    at.beam('oak',trim,[f*(L/2-.04),h-.74,depth+.1],[bx,h-.12,depth+.1],.09,.07)
+   }
+  }
+  if(L>=4.8){
+   const nb=max(2,round(L/2.6))
+   for(let i=1;i<nb;i++){
+    const px=-L/2+i*L/nb
+    if(!holes.some(o=>abs(o.at-px)<o.w/2+.22))at.box('oak',trim,px,yStart,depth+.025,.12,h-yStart,.24,.84)
+   }
+  }
+  return
+ }
  if(style==='batten'){
   const n=max(6,round(L/.38)),bw=L/n
   for(let i=0;i<n;i++){
@@ -321,6 +514,20 @@ function buildGables(m,w,d,h,ridge,style,opts){
     at.box('oak',c,x,h,X,bw-.01,gh,.2,.85+.12*hash(i,seed))
     if(style==='batten'&&i>0)at.box('oak',c,x-bw/2,h,X+.11,.05,gh,.03,.82)
    }
+  }else if(style==='plaster'){
+   const rows=max(4,round(ridge/.38))
+   for(let j=0;j<rows;j++){
+    const y0=h+j*ridge/rows,y1=h+(j+1)*ridge/rows,a=halfAt(y0),b=halfAt(y1)
+    if(a<.06)break
+    const k=.88+.10*hash(j,seed+f)
+    at.face('lime',wallCol,[-a,y0,X+.11],[a,y0,X+.11],[b,y1,X+.11],[-b,y1,X+.11],k)
+    at.face('lime',wallCol,[a,y0,X-.08],[-a,y0,X-.08],[-b,y1,X-.08],[b,y1,X-.08],.68)
+   }
+   at.box('oak',trim,0,h-.04,X+.05,d+.08,.12,.2,.88)
+   at.box('oak',trim,0,h,X+.09,.12,ridge-.04,.08,.86)
+   if(d>=4.2&&ridge>=1.2){
+    for(const s of sides)at.beam('oak',trim,[0,h+.08,X+.1],[s*Z*.48,h+ridge*.46,X+.1],.09,.07)
+   }
   }else{
    const rows=max(5,round(ridge/.22))
    for(let j=0;j<rows;j++){
@@ -340,10 +547,10 @@ function buildGables(m,w,d,h,ridge,style,opts){
 }
 
 // Roof builder: shingle (boardwood -> snow!), bark, tin (slate -> snow!), sod (moss), or gambrel.
-function buildRoof(m,w,d,h,ridge,roofStyle,{seed=1,trim=0x4f3826,over=.42,eave=.46,gambrel=false,ladder=false}={}){
+function buildRoof(m,w,d,h,ridge,roofStyle,{seed=1,trim=0x4f3826,over=.42,eave=.46,gambrel=false,ladder=false,roof=null}={}){
  const X=w/2,Z=d/2,slope=ridge/max(.1,Z),E=Z+eave,ey=h-eave*slope+.08
- const mat=roofStyle==='tin'?'slate':roofStyle==='sod'?'rock':'boardwood'
- const tones=roofStyle==='tin'?TIN_TONES:roofStyle==='bark'?BARK_TONES:roofStyle==='sod'?[0x606b48,0x556040]:SHINGLE_TONES
+ const mat=roof?.mat||(roofStyle==='tin'?'slate':roofStyle==='sod'?'rock':'boardwood')
+ const tones=roof?.tones||(roofStyle==='tin'?TIN_TONES:roofStyle==='bark'?BARK_TONES:roofStyle==='sod'?ROOF_PALETTES.sod.tones:SHINGLE_TONES)
 
  const drawSlope=(f,z0,y0,z1,y1)=>{
   const a=[-X-over,y0,f*z0],e=[X+over,y0,f*z0],p=[-X-over,y1,f*z1],q=[X+over,y1,f*z1]
@@ -408,7 +615,7 @@ function buildRoof(m,w,d,h,ridge,roofStyle,{seed=1,trim=0x4f3826,over=.42,eave=.
   }
  }
  // Ridge cap
- m.box(mat,roofStyle==='tin'?TIN_TONES[2]:trim,0,h+ridge+.05,0,w+over*2+.06,.1,.26,.9)
+ m.box(mat,roofStyle==='tin'?tones[2%tones.length]:trim,0,h+ridge+.05,0,w+over*2+.06,.1,.26,.9)
  // Iconic northern Ontario wooden roof ladder hooked over ridge (for chimney fires)
  if(ladder&&!gambrel){
   const lx=(seed%2?1:-1)*X*.42
@@ -445,7 +652,7 @@ function addChimney(kit,m,b,sp,{x,z,kind='pipe',always=false}){
 }
 
 // Front porch/veranda with plank deck, steps, chamfered posts, knee braces, rail, awning roof & lantern.
-function addPorch(kit,m,b,sp,{trim=0x523b29,roofStyle='shingle',rail=true,seed=1,porchD}){
+function addPorch(kit,m,b,sp,{trim=0x523b29,roofStyle='shingle',roof=null,rail=true,seed=1,porchD}){
  const w=sp.w,X=w/2,Z=sp.d/2,P=porchD??sp.porch
  if(P<=0)return
  const deckY=.08,eaveY=min(sp.h-.18,2.45)
@@ -479,16 +686,16 @@ function addPorch(kit,m,b,sp,{trim=0x523b29,roofStyle='shingle',rail=true,seed=1
   }
  }
  // Sloped porch roof (boardwood/slate -> snow in winter!)
- const rMat=roofStyle==='tin'?'slate':'boardwood'
- const rCol=roofStyle==='tin'?TIN_TONES[1]:SHINGLE_TONES[seed%SHINGLE_TONES.length]
+ const rMat=roof?.mat==='slate'?'slate':'boardwood'
+ const rCol=roof?.col??(roofStyle==='tin'?TIN_TONES[1]:SHINGLE_TONES[seed%SHINGLE_TONES.length])
  const a=[-X-.32,eaveY+.02,Z+P+.32],c=[X+.32,eaveY+.02,Z+P+.32],e=[-X-.32,min(sp.h+.06,eaveY+.62),Z-.02],g=[X+.32,min(sp.h+.06,eaveY+.62),Z-.02]
  m.face(rMat,rCol,a,c,g,e,.88)
  m.face('oak',0x5c4734,e,g,c,a,.62)
- // Porch lantern + night point light
+ // Porch lantern + warm night point light (lights the porch without glaring from afar)
  const lx=min(X-.5,sp.door/2+.55)
- m.lamp(lx,eaveY-.12,Z+P-.22,.65,{glow:1.6})
+ m.lamp(lx,eaveY-.12,Z+P-.22,.65,{glow:.85})
  const lp=m.point(lx,eaveY-.35,Z+P-.22)
- kit.lights.push({x:lp[0],y:lp[1],z:lp[2],colour:0xffb066,power:7,on:g=>(g.day??1)<.75})
+ kit.lights.push({x:lp[0],y:lp[1],z:lp[2],colour:0xffb066,power:9,on:g=>(g.day??1)<.75})
 }
 
 // Side firewood lean-to shed (attached to side wall of cabins/sugarshacks/smithies).
@@ -516,10 +723,10 @@ function furnishInterior(kit,m,b,sp,seed){
  for(let i=1;i<nBeams;i++)m.box('oak',0x5c4430,-w/2+i*w/nBeams,h-.16,0,.14,.16,d-.3,.65)
 
  // Warm overhead interior lantern + registered light
- m.lamp(0,h-.22,-Z*.1,.78,{glow:2.5})
+ m.lamp(0,h-.22,-Z*.1,.78,{glow:.85})
  if(sp.h>2.65&&!sp.pavilion&&!sp.canvas&&!sp.openFront)m.panel('lit',0xf2c982,0,min(2.38,sp.h-.28),sp.d/2+.05,sp.door*.84,.24)
  const lp=m.point(0,h-.6,-Z*.1)
- kit.lights.push({x:lp[0],y:lp[1],z:lp[2],colour:0xffb86b,power:9,on:()=>true})
+ kit.lights.push({x:lp[0],y:lp[1],z:lp[2],colour:0xffb86b,power:9.5,on:()=>true})
 
  const stove=(sx,sz)=>{
   m.round('plain',0x252321,sx,fy,sz,.36,.72,.32,10)
@@ -555,7 +762,7 @@ function furnishInterior(kit,m,b,sp,seed){
    // Hearth fireplace
    m.box('rock',0x8d8578,X*.5,fy,-Z+.35,1.8,2.1,.75,.8)
    m.box('plain',0x18120e,X*.5,fy,-Z+.68,1.0,.95,.15,.5)
-   m.fire(X*.5,fy+.15,-Z+.58,.5,.55,{smoke:.1,halo:2.8})
+   m.fire(X*.5,fy+.15,-Z+.58,.5,.55,{smoke:.1,halo:1.4})
    // Dining tables & benches on left and right
    for(const f of sides){
     m.put('table',f*(X-.95),fy,Z*.15,PI/2,1)
@@ -608,7 +815,7 @@ function furnishInterior(kit,m,b,sp,seed){
    // Stone forge hearth with glowing embers, heavy anvil on block, water tub, tool rack
    m.box('rock',0x7f7970,-X+.9,fy,-Z+.9,1.7,.92,1.3,.78)
    m.box('rock',0x6e6961,-X+.9,fy+.92,-Z+.55,1.2,h-fy,.75,.74)
-   m.fire(-X+.9,fy+.94,-Z+.95,.55,.5,{smoke:.15,halo:3.2})
+   m.fire(-X+.9,fy+.94,-Z+.95,.55,.5,{smoke:.15,halo:1.4})
    m.put('anvil',.3,fy,-Z+1.3,.4,1.1)
    m.put('tub',-X+.8,fy,Z*.2,0,1.0)
    m.put('hammer',.3,fy+.78,-Z+1.3,.2,1);m.put('axe',X-.4,fy,-Z+.4,.3,1);m.put('grindstone',X-.7,fy,Z*.1,-1.1,1)
@@ -824,7 +1031,7 @@ function drawLookout(kit,m,b,sp,v,seed){
  m.face(rMat,rCol,[eX,ry,-eZ],[-eX,ry,-eZ],pk,undefined,.88)
  m.face(rMat,rCol,[eX,ry,eZ],[eX,ry,-eZ],pk,undefined,.9)
  m.face(rMat,rCol,[-eX,ry,-eZ],[-eX,ry,eZ],pk,undefined,.88)
- m.lamp(0,ry-.15,0,.65,{glow:1.6})
+ m.lamp(0,ry-.15,0,.65,{glow:.85})
 }
 
 function drawBandstand(kit,m,b,sp,v,seed){
@@ -855,7 +1062,7 @@ function drawBandstand(kit,m,b,sp,v,seed){
  m.face(rMat,rCol,[eX,h-.05,eZ],[eX,h-.05,-eZ],pk,undefined,.9)
  m.face(rMat,rCol,[-eX,h-.05,-eZ],[-eX,h-.05,eZ],pk,undefined,.9)
  m.round('plain',brass,0,h+ridge,0,.04,.65,.02,8)
- m.lamp(0,h-.15,0,.7,{glow:1.8})
+ m.lamp(0,h-.15,0,.7,{glow:.9})
  const lp=m.point(0,h-.4,0)
  kit.lights.push({x:lp[0],y:lp[1],z:lp[2],colour:0xffb86b,power:8,on:g=>(g.day??1)<.75})
  furnishInterior(kit,m,b,sp,seed)
@@ -895,147 +1102,35 @@ export function* drawBuilding(kit,b,y=0){
  if(b.type==='bandstand'){drawBandstand(kit,m,b,sp,v,seed);yield;return}
  if(b.type==='cellar'){drawCellar(kit,m,b,sp,v,seed);yield;return}
 
- // Pick wall style, roof style, colours, and signature details by type & variant (3 distinct designs each!)
- const scheme=CLAP_SCHEMES[(seed+v)%CLAP_SCHEMES.length]
- let wallStyle='log',roofStyle='shingle',tints=LOG_TINTS[seed%3],wallCol=b.paint||scheme.wall,trim=scheme.trim,doorCol=scheme.door
+ // Pick neighbour-distinct wall style, colours, roof palette, and signature type details.
+ const look=buildingLook(kit.site?.settle,b)
+ const {wallStyle,roofStyle,roof,tints,wallCol,trim,doorCol}=look
  let stoneBase=0,gambrel=false,hasChimney=false,chimneyKind='pipe',chimneyAlways=false,roofLadder=false,sideLeanto=false,belfry=false,falseFront=false,waterwheel=false,cupola=false,bayWindow=false,litWin=true
 
  switch(b.type){
-  case 'cabin':
-   wallStyle=['log','squared','batten'][v]
-   roofStyle=['shingle','bark','sod'][v]
-   tints=v===2?BATTEN_TINTS[2]:LOG_TINTS[v%3]
-   hasChimney=true;chimneyKind=v===0?'stone':'pipe';roofLadder=v===1;sideLeanto=v===1
-   break
-  case 'house':
-   wallStyle=['clapboard','batten','squared'][v]
-   roofStyle=['shingle','tin','shingle'][v]
-   tints=v===1?BATTEN_TINTS[(seed+1)%4]:LOG_TINTS[0]
-   stoneBase=v===2?.65:0
-   hasChimney=true;chimneyKind=v===1?'brick':'stone';roofLadder=v===2
-   break
-  case 'store':
-   wallStyle=['clapboard','batten','clapboard'][v]
-   roofStyle=['shingle','shingle','tin'][v]
-   tints=BATTEN_TINTS[seed%4]
-   falseFront=v===0;hasChimney=true;chimneyKind='pipe'
-   break
-  case 'chapel':
-   wallStyle=['batten','log','clapboard'][v]
-   roofStyle=['shingle','shingle','tin'][v]
-   wallCol=b.paint||(v===1?0x9e7d55:0xefe8d8);tints=v===1?LOG_TINTS[0]:[0xefe8d8,0xe6decb,0xf4eee0,0xdfd7c4]
-   trim=0x4a382a;stoneBase=v===2?.75:0;belfry=true
-   break
-  case 'school':
-   wallStyle=['clapboard','log','batten'][v]
-   roofStyle=['shingle','tin','shingle'][v]
-   wallCol=b.paint||(v===0?0x8f3e30:0xe8dec9);tints=v===1?LOG_TINTS[0]:BATTEN_TINTS[0]
-   trim=0xefe6d2;belfry=v!==1;hasChimney=true;chimneyKind='pipe'
-   break
-  case 'smithy':
-   wallStyle=['log','batten','squared'][v]
-   roofStyle=['shingle','tin','shingle'][v]
-   tints=v===1?BATTEN_TINTS[2]:LOG_TINTS[2];stoneBase=v===0?.95:0
-   hasChimney=true;chimneyKind=v===2?'brick':'stone';chimneyAlways=true;sideLeanto=v===1
-   break
-  case 'barn':
-   wallStyle=['batten','batten','squared'][v]
-   roofStyle=['shingle','shingle','tin'][v]
-   tints=v===0?BATTEN_TINTS[0]:v===1?BATTEN_TINTS[1]:LOG_TINTS[1]
-   trim=v===0?0xefe4cc:0x685c4e;gambrel=v===0;cupola=v>0;litWin=false;stoneBase=v===1?.7:0
-   break
-  case 'stable':
-   wallStyle=['batten','log','clapboard'][v]
-   roofStyle=['shingle','shingle','tin'][v]
-   tints=v===0?BATTEN_TINTS[0]:LOG_TINTS[1];litWin=false;cupola=v===2
-   break
-  case 'boathouse':
-   wallStyle=['batten','clapboard','log'][v]
-   roofStyle=['shingle','tin','shingle'][v]
-   tints=v===2?LOG_TINTS[1]:BATTEN_TINTS[1];litWin=true
-   break
-  case 'netshed':
-   wallStyle=['batten','batten','log'][v]
-   roofStyle=['shingle','tin','bark'][v]
-   tints=v===2?LOG_TINTS[1]:BATTEN_TINTS[1];litWin=false
-   break
-  case 'smokehouse':
-   wallStyle=['log','batten','batten'][v]
-   roofStyle=['shingle','shingle','bark'][v]
-   tints=v===0?LOG_TINTS[2]:BATTEN_TINTS[2];stoneBase=v===1?.85:0
-   hasChimney=true;chimneyKind='pipe';chimneyAlways=true;litWin=false;cupola=v<2
-   break
-  case 'icehouse':
-   wallStyle=['batten','squared','batten'][v]
-   roofStyle=['shingle','shingle','tin'][v]
-   tints=BATTEN_TINTS[1];cupola=v===0;litWin=false;stoneBase=v===2?.6:0
-   break
-  case 'mill':
-   wallStyle=['batten','batten','clapboard'][v]
-   roofStyle=['shingle','tin','shingle'][v]
-   tints=BATTEN_TINTS[1];stoneBase=v!==1?1.0:0;waterwheel=v===0;hasChimney=v===1;chimneyKind='brick';chimneyAlways=v===1
-   break
-  case 'inn':
-   wallStyle=['clapboard','squared','batten'][v]
-   roofStyle=['shingle','shingle','tin'][v]
-   tints=v===1?LOG_TINTS[0]:BATTEN_TINTS[3]
-   hasChimney=true;chimneyKind=v===1?'stone':'brick';roofLadder=v===0
-   break
-  case 'bunkhouse':
-   wallStyle=['log','batten','squared'][v]
-   roofStyle=['shingle','tin','bark'][v]
-   tints=v===1?BATTEN_TINTS[2]:LOG_TINTS[0]
-   hasChimney=true;chimneyKind='pipe';roofLadder=v===2
-   break
-  case 'cookhouse':
-   wallStyle=['log','batten','clapboard'][v]
-   roofStyle=['shingle','tin','shingle'][v]
-   tints=v===0?LOG_TINTS[0]:BATTEN_TINTS[1]
-   hasChimney=true;chimneyKind=v===0?'brick':'pipe';chimneyAlways=true;cupola=v===1
-   break
-  case 'sugarshack':
-   wallStyle=['batten','log','batten'][v]
-   roofStyle=['shingle','bark','tin'][v]
-   tints=v===1?LOG_TINTS[2]:BATTEN_TINTS[1]
-   hasChimney=true;chimneyKind='pipe';chimneyAlways=true;cupola=true;sideLeanto=v>0
-   break
-  case 'henhouse':
-   wallStyle=['batten','batten','log'][v]
-   roofStyle=['shingle','shingle','bark'][v]
-   tints=v===1?BATTEN_TINTS[0]:v===2?LOG_TINTS[1]:BATTEN_TINTS[1];litWin=false
-   break
-  case 'privy':
-   wallStyle=['batten','clapboard','log'][v]
-   roofStyle=['shingle','shingle','bark'][v]
-   tints=v===2?LOG_TINTS[1]:BATTEN_TINTS[1];litWin=false
-   break
-  case 'hut':
-   wallStyle=['log','batten','batten'][v]
-   roofStyle=['bark','sod','tin'][v]
-   tints=v===0?LOG_TINTS[2]:BATTEN_TINTS[1]
-   hasChimney=true;chimneyKind='pipe'
-   break
-  case 'depot':
-   wallStyle=['batten','batten','clapboard'][v]
-   roofStyle=['shingle','tin','shingle'][v]
-   tints=BATTEN_TINTS[(seed+2)%4];litWin=true
-   break
-  case 'station':
-   wallStyle=['clapboard','batten','squared'][v]
-   roofStyle=['shingle','shingle','tin'][v]
-   wallCol=b.paint||(v===1?0x8a3d2f:0xd9c7a4);tints=v===1?BATTEN_TINTS[0]:LOG_TINTS[0]
-   trim=0x4a3524;bayWindow=v===0;hasChimney=true;chimneyKind=v===0?'brick':'pipe'
-   break
+  case 'cabin':hasChimney=true;chimneyKind=v===0?'stone':'pipe';roofLadder=v===1;sideLeanto=v===1;break
+  case 'house':stoneBase=v===2?.65:0;hasChimney=true;chimneyKind=v===1?'brick':'stone';roofLadder=v===2;break
+  case 'store':falseFront=v===0;hasChimney=true;chimneyKind='pipe';break
+  case 'chapel':stoneBase=v===2?.75:0;belfry=true;break
+  case 'school':belfry=v!==1;hasChimney=true;chimneyKind='pipe';break
+  case 'smithy':stoneBase=v===0?.95:0;hasChimney=true;chimneyKind=v===2?'brick':'stone';chimneyAlways=true;sideLeanto=v===1;break
+  case 'barn':gambrel=v===0;cupola=v>0;litWin=false;stoneBase=v===1?.7:0;break
+  case 'stable':litWin=false;cupola=v===2;break
+  case 'boathouse':litWin=true;break
+  case 'netshed':litWin=false;break
+  case 'smokehouse':stoneBase=v===1?.85:0;hasChimney=true;chimneyKind='pipe';chimneyAlways=true;litWin=false;cupola=v<2;break
+  case 'icehouse':cupola=v===0;litWin=false;stoneBase=v===2?.6:0;break
+  case 'mill':stoneBase=v!==1?1.0:0;waterwheel=v===0;hasChimney=v===1;chimneyKind='brick';chimneyAlways=v===1;break
+  case 'inn':hasChimney=true;chimneyKind=v===1?'stone':'brick';roofLadder=v===0;break
+  case 'bunkhouse':hasChimney=true;chimneyKind='pipe';roofLadder=v===2;break
+  case 'cookhouse':hasChimney=true;chimneyKind=v===0?'brick':'pipe';chimneyAlways=true;cupola=v===1;break
+  case 'sugarshack':hasChimney=true;chimneyKind='pipe';chimneyAlways=true;cupola=true;sideLeanto=v>0;break
+  case 'henhouse':case 'privy':litWin=false;break
+  case 'hut':hasChimney=true;chimneyKind='pipe';break
+  case 'depot':litWin=true;break
+  case 'station':bayWindow=v===0;hasChimney=true;chimneyKind=v===0?'brick':'pipe';break
  }
- if(b.paint){
-  wallCol=liftWall(b.paint)
-  if(wallStyle==='batten'||wallStyle==='clapboard')tints=varyTints(b.paint)
- }else{
-  wallCol=liftWall(wallCol)
-  if(wallStyle==='clapboard')tints=varyTints(wallCol)
-  else tints=tints.map(liftWall)
- }
- if(!sp.shore&&!['privy','henhouse'].includes(b.type))stoneBase=max(stoneBase,.36)
+ if(!sp.shore&&!['privy','henhouse'].includes(b.type))stoneBase=max(stoneBase,wallStyle==='plaster'?.52:.36)
 
  // 1. Foundation
  foundation(m,w,d,sp.shore?'crib':(b.type==='privy'||b.type==='henhouse'?'piers':'stone'),seed)
@@ -1049,7 +1144,7 @@ export function* drawBuilding(kit,b,y=0){
  const winW=b.type==='store'?.16*w:b.type==='chapel'?.72:.86
  const winH=b.type==='store'?1.42:b.type==='chapel'?1.45:1.12
  const winY=b.type==='store'?.78:.92
- const shutter=(wallStyle==='clapboard'&&['house','inn','cabin','school'].includes(b.type))?doorCol:null
+ const shutter=((wallStyle==='clapboard'||wallStyle==='plaster')&&['house','inn','cabin','school'].includes(b.type))?doorCol:null
  if(hasWin){
   if(w>=5.2){
    const wx=max(sp.door/2+winW/2+.42,X*.56)
@@ -1093,27 +1188,27 @@ export function* drawBuilding(kit,b,y=0){
  const frontGable=!gambrel&&(d>w||falseFront||['chapel','school','boathouse','netshed','privy'].includes(b.type))
  const rm=frontGable?m.at(0,0,0,PI/2):m,rw=frontGable?d:w,rd=frontGable?w:d
  buildGables(rm,rw,rd,h,ridge,wallStyle,{...wOpts,gambrel})
- buildRoof(rm,rw,rd,h,ridge,roofStyle,{seed,trim,gambrel,ladder:roofLadder})
+ buildRoof(rm,rw,rd,h,ridge,roofStyle,{seed,trim,gambrel,ladder:roofLadder,roof})
 
  // 6. Signature type features
  if(falseFront){
   // Western/northern Ontario false-front facade rising above the roof
   const fh=ridge*.82
-  m.box('oak',wallCol,0,h,Z+.05,w+.12,fh,.22,.9)
+  m.box(wallStyle==='plaster'?'lime':'oak',wallCol,0,h,Z+.05,w+.12,fh,.22,.9)
   m.box('oak',trim,0,h+fh,Z+.12,w+.32,.18,.32,.95)
   m.box('oak',trim,0,h+fh-.22,Z+.14,w+.18,.08,.24,.88)
  }
  if(belfry){
   // Roof belfry / mission steeple with brass bell
   const bx=0,bz=Z*.42,by=h+ridge*.55,bw=b.type==='chapel'?1.55:1.2,bh=b.type==='chapel'?2.3:1.45
-  m.box('oak',wallCol,bx,by-1.1,bz,bw,1.15,bw,.86)
+  m.box(wallStyle==='plaster'?'lime':'oak',wallCol,bx,by-1.1,bz,bw,1.15,bw,.86)
   for(const fx of sides)for(const fz of sides)m.box('oak',trim,bx+fx*(bw/2-.1),by,bz+fz*(bw/2-.1),.13,bh,.13,.9)
   m.put('bell',bx,by+bh*.48,bz,0,b.type==='chapel'?1.2:.9)
   const spH=b.type==='chapel'?2.6:1.3,pk=[bx,by+bh+spH,bz],e=bw/2+.22
-  m.face('slate',TIN_TONES[0],[bx-e,by+bh,bz+e],[bx+e,by+bh,bz+e],pk)
-  m.face('slate',TIN_TONES[0],[bx+e,by+bh,bz-e],[bx-e,by+bh,bz-e],pk)
-  m.face('slate',TIN_TONES[0],[bx+e,by+bh,bz+e],[bx+e,by+bh,bz-e],pk)
-  m.face('slate',TIN_TONES[0],[bx-e,by+bh,bz-e],[bx-e,by+bh,bz+e],pk)
+  m.face(roof.mat,roof.col,[bx-e,by+bh,bz+e],[bx+e,by+bh,bz+e],pk)
+  m.face(roof.mat,roof.col,[bx+e,by+bh,bz-e],[bx-e,by+bh,bz-e],pk)
+  m.face(roof.mat,roof.col,[bx+e,by+bh,bz+e],[bx+e,by+bh,bz-e],pk)
+  m.face(roof.mat,roof.col,[bx-e,by+bh,bz-e],[bx-e,by+bh,bz+e],pk)
   if(b.type==='chapel'){
    m.box('plain',brass,bx,by+bh+spH,bz,.06,.75,.06,.95)
    m.box('plain',brass,bx,by+bh+spH+.48,bz,.42,.06,.06,.95)
@@ -1125,8 +1220,8 @@ export function* drawBuilding(kit,b,y=0){
   m.box('oak',trim,0,cy,0,cw,ch,cd,.84)
   for(const f of sides){
    const a=[-cw/2-.18,cy+ch,f*(cd/2+.2)],c=[cw/2+.18,cy+ch,f*(cd/2+.2)],e=[-cw/2-.18,cy+ch+.48,0],g=[cw/2+.18,cy+ch+.48,0]
-   if(f>0)m.face('boardwood',SHINGLE_TONES[0],a,c,g,e,.9)
-   else m.face('boardwood',SHINGLE_TONES[0],c,a,e,g,.9)
+   if(f>0)m.face(roof.mat,roof.col,a,c,g,e,.9)
+   else m.face(roof.mat,roof.col,c,a,e,g,.9)
   }
  }
  if(waterwheel){
@@ -1170,7 +1265,7 @@ export function* drawBuilding(kit,b,y=0){
  yield
  // 8. Porch, side lean-to, painted signboard
  if(sp.porch>0){
-  addPorch(kit,m,b,sp,{trim,roofStyle,rail:!['depot','station','store'].includes(b.type),seed})
+  addPorch(kit,m,b,sp,{trim,roofStyle,roof,rail:!['depot','station','store'].includes(b.type),seed})
  }
  if(sideLeanto)addSideLeanto(m,sp,{side:seed%2?1:-1,seed,trim})
 
@@ -1185,10 +1280,10 @@ export function* drawBuilding(kit,b,y=0){
   m.put('woodpile',-X-.8,0,0,PI/2,1.1)
  }
 
- // Painted wooden signboard if building has a name
+ // Painted wooden signboard if building has a name (mounted clear of porch roof eave)
  if(b.name){
-  const sy=falseFront?h+ridge*.45:(sp.porch?min(sp.h-.05,2.62):min(h-.44,2.52))
-  const sz=Z+(sp.porch?sp.porch+.02:.22)
+  const sy=falseFront?h+ridge*.45:(sp.porch?min(sp.h-.18,2.45)+.06:min(h-.44,2.52))
+  const sz=Z+(sp.porch?sp.porch+.36:.22)
   const pt=m.point(0,sy,sz)
   const sw=min(w*.78,max(1.8,b.name.length*.13+.5))
   sign(kit,b.name,{x:pt[0],y:pt[1],z:pt[2],a:b.a||0,w:sw,h:.48,double:false})

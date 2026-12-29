@@ -45,7 +45,7 @@ function drawIceChute(kit,pr){
  m.round('plain',0xd6b57c,-W/2-1.05,-.3,-2.2,1.45,1.15,.32,10)
  m.round('plain',0xcba96f,-W/2-1.25,-.3,0,1.15,.9,.28,9)
  // Warm hanging lantern on the lower trestle bent
- m.lamp(W/2+.22,h1+1.55,z1-1.2,.95)
+ m.lamp(W/2+.22,h1+1.55,z1-1.2,.95,{glow:.85})
  lights.push({x:x+cos(a)*(W/2+.22)+sin(a)*(z1-1.2),y:y+h1+1.4,z:z-sin(a)*(W/2+.22)+cos(a)*(z1-1.2),power:12,colour:0xffaa55})
 }
 
@@ -76,7 +76,7 @@ function drawParasolStand(kit,pr){
   m.face('canvas',col,p1,p0,v0,v1,.74)
  }
  m.put('basket',-.75,.52,.02,.3,.85)
- m.lamp(px,rimY-.22,pz+.35,.8)
+ m.lamp(px,rimY-.22,pz+.35,.8,{glow:.85})
  lights.push({x:x+cos(a)*px+sin(a)*pz,y:y+rimY-.25,z:z-sin(a)*px+cos(a)*pz,power:10,colour:0xffb866})
 }
 
@@ -88,7 +88,7 @@ function drawParasolArch(kit,pr){
  for(const f of sides){
   m.box('plain',lime,f*W/2,-.35,0,.18,H+.35,.18,.9)
   m.round('brass',brass,f*W/2,H+.02,0,.1,.22,.02,8)
-  m.lamp(f*(W/2-.22),H-.32,0,.85)
+  m.lamp(f*(W/2-.22),H-.32,0,.85,{glow:.85})
  }
  // Striped canvas awning lintel across the pier entrance
  const segs=6,sw=W/segs
@@ -96,7 +96,7 @@ function drawParasolArch(kit,pr){
   const sx=-W/2+(i+.5)*sw,col=i%2?lime:0x2f5f8f
   m.box('canvas',col,sx,H-.2,0,sw-.01,.34,.55,.92)
  }
- lanternLine(m,[-W/2,H-.2,0],[W/2,H-.2,0],5,{sag:.42,size:.5,colours:[0xffc978,0xff9e68,0xffe09c]})
+ lanternLine(m,[-W/2,H-.2,0],[W/2,H-.2,0],5,{sag:.42,size:.5,glow:.45,colours:[0xffc978,0xff9e68,0xffe09c]})
  lights.push({x,y:y+H-.4,z,power:12,colour:0xffb764})
 }
 
@@ -133,7 +133,7 @@ function drawCreameryBelfry(kit,pr){
  m.round('brass',0xb5863d,0,H-1.08,0,.38,.56,.16,12)
  m.round('plain',iron,0,H-1.18,0,.08,.12,.06,8)
  m.cord([[.18,H-.7,0],[.22,1.15,0]],.02,0xcab998)
- m.lamp(0,3.0,W/2+.16,.85)
+ m.lamp(0,3.0,W/2+.16,.85,{glow:.85})
  lights.push({x:x+sin(a)*(W/2+.16),y:y+3.0,z:z+cos(a)*(W/2+.16),power:12,colour:0xffb964})
 }
 

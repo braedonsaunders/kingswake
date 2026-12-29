@@ -42,9 +42,9 @@ export function drawProp(kit,pr,boats){
    const ang=atan2(x1-pr.x,z1-pr.z),end=b.at(x1,jy,z1,ang)
    end.put('coil',-w*.32,.02,-.5,.4,1)
    end.box('oak',0x5a4633,w*.42,0,-.4,.12,2.15,.12,.85)
-   end.lamp(w*.42,2.05,-.2,.58,{glow:1.5})
+   end.lamp(w*.42,2.05,-.2,.58,{glow:.9})
    const lp=end.point(w*.42,1.8,-.2)
-   kit.lights.push({x:lp[0],y:lp[1],z:lp[2],colour:0xffb066,power:7,on:g=>(g.day??1)<.75})
+   kit.lights.push({x:lp[0],y:lp[1],z:lp[2],colour:0xffb066,power:8.5,on:g=>(g.day??1)<.75})
    // Moor a bobbing skiff alongside the outer jetty if over water
    const sidePt=end.point(w/2+1.05,0,-1.4)
    if(ground(sidePt[0],sidePt[2])+site.y<-.25){
@@ -244,9 +244,9 @@ export function drawProp(kit,pr,boats){
   case 'lantern':{
    log(m,[0,-.18,0],[0,2.65,0],.07,{tint:grey[1],sides:7})
    m.beam('plain',iron,[0,2.52,0],[0,2.52,.45],.035)
-   m.lamp(0,2.45,.42,.72,{glow:1.9})
+   m.lamp(0,2.45,.42,.72,{glow:.95})
    const lp=m.point(0,2.2,.42)
-   kit.lights.push({x:lp[0],y:lp[1],z:lp[2],colour:0xffb066,power:9,on:g=>(g.day??1)<.75})
+   kit.lights.push({x:lp[0],y:lp[1],z:lp[2],colour:0xffb066,power:10,on:g=>(g.day??1)<.75})
    break
   }
   case 'grindstone':{

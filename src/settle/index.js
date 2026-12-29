@@ -19,7 +19,7 @@ farEast(registerProp)
 export function distantSettle(b,s){
  const place=s.settle
  for(const bldg of place.buildings||[]){
-  distantBuilding(b,bldg,bldg._y??bldg.y??0)
+  distantBuilding(b,bldg,bldg._y??bldg.y??0,place)
  }
 }
 
