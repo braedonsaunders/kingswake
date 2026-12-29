@@ -39,7 +39,7 @@ export function* settle(kit){
   const custom=pr.custom&&customProps.get(pr.custom)
   if(custom)custom(kit,pr,boats)
   else drawProp(kit,pr,boats)
-  if(++n%6===0)yield
+  if(++n%3===0)yield
  }
- return makeSettleLife(kit,boats)
+ return yield* makeSettleLife(kit,boats)
 }

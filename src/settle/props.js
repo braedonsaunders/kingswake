@@ -111,8 +111,8 @@ export function drawProp(kit,pr,boats){
    }
    log(m,[-W/2-.25,H,0],[W/2+.25,H,0],.05,{tint:grey[0],sides:6})
    if(pr.type==='nets'){
-    m.face('hemp',0x9a8b72,[-W*.45,.32,.18],[W*.45,.38,.16],[W*.45,H,0],[-W*.45,H,0],.9)
-    m.face('hemp',0x8d7f67,[W*.45,.38,-.16],[-W*.45,.32,-.18],[-W*.45,H,0],[W*.45,H,0],.82)
+    m.face('lime',0x9a8b72,[-W*.45,.32,.18],[W*.45,.38,.16],[W*.45,H,0],[-W*.45,H,0],.9)
+    m.face('lime',0x8d7f67,[W*.45,.38,-.16],[-W*.45,.32,-.18],[-W*.45,H,0],[W*.45,H,0],.82)
     m.put('netheap',-W*.45,0,.5,.4,.9)
    }else{
     for(let i=-3;i<=3;i++){
@@ -199,7 +199,7 @@ export function drawProp(kit,pr,boats){
    m.box('oak',0x6c5138,0,0,0,2.1,.52,.78,.82)
    m.box('oak',0x58402b,0,.44,.34,2.1,.12,.1,.86)
    m.box('oak',0x58402b,0,.44,-.34,2.1,.12,.1,.86)
-   m.box('spring',0x2c5652,0,.46,0,1.9,.04,.58,.9)
+   m.box('pane',0x2c5652,0,.46,0,1.9,.04,.58,.9)
    break
   }
   case 'hitch':{
@@ -294,7 +294,7 @@ export function drawProp(kit,pr,boats){
    // Tapered cedar flagpole + wind-animated waving flag ('flag')!
    const H=6.2
    log(m,[0,-.2,0],[0,H,0],.08,{tint:0xded5c4,top:.035,sides:8})
-   m.round('brass',brass,0,H+.08,0,.07,.12,.07,8)
+   m.round('plain',brass,0,H+.08,0,.07,.12,.07,8)
    const col=pr.colour||[0x9e3228,0x2b4e73,0x355f44][abs(seed)%3]
    m.face('flag',col,[0,H-1.0,0],[1.55,H-1.0,0],[1.55,H-.1,0],[0,H-.1,0],1,[0,0,1,0,1,1,0,1])
    break
@@ -341,16 +341,16 @@ export function drawProp(kit,pr,boats){
    // Stone firebox, copper pot still, swan-neck condenser coil & mash barrel
    m.box('rock',0x8d8578,-.35,0,0,.9,.55,.9,.82)
    m.effect('ember',-.35,.22,.46,.2,.12)
-   m.round('brass',0xb86d3b,-.35,.55,0,.38,.62,.32,12)
-   m.round('brass',0xc47743,-.35,1.16,0,.22,.32,.09,10)
-   m.tube('brass',0xb86d3b,[[-.35,1.44,0],[.15,1.6,0],[.55,1.25,0],[.55,.85,0]],.04,6)
+   m.round('plain',0xb86d3b,-.35,.55,0,.38,.62,.32,12)
+   m.round('plain',0xc47743,-.35,1.16,0,.22,.32,.09,10)
+   m.tube('plain',0xb86d3b,[[-.35,1.44,0],[.15,1.6,0],[.55,1.25,0],[.55,.85,0]],.04,6)
    m.put('barrel',.62,0,0,.2,1)
    m.put('jug',.62,.05,.65,.4,1)
    break
   }
   case 'telescope':{
    for(const f of [-1,0,1]){const ang=f*2.1;m.beam('oak',0x6c4c30,[.45*sin(ang),0,.45*cos(ang)],[0,1.35,0],.035)}
-   m.beam('brass',brass,[0,1.32,-.42],[0,1.55,.68],.065)
+   m.beam('plain',brass,[0,1.32,-.42],[0,1.55,.68],.065)
    break
   }
   case 'easel':{

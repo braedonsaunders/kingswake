@@ -123,7 +123,7 @@ function windowAt(at,x,y,z,w,h,{trim=0x523b29,shutter=null,lit=true,open=false,l
  if(h>1.15)at.box('oak',trim,x,y+h*.75-.02,z+.04,w,.028,.035,.82)
  if(lancet){
   at.face('oak',trim,[x-w/2-.06,y+h,z+.06],[x+w/2+.06,y+h,z+.06],[x,y+h+.42,z+.06],undefined,.9)
-  at.face(lit?'stained':pane,lit?0xd99b4e:col,[x-w/2,y+h,z+.03],[x+w/2,y+h,z+.03],[x,y+h+.32,z+.03],undefined,1)
+  at.face(lit?'lit':pane,lit?0xd99b4e:col,[x-w/2,y+h,z+.03],[x+w/2,y+h,z+.03],[x,y+h+.32,z+.03],undefined,1)
  }
  if(shutter!=null){
   for(const f of sides){
@@ -146,7 +146,7 @@ function buildDoor(kit,m,b,sp,{trim=0x4f3826,doorCol=0x6b452c,Z,open}){
   const n=max(4,round(dw/.24))
   for(let i=0;i<n;i++)m.box('oak',doorCol,-dw/2+(i+.5)*dw/n,y0,Z+.03,dw/n-.012,dh-.03,.06,.78+.12*(i%2))
   for(const hy of [.32,dh-.36])m.box('plain',iron,-dw*.14,y0+hy,Z+.065,dw*.62,.055,.018,.7)
-  m.box('brass',brass,dw*.34,y0+dh*.46,Z+.08,.045,.12,.045,.95)
+  m.box('plain',brass,dw*.34,y0+dh*.46,Z+.08,.045,.12,.045,.95)
   // Upper glass transom on stores/inns/stations/houses
   if(['store','inn','station','house','school'].includes(b.type)&&sp.h>2.7){
    m.panel('lit',0xebc688,0,y0+dh+.14,Z+.03,dw*.88,.26)
@@ -164,11 +164,12 @@ function buildDoor(kit,m,b,sp,{trim=0x4f3826,doorCol=0x6b452c,Z,open}){
     const lx=dir*(i+.5)*lw/segs
     p.box('oak',doorCol,lx,0,0,lw/segs-.012,dh-.04,.055,.82+.1*(i%2))
    }
-   for(const hy of [.28,dh-.34])p.box('plain',iron,dir*lw*.32,hy,.035,lw*.56,.05,.015,.7)
-   p.box('plain',iron,dir*lw*.32,dh*.5,-.035,lw*.56,.045,.015,.7)
-   p.box('brass',brass,dir*(lw-.14),dh*.46,.045,.04,.1,.06,.95)
+   // Keep each swinging door to 1 material (oak) so open buildings stay at 1 draw/leaf.
+   for(const hy of [.28,dh-.34])p.box('oak',iron,dir*lw*.32,hy,.035,lw*.56,.05,.015,.45)
+   p.box('oak',iron,dir*lw*.32,dh*.5,-.035,lw*.56,.045,.015,.45)
+   p.box('oak',brass,dir*(lw-.14),dh*.46,.045,.04,.1,.06,.95)
    if(['store','inn','station','house','chapel'].includes(b.type)){
-    p.panel('clearPane',0x8ea6ad,dir*lw*.5,dh*.54,.03,lw*.56,dh*.3)
+    p.box('oak',0x5c727a,dir*lw*.5,dh*.39,0,lw*.54,dh*.28,.062,.85)
    }
   },pt[0],pt[1],pt[2],b.a||0)
   pivot.userData.moves=true
@@ -298,7 +299,7 @@ function buildGables(m,w,d,h,ridge,style,opts){
 // Roof builder: shingle (boardwood -> snow!), bark, tin (slate -> snow!), sod (moss), or gambrel.
 function buildRoof(m,w,d,h,ridge,roofStyle,{seed=1,trim=0x4f3826,over=.42,eave=.46,gambrel=false,ladder=false}={}){
  const X=w/2,Z=d/2,slope=ridge/max(.1,Z),E=Z+eave,ey=h-eave*slope+.08
- const mat=roofStyle==='tin'?'slate':roofStyle==='sod'?'moss':'boardwood'
+ const mat=roofStyle==='tin'?'slate':roofStyle==='sod'?'rock':'boardwood'
  const tones=roofStyle==='tin'?TIN_TONES:roofStyle==='bark'?BARK_TONES:roofStyle==='sod'?[0x606b48,0x556040]:SHINGLE_TONES
 
  const drawSlope=(f,z0,y0,z1,y1)=>{
@@ -341,8 +342,8 @@ function buildRoof(m,w,d,h,ridge,roofStyle,{seed=1,trim=0x4f3826,over=.42,eave=.
    }
   }else{
    // Mossy sod roof with heavy timber eaves retaining curb
-   if(f>0)m.face('moss',tones[0],a,e,q,p,.88)
-   else m.face('moss',tones[0],e,a,p,q,.88)
+   if(f>0)m.face('rock',tones[0],a,e,q,p,.88)
+   else m.face('rock',tones[0],e,a,p,q,.88)
    log(m,[-X-over,y0+.09,f*(z0-.06)],[X+over,y0+.09,f*(z0-.06)],.09,{tint:LOG_TINTS[0][2],sides:6})
   }
   // Bargeboards at gable ends + exposed rafter tails
@@ -528,8 +529,8 @@ function furnishInterior(kit,m,b,sp,seed){
    m.put('candlestick',-.55,fy+1.2,-Z+.75,0,1);m.put('candlestick',.55,fy+1.2,-Z+.75,0,1)
    m.put('tomes',0,fy+1.2,-Z+.75,0,1)
    // Cross behind altar
-   m.box('brass',brass,0,fy+1.65,-Z+.12,.09,1.1,.06,.95)
-   m.box('brass',brass,0,fy+2.35,-Z+.12,.64,.09,.06,.95)
+   m.box('plain',brass,0,fy+1.65,-Z+.12,.09,1.1,.06,.95)
+   m.box('plain',brass,0,fy+2.35,-Z+.12,.64,.09,.06,.95)
    const rows=max(3,floor((d-3.2)/1.15))
    for(let r=0;r<rows;r++){
     const pz=-Z+2.3+r*1.12
@@ -810,7 +811,7 @@ function drawBandstand(kit,m,b,sp,v,seed){
  m.face(rMat,rCol,[eX,h-.05,-eZ],[-eX,h-.05,-eZ],pk,undefined,.88)
  m.face(rMat,rCol,[eX,h-.05,eZ],[eX,h-.05,-eZ],pk,undefined,.9)
  m.face(rMat,rCol,[-eX,h-.05,-eZ],[-eX,h-.05,eZ],pk,undefined,.9)
- m.round('brass',brass,0,h+ridge,0,.04,.65,.02,8)
+ m.round('plain',brass,0,h+ridge,0,.04,.65,.02,8)
  m.lamp(0,h-.15,0,.7,{glow:1.8})
  const lp=m.point(0,h-.4,0)
  kit.lights.push({x:lp[0],y:lp[1],z:lp[2],colour:0xffb86b,power:8,on:g=>(g.day??1)<.75})
@@ -824,7 +825,7 @@ function drawCellar(kit,m,b,sp,v,seed){
  for(const [x,z,W,D] of [[0,-Z,w,.35],[X,0,.35,d],[-X,0,.35,d]])m.box('rock',STONE_TONES[seed%4],x,0,z,W,h,D,.8)
  // Earth berm cheeks flanking the cellar sides
  for(const f of sides){
-  m.face('moss',0x5b6643,[f*(X+1.4),-.3,-Z-.5],[f*(X+1.4),-.3,Z+.2],[f*X,h+.1,Z+.1],[f*X,h+.1,-Z-.2],.82)
+  m.face('rock',0x5b6643,[f*(X+1.4),-.3,-Z-.5],[f*(X+1.4),-.3,Z+.2],[f*X,h+.1,Z+.1],[f*X,h+.1,-Z-.2],.82)
  }
  buildWall(m,w,h,Z,v===1?'squared':'stone',{
   holes:[{at:0,w:sp.door,y0:.04,y1:min(1.75,h-.1),kind:'door'}],
@@ -1066,8 +1067,8 @@ export function* drawBuilding(kit,b,y=0){
   m.face('slate',TIN_TONES[0],[bx+e,by+bh,bz+e],[bx+e,by+bh,bz-e],pk)
   m.face('slate',TIN_TONES[0],[bx-e,by+bh,bz-e],[bx-e,by+bh,bz+e],pk)
   if(b.type==='chapel'){
-   m.box('brass',brass,bx,by+bh+spH,bz,.06,.75,.06,.95)
-   m.box('brass',brass,bx,by+bh+spH+.48,bz,.42,.06,.06,.95)
+   m.box('plain',brass,bx,by+bh+spH,bz,.06,.75,.06,.95)
+   m.box('plain',brass,bx,by+bh+spH+.48,bz,.42,.06,.06,.95)
   }
  }
  if(cupola){
@@ -1118,6 +1119,7 @@ export function* drawBuilding(kit,b,y=0){
   addChimney(kit,m,b,sp,{x:(seed%2?1:-1)*X*.62,z:-Z*.35,kind:chimneyKind,always:chimneyAlways})
  }
 
+ yield
  // 8. Porch, side lean-to, painted signboard
  if(sp.porch>0){
   addPorch(kit,m,b,sp,{trim,roofStyle,rail:!['depot','station','store'].includes(b.type),seed})
@@ -1141,9 +1143,10 @@ export function* drawBuilding(kit,b,y=0){
   const sz=Z+(sp.porch?sp.porch+.02:.18)
   const pt=m.point(0,sy,sz)
   const sw=min(w*.78,max(1.8,b.name.length*.13+.5))
-  sign(kit,b.name,{x:pt[0],y:pt[1],z:pt[2],a:b.a||0,w:sw,h:.48})
+  sign(kit,b.name,{x:pt[0],y:pt[1],z:pt[2],a:b.a||0,w:sw,h:.48,double:false})
  }
 
+ yield
  // 9. Interior if open:true
  if(open)furnishInterior(kit,m,b,sp,seed)
  yield

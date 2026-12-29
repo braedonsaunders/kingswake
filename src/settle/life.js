@@ -33,7 +33,7 @@ function homeDoorOf(place,person){
  return {x:door.x,z:door.z,open:!!sp.open,id:b.id}
 }
 
-export function makeSettleLife(kit,boats=[]){
+export function* makeSettleLife(kit,boats=[]){
  const {site:s,ground,lights,root,doors=[],chimneys=[]}=kit
  const dim=dimmed(lights)
  const place=s.settle
@@ -43,8 +43,21 @@ export function makeSettleLife(kit,boats=[]){
   const mid=personAt(s,p,1200)
   return {id:p.id,name:p.name,x:mid.x,z:mid.z,y:mid.y||0,a:mid.a||0,as:'rover',turns:true,person:p,far:95,walk:true,saved:true,tool:null}
  })
- const folk=makeFolk(kit,roster)
+ // Build villagers incrementally (one per yield) to keep approach frames smooth.
+ const folkUnits=[],allFolk=[]
+ for(const entry of roster){
+  const u=makeFolk(kit,[entry])
+  folkUnits.push(u)
+  allFolk.push(...u.all)
+  yield
+ }
+ const folk={
+  all:allFolk,
+  update(env){for(const u of folkUnits)u.update(env)},
+  dispose(){for(const u of folkUnits)u.dispose()}
+ }
  for(const [i,q] of folk.all.entries()){
+  q.voice=(q.voice>=3?3:0)+i%3
   q.tools=new Map()
   q.toolNow=null
   q.lag=0
@@ -72,17 +85,25 @@ export function makeSettleLife(kit,boats=[]){
   if(m)m.visible=true
  }
 
- // Per-chimney smoke plumes toggled on only when someone is home/working.
- const plumes=chimneys.map(ch=>{
-  const mesh=burning([['smoke',ch.x,ch.y,ch.z,ch.r||.38,0]])
-  mesh.visible=false
-  root.add(mesh)
-  return {...ch,mesh}
- })
+ // Batch settlement chimney smoke plumes into one draw call, toggled by occupancy.
+ const plumeMesh=chimneys.length?burning(chimneys.map(ch=>['smoke',ch.x,ch.y,ch.z,ch.r||.38,0])):null
+ if(plumeMesh){plumeMesh.visible=false;root.add(plumeMesh)}
+ yield
 
  const allBeasts=s.beasts||[]
  const livestock=allBeasts.filter(b=>LIVE_BEASTS.has(b.kind))
- const flocks=herd(kit,livestock)
+ const flockUnits=[],allFlocks=[]
+ for(const bs of livestock){
+  const u=herd(kit,[bs])
+  flockUnits.push(u)
+  allFlocks.push(...u.all)
+  yield
+ }
+ const flocks={
+  all:allFlocks,
+  update(env){for(const u of flockUnits)u.update(env)},
+  dispose(){for(const u of flockUnits)u.dispose()}
+ }
  const hens=allBeasts.filter(b=>b.kind==='hen').slice(0,10)
  const ducks=allBeasts.filter(b=>b.kind==='duck').slice(0,10)
  const henPen=hens.length?penBirds(root,'hen'):null
@@ -93,12 +114,15 @@ export function makeSettleLife(kit,boats=[]){
   root.add(q.group)
   return {o,q,pen,x:o.x,z:o.z,a:o.a||0,gx:o.x,gz:o.z,wait:2+i%5,seed}
  })
- const dogList=allBeasts.filter(b=>b.kind==='dog').map((o,i)=>{
+ if(birds.length)yield
+ const dogList=[]
+ for(const [i,o] of allBeasts.filter(b=>b.kind==='dog').entries()){
   const coat=[0x6b4728,0x3a2b20,0x9d7a4c,0x5a4a3a][(i+s.seed)%4]
   const q=makeDog({name:s.id+' dog '+i,coat,collar:[0x9a2f26,0x2f5a6a,0x4a6a3a][i%3],seed:(i*13+s.seed)%97/9.7,size:o.size||.88})
   root.add(q.group)
-  return {o,q,x:o.x,z:o.z,a:o.a||0,gx:o.x,gz:o.z,wait:3+i%4,barkAt:0}
- })
+  dogList.push({o,q,x:o.x,z:o.z,a:o.a||0,gx:o.x,gz:o.z,wait:3+i%4,barkAt:0})
+  yield
+ }
  const catList=allBeasts.filter(b=>b.kind==='cat').map(o=>{
   const m=has('cat')?single('cat'):null
   if(m){m.position.set(o.x,ground(o.x,o.z),o.z);m.rotation.y=o.a||0;root.add(m)}
@@ -118,7 +142,6 @@ export function makeSettleLife(kit,boats=[]){
    if(!q.group.visible)continue
    const dist=hypot(q.o.x-fx,q.o.z-fz)
    if(dist<bd){bd=dist;best=q}
-   // Seed flee position from wherever they stand right now.
    q.flee={x:q.o.x,z:q.o.z,hid:false}
   }
   if(best){
@@ -212,7 +235,6 @@ export function makeSettleLife(kit,boats=[]){
      const fdist=hypot(f.x-alarm.x,f.z-alarm.z)
      if(fdist<52||f.hid){
       if(age<.85){
-       // Look up / flinch toward the shot.
        q.o.when=()=>true
        q.o.x=f.x;q.o.z=f.z;q.o.y=ground(f.x,f.z)
        q.o.a=atan2(alarm.x-f.x,alarm.z-f.z);q.o.speed=0;q.o.turns=false
@@ -242,7 +264,6 @@ export function makeSettleLife(kit,boats=[]){
         q.group.position.set(q.o.x,q.o.y,q.o.z)
         continue
        }
-       // Indoors or no closed home: cower / hands up.
        q.o.when=()=>true
        q.o.x=f.x;q.o.z=f.z;q.o.y=at.elevated?(at.y??ground(f.x,f.z)):ground(f.x,f.z)
        q.o.a=atan2(alarm.x-f.x,alarm.z-f.z);q.o.speed=0;q.o.turns=false
@@ -250,7 +271,6 @@ export function makeSettleLife(kit,boats=[]){
        q.group.position.set(q.o.x,q.o.y,q.o.z)
        continue
       }
-      // Wary recovery: emerge and watch cautiously.
       f.hid=false
       q.o.when=()=>true
       q.o.x=f.x;q.o.z=f.z;q.o.y=at.elevated?(at.y??ground(f.x,f.z)):ground(f.x,f.z)
@@ -288,7 +308,6 @@ export function makeSettleLife(kit,boats=[]){
     }
 
     const ty=at.elevated?(at.y??ground(tx,tz)):ground(tx,tz)
-    // Smooth position when resuming from flee/panic; exact otherwise so stride matches movement.
     const jump=hypot(tx-q.o.x,tz-q.o.z)
     if(jump>.02&&jump<8&&!at.moving&&!panic){
      const k=1-exp(-dt*7)
@@ -298,13 +317,13 @@ export function makeSettleLife(kit,boats=[]){
     }
     q.o.a=ta;q.o.pose=pose;q.o.speed=speed;q.o.first=first;q.o.indoors=at.indoors
     q.o.turns=!moving&&!panic&&!q.chatWith
-    setTool(q,tool)
+    const pd=eye?hypot(q.o.x-eye.x,q.o.z-eye.z):99
+    setTool(q,pd<34?tool:null)
     q.free=tool||pose==='fiddle'||pose==='lute'?0:pose?1:2
     q.group.position.set(q.o.x,q.o.y,q.o.z)
 
     // Greet approaching player when calm (wave/hat-touch/nod + occasional voice bark).
     if(eye&&!wary&&!moving&&!panic&&!held&&!q.chatWith&&g.mode!=='dialog'){
-     const pd=hypot(q.o.x-eye.x,q.o.z-eye.z)
      if(pd<8&&pd>1.6&&t>q.greetAt){
       q.greetAt=t+42+(i*5)%17
       q.hail(2.4,eye,{manner:mannerOf({as:q.o.as}),off:pd})
@@ -316,27 +335,23 @@ export function makeSettleLife(kit,boats=[]){
      }
     }
 
-    // Track nearest active manual worker for rhythmic ambient tool sound.
-    if(eye&&WORK_SOUND[pose]&&!moving&&!panic){
-     const wd=hypot(q.o.x-eye.x,q.o.z-eye.z)
-     if(wd<bestWorkDist){bestWorkDist=wd;bestWorker={q,sound:WORK_SOUND[pose]}}
+    if(eye&&WORK_SOUND[pose]&&!moving&&!panic&&pd<bestWorkDist){
+     bestWorkDist=pd;bestWorker={q,sound:WORK_SOUND[pose]}
     }
    }
    folk.update(env)
 
-   // Occasional ambient work sound (axe chop, smith hammer, saw) from closest active worker.
    if(bestWorker&&t>nextWorkSound&&g.mode!=='dialog'){
     nextWorkSound=t+3.8+((s.seed+Math.floor(t))%24)*.1
     const wp=kit.toWorld(bestWorker.q.o.x,bestWorker.q.o.z)
     g.sound?.emit(bestWorker.sound,{at:{x:wp.x,y:s.y+bestWorker.q.o.y+1.1,z:wp.z},v:.65})
    }
 
-   // Chimney smoke only when someone is home/working (or cold season in an inhabited place).
-   const cold=g.w?seasonAt(g.w).cold>.4:false
-   for(const ch of plumes){
-    const workFire=ch.always&&hour>=6&&hour<=20
-    const homeFire=occupied.has(ch.buildingId)||(cold&&(place.people||[]).some(p=>p.home===ch.buildingId))
-    ch.mesh.visible=d<220&&(workFire||homeFire)
+   // Chimney smoke active when someone is home/working (or cold season in an inhabited place).
+   if(plumeMesh){
+    const cold=g.w?seasonAt(g.w).cold>.4:false
+    const anyLit=chimneys.some(ch=>(ch.always&&hour>=6&&hour<=20)||occupied.has(ch.buildingId)||(cold&&(place.people||[]).some(p=>p.home===ch.buildingId)))
+    plumeMesh.visible=d<220&&anyLit
    }
 
    // Swinging doors open smoothly as the player or a villager approaches.
@@ -423,7 +438,7 @@ export function makeSettleLife(kit,boats=[]){
    henPen?.dispose?.();duckPen?.dispose?.()
    for(const dg of dogList){dg.q.dispose();dg.q.group.removeFromParent()}
    for(const c of catList)c?.removeFromParent()
-   for(const ch of plumes)ch.mesh.removeFromParent()
+   plumeMesh?.removeFromParent()
   }
  }
 }
