@@ -34,6 +34,8 @@ const v=await voyage('townDays',({w,p,world,ashore})=>{
   const {x,y,z}=d.lots.find(p=>p.type==='well'),a=x>0?-.95:.95
   shot('engraved',580,x+2.82*Math.sin(a),y+1.59,z+2.82*Math.cos(a),x,y+.29,z)
  }
+ if(what==='watch')for(const {x,y,z,f} of d.watches)
+  shot(f<0?'log':'flags',580,x+f*3.4,y+2.1,z+3.2,x+f*.35,y+1.25,z)
  assert.ok(shots.length)
  p.first={s:5};w.time=shots[0].t;w.yearStart=yearStartFor(w.time,7,5)
  ashore(d.spawn.x,d.spawn.z,d.spawn.y,d.yaw)

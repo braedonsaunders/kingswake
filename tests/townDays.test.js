@@ -51,3 +51,14 @@ test('every engraved title has a full inscription to read up close',()=>{
   assert.ok(squareOf(id).lines[0].length)
  }
 })
+
+test('lookouts have a solid bench and a clear front in each town',()=>{
+ for(const d of towns){
+  assert.ok(d.watches.length,d.port.id)
+  for(const {x,z,f} of d.watches){
+   const p=d.world(x,z),q=d.world(x+f*.7,z)
+   assert.ok(d.blocked(p.x,p.z))
+   assert.ok(!d.blocked(q.x,q.z))
+  }
+ }
+})

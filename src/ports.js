@@ -15,7 +15,7 @@ import {attend,stallsOpen} from '../shared/attend.js'
 import {atmosphere,softShadows,gulls} from './portsAir.js'
 import {moor} from './portsFleet.js'
 import {lettering,charter,millSails} from './portsCivic.js'
-import {frontage,square} from './portsCourts.js'
+import {frontage,square,lookout} from './portsCourts.js'
 import {actor} from './portsCitizens.js'
 import {makeThrong} from './throng.js'
 import {makeBustle} from './bustle.js'
@@ -46,6 +46,7 @@ function draw(b,p,l,k,d){
   case 'front':front(m,p,l,k,d);break
   case 'elder':elder(m,k);break
   case 'great':great(m,p,l,k);break
+  case 'lookout':lookout(m,p,l,k);break
   case 'terrace':terrace(m,p,l,k);break
   default:prop(m,p,l,k)
  }
@@ -122,7 +123,7 @@ function settlement(scene,chart,port,quality){
  const inn=d.lots.find(p=>p.room)
  if(inn)site.lamps.push({type:'hearth',x:inn.x+inn.room.hearth.x,z:inn.z+inn.room.hearth.z,y:inn.y+.032})
  const inner=d.lots.filter(p=>p.great)
- const parts=[...d.decks,...d.lots.filter(p=>!p.great),...(d.front?.list||[]),...(d.finger?[d.finger]:[])]
+ const parts=[...d.decks,...d.watches,...d.lots.filter(p=>!p.great),...(d.front?.list||[]),...(d.finger?[d.finger]:[])]
  ward(site,parts,0,4800)
  const capital=port.kind==='capital',low=quality==='low'
  const street=parts.filter(p=>p.use!=='outskirts')

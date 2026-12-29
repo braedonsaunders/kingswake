@@ -313,3 +313,32 @@ export function frontage(b,p,l,stage){
   }
  }
 }
+
+// An observer on one side signals the boats, on the other records
+// arrivals. Each bench looks outwards and can be sat on.
+export function lookout(b,p,l,k){
+ if(k!==1)return
+ const m=b.at(1.47,0,.72),wood=l.trim
+ b.put('bench',0,0,-.22,0,1.15)
+ for(const s of sides){
+  b.box('stone',granite,s*1.58,0,1.92,.27,.78,.27)
+  b.box('stone',lime,s*1.58,.78,1.92,.33,.08,.33)
+ }
+ b.cord([[-1.58,.72,1.92],[0,.48,1.92],[1.58,.72,1.92]],.031,honey,7)
+ b.put('coil',-1.37,.01,.16,.54,.82)
+ if(p.f<0){
+  for(const f of sides)for(const e of sides)m.box('oak',oak,f*.27,0,e*.31,.08,.89,.08)
+  m.box('oak',honey,0,.88,0,.78,.08,.88)
+  m.put('inkwell',-.22,.96,-.2,0,.84);m.put('scrolls',.18,.96,.07,1.2,.78)
+  m.put('books',0,.01,-.1,1.4,.72)
+ }else{
+  m.round('stone',granite,0,0,0,.34,.25,.29,8)
+  flag(m,0,.22,0,4.2,1.93,l.dye)
+  m.put('coil',0,.26,0,.1,.66)
+ }
+ const scope=b.at(-1.5,0,1.1,-.24)
+ for(let i=0;i<3;i++)scope.at(0,0,0,i*2*PI/3).beam('oak',wood,[0,0,.36],[0,1.25,0],.056)
+ scope.round('brass',brass,0,1.22,0,.1,.13,.09,10)
+ for(const [a,z,r,c] of [[-.5,.35,.065,oak],[-.56,-.31,.045,brass],[.29,.55,.087,gilt],[-.59,-.55,.054,iron]])
+  scope.tube('brass',c,[[0,1.38+a*.13,a],[0,1.38+z*.13,z]],r,12)
+}

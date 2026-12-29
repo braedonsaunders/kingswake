@@ -649,7 +649,21 @@ export function survey(chart,port,bare=false){
   plot(x,z,11.9,9.8,true)
   pens.push({kind,id:id+'.'+kind,...world(x,z),y:level(x,z+5.72),a:-yaw,platform})
  }
- return {spring,square:wardPlan,pens,slip,yard,port,great,seed,yaw,world,local,level,height,spawn,npc,emissary,ground,boards,finger,front,walks,paved,
+ // Lookout benches on the open flanks of the civic terrace. Leave
+ // the path to the woods and the doors round the back of the hall free.
+ const watches=[],dais=decks.find(p=>p.type==='dais')
+ if(dais)for(const f of [-1,1]){
+  const x=f*(dais.w/2-2.15)
+  for(let z=baseZ-1;z>dais.back+2;z-=.75){
+   if(level(x,z)!==top||cells.get(key(x,z))?.some(p=>p.solid&&inside(p,x,z,2.05)))continue
+   if(decks.some(p=>p.type==='trail'&&abs(p.x-x)<p.w/2+1&&abs(p.z-z)<p.d/2+2))continue
+   watches.push({type:'lookout',x,z,y:top,w:3.8,d:4,a:f*PI/2,f})
+   plot(x-f*.22,z,2.6,.43,true,null,f*PI/2)
+   plot(x+f*.72,z-f*1.47,.64,.73,true)
+   break
+  }
+ }
+ return {watches,spring,square:wardPlan,pens,slip,yard,port,great,seed,yaw,world,local,level,height,spawn,npc,emissary,ground,boards,finger,front,walks,paved,
   blocked:(x,z)=>test(x,z,true),reserved:(x,z)=>test(x,z,false),
   lots,decks,piers,boats,paths,lanes,side,q,r,street,back,high,tip,quay,court,top,landmark}
 }
