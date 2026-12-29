@@ -1,0 +1,76 @@
+import * as T from 'three'
+import {specs,iceLanding} from '../shared/navy.js'
+import {rowCourse} from '../shared/tender.js'
+import {makeSkiff} from './boats.js'
+import {pad,cap} from './pad.js'
+const {sin,cos,PI}=Math
+const ease=(a,b,x)=>T.MathUtils.smoothstep(x,a,b)
+
+// Only the view travels. The server has already confirmed the landing,
+// or still has us on shore until we reach the ship. Never save a skiff
+// or a passenger midway through a camera move.
+export function tender(g,env,chart){
+ let trip,boat,hint,wait
+ const look=new T.Vector3(),end=new T.Vector3(),turn=new T.Quaternion()
+ const reduce=matchMedia('(prefers-reduced-motion: reduce)')
+ function finish(cancel=false){
+  if(!trip)return
+  const done=trip.done
+  trip=null;boat.visible=false;hint.hidden=true
+  wait.abort();document.body.classList.remove('tender')
+  if(done&&!cancel&&g.walker&&g.mode==='play')done()
+ }
+ function start(q,done){
+  const s=g.p.ship
+  if(!s?.active||!s.anchor||s.board||s.waiting||q?.deck||q?.row||!q||q.swim||reduce.matches||iceLanding(chart,s))return false
+  const path=rowCourse(chart,s,q,specs(s))
+  if(!path||trip)return false
+  if(!boat){
+   boat=makeSkiff();env.scene.add(boat)
+   hint=document.createElement('div');hint.id='tender-skip';document.body.append(hint)
+  }
+  trip={path,done,ship:s.id,at:g.clock,from:env.camera.position.clone(),turn:env.camera.quaternion.clone(),stroke:-1}
+  hint.innerHTML=pad.on?cap('A')+' Skip':'Press any key to skip'
+  hint.hidden=false;document.body.classList.add('tender')
+  wait=new AbortController()
+  const skip=e=>{e.stopImmediatePropagation();e.preventDefault();if(!e.repeat)finish()}
+  for(const k of ['pointerdown','mousedown','keydown'])window.addEventListener(k,skip,{capture:true,signal:wait.signal})
+  boat.visible=true
+  g.sound.play(done?'step':'creak',.55)
+  return true
+ }
+ function update(){
+  if(!trip)return
+  const s=g.p.ship
+  if(!g.walker||g.mode!=='play'||s?.id!==trip.ship||!s.anchor||s.board||g.wounds?.busy())finish(true)
+  else if(reduce.matches||g.clock-trip.at>=trip.path.seconds)finish()
+ }
+ function pose(camera,dt){
+  if(!trip)return
+  const {path,done}=trip,t=g.clock-trip.at,u=done?path.seconds-t:t
+  const f=ease(1,path.seconds-.74,u),drop=1-ease(.05,1.06,u),step=ease(path.seconds-.86,path.seconds,u)
+  const a=path.yaw+(done?PI:0),{x,z}=path.at(path.run*f)
+  const k=sin(f*PI),beat=t*5,h=env.sea.wave(x,z)+path.height*drop
+  boat.position.set(x,h,z);boat.rotation.set(.033*k*sin(beat),-a,.038*sin(t*3),'YXZ')
+  boat.oars(.94,.94,beat,k>.07?1:0,dt,1-g.day)
+  const stroke=Math.floor(beat/(2*PI))
+  if(k>.08&&stroke!==trip.stroke){
+   trip.stroke=stroke;g.sound.play('row',.54)
+   for(const e of [-1,1])g.ripple?.(x+e*2*cos(a),z+e*2*sin(a),.48)
+  }
+  if(!trip.wet&&!drop){trip.wet=true;g.sound.play('splash',.4);g.ripple?.(x,z,1.2)}
+  end.copy(camera.position);turn.copy(camera.quaternion)
+  const back=1.22+.19*k*sin(beat)
+  camera.position.set(x-sin(a)*back,h+1.19+drop*.86+.035*k*cos(beat),z+cos(a)*back)
+  look.set(x+sin(a)*3,h+.42-drop,z-cos(a)*3)
+  camera.lookAt(look)
+  if(!done){
+   camera.position.lerp(trip.from,drop).lerp(end,step)
+   camera.quaternion.slerp(trip.turn,drop).slerp(turn,step)
+  }else{
+   camera.position.lerp(end,step);camera.quaternion.slerp(turn,step)
+  }
+  return {x,z,yaw:a,length:4.28,beam:1.72,speed:k*5}
+ }
+ return {start,pose,update,get active(){return !!trip},skip:()=>finish(),cancel:()=>finish(true)}
+}

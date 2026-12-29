@@ -1,3 +1,4 @@
+import {tender} from './tender.js'
 import {dateLine} from '../shared/season.js'
 import {footPace,posture} from '../shared/posture.js'
 import {townKey,absent,vendorsOf} from '../shared/citizens.js'
@@ -54,6 +55,7 @@ export async function crossing(g,view,api){
  const env=await province(view.renderer,chart,g,api)
  view.mount()
  g.scenery=env.scene
+ g.tender=tender(g,env,chart)
  g.townAt=()=>g.walker&&townAt(chart,g.walker.x,g.walker.z)
  // Out at the end of the pier, with a ship of one's own lying off it.
  g.pierEnd=()=>{const t=g.townAt();if(!t)return null;const e=t.world(0,t.tip);return {x:e.x,z:e.z,y:1.4}}
@@ -89,8 +91,9 @@ export async function crossing(g,view,api){
   if(g.canBoard())transfer('board')
  }
  const boardingOffer=text=>g.first.locked?{still:true,text:g.first.reason,go:()=>{}}:{text,go:board}
- async function open(yard=true){
-  if(navPending)return
+ async function open(yard=true,row=true){
+  if(navPending||g.tender.active)return
+  if(row&&yard&&g.walker&&g.tender.start(g.walker,()=>open(true,false)))return
   navPending=true
   try{
    prepareNavy()
@@ -128,6 +131,7 @@ export async function crossing(g,view,api){
    g.walker={...structuredClone(m.travel),lift:0}
    vx=vz=jump=0
    if(entering){
+    if(m.rowing)g.tender.start(g.walker)
     nextStep=g.walker.steps+1.45
     g.helm=null
     env.onFoot(.016,g.walker,true)
@@ -612,5 +616,5 @@ export async function crossing(g,view,api){
    navy.preload(view.renderer,env.camera)
   }
  },open,haul,battle:env.battle,walk,pose,interact,hud,position,realm,move,
-  unpause:guide=>navy?.unpause(guide),disconnect:()=>navy?.close(),state:()=>navy?.state(),refresh:()=>book?.refreshRealm(g)}
+  unpause:guide=>navy?.unpause(guide),disconnect:()=>{g.tender.cancel();navy?.close()},state:()=>navy?.state(),refresh:()=>book?.refreshRealm(g)}
 }

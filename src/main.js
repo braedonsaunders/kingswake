@@ -1120,7 +1120,7 @@ function hud(){
 function tick(dt){
  if(g.navPaused)return
  g.clock+=dt
- if(g.opening.active)return
+ if(g.opening.active||g.tender?.active)return
  if(g.night.on){g.aim=guard=mouseDown=g.dodgeKey=false;g.swing=0;if(g.walker)ocean.walk(still,dt);return}
  if(g.workshop.update(dt))return
  g.cook.tick(guard||pads.out.guard)
@@ -1211,6 +1211,7 @@ function frame(ms){
  if(g.w&&g.settled)g.w.time=g.line.now(ms/1000)
  safe('pad',()=>pads.update(dt))
  safe('opening',()=>g.opening.update())
+ if(g.tender?.active)safe('skiff',()=>g.tender.update())
  for(let i=0;i<n;i++)safe('step',()=>tick(dt/n))
  safe('night',()=>g.night.update(dt))
  if(view){

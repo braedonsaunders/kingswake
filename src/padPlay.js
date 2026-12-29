@@ -224,6 +224,10 @@ export function makePad(g,h){
  function update(dt){
   pad.poll()
   Object.assign(out,{fwd:0,right:0,run:false,jump:false,attack:false,guard:false,dive:false})
+  if(g.tender?.active){
+   if(pad.live&&pad.pressed){pad.clear();g.tender.skip()}
+   return
+  }
   if(g.opening?.active){
    if(pad.live&&pad.pressed){pad.clear();h.wake();g.opening.skip()}
    return

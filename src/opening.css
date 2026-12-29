@@ -9,3 +9,5 @@ body.first-pier #heading{opacity:0;transition:opacity .5s}
 body.first-pier.pier-walk #heading{opacity:1}
 body.first-pier #prompt{top:auto;bottom:13%;opacity:0;transition:opacity .26s}
 body.first-pier.pier-hint #prompt{opacity:1}
+body.tender> :not(#game,#tender-skip,#subtitle){visibility:hidden!important}
+#tender-skip{position:fixed;bottom:5%;right:4%;color:white;font:500 18px var(--small);text-shadow:0 1px 4px #111;pointer-events:none}

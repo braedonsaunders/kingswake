@@ -46,7 +46,7 @@ export function ashore(world,p){
 export function expedition(world,p,a){
  const chart=world.atlas,s=p.ship
  const notify=text=>world.msg(text,'',p.id)
- const send=(haul=false)=>world.emit({type:'expedition',haul,only:p.id,travel:p.travel,district:p.district,atYard:p.atYard})
+ const send=(haul=false,rowing=false)=>world.emit({type:'expedition',haul,...(rowing?{rowing}:{}),only:p.id,travel:p.travel,district:p.district,atYard:p.atYard})
  const locked=unsold(p)||p.mate&&unsold(world.active.get(p.mate))
  if(locked&&['yard','board','cast'].includes(a.op))return notify(osricLine)
  if(a.op==='board'||a.op==='returnPier'){
@@ -108,7 +108,7 @@ export function expedition(world,p,a){
   p.district=townAt(chart,point.x,point.z)?.port.id||''
   // Nobody comes up a pier with a drawn sword, unless he means it.
   if(p.district){holdTool(p,'hands');p.guard=p.aim=false}
-  send();return
+  send(false,s.active);return
  }
  if(!p.travel)return
  if(a.op==='stow'){holdTool(p,'hands');p.guard=p.aim=false;return}
