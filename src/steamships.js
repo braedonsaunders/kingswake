@@ -75,7 +75,7 @@ export function makeSteamships(scene,chart,g,throng,quality,u){
  // Where she is in the picture about to be drawn, for whoever stands on her.
  const pose=(id,dt)=>{if(!told){now(dt);told=true}const l=list.find(l=>l.s.id===id);return l&&g.w?.province.damageAtSea?.['s'+id]?.sunk==null?steamAt(chart,l.s,clock,state(l.s),l.at):null}
  function engine(l,near){
-  const e=new T.Group(),w=assemble(near?kit.wheel:kit.wheelFar,l.s.round.sash,{shadow:near&&!low});w.position.set(0,wheel.y,wheel.z);const b=assemble(kit.beam,l.s.round.sash,{shadow:near&&!low});b.position.set(0,BEAM.y,BEAM.z);e.add(w,b);const rods=near?[-1,1].map(f=>{const r=assemble(f>0?kit.piston:kit.rod,0);e.add(r);return r}):[]
+  const e=new T.Group();e.matrixAutoUpdate=false;const w=assemble(near?kit.wheel:kit.wheelFar,l.s.round.sash,{shadow:near&&!low});w.position.set(0,wheel.y,wheel.z);const b=assemble(kit.beam,l.s.round.sash,{shadow:near&&!low});b.position.set(0,BEAM.y,BEAM.z);e.add(w,b);const rods=near?[-1,1].map(f=>{const r=assemble(f>0?kit.piston:kit.rod,0);e.add(r);return r}):[]
   return Object.assign(e,{wheel:w,beam:b,rods})
  }
  function build(l,k){
@@ -89,7 +89,7 @@ export function makeSteamships(scene,chart,g,throng,quality,u){
    carry(o,8.2,Y2+9,24.5,-1)
   }else{o.add(assemble(kit.rooms,c));o.box=assemble(kit.box,c);o.box.position.set(aboard.box.x-.1,Y0,aboard.box.z);o.box.rotation.y=PI/2;o.lid=assemble(kit.lid,c);o.lid.position.set(-.4,.1,.38);o.box.add(o.lid,assemble(kit.loot,c));o.add(o.box)}
   o.userData.adrift=true
-  const name=new T.Mesh(kit.letters,lead(l));if(k!=='rooms')o.add(name)
+  if(k!=='rooms'){const name=new T.Mesh(kit.letters,lead(l));name.matrixAutoUpdate=false;o.add(o.nameplate=name)}
   if(k!=='rooms')o.add(o.colours=colours(c))
   root.add(o);return o
  }
@@ -112,12 +112,12 @@ export function makeSteamships(scene,chart,g,throng,quality,u){
    if(near&&!l.near)l.near=build(l,'near');if(far&&!l.far)l.far=build(l,'far')
    if(l.near&&!near&&(l.d>400||i>2))drop(l,'near');if(l.far&&l.d>reach+900)drop(l,'far')
    const inside=near&&l.d<62;if(inside&&!l.rooms)l.rooms=build(l,'rooms');if(l.rooms&&!inside)l.d>120?drop(l,'rooms'):l.rooms.visible=false
-   if(l.near)l.near.visible=near;if(l.far)l.far.visible=far;if(l.rooms&&inside)l.rooms.visible=true
+   if(l.near)l.near.visible=near;if(l.far){l.far.visible=far;if(far){l.far.nameplate.visible=l.d<480;l.far.colours.visible=l.d<900;l.far.engine.visible=l.d<750}}if(l.rooms&&inside)l.rooms.visible=true
    for(const o of [l.near,l.far,l.rooms])if(o?.visible){const a=founder(l.damage,time,10);o.position.set(at.x,-a.drop,at.z);o.rotation.set(0,-at.yaw,a.roll,'YXZ')}
    // Past a kilometre a flag is four dots, and four dots do not flap.
-   const cloth=(near?l.near:far?l.far:null)?.colours;const step=l.d<220?0:l.d<500?.06:.14;if(cloth&&(l.d<900||!cloth.set)&&(!cloth.set||abs(time-(cloth.last||0))>=step)){cloth.fly(time,at);cloth.set=true;cloth.last=time}
+   const cloth=(near?l.near:far?l.far:null)?.colours;const step=l.d<220?0:l.d<500?.06:.14;if(cloth&&cloth.visible&&(l.d<900||!cloth.set)&&(!cloth.set||abs(time-(cloth.last||0))>=step)){cloth.fly(time,at);cloth.set=true;cloth.last=time}
    const e=(near?l.near:far?l.far:null)?.engine
-   if(e){
+   if(e&&e.visible){
     const a=l.turn,k=Math.asin(-cos(a)*.95/BEAM.arm);e.wheel.rotation.x=a;e.beam.rotation.x=k
     // One that has been shot to pieces does not hang straight any more.
     const hurt=state(l.s),bad=hurt?.wheel>time;e.wheel.rotation.z=bad?.045*(hurt.side||1):0

@@ -421,7 +421,10 @@ export function gangplank(){
 let kit=null
 export function steamship(){
  if(kit)return kit
- const near=new Mason(),far=new Mason(),rooms=new Mason()
+ // At >=190m clapboard seams fade out and minor finishes match their base shaders.
+ const farAlias={clap:'white',canvas:'white',deck:'oak',lead:'plain',hemp:'plain',gilt:'brass'}
+ const farBatches=new Proxy({},{get:(t,k)=>t[farAlias[k]||k],set:(t,k,v)=>{t[farAlias[k]||k]=v;return true}})
+ const near=new Mason(),far=new Mason(farBatches),rooms=new Mason()
  for(const [b,n] of [[near,true],[far,false]]){hull(b,n);guard(b,n);for(const f of sides)box(b,f,n);decks(b,n);houses(b,n);tops(b,n);wheelhouse(b,n);masts(b,n)}
  for(const [x,y,z,s] of lamps)near.lamp(x,y,z,s,{glow:2.6})
  lading(near);festoon(near);officeRoom(rooms);inside(rooms)
