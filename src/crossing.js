@@ -1,7 +1,7 @@
 import {dateLine} from '../shared/season.js'
 import {footPace,posture} from '../shared/posture.js'
 import {townKey,absent,vendorsOf} from '../shared/citizens.js'
-import {hourOf} from '../shared/attend.js'
+import {stallsOpen} from '../shared/attend.js'
 import {footMark} from './waypoint.js'
 import {matter} from '../shared/conditions.js'
 import {lootOffer,lootModels} from './loot.js'
@@ -147,7 +147,7 @@ export async function crossing(g,view,api){
  }
  // A stall on the square, with whoever keeps it behind the counter.
  function stand(town,q){
-  const hour=hourOf(g.w.time);if(!town||hour>1310||hour<-40||g.first.step===0)return null
+  if(!town||!stallsOpen(g.w.time)||g.first.step===0)return null
   const from=town.npc.length+town.paths.length
   for(const [i,v] of vendorsOf(town).entries()){
    if(v.angler||v.host||v.guest||absent(g.w,townKey(town.port.id,from+i)))continue
