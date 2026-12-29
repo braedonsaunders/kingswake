@@ -1,3 +1,4 @@
+import {frenchDams} from './frenchDams.js'
 import {resources,survey} from './resourceChart.js'
 import './lakemap.css'
 import {pad,cap} from './pad.js'
@@ -274,7 +275,7 @@ export function makeLakebook(g,{modal,resume,note,chart}){
   }
   if(kind==='e'){
    const e=echoById.get(id),been=e.kept||g.p.echoes?.includes(id),told=g.reveal||g.p.heard?.includes('~'+id),q=e.kept?null:been||told?{x:e.sx,z:e.sz}:hunt(e.sx,e.sz)
-   chosen=been?{id,name:e.name,echo:e,...(q||{}),kindName:e.year,text:e.text+(e.more?'<br><br>'+e.more:''),html:`<small>${e.kept?e.year+'. '+reasons[e.kept]:'<details><summary>Where this is written down</summary>'+e.from.join(', ')+'</details>'}</small>`}:{id,name:told?e.stand==='water'?'A lamp on the water':'A split stone':'Not heard yet',...q,faint:!told,kindName:e.year,text:told?'“'+hearsay(e)+'”':e.stand==='water'?'There should be a lamp on the water, somewhere near '+nearby(e).name+'.':'There should be a split stone with light in it, somewhere near '+nearby(e).name+'.'}
+   chosen=been?{id,name:e.name,echo:e,...(q||{}),kindName:e.year,text:e.text+(e.more?'<br><br>'+e.more:''),html:(id==='big-chaudiere'?frenchDams():'')+`<small>${e.kept?e.year+'. '+reasons[e.kept]:'<details><summary>Where this is written down</summary>'+e.from.join(', ')+'</details>'}</small>`}:{id,name:told?e.stand==='water'?'A lamp on the water':'A split stone':'Not heard yet',...q,faint:!told,kindName:e.year,text:told?'“'+hearsay(e)+'”':e.stand==='water'?'There should be a lamp on the water, somewhere near '+nearby(e).name+'.':'There should be a split stone with light in it, somewhere near '+nearby(e).name+'.'}
   }
   if(kind==='r'){const r=raceById.get(id);chosen={id,name:r.name,x:r.gates[0][0],z:r.gates[0][1],race:true,place:true,kindName:r.where,note:r.line+' '+'Gold '+clock(r.cups[0])+'. Silver '+clock(r.cups[1])+'. Bronze '+clock(r.cups[2])+'.'}}
   if(kind==='t'){const q=stolenById[id],port=chart().ports.find(o=>o.id===q.port),home=g.p.returned?.includes(id);chosen={id,name:q.name,x:port.x,z:port.z,place:true,race:true,kindName:port.name,note:home?q.thanks:q.text+' It belongs in '+port.name+'.'}}
