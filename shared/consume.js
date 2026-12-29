@@ -9,7 +9,7 @@ export const consumeLabel=k=>drinks.includes(k)?'Drink':k==='stew'||k==='trailbr
 export const quickFood=p=>['trailbread','stew',...Object.keys(dishes),...Object.keys(portions)].find(k=>p?.goods?.[k]>0)||''
 export function consumeEffects(k){
  if(k==='dressing')return 'Health +35 · Hunger +0.'
- if(k==='trailbread')return 'Health +32 · Hunger +46.'
+ if(k==='trailbread')return 'Health +32 over 5 s · Hunger +46.'
  if(k==='stew')return 'Health +0 · Hunger +65.'
  if(Object.hasOwn(portions,k))return `Health +0 · Hunger +${portions[k]}.`
  if(isMeal(k)){

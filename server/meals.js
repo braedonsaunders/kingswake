@@ -2,6 +2,7 @@ import {newItem} from '../shared/kit.js'
 import {dishes,benefits,isMeal,benefit,browned,roastTime} from '../shared/meals.js'
 import {cookFire} from '../shared/cookFire.js'
 import {pay,reward} from './goods.js'
+import {tickEating} from './kit.js'
 
 export function eat(world,p,k,spend=()=>pay(p,{[k]:1})){
  if(!isMeal(k))return false
@@ -49,6 +50,7 @@ function serve(world,p,c){
  world.emit({type:'roast',id:p.id,end:true})
 }
 export function tickMeals(world){
+ tickEating(world)
  const second=Math.round(world.w.time*10)%10===0
  for(const p of world.active.values()){
   const c=cooks.get(p)

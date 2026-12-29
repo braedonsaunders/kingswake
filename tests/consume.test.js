@@ -6,6 +6,7 @@ import {consumeLabel,consumeEffects,portions} from '../shared/consume.js'
 import {medicines} from '../shared/medicine.js'
 import {dishes} from '../shared/meals.js'
 import {hints,footHints} from '../src/controlHints.js'
+import {byRoad} from '../shared/marches.js'
 
 const items=['dressing','trailbread','stew',...Object.keys(portions),...Object.keys(dishes),...Object.keys(medicines)]
 test('every serving can be used directly in the pack or in storage',()=>{
@@ -77,4 +78,69 @@ test('every consumable reports both health and hunger effects before use',()=>{
  assert.match(consumeEffects('roast'),/Health \+1\/2 s.*Hunger \+35/)
  assert.match(consumeEffects('poultice'),/Health \+60 over 20 s.*Hunger \+0/)
  assert.equal(consumeEffects('wood'),'')
+})
+
+test('eating in a fight takes time, is interrupted by hits, heals gradually, and cannot be spammed; dressings stay quick',()=>{
+ const g=new World(),p=g.add('fighter','Fighter'),{w}=g
+ const camp=byRoad.get('road-ash'),fx=camp.x-6,fz=camp.z+9
+ p.travel={x:fx,z:fz,y:g.atlas.height(fx,fz),yaw:0,pitch:0,steps:0};p.district='';p.safe=0
+ Object.assign(w.province.encounters[camp.id],{spawned:true,cleared:false,looted:false})
+ const foe={id:++w.serial,kind:'bandit',wild:true,group:camp.id,x:fx,z:fz-1.7,y:g.atlas.height(fx,fz-1.7),hp:120,maxHp:120,angle:0,next:0,wind:0}
+ w.province.enemies.push(foe)
+ p.hp=40;p.food=30;p.ills={bleeding:1};p.goods.trailbread=10;p.goods.dressing=3
+ // Dressing stays quick in a fight
+ g.action(p,{type:'use',kind:'dressing'})
+ assert.equal(p.hp,75,'dressing heals immediately in a fight')
+ assert.ok(!p.ills?.bleeding,'dressing stops bleeding immediately')
+ assert.equal(p.goods.dressing,2)
+
+ // Eating in a fight starts a short eating action instead of instant effect
+ p.hp=40;p.food=30
+ g.action(p,{type:'use',kind:'trailbread'})
+ assert.ok(p.eating,'eating in a fight starts an eating action')
+ assert.equal(p.hp,40,'eating in a fight does not heal immediately')
+ assert.equal(p.food,30,'eating in a fight does not feed immediately')
+ assert.equal(p.goods.trailbread,10,'food is not consumed before finishing')
+
+ // Taking a hit interrupts eating
+ for(let i=0;i<16&&p.eating;i++)g.tick()
+ assert.ok(p.hp<40,'enemy landed a hit while player was eating')
+ assert.ok(!p.eating,'a hit interrupts eating')
+ assert.ok(p.food<=30,'interrupted eating does not feed')
+ assert.equal(p.goods.trailbread,10)
+
+ // Uninterrupted eating completes after ~1.8s and heals over several seconds
+ p.hp=40;p.food=30;foe.stun=w.time+120
+ g.action(p,{type:'use',kind:'trailbread'})
+ assert.ok(p.eating)
+ for(let i=0;i<20;i++)g.tick()
+ assert.ok(!p.eating,'eating action finishes')
+ assert.equal(p.goods.trailbread,9)
+ assert.ok(p.food>=75,'eating feeds on completion')
+ assert.ok(p.hp<72&&p.heal,'healing happens over a few seconds, not all at once')
+ for(let i=0;i<60;i++)g.tick()
+ assert.ok(p.hp>=70,'gradual healing finishes over a few seconds')
+
+ // Cannot spam eating 9 times in one fight
+ let eaten=1
+ for(let n=0;n<8;n++){
+  p.hp=40;p.food=30
+  for(let i=0;i<200;i++)g.tick()
+  foe.stun=w.time+120
+  const before=p.goods.trailbread
+  g.action(p,{type:'use',kind:'trailbread'})
+  for(let i=0;i<25;i++)g.tick()
+  if(p.goods.trailbread<before)eaten++
+ }
+ assert.ok(eaten<=2,'cannot eat 9 times in one fight, ate '+eaten)
+
+ // Once clear of the fight, eating works normally again
+ foe.hp=0;w.province.enemies.length=0
+ for(let i=0;i<200;i++)g.tick()
+ p.hp=50;p.food=40
+ const beforeClear=p.goods.trailbread
+ g.action(p,{type:'use',kind:'trailbread'})
+ assert.ok(!p.eating,'out of combat eating finishes without fight delay')
+ assert.equal(p.goods.trailbread,beforeClear-1)
+ assert.ok(p.food>=85&&p.heal)
 })

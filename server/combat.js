@@ -17,6 +17,7 @@ import {soak,steady,breathing,dodgeShare} from '../shared/armour.js'
 import {melee,isThrown,arms,arrows,edgeFactor,conditionFactor} from '../shared/weapons.js'
 import {obscured,placeField,onFire} from './field.js'
 import {afflict} from './conditions.js'
+import {interruptEating} from './kit.js'
 import {guarded} from '../shared/medicine.js'
 import {hitAnimal,scatter,survey,tickHunt,leaveHunt} from './hunt.js'
 import {quarry,bodyHeight} from '../shared/hunt.js'
@@ -330,8 +331,9 @@ export function combatAction(game,p,a){
   if(p.stagger>now)return
   const power=a.move==='heavy',pointed=a.move==='bayonet'&&bayonet(p)
   if(a.type==='combat'){
-    if(a.move==='dodge'||a.move==='bash'||a.move==='shove')return activeMove(game,p,state,a)
+    if(a.move==='dodge'||a.move==='bash'||a.move==='shove'){interruptEating(game.world,p,'act');return activeMove(game,p,state,a)}
     if(!power&&!pointed&&a.move!=='attack'&&a.move!=='reload'&&a.move!=='throw')return
+    interruptEating(game.world,p,'act')
   }
   if(game.cool.get(p.id)>now)return
   if(a.move==='throw'||isThrown(p.tool)){
@@ -479,6 +481,7 @@ function defend(game,p,e,damage,move,from=e){
   const wound=reaction(p,from,at,n,move,now,move==='shot')
   interrupt(game,p,wound)
   p.hp-=n
+  interruptEating(game.world,p,'hit')
   p.fellBy=e.beast?'beast':move==='shot'?'shot':move==='arrow'?'arrow':'fight'
   if(!block&&n>=15&&(e.beast?e.kind==='wolf'||e.kind==='bear':['knife','cut','pair','thrust'].includes(move)))afflict(game,p,'bleeding',1)
   // One bandit archer in five dips the heads in water hemlock.

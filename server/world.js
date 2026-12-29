@@ -133,7 +133,7 @@ export class World{
   joinNavy(this,p)
   joinAngling(this,p)
   joinPlaces(p);joinJobs(this,p);joinManitou(p)
-  p.race=null;p.soar=false;delete p.resting;delete p.down;delete p.lifting;delete p.doing;delete p.ping;delete p.sign;if(p.ship)p.ship.racing=false
+  p.race=null;p.soar=false;delete p.resting;delete p.down;delete p.lifting;delete p.doing;delete p.eating;delete p.ateInFight;delete p.ping;delete p.sign;if(p.ship)p.ship.racing=false
   p.realm??=traveler()
   this.active.set(p.id,p);this.still.delete(p.id)
   resetCombat(this.marches,p);p.name=name
@@ -151,7 +151,7 @@ export class World{
   const v=this.w.province
   const holds=v.holds?.map(h=>({...h,stock:v.hearths[h.id].stock,rack:v.hearths[h.id].rack,lay:v.hearths[h.id].lay}))
   const w={...this.w,roadBook:undefined,roadTime:undefined,roadSide:undefined,traffic:traffic(this),roll:roll(this),province:{...v,holds,hearths:undefined,berths:berths(this)}}
-  const players=[...this.active.values()].map(({farms,places,sights,keeps,heard,tales,maps,beasts,cards,deck,beat,odd,ways,skies,echoes,echoed,omen,hailed,ships,nextHull,own,left,quay,goodsQuay,...p})=>({...p,goodsQuay,deckhand:deckhand(this,this.active.get(p.id)),chest:this.openChests.get(p.id)}))
+  const players=[...this.active.values()].map(({farms,places,sights,keeps,heard,tales,maps,beasts,cards,deck,beat,odd,ways,skies,echoes,echoed,omen,hailed,ships,nextHull,own,left,quay,goodsQuay,ateInFight,fightAt,...p})=>({...p,goodsQuay,deckhand:deckhand(this,this.active.get(p.id)),chest:this.openChests.get(p.id)}))
   return {w,players}
  }
  msg(text,sound='',only=0){this.emit({type:'notice',text,sound,only})}

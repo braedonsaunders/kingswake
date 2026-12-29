@@ -1397,7 +1397,7 @@ async function start(){
   if(p.hp<g.p.hp)pad.rumble(.9,.6,230)
   const {tool,guard}=g.p
   const lead=p.mate&&g.players.find(o=>o.id===p.mate)
-  Object.assign(g.p,p,{tool:!owns(p,tool)&&(arms[tool]||isThrown(tool))&&!g.swing?'hands':tool,guard,mate:p.mate,deckhand:p.deckhand,rumour:p.rumour,race:lead?lead.race:p.race,down:p.down,lifting:p.lifting,doing:p.doing,farm:p.farm,kin:p.kin});g.clan.hear();soar.hear();g.night.hear(p,g.w)
+  Object.assign(g.p,p,{tool:!owns(p,tool)&&(arms[tool]||isThrown(tool))&&!g.swing?'hands':tool,guard,mate:p.mate,deckhand:p.deckhand,rumour:p.rumour,race:lead?lead.race:p.race,down:p.down,lifting:p.lifting,doing:p.doing,eating:p.eating,farm:p.farm,kin:p.kin});g.clan.hear();soar.hear();g.night.hear(p,g.w)
  }
  async function onmessage(m){
   if(m.type==='error'){serverError=m.text;note(m.text);return}
@@ -1508,7 +1508,7 @@ async function start(){
   if(['say','point','sign'].includes(m.type))g.company.hear(m)
   if(m.type==='swing')g.swings[m.id]=g.clock
   if(m.type==='struck')g.crowd?.struck(m)
-  if(m.type==='dish'||m.type==='dose'||m.type==='roast')g.cook.event(m)
+  if(m.type==='dish'||m.type==='dose'||m.type==='roast'||m.type==='eat')g.cook.event(m)
   if(m.type==='field'&&g.walker){
    const k={throw:'swing',set:'tools',land:m.k==='smokepot'?'hiss':'thud',burst:'cannon',alarm:'bell-ship',spring:'chop'}[m.kind]
    if(k)sound.emit(k,{at:m.at})

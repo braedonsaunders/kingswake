@@ -4,6 +4,7 @@ import {streetTime} from '../shared/rounds.js'
 import {child,women} from '../shared/citizens.js'
 import {muster} from './relief.js'
 import {reaction,recoil,interrupt} from './reactions.js'
+import {interruptEating} from './kit.js'
 import {edgeOf,gap} from '../shared/reach.js'
 import {paidOff,recordOffence,tickReputation,pauseWarrant} from './reputation.js'
 import {leaveLoot} from './loot.js'
@@ -529,6 +530,7 @@ function duel(w,post,g,p,now){
  if(exposed&&n>=32)wound.hard=true
  interrupt(w.marches,q,wound)
  p.hp-=n
+ interruptEating(w,p,'hit')
  event(block?'crack':'hurt',n,wound)
  if(p.hp<=9)settle(w,p,post.d,'caught')
 }

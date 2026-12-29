@@ -23,6 +23,11 @@ export function cook(g,send){
  }
  let job,other=false,last='',near=-1
  function event(m){
+  if(m.type==='eat'){
+   if(m.end)g.bite=null
+   else if(g.walker&&!g.swim)g.bite={at:g.clock,k:m.k,for:m.for||1.8}
+   return
+  }
   if(m.type==='dish'||m.type==='dose'){
    if(g.walker&&!g.swim)g.bite={at:g.clock,k:m.k,for:m.type==='dose'?2.4:3.4}
    return
@@ -48,7 +53,7 @@ export function cook(g,send){
   other=guard||pad.down('guard')
   const show=g.mode==='play'&&!g.clean&&!g.opening.active
   // Good meals and medicines at work, and how long each has left.
-  const p=g.p,active=p&&[...(p.heal?[{k:'poultice',name:'Healing',left:Math.ceil(p.heal.left/p.heal.rate)}]:[]),...Object.entries(p.guards||{}).filter(([k])=>guardNames[k]).map(([k,left])=>({k:guardNames[k][1],name:guardNames[k][0],left:Math.ceil(left)})),...(p.dishes||[]).map(d=>({k:d.k,name:benefits[dishes[d.k].effect][0],left:d.left}))]
+  const p=g.p,active=p&&[...(p.eating&&p.eating.until>g.w.time?[{k:p.eating.k,name:'Eating',left:Math.max(1,Math.ceil(p.eating.until-g.w.time))}]:[]),...(p.heal?[{k:'poultice',name:'Healing',left:Math.ceil(p.heal.left/p.heal.rate)}]:[]),...Object.entries(p.guards||{}).filter(([k])=>guardNames[k]).map(([k,left])=>({k:guardNames[k][1],name:guardNames[k][0],left:Math.ceil(left)})),...(p.dishes||[]).map(d=>({k:d.k,name:benefits[dishes[d.k].effect][0],left:d.left}))]
   rail.hidden=!show||!active?.length
   if(!rail.hidden){
    const key=active.map(d=>d.k+d.left).join()
