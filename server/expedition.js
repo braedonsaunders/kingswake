@@ -6,7 +6,7 @@ import {isGun} from '../shared/arms.js'
 import {welcomeAboard} from './firstLight.js'
 import {unsold,osricLine} from '../shared/firstLight.js'
 import {gangway,canBoard,boardPoint,atWheel} from '../shared/gangway.js'
-import {tiedToPort} from '../shared/navy.js'
+import {offset,specs,range} from '../shared/navy.js'
 import {walkTo} from './footsteps.js'
 import {chestSize} from '../shared/goods.js'
 import {canBuild,materials,have,give,pay,gather,emptyGoods,spillChest} from './goods.js'
@@ -47,14 +47,10 @@ export function expedition(world,p,a){
  const locked=unsold(p)||p.mate&&unsold(world.active.get(p.mate))
  if(locked&&['yard','board','cast'].includes(a.op))return notify(osricLine)
  if(a.op==='board'||a.op==='returnPier'){
-  if(!s||s.active||s.hp<=0||p.hp<=0||p.flight||a.rev!==s.rev)return
+  if(!s||s.active||s.eta||s.hp<=0||p.hp<=0||p.flight||a.rev!==s.rev)return
   const yard=p.atYard&&!p.travel
-  if(yard&&!p.mate&&a.port&&a.port!==s.port){
-   const port=fleet.portOf(world,a.port)
-   if(!port||!s.known.includes(a.port))return
-   if(tiedToPort(world.w,p))return notify('Board at your current port.')
-   fleet.pullUp(world,s,port)
-  }
+  if(yard&&s.waiting)return notify('Swim or row out to the ladder.')
+  if(yard&&a.port&&a.port!==s.port)return notify('Board at your current pier. Use the map to send for a ship.')
   const g=gangway(chart,world.w.province,s)
   if(!g)return
   if(a.op==='returnPier'){
@@ -70,6 +66,13 @@ export function expedition(world,p,a){
   p.district=townAt(chart,p.travel.x,p.travel.z)?.port.id||''
   return send()
  }
+ if(a.op==='downLadder'&&p.travel?.aboard&&s.waiting){
+  const g=gangway(chart,world.w.province,s)
+  if(!g||range(g.deck,p.travel)>2)return
+  const point=offset(s,g.side*(specs(s).B/2+1.3),0)
+  p.travel={...point,y:-.55,yaw:s.yaw+g.side*Math.PI/2,pitch:0,steps:0,depth:0,swim:true}
+  p.walkAt=world.w.time;p.walkCredit=1.5;return send()
+ }
  if(a.op==='cast'){
   const q=p.travel
   if(!q||!s||s.active||p.hp<=0||p.flight||!atWheel(gangway(chart,world.w.province,s),q))return notify('Go to the wheel to cast off.')
@@ -80,6 +83,7 @@ export function expedition(world,p,a){
   return world.emit({type:'expedition',only:p.id,travel:null,district:'',atYard:false,sailed:s})
  }
  if(a.op==='yard'){
+  if(s.eta||s.waiting)return send()
   p.district='';p.travel=null;p.atYard=true;p.guard=false
   send();return
  }
@@ -139,7 +143,7 @@ export function expedition(world,p,a){
    if(land.hearths[b.id].waiting?.length||Object.values(land.hearths[b.id].stock).some(n=>n>0))return notify('Empty the town store first.')
    if(land.hearths?.[b.id]?.folk.length)return notify('People live here. Their fire stays lit.')
   }
-  if(b.kind==='harbour'&&b.done){const id=harbour(land,'own.'+b.id)?.id,lies=id&&Object.values(world.people).find(u=>[u.ship,u.own].some(s=>s&&!s.active&&s.port===id));if(lies)return notify((lies.id===p.id?'Your ship lies':lies.name+'’s ship lies')+' at this pier. Sail her out first.')}
+  if(b.kind==='harbour'&&b.done){const id=harbour(land,'own.'+b.id)?.id,lies=id&&Object.values(world.people).find(u=>[u.ship,u.own,...u.ships||[]].some(s=>s&&(s.destination===id||!s.active&&!s.waiting&&s.port===id)));if(lies)return notify((lies.id===p.id?'Your ship lies':lies.name+'’s ship lies')+' at this pier. Sail her out first.')}
   const refund=buildingReturn(b)
   const to=seat?p:materials(world.w,p,b)
   if(chestSize(b)){

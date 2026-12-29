@@ -1,3 +1,4 @@
+import {register,berths,fleetAction,underway} from './flotilla.js'
 import {pilotOf} from './paddle.js'
 import {pauseWarrant} from './reputation.js'
 import {waypointAction,tickWaypoints} from './waypoint.js'
@@ -86,6 +87,8 @@ export class World{
   initRealm(this)
   this.earth=saved?.earth||[]
   initNavy(this,realmLand(loadAtlas(),this.earth))
+  this.deliveries=saved?.deliveries||{}
+  for(const p of Object.values(this.people))register(this,p)
   this.steamTracks=saved?.steamTracks||{}
   initMarches(this)
   initAngling(this)
@@ -95,7 +98,7 @@ export class World{
  // Tests want to hear about it when something breaks. A lake with people on it
  // is given a guard instead.
  safe(name,fn){return fn()}
- save(){syncStorage(this,true);return {version:goodsVersion,steamTracks:this.steamTracks,w:this.w,people:this.people,earth:this.earth,ghosts:this.ghosts,said:this.said}}
+ save(){syncStorage(this,true);return {version:goodsVersion,deliveries:this.deliveries,steamTracks:this.steamTracks,w:this.w,people:this.people,earth:this.earth,ghosts:this.ghosts,said:this.said}}
  add(key,name){
   const fresh=!Object.hasOwn(this.people,key)
   if(fresh){
@@ -125,8 +128,8 @@ export class World{
   syncStorage(this)
   const v=this.w.province
   const holds=v.holds?.map(h=>({...h,stock:v.hearths[h.id].stock,lay:v.hearths[h.id].lay}))
-  const w=v.hearths?{...this.w,province:{...v,holds,hearths:undefined}}:this.w
-  const players=[...this.active.values()].map(({farms,places,sights,keeps,heard,tales,maps,beasts,cards,deck,beat,odd,skies,echoes,echoed,omen,hailed,own,left,quay,goodsQuay,...p})=>({...p,goodsQuay,deckhand:deckhand(this,this.active.get(p.id)),chest:this.openChests.get(p.id)}))
+  const w={...this.w,province:{...v,holds,hearths:undefined,berths:berths(this)}}
+  const players=[...this.active.values()].map(({farms,places,sights,keeps,heard,tales,maps,beasts,cards,deck,beat,odd,skies,echoes,echoed,omen,hailed,ships,nextHull,own,left,quay,goodsQuay,...p})=>({...p,goodsQuay,deckhand:deckhand(this,this.active.get(p.id)),chest:this.openChests.get(p.id)}))
   return {w,players}
  }
  msg(text,sound='',only=0){this.emit({type:'notice',text,sound,only})}
@@ -168,6 +171,7 @@ export class World{
   if(a.type==='hail')return hailAction(this,p,a)
   if(a.type==='ferry')return ferryAction(this,p,a)
   if(a.type==='steam')return steamAction(this,p,a)
+  if(a.type==='fleet')return fleetAction(this,p,a,()=>expedition(this,p,{op:'board',rev:p.ship.rev}))
   if(a.type==='boarders')return boardersAction(this,p,a)
   if(a.type==='skiff')return skiffAction(this,p,a)
   if(a.type==='inn')return innAction(this,p,a)
@@ -259,7 +263,7 @@ export class World{
   }
   w.time=Math.round((w.time+stepTime)*10)/10
   if(!(++this.beats%10))this.safe('farms',()=>tidyFarms(this))
-  for(const part of [tickSoar,tickNavy,tickRealm,workOutposts,tickHolds,tickSteamers,tickBoarders,tickMarches,tickAngling,tickFlights,tickCards,tickPlaces,tickManitou,tickDrift,tickRaces,tickArchery,tickThieves,tickSkies,tickTunes,tickFallen,tickDoing,tickCompany,tickSkiffs,tickBody,tickMeals,tickWaypoints])this.safe(part.name,()=>part(this))
+  for(const part of [tickSoar,underway,tickNavy,tickRealm,workOutposts,tickHolds,tickSteamers,tickBoarders,tickMarches,tickAngling,tickFlights,tickCards,tickPlaces,tickManitou,tickDrift,tickRaces,tickArchery,tickThieves,tickSkies,tickTunes,tickFallen,tickDoing,tickCompany,tickSkiffs,tickBody,tickMeals,tickWaypoints])this.safe(part.name,()=>part(this))
   syncStorage(this)
  }
 }

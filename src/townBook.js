@@ -52,9 +52,14 @@ export function makeTownBook({g,send,slots,called,jobName,arrivals,trade,seek}){
  }
  // A ship pier: who lies there, and what it has brought in.
  function pier(h,d,t){
-  const b=t.done.find(b=>b.kind==='harbour');if(!b)return ''
-  const id=ownId(b),in_=[g.p,...g.players.filter(o=>o.id!==g.p.id)].filter(o=>o.ship&&!o.ship.active&&o.ship.port===id).map(o=>safe(o.ship.name)),who=d.folk.find(q=>q.j===b.id)
-  return `<h3>The pier</h3><p>${in_.length?list(in_)+(in_.length>1?' lie':' lies')+' alongside.':'Nobody of ours is in.'} ${d.dues?`${d.dues.n===1?'One boat has':d.dues.n+' boats have'} tied up and paid ${d.dues.gold} crowns between them.`:who?safe(firstOf(who))+' keeps the book. The first page is still empty.':'With a harbourmaster, passing traders will tie up here and pay for it.'}</p>`
+  const piers=t.done.filter(b=>b.kind==='harbour');if(!piers.length)return ''
+  const ships=[g.p.ship,...g.players.map(p=>p.ship),...g.w.province.berths||[]]
+  const who=d.folk.find(q=>piers.some(b=>q.j===b.id))
+  const lines=piers.map(b=>{
+   const id=ownId(b),ship=ships.find(s=>s&&(s.destination===id||s.port===id&&!s.active&&!s.waiting&&!s.eta))
+   return (b.span||40)+' m berth · '+(ship?safe(ship.name)+(ship.eta?' (on the way)':''):'Available')
+  })
+  return `<h3>Ship piers</h3><p>${lines.join('<br>')}</p><p>${d.dues?`${d.dues.n===1?'One boat has':d.dues.n+' boats have'} tied up and paid ${d.dues.gold} crowns between them.`:who?safe(firstOf(who))+' keeps the book. The first page is still empty.':'With a harbourmaster, passing traders will tie up here and pay for it.'}</p>`
  }
  function town(h,d,t){
   const goals=goalsOf(t,h.grade),next=grades[h.grade+1],n=d.folk.length,feast=d.feast>g.w.time,gift=gifts.find(x=>!(d.gifts||[]).includes(x.id))

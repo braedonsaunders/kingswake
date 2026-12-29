@@ -157,7 +157,7 @@ export const boardable=s=>s.hp>0&&(s.hp<=specs(s).hp*.38||s.crew<=specs(s).hands
 export const supply=s=>{
  // A new ship comes with her lockers full. After that they hold what was put in them.
  const h=specs(s),mag=Object.fromEntries(special.map(k=>[k,s.id<0?ammo[k].lot:Math.min(lockerRoom(s,k),s.mag?.[k]??lockerRoom(s,k))]))
- Object.assign(s,{hp:h.hp,rig:100,crew:h.hands,kits:h.kits,mag,ammo:'round',
+ Object.assign(s,{rating:h.hp,hp:h.hp,rig:100,crew:h.hands,kits:h.kits,mag,ammo:'round',
   fire:0,repair:0,flood:0,breath:1,burst:false,ready:{left:0,right:0,deck:0,stern:0},shroud:0,fouled:0,board:null,brace:0})
 }
 export function vessel(id,port,hull='swift'){

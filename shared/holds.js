@@ -152,7 +152,7 @@ export function holdError(w,chart,b){
  if(isPier(b.kind)){
   const count=w.builds.filter(q=>q.kind===b.kind&&distance(q,h)<reach).length
   if(b.kind==='wharf'&&count>=berths(h.grade))return 'This town can have '+count+' barge landing'+(count===1?'':'s')+' at its current size.'
-  if(b.kind==='harbour'&&count)return 'One ship pier is enough for '+h.name
+  if(b.kind==='harbour'&&w.builds.some(q=>q.kind===b.kind&&distance(q,b)<8))return 'One ship pier per berth. Leave room between them.'
  }
  if(role.needs==='shore'&&shoreFrom(chart,b.x,b.z,18)>16)return 'Closer to the water'
  return ''

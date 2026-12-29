@@ -1,3 +1,5 @@
+import {fitsPier} from '../shared/flotilla.js'
+import {register,commissionError,commission,prizeHull,vacant} from './flotilla.js'
 import {seaShot,tickWrecks} from './marine.js'
 import {unsold,osricLine} from '../shared/firstLight.js'
 import {release,takeStation,stations,pace} from './stations.js'
@@ -52,8 +54,9 @@ export function joinNavy(world,p){
  if(p.own){p.ship=p.own;delete p.own;delete p.mate;if(!p.travel)p.atYard=true}
  p.ship??=vessel(p.id,home)
  p.ship.goods??=emptyGoods()
+ register(world,p)
  const s=p.ship
- s.fit={...defaults,...s.fit}
+ s.fit={...defaults,...s.fit};s.rating??=specs(s).hp
  s.ready.stern??=0;s.shroud??=0;s.fouled??=0
  if(!portOf(world,s.port)){
   // The pier she lay at may have been taken up in the meantime.
@@ -70,7 +73,7 @@ export function joinNavy(world,p){
   pullUp(world,s,home)
   if(!p.travel||p.travel.aboard||p.travel.gang){p.travel=null;p.atYard=false}
  }
- if(!s.active){const at=portOf(world,s.port);if(at)Object.assign(s,lie(world,at,s))}
+ if(!s.active&&!s.eta&&!s.waiting){const at=portOf(world,s.port);if(at)Object.assign(s,lie(world,at,s))}
 }
 function still(s){
  if(s.stations)for(const id of Object.values(s.stations))release(s,id)
@@ -133,6 +136,8 @@ function takeWheel(world,s,a){
 }
 // Bring a ship to a pier without a voyage, a reward or a delivery.
 export function pullUp(world,s,port){
+ if(s.eta)return
+ delete s.rented;delete s.waiting
  still(s)
  Object.assign(s,{...lie(world,port,s),port:port.id,active:false,board:null,route:[],rev:(s.rev||0)+1})
  if(!s.known.includes(port.id))s.known.push(port.id)
@@ -183,17 +188,23 @@ function yard(world,p,a){
  const s=p.ship
  const fail=text=>msg(world,s,text)
  if(unsold(world.active.get(s.id)||p))return fail(osricLine)
- if(a.rev!==s.rev)return
+ if(a.rev!==s.rev||s.eta)return
+ if(s.waiting&&a.op!=='depart')return fail('Bring your ship to a pier first.')
  const port=portOf(world,a.port)
  if(a.op==='refit'){
   const d=estimate(s,a.design)
   if(!d)return
   if(d.cost>p.gold)return fail('Not enough crowns')
-  const {name,hull,fit}=d,other=hull!==s.hull
-  if(holdLimit({...d,bill:s.bill})<loadOf(s.goods)||specs(d).cargo<(s.bill?.cargo||0))return fail('Unload goods or release freight before reducing the hold.')
+  const error=commissionError(world,p,d);if(error)return fail(error)
+  const {hull,fit}=d,other=hull!==s.hull
+  const load=other?p.ships.find(o=>o.hull===hull):s
+  if(load&&(holdLimit({...d,bill:load.bill})<loadOf(load.goods)||specs(d).cargo<(load.bill?.cargo||0)))return fail('Unload goods or release freight before reducing the hold.')
   debit(p,{gold:d.cost});s.owned.push(...d.items)
   ;(s.plans??={})[s.hull]=design(s)
-  Object.assign(s,{name,hull,fit});supply(s)
+  if(other)commission(world,p,d)
+  const name=d.name
+  Object.assign(s,{name,hull,fit})
+  if(!other)supply(s)
   // A broader ship lies a little further off her own pier.
   const at=portOf(world,s.port);if(at)Object.assign(s,lie(world,at,s))
   msg(world,s,name+' ready for sea',other?'launch':'build')
@@ -222,6 +233,12 @@ function yard(world,p,a){
   if(lock&&s.port!==port.id)return fail(lock+'  ·  Depart from your current port')
   still(s)
   // The very first time she is left lying still, so that it is their own hand that sets the sail.
+  if(s.waiting){
+   delete s.rented;delete s.waiting
+   Object.assign(s,{active:true,anchor:false,ambush:s.total+peace(s),grace:world.w.time+26,hitAt:0,
+    pilotage:{kind:'off',at:world.w.time,x:s.x,z:s.z,yaw:s.yaw,still:true,runs:[[2,1.8,0,0]]}})
+   s.rev++;allAboard(world,s,port);return msg(world,s,'Anchor raised · '+s.name,'canvas')
+  }
   const peers=combatants(world).filter(q=>q!==s),first=p.first?.s===1
   Object.assign(s,lie(world,port,s))
   const {plan,first:foe,late}=inTurn(world,s,port,(wait,foul)=>castOff(world.atlas,port,s,world.w.time,{still:first,wait,foul,taken:q=>peers.some(o=>range(o,q)<22)}))
@@ -229,7 +246,7 @@ function yard(world,p,a){
   if(!plan){Object.assign(s,lie(world,port,s));return fail(coming(foe))}
   Object.assign(s,{port:port.id,active:true,x:plan.x,z:plan.z,yaw:plan.yaw,anchor:false,sail:0,canvas:0,
    speed:0,ambush:s.total+peace(s),grace:world.w.time+26,route:[],hitAt:0,pilotage:plan})
-  supply(s)
+  if(s.rating!==specs(s).hp)supply(s)
   allAboard(world,s,port)
   msg(world,s,'Cast off  ·  '+s.name+(late?'  ·  '+giving(foe):''),'canvas')
  }else return
@@ -429,7 +446,12 @@ export function navyAction(world,p,a){
    else msg(world,s,'Seek open water for a duel')
    break
   case 'dock':{
-   const port=closePort(world,s)
+   let port=closePort(world,s)
+   if(port.own){
+    const options=harbours(world.w.province).filter(o=>o.hold===port.hold&&range(s,o)<=maxDock&&vacant(world,s,o)&&fitsPier(world.atlas,o,s))
+    if(!options.length)return msg(world,s,'No empty berth here fits this ship. Build another ship pier in deeper water.')
+    port=nearest(s,options)
+   }
    if(range(s,port)>maxDock)return msg(world,s,'Approach within '+maxDock+' m of a harbour')
    if(Math.abs(s.speed)>13)return msg(world,s,'Take some way off her before docking')
    if(danger(world,s,240)&&!sheltered(world,s))return msg(world,s,'Nobody will take your lines with that behind you  ·  Sink it, board it or lose it')
@@ -526,6 +548,7 @@ export function defeat(w,e,killer,prize=false){
     trophy='  ·  '+item.name+trophy
     break
    }
+   trophy+=prizeHull(w,w.active.get(killer.id),e)
   }
   msg(w,killer,(prize?'Prize taken':'Ship sunk  ·  Close to salvage')+'  ·  +'+crowns(reward)+trophy,'success')
  }

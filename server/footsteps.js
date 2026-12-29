@@ -1,4 +1,5 @@
-import {gangway,dockStep} from '../shared/gangway.js'
+import {takeShip} from './flotilla.js'
+import {gangway,dockStep,besidePier} from '../shared/gangway.js'
 import {townAt,walkable} from '../shared/lakeside.js'
 import {burden} from '../shared/goods.js'
 import {rungOf,climb,dismount} from '../shared/ladders.js'
@@ -53,7 +54,7 @@ export function walkTo(world,p,a,locked){
  if(![x,z,yaw,pitch].every(Number.isFinite)||!Array.isArray(path)||path.length>10)return reject('invalid')
  const {slow}=burden(p),pace=slow?4.8*(1-slow*.5)*1.2:10
  const credit=allowance(world,p,p.dodgeAt>world.w.time-.4?13:pace)
- const next={...q},dock=gangway(chart,land,p.ship)
+ const next={...q},ship=besidePier(chart,land,p,q,p.ships),dock=gangway(chart,land,ship)
  let d=0
  for(let j=0;j<=path.length;j++){
   const entry=j===path.length?[x,z,a.depth??0]:path[j]
@@ -72,6 +73,7 @@ export function walkTo(world,p,a,locked){
   }
   if(Math.hypot(next.x-X,next.z-Z)>.08)return reject('gangway')
  }
+ if(ship!==p.ship&&(next.aboard||next.gang)&&(locked||!takeShip(world,p,ship)))return reject('gangway')
  credit.spend(d)
  if(!next.gang&&!next.aboard){delete q.gang;delete q.aboard}
  if(next.aboard)welcomeAboard(world,p)

@@ -1,4 +1,4 @@
-import {dockStep} from '../shared/gangway.js'
+import {dockStep,besidePier,gangway} from '../shared/gangway.js'
 import {stride} from '../shared/lakeside.js'
 
 // Send the small bends in a walk as well as the end point. A straight
@@ -11,7 +11,7 @@ export function footsteps(g){
   if(path.length<10&&(!end||end[0]!==q.x||end[1]!==q.z||end[2]!== (q.depth||0)))path.push([q.x,q.z,q.depth||0])
  }
  function advance(chart,q,dx,dz,dt,v,options){
-  const dock=g.dock(),n=Math.max(1,Math.ceil(Math.hypot(dx,dz)*dt/.18))
+  const ship=besidePier(chart,v,g.p,q,v.berths),dock=ship===g.p.ship?g.dock():gangway(chart,v,ship),n=Math.max(1,Math.ceil(Math.hypot(dx,dz)*dt/.18))
   for(let i=0;i<n;i++){
    if(!dockStep(dock,q,q.x+dx*dt/n,q.z+dz*dt/n,g.first.locked))stride(chart,q,dx,dz,dt/n,v,options)
    if(i+1<n)mark(q)

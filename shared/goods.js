@@ -40,7 +40,7 @@ export function harbourHere(w,p){
 }
 export function holdHere(w,p){
  const ship=p.own||p.ship
- return ship&&!ship.active&&ship.port===harbourHere(w,p)?ship:null
+ return ship&&!ship.active&&!ship.waiting&&!ship.eta&&ship.port===harbourHere(w,p)?ship:null
 }
 
 // The server supplies the actual pier and market positions for this district.
@@ -72,7 +72,7 @@ export function nearby(w,p){
  if(q?.swim||q?.row||q?.deck)return here
  const add=(at,name,goods,d,info={})=>here.push({at,name,goods,d,mayTake:true,room:()=>Infinity,...info})
  const {ship:s,goodsQuay:quay}=p
- if(s&&!p.mate){
+ if(s&&!s.waiting&&!s.eta&&!p.mate){
   const own=q&&!quay&&s.port?.startsWith('own.')&&v.builds.find(b=>'own.'+b.id===s.port)
   const pier=own?{...jettyEnd(own,1.2,1.7),y:own.y}:quay?.pier
   const distance=!q?0:pier?pileDistance(q,pier):Infinity

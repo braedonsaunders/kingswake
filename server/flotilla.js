@@ -1,0 +1,190 @@
+import {vessel,design,defaults,hulls,supply,range,specs,nearest,tiedToPort} from '../shared/navy.js'
+import {mooring,harbours,harbour} from '../shared/harbours.js'
+import {canBoard,gangway} from '../shared/gangway.js'
+import {unsold,osricLine} from '../shared/firstLight.js'
+import {roadThreat} from '../shared/marches.js'
+import {emptyGoods} from './goods.js'
+import {fitsPier,controlsPier,rendezvous,delivery,passage} from '../shared/flotilla.js'
+
+const portOf=(world,id)=>harbour(world.w.province,id)||world.atlas.ports.find(o=>o.id===id)
+export function* shipsOf(world){
+ for(const p of world.people?Object.values(world.people):world.active.values()){
+  const s=p.own||p.ship
+  if(s)yield [p,s]
+  for(const q of p.ships||[])yield [p,q]
+ }
+}
+const serial=p=>10000000+1000*p.id+(p.nextHull=(p.nextHull||0)+1)
+const settled=(s,at,port)=>Object.assign(s,{x:at.x,z:at.z,yaw:at.yaw,port,active:false,anchor:true,canvas:0,sail:0,speed:0,turn:0,sway:0,heel:0,route:[],pilot:false,passage:false})
+const dock=(world,s,port)=>{
+ settled(s,mooring(port,s,world.atlas),port.id)
+ delete s.waiting;delete s.rented
+}
+export function vacant(world,s,port){
+ for(const [p,o] of shipsOf(world)){
+  if(o===s||o===p.ship&&unsold(p))continue
+  if(o.destination===port.id||o.pilotage?.kind==='in'&&o.pilotage.port===port.id||!o.active&&!o.waiting&&!o.eta&&o.port===port.id)return false
+ }
+ return true
+}
+function homes(world,p,s){
+ return harbours(world.w.province).filter(o=>controlsPier(world.w.province,p,o.own)&&vacant(world,s,o)&&fitsPier(world.atlas,o,s))
+}
+// One actual ship per pier. The rent for an outside mooring is included
+// in the price of the hull. Unattended ships never run up a bill.
+function park(world,p,s,base){
+ const near=nearest(base,homes(world,p,s))
+ if(near){dock(world,s,near);return}
+ const port=nearest(base,world.atlas.ports)
+ const others=Array.from(shipsOf(world),e=>e[1]).filter(o=>o!==s&&range(o,port)<2400)
+ const q=rendezvous(world.atlas,s,port,o=>range(o,port)>44&&others.every(a=>range(o,a)>(specs(a).L+specs(s).L)/2+5))
+ if(q){settled(s,q,port.id);s.rented=s.waiting=true}
+ else dock(world,s,port)
+}
+function build(p,d,port){
+ const id=serial(p),s=vessel(id,port,d.hull)
+ Object.assign(s,{uid:id,fit:{...defaults,...d.fit},name:d.name,goods:emptyGoods()})
+ delete s.mag;supply(s);return s
+}
+// Called on loading the lake, before anyone has to sign in. The selected
+// hull keeps its original hold. Former design presets get empty holds once.
+export function register(world,p){
+ const s=p.own||p.ship
+ if(!s||p.ships)return
+ p.ships=[];s.uid=serial(p)
+ const port=portOf(world,s.port)||world.atlas.ports[0]
+ for(const hull of new Set(['swift',...(s.owned||[])])){
+  if(hull===s.hull||!Object.hasOwn(hulls,hull))continue
+  const d=s.plans?.[hull],name=d?.name&&d.name!==s.name?d.name:hull==='swift'?'Daybreak':hulls[hull].name
+  const other=build(p,{hull,fit:d?.fit,name},port)
+  park(world,p,other,port);p.ships.push(other)
+ }
+}
+export function berths(world){
+ const list=[]
+ for(const [p,s] of shipsOf(world)){
+  if(s===p.ship&&(world.active.has(p.id)||unsold(p)))continue
+  const {id,uid,x,z,yaw,port,fit,hull,hp,rig,crew,fire,speed,sail,canvas,heel,rudder,oars,trim,sway,turn,waiting,eta,name,mascot,rented,destination,active}=s
+  list.push({id,uid,x,z,yaw,port,fit,hull,hp,rig,crew,fire,speed,sail,canvas,heel,rudder,oars,trim,sway,turn,waiting,eta,name,mascot,rented,destination,active,owner:p.id})
+ }
+ return list
+}
+const busy=(world,p)=>[...world.active.values()].some(o=>o!==p&&o.ship===p.ship)
+const damage=(world,s)=>world.w.province?.damageAtSea?.['m'+s.id]
+function changeShip(world,p,other){
+ const s=p.ship,stored={...s,id:s.uid},all=world.w.province?.damageAtSea
+ // Captain/crew references and the selected ship id remain stable, while
+ // damage, bill, cargo, fittings and ammunition follow the individual hull.
+ const hits=damage(world,s),next=damage(world,other)
+ if(all){
+  delete all['m'+s.id];delete all['m'+other.id]
+  if(hits){hits.id=stored.id;all['m'+stored.id]=hits}
+  if(next){next.id=s.id;all['m'+s.id]=next}
+ }
+ const {id,owned,known,plans,rev}=s
+ for(const k of Object.keys(s))delete s[k]
+ Object.assign(s,other,{id,owned,known,plans,rev:rev+1})
+ if(!known.includes(s.port))known.push(s.port)
+ for(const k of ['owned','known','plans'])delete stored[k]
+ p.ships=p.ships.filter(o=>o!==other);p.ships.push(stored)
+ return stored
+}
+export function commissionError(world,p,d){
+ const s=p.ship,other=p.ships?.find(o=>o.hull===d.hull)
+ if(s.eta||s.waiting)return 'Bring your ship to a pier before refitting.'
+ if(s.hull===d.hull)return ''
+ if(busy(world,p))return 'Ask the other crew members to go ashore first.'
+ if(other&&(other.eta||other.port!==s.port||other.waiting&&!other.rented||damage(world,other)?.sunk!=null))return 'Use Ships to find '+other.name+' or send for her.'
+ if(s.bill||tiedToPort(world.w,p))return 'Finish your voyage before changing ships.'
+ const port=portOf(world,s.port)
+ if(port?.own&&!fitsPier(world.atlas,port,d))return 'This hull needs a larger or deeper berth.'
+ return ''
+}
+export function commission(world,p,d){
+ const s=p.ship,port=portOf(world,s.port)
+ const other=p.ships.find(o=>o.hull===d.hull)||build(p,d,port)
+ if(d.name===s.name)d.name=other.name===s.name?hulls[d.hull].name:other.name
+ const stored=changeShip(world,p,other)
+ dock(world,s,port);park(world,p,stored,port)
+}
+export function prizeHull(world,p,e){
+ if(!p?.ships||p.ship.hull===e.hull||p.ships?.some(s=>s.hull===e.hull)||!Object.hasOwn(hulls,e.hull))return ''
+ const s=build(p,design(e),portOf(world,p.ship.port)||world.atlas.ports[0])
+ s.hp=Math.max(1,Math.round(specs(e).hp*.38));s.rig=Math.max(15,e.rig)
+ s.mag=Object.fromEntries(Object.keys(s.mag).map(k=>[k,0]))
+ park(world,p,s,e);p.ships.push(s)
+ if(!p.ship.owned.includes(e.hull))p.ship.owned.push(e.hull)
+ ;(p.ship.plans??={})[s.hull]=design(s)
+ return ' · '+s.name+' added to your ships'
+}
+function destination(world,p,s,q){
+ const chart=world.atlas
+ if(!q.swim&&!q.row){
+  const home=nearest(q,homes(world,p,s))
+  const near=home&&range(home,q)<215?home:nearest(q,chart.ports)
+  if(near&&range(near,q)<220&&vacant(world,s,near)&&fitsPier(chart,near,s)){
+   const {x,z,yaw}=mooring(near,s,chart)
+   return {x,z,yaw,port:near.id}
+  }
+ }
+ const others=Array.from(shipsOf(world),e=>e[1]).filter(o=>o!==s&&range(o,q)<300)
+ return rendezvous(chart,s,q,o=>others.every(a=>range(o,a)>(specs(a).L+specs(s).L)/2+2))
+}
+export function takeShip(world,p,s){
+ const old=p.ship,{w}=world
+ if(old===s)return true
+ if(!p.ships.includes(s)||p.mate||unsold(p)||busy(world,p)||old.eta||old.board||old.tow||old.pilotage||old.hp<=0||tiedToPort(w,p))return false
+ if(old.active){
+  if(!old.anchor||old.hitAt>w.time-12&&old.hitAt>0||w.fleet.enemies.some(e=>e.hp>0&&range(e,old)<240))return false
+  settled(old,old,old.port);old.waiting=true
+ }
+ changeShip(world,p,s)
+ return true
+}
+export function fleetAction(world,p,a,board){
+ const q=p.travel,{w}=world,now=w.time
+ const fail=text=>world.msg(text,'',p.id)
+ if(p.mate||p.hp<=0||p.down||p.flight||!q||q.deck||q.gang||q.aboard)return fail('Go ashore or into the water first.')
+ if(unsold(p))return fail(osricLine)
+ const s=[p.ship,...p.ships].find(o=>o.uid===a.uid)
+ if(!s||s.eta||!['take','send'].includes(a.op))return
+ if(s.hp<=0||damage(world,s)?.sunk!=null)return fail(s.hp<=0?'Your crew will raise her at '+portOf(world,s.port).name+' for up to 8 crowns.':'Your crew will raise her here for free within two minutes.')
+ if(busy(world,p)||s.pilotage||s.tow||s.board||s.active&&!s.anchor)return fail('Wait until the ship is anchored and everyone has gone ashore.')
+ if(a.op==='take'){
+  if(!canBoard(gangway(world.atlas,w.province,s),q,s))return fail('Move closer to the ship.')
+  if(!takeShip(world,p,s))return fail('Dock or anchor your current ship and finish any delivery first.')
+  return board()
+ }
+ if(roadThreat(w,q,30)||p.justice?.pursuit||w.fleet.enemies.some(e=>e.hp>0&&(range(e,q)<240||range(e,s)<240))||s.hitAt>now-12&&s.hitAt>0)return fail('You cannot send for a ship while enemies are close.')
+ if(s.bill||tiedToPort(w,p))return fail('Finish your voyage before sending for a ship.')
+ if(p.requestAfter>now)return fail('Wait a moment before sending for another ship.')
+ p.requestAfter=now+2
+ const to=destination(world,p,s,q)
+ if(!to)return fail('There is no deep water nearby. Move closer to the lake.')
+ if(range(s,to)<2||to.port===s.port&&!s.active&&!s.waiting)return fail(s.name+' is already here.')
+ const trip=passage(world.atlas,s,to,now)
+ if(!trip)return fail('The crew cannot reach you through deep water. Try another shore.')
+ settled(s,s,s.port);s.rev++;s.eta=now+trip.secs;s.destination=to.port;s.anchor=false
+ delete s.rented;delete s.waiting
+ world.deliveries[s.uid]=trip
+ fail(s.name+' will arrive in '+Math.ceil(trip.secs)+' seconds.')
+}
+export function underway(world){
+ const {deliveries,w}=world
+ if(!deliveries||!Object.keys(deliveries).length)return
+ for(const [p,s] of shipsOf(world)){
+  const r=deliveries[s.uid];if(!r)continue
+  if(damage(world,s)?.sunk!=null){delete deliveries[s.uid];delete s.destination;delete s.eta;settled(s,s,s.port);s.waiting=true;continue}
+  const q=delivery(r,w.time)
+  s.speed=range(s,q)*10;s.sail=2;s.canvas=Math.min(1,s.speed/8)
+  Object.assign(s,q)
+  if(w.time<s.eta)continue
+  delete deliveries[s.uid];delete s.eta;delete s.destination
+  settled(s,q,r.port||s.port)
+  if(r.port&&portOf(world,r.port)){
+   if(s.known&&!s.known.includes(r.port))s.known.push(r.port)
+  }else s.waiting=true
+  s.rev++
+  if(world.active.has(p.id))world.msg(s.name+(r.port?' is at the pier.':' is waiting with a ladder down.'),'canvas',p.id)
+ }
+}

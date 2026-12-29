@@ -13,15 +13,15 @@ const local=(s,q)=>{
  return {x:x*a+z*b,z:z*a-x*b,y:q.y}
 }
 export function gangway(chart,v,s){
- if(!s||s.active||s.hp<=0||v?.damageAtSea?.['m'+s.id]?.sunk!=null)return null
+ if(!s||s.active||s.eta||s.hp<=0||v?.damageAtSea?.['m'+s.id]?.sunk!=null)return null
  let cache=plans.get(chart)
  if(!cache)plans.set(chart,cache=new Map())
- const key=s.port+' '+s.hull,old=cache.get(key)
+ const key=(s.waiting?'ladder.'+s.id:s.port)+' '+s.hull,old=cache.get(key)
  if(old&&old.x===s.x&&old.z===s.z&&old.yaw===s.yaw)return old
  const port=chart.ports.find(o=>o.id===s.port)||harbour(v,s.port)
  if(!port)return null
- const at=!port.own&&pierside(chart,port,s),plan=hullPlan(s.hull),f=form(s.hull)
- const own=port.own,foot=own?{...jettyEnd(own,0,1.5),y:own.y}:at?{...at.D.world(2.25,at.foot),y:at.gate.y}:null
+ const at=!s.waiting&&!port.own&&pierside(chart,port,s),plan=hullPlan(s.hull),f=form(s.hull)
+ const own=!s.waiting&&port.own,foot=own?{...jettyEnd(own,0,1.5),y:own.y}:at?{...at.D.world(2.25,at.foot),y:at.gate.y}:null
  const o=foot&&local(s,foot),side=o?Math.sign(o.x):-1,z=o?.z||0,t=z/f.half
  const rail=f.width(t)-.12,high=f.sheer(t)+f.wall(t)+.05
  // The nearest reachable patch inside this particular opening, clear of guns.
@@ -30,10 +30,21 @@ export function gangway(chart,v,s){
  const deck={...offset(s,inside.x,inside.z),y:inside.y}
  const wheel=crewDeck(s.hull).posts.find(o=>o.job==='wheel')
  const helm={...offset(s,wheel.x,wheel.z),y:wheel.at.y+1}
- const d=!foot&&district(chart.source||chart,port),end=d&&d.world(0,d.tip)
+ const d=!s.waiting&&!foot&&district(chart.source||chart,port),end=d&&d.world(0,d.tip)
  const g={x:s.x,z:s.z,yaw:s.yaw,at,foot,side,along:z,rail,high,low:foot?.y+.07,outer:abs(o?.x||0),plan,inside,deck,helm,wheel,
   distant:end&&{...end,y:d.level(0,d.tip),yaw:d.yaw}}
  cache.set(key,g);return g
+}
+// Pick the plank under this stride, including an unselected ship. The
+// server changes ships only after it has accepted the complete walk.
+export function besidePier(chart,v,p,q,ships){
+ if(!ships||p.mate||q.swim||q.row||q.deck)return p.ship
+ for(const s of ships){
+  if(s.owner!=null&&s.owner!==p.id||s.waiting||s.eta||hypot(s.x-q.x,s.z-q.z)>40)continue
+  const g=gangway(chart,v,s)
+  if(g?.foot&&hypot(g.foot.x-q.x,g.foot.z-q.z)<10)return s
+ }
+ return p.ship
 }
 export const atWheel=(g,q)=>!!(g&&q?.aboard&&inReach(local(g,q),g.wheel))
 export function canBoard(g,q,s){

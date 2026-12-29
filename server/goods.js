@@ -23,7 +23,7 @@ export const validGoods=o=>!!o&&typeof o==='object'&&!Array.isArray(o)&&cargoKey
 export function fillBalances(people,v){
  const fill=o=>{if(o)for(const k of cargoKeys)o[k]??=0}
  for(const p of Object.values(people)){
-  fill(p.goods);fill(p.held);fill(p.ship?.goods);fill(p.own?.goods)
+  fill(p.goods);fill(p.held);fill(p.ship?.goods);fill(p.own?.goods);for(const s of p.ships||[])fill(s.goods)
  }
  for(const b of v.builds)if(chestSize(b))fill(b.goods)
  for(const pile of v.piles)fill(pile.goods)

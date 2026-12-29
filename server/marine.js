@@ -1,3 +1,5 @@
+import {shipsOf} from './flotilla.js'
+import {berthKey} from '../shared/flotilla.js'
 import {district} from '../shared/streets.js'
 import {craft,around,whereAt,day} from '../shared/traffic.js'
 import {ships,steamAt} from '../shared/steamers.js'
@@ -38,10 +40,9 @@ export function trafficNear(world,q){
   })
  }
  const occupied=new Set()
- for(const p of world.active.values()){
-  const s=p.ship
-  if(!s||s.active||s.hp<=0||occupied.has(s.port))continue
-  occupied.add(s.port)
+ for(const [,s] of shipsOf(world)){
+  if(!s||s.active||s.hp<=0||occupied.has(berthKey(s)))continue
+  occupied.add(berthKey(s))
   add('m'+s.id,s,'moored',{...specs(s),name:s.name},{id:s.id})
  }
  cache.set(world,{time:w.time,x:q.x,z:q.z,list})

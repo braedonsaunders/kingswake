@@ -98,7 +98,7 @@ export function buildHUD(g,write,stock,pad){
  const supports=!group&&supportsStilts(s.kind)
  const status=s.error==='Already fitted'?'fitted':s.error?'blocked':'ready'
  if(el.dataset.status!==status)el.dataset.status=status
- const detail=[tone,group==='edge'&&(h.level?'Upper':'Ground'),turn&&s.r*90+'°',
+ const detail=[tone,!group&&s.kind==='harbour'&&s.site?.span&&'Berth up to '+s.site.span+' m',group==='edge'&&(h.level?'Upper':'Ground'),turn&&s.r*90+'°',
   !group&&(s.site?.tied?'Level matched':s.snapped?'Snapped':!s.snap?'Free placement':''),
   !group&&s.trestle&&!s.site?.tied&&'+'+(s.rise*.5).toFixed(1)+' m'].filter(Boolean).join(' · ')
  const fee=status!=='fitted'&&Object.keys(cost).length?stock(cost,suppliesAt(g.w,g.p,s.ghost),true):''

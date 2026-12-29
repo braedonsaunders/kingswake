@@ -42,7 +42,7 @@ export function makePad(g,h){
  // --- the wheel
  const key=(name,icon,code,note='')=>({name,note,icon:signs[icon],code})
  const ashore=()=>[
-  key('Ship','ship','KeyN','Back aboard'),key('Quests','quests','KeyL'),key('Map','map','KeyM','And everything else to read'),key('Fish','fish','KeyK','Cast from here'),
+  key('Ship','ship','KeyN','Shipyard and boarding'),key('Recall ship','orders','fleet','Choose a ship to sail here'),key('Quests','quests','KeyL'),key('Map','map','KeyM','And everything else to read'),key('Fish','fish','KeyK','Cast from here'),
   ...(h.settings.flying?[key('Fly','stern','F4','Over the whole lake')]:[]),key('Build','build','KeyB'),key('Workshop','workshop','KeyO'),key('Journal','journal','KeyC','Crafting and skills'),key('Gear','gear','KeyI'),
   ...(g.p.keeps?.includes('lute')?[key('Lute','lute','KeyU','Play something')]:[])]
  const aboard=()=>[
@@ -238,7 +238,7 @@ export function makePad(g,h){
     if(q)h.press(q.code)
    }else{
     const q=wheel.drive('wheel')
-    if(q)strike(q.code)
+    if(q)q.code==='fleet'?g.fleet.open():strike(q.code)
    }
    return
   }

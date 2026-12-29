@@ -1,0 +1,127 @@
+import {test} from 'node:test'
+import assert from 'node:assert/strict'
+import {World} from '../server/world.js'
+import {underway,prizeHull} from '../server/flotilla.js'
+import {trafficNear,damageBoat} from '../server/marine.js'
+import {settle} from '../server/navy.js'
+import {helm} from './helm.js'
+import {moorage} from '../shared/works.js'
+import {outpostError} from '../shared/lakeside.js'
+import {gangway,dockStep} from '../shared/gangway.js'
+import {delivery,passage,floatable,fitsPier} from '../shared/flotilla.js'
+import {harbours} from '../shared/harbours.js'
+import {range,specs,vessel,design,offset} from '../shared/navy.js'
+function start(){
+ const notices=[],w=new World(undefined,m=>{if(m.type==='notice')notices.push(m.text)}),p=w.add('1','One')
+ p.first={s:3};p.gold=2000;p.travel=null;p.atYard=true;w.w.time=575
+ return {w,p,s:p.ship,v:w.w.province,notices}
+}
+const refit=(w,p,hull,name)=>w.action(p,{type:'navy',op:'refit',design:{hull,fit:p.ship.fit,name},rev:p.ship.rev})
+const fleet=(w,p,op,s)=>w.action(p,{type:'fleet',op,uid:s.uid})
+const swim=(p,x=p.ship.x-60,z=p.ship.z+12)=>{p.travel={x,z,y:-.5,steps:0,yaw:1.57,pitch:0,swim:true,depth:0};p.atYard=false}
+const restart=w=>new World(JSON.parse(JSON.stringify(w.save())))
+test('loading paid hulls happens once, including the original cutter, without cloning the hold',()=>{
+ const {p,w,s}=start()
+ delete p.ships;delete p.nextHull;delete s.uid
+ Object.assign(s,{hull:'trader',name:'Jenny',owned:['trader','brig','brig','silk'],plans:{brig:{...design(s),hull:'brig',name:'Jack'}}})
+ s.goods.fish=143
+ const again=restart(w),third=restart(again),q=third.add('1','One')
+ assert.deepEqual(q.ships.map(o=>o.hull),['swift','brig']);assert.equal(q.ships[1].name,'Jack')
+ assert.equal(q.ship.goods.fish,143)
+ assert.ok(q.ships.every(o=>o.goods.fish===0&&Number.isFinite(o.x+o.z)))
+ assert.equal(new Set([q.ship,...q.ships].map(o=>o.uid)).size,3)
+})
+test('each hull keeps its own fittings, ammo, wear and cargo. Unselected ships remain visible after logout',()=>{
+ const {p,w,s}=start(),uid=s.uid
+ s.hp=82;s.goods.fish=65;s.mag.chain=1
+ refit(w,p,'trader','Dancer')
+ assert.equal(s.hull,'trader');assert.notEqual(s.uid,uid)
+ assert.equal(s.goods.fish,0);s.goods.wood=13
+ const gold=p.gold
+ refit(w,p,'swift','Daybreak')
+ assert.equal(s.uid,uid);assert.equal(s.hp,82);assert.equal(s.mag.chain,1);assert.equal(s.goods.fish,65)
+ assert.equal(p.ships.length,1);assert.equal(p.ships[0].goods.wood,13);assert.equal(p.gold,gold)
+ const prize=vessel(-2,w.atlas.ports[0],'brig');prize.name='Jenny'
+ assert.ok(prizeHull(w,p,prize));assert.equal(p.ships.length,2)
+ const snap=w.snap();assert.ok(!snap.players[0].ships)
+ assert.ok(snap.w.province.berths.every(o=>!o.goods&&Number.isFinite(o.heel+o.rudder+o.speed+o.x+o.z)))
+ w.remove(p)
+ assert.equal(w.snap().w.province.berths.length,3)
+})
+test('a swimmer calls a spare, watches her approach through a restart, climbs the ladder and casts off where she stopped',()=>{
+ const {w,p}=start()
+ refit(w,p,'trader','Dancer');swim(p)
+ const s=p.ships[0],from={...s},q=w.add('2','Two')
+ q.first={s:3};swim(q,p.travel.x,p.travel.z)
+ fleet(w,q,'send',s);assert.ok(!s.eta)
+ fleet(w,p,'take',s);assert.ok(!p.travel.aboard)
+ fleet(w,p,'send',s)
+ assert.ok(s.eta>w.w.time&&s.eta<=w.w.time+120)
+ assert.equal(s.x,from.x)
+ assert.equal(gangway(w.atlas,w.w.province,s),null)
+ w.w.time+=6;underway(w)
+ assert.ok(range(from,s)>3)
+ const next=restart(w),r=next.add('1','One'),other=r.ships[0]
+ assert.equal(other.x,s.x);assert.equal(other.eta,s.eta)
+ next.w.time=s.eta;underway(next)
+ assert.ok(other.waiting&&range(other,r.travel)<5)
+ const end={...other}
+ fleet(next,r,'take',other)
+ assert.equal(r.ship.uid,end.uid);assert.ok(r.travel.aboard&&!r.ship.active)
+ helm(r);next.action(r,{type:'navy',op:'depart',rev:r.ship.rev})
+ assert.ok(r.ship.active);settle(next,r.ship)
+ assert.ok(range(r.ship,end)<.01)
+})
+test('enemies, an occupied ship, and a wreck block recall. The wreck remains at sea for everyone',()=>{
+ const {p,w,v,s,notices}=start()
+ refit(w,p,'trader','Dancer');swim(p)
+ const o=p.ships[0]
+ v.enemies.push({...p.travel,hp:10})
+ fleet(w,p,'send',o);assert.ok(!o.eta);assert.match(notices.at(-1),/enemies/)
+ v.enemies.pop()
+ const q=w.add('2','Two');q.own=q.ship;q.ship=s
+ fleet(w,p,'send',o);assert.ok(!o.eta)
+ q.ship=q.own;delete q.own
+ const target=trafficNear(w,o).find(t=>t.key==='m'+o.id)
+ assert.ok(target);damageBoat(w,q,{s:target,x:o.x,z:o.z},999)
+ fleet(w,p,'send',o);assert.ok(!o.eta);assert.match(notices.at(-1),/free within two minutes/)
+ assert.equal(gangway(w.atlas,v,o),null)
+})
+test('long passage fits within two minutes and stays in deep water',()=>{
+ const {w,s}=start(),a=w.atlas,r=passage(a,s,{...a.ports.find(o=>o.id==='cairn'),yaw:0},0)
+ assert.ok(r&&r.secs<=120)
+ for(let i=0;i<=1200;i++)assert.ok(floatable(a,delivery(r,i*r.secs/1200),specs(s)))
+})
+test('a town can build several real piers. Recall fills a free berth with a gangway and respects size',()=>{
+ const {w,p,v,s}=start(),a=w.atlas
+ v.holds=[{x:-16217,z:-2207,id:1,name:'Nest',grade:2,owner:p.id}]
+ for(const [x,z,r] of [[-16268,-2144,0],[-16208,-2240,2],[-16175,-2240,2]]){
+  const b={id:v.builds.length+2,x,z,r,kind:'harbour'}
+  assert.ok(!outpostError(v,a,b))
+  v.builds.push({...b,...moorage(b,a),done:true})
+ }
+ const piers=harbours(v)
+ assert.equal(piers.length,3)
+ assert.ok(!fitsPier(a,piers[1],{...s,hull:'frigate'}))
+ refit(w,p,'trader','Dancer')
+ const spare=p.ships[0]
+ assert.ok(piers.some(o=>o.id===spare.port))
+ const pier=piers.find(o=>o.id!==spare.port&&fitsPier(a,o,s))
+ assert.ok(pier)
+ p.atYard=false;p.travel={x:pier.own.x,z:pier.own.z,y:pier.own.y,steps:0,yaw:0,pitch:0}
+ fleet(w,p,'send',s);assert.ok(s.eta)
+ w.w.time=s.eta;underway(w)
+ assert.ok(s.port!==spare.port&&s.port.startsWith('own.'))
+ for(const ship of [spare,s])assert.ok(gangway(a,v,ship).foot)
+ const d=gangway(a,v,spare),uid=spare.uid
+ Object.assign(p.travel,d.foot);p.walkCredit=2
+ const q={...p.travel}
+ for(let i=1;i<50&&!q.aboard;i++){
+  const t=offset(spare,d.side*(d.outer-.14*i),d.along)
+  dockStep(d,q,t.x,t.z,false);w.w.time+=.05
+  w.action(p,{type:'expedition',op:'move',x:q.x,z:q.z,yaw:q.yaw,pitch:0})
+ }
+ assert.equal(p.ship.uid,uid)
+ assert.ok(p.travel.aboard)
+ assert.ok(range(q,p.travel)<.01)
+})

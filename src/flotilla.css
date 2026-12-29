@@ -1,0 +1,6 @@
+.shiplist{display:grid;gap:8px;margin:1em 0;overflow:auto;max-height:52vh}
+.shiplist article{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.7em;padding:1em;background:#191d1a88;border:1px solid #dac49240;border-radius:5px}
+.shiplist strong{display:block;font-size:1.18em;color:#ffe1a1}
+.shiplist small{display:block;line-height:1.5;margin-top:.15em}
+.shiplist article>div+div{display:flex;flex-wrap:wrap;gap:.5em}
+.shiplist article button{margin:0;width:auto}

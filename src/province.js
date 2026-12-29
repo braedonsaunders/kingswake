@@ -1,3 +1,4 @@
+import {berthKey} from '../shared/flotilla.js'
 import {flood} from './foundering.js'
 import * as T from 'three'
 import {tread} from './tread.js'
@@ -102,24 +103,25 @@ export async function province(renderer,chart,g,api){
  // Somebody else's ship runs on between one word of her and the next.
  function glide(m,s,dt){
   if(s.pilotage){const now=g.w.time+(g.line?.lag?.()||0),q=piloted(s.pilotage,now);m.at={x:q.x,z:q.z,yaw:q.yaw};return {...s,...m.at,speed:q.speed,turn:q.turn,sway:q.sway,canvas:canvasOf(s.pilotage,now,q),heel:0}}
-  const at=m.at??={x:s.x,z:s.z,yaw:s.yaw},way=s.active&&!s.board?s.speed*(s.warp||1):0,u=Math.sin(s.yaw),v=-Math.cos(s.yaw),late=g.line?.lag?.()||0
+  const at=m.at??={x:s.x,z:s.z,yaw:s.yaw},way=(s.active||s.eta)&&!s.board?s.speed*(s.warp||1):0,u=Math.sin(s.yaw),v=-Math.cos(s.yaw),late=g.line?.lag?.()||0
   const x=s.x+u*way*late,z=s.z+v*way*late,line=g.steam?.berthOf(s)
   if(line){Object.assign(at,line);return {...s,...at}}
   if(Math.hypot(x-at.x,z-at.z)>Math.max(50,way*3)||!way&&!s.active)Object.assign(at,{x,z,yaw:s.yaw})
   else{const k=1-Math.exp(-dt*5.5),turn=s.yaw-at.yaw;at.x+=u*way*dt;at.z+=v*way*dt;at.x+=(x-at.x)*k;at.z+=(z-at.z)*k;at.yaw+=Math.atan2(Math.sin(turn),Math.cos(turn))*k}
-  return {...s,...at,steady:!s.active}
+  return {...s,...at,steady:!s.active&&!s.eta}
  }
  function moorings(dt,helm){
   const active=new Set(),visible=new Set(),moored=new Set()
   // A berth has one visible slip. Keep the local ship in it until
   // another ship casts off, avoiding two hulls flickering in place.
   fast.begin()
-  const crewAtPier=helm.ashore?[g.p,...g.players.filter(p=>p.id!==g.p.id)]:g.players
+  const crewAtPier=helm.ashore?[g.p,...g.players.filter(p=>p.id!==g.p.id)]:[...g.players]
+  for(const ship of g.w.province.berths||[])if(Math.hypot(ship.x-helm.x,ship.z-helm.z)<900)crewAtPier.push({ship,berthed:true})
   for(const p of crewAtPier){
    const s=p.ship
    // The one under the helm is drawn there, and two friends aboard are one ship.
-   if(s&&!g.boarders?.holds(s.id)&&(helm.ashore||p.travel&&s.id!==g.p.ship?.id)&&(s.active||!moored.has(s.port))&&Math.hypot(helm.x-s.x,helm.z-s.z)<900){
-    if(!s.active)moored.add(s.port)
+   if(s&&!g.boarders?.holds(s.id)&&(p.berthed||helm.ashore||(!s.active||p.travel)&&s.id!==g.p.ship?.id)&&(s.active||!moored.has(berthKey(s)))&&Math.hypot(helm.x-s.x,helm.z-s.z)<900){
+    if(!s.active)moored.add(berthKey(s))
     const id=s.id+fitKey(s)+(s.mascot||'')
     const drawn=active.has(id)
     active.add(id)
@@ -128,10 +130,10 @@ export async function province(renderer,chart,g,api){
      scene.add(m.root);models.set(id,m)
     }
     if(!drawn){const q=glide(models.get(id),s,dt);models.get(id).update(q,g.clock,dt,sea.wave,null,false,g.day,g.w.time,shipCompany(g,s));if(helm.ashore&&Math.abs(q.speed||0)>.3){const h=specs(s);sea.trails.pass('s'+s.id,q.x,q.z,q.yaw,q.speed,h.L,h.B)}}
-    if(!drawn&&!s.active&&helm.ashore){
+    if(!drawn&&!s.active){
      const hull=models.get(id).root,d=g.w.province.damageAtSea?.['m'+s.id]
      flood(hull,d,g.w.time,10)
-     if(d?.sunk==null)fast.tie(id,s,hull)
+     if(d?.sunk==null&&!s.eta)fast.tie(id,s,hull)
     }
    }
    if(p.id===g.p.id||!p.travel||p.flight||Math.hypot(helm.x-p.travel.x,helm.z-p.travel.z)>150)continue

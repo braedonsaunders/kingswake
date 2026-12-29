@@ -1,3 +1,4 @@
+import {fleetMenu} from './flotilla.js'
 import {edgeOf,gap,impactTime,swingTime} from '../shared/reach.js'
 import {demolition} from './buildRemove.js'
 import {cook} from './cook.js'
@@ -347,10 +348,9 @@ function whereAt(q,town){
 // She may be lying a long way off. Nobody is taken there without being asked.
 function toShip(){
  if(g.first.locked)return note(g.first.reason)
- const s=g.p.ship,q=g.walker,at=s?.active?s:ports.find(o=>o.id===s?.port)||harbour(g.w.province,s?.port),d=q&&at?distance(at,q):0
- if(d<700)return embark()
- const near=s.active?placeAt(s.x,s.z)?.name||'open water':at.name
- modal(escaped(s.name)+' is not here','<p>She lies at '+near+', '+apart(d)+' from where you are standing.</p>'+btn('Go to her','embark','action')+btn('Stay here','back'),'Your ship')
+ if(g.p.ship?.active&&g.walker&&!g.walker.swim&&distance(g.walker,g.p.ship)<75)return embark()
+ if(g.fleet.yard()&&(g.walker.aboard||!g.w.province.berths?.some(o=>o.owner===g.p.id)))return embark()
+ return g.fleet.open()
 }
 async function embark(destination='yard'){
  if(ocean&&destination==='yard')return ocean.open()
@@ -375,6 +375,7 @@ function watchStatus(){
 }
 // Everybody else in this world, and the way to them.
 const escaped=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))
+g.fleet=fleetMenu(g,{modal,resume,note,send,escaped,btn,embark})
 function crewList(){
  const me=whereabouts(g.p),list=mates(g)
  const offer=g.p.rumour,track=g.p.quests?.track
@@ -412,7 +413,7 @@ function pause(){
  const tools=settings.flying||g.p.god?two(btn('Fly over the lake  ·  F4','soar'),btn('God mode  ·  '+(g.p.god?'On':'Off'),'god')):''
  modal(sea?'Lake Nipissing':whereAt(g.walker,g.p.district),`<p id="watch-status">${sea?watchStatus():g.players.length+' on the lake'+'  ·  Autosaving'}</p>${crewList()}
  ${btn(sea?'Return to helm':'Continue','resume','action')+btn('Map, quests & gear','ledger')}
- ${(sea?'':two(btn('Go aboard  ·  N','ship'),btn('Workshop  ·  O','workshop')))+tools}
+ ${(sea?'':two(btn('Your ships  ·  N','ship'),btn('Workshop  ·  O','workshop')))+tools}
  ${(sea?btn('Settings','settings'):two(btn('How you look','mirror'),btn('Settings','settings')))+two(btn('Controls & guide','guide'),btn('Title screen','exit'))}
  <div class="hint">${sea&&g.players.length<2?'You are alone on the lake, so it waits here. If a friend joins, the crew drops anchor and it comes to life.':g.players.length>1?'The lake waits once everybody has a page open.':'The lake waits while you read.'}</div>`,'Kingswake'+(sea?'  ·  At sea':''))
  $('dialog').firstChild.classList.add('start')
@@ -735,6 +736,7 @@ function trigger(k){
  }
  if(k==='god'||k.startsWith('soar'))return soar.trigger(k)
  if(detained()&&['embark','ship','workshop'].includes(k))return
+ if(k.startsWith('fleet-'))return g.fleet.choose(k)
  if(k==='quests')return g.quests.open()
  if(k==='book')return openBook()
  if(k==='workshop'){
@@ -1084,7 +1086,7 @@ function hud(){
   engineering(s)
   g.town.land(s,write)
   write('planstock',stock(suppliesAt(g.w,g.p,g.survey.ghost),{},false,'named'))
-  write('plan-msg',(s.error?'<b class="warn">'+s.error+'</b>':(pad.on?cap('A'):'<kbd>Click</kbd>')+' '+(s.kind==='camp'&&!g.hearths?.length?'Light the fire':'Place '+plans[s.kind].name.toLowerCase())+(s.clears?' &nbsp; · &nbsp; Clears '+s.clears:''))+(pad.on?'':' &nbsp; · &nbsp; WASD pan &nbsp; · &nbsp; Q E orbit &nbsp; · &nbsp; Scroll zoom &nbsp; · &nbsp; B exit'))
+  write('plan-msg',(s.error?'<b class="warn">'+s.error+'</b>':(pad.on?cap('A'):'<kbd>Click</kbd>')+' '+(s.kind==='camp'&&!g.hearths?.length?'Light the fire':'Place '+plans[s.kind].name.toLowerCase())+(s.kind==='harbour'&&s.site?.span?' · Berth up to '+s.site.span+' m':'')+(s.clears?' &nbsp; · &nbsp; Clears '+s.clears:''))+(pad.on?'':' &nbsp; · &nbsp; WASD pan &nbsp; · &nbsp; Q E orbit &nbsp; · &nbsp; Scroll zoom &nbsp; · &nbsp; B exit'))
  }
 }
 function tick(dt){

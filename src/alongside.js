@@ -44,13 +44,29 @@ export function makeAlongside(scene,chart,g){
   const lines=[-1,1].map(e=>{const u=e*.8,z=at.lz+e*(h.L/2+1.2),p=posts.reduce((a,b)=>abs(a.z-z)<abs(b.z-z)?a:b),w=D.world(3.8-.23,p.z);return {from:new T.Vector3(-f.width(u)*.97,f.sheer(u)+f.wall(u)*.55,u*f.half),to:new T.Vector3(w.x,p.y,w.z)}})
   scene.add(root);return {...rig,rope,lines}
  }
- const key=(id,s)=>id+':'+s.port+':'+s.hull
+ function ladder(s){
+  const b=new Mason(),f=form(s.hull),high=f.sheer(0)+f.wall(0)+.25
+  for(const side of [-1,1]){
+   const x=side*(f.width(0)+.21)
+   for(const z of [-.32,.32]){
+    b.beam('oak',tar,[x,-.75,z],[x,high,z],.06,.06)
+    b.beam('oak',ash,[x,high,z],[x-side*.45,high-.18,z],.055,.055)
+   }
+   for(let y=high-.22;y>-.75;y-=.31)b.box('oak',ash,x,y,0,.14,.06,.74,.84)
+  }
+  const root=b.finish(holdPalette());scene.add(root);return {root}
+ }
+ const key=(id,s)=>id+':'+s.port+':'+s.hull+(s.waiting?':ladder':'')
  return {
   begin(){for(const o of shown.values())o.seen=false},
   // model: her root, already where the water has put it this frame.
   // off: how far her plank and her lines have been let go of, while she leaves or comes in.
   tie(id,s,root,off=null){
    const k=key(id,s);let q=shown.get(k)
+   if(s.waiting){
+    if(!q)shown.set(k,q=ladder(s))
+    q.seen=true;q.root.position.copy(root.position);q.root.quaternion.copy(root.quaternion);return
+   }
    if(!q){const dock=gangway(chart,g.w.province,s);if(!dock?.foot)return;shown.set(k,q=build(s,dock))}
    q.seen=true;root.updateMatrixWorld();q.steps.position.copy(root.position);q.steps.quaternion.copy(root.quaternion);top.copy(q.rail);root.localToWorld(top)
    // The top is hooked over her side. The bottom slides about on the pier.

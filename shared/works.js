@@ -42,8 +42,8 @@ export const works={
  wharf:{name:'Barge landing',group:'work',w:6,d:5,cost:{wood:10,stone:3},jobs:2,job:'bargeman',grade:1,
   desc:'A jetty out to where a barge can float, and a barge. Say which harbour she sails to and what she is to bring back. Two bargemen load her by hand. Rings on the bank show where one could go.',
   solids:[],spots:[[-1.6,-.6,3.142,'mend'],[1.7,.6,0,'tally']]},
- harbour:{name:'Ship pier',group:'work',w:8,d:6,cost:{wood:26,stone:12,ore:4,gold:15},jobs:1,job:'harbourmaster',grade:2,most:1,comfort:4,
-  desc:'Deep water at your own front door. Dock here, refit here, step ashore onto your own planks and sail again. If she is ever lost, this is where they tow her. Passing traders pay to tie up.',
+ harbour:{name:'Ship pier',group:'work',w:8,d:6,cost:{wood:26,stone:12,ore:4,gold:15},jobs:1,job:'harbourmaster',grade:2,comfort:4,
+  desc:'One berth per pier. Build more for your other ships. Larger hulls need deeper water. Refit here and walk aboard. Passing traders pay to tie up.',
   solids:[],spots:[[-2.6,.4,0,'tally'],[2.4,.5,3.142,'gaze']]},
  kitchen:{name:'Cookhouse',group:'work',w:5,d:4,cost:{wood:6,stone:8},jobs:1,job:'cook',grade:2,
   desc:'A bread oven and a long table under a roof. Half the food goes twice as far, and the evenings get longer.',
@@ -214,7 +214,7 @@ export function moorage(b,t){
   if(!ship)return {y,jetty:L}
   // She lies with her head towards the longer reach of open water.
   const clear=f=>{let n=0;while(n<360&&wet(f*(n+16),v+n*.12,1.6))n+=12;return n}
-  return {y,jetty:L,fall:Math.round((y-back)*100)/100,way:clear(-1)>clear(1)?-1:1}
+  return {y,jetty:L,span:wet(0,v,2.7)?40:wet(0,v,2.14)?26:16,fall:Math.round((y-back)*100)/100,way:clear(-1)>clear(1)?-1:1}
  }
  return {y,error:'A '+who+' cannot get in here. She wants '+(ship?'two metres':'a metre')+' of water within '+J.longest+' m, and a way out'}
 }

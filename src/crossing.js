@@ -186,11 +186,13 @@ export async function crossing(g,view,api){
   if(q.aboard){
    const dock=g.dock()
    if(atWheel(dock,q))return {text:'Cast off '+g.p.ship.name,go:()=>send('navy',{op:'depart',rev:g.p.ship.rev,port:g.p.ship.port})}
+   if(dock&&g.p.ship.waiting&&distance(q,dock.deck)<1.8)return {text:'Climb down to the water',go:()=>transfer('downLadder')}
    if(dock?.distant&&distance(q,dock.deck)<1.8)return {text:'Row back to the pier',go:()=>transfer('returnPier')}
    return null
   }
   if(boarding>g.clock)return {still:true,text:boarding-g.clock>2.65?'':'Waiting for the server to confirm your position…',go:()=>{}}
   if(q.gang)return boardingOffer('Go aboard '+g.p.ship.name)
+  const take=g.fleet.offer(q);if(take)return take
   if(q.row){
    const aboard=hulls.beside(q)
    if(aboard&&!g.first.locked)return boardingOffer('Climb aboard '+aboard.name)
