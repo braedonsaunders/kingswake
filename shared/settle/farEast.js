@@ -81,7 +81,7 @@ export default [
      trouble:['Put that iron down before you crack a sill beam.','I’ve got sixty men’s wages sitting in that loft. Try something stupid and see who wins.'],
      about:['My nephew Rémi drives the morning wagon. Good with horses, hopeless with a pencil.','Aldéric over at the forge makes the only tongs on this lake that don’t slip on wet blue ice.']
     }},
-   {id:'marianne',name:'Marianne Hamelin',sex:'f',age:52,trade:'storekeeper',looks:'sharp dark eyes, steel spectacles on a ribbon, chalk-dusted apron',temper:'tart',
+   {id:'marianne',name:'Marianne Hamelin',sex:'f',age:52,craft:'storekeeper',looks:'sharp dark eyes, steel spectacles on a ribbon, chalk-dusted apron',temper:'tart',
     day:[[7,'store','sweeps the stoop'],[9,'store','keeps counter'],[18,'cookhouse','sups'],[21,'home']],
     home:'cabin1',
     trade:{sells:{bannock:2,pemmican:4,oil:3,tools:5,peg:1},buys:{whitefish:3,furs:5,berries:2}},
@@ -121,7 +121,7 @@ export default [
      trouble:['Put that away! This is a working landing, not a lumber-camp brawl.','Leave us be, we’ve nothing here worth bleeding over.'],
      about:['Those summer ladies over at Sunshade Cove send their torn skirts here when they snag them on raspberries.','Rémi’s been awfully jumpy whenever Marianne mentions her store ledger.']
     }},
-   {id:'alderic',name:'Aldéric Gauthier',sex:'m',age:44,trade:'blacksmith',looks:'soot-streaked forearms, leather apron singed at the hem, quiet grin',temper:'dry',
+   {id:'alderic',name:'Aldéric Gauthier',sex:'m',age:44,craft:'blacksmith',looks:'soot-streaked forearms, leather apron singed at the hem, quiet grin',temper:'dry',
     day:[[6,'smithy','lights the coal'],[10,'smithy','forges tongs'],[18,'cookhouse','sups'],[22,'smithy','banks fire']],
     home:'bunkhouse',
     trade:{sells:{wedge:3,bar:6,tools:6},buys:{ore:3,wood:1}},
@@ -135,7 +135,7 @@ export default [
      trouble:['I’m holding a four-pound hammer and I don’t miss nails. Think twice.','Take your fight out onto the gravel road, not beside my bellows.'],
      about:['Toby’s a decent lad with the Percherons, though that grey mare has him trained better than he has her.','Norman owes me six carriage bolts and keeps paying me in cedar shavings.']
     }},
-   {id:'clara',name:'Clara McBride',sex:'f',age:38,trade:'camp cook',looks:'rolled gingham sleeves, flour on her chin, iron ladle in hand',temper:'brisk',
+   {id:'clara',name:'Clara McBride',sex:'f',age:38,craft:'camp cook',looks:'rolled gingham sleeves, flour on her chin, iron ladle in hand',temper:'brisk',
     day:[[5,'cookhouse','starts the range'],[11,'cookhouse','serves dinner'],[17,'cookhouse','ladles soup'],[21,'home']],
     home:'cookhouse',
     trade:{sells:{peasoup:2,tourtiere:4,stew:3,sprucebeer:2},buys:{meat:2,fish:2,berries:2}},
@@ -332,7 +332,7 @@ export default [
    {id:'seedtin',x:-23,z:-21,y:.7,label:'Check Lorenzo’s cellar shelf',text:'A clean jar of dried strawberries and two paper cones of maple sugar kept dry from the ants.',give:{berries:3,sugar:2}}
   ],
   people:[
-   {id:'celeste',name:'Céleste Morissette',sex:'f',age:46,trade:'resort innkeeper',looks:'starched cream blouse, silver brooch, ledger tucked under one arm',temper:'poised',
+   {id:'celeste',name:'Céleste Morissette',sex:'f',age:46,craft:'resort innkeeper',looks:'starched cream blouse, silver brooch, ledger tucked under one arm',temper:'poised',
     day:[[7,'inn','greets breakfast'],[11,'tea','checks verandah'],[16,'inn','keeps desk'],[21,'home']],
     home:'inn',
     trade:{sells:{grunt:3,chowder:4,mapletrout:4,sprucebeer:2,cordial:5},buys:{berries:2,fish:2,sugar:2}},
@@ -424,7 +424,7 @@ export default [
      trouble:['Whoa! Do not shoot near an upright piano, it ruins the pitch!','Lower that at once, this is a place of harmony!'],
      about:['Tuesday afternoon I saw Mrs. Pemberton hurrying south along the sand toward the reed blind, holding that blue parasol low over her hat.','Céleste runs a tight house. Only person who can quiet Reginald with one look.']
     }},
-   {id:'odette',name:'Odette Bouchard',sex:'f',age:44,trade:'market keeper',looks:'woven basket on her hip, linen kerchief, quick hands on a brass scale',temper:'practical',
+   {id:'odette',name:'Odette Bouchard',sex:'f',age:44,craft:'market keeper',looks:'woven basket on her hip, linen kerchief, quick hands on a brass scale',temper:'practical',
     day:[[6,'store','opens shutters'],[10,'store','weighs produce'],[17,'store','tallies crates'],[21,'home']],
     home:'cottage4',
     trade:{sells:{food:2,grain:2,berries:2,sugar:3,cloth:4},buys:{fish:2,wood:1,yarrow:2}},
@@ -600,7 +600,7 @@ export default [
    {id:'slate',x:-20,z:11,y:.7,label:'Peek in the schoolhouse porch box',text:'A corked bottle of black ink and two wrapped maple oatcakes left by Agnes for late walkers.',give:{ink:1,oatcakes:2}}
   ],
   people:[
-   {id:'hamish',name:'Hamish McAllister',sex:'m',age:61,trade:'creamery owner',looks:'thick grey beard, wool braces over a linen shirt, butter-stained cuffs',temper:'stubborn',
+   {id:'hamish',name:'Hamish McAllister',sex:'m',age:61,craft:'creamery owner',looks:'thick grey beard, wool braces over a linen shirt, butter-stained cuffs',temper:'stubborn',
     day:[[5,'creamery','rings morning bell'],[9,'springtrough','tests cream cans'],[15,'store','checks orders'],[21,'home']],
     home:'house1',
     trade:{sells:{oatcakes:2,bannock:2,food:2,grain:2,sugar:3},buys:{wood:1,berries:2,peg:2,oil:3}},
@@ -627,7 +627,7 @@ export default [
      trouble:['Drop that before I ring the creamery bell and bring six pitchforks out of the hayloft!','Take your gun off my yard!'],
      about:['Duncan knows cheese better than any man in Nipissing, even if he fusses over a door slam like a hen.','Agnes has done wonders with the farm kids since she arrived last autumn.']
     }},
-   {id:'mikko',name:'Mikko Kallio',sex:'m',age:43,trade:'blacksmith',looks:'square jaw, steady blue eyes, heavy leather apron, neat moustache',temper:'calm',
+   {id:'mikko',name:'Mikko Kallio',sex:'m',age:43,craft:'blacksmith',looks:'square jaw, steady blue eyes, heavy leather apron, neat moustache',temper:'calm',
     day:[[6,'smithy','builds fire'],[10,'smithy','sets wheel tires'],[17,'smithy','shapes shoes'],[21,'home']],
     home:'cabin1',
     trade:{sells:{tools:6,wedge:3,peg:1,bar:6},buys:{ore:3,maple:4}},
@@ -654,7 +654,7 @@ export default [
      trouble:['Not near the schoolhouse! Put that down at once!','Shame on you, waving weapons where children walk!'],
      about:['Callie McAllister reads faster than anybody in the parish. She ought to be at normal school in Toronto.','Malcolm Kerr drops in Fridays to test the children on geography and ends up napping by the stove.']
     }},
-   {id:'duncan',name:'Duncan Fraser',sex:'m',age:58,trade:'cheesemaker',looks:'white cotton apron, round spectacles, hands pale from whey',temper:'fussy',
+   {id:'duncan',name:'Duncan Fraser',sex:'m',age:58,craft:'cheesemaker',looks:'white cotton apron, round spectacles, hands pale from whey',temper:'fussy',
     day:[[6,'creamery','heats vats'],[10,'cellar','turns cheddar rounds'],[15,'springtrough','checks cooling'],[20,'home']],
     home:'house2',
     trade:{sells:{food:2,chowder:3,venison:4},buys:{cloth:3,wood:1}},
@@ -694,7 +694,7 @@ export default [
      trouble:['Put away that weapon beside the kirk! Have you no shame?','Lower your hand, friend. Anger makes a poor compass.'],
      about:['Hamish argues with me on Scripture every Sunday and drops a fresh pound of butter on my step every Monday.','That big church down the road, St. Jude’s, has room for four hundred souls and twelve chairs filled.']
     }},
-   {id:'aino',name:'Aino Kallio',sex:'f',age:39,trade:'herbalist and dairywoman',looks:'braided fair hair in a crown, woven herb basket, calm dark eyes',temper:'gentle',
+   {id:'aino',name:'Aino Kallio',sex:'f',age:39,craft:'herbalist and dairywoman',looks:'braided fair hair in a crown, woven herb basket, calm dark eyes',temper:'gentle',
     day:[[7,'hives','tends bees'],[11,'store','sorts dried herbs'],[16,'cabin1','steeps willow bark'],[21,'home']],
     home:'cabin1',
     trade:{sells:{poultice:3,salve:3,willowtea:3,yarrow:2},buys:{berries:2,gum:3,juniper:2}},
@@ -844,7 +844,7 @@ export default [
      trouble:['Hey now, easy with that iron! I’m only holding baling twine!','Put it down, friend!'],
      about:['Callum’s stubborn as a hemlock root, which is why this mill didn’t fold in ninety-three.','Myrtle’s pea soup could float a crowbar. Best cook south of Callander.']
     }},
-   {id:'myrtle',name:'Myrtle MacQuarrie',sex:'f',age:48,trade:'mill clerk and cook',looks:'ink-stained fingers, iron-grey bun, wool shawl pinned tight',temper:'brisk',
+   {id:'myrtle',name:'Myrtle MacQuarrie',sex:'f',age:48,craft:'mill clerk and cook',looks:'ink-stained fingers, iron-grey bun, wool shawl pinned tight',temper:'brisk',
     day:[[6,'cabin','starts stove'],[10,'cabin','writes invoices'],[15,'bench1','checks loads'],[21,'home']],
     home:'cabin',
     trade:{sells:{wood:1,peg:1,peasoup:2,bannock:2},buys:{meat:2,berries:2,oil:3}},
@@ -908,7 +908,7 @@ export default [
      trouble:['Put that away on my slip! You punch a hole in my scow and we’re both swimming!','Back off the dock right now!'],
      about:['My son Léo wants to sign on a steam tug out of Corvenne. Thinks cranking a cable is beneath him.','Walter Greer has been pacing my bench since breakfast waiting on cattle that probably wandered into a cedar swamp.']
     }},
-   {id:'simone',name:'Simone Robitaille',sex:'f',age:51,trade:'ticket keeper',looks:'knit cardigan, tin tea caddy on the counter, brisk smile',temper:'practical',
+   {id:'simone',name:'Simone Robitaille',sex:'f',age:51,craft:'ticket keeper',looks:'knit cardigan, tin tea caddy on the counter, brisk smile',temper:'practical',
     day:[[7,'hut','boils kettle'],[11,'hut','sells fares'],[17,'cabin','cooks fish'],[21,'home']],
     home:'cabin',
     trade:{sells:{sprucebeer:2,bannock:2,fish:2,chowder:4},buys:{berries:2,sugar:2,wood:1}},
@@ -999,7 +999,7 @@ export default [
      trouble:['Put that thing down before I whack your shins with hickory!','Get off Larocque land right now!'],
      about:['Adèle can hitch a team faster than her brother and never once bragged about it.','André works too hard and worries too soft. Needs to tell Rémy to stop sneaking off to Corvenne lawyers.']
     }},
-   {id:'andre',name:'André Larocque',sex:'m',age:53,trade:'farmer',looks:'broad straw hat, sun-creased neck, grass seeds on his wool trousers',temper:'steady',
+   {id:'andre',name:'André Larocque',sex:'m',age:53,craft:'farmer',looks:'broad straw hat, sun-creased neck, grass seeds on his wool trousers',temper:'steady',
     day:[[5,'barn','milks cows'],[10,'well','waters team'],[15,'sugarshack','stacks cordwood'],[21,'home']],
     home:'house',
     trade:{sells:{sugar:3,grain:2,maple:4,oatcakes:2},buys:{tools:5,peg:1,cloth:3}},
@@ -1130,7 +1130,7 @@ export default [
      trouble:['Good heavens! Don’t wave a firearm near my India ink!','Alistair! Help!'],
      about:['Alistair expects my lettering to look engraved by machinery while a horsefly sits on my nose.','Gus refuses to strain the pine needles out of the camp tea. Calls them seasoning.']
     }},
-   {id:'gus',name:'Gus O’Neill',sex:'m',age:55,trade:'bush cook',looks:'sooty canvas apron, battered tin pot, grey whiskers',temper:'gruff',
+   {id:'gus',name:'Gus O’Neill',sex:'m',age:55,craft:'bush cook',looks:'sooty canvas apron, battered tin pot, grey whiskers',temper:'gruff',
     day:[[5,'cookhouse','lights stove'],[11,'fire','boils stew'],[17,'cookhouse','bakes bannock'],[21,'home']],
     home:'cookhouse',
     trade:{sells:{pemmican:4,stew:3,sprucebeer:2,bannock:2},buys:{meat:2,fish:2,berries:2}},
@@ -1278,7 +1278,7 @@ export default [
   beasts:[{kind:'dog',x:4,z:6,n:1},{kind:'cat',x:-6,z:-8,n:1}],
   finds:[{id:'oakum',x:-11,z:10,y:.7,label:'Check the caulking bench tin',text:'A coiled ball of hemp oakum, two sticks of spruce gum and three silver coins left for pitch.',give:{gum:2,gold:3}}],
   people:[
-   {id:'tomas',name:'Tomasz Kowalski',sex:'m',age:46,trade:'wharfinger and ice boss',looks:'heavy canvas vest, brass whistle on a cord, wind-reddened cheeks',temper:'brisk',
+   {id:'tomas',name:'Tomasz Kowalski',sex:'m',age:46,craft:'wharfinger and ice boss',looks:'heavy canvas vest, brass whistle on a cord, wind-reddened cheeks',temper:'brisk',
     day:[[6,'jetty','checks moorings'],[10,'icehouse','packs cream crates'],[16,'jetty','meets steamers'],[21,'home']],
     home:'cabin',
     trade:{sells:{whitefish:3,oil:3,wood:1,peg:1},buys:{fish:2,berries:2,cloth:3}},
@@ -1359,7 +1359,7 @@ export default [
   beasts:[{kind:'dog',x:4,z:10,n:1}],
   finds:[{id:'waybill',x:6,z:8,y:.8,label:'Check the unclaimed express crate',text:'A broken shipping slat reveals a spare flask of signal oil, a tin of biscuits and four loose coins from a torn freight pouch.',give:{oil:1,bannock:1,gold:4}}],
   people:[
-   {id:'arthur',name:'Arthur Pendelton',sex:'m',age:41,trade:'telegraph and freight agent',looks:'green eyeshade, black sleeve-protectors, brass key tapping under his fingers',temper:'twitchy',
+   {id:'arthur',name:'Arthur Pendelton',sex:'m',age:41,craft:'telegraph and freight agent',looks:'green eyeshade, black sleeve-protectors, brass key tapping under his fingers',temper:'twitchy',
     day:[[6,'depot','opens telegraph'],[11,'depot','signs waybills'],[16,'bench1','checks manifests'],[21,'depot','sends night wire']],
     home:'depot',
     trade:{sells:{ink:2,oil:3,tools:6,food:2},buys:{berries:2,whitefish:3,furs:5}},
@@ -1438,7 +1438,7 @@ export default [
   beasts:[{kind:'dog',x:-2,z:4,n:1}],
   finds:[{id:'trapoil',x:5,z:-1,y:.6,label:'Check the cedar stretching hoop',text:'A cured deer hide folded under dry bark and two steel snare wires coiled neat.',give:{hide:1,snare:2}}],
   people:[
-   {id:'gideon',name:'Gideon Lachance',sex:'m',age:58,trade:'bush trapper',looks:'greased moosehide moccasins, grey beard stained with tea, quiet brown eyes',temper:'laconic',
+   {id:'gideon',name:'Gideon Lachance',sex:'m',age:58,craft:'bush trapper',looks:'greased moosehide moccasins, grey beard stained with tea, quiet brown eyes',temper:'laconic',
     day:[[6,'fire','boils traps'],[11,'leanto','scrapes pelts'],[17,'fire','cooks meat'],[21,'home']],
     home:'leanto',
     trade:{sells:{snare:3,deadfall:4,furs:6,meat:2},buys:{pelt:6,hide:4,powder:3}},
@@ -1480,7 +1480,7 @@ export default [
   beasts:[],
   finds:[{id:'corebox',x:4,z:5,y:.5,label:'Open the numbered sample tray',text:'Three heavy chunks of red hematite ore and a brass magnifying lens wrapped in flannel.',give:{ore:3,gold:3}}],
   people:[
-   {id:'barney',name:'Barney Tregoning',sex:'m',age:49,trade:'Cornish prospector',looks:'red iron dust in his creases, steel pick-hammer stuck in his belt, bright eyes',temper:'obsessive',
+   {id:'barney',name:'Barney Tregoning',sex:'m',age:49,craft:'Cornish prospector',looks:'red iron dust in his creases, steel pick-hammer stuck in his belt, bright eyes',temper:'obsessive',
     day:[[6,'fire','examines samples'],[10,'tent','logs assays'],[16,'fire','cracks ore'],[21,'home']],
     home:'tent',
     trade:{sells:{wedge:3,tools:6,stone:1},buys:{ore:4,garnet:8,soapstone:5}},
@@ -1731,7 +1731,7 @@ export default [
      trouble:['Whoa! Please don’t shoot! I’m only carrying water!','Marco! Help!'],
      about:['Giovanni sings the old hometown songs after supper whenever I get quiet. Good friend.','Lorenzo down by the beach sent us a whole crate of red tomatoes last Sunday. Made Carlo cry!']
     }},
-   {id:'carlo',name:'Carlo Ferri',sex:'m',age:45,trade:'gang cook',looks:'checked neckerchief, heavy wooden stirring paddle, warm jovial belly',temper:'jovial',
+   {id:'carlo',name:'Carlo Ferri',sex:'m',age:45,craft:'gang cook',looks:'checked neckerchief, heavy wooden stirring paddle, warm jovial belly',temper:'jovial',
     day:[[5,'fire','lights birch coals'],[10,'leanto','boils polenta'],[16,'fire','simmers stew'],[21,'home']],
     home:'leanto',
     trade:{sells:{stew:3,bannock:2,peasoup:2,sprucebeer:2},buys:{meat:2,berries:2,grain:2}},
@@ -1757,7 +1757,7 @@ export default [
   beasts:[],
   finds:[{id:'floats',x:-5,z:5,y:.6,label:'Check the cedar net-float basket',text:'A bundle of tarred linen net-twine, two smoked whitefish wrapped in birchbark and three silver coins.',give:{whitefish:2,gold:3}}],
   people:[
-   {id:'mika',name:'Mika Virtanen',sex:'m',age:47,trade:'gill-net fisherman',looks:'oilskin apron, salt-bleached hands, knitted wool cap, blunt gaze',temper:'blunt',
+   {id:'mika',name:'Mika Virtanen',sex:'m',age:47,craft:'gill-net fisherman',looks:'oilskin apron, salt-bleached hands, knitted wool cap, blunt gaze',temper:'blunt',
     day:[[5,'fire','checks wind'],[9,'leanto','mends gill-nets'],[15,'fire','packs barrels'],[21,'home']],
     home:'leanto',
     trade:{sells:{whitefish:3,fish:2,spitfish:2},buys:{wood:1,oil:3,cloth:3}},
@@ -1981,7 +1981,7 @@ export default [
   beasts:[],
   finds:[{id:'copperreel',x:5,z:1,y:.6,label:'Check the cedar tackle box',text:'A hand-hammered brass trolling spoon and two roasted trout wrapped in dry waxed cloth.',give:{spitfish:2,gold:2}}],
   people:[
-   {id:'oskar',name:'Oskar Salo',sex:'m',age:51,trade:'copper-line angler',looks:'copper-wire spool at his belt, calm grey eyes, battered wool hat',temper:'patient',
+   {id:'oskar',name:'Oskar Salo',sex:'m',age:51,craft:'copper-line angler',looks:'copper-wire spool at his belt, calm grey eyes, battered wool hat',temper:'patient',
     day:[[5,'leanto','checks copper line'],[10,'fire','glazes trout'],[16,'leanto','rows deep channel'],[21,'home']],
     home:'leanto',
     trade:{sells:{mapletrout:4,spitfish:2,fish:2},buys:{sugar:3,berries:2,oil:3}},
@@ -2023,7 +2023,7 @@ export default [
   beasts:[],
   finds:[{id:'berrypail',x:-5,z:5,y:.5,label:'Peek inside the shaded berry crate',text:'Two brimming quarts of sweet wild blueberries kept cool under damp fern fronds.',give:{berries:4}}],
   people:[
-   {id:'yvonne',name:'Yvonne Charette',sex:'f',age:46,trade:'head berry picker',looks:'blue-stained fingers, wide sunbonnet, quick brisk smile',temper:'brisk',
+   {id:'yvonne',name:'Yvonne Charette',sex:'f',age:46,craft:'head berry picker',looks:'blue-stained fingers, wide sunbonnet, quick brisk smile',temper:'brisk',
     day:[[5,'fire','sorts pails'],[10,'leanto','packs crates'],[16,'fire','bakes grunt'],[21,'home']],
     home:'tent',
     trade:{sells:{berries:2,grunt:3,oatcakes:2},buys:{sugar:3,food:2,cloth:3}},
@@ -2113,7 +2113,7 @@ export default [
   beasts:[],
   finds:[{id:'samplecase',x:5,z:3,y:.6,label:'Open the velvet-lined salesman’s tray',text:'Two amber bottles of surprisingly warming juniper cordial and a stack of handbills reading: CURES COUGH, AGUE AND BAD WEATHER.',give:{cordial:1,tonic:1}}],
   people:[
-   {id:'phineas',name:'Phineas Vane',sex:'m',age:48,trade:'patent-medicine drummer',looks:'faded checked coat, dented bowler hat, silver-topped cane, unquenchable sales smile',temper:'theatrical',
+   {id:'phineas',name:'Phineas Vane',sex:'m',age:48,craft:'patent-medicine drummer',looks:'faded checked coat, dented bowler hat, silver-topped cane, unquenchable sales smile',temper:'theatrical',
     day:[[7,'fire','polishes bottles'],[11,'leanto','scans horizon for boats'],[16,'fire','rehearses pitch'],[21,'home']],
     home:'leanto',
     trade:{sells:{tonic:4,cordial:5,charcoal:3,nightdrops:4},buys:{berries:2,juniper:3,sugar:3}},
