@@ -86,6 +86,7 @@ export const weatherGLSL=airShader+`
 
 const sky=weatherGLSL+`
  varying vec3 ray;
+ varying vec3 sunOffset;
  vec3 borealis(vec3 d){
   vec2 st=d.xz/(1.+d.y);
   vec4 dust=texture2D(turbulence,st*.92);
@@ -248,6 +249,12 @@ const sky=weatherGLSL+`
   vec3 result=mix(base,colour+base*through,low);
   float clear=mix(1.,through,low)*transmission;
   float sunup=smoothstep(-.069,.061,sunDir.y);
+  // An angular disc projects to an ellipse near the edge of a wide
+  // lens. Use distance on the image plane for the disc and inner glow.
+  if(sunOffset.z>.001&&solar<.55){
+   float radius=length(sunOffset.xy)/sunOffset.z;
+   solar=mix(radius,solar,smoothstep(.13,.55,solar));
+  }
   float pin=1.-smoothstep(.019,.022,solar);
   result+=radiance*(.064+.94*clear)*sunup*(.85*exp(-solar*18.)+1.99*exp(-solar*47.));
   result+=vec3(16.,10.,5.)*pin*sunup*(.025+.975*clear)*(1.-rain);
@@ -333,9 +340,23 @@ export function weather(scene,quality,renderer){
   side:T.BackSide,depthWrite:false,
   vertexShader:`
    varying vec3 ray;
+   varying vec3 sunOffset;
+   uniform vec3 sunDir;
    void main(){
     ray=position;
-    vec4 clip=projectionMatrix*vec4(mat3(viewMatrix)*position,1.);
+    vec3 eye=mat3(viewMatrix)*position;
+    // Undo the depression of the horizon before projecting the centre.
+    float dip=min(.3,max(0.,cameraPosition.y-30.)/34000.);
+    vec3 sun=sunDir;
+    if(sun.y<.6){
+     float y=sun.y*(.6+dip)/.6;
+     float A=1.-sun.y*sun.y+y*y;
+     float k=(dip*y+sqrt(max(0.,dip*dip*y*y+A*(1.-dip*dip))))/A;
+     sun=vec3(k*sun.x,k*y-dip,k*sun.z);
+    }
+    vec3 centre=mat3(viewMatrix)*sun;
+    sunOffset=vec3(eye.xy*centre.z-centre.xy*eye.z,eye.z*centre.z);
+    vec4 clip=projectionMatrix*vec4(eye,1.);
     gl_Position=clip.xyww;
    }`,
   fragmentShader:sky
