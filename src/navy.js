@@ -758,7 +758,7 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
    Object.assign(mark,{rudder:clamp(to.turn*3,-1,1),canvas:canvasOf(q.pilotage,now,to),heel:0,turn:to.turn});if(main)own=null
    return {...q,x:mark.x,z:mark.z,yaw:mark.yaw,speed:to.speed,sway:to.sway,turn:to.turn,canvas:mark.canvas,rudder:mark.rudder,heel:0}
   }
-  const jump=q.yard||snap||range(mark,q)>Math.max(q.warp*6,40)
+  const jump=q.yard||snap||range(mark,q)>(main&&own?150:Math.max(q.warp*6,40))
   const alpha=jump?1:1-Math.exp(-dt*(main?14:11))
   // A hull keeps her way. She runs on at the speed last reported for as long as
   // the news is late, and what that got wrong is made up a little at a time.
@@ -786,9 +786,12 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
    }
    for(const k in own)own[k]=sim[k]
    mark.x=to.x;mark.z=to.z
-   const off=range(aim,mark),pull=1-Math.exp(-dt*(1.5+clamp((off-7)*.35,0,7))),trust=1-Math.exp(-dt*(Math.abs(q.speed-own.speed)>5?7:.8))
+   // While nothing is heard there is nothing to be corrected by, and the first
+   // word after a silence is taken up gently.
+   const doubt=1-clamp((g.line.silent-.35)*2,0,1);if(doubt<.5)unheard=clock
+   const off=range(aim,mark),calm=clock-unheard<4,pull=1-Math.exp(-dt*doubt*(1.5+(calm?0:clamp((off-7)*.35,0,7)))),trust=1-Math.exp(-dt*doubt*(!calm&&Math.abs(q.speed-own.speed)>5?7:.8))
    mark.x+=(aim.x-mark.x)*pull;mark.z+=(aim.z-mark.z)*pull
-   own.yaw+=wrap(q.yaw+q.turn*lag-own.yaw)*(1-Math.exp(-dt*(1.1+clamp((Math.abs(wrap(q.yaw-own.yaw))-.3)*9,0,6))))
+   own.yaw+=wrap(q.yaw+q.turn*lag-own.yaw)*(1-Math.exp(-dt*doubt*(1.1+(calm?0:clamp((Math.abs(wrap(q.yaw-own.yaw))-.3)*9,0,6)))))
    for(const k of ['speed','sway','turn'])own[k]+=(q[k]-own[k])*trust
    mark.yaw=own.yaw
    for(const k of ['rudder','canvas','heel','turn'])mark[k]=own[k]
@@ -804,7 +807,7 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
   }
   return {...q,x:mark.x,z:mark.z,yaw:mark.yaw,rudder:mark.rudder,canvas:mark.canvas,heel:mark.heel,turn:mark.turn}
  }
- let shoreline=[],surveyed=-9,rubbed=-9
+ let shoreline=[],surveyed=-9,rubbed=-9,unheard=-9
  const nearShore=(q,h)=>{if(clock-surveyed>.2){surveyed=clock;const v=g.w.province;shoreline=barriers(chart,q,h.L/2+12,v.builds,(v.berths||[]).filter(o=>!o.active&&!o.eta&&o.hp>0&&o.id!==q.id&&!v.damageAtSea?.['m'+o.id]?.sunk).map(o=>({...specs(o),x:o.x,z:o.z,yaw:o.yaw})))}return shoreline}
  // Wood on wood, as loud as it was hard, and a shove in the back.
  function rubbing(met){

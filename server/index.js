@@ -260,7 +260,11 @@ setInterval(()=>{
  const now=performance.now();if(now<due-12)return
  let turns=1+Math.max(0,Math.floor((now-due)/100));due+=turns*100
  // After a long stop there is nothing to catch up with. Go on from here.
- if(turns>12){turns=1;due=now+100}
+ if(turns>150){turns=1;due=now+100}
+ // After a short one everything goes on to where it would have been by now, so
+ // no ship lies behind where her captain has her. Whatever came at anybody in
+ // the meantime, they could not see it, so it does them no harm.
+ if(turns>8&&room)for(const p of room.world.active.values())p.safe=Math.max(p.safe||0,room.world.w.time+turns*.1+1)
  ticks++
  if(room?.clients.size){
   // A night slept through goes by in a dozen seconds.
