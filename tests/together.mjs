@@ -54,7 +54,11 @@ const v=await voyage('together-'+place+'-'+delay,async({world,p,w})=>{
   w.province.enemies.push({id:target,hp:84,kind:'bandit',name:'Hugh',wild:true,index:0,group:c.id,x,z:z-6,y:world.atlas.height(x,z-6),angle:Math.PI,walk:0,stun:900,next:900,wind:0,beat:0})
  }else{
   s=[...siteById.values()].find(s=>s.settle?.id===place)
-  x=s.x;z=s.z+6;target=s.id+'.octave'
+  // Whoever is standing out of doors, with room to stand in front of them.
+  const {personAt}=await import('../shared/settle/kit.js'),{siteBlocked}=await import('../shared/sites.js')
+  const out=s.settle.people.map(o=>({o,at:personAt(s,o,730)})).filter(({at})=>!at.hidden&&!at.indoors&&!at.moving).map(({o,at})=>({o,x:s.x+s.c*at.x+s.n*at.z,z:s.z-s.n*at.x+s.c*at.z}))
+  const who=out.find(q=>q.o.id==='octave')||out.find(q=>![-1,0,1].some(d=>siteBlocked(q.x+d,q.z+5,.5)))||out[0]
+  x=who.x;z=who.z+5;target=s.id+'.'+who.o.id
  }
  for(const [o,dx] of [[p,-1],[q,1]]){
   o.first={s:9};o.district=place==='town'?'west':''
