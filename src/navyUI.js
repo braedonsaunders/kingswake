@@ -6,7 +6,8 @@ import {crowns} from '../shared/purse.js'
 import {distanceKm} from '../shared/realm.js'
 import {pad,cap,words} from './pad.js'
 import {spoils,hulls,kinds,fitKey,liveries,emblems,ammo,special,lockerRoom,missing,priceOf,refillCost,orders,orderInfo,clashTime,commands,tells,fittings,estimate,specs,range,travelCredit,gearNames,steamNames,loadTime,clamp} from '../shared/navy.js'
-import {degrees,depthAt,distanceLabel} from './navyChart.js'
+import {degrees,depthAt,distanceLabel,heading} from './navyChart.js'
+import {end as pilotEnd} from '../shared/pilotage.js'
 const icons={
  hp:'M16 27L5 16C-3 6 10 0 16 10 22 0 35 6 27 16Z',
  anchor:'M16 4a3 3 0 1 0 .1 0M16 10v18M10 13h12M4 18c2 6 6 9 12 10 6-1 10-4 12-10M4 23v-5l5 2M23 20l5-2v5',
@@ -203,7 +204,7 @@ export function hudUI(set,s,depth,t,flow,port,interact,alert,aim,tip,combat,boun
   return button('fire/'+bank,label+gauge(loadTime(s,bank,h)-cool,loadTime(s,bank,h)),(cool?'nv-loading ':'')+(aim===bank?'on':''))
  }).join('')+'</div>')
  set('sail','<div>'+button('passage',(pad.on?'':key('N')+' ')+(s.passage?'Passage ×'+s.warp.toFixed(0):'Passage'),s.passage?'on':'')+'<b>'+Math.abs(s.speed*1.944).toFixed(1)+' <small>kn</small></b></div>'+
- '<div><span class="nv-depth'+(depth<2?' shoal':'')+'">Heading '+degrees(s.yaw)+' &nbsp; · &nbsp; Depth '+depth.toFixed(1)+' m</span>'+(s.pilotage?(s.pilotage.kind==='in'?'Docking':'Casting off'):[1,2,3].map(i=>'<i class="'+(s.sail>=i?'on':'')+'"></i>').join('')+' '+(s.anchor?Math.abs(s.speed)>.5?'Anchor down':'Anchored':s.oars?s.oars>0?flow.steam?'Slow ahead':'Rowing':flow.steam?'Astern':'Backing':(flow.steam?steamNames:gearNames)[s.sail]))+'</div>'+
+ '<div><span class="nv-depth'+(depth<2?' shoal':'')+'">Heading '+degrees(s.yaw)+' &nbsp; · &nbsp; Depth '+depth.toFixed(1)+' m</span>'+(s.pilotage?(s.pilotage.kind==='in'?'Docking':'Casting off → '+heading(pilotEnd(s.pilotage).yaw)):[1,2,3].map(i=>'<i class="'+(s.sail>=i?'on':'')+'"></i>').join('')+' '+(s.anchor?Math.abs(s.speed)>.5?'Anchor down':'Anchored':s.oars?s.oars>0?flow.steam?'Slow ahead':'Rowing':flow.steam?'Astern':'Backing':(flow.steam?steamNames:gearNames)[s.sail]))+'</div>'+
  '<small>'+(flow.steam?'Steam':'Trim '+(s.trim==null?'auto':Math.round(flow.trim)+'° / '+Math.round(flow.wanted)+'°'))+' &nbsp; · &nbsp; Wind '+Math.round(flow.wind.speed*1.944)+' kn</small><div class="nv-breath'+(s.burst?' on':(s.breath??1)<.3?' spent':'')+'"><span>'+'All hands</span><u style="--k:'+Math.round((s.breath??1)*100)+'%"></u></div>')
  set('use',interact?button('use',(pad.on?cap('X'):key('F'))+' '+interact):'')
  set('tips',words(tip))

@@ -7,6 +7,8 @@ import {district} from './streets.js'
 import {townAt,nearbyGround,walkable} from './lakeside.js'
 import {siteBlocked} from './sites.js'
 import {distance} from './rules.js'
+import {berthOf,hull as steamHull} from './steamers.js'
+import {headOf} from './ferries.js'
 const {sin,cos,abs,min,max,hypot,exp,atan2,PI}=Math
 export const hull={L:4.5,B:1.72,draft:.3}
 // Forward of amidships and off to starboard, for the oarsman and a guest.
@@ -127,18 +129,55 @@ export function glide(b,dt,chart,land,fend,flow=null){
  b.yaw=atan2(sin(b.yaw),cos(b.yaw))
 }
 
-// Every town keeps one at its pier for whoever needs it, tied up between the
-// others with her bow to the lake.
+// Clear of the paddle steamer lying across the head of the pier.
+function hitsSteamer(berth,x,z,pad=2){
+ if(!berth)return false
+ const dx=x-berth.x,dz=z-berth.z,s=sin(berth.yaw),c=cos(berth.yaw)
+ return abs(dx*s-dz*c)<steamHull.L/2+pad&&abs(dx*c+dz*s)<steamHull.W/2+pad
+}
+function laneClear(chart,lake,berth,b,far=38){
+ const [ux,uz]=helmOf(b.yaw)
+ for(let d=0;d<=far;d+=2.2){
+  const x=b.x+ux*d,z=b.z+uz*d
+  if(hitsSteamer(berth,x,z,2))return false
+  if(!floats(chart,lake,{x,z,yaw:b.yaw,y:0}))return false
+ }
+ return true
+}
+// Every town keeps one at its pier for whoever needs it, tied up with a clear
+// lane out past the paddle steamer's berth and everybody else's boat.
 const slips=new WeakMap()
 export function slipOf(chart,id){
  const base=chart.source||chart;let m=slips.get(base);if(!m)slips.set(base,m=new Map());if(m.has(id))return m.get(id)
  const port=chart.ports.find(p=>p.id===id);let slip=null
  if(port){
   const D=district(base,port),lake={builds:[]},a=D.world(0,0),o=D.world(0,1),yaw=atan2(o.x-a.x,a.z-o.z)
-  const own=D.slip&&D.piers.find(p=>!p.x&&p.front>=D.slip.z&&p.back<=D.slip.z)
+  const berth=berthOf(base,id),head=headOf(base,id)
+  const piers=[...D.piers].filter(p=>p.end===p.y&&p.y<1.4&&p.w>3).sort((a,b)=>abs(a.x)-abs(b.x)||b.front-a.front)
+  // Prefer the main pier's port side with an open lane past any berthed steamer.
+  open:for(const pier of piers){
+   const sides=!pier.x?[-1]:[-1,1]
+   for(const spread of [0,.35,.55,.72,.9,1.08,1.22]){
+    const halfX=max(...rim.map(([u,v])=>abs(u)*sin(spread)+abs(v)*cos(spread)))
+    for(const f of sides){
+     const aim=atan2(sin(yaw-f*spread),cos(yaw-f*spread))
+     for(let z=pier.front-3.5;z>=pier.back+2.2;z-=.9){
+      const x=pier.x+f*(pier.w/2+halfX+.22)
+      if(D.boats.some(b=>abs(b.x-x)<2.3&&abs(b.z-z)<4.6))continue
+      const at=D.world(x,z),b={id,x:at.x,z:at.z,yaw:aim,y:0,pier,side:f}
+      if(head&&hypot(head.x-b.x,head.z-b.z)<=5)continue
+      if(!laneClear(chart,lake,berth,b,38))continue
+      if((spread<.8?[0,1]:[0]).some(dz=>{const st=D.world(pier.x+f*(pier.w/2-.6),z+dz);return !reachable(b,{...st,y:D.ground(st.x,st.z)})}))continue
+      const out=landing(chart,lake,b,aim+f*PI/2)
+      if(!out||out.y<=.9)continue
+      slip=b;break open
+     }
+    }
+   }
+  }
+  const own=!slip&&D.slip&&D.piers.find(p=>!p.x&&p.front>=D.slip.z&&p.back<=D.slip.z)
   if(own){const x=D.slip.side*(own.w/2+hull.B/2+.22),at=D.world(x,D.slip.z),b={x:at.x,z:at.z,yaw,y:0};if(floats(chart,lake,b))slip={...b,id,pier:own,side:D.slip.side}}
-  const piers=slip?[]:[...D.piers].filter(p=>p.end===p.y&&p.y<1.4&&p.w>3).sort((a,b)=>abs(a.x)-abs(b.x)||b.front-a.front)
-  find:for(const near of [6.6,4.6])for(const pier of piers)for(let z=pier.front-4;z>pier.back+3;z-=.8)for(const f of [-1,1]){
+  find:for(const near of slip?[]:[6.6,4.6])for(const pier of piers)for(let z=pier.front-4;z>pier.back+3;z-=.8)for(const f of [-1,1]){
    const x=pier.x+f*(pier.w/2+hull.B/2+.28)
    // Clear of the paddle steamer's berth, and of everybody else's boat.
    if(D.boats.some(b=>abs(b.x-x)<2.3&&abs(b.z-z)<near))continue

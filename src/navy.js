@@ -22,13 +22,13 @@ import {
 } from '../shared/navy.js'
 import {district} from '../shared/streets.js'
 import {harbour,harbours,mooring,dockTarget} from '../shared/harbours.js'
-import {pose as piloted,canvasOf,free,berthed,lasts} from '../shared/pilotage.js'
+import {pose as piloted,canvasOf,free,berthed,lasts,end as pilotEnd} from '../shared/pilotage.js'
 import {dispose,slip,yardBerth} from './boatwright.js'
 import {model,lookout} from './shipwright.js'
 import {ship as shipCompany} from './dress.js'
 import {battleEffects} from './navyEffects.js'
 import {flotilla} from './navyEscort.js'
-import {approach,depthAt,mapTools} from './navyChart.js'
+import {approach,depthAt,heading,mapTools} from './navyChart.js'
 import {makeMarines} from './marines.js'
 import {shipWorkshop} from './cabinUse.js'
 import {inRoom} from '../shared/cabins.js'
@@ -999,7 +999,7 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
  let bridge
  let helmOffer
  function interaction(s,port){
-  if(s.pilotage)return {op:'piloted',text:(s.pilotage.kind==='off'?'Casting off':'Coming in to '+port.name)+(mine()&&free(s.pilotage,piloted(s.pilotage,g.w.time+g.line.lag()))?'  ·  Take the wheel':'')}
+  if(s.pilotage)return {op:'piloted',text:(s.pilotage.kind==='off'?'Casting off · turning to '+heading(pilotEnd(s.pilotage).yaw):'Coming in to '+port.name)+(mine()&&free(s.pilotage,piloted(s.pilotage,g.w.time+g.line.lag()))?'  ·  Take the wheel':'')}
   if(aim||deck.pos||s.board)return
   return helmPrompt({g,s,chart,camera,yaw:viewYaw,port,dock:dockTarget(chart,s,havens()),foe:nearest(s,enemies().filter(e=>!e.quiet)),captain:mine(),putting,leaving:clock-opened<4&&s.speed>1,
    wreck:nearest(s,g.w.fleet.wrecks),beaten:nearest(s,enemies().filter(boardable))})

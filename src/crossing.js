@@ -337,7 +337,7 @@ export async function crossing(g,view,api){
   // they are looking at.
   if(dry&&g.moored()){
    const dock=g.dock()
-   add(g.first.step===1?1.9:1.2,dock.foot?dock.deck:dock.distant,{ahead:true,...boardingOffer((dock.foot?'Go aboard ':'Row out to ')+g.p.ship.name)})
+   add(g.first.step===1?1.9:1.2,dock.foot||dock.distant,{ahead:true,...boardingOffer((dock.foot?'Go aboard ':'Row out to ')+g.p.ship.name)})
   }
   const steamer=g.steam.pier()
   if(steamer)add(dry?1.5:3,dry?toWorld(steamer.at,plank.x,plank.z):null,{ahead:true,text:g.steam.verb(steamer),go:()=>g.steam.board(steamer)})
@@ -346,7 +346,7 @@ export async function crossing(g,view,api){
   if(lying)add(2.4,null,{soft:true,text:'Row out to '+lying.name,go:()=>api.board()})
   const rungs=dry?null:hulls.ladder(q)
   if(rungs)add(2.6,null,boardingOffer('Climb aboard '+rungs.name))
-  const skiff=g.skiffs.entry(q);if(skiff)add(dry?.55:3.2,dry?skiff:null,skiff)
+  const skiff=g.skiffs.entry(q);if(skiff)add(dry?1.6:3.2,dry?skiff:null,skiff)
   if(danger||!dry)return best
   const board=g.steamers?.times.near(q)
   if(board)add(.2,board,{text:'Read the steamer times',go:()=>g.steam.times(board.port)})

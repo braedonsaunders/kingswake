@@ -5,6 +5,10 @@ import {loadAtlas} from '../server/atlas.js'
 import {realmLand,townAt} from '../shared/lakeside.js'
 import {aground,floats,hull,landing,launch,pull,reachable,shallows,slipOf,spotOn} from '../shared/skiffs.js'
 import {headOf} from '../shared/ferries.js'
+import {berthOf,hull as steamHull} from '../shared/steamers.js'
+import {castOff,end as pilotEnd} from '../shared/pilotage.js'
+import {pierside} from '../shared/harbours.js'
+import {vessel} from '../shared/navy.js'
 
 const chart=realmLand(loadAtlas()),land={builds:[]}
 // Out where there is nothing to run into.
@@ -92,4 +96,23 @@ test('one of your own goes in the water from a shore, and a town boat finds its 
  world.action(p,{type:'skiff',op:'leave',yaw:p.travel.yaw});assert.ok(!p.travel.row)
  w.province.skiffs.oak={x:s.x,z:s.z,yaw:0,y:0,v:0,at:w.time};Object.assign(p.travel,townAt(atlas,...(({x,z})=>[x,z])(slipOf(atlas,'west'))).spawn)
  w.time+=700;for(let i=0;i<120;i++)world.tick();assert.ok(!w.province.skiffs.oak,'left out for ever');assert.ok(w.province.skiffs['own.'+p.id],'took what was not theirs')
+})
+
+test('rowing straight forward from any town slip clears the steamer berth, and cast-off has a clear final heading',()=>{
+ const {sin,cos,abs,hypot}=Math
+ for(const port of chart.ports){
+  const s=slipOf(chart,port.id),berth=berthOf(chart,port.id),b=launch(s.x,s.z,s.yaw)
+  for(let t=0;t<12;t+=1/30){
+   pull(b,{fwd:1},1/30,{chart,land})
+   if(berth){
+    const dx=b.x-berth.x,dz=b.z-berth.z,sn=sin(berth.yaw),cs=cos(berth.yaw)
+    assert.ok(abs(dx*sn-dz*cs)>=steamHull.L/2+1||abs(dx*cs+dz*sn)>=steamHull.W/2+1,port.id+' skiff lane hits steamer berth')
+   }
+  }
+  assert.ok(hypot(b.x-s.x,b.z-s.z)>35,port.id+' straight lane blocked')
+ }
+ const west=chart.ports.find(p=>p.id==='west'),ship=vessel('a',west,'swift'),at=pierside(chart,west,ship)
+ Object.assign(ship,{x:at.x,z:at.z,yaw:at.yaw})
+ const plan=castOff(chart,west,ship,0,{land}),done=pilotEnd(plan)
+ assert.ok(Number.isFinite(done.yaw)&&hypot(done.x-at.x,done.z-at.z)>20)
 })

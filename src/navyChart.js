@@ -34,6 +34,8 @@ import {zoom as enlarged} from './zoom.js'
 const bare=s=>s.replace(/^The /,''),twins=new Map(places.flatMap(p=>{const s=wonders.find(s=>!s.small&&bare(s.name)===bare(p.name));return s?[[p.id,s.id]]:[]}))
 export const distanceLabel=d=>d>=1000?(d/1000).toFixed(1)+' km':Math.round(d)+' m'
 export const degrees=b=>String((Math.round(b*180/pi)+720)%360).padStart(3,'0')+'°'
+const wind8=['N','NE','E','SE','S','SW','W','NW']
+export const heading=b=>degrees(b)+' '+wind8[((Math.round(b*4/pi)%8)+8)%8]
 // Keep the hydrographic reading separate from the survey used for collision.
 const barge={}
 export function depthAt(chart,q){
