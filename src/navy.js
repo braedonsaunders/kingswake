@@ -1,4 +1,4 @@
-import {hitsPier} from '../shared/pierStrike.js'
+import {barriers,fend} from '../shared/fending.js'
 import {hints} from './controlHints.js'
 import {ownsRail,railReady} from '../shared/railFishing.js'
 import {bearingIce} from '../shared/ice.js'
@@ -761,8 +761,13 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
    own??={yaw:mark.yaw,speed:q.speed,sway:q.sway,turn:q.turn,rudder:q.rudder,canvas:q.canvas,heel:q.heel}
    const h=specs(q),sim={...q,...own,x:mark.x,z:mark.z,sail:stagedUntil>clock?staged:q.sail,oars:turning.oars,burst:q.burst||burst&&q.breath>.3&&q.sail>0&&!q.anchor}
    const to=drive(sim,h,sailing(sim,g.w.time,h),turning.helm,Math.min(dt,.1))
-   if(hitsPier(chart,mark,to,h,sim.yaw,mark.yaw,g.w.province.builds)||bearingIce(chart,to.x,to.z)||bearingIce(chart,q.x,q.z)){
+   if(bearingIce(chart,to.x,to.z)||bearingIce(chart,q.x,q.z)){
     to.x=mark.x;to.z=mark.z;sim.speed=sim.sway=sim.turn=0;sim.yaw=q.yaw
+   }else{
+    // The same fenders the server has out, so that she leans on a pier here in
+    // the moment that she touches it.
+    const at={x:to.x,z:to.z,yaw:sim.yaw,speed:sim.speed,sway:sim.sway,turn:sim.turn},met=fend(nearShore(q,h),at,h)
+    if(met){Object.assign(to,{x:at.x,z:at.z});for(const k of ['yaw','speed','sway','turn'])sim[k]=at[k];sim.heel+=clamp((met.nx*Math.cos(sim.yaw)+met.nz*Math.sin(sim.yaw))*met.hard*.035,-.12,.12);rubbing(met)}
    }
    for(const k in own)own[k]=sim[k]
    mark.x=to.x;mark.z=to.z
@@ -783,6 +788,13 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
    else mark[key]+=(q[key]-mark[key])*alpha
   }
   return {...q,x:mark.x,z:mark.z,yaw:mark.yaw,rudder:mark.rudder,canvas:mark.canvas,heel:mark.heel,turn:mark.turn}
+ }
+ let shoreline=[],surveyed=-9,rubbed=-9
+ const nearShore=(q,h)=>{if(clock-surveyed>.2){surveyed=clock;const v=g.w.province;shoreline=barriers(chart,q,h.L/2+12,v.builds,(v.berths||[]).filter(o=>!o.active&&!o.eta&&o.hp>0&&o.id!==q.id&&!v.damageAtSea?.['m'+o.id]?.sunk).map(o=>({...specs(o),x:o.x,z:o.z,yaw:o.yaw})))}return shoreline}
+ // Wood on wood, as loud as it was hard, and a shove in the back.
+ function rubbing(met){
+  if(met.hard<.25||clock-rubbed<(met.hard>1.4?.5:1.6))return
+  rubbed=clock;g.sound.play('wood',clamp(.16+met.hard*.17,.2,.95));pad.rumble(clamp(met.hard*.14,0,.8),.2,160)
  }
  // The widest gap between her masts, a little aft of midships for choice.
  const gap=h=>{let best=.2,most=-9;for(let z=-.3;z<=.36;z+=.03){const n=Math.min(...h.masts.map(m=>Math.abs(m[0]-z)),.32)-Math.abs(z-.16)*.3;if(n>most){most=n;best=z}}return best}

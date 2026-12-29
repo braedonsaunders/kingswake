@@ -214,9 +214,10 @@ export function nearbyGround(chart,p,x,z,w){
 export const afloatAt=1.2,standAt=1
 // Whoever is up to the waist or deeper, on their feet or off them.
 export const soaked=q=>!!q&&(q.swim||(q.wade||0)>.45)
-// Nobody walks off the edge of a quay without meaning to. Along it, yes. Off
-// it is a jump. Takes a velocity and gives back one that keeps its feet dry.
-export function dryshod(chart,q,dx,dz,dt,w){
+// Whoever walks along the edge of a quay is kept on it. Whoever walks at the
+// edge goes over it, into the water or down the bank: it is their walk.
+// strict: stepping round a post, which is no reason to be put in the lake.
+export function dryshod(chart,q,dx,dz,dt,w,strict){
  const speed=Math.hypot(dx,dz);if(speed<1e-6)return [0,0]
  // Whoever is wading has wet feet as it is.
  if(q.wade>.2)return [dx,dz]
@@ -224,12 +225,14 @@ export function dryshod(chart,q,dx,dz,dt,w){
  // Where the foot goes, and where the next one would.
  const sheer=(a,b)=>over(a,b,dt)||over(a,b,Math.max(dt,.3/speed))
  if(!sheer(dx,dz))return [dx,dz]
+ // Cutting a corner, with the quay again a stride further on, is not leaving it.
+ if(!strict)strict=[.8,1.2,1.6].some(m=>!over(dx,dz,m/speed))
  const first=q.lean||1
- for(const t of [.3,.6,.9,1.2,1.45])for(const f of [first,-first]){
+ for(const t of strict?[.3,.6,.9,1.2,1.45]:[.13,.26,.39])for(const f of [first,-first]){
   const c=Math.cos(t),s=f*Math.sin(t),a=(dx*c-dz*s)*c,b=(dx*s+dz*c)*c
   if(!sheer(a,b)){q.lean=f;return [a,b]}
  }
- return [0,0]
+ return strict?[0,0]:[dx,dz]
 }
 // One step of a walker: dry feet, then each axis by itself so that walls are
 // slid along, then round anything narrow enough to step round, such as a post.
@@ -240,7 +243,7 @@ export function stride(chart,q,dx,dz,dt,w,{leap=false,settle=false}={}){
  // the same care for the edge.
  const some=Math.abs(dx)+Math.abs(dz)>.01
  if(some&&!walkable(chart,q,x+dx*dt,z+dz*dt,w)||!some&&settle){
-  const step=(a,b)=>{if(!q.swim&&!leap&&some&&a+b){[a,b]=dryshod(chart,q,a,b,dt,w)}return walkable(chart,q,q.x+a*dt,q.z+b*dt,w)}
+  const step=(a,b)=>{if(!q.swim&&!leap&&some&&a+b){[a,b]=dryshod(chart,q,a,b,dt,w,true)}return walkable(chart,q,q.x+a*dt,q.z+b*dt,w)}
   // A wall runs whichever way it was built: turn along it, and lose what was pressed into it.
   let slid=false
   if(some)for(const t of [.12,.26,.42,.62,.85,1.08,1.28]){
@@ -259,7 +262,7 @@ export function stride(chart,q,dx,dz,dt,w,{leap=false,settle=false}={}){
   const px=-b*f,pz=a*f,probe={...q}
   if(!walkable(chart,probe,q.x+px*.62+a*.55,q.z+pz*.62+b*.55,w)||probe.swim)continue
   for(const k of [.3,0]){
-   const [ex,ez]=dryshod(chart,q,(px*.9+a*k)*speed*.8,(pz*.9+b*k)*speed*.8,dt,w)
+   const [ex,ez]=dryshod(chart,q,(px*.9+a*k)*speed*.8,(pz*.9+b*k)*speed*.8,dt,w,true)
    if(ex*px+ez*pz>.5&&walkable(chart,q,q.x+ex*dt,q.z+ez*dt,w)){q.lean=f;return}
   }
  }

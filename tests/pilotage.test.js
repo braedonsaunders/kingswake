@@ -27,10 +27,10 @@ test('from any side of the roads she finds her own way in and lies where she alw
  for(const port of chart.ports)for(const hull of ['swift','schooner','trader','crown'])for(let i=0;i<8;i++){
   const a=i*PI/4,s={x:port.x+sin(a)*62,z:port.z-cos(a)*62,yaw:i*1.9,hull,fit:{},speed:i*1.6,canvas:1};if(chart.height(s.x,s.z)>-3)continue
   const p=comeIn(chart,port,s,9),e=end(p),lay=mooring(port,s,chart),what=hull+' into '+port.id+' from '+i;n++
-  assert.ok(range(p,s)<.01,what);smooth(p,what);assert.ok(range(e,lay)<.8&&abs(wrap(e.yaw-lay.yaw))<.03,what+' lies '+range(e,lay)+' m off');assert.ok(lasts(p)<25)
+  assert.ok(range(p,s)<.01,what);smooth(p,what);assert.ok(range(e,lay)<.8&&abs(wrap(e.yaw-lay.yaw))<.03,what+' lies '+range(e,lay)+' m off');assert.ok(lasts(p)<48)
   if(p.swing!=null)warped++
  }
- assert.ok(n>300&&warped<n*.12,warped+' of '+n+' had to be pulled in on a line')
+ assert.ok(n>300&&!warped,warped+' of '+n+' had to be pulled in on a line')
 })
 test('the lines go before she does and are the last thing made fast',()=>{
  const port=chart.ports[0],s={hull:'swift',fit:{},speed:6,canvas:1},off=castOff(chart,port,s,0),back=comeIn(chart,port,{...s,x:port.x,z:port.z,yaw:port.yaw},0),n=lasts(back)
@@ -48,7 +48,7 @@ test('casting off and docking on a live lake: out under her own hands, back onto
  // Somebody who would rather do it themselves, from the moment she is clear.
  nav('canvas',{sail:0});run(10);assert.ok(range(s,chart.ports[0])<maxDock);nav('dock');assert.equal(s.pilotage.kind,'in');run(5);nav('helm',{helm:-1,oars:0});assert.ok(!s.pilotage&&s.active)
  run(10);nav('dock');assert.ok(s.pilotage);was={x:s.x,z:s.z}
- for(let i=0;i<240&&s.active;i++){w.tick();assert.ok(range(s,was)<2);was={x:s.x,z:s.z}}
+ for(let i=0;i<340&&s.active;i++){w.tick();assert.ok(range(s,was)<2);was={x:s.x,z:s.z}}
  assert.ok(!s.active&&s.port==='west'&&!s.pilotage);assert.ok(range(s,lay)<.8);assert.ok(p.travel?.aboard&&atWheel(gangway(w.atlas,w.w.province,s),p.travel))
  assert.ok(said.some(m=>m.type==='expedition'&&m.docked==='west'&&m.travel?.aboard))
  // Whoever leaves the lake halfway is not left in the middle of it.

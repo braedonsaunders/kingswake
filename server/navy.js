@@ -6,9 +6,10 @@ import {boatById,whereAt,craft,day as seaDay} from '../shared/traffic.js'
 import {escapeTime} from '../shared/marine.js'
 import {reportCrime} from './reputation.js'
 import {hitsPier} from '../shared/pierStrike.js'
+import {barriers,fend,bruise} from '../shared/fending.js'
 import {bearingIce} from '../shared/ice.js'
 import {fitsPier} from '../shared/flotilla.js'
-import {register,commissionError,commission,prizeHull,vacant,westSlip,slipFor,untangle} from './flotilla.js'
+import {register,commissionError,commission,prizeHull,vacant,westSlip,slipFor,untangle,moored} from './flotilla.js'
 import {steerTraffic} from './rightOfWay.js'
 import {collision} from '../shared/ram.js'
 import {seaShot,tickWrecks,trafficNear,damageBoat} from './marine.js'
@@ -269,7 +270,7 @@ function yard(world,p,a){
   }
   const peers=combatants(world).filter(q=>q!==s),first=p.first?.s===1
   Object.assign(s,lie(world,port,s))
-  const {plan,first:foe,late}=inTurn(world,s,port,(wait,foul)=>castOff(world.atlas,port,s,world.w.time,{still:first,wait,foul,taken:q=>peers.some(o=>range(o,q)<22)}))
+  const {plan,first:foe,late}=inTurn(world,s,port,(wait,foul)=>castOff(world.atlas,port,s,world.w.time,{still:first,wait,foul,land:world.w.province,ships:moored(world,s,true),taken:q=>peers.some(o=>range(o,q)<22)}))
   if(first&&plan)plan.still=true
   if(!plan){Object.assign(s,lie(world,port,s));return fail(coming(foe))}
   Object.assign(s,{port:port.id,active:true,x:plan.x,z:plan.z,yaw:plan.yaw,anchor:false,sail:0,canvas:0,
@@ -515,14 +516,15 @@ export function navyAction(world,p,a){
    if(a.port&&a.port!==dock.port.id)return msg(world,s,'The nearest berth changed. Try again.')
    let port=dock.port
    if(port.own){
-    const options=harbours(world.w.province).filter(o=>o.hold===port.hold&&dockTarget(world.atlas,s,[o])?.near&&vacant(world,s,o)&&fitsPier(world.atlas,o,s))
-    if(!options.length)return msg(world,s,'No empty berth here fits this ship. Build another ship pier in deeper water.')
-    port=nearest(s,options)
+    const options=harbours(world.w.province).filter(o=>o.hold===port.hold&&range(s,o)<420&&vacant(world,s,o)&&fitsPier(world.atlas,o,s))
+    if(!options.length)return msg(world,s,harbours(world.w.province).some(o=>o.hold===port.hold&&fitsPier(world.atlas,o,s))?'Every pier here that fits this ship is taken. Anchor, or build another ship pier.':'No pier here fits this ship. Build another ship pier in deeper water.')
+    // Her own slip, if nobody has taken it.
+    port=options.find(o=>o.id===s.port)||nearest(s,options)
    }
    if(Math.abs(s.speed)>13)return msg(world,s,'Slow to 25 knots or less to dock.')
    if(danger(world,s,240)&&!sheltered(world,s))return msg(world,s,'Nobody will take your lines with that behind you  ·  Sink it, board it or lose it')
    westSlip(world,s,port)
-   const {plan,first,late}=inTurn(world,s,port,(wait,foul)=>comeIn(world.atlas,port,s,now,{wait,foul}));if(!plan)return msg(world,s,coming(first));hold(s);s.anchor=false;s.pilotage=plan;s.route=[];s.grace=Math.max(s.grace||0,now+20)
+   const {plan,first,late}=inTurn(world,s,port,(wait,foul)=>comeIn(world.atlas,port,s,now,{wait,foul,land:world.w.province,ships:moored(world,s,true)}));if(!plan)return msg(world,s,first?coming(first):'No clear way in from here. Sail to open water in front of the pier and try again.');hold(s);s.anchor=false;s.pilotage=plan;s.route=[];s.grace=Math.max(s.grace||0,now+20)
    msg(world,s,'Coming in to '+port.name+(late?'  ·  '+giving(first):''),'bell-ship');break
   }
   case 'tow':return rescue(world,s,false)
@@ -983,7 +985,7 @@ function step(w,s,h,helm){
   Object.assign(next,offset(s,s.sway*dt*pace,-s.speed*dt))
  }
  const dx=(next.x-s.x)*s.warp,dz=(next.z-s.z)*s.warp
- const n=Math.max(1,Math.ceil(Math.hypot(dx,dz)/1.8))
+ const n=Math.max(1,Math.ceil(Math.hypot(dx,dz)/1.8)),shore=barriers(chart,s,h.L/2+3+Math.hypot(dx,dz),w.w.province?.builds,moored(w,s))
  for(let i=0;i<n;i++){
   const q={x:s.x+dx/n,z:s.z+dz/n}
   if(bearingIce(chart,q.x,q.z)||bearingIce(chart,s.x,s.z)){
@@ -994,19 +996,17 @@ function step(w,s,h,helm){
    hold(s);s.yaw=priorYaw;s.speed=s.turn=s.sway=0
    return
   }
-  if(hitsPier(chart,s,q,h,s.yaw,priorYaw,w.w.province?.builds)){
-   const impact=Math.hypot(s.speed,s.sway)
-   if(impact>1.5&&now>=(s.bump||0)){
-    const bow=offset(s,0,-Math.sign(s.speed)*h.L*.44)
-    hit(w,s,null,Math.min(32,.23*impact*impact),'rock',bow.x,bow.z)
-    s.bump=now+2
-   }
-   if(!ai){
-    if(impact>1||s.pilot)msg(w,s,'Pier ahead. Back away with the oars.')
-    hold(s)
-   }else s.yaw=wrap(priorYaw+pi)
-   if(!ai)s.yaw=priorYaw
-   s.speed=s.sway=s.turn=s.rudder=0
+  // Along a pier or a moored ship she leans, turns off and slides on. The
+  // sails stay up and nobody lets go of an anchor.
+  const at={x:q.x,z:q.z,yaw:s.yaw,speed:s.speed,sway:s.sway,turn:s.turn},met=shore.length&&fend(shore,at,h)
+  if(met){
+   const hurt=bruise(met.hard)
+   if(hurt&&now>=(s.bump||0)){hit(w,s,null,hurt,'rock',met.x,met.z);s.bump=now+2;if(!ai)msg(w,s,'Struck the pier  ·  Less sail in the harbour','hull')}
+   else if(!ai&&(s.pilot||Math.abs(at.speed)<.35&&(s.sail||s.oars>0))&&now>(s.nudge||0)){msg(w,s,'Something is in the way. Back away with the oars.');s.nudge=now+9}
+   if(s.pilot)hold(s)
+   q.x=at.x;q.z=at.z;s.yaw=at.yaw;s.speed=at.speed;s.sway=at.sway;s.turn=at.turn
+   if(grounded(chart,q,h,s.yaw)){s.speed=s.sway=s.turn=0;break}
+   s.x=q.x;s.z=q.z;s.aground=false;if(!ai)s.total+=Math.hypot(dx,dz)/n
    break
   }
   // Recheck the actual track too, including old courses, bearings,

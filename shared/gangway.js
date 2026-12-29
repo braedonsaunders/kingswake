@@ -1,17 +1,18 @@
 // A moored deck is part of the walk ashore. Both ends of the plank, including
 // the short steps inside the rail, are in the ship's frame.
 import {offset,specs} from './navy.js'
-import {hullPlan,form} from './hullDeck.js'
+import {hullPlan,form,wayOut} from './hullDeck.js'
 import {crewDeck,inReach} from './crewDeck.js'
 import {pierside,harbour,leadAt} from './harbours.js'
 import {district} from './streets.js'
-import {jettyEnd} from './works.js'
+import {jettyEnd,sizeOf} from './works.js'
 const {cos,sin,hypot,abs,min,max,atan2}=Math
 const plans=new WeakMap()
 const local=(s,q)=>{
  const a=cos(s.yaw),b=sin(s.yaw),x=q.x-s.x,z=q.z-s.z
  return {x:x*a+z*b,z:z*a-x*b,y:q.y}
 }
+const far=b=>sizeOf(b).head/2-.9
 export function gangway(chart,v,s){
  if(!s||s.active||s.eta||s.hp<=0||v?.damageAtSea?.['m'+s.id]?.sunk!=null)return null
  let cache=plans.get(chart)
@@ -21,7 +22,7 @@ export function gangway(chart,v,s){
  const port=chart.ports.find(o=>o.id===s.port)||harbour(v,s.port)
  if(!port)return null
  const at=!s.waiting&&!port.own&&pierside(chart,port,s),plan=hullPlan(s.hull),f=form(s.hull)
- const own=!s.waiting&&port.own,foot=own?{...jettyEnd(own,leadAt(own,specs(s))*(own.way<0?-1:1),1.5),y:own.y}:at?{...at.D.world(at.walk,at.foot),y:at.gate.y}:null
+ const own=!s.waiting&&port.own,foot=own?{...jettyEnd(own,(own.way<0?-1:1)*max(-far(own),min(far(own),leadAt(own,specs(s))-wayOut(s.hull))),1.5),y:own.y}:at?{...at.D.world(at.walk,at.foot),y:at.gate.y}:null
  const o=foot&&local(s,foot),side=o?Math.sign(o.x):-1,z=o?.z||0,t=z/f.half
  const rail=f.width(t)-.12,high=f.sheer(t)+f.wall(t)+.05
  // The nearest reachable patch inside this particular opening, clear of guns.

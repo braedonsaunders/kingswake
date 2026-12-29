@@ -48,9 +48,10 @@ test('Oakmere mill stops Cole on the way in and a harder strike costs more',()=>
   a.travel=null;a.atYard=false;a.first={s:5}
   Object.assign(ship,{x:-26854,z:981,yaw:.17,active:true,speed,anchor:false,canvas:speed/18,sail:speed>10?3:1,grace:1e7})
   const before=ship.hp
-  for(let i=0;i<135&&!ship.anchor;i++)lake.tick()
-  assert.ok(ship.anchor&&ship.speed===0&&ship.z>924)
-  assert.equal(pierDepth(chart,ship,specs(ship)),0)
+  for(let i=0;i<135;i++)lake.tick()
+  // She is brought up by it and lies against it with her sails still set.
+  assert.ok(!ship.anchor&&Math.abs(ship.speed)<1.5&&ship.z>924)
+  assert.ok(pierDepth(chart,ship,specs(ship))<.05)
   return before-ship.hp
  }
  const slow=damage(6.4)

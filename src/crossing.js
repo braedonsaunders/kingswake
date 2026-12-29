@@ -28,7 +28,7 @@ import {has,single} from './props.js'
 import {province} from './province.js'
 import {loadAtlas} from './atlas.js'
 import {distance,inside,plans,strokes,brushAt,reach,underMallet} from '../shared/rules.js'
-import {realmLand,townAt,walkable} from '../shared/lakeside.js'
+import {realmLand,townAt,walkable,roomToRise} from '../shared/lakeside.js'
 import {realmNPC,realmObjective} from '../shared/realm.js'
 import {nearestLadder,rungOf,climb,dismount,pace as climbing} from '../shared/ladders.js'
 import {partOf} from '../shared/holds.js'
@@ -73,7 +73,7 @@ export async function crossing(g,view,api){
  g.shipSide=()=>{const dock=g.dock();return dock?.foot?{...dock.foot,y:dock.low+1}:dock?.distant}
  g.solid=(x,z)=>townAt(chart,x,z)?.blocked(x,z)
  const move=(op,data={})=>send('expedition',{op,...data}),crowd=g.crowd=makeCrowd(g),hulls=makeHulls(g);g.shoves=hulls.shove
- let navy,navPending=false,book,vx=0,vz=0,last=-1,nextStep=0,jump=0,wasJump=false
+ let navy,navPending=false,book,vx=0,vz=0,last=-1,nextStep=0,jump=0,wasJump=false,rising=false,spring=-9
  function prepareNavy(){
   if(navy)return
   const start=performance.now()
@@ -450,15 +450,22 @@ export async function crossing(g,view,api){
   if(q.row){leaveWater(g,q);vx=vz=jump=0;g.skiffs.step(input,dt);return}
   if(q.rung)return scale(q,input,dt)
   const {slow}=burden(g.p)
-  if(posture(q))input={...input,run:false,jump:false}
-  if(slow)input={...input,run:false,jump:input.jump&&(q.swim||!!q.deck)}
+  // Nobody loses the use of their legs. A jump from a crouch stands them up
+  // first, and a heavy pack makes them slower and nothing else.
+  // A tap that falls between two frames, or just before the feet touch down, still counts.
+  const press=input.jump&&!wasJump||g.tapped>g.clock-.13;g.tapped=-9;wasJump=input.jump
+  if(rising&&!input.jump)rising=false
+  if(posture(q)&&press&&roomToRise(chart,g.w.province,q,0)){q.posture=0;rising=true}
+  else if(press&&!posture(q))spring=g.clock+.13
+  if(posture(q)||rising)input={...input,run:!posture(q)&&input.run,jump:false}
+  if(slow>=.5)input={...input,run:false}
   const pace=(q.swim?swimSpeed(g,q,input,dt):(input.run?8.1:footPace(q))*wading(q)*(q.deck||q.lift?1:1-.4*inBoughs(chart.source||chart,q,g.w.province?.felled)))*(1-slow*.5)
   const rate=q.swim?6.4:22
   const c=Math.cos(q.yaw),s=Math.sin(q.yaw),speed=pace/Math.max(1,Math.hypot(input.fwd,input.right))
   vx+=(speed*(input.fwd*s+input.right*c)-vx)*(1-Math.exp(-rate*dt))
   vz+=(speed*(input.right*s-input.fwd*c)-vz)*(1-Math.exp(-rate*dt))
-  const sprung=input.jump&&!wasJump;wasJump=input.jump
-  jump=leapUp(q,dt,!slow&&sprung)
+  const sprung=spring>g.clock&&!q.airTime;if(sprung)spring=-9
+  jump=leapUp(q,dt,sprung)
   g.leaping=jump
   const x=q.x,z=q.z,v=g.w.province
   if(q.deck){

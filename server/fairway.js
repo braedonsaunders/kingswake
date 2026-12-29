@@ -30,12 +30,13 @@ export function foul(world,s,plan){
 // is tied up in the way is asked to go; one that is on her way in, to wait. No
 // plan at all if there is no getting past her for now.
 export function inTurn(world,s,port,lay){
- const not=p=>!!foul(world,s,p);let plan=lay(0,not),o=foul(world,s,plan);if(!o)return {plan}
+ const not=p=>!!foul(world,s,p);let plan=lay(0,not);if(!plan)return {}
+ let o=foul(world,s,plan);if(!o)return {plan}
  const first=o
  if(o.ship){
   const at=steamAt(world.atlas,o.ship,world.w.time,world.w.province?.steam?.[o.ship.id],{})
   if(at.port===port.id)makeWay(world,o.ship.id);else heave(world,o.ship.id,max(4,lasts(plan)-8),'way')
  }
- for(let n=0;n<=40;n+=n<16?2:4){plan=lay(n,not);if(!foul(world,s,plan))return {plan,first,late:n}}
+ for(let n=0;n<=40;n+=n<16?2:4){plan=lay(n,not);if(plan&&!foul(world,s,plan))return {plan,first,late:n}}
  return {first}
 }

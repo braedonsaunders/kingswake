@@ -41,6 +41,20 @@ export function vacant(world,s,port){
  }
  return true
 }
+// The hulls that are not going anywhere, for whoever has to get past them.
+// Asked for by every ship under way in the same tick, so it is kept for that long.
+const lying=new WeakMap()
+export function moored(world,except,anchored=false){
+ let list=lying.get(world)
+ if(list?.at!==world.w.time){
+  list={at:world.w.time,all:[]};lying.set(world,list)
+  for(const [p,s] of shipsOf(world)){
+   if(s.eta||s.pilotage||s.active&&!s.anchor||s.hp<=0||s===(p.own||p.ship)&&unsold(p)&&!world.active.has(p.id))continue
+   list.all.push({s,x:s.x,z:s.z,yaw:s.yaw,h:specs(s),active:s.active})
+  }
+ }
+ return list.all.filter(o=>o.s!==except&&(anchored||!o.active)).map(o=>({...o.h,x:o.x,z:o.z,yaw:o.yaw}))
+}
 // Two hulls never share a slip. Whoever comes second gets the next free one.
 export function slipFor(world,s,port){
  if(!port?.own||vacant(world,s,port))return port

@@ -1,4 +1,4 @@
-import {hulls,muzzle} from './navy.js'
+import {hulls,muzzle,gunAt} from './navy.js'
 // The deck of a sailing ship, in her own frame: bow towards -z, starboard
 // towards +x. The shipwright planks it from these lines, the server walks
 // people about on it, and both of them know where the masts are.
@@ -90,6 +90,28 @@ export function hullPlan(hull){
  const plan={hull,L,B,half,width,start:way(1),floors,standing,free,pacing,overside,unwalled,spots,way,chest,colours,solid,floorY,deckY:sheer(0)+.05}
  plans.set(hull,plan);return plan
 }
+// Where the plank goes: as near amidships as there is open deck behind the rail,
+// clear of the guns, the house and the paddle boxes. Aft is +z.
+const ways=new Map()
+// Every place that will do, best first. The first is the one she is built for.
+export const wayOut=hull=>waysOut(hull)[0]
+export function waysOut(hull){
+ if(ways.has(hull))return ways.get(hull)
+ const h=hulls[hull],p=hullPlan(hull),big=h.guard>1.4,hub=h.house?L0(h):0,box=h.guard?(big?2.63+3.2:1.68+1.7)+.5:0
+ const deck=p.spots.filter(q=>q.l===0),edge=z=>p.width(z/p.half)-.36-R
+ const list=[]
+ for(let i=0;i<=round(h.L*.34/.2);i++)for(const f of i?[-1,1]:[1]){
+  const z=f*i*.2;if(box&&abs(z-hub)<box)continue
+  let cost=abs(z)
+  for(let g=0;g<h.guns;g++)if(abs(gunAt(h,g)-z)<1.05)cost+=7
+  // A clear step in from the rail, a pace to either side and another towards the middle.
+  for(const [a,b] of [[0,0],[0,-.6],[0,.6],[-.8,0]])if(!deck.some(q=>q.x>0&&hypot(q.x-edge(z)-a,q.z-z-b)<.42))cost+=!a&&!b?90:b?4:6
+  list.push({z,cost})
+ }
+ list.sort((a,b)=>a.cost-b.cost);const good=list.filter((o,i)=>!i||o.cost<90).map(o=>o.z)
+ ways.set(hull,good);return good
+}
+const L0=h=>h.L*h.house.at
 export const wayBetween=(a,b)=>hypot(a.x-b.x,a.z-b.z)+abs(a.y-b.y)*3
 // A ship that has been boarded, and the word for her deck.
 export const deckId=e=>'e:'+e.id

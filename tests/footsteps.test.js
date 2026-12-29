@@ -128,3 +128,11 @@ test('a jump leaves a moored deck over the side, walking does not',()=>{
   assert.equal(!!q.aboard,!leap)
  }
 })
+test('whoever walks at the edge of a dock goes over it, whoever walks along it stays dry',()=>{
+ for(const [turn,wet] of [[0,false],[.2,false],[.7,true],[Math.PI/2,true]]){
+  const {w,D,v}=pier(),a=D.world(D.piers[0].x+D.piers[0].w/2-.4,20),q={...a,y:D.level(0,20),swim:false}
+  const [fx,fz]=[Math.sin(D.yaw+Math.PI/2),-Math.cos(D.yaw+Math.PI/2)],[lx,lz]=[Math.sin(D.yaw),-Math.cos(D.yaw)]
+  for(let i=0;i<50;i++)stride(w.atlas,q,4.8*(fx*Math.sin(turn)+lx*Math.cos(turn)),4.8*(fz*Math.sin(turn)+lz*Math.cos(turn)),1/60,v)
+  assert.equal(!!q.swim,wet,'at '+turn)
+ }
+})

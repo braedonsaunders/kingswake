@@ -58,7 +58,7 @@ export function walkTo(world,p,a,locked){
  if(![x,z,yaw,pitch].every(Number.isFinite)||!Array.isArray(path)||path.length>10)return reject('invalid')
  const target=posture({...q,posture:a.posture})
  if(target<posture(q)&&!roomToRise(chart,land,q,target))return reject('ceiling')
- const {slow}=burden(p),pace=target?footPace({posture:target})*1.2:slow?4.8*(1-slow*.5)*1.2:10
+ const {slow}=burden(p),pace=target?footPace({posture:target})*1.2:slow>=.5?4.8*(1-slow*.5)*1.2:10*(1-slow*.45)
  const credit=allowance(world,p,p.dodgeAt>world.w.time-.4?13:pace)
  const next={...q,posture:target},ship=besidePier(chart,land,p,q,p.ships),dock=gangway(chart,land,ship)
  const now=world.standing?performance.now()*.001:world.w.time
@@ -68,7 +68,7 @@ export function walkTo(world,p,a,locked){
   if(!Array.isArray(entry)||entry.length>4||!Number.isFinite(entry[0])||!Number.isFinite(entry[1])||!Number.isFinite(entry[2]??0))return reject('invalid')
   const [X,Z,h=0,t=0]=entry,u=next.x,v=next.z,depth=next.depth||0
   if(!Number.isFinite(t)||t<0||t>.77)return reject('jump')
-  if(t>0&&!target&&!slow&&!next.swim){
+  if(t>0&&!target&&!next.swim){
    if(!arc||t<arc.t&&now-arc.start>.52||now-arc.start>1.05){
     if(t>.36)return reject('jump')
     arc={start:now-t,y:next.y,speed:launchSpeed(next),t:0}

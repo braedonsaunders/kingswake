@@ -2,6 +2,7 @@ import {berthOf,jettyEnd} from './works.js'
 import {holdAt} from './holds.js'
 import {specs,beamOf,maxDock,offset} from './navy.js'
 import {district} from './streets.js'
+import {waysOut} from './hullDeck.js'
 // A town of one's own with a ship pier is a port like any other: somewhere to tie
 // up, to be refitted and to sail from. It is not in the atlas, because the atlas
 // was drawn before anybody lived there.
@@ -29,14 +30,20 @@ export function pierside(chart,port,ship){
  // West Reach has a second launch on the outside of its narrower pier.
  const aux=ship.second&&port.id==='west'&&D.piers.find(p=>p.x>0)
  const centre=aux?aux.x:0,rim=aux?centre+aux.w/2:3.8,walk=aux?centre+.65:2.25
- const x=rim+.7+beamOf(h)/2,z=(aux?aux.front+3:D.tip-2)-h.L/2,bow=z-h.L/2,wide=x+beamOf(h)/2+.5
+ const x=rim+.7+beamOf(h)/2;let z=(aux?aux.front+3:D.tip-2)-h.L/2;const bow=z-h.L/2,wide=x+beamOf(h)/2+.5
  if(bow<10.6)return null
  for(const b of D.boats)if(!b.front&&b.x>rim&&b.x-1.1<wide&&b.z+4>bow)return null
  for(const p of D.piers)if(p.x>rim&&p.x-p.w/2<wide&&p.front>bow)return null
- const at=D.world(x,z);if(D.height(x,bow+1)>-1.2)return null
- // Where the plank comes down: as near amidships as nobody has put a crate.
- let foot=null
- for(let i=0;i<60&&foot===null;i++){const u=z+(i%2?1:-1)*Math.ceil(i/2)*.3;if(abs(u-z)>h.L*.3)break;let free=true;for(let a=walk-.55;a<=rim-.05&&free;a+=.4)for(const c of [-.45,0,.45]){const w=D.world(a,u+c);if(D.blocked(w.x,w.z)){free=false;break}}if(free)foot=u}
+ if(D.height(x,bow+1)>-1.2)return null
+ // Where the plank comes down: as near her own way out as nobody has put a crate.
+ // If there is none, she is warped a little further in and looked at again.
+ let foot=null;const first=z
+ for(let back=0;back<4&&foot===null;back++){
+  z=first-back*.8;if(back&&(z-h.L/2<10.6||D.height(x,z-h.L/2+1)>-1.2))break
+  for(const way of ship.hull?waysOut(ship.hull):[0]){const u=z+way;let free=true;for(let a=walk-.55;a<=rim-.05&&free;a+=.4)for(const c of [-.45,0,.45]){const w=D.world(a,u+c);if(D.blocked(w.x,w.z)){free=false;break}}if(free){foot=u;break}}
+ }
+ if(foot===null)z=first
+ const at=D.world(x,z)
  const g=D.world(rim-.9,foot??z)
  return {x:at.x,z:at.z,yaw:D.yaw,D,h,centre,rim,walk,lx:x,lz:z,foot:foot??z,gate:{x:g.x,z:g.z,y:D.level(rim-.9,foot??z)},clear:foot!==null}
 }

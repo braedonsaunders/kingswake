@@ -1074,7 +1074,7 @@ window.addEventListener('keydown',e=>{
  if(g.mode==='nav'||g.mode==='workshop')return
  if(e.target.matches('input,select')&&e.code!=='Escape')return
  if(!g.walker?.ride&&g.quick.down(e)){e.preventDefault();return}
- if(!e.repeat){keys.add(e.code);press(e.code)}
+ if(!e.repeat){keys.add(e.code);if(e.code==='Space')g.tapped=g.clock;press(e.code)}
  if(g.mode==='play'||g.mode==='fly'||g.mode==='survey'||ledger.on&&e.code==='Tab')e.preventDefault()
 })
 window.addEventListener('keyup',e=>{if(g.quick.up(e))press('KeyR');keys.delete(e.code);if(e.code==='KeyT')g.scope.key(false)})
