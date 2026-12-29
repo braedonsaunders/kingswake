@@ -1,3 +1,4 @@
+import {followHull} from './followHull.js'
 import {privateIce} from './iceHulls.js'
 import {barriers,fend} from '../shared/fending.js'
 import {hints} from './controlHints.js'
@@ -767,7 +768,7 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
   // A hull keeps her way. She runs on at the speed last reported for as long as
   // the news is late, and what that got wrong is made up a little at a time.
   const lag=jump?0:g.line.lag(),rate=q.warp*(q.board||q.yard||q.anchor&&Math.abs(q.speed)<.05?0:1)
-  const head={...q,yaw:q.yaw+q.turn*lag*.5},aim=offset(head,q.sway*rate*lag,-q.speed*rate*lag),ease=jump?1:1-Math.exp(-dt*5.5)
+  const head={...q,yaw:q.yaw+q.turn*lag*.5},aim=offset(head,q.sway*rate*lag,-q.speed*rate*lag)
   // Her own captain does not wait for the lake to answer. The same sums the
   // server does are done here at once, and its word quietly corrects them.
   if(main&&mine()&&q.active&&!jump&&!q.board&&!q.passage&&!q.pilot&&!q.approach&&!q.aground&&q.warp<1.02){
@@ -802,9 +803,7 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
    return {...q,...own,x:mark.x,z:mark.z}
   }
   if(main)own=null
-  if(!jump){const step=offset({x:0,z:0,yaw:mark.yaw},q.sway*rate*dt,-q.speed*rate*dt);mark.x+=step.x;mark.z+=step.z;mark.yaw+=q.turn*dt}
-  mark.x+=(aim.x-mark.x)*ease;mark.z+=(aim.z-mark.z)*ease
-  mark.yaw+=wrap(q.yaw+q.turn*lag-mark.yaw)*ease
+  followHull(mark,q,aim,rate,lag,dt,jump)
   for(const key of ['rudder','canvas','heel','turn']){
    if(jump||mark[key]==null)mark[key]=q[key]
    else mark[key]+=(q[key]-mark[key])*alpha
