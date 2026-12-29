@@ -33,6 +33,10 @@ export function optics(renderer,camera,weather,quality){
  const gl=renderer.getContext()
  function drawHold(hold){
   if(!hold)return
+  if(hold.prepare){
+   renderer.compileAsync(hold.prepare,hold.camera,hold.scene).catch(e=>console.warn('Swim shader',e))
+   hold.prepare=null
+  }
   const due=renderer.shadowMap.needsUpdate
   renderer.shadowMap.needsUpdate=false
   gl.depthRange(0,HAND)

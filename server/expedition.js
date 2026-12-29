@@ -1,9 +1,10 @@
 import {isGun} from '../shared/arms.js'
 import {welcomeAboard} from './firstLight.js'
 import {unsold,osricLine} from '../shared/firstLight.js'
-import {gangway,dockStep,canBoard,boardPoint,atWheel} from '../shared/gangway.js'
+import {gangway,canBoard,boardPoint,atWheel} from '../shared/gangway.js'
 import {tiedToPort} from '../shared/navy.js'
-import {burden,chestSize} from '../shared/goods.js'
+import {walkTo} from './footsteps.js'
+import {chestSize} from '../shared/goods.js'
 import {canBuild,materials,have,give,pay,gather,emptyGoods,spillChest} from './goods.js'
 import {district} from '../shared/streets.js'
 import {findBeach} from '../shared/expedition.js'
@@ -190,29 +191,7 @@ export function expedition(world,p,a){
  if(a.op!=='move')return
  holdTool(p,a.tool)
  p.guard=a.guard===true&&p.tool==='sword';p.aim=a.aim===true&&(p.tool==='bow'||isGun(p.tool))
- const {x,z,yaw,pitch}=a
- if(![x,z,yaw,pitch].every(Number.isFinite))return send()
- const dx=x-q.x,dz=z-q.z,d=Math.hypot(dx,dz)
- const {slow}=burden(p),pace=slow?4.8*(1-slow*.5)*1.2:10
- const allowance=Math.min(6,Math.max(0,(world.w.time-(p.walkAt??world.w.time))*(p.dodgeAt>world.w.time-.4?13:pace))+(p.walkCredit??3))
- if(d>allowance+.12)return send()
- const steps=Math.max(1,Math.ceil(d/.23))
- const next={...q},dock=gangway(chart,land,s)
- // Resolve the requested swim depth against every crossed lake bed.
- const toDepth=q.swim&&Number.isFinite(a.depth)?Math.min(10,Math.max(0,a.depth)):0
- if(Math.abs(toDepth-(q.depth||0))>allowance+.6)return send()
- for(let i=0;i<steps;i++){
-  next.depth=(q.depth||0)+(toDepth-(q.depth||0))*(i+1)/steps
-  const X=q.x+dx*(i+1)/steps,Z=q.z+dz*(i+1)/steps
-  if(!dockStep(dock,next,X,Z,locked)&&!walkable(chart,next,X,Z,land))return send()
- }
- if(Math.hypot(next.x-x,next.z-z)>.08)return send()
- if(!next.gang&&!next.aboard){delete q.gang;delete q.aboard}
- p.walkAt=world.w.time;p.walkCredit=Math.max(0,allowance-d)
- if(next.aboard)welcomeAboard(world,p)
- if(next.swim)p.guard=p.aim=false
- Object.assign(q,next,{yaw,pitch:Math.max(-1.45,Math.min(1.45,pitch)),steps:q.steps+d})
- p.district=townAt(chart,x,z)?.port.id||''
+ return walkTo(world,p,a,locked)
 }
 
 // Out of a corner. By itself only for somebody who truly cannot move. When asked

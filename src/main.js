@@ -1,3 +1,4 @@
+import {footsteps} from './footsteps.js'
 import {threats} from '../shared/hunt.js'
 import {isGun,armedTool,bayonet} from '../shared/arms.js'
 import {carried,suppliesAt} from '../shared/goods.js'
@@ -164,6 +165,7 @@ function converse(site,mark,node){
 }
 g.converse=converse
 g.opening=makeOpening(g)
+g.footsteps=footsteps(g)
 g.pens=makePenBook(g,{send,modal,resume,began(){menuPage='pen'}})
 g.inventory=makeInventory(g,{modal,send,select,resume,note,stock,began(){menuPage='pack'}})
 g.first=makeFirst(g,{converse,send,note,chart:()=>ocean.chart})

@@ -4,10 +4,10 @@ import {shore as empty} from '../shared/firstLight.js'
 import {behind as hidden,walled} from './sightline.js'
 import {silenced,hushed} from '../shared/manitou.js'
 import {pad,cap} from './pad.js'
-import {gangway,dockStep,atWheel,canBoard} from '../shared/gangway.js'
+import {gangway,atWheel,canBoard} from '../shared/gangway.js'
 import {plank,toWorld} from '../shared/steamDeck.js'
 import {swimSpeed,swimDepth,leaveWater,swimPrompt} from './swimming.js'
-import {nearbyGround,pierLanding,stride} from '../shared/lakeside.js'
+import {nearbyGround,pierLanding} from '../shared/lakeside.js'
 import {wedged} from '../shared/unstuck.js'
 import {roadThreat,byRoad,marches} from '../shared/marches.js'
 import {Vector3} from 'three'
@@ -93,6 +93,7 @@ export async function crossing(g,view,api){
   if(pierLanding(townAt(chart,q.x,q.z),q,g.w.province))transfer('haul');else interact()
  }
  function position(m){
+  if(g.footsteps?.correct(m))return
   boarding=0
   g.haul=m.haul&&g.walker?{x:g.walker.x,z:g.walker.z,at:g.clock,t:0}:null
   Object.assign(g.p,{travel:m.travel,district:m.district,atYard:m.atYard,flight:m.flight||null})
@@ -322,7 +323,7 @@ export async function crossing(g,view,api){
  function pose(){
   if(boarding>g.clock)return
   const {x,z,yaw,pitch,depth}=g.walker
-  move('move',{x,z,yaw,pitch,depth,deck:g.walker.deck?{id:g.walker.deck.id,x:g.walker.deck.x,z:g.walker.deck.z,yaw:g.walker.deck.yaw}:undefined,tool:g.p.tool,guard:g.p.guard,aim:!!g.aim})
+  move('move',{x,z,yaw,pitch,depth,...g.footsteps.packet(g.walker),deck:g.walker.deck?{id:g.walker.deck.id,x:g.walker.deck.x,z:g.walker.deck.z,yaw:g.walker.deck.yaw}:undefined,tool:g.p.tool,guard:g.p.guard,aim:!!g.aim})
   last=g.clock
  }
  // Pushing and getting nowhere. Against a wall that is only fair. In a corner
@@ -376,13 +377,14 @@ export async function crossing(g,view,api){
   }
   const motion=env.battle.step(vx,vz)
   const [dx,dz]=q.aboard||q.gang?motion:crowd.step(...motion)
-  if(!dockStep(g.dock(),q,x+dx*dt,z+dz*dt,g.first.locked))stride(chart,q,dx,dz,dt,v,{leap:q.lift>0||input.jump,settle:q.bed!==chart.version})
+  g.footsteps.advance(chart,q,dx,dz,dt,v,{leap:q.lift>0||input.jump,settle:q.bed!==chart.version})
   if(q.swim){
    hulls.fend(q)
    if(!g.swimmer?.active)swimSpeed(g,q,input,dt)
    swimDepth(g,q,input,dt,nearbyGround(chart,q,q.x,q.z,v))
    q.lift=jump=0;g.swim=true
   }else leaveWater(g,q)
+  g.footsteps.mark(q)
   q.bed=chart.version
   const step=Math.hypot(x-q.x,z-q.z)
   if(!q.gang&&!q.aboard)budge(input,step,dt)

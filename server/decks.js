@@ -1,3 +1,4 @@
+import {allowance,correct} from './footsteps.js'
 import {duel} from './combat.js'
 import {toWorld} from '../shared/steamDeck.js'
 // Fighting on something that floats. A deck is a plan with its own floors; the
@@ -68,11 +69,12 @@ export function deckTick(world,e,s,nav){
 // Walking about on her. False if the word of the client cannot be right.
 export function deckStep(world,p,a,s,pacing){
  const q=p.travel,d=q.deck,k=a.deck;if(!k||k.id!==d.id)return true
- if(![k.x,k.z,k.yaw,a.pitch].every(Number.isFinite))return false
- const now=world.w.time,dx=k.x-d.x,dz=k.z-d.z,D=hypot(dx,dz),allow=min(6,max(0,(now-(p.walkAt??now))*(p.dodgeAt>now-.4?13:10))+(p.walkCredit??3))
- if(D>allow+.12)return false
+ const reject=why=>{correct(world,p,a,why);return true}
+ if(![k.x,k.z,k.yaw,a.pitch].every(Number.isFinite))return reject('invalid')
+ const now=world.w.time,dx=k.x-d.x,dz=k.z-d.z,D=hypot(dx,dz),credit=allowance(world,p,p.dodgeAt>now-.4?13:10)
+ if(D>credit.limit+.12)return reject('deck speed')
  const n={x:d.x,z:d.z,y:d.y};if(D>.001)pacing(n,dx,dz)
- if(hypot(n.x-k.x,n.z-k.z)>.6)return false
- p.walkAt=now;p.walkCredit=max(0,allow-D)
+ if(hypot(n.x-k.x,n.z-k.z)>.6)return reject('deck collision')
+ credit.spend(D)
  Object.assign(d,{x:n.x,z:n.z,y:n.y,yaw:k.yaw});Object.assign(q,{pitch:max(-1.45,min(1.45,a.pitch)),steps:q.steps+D});standOn(p,s);return true
 }

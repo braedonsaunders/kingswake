@@ -251,6 +251,7 @@ export async function province(renderer,chart,g,api){
    camera.rotation.z+=.047*Math.sin(2*Math.PI*t)
   }
   if(q.row)g.skiffs.pose(camera,q)
+  g.footsteps?.ease(camera)
   if(g.odd?.busy)g.odd.pose(camera,q,dt)
   g.thief?.pose(camera,q)
   g.dogs?.lean(camera,dt)

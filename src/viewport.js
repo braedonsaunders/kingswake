@@ -58,7 +58,15 @@ export function viewport(game){
     hands.update(dt,game.clock,game.halls?.free?'hands':game.p.tool,game.swing,game.pace,innerWidth/innerHeight,game)
    }
   }
-  return own?stage(own,eye,u):null
+  if(!own)return null
+  const held=stage(own,eye,u)
+  // The first stroke uses a separate wet cloth shader. Queue it while
+  // still on the pier, with the same lights and render target as the hands.
+  if(!swimming&&game.walker){
+   swimming=makeSwimHands(hands.swimArm)
+   held.prepare=swimming.scene
+  }
+  return held
  }
  const canvas=renderer.domElement
  function mount(){

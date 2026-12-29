@@ -1,0 +1,68 @@
+import {gangway,dockStep} from '../shared/gangway.js'
+import {townAt,walkable} from '../shared/lakeside.js'
+import {burden} from '../shared/goods.js'
+import {welcomeAboard} from './firstLight.js'
+
+// A late server tick must not slow down a player. Use one clock per session,
+// never client timestamps, and carry any small rounding debt forward. Once a
+// tick catches up, the seconds already credited cannot be spent again.
+const clocks=new WeakMap()
+export function allowance(world,p,rate,boat=false){
+ const now=world.w.time,cap=boat?9:6
+ const real=world.standing?performance.now()*.001:now
+ const before=clocks.get(p)
+ const same=before&&before.q===p.travel&&before.boat===boat&&before.tick===p.walkAt
+ const dt=same?Math.max(0,real-before.at):Math.max(0,now-(p.walkAt??now))
+ const limit=Math.min(cap,dt*rate+(boat?p.rowCredit??2:p.walkCredit??3))
+ return {limit,spend(d){
+  clocks.set(p,{q:p.travel,at:real,tick:now,boat})
+  p.walkAt=now
+  if(boat)p.rowCredit=Math.min(2.5,limit-d)
+  else p.walkCredit=limit-d
+ }}
+}
+const corrections=new WeakMap()
+export function correct(world,p,a,reason,boat){
+ // Outstanding moves from before a hard correction can all fail at once.
+ // Reply once until a fresh pose has had a chance to come back.
+ const last=corrections.get(p),seq=Number.isSafeInteger(a.seq)?a.seq:0
+ if(seq&&last&&p.travel===last.q&&last.seq>(a.ack||0)&&world.w.time-last.at<.55)return
+ corrections.set(p,{q:p.travel,seq,at:world.w.time})
+ world.emit({type:'expedition',only:p.id,travel:p.travel,district:p.district,atYard:p.atYard,
+  correction:reason,seq,boat})
+}
+// A curved stride around a post or over the lip of a gangplank cannot always
+// be replaced by the chord between consecutive network positions. Validate
+// every tread, including depth and height, then commit the move atomically.
+export function walkTo(world,p,a,locked){
+ const q=p.travel,{x,z,yaw,pitch,path=[]}=a,land=world.w.province,chart=world.atlas
+ const reject=k=>correct(world,p,a,k)
+ if(![x,z,yaw,pitch].every(Number.isFinite)||!Array.isArray(path)||path.length>10)return reject('invalid')
+ const {slow}=burden(p),pace=slow?4.8*(1-slow*.5)*1.2:10
+ const credit=allowance(world,p,p.dodgeAt>world.w.time-.4?13:pace)
+ const next={...q},dock=gangway(chart,land,p.ship)
+ let d=0
+ for(let j=0;j<=path.length;j++){
+  const entry=j===path.length?[x,z,a.depth??0]:path[j]
+  if(!Array.isArray(entry)||entry.length>3||!Number.isFinite(entry[0])||!Number.isFinite(entry[1])||!Number.isFinite(entry[2]??0))return reject('invalid')
+  const [X,Z,h=0]=entry,u=next.x,v=next.z,depth=next.depth||0
+  const dx=X-u,dz=Z-v,part=Math.hypot(dx,dz)
+  d+=part
+  if(d>credit.limit+.12)return reject('speed')
+  const toDepth=next.swim?Math.min(10,Math.max(0,h)):0
+  if(toDepth-(q.depth||0)>credit.limit+.6)return reject('depth')
+  const steps=Math.max(1,Math.ceil(part/.19))
+  for(let i=1;i<=steps;i++){
+   next.depth=depth+(toDepth-depth)*i/steps
+   const xx=i===steps?X:u+dx*i/steps,zz=i===steps?Z:v+dz*i/steps
+   if(!dockStep(dock,next,xx,zz,locked)&&!walkable(chart,next,xx,zz,land))return reject('collision')
+  }
+  if(Math.hypot(next.x-X,next.z-Z)>.08)return reject('gangway')
+ }
+ credit.spend(d)
+ if(!next.gang&&!next.aboard){delete q.gang;delete q.aboard}
+ if(next.aboard)welcomeAboard(world,p)
+ if(next.swim)p.guard=p.aim=false
+ Object.assign(q,next,{yaw,pitch:Math.max(-1.45,Math.min(1.45,pitch)),steps:q.steps+d})
+ p.district=townAt(chart,x,z)?.port.id||''
+}

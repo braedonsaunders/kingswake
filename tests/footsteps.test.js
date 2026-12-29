@@ -1,0 +1,99 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {World} from '../server/world.js'
+import {allowance,walkTo} from '../server/footsteps.js'
+import {footsteps} from '../src/footsteps.js'
+import {pierside} from '../shared/harbours.js'
+import {dockStep,gangway} from '../shared/gangway.js'
+import {offset} from '../shared/navy.js'
+import {stride,walkable} from '../shared/lakeside.js'
+
+function pier(){
+ const events=[],w=new World(null,e=>events.push(structuredClone(e))),p=w.add('w','Walker')
+ w.action(p,{type:'expedition',op:'land',port:'west'});p.first={s:1}
+ const D=pierside(w.atlas,w.atlas.ports[0],p.ship).D
+ events.length=0
+ const send=(x,z,data={})=>walkTo(w,p,{x,z,yaw:0,pitch:0,...data},false)
+ return {D,w,p,v:w.w.province,events,send}
+}
+test('under a stalled server clock a runner spends real elapsed time once, without a per-packet speed bonus',t=>{
+ const {w,p}=pier()
+ let now=10
+ t.mock.method(performance,'now',()=>now*1000)
+ w.standing=true;p.walkCredit=0;p.walkAt=w.w.time
+ allowance(w,p,10).spend(0)
+ now+=.3
+ const r=allowance(w,p,10)
+ assert.ok(Math.abs(r.limit-3)<.0001)
+ r.spend(3.08)
+ w.w.time+=.3
+ assert.ok(allowance(w,p,10).limit<0)
+ now+=12
+ assert.equal(allowance(w,p,10).limit,6)
+})
+test('a short movement towards the same side of a post does not authorise crossing it or exceeding the budget',()=>{
+ const {D,p,send,events}=pier()
+ const start={...p.travel},end=D.world(0,27)
+ send(end.x,end.z,{seq:1})
+ assert.equal(events.at(-1).correction,'speed')
+ assert.equal(p.travel.z,start.z)
+ for(let i=2;i<=4;i++)send(end.x,end.z,{seq:i})
+ assert.equal(events.length,1)
+ send(start.x,start.z,{seq:5,ack:1,path:[[end.x,end.z]]})
+ assert.equal(events.at(-1).correction,'speed')
+ send(start.x,start.z,{seq:6,ack:5,path:[[NaN,0]]})
+ assert.equal(events.at(-1).correction,'invalid')
+ assert.equal(p.travel.x,start.x)
+})
+test('an actual West Reach bollard stops a walker even with forged intermediate positions',()=>{
+ const {w,p,D,v,events,send}=pier()
+ let hit
+ for(let z=18;z<39&&!hit;z+=.1)for(let x=.4;x<3.7;x+=.1){
+  const b=D.world(x,z),a=D.world(0,z)
+  if(D.blocked(b.x,b.z)&&walkable(w.atlas,{...p.travel},a.x,a.z,v)){hit={a,b};break}
+ }
+ assert.ok(hit)
+ const {a,b}=hit
+ Object.assign(p.travel,a);p.walkCredit=6
+ send(b.x,b.z,{path:[[(a.x+b.x)/2,(a.z+b.z)/2]]})
+ assert.equal(events.at(-1).correction,'collision')
+ assert.equal(p.travel.z,a.z)
+})
+test('walk, run, jump, turn on the pier and climb the plank at a range of packet boundaries',()=>{
+ const {w,p,D,v,send,events}=pier()
+ const d=gangway(w.atlas,v,p.ship),g={clock:0},f=footsteps(g)
+ for(const n of [3,4,5,6,7]){
+  Object.assign(p.travel,d.foot,{gang:false,aboard:false,swim:false});p.walkCredit=3
+  const q=g.walker={...p.travel}
+  for(let i=1;i<56;i++){
+   const b=offset(p.ship,d.side*(d.outer-i*.08),d.along)
+   dockStep(d,q,b.x,b.z,false)
+   f.mark(q);w.w.time+=1/60
+   if(!(i%n))send(q.x,q.z,f.packet(q))
+  }
+  assert.ok(p.travel.aboard)
+ }
+ const a=D.world(-.85,33),b=D.world(0,-20),u=Math.atan2(b.x-a.x,b.z-a.z)
+ Object.assign(p.travel,a,{gang:false,aboard:false,swim:false,y:D.level(-.85,33)})
+ const q=g.walker={...p.travel}
+ for(let i=0;i<400;i++){
+  const k=i>180?-1:1,t=u+Math.sin(i*.043)*.36,speed=i%97<40?4.8:8.1
+  stride(w.atlas,q,k*speed*Math.sin(t),-k*speed*Math.cos(t),1/60,v,{leap:i%86<24})
+  f.mark(q);w.w.time+=1/60
+  if(!(i%5))send(q.x,q.z,f.packet(q))
+ }
+ assert.deepEqual(events.filter(e=>e.correction),[])
+})
+test('small corrections blend the eye for 180 ms and ignore duplicates without cancelling a jump or turn',()=>{
+ const g={walker:{x:1,y:0,z:1,yaw:2,pitch:.4,lift:.35},clock:1,p:{}},f=footsteps(g)
+ const m={travel:{x:0,y:0,z:1,yaw:0},seq:3,correction:'collision'}
+ assert.ok(f.correct(m));assert.equal(g.walker.x,0)
+ for(const [t,expected] of [[0,1],[.09,.5],[.18,0]]){
+  g.clock=1+t
+  const camera={position:{x:0,z:1}}
+  f.ease(camera)
+  assert.ok(Math.abs(camera.position.x-expected)<.001)
+ }
+ g.walker.x=.8;f.correct(m)
+ assert.equal(g.walker.x,.8);assert.equal(g.walker.yaw,2);assert.equal(g.walker.lift,.35)
+})

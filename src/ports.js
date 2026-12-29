@@ -61,6 +61,10 @@ function* bake(group,d,parts,stage,materials,fx){
   yield
  }
  const made=b.finish(materials);group.add(made)
+ // The masonry and its parent never move. Bake world transforms once.
+ // Animated fittings and the effects below stay on the regular update path.
+ made.updateWorldMatrix(true,true)
+ made.traverse(m=>{m.matrixAutoUpdate=false;m.matrixWorldAutoUpdate=false})
  // Nothing under that roof throws a shadow anybody will see, and the sun is not asked.
  if(parts[0]?.great)made.traverse(m=>{m.castShadow=false})
  for(const air of atmosphere(fx))group.add(air)
@@ -154,7 +158,7 @@ export function makePorts(scene,chart,quality='balanced'){
  const lamp=new T.PointLight(0xffab5c,0,12)
  lamp.name='Lantern pool'
  scene.add(lamp)
- const budget=quality==='low'?2.2:3.6,day={value:1}
+ const budget=quality==='low'?1.6:2.1,day={value:1}
  const bodies=[],throng=makeThrong(scene,{quality}),share=quality==='low'?.5:1
  // Everybody within arm's reach or so, for whoever is walking there.
  const near=(x,z,r=3)=>{
