@@ -1157,6 +1157,7 @@ function crewman(root,b,s,k){
 // --- The ship -------------------------------------------------------------------
 export function model(s,detail=true,lamps){
  const root=new T.Group(),k=lines(s),palette={...yard()},hurt={value:0},shots={value:Array.from({length:10},()=>new T.Vector4(0,0,0,0))},own=[]
+ root.name='Ship · '+(s.name||s.hull)
  for(const name of ['hull','deck','oak'])own.push(palette[name]=scarred(palette[name],hurt,name==='hull',shots))
  snowOn(palette.deck,false,'deck')
  // Candles behind the cabin glass once the light goes.
@@ -1185,7 +1186,7 @@ export function model(s,detail=true,lamps){
  // Everything aboard moves with the hull, masts and all.
  const tallest=max(...k.masts.map(m=>m[1]))
  carry(root,max(k.B*1.3,tallest*.42)+.6,tallest+.8,k.L*.76+.8,-1)
- let pitch=0,roll=0,tears=0,pyre,hole=0,blow=0,since=9,whole=true
+ let pitch=0,roll=0,tears=0,pyre,hole=0,blow=0,since=9,whole=true,cast=true,smallCast=true
  return {root,
   kick(bank,i,yaw){
    const g=guns.find(o=>o.bank===bank&&o.i===i)
@@ -1218,6 +1219,10 @@ export function model(s,detail=true,lamps){
    cabin.emissiveIntensity=s.unlit?0:.12+1.5*(1-day)
    small.visible=far<110
    fire.visible=!s.unlit&&day<.75
+   const wantCast=far<165
+   if(wantCast!==cast){cast=wantCast;smallCast=cast;root.traverse(o=>{if(o.isMesh){if(o.userData.casts===undefined)o.userData.casts=o.castShadow;if(o.userData.casts)o.castShadow=cast}})}
+   const wantSmall=cast&&far<55
+   if(wantSmall!==smallCast){smallCast=wantSmall;small.traverse(o=>{if(o.isMesh){if(o.userData.casts===undefined)o.userData.casts=o.castShadow;if(o.userData.casts)o.castShadow=smallCast}})}
    // A deck alight: three seats of fire that spread as the hull gives way.
    if(s.fire>0&&!pyre)root.add(pyre=burning([[-.18,-.2,.9,1.5],[.2,.06,1.15,1.9],[-.12,.24,.8,1.3]].flatMap(([x,z,w,h],i)=>
     blaze(x*k.B,deck.deck(x*k.B,z*2)+.05,z*k.L,w*(.7+k.B*.09),h*(.7+k.B*.08),{n:7,depth:1,sparks:true,halo:7-i}))))
