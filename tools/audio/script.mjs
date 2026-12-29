@@ -119,7 +119,7 @@ export function script(){
   watchLines.forEach((text,i)=>add('watch.'+voice.slice(6)+'-'+(i+1),text,voice,voice))
  // The same words from two mouths are two recordings.
  const tell=(id,text,who,voice='')=>{if(!seen.has(lineKey(text,voice)))add(id,text,who,voice,spoken(text))}
- // The people along the roads have been written but not recorded yet. unvoiced() lists them.
+ // Land keepers are in people.mjs. The other wayside yards are in unvoiced().
  for(const s of sites)if(!s.way)for(const m of s.marks)for(const [k,page] of Object.entries(m.talk?.nodes||{})){
   const who=speakers[s.id+'.'+m.id]
   if(page.text.includes('“')&&!who)throw Error('Who speaks at '+s.id+'.'+m.id+'?')
@@ -199,4 +199,4 @@ if(import.meta.url===pathToFileURL(process.argv[1]||'').href){
   console.log(lines.length+' lines, '+lines.flatMap(l=>l.clips).length+' clips, '+cries.length+' barks, '+Object.values(sum).reduce((s,x)=>s+x[1],0)+' characters')
  }
 }
-export const unvoiced=()=>sites.filter(s=>s.way).flatMap(s=>s.marks.flatMap(m=>Object.entries(m.talk?.nodes||{}).map(([k,page])=>({id:'place.'+s.id+'.'+m.id+'.'+k,who:m.talk.name,text:page.text}))))
+export const unvoiced=()=>sites.filter(s=>s.way&&!s.land).flatMap(s=>s.marks.flatMap(m=>Object.entries(m.talk?.nodes||{}).map(([k,page])=>({id:'place.'+s.id+'.'+m.id+'.'+k,who:m.talk.name,text:page.text}))))

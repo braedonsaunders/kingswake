@@ -278,16 +278,22 @@ export class Sound{
   const list=[...root.querySelectorAll(selector)].map(e=>e.dataset.line||e.textContent)
   const words=this.voiceList||await this.index('voice')
   if(!this.master||!words||!root.isConnected)return
-  const own=t=>{const list=this.spoken(voice&&words.lines[lineKey(t,voice)]||words.lines[lineKey(t)]||[],this.game?.parley?.on);return list.length&&list},found=[...new Set(list.map(plain))].filter(own),sign=found.join('\n')
+  // Two keepers can give the same answer. Remember the recording we heard.
+  const takes=new Map()
+  for(const t of list.map(plain)){
+   const clips=this.spoken(voice&&words.lines[lineKey(t,voice)]||words.lines[lineKey(t)]||[],this.game?.parley?.on)
+   if(clips.length)takes.set(t,clips)
+  }
+  const recording=t=>takes.get(t)[0][0],found=[...takes.keys()],sign=found.map(recording).join('\n')
   this.partner=who||null
   if(this.page?.root===root&&this.page.sign===sign)return
-  const old=this.page?.item,speaking=old&&this.main.on.includes(old)&&found.includes(plain(old.now||''))
-  const now=performance.now(),fresh=found.filter(t=>!(this.heard.get(t)>now-300000)).slice(0,3)
+  const old=this.page?.item,speaking=old&&this.main.on.includes(old)&&found.some(t=>t===plain(old.now)&&recording(t)===old.recording)
+  const now=performance.now(),fresh=found.filter(t=>!(this.heard.get(recording(t))>now-300000)).slice(0,3)
   if(old&&!speaking)this.stop(old)
   this.page={root,sign,item:speaking?old:null}
   if(speaking)return
   if(!fresh.length){if(who&&found.length)this.bark(who,'again',{at,rank:2});return}
-  const item={clips:fresh.flatMap(t=>own(t).map(([file,seconds,name,part],i)=>({file,seconds,who:name,text:part||t,line:t,first:!i}))),at:null,rank:3,wait:0,group:'page',v:1}
+  const item={clips:fresh.flatMap(t=>takes.get(t).map(([file,seconds,name,part],i)=>({file,seconds,who:name,text:part||t,line:t,recording:recording(t),first:!i}))),at:null,rank:3,wait:0,group:'page',v:1}
   this.page.item=item
   this.offer(this.main,item)
  }
@@ -348,8 +354,8 @@ export class Sound{
     const b=await job.catch(()=>null)
     c.job=null
     if(!b||item.over)continue
-    item.now=c.line;await this.utter(c,b,item)
-    if(c.line)this.heard.set(plain(c.line),performance.now())
+    item.now=c.line;item.recording=c.recording;await this.utter(c,b,item)
+    if(c.line)this.heard.set(c.recording||c.file,performance.now())
    }
   }catch{}
   item.stage.leave(item);this.caption(null,item);item.done?.();this.turn()

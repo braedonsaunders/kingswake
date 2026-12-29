@@ -25,11 +25,35 @@ const pool={
 const beside={west:'Hester Wick',oak:'Joy Bell',veil:'Win Reed',thorn:'watch-quay',cairn:'clerk',elm:'Orrin Chime',lamp:'Sola Vir',saint:'Nan Plumb',salt:'Vanna Tin',kiln:'Mag Crowle',rook:'Lady Vey',white:'Orrin Chime',crown:'Clemency Vale',bell:'Ames Drake',pine:'Hart Oxley',tarn:'Pike Summer',drift:'Lew Hart',ash:'Edra Flint'}
 export const steamVoices={captain:['Edra Flint','Mag Crowle'],m:'Ames Drake',f:'Silke Haw'}
 
+// Keep each voice with the person even when the order of stops changes.
+const landVoices={
+ 'Della Pan':'Nell Hake','Bertie Pike':'Moss Pellar','Ivy Holt':'Joy Bell','Lo Bell':'baker',
+ 'Sol Crisp':'Rufus Clay','Fern Cobb':'Old teller’s wife','Bess Ring':'Dory Pell','Ernie Sawtell':'Will Tern',
+ 'Vi Sands':'Clemency Vale','Toby Flint':'Bryn','Alma Snow':'Adel March','Clara Jess':'Ulla Greyfen',
+ 'Molly Beam':'Iris Quill','Nora Fish':'Ren Ash','Rob Hay':'Ansel','Kit Round':'Sim Senn',
+ 'Ned Fallow':'Arthur Loam','Louis Peak':'Hollis Row','Dot Print':'Lark Cotton','Polly Wick':'Els Catlow',
+ 'Cliff Yates':'Lew Hart','Andy Gale':'Tom Little','Ida Rind':'Silke Haw','Luc March':'Zotique',
+ 'Stan Quire':'Ames Drake','Otis Scale':'Bram Tilt','Ollie Sparks':'Old Kitto','Alice Shaw':'Mother Linnet',
+ 'Owen Potts':'folk-3','Dr Finch':'Lord Alder','Winnie Ford':'Kit Gannet','Hal North':'watch-north',
+ 'May Plank':'Mag Crowle','Cora Day':'glassblower','Elly Bell':'Sola Vir','Lou Gant':'Odo Penn',
+ 'Tom Vale':'clerk','Flo Rice':'cook','Jane Grey':'Bess Flint','Mick Rye':'folk-1',
+ 'Dinah Sharp':'Edra Flint','Joel Fine':'Bay Red','Miss Rowe':'watch-abbey','Percy Cobb':'Per',
+ 'Ruth Haws':'Vanna Tin','Jack Rusk':'Colm Rust','Bea Foil':'Dot Kett','Jenny Bale':'Jan Sedge',
+ 'Felix High':'Orrin Chime','Clem Last':'Jon Brack','Addie Keel':'Maud Lye','Lettie Bayliss':'Pip Cole',
+ 'Eda Branch':'folk-4','Emile Long':'Télesphore Cobb','Adèle Park':'Philomène','Gus Finch':'Hart Oxley',
+ 'Edie Broom':'Win Reed','Alf Key':'Pike Summer','Mina Reed':'Ursel','Romy Case':'Hester Wick','Nell Blue':'Rain Crow'
+}
+
 export function people(cast,add,tell,spoken){
  const turn={},from=as=>{const l=pool[as]||pool.docker;return l[(turn[as]=(turn[as]??-1)+1)%l.length]}
  // A new name in the cast with somebody's voice.
  const lend=(name,voice)=>{if(!cast[voice])throw Error('Nobody is called '+voice);cast[name]=[cast[voice][0],cast[voice][1],'as '+voice];return name}
  const told=(id,text,who,voice='')=>tell(id,text,text.includes('“')?{quote:who}:n,voice)
+
+ for(const s of sites)if(s.land)for(const m of s.marks)if(m.talk?.voice){
+  const who=lend(m.talk.voice,landVoices[m.talk.voice])
+  for(const [node,page] of Object.entries(m.talk.nodes))if(page.line)add('place.'+s.id+'.'+m.id+'.'+node,page.line,who,who)
+ }
 
  for(const [town,l] of Object.entries(company)){
   const used=new Set()

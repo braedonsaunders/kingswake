@@ -29,7 +29,10 @@ function talk(t){
   heard:to&&['land.'+to.id],sound:({smithy:'hammer',yard:'saw',mill:'saw',chest:'chest',line:'cloth',well:'coin',wheel:'creak',stack:'chop'})[k]||'page'}
  const result=to?'You mark <b>'+to.name+'</b> on the chart.':a.type==='bed'?'“Through the door, on your left. Leave the coverlet.”':a.type==='view'?replies[t.id]:a.type==='work'?'The work is done. You take your share.':'You stow it away.'
  const story=t.invented?t.text:'<i>'+(t.community?'◆ ':'')+t.year+'</i><br>'+t.text+(p?'<br><br><i>In the game</i>':'')
- return {name:p?p.name+', '+p.trade:t.name,nodes:{first:{text:story+(p?'<br><br>“'+p.say+'”':''),choices:[{...choice,...(a.type==='view'?{heal:10}:{})},{say:'Leave.',leave:true}]},done:{text:result,end:true}}}
+ // The history stays on the page. Only the keeper's own words are spoken.
+ return {name:p?p.name+', '+p.trade:t.name,voice:p?.name,nodes:{
+  first:{text:story+(p?'<br><br>“'+p.say+'”':''),line:p?.say,choices:[{...choice,...(a.type==='view'?{heal:10}:{})},{say:'Leave.',leave:true}]},
+  done:{text:result,line:a.type==='bed'?result.slice(1,-1):undefined,end:true}}}
 }
 function watchDeck(s){
  const deck={x:5.3,z:-3.6,y:10.01},foot={x:5.3,z:-1.22,y:0}
