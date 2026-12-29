@@ -1,7 +1,8 @@
+import {privateIce} from './iceHulls.js'
 import {barriers,fend} from '../shared/fending.js'
 import {hints} from './controlHints.js'
 import {ownsRail,railReady} from '../shared/railFishing.js'
-import {bearingIce} from '../shared/ice.js'
+import {throughIce,slowed} from '../shared/iceHull.js'
 import {helmPrompt,looking} from './helmUse.js'
 import {chartControls,mark,sameMark} from './waypoint.js'
 import {besideMark,chartKeys} from './chartCard.js'
@@ -768,11 +769,15 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
    own??={yaw:mark.yaw,speed:q.speed,sway:q.sway,turn:q.turn,rudder:q.rudder,canvas:q.canvas,heel:q.heel}
    const h=specs(q),sim={...q,...own,x:mark.x,z:mark.z,sail:stagedUntil>clock?staged:q.sail,oars:turning.oars,burst:q.burst||burst&&q.breath>.3&&q.sail>0&&!q.anchor}
    // However long the last picture took, she sailed all of it.
-   const flow=sailing(sim,g.w.time,h),parts=Math.max(1,Math.ceil(dt/.1));let to
-   for(let i=0;i<parts;i++){to=drive(sim,h,flow,turning.helm,dt/parts);if(i<parts-1)Object.assign(sim,{x:to.x,z:to.z})}
-   if(bearingIce(chart,to.x,to.z)||bearingIce(chart,q.x,q.z)){
-    to.x=mark.x;to.z=mark.z;sim.speed=sim.sway=sim.turn=0;sim.yaw=q.yaw
-   }else{
+   const flow=sailing(sim,g.w.time,h),parts=Math.max(1,Math.ceil(dt/.1));let to,ice
+   for(let i=0;i<parts;i++){
+    const yaw=sim.yaw
+    to=drive(sim,h,flow,turning.helm,dt/parts)
+    ice=throughIce(chart,h,{x:sim.x,z:sim.z,yaw},{x:to.x,z:to.z,yaw:sim.yaw})
+    if(ice){Object.assign(to,{x:ice.x,z:ice.z});grinding(ice,sim.speed);sim.yaw=ice.yaw;sim.speed=slowed(sim.speed,ice.top,dt/parts);sim.sway*=.8;if(ice.stop){sim.turn*=.7;break}}
+    if(i<parts-1)Object.assign(sim,{x:to.x,z:to.z})
+   }
+   if(!ice?.stop){
     // The same fenders the server has out, so that she leans on a pier here in
     // the moment that she touches it.
     const at={x:to.x,z:to.z,yaw:sim.yaw,speed:sim.speed,sway:sim.sway,turn:sim.turn},met=fend(nearShore(q,h),at,h)
@@ -804,6 +809,14 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
  function rubbing(met){
   if(met.hard<.25||clock-rubbed<(met.hard>1.4?.5:1.6))return
   rubbed=clock;g.sound.play('wood',clamp(.16+met.hard*.17,.2,.95));pad.rumble(clamp(met.hard*.14,0,.8),.2,160)
+ }
+ // Ice along the planks: a low grinding while it gives, and a knock when it does not.
+ let ground=-9
+ function grinding(ice,speed){
+  const hard=Math.abs(speed)
+  if(hard<.25||clock-ground<(ice.stop?1.9:.75))return
+  ground=clock;g.sound.play(ice.stop?'wood':'dig',clamp((ice.stop?.3:.16)+hard*.09,.16,.85));if(ice.stop)g.sound.play('dig',.5)
+  pad.rumble(clamp(.12+hard*.07,0,.7),.25,ice.stop?200:120)
  }
  // The widest gap between her masts, a little aft of midships for choice.
  const gap=h=>{let best=.2,most=-9;for(let z=-.3;z<=.36;z+=.03){const n=Math.min(...h.masts.map(m=>Math.abs(m[0]-z)),.32)-Math.abs(z-.16)*.3;if(n>most){most=n;best=z}}return best}
@@ -1143,7 +1156,8 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
   }else if(!yard&&slipway){dispose(slipway);slipway=null}
   local=position(q,dt,true)
   const ships=[local]
-  if(!yard){
+  const winter=privateIce(g)
+  if(!yard&&!winter){
    const others=[...g.players.filter(p=>p.ship?.id===p.id&&p.id!==s.id&&!p.travel&&p.ship.active).map(p=>p.ship),...enemies()]
    for(const o of others)if(range(s,o)<1650)ships.push(position(o,dt))
   }
@@ -1184,7 +1198,7 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
    cam.rotateX(-.045*checkSpeed*Math.sin(braking*6)*Math.exp(-braking*2.5))
   fx.group.visible=!yard
   if(yard||page!=='helm')guns.draw(cam,local,null,[],0,clock)
-  const crewed=yard?[]:prizes(ships,local,dt)
+  const crewed=yard||winter?[]:prizes(ships,local,dt)
   const effects=yard?{labels:[],shake:0}:fx.update(dt,cam,local,clock,crewed.length?[...ships,...crewed]:ships,aim?.close)
   if(effects.shake>.001){
    const a=effects.shake*(aim?.16:travel===1?.56:1)
@@ -1192,7 +1206,7 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
    cam.rotation.x+=a*.06*Math.cos(clock*120);cam.rotation.z+=a*.048
    cam.updateMatrixWorld()
   }
-  for(const [k,m] of marks)if(!ships.some(q=>q.id===k)&&!(m.away>0)){
+  for(const [k,m] of marks)if(!ships.some(q=>q.id===k)&&(winter||!(m.away>0))){
    if(m.sink>0&&!yard){
     m.sink-=dt
     const root=m.model.root,u=1-m.sink/5.3

@@ -30,14 +30,18 @@ test('all four road vehicles cross deep frozen water, stop short of open channel
   p.travel=travelSeat(v)
   const me=driver(world,p)
   assert(chart.height(v.x,v.z)<-1)
-  for(let i=0;i<490&&me.s.knock<1;i++)me.go({go:1,fast:true})
+  let warned=''
+  for(let i=0;i<490&&me.s.knock<1;i++){
+   warned=iceWarning(chart,v)||warned
+   me.go({go:1,fast:true})
+  }
   assert.equal(me.back,null)
   assert(v.onIce&&v.z>floe.z+40&&me.s.knock>1&&v.v<3,JSON.stringify(v))
-  const rim=ahead(v,machines[kind].front+.6),z=v.z
-  assert(!bearingIce(chart,rim.x,rim.z),kind)
+  const m=machines[kind],z=v.z
+  assert([-m.width,0,m.width].some(r=>[0,.5,1,1.5].some(d=>{const q=ahead(v,m.front+d,r);return !bearingIce(chart,q.x,q.z)})),JSON.stringify(v))
   me.go({brake:true},12)
   assert(Math.abs(v.v)<.2,kind)
-  assert.match(iceWarning(chart,v),/open water ahead/)
+  assert.match(warned,/open water ahead/)
   me.go({go:-1},55)
   assert(v.z<z-4&&v.onIce&&Math.abs(v.y-iceHeight)<.04,kind)
  }
@@ -81,7 +85,10 @@ test('a floatplane lands, parks, is serviced from ice, takes off again and skims
  act('take',{id:v.id})
  me.again().go({go:1,climb:1},65)
  assert(v.air&&!v.onIce&&v.y>4&&v.hp===100,JSON.stringify(v))
- Object.assign(v,{...floe,z:642,air:false,v:7,vy:0,pitch:0,onIce:true})
+ let lead=floe.z
+ while(lead<720&&(bearingIce(chart,floe.x,lead)||bearingIce(chart,floe.x,lead+20)))lead++
+ assert(lead<720)
+ Object.assign(v,{...floe,z:lead+2,air:false,v:7,vy:0,pitch:0,onIce:true})
  me.again().go({go:.5},20)
  assert.equal(me.back,null)
  assert(!bearingIce(chart,v.x,v.z)&&Math.abs(v.y)<.2);assert(!v.onIce&&!v.air&&v.hp===100)

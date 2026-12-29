@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {snowOn} from './seasonView.js'
 import {carry} from './optics.js'
 import {Mason,pigments,sides,tau,iron,brass} from './portsMason.js'
 import {skin} from './surfaces.js'
@@ -35,6 +36,7 @@ export function yard(){
  const wood=(name,o)=>skin(new T.MeshStandardMaterial({vertexColors:true,name:'Ship · '+name}),'planks',{unit:[1.8,1.8],...o})
  palette.hull=wood('hull',{tone:[.86,.84,.8],own:.22,bump:1.4})
  palette.deck=wood('deck',{tone:[.6,.545,.45],own:.1,bump:1.1})
+ snowOn(palette.deck,false,'deck')
  palette.gilt=new T.MeshStandardMaterial({vertexColors:true,name:'Ship · gilt',color:0xffffff,metalness:.55,roughness:.42})
  return stores=palette
 }
@@ -1122,6 +1124,7 @@ function crewman(root,b,s,k){
 export function model(s,detail=true,lamps){
  const root=new T.Group(),k=lines(s),palette={...yard()},hurt={value:0},shots={value:Array.from({length:10},()=>new T.Vector4(0,0,0,0))},own=[]
  for(const name of ['hull','deck','oak'])own.push(palette[name]=scarred(palette[name],hurt,name==='hull',shots))
+ snowOn(palette.deck,false,'deck')
  // Candles behind the cabin glass once the light goes.
  const cabin=palette.cabin=glazing({name:'Ship · cabin',color:0x4a5658,emissive:0xff9a45,quarries:[3.3,2.9]})
  own.push(cabin)

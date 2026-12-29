@@ -1,5 +1,7 @@
 import * as T from 'three'
 import {Mason} from './portsMason.js'
+import {snowOn} from './seasonView.js'
+import {calendar} from '../shared/season.js'
 import {plate,herb,leafy} from './foliage.js'
 import {herbsNear,standing,arm} from '../shared/herbs.js'
 // The herbs by the way, each drawn once and set out wherever it grows. Leaves
@@ -81,13 +83,14 @@ export function paints(clock={value:0}){
  palette.clock=clock
  palette.wild=sway(leafy(new T.MeshLambertMaterial({name:'Herbs · leaves',map:plate('herbs'),vertexColors:true,side:T.DoubleSide,alphaTest:.4})),clock)
  palette.plain=sway(new T.MeshLambertMaterial({name:'Herbs · flowers',vertexColors:true,side:T.DoubleSide}),clock)
+ snowOn(palette.wild,true,'herbs');snowOn(palette.plain,true,'herbs')
  return palette
 }
 export function herbShape(k){const b=new Mason();makes[k](b);return Object.entries(b.batches).map(([name,o])=>[name,o.geometry()])}
 
 export function makeHerbs(scene,chart,g,quality){
  const most=48,stock={},paint=paints(),low=quality==='low',far=low?46:reach
- let near=[],at=null,then=-9,season=null
+ let near=[],at=null,then=-9,season=null,month=0
  const m=new T.Matrix4(),q=new T.Quaternion(),up=new T.Vector3(0,1,0),p=new T.Vector3(),s=new T.Vector3()
  const set=k=>stock[k]??=herbShape(k).map(([name,geometry])=>{
   const o=new T.InstancedMesh(geometry,paint[name],most);o.name='Herbs · '+k;o.count=0;o.frustumCulled=false;o.castShadow=!low;o.receiveShadow=true;scene.add(o);return o
@@ -97,7 +100,7 @@ export function makeHerbs(scene,chart,g,quality){
   const {x,y,z}=camera.position,aloft=y-chart.height(x,z)>60
   const moved=!at||hypot(at.x-x,at.z-z)>2.5
   if(!moved&&g.clock-then<.6)return
-  if(!at||hypot(at.x-x,at.z-z)>9||season!==g.w.province.picked){near=aloft?[]:herbsNear(chart,x,z,far+9).filter(h=>standing(g.w,h));season=g.w.province.picked}
+  if(!at||hypot(at.x-x,at.z-z)>9||season!==g.w.province.picked||month!==calendar(g.w).month){near=aloft?[]:herbsNear(chart,x,z,far+9).filter(h=>standing(g.w,h));season=g.w.province.picked;month=calendar(g.w).month}
   at={x,z};then=g.clock
   const n={}
   for(const h of near){

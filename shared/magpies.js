@@ -1,4 +1,4 @@
-import {laneAt} from './traffic.js'
+import {laneAt,laidUp} from './traffic.js'
 // A family of thieves with three ships. They keep to the lanes, like honest
 // people, and to a timetable, unlike them. Where they are follows from the clock,
 // so nobody has to be told, and whoever goes to look finds them there.
@@ -24,9 +24,9 @@ export const period=1500,away=1330,pace=5.3,sight=1500
 const lead=1100
 // Where they are at this moment, or when they will next put to sea.
 export function flightAt(chart,time){
- const k=Math.floor(time/period),t=time-k*period,[from,to]=flights[k%flights.length]
- const q=laneAt(chart,from,to,lead+pace*t),on=t<away&&lead+pace*t<q.L-lead
- return {k,from,to,on,x:q.x,z:q.z,yaw:q.yaw,left:Math.max(0,Math.min(away-t,(q.L-2*lead)/pace-t)),next:(k+1)*period-time}
+ const laid=laidUp(chart,time),k=Math.floor(time/period),t=time-k*period,[from,to]=flights[k%flights.length]
+ const q=laneAt(chart,from,to,lead+pace*t),on=t<away&&lead+pace*t<q.L-lead&&!laid
+ return {k,from,to,on,laid,x:q.x,z:q.z,yaw:q.yaw,left:Math.max(0,Math.min(away-t,(q.L-2*lead)/pace-t)),next:(k+1)*period-time}
 }
 // The next thing in the hold that somebody has not carried home already.
 export const cargo=p=>stolen.find(q=>!p.hauled?.includes(q.id))||null

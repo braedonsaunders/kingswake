@@ -1,5 +1,5 @@
 import {Vector4} from 'three'
-import {dayOfYear,seasonAt,yearStartFor} from '../shared/season.js'
+import {dayOfYear,seasonAt,yearStartFor,dateLine} from '../shared/season.js'
 // A lake has one sky, shared by the terrain, timber and both tree distances.
 // Keep the summer shaders intact. Only change program at the start or end
 // of the cold season, and update the colours of stationary stands in steps.
@@ -16,13 +16,18 @@ function switchTo(m,on){
  else delete m.defines.KW_FROST
  m.needsUpdate=true
 }
-// Only rendering sees a substituted epoch. Travel, physics, fishing,
-// discoveries and the season on the wire always read the shared clock.
-export function scenic(g){
- const month=Number(g.options?.preview),w=g.w
- if(!g.options?.flying||!Number.isInteger(month)||month<1||month>12||!w)return w
- return {time:w.time,yearStart:yearStartFor(w.time,month,7),province:w.province}
+// Whoever previews a month has it everywhere on this side of the wire: in the
+// air, on foot and at the helm. The lake keeps the same month for them in
+// server/season.js, so the ice in the picture is the ice underfoot. The date
+// that everybody else has stays in lakeYear.
+export function seeMonth(g){
+ const {w}=g,month=g.p?.preview
+ if(!w)return w
+ if(w.lakeYear!==undefined){w.yearStart=w.lakeYear;delete w.lakeYear}
+ if(month>=1&&month<=12){w.lakeYear=w.yearStart;w.yearStart=yearStartFor(w.time,month,7)}
+ return w
 }
+export const dateOn=w=>(w.lakeYear===undefined?'':'Preview  ·  ')+dateLine(w)
 export function seasonView(w){
  if(!w)return
  const t=Math.floor(w.time/10)
@@ -40,6 +45,7 @@ export function seasonView(w){
  if(on!==mode){mode=on;for(const m of surfaces)switchTo(m,on)}
 }
 export function exposure(m){
+ m.defines??={}
  surfaces.add(m)
  m.addEventListener('dispose',()=>surfaces.delete(m))
  if(mode)switchTo(m,true)
@@ -53,7 +59,7 @@ export function snowOn(m,grass=false,kind=""){
   compile.call(this,shader,renderer)
   if(!m.defines.KW_FROST)return
   shader.uniforms.frost=weather
-  const coord=kind==='slate'||kind==='boardwood'
+  const coord=kind==='slate'||kind==='boardwood'||kind==='bridge'
   if(coord){
    shader.vertexShader='attribute vec2 snowCoord; varying vec2 vSnow;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvSnow=snowCoord;')
    shader.fragmentShader='varying vec2 vSnow;\n'+shader.fragmentShader
@@ -67,6 +73,8 @@ export function snowOn(m,grass=false,kind=""){
    float dust=smoothstep(.14,.66,skyFace)*smoothstep(.015,.68,frost.z);
    ${kind==='slate'?'dust*=smoothstep(.62,1.31,length(vSnow)+.18*sin(6.*vSnow.y));':''}
    ${kind==='boardwood'?'float path=vSnow.x+.13*sin(vSnow.y*.89)+.045*sin(vSnow.y*4.6);dust*=.41+.59*smoothstep(.02,.51,abs(abs(path)-.28));':''}
+   ${kind==='bridge'?'dust*=.42+.58*smoothstep(.10,.36,abs(abs(vSnow.x)-.79));':''}
+   ${kind==='deck'?'dust*=.48;':''}
    float flakes=.94+min(.09,diffuseColor.g*.7);
    diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.96,.965,.97)*flakes,dust*.965);
    normal=normalize(mix(normal,normalize(vNormal),dust*.67));

@@ -1,5 +1,7 @@
-import {scenic} from './seasonView.js'
-import {iceMap,iceUniforms,iceVertex,iceSurface,iceColour} from './ice.js'
+import {iceSheet,iceUniforms,iceGLSL} from './ice.js'
+import {iceRafts} from './iceRafts.js'
+import {makeIceHulls} from './iceHulls.js'
+import {windAt} from '../shared/navy.js'
 // Native-scale water for the open chart. The waterline remains at y=0.
 // This scene never recursively renders terrain, ships or the local bay.
 import * as T from 'three'
@@ -12,32 +14,22 @@ import {harbour,harbourGLSL} from './highseasHarbour.js'
 import {spray,lakeSteam} from './highseasSpray.js'
 import {openShoals} from './submerged.js'
 import {sternWake,rigGLSL} from './highseasWake.js'
-import {echoGLSL} from './light.js'
+import {echoGLSL,lightUniforms} from './light.js'
 import {foamGLSL,plate} from './foliage.js'
 import {chuteGLSL,chuteUniforms} from './whitewater.js'
 
 // The grid stretches smoothly away from the eye. The first ~15 m have
 // enough vertices for an actual curling bow wave. At long range the rough
 // surface becomes a filtered distribution of normals on a single plane.
-function surfaceGrid(quality,winter=false){
- const dense=quality==='low'?68:quality==='high'?144:108
- // Reuse the vertex budget of the near field in winter. A flat sheet
- // needs fewer samples than bow waves, so spend those on the channels.
- const half=dense+(winter?6:0),inner=Math.floor(dense*.52)
+function surfaceGrid(quality){
+ const half=quality==='low'?68:quality==='high'?144:108
  const n=half*2+1,mesh=new T.BufferGeometry()
  const Index=n*n>65535?Uint32Array:Uint16Array
  const p=new Float32Array(n*n*3),index=new Index((n-1)*(n-1)*6)
  // Separable spacing. Evaluate the stretch only once per row and
  // upload positions alone, since all normals and UVs are procedural.
  const line=Float32Array.from({length:n},(_,i)=>{
-  // Keep the near wave mesh. A second band resolves cut channels far
-  // beyond the distance at which waves normally become a flat sheet.
-  const k=i-half
-  if(winter&&Math.abs(k)>inner){
-   const u=(Math.abs(k)-inner)/(half-inner)
-   return Math.sign(k)*(40.24+142*u+2100*u*u+16800*u**36)
-  }
-  const a=winter?k*.76/inner:k/dense
+  const a=(i-half)/half
   return a*(24+21*a*a+253*a**10+18700*a**38)
  })
  for(let j=0,k=0;j<n;j++)for(let i=0;i<n;i++){
@@ -53,7 +45,7 @@ function surfaceGrid(quality,winter=false){
  return mesh
 }
 
-const shared=iceUniforms+strikesGLSL+trailsGLSL+`
+const shared=strikesGLSL+trailsGLSL+`
  #include <common>
  uniform float time,drive,energy;
  uniform vec2 wind,size,pattern,driftUV,gustDrift;
@@ -62,7 +54,7 @@ const shared=iceUniforms+strikesGLSL+trailsGLSL+`
  uniform sampler2D coast,bed,wake;
  uniform vec3 wakeWindow;
  varying vec3 relative,swell;
- varying float crest;
+ varying float crest,chill;
  vec2 depthAt(vec2 p,float r){
   vec2 wide=(texture2D(bed,p*surveyWindow.z+surveyWindow.xy).rg*255.-84.)*surveyWindow.w;
   vec2 fine=(texture2D(coast,p*detailWindow.z+detailWindow.xy).rg*255.-84.)*detailWindow.w;
@@ -88,24 +80,15 @@ const shared=iceUniforms+strikesGLSL+trailsGLSL+`
  }
 `
 
-const vertex=shared+iceVertex+`
+const vertex=shared+iceGLSL+`
  #include <logdepthbuf_pars_vertex>
  #include <shadowmap_pars_vertex>
  uniform vec4 train[${waveCount}];
  uniform float swimming;
  void main(){
+  chill=0.;
   vec2 p=position.xz;
   float r=length(p);
-  #ifdef LAKE_ICE
-   vec2 site=p+cameraPosition.xz;
-   packIce=marginAt(site,3.,0.);
-   if(r>191.)packIce=mix(packIce,marginAt(site,32.,1.),smoothstep(191.,262.,r));
-   packIce=mix(packIce,freeze-.62,smoothstep(2440.,2950.,r));
-   if(packIce>=0.){
-    crest=0.;swell=vec3(0.);
-    relative=vec3(p.x,.075-cameraPosition.y,p.y);
-   }else{
-  #endif
   vec2 soundings=depthAt(p,r);
   float depth=soundings.x,shore=soundings.y;
   float gain=.1+.9*smoothstep(-.03,4.2,depth);
@@ -141,10 +124,14 @@ const vertex=shared+iceVertex+`
   crest=tip;
   swell=vec3(slope,h);
   relative=vec3(p.x,h+raised-cameraPosition.y,p.y);
-  ${iceSurface}
-  #ifdef LAKE_ICE
-   }
-  #endif
+  // No swell runs far under a frozen lake, and there it stands a hand lower.
+  if(iceLevel>.05){
+   ivec2 under;vec2 into;icePlace(p,under,into);
+   float still=r<8000.?iceStill(iceAt(under,into)):.94;
+   swell*=1.-still;crest*=1.-still;
+   relative.y=mix(relative.y+cameraPosition.y,-.13-.0002*r,still)-cameraPosition.y;
+   chill=still;
+  }
   // Keep the first few facets on the correct side of the near clip
   // plane as a swimmer crosses the surface, without flattening the lake.
   if(swimming>.5&&r<2.){
@@ -293,7 +280,6 @@ const fragment=shared+weatherGLSL+harbourGLSL+rigGLSL+echoGLSL+foamGLSL+chuteGLS
    exposed-=smoothstep(.1,.59,edit.b*48.)*blend;
   }
   float depth=bedDepth.x,shore=bedDepth.y;
-  ${iceColour}
   vec2 local=localHull(p);
   float hull=hullDistance(local);
   vec2 bow=bowAt(local);
@@ -308,6 +294,7 @@ const fragment=shared+weatherGLSL+harbourGLSL+rigGLSL+echoGLSL+foamGLSL+chuteGLS
   trail.r=max(trail.r,fleet.r);
   float fetch=smoothstep(.0,3.8,depth);
   float rough=(.69+.69*gust.b)*(.57+.43*fetch)*(.47+.53*energy);
+  rough*=1.-.62*chill;
   vec2 shortWaves=capillary(p,rough);
   // Move the unresolved short swells into a filtered slope field, before
   // the underlying triangles become too large to carry them.
@@ -401,12 +388,14 @@ const fragment=shared+weatherGLSL+harbourGLSL+rigGLSL+echoGLSL+foamGLSL+chuteGLS
    vec3 clear=ground*through+vec3(.0042,.0165,.0235)*(1.-through)+vec3(.013,.03,.012)*exp(-under*.3)*(1.-through);
    body=mix(body,clear*(1.+2.2*dot(slope,lightDir.xz)),aloft);
   }
+  // Under a frozen lake it is dark: what little is seen of it is black slate.
+  body=mix(body,vec3(.006,.0145,.0175)+body*.035,chill);
   body*=mix(vec3(.084,.183,.291),vec3(1.),day);
   body*=(.41+.59*sunlit)*(.83+.34*gust.g)*(1.-.56*storm);
   body*=.83+.37*smoothstep(-.09,.11,dot(slope,lightDir.xz));
   vec2 vein=abs(vec2(cells.r+fine.r*.16,cells.b-.04)-.53);
   float caustic=exp(-min(vein.x,vein.y)*66.);
-  body+=shallow*(1.-deep)*sunlit*day*(.25*caustic+.12*cells.g);
+  body+=(1.-chill)*shallow*(1.-deep)*sunlit*day*(.25*caustic+.12*cells.g);
   // Thin, backlit crests scatter more green than deep troughs.
   float scatter=smoothstep(-.06,.32,swell.z)*pow(max(.0,dot(-eye,lightDir)),2.);
   body+=vec3(.012,.071,.058)*(scatter+.05)*sunlit*(.08+.92*day)*(1.-.71*storm);
@@ -447,7 +436,7 @@ const fragment=shared+weatherGLSL+harbourGLSL+rigGLSL+echoGLSL+foamGLSL+chuteGLS
   float torn=whitewater(relative.xz);
   if(torn>.01)froth+=torn*.95*smoothstep(.36,.68,cells.r*.5+eddy.g*.5+.1*sin(time*PI2*(166./256.)+cells.b*9.));
   froth+=blast.x+breaker*.2+trail.r*.98+trail.g*.73+bow.x*1.18;
-  float foam=suds(uv+slope*.5,time*vec2(.00390625,-.0078125),froth*(.52+.3*eddy.b+.26*cells.r))*(.44+.56*smoothstep(.15,.85,froth));
+  float foam=suds(uv+slope*.5,time*vec2(.00390625,-.0078125),froth*(.52+.3*eddy.b+.26*cells.r))*(.44+.56*smoothstep(.15,.85,froth))*(1.-.86*chill);
   // A breaker is dense where it spills and has worn to lace by the time the
   // crest has gone on. What it stirred up stays green under the froth.
   float worn=smoothstep(-.03,.24,breaking-.2*lee)*smoothstep(.2,.55,energy+.35*crest)*(1.-breaker);
@@ -457,9 +446,9 @@ const fragment=shared+weatherGLSL+harbourGLSL+rigGLSL+echoGLSL+foamGLSL+chuteGLS
   foam=max(foam,cap);
   colour=mix(colour,vec3(.04,.118,.118)*(.16+.84*day)*(1.-.74*storm)+colour*.45,.58*smoothstep(.05,.75,breaker+.22*worn)*(1.-smoothstep(90.,420.,range)));
   // Broken bubbles keep the water behind a hull milky for a while.
-  foam=max(foam,.2*trail.r*(.56+.8*fine.r));
+  foam=max(foam,.2*trail.r*(.56+.8*fine.r)*(1.-.9*chill));
   vec3 bubbles=vec3(.47,.55,.56)*(.135+.865*day)*(1.-.42*storm)+radiance*sunlit*.196;
-  colour=mix(colour,vec3(.06,.15,.14)*(.21+.79*day)*(1.-.6*storm),trail.r*.45);
+  colour=mix(colour,vec3(.06,.15,.14)*(.21+.79*day)*(1.-.6*storm),trail.r*.45*(1.-.9*chill));
   // A heap of froth is never a sheet: it opens in holes and stands in little ridges.
   float heap=smoothstep(.52,.95,foam)*(1.-smoothstep(120.,420.,range)),lace=fine.r*.6+cells.r*.4;
   foam*=1.-heap*.62*smoothstep(.62,.3,lace);
@@ -551,6 +540,7 @@ export function highSeas(scene,chart,quality='balanced',renderer){
  const drops=spray(scene,u,quality,field.wave)
  const mist=lakeSteam(scene,u,quality)
  const shoals=openShoals(scene,chart,u,quality)
+ Object.assign(u,iceUniforms())
  const material=new T.ShaderMaterial({
   name:'Nipissing • open water',lights:true,
   uniforms:{...T.UniformsUtils.clone(T.UniformsLib.lights),...u},
@@ -562,18 +552,18 @@ export function highSeas(scene,chart,quality='balanced',renderer){
   blending:T.CustomBlending,blendSrc:T.SrcAlphaFactor,blendDst:T.OneMinusSrcAlphaFactor,blendSrcAlpha:T.ZeroFactor,blendDstAlpha:T.ZeroFactor,
   side:T.DoubleSide,forceSinglePass:true
  })
- const frost=iceMap(material,chart,scene)
+ const ice=iceSheet(scene,chart,renderer,{iceTiles:u.iceTiles,icePlate:u.icePlate,iceInto:u.iceInto,iceLevel:u.iceLevel,iceThaw:u.iceThaw},lightUniforms().kwGrain.value)
  const surface=new T.Mesh(surfaceGrid(quality),material)
  surface.name='Lake Nipissing'
  surface.frustumCulled=false
  surface.receiveShadow=true
  surface.renderOrder=-10
  scene.add(surface)
- const openLake=surface.geometry
- let winterLake
+ const rafts=iceRafts(scene,chart,quality,lightUniforms().kwGrain.value);let hulls,who
+ const lie=(hull,size,x,z)=>hulls(who,hull,size,x,z)
  function update(dt,camera,g,helm){
-  if(frost(g.soar?.on?scenic(g):g.w,camera))surface.geometry=winterLake??=surfaceGrid(quality,true)
-  else surface.geometry=openLake
+  who=helm;hulls??=makeIceHulls(g)
+  rafts(camera,ice.update(dt,g.w,camera,windAt(g.w?.time??0),lie))
   const t=g.clock
   u.time.value=t%256
   const {x,y,z}=camera.position
@@ -598,5 +588,5 @@ export function highSeas(scene,chart,quality='balanced',renderer){
   trail(t,camera,helm,helm.ashore?g.p?.ship:helm.vessel??g.p?.ship)
   drops(dt,camera,helm)
  }
- return {uniforms:u,update,trails,wave:field.wave,cast:sky.cast}
+ return {uniforms:u,update,trails,wave:field.wave,cast:sky.cast,ice}
 }

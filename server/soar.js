@@ -1,3 +1,5 @@
+import {bearingIce,iceHeight} from '../shared/ice.js'
+import {safeThaw} from './ice.js'
 import {easternLimit} from '../shared/mattawa.js'
 import {district} from '../shared/streets.js'
 import {townAt} from '../shared/lakeside.js'
@@ -16,7 +18,7 @@ export function soarAction(world,p,a){
   p.god=!p.god
   return world.msg(p.god?'God mode on  ·  Nothing can hurt you':'God mode off','success',p.id)
  }
- if(a.op==='down'){p.soar=false;return}
+ if(a.op==='down'){p.soar=false;return safeThaw(world,p,true)}
  if(p.flight)return no('Wait until the balloon is down')
  if(a.op==='up'){
   if(s?.active&&!p.travel&&(s.board||s.hp<=0))return no(s.board?'Not with hooks across':'Not while she is going down')
@@ -31,7 +33,10 @@ export function soarAction(world,p,a){
  if(s?.bill&&!p.mate)return no('Deliver or release your cargo first')
  // The nearest dry footing to the spot that was pointed at.
  let spot
+ // Sound ice is as good as ground, a few steps in from its edge.
+ const firm=(x,z)=>[[0,0],[2.5,0],[-2.5,0],[0,2.5],[0,-2.5]].every(([a,b])=>bearingIce(chart,x+a,z+b))
  const dry=(x,z)=>{
+  if(firm(x,z)&&!townAt(chart,x,z)?.blocked(x,z))return {x,y:iceHeight,z}
   const town=townAt(chart,x,z),y=town?.reserved(x,z)?town.ground(x,z):chart.height(x,z)
   return y<.12||x>easternLimit(z,50000)||chart.still(x,z)!=null||town?.blocked(x,z)||chart.solid(x,y+.8,z)||chart.solid(x,y+1.6,z)?undefined:{x,y,z}
  }

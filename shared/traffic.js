@@ -1,8 +1,9 @@
-import {iceState} from './ice.js'
+import {iceState,previewing} from './ice.js'
 import {lanes} from './lanes.js'
 import {ends,aground} from './laneEnds.js'
 import {whereBarge} from './barges.js'
 import {alongside,call,headOf,visit} from './ferries.js'
+import {closed,laidUp,bySleigh,plan,lying} from './layUp.js'
 // Everybody else on the lake. Who is out, and where, follows from the clock and
 // the chart alone, so two people looking at the same water see the same boats
 // and nobody has to send them. Packets and traders keep to the lanes between the
@@ -114,8 +115,25 @@ function on(loop,u,out,closed=true){
 }
 // Where a boat is. yaw as a ship's: 0 is north, forward is (sin, -cos).
 export function whereAt(o,time,out={}){
- if(o.line)return whereBarge(o.line,time,out)
- if(o.lane)return onLane(o,time,out)
+ out.laid=false
+ if(o.line){
+  return whereBarge(o.line,o.line.at&&bySleigh(o.chart,o.line,time)?o.line.at-1:time,out)
+ }
+ if(o.lane){
+  const w=closed(o.chart,time)
+  if(w&&time<w.until+o.P+o.stay){
+   // The seventh, shown again tomorrow, has the same boats in the same berths.
+   const epoch=previewing(o.chart)&&time<w.until?w.from:0
+   time-=epoch
+   const rest=plan(o.chart,laneBoats(o.chart),w.from-epoch,w.until-epoch,onLane).get(o)
+   if(rest&&time>=rest.leave&&time<rest.depart){
+    if(rest.spot)return lying(rest,time,out)
+    onLane(o,rest.leave-.01,out);out.laid=out.gone=true;out.head=out.pier=null;out.way=out.speed=0;return out
+   }
+  }
+  out.gone=false
+  return onLane(o,time,out)
+ }
  const w=underway(o,time);let lag=o.lag,side=o.side
  if(o.k==='racer'){const t=w.u/o.v*.021+o.mate*1.7;lag+=11*sin(t)+7*sin(t*2.3+o.mate);side+=2.2*sin(t*1.4+1)}
  on(o.loop,w.u-lag,out);if(side){out.x+=cos(out.yaw)*side;out.z+=sin(out.yaw)*side}
@@ -174,23 +192,28 @@ function onLane(o,time,out){
 export function around(chart,time,x,z,r,out=[],patience=Infinity){
  out.length=0;out.more=false
  const cells=memo(chart).cells,i=floor(x/size),j=floor(z/size),n=ceil(r/size),begin=globalThis.performance?.now()??0
- if(!(iceState(chart)?.level>.15))for(let k=0;k<=n;k++)for(let a=-k;a<=k;a++)for(let b=-k;b<=k;b++){
+ // The small boats are pulled up on shore, one after another, before the ice comes.
+ const late=iceState(chart)?.level||0
+ if(late<=.15)for(let k=0;k<=n;k++)for(let a=-k;a<=k;a++)for(let b=-k;b<=k;b++){
   if(max(abs(a),abs(b))!==k)continue
   if(!cells.has((i+a)*1000+j+b)&&k>0&&performance.now()-begin>patience){out.more=true;continue}
-  for(const o of boatsOf(chart,i+a,j+b))out.push(o)
+  for(const o of boatsOf(chart,i+a,j+b))if(!late||hauled(o)>late)out.push(o)
  }
  for(const o of memo(chart).own){whereAt(o,time,at);if(abs(at.x-x)<r&&abs(at.z-z)<r)out.push(o)}
- for(const o of laneBoats(chart)){whereAt(o,time,at);if(abs(at.x-x)<r&&abs(at.z-z)<r)out.push(o)}
+ for(const o of laneBoats(chart)){whereAt(o,time,at);if(!at.gone&&abs(at.x-x)<r&&abs(at.z-z)<r)out.push(o)}
  return out
 }
 const at={}
+const hauled=o=>.02+.13*((o.seed%97)/97)
 export function boatById(chart,id){
  if(!Number.isInteger(id))return null
  const lane=laneBoats(chart).find(o=>o.id===id)||memo(chart).own.find(o=>o.id===id);if(lane)return lane
- if(iceState(chart)?.level>.15)return null
+ const late=iceState(chart)?.level||0
+ if(late>.15)return null
  // A square's number is a thousand times the column and the row.
  const cell=floor(id/100),i=round(cell/1000),j=cell-i*1000
- return abs(i)<80&&abs(j)<40?boatsOf(chart,i,j).find(o=>o.id===id)||null:null
+ return abs(i)<80&&abs(j)<40?boatsOf(chart,i,j).find(o=>o.id===id&&(!late||hauled(o)>late))||null:null
 }
 // The barges people run for themselves.
-export const enlist=(chart,list)=>{memo(chart).own=list}
+export const enlist=(chart,list)=>{for(const o of list)o.chart=chart;memo(chart).own=list}
+export {laidUp}

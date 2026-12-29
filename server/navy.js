@@ -7,7 +7,9 @@ import {escapeTime} from '../shared/marine.js'
 import {reportCrime} from './reputation.js'
 import {hitsPier} from '../shared/pierStrike.js'
 import {barriers,fend,bruise,touching} from '../shared/fending.js'
-import {bearingIce} from '../shared/ice.js'
+import {bearingIce,iceState} from '../shared/ice.js'
+import {throughIce,slowed} from '../shared/iceHull.js'
+import {seenBy} from './season.js'
 import {fitsPier} from '../shared/flotilla.js'
 import {register,commissionError,commission,prizeHull,vacant,westSlip,slipFor,untangle,moored} from './flotilla.js'
 import {steerTraffic} from './rightOfWay.js'
@@ -738,7 +740,8 @@ export function roomy(chart,q,s){
 export const chase=(world,s)=>danger(world,s,550)||sheltered(world,s)?false:spawn(world,s,false,rogues)
 function spawn(w,s,force=false,who){
  const f=w.w.fleet
- if(f.enemies.length>=9)return
+ // Nobody goes hunting on a frozen lake.
+ if(f.enemies.length>=9||seenBy(w,w.active.get(helmsman(w,s)),()=>iceState(w.atlas)?.level>.3))return
  const serial=++f.seq
  for(let i=0;i<24;i++){
   const yaw=s.yaw+(i%2?-1:1)*(.65+i*.23)
@@ -1021,13 +1024,21 @@ function step(w,s,h,helm){
  const n=Math.max(1,Math.ceil(Math.hypot(dx,dz)/1.8)),shore=barriers(chart,s,h.L/2+3+Math.hypot(dx,dz),w.w.province?.builds,moored(w,s))
  for(let i=0;i<n;i++){
   const q={x:s.x+dx/n,z:s.z+dz/n}
-  if(bearingIce(chart,q.x,q.z)||bearingIce(chart,s.x,s.z)){
-   if(!ai&&(!s.anchor||s.sail||s.oars)&&(s.iceNotice||0)<now){
-    msg(w,s,'Ice ahead. Stay in a cut channel, or recall the ship from shore.')
-    s.iceNotice=now+35
+  // Thin ice slows her, sound ice stops her, and the way back stays free.
+  const ice=throughIce(chart,h,{x:s.x,z:s.z,yaw:priorYaw},{x:q.x,z:q.z,yaw:s.yaw})
+  if(ice){
+   q.x=ice.x;q.z=ice.z;s.yaw=ice.yaw;s.speed=slowed(s.speed,ice.top,dt);s.sway*=.8;s.passage=false;s.warp=1
+   if(ice.stop){
+    if(ai){s.yaw=wrap(priorYaw+1.8);s.speed*=.1;return}
+    s.turn*=.7
+    if((s.iceNotice||0)<now){
+     msg(w,s,s.pilot?'Pilot stopped at the edge of the ice. Follow the open track.':'Solid ice. Take in sail, then hold ↓ or the left stick down to back away.')
+     s.iceNotice=now+35
+    }
+    if(s.pilot)hold(s)
+    s.x=q.x;s.z=q.z
+    break
    }
-   hold(s);s.yaw=priorYaw;s.speed=s.turn=s.sway=0
-   return
   }
   // Along a pier or a moored ship she leans, turns off and slides on. The
   // sails stay up and nobody lets go of an anchor.
@@ -1180,7 +1191,7 @@ export function tickNavy(world){
   const old=s.total,h=specs(s)
   if(s.flood)s.flood=Math.min(s.flood,Math.max(0,h.hp-s.hp))
   stations(world,s,h,dt)
-  step(world,s,h,c.helm)
+  seenBy(world,world.active.get(helmsman(world,s))||p,()=>step(world,s,h,c.helm))
   const by=brush(world,s,specs(s))
   if(by?.hard){
    if(by.hard>4&&s.speed>3){

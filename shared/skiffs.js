@@ -11,7 +11,7 @@ const {sin,cos,abs,min,max,hypot,exp,atan2,PI}=Math
 export const hull={L:4.5,B:1.72,draft:.3}
 // Forward of amidships and off to starboard, for the oarsman and a guest.
 export const seats=[{u:-.55,v:0},{u:-1.46,v:0}]
-export const top=11,fetch=600
+export const top=11,fetch=600,drag=.9
 export const ownId=p=>'own.'+p.id
 export const helmOf=yaw=>[sin(yaw),-cos(yaw)]
 export const spotOn=(b,u,v)=>{const s=sin(b.yaw),c=cos(b.yaw);return {x:b.x+s*u+c*v,z:b.z-c*u+s*v}}
@@ -85,7 +85,10 @@ export function pull(b,input,dt,{chart,land,strong=1,fend=null}){
 }
 // Carries her on, along whatever she comes up against.
 export function glide(b,dt,chart,land,fend,flow=null){
- if(!b.y&&bearingIce(chart,b.x,b.z)){b.vx=b.vz=b.v=b.w=0;return}
+ // The edge of the ice stops her. Caught in it, she is shoved over it by hand.
+ const iced=!b.y&&bearingIce(chart,b.x,b.z)
+ if(iced){const v=hypot(b.vx,b.vz),k=v>drag?drag/v:1;b.vx*=k;b.vz*=k;flow=null}
+ else if(!b.y&&bearingIce(chart,b.x+b.vx*dt+2.2*Math.sign(b.vx*sin(b.yaw)-b.vz*cos(b.yaw))*sin(b.yaw),b.z+b.vz*dt-2.2*Math.sign(b.vx*sin(b.yaw)-b.vz*cos(b.yaw))*cos(b.yaw))){b.hit=max(b.hit,min(1,hypot(b.vx,b.vz)/4));b.vx=b.vz=0;flow=null}
  let vx=b.vx,vz=b.vz
  if(flow){
   vx+=flow.x;vz+=flow.z

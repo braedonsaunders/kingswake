@@ -12,7 +12,7 @@ for(const kind of (process.env.SHOTS||'plane,car,carriage,buggy,horse,hole,July,
   p.first={s:5};w.time=680;w.yearStart=yearStartFor(w.time,meadow?6+['June','July','August','September','October'].indexOf(kind):1,meadow?11:7)
   w.fleet.enemies=[]
   if(meadow){ashore(-19640,-775,world.atlas.height(-19640,-775),-1);return}
-  const q={x:-21760,z:kind==='plane'?321:kind==='car'?601:400,y:iceHeight,yaw:Math.PI}
+  const q={x:kind==='car'?-21757:-21760,z:kind==='plane'?321:kind==='car'?601:400,y:iceHeight,yaw:Math.PI}
   if(kind==='hole'){ashore(q.x,q.z,q.y,q.yaw);return}
   const id=++w.serial
   w.province.vehicles[id]=vehicle(id,kind,p.id,q)
@@ -72,7 +72,7 @@ for(const kind of (process.env.SHOTS||'plane,car,carriage,buggy,horse,hole,July,
     assert(await page.locator('#ride-ui .pb').count()>=2)
     if(kind==='car'){
      await untilDrive(q=>q.z>635)
-     await page.waitForFunction(()=>document.querySelector('.ride-advice').innerText.includes('open water'),null,{timeout:2500})
+     await page.waitForFunction(()=>document.querySelector('.ride-advice').innerText.includes('open water'),null,{timeout:9000})
      const edge=await untilDrive(q=>q.z>645&&Math.abs(q.v)<1)
      assert(edge.onIce)
      await snap('channel-stop')

@@ -71,7 +71,7 @@ function move(world,p,a){
  if(![x,z,yaw,a.look,a.pitch].every(Number.isFinite))return back('invalid')
  const d=Math.hypot(x-s.x,z-s.z),credit=allowance(world,p,top,true)
  if(d>credit.limit+.15)return back('row speed')
- if(d>.01&&!s.y&&bearingIce(world.atlas,s.x,s.z))return back('ice')
+ if(d>.01&&!s.y&&bearingIce(world.atlas,x,z)&&!bearingIce(world.atlas,s.x,s.z))return back('ice')
  const to={x,z,yaw,y:s.y||0},was=aground(world.atlas,world.w.province,s).n
  for(let i=1,n=Math.max(1,Math.ceil(d/1.2));i<=n;i++){
   const k=i/n,at={x:s.x+(x-s.x)*k,z:s.z+(z-s.z)*k,yaw:s.yaw+Math.atan2(Math.sin(yaw-s.yaw),Math.cos(yaw-s.yaw))*k,y:to.y}

@@ -4,6 +4,7 @@
 // the harbour like everybody else. All of it follows from the clock.
 import {district} from './streets.js'
 import {claimed} from './steamers.js'
+import {closed} from './layUp.js'
 const {sin,cos,hypot,atan2,max,min,abs,floor}=Math
 // Seconds: how long she is at a town in all, when she is alongside, and when she goes.
 export const visit={all:110,in:24,out:70}
@@ -69,8 +70,11 @@ export function alongside(chart,list,o,id,began){
 }
 // The next boat in, or the one that is here: {o, began}.
 export function nextIn(chart,list,id,time){
- const l=callers(list,id);let best=null
- l.forEach(({o,at},k)=>{const since=mod(time+o.start-at,o.P),began=since<visit.all?time-since:time-since+o.P;if((!best||began<best.began)&&free(l,k,began,id))best={o,began}})
+ const l=callers(list,id),w=closed(chart,time);let best=null
+ l.forEach(({o,at},k)=>{const since=mod(time+o.start-at,o.P),began=since<visit.all?time-since:time-since+o.P
+  // In winter she comes once more, to stay.
+  if(w&&began-o.P/2>=w.from&&began-o.run<w.until)return
+  if((!best||began<best.began)&&free(l,k,began,id))best={o,began}})
  return best
 }
 // The way a boat goes: round part of a circle, straight on, and round part of

@@ -430,7 +430,7 @@ function pause(){
  if(sea)g.navPaused=true
  const tools=settings.flying||g.p.god?two(btn('Fly over the lake  ·  F4','soar'),btn('God mode  ·  '+(g.p.god?'On':'Off'),'god')):''
  modal(sea?'Lake Nipissing':whereAt(g.walker,g.p.district),`<p id="watch-status">${sea?watchStatus():g.players.length+' on the lake'+'  ·  Autosaving'}</p>${crewList()}
- ${btn(sea?'Return to helm':'Continue','resume','action')+btn('Map, quests & gear','ledger')}
+ ${btn(sea?'Return to helm':'Continue','resume','action')+btn('Map, quests & gear','ledger')+soar.ending()}
  ${(sea?'':two(btn('Your ships  ·  N','ship'),btn('Workshop  ·  O','workshop')))+tools}
  ${(sea?btn('Settings','settings'):two(btn('How you look','mirror'),btn('Settings','settings')))+two(btn('Controls & guide','guide'),btn('Title screen','exit'))}
  <div class="hint">${sea&&g.players.length<2?'You are alone on the lake, so it waits here. If a friend joins, the crew drops anchor and it comes to life.':g.players.length>1?'The lake waits once everybody has a page open.':'The lake waits while you read.'}</div>`,'Kingswake'+(sea?'  ·  At sea':''))
@@ -487,13 +487,13 @@ function options(){
  <div class="hint" id="resolution-hint"></div><label class="pick"><span>Text and buttons</span><select id="uiSize"><option value="80">Smaller</option><option value="100">Normal</option><option value="120">Larger</option><option value="145">Largest</option></select></label>${bar(['fov','Field of view',55,95])+bar(['crowd','People in the towns',0,100])+tick('hudFull','Always show gear, stores and keys')+tick('blood','Blood')+btn(fullLabel(),'fullscreen')}
  <h3>For looking round</h3>${tick('flying','Flying and god mode')}
  <div id="preview-month" ${settings.flying?'':'hidden'}><label class="pick"><span>Preview month</span><select id="preview"><option value="0">Lake time</option>${months.map((name,i)=>`<option value="${i+1}">${name}</option>`).join('')}</select></label>
- <div class="hint">Scenery only. Fly to preview ice. The lake calendar stays the same.</div></div>
+ <div class="hint">${view?'Only you see this month, in the air and on the ground. You can walk on its ice. The date of the lake stays the same for everybody.':'You can choose a month once you are on the lake.'}</div></div>
  </div>
  <div><h3>Mouse &amp; controller</h3>${[['sensitivity','Mouse speed',20,220],['padSpeed','Stick speed',20,220]].map(bar).join('')+tick('invert','Invert look')+tick('vibration','Controller vibration')}
  <h3>Sound</h3>${[['volume','Everything',0,100],['music','Music',0,100],['voice','Voices',0,100]].map(bar).join('')+tick('subtitles','Subtitles')}<label class="pick"><span>Describe sounds</span><select id="captions"><option value="muted">When muted</option><option value="on">Always</option><option value="off">Never</option></select></label>
  <h3>Buttons &amp; keys</h3><label class="pick"><span>Control hints</span><select id="controlHints"><option value="brief">Brief</option><option value="always">Always</option><option value="off">Off</option></select></label>${btn('Controller buttons','bind')+btn('Controls & guide','guide')}${view&&g.mode!=='nav'&&g.walker&&!g.walker.deck?btn('Stuck? Move me to open ground','free'):''}</div></div>${btn('Done','back','action')}`,'Kingswake',true)
  $('controlHints').value=settings.controlHints
- $('preview').value=settings.preview||'0'
+ $('preview').value=view&&g.p?.preview||0;$('preview').disabled=!view
  $('quality').value=settings.quality;$('captions').value=settings.captions||'muted';$('uiSize').value=settings.uiSize||100;$('resolution').value=settings.resolution||'auto'
  const chip=graphics(),hint=()=>{$('quality-hint').innerHTML=(view&&settings.quality!==view.drawn?btn('Restart with this setting','redraw','small'):'')+`Drawn by ${chip.name||'an unknown chip'}. ${chip.rank?'Performance prioritizes frame rate.':switchOver(chip)}`}
  // What is really being drawn, in points, so that nobody has to guess.
@@ -504,6 +504,7 @@ function options(){
  }
  hint();drawn()
  $('dialog').querySelectorAll('input,select').forEach(el=>el.oninput=()=>{
+  if(el.id==='preview')return send('season',{op:'preview',month:+el.value})
   settings[el.id]=el.type==='checkbox'?el.checked:el.type==='range'?+el.value:el.value
   if($('val'+el.id))$('val'+el.id).value=el.value
   if(el.id==='volume')settings.mute=false
@@ -1302,7 +1303,7 @@ async function start(){
   if(p.hp<g.p.hp)pad.rumble(.9,.6,230)
   const {tool,guard}=g.p
   const lead=p.mate&&g.players.find(o=>o.id===p.mate)
-  Object.assign(g.p,p,{tool:!owns(p,tool)&&(arms[tool]||isThrown(tool))&&!g.swing?'hands':tool,guard,mate:p.mate,deckhand:p.deckhand,rumour:p.rumour,race:lead?lead.race:p.race,down:p.down,lifting:p.lifting,doing:p.doing,farm:p.farm});g.night.hear(p,g.w)
+  Object.assign(g.p,p,{tool:!owns(p,tool)&&(arms[tool]||isThrown(tool))&&!g.swing?'hands':tool,guard,mate:p.mate,deckhand:p.deckhand,rumour:p.rumour,race:lead?lead.race:p.race,down:p.down,lifting:p.lifting,doing:p.doing,farm:p.farm});soar.hear();g.night.hear(p,g.w)
  }
  async function onmessage(m){
   if(m.type==='error'){serverError=m.text;note(m.text);return}

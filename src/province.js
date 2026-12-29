@@ -1,6 +1,7 @@
+import {privateIce} from './iceHulls.js'
 import {horizon} from '../shared/mattawa.js'
 import {leanIn} from './strikePoint.js'
-import {seasonView,scenic} from './seasonView.js'
+import {seasonView} from './seasonView.js'
 import {eyes} from '../shared/posture.js'
 import {berthKey} from '../shared/flotilla.js'
 import {flood} from './foundering.js'
@@ -136,6 +137,7 @@ export async function province(renderer,chart,g,api){
   for(const p of crewAtPier){
    const s=p.ship
    // The one under the helm is drawn there, and two friends aboard are one ship.
+   if(s?.active&&s.id!==g.p.ship?.id&&privateIce(g))continue
    if(s&&!g.boarders?.holds(s.id)&&(p.berthed||helm.ashore||(!s.active||p.travel)&&s.id!==g.p.ship?.id)&&(s.active||!moored.has(berthKey(s)))&&Math.hypot(helm.x-s.x,helm.z-s.z)<900){
     if(!s.active)moored.add(berthKey(s))
     const id=s.id+fitKey(s)+(s.mascot||'')
@@ -187,7 +189,7 @@ export async function province(renderer,chart,g,api){
   for(const [key,m] of crew)if(!visible.has(key)){scene.remove(m.group);crew.delete(key)}
  }
  function render(dt,helm){
-  seasonView(scenic(g))
+  seasonView(g.w)
   renderer.info.reset()
   if(camera.aspect!==innerWidth/innerHeight){
    camera.aspect=innerWidth/innerHeight

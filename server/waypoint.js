@@ -2,6 +2,7 @@ import {easternLimit} from '../shared/mattawa.js'
 import {shipOf,steamAt} from '../shared/steamers.js'
 import {whereabouts} from '../shared/crewmates.js'
 import {whereBarge} from '../shared/barges.js'
+import {bySleigh} from '../shared/layUp.js'
 
 // Only ships and crew already shown on the chart can be followed.
 // If one leaves the lake, keep its last known position.
@@ -13,7 +14,7 @@ function tracked(world,mark){
   case 'mate':{const o=world.active.get(id);return o&&whereabouts(o)}
   case 'barge':{
    const l=w.province.hearths?.[mark.town]?.lines?.[id]
-   return l?.go&&whereBarge(l,w.time,{})
+   return l?.go&&whereBarge(l,l.at&&bySleigh(world.atlas,l,w.time)?l.at-1:w.time,{})
   }
  }
 }

@@ -4,6 +4,7 @@ import {batch,townTools,extraWood,forestProduct,inRange,locked,localError,resour
 import {reserveAt} from '../shared/reserves.js'
 import {again,seams,seamAt,yieldOf} from '../shared/materials.js'
 import {frozenFields} from '../shared/season.js'
+import {iceState,bearingIce} from '../shared/ice.js'
 import {workerKey,absent} from '../shared/citizens.js'
 import {collect,feed} from './livestock.js'
 import {manages} from '../shared/goods.js'
@@ -564,7 +565,7 @@ function open(world,h){
  }
  // Up, whatever the hour. What they were doing is put down first.
  c.rouse=(q,what)=>{c.minds.get(q)?.run.return?.();delete q.held;c.minds.set(q,{run:(function*(){yield* what;yield* c.life(q)})(),e:now()})}
- c.row=clear=>clear?seaway(chart,h,null,barriers(chart,h,440,world.w.province.builds,moored(world,null)))||(c.way??=seaway(chart,h)):c.way??=seaway(chart,h)
+ c.row=clear=>{const way=clear?seaway(chart,h,null,barriers(chart,h,440,world.w.province.builds,moored(world,null)))||(c.way??=seaway(chart,h)):c.way??=seaway(chart,h);return way&&iced(chart,way.p)?null:way}
  c.start=q=>{q.x??=h.x+2;q.z??=h.z+2;c.minds.set(q,{run:q.kid?play(world,c,q):c.life(q),e:0})}
  c.arrive=(n,at)=>arrive(world,c,n,at);sweep(world,h);if(d.boat?.k==='raid'||d.boat?.out)beach(world,h,d)
  mind.set(h.id,c);landings(world,c,true);return c
@@ -579,6 +580,12 @@ function quayside(world,h,b){
  const chart=world.atlas,B=lying(world,b),q=berthOf(b,B?2*(B+2.5):2.7),ux=sin(q.yaw),uz=-cos(q.yaw),wet=(x,z)=>chart.water(x,z)&&chart.height(x,z)<-1
  const f=[1,-1].find(f=>wet(q.x+ux*f*16+q.sx*4,q.z+uz*f*16+q.sz*4))||1,at=(a,o)=>[q.x+ux*f*a+q.sx*o,q.z+uz*f*a+q.sz*o],[x,z]=at(17,4.5),way=seaway(chart,h,{x,z}),e=jettyEnd(b,1.4,2.1)
  return way&&{p:[...way.p,...at(9,1.2),...at(0,0)].map(r1),shore:{x:r1(e.x),z:r1(e.z)},quay:1}
+}
+// Nobody rows over a frozen lake. They come across it on foot.
+function iced(chart,p){
+ if(!iceState(chart))return false
+ for(let i=0;i<p.length-3;i+=2)for(let k=0,n=Math.ceil(hypot(p[i+2]-p[i],p[i+3]-p[i+1])/9);k<=n;k++)if(bearingIce(chart,p[i]+(p[i+2]-p[i])*k/(n||1),p[i+1]+(p[i+3]-p[i+1])*k/(n||1)))return true
+ return false
 }
 // near: piers and moored ships to keep clear of.
 function seaway(chart,h,to,near){
@@ -601,7 +608,7 @@ function seaway(chart,h,to,near){
  return {p:p.flat().map(r1),shore:shore||{x:h.x,z:h.z}}
 }
 function sail(world,c,kind,extra={}){
- const {h,d}=c,b=kind!=='thief'&&c.near().find(b=>b.done&&b.kind==='harbour'),way=b&&quayside(world,h,b)||(c.way??=seaway(world.atlas,h)),L=way?lengthOf(way.p):0
+ const {h,d}=c,b=kind!=='thief'&&c.near().find(b=>b.done&&b.kind==='harbour'),pier=b&&quayside(world,h,b),way=pier&&!iced(world.atlas,pier.p)?pier:c.row(),L=way?lengthOf(way.p):0
  d.boat={k:kind,p:way?.p||[],at:r1(world.w.time),v:4.4,in:r1(world.w.time+L/4.4),stay:kind==='trade'?45:14,...way?.quay?{quay:way.shore}:{},...extra}
  world.emit({type:'hold',op:'boat',id:h.id,boat:d.boat})
 }

@@ -28,7 +28,7 @@ const heights={yawl:8.6,skiff:2.1,punt:2.4,canoe:2.2,barge:9.8,raft:8.2,racer:8.
 function farMaterial(){
  const m=new T.MeshStandardMaterial({name:'Distant boats',vertexColors:true,roughness:.86,side:T.DoubleSide})
  m.onBeforeCompile=s=>{
-  s.vertexShader='attribute float cloth;attribute vec3 dye;\n'+s.vertexShader.replace('#include <color_vertex>','#include <color_vertex>\n vColor.rgb*=mix(vec3(1.),dye,cloth);')
+  s.vertexShader='attribute float cloth;attribute vec3 dye;\n'+s.vertexShader.replace('#include <color_vertex>','#include <color_vertex>\n vColor.rgb*=mix(vec3(1.),abs(dye),cloth);').replace('#include <begin_vertex>','#include <begin_vertex>\n if(dye.x<0.&&cloth>.5)transformed=vec3(0.);')
   // Sun through the sails.
   s.fragmentShader=s.fragmentShader.replace('#include <normal_fragment_begin>','#include <normal_fragment_begin>\n normal=normalize(mix(normal,vec3(0.,.35,.6),.18));').replace('#include <color_fragment>','#include <color_fragment>\n diffuseColor.rgb*=1.25;')
  }
@@ -57,6 +57,8 @@ function lanterns(u){
    }`})
  const mesh=new T.Mesh(g,m);mesh.frustumCulled=false;mesh.renderOrder=6;mesh.name='Boat lanterns';return {mesh,site,material:m}
 }
+// Laid up for the winter: nobody aboard, no lamp, and the ice holds her still.
+const frozen=s=>s.laid&&!s.speed
 export function makeTraffic(scene,chart,g,throng,quality,u){
  const low=quality==='low',high=quality==='high',reach=low?1500:high?3000:2300,fine=low?90:high?190:140,folk=low?12:high?46:30,close=low?3:high?9:6
  const root=new T.Group();root.name='Traffic';scene.add(root)
@@ -146,8 +148,9 @@ export function makeTraffic(scene,chart,g,throng,quality,u){
   if(wait<0||list.more||hypot(ex-cx,ez-cz)>150){around(chart,time,ex,ez,R,list,hypot(ex-cx,ez-cz)>1500?24:2.5);wait=.7;cx=ex;cz=ez}
   // A boat waiting by an obstruction can be outside the cell she
   // would otherwise have reached according to the timetable.
-  for(const id in g.w?.province?.yielding){
-   const at=g.w.province.yielding[id]
+  const yields=g.p?.preview?null:g.w?.province?.yielding
+  for(const id in yields){
+   const at=yields[id]
    if(hypot(at.x-ex,at.z-ez)<R&&!list.some(o=>o.id===+id)){
     const o=boatById(chart,+id);if(o)list.push(o)
    }
@@ -164,7 +167,7 @@ export function makeTraffic(scene,chart,g,throng,quality,u){
    if(d0?.seized||d0?.plundered||d0?.sunk!=null&&time>d0.sunk+9){const l=live.get(o.id);if(l){strip(l);live.delete(o.id)}continue}
    const l=of(o);l.seen=t;l.damage=d0
    whereAt(o,escapeTime(d0,time),l.s)
-   const s=l.s,c=craft[o.k],giveWay=g.w?.province?.yielding?.[o.id]
+   const s=l.s,c=craft[o.k],giveWay=yields?.[o.id]
    if(giveWay){
     const a=1-exp(-dt*12)
     l.gx=(l.gx??giveWay.x)+(giveWay.x-(l.gx??giveWay.x))*a
@@ -177,7 +180,7 @@ export function makeTraffic(scene,chart,g,throng,quality,u){
    let d=hypot(s.x+l.ox-ex,s.z+l.oz-ez);if(d>R+80){if(l.rig)strip(l);continue}
    // Out of the way, and back on course when it has gone by.
    if(d0?.sunk==null&&d<520&&(hulls.length||knots.length||l.ox||l.oz)){
-    const go=s.pier||s.head&&s.at>8&&s.at<84?null:give(l,dt)
+    const go=s.pier||s.laid||s.head&&s.at>8&&s.at<84?null:give(l,dt)
     if(go){const nx=l.ox+go[0],nz=l.oz+go[1];if(chart.height(s.x+nx,s.z+nz)<-c.deep*.55&&chart.water(s.x+nx,s.z+nz)){l.vx=(nx-l.ox)/dt;l.vz=(nz-l.oz)/dt;l.ox=nx;l.oz=nz}l.shy=5}
     else if((l.shy-=dt)<0){const k=1-exp(-dt/13);l.vx=-l.ox*k/dt;l.vz=-l.oz*k/dt;l.ox-=l.ox*k;l.oz-=l.oz*k;if(abs(l.ox)+abs(l.oz)<.05){l.ox=l.oz=0;l.side=undefined}}else l.vx=l.vz=0
    }else l.vx=l.vz=0
@@ -186,10 +189,10 @@ export function makeTraffic(scene,chart,g,throng,quality,u){
    if(l.d<fine+(l.rig?14:0))near.push(l);else{
     if(l.rig)strip(l)
     if(l.d<R){ball.center.set(l.x,3,l.z);ball.radius=c.L*.9;if(frustum.intersectsSphere(ball)){
-     const m=crowdOf(o.k);if(m.count<64){E.set(0,-l.yaw,.03*sin(t*.9+l.lift)+(o.v>3?.05*s.way:0),'YXZ');M.makeRotationFromEuler(E);const k=1+.55*smooth(l.d,350,1700);M.scale(Q.set(k,k,k));M.setPosition(l.x,.04*sin(t*1.3+l.lift),l.z);m.setMatrixAt(m.count,M);m.geometry.attributes.dye.setXYZ(m.count++,l.dye.r,l.dye.g,l.dye.b)}}}
+     const m=crowdOf(o.k);if(m.count<64){E.set(0,-l.yaw,(frozen(s)?0:.03)*sin(t*.9+l.lift)+(o.v>3?.05*s.way:0),'YXZ');M.makeRotationFromEuler(E);const k=1+.55*smooth(l.d,350,1700);M.scale(Q.set(k,k,k));M.setPosition(l.x,(frozen(s)?0:.04)*sin(t*1.3+l.lift),l.z);m.setMatrixAt(m.count,M);m.geometry.attributes.dye.setXYZ(m.count++,frozen(l.s)?-1:l.dye.r,l.dye.g,l.dye.b)}}}
    }
    if(l.v>.3&&l.d<980){l.now=time;g.trails?.pass('t'+o.id,l.x,l.z,l.yaw,l.v,c.L,c.B,{past:l.past??=(age,out)=>{if(l.gx!=null){out.x=l.x-sin(l.yaw)*age*l.v;out.z=l.z+cos(l.yaw)*age*l.v}else{whereAt(o,l.now-age,out);out.x+=l.ox;out.z+=l.oz}}})}
-   if(d0?.sunk==null&&dark>.01&&nl<cap&&(o.seed%5||s.stop||!o.sails)){const h=l.rig?.proto.lamp||[0,o.k==='trader'?4.2:o.k==='canoe'?1.1:1.9,c.L*.4],q=cos(l.yaw),e=sin(l.yaw);for(let i=0;i<2;i++)lamps.site.setXYZW(nl*2+i,l.x+q*h[0]-e*h[2],h[1]+.05,l.z+e*h[0]+q*h[2],(o.seed%97)/97);nl++}
+   if(d0?.sunk==null&&!frozen(s)&&dark>.01&&nl<cap&&(o.seed%5||s.stop||!o.sails)){const h=l.rig?.proto.lamp||[0,o.k==='trader'?4.2:o.k==='canoe'?1.1:1.9,c.L*.4],q=cos(l.yaw),e=sin(l.yaw);for(let i=0;i<2;i++)lamps.site.setXYZW(nl*2+i,l.x+q*h[0]-e*h[2],h[1]+.05,l.z+e*h[0]+q*h[2],(o.seed%97)/97);nl++}
   }
   lamps.mesh.geometry.instanceCount=nl*2;lamps.mesh.visible=nl>0;if(nl)lamps.site.needsUpdate=true;lamps.material.uniforms.power.value=dark;lamps.material.uniforms.density.value=fogged
   for(const m of far.values()){m.visible=m.count>0;if(m.count){m.instanceMatrix.needsUpdate=true;m.geometry.attributes.dye.needsUpdate=true}}
@@ -201,17 +204,19 @@ export function makeTraffic(scene,chart,g,throng,quality,u){
  function close_(near,dt,camera,t,time,day){
   near.sort((a,b)=>a.d-b.d)
   // Two boats with the same idea keep off one another.
-  for(let i=0;i<near.length;i++)for(let j=0;j<i;j++){const a=near[i],b=near[j];if(floor(a.o.id/8)===floor(b.o.id/8))continue;const dx=a.x-b.x,dz=a.z-b.z,D=hypot(dx,dz)||1,want=(craft[a.o.k].L+craft[b.o.k].L)*.46+1.5;if(D<want){const k=min(1,want-D)*dt*1.4/D;a.ox+=dx*k;a.oz+=dz*k;b.ox-=dx*k;b.oz-=dz*k;a.shy=b.shy=2}}
+  for(let i=0;i<near.length;i++)for(let j=0;j<i;j++){const a=near[i],b=near[j];if(floor(a.o.id/8)===floor(b.o.id/8)||a.s.laid||b.s.laid)continue;const dx=a.x-b.x,dz=a.z-b.z,D=hypot(dx,dz)||1,want=(craft[a.o.k].L+craft[b.o.k].L)*.46+1.5;if(D<want){const k=min(1,want-D)*dt*1.4/D;a.ox+=dx*k;a.oz+=dz*k;b.ox-=dx*k;b.oz-=dz*k;a.shy=b.shy=2}}
   let built=0,people=0;for(const m of Object.values(held))m.count=0
   near.forEach((l,i)=>{
    const {o,s}=l,c=craft[o.k];if(i>=close+(l.rig?1:0)){if(l.rig)strip(l);far_(l,t);return}
    if(!l.rig){if(built++){far_(l,t);return}rig(l)}
-   const wave=g.seaWave,f=cos(l.yaw),e=sin(l.yaw),h=(X,Z)=>(wave?.(l.x+f*X-e*Z,l.z+e*X+f*Z,t)||0),a=h(0,-c.L*.36),b=h(0,c.L*.36),q=h(-c.B*.5,0),p=h(c.B*.5,0),heavy=c.L>12?.55:.85
+   const wave=g.seaWave,f=cos(l.yaw),e=sin(l.yaw),h=(X,Z)=>(wave?.(l.x+f*X-e*Z,l.z+e*X+f*Z,t)||0),a=h(0,-c.L*.36),b=h(0,c.L*.36),q=h(-c.B*.5,0),p=h(c.B*.5,0),heavy=c.L>12?.55:.85,rock=frozen(s)?0:1
    l.roll*=exp(-dt*.7);const sail=o.k==='yawl'||o.k==='racer'||o.k==='packet'||o.k==='trader'
-   const pitch=atan2(a-b,c.L*.72)*heavy+.012*sin(t*1.1+l.lift),roll=atan2(p-q,c.B)*heavy*.6+.022*sin(t*1.27+l.lift)+(sail?-.075*s.way*(o.k==='racer'?1.9:1):0)+l.roll*sin(t*5.2),y=(a+b+p+q)/4*(c.L>12?.7:1)
+   const pitch=atan2(a-b,c.L*.72)*heavy+.012*rock*sin(t*1.1+l.lift),roll=atan2(p-q,c.B)*heavy*.6+.022*rock*sin(t*1.27+l.lift)+(sail?-.075*s.way*(o.k==='racer'?1.9:1):0)+l.roll*sin(t*5.2),y=(a+b+p+q)/4*(c.L>12?.7:1)
    const sink=founder(l.damage,time,max(c.B*1.5,c.L*.49))
    const r=l.rig.root;r.position.set(l.x,y-sink.drop,l.z);r.rotation.set(pitch,-l.yaw,roll+sink.roll,'YXZ');r.updateMatrixWorld(true)
-   if(l.rig.wick)l.rig.wick.visible=day<.75
+   if(l.rig.wick)l.rig.wick.visible=day<.75&&!frozen(s)
+   // Her sails are up in somebody's loft until the spring.
+   if(!!l.rig.bare!==frozen(s)){const bare=l.rig.bare=frozen(s);r.traverse(o=>{if(o.isMesh&&o.userData.canvas)o.visible=!bare});if(l.rig.fire)l.rig.fire.visible=!bare}
    // She lowers her sails coming in, and hoists them again on the way out.
    if(l.rig.square){
     const high=s.stop?0:smooth(s.way,.06,.48),canvas=l.rig.square
@@ -226,7 +231,7 @@ export function makeTraffic(scene,chart,g,throng,quality,u){
    }
    l.time=time;if(l.crew&&o.k==='packet'&&l.gen!==ferries.past(o,time)){for(const w of l.crew)w.who.leave();l.crew=null}
    if(l.crew&&o.line&&l.leg!==s.leg){for(const w of l.crew)w.who.leave();l.crew=null}
-   if(people<folk&&l.d<fine*.96){if(!l.crew){man(l);l.leg=s.leg}people+=l.crew.length}else if(l.crew){for(const w of l.crew)w.who.leave();l.crew=null}
+   if(people<folk&&l.d<fine*.96&&!frozen(s)){if(!l.crew){man(l);l.leg=s.leg}people+=l.crew.length}else if(l.crew){for(const w of l.crew)w.who.leave();l.crew=null}
    if(!l.crew)return
    const me=g.walker||g.helm?.vessel,dist=me?hypot(l.x-me.x,l.z-me.z):1e9
    if(dist<62&&t-l.wave>46&&t>l.wave+4){l.wave=t;l.who=o.seed%l.crew.length;api.hail?.(l)}
@@ -244,7 +249,7 @@ export function makeTraffic(scene,chart,g,throng,quality,u){
   for(const m of Object.values(held)){m.visible=m.count>0;if(m.count)m.instanceMatrix.needsUpdate=true}
  }
  // Still waiting for her turn to be built: she keeps her distant look.
- function far_(l,t){const m=crowdOf(l.o.k);if(m.count>=64)return;E.set(0,-l.yaw,.02*sin(t+l.lift),'YXZ');M.makeRotationFromEuler(E);M.setPosition(l.x,.04*sin(t*1.3+l.lift),l.z);m.setMatrixAt(m.count,M);m.geometry.attributes.dye.setXYZ(m.count++,l.dye.r,l.dye.g,l.dye.b);m.visible=true;m.instanceMatrix.needsUpdate=true;m.geometry.attributes.dye.needsUpdate=true}
+ function far_(l,t){const m=crowdOf(l.o.k);if(m.count>=64)return;E.set(0,-l.yaw,.02*sin(t+l.lift),'YXZ');M.makeRotationFromEuler(E);M.setPosition(l.x,.04*sin(t*1.3+l.lift),l.z);m.setMatrixAt(m.count,M);m.geometry.attributes.dye.setXYZ(m.count++,frozen(l.s)?-1:l.dye.r,l.dye.g,l.dye.b);m.visible=true;m.instanceMatrix.needsUpdate=true;m.geometry.attributes.dye.needsUpdate=true}
  function lay(m,from,to,L){
   if(m.count>=48)return
   const z=Q.subVectors(to,from).normalize();sideways.crossVectors(up.set(0,1,0),z).normalize();up.crossVectors(z,sideways);M.makeBasis(sideways,up,z);M.setPosition(from);m.setMatrixAt(m.count++,M)

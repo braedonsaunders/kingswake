@@ -1,3 +1,4 @@
+process.env.VITE_DIAG="1"
 import {voyage,wait} from './harness.mjs'
 import {district} from '../shared/streets.js'
 import assert from 'node:assert/strict'
@@ -13,7 +14,7 @@ try{
  await v.key('F2')
  async function look(name,time,x,z,h,a,b=0,month=0){
   await page.evaluate(o=>{
-   kw.options.preview=o.month
+   kwSend("season",{op:"preview",month:o.month})
    kw.framesSeen=0;kw.night.pose=c=>{
     kw.framesSeen++
     kw.w.time=o.time

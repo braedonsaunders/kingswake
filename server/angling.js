@@ -1,3 +1,4 @@
+import {seenBy} from './season.js'
 import {nearbySteam,crossed} from '../shared/fishingTraffic.js'
 import {railSpot,crewAtRail,newBoarder} from '../shared/railFishing.js'
 import {helmOf} from '../shared/crewmates.js'
@@ -266,11 +267,11 @@ export function tickAngling(world){
  for(const [id,line] of world.lines){
   const p=world.active.get(id)
   if(!p){world.lines.delete(id);continue}
-  if(!inPlace(world,p,line)){leaveAngling(world,p);continue}
+  if(!seenBy(world,p,()=>inPlace(world,p,line))){leaveAngling(world,p);continue}
   const f=p.fishing
   if(f.phase==='wind'){
    if(now-line.at>10)lose(world,p,'shore')
-  }else if(!openWater(world.atlas,f.x,f.z,!!line.lane?.ice))lose(world,p,'shore')
+  }else if(!seenBy(world,p,()=>openWater(world.atlas,f.x,f.z,!!line.lane?.ice)))lose(world,p,'shore')
   else if(crossed(world.atlas,world.w,line,f))lose(world,p,'steamer')
   else if(f.phase==='fight')play(world,p,line,now)
   else if(f.phase==='net'){

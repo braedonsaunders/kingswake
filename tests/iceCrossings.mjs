@@ -23,7 +23,7 @@ for(const kind of process.env.SHOTS?.split(',')||['ferry','pier','edge','thaw'])
   }
   if(kind==='edge'){
    p.travel=null;p.atYard=false
-   Object.assign(p.ship,{active:true,x:-21760,z:673,yaw:0,anchor:false,sail:3,canvas:1,speed:10})
+   Object.assign(p.ship,{active:true,x:-21760,z:702,yaw:0,anchor:false,sail:3,canvas:1,speed:10})
   }
   if(kind==='thaw')ashore(-21760,400,iceHeight,Math.PI)
  },{width:1440,height:810})
@@ -39,8 +39,8 @@ for(const kind of process.env.SHOTS?.split(',')||['ferry','pier','edge','thaw'])
   }
   if(kind==='edge'){
    const s=await game.page.evaluate(()=>kw.p.ship)
-   console.log(kind,s.anchor,s.x,s.z,s.hp)
-   assert(s.anchor&&s.hp>=s.rating&&s.z>648)
+   console.log(kind,s.anchor,s.x,s.z,s.hp,s.speed)
+   assert(!s.anchor&&Math.abs(s.speed)<1&&s.hp>=s.rating&&s.z>670&&s.z<699)
   }
   if(kind==='thaw'){
    await game.page.evaluate(()=>{kw.night.pose=c=>{c.position.set(-21760,95,230);c.lookAt(-22040,0,570);return false}})

@@ -45,7 +45,7 @@ try{
      if(i>=300)samples.push(t-last)
      seen.programs.add(KWR.info.programs.length)
      seen.edges.add(edge?.geometry.id)
-     seen.maps.add(sea.material.uniforms.iceMap?.value.version)
+     seen.maps.add(sea.material.uniforms.iceTiles?.value?.version)
     }
     last=t
    }

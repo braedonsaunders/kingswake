@@ -5,6 +5,7 @@ import {district} from '../shared/streets.js'
 import {plot} from '../shared/navy.js'
 import {townAt,walkable} from '../shared/lakeside.js'
 import {fitsOnLand,travelSeat} from '../shared/transport.js'
+import {seenBy} from './season.js'
 
 function ashore(world,o,vehicle){
  const chart=world.atlas,land=world.w.province
@@ -22,9 +23,11 @@ function ashore(world,o,vehicle){
  }
  return district(chart.source||chart,chart.nearest(o.x,o.z)).spawn
 }
-export function safeThaw(world,p,joining=false){
+export function safeThaw(world,p,joining=false,why='The ice melted. You are safely ashore.'){
  const chart=world.atlas,q=p.travel
- if(!q||p.flight||p.soar||q.ride||q.swim||q.row||q.deck||q.aboard||q.rung||q.y>.19){delete p.onIce;return}
+ // Whoever is looking round from the air has left a body standing there.
+ if(p.soar)return
+ if(!q||p.flight||q.ride||q.swim||q.row||q.deck||q.aboard||q.rung||q.y>.19){delete p.onIce;return}
  if(bearingIce(chart,q.x,q.z)){p.onIce=true;return}
  if(!p.onIce)return
  delete p.onIce
@@ -35,35 +38,45 @@ export function safeThaw(world,p,joining=false){
  p.travel={...ashore(world,q),steps:0,pitch:0}
  p.district=townAt(chart,p.travel.x,p.travel.z)?.port.id||''
  world.emit({type:'expedition',only:p.id,travel:p.travel,district:p.district,atYard:false})
- world.msg('The ice melted. You are safely ashore.','',p.id)
+ world.msg(why,'',p.id)
 }
+function settle(world,v){
+ const chart=world.atlas
+ if(v.kind==='plane')return restFloats(chart,v)
+ // A driver's springs lift her a little, which is not leaving the ice.
+ if(v.y<=iceHeight+(v.onIce||v.v?.5:0)&&bearingIce(chart,v.x,v.z)){v.onIce=true;if(!v.v)v.y=iceHeight;return}
+ if(!v.onIce)return
+ delete v.onIce
+ if(!chart.water(v.x,v.z)){v.y=chart.height(v.x,v.z);return}
+ Object.assign(v,ashore(world,v,true),{turn:0,v:0})
+ for(const p of world.active.values())if(p.travel?.ride===v.id){
+  p.travel=travelSeat(v)
+  world.emit({type:'expedition',only:p.id,travel:p.travel,district:'',atYard:false})
+  world.emit({type:'transport',op:'back',only:p.id,id:v.id,why:'thaw',at:{x:v.x,y:v.y,z:v.z,yaw:v.yaw}})
+ }
+}
+export const settleRide=(world,p)=>{const v=world.w.province.vehicles[p.travel?.ride];if(v)settle(world,v)}
 export function checkIce(world){
  const chart=world.atlas,w=world.w,previous=iceState(chart),old=previous?.level
- const ice=iceClock(chart,w,plot)
- if(!ice&&!previous&&!world.checkThaw)return
+ const ice=iceClock(chart,w,plot),shown=[...world.active.values()].some(p=>p.preview)
+ if(!ice&&!previous&&!world.checkThaw&&!shown)return
  const changed=old!==ice?.level
  if(!changed&&world.lastIce===Math.floor(w.time))return
  world.lastIce=Math.floor(w.time)
- world.checkThaw=false
+ // One more look after the last preview has ended.
+ world.checkThaw=shown
  for(const v of Object.values(w.province.vehicles)){
-  if(v.kind==='plane'){restFloats(chart,v);continue}
-  // A driver's springs lift her a little, which is not leaving the ice.
-  if(v.y<=iceHeight+(v.onIce||v.v?.5:0)&&bearingIce(chart,v.x,v.z)){v.onIce=true;if(!v.v)v.y=iceHeight;continue}
-  if(!v.onIce)continue
-  delete v.onIce
-  if(!chart.water(v.x,v.z)){v.y=chart.height(v.x,v.z);continue}
-  Object.assign(v,ashore(world,v,true),{turn:0,v:0})
-  for(const p of world.active.values())if(p.travel?.ride===v.id){
-   p.travel=travelSeat(v)
-   world.emit({type:'expedition',only:p.id,travel:p.travel,district:'',atYard:false})
-   world.emit({type:'transport',op:'back',only:p.id,id:v.id,why:'thaw',at:{x:v.x,y:v.y,z:v.z,yaw:v.yaw}})
-  }
+  // A horse or a car stands on the ice that its owner sees.
+  const owner=shown&&world.active.get(v.owner)
+  if(owner?.preview)seenBy(world,owner,()=>settle(world,v))
+  else settle(world,v)
  }
  const day=dayOfYear(w),warning=ice&&(day>=129&&day<145?'The lake is freezing. Use the open shipping channels.':day>28&&day<48?'The ice is melting. Move to shore.':'')
  for(const p of world.active.values()){
-  safeThaw(world,p)
+  seenBy(world,p,()=>safeThaw(world,p))
   if(p.onIce)p.lastFloe={x:p.travel.x,z:p.travel.z}
   else delete p.lastFloe
+  if(p.preview)continue
   if(warning&&warning!==p.iceWarning)world.msg(warning,'',p.id)
   if(warning)p.iceWarning=warning
   else delete p.iceWarning

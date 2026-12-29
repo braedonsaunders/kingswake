@@ -60,6 +60,7 @@ import {tickBody} from './body.js'
 import {innAction} from './keepers.js'
 import {deckhand} from './stations.js'
 import {built} from './townLife.js'
+import {seasonAction,seenBy} from './season.js'
 import {holdAction,tickHolds} from './holds.js'
 import {keeping,farewell} from './homecoming.js'
 import {holdAt} from '../shared/holds.js'
@@ -129,10 +130,10 @@ export class World{
   resetCombat(this.marches,p);p.name=name
   if(p.hp<=0)carry(this,p)
   ashore(this,p)
-  safeThaw(this,p,true)
+  seenBy(this,p,()=>safeThaw(this,p,true))
   return p
  }
- remove(p){parkRide(this,p);safeThaw(this,p);pauseWarrant(p);this.openChests.delete(p.id);farewell(this,p);leaveAngling(this,p);leaveRoad(this,p);leaveNavy(this,p);this.active.delete(p.id);this.still.delete(p.id);this.cool.delete(p.id)}
+ remove(p){parkRide(this,p);seenBy(this,p,()=>safeThaw(this,p));pauseWarrant(p);this.openChests.delete(p.id);farewell(this,p);leaveAngling(this,p);leaveRoad(this,p);leaveNavy(this,p);this.active.delete(p.id);this.still.delete(p.id);this.cool.delete(p.id)}
  // What a person has seen and carries home is theirs. It travels on its own.
  tell(p){tell(this,p)}
  // Who lives in a town and what they are at is told once, when it changes.
@@ -145,12 +146,15 @@ export class World{
   return {w,players}
  }
  msg(text,sound='',only=0){this.emit({type:'notice',text,sound,only})}
- action(p,a){
+ // Whatever somebody does, they do it on the ice that they see.
+ action(p,a){return seenBy(this,p,()=>this.act(p,a))}
+ act(p,a){
   if(!p||this.active.get(p.id)!==p||typeof a?.type!=='string')return
   const {w}=this,fail=text=>this.msg(text,'',p.id)
   if(a.type==='say')return sayAction(this,p,a)
   if(a.type==='point')return pointAction(this,p,a)
   if(a.type==='waypoint')return waypointAction(this,p,a)
+  if(a.type==='season')return seasonAction(this,p,a)
   // The people with names are wherever the hour and the weather have sent them.
   const near=p.travel&&townAt(this.atlas,p.travel.x,p.travel.z);if(near)attend(near,w.time,waiting(p)&&near.port.id==='west'?'market':'')
   if(a.type==='cards')return cardAction(this,p,a)

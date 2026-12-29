@@ -1,4 +1,5 @@
-import {dateLine} from '../shared/season.js'
+import {privateIce} from './iceHulls.js'
+import {dateOn} from './seasonView.js'
 import {adrift} from '../shared/treasure.js'
 import {givesIn} from '../shared/steamers.js'
 import * as T from 'three'
@@ -110,7 +111,7 @@ export function sight(canvas,camera,s,game,mouse,focus,view,labels){
  if(Math.abs(bow-mid)>34)label('Bow',bow,top+23,cyan,14)
  diamond(mid,top,gold)
  label(degrees(view),mid,top+19,gold)
- label(dateLine(game.w),mid,top+38,cream,15)
+ label(dateOn(game.w),mid,top+38,cream,15)
  // A nameplate stands clear of the ship it belongs to, and of the other plates.
  const plates=[]
  if(crewLine===undefined||game.clock-crewAt>.5){crewAt=game.clock;crewLine=['nv-crew','race'].flatMap(id=>{const r=document.getElementById(id)?.getBoundingClientRect();return r?.width&&r.height&&(id!=='race'||document.getElementById(id).classList.contains('on'))?[{x:r.x+r.width/2,y:r.y+r.height/2+10,w:r.width/2,sign:1}]:[]})}
@@ -153,7 +154,7 @@ export function sight(canvas,camera,s,game,mouse,focus,view,labels){
  const f=game.w.fleet
  const shoal=s.spotted?.shoal
  if(shoal)marker(shoal,1,gold,'Shallow water  ·  '+distanceLabel(range(s,shoal)))
- for(const e of f.enemies){
+ if(!privateIce(game))for(const e of f.enemies){
   if(e.hp<=0)continue
   const eh=specs(e),target=focus.pick===e||focus.tracked===e
   const d=range(s,e)
@@ -199,7 +200,7 @@ export function sight(canvas,camera,s,game,mouse,focus,view,labels){
    label(b.white>game.w.time?'GIVES IN  ·  come alongside':b.wheel>game.w.time?'PADDLE WHEEL SMASHED':'STOPPING',x,y+21,b.white>game.w.time?gold:cream)
   })
  }
- for(const p of game.players){
+ if(!privateIce(game))for(const p of game.players){
   if(p.ship?.active&&p.ship.id===p.id&&p.id!==s.id&&range(s,p.ship)<1500)marker(p.ship,specs(p.ship).masts[0][1]+1,cyan,p.name+'  ·  '+distanceLabel(range(s,p.ship)))
  }
  for(const q of f.mines||[])if(range(s,q)<70)marker(q,1.8,gold,'Powder  ·  '+distanceLabel(range(s,q)))

@@ -1,3 +1,4 @@
+import {privateIce} from './iceHulls.js'
 import {easternLimit} from '../shared/mattawa.js'
 import {margin,surveyEnds} from './chartMargin.js'
 import {manifest} from '../shared/market.js'
@@ -17,6 +18,7 @@ import {sites as wonders,siteById,visited} from '../shared/sites.js'
 import {mates,whereabouts} from '../shared/crewmates.js'
 import {chartTiles,bands,ink} from './chartTiles.js'
 import {whereBarge} from '../shared/barges.js'
+import {bySleigh} from '../shared/layUp.js'
 import {reach} from '../shared/holds.js'
 import {harbours} from '../shared/harbours.js'
 import {zoom as enlarged} from './zoom.js'
@@ -514,7 +516,7 @@ export function mapTools(chart){
    for(const [wharf,l] of Object.entries(game.hearths?.[h.id]?.lines||{}))if(l.to&&l.go){
     c.save();c.strokeStyle=mini?'#7fd8c855':'#7fd8c888';c.lineWidth=mini?1:1.4;c.setLineDash([2,5]);c.beginPath();for(let i=0;i<l.go.length;i+=2)c[i?'lineTo':'moveTo'](sx(l.go[i]),sz(l.go[i+1]));c.stroke();c.restore()
     const q=whereBarge(l,game.w.time,barge),bx=sx(q.x),by=sz(q.z)
-    if(q.leg!=='home'){contact(q,l.name,'barge',wharf,h.id);vessel(bx,by,q.yaw,mini?.9:1.5*grow,'#e9f6ef');if(!mini&&map.zoom>2.4){
+    if(q.leg!=='home'&&!bySleigh(game.shore,l,game.w.time)){contact(q,l.name,'barge',wharf,h.id);vessel(bx,by,q.yaw,mini?.9:1.5*grow,'#e9f6ef');if(!mini&&map.zoom>2.4){
      const label=l.name+' · '+manifest(l),font='italic 500 18px "Barlow Condensed"'
      c.font=font
      const w=c.measureText(label).width/2+5,tx=clamp(bx,w,width-w),ty=by+34>height-14?by-23:by+34
@@ -600,10 +602,10 @@ export function mapTools(chart){
     }
    }
   }
-  for(const enemy of game.w.fleet.enemies){if(mini)dot(sx(enemy.x),sz(enemy.z),4,red);else vessel(sx(enemy.x),sz(enemy.z),enemy.yaw,1.6*grow,red);contact(enemy,enemy.name,'enemy',enemy.id)}
+  if(!privateIce(game))for(const enemy of game.w.fleet.enemies){if(mini)dot(sx(enemy.x),sz(enemy.z),4,red);else vessel(sx(enemy.x),sz(enemy.z),enemy.yaw,1.6*grow,red);contact(enemy,enemy.name,'enemy',enemy.id)}
   for(const q of game.w.fleet.wrecks){const x=sx(q.x),y=sz(q.z);if(mini)dot(x,y,3,gold);else{const k=6*grow;for(const [w,col]of [[6,'#1d1206'],[3,gold]]){line(x-k,y-k,x+k,y+k,col,w);line(x+k,y-k,x-k,y+k,col,w)}}}
   for(const o of mates(game)){
-   const at=whereabouts(o);if(!at)continue
+   const at=whereabouts(o);if(!at||at.ship&&privateIce(game))continue
    const x=sx(at.x),y=sz(at.z)
    contact(at,at.ship?o.ship.name:o.name,'mate',o.id)
    dot(x,y,mini?4:10*grow,'#08201f');dot(x,y,mini?3:7.6*grow,teal)

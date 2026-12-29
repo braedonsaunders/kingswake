@@ -99,6 +99,11 @@ const vertex=common+/* glsl */`
    if(meadowGrass>.5)tint*=mix(vec3(.52,1.09,.78),vec3(1.14,.93,.71),dryGrass);
    tuft.z=fract(kind.y*7.+seed);
   }
+  #ifdef KW_FROST
+   // The snow lies over the grass and herbs. Only the stiffest of them look out of it.
+   coverage*=1.-frost.z*(herb>.5?.97:blades>.5?.8:.3);
+   tint=mix(tint,dot(tint,vec3(.39,.5,.11))*vec3(1.52,1.03,.52),min(1.,frost.x*.7+frost.y*.65));
+  #endif
   #else
   tint=vec3(kind.z*1.4)*mix(vec3(1.07,.98,.9),vec3(.92,1.03,1.02),kind.w);
   #ifdef KW_FROST
@@ -269,7 +274,7 @@ export function scrubland(scene,chart,quality,from,{faces,corners,sunAt,shade}){
  const crowns=faces.crowns.clone(),shadows=faces.shadows.clone()
  for(const [m,o] of [[crowns,faces.crowns],[shadows,faces.shadows]]){
   m.defines={SCRUB:1,BLADES:quality==='high'?9:quality==='low'?5:7};m.name=o.name+' • scrub'
-  m.uniforms={...o.uniforms,aloft,dryGrass:meadow}
+  m.uniforms={...o.uniforms,aloft,dryGrass:meadow};m.uniforms.frost=exposure(m)
  }
  const tiles=new Map(),pending=[]
  let sx=Infinity,sz=Infinity

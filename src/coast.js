@@ -249,10 +249,12 @@ function shoreMaterial(chart,firepit,roads){
     soilC*=exp(-min(drowned,4.)*vec3(.5,.62,1.25));
     #ifdef KW_FROST
      float drift=clamp(.42+needles.r*.31+mid.g*.37-way*.13-rut*.38,.0,1.);
-     float snowCover=smoothstep(.33,.82,landN.y)*smoothstep(-.02,.15,p.y)*smoothstep(.01,.74,frost.z*drift);
+     float snowCover=smoothstep(.33,.82,landN.y)*smoothstep(-.02,.075,p.y)*smoothstep(.01,.74,frost.z*drift);
      soilC*=mix(vec3(1.),vec3(1.16,.86,.64),max(frost.x,frost.y));
      soilC*=mix(vec3(1.),vec3(.93,1.25,.76),frost.w);
-     soilC=mix(soilC,vec3(.74,.8,.89)*(.81+.28*drift),snowCover);
+     soilC=mix(soilC,vec3(.86,.89,.93)*(.81+.28*drift),snowCover);
+     // No wave has wet the shore since the lake froze.
+     damp*=1.-snowCover;
     #endif
     diffuseColor.rgb*=soilC*(1.-damp*.5)*strata.y*(.8+.42*mid.g);`)
    .replace('#include <normal_fragment_begin>',`#include <normal_fragment_begin>

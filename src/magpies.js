@@ -45,7 +45,7 @@ export function makeMagpies(g,{note}){
   // Somebody is waiting for what is already aboard.
   const home=hold.map(o=>({o,p:g.shore.ports.find(p=>p.id===o.port)})).filter(h=>h.p).map(h=>({...h,d:hypot(h.p.x-me.x,h.p.z-me.z)})).sort((a,b)=>a.d-b.d)[0]
   return {id:'~pies',kind:'Expedition',tag:'Thieves',title:'The Magpies',pin:home?{x:home.p.x,z:home.p.z,name:town(home.o.port)}:q?{x:q.x,z:q.z,name:'The Magpies',magpie:true}:null,range:home?home.d:q?hypot(q.x-me.x,q.z-me.z):Infinity,
-   text:home?'Take '+home.o.name.replace(/^The /,'the ')+' home to '+town(home.o.port)+'.':q?'A fat ship and her escorts, from '+town(q.from)+' to '+town(q.to)+'. Take her whole, and see what is in the hold.':'They put to sea again in about '+min(25,ceil(f.next/60))+' minutes, from '+town(from)+' to '+town(to)+'.',
+   text:home?'Take '+home.o.name.replace(/^The /,'the ')+' home to '+town(home.o.port)+'.':q?'A fat ship and her escorts, from '+town(q.from)+' to '+town(q.to)+'. Take her whole, and see what is in the hold.':f.laid?'Their ships are frozen in. They sail again when the ice is gone.':'They put to sea again in about '+min(25,ceil(f.next/60))+' minutes, from '+town(from)+' to '+town(to)+'.',
    more:(hold.length>1?'Also aboard: '+hold.filter(o=>o!==home?.o).map(o=>o.name+', for '+town(o.port)).join('; ')+'. ':'')+'They keep to the lanes and to a timetable. Shoot away her rigging, or thin out her crew, and she will strike. Sink her, and it all goes to the bottom.'}
  }
  return {update,event,now,errand,owed}

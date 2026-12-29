@@ -61,17 +61,15 @@ test('winter keeps the evergreens and sheds the hardwood crowns, and July drops 
  material.dispose()
 })
 
-test('month preview substitutes a rendering clock and leaves the lake in summer',async()=>{
- const {scenic}=await import('../src/seasonView.js')
- const w=Object.freeze({time:32345,yearStart:yearStartFor(32345,7),province:{builds:[]}})
- const options={preview:'1'},g={w,options}
- assert.equal(scenic(g),w)
- options.flying=true
- assert.equal(calendar(scenic(g)).month,1)
- assert.equal(calendar(w).month,7)
- assert.equal(scenic(g).time,w.time)
- options.preview=0
- assert.equal(scenic(g),w)
+test('whoever previews a month has it everywhere, and the date of the lake is kept beside it',async()=>{
+ const {seeMonth,dateOn}=await import('../src/seasonView.js')
+ const lake={time:32345,yearStart:yearStartFor(32345,7),province:{builds:[]}},g={w:{...lake},p:{}}
+ assert.equal(seeMonth(g).yearStart,lake.yearStart);assert.match(dateOn(g.w),/^July/)
+ g.p.preview=1
+ for(let i=0;i<2;i++){assert.equal(calendar(seeMonth(g)).month,1);assert.equal(g.w.lakeYear,lake.yearStart);assert.equal(g.w.time,lake.time)}
+ assert.match(dateOn(g.w),/^Preview .*January/)
+ g.p.preview=0
+ assert.equal(calendar(seeMonth(g)).month,7);assert(!('lakeYear' in g.w))
 })
 
 test('summer maple litter has no red flush until fall',async()=>{
@@ -82,4 +80,17 @@ test('summer maple litter has no red flush until fall',async()=>{
   const [red,green]=mapleLitter(seasonAt(date(10,5)),hue)
   assert(red>green)
  }
+})
+
+test('meadow materials can be drawn in summer before their first frost',async()=>{
+ const {MeshLambertMaterial}=await import('three')
+ const {seasonView,snowOn}=await import('../src/seasonView.js')
+ seasonView(date(7,11))
+ const m=new MeshLambertMaterial()
+ snowOn(m,true,'herbs')
+ m.onBeforeCompile({})
+ assert(!m.defines.KW_FROST)
+ seasonView(date(1,7))
+ assert(m.defines.KW_FROST)
+ m.dispose()
 })

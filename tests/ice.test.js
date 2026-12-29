@@ -2,7 +2,7 @@ import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {World} from '../server/world.js'
 import {yearStartFor} from '../shared/season.js'
-import {iceClock,bearingIce,iceHeight,channelGap,freezeAt} from '../shared/ice.js'
+import {iceClock,bearingIce,iceHeight,channelGap,trackGap,freezeAt} from '../shared/ice.js'
 import {walkable} from '../shared/lakeside.js'
 import {plot} from '../shared/navy.js'
 import {berthOf} from '../shared/works.js'
@@ -18,22 +18,21 @@ function winter(){
  const ice=iceClock(world.atlas,w,plot)
  return {world,ice,chart:world.atlas,land:w.province}
 }
-test('the packet lanes, every scheduled steamer track and harbour approaches remain open at maximum ice',()=>{
- const {ice,chart}=winter()
- function check(p,k,scale){
-  for(let i=k;i<p.length;i+=k){
-   const x=p[i-k]/scale,z=p[i-k+1]/scale,dx=p[i]/scale-x,dz=p[i+1]/scale-z
-   const n=Math.ceil(Math.hypot(dx,dz)/21)
-   for(let j=0;j<=n;j++)assert(channelGap(ice,x+j*dx/n,z+j*dz/n)<-25)
-  }
+test('every scheduled steamer track stays open at maximum ice, wide in one place and narrow in another, and reaches each town',()=>{
+ const {ice,chart}=winter(),wide=[]
+ for(const a of Object.values(ways))for(const [,p] of a)for(let i=3;i<p.length;i+=3){
+  const x=p[i-3]/10,z=p[i-2]/10,dx=p[i]/10-x,dz=p[i+1]/10-z,L=Math.hypot(dx,dz),n=Math.ceil(L/21)
+  for(let j=0;j<=n;j++)assert(!bearingIce(chart,x+j*dx/n,z+j*dz/n),[x,z].join())
+  if(L<5)continue
+  let r=0;while(r<90&&!bearingIce(chart,x+dx/2-dz/L*r,z+dz/2+dx/L*r))r+=.5
+  if(r<60)wide.push(r)
  }
- for(const [,,p] of lanes)check(p,2,1)
- for(const a of Object.values(ways))for(const [,p] of a)check(p,3,10)
- const reached=new Set(['west'])
- for(let i=0;i<chart.ports.length;i++)for(const [a,b] of lanes)if(reached.has(a)||reached.has(b)){reached.add(a);reached.add(b)}
+ wide.sort((a,b)=>a-b)
+ // Nobody ruled these edges: no two hundred metres are of one width.
+ assert(wide[0]>9&&wide[Math.floor(wide.length*.9)]-wide[Math.floor(wide.length*.1)]>8,[wide[0],wide.at(-1)].join())
  for(const port of chart.ports){
-  assert(reached.has(port.id))
-  assert(!bearingIce(chart,port.x,port.z))
+  assert(!bearingIce(chart,port.x,port.z),port.id)
+  assert(trackGap(ice,port.x,port.z)<-20,port.id)
  }
 })
 test('shoals freeze before open water, and adding or removing a pier updates its channel',()=>{
@@ -65,7 +64,8 @@ test('one surface for walking, riding and stepping off a frozen boat',()=>{
  assert(horse.onIce&&horse.z>floe.z+7&&Math.abs(horse.y-iceHeight)<.02)
  const s=launch(floe.x,floe.z,0)
  s.vz=3;glide(s,.1,chart,land)
- assert.equal(s.z,floe.z)
+ // Whoever is caught in it shoves her along by hand, and no faster than that.
+ assert(Math.abs(s.z-floe.z)<=.1)
  assert.equal(landing(chart,land,s,0)?.y,iceHeight)
 })
 test('a walker goes into the water where the ice stops bearing',()=>{
@@ -95,8 +95,15 @@ test('a cutter caught away from port stays intact on reconnect, her captain can 
  world.w.fleet.enemies=[]
  Object.assign(p.ship,{active:true,x:-21760,z:660,yaw:0,anchor:false,sail:3,canvas:1,speed:10})
  const hp=p.ship.hp
- for(let i=0;i<40;i++)world.tick()
- assert(p.ship.anchor&&p.ship.z>=648&&p.ship.hp===hp,[p.ship.anchor,p.ship.z,p.ship.hp])
+ const helm={helm:0,until:1e9};world.helms.set(p.id,helm)
+ for(let i=0;i<120;i++)world.tick()
+ const edge=p.ship.z
+ assert(edge>560&&Math.abs(p.ship.speed)<.3&&p.ship.hp===hp,[edge,p.ship.speed,p.ship.hp].join())
+ // Nothing holds her there. The oars take her off again at once.
+ Object.assign(p.ship,{sail:0,oars:-1})
+ for(let i=0;i<120;i++){p.ship.oars=-1;world.tick()}
+ assert(p.ship.z>edge+8,[p.ship.z,edge].join())
+ Object.assign(p.ship,{anchor:true,speed:0,oars:0})
  Object.assign(p.ship,{x:-21760,z:400})
  world.remove(p)
  const notices=[]

@@ -3,13 +3,25 @@ import {hints} from './controlHints.js'
 import {Vector3} from 'three'
 import {cap,pad,buttonNames} from './pad.js'
 import {track} from '../shared/roads.js'
-import {machines,iceWarning} from '../shared/transport.js'
+import {machines,iceWarning,ahead} from '../shared/transport.js'
 import {tied} from '../shared/floatplane.js'
 import {trunks} from '../shared/trunks.js'
 import {sites} from '../shared/sites.js'
 import {places} from '../shared/gazetteer.js'
 
 const {abs,hypot,round,min,max}=Math
+// A wheel can meet the edge before the middle of the axle.
+function warning(chart,v){
+ const line=iceWarning(chart,v)
+ if(line||!v.onIce)return line
+ const w=machines[v.kind].width
+ for(const side of [-w,w]){
+  const at=ahead(v,0,side)
+  const edge=iceWarning(chart,{...at,kind:v.kind,yaw:v.yaw,v:v.v,onIce:true})
+  if(edge)return edge
+ }
+ return ''
+}
 const key=(kb,button,action)=>'<span>'+(pad.on?cap(button):'<kbd>'+kb+'</kbd>')+' '+action+'</span>'
 const name=k=>buttonNames[pad.map[k]]
 const heading=yaw=>String((round(yaw*180/Math.PI)%360+360)%360).padStart(3,'0')+'°'
@@ -71,7 +83,7 @@ export function ridePanel(g){
    still?[drive,['E',horse?'Dismount':'Get off',name('interact')],['I',trunks[v.kind].name,name('book')]]:[steer,['S','Brake / reverse','LT']]
   put(help,hints(g,'ride/'+v.kind+'/'+pad.on+'/'+(service?'service':still?'park':'move'),rows).map(([k,t,b])=>key(k,b,t)).join(''))
   help.hidden=!help.content
-  const line=plane?(v.stall?'Stall · Lower the nose and add power':!v.hp?'Land and stop to repair':!v.air&&speed<17?'Lift off at 62 km/h':v.air&&v.vy<-2&&v.y<14?'Level the wings for landing':''):iceWarning(chart,v)
+  const line=plane?(v.stall?'Stall · Lower the nose and add power':!v.hp?'Land and stop to repair':!v.air&&speed<17?'Lift off at 62 km/h':v.air&&v.vy<-2&&v.y<14?'Level the wings for landing':''):warning(chart,v)
   if(advice.textContent!==line)advice.textContent=line
   names(cam,chart,plane&&v.air)
  }

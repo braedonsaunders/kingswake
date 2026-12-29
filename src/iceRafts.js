@@ -1,0 +1,118 @@
+import * as T from 'three'
+import {iceState,plate,plateSize,plateFreeze,hash,iceHeight} from '../shared/ice.js'
+// Where a ship has been through, the edges have ridden up on one another: slabs
+// as long as a man, tipped on end or lying across each other, with snow on their
+// backs and green ice in their broken sides. They lie on the plates that hold,
+// along the plates that do not, so whoever stands before them knows where the
+// ice ends. All of it belongs to its place in the world.
+const {sin,cos,PI,floor,hypot,min,max,sqrt}=Math
+const across=8,span=across*plateSize,kinds=3,most=1500
+const chance=(i,j,k)=>(hash(i+k*131,j-k*977)>>>8)/16777216
+// A broken slab: an uneven outline, thick as the ice of midwinter, with a worn
+// heap of snow on its back.
+function slab(kind){
+ const n=11,p=[],c=[],index=[],snow=new T.Color(.84,.87,.915),ice=new T.Color(.27,.42,.46),deep=new T.Color(.13,.235,.275),tone=new T.Color()
+ const roll=(i,k)=>chance(i+kind*31,k*17+5,3),corners=4+kind
+ // Straight broken sides between a few corners, and those bitten into.
+ const out=Array.from({length:n},(_,i)=>{const a=i/n*2*PI,side=2*PI/corners,turn=a+kind,off=turn-side*Math.round(turn/side),r=.42/max(.62,cos(off))*(.86+.24*roll(i,1));return [r*1.2*sin(a),r*.86*cos(a)]})
+ const add=(x,y,z,o,k=1)=>{p.push(x,y,z);tone.copy(o).multiplyScalar(k);c.push(tone.r,tone.g,tone.b);return p.length/3-1}
+ const ring=(y,k,o,rough,t)=>out.map(([x,z],i)=>add(x*(k+rough*(roll(i,t)-.5)),y+rough*(roll(i,t+1)-.5),z*(k+rough*(roll(i,t+2)-.5)),o,.84+.32*roll(i,t+3)))
+ const fan=(r,y,o,up)=>{const m=add(.05,y,-.03,o);r.forEach((a,i)=>{const b=r[(i+1)%n];index.push(m,...up?[a,b]:[b,a])})}
+ const wall=(a,b)=>a.forEach((_,i)=>{const j=(i+1)%n;index.push(a[i],b[i],b[j],a[i],b[j],a[j])})
+ const crown=ring(.86,.5,snow,.1,2),brow=ring(.6,.88,snow,.09,6),lip=ring(.3,1,ice,.05,10),foot=ring(-.5,.93,deep,.1,14)
+ fan(crown,.95,snow,true);wall(crown,brow);wall(brow,lip);wall(lip,foot);fan(foot,-.5,deep,false)
+ const g=new T.BufferGeometry()
+ g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setAttribute('color',new T.Float32BufferAttribute(c,3));g.setIndex(index)
+ // The snow is a soft heap, and what is broken has edges.
+ g.computeVertexNormals();const soft=g.toNonIndexed(),flat=soft.clone();flat.computeVertexNormals()
+ const a=soft.attributes.normal,b=flat.attributes.normal,y=soft.attributes.position
+ for(let i=0;i<a.count;i+=3)if(Math.min(y.getY(i),y.getY(i+1),y.getY(i+2))<.45)for(let k=i;k<i+3;k++)a.setXYZ(k,b.getX(k),b.getY(k),b.getZ(k))
+ g.dispose();flat.dispose();return soft
+}
+export function iceRafts(scene,chart,quality,grain){
+ const reach=quality==='low'?90:quality==='high'?260:190,cells=new Map(),want=[]
+ const seen={value:new T.Vector4()},meshes=[]
+ let net,level=-1,thaw=-1,cx=1e9,cz=1e9,dirty=false
+ const M=new T.Matrix4(),Q=new T.Quaternion(),R=new T.Quaternion(),P=new T.Vector3(),S=new T.Vector3(),axis=new T.Vector3(),up=new T.Vector3(0,1,0)
+ const material=new T.MeshStandardMaterial({name:'Rafted ice',vertexColors:true,roughness:.72,flatShading:false})
+ // They sink into the snow with distance instead of going out all at once.
+ material.onBeforeCompile=s=>{
+  s.uniforms.raftEye=seen
+  s.vertexShader='uniform vec4 raftEye;varying vec3 raftAt;\n'+s.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
+   raftAt=(instanceMatrix*vec4(transformed,1.)).xyz-instanceMatrix[3].xyz;
+   transformed*=1.-smoothstep(raftEye.w*.62,raftEye.w,distance(instanceMatrix[3].xyz,raftEye.xyz));`)
+  s.uniforms.raftGrain={value:grain}
+  s.fragmentShader='uniform sampler2D raftGrain;varying vec3 raftAt;\n'+s.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
+   float raftBit=texture2D(raftGrain,raftAt.xz*1.1+raftAt.y*.7).g*.6+texture2D(raftGrain,raftAt.zx*.31).b*.4;
+   diffuseColor.rgb*=.8+.4*raftBit;`)
+ }
+ function build(){
+  for(let k=0;k<kinds;k++){
+   const m=new T.InstancedMesh(slab(k),material,most);m.name='Rafted ice';m.count=0;m.frustumCulled=false
+   m.castShadow=quality!=='low';m.receiveShadow=true;m.instanceMatrix.setUsage(T.DynamicDrawUsage);scene.add(m);meshes.push(m)
+  }
+ }
+ const q={},o={}
+ // The slabs of one square of the lake, as matrices, one list for each shape.
+ function square(ice,a,b){
+  const list=[[],[],[]]
+  const holds=(i,j,out)=>{plate(i,j,out);return ice.level>=plateFreeze(chart,ice,out)&&chart.water(out.x,out.z)}
+  for(let j=b*across;j<(b+1)*across;j++)for(let i=a*across;i<(a+1)*across;i++){
+   if(!holds(i,j,q))continue
+   const x=q.x,z=q.z
+   for(let e=0;e<8;e++){
+    const k=e<4?e:e+1,u=k%3-1,v=floor(k/3)-1
+    // Broken water beside it, not the thin edge of a shore lead.
+    if(holds(i+u,j+v,o))continue
+    const free=plateFreeze(chart,ice,o);if(free<ice.level+.09)continue
+    const dx=o.x-x,dz=o.z-z,d=hypot(dx,dz);if(d>plateSize*1.35)continue
+    const many=floor(1+13*chance(i*3+u,j*3+v,1)**2.2)
+    for(let n=0;n<many;n++){
+     const r=k=>chance(i*9+e,j*9+n,k),big=r(2)**4,L=.16+.3*r(13)+1.5*big,thick=min(L*.55,.09+.1*r(3)),along=(r(4)-.5)*4.6,back=.08+r(5)**2*1.7
+     const X=x+dx*.5-dx/d*back-dz/d*along,Z=z+dz*.5-dz/d*back+dx/d*along
+     // It has to lie on something that holds.
+     const tip=(r(6)<.2?.45+.5*r(7):.04+.3*r(7))*(1-.35*big),turn=Math.atan2(dx,dz)+(r(8)-.5)*1.5
+     R.setFromAxisAngle(up,turn);Q.setFromAxisAngle(axis.set(1,0,0),r(9)<.7?-tip:tip);R.multiply(Q)
+     Q.setFromAxisAngle(axis.set(0,1,0),r(10)*6.3);R.multiply(Q)
+     const y=iceHeight+sin(tip)*L*.3+thick*.2
+     M.compose(P.set(X,y,Z),R,S.set(L,thick,L*(.6+.4*r(11))));list[floor(r(12)*kinds)].push(...M.elements)
+    }
+   }
+  }
+  return list.map(l=>Float32Array.from(l))
+ }
+ return (camera,on)=>{
+  const ice=on&&iceState(chart)
+  if(!ice){for(const m of meshes)m.visible=false;return}
+  if(!meshes.length)build()
+  const {x,y,z}=camera.position;seen.value.set(x,y,z,reach)
+  // The season moves slowly. Another fiftieth of it, and the edges are gone over again.
+  const lv=Math.round(ice.level*50),th=Math.round(ice.thaw*30)
+  if(net!==ice.net||lv!==level||th!==thaw){net=ice.net;level=lv;thaw=th;cells.clear();cx=1e9}
+  if(y>reach){cx=1e9;for(const m of meshes)m.visible=false;return}
+  if(hypot(x-cx,z-cz)>12){
+   cx=x;cz=z;want.length=0;dirty=true
+   const n=Math.ceil(reach/span),a=floor(x/span),b=floor(z/span)
+   for(let j=-n;j<=n;j++)for(let i=-n;i<=n;i++){
+    const d=hypot(max(0,Math.abs((a+i+.5)*span-x)-span/2),max(0,Math.abs((b+j+.5)*span-z)-span/2))
+    if(d<reach)want.push({a:a+i,b:b+j,k:a+i+4096*(b+j),d})
+   }
+   want.sort((p,q)=>p.d-q.d)
+   if(cells.size>900)cells.clear()
+  }
+  if(!dirty){for(const m of meshes)m.visible=m.count>0;return}
+  const until=performance.now()+.8;let whole=true
+  for(const w of want){
+   if(cells.has(w.k))continue
+   if(performance.now()>until){whole=false;break}
+   cells.set(w.k,square(ice,w.a,w.b))
+  }
+  for(const m of meshes)m.count=0
+  for(const w of want){
+   const lists=cells.get(w.k);if(!lists)continue
+   lists.forEach((l,k)=>{const m=meshes[k],n=min(l.length/16,most-m.count);if(n<=0)return;m.instanceMatrix.array.set(n*16<l.length?l.subarray(0,n*16):l,m.count*16);m.count+=n})
+  }
+  for(const m of meshes){m.visible=m.count>0;m.instanceMatrix.needsUpdate=true}
+  dirty=!whole
+ }
+}

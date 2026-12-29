@@ -1,6 +1,7 @@
 // Metres east and south of the survey origin. All shader coordinates smaller
 // than a metre are relative to the eye. Phases cross grid and UTM boundaries
 // in double precision on the CPU, including when the wind changes heading.
+import {swellAt} from '../shared/ice.js'
 import * as T from 'three'
 import {square} from '../shared/lakeside.js'
 import {seeded} from '../shared/rules.js'
@@ -322,7 +323,8 @@ export function waveTrain(chart,quality,u){
    const amp=.054*u.energy.value*(1-smoothstep(Math.abs(shore),.14,1.43))*(1-blend)
    y-=amp*sin(7*shore+(t%256)*tau*(102/256))
   }
-  return y
+  const swell=swellAt(chart,x,z)
+  return swell===1?y:y*swell-.13*(1-swell)
  }
  return {update,wave}
 }

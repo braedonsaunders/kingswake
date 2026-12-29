@@ -3,7 +3,7 @@ import {jump as leapUp} from '../shared/leap.js'
 import {rounds} from './firewood.js'
 import {bottleAt} from '../shared/treasure.js'
 import {tender} from './tender.js'
-import {dateLine} from '../shared/season.js'
+import {dateOn} from './seasonView.js'
 import {footPace,posture} from '../shared/posture.js'
 import {townKey,absent,vendorsOf} from '../shared/citizens.js'
 import {stallsOpen} from '../shared/attend.js'
@@ -612,7 +612,7 @@ export async function crossing(g,view,api){
   }
   for(const lean of [g.drift?.pull(q),g.echoes?.pull(q)])
   if(lean){const d=wrap(Math.atan2(lean.x-q.x,q.z-lean.z)-yaw)*180/Math.PI+3*Math.sin(g.clock*.7);html+='<b class="lean" style="left:'+Math.max(5,Math.min(95,50+d*.79))+'%">✦</b>'}
-  write('lake-clock',dateLine(w))
+  write('lake-clock',dateOn(w))
   write('heading',html+crewBearings(g,q)+pointBearings(g,q)+footMark(g,env.camera,chart,targetPoint))
  }
  const drawLoot=lootModels(g,env.scene)

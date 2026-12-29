@@ -1,6 +1,6 @@
 import {easternLimit} from '../shared/mattawa.js'
-import {scenic} from './seasonView.js'
-import {dateLine} from '../shared/season.js'
+import {seeMonth,dateOn} from './seasonView.js'
+import {months,calendar} from '../shared/season.js'
 import {flightMark} from './waypoint.js'
 import './soar.css'
 import {Vector3} from 'three'
@@ -17,6 +17,7 @@ export function makeSoar(g,h){
  const root=document.createElement('div');root.id='soar';root.hidden=true
  root.innerHTML='<canvas></canvas><div class="at"></div><div class="keys"></div>'
  document.body.append(root)
+ const said=document.createElement('div');said.id='month-preview';document.body.append(said)
  const canvas=root.firstChild,at=root.children[1],keys=root.lastChild,ctx=canvas.getContext('2d'),v=new Vector3()
  let on=false,body=null,kept=null,keptSwimmer=null,from='',quick=1,names=true,busy=false,vx=0,vy=0,vz=0,marks=null,asked=0
  const chart=()=>h.ocean().chart,bare=s=>s.replace(/^The /,'')
@@ -92,14 +93,27 @@ export function makeSoar(g,h){
   else if(k==='KeyG')h.send('soar',{op:'god'})
   else if(k==='KeyF')h.fullscreen()
  }
+ // Somebody else's January: said for a while when it begins, and always beside
+ // the time of day. The way out of it is in both menus.
+ const ending=()=>g.p?.preview?h.btn('End the '+months[g.p.preview-1]+' preview','soar-date'):''
+ let shown=0
+ function hear(){
+  seeMonth(g)
+  const month=g.p.preview||0;if(month===shown)return
+  shown=month;said.className='';if(!month)return
+  const real=calendar({time:g.w.time,yearStart:g.w.lakeYear})
+  said.innerHTML=`Preview of ${months[month-1]}. Only you see it, the lake's own date is still ${real.day} ${real.name}. To end it, open the menu ${pad.on?cap('Menu'):'<kbd>Esc</kbd>'}`
+  void said.offsetWidth;said.className=g.mode==='nav'?'on sea':'on'
+ }
  function menu(){
   h.page('soar')
-  h.modal('Over the lake',`${h.btn('Fly on','resume','action')+h.btn('Set down here','soar-land')+h.btn('Go to a place on the chart','book')+h.btn(names?'Hide the names':'Show the names','soar-names')+h.btn('God mode  ·  '+(g.p.god?'On':'Off'),'god')+h.btn('Back to where I was','soar-stop')}`,'Flying')
+  h.modal('Over the lake',`${h.btn('Fly on','resume','action')+h.btn('Set down here','soar-land')+h.btn('Go to a place on the chart','book')+h.btn(names?'Hide the names':'Show the names','soar-names')+h.btn('God mode  ·  '+(g.p.god?'On':'Off'),'god')+ending()+h.btn('Back to where I was','soar-stop')}`,'Flying')
  }
  function trigger(k){
   if(k==='soar')return on?stop():start()
   if(k==='soar-stop')return stop()
   if(k==='soar-land'){h.resume();return land()}
+  if(k==='soar-date'){h.send('season',{op:'preview',month:0});return h.resume()}
   if(k==='soar-names'){names=!names;return h.resume()}
   if(k==='god'){h.send('soar',{op:'god'});return on?h.resume():setTimeout(h.pause,180)}
  }
@@ -116,7 +130,7 @@ export function makeSoar(g,h){
   // The strip of compass at the top.
   ctx.font='500 15px "Barlow Condensed"'
   for(let i=0;i<24;i++){const d=atan2(sin(i*PI/12-body.yaw),cos(i*PI/12-body.yaw));if(abs(d)<1.1){ctx.globalAlpha=1-abs(d)/1.25;ctx.fillStyle=i%3?'#e9e2d0':'#ffd58c';ctx.fillText(i%3?'·':wind[i/3],W/2+d*W*.24,30)}}
-  ctx.globalAlpha=1;ctx.fillStyle='#ffe5b1';ctx.fillText((scenic(g)===g.w?'':'Preview · ')+dateLine(scenic(g)),W/2,51)
+  ctx.globalAlpha=1;ctx.fillStyle='#ffe5b1';ctx.fillText(dateOn(g.w),W/2,51)
   if(names){
    const seen=[],p=camera.position,high=max(1,(p.y-60)/500)
    for(const m of list()){
@@ -154,5 +168,5 @@ export function makeSoar(g,h){
   const s=(pad.down(5)?1:0)-(pad.down(4)?1:0);if(s)quick=clamp(quick*exp(s*dt*1.6),.08,12)
   if(pad.hit(1)||pad.hit(2))land();if(pad.hit('book'))return g.inventory.open();if(pad.hit('map'))h.book();if(pad.hit(3))names=!names;if(pad.hit(9))menu()
  }
- return {start,stop,land,go,step,press,trigger,wheel,draw,hands,leave,get on(){return on},get body(){return body}}
+ return {start,stop,hear,ending,land,go,step,press,trigger,wheel,draw,hands,leave,get on(){return on},get body(){return body}}
 }

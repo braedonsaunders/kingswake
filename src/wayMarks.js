@@ -1,3 +1,4 @@
+import {snowOn} from './seasonView.js'
 import * as T from 'three'
 import {Mason,sides,iron} from './portsMason.js'
 import {hash} from './timbers.js'
@@ -11,8 +12,8 @@ function* bridge(kit,o){
  const {b,ground}=kit,half=o.w/2,at=[0];for(let i=1;i<o.p.length;i++)at.push(at[i-1]+hypot(o.p[i][0]-o.p[i-1][0],o.p[i][2]-o.p[i-1][2]))
  const L=at.at(-1),spot=s=>{let i=1;while(i<at.length-1&&at[i]<s)i++;const p=o.p[i-1],q=o.p[i],t=(s-at[i-1])/(at[i]-at[i-1]||1),k=hypot(q[0]-p[0],q[2]-p[2])||1;return {x:p[0]+(q[0]-p[0])*t-o.x,y:p[1]+(q[1]-p[1])*t,z:p[2]+(q[2]-p[2])*t-o.z,a:atan2((q[0]-p[0])/k,(q[2]-p[2])/k)}}
  const side=(q,u,y=0)=>[q.x+cos(q.a)*u,q.y+y,q.z-sin(q.a)*u]
- // Planks, no two cut to the same length.
- const n=round(L/.24);for(let i=0;i<n;i++){const q=spot((i+.5)*L/n);b.at(q.x,q.y,q.z,q.a).box('oak',grey[floor(hash(i,o.road)*4)],.05*(hash(i,2)-.5),-.075,0,o.w-.1+.1*hash(i,3),.075,L/n-.014,.76);if(i%60===59)yield}
+ // The cart ruts continue over the bridge.
+ const n=round(L/.24);for(let i=0;i<n;i++){const q=spot((i+.5)*L/n);b.at(q.x,q.y,q.z,q.a).box('boardwood',grey[floor(hash(i,o.road)*4)],.05*(hash(i,2)-.5),-.075,0,o.w-.1+.1*hash(i,3),.075,L/n-.014,.76);if(i%60===59)yield}
  // Three long logs under it, trestles to stand on and a rail to lean on.
  const bays=max(1,round(L/4));for(let i=0;i<bays;i++){const p=spot(i*L/bays),q=spot((i+1)*L/bays);for(const u of [-half*.72,0,half*.72])log(b,side(p,u,-.24),side(q,u,-.24),.16,{tint:grey[(i+1)%4],sides:7,end:null});for(const f of sides)for(const [y,r] of [[.93,.06],[.5,.045]])log(b,side(p,f*(half-.05),y),side(q,f*(half-.05),y),r,{tint:peeled[(i+(f>0?1:0))%4],sides:7,end:null})
   if(i%6===5)yield}
@@ -31,6 +32,8 @@ function* finger(kit,[X,Z,arms]){
  }
 }
 export function makeWayMarks(scene,chart,palette){
+ const boardwood=palette.oak.clone();boardwood.onBeforeCompile=palette.oak.onBeforeCompile
+ snowOn(boardwood,false,'bridge');palette={...palette,boardwood}
  const all=[...bridges.map(o=>({x:o.x,y:0,z:o.z,far:900+o.long/2,build:k=>bridge(k,o)})),...posts.map(p=>({x:p[0],z:p[1],y:null,far:260,build:k=>finger(k,p)}))],live=new Map()
  function drop(o,e){e.root.traverse(m=>{if(m.isGoods)return;if(m.release)return void m.release();m.geometry?.dispose()});e.root.removeFromParent();live.delete(o)}
  return {live,update({x,z}){

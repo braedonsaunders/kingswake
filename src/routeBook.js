@@ -8,6 +8,7 @@ import {roomFor,storesOf,manages} from '../shared/stores.js'
 import {keepOf} from '../shared/townLife.js'
 import {reach,layOfLand} from '../shared/holds.js'
 import {load,parcel,packed,berths,townId,isTown,townOf,sendable,fetchable,purseLeft,spare,routeError,loadOf,reckon,bounds,priceOf,asksFor,givesFor,forSale,wantedNow,makes,makeError,madeAt} from '../shared/routes.js'
+import {bySleigh} from '../shared/layUp.js'
 import {runs,whereBarge,farthest,pace,stay} from '../shared/barges.js'
 import {holdHere,cargoNames} from '../shared/goods.js'
 import {icon} from './icons.js'
@@ -56,7 +57,8 @@ export function makeRouteBook({g,send,chart}){
   if(!l?.to)return ['warn','No route yet']
   const w=lake(),to=placeName(w,l.to),q=whereBarge(l,g.w.time,{}),with_=s=>s?' with '+(s.k==='folk'?s.n+(s.n===1?' new neighbour':' new neighbours'):s.n+' '+word(s.k)):''
   if(q.leg==='home')return ['',l.load?`Loading for ${to}: ${l.load.n} of ${load} ${word(l.load.k)}`:l.send==='none'||spareFor(w,d,l)?'Getting ready for '+to:'Waiting for something to load for '+to]
-  return ['',(q.leg==='out'?'On the way to '+to+with_(l.load):q.leg==='there'?'Unloading at '+to:'Coming home from '+to+with_(l.got||l.load))+'. Home in '+mins(q.left)]
+  const how=bySleigh(g.shore,l,g.w.time)?' by sleigh':''
+  return ['',(q.leg==='out'?'On the way to '+to+how+with_(l.load):q.leg==='there'?'Unloading at '+to:'Coming home from '+to+how+with_(l.got||l.load))+'. Home in '+mins(q.left)]
  }
  const spareFor=(w,d,l)=>{const k=loadOf(w,d,l,d.folk.length);return !!k&&spare(d,k,d.folk.length)>=parcel(k)}
  function routes(h,_,t){

@@ -1,5 +1,6 @@
 import {makeSkiff} from './boats.js'
 import {frozenFields} from '../shared/season.js'
+import {iceState} from '../shared/ice.js'
 import {workerKey,absent,reactionAt} from '../shared/citizens.js'
 import {makeLivestock} from './livestock.js'
 // The people of a town of one's own, on the ground and in their boats, and
@@ -278,7 +279,8 @@ export function makeHolds(scene,chart,g,throng,quality='balanced'){
  // The boat: a yawl under her own sail, with whoever is in her.
  function boats(l,h,d,time,t,dt){
   const b=d.boat
-  if(!b||b.p.length<4){if(l.boat){for(const w of l.boat.crew)w.who.leave();dispose(l.boat.root);l.boat.root.removeFromParent();l.boat=null}return}
+  // In a preview of winter nobody comes sailing over the ice.
+  if(!b||b.p.length<4||g.p?.preview&&iceState(chart)?.level>.15){if(l.boat){for(const w of l.boat.crew)w.who.leave();dispose(l.boat.root);l.boat.root.removeFromParent();l.boat=null}return}
   if(!l.boat){
    const dark=b.k==='thief',raid=b.k==='raid',[dye,trim]=raid?[0x4a5159,0x7c2f26]:dark?[0x23262b,0x4b4f55]:dyes[(h.id+floor(b.at))%4],rig=new Mason();yawl({dye,trim},rig)
    if(raid){for(const [x,z,s] of [[.3,1.7,.8],[-.3,1.9,.75],[.25,-1.7,.7]])rig.put('sack',x,.15,z,x*9,s)}else if(dark)rig.put('sack',.2,.15,1.5,.4,.8);else if(b.k==='trade')for(const [n,x,z,s] of [['barrel',.3,-1.7,.7],['crate',-.3,-1.5,.6],['sack',.35,1.5,.7],['barrel',-.3,1.7,.66]])rig.put(n,x,.15,z,x*9,s)
