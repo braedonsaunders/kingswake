@@ -501,7 +501,9 @@ function combatHUD(game) {
       for(let i=0;i<3&&boxes.some(q=>Math.abs(q.x-x)<111&&Math.abs(q.y-y)<44);i++)y-=46
       if(y<61||y>cy*1.76)continue
       boxes.push({x,y})
-      text(e.name,x,y-7,ivory,15)
+      const alarm=w.encounters?.[e.group]
+      const runner=alarm?.runner===e.id&&!alarm.rang
+      text(runner?'BELL RUNNER':e.name,x,y-7,runner?hazard:ivory,15)
       const width=clamp(cy*.26,58,102)*min(1,11/d)
       const tail=damp(lag.get(e.id)??e.hp,e.hp,4.4,dt)
       lag.set(e.id,tail)
@@ -811,7 +813,7 @@ export function makeCombat(scene,game) {
     }
     shooting.update(dt)
     for(const site of game.camps){
-      if(!visible.has(site.id)&&distance(site,p)<112){
+      if(!visible.has(site.id)&&distance(site,p)<(site.radius?214:112)){
         visible.add(site.id)
         camps.push(makeCamp(scene,game,site))
       }

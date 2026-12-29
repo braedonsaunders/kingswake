@@ -1,7 +1,7 @@
 import {impacts} from './impacts.js'
 import * as T from 'three'
 import {tread} from './tread.js'
-import {marches} from '../shared/marches.js'
+import {camps as marches} from '../shared/marches.js'
 import {looksLike} from '../shared/raids.js'
 import {distance} from '../shared/rules.js'
 import {makeCombat,dodgeStep} from './combat.js'

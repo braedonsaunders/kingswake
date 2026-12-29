@@ -1,3 +1,4 @@
+import {furnish} from './outlawCamp.js'
 import * as T from 'three'
 import {Mason,sides,gilt,oak,tau} from './portsMason.js'
 import {band,lathe,moulding,norm,slab} from './timbers.js'
@@ -84,6 +85,7 @@ function* pitch(scene,game,c){
  root.name=c.name;root.position.set(c.x,base,c.z);root.rotation.y=c.facing
  const ground=(x,z)=>{const q=campPoint(c,x,z);return t.height(q.x,q.z)-base}
  const b=new Mason(),kind=c.rank
+ if(c.radius)yield* furnish(b,c,ground)
  const cloth=[0xd4a27c,0xb9b08c,0xc79a8b,0xa4acb8,0xc98d72,0xd8c39c][kind]
  // --- the tent: two sloping sheets, sagging between ridge, poles and pegs
  const far=-2.64,near=-.48,ridge=2.18+max(0,ground(0,far)),foot=[-1,1].map(s=>Array.from({length:9},(_,k)=>ground(1.44*s,far+(near-far)*k/8)))
@@ -212,15 +214,16 @@ function* pitch(scene,game,c){
  coffer.position.set(hx,hy+.01,hz);coffer.scale.setScalar(s);root.add(coffer)
  yield
  root.add(b.finish(palette))
- const flames=burning(blaze(fx,fy+.1,fz,.92,.95,{n:7,smoke:.42,halo:3.4}))
+ const flames=burning(blaze(fx,fy+.1,fz,.92,.95,{n:7,smoke:c.radius?1.38:.42,halo:c.radius?5.2:3.4}))
  root.add(flames);scene.add(root)
  let opened,seen=false
  return (dt,camera)=>{
   const {w,p,clock}=game,state=w.encounters?.[c.id]||{},gap=distance(p,c)
-  root.visible=!state.retired&&(gap<90||game.mode==='survey'&&gap<96)&&!w.builds.some(o=>o.done&&inside(o,c,2.5))&&t.height(c.x,c.z)>.15
+  root.visible=!state.retired&&(gap<(c.radius?192:90)||game.mode==='survey'&&gap<96)&&!w.builds.some(o=>o.done&&inside(o,c,2.5))&&t.height(c.x,c.z)>.15
   if(!root.visible)return
   root.position.y=t.height(c.x,c.z)
   cover.rotation.x=damp(cover.rotation.x,state.looted?-1.85:0,6,dt)
+  if(!state.looted)opened=null
   if(state.looted)opened??=seen?clock:-99
   seen=true;loot.visible=opened!=null&&clock-opened<5
   banner.position.y=damp(banner.position.y,py+(state.cleared?1.24:3.13),3,dt)

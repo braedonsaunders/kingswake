@@ -51,7 +51,8 @@ import {viewport} from './viewport.js'
 import {gunPlay} from './gunPlay.js'
 import {makeWounds} from './wounds.js'
 import {makeFoundered} from './foundered.js'
-import {marches,byRoad} from '../shared/marches.js'
+import {sizes,leader,takings} from '../shared/outlaws.js'
+import {camps as marches,byRoad} from '../shared/marches.js'
 import {createAngling} from './angling.js'
 import {frameMeter} from './performance.js'
 import {graphics,suits} from './gpu.js'
@@ -532,15 +533,16 @@ function registerKey(){
 function warrants(){
  const v=g.w.province,hero=g.walker
  const state=c=>v.encounters?.[c.id]||{}
- return marches.slice().sort((a,b)=>Number(!!state(a).looted)-Number(!!state(b).looted)||distance(a,hero)-distance(b,hero)).map(c=>{
+ return marches.filter(c=>!state(c).retired).sort((a,b)=>Number(!!state(a).looted)-Number(!!state(b).looted)||distance(a,hero)-distance(b,hero)).map(c=>{
   const completed=state(c).looted
+  const round=state(c).round||0,haul=c.radius&&takings(c,round)
   const d=distance(hero,c)
   const label=(d<1000?Math.ceil(d)+' m':(d/1000).toFixed(1)+' km')+(d>3000?' as the crow flies':'')+' · '+c.port.name
   return `<div class="card road-entry">
-   <div class="label">${completed?'Road secured':state(c).cleared?'Chest unclaimed':c.members.length+' fighters'} · ${label}</div>
+   <div class="label">${c.radius?sizes[c.size]+' · '+leader(c,round)+' · ':''}${completed?c.radius?'Taken':'Road secured':state(c).cleared?'Chest unclaimed':c.members.length+' fighters'} · ${label}</div>
    <strong>${c.name}</strong>
    <span class="desc">${completed?'Recovered · '+c.prize:c.story}</span>
-   ${completed?'':`<div class="row">${stock(c.reward)}<span class="hint">+${6+c.rank*3} crowns</span></div>
+   ${completed?'':`<div class="row">${stock(haul?.goods||c.reward)}<span class="hint">+${haul?.marks??6+c.rank*3} crowns</span></div>
     ${btn(g.hunt===c.id?'Clear bearing':state(c).cleared?'Find chest':'Track camp','road/'+c.id,'small')}`}
   </div>`
  }).join('')
@@ -1401,7 +1403,7 @@ async function start(){
   if(m.type==='dealer')g.dealers.event(m)
   if(m.type==='way')g.places.event(m)
   if(['site','odd','fell','cooled'].includes(m.type))g.odd.event(m)
-  if(['rumour','glimpse','spoils'].includes(m.type))g.places.event(m)
+  if(['rumour','glimpse','spoils','outlaw'].includes(m.type))g.places.event(m)
   if(m.type==='card'||m.type==='cards'||m.type==='cardsAsk')g.cards.event(m)
   if(m.type==='fan')g.fans?.event(m)
   if(m.type==='first')g.first.event(m)

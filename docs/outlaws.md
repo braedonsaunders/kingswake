@@ -1,0 +1,12 @@
+# Land bounties
+
+The camps are invented. The companies are poachers, deserters, smugglers, thieves and Grubb & Company. Their locations use the game survey. No story or character identifies a real community.
+
+## Lines still to record
+
+The following barks use subtitles only. A bell uses the existing bell recording.
+
+- Sentry on contact — “There! By the trees!”
+- Lookout calling for help — “Get to the bell!”
+- Defender after the runner falls — “The rope! Who’s left to pull it?”
+- Bell runner — “To arms! Bring the reserve!”

@@ -1,3 +1,5 @@
+import {hideouts} from '../shared/marches.js'
+import {sizes} from '../shared/outlaws.js'
 import {privateIce} from './iceHulls.js'
 import {easternLimit} from '../shared/mattawa.js'
 import {margin,surveyEnds} from './chartMargin.js'
@@ -207,6 +209,22 @@ export function mapTools(chart){
   const all=game.reveal&&{includes:()=>true},known=all||p?.places||[],seen=all||p?.sights||[]
   buoyed(c,view,width,height,sx,sz,text)
   const room=(x,y,w,h=9)=>!rects.some(r=>Math.abs(r.y-y)<h+9+(r.h||0)&&Math.abs(r.x-x)<r.w+w+5)
+  for(const t of hideouts){
+   const s=game.w.province?.encounters?.[t.id]
+   if(s?.retired||!all&&!s?.discovered&&game.hunt!==t.id)continue
+   const x=sx(t.x),y=sz(t.z)
+   if(x<10||x>width-10||y<24||y>height-10)continue
+   const ink=s?.cleared?'#91cabb':'#ff7853',label=t.name+' · '+sizes[t.size]+(s?.cleared?' · Taken':'')
+   c.save();c.translate(x,y);c.scale(grow,grow)
+   c.strokeStyle='#211108';c.lineWidth=2;c.fillStyle=ink;c.beginPath()
+   c.moveTo(-6,9);c.lineTo(-6,-11);c.lineTo(10,-8);c.lineTo(-3,0);c.lineTo(-3,9);c.closePath();c.fill();c.stroke();c.restore()
+   rects.push({x,y,w:9*grow,mark:true})
+   if(view.zoom>3||game.hunt===t.id){
+    const font='600 17px "Barlow Condensed"';c.font=font
+    const w=c.measureText(label).width/2
+    if(room(x,y+22,w)){text(label,x,y+22,ink,font);rects.push({x,y:y+22,w,mark:true})}
+   }
+  }
   const dense=view.scale*1000
   for(const s of wonders){
    if(s.small){

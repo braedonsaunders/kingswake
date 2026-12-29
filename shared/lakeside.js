@@ -9,7 +9,7 @@ import {jettyBox,airOf,gapOf,hasDoor,isPier,climb} from './works.js'
 import {pieces,pieceError} from './carpentry.js'
 import {nearbyGrove,bulk} from './grove.js'
 import {district} from './streets.js'
-import {marches} from './marches.js'
+import {camps} from './marches.js'
 import {campObstacle} from './combat.js'
 import {siteAt,siteFloor,siteOver,siteBlocked,siteCleared} from './sites.js'
 import {holdError} from './holds.js'
@@ -136,7 +136,7 @@ export function realmLand(chart,history=[]){
   for(const id of open)flooded.set(id,wet)
   return wet
  }
- return {...chart,camps:marches,source:chart,apply,density,solid,floor,height:(x,z)=>floor(x,Infinity,z),water,ray,map,get version(){return version}}
+ return {...chart,camps,source:chart,apply,density,solid,floor,height:(x,z)=>floor(x,Infinity,z),water,ray,map,get version(){return version}}
 }
 export function townAt(chart,x,z){
  const port=chart.nearest(x,z)
@@ -182,7 +182,7 @@ export function outpostError(w,chart,b){
   if(y<.15&&b.kind!=='deck'&&!isPier(b.kind))return supportsStilts(b.kind)?'Choose dry ground or press T for trestles':'Too wet here  ·  Choose higher ground'
   if(b.kind!=='deck'&&!isPier(b.kind)&&site.y-y>2.4)return 'Too steep. Try trestles.'
  }
- if(chart.camps?.some(c=>inside(b,c,3.7)&&!w.encounters?.[c.id]?.looted))return 'Clear the bandit camp and recover its chest first'
+ if(chart.camps?.some(c=>inside(b,c,c.radius||3.7)&&!w.encounters?.[c.id]?.looted))return 'Clear the bandit camp and recover its chest first'
  for(const q of w.builds){
   const [u,v]=size(q),dx=Math.abs(q.x-b.x)-(sx+u)/2,dz=Math.abs(q.z-b.z)-(sz+v)/2,gap=gapOf(b,q)
   if(dx<-.01&&dz<-.01)return 'Site occupied'

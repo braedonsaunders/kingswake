@@ -4,6 +4,7 @@ import {bolt} from './hunt.js'
 import {initHunt,leaveHunt} from './hunt.js'
 import {pay,reward} from './goods.js'
 import {initJustice,leaveJustice,prepareJustice,finishJustice,brandish,justiceEvent} from './justice.js'
+import {newItem} from '../shared/kit.js'
 import {holdTool} from '../shared/kit.js'
 import {nearbyGrove} from '../shared/grove.js'
 import {distance} from '../shared/rules.js'
@@ -63,10 +64,14 @@ export function initMarches(world){
    }
   },
   // One thing to be told, for everybody who was there.
-  spoils(c,who){
-   const p=world.active.get(who.id),marks=6+c.rank*3
-   reward(world,p,{...c.reward,gold:(c.reward.gold||0)+marks})
-   for(const q of world.active.values())if(q===p||q.travel&&distance(q.travel,c)<60)world.emit({type:'spoils',only:q.id,camp:c.id,marks:q===p?marks:0})
+  spoils(c,who,haul){
+   const p=world.active.get(who.id),marks=haul?.marks??6+c.rank*3,goods=haul?.goods||c.reward
+   reward(world,p,{...goods,gold:(goods.gold||0)+marks})
+   if(haul?.weapon){
+    const k=haul.weapon
+    p.gear[k]=Math.max(2,+p.gear[k]||0);(p.condition??={})[k]=100;newItem(p,k)
+   }
+   for(const q of world.active.values())if(q===p||q.travel&&distance(q.travel,c)<60)world.emit({type:'spoils',only:q.id,camp:c.id,haul:q===p?haul:undefined,marks:q===p?marks:0})
   },
   fallen:q=>goDown(world,world.active.get(q.id)),
   rescue:q=>carry(world,world.active.get(q.id))
@@ -108,7 +113,7 @@ export function leaveRoad(world,p){
  const area=world.marches
  if(!area?.active.has(p.id))return
  leaveJustice(world,p)
- area.active.delete(p.id)
+ area.active.delete(p.id);area.steps?.delete(p.id)
  leaveHunt(area,p.id)
  resetCombat(area,p)
 }
@@ -124,7 +129,11 @@ export function tickMarches(world){
  tickLoot(world)
  const area=world.marches,{w}=area
  for(const p of world.active.values()){
-  if(p.travel&&!p.flight)area.active.set(p.id,avatar(p))
+  if(p.travel&&!p.flight){
+   const q=avatar(p),last=(area.steps??=new Map()).get(p.id)
+   if(last&&distance(q,last)>.05)q.moving=w.time
+   area.steps.set(p.id,{x:q.x,z:q.z});area.active.set(p.id,q)
+  }
   else leaveRoad(world,p)
  }
  tickField(area)

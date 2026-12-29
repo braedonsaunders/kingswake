@@ -15,7 +15,8 @@ import {quarry,bodyHeight} from '../shared/hunt.js'
 import {guns,isGun,bayonet,rounds,spare,loadTime,pellets} from '../shared/arms.js'
 import {blows,choice,windUp,replyTime} from '../shared/combat.js'
 import {arc,bowVelocity,bowRange,campObstacle,chainWindow,costs,fighters,focusTime,gravity,mastery,shelter} from '../shared/combat.js'
-import {marches,byRoad} from '../shared/marches.js'
+import {outlawTick} from './outlaws.js'
+import {camps,marches,byRoad} from '../shared/marches.js'
 import {distance,inside,structureCollision} from '../shared/rules.js'
 import {unwalled} from '../shared/steamDeck.js'
 import {hullPlan} from '../shared/hullDeck.js'
@@ -37,7 +38,7 @@ const standing=game=>crew(game).filter(p=>!p.down&&!game.away?.(p))
 // flight, or an outstanding attack must never be inherited on reconnect.
 export function initCombat(game){
   game.w.encounters??={}
-  for(const c of marches)game.w.encounters[c.id]??={}
+  for(const c of camps)game.w.encounters[c.id]??={}
   // A reconnect must never take damage from a windup it couldn't see.
   for(const e of game.w.enemies){
     if(e.wild){
@@ -128,11 +129,12 @@ function impact(game,e,p,n,kind,at,force=0,gun){
     emit(game,kind,{id:p.id,enemy:e.id,beast:true,at,n,gun,wound,fatal:e.hp<=0})
     return
   }
-  if(e.wild&&!e.deck&&p?.id)rouse(game,e,p)
+  if(e.wild&&!e.deck&&p?.id&&!e.post)rouse(game,e,p)
   const {time}=game.w
   e.hitSide=sin(bearing(e,p)-e.angle)+(p.cutSide===-1?-.42:.42)
   if(e.wild){
     if(!e.wind)e.target=p.id
+    if(e.post)e.sore=time+12
     e.alert=time+5
   }
   if(force&&e.wild){
@@ -652,7 +654,7 @@ export function fight(game,e,c,players){
     const {x,z}=e.wound;e.angle=atan2(-x,-z)
     move(game,e,x*.24,z*.24);return
   }
-  const allowed=p=>p&&p.hp>0&&!shelter(w,p)&&distance(p,c)<(e.sore>now?52:14)
+  const allowed=p=>p&&p.hp>0&&!shelter(w,p)&&distance(p,c)<(e.post?94:e.sore>now?52:14)
   let p=players.find(q=>q.id===e.target)
   if(!allowed(p)||now>e.alert){e.target=0;e.wind=0;p=null}
   if(e.limp>now&&p&&distance(e,p)<1.69&&!e.wind){
@@ -673,13 +675,13 @@ export function fight(game,e,c,players){
   let best=p?distance(e,p)-2:Infinity
   for(const other of players){
     const d=distance(e,other)
-    if(other===p||d>=best||!allowed(other)||d>9.3)continue
+    if(e.post||other===p||d>=best||!allowed(other)||d>9.3)continue
     if(d>5&&dot(e,other,e.angle)<-.23)continue
     if(!visible(game,e,other))continue
     best=d;p=other
   }
   if(!p){
-    if(c.still)return
+    if(e.post||c.still)return
     if(distance(c,e)>7||players.some(o=>distance(c,o)<33))patrol(game,e,c)
     return
   }
@@ -731,6 +733,7 @@ export function duel(game,e,p,{gap,same,chase,shift}){
   const across=(occupied?1.3:.6)*(e.index%2?1:-1),back=gap<(occupied?2.4:1.3)?1.1:0
   shift((cos(e.angle)*across+sin(e.angle)*back)*.1,(-sin(e.angle)*across+cos(e.angle)*back)*.1)
 }
+export const outlawOps={ground,approach,fight,sight:(game,a,b,h)=>!obscured(game,a,b)&&!obstacle(game,point(a,1.55),{x:b.x,y:b.y+h,z:b.z})}
 export function tickCombat(game){
   const {w,combat}=game,players=standing(game)
   if(!players.length){
@@ -762,6 +765,7 @@ export function tickCombat(game){
     tickHunt(game,players,{stance,visible,defend})
   }
   encountersTick(game,players)
+  outlawTick(game,players,outlawOps)
   for(const e of w.enemies){
     if(e.hp<=0||e.contact)continue
     if(e.deck){game.onDeck(e);continue}
@@ -769,7 +773,7 @@ export function tickCombat(game){
       move(game,e,e.pushX*.58,e.pushZ*.58,false)
       e.pushX*=.42;e.pushZ*=.42
     }
-    if(!e.wild)continue
+    if(!e.wild||e.post)continue
     const c=byRoad.get(e.group)
     if(c&&fighters[e.kind]&&players.some(p=>distance(p,c)<70))fight(game,e,c,players)
   }

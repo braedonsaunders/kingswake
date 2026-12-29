@@ -41,3 +41,9 @@ export const byRoad=new Map(marches.map(c=>[c.id,c]))
 export function roadThreat(w,p,radius=15){
  return threats(w?.province).some(e=>!e.warn&&Math.hypot(e.x-p.x,e.z-p.z)<radius)||w?.province?.enemies?.some(e=>e.hp>0&&!e.calm&&Math.hypot(e.x-p.x,e.z-p.z)<radius)
 }
+
+import {campSite,outlawPlaces} from './outlaws.js'
+import {dens} from './clearings.js'
+export const hideouts=outlawPlaces.map(row=>campSite(row,dens[row[0]],ports))
+export const camps=[...marches,...hideouts]
+for(const c of hideouts)byRoad.set(c.id,c)

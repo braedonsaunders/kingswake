@@ -1,0 +1,155 @@
+import {campPoint,fighters,shelter} from '../shared/combat.js'
+import {duty,leader,sizes,takings} from '../shared/outlaws.js'
+import {hideouts} from '../shared/marches.js'
+import {distance,inside} from '../shared/rules.js'
+import {weatherAt,DAY} from '../shared/skies.js'
+import {isNight} from '../shared/talk.js'
+import {posture,eyes} from '../shared/posture.js'
+import {inFight,unseen} from './relief.js'
+import {reserveAt} from '../shared/reserves.js'
+
+const {sin,cos}=Math
+export function notice(e,p,now,rain,clear){
+ const d=distance(e,p),low=posture(p)
+ if(p.gunAt>now-1.6&&d<84-24*rain)return true
+ if(d<2||p.cutAt>now-.6&&d<11||p.moving>now-.4&&d<[9,3,1][low]*(1-.4*rain))return true
+ const dot=(e.x-p.x)*sin(e.angle)+(e.z-p.z)*cos(e.angle)
+ const dark=isNight(now)&&p.tool!=='lantern'
+ const reach=(e.task==='lookout'?45:31)*[1,.65,.36][low]*(dark?.56:1)*(1-.36*rain)
+ return d<reach&&dot>.34*d&&clear(e,p)
+}
+const call=(game,c,key,at)=>game.emit({type:'outlaw',camp:c.id,key,at:{x:at.x,y:at.y??game.t.height(at.x,at.z),z:at.z}})
+function add(game,c,state,i,point){
+ const {w}=game,kind=c.members[i],a=fighters[kind],post=duty(c,i,state.round)
+ const boss=i===0
+ const e={...point,kind,post,id:++w.serial,wild:true,group:c.id,index:i,task:post.task,leader:boss,
+  name:boss?leader(c,state.round):a.name,hp:a.hp+c.rank*4,gun:a.gun,angle:c.facing+Math.PI,
+  walk:0,wind:0,next:w.time+.7,beat:(i+state.round)%3}
+ w.enemies.push(e)
+ return e
+}
+// An alarm can fail for good. The runner has to get to the rope, stand
+// up and pull. A survivor cannot ring on behalf of a dead runner.
+function alarm(game,c,state,crew,p,ops){
+ const now=game.w.time,bell=campPoint(c,...c.bell)
+ if(!state.runner&&c.reserve){
+  const e=crew.filter(e=>!e.leader&&!e.wind&&e.task!=='coward').sort((a,b)=>distance(b,bell)-distance(a,bell))[0]
+  if(!e)return
+  state.runner=e.id;call(game,c,'run',e)
+ }
+ if(!state.runner)return
+ if(!state.rang){
+  const e=crew.find(e=>e.id===state.runner)
+  if(!e){if(!state.silent)call(game,c,'quiet',c);state.silent=true;return}
+  if(e.stun>now){state.pull=0;return}
+  if(distance(e,bell)>1.1){state.pull=0;ops.approach(game,e,bell,3.1);return}
+  state.pull||=now+1.15
+  if(now<state.pull)return
+  state.rang=now;state.due=now+3.5
+  call(game,c,'bell',e)
+  game.emit({type:'combat',kind:'alarm',at:{...bell,y:e.y+2},bell:true})
+ }
+ if(!state.due||now<state.due)return
+ // Try different paths out of the woods. The last observer may have
+ // turned since the bell. If all paths are watched, wait.
+ state.due=now+1
+ for(let k=0;k<24;k++){
+  const a=c.facing+state.round+2.4*k,r=55+k%4*5
+  const q=ops.ground(game,c.x+r*sin(a),c.z+r*cos(a))
+  if(!q||!unseen(game,q)||reserveAt(q.x,q.z)||game.w.enemies.some(o=>distance(q,o)<2))continue
+  const e=add(game,c,state,c.members.length-c.reserve+state.sent++,q)
+  e.alert=e.sore=now+42;e.target=p.id;e.relief=now+45
+  if(state.sent>=c.reserve)state.due=0
+  break
+ }
+}
+function watch(game,c,state,crew,players,ops){
+ const now=game.w.time,rain=weatherAt(now,c.x,c.z).rain
+ const alert=(e,p)=>{
+  e.target=p.id;e.alert=now+9;e.sore=now+10
+ }
+ for(const e of crew){
+  e.walk=0
+  const p=players.find(p=>e.target===p.id&&e.alert>now)||players.find(p=>notice(e,p,now,rain,(a,b)=>ops.sight(game,a,b,eyes(b))))
+  if(!p){e.target=e.wind=0;continue}
+  if(!e.target)alert(e,p)
+  if(!state.hunt||state.hunt<=now)call(game,c,'seen',e)
+  state.hunt=now+6;state.foe=p.id
+  // A shout only carries to the next post.
+  for(const o of crew)if(!o.target&&distance(o,e)<8)alert(o,p)
+ }
+ const target=players.find(p=>p.id===state.foe)
+ if(state.due||target&&state.hunt>now)alarm(game,c,state,crew,target||players[0],ops)
+ for(const e of crew){
+  if(e.stun>now||e.id===state.runner&&!state.rang&&target&&state.hunt>now)continue
+  const p=players.find(p=>p.id===e.target)
+  if(e.relief&&distance(e,c)>c.radius+10&&e.relief>now){
+   ops.approach(game,e,c,4.3);continue
+  }
+  if(!p){
+   const {x,z,toX,toZ}=e.post,q=e.leg?campPoint(c,toX,toZ):campPoint(c,x,z)
+   if(distance(e,q)>.45)ops.approach(game,e,q,1.32)
+   else{
+    e.wait??=now+2.4;e.angle=c.facing+Math.PI+.56*sin(now+e.index)
+    if(e.wait<now){e.leg=!e.leg;e.wait=null}
+   }
+   continue
+  }
+  if(e.gun&&e.swung>now-2.4&&e.move==='shot'&&!e.wind&&distance(p,e)>5){
+   const posts=c.posts.filter(o=>o[4]==='cover')
+   const q=posts.length?campPoint(c,...posts[(e.beat+e.index)%posts.length]):campPoint(c,e.x<c.x?4:-4,-3)
+   ops.approach(game,e,q,3.3);continue
+  }
+  ops.fight(game,e,c,players)
+ }
+}
+export function occupy(game,c,players,ops){
+ const {w}=game,now=w.time,s=w.encounters[c.id]??={}
+ if(s.retired)return
+ const near=players.filter(p=>distance(p,c)<150&&!p.deck)
+ if(s.cleared&&s.back<=now&&!near.length&&![...game.world.active.values()].some(p=>distance(p.travel||p.ship,c)<195)){
+  w.encounters[c.id]={discovered:true,round:s.round+1}
+  return
+ }
+ if(!near.length){
+  if(s.hunt){s.hunt=0;s.pull=0;for(const e of w.enemies)if(e.group===c.id)e.target=e.wind=e.walk=0}
+  return
+ }
+ const q=near.reduce((a,b)=>distance(a,c)<distance(b,c)?a:b),range=distance(q,c)
+ if(w.builds.some(b=>b.done&&inside(b,c,c.radius))){
+  s.retired=true;w.enemies=w.enemies.filter(e=>e.group!==c.id);return
+ }
+ if(!s.discovered&&range<54){s.discovered=true;game.msg(c.name+'  ·  '+sizes[c.size],'toll',q.id)}
+ s.round??=0
+ if(!s.spawned){
+  if(s.retry>now)return
+  const joining=inFight(game,c),spots=[]
+  for(let i=0;i<c.members.length-c.reserve;i++){
+   const post=duty(c,i,s.round),at=campPoint(c,post.x,post.z)
+   const here=ops.ground(game,at.x,at.z)
+   if(!here||joining&&!unseen(game,here)||near.some(p=>distance(p,here)<4)){s.retry=now+2;return}
+   spots.push(here)
+  }
+  spots.forEach((t,i)=>add(game,c,s,i,t))
+  s.spawned=true;s.sent=0
+ }
+ const crew=w.enemies.filter(e=>e.group===c.id&&e.hp>0)
+ if(!s.cleared&&!crew.length&&!s.due){
+  s.cleared=true;s.still=now+1.3;s.back=now+(3+c.size)*DAY
+  game.msg(c.name+' taken  ·  Search the chest by the fire','success',q.id)
+ }
+ if(s.cleared){
+  const at=campPoint(c,...(c.chest||[-.94,.28]))
+  const taker=near.find(o=>distance(o,at)<2.3&&Math.abs(o.y-game.t.height(at.x,at.z))<2)
+  if(!s.looted&&now>s.still&&taker){
+   game.spoils(c,taker,takings(c,s.round));s.looted=true
+  }
+  return
+ }
+ const awake=near.filter(o=>distance(o,c)<100&&!shelter(w,o))
+ if(awake.length)watch(game,c,s,crew,awake,ops)
+ else for(const e of crew)e.target=e.wind=e.walk=0
+}
+export function outlawTick(game,players,ops){
+ for(const c of hideouts)occupy(game,c,players,ops)
+}

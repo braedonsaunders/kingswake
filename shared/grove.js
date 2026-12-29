@@ -72,7 +72,7 @@ export function reserved(chart,x,z,pad=0,low=false){
   for(const p of chart.ports)mark(p.landX,p.landZ,p.kind==='capital'?500:250,p)
   // Camps are independent of district boundaries. Index a halo for
   // distant stands, whose painted silhouettes cover several cells.
-  for(const [cx,cz] of Object.values(chart.clearings||clearings))mark(cx,cz,64)
+  for(const [cx,cz,,r] of Object.values(chart.clearings||clearings))mark(cx,cz,64,null,r)
   // Room to swing a spade. The grass has long since grown back.
   for(const h of Object.values(hoards))mark(h.x,h.z,64,null,2.7)
  }

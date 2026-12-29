@@ -1,3 +1,5 @@
+import {blockedBy} from './outlaws.js'
+
 // Angles on opponents are Three.js rotations (zero faces north). Players'
 // existing yaw convention is clockwise. Distances are metres, times seconds.
 export const fighters = {
@@ -50,10 +52,13 @@ export function shelter(w,p) {
 // or the fire, but not through the pitched canvas or its closed back.
 export function campObstacle(w,p,terrain,projectile=false){
   for(const c of terrain.camps){
-    if(Math.abs(p.x-c.x)>4||Math.abs(p.z-c.z)>4||w.encounters?.[c.id]?.retired)continue
+    const r=c.radius?c.radius*1.45:4
+    if(Math.abs(p.x-c.x)>r||Math.abs(p.z-c.z)>r||w.encounters?.[c.id]?.retired)continue
     const dx=p.x-c.x,dz=p.z-c.z
     const u=dx*Math.cos(c.facing)-dz*Math.sin(c.facing)
     const v=dx*Math.sin(c.facing)+dz*Math.cos(c.facing)
+    if(c.radius&&blockedBy(c,u,v,p.y-terrain.height(p.x,p.z),projectile,w.encounters?.[c.id]))return true
+    if(Math.abs(u)>4||Math.abs(v)>4)continue
     const base=terrain.height(c.x,c.z)
     if(base<=.15||p.y<base-1.8||p.y>base+3)continue
     if(projectile){

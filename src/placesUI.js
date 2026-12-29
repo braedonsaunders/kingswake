@@ -2,7 +2,8 @@ import './places.css'
 import {words} from './pad.js'
 import {placeAt,placeById,places,ranks,nextRank,rankFor} from '../shared/places.js'
 import {byRoad} from '../shared/marches.js'
-import {goods} from '../shared/rules.js'
+import {cargoNames} from '../shared/goods.js'
+import {goods,names} from '../shared/rules.js'
 import {creatures} from '../shared/wildlife.js'
 import {kinds} from '../shared/gazetteer.js'
 import {echoById,hearsay} from '../shared/echoes.js'
@@ -79,9 +80,23 @@ export function makeAnnouncer(g){
    say(c.name,c.note,{kind:'First sighting',aside:true,note:m.n+' of '+Object.keys(creatures).length+' creatures · +3 crowns'})
    g.sound?.play('page',.8)
   }
+  if(m.type==='outlaw'){
+   const q=g.walker
+   if(!q||Math.hypot(q.x-m.at.x,q.z-m.at.z)>65)return
+   const line={seen:'There! By the trees!',run:'Get to the bell!',quiet:'The rope! Who’s left to pull it?',bell:'To arms! Bring the reserve!'}[m.key]
+   if(line)g.sound?.words?.(line,{by:byRoad.get(m.camp)?.name})
+   return
+  }
   if(m.type==='spoils'){
    const c=byRoad.get(m.camp)
    if(!c)return
+   if(m.haul){
+    const {goods:bag,weapon,marks}=m.haul
+    const list=Object.entries(bag).map(([k,n])=>n+' '+cargoNames[k])
+    if(weapon)list.push(names[weapon])
+    say(c.prize,c.name+' taken. '+list.join(' · '),{big:true,kind:'Bounty collected',note:'+'+marks+' crowns',time:8})
+    g.sound?.play('chest',1);return
+   }
    say(c.prize,'Taken back from '+c.name+'. '+c.effect+'.',{big:true,kind:'The road is clear',time:7.5,
     note:Object.entries({...c.reward,gold:(c.reward.gold||0)+(m.marks||0)}).filter(e=>e[1]).map(([k,n])=>'+'+n+' '+(goods[k]||'crowns').toLowerCase()).join(' · ')})
    g.sound?.play('chest',1);g.sound?.play('treasure',.8)

@@ -19,3 +19,7 @@ export const clearings={
  "drift": [-5935,1859,2.9577],
  "ash": [6708,-7922,1.2016]
 }
+
+// Extra clearings include the distance to the edge of the trees.
+export const dens={}
+Object.assign(clearings,dens)
