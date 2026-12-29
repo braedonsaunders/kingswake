@@ -96,7 +96,7 @@ export function lettering(site){
  const board=new T.Mesh(signs.batches.boards.geometry(),material)
  board.name=d.port.name+' • '+towns[d.port.id].bench
  board.receiveShadow=true
- site.root.add(board)
+ site.root.add(board);board.updateWorldMatrix(true,false);board.matrixAutoUpdate=false;board.matrixWorldAutoUpdate=false
  return {board,dispose(){material.dispose();mat.dispose();board.geometry.dispose();board.removeFromParent()}}
 }
 
@@ -118,7 +118,7 @@ export function charter(site,won,palette){
  for(const air of atmosphere(b.fx))group.add(air)
  group.position.set(p.x,p.y,p.z);group.rotation.y=PI
  group.name=towns[id].bench
- site.root.add(group)
+ site.root.add(group);group.updateWorldMatrix(true,true);group.traverse(m=>{m.matrixAutoUpdate=false;m.matrixWorldAutoUpdate=false})
  return group
 }
 

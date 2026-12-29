@@ -153,7 +153,7 @@ function settlement(scene,chart,port,quality){
  const outskirts=parts.filter(p=>p.use==='outskirts')
  for(const stage of [1,2]){
   const range=stage===1?(low?390:560):(low?68:96)
-  if(capital){
+  if(capital&&(stage===2||low)){
    // The causeway is long and its detail is all in the middle tier.
    // Counting it twice keeps the wharf's fittings resident at the palace.
    const parts=stage===2?street.filter(p=>p.type!=='bridge'&&!p.standard):street
@@ -162,7 +162,7 @@ function settlement(scene,chart,port,quality){
   }else ward(site,!low&&outskirts.length?parts:street,stage,range)
   // The great hall is only furnished for whoever can see in at the doors.
   ward(site,inner,stage,stage===1?(low?85:120):(low?22:34)).inner=true
-  if((capital||low)&&outskirts.length&&!(low&&stage===2))ward(site,outskirts,stage,stage===1?(low?210:525):62)
+  if((capital&&(stage===2||low)||low)&&outskirts.length&&!(low&&stage===2))ward(site,outskirts,stage,stage===1?(low?210:525):62)
  }
  return site
 }
